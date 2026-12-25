@@ -1,32 +1,54 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchNode
 set_option debug.skipKernelTC true
+
+/-! Integer evaluation of the node bound, checked by the kernel. Fixed point with scale `S = 2 ^ 160`. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match
+
 namespace Num
+
 def S : ℕ := 2 ^ 160
+/-- Denominator of the parameters `μ` and `z`. -/
 def D : ℕ := 2 ^ 24
+
+/-- Upper bound for an exponential series with argument `x / S`. -/
 def expU (x : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, t => 2 * t
   | f + 1, j, t => t + expU x f (j + 1) (t * x / (S * (j + 1)) + 1)
+
+/-- Upper bound for `phi`. -/
 def phiU (mn zn g : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, a, y => 2 * (a * expU y g 0 S / S + 1)
   | f + 1, k, a, y => (a * expU y g 0 S / S + 1) +
       phiU mn zn g f (k + 1) (a * mn / (D * (k + 1)) + 1) (y * zn / D + 1)
+
+/-- Exponentiation for any modulus, rounding up after every multiplication.
+Stop squaring as soon as the remaining exponent is zero. -/
 def powAcc : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, _, y => y
   | f+1, n, x, y => if n = 0 then y else
       powAcc f (n/2) (x*x/S + 1) (if n%2 = 1 then y*x/S + 1 else y)
+
 def powU (b x : ℕ) := powAcc 24 b x S
+
+/-- Lower bound for `ex`. -/
 def exL (ln : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, t => t
   | f + 1, j, t => t + exL ln f (j + 1) (t * ln / (D * (j + 1)))
+
+/-- `pT` at `b` residues, lists of `n`, `T + 1` pairs is at most `1023 / 2 ^ (e + 10)`. -/
 def check (b n T mn zn f e : ℕ) : Bool :=
   let L := exL (b * mn) n 0 S
   Nat.ble (powU b (phiU mn zn f f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
     (1023 * zn ^ T * (L * L)) && Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D &&
     Nat.ble (2 * mn) ((f + 1) * D) && Nat.blt 0 b && Nat.blt b (2^24)
+
 lemma S_pos : (0 : ℝ) < S := by norm_num [S]
 lemma D_pos : (0 : ℝ) < D := by norm_num [D]
+
 lemma le_div_succ (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b ≤ ((a / b + 1 : ℕ) : ℝ) := by
   rw [div_le_iff₀ (by exact_mod_cast hb)]
   have : a ≤ (a / b + 1) * b := by
@@ -34,6 +56,8 @@ lemma le_div_succ (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b ≤ ((a / b + 1 : ℕ
     have h2 := Nat.mod_lt a hb
     nlinarith
   exact_mod_cast this
+
+/-- A series that at least halves from `J` on. -/
 lemma tail_le (a : ℕ → ℝ) (ha : ∀ i, 0 ≤ a i) (J : ℕ) (h : ∀ i, J ≤ i → 2 * a (i + 1) ≤ a i) (M : ℕ) :
     ∑ i ∈ Ico J M, a i ≤ 2 * a J := by
   rcases le_total M J with hM | hM
@@ -47,6 +71,7 @@ lemma tail_le (a : ℕ → ℝ) (ha : ∀ i, 0 ≤ a i) (J : ℕ) (h : ∀ i, J 
         linarith [h (J + d) (by omega)]
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hM
     linarith [this d, ha (J + d)]
+
 lemma half_term {x : ℝ} (hx : 0 ≤ x) {i : ℕ} (h : 2 * x ≤ i + 1) :
     2 * (x ^ (i + 1) / (i + 1).factorial) ≤ x ^ i / i.factorial := by
   rw [Nat.factorial_succ, pow_succ]
@@ -56,6 +81,7 @@ lemma half_term {x : ℝ} (hx : 0 ≤ x) {i : ℕ} (h : 2 * x ≤ i + 1) :
   rw [this]
   refine mul_le_of_le_one_right (by positivity) ?_
   rw [div_le_one (by positivity)]; exact h
+
 lemma expU_sound (x : ℕ) (X : ℝ) (hX : 0 ≤ X) (hx : X * S ≤ x) (M : ℕ) : ∀ f j t : ℕ,
     X ^ j / j.factorial * S ≤ t → 2 * X ≤ (j + f : ℕ) + 1 →
     (∑ i ∈ Ico j M, X ^ i / i.factorial) * S ≤ expU x f j t := by
@@ -81,14 +107,18 @@ lemma expU_sound (x : ℕ) (X : ℝ) (hX : 0 ≤ X) (hx : X * S ≤ x) (M : ℕ)
       calc X ^ (j + 1) / ((j + 1) * (j.factorial : ℝ)) * S * (S * (j + 1))
           = (X ^ j / j.factorial * S) * (X * S) := by rw [pow_succ]; field_simp
         _ ≤ t * x := by have := S_pos; gcongr
+
 lemma ex_le_expU (x : ℕ) (X : ℝ) (hX : 0 ≤ X) (hx : X * S ≤ x) (m g : ℕ) (hg : 2 * X ≤ g + 1) :
     ex m X * S ≤ expU x g 0 S := by
   have := expU_sound x X hX hx (m + 1) g 0 S (by simp) (by simpa using hg)
   rwa [← range_eq_Ico] at this
+
+/-- The outer sum can use any certified upper bound for the inner exponential. -/
 private def phiBy (E : ℕ → ℕ) (mn zn : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, a, y => 2 * (a * E y / S + 1)
   | f + 1, k, a, y => (a * E y / S + 1) +
       phiBy E mn zn f (k + 1) (a * mn / (D * (k + 1)) + 1) (y * zn / D + 1)
+
 private lemma phiBy_sound (E : ℕ → ℕ) (mn zn m M : ℕ) (hz : zn ≤ D)
     (hE : ∀ (y : ℕ) (X : ℝ), 0 ≤ X → X * S ≤ y → X ≤ (mn : ℝ) / D → ex m X * S ≤ E y) : ∀ f k a y : ℕ,
     ((mn : ℝ) / D) ^ k / k.factorial * S ≤ a → (mn : ℝ) / D * ((zn : ℝ) / D) ^ k * S ≤ y →
@@ -151,6 +181,7 @@ private lemma phiBy_sound (E : ℕ → ℕ) (mn zn m M : ℕ) (hz : zn ≤ D)
         calc μ * z ^ (k + 1) * S * D = (μ * z ^ k * S) * (z * D) := by ring
           _ = (μ * z ^ k * S) * zn := by rw [div_mul_cancel₀ _ hD.ne']
           _ ≤ y * zn := by gcongr
+
 lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) ≤ g + 1) : ∀ f k a y : ℕ,
     ((mn : ℝ) / D) ^ k / k.factorial * S ≤ a → (mn : ℝ) / D * ((zn : ℝ) / D) ^ k * S ≤ y →
     2 * ((mn : ℝ) / D) ≤ (k + f : ℕ) + 1 →
@@ -165,12 +196,14 @@ lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) 
   rw [eq]
   exact phiBy_sound _ mn zn m M hz
     (fun x X hx hu hb => ex_le_expU x X hx hu m g (by linarith)) f k a y
+
 private lemma mulU {x y : ℕ} {X Y : ℝ} (_hX : 0 ≤ X) (hY : 0 ≤ Y)
     (hx : X*S ≤ x) (hy : Y*S ≤ y) : X*Y*S ≤ ((x*y/S+1 : ℕ) : ℝ) := by
   refine le_trans ?_ (le_div_succ _ _ (by unfold S; positivity))
   rw [le_div_iff₀ S_pos, Nat.cast_mul]
   calc X*Y*S*S = (X*S)*(Y*S) := by ring
        _ ≤ _ := mul_le_mul hx hy (mul_nonneg hY S_pos.le) (by positivity)
+
 lemma powAcc_sound (f n x y : ℕ) (hn : n < 2^f) {X Y : ℝ} (hx : 0 ≤ X) (hy : 0 ≤ Y)
     (hu : X*S ≤ x) (hv : Y*S ≤ y) : Y * X^n * S ≤ powAcc f n x y := by
   induction f generalizing n x y X Y with
@@ -196,9 +229,11 @@ lemma powAcc_sound (f n x y : ℕ) (hn : n < 2^f) {X Y : ℝ} (hx : 0 ≤ X) (hy
         omega
       rw [e]
       exact ih _ _ _ hn' (mul_nonneg hx hx) hy (mulU hx hx hu hu) hv
+
 lemma powU_sound (b x : ℕ) (hb : b < 2^24) (X : ℝ) (hx : 0 ≤ X) (hu : X*S ≤ x) :
     X^b * S ≤ powU b x := by
   simpa only [one_mul, powU] using powAcc_sound 24 b x S hb hx zero_le_one hu (one_mul _).le
+
 lemma exL_sound (ln : ℕ) : ∀ f j t : ℕ, (t : ℝ) ≤ ((ln : ℝ) / D) ^ j / j.factorial * S →
     (exL ln f j t : ℝ) ≤ (∑ i ∈ Ico j (j + f + 1), ((ln : ℝ) / D) ^ i / i.factorial) * S
   | 0, j, t, h => by simpa [exL] using h
@@ -214,6 +249,7 @@ lemma exL_sound (ln : ℕ) : ∀ f j t : ℕ, (t : ℝ) ≤ ((ln : ℝ) / D) ^ j
     push_cast
     calc (t : ℝ) * ln ≤ (((ln : ℝ) / D) ^ j / j.factorial * S) * ln := by gcongr
       _ = _ := by rw [pow_succ]; field_simp
+
 private theorem tail_of_phi (b n T mn zn e A : ℕ)
     (h1 : powU b A * S * D ^ T * 2 ^ (e + 10) ≤ 1023 * zn ^ T * (exL (b * mn) n 0 S * exL (b * mn) n 0 S))
     (hL : 1 ≤ exL (b * mn) n 0 S) (hz : 1 ≤ zn) (hzD : zn ≤ D)
@@ -260,6 +296,7 @@ private theorem tail_of_phi (b n T mn zn e A : ℕ)
       _ = _ := by ring
   rw [le_div_iff₀ (by positivity)]
   exact le_of_mul_le_mul_right key (by positivity)
+
 theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
     pT (Fin b) n n (T + 1) ≤ 1023 / 2 ^ (e + 10) := by
   simp only [check, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
@@ -272,9 +309,12 @@ theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
       push_cast; ring) (by simpa using hf')
     rwa [← range_eq_Ico] at this
   exact tail_of_phi b n T mn zn e _ h1 hL hz hzD hb hB a1
+
+/-- Square at fixed precision, rounding each product upwards. -/
 private def squares (x : ℕ) : ℕ → ℕ
   | 0 => x
   | n+1 => Nat.succ (Nat.div (Nat.mul (squares x n) (squares x n)) S)
+
 private lemma squares_ok (n : ℕ) {x : ℕ} {X : ℝ} (hx : 0 ≤ X) (hu : X * S ≤ x) :
     X ^ (2 ^ n) * S ≤ squares x n := by
   induction n with
@@ -282,7 +322,11 @@ private lemma squares_ok (n : ℕ) {x : ℕ} {X : ℝ} (hx : 0 ≤ X) (hu : X * 
   | succ n ih =>
     rw [pow_succ, pow_mul, sq, squares]
     exact mulU (by positivity) (by positivity) ih ih
+
+/-- Split the argument into 4096 equal parts. Four Taylor steps and
+twelve upward-rounded squarings bound the original truncated sum. -/
 private def smallExp (y : ℕ) := squares (expU (y / 4096 + 1) 4 0 S) 12
+
 private lemma smallExp_ok (m y : ℕ) (X : ℝ) (hx : 0 ≤ X) (hu : X * S ≤ y)
     (hb : X ≤ 10240) : ex m X * S ≤ smallExp y := by
   have h := ex_sum_le m (range 4096) (fun _ => X / 4096) (fun _ => by positivity)
@@ -294,11 +338,13 @@ private lemma smallExp_ok (m y : ℕ) (X : ℝ) (hx : 0 ≤ X) (hu : X * S ≤ y
   apply le_trans _ (le_div_succ y 4096 (by decide))
   push_cast
   linarith
+
 def scaledCheck (b n T mn zn f e : ℕ) : Bool :=
   let L := exL (b * mn) n 0 S
   Nat.ble (powU b (phiBy smallExp mn zn f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
     (1023 * zn ^ T * (L * L)) && Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D &&
     Nat.ble (2 * mn) ((f + 1) * D) && Nat.blt 0 b && Nat.blt b (2^24) && Nat.ble mn (10240 * D)
+
 theorem scaledCheck_sound (b n T mn zn f e : ℕ) (h : scaledCheck b n T mn zn f e = true) :
     pT (Fin b) n n (T + 1) ≤ 1023 / 2 ^ (e + 10) := by
   simp only [scaledCheck, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
@@ -313,5 +359,6 @@ theorem scaledCheck_sound (b n T mn zn f e : ℕ) (h : scaledCheck b n T mn zn f
       refine le_trans (le_of_eq ?_) (le_div_succ _ _ (by unfold D; positivity))
       push_cast; ring) (by simpa using hf')
   rwa [← range_eq_Ico] at hs
+
 end Num
 end ShrincsGolfCandidate.Match

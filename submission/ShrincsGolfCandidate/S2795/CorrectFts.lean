@@ -1,10 +1,22 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.CorrectHt
 set_option debug.skipKernelTC true
+
+/-!
+# Correctness: few-time verifier (`CorrectFts.lean`)
+
+From the circuit's guard value, edges and siblings, `ftsVerifyM` computes the circuit's top pair.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Correct
+
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Red
+
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
+
+/-- Levels `d` to 0 of one owner. -/
 theorem eval_ftsVerifyClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (ds : List Nat) (eds : Nat → Node)
     (hds : ∀ d, ds.getD d 0 ≤ cap r.val d) : ∀ d (hd : d < roundL r.val) idx, idx < 2 ^ (d + 1) →
       (∀ j (hj : j ≤ d), eds j = edgeVal v pos r ow ⟨j, by omega⟩ (idx / 2 ^ (d - j) ^^^ 1) (cap r.val j - ds.getD j 0)) →
@@ -63,13 +75,18 @@ theorem eval_ftsVerifyClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.va
       if_neg (by omega), evalWithAnswerFn_bind, e]
     refine ih (by omega) _ hq fun j hj => ?_
     rw [he j (by omega), Nat.div_div_eq_div_mul, ← pow_succ', show d - j + 1 = d + 1 - j by omega]
+
+/-- What the few-time verifier needs: the circuit's guard value, edges and siblings. -/
 structure FtsOk (v : CircuitVals) (gd : GoodDigest) (sg : ParsedSig) : Prop where
   guard : sg.guard = guardVal v (posFin gd.pos) (gd.owner 14) (gd.ch.leaf 14) (19 - (gd.ch.digits 14).getD 2 0)
   edge : ∀ r < 15, ∀ d < roundL r, sg.chainLike (1 + ftsEdgeOff r + d) = edgeOut v (posFin gd.pos) r (gd.owner r) (gd.ch.leaf r) (gd.ch.digits r) d
   sib : ∀ j < gd.pos.uLog, sg.node j = ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1)
+
+/-- Leaf node of round `r`, from the guard (last round) or the top pair `t` of the next round. -/
 def verLeafM (gd : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM gd.pos.nat 14 (gd.owner 14) 2 (gd.ch.leaf r) (cap 14 2 - (gd.ch.digits r).getD 2 0) ((gd.ch.digits r).getD 2 0) sg.guard
   else hQuery (wireBgsMerge gd.pos.nat r (gd.owner r) (gd.ch.leaf r) t.1 t.2) >>= fun ans => pure (chainNodeOf ans)
+
 theorem eval_guardLeaf (pos : PosN) (o x e : Nat) (ho : o < nOwners (posU pos.val) 14) (he : e ≤ 19) (hx : x < 4) :
     evalWithAnswerFn h (ftsChainM pos.val 14 o 2 x (19 - e) e (guardVal v pos o x (19 - e))) = edgeVal v pos 14 ⟨o, ho⟩ ⟨1, by decide⟩ x 0 := by
   have ho' : o < 512 := ho
@@ -78,6 +95,7 @@ theorem eval_guardLeaf (pos : PosN) (o x e : Nat) (ho : o < nOwners (posU pos.va
   rw [c]
   unfold edgeVal guardVal; rw [dif_pos ⟨ho', hx, le_rfl⟩, dif_pos ⟨hx, Nat.zero_le _⟩]
   unfold edgeLabel; rw [dif_pos (by decide), dif_pos (by decide)]; rfl
+
 theorem eval_mergeLeaf (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (x : Nat) (hx : x < 2 ^ roundL r.val) (hr : r.val < 14) :
     evalWithAnswerFn h (hQuery (wireBgsMerge pos.val r.val ow.val x (ownerTop v pos (r.val + 1) (child r.val ow.val x)).1
       (ownerTop v pos (r.val + 1) (child r.val ow.val x)).2) >>= fun ans => pure (chainNodeOf ans)) =
@@ -91,6 +109,7 @@ theorem eval_mergeLeaf (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (x 
   refine (congrArg chainNodeOf e1).trans ?_
   unfold edgeVal; rw [dif_pos ⟨by change x < 2 ^ (roundL r.val - 1 + 1); rwa [Nat.sub_add_cancel hL], Nat.zero_le _⟩]
   unfold edgeLabel; rw [dif_pos (Nat.sub_add_cancel hL), dif_neg (by omega)]; rfl
+
 theorem eval_ftsVerifyRoundsM (gd : GoodDigest) (sg : ParsedSig) (ok : FtsOk v gd sg) : ∀ n ≤ 15, ∀ t,
     (n < 15 → t = ownerTop v (posFin gd.pos) n (gd.owner n)) → 0 < n →
     evalWithAnswerFn h (ftsVerifyRoundsM gd sg n t) = ownerTop v (posFin gd.pos) 0 (gd.owner 0) := by
@@ -133,6 +152,7 @@ theorem eval_ftsVerifyRoundsM (gd : GoodDigest) (sg : ParsedSig) (ok : FtsOk v g
     rcases Nat.eq_zero_or_pos r with rfl | h0
     · dsimp only; rw [ftsVerifyRoundsM, evalWithAnswerFn_pure]
     · exact ih (by omega) _ (fun _ => rfl) h0
+
 theorem eval_ftsVerifyTreeM (pos : PosN) (sib : Nat → Node) : ∀ n k idx, k + n ≤ posULog pos.val - 1 → idx < 2 ^ (posULog pos.val - k) →
     (∀ j < n, sib (k + j) = ownerVal v pos (k + j) (idx / 2 ^ j ^^^ 1)) →
     evalWithAnswerFn h (ftsVerifyTreeM pos.val sib n k idx (ownerVal v pos k idx)) = ownerVal v pos (k + n) (idx / 2 ^ n)
@@ -156,6 +176,8 @@ theorem eval_ftsVerifyTreeM (pos : PosN) (sib : Nat → Node) : ∀ n k idx, k +
         have := hs (j + 1) (by omega)
         rwa [Nat.div_div_eq_div_mul, ← pow_succ', show k + 1 + j = k + (j + 1) by omega]),
       Nat.div_div_eq_div_mul, ← pow_succ', show k + 1 + n = k + (n + 1) by omega]
+
+/-- **The few-time verifier ends in the signed pair.** -/
 theorem eval_ftsVerifyM (gd : GoodDigest) (sg : ParsedSig) (ok : FtsOk v gd sg) : evalWithAnswerFn h (ftsVerifyM gd sg) =
     (ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 0, ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 1) := by
   have hL : posULog (posFin gd.pos).val = gd.pos.uLog := posULog_nat gd.pos
@@ -172,5 +194,7 @@ theorem eval_ftsVerifyM (gd : GoodDigest) (sg : ParsedSig) (ok : FtsOk v gd sg) 
   rw [hs, evalWithAnswerFn_bind, eval_ftsVerifyRoundsM ha gd sg ok 15 le_rfl 0 (fun h => absurd h (lt_irrefl _)) (by decide),
     ownerTop_zero _ (by unfold posU; rw [hL]; exact how), evalWithAnswerFn_bind, ht, evalWithAnswerFn_pure, ok.sib _ (by omega),
     order_nodes (ownerVal v (posFin gd.pos) (gd.pos.uLog - 1)), hq]
+
 end
+
 end ShrincsGolfCandidate.S2795.Correct

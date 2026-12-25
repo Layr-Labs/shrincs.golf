@@ -1,5 +1,7 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Prove the new table cursor, frame and exact live record bounds. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun
@@ -75,6 +77,7 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
   have hhi : w / 2 ^ 32 < 2 ^ 32 := by omega
   have hlo : w % 2 ^ 32 < 2 ^ 32 := by omega
   have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
+  -- high half
   have s1 := symRun_reloc cfSymL1 cfInd1 (CodeAt.sub hc 54 2 (by decide)) s hpc (by
     simp only [Result.obligs, cfSymL1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h21, BitVec.add_zero]; exact hAd)
   generalize hq1 : cfSymL1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 54) - 0x1000#64) = q1 at *
@@ -91,6 +94,7 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
     ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩ ((r1 _ (by decide)).trans h13)
     (small_regs hhi v1.2 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
   rw [p1, BitVec.add_assoc] at p2
+  -- low half
   have s3 := symRun_reloc cfSymL2 cfInd2 (CodeAt.sub hc 57 3 (by decide)) t2 p2 (by simp [Result.obligs, cfSymL2.res, Oblig.all])
   generalize hq3 : cfSymL2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 57) - 0x1000#64) = q3 at *
   have r3 : RegsPreserved [.x14, .x23] t2 (cfSymL2.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
@@ -117,6 +121,7 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
   have hq : BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus) <<< 32 ||| BitVec.ofNat 64 (((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) / legacyFieldModulus) =
       BitVec.ofNat 64 ((r * 2 ^ 64 + w) / legacyFieldModulus) := by
     rw [(half_math r w).2]; exact or32 _ _ (half_lt hr hhi) (half_lt (Nat.mod_lt _ hP) hlo)
+  -- store and branch
   have s5 := symRun_reloc cfSymL3 cfInd3 (CodeAt.sub hc 61 4 (by decide)) t4 p4 (by
     simp only [Result.obligs, cfSymL3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e21, BitVec.add_zero]; exact hAd)
   have eg : (BitVec.ofNat 64 (0x4000 + 8 * j) + 18446744073709551608#64).toNat = 0x4000 + 8 * j - 8 := by
@@ -153,6 +158,7 @@ theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc 
       ∃ t, Steps image s (111 * (j + 1)) (159 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 65) ∧ RegsPreserved limbClob s t ∧
         Lims t (j + 1) (X / legacyFieldModulus) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % legacyFieldModulus) := by
   have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
+  -- one turn, with its meaning for `X`
   have key : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
       s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
       s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % legacyFieldModulus) → Lims s (j + 1) X →
@@ -2159,9 +2165,6 @@ def transformCycles (l : Fin 4) (j : Nat) :=
   13 + Prep.budget l j 167 (size l) + ditCycles l
 abbrev transformRegs : List Reg := [.x3,.x4,.x5,.x6,.x9,.x10,.x11,.x12,.x13,.x14,.x15,
     .x16,.x17,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28,.x29,.x30,.x31]
-/-- One complete invocation of the shared transform. Coset zero consumes
-packed coefficients. Later calls use the saved limbs from the previous call.
-The output includes that same invariant for the next coset. -/
 theorem transform_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     {l : Fin 4} (a : CosetNTT.Clip.Coef l) (j : Fin (CosetNTT.cosets l))
     {s : MachineState} {ro : Nat} (pc : s.pc = entry)

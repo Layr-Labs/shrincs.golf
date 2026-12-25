@@ -81,6 +81,7 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
   have u6 : u.getReg .x6 = (BitVec.ofNat 64 (nodeHiBit x) <<< 40) ||| packHdr0 0 KIND_F_HT l lf c st 0 := by
     rw [← h.regs.2.2,← h.x13]; rfl
+  -- the gate
   have rung := symRun_reloc gateStep rfl code.gate u pu trivial
   let g := gateStep.res.st.toState u (gateStep.res.pc.eval u + ((base+8#64) - 0x1000#64))
   have rg : RegsPreserved [.x7] u g := SymState.regsPreserved rfl u _
@@ -362,6 +363,7 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
+  -- the call
   obtain ⟨tgt,_⟩ := kg_checked6 c cl
   have hf : fetch image s = some (.base (.JALR .x4 .x8 152#12)) :=
     (CodeAt.fetch_at call 0 callW6 rfl s (by rw [pc]; simp)).trans rfl
@@ -377,6 +379,7 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
   have fx (r : Reg) (a8 : r ≠ .x8) (a9 : r ≠ .x9) (a14 : r ≠ .x14) (a15 : r ≠ .x15)
       (a21 : r ≠ .x21) (a24 : r ≠ .x24) : s.getReg r = (fix5 src lf dst s).getReg r :=
     (fix5_reg a8 a9 a14 a15 a21 a24).symm
+  -- the absorbing entry
   obtain ⟨u2',st2',p2',r2',m2',e17⟩ := entry_run7 bodies (plainAt 3 c) p2
   have keep2' (r : Reg) (a4 : r ≠ .x4) (a17 : r ≠ .x17) : u2'.getReg r = s.getReg r :=
     (r2' r (by simpa using a17)).trans (keep2 r a4)
@@ -386,6 +389,7 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
       BitVec.ofNat 64 (src+24*c+a) := by
     change u2'.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
+  -- the shared head
   have st3 := symRun_sound headBlk7 bodies.head u2' p2' (by
     simp only [Result.obligs,headBlk7.res,Oblig.all,Oblig.holds,addr]
     have := space.src8

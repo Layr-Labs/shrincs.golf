@@ -1,4 +1,5 @@
 -- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.NumSec
 import ShrincsGolfCandidate.Match.CodeWLaw
 import ShrincsGolfCandidate.Match.CodeWHalf
@@ -27,6 +28,7 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.Ear
 open scoped BigOperators ENNReal
 export Match2769 (Z1 Z3 Z npos c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half LD fire)
 export ShrincsGolfCandidate.CodeW.Sheet (own slot s3 sm at2 Mt Mf fr cdv expsum)
+-- Path and pair tables of the joint split (`CodeWSheetSplit.lean`, `PWK.table_split_all`).
 export ShrincsGolfCandidate.CodeW.SheetSplit (Pu Hc Lc)
 theorem tab_eq : ShrincsGolfCandidate.S2795.Sheet.at2 = at2 ∧ ShrincsGolfCandidate.S2795.Sheet.own = own ∧ Match2769.Mt = Mt ∧ Match2769.Mf = Mf ∧
     Match2769.Pu = Pu ∧ Match2769.Hc = Hc ∧ Match2769.Lc = Lc := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

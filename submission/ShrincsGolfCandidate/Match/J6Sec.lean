@@ -1,8 +1,13 @@
 -- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J6Trunc
 import ShrincsGolfCandidate.Match.J8GuessR1
 set_option debug.skipKernelTC true
+
+/-! No signature can complete below the second key-generation floor.
+Charge the three exceptional events before applying the real-game bias. -/
 namespace ShrincsGolfCandidate.J6
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2769.Scheme
@@ -15,15 +20,21 @@ open ShrincsGolfCandidate.S2795.Red (BIAS)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
 open scoped ENNReal
+
+/-! ### 1. Empty-signature lemmas (`covL`, `HalfBad`, `RootBad`, `surcharge`, `HWin`) -/
+
 theorem histAt_nil (p : HTPos) : Bind2.signedAt [] p = ∅ := by
   ext c; simp [Bind2.signedAt]
+
 theorem not_covL_nil (g : S2769.PairedVerify.Item) : ¬ CodeW.View.Route.covered g.pos.U (Bind2.signedAt [] g.pos) g.c := by
   rw [histAt_nil]
   exact CodeW.View.Route.not_covered_empty
+
 theorem not_knownRev_empty (U : Nat) : ∀ k o, ¬ CodeW.View.knownRev U ∅ k o
   | 0, _, ⟨_, h, _⟩ => h
   | _ + 1, _, .inl ⟨_, h, _⟩ => h
   | k + 1, _, .inr h => not_knownRev_empty U k _ (h 0 (Nat.two_pow_pos _))
+
 theorem not_halfKnown_empty (U o b : Nat) : ¬ CodeW.View.halfKnown U ∅ o b := by
   intro h
   have h0 := h 0 (by omega)
@@ -31,23 +42,30 @@ theorem not_halfKnown_empty (U o b : Nat) : ¬ CodeW.View.halfKnown U ∅ o b :=
     ext c; simp
   rw [hemp] at h0
   exact not_knownRev_empty U _ _ h0
+
 theorem not_halfBad_nil : ¬ halfEvent [] := by
   rintro ⟨p, o, _, b, _, h⟩
   rw [histAt_nil] at h
   exact not_halfKnown_empty _ _ _ h
+
 theorem not_rootBad_nil : ¬ rootEvent [] := by
   rintro ⟨p, o, _, h⟩
   rw [histAt_nil] at h
   exact not_halfKnown_empty _ _ _ (h 0 (by omega))
+
 theorem surcharge_nil : surcharge [] = 0 := by
   unfold surcharge
   rw [if_neg not_halfBad_nil, if_neg not_rootBad_nil, add_zero]
+
 theorem not_hwin_of_sigs_nil {w : Plant} {raw : CtrTab} {st : DetSt} (hs : st.sigs = []) :
     ¬ HWin w raw st := by
   rintro ⟨_, _, _, g, _, _, hcov, _⟩
   have hsd : st.sd = [] := by simp [DetSt.sd, digests, hs]
   rw [hsd] at hcov
   exact not_covL_nil g hcov
+
+/-! ### 2. Detached-game invariants when the adversary makes no signing queries -/
+
 theorem record_noSign_inv (W : CWords) {st : DetSt} (hs : st.sigs = [])
     (hc : ∀ ch ∈ st.checks, ch.1 = []) (q : Query) (y : BitVec 256) :
     (st.record W q y).sigs = [] ∧
@@ -62,7 +80,9 @@ theorem record_noSign_inv (W : CWords) {st : DetSt} (hs : st.sigs = [])
       rcases List.mem_cons.1 hch with rfl | hmem
       · simp [DetSt.sd, digests, hs]
       · exact hc ch hmem
+
 variable (ans : Opening)
+
 theorem detCall_noSign_inv (w : Plant) (raw : CtrTab) {st : DetSt} (hs : st.sigs = [])
     (hc : ∀ ch ∈ st.checks, ch.1 = []) (q : Query) (c : QueryCache HashSpec)
     {z : (BitVec 256 × DetSt) × QueryCache HashSpec}
@@ -80,6 +100,7 @@ theorem detCall_noSign_inv (w : Plant) (raw : CtrTab) {st : DetSt} (hs : st.sigs
     rw [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz'
     subst hz'
     exact record_noSign_inv (wordsOf w.vals w.sr raw) hs hc q u.1
+
 theorem detRun_noSign_inv (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type}
     (p : OracleComp (World + SigningSpec Sizes69) α) (hp : NoSign p) :
     ∀ (rem srem : Nat) (st : DetSt) (c : QueryCache HashSpec),
@@ -113,6 +134,7 @@ theorem detRun_noSign_inv (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type}
             obtain ⟨hs2, hc2, hlen2⟩ := ih u.1.1 (hp u.1.1) rem srem u.1.2 u.2 hs1 hc1 z hz'
             exact ⟨hs2, hc2, by omega⟩
       · exact False.elim hp
+
 theorem detExp_noSign_inv (adv : Adversary Sizes69) (Q : Nat)
     {x : Plant × CtrTab × DetSt} (hx : x ∈ support (expWith ans Q (noSignAdv adv))) :
     x.2.2.sigs = [] ∧ (∀ ch ∈ x.2.2.checks, ch.1 = []) ∧ x.2.2.checks.length ≤ Q := by
@@ -130,17 +152,24 @@ theorem detExp_noSign_inv (adv : Adversary Sizes69) (Q : Nat)
     (noSign_withVerify adv w.pk) Q ShrincsGolf.LIFETIME ⟨[], [], []⟩ ∅
     rfl (fun _ h => (List.not_mem_nil h).elim) z hz
   simpa using hinv
+
 def strike (x : Plant × CtrTab × DetSt) :=
   ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨
     HWin x.1 x.2.1 x.2.2
+
+/-- Reduction needed on the real game, with all four strike classes. -/
 def RealBound (rule : Opening) : Prop :=
   ∀ (adv : Adversary Sizes69) (Q : Nat),
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       BIAS * (Pr[strike | expWith rule Q adv] +
           ofQ (33 / 10 / 2^130)) + ofQ (1 / 2^128)
+
 section
 variable (view : J8.R1.ViewLaws ans) (guesses : J8.GuessLaws)
 include view guesses
+
+/-- Truncating at the first signing query leaves an empty disclosure
+history at any budget. Only the replay for this one experiment is used. -/
 theorem strike_noSign_of_replay (adv : Adversary Sizes69) (Q : Nat)
     (replay : J8.Extra.Replay ans (noSignAdv adv) Q 0) :
     Pr[strike | expWith ans Q (noSignAdv adv)] ≤ (Q : ℝ≥0∞) * cE + J8.Extra.charge Q := by
@@ -169,25 +198,35 @@ theorem strike_noSign_of_replay (adv : Adversary Sizes69) (Q : Nat)
   refine (expectedValue_mono_of_support hpt).trans ?_
   rw [expectedValue_def, ENNReal.tsum_mul_right]
   exact (mul_le_mul' tsum_probOutput_le_one le_rfl).trans (one_mul _).le
+
 variable
   (small : ∀ (adv : Adversary Sizes69) (Q : Nat), Q_KEYGEN ≤ Q → Q < Q_MIN →
     J8.Extra.Replay ans (noSignAdv adv) Q 0)
 include small
+
 theorem prob_struck_or_hwin_noSign_le (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
     Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | expWith ans Q (noSignAdv adv)] ≤
       (Q : ℝ≥0∞) * cE + J8.Extra.charge Q :=
   strike_noSign_of_replay ans view guesses adv Q (small adv Q h1 h2)
+
 end
+
+/-- The keygen floor covers the four tree tails even when signing is impossible. -/
 theorem extra_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
     J8.Extra.charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^172) :=
   J8.Extra.charge_rate h1
+
 set_option exponentiation.threshold 1000 in
+/-- Rational numeric check for the no-signature regime: `BIAS * cE` leaves > 5% headroom below
+`2^-127`, while the additive loss `BIAS * (33/10 * 2^-130) + 2^-128` is below `2^-127`, so
+amortizing it over `Q ≥ Q_KEYGEN = 380,688` stays well below `2^-127`. -/
 theorem noSign_num :
     (0 : ℚ) ≤ (Match2769.c + 1 / 2 ^ 172) ∧
       (1 + 1 / 2 ^ 80 : ℚ) * (Match2769.c + 1 / 2 ^ 172) +
         ((1 + 1 / 2 ^ 80 : ℚ) * (33 / 10 / 2 ^ 130) + 1 / 2 ^ 128) / (Q_KEYGEN : Nat) ≤
         1 / 2 ^ 127 := by
   decide +kernel
+
 private theorem rat_amort_le {q k b c a1 a2 r : ℚ}
     (hq : 0 ≤ q) (hk : 0 < k) (hkq : k ≤ q) (hb : 0 ≤ b) (ha1 : 0 ≤ a1) (ha2 : 0 ≤ a2)
     (hr : b * c + (b * a1 + a2) / k ≤ r) :
@@ -206,6 +245,9 @@ private theorem rat_amort_le {q k b c a1 a2 r : ℚ}
     mul_le_mul_of_nonneg_left hr hq
   rw [h1]
   exact h2.trans (h3.le.trans h4)
+
+/-- Combining the `Q * cE` struck-check bill with the `real_le_det` multiplicative bias and
+additive losses stays below `Q / 2^127` for all `Q ≥ Q_KEYGEN`. -/
 theorem noSign_arith_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
     BIAS * ((Q : ℝ≥0∞) * cE + J8.Extra.charge Q + ofQ (33 / 10 / 2 ^ 130)) + ofQ (1 / 2 ^ 128) ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
@@ -229,12 +271,14 @@ theorem noSign_arith_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
     ← ofQ_mul hb0, ← ofQ_add (mul_nonneg hb0 (add_nonneg hQc0 h33)) h128]
   refine (ofQ_mono hrat).trans (le_of_eq ?_)
   rw [ofQ_mul hQ0, ofQ_nat, ofQ_pow_inv 127, div_eq_mul_inv]
+
 section
 variable (view : J8.R1.ViewLaws ans) (guesses : J8.GuessLaws)
   (small : ∀ (adv : Adversary Sizes69) (Q : Nat), Q_KEYGEN ≤ Q → Q < Q_MIN →
     J8.Extra.Replay ans (noSignAdv adv) Q 0)
   (real_le_det : RealBound ans)
 include view guesses small real_le_det
+
 theorem security_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram (noSignAdv adv)] ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
@@ -243,12 +287,18 @@ theorem security_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN �
     (mul_le_mul' le_rfl (add_le_add (prob_struck_or_hwin_noSign_le ans view guesses small adv Q h1 h2) le_rfl))
     le_rfl).trans ?_
   exact noSign_arith_le h1
+
+/-- **Deliverable 3 (small-query theorem)**: for any adversary `adv` and any budget
+`Q_KEYGEN ≤ Q < Q_MIN`, the adversary cannot complete any signing query within `Q` calls, so its
+forgery probability is at most `Q / 2 ^ 127`. -/
 theorem security_below_two_keygen (adv : Adversary Sizes69) (Q : Nat)
     (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
   rw [experiment_eq_noSignAdv adv Q h2]
   exact security_noSignAdv ans view guesses small real_le_det adv Q h1 h2
+
+/-- The window argument is only needed on the interval with signing. -/
 theorem ideal_secure_j6_of_windows (windows : ∀ (adv : Adversary Sizes69) (Q : Nat),
     Q_MIN ≤ Q → Q ≤ 2^127 →
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤ (Q : ℝ≥0∞) / 2^127) :
@@ -265,5 +315,6 @@ theorem ideal_secure_j6_of_windows (windows : ∀ (adv : Adversary Sizes69) (Q :
     rw [show SECURITY_BITS = 127 from rfl,
       ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by simp)), one_mul]
     exact_mod_cast (Nat.lt_of_not_le h3).le
+
 end
 end ShrincsGolfCandidate.J6

@@ -1,7 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairSound
 set_option debug.skipKernelTC true
+/-! Basic steps of the program. -/
 set_option exponentiation.threshold 1000
 set_option linter.unusedVariables false
 namespace P512S
@@ -10,12 +12,15 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_sum)
 open Finset
+
 theorem fn1_eq {β : Type} (l : List ℕ) (k : List ℕ → β) : fn1 l k = k l := forceL_eq fn_eq l k
 theorem fn2_eq {β : Type} (l : List (List ℕ)) (k : List (List ℕ) → β) : fn2 l k = k l := forceL_eq fn1_eq l k
 theorem fn3_eq {β : Type} (l : List (List (List ℕ))) (k : List (List (List ℕ)) → β) : fn3 l k = k l := forceL_eq fn2_eq l k
+
 theorem cond_ne {b : Bool} {x : ℕ} (h : cond b x 0 ≠ 0) : b = true ∧ x ≠ 0 := by cases b <;> simp_all
 theorem cond_tr {α : Type} {b : Bool} (x y : α) (h : b = true) : cond b x y = x := by rw [h]; rfl
 theorem cond_tt {b c : Bool} (h : cond b c false = true) : b = true ∧ c = true := by cases b <;> simp_all
+
 theorem allL_ok {α : Type} {p : α → Bool} : ∀ {l : List α}, allL p l = true → ∀ a ∈ l, p a = true
   | [], _, _, h => absurd h (by simp)
   | b :: l, h, a, ha => by
@@ -23,9 +28,11 @@ theorem allL_ok {α : Type} {p : α → Bool} : ∀ {l : List α}, allL p l = tr
     rcases List.mem_cons.mp ha with rfl | ha
     · exact h1
     · exact allL_ok h2 a ha
+
 theorem len_eq {α : Type} : ∀ l : List α, len l = l.length
   | [] => rfl
   | _ :: l => congrArg Nat.succ (len_eq l)
+
 theorem small_ok : ∀ {l : List ℕ}, small l = true → ∀ a ∈ l, a < 2 ^ 57
   | [], _, _, h => absurd h (by simp)
   | b :: l, h, a, ha => by
@@ -33,6 +40,8 @@ theorem small_ok : ∀ {l : List ℕ}, small l = true → ∀ a ∈ l, a < 2 ^ 5
     rcases List.mem_cons.mp ha with rfl | ha
     · exact Nat.le_of_ble_eq_true h1
     · exact small_ok h2 a ha
+
+/-- `mapF` whose steps may fail. -/
 theorem mapF_ne {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ) (P : α → Prop) (l : List α)
     (h : ∀ a ∈ l, ∀ k, F a k ≠ 0 → F a k = k (G a) ∧ P a) : ∀ k, mapF F l k ≠ 0 → mapF F l k = k (l.map G) ∧ ∀ a ∈ l, P a := by
   induction l with
@@ -46,17 +55,21 @@ theorem mapF_ne {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ)
     refine ⟨e.trans h3, fun b hb => ?_⟩
     rcases List.mem_cons.mp hb with rfl | hb
     exacts [h2, h4 b hb]
+
+/-! ### Powers -/
 def pw (K : ℕ) : ℕ → ℕ → ℕ
   | p, 0 => p
   | p, i + 1 => pw K (p * K / 65536 + 1) i
 theorem pws_eq (K : ℕ) : ∀ n p, pws K n p = rl n (pw K p)
   | 0, _ => rfl
   | n + 1, p => by rw [rl_succ]; exact congrArg (p :: ·) (pws_eq K n _)
+
 theorem div_up (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ (a / b + 1 : ℕ) := by
   rw [div_le_iff₀ (by exact_mod_cast h)]
   have := Nat.lt_div_mul_add (a := a) h
   have e : a ≤ (a / b + 1) * b := by rw [Nat.succ_mul]; exact this.le
   exact_mod_cast e
+
 theorem pw_le (K : ℕ) : ∀ i (p : ℕ), (p : ℚ) * ((K : ℚ) / 2 ^ 16) ^ i ≤ pw K p i
   | 0, p => by simp [pw]
   | i + 1, p => by
@@ -66,6 +79,8 @@ theorem pw_le (K : ℕ) : ∀ i (p : ℕ), (p : ℚ) * ((K : ℚ) / 2 ^ 16) ^ i 
     have := div_up (p * K) (b := 65536) (by norm_num)
     refine le_trans (le_of_eq ?_) this
     push_cast; ring
+
+/-! ### Roots -/
 theorem newt_ok {v x : ℕ} (hx : 0 < x) : v ≤ newt v x ^ 2 ∧ 0 < newt v x := by
   refine ⟨?_, Nat.succ_pos _⟩
   have e : newt v x = (x + v / x) / 2 + 1 := rfl
@@ -79,11 +94,14 @@ theorem newt_ok {v x : ℕ} (hx : 0 < x) : v ≤ newt v x ^ 2 ∧ 0 < newt v x :
     zify; linarith
   have : (2 * r) ^ 2 = 4 * r ^ 2 := by ring
   omega
+
 def rt3N (v x : ℕ) : ℕ := newtN v (newtN v (newtN v x))
 where newtN (v x : ℕ) : ℕ := (x + v / x) / 2 + 1
 theorem rt3_eq (v x : ℕ) (k : ℕ → ℕ) : rt3 v x k = k (rt3N v x) := rfl
 theorem rt3N_ok {v x : ℕ} (hx : 0 < x) : v ≤ rt3N v x ^ 2 :=
   (newt_ok (newt_ok (v := v) (newt_ok (v := v) hx).2).2).1
+
+/-- Value of `root`. -/
 noncomputable def rootN (T c : ℕ) : ℕ :=
   let x := c % 2 ^ 128 / T + 1
   let y := c / 2 ^ 128 % 2 ^ 128 / T + 1
@@ -95,8 +113,10 @@ theorem rootN_ok (T c : ℕ) : 4 * (c % 2 ^ 128 / T + 1) ^ 2 + 2 * (c / 2 ^ 128 
     rootN T c ^ 2 := by
   refine le_trans (le_of_eq ?_) (rt3N_ok (Nat.succ_pos _))
   ring
+
 theorem rl_snoc {α : Type} (n : ℕ) (f : ℕ → α) (l : List α) : rl (n + 1) f ++ l = rl n f ++ f n :: l := by
   simp [rl, List.range_succ]
+
 theorem roots_eq (T : ℕ) : ∀ (n N : ℕ) (acc : List ℕ) (k : List ℕ → ℕ),
     roots T n N acc k = k (rl n (fun c => rootN T (N / (2 ^ 384) ^ (n - 1 - c) % 2 ^ 384)) ++ acc)
   | 0, _, _, _ => rfl
@@ -108,6 +128,7 @@ theorem roots_eq (T : ℕ) : ∀ (n N : ℕ) (acc : List ℕ) (k : List ℕ → 
       rw [Nat.div_div_eq_div_mul, ← pow_succ', show n - 1 - c + 1 = n + 1 - 1 - c by omega]
     · congr 2
       rw [show n + 1 - 1 - n = 0 by omega, pow_zero, Nat.div_one]
+
 theorem zrow_eq : ∀ (n N : ℕ) (acc : List ℕ) (k : List ℕ → ℕ),
     zrow n N acc k = k (rl n (fun c => N / (2 ^ 384) ^ (n - 1 - c) % 2 ^ 128) ++ acc)
   | 0, _, _, _ => rfl
@@ -119,6 +140,8 @@ theorem zrow_eq : ∀ (n N : ℕ) (acc : List ℕ) (k : List ℕ → ℕ),
       rw [Nat.div_div_eq_div_mul, ← pow_succ', show n - 1 - c + 1 = n + 1 - 1 - c by omega]
     · congr 2
       rw [show n + 1 - 1 - n = 0 by omega, pow_zero, Nat.div_one]
+
+/-- The three slots of one owner load. -/
 theorem slot3 (B N j : ℕ) : N / (B ^ 3) ^ j % B ^ 3 % B = N / B ^ (3 * j + 0) % B ∧
     N / (B ^ 3) ^ j % B ^ 3 / B % B = N / B ^ (3 * j + 1) % B ∧ N / (B ^ 3) ^ j % B ^ 3 / B / B = N / B ^ (3 * j + 2) % B := by
   rw [← pow_mul]
@@ -129,6 +152,8 @@ theorem slot3 (B N j : ℕ) : N / (B ^ 3) ^ j % B ^ 3 % B = N / B ^ (3 * j + 0) 
   · rw [pow_zero, Nat.div_one]; exact Nat.mod_mod_of_dvd _ (dvd_pow_self _ (by norm_num))
   · rw [show B ^ 3 = B * B ^ 2 by ring, Nat.mod_mul_right_div_self, pow_one]; exact Nat.mod_mod_of_dvd _ (dvd_pow_self _ (by norm_num))
   · rw [Nat.div_div_eq_div_mul, show B ^ 3 = B * B * B by ring, Nat.mod_mul_right_div_self, sq]
+
+/-! ### Closed rows -/
 def cloN (K : ℕ) : List ℕ → ℕ → List ℕ
   | [], _ => []
   | a :: l, m => (match cloN K l (max m a) with
@@ -145,6 +170,7 @@ theorem clo_eq (K : ℕ) : ∀ (l : List ℕ) (m : ℕ) (k : List ℕ → ℕ), 
     cases cloN K l (max m a) with
     | nil => rfl
     | cons c r => simp only [mx2_eq]
+
 theorem ceil_ok {K c : ℕ} (hK : 65536 ≤ K) : (c * 65536 + (K - 1)) / K ≤ c ∧ c * 65536 ≤ K * ((c * 65536 + (K - 1)) / K) := by
   have h0 : 0 < K := by omega
   have d := Nat.div_add_mod (c * 65536 + (K - 1)) K
@@ -152,9 +178,11 @@ theorem ceil_ok {K c : ℕ} (hK : 65536 ≤ K) : (c * 65536 + (K - 1)) / K ≤ c
   refine ⟨Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul h0).mpr ?_), by omega⟩
   have := Nat.mul_le_mul_left c hK
   rw [Nat.succ_mul]; omega
+
 theorem cloN_len (K : ℕ) : ∀ l m, (cloN K l m).length = l.length
   | [], _ => rfl
   | a :: l, m => congrArg Nat.succ (cloN_len K l _)
+
 theorem cloN_ok {K : ℕ} (hK : 65536 ≤ K) : ∀ (l : List ℕ) (m i : ℕ), i < l.length →
     m ≤ nth 0 (cloN K l m) i ∧ nth 0 l i ≤ nth 0 (cloN K l m) i ∧
     (i + 1 < l.length → nth 0 (cloN K l m) i ≤ nth 0 (cloN K l m) (i + 1) ∧ nth 0 (cloN K l m) (i + 1) * 65536 ≤ K * nth 0 (cloN K l m) i)
@@ -181,9 +209,13 @@ theorem cloN_ok {K : ℕ} (hK : 65536 ≤ K) : ∀ (l : List ℕ) (m i : ℕ), i
       have h2 := ceil_ok (c := c) hK
       refine ⟨(le_max_left m a).trans (le_max_left _ _), (le_max_right m a).trans (le_max_left _ _), fun _ => ⟨max_le h1 h2.1, h2.2.trans ?_⟩⟩
       exact Nat.mul_le_mul_left _ (le_max_right _ _)
+
+/-! ### The law with one leaf -/
 theorem far (l : Leaf) : ∃ m : Leaf, l ≠ m ∧ dvl l m = 0 := by revert l; unfold dvl; decide
+
 section
 attribute [local instance 10] Classical.propDecidable
+/-- The law with two leaves gives the law with one. -/
 theorem k1_sum {q : ℕ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h : KDOK q KD) : K1OK q fun a b x => ∑ y ∈ range (a + b - x + 1), KD 0 a b x y := by
   intro Z _ _ M l x hZ hx
   obtain ⟨m, hm, hd⟩ := far l

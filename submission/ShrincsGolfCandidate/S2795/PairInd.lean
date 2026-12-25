@@ -1,5 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairDef
 set_option debug.skipKernelTC true
+/-! Independence of functions of disjoint coordinates, means of hit counts. -/
 namespace P512S
 open P512X (sum_two hits_neg)
 set_option linter.unusedSectionVars false
@@ -8,13 +10,17 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
+/-- `f` depends only on the coordinates in `S`. -/
 def Dep {A B : Type} (S : Finset I) (f : (I → A) → B) : Prop := ∀ r r', (∀ i ∈ S, r i = r' i) → f r = f r'
+
 theorem Dep.mul {A : Type} {S T : Finset I} {f g : (I → A) → ℚ} (hf : Dep S f) (hg : Dep T g) : Dep (S ∪ T) fun r => f r * g r :=
   fun r r' h => by
     show f r * g r = f r' * g r'
     rw [hf r r' fun i hi => h i (mem_union_left _ hi), hg r r' fun i hi => h i (mem_union_right _ hi)]
 theorem Dep.comp {A B C : Type} {S : Finset I} {f : (I → A) → B} (hf : Dep S f) (g : B → C) : Dep S fun r => g (f r) :=
   fun r r' h => congrArg g (hf r r' h)
+
 theorem indep {A : Type} [Fintype A] [Nonempty A] {S T : Finset I} {f g : (I → A) → ℚ} (hf : Dep S f) (hg : Dep T g)
     (h : Disjoint S T) : umean (I → A) (fun r => f r * g r) = umean (I → A) f * umean (I → A) g := by
   obtain ⟨a⟩ := ‹Nonempty A›
@@ -27,7 +33,10 @@ theorem indep {A : Type} [Fintype A] [Nonempty A] {S T : Finset I} {f g : (I →
   have : Nonempty A := ⟨a⟩
   rw [umean_split_finset S, umean_split_finset S f, umean_split_finset S g]
   simp_rw [e1, e2, umean_mul_left, umean_mul_right, umean_const]
+
+/-- Hits of `S` at `l`. -/
 def hc (S : Finset I) (l : Leaf) (r : I → Leaf) : ℕ := (S.filter fun i => r i = l).card
+
 theorem hc_dep (S : Finset I) (l : Leaf) : Dep S (hc S l) := fun r r' h => by
   unfold hc; congr 1; exact filter_congr fun i hi => by rw [h i hi]
 theorem hc_le (S : Finset I) (l : Leaf) (r : I → Leaf) : hc S l r ≤ S.card := card_filter_le _ _
@@ -39,6 +48,8 @@ theorem hc_two (S : Finset I) {l m : Leaf} (h : l ≠ m) (r : I → Leaf) : hc S
   rw [← card_union_of_disjoint]
   · exact card_le_card (union_subset (filter_subset _ _) (filter_subset _ _))
   · rw [disjoint_left]; intro i; simp only [mem_filter]; rintro ⟨_, h1⟩ ⟨_, h2⟩; exact h (h1.symm.trans h2)
+
+/-- Mean of a product of one factor per coordinate. -/
 theorem mean_prod (S : Finset I) (φ : I → Leaf → ℚ) :
     umean (I → Leaf) (fun r => ∏ i ∈ S, φ i (r i)) = ∏ i ∈ S, umean Leaf (φ i) := by
   induction S using Finset.induction_on with
@@ -53,12 +64,14 @@ theorem mean_prod (S : Finset I) (φ : I → Leaf → ℚ) :
     · intro r r' h; show φ a (r a) = _; rw [h a (mem_singleton_self a)]
     · intro r r' h; exact prod_congr rfl fun i hi => by rw [h i hi]
     · simpa using ha
+
 theorem pow_hc (S : Finset I) (l : Leaf) (x y : ℚ) (r : I → Leaf) :
     x ^ hc S l r * y ^ (S.card - hc S l r) = ∏ i ∈ S, if r i = l then x else y := by
   rw [prod_ite, prod_const, prod_const]
   congr 2
   have := card_filter_add_card_filter_not (s := S) (fun i => r i = l)
   unfold hc; omega
+
 theorem mean_pow (S : Finset I) (l : Leaf) (x y : ℚ) :
     umean (I → Leaf) (fun r => x ^ hc S l r * y ^ (S.card - hc S l r)) = ((7 * y + x) / 8) ^ S.card := by
   simp_rw [pow_hc]
@@ -67,6 +80,8 @@ theorem mean_pow (S : Finset I) (l : Leaf) (x y : ℚ) :
   unfold umean
   rw [sum_ite, sum_const, sum_const, filter_ne', filter_eq']
   simp; ring
+
+/-- Mean of `κ ^ (hits at m)` with exactly `J` hits at `l`. -/
 theorem mean_two (S : Finset I) {l m : Leaf} (h : l ≠ m) (κ : ℚ) (J : ℕ) :
     umean (I → Leaf) (fun r => if hc S l r = J then κ ^ hc S m r else 0) =
       (S.card.choose J : ℚ) * (6 + κ) ^ (S.card - J) / 8 ^ S.card := by
@@ -117,12 +132,16 @@ theorem mean_two (S : Finset I) {l m : Leaf} (h : l ≠ m) (κ : ℚ) (J : ℕ) 
       card_sdiff_of_subset hs, hJ, div_pow, div_pow, one_pow, div_mul_div_comm, one_mul, ← pow_add,
       Nat.add_sub_cancel' (hJ ▸ card_le_card hs)]
   rw [sum_congr rfl each, sum_const, card_powersetCard, nsmul_eq_mul, mul_div_assoc]
+
+/-- Mean of a function of the hits of `S` at `l`. -/
 theorem mean_hc (S : Finset I) (l : Leaf) (G : ℕ → ℚ) :
     umean (I → Leaf) (fun r => G (hc S l r)) = ∑ k ∈ range (S.card + 1), (bw S.card k : ℚ) / 8 ^ S.card * G k := by
   have e : ∀ r : I → Leaf, hc S l r = (univ.filter fun i : S => r i.val = l).card := fun r => (card_in S fun i => r i = l).symm
   simp_rw [e]
   rw [umean_restrict_finset S (A := Leaf) fun g => G (univ.filter fun i => g i = l).card, hits l G, Fintype.card_coe]
   rfl
+
+/-- Hits at two different leaves are negatively associated. -/
 theorem mean_neg (S : Finset I) {l m : Leaf} (h : l ≠ m) {F G : ℕ → ℚ} (hF : Monotone F) (hG : Monotone G) :
     umean (I → Leaf) (fun r => F (hc S l r) * G (hc S m r)) ≤
       umean (I → Leaf) (fun r => F (hc S l r)) * umean (I → Leaf) fun r => G (hc S m r) := by

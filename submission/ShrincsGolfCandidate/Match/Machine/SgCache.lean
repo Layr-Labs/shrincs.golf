@@ -1,9 +1,23 @@
+-- Modified 2026-12-24. Signer image size constant follows the 162-word boot move (14,164).
 -- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
+-- Modified 2026-12-17. Place the PR 1008 fold generator in the conversion gap at 0x156c and remove 28 appended words.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter (PR 996 rank generator, level-l data).
+-- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
+-- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
+-- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
+-- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
+-- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 -- Modified 2026-12-16 (Yukon, packed data): the unpacking stage adds 81,414 cycles to the signer's startup bound.
+-- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
@@ -483,7 +497,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13524+4*(children.length+tail.length) := by
+    p.image.byteSize = 13684+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
@@ -493,8 +507,9 @@ theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
     rw [p.image_eq]
     exact (Link.linked (Link.conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
   have bound : dataBase p.runtime+p.runtime.data.length = 2^24 := (p.layout h).2
+  have hrt : BootPack.rt32Bytes.length = 592 := BootPack.rt32Bytes_len
   refine ⟨fun i hi => (mem _ ?_).trans (inp.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.1 i hi),
-    fun i hi => (mem _ ?_).trans (inp.2.2 i hi)⟩
+    fun i hi => (mem _ ?_).trans (inp.2.2.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.2.2 i hi)⟩
   all_goals rw [bv_ofNat_toNat_of_lt (by omega)]; omega
 structure Ready (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) : Prop where
@@ -582,13 +597,16 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
 theorem start_run (h : p.Fits) (hc : At p.image pc)
-    (hs2 : CodeAt p.image 0x5144#64 BootPack.s2SlotCode)
+    (hcSlz1 : CodeAt p.image 0x4744#64 BootPack.slz1Hole)
+    (hcSlz2 : CodeAt p.image 0x1d00#64 BootPack.slz2Hole)
+    (hcFoldHole : CodeAt p.image 0x6a14#64 BootPack.signFoldGlueHole)
+    (hcMainHole : CodeAt p.image 0x5114#64 BootPack.signMainHole)
     (hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode)) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
       fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13586206 := by
-  refine (p.sparseTree_spec h hs2 hlz lay image children sk msg).then_steps_var ?_
+  refine (p.sparseTree_spec h hcSlz1 hcSlz2 hcFoldHole hcMainHole hlz lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
   have bootCap : Starts.Parts.preCycles ≤ 13553391 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp

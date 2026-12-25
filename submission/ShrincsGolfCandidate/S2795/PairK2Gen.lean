@@ -1,12 +1,17 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairGen
 set_option debug.skipKernelTC true
+/-! `pairK2% q`: the same-leaf table `K2[s][x]` up to group load `q` as numerals (256-bit slots, owner loads `min s 8` down to 0, scale `2 ^ 40`).
+Closed sum over the grid of thresholds (`count` with `g = Tc ^ 2`), hits packed in slots of `sz` bits. -/
 namespace PairLit
+/-- Words below a grid point. -/
 def tcA : Array Nat := (Array.range 800).map fun i =>
   wds.foldl (fun n w => if gt w 0 < i / 80 ∧ gt w 1 < i / 8 % 10 ∧ gt w 2 < i % 8 then n + 1 else n) 0
 def tcg (a b c : Nat) : Nat := if a < 10 ∧ b < 10 ∧ c < 8 then gt tcA (80 * a + 8 * b + c) else 0
 def nu2 (a b c : Nat) : Int :=
   let g := fun a b c => ((tcg a b c ^ 2 : Nat) : Int)
   g a b c + g a (b+1) (c+1) + g (a+1) b (c+1) + g (a+1) (b+1) c - g (a+1) b c - g a (b+1) c - g a b (c+1) - g (a+1) (b+1) (c+1)
+/-- Numerators `[a][b]`, hits packed. -/
 def sqT : Array (Array Nat) := Id.run do
   let mut O : Array (Array Int) := Array.replicate 8 (Array.replicate 8 0)
   for i in [0:800] do

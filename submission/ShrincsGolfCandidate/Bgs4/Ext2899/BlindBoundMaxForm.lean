@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97Inv
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925Fallback
 set_option debug.skipKernelTC true
@@ -123,8 +124,10 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
       (Q : ℝ≥0∞) * expectedValue (sampleList P.dist (L + N)) (fun t => max cc (Ycov P covered t)) +
         π N + ∑ k ∈ Finset.range N, π k * Pr[fun t => XkT covered L t k | sampleList P.dist (L + N)] := by
   classical
+  -- 1. the detached game is the blind game read through its core
   rw [probEvent_def, detGame_eq_blind P adv Q L N, ← probEvent_def]
   rw [probEvent_bind_eq_ev]
+  -- the per-tape bound
   let F : List D → List D → ℝ≥0∞ := fun b e =>
     (Q : ℝ≥0∞) * max cc (Ycov P covered (b ++ e)) + π N +
       ∑ k ∈ Finset.range N, π k * ind (XkT covered L (b ++ e) k)
@@ -188,6 +191,7 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
                       (htail b hb e he k (Finset.mem_range.mp hk).le)
                   · rw [ind_of_not hX, mul_zero, nonpos_iff_eq_zero, probEvent_eq_zero_iff]
                     intro s _ h; exact hX h.2
+  -- 2. average the per-tape bound over the tapes
   have hstep : expectedValue (sampleList P.dist L) (fun b =>
       Pr[detBad covered | sampleList P.dist N >>= fun e => run P adv Q L (initSt b e) >>= fun s => pure s.core]) ≤
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) := by
@@ -195,6 +199,7 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
     rw [probEvent_bind_eq_ev]
     exact expectedValue_mono_of_support fun e he => hper b hb e he
   refine hstep.trans ?_
+  -- 3. expectations over `(base0, early0)` are expectations over one tape of length `L + N`
   have hcat : ∀ f : List D → ℝ≥0∞,
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => f (b ++ e))) =
         expectedValue (sampleList P.dist (L + N)) f := by

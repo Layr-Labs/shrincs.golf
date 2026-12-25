@@ -1,4 +1,5 @@
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWDig
 import ShrincsGolfCandidate.S2795.BudVDigest
 set_option debug.skipKernelTC true

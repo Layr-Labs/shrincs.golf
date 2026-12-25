@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairEF
 set_option debug.skipKernelTC true
 set_option Elab.async false
@@ -10,6 +11,8 @@ clit wide := 2 ^ 640 + 1
 theorem wide_eq : wide = 2 ^ 640 + 1 := by decide +kernel
 clit local1 := grT ranks [7,7,6,3] 1
 theorem grid1 : grT ranks [7,7,6,3] 1 = local1 := e3_eq _ _ (by decide +kernel)
+-- This grid is only needed in proofs. Share its repeated rows and keep
+-- the generator executable for the proposals below.
 open Lean in
 run_cmd do
   let name := (← getCurrNamespace) ++ `local2

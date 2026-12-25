@@ -1,4 +1,5 @@
 -- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkJProj
 import ShrincsGolfCandidate.Match.RedPkFMenu
 import ShrincsGolfCandidate.Match.J7Sec

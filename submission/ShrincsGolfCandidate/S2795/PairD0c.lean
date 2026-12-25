@@ -1,5 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairD0b
 set_option debug.skipKernelTC true
+/-! Closed tables and the next table. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -7,6 +9,7 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
+
 theorem shp_rep {q : ℕ} {V : List (List (List ℕ))} (h : shpC q V = true) : Rep q V (at3 V) := by
   intro c hc hcq
   obtain ⟨h1, h2⟩ := cond_tt (allL_ok h c (List.mem_range.mpr (by rw [cond_ble]; split_ifs <;> omega)))
@@ -15,13 +18,18 @@ theorem shp_rep {q : ℕ} {V : List (List (List ℕ))} (h : shpC q V = true) : R
   have h3 := allL_ok h2 b (List.mem_range.mpr (by rw [l1] at hb; exact hb))
   have l2 : (nth [] (nth [] V c) b).length = q - c - b + 1 := by rw [← len_eq]; exact Nat.eq_of_beq_eq_true h3
   exact (list_rl 0 _).trans (rl_congr l2 fun h _ => rfl)
+
+/-- `tabQ` with `at3`. -/
 noncomputable def tabN (V : List (List (List ℕ))) (e : ℕ) : Tab := fun a b h => ((at3 V (min a 8) (a + b - min a 8) h : ℕ) : ℚ) / 2 ^ e
+
 theorem at3_rep {q : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) {c b h : ℕ} (hc : c ≤ 8) (hq : c + b + h ≤ q) :
     at3 V c b h = X c b h := by
   unfold at3
   rw [hV c hc (by omega), nth_map [] _ (by omega), nth_map 0 _ (by omega)]
+
 theorem nth_mapd {α β : Type} (d : α) (d' : β) (f : α → β) (hd : f d = d') (l : List α) (i : ℕ) : nth d' (l.map f) i = f (nth d l i) := by
   rw [nth_eq, nth_eq, ← hd]; simp [List.getD]
+
 theorem clo_tab {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) {k : List (List (List ℕ)) → ℕ} (hk : clo3 K V k ≠ 0) :
     ∃ V' X', clo3 K V k = k V' ∧ Rep q V' X' ∧ ∀ e, TabOk q ((K : ℚ) / 2 ^ 16) (tabN V' e) ∧
       ∀ a b h, a + b + h ≤ q → tabN V e a b h ≤ tabN V' e a b h := by
@@ -69,14 +77,19 @@ theorem clo_tab {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → �
     have := (ok (min a 8) (a + b - min a 8) h (by omega)).2.1
     rw [nth_map 0 _ (by omega)] at this
     gcongr
+
+/-! ### Next table -/
 noncomputable def whN (K h j : ℕ) : ℕ := h.choose j * pw (393216 + K) (2 ^ 40) (h - j)
 theorem wHs_nth {q h : ℕ} (hh : h ≤ q) (K : ℕ) : nth [] (wHs q K) h = rl (h + 1) (whN K h) := by
   change nth [] (mp (fun h => mp (fun j => Nat.mul (Nat.choose h j) (nth 0 (pws (393216 + K) (q + 1) (2 ^ 40)) (h - j))) (List.range (h + 1))) (List.range (q + 1))) h = _
   rw [mp_eq, nth_map [] _ (by omega), mp_eq, pws_eq]
   refine rl_congr rfl fun j hj => ?_
   rw [nth_map 0 _ (by omega)]; rfl
+
+/-- Values `U` of `cellD`. -/
 noncomputable def uu (q K : ℕ) (X : ℕ → ℕ → ℕ → ℕ) (s h x : ℕ) : ℕ :=
   (∑ j ∈ range (h + 1), whN K h j * LL X (q - s - h) (min x 8) (x + j - min x 8)) / 2 ^ (47 + 3 * (q - s)) + 1
+
 theorem uu_ge {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (e : ℕ) {s h x : ℕ} (hs : s + h ≤ q) (hx : x ≤ s) :
     2 ^ e * barK ((K : ℚ) / 2 ^ 16) (tabN V e) x h (q - s - h) / 2 ^ 7 ≤ uu q K X s h x := by
   refine le_trans ?_ (div_up _ (by positivity))
@@ -104,10 +117,14 @@ theorem uu_ge {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ 
   refine le_trans (le_of_eq ?_) (m.trans (le_of_eq ?_))
   · rw [show (1099511627776 : ℚ) = 2 ^ 40 by norm_num]; field_simp
   · ring
+
 theorem n9 (s : ℕ) : cond (Nat.ble s 7) (Nat.succ s) 9 = min s 8 + 1 := by
   rw [cond_ble]; split_ifs <;> omega
+
+/-- Entries of one row of the next table. -/
 noncomputable def rw1 (q K T : ℕ) (KT : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (s h c : ℕ) : ℕ :=
   rootN T (dt (nth [] (cntr q K KT) s) (rl (s + 1) (uu q K X s h)) / (2 ^ 384) ^ (min s 8 - c) % 2 ^ 384)
+
 theorem cellD_ok {q K T s h : ℕ} (hs : s + h ≤ q) (KT : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (k : List ℕ → ℕ)
     (hk : cellD T (2 ^ (47 + 3 * (q - s))) (nth [] (wHs q K) h) (nth [] (cntr q K KT) s) s (rl (s + h + 1) fun x => rl (s + h - x + 1) fun j =>
         LL X (q - s - h) (min x 8) (x + j - min x 8)) k ≠ 0) :
@@ -125,6 +142,7 @@ theorem cellD_ok {q K T s h : ℕ} (hs : s + h ≤ q) (KT : List (List (List ℕ
   obtain ⟨h1, -⟩ := cond_ne hk
   rw [cond_tr _ _ h1, fn_eq, n9, roots_eq, List.append_nil]
   exact ⟨rfl, fun x hx => small_ok h1 _ (List.mem_map.mpr ⟨x, List.mem_range.mpr (by omega), rfl⟩)⟩
+
 theorem nextD_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) {K t : ℕ}
     {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) {k : List (List (List ℕ)) → ℕ} (hk : nextD q K t (binL q) KT V k ≠ 0) :
     ∃ V' Y, nextD q K t (binL q) KT V k = k V' ∧ Rep q V' Y ∧ ∀ e e', e' + t = e + 57 →

@@ -1,4 +1,5 @@
 -- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Init
 import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import Mathlib.Data.Finset.Sort
@@ -6,6 +7,7 @@ import ShrincsGolfCandidate.Match.CodeWSheet
 import Mathlib.Tactic.FinCases
 set_option debug.skipKernelTC true
 -- 2026-12-18, Kasimir. Counting paired middle ranks together with the
+-- selector of each touched pair. The fixed-word argument follows the
 -- card_same2 accounting in CodeWFireNum from Sikloon-btc PR 1008.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.PairedVerify (midRank edgeRank weight pickMid books)
@@ -220,6 +222,7 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have h0 : 0 ≤ b1 := (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb1 (fun _ => 0) (by simp))
   have h0' : ∀ y, 0 ≤ b2 y := fun y => (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb2 y (fun _ => 0) (by simp))
+  -- a direct child
   have dir : ∀ H : Fin q → Selection, Bad H → ∀ y < 8, View.opened (2 ^ j) (Set.range H) 3 (8 * B + y) →
       ∃ i, (H i).leaf 2 = y ∧ View.owner (2 ^ j) (H i) 2 % 64 = B ∧ View.owner (2 ^ j) (H i) 2 ≠ B := fun H hH y hy h => by
     obtain ⟨i, hi⟩ := op_iff.mp h
@@ -856,6 +859,7 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := b3 (r - (M + 4)) (by omega)
       rwa [show M + 1 + 3 + (r - (M + 4)) = r by omega] at this
   have lf : ∀ r ≤ 14, r + 3 ≤ M ∨ M + 1 ≤ r → (act (mk (M + 1) e) c).leaf r = c.leaf r := fun r hr h => leaf_same (mk_leaf0 _ _ _ (by omega) (by omega))
+  -- the View.owner one round earlier
   have prev : View.owner (2 ^ j) c (M - 1) < 16 → (M = 2 ∧ View.owner (2 ^ j) c 1 % 4 = 0 ∧ View.owner (2 ^ j) c 1 ≠ 0) ∨ (3 ≤ M ∧ View.owner (2 ^ j) c (M - 1) = 8) := fun h => by
     rcases Nat.eq_or_lt_of_le hM with rfl | h3
     · have := dig4 (2 ^ j) c (r := 1) (by omega)
@@ -864,6 +868,7 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := dig3 (2 ^ j) c (r := M - 1) (by omega) (by omega)
       rw [show M - 1 + 1 = M by omega] at this
       exact .inr ⟨h3, by omega⟩
+  -- no relevant View.owner in the rounds that move
   have mid : ∀ r, 1 ≤ r → r ≤ 14 → M < r + 2 → r < M + 4 → RelD M r (View.owner (2 ^ j) c r) → False := fun r hr hr' h3 h4 hR => by
     obtain ⟨r1, r2, r3⟩ := hR
     have : r = M - 1 ∨ r = M ∨ r = M + 2 ∨ r = M + 3 := by omega
@@ -889,6 +894,7 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     by_cases h' : r + 3 ≤ M ∨ M + 1 ≤ r
     · exact (fixed_congr (lf r (by omega) h') rfl d).mpr hme
     obtain rfl : M = r + 2 := by omega
+    -- round `M - 2`: the leaf stays in its block
     have hlt := leaf_lt c r
     have h16 := L16 r
     have hnext : View.owner (2 ^ j) c (r + 1) = c.leaf r := by rw [owner_succ _ _ (by omega), h0, child0 _ _ hlt]
@@ -993,6 +999,7 @@ theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤
   let P (H : Fin q → Selection) : Prop := SD (2 ^ j) t m H ∧ ¬ View.opened (2 ^ j) (Set.range H) m 0 ∧ ¬ View.opened (2 ^ j) (Set.range H) (m + 1) 0
   let P' (H : Fin q → Selection) : Prop := Cv (2 ^ j) t (pr 208) (ao 2 1) (fun r _ => r = m ∨ r = m + 1) no2 H ∧
     ∀ r, 2 ≤ r → r < m → View.opened (2 ^ j) (Set.range H) r 0 ∨ View.opened (2 ^ j) (Set.range H) (r + 1) 0
+  -- round of slot `y`: 7 slots for the siblings of round `m`, 7 for round `m + 1`
   let M (y : Fin 14) : Nat := if y.val < 7 then m else m + 1
   let v (y : Fin 14) : Nat := if y.val < 7 then y.val + 1 else y.val - 6
   have hv : ∀ y, 0 < v y ∧ v y < 8 := fun y => by have := y.2; simp only [v]; split_ifs <;> omega

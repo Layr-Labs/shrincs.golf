@@ -1,6 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairR0Tools
 import ShrincsGolfCandidate.S2795.PairR1H
 set_option debug.skipKernelTC true
+/-! Round 0: the value after the round, for a fixed set `U` of signatures in the own groups. `cl` sorts the cells (first owner, leaf) into
+0 next owner of `t`, 1 of `t'`, 2 group of `t`, 3 group of `t'`, 4 class `h` of both, 5 only of `t`, 6 only of `t'`, 7 rest. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -8,6 +11,8 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
+
+/-- Exponential family at round 1 for two targets with different groups: `V a b a' b' * t ^ h * v ^ rest`; one more `b` costs at most `k`. -/
 structure Fm0 where
   V : ℕ → ℕ → ℕ → ℕ → ℚ
   k : ℚ
@@ -20,8 +25,11 @@ structure Fm0.Ok (q : ℕ) (f : Fm0) : Prop where
   v0 : 0 ≤ f.v
   c1 : ∀ a b a' b', a + b + a' + b' + 1 ≤ q → f.V a (b + 1) a' b' ≤ f.k * f.V a b a' b'
   c2 : ∀ a b a' b', a + b + a' + b' + 1 ≤ q → f.V a b a' (b' + 1) ≤ f.k * f.V a b a' b'
+
 def fib (cl : A → Fin 8) (j : Fin 8) : Finset A := univ.filter fun a => cl a = j
+/-- Signatures of `S` in class `j`. -/
 def nc (cl : A → Fin 8) (S : Finset I) (p : I → A) (j : Fin 8) : ℕ := hs S (fib cl j) p
+
 theorem nc_dep (cl : A → Fin 8) (S : Finset I) : Dep S (nc cl S) := fun p p' h => funext fun _ => hs_dep S _ p p' h
 theorem nc_sum (cl : A → Fin 8) (S : Finset I) (p : I → A) : nc cl S p 0 + nc cl S p 1 + nc cl S p 2 + nc cl S p 3 + nc cl S p 4 + nc cl S p 5 + nc cl S p 6 + nc cl S p 7 = S.card := by
   have := card_eq_sum_card_fiberwise (s := S) (t := (univ : Finset (Fin 8))) (f := fun i => cl (p i)) fun i _ => by simp
@@ -29,12 +37,15 @@ theorem nc_sum (cl : A → Fin 8) (S : Finset I) (p : I → A) : nc cl S p 0 + n
   rw [this]; simp [nc, hs, fib]
 theorem nc_univ (cl : A → Fin 8) (U : Finset I) (p : I → A) (j : Fin 8) : nc cl univ p j = nc cl U p j + nc cl Uᶜ p j := by
   unfold nc; rw [← hs_union disjoint_compl_right, union_compl]
+/-- Product of class weights. -/
 theorem nc_prod (cl : A → Fin 8) (w : Fin 8 → ℚ) (S : Finset I) (p : I → A) : ∏ i ∈ S, w (cl (p i)) = w 0 ^ nc cl S p 0 * w 1 ^ nc cl S p 1 * w 2 ^ nc cl S p 2 *
     w 3 ^ nc cl S p 3 * w 4 ^ nc cl S p 4 * w 5 ^ nc cl S p 5 * w 6 ^ nc cl S p 6 * w 7 ^ nc cl S p 7 := by
   rw [← prod_fiberwise_of_maps_to (s := S) (t := (univ : Finset (Fin 8))) (g := fun i => cl (p i)) (fun i _ => mem_univ _), Fin.prod_univ_eight]
   have e : ∀ j, ∏ i ∈ S with cl (p i) = j, w (cl (p i)) = w j ^ nc cl S p j := fun j => by
     rw [prod_congr rfl fun i hi => by rw [(mem_filter.mp hi).2], prod_const]; simp [nc, hs, fib]
   simp only [e]
+
+/-- Own signatures: the hits of `t` and `t'` range over `K`. -/
 theorem splitK {U : Finset I} {c : (I → A) → ℚ} (hc : Dep U c) {a : (I → A) → ℕ × ℕ} (ha : Dep U a) {K : Finset (ℕ × ℕ)} (hK : ∀ p, c p ≠ 0 → a p ∈ K)
     {R : ℕ × ℕ → (I → A) → ℚ} (hR : ∀ k, Dep Uᶜ (R k)) : umean (I → A) (fun p => c p * R (a p) p) =
       ∑ k ∈ K, umean (I → A) (fun p => if a p = k then c p else 0) * umean (I → A) (R k) := by
@@ -46,6 +57,8 @@ theorem splitK {U : Finset I} {c : (I → A) → ℚ} (hc : Dep U c) {a : (I →
     · rw [if_pos (hK p h)]
   rw [umean_congr e, umean_sum]
   exact sum_congr rfl fun k _ => indep (fun p p' h => by simp only [ha p p' h, hc p p' h]) (hR k) disjoint_compl_right
+
+/-- **One table with one closed coordinate** (relations M and P2 at round 1). -/
 theorem diagX {q : ℕ} (hI : Fintype.card I = q) {cl : A → Fin 8} {E : Finset A} (hE : ∀ a ∈ E, cl a ≠ 0 ∧ cl a ≠ 1) {U : Finset I} {c X : (I → A) → ℚ} (c0 : ∀ p, 0 ≤ c p) (hc : Dep U c)
     (hU : ∀ p, c p ≠ 0 → nc cl U p 2 = 0) {K : Finset (ℕ × ℕ)} (hK : ∀ p, c p ≠ 0 → (nc cl U p 0, nc cl U p 1) ∈ K) (hN : ∀ k ∈ K, k.1 + k.2 ≤ U.card)
     {G : ℕ → ℕ → ℕ → ℕ → ℚ} {κ : ℚ} (k0 : 0 ≤ κ) (G0 : ∀ x z b h, x + z + b + h ≤ q → 0 ≤ G x z b h) (Gc : ∀ x z b h, x + z + b + h + 1 ≤ q → G x z b (h + 1) ≤ κ * G x z b h)
@@ -91,17 +104,25 @@ theorem diagX {q : ℕ} (hI : Fintype.card I = q) {cl : A → Fin 8} {E : Finset
       · rw [disjoint_left]; intro a h1 h2; have := (mem_filter.mp (mem_inter.mp h1).1).2.symm.trans (mem_filter.mp (mem_inter.mp h2).1).2; exact absurd this (by decide)
     have e2 : ((fib cl 2 ∩ E).card : ℚ) + (fib cl 5 ∩ E).card ≤ E.card := by exact_mod_cast e1
     exact tri_nn (by positivity) (by positivity) (div_nonneg (by linarith) (by positivity)) fun j i h => G0 _ _ _ _ (by omega)
+
+/-! ### Different groups at round 1 -/
+/-- Weight of an own signature by class, for a family and for the product table. -/
 def wF (f : Fm0) : Fin 8 → ℚ := ![1, 1, f.k, f.k, f.t, f.t, f.t, f.v]
 def wP (kb kh : ℚ) : Fin 8 → ℚ := ![1, 1, kb, kb, kh ^ 2, kh, kh, 1]
+/-- Mean of a family over `R` signatures outside the own groups: of `D` cells, `b` for each group, `τ` in class `h`, `ν` in the rest. -/
 def fmV (f : Fm0) (D b τ ν : ℚ) (x z R : ℕ) : ℚ := tri R (b / D) (b / D) ((τ * f.t + ν * f.v) / D) fun j k => f.V x j z k
+
 theorem fib_dis (cl : A → Fin 8) {i j : Fin 8} (h : i ≠ j) (E : Finset A) : Disjoint (fib cl i ∩ E) (fib cl j ∩ E) := by
   rw [disjoint_left]; intro a h1 h2
   exact h ((mem_filter.mp (mem_inter.mp h1).1).2.symm.trans (mem_filter.mp (mem_inter.mp h2).1).2)
+
+/-- Sum of class weights over the cells of `E`. -/
 theorem sumE (cl : A → Fin 8) (E : Finset A) (w : Fin 8 → ℚ) : ∑ a ∈ E, w (cl a) = ∑ j, ((fib cl j ∩ E).card : ℚ) * w j := by
   rw [← sum_fiberwise_of_maps_to (t := (univ : Finset (Fin 8))) (g := cl) (fun _ _ => mem_univ _)]
   refine sum_congr rfl fun j _ => ?_
   rw [sum_congr rfl fun a ha => by rw [(mem_filter.mp ha).2], sum_const, nsmul_eq_mul]
   congr 3; ext a; simp [fib, and_comm]
+
 theorem Fm0.add {q : ℕ} {f : Fm0} (h : f.Ok q) {a b a' b' : ℕ} (i j : ℕ) (hq : a + (b + i) + a' + (b' + j) ≤ q) : f.V a (b + i) a' (b' + j) ≤ f.k ^ (i + j) * f.V a b a' b' := by
   have k0 := h.k0
   have e1 : ∀ j, a + (b + i) + a' + (b' + j) ≤ q → f.V a (b + i) a' (b' + j) ≤ f.k ^ j * f.V a (b + i) a' b' := fun j => by
@@ -119,6 +140,8 @@ theorem Fm0.add {q : ℕ} {f : Fm0} (h : f.Ok q) {a b a' b' : ℕ} (i j : ℕ) (
   calc _ ≤ f.k ^ j * f.V a (b + i) a' b' := e1 j hq
     _ ≤ f.k ^ j * (f.k ^ i * f.V a b a' b') := mul_le_mul_of_nonneg_left (e2 i (by omega)) (by positivity)
     _ = _ := by ring
+
+/-- **Two targets that are in different groups after round 0.** -/
 theorem farX {q : ℕ} (hI : Fintype.card I = q) {cl : A → Fin 8} {E : Finset A} (hE : ∀ a ∈ E, cl a ≠ 0 ∧ cl a ≠ 1) {b cc h o : ℚ} (e2 : ((fib cl 2 ∩ E).card : ℚ) = b)
     (e3 : ((fib cl 3 ∩ E).card : ℚ) = b) (e4 : ((fib cl 4 ∩ E).card : ℚ) = cc) (e5 : ((fib cl 5 ∩ E).card : ℚ) = h) (e6 : ((fib cl 6 ∩ E).card : ℚ) = h)
     (e7 : ((fib cl 7 ∩ E).card : ℚ) = o) (o0 : 0 < o) {U : Finset I} {c X : (I → A) → ℚ} (c0 : ∀ p, 0 ≤ c p) (hc : Dep U c)
@@ -147,6 +170,7 @@ theorem farX {q : ℕ} (hI : Fintype.card I = q) {cl : A → Fin 8} {E : Finset 
   have z1 : ∀ p : I → A, (∀ i ∈ Uᶜ, p i ∈ E) → nc cl Uᶜ p 1 = 0 := fun p h => by rw [inE p 1 h, e1, hs_empty]
   have S := fun (w : Fin 8 → ℚ) (R : ℕ × ℕ → (I → A) → ℚ) (hR : ∀ k, Dep Uᶜ (R k)) => splitK (U := U) (c := fun p => c p * ∏ i ∈ U, w (cl (p i))) (a := fun p => (nc cl U p 0, nc cl U p 1))
     (fun p p' h => congrArg₂ (· * ·) (hc p p' h) (w_dep (fun a => w (cl a)) U p p' h)) (fun p p' h => by simp only [nc_dep cl U p p' h]) (K := K) (fun p h => hK p (left_ne_zero_of_mul h)) hR
+  -- the value splits into own signatures and the others
   let RF : Fm0 → ℕ × ℕ → (I → A) → ℚ := fun f k p => (∏ i ∈ Uᶜ, if p i ∈ E then ![1, 1, 1, 1, f.t, f.t, f.t, f.v] (cl (p i)) else 0) *
     f.V k.1 (hs Uᶜ (fib cl 2 ∩ E) p) k.2 (hs Uᶜ (fib cl 3 ∩ E) p)
   let RP : ℕ × ℕ → (I → A) → ℚ := fun k p => inC E Uᶜ p * (P k.1 (hs Uᶜ (fib cl 2 ∩ E) p) (hs Uᶜ (fib cl 5 ∩ E) p + hs Uᶜ (fib cl 4 ∩ E) p) *

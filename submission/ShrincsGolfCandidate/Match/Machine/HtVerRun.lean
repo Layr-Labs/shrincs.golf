@@ -8,6 +8,7 @@ import ShrincsGolfCandidate.Match.Machine.FoldImg
 set_option debug.skipKernelTC true
 section
 -- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
+-- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
@@ -15,7 +16,9 @@ section
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -258,6 +261,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     rw [bv_ofNat_add]; exact V.row hF hl i hi
   have hval : ∀ i < 16, accessValid (BitVec.ofNat 64 (0xfffa70 + 128 * l) + BitVec.ofNat 64 (8 * i)) 8 = true := fun i hi => by
     rw [bv_ofNat_add]; exact ofNat_valid (by omega) (by omega)
+  -- division
   have s1 := stp b65 (by decide) s hpc (by
     simp only [Result.obligs, b65.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hR.x9, hx12, and_true]
     exact ⟨hval 11 (by decide), hval 10 (by decide), hval 9 (by decide), by decide, by decide, by decide⟩)
@@ -293,6 +297,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have rv : RegsPreserved callerClob s v := r1.trans r2 hid (by decide)
   have mv : ∀ a, v.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
   have v9 := (rv .x9 (by decide)).trans hR.x9
+  -- range check
   have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
   have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 74 else pcv 240 := by
@@ -319,6 +324,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     exact ⟨w, _, _, by change 7 + k2 + 2 ≤ _; omega, by change 7 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, p3⟩
   rw [if_pos h1] at p3
   simp only [if_pos h1]
+  -- lowest path node
   have hcl : Q % htCarryT l < htCarryT l := Nat.mod_lt _ c3
   have hrem : p.carried l < htAuth0HiRadix l * 2 ^ 105 := by
     rw [ParsedSig.carried, dif_pos hl]
@@ -372,6 +378,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   rw [if_pos h2] at p5r
   simp only [if_pos (show p.carried l * htCarryT l + Q % htCarryT l < LEAF_RADIX l from h2)]
   obtain ⟨d0, d1, d2⟩ := node_words hfit
+  -- digits
   obtain ⟨y,s5,p5,l5,y10,y11,y12,r5',m5',n5⟩ :=
     auth_store p5r z5 (z30.trans d0.symm) (z31.trans d1.symm) d2
   have r5 := r4'.trans r5' hid hid
@@ -407,6 +414,7 @@ end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 end
 section
 -- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
+-- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
@@ -414,7 +422,9 @@ section
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -766,7 +776,9 @@ end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 end
 section
 -- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -1189,10 +1201,14 @@ section
 -- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
 -- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
 -- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
+-- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
+-- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -1613,6 +1629,7 @@ theorem run_spec (X : CoveredSpec) (PK : PackedSpec) (V : Env s0 gd p authTop) {
       | some pk => t.pc = pcv 238 ∧ PackedAt t pk) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by omega) (by decide), h4⟩)
   refine (SimRun.then_steps_var (M := 5) h (Q := _) (fun t o c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3, t4⟩ := ht
+  -- the return, after `a0` is set
   have fin : ∀ (v : MachineState) (n : Nat) (x : Word), n ≤ 2 → Steps verifyImage t n n v → v.pc = pcv 241 → v.getReg .x10 = x → RegsPreserved [.x10] t v →
       (∀ a, v.getMem a = t.getMem a) → ∃ w, Steps verifyImage t (n + 3) (n + 3) w ∧ Ret s0 w allClob (rng s0) ∧ w.getReg .x10 = x ∧ ∀ a, w.getMem a = t.getMem a := by
     intro v n x _ sv vp v10 vr vm

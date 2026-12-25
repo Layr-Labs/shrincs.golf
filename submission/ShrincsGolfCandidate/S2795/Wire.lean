@@ -1,11 +1,27 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Params
 set_option debug.skipKernelTC true
+
+/-!
+# `S2795` Wire Framing & Domain Separation (`Wire.lean`)
+
+Framing of the 2,803 entry, with raw 97-bit `RVal`,
+6-block `wireWotsLeaf`, guardless `wireBgsMerge`, and merged `wireHWots`.
+Proves exact block counts, domain-tag separation, and full injectivity for every constructor.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Wire
+
 open ShrincsGolf ShrincsGolfCandidate.S2795
+
+/-! ### Word packing and extraction -/
+
 def packWords (k : Nat) (w : Nat → BitVec 64) : BitVec (64 * k) :=
   BitVec.ofNat (64 * k) (∑ i ∈ Finset.range k, (w i).toNat * 2 ^ (64 * i))
+
 def unpackWord {n : Nat} (v : BitVec n) (j : Nat) : BitVec 64 :=
   v.extractLsb' (64 * j) 64
+
 private theorem sum_lt_pow (k : Nat) (w : Nat → BitVec 64) :
     (∑ i ∈ Finset.range k, (w i).toNat * 2 ^ (64 * i)) < 2 ^ (64 * k) := by
   induction k with
@@ -19,10 +35,12 @@ private theorem sum_lt_pow (k : Nat) (w : Nat → BitVec 64) :
       _ = ((w k).toNat + 1) * 2 ^ (64 * k) := by ring
       _ ≤ 2 ^ 64 * 2 ^ (64 * k) := Nat.mul_le_mul_right _ hw
       _ = 2 ^ (64 * k) * 2 ^ 64 := Nat.mul_comm _ _
+
 theorem packWords_toNat (k : Nat) (w : Nat → BitVec 64) :
     (packWords k w).toNat = ∑ i ∈ Finset.range k, (w i).toNat * 2 ^ (64 * i) := by
   simp only [packWords, BitVec.toNat_ofNat]
   exact Nat.mod_eq_of_lt (sum_lt_pow k w)
+
 theorem unpackWord_packWords (k : Nat) (w : Nat → BitVec 64) {j : Nat} (hj : j < k) :
     unpackWord (packWords k w) j = w j := by
   apply BitVec.eq_of_toNat_eq
@@ -53,18 +71,23 @@ theorem unpackWord_packWords (k : Nat) (w : Nat → BitVec 64) {j : Nat} (hj : j
   rw [hcomb, Nat.add_mul_div_right _ _ (by positivity : 0 < 2 ^ (64 * j)),
       Nat.div_eq_of_lt hlo, Nat.zero_add, Nat.add_mul_mod_self_right]
   exact Nat.mod_eq_of_lt (w j).isLt
+
 def mkQuery (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) : Query :=
   ⟨b - 1, BitVec.cast (by omega) (packWords (8 * b) w)⟩
+
 theorem mkQuery_blocks (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) :
     (mkQuery b hb w).blocks = b := by
   simp [mkQuery, Query.blocks]; omega
+
 theorem query_word (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) {j : Nat} (hj : j < 8 * b) :
     unpackWord (mkQuery b hb w).2 j = w j := by
   have hcast : unpackWord (mkQuery b hb w).2 j = unpackWord (packWords (8 * b) w) j := by
     apply BitVec.eq_of_toNat_eq
     simp [mkQuery, unpackWord]
   rw [hcast, unpackWord_packWords (8 * b) w hj]
+
 def queryTag (q : Query) : Nat := (q.2.extractLsb' 0 8).toNat
+
 theorem queryTag_mkQuery (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) :
     queryTag (mkQuery b hb w) = (w 0).toNat % 256 := by
   have hw0 := query_word b hb w (by omega : 0 < 8 * b)
@@ -73,6 +96,9 @@ theorem queryTag_mkQuery (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) :
     simp [unpackWord, hi]
   rw [queryTag, h8]
   simp [BitVec.extractLsb'_toNat]
+
+/-! ### Uniform header word 0 and BGS address word 1 -/
+
 def packHdr0 (tag kind layer idx1 idx2 step hiMask : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (
     (tag % 256) +
@@ -82,8 +108,10 @@ def packHdr0 (tag kind layer idx1 idx2 step hiMask : Nat) : BitVec 64 :=
     (idx2 % 32) * 2 ^ 28 +
     (step % 128) * 2 ^ 33 +
     (hiMask % 2 ^ 24) * 2 ^ 40)
+
 def bgsWord1 (pos bkt owner : Nat) : Nat :=
   (pos % 2 ^ 40) + (bkt % 2 ^ 8) * 2 ^ 40 + (owner % 2 ^ 16) * 2 ^ 48
+
 theorem bgsWord1_lt (pos bkt owner : Nat) : bgsWord1 pos bkt owner < 2 ^ 64 := by
   unfold bgsWord1
   have h1 : pos % 2 ^ 40 ≤ 2 ^ 40 - 1 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
@@ -92,8 +120,10 @@ theorem bgsWord1_lt (pos bkt owner : Nat) : bgsWord1 pos bkt owner < 2 ^ 64 := b
   have hle : (pos % 2 ^ 40) + (bkt % 2 ^ 8) * 2 ^ 40 + (owner % 2 ^ 16) * 2 ^ 48 ≤
       (2 ^ 40 - 1) + (2 ^ 8 - 1) * 2 ^ 40 + (2 ^ 16 - 1) * 2 ^ 48 := by gcongr
   exact lt_of_le_of_lt hle (by norm_num)
+
 def hiMaskOf (nodes : List Node) : Nat :=
   (nodes.zipIdx).foldl (fun acc (nd, i) => acc + nodeHiBit nd * 2 ^ i) 0
+
 private theorem hiMaskOf_lt (nodes : List Node) :
     hiMaskOf nodes < 2 ^ nodes.length := by
   have aux : ∀ (l : List Node) (base acc : Nat),
@@ -111,6 +141,7 @@ private theorem hiMaskOf_lt (nodes : List Node) :
       rwa [show base + 1 + xs.length = base + (xs.length + 1) by omega] at this
   unfold hiMaskOf
   simpa using aux nodes 0 0 (by norm_num)
+
 theorem hiMaskOf_bit (nodes : List Node) {i : Nat} (hi : i < nodes.length) :
     (hiMaskOf nodes / 2 ^ i) % 2 = nodeHiBit nodes[i] := by
   have aux : ∀ (l : List Node) (base acc : Nat),
@@ -153,30 +184,46 @@ theorem hiMaskOf_bit (nodes : List Node) {i : Nat} (hi : i < nodes.length) :
         exact ih (base + 1) (acc + nodeHiBit x * 2 ^ base) hstep j' (Nat.lt_of_succ_lt_succ hj)
   unfold hiMaskOf
   simpa using aux nodes 0 0 (by norm_num) i hi
+
 def nodesPayloadWord (nodes : List Node) (j : Nat) : BitVec 64 :=
   match nodes[j / 2]? with
   | none => 0
   | some nd => if j % 2 = 0 then nodeLo0 nd else nodeLo1 nd
+
+/-! ### `S2795` Query Constructors (framing of the 2,803 entry) -/
+
 def wireCircuit (blocks : Nat) (hb : 1 ≤ blocks)
     (kind layer word1 idx1 idx2 step : Nat) (nodes : List Node) : Query :=
   mkQuery blocks hb fun w =>
     if w = 0 then packHdr0 TAG_CIRCUIT kind layer idx1 idx2 step (hiMaskOf nodes)
     else if w = 1 then BitVec.ofNat 64 word1
     else nodesPayloadWord nodes (w - 2)
+
 def wireF (layer tree leaf chain step : Nat) (nd : Node) : Query :=
   wireCircuit 1 (by decide) KIND_F_HT layer tree leaf chain step [nd]
+
 def wireH (layer tree nodeIdx height : Nat) (left right : Node) : Query :=
   wireCircuit 1 (by decide) KIND_H_HT layer tree nodeIdx height 0 [left, right]
+
 def wireWotsLeaf (layer tree leaf : Nat) (endpoints : List Node) : Query :=
   wireCircuit WOTS_LEAF_BLOCKS (by decide) KIND_WOTS_LEAF layer tree leaf 0 0 endpoints
+
 def wireBgsGuard (pos layer owner depth nodeIdx step : Nat) (nd : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_GUARD layer (bgsWord1 pos 0 owner) nodeIdx depth step [nd]
+
+/-- Guardless BGS leaf (`r = 0..10`), parent-indexed merge: `l, r` are the two depth-0 chain ends of the child owner
+    `child layer owner leaf` in round `layer + 1`. That child has no root call of its own. -/
 def wireBgsMerge (pos layer owner leaf : Nat) (l r : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_LEAF layer (bgsWord1 pos 0 owner) leaf 0 0 [l, r]
+
 def wireBgsNode (pos layer owner depth nodeIdx : Nat) (left right : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_NODE layer (bgsWord1 pos 0 owner) nodeIdx depth 0 [left, right]
+
 def wireBgsMerkle (pos height nodeIdx : Nat) (left right : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) nodeIdx height 0 [left, right]
+
+/-- Second and later calls of a repeated node: one block holding the first call's address and the previous
+    256-bit answer `x`. Kind `kind + KIND_REP`; `j = 0` for the second call, `1` for a third call, and so on. -/
 def wireRep (kind layer word1 idx1 idx2 j : Nat) (x : BitVec 256) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then packHdr0 TAG_CIRCUIT (kind + KIND_REP) layer idx1 idx2 j 0
@@ -186,8 +233,10 @@ def wireRep (kind layer word1 idx1 idx2 j : Nat) (x : BitVec 256) : Query :=
     else if w = 4 then x.extractLsb' 128 64
     else if w = 5 then x.extractLsb' 192 64
     else 0
+
 def wireHRep (layer tree nodeIdx height j : Nat) (x : BitVec 256) : Query :=
   wireRep KIND_H_HT layer tree nodeIdx height j x
+
 def wirePrf (isBgs : Bool) (layer word1 idx1 idx2 : Nat) (skSeed : BitVec 128) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then packHdr0 TAG_PRF (if isBgs then 1 else 0) layer idx1 idx2 0 0
@@ -195,10 +244,14 @@ def wirePrf (isBgs : Bool) (layer word1 idx1 idx2 : Nat) (skSeed : BitVec 128) :
     else if w = 2 then skSeed.extractLsb' 0 64
     else if w = 3 then skSeed.extractLsb' 64 64
     else 0
+
+/-- PRF call `call` of group `grp` (four neighbouring leaves share one polynomial of chain starts). -/
 def wirePrfHt (layer tree grp call : Nat) (skSeed : BitVec 128) : Query :=
   wirePrf false layer tree grp call skSeed
+
 def wireBgsPrf (pos layer owner pairIdx : Nat) (skSeed : BitVec 128) : Query :=
   wirePrf true layer (bgsWord1 pos 0 owner) pairIdx 0 skSeed
+
 def wirePrfMsg (skPrf : BitVec 128) (msg : Message) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 TAG_PRF_MSG
@@ -209,6 +262,8 @@ def wirePrfMsg (skPrf : BitVec 128) (msg : Message) : Query :=
     else if w = 5 then msg.extractLsb' 128 64
     else if w = 6 then msg.extractLsb' 192 64
     else 0
+
+/-- Tag 3: `H_msg` with raw 97-bit `RVal` (`w1 = r[0..64)`, `w2 = r[64..97)`). -/
 def wireHMsg (r : RVal) (msg : Message) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 TAG_H_MSG
@@ -219,6 +274,8 @@ def wireHMsg (r : RVal) (msg : Message) : Query :=
     else if w = 5 then msg.extractLsb' 128 64
     else if w = 6 then msg.extractLsb' 192 64
     else 0
+
+/-- Tag 4: merged `H_wots` with `left, right` children of the signed child root. -/
 def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 (
@@ -234,6 +291,9 @@ def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
     else if w = 4 then nodeLo0 right
     else if w = 5 then nodeLo1 right
     else 0
+
+/-! ### Exact block counts & tags -/
+
 @[simp] theorem blocks_wireF (l tr lf ch st : Nat) (nd : Node) :
     (wireF l tr lf ch st nd).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireH (l tr idx h : Nat) (lt rt : Node) :
@@ -264,6 +324,7 @@ def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
     (wireHMsg r m).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireHWots (l tr lf c : Nat) (lt rt : Node) :
     (wireHWots l tr lf c lt rt).blocks = 1 := mkQuery_blocks 1 (by decide) _
+
 private theorem packHdr0_sum_lt (t k l i j s h : Nat) :
     (t % 256) + (k % 16) * 2 ^ 8 + (l % 16) * 2 ^ 12 + (i % 4096) * 2 ^ 16 +
       (j % 32) * 2 ^ 28 + (s % 128) * 2 ^ 33 + (h % 2 ^ 24) * 2 ^ 40 < 2 ^ 64 := by
@@ -279,6 +340,7 @@ private theorem packHdr0_sum_lt (t k l i j s h : Nat) :
       255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 31 * 2 ^ 28 + 127 * 2 ^ 33 + (2 ^ 24 - 1) * 2 ^ 40 := by
     gcongr
   exact lt_of_le_of_lt hle (by norm_num)
+
 private theorem packHdr0_mod256 (t k l i j s h : Nat) :
     (packHdr0 t k l i j s h).toNat % 256 = t % 256 := by
   simp only [packHdr0, BitVec.toNat_ofNat]
@@ -288,27 +350,34 @@ private theorem packHdr0_mod256 (t k l i j s h : Nat) :
       (t % 256) + ((k % 16) + (l % 16) * 16 + (i % 4096) * 256 + (j % 32) * 2 ^ 20 +
         (s % 128) * 2 ^ 25 + (h % 2 ^ 24) * 2 ^ 32) * 256 := by ring
   rw [hre, Nat.add_mul_mod_self_right, Nat.mod_mod]
+
 theorem queryTag_wireCircuit (b : Nat) (hb : 1 ≤ b) (kind layer w1 idx1 idx2 step : Nat) (ns : List Node) :
     queryTag (wireCircuit b hb kind layer w1 idx1 idx2 step ns) = TAG_CIRCUIT := by
   rw [wireCircuit, queryTag_mkQuery]
   simpa [TAG_CIRCUIT] using packHdr0_mod256 TAG_CIRCUIT kind layer idx1 idx2 step (hiMaskOf ns)
+
 theorem queryTag_wireRep (k l w1 i1 i2 j : Nat) (x : BitVec 256) :
     queryTag (wireRep k l w1 i1 i2 j x) = TAG_CIRCUIT := by
   rw [wireRep, queryTag_mkQuery]
   simpa [TAG_CIRCUIT] using packHdr0_mod256 TAG_CIRCUIT (k + KIND_REP) l i1 i2 j 0
+
 theorem queryTag_wireHRep (l tr idx h j : Nat) (x : BitVec 256) :
     queryTag (wireHRep l tr idx h j x) = TAG_CIRCUIT := queryTag_wireRep _ _ _ _ _ _ _
 theorem queryTag_wirePrf (isBgs : Bool) (l w1 i1 i2 : Nat) (sk : BitVec 128) :
     queryTag (wirePrf isBgs l w1 i1 i2 sk) = TAG_PRF := by
   rw [wirePrf, queryTag_mkQuery]
   simpa [TAG_PRF] using packHdr0_mod256 TAG_PRF (if isBgs then 1 else 0) l i1 i2 0 0
+
 theorem queryTag_wirePrfMsg (sk : BitVec 128) (m : Message) :
     queryTag (wirePrfMsg sk m) = TAG_PRF_MSG := by
   rw [wirePrfMsg, queryTag_mkQuery]; simp [TAG_PRF_MSG]
+
 theorem queryTag_wireHMsg (r : RVal) (m : Message) :
     queryTag (wireHMsg r m) = TAG_H_MSG := by
   rw [wireHMsg, queryTag_mkQuery]; simp [TAG_H_MSG]
+
 private theorem nodeHiBit_le_one (x : Node) : nodeHiBit x ≤ 1 := by unfold nodeHiBit; split <;> omega
+
 theorem queryTag_wireHWots (l tr lf c : Nat) (lt rt : Node) :
     queryTag (wireHWots l tr lf c lt rt) = TAG_H_WOTS := by
   rw [wireHWots, queryTag_mkQuery]
@@ -328,6 +397,9 @@ theorem queryTag_wireHWots (l tr lf c : Nat) (lt rt : Node) :
       nodeHiBit rt * 2 ^ 49 = 4 + (l % 16 + lf % 4096 * 16 + c % 2 ^ 24 * 2 ^ 16 + nodeHiBit lt * 2 ^ 40 +
         nodeHiBit rt * 2 ^ 41) * 256 := by ring
   rw [hre, Nat.add_mul_mod_self_right]
+
+/-! ### Injectivity lemmas -/
+
 theorem radix_inj {B a1 b1 a2 b2 : Nat} (ha1 : a1 < B) (ha2 : a2 < B)
     (h : a1 + b1 * B = a2 + b2 * B) : a1 = a2 ∧ b1 = b2 := by
   have hB : 0 < B := Nat.lt_of_le_of_lt (Nat.zero_le _) ha1
@@ -336,6 +408,7 @@ theorem radix_inj {B a1 b1 a2 b2 : Nat} (ha1 : a1 < B) (ha2 : a2 < B)
   simp only [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt ha1, Nat.mod_eq_of_lt ha2,
     Nat.add_mul_div_right _ _ hB, Nat.div_eq_of_lt ha1, Nat.div_eq_of_lt ha2, Nat.zero_add] at hmod hdiv
   exact ⟨hmod, hdiv⟩
+
 theorem bgsWord1_inj {p1 p2 b1 b2 o1 o2 : Nat}
     (hp1 : p1 < 2 ^ 40) (hp2 : p2 < 2 ^ 40)
     (hb1 : b1 < 2 ^ 8) (hb2 : b2 < 2 ^ 8)
@@ -348,6 +421,7 @@ theorem bgsWord1_inj {p1 p2 b1 b2 o1 o2 : Nat}
   obtain ⟨ep, r2⟩ := radix_inj hp1 hp2 r1
   obtain ⟨eb, eo⟩ := radix_inj hb1 hb2 r2
   exact ⟨ep, eb, eo⟩
+
 theorem packHdr0_fields {t1 k1 l1 i1 j1 s1 h1 t2 k2 l2 i2 j2 s2 h2 : Nat}
     (ht1 : t1 < 256) (hk1 : k1 < 16) (hl1 : l1 < 16) (hi1 : i1 < 4096)
     (hj1 : j1 < 32) (hs1 : s1 < 128) (hh1 : h1 < 2 ^ 24)
@@ -381,6 +455,7 @@ theorem packHdr0_fields {t1 k1 l1 i1 j1 s1 h1 t2 k2 l2 i2 j2 s2 h2 : Nat}
   obtain ⟨ej, r6⟩ := radix_inj hj1 hj2 r5
   obtain ⟨es, eh⟩ := radix_inj hs1 hs2 r6
   exact ⟨et, ek, el, ei, ej, es, eh⟩
+
 private theorem bv128_eq_of_words {a b : BitVec 128}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
     (h1 : a.extractLsb' 64 64 = b.extractLsb' 64 64) : a = b := by
@@ -391,6 +466,7 @@ private theorem bv128_eq_of_words {a b : BitVec 128}
   · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 64)) h1
     have hsub : 64 + (i - 64) = i := by omega
     simpa [show i - 64 < 64 by omega, hsub] using this
+
 private theorem bv256_eq_of_words {a b : BitVec 256}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
     (h1 : a.extractLsb' 64 64 = b.extractLsb' 64 64)
@@ -411,6 +487,7 @@ private theorem bv256_eq_of_words {a b : BitVec 256}
       · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 192)) h3
         have hsub : 192 + (i - 192) = i := by omega
         simpa [show i - 192 < 64 by omega, hsub] using this
+
 private theorem bv97_eq_of_words {a b : RVal}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
     (h1 : (a.extractLsb' 64 33).setWidth 64 = (b.extractLsb' 64 33).setWidth 64) : a = b := by
@@ -422,6 +499,7 @@ private theorem bv97_eq_of_words {a b : RVal}
   · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 64)) h1
     have hsub : 64 + (i - 64) = i := by omega
     simpa [show i - 64 < 64 by omega, show i - 64 < 33 by omega, hsub] using this
+
 theorem wireHMsg_inj {r1 r2 : RVal} {m1 m2 : Message}
     (h : wireHMsg r1 m1 = wireHMsg r2 m2) : r1 = r2 ∧ m1 = m2 := by
   have hw := fun j (hj : j < 8) => by
@@ -432,6 +510,7 @@ theorem wireHMsg_inj {r1 r2 : RVal} {m1 m2 : Message}
     (by simpa using hw 3 (by decide)) (by simpa using hw 4 (by decide))
     (by simpa using hw 5 (by decide)) (by simpa using hw 6 (by decide))
   exact ⟨hr, hm⟩
+
 theorem wirePrfMsg_inj {sk1 sk2 : BitVec 128} {m1 m2 : Message}
     (h : wirePrfMsg sk1 m1 = wirePrfMsg sk2 m2) : sk1 = sk2 ∧ m1 = m2 := by
   have hw := fun j (hj : j < 8) => by
@@ -442,6 +521,7 @@ theorem wirePrfMsg_inj {sk1 sk2 : BitVec 128} {m1 m2 : Message}
     (by simpa using hw 3 (by decide)) (by simpa using hw 4 (by decide))
     (by simpa using hw 5 (by decide)) (by simpa using hw 6 (by decide))
   exact ⟨hsk, hm⟩
+
 theorem wirePrf_inj {w1 w2 : Bool} {l1 l2 t1 t2 lf1 lf2 p1 p2 : Nat} {sk1 sk2 : BitVec 128}
     (hl1 : l1 < 16) (hl2 : l2 < 16) (ht1 : t1 < 2 ^ 64) (ht2 : t2 < 2 ^ 64)
     (hlf1 : lf1 < 4096) (hlf2 : lf2 < 4096) (hp1 : p1 < 32) (hp2 : p2 < 32)
@@ -461,6 +541,7 @@ theorem wirePrf_inj {w1 w2 : Bool} {l1 l2 t1 t2 lf1 lf2 p1 p2 : Nat} {sk1 sk2 : 
     Nat.mod_eq_of_lt ht1, Nat.mod_eq_of_lt ht2] at h1
   have hsk := bv128_eq_of_words (by simpa using hw 2 (by decide)) (by simpa using hw 3 (by decide))
   exact ⟨hweq, hf.2.2.1, h1, hf.2.2.2.1, hf.2.2.2.2.1, hsk⟩
+
 theorem wireHWots_inj {l1 l2 t1 t2 lf1 lf2 c1 c2 : Nat} {lt1 lt2 rt1 rt2 : Node}
     (hl1 : l1 < 16) (hl2 : l2 < 16) (ht1 : t1 < 2 ^ 64) (ht2 : t2 < 2 ^ 64)
     (hlf1 : lf1 < 4096) (hlf2 : lf2 < 4096) (hc1 : c1 < 2 ^ 24) (hc2 : c2 < 2 ^ 24)
@@ -502,6 +583,7 @@ theorem wireHWots_inj {l1 l2 t1 t2 lf1 lf2 c1 c2 : Nat} {lt1 lt2 rt1 rt2 : Node}
   have hlt : lt1 = lt2 := node_eq_of_parts (by simpa using hw 2 (by decide)) (by simpa using hw 3 (by decide)) ehl
   have hrt : rt1 = rt2 := node_eq_of_parts (by simpa using hw 4 (by decide)) (by simpa using hw 5 (by decide)) ehr
   exact ⟨el, h1, elf, ec, hlt, hrt⟩
+
 theorem wireCircuit_inj {b1 b2 : Nat} {hb1 : 1 ≤ b1} {hb2 : 1 ≤ b2}
     {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {ns1 ns2 : List Node}
     (hk1 : k1 < 16) (hk2 : k2 < 16) (hl1 : l1 < 16) (hl2 : l2 < 16)
@@ -552,6 +634,8 @@ theorem wireCircuit_inj {b1 b2 : Nat} {hb1 : 1 ≤ b1} {hb2 : 1 ≤ b2}
       rw [← hiMaskOf_bit ns1 hidx1, ← hiMaskOf_bit ns2 hidx2, hf.2.2.2.2.2.2]
     exact node_eq_of_parts hlo0 hlo1 hhi
   exact ⟨rfl, hf.2.1, hf.2.2.1, h1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2.1, hns⟩
+
+/-- A repeat call determines its address, its call number and the previous answer. -/
 theorem wireRep_inj {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {x1 x2 : BitVec 256}
     (hk1 : k1 < 8) (hk2 : k2 < 8) (hl1 : l1 < 16) (hl2 : l2 < 16)
     (ht1 : t1 < 2 ^ 64) (ht2 : t2 < 2 ^ 64)
@@ -573,6 +657,8 @@ theorem wireRep_inj {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {x1 x2 : BitVec 
     (by simpa using hw 2 (by decide)) (by simpa using hw 3 (by decide))
     (by simpa using hw 4 (by decide)) (by simpa using hw 5 (by decide))
   exact ⟨Nat.add_right_cancel hf.2.1, hf.2.2.1, h1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2.1, hx⟩
+
+/-- A first call (`kind < 8`) is never a repeat call (`kind + 8`). -/
 theorem wireCircuit_ne_wireRep {b : Nat} {hb : 1 ≤ b} {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat}
     {ns : List Node} {x : BitVec 256} (hk1 : k1 < 8) (hk2 : k2 < 8) :
     wireCircuit b hb k1 l1 t1 i1 j1 s1 ns ≠ wireRep k2 l2 t2 i2 j2 s2 x := by
@@ -585,10 +671,12 @@ theorem wireCircuit_ne_wireRep {b : Nat} {hb : 1 ≤ b} {k1 k2 l1 l2 t1 t2 i1 i2
   have hf := congrArg BitVec.toNat h0
   simp only [packHdr0, BitVec.toNat_ofNat, KIND_REP, TAG_CIRCUIT] at hf
   omega
+
 theorem wireHRep_inj {l1 l2 t1 t2 i1 i2 h1 h2 s1 s2 : Nat} {x1 x2 : BitVec 256}
     (hl1 : l1 < 16) (hl2 : l2 < 16) (ht1 : t1 < 2 ^ 64) (ht2 : t2 < 2 ^ 64)
     (hi1 : i1 < 4096) (hi2 : i2 < 4096) (hh1 : h1 < 32) (hh2 : h2 < 32) (hs1 : s1 < 128) (hs2 : s2 < 128)
     (h : wireHRep l1 t1 i1 h1 s1 x1 = wireHRep l2 t2 i2 h2 s2 x2) :
     l1 = l2 ∧ t1 = t2 ∧ i1 = i2 ∧ h1 = h2 ∧ s1 = s2 ∧ x1 = x2 :=
   (wireRep_inj (by decide) (by decide) hl1 hl2 ht1 ht2 hi1 hi2 hh1 hh2 hs1 hs2 h).2
+
 end ShrincsGolfCandidate.S2795.Wire

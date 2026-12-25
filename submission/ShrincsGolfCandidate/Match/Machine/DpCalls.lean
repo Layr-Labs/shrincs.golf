@@ -1,8 +1,14 @@
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
 -- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpRoutines
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
@@ -345,12 +351,14 @@ theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 
       MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
   obtain ⟨sp1,sp2⟩ := spanBounds w p (k+1)
   have wdl : wd ≤ 54 := by rw [← hwd]; unfold widthAt; split <;> omega
+  -- addi x12,x11,e
   let b := (s.setReg .x12 (s.getReg .x11 + signExtend12 e)).setPC (addr a 1)
   have sb : Steps im s 1 1 b := by
     refine Steps.step ((CodeAt.fetch_at hc 0 u rfl s hp).trans du) ?_ (Steps.refl _)
     unfold b
     rw [← addr_succ,← hp]
     rfl
+  -- jal x1,0x5170
   have bl := Steps.of_jal_ra ((CodeAt.fetch_at hc 1 z rfl b rfl).trans dz)
   let l := (b.setReg .x1 (b.pc + 4#64)).setPC (b.pc + signExtend21 g)
   have lp : l.pc = 0x5170 := sg
@@ -623,12 +631,14 @@ theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec
       MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
   obtain ⟨sp1,sp2⟩ := spanBounds w p (k+1)
   have wdl : wd ≤ 54 := by rw [← hwd]; unfold widthAt; split <;> omega
+  -- addi x12,x11,e
   let b := (s.setReg .x12 (s.getReg .x11 + signExtend12 e)).setPC (addr a 1)
   have sb : Steps im s 1 1 b := by
     refine Steps.step ((CodeAt.fetch_at hc 0 u rfl s hp).trans du) ?_ (Steps.refl _)
     unfold b
     rw [← addr_succ,← hp]
     rfl
+  -- jal x1,0x5170
   have bl := Steps.of_jal_ra ((CodeAt.fetch_at hc 1 z rfl b rfl).trans dz)
   let l := (b.setReg .x1 (b.pc + 4#64)).setPC (b.pc + signExtend21 g)
   have lp : l.pc = 0x5170 := sg

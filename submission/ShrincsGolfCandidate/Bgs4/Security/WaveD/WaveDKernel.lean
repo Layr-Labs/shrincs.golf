@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.HitMult
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.ENNReal.BigOperators

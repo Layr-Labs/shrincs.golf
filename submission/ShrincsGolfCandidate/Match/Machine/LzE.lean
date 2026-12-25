@@ -3,13 +3,26 @@
 import ShrincsGolfCandidate.Match.Machine.Lz
 set_option debug.skipKernelTC true
 -- Added 2026-12-16 (Yukon, packed data): an unpacking pass whose packed stream lies outside the part it writes; base PiHiker PR 984.
+
+/-! # Unpacking with a write limit below the end of the buffer (`LzE`)
+
+`Lz.lzRun` stops when the write offset reaches the end `n` of the buffer.  Here the loop limit
+is an offset `e ≤ n`: the pass writes `[0, e)` only and reads its stream anywhere in the buffer.
+`loop_runE` lifts a run of this model to machine steps exactly as `Lz.loop_run` does, and the
+remaining lemmas view a part of a buffer as a list or as a smaller buffer.
+-/
+
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2769.Machine.Survive (DataAt)
+
 set_option maxRecDepth 8000
+
+/-- The token loop with write limit `e`: runs until the write offset reaches `e`. -/
 def lzRunE (n e : Nat) : Nat → Nat → Nat → Nat → Option Nat
   | 0, _, _, _ => none
   | f + 1, M, r, w =>
@@ -20,6 +33,8 @@ def lzRunE (n e : Nat) : Nat → Nat → Nat → Nat → Option Nat
       | none => none
       | some M' =>
         if w + L = e then some M' else if w + L < e then lzRunE n e f M' r' (w + L) else none
+
+/-- The token loop with the limit register at `B + e`. -/
 theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n e : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES) (he : e ≤ n) :
     ∀ (f M r w Mf : Nat) (s : MachineState), w ≤ e → r ≤ n →
@@ -71,18 +86,25 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
             exact ⟨t, k1 + 6 * L + 1 + k2, by omega, ((st1.trans st2).trans st3).trans st4, htpc,
               ht2.trans hx2', ht11, htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
           · cases hrun
+
+/-- Leaving the byte view for the first `e` bytes of the buffer. -/
 theorem BytesAt.dataAt_le {s : MachineState} {B n e M : Nat} {target : List Byte}
     (hb : BytesAt s B n M) (hB : B % 8 = 0) (he8 : e % 8 = 0) (he : e ≤ n) (hBn : B + n < 2 ^ 64)
     (hlen : target.length = e) (hm : bytesMatch target M 0 = true) : DataAt target B s :=
   BytesAt.dataAt (n := e) (fun i hi => hb i (by omega)) hB he8 (by omega) hlen hm
+
 theorem byteOf_shiftRight (M d i : Nat) : byteOf (M >>> (8 * d)) i = byteOf M (d + i) := by
   unfold byteOf
   rw [← Nat.shiftRight_add, Nat.mul_add]
+
+/-- The last `n - d` bytes of a buffer, as a buffer. -/
 theorem BytesAt.suffix {s : MachineState} {B n M : Nat} (hb : BytesAt s B n M) (d : Nat)
     (hd : d ≤ n) : BytesAt s (B + d) (n - d) (M >>> (8 * d)) := by
   intro i hi
   rw [byteOf_shiftRight, Nat.add_assoc]
   exact hb (d + i) (by omega)
+
+/-- A return through `sp`. -/
 theorem Steps.of_jr {im : Image} {s : MachineState} {rs1 : Reg}
     (hf : fetch im s = some (.base (.JALR .x0 rs1 0#12))) :
     Steps im s 1 1 (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
@@ -90,4 +112,5 @@ theorem Steps.of_jr {im : Image} {s : MachineState} {rs1 : Reg}
       some (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
+
 end ShrincsGolfCandidate.S2769.Machine.Lz

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedOver
 import ShrincsGolfCandidate.S2795.RedBillLaw
 import ShrincsGolfCandidate.S2795.Transfer
@@ -145,7 +146,6 @@ theorem coefsFrom_surj (g : Grp) : Function.Surjective (coefsFrom (m := g.calls)
     · rw [h1, h2]; exact (Nat.le_mul_of_pos_right _ (by positivity)).trans pow_seven_le
   obtain ⟨a, ha⟩ := joinAns_surj g.calls X (lt_of_lt_of_le hX h)
   exact ⟨a, by unfold coefsFrom; rw [ha]⟩
-/-- Every choice of guard starts and coefficients comes from some PRF answers. -/
 theorem prfPlant_surj : Function.Surjective prfPlant := fun x => by
   choose a ha using fun g => coefsFrom_surj g (x.2 g)
   refine ⟨splitPrf.symm (guardHalves.symm x.1, a), ?_⟩

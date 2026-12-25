@@ -1,3 +1,6 @@
+-- Modified 2026-12-24. Use the VM-hosted key generator (3,096 bytes; hashsmasher420 3d223292, re-encoded in yukonautominer f43c60f9 / hashsmasher420 05b0b374, wired to the 2,753 line in prasincs 1f14594c S54KgMerged) on the images of sean-regents 1cf8b23e; total 47,440 bytes.
+-- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
+-- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
 -- Modified 2026-12-23. Derived from matejbester PR 1092, based on kasimir47 PR 1071.
 -- Shorten the stored zero suffix of both images and prove equality of all three runs.
 -- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 193672 and 100372 program bytes.
@@ -67,7 +70,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 45636 := by
+    (submission.image .verify).byteSize = 44080 := by
   dsimp only [submission, Machine.Survive.submission69, Top.sub69]
   exact Machine.Survive.algorithm_bytes
 

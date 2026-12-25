@@ -1,6 +1,14 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairMFin
 set_option debug.skipKernelTC true
+
+/-!
+# Local law of two targets with one owner at the same leaf (`K2Law.lean`)
+
+Both targets have the same thresholds, so the law is the mean of the squared coverage: the proved one-leaf count `zN_eq` with exponent 2 and no score
+(`B = 1`). Slot `x` (`W` bits) of `zN 2 1 (2 ^ W)` holds the sum of `T ^ 2` over the outcomes with `x` hits and `T` covered words.
+-/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -12,15 +20,19 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_const)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (fN f2 f3 fN_eq f2_eq f3_eq mp tab)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
+
+/-- All hits `x`, slot `i`: `z` holds the exact numerators over `D`. With no own signature and no hit nothing is covered. -/
 noncomputable def k2x (Y s a i D z : ℕ) (R : List ℕ) : Bool := fN (Nat.pow (Nat.pow 2 256) i) fun I => fN (Nat.pow 2 256) fun C =>
   al (Nat.succ s) fun x => cond (Nat.beq (Nat.add a x) 0) true
     (Nat.ble (Nat.mul (Nat.mod (Nat.div z (Nat.pow Y x)) Y) 1099511627776) (Nat.mul D (Nat.mod (Nat.div (nth 0 R x) I) C)))
+/-- **The check**: the literal `K` bounds the same-leaf law for all loads up to `q`. -/
 noncomputable def k2C (W q : ℕ) (K : List (List ℕ)) : Bool :=
   fN (Nat.pow 2 W) fun Y => f3 (mp (mp (mp (gt 2 1))) TT) fun G => f2 (pts G Y) fun L => f3 (tab 8 fun S => fil S L) fun LL =>
   f2 (own LL 1) fun AP => f2 (own LL 2) fun AN => f2 (frn q Y) fun F => al (Nat.succ q) fun s => fN (Nat.pow 8 s) fun E =>
   cond (al 8 fun a => cond (Nat.ble a s) (fN (Nat.sub s a) fun b => fN (Nat.sub (zp AP F a b) (zp AN F a b)) fun z =>
       fN (Nat.mul (Nat.pow 47 (Nat.add a 2)) E) fun D => k2x Y s a (Nat.sub (cond (Nat.ble s 8) s 8) a) D z (nth [] K s)) true)
     (cond (Nat.ble 8 s) (fN (Nat.pow (Nat.add Y 7) s) fun z => k2x Y s 8 0 E z (nth [] K s)) true) false
+
 theorem k2x_spec {W s a i D z : ℕ} {K : List (List ℕ)} (h : k2x (2 ^ W) s a i D z (nth [] K s) = true) {x : ℕ} (hx : x ≤ s) (hax : a + x ≠ 0) :
     slot W z x * 2 ^ 40 ≤ D * k2s K s x i := by
   unfold k2x at h
@@ -28,6 +40,8 @@ theorem k2x_spec {W s a i D z : ℕ} {K : List (List ℕ)} (h : k2x (2 ^ W) s a 
   have h2 := al_iff h x (Nat.lt_succ_of_le hx)
   rw [cond_beq, if_neg (show ¬ Nat.add a x = 0 from hax)] at h2
   exact Nat.le_of_ble_eq_true h2
+
+/-- What the check says. -/
 theorem k2C_spec {W q : ℕ} {K : List (List ℕ)} (h : k2C W q K = true) {s x : ℕ} (hs : s ≤ q) (hx : x ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zN 2 1 (2 ^ W) q a (s - a)) x * 2 ^ 40 ≤ 47 ^ (a + 2) * 8 ^ s * k2s K s x (min s 8 - a)) ∧
     (8 ≤ s → slot W ((2 ^ W + 7) ^ s) x * 2 ^ 40 ≤ 8 ^ s * k2s K s x 0) := by
@@ -44,6 +58,8 @@ theorem k2C_spec {W q : ℕ} {K : List (List ℕ)} (h : k2C W q K = true) {s x :
     exact h5
   · rw [cond_ble, if_pos h8, fN_eq] at h3
     exact k2x_spec h3 hx (by omega)
+
+/-- Slot `x` of a packed sum over outcomes. -/
 theorem slotK2 {Ω : Type} [Fintype Ω] (f H : Ω → ℕ) {W s x : ℕ} (hH : ∀ o, H o ≤ s) (hf : ∑ o, f o < 2 ^ W) (hx : x ≤ s) :
     slot W (∑ o, f o * (2 ^ W) ^ H o) x = ∑ o, if H o = x then f o else 0 := by
   have e : ∑ o, f o * (2 ^ W) ^ H o = pack W (s + 1) fun i => ∑ o, if H o = i then f o else 0 := by
@@ -54,10 +70,14 @@ theorem slotK2 {Ω : Type} [Fintype Ω] (f H : Ω → ℕ) {W s x : ℕ} (hH : �
     simp only [ite_mul, zero_mul]
     rw [sum_ite_eq, if_pos (mem_range.mpr (Nat.lt_succ_of_le (hH o)))]
   rw [e, slot_pack (fun i _ => lt_of_le_of_lt (sum_le_sum fun o _ => by split_ifs <;> simp) hf) (Nat.lt_succ_of_le hx)]
+
 theorem gt21 (T : ℕ) : gt 2 1 T = T ^ 2 := by
   rw [gt_eq, one_pow, mul_one]; split_ifs with h <;> simp [h]
+
 section
 attribute [local instance 10] Classical.propDecidable
+
+/-- **The same-leaf law holds for the literal `K`** if the closed check passes. -/
 theorem k2_ok {W q : ℕ} {K : List (List ℕ)} (hW : 8 ^ q * 47 ^ 9 < 2 ^ W) (hc : k2C W q K = true) : K2OKm q (k2Q K) := by
   intro Z _ _ M l x hZ hx
   obtain ⟨s, hs⟩ : ∃ s, Fintype.card Z = s := ⟨_, rfl⟩

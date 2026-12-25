@@ -1,9 +1,13 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairK2Gen
 set_option debug.skipKernelTC true
+/-! `pairTS% q`: one owner, two targets at different leaves, as numerals: `TS[s][x][z - x]` sums the three distances with weights 4, 2, 1 and both orders of the hits `x`, `z`
+(256-bit slots, owner loads `min s 8` down to 0, scale `2 ^ 40`). The kernel checks the literal against the law (`PairTS`). -/
 namespace PairLit
 open Lean
 def dst (r : Nat) : Nat := if r.testBit 2 then 0 else if r.testBit 1 then 1 else if r.testBit 0 then 2 else 3
 def sibs (l t : Nat) : List Nat := (List.range 8).filter fun x => decide (dst (x ^^^ l) < 3) && t.testBit (dst (x ^^^ l))
+/-- Numerators `[a][b][x]`, hits `z` packed; second leaf `4`, `2` or `1`. -/
 def twoL (d : Nat) : Array (Array (Array Nat)) := Id.run do
   let l2 := gt nl d
   let cls := (List.range 8).foldl (fun (m : List (Nat × Nat × Nat × Nat)) r =>

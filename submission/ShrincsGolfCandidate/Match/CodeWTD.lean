@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairLastInv
 import ShrincsGolfCandidate.Match.CodeWTC
 import ShrincsGolfCandidate.Match.CodeWTB
@@ -306,6 +307,7 @@ theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ →
         Y (hc (clG p t') m r) (hc (clL p t' \ clG p t') m r) (hc (clL p t')ᶜ m r))) ≤
       alM KD κ Y q (dvl l m) (sA p t) (sB p t) (clH p t t').card * alM KD κ Y q (dvl l m) (sA p t') (sB p t') (clH p t t').card := by
   have k0 : 0 ≤ κ := zero_le_one.trans T.k1
+  -- one side
   let Z : Owner → Owner → ℕ → Leaf → (I → Leaf) → ℚ := fun t t' x l r =>
     ext2 Y x (clH p t t').card ((clL p t)ᶜ ∪ clG p t').card (hc (clH p t t') l r) (hc (clL p t)ᶜ l r)
   have dOG : ∀ t t' : Owner, t.2.2 = t'.2.2 → Disjoint (clL p t)ᶜ (clG p t') := fun t t' ht => by

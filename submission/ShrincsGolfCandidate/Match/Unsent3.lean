@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.UnsentBudFail
 set_option debug.skipKernelTC true
@@ -158,6 +159,7 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
   have S0 : ∀ g, 0 ≤ S g := fun g => sum_nonneg fun _ _ => by positivity
   have S1 : ∀ g, S g ≤ m ^ 2 := fun g => by
     rw [← d1 g]; exact sum_sq_le_sq_sum_of_nonneg fun _ _ => Nat.cast_nonneg _
+  -- the left list, for a fixed right list
   have left : ∀ g : Fin m → R, 𝔼 f : Fin n → R, (1 - y) ^ cnt f g ≤ Real.exp (-(y * n * m / r)) * Real.exp (lam * S g) := fun g => by
     have e1 : ∀ f : Fin n → R, (1 - y) ^ cnt f g = ∏ i, (1 - y) ^ d g (f i) := fun f => by
       rw [prod_pow_eq_pow_sum]
@@ -181,6 +183,7 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
     congr 1
     simp only [lam]
     ring
+  -- the exponential lies below its chord
   have chord : ∀ g, Real.exp (lam * S g) ≤ 1 + (Real.exp (lam * m ^ 2) - 1) / m ^ 2 * S g := fun g => by
     have t0 : 0 ≤ S g / m ^ 2 := div_nonneg (S0 g) (by positivity)
     have t1 : S g / m ^ 2 ≤ 1 := (div_le_one (by positivity)).2 (S1 g)
@@ -352,6 +355,7 @@ theorem try_blocks (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Ha
       (fun T => T + (((ta h c b tl tr k 0 (m + T) + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((ta h c b tl tr k 0 (m + T) + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) +
         (ta h c b tl tr k 0 (m + T) / 2 + lzy merkleNodeOf rsd (shp tr) (ta h c b tl tr k 0 (m + T) / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1)))
       (tries A (fun p : Node × Node => h (c.ask k 0 0 p.1 p.2)) (((D h c b tl tr k 0).drop m).take n)) := by
+  -- the cost of a state
   have st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H → (lt H.l).sz + (lt H.r).sz =
       ((s + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((s + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) + (s / 2 + lzy merkleNodeOf rsd (shp tr) (s / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1) :=
     fun e => by rw [e.l.lt, e.r.lt, sz_Lz h c plain e.l, sz_Lz h c plain e.r]

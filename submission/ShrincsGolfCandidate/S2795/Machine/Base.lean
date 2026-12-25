@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
 import ShrincsGolfCandidate.S2795.Machine.Lay
 set_option debug.skipKernelTC true
@@ -298,6 +299,7 @@ theorem SimRun0.halt {image : Image} {s : MachineState} {α : Type}
   rw [← hfk, execute_halt (fuel - c.steps - 1) hf ht0]
   apply ExecSim.pure
   simpa [Execution.charge, Nat.add_zero] using hr
+--NEW
 def PathInv {α : Type} (Q : α → Prop) (oa : OracleComp HashSpec α) : Prop := OracleComp.construct Q (fun _ _ next => ∀ v, next v) oa
 theorem PathInv.bind_split {α β : Type} {Q : β → Prop} {f : α → OracleComp HashSpec β} {oa : OracleComp HashSpec α}
     (h : PathInv Q (oa >>= f)) : PathInv (fun a => PathInv Q (f a)) oa := by

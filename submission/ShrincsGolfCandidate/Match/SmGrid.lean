@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Rat.Cast.Order
@@ -162,6 +163,7 @@ private theorem spoke (A : ℕ → ℕ) {h : ℕ} {x : Node} (hx : X h = x.val)
     refine ⟨(pack_lt _ _).mpr hn, pack_X _ _, ?_⟩
     rw [syn, hx, pack_X, pack_Q]
     exact (solve x w y _ _ (hn.trans_le ((n_bounds w).2.trans (by decide))) hz).mpr rfl
+-- Keep elaboration from trying to enumerate large finite ranges.
 attribute [local irreducible] T
 abbrev Triple := ℕ × ℕ × ℕ
 abbrev Pair := ℕ × ℕ

@@ -1,12 +1,21 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Decode one row at a time, consume the row displacement and prove the resulting digit sequence. Simplify the predecessor and the one-time row adjustment. Prove the reflected scan, the skipped zeros and the displacement to each predecessor.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
 set_option debug.skipKernelTC true
+
+/-! # Lane W: `unrank_half` -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+
 set_option maxRecDepth 8000
+
 set_option maxHeartbeats 1200000
+
 private def uhA : List (BitVec 32) := (Survive.halfCode.drop 0).take 17
 private def uhZ : List (BitVec 32) := (Survive.halfCode.drop 17).take 1
 private def uhSkip : List (BitVec 32) := (Survive.halfCode.drop 18).take 2
@@ -34,13 +43,19 @@ private theorem uhCi : allPcIndep uhC = true := rfl
 private theorem uhBi : allPcIndep uhB = true := rfl
 private theorem uhEi : allPcIndep uhE = true := rfl
 private theorem uhDi : allPcIndep uhD = true := rfl
+
+/-- D is the row degree. Only the 530-degree row needs the extra
+178 elements to serve as the complete right table for the split. -/
 private def rowD (a w c : Word) : Word :=
   (a + 18446744073709551615#64) * w - (if (0#64).ult c then 1 else 0)
+
 private def rowBytes (d : Word) : Word :=
   (((d >>> 1) + 1#64) <<< 3) + 1424#64 * (d >>> 9)
+
 section
 variable {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode) (s : MachineState)
 include hc
+
 private theorem uhA_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
     ∃ t, Steps image s 17 23 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 17) ∧
     t.getReg .x11 = s.getReg .x11 - rowBytes (rowD (s.getReg .x14) (s.getReg .x31) (s.getReg .x30)) ∧
@@ -53,6 +68,7 @@ private theorem uhA_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
     (by simp [Result.obligs, uhAs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uhAs.res, E.eval]),
     rfl, rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhZ_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 17)) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = (if (!((s.getReg .x12).ult (s.getReg .x11))) = true then
       b + BitVec.ofNat 64 (4 * 20) else b + BitVec.ofNat 64 (4 * 18)) ∧
@@ -61,6 +77,7 @@ private theorem uhZ_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 17)) :
     (by simp [Result.obligs, uhZs.res, Oblig.all])
   exact ⟨_, h, br_pc (x := 4108#64) (y := 4100#64) rfl (by decide) (by decide),
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhSkip_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 18)) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 17) ∧
     t.getReg .x11 = s.getReg .x11 - 8#64 ∧
@@ -69,6 +86,7 @@ private theorem uhSkip_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 18)) :
     (by simp [Result.obligs, uhSkips.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uhSkips.res, E.eval]),
     sub_imm _ _ 18446744073709551608#64 (by decide), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhM_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 20)) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = (if (!((s.getReg .x15 - s.getReg .x11).ult (s.getReg .x11))) = true then
       b + BitVec.ofNat 64 (4 * 27) else b + BitVec.ofNat 64 (4 * 22)) ∧
@@ -78,6 +96,7 @@ private theorem uhM_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 20)) :
     (by simp [Result.obligs, uhMs.res, Oblig.all])
   exact ⟨_, h, br_pc (x := 4124#64) (y := 4104#64) rfl (by decide) (by decide),
     rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhV_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 22)) (hv : accessValid (s.getReg .x5) 8 = true) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = (if (s.getReg .x10).ult (s.getMem (s.getReg .x5)) = true then
       b + BitVec.ofNat 64 (4 * 32) else b + BitVec.ofNat 64 (4 * 24)) ∧
@@ -87,6 +106,7 @@ private theorem uhV_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 22)) (hv : access
     (by simpa [Result.obligs, uhVs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval] using hv)
   exact ⟨_, h, br_pc (x := 4136#64) (y := 4104#64) rfl (by decide) (by decide),
     rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhC_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 24)) :
     ∃ t, Steps image s 3 3 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 20) ∧
     t.getReg .x10 = s.getReg .x10 - s.getReg .x5 ∧
@@ -96,6 +116,7 @@ private theorem uhC_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 24)) :
     (by simp [Result.obligs, uhCs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uhCs.res, E.eval]),
     rfl, sub_imm _ _ 18446744073709551608#64 (by decide), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhB_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 27)) (hv : accessValid (s.getReg .x11) 8 = true) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = (if (s.getReg .x10).ult (s.getMem (s.getReg .x11)) = true then
       b + BitVec.ofNat 64 (4 * 32) else b + BitVec.ofNat 64 (4 * 29)) ∧
@@ -105,6 +126,7 @@ private theorem uhB_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 27)) (hv : access
     (by simpa [Result.obligs, uhBs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval] using hv)
   exact ⟨_, h, br_pc (x := 4116#64) (y := 4104#64) rfl (by decide) (by decide),
     rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhE_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 29)) :
     ∃ t, Steps image s 3 3 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 20) ∧
     t.getReg .x10 = s.getReg .x10 - s.getReg .x5 ∧
@@ -114,6 +136,7 @@ private theorem uhE_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 29)) :
     (by simp [Result.obligs, uhEs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uhEs.res, E.eval]),
     rfl, sub_imm _ _ 18446744073709551608#64 (by decide), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 private theorem uhD_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 32)) (hv : accessValid (s.getReg .x13) 8 = true) : ∃ t, Steps image s 9 9 t ∧
     t.pc = (if (s.getReg .x14 - 1#64 != 0#64) = true then b + BitVec.ofNat 64 (4 * 0) else b + BitVec.ofNat 64 (4 * 41)) ∧
     t.getReg .x13 = s.getReg .x13 + 8#64 ∧ t.getReg .x14 = s.getReg .x14 - 1#64 ∧
@@ -128,11 +151,16 @@ private theorem uhD_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 32)) (hv : access
   · simp only [SymState.toState_getMem, uhDs.res, memEval, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero]
     rfl
 end
+
+
 open Survive (dpDegree dpSpan dpStart)
+
+/-- Exactly the cut-two table crosses the shared prefix after row 10. -/
 def Shape (w plain tbl : Nat) : Prop :=
   (w = 43 ∨ w = 54) ∧
     ((w = 43 ∧ plain = 9 ∧ tbl = Survive.RO_DP_43_CUT2) ∨
       (10 ≤ plain ∧ tbl ≠ Survive.RO_DP_43_CUT2))
+
 private theorem row_arith {w plain tbl k : Nat} (shape : Shape w plain tbl) (hk : k ≤ 10) :
     let d := rowD (BitVec.ofNat 64 (k+1)) (BitVec.ofNat 64 (w-1))
       (BitVec.ofNat 64 (slide tbl k))
@@ -148,6 +176,7 @@ private theorem row_arith {w plain tbl k : Nat} (shape : Shape w plain tbl) (hk 
     dsimp only
     rw [hs, hl, hd]
     rcases hw with rfl|rfl <;> interval_cases k <;> decide
+
 private theorem addr_prev (w plain base k x : Nat) :
     BitVec.ofNat 64 (ent w plain base (k+1) x) - BitVec.ofNat 64 (8 * dpSpan w plain k) =
       BitVec.ofNat 64 (ent w plain base k x) := by
@@ -155,13 +184,16 @@ private theorem addr_prev (w plain base k x : Nat) :
     unfold ent
     rw [dpStart]
     omega, BitVec.ofNat_add, BitVec.add_sub_cancel]
+
 private theorem degree_le {w k : Nat} (plain : Nat) (hw : w ≤ 54) (hk : k ≤ 10) :
     dpDegree w plain k ≤ 530 := by
   have h := Nat.mul_le_mul hk (show w-1 ≤ 53 by omega)
   unfold dpDegree
   omega
+
 private theorem ent_add (w plain base k x : Nat) :
     ent w plain base k 0 + 8*x = ent w plain base k x := by unfold ent; omega
+
 private theorem col_prev {base w plain k sm d : Nat} (h : d+1 ≤ sm)
     (hb : ent w plain base k (sm-d) < 2^64) :
     BitVec.ofNat 64 (ent w plain base k (sm-d)) - 8#64 =
@@ -169,6 +201,8 @@ private theorem col_prev {base w plain k sm d : Nat} (h : d+1 ≤ sm)
   rw [show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_sub (by unfold ent; omega) hb]
   congr 1
   unfold ent; omega
+
+
 private theorem read_column {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode)
     {tbl w plain n V k x : Nat} (hw' : 1 < w) (hw : w ≤ 54) (hk : k ≤ 10)
     (hkn : k < n) (hx : x ≤ V) (hd : x ≤ dpDegree w plain k) (hV : V ≤ 443)
@@ -233,12 +267,16 @@ private theorem read_column {image : Image} {b : Word} (hc : CodeAt image b Surv
     split_ifs at pt ⊢
     · exact pt
     · exact Or.inl pt
+
 private theorem failed_column {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode)
     (s : MachineState) (hpc : s.pc = b + BitVec.ofNat 64 (4*24) ∨ s.pc = b + BitVec.ofNat 64 (4*29)) :
     ∃ t, Steps image s 3 3 t ∧ t.pc = b + BitVec.ofNat 64 (4*20) ∧
       t.getReg .x10 = s.getReg .x10 - s.getReg .x5 ∧ t.getReg .x11 = s.getReg .x11 - 8#64 ∧
       RegsPreserved [.x10, .x11] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   exact hpc.elim (uhC_run hc s) (uhE_run hc s)
+
+
+/-- Within the row support both branches have identical cost. -/
 private theorem scan_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode)
     {tbl w plain n V k sm : Nat} (hw' : 1 < w) (hw : w ≤ 54) (hk : k ≤ 10) (hkn : k < n)
     (hsm : sm ≤ V) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) :
@@ -285,6 +323,9 @@ private theorem scan_run {image : Image} {b : Word} (hc : CodeAt image b Survive
       refine ⟨t3, ((s1.trans s2).trans s3).of_eq (by omega) (by omega), p3, w10, w11,
         ?_, fun a => by rw [m3, m2, m1]⟩
       exact ((r1.trans r2 (c := [.x5, .x10, .x11]) (by decide) (by decide)).trans r3 (by decide) (by decide))
+
+/-- Skip impossible high sums, with no memory load and unchanged rank.
+Each skipped candidate takes three steps, bounded by seven. -/
 private theorem enter_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode)
     {tbl w plain n V k sm : Nat} (hw' : 1 < w) (hw : w ≤ 54) (hk : k ≤ 10) (hkn : k < n)
     (hsm : sm ≤ V) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) :
@@ -336,7 +377,12 @@ private theorem enter_run {image : Image} {b : Word} (hc : CodeAt image b Surviv
       refine ⟨t, _, by omega, (su.trans sv).trans st, pt, t10, t11, ?_,
         fun a => by rw [mt, mv, mu]⟩
       exact ((ru.trans rv (c := [.x5,.x10,.x11]) (by decide) (by decide)).trans rt (by decide) (by decide))
+
+
+
 def halfClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x28, .x30]
+
+/-- The digit loop. -/
 theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode) {tbl w plain n V : Nat} (hw : w ≤ 54)
     (shape : Shape w plain tbl) (hn : n ≤ 11) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) (htl : 0x10000 ≤ tbl) : ∀ (k sm r p : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 0) →
     k ≤ 10 → k < n → sm ≤ V → Table s tbl w plain n V → r < count w plain (k + 1) sm → p % 8 = 0 → p + 8 * (k + 1) ≤ 0x10000 → s.getReg .x31 = BitVec.ofNat 64 (w-1) → s.getReg .x30 = BitVec.ofNat 64 (slide tbl k) →
@@ -347,6 +393,7 @@ theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfC
       t.getReg .x13 = BitVec.ofNat 64 (p + 8 * (k + 1)) ∧ t.getReg .x30 = 0#64 ∧ RegsPreserved halfClob s t ∧ MemEqOutside [(p, p + 8 * (k + 1))] s t ∧
       ∀ i < k + 1, t.getMem (BitVec.ofNat 64 (p + 8 * i)) = BitVec.ofNat 64 ((digits w plain (k + 1) sm r).getD i 0) := by
   intro k
+  -- one digit
   have key : ∀ (k sm r p : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 0) →
       k ≤ 10 → k < n → sm ≤ V → Table s tbl w plain n V → r < count w plain (k + 1) sm → p % 8 = 0 → p + 8 * (k + 1) ≤ 0x10000 → s.getReg .x31 = BitVec.ofNat 64 (w-1) → s.getReg .x30 = BitVec.ofNat 64 (slide tbl k) →
       s.getReg .x10 = BitVec.ofNat 64 r → s.getReg .x11 = BitVec.ofNat 64 (ent w plain (page tbl k) (k + 1) sm) → s.getReg .x13 = BitVec.ofNat 64 p →
@@ -443,6 +490,8 @@ theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfC
       rcases i with _ | i
       · rw [Nat.mul_zero, Nat.add_zero, m2 _ (fun q hq => by rw [List.mem_singleton.1 hq, bv_ofNat_toNat_of_lt (by omega)]; simp only; omega), m1, if_pos rfl]; rfl
       · rw [show p + 8 * (i + 1) = p + 8 + 8 * i by omega, dg i (by omega)]; rfl
+
+/-- `unrank_half`: the digits of word number `r` among the `k`-digit words with sum `sm`. -/
 theorem half_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode) {tbl w plain n V : Nat} (hw : w ≤ 54)
     (shape : Shape w plain tbl) (hn : n ≤ 11) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) (htl : 0x10000 ≤ tbl) (k sm r p : Nat) (s : MachineState) (hpc : s.pc = b)
     (hk : 0 < k) (hk' : k ≤ 11) (hkn : k ≤ n) (hsm : sm ≤ V) (hdp : Table s tbl w plain n V) (hr : r < count w plain k sm) (hp : p % 8 = 0) (hpe : p + 8 * k ≤ 0x10000)
@@ -466,4 +515,6 @@ theorem half_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCod
     fun a ha => m2 a ha, dg⟩
   change t2.getReg .x1 &&& ~~~1#64 = _
   rw [r2 .x1 (by decide)]
+
+
 end ShrincsGolfCandidate.S2769.Machine.WDp

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Coeff
@@ -501,6 +502,7 @@ theorem FG_blk (he : e ≠ 0) {As A B : Finset ℕ} (hs : As ⊆ range (lv 0 e))
   have nA : ∀ k ∈ A, d < k ∧ k < 4 := fun k hk => mem_Ioo.mp (hA hk)
   have nB : ∀ k ∈ B, d < k ∧ k < 4 := fun k hk => mem_Ioo.mp (hB hk)
   have nS : ∀ k ∈ As, k < d := fun k hk => mem_range.mp (hs hk)
+  -- the three kinds of pieces
   have pS : ∏ k ∈ range d, (if (Sum.inl k : Jb) ∈ U then aP w (DD e (.inl k)) - uP w (DD e (.inl k)) else aP w (DD e (.inl k))) = shP w d As := by
     refine prod_congr rfl fun k hk => ?_
     have hk := mem_range.mp hk
@@ -579,6 +581,7 @@ theorem cov_two {Z : Type} (M : Finset Z) {e : Lf} (he : e ≠ 0) (w y : V) (r :
   have T := lv_three e he
   have hd := d_lt e he
   generalize lv 0 e = d at *
+  -- a shared level looks the same from both leaves
   have sh : ∀ (z : ℕ → ℕ) k, k < d → ∀ x (u : V), hv dg z k (lv 0 x) u ↔ hv dg z k (lv e x) u := fun z k hk x u => by
     unfold hv; have := T x; constructor <;> rintro ⟨h1, h2⟩ <;> refine ⟨by omega, ?_⟩ <;> rcases h2 with h2 | h2 <;> first | exact Or.inr h2 | (left; omega)
   have sD : ∀ k < d, ∀ x, x ∈ Dk 0 k ↔ x ∈ Dk e k := fun k hk x => by rw [mem_Dk, mem_Dk]; have := T x; omega
@@ -651,6 +654,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
   have cz : ∀ k < 4, z k ≤ c k := hz
   have cy : ∀ k < 4, dg y k ≤ c k := fun k hk => hdg y k hk
   have cw : ∀ k < 4, dg w k ≤ c k := fun k hk => hdg w k hk
+  -- shared leaves
   have k1 : ∀ k < d, ∀ x ∈ Dk 0 k, nn (h2 dg d e w y) ((As ∪ A).disjSum B) x = nv dg c (thr c As (mxd dg w y)) k := fun k hk x hx => by
     have hx := mem_Dk.mp hx
     have hq : lv e x = k := by have := T x; omega
@@ -674,6 +678,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
       simp only [z, h2, if_true] at this
       by_cases h3 : i ∈ As <;> simp [h1, h2, h3, n1, n2, z]; omega
     · simp [h1]
+  -- side of 0
   have k2 : ∀ k ∈ Ioc d 4, ∀ x ∈ Dk 0 k, nn (h2 dg d e w y) ((As ∪ A).disjSum B) x = if d ∈ B then 0 else nv dg c (tt c d (thr c As (mxd dg w y)) A (dg w)) k := fun k hk x hx => by
     have hx := mem_Dk.mp hx
     have hk := mem_Ioc.mp hk
@@ -704,6 +709,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
       · have n1 : i ∉ As := fun h => by have := mS i h; omega
         by_cases h3 : i ∈ A <;> simp [h1, h2, h3, n1, z]; omega
     · simp [h1, n2]
+  -- side of `e`
   have k3 : ∀ k ∈ Ioc d 4, ∀ x ∈ Dk e k, nn (h2 dg d e w y) ((As ∪ A).disjSum B) x = if d ∈ A then 0 else nv dg c (tt c d (thr c As (mxd dg w y)) B (dg y)) k := fun k hk x hx => by
     have hx := mem_Dk.mp hx
     have hk := mem_Ioc.mp hk
@@ -814,6 +820,7 @@ theorem two_sem (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : Type} [Fintype Z] 
   rw [sw, pw_sum, show range 4 = range (lv 0 e) ∪ Ico (lv 0 e) 4 by ext; simp; omega, pw_union (disjoint_left.mpr fun k h h' => by simp at h h'; omega)]
   refine sum_congr rfl fun As hAs => ?_
   have hAs := mem_powerset.mp hAs
+  -- one term for each set of open levels
   have tm : ∀ A ⊆ Ioo (lv 0 e) 4, ∀ B ⊆ Ioo (lv 0 e) 4, ∀ u v : Bool, ∑ w, ∑ y, (-1 : ℤ) ^ ((As ∪ (sb (lv 0 e) u ∪ A)).disjSum (sb (lv 0 e) v ∪ B)).card *
       ((∑ x, nn (h2 dg (lv 0 e) e w y) ((As ∪ (sb (lv 0 e) u ∪ A)).disjSum (sb (lv 0 e) v ∪ B)) x * (wt x : ℤ)) ^ M.card *
         FG (DD e) (fun x => (wt x : ℤ)) ((As ∪ (sb (lv 0 e) u ∪ A)).disjSum (sb (lv 0 e) v ∪ B)) (Fintype.card Z - M.card)) =
@@ -851,6 +858,7 @@ theorem two_sem (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : Type} [Fintype Z] 
   simp_rw [sum_add_distrib]
   rw [tm' false false, tm' false true, tm' true false, tm' true true]
   simp only [sb, Bool.false_eq_true, if_false, if_true, empty_union, add_zero, zero_add]
+  -- sums over the levels of a side that counts as a whole
   have c10 : ∀ P : ℤ[X], ∑ B ∈ (Ioo (lv 0 e) 4).powerset, (-1) ^ B.card * ev (Fintype.card Z - M.card) (P * swP wt (lv 0 e) e (Dk 0 (lv 0 e)) B) =
       ev (Fintype.card Z - M.card) (P * sxP wt (lv 0 e) e) := fun P => by
     rw [← sXe, mul_sum, map_sum]

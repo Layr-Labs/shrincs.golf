@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.SrLazyTree
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
@@ -53,6 +54,7 @@ theorem putS_spec (hb : LazyCode image b) (hT : TabOK T) (hA : AppendSpec image 
   have hdN : T.Nd dd := ⟨by omega, by omega⟩
   have rg : ∀ a, Own T ch a → 0x110000 ≤ a ∧ a < srTabHi := fun a h => Own.rangeZ hT hcN.2 h
   have far : ∀ j, 1 ≤ j → j < 2 * T.tip0 → j ≠ ch → ∀ a, Own T j a → ¬ Own T ch a := fun j j1 j2 j3 a h h' => j3 (hT.sep j ch a j1 j2 (by omega) hcN.2 h h')
+  -- ms_append
   obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callM hb 63 420 0x594000ef#32 _ rfl rfl (by decide) s hpc
   have E1 : Env T s1 := Env.frameP hT hE (fun r hr => g1 r (by intro h; rw [List.mem_singleton.mp h] at hr; exact absurd hr (by decide))) fun a _ _ _ => m1 _
   have N1 : ∀ {i rd : Nat} {l : List PEnt}, T.Nd i → NodeL T s i rd l → NodeL T s1 i rd l := fun hi h => h.frameZ hi fun a _ => m1 _
@@ -67,6 +69,7 @@ theorem putS_spec (hb : LazyCode image b) (hT : TabOK T) (hA : AppendSpec image 
     exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)).trans (m1 _)
   have E2 : Env T s2 := Env.frameP hT E1 (fun r hr => g2 r (by revert r; decide)) fun a ha _ h => by
     rw [S2 a ha (fun h' => by have := rg a h'; omega), ← m1]
+  -- a0 = s9 - 1
   have r3 := symRun_reloc lpC rfl (CodeAt.sub hb.search 64 1 (by decide)) s2 q2 trivial
   have p3 : lpC.res.pc.eval s2 + (b + BitVec.ofNat 64 (4 * 64) - 0x1000#64) = ad b 65 := by dsimp only [lpC.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p3] at r3
@@ -77,6 +80,7 @@ theorem putS_spec (hb : LazyCode image b) (hT : TabOK T) (hA : AppendSpec image 
     change s2.getReg .x25 + 18446744073709551615#64 = _
     rw [at2.2.2, ← ad8 _ 1, BitVec.add_assoc, show (BitVec.ofNat 64 1 + 18446744073709551615#64 : Word) = 0#64 by decide, BitVec.add_zero]
   generalize lpC.res.st.toState s2 (ad b 65) = s3 at *
+  -- ms_read
   obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := callM hb 65 601 0x061000ef#32 _ rfl rfl (by decide) s3 q3
   have G4 : RegsPreserved [.x1, .x10] s2 s4 := g3.trans g4 (by decide) (by decide)
   have M4 : ∀ a, s4.getMem a = s2.getMem a := fun a => (m4 a).trans (m3 a)
@@ -110,6 +114,7 @@ theorem putS_spec (hb : LazyCode image b) (hT : TabOK T) (hA : AppendSpec image 
   have E5 : Env T s5 := by
     refine S5.env hT (fun a h => h.elim (fun h => rg a h.1) fun h => by unfold Tab.sa at h; omega) hE fun r hr => ?_
     rw [g5 r (by revert r; decide), G4 r (by revert r; decide), g2 r (by revert r; decide), g1 r (by revert r; decide)]
+  -- back to m1_look
   have r6 := symRun_reloc lpD rfl (CodeAt.sub hb.search 66 1 (by decide)) s5 q5 trivial
   have p6 : lpD.res.pc.eval s5 + (b + BitVec.ofNat 64 (4 * 66) - 0x1000#64) = ad b 48 := by dsimp only [lpD.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p6] at r6
@@ -197,6 +202,7 @@ theorem next_q (hc : SrShared image b) (h : TabOK T) : NextQ image b T := by
   have c2 := (h.cap _ hN).2.2
   have c2' := (h.cap _ hN').2.2
   obtain ⟨e, j, ps, hp, hq', w16, w24, fj, cj⟩ := hW.cons
+  -- save the return address and the indices
   obtain ⟨s1, t1, m1⟩ : ∃ u, Stp image (ad b 583) 4 4 [.x6] s u ∧ ∀ a, u.getMem a = if a = BitVec.ofNat 64 (T.F + 128) then BitVec.ofNat 64 (p.1 + 2 ^ 16 * p.2) else
       if a = BitVec.ofNat 64 (T.F + 136) then s.getReg .x1 else s.getMem a := by
     have v1 : Ok (s.getReg .x2 + 128#64) := by rw [hE.sp, ad8]; exact ok (by omega) (by omega)
@@ -215,6 +221,7 @@ theorem next_q (hc : SrShared image b) (h : TabOK T) : NextQ image b T := by
     have := ha _ List.mem_cons_self
     dsimp only at this
     rw [m1, if_neg, if_neg] <;> rintro rfl <;> rw [tn (by omega)] at this <;> omega
+  -- the addresses
   obtain ⟨s2, t2', q2, ra2, g2, m2⟩ := callS (i := 4) hc.next rfl rfl s1 t1.pc
   have q2' : s2.pc = ad b 366 := by rw [q2]; unfold ad; rw [BitVec.add_assoc, BitVec.add_assoc]; rfl
   have k2 : ∀ r ∉ [Reg.x1, .x6], s2.getReg r = s.getReg r := fun r hr => by
@@ -235,6 +242,7 @@ theorem next_q (hc : SrShared image b) (h : TabOK T) : NextQ image b T := by
   have k3' : ∀ r ∉ [Reg.x1, .x6, .x10, .x11, .x28, .x29], s3.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     exact (g3 r (by simp [hr])).trans (k2 r (by simp [hr]))
+  -- the address of the partner
   have x24 := (k3' .x24 (by decide)).trans r24
   have c3 : s3.getMem (s3.getReg .x24 + 8#64) = BitVec.ofNat 64 st := by
     rw [x24, ad8, o3 _ (fun x hx => by rw [List.mem_singleton.mp hx, tn (by omega)]; dsimp only; omega)]; exact c1
@@ -261,6 +269,7 @@ theorem next_q (hc : SrShared image b) (h : TabOK T) : NextQ image b T := by
   have hlw : s4.getMem (s4.getReg .x6 + 16#64) = s.getMem (BitVec.ofNat 64 (T.eb (2 * i + st % 2) + 24 * j + 16)) := by
     rw [x6, ad8, m4, o3 _ (fun x hx => by rw [List.mem_singleton.mp hx, tn (by omega)]; dsimp only; omega)]
   have y24 := (t4.keep .x24).trans x24
+  -- the queue moves on
   obtain ⟨s5, t5, m5⟩ : ∃ u, Stp image (ad b 583) 4 14 [.x6] s4 u ∧ ∀ a, u.getMem a = if a = BitVec.ofNat 64 (Tab.sa i + 24) then BitVec.ofNat 64 (hd1 ps) else s4.getMem a := by
     have v1 : Ok (s4.getReg .x24 + 24#64) := by rw [y24, ad8]; exact ok (by omega) (by omega)
     have v2 : Ok (s4.getReg .x6 + 16#64) := by rw [x6, ad8]; exact ok (by omega) (by omega)
@@ -312,9 +321,11 @@ theorem pairEnter (hb : LazyCode image b) (hT : TabOK T)
   have i2 := hi.1
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have hsa : Tab.sa i + 32 ≤ 0x190000 ∧ 0x110000 ≤ Tab.sa i := by unfold Tab.sa; omega
+  -- ms_pair
   obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callM hb 56 573 0x015000ef#32 _ rfl rfl (by decide) s hpc
   obtain ⟨s2, ⟨k2, y2, l2, l2', r2⟩, x10, x11, q2, g2, m2⟩ := hP s1 i st p q q1 (by omega) h2 ((g1 _ (by decide)).trans hat.2.1) ((m1 _).trans hst) (WaitAt.same m1 hw)
   rw [ra1, adEven hb.search] at q2
+  -- not the root
   have G2 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s s2 := g1.trans g2 (by decide) (by decide)
   have M2 : ∀ a, s2.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
   have r3 := symRun_reloc lpA rfl (CodeAt.sub hb.search 57 2 (by decide)) s2 q2 trivial
@@ -329,6 +340,7 @@ theorem pairEnter (hb : LazyCode image b) (hT : TabOK T)
   have m3 : ∀ a, (lpA.res.st.toState s2 (ad b 59)).getMem a = s2.getMem a := fun a => rfl
   have q3 : (lpA.res.st.toState s2 (ad b 59)).pc = ad b 59 := rfl
   generalize lpA.res.st.toState s2 (ad b 59) = s3 at *
+  -- ms_next_pair
   obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := callM hb 59 583 0x031000ef#32 _ rfl rfl (by decide) s3 q3
   have G4 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s s4 := (G2.trans g3 (fun _ h => h) (by decide)).trans g4 (fun _ h => h) (by decide)
   have M4 : ∀ a, s4.getMem a = s.getMem a := fun a => (m4 a).trans ((m3 a).trans (M2 a))

@@ -1,9 +1,17 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Unsent4
 set_option debug.skipKernelTC true
+
+/-! The first-read keys of distinct trees are disjoint, including guard
+reads and offers. Physical reads within one tree may repeat. -/
+
 namespace ShrincsGolfCandidate.S2769.Red
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red.Unsent4
+
+/-- Different leaves have different trees below. -/
 theorem sub_injA {w w' : WotsLeaf} (h : w.sub = w'.sub) : w = w' := by
   unfold WotsLeaf.sub at h
   obtain ⟨⟨l, hl⟩, t, f⟩ := w
@@ -29,7 +37,9 @@ theorem sub_injA {w w' : WotsLeaf} (h : w.sub = w'.sub) : w = w' := by
   simp only [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt b1, Nat.mod_eq_of_lt b2] at e3
   simp only [Nat.add_comm (_ * _), Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt b1, Nat.div_eq_of_lt b2, Nat.zero_add] at e4
   rw [Fin.ext e3, Fin.ext e4]
+/-- Specialization to higher layers. -/
 theorem sub_inj {w w' : WotsLeaf} (_h0 : w.l.val ≠ 0) (_h0' : w'.l.val ≠ 0) (h : w.sub = w'.sub) : w = w' := sub_injA h
+
 theorem up_some {t : STree} {w : WotsLeaf} (h : t.up = some w) : w.sub = t := by
   unfold STree.up at h
   split_ifs at h with hx
@@ -39,7 +49,9 @@ theorem sub_up (w : WotsLeaf) : w.sub.up = some w := by
   have hx : ∃ w' : WotsLeaf, w'.sub = w.sub := ⟨w, rfl⟩
   unfold STree.up
   rw [dif_pos hx, sub_injA hx.choose_spec]
+/-- Specialization to higher layers. -/
 theorem up_sub {w : WotsLeaf} (_h0 : w.l.val ≠ 0) : w.sub.up = some w := sub_up w
+/-- The top tree takes its first pair, as before. -/
 theorem up_top : topTree.up = none := by
   by_contra h
   obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 h
@@ -53,11 +65,14 @@ theorem up_top : topTree.up = none := by
   change w.l.val - 1 = 3 at e
   have := w.l.isLt
   omega
+/-- The parent of the few-time top is its layer-zero leaf. -/
 theorem up_fts (pos : PosN) : (STree.fts pos).up = some (ftsLeaf pos) := by
   rw [← ftsLeaf_sub]; exact sub_up _
+
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries)
 open ShrincsGolfCandidate.S2795.Wire (queryTag)
 open ShrincsGolfCandidate.S2769.BudU (TQ FQ not_TQ_FQ)
+
 theorem inside_inj {t t' : STree} {q : Query} (h : Inside t q) (h' : Inside t' q) : t = t' := by
   cases t with
   | fts p =>
@@ -73,6 +88,7 @@ theorem inside_inj {t t' : STree} {q : Query} (h : Inside t q) (h' : Inside t' q
         rcases h.1 with h | h <;> rcases h'.1 with h' | h' <;> omega
       subst l'
       exact congrArg (STree.ht l) (Fin.ext (h.2.symm.trans h'.2))
+
 theorem belongs_inj {t t' : STree} {q : Query} (h : Belongs t q) (h' : Belongs t' q) : t = t' := by
   rcases h with h | ⟨w,a,b,hu,rfl⟩
   · rcases h' with h' | ⟨u,x,y,_,rfl⟩
@@ -82,7 +98,9 @@ theorem belongs_inj {t t' : STree} {q : Query} (h : Belongs t q) (h' : Belongs t
     · exact absurd ((msg_tag w a b).symm.trans (tag h')) (by decide)
     obtain rfl := (msgQ_inj e).1
     exact (up_some hu).symm.trans (up_some hv)
+
 namespace Memo
+
 theorem domain {α : Type} {P : Query → Prop} (fixed : Fixed) (f : Nat → Raw)
     {p : OracleComp HashSpec α} (hp : OnlyQueries P p)
     (ks : List Query) (hc : ∀ q ∈ ks, P q) : ∀ q ∈ (run fixed f p ks).keys, P q := by
@@ -99,6 +117,7 @@ theorem domain {α : Type} {P : Query → Prop} (fixed : Fixed) (f : Nat → Raw
     rcases List.mem_append.1 hr with hr | hr
     · exact hc _ hr
     · obtain rfl := List.mem_singleton.1 hr; exact hp.1
+
 theorem on_domain {α : Type} {P : Query → Prop} {fixed fixed' : Fixed} {f : Nat → Raw}
     {p : OracleComp HashSpec α} (hp : OnlyQueries P p) (e : ∀ q, P q → fixed q = fixed' q)
     (ks : List Query) : run fixed f p ks = run fixed' f p ks := by
@@ -109,22 +128,31 @@ theorem on_domain {α : Type} {P : Query → Prop} {fixed fixed' : Fixed} {f : N
     erw [query, query]
     dsimp only [answer, insert]
     rw [e q hp.1, ih _ (hp.2 _)]
+
 end Memo
+
 section
 variable {v v' : CircuitVals} {f f' : TimeN → BitVec 256} {t t' : STree}
+
 theorem callsOf_some {w : WotsLeaf} (h : t.up = some w) :
     callsOf v f t = callsU (skipOK w.l.val) v (stream f) w := by
   unfold callsOf treeRun treeProg; rw [h]; rfl
+
 theorem callsOf_none (h : t.up = none) : callsOf v f t = srchCalls v f t := by
   unfold callsOf treeRun treeProg; rw [h]; rfl
+
 theorem pairA_some {w : WotsLeaf} (h : t.up = some w) :
     pairA v f t = pairU (skipOK w.l.val) v (stream f) w := by
   unfold pairA treeRun treeProg; rw [h]; rfl
+
 theorem pairA_none (h : t.up = none) : pairA v f t = pairOf v f t := by
   unfold pairA treeRun treeProg; rw [h]; rfl
+
 theorem callsOf_ok {q : Query} (h : q ∈ callsOf v f t) : Belongs t q :=
   Memo.domain (fixedLeaf v) (stream f) (program v t) [] (by simp) _ h
+
 theorem callsOf_tree {q : Query} (h : q ∈ callsOf v f t) (h' : q ∈ callsOf v' f' t') : t = t' :=
   belongs_inj (callsOf_ok h) (callsOf_ok h')
+
 end
 end ShrincsGolfCandidate.S2769.Red

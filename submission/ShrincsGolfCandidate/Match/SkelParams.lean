@@ -1,5 +1,6 @@
 -- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.FracCodec
 import ShrincsGolfCandidate.Match.CodeWBase
@@ -9,6 +10,7 @@ namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf
 export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 nodeHiBit seedNode rOfAns rAt skPrfOf skSeedOf
   SKIP_K START_MAX WOTS_LEAF_BLOCKS TAG_CIRCUIT TAG_PRF TAG_PRF_MSG TAG_H_MSG TAG_H_WOTS KIND_H_HT KIND_BGS_NODE KIND_BGS_MERKLE LIFETIME EARLY_CAP)
+-- The few-time code with weighted middle words: `Choice` has 255 ranks in rounds 2 to 13 (`CodeW.card_choice`).
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
 abbrev M_FTS : Nat := 46563389
 abbrev S_BYTES : Nat := 2753

@@ -1,6 +1,8 @@
 -- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWLiveTransform
 set_option debug.skipKernelTC true
+
 section
 set_option Elab.async false
 set_option maxHeartbeats 2500000
@@ -16,6 +18,7 @@ def grid (U : Nat) (s : Bool) (r : Fin 15) :=
 def size (U : Nat) (s : Bool) (r : Fin 15) : Box :=
   if r.val = 0 then ![6,8,10,10] else if U = 16 then
     (if s then ![7,8,9,7] else ![8,8,9,7]) else ![9,9,8,5]
+
 theorem good (U : Nat) (s : Bool) (r : Fin 15) (hr : r.val < 2) :
     Grid (book U s r.val) (grid U s r) (size U s r 0) (size U s r 1)
       (size U s r 2) (size U s r 3) := by
@@ -30,6 +33,9 @@ end CDF
 end
 end Pair54.Row
 end
+
+/-! Four-dimensional cumulative rank tables and sibling exclusions
+for the two head rounds. Coordinates use strict upper thresholds. -/
 namespace Pair54.Row.Live.Head
 open ShrincsGolfCandidate.CodeW Finset Function Flow Poly
 noncomputable section
@@ -37,7 +43,9 @@ set_option Elab.async false
 set_option maxHeartbeats 1800000
 set_option maxRecDepth 8000
 variable {r : Fin 15}
+
 theorem four (hr : r.val < 2) : roundL r.val = 4 := if_pos hr
+
 theorem read_rank (U : ℕ) (s : Bool) (hr : r.val < 2) (u : Grid)
     (hu : ∀ i : Fin 4, u i.val < CDF.size U s r i) :
     ranksBelow U s r u = CDF.read (CDF.grid U s r) (u 0) (u 1) (u 2) (u 3) := by
@@ -55,19 +63,24 @@ theorem read_rank (U : ℕ) (s : Bool) (hr : r.val < 2) (u : Grid)
     exact ⟨fun h => ⟨h 0 (by decide),h 1 (by decide),h 2 (by decide),h 3 (by decide)⟩,
       by rintro ⟨h0,h1,h2,h3⟩ j hj; interval_cases j <;> assumption⟩
   simp only [CDF.event,e]; simp
+
 def cap (U : ℕ) (s : Bool) (r : Fin 15) : Grid :=
   fun i => CDF.size U s r (Fin.ofNat 4 i) - 1
+
 theorem size_pos (U : ℕ) (s : Bool) (r : Fin 15) (i : Fin 4) :
     0 < CDF.size U s r i := by
   unfold CDF.size
   split_ifs <;> fin_cases i <;> decide
+
 theorem cap_size (U : ℕ) (s : Bool) (r : Fin 15) (i : Fin 4) :
     cap U s r i.val < CDF.size U s r i := by
   have e : Fin.ofNat 4 i.val = i := by fin_cases i <;> rfl
   rw [cap,e]
   exact Nat.sub_lt (size_pos U s r i) (by decide)
+
 def readAt (U : ℕ) (s : Bool) (r : Fin 15) (u : Grid) :=
   CDF.read (CDF.grid U s r) (u 0) (u 1) (u 2) (u 3)
+
 theorem tight (U : ℕ) (s : Bool) (hr : r.val < 2) :
     let C := cap U s r
     readAt U s r C = 512 ∧
@@ -75,6 +88,7 @@ theorem tight (U : ℕ) (s : Bool) (hr : r.val < 2) :
   rcases (show r = 0 ∨ r = 1 by omega) with rfl|rfl <;>
     by_cases h : U = 16 <;> cases s <;>
     unfold cap <;> simp only [readAt,CDF.size,CDF.grid,h,Fin.val_zero,Fin.val_one,if_true,Nat.one_ne_zero,if_false] <;> decide +kernel
+
 theorem edge_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (j : ℕ) (hj : j < 4) :
     edge U s r j = cap U s r j := by
   let C := cap U s r
@@ -99,10 +113,12 @@ theorem edge_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (j : ℕ) (hj : j < 4) :
     by_cases e : i.val = j
     · rw [e,update_self]; exact Nat.sub_le _ _
     · rw [update_of_ne e]
+
 /- Fold over the subsets of a mask, and within each selected mask
 fold over its leaves. Only the sum of omitted child markers matters. -/
 def token (r : Fin 15) (x : ℕ) :=
   if x = 0 then base^24 else if x % Mean.ml (r.val+1) = 0 then base^288 else 1
+
 theorem away_sum (hr : r.val < 2) (T : Finset ℕ) :
     linear (away r T) = ∑ x ∈ (range 16) \ T, token r x := by
   let f (x : ℕ) (j : Fin 4) := if x ∉ T ∧ Mean.nt r.val 0 0 x = j then 1 else 0
@@ -116,12 +132,15 @@ theorem away_sum (hr : r.val < 2) (T : Finset ℕ) :
   refine sum_congr rfl fun x _ => ?_
   simp only [f,token,Mean.nt,Nat.zero_mod,Matrix.cons_val_zero]
   split_ifs <;> simp_all
+
 def leaves (J : Finset ℕ) := (List.range 16).filter fun x =>
   decide (x ∈ J.biUnion (sibling (origin 0)))
+
 theorem sibling_eq (hr : r.val < 2) : sibling (origin r) = sibling (origin 0) := by
   funext j
   ext x
   unfold sibling; rw [mem_filter,mem_filter]; simp only [four hr,origin]; rfl
+
 theorem leaves_eq (J : Finset ℕ) : (leaves J).toFinset = J.biUnion (sibling (origin 0)) := by
   ext x
   simp only [leaves,List.mem_toFinset,List.mem_filter,List.mem_range,decide_eq_true_eq]
@@ -129,9 +148,11 @@ theorem leaves_eq (J : Finset ℕ) : (leaves J).toFinset = J.biUnion (sibling (o
   intro h
   obtain ⟨j,_,hj⟩ := mem_biUnion.mp h
   exact mem_range.mp (mem_filter.mp hj).1
+
 def remove (r : Fin 15) (b : ℕ) : List ℕ → ℕ → ℤ
   | [], z => ↑(Nat.pow z b)
   | x::xs, z => remove r b xs z - force (z - token r x) (remove r b xs)
+
 theorem remove_eq (r : Fin 15) (b : ℕ) (xs : List ℕ) (nd : xs.Nodup) (z : ℕ) :
     remove r b xs z =
       ∑ T ∈ xs.toFinset.powerset, (-1:ℤ)^T.card * ↑((z - ∑ x ∈ T,token r x)^b) := by
@@ -146,9 +167,12 @@ theorem remove_eq (r : Fin 15) (b : ℕ) (xs : List ℕ) (nd : xs.Nodup) (z : �
     refine sum_congr rfl fun T hT => ?_
     have ht : x ∉ T := fun e => h (mem_powerset.mp hT e)
     rw [sum_insert ht,card_insert_of_notMem ht,pow_succ,mul_neg_one,neg_mul,Nat.sub_sub]
+
 def total (r : Fin 15) := ((List.range 16).map (token r)).sum
+
 def guest (r : Fin 15) (b : ℕ) (K : Finset ℕ) :=
   force (total r) (remove r b (leaves K))
+
 theorem guest_eq (hr : r.val < 2) (b : ℕ) (K : Finset ℕ) :
     guest r b K = ∑ T ∈ (K.biUnion (sibling (origin r))).powerset,
       (-1:ℤ)^T.card * (linear (away r T):ℤ)^b := by
@@ -162,10 +186,12 @@ theorem guest_eq (hr : r.val < 2) (b : ℕ) (K : Finset ℕ) :
     obtain ⟨j,_,hj⟩ := mem_biUnion.mp (mem_powerset.mp ht hx)
     exact (mem_filter.mp hj).1
   rw [away_sum hr,← sum_sdiff h, Nat.add_sub_cancel, Nat.cast_pow]
+
 def masks (S : Finset ℕ) : List ℕ := (List.range 4).filter (· ∈ S)
 def subs (g : Finset ℕ → ℤ) : List ℕ → Finset ℕ → ℤ
   | [], S => g S
   | i::is, S => subs g is S + subs g is (insert i S)
+
 theorem subs_eq (g : Finset ℕ → ℤ) (xs : List ℕ) (nd : xs.Nodup) (S : Finset ℕ) :
     subs g xs S = ∑ K ∈ xs.toFinset.powerset, g (K ∪ S) := by
   induction xs generalizing S with
@@ -175,24 +201,30 @@ theorem subs_eq (g : Finset ℕ → ℤ) (xs : List ℕ) (nd : xs.Nodup) (S : Fi
     have h : x ∉ xs.toFinset := by simpa
     rw [subs,List.toFinset_cons,sum_powerset_insert h,ih hn,ih hn]
     simp only [insert_union,union_insert]
+
 def visitor (r : Fin 15) (b : ℕ) (J : Finset ℕ) :=
   subs (fun K => (-1:ℤ)^K.card * guest r b K) (masks J) ∅
+
 theorem visitor_eq (hr : r.val < 2) (b : ℕ) {J : Finset ℕ} (hj : J ⊆ range 4) :
     visitor r b J = visitorZ r J b := by
   have e : (masks J).toFinset = J := by
     ext x; simp [masks]; exact fun h => mem_range.mp (hj h)
   rw [visitor,subs_eq _ (masks J) (List.nodup_range.filter _),e,visitorZ]
   simp only [union_empty,guest_eq hr]
+
 /- Four nontrivial common-prefix lengths and the target itself. -/
 def depth (x : ℕ) := if x = 0 then 4 else if x = 1 then 3 else
   if x < 4 then 2 else if x < 8 then 1 else 0
+
 theorem depth_ok {x : ℕ} (hx : x < 16) {j : ℕ} (hj : j < 4) :
     (agr 4 j 0 x ∧ agr 4 (j+1) 0 x ↔ j < depth x) ∧
     (agr 4 j 0 x ∧ ¬agr 4 (j+1) 0 x ↔ j = depth x) := by
   interval_cases j <;> interval_cases x <;> decide
+
 def pay (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (w : Grid) (j : ℕ) :=
   if j ∈ J then 0 else
     readAt U s r (fun i => if i < j then w i else cap U s r i)
+
 theorem owner_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (w : Grid)
     (hw : ∀ i < 4, w i ≤ cap U s r i) (x : Branch r) :
     ownerWeight U s (origin r) x w =
@@ -225,15 +257,18 @@ theorem owner_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (w : Grid)
     · exact lt_of_le_of_lt (hw _ i.isLt) (cap_size U s r i)
     · exact cap_size U s r i)]
   simp only [readAt,e 0 (by decide),e 1 (by decide),e 2 (by decide),e 3 (by decide)]
+
 def price (r : Fin 15) (g : ℕ → ℕ) :=
   let v := if r.val = 0 then 2 else 1
   g 4 * base^24 + (v * g 0 + (v-1)*g 1) * base^288 +
     ((8-v)*g 0 + (5-v)*g 1 + 2*g 2 + g 3)
+
 theorem price_eq (hr : r.val < 2) (g : ℕ → ℕ) :
     (∑ x ∈ range 16, g (depth x) * token r x) = price r g := by
   rcases (show r = 0 ∨ r = 1 by omega) with rfl|rfl <;>
     simp only [sum_range_succ,sum_range_zero,depth,token,Mean.ml,price,Fin.val_zero,Fin.val_one] <;>
     norm_num <;> ring
+
 theorem own_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (w : Grid)
     (hw : ∀ i < 4, w i ≤ cap U s r i) :
     linear (Poly.own U s r w) =
@@ -249,25 +284,33 @@ theorem own_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (w : Grid)
   refine sum_congr rfl fun x _ => ?_
   simp only [f,g,token,Mean.nt,Nat.zero_mod,Matrix.cons_val_zero]
   split_ifs <;> simp_all
+
 def D (n i : ℕ) (f : ℕ → ℤ) := if i = n then f i else f i - force (Nat.add i 1) f
 def wgt (k n : ℕ) := force n fun n =>
   if n = 0 then (0 : ℤ)
   else ↑(Nat.shiftLeft (Nat.pow n k) (Nat.mul 164 (score n)))
+
 def gridW (U : ℕ) (s : Bool) (r : Fin 15) (k x y z l : ℕ) :=
   wgt k (CDF.read (CDF.grid U s r) x y z l)
+
 def diff (U : ℕ) (s : Bool) (r : Fin 15) (k x y z l : ℕ) :=
   let c := cap U s r
   D (c 0) x fun i => D (c 1) y fun j =>
     D (c 2) z fun t => D (c 3) l (gridW U s r k i j t)
+
 def loop : ℕ → (ℕ → ℤ) → ℤ
   | 0, _ => 0
   | n+1, f => loop n f + f n
+
 def axis (J : Finset ℕ) (c : Grid) (i : ℕ) (f : ℕ → ℤ) :=
   force (c i) fun n => if i ∈ J then loop n f else f n
+
 def quad (x y z l : ℕ) : Grid :=
   fun i => if i = 0 then x else if i = 1 then y else if i = 2 then z else l
+
 def line (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
   price r (pay U s r J (quad x y z l))
+
 /- Keep the two signs apart through the four differences. Incrementing
    a coordinate reverses the sign on that branch. Equal contributions
    cancel before raising the owner polynomial to a power. -/
@@ -287,12 +330,15 @@ def piece (U : ℕ) (s : Bool) (r : Fin 15) (a k : ℕ) (J : Finset ℕ) (x y z 
   let f := di U s r k x y z l
   if Nat.beq (f true) (f false) then (0 : ℤ)
   else ((f true:ℤ) - ↑(f false)) * ↑(Nat.pow (line U s r J x y z l) a)
+
 def owner (U : ℕ) (s : Bool) (r : Fin 15) (a k : ℕ) (J : Finset ℕ) :=
   let c := cap U s r
   axis J c 3 fun l => axis J c 2 fun z =>
     axis J c 1 fun y => axis J c 0 fun x => piece U s r a k J x y z l
+
 def result (U : ℕ) (s : Bool) (r : Fin 15) (a b k : ℕ) :=
   subs (fun J => owner U s r a k J * visitor r b J) (List.range 4) ∅
+
 def row (U : ℕ) (s : Bool) (r : Fin 15) (k : ℕ) (law : Rows) (a b : ℕ) :=
   force (Nat.mul (result U s r a b k).toNat (Nat.pow 512 b)) fun v =>
   force (den (a+b) k) fun t =>
@@ -301,6 +347,7 @@ def row (U : ℕ) (s : Bool) (r : Fin 15) (k : ℕ) (law : Rows) (a b : ℕ) :=
     force (Radix.pick (i+1,j) (law.getD (12*a+b) [])) fun x =>
     (List.range 24).all fun d =>
       Nat.beq (Nat.div (Nat.shiftLeft (End.field 164 v (index (i+1) j d)) 176) t) (End.field 384 x d)
+
 theorem shl (x y : ℕ) : Nat.shiftLeft x y = x * 2^y := Nat.shiftLeft_eq _ _
 theorem wgt_eq (k n : ℕ) : wgt k n = ↑(weight k n) := by
   rw [wgt,Radix.force_eq,weight,Axis.weight]
@@ -308,10 +355,13 @@ theorem wgt_eq (k n : ℕ) : wgt k n = ↑(weight k n) := by
   · simp
   rw [shl,Nat.pow_eq,base,← pow_mul,mul_comm (n^k)]
   rfl
+
 theorem loop_eq (m : ℕ) (f : ℕ → ℤ) : loop m f = ∑ x ∈ range m, f x := by
   induction m with
   | zero => simp [loop]
   | succ m ih => rw [loop,ih,sum_range_succ]
+
+
 theorem delta_ext (C E w : Grid) (n : ℕ) (hc : ∀ i < n, C i = E i)
     (hw : ∀ i < n, w i ≤ E i) (f g : Grid → ℤ)
     (he : ∀ u, (∀ i < n, u i ≤ E i) → f u = g u) :
@@ -333,9 +383,11 @@ theorem delta_ext (C E w : Grid) (n : ℕ) (hc : ∀ i < n, C i = E i)
     split
     · rfl
     · rw [e _ (by omega)]
+
 theorem axis_eq (J : Finset ℕ) (c : Grid) (i : ℕ) (f : ℕ → ℤ) :
     axis J c i f = if i ∈ J then ∑ x ∈ range (c i), f x else f (c i) := by
   rw [axis,Radix.force_eq,loop_eq]
+
 theorem face_swap (C E : Grid) (J : Finset ℕ) (n : ℕ) (hc : ∀ i < n, C i = E i)
     (f g : Grid → ℤ) (he : ∀ u, (∀ i < n, u i ≤ E i) →
       (∀ i < n, i ∈ J ↔ u i < C i) → f u = g u) :
@@ -363,6 +415,7 @@ theorem face_swap (C E : Grid) (J : Finset ℕ) (n : ℕ) (hc : ∀ i < n, C i =
       rw [hc n (by omega)]
       simp [hj,mem_range.mp h]
     next hj => exact step _ le_rfl (by simp [hj,hc n (by omega)])
+
 theorem diff_eq (U : ℕ) (s : Bool) (r : Fin 15) (k : ℕ) (w : Grid) :
     delta (cap U s r) 4 (fun v => ↑(weight k (readAt U s r v))) w =
       diff U s r k (w 0) (w 1) (w 2) (w 3) := by
@@ -372,6 +425,7 @@ theorem diff_eq (U : ℕ) (s : Bool) (r : Fin 15) (k : ℕ) (w : Grid) :
     rw [gridW,wgt_eq]; rfl
   rw [E]
   rfl
+
 def signed (f : Bool → ℕ) := (f true:ℤ) - ↑(f false)
 theorem dn_eq (n i : ℕ) (f : ℕ → Bool → ℕ) :
     signed (dn n i f) = D n i (fun j => signed (f j)) := by
@@ -379,14 +433,18 @@ theorem dn_eq (n i : ℕ) (f : ℕ → Bool → ℕ) :
   split
   · rfl
   · simp only [Nat.add_eq,Nat.cast_add]; ring
+
 theorem valueN_eq (U : ℕ) (s : Bool) (r : Fin 15) (k x y z l : ℕ) :
     (↑(valueN U s r k x y z l) : ℤ) = gridW U s r k x y z l := by
   simp only [gridW,wgt,valueN,weightN,Radix.force_eq,Nat.beq_eq]
   split <;> rfl
+
 theorem diffN_eq (U : ℕ) (s : Bool) (r : Fin 15) (k x y z l : ℕ) :
     signed (di U s r k x y z l) = diff U s r k x y z l := by
   simp only [diff,di,dn_eq]
   simp only [signed, Bool.false_eq_true,if_false,if_true,Nat.cast_zero,sub_zero,valueN_eq]
+
+
 theorem piece_eq (U : ℕ) (s : Bool) (r : Fin 15) (a k : ℕ) (J : Finset ℕ) (x y z l : ℕ) :
     piece U s r a k J x y z l =
       diff U s r k x y z l * (line U s r J x y z l:ℤ)^a := by
@@ -394,6 +452,7 @@ theorem piece_eq (U : ℕ) (s : Bool) (r : Fin 15) (a k : ℕ) (J : Finset ℕ) 
   split
   next h => rw [h,sub_self,zero_mul]
   · rfl
+
 theorem owner_eq_face (U : ℕ) (s : Bool) (hr : r.val < 2) (a k : ℕ)
     (J : Finset ℕ) (hj : J ⊆ range 4) : ownersZ U s r a k J = owner U s r a k J := by
   let c := cap U s r
@@ -420,17 +479,21 @@ theorem owner_eq_face (U : ℕ) (s : Bool) (hr : r.val < 2) (a k : ℕ)
       rw [read_rank _ _ hr _ (fun i => (hv _ i.isLt).trans_lt (cap_size U s r i))]; rfl)]
   unfold f
   rw [diff_eq,piece_eq]; rfl
+
 theorem result_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (a b k : ℕ) :
     result U s r a b k = packed U s r a b k := by
   rw [result,subs_eq _ _ List.nodup_range,List.toFinset_range,packed_faces,four hr]
   refine sum_congr rfl fun J hJ => ?_
   rw [union_empty,visitor_eq hr _ (mem_powerset.mp hJ),owner_eq_face _ _ hr _ _ _ (mem_powerset.mp hJ)]
+
 def slab (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Rows) (a : ℕ) :=
   (List.range (l+1-a)).all (row U s r k law a)
+
 set_option exponentiation.threshold 512 in
 theorem field_get (x d : ℕ) : End.field 384 x d = Radix.get x d := by
   change (x >>> (384*d)) % 2^384 = _
   rw [Nat.shiftRight_eq_div_pow,Radix.get,Radix.B,← pow_mul]
+
 theorem rows_of_slabs (U : ℕ) (s : Bool) (hr : r.val < 2) (k l : ℕ) (law : Rows)
     (test : ∀ a, 0 < a → a < 8 → slab U s r k l law a = true) :
     RowsOk U s r k l law := by
@@ -442,11 +505,15 @@ theorem rows_of_slabs (U : ℕ) (s : Bool) (hr : r.val < 2) (k l : ℕ) (law : R
   have e := h i (by omega) t (by omega) d hd
   rw [Nat.beq_eq,shl,result_eq _ _ hr,field_get] at e
   exact e
+
+/-- The same owner checks serve all loads. The two wider routes
+share the last book. -/
 def Checks (k a : ℕ) :=
   slab 16 false 0 k 11 (Radix.book k).first a = true ∧
   slab 16 false 1 k 7 (Radix.book k).raw a = true ∧
   slab 16 true 1 k 7 (Radix.book k).synth a = true ∧
   slab 32 false 1 k 7 (Radix.book k).wide a = true
+
 theorem four_books {k : ℕ} (hk : k ≤ 2) (h : ∀ a, 0 < a → a < 8 → Checks k a) :
     Radix.FourBooks k :=
   books hk
@@ -454,5 +521,6 @@ theorem four_books {k : ℕ} (hk : k ≤ 2) (h : ∀ a, 0 < a → a < 8 → Chec
     (rows_of_slabs _ _ (by decide) _ _ _ (fun a l u => (h a l u).2.1))
     (rows_of_slabs _ _ (by decide) _ _ _ (fun a l u => (h a l u).2.2.1))
     (rows_of_slabs _ _ (by decide) _ _ _ (fun a l u => (h a l u).2.2.2))
+
 end
 end Pair54.Row.Live.Head

@@ -1,7 +1,9 @@
 -- 2026-12-18, Kasimir. Verify every input for the last-leaf branch.
+-- Candidate numerals use Pair54.Split.proofTable from S54W.Project
 -- (PiHiker from matejbester PR 974). All comparisons are kernel proofs.
 import ShrincsGolfCandidate.Match.PairedLastBook
 set_option debug.skipKernelTC true
+
 -- 2026-12-18, Kasimir. All verified price matrices for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
@@ -9,6 +11,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 lateFees fees80 1 8 0
 theorem fee80_0 : checkPiece fees80 (settled prepaidTable tables1 1) 8 0 0 = true := by decide +kernel
 theorem fee80_1 : checkPiece fees80 (settled prepaidTable tables1 1) 8 0 1 = true := by decide +kernel
@@ -51,6 +54,7 @@ noncomputable def charged1 := keyed1 fees80 fees90
 theorem fees_ready1 : Certified tagScore 1 charged1 :=
   cert_one (issued ready1) agreement80 agreement90
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
+
 -- 2026-12-18, Kasimir. All verified price matrices for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
@@ -58,6 +62,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 lateFees fees88 2 8 8
 theorem fee88_0 : checkPiece fees88 (settled prepaidTable tables2 2) 8 8 0 = true := by decide +kernel
 theorem fee88_1 : checkPiece fees88 (settled prepaidTable tables2 2) 8 8 1 = true := by decide +kernel

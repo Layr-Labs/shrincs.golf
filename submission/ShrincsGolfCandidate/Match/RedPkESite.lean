@@ -1,30 +1,44 @@
 -- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.RedPkFCalls
 set_option debug.skipKernelTC true
+
+/-! Conditional law of a hidden round-14 guard. We vary the first 125
+accepted differences in the actual 63 draws. Rejected halves, their locations
+and any high difference are unchanged. -/
+
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795.Red (Gen.prob_unif Gen.exists_frame)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel (fr)
 open scoped ENNReal
+
 namespace D
+
 local instance : Fact P_D.Prime := ⟨Match2769.prime_PD⟩
+
 abbrev Draw := Fin D_CALLS → BitVec 256
+
 def split (a : BitVec 256) : List Nat :=
   [(a.extractLsb' 0 128).toNat, (a.extractLsb' 128 128).toNat]
+
 def raw (a : Draw) := (List.ofFn a).flatMap split
+
 theorem raw_lt (a : Draw) : ∀ i ∈ raw a, i < 2^128 := by
   intro i h
   obtain ⟨x,_,hx⟩ := List.mem_flatMap.mp h
   simp only [split,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl <;> exact BitVec.isLt _
+
 private theorem split_inj : Function.Injective split := by
   intro x y he
   simp only [split,List.cons.injEq,BitVec.toNat_inj,and_true] at he
   calc x = x.extractLsb' 128 128 ++ x.extractLsb' 0 128 :=
         (BitVec.extractLsb'_append_extractLsb' (w := 128) (len := 128) (x := x)).symm
     _ = y := by rw [he.1,he.2,BitVec.extractLsb'_append_extractLsb']
+
 private theorem flat_inj (xs ys : List (BitVec 256))
     (h : xs.flatMap split = ys.flatMap split) : xs = ys := by
   induction xs generalizing ys with
@@ -36,8 +50,10 @@ private theorem flat_inj (xs ys : List (BitVec 256))
       rw [List.flatMap_cons, List.flatMap_cons] at h
       have hh := List.append_inj h (by simp only [split,List.length_cons])
       rw [split_inj hh.1, ih _ hh.2]
+
 theorem raw_inj : Function.Injective raw :=
   fun _ _ h => List.ofFn_injective (flat_inj _ _ h)
+
 private theorem pack : ∀ (xs : List (BitVec 256)) (ds : List Nat),
     ds.length = (xs.flatMap split).length → (∀ d ∈ ds, d < 2^128) →
     ∃ ys : List (BitVec 256), ys.length = xs.length ∧ ys.flatMap split = ds
@@ -56,14 +72,17 @@ private theorem pack : ∀ (xs : List (BitVec 256)) (ds : List Nat),
       BitVec.extractLsb'_append_eq_right, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hr]
     rfl
+
 theorem pack_raw (a : Draw) (ds : List Nat) (hl : ds.length = (raw a).length)
     (hd : ∀ d ∈ ds, d < 2^128) : ∃ b, raw b = ds := by
   obtain ⟨ys,hy,e⟩ := pack (List.ofFn a) ds hl hd
   rw [List.length_ofFn] at hy
   exact ⟨fun i => ys.get (i.cast hy.symm),by rw [raw, ← List.ofFn_congr hy ys.get,
     List.ofFn_get, e]⟩
+
 def good (ds : List Nat) := ds.filter (· < P_D)
 def mark (d : Nat) := if d < P_D then none else some d
+
 private theorem recover (a b : List Nat) (hm : a.map mark = b.map mark)
     (hg : good a = good b) : a = b := by
   induction a generalizing b with
@@ -79,6 +98,7 @@ private theorem recover (a b : List Nat) (hm : a.map mark = b.map mark)
         rw [hg.1,ih _ hm hg.2]
       · simp [good,hd,he] at hg
         rw [hm.1, ih _ hm.2 hg]
+
 private theorem replace_good (a b : List Nat) (ha : ∀ d ∈ a, d < 2^128)
     (hb : ∀ d ∈ b, d < P_D) (hl : b.length = (good a).length) :
     ∃ ds, ds.map mark = a.map mark ∧ good ds = b ∧ ∀ d ∈ ds, d < 2^128 := by
@@ -100,8 +120,10 @@ private theorem replace_good (a b : List Nat) (ha : ∀ d ∈ a, d < 2^128)
     · obtain ⟨ds,hm,hg,ht⟩ := ih b ha.2 hb (by simpa [good,hd] using hl)
       exact ⟨d :: ds, by simp [hm], by simpa [good,hd] using hg,
         List.forall_mem_cons.mpr ⟨ha.1,ht⟩⟩
+
 def kept (a : Draw) := good (raw a)
 def residue (n : Nat) (a : Draw) := ((raw a).map mark, (kept a).drop n)
+
 theorem refill (n : Nat) (a : Draw) (ha : n ≤ (kept a).length) (u : Fin n → ZMod P_D) :
     ∃ b, residue n b = residue n a ∧
       kept b = List.ofFn (fun j => (u j).val) ++ (kept a).drop n := by
@@ -118,15 +140,22 @@ theorem refill (n : Nat) (a : Draw) (ha : n ≤ (kept a).length) (u : Fin n → 
   have e : kept b = l := by rw [kept, he, hg]
   exact ⟨b,Prod.ext (by rw [residue,residue,he]; exact hm)
     (by change (kept b).drop n = _; rw [e]; simp [l,residue]),e⟩
+
+
 variable {n : Nat}
+
 def atPoint (a : Draw) (i : Fin 2048) :=
   Newton.series i.val 0 (seedDiffs (List.ofFn a))
+
 def values (x : Fin n → Fin 2048) (a : Draw) := fun i => atPoint a (x i)
+
 private def high (n : Nat) (a : Draw) :=
   (kept a).drop n ++ List.replicate (2 * D_CALLS - (kept a).length) 0
+
 private def linear (x : Fin n → Fin 2048) (a : Draw) (u : Fin n → ZMod P_D) :=
   fun i => (∑ j : Fin n, ((x i).val.choose j.val : ZMod P_D) * u j) +
     Newton.series (x i).val n (high n a)
+
 private theorem values_eq (x : Fin n → Fin 2048) (a b : Draw) (ha : n ≤ (kept a).length)
     (u : Fin n → ZMod P_D)
     (h : kept b = List.ofFn (fun j => (u j).val) ++ (kept a).drop n) :
@@ -139,6 +168,7 @@ private theorem values_eq (x : Fin n → Fin 2048) (a b : Draw) (ha : n ≤ (kep
   funext i
   simp only [values,atPoint,hs,Newton.series_append,List.length_ofFn,Nat.zero_add,
     Newton.series_ofFn,ZMod.natCast_zmod_val,linear]
+
 private theorem prefix_exists (a : Draw) (ha : n ≤ (kept a).length) :
     ∃ u : Fin n → ZMod P_D, (kept a).take n = List.ofFn fun j => (u j).val := by
   let l := (kept a).take n
@@ -148,6 +178,7 @@ private theorem prefix_exists (a : Draw) (ha : n ≤ (kept a).length) :
     of_decide_eq_true (List.mem_filter.mp (List.mem_of_mem_take (l.get_mem i))).2
   simp only [ZMod.val_natCast,Nat.mod_eq_of_lt (ok _)]
   rw [← List.ofFn_congr el l.get,List.ofFn_get]
+
 theorem determine (x : Fin n → Fin 2048) (hx : Function.Injective x) (a b : Draw)
     (ha : n ≤ (kept a).length) (hb : n ≤ (kept b).length)
     (hr : residue n a = residue n b) (he : values x a = values x b) : a = b := by
@@ -163,6 +194,7 @@ theorem determine (x : Fin n → Fin 2048) (hx : Function.Injective x) (a b : Dr
   change kept a = kept b
   conv => lhs; rw [← List.take_append_drop n (kept a)]
   rw [hu,eq,← hv,eh,List.take_append_drop]
+
 theorem realize (x : Fin n → Fin 2048) (hx : Function.Injective x) (a : Draw)
     (ha : n ≤ (kept a).length) (v : Fin n → ZMod P_D) :
     ∃ b, residue n b = residue n a ∧ values x b = v := by
@@ -171,8 +203,10 @@ theorem realize (x : Fin n → Fin 2048) (hx : Function.Injective x) (a : Draw)
   obtain ⟨u,rfl⟩ := sur v
   obtain ⟨b,hr,he⟩ := refill n a ha u
   exact ⟨b,hr,values_eq x a b ha u he⟩
+
 def point (g : GuardSeed) : Fin 2048 := ⟨g.idx,g.idx_lt⟩
 def asNode (z : ZMod P_D) : Node := S2795.seedNode (BitVec.ofNat 128 z.val)
+
 theorem asNode_inj : Function.Injective asNode := by
   intro u v e
   have small (z : ZMod P_D) : z.val < 2 ^ 128 :=
@@ -182,11 +216,14 @@ theorem asNode_inj : Function.Injective asNode := by
       Nat.mod_eq_of_lt (small z),
       Nat.mod_eq_of_lt ((small z).trans (by decide : 2^128 < 2^129))]
   exact ZMod.val_injective P_D (by rw [← read, e, read])
+
 theorem label_eq (g : GuardSeed) (w : Plant) :
     labelNode w.vals (.inl (.inl g)) = asNode (atPoint (w.draws g.pos) (point g)) := by
   change S2795.seedNode (guardStart w.draws g) = _
   rw [guardStart_eq]; rfl
+
 variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
+
 private theorem points_frame (g : GuardSeed) (h : ¬ Disclosed sd sw (.inl (.inl g)))
     (hk : (guardPoints sd g.pos).card < n) (hn : n ≤ 2048) :
     ∃ x : Fin n → Fin 2048, Function.Injective x ∧ ∃ i, x i = point g ∧
@@ -202,10 +239,14 @@ private theorem points_frame (g : GuardSeed) (h : ¬ Disclosed sd sw (.inl (.inl
   refine ⟨x,hx,i,hi,fun d he hd => hs (point d) (Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩)⟩
   rw [← he]
   exact (point_iff d).1 hd
+
+
 def setRow (w : Plant) (p : PosN) (a : Draw) : Plant :=
   { w with draws := Function.update w.draws p a }
+
 theorem gs_row (w : Plant) (d : GuardSeed) :
     w.gs d = BitVec.ofNat 128 (atPoint (w.draws d.pos) (point d)).val := guardStart_eq w.draws d
+
 theorem setRow_seen (w : Plant) (p : PosN) (a : Draw)
     (hs : ∀ d : GuardSeed, d.pos = p → Disclosed sd sw (.inl (.inl d)) →
       atPoint a (point d) = atPoint (w.draws p) (point d)) :
@@ -220,11 +261,15 @@ theorem setRow_seen (w : Plant) (p : PosN) (a : Draw)
   by_cases he : d.pos = p
   · rw [he,Function.update_self]; exact hs d he hd
   · rw [Function.update_of_ne he]
+
 private theorem restore (w v : Plant) (p : PosN) (h : setRow w p 0 = setRow v p 0)
     (he : w.draws p = v.draws p) : w = v := by
   have e := congrArg (fun x => setRow x p (w.draws p)) h
   simp only [setRow,Function.update_idem,Function.update_eq_self] at e
   rwa [he, Function.update_eq_self] at e
+
+/-- Inject the event times a fresh field element back into the original
+observation class. No conditioning on the acceptance pattern is needed. -/
 theorem hidden (g : GuardSeed) (hg : ¬ Disclosed sd sw (.inl (.inl g)))
     (hk : (guardPoints sd g.pos).card < n) (hn : n ≤ 2048) (z : Node) :
     Pr[fun w => n ≤ (kept (w.draws g.pos)).length ∧
@@ -274,7 +319,9 @@ theorem hidden (g : GuardSeed) (hg : ¬ Disclosed sd sw (.inl (.inl g)))
   rw [rem, Gen.prob_unif]
   exact Bgs4.Security.WaveD.Kernel.fr_le_fr (b := Nat.card B) (a := Nat.card A)
     Nat.card_pos.ne' Match2769.prime_PD.ne_zero (by rw [one_mul]; exact hcard)
+
 end D
+
 theorem guard_hidden {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
     {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (z : Node) :
     Pr[fun w => 125 ≤ (J8.goodHalves w g.pos).length ∧
@@ -285,7 +332,13 @@ theorem guard_hidden {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
       (D.hidden g hg hk (by decide) z)
   · rw [probEvent_eq_zero_iff.mpr fun _ _ h => hk h.2.1]
     exact bot_le
+
 end ShrincsGolfCandidate.S2769.Red.PkE
+
+/-! Conditional input guesses at static sites. Replay the search after
+changing a hidden parent, including an absorbing end or an eighth input.
+Shared labels are priced using the conditional octet law. -/
+
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolfCandidate.S2769.Scheme.Fold ShrincsGolfCandidate.S2769.Fold
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -293,7 +346,10 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open ShrincsGolfCandidate.S2795.Red (Gen.Free)
 open scoped ENNReal
+
 export J3.Mass (red_toNat mass_step1 mergeNodeOf_mass)
+
+/-- Lift the exact conditional grid inequality to the probability scale. -/
 private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
     fr a b ≤ nC := by
   rw [nC, fr_add (by decide) (by decide)]
@@ -302,8 +358,11 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
       ((CHAIN_RADIX * 2 ^ 185 : Nat) : ℚ) := by decide +kernel
   rw [he, div_le_div_iff₀ (Nat.cast_pos.mpr hb) (Nat.cast_pos.mpr (by decide))] at h
   exact_mod_cast h
+
 attribute [local irreducible] SmGrid.given
+
 open Classical in
+/-- Joint posterior for an arbitrary test of all five raw answers and all eight labels. -/
 theorem group_joint (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (g : MergeGroup)
     (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (A : SmGrid.Raw → (Fin 8 → Node) → Prop) :
     Pr[fun w => A (groupRaw g w) (fun j => labelNode w.vals (.inr (g.site j))) | rem sd sw w0] =
@@ -311,6 +370,8 @@ theorem group_joint (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (g :
         A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val)).card (groupGiven sd sw w0 g).card := by
   simp_rw [group_value]
   exact group_law sd sw w0 g closed (fun r => A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val))
+
+/-- Applies equally to a physical label and to a label synthesized from two answers. -/
 theorem group_hidden (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inr (g.site i)) = x | rem sd sw w0] ≤ nC := by
@@ -326,11 +387,16 @@ theorem group_hidden (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
         (SmGrid.group_hidden_le_nC _ _ i hn v)
   · rw [probEvent_eq_zero_iff.mpr fun w _ hw => hx ⟨_, (group_value g w i).symm.trans hw⟩]
     exact bot_le
+
 theorem n1_le : n1 ≤ nC := add_le_add (fr_le_fr (by norm_num) (by norm_num) (by norm_num)) le_rfl
+
 variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
+
+/-- These raw answers can be changed without replacing a fixed HT read. -/
 def Ordinary : Site → Prop
   | .htLeaf .. => False
   | _ => True
+
 private theorem seen_ordinary_update {w : Plant} (h : Seen sd sw w0 w) {s : Site}
     (hp : s.shared = false) (hn : Ordinary s) (hs : ¬ Disclosed sd sw (.inr s)) (u : BitVec 256) :
     Seen sd sw w0 {w with av := Function.update w.av s u} := by
@@ -348,6 +414,7 @@ private theorem seen_ordinary_update {w : Plant} (h : Seen sd sw w0 w) {s : Site
     have := g.shared_site ⟨k % 8, Nat.mod_lt _ (by decide)⟩
     rw [e, hp] at this
     contradiction
+
 theorem site_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     {s : Site} (hp : s.shared = false) (hn : Ordinary s) (hs : ¬ Disclosed sd sw (.inr s))
     {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
@@ -357,6 +424,8 @@ theorem site_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Pl
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
       fun w u h => seen_ordinary_update h hp hn hs u⟩
   exact F.prob_le _ hA
+
+/-- Two distinct hidden ordinary sites are independent. -/
 theorem sites_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
     (ns : Ordinary s) (nt : Ordinary t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
@@ -371,6 +440,8 @@ theorem sites_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : P
     · dsimp only; rw [Function.update_comm hne, Function.update_idem, Function.update_comm hne.symm, Function.update_idem]
     · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
   exact F.pair_le _ hA hB
+
+
 theorem ordinary_mass {s : Site} (hs : Ordinary s) (x : Node) :
     Pr[fun z : BitVec 256 => siteRed s z = x | $ᵗ BitVec 256] ≤ nC := by
   cases s with
@@ -384,6 +455,7 @@ theorem ordinary_mass {s : Site} (hs : Ordinary s) (x : Node) :
     · exact mergeNodeOf_mass x
     · exact mass_chain x
   | _ => exact mass_chain x
+
 theorem site_hidden {s : Site} (hs : Ordinary s) (hu : ¬ Disclosed sd sw (.inr s)) (x : Node) :
     Pr[fun w => labelNode w.vals (.inr s) = x | rem sd sw w0] ≤ nC := by
   cases hp : s.shared with
@@ -396,9 +468,11 @@ theorem site_hidden {s : Site} (hs : Ordinary s) (hu : ¬ Disclosed sd sw (.inr 
     generalize s.group hp = g at hi
     subst s
     exact group_hidden sd sw w0 g i hu x
+
 def Parent : Label → Prop
   | .inr s => Ordinary s
   | _ => False
+
 theorem one_parent {s : Site} (xs : List Node) (hp : ∀ u ∈ parents s, Parent u) :
     Pr[fun w => HiddenMatch w.vals sd sw s xs | rem sd sw w0] ≤ nC := by
   by_cases e : ∃ u ∈ parents s, ¬ Disclosed sd sw u
@@ -417,17 +491,22 @@ theorem one_parent {s : Site} (xs : List Node) (hp : ∀ u ∈ parents s, Parent
         refine (probEvent_mono fun w _ hm => ?_).trans (site_hidden (s := t) h hd x)
         have := hm.2 i _ hi hd; rw [hx] at this; exact (Option.some.inj this).symm
   · rw [probEvent_eq_zero_iff.mpr fun _ _ h => e h.1]; exact bot_le
+
 theorem parent_edge (p r o d i) : ∀ st hst, Parent (edgeLabel p r o d i st hst)
   | 0,_ => by unfold edgeLabel; split_ifs <;> trivial
   | _+1,_ => trivial
+
+
 private theorem width_two (l : Fin 4) (c : Fin (htL l.val)) : 2 ≤ PairedVerify.NewRow.width l c := by
   have hw : 43 ≤ htW l.val := by unfold htW; split <;> decide
   unfold PairedVerify.NewRow.width; split <;> omega
+
 theorem endLabel_eq (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) :
     endLabel l tree lf c = .inr (.htF l tree lf c ⟨PairedVerify.NewRow.width l c - 2, by have := width_two l c; omega⟩) := by
   have key : ∀ st (hst : st ≤ PairedVerify.NewRow.width l c - 1) k (e : st = k + 1), chainLabel l tree lf c st hst = .inr (.htF l tree lf c ⟨k, by omega⟩) := by
     rintro _ _ k rfl; rfl
   exact key _ _ (PairedVerify.NewRow.width l c - 2) (by have := width_two l c; omega)
+
 theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : Fin (mNonce l.val)) (xs : List Node) :
     Pr[fun w => HiddenMatch w.vals sd sw (.htLeaf l tree lf n) xs | rem sd sw w0] ≤ nC * nC := by
   by_cases hs : (sw ⟨l, tree, lf⟩).isSome
@@ -457,6 +536,8 @@ theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : 
     exact ⟨(Option.some.inj h1).symm, (Option.some.inj h2).symm⟩
   · have := congrArg (fun s : Site => match s with | .htF _ _ _ c _ => c.val | _ => 0) e
     dsimp only at this; omega
+
+
 theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val))
     (ci : Fin (htL l.val)) (st : Fin (PairedVerify.NewRow.width l ci - 1)) (xs : List Node) :
     Pr[fun w => HiddenMatch w.vals sd sw (.htF l tree lf ci st) xs | rem sd sw w0] ≤
@@ -477,11 +558,15 @@ theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (
     · obtain ⟨_ | k,hst⟩ := st
       · exact start_hidden hk hd g
       · exact site_hidden (s := .htF l tree lf ci ⟨k,by omega⟩) trivial hd g
+
+
 open J8 (regular mergeFrameR1 seedExtra)
+
 theorem at_site {w : Plant} {q : Query} {y : BitVec 256} {s : Site} {xs : List Node}
     (hf : frame q = some (s,xs)) (h : regular w (sd,sw,q,y)) :
     HiddenMatch w.vals sd sw s xs := by
   simpa only [J3.Guess,hf] using h.1
+
 theorem at_zero {q : Query} {y : BitVec 256} {p o l} {xs : List Node}
     (hm : mergeFrameR1 q = none) (hf : frame q = some (.bgsGuard p o l 0,xs)) :
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ fr 1 P_D := by
@@ -506,6 +591,9 @@ theorem at_zero {q : Query} {y : BitVec 256} {p o l} {xs : List Node}
     rw [hx] at he
     exact ⟨le_of_not_gt (fun e => ht (.inl e)),lt_of_not_ge (fun e => ht (.inr e)),
       (Option.some.inj he).symm⟩
+
+/-- All the static frames in the non-merge estimate. A step-zero
+guard outside the bad event consumes exactly the added field margin. -/
 theorem regular_site (hk : SkipOk sw) {q : Query} {y : BitVec 256} {s : Site} {xs : List Node}
     (hm : mergeFrameR1 q = none) (hf : frame q = some (s,xs)) :
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ J4.baseGuess w0 q + seedExtra := by
@@ -532,4 +620,5 @@ theorem regular_site (hk : SkipOk sw) {q : Query} {y : BitVec 256} {s : Site} {x
     exact parent_edge ..
   | htF => exact he.trans ((price_step hk _ _ _ _ _ xs).trans le_self_add)
   | htLeaf => exact he.trans ((price_leaf _ _ _ _ xs).trans le_self_add)
+
 end ShrincsGolfCandidate.S2769.Red.PkE

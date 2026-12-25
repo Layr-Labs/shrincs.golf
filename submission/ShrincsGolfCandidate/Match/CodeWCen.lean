@@ -1,18 +1,26 @@
 -- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWFireF4
 set_option debug.skipKernelTC true
+/-! # Weighted middle code: direct coverage by paths and by openings, true coverage by openings. Copies of `S2795/CenPath`, `CenCount`, `CrossCount` (`CodeWCen.lean`) -/
 section
 namespace ShrincsGolfCandidate.CodeW.Cen
+
 open scoped BigOperators
+
 attribute [local instance 10] Classical.propDecidable
+
 theorem opened_mono {U : Nat} {S T : Set Paired.Selection} (h : S ⊆ T) {r o : Nat} : View.opened U S r o → View.opened U T r o :=
   fun ⟨c, hc, e⟩ => ⟨c, h hc, e⟩
+
 theorem coveredD_mono {U : Nat} {S T : Set Paired.Selection} (h : S ⊆ T) {t : Paired.Selection} (c : View.Route.coveredD U S t) : View.Route.coveredD U T t := by
   refine ⟨fun r hr => ⟨fun d hd => ?_, (c.1 r hr).2.imp (opened_mono h) (opened_mono h)⟩, fun d hd => ?_⟩
   · exact ((c.1 r hr).1 d hd).imp (fun ⟨i, hi, e⟩ => ⟨i, h hi, e⟩) fun a x hx h1 h2 => opened_mono h (a x hx h1 h2)
   · obtain ⟨i, hi, e⟩ := c.2 d hd
     exact ⟨i, h hi, e⟩
+
 theorem not_coveredD_empty {U : Nat} {t : Paired.Selection} : ¬ View.Route.coveredD U ∅ t := fun c => View.Route.not_covered_empty (View.Route.covered_of_direct c)
+
 theorem covDir_nonneg (U : Nat) (S : Set Paired.Selection) : 0 ≤ View.Route.covDir U S := umean_nonneg fun _ => by split_ifs <;> norm_num
 theorem covDir_le_one (U : Nat) (S : Set Paired.Selection) : View.Route.covDir U S ≤ 1 := umean_le_one_of_ind _
 theorem covDir_mono {U : Nat} {S T : Set Paired.Selection} (h : S ⊆ T) : View.Route.covDir U S ≤ View.Route.covDir U T :=
@@ -22,13 +30,18 @@ theorem covDir_mono {U : Nat} {S T : Set Paired.Selection} (h : S ⊆ T) : View.
     · rw [if_neg c]; split_ifs <;> norm_num
 theorem covDir_empty (U : Nat) : View.Route.covDir U ∅ = 0 := by
   unfold View.Route.covDir; simp only [if_neg not_coveredD_empty]; exact umean_const _ 0
+
 abbrev Wds := Paired.Tape
+
 theorem card_path (U : Nat) : Fintype.card (Pth U) = U * 2 ^ 44 := by
   have h : ∏ r : Fin 14, 2 ^ roundL r.val = 2 ^ 44 := by
     simp only [Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty]; decide +kernel
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_pi]
   simp only [Fintype.card_fin]; rw [h]
+
 theorem pathCov_nonneg (U : Nat) [NeZero U] (S : Set Paired.Selection) (p : Pth U) : 0 ≤ View.Route.pathCov U S p := umean_nonneg fun _ => by split_ifs <;> norm_num
+
+/-- Square of a mean over paths: same path, then two different paths. -/
 theorem sq_mean {A : Type} [Fintype A] [DecidableEq A] (f g : A → ℚ) (h0 : ∀ a, 0 ≤ f a) (h : ∀ a, f a ≤ g a) :
     umean A f ^ 2 ≤ (umean A (fun a => f a ^ 2) + umean A fun a => ∑ b : A, if b = a then 0 else g a * g b) / Fintype.card A := by
   have e : umean A f ^ 2 = umean A (fun a => f a ^ 2 + ∑ b : A, if b = a then 0 else f a * f b) / Fintype.card A := by
@@ -46,22 +59,32 @@ theorem sq_mean {A : Type} [Fintype A] [DecidableEq A] (f g : A → ℚ) (h0 : �
   split_ifs
   · exact le_rfl
   · exact mul_le_mul (h a) (h b) (h0 b) ((h0 a).trans (h a))
+
 end ShrincsGolfCandidate.CodeW.Cen
+
 end
 section
 namespace ShrincsGolfCandidate.CodeW.Cen
+
 open scoped BigOperators
+
 set_option maxRecDepth 100000
+
 attribute [local instance 10] Classical.propDecidable
+
 theorem choice_lt (t : Paired.Selection) : t.u.val < 64 ∧ t.leaf 0 < 16 ∧ t.leaf 1 < 16 ∧ (∀ r, 2 ≤ r → r < 14 → t.leaf r < 8) ∧ t.leaf 14 < 4 := by
   have h : ∀ r (hr : r < 15), t.leaf r < 2 ^ roundL r := fun r hr => by rw [Paired.leaf_def, dif_pos hr]; exact (t.lf ⟨r, hr⟩).isLt
   refine ⟨t.u.isLt, h 0 (by decide), h 1 (by decide), fun r h1 h2 => ?_, h 14 (by decide)⟩
   have := h r (by omega)
   unfold roundL at this; rwa [if_neg (by omega), if_pos h2] at this
+
+/-- Owner of round `r + 3` from the leaves of rounds `r`, `r + 1`, `r + 2`. -/
 def tri (t : Paired.Selection) (r : Nat) : Nat := 64 * t.leaf r + 8 * t.leaf (r + 1) + t.leaf (r + 2)
 def two (t : Paired.Selection) : Nat := 256 * (t.u.val % 2) + 16 * t.leaf 0 + t.leaf 1
+
 theorem owner_succ (U : Nat) (t : Paired.Selection) {r : Nat} (hr : r < 15) : View.owner U t (r + 1) = child r (View.owner U t r) (t.leaf r) := by
   exact View.owner_succ U t hr
+
 theorem owner_tri (U : Nat) (t : Paired.Selection) {r : Nat} (h1 : 2 ≤ r) (h2 : r + 2 < 14) : View.owner U t (r + 3) = tri t r := by
   have hc := (choice_lt t).2.2.2.1
   have a := hc r h1 (by omega)
@@ -72,6 +95,7 @@ theorem owner_tri (U : Nat) (t : Paired.Selection) {r : Nat} (h1 : 2 ≤ r) (h2 
   unfold child tri
   rw [hL r h1 (by omega), hL (r + 1) (by omega) (by omega), hL (r + 2) (by omega) h2]
   omega
+
 theorem owner_two (U m : Nat) (hU : 2 * m = U) (t : Paired.Selection) : View.owner U t 2 = two t := by
   have hc := choice_lt t
   rw [owner_succ U t (r := 1) (by omega), owner_succ U t (r := 0) (by omega)]
@@ -79,9 +103,12 @@ theorem owner_two (U m : Nat) (hU : 2 * m = U) (t : Paired.Selection) : View.own
   unfold child two
   rw [show roundL 0 = 4 from rfl, show roundL 1 = 4 from rfl]
   omega
+
 abbrev F5 : Type := Fin 512 × Fin 512 × Fin 512 × Fin 512 × Fin 512 × (Fin 32 × Fin 4 × Wds)
+
 def five (t : Paired.Selection) : F5 := (Fin.ofNat 512 (two t), Fin.ofNat 512 (tri t 2), Fin.ofNat 512 (tri t 5), Fin.ofNat 512 (tri t 8), Fin.ofNat 512 (tri t 11),
   (Fin.ofNat 32 (t.u.val / 2), Fin.ofNat 4 (t.leaf 14), t.wd))
+
 theorem five_inj : Function.Injective five := by
   intro s t h
   have hs := choice_lt s
@@ -110,25 +137,33 @@ theorem five_inj : Function.Injective five := by
   have he := hl r.val r.isLt
   rw [Paired.leaf_def, Paired.leaf_def, dif_pos r.isLt, dif_pos r.isLt] at he
   exact Fin.ext he
+
 noncomputable def fiveEquiv : Paired.Selection ≃ F5 := Equiv.ofBijective five ((Fintype.bijective_iff_injective_and_card _).mpr ⟨five_inj, by
   have h : Fintype.card Wds = 512 ^ 2 * 256 ^ 12 * 255 * 2 ^ 6 := by
     rw [Fintype.card_pi]; simp only [Fintype.card_fin, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty]; decide +kernel
   rw [Paired.card_selection]
   simp only [Fintype.card_prod, Fintype.card_fin, h]
   decide +kernel⟩)
+
+/-- Share of a set of owners. -/
 theorem share (V : Finset Nat) : umean (Fin 512) (fun a => if a.val ∈ V then 1 else 0) ≤ (V.card : ℚ) / 512 := by
   unfold umean
   rw [Fintype.card_fin, Finset.sum_boole]
   refine div_le_div_of_nonneg_right ?_ (by norm_num)
   exact_mod_cast Finset.card_le_card_of_injOn Fin.val (fun a ha => (Finset.mem_filter.mp ha).2) (Fin.val_injective.injOn)
+
 noncomputable def opn (U : Nat) (l : List Paired.Selection) (r : Nat) : Finset Nat := (l.map fun h => View.owner U h r).toFinset
 theorem opn_card (U : Nat) (l : List Paired.Selection) (r : Nat) : (opn U l r).card ≤ l.length := (List.toFinset_card_le _).trans (by rw [List.length_map])
 theorem mem_opn {U : Nat} {l : List Paired.Selection} {r o : Nat} : o ∈ opn U l r ↔ View.opened U {c | c ∈ l} r o := by
   unfold opn View.opened; simp only [List.mem_toFinset, List.mem_map]; rfl
+
+/-- Owners whose 8 children are opened. -/
 noncomputable def ful (U : Nat) (l : List Paired.Selection) (r : Nat) : Finset Nat :=
   @Finset.filter Nat (fun o => ∀ x < 8, (o * 8 + x) % 512 ∈ opn U l (r + 1)) (Classical.decPred _) (Finset.range 512)
+
 theorem mem_ful {U : Nat} {l : List Paired.Selection} {r o : Nat} : o ∈ ful U l r ↔ o < 512 ∧ ∀ x < 8, (o * 8 + x) % 512 ∈ opn U l (r + 1) := by
   unfold ful; rw [@Finset.mem_filter _ _ (Classical.decPred _), Finset.mem_range]
+
 theorem ful_card (U : Nat) (l : List Paired.Selection) (r : Nat) : (ful U l r).card ≤ 8 * (l.length / 8) := by
   have h1 : (ful U l r).card ≤ ((ful U l r).image (· % 64)).card * 8 := by
     rw [← Finset.card_range 8, ← Finset.card_product]
@@ -151,11 +186,16 @@ theorem ful_card (U : Nat) (l : List Paired.Selection) (r : Nat) : (ful U l r).c
       dsimp only at h
       exact Prod.ext (by omega) (by omega)
   omega
+
 noncomputable def use (U : Nat) (l : List Paired.Selection) (r : Nat) : Finset Nat := opn U l r ∪ ful U l r
 theorem use_card (U : Nat) (l : List Paired.Selection) (r : Nat) : (use U l r).card ≤ l.length + 8 * (l.length / 8) :=
   (Finset.card_union_le _ _).trans (add_le_add (opn_card U l r) (ful_card U l r))
+
 theorem levels : ∀ a < 8, ∀ x < 8, x ≠ a → ∃ d < 3, agr 3 d a x ∧ ¬ agr 3 (d + 1) a x := by decide
+
 theorem owner_lt (U : Nat) (t : Paired.Selection) {r : Nat} (hr : r < 15) : View.owner U t (r + 1) < 512 := by rw [owner_succ U t hr]; exact Nat.mod_lt _ (by decide)
+
+/-- The owner of a covered target is usable in rounds of 8 leaves. -/
 theorem covered_use {U : Nat} {l : List Paired.Selection} {t : Paired.Selection} (c : View.Route.coveredD U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : View.owner U t r ∈ use U l r := by
   by_cases ho : View.opened U {c | c ∈ l} r (View.owner U t r)
   · exact Finset.mem_union_left _ (mem_opn.mpr ho)
@@ -174,6 +214,8 @@ theorem covered_use {U : Nat} {l : List Paired.Selection} {t : Paired.Selection}
     rcases ca d hd with ⟨h, hh, e, -⟩ | a
     · exact absurd ⟨h, hh, e⟩ ho
     · exact a x hx e1 e2
+
+/-- **Pointwise bound.** -/
 theorem covDir_le (U m : Nat) (hU : 2 * m = U) (l : List Paired.Selection) :
     View.Route.covDir U {c | c ∈ l} ≤ (l.length * (l.length + 8 * (l.length / 8)) ^ 4 : Nat) / 2 ^ 45 := by
   set i5 : Finset Nat → Fin 512 → ℚ := fun V a => if a.val ∈ V then 1 else 0 with hi
@@ -220,14 +262,21 @@ theorem covDir_le (U m : Nat) (hU : 2 * m = U) (l : List Paired.Selection) :
   rw [Nat.cast_mul, Nat.cast_pow]
   generalize ((n + 8 * (n / 8) : Nat) : ℚ) = A
   ring
+
 end ShrincsGolfCandidate.CodeW.Cen
+
 end
 section
 namespace ShrincsGolfCandidate.CodeW.Cross
+
 open ShrincsGolfCandidate.CodeW.Cen
 open scoped BigOperators
+
 set_option maxRecDepth 100000
+
 attribute [local instance 10] Classical.propDecidable
+
+/-- Targets whose five independent owners lie in given sets. -/
 theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Paired.Selection → Prop) {A n : Nat} (hA : ∀ r ∈ [2, 5, 8, 11], (V r).card ≤ A)
     (hn : (V 14).card ≤ n) (hP : ∀ t, P t → ∀ r ∈ [2, 5, 8, 11, 14], View.owner U t r ∈ V r) :
     umean Paired.Selection (fun t => if P t then 1 else 0) ≤ (n * A ^ 4 : Nat) / 2 ^ 45 := by
@@ -269,10 +318,14 @@ theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Paire
     (mul_nonneg (z _) (z _)) q0) (mul_nonneg (z _) (mul_nonneg (z _) (z _))) q0) (mul_nonneg (z _) (mul_nonneg (z _) (mul_nonneg (z _) (z _)))) q0).trans (le_of_eq ?_)
   rw [Nat.cast_mul, Nat.cast_pow]
   ring
+
 variable {U : Nat} {l : List Paired.Selection}
+
 noncomputable def knw (U : Nat) (l : List Paired.Selection) (r : Nat) : Finset Nat := (Finset.range 512).filter fun o => View.known U {c | c ∈ l} r o
+/-- At least 7 owners of group `g` are known. -/
 def Sev (U : Nat) (l : List Paired.Selection) (r g : Nat) : Prop := ∃ a < 8, ∀ x < 8, x ≠ a → View.known U {c | c ∈ l} r (8 * g + x)
 noncomputable def sev (U : Nat) (l : List Paired.Selection) (r : Nat) : Finset Nat := (Finset.range 64).filter (Sev U l r)
+
 theorem low_card (G : Finset Nat) : ((Finset.range 512).filter fun o => o % 64 ∈ G).card ≤ 8 * G.card := by
   rw [mul_comm, ← Finset.card_range 8, ← Finset.card_product]
   refine Finset.card_le_card_of_injOn (fun o => (o % 64, o / 64)) (fun o ho => ?_) fun a _ b _ h => ?_
@@ -280,6 +333,7 @@ theorem low_card (G : Finset Nat) : ((Finset.range 512).filter fun o => o % 64 �
     have := Finset.mem_range.mp h1
     exact Finset.mem_product.mpr ⟨h2, Finset.mem_range.mpr (by change o / 64 < 8; omega)⟩
   · simp only [Prod.mk.injEq] at h; omega
+
 theorem knw_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : (knw U l r).card ≤ l.length + 24 := by
   have h3 : (Fire.fset U {c | c ∈ l} (r + 1)).card ≤ 3 := by
     by_contra h; exact hF ⟨r + 1, by omega, by omega, by omega⟩
@@ -292,6 +346,7 @@ theorem knw_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 
   have h6 := low_card (Fire.fset U {c | c ∈ l} (r + 1))
   have h7 := opn_card U l r
   omega
+
 theorem sev_card (U : Nat) (l : List Paired.Selection) (r : Nat) : 7 * (sev U l r).card ≤ (knw U l r).card := by
   have h : ∀ g ∈ sev U l r, 7 ≤ ((knw U l r).filter fun o => o / 8 = g).card := fun g hg => by
     obtain ⟨h1, a, ha, h2⟩ := Finset.mem_filter.mp hg
@@ -307,7 +362,9 @@ theorem sev_card (U : Nat) (l : List Paired.Selection) (r : Nat) : 7 * (sev U l 
   refine h2.trans ?_
   rw [← Finset.card_biUnion fun a _ b _ hab => Finset.disjoint_left.mpr fun o h3 h4 => hab ((Finset.mem_filter.mp h3).2.symm.trans (Finset.mem_filter.mp h4).2)]
   exact Finset.card_le_card (Finset.biUnion_subset.mpr fun g _ => Finset.filter_subset _ _)
+
 noncomputable def usT (U : Nat) (l : List Paired.Selection) (r : Nat) : Finset Nat := opn U l r ∪ (Finset.range 512).filter fun o => o % 64 ∈ sev U l (r + 1)
+
 theorem usT_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 13) : (usT U l r).card ≤ l.length + 8 * ((l.length + 24) / 7) := by
   have a := Finset.card_union_le (opn U l r) ((Finset.range 512).filter fun o => o % 64 ∈ sev U l (r + 1))
   have b := opn_card U l r
@@ -316,6 +373,7 @@ theorem usT_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 
   have e := knw_card hF (r := r + 1) (by omega) (by omega)
   unfold usT
   omega
+
 theorem covered_usT {t : Paired.Selection} (c : View.Route.covered U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : View.owner U t r ∈ usT U l r := by
   by_cases ho : View.opened U {c | c ∈ l} r (View.owner U t r)
   · exact Finset.mem_union_left _ (mem_opn.mpr ho)
@@ -334,10 +392,14 @@ theorem covered_usT {t : Paired.Selection} (c : View.Route.covered U {c | c ∈ 
   · exact absurd ⟨h, hh, e⟩ ho
   · have := a x hx e1 e2
     rwa [show child r (View.owner U t r) x = 8 * (View.owner U t r % 64) + x by unfold child; rw [hL]; omega] at this
+
 theorem covered_last {t : Paired.Selection} (c : View.Route.covered U {c | c ∈ l} t) : View.owner U t 14 ∈ opn U l 14 := by
   obtain ⟨h, hh, e, -⟩ := c.2 0 (by decide)
   exact mem_opn.mpr ⟨h, hh, e⟩
+
 def cT (q : Nat) : ℚ := (q * (q + 8 * ((q + 24) / 7)) ^ 4 : Nat) / 2 ^ 45
+
+/-- **True coverage without four full groups.** -/
 theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) : View.Route.covTrue U {c | c ∈ l} ≤ cT l.length := by
   refine five_le hU (fun r => if r = 14 then opn U l 14 else usT U l r) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -346,6 +408,8 @@ theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) 
     · rw [h]; exact covered_last c
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       exact covered_usT c (by omega) (by omega)
+
+/-- **True coverage in every case.** -/
 theorem covTrue_last {m : Nat} (hU : 2 * m = U) (l : List Paired.Selection) : View.Route.covTrue U {c | c ∈ l} ≤ (l.length : ℚ) / 512 := by
   refine (five_le (A := 512) hU (fun r => if r = 14 then opn U l 14 else Finset.range 512) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_).trans (le_of_eq ?_)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -356,5 +420,7 @@ theorem covTrue_last {m : Nat} (hU : 2 * m = U) (l : List Paired.Selection) : Vi
       obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
       exact Finset.mem_range.mpr (owner_lt U t (by omega))
   · push_cast; ring
+
 end ShrincsGolfCandidate.CodeW.Cross
+
 end

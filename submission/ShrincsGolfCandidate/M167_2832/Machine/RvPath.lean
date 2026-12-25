@@ -1,11 +1,23 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
 set_option debug.skipKernelTC true
+
+/-!
+# Checked symbolic paths through fixed-size loops
+
+Unlike a single basic block, this executor follows branches when their next
+PC is a literal symbolic expression. Unknown branches fail rather than being
+assumed. The soundness result still requires every generated memory obligation.
+-/
+
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+
 def literalNext (pc : Word) : Option E → Option Word
   | none => some (pc + 4)
   | some (.c next) => some next
   | some _ => none
+
 theorem literalNext_sound {pc next : Word} {control : Option E}
     (h : literalNext pc control = some next) (s : MachineState) :
     nextPc s pc control = next := by
@@ -15,6 +27,7 @@ theorem literalNext_sound {pc next : Word} {control : Option E}
       cases expr <;> simp only [literalNext, reduceCtorEq, Option.some.injEq] at h
       subst h
       rfl
+
 def pathRun (cfg : Config) (image : Image) (stop : Word) :
     Nat → Word → SymState → Option Result
   | 0, pc, state => some ⟨state, .c pc, .fuel, 0, 0⟩
@@ -38,8 +51,10 @@ def pathRun (cfg : Config) (image : Image) (stop : Word) :
             | some result => some { result with
                 steps := result.steps + 1
                 cycles := instructionCycles instruction + result.cycles }
+
 theorem fetch_toState (image : Image) (state : SymState) (s : MachineState) (pc : Word) :
     fetch image (state.toState s pc) = fetch image (initialMachine.setPC pc) := rfl
+
 theorem pathRun_sound (cfg : Config) (image : Image) (stop : Word) (s : MachineState) :
     ∀ fuel pc state result,
       pathRun cfg image stop fuel pc state = some result →
@@ -91,4 +106,6 @@ theorem pathRun_sound (cfg : Config) (image : Image) (stop : Word) (s : MachineS
                     apply Steps.step (i := instruction) (fetch_toState image state s pc |>.trans hf)
                     · rw [classify_sound hm, hstep, literalNext_sound hn]
                     · exact hsteps
+
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
+

@@ -1,15 +1,24 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireR1
 set_option debug.skipKernelTC true
+
+/-! # Firewall: the steps of round 1 (`FireR1s.lean`) -/
+
 namespace ShrincsGolfCandidate.S2795.Fire
+
 open ShrincsGolfCandidate.S2795
 open Finset
 open scoped Classical
+
 variable {ι : Type*} {j : Nat} {t : Choice}
+
 theorem blk_small {d x k : Nat} (hd : k ≤ d) (h : blk 4 d x) : x < 2 ^ (4 - k) :=
   lt_of_lt_of_le (blk_lt h) (Nat.pow_le_pow_right (by decide) (by omega))
+
 theorem child3' {r o x : Nat} (h : 2 ≤ r) (h' : r < 14) (hx : x < 2 ^ roundL r) : child r o x = 8 * (o % 64) + x ∧ x < 8 := by
   rw [roundL_mid h h'] at hx
   unfold child; rw [roundL_mid h h']; omega
+
 theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 16) {b1 : ℚ} {b2 : Fin 8 → ℚ}
     (hb1 : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 64 8 (n y) ≤ b1)
     (hb2 : ∀ y0, ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price (decide (y ≠ y0)) true 64 8 (n y) ≤ b2 y0) :
@@ -26,6 +35,7 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have h0 : 0 ≤ b1 := (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb1 (fun _ => 0) (by simp))
   have h0' : ∀ y, 0 ≤ b2 y := fun y => (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb2 y (fun _ => 0) (by simp))
+  -- a direct child
   have dir : ∀ H : Fin q → Choice, Bad H → ∀ y < 8, opened (2 ^ j) (Set.range H) 3 (8 * B + y) →
       ∃ i, (H i).leaf 2 = y ∧ owner (2 ^ j) (H i) 2 % 64 = B ∧ owner (2 ^ j) (H i) 2 ≠ B := fun H hH y hy h => by
     obtain ⟨i, hi⟩ := op_iff.mp h
@@ -177,6 +187,8 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
         have e := mul_le_mul_of_nonneg_left g2 hs0
         push_cast at d e
         linarith
+
+/-- Leaf 8 of round 1 is never processed; nothing to do for it. -/
 theorem skip8 {c e0 e1 : Nat} {H : ι → Choice} (hc : c = 24) (h : St (2 ^ j) t c e0 e1 H) : St (2 ^ j) t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
   rcases h.1 r hr d hd with h1 | h1 | ⟨h1, h2⟩
@@ -189,6 +201,8 @@ theorem skip8 {c e0 e1 : Nat} {H : ι → Choice} (hc : c = 24) (h : St (2 ^ j) 
     by_cases hp : pr c r x
     · rw [if_pos hp] at h3; rw [if_pos (e.mp hp)]; exact h3
     · rw [if_neg hp] at h3; rw [if_neg fun x => hp (e.mpr x)]; exact h3
+
+/-- A level that the target's owner meets can be marked so. -/
 theorem St.mark {U c e0 e1 e0' e1' : Nat} {H : ι → Choice} (h : St U t c e0 e1 H)
     (hm : ∀ r < 14, ∀ d < roundL r, ao e0' e1' r d → ao e0 e1 r d ∨ Amet U t H r d) : St U t c e0' e1' H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
@@ -198,7 +212,9 @@ theorem St.mark {U c e0 e1 e0' e1' : Nat} {H : ι → Choice} (h : St U t c e0 e
   · by_cases ha : ao e0' e1' r d
     · exact .inr (.inl ((hm r hr d hd ha).resolve_left h1))
     · exact .inr (.inr ⟨ha, h2⟩)
+
 def RelE (r o : Nat) : Prop := (r = 1 → 0 < o ∧ o < 16) ∧ (r = 2 → o < 8) ∧ (r = 3 → o < 8) ∧ (r = 4 → o < 64)
+
 theorem kpE1 {v e : Nat} (hj : 1 ≤ j) (hv : 8 < v ∧ v < 16) (he : e < 512) {c : Choice} (h1 : owner (2 ^ j) c 2 = v) (h2 : owner (2 ^ j) c 1 ≠ 0) :
     Kp (2 ^ j) t (fun r d => r = 1 ∧ d = 0) RelE c (act (mk 2 e) c) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
@@ -227,7 +243,10 @@ theorem kpE1 {v e : Nat} (hj : 1 ≤ j) (hv : 8 < v ∧ v < 16) (he : e < 512) {
     · exfalso
       have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 := by omega
       rcases this with rfl | rfl | rfl | rfl | rfl <;> omega
+
+/-- The target's owner of round 1 with a leaf in the other half. -/
 def half1 (j : Nat) (f : Choice) : Prop := owner (2 ^ j) f 1 = 0 ∧ 8 ≤ f.leaf 1
+
 theorem card_half1 (hj : 1 ≤ j) : Fintype.card Choice ≤ 1024 * gc (half1 j) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have x8 : ∀ x : Fin 16, 8 ≤ (if 8 ≤ x.val then 0 else 8) ^^^ x.val := by decide +kernel
@@ -246,8 +265,10 @@ theorem card_half1 (hj : 1 ≤ j) : Fintype.card Choice ≤ 1024 * gc (half1 j) 
     have h2 : (8 ≤ f.leaf 1) = (8 ≤ f'.leaf 1) := propext (decide_eq_decide.mp (congrArg (fun x => x.2) h))
     simp only [h1, h2] at h'
     exact act_inj _ (act_inj _ h')
+
 theorem amet_half {H : ι → Choice} (ht : Zt t) {i : ι} (h1 : owner (2 ^ j) (H i) 1 = 0) (h2 : 8 ≤ (H i).leaf 1) : Amet (2 ^ j) t H 1 0 :=
   ⟨i, h1, (meets_top _ (ht.leaf 1) 0 h2).mpr rfl⟩
+
 theorem stepE1 {q : Nat} (hj : 1 ≤ j) (ht : Zt t) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t 32 2 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t 32 2 1 H) +
       q.descFactorial 7 / 512 ^ 7 * 1024 * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) := by
@@ -316,4 +337,5 @@ theorem stepE1 {q : Nat} (hj : 1 ≤ j) (ht : Zt t) :
   have h4 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℚ) ≤ q.descFactorial 7 / 512 ^ 7)
   push_cast at h4
   linarith
+
 end ShrincsGolfCandidate.S2795.Fire

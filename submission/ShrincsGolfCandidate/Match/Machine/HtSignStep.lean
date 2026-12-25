@@ -1,6 +1,10 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
 -- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Link the signer to its shorter NTT section. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
@@ -356,13 +360,14 @@ def setup (l : Fin 3) : List (BitVec 32) :=
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
     (Store.stage l ++ ([hit l] ++ [miss l]))))
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
-    (List.replicate 12 (19 : BitVec 32) ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
+    (BootPack.signMainHole ++ ((Lz.lzLoopCode ++ LzSg.retCode) ++ (Store.shared ++ Carry.code 0))))))
 theorem length (l : Fin 3) : (code l).length = 122 := by
   simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
   rfl
 theorem body_length : body.length = 661 := by
-  simp only [body,List.length_append,length,Winner.helpers_length,List.length_replicate,
-    DpBoot.embedded_length,(Store.lengths 0).2,Carry.length]
+  simp only [body,List.length_append,length,Winner.helpers_length,
+    BootPack.signMainHole_len,show (Lz.lzLoopCode ++ LzSg.retCode).length = 27 from rfl,
+    (Store.lengths 0).2,Carry.length]
 shrincs_block setup0 := symRun {} (setup 0) 0x1000#64 10
 shrincs_block setup1 := symRun {} (setup 1) 0x1000#64 10
 shrincs_block setup2 := symRun {} (setup 2) 0x1000#64 10
@@ -408,8 +413,9 @@ theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
   · rw [h.no]; exact ⟨0x3108,rfl,rfl⟩
   · rw [h.back]
     exact ⟨![0x16a8,0x143c,0x11d0] l,by fin_cases l <;> rfl,by fin_cases l <;> rfl⟩
-theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
-    CodeAt im 0x5144 DpBoot.embedded := by
+theorem boot_holes_at {im : Image} (hc : CodeAt im 0x4a68 body) :
+    CodeAt im 0x5114#64 BootPack.signMainHole ∧
+    CodeAt im 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode) := by
   obtain ⟨_,r⟩ := split_code hc
   rw [Fold91.next,length] at r
   change CodeAt im 0x4c50 _ at r
@@ -422,10 +428,10 @@ theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt im 0x5114 _ at r
-  obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
-  change CodeAt im 0x5144 _ at r
-  exact (split_code r).1
+  obtain ⟨hm,r⟩ := split_code r
+  rw [Fold91.next,BootPack.signMainHole_len] at r
+  change CodeAt im 0x538c _ at r
+  exact ⟨hm, (split_code r).1⟩
 theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
     (∀ k, At p k) ∧ CodeAt p.image 0x544c (Carry.code 0) := by
   obtain ⟨a,r⟩ := split_code hc
@@ -441,10 +447,10 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt p.image 0x5114 _ at r
   obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
-  change CodeAt p.image 0x5144 _ at r
+  rw [Fold91.next,BootPack.signMainHole_len] at r
+  change CodeAt p.image 0x538c _ at r
   obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,DpBoot.embedded_length] at r
+  rw [Fold91.next,show (Lz.lzLoopCode ++ LzSg.retCode).length = 27 from rfl] at r
   change CodeAt p.image 0x53f8 _ at r
   obtain ⟨sh,f⟩ := split_code r
   refine ⟨fun k => placed h ?_ helpers sh,f⟩

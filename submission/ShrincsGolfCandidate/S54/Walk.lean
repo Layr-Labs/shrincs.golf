@@ -1,4 +1,5 @@
 -- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.J4Early
@@ -734,6 +735,7 @@ theorem ev_fK_XkT_le (P : Prm G D R) (covered : List D → D → Prop)
   classical
   set j := L + k with hj
   have hjn : j < L + N := by omega
+  -- the pick law, read as an equality of expectations
   have hpick : ∀ F : Option D × List D → ℝ≥0∞,
       expectedValue (sampleList P.dist (L + N)) (fun t => F (t[j]?, t.eraseIdx j)) =
         expectedValue P.dist (fun g => expectedValue (sampleList P.dist (L + N - 1))
@@ -743,6 +745,7 @@ theorem ev_fK_XkT_le (P : Prm G D R) (covered : List D → D → Prop)
       ev_congr_S (sampleList_pick_law P.dist j (L + N) hjn) F, expectedValue_bind]
     apply congrArg; funext g
     rw [ev_map_pure]
+  -- the common value
   set V := expectedValue (sampleList P.dist (L + N - 1))
       (fun u => hK P adv Q L k (u.take j) * R97.cov (lookupParams P) covered u) with hV
   have hL : expectedValue (sampleList P.dist (L + N))

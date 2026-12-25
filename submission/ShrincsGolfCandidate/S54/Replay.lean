@@ -1,19 +1,26 @@
 -- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54.Projection
 import ShrincsGolfCandidate.Match.RedPkFReset
 import ShrincsGolfCandidate.Match.CodeWCovTail
 set_option debug.skipKernelTC true
+
+/-! Bound the seed tail of the stride experiment by the rejection law and the signed digest tape. -/
 namespace ShrincsGolfCandidate.S54
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899
 open Bgs4.Ext2899.R97 (Adv Core St MState HqPre SgPre emptyCore initSt sampleList popOr signLookup earlyUpd freshUpd advSeen isHonestSig)
 open S2795.Eager (IsHon walkCore ehqFresh ehqLookup esignLookup Rel Mono ehqLookup_eq_fresh freshCore ehqFresh_upd const_bind IsSignedAt Grow)
 open scoped ENNReal
+
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
+
 open R97 (ev_const ev_swap ev_congr_S sampleList_pop_law sampleList_length_of_mem ev_const_mul
   ind ind_le_one ind_of ind_of_not probEvent_eq_ev_ind inv_init Ycov)
+
 open J3 (AdvY toAdv Fresh Inside HasTag tagFlag NewTag EarlyException hidden_observed)
 open SpikeJ (play ev_play_node ev_play_stop)
 open S2795.Cost (detBadH)
@@ -34,6 +41,7 @@ open J8 (GuessLaws guessChecks)
 open J8.Extra (first disclosure reject)
 open S2769.Red.Disclosure (crowded mono on_tape)
 local notation "L" => ShrincsGolf.LIFETIME
+
 theorem recorded (adv : Adversary Sizes69) (Q : ℕ) (e : Context) (g : Hash) (z : DigestTable) {R}
     (link : Link openAns e.w e.raw e.fib e.P z g (e.oracle g z) (e.sign g z) R)
     (h : first manyPoints (e.w,e.raw,e.finish openAns adv Q g z)) :
@@ -48,7 +56,9 @@ theorem recorded (adv : Adversary Sizes69) (Q : ℕ) (e : Context) (g : Hash) (z
     change (e.finish openAns adv Q g z).checks = _ at he
     rw [he]; exact List.mem_append_right _ List.mem_cons_self
   exact mono ch.1 _ (fun d hd => link.signed hr d (kept.2 ch hm d hd)) ⟨p,hc⟩
+
 noncomputable def flag (x : CCore × Bool × ℝ≥0∞) := ind (crowded x.1.sd)
+
 theorem crowded_game (adv : Adversary Sizes69) {Q : ℕ} (hQ : Q ≤ 2^127) (e : Context) (g : Hash) :
     expectedValue (detGameY e.P g (priced openAns adv e) Q L) flag ≤
       Pr[crowded | tape (coverageParams e.P)] + ofQ (1 / 2^367) := by
@@ -59,6 +69,8 @@ theorem crowded_game (adv : Adversary Sizes69) {Q : ℕ} (hQ : Q ≤ 2^127) (e :
   unfold detGame at h
   rw [← runY_fst e.P g (priced openAns adv e) Q S2795.LIFETIME] at h
   simpa only [detGameY,flag,expectedValue_bind,expectedValue_pure] using! h
+
+
 theorem crowded_mean {adv : Adversary Sizes69} {Q : ℕ} (hQ : Q ≤ 2^127)
     {D : Finset Query} (hD : ∀ w pm raw, footprint (strideGame w pm raw Q adv) ⊆ D) :
     Pr[first manyPoints | detExp Q adv] ≤
@@ -82,6 +94,7 @@ theorem crowded_mean {adv : Adversary Sizes69} {Q : ℕ} (hQ : Q ≤ 2^127)
       exact ⟨_,real_link w pm raw hf (extend D ∅ t) (extend D ∅ spare) hT Gd⟩
     rw [ind_of (recorded adv Q e _ _ link.choose_spec hit)]; exact ind_le_one _
   · rw [ind_of_not hit]; exact bot_le
+
 theorem disclosure_le (adv : Adversary Sizes69) (Q : ℕ) (hh : Q ≤ 2^127) :
     Pr[first manyPoints | detExp Q adv] ≤ ofQ disclosure + J7.tierTail := by
   have := finite_ctrTab
@@ -100,13 +113,17 @@ theorem disclosure_le (adv : Adversary Sizes69) (Q : ℕ) (hh : Q ≤ 2^127) :
     rw [ind_of bad]
     exact probEvent_le_one.trans le_add_self
   · exact (on_tape e.key.key.digest (le_of_not_gt bad)).trans le_self_add
+
 abbrev strike := J6.strike
 abbrev Replay := J8.Extra.Replay openAns
+
 theorem full_replay {adv : Adversary Sizes69} {Q : ℕ} (hh : Q ≤ 2^127) (hp : PairReplay adv Q) :
     Replay adv Q J7.tierTail :=
   hp.full (disclosure_le adv Q hh)
+
 section
 variable {adv : Adversary Sizes69} {Q : ℕ} {tail : ℝ≥0∞}
+
 theorem split_bill (view : J8.R1.ViewLaws openAns) (guesses : GuessLaws) (replay : Replay adv Q tail) :
     Pr[strike | detExp Q adv] ≤
       expectedValue (detExp Q adv) accounted + (J8.Extra.charge Q + tail) := by
@@ -124,7 +141,9 @@ theorem split_bill (view : J8.R1.ViewLaws openAns) (guesses : GuessLaws) (replay
   unfold accounted
   simp only [expectedValue_add, add_assoc]
   exact le_rfl
+
 end
+
 theorem project_of_replay (adv : Adversary Sizes69) (Q : ℕ) (hh : Q ≤ 2^127)
     (hp : PairReplay adv Q) :
     ∃ D : Finset Query, ∀ cap : ℕ, Pr[strike | detExp Q adv] ≤
@@ -133,4 +152,5 @@ theorem project_of_replay (adv : Adversary Sizes69) (Q : ℕ) (hh : Q ≤ 2^127)
   obtain ⟨D,h⟩ := projects adv Q hh
   exact ⟨D, fun cap => (split_bill J8.R1.openView guess_laws
     (full_replay hh hp)).trans (add_le_add (h cap) le_rfl)⟩
+
 end ShrincsGolfCandidate.S54

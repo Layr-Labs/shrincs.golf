@@ -1,14 +1,19 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairLaw1
 import ShrincsGolfCandidate.S2795.PairSound
 set_option debug.skipKernelTC true
 namespace P512S
+
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
+
 open Finset
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_sum pack_lt pack_congr)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
+
 section
 attribute [local instance 10] Classical.propDecidable
+
 theorem sum_ind (p : Wd → Prop) (a b c : ℕ) (h : ∀ w, p w ↔ dig w 0 < a ∧ dig w 1 < b ∧ dig w 2 < c) :
     ∑ w, ind (p w) = Tc a b c := by
   unfold Tc
@@ -18,9 +23,12 @@ theorem sum_ind (p : Wd → Prop) (a b c : ℕ) (h : ∀ w, p w ↔ dig w 0 < a 
   by_cases hw : p w
   · rw [ind_t hw, if_pos ((h w).mp hw)]
   · rw [ind_f hw, if_neg fun h' => hw ((h w).mpr h')]
+
 theorem ag0 (l x : Leaf) : agree 0 l x := by
   have := l.isLt; have := x.isLt
   unfold agree; rw [Nat.div_eq_of_lt (by omega), Nat.div_eq_of_lt (by omega)]
+
+/-- Words of one own signature at leaf `x` that stay below the grid point. -/
 theorem own_leaf (t : Fin 3 → ℕ) (l x : Leaf) : ∑ w, ind (okS t l x w) =
     if agree 3 l x then (Tc (t 0) (t 1) (t 2) : ℤ) else if agree 2 l x then (if 6 < t 2 then (Tc (t 0) (t 1) 7 : ℤ) else 0) else
       if agree 1 l x then (if 8 < t 1 then (Tc (t 0) 9 7 : ℤ) else 0) else if 8 < t 0 then (Tc 9 9 7 : ℤ) else 0 := by
@@ -66,6 +74,8 @@ theorem own_leaf (t : Fin 3 → ℕ) (l x : Leaf) : ∑ w, ind (okS t l x w) =
     have := d2 w; have := d1 w; have := d0 w
     rw [ok]; simp only [h1, h2, h3, false_imp_iff, imp_false]; simp; omega
   · exact z _ fun w hw => h1 (((ok w).mp hw).1.1 (by omega))
+
+/-- One own signature. -/
 theorem own_sum (t : Fin 3 → ℕ) (l : Leaf) (Y : ℤ) : ∑ p : Leaf × Wd, ind (okS t l p.1 p.2) * (if p.1 = l then Y else 1) =
     Tc (t 0) (t 1) (t 2) * Y + pbn (t 0) (t 1) (t 2) := by
   rw [Fintype.sum_prod_type]
@@ -80,6 +90,9 @@ theorem own_sum (t : Fin 3 → ℕ) (l : Leaf) (Y : ℤ) : ∑ p : Leaf × Wd, i
   generalize (Tc 9 9 7 : ℤ) = D
   rw [Fin.sum_univ_eight]
   fin_cases l <;> simp [agree] <;> split_ifs <;> ring
+
+/-! ### Summation by parts -/
+
 theorem tele1 (f : ℕ → ℤ) : ∀ n s, s ≤ n → ∑ a ∈ range n, (f a - f (a + 1)) * ind (s ≤ a) = f s - f n
   | 0, s, h => by obtain rfl : s = 0 := by omega
                   simp
@@ -89,6 +102,7 @@ theorem tele1 (f : ℕ → ℤ) : ∀ n s, s ≤ n → ∑ a ∈ range n, (f a -
     · obtain rfl : s = n + 1 := by omega
       rw [ind_f (by omega), sum_eq_zero fun a ha => by rw [ind_f (by rw [mem_range] at ha; omega), mul_zero]]; ring
     · rw [tele1 f n s h1, ind_t h1]; ring
+
 theorem mob (g : ℕ → ℕ → ℕ → ℤ) {n0 n1 n2 : ℕ} (h0 : ∀ b c, g n0 b c = 0) (h1 : ∀ a c, g a n1 c = 0)
     (h2 : ∀ a b, g a b n2 = 0) {x y z : ℕ} (hx : x ≤ n0) (hy : y ≤ n1) (hz : z ≤ n2) :
     g x y z = ∑ a ∈ range n0, ∑ b ∈ range n1, ∑ c ∈ range n2, nu g a b c * (ind (x ≤ a) * ind (y ≤ b) * ind (z ≤ c)) := by
@@ -107,11 +121,15 @@ theorem mob (g : ℕ → ℕ → ℕ → ℤ) {n0 n1 n2 : ℕ} (h0 : ∀ b c, g 
     rw [← sum_mul, tele1 (fun b => g1 a b z) n1 y hy]
     simp only [g1, h1]; ring
   rw [sum_congr rfl fun a _ => (sum_congr rfl fun b _ => s2 a b).trans (s1 a), tele1 (fun a => g a y z) n0 x hx, h0, sub_zero]
+
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+
 theorem prod_split (M : Finset Z) (f : Z → ℤ) : ∏ i, f i = (∏ i : M, f i) * ∏ i : {i // i ∉ M}, f i := by
   rw [← Fintype.prod_subtype_mul_prod_subtype (fun i => i ∈ M) f]
   congr! 1
   congr 1; congr 1; exact Subsingleton.elim _ _
+
+/-- **Counting lemma.** The sum over all outcomes of any function `g` of the thresholds and of `Y ^ hits`. -/
 theorem count (M : Finset Z) (l : Leaf) (Y : ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) *
       Y ^ (univ.filter fun i => r i = l).card =
@@ -163,5 +181,6 @@ theorem count (M : Finset Z) (l : Leaf) (Y : ℤ) (g : ℕ → ℕ → ℕ → �
   have e4 := sum_fn (F := M) fun p : Leaf × Wd => ind (okS t l p.1 p.2) * if p.1 = l then Y else 1
   rw [own_sum, Fintype.card_coe] at e4
   exact e4
+
 end
 end P512S

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedFrame
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2795.Red
@@ -46,7 +47,6 @@ theorem SiteAgrees.av_eq {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) : v.
   · rfl
   · rfl
   · simp only [Function.comp, labelNode, ih t hu]
-/-! ### Starts from the PRF, as the scheme makes them today -/
 def coefsAt (h : Hash) (sk : BitVec 128) (l tree g : Nat) : List Nat :=
   coefsOf (grpCoefs l g) (joinAns ((List.range (grpCalls l g)).map fun c => h (wirePrfHt l tree g c sk)))
 def prfStarts (h : Hash) (sk : BitVec 128) (c : ChainSeed) : Node := startOf (coefsAt h sk c.l.val c.tree.val (c.leaf.val / 4)) c.leaf.val c.ci.val
@@ -186,7 +186,6 @@ theorem eval_htLevelsM (l : Fin 4) (tree : TreeN l.val) : ∀ n k, k + n ≤ htH
 omit ha in
 theorem eval_coefsM (sk : BitVec 128) (l tree g : Nat) : evalWithAnswerFn h (coefsM sk l tree g) = coefsAt h sk l tree g := by
   rw [coefsM, evalWithAnswerFn_bind, eval_seqM_range]; rfl
-/-- Chain starts of one tree are the ones that the scheme derives from the PRF. -/
 def TreeStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : Prop :=
   ∀ lf ci, v.st ⟨l, tree, lf, ci⟩ = prfStarts h sk ⟨l, tree, lf, ci⟩
 omit ha in

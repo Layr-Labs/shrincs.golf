@@ -1,12 +1,21 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathModel
 set_option debug.skipKernelTC true
+/-!
+# The local law of a round with 16 leaves as one integer sum (`PathLawA.lean`)
+
+As `Law.lean` and `Law2.lean`, for four levels and any code (`dg` digits, `cp` caps). Leaf weights: `Y` at the target leaf, `V` at the leaves `Ex`, else 1.
+-/
 namespace P512E
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
+
+/-- `l` and `r` have the same ancestor above level `j`. -/
 def agr (j : ℕ) (l r : L16) : Prop := l.val / 2 ^ (4 - j) = r.val / 2 ^ (4 - j)
 instance (j : ℕ) (l r : L16) : Decidable (agr j l r) := inferInstanceAs (Decidable (_ = _))
+/-- Sibling leaves at level `d`. -/
 def Dl (l : L16) (d : Fin 4) : Finset L16 := univ.filter fun x => agr d l x ∧ ¬ agr (d + 1) l x
 theorem mem_Dl {l x : L16} {d : Fin 4} : x ∈ Dl l d ↔ agr d l x ∧ ¬ agr (d + 1) l x := by simp [Dl]
 theorem agr_succ : ∀ (j : Fin 4) (l x : L16), agr (j + 1) l x → agr j l x := by decide +kernel
@@ -14,6 +23,8 @@ theorem lev : ∀ (l x : L16) (d j : Fin 4), x ∈ Dl l d → ((agr j l x ∧ ¬
 theorem univ_Dl : ∀ l : L16, (univ : Finset L16) = insert l (univ.biUnion (Dl l)) := by decide +kernel
 theorem not_Dl : ∀ l : L16, l ∉ univ.biUnion (Dl l) := by decide +kernel
 theorem dis_Dl : ∀ (l : L16) (d e : Fin 4), d ≠ e → Disjoint (Dl l d) (Dl l e) := by decide +kernel
+
+/-- Leaves of `Ex` and other leaves at each level. -/
 def eL (mo : ℕ) (d : Fin 4) : ℕ := (Dl 0 d ∩ Ex mo 0).card
 def rL (mo : ℕ) (d : Fin 4) : ℕ := (Dl 0 d \ Ex mo 0).card
 def Mo (mo : ℕ) : Prop := ∀ (l : L16) (d : Fin 4), (Dl l d ∩ Ex mo l).card = eL mo d ∧ (Dl l d \ Ex mo l).card = rL mo d
@@ -21,10 +32,15 @@ theorem mo8 : Mo 8 := by unfold Mo; decide +kernel
 theorem mo4 : Mo 4 := by unfold Mo; decide +kernel
 def tE (mo : ℕ) : ℕ := ∑ d, eL mo d
 def tR (mo : ℕ) : ℕ := ∑ d, rL mo d
+
+/-- Upper difference. -/
 def dd (f : ℕ → ℤ) (a : ℕ) : ℤ := f a - f (a + 1)
+/-- Upper difference in all coordinates. -/
 def nu (g : ℕ → ℕ → ℕ → ℕ → ℤ) (a b c d : ℕ) : ℤ := dd (fun a => dd (fun b => dd (fun c => dd (g a b c) d) c) b) a
+
 section
 attribute [local instance 10] Classical.propDecidable
+
 noncomputable def ind (p : Prop) : ℤ := @ite _ p (Classical.propDecidable p) 1 0
 theorem ind_t {p : Prop} (h : p) : ind p = 1 := if_pos h
 theorem ind_f {p : Prop} (h : ¬ p) : ind p = 0 := if_neg h
@@ -39,6 +55,7 @@ theorem ind_all {α : Type} (S : Finset α) (p : α → Prop) : ind (∀ d ∈ S
     push Not at h
     obtain ⟨d, hd, h⟩ := h
     exact (prod_eq_zero hd (ind_f h)).symm
+/-- Inclusion and exclusion. -/
 theorem ie {α : Type} (S : Finset α) (p : α → Prop) :
     ind (∀ d ∈ S, ¬ p d) = ∑ Q ∈ S.powerset, (-1) ^ Q.card * ind (∀ d ∈ Q, p d) := by
   have h : ∀ d, ind (¬ p d) = 1 + (-1) * ind (p d) := fun d => by by_cases hp : p d <;> simp [ind, hp]
@@ -52,6 +69,9 @@ theorem sum_fn {F A : Type} [Fintype F] [DecidableEq F] [Fintype A] (f : A → �
   have := prod_univ_sum (fun _ : F => (univ : Finset A)) fun _ x => f x
   rw [Fintype.piFinset_univ, prod_const, card_univ] at this
   exact this.symm
+
+/-! ### Leaf weights -/
+/-- Weight of a leaf. -/
 noncomputable def yw (mo : ℕ) (l : L16) (Y V : ℤ) (x : L16) : ℤ := if x = l then Y else if x ∈ Ex mo l then V else 1
 theorem yw_prod {F : Type} [Fintype F] [DecidableEq F] (mo : ℕ) (l : L16) (Y V : ℤ) (r : F → L16) :
     ∏ i, yw mo l Y V (r i) = Y ^ hs univ {l} r * V ^ hs univ (Ex mo l) r := by
@@ -70,16 +90,21 @@ theorem yw_Dl {mo : ℕ} (hm : Mo mo) (l : L16) (Y V : ℤ) (d : Fin 4) : ∑ x 
   · simp
   · rw [mem_sdiff] at hx; simp [yw, hl x hx.1, hx.2]
   · rw [mem_inter] at hx; simp [yw, hl x hx.1, hx.2]
+/-- Sum over all leaves, by level. -/
 theorem sum_lev (l : L16) (f : L16 → ℤ) : ∑ x, f x = f l + ∑ d, ∑ x ∈ Dl l d, f x := by
   rw [univ_Dl l, sum_insert (not_Dl l), sum_biUnion fun d _ e _ h => dis_Dl l d e h]
 theorem yw_sum {mo : ℕ} (hm : Mo mo) (l : L16) (Y V : ℤ) : ∑ x, yw mo l Y V x = Y + tE mo * V + tR mo := by
   rw [sum_lev l]; simp_rw [yw_Dl hm]
   rw [sum_add_distrib, ← sum_mul]; unfold tE tR; push_cast; simp [yw]; ring
+
+/-! ### Foreign signatures -/
 def nE (mo : ℕ) (Q : Finset (Fin 4)) : ℕ := ∑ d ∈ Q, eL mo d
 def nR (mo : ℕ) (Q : Finset (Fin 4)) : ℕ := ∑ d ∈ Q, rL mo d
+/-- Foreign signatures: no level of `S` has all its sibling leaves visited. -/
 def FS (mo : ℕ) (S : Finset (Fin 4)) (b : ℕ) (Y V : ℤ) : ℤ :=
   ∑ Q ∈ S.powerset, (-1) ^ Q.card * ∑ i ∈ range (nE mo Q + 1), ∑ j ∈ range (nR mo Q + 1),
     ((nE mo Q).choose i * (-1) ^ i) * ((nR mo Q).choose j * (-1) ^ j) * (Y + ((tE mo : ℤ) - i) * V + ((tR mo : ℤ) - j)) ^ b
+
 theorem foreign {F : Type} [Fintype F] [DecidableEq F] {mo : ℕ} (hm : Mo mo) (l : L16) (S : Finset (Fin 4)) (Y V : ℤ) :
     ∑ r : F → L16, ind (∀ d ∈ S, ¬ ∀ x ∈ Dl l d, ∃ i, r i = x) * ∏ i, yw mo l Y V (r i) = FS mo S (Fintype.card F) Y V := by
   let DE : Finset (Fin 4) → Finset L16 := fun Q => Q.biUnion fun d => Dl l d ∩ Ex mo l

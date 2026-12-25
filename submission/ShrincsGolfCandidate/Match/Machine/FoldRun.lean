@@ -1,4 +1,6 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Use the compact read-only data layout. Use the new symmetric table size.
 import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
@@ -2389,6 +2391,7 @@ private theorem fold_post {image : Image} {b : Word} (hc : CodeAt image b CODE_r
     · exact e0.symm
     · exact e1.symm
     · exact e2.symm
+  -- the pointer before the last two instructions
   have hmid : ∃ v k, k ≤ 1 ∧ Steps image u k k v ∧ v.pc = b + BitVec.ofNat 64 (4 * 73) ∧ RegsPreserved [.x10] u v ∧ (∀ a, v.getMem a = u.getMem a) ∧
       v.getReg .x10 = BitVec.ofNat 64 (pairA (if foldIx l c st = 0 then foldM l else foldIx l c st) + 8) := by
     by_cases h0 : foldIx l c st = 0
@@ -2462,6 +2465,7 @@ private theorem fold_step {image : Image} {b : Word} (hc : CodeAt image b CODE_r
   have hupc : u.pc = b + BitVec.ofNat 64 (4 * 59) := by
     simp only [hu, SymState.toState_pc, rfPreS.res, E.eval]; exact bv_reloc_off b _ _ _ rfl
   have hur : RegsPreserved [.x6, .x31] s u := SymState.regsPreserved rfl s _
+  -- what the block writes
   have hne : ∀ a : Nat, a < 2 ^ 64 → a ≠ pairA (foldIx l c st) + 8 → a ≠ pairA (foldIx l c st) + 24 → a ≠ pairA (foldIx l c st) + 32 → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := by
     intro a ha e1 e2 e3
     rw [hu, SymState.toState_getMem]

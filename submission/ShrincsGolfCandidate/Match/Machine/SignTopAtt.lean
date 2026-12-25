@@ -2,7 +2,11 @@
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-18 by Kasimir. Carry paired digest, rank and acceptance through the signer.
 -- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Relink the two out-of-line signer decoder fragments.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Tighten the window after the twins routine and relink the out-of-line blocks. Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
 import ShrincsGolfCandidate.Match.Machine.SignerDecoder
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 import ShrincsGolfCandidate.Match.Machine.Dig
@@ -121,7 +125,7 @@ def lower : List (BitVec 32) :=
   [0x00961213,0x00d26233,0x00625313,0x00331313,0x01830333,0x00033303,
    0x00435333,0x00137313,0xf2031ce3]
 def skip : List (BitVec 32) := [0x0d00006f]
-def code := call ++ (ok ++ (carry ++ (upper ++ (lower ++ (skip ++ (Mid.Gate.CODE_check_hmsg ++ List.replicate 9 (19#32)))))))
+def code := call ++ (ok ++ (carry ++ (upper ++ (lower ++ (skip ++ (Mid.Gate.CODE_check_hmsg ++ BootPack.slz1Hole))))))
 structure At (im : Image) (pc : Word) : Prop where
   callAt : CodeAt im (pc+116) call
   okAt : CodeAt im (pc+120) ok
@@ -130,6 +134,7 @@ structure At (im : Image) (pc : Word) : Prop where
   lowerAt : CodeAt im (pc+168) lower
   skipAt : CodeAt im (pc+204) skip
   decoder : CodeAt im (pc+208) Mid.Gate.CODE_check_hmsg
+  slz1 : CodeAt im (pc+376) BootPack.slz1Hole
 theorem placed (hc : CodeAt im (pc+116) code) : At im pc := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+4) _ at b
@@ -147,7 +152,12 @@ theorem placed (hc : CodeAt im (pc+116) code) : At im pc := by
   change CodeAt im (pc+168+36) _ at b
   rw [BitVec.add_assoc] at b
   obtain ⟨g,b⟩ := Fold91.split_code b
-  exact ⟨a,c,d,e,f,g,by change CodeAt im (pc+204+4) _ at b; rw [BitVec.add_assoc] at b; exact (Fold91.split_code b).1⟩
+  change CodeAt im (pc+204+4) _ at b
+  rw [BitVec.add_assoc] at b
+  obtain ⟨hdec, hslz1⟩ := Fold91.split_code b
+  change CodeAt im (pc+208+168) _ at hslz1
+  rw [BitVec.add_assoc] at hslz1
+  exact ⟨a,c,d,e,f,g,hdec,hslz1⟩
 shrincs_block flag := symRun {} ok 0x1000#64 1
 shrincs_block compareCarry := symRun {} carry 0x1000#64 4
 shrincs_block highBan := symRun {} upper 0x1000#64 7
@@ -405,7 +415,7 @@ theorem item_read {a : BitVec 256} {g : PairedVerify.Item} {c : Nat}
     exact ⟨ha,congrArg (fun q : PairedVerify.Item × Nat => q.1) (Option.some.inj h)⟩
   next => contradiction
 theorem run (h : p.Fits) (base : pc = 0x45cc#64)
-    (core : CodeAt p.image 0x7810 Mid.Pack.core) (hc : At p.image pc)
+    (core : CodeAt p.image 0x7148 Mid.Pack.core) (hc : At p.image pc)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : PairedVerify.Item} {c : Nat} (out : HoutAt s ans) (dec : PairedVerify.read ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :
@@ -717,7 +727,7 @@ theorem stale_run (hc : At p.image pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP
         ⟨old.b0.1.trans (by omega),old.b0.2⟩,fun l hl => ?_⟩
       exact ⟨(old.win l hl).1.trans (by omega),(old.win l hl).2⟩
     refine ⟨pos,⟨⟨fun i hi => (mem _).trans (a.inp.1 i hi),fun i hi => (mem _).trans (a.inp.2.1 i hi),
-      fun i hi => (mem _).trans (a.inp.2.2 i hi)⟩,
+      fun i hi => (mem _).trans (a.inp.2.2.1 i hi),fun i hi => (mem _).trans (a.inp.2.2.2 i hi)⟩,
       Release.pair (s := s) (a := 0x20000) (b := 0x20000) (by decide) (fun _ _ => mem _) a.heap,
       a.saves.keep fun q _ _ => mem q,bans,fun lf hl => (mem _).trans (a.carries lf hl),
       ⟨fun i hi => (mem _).trans (a.suffixAt.1 i hi),(mem _).trans a.suffixAt.2⟩,?_,
@@ -1830,10 +1840,10 @@ theorem restore_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+1064)
     refine ⟨?_,rfl⟩
     intro l hl
     interval_cases l
-    · exact a.inp.2.2 0 (by decide)
-    · exact a.inp.2.2 1 (by decide)
-    · exact a.inp.2.2 2 (by decide)
-    · exact a.inp.2.2 3 (by decide)
+    · exact a.inp.2.2.1 0 (by decide)
+    · exact a.inp.2.2.1 1 (by decide)
+    · exact a.inp.2.2.1 2 (by decide)
+    · exact a.inp.2.2.1 3 (by decide)
   obtain ⟨t,re,pos',cnt,reg,mem⟩ := reject_run hc last cap a.spill.rejected
   split at pos'
   next b =>

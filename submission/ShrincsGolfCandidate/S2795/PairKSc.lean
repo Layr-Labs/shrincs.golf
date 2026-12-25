@@ -1,6 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKSb
 import ShrincsGolfCandidate.S2795.PairKRun
 set_option debug.skipKernelTC true
+/-! # Programs for rounds 0 and 1 are right: the other leaves of one group (`PairKSc.lean`) -/
 namespace P512K
 open P512S Finset PowerSeries P512P
 open P512G hiding cond_ble an_eq
@@ -11,8 +13,10 @@ theorem gmp {α β : Type} (f : α → β) (d : α) (d' : β) {l : List α} {i :
 theorem tab_len {α : Type} (n : ℕ) (f : ℕ → α) : (tab n f).length = n := by rw [tab_map]; simp
 theorem qT_len (q : ℕ) (K : P512K.T3) (w : List ℕ) : (qT q K w).length = q + 1 := by unfold qT; rw [fL_eq]; exact tab_len _ _
 theorem dv_le {a b e : ℕ} {v : ℚ} (h : v * 2 ^ a ≤ b) (e1 : a = e) : v ≤ b / 2 ^ e := by subst e1; rwa [le_div_iff₀ (by positivity)]
+/-- Entry `x + y ≤ q` of a family literal. -/
 theorem fE {q m g : ℕ} {f : PD0.FamL} (hb : bd2 m f.E = true) : ∀ y y', y + y' ≤ q → 0 ≤ (famQ f g).E y y' ∧ (famQ f g).E y y' * 2 ^ (2 * g) ≤ get 0 (get [] f.E y) y' ∧ get 0 (get [] f.E y) y' ≤ m := fun y y' _ =>
   ⟨by unfold famQ; positivity, le_of_eq (div_mul_cancel₀ _ (by positivity)), bd2_ok hb _ _⟩
+/-! ### Merge families -/
 theorem fF2_ok {q g : ℕ} {f : PD0.FamL} {K1 P : P512K.T3} {K : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K a b x) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → K a b x ≤ rd3 K1 a b x / 2 ^ 40) (hq : q ≤ 28)
     (hP : P = kE q K1 (tab (Nat.succ q) fun k => cl (f.e0 ^. k *. 2 ^. 24) (2 ^. (16 *. k)))) (hb : bd3 (2 ^ 80) P = true) (he : bd (2 ^ 120) (eL q (fG f) (2 ^. 19)) = true) (hE : bd2 (2 ^ 116) f.E = true) {x z H : ℕ} (hx : x + z + H ≤ q) :
     tri H (1 / 16) (1 / 16) ((12 * ((fU f : ℚ) / 2 ^ 19) + 2 * (famQ f g).v) / 16) (fun j k => mrg K (famQ f g) x j z k) ≤
@@ -59,6 +63,7 @@ theorem pw_ge {q n d k : ℕ} {v : ℚ} (hd : 0 < d) (hv : v = n / d) (hk : k �
   rw [get_tab _ _ (Nat.lt_succ_of_le hk), le_div_iff₀ (by positivity)]
   refine cl_ge (by nrm; positivity) (le_of_eq ?_)
   nrm; rw [hv, div_pow]; push_cast; field_simp; norm_num
+/-- Weights of a merge family. -/
 theorem fU_ok (f : PD0.FamL) (g : ℕ) : (famQ f g).u ≤ (fU f : ℚ) / 2 ^ 19 ∧ (famQ f g).v ≤ 1229 / 1024 * ((fU f : ℚ) / 2 ^ 19) := by
   have e : fU f = max (7 * f.e0 + f.e1) (cl ((7 * f.e0 + f.be) * 1024) 1229) := mx_eq _ _
   have a : ((7 * f.e0 + f.e1 : ℕ) : ℚ) ≤ fU f := by rw [e]; exact_mod_cast le_max_left _ _

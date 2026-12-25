@@ -1,7 +1,12 @@
 -- Modified 2026-12-16 by PiHiker. Pair-indexed rank weights.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option debug.skipKernelTC true
+
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Pairs
+
+/-- 816 halfwords encode runs, then 128 halfwords give the dictionary.
+Low six bits select the upper pair, next seven the lower pair. Bits 13..15
+give length minus one. Each word packs four little-endian halfwords. -/
 def cells : List Nat := [
   0x8e8364c26d016880, 0x87c1c8c0ed45ae04, 0xcd85ae448c438cc2, 0xa801c9000ec6eec6,
   0x8dc58bc48c838702, 0x8742a841c0c0cf06, 0x8f468b056c046643, 0x658466838782a081,
@@ -62,5 +67,7 @@ def cells : List Nat := [
   0x070406040c030b03, 0x0b040a0409040804, 0x0705060505050c04, 0x0b050a0509050805,
   0x0606050604060c05, 0x0a06090608060706, 0x0607040703070b06, 0x0a07090708070707,
   0x0508040803080208, 0x0908080807080608, 0x0409030902090109, 0x0809070906090509]
+
 theorem cells_len : cells.length = 236 := by decide +kernel
+
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Pairs

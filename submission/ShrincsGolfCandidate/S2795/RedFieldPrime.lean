@@ -1,7 +1,14 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.RedFieldLucas
 set_option debug.skipKernelTC true
+
+/-!
+# `P_F` is prime (`RedFieldPrime.lean`)
+-/
+
 namespace ShrincsGolfCandidate.S2795.Red
+
 private theorem prime_a : Nat.Prime 1907878031 :=
   prime_of_lucasOk (a := 11) (qs := [2, 5, 190787803]) (by simp only [List.forall_mem_cons]; norm_num) (by decide +kernel)
 private theorem prime_b : Nat.Prime 6070867894643 :=
@@ -13,9 +20,13 @@ private theorem prime_c : Nat.Prime 1210808326870298335097 :=
     (by decide +kernel)
 private theorem prime_d : Nat.Prime 30738460461516527 :=
   prime_of_lucasOk (a := 5) (qs := [2, 18127, 1781837, 475837]) (by simp only [List.forall_mem_cons]; norm_num) (by decide +kernel)
+
+/-- **`P_F` is prime.** -/
 theorem prime_P : Nat.Prime P_F :=
   prime_of_lucasOk (a := 7) (qs := [2, 5, 30738460461516527, 1210808326870298335097])
     (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, prime_d, prime_c, by simp⟩) (by decide +kernel)
+
 instance fact_prime_P : Fact (Nat.Prime P_F) := ⟨prime_P⟩
 instance neZero_P : NeZero P_F := ⟨prime_P.ne_zero⟩
+
 end ShrincsGolfCandidate.S2795.Red

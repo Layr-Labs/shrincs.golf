@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedCircuitEval
 import ShrincsGolfCandidate.Match.CodeWBase
 set_option debug.skipKernelTC true
@@ -37,7 +38,6 @@ theorem edgeLabel_pos (pos r ow d i) : ∀ st hst (h0 : 0 < st),
 theorem edgeVal_end (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) :
     edgeVal v pos r ow d i.val (cap r.val d.val) = labelNode v (edgeEnd pos r ow d i) := by
   unfold edgeVal; rw [dif_pos ⟨i.isLt, le_rfl⟩, edgeLabel_pos _ _ _ _ _ _ _ (cap_pos r.isLt d.isLt)]; rfl
-/-- The guard chain starts at position `pos` are the ones that the scheme takes from the PRF. -/
 def GuardStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (pos : PosN) : Prop := ∀ o x, v.gs ⟨pos, o, x⟩ = prfGuards h sk ⟨pos, o, x⟩
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)

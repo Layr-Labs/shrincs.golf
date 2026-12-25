@@ -1,6 +1,15 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 set_option debug.skipKernelTC true
+
+/-!
+# 2,790 Shared Memory Predicates, Header Packing, & ABI Helpers (`MemPreds.lean`)
+
+Reusable across `HtLeafProof`, `L3HeapProof`, `VerifyProof`, and `SignProof`.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Machine.MemPreds
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.S2795.Wire
@@ -9,26 +18,39 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
+
+/-! ### ABI Caller-Clobbered Registers & Memory Predicates -/
+
+/-- All caller-saved registers (RV64 ABI). Every callee-saved reg (`sp` = `.x2`, `s0..s11`) is outside this list. -/
 def callerClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
+
+/-- Secret seed `skSeed` stored in low-memory input slot `0x10..0x1f`. -/
 def SkSeedInMem (s : MachineState) (skSeed : BitVec 128) : Prop :=
   s.getMem 0x10#64 = skSeed.extractLsb' 0 64 ∧
   s.getMem 0x18#64 = skSeed.extractLsb' 64 64
+
+/-- Secret PRF key `skPrf` stored in low-memory input slot `0x00..0x0f`. -/
 def SkPrfInMem (s : MachineState) (skPrf : BitVec 128) : Prop :=
   s.getMem 0x00#64 = skPrf.extractLsb' 0 64 ∧
   s.getMem 0x08#64 = skPrf.extractLsb' 64 64
+
+/-- A 129-bit `Node` stored as 3 consecutive u64 words (`lo0`, `lo1`, `hiBit`) in a 32-byte slot. -/
 def NodeAt (s : MachineState) (addr : Word) (nd : Node) : Prop :=
   s.getMem addr = nodeLo0 nd ∧
   s.getMem (addr + 8#64) = nodeLo1 nd ∧
   s.getMem (addr + 16#64) = BitVec.ofNat 64 (nodeHiBit nd)
+
 theorem SkSeedInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState} {skSeed : BitVec 128}
     (hm : MemEqOutside ranges s t) (hsk : SkSeedInMem s skSeed)
     (h0 : ∀ r ∈ ranges, 0x10 < r.1 ∨ r.2 ≤ 0x10)
     (h8 : ∀ r ∈ ranges, 0x18 < r.1 ∨ r.2 ≤ 0x18) :
     SkSeedInMem t skSeed :=
   ⟨(hm 0x10#64 h0).trans hsk.1, (hm 0x18#64 h8).trans hsk.2⟩
+
 theorem NodeAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState} {addr : Word} {nd : Node}
     (hm : MemEqOutside ranges s t) (hn : NodeAt s addr nd)
     (h0 : ∀ r ∈ ranges, addr.toNat < r.1 ∨ r.2 ≤ addr.toNat)
@@ -36,16 +58,22 @@ theorem NodeAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     (h16 : ∀ r ∈ ranges, (addr + 16#64).toNat < r.1 ∨ r.2 ≤ (addr + 16#64).toNat) :
     NodeAt t addr nd :=
   ⟨(hm addr h0).trans hn.1, (hm (addr + 8#64) h8).trans hn.2.1, (hm (addr + 16#64) h16).trans hn.2.2⟩
+
+/-- `rep_nodem` at `base`, and its last jump into the `hout_nodem` of the same image. -/
 structure RepAt (image : Image) (base : Word) : Prop where
   body : CodeAt image base CODE_rep_nodem
   red : ∃ hb, CodeAt image hb CODE_hout_nodem ∧ ∀ s : MachineState, s.pc = base + 80#64 →
     ∃ off, fetch image s = some (.base (.JAL .x0 off)) ∧ s.pc + signExtend21 off = hb + 4#64
+
 theorem repAt_of_core {image : Image} {b : Word} (h : CoreAt image b) : RepAt image (b + CORE_rep_nodem) :=
   ⟨h.rep_nodem, _, h.hout_nodem, fun s hs => by
     have hf : ∃ off, fetch image s = some (.base (.JAL .x0 off)) ∧ CORE_rep_nodem + (80#64 + signExtend21 off) = CORE_hout_nodem + 4#64 := by
       refine ⟨_, (CodeAt.fetch_at h.rep_nodem 20 _ rfl s hs).trans rfl, by decide⟩
     obtain ⟨off, h1, h2⟩ := hf
     exact ⟨off, h1, by rw [hs, BitVec.add_assoc, BitVec.add_assoc, h2, BitVec.add_assoc]⟩⟩
+
+/-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
+
 theorem seedNode_parts (x : BitVec 128) :
     nodeLo0 (seedNode x) = x.extractLsb' 0 64 ∧
     nodeLo1 (seedNode x) = x.extractLsb' 64 64 ∧
@@ -67,6 +95,7 @@ theorem seedNode_parts (x : BitVec 128) :
     have hge : (seedNode x)[128] = false := by
       rw [← BitVec.getLsbD_eq_getElem]; exact hbit
     simp [hge]
+
 theorem seedNode_extract256_lo (prf : BitVec 256) :
     nodeLo0 (seedNode (prf.extractLsb' 0 128)) = prf.extractLsb' 0 64 ∧
     nodeLo1 (seedNode (prf.extractLsb' 0 128)) = prf.extractLsb' 64 64 ∧
@@ -79,6 +108,7 @@ theorem seedNode_extract256_lo (prf : BitVec 256) :
   · rw [h1]; apply BitVec.eq_of_getLsbD_eq; intro i hi
     have h128 : 64 + i < 128 := by omega
     simp [hi, h128]
+
 theorem seedNode_extract256_hi (prf : BitVec 256) :
     nodeLo0 (seedNode (prf.extractLsb' 128 128)) = prf.extractLsb' 128 64 ∧
     nodeLo1 (seedNode (prf.extractLsb' 128 128)) = prf.extractLsb' 192 64 ∧
@@ -92,6 +122,7 @@ theorem seedNode_extract256_hi (prf : BitVec 256) :
     have h128 : 64 + i < 128 := by omega
     have h192 : 128 + (64 + i) = 192 + i := by omega
     simp [hi, h128, h192]
+
 theorem hiMaskOf_lt_pow (nodes : List Node) : hiMaskOf nodes < 2 ^ nodes.length := by
   have aux : ∀ (l : List Node) (base acc : Nat),
       acc < 2 ^ base →
@@ -110,11 +141,13 @@ theorem hiMaskOf_lt_pow (nodes : List Node) : hiMaskOf nodes < 2 ^ nodes.length 
       rwa [show base + 1 + xs.length = base + (xs.length + 1) by omega] at this
   unfold hiMaskOf
   simpa using aux nodes 0 0 (by decide)
+
 theorem hiMaskOf_append_singleton (xs : List Node) (nd : Node) :
     hiMaskOf (xs ++ [nd]) = hiMaskOf xs + nodeHiBit nd * 2 ^ xs.length := by
   unfold hiMaskOf
   rw [List.zipIdx_append, List.foldl_append]
   simp
+
 theorem hiMaskOf_or_append (xs : List Node) (nd : Node) (hlen : xs.length < 24) :
     BitVec.ofNat 64 (hiMaskOf xs) ||| (BitVec.ofNat 64 (nodeHiBit nd) <<< xs.length) =
       BitVec.ofNat 64 (hiMaskOf (xs ++ [nd])) := by
@@ -128,7 +161,10 @@ theorem hiMaskOf_or_append (xs : List Node) (nd : Node) (hlen : xs.length < 24) 
       rw [← pow_succ']; exact Nat.pow_le_pow_right (by decide) (by omega)
     exact lt_of_lt_of_le h1 h2
   exact bv_or_shift_eq_add hlt1 (by omega) hlt2
+
+/-- General header OR-packing without reducing large powers of 2. -/
 private theorem add_zero_mod_mul' (a m b : Nat) : a + (0 % m) * b = a := by simp
+
 theorem packHdr0_or_fields (tag kind layer idx1 idx2 hiMask : Nat)
     (htag : tag < 256) (hkind : kind < 16) (hlayer : layer < 16)
     (hi1 : idx1 < 4096) (hi2 : idx2 < 32) (hhi : hiMask < 2 ^ 24) :
@@ -168,25 +204,32 @@ theorem packHdr0_or_fields (tag kind layer idx1 idx2 hiMask : Nat)
   apply congrArg (BitVec.ofNat 64)
   rw [Nat.mod_eq_of_lt htag, Nat.mod_eq_of_lt hkind, Nat.mod_eq_of_lt hlayer,
     Nat.mod_eq_of_lt hi1, Nat.mod_eq_of_lt hi2, Nat.mod_eq_of_lt hhi, add_zero_mod_mul']
+
 theorem packHdr0_prfHt (layer lf pair : Nat) (hly : layer < 16) (hlf : lf < 4096) (hp : pair < 32) :
     ((1#64 ||| (BitVec.ofNat 64 layer <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16)) |||
       (BitVec.ofNat 64 pair <<< 28) = packHdr0 TAG_PRF 0 layer lf pair 0 0 := by
   have h := packHdr0_or_fields TAG_PRF 0 layer lf pair 0 (by decide) (by decide) hly hlf hp (by decide)
   simpa [TAG_PRF] using h
+
 theorem packHdr0_fHt (layer lf ch : Nat) (hly : layer < 16) (hlf : lf < 4096) (hc : ch < 32) :
     ((BitVec.ofNat 64 layer <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)) |||
       (BitVec.ofNat 64 ch <<< 28) = packHdr0 0 KIND_F_HT layer lf ch 0 0 := by
   have h := packHdr0_or_fields 0 KIND_F_HT layer lf ch 0 (by decide) (by decide) hly hlf hc (by decide)
   simpa [KIND_F_HT] using h
+
 theorem packHdr0_wotsLeaf (layer lf hiMask : Nat) (hly : layer < 16) (hlf : lf < 4096) (hhi : hiMask < 2 ^ 24) :
     (((256#64 ||| (BitVec.ofNat 64 layer <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16)) |||
       (BitVec.ofNat 64 hiMask <<< 40)) = packHdr0 0 KIND_WOTS_LEAF layer lf 0 0 hiMask := by
   have h := packHdr0_or_fields 0 KIND_WOTS_LEAF layer lf 0 hiMask (by decide) (by decide) hly hlf (by decide) hhi
   simpa [KIND_WOTS_LEAF, show (1#64 <<< 8 : Word) = 256#64 from rfl] using h
+
+/-! ### Reusable 3-insn 8-byte Zeroing Loop (`sd zero, 0(x5); addi x5, x5, 8; bltu x5, x6, -8`) -/
+
 def CODE_zeroLoop : List (BitVec 32) := [0x0002b023#32, 0x00828293#32, 0xfe62ece3#32]
 shrincs_block zeroLoopSym := symRun {} CODE_zeroLoop 0x1000#64 6
 private theorem zeroLoopIndep : allPcIndep CODE_zeroLoop = true := rfl
 private theorem zeroLoopPres : regFilePreserved [.x5] zeroLoopSym.res.st.regs = true := rfl
+
 theorem zeroLoop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_zeroLoop)
     (lo hi : Nat) (hlo8 : lo % 8 = 0) (hhi8 : hi % 8 = 0) (hle : lo < hi) (hhiM : hi ≤ 0x1000000) :
@@ -283,6 +326,9 @@ theorem zeroLoop_spec {image : Image} {base : Word}
       rw [hmemT a (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; omega)]
       exact hmem1 a ha
+
+/-! ### `SimRun.then_exists_steps` & `Steps.of_j` Combinators -/
+
 theorem Steps.of_j {image : Image} {s : MachineState} {off : BitVec 21}
     (hf : fetch image s = some (.base (.JAL .x0 off))) :
     Steps image s 1 1 (s.setPC (s.pc + signExtend21 off)) := by
@@ -290,6 +336,7 @@ theorem Steps.of_j {image : Image} {s : MachineState} {off : BitVec 21}
       some (s.setPC (s.pc + signExtend21 off)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
   exact Steps.step hf hs (Steps.refl _)
+
 theorem SimRun.then_exists_steps {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m k : Nat}
     {P Q : MachineState → α → ExecCost → Prop}
@@ -305,6 +352,7 @@ theorem SimRun.then_exists_steps {image : Image} {s : MachineState} {α : Type}
         subst hv; subst hb'; subst hc'; exact hQ))
   rw [bind_pure] at hb
   exact hb.conseq le_rfl (fun u a c ⟨_, _, _, _, _, _, hQ, _, hc⟩ _ => hc ▸ hQ)
+
 theorem bv_and_not_one_of_even {a : Word} (h : a.toNat % 2 = 0) : a &&& ~~~1#64 = a := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp only [BitVec.getLsbD_and, BitVec.getLsbD_not, hi, decide_true, Bool.true_and]
@@ -315,6 +363,7 @@ theorem bv_and_not_one_of_even {a : Word} (h : a.toNat % 2 = 0) : a &&& ~~~1#64 
     have ha0' : a[0] = false := by rw [← BitVec.getLsbD_eq_getElem]; exact ha0
     simp [ha0']
   · simp [hi0]
+
 theorem bv_ret_align {image : Image} {base : Word} {code : List (BitVec 32)}
     (hcode : CodeAt image base code) (k : Nat) :
     (base + BitVec.ofNat 64 (4 * k)) &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * k) := by
@@ -326,4 +375,5 @@ theorem bv_ret_align {image : Image} {base : Word} {code : List (BitVec 32)}
   have h2 : 4 * k % 2 ^ 64 % 2 = 0 := by
     rw [Nat.mod_mod_of_dvd _ (by decide)]; omega
   rw [h1]; omega
+
 end ShrincsGolfCandidate.S2795.Machine.MemPreds

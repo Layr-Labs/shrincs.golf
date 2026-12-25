@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Use the individual mathematics and tactic imports.
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Choose.Cast
@@ -15,15 +17,25 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
 set_option debug.skipKernelTC true
+
+/-! Matched pairs between two lists of uniform residues: exponential-moment bound without Poisson loss. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match
+
+/-- Truncated exponential series. -/
 noncomputable def ex (n : ℕ) (x : ℝ) : ℝ := ∑ k ∈ range (n + 1), x ^ k / k.factorial
+
 lemma ex_nonneg (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ ex n x :=
   sum_nonneg fun _ _ => by positivity
+
 lemma ex_mono (n : ℕ) {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) : ex n x ≤ ex n y :=
   sum_le_sum fun k _ => by gcongr
+
 lemma ex_zero (n : ℕ) : ex n 0 = 1 := by
   unfold ex; rw [sum_range_succ']; simp
+
 lemma ex_add_le (n : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) : ex n (x + y) ≤ ex n x * ex n y := by
   unfold ex
   have h1 : ∀ k ∈ range (n + 1), (x + y) ^ k / (k.factorial : ℝ)
@@ -46,6 +58,7 @@ lemma ex_add_le (n : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) : ex n (x + 
     refine disjoint_left.2 fun p hp hq => hij ?_
     rw [HasAntidiagonal.mem_antidiagonal] at hp hq
     omega
+
 lemma ex_sum_le (n : ℕ) {R : Type*} (s : Finset R) (y : R → ℝ) (hy : ∀ r, 0 ≤ y r) :
     ex n (∑ r ∈ s, y r) ≤ ∏ r ∈ s, ex n (y r) := by
   classical
@@ -55,18 +68,27 @@ lemma ex_sum_le (n : ℕ) {R : Type*} (s : Finset R) (y : R → ℝ) (hy : ∀ r
     rw [sum_insert ha, prod_insert ha]
     exact (ex_add_le n (hy a) (sum_nonneg fun _ _ => hy _)).trans
       (mul_le_mul_of_nonneg_left ih (ex_nonneg n (hy a)))
+
 variable {R : Type*} [Fintype R] [DecidableEq R]
+
+/-- Factor `z` for every equal pair. -/
 def wt (z : ℝ) {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι → R) (g : κ → R) : ℝ :=
   ∏ i, ∏ j, if f i = g j then z else 1
+
+/-- Sum of the weights over all pairs of lists. -/
 noncomputable def Zs (R : Type*) [Fintype R] [DecidableEq R] (z : ℝ) (n m : ℕ) : ℝ :=
   ∑ g : Fin m → R, ∑ f : Fin n → R, wt z f g
+
 lemma Zs_eq (z : ℝ) (n m : ℕ) :
     Zs R z n m = ∑ g : Fin m → R, (∑ r, ∏ j, if r = g j then z else 1) ^ n := by
   unfold Zs wt
   refine sum_congr rfl fun g _ => ?_
   rw [Fintype.sum_pow (fun r => ∏ j, if r = g j then z else 1) n]
+
+/-- Generating function of one residue. -/
 noncomputable def phi (z μ : ℝ) (n m : ℕ) : ℝ :=
   ∑ k ∈ range (n + 1), μ ^ k / k.factorial * ex m (μ * z ^ k)
+
 theorem gen_le (z μ : ℝ) (hz : 0 ≤ z) (hμ : 0 ≤ μ) (n m : ℕ) :
     ∑ m' ∈ range (m + 1), ∑ n' ∈ range (n + 1),
       μ ^ m' / m'.factorial * (μ ^ n' / n'.factorial) * Zs R z n' m'
@@ -130,6 +152,8 @@ theorem gen_le (z μ : ℝ) (hz : 0 ≤ z) (hμ : 0 ≤ μ) (n m : ℕ) :
   rw [e3]
   exact mul_le_mul_of_nonneg_left (ex_sum_le m univ _ fun r => by positivity)
     (prod_nonneg fun r _ => by positivity)
+
+/-- Longer lists only lower the mean weight. -/
 lemma Zs_anti (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) {n n' m m' : ℕ} (hn : n' ≤ n) (hm : m' ≤ m) :
     Zs R z n m ≤ (Fintype.card R : ℝ) ^ (n - n') * (Fintype.card R : ℝ) ^ (m - m') * Zs R z n' m' := by
   have w0 : ∀ (P : Prop) [Decidable P], (0 : ℝ) ≤ if P then z else 1 := fun P _ => by
@@ -166,6 +190,8 @@ lemma Zs_anti (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) {n n' m m' : ℕ} (hn : n
   refine (iter d n' _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
   rw [symm, symm n' m']
   exact iter e m' n'
+
+/-- Mean weight at fixed list lengths, no loss for the fixed lengths except `ex`. -/
 theorem Zs_le (z μ : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (hμ : 0 ≤ μ) (n m : ℕ) [Nonempty R] :
     Zs R z n m / (Fintype.card R : ℝ) ^ (n + m)
       * (ex n (Fintype.card R * μ) * ex m (Fintype.card R * μ)) ≤ phi z μ n m ^ Fintype.card R := by
@@ -189,4 +215,5 @@ theorem Zs_le (z μ : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (hμ : 0 ≤ μ) (n m 
   calc _ = μ ^ m' / m'.factorial * (μ ^ n' / n'.factorial) *
         (Zs R z n m / c ^ (n + m) * (c ^ n' * c ^ m')) := by rw [mul_pow, mul_pow]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left h2 (by positivity)
+
 end ShrincsGolfCandidate.Match

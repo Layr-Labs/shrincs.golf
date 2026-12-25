@@ -1,4 +1,5 @@
 -- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.SrLazyTree
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
@@ -276,6 +277,7 @@ theorem walk_specAt (μ : Tab → Nat → Nat) (hc : Top.MainAt image b) (plain 
     have ir : T.Nd (2 * i + 1) := ⟨by omega, lr⟩
     obtain ⟨cl1, cl2, cl3⟩ := cr_leAt (T := T) (μ := μ T) g6 e4
     obtain ⟨cr1, cr2, cr3⟩ := cr_leAt (T := T) (μ := μ T) g7 e5
+    -- left child
     obtain ⟨s1, v1⟩ := mv_down hc hT hE hA (by omega) g2 hpc
     have w1 := Amt.inv (walk_specAt μ hc plain small hT hL h1 h2 tl (2 * i) (k - 1) (2 * x) l s1 v1.env il g6 v1.pc v1.at_ (markZ_mem hm v1.mem) (Z.frameM hT (μ := μ T) g6 (by omega) (fun _ _ _ a _ => v1.mem _) z6) e4 d2)
       (batch_pre tl (k - 1) (2 * x) l)
@@ -285,6 +287,7 @@ theorem walk_specAt (μ : Tab → Nat → Nat) (hc : Top.MainAt image b) (plain 
     simp only [cEnt, cHlf] at hM'
     rw [batchP_join, show M = 4 + (M - 4) by omega]
     refine Amt.steps v1.run le_rfl le_rfl (w1.bind (by omega) fun u1 L κ1 m1 hκ1 ⟨p1, pre1⟩ => ?_)
+    -- right child
     obtain ⟨s2, v2⟩ := mv_right hc hT p1.node.env p1.node.at_ (by omega) g2 p1.node.pc
     have f1 : ∀ j, 1 ≤ j → j < 2 * T.tip0 → ¬ Sub (2 * i) j → ∀ a, Own T j a → s2.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j j1 j2 j3 a ha =>
       (v2.mem _).trans ((chg_own hT small p1.node.chg j1 j2 j3 a ha).trans (v1.mem _))
@@ -292,6 +295,7 @@ theorem walk_specAt (μ : Tab → Nat → Nat) (hc : Top.MainAt image b) (plain 
       (Z.frameM hT (μ := μ T) g7 (by omega) (fun j hj j2 => f1 j (by have := Sub.geZ hj; omega) j2 fun h => Sub.neZ (by omega) h hj) z7) e5 d3) (batch_pre tr (k - 1) (2 * x + 1) r)
     rw [show M - 4 - κ1 = 3 + (M - 7 - κ1) by omega]
     refine Amt.steps v2.run le_rfl le_rfl (w2.bind (by omega) fun u2 R κ2 m2 hκ2 ⟨p2, pre2⟩ => ?_)
+    -- the node itself
     obtain ⟨s3, v3⟩ := mv_up hc hT p2.node.env p2.node.at_ i2 g2 p2.node.pc
     have f2 : ∀ j, 1 ≤ j → j < 2 * T.tip0 → ¬ Sub (2 * i + 1) j → ∀ a, Own T j a → s3.getMem (BitVec.ofNat 64 a) = u1.getMem (BitVec.ofNat 64 a) := fun j j1 j2 j3 a ha =>
       (v3.mem _).trans ((chg_own hT small p2.node.chg j1 j2 j3 a ha).trans (v2.mem _))

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Transport10
 set_option debug.skipKernelTC true
 set_option Elab.async false
@@ -6,24 +7,30 @@ namespace Pair54.Row
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 variable {U q : Nat}
+
 def moment (k : Nat) (s : Bool) (v : Visitors U q) (p : Pth U) (r : Fin 15) :=
   umean (Fin q → Slot r) fun b => frac s v p r b ^ k
+
 def joint (s t : Bool) (v : Visitors U q) (p z : Pth U) (r : Fin 15) :=
   umean (Fin q → Slot r) fun b => frac s v p r b * frac t v z r b
+
 theorem single (k : Nat) (s : Bool) (v : Visitors U q) (p : Pth U) :
     umean (Ranks q) (fun w => cov s (v,w) p ^ k) = ∏ r, moment k s v p r := by
   refine Eq.trans ?_ (pi_mean (A := fun r => Fin q → Slot r)
     (fun r b => frac s v p r b ^ k))
   exact umean_congr fun w => by rw [factor, prod_pow]
+
 theorem paired (s t : Bool) (v : Visitors U q) (p z : Pth U) :
     umean (Ranks q) (fun w => cov s (v,w) p * cov t (v,w) z) =
     ∏ r, joint s t v p z r := by
   refine Eq.trans ?_ (pi_mean (A := fun r => Fin q → Slot r)
     (fun r b => frac s v p r b * frac t v z r b))
   exact umean_congr fun w => by rw [factor, factor, prod_mul_distrib]
+
 def marginal (U q k : Nat) :=
   umean (Visitors U q) fun v => umean (Pth U) fun p =>
     (3*(∏ r, moment k true v p r) + 5*(∏ r, moment k false v p r))/8
+
 theorem marginal_eq (hu : Lane.Route U) (k : Nat) :
     umean (Draw U q × Pth U) (fun z => X z.1 z.2 ^ k) = marginal U q k := by
   rw [mix hu (fun x => x ^ k), umean_prod, umean_prod]
@@ -33,16 +40,21 @@ theorem marginal_eq (hu : Lane.Route U) (k : Nat) :
   apply umean_congr
   intro p
   simp only [div_eq_mul_inv, umean_mul_right, umean_add, umean_mul_left, single]
+
 abbrev Cost (U q : Nat) := Draw U q → Pth U → Pth U → ℚ
 def off (f : Cost U q) : ℚ :=
   umean (Draw U q) fun H => umean (Pth U) fun p =>
     ∑ z : Pth U, if z = p then 0 else f H p z
+
 def PairLe (U q : Nat) (B : ℚ) : Prop :=
   off (U := U) (q := q) (fun H p z => X H p * X H z) ≤ B
+
 def paths (K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ) :=
   umean (Visitors U q) fun v => umean (Pth U) fun p =>
     ∑ z : Pth U, if z = p then 0 else ∏ r, K v p z r
+
 def exactLaw (v : Visitors U q) (p z : Pth U) := joint (lane p) (lane z) v p z
+
 theorem raw_eq :
     off (U := U) (q := q) (fun H p z => X H p * X H z) =
       paths (exactLaw (U := U) (q := q)) := by
@@ -62,8 +74,12 @@ theorem raw_eq :
     simp
   · simp only [if_neg e]
     exact paired (lane p) (lane z) v p z
+
+-- Keep the actual labels. A majorant only needs both equal assignments
+-- on the same owner, but both mixed orders on different owners.
 def Upper (K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ) :=
   ∀ v p z r s t, (own p 1 = own z 1 → s = t) → joint s t v p z r ≤ K v p z r
+
 theorem raw_upper {K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ} {B : ℚ}
     (hk : Upper K) (hb : paths K ≤ B) : PairLe U q B := by
   unfold PairLe
@@ -76,15 +92,20 @@ theorem raw_upper {K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ} {B :
       0 ≤ frac s v y r b := umean_nonneg fun _ => by split <;> norm_num
   exact prod_le_prod (fun r _ => umean_nonneg fun b =>
     mul_nonneg (h _ _ _ b) (h _ _ _ b)) (fun r _ => hk v p z r _ _ fun eq => same_lane z p eq)
+
+-- Load one does not require the pair majorant. A missing owner would need
+-- a single visitor to open both the target child and its opposite half.
 theorem child_inj {r o x y : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r)
     (hy : y < 2 ^ roundL r) (e : child r o x = child r o y) : x = y := by
   unfold child roundL at *
   split_ifs at * <;> norm_num at * <;> omega
+
 theorem opposite {r x : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r) :
     ∃ y < 2 ^ roundL r, agr (roundL r) 0 x y ∧ ¬agr (roundL r) 1 x y ∧ x ≠ y := by
   refine ⟨if x < 2^(roundL r - 1) then 2^(roundL r - 1) else 0, ?_⟩
   unfold agr roundL at *
   split_ifs at * <;> norm_num at * <;> omega
+
 theorem forcedCov {s : Bool} {H : Draw U 1} {p : Pth U} (hp : cov s H p ≠ 0) : p = H.1 0 := by
   classical
   have ex : ∃ a : Tape, ∀ r, direct s H.1 p r (H.2 r) (a r) := by
@@ -113,8 +134,10 @@ theorem forcedCov {s : Bool} {H : Draw U 1} {p : Pth U} (hp : cov s H p ≠ 0) :
   have e := owners (r.val+1) (by omega)
   rw [own, own, owners r.val (by omega)] at e
   simpa only [lf, dif_pos r.isLt] using (child_inj r.isLt (lf_bound (H.1 0) _ r.isLt) (lf_bound p _ r.isLt) e).symm
+
 theorem forced {H : Draw U 1} {p : Pth U} (hp : X H p ≠ 0) : p = H.1 0 :=
   forcedCov hp
+
 theorem one (U : Nat) : PairLe U 1 0 := by
   have z (H : Draw U 1) (p r : Pth U) :
       (if r = p then 0 else X H p * X H r) = 0 := by

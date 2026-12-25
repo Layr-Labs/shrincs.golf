@@ -1,6 +1,7 @@
 -- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
+
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -9,6 +10,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 namespace R14K1
 lastStrip 14 1 0 Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last.First1.row
 theorem phase1 (p : Rules 1 allTables) : runMatrix 14 1 allTables charged1 1 = v1 :=
@@ -24,6 +26,7 @@ theorem phase5 (p : Rules 1 allTables) : runMatrix 14 1 allTables charged1 5 = v
 theorem phase6 (p : Rules 1 allTables) : runMatrix 14 1 allTables charged1 6 = v6 :=
   advance_row (n:=4) (phase5 p) (fastBoth (by decide +kernel))
 end R14K1
+
 namespace R14K2
 lastStrip 14 2 1 Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last.First2.row
 theorem phase1 (p : Rules 2 allTables) : runMatrix 14 2 allTables charged2 1 = v1 :=
@@ -49,14 +52,19 @@ theorem c6_1 : Flow.same (part 14 allTables v5 8 9) p6_1 = true := fastPart (by 
 theorem phase6 (p : Rules 2 allTables) : runMatrix 14 2 allTables charged2 6 = v6 :=
   second_piece (n:=4) all_exchange (phase5 p) c6_0 c6_1 (fast_value 14 9 9 allTables v5) (by decide +kernel)
 end R14K2
+
+
 theorem refund14_0 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 0)] (p : Rules 1 allTables ∧ Rules 2 allTables) :
     LastCharge 0 14 :=
   lateRefund (k:=0) (q:=14) (by decide) (by decide) (by decide) p (R14K1.phase6 p.1) (R14K2.phase6 p.2) (by decide +kernel)
+
 theorem refund14_1 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 1)] (p : Rules 1 allTables ∧ Rules 2 allTables) :
     LastCharge 1 14 :=
   lateRefund (k:=1) (q:=14) (by decide) (by decide) (by decide) p (R14K1.phase6 p.1) (R14K2.phase6 p.2) (by decide +kernel)
+
 theorem refund14_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 1 allTables ∧ Rules 2 allTables) :
     LastCharge 2 14 :=
   lateRefund (k:=2) (q:=14) (by decide) (by decide) (by decide) p (R14K1.phase6 p.1) (R14K2.phase6 p.2) (by decide +kernel)
+
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last

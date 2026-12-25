@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.Img
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine

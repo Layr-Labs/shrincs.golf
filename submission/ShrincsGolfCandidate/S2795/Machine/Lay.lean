@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.Img
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
 set_option debug.skipKernelTC true
@@ -202,6 +203,8 @@ abbrev LB_uw_split : Nat := 18
 abbrev LB_uw_sub : Nat := 25
 abbrev LB_uw_found : Nat := 32
 abbrev LB_vf_fail : Nat := 87
+-- Check the concatenation once per image. Each step removes one routine
+-- from the right, so the kernel only needs the length of that routine.
 private def Placed (im : Image) (xs : List (BitVec 32)) (n : Nat) : Prop :=
   xs <+: im.code ∧ xs.length = n
 private theorem peel {im : Image} {xs ys : List (BitVec 32)} {n : Nat}

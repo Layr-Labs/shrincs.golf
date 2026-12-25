@@ -1,6 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairTSSnd
 import ShrincsGolfCandidate.S2795.PairTSCf
 set_option debug.skipKernelTC true
+/-! The program of one owner load computes `4 ZT 0 + 2 ZT 1 + ZT 2` (`TVal.lean`). -/
 namespace P512S
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
@@ -9,6 +11,7 @@ set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
 open Finset P512L P512T PD0
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab get_tab get_eq fo_eq sumR)
+
 theorem nG_eq (t : ℕ × ℕ × ℕ) : nG t = ((get 0 (gr t) 1 : ℕ) : ℤ) - ((get 0 (gr t) 2 : ℕ) : ℤ) := by
   obtain ⟨x, y, z⟩ := t
   change _ = ((Nat.sub (dP TT x y z) (dN TT x y z) : ℕ) : ℤ) - ((Nat.sub (dN TT x y z) (dP TT x y z) : ℕ) : ℤ)
@@ -17,8 +20,12 @@ theorem nG_eq (t : ℕ × ℕ × ℕ) : nG t = ((get 0 (gr t) 1 : ℕ) : ℤ) - 
     simp only [gT_eq, Nat.add_eq, Nat.succ_eq_add_one]
     push_cast; ring
   rw [e1, Nat.sub_eq, Nat.sub_eq]; omega
+
+/-- Own signatures for the open levels `S`, `T`. -/
 noncomputable def OO (d a S T : ℕ) (Y V : ℤ) : ℤ := ∑ t ∈ Gd, ∑ u ∈ Gd, if gq t = S ∧ gq u = T then nG t * nG u * UU d (vc t) (vc u) Y V ^ a else 0
+
 noncomputable def PL (i : ℕ) : List (List (List ℕ)) := tab 8 fun S => gl i S
+
 theorem ot_eq (Y V a : ℕ) {d k : ℕ} (hd : d < 3) (hk : k < 64) :
     ((get 0 (get [] (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2)) d) k : ℕ) : ℤ) - ((get 0 (get [] (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1)) d) k : ℕ) : ℤ) =
       OO d a (k / 8) (k % 8) Y V := by
@@ -37,6 +44,7 @@ theorem ot_eq (Y V a : ℕ) {d k : ℕ} (hd : d < 3) (hk : k < 64) :
   split_ifs
   · ring
   · ring
+
 theorem bs4_eq (Y V b : ℕ) {h : ℕ} (hh : h < 28) : ((bs4 Y V h : ℕ) : ℤ) ^ b = bF b Y V (h / 7) (h % 7) := by
   unfold bF
   congr 1
@@ -49,11 +57,15 @@ theorem bs4_eq (Y V b : ℕ) {h : ℕ} (hh : h < 28) : ((bs4 Y V h : ℕ) : ℤ)
   push_cast [Nat.cast_sub h6]
   have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
   rcases this with rfl | rfl | rfl | rfl <;> simp [get_eq] <;> ring
+
 theorem sum28 (f : ℕ → ℕ → ℤ) : ∑ h ∈ range 28, f (h / 7) (h % 7) = ∑ i ∈ range 4, ∑ j ∈ range 7, f i j := by
   simp only [sum_range_succ, sum_range_zero]
   norm_num
   ring
+
+/-- Coefficient of the program. -/
 def cfN (d k h : ℕ) : ℤ := (((CFP.getD d []).getD k []).getD h 0 : ℤ) - (((CFN.getD d []).getD k []).getD h 0 : ℤ)
+
 theorem ob_eq (O O' : List (List ℕ)) {h : ℕ} (hh : h < 28) : ((get 0 (ob CFP CFN O O') h : ℕ) : ℤ) - ((get 0 (ob CFP CFN O' O) h : ℕ) : ℤ) =
     ∑ d ∈ range 3, ((get 0 [4, 2, 1] d : ℕ) : ℤ) * ∑ k ∈ range 64, cfN d k h * (((get 0 (get [] O d) k : ℕ) : ℤ) - ((get 0 (get [] O' d) k : ℕ) : ℤ)) := by
   unfold ob
@@ -65,6 +77,7 @@ theorem ob_eq (O O' : List (List ℕ)) {h : ℕ} (hh : h < 28) : ((get 0 (ob CFP
   unfold cfN
   simp only [get_eq, Nat.add_eq, Nat.mul_eq]
   push_cast; ring
+
 theorem OO_sum (d a b : ℕ) (Y V : ℤ) : ∑ k ∈ range 64, OO d a (k / 8) (k % 8) Y V * FF d (Sb (k / 8)) (Sb (k % 8)) b Y V = ZT d a b Y V := by
   unfold OO ZT
   simp only [sum_mul]
@@ -83,9 +96,12 @@ theorem OO_sum (d a b : ℕ) (Y V : ℤ) : ∑ k ∈ range 64, OO d a (k / 8) (k
   · intro k _ hk
     rw [if_neg fun h => hk (by omega), zero_mul]
   · intro h; exact absurd (mem_range.mpr (by omega)) h
+
+/-- The packed outcomes for owner load `a`. -/
 noncomputable def zTs (Y V a b : ℕ) : ℕ :=
   Nat.sub (zb Y V b (ob CFP CFN (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2)) (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1))))
     (zb Y V b (ob CFP CFN (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1)) (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2))))
+
 theorem zTs_eq (Y V a b : ℕ) {N : ℕ} (hN : (N : ℤ) = 4 * ZT 0 a b Y V + 2 * ZT 1 a b Y V + ZT 2 a b Y V) : zTs Y V a b = N := by
   have z : ∀ A B : List ℕ, ((zb Y V b A : ℕ) : ℤ) - (zb Y V b B : ℕ) = ∑ h ∈ range 28, (((get 0 A h : ℕ) : ℤ) - ((get 0 B h : ℕ) : ℤ)) * bF b Y V (h / 7) (h % 7) := fun A B => by
     unfold zb

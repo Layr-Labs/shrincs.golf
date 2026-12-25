@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairKPs
-set_option debug.skipKernelTC true
+/-! # Packed numbers (`PairKPk.lean`)
+
+`pv B n f` holds `f 0, ..., f (n - 1)` in slots of base `B`. One product of two such numbers gives a whole convolution (`pv_mul`), one slot of it a scalar product (`dt_eq`). -/
 namespace P512K
 open Finset P512G
 def pv (B n : ℕ) (f : ℕ → ℕ) : ℕ := ∑ i ∈ range n, f i * B ^ i
@@ -30,6 +32,7 @@ theorem pv_slot {B n k : ℕ} {f : ℕ → ℕ} (hk : k < n) (h : ∀ i < n, f i
   obtain ⟨j, rfl⟩ : ∃ j, n = k + (j + 1) := ⟨n - k - 1, by omega⟩
   rw [pv_div (j + 1) fun i hi => h i (by omega), pv_succ, Nat.add_mul_mod_self_left]
   exact Nat.mod_eq_of_lt (h _ (by omega))
+/-- Convolution. -/
 def cv (f g : ℕ → ℕ) (k : ℕ) : ℕ := ∑ i ∈ range (k + 1), f i * g (k - i)
 theorem pv_mul {B n : ℕ} {f g : ℕ → ℕ} (h : ∀ k < n, cv f g k < B) : pv B n f * pv B n g % B ^ n = pv B n (cv f g) := by
   have e : ∃ r, pv B n f * pv B n g = pv B n (cv f g) + B ^ n * r := by
@@ -55,12 +58,18 @@ theorem pv_mul {B n : ℕ} {f g : ℕ → ℕ} (h : ∀ k < n, cv f g k < B) : p
       rw [this, pow_add]; ring
   obtain ⟨r, hr⟩ := e
   rw [hr, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (pv_lt h)]
+
+/-- `N % 2 ^ w` and `N / 2 ^ w`. -/
 def md (w N : ℕ) : ℕ := Nat.land N (Nat.sub (Nat.pow 2 w) 1)
 def sr (N w : ℕ) : ℕ := Nat.shiftRight N w
 theorem md_eq (w N : ℕ) : md w N = N % 2 ^ w := Nat.and_two_pow_sub_one_eq_mod N w
 theorem sr_eq (N w : ℕ) : sr N w = N / 2 ^ w := Nat.shiftRight_eq_div_pow N w
+/-- Go on with an evaluated list. -/
 def ev {α β : Type} (l : List α) (k : List α → β) : β := List.rec (motive := fun _ => β) (k []) (fun a t _ => k (a :: t)) l
 theorem ev_eq {α β : Type} (l : List α) (k : List α → β) : ev l k = k l := by cases l <;> rfl
+
+/-! ### Lists -/
+/-- First entry lowest; first entry highest. -/
 def pk (B : ℕ) (l : List ℕ) : ℕ := List.rec (motive := fun _ => ℕ) 0 (fun a _ ih => Nat.add a (Nat.mul B ih)) l
 def rk (B : ℕ) (l : List ℕ) : ℕ → ℕ := List.rec (motive := fun _ => ℕ → ℕ) (fun s => s) (fun a _ ih s => fN (Nat.add (Nat.mul s B) a) ih) l
 theorem pk_eq (B : ℕ) (l : List ℕ) : pk B l = pv B l.length fun i => l.getD i 0 := by
@@ -86,6 +95,7 @@ theorem mem_bd {m : ℕ} {l : List ℕ} (h : ∀ a ∈ l, a ≤ m) (i : ℕ) : l
   by_cases hi : i < l.length
   · rw [List.getElem?_eq_getElem hi]; exact h _ (List.getElem_mem hi)
   · rw [List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
+/-- The first `n` entries. -/
 def pkn (B n : ℕ) : List ℕ → ℕ := Nat.rec (motive := fun _ => List ℕ → ℕ) (fun _ => 0) (fun _ ih l => List.rec (motive := fun _ => ℕ) 0 (fun a l _ => Nat.add a (Nat.mul B (ih l))) l) n
 theorem pkn_eq (B n : ℕ) (l : List ℕ) : pkn B n l = pv B n fun i => get 0 l i := by
   induction n generalizing l with
@@ -93,6 +103,7 @@ theorem pkn_eq (B n : ℕ) (l : List ℕ) : pkn B n l = pv B n fun i => get 0 l 
   | succ n ih => cases l with
     | nil => exact (sum_eq_zero fun i _ => by dsimp only; rw [get_eq]; simp).symm
     | cons a l => rw [pv_succ]; exact congrArg (fun z => a + B * z) (ih l)
+/-- Scalar product of two packed lists, the second one reversed. -/
 def dt (w n N M : ℕ) : ℕ := sr (md (Nat.mul w (Nat.succ n)) (Nat.mul N M)) (Nat.mul w n)
 theorem dt_eq {α : Type} {w B m m' : ℕ} (hw : B = 2 ^ w) {L : List α} {f g : α → ℕ} (hf : ∀ a ∈ L, f a ≤ m) (hg : ∀ a ∈ L, g a ≤ m') (hB : L.length * (m * m') < B) (hL : L ≠ []) :
     dt w (L.length - 1) (pk B (L.map f)) (rk B (L.map g) 0) = (L.map fun a => f a * g a).sum := by
@@ -122,6 +133,9 @@ theorem dt_eq {α : Type} {w B m m' : ℕ} (hw : B = 2 ^ w) {L : List α} {f g :
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_reverse (by rw [List.length_map, hn]; omega), List.length_map, hn]
   congr 2; omega
+
+/-! ### Packed series -/
+/-- The slots of `N` bound the coefficients `0, ..., q` of `p`, at scale `s`; each slot is at most `m`. -/
 def PP (B q m : ℕ) (s : ℚ) (N : ℕ) (p : PS) : Prop := ∃ f : ℕ → ℕ, N = pv B (q + 1) f ∧ ∀ i ≤ q, f i ≤ m ∧ 0 ≤ PowerSeries.coeff i p ∧ PowerSeries.coeff i p * s ≤ f i
 section
 variable {B q m m' : ℕ} {s s' : ℚ} {N M : ℕ} {p r : PS}
@@ -168,6 +182,7 @@ theorem PP.sum {n : ℕ} {N : ℕ → ℕ} {p : ℕ → PS} (h : ∀ i < n, PP B
   induction n with
   | zero => simpa using PP.zero
   | succ n ih => rw [sum_range_succ, sum_range_succ, Nat.succ_mul]; exact (ih fun i hi => h i (by omega)).add (h n (by omega))
+/-- Slot `k`. -/
 theorem PP.read (h : PP B q m s N p) (hB : m < B) {k : ℕ} (hk : k ≤ q) : PowerSeries.coeff k p * s ≤ (N / B ^ k % B : ℕ) := by
   obtain ⟨f, rfl, h⟩ := h
   rw [pv_slot (by omega) fun i hi => (h i (by omega)).1.trans_lt hB]
@@ -181,10 +196,14 @@ theorem PP.tab {f : ℕ → ℕ} (h : ∀ i ≤ q, f i ≤ m ∧ 0 ≤ PowerSeri
   rw [pk_eq, P512G.tab, mp_eq, List.length_map, List.length_range]
   exact pv_congr fun i hi => by simp [List.getD_eq_getElem?_getD, hi]
 end
+/-- All entries are at most `m`. -/
 def bd (m : ℕ) (l : List ℕ) : Bool := al (fun a => Nat.ble a m) l
 theorem bd_ok {m : ℕ} {l : List ℕ} (h : bd m l = true) : ∀ a ∈ l, a ≤ m := fun a ha => Nat.le_of_ble_eq_true (al_ok h a ha)
 theorem mem_tab {α : Type} {n : ℕ} {f : ℕ → α} {a : α} : a ∈ tab n f ↔ ∃ i < n, f i = a := by rw [tab, mp_eq]; simp
 theorem bd_tab {m n : ℕ} {f : ℕ → ℕ} (h : bd m (tab n f) = true) : ∀ i < n, f i ≤ m := fun i hi => bd_ok h _ (mem_tab.mpr ⟨i, hi, rfl⟩)
+
+/-! ### Draws one at a time -/
+/-- Slot `29 j + k` holds `v j k`. One more draw: `A` cells add to `j`, `C` to `k`, `G` to neither. -/
 def stp (w W A C G N : ℕ) : ℕ := Nat.add (Nat.mul A (sr N W)) (Nat.add (Nat.mul C (sr N w)) (Nat.mul G N))
 def SP (B n m N : ℕ) (v : ℕ → ℕ) : Prop := N = pv B n v ∧ ∀ i, v i ≤ m ∧ (n ≤ i → v i = 0)
 theorem SP.sh {B n m N : ℕ} {v : ℕ → ℕ} (h : SP B n m N v) (hB : m < B) (k : ℕ) : SP B n m (N / B ^ k) fun i => v (k + i) := by
@@ -212,6 +231,7 @@ theorem SP.stp {w B n m N : ℕ} {v : ℕ → ℕ} (hw : B = 2 ^ w) (h : SP B n 
     nlinarith
   · have a := (a' i).2 hi; have b := (b' i).2 hi; have c := (c' i).2 hi
     dsimp only at a b ⊢; rw [a, b, c]; simp
+/-- `N, f N, ..., f (... N)`. -/
 def its (f : ℕ → ℕ) (n : ℕ) : ℕ → List ℕ := Nat.rec (motive := fun _ => ℕ → List ℕ) (fun N => [N]) (fun _ ih N => N :: fN (f N) ih) n
 theorem its_get (f : ℕ → ℕ) (n : ℕ) : ∀ N i, i ≤ n → get 0 (its f n N) i = f^[i] N := by
   induction n with
@@ -223,6 +243,7 @@ theorem its_get (f : ℕ → ℕ) (n : ℕ) : ∀ N i, i ≤ n → get 0 (its f 
     | zero => rfl
     | succ i => exact (ih (f N) i (by omega)).trans (Function.iterate_succ_apply f i N).symm
 open P512S in
+/-- **Mean over `H` draws.** -/
 theorem stp_ok {w B n m N R A C G M : ℕ} {v : ℕ → ℕ} {F : ℕ → ℕ → ℚ} {e : ℚ} (hw : B = 2 ^ w) (h : SP B n m N v) (hM : M = A + C + G) (M0 : 0 < M) (hF : ∀ j k, j + k ≤ R → F j k * e ≤ v (29 * j + k)) (H : ℕ) (hB : m * M ^ H < B) :
     ∃ v', SP B n (m * M ^ H) ((P512K.stp w (29 * w) A C G)^[H] N) v' ∧ ∀ j k, j + k + H ≤ R → tri H (A / M) (C / M) (G / M) (fun j' k' => F (j + j') (k + k')) * (M ^ H * e) ≤ v' (29 * j + k) := by
   have M1 : (0 : ℚ) < M := by exact_mod_cast M0

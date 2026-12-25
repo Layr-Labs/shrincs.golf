@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairTgt
-set_option debug.skipKernelTC true
+/-! Two targets with different last leaves: the leaf pair `l ≠ m` and the merge at `l`. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -7,18 +7,24 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 theorem dL (p : I → Owner) {t t' : Owner} (h : t.2.2 ≠ t'.2.2) : Disjoint (clL p t) (clL p t') := by
   rw [disjoint_left]; intro i; simp only [clL, mem_filter, mem_univ, true_and]; intro h1 h2; exact h (h1.symm.trans h2)
+
+/-- Signatures in no class. -/
 noncomputable def clC (p : I → Owner) (t t' : Owner) : Finset I := (clL p t ∪ clL p t')ᶜ
+
 theorem compl_L (p : I → Owner) {t t' : Owner} (h : t.2.2 ≠ t'.2.2) : (clL p t)ᶜ = clC p t t' ∪ clL p t' := by
   have := disjoint_left.mp (dL p h)
   ext i; have := @this i; simp only [clC, mem_compl, mem_union]; tauto
 theorem clC_comm (p : I → Owner) (t t' : Owner) : clC p t t' = clC p t' t := by unfold clC; rw [union_comm]
 theorem dCL (p : I → Owner) (t t' : Owner) : Disjoint (clC p t t') (clL p t') := by
   rw [disjoint_left]; intro i; simp only [clC, mem_compl, mem_union]; tauto
+
 theorem hc_L (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) :
     hc (clL p t) l r = hc (clG p t) l r + hc (clL p t \ clG p t) l r := by
   rw [← hc_union disjoint_sdiff, union_sdiff_of_subset (clG_sub p t)]
+
 theorem expand (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : Tab) (q n : ℕ) (r : I → Leaf) :
     pr p t l r * κ ^ hc (clL p t) m r * cap q F (hc (clG p t) l r) (hc (clL p t \ clG p t) l r) n =
       ∑ z ∈ range ((clG p t).card + 1) ×ˢ range (sH p t + 1), gU p t l m κ z.1 r * gV p t l m κ z.2 r * cap q F z.1 z.2 n := by
@@ -34,7 +40,10 @@ theorem expand (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : Tab) (
     refine absurd (mem_product.mpr ⟨mem_range.mpr ?_, mem_range.mpr ?_⟩) hn
     · have := hc_le (clG p t) l r; simp only; omega
     · have := hc_le (clL p t \ clG p t) l r; rw [card_H] at this; simp only; omega
+
 theorem dvl_comm (l m : Leaf) : dvl l m = dvl m l := by unfold dvl; simp only [ne_comm]
+
+/-- **Different leaves.** -/
 theorem cross {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 ≠ t'.2.2) {l m : Leaf} (h : l ≠ m) {κ : ℚ} {F : Tab} (T : TabOk q κ F) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' m r *
@@ -114,6 +123,8 @@ theorem cross {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
                 (mul_nonneg (mul_nonneg (umean_nonneg fun r => gU_nonneg _ _ _ _ k0 _ r) (umean_nonneg fun r => gV_nonneg _ _ _ _ k0 _ r))
                   (mul_nonneg (umean_nonneg fun r => gU_nonneg _ _ _ _ k0 _ r) (umean_nonneg fun r => gV_nonneg _ _ _ _ k0 _ r)))
           _ = _ := by simp only [Tm]; ring
+
+/-- **Same leaf.** -/
 theorem same {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 ≠ t'.2.2) (l : Leaf) {f : Fam} (ok : f.Ok q) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' l r * (f.E (hc (clG p t) l r) (hc (clG p t') l r) *

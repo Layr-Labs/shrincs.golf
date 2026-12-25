@@ -4,47 +4,116 @@ import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Analysis.Complex.Exponential
-set_option debug.skipKernelTC true
+
+/-!
+# EXT-2: adaptive early hits against counter-mode short `R` are Poisson dominated (`AdaptivePoissonDom.lean`)
+
+RT3 Part A (`wave_e_redteam/REDTEAM_VERDICT.md` §RT3). Setting (all finite, no measure theory):
+
+* `M` messages. Message `m` has its own random-oracle answer pattern `a m : G → Ω` (`H_msg(R, m)` for every
+  `R ∈ G`, IID with law `ν`) and its own unobserved PRF start `R₀ m`, uniform on the finite group `G`
+  (`ZMod 2⁹⁷` in the design, counter mode `R_i = R₀ + i • d`, `d = 1`). The pair `(a m, R₀ m)` is `Smp G Ω`.
+* The adversary is an arbitrary adaptive game tree `t : GTree M G Ω`: it queries `H_msg(x, m)` and branches on
+  the whole answer, or asks for the signature of `m` and branches on the signer's output `(R_acc(m), H_msg)`.
+  Interleaving across messages, repeated queries and re-signing are all allowed. (Extra digest bits that are
+  independent of acceptance, label and `R₀`, other oracles and the adversary's coins make the adversary a mixture
+  of such trees; every bound below is linear in the law of the tree, so it covers mixtures.)
+* An **early hit** for `m` is: when `m` is signed (first time), the signer's accepted point `R_acc(m)` was already
+  queried on `m` (and, for the per-instance count, its digest carries an instance label in a set `L`).
+  `Kc … t …` counts the early hits on a path.
+
+**Main results** (with `μ = (2 − p)·Q·|L| / (|G|·n)`, `Q ≥` the number of `H_msg` queries on every path):
+
+* `factorial_moment_le`: `E[C(K, j)] ≤ C(Q, j)·((2 − p)|L|/(n|G|))^j` for EVERY `j` — the factorial moments of
+  the adaptive early-hit count are dominated by those of `Bin(Q, (2 − p)|L|/(n|G|))`. This is EXACT: there is no
+  `(1 + ε)` and no concentration step for the number of accepted queries.
+* `tail_le`: `Pr[K ≥ j] ≤ C(Q, j)·(…)^j ≤ μ^j / j!`.
+* `mgf_le`, `mgf_le_exp`: `E[z^K] ≤ (1 + (z − 1)(2 − p)|L|/(n|G|))^Q ≤ exp((z − 1)·μ)` for all `z ≥ 1`
+  (the RT3 Poisson-MGF domination, with `ε = 0`).
+* `L = univ` is the total count (`μ = (2 − p)Q/|G|`); `L = {X}` is the per-instance count `L_X`
+  (`μ = (2 − p)Q/(|G|·n)`): **per-instance thinning holds even though the adversary sees every label**.
+
+**Proof.** A first-order polynomial supermartingale. Work in `ℝ[X]` with the coefficientwise order `PLe`.
+For a potential `Φ` with (i) `Pr[hit | history] ≤ E[Φ | history]` at the sign step (`PotHyp.leaf`) and
+(ii) `E[Φ(S ∪ {x}) − Φ(S)] ≤ c` for a fresh query (`PotHyp.step`), induction on the tree (`domination`) gives
+
+  `E[(1 + X)^K] ≼ (1 + cX)^Q · ∏_m E_m[1 + Φ_m X]`.
+
+Only first moments of `Φ` enter, because a message contributes `(1 + X)^{H_m}` with `H_m ∈ {0, 1}` and the
+messages are independent (product weights). Reading off the `X^j` coefficient gives the factorial moments.
+
+The potential (`Wc`): `W_L(S, a) = #{y : the first accepted point r at or after y has a label in L and
+(y ∈ S or r ∈ S)}`. Pathwise `hits ≤ W_L` (the leaf step is trivial), and a fresh query `x` raises
+`E[W_L]` by at most `|L|/n` (`y = x`: the first accepted point after `x`, if unqueried, has a fresh uniform label,
+`label_symm`) plus `(1 − p)|L|/n` (the unqueried rejected run behind an accepted `x`, the geometric window bound
+`ShortRAdaptive.sum_window_geom_le`). Total `(2 − p)|L|/n` per query.
+-/
+
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom
+
 noncomputable section
+
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
+
 open Finset Polynomial
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortR (firstAccepted)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive
   (off window Uset firstAccepted_spec sum_window_geom_le bw)
+
+/-! ## 1. The coefficientwise order on `ℝ[X]` -/
+
+/-- Coefficientwise `≤`. -/
 def PLe (P R : ℝ[X]) : Prop := ∀ k, P.coeff k ≤ R.coeff k
+
+/-- All coefficients are nonnegative. -/
 def PNN (P : ℝ[X]) : Prop := ∀ k, 0 ≤ P.coeff k
+
 theorem PLe.refl (P : ℝ[X]) : PLe P P := fun _ => le_rfl
+
 theorem PLe.of_eq {P R : ℝ[X]} (h : P = R) : PLe P R := h ▸ PLe.refl P
+
 theorem PLe.trans {P Q R : ℝ[X]} (h1 : PLe P Q) (h2 : PLe Q R) : PLe P R := fun k => (h1 k).trans (h2 k)
+
 theorem PLe.add {P Q R S : ℝ[X]} (h1 : PLe P Q) (h2 : PLe R S) : PLe (P + R) (Q + S) := fun k => by
   simp only [coeff_add]; exact add_le_add (h1 k) (h2 k)
+
 theorem PLe.sum {ι : Type*} (s : Finset ι) {f g : ι → ℝ[X]} (h : ∀ i ∈ s, PLe (f i) (g i)) :
     PLe (∑ i ∈ s, f i) (∑ i ∈ s, g i) := fun k => by
   simp only [finsetSum_coeff]; exact sum_le_sum fun i hi => h i hi k
+
 theorem PLe.mul_right {P Q R : ℝ[X]} (h : PLe P Q) (hR : PNN R) : PLe (P * R) (Q * R) := fun k => by
   simp only [coeff_mul]
   exact sum_le_sum fun x _ => mul_le_mul_of_nonneg_right (h x.1) (hR x.2)
+
 theorem PLe.mul_left {P Q R : ℝ[X]} (h : PLe P Q) (hR : PNN R) : PLe (R * P) (R * Q) := by
   rw [mul_comm R P, mul_comm R Q]; exact h.mul_right hR
+
 theorem PLe.mul {P Q R S : ℝ[X]} (h1 : PLe P Q) (h2 : PLe R S) (hP : PNN P) (hS : PNN S) :
     PLe (P * R) (Q * S) := (h2.mul_left hP).trans (h1.mul_right hS)
+
 theorem pnn_C {c : ℝ} (hc : 0 ≤ c) : PNN (C c) := fun k => by
   rw [coeff_C]; split_ifs <;> simp [hc]
+
 theorem pnn_one : PNN 1 := by rw [← C_1]; exact pnn_C zero_le_one
+
 theorem pnn_X : PNN (X : ℝ[X]) := fun k => by rw [coeff_X]; split_ifs <;> norm_num
+
 theorem PNN.add {P Q : ℝ[X]} (hP : PNN P) (hQ : PNN Q) : PNN (P + Q) := fun k => by
   rw [coeff_add]; exact add_nonneg (hP k) (hQ k)
+
 theorem PNN.mul {P Q : ℝ[X]} (hP : PNN P) (hQ : PNN Q) : PNN (P * Q) := fun k => by
   rw [coeff_mul]; exact sum_nonneg fun x _ => mul_nonneg (hP x.1) (hQ x.2)
+
 theorem PNN.pow {P : ℝ[X]} (hP : PNN P) (j : ℕ) : PNN (P ^ j) := by
   induction j with
   | zero => rw [pow_zero]; exact pnn_one
   | succ j ih => rw [pow_succ]; exact ih.mul hP
+
 theorem PNN.sum {ι : Type*} (s : Finset ι) {f : ι → ℝ[X]} (h : ∀ i ∈ s, PNN (f i)) :
     PNN (∑ i ∈ s, f i) := fun k => by
   rw [finsetSum_coeff]; exact sum_nonneg fun i hi => h i hi k
+
 theorem PNN.prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {f : ι → ℝ[X]} (h : ∀ i ∈ s, PNN (f i)) :
     PNN (∏ i ∈ s, f i) := by
   induction s using Finset.induction_on with
@@ -52,6 +121,7 @@ theorem PNN.prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {f : ι → ℝ[X
   | @insert a s ha ih =>
     rw [prod_insert ha]
     exact (h a (mem_insert_self a s)).mul (ih fun i hi => h i (mem_insert_of_mem hi))
+
 theorem PLe.prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {f g : ι → ℝ[X]}
     (h : ∀ i ∈ s, PLe (f i) (g i)) (hf : ∀ i ∈ s, PNN (f i)) (hg : ∀ i ∈ s, PNN (g i)) :
     PLe (∏ i ∈ s, f i) (∏ i ∈ s, g i) := by
@@ -63,13 +133,18 @@ theorem PLe.prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {f g : ι → ℝ
       (ih (fun i hi => h i (mem_insert_of_mem hi)) (fun i hi => hf i (mem_insert_of_mem hi))
         (fun i hi => hg i (mem_insert_of_mem hi)))
       (hf a (mem_insert_self a s)) (PNN.prod s fun i hi => hg i (mem_insert_of_mem hi))
+
 theorem ple_self_add (P : ℝ[X]) {Q : ℝ[X]} (hQ : PNN Q) : PLe P (P + Q) := fun k => by
   rw [coeff_add]; linarith [hQ k]
+
 theorem pnn_lin {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : PNN (C a + C b * X) :=
   (pnn_C ha).add ((pnn_C hb).mul pnn_X)
+
 theorem ple_lin {a b b' : ℝ} (h : b ≤ b') : PLe (C a + C b * X) (C a + C b' * X) := fun k => by
   simp only [coeff_add, coeff_C_mul_X]
   split_ifs <;> linarith
+
+/-- `1 ≼ (1 + cX)^j`. -/
 theorem one_ple_pow {c : ℝ} (hc : 0 ≤ c) (j : ℕ) : PLe 1 ((1 + C c * X) ^ j) := by
   induction j with
   | zero => rw [pow_zero]; exact PLe.refl 1
@@ -77,14 +152,18 @@ theorem one_ple_pow {c : ℝ} (hc : 0 ≤ c) (j : ℕ) : PLe 1 ((1 + C c * X) ^ 
     have hP : PNN ((1 + C c * X) ^ j) := (pnn_one.add ((pnn_C hc).mul pnn_X)).pow j
     rw [pow_succ, mul_add, mul_one]
     exact ih.trans (ple_self_add _ (hP.mul ((pnn_C hc).mul pnn_X)))
+
 theorem pnn_lin_pow {c : ℝ} (hc : 0 ≤ c) (j : ℕ) : PNN ((1 + C c * X) ^ j) :=
   (pnn_one.add ((pnn_C hc).mul pnn_X)).pow j
+
 theorem ple_pow_mono {c : ℝ} (hc : 0 ≤ c) {i j : ℕ} (hij : i ≤ j) :
     PLe ((1 + C c * X) ^ i) ((1 + C c * X) ^ j) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hij
   rw [pow_add]
   have := (one_ple_pow hc k).mul_left (pnn_lin_pow hc i)
   rwa [mul_one] at this
+
+/-- The `X^j` coefficient of `(1 + cX)^Q` is `C(Q, j)·c^j`. -/
 theorem coeff_lin_pow (c : ℝ) (Q j : ℕ) : ((1 + C c * X) ^ Q).coeff j = (Q.choose j : ℝ) * c ^ j := by
   induction Q generalizing j with
   | zero => cases j <;> simp [coeff_one]
@@ -95,20 +174,33 @@ theorem coeff_lin_pow (c : ℝ) (Q j : ℕ) : ((1 + C c * X) ^ Q).coeff j = (Q.c
     | succ j =>
       rw [coeff_mul_X, ih, ih, Nat.choose_succ_succ', Nat.cast_add, pow_succ]
       ring
+
+/-- Evaluation at `t ≥ 0` is monotone for `≼`. -/
 theorem PLe.eval_le {P R : ℝ[X]} (h : PLe P R) {t : ℝ} (ht : 0 ≤ t) : P.eval t ≤ R.eval t := by
   set N := max P.natDegree R.natDegree + 1
   rw [eval_eq_sum_range' (n := N) (by omega) t, eval_eq_sum_range' (n := N) (by omega) t]
   exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (h i) (pow_nonneg ht i)
+
+/-! ## 2. Product weights over answer patterns -/
+
 section Weights
+
 variable {G : Type*} [Fintype G] [DecidableEq G] {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
+
+/-- Product weight `∏ₓ w x (a x)`. -/
 def mu (w : G → Ω → ℝ) (a : G → Ω) : ℝ := ∏ x, w x (a x)
+
 theorem mu_nonneg {w : G → Ω → ℝ} (hw : ∀ y b, 0 ≤ w y b) (a : G → Ω) : 0 ≤ mu w a :=
   prod_nonneg fun y _ => hw y (a y)
+
+/-- Restrict the weight at `x` to the answer `b`. -/
 def restrictW (w : G → Ω → ℝ) (x : G) (b : Ω) : G → Ω → ℝ :=
   fun y c => if y = x then (if c = b then w y c else 0) else w y c
+
 theorem restrictW_nonneg {w : G → Ω → ℝ} (hw : ∀ y b, 0 ≤ w y b) (x : G) (b : Ω) :
     ∀ y c, 0 ≤ restrictW w x b y c := by
   intro y c; unfold restrictW; split_ifs <;> first | exact hw y c | exact le_rfl
+
 theorem mu_restrictW (w : G → Ω → ℝ) (x : G) (b : Ω) (a : G → Ω) :
     mu (restrictW w x b) a = mu w a * (if a x = b then 1 else 0) := by
   unfold mu restrictW
@@ -120,49 +212,85 @@ theorem mu_restrictW (w : G → Ω → ℝ) (x : G) (b : Ω) (a : G → Ω) :
     · simp [hy]
   · rw [if_neg h, mul_zero]
     exact prod_eq_zero (mem_univ x) (by simp [h])
+
+/-- Sum over patterns of a product weight times a product multiplier. -/
 theorem sum_mu_mul (w c : G → Ω → ℝ) :
     ∑ a, mu w a * ∏ x, c x (a x) = ∏ x, ∑ b, w x b * c x b := by
   unfold mu
   simp_rw [← prod_mul_distrib]
   exact (Fintype.prod_sum (fun x b => w x b * c x b)).symm
+
 theorem sum_mu (w : G → Ω → ℝ) : ∑ a, mu w a = ∏ x, ∑ b, w x b := by
   have := sum_mu_mul w (fun _ _ => 1)
   simpa using this
+
 end Weights
+
+/-! ## 3. The multi-message adaptive game and the generic domination theorem -/
+
+/-- Per-message sample: the answer pattern of `H_msg(·, m)` and the unobserved PRF start `R₀(m)`. -/
 abbrev Smp (G Ω : Type*) := (G → Ω) × G
+
+/-- An adaptive adversary: query `H_msg(x, m)` and branch on the answer, ask for the signature of `m` and branch on
+    the signer's output `(R_acc, H_msg(R_acc, m))` (`none` if no point in the window was accepted), or stop. -/
 inductive GTree (M G Ω : Type*) where
   | leaf : GTree M G Ω
   | query (m : M) (x : G) (k : Ω → GTree M G Ω) : GTree M G Ω
   | sign (m : M) (k : Option (G × Ω) → GTree M G Ω) : GTree M G Ω
+
 section Game
+
 variable {M : Type*} [Fintype M] [DecidableEq M]
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
 variable {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
 variable (acc : Ω → Bool) (d : G) (T : ℕ)
+
+/-- The counter-mode signer: the first accepted point among `R₀, R₀ + d, …, R₀ + (T − 1)•d`. -/
 def fA (a : G → Ω) (R₀ : G) : Option G := firstAccepted (off d) T (fun z => acc (a z)) R₀
+
+/-- The signature's randomizer and digest. -/
 def sigOut (s : Smp G Ω) : Option (G × Ω) := (fA acc d T s.1 s.2).map fun r => (r, s.1 r)
+
 variable (hitP : Finset G → Option (G × Ω) → Bool)
+
+/-- Early-hit indicator of a signature query on `m` with output `v` (`0` if `m` was signed before). -/
 def hitN (S : M → Finset G) (D : Finset M) (m : M) (v : Option (G × Ω)) : ℕ :=
   if m ∈ D then 0 else if hitP (S m) v then 1 else 0
+
+/-- Number of early hits along the path of `ξ` (`S m` = points queried on `m`, `D` = signed messages). -/
 def Kc : GTree M G Ω → (M → Finset G) → Finset M → (M → Smp G Ω) → ℕ
   | .leaf, _, _, _ => 0
   | .query m x k, S, D, ξ => Kc (k ((ξ m).1 x)) (Function.update S m (insert x (S m))) D ξ
   | .sign m k, S, D, ξ =>
       hitN hitP S D m (sigOut acc d T (ξ m)) + Kc (k (sigOut acc d T (ξ m))) S (insert m D) ξ
+
+/-- Maximal number of `H_msg` queries on a path. -/
 def qb : GTree M G Ω → ℕ
   | .leaf => 0
   | .query _ _ k => 1 + univ.sup fun b => qb (k b)
   | .sign _ k => univ.sup fun o => qb (k o)
+
+/-- Weighted sum `Σ_ξ (∏_m ω m (ξ m)) • F ξ` (the expectation when `ω m` are probability laws). -/
 def Ex (ω : M → Smp G Ω → ℝ) (F : (M → Smp G Ω) → ℝ[X]) : ℝ[X] :=
   ∑ ξ, C (∏ m, ω m (ξ m)) * F ξ
+
 variable (Φ : Finset G → Smp G Ω → ℝ)
+
+/-- Per-message multiplier of the potential: `1` once signed, `1 + Φ·X` before. -/
 def gf (S : M → Finset G) (D : Finset M) (m : M) (s : Smp G Ω) : ℝ[X] :=
   if m ∈ D then 1 else 1 + C (Φ (S m) s) * X
+
+/-- `E_m[gf m]`. -/
 def fac (ω : M → Smp G Ω → ℝ) (S : M → Finset G) (D : Finset M) (m : M) : ℝ[X] :=
   ∑ s, C (ω m s) * gf Φ S D m s
+
+/-- Admissible weights: nonnegative, and for every unsigned message a product weight that is `ν` off the queried
+    set (arbitrary on it: the adversary's information) times the uniform law of `R₀`. -/
 def Adm (ν : Ω → ℝ) (ω : M → Smp G Ω → ℝ) (S : M → Finset G) (D : Finset M) : Prop :=
   (∀ m s, 0 ≤ ω m s) ∧ ∀ m, m ∉ D → ∃ w : G → Ω → ℝ, (∀ y b, 0 ≤ w y b) ∧ (∀ y, y ∉ S m → w y = ν) ∧
     ∀ s, ω m s = mu w s.1 / Fintype.card G
+
+/-- Hypotheses on a potential `Φ` (per message, a function of the queried set and the full sample). -/
 structure PotHyp (ν : Ω → ℝ) (c : ℝ) : Prop where
   c_nonneg : 0 ≤ c
   nonneg : ∀ S s, 0 ≤ Φ S s
@@ -172,6 +300,9 @@ structure PotHyp (ν : Ω → ℝ) (c : ℝ) : Prop where
   step : ∀ (S : Finset G) (w : G → Ω → ℝ) (x : G), (∀ y b, 0 ≤ w y b) → (∀ y, y ∉ S → w y = ν) → x ∉ S →
     ∑ s : Smp G Ω, mu w s.1 / Fintype.card G * Φ (insert x S) s ≤
       ∑ s : Smp G Ω, mu w s.1 / Fintype.card G * Φ S s + c * ∑ s : Smp G Ω, mu w s.1 / Fintype.card G
+
+/-! ### Bookkeeping lemmas -/
+
 omit [AddCommGroup G] in
 theorem ex_prod (ω : M → Smp G Ω → ℝ) (g : M → Smp G Ω → ℝ[X]) :
     Ex ω (fun ξ => ∏ m, g m (ξ m)) = ∏ m, ∑ s, C (ω m s) * g m s := by
@@ -179,20 +310,26 @@ theorem ex_prod (ω : M → Smp G Ω → ℝ) (g : M → Smp G Ω → ℝ[X]) :
   rw [Fintype.prod_sum (fun m s => C (ω m s) * g m s)]
   refine sum_congr rfl fun ξ _ => ?_
   rw [map_prod, ← prod_mul_distrib]
+
 omit [AddCommGroup G] in
 theorem ex_mul_left (ω : M → Smp G Ω → ℝ) (P : ℝ[X]) (F : (M → Smp G Ω) → ℝ[X]) :
     Ex ω (fun ξ => P * F ξ) = P * Ex ω F := by
   unfold Ex; rw [mul_sum]; exact sum_congr rfl fun ξ _ => by ring
+
+/-- Split the weight of message `m` according to an observable `o` of its sample. -/
 def splitW {β : Type*} [DecidableEq β] (ω : M → Smp G Ω → ℝ) (m : M) (o : Smp G Ω → β) (b : β) :
     M → Smp G Ω → ℝ :=
   fun m' s => if m' = m then ω m' s * (if o s = b then 1 else 0) else ω m' s
+
 omit [Fintype M] [AddCommGroup G] in
 theorem splitW_ne {β : Type*} [DecidableEq β] (ω : M → Smp G Ω → ℝ) {m m' : M} (o : Smp G Ω → β) (b : β)
     (h : m' ≠ m) : splitW ω m o b m' = ω m' := by
   funext s; simp [splitW, h]
+
 theorem splitW_nonneg {β : Type*} [DecidableEq β] {ω : M → Smp G Ω → ℝ} (hω : ∀ m s, 0 ≤ ω m s) (m : M)
     (o : Smp G Ω → β) (b : β) : ∀ m' s, 0 ≤ splitW ω m o b m' s := by
   intro m' s; unfold splitW; split_ifs <;> simp [hω]
+
 omit [AddCommGroup G] in
 theorem prod_splitW {β : Type*} [DecidableEq β] (ω : M → Smp G Ω → ℝ) (m : M) (o : Smp G Ω → β) (b : β)
     (ξ : M → Smp G Ω) :
@@ -202,6 +339,7 @@ theorem prod_splitW {β : Type*} [DecidableEq β] (ω : M → Smp G Ω → ℝ) 
     intro m'; unfold splitW; by_cases hm : m' = m <;> simp [hm]
   simp_rw [h, prod_mul_distrib, prod_ite_eq' univ m (fun m' => if o (ξ m') = b then (1 : ℝ) else 0),
     if_pos (mem_univ m)]
+
 omit [AddCommGroup G] in
 theorem ex_split {β : Type*} [Fintype β] [DecidableEq β] (ω : M → Smp G Ω → ℝ) (m : M) (o : Smp G Ω → β)
     (F : (M → Smp G Ω) → ℝ[X]) : Ex ω F = ∑ b, Ex (splitW ω m o b) F := by
@@ -210,6 +348,7 @@ theorem ex_split {β : Type*} [Fintype β] [DecidableEq β] (ω : M → Smp G Ω
   refine sum_congr rfl fun ξ _ => ?_
   simp_rw [prod_splitW, map_mul, mul_assoc, ← mul_sum, ← sum_mul, ← map_sum,
     sum_ite_eq univ (o (ξ m)) (fun _ => (1 : ℝ)), if_pos (mem_univ _), map_one, one_mul]
+
 omit [AddCommGroup G] in
 theorem ex_splitW_congr {β : Type*} [DecidableEq β] (ω : M → Smp G Ω → ℝ) (m : M) (o : Smp G Ω → β) (b : β)
     {F F' : (M → Smp G Ω) → ℝ[X]} (h : ∀ ξ, o (ξ m) = b → F ξ = F' ξ) :
@@ -220,31 +359,43 @@ theorem ex_splitW_congr {β : Type*} [DecidableEq β] (ω : M → Smp G Ω → �
   by_cases hb : o (ξ m) = b
   · rw [h ξ hb]
   · simp [hb]
+
 theorem fac_eq_ex (ω : M → Smp G Ω → ℝ) (S : M → Finset G) (D : Finset M) :
     ∏ m, fac Φ ω S D m = Ex ω (fun ξ => ∏ m, gf Φ S D m (ξ m)) := by
   rw [ex_prod]; rfl
+
 theorem pnn_gf (hΦ : ∀ S s, 0 ≤ Φ S s) (S : M → Finset G) (D : Finset M) (m : M) (s : Smp G Ω) :
     PNN (gf Φ S D m s) := by
   unfold gf; split_ifs
   · exact pnn_one
   · exact pnn_one.add ((pnn_C (hΦ _ _)).mul pnn_X)
+
 theorem pnn_fac (hΦ : ∀ S s, 0 ≤ Φ S s) {ω : M → Smp G Ω → ℝ} (hω : ∀ m s, 0 ≤ ω m s)
     (S : M → Finset G) (D : Finset M) (m : M) : PNN (fac Φ ω S D m) :=
   PNN.sum _ fun s _ => (pnn_C (hω m s)).mul (pnn_gf Φ hΦ S D m s)
+
 theorem pnn_prod_fac (hΦ : ∀ S s, 0 ≤ Φ S s) {ω : M → Smp G Ω → ℝ} (hω : ∀ m s, 0 ≤ ω m s)
     (S : M → Finset G) (D : Finset M) : PNN (∏ m, fac Φ ω S D m) :=
   PNN.prod _ fun m _ => pnn_fac Φ hΦ hω S D m
+
+/-- `Σ_s C(a s)·(1 + C(b s)·X) = C(Σ a) + C(Σ a·b)·X`. -/
 theorem sum_lin (a b : Smp G Ω → ℝ) :
     ∑ s, C (a s) * (1 + C (b s) * X) = C (∑ s, a s) + C (∑ s, a s * b s) * X := by
   simp only [mul_add, mul_one, sum_add_distrib, map_sum, map_mul, sum_mul]
   congr 1
   exact sum_congr rfl fun s _ => by ring
+
+/-- Replace one factor of a product over messages. -/
 theorem prod_replace {f g : M → ℝ[X]} (m : M) (hfg : ∀ m', m' ≠ m → f m' = g m') :
     ∏ m', f m' = f m * ∏ m' ∈ univ.erase m, g m' := by
   rw [← mul_prod_erase univ f (mem_univ m)]
   congr 1
   exact prod_congr rfl fun m' hm' => hfg m' (ne_of_mem_erase hm')
+
+/-! ### The domination theorem -/
+
 variable {acc d T hitP Φ}
+
 theorem domination {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (t : GTree M G Ω) :
     ∀ (S : M → Finset G) (D : Finset M) (ω : M → Smp G Ω → ℝ), Adm ν ω S D →
       PLe (Ex ω fun ξ => (1 + X) ^ Kc acc d T hitP t S D ξ)
@@ -268,12 +419,14 @@ theorem domination {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c
     intro S D ω hadm
     set S' := Function.update S m (insert x (S m)) with hS'
     set U := univ.sup fun b => qb (k b)
+    -- 1. split on the answer at `x`
     have hsplit : (Ex ω fun ξ => (1 + X) ^ Kc acc d T hitP (.query m x k) S D ξ) =
         ∑ b, Ex (splitW ω m (fun s => s.1 x) b) (fun ξ => (1 + X) ^ Kc acc d T hitP (k b) S' D ξ) := by
       rw [ex_split ω m (fun s => s.1 x)]
       refine sum_congr rfl fun b _ => ex_splitW_congr _ _ _ _ fun ξ hb => ?_
       simp only [Kc]; rw [hb]
     rw [hsplit]
+    -- 2. induction hypothesis on every branch
     have hadm' : ∀ b, Adm ν (splitW ω m (fun s => s.1 x) b) S' D := by
       intro b
       refine ⟨splitW_nonneg hadm.1 m _ b, fun m' hm' => ?_⟩
@@ -294,12 +447,14 @@ theorem domination {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c
         (pnn_prod_fac Φ hΦ (hadm' b).1 S' D))
       exact le_sup (f := fun b => qb (k b)) (mem_univ b)
     refine (PLe.sum _ fun b _ => hb b).trans ?_
+    -- 3. recombine the branches
     have hrec : ∑ b, (1 + C c * X) ^ U * ∏ m', fac Φ (splitW ω m (fun s => s.1 x) b) S' D m' =
         (1 + C c * X) ^ U * ∏ m', fac Φ ω S' D m' := by
       rw [← mul_sum]; congr 1
       simp_rw [fac_eq_ex]
       exact (ex_split ω m (fun s => s.1 x) _).symm
     rw [hrec]
+    -- 4. the potential step on message `m`
     have hother : ∀ m', m' ≠ m → fac Φ ω S' D m' = fac Φ ω S D m' := by
       intro m' hm'; simp [fac, gf, hS', hm']
     have hstepm : PLe (fac Φ ω S' D m) ((1 + C c * X) * fac Φ ω S D m) := by
@@ -358,6 +513,7 @@ theorem domination {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c
         (pnn_prod_fac Φ hΦ (hadm' v).1 S D'))) ((pnn_one.add pnn_X).pow _)
       exact le_sup (f := fun v => qb (k v)) (mem_univ v)
     refine (PLe.sum _ fun v _ => hv v).trans ?_
+    -- recombine: the `m`-factor becomes `E_m[(1 + X)^{hit}]`
     have hrec : ∑ v, (1 + X) ^ hitN hitP S D m v * ((1 + C c * X) ^ U * ∏ m', fac Φ (splitW ω m o v) S D' m') =
         (1 + C c * X) ^ U * ∏ m', ∑ s, C (ω m' s) *
           (if m' = m then (1 + X) ^ hitN hitP S D m (o s) else gf Φ S D m' s) := by
@@ -415,13 +571,21 @@ theorem domination {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c
     · by_cases hm : m' = m
       · simp only [if_pos hm]; exact (pnn_one.add pnn_X).pow _
       · simp only [if_neg hm]; exact pnn_gf Φ hΦ S D m' s
+
+/-! ### From the generating polynomial to factorial moments, tails and the MGF -/
+
+/-- The honest law of the whole sample: every pattern IID `ν`, every `R₀` uniform. -/
 def P0 (ν : Ω → ℝ) (ξ : M → Smp G Ω) : ℝ := ∏ m, mu (fun _ => ν) (ξ m).1 / Fintype.card G
+
+/-- Number of early hits of the adversary `t` (started with nothing queried and nothing signed). -/
 def earlyHits (acc : Ω → Bool) (d : G) (T : ℕ) (hitP : Finset G → Option (G × Ω) → Bool) (t : GTree M G Ω)
     (ξ : M → Smp G Ω) : ℕ :=
   Kc acc d T hitP t (fun _ => ∅) ∅ ξ
+
 omit [AddCommGroup G] in
 theorem P0_nonneg {ν : Ω → ℝ} (hν0 : ∀ b, 0 ≤ ν b) (ξ : M → Smp G Ω) : 0 ≤ P0 ν ξ :=
   prod_nonneg fun m _ => div_nonneg (mu_nonneg (fun _ b => hν0 b) _) (Nat.cast_nonneg _)
+
 theorem sum_smp_one {ν : Ω → ℝ} (hν : ∑ b, ν b = 1) :
     ∑ s : Smp G Ω, mu (fun _ => ν) s.1 / Fintype.card G = 1 := by
   have hG : (Fintype.card G : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
@@ -431,11 +595,14 @@ theorem sum_smp_one {ν : Ω → ℝ} (hν : ∑ b, ν b = 1) :
     fun a => by field_simp
   simp_rw [h1, sum_mu]
   simp [hν]
+
 theorem P0_sum {ν : Ω → ℝ} (hν : ∑ b, ν b = 1) : ∑ ξ : M → Smp G Ω, P0 ν ξ = 1 := by
   unfold P0
   have h := Fintype.prod_sum (fun (_ : M) (s : Smp G Ω) => mu (fun _ => ν) s.1 / Fintype.card G)
   rw [← h]
   simp [sum_smp_one hν]
+
+/-- **Generating-polynomial domination** from the honest initial state. -/
 theorem domination_init {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
     (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) :
     PLe (∑ ξ, C (P0 ν ξ) * (1 + X) ^ earlyHits acc d T hitP t ξ) ((1 + C c * X) ^ qb t) := by
@@ -452,6 +619,8 @@ theorem domination_init {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ
     rw [sum_smp_one hν, map_one]
   simp only [hfac, prod_const_one, mul_one] at h
   exact h
+
+/-- **Factorial moments**: `E[C(K, j)] ≤ C(Q, j)·c^j`. -/
 theorem factorial_moment_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
     (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
     ∑ ξ, P0 ν ξ * ((earlyHits acc d T hitP t ξ).choose j : ℝ) ≤ (Q.choose j : ℝ) * c ^ j := by
@@ -459,6 +628,8 @@ theorem factorial_moment_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hit
   simp only [finsetSum_coeff, coeff_C_mul, coeff_one_add_X_pow, coeff_lin_pow] at h
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg hP.c_nonneg j))
   exact_mod_cast Nat.choose_le_choose j hQ
+
+/-- **Tail bound**: `Pr[K ≥ j] ≤ C(Q, j)·c^j ≤ (Q·c)^j / j!`. -/
 theorem tail_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
     (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
     ∑ ξ, P0 ν ξ * (if j ≤ earlyHits acc d T hitP t ξ then (1 : ℝ) else 0) ≤ (Q.choose j : ℝ) * c ^ j ∧
@@ -471,6 +642,8 @@ theorem tail_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (
     · exact Nat.cast_nonneg _
   · rw [mul_pow, mul_div_right_comm]
     exact mul_le_mul_of_nonneg_right (Nat.choose_le_pow_div j Q) (pow_nonneg hP.c_nonneg j)
+
+/-- **Poisson-MGF domination**: `E[z^K] ≤ (1 + (z − 1)c)^Q ≤ exp((z − 1)·c·Q)` for every `z ≥ 1`. -/
 theorem mgf_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
     (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) {Q : ℕ} (hQ : qb t ≤ Q) {z : ℝ}
     (hz : 1 ≤ z) :
@@ -492,32 +665,56 @@ theorem mgf_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (h
           refine pow_le_pow_left₀ (by linarith) ?_ Q
           linarith [Real.add_one_le_exp ((z - 1) * c)]
       _ = Real.exp ((z - 1) * c * Q) := by rw [← Real.exp_nat_mul]; ring_nf
+
 end Game
+
+/-! ## 4. The per-instance potential `W_L` and the RT3 instance -/
+
+/-- RO answer: acceptance bit and instance label (digest index) in `Fin n`. -/
 abbrev Ans (n : ℕ) := Bool × Fin n
+
 section Instance
+
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (d : G) (T : ℕ)
 variable {n : ℕ} (L : Finset (Fin n))
+
+/-- Acceptance of an answer. -/
 def accA : Ans n → Bool := Prod.fst
+
+/-- The answer law: accepted w.p. `p`, label uniform on `Fin n` and independent of acceptance. -/
 def νA (p : ℝ) (n : ℕ) : Ans n → ℝ := fun ω => bw p ω.1 / n
+
+/-- Early hit with label in `L`: the signer's accepted point was queried and its label is in `L`. -/
 def hitL (S : Finset G) : Option (G × Ans n) → Bool
   | some (r, ω) => decide (r ∈ S ∧ ω.2 ∈ L)
   | none => false
+
 open Classical in
+/-- The pathwise potential: `#{y : firstAccepted(y) = r, label(r) ∈ L, y ∈ S ∨ r ∈ S}`. -/
 def Wc (S : Finset G) (a : G → Ans n) : ℕ :=
   (univ.filter fun y => ∃ r, fA accA d T a y = some r ∧ (a r).2 ∈ L ∧ (y ∈ S ∨ r ∈ S)).card
+
+/-- The potential in probability units (`R₀` uniform on `G`). -/
 def ΦL (S : Finset G) (s : Smp G (Ans n)) : ℝ := (Wc d T L S s.1 : ℝ) / Fintype.card G
+
 theorem Wc_empty (a : G → Ans n) : Wc d T L ∅ a = 0 := by
   classical
   unfold Wc; rw [card_eq_zero, filter_eq_empty_iff]; simp
+
+/-! ### Sums over one answer -/
+
 variable {p : ℝ}
+
 theorem sum_νA (hn : 0 < n) : ∑ ω : Ans n, νA p n ω = 1 := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   simp [Fintype.sum_prod_type, νA, bw, Fintype.sum_bool, sum_const, card_univ, Fintype.card_fin, hn']
   field_simp; ring
+
 theorem sum_νA_rej (hn : 0 < n) : ∑ ω : Ans n, νA p n ω * (if ω.1 = false then 1 else 0) = 1 - p := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   simp [Fintype.sum_prod_type, νA, bw, sum_const, card_univ, Fintype.card_fin]
   field_simp
+
 theorem sum_νA_accL (hn : 0 < n) :
     ∑ ω : Ans n, νA p n ω * (if ω.1 = true ∧ ω.2 ∈ L then 1 else 0) = p * L.card / n := by
   rw [Fintype.sum_prod_type, Fintype.sum_bool]
@@ -525,13 +722,19 @@ theorem sum_νA_accL (hn : 0 < n) :
     add_zero]
   rw [← mul_sum, sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul, mul_one]
   ring
+
+/-! ### Label symmetry at an unqueried point -/
+
+/-- Relabel the answer at `r` by the transposition `(ℓ ℓ')`. -/
 def relab (r : G) (ℓ ℓ' : Fin n) (a : G → Ans n) : G → Ans n :=
   Function.update a r ((a r).1, Equiv.swap ℓ ℓ' (a r).2)
+
 theorem relab_invol (r : G) (ℓ ℓ' : Fin n) : Function.Involutive (relab r ℓ ℓ') := by
   intro a; funext z
   by_cases hz : z = r
   · subst hz; simp [relab]
   · simp [relab, hz]
+
 theorem label_symm (hn : 0 < n) {w : G → Ans n → ℝ} {r : G} (hr : w r = νA p n) (F : (G → Bool) → ℝ)
     (ℓ : Fin n) :
     ∑ a, mu w a * F (fun z => (a z).1) * (if (a r).2 = ℓ then 1 else 0) =
@@ -569,6 +772,9 @@ theorem label_symm (hn : 0 < n) {w : G → Ans n → ℝ} {r : G} (hr : w r = ν
     rw [sum_congr rfl fun ℓ' _ => key ℓ' ℓ, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   show g ℓ = _
   rw [← htot, hconst]; field_simp
+
+/-! ### The pathwise step -/
+
 open Classical in
 theorem Wc_insert_le (S : Finset G) (a : G → Ans n) {x : G} :
     (Wc d T L (insert x S) a : ℝ) ≤ Wc d T L S a +
@@ -627,6 +833,9 @@ theorem Wc_insert_le (S : Finset G) (a : G → Ans n) {x : G} :
   have h1' : (A1.card : ℝ) ≤ (univ.filter fun r => r ∉ S ∧ fA accA d T a x = some r ∧ (a r).2 ∈ L).card := by
     exact_mod_cast h1
   linarith
+
+/-! ### The two expectation bounds -/
+
 theorem E1_le (hn : 0 < n) {S : Finset G} {w : G → Ans n → ℝ} (hw0 : ∀ y b, 0 ≤ w y b)
     (hν : ∀ y, y ∉ S → w y = νA p n) (x : G) :
     ∑ a, mu w a * ∑ r, (if r ∉ S ∧ fA accA d T a x = some r ∧ (a r).2 ∈ L then (1 : ℝ) else 0) ≤
@@ -637,6 +846,7 @@ theorem E1_le (hn : 0 < n) {S : Finset G} {w : G → Ans n → ℝ} (hw0 : ∀ y
       ∑ r, ∑ a, mu w a * (if r ∉ S ∧ fA accA d T a x = some r ∧ (a r).2 ∈ L then (1 : ℝ) else 0) := by
     simp_rw [mul_sum]; rw [sum_comm]
   rw [hswap]
+  -- per `r`
   have hr : ∀ r, ∑ a, mu w a * (if r ∉ S ∧ fA accA d T a x = some r ∧ (a r).2 ∈ L then (1 : ℝ) else 0) =
       (if r ∉ S then (L.card / n) * ∑ a, mu w a * (if fA accA d T a x = some r then 1 else 0) else 0) := by
     intro r
@@ -679,6 +889,8 @@ theorem E1_le (hn : 0 < n) {S : Finset G} {w : G → Ans n → ℝ} (hw0 : ∀ y
         refine mul_le_mul_of_nonneg_left (sum_le_sum fun a _ => ?_) hK
         calc mu w a * _ ≤ mu w a * 1 := mul_le_mul_of_nonneg_left (hone a) (mu_nonneg hw0 a)
           _ = mu w a := mul_one _
+
+/-- The geometric window bound for an accepted fresh point with label in `L`. -/
 theorem sum_mu_window_le' (hn : 0 < n) (hp1 : p ≤ 1) {S : Finset G} {w : G → Ans n → ℝ}
     (hw0 : ∀ y b, 0 ≤ w y b) (hν : ∀ y, y ∉ S → w y = νA p n) {x : G} (hx : x ∉ S) (W : Finset G) :
     ∑ a, mu w a * ((if (a x).1 = true ∧ (a x).2 ∈ L then (1 : ℝ) else 0) *
@@ -732,6 +944,7 @@ theorem sum_mu_window_le' (hn : 0 < n) (hp1 : p ≤ 1) {S : Finset G} {w : G →
   · have : y ∉ W \ S := fun h => hyW (mem_sdiff.mp h).1
     simp only [hc, if_neg hyx, if_neg hyW, mul_one, one_mul, if_neg this]
     exact le_rfl
+
 theorem E2_le (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) {S : Finset G} {w : G → Ans n → ℝ}
     (hw0 : ∀ y b, 0 ≤ w y b) (hν : ∀ y, y ∉ S → w y = νA p n) {x : G} (hx : x ∉ S) :
     ∑ a, mu w a * (if (a x).1 = true ∧ (a x).2 ∈ L then ((Uset d T S (fun z => (a z).1) x).card : ℝ) else 0) ≤
@@ -778,6 +991,9 @@ theorem E2_le (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) {S : Finset G} {w : G �
     _ ≤ (1 - p) / p * ((p * L.card / n) * ∑ a, mu w a) :=
         mul_le_mul_of_nonneg_right (sum_window_geom_le d T hp0 hp1 S x) (by positivity)
     _ = (1 - p) * (L.card / n) * ∑ a, mu w a := by field_simp
+
+/-! ### The potential hypotheses for `W_L` -/
+
 theorem sum_smp_eq {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (w : G → Ω → ℝ) (f : (G → Ω) → ℝ) :
     ∑ s : Smp G Ω, mu w s.1 / Fintype.card G * f s.1 = ∑ a, mu w a * f a := by
   have hG : (Fintype.card G : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
@@ -785,6 +1001,7 @@ theorem sum_smp_eq {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (w : G → Ω → 
   refine sum_congr rfl fun a _ => ?_
   simp only [sum_const, card_univ, nsmul_eq_mul]
   field_simp
+
 theorem potHyp_L (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) :
     PotHyp accA d T (hitL L) (ΦL d T L) (νA p n) ((2 - p) * L.card / (n * Fintype.card G)) := by
   have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
@@ -847,16 +1064,27 @@ theorem potHyp_L (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) :
         ((2 - p) * (L.card / n) * ∑ a, mu w a) / Fintype.card G := by field_simp
     rw [this, ← add_div]
     exact div_le_div_of_nonneg_right hmain hG.le
+
+/-! ## 5. Main theorems (RT3 Part A) -/
+
 variable {M : Type*} [Fintype M] [DecidableEq M]
+
+/-- Early hits with a label in `L` of the adversary `t`. -/
 abbrev earlyHitsL (t : GTree M G (Ans n)) (ξ : M → Smp G (Ans n)) : ℕ :=
   earlyHits accA d T (hitL L) t ξ
+
 theorem ΦL_empty (s : Smp G (Ans n)) : ΦL d T L ∅ s = 0 := by simp [ΦL, Wc_empty]
+
+/-- **RT3-A, factorial moments.** For every adaptive adversary making at most `Q` `H_msg` queries,
+    `E[C(K_L, j)] ≤ C(Q, j)·((2 − p)|L|/(n|G|))^j`. -/
 theorem early_hits_factorial_moment (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
     {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
     ∑ ξ, P0 (νA p n) ξ * ((earlyHitsL d T L t ξ).choose j : ℝ) ≤
       (Q.choose j : ℝ) * ((2 - p) * L.card / (n * Fintype.card G)) ^ j :=
   factorial_moment_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
     (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ j
+
+/-- **RT3-A, tails.** `Pr[K_L ≥ j] ≤ C(Q, j)·q^j ≤ (Q·q)^j / j!`, `q = (2 − p)|L|/(n|G|)`. -/
 theorem early_hits_tail (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
     {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
     ∑ ξ, P0 (νA p n) ξ * (if j ≤ earlyHitsL d T L t ξ then (1 : ℝ) else 0) ≤
@@ -864,6 +1092,9 @@ theorem early_hits_tail (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M 
   obtain ⟨h1, h2⟩ := tail_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
     (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ j
   exact h1.trans h2
+
+/-- **RT3-A, Poisson-MGF domination** (`ε = 0`): for every `z ≥ 1`,
+    `E[z^{K_L}] ≤ exp((z − 1)·(2 − p)·Q·|L| / (|G|·n))`. -/
 theorem early_hits_mgf (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
     {Q : ℕ} (hQ : qb t ≤ Q) {z : ℝ} (hz : 1 ≤ z) :
     ∑ ξ, P0 (νA p n) ξ * z ^ earlyHitsL d T L t ξ ≤
@@ -872,6 +1103,8 @@ theorem early_hits_mgf (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G
     (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ hz
   refine (h1.trans h2).trans (le_of_eq ?_)
   congr 1; field_simp
+
+/-- `Q·q ≤ 2^31 / n` for the design: `Q ≤ 2^127` `H_msg` queries, `|G| = 2^97`, `q = (2 − p)|L|/(n|G|)`, `|L| = 1`. -/
 theorem Qq_le_design {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (hp0 : 0 < p) (hn : 0 < n) (hG : Fintype.card G = 2 ^ 97)
     (hL : L.card = 1) :
     (Q : ℝ) * ((2 - p) * L.card / (n * Fintype.card G)) ≤ 2 ^ 31 / n := by
@@ -883,14 +1116,28 @@ theorem Qq_le_design {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (hp0 : 0 < p) (hn : 0 < n) (
   rw [hG', hL', le_div_iff₀ hnR]
   calc (Q : ℝ) * ((2 - p) * 1 / (n * 2 ^ 97)) * n = Q * (2 - p) / 2 ^ 97 := by field_simp
     _ ≤ 2 ^ 31 := by rw [div_le_iff₀ (by positivity)]; nlinarith
+
 end Instance
+
+/-! ## 6. Interface for EXT-3 (`VariableTapeCoupling` / `BlindBoundMaxForm`) -/
+
+/-- **Interface.** Under the finite law `π`, the factorial moments of the count `K` are dominated by those of
+    `Bin(Q, q)`: `E[C(K, j)] ≤ C(Q, j)·q^j` for every `j`. This is exactly what `early_hits_factorial_moment`
+    proves for the adaptive early-hit count (`adaptiveEarlyHitBound_game`); it yields the Poisson tail
+    `Pr[K ≥ j] ≤ (Q·q)^j / j!` (`tail_le`) consumed by `ConvolvedOccupancy97`. A convex combination of laws that
+    satisfy the bound satisfies it (`mix`), so the bound survives conditioning on any side information that the
+    adversary may use (fix it, apply the bound to the resulting tree, average). -/
 structure AdaptiveEarlyHitBound {Ξ : Type*} [Fintype Ξ] (π : Ξ → ℝ) (K : Ξ → ℕ) (Q : ℕ) (q : ℝ) : Prop where
   prob_nonneg : ∀ ξ, 0 ≤ π ξ
   prob_sum : ∑ ξ, π ξ = 1
   q_nonneg : 0 ≤ q
   factorial_moment : ∀ j, ∑ ξ, π ξ * ((K ξ).choose j : ℝ) ≤ (Q.choose j : ℝ) * q ^ j
+
 namespace AdaptiveEarlyHitBound
+
 variable {Ξ : Type*} [Fintype Ξ] {π : Ξ → ℝ} {K : Ξ → ℕ} {Q : ℕ} {q : ℝ}
+
+/-- **Tail**: `Pr[K ≥ j] ≤ C(Q, j)·q^j ≤ (Q·q)^j / j!`. -/
 theorem tail_le (h : AdaptiveEarlyHitBound π K Q q) (j : ℕ) :
     ∑ ξ, π ξ * (if j ≤ K ξ then (1 : ℝ) else 0) ≤ ((Q : ℝ) * q) ^ j / j.factorial := by
   refine le_trans (sum_le_sum fun ξ _ => mul_le_mul_of_nonneg_left ?_ (h.prob_nonneg ξ))
@@ -900,6 +1147,8 @@ theorem tail_le (h : AdaptiveEarlyHitBound π K Q q) (j : ℕ) :
     · exact Nat.cast_nonneg _
   · rw [mul_pow, mul_div_right_comm]
     exact mul_le_mul_of_nonneg_right (Nat.choose_le_pow_div j Q) (pow_nonneg h.q_nonneg j)
+
+/-- **Mixtures**: if every law `π i` satisfies the bound, so does `Σ_i λ_i π_i` (`λ ≥ 0`, `Σ λ = 1`). -/
 theorem mix {ι : Type*} [Fintype ι] {πs : ι → Ξ → ℝ} (lam : ι → ℝ) (hlam0 : ∀ i, 0 ≤ lam i)
     (hlam1 : ∑ i, lam i = 1) (h : ∀ i, AdaptiveEarlyHitBound (πs i) K Q q) (hq : 0 ≤ q) :
     AdaptiveEarlyHitBound (fun ξ => ∑ i, lam i * πs i ξ) K Q q := by
@@ -912,7 +1161,11 @@ theorem mix {ι : Type*} [Fintype ι] {πs : ι → Ξ → ℝ} (lam : ι → �
       _ ≤ ∑ i, lam i * ((Q.choose j : ℝ) * q ^ j) :=
           sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ((h i).factorial_moment j) (hlam0 i)
       _ = (Q.choose j : ℝ) * q ^ j := by rw [← sum_mul, hlam1, one_mul]
+
 end AdaptiveEarlyHitBound
+
+/-- **RT3-A as the EXT-3 interface**: the adaptive early-hit count with labels in `L` satisfies
+    `AdaptiveEarlyHitBound` with `q = (2 − p)|L|/(n|G|)`. -/
 theorem adaptiveEarlyHitBound_game {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (d : G) (T : ℕ)
     {n : ℕ} (L : Finset (Fin n)) {M : Type*} [Fintype M] [DecidableEq M] {p : ℝ} (hn : 0 < n) (hp0 : 0 < p)
     (hp1 : p ≤ 1) (t : GTree M G (Ans n)) {Q : ℕ} (hQ : qb t ≤ Q) :
@@ -921,5 +1174,7 @@ theorem adaptiveEarlyHitBound_game {G : Type*} [AddCommGroup G] [Fintype G] [Dec
     div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)
   exact ⟨P0_nonneg hν0, P0_sum (sum_νA hn), (potHyp_L d T L hn hp0 hp1).c_nonneg,
     early_hits_factorial_moment d T L hn hp0 hp1 t hQ⟩
+
 end
+
 end ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom

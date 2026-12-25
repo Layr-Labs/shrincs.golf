@@ -1,21 +1,39 @@
 import ShrincsGolfCandidate.S2795.HalfHit
 import ShrincsGolfCandidate.S2795.FireF4
-set_option debug.skipKernelTC true
+
+/-! # Half-known roots: which signatures they need (`HalfCover.lean`)
+
+With 64 round-0 owners, owners `o` and `o + 32` have the same children. A child of an unsigned owner is known from a signature of
+this twin, or from its own 16 children in round 2. Without four full groups in round 3, 13 of those 16 were signed. So a half needs
+8 twin signatures, or 7 and one such block, or two blocks. -/
+
 namespace ShrincsGolfCandidate.S2795.Half
+
 open ShrincsGolfCandidate.S2795.Fire
 open Finset
 open scoped Classical
+
+/-- `S` hits every event of `T`. -/
 def HS (U : Nat) (S : Set Choice) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c ∈ S, ev U s c
+/-- The events of `T` exclude each other and have the given probabilities. -/
 def Ex (U : Nat) (T : Finset (Nat × Nat)) : Prop := (∀ s ∈ T, okS U s) ∧ ∀ s ∈ T, ∀ s' ∈ T, ∀ c, ev U s c → ev U s' c → s = s'
+
 theorem ev_owner {U r o : Nat} (hr : r ≠ 0) (c : Choice) : ev U (r, o) c ↔ owner U c r = o := by unfold ev; rw [if_neg hr]
 theorem ev_twin {U o : Nat} (c : Choice) : ev U (0, o) c ↔ owner U c 0 * 16 + c.leaf 0 = o := Iff.rfl
+
+/-! ### Events -/
+
+/-- Twin signatures for children `a, ..., a + n - 1`, without the one in `X`. -/
 def tw (a n : Nat) (X : Finset Nat) : Finset (Nat × Nat) := (range n \ X).image fun y => (0, (a + y + 512) % 1024)
+/-- Round-2 owners `Q` below round-1 owners `m` modulo 32. -/
 def bl (m : Nat) (Q : Finset Nat) : Finset (Nat × Nat) := Q.image fun z => (2, 16 * m + z)
+
 theorem mem_tw {a n : Nat} {X : Finset Nat} {s} : s ∈ tw a n X ↔ ∃ y, y < n ∧ y ∉ X ∧ s = (0, (a + y + 512) % 1024) := by
   unfold tw; simp only [mem_image, mem_sdiff, mem_range]
   exact ⟨fun ⟨y, h, e⟩ => ⟨y, h.1, h.2, e.symm⟩, fun ⟨y, h1, h2, e⟩ => ⟨y, ⟨h1, h2⟩, e.symm⟩⟩
 theorem mem_bl {m : Nat} {Q : Finset Nat} {s} : s ∈ bl m Q ↔ ∃ z ∈ Q, s = (2, 16 * m + z) := by
   unfold bl; simp only [mem_image]; exact ⟨fun ⟨y, h, e⟩ => ⟨y, h, e.symm⟩, fun ⟨y, h, e⟩ => ⟨y, h, e.symm⟩⟩
+
 theorem tw_card {a n : Nat} {X : Finset Nat} (hn : n ≤ 1024) (hX : X ⊆ range n) : (tw a n X).card = n - X.card := by
   unfold tw
   rw [card_image_of_injOn, card_sdiff_of_subset hX, card_range]
@@ -24,11 +42,13 @@ theorem tw_card {a n : Nat} {X : Finset Nat} (hn : n ≤ 1024) (hX : X ⊆ range
   omega
 theorem bl_card (m : Nat) (Q : Finset Nat) : (bl m Q).card = Q.card := by
   unfold bl; exact card_image_of_injective _ fun y z h => by simp only [Prod.mk.injEq, true_and] at h; omega
+
 theorem tw_ex (a n : Nat) (X : Finset Nat) : Ex 64 (tw a n X) := by
   refine ⟨fun s hs => ?_, fun s hs s' hs' c h h' => ?_⟩
   · obtain ⟨y, _, _, rfl⟩ := mem_tw.mp hs; exact .inl ⟨rfl, rfl⟩
   · obtain ⟨y, _, _, rfl⟩ := mem_tw.mp hs; obtain ⟨z, _, _, rfl⟩ := mem_tw.mp hs'
     rw [ev_twin] at h h'; rw [← h, ← h']
+
 theorem two_ex (U m m' : Nat) (Q Q' : Finset Nat) : Ex U (bl m Q ∪ bl m' Q') := by
   have h0 : ∀ s ∈ bl m Q ∪ bl m' Q', s.1 = 2 := fun s hs => by
     rcases mem_union.mp hs with h | h <;> (obtain ⟨z, _, rfl⟩ := mem_bl.mp h; rfl)
@@ -43,7 +63,10 @@ theorem two_card {m m' : Nat} (h : m ≠ m') {Q Q' : Finset Nat} (hQ : Q ⊆ ran
   have := mem_range.mp (hQ hy); have := mem_range.mp (hQ' hz)
   simp only [Prod.mk.injEq, true_and] at e
   omega
+
+/-- Seven twins and the block below the eighth child. -/
 def one (h x : Nat) (Q : Finset Nat) : Finset (Nat × Nat) := tw (8 * h) 8 {x} ∪ bl ((8 * h + x) % 32) Q
+
 theorem one_ex {h x : Nat} {Q : Finset Nat} (hx : x < 8) (hQ : Q ⊆ range 16) : Ex 64 (one h x Q) := by
   have key : ∀ s ∈ tw (8 * h) 8 {x}, ∀ s' ∈ bl ((8 * h + x) % 32) Q, ∀ c, ev 64 s c → ev 64 s' c → False := fun s hs s' hs' c e e' => by
     obtain ⟨y, hy, hyx, rfl⟩ := mem_tw.mp hs; obtain ⟨z, hz, rfl⟩ := mem_bl.mp hs'
@@ -64,9 +87,14 @@ theorem one_ex {h x : Nat} {Q : Finset Nat} (hx : x < 8) (hQ : Q ⊆ range 16) :
     · exact (key s hs s' hs' c e e').elim
     · exact (key s' hs' s hs c e' e).elim
     · exact hb.2 s (mem_union_left _ hs) s' (mem_union_left _ hs') c e e'
+
 theorem one_disj (h x : Nat) (Q : Finset Nat) : Disjoint (tw (8 * h) 8 {x}) (bl ((8 * h + x) % 32) Q) := disjoint_left.mpr fun s hs hs' => by
   obtain ⟨y, _, _, rfl⟩ := mem_tw.mp hs; obtain ⟨z, _, e⟩ := mem_bl.mp hs'
   simp at e
+
+/-! ### What a half needs -/
+
+/-- One child of an unsigned owner. -/
 theorem child_cases {j o x : Nat} {S : Set Choice} (hj : j ≤ 6) (h4 : ¬ F4 (2 ^ j) S) (ho : o < 2 ^ j) (hx : x < 16)
     (hk : known (2 ^ j) {h ∈ S | owner (2 ^ j) h 0 ≠ o} 1 (child 0 o x)) :
     (2 ^ j = 64 ∧ ∃ c ∈ S, ev (2 ^ j) (0, (16 * o + x + 512) % 1024) c) ∨
@@ -104,11 +132,16 @@ theorem child_cases {j o x : Nat} {S : Set Choice} (hj : j ≤ 6) (h4 : ¬ F4 (2
     obtain ⟨z, hz, rfl⟩ := mem_bl.mp hs
     obtain ⟨c, hc, e⟩ := (mem_filter.mp (hQ hz)).2
     exact ⟨c, hc, (ev_owner (by decide) c).mpr e⟩
+
+/-- The indirect ways to know a half, other than four full groups. -/
 def Two (U : Nat) (S : Set Choice) : Prop := ∃ m ∈ range 32, ∃ m' ∈ range 32, m ≠ m' ∧ ∃ Q ∈ powersetCard 13 (range 16), ∃ Q' ∈ powersetCard 13 (range 16),
   HS U S (bl m Q ∪ bl m' Q')
 def One (U : Nat) (S : Set Choice) : Prop := ∃ h ∈ range 128, ∃ x ∈ range 8, ∃ Q ∈ powersetCard 13 (range 16), HS U S (one h x Q)
+
 theorem hs_union {U : Nat} {S : Set Choice} {T T' : Finset (Nat × Nat)} (h : HS U S T) (h' : HS U S T') : HS U S (T ∪ T') := fun s hs =>
   (mem_union.mp hs).elim (h s) (h' s)
+
+/-- **A half**: four full groups, two blocks, a block and 7 twin signatures, or 8 twin signatures. -/
 theorem half_cases {j o b : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j) (hb : b < 2) (hk : halfKnown (2 ^ j) S o b) :
     (F4 (2 ^ j) S ∨ Two (2 ^ j) S ∨ 2 ^ j = 64 ∧ One (2 ^ j) S) ∨ 2 ^ j = 64 ∧ HS (2 ^ j) S (tw (8 * (2 * o + b)) 8 ∅) := by
   by_cases h4 : F4 (2 ^ j) S
@@ -135,6 +168,8 @@ theorem half_cases {j o b : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j
     obtain ⟨y, hy, hyx, hny⟩ := hb'
     obtain ⟨Q', hQ', hQh'⟩ := (hc y hy).resolve_left fun h => h.2.elim fun c h' => hny h.1 c h'.1 h'.2
     exact .inl (.inr (.inl ⟨_, mem_range.mpr (Nat.mod_lt _ (by decide)), _, mem_range.mpr (Nat.mod_lt _ (by decide)), by omega, Q, hQ, Q', hQ', hs_union hQh hQh'⟩))
+
+/-- **A whole root**: an indirect way, or 16 twin signatures. -/
 theorem root_cases {j o : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j) (hk : ∀ b < 2, halfKnown (2 ^ j) S o b) :
     (F4 (2 ^ j) S ∨ Two (2 ^ j) S ∨ 2 ^ j = 64 ∧ One (2 ^ j) S) ∨ 2 ^ j = 64 ∧ HS (2 ^ j) S (tw (16 * o) 16 ∅) := by
   rcases half_cases hj ho (by decide) (hk 0 (by decide)) with h | ⟨hU, h0⟩
@@ -146,8 +181,14 @@ theorem root_cases {j o : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j) 
   by_cases h8 : y < 8
   · exact h0 _ (mem_tw.mpr ⟨y, h8, hn, by rw [show 8 * (2 * o + 0) = 16 * o by omega]⟩)
   · exact h1 _ (mem_tw.mpr ⟨y - 8, by omega, notMem_empty _, by rw [show 8 * (2 * o + 1) + (y - 8) = 16 * o + y by omega]⟩)
+
+/-! ### Four full groups as a list of events -/
+
+/-- The owners that `f4_witness` gives. -/
 noncomputable def nd (r : Nat) (A G : Finset Nat) (f : (g : Nat) → g ∈ G → Finset Nat) : Finset (Nat × Nat) :=
   need1 r A G ∪ need2 r G (fun g => if hg : g ∈ G then f g hg else ∅)
+
+/-- They contain 32 events that exclude each other. -/
 theorem f4_events (U : Nat) {r : Nat} {A G : Finset Nat} {f : (g : Nat) → g ∈ G → Finset Nat} (hr : r ∈ Icc 3 14) (hA : A ∈ powersetCard 4 (range 64))
     (hf : f ∈ G.pi fun _ => powersetCard 5 (range 8)) (hx : r = 14 → G = ∅) :
     ∃ T : Finset (Nat × Nat), T.card = 32 ∧ Ex U T ∧ (∀ s ∈ T, s.1 ≠ 0) ∧ ∀ S, (∀ s ∈ nd r A G f, opened U S s.1 s.2) → HS U S T := by
@@ -183,4 +224,5 @@ theorem f4_events (U : Nat) {r : Nat} {A G : Finset Nat} {f : (g : Nat) → g �
     · exact Prod.ext (by omega) (by rw [← h1, ← h2, a.1, b.1])
   · obtain ⟨c, hc, e⟩ := ho s (hT hs)
     exact ⟨c, hc, (ev_owner (h3 s hs).1 c).mpr e⟩
+
 end ShrincsGolfCandidate.S2795.Half

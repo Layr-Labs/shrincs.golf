@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKVa
-set_option debug.skipKernelTC true
+/-! # The literals of round 1 hold the local tables (`PairKVb.lean`) -/
 namespace P512V
 open Finset P512S P512P P512K
 open P512G (rd P64 Q40 t3 t4 get tab mp get_tab)
@@ -19,6 +19,7 @@ theorem rd_mn (P : ℕ) (T : T2) (a b k : ℕ) : rd 8 P T (min a 8) (a + b - min
   · rw [min_eq_left h.le, if_pos h, if_pos h, Nat.add_sub_cancel_left]
   · rw [min_eq_right (by omega), if_neg (lt_irrefl 8), if_neg h, show 8 + (a + b - 8) = a + b by omega]
 theorem rd_8 (P : ℕ) (T : T2) {a : ℕ} (h : 8 ≤ a) (b k : ℕ) : rd 8 P T a b k = get 0 (get [] T 8) (a + b) / P ^ k % P := by unfold rd; rw [if_neg (by omega)]
+/-! ### One leaf -/
 theorem r3_ok (T : T2) : Rw1 (r3 T) (t3 8 T) := fun a b h => by
   refine ⟨fun x => rd 8 P64 T a b x, ?_, fun x _ => ⟨rd_le _ _ _ _ _, (t3_s _ _ _ _ _).1, (t3_s _ _ _ _ _).2.le⟩⟩
   unfold r3
@@ -26,6 +27,7 @@ theorem r3_ok (T : T2) : Rw1 (r3 T) (t3 8 T) := fun a b h => by
   nrm
   rw [show min a 8 + (a + b - min a 8) = a + b by omega]
   simp only [rd_mn]
+/-! ### Two leaves -/
 theorem r4_row (Ts : List (ℕ × T2)) {a b : ℕ} (h : a + b ≤ 28) : get 0 (get [] (r4 Ts) (min a 8)) (a + b - min a 8) = P512K.pk B7 (mp (fun t => (Ts.map fun s => s.1 * rd 8 P64 s.2 a b (29 * t.1 + t.2)).sum) (ix (a + b))) := by
   unfold r4
   rw [get_tab _ _ (by omega), get_tab _ _ (by nrm; omega)]
@@ -39,6 +41,7 @@ theorem r4_1 (T : T2) : Rw2 (2 ^ 64) (r4 [(1, T)]) (t4 8 T) := fun a b h => by
   refine ⟨_, r4_row _ h, fun x z _ => ?_⟩
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, one_mul, add_zero]
   exact ⟨rd_le _ _ _ _ _, (t4_s _ _ _ _ _ _).1, (t4_s _ _ _ _ _ _).2.le⟩
+/-- The 14 leaves in six classes. -/
 theorem s14 {M : Type*} [AddCommMonoid M] (G : T2 → M) (u4 u2 u1 u12 u10 u9 : T2) : ∑ e ∈ E14, G (P512G.pk [(4, u4), (2, u2), (1, u1), (12, u12), (10, u10), (9, u9)] (P512G.rA e)) =
     4 • G u4 + (2 • G u2 + (1 • G u1 + (4 • G u12 + (2 • G u10 + 1 • G u9)))) := by
   rw [show E14 = {1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15} by decide]
@@ -65,6 +68,7 @@ theorem gd14 {K4 K2 K1 K12 K10 K9 : T2} (u4 u2 u1 u12 u10 u9 : T2) (h : K4 = r3 
     simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, nsmul_eq_mul]
   · repeat' constructor
     all_goals exact r3_ok _
+/-! ### Two owners -/
 theorem jI_s (T : P512K.T3) (Tb : T2) (a a' c x : ℕ) : jI T Tb a a' c x ≤ 2 ^ 64 ∧ 0 ≤ P512G.jT 8 29 T Tb a a' c x ∧ P512G.jT 8 29 T Tb a a' c x * 2 ^ 40 = jI T Tb a a' c x := by
   unfold jI P512G.jT
   split_ifs
@@ -88,6 +92,7 @@ theorem rJ_ok (T : P512K.T3) (Tb : T2) {a a' c : ℕ} (h : a + a' + c ≤ 28) : 
   nrm
   rw [show min a 8 + min a' 8 + (a + a' + c - min a 8 - min a' 8) = a + a' + c by omega]
   simp only [jI_mn T Tb _ h]
+/-! ### Round 2 -/
 theorem get_nth {α : Type} (d : α) (l : List α) (i : ℕ) : get d l i = nth d l i := rfl
 theorem rK_ok (KT : P512K.T3) {a b x : ℕ} (h : a + b ≤ 28) (hx : x ≤ a + b) : k1Q KT a b x = rd3 (rK KT) a b x / 2 ^ 40 := by
   rw [rd3_eq, rw3]
@@ -100,4 +105,19 @@ theorem rK_ok (KT : P512K.T3) {a b x : ℕ} (h : a + b ≤ 28) (hx : x ≤ a + b
   rw [sum_div]
   refine sum_congr rfl fun y _ => ?_
   rw [add_zero]; norm_cast
+/-- **The literals of round 1.** -/
+theorem lc_ok : LcOk Lcr where
+  kO := by change Rw1 KOr _; rw [← KOr_eq]; exact r3_ok _
+  kV := by change Rw1 KVr _; rw [← KVr_eq]; exact r3_ok _
+  kH := gd14 _ _ _ _ _ _ ⟨KHr4_eq.symm, KHr2_eq.symm, KHr1_eq.symm, KHr12_eq.symm, KHr10_eq.symm, KHr9_eq.symm⟩
+  kD := gd14 _ _ _ _ _ _ ⟨KDr4_eq.symm, KDr2_eq.symm, KDr1_eq.symm, KDr12_eq.symm, KDr10_eq.symm, KDr9_eq.symm⟩
+  j a a' c h := by
+    change ∃ f : ℕ → ℕ, get 0 (get [] (get [] Jr _) _) _ = _ ∧ _
+    rw [← Jr_eq]
+    exact ⟨_, rJ_ok _ _ h, fun x _ => ⟨(jI_s _ _ _ _ _ _).1, (jI_s _ _ _ _ _ _).2.1, (jI_s _ _ _ _ _ _).2.2.le⟩⟩
+  t := by change Rw2 _ T14r _; rw [← T14r_eq]; exact r4_14 _ _ _ _ _ _
+  t8 := by change Rw2 _ T8r _; rw [← T8r_eq]; exact r4_1 _
+  s := by change Rw2 _ S14r _; rw [← S14r_eq]; exact r4_14 _ _ _ _ _ _
+  s8 := by change Rw2 _ S8r _; rw [← S8r_eq]; exact r4_1 _
+  k1 a b x h hx := by change _ ≤ (rd3 K1r a b x : ℚ) / _; rw [← K1r_eq]; exact (rK_ok _ h hx).le
 end P512V

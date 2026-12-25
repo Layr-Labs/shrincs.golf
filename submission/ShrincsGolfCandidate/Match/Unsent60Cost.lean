@@ -1,224 +1,199 @@
--- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
+import ShrincsGolfCandidate.Match.Next60Num
+import ShrincsGolfCandidate.Match.UnsentTab60
 import ShrincsGolfCandidate.Match.UnsentTab2
-set_option debug.skipKernelTC true
+import ShrincsGolfCandidate.Match.UnsentBudGen
+import ShrincsGolfCandidate.Match.UnsentLeakNum
+import ShrincsGolfCandidate.Match.CostSearch
+
+/-!
+# The search costs `X` and `XK` of the 2,760 sheet hold (`Unsent60Cost.lean`)
+
+Not used by the 2,762 entry. A search runs on any tree `t` with the lists of `Next60.tr i`.
+* `joint60`: trees 0 to 2 and the few-time tops (4 to 6), offered pairs too: `E[z^calls] ≤ Sr * z^(nodes + X i - 1)`. `ask60`: with the second hash of the accepted pair, `Sr * z^(nodes + X i)`, as in `rows`.
+* `top60`, `key60`: the top tree at the signing and at the keygen rate, `z^(nodes + X 3)` and `z^(nodes + XK)`.
+* `hard60`: no search with offers makes more calls than its hard cap in `rows`.
+* `hardAsk60`: with the second hash, row 8 (`HB 3 + mF + 1`) and rows 9 to 11.
+The kernel checks on the sheet's trees (`pays`, `pays3`, `fit*`, `row60`, `hc_rows`) are in `UnsentTab60.lean`, the tables in `Unsent60Tab1.lean` and `Unsent60Tab2.lean`.
+-/
+
+set_option maxRecDepth 100000
+
 namespace Next60.Cost
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Finset
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer
-open ShrincsGolfCandidate.S2769.BudU ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.BudU60
-open ShrincsGolfCandidate.S2795.Budgets
-open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
-open ShrincsGolfCandidate.S2795.Scheme (hQuery compBlocks compBlocks_bind compBlocks_pure compBlocks_hQuery)
+
+open ShrincsGolf OracleComp OracleSpec Finset
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer ShrincsGolfCandidate.S2769.BudU ShrincsGolfCandidate.S2769.Bud
+open ShrincsGolfCandidate.S2795.Budgets (zSign one_le_zSign V V_pure V_bind_le V_of_compBlocks_le RCache)
+open ShrincsGolfCandidate.S2795.Scheme (compBlocks compBlocks_bind compBlocks_pure compBlocks_hQuery)
 open ShrincsGolfCandidate.S2795.Red (asked)
-open ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.Match (Shp errF errG BalAt Mo MoU MoU_eq geo)
-open ShrincsGolfCandidate.Match.Cost (S S_pos pwL pwL_le)
+open ShrincsGolfCandidate.Match (Shp errF errG BalAt Mo MoU MoU_rt errG_nn)
+open ShrincsGolfCandidate.Match.Cost
 open scoped BigOperators ENNReal
-open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
-open Match2769.Offers (listErr search valid)
-theorem roots : ∀ i < 3, ∃ b l r, htShape i = .join b (mT i) l r := by
-  intro i hi
-  interval_cases i <;> exact ⟨_,_,_,rfl⟩
-theorem rare {l : Nat} (hl : l < 3) :
-    bound * errG (1/2^126) (shp (htShape l)) * zr ^ hc60 l ≤ (reserveN l : ℝ) / S := by
-  have he := row_errG l (by omega)
-  rw [search,if_pos (by omega)] at he
-  have hb : 0 ≤ bound := by norm_num [bound]
-  have hz := zero_le_one.trans zr_one
-  exact (mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left he hb).trans
-    (le_add_of_nonneg_right (by positivity))) (pow_nonneg hz _)).trans (rare_guard (by omega) (by omega))
-theorem up_inj {l : Nat} (hl : l < 3) (p : HTPos) (ends : List (List Node)) :
-    AskInjAt (upOf p l ends) (htShape l) (htHeight l) 0 := by
-  obtain ⟨inj, fits⟩ := ask_ht l _ (by omega) (tree_lt l p) ends
-  have root : ∀ i n, At (htShape l) (htHeight l) 0 (htHeight l) i n → i = 0 ∧ n = 0 := by
-    intro i n atn
-    have e := (At.anc fits atn).2
-    simp only [Nat.sub_self, pow_zero, Nat.div_one] at e
-    have hh : 1 < htHeight l := by unfold htHeight; split <;> decide
-    exact ⟨e, (okb_sound (ok_ht l (by omega)).1).2.2.2 _ _ _ _ atn |>.2.2 hh⟩
-  have tags (k i n a b) := tag_TQ (by omega : l < 4) (tq_ask (by omega) (tree_lt l p) ends k i n a b)
-  intro j j' i i' n n' a a' b b' t t' e
-  simp only [upOf, upCtx] at e
-  split_ifs at e with h h'
-  · subst j j'
-    have h1 := root _ _ t
-    have h2 := root _ _ t'
-    have h3 := wireHWots_inj (by omega : l+1 < 16) (by omega) (tree_lt (l+1) p) (tree_lt (l+1) p)
-      (leafAt_lt' p (by omega)) (leafAt_lt' p (by omega)) (by decide) (by decide) e
-    exact ⟨rfl,h1.1.trans h2.1.symm,h1.2.trans h2.2.symm,fun _ => h3.2.2.2.2⟩
-  · have := tags j' i' n' a' b'; rw [← e,queryTag_wireHWots] at this; contradiction
-  · have := tags j i n a b; rw [e,queryTag_wireHWots] at this; contradiction
-  · exact inj _ _ _ _ _ _ _ _ _ _ t t' e
-def HTList (l : Nat) : Prop :=
-  geo (BudU.hit (l+1)) (tr l).cap (fun m => zr ^ m * Mo merkleNodeOf rsd zr (tr l) m) ≤ limit l
-theorem joint60 {l : Nat} (hl : l < 3) (num : HTList l) (p : HTPos) (ends : List (List Node))
-    {cr : Nat} (hcr : cr < htCarryT (l+1)) (ch : RCache) (fr : BudU60.OfferFresh (upOf p l ends) ch)
-    {α : Type} (P : OracleComp HashSpec α)
-    (hg : ∀ h, Gd h (upOf p l ends) (htShape l) (htHeight l) 0 →
-      compBlocks h P ≤ compBlocks h (fullU (upOf p l ends) (JudgeAt (l+1) cr) (htShape l) (htHeight l)))
-    (hh : ∀ h, compBlocks h P ≤ hc60 l) :
-    ShrincsGolfCandidate.S2795.Budgets.V zSign P ch ≤ qE (direct l) := by
-  obtain ⟨hf,hw,hb,_⟩ := okb_sound (ok_ht l (by omega)).1
-  have hi' := up_inj hl p ends
-  have hm : MoU merkleNodeOf rsd (JudgeAt (l+1) cr) zr (shp (htShape l)) ≤ limit l := by
-    rw [JudgeAt, MoU_eq _ _ _ (mean_acc (by omega) hcr)]
-    have he : shp (htShape l) = tr l := by rw [tr,if_pos (by omega)]
-    rw [he]; exact num
-  have hr := rare hl
-  refine le_trans ?_ (charge_le (by omega : l < 7) (by omega))
-  rw [zr_eq]
-  have h1 := Bud.one_up (one_ht l (htTree l p.nat) ends) (htHeight l) (l+1) (htTree (l+1) p.nat) (p.leafAt (l+1))
-  have plain : Signer.Plain (upOf p l ends) := fun _ _ _ => rfl
-  obtain ⟨_,a,b,e⟩ := roots l hl
-  rw [e] at hf hw hb hi' hg hm hr
-  exact (V_unsent_of_tail _ plain _ P hi' hf hw bound (by norm_num [bound]) (valid_tail _ hb).2.2 (fun h g =>
-    (hg h g).trans (searchU_lazy h _ plain h1 _ _ hw g)) hh (fresh_at fr.1 _ _) (fun _ => fr.1 ..) zr zr_one).trans
-      (ENNReal.ofReal_le_ofReal (add_le_add hm hr))
-noncomputable def singles : Finset Query :=
-  Finset.univ.image (fun a : Bytes 64 => (⟨0,a⟩ : Query))
-theorem V_clear {α : Type} (P : OracleComp HashSpec α) (ch : RCache)
-    (fresh : OnlyQueries (fun q => ch q = none) P) : ShrincsGolfCandidate.S2795.Budgets.V zSign P ch = ShrincsGolfCandidate.S2795.Budgets.V zSign P ∅ := by
-  have clear : OnlyQueries (fun q => ch q = none) (countBlocks P) := by
-    apply only_fst
-    rw [countBlocks, fst_countWith]
-    exact fresh
-  let Q := footprint (countBlocks P)
-  unfold ShrincsGolfCandidate.S2795.Budgets.V
-  rw [Signer.ev_run _ Q (Finset.Subset.refl _) ch (fun x => zSign ^ x.2),
-      Signer.ev_run _ Q (Finset.Subset.refl _) ∅ (fun x => zSign ^ x.2)]
-  refine congrArg (expectedValue _) (funext fun g => ?_)
-  rw [evalWithAnswerFn_congr_of_onlyQueries clear
-    (h1 := extend Q ch g) (h2 := extend Q ∅ g) (fun q hq => by simp [extend,hq])]
-open Classical in
-noncomputable def guardCharge (p : HTPos) (tops : List (Node × Node)) (ds : List Nat)
-    (cr : Nat) (h : Hash) : Nat :=
-  let c := upF p tops ds
-  let t := ftsShape p.uLog
-  let k := p.uLog + 3
-  if Gd h c t k 0 then compBlocks h (fullU c (PairedVerify.choose0 cr) t k) else hc60 (4+p.sh)
-def FList (s : Nat) : Prop :=
-  ∀ (p : HTPos), p.sh = s → ∀ tops (ds : List Nat), (∀ d, ds.getD d 0 ≤ cap 0 d) →
-    ∀ cr, cr < htCarryT 0 → ∀ Q : Finset Query, singles ⊆ Q →
-    expectedValue (tableDraw Q) (fun g => zSign ^ guardCharge p tops ds cr (extend Q ∅ g)) ≤
-      ENNReal.ofReal (limit (4+s) + (reserveN (4+s) : ℝ) / S)
+
+/-- The signing rate as `zR` (`UnsentBudMain.zr_zR`, without the 2,762 tables). -/
+theorem zr_zR' : zr = zR 3744996 := by rw [zr, zR]; norm_num
+theorem zr_hi : zr * S ≤ (18446798701602677395 : ℕ) := zr_zR' ▸ zS_rate.1
+theorem zr_lo : ((18446798701602677371 : ℕ) : ℝ) ≤ zr * S := zr_zR' ▸ zS_rate.2
+
+theorem F_mon (k : ℕ) : Mon (F k) := by
+  rcases F_tb zr_one zr_hi k with h | h
+  · exact h.1
+  · rw [h]; intro i hi; simp at hi
+
+theorem sq60 : ∀ i < 7, sqU (tr i) ≤ 2 ^ 40 ∧ sqs (tr i) ≤ 2 ^ 40 := by decide +kernel
+
+theorem errG60 {i : ℕ} (hi : i < 7) {e : ℝ} (h : errF (1 / 2 ^ 126) (tr i) ≤ e) : errG (1 / 2 ^ 126) (tr i) ≤ e + 1 / 2 ^ 86 := by
+  have h1 : (sqU (tr i) : ℝ) ≤ 2 ^ 40 := by exact_mod_cast (sq60 i hi).1
+  have h2 : (sqU (tr i) : ℝ) * (1 / 2 ^ 126) ≤ 2 ^ 40 * (1 / 2 ^ 126) := mul_le_mul_of_nonneg_right h1 (by positivity)
+  have e : (2 : ℝ) ^ 40 * (1 / 2 ^ 126) = 1 / 2 ^ 86 := by norm_num
+  linarith [errG_sq (κ := 1 / 2 ^ 126) (by positivity) (tr i)]
+
+theorem zr_half : zr ^ 1048576 ≤ 2 ^ 5 := by
+  rw [zr, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast 2 5]
+  exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+
+
+/-- Short lists and twins, times the most that a search can cost. -/
+theorem rare {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) : errG (1 / 2 ^ 126) (tr i) * zr ^ hc60 i ≤ M / S := by
+  have big : ∀ {e : ℝ}, errF (1 / 2 ^ 126) (tr i) ≤ e → e ≤ 1 / 2 ^ 33 → i < 7 → hc60 i ≤ 2097152 → errG (1 / 2 ^ 126) (tr i) * zr ^ hc60 i ≤ M / S := fun h he h7 hc => by
+    refine (mul_le_mul (errG60 h7 (h.trans he)) ((pow_le_pow_right₀ zr_one hc).trans zr_times) (pow_nonneg (zero_le_one.trans zr_one) _) (by positivity)).trans ?_
+    norm_num [M, S]
+  have small : errF (1 / 2 ^ 126) (tr i) ≤ 1 / 2 ^ 31 → i < 7 → hc60 i ≤ 1048576 → errG (1 / 2 ^ 126) (tr i) * zr ^ hc60 i ≤ M / S := fun h h7 hc => by
+    refine (mul_le_mul (errG60 h7 h) ((pow_le_pow_right₀ zr_one hc).trans zr_half) (pow_nonneg (zero_le_one.trans zr_one) _) (by positivity)).trans ?_
+    norm_num [M, S]
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact big err0 le_rfl (by decide) (hc_le.1 0 (by decide))
+  · exact big err1 (by norm_num) (by decide) (hc_le.1 1 (by decide))
+  · exact big err2 (by norm_num) (by decide) (hc_le.1 2 (by decide))
+  · exact small err4 (by decide) (hc_le.2 0 (by decide))
+  · exact small err5 (by decide) (hc_le.2 1 (by decide))
+  · exact small err6 (by decide) (hc_le.2 2 (by decide))
+
+/-- The moment of lists and offers. -/
+theorem mou60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) (hb : BalAt merkleNodeOf rsd (tr i)) (A : Judge) (hA : (𝔼 v : BitVec 256, if A v then (1 : ℝ) else 0) = ((KH * NS (lay i) : ℕ) : ℝ) / Tt) :
+    MoU merkleNodeOf rsd A zr (tr i) ≤ (J i).R / S := by
+  rw [← (pays i hi).1] at hA
+  have one : ∀ {a d : ℕ}, fits L (J i).b a d (J i).C (tr i) = true → rtU 18446798701602677371 18446798701602677395 (J i) (F a) (F d) = true → MoU merkleNodeOf rsd A zr (tr i) ≤ (J i).R / S := by
+    intro a d hf h
+    obtain ⟨n, l, r, hj, h1, h2, h3, h4⟩ := fits_ok hf
+    rw [hj] at hb ⊢
+    have k := fun s k => kind_ok (π := merkleNodeOf) (res := rsd) zr_one F rfl F_mon L (L_ok zr_one zr_hi) s k
+    exact MoU_rt h zr_one zr_lo zr_hi hA hb.1 h3 h4 (F_mon a) (F_mon d) (k _ _ hb.2.1 h1) (k _ _ hb.2.2 h2)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [one fit0 j0, one fit1 j1, one fit2 j2, one fit4 j4, one fit5 j5, one fit6 j6]
+
+/-- **Cost of a search that offers its pairs**, for every program `P` with at most the calls of `fullU` on a good hash, and never more than the hard cap. -/
+theorem joint60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) {t : Tr} (ht : shp t = tr i) {c : Ctx} {k : ℕ} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : Signer.One c)
+    (A : Judge) (hA : (𝔼 v : BitVec 256, if A v then (1 : ℝ) else 0) = ((KH * NS (lay i) : ℕ) : ℝ) / Tt) {β : Type} (P : OracleComp HashSpec β)
+    (hP : ∀ h, Gd h c t k 0 → compBlocks h P ≤ compBlocks h (fullU c A t k)) (hh : ∀ h, compBlocks h P ≤ hc60 i) (ch : RCache) (h0 : ∀ k i n a b, ch (c.ask k i n a b) = none) :
+    ShrincsGolfCandidate.S2795.Budgets.V zSign P ch ≤ ENNReal.ofReal (SrN (lay i) / 10 ^ 10) * zSign ^ (nodes i + X i - 1) := by
+  obtain ⟨-, -, hx, hn⟩ := pays i hi
+  have z0 : (0 : ℝ) ≤ zr := zero_le_one.trans zr_one
+  have hM : MoU merkleNodeOf rsd A zr (shp t) ≤ (J i).R / S := by rw [ht]; exact mou60 hi (ht ▸ hb.bal) A hA
+  have hE : errG (1 / 2 ^ 126) (shp t) * zr ^ hc60 i ≤ M / S := by rw [ht]; exact rare hi
+  have hn : (((J i).R : ℝ) + M) * 10 ^ 10 ≤ SrN (lay i) * (pwL 18446798701602677371 16 (nodes i + X i - 1) : ℕ) := by exact_mod_cast hn
+  have g := hn.trans (mul_le_mul_of_nonneg_left (pwL_le z0 zr_lo 16 _ hx) (Nat.cast_nonneg _))
+  have g5 : ((J i).R : ℝ) / S + M / S ≤ SrN (lay i) / 10 ^ 10 * zr ^ (nodes i + X i - 1) := by
+    rw [← add_div, div_le_iff₀ S_pos, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+    linarith
+  rw [zr_eq, ← ENNReal.ofReal_pow z0, ← ENNReal.ofReal_mul (by positivity)]
+  cases t with
+  | tip r =>
+    have : i < 7 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; omega
+    have := pos60 i this; rw [← ht] at this; exact absurd this (lt_irrefl _)
+  | join b n tl tr' =>
+    exact (V_unsent_le _ _ P hc hf hw hb (fun h hg => (hP h hg).trans (searchU_lazy h _ h1 _ _ hw hg)) hh (fresh_at h0 _ _) (fun _ => h0 ..) zr zr_one).trans (ENNReal.ofReal_le_ofReal (by linarith))
+
+theorem hard_at : ∀ t : Tr, hardAt (shp t) = t.hardAt
+  | .tip _ => rfl
+  | .join _ n l r => by change 2 * n + hardAt (shp l) + hardAt (shp r) = 2 * n + l.hardAt + r.hardAt; rw [hard_at l, hard_at r]
+
+/-- **The hard cap**: rows 8 to 11 of the sheet without the leaves and the second hash. -/
+theorem hard60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) {t : Tr} (ht : shp t = tr i) {c : Ctx} (h1 : Signer.One c) (A : Judge) (k : ℕ) (h : Hash) : compBlocks h (fullU c A t k) ≤ hc60 i := by
+  have e : compBlocks h (fullU c A t k) = (asked h (fullU c A t k)).length := by
+    rw [Signer.compBlocks_asked, List.map_congr_left (g := fun _ => 1) (asked_only h _ (only_full (P := fun q => q.blocks = 1) h1 A _ _))]
+    simp
+  obtain ⟨n, hn, b, l, r, hj⟩ : ∃ n, n + hard2 (tr i) ≤ hc60 i ∧ ∃ b l r, tr i = .join b n l r := by
+    obtain ⟨-, -, v1, v2⟩ := hard_values
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [⟨_, Nat.add_le_add_left (v1 0 (by decide)) _, roots.1 0 (by decide)⟩, ⟨_, Nat.add_le_add_left (v1 1 (by decide)) _, roots.1 1 (by decide)⟩,
+      ⟨_, Nat.add_le_add_left (v1 2 (by decide)) _, roots.1 2 (by decide)⟩, ⟨_, Nat.add_le_add_left (v2 0 (by decide)) _, roots.2 0 (by decide)⟩,
+      ⟨_, Nat.add_le_add_left (v2 1 (by decide)) _, roots.2 1 (by decide)⟩, ⟨_, Nat.add_le_add_left (v2 2 (by decide)) _, roots.2 2 (by decide)⟩]
+  rw [e]
+  rw [← ht] at hn hj
+  cases t with
+  | tip r => cases hj
+  | join b' n' tl tr' =>
+    obtain rfl : n' = n := by injection hj
+    refine (Signer.fullU_calls h _ A b' n' tl tr' _).trans (le_trans (le_of_eq ?_) hn)
+    change n' + (tl.hardAt + tr'.hardAt) = n' + (hardAt (shp tl) + hardAt (shp tr'))
+    rw [hard_at, hard_at]
+
+/-- **Row 8 of the sheet**, and rows 9 to 11 without the leaves: the hard cap with the second hash of the accepted pair. -/
+theorem hardAsk60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) {t : Tr} (ht : shp t = tr i) {c : Ctx} (h1 : Signer.One c) (A : Judge) (k : ℕ) (h : Hash) :
+    compBlocks h (askU fullU c A t k) ≤ hc60 i + 1 := by
+  unfold askU
+  rw [compBlocks_bind]
+  refine Nat.add_le_add (hard60 hi ht h1 A k h) ?_
+  cases evalWithAnswerFn h (fullU c A t k) with
+  | none => exact Nat.zero_le _
+  | some q =>
+    dsimp only
+    rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
+    exact (h1 ..).le
+
+/-- **The search of the scheme**: lists, offers, and the message call of the accepted pair once more. -/
+theorem ask60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) {t : Tr} (ht : shp t = tr i) {c : Ctx} {k : ℕ} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : Signer.One c)
+    (A : Judge) (hA : (𝔼 v : BitVec 256, if A v then (1 : ℝ) else 0) = ((KH * NS (lay i) : ℕ) : ℝ) / Tt) (ch : RCache) (h0 : ∀ k i n a b, ch (c.ask k i n a b) = none) :
+    ShrincsGolfCandidate.S2795.Budgets.V zSign (askU fullU c A t k) ch ≤ ENNReal.ofReal (SrN (lay i) / 10 ^ 10) * zSign ^ (nodes i + X i) := by
+  have e : nodes i + X i = nodes i + X i - 1 + 1 := by have := (pays i hi).2.1; omega
+  rw [e, pow_succ zSign, ← mul_assoc]
+  refine (V_bind_le zSign _ _ ch zSign fun x _ => ?_).trans (mul_le_mul' (joint60 hi ht hc hf hw hb h1 A hA _ (fun _ _ => le_rfl) (hard60 hi ht h1 A k) ch h0) le_rfl)
+  obtain ⟨o, c'⟩ := x
+  cases o with
+  | none => dsimp only; rw [V_pure]; exact one_le_zSign
+  | some q =>
+    refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
+    rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
+    exact (h1 ..).le
+
+/-! ### The top tree -/
+
 section
-open ShrincsGolfCandidate.Match (tries lst Goodn pr ex_prod ex_le_ex)
-open ShrincsGolfCandidate.Match.Weighted (work offered offered_eq)
-open ShrincsGolfCandidate.Match.Shp (Orc Inp)
-open ShrincsGolfCandidate.Match.Cost (Mon rtU Tt)
-def FPrice (s : ℕ) : Prop :=
-  geo (BudU.hit 0) (tr (4+s)).cap (fun j => zr ^ j *
-    ShrincsGolfCandidate.Match.Weighted.moment merkleNodeOf rsd ftsWeight zr (tr (4+s)) (4+s+3) j) ≤ limit (4+s)
-abbrev DrawF (s : ℕ) :=
-  Orc Node Ans (tr (4+s)) × (Inp Node (tr (4+s)) → Ans)
-def weightF (s cr : ℕ) (o : DrawF s) : ℕ :=
-  let t := tr (4+s)
-  let j := tries (PairedVerify.choose0 cr) o.2 (lst merkleNodeOf rsd t o.1)
-  j + work merkleNodeOf rsd ftsWeight t (4+s+3) j o.1
-def GuardCoupling (s : ℕ) : Prop :=
-  ∀ (p : HTPos), p.sh = s → ∀ tops (ds : List ℕ), (∀ d, ds.getD d 0 ≤ cap 0 d) →
-    ∀ cr, cr < htCarryT 0 → ∀ Q : Finset Query, singles ⊆ Q →
-    ∃ (Ω : Type) (_ : Fintype Ω) (real : Ω → Q → Ans) (model : Ω → DrawF s) (bad : Ω → Prop),
-      (∀ f : (Q → Ans) → ℝ, (𝔼 i, f (real i)) = 𝔼 g, f g) ∧
-      (∀ f : DrawF s → ℝ, (𝔼 i, f (model i)) = 𝔼 o, f o) ∧
-      pr bad ≤ bound * (1 / 2^86) ∧
-      ∀ i, ¬bad i → Goodn merkleNodeOf rsd (tr (4+s)) (model i).1 →
-        guardCharge p tops ds cr (extend Q ∅ (real i)) ≤ weightF s cr (model i)
-theorem guard_cap (p : HTPos) (tops : List (Node × Node)) (ds : List ℕ)
-    (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) (cr : ℕ) (h : Hash) :
-    guardCharge p tops ds cr h ≤ hc60 (4+p.sh) := by
-  unfold guardCharge
-  dsimp only
-  split
-  · have sh := sh_lt p
-    have hc : Bud.One (upF p tops ds) := Bud.one_up (one_fts _ _ _) _ _ _ _
-    refine (full_bound h _ ftsWeight hc (weigh_fts h p.nat tops ds hd) _ _ _).trans ?_
-    unfold HTPos.uLog
-    rw [(fts_caps _ sh).2, show 4+p.sh+3 = 7+p.sh by omega, Next60.hard_values.2.2 _ sh,
-        row60.2 _ sh]
-  · exact le_rfl
-open Classical in
-theorem f_of_coupling {s : ℕ} (hs : s < 3) (price : FPrice s) (matchF : GuardCoupling s) :
-    FList s := by
-  intro p hps tops ds hd cr hcr Q hQ
-  obtain ⟨Ω,inst,real,model,bad,hr,hm,hb,hgood⟩ := matchF p hps tops ds hd cr hcr Q hQ
-  let t := tr (4+s)
-  let C := hc60 (4+s)
-  let G := fun o : DrawF s => Goodn merkleNodeOf rsd t o.1
-  let paid := fun o : DrawF s =>
-    (if G o then zr ^ weightF s cr o else 0) + (if ¬ G o then 1 else 0) * zr ^ C
-  let actual := fun g : Q → Ans => guardCharge p tops ds cr (extend Q ∅ g)
-  have z0 := zero_le_one.trans zr_one
-  have point (i : Ω) : zr ^ actual (real i) ≤
-      paid (model i) + (if bad i then 1 else 0) * zr ^ C := by
-    have cap' : actual (real i) ≤ C := by
-      unfold C; rw [← hps]; exact guard_cap p tops ds hd cr _
-    by_cases b : bad i
-    · simp only [paid, b, if_true, one_mul]
-      exact (pow_le_pow_right₀ zr_one cap').trans (le_add_of_nonneg_left (by split_ifs <;> positivity))
-    by_cases g : G (model i)
-    · simpa only [paid, g, if_true, b, if_false, not_true, zero_mul, add_zero] using
-        pow_le_pow_right₀ zr_one (hgood i b g)
-    · simp only [paid, g, if_false, not_false_eq_true, if_true, one_mul, b, zero_mul,
-        zero_add, add_zero]
-      exact pow_le_pow_right₀ zr_one cap'
-  have hnum : offered merkleNodeOf rsd ftsWeight (PairedVerify.choose0 cr) zr t (4+s+3) ≤
-      limit (4+s) := by
-    rw [offered_eq _ _ _ _ (HT0.mean_acc hcr)]
-    exact price
-  have hf : pr (fun o : DrawF s => ¬ G o) ≤ bound * ((listErr (4+s) : ℝ) + 1/2^86) := by
-    have hu := row_bad (4+s) (by omega)
-    rw [search, if_neg (by omega)] at hu
-    have e : t = shp (ftsShape (4+s)) := by unfold t tr; rw [if_neg (by omega)]
-    refine le_trans (b := pr (fun o : Orc Node Ans t => ¬ Goodn merkleNodeOf rsd t o))
-      (le_of_eq ?_) (by rw [e]; exact hu)
-    rw [pr,ex_prod,pr]
-    exact Finset.expect_congr rfl fun o _ => by
-      by_cases good : Goodn merkleNodeOf rsd t o <;> simp [G, good]
-  have hx := ex_le_ex (fun i => point i)
-  rw [Finset.expect_add_distrib, hm paid, ← Finset.expect_mul, hr (fun g => zr ^ actual g)] at hx
-  have hpaid : (𝔼 o, paid o) = offered merkleNodeOf rsd ftsWeight (PairedVerify.choose0 cr) zr t (4+s+3) +
-      pr (fun o : DrawF s => ¬ G o) * zr ^ C := by
-    unfold paid
-    rw [Finset.expect_add_distrib, ← Finset.expect_mul]
-    rw [offered, pr]
-    congr 1
-    · apply congrArg (· * zr ^ C)
-      exact Finset.expect_congr rfl fun o _ => by by_cases g : G o <;> simp [g]
-  rw [hpaid, add_assoc, ← add_mul] at hx
-  have hrare := rare_guard (i := 4+s) (by omega) (by omega)
-  have total := hx.trans (add_le_add hnum ((mul_le_mul_of_nonneg_right
-    (add_le_add hf hb) (pow_nonneg z0 C)).trans hrare))
-  rw [zr_eq]
-  simp_rw [← ENNReal.ofReal_pow z0]
-  rw [ev_table Q (fun g => zr ^ actual g) (fun _ => pow_nonneg z0 _)]
-  exact ENNReal.ofReal_le_ofReal total
+variable {S' : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))} (hS : Like S') {t : Tr} (ht : shp t = tr 3) {c : Ctx} {k : ℕ} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : Signer.One c)
+include ht
+
+theorem hard3 : t.hard = hard2 (tr 3) := by
+  rw [← ht]
+  cases t with
+  | tip r => rfl
+  | join b n l r => change l.hardAt + r.hardAt = hardAt (shp l) + hardAt (shp r); rw [hard_at, hard_at]
+
+include hS hc hf hw hb h1
+
+/-- **The top tree when signing.** -/
+theorem top60 : Pays S' (ENNReal.ofReal (zR 3744996)) c t k (nodes 3 + X 3) := by
+  obtain ⟨p1, -, p3, -, p5, p6⟩ := pays3
+  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19164376260842254433 : ℕ) / S := by
+    obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.1
+    have hb := hb.bal
+    rw [ht, hj] at hb ⊢
+    exact root_ok (zR_one _) zS_rate.1 F rfl (F_tb (zR_one _) zS_rate.1) L (L_ok (zR_one _) zS_rate.1) hb a1 a2 a3 a4 r3
+  exact cost_of hS (by rw [hard3 ht]; exact p6) hc hf hw hb h1 (zR_one _) (zR_pow (by norm_num)) (by rw [hard3 ht]; exact p5.trans (by norm_num)) (by rw [ht]; exact (sq60 3 (by decide)).2)
+    (by rw [ht]; exact weak err3 (by norm_num)) hR zS_rate.2 p1 p3
+
+/-- **The top tree in keygen.** -/
+theorem key60 : Pays S' (ENNReal.ofReal (zR 395263)) c t k (nodes 3 + XK) := by
+  obtain ⟨-, p2, -, p4, p5, p6⟩ := pays3
+  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (26506828250875212235 : ℕ) / S := by
+    obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.2
+    have hb := hb.bal
+    rw [ht, hj] at hb ⊢
+    exact root_ok (zR_one _) zK_rate.1 Fk rfl (Fk_tb (zR_one _) zK_rate.1) Lk (Lk_ok (zR_one _) zK_rate.1) hb a1 a2 a3 a4 rk
+  exact cost_of hS (by rw [hard3 ht]; exact p6) hc hf hw hb h1 (zR_one _) (zR_pow (by norm_num)) (by rw [hard3 ht]; exact p5) (by rw [ht]; exact (sq60 3 (by decide)).2)
+    (by rw [ht]; exact weak err3 (by norm_num)) hR zK_rate.2 p2 p4
 end
-theorem fts60 (p : HTPos) (num : FList p.sh) (tops : List (Node × Node)) (ds : List Nat)
-    (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) {cr : Nat} (hcr : cr < htCarryT 0)
-    (ch : RCache) (fr : ∀ q, site 0 p q → ch q = none)
-    {α : Type} (P : OracleComp HashSpec α) (ho : OnlyQueries (site 0 p) P)
-    (hg : ∀ h, Gd h (upF p tops ds) (ftsShape p.uLog) (p.uLog+3) 0 →
-      compBlocks h P ≤ compBlocks h (fullU (upF p tops ds) (PairedVerify.choose0 cr) (ftsShape p.uLog) (p.uLog+3)))
-    (hh : ∀ h, compBlocks h P ≤ hc60 (4+p.sh)) :
-    ShrincsGolfCandidate.S2795.Budgets.V zSign P ch ≤ qE (direct (4+p.sh)) := by
-  classical
-  have sh := sh_lt p
-  have hc := charge_le (by omega : 4+p.sh < 7) (by omega)
-  rw [V_clear P ch (onlyQueries_mono fr ho)]
-  let Q := singles ∪ footprint (countBlocks P)
-  refine le_trans ?_ ((num p rfl tops ds hd cr hcr Q Finset.subset_union_left).trans hc)
-  unfold ShrincsGolfCandidate.S2795.Budgets.V
-  rw [Signer.ev_run _ Q Finset.subset_union_right ∅ (fun x => zSign ^ x.2)]
-  refine expectedValue_mono _ fun g => ?_
-  rw [evalWithAnswerFn_countBlocks]
-  apply pow_le_pow_right₀ one_le_zSign
-  unfold guardCharge
-  dsimp only
-  split
-  · exact hg _ (by assumption)
-  · exact hh _
-structure Prices : Prop where
-  top : TopPrice 3744996 3
-  ht : ∀ l, l < 3 → HTList l
-  fts : ∀ s, s < 3 → FList s
+
 end Next60.Cost

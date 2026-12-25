@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
-set_option debug.skipKernelTC true
+
 /-!
 # EXT-10 · O1: the early-hit tail, re-derived from tape-averaged quantities (`EarlyTailBridge2899.lean`)
 
@@ -36,26 +36,36 @@ transport `adaptiveEarlyHitBound_game` here is the lazy-to-eager projection of `
 The second-moment hypothesis `Cov2Hyp` (`E[cov²]` at load `L + N`) is the same kind of certificate as
 RHO-B's `ρ` (`Var(C) ≤ ρ·μ̂²`), evaluated at the capped load, like `MaxFormHyp`.
 -/
+
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
+
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped ENNReal
+
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
+
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+
+/-! ### 1. Plumbing (EXT-3's private helpers, re-proved) -/
+
 theorem probEvent_bind_eq_ev' {α β : Type} (mx : ProbComp α) (my : α → ProbComp β)
     (q : β → Prop) : Pr[q | mx >>= my] = expectedValue mx (fun x => Pr[q | my x]) := by
   rw [probEvent_bind_eq_tsum]; rfl
+
 theorem ind_eq_ite (p : Prop) [Decidable p] : ind p = if p then 1 else 0 := by
   by_cases h : p
   · rw [ind_of h, if_pos h]
   · rw [ind_of_not h, if_neg h]
+
 theorem probEvent_eq_ev_ind {α : Type} (mx : ProbComp α) (q : α → Prop) :
     Pr[q | mx] = expectedValue mx (fun x => ind (q x)) := by
   classical
   rw [← expectedValue_ite_one]
   exact congrArg _ (funext fun x => (ind_eq_ite (q x)).symm)
+
 theorem probEvent_le_ev_ind' {α : Type} (mx : ProbComp α) (q : α → Prop) (f : α → ℝ≥0∞)
     (h : ∀ x ∈ support mx, q x → 1 ≤ f x) : Pr[q | mx] ≤ expectedValue mx f := by
   rw [probEvent_eq_ev_ind]
@@ -64,6 +74,7 @@ theorem probEvent_le_ev_ind' {α : Type} (mx : ProbComp α) (q : α → Prop) (f
   by_cases hq : q x
   · rw [ind_of hq]; exact h x hx hq
   · rw [ind_of_not hq]; exact bot_le
+
 theorem one_le_sum_of_mem' {α : Type} {l : List α} {f : α → ℝ≥0∞} {a : α}
     (ha : a ∈ l) (h1 : 1 ≤ f a) : 1 ≤ (l.map f).sum := by
   induction l with
@@ -73,6 +84,7 @@ theorem one_le_sum_of_mem' {α : Type} {l : List α} {f : α → ℝ≥0∞} {a 
     rcases List.mem_cons.mp ha with rfl | ha
     · exact h1.trans le_self_add
     · exact (ih ha).trans le_add_self
+
 theorem expectedValue_finset_sum' {α : Type} (mx : ProbComp α) (s : Finset Nat)
     (f : Nat → α → ℝ≥0∞) :
     expectedValue mx (fun x => ∑ k ∈ s, f k x) = ∑ k ∈ s, expectedValue mx (f k) := by
@@ -84,6 +96,7 @@ theorem expectedValue_finset_sum' {α : Type} (mx : ProbComp α) (s : Finset Nat
   | insert a s ha ih =>
     simp only [Finset.sum_insert ha]
     rw [expectedValue_add, ih]
+
 theorem probEvent_exists_range_le' {α : Type} (mx : ProbComp α) (q : Nat → α → Prop) :
     ∀ N, Pr[fun x => ∃ k, k < N ∧ q k x | mx] ≤ ∑ k ∈ Finset.range N, Pr[q k | mx] := by
   intro N
@@ -100,6 +113,8 @@ theorem probEvent_exists_range_le' {α : Type} (mx : ProbComp α) (q : Nat → �
           · exact Or.inl ⟨k, hk, hq⟩
           · exact Or.inr hq
       _ ≤ _ := (probEvent_or_le _ _ _).trans (add_le_add ih le_rfl)
+
+/-- `E_b E_e [F (b ++ e)] = E_t [F t]` (EXT-3's `hcat`). -/
 theorem ev_cat (P : Prm G D) (L N : Nat) (F : List D → ℝ≥0∞) :
     expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F (b ++ e))) =
       expectedValue (sampleList P.dist (L + N)) F := by
@@ -108,6 +123,8 @@ theorem ev_cat (P : Prm G D) (L N : Nat) (F : List D → ℝ≥0∞) :
     simp only [expectedValue_bind, expectedValue_pure]
   rw [← h1]
   exact ev_congr_S (sampleList_append P.dist L N) F
+
+/-- Two-variable functions of the tapes, read on the concatenation. -/
 theorem ev_cat2 (P : Prm G D) (L N : Nat) (F : List D → List D → ℝ≥0∞) :
     expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) =
       expectedValue (sampleList P.dist (L + N)) (fun t => F (t.take L) (t.drop L)) := by
@@ -116,6 +133,8 @@ theorem ev_cat2 (P : Prm G D) (L N : Nat) (F : List D → List D → ℝ≥0∞)
   apply expectedValue_congr_of_support; intro e _
   have hbl : b.length = L := sampleList_length_of_mem P.dist L b hb
   rw [List.take_left' hbl, List.drop_left' hbl]
+
+/-- AM–GM in `ℝ≥0∞` without square roots: `x·y ≤ s·x² + s⁻¹·y²`. -/
 theorem mul_le_amgm (x y s : ℝ≥0∞) (hs0 : s ≠ 0) (hst : s ≠ ⊤) : x * y ≤ s * x ^ 2 + s⁻¹ * y ^ 2 := by
   rcases le_total y (s * x) with h | h
   · calc x * y ≤ x * (s * x) := mul_le_mul' le_rfl h
@@ -127,6 +146,7 @@ theorem mul_le_amgm (x y s : ℝ≥0∞) (hs0 : s ≠ 0) (hst : s ≠ ⊤) : x *
     calc x * y ≤ s⁻¹ * y * y := mul_le_mul' hx le_rfl
       _ = s⁻¹ * y ^ 2 := by ring
       _ ≤ _ := le_add_self
+
 theorem sum_ind_lt_eq (N K : ℕ) : ∑ k ∈ Finset.range N, ind (k < K) = ((min N K : ℕ) : ℝ≥0∞) := by
   induction N with
   | zero => simp
@@ -136,6 +156,8 @@ theorem sum_ind_lt_eq (N K : ℕ) : ∑ k ∈ Finset.range N, ind (k < K) = ((mi
     · rw [ind_of h, Nat.min_eq_left (by omega : N ≤ K), Nat.min_eq_left (by omega : N + 1 ≤ K)]
       push_cast; ring
     · rw [ind_of_not h, add_zero, Nat.min_eq_right (by omega), Nat.min_eq_right (by omega)]
+
+/-- `Σ_{k<N} Pr[k < K] ≤ E[K]`. -/
 theorem sum_fK_le (P : Prm G D) (adv : Adv G Msg D) (Q L N : Nat) (b e : List D) :
     ∑ k ∈ Finset.range N, fK P adv Q L k b e ≤
       expectedValue (run P adv Q L (initSt b e)) (fun s => (s.core.early.length : ℝ≥0∞)) := by
@@ -145,6 +167,12 @@ theorem sum_fK_le (P : Prm G D) (adv : Adv G Msg D) (Q L N : Nat) (b e : List D)
   apply expectedValue_mono; intro s
   rw [sum_ind_lt_eq]
   exact_mod_cast Nat.min_le_right _ _
+
+/-! ### 2. The restructured main bound -/
+
+/-- **`detGame_bad_le_avg`.** Same per-query max-form budget as EXT-3's `detGame_bad_le`, but every
+    early-hit quantity is an average over the detached game. No per-tape tail is used:
+    `Pr[detBad] ≤ Q·E_t[max(c, Ycov t)] + Pr[N < K] + θ·E[K²] + θ⁻¹·E_t[cov(t)²]` for every `0 < θ < ∞`. -/
 theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) (cc : ℝ≥0∞)
@@ -157,6 +185,7 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
           θ⁻¹ * expectedValue (sampleList P.dist (L + N)) (fun t => cov P covered t ^ 2)) := by
   classical
   have hJ := detGame_eq_blind P adv Q L N
+  -- every detGame quantity is an average over the tapes of a run quantity
   have hPr : ∀ q : Core G Msg D → Prop, Pr[q | detGame P adv Q L] =
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
         Pr[fun s => q s.core | run P adv Q L (initSt b e)])) := by
@@ -180,6 +209,7 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
     apply congrArg; funext s
     rw [expectedValue_pure]
   rw [hPr (detBad covered), hPr (fun c => N < c.early.length), hEv]
+  -- the per-tape decomposition
   let F : List D → List D → ℝ≥0∞ := fun b e =>
     (Q : ℝ≥0∞) * max cc (Ycov P covered (b ++ e)) +
       Pr[fun s => N < s.core.early.length | run P adv Q L (initSt b e)] +
@@ -237,12 +267,14 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
                     exact probEvent_mono fun s _ h => h.1
                   · rw [ind_of_not hX, mul_zero, nonpos_iff_eq_zero, probEvent_eq_zero_iff]
                     intro s _ h; exact hX h.2
+  -- average the per-tape bound
   have hstep : expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
         Pr[fun s => detBad covered s.core | run P adv Q L (initSt b e)])) ≤
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) := by
     apply expectedValue_mono_of_support; intro b hb
     exact expectedValue_mono_of_support fun e he => hper b hb e he
   refine hstep.trans ?_
+  -- split the three terms
   have hsplit : expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) =
       (Q : ℝ≥0∞) * expectedValue (sampleList P.dist (L + N)) (fun t => max cc (Ycov P covered t)) +
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
@@ -268,6 +300,7 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
       apply expectedValue_congr_of_support; intro t _
       rw [List.take_append_drop]
   rw [hsplit]
+  -- the unsigned early-hit term
   have hC : ∑ k ∈ Finset.range N, expectedValue (sampleList P.dist (L + N))
         (fun t => fK P adv Q L k (t.take L) (t.drop L) * ind (XkT covered L t k)) ≤
       θ * expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
@@ -311,10 +344,23 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
           rw [expectedValue_add, ev_const_mul, ev_const_mul,
             ev_cat P L N (fun t => cov P covered t ^ 2)]
   exact add_le_add le_rfl hC
+
+/-! ### 3. Interfaces and the final theorem -/
+
+/-- **The O1 interface.** EXT-2's `AdaptiveEarlyHitBound` for the early-hit count of the detached game
+    (both streams empty, every digest fresh): `E[C(K, j)] ≤ C(Q, j)·q^j` for every `j`. -/
 def DetFMHyp (P : Prm G D) (adv : Adv G Msg D) (Q L : Nat) (q : ℝ≥0∞) : Prop :=
   FMHyp (detGame P adv Q L) (fun c => c.early.length) Q q
+
+/-- Second moment of the coverage density of one fresh digest at the capped load `L + N`
+    (`cov = Ycov / p`). This is RHO's certificate shape, `E[C²] = Var(C) + μ̂²`. -/
 def Cov2Hyp (P : Prm G D) (covered : List D → D → Prop) (L N : Nat) (m₂ : ℝ≥0∞) : Prop :=
   expectedValue (sampleList P.dist (L + N)) (fun t => cov P covered t ^ 2) ≤ m₂
+
+/-- **`ideal_secure_maxform_r97_avg`** (abstract per-point `H_msg` game, cap `N = 2^31 + 2^20`).
+    Assumes EXT-1's `MaxFormHyp`, the detached-game factorial moments `DetFMHyp` at rate `q` with
+    `Q·q ≤ 2^31`, and the coverage second moment `Cov2Hyp`. Then for every `0 < θ < ∞`:
+    `Pr[detBad] ≤ Q·B + e^-255 + s·(Q·q + (Q·q)²) + θ⁻¹·m₂`. -/
 theorem ideal_secure_maxform_r97_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L : Nat) {cc B q m₂ : ℝ≥0∞}
@@ -329,6 +375,8 @@ theorem ideal_secure_maxform_r97_avg (P : Prm G D) (covered : List D → D → P
   refine (detGame_bad_le_avg P covered hmono adv Q L (2 ^ 34 + 2 ^ 22) cc hoth θ hθ0 hθt).trans ?_
   refine add_le_add (add_le_add (mul_le_mul' le_rfl hMF) (tail_cap_le hFM hq hQq))
     (add_le_add (mul_le_mul' le_rfl (ev_sq_le_of_FM hFM)) (mul_le_mul' le_rfl hC2))
+
+/-- Final arithmetic glue (O5): once the right-hand side is at most `Q / 2^bits`. -/
 theorem ideal_secure_maxform_r97_avg_target (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L bits : Nat) {cc B q m₂ : ℝ≥0∞}
@@ -341,4 +389,5 @@ theorem ideal_secure_maxform_r97_avg_target (P : Prm G D) (covered : List D → 
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ bits) :
     Pr[detBad covered | detGame P adv Q L] ≤ (Q : ℝ≥0∞) / 2 ^ bits :=
   (ideal_secure_maxform_r97_avg P covered hmono adv Q L hoth hMF hFM hq hQq hC2 θ hθ0 hθt).trans harith
+
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97

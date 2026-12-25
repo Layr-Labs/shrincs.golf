@@ -1,20 +1,27 @@
 import ShrincsGolfCandidate.Match.SignerLazy
-set_option debug.skipKernelTC true
+
+/-! # Second phase, and the whole search for every hash (`SignerBatch.lean`) -/
+
 namespace ShrincsGolfCandidate.S2769.Signer
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open ShrincsGolfCandidate.Match (disc newp tauH prs lon lt_tauH disc_prefix mem_disc mem_prs prs_map prs_nodup count_map_eq_one disc_nodup)
+
 attribute [local irreducible] merkleNodeOf
+
 section
 variable (h : Hash) (c : Ctx)
+
 theorem eval_forL {α β : Type} (f : α → OracleComp HashSpec β) : ∀ as, evalWithAnswerFn h (forL f as) = as.map fun a => evalWithAnswerFn h (f a)
   | [] => rfl
   | a :: as => by rw [forL]; simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, eval_forL f as, List.map_cons]
 theorem asked_forL {α β : Type} (f : α → OracleComp HashSpec β) : ∀ as, asked h (forL f as) = as.flatMap fun a => asked h (f a)
   | [] => rfl
   | a :: as => by rw [forL]; simp only [asked_bind, asked_pure, asked_forL f as, List.append_nil, List.flatMap_cons]
+
 theorem lookup_map {α β : Type} [DecidableEq α] [BEq α] [LawfulBEq α] (g : α → β) (p : α) : ∀ J : List α, (J.map fun x => (x, g x)).lookup p = if p ∈ J then some (g p) else none
   | [] => rfl
   | x :: J => by
@@ -23,22 +30,23 @@ theorem lookup_map {α β : Type} [DecidableEq α] [BEq α] [LawfulBEq α] (g : 
     · subst e; simp
     · have : (p == x) = false := by simpa using e
       rw [this]; simp [e]
-theorem add_spec (plain : Plain c) (k i : Nat) : ∀ (ps J : List (Node × Node)), J.Nodup → ∃ J' : List (Node × Node), evalWithAnswerFn h (addM c k i ps (J.map fun p => (p, jv h c k i p))) = J'.map (fun p => (p, jv h c k i p)) ∧
+
+theorem add_spec (k i : Nat) : ∀ (ps J : List (Node × Node)), J.Nodup → ∃ J' : List (Node × Node), evalWithAnswerFn h (addM c k i ps (J.map fun p => (p, jv h c k i p))) = J'.map (fun p => (p, jv h c k i p)) ∧
     J'.Nodup ∧ (∀ x, x ∈ J' ↔ x ∈ J ∨ x ∈ ps) ∧
     (asked h (addM c k i ps (J.map fun p => (p, jv h c k i p))) ++ J.map fun p => c.ask k i 0 p.1 p.2).Perm (J'.map fun p => c.ask k i 0 p.1 p.2)
   | [], J, hJ => ⟨J, rfl, hJ, by simp, by rw [addM]; simp⟩
   | p :: ps, J, hJ => by
     rw [addM, lookup_map]
     by_cases hp : p ∈ J
-    · obtain ⟨J', h1, h2, h3, h4⟩ := add_spec plain k i ps J hJ
+    · obtain ⟨J', h1, h2, h3, h4⟩ := add_spec k i ps J hJ
       rw [if_pos hp, if_pos Option.isSome_some]
       refine ⟨J', h1, h2, fun x => ?_, h4⟩
       rw [h3, List.mem_cons]
       exact ⟨fun a => a.imp id .inr, fun a => a.elim .inl fun a => a.elim (fun e => .inl (e ▸ hp)) .inr⟩
     · have hJ2 : (J ++ [p]).Nodup := List.nodup_append'.2 ⟨hJ, List.nodup_singleton _, fun x hx hx' => hp (List.mem_singleton.1 hx' ▸ hx)⟩
-      obtain ⟨J', h1, h2, h3, h4⟩ := add_spec plain k i ps (J ++ [p]) hJ2
+      obtain ⟨J', h1, h2, h3, h4⟩ := add_spec k i ps (J ++ [p]) hJ2
       have e : (J.map fun p => (p, jv h c k i p)) ++ [(p, merkleNodeOf (h (c.ask k i 0 p.1 p.2)))] = (J ++ [p]).map fun p => (p, jv h c k i p) := by
-        simp only [List.map_append, List.map_singleton, jv, joinOut, finish_plain h c plain]
+        rw [List.map_append]; rfl
       rw [if_neg hp, if_neg (by simp)]
       simp only [asked_bind, evalWithAnswerFn_bind, asked_hQuery, evalWithAnswerFn_hQuery, e]
       refine ⟨J', h1, h2, fun x => ?_, List.Perm.trans ?_ h4⟩
@@ -47,14 +55,17 @@ theorem add_spec (plain : Plain c) (k i : Nat) : ∀ (ps J : List (Node × Node)
         refine (List.perm_append_comm_assoc _ _ _).trans (List.Perm.append_left _ ?_)
         rw [List.map_append]
         exact List.perm_append_comm
+
 theorem map_lone (ex : List Node) (l : List VT) : (lone ex l).map VT.val = lon ex (l.map VT.val) := by
   unfold lone lon
   rw [List.filter_map]; rfl
+
 theorem map_pairs (b : Nat) (L R : List VT) : (pairs b L R).map (Prod.map VT.val VT.val) = prs (agree b) (L.map VT.val) (R.map VT.val) :=
   (prs_map VT.val (agree b) L R).symm
 theorem mem_pairs {b : Nat} {L R : List VT} {p : VT × VT} (hp : p ∈ pairs b L R) : p.1 ∈ L ∧ p.2 ∈ R ∧ agree b p.1.val p.2.val = true :=
   (mem_prs (fun x y : VT => agree b x.val y.val) L R p).1 hp
-theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
+
+theorem batch_spec : ∀ t k i s, Pre h c t k i s →
     (evalWithAnswerFn h (batchM c t k i s)).1 = E h c t k i ∧ (evalWithAnswerFn h (batchM c t k i s)).2.map VT.val = UV h c t k i ∧
     (∀ u ∈ (evalWithAnswerFn h (batchM c t k i s)).2, Alone h c t k i (Lx h c t k i) u) ∧
     (asked h (batchM c t k i s) ++ (lt s).qs c k i).Perm ((Lx h c t k i).qs c k i)
@@ -68,16 +79,12 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
       rw [List.length_map, List.length_range, ← List.map_append, sp]; rfl
     rw [batchM]
     simp only [asked_bind, evalWithAnswerFn_bind, asked_hQuery, asked_pure, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, List.append_nil, eval_forL, asked_forL]
-    have eqv : (fun a => merkleNodeOf (h (c.ask k i a (c.lv k i).1 (c.lv k i).2))) = tv h c k i := by
-      funext a
-      rw [tv, tipOut, finish_plain h c plain]
-    rw [eqv]
     change (seen ++ ((List.range r).drop seen.length).map (tv h c k i)) = _ ∧ (lone (seen ++ ((List.range r).drop seen.length).map (tv h c k i))
-      ((List.range r).map fun n => VT.low ((seen ++ ((List.range r).drop seen.length).map (tv h c k i)).getD n 0) n 0)).map VT.val = _ ∧
+      ((List.range r).map fun n => VT.low ((seen ++ ((List.range r).drop seen.length).map (tv h c k i)).getD n 0) n)).map VT.val = _ ∧
       (∀ u ∈ lone (seen ++ ((List.range r).drop seen.length).map (tv h c k i))
-      ((List.range r).map fun n => VT.low ((seen ++ ((List.range r).drop seen.length).map (tv h c k i)).getD n 0) n 0), _) ∧ _
+      ((List.range r).map fun n => VT.low ((seen ++ ((List.range r).drop seen.length).map (tv h c k i)).getD n 0) n), _) ∧ _
     rw [ev]
-    have eg : ((List.range r).map fun n => VT.low ((E h c (.tip r) k i).getD n 0) n 0) = (List.range r).map fun n => VT.low (tv h c k i n) n 0 := by
+    have eg : ((List.range r).map fun n => VT.low ((E h c (.tip r) k i).getD n 0) n) = (List.range r).map fun n => VT.low (tv h c k i n) n := by
       refine List.map_congr_left fun n hn => ?_
       have : (E h c (.tip r) k i).getD n 0 = tv h c k i n := by simp [E, List.mem_range.1 hn]
       rw [this]
@@ -86,7 +93,7 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
     · rw [map_lone, List.map_map]; rfl
     · obtain ⟨hu, hc⟩ := List.mem_filter.1 hu
       obtain ⟨n, hn, rfl⟩ := List.mem_map.1 hu
-      refine ⟨List.mem_range.1 hn, by simp only [tv, tipOut, finish_plain h c plain], hn, fun n' hn' e => ?_⟩
+      refine ⟨List.mem_range.1 hn, rfl, hn, fun n' hn' e => ?_⟩
       by_contra hne
       exact (count_map_eq_one (tv h c k i) (List.range r) List.nodup_range n hn).1 (beq_iff_eq.1 hc) n' hn' hne e
     · simp only [lt, Lt.qs, Lx]
@@ -97,8 +104,8 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
   | .join .., _, _, .tip _, e => e.elim
   | .join b n tl tr, k, i, .join seen l r xs ys q, e => by
     obtain ⟨⟨m, hm, e1, e2⟩, pl, pr⟩ := e
-    obtain ⟨a1, a2, a3, a4⟩ := batch_spec plain tl (k - 1) (2 * i) l pl
-    obtain ⟨b1, b2, b3, b4⟩ := batch_spec plain tr (k - 1) (2 * i + 1) r pr
+    obtain ⟨a1, a2, a3, a4⟩ := batch_spec tl (k - 1) (2 * i) l pl
+    obtain ⟨b1, b2, b3, b4⟩ := batch_spec tr (k - 1) (2 * i + 1) r pr
     rw [batchM]
     simp only [asked_bind, evalWithAnswerFn_bind, asked_pure, evalWithAnswerFn_pure, List.append_nil]
     generalize evalWithAnswerFn h (batchM c tl (k - 1) (2 * i) l) = L at a1 a2 a3 ⊢
@@ -110,7 +117,7 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
     rw [hF, hC, e1]
     set F := (D h c b tl tr k i).take n with hFdef
     set G := (prs (agree b) (UV h c tl (k - 1) (2 * i)) (UV h c tr (k - 1) (2 * i + 1))).take n with hGdef
-    obtain ⟨J, j1, j2, j3, j4⟩ := add_spec h c plain k i (F ++ G) ((D h c b tl tr k i).take m) e2
+    obtain ⟨J, j1, j2, j3, j4⟩ := add_spec h c k i (F ++ G) ((D h c b tl tr k i).take m) e2
     rw [j1]
     have jm : ∀ x, x ∈ J ↔ x ∈ F ++ G := fun x => by
       rw [j3]
@@ -119,8 +126,8 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
     have gv : ∀ x ∈ F ++ G, ((J.map fun p => (p, jv h c k i p)).lookup x).getD 0 = jv h c k i x := fun x hx => by
       rw [lookup_map, if_pos ((jm x).2 hx)]; rfl
     have js : (J.map fun p => (p, jv h c k i p)).map Prod.snd = J.map (jv h c k i) := by rw [List.map_map]; rfl
-    have ce : (C.map fun p => VT.up (((J.map fun p => (p, jv h c k i p)).lookup (p.1.val, p.2.val)).getD 0) p.1 p.2 0) =
-        C.map fun p => VT.up (jv h c k i (p.1.val, p.2.val)) p.1 p.2 0 := by
+    have ce : (C.map fun p => VT.up (((J.map fun p => (p, jv h c k i p)).lookup (p.1.val, p.2.val)).getD 0) p.1 p.2) =
+        C.map fun p => VT.up (jv h c k i (p.1.val, p.2.val)) p.1 p.2 := by
       refine List.map_congr_left fun p hp => ?_
       rw [gv _ (List.mem_append_right _ (hC ▸ List.mem_map_of_mem hp))]
     rw [js]
@@ -128,7 +135,7 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
     refine ⟨?_, ?_, fun u hu => ?_, ?_⟩
     · exact List.map_congr_left fun x hx => gv x (List.mem_append_left _ hx)
     · rw [map_lone, List.map_map]
-      have : C.map (VT.val ∘ fun p => VT.up (jv h c k i (p.1.val, p.2.val)) p.1 p.2 0) = G.map (jv h c k i) := by
+      have : C.map (VT.val ∘ fun p => VT.up (jv h c k i (p.1.val, p.2.val)) p.1 p.2) = G.map (jv h c k i) := by
         rw [← hC, List.map_map]; rfl
       rw [this]
       show _ = lon (((F ++ G).dedup).map (jv h c k i)) (G.map (jv h c k i))
@@ -139,7 +146,7 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
       obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hu
       have pC : (p.1.val, p.2.val) ∈ F ++ G := List.mem_append_right _ (hC ▸ List.mem_map_of_mem (f := fun p : VT × VT => (p.1.val, p.2.val)) hp)
       obtain ⟨m1, m2, m3⟩ := mem_pairs (List.mem_of_mem_take hp)
-      refine ⟨m3, by simp only [jv, joinOut, finish_plain h c plain], List.mem_dedup.2 pC, fun p' hp' e => ?_, a3 _ m1, b3 _ m2⟩
+      refine ⟨m3, rfl, List.mem_dedup.2 pC, fun p' hp' e => ?_, a3 _ m1, b3 _ m2⟩
       by_contra hne
       exact (count_map_eq_one (jv h c k i) J j2 _ ((jm _).2 pC)).1 (beq_iff_eq.1 hc) p' (jp.mem_iff.2 hp') hne e
     · simp only [lt, Lt.qs, Lx, List.map_map]
@@ -157,7 +164,12 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
       rw [List.perm_iff_count]
       intro a
       simp only [List.count_append]; omega
-theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
+
+/-! ### The whole search -/
+
+/-- **The search, for every hash.** Its calls are the examined inputs of two logs: those of the lazy phase, which then has found a pair, or those of
+the second phase. The chosen nodes are alone in the log. -/
+theorem search2_spec (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
     (asked h (searchM c (.join b n tl tr) k)).Perm (La.qs c (k - 1) 0 ++ Lb.qs c (k - 1) 1) ∧
     (∀ p, evalWithAnswerFn h (searchM c (.join b n tl tr) k) = some p → agree b p.1.val p.2.val = true ∧ Alone h c tl (k - 1) 0 La p.1 ∧ Alone h c tr (k - 1) 1 Lb p.2) ∧
     ((La = Lz h c tl (k - 1) 0 ((ta h c b tl tr k 0 1 + 1) / 2) ∧ Lb = Lz h c tr (k - 1) 1 (ta h c b tl tr k 0 1 / 2) ∧
@@ -177,7 +189,7 @@ theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ 
     induction t with
     | tip r => exact fun _ _ => rfl
     | join b n l r hl hr => intro k i; simp [St.init, lt, Lt.qs, hl, hr]
-  simp only [Lt.log_plain h c plain, l0] at p1
+  rw [l0, l0] at p1
   rw [searchM]
   simp only [asked_bind, evalWithAnswerFn_bind]
   simp only [Nat.mul_zero, Nat.zero_add, List.append_nil] at p1 p2
@@ -202,8 +214,8 @@ theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ 
       exact ⟨(mem_disc _ _ _ _ _ hd).1, Inv.alone h c f1.l (f1.gx _ pm.1), Inv.alone h c f1.r (f1.gy _ pm.2)⟩
   · dsimp only at o1 o2 f1 f2 f3 p1 ⊢
     subst o2
-    obtain ⟨a1, a2, a3, a4⟩ := batch_spec h c plain tl (k - 1) 0 l' f1
-    obtain ⟨b1, b2, b3, b4⟩ := batch_spec h c plain tr (k - 1) 1 r' f2
+    obtain ⟨a1, a2, a3, a4⟩ := batch_spec h c tl (k - 1) 0 l' f1
+    obtain ⟨b1, b2, b3, b4⟩ := batch_spec h c tr (k - 1) 1 r' f2
     simp only [asked_bind, evalWithAnswerFn_bind, asked_pure, evalWithAnswerFn_pure, List.append_nil]
     refine ⟨Lx h c tl (k - 1) 0, Lx h c tr (k - 1) 1, ?_, ?_, .inr ⟨rfl, rfl, ?_, fun w g => ?_⟩⟩
     · refine List.Perm.trans ?_ (a4.append b4)
@@ -221,5 +233,6 @@ theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ 
       have := w.1
       change (D h c b tl tr k 0).length ≤ 0 at *
       omega
+
 end
 end ShrincsGolfCandidate.S2769.Signer

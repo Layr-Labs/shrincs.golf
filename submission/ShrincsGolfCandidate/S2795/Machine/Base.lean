@@ -1,21 +1,44 @@
 import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
 import ShrincsGolfCandidate.S2795.Machine.Lay
-set_option debug.skipKernelTC true
+
+/-!
+# 2,790 RV64IM Verification Framework (`Base.lean`)
+
+Provides:
+1. `hashCalls`, `AllQueriesBounded`, `ExecCost`, `ExecSim`, and `SimRun` lockstep bisimulation.
+2. PC-independent code relocation (`CodeAt`, `pcIndep`, `symRun_reloc`, `pathRun_reloc`,
+   `Steps.of_ret`, `Steps.of_jal_ra`, `Steps.of_lbu`, `Steps.of_sb`).
+3. BitVec, byte, and `Node` (`chainNodeOf`, `step1NodeOf`, `merkleNodeOf`) arithmetic helpers.
+4. Frame predicates (`RegsPreserved`, `MemEqOutside`) and `writeHash` / `readBuffer` /
+   `hashInput` ↔ `Wire.mkQuery` / `initialState` loading bridges.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Machine.Base
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Img
+
 set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
+
+/-! ============================================================================
+    SECTION 1: Hash Counting, `AllQueriesBounded`, `ExecCost`, `ExecSim`, `SimRun`
+    ============================================================================ -/
+
+/-- Number of oracle queries (calls, regardless of block length) made under deterministic `h`. -/
 def hashCalls (h : Hash) : {α : Type} → OracleComp HashSpec α → Nat
   | _, oa => OracleComp.construct (fun _ => 0) (fun q _ k => 1 + k (h q)) oa
+
 @[simp] theorem hashCalls_pure {α : Type} (h : Hash) (a : α) :
     hashCalls h (pure a : OracleComp HashSpec α) = 0 := rfl
+
 @[simp] theorem hashCalls_hQuery (h : Hash) (q : Query) : hashCalls h (hQuery q) = 1 := rfl
+
 theorem hashCalls_bind {α β : Type} (h : Hash) (p : OracleComp HashSpec α)
     (k : α → OracleComp HashSpec β) :
     hashCalls h (p >>= k) = hashCalls h p + hashCalls h (k (evalWithAnswerFn h p)) := by
@@ -26,30 +49,41 @@ theorem hashCalls_bind {α β : Type} (h : Hash) (p : OracleComp HashSpec α)
     change 1 + hashCalls h (f (h q) >>= k) =
       (1 + hashCalls h (f (h q))) + hashCalls h (k (evalWithAnswerFn h (f (h q))))
     rw [ih, Nat.add_assoc]
+
 @[simp] theorem hashCalls_map {α β : Type} (h : Hash) (f : α → β) (p : OracleComp HashSpec α) :
     hashCalls h (f <$> p) = hashCalls h p := by
   rw [map_eq_bind_pure_comp, hashCalls_bind]; simp
+
 @[simp] theorem compBlocks_map {α β : Type} (h : Hash) (f : α → β) (p : OracleComp HashSpec α) :
     compBlocks h (f <$> p) = compBlocks h p := by
   rw [map_eq_bind_pure_comp, compBlocks_bind]; simp
+
+/-- Every query along every execution branch fits in `MEMORY_BYTES / 64` blocks. -/
 def AllQueriesBounded {α : Type} : OracleComp HashSpec α → Prop :=
   OracleComp.construct (fun _ => True)
     (fun q _ k => q.blocks ≤ MEMORY_BYTES / 64 ∧ ∀ v, k v)
+
 structure ExecCost where
   steps  : Nat
   cycles : Nat
   blocks : Nat
   calls  : Nat
   deriving DecidableEq, Repr
+
 def ExecCost.zero : ExecCost := ⟨0, 0, 0, 0⟩
+
 def ExecCost.add (a b : ExecCost) : ExecCost :=
   ⟨a.steps + b.steps, a.cycles + b.cycles, a.blocks + b.blocks, a.calls + b.calls⟩
+
 @[simp] theorem ExecCost.add_zero (a : ExecCost) : a.add .zero = a := by
   cases a; simp [ExecCost.add, ExecCost.zero]
+
 @[simp] theorem ExecCost.zero_add (a : ExecCost) : ExecCost.zero.add a = a := by
   cases a; simp [ExecCost.add, ExecCost.zero]
+
 theorem ExecCost.add_assoc (a b c : ExecCost) : (a.add b).add c = a.add (b.add c) := by
   cases a; cases b; cases c; simp [ExecCost.add, Nat.add_assoc]
+
 inductive ExecSim {β : Type} :
     (Execution → β → Nat → Nat → Prop) →
     OracleComp HashSpec Execution → OracleComp HashSpec β → Prop where
@@ -60,6 +94,7 @@ inductive ExecSim {β : Type} :
       {g : BitVec 256 → OracleComp HashSpec β}
       (h : ∀ a, ExecSim (fun e b blks calls => R e b (q.blocks + blks) (1 + calls)) (f a) (g a)) :
       ExecSim R (HashSpec.query q >>= f) (HashSpec.query q >>= g)
+
 theorem ExecSim.conseq {β : Type} {R R' : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (h : ExecSim R exec ideal)
@@ -69,6 +104,7 @@ theorem ExecSim.conseq {β : Type} {R R' : Execution → β → Nat → Nat → 
   | pure hab => exact .pure (himp _ _ _ _ hab)
   | query_bind _ ih =>
     exact .query_bind fun a => ih a (fun e b blks calls hr => himp e b _ _ hr)
+
 theorem ExecSim.map_left {β : Type} {R : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (f : Execution → Execution)
@@ -89,6 +125,7 @@ theorem ExecSim.map_left {β : Type} {R : Execution → β → Nat → Nat → P
       rw [map_bind]
       exact .query_bind fun a => ih a _ (fun e b blks calls hr => himp e b _ _ hr)
   exact aux h R (fun _ _ _ _ hr => hr)
+
 theorem ExecSim.eval {β : Type} {R : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (hsim : ExecSim R exec ideal) (h : Hash) :
@@ -103,6 +140,7 @@ theorem ExecSim.eval {β : Type} {R : Execution → β → Nat → Nat → Prop}
     have hc : hashCalls h (HashSpec.query q >>= g) = 1 + hashCalls h (g (h q)) := rfl
     rw [hb, hc]
     exact hq
+
 theorem ExecSim.compBlocks_eq {β : Type} {R : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (hsim : ExecSim R exec ideal) (h : Hash) :
@@ -112,6 +150,7 @@ theorem ExecSim.compBlocks_eq {β : Type} {R : Execution → β → Nat → Nat 
   | @query_bind R' q f g _ ih =>
     change q.blocks + compBlocks h (f (h q)) = q.blocks + compBlocks h (g (h q))
     rw [ih (h q)]
+
 theorem ExecSim.hashCalls_eq {β : Type} {R : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (hsim : ExecSim R exec ideal) (h : Hash) :
@@ -121,6 +160,7 @@ theorem ExecSim.hashCalls_eq {β : Type} {R : Execution → β → Nat → Nat �
   | @query_bind R' q f g _ ih =>
     change 1 + hashCalls h (f (h q)) = 1 + hashCalls h (g (h q))
     rw [ih (h q)]
+
 theorem ExecSim.allQueriesBounded {β : Type} {R : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (hsim : ExecSim R exec ideal) (hb : AllQueriesBounded ideal) :
@@ -128,12 +168,14 @@ theorem ExecSim.allQueriesBounded {β : Type} {R : Execution → β → Nat → 
   induction hsim with
   | pure _ => exact trivial
   | @query_bind _ q _ _ _ ih => exact ⟨hb.1, fun v => ih v (hb.2 v)⟩
+
 theorem execute_halt {image : Image} {s : MachineState} (fuel : Nat)
     (hf : fetch image s = some (.base .ECALL)) (ht0 : s.getReg .x5 = 1#64) :
     Riscv.execute image (fuel + 1) s =
       pure { exit := if s.getReg .x10 = 0 then .success else .failure,
              state := s, cycles := 1, compressions := 0 } := by
   simp [Riscv.execute, hf, ht0]
+
 def SimRun0 (image : Image) (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α)
     (maxSteps : Nat) (Post : MachineState → α → ExecCost → Prop) : Prop :=
   ∀ (fuel : Nat), maxSteps ≤ fuel →
@@ -143,6 +185,7 @@ def SimRun0 (image : Image) (s : MachineState) {α : Type} (ideal : OracleComp H
           R (e.charge c.cycles c.blocks) b (c.blocks + tailBlks) (c.calls + tailCalls))
           (Riscv.execute image (fuel - c.steps) t) (cont a)) →
       ExecSim R (Riscv.execute image fuel s) (ideal >>= cont)
+
 theorem SimRun0.conseq {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m₁ m₂ : Nat}
     {P₁ P₂ : MachineState → α → ExecCost → Prop}
@@ -153,6 +196,7 @@ theorem SimRun0.conseq {image : Image} {s : MachineState} {α : Type}
   apply h fuel (Nat.le_trans hm hfuel) cont R
   intro t a c hp hst
   exact hcont t a c (himp t a c hp hst) (Nat.le_trans hst hm)
+
 theorem SimRun0.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
     (h : Steps image s k cyc t) :
     SimRun0 image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := by
@@ -162,6 +206,7 @@ theorem SimRun0.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
   apply ExecSim.map_left (fun r => r.charge cyc 0)
   have hc := hcont t () ⟨k, cyc, 0, 0⟩ ⟨rfl, rfl⟩ le_rfl
   simpa using hc
+
 theorem SimRun0.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :
     SimRun0 image s (pure val) k (fun t' a c => t' = t ∧ a = val ∧ c = ⟨k, cyc, 0, 0⟩) := by
@@ -171,6 +216,7 @@ theorem SimRun0.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} 
   apply ExecSim.map_left (fun r => r.charge cyc 0)
   have hc := hcont t val ⟨k, cyc, 0, 0⟩ ⟨rfl, rfl, rfl⟩ le_rfl
   simpa using hc
+
 theorem SimRun0.of_hash {image : Image} {s : MachineState} {q : Query}
     (hf : fetch image s = some (.base .ECALL)) (ht0 : s.getReg .x5 = 0#64)
     (hv : hashArgumentsValid s = true) (hq : hashInput s = q) :
@@ -184,6 +230,7 @@ theorem SimRun0.of_hash {image : Image} {s : MachineState} {q : Query}
   apply ExecSim.map_left (fun r => r.charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks)
   exact hcont (writeHash s a) a ⟨1, ORACLE_QUERY_RISCV_CYCLES * q.blocks, q.blocks, 1⟩
     ⟨rfl, rfl⟩ le_rfl
+
 theorem SimRun0.bind {image : Image} {s : MachineState} {α β : Type}
     {ideal₁ : OracleComp HashSpec α} {ideal₂ : α → OracleComp HashSpec β}
     {m₁ m₂ : Nat}
@@ -209,6 +256,7 @@ theorem SimRun0.bind {image : Image} {s : MachineState} {α β : Type}
   refine hc.conseq ?_
   intro e g tailBlks tailCalls hr
   simpa [ExecCost.add, charge_charge, Nat.add_assoc] using hr
+
 theorem SimRun0.steps_then {image : Image} {s t : MachineState} {k cyc : Nat}
     {α : Type} {ideal : OracleComp HashSpec α} {m : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -227,6 +275,7 @@ theorem SimRun0.steps_then {image : Image} {s t : MachineState} {k cyc : Nat}
   refine hc.conseq ?_
   intro e b tailBlks tailCalls h
   simpa [ExecCost.add, charge_charge, Nat.zero_add] using h
+
 theorem SimRun0.then_steps {image : Image} {s : MachineState}
     {α : Type} {ideal : OracleComp HashSpec α} {m k cyc : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -248,6 +297,7 @@ theorem SimRun0.then_steps {image : Image} {s : MachineState}
   refine hc.conseq ?_
   intro e b tailBlks tailCalls h
   simpa [ExecCost.add, charge_charge, Nat.add_assoc] using h
+
 theorem SimRun0.then_steps_var {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m M : Nat}
     {P Q : MachineState → α → ExecCost → Prop}
@@ -267,6 +317,7 @@ theorem SimRun0.then_steps_var {image : Image} {s : MachineState} {α : Type}
   refine hc.conseq ?_
   intro e b tailBlks tailCalls h
   simpa [ExecCost.add, charge_charge, Nat.add_assoc] using h
+
 theorem SimRun0.map {image : Image} {s : MachineState} {α β : Type}
     {ideal : OracleComp HashSpec α} {m : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -277,6 +328,7 @@ theorem SimRun0.map {image : Image} {s : MachineState} {α β : Type}
   apply h fuel hfuel (fun a => cont (f a)) R
   intro t a c hp hst
   exact hcont t (f a) c ⟨a, hp, rfl⟩ hst
+
 theorem SimRun0.halt {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m fuel : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -298,12 +350,17 @@ theorem SimRun0.halt {image : Image} {s : MachineState} {α : Type}
   rw [← hfk, execute_halt (fuel - c.steps - 1) hf ht0]
   apply ExecSim.pure
   simpa [Execution.charge, Nat.add_zero] using hr
+
+--NEW
+/-- Every leaf of `oa`, under all answers, satisfies `Q`. -/
 def PathInv {α : Type} (Q : α → Prop) (oa : OracleComp HashSpec α) : Prop := OracleComp.construct Q (fun _ _ next => ∀ v, next v) oa
+
 theorem PathInv.bind_split {α β : Type} {Q : β → Prop} {f : α → OracleComp HashSpec β} {oa : OracleComp HashSpec α}
     (h : PathInv Q (oa >>= f)) : PathInv (fun a => PathInv Q (f a)) oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => rw [pure_bind] at h; exact h
   | query_bind q k ih => rw [bind_assoc] at h; exact fun v => ih v (h v)
+
 theorem PathInv.mono {α : Type} {P Q : α → Prop} {oa : OracleComp HashSpec α} (h : PathInv P oa) (hPQ : ∀ a, P a → Q a) : PathInv Q oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => exact hPQ a h
@@ -318,36 +375,48 @@ theorem PathInv.congr {α β : Type} {f g : α → OracleComp HashSpec β} {oa :
   induction oa using OracleComp.inductionOn with
   | pure a => rw [pure_bind, pure_bind]; exact h
   | query_bind q k ih => rw [bind_assoc, bind_assoc]; exact bind_congr fun v => ih v (h v)
+
+/-- `a` is a possible result of `oa`. -/
 def Out {α : Type} (oa : OracleComp HashSpec α) (a : α) : Prop := ∀ Q, PathInv Q oa → Q a
 theorem Out.bind {α β : Type} {oa : OracleComp HashSpec α} {f : α → OracleComp HashSpec β} {a : α} {b : β} (ha : Out oa a) (hb : Out (f a) b) :
     Out (oa >>= f) b := fun Q h => hb Q (ha _ h.bind_split)
 theorem Out.pure {α : Type} (a : α) : Out (pure a : OracleComp HashSpec α) a := fun _ h => h
+
+/-- All results are possible results. -/
 theorem Out.all {α : Type} (oa : OracleComp HashSpec α) : PathInv (Out oa) oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => exact Out.pure a
   | query_bind q k ih => exact fun v => (ih v).mono fun a ha Q h => ha Q (h v)
+
+/-- Lockstep with `ideal`. The postcondition is needed only for possible results of `ideal`. -/
 def SimRun (image : Image) (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α) (maxSteps : Nat)
     (Post : MachineState → α → ExecCost → Prop) : Prop := SimRun0 image s ideal maxSteps (fun t a c => Post t a c ∧ Out ideal a)
+
 theorem SimRun.inv {image : Image} {s : MachineState} {α : Type} {ideal : OracleComp HashSpec α} {m : Nat} {P : MachineState → α → ExecCost → Prop}
     {Q : α → Prop} (h : SimRun image s ideal m P) (hQ : PathInv Q ideal) : SimRun image s ideal m (fun t a c => P t a c ∧ Q a) :=
   SimRun0.conseq h le_rfl fun _ _ _ hp _ => ⟨⟨hp.1, hp.2 Q hQ⟩, hp.2⟩
+
 theorem SimRun.conseq {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m₁ m₂ : Nat}
     {P₁ P₂ : MachineState → α → ExecCost → Prop}
     (h : SimRun image s ideal m₁ P₁) (hm : m₁ ≤ m₂)
     (himp : ∀ t a c, P₁ t a c → c.steps ≤ m₁ → P₂ t a c) :
     SimRun image s ideal m₂ P₂ := SimRun0.conseq h hm fun t a c hp hs => ⟨himp t a c hp.1 hs, hp.2⟩
+
 theorem SimRun.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
     (h : Steps image s k cyc t) :
     SimRun image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := (SimRun0.of_steps h).conseq le_rfl fun _ _ _ hp _ => ⟨hp, Out.pure _⟩
+
 theorem SimRun.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :
     SimRun image s (pure val) k (fun t' a c => t' = t ∧ a = val ∧ c = ⟨k, cyc, 0, 0⟩) := (SimRun0.of_steps_val val h).conseq le_rfl fun _ _ _ hp _ => ⟨hp, hp.2.1 ▸ Out.pure _⟩
+
 theorem SimRun.of_hash {image : Image} {s : MachineState} {q : Query}
     (hf : fetch image s = some (.base .ECALL)) (ht0 : s.getReg .x5 = 0#64)
     (hv : hashArgumentsValid s = true) (hq : hashInput s = q) :
     SimRun image s (hQuery q) 1
       (fun t a c => t = writeHash s a ∧ c = ⟨1, ORACLE_QUERY_RISCV_CYCLES * q.blocks, q.blocks, 1⟩) := (SimRun0.of_hash hf ht0 hv hq).conseq le_rfl fun _ a _ hp _ => ⟨hp, fun _ h => h a⟩
+
 theorem SimRun.bind {image : Image} {s : MachineState} {α β : Type}
     {ideal₁ : OracleComp HashSpec α} {ideal₂ : α → OracleComp HashSpec β}
     {m₁ m₂ : Nat}
@@ -362,12 +431,14 @@ theorem SimRun.bind {image : Image} {s : MachineState} {α β : Type}
   refine SimRun0.conseq (SimRun0.bind (P₂ := fun t a c₁ u b c₂ => P₂ t a c₁ u b c₂ ∧ Out (ideal₂ a) b) h₁ fun t a c hp hs => h₂ t a c hp.1 hs) le_rfl ?_
   rintro u b c ⟨t, a, c₁, c₂, h1, h2, h3, h4, h5⟩ _
   exact ⟨⟨t, a, c₁, c₂, h1.1, h2, h3.1, h4, h5⟩, h1.2.bind h3.2⟩
+
 theorem SimRun.steps_then {image : Image} {s t : MachineState} {k cyc : Nat}
     {α : Type} {ideal : OracleComp HashSpec α} {m : Nat}
     {P : MachineState → α → ExecCost → Prop}
     (hs : Steps image s k cyc t) (hr : SimRun image t ideal m P) :
     SimRun image s ideal (k + m)
       (fun u a c => ∃ c', P u a c' ∧ c'.steps ≤ m ∧ c = (ExecCost.mk k cyc 0 0).add c') := (SimRun0.steps_then hs hr).conseq le_rfl fun _ _ _ ⟨c', hp, h1, h2⟩ _ => ⟨⟨c', hp.1, h1, h2⟩, hp.2⟩
+
 theorem SimRun.then_steps {image : Image} {s : MachineState}
     {α : Type} {ideal : OracleComp HashSpec α} {m k cyc : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -376,6 +447,7 @@ theorem SimRun.then_steps {image : Image} {s : MachineState}
     (hs : ∀ t a c, P t a c → c.steps ≤ m → Steps image t k cyc (f t)) :
     SimRun image s ideal (m + k)
       (fun u a c => ∃ t c', P t a c' ∧ c'.steps ≤ m ∧ u = f t ∧ c = c'.add ⟨k, cyc, 0, 0⟩) := (SimRun0.then_steps hr fun t a c hp h => hs t a c hp.1 h).conseq le_rfl fun _ _ _ ⟨t, c', hp, h1, h2, h3⟩ _ => ⟨⟨t, c', hp.1, h1, h2, h3⟩, hp.2⟩
+
 theorem SimRun.then_steps_var {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m M : Nat}
     {P Q : MachineState → α → ExecCost → Prop}
@@ -385,12 +457,14 @@ theorem SimRun.then_steps_var {image : Image} {s : MachineState} {α : Type}
     SimRun image s ideal (m + M) Q := SimRun0.then_steps_var hr fun t a c hp h => by
   obtain ⟨k, cyc, u, h1, h2, h3⟩ := hs t a c hp.1 h
   exact ⟨k, cyc, u, h1, h2, h3, hp.2⟩
+
 theorem SimRun.map {image : Image} {s : MachineState} {α β : Type}
     {ideal : OracleComp HashSpec α} {m : Nat}
     {P : MachineState → α → ExecCost → Prop}
     (f : α → β) (h : SimRun image s ideal m P) :
     SimRun image s (f <$> ideal) m (fun t b c => ∃ a, P t a c ∧ b = f a) := (SimRun0.map f h).conseq le_rfl fun _ _ _ ⟨a, hp, hb⟩ _ => ⟨⟨a, hp.1, hb⟩, by
     rw [map_eq_bind_pure_comp]; exact hp.2.bind (hb ▸ Out.pure _)⟩
+
 theorem SimRun.halt {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m fuel : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -403,15 +477,22 @@ theorem SimRun.halt {image : Image} {s : MachineState} {α : Type}
           cycles := c.cycles + 1,
           compressions := c.blocks } a c.blocks c.calls) :
     ExecSim R (Riscv.execute image fuel s) ideal := SimRun0.halt hrun hfuel fun t a c hp hs => hhalt t a c hp.1 hs
+
+/-! ============================================================================
+    SECTION 2: PC-Independent Relocation and Single-Instruction Steppers
+    ============================================================================ -/
+
 theorem CodeAt.of_take {image : Image} {pc : Word} {code : List (BitVec 32)}
     (h1 : 0x1000 ≤ pc.toNat) (h2 : pc.toNat % 4 = 0)
     (h3 : pc.toNat + 4 * code.length < 2 ^ 64)
     (h4 : (image.code.drop ((pc.toNat - 0x1000) / 4)).take code.length = code) :
     CodeAt image pc code :=
   ⟨h1, h2, h3, h4 ▸ List.take_prefix _ _⟩
+
 theorem CodeAt.self (code : List (BitVec 32)) (h : 0x1000 + 4 * code.length < 2 ^ 64) :
     CodeAt ⟨code, []⟩ 0x1000#64 code :=
   ⟨by decide, by decide, by simpa using h, by simp⟩
+
 theorem CodeAt.sub {image : Image} {base : Word} {code : List (BitVec 32)}
     (h : CodeAt image base code) (idx len : Nat) (hlen : idx + len ≤ code.length) :
     CodeAt image (base + BitVec.ofNat 64 (4 * idx)) ((code.drop idx).take len) := by
@@ -429,6 +510,7 @@ theorem CodeAt.sub {image : Image} {base : Word} {code : List (BitVec 32)}
   obtain ⟨tail, htail⟩ := h4
   rw [← htail, List.drop_append_of_le_length (by omega)]
   exact (List.take_prefix len (code.drop idx)).trans (List.prefix_append _ _)
+
 theorem CodeAt.fetch_at {image : Image} {base : Word} {code : List (BitVec 32)}
     (h : CodeAt image base code) (idx : Nat) (w : BitVec 32)
     (hw : code[idx]? = some w) (s : MachineState)
@@ -446,8 +528,10 @@ theorem CodeAt.fetch_at {image : Image} {base : Word} {code : List (BitVec 32)}
     simpa using hget
   rw [htake] at hsub
   exact CodeAt.fetch hsub s hpc
+
 private theorem bv_add_right_comm (a b c : Word) : a + b + c = a + c + b := by
   rw [BitVec.add_assoc, BitVec.add_comm b c, ← BitVec.add_assoc]
+
 def pcIndep : Instruction → Bool
   | .base (.AUIPC ..) => false
   | .base (.JAL rd _) => rd == .x0
@@ -455,10 +539,12 @@ def pcIndep : Instruction → Bool
   | .base .ECALL | .base .EBREAK | .base (.CSRS _ _) => false
   | .base (.LI _ _) | .base (.MV _ _) | .base .NOP => false
   | _ => true
+
 def allPcIndep (code : List (BitVec 32)) : Bool :=
   code.all fun w => match decodeInstruction w with
     | some i => pcIndep i
     | none => false
+
 private theorem setPC_setReg (s : MachineState) (r : Reg) (v pc : Word) :
     (s.setPC pc).setReg r v = (s.setReg r v).setPC pc := by cases r <;> rfl
 private theorem setPC_setMem (s : MachineState) (a v pc : Word) :
@@ -474,6 +560,7 @@ private theorem setPC_setPC (s : MachineState) (p1 p2 : Word) :
 private theorem pc_setPC (s : MachineState) (p : Word) : (s.setPC p).pc = p := rfl
 private theorem memoryArgumentsValid_setPC (s : MachineState) (i : Instr) (pc : Word) :
     memoryArgumentsValid (s.setPC pc) i = memoryArgumentsValid s i := by cases i <;> rfl
+
 private theorem execInstrBr_reloc (s : MachineState) (i : Instr) (δ : Word)
     (hi : pcIndep (.base i) = true) :
     execInstrBr (s.setPC (s.pc + δ)) i =
@@ -492,6 +579,7 @@ private theorem execInstrBr_reloc (s : MachineState) (i : Instr) (δ : Word)
           setPC_setPC, pc_setPC]
          try split_ifs <;> simp [setPC_setPC, pc_setPC, bv_add_right_comm]
          try simp [bv_add_right_comm])
+
 theorem ordinaryStep_reloc {s t : MachineState} {i : Instruction} (δ : Word)
     (hi : pcIndep i = true) (hs : ordinaryStep s i = some t) :
     ordinaryStep (s.setPC (s.pc + δ)) i = some (t.setPC (t.pc + δ)) := by
@@ -520,6 +608,7 @@ theorem ordinaryStep_reloc {s t : MachineState} {i : Instruction} (δ : Word)
     simp only [ordinaryStep, Option.some.injEq] at hs ⊢
     subst hs
     simp [MachineState.getReg_setPC, setPC_setReg, setPC_setPC, pc_setPC, bv_add_right_comm]
+
 theorem Steps.relocate {code : List (BitVec 32)} {image : Image} {base : Word}
     (hcode : CodeAt image base code) (hindep : allPcIndep code = true)
     {s t : MachineState} {k c : Nat}
@@ -559,6 +648,7 @@ theorem Steps.relocate {code : List (BitVec 32)} {image : Image} {base : Word}
       have hf' : fetch image (u.setPC (u.pc + (base - 0x1000#64))) = some i := by
         rw [CodeAt.fetch_at hcode idx word hget _ hpc_eq, hf]
       exact Steps.step hf' (ordinaryStep_reloc (base - 0x1000#64) hind hs) ih
+
 theorem E.eval_setPC (s : MachineState) (pc : Word) (e : E) :
     e.eval (s.setPC pc) = e.eval s := by
   induction e with
@@ -568,27 +658,33 @@ theorem E.eval_setPC (s : MachineState) (pc : Word) (e : E) :
   | un _ a ih => simp [E.eval, ih]
   | bin _ a b iha ihb => simp [E.eval, iha, ihb]
   | ite _ x y a b ihx ihy iha ihb => simp [E.eval, ihx, ihy, iha, ihb]
+
 theorem Addr.eval_setPC (s : MachineState) (pc : Word) (a : Addr) :
     a.eval (s.setPC pc) = a.eval s := by
   rcases a with ⟨_ | b, off⟩
   · rfl
   · simp [Addr.eval, E.eval_setPC]
+
 theorem memEval_setPC (s : MachineState) (pc : Word) (ws : SymMem) (a : Word) :
     memEval (s.setPC pc) ws a = memEval s ws a := by
   induction ws with
   | nil => rfl
   | cons p ws ih => rcases p with ⟨k, v⟩; simp [memEval, Addr.eval_setPC, E.eval_setPC, ih]
+
 theorem Oblig.holds_setPC (s : MachineState) (pc : Word) (o : Oblig) :
     o.holds (s.setPC pc) ↔ o.holds s := by
   cases o <;> simp [Oblig.holds, Addr.eval_setPC, E.eval_setPC]
+
 theorem Oblig.all_setPC (s : MachineState) (pc : Word) (os : List Oblig) :
     Oblig.all (s.setPC pc) os ↔ Oblig.all s os := by
   simp [Oblig.all_iff, Oblig.holds_setPC]
+
 theorem SymState.toState_setPC_base (σ : SymState) (s : MachineState) (pc₀ pc₁ : Word) :
     σ.toState (s.setPC pc₀) pc₁ = σ.toState s pc₁ := by
   apply MachineState.ext' <;> try rfl
   · funext r; simp only [SymState.toState, E.eval_setPC]; split_ifs <;> rfl
   · funext a; exact memEval_setPC s pc₀ σ.mem a
+
 theorem symRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc : Word}
     {fuel : Nat} {r : Result}
     (hrun : symRun cfg sub 0x1000#64 fuel = some r)
@@ -612,6 +708,7 @@ theorem symRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc
       SymState.toState_setPC_base]
   rw [hstart, hend] at hrel
   exact hrel
+
 theorem pathRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc stop : Word}
     {fuel : Nat} {r : Result}
     (hrun : pathRun cfg ⟨sub, []⟩ stop fuel 0x1000#64 SymState.init = some r)
@@ -636,8 +733,10 @@ theorem pathRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {p
       SymState.toState_setPC_base]
   rw [hstart, hend] at hrel
   exact hrel
+
 theorem decode_ret : decodeInstruction 0x00008067#32 = some (.base (.JALR .x0 .x1 0#12)) := rfl
 theorem decode_ecall : decodeInstruction 0x00000073#32 = some (.base .ECALL) := rfl
+
 theorem Steps.of_ret {image : Image} {base : Word} {code : List (BitVec 32)}
     (hcode : CodeAt image base code) (idx : Nat) (hw : code[idx]? = some 0x00008067#32)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * idx)) :
@@ -649,6 +748,7 @@ theorem Steps.of_ret {image : Image} {base : Word} {code : List (BitVec 32)}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
       MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
+
 theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
     (hf : fetch image s = some (.base (.JAL .x1 off))) :
     Steps image s 1 1 ((s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
@@ -656,9 +756,11 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
       some ((s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
+
 theorem accessValid_of_nat (a : Word) (w : Nat) (h1 : a.toNat + w ≤ MEMORY_BYTES)
     (h2 : a.toNat % w = 0) : accessValid a w = true := by
   unfold accessValid rangeValid; simp [h1, h2]
+
 theorem Steps.of_lbu {image : Image} {s : MachineState} {rd rs1 : Reg} {off : BitVec 12}
     (hf : fetch image s = some (.base (.LBU rd rs1 off)))
     (hv : accessValid (s.getReg rs1 + signExtend12 off) 1 = true) :
@@ -668,6 +770,7 @@ theorem Steps.of_lbu {image : Image} {s : MachineState} {rd rs1 : Reg} {off : Bi
       some ((s.setReg rd ((s.getByte (s.getReg rs1 + signExtend12 off)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
+
 theorem Steps.of_sb {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12}
     (hf : fetch image s = some (.base (.SB rs1 rs2 off)))
     (hv : accessValid (s.getReg rs1 + signExtend12 off) 1 = true) :
@@ -677,6 +780,11 @@ theorem Steps.of_sb {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : Bi
       some ((s.setByte (s.getReg rs1 + signExtend12 off) ((s.getReg rs2).truncate 8)).setPC (s.pc + 4#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
+
+/-! ============================================================================
+    SECTION 3: BitVec, Byte, and `Node` Arithmetic Helpers
+    ============================================================================ -/
+
 theorem nat_lor_eq_add_of_shift {a b k : Nat} (ha : a < 2 ^ k) :
     (a ||| (b <<< k)) = a + b * 2 ^ k := by
   rw [Nat.shiftLeft_eq]
@@ -705,6 +813,7 @@ theorem nat_lor_eq_add_of_shift {a b k : Nat} (ha : a < 2 ^ k) :
           Nat.mul_div_cancel _ (by positivity)]
       rw [ha0, Bool.false_or, hadd]
   exact Nat.eq_of_testBit_eq h1
+
 theorem bv_or_shift_eq_add {a b k : Nat} (ha : a < 2 ^ k) (hk : k ≤ 64)
     (hb : b * 2 ^ k < 2 ^ 64) :
     (BitVec.ofNat 64 a) ||| ((BitVec.ofNat 64 b) <<< k) = BitVec.ofNat 64 (a + b * 2 ^ k) := by
@@ -723,9 +832,11 @@ theorem bv_or_shift_eq_add {a b k : Nat} (ha : a < 2 ^ k) (hk : k ≤ 64)
     nlinarith [Nat.one_le_pow k 2 (by decide)]
   rw [Nat.shiftLeft_eq]
   exact (Nat.mod_eq_of_lt hsum).symm
+
 theorem bv_ofNat_add (a b : Nat) :
     BitVec.ofNat 64 a + BitVec.ofNat 64 b = BitVec.ofNat 64 (a + b) := by
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_ofNat]
+
 theorem bv_ofNat_sub {a b : Nat} (hba : b ≤ a) (ha : a < 2 ^ 64) :
     BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 (a - b) := by
   apply BitVec.eq_of_toNat_eq
@@ -734,47 +845,60 @@ theorem bv_ofNat_sub {a b : Nat} (hba : b ≤ a) (ha : a < 2 ^ 64) :
       Nat.mod_eq_of_lt (by omega : a - b < 2 ^ 64)]
   have h1 : 2 ^ 64 - b + a = (a - b) + 2 ^ 64 := by omega
   rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+
 theorem bv_add_neg_one {n : Nat} (hn : n + 1 < 2 ^ 64) :
     BitVec.ofNat 64 (n + 1) + 0xffffffffffffffff#64 = BitVec.ofNat 64 n := by
   have hneg : (0xffffffffffffffff#64 : Word) = -BitVec.ofNat 64 1 := rfl
   rw [hneg, ← BitVec.sub_eq_add_neg, bv_ofNat_sub (by omega) hn]
   simp
+
 theorem bv_ofNat_toNat_of_lt {n : Nat} (hn : n < 2 ^ 64) : (BitVec.ofNat 64 n).toNat = n := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
+
 theorem bv_shl_shr_toNat (x : Word) (k : Nat) (hk : k < 64) :
     ((x <<< k) >>> k).toNat = x.toNat % 2 ^ (64 - k) := by
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
   have h64 : (2 : Nat) ^ 64 = 2 ^ (64 - k) * 2 ^ k := by rw [← pow_add]; congr 1; omega
   rw [h64, Nat.mul_mod_mul_right, Nat.mul_div_cancel _ (by positivity)]
+
 theorem bv_reloc_pc (base off₁ off₂ : Word) :
     (0x1000#64 + off₂) + ((base + off₁) - 0x1000#64) = base + (off₁ + off₂) := by
   rw [BitVec.add_comm 0x1000#64 off₂, BitVec.add_assoc, BitVec.add_comm 0x1000#64,
     BitVec.sub_add_cancel, BitVec.add_comm off₂, BitVec.add_assoc]
+
 theorem bv_reloc_pc0 (base off₂ : Word) :
     (0x1000#64 + off₂) + (base - 0x1000#64) = base + off₂ := by
   simpa using bv_reloc_pc base 0#64 off₂
+
 theorem bv_reloc_eq (base x d : Word) (h : x = 0x1000#64 + d) :
     x + (base - 0x1000#64) = base + d := by
   rw [h]; exact bv_reloc_pc0 base d
+
 theorem bv_reloc_off (base off₁ x d : Word) (h : off₁ + (x - 0x1000#64) = d) :
     x + ((base + off₁) - 0x1000#64) = base + d := by
   have hx : x = 0x1000#64 + (x - 0x1000#64) := by
     rw [BitVec.add_comm, BitVec.sub_add_cancel]
   conv_lhs => rw [hx]
   rw [bv_reloc_pc base off₁ (x - 0x1000#64), h]
+
 theorem rv64_remu_toNat (w d : Word) (hd : d ≠ 0#64) :
     (rv64_remu w d).toNat = w.toNat % d.toNat := by
   unfold rv64_remu
   have hne : (d == 0#64) = false := beq_false_of_ne hd
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte, BitVec.toNat_umod]
+
 theorem rv64_divu_toNat (w d : Word) (hd : d ≠ 0#64) :
     (rv64_divu w d).toNat = w.toNat / d.toNat := by
   unfold rv64_divu
   have hne : (d == 0#64) = false := beq_false_of_ne hd
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte, BitVec.toNat_udiv]
+
+/-- Helper: split `n % (2^a * 2^b) = n % 2^a + (n / 2^a % 2^b) * 2^a`. -/
 private theorem nat_mod_pow_add (n a b : Nat) :
     n % 2 ^ (a + b) = n % 2 ^ a + (n / 2 ^ a % 2 ^ b) * 2 ^ a := by
   rw [pow_add, Nat.mod_mul, Nat.mul_comm]
+
+/-- Generic 121-bit + top-radix (`H ∈ {132, 134}`) node decomposition matching `hout_node_c1`. -/
 theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256) :
     let nd : Node := BitVec.ofNat 129
       ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % H) * 2 ^ 121)
@@ -864,18 +988,21 @@ theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 25
     · simp [h1]
     · have h0 : q.toNat / 128 = 0 := by omega
       simp [h0]
+
 theorem chainNodeOf_parts (ans : BitVec 256) :
     let q : Word := rv64_remu (ans.extractLsb' 128 64) 140#64
     nodeLo0 (chainNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_A (by decide) (by decide)
+
 theorem step1NodeOf_parts (ans : BitVec 256) :
     let q : Word := rv64_remu (ans.extractLsb' 128 64) 155#64
     nodeLo0 (step1NodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (step1NodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (step1NodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_1 (by decide) (by decide)
+
 theorem merkleNodeOf_parts (e : Nat) (ans : BitVec 256) :
     let q : Word := rv64_remu (ans.extractLsb' 128 64) (BitVec.ofNat 64 (mHi e))
     nodeLo0 (merkleNodeOf e ans) = ans.extractLsb' 0 64 ∧
@@ -931,14 +1058,19 @@ theorem merkleNodeOf_parts (e : Nat) (ans : BitVec 256) :
     have hlt2 : (q.toNat + 1) * 2 ^ 56 ≤ 256 * 2 ^ 56 := Nat.mul_le_mul_right _ hq_lt
     linarith
   · rw [merkle_hiBit_zero (inMerkle_merkleNodeOf e ans)]
+
+/-! ### Byte extraction and update helpers -/
+
 theorem extractByte_getLsbD (w : Word) (pos i : Nat) :
     (extractByte w pos).getLsbD i = (decide (i < 8) && w.getLsbD (pos * 8 + i)) := by
   unfold extractByte
   simp only [BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight,
     Nat.add_comm]
+
 private theorem getLsbD_mask8 (j : Nat) (hj : j < 64) : (0xFF#64).getLsbD j = decide (j < 8) := by
   have : 0xFF#64 = BitVec.ofNat 64 (2 ^ 8 - 1) := rfl
   rw [this, BitVec.getLsbD_ofNat]; simp only [hj, decide_true, Bool.true_and, Nat.testBit_two_pow_sub_one]
+
 theorem replaceByte_getLsbD (w : Word) (pos : Nat) (b : BitVec 8) (hpos : pos < 8)
     (j : Nat) (hj : j < 64) :
     (replaceByte w pos b).getLsbD j =
@@ -956,10 +1088,12 @@ theorem replaceByte_getLsbD (w : Word) (pos : Nat) (b : BitVec 8) (hpos : pos < 
     · have hb0 : b.getLsbD (j - pos * 8) = false := BitVec.getLsbD_of_ge b _ (by omega)
       simp [h1, h2, hnotlt, show ¬ (j - pos * 8 < 8) by omega, hb0]
   · simp [h1, show j < pos * 8 by omega]
+
 theorem extractByte_replaceByte_eq (w : Word) (pos : Nat) (b : BitVec 8) (hpos : pos < 8) :
     extractByte (replaceByte w pos b) pos = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   rw [extractByte_getLsbD, replaceByte_getLsbD w pos b hpos (pos * 8 + i) (by omega)]; simp [hi]
+
 theorem extractByte_replaceByte_ne (w : Word) (pos₁ pos₂ : Nat) (b : BitVec 8)
     (h1 : pos₁ < 8) (h2 : pos₂ < 8) (hne : pos₁ ≠ pos₂) :
     extractByte (replaceByte w pos₁ b) pos₂ = extractByte w pos₂ := by
@@ -967,15 +1101,19 @@ theorem extractByte_replaceByte_ne (w : Word) (pos₁ pos₂ : Nat) (b : BitVec 
   rw [extractByte_getLsbD, extractByte_getLsbD, replaceByte_getLsbD w pos₁ b h1 (pos₂ * 8 + i) (by omega)]
   have hnot : ¬ (pos₁ * 8 ≤ pos₂ * 8 + i ∧ pos₂ * 8 + i < pos₁ * 8 + 8) := by omega
   simp [hi, hnot]
+
 theorem byteOffset_lt_8 (a : Word) : byteOffset a < 8 := by
   rw [byteOffset_eq]; exact Nat.mod_lt _ (by decide)
+
 theorem alignToDword_add_byteOffset (a : Word) :
     (alignToDword a).toNat + byteOffset a = a.toNat := by
   rw [alignToDword_toNat, byteOffset_eq]; omega
+
 theorem getByte_setByte_eq (s : MachineState) (a : Word) (b : BitVec 8) :
     (s.setByte a b).getByte a = b := by
   simp only [MachineState.getByte, MachineState.setByte, MachineState.getMem_setMem_eq]
   exact extractByte_replaceByte_eq _ _ _ (byteOffset_lt_8 a)
+
 theorem getByte_setByte_ne (s : MachineState) (a a' : Word) (b : BitVec 8) (hne : a' ≠ a) :
     (s.setByte a b).getByte a' = s.getByte a' := by
   simp only [MachineState.getByte, MachineState.setByte]
@@ -987,26 +1125,39 @@ theorem getByte_setByte_ne (s : MachineState) (a a' : Word) (b : BitVec 8) (hne 
       rw [hal] at h2; omega
     rw [extractByte_replaceByte_ne _ _ _ _ (byteOffset_lt_8 a) (byteOffset_lt_8 a') hbo]
   · rw [MachineState.getMem_setMem_ne hal]
+
 theorem getMem_setByte_ne (s : MachineState) (a : Word) (b : BitVec 8) (wa : Word)
     (hne : wa ≠ alignToDword a) : (s.setByte a b).getMem wa = s.getMem wa := by
   simp [MachineState.setByte, MachineState.getMem_setMem_ne hne]
+
+/-! ============================================================================
+    SECTION 4: `RegsPreserved`, `MemEqOutside`, `writeHash`, `readBuffer`, `initialState`
+    ============================================================================ -/
+
 def RegsPreserved (clobbered : List Reg) (s t : MachineState) : Prop :=
   ∀ r : Reg, r ∉ clobbered → t.getReg r = s.getReg r
+
 theorem RegsPreserved.refl (clob : List Reg) (s : MachineState) : RegsPreserved clob s s := fun _ _ => rfl
+
 theorem RegsPreserved.trans {c₁ c₂ c : List Reg} {s t u : MachineState}
     (h₁ : RegsPreserved c₁ s t) (h₂ : RegsPreserved c₂ t u)
     (hc₁ : ∀ r ∈ c₁, r ∈ c) (hc₂ : ∀ r ∈ c₂, r ∈ c) : RegsPreserved c s u := fun r hr =>
   (h₂ r (fun hm => hr (hc₂ r hm))).trans (h₁ r (fun hm => hr (hc₁ r hm)))
+
 theorem RegsPreserved.mono {c₁ c₂ : List Reg} {s t : MachineState}
     (h : RegsPreserved c₁ s t) (hsub : ∀ r ∈ c₁, r ∈ c₂) : RegsPreserved c₂ s t :=
   fun r hr => h r (fun hm => hr (hsub r hm))
+
 private def allNonZeroRegs : List Reg :=
   [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
    .x16, .x17, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30, .x31]
+
 private theorem mem_allNonZeroRegs {r : Reg} (h : r ≠ .x0) : r ∈ allNonZeroRegs := by
   cases r <;> first | exact absurd rfl h | decide
+
 def regFilePreserved (clob : List Reg) (rf : RegFile) : Bool :=
   allNonZeroRegs.all fun r => decide (r ∈ clob) || E.beq (rf.get r) (.reg r)
+
 theorem SymState.regsPreserved {clob : List Reg} {st : SymState}
     (h : regFilePreserved clob st.regs = true) (s : MachineState) (pc : Word) :
     RegsPreserved clob s (st.toState s pc) := by
@@ -1018,25 +1169,33 @@ theorem SymState.regsPreserved {clob : List Reg} {st : SymState}
     rcases hall with hin | heq
     · exact absurd hin hr
     · rw [SymState.toState_getReg, E.beq_eq heq]; rfl
+
 theorem setPC_regsPreserved (clob : List Reg) (s : MachineState) (p : Word) :
     RegsPreserved clob s (s.setPC p) := fun _ _ => MachineState.getReg_setPC
+
 theorem writeHash_regsPreserved (clob : List Reg) (s : MachineState) (a : BitVec 256) :
     RegsPreserved clob s (writeHash s a) := fun r _ => by cases r <;> rfl
+
 theorem setReg_regsPreserved {clob : List Reg} {rd : Reg} (hrd : rd ∈ clob)
     (s : MachineState) (v : Word) : RegsPreserved clob s (s.setReg rd v) := fun r hr => by
   rw [MachineState.getReg_setReg_ne s rd r v (fun h => hr (h ▸ hrd))]
+
 def MemEqOutside (ranges : List (Nat × Nat)) (s t : MachineState) : Prop :=
   ∀ a : Word, (∀ rng ∈ ranges, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) → t.getMem a = s.getMem a
+
 theorem MemEqOutside.refl (ranges : List (Nat × Nat)) (s : MachineState) :
     MemEqOutside ranges s s := fun _ _ => rfl
+
 theorem MemEqOutside.trans {ranges : List (Nat × Nat)} {s t u : MachineState}
     (h₁ : MemEqOutside ranges s t) (h₂ : MemEqOutside ranges t u) :
     MemEqOutside ranges s u := fun a ha => (h₂ a ha).trans (h₁ a ha)
+
 theorem MemEqOutside.mono {r₁ r₂ : List (Nat × Nat)} {s t : MachineState}
     (h : MemEqOutside r₁ s t)
     (hsub : ∀ a : Word, (∀ rng ∈ r₂, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) →
       ∀ rng ∈ r₁, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) :
     MemEqOutside r₂ s t := fun a ha => h a (hsub a ha)
+
 theorem memEval_eq_of_ne (s : MachineState) (ws : SymMem) (a : Word)
     (h : ∀ kv ∈ ws, a ≠ kv.1.eval s) : memEval s ws a = s.getMem a := by
   induction ws with
@@ -1045,6 +1204,7 @@ theorem memEval_eq_of_ne (s : MachineState) (ws : SymMem) (a : Word)
     simp only [memEval]
     rw [if_neg (h kv (by simp))]
     exact ih (fun kv' hkv' => h kv' (by simp [hkv']))
+
 theorem SymState.memEqOutside {ranges : List (Nat × Nat)} {st : SymState}
     (s : MachineState) (pc : Word)
     (h : ∀ kv ∈ st.mem, ∀ a : Word,
@@ -1052,9 +1212,11 @@ theorem SymState.memEqOutside {ranges : List (Nat × Nat)} {st : SymState}
     MemEqOutside ranges s (st.toState s pc) := fun a ha => by
   rw [SymState.toState_getMem]
   exact memEval_eq_of_ne s st.mem a (fun kv hkv => h kv hkv a ha)
+
 theorem SymState.memEq_of_nil {st : SymState} (h : st.mem = []) (s : MachineState) (pc : Word) :
     ∀ a, (st.toState s pc).getMem a = s.getMem a := fun a => by
   rw [SymState.toState_getMem, h]; rfl
+
 theorem MemEqOutside.getByte {ranges : List (Nat × Nat)} {s t : MachineState}
     (h : MemEqOutside ranges s t) (hal : ∀ rng ∈ ranges, rng.1 % 8 = 0 ∧ rng.2 % 8 = 0)
     (a : Word) (ha : ∀ rng ∈ ranges, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) :
@@ -1064,10 +1226,13 @@ theorem MemEqOutside.getByte {ranges : List (Nat × Nat)} {s t : MachineState}
   intro rng hrng
   have h1 := ha rng hrng; have h2 := hal rng hrng
   rw [alignToDword_toNat]; omega
+
 @[simp] theorem writeHash_pc (s : MachineState) (ans : BitVec 256) :
     (writeHash s ans).pc = s.pc + 4#64 := rfl
+
 @[simp] theorem writeHash_getReg (s : MachineState) (ans : BitVec 256) (r : Reg) :
     (writeHash s ans).getReg r = s.getReg r := by cases r <;> rfl
+
 theorem getMem_writeWords_ne (s : MachineState) (base : Word) (ws : List Word) (a : Word)
     (h : ∀ i < ws.length, a ≠ base + BitVec.ofNat 64 (8 * i)) :
     (s.writeWords base ws).getMem a = s.getMem a := by
@@ -1084,6 +1249,7 @@ theorem getMem_writeWords_ne (s : MachineState) (base : Word) (ws : List Word) (
       apply BitVec.eq_of_toNat_eq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
       have h8 : (8 : Word).toNat = 8 := rfl; rw [h8]; omega
+
 theorem writeHash_getMem_ne (s : MachineState) (ans : BitVec 256) (a : Word)
     (h0 : a ≠ s.getReg .x12) (h1 : a ≠ s.getReg .x12 + 8#64)
     (h2 : a ≠ s.getReg .x12 + 16#64) (h3 : a ≠ s.getReg .x12 + 24#64) :
@@ -1096,6 +1262,7 @@ theorem writeHash_getMem_ne (s : MachineState) (ans : BitVec 256) (a : Word)
   · exact h1
   · exact h2
   · exact h3
+
 theorem writeHash_getMem_words (s : MachineState) (ans : BitVec 256) :
     (writeHash s ans).getMem (s.getReg .x12) = ans.extractLsb' 0 64 ∧
     (writeHash s ans).getMem (s.getReg .x12 + 8#64) = ans.extractLsb' 64 64 ∧
@@ -1121,6 +1288,7 @@ theorem writeHash_getMem_words (s : MachineState) (ans : BitVec 256) :
       MachineState.getMem_setMem_eq]
   · rw [MachineState.getMem_setMem_ne hne16_24, MachineState.getMem_setMem_eq]
   · exact MachineState.getMem_setMem_eq
+
 private theorem byte_sum_lt (n : Nat) (f : Nat → BitVec 8) :
     (∑ i ∈ Finset.range n, (f i).toNat * 2 ^ (8 * i)) < 2 ^ (8 * n) := by
   induction n with
@@ -1134,11 +1302,13 @@ private theorem byte_sum_lt (n : Nat) (f : Nat → BitVec 8) :
       _ = ((f n).toNat + 1) * 2 ^ (8 * n) := by ring
       _ ≤ 2 ^ 8 * 2 ^ (8 * n) := Nat.mul_le_mul_right _ hf
       _ = 2 ^ (8 * n) * 2 ^ 8 := Nat.mul_comm _ _
+
 theorem readBuffer_toNat (s : MachineState) (base n : Nat) :
     (readBuffer s base n).toNat =
       ∑ i ∈ Finset.range n, (s.getByte (BitVec.ofNat 64 (base + i))).toNat * 2 ^ (8 * i) := by
   unfold readBuffer; rw [BitVec.toNat_ofNat]
   exact Nat.mod_eq_of_lt (byte_sum_lt n _)
+
 theorem readBuffer_extractByte (s : MachineState) (base n j : Nat) (hj : j < n) :
     (readBuffer s base n).extractLsb' (8 * j) 8 = s.getByte (BitVec.ofNat 64 (base + j)) := by
   apply BitVec.eq_of_toNat_eq
@@ -1166,6 +1336,7 @@ theorem readBuffer_extractByte (s : MachineState) (base n j : Nat) (hj : j < n) 
   rw [hcomb, Nat.add_mul_div_right _ _ (by positivity : 0 < 2 ^ (8 * j)),
     Nat.div_eq_of_lt hlo, Nat.zero_add, Nat.add_mul_mod_self_right]
   exact Nat.mod_eq_of_lt (f j).isLt
+
 theorem readBuffer_getLsbD (s : MachineState) (base n i : Nat) (hi : i < 8 * n) :
     (readBuffer s base n).getLsbD i =
       (s.getByte (BitVec.ofNat 64 (base + i / 8))).getLsbD (i % 8) := by
@@ -1174,6 +1345,7 @@ theorem readBuffer_getLsbD (s : MachineState) (base n i : Nat) (hi : i < 8 * n) 
   have hlt8 : i % 8 < 8 := Nat.mod_lt i (by decide)
   have hdivmod : 8 * (i / 8) + i % 8 = i := by omega
   simpa [BitVec.getLsbD_extractLsb', hlt8, hdivmod] using hbit
+
 theorem getByte_aligned_eq (s : MachineState) (src : Word) (hal : src.toNat % 8 = 0)
     (m b : Nat) (hb : b < 8) (hbound : src.toNat + 8 * m + b < 2 ^ 64) :
     s.getByte (BitVec.ofNat 64 (src.toNat + (8 * m + b))) =
@@ -1188,6 +1360,7 @@ theorem getByte_aligned_eq (s : MachineState) (src : Word) (hal : src.toNat % 8 
   congr 2
   · congr 1; apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat, hlt, BitVec.toNat_ofNat]; omega
   · rw [hlt]; omega
+
 theorem readBuffer_eq_packWords (s : MachineState) (src : Word) (k : Nat)
     (hal : src.toNat % 8 = 0) (hbound : src.toNat + 8 * k < 2 ^ 64) :
     readBuffer s src.toNat (8 * k) =
@@ -1210,6 +1383,7 @@ theorem readBuffer_eq_packWords (s : MachineState) (src : Word) (k : Nat)
   have heq_i : 64 * wIdx + (bIdx * 8 + bitIdx) = i := by omega
   rw [← hbit]
   simp [Wire.unpackWord, hlt64, heq_i]
+
 theorem hashArgumentsValid_of (s : MachineState) (src dst : Word) (b : Nat)
     (h10 : s.getReg .x10 = src) (h11 : s.getReg .x11 = BitVec.ofNat 64 (64 * b))
     (h12 : s.getReg .x12 = dst) (hb : 1 ≤ b)
@@ -1221,6 +1395,8 @@ theorem hashArgumentsValid_of (s : MachineState) (src dst : Word) (b : Nat)
   rw [h10, h11, h12, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h64b]
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨⟨⟨⟨hsrc_al, by omega, by omega⟩, hsrc_rng⟩, hdst_al⟩, hdst_rng⟩
+
+/-- Unified bridge from `Riscv.hashInput` to `Wire.mkQuery` for any block count `b ≥ 1`. -/
 theorem hashInput_eq_mkQuery (s : MachineState) (src : Word) (b : Nat) (hb : 1 ≤ b)
     (w : Nat → Word)
     (h10 : s.getReg .x10 = src) (h11 : s.getReg .x11 = BitVec.ofNat 64 (64 * b))
@@ -1250,6 +1426,7 @@ theorem hashInput_eq_mkQuery (s : MachineState) (src : Word) (b : Nat) (hb : 1 �
     apply Finset.sum_congr rfl; intro j hj
     dsimp only; rw [hm j (Finset.mem_range.mp hj)]
   rw [hpw]
+
 theorem extractByte_bytesToWordLE (bs : List (BitVec 8)) (j : Nat) (hj : j < 8) :
     extractByte (bytesToWordLE bs) j = bs[j]?.getD 0 := by
   unfold bytesToWordLE
@@ -1284,6 +1461,7 @@ theorem extractByte_bytesToWordLE (bs : List (BitVec 8)) (j : Nat) (hj : j < 8) 
       show (24 : Word).toNat = 24 from rfl, show (32 : Word).toNat = 32 from rfl,
       show (40 : Word).toNat = 40 from rfl, show (48 : Word).toNat = 48 from rfl,
       show (56 : Word).toNat = 56 from rfl]; interval_cases i <;> simp)
+
 theorem getMem_writeBytesAsWords_ne (s : MachineState) (base : Word) (bs : List (BitVec 8)) (a : Word)
     (h : ∀ k, 8 * k < bs.length → a ≠ base + BitVec.ofNat 64 (8 * k)) :
     (s.writeBytesAsWords base bs).getMem a = s.getMem a := by
@@ -1301,6 +1479,7 @@ theorem getMem_writeBytesAsWords_ne (s : MachineState) (base : Word) (bs : List 
         intro heq; apply hne; rw [heq, BitVec.add_assoc]; congr 1
         apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
         have h8 : (8 : Word).toNat = 8 := rfl; rw [h8]; omega
+
 theorem getByte_writeBytesAsWords_eq (s : MachineState) (base : Word) (bs : List (BitVec 8))
     (hal : base.toNat % 8 = 0) (hbound : base.toNat + bs.length + 8 < 2 ^ 64)
     (i : Nat) (hi : i < bs.length) :
@@ -1347,6 +1526,7 @@ theorem getByte_writeBytesAsWords_eq (s : MachineState) (base : Word) (bs : List
         cases i with
         | zero => omega
         | succ i' => simp only [List.drop_succ_cons, List.getElem_drop, List.getElem_cons_succ]; congr 1; omega
+
 theorem getByte_writeBytesAsWords_bytes {n : Nat} (s : MachineState) (base : Word) (v : Bytes n)
     (hal : base.toNat % 8 = 0) (hbound : base.toNat + n + 8 < 2 ^ 64)
     (i : Nat) (hi : i < n) :
@@ -1354,6 +1534,7 @@ theorem getByte_writeBytesAsWords_bytes {n : Nat} (s : MachineState) (base : Wor
       v.extractLsb' (8 * i) 8 := by
   have hlen : (bytes v).length = n := by simp [bytes]
   simpa [bytes] using getByte_writeBytesAsWords_eq s base (bytes v) hal (by omega) i (by omega)
+
 theorem getMem_of_getByte {n : Nat} (s : MachineState) (base : Word) (v : Bytes n)
     (hal : base.toNat % 8 = 0) (hbound : base.toNat + n < 2 ^ 64)
     (hbytes : ∀ i < n, s.getByte (base + BitVec.ofNat 64 i) = v.extractLsb' (8 * i) 8)
@@ -1372,4 +1553,5 @@ theorem getMem_of_getByte {n : Nat} (s : MachineState) (base : Word) (v : Bytes 
   simp only [hr, decide_true, Bool.true_and, BitVec.getLsbD_extractLsb',
     show b * 8 + r = j by omega, show 8 * (8 * k + b) + r = 64 * k + j by omega, hj] at hbit ⊢
   exact hbit.symm
+
 end ShrincsGolfCandidate.S2795.Machine.Base

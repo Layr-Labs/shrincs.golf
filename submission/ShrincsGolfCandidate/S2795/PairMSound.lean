@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairMLoc
-set_option debug.skipKernelTC true
+/-! Soundness of the kernel program of step M: different leaves. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -7,23 +7,30 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add pack_succ pack_congr)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
+
+/-! ### Integers -/
+/-- Product part of one slot. -/
 noncomputable def prVM (q : ℕ) (TS : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (s h i : ℕ) : ℕ :=
   ∑ x ∈ range (s + 1), (∑ j ∈ range (s + 1 - x - x), tss TS s x j i * vv q X s h (x + j)) * vv q X s h x
+/-- Merge part of one slot. -/
 noncomputable def mgV (q d : ℕ) (KT TS : List (List (List ℕ))) (f : FamL) (s h i : ℕ) : ℕ :=
   ∑ x ∈ range (s / 2 + 1), ∑ j ∈ range (s + 1 - x - x), tss TS s x j i * pw (kU f) (2 ^ 24) (s - x - x - j) * ctE q d KT f h x j
 noncomputable def ddV (q : ℕ) (z : MSc) (KT TS : List (List (List ℕ))) (f1 f2 : FamL) (W X : ℕ → ℕ → ℕ → ℕ) (s h i : ℕ) : ℕ :=
   prVM q TS W s h i * 2 ^ z.A + prVM q TS X s h i * 2 ^ z.B +
     (mgV q z.d1 KT TS f1 s h i * (pw (kO f1) (2 ^ 24) (q - s - h) * 2 ^ z.c1) + mgV q z.d2 KT TS f2 s h i * (pw (kO f2) (2 ^ 24) (q - s - h) * 2 ^ z.c2))
+
 theorem prV_eq {Q q : ℕ} {K2 : List (List ℕ)} {TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) {s : ℕ} (hs : s ≤ Q) (X : ℕ → ℕ → ℕ → ℕ) (h : ℕ) :
     dt2 (nth [] TS s) (rl (s + 1) (vv q X s h)) = pack 256 (min s 8 + 1) (prVM q TS X s h) := by
   rw [(mtC_ok hC hs).2.1, dt2_rl _ _ _ _ fun x _ => by omega]
   simp only [pack_mul, pack_sum]
   rfl
+
 theorem prV_lt {Q q : ℕ} (hq : q ≤ 28) {K2 : List (List ℕ)} {TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) {X : ℕ → ℕ → ℕ → ℕ}
     (hX : ∀ c b h, c ≤ 8 → c + b + h ≤ q → X c b h < 2 ^ 64) {s h : ℕ} (hs : s ≤ Q) (hh : s + h ≤ q) (i : ℕ) : prVM q TS X s h i ≤ 29 * (29 * (2 ^ 42 * 2 ^ 70) * 2 ^ 70) := by
   have t := (mtC_ok hC hs).2.2.2
   refine sum29 (by omega) fun x hx => Nat.mul_le_mul (sum29 (by omega) fun j hj => Nat.mul_le_mul (t x (by omega) j hj i).le ?_) ?_ <;>
   exact vv_lt hq hX hh (by omega)
+
 theorem tsU_eq {Q q : ℕ} (hQ : q ≤ Q) {K2 : List (List ℕ)} {TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) (f : FamL) :
     tsU q TS (pws (kU f) (q + 1) (2 ^ 24)) = rl (q + 1) fun s => rl (s / 2 + 1) fun x => rl (s + 1 - x - x) fun j =>
       pack 256 (min s 8 + 1) fun i => tss TS s x j i * pw (kU f) (2 ^ 24) (s - x - x - j) := by
@@ -40,18 +47,22 @@ theorem tsU_eq {Q q : ℕ} (hQ : q ≤ Q) {K2 : List (List ℕ)} {TS : List (Lis
   rw [(mtC_ok hC (show s ≤ Q by omega)).2.1, nth_map [] _ (by omega), nth_map 0 _ hj',
     show Nat.sub (Nat.sub (Nat.sub s x) x) j = s - x - x - j from rfl, nth_map 0 _ (by omega)]
   exact pack_mul _ _ _
+
 theorem mgV_eq {q d s h : ℕ} (hs : s + h ≤ q) (KT TS : List (List (List ℕ))) (f : FamL) :
     ddt (rl (s / 2 + 1) fun x => rl (s + 1 - x - x) fun j => pack 256 (min s 8 + 1) fun i => tss TS s x j i * pw (kU f) (2 ^ 24) (s - x - x - j))
       (rl ((q - h) / 2 + 1) fun x => rl (q - h - x - x + 1) (ctE q d KT f h x)) = pack 256 (min s 8 + 1) (mgV q d KT TS f s h) := by
   rw [ddt_rl _ _ _ _ _ _ (by omega) fun x hx => by omega]
   simp only [pack_mul, pack_sum]
   rfl
+
 theorem mgV_lt {Q q d : ℕ} (hq : q ≤ 28) {K2 : List (List ℕ)} {KT TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) {f : FamL}
     (he : ∀ h x i, h ≤ q → x ≤ (q - h) / 2 → i ≤ q - h - x - x → ctE q d KT f h x i < 2 ^ 66) (hu : ∀ n ≤ q, pw (kU f) (2 ^ 24) n < 2 ^ 46)
     {s h : ℕ} (hs : s ≤ Q) (hh : s + h ≤ q) (i : ℕ) : mgV q d KT TS f s h i ≤ 29 * (29 * (2 ^ 42 * 2 ^ 46 * 2 ^ 66)) := by
   have t := (mtC_ok hC hs).2.2.2
   exact sum29 (by omega) fun x hx => sum29 (by omega) fun j hj => Nat.mul_le_mul (Nat.mul_le_mul (t x (by omega) j hj i).le (hu _ (by omega)).le)
     (he _ _ _ (by omega) (by omega) (by omega)).le
+
+/-- **Different leaves: the program computes `ddV` and no slot overflows.** -/
 theorem mDD_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {K2 : List (List ℕ)} {KT TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) {z : MSc} {f1 f2 : FamL}
     {W X : List (List (List ℕ))} {w x : ℕ → ℕ → ℕ → ℕ} (hW : Rep q W w) (hX : Rep q X x) (bW : ∀ c b h, c ≤ 8 → c + b + h ≤ q → w c b h < 2 ^ 64)
     (bX : ∀ c b h, c ≤ 8 → c + b + h ≤ q → x c b h < 2 ^ 64) {k : List (List ℕ) → ℕ}

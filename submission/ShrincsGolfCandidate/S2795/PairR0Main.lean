@@ -1,18 +1,22 @@
 import ShrincsGolfCandidate.S2795.PairR0Two
-set_option debug.skipKernelTC true
+/-! Round 0: the relations and the whole round. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
+
+/-! ### Values after the round by class counts -/
 def vF (fs : List Fm0) (P : Tab) (N : Fin 8 → ℕ) : ℚ := (fs.map fun f => f.V (N 0) (N 2) (N 1) (N 3) * f.t ^ (N 4 + N 5 + N 6) * f.v ^ N 7).sum + P (N 0) (N 2) (N 5 + N 4) * P (N 1) (N 3) (N 6 + N 4)
+
 theorem vF_nn {q : ℕ} {fs : List Fm0} {P : Tab} (hf : ∀ f ∈ fs, f.Ok q) (hP : ∀ a b h, a + b + h ≤ q → 0 ≤ P a b h) {N : Fin 8 → ℕ}
     (h : N 0 + N 1 + N 2 + N 3 + N 4 + N 5 + N 6 + N 7 = q) : 0 ≤ vF fs P N := by
   refine add_nonneg (List.sum_nonneg fun x hx => ?_) (mul_nonneg (hP _ _ _ (by omega)) (hP _ _ _ (by omega)))
   obtain ⟨f, hfm, rfl⟩ := List.mem_map.mp hx
   have ok := hf f hfm
   exact mul_nonneg (mul_nonneg (ok.V0 _ _ _ _ (by omega)) (pow_nonneg ok.t0 _)) (pow_nonneg ok.v0 _)
+
 theorem val_F [NeZero n] {q : ℕ} (hI : Fintype.card I = q) {X : R1T} {Φ : (I → Own1 n) → Own1 n → Own1 n → ℚ} {Ψ : (I → Own1 n) → Own1 n → ℚ} (hV : Val1 q X Φ Ψ) {t t' : Own1 n}
     (hg : ¬ (t.1.val % 2 = t'.1.val % 2 ∧ t.2 = t'.2)) (p : I → Own1 n) : Φ p t t' ≤ vF (X.fs (dx t.2 t'.2)) (X.P (dx t.2 t'.2)) (nc (clF t t') univ p) := by
   obtain ⟨a1, a2, a3, a4⟩ := stF hg p
@@ -37,6 +41,8 @@ theorem val_F [NeZero n] {q : ℕ} (hI : Fintype.card I = q) {X : R1T} {Φ : (I 
       show q - (nc (clF t t') univ p 0 + nc (clF t t') univ p 2 + nc (clF t t') univ p 5) - (nc (clF t t') univ p 1 + nc (clF t t') univ p 3 + nc (clF t t') univ p 6) = nc (clF t t') univ p 7 by omega] at this
     rw [if_neg fun h' => h ((dx4 _ _).mp h').symm, if_neg fun h' => h ((dx4 _ _).mp h').symm, c4]
     simpa using this
+
+/-! ### Linearity of the sums over the group sizes -/
 theorem bin1_add (q : ℕ) (B B' : ℕ → ℚ) : bin1 q (fun N => B N + B' N) = bin1 q B + bin1 q B' := by unfold bin1; simp only [mul_add, sum_add_distrib]
 theorem bin1_list {α : Type} (q : ℕ) (L : List α) (B : α → ℕ → ℚ) : bin1 q (fun N => (L.map fun a => B a N).sum) = (L.map fun a => bin1 q (B a)).sum := by
   induction L with
@@ -47,15 +53,20 @@ theorem bin2_list {α : Type} (q : ℕ) (L : List α) (B : α → ℕ → ℕ �
   induction L with
   | nil => simp [bin2]
   | cons a L ih => simp only [List.map_cons, List.sum_cons]; rw [bin2_add, ih]
+
 theorem cA : (Fintype.card (Own1 (go * 2)) : ℚ) = 32 * go := by simp [Own1, L16]; ring
 theorem wF0 {q : ℕ} {f : Fm0} (h : f.Ok q) (j : Fin 8) : 0 ≤ wF f j := by
   have := h.k0; have := h.t0; have := h.v0
   fin_cases j <;> simp [wF, *]
 theorem wP0 {kb kh : ℚ} (h : 0 ≤ kb) (h' : 0 ≤ kh) (j : Fin 8) : 0 ≤ wP kb kh j := by
   fin_cases j <;> simp [wP, *]
+
+/-- Nonzero own factor: the group sets are as assumed. -/
 theorem inC_ne [NeZero n] {E : Finset (Own1 n)} {S : Finset I} {P : I → Own1 n} (h : inC E S P ≠ 0) : ∀ i ∈ S, P i ∈ E := by
   rw [inC_eq] at h; by_contra c; exact h (if_neg c)
 theorem out1 {u : Fin n} {S : Finset I} {P : I → Own1 n} (h : ∀ i ∈ Sᶜ, P i ∈ (Wc u)ᶜ) : ∀ i, i ∉ S → P i ∉ Wc u := fun i hi => by simpa using h i (by simpa using hi)
+
+/-- **Two targets with different first groups and different groups after the round.** `hw`, `hw'`: weights of the own signatures. -/
 theorem farG [NeZero (go * 2)] {q : ℕ} (hI : Fintype.card I = q) {X : R1T} (hX : X.Ok q) {Φ : (I → Own1 (go * 2)) → Own1 (go * 2) → Own1 (go * 2) → ℚ} {Ψ : (I → Own1 (go * 2)) → Own1 (go * 2) → ℚ}
     (hV : Val1 q X Φ Ψ) {u u' : Fin (go * 2)} (hu : u ≠ u') {l m : L16} (hg : ¬ (u.val % 2 = u'.val % 2 ∧ l = m)) {C : Cel} (hC : CelOK go C (u, l) (u', m))
     {wf : Fm0 → L16 → ℚ} {wp : L16 → ℚ} (hw : ∀ f x, wF f (clF (u, l) (u', m) (u, x)) = wf f (dx l x)) (hw' : ∀ f x, wF f (clF (u, l) (u', m) (u', x)) = wf f (dx m x))

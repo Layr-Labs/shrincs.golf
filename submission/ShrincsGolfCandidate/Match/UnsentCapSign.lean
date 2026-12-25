@@ -1,30 +1,79 @@
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
-import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.UnsentCapTab
-import ShrincsGolfCandidate.S54.Bridge
-set_option debug.skipKernelTC true
+import ShrincsGolfCandidate.Match.UnsentSign
+
+/-!
+# When the signer fails (`UnsentCapSign.lean`)
+
+`RedBudFSign.lean` with three counters that are not sent. `eval_sign`: on the planted hash, if the top tree and the few-time tops succeed, the signer succeeds as `signRun` does, which
+reads only the words of the leaves and the message digests. `run_link`: `signRun` fails only without a good digest, or after 26 failed leaves.
+-/
+
 namespace ShrincsGolfCandidate.S2769.CapU
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire
 open scoped BigOperators ENNReal
+
 open ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2795.BudF (EB)
-theorem saltAt_line (a : BitVec 256) (i : Nat) :
-    (saltAt (saltSeed a) i).toNat = (S54.lineG (S54.seedOf a) i).val := by
-  have h := Nat.mod_lt ((saltSeed a).start + i * (saltSeed a).step) (by decide : 0 < SALT_P)
-  rw [saltAt, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (h.trans (by decide))]
-  simp only [saltSeed, S54.seedOf, S54.lineG, ZMod.val_add, ZMod.val_mul, ZMod.val_natCast,
-    S54.step_val, Nat.add_comm 1]
-  change _ % S54.modulus = _
-  rw [Nat.mod_mul_mod, Nat.add_mod_mod]
-  rfl
-theorem saltAt_inj (a : BitVec 256) : Set.InjOn (saltAt (saltSeed a)) (Set.Iio (2^26 : Nat)) := by
-  intro i hi j hj e
-  apply S54.line_injective (S54.seedOf a) hi hj
-  apply ZMod.val_injective
-  rw [← saltAt_line, ← saltAt_line, e]
+open ShrincsGolfCandidate.S2769.Red.SignU (failAt failAt_some failAt_none topOf carry_top planted_hMsg planted_msg)
+open ShrincsGolfCandidate.S2795.Red (searchV)
+open ShrincsGolfCandidate.S2795.BudF (Good Skip good_not_skip Miss EB)
+
+attribute [local instance 10] Classical.propDecidable
+
+theorem searchV_none {β : Type} (ans : Nat → BitVec 256) (dec : BitVec 256 → Option β) (ok : β → Bool) : ∀ fuel ctr k,
+    searchV dec ok ans fuel ctr k = none ↔ Miss dec ok k ((List.range' ctr fuel).map ans)
+  | 0, _, _ => ⟨fun _ => .inl fun u hu => absurd hu List.not_mem_nil, fun _ => rfl⟩
+  | fuel + 1, ctr, k => by
+    unfold Miss
+    rw [List.range'_succ, List.map_cons, List.forall_mem_cons, searchV.eq_def]
+    dsimp only
+    rcases hd : dec (ans ctr) with _ | v
+    · have n1 : ¬ Good dec ok (ans ctr) := by rintro ⟨v, e, _⟩; rw [hd] at e; cases e
+      have n2 : ¬ Skip dec ok (ans ctr) := by rintro ⟨v, e, _⟩; rw [hd] at e; cases e
+      refine (searchV_none ans dec ok fuel (ctr + 1) k).trans (or_congr (and_iff_right n1).symm ?_)
+      cases k
+      · exact ⟨fun x => .inr ⟨n1, n2, x⟩, fun x => x.elim (fun y => absurd y n2) fun y => y.2.2⟩
+      · exact ⟨fun x => .inr ⟨n1, n2, x⟩, fun x => x.elim (fun y => absurd y.1 n2) fun y => y.2.2⟩
+    · dsimp only
+      by_cases hv : ok v = true
+      · have g : Good dec ok (ans ctr) := ⟨v, hd, hv⟩
+        rw [if_pos hv]
+        refine ⟨fun e => (by cases e), fun e => e.elim (fun x => absurd g x.1) fun x => ?_⟩
+        cases k
+        · exact x.elim (fun y => absurd y (good_not_skip g)) fun y => absurd g y.1
+        · exact x.elim (fun y => absurd y.1 (good_not_skip g)) fun y => absurd g y.1
+      · have y : Skip dec ok (ans ctr) := ⟨v, hd, hv⟩
+        have n1 : ¬ Good dec ok (ans ctr) := fun g => good_not_skip g y
+        rw [if_neg hv]
+        rcases k with _ | k
+        · exact ⟨fun _ => .inr (.inl y), fun _ => rfl⟩
+        · refine (searchV_none ans dec ok fuel (ctr + 1) k).trans ⟨fun x => ?_, fun x => ?_⟩
+          · rcases x with x | x
+            · exact .inl ⟨n1, x⟩
+            · exact .inr (.inl ⟨y, x⟩)
+          · rcases x with x | x
+            · exact .inl x.2
+            · exact x.elim (fun z => .inr z.2) fun z => absurd y z.2.1
+
+/-! ### The run -/
+
+/-- Does the signer find a signature? `D i` is the digest of trial `i`. -/
+def signRun (D : Nat → Option GoodDigest) (W : CWords) : Nat → Nat → Nat → List Nat → List (Nat × Nat) → Bool
+  | 0, _, _, _, _ => false
+  | fuel + 1, trial, rej, bad3, bad2 =>
+    match D trial with
+    | none => signRun D W fuel (trial + 1) rej bad3 bad2
+    | some gd =>
+      if bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val) then signRun D W fuel (trial + 1) rej bad3 bad2
+      else match failAt W gd.pos with
+        | none => true
+        | some l => if rej + 1 > REJ_CAP then false
+          else signRun D W fuel (trial + 1) (rej + 1) (if l.val = 3 then gd.pos.lf3.val :: bad3 else bad3)
+            (if l.val = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: bad2 else bad2)
+
 theorem leaf_two {p q : HTPos} (e : wotsLeafAt 2 p = wotsLeafAt 2 q) : (p.lf3.val, p.lf2.val) = (q.lf3.val, q.lf2.val) := by
   have h := congrArg WotsLeaf.below e
   rw [below_wotsLeafAt, below_wotsLeafAt] at h
@@ -45,16 +94,25 @@ theorem wotsLeafAt_three_congr {p q : HTPos} (h : p.lf3.val = q.lf3.val) : wotsL
 theorem wotsLeafAt_two_congr {p q : HTPos} (h : p.lf3.val = q.lf3.val) (h2 : p.lf2.val = q.lf2.val) : wotsLeafAt 2 p = wotsLeafAt 2 q := leaf_congr (by
   have := HTPos.lt p; have := HTPos.lt q
   simp only [HTPos.nat, show ((2 : Fin 4).val) = 2 from rfl, htBitOffset]; omega)
+
 section
-variable (W : WotsLeaf → Prop)
+variable (dec : BitVec 256 → Option GoodDigest) (a : Nat → BitVec 256) (W : CWords)
+
+/-- Digest whose four leaves find a word; digest behind leaf `w`. -/
+def GoodU (u : BitVec 256) : Prop := ∃ gd, dec u = some gd ∧ ∀ l, ¬ W (wotsLeafAt l gd.pos) = none
+def HitU (w : WotsLeaf) (u : BitVec 256) : Prop := ∃ gd, dec u = some gd ∧ wotsLeafAt w.l gd.pos = w
+
+/-- The lists of failed leaves are right and hold the leaves `S` of layers 2 and 3. -/
 structure MemoOk (S : Finset WotsLeaf) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
-  s3 : ∀ p : HTPos, p.lf3.val ∈ bad3 → W (wotsLeafAt 3 p)
-  s2 : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → W (wotsLeafAt 2 p)
+  s3 : ∀ p : HTPos, p.lf3.val ∈ bad3 → W (wotsLeafAt 3 p) = none
+  s2 : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → W (wotsLeafAt 2 p) = none
   m3 : ∀ p : HTPos, wotsLeafAt 3 p ∈ S → p.lf3.val ∈ bad3
   m2 : ∀ p : HTPos, wotsLeafAt 2 p ∈ S → (p.lf3.val, p.lf2.val) ∈ bad2
+
 variable {W}
+
 theorem MemoOk.insert {S : Finset WotsLeaf} {bad3 : List Nat} {bad2 : List (Nat × Nat)} (M : MemoOk W S bad3 bad2) {q : HTPos} {l : Fin 4}
-    (hl : W (wotsLeafAt l q)) : MemoOk W (insert (wotsLeafAt l q) S) (if l.val = 3 then q.lf3.val :: bad3 else bad3)
+    (hl : W (wotsLeafAt l q) = none) : MemoOk W (insert (wotsLeafAt l q) S) (if l.val = 3 then q.lf3.val :: bad3 else bad3)
       (if l.val = 2 then (q.lf3.val, q.lf2.val) :: bad2 else bad2) where
   s3 p hp := by
     split_ifs at hp with h3
@@ -84,63 +142,43 @@ theorem MemoOk.insert {S : Finset WotsLeaf} {bad3 : List Nat} {bad2 : List (Nat 
     · split_ifs
       · exact List.mem_cons_of_mem _ (M.m2 p hp)
       · exact M.m2 p hp
-end
-namespace Places
-variable {α : Type} [Fintype α] [DecidableEq α] (L : Places α)
-    (g : α → BitVec 256) (h : Hash) (seed : BitVec 128) (t : Scheme.Top)
-def Tracks (ok : PrefixCache → Prop) : Prop :=
-  ∀ r (gd : PairedVerify.Item) (c c' : PrefixCache), ok c → c.banned gd.pos = false →
-    evalWithAnswerFn h (PairedVerify.NewRow.signAttemptM seed t r gd c) = .inl c' →
-    ok c' ∧ ∃ l : Fin 4, L.Fail g (wotsLeafAt l gd.pos) ∧
-      c'.bad3 = (if l.val = 3 then gd.pos.lf3.val :: c.bad3 else c.bad3) ∧
-      c'.bad2 = (if l.val = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: c.bad2 else c.bad2)
-section
-variable (msg : Message) (r0 : SaltSeed) (ok : PrefixCache → Prop)
-  (track : L.Tracks g h seed t ok)
-  (target : (fun i => (PairedVerify.NewRow.authTopStrip (topSib t i)).2) = L.t3)
-  (digest : ∀ i < M_FTS, h (wireHMsg (widen (saltAt r0 i)) msg) = g (L.pm msg i))
-include track target digest
-theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
-    trial + fuel ≤ M_FTS → rej ≤ REJ_CAP → ok c → MemoOk (L.Fail g) S c.bad3 c.bad2 →
-    evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel trial rej c) = none →
-    (∀ u ∈ (List.range' trial fuel).map (g ∘ L.pm msg), ¬ L.GoodD g u) ∨
-    ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
-      EB (L.GoodD g) (β.map L.HitW) ((List.range' trial fuel).map (g ∘ L.pm msg))
-    := by
-  intro fuel
-  induction fuel with
-  | zero => exact fun _ _ _ _ _ _ _ _ _ => .inl fun u hu => absurd hu List.not_mem_nil
-  | succ fuel ih =>
-    intro trial rej c S hf hr ho M fail
-    rw [PairedVerify.NewRow.signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, target, digest _ (by omega)] at fail
-    rw [List.range'_succ, List.map_cons, Function.comp_apply, List.forall_mem_cons]
-    have pass : ¬ L.GoodD g (g (L.pm msg trial)) →
-        evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel (trial + 1) rej c) = none →
-        (¬ L.GoodD g (g (L.pm msg trial)) ∧ ∀ u ∈ (List.range' (trial + 1) fuel).map (g ∘ L.pm msg), ¬ L.GoodD g u) ∨
-        ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
-          EB (L.GoodD g) (β.map L.HitW) (g (L.pm msg trial) :: (List.range' (trial + 1) fuel).map (g ∘ L.pm msg)) := fun hn e => by
-      refine (ih (trial + 1) rej c S (by omega) hr ho M e).imp (fun x => ⟨hn, x⟩) fun ⟨β, h1, h2, h3, h4⟩ => ⟨β, h1, h2, h3, ?_⟩
+
+/-- **The signer fails only** if no trial gives a good digest, or after 26 failed leaves before the first good one. -/
+theorem run_link : ∀ fuel trial rej bad3 bad2 (S : Finset WotsLeaf), rej ≤ REJ_CAP → MemoOk W S bad3 bad2 →
+    signRun (fun i => dec (a i)) W fuel trial rej bad3 bad2 = false → (∀ u ∈ (List.range' trial fuel).map a, ¬ GoodU dec W u) ∨
+    ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, W w = none) ∧
+      EB (GoodU dec W) (β.map (HitU dec)) ((List.range' trial fuel).map a)
+  | 0, _, _, _, _, _, _, _, _ => .inl fun u hu => absurd hu List.not_mem_nil
+  | fuel + 1, trial, rej, bad3, bad2, S, hr, M, h => by
+    rw [signRun] at h
+    rw [List.range'_succ, List.map_cons, List.forall_mem_cons]
+    -- a trial that is passed over
+    have pass : ¬ GoodU dec W (a trial) → signRun (fun i => dec (a i)) W fuel (trial + 1) rej bad3 bad2 = false →
+        (¬ GoodU dec W (a trial) ∧ ∀ u ∈ (List.range' (trial + 1) fuel).map a, ¬ GoodU dec W u) ∨
+        ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, W w = none) ∧
+          EB (GoodU dec W) (β.map (HitU dec)) (a trial :: (List.range' (trial + 1) fuel).map a) := fun hn h => by
+      refine (run_link fuel (trial + 1) rej bad3 bad2 S hr M h).imp (fun x => ⟨hn, x⟩) fun ⟨β, h1, h2, h3, h4⟩ => ⟨β, h1, h2, h3, ?_⟩
       rcases β with _ | ⟨b, β⟩
       · trivial
       · exact .inr ⟨hn, h4⟩
-    rcases hd : PairedVerify.target L.t3 (g (L.pm msg trial)) with _ | gd
-    · rw [hd] at fail; exact pass (by rintro ⟨gd, e, -⟩; rw [hd] at e; cases e) fail
-    rw [hd] at fail
-    have bad : ∀ l, L.Fail g (wotsLeafAt l gd.pos) → ¬ L.GoodD g (g (L.pm msg trial)) := fun l hl => by
+    rcases hd : dec (a trial) with _ | gd
+    · rw [hd] at h; exact pass (by rintro ⟨gd, e, -⟩; rw [hd] at e; cases e) h
+    rw [hd] at h
+    have bad : ∀ l, W (wotsLeafAt l gd.pos) = none → ¬ GoodU dec W (a trial) := fun l hl => by
       rintro ⟨gd', e', n⟩; rw [hd] at e'; cases e'; exact n l hl
-    dsimp only at fail
-    by_cases hc : c.banned gd.pos = true
-    · rw [if_pos hc] at fail
-      refine pass ?_ fail
+    dsimp only at h
+    by_cases hc : (bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
+    · rw [if_pos hc] at h
+      refine pass ?_ h
       rcases Bool.or_eq_true_iff.1 hc with hc | hc
       · exact bad 3 (M.s3 _ (List.contains_iff_mem.1 hc))
       · exact bad 2 (M.s2 _ (List.contains_iff_mem.1 hc))
-    rw [if_neg hc, evalWithAnswerFn_bind] at fail
-    rcases he : evalWithAnswerFn h (PairedVerify.NewRow.signAttemptM seed t (saltAt r0 trial) gd c) with c' | sig
-    case inr => rw [he] at fail; change some sig = none at fail; cases fail
-    rw [he] at fail
-    dsimp only at fail
-    obtain ⟨ho', l, hl, h3', h2'⟩ := track _ _ _ _ ho (Bool.eq_false_iff.2 hc) he
+    rw [if_neg hc] at h
+    rcases hf : failAt W gd.pos with _ | l
+    · rw [hf] at h; cases h
+    rw [hf] at h
+    dsimp only at h
+    have hl := failAt_some hf
     have hnew : wotsLeafAt l gd.pos ∈ S → (wotsLeafAt l gd.pos).l.val < 2 := fun hm => by
       by_contra h2
       have : l.val = 2 ∨ l.val = 3 := by have := l.isLt; change ¬ l.val < 2 at h2; omega
@@ -149,42 +187,85 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
         exact hc (Bool.or_eq_true_iff.2 (.inr (List.contains_iff_mem.2 (M.m2 _ hm))))
       · obtain rfl : l = 3 := Fin.ext h
         exact hc (Bool.or_eq_true_iff.2 (.inl (List.contains_iff_mem.2 (M.m3 _ hm))))
-    have hhit : L.HitW (wotsLeafAt l gd.pos) (g (L.pm msg trial)) := ⟨gd, hd, rfl⟩
+    have hhit : HitU dec (wotsLeafAt l gd.pos) (a trial) := ⟨gd, hd, rfl⟩
     by_cases hcap : rej + 1 > REJ_CAP
     · refine .inr ⟨[wotsLeafAt l gd.pos], ?_, ⟨hnew, trivial⟩, fun w hw => ?_, .inl ⟨hhit, trivial⟩⟩
       · rw [List.length_singleton]; unfold REJ_CAP at hcap hr; omega
       · rw [List.mem_singleton.1 hw]; exact hl
-    · rw [if_neg hcap] at fail
-      have M' : MemoOk (L.Fail g) (insert (wotsLeafAt l gd.pos) S) c'.bad3 c'.bad2 := by
-        rw [h3', h2']; exact M.insert hl
-      refine (ih (trial + 1) (rej + 1) c' _ (by omega) (not_lt.1 hcap) ho' M' fail).imp (fun x => ⟨bad l hl, x⟩) fun ⟨β, h1, h2, h3, h4⟩ =>
+    · rw [if_neg hcap] at h
+      refine (run_link fuel (trial + 1) (rej + 1) _ _ _ (not_lt.1 hcap) (M.insert hl) h).imp (fun x => ⟨bad l hl, x⟩) fun ⟨β, h1, h2, h3, h4⟩ =>
         ⟨wotsLeafAt l gd.pos :: β, ?_, ⟨hnew, h2⟩, fun w hw => ?_, .inl ⟨hhit, h4⟩⟩
       · rw [List.length_cons, h1]; unfold REJ_CAP at hcap; omega
       · rcases List.mem_cons.1 hw with rfl | hw
         · exact hl
         · exact h3 w hw
 end
-def Path (sk : SecretKey) : Prop :=
-  let tc := evalWithAnswerFn h (Sparse.treeM searchM (skSeedOf sk))
-  ∃ q, tc.1.top = some q ∧
-    (fun i => (PairedVerify.NewRow.authTopStrip (topSib ⟨q, tc.2⟩ i)).2) = L.t3 ∧
-    (∃ ok : PrefixCache → Prop, ok {} ∧ L.Tracks g h (skSeedOf sk) ⟨q, tc.2⟩ ok) ∧
-    ∀ m i, i < M_FTS →
-      h (wireHMsg (widen (saltAt (saltSeed (h (wirePrfMsg (skPrfOf sk) m))) i)) m) = g (L.pm m i)
-theorem bad_of (sk : SecretKey) (path : L.Path g h sk) (m : Message)
-    (hb : evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m) = none) : L.Cap m g ∨ L.NoGood m g := by
-  obtain ⟨q, hq, ht, ⟨ok, init, track⟩, hd⟩ := path
-  rw [PairedVerify.NewRow.signEncoded, evalWithAnswerFn_map, Option.map_eq_none_iff] at hb
-  rw [PairedVerify.NewRow.signIdeal, PairedVerify.NewRow.signWithFuel, evalWithAnswerFn_bind] at hb
-  dsimp only at hb
-  rw [hq] at hb
-  dsimp only at hb
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hb
-  have link := L.run_link g h _ _ m _ ok track ht (hd m) M_FTS 0 0 {} ∅ (by rw [zero_add]) (Nat.zero_le _) init
-    ⟨fun _ hp => absurd hp List.not_mem_nil, fun _ hp => absurd hp List.not_mem_nil, fun _ hp => absurd hp (Finset.notMem_empty _),
-      fun _ hp => absurd hp (Finset.notMem_empty _)⟩ hb
-  unfold Cap NoGood mq
-  rw [List.map_map]
-  exact link.symm
-end Places
+
+/-! ### The signer -/
+
+/-- The secrets behind a table of honest answers. -/
+def plantOf (sk : SecretKey) (t : HTab) : Plant := ⟨sk, (prfPlant fun c => t (.prf c)).1, (prfPlant fun c => t (.prf c)).2, fun s => t (.site s), t.sr, t .root⟩
+theorem plantOf_tab (sk : SecretKey) (t : HTab) : (plantOf sk t).tab (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) = t := by funext k; cases k <;> rfl
+theorem plantOf_prf (sk : SecretKey) (t : HTab) : (fun c => t (.prf c)) ∈ support (prfGiven (plantOf sk t)) := by
+  have := finite_prfTab
+  refine (mem_support_iff _ _).2 fun h => ?_
+  have e := S2795.Red.Gen.prob_unif_eq (fun a => prfPlant a = ((plantOf sk t).gs, (plantOf sk t).co)) (prfPlant_surj _) fun c => t (.prf c)
+  rw [if_pos (show (prfPlant fun c => t (.prf c)) = ((plantOf sk t).gs, (plantOf sk t).co) from rfl)] at e
+  exact ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _) (e.symm.trans h)
+
+/-- The words that the table `t` holds. -/
+noncomputable abbrev wordsT (t : HTab) : CWords := wordsOf t.sr fun w c => t (.wots w c)
+
+section
+variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.sr)
+  (hZ : SignU.Zero0 w pa pm raw base)
+include hpa hT hZ
+
+theorem run_loop (msg : Message) (r0 : RVal) : ∀ fuel trial rej bad3 bad2,
+    (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signLoopM (skSeedOf w.key) msg (topOf w) r0 fuel trial rej bad3 bad2)).isSome =
+      signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 i) msg))) (wordsOf w.sr raw) fuel trial rej bad3 bad2
+  | 0, _, _, _, _ => rfl
+  | fuel + 1, trial, rej, bad3, bad2 => by
+    have ih := run_loop msg r0 fuel (trial + 1)
+    rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_hMsg, signRun, carry_top]
+    rcases decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 trial) msg)) with _ | gd
+    · exact ih _ _ _
+    dsimp only
+    by_cases hb : (bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
+    · rw [if_pos hb, if_pos hb]; exact ih _ _ _
+    rw [if_neg hb, if_neg hb, evalWithAnswerFn_bind, SignU.eval_attempt hpa pm raw base hZ (rAt r0 trial) gd]
+    rcases failAt (wordsOf w.sr raw) gd.pos with _ | l
+    · rfl
+    · dsimp only
+      rw [if_neg (by have := l.isLt; omega)]
+      by_cases hcap : rej + 1 > REJ_CAP
+      · rw [if_pos hcap, if_pos hcap]; rfl
+      · rw [if_neg hcap, if_neg hcap]; exact ih _ _ _
+
+attribute [local irreducible] leafVals pairOf in
+theorem run_sign (msg : Message) : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key msg)).isSome =
+    signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm msg)) i) msg))) (wordsOf w.sr raw) M_FTS 0 0 [] [] := by
+  have ht := PlantU.tree w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
+  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
+  have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
+  rw [hq', PlantU.tab_vals hpa pm raw] at ht
+  have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q⟩ : Scheme.Top) = topOf w := by unfold topOf; rw [hq]; rfl
+  rw [signIdeal, signWithFuel, evalWithAnswerFn_bind,
+    show evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (htTreeM (skSeedOf w.key) 3 0 none []) = _ from ht]
+  dsimp only
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_msg, e3]
+  exact run_loop hpa pm raw base hT hZ msg _ _ _ _ _ _
+end
+
+/-- **The signer on the planted hash**, if the top tree succeeds (`TreesOk`) and layer 0 is as `Zero0` says (lane U: `RedBillDet7.zero0`). -/
+theorem eval_sign (sk : SecretKey) (t : HTab) (base : Hash) (hT : TreesOk t.sr)
+    (hZ : SignU.Zero0 (plantOf sk t) (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base) (msg : Message) :
+    (evalWithAnswerFn (planted sk t base) (signIdeal sk msg)).isSome =
+    signRun (fun i => decodeHMsgTarget (l3CarryOf t.sr) (base (wireHMsg (rAt (rOfAns (t (.msg msg))) i) msg))) (wordsT t) M_FTS 0 0 [] [] := by
+  have h := run_sign (plantOf_prf sk t) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base hT hZ msg
+  rw [plantOf_tab] at h
+  exact h
+
+theorem l3_lt (sr : SrchTab) (x : Nat) : l3CarryOf sr x < HMSG_T := Nat.mod_lt _ (by decide)
+
 end ShrincsGolfCandidate.S2769.CapU

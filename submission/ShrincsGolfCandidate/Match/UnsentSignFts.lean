@@ -1,80 +1,71 @@
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
-import ShrincsGolfCandidate.Match.SkelCorrFts
-import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignBase
 import ShrincsGolfCandidate.Match.RedPkD
-import ShrincsGolfCandidate.Match.UnsentSign
-import ShrincsGolfCandidate.Match.SkelCorrHt
-set_option debug.skipKernelTC true
-namespace ShrincsGolfCandidate.S2769.Red
-open ShrincsGolf OracleComp OracleSpec
-open ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery Within)
-open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
-open ShrincsGolfCandidate.S2795.Wire (wireBgsMerge)
-theorem asked_group_shared (h : Hash) (g : MergeGroup) (tp : Node × Node) :
-    asked h (ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp) =
-      ([3, 4, 5, 6, 7] : List (Fin 8)).map fun j => siteQuery (g.site j) [tp.1, tp.2] := by
-  rw [ftsGroupM, if_pos g.masked, asked_bind, asked_pure, List.append_nil]
-  rfl
-theorem lazy_group_lane (cache : HashSpec.QueryCache) (g : MergeGroup) (j : Fin 8) (tp : Node × Node) :
-    let run : OracleComp HashSpec (Node × Node) := do
-      let row ← ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp
-      let x ← ftsVerifyMergeM (posU g.pos.val) g.pos.val g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf tp
-      pure (row.getD j.val 0, x)
-    Pr[fun v => v.1.1 = v.1.2 | (simulateQ HashSpec.randomOracle run).run cache] = 1 := by
-  intro run
-  refine (probEvent_eq_one_simulateQ_randomOracle_run_iff run cache
-    (fun z => z.1 = z.2)).2 fun h _ => ?_
-  simp only [run, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-  have e := Corr.group_lane h (U := posU g.pos.val) (pos := g.pos.val) tp g.round g.r.isLt
-    (lt_of_lt_of_le (g.owner_lt j) (nOwners_posU_le _ _)) g.leaf_lt
-  rw [g.group_eq, show smLaneAt g.r.val (smOwnerAt g.r.val g.t.val j.val) = j.val from g.lane_site j] at e
-  exact e
-end ShrincsGolfCandidate.S2769.Red
+
+/-!
+# The few-time rounds of the signer on a hash that agrees with the plant (`UnsentSignFts.lean`)
+
+The proofs of `RedPkGFts.lean`, which needs package G.
+-/
+
 namespace ShrincsGolfCandidate.S2769.Red.SignU
+
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2769.Red.PkACD (SiteAgrees)
 open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard wireBgsMerge wireBgsNode wireBgsPrf)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM evalWithAnswerFn_hQuery)
-open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange roundL_pos)
+open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range digit_le choice_leaf_lt owner_lt_nOwners sib_lt halves_getD cap_pos roundL_pos cap_guard)
+
+/-! ### Values by number -/
+
+/-- Value after `st` steps of the edge chain on node `i` of depth `d + 1`. -/
 def edgeVal (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i st : Nat) : Node :=
-  if hi : i < 2 ^ (d.val + 1) ∧ st ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val then labelNode v (edgeLabel pos r ow d ⟨i, hi.1⟩ st hi.2) else 0
+  if hi : i < 2 ^ (d.val + 1) ∧ st ≤ cap r.val d.val then labelNode v (edgeLabel pos r ow d ⟨i, hi.1⟩ st hi.2) else 0
+/-- The two chain ends on top of an owner. -/
 def topAt (v : CircuitVals) (pos : PosN) (r : Nat) (o : Nat) : Node × Node :=
-  if h : ∃ _hr : r < 15, o < nOwners (posU pos.val) r then (labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 0), labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 1)) else 0
+  if h : ∃ hr : r < 15, o < nOwners (posU pos.val) r then (labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 0), labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 1)) else 0
+/-- Edge value that a target with leaf `lf` and digits `ds` opens at level `d`. -/
 def edgeAt (v : CircuitVals) (pos : PosN) (r : Nat) (o lf : Nat) (ds : List Nat) (d : Nat) : Node :=
-  if h : ∃ _hr : r < 15, o < nOwners (posU pos.val) r ∧ d < roundL r then
-    edgeVal v pos ⟨r, h.1⟩ ⟨o, h.2.1⟩ ⟨d, h.2.2⟩ (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) (CodeW.capAt (posU pos.val) o r d - ds.getD d 0) else 0
+  if h : ∃ hr : r < 15, o < nOwners (posU pos.val) r ∧ d < roundL r then
+    edgeVal v pos ⟨r, h.1⟩ ⟨o, h.2.1⟩ ⟨d, h.2.2⟩ (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) (cap r d - ds.getD d 0) else 0
+
 theorem edgeLabel_pos (pos r ow d i) : ∀ st hst (h0 : 0 < st),
     edgeLabel pos r ow d i st hst = .inr (.bgsEdge pos r ow d i ⟨st - 1, by omega⟩)
   | _ + 1, _, _ => rfl
+
 theorem edgeVal_end (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) :
-    edgeVal v pos r ow d i.val (CodeW.capAt (posU pos.val) ow.val r.val d.val) = labelNode v (edgeEnd pos r ow d i) := by
-  unfold edgeVal; rw [dif_pos ⟨i.isLt, le_rfl⟩, edgeLabel_pos _ _ _ _ _ _ _ (owner_cap _ _ r d).1]; rfl
+    edgeVal v pos r ow d i.val (cap r.val d.val) = labelNode v (edgeEnd pos r ow d i) := by
+  unfold edgeVal; rw [dif_pos ⟨i.isLt, le_rfl⟩, edgeLabel_pos _ _ _ _ _ _ _ (cap_pos r.isLt d.isLt)]; rfl
+
+/-- The guard chain starts at position `pos` are the ones that the scheme takes from the PRF. -/
+def GuardStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (pos : PosN) : Prop := ∀ o x, v.gs ⟨pos, o, x⟩ = (h (wireBgsPrf pos.val 14 o.val (x.val / 2) sk)).extractLsb' (128 * (x.val % 2)) 128
+
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
-theorem eval_edgeChain (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Nat) (hi : i < 2 ^ (d.val + 1))
-    (static : r.val = 0 → 3 ≤ d.val) :
-    ∀ n st, st + n ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val →
+
+/-! ### Chains -/
+
+theorem eval_edgeChain (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Nat) (hi : i < 2 ^ (d.val + 1)) :
+    ∀ n st, st + n ≤ cap r.val d.val →
       evalWithAnswerFn h (ftsChainM pos.val r.val ow.val d.val i st n (edgeVal v pos r ow d i st)) = edgeVal v pos r ow d i (st + n)
   | 0, _, _ => rfl
   | n + 1, st, hn => by
     have e : h (wireBgsGuard pos.val r.val ow.val d.val i st (edgeVal v pos r ow d i st)) = v.av (.bgsEdge pos r ow d ⟨i, hi⟩ ⟨st, by omega⟩) := by
-      unfold edgeVal; rw [dif_pos ⟨hi, by omega⟩]; exact ha (.bgsEdge pos r ow d ⟨i, hi⟩ ⟨st, by omega⟩) (by simp [Site.inSearch]; omega)
+      unfold edgeVal; rw [dif_pos ⟨hi, by omega⟩]; exact ha (.bgsEdge pos r ow d ⟨i, hi⟩ ⟨st, by omega⟩)
     have e' : ftsRed r.val d.val st (v.av (.bgsEdge pos r ow d ⟨i, hi⟩ ⟨st, by omega⟩)) = edgeVal v pos r ow d i (st + 1) := by
       have hd := d.isLt
       have hn : ¬ (r.val = 14 ∧ d.val = 2 ∧ st = 0) := fun ⟨a, b, _⟩ => absurd (b ▸ a ▸ hd : 2 < roundL 14) (by decide)
       unfold edgeVal ftsRed; rw [dif_pos ⟨hi, by omega⟩, if_neg hn]; rfl
-    rw [ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, e', eval_edgeChain pos r ow d i hi static n (st + 1) (by omega)]
+    rw [ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, e', eval_edgeChain pos r ow d i hi n (st + 1) (by omega)]
     congr 1; omega
-theorem eval_guardChain (pos : PosN) (ow x : Nat) (ho : ow < 512) (hx : x < 4) : ∀ n st, st + n ≤ 17 →
+
+theorem eval_guardChain (pos : PosN) (ow x : Nat) (ho : ow < 512) (hx : x < 4) : ∀ n st, st + n ≤ 19 →
     evalWithAnswerFn h (ftsChainM pos.val 14 ow 2 x st n (guardVal v pos ow x st)) = guardVal v pos ow x (st + n)
   | 0, _, _ => rfl
   | n + 1, st, hn => by
     have e : h (wireBgsGuard pos.val 14 ow 2 x st (guardVal v pos ow x st)) = v.av (.bgsGuard pos ⟨ow, ho⟩ ⟨x, hx⟩ ⟨st, by omega⟩) := by
-      unfold guardVal; rw [dif_pos ⟨ho, hx, by omega⟩]; exact ha (.bgsGuard pos ⟨ow, ho⟩ ⟨x, hx⟩ ⟨st, by omega⟩) rfl
+      unfold guardVal; rw [dif_pos ⟨ho, hx, by omega⟩]; exact ha (.bgsGuard pos ⟨ow, ho⟩ ⟨x, hx⟩ ⟨st, by omega⟩)
     have e' : ftsRed 14 2 st (v.av (.bgsGuard pos ⟨ow, ho⟩ ⟨x, hx⟩ ⟨st, by omega⟩)) = guardVal v pos ow x (st + 1) := by
       unfold guardVal ftsRed; rw [dif_pos ⟨ho, hx, by omega⟩]
       change _ = (if st = 0 then step1NodeOf else chainNodeOf) _
@@ -83,340 +74,214 @@ theorem eval_guardChain (pos : PosN) (ow x : Nat) (ho : ow < 512) (hx : x < 4) :
       · rw [if_neg fun a => h0 a.2.2, if_neg h0]
     rw [ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, e', eval_guardChain pos ow x ho hx n (st + 1) (by omega)]
     congr 1; omega
+
+/-! ### One owner -/
+
+/-- Values at the chain starts of level `d`: the leaves, or the nodes of depth `d + 1`. -/
 def edgeRow (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) : List Node :=
   (List.range (2 ^ (d.val + 1))).map fun i => edgeVal v pos r ow d i 0
-theorem eval_ftsNodeM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (p : Fin (2 ^ d.val)) (hr : d.val ≠ 0)
-    (static : r.val = 0 → 3 < d.val) :
-    evalWithAnswerFn h (ftsNodeM pos.val r.val ow.val d.val p.val 0 (edgeVal v pos r ow d (2 * p.val) (CodeW.capAt (posU pos.val) ow.val r.val d.val))
-      (edgeVal v pos r ow d (2 * p.val + 1) (CodeW.capAt (posU pos.val) ow.val r.val d.val))) = labelNode v (.inr (.bgsNode pos r ow d p hr)) := by
+
+theorem eval_ftsNodeM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (p : Fin (2 ^ d.val)) (hr : d.val ≠ 0) :
+    evalWithAnswerFn h (ftsNodeM pos.val r.val ow.val d.val p.val (edgeVal v pos r ow d (2 * p.val) (cap r.val d.val))
+      (edgeVal v pos r ow d (2 * p.val + 1) (cap r.val d.val))) = labelNode v (.inr (.bgsNode pos r ow d p hr)) := by
   have hp := p.isLt
   have h2 : 2 ^ (d.val + 1) = 2 * 2 ^ d.val := pow_succ' _ _
   have e1 := edgeVal_end v pos r ow d ⟨2 * p.val, by omega⟩
   have e2 := edgeVal_end v pos r ow d ⟨2 * p.val + 1, by omega⟩
   dsimp only at e1 e2
   have e : h (wireBgsNode pos.val r.val ow.val d.val p.val (labelNode v (edgeEnd pos r ow d ⟨2 * p.val, by omega⟩))
-      (labelNode v (edgeEnd pos r ow d ⟨2 * p.val + 1, by omega⟩))) = v.av (.bgsNode pos r ow d p hr) := ha (.bgsNode pos r ow d p hr) (by simp [Site.inSearch]; omega)
-  rw [e1, e2, ftsNodeM, if_neg (by omega), evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, evalWithAnswerFn_pure]; rfl
+      (labelNode v (edgeEnd pos r ow d ⟨2 * p.val + 1, by omega⟩))) = v.av (.bgsNode pos r ow d p hr) := ha (.bgsNode pos r ow d p hr)
+  rw [e1, e2, ftsNodeM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, evalWithAnswerFn_pure]; rfl
+
 omit ha in
 theorem edgeVal_node (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Nat) (hd : d + 1 < roundL r.val) (p : Fin (2 ^ (d + 1))) :
     edgeVal v pos r ow ⟨d, by omega⟩ p.val 0 = labelNode v (.inr (.bgsNode pos r ow ⟨d + 1, hd⟩ p (Nat.succ_ne_zero _))) := by
   unfold edgeVal
   rw [dif_pos ⟨p.isLt, Nat.zero_le _⟩]
   unfold edgeLabel; rw [dif_neg (by change ¬ d + 1 = roundL r.val; omega)]
-theorem eval_edgeRow (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (e : Nat) (he : e ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val)
-    (static : r.val = 0 → 3 ≤ d.val) :
-    evalWithAnswerFn h (seqM (fun j => ftsChainSaveM (posU pos.val) pos.val r.val ow.val d.val j e ((edgeRow v pos r ow d).getD j 0)) (2 ^ (d.val + 1)) 0) =
-      (List.range (2 ^ (d.val + 1))).map fun j => (edgeVal v pos r ow d j (CodeW.capAt (posU pos.val) ow.val r.val d.val), edgeVal v pos r ow d j (CodeW.capAt (posU pos.val) ow.val r.val d.val - e)) := by
+
+omit ha in
+theorem ftsClimbM_succ (pos r ow lf : Nat) (ds : List Nat) (d : Nat) (cur : List Node) : ftsClimbM pos r ow lf ds (d + 1) cur =
+    (seqM (fun j => ftsChainSaveM pos r ow d j (ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0 >>= fun ch =>
+      (if d = 0 then pure (ch.map Prod.fst)
+        else seqM (fun p => ftsNodeM pos r ow d p ((ch.map Prod.fst).getD (2 * p) 0) ((ch.map Prod.fst).getD (2 * p + 1) 0)) (2 ^ d) 0) >>= fun nxt =>
+      ftsClimbM pos r ow lf ds d nxt >>= fun t => pure (t.1, t.2 ++ [(ch.getD (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) 0).2])) := by
+  rw [ftsClimbM]; congr 1; funext ch; dsimp only; split_ifs <;> rfl
+
+/-- All chains of level `d`: ends and opened values. -/
+theorem eval_edgeRow (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (e : Nat) (he : e ≤ cap r.val d.val) :
+    evalWithAnswerFn h (seqM (fun j => ftsChainSaveM pos.val r.val ow.val d.val j e ((edgeRow v pos r ow d).getD j 0)) (2 ^ (d.val + 1)) 0) =
+      (List.range (2 ^ (d.val + 1))).map fun j => (edgeVal v pos r ow d j (cap r.val d.val), edgeVal v pos r ow d j (cap r.val d.val - e)) := by
   rw [eval_seqM_range]
   refine List.map_congr_left fun j hj => ?_
   have hj := List.mem_range.1 hj
-  have e1 := eval_edgeChain ha pos r ow d j hj static (CodeW.capAt (posU pos.val) ow.val r.val d.val - e) 0 (by omega)
-  have e2 := eval_edgeChain ha pos r ow d j hj static e (CodeW.capAt (posU pos.val) ow.val r.val d.val - e) (by omega)
+  have e1 := eval_edgeChain ha pos r ow d j hj (cap r.val d.val - e) 0 (by omega)
+  have e2 := eval_edgeChain ha pos r ow d j hj e (cap r.val d.val - e) (by omega)
   rw [Nat.zero_add] at e1
   rw [Nat.sub_add_cancel he] at e2
   unfold edgeRow
   rw [getD_map_range _ _ hj, ftsChainSaveM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_pure]
-def cutoff (r : Fin 15) : Fin (roundL r.val) :=
-  ⟨if r.val = 0 then 3 else 0, by
-    split
-    · rename_i h; rw [h]; decide
-    · exact roundL_pos _⟩
-def rowEnds (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val)
-    (d : Fin (roundL r.val)) :=
-  (List.range (2 ^ (d.val + 1))).map fun i => edgeVal v pos r ow d i (CodeW.capAt (posU pos.val) ow.val r.val d.val)
-theorem row_succ (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Nat)
-    (hd : d + 1 < roundL r.val) (hs : r.val = 0 → 3 < d+1) :
-    let ends := rowEnds v pos r ow ⟨d+1,hd⟩
-    evalWithAnswerFn h (seqM (fun p => ftsNodeM pos.val r.val ow.val (d+1) p 0
-      (ends.getD (2*p) 0) (ends.getD (2*p+1) 0)) (2^(d+1)) 0) =
-      edgeRow v pos r ow ⟨d, by omega⟩ := by
-  intro ends
-  rw [eval_seqM_range]
-  refine List.map_congr_left fun p hp => ?_
-  have hp := List.mem_range.1 hp
-  have h2 : 2 ^ (d + 1 + 1) = 2 * 2 ^ (d + 1) := pow_succ' _ _
-  unfold ends rowEnds
-  dsimp only
-  rw [getD_map_range _ _ (by omega), getD_map_range _ _ (by omega)]
-  exact (eval_ftsNodeM ha pos r ow ⟨d+1,hd⟩ ⟨p,hp⟩ (Nat.succ_ne_zero _) hs).trans
-    (edgeVal_node pos r ow d hd ⟨p,hp⟩).symm
-theorem climb_ends (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (lf : Nat)
-    (ds : List Nat) (hds : ∀ d, ds.getD d 0 ≤ CodeW.capAt (posU pos.val) ow.val r.val d) :
-    ∀ d (hd : d < roundL r.val), (cutoff r).val ≤ d →
-    (evalWithAnswerFn h (ftsClimbM (posU pos.val) pos.val r.val ow.val lf ds (d+1)
-      (edgeRow v pos r ow ⟨d,hd⟩))).1 = rowEnds v pos r ow (cutoff r) := by
+
+theorem eval_ftsClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (lf : Nat) (ds : List Nat) (hlf : lf < 2 ^ roundL r.val)
+    (hds : ∀ d, ds.getD d 0 ≤ cap r.val d) : ∀ d (hd : d < roundL r.val),
+      evalWithAnswerFn h (ftsClimbM pos.val r.val ow.val lf ds (d + 1) (edgeRow v pos r ow ⟨d, hd⟩)) =
+        ([labelNode v (topEdge pos r ow 0), labelNode v (topEdge pos r ow 1)], (List.range (d + 1)).map (edgeAt v pos r.val ow.val lf ds)) := by
   intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro hd hs
-    have low : (if r.val = 0 then 3 else 0) ≤ d := hs
-    have he := eval_edgeRow ha pos r ow ⟨d, hd⟩ (ds.getD d 0) (hds d)
-      (fun hr => by rw [if_pos hr] at low; exact low)
-    dsimp only at he
-    rw [ftsClimbM, evalWithAnswerFn_bind, he]
-    dsimp only
-    rw [List.map_map]
-    split
-    · rename_i stop
-      have eq : cutoff r = ⟨d,hd⟩ := Fin.ext (by
-        change (if r.val = 0 then 3 else 0) = d
-        split_ifs at * <;> omega)
-      rw [evalWithAnswerFn_pure, eq]
-      rfl
-    · rename_i more
-      have hb : (cutoff r).val < d := by
-        change (if r.val = 0 then 3 else 0) < d
-        split_ifs at * <;> omega
-      obtain _ | d := d
-      · omega
-      have hn := row_succ ha pos r ow d hd (fun hr => by
-        change (if r.val = 0 then 3 else 0) < d+1 at hb
-        rw [if_pos hr] at hb; exact hb)
-      unfold rowEnds at hn
-      dsimp only at hn
-      dsimp only [Function.comp_def]
-      rw [evalWithAnswerFn_bind, hn, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-      exact ih d (by omega) (by omega) (by omega)
-end
-def GuardStarts (v : CircuitVals) (pos : PosN) (seeds : List Node) : Prop :=
-  ∀ (o : Fin 512) (x : Fin 4), seeds.getD (4*o.val+x.val) 0 = seedNode (v.gs ⟨pos,o,x⟩)
-theorem seeds (sk : SecretKey) (t : HTab) (base : Hash) (pos : PosN) :
-    GuardStarts t.vals pos
-      (evalWithAnswerFn (planted sk t base) (ftsSeedsM (skSeedOf sk) pos.val)) := by
-  intro o x
-  rw [ftsSeedsM, evalWithAnswerFn_bind, eval_seqM_range, evalWithAnswerFn_pure]
-  let a : GuardDraws := fun p i => t (.prf (.guard p i))
-  have he : ((List.range D_CALLS).map fun i =>
-      evalWithAnswerFn (planted sk t base) (hQuery (wireBgsPrf pos.val 14 0 i (skSeedOf sk)))) =
-      List.ofFn (a pos) := by
-    rw [← map_finRange, List.ofFn_eq_map]
-    refine List.map_congr_left fun j _ => ?_
-    rw [evalWithAnswerFn_hQuery]
-    exact PlantU.prf sk t base (.guard pos j)
-  rw [he]
-  exact guardStart_row a ⟨pos,o,x⟩
-def bottom (r : Fin 15) : Fin (roundL r.val) :=
-  ⟨roundL r.val - 1, Nat.sub_lt (roundL_pos _) Nat.one_pos⟩
-theorem bottom_succ (r : Fin 15) : (bottom r).val + 1 = roundL r.val :=
-  Nat.sub_add_cancel (roundL_pos _)
-theorem cutoff_le : ∀ r : Fin 15, (cutoff r).val ≤ (bottom r).val := by decide
-def rows (v : CircuitVals) (p : PosN) (r : Nat) :=
-  (List.range (nOwners (posU p.val) r)).map (topAt v p r)
-section
-variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
-include ha
-theorem leaves (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val)
-    (tops : List (Node × Node)) (seeds : List Node) (e : Nat)
-    (hg : r.val = 14 → GuardStarts v pos seeds) (he : r.val = 14 → e ≤ 17)
-    (ht : r.val < 14 → tops = rows v pos (r.val+1)) :
-    (evalWithAnswerFn h (ftsLeavesM (posU pos.val) seeds pos.val r.val ow.val tops
-      (evalWithAnswerFn h (ftsMergeRowM pos.val (posU pos.val) r.val tops)) e)).map Prod.fst =
-    edgeRow v pos r ow (bottom r) := by
-  unfold edgeRow
-  rw [bottom_succ]
+  induction d with
+  | zero =>
+    intro hd
+    have hch := eval_edgeRow ha pos r ow ⟨0, hd⟩ (ds.getD 0 0) (hds 0)
+    dsimp only at hch
+    have hs := sib_lt hd hlf
+    have hout : edgeAt v pos r.val ow.val lf ds 0 =
+        edgeVal v pos r ow ⟨0, hd⟩ (lf / 2 ^ (roundL r.val - 1 - 0) ^^^ 1) (cap r.val 0 - ds.getD 0 0) := by
+      unfold edgeAt; rw [dif_pos ⟨r.isLt, ow.isLt, hd⟩]
+    rw [ftsClimbM_succ, evalWithAnswerFn_bind, hch, evalWithAnswerFn_bind]
+    have hends : ((List.range (2 ^ (0 + 1))).map fun j => (edgeVal v pos r ow ⟨0, hd⟩ j (cap r.val 0), edgeVal v pos r ow ⟨0, hd⟩ j (cap r.val 0 - ds.getD 0 0))).map Prod.fst =
+        [labelNode v (topEdge pos r ow 0), labelNode v (topEdge pos r ow 1)] := by
+      have e1 := edgeVal_end v pos r ow ⟨0, hd⟩ ⟨0, Nat.two_pos⟩
+      have e2 := edgeVal_end v pos r ow ⟨0, hd⟩ ⟨1, Nat.one_lt_two⟩
+      dsimp only at e1 e2
+      change [edgeVal v pos r ow ⟨0, hd⟩ 0 (cap r.val 0), edgeVal v pos r ow ⟨0, hd⟩ 1 (cap r.val 0)] = _
+      rw [e1, e2]; rfl
+    rw [if_pos rfl, hends, evalWithAnswerFn_pure]
+    refine Prod.ext rfl ?_
+    change [(_ : Node)] = [_]
+    rw [hout, getD_map_range _ _ hs]
+  | succ d ih =>
+    intro hd
+    have hch := eval_edgeRow ha pos r ow ⟨d + 1, hd⟩ (ds.getD (d + 1) 0) (hds _)
+    dsimp only at hch
+    have hs := sib_lt hd hlf
+    have hout : edgeAt v pos r.val ow.val lf ds (d + 1) =
+        edgeVal v pos r ow ⟨d + 1, hd⟩ (lf / 2 ^ (roundL r.val - 1 - (d + 1)) ^^^ 1) (cap r.val (d + 1) - ds.getD (d + 1) 0) := by
+      unfold edgeAt; rw [dif_pos ⟨r.isLt, ow.isLt, hd⟩]
+    rw [ftsClimbM_succ, evalWithAnswerFn_bind, hch, evalWithAnswerFn_bind]
+    simp only [List.map_map]
+    have hn : evalWithAnswerFn h (seqM (fun p => ftsNodeM pos.val r.val ow.val (d + 1) p
+        (((List.range (2 ^ (d + 1 + 1))).map (Prod.fst ∘ fun j => (edgeVal v pos r ow ⟨d + 1, hd⟩ j (cap r.val (d + 1)),
+          edgeVal v pos r ow ⟨d + 1, hd⟩ j (cap r.val (d + 1) - ds.getD (d + 1) 0)))).getD (2 * p) 0)
+        (((List.range (2 ^ (d + 1 + 1))).map (Prod.fst ∘ fun j => (edgeVal v pos r ow ⟨d + 1, hd⟩ j (cap r.val (d + 1)),
+          edgeVal v pos r ow ⟨d + 1, hd⟩ j (cap r.val (d + 1) - ds.getD (d + 1) 0)))).getD (2 * p + 1) 0)) (2 ^ (d + 1)) 0) =
+        edgeRow v pos r ow ⟨d, by omega⟩ := by
+      rw [eval_seqM_range]
+      refine List.map_congr_left fun p hp => ?_
+      have hp := List.mem_range.1 hp
+      have h2 : 2 ^ (d + 1 + 1) = 2 * 2 ^ (d + 1) := pow_succ' _ _
+      rw [getD_map_range _ _ (by omega), getD_map_range _ _ (by omega)]
+      exact (eval_ftsNodeM ha pos r ow ⟨d + 1, hd⟩ ⟨p, hp⟩ (Nat.succ_ne_zero _)).trans (edgeVal_node pos r ow d hd ⟨p, hp⟩).symm
+    rw [if_neg (Nat.succ_ne_zero d), hn, evalWithAnswerFn_bind, ih (by omega), evalWithAnswerFn_pure]
+    refine Prod.ext rfl ?_
+    rw [List.range_succ (n := d + 1), List.map_append]
+    change _ ++ [_] = _ ++ [_]
+    rw [hout, getD_map_range _ _ hs]
+
+/-! ### Leaves of an owner -/
+
+theorem eval_ftsLeavesM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (tops : List (Node × Node)) (e : Nat)
+    (hg : GuardStarts h sk v pos) (he : r.val = 14 → e ≤ 19)
+    (ht : r.val < 14 → tops = (List.range (nOwners (posU pos.val) (r.val + 1))).map (topAt v pos (r.val + 1))) :
+    evalWithAnswerFn h (ftsLeavesM sk pos.val r.val ow.val tops e) = (List.range (2 ^ roundL r.val)).map fun x =>
+      (edgeVal v pos r ow ⟨roundL r.val - 1, Nat.sub_lt (roundL_pos _) Nat.one_pos⟩ x 0, if r.val = 14 then guardVal v pos ow.val x (19 - e) else 0) := by
+  have hL := roundL_pos r.val
   unfold ftsLeavesM
   by_cases h14 : r.val = 14
   · rw [if_pos h14]
     obtain rfl : r = 14 := Fin.ext h14
+    have he := he rfl
     have ho : ow.val < 512 := ow.isLt
-    rw [eval_seqM_range, List.map_map]
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_hQuery, eval_seqM_range]
     refine List.map_congr_left fun x hx => ?_
-    have hx : x < 4 := List.mem_range.1 hx
-    have e0 : seeds.getD (4*ow.val+x) 0 = guardVal v pos ow.val x 0 := by
+    have hx : x < 4 := by have := List.mem_range.1 hx; exact lt_of_lt_of_eq this (by decide)
+    have e0 : seedNode ([(h (wireBgsPrf pos.val 14 ow.val 0 sk)).extractLsb' 0 128, (h (wireBgsPrf pos.val 14 ow.val 0 sk)).extractLsb' 128 128,
+        (h (wireBgsPrf pos.val 14 ow.val 1 sk)).extractLsb' 0 128, (h (wireBgsPrf pos.val 14 ow.val 1 sk)).extractLsb' 128 128].getD x 0) =
+        guardVal v pos ow.val x 0 := by
       unfold guardVal; rw [dif_pos ⟨ho, hx, Nat.zero_le _⟩]
-      exact hg rfl ⟨_,ho⟩ ⟨_,hx⟩
-    have e3 : edgeVal v pos 14 ow (bottom 14) x 0 = guardVal v pos ow.val x 17 := by
+      change _ = seedNode (v.gs ⟨pos, ⟨ow.val, ho⟩, ⟨x, hx⟩⟩)
+      rw [hg]
+      exact congrArg seedNode (halves_getD (fun i => h (wireBgsPrf pos.val 14 ow.val i sk)) hx)
+    have c1 := eval_guardChain ha pos ow.val x ho hx (19 - e) 0 (by omega)
+    have c2 := eval_guardChain ha pos ow.val x ho hx e (19 - e) (by omega)
+    rw [Nat.zero_add] at c1
+    rw [Nat.sub_add_cancel he] at c2
+    have e3 : edgeVal v pos 14 ow ⟨1, by decide⟩ x 0 = guardVal v pos ow.val x 19 := by
       unfold edgeVal guardVal; rw [dif_pos ⟨hx, Nat.zero_le _⟩, dif_pos ⟨ho, hx, le_rfl⟩]
       unfold edgeLabel; rw [dif_pos (by decide), dif_pos h14]; rfl
-    dsimp only [Function.comp_apply]
-    rw [e0, Corr.save_fst h (by exact he rfl), e3]
-    exact eval_guardChain ha pos ow.val x ho hx 17 0 (by decide)
+    rw [e0, ftsChainSaveM, cap_guard, evalWithAnswerFn_bind, c1, evalWithAnswerFn_bind, c2, evalWithAnswerFn_pure]
+    exact Prod.ext e3.symm rfl
   · have hr := r.isLt
-    let u : Fin 14 := ⟨r.val, by omega⟩
-    have pair : ∀ x : Fin (2 ^ roundL r.val),
-        (parents (.bgsMerge pos u ow x)).map (labelNode v) =
-          [(tops.getD (child r.val ow.val x.val) 0).1, (tops.getD (child r.val ow.val x.val) 0).2] := by
-      intro x
-      have hc := child_lt ow.isLt x.isLt
-      rw [ht u.isLt, rows, getD_map_range _ _ hc]
-      unfold topAt
-      rw [dif_pos ⟨by omega, hc⟩]
-      rfl
-    have leaf : ∀ x : Fin (2 ^ roundL r.val),
-        edgeVal v pos r ow (bottom r) x.val 0 = labelNode v (.inr (.bgsMerge pos u ow x)) := by
-      intro x
-      unfold edgeVal
-      rw [dif_pos ⟨by rw [bottom_succ]; exact x.isLt, Nat.zero_le _⟩]
-      unfold edgeLabel
-      rw [dif_pos (bottom_succ r), dif_neg h14]
-    rw [if_neg h14]
-    by_cases h1 : 1 ≤ r.val
-    · rw [if_pos h1, evalWithAnswerFn_pure, List.map_map]
-      refine List.map_congr_left fun x hx => ?_
-      let i : Fin (2 ^ roundL r.val) := ⟨x, List.mem_range.mp hx⟩
-      exact (eval_merge_row h v ha pos u h1 ow i tops (pair i)).trans (leaf i).symm
-    · rw [if_neg h1, eval_seqM_range, List.map_map]
-      refine List.map_congr_left fun x hx => ?_
-      let i : Fin (2 ^ roundL r.val) := ⟨x, List.mem_range.mp hx⟩
-      have hm : smMaskedAt (posU pos.val) r.val (child r.val ow.val x) = false := by
-        exact Bool.eq_false_iff.mpr (fun hm => h1 (masked_pos hm))
-      dsimp only [Function.comp_apply]
-      rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
-      exact (unshared_value h v ha pos u ow i (tops.getD (child r.val ow.val x) 0) (pair i) hm).trans
-        (leaf i).symm
-def block (v : CircuitVals) (p : PosN) (r : Fin 15) (o : Nat) : List (Node × Node) :=
-  if ho : o < nOwners (posU p.val) r.val then
-    let es := rowEnds v p r ⟨o,ho⟩ (cutoff r)
-    (List.range (if r.val = 0 then 8 else 1)).map fun i => (es.getD (2*i) 0, es.getD (2*i+1) 0)
-  else []
-theorem owner (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val)
-    (tops : List (Node × Node)) (seeds : List Node) (lf : Nat) (ds : List Nat)
-    (hg : r.val = 14 → GuardStarts v pos seeds)
-    (hds : ∀ i, ds.getD i 0 ≤ CodeW.capAt (posU pos.val) ow.val r.val i)
-    (ht : r.val < 14 → tops = rows v pos (r.val+1)) :
-    (evalWithAnswerFn h (ftsOwnerM (posU pos.val) seeds pos.val r.val tops
-      (evalWithAnswerFn h (ftsMergeRowM pos.val (posU pos.val) r.val tops)) lf ds ow.val)).1 =
-    block v pos r ow.val := by
-  have hc := climb_ends ha pos r ow lf ds hds _ (bottom r).isLt (cutoff_le r)
-  rw [bottom_succ] at hc
-  have he : r.val = 14 → ds.getD 2 0 ≤ 17 := fun hr => by
-    have H := hds 2
-    obtain rfl : r = 14 := Fin.ext hr; exact H
-  rw [ftsOwnerM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-  dsimp only
-  rw [leaves ha pos r ow tops seeds _ hg he ht, hc, block, dif_pos ow.isLt]
-end
-theorem block_pos (v : CircuitVals) (p : PosN) (r : Fin 15) (hr : 0 < r.val)
-    (o : Nat) (ho : o < nOwners (posU p.val) r.val) :
-    block v p r o = [topAt v p r.val o] := by
-  have hk : (cutoff r).val = 0 := if_neg hr.ne'
-  rw [block, dif_pos ho, if_neg hr.ne', topAt, dif_pos ⟨r.isLt,ho⟩]
-  let ow : OwnerN p.val r.val := ⟨o,ho⟩
-  have h0 : 0 < 2 ^ ((cutoff r).val+1) := Nat.two_pow_pos _
-  have h1 : 1 < 2 ^ ((cutoff r).val+1) := by rw [hk]; decide
-  change [((rowEnds v p r ow (cutoff r)).getD 0 0, (rowEnds v p r ow (cutoff r)).getD 1 0)] = _
-  rw [rowEnds, getD_map_range _ _ h0, getD_map_range _ _ h1,
-    edgeVal_end v p r ow (cutoff r) ⟨0,h0⟩, edgeVal_end v p r ow (cutoff r) ⟨1,h1⟩]
-  have e : cutoff r = ⟨0,roundL_pos _⟩ := Fin.ext hk
-  generalize cutoff r = d at h0 h1 e ⊢
-  subst d
-  rfl
-theorem blocks_pos (v : CircuitVals) (p : PosN) (r : Fin 15) (hr : 0 < r.val) :
-    (List.range (nOwners (posU p.val) r.val)).flatMap (block v p r) = rows v p r.val := by
-  unfold rows
-  rw [List.flatMap_def]
-  have he := List.map_congr_left (l := List.range (nOwners (posU p.val) r.val))
-    (fun o ho => block_pos v p r hr o (List.mem_range.mp ho))
-  rw [he]
-  clear he
-  generalize List.range (nOwners (posU p.val) r.val) = os
-  induction os <;> simp [*]
-def eighthAt (v : CircuitVals) (p : PosN) (i : Nat) : Node × Node :=
-  if hi : i < 8 * posU p.val then
-    let u := STree.eighth p i hi
-    (labelNode v u.1, labelNode v u.2)
-  else 0
-theorem block_zero (v : CircuitVals) (p : PosN) (o : Nat) (ho : o < posU p.val) :
-    block v p 0 o = (List.range 8).map fun i => eighthAt v p (8*o+i) := by
-  change o < nOwners (posU p.val) (0 : Fin 15).val at ho
-  rw [block, dif_pos ho]
-  change o < posU p.val at ho
-  dsimp only [show (0 : Fin 15).val = 0 from rfl, if_pos]
-  refine List.map_congr_left fun j hj => ?_
-  have hj : j < 8 := List.mem_range.1 hj
-  let ow : OwnerN p.val 0 := ⟨o,ho⟩
-  have h0 : 2*j < 2 ^ ((cutoff 0).val+1) := by change 2*j < 16; omega
-  have h1 : 2*j+1 < 2 ^ ((cutoff 0).val+1) := by change 2*j+1 < 16; omega
-  rw [rowEnds, getD_map_range _ _ h0, getD_map_range _ _ h1,
-    edgeVal_end v p 0 ow (cutoff 0) ⟨2*j,h0⟩, edgeVal_end v p 0 ow (cutoff 0) ⟨2*j+1,h1⟩]
-  rw [eighthAt, dif_pos (by omega)]
-  simp only [STree.eighth, show (8*o+j)/8 = o by omega, show (8*o+j)%8 = j by omega]
-  rfl
-theorem eight_ranges (n : Nat) :
-    (List.range n).flatMap (fun i => (List.range 8).map (fun j => 8*i+j)) = List.range (8*n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [List.range_succ (n := n), List.flatMap_append, ih, Nat.mul_succ]
-    rw [List.range_add]
-    simp
-theorem blocks_zero (v : CircuitVals) (p : PosN) :
-    (List.range (posU p.val)).flatMap (block v p 0) = ownerTops v p := by
-  have ht : ownerTops v p = (List.range (8*posU p.val)).map (eighthAt v p) := by
-    rw [ownerTops, ← map_finRange]
-    refine List.map_congr_left fun i _ => ?_
-    rw [eighthAt, dif_pos i.isLt]
-  rw [ht, ← eight_ranges, List.map_flatMap, List.flatMap_def, List.flatMap_def]
-  exact congrArg List.flatten (List.map_congr_left fun o ho =>
-    (block_zero v p o (List.mem_range.1 ho)).trans (by rw [List.map_map]; rfl))
-section
-variable (sk : SecretKey) (t : HTab) (base : Hash)
-local notation "oracle" => planted sk t base
-theorem owner_row (gd : PairedVerify.Item) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
-    (ht : r < 14 → tops = rows t.vals (posFin gd.pos) (r+1)) :
-    let ss := evalWithAnswerFn oracle
-      (if r = 14 then ftsSeedsM (skSeedOf sk) gd.pos.nat else pure [])
-    let mg := evalWithAnswerFn oracle (ftsMergeRowM gd.pos.nat gd.pos.U r tops)
-    (evalWithAnswerFn oracle (seqM (fun ow => ftsOwnerM gd.pos.U ss gd.pos.nat r tops mg (gd.ch.leaf r)
-      (PairedVerify.atOwner gd.pos.U ow gd.c r) ow)
-      (nOwners gd.pos.U r) 0)).flatMap Prod.fst =
-    (List.range (nOwners (posU (posFin gd.pos).val) r)).flatMap (block t.vals (posFin gd.pos) ⟨r,hr⟩) := by
-  intro ss mg
-  have hg : r = 14 → GuardStarts t.vals (posFin gd.pos) ss := fun he => by
-    unfold ss; rw [if_pos he]; exact seeds sk t base _
-  unfold mg
-  rw [eval_seqM_range, List.flatMap_map, ← posU_nat gd.pos, List.flatMap_def, List.flatMap_def]
-  refine congrArg List.flatten (List.map_congr_left fun o ho => ?_)
-  refine owner (PlantU.sites sk t base) (posFin gd.pos) ⟨r,hr⟩ ⟨o,List.mem_range.mp ho⟩
-    tops ss _ _ hg ?_ ht
-  exact PairedVerify.rank_le _ _ _ hr
-theorem round_step (gd : PairedVerify.Item) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
-    (ht : r < 14 → tops = rows t.vals (posFin gd.pos) (r+1)) :
-    (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd (r+1) tops)).1 =
-    (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd r
-      ((List.range (nOwners (posU (posFin gd.pos).val) r)).flatMap
-        (block t.vals (posFin gd.pos) ⟨r,hr⟩)))).1 := by
-    have he := owner_row sk t base gd r hr tops ht
-    dsimp only at he
-    have join_seeds {α β : Type} (P : Prop) [Decidable P] (x y : OracleComp HashSpec α)
-        (k : α → OracleComp HashSpec β) :
-        (if P then x >>= k else y >>= k) = ((if P then x else y) >>= k) := by split <;> rfl
-    rw [PairedVerify.signRounds, join_seeds, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
-      evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    rw [if_neg h14, eval_seqM_range]
+    refine List.map_congr_left fun x hx => ?_
+    have hx := List.mem_range.1 hx
+    have hc := child_lt ow.isLt hx
+    have e1 : h (wireBgsMerge pos.val r.val ow.val x (topAt v pos (r.val + 1) (child r.val ow.val x)).1 (topAt v pos (r.val + 1) (child r.val ow.val x)).2) =
+        v.av (.bgsMerge pos ⟨r.val, by omega⟩ ow ⟨x, hx⟩) := by
+      unfold topAt; rw [dif_pos ⟨by omega, hc⟩]; exact ha (.bgsMerge pos ⟨r.val, by omega⟩ ow ⟨x, hx⟩)
+    have e2 : edgeVal v pos r ow ⟨roundL r.val - 1, Nat.sub_lt hL Nat.one_pos⟩ x 0 = chainNodeOf (v.av (.bgsMerge pos ⟨r.val, by omega⟩ ow ⟨x, hx⟩)) := by
+      unfold edgeVal; rw [dif_pos ⟨by change x < 2 ^ (roundL r.val - 1 + 1); rwa [Nat.sub_add_cancel hL], Nat.zero_le _⟩]
+      unfold edgeLabel; rw [dif_pos (Nat.sub_add_cancel hL), dif_neg h14]; rfl
     dsimp only
-    rw [he]
-private theorem iterate_rows (v : CircuitVals) (p : PosN) (F : Nat → List (Node × Node) → List (Node × Node))
-    (start : ∀ tops, F 0 tops = tops)
-    (step : ∀ r (hr : r < 15) tops, (r < 14 → tops = rows v p (r+1)) →
-      F (r+1) tops = F r ((List.range (nOwners (posU p.val) r)).flatMap (block v p ⟨r,hr⟩))) :
-    ∀ n ≤ 15, ∀ tops, (n < 15 → tops = rows v p n) → 0 < n → F n tops = ownerTops v p := by
+    rw [ht (by omega), getD_map_range _ _ hc, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e1, evalWithAnswerFn_pure, e2, if_neg h14]
+
+/-- One owner: its top, the opened guard value (last round) and the opened edges. -/
+theorem eval_ftsOwnerM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (tops : List (Node × Node)) (lf : Nat) (ds : List Nat)
+    (hg : GuardStarts h sk v pos) (hlf : lf < 2 ^ roundL r.val) (hds : ∀ d, ds.getD d 0 ≤ cap r.val d)
+    (ht : r.val < 14 → tops = (List.range (nOwners (posU pos.val) (r.val + 1))).map (topAt v pos (r.val + 1))) :
+    evalWithAnswerFn h (ftsOwnerM sk pos.val r.val tops lf ds ow.val) =
+      (topAt v pos r.val ow.val, if r.val = 14 then guardVal v pos ow.val lf (19 - ds.getD 2 0) else 0,
+        (List.range (roundL r.val)).map (edgeAt v pos r.val ow.val lf ds)) := by
+  have hL := roundL_pos r.val
+  have he : r.val = 14 → ds.getD 2 0 ≤ 19 := fun h14 => by have := hds 2; rw [h14, cap_guard] at this; exact this
+  have hc := eval_ftsClimbM ha pos r ow lf ds hlf hds (roundL r.val - 1) (by omega)
+  have hrow : edgeRow v pos r ow ⟨roundL r.val - 1, by omega⟩ = ((List.range (2 ^ roundL r.val)).map fun x =>
+      (edgeVal v pos r ow ⟨roundL r.val - 1, Nat.sub_lt (roundL_pos _) Nat.one_pos⟩ x 0,
+        if r.val = 14 then guardVal v pos ow.val x (19 - ds.getD 2 0) else (0 : Node))).map Prod.fst := by
+    unfold edgeRow; rw [List.map_map]; dsimp only; rw [Nat.sub_add_cancel hL]; rfl
+  rw [Nat.sub_add_cancel hL, hrow] at hc
+  rw [ftsOwnerM, evalWithAnswerFn_bind, eval_ftsLeavesM ha sk pos r ow tops _ hg he ht, evalWithAnswerFn_bind, hc, evalWithAnswerFn_pure]
+  rw [getD_map_range _ _ hlf]
+  unfold topAt; rw [dif_pos ⟨r.isLt, ow.isLt⟩]; rfl
+
+/-! ### All rounds -/
+
+theorem eval_ftsRoundsM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h sk v (posFin gd.pos)) : ∀ n ≤ 15, ∀ tops : List (Node × Node),
+    (n < 15 → tops = (List.range (nOwners gd.pos.U n)).map (topAt v (posFin gd.pos) n)) → 0 < n →
+    evalWithAnswerFn h (ftsRoundsM sk gd n tops) = ((List.range gd.pos.U).map (topAt v (posFin gd.pos) 0),
+      if n = 15 then guardVal v (posFin gd.pos) (gd.owner 14) (gd.ch.leaf 14) (19 - (gd.ch.digits 14).getD 2 0) else 0,
+      (List.range n).flatMap fun r => (List.range (roundL r)).map (edgeAt v (posFin gd.pos) r (gd.owner r) (gd.ch.leaf r) (gd.ch.digits r))) := by
+  have hU : posU (posFin gd.pos).val = gd.pos.U := posU_nat gd.pos
   intro n
   induction n with
-  | zero => intro _ _ _ h0; omega
+  | zero => intro _ _ _ h0; exact absurd h0 (lt_irrefl 0)
   | succ r ih =>
     intro hn tops ht _
-    rw [step r hn tops (fun hr => ht (by omega))]
-    by_cases hz : r = 0
-    · subst r
-      rw [start]
-      exact blocks_zero v p
-    · exact ih (by omega) _ (fun _ => blocks_pos v p ⟨r,hn⟩ (by exact Nat.pos_of_ne_zero hz))
-        (Nat.pos_of_ne_zero hz)
-theorem eval_ftsRoundsM (gd : PairedVerify.Item) :
-    ∀ n ≤ 15, ∀ tops : List (Node × Node),
-      (n < 15 → tops = rows t.vals (posFin gd.pos) n) → 0 < n →
-      (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd n tops)).1 =
-        ownerTops t.vals (posFin gd.pos) :=
-  iterate_rows t.vals (posFin gd.pos)
-    (fun n tops => (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd n tops)).1)
-    (fun _ => rfl) (round_step sk t base gd)
-theorem inputs : PlantU.Inputs sk t base :=
-  ⟨PkACD.eval_htLeavesM sk t base, fun gd =>
-    eval_ftsRoundsM sk t base gd 15 le_rfl [] (by omega) (by decide)⟩
+    have hr : r < 15 := hn
+    have how : gd.owner r < nOwners gd.pos.U r := owner_lt_nOwners (Nat.two_pow_pos _) gd.ch r hr
+    have hos : evalWithAnswerFn h (seqM (ftsOwnerM sk gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0) =
+        (List.range (nOwners gd.pos.U r)).map fun o => (topAt v (posFin gd.pos) r o,
+          if r = 14 then guardVal v (posFin gd.pos) o (gd.ch.leaf r) (19 - (gd.ch.digits r).getD 2 0) else 0,
+          (List.range (roundL r)).map (edgeAt v (posFin gd.pos) r o (gd.ch.leaf r) (gd.ch.digits r))) := by
+      rw [eval_seqM_range]
+      refine List.map_congr_left fun o ho => ?_
+      have ho := List.mem_range.1 ho
+      exact eval_ftsOwnerM ha sk (posFin gd.pos) ⟨r, hr⟩ ⟨o, by rw [hU]; exact ho⟩ tops _ _ hg (choice_leaf_lt gd.ch hr) (digit_le gd.ch hr)
+        (fun h14 => by rw [hU]; exact ht (Nat.succ_lt_succ h14))
+    have hfst : ((List.range (nOwners gd.pos.U r)).map fun o => (topAt v (posFin gd.pos) r o,
+          if r = 14 then guardVal v (posFin gd.pos) o (gd.ch.leaf r) (19 - (gd.ch.digits r).getD 2 0) else (0 : Node),
+          (List.range (roundL r)).map (edgeAt v (posFin gd.pos) r o (gd.ch.leaf r) (gd.ch.digits r)))).map Prod.fst =
+        (List.range (nOwners gd.pos.U r)).map (topAt v (posFin gd.pos) r) := List.map_map
+    rw [ftsRoundsM, evalWithAnswerFn_bind, hos]
+    dsimp only
+    rw [getD_map_range _ _ how, hfst, evalWithAnswerFn_bind, List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    rcases Nat.eq_zero_or_pos r with rfl | h0
+    · rfl
+    · rw [ih (by omega) _ (fun _ => rfl) h0, evalWithAnswerFn_pure]
+      dsimp only
+      refine Prod.ext rfl (Prod.ext ?_ rfl)
+      by_cases h14 : r = 14
+      · subst h14; rfl
+      · dsimp only; rw [if_neg h14, if_neg (by omega), if_neg (by omega)]
+
 end
+
 end ShrincsGolfCandidate.S2769.Red.SignU
-namespace ShrincsGolfCandidate.S2769
-open Red
-theorem simulates [Fintype Site] (laws : CapU.ListLaws) : CapU.Simulates laws :=
-  Bank.simulates_of laws SignU.inputs
-end ShrincsGolfCandidate.S2769

@@ -1,13 +1,29 @@
 import ShrincsGolfCandidate.Match.CostRoot
-set_option debug.skipKernelTC true
+
+/-!
+# Joint search cost in the kernel (`UnsentTab1.lean`)
+
+`rtU` is `Cost.rt` for a tree whose counter is not sent: the root pair must also have an accepted message answer. `uv` bounds the chance that no pair of the first `s` entries is
+accepted, from the closed formula `sv_le`. Only this file does arithmetic. The model enters through `P` in `rtU_ok`; `UnsentTab2.lean` puts in the real one.
+-/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match.Cost
+
 open Shp Pair
+
+/-- The factor `1 + ...` of `svF`, over `σ`. -/
 def fa (σ K r m : ℕ) : ℕ := σ + (K - σ) * (r + m - 1) / (r * m) + 1
-noncomputable def uv (r E0 E1 s : ℕ) : ℕ := fn ((s + 1) / 2) fun n => fn (s / 2) fun m => cond (Nat.blt 0 m && Nat.ble n 16383)
-  (fn (pwU E1 42 (n * (m * m))) fun K => fn (fa S K r m) fun F => up (pwU E0 28 (n * m)) F / W + 1) W
+
+/-- Chance, over `W`, of no accepted pair after `s` entries, with `r` residues. `E0` bounds `exp (-y / r)`, `E1` bounds `exp (y ^ 2 / (2 r))`, both over `S`. -/
+noncomputable def uv (r E0 E1 s : ℕ) : ℕ := fn ((s + 1) / 2) fun n => fn (s / 2) fun m => cond (Nat.blt 0 m && Nat.ble n 8191)
+  (fn (pwU E1 39 (n * (m * m))) fun K => fn (fa S K r m) fun F => up (pwU E0 26 (n * m)) F / W + 1) W
+
+/-- The closed formula `sv_le`. -/
 noncomputable def svF (y r : ℝ) (n m : ℕ) : ℝ :=
   Real.exp (-(y * n * m / r)) * (1 + (Real.exp (y ^ 2 * n / (2 * r) * m ^ 2) - 1) / m ^ 2 * (m + m * (m - 1) / r))
+
 lemma fa_ge {X σ : ℝ} {σn K r m : ℕ} (hσ : σ = σn) (hr : 0 < r) (m0 : 0 < m) (x1 : 1 ≤ X) (g1 : X * σ ≤ K) :
     (1 + (X - 1) / m ^ 2 * (m + m * (m - 1) / r)) * σ ≤ (fa σn K r m : ℕ) ∧ 0 ≤ 1 + (X - 1) / (m : ℝ) ^ 2 * (m + m * (m - 1) / r) := by
   subst hσ
@@ -32,7 +48,10 @@ lemma fa_ge {X σ : ℝ} {σn K r m : ℕ} (hσ : σ = σn) (hr : 0 < r) (m0 : 0
   · have a : 0 ≤ (m : ℝ) * (m - 1) / r := div_nonneg (mul_nonneg m0'.le (by linarith)) r0.le
     have b : 0 ≤ (X - 1) / (m : ℝ) ^ 2 := div_nonneg (by linarith) (by positivity)
     positivity
+
+/-- Not by `rfl` for `simp`: the kernel would unfold `n`. -/
 lemma fn_eq' {β : Type} (n : ℕ) (k : ℕ → β) : fn n k = k n := by have h := fn_eq n k; exact h
+
 lemma uv_ok {y p : ℝ} {r E0 E1 s : ℕ} (hr : 0 < r) (h0 : Real.exp (-(y / r)) * S ≤ E0) (h1 : Real.exp (y ^ 2 / (2 * r)) * S ≤ E1) (p1 : p ≤ 1)
     (hp : 0 < s / 2 → p ≤ svF y r ((s + 1) / 2) (s / 2)) : p ≤ (uv r E0 E1 s : ℕ) / W := by
   have w := W_pos
@@ -42,15 +61,15 @@ lemma uv_ok {y p : ℝ} {r E0 E1 s : ℕ} (hr : 0 < r) (h0 : Real.exp (-(y / r))
   have mn : s / 2 ≤ (s + 1) / 2 := by omega
   generalize (s + 1) / 2 = n at hp mn ⊢
   generalize s / 2 = m at hp mn ⊢
-  cases h : (Nat.blt 0 m && Nat.ble n 16383)
+  cases h : (Nat.blt 0 m && Nat.ble n 8191)
   · rw [cond_false, div_self w.ne']; exact p1
   rw [Bool.and_eq_true] at h
   have m0 : 0 < m := Nat.le_of_ble_eq_true h.1
-  have n1 : n ≤ 16383 := Nat.le_of_ble_eq_true h.2
-  have b1 : n * m < 2 ^ 28 := lt_of_le_of_lt (Nat.mul_le_mul n1 (mn.trans n1)) (by norm_num)
-  have b2 : n * (m * m) < 2 ^ 42 := lt_of_le_of_lt (Nat.mul_le_mul n1 (Nat.mul_le_mul (mn.trans n1) (mn.trans n1))) (by norm_num)
-  have g0 := pwU_ge (Real.exp_pos _).le h0 28 (n * m) b1
-  have g1 := pwU_ge (Real.exp_pos _).le h1 42 (n * (m * m)) b2
+  have n1 : n ≤ 8191 := Nat.le_of_ble_eq_true h.2
+  have b1 : n * m < 2 ^ 26 := lt_of_le_of_lt (Nat.mul_le_mul n1 (mn.trans n1)) (by norm_num)
+  have b2 : n * (m * m) < 2 ^ 39 := lt_of_le_of_lt (Nat.mul_le_mul n1 (Nat.mul_le_mul (mn.trans n1) (mn.trans n1))) (by norm_num)
+  have g0 := pwU_ge (Real.exp_pos _).le h0 26 (n * m) b1
+  have g1 := pwU_ge (Real.exp_pos _).le h1 39 (n * (m * m)) b2
   rw [← Real.exp_nat_mul] at g0 g1
   have e0 : ((n * m : ℕ) : ℝ) * -(y / r) = -(y * n * m / r) := by push_cast; ring
   have e1 : ((n * (m * m) : ℕ) : ℝ) * (y ^ 2 / (2 * r)) = y ^ 2 * n / (2 * r) * m ^ 2 := by push_cast; ring
@@ -61,7 +80,7 @@ lemma uv_ok {y p : ℝ} {r E0 E1 s : ℕ} (hr : 0 < r) (h0 : Real.exp (-(y / r))
   have key := up_ge (Real.exp_pos _).le f0 g0 gF
   change p ≤ _ at hp
   unfold svF at hp
-  generalize up (pwU E0 28 (n * m)) (fa S (pwU E1 42 (n * (m * m))) r m) = Q at key ⊢
+  generalize up (pwU E0 26 (n * m)) (fa S (pwU E1 39 (n * (m * m))) r m) = Q at key ⊢
   have h3 : (Q : ℝ) ≤ W * ((Q / W + 1 : ℕ) : ℝ) := by exact_mod_cast (Nat.lt_mul_div_succ Q (by decide : 0 < W)).le
   have SW : (S : ℝ) = W * W := by norm_num [S, W]
   rw [cond_true, le_div_iff₀ w]
@@ -70,15 +89,25 @@ lemma uv_ok {y p : ℝ} {r E0 E1 s : ℕ} (hr : 0 < r) (h0 : Real.exp (-(y / r))
     have := mul_le_mul_of_nonneg_right hp S0.le
     linarith
   exact le_of_mul_le_mul_right this w
+
+/-! ### Numbers of one tree -/
+
+/-- Numbers of one tree: matched bits `b` of the root pair, longest lists `C`, accepted share `B / 2 ^ 144` of the message answers, bounds `yn ≤ y ≤ yu` for
+`y = 1 - (1 - x) z`, `E0`, `E1` as in `uv`, bound `R0` for the lists, bound `R` for the whole search; all but `b`, `C`, `B` over `S`. -/
 structure Jn where
   (b C B yn yu E0 E1 R0 R : ℕ)
+
+/-- `1` over the scale of the accepted share. -/
 def Tt : ℕ := 2 ^ 144
+
+/-- The rate lies between `za` and `zn`. -/
 noncomputable def Jn.ok (J : Jn) (za zn : ℕ) : Bool :=
   Nat.ble J.B Tt && (Nat.blt 0 J.yn && (Nat.ble (J.yn * Tt + (Tt - J.B) * zn) (S * Tt) && (Nat.ble (S * Tt) (J.yu * Tt + (Tt - J.B) * za) &&
-  (Nat.ble J.yu S && (Nat.ble (bins J.b * bins J.b * S * S + J.yn * J.yn) (bins J.b * bins J.b * J.E0 * S + bins J.b * S * J.yn) &&
-  (Nat.ble (S * ((2 * bins J.b * S * S) * (2 * bins J.b * S * S) + (2 * bins J.b * S * S) * (J.yu * J.yu) + (J.yu * J.yu) * (J.yu * J.yu)))
-    (J.E1 * ((2 * bins J.b * S * S) * (2 * bins J.b * S * S))) &&
+  (Nat.ble J.yu S && (Nat.ble (2 ^ J.b * 2 ^ J.b * S * S + J.yn * J.yn) (2 ^ J.b * 2 ^ J.b * J.E0 * S + 2 ^ J.b * S * J.yn) &&
+  (Nat.ble (S * ((2 * 2 ^ J.b * S * S) * (2 * 2 ^ J.b * S * S) + (2 * 2 ^ J.b * S * S) * (J.yu * J.yu) + (J.yu * J.yu) * (J.yu * J.yu)))
+    (J.E1 * ((2 * 2 ^ J.b * S * S) * (2 * 2 ^ J.b * S * S))) &&
   Nat.ble (J.B * zn * J.R0) (J.R * Tt * J.yn)))))))
+
 theorem num_core {σ T r B yn yu E0 E1 R0 R za zn : ℕ} (σ0 : 0 < σ) (T0 : 0 < T) (r0 : 0 < r) (h1 : B ≤ T) (h2 : 0 < yn) (h3 : yn * T + (T - B) * zn ≤ σ * T) (h4 : σ * T ≤ yu * T + (T - B) * za)
     (h5 : yu ≤ σ) (h6 : r * r * σ * σ + yn * yn ≤ r * r * E0 * σ + r * σ * yn)
     (h7 : σ * ((2 * r * σ * σ) * (2 * r * σ * σ) + (2 * r * σ * σ) * (yu * yu) + (yu * yu) * (yu * yu)) ≤ E1 * ((2 * r * σ * σ) * (2 * r * σ * σ))) (h8 : B * zn * R0 ≤ R * T * yn)
@@ -100,6 +129,7 @@ theorem num_core {σ T r B yn yu E0 E1 R0 R za zn : ℕ} (σ0 : 0 < σ) (T0 : 0 
   have x0 : 0 ≤ x := by rw [hx]; positivity
   have eB : (B : ℝ) = x * T := by rw [hx, div_mul_cancel₀ _ T0.ne']
   rw [eB] at h3 h4 h8
+  -- `yn ≤ y ≤ yu` over `S`
   have l1 : (yn : ℝ) ≤ y * σ := by
     have a : (1 - x) * (z * σ) ≤ (1 - x) * zn := mul_le_mul_of_nonneg_left hn (by linarith)
     have b : T * (yn + (1 - x) * zn) ≤ T * σ := by linarith
@@ -149,13 +179,15 @@ theorem num_core {σ T r B yn yu E0 E1 R0 R za zn : ℕ} (σ0 : 0 < σ) (T0 : 0 
     have a := le_of_mul_le_mul_right a T0
     rw [← mul_div_assoc, div_le_div_iff_of_pos_right s, div_mul_eq_mul_div, div_le_iff₀ y0]
     exact a
+
 structure Jn.Good (J : Jn) (z x y : ℝ) : Prop where
   x1 : x ≤ 1
   y0 : 0 < y
   y1 : y ≤ 1
-  e0 : Real.exp (-(y / (bins J.b : ℕ))) * S ≤ J.E0
-  e1 : Real.exp (y ^ 2 / (2 * (bins J.b : ℕ))) * S ≤ J.E1
+  e0 : Real.exp (-(y / (2 ^ J.b : ℕ))) * S ≤ J.E0
+  e1 : Real.exp (y ^ 2 / (2 * (2 ^ J.b : ℕ))) * S ≤ J.E1
   mul : x * z / y * (J.R0 / S) ≤ J.R / S
+
 theorem Jn.good {J : Jn} {za zn : ℕ} (h : J.ok za zn = true) {z x y : ℝ} (hz : 1 ≤ z) (ha : za ≤ z * S) (hn : z * S ≤ zn) (hx : x = (J.B : ℝ) / Tt) (hy : y = 1 - (1 - x) * z) : J.Good z x y := by
   obtain ⟨h1, h⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨h2, h⟩ := Bool.and_eq_true_iff.1 h
@@ -164,15 +196,21 @@ theorem Jn.good {J : Jn} {za zn : ℕ} (h : J.ok za zn = true) {z x y : ℝ} (hz
   obtain ⟨h5, h⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨h6, h⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨h7, h8⟩ := Bool.and_eq_true_iff.1 h
-  obtain ⟨⟨a, b, c⟩, d, e, f⟩ := num_core (by decide : 0 < S) (by decide : 0 < Tt) (bins_pos J.b) (Nat.le_of_ble_eq_true h1) (Nat.le_of_ble_eq_true h2) (Nat.le_of_ble_eq_true h3)
+  obtain ⟨⟨a, b, c⟩, d, e, f⟩ := num_core (by decide : 0 < S) (by decide : 0 < Tt) (pow_pos (by decide) J.b) (Nat.le_of_ble_eq_true h1) (Nat.le_of_ble_eq_true h2) (Nat.le_of_ble_eq_true h3)
     (Nat.le_of_ble_eq_true h4) (Nat.le_of_ble_eq_true h5) (Nat.le_of_ble_eq_true h6) (Nat.le_of_ble_eq_true h7) (Nat.le_of_ble_eq_true h8) (by linarith) ha hn hx hy
   exact ⟨a, b, c, d, e, f⟩
+
+/-! ### The sum -/
+
+/-- The sum of `MoU_tab` for the tables `A`, `D` of the two halves. -/
 noncomputable def rtU (za zn : ℕ) (J : Jn) (A D : List ℕ) : Bool :=
   J.ok za zn && (Nat.blt J.C A.length && Nat.blt J.C D.length && Nat.blt 0 J.C &&
-    (fun G => Nat.ble (run (uv (bins J.b) J.E0 J.E1) (lastG G 0) (thin 400 G 2 2) W 0) (J.R0 * W)) (grid Nat.add zn J.C A D))
+    (fun G => Nat.ble (run (uv (2 ^ J.b) J.E0 J.E1) (lastG G 0) (thin 400 G 2 2) W 0) (J.R0 * W)) (grid Nat.add zn J.C A D))
+
+/-- **Soundness**, for any falling chances `P` with the closed formula. -/
 theorem rtU_ok {za zn : ℕ} {J : Jn} {A D : List ℕ} (h : rtU za zn J A D = true) {z x y : ℝ} (hz : 1 ≤ z) (ha : za ≤ z * S) (hn : z * S ≤ zn) (hx : x = (J.B : ℝ) / Tt)
     (hy : y = 1 - (1 - x) * z) (hA : Mon A) (hD : Mon D) {P : ℕ → ℝ} (P1 : P 0 ≤ 1) (hP : ∀ s t, s ≤ t → P t ≤ P s)
-    (hF : ∀ s, 0 < s / 2 → P s ≤ svF y (bins J.b : ℕ) ((s + 1) / 2) (s / 2)) :
+    (hF : ∀ s, 0 < s / 2 → P s ≤ svF y (2 ^ J.b : ℕ) ((s + 1) / 2) (s / 2)) :
     (J.C < A.length ∧ J.C < D.length) ∧ x * z / y * (cost z A D 0 + ∑ s ∈ range (2 * J.C), P s * (cost z A D (s + 1) - cost z A D s)) ≤ J.R / S := by
   obtain ⟨h0, h⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨h, h4⟩ := Bool.and_eq_true_iff.1 h
@@ -187,11 +225,11 @@ theorem rtU_ok {za zn : ℕ} {J : Jn} {A D : List ℕ} (h : rtU za zn J A D = tr
   have K1 : ∀ s, 2 ≤ s → Ky Nat.add s < Ky Nat.add (s + 1) := fun s _ => by rw [Kadd, Kadd]; omega
   have hg := grid_ok Nat.add (by linarith) hn h3 h1 h2
   have c0 : 0 ≤ cost z A D 0 := by unfold cost; positivity
-  have key := run_ok (cost_mono hz hA hD h1 h2) hP (u := uv (bins J.b) J.E0 J.E1) (fun s _ => by
-      rw [Kadd]; exact uv_ok (bins_pos J.b) g.e0 g.e1 ((hP 0 s (Nat.zero_le s)).trans P1) (hF s)) (lastG_ok 0 hg (Or.inr (by omega)))
+  have key := run_ok (cost_mono hz hA hD h1 h2) hP (u := uv (2 ^ J.b) J.E0 J.E1) (fun s _ => by
+      rw [Kadd]; exact uv_ok (by positivity) g.e0 g.e1 ((hP 0 s (Nat.zero_le s)).trans P1) (hF s)) (lastG_ok 0 hg (Or.inr (by omega)))
     (fun s t h => by rw [Kadd, Kadd] at h; exact h.le) _ 0 0 W 0 (thin_ok K1 400 2 le_rfl (by rw [Kadd]; omega) hg)
     (by rw [Kadd]) (Nat.zero_le _) (by rw [div_self w.ne']; exact P1)
-  have h4 : ((run (uv (bins J.b) J.E0 J.E1) (lastG (grid Nat.add zn J.C A D) 0) (thin 400 (grid Nat.add zn J.C A D) 2 2) W 0 : ℕ) : ℝ) ≤ ((J.R0 * W : ℕ) : ℝ) :=
+  have h4 : ((run (uv (2 ^ J.b) J.E0 J.E1) (lastG (grid Nat.add zn J.C A D) 0) (thin 400 (grid Nat.add zn J.C A D) 2 2) W 0 : ℕ) : ℝ) ≤ ((J.R0 * W : ℕ) : ℝ) :=
     Nat.cast_le.2 (Nat.le_of_ble_eq_true h4)
   have key := le_trans key h4
   rw [Nat.cast_zero, zero_add, div_self w.ne', one_mul, Dd, ← range_eq_Ico, Nat.cast_mul] at key
@@ -201,4 +239,5 @@ theorem rtU_ok {za zn : ℕ} {J : Jn} {A D : List ℕ} (h : rtU za zn J A D = tr
     linarith
   have x0 : 0 ≤ x := by rw [hx]; positivity
   exact ⟨⟨h1, h2⟩, (mul_le_mul_of_nonneg_left k2 (div_nonneg (mul_nonneg x0 (by linarith)) g.y0.le)).trans g.mul⟩
+
 end ShrincsGolfCandidate.Match.Cost

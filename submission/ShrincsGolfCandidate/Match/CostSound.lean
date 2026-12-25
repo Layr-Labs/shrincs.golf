@@ -1,10 +1,16 @@
 import ShrincsGolfCandidate.Match.CostEval
-set_option debug.skipKernelTC true
+
+/-! Soundness of the cost evaluation. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match.Cost
+
 open Shp Pair
+
 lemma S_pos : (0 : ℝ) < S := by norm_num [S]
 lemma W_pos : (0 : ℝ) < W := by norm_num [W]
+
 lemma up_ge {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : x * S ≤ a) (hb : y * S ≤ b) : x * y * S ≤ up a b := by
   have h1 : (a * b : ℝ) ≤ S * (up a b : ℕ) := by
     have : a * b < S * (a * b / S + 1) := Nat.lt_mul_div_succ _ (by decide)
@@ -12,24 +18,40 @@ lemma up_ge {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : x * S �
   have h2 : x * S * (y * S) ≤ a * b := mul_le_mul ha hb (mul_nonneg hy S_pos.le) (Nat.cast_nonneg _)
   have : S * (x * y * S) ≤ (S : ℝ) * (up a b : ℕ) := by nlinarith
   exact le_of_mul_le_mul_left this S_pos
+
+/-! ### Means over sparse points -/
+
 section pts
 variable (key : ℕ → ℕ → ℕ) (E : ℕ) (G P : ℕ → ℝ)
+
+/-- Key of a length. -/
 def Ky (s : ℕ) : ℕ := key ((s + 1) / 2) (s / 2)
+
+/-- Points with growing keys, each with a bound for the cost. -/
 def Okp : ℕ → Pl → Prop
   | _, .nil => True
   | p0, .cons p g t => (∃ s ≤ E, p = Ky key s ∧ G s * S ≤ g) ∧ p0 < p ∧ Okp p t
+
+/-- All points `t, t + 1, ..., E`. -/
 def Sq : ℕ → Pl → Prop
   | t, .nil => t = E + 1
   | t, .cons p g l => t ≤ E ∧ p = Ky key t ∧ G t * S ≤ g ∧ Sq (t + 1) l
+
+/-- What is left of the sum. -/
 noncomputable def Dd (s : ℕ) : ℝ := ∑ t ∈ Ico s E, P t * (G (t + 1) - G t)
+
 def Inv (R s q acc : ℕ) : Prop := (acc : ℝ) + W * S * (Dd E G P s + q / W * G s) ≤ R
+
 variable {key E G P}
+
 lemma Okp.mono {p0 p1 : ℕ} (h : p0 ≤ p1) : ∀ {l}, Okp key E G p1 l → Okp key E G p0 l
   | .nil, _ => trivial
   | .cons _ _ _, ⟨a, b, c⟩ => ⟨a, h.trans_lt b, c⟩
+
 lemma ok_head {p0 p : ℕ} : ∀ {l}, Okp key E G p0 l → p < headP l → Okp key E G p l
   | .nil, _, _ => trivial
   | .cons _ _ _, ⟨a, _, c⟩, h => ⟨a, h, c⟩
+
 lemma dropP_ok (X : ℕ) : ∀ {l p0}, Okp key E G p0 l → Okp key E G p0 (dropP X l)
   | .nil, _, _ => trivial
   | .cons p g t, p0, h => by
@@ -37,9 +59,11 @@ lemma dropP_ok (X : ℕ) : ∀ {l p0}, Okp key E G p0 l → Okp key E G p0 (drop
     cases Nat.ble p X
     · exact h
     · exact dropP_ok X (h.2.2.mono h.2.1.le)
+
 lemma Sq.okp (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) : ∀ {l t p0}, 2 ≤ t → p0 < Ky key t → Sq key E G t l → Okp key E G p0 l
   | .nil, _, _, _, _, _ => trivial
   | .cons _ _ _, t, _, ht, hp, ⟨a, b, c, d⟩ => ⟨⟨t, a, b, c⟩, b ▸ hp, Sq.okp hK (by omega) (b ▸ hK t ht) d⟩
+
 lemma thin_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (D : ℕ) : ∀ {l t p0} (n : ℕ), 2 ≤ t → p0 < Ky key t →
     Sq key E G t l → Okp key E G p0 (thin D l t n)
   | .nil, _, _, _, _, _, _ => trivial
@@ -48,6 +72,7 @@ lemma thin_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (D : ℕ) : �
     cases Nat.beq t n
     · exact thin_ok hK D n (by omega) (hp.trans (hK t ht)) d
     · exact ⟨⟨t, a, b, c⟩, b ▸ hp, thin_ok hK D _ (by omega) (b ▸ hK t ht) d⟩
+
 lemma lastG_ok : ∀ {l t} (d : ℕ), Sq key E G t l → (G E * S ≤ d ∧ t = E + 1 ∨ t ≤ E) → G E * S ≤ lastG l d
   | .nil, t, d, h, h' => by
     have : t = E + 1 := h
@@ -59,12 +84,15 @@ lemma lastG_ok : ∀ {l t} (d : ℕ), Sq key E G t l → (G E * S ≤ d ∧ t = 
     by_cases ht : t = E
     · subst ht; exact Or.inl ⟨c, rfl⟩
     · exact Or.inr (by omega)
+
 variable (hG : ∀ t < E, G t ≤ G (t + 1)) (hP : ∀ s t, s ≤ t → P t ≤ P s)
+
 include hG in
 lemma G_mono {s t : ℕ} (h : s ≤ t) (ht : t ≤ E) : G s ≤ G t := by
   induction t, h using Nat.le_induction with
   | base => exact le_rfl
   | succ t h ih => exact (ih (by omega)).trans (hG t (by omega))
+
 include hG hP in
 lemma Dd_step {s s' : ℕ} (h : s ≤ s') (hs' : s' ≤ E) {c : ℝ} (hc : P s ≤ c) :
     Dd E G P s ≤ c * (G s' - G s) + Dd E G P s' := by
@@ -75,6 +103,7 @@ lemma Dd_step {s s' : ℕ} (h : s ≤ s') (hs' : s' ≤ E) {c : ℝ} (hc : P s �
   refine sum_le_sum fun t ht => ?_
   rw [mem_Ico] at ht
   exact mul_le_mul_of_nonneg_right ((hP s t ht.1).trans hc) (sub_nonneg.2 (hG t (by omega)))
+
 include hG hP in
 lemma one_ok {s s' v g q acc : ℕ} {k : ℕ → ℕ → ℕ} (h : s ≤ s') (hs' : s' ≤ E) (hq : P s ≤ q / W) (hv : P s' ≤ v / W)
     (hg : G s' * S ≤ g) (hk : ∀ s'' q' acc' : ℕ, s'' ≤ s' → P s'' ≤ q' / W → Inv E G P (k q' acc') s'' q' acc') :
@@ -100,8 +129,10 @@ lemma one_ok {s s' v g q acc : ℕ} {k : ℕ → ℕ → ℕ} (h : s ≤ s') (hs
     rw [mul_add, mul_add, h5, h6]
     push_cast [Nat.cast_sub hvq.le]
     nlinarith
+
 variable {u : ℕ → ℕ} {gE : ℕ} (hu : ∀ s ≤ E, P s ≤ u (Ky key s) / W) (hE : G E * S ≤ gE)
   (hK' : ∀ s t, Ky key s < Ky key t → s ≤ t)
+
 include hG hP hu hE hK' in
 lemma run_ok : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Ky key s ≤ p0 → s ≤ E → P s ≤ q / W →
     Inv E G P (run u gE l q acc) s q acc
@@ -127,6 +158,7 @@ lemma run_ok : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Ky key s �
         intro h4
         have : s'' = s' := by omega
         exact h3 (by rw [this, b]))
+
 include hG hP hu hE hK' in
 lemma run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Okp key E G p0 cs → Ky key s ≤ p0 → s ≤ E →
     P s ≤ q / W → Inv E G P (run1 u gE (headP cs) cs l q acc) s q acc
@@ -144,9 +176,12 @@ lemma run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → 
           intro h4
           have : s'' = s' := by omega
           exact h3 (by rw [this, b]))
+
+/-- Rows for the lengths `t, t + 1, ...`. -/
 def Rw (P : ℕ → ℝ) (T : ℕ) : ℕ → List ℕ → Prop
   | _, [] => True
   | t, r :: rs => P t ≤ (ent r T * 4096 : ℕ) / W ∧ Rw P T (t + 1) rs
+
 include hG hP hu hE hK' in
 lemma run0_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (T : ℕ) (cs : Pl) : ∀ (rs : List ℕ) (l : Pl) (t p0 s q acc : ℕ), Rw P T t rs →
     2 ≤ t → Sq key E G t l → p0 < Ky key t → Okp key E G p0 cs → Ky key s ≤ p0 → s ≤ E →
@@ -169,9 +204,15 @@ lemma run0_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (T : ℕ) (cs 
         have : s2 = t := by omega
         exact h (by rw [this, b])
       exact run0_ok hK T cs rs l (t + 1) p s2 q2 acc2 hr.2 (by omega) e (b ▸ hK t ht) hc' h5 (by omega) h4
+
 end pts
+
+/-! ### The grid -/
+
+/-- Cost of `s` entries, from the tables of the children. -/
 noncomputable def cost (z : ℝ) (A B : List ℕ) (s : ℕ) : ℝ :=
   z ^ s * ((A.getD ((s + 1) / 2) 0 : ℝ) / S * ((B.getD (s / 2) 0 : ℝ) / S))
+
 lemma cost_ge {z : ℝ} (hz : 0 ≤ z) {A B : List ℕ} {s x : ℕ} (hx : z ^ s * S ≤ x) :
     cost z A B s * S ≤ up (up x (A.getD ((s + 1) / 2) 0)) (B.getD (s / 2) 0) := by
   have := S_pos
@@ -180,6 +221,7 @@ lemma cost_ge {z : ℝ} (hz : 0 ≤ z) {A B : List ℕ} {s x : ℕ} (hx : z ^ s 
   refine up_ge (by positivity) (by positivity) (up_ge (by positivity) (by positivity) hx ?_) ?_
   · rw [div_mul_cancel₀ _ this.ne']
   · rw [div_mul_cancel₀ _ this.ne']
+
 lemma pts_ok (key : ℕ → ℕ → ℕ) {z : ℝ} {zn : ℕ} (hz : 0 ≤ z) (hzn : z * S ≤ zn) (A B : List ℕ) (C : ℕ) :
     ∀ (Bs : List ℕ) (j x : ℕ) (As : List ℕ), z ^ (2 * j) * S ≤ x → Bs.length + j = C + 1 → As.length + (j + 1) = C + 1 →
       (∀ i < Bs.length, Bs.getD i 0 = B.getD (j + i) 0) → (∀ i < As.length, As.getD i 0 = A.getD (j + 1 + i) 0) →
@@ -217,6 +259,7 @@ lemma pts_ok (key : ℕ → ℕ → ℕ) {z : ℝ} {zn : ℕ} (hz : 0 ≤ z) (hz
           rw [this]; congr 1; ring)
       rw [← ha] at this
       exact this
+
 lemma grid_ok (key : ℕ → ℕ → ℕ) {z : ℝ} {zn : ℕ} (hz : 0 ≤ z) (hzn : z * S ≤ zn) {A B : List ℕ} {C : ℕ}
     (hC : 0 < C) (hA : C < A.length) (hB : C < B.length) :
     Sq key (2 * C) (cost z A B) 2 (grid key zn C A B) := by
@@ -233,4 +276,5 @@ lemma grid_ok (key : ℕ → ℕ → ℕ) {z : ℝ} {zn : ℕ} (hz : 0 ≤ z) (h
   · intro i hi
     rw [← List.drop_one, ← List.drop_one, List.drop_drop]
     exact t A 2 (C - 1) i (by simp at hi; omega)
+
 end ShrincsGolfCandidate.Match.Cost

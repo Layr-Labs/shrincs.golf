@@ -1,11 +1,16 @@
 import ShrincsGolfCandidate.S2795.BudVNum
 import ShrincsGolfCandidate.S2795.BudVSkip
-set_option debug.skipKernelTC true
+
+/-! # Signing moment: the counter search (`BudVSearch.lean`). Ported from `BudgetsSign.lean` of the 2,803 entry. -/
+
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Budgets
 open scoped BigOperators ENNReal
+
 set_option maxHeartbeats 800000
+
 theorem search_succ {β : Type} (inp : Nat → Query) (dec : BitVec 256 → Option β) (ok : β → Bool) (fuel ctr k : Nat) :
     searchSkipM inp dec ok (fuel + 1) ctr k = hQuery (inp ctr) >>= fun ans => match dec ans with
       | none => searchSkipM inp dec ok fuel (ctr + 1) k
@@ -13,6 +18,8 @@ theorem search_succ {β : Type} (inp : Nat → Query) (dec : BitVec 256 → Opti
         | 0 => pure none
         | k' + 1 => searchSkipM inp dec ok fuel (ctr + 1) k' := by
   rw [searchSkipM.eq_def]; rfl
+
+/-- Three-way split of an expectation under the uniform draw. -/
 theorem ev_split3_le (N G : BitVec 256 → Prop) [DecidablePred N] [DecidablePred G] (x y w : ENNReal)
     (g : BitVec 256 → ENNReal) (hg : ∀ u, g u ≤ if N u then x else if G u then y else w) :
     expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g ≤
@@ -27,9 +34,13 @@ theorem ev_split3_le (N G : BitVec 256 → Prop) [DecidablePred N] [DecidablePre
     _ = _ := by
         rw [expectedValue_add, expectedValue_add, expectedValue_mul_const, expectedValue_mul_const,
           expectedValue_mul_const, expectedValue_ite_one, expectedValue_ite_one, expectedValue_ite_one]
+
+/-- Value after a skipped hit with remaining budget `k`: fail (`Xf`) at `k = 0`, else `next (k - 1)`. -/
 def capY (next : Nat → ENNReal) (Xf : ENNReal) : Nat → ENNReal
   | 0 => Xf
   | k' + 1 => next k'
+
+/-- Fresh capped counter search (PIS-2 skip rule B, budget `k`) followed by continuation `g`. -/
 theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : Nat → Query)
     (decode : BitVec 256 → Option β) (ok : β → Bool)
     (bound : Nat) (hblk : ∀ c, c < bound → (inputs c).blocks = 1)
@@ -53,6 +64,7 @@ theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : 
     ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmG
   set mB := Pr[fun u => ¬ decode u = none ∧ ¬ (∃ v, decode u = some v ∧ ok v = true) |
     ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmB
+  -- masses
   have hNot : Pr[fun u => ¬ decode u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = mG + mB := by
     rw [hmG, hmB, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
     refine tsum_congr fun u => ?_
@@ -122,6 +134,7 @@ theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : 
             cases k with
             | zero => simp only [pure_bind, capY]; exact hgf _ hRu
             | succ k' => simp only [capY]; exact ih (ctr0 + 1) k' (by omega) _ hRu (hfresh' u))
+    -- `hstep : E ≤ mN * X1 + mG * Xs + mB * Y`
     rw [← hmN, ← hmG, ← hmB] at hstep
     calc z ^ 1 * expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) _
         ≤ z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k + 1)) * Xf) + mG * Xs +
@@ -131,6 +144,7 @@ theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : 
           cases k with
           | zero =>
             change z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (0 + 1)) * Xf) + mG * Xs + mB * Xf) ≤ _
+            -- Xs part ≤ S * Xs; Xf part ≤ ...
             have hz1 : (1 : ENNReal) ≤ z ^ fuel := one_le_pow₀ hz
             calc z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (0 + 1)) * Xf) + mG * Xs + mB * Xf)
                 = (z * (mG + mN * S)) * Xs + (z * mN * (z * fmS) ^ fuel + z * z ^ fuel * (mN * q) + z * mB) * Xf := by ring
@@ -166,6 +180,8 @@ theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : 
                 · calc z * z ^ fuel * q ^ (k' + 1) * (mN * q + mB) ≤ z * z ^ fuel * q ^ (k' + 1) * q :=
                         mul_le_mul' le_rfl hqN
                     _ = z ^ (fuel + 1) * q ^ (k' + 1 + 1) := by ring
+
+/-- Possibly cached capped counter search followed by continuation `g`. -/
 theorem V_search_crude {β γ : Type} (z : ENNReal) (hz : 1 ≤ z) (inputs : Nat → Query)
     (decode : BitVec 256 → Option β) (ok : β → Bool) (bound : Nat)
     (hblk : ∀ c, c < bound → (inputs c).blocks = 1)
@@ -212,11 +228,16 @@ theorem V_search_crude {β γ : Type} (z : ENNReal) (hz : 1 ≤ z) (inputs : Nat
           | succ k' => exact ih (ctr0 + 1) k' (by omega) _ hRy
     rw [pow_one, pow_succ, mul_comm (z ^ fuel) z, mul_assoc]
     exact mul_le_mul' le_rfl (expectedValue_le_of_support hbnd)
+
+/-! ### The masses of layer `l` -/
+
 theorem pr_unif (E : BitVec 256 → Prop) [DecidablePred E] : Pr[E | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((Finset.univ.filter E).card : ℝ≥0∞) / 2 ^ 256 := by
   rw [probEvent_uniformSample, card_bitVec_any, Nat.cast_pow, Nat.cast_ofNat]
+
 theorem two256 (a : Nat) : ((a * 2 ^ 112 : Nat) : ℝ≥0∞) / 2 ^ 256 = (a : ℝ≥0∞) / 2 ^ 144 := by
   rw [show (256 : Nat) = 144 + 112 from rfl, pow_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat,
     ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
+
 theorem pr_good {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
     Pr[fun u => ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (hit l) := by
   classical
@@ -224,12 +245,14 @@ theorem pr_good {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
   have h := qE_div (K_HIT_144 * N_SKIP l) (b := 2 ^ 144) (by positivity)
   simp only [Nat.cast_pow, Nat.cast_ofNat] at h
   exact h.symm
+
 theorem pr_miss {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
     Pr[fun u => ¬ ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (1 - hit l) := by
   classical
   rw [probEvent_not_uniform, pr_good hl ht]
   refine (ENNReal.eq_sub_of_add_eq (by unfold qE; exact ENNReal.ofReal_ne_top) ?_).symm
   rw [← qE_add (sub_nonneg.mpr (hit_le hl)) (hit_nn l), sub_add_cancel, qE_one]
+
 theorem pr_skip {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
     Pr[fun u => ¬ decodeHWotsTarget l t u = none ∧ ¬ (∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true) |
         ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
@@ -263,4 +286,5 @@ theorem pr_skip {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
   refine ENNReal.div_le_div_right ?_ _
   rw [div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv, ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (ENNReal.natCast_ne_top _))]
   exact_mod_cast hn
+
 end ShrincsGolfCandidate.S2795.Budgets.SignV

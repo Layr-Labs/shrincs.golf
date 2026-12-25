@@ -1,178 +1,122 @@
-import ShrincsGolfCandidate.Match.BudHard
-set_option debug.skipKernelTC true
-namespace ShrincsGolfCandidate.S2769
+import ShrincsGolfCandidate.Match.SignerUnsent
+
+/-! # Hard cap of the search without a sent counter (`UnsentPlantCalls.lean`): `fullU_calls`, for every hash -/
+
+namespace ShrincsGolfCandidate.S2769.Signer
+
 open ShrincsGolf OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795.Red (asked asked_bind)
-open ShrincsGolfCandidate.S2795.Scheme (hQuery compBlocks)
-namespace Signer
-theorem asked_le_blocks (h : Hash) {α : Type} (p : OracleComp HashSpec α) :
-    (asked h p).length ≤ compBlocks h p := by
-  rw [compBlocks_asked]
-  generalize asked h p = qs
-  induction qs with
-  | nil => exact le_rfl
-  | cons q qs ih =>
-    rw [List.length_cons, List.map_cons, List.sum_cons, Query.blocks]
-    omega
-theorem fullU_calls (h : Hash) (c : Ctx) (A : Judge) (w : Nat → Nat)
-    (hc : Bud.One c) (hw : Bud.Weigh h c w) (t : Tr) (k : Nat) :
-    (asked h (fullU c A t k)).length ≤ t.cap + t.lazyHard w k :=
-  (asked_le_blocks h _).trans (Bud.full_bound h c w hc hw A k t)
-end Signer
-namespace Red.Memo
-abbrev Raw := BitVec 256
-abbrev Fixed := Query → Option Raw
-structure Run (α : Type) where
-  out : α
-  keys : List Query
-  tape : List Query
-variable {α : Type} (fixed : Fixed) (f : Nat → Raw)
-def insert (ks : List Query) (q : Query) : List Query :=
-  if (fixed q).isSome || ks.contains q then ks else ks ++ [q]
-def answer (ks : List Query) (q : Query) : Raw :=
-  (fixed q).getD (f (ks.idxOf q))
-noncomputable def run : OracleComp HashSpec α → List Query → Run α :=
-  OracleComp.construct (fun a ks => ⟨a, ks, []⟩) fun q _ next ks =>
-    let r := next (answer fixed f ks q) (insert fixed ks q)
-    ⟨r.out, r.keys, q :: r.tape⟩
-theorem query (q : Query) (g : Raw → OracleComp HashSpec α) (ks : List Query) :
-    run fixed f ((liftM (HashSpec.query q) : OracleComp HashSpec Raw) >>= g) ks =
-      let r := run fixed f (g (answer fixed f ks q)) (insert fixed ks q)
-      ⟨r.out, r.keys, q :: r.tape⟩ := rfl
-theorem extends_keys (p : OracleComp HashSpec α) (ks : List Query) :
-    ks <+: (run fixed f p ks).keys := by
-  induction p using OracleComp.inductionOn generalizing ks with
-  | pure => exact List.prefix_rfl
-  | query_bind q g ih =>
-    erw [query]
-    refine List.IsPrefix.trans ?_ (ih _ _)
-    unfold insert
-    split
-    · exact List.prefix_rfl
-    · exact List.prefix_append _ _
-theorem distinct (p : OracleComp HashSpec α) (ks : List Query) (h : ks.Nodup) :
-    (run fixed f p ks).keys.Nodup := by
-  induction p using OracleComp.inductionOn generalizing ks with
-  | pure => exact h
-  | query_bind q g ih =>
-    erw [query]
-    apply ih
-    unfold insert
-    split
-    · exact h
-    · rename_i hn
-      have hq : q ∉ ks := by intro e; exact hn (by simp [e])
-      simp [List.nodup_append, h]
-      rintro a ha rfl
-      exact hq ha
-theorem length (p : OracleComp HashSpec α) (ks : List Query) :
-    (run fixed f p ks).keys.length ≤ ks.length + (run fixed f p ks).tape.length := by
-  induction p using OracleComp.inductionOn generalizing ks with
-  | pure => exact le_rfl
-  | query_bind q g ih =>
-    erw [query]
-    dsimp only [List.length_cons]
-    have := ih (answer fixed f ks q) (insert fixed ks q)
-    have h : (insert fixed ks q).length ≤ ks.length + 1 := by unfold insert; split <;> simp
-    omega
-theorem fresh (p : OracleComp HashSpec α) (ks : List Query) (h : ∀ q ∈ ks, fixed q = none) :
-    ∀ q ∈ (run fixed f p ks).keys, fixed q = none := by
-  induction p using OracleComp.inductionOn generalizing ks with
-  | pure => exact h
-  | query_bind q g ih =>
-    erw [query]
-    apply ih
-    unfold insert
-    split
-    · exact h
-    · rename_i hn
-      have e : fixed q = none := by cases he : fixed q <;> simp_all
-      intro a ha
-      rcases List.mem_append.mp ha with hk | hl
-      · exact h a hk
-      · rw [List.mem_singleton.mp hl, e]
-theorem dep (p : OracleComp HashSpec α) (ks : List Query) {g : Nat → Raw}
-    {n : Nat} (h : ∀ i < n, f i = g i) :
-    (run fixed f p ks).keys[n]? = (run fixed g p ks).keys[n]? := by
-  induction p using OracleComp.inductionOn generalizing ks with
-  | pure => rfl
-  | query_bind q k ih =>
-    erw [query, query]
-    dsimp only
-    by_cases hn : n < (insert fixed ks q).length
-    · have old (u : Nat → Raw) (a : Raw) :
-          (run fixed u (k a) (insert fixed ks q)).keys[n]? = (insert fixed ks q)[n]? := by
-        obtain ⟨l, e⟩ := extends_keys fixed u (k a) (insert fixed ks q)
-        rw [← e, List.getElem?_append_left hn]
-      rw [old, old]
-    · have eq : answer fixed f ks q = answer fixed g ks q := by
-        unfold answer
-        cases e : fixed q with
-        | some => rfl
-        | none =>
-          simp only [Option.getD_none]
-          apply h
-          by_cases hq : q ∈ ks
-          · simp [insert, hq] at hn
-            exact (List.idxOf_lt_length_iff.mpr hq).trans_le hn
-          · simp [insert, e, hq] at hn
-            rw [List.idxOf_eq_length hq]
-            omega
-      rw [eq]
-      exact ih _ _
-theorem first_read (p : OracleComp HashSpec α) (ks : List Query) (q : Query)
-    (e : fixed q = none) :
-    (run fixed f p (insert fixed ks q)).keys[ks.idxOf q]? = some q := by
-  obtain ⟨l, eq⟩ := extends_keys fixed f p (insert fixed ks q)
-  rw [← eq]
-  by_cases hq : q ∈ ks
-  · rw [show insert fixed ks q = ks by simp [insert, hq],
-      List.getElem?_append_left (List.idxOf_lt_length_iff.mpr hq), List.getElem?_idxOf hq]
-  · rw [show insert fixed ks q = ks ++ [q] by simp [insert, e, hq],
-      List.idxOf_eq_length hq, List.append_assoc, List.getElem?_append_right le_rfl]
-    simp
-theorem replay (p : OracleComp HashSpec α) (ks : List Query) (h : Hash)
-    (hf : ∀ q ∈ (run fixed f p ks).tape, ∀ a, fixed q = some a → h q = a)
-    (hk : ∀ i q, (run fixed f p ks).keys[i]? = some q → h q = f i) :
-    evalWithAnswerFn h p = (run fixed f p ks).out ∧ asked h p = (run fixed f p ks).tape := by
-  induction p using OracleComp.inductionOn generalizing ks with
-  | pure => exact ⟨rfl,rfl⟩
-  | query_bind q g ih =>
-    erw [query] at hf hk ⊢
-    dsimp only at hf hk ⊢
-    have eq : h q = answer fixed f ks q := by
-      unfold answer
-      cases e : fixed q with
-      | some a => exact hf q (by simp) a e
-      | none => exact hk _ _ (first_read fixed f _ ks q e)
-    have z := ih (answer fixed f ks q) (insert fixed ks q)
-      (fun r hr => hf r (List.mem_cons_of_mem _ hr)) hk
-    have ev : evalWithAnswerFn h (hQuery q >>= g) = evalWithAnswerFn h (g (h q)) :=
-      evalWithAnswerFn_bind ..
-    have aq : asked h (hQuery q >>= g) = q :: asked h (g (h q)) := asked_bind h (hQuery q) g
-    erw [ev, aq, eq, z.1, z.2]
-    exact ⟨rfl, rfl⟩
-def oracle (ks : List Query) : Hash := fun q => answer fixed f ks q
-theorem realizes (p : OracleComp HashSpec α) :
-    let r := run fixed f p []
-    let h := oracle fixed f r.keys
-    evalWithAnswerFn h p = r.out ∧ asked h p = r.tape := by
-  intro r h
-  apply replay
-  · intro q _ a e
-    simp [h, oracle, answer, e]
-  · intro i q hi
-    have e := fresh fixed f p [] (by simp) q (List.mem_of_getElem? hi)
-    obtain ⟨hl, rfl⟩ := List.getElem?_eq_some_iff.mp hi
-    exact (show (fixed r.keys[i]).getD (f (r.keys.idxOf r.keys[i])) = f i by
-      rw [e, Option.getD_none, (distinct fixed f p [] (by simp)).idxOf_getElem])
-theorem fullU_len (c : Ctx) (A : Judge) (w : Nat → Nat)
-    (hc : Bud.One c) (hw : ∀ h, Bud.Weigh h c w) (t : Tr) (k : Nat) :
-    let r := run fixed f (fullU c A t k) []
-    r.keys.length ≤ r.tape.length ∧ r.tape.length ≤ t.cap + t.lazyHard w k := by
-  intro r
-  refine ⟨by simpa using length fixed f (fullU c A t k) [], ?_⟩
-  have e := (realizes fixed f (fullU c A t k)).2
-  exact e ▸ Signer.fullU_calls _ c A w hc (hw (oracle fixed f r.keys)) t k
-end Red.Memo
-end ShrincsGolfCandidate.S2769
+open ShrincsGolfCandidate.S2769
+open ShrincsGolfCandidate.S2795.Red (asked asked_pure asked_hQuery asked_bind)
+open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
+
+variable (h : Hash) (c : Ctx) (A : Judge)
+
+theorem pairs_x (b : Nat) (X Y : List VT) (x : VT) : (pairs b (X ++ [x]) Y).length = (pairs b X Y).length + (Y.filter fun y => agree b x.val y.val).length := by
+  simp [pairs]
+theorem pairs_y (b : Nat) (Y : List VT) (y : VT) : ∀ X : List VT, (pairs b X (Y ++ [y])).length = (pairs b X Y).length + (X.filter fun x => agree b x.val y.val).length
+  | [] => rfl
+  | x :: X => by
+    have e : ∀ Z, (pairs b (x :: X) Z).length = (Z.filter fun y => agree b x.val y.val).length + (pairs b X Z).length := fun Z => by simp [pairs]
+    rw [e, e, pairs_y b Y y X, List.filter_append, List.length_append, List.filter_cons]
+    by_cases g : agree b x.val y.val = true <;> simp [g] <;> omega
+
+/-- `m` pairs of the entries read so far are used, the others wait in `q`. -/
+def Cnt (b m : Nat) (H : Half) : Prop := (pairs b H.xs H.ys).length = m + H.q.length
+
+theorem fill_cnt {b m : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} : ∀ n H, Cnt b m H → Cnt b m (evalWithAnswerFn h (fillM b nl nr n H)).2
+  | 0, _, e => e
+  | n + 1, H, e => by
+    unfold fillM
+    by_cases hq : H.q = []
+    swap
+    · rw [if_pos (by simpa using hq)]; exact e
+    rw [if_neg (by simp [hq])]
+    have e0 : Cnt b m H := e
+    unfold Cnt at e
+    rw [hq] at e
+    split_ifs
+    · rw [evalWithAnswerFn_bind]
+      generalize evalWithAnswerFn h (nl H.l) = o
+      obtain ⟨_ | x, l'⟩ := o
+      · exact e0
+      · exact fill_cnt n _ (by unfold Cnt; dsimp only; rw [pairs_x, List.length_map, e]; rfl)
+    · rw [evalWithAnswerFn_bind]
+      generalize evalWithAnswerFn h (nr H.r) = o
+      obtain ⟨_ | y, r'⟩ := o
+      · exact e0
+      · exact fill_cnt n _ (by unfold Cnt; dsimp only; rw [pairs_y, List.length_map, e]; rfl)
+
+theorem lastM_calls (k : Nat) : ∀ (ps : List (VT × VT)) (j : Nat), (asked h (lastM c A k j ps)).length ≤ ps.length
+  | [], _ => le_rfl
+  | p :: ps, j => by
+    rw [lastM, asked_bind, asked_hQuery, evalWithAnswerFn_hQuery, List.length_append, List.length_singleton, List.length_cons]
+    split_ifs
+    · simp
+    · simp
+    · have := lastM_calls k ps (A.left j (h (c.ask k 0 0 p.1.val p.2.val))); omega
+
+/-- Calls from a state with `m` used pairs, and what the state has already cost. -/
+theorem tryM_calls {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (n j m s : Nat) (H : Half), m + n = N → Flt h c b tl tr k 0 m s H →
+    (∀ s' < s, (ShrincsGolfCandidate.Match.disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length ≤ m) → Cnt b m H →
+    (asked h (tryM c A (restU c A b N tl tr k) b tl tr k n j H)).length + ((lt H.l).sz + (lt H.r).sz) ≤ n + (tl.hardAt + tr.hardAt) := by
+  have st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H → (lt H.l).sz + (lt H.r).sz ≤ tl.hardAt + tr.hardAt := fun f => by
+    rw [f.l.lt, f.r.lt]; exact add_le_add (fit_Lz h c f.l).sz (fit_Lz h c f.r).sz
+  intro n
+  induction n with
+  | zero => intro j m s H _ f _ _; rw [tryM, asked_pure]; simpa using st f
+  | succ n ih =>
+    intro j m s H hN f hs hc
+    obtain ⟨p1, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * 0)) (next_spec h c tr (k - 1) (2 * 0 + 1)) m (tl.cap + tr.cap) H s f hs (Nat.le_add_right _ _)
+    have p3 := fill_cnt h (nl := nextM c tl (k - 1) (2 * 0)) (nr := nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H hc
+    have p4 := p1.length_eq
+    simp only [List.length_append, Lt.length_qs] at p4
+    rw [tryM, asked_bind, List.length_append]
+    generalize (asked h (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H)).length = K at p4 ⊢
+    generalize evalWithAnswerFn h (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H) = y at p2 p3 p4 ⊢
+    obtain ⟨ok, ⟨l', r', xs', ys', q'⟩⟩ := y
+    rcases p2 with ⟨-, o2, s', f1, f2⟩ | ⟨-, o2, f1, f2, -⟩
+    · dsimp only at o2 f1 p3 p4 ⊢
+      obtain ⟨p', q', rfl⟩ := List.exists_cons_of_ne_nil o2
+      have hq := f1.q
+      have hm : m < (ShrincsGolfCandidate.Match.disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length := by
+        by_contra hm
+        rw [List.drop_eq_nil_of_le (by omega)] at hq; cases hq
+      rw [List.drop_eq_getElem_cons hm, List.map_cons] at hq
+      have hz := st f1
+      dsimp only at hz ⊢
+      rw [asked_bind, asked_hQuery, evalWithAnswerFn_hQuery, List.length_append, List.length_singleton]
+      split_ifs with ha ht
+      · rw [asked_pure, List.length_nil]; omega
+      · rw [asked_pure, List.length_nil]; omega
+      · have := ih (A.left j (h (c.ask k 0 0 p'.1.val p'.2.val))) (m + 1) s' ⟨l', r', xs', ys', q'⟩ (by omega) ⟨f1.l, f1.r, f1.xs, f1.ys, (List.cons.inj hq).2, f1.gx, f1.gy, fun p hp => f1.gq p (List.mem_cons_of_mem _ hp), f1.lx, f1.ly, hm⟩
+          (fun s'' h'' => (f2 s'' h'').trans (Nat.le_succ m)) (by unfold Cnt at p3 ⊢; dsimp only at p3 ⊢; rw [p3, List.length_cons]; omega)
+        dsimp only at this
+        omega
+    · dsimp only at o2 f1 f2 p3 p4 ⊢
+      subst o2
+      dsimp only
+      have a4 := (batch_spec h c tl (k - 1) 0 l' f1).2.2.2.length_eq
+      have b4 := (batch_spec h c tr (k - 1) 1 r' f2).2.2.2.length_eq
+      simp only [List.length_append, Lt.length_qs] at a4 b4
+      have a5 := (fit_Lx h c tl (k - 1) 0).sz
+      have b5 := (fit_Lx h c tr (k - 1) 1).sz
+      unfold restU
+      split_ifs
+      swap
+      · rw [asked_pure, List.length_nil]; omega
+      rw [asked_bind, asked_bind, List.length_append, List.length_append]
+      refine le_trans (Nat.add_le_add_right (Nat.add_le_add_left (Nat.add_le_add_left (Nat.add_le_add_left (lastM_calls h c A k _ _) _) _) _) _) ?_
+      have := List.length_take_le (N - (pairs b xs' ys').length) ((pairs b (evalWithAnswerFn h (batchM c tl (k - 1) 0 l')).2 (evalWithAnswerFn h (batchM c tr (k - 1) 1 r')).2).filter
+        (newPair ⟨l', r', xs', ys', []⟩))
+      unfold Cnt at p3
+      dsimp only [List.length_nil] at p3 this ⊢
+      omega
+
+/-- **Hard cap of one search**, for every hash. -/
+theorem fullU_calls (b n : Nat) (tl tr : Tr) (k : Nat) : (asked h (fullU c A (.join b n tl tr) k)).length ≤ n + (Tr.join b n tl tr).hard := by
+  obtain ⟨_, _, _, _, i0⟩ := inv_init h c (.join b n tl tr) k 0
+  have e0 : ta h c b tl tr k 0 0 = 0 := tauH_eq _ _ _ (Nat.zero_le _) (fun _ h => absurd h (Nat.not_lt_zero _)) (Nat.zero_le _)
+  rw [e0] at i0
+  exact (Nat.le_add_right _ _).trans (tryM_calls h c A n _ 0 0 _ (Nat.zero_add n) i0 (fun _ h => absurd h (Nat.not_lt_zero _)) rfl)
+
+end ShrincsGolfCandidate.S2769.Signer

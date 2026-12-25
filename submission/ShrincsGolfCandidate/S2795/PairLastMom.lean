@@ -1,22 +1,28 @@
 import ShrincsGolfCandidate.S2795.PairLastLaw
-set_option debug.skipKernelTC true
+/-! First and second moment of the last-round value for `a` signatures of one owner (`LMom.lean`). -/
 set_option linter.unusedSectionVars false
 namespace P512L
 open P512S
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum umean_nonneg)
 open Finset
+
+/-- `nQ`, cut off outside the box of the maxima. -/
 def tN (a b c : ℕ) : ℕ := if a ≤ 10 ∧ b ≤ 15 ∧ c ≤ 20 then nQ a b c else 0
+/-- Sum over a box of the maxima. -/
 def bx (n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℚ) (c : ℕ → ℕ → ℕ → ℕ) (a : ℕ) : ℚ := ∑ i ∈ range (n1 + 1), ∑ j ∈ range (n2 + 1), ∑ k ∈ range (n3 + 1), D3 f i j k * (c i j k : ℚ) ^ a
 def S1 : ℕ → ℚ := bx 10 15 20 (fun a b c => tN a b c) cA
 def S2 : ℕ → ℚ := bx 10 15 20 (fun a b c => (tN a b c : ℚ) ^ 2) cA
 def SS : ℕ → ℚ := bx 10 20 20 (fun a c d => (tN a 15 c : ℚ) * tN a 15 d) cS
 def SH (a : ℕ) : ℚ := ∑ j ∈ range 16, ∑ k ∈ range 21, D2 (fun b c => (tN 10 b c : ℚ)) j k * (cH j k : ℚ) ^ a
 def HH (a : ℕ) : ℚ := ∑ m ∈ range (a + 1), SH m * SH (a - m) * (a.choose m : ℚ)
+
 variable {I : Type} [Fintype I] [DecidableEq I] (M : Finset I)
 theorem U0_le (h l) : U0 M h l ≤ 10 := Finset.sup_le fun _ _ => u0_le _ _
 theorem U1_le (h l) : U1 M h l ≤ 15 := Finset.sup_le fun _ _ => u1_le _ _
 theorem U2_le (h l) : U2 M h l ≤ 20 := Finset.sup_le fun _ _ => u2_le _ _
 theorem tN_U (h l) : tN (U0 M h l) (U1 M h l) (U2 M h l) = nU M h l := if_pos ⟨U0_le M h l, U1_le M h l, U2_le M h l⟩
+
+/-- A function of three maxima. -/
 theorem ex3 (f : ℕ → ℕ → ℕ → ℚ) {n1 n2 n3 : ℕ} {v0 v1 v2 : SigL → ℕ} (b0 : ∀ y, v0 y ≤ n1) (b1 : ∀ y, v1 y ≤ n2) (b2 : ∀ y, v2 y ≤ n3) (h1 : ∀ y z, f (n1 + 1) y z = 0)
     (h2 : ∀ x z, f x (n2 + 1) z = 0) (h3 : ∀ x y, f x y (n3 + 1) = 0) (h : I → SigL) :
     f (M.sup fun i => v0 (h i)) (M.sup fun i => v1 (h i)) (M.sup fun i => v2 (h i)) =
@@ -31,15 +37,18 @@ theorem mean3 (f : ℕ → ℕ → ℕ → ℚ) {n1 n2 n3 : ℕ} {v0 v1 v2 : Sig
   simp only [sum_div]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
   rw [mean_all M fun y => v0 y ≤ i ∧ v1 y ≤ j ∧ v2 y ≤ k, hc, div_pow, mul_div_assoc]
+
 theorem t1 (y z : ℕ) : tN 11 y z = 0 := if_neg (by omega)
 theorem t2 (x z : ℕ) : tN x 16 z = 0 := if_neg (by omega)
 theorem t3 (x y : ℕ) : tN x y 21 = 0 := if_neg (by omega)
+
 theorem mean_n (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ)) = S1 M.card / 572 ^ M.card := by
   simp only [← tN_U]
   exact mean3 M (fun a b c => (tN a b c : ℚ)) (u0_le l) (u1_le l) (u2_le l) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t2]) (fun _ _ => by simp [t3]) (cnt_A l)
 theorem mean_sq (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ) * nU M h l) = S2 M.card / 572 ^ M.card := by
   simp only [← tN_U, ← sq]
   exact mean3 M (fun a b c => (tN a b c : ℚ) ^ 2) (u0_le l) (u1_le l) (u2_le l) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t2]) (fun _ _ => by simp [t3]) (cnt_A l)
+
 theorem nU_z {h : I → SigL} {l : Fin 4} (e : U2 M h l = 0) : nU M h l = 0 := by unfold nU; rw [e, nQ_c0]
 theorem itA (A B : Prop) [Decidable A] [Decidable B] (x y : ℚ) : (x * if A then 1 else 0) * (y * if B then 1 else 0) = x * y * if A ∧ B then 1 else 0 := by
   by_cases a : A <;> by_cases b : B <;> simp [a, b]
@@ -61,6 +70,7 @@ theorem u_sib (l y) : u0 (sb l) y = u0 l y ∧ (u2 (sb l) y = 0 ∨ u1 l y = 15)
     · by_cases c : l.val / 2 = m.val / 2
       · simp [a, b, c]
       · simp [a, b, c]
+/-- Two sibling leaves are both covered only if both have signatures below their level-1 node. -/
 theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) = (tN (U0 M h l) 15 (U2 M h l) : ℚ) * tN (U0 M h l) 15 (U2 M h (sb l)) := by
   have e0 : ∀ l, U0 M h (sb l) = U0 M h l := fun l => by unfold U0; simp only [(u_sib l _).1]
   have e1 : ∀ l, U2 M h (sb l) ≠ 0 → U1 M h l = 15 := fun l hz => by
@@ -80,6 +90,8 @@ theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) =
 theorem mean_sib (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ) * nU M h (sb l)) = SS M.card / 572 ^ M.card := by
   simp only [nU_sib]
   exact mean3 M (fun a c d => (tN a 15 c : ℚ) * tN a 15 d) (u0_le l) (u2_le l) (u2_le (sb l)) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t3]) (fun _ _ => by simp [t3]) (cnt_S l)
+
+/-- Leaves in different halves are both covered only if both halves have signatures. -/
 theorem nU_far (h : I → SigL) {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : (nU M h l : ℚ) * nU M h m = (tN 10 (U1 M h l) (U2 M h l) : ℚ) * tN 10 (U1 M h m) (U2 M h m) := by
   have e1 : ∀ l m : Fin 4, l.val / 2 ≠ m.val / 2 → U2 M h m ≠ 0 → U0 M h l = 10 := fun l m hl hz => by
     obtain ⟨i, hi, hp⟩ := Finset.lt_sup_iff.mp (Nat.pos_of_ne_zero hz)
@@ -132,6 +144,7 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   simp only [← mul_div_assoc, ← sum_div]
   congr 1
   generalize D2 (fun b c => (tN 10 b c : ℚ)) = D
+  -- both sides are sums over `s`, `j`, `k`, `j'`, `k'`
   have r : ∀ s, (∑ j ∈ range 16, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ s) * (∑ j ∈ range 16, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ (M.card - s)) * (M.card.choose s : ℚ) =
       ∑ j ∈ range 16, ∑ k ∈ range 21, ∑ j' ∈ range 16, ∑ k' ∈ range 21, D j k * D j' k' * ((cH j k : ℚ) ^ s * (cH j' k' : ℚ) ^ (M.card - s) * (M.card.choose s : ℚ)) := fun s => by
     rw [sum_mul, sum_mul]; refine sum_congr rfl fun j _ => ?_
@@ -146,8 +159,12 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   rw [sum_comm]; refine sum_congr rfl fun k _ => ?_
   rw [sum_comm]; refine sum_congr rfl fun j' _ => ?_
   rw [sum_comm]
+
+/-- Mean covered share for `a` signatures, and its second moment. -/
 def r1 (a : ℕ) : ℚ := S1 a / (143 * 572 ^ a)
 def r2 (a : ℕ) : ℚ := (S2 a + SS a + 2 * HH a) / (143 * 572 * 572 ^ a)
+
+/-- **Same owner.** -/
 theorem lastP_same (p : I → Owner) (t : Owner) : lastP p t t = r2 (sA p t) := by
   unfold lastP sA
   have e : ∀ h, cL p t h * cL p t h = (∑ l, ∑ m, (nU (clA p t) h l : ℚ) * nU (clA p t) h m) * (1 / 572 ^ 2) := fun h => by
@@ -172,6 +189,7 @@ theorem lastP_same (p : I → Owner) (t : Owner) : lastP p t t = r2 (sA p t) := 
   push_cast
   field_simp
   ring
+
 theorem dA (p : I → Owner) {t t' : Owner} (ht : t ≠ t') : Disjoint (clA p t) (clA p t') :=
   disjoint_left.mpr fun i hi hj => ht (by simp only [clA, mem_filter, mem_univ, true_and] at hi hj; rw [← hi, hj])
 theorem r1_eq (p : I → Owner) (t : Owner) : r1 (sA p t) = umean (I → SigL) fun h => cL p t h := by
@@ -183,6 +201,7 @@ theorem r1_eq (p : I → Owner) (t : Owner) : r1 (sA p t) = umean (I → SigL) f
   ring
 theorem r1_nn (p : I → Owner) (t : Owner) : 0 ≤ r1 (sA p t) := by
   rw [r1_eq]; simp only [cL_eq]; exact umean_nonneg fun h => by positivity
+/-- **Different owners** are independent. -/
 theorem lastP_diff (p : I → Owner) {t t' : Owner} (ht : t ≠ t') : lastP p t t' = r1 (sA p t) * r1 (sA p t') := by
   have d := dA p ht
   have q : ∀ l m, umean (I → SigL) (fun h => (nU (clA p t) h l : ℚ) * nU (clA p t') h m) = S1 (sA p t) / 572 ^ sA p t * (S1 (sA p t') / 572 ^ sA p t') := fun l m => by

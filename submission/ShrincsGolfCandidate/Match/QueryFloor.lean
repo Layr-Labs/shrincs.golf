@@ -1,8 +1,0 @@
-set_option debug.skipKernelTC true
-namespace ShrincsGolfCandidate.KeyW.Security
-abbrev Q_KEYGEN : Nat := 380688
-abbrev Q_MIN : Nat := 2 * Q_KEYGEN
-end ShrincsGolfCandidate.KeyW.Security
-namespace ShrincsGolfCandidate.S2769.Security
-export ShrincsGolfCandidate.KeyW.Security (Q_KEYGEN Q_MIN)
-end ShrincsGolfCandidate.S2769.Security

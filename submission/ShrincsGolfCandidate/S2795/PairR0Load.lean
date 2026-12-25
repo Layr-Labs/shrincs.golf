@@ -1,9 +1,11 @@
 import ShrincsGolfCandidate.S2795.PairR0Chain
-set_option debug.skipKernelTC true
+/-! Round 1 on top of the round-2 bounds gives what round 0 needs; the theorem for one load. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
+
+/-- `f` dominates a family of round 1: `B` is its table, `t0`, `v0` its weights before rounding. -/
 structure Dom (q : ℕ) (f : Fm0) (B : ℕ → ℕ → ℕ → ℕ → ℚ) (t0 v0 : ℚ) : Prop where
   V : ∀ a b a' b', a + b + a' + b' ≤ q → B a b a' b' ≤ f.V a b a' b'
   t : t0 ≤ f.t
@@ -14,15 +16,20 @@ theorem Dom.le {q : ℕ} {f : Fm0} {B : ℕ → ℕ → ℕ → ℕ → ℚ} {t0
   have t1 := ok.t0
   calc _ ≤ f.V a b a' b' * t0 ^ H * v0 ^ C := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (h.V a b a' b' hq) (by positivity)) (by positivity)
     _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ht h.t H) V0) (pow_le_pow_left₀ hv h.v C) (by positivity) (by positivity)
+
+/-- **Round 1 for round 0.** `VX` bounds the whole value at round 2, `VO` the part with another path. The tables of `X` dominate the values of the four relations. -/
 theorem r1_val {q : ℕ} (hI : Fintype.card I = q) {κ κV κO e2 e1 kb kh : ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} {W W' VX VO Y : Tab} {fs gs : List Fam} {u : Fam → ℚ} {E2 : ℕ → ℕ → ℚ}
     {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ}
+    -- bounds at round 2
     (h : In2 q κ K1 W W' fs u gs Φ) (cV : HClo q κV VX) (mV : MOK Φ VX) (cO : HClo q κO VO) (mO : ∀ p t, Ψ p t ≤ VO (sA p t) (sB p t) (sH p t))
     (E20 : ∀ x y, x + y ≤ q → 0 ≤ E2 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) (m2 : M2OK Φ fun a a' c H => E2 a a' * e2 ^ c * e1 ^ H)
     (hb : YClo q kb Y) (hh : HClo q kh Y) (d : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h')
+    -- local tables of round 1
     {KO KV K0 : Tb3} {T : L16 → Tb4} {T8 : Fam → Tb4} {J : Tb4} {S : L16 → Tb4} {S8 : Fam → Tb4} {w : ℕ → Tb4} {w8 : Fam → ℕ → Tb4} {KFH KFD : Fam → Tb3} {KH KD : L16 → Tb3}
     (hKO : K2OK q κO KO) (hKV : K2OK q κV KV) (hT : TDOK q κ T) (hT8 : ∀ g ∈ gs, T8OK q g.e0 (T8 g)) (hJ : J1OK q κV J) (hS : SDOK q κ S) (hS8 : ∀ g ∈ gs, S8OK q g.e0 (S8 g))
     (hw : Rt q (fun a b x z => ∑ e ∈ E14, S e a b x z) w) (hw8 : ∀ g ∈ gs, Rt q (S8 g) (w8 g)) (hK0 : KWOK q e1 1 K0) (hKFH : ∀ g ∈ gs, KWOK q g.be g.e0 (KFH g))
     (hKFD : ∀ g ∈ gs, KWOK q g.e1 g.e0 (KFD g)) (hKH : KPOK q kh kb KH) (hKD : KPOK q kh kh KD)
+    -- tables of round 1
     {X : R1T} (hX : X.Ok q) (hPH : PrOK q (14 / 16) KH Y X.PH) (hPD : PrOK q ((12 + 2 * kh) / 16) KD Y X.PD) {f0 : Fm0} {fh fd : Fam → Fm0}
     (dO : ∀ a b h, a + b + h ≤ q → ∑ x ∈ range (a + b + 1), KO a b x * b16 (14 / 16) VO x h (q - a - b - h) +
       dmV K1 W W' fs u gs (fun x z => ∑ e ∈ E14, T e a b x z) (fun g => T8 g a b) (a + b) h (q - a - b - h) ≤ X.MO a b h)
@@ -76,6 +83,8 @@ theorem r1_val {q : ℕ} (hI : Fintype.card I = q) {κ κV κO e2 e1 kb kh : ℚ
     have := ok.be0; have := ok.e10; have := ok.e00
     refine le_trans (le_of_eq ?_) ((dD g hgm).le (okD _ (by rw [lD]; exact List.mem_map_of_mem hgm)) (by positivity) (by positivity) cq _ _)
     ring
+
+/-- **One load, all rounds.** If round 1 (for the exact later value) obeys the tables `X` (`r1_val`), the pair sum over all paths is at most `r0B`. -/
 theorem pair_load (h2 : 2 ≤ go) (hg : 1 ≤ g) {q k : ℕ} (hI : Fintype.card I = q) {Λ : Type} [Fintype Λ] (cL : (I → Owner) → Owner → Λ → ℚ) {X : R1T} (hX : X.Ok q) {L : R0T} (hL : L.Ok q X)
     (hV : Val1 (n := go * 2) q X (pairRound1 (midV cL k)) (ownRound1 (midV cL k) (midX cL k))) :
     (ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → Own0 (go * 2) g) fun p => ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → L16) fun r =>

@@ -1,38 +1,19 @@
-import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
-import ShrincsGolfCandidate.Match.Machine.SrBatchX
-import ShrincsGolfCandidate.Match.Machine.SrRead
-import ShrincsGolfCandidate.Match.Machine.SrSum
-set_option debug.skipKernelTC true
+import ShrincsGolfCandidate.Match.Machine.SrJoin
+import ShrincsGolfCandidate.Match.Machine.SrLink
+import ShrincsGolfCandidate.Match.Machine.SrWalkTop
+
+/-! # Tree search, second phase: `BatchTop` without open hypotheses -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.S2795.Scheme (hQuery)
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
-theorem newP_read {β nl nr st : Nat} {X Y : List PEnt} (hl : nl ≤ X.length) (hr : nr ≤ Y.length) (h : st / 2 < if st % 2 = 0 then nl else nr) :
-    newP (2 ^ β) (X.take nl) (Y.take nr) st = (inB β (if st % 2 = 0 then Y else X) (List.range (if st % 2 = 0 then min (st / 2) nr else min (st / 2 + 1) nl))
-      (((if st % 2 = 0 then X else Y).getD (st / 2) default).v.toNat % 2 ^ β)).map fun k => if st % 2 = 0 then (st / 2, k) else (k, st / 2) :=
-  newP_read_mod (m := 2 ^ β) hl hr h
-theorem newP_skip {β nl nr st : Nat} {X Y : List PEnt} (h : ¬ st / 2 < if st % 2 = 0 then nl else nr) : newP β (X.take nl) (Y.take nr) st = [] := by
-  unfold newP
-  by_cases c : st % 2 = 0
-  · simp only [if_pos c] at h ⊢
-    rw [List.getElem?_eq_none (by rw [List.length_take]; omega)]
-  · simp only [if_neg c] at h ⊢
-    rw [List.getElem?_eq_none (by rw [List.length_take]; omega)]
-def BatchTipHash (image : Image) (b : Word) : Prop :=
-  ∀ {T : Tab}, TabOK T → ∀ (s : MachineState), s.pc = ad b 396 → Env T s →
-    ∀ {i n : Nat}, T.tip0 ≤ i → i < 2 * T.tip0 → i.log2 < 2 + T.extra → AtN T s i →
-    s.getReg .x25 = BitVec.ofNat 64 n → ∀ {q : Node → Node → Query}, TipAsk T i n q →
-    Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 66 fun t a _ m =>
-      m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
-      t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved batchHashRegs s t ∧
-      MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+
 variable {image : Image} {b : Word}
-def MaskWalk (image : Image) (b : Word) : Prop :=
-  SrAt image b → TipStmt image b → (∀ T, JoinAtWith (Z.maskMod T) image b T) →
-    ∀ {cL : Nat}, cL ≤ cEnt + cHlf → BatchTopAt Z.maskMod image b cL (Wk.wT cL)
-theorem maskWalk : MaskWalk image b :=
-  @Wk.batchMask image b
+
+theorem join_all (hc : SrAt image b) : JoinStmt image b := join_stmt (more_stmt hc) (use_stmt hc) (tail_spec hc fun _ h => link_specB hc h)
+
+/-- **The second phase.** `cL`: price of a lazy entry (206 in SrSum). -/
+theorem batch_all (hc : SrAt image b) {cL : Nat} (hL : cL ≤ 240 := by decide) : BatchTop image b cL (Wk.wT cL) :=
+  Wk.batch_top hc (tip_stmt hc fun _ h => link_specB hc h) (join_all hc) hL
+
 end ShrincsGolfCandidate.S2769.Machine.Sr

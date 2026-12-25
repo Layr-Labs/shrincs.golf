@@ -1,22 +1,16 @@
-import Mathlib.Algebra.BigOperators.NatAntidiagonal
-import Mathlib.Data.Nat.Choose.Cast
-import Mathlib.Data.Rat.Lemmas
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.GCongr
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic
 import Mathlib.Data.List.GetD
 import Mathlib.RingTheory.PowerSeries.Basic
 import ShrincsGolfCandidate.S2795.PairR0Def
-set_option debug.skipKernelTC true
+/-! # Rounds 0 and 1 as power series (`PairKPs.lean`)
+
+Every sum over the numbers of signatures in disjoint classes is `q! *` the coefficient of `X ^ q` in a product of series, one factor for each class. -/
 namespace P512K
 open Finset PowerSeries P512S
 open scoped Nat
 abbrev PS := PowerSeries ℚ
 noncomputable def ex (γ : ℚ) : PS := mk fun n => γ ^ n / n !
+/-- Two classes with a joint value `F`. -/
 noncomputable def g2 (α β : ℚ) (F : ℕ → ℕ → ℚ) : PS := mk fun s => ∑ j ∈ range (s + 1), α ^ j * β ^ (s - j) * F j (s - j) / (j ! * (s - j)!)
 theorem cm (a b : PS) (n : ℕ) : coeff n (a * b) = ∑ i ∈ range (n + 1), coeff i a * coeff (n - i) b := by
   rw [coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ fun i j => coeff i a * coeff j b]
@@ -37,6 +31,9 @@ theorem tri_ps (n : ℕ) (α β γ : ℚ) (F : ℕ → ℕ → ℚ) : tri n α �
   rw [ch hj, ch hi, Nat.sub_sub]
   have := f0 j; have := f0 i; have := f0 (n - j); have := f0 (n - (j + i))
   field_simp
+
+/-! ### Own groups -/
+/-- `x` hits among the signatures of one group; `x` and `z` hits at two leaves. -/
 noncomputable def aS (L : ℕ → ℕ → ℚ) (x : ℕ) : PS := mk fun N => if x ≤ N then L N x / N ! else 0
 noncomputable def tS (T : Tb3) (x z : ℕ) : PS := mk fun N => if x + z ≤ N then T N x z / N ! else 0
 theorem cut {M : Type*} [AddCommMonoid M] {N q : ℕ} (h : N ≤ q) (f : ℕ → M) : ∑ x ∈ range (q + 1), (if x ≤ N then f x else 0) = ∑ x ∈ range (N + 1), f x := by
@@ -112,6 +109,7 @@ theorem pB_ps {q n : ℕ} {L : ℕ → ℕ → ℚ} {F : ℕ → ℕ → ℕ →
   rw [hF x z _ (by have := mem_range.mp hx; have := mem_range.mp hz; omega), ch hN, ch hM, show ((1 : ℚ) / n) ^ q = (1 / n) ^ (N + M) * (1 / n) ^ (q - N - M) by rw [← pow_add]; congr 1; omega]
   have := f0 N; have := f0 M; have := f0 (q - N); have := f0 (q - N - M)
   field_simp
+/-- Terms with more than `q` hits vanish. -/
 theorem pS_cut {q : ℕ} (L : ℕ → ℕ → ℚ) (G : ℕ → ℕ → PS) : coeff q (∑ x ∈ range (q + 1), ∑ z ∈ range (q + 1), aS L x * (aS L z * G x z)) = coeff q (∑ x ∈ range (q + 1), ∑ z ∈ range (q - x + 1), aS L x * (aS L z * G x z)) := by
   simp only [map_sum]
   refine sum_congr rfl fun x hx => ?_

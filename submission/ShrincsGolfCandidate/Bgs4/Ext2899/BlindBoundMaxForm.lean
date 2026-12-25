@@ -1,13 +1,48 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97Inv
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925Fallback
-set_option debug.skipKernelTC true
+
+/-!
+# EXT-3 · Max-form `BlindBound` closure at 97-bit `R` (`BlindBoundMaxForm.lean`)
+
+Assembles the r97 reduction of `DetachedGameR97` / `BlindGameR97` / `BlindGameR97Inv` into one bound
+and exposes the hypothesis interfaces that EXT-1 and EXT-2 discharge.
+
+**Main bound (`detGame_bad_le`, no hypotheses beyond the model):** for every adversary, budgets
+`Q` (queries) and `L` (signatures), and every early-stream cap `N`,
+```
+Pr[detBad] ≤ Q · E_{t ← sampleList (L + N)}[max(c, Ycov t)] + π N + Σ_{k<N} π k · Pr[Xk_k]
+```
+whenever `π k` bounds `Pr[K > k]` uniformly over the tapes (`EarlyTailHyp`). The coverage
+functional is evaluated at the **deterministic** load `L + N` (base `2^40` plus the early cap), so
+EXT-1's max-form certificate applies verbatim at that load; the adaptive count `K` only enters
+through its tail.
+
+**`ideal_secure_maxform_r97`** packages it with the interfaces
+* `MaxFormHyp` (EXT-1): `E_{t ← sampleList (L + N)}[max(c, Ycov t)] ≤ B`;
+  `maxFormHyp_of_secondMoment` derives it from a second-moment (`ρ`) bound by the quadratic
+  closure `max(c, y) ≤ c + y²/(4c)`;
+* `EarlyTailHyp` (EXT-2): `Pr[k < K] ≤ π k` for every tape and `k ≤ N`, with `Σ_{k<N} π k ≤ μ'`
+  and `π N ≤ τ` (Poisson((2 − p)Q/|G|) domination);
+* `SelfCoverHyp`: one fresh digest is covered by an iid tape of length `L + N − 1` with
+  probability `≤ η` (`XkT_prob_eq` reduces `Pr[Xk_k]` to exactly this).
+
+Section 5 records the `S = 2,899 B` per-tag table (`M_c = 134·2^121`, `M_a = 134·2^120`,
+hit `489/2^136`) and the `151·2^121` comparison.
+-/
+
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
+
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97ProbBase (evalSPMF_bind_const_of_probFailure_zero evalSPMF_bind_left)
 open scoped ENNReal
+
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
+
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+
+/-! ### 1. Generic stream laws for `sampleList` -/
+
 theorem sampleList_length_of_mem (dist : ProbComp D) :
     ∀ (n : Nat) (l : List D), l ∈ support (sampleList dist n) → l.length = n := by
   intro n
@@ -18,6 +53,7 @@ theorem sampleList_length_of_mem (dist : ProbComp D) :
     simp only [sampleList, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hl
     obtain ⟨x, _, xs, hxs, rfl⟩ := hl
     simp [ih xs hxs]
+
 theorem sampleList_append (dist : ProbComp D) : ∀ (L N : Nat),
     𝒮[sampleList dist L >>= fun a => sampleList dist N >>= fun b => pure (a ++ b)] =
       𝒮[sampleList dist (L + N)] := by
@@ -31,6 +67,9 @@ theorem sampleList_append (dist : ProbComp D) : ∀ (L N : Nat),
     apply evalSPMF_bind_congr'; intro x
     simpa only [bind_assoc, pure_bind] using
       evalSPMF_bind_left (ih N) (fun t => pure (x :: t))
+
+/-- Exchangeable pick: entry `j < n` of an iid list, and the list without it, are an independent
+    fresh draw and an iid list of length `n - 1`. -/
 theorem sampleList_pick_law (dist : ProbComp D) : ∀ (j n : Nat), j < n →
     𝒮[sampleList dist n >>= fun t => pure (t[j]?, t.eraseIdx j)] =
       𝒮[dist >>= fun g => sampleList dist (n - 1) >>= fun t => pure (some g, t)] := by
@@ -57,9 +96,13 @@ theorem sampleList_pick_law (dist : ProbComp D) : ∀ (j n : Nat), j < n →
       exact h
     rw [evalSPMF_bind_congr' _ hstep]
     rw [evalSPMF_bind_bind_swap]
+
+/-! ### 2. Probability plumbing -/
+
 private theorem probEvent_bind_eq_ev {α β : Type} (mx : ProbComp α) (my : α → ProbComp β)
     (q : β → Prop) : Pr[q | mx >>= my] = expectedValue mx (fun x => Pr[q | my x]) := by
   rw [probEvent_bind_eq_tsum]; rfl
+
 private theorem probEvent_le_ev_ind {α : Type} (mx : ProbComp α) (q : α → Prop) (f : α → ℝ≥0∞)
     (h : ∀ x ∈ support mx, q x → 1 ≤ f x) : Pr[q | mx] ≤ expectedValue mx f := by
   classical
@@ -69,6 +112,7 @@ private theorem probEvent_le_ev_ind {α : Type} (mx : ProbComp α) (q : α → P
   split_ifs with hq
   · exact h x hx hq
   · exact bot_le
+
 private theorem one_le_sum_of_mem {α : Type} {l : List α} {f : α → ℝ≥0∞} {a : α}
     (ha : a ∈ l) (h1 : 1 ≤ f a) : 1 ≤ (l.map f).sum := by
   induction l with
@@ -78,6 +122,7 @@ private theorem one_le_sum_of_mem {α : Type} {l : List α} {f : α → ℝ≥0�
     rcases List.mem_cons.mp ha with rfl | ha
     · exact h1.trans le_self_add
     · exact (ih ha).trans le_add_self
+
 private theorem expectedValue_finset_sum {α : Type} (mx : ProbComp α) (s : Finset Nat)
     (f : Nat → α → ℝ≥0∞) :
     expectedValue mx (fun x => ∑ k ∈ s, f k x) = ∑ k ∈ s, expectedValue mx (f k) := by
@@ -89,6 +134,7 @@ private theorem expectedValue_finset_sum {α : Type} (mx : ProbComp α) (s : Fin
   | insert a s ha ih =>
     simp only [Finset.sum_insert ha]
     rw [expectedValue_add, ih]
+
 private theorem probEvent_exists_range_le {α : Type} (mx : ProbComp α) (q : Nat → α → Prop) :
     ∀ N, Pr[fun x => ∃ k, k < N ∧ q k x | mx] ≤ ∑ k ∈ Finset.range N, Pr[q k | mx] := by
   intro N
@@ -105,15 +151,26 @@ private theorem probEvent_exists_range_le {α : Type} (mx : ProbComp α) (q : Na
           · exact Or.inl ⟨k, hk, hq⟩
           · exact Or.inr hq
       _ ≤ _ := (probEvent_or_le _ _ _).trans (add_le_add ih le_rfl)
+
+/-! ### 3. The main bound -/
+
+/-- Unsigned-early-hit event read on the concatenated tape `t = base0 ++ early0` (`|base0| = L`). -/
 def XkT (covered : List D → D → Prop) (L : Nat) (t : List D) (k : Nat) : Prop :=
   ∃ g, t[L + k]? = some g ∧ covered (t.eraseIdx (L + k)) g
+
 theorem Xk_iff_XkT (covered : List D → D → Prop) {base0 early0 : List D} (k : Nat) :
     Xk covered base0 early0 k ↔ XkT covered base0.length (base0 ++ early0) k := by
   unfold Xk XkT
   rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel_left]
+
+/-- EXT-2 interface: the early-hit count `K` has tail `Pr[k < K] ≤ π k` for every tape and every
+    `k ≤ N`. This is the adaptive Poisson((2 − p)Q/|G|) domination (`AdaptivePoissonDom`) read on
+    the game, uniformly over the pre-sampled streams (the streams only steer the adversary). -/
 def EarlyTailHyp (P : Prm G D) (adv : Adv G Msg D) (Q L N : Nat) (π : Nat → ℝ≥0∞) : Prop :=
   ∀ b ∈ support (sampleList P.dist L), ∀ e ∈ support (sampleList P.dist N), ∀ k, k ≤ N →
     Pr[fun s => k < s.core.early.length | run P adv Q L (initSt b e)] ≤ π k
+
+/-- **Main r97 bound.** -/
 theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) (cc : ℝ≥0∞)
@@ -123,8 +180,10 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
       (Q : ℝ≥0∞) * expectedValue (sampleList P.dist (L + N)) (fun t => max cc (Ycov P covered t)) +
         π N + ∑ k ∈ Finset.range N, π k * Pr[fun t => XkT covered L t k | sampleList P.dist (L + N)] := by
   classical
+  -- 1. the detached game is the blind game read through its core
   rw [probEvent_def, detGame_eq_blind P adv Q L N, ← probEvent_def]
   rw [probEvent_bind_eq_ev]
+  -- the per-tape bound
   let F : List D → List D → ℝ≥0∞ := fun b e =>
     (Q : ℝ≥0∞) * max cc (Ycov P covered (b ++ e)) + π N +
       ∑ k ∈ Finset.range N, π k * ind (XkT covered L (b ++ e) k)
@@ -188,6 +247,7 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
                       (htail b hb e he k (Finset.mem_range.mp hk).le)
                   · rw [ind_of_not hX, mul_zero, nonpos_iff_eq_zero, probEvent_eq_zero_iff]
                     intro s _ h; exact hX h.2
+  -- 2. average the per-tape bound over the tapes
   have hstep : expectedValue (sampleList P.dist L) (fun b =>
       Pr[detBad covered | sampleList P.dist N >>= fun e => run P adv Q L (initSt b e) >>= fun s => pure s.core]) ≤
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) := by
@@ -195,6 +255,7 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
     rw [probEvent_bind_eq_ev]
     exact expectedValue_mono_of_support fun e he => hper b hb e he
   refine hstep.trans ?_
+  -- 3. expectations over `(base0, early0)` are expectations over one tape of length `L + N`
   have hcat : ∀ f : List D → ℝ≥0∞,
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => f (b ++ e))) =
         expectedValue (sampleList P.dist (L + N)) f := by
@@ -220,6 +281,9 @@ theorem detGame_bad_le (P : Prm G D) (covered : List D → D → Prop)
     apply mul_le_mul' le_rfl
     rw [← expectedValue_ite_one]
     apply le_of_eq; apply congrArg; funext t; unfold ind; rfl
+
+/-- The unsigned-early-hit probability is the self-coverage of one fresh digest by an iid tape of
+    length `L + N − 1` (exchangeability). -/
 theorem XkT_prob_eq (P : Prm G D) (covered : List D → D → Prop) (L N k : Nat) (hk : k < N) :
     Pr[fun t => XkT covered L t k | sampleList P.dist (L + N)] =
       Pr[fun p => covered p.2 p.1 | P.dist >>= fun g => sampleList P.dist (L + N - 1) >>= fun t => pure (g, t)] := by
@@ -239,12 +303,22 @@ theorem XkT_prob_eq (P : Prm G D) (covered : List D → D → Prop) (L N k : Nat
   congr 1
   funext p
   simp
+
+/-! ### 4. Hypothesis interfaces and `ideal_secure_maxform_r97` -/
+
+/-- EXT-1 interface (`MaxFormBound` at the capped load `L + N`). -/
 def MaxFormHyp (P : Prm G D) (covered : List D → D → Prop) (L N : Nat) (cc B : ℝ≥0∞) : Prop :=
   expectedValue (sampleList P.dist (L + N)) (fun t => max cc (Ycov P covered t)) ≤ B
+
+/-- EXT-1 interface (`BgsRhoCert`, second-moment form): `E[Ycov²] ≤ m₂` at load `L + N`. -/
 def RhoHyp (P : Prm G D) (covered : List D → D → Prop) (L N : Nat) (m₂ : ℝ≥0∞) : Prop :=
   expectedValue (sampleList P.dist (L + N)) (fun t => Ycov P covered t ^ 2) ≤ m₂
+
+/-- Self-coverage interface: one fresh digest against an iid tape of length `L + N − 1`. -/
 def SelfCoverHyp (P : Prm G D) (covered : List D → D → Prop) (L N : Nat) (η : ℝ≥0∞) : Prop :=
   Pr[fun p => covered p.2 p.1 | P.dist >>= fun g => sampleList P.dist (L + N - 1) >>= fun t => pure (g, t)] ≤ η
+
+/-- Pointwise quadratic max-form inequality `max(c, y) ≤ c + y²/(4c)` in `ℝ≥0∞`. -/
 theorem max_le_quad_ennreal {c : ℝ≥0∞} (hc0 : c ≠ 0) (hct : c ≠ ⊤) (y : ℝ≥0∞) :
     max c y ≤ c + y ^ 2 / (4 * c) := by
   rcases le_total y c with hy | hy
@@ -273,6 +347,9 @@ theorem max_le_quad_ennreal {c : ℝ≥0∞} (hc0 : c ≠ 0) (hct : c ≠ ⊤) (
     rw [hrhs]
     calc y = ENNReal.ofReal y.toReal := (ENNReal.ofReal_toReal hyt).symm
       _ ≤ ENNReal.ofReal (c.toReal + y.toReal ^ 2 / (4 * c.toReal)) := ENNReal.ofReal_le_ofReal key
+
+/-- EXT-1 fallback: a second-moment (`ρ`) certificate gives the max-form hypothesis through the
+    quadratic closure `E[max(c, Y)] ≤ c + E[Y²]/(4c)` (cf. `WaveD.Kernel.M2_quad_closure`). -/
 theorem maxFormHyp_of_rho (P : Prm G D) (covered : List D → D → Prop) (L N : Nat) {cc m₂ : ℝ≥0∞}
     (hc0 : cc ≠ 0) (hct : cc ≠ ⊤) (hρ : RhoHyp P covered L N m₂) :
     MaxFormHyp P covered L N cc (cc + m₂ / (4 * cc)) := by
@@ -288,6 +365,11 @@ theorem maxFormHyp_of_rho (P : Prm G D) (covered : List D → D → Prop) (L N :
         simp only [div_eq_mul_inv]
         rw [expectedValue_mul_const]
         exact mul_le_mul' hρ le_rfl
+
+/-- **`ideal_secure_maxform_r97`** (abstract per-point `H_msg` game, variable `2^40 + K` tape,
+    max-form closure). With EXT-1's `MaxFormHyp`, EXT-2's `EarlyTailHyp` summarized by
+    `π N ≤ τ` and `Σ_{k<N} π k ≤ μ'`, and the self-coverage bound `η`:
+    `Pr[detBad] ≤ Q·B + τ + μ'·η`. -/
 theorem ideal_secure_maxform_r97 (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) {cc B τ μ' η : ℝ≥0∞} (π : Nat → ℝ≥0∞)
@@ -305,6 +387,8 @@ theorem ideal_secure_maxform_r97 (P : Prm G D) (covered : List D → D → Prop)
         exact mul_le_mul' le_rfl hη
     _ = (∑ k ∈ Finset.range N, π k) * η := (Finset.sum_mul _ _ _).symm
     _ ≤ μ' * η := mul_le_mul' hμ le_rfl
+
+/-- Final arithmetic glue: once `Q·B + τ + μ'·η ≤ Q / 2^bits`, the r97 game is `bits`-secure. -/
 theorem ideal_secure_maxform_r97_target (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N bits : Nat) {cc B τ μ' η : ℝ≥0∞} (π : Nat → ℝ≥0∞)
@@ -315,30 +399,51 @@ theorem ideal_secure_maxform_r97_target (P : Prm G D) (covered : List D → D �
     (harith : (Q : ℝ≥0∞) * B + τ + μ' * η ≤ (Q : ℝ≥0∞) / 2 ^ bits) :
     Pr[detBad covered | detGame P adv Q L] ≤ (Q : ℝ≥0∞) / 2 ^ bits :=
   (ideal_secure_maxform_r97 P covered hmono adv Q L N π hoth hMF hTail hτ hμ hη).trans harith
+
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97
+
+/-! ### 5. `S = 2,899 B` per-tag table (`M_c = 134·2^121`, `M_a = 134·2^120`, hit `489/2^136`) -/
+
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97.Table2899
+
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
+
+/-- 2,899 B widths: `M_c = 134·2^121`, `M_a = 134·2^120`, hit `489/2^(128+8)`. -/
 def W2899 : Widths := wavedWidths (134 * 2 ^ 121) (134 * 2 ^ 120) 489 8
+
+/-- Every non-`H_msg` tag costs at most `c = 1/M_a + 1/M_a² = (M_a + 1)/M_a²` (the Merkle row,
+    `2^9/134 ≈ 3.8209u`; the `H_wots` row is `489/128 ≈ 3.8203u`). -/
 theorem W2899_table :
     tableCheck W2899 (134 * 2 ^ 120 + 1) ((134 * 2 ^ 120) ^ 2) = true := by
   decide
+
 theorem W2899_stepCost (t : Tag) :
     tagCost W2899 t ≤ fr (134 * 2 ^ 120 + 1) ((134 * 2 ^ 120) ^ 2) :=
   tagCost_le (wavedWidths_pos (by norm_num) (by norm_num)) (by norm_num) W2899_table t
+
+/-- The `H_wots` row is strictly below the Merkle row at `134`, so `c` is the Merkle row. -/
 theorem W2899_hwots_lt_merkle :
     (489 : ℝ) / 2 ^ 136 + 1 / 2 ^ 256 < 1 / (134 * 2 ^ 120) + 1 / (134 * 2 ^ 120) ^ 2 := by
   norm_num
+
+/-- Comparison at `M_c = 151·2^121` with the same hit: there the `H_wots` row `489/2^136` dominates
+    (`3.8203u > 2^9/151 ≈ 3.3907u`), so `c` must be the `H_wots` row `(489·2^120 + 1)/2^256`. -/
 theorem W151_hit489_table :
     tableCheck (wavedWidths (151 * 2 ^ 121) (151 * 2 ^ 120) 489 8) (489 * 2 ^ 120 + 1) (2 ^ 256) = true := by
   decide
+
 theorem W151_merkle_row_fails :
     tableCheck (wavedWidths (151 * 2 ^ 121) (151 * 2 ^ 120) 489 8)
       (151 * 2 ^ 120 + 1) ((151 * 2 ^ 120) ^ 2) = false := by
   decide
+
+/-- At `|G| = 2^97` the adaptive early-hit charge `(2 − p)/|G| ≈ 2^-96` exceeds the 2,899 B `c`
+    by about `2^31`: early hits cannot be a bad event (hence the variable tape). -/
 theorem r97_hit_exceeds_c2899 :
     ((134 * 2 ^ 120 + 1 : ℕ) : ℝ) / ((134 * 2 ^ 120) ^ 2 : ℕ) < 2 / 2 ^ 97 := by
   push_cast
   rw [div_lt_div_iff₀ (by positivity) (by positivity)]
   norm_num
+
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97.Table2899

@@ -1,22 +1,38 @@
 import ShrincsGolfCandidate.Match.CostLevel
-set_option debug.skipKernelTC true
+
+/-! The root pair, powers of the rate, and tables for whole trees. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match.Cost
+
 open Shp Pair
+
+/-! ### Powers, rounded up or down -/
+
+/-- `x ^ n` over `S`, rounded up, for `n < 2 ^ f`. -/
+noncomputable def pwU (x f : ℕ) : ℕ → ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => S)
+    (fun _ ih n => fn (ih (Nat.div n 2)) fun r => cond (Nat.beq (Nat.mod n 2) 1) (up (up r r) x) (up r r)) f
+
 def dn (a b : ℕ) : ℕ := Nat.div (Nat.mul a b) S
 noncomputable def pwL (x f : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => S)
     (fun _ ih n => fn (ih (Nat.div n 2)) fun r => cond (Nat.beq (Nat.mod n 2) 1) (dn (dn r r) x) (dn r r)) f
+
 lemma dn_le {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (ha : a ≤ x * S) (hb : b ≤ y * S) : (dn a b : ℝ) ≤ x * y * S := by
   have s := S_pos
   have h1 : (S : ℝ) * (dn a b : ℕ) ≤ a * b := by exact_mod_cast Nat.mul_div_le (a * b) S
   have h2 : (a * b : ℝ) ≤ x * S * (y * S) := mul_le_mul ha hb (Nat.cast_nonneg _) (by positivity)
   have : (S : ℝ) * (dn a b : ℕ) ≤ S * (x * y * S) := by nlinarith
   exact le_of_mul_le_mul_left this s
+
 lemma half (n f : ℕ) (h : n < 2 ^ (f + 1)) : n / 2 < 2 ^ f ∧ (n % 2 = 1 ∧ n = n / 2 + n / 2 + 1 ∨ ¬ n % 2 = 1 ∧ n = n / 2 + n / 2) := by
   rw [pow_succ] at h; omega
+
 lemma beq_one (n : ℕ) : (n % 2 = 1 → Nat.beq (n % 2) 1 = true) ∧ (¬ n % 2 = 1 → Nat.beq (n % 2) 1 = false) :=
   ⟨fun h => by rw [h]; rfl, fun h => Bool.eq_false_iff.2 fun h' => h (Nat.eq_of_beq_eq_true h')⟩
+
 lemma pwU_ge {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : X * S ≤ x) : ∀ f n, n < 2 ^ f → X ^ n * S ≤ pwU x f n
   | 0, n, h => by
     obtain rfl : n = 0 := by simpa using h
@@ -33,6 +49,7 @@ lemma pwU_ge {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : X * S ≤ x) : ∀ f n, n 
     · rw [e, (beq_one n).2 a, cond_false]
       conv_lhs => rw [b, pow_add]
       exact u2
+
 lemma pwL_le {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : x ≤ X * S) : ∀ f n, n < 2 ^ f → (pwL x f n : ℝ) ≤ X ^ n * S
   | 0, n, h => by
     obtain rfl : n = 0 := by simpa using h
@@ -49,6 +66,8 @@ lemma pwL_le {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : x ≤ X * S) : ∀ f n, n 
     · rw [e, (beq_one n).2 a, cond_false]
       conv_rhs => rw [b, pow_add]
       exact u2
+
+/-- The rate `2 ^ (16 / Q)` lies between `a / S` and `b / S`. -/
 lemma rate {z : ℝ} {Q a b : ℕ} (z0 : 0 ≤ z) (hQ : Q < 2 ^ 22) (hQ0 : Q ≠ 0) (hz : z ^ Q = 2 ^ 16)
     (hb : Nat.ble (2 ^ 16 * S) (pwL b 22 Q) = true) (ha : Nat.ble (pwU a 22 Q) (2 ^ 16 * S) = true) :
     z * S ≤ b ∧ a ≤ z * S := by
@@ -68,10 +87,16 @@ lemma rate {z : ℝ} {Q a b : ℕ} (z0 : 0 ≤ z) (hQ : Q < 2 ^ 22) (hQ0 : Q ≠
     rw [← hz] at h
     have := (pow_le_pow_iff_left₀ (by positivity) z0 hQ0).1 h
     rwa [div_le_iff₀ s] at this
+
+/-! ### Root -/
+
+/-- Chance of no pair after `s` entries. -/
 noncomputable def ur (c s : ℕ) : ℕ := fn ((s + 1) / 2) fun n => fn (s / 2) fun m => cond (Nat.ble n (Nat.min c 8191))
   (Nat.succ (Nat.div (pwU (S - S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c)) 13 n) W)) W
+
 lemma Kadd (s : ℕ) : Ky Nat.add s = s := by
   change (s + 1) / 2 + s / 2 = s; omega
+
 lemma bonf (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : ∀ m : ℕ, (1 - x) ^ m ≤ 1 - m * x + m ^ 2 * x ^ 2 / 2
   | 0 => by simp
   | m + 1 => by
@@ -82,27 +107,28 @@ lemma bonf (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : ∀ m : ℕ, (1 - x) ^ m �
     push_cast
     have : 0 ≤ (m : ℝ) ^ 2 * x ^ 3 := by positivity
     nlinarith [sq_nonneg x]
-lemma urM_ok (b s : ℕ) : prM b 1 s ≤ (ur (bins b) (Ky Nat.add s) : ℕ) / W := by
+
+lemma ur_ok (b s : ℕ) : pr2 b 1 s ≤ (ur (2 ^ b) (Ky Nat.add s) : ℕ) / W := by
   rw [Kadd]
   have w := W_pos
   have S0 := S_pos
   set n := (s + 1) / 2 with hn
   set m := s / 2 with hm
-  set c := bins b with hc
+  set c := 2 ^ b with hc
   have e : ur c s = cond (Nat.ble n (min c 8191)) (pwU (S - S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c)) 13 n / W + 1) W := rfl
   rw [e]
   cases h : Nat.ble n (min c 8191)
-  · rw [cond_false, div_self w.ne']; exact prM_le _ _ _
+  · rw [cond_false, div_self w.ne']; exact pr2_le _ _ _
   · have h := Nat.le_of_ble_eq_true h
     have hnc : n ≤ c := h.trans (min_le_left _ _)
     have hn13 : n < 2 ^ 13 := lt_of_le_of_lt (h.trans (min_le_right _ _)) (by norm_num)
     have hmn : m ≤ n := by omega
-    have c0 : 0 < c := bins_pos b
+    have c0 : 0 < c := by positivity
     have c0' : (0 : ℝ) < c := by exact_mod_cast c0
     have mc : (m : ℝ) ≤ c := by exact_mod_cast hmn.trans hnc
     have nc : (n : ℝ) ≤ c := by exact_mod_cast hnc
     set t : ℝ := 1 - m / c + m ^ 2 / (2 * c ^ 2) with ht
-    have t1 : (1 - 1 / (Fintype.card (Fin (bins b)) : ℝ)) ^ m ≤ t := by
+    have t1 : (1 - 1 / (Fintype.card (Fin (2 ^ b)) : ℝ)) ^ m ≤ t := by
       have := bonf (1 / c) (by positivity) (by rw [div_le_one c0']; exact_mod_cast c0) m
       simp only [Fintype.card_fin]
       refine this.trans (le_of_eq ?_)
@@ -113,12 +139,12 @@ lemma urM_ok (b s : ℕ) : prM b 1 s ≤ (ur (bins b) (Ky Nat.add s) : ℕ) / W 
         have : (m : ℝ) * (m * c) ≤ m * (c * c * 2) := mul_le_mul_of_nonneg_left (by nlinarith) (Nat.cast_nonneg _)
         nlinarith
       rw [ht]; linarith
-    have key := pT_one_le (R := Fin (bins b)) n m (by simpa using hnc) t ht1 t1
+    have key := pT_one_le (R := Fin (2 ^ b)) n m (by simpa using hnc) t ht1 t1
     simp only [Fintype.card_fin] at key
-    set y : ℝ := t + (1 - t) * (n / ((bins b : ℕ) : ℝ)) with hy
+    set y : ℝ := t + (1 - t) * (n / ((2 ^ b : ℕ) : ℝ)) with hy
     have tp : 0 ≤ t := le_trans (by
       simp only [Fintype.card_fin]
-      have : 1 / ((bins b : ℕ) : ℝ) ≤ 1 := by rw [div_le_one c0']; exact_mod_cast c0
+      have : 1 / ((2 ^ b : ℕ) : ℝ) ≤ 1 := by rw [div_le_one c0']; exact_mod_cast c0
       exact pow_nonneg (by linarith) _) t1
     have y0 : 0 ≤ y := add_nonneg tp (mul_nonneg (by linarith) (by positivity))
     set d := S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c) with hd
@@ -127,7 +153,7 @@ lemma urM_ok (b s : ℕ) : prM b 1 s ≤ (ur (bins b) (Ky Nat.add s) : ℕ) / W 
       have h1 : (d : ℝ) ≤ ((S * ((2 * c * m - m * m) * (c - n)) : ℕ) : ℝ) / ((2 * c * c * c : ℕ) : ℝ) := Nat.cast_div_le
       refine h1.trans (le_of_eq ?_)
       push_cast [Nat.cast_sub m2, Nat.cast_sub hnc]
-      rw [hy, ht, show ((bins b : ℕ) : ℝ) = c from rfl]
+      rw [hy, ht, show (((2 : ℕ) ^ b : ℕ) : ℝ) = c from rfl]
       field_simp
       ring
     have hyS : y * S ≤ ((S - d : ℕ) : ℝ) := by
@@ -143,18 +169,18 @@ lemma urM_ok (b s : ℕ) : prM b 1 s ≤ (ur (bins b) (Ky Nat.add s) : ℕ) / W 
     have : y ^ n * W * W ≤ ((R / W + 1 : ℕ) : ℝ) * W := by
       rw [mul_assoc, ← SW]; linarith
     exact le_of_mul_le_mul_right this w
-lemma ur_ok (b s : ℕ) : pr2 b 1 s ≤ (ur (2 ^ b) (Ky Nat.add s) : ℕ) / W := by
-  simpa only [prM_pow, show bins (2^b) = 2^b from if_neg (by positivity)] using urM_ok (2^b) s
-noncomputable def rtM (z b C : ℕ) (A B : List ℕ) (R : ℕ) : Bool :=
-  Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
-    (fun G => Nat.ble (run (ur (bins b)) (lastG G 0) (thin 400 G 2 2) W 0) (R * W)) (grid Nat.add z C A B)
+
+/-- The whole search: tables `A`, `B` of the two nodes below the root, lists of at most `C`, bound `R`. -/
 noncomputable def rt (z b C : ℕ) (A B : List ℕ) (R : ℕ) : Bool :=
   Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
     (fun G => Nat.ble (run (ur (2 ^ b)) (lastG G 0) (thin 400 G 2 2) W 0) (R * W)) (grid Nat.add z C A B)
+
+/-- Growing table that starts at 1. -/
 def Tb (A : List ℕ) : Prop := Mon A ∧ A.getD 0 0 = S
-lemma rtM_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (hA : Tb A) (hB : Tb B)
-    (h : rtM zn b C A B R = true) : (C < A.length ∧ C < B.length) ∧ rhsM (2 * C) b (cost z A B) 1 ≤ R / S := by
-  simp only [rtM, Bool.and_eq_true] at h
+
+lemma rt_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (hA : Tb A) (hB : Tb B)
+    (h : rt zn b C A B R = true) : (C < A.length ∧ C < B.length) ∧ rhs (2 * C) b (cost z A B) 1 ≤ R / S := by
+  simp only [rt, Bool.and_eq_true] at h
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   have h1 := Nat.le_of_ble_eq_true h1
   have h2 := Nat.le_of_ble_eq_true h2
@@ -162,31 +188,39 @@ lemma rtM_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z
   have w := W_pos
   have K1 : ∀ s, 2 ≤ s → Ky Nat.add s < Ky Nat.add (s + 1) := fun s _ => by rw [Kadd, Kadd]; omega
   have hg := grid_ok Nat.add (by linarith) hzn h3 h1 h2
-  refine ⟨⟨h1, h2⟩, rhsM_of_inv (R := _) ?_ (Nat.le_of_ble_eq_true h4)⟩
-  exact run_ok (cost_mono hz hA.1 hB.1 h1 h2) (prM_anti b 1) (fun s _ => urM_ok b s) (lastG_ok 0 hg (Or.inr (by omega)))
+  refine ⟨⟨h1, h2⟩, rhs_of_inv (R := _) ?_ (Nat.le_of_ble_eq_true h4)⟩
+  exact run_ok (cost_mono hz hA.1 hB.1 h1 h2) (pr2_anti b 1) (fun s _ => ur_ok b s) (lastG_ok 0 hg (Or.inr (by omega)))
     (fun s t h => by rw [Kadd, Kadd] at h; exact h.le) _ 0 0 W 0 (thin_ok K1 400 2 le_rfl (by rw [Kadd]; omega) hg)
-    (by rw [Kadd]) (Nat.zero_le _) (by rw [div_self w.ne']; exact prM_le _ _ _)
-lemma rt_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (hA : Tb A) (hB : Tb B)
-    (h : rt zn b C A B R = true) : (C < A.length ∧ C < B.length) ∧ rhs (2 * C) b (cost z A B) 1 ≤ R / S := by
-  have he : bins (2^b) = 2^b := if_neg (by positivity)
-  have hm : rtM zn (2^b) C A B R = true := by simpa only [rtM, rt, he] using h
-  simpa only [rhsM, prM_pow, rhs] using rtM_ok hz hzn hA hB hm
+    (by rw [Kadd]) (Nat.zero_le _) (by rw [div_self w.ne']; exact pr2_le _ _ _)
+
+/-! ### Whole trees -/
+
+/-- Rule `(b, i, j, C, m, k)`: children of kinds `i`, `j` with lists of at most `C`, matched in `b` bits, give a
+node of kind `k`, for lists of at most `m`. -/
 abbrev Rl := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
+
+/-- Kind of a node. -/
 def kind (L : List Rl) : Shp → Option ℕ
-  | tip r => if r ≤ 512 then some 0 else none
+  | tip r => if r ≤ 128 then some 0 else none
   | join b n l r => match kind L l, kind L r with
     | some i, some j => (L.find? fun e => e.1 == b && e.2.1 == i && e.2.2.1 == j && Nat.ble l.cap e.2.2.2.1 && Nat.ble n e.2.2.2.2.1 && l.cap == r.cap).map
         fun e => e.2.2.2.2.2
     | _, _ => none
-lemma t0_get (j : ℕ) (hj : j ≤ 512) : t0.getD j 0 = S := by
-  rw [t0, List.getD_eq_getElem _ _ (by rw [List.length_replicate]; omega), List.getElem_replicate]
+
+def t0 : List ℕ := List.replicate 129 S
+lemma t0_get (j : ℕ) (hj : j ≤ 128) : t0.getD j 0 = S := by
+  rw [t0, List.getD_eq_getElem _ _ (by simp; omega), List.getElem_replicate]
 lemma t0_tb : Tb t0 := ⟨fun i hi => by
-  have : t0.length = 513 := List.length_replicate
+  have : t0.length = 129 := List.length_replicate
   rw [t0_get i (by omega), t0_get (i + 1) (by omega)], t0_get 0 (by omega)⟩
+
 section
-variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] {π : V → N} {res : ∀ b, N → Fin (bins b)}
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] {π : V → N} {res : ∀ b, N → Fin (2 ^ b)}
+
+/-- A rule is right for the tables `F`. -/
 def Ok (z : ℝ) (F : ℕ → List ℕ) (e : Rl) : Prop := (e.2.2.2.1 < (F e.2.1).length ∧ e.2.2.2.1 < (F e.2.2.1).length) ∧ e.2.2.2.2.1 < (F e.2.2.2.2.2).length ∧
-  ∀ T < (F e.2.2.2.2.2).length, rhsM (2 * e.2.2.2.1) e.1 (cost z (F e.2.1) (F e.2.2.1)) T ≤ ((F e.2.2.2.2.2).getD T 0 : ℝ) / S
+  ∀ T < (F e.2.2.2.2.2).length, rhs (2 * e.2.2.2.1) e.1 (cost z (F e.2.1) (F e.2.2.1)) T ≤ ((F e.2.2.2.2.2).getD T 0 : ℝ) / S
+
 theorem kind_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (F : ℕ → List ℕ) (F0 : F 0 = t0) (hF : ∀ k, Mon (F k)) (L : List Rl)
     (hL : ∀ e ∈ L, Ok z F e) : ∀ (s : Shp) (k : ℕ), BalAt π res s → kind L s = some k → Bd π res z s (F k)
   | tip r, k, _, h => by
@@ -214,9 +248,11 @@ theorem kind_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (F : ℕ → List ℕ) (F0
       rw [← p1]
       exact a4 T (lt_of_le_of_lt (hT.trans (Nat.le_of_ble_eq_true p5)) a3)
     · simp at h
+
+/-- Moment of a whole search. -/
 theorem root_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) {zn : ℕ} (hzn : z * S ≤ zn) (F : ℕ → List ℕ) (F0 : F 0 = t0) (hF : ∀ k, Tb (F k) ∨ F k = []) (L : List Rl)
     (hL : ∀ e ∈ L, Ok z F e) {b n C R i j : ℕ} {l r : Shp} (hb : BalAt π res (join b n l r)) (hl : kind L l = some i) (hr : kind L r = some j)
-    (hc : l.cap = r.cap) (hC : l.cap ≤ C) (h : rtM zn b C (F i) (F j) R = true) : Mo π res z (join b n l r) 1 ≤ R / S := by
+    (hc : l.cap = r.cap) (hC : l.cap ≤ C) (h : rt zn b C (F i) (F j) R = true) : Mo π res z (join b n l r) 1 ≤ R / S := by
   have hM : ∀ k, Mon (F k) := fun k => by
     rcases hF k with h | h
     · exact h.1
@@ -226,8 +262,10 @@ theorem root_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) {zn : ℕ} (hzn : z * S �
     · exact h
     · rw [h] at hk; simp at hk
   have h' := h
-  simp only [rtM, Bool.and_eq_true] at h'
-  obtain ⟨⟨a1, a2⟩, a3⟩ := rtM_ok hz hzn (ne i (Nat.le_of_ble_eq_true h'.1.1.1)) (ne j (Nat.le_of_ble_eq_true h'.1.1.2)) h
+  simp only [rt, Bool.and_eq_true] at h'
+  obtain ⟨⟨a1, a2⟩, a3⟩ := rt_ok hz hzn (ne i (Nat.le_of_ble_eq_true h'.1.1.1)) (ne j (Nat.le_of_ble_eq_true h'.1.1.2)) h
   exact (join_rhs hz (hM i) (hM j) a1 a2 b n 1 l r hb.1 hc hC (kind_ok hz F F0 hM L hL l i hb.2.1 hl) (kind_ok hz F F0 hM L hL r j hb.2.2 hr)).trans a3
+
 end
+
 end ShrincsGolfCandidate.Match.Cost

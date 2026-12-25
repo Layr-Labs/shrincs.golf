@@ -1,8 +1,24 @@
 import ShrincsGolfCandidate.S2795.RedCircuitEval
 import ShrincsGolfCandidate.Match.CodeWBase
-set_option debug.skipKernelTC true
+
+/-!
+# The circuit is the scheme: few-time layer (`RedCircuitFts.lean`)
+
+`eval_ftsSignM`: under a hash that agrees with the circuit values `v`, `ftsSignM` returns the circuit's top pair, guard value, edges and
+siblings of the target's path.
+
+The last part states the bounds on digits, leaves and owners for the weighted code of 2,760 (`CodeW.Choice`). Its namespace is `S2769`, so that
+in every `S2769.*` file these names come before `open ShrincsGolfCandidate.S2795.Red (digit_le ...)`.
+So inside `namespace ShrincsGolfCandidate.S2769` (or below it) the bare names (`digit_le`, `leaf_lt`, `owner_lt_nOwners`, `cap_pos`, ...)
+are the `CodeW` ones of this file; elsewhere they are those of `S2795.Red`.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Red
+
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
+
+/-! ### Digits and owners of a choice -/
+
 theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).getD d 0 ≤ cap r d := by
   have hk : (c.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (c.wd ⟨r, hr⟩).isLt
   have e : c.digits r = (words r)[(c.wd ⟨r, hr⟩).val] := by
@@ -10,38 +26,56 @@ theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).g
   by_cases hd : d < (c.digits r).length
   · rw [e] at hd ⊢; exact (words_spec r hr _ (List.getElem_mem hk)).2.2 d hd
   · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
+
 theorem choice_leaf_lt (c : Choice) {r : Nat} (hr : r < 15) : c.leaf r < 2 ^ roundL r := by
   unfold Choice.leaf; rw [dif_pos hr]; exact (c.lf ⟨r, hr⟩).isLt
+
 theorem owner_lt_nOwners {U : Nat} (hU : 0 < U) (c : Choice) : ∀ r < 15, owner U c r < nOwners U r
   | 0, _ => Nat.mod_lt _ hU
   | r + 1, hr => by
     have h := child_lt (owner_lt_nOwners hU c r (by omega)) (c.lf ⟨r, by omega⟩).isLt
     rw [owner, dif_pos (by omega : r < 15)]; exact h
+
+/-! ### Values by number -/
+
+/-- Value after `st` steps of the edge chain on node `i` of depth `d + 1`. -/
 def edgeVal (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i st : Nat) : Node :=
   if hi : i < 2 ^ (d.val + 1) ∧ st ≤ cap r.val d.val then labelNode v (edgeLabel pos r ow d ⟨i, hi.1⟩ st hi.2) else 0
+/-- Value after `st` steps of the guard chain of leaf `x`. -/
 def guardVal (v : CircuitVals) (pos : PosN) (ow x st : Nat) : Node :=
   if hi : ow < 512 ∧ x < 4 ∧ st ≤ 19 then labelNode v (guardLabel pos ⟨ow, hi.1⟩ ⟨x, hi.2.1⟩ st hi.2.2) else 0
+/-- Node `i` at height `k` of the tree over the round-0 owners. -/
 def ownerVal (v : CircuitVals) (pos : PosN) (k i : Nat) : Node :=
   if hi : k ≤ posULog pos.val - 1 ∧ i < 2 ^ (posULog pos.val - k) then labelNode v (.inr (ownerNode pos k i hi.1 hi.2)) else 0
+
+/-- Top of an owner: root (round 0) or the two chain ends. -/
 def ownerTops (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) : List Node :=
   if r.val = 0 then [ownerVal v pos 0 ow.val] else (topEdges pos r ow).map (labelNode v)
 def ownerTop (v : CircuitVals) (pos : PosN) (r : Nat) (o : Nat) : Node × Node :=
   if h : ∃ hr : r < 15, o < nOwners (posU pos.val) r then
     ((ownerTops v pos ⟨r, h.1⟩ ⟨o, h.2⟩).getD 0 0, (ownerTops v pos ⟨r, h.1⟩ ⟨o, h.2⟩).getD 1 0) else 0
+/-- Edge value that a target with leaf `lf` and digits `ds` opens at level `d`. -/
 def edgeOut (v : CircuitVals) (pos : PosN) (r : Nat) (o lf : Nat) (ds : List Nat) (d : Nat) : Node :=
   if h : ∃ hr : r < 15, o < nOwners (posU pos.val) r ∧ d < roundL r then
     edgeVal v pos ⟨r, h.1⟩ ⟨o, h.2.1⟩ ⟨d, h.2.2⟩ (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) (cap r d - ds.getD d 0) else 0
+
 theorem edgeLabel_pos (pos r ow d i) : ∀ st hst (h0 : 0 < st),
     edgeLabel pos r ow d i st hst = .inr (.bgsEdge pos r ow d i ⟨st - 1, by omega⟩)
   | _ + 1, _, _ => rfl
+
 theorem edgeVal_end (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) :
     edgeVal v pos r ow d i.val (cap r.val d.val) = labelNode v (edgeEnd pos r ow d i) := by
   unfold edgeVal; rw [dif_pos ⟨i.isLt, le_rfl⟩, edgeLabel_pos _ _ _ _ _ _ _ (cap_pos r.isLt d.isLt)]; rfl
+
 /-- The guard chain starts at position `pos` are the ones that the scheme takes from the PRF. -/
 def GuardStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (pos : PosN) : Prop := ∀ o x, v.gs ⟨pos, o, x⟩ = prfGuards h sk ⟨pos, o, x⟩
+
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
+
+/-! ### Chains -/
+
 theorem eval_edgeChain (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Nat) (hi : i < 2 ^ (d.val + 1)) :
     ∀ n st, st + n ≤ cap r.val d.val →
       evalWithAnswerFn h (ftsChainM pos.val r.val ow.val d.val i st n (edgeVal v pos r ow d i st)) = edgeVal v pos r ow d i (st + n)
@@ -54,6 +88,7 @@ theorem eval_edgeChain (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d 
       unfold edgeVal; rw [dif_pos ⟨hi, by omega⟩]; rfl
     rw [ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, e', eval_edgeChain pos r ow d i hi n (st + 1) (by omega)]
     congr 1; omega
+
 theorem eval_guardChain (pos : PosN) (ow x : Nat) (ho : ow < 512) (hx : x < 4) : ∀ n st, st + n ≤ 19 →
     evalWithAnswerFn h (ftsChainM pos.val 14 ow 2 x st n (guardVal v pos ow x st)) = guardVal v pos ow x (st + n)
   | 0, _, _ => rfl
@@ -65,8 +100,13 @@ theorem eval_guardChain (pos : PosN) (ow x : Nat) (ho : ow < 512) (hx : x < 4) :
       unfold guardVal; rw [dif_pos ⟨ho, hx, by omega⟩]; rfl
     rw [ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, e', eval_guardChain pos ow x ho hx n (st + 1) (by omega)]
     congr 1; omega
+
+/-! ### One owner -/
+
+/-- Values at the chain starts of level `d`: the leaves, or the nodes of depth `d + 1`. -/
 def edgeRow (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) : List Node :=
   (List.range (2 ^ (d.val + 1))).map fun i => edgeVal v pos r ow d i 0
+
 theorem eval_ftsNodeM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (p : Fin (2 ^ d.val)) (hr : r.val = 0 ∨ d.val ≠ 0) :
     evalWithAnswerFn h (ftsNodeM pos.val r.val ow.val d.val p.val (edgeVal v pos r ow d (2 * p.val) (cap r.val d.val))
       (edgeVal v pos r ow d (2 * p.val + 1) (cap r.val d.val))) = labelNode v (.inr (.bgsNode pos r ow d p hr)) := by
@@ -80,17 +120,20 @@ theorem eval_ftsNodeM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d :
   rw [e1, e2, ftsNodeM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, evalWithAnswerFn_pure, labelNode_site]
   change _ = (if r.val = 0 ∧ d.val = 0 then merkleNodeOf 0 else chainNodeOf) _
   split_ifs <;> rfl
+
 omit ha in
 theorem edgeVal_node (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Nat) (hd : d + 1 < roundL r.val) (p : Fin (2 ^ (d + 1))) :
     edgeVal v pos r ow ⟨d, by omega⟩ p.val 0 = labelNode v (.inr (.bgsNode pos r ow ⟨d + 1, hd⟩ p (.inr (Nat.succ_ne_zero _)))) := by
   unfold edgeVal
   rw [dif_pos ⟨p.isLt, Nat.zero_le _⟩]
   unfold edgeLabel; rw [dif_neg (by change ¬ d + 1 = roundL r.val; omega)]
+
 omit ha in
 theorem sib_lt {L d lf : Nat} (hd : d < L) (hlf : lf < 2 ^ L) : lf / 2 ^ (L - 1 - d) ^^^ 1 < 2 ^ (d + 1) := by
   have h1 : lf / 2 ^ (L - 1 - d) < 2 ^ (d + 1) := by
     apply Nat.div_lt_of_lt_mul; rw [← pow_add]; rwa [show L - 1 - d + (d + 1) = L by omega]
   rw [pow_succ'] at h1 ⊢; exact xor_one_lt h1
+
 omit ha in
 theorem ftsClimbM_succ (pos r ow lf : Nat) (ds : List Nat) (d : Nat) (cur : List Node) : ftsClimbM pos r ow lf ds (d + 1) cur =
     (seqM (fun j => ftsChainSaveM pos r ow d j (ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0 >>= fun ch =>
@@ -98,6 +141,7 @@ theorem ftsClimbM_succ (pos r ow lf : Nat) (ds : List Nat) (d : Nat) (cur : List
         else seqM (fun p => ftsNodeM pos r ow d p ((ch.map Prod.fst).getD (2 * p) 0) ((ch.map Prod.fst).getD (2 * p + 1) 0)) (2 ^ d) 0) >>= fun nxt =>
       ftsClimbM pos r ow lf ds d nxt >>= fun t => pure (t.1, t.2 ++ [(ch.getD (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) 0).2])) := by
   rw [ftsClimbM]; congr 1; funext ch; dsimp only; split_ifs <;> rfl
+
 omit ha in
 theorem halves_getD (f : Nat → BitVec 256) {x : Nat} (hx : x < 4) : [(f 0).extractLsb' 0 128, (f 0).extractLsb' 128 128, (f 1).extractLsb' 0 128,
     (f 1).extractLsb' 128 128].getD x 0 = (f (x / 2)).extractLsb' (128 * (x % 2)) 128 := by
@@ -108,6 +152,8 @@ theorem halves_getD (f : Nat → BitVec 256) {x : Nat} (hx : x < 4) : [(f 0).ext
   · rfl
   · rfl
   · omega
+
+/-- All chains of level `d`: ends and opened values. -/
 theorem eval_edgeRow (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (e : Nat) (he : e ≤ cap r.val d.val) :
     evalWithAnswerFn h (seqM (fun j => ftsChainSaveM pos.val r.val ow.val d.val j e ((edgeRow v pos r ow d).getD j 0)) (2 ^ (d.val + 1)) 0) =
       (List.range (2 ^ (d.val + 1))).map fun j => (edgeVal v pos r ow d j (cap r.val d.val), edgeVal v pos r ow d j (cap r.val d.val - e)) := by
@@ -120,6 +166,7 @@ theorem eval_edgeRow (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : 
   rw [Nat.sub_add_cancel he] at e2
   unfold edgeRow
   rw [getD_map_range _ _ hj, ftsChainSaveM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_pure]
+
 theorem eval_ftsClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (lf : Nat) (ds : List Nat) (hlf : lf < 2 ^ roundL r.val)
     (hds : ∀ d, ds.getD d 0 ≤ cap r.val d) : ∀ d (hd : d < roundL r.val),
       evalWithAnswerFn h (ftsClimbM pos.val r.val ow.val lf ds (d + 1) (edgeRow v pos r ow ⟨d, hd⟩)) =
@@ -191,13 +238,18 @@ theorem eval_ftsClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (lf
     rw [List.range_succ (n := d + 1), List.map_append]
     change _ ++ [_] = _ ++ [_]
     rw [hout, getD_map_range _ _ hs]
+
+/-! ### Leaves of an owner -/
+
 omit ha in
 theorem ownerTop_eq (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (h0 : r.val ≠ 0) :
     ownerTop v pos r.val ow.val = (labelNode v (edgeEnd pos r ow ⟨0, roundL_pos _⟩ ⟨0, Nat.two_pos⟩), labelNode v (edgeEnd pos r ow ⟨0, roundL_pos _⟩ ⟨1, Nat.one_lt_two⟩)) := by
   unfold ownerTop; rw [dif_pos ⟨r.isLt, ow.isLt⟩]; unfold ownerTops; rw [if_neg h0]; rfl
+
 omit ha in
 theorem ownerTop_zero (pos : PosN) {o : Nat} (ho : o < posU pos.val) : (ownerTop v pos 0 o).1 = ownerVal v pos 0 o := by
   unfold ownerTop; rw [dif_pos ⟨by decide, ho⟩]; unfold ownerTops; rw [if_pos rfl]; rfl
+
 theorem eval_ftsLeavesM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (tops : List (Node × Node)) (e : Nat)
     (hg : GuardStarts h sk v pos) (he : r.val = 14 → e ≤ 19)
     (ht : r.val < 14 → tops = (List.range (nOwners (posU pos.val) (r.val + 1))).map (ownerTop v pos (r.val + 1))) :
@@ -244,6 +296,8 @@ theorem eval_ftsLeavesM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN
       unfold edgeLabel; rw [dif_pos (Nat.sub_add_cancel hL), dif_neg h14]; rfl
     dsimp only
     rw [ht (by omega), getD_map_range _ _ hc, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e1, evalWithAnswerFn_pure, e2, if_neg h14]
+
+/-- One owner: its top, the opened guard value (last round) and the opened edges. -/
 theorem eval_ftsOwnerM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (tops : List (Node × Node)) (lf : Nat) (ds : List Nat)
     (hg : GuardStarts h sk v pos) (hlf : lf < 2 ^ roundL r.val) (hds : ∀ d, ds.getD d 0 ≤ cap r.val d)
     (ht : r.val < 14 → tops = (List.range (nOwners (posU pos.val) (r.val + 1))).map (ownerTop v pos (r.val + 1))) :
@@ -263,6 +317,9 @@ theorem eval_ftsOwnerM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN 
   have e : ownerTop v pos r.val ow.val = ((ownerTops v pos r ow).getD 0 0, (ownerTops v pos r ow).getD 1 0) := by
     unfold ownerTop; rw [dif_pos ⟨r.isLt, ow.isLt⟩]
   rw [e]
+
+/-! ### All rounds -/
+
 theorem eval_ftsRoundsM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h sk v (posFin gd.pos)) : ∀ n ≤ 15, ∀ tops : List (Node × Node),
     (n < 15 → tops = (List.range (nOwners gd.pos.U n)).map (ownerTop v (posFin gd.pos) n)) → 0 < n →
     evalWithAnswerFn h (ftsRoundsM sk gd n tops) = ((List.range gd.pos.U).map (ownerTop v (posFin gd.pos) 0),
@@ -300,7 +357,11 @@ theorem eval_ftsRoundsM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h 
       by_cases h14 : r = 14
       · subst h14; rfl
       · dsimp only; rw [if_neg h14, if_neg (by omega), if_neg (by omega)]
+
+/-! ### Tree over the round-0 owners -/
+
 def ownerRow (v : CircuitVals) (pos : PosN) (k : Nat) : List Node := (List.range (2 ^ (posULog pos.val - k))).map (ownerVal v pos k)
+
 theorem eval_ftsTreeM (pos : PosN) : ∀ n k idx, k + n ≤ posULog pos.val - 1 → idx < 2 ^ (posULog pos.val - k) →
     evalWithAnswerFn h (ftsTreeM pos.val n k idx (ownerRow v pos k)) =
       (ownerRow v pos (k + n), (List.range (n + 1)).map fun j => ownerVal v pos (k + j) (idx / 2 ^ j ^^^ 1)) := by
@@ -338,11 +399,14 @@ theorem eval_ftsTreeM (pos : PosN) : ∀ n k idx, k + n ≤ posULog pos.val - 1 
     · refine List.map_congr_left fun j _ => ?_
       simp only [Function.comp, Nat.div_div_eq_div_mul, pow_succ']
       congr 1; omega
+
 omit ha in
 theorem ownerRow_zero (pos : PosN) : ((List.range (posU pos.val)).map (ownerTop v pos 0)).map Prod.fst = ownerRow v pos 0 := by
   unfold ownerRow
   rw [List.map_map, Nat.sub_zero]
   exact List.map_congr_left fun o ho => ownerTop_zero pos (List.mem_range.1 ho)
+
+/-- Tree part of the few-time signer. -/
 theorem eval_ftsTree_top (pos : PosN) (o : Nat) (ho : o < posU pos.val) :
     evalWithAnswerFn h (ftsTreeM pos.val (posULog pos.val - 1) 0 o (ownerRow v pos 0) >>= fun t => pure ((t.1.getD 0 0, t.1.getD 1 0), t.2)) =
       ((ownerVal v pos (posULog pos.val - 1) 0, ownerVal v pos (posULog pos.val - 1) 1),
@@ -354,6 +418,8 @@ theorem eval_ftsTree_top (pos : PosN) (o : Nat) (ho : o < posU pos.val) :
     rw [getD_map_range _ _ (by rw [show posULog pos.val - (posULog pos.val - 1) = 1 by omega]; exact hi)]
   rw [evalWithAnswerFn_bind, eval_ftsTreeM ha pos (posULog pos.val - 1) 0 o (by omega) ho, evalWithAnswerFn_pure]
   simp only [Nat.zero_add, e2 0 (by decide), e2 1 (by decide), Nat.sub_add_cancel (show 1 ≤ posULog pos.val by omega)]
+
+/-- **The few-time signer returns the circuit's values**: top pair, guard value, edges, siblings. -/
 theorem eval_ftsSignM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h sk v (posFin gd.pos)) :
     evalWithAnswerFn h (ftsSignM sk gd) =
       ((ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 0, ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 1),
@@ -374,10 +440,21 @@ theorem eval_ftsSignM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h sk
   obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hT
   rw [hs, evalWithAnswerFn_bind, hR, if_pos rfl, hrow, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   exact Prod.ext h1 (Prod.ext rfl (Prod.ext rfl h2))
+
 end
+
 end ShrincsGolfCandidate.S2795.Red
+
+/-! ## The weighted code of 2,760 (`CodeW.Choice`): digits, leaves and owners
+
+Copies of the lemmas of `RedCircuit.lean` and of the first section above for the constants of `CodeWBase.lean`. Only the caps of the words
+matter, so the repeated words of `CodeW.words` change nothing. -/
+
 namespace ShrincsGolfCandidate.S2769
+
 open ShrincsGolfCandidate.CodeW
+
+/-- The child of an owner is an owner. -/
 theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) : child r o x < nOwners U (r + 1) := by
   have h512 : child r o x < 512 := Nat.mod_lt _ (by decide)
   rcases Nat.eq_zero_or_pos r with rfl | hr
@@ -387,25 +464,15 @@ theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) 
     change child 0 o x < min (16 * U) 512
     omega
   · unfold nOwners; rw [if_neg (by omega), if_neg (by omega)]; exact h512
+
 theorem roundL_pos (r : Nat) : 0 < roundL r := by unfold roundL; split_ifs <;> decide
 theorem cap_bounds : ∀ r < 15, ∀ d < roundL r, 0 < cap r d ∧ cap r d ≤ 14 := by decide
 theorem cap_pos {r d : Nat} (hr : r < 15) (hd : d < roundL r) : 0 < cap r d := (cap_bounds r hr d hd).1
 theorem cap_le {r d : Nat} (hr : r < 15) (hd : d < roundL r) : cap r d ≤ 14 := (cap_bounds r hr d hd).2
 theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> decide
-theorem cap_guard : cap 14 2 = 17 := by decide
-theorem digitAt_le (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
-    c.digitAt U r d ≤ capAt U (owner U c r) r d := by
-  have book := wordsAt_ok U (owner U c r) r hr
-  have hk : (c.wd ⟨r, hr⟩).val < (wordsAt U (owner U c r) r).length := by
-    rw [book.1]; exact (c.wd ⟨r,hr⟩).isLt
-  simp only [Choice.digitAt, Choice.digitsAt, dif_pos hr, digitsAt,
-    List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
-  generalize he : (wordsAt U (owner U c r) r)[(c.wd ⟨r,hr⟩).val] = w
-  have hw := book.2 _ (List.getElem_mem hk)
-  rw [he] at hw
-  by_cases hd : d < w.length
-  · simpa only [capAt, List.getD_eq_getElem?_getD] using hw.2.2 d hd
-  · rw [List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
+/-- Length of a guard chain. -/
+theorem cap_guard : cap 14 2 = 19 := by decide
+
 theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).getD d 0 ≤ cap r d := by
   have hk : (c.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (c.wd ⟨r, hr⟩).isLt
   have e : c.digits r = (words r)[(c.wd ⟨r, hr⟩).val] := by
@@ -413,11 +480,14 @@ theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).g
   by_cases hd : d < (c.digits r).length
   · rw [e] at hd ⊢; exact (words_spec r hr _ (List.getElem_mem hk)).2.2 d hd
   · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
+
 theorem choice_leaf_lt (c : Choice) {r : Nat} (hr : r < 15) : c.leaf r < 2 ^ roundL r := by
   unfold Choice.leaf; rw [dif_pos hr]; exact (c.lf ⟨r, hr⟩).isLt
+
 theorem owner_lt_nOwners {U : Nat} (hU : 0 < U) (c : Choice) : ∀ r < 15, owner U c r < nOwners U r
   | 0, _ => Nat.mod_lt _ hU
   | r + 1, hr => by
     have h := child_lt (owner_lt_nOwners hU c r (by omega)) (c.lf ⟨r, by omega⟩).isLt
     rw [owner, dif_pos (by omega : r < 15)]; exact h
+
 end ShrincsGolfCandidate.S2769

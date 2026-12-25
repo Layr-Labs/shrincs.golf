@@ -1,12 +1,13 @@
 import ShrincsGolfCandidate.S2795.PairKGen
 import ShrincsGolfCandidate.S2795.PairKT
-set_option debug.skipKernelTC true
 set_option Elab.async false
+/-! # Local table of round 2, one leaf (`PairKLk.lean`) -/
 namespace P512K
 open P512G
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 open Lean in
+/-- A list (of lists ...) of numbers as a literal, evaluated by the kernel. -/
 partial def nfL (env : Environment) (e : Expr) : Elab.Term.TermElabM Expr := do
   let .ok e := Kernel.whnf env {} e | throwError "kernel"
   match e with

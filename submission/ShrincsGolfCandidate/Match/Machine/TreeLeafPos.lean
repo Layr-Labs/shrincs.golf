@@ -1,15 +1,21 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBlocks
-set_option debug.skipKernelTC true
+
+/-! # Lane T1: the straight-line part of `leaf_pos` -/
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolfCandidate.S2795.Machine.TreeT
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs
+
 set_option maxRecDepth 8000
+
 def lpA : List (BitVec 32) := (CODE_leaf_pos.drop 0).take 6
 shrincs_block lpASym := symRun {} lpA 0x1000#64 30
+
 theorem leafPos_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_leaf_pos) (s : MachineState) (hpc : s.pc = b) (l lf : Nat)
     (hl : l < 4) (hlf : lf < htN l) (ha0 : s.getReg .x10 = BitVec.ofNat 64 lf) (ha1 : s.getReg .x11 = BitVec.ofNat 64 (htDeep l)) :
     ∃ t, Steps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (leafIdx l lf) ∧ t.getReg .x11 = BitVec.ofNat 64 (shallow l lf) ∧
@@ -46,4 +52,5 @@ theorem leafPos_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_leaf_p
   · rw [MachineState.getReg_setPC]
     exact SymState.regsPreserved (clob := [.x5, .x10, .x11]) rfl s _ r hr
   · rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil rfl s _ a
+
 end ShrincsGolfCandidate.S2769.Machine

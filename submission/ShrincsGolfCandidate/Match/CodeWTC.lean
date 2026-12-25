@@ -2,32 +2,58 @@ import ShrincsGolfCandidate.S2795.PairLastReal
 import ShrincsGolfCandidate.Match.CodeWBase
 import ShrincsGolfCandidate.Match.CodeWTA
 import ShrincsGolfCandidate.S2795.PairLastNum
-set_option debug.skipKernelTC true
 set_option Elab.async false
+/-! # Weighted middle code: last round, different leaves (`CodeWTC.lean`). Only what depends on the code; the rest is used from `S2795`. -/
+/-! ### `S2795/PairDef.lean` -/
 section
+/-!
+# Two parted targets in one middle round: definitions shared by the model proof and the kernel program (`Def.lean`)
+
+`I` indexes the `q` signatures. State of a target: `a` signatures with its owner, `b` more in its group, `h` more with its last leaf.
+-/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open Finset
+
 section
 attribute [local instance 10] Classical.propDecidable
+
 variable {I : Type} [Fintype I] [DecidableEq I]
+
+/-- One middle round for two targets with different owners: mean over the signatures and over the leaf of `t`, sum over the leaf of `t'`.
+`Φ` is the value of the later rounds. -/
 noncomputable def pairRound (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I → Owner) (t t' : Owner) : ℚ :=
   umean (I → Leaf) fun r => umean (I → Wd) fun v => umean Leaf fun l => ∑ m : Leaf,
     frc p t l r v * frc p t' m r v * Φ (fun i => shift (p i) (r i)) (shift t l) (shift t' m)
+
+/-- Local law of one target: `x` hits at its leaf. -/
 def K1OK (q : ℕ) (K1 : ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Leaf) (x : ℕ), Fintype.card Z ≤ q → x ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v => if (univ.filter fun i => r i = l).card = x then frZ M l r v else 0) ≤
       K1 M.card (Fintype.card Z - M.card) x
+
+/-- Local law of one target at `l`: `x` hits at `l` and `y` hits at another leaf `m`, which parts from `l` at level `d`. -/
 def KDOK (q : ℕ) (KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Leaf) (x y : ℕ), l ≠ m → Fintype.card Z ≤ q → x + y ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v =>
       if (univ.filter fun i => r i = l).card = x ∧ (univ.filter fun i => r i = m).card = y then frZ M l r v else 0) ≤
       KD (dvl l m) M.card (Fintype.card Z - M.card) x y
+
+/-! ### One-target sums -/
+
 end
 end PWS
 end
+
+/-! ### `S2795/PairLastDef.lean` -/
 section
+/-!
+# The last round of the few-time layer: 4 leaves, code (9,14,19)/20 with the guard (`LDef.lean`)
+
+`cL p t h` is the share of the last round's targets (4 leaves, 143 words) at owner `t` that the signatures with owner `t` cover. `LReal.lean` links it to
+`coveredLast` of `Cover.lean`. All owner loads are read from three maxima (`U`): a word is covered exactly if each digit is below its maximum (`meet_iff`).
+-/
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mean_prod mean_two mom mom_split mom_succ nQ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -35,37 +61,54 @@ open PWS
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum)
 open ShrincsGolfCandidate.CodeW (agr digitsOf cap words words_spec words_length)
 open Finset
+
 abbrev SigL := Fin 4 × Fin 255
+/-- Digit `d` of word `k`. -/
 def dg (k : Fin 255) (d : ℕ) : ℕ := (digitsOf 14 k.val).getD d 0
+/-- Signature `y` with the target's owner gives what target `x` needs at level `d` (2 is the guard): `meets` or `leafSent` of `Cover.lean`. -/
 def meetL (d : ℕ) (x y : SigL) : Prop :=
   (agr 2 d x.1.val y.1.val ∧ (¬ agr 2 (d + 1) x.1.val y.1.val ∨ dg x.2 d ≤ dg y.2 d)) ∨ d = 2 ∧ dg x.2 2 = 0 ∧ agr 2 1 x.1.val y.1.val ∧ dg y.2 1 = ShrincsGolfCandidate.CodeW.cap 14 1
+
 variable {I : Type} [Fintype I] [DecidableEq I]
 section
 attribute [local instance 10] Classical.propDecidable
+/-- **The last-round value**: covered share at owner `t`; `p` are the owners of the signatures, `h` their last leaves and words. -/
 noncomputable def cL (p : I → Owner) (t : Owner) (h : I → SigL) : ℚ := umean SigL fun x => if ∀ d < 3, ∃ i, p i = t ∧ meetL d x (h i) then 1 else 0
 end
+/-- **`Φ` after the middle rounds** (`midV cL 0` of `R0Chain.lean`). -/
 noncomputable def lastP (p : I → Owner) (t t' : Owner) : ℚ := umean (I → SigL) fun h => cL p t h * cL p t' h
-theorem dg_spec (k : Fin 255) : dg k 0 ≤ 9 ∧ dg k 1 ≤ 12 ∧ dg k 2 ≤ 17 ∧ dg k 0 + dg k 1 + dg k 2 = 17 := by
+
+/-! ### Words -/
+theorem dg_spec (k : Fin 255) : dg k 0 ≤ 9 ∧ dg k 1 ≤ 14 ∧ dg k 2 ≤ 19 ∧ dg k 0 + dg k 1 + dg k 2 = 20 := by
   revert k; unfold dg; decide +kernel
+
+/-- Words with digits below `a`, `b`, `c`. -/
 def nQ (a b c : ℕ) : ℕ := ∑ k : Fin 255, if dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c then 1 else 0
+
+/-- Largest level-0 digit plus one that `y` gives to targets at leaf `l`; same for level 1 and the guard. -/
 def u0 (l : Fin 4) (y : SigL) : ℕ := if l.val / 2 = y.1.val / 2 then dg y.2 0 + 1 else 10
-def u1 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 1 + 1 else if l.val / 2 = y.1.val / 2 then 13 else 0
-def u2 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 2 + 1 else if l.val / 2 = y.1.val / 2 ∧ dg y.2 1 = 12 then 1 else 0
+def u1 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 1 + 1 else if l.val / 2 = y.1.val / 2 then 15 else 0
+def u2 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 2 + 1 else if l.val / 2 = y.1.val / 2 ∧ dg y.2 1 = 14 then 1 else 0
+
 theorem meet_iff (l : Fin 4) (k : Fin 255) (y : SigL) : (meetL 0 (l, k) y ↔ dg k 0 < u0 l y) ∧ (meetL 1 (l, k) y ↔ dg k 1 < u1 l y) ∧ (meetL 2 (l, k) y ↔ dg k 2 < u2 l y) := by
   obtain ⟨m, v⟩ := y
   obtain ⟨a1, a2, a3, a4⟩ := dg_spec k
   obtain ⟨b1, b2, b3, b4⟩ := dg_spec v
   have hl := l.isLt
   have hm := m.isLt
-  have c : ShrincsGolfCandidate.CodeW.cap 14 1 = 12 := by decide
+  have c : ShrincsGolfCandidate.CodeW.cap 14 1 = 14 := by decide
   unfold meetL agr u0 u1 u2
   simp only [c, Fin.ext_iff]
   norm_num
   refine ⟨?_, ?_, ?_⟩ <;> split_ifs <;> omega
+
+/-- The three maxima over the signatures `M`. -/
 def U0 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u0 l (h i)
 def U1 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u1 l (h i)
 def U2 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u2 l (h i)
+/-- Covered words at leaf `l`. -/
 def nU (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := nQ (U0 M h l) (U1 M h l) (U2 M h l)
+
 theorem cL_eq (p : I → Owner) (t : Owner) (h : I → SigL) : cL p t h = (∑ l, (nU (clA p t) h l : ℚ)) / 1020 := by
   have e : ∀ l k, (∀ d < 3, ∃ i, p i = t ∧ meetL d (l, k) (h i)) ↔ dg k 0 < U0 (clA p t) h l ∧ dg k 1 < U1 (clA p t) h l ∧ dg k 2 < U2 (clA p t) h l := fun l k => by
     unfold U0 U1 U2
@@ -82,7 +125,14 @@ theorem cL_eq (p : I → Owner) (t : Owner) (h : I → SigL) : cL p t h = (∑ l
   norm_num
 end PWL
 end
+
+/-! ### `S2795/PairLastLaw.lean` -/
 section
+/-!
+# Moments of the last round as signed sums of powers (`LLaw.lean`)
+
+A function of the maxima is a signed sum of "every signature is at most `(a, b, c)`" (`tel3`); the mean of such an event is a power (`mean_all`).
+-/
 set_option linter.unusedSectionVars false
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
@@ -90,6 +140,10 @@ open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_e
 open PWS
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum)
 open Finset
+
+/-! ### Signed sums -/
+
+/-! ### Means -/
 variable {I : Type} [Fintype I] [DecidableEq I]
 theorem mean_prod (φ : I → SigL → ℚ) : umean (I → SigL) (fun h => ∏ i, φ i (h i)) = ∏ i, umean SigL (φ i) := by
   unfold umean
@@ -126,21 +180,27 @@ theorem mean_two {M M' : Finset I} (d : Disjoint M M') (Q Q' : SigL → Prop) [D
       · simp only [a, b, if_false, one_mul]; exact umean_const _ _
   simp only [this]
   rw [prod_mul_distrib, prod_ite_mem, univ_inter, prod_const, prod_ite_mem, univ_inter, prod_const]
+
+/-! ### Counts of signatures -/
 theorem u0_le (l y) : u0 l y ≤ 10 := by unfold u0; have := dg_spec y.2; split_ifs <;> omega
-theorem u1_le (l y) : u1 l y ≤ 13 := by unfold u1; have := dg_spec y.2; split_ifs <;> omega
+theorem u1_le (l y) : u1 l y ≤ 15 := by unfold u1; have := dg_spec y.2; split_ifs <;> omega
 theorem u2_le (l y) : u2 l y ≤ 20 := by unfold u2; have := dg_spec y.2; split_ifs <;> omega
 theorem nQ_c0 (a b : ℕ) : nQ a b 0 = 0 := by unfold nQ; simp
-theorem nQ_full : nQ 10 13 20 = 255 := by
+theorem nQ_full : nQ 10 15 20 = 255 := by
   unfold nQ; rw [sum_congr rfl fun k _ => if_pos (by have := dg_spec k; omega)]; simp
+
+/-- Sum over the words of a condition that says: digits below `a`, `b`, `c`, if `G`. -/
 theorem sum_if {G : Prop} [Decidable G] {a b c : ℕ} {Q : Fin 255 → Prop} [DecidablePred Q] (h : ∀ k, Q k ↔ G ∧ dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c) :
     (∑ k, if Q k then 1 else 0) = if G then nQ a b c else 0 := by
   simp only [h]; by_cases g : G <;> simp [g, nQ]
-def cA (a b c : ℕ) : ℕ := nQ a b c + (if 13 ≤ b then nQ a (if c = 0 then 12 else 13) 20 else 0) + if 10 ≤ a then 510 else 0
+
+/-- Signatures with all three coordinates at most `(a, b, c)`. -/
+def cA (a b c : ℕ) : ℕ := nQ a b c + (if 15 ≤ b then nQ a (if c = 0 then 14 else 15) 20 else 0) + if 10 ≤ a then 510 else 0
 theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y ≤ b ∧ u2 l y ≤ c) = cA a b c := by
   have own : ∀ l : Fin 4, (∑ k, if u0 l (l, k) ≤ a ∧ u1 l (l, k) ≤ b ∧ u2 l (l, k) ≤ c then 1 else 0) = nQ a b c := fun l =>
     (sum_if (G := True) (a := a) (b := b) (c := c) fun k => by simp [u0, u1, u2]).trans (if_pos trivial)
   have sib : ∀ l m : Fin 4, l ≠ m → l.val / 2 = m.val / 2 → (∑ k, if u0 l (m, k) ≤ a ∧ u1 l (m, k) ≤ b ∧ u2 l (m, k) ≤ c then 1 else 0) =
-      if 13 ≤ b then nQ a (if c = 0 then 12 else 13) 20 else 0 := fun l m h1 h2 => sum_if fun k => by
+      if 15 ≤ b then nQ a (if c = 0 then 14 else 15) 20 else 0 := fun l m h1 h2 => sum_if fun k => by
     have := dg_spec k
     simp only [u0, u1, u2, h1, h2, if_true, if_false, true_and]
     split_ifs <;> omega
@@ -156,14 +216,16 @@ theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y 
   · rw [own, sib 1 0 (by decide) (by decide), far 1 2 (by decide), far 1 3 (by decide)]; split_ifs <;> omega
   · rw [own, sib 2 3 (by decide) (by decide), far 2 0 (by decide), far 2 1 (by decide)]; split_ifs <;> omega
   · rw [own, sib 3 2 (by decide) (by decide), far 3 0 (by decide), far 3 1 (by decide)]; split_ifs <;> omega
-def cS (a c d : ℕ) : ℕ := nQ a (if d = 0 then 12 else 13) c + nQ a (if c = 0 then 12 else 13) d + if 10 ≤ a then 510 else 0
+
+/-- Two sibling leaves. -/
+def cS (a c d : ℕ) : ℕ := nQ a (if d = 0 then 14 else 15) c + nQ a (if c = 0 then 14 else 15) d + if 10 ≤ a then 510 else 0
 theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y ≤ c ∧ u2 (sb l) y ≤ d) = cS a c d := by
-  have own : ∀ l m : Fin 4, l ≠ m → m.val / 2 = l.val / 2 → ∀ c d, (∑ k, if u0 l (l, k) ≤ a ∧ u2 l (l, k) ≤ c ∧ u2 m (l, k) ≤ d then 1 else 0) = nQ a (if d = 0 then 12 else 13) c :=
-    fun l m h1 h2 c d => (sum_if (G := True) (a := a) (b := if d = 0 then 12 else 13) (c := c) fun k => by
+  have own : ∀ l m : Fin 4, l ≠ m → m.val / 2 = l.val / 2 → ∀ c d, (∑ k, if u0 l (l, k) ≤ a ∧ u2 l (l, k) ≤ c ∧ u2 m (l, k) ≤ d then 1 else 0) = nQ a (if d = 0 then 14 else 15) c :=
+    fun l m h1 h2 c d => (sum_if (G := True) (a := a) (b := if d = 0 then 14 else 15) (c := c) fun k => by
       have := dg_spec k
       simp only [u0, u2, h1.symm, h2, if_true, if_false, true_and]
       split_ifs <;> omega).trans (if_pos trivial)
-  have sib : ∀ l m : Fin 4, l ≠ m → l.val / 2 = m.val / 2 → (∑ k, if u0 l (m, k) ≤ a ∧ u2 l (m, k) ≤ c ∧ u2 m (m, k) ≤ d then 1 else 0) = nQ a (if c = 0 then 12 else 13) d :=
+  have sib : ∀ l m : Fin 4, l ≠ m → l.val / 2 = m.val / 2 → (∑ k, if u0 l (m, k) ≤ a ∧ u2 l (m, k) ≤ c ∧ u2 m (m, k) ≤ d then 1 else 0) = nQ a (if c = 0 then 14 else 15) d :=
     fun l m h1 h2 => by
       rw [← own m l h1.symm h2 d c]
       refine sum_congr rfl fun k _ => ?_
@@ -183,7 +245,9 @@ theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y 
   · rw [show sb 1 = 0 from rfl, own 1 0 (by decide) (by decide), sib 1 0 (by decide) (by decide), far 1 0 2 (by decide) (by decide), far 1 0 3 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 2 = 3 from rfl, own 2 3 (by decide) (by decide), sib 2 3 (by decide) (by decide), far 2 3 0 (by decide) (by decide), far 2 3 1 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 3 = 2 from rfl, own 3 2 (by decide) (by decide), sib 3 2 (by decide) (by decide), far 3 2 0 (by decide) (by decide), far 3 2 1 (by decide) (by decide)]; split_ifs <;> omega
-def cH (b c : ℕ) : ℕ := nQ 10 b c + if 13 ≤ b then nQ 10 (if c = 0 then 12 else 13) 20 else 0
+
+/-- Two leaves in different halves: each half counts for one of them. -/
+def cH (b c : ℕ) : ℕ := nQ 10 b c + if 15 ≤ b then nQ 10 (if c = 0 then 14 else 15) 20 else 0
 theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cnt (fun y => (u1 l y ≤ b ∧ u2 l y ≤ c) ∧ u1 m y ≤ b' ∧ u2 m y ≤ c') = cH b c + cH b' c' := by
   have z : ∀ (l n : Fin 4) k, l.val / 2 ≠ n.val / 2 → u1 l (n, k) = 0 ∧ u2 l (n, k) = 0 := fun l n k h2 => by
     have h1 : l ≠ n := fun h => h2 (by rw [h])
@@ -191,7 +255,7 @@ theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cn
   have own : ∀ (l : Fin 4) b c, (∑ k, if u1 l (l, k) ≤ b ∧ u2 l (l, k) ≤ c then 1 else 0) = nQ 10 b c := fun l b c =>
     (sum_if (G := True) (a := 10) (b := b) (c := c) fun k => by have := dg_spec k; simp [u1, u2]; omega).trans (if_pos trivial)
   have sib : ∀ (l m : Fin 4) b c, l ≠ m → l.val / 2 = m.val / 2 → (∑ k, if u1 l (m, k) ≤ b ∧ u2 l (m, k) ≤ c then 1 else 0) =
-      if 13 ≤ b then nQ 10 (if c = 0 then 12 else 13) 20 else 0 := fun l m b c h1 h2 => sum_if fun k => by
+      if 15 ≤ b then nQ 10 (if c = 0 then 14 else 15) 20 else 0 := fun l m b c h1 h2 => sum_if fun k => by
     have := dg_spec k
     simp only [u1, u2, h1, h2, if_true, if_false, true_and]
     split_ifs <;> omega
@@ -216,7 +280,10 @@ theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cn
   rw [half l m l _ _ _ _ h.symm, half l m (sb l) _ _ _ _ (by rw [e1]; exact h.symm), half' l m m _ _ _ _ h, half' l m (sb m) _ _ _ _ (by rw [e2]; exact h), pr, pr]
 end PWL
 end
+
+/-! ### `S2795/PairLastMom.lean` -/
 section
+/-! First and second moment of the last-round value for `a` signatures of one owner (`LMom.lean`). -/
 set_option linter.unusedSectionVars false
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
@@ -224,17 +291,21 @@ open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_e
 open PWS
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum umean_nonneg)
 open Finset
-def tN (a b c : ℕ) : ℕ := if a ≤ 10 ∧ b ≤ 13 ∧ c ≤ 20 then nQ a b c else 0
-def S1 : ℕ → ℚ := bx 10 13 20 (fun a b c => tN a b c) cA
-def S2 : ℕ → ℚ := bx 10 13 20 (fun a b c => (tN a b c : ℚ) ^ 2) cA
-def SS : ℕ → ℚ := bx 10 20 20 (fun a c d => (tN a 13 c : ℚ) * tN a 13 d) cS
-def SH (a : ℕ) : ℚ := ∑ j ∈ range 14, ∑ k ∈ range 21, D2 (fun b c => (tN 10 b c : ℚ)) j k * (cH j k : ℚ) ^ a
+
+/-- `nQ`, cut off outside the box of the maxima. -/
+def tN (a b c : ℕ) : ℕ := if a ≤ 10 ∧ b ≤ 15 ∧ c ≤ 20 then nQ a b c else 0
+def S1 : ℕ → ℚ := bx 10 15 20 (fun a b c => tN a b c) cA
+def S2 : ℕ → ℚ := bx 10 15 20 (fun a b c => (tN a b c : ℚ) ^ 2) cA
+def SS : ℕ → ℚ := bx 10 20 20 (fun a c d => (tN a 15 c : ℚ) * tN a 15 d) cS
+def SH (a : ℕ) : ℚ := ∑ j ∈ range 16, ∑ k ∈ range 21, D2 (fun b c => (tN 10 b c : ℚ)) j k * (cH j k : ℚ) ^ a
 def HH (a : ℕ) : ℚ := ∑ m ∈ range (a + 1), SH m * SH (a - m) * (a.choose m : ℚ)
+
 variable {I : Type} [Fintype I] [DecidableEq I] (M : Finset I)
 theorem U0_le (h l) : U0 M h l ≤ 10 := Finset.sup_le fun _ _ => u0_le _ _
-theorem U1_le (h l) : U1 M h l ≤ 13 := Finset.sup_le fun _ _ => u1_le _ _
+theorem U1_le (h l) : U1 M h l ≤ 15 := Finset.sup_le fun _ _ => u1_le _ _
 theorem U2_le (h l) : U2 M h l ≤ 20 := Finset.sup_le fun _ _ => u2_le _ _
 theorem tN_U (h l) : tN (U0 M h l) (U1 M h l) (U2 M h l) = nU M h l := if_pos ⟨U0_le M h l, U1_le M h l, U2_le M h l⟩
+
 theorem ex3 (f : ℕ → ℕ → ℕ → ℚ) {n1 n2 n3 : ℕ} {v0 v1 v2 : SigL → ℕ} (b0 : ∀ y, v0 y ≤ n1) (b1 : ∀ y, v1 y ≤ n2) (b2 : ∀ y, v2 y ≤ n3) (h1 : ∀ y z, f (n1 + 1) y z = 0)
     (h2 : ∀ x z, f x (n2 + 1) z = 0) (h3 : ∀ x y, f x y (n3 + 1) = 0) (h : I → SigL) :
     f (M.sup fun i => v0 (h i)) (M.sup fun i => v1 (h i)) (M.sup fun i => v2 (h i)) =
@@ -249,17 +320,20 @@ theorem mean3 (f : ℕ → ℕ → ℕ → ℚ) {n1 n2 n3 : ℕ} {v0 v1 v2 : Sig
   simp only [sum_div]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
   rw [mean_all M fun y => v0 y ≤ i ∧ v1 y ≤ j ∧ v2 y ≤ k, hc, div_pow, mul_div_assoc]
+
 theorem t1 (y z : ℕ) : tN 11 y z = 0 := if_neg (by omega)
-theorem t2 (x z : ℕ) : tN x 14 z = 0 := if_neg (by omega)
+theorem t2 (x z : ℕ) : tN x 16 z = 0 := if_neg (by omega)
 theorem t3 (x y : ℕ) : tN x y 21 = 0 := if_neg (by omega)
+
 theorem mean_n (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ)) = S1 M.card / 1020 ^ M.card := by
   simp only [← tN_U]
   exact mean3 M (fun a b c => (tN a b c : ℚ)) (u0_le l) (u1_le l) (u2_le l) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t2]) (fun _ _ => by simp [t3]) (cnt_A l)
 theorem mean_sq (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ) * nU M h l) = S2 M.card / 1020 ^ M.card := by
   simp only [← tN_U, ← sq]
   exact mean3 M (fun a b c => (tN a b c : ℚ) ^ 2) (u0_le l) (u1_le l) (u2_le l) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t2]) (fun _ _ => by simp [t3]) (cnt_A l)
+
 theorem nU_z {h : I → SigL} {l : Fin 4} (e : U2 M h l = 0) : nU M h l = 0 := by unfold nU; rw [e, nQ_c0]
-theorem u_sib (l y) : u0 (sb l) y = u0 l y ∧ (u2 (sb l) y = 0 ∨ u1 l y = 13) := by
+theorem u_sib (l y) : u0 (sb l) y = u0 l y ∧ (u2 (sb l) y = 0 ∨ u1 l y = 15) := by
   obtain ⟨m, k⟩ := y
   have := dg_spec k
   have e := sb2 l
@@ -276,14 +350,15 @@ theorem u_sib (l y) : u0 (sb l) y = u0 l y ∧ (u2 (sb l) y = 0 ∨ u1 l y = 13)
     · by_cases c : l.val / 2 = m.val / 2
       · simp [a, b, c]
       · simp [a, b, c]
-theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) = (tN (U0 M h l) 13 (U2 M h l) : ℚ) * tN (U0 M h l) 13 (U2 M h (sb l)) := by
+/-- Two sibling leaves are both covered only if both have signatures below their level-1 node. -/
+theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) = (tN (U0 M h l) 15 (U2 M h l) : ℚ) * tN (U0 M h l) 15 (U2 M h (sb l)) := by
   have e0 : ∀ l, U0 M h (sb l) = U0 M h l := fun l => by unfold U0; simp only [(u_sib l _).1]
-  have e1 : ∀ l, U2 M h (sb l) ≠ 0 → U1 M h l = 13 := fun l hz => by
+  have e1 : ∀ l, U2 M h (sb l) ≠ 0 → U1 M h l = 15 := fun l hz => by
     obtain ⟨i, hi, hp⟩ := Finset.lt_sup_iff.mp (Nat.pos_of_ne_zero hz)
     refine le_antisymm (U1_le M h l) ?_
     rw [← ((u_sib l (h i)).2.resolve_left (by omega))]
     exact Finset.le_sup (f := fun i => u1 l (h i)) hi
-  have tz : ∀ a, tN a 13 0 = 0 := fun a => by unfold tN; rw [nQ_c0, ite_self]
+  have tz : ∀ a, tN a 15 0 = 0 := fun a => by unfold tN; rw [nQ_c0, ite_self]
   by_cases a : U2 M h l = 0
   · rw [nU_z M a, a, tz, Nat.cast_zero, zero_mul, zero_mul]
   by_cases b : U2 M h (sb l) = 0
@@ -294,7 +369,9 @@ theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) =
   rw [← tN_U, ← tN_U, e0, x1, x2]
 theorem mean_sib (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ) * nU M h (sb l)) = SS M.card / 1020 ^ M.card := by
   simp only [nU_sib]
-  exact mean3 M (fun a c d => (tN a 13 c : ℚ) * tN a 13 d) (u0_le l) (u2_le l) (u2_le (sb l)) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t3]) (fun _ _ => by simp [t3]) (cnt_S l)
+  exact mean3 M (fun a c d => (tN a 15 c : ℚ) * tN a 15 d) (u0_le l) (u2_le l) (u2_le (sb l)) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t3]) (fun _ _ => by simp [t3]) (cnt_S l)
+
+/-- Leaves in different halves are both covered only if both halves have signatures. -/
 theorem nU_far (h : I → SigL) {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : (nU M h l : ℚ) * nU M h m = (tN 10 (U1 M h l) (U2 M h l) : ℚ) * tN 10 (U1 M h m) (U2 M h m) := by
   have e1 : ∀ l m : Fin 4, l.val / 2 ≠ m.val / 2 → U2 M h m ≠ 0 → U0 M h l = 10 := fun l m hl hz => by
     obtain ⟨i, hi, hp⟩ := Finset.lt_sup_iff.mp (Nat.pos_of_ne_zero hz)
@@ -318,12 +395,12 @@ theorem nU_far (h : I → SigL) {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : (
   · rw [nU_z M b, b, tz, Nat.cast_zero, mul_zero, mul_zero]
   rw [← tN_U, ← tN_U, e1 l m hl b, e1 m l hl.symm a]
 theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → SigL) (fun h => (nU M h l : ℚ) * nU M h m) = HH M.card / 1020 ^ M.card := by
-  have ex : ∀ h l, (tN 10 (U1 M h l) (U2 M h l) : ℚ) = ∑ j ∈ range 14, ∑ k ∈ range 21, D2 (fun b c => (tN 10 b c : ℚ)) j k * if ∀ x ∈ M, u1 l (h x) ≤ j ∧ u2 l (h x) ≤ k then 1 else 0 :=
+  have ex : ∀ h l, (tN 10 (U1 M h l) (U2 M h l) : ℚ) = ∑ j ∈ range 16, ∑ k ∈ range 21, D2 (fun b c => (tN 10 b c : ℚ)) j k * if ∀ x ∈ M, u1 l (h x) ≤ j ∧ u2 l (h x) ≤ k then 1 else 0 :=
     fun h l => by
       rw [tel2 (fun b c => (tN 10 b c : ℚ)) (U1_le M h l) (U2_le M h l) (fun _ => by simp [t2]) (fun _ => by simp [t3])]
       unfold U1 U2
       simp only [Finset.sup_le_iff, ← forall_and]
-  have e : ∀ h, (nU M h l : ℚ) * nU M h m = ∑ j ∈ range 14, ∑ k ∈ range 21, ∑ j' ∈ range 14, ∑ k' ∈ range 21,
+  have e : ∀ h, (nU M h l : ℚ) * nU M h m = ∑ j ∈ range 16, ∑ k ∈ range 21, ∑ j' ∈ range 16, ∑ k' ∈ range 21,
       D2 (fun b c => (tN 10 b c : ℚ)) j k * D2 (fun b c => (tN 10 b c : ℚ)) j' k' *
         if ∀ x ∈ M, (u1 l (h x) ≤ j ∧ u2 l (h x) ≤ k) ∧ u1 m (h x) ≤ j' ∧ u2 m (h x) ≤ k' then 1 else 0 := fun h => by
     rw [nU_far M h hl, ex h l, ex h m, sum_mul]
@@ -347,8 +424,9 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   simp only [← mul_div_assoc, ← sum_div]
   congr 1
   generalize D2 (fun b c => (tN 10 b c : ℚ)) = D
-  have r : ∀ s, (∑ j ∈ range 14, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ s) * (∑ j ∈ range 14, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ (M.card - s)) * (M.card.choose s : ℚ) =
-      ∑ j ∈ range 14, ∑ k ∈ range 21, ∑ j' ∈ range 14, ∑ k' ∈ range 21, D j k * D j' k' * ((cH j k : ℚ) ^ s * (cH j' k' : ℚ) ^ (M.card - s) * (M.card.choose s : ℚ)) := fun s => by
+  -- both sides are sums over `s`, `j`, `k`, `j'`, `k'`
+  have r : ∀ s, (∑ j ∈ range 16, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ s) * (∑ j ∈ range 16, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ (M.card - s)) * (M.card.choose s : ℚ) =
+      ∑ j ∈ range 16, ∑ k ∈ range 21, ∑ j' ∈ range 16, ∑ k' ∈ range 21, D j k * D j' k' * ((cH j k : ℚ) ^ s * (cH j' k' : ℚ) ^ (M.card - s) * (M.card.choose s : ℚ)) := fun s => by
     rw [sum_mul, sum_mul]; refine sum_congr rfl fun j _ => ?_
     rw [sum_mul, sum_mul]; refine sum_congr rfl fun k _ => ?_
     rw [mul_sum, sum_mul]; refine sum_congr rfl fun j' _ => ?_
@@ -361,8 +439,12 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   rw [sum_comm]; refine sum_congr rfl fun k _ => ?_
   rw [sum_comm]; refine sum_congr rfl fun j' _ => ?_
   rw [sum_comm]
+
+/-- Mean covered share for `a` signatures, and its second moment. -/
 def r1 (a : ℕ) : ℚ := S1 a / (255 * 1020 ^ a)
 def r2 (a : ℕ) : ℚ := (S2 a + SS a + 2 * HH a) / (255 * 1020 * 1020 ^ a)
+
+/-- **Same owner.** -/
 theorem lastP_same (p : I → Owner) (t : Owner) : lastP p t t = r2 (sA p t) := by
   unfold lastP sA
   have e : ∀ h, cL p t h * cL p t h = (∑ l, ∑ m, (nU (clA p t) h l : ℚ) * nU (clA p t) h m) * (1 / 1020 ^ 2) := fun h => by
@@ -387,6 +469,7 @@ theorem lastP_same (p : I → Owner) (t : Owner) : lastP p t t = r2 (sA p t) := 
   push_cast
   field_simp
   ring
+
 theorem r1_eq (p : I → Owner) (t : Owner) : r1 (sA p t) = umean (I → SigL) fun h => cL p t h := by
   simp only [cL_eq, div_eq_mul_inv (∑ _, _), umean_mul_right, umean_sum, mean_n, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   unfold r1 sA
@@ -396,15 +479,16 @@ theorem r1_eq (p : I → Owner) (t : Owner) : r1 (sA p t) = umean (I → SigL) f
   ring
 theorem r1_nn (p : I → Owner) (t : Owner) : 0 ≤ r1 (sA p t) := by
   rw [r1_eq]; simp only [cL_eq]; exact umean_nonneg fun h => by positivity
+/-- **Different owners** are independent. -/
 theorem lastP_diff (p : I → Owner) {t t' : Owner} (ht : t ≠ t') : lastP p t t' = r1 (sA p t) * r1 (sA p t') := by
   have d := dA p ht
   have q : ∀ l m, umean (I → SigL) (fun h => (nU (clA p t) h l : ℚ) * nU (clA p t') h m) = S1 (sA p t) / 1020 ^ sA p t * (S1 (sA p t') / 1020 ^ sA p t') := fun l m => by
-    have ex : ∀ (M : Finset I) h l, (nU M h l : ℚ) = ∑ i ∈ range 11, ∑ j ∈ range 14, ∑ k ∈ range 21, D3 (fun a b c => (tN a b c : ℚ)) i j k *
+    have ex : ∀ (M : Finset I) h l, (nU M h l : ℚ) = ∑ i ∈ range 11, ∑ j ∈ range 16, ∑ k ∈ range 21, D3 (fun a b c => (tN a b c : ℚ)) i j k *
         if ∀ x ∈ M, u0 l (h x) ≤ i ∧ u1 l (h x) ≤ j ∧ u2 l (h x) ≤ k then 1 else 0 := fun M h l => by
       rw [← tN_U]
       exact ex3 M (fun a b c => (tN a b c : ℚ)) (u0_le l) (u1_le l) (u2_le l) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t2]) (fun _ _ => by simp [t3]) h
-    have sw : ∀ (A B : ℕ → ℕ → ℕ → ℚ), (∑ i ∈ range 11, ∑ j ∈ range 14, ∑ k ∈ range 21, A i j k) * (∑ i ∈ range 11, ∑ j ∈ range 14, ∑ k ∈ range 21, B i j k) =
-        ∑ i ∈ range 11, ∑ j ∈ range 14, ∑ k ∈ range 21, ∑ i' ∈ range 11, ∑ j' ∈ range 14, ∑ k' ∈ range 21, A i j k * B i' j' k' := fun A B => by
+    have sw : ∀ (A B : ℕ → ℕ → ℕ → ℚ), (∑ i ∈ range 11, ∑ j ∈ range 16, ∑ k ∈ range 21, A i j k) * (∑ i ∈ range 11, ∑ j ∈ range 16, ∑ k ∈ range 21, B i j k) =
+        ∑ i ∈ range 11, ∑ j ∈ range 16, ∑ k ∈ range 21, ∑ i' ∈ range 11, ∑ j' ∈ range 16, ∑ k' ∈ range 21, A i j k * B i' j' k' := fun A B => by
       simp only [sum_mul]; simp only [mul_sum]
     simp only [ex, sw, umean_sum]
     unfold S1 bx
@@ -432,7 +516,10 @@ theorem lastP_diff (p : I → Owner) {t t' : Owner} (ht : t ≠ t') : lastP p t 
   ring
 end PWL
 end
+
+/-! ### `S2795/PairD0a.lean` -/
 section
+/-! Basic steps of the program. -/
 set_option exponentiation.threshold 1000
 set_option linter.unusedVariables false
 namespace PWS
@@ -445,8 +532,18 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_sum)
 open Finset
+
+/-! ### Powers -/
+
+/-! ### Roots -/
+
+/-! ### Closed rows -/
+
+/-! ### The law with one leaf -/
+
 section
 attribute [local instance 10] Classical.propDecidable
+/-- The law with two leaves gives the law with one. -/
 theorem k1_sum {q : ℕ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h : KDOK q KD) : K1OK q fun a b x => ∑ y ∈ range (a + b - x + 1), KD 0 a b x y := by
   intro Z _ _ M l x hZ hx
   obtain ⟨m, hm, hd⟩ := far l
@@ -472,7 +569,10 @@ theorem k1_sum {q : ℕ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h :
 end
 end PWS
 end
+
+/-! ### `S2795/PairTgt.lean` -/
 section
+/-! One target: the local laws on the full signature space, the bound `alK`. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -481,23 +581,31 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
+/-- Coverage averaged over the words. -/
 noncomputable def pr (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : ℚ := umean (I → Wd) fun v => frc p t l r v
+
 theorem pr_nonneg (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : 0 ≤ pr p t l r := umean_nonneg fun _ => frZ_nonneg _ _ _ _
+
 theorem pr_eq (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) :
     pr p t l r = umean (ownM p t → Wd) fun v => frZ (ownM p t) l (fun i => r i.val) v := by
   unfold pr frc
   rw [← umean_restrict_finset (ownM p t) (A := Wd), ← umean_restrict_finset (clG p t) (A := Wd)]
+
 theorem pr_dep (p : I → Owner) (t : Owner) (l : Leaf) : Dep (clG p t) (pr p t l) := fun r r' h => by
   have : (fun i : clG p t => r i.val) = fun i => r' i.val := funext fun i => h i.val i.2
   rw [pr_eq, pr_eq, this]
+
 theorem frc_dep (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : Dep (clA p t) (frc p t l r) := fun v v' h => by
   have : (fun i : ownM p t => v i.val.val) = fun i => v' i.val.val := funext fun i => h _ (by
     have := i.2; simp only [ownM, mem_filter, mem_univ, true_and] at this; simpa [clA] using this)
   unfold frc; rw [this]
+
 theorem pr_pair (p : I → Owner) {t t' : Owner} (h : t ≠ t') (l m : Leaf) (r : I → Leaf) :
     umean (I → Wd) (fun v => frc p t l r v * frc p t' m r v) = pr p t l r * pr p t' m r := by
   refine indep (frc_dep p t l r) (frc_dep p t' m r) ?_
   rw [disjoint_left]; intro i; simp only [clA, mem_filter, mem_univ, true_and]; intro h1 h2; exact h (h1.symm.trans h2)
+
 theorem pr_K1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) (t : Owner) (l : Leaf) {x : ℕ}
     (hx : x ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x then pr p t l r else 0) ≤ K1 (sA p t) (sB p t) x := by
@@ -512,6 +620,7 @@ theorem pr_K1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → 
   split_ifs
   · rfl
   · rw [umean_const]
+
 theorem pr_KD {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {x y : ℕ} (hx : x + y ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x ∧ hc (clG p t) m r = y then pr p t l r else 0) ≤
@@ -527,12 +636,16 @@ theorem pr_KD {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
   split_ifs
   · rfl
   · rw [umean_const]
+
+/-- Group part of one target: `X` hits at `l`, weight `κ` at `m`. -/
 noncomputable def gU (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (X : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = X then pr p t l r * κ ^ hc (clG p t) m r else 0
+
 theorem gU_dep (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (X : ℕ) : Dep (clG p t) (gU p t l m κ X) := fun r r' h => by
   unfold gU; rw [hc_dep _ l r r' h, hc_dep _ m r r' h, pr_dep p t l r r' h]
 theorem gU_nonneg (p : I → Owner) (t : Owner) (l m : Leaf) {κ : ℚ} (k : 0 ≤ κ) (X : ℕ) (r : I → Leaf) : 0 ≤ gU p t l m κ X r := by
   unfold gU; have := pr_nonneg p t l r; split_ifs <;> positivity
+
 theorem gU_le {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {κ : ℚ} (k : 0 ≤ κ) {X : ℕ} (hX : X ≤ (clG p t).card) :
     umean (I → Leaf) (gU p t l m κ X) ≤ mK KD κ (dvl l m) (sA p t) (sB p t) X := by
@@ -554,6 +667,8 @@ theorem gU_le {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
   rw [card_G] at hX
   have := mem_range.mp hy
   exact mul_le_mul_of_nonneg_left (pr_KD hI hD p t h (by rw [card_G]; omega)) (by positivity)
+
+/-- **One-target bound.** `C` lies outside the last-leaf class. -/
 theorem one {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {κ : ℚ} {F : Tab} (T : TabOk q κ F) {C : Finset I} (hC : C ⊆ (clL p t)ᶜ) :
     ∑ X ∈ range ((clG p t).card + 1), ∑ J ∈ range (sH p t + 1), umean (I → Leaf) (gU p t l m κ X) * umean (I → Leaf) (gV p t l m κ J) *
@@ -587,7 +702,10 @@ theorem one {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → �
     ((umean_nonneg fun r => gU_nonneg p t l m k0 X r).trans (gU_le hI hD p t h k0 (by omega)))
 end PWS
 end
+
+/-! ### `S2795/PairTwo.lean` -/
 section
+/-! Two targets with different last leaves: the leaf pair `l ≠ m` and the merge at `l`. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -596,6 +714,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 theorem expand (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : Tab) (q n : ℕ) (r : I → Leaf) :
     pr p t l r * κ ^ hc (clL p t) m r * cap q F (hc (clG p t) l r) (hc (clL p t \ clG p t) l r) n =
       ∑ z ∈ range ((clG p t).card + 1) ×ˢ range (sH p t + 1), gU p t l m κ z.1 r * gV p t l m κ z.2 r * cap q F z.1 z.2 n := by
@@ -611,6 +730,8 @@ theorem expand (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : Tab) (
     refine absurd (mem_product.mpr ⟨mem_range.mpr ?_, mem_range.mpr ?_⟩) hn
     · have := hc_le (clG p t) l r; simp only; omega
     · have := hc_le (clL p t \ clG p t) l r; rw [card_H] at this; simp only; omega
+
+/-- **Different leaves.** -/
 theorem cross {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 ≠ t'.2.2) {l m : Leaf} (h : l ≠ m) {κ : ℚ} {F : Tab} (T : TabOk q κ F) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' m r *
@@ -690,6 +811,8 @@ theorem cross {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
                 (mul_nonneg (mul_nonneg (umean_nonneg fun r => gU_nonneg _ _ _ _ k0 _ r) (umean_nonneg fun r => gV_nonneg _ _ _ _ k0 _ r))
                   (mul_nonneg (umean_nonneg fun r => gU_nonneg _ _ _ _ k0 _ r) (umean_nonneg fun r => gV_nonneg _ _ _ _ k0 _ r)))
           _ = _ := by simp only [Tm]; ring
+
+/-- **Same leaf.** -/
 theorem same {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 ≠ t'.2.2) (l : Leaf) {f : Fam} (ok : f.Ok q) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' l r * (f.E (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -767,7 +890,10 @@ theorem same {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → �
     _ = _ := by simp only [cf]; ring
 end PWS
 end
+
+/-! ### `S2795/PairD0.lean` -/
 section
+/-! The step D0: `d0_step` and `absorb`. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -775,6 +901,8 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
+/-- **Step D0.** Two targets with different last leaves, one middle round. -/
 theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ κ' : ℚ} {W X NW NX : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (tW : TabOk q κ W) (tX : TabOk q κ' X)
     (nW : NextOk KD q κ W NW) (nX : NextOk KD q κ' X NX) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -801,6 +929,7 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
   rw [e]
   refine (umean_mono fun l => ?_).trans_eq (umean_const Leaf _)
   have pp : ∀ l m r, 0 ≤ pr p t l r * pr p t' m r := fun l m r => mul_nonneg (pr_nonneg _ _ _ _) (pr_nonneg _ _ _ _)
+  -- same leaf
   have S : V l l ≤ (fs.map fun f => mrg K1 f (sA p t) (sB p t) (sA p t') (sB p t') * f.v ^ (sH p t + sH p t') *
       f.u ^ (clC p t t').card).sum := by
     have step : V l l ≤ umean (I → Leaf) fun r => (fs.map fun f => pr p t l r * pr p t' l r * (f.E (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -829,6 +958,7 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
       simp only [List.map_cons, List.sum_cons]
       rw [umean_add]
       exact add_le_add (same hI h1 p ht l (hf f (by simp))) (ih fun f hm => hf f (by simp [hm]))
+  -- different leaves
   have Dm : ∀ m ∈ univ.erase l, V l m ≤
       alK KD κ W q (dvl l m) (sA p t) (sB p t) (sH p t) * alK KD κ W q (dvl l m) (sA p t') (sB p t') (sH p t') +
       alK KD κ' X q (dvl l m) (sA p t) (sB p t) (sH p t) * alK KD κ' X q (dvl l m) (sA p t') (sB p t') (sH p t') := fun m hm => by
@@ -855,17 +985,28 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
   have c2 := cs3 x0 x0' x x'
   simp only [d0B, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
   linarith
+
 end PWS
 end
+
+/-! ### `S2795/PairD0Sound.lean` -/
 section
+/-!
+# Soundness of the kernel program for step D0
+-/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open PD0
 open PDW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
+
+/-- The law with two leaves gives the law with one. -/
 theorem k1_of_kd {q : ℕ} {KT : List (List (List ℕ))} (h : KDOK q (kdQ KT)) : K1OK q (k1Q KT) := by
   exact k1_sum h
+
+/-- **Soundness of one round.** If the program does not fail, it hands tables `W'`, `X'`, `G'` to its continuation, and they bound the pair
+value one round earlier: `W W + X X + merge terms`, and also `W W + G G`. -/
 theorem sliceR_sound {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (law : KDOK q (kdQ KT))
     {kW tW kX tX kW' kG' eW eG eW' eG' g1 g2 : ℕ} (sW : eW' + tW = eW + 57) (sG : eG' + tX = eG + 57) {f1 f2 : FamL}
     (s1 : eG' + f1.t = g1 + 104) (s2 : eG' + f2.t = g2 + 104) (p1 : 0 < f1.e0) (p2 : 0 < f2.e0)
@@ -944,7 +1085,14 @@ theorem sliceR_sound {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT : List (Lis
   linarith
 end PWS
 end
+
+/-! ### `S2795/PairLastNum.lean` -/
 section
+/-!
+# Kernel program for the moments of the last round (`LNum.lean`)
+
+`NP` packs the word counts `tN a b c` in bytes (checked by `npC`). `numC` forms the signed coefficients once and then sums powers for each load.
+-/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option linter.unusedSectionVars false
@@ -959,15 +1107,19 @@ open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth forceL forceL_eq)
 open ShrincsGolfCandidate.CodeW (digitsOf words words_length)
 open Finset
-def wt14T : List (List ℕ) := [[4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1], [4, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 1], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0], [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0], [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0], [0, 1, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0, 0]]
+
+/-! ### Word counts -/
+def wt14T : List (List ℕ) := [[0, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0], [4, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1], [3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1], [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 0], [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 0, 0], [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 0, 0, 0]]
 noncomputable def wt14xy (x y : ℕ) : ℕ := nth 0 (nth [] wt14T x) y
-def ps14 : List (List ℕ) := [[0, 4, 7, 10, 13, 15, 17, 19, 21, 23, 25, 27, 29, 30], [0, 4, 7, 10, 13, 16, 18, 20, 22, 24, 26, 28, 30, 32], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 29, 31], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 29, 31], [0, 3, 6, 9, 11, 13, 15, 17, 19, 21, 23, 25, 28, 30], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 26], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 25], [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 20, 20], [0, 1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 17, 17, 17], [0, 0, 1, 2, 3, 5, 7, 9, 11, 13, 13, 13, 13, 13]]
+def ps14 : List (List ℕ) := [[0, 0, 3, 6, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 24, 24], [0, 4, 7, 10, 13, 16, 18, 20, 22, 24, 26, 27, 28, 29, 30, 31], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 28, 29, 30, 31], [0, 3, 6, 9, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30], [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], [0, 0, 1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 24], [0, 0, 0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 21, 21], [0, 0, 0, 0, 0, 1, 2, 3, 5, 7, 9, 11, 14, 17, 17, 17], [0, 0, 0, 0, 0, 1, 2, 3, 5, 7, 9, 12, 15, 15, 15, 15]]
 noncomputable def nRowW (b c x : ℕ) : ℕ :=
-  cond (Nat.beq c 0) 0 (Nat.sub (nth 0 (nth [] ps14 x) b) (nth 0 (nth [] ps14 x) (Nat.min b (Nat.sub (Nat.sub 18 x) c))))
-theorem w14 : words 14 = (List.range 10).flatMap fun x => (List.range 13).flatMap fun y => List.replicate (wt14xy x y) [x, y, 17 - x - y] := by decide +kernel
-theorem wt14xy_zero : ∀ x < 10, ∀ y < 13, 17 < x + y → wt14xy x y = 0 := by decide +kernel
-theorem ps14_ok : ∀ x < 10, ∀ k ≤ 13, nth 0 (nth [] ps14 x) k = ∑ y ∈ range k, wt14xy x y := by decide +kernel
-theorem nQ_sum (a b c : ℕ) : nQ a b c = ∑ x ∈ range 10, ∑ y ∈ range 13, if x < a ∧ y < b ∧ 17 - x - y < c then wt14xy x y else 0 := by
+  cond (Nat.beq c 0) 0 (Nat.sub (nth 0 (nth [] ps14 x) b) (nth 0 (nth [] ps14 x) (Nat.min b (Nat.sub (Nat.sub 21 x) c))))
+
+theorem w14 : words 14 = (List.range 10).flatMap fun x => (List.range 15).flatMap fun y => List.replicate (wt14xy x y) [x, y, 20 - x - y] := by decide +kernel
+theorem wt14xy_zero : ∀ x < 10, ∀ y < 15, x + y = 0 ∨ 20 < x + y → wt14xy x y = 0 := by decide +kernel
+theorem ps14_ok : ∀ x < 10, ∀ k ≤ 15, nth 0 (nth [] ps14 x) k = ∑ y ∈ range k, wt14xy x y := by decide +kernel
+
+theorem nQ_sum (a b c : ℕ) : nQ a b c = ∑ x ∈ range 10, ∑ y ∈ range 15, if x < a ∧ y < b ∧ 20 - x - y < c then wt14xy x y else 0 := by
   have L := words_length 14 (by decide)
   have e := sum_getD (fun w : List ℕ => if w.getD 0 0 < a ∧ w.getD 1 0 < b ∧ w.getD 2 0 < c then 1 else 0) [] (words 14)
   rw [L, w14, sum_fm, sum_lr, ← w14] at e
@@ -977,8 +1129,9 @@ theorem nQ_sum (a b c : ℕ) : nQ a b c = ∑ x ∈ range 10, ∑ y ∈ range 13
   rw [sum_fm, sum_lr]
   refine sum_congr rfl fun y _ => ?_
   rw [List.map_replicate, List.sum_replicate, smul_eq_mul]
-  by_cases h : x < a ∧ y < b ∧ 17 - x - y < c <;> simp [h]
-theorem nQ_row {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 13) : nQ a b c = sumG (nRowW b c) (List.range a) := by
+  by_cases h : x < a ∧ y < b ∧ 20 - x - y < c <;> simp [h]
+
+theorem nQ_row {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 15) : nQ a b c = sumG (nRowW b c) (List.range a) := by
   rw [nQ_sum, sumG_eq, sum_lr]
   have : range a = (range 10).filter fun x => x < a := by ext x; simp; omega
   rw [this, sum_filter]
@@ -992,34 +1145,35 @@ theorem nQ_row {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 13) : nQ a b c = sumG (
       simp only [Nat.beq_refl, cond_true]
       exact sum_eq_zero fun y _ => if_neg (by omega)
     | succ c' =>
-      change _ = nth 0 (nth [] ps14 x) b - nth 0 (nth [] ps14 x) (min b (18 - x - (c' + 1)))
+      change _ = nth 0 (nth [] ps14 x) b - nth 0 (nth [] ps14 x) (min b (21 - x - (c' + 1)))
       rw [ps14_ok x hx b hb, ps14_ok x hx _ (le_trans (min_le_left _ _) hb)]
-      have hsub : ∑ y ∈ range b, wt14xy x y - ∑ y ∈ range (min b (18 - x - (c' + 1))), wt14xy x y =
-          ∑ y ∈ range b, if min b (18 - x - (c' + 1)) ≤ y then wt14xy x y else 0 := by
+      have hsub : ∑ y ∈ range b, wt14xy x y - ∑ y ∈ range (min b (21 - x - (c' + 1))), wt14xy x y =
+          ∑ y ∈ range b, if min b (21 - x - (c' + 1)) ≤ y then wt14xy x y else 0 := by
         have hsp : ∑ y ∈ range b, wt14xy x y =
-            (∑ y ∈ range (min b (18 - x - (c' + 1))), wt14xy x y) +
-            (∑ y ∈ range b, if min b (18 - x - (c' + 1)) ≤ y then wt14xy x y else 0) := by
-          rw [← sum_filter_add_sum_filter_not (range b) (fun y => y < min b (18 - x - (c' + 1))) (fun y => wt14xy x y)]
+            (∑ y ∈ range (min b (21 - x - (c' + 1))), wt14xy x y) +
+            (∑ y ∈ range b, if min b (21 - x - (c' + 1)) ≤ y then wt14xy x y else 0) := by
+          rw [← sum_filter_add_sum_filter_not (range b) (fun y => y < min b (21 - x - (c' + 1))) (fun y => wt14xy x y)]
           congr 1
           · refine sum_congr (by ext y; simp only [mem_filter, mem_range]; omega) fun _ _ => rfl
           · rw [sum_filter]; refine sum_congr rfl fun y _ => by split_ifs <;> omega
         omega
       rw [hsub]
-      have rb : range b = (range 13).filter fun y => y < b := by ext y; simp; omega
+      have rb : range b = (range 15).filter fun y => y < b := by ext y; simp; omega
       rw [rb, sum_filter]
       refine sum_congr rfl fun y hy => ?_
       have hy := mem_range.mp hy
       by_cases hyb : y < b
       · rw [if_pos hyb]
-        by_cases h18 : 17 < x + y
-        · rw [wt14xy_zero x hx y hy h18]; split_ifs <;> rfl
+        by_cases h20 : x + y = 0 ∨ 20 < x + y
+        · rw [wt14xy_zero x hx y hy h20]; split_ifs <;> rfl
         · split_ifs <;> omega
       · rw [if_neg hyb, if_neg (by omega)]
   · rw [if_neg h]; exact sum_eq_zero fun y _ => if_neg fun c => h c.1
-def NP : ℕ := 0xfffffffbf4ebdfd1c1b0a0907f6d5a483626170a0000f5f5f5f1eae1d5c7b7a696867563503f2f2114090000e4e4e4e0d9d0c4b6a69585756452413224180e060000d4d4d4d0c9c0b4a696857565544435281c120a040000c2c2c2beb7aea294847363534436291e140c06020000aeaeaeaaa39a8e80705f4f4134281d140c06020000009a9a9a968f867a6c5c4b3d31261c130c060200000000868686827b72665848392d231a120b060200000000007272726e675e524436291f17100a05020000000000005b5b5b5750473b2f241a130d08040100000000000000444444403930271e160f0a06030100000000000000002d2d2d29221c16100b07040201000000000000000000171717130f0c0906040201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f2f2f2eee7ded2c4b4a3938372614f3e2e2013080000e8e8e8e4ddd4c8baaa99897968574535271b10070000d7d7d7d3ccc3b7a999887868574636281c120a040000c7c7c7c3bcb3a7998978685847382a1e140c06020000b5b5b5b1aaa1958777665646372a1e140c0602000000a3a3a39f988f837565544436291e140c0602000000009191918d867d7163534234281d140c060200000000007f7f7f7b746b5f514132261c130c06020000000000006d6d6d6962594d3f31241a120b060200000000000000585858544d44382c2117100a050200000000000000004242423e372e251c140d0804010000000000000000002c2c2c28211b150f0a06030100000000000000000000171717130f0c0906040201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e1e1e1ddd6cdc1b3a392827363534334261a0f060000d7d7d7d3ccc3b7a9998878695949392b1f150c050000c6c6c6c2bbb2a6988877675848382a1e140c06020000b6b6b6b2aba2968878675748382a1e140c0602000000a6a6a6a29b928678685747382a1e140c060200000000969696928b8276685847372a1e140c06020000000000868686827b7266584837291e140c0602000000000000767676726b62564838291d140c060200000000000000666666625b5246382a1d130c060200000000000000005353534f483f33271c120b06020000000000000000003f3f3f3b342b2219110a0502000000000000000000002a2a2a261f19130d0804010000000000000000000000161616120e0b0805030100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cdcdcdc9c2b9ad9f8f7e6f615345372a1e140b040000c3c3c3bfb8afa39585746557493b2d21170f08030000b2b2b2aea79e928474635446382a1e140c0602000000a4a4a4a099908476665546382a1e140c060200000000969696928b8276685847382a1e140c06020000000000888888847d74685a4a392a1e140c06020000000000007a7a7a766f665a4c3c2b1e140c0602000000000000006c6c6c6861584c3e2e1f140c060200000000000000005e5e5e5a534a3e3022150c06020000000000000000004d4d4d4942392d21160c0602000000000000000000003b3b3b3730271e150d06020000000000000000000000282828241d17110b0602000000000000000000000000151515110d0a0704020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b4b4b4b0a9a0948676675a4e42362a1f150d06010000aaaaaaa69f968a7c6c5d5044382c20160e08030000009c9c9c9891887c6e5e4f42362a1e140c0602000000009090908c857c70625243362a1e140c06020000000000848484807970645646372a1e140c0602000000000000787878746d64584a3a2b1e140c0602000000000000006c6c6c6861584c3e2e1f140c060200000000000000006060605c554c403222150c06020000000000000000005454545049403426180d060200000000000000000000454545413a3125190e06020000000000000000000000353535312a21180f07020000000000000000000000002424242019130d0702000000000000000000000000001313130f0b0805020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009a9a9a968f867a6c5e51463c32281e150d07020000009191918d867d716355483d33291f150d070300000000868686827b7266584a3d32281e140c060200000000007c7c7c7871685c4e4033281e140c06020000000000007272726e675e524436291e140c060200000000000000686868645d54483a2c1f140c060200000000000000005e5e5e5a534a3e3022150c06020000000000000000005454545049403426180d0602000000000000000000004a4a4a463f362a1c10070200000000000000000000003d3d3d3932291d1108020000000000000000000000002f2f2f2b241b120903000000000000000000000000002020201c150f090300000000000000000000000000001111110d090603000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007c7c7c7871685c51463c332b231b130c060200000000757575716a61554a3f352c241c140c060200000000006d6d6d6962594d42372d241c140c0602000000000000656565615a51453a2f251c140c0602000000000000005d5d5d5952493d32271d140c06020000000000000000555555514a41352a1f150c06020000000000000000004d4d4d4942392d22170d060200000000000000000000454545413a31251a0f070200000000000000000000003d3d3d3932291d1209030000000000000000000000003232322e271e12090300000000000000000000000000262626221b12090300000000000000000000000000001a1a1a160f09030000000000000000000000000000000e0e0e0a060300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005d5d5d59524940383029231d17110b06020000000000585858544d443b332b241e18120c06020000000000005252524e473e352d251e18120c0602000000000000004c4c4c4841382f271f18120c06020000000000000000464646423b32292119120c06020000000000000000004040403c352c231b130c0602000000000000000000003a3a3a362f261d150d06020000000000000000000000343434302920170f07020000000000000000000000002e2e2e2a231a11090300000000000000000000000000262626221b12090300000000000000000000000000001d1d1d19120903000000000000000000000000000000141414100903000000000000000000000000000000000b0b0b07030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003e3e3e3a332d27221d1915110d0905020000000000003b3b3b37302a241f1a16120e0a060200000000000000373737332c26201b16120e0a060200000000000000003333332f28221c17120e0a06020000000000000000002f2f2f2b241e18130e0a0602000000000000000000002b2b2b27201a140f0a06020000000000000000000000272727231c16100b06020000000000000000000000002323231f18120c0702000000000000000000000000001f1f1f1b140e080300000000000000000000000000001a1a1a160f0903000000000000000000000000000000141414100903000000000000000000000000000000000e0e0e0a03000000000000000000000000000000000008080804000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e1e1e1a1714110f0d0b0907050301000000000000001d1d1d191613100e0c0a0806040200000000000000001b1b1b1714110e0c0a0806040200000000000000000019191915120f0c0a080604020000000000000000000017171713100d0a080604020000000000000000000000151515110e0b080604020000000000000000000000001313130f0c09060402000000000000000000000000001111110d0a07040200000000000000000000000000000f0f0f0b0805020000000000000000000000000000000d0d0d090603000000000000000000000000000000000a0a0a0603000000000000000000000000000000000007070703000000000000000000000000000000000000040404000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def NP : ℕ := 0xfff8efe3d6c8bbaea19486796b5c4e3f3022160a0000f6efe6dacdbfb2a5988b7d7062534537291d13090000e8e1d8ccbfb1a4978a7d6f625446392c20160e060000d8d1c8bcafa194877a6d5f5245382c21170f09030000c5beb5a99c8e8174675a4c4034281e150d0703000000b2aba296897b6e6154473a2f251b130c0602000000009f988f8376685b4e41352a2119110b060200000000008b847b6f6254473a2f251c150f0905020000000000007770675b4e4033281f17100b07030100000000000000655e55493c2e231a130d080503010000000000000000544d44382b1f160f0a06030201000000000000000000413a31251a110b0603010000000000000000000000002f281f160e08050201000000000000000000000000001d16100a0502010000000000000000000000000000000d0906030100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0e9e0d4c7b9ac9f9285776a5c4e4133261a10070000e7e0d7cbbeb0a396897c6e615345382b1f150d060000d9d2c9bdb0a295887b6e605345382c20160e08030000c9c2b9ada09285786b5e5043362a1f150d0703000000b9b2a99d908275685b4e4034281d140c060200000000a9a2998d807265584b3e31261c130c060200000000009891887c6f6154473a2e231a120b0602000000000000867f766a5d4f42352a2017100a050200000000000000746d64584b3d30251c140d0804010000000000000000635c53473a2c2118110b060301000000000000000000534c43372a1e150e0905020100000000000000000000413a31251a110b0603010000000000000000000000002f281f160e08050201000000000000000000000000001d16100a0502010000000000000000000000000000000d0906030100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dfd8cfc3b6a89b8e817466594c3f33271c120a040000d6cfc6baad9f9285786b5d5043362a1f150d07030000c8c1b8ac9f9184776a5d4f4235291e140c0602000000bbb4ab9f9284776a5d504235291e140c060200000000aea79e9285776a5d504335291e140c06020000000000a099908477695c4f4235281d140c0602000000000000918a8175685a4d4033271c130c060200000000000000817a7165584a3d30251b120b06020000000000000000716a6155483a2d2219110a0502000000000000000000615a5145382a1f160f09040100000000000000000000524b4236291d140d0804010000000000000000000000413a31251a110b0603010000000000000000000000002f281f160e08050201000000000000000000000000001d16100a0502010000000000000000000000000000000d0906030100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cac3baaea19386796c6053473b30261c130b05010000c1bab1a5988a7d7063574a3e32271d140c0602000000b6afa69a8d7f7265584c3f33271d140c060200000000aba49b8f8274675a4d4134281d140c06020000000000a099908477695c4f4236291e140c0602000000000000948d84786b5d5043362a1e140c0602000000000000008780776b5e504336291e140c060200000000000000007972695d504235281d140c06020000000000000000006b645b4f4234271c130c0602000000000000000000005d564d4134261b120b060200000000000000000000004f483f33261a110a05020000000000000000000000003f382f23180f090401000000000000000000000000002e271e150d07040100000000000000000000000000001d16100a0502010000000000000000000000000000000d0906030100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b2aba296897b6e62564b40362c231b130c0602000000aaa39a8e8173665a4e43382e241b130c060200000000a19a9185786a5d51453a2f251b130c060200000000009891887c6f6154483c31261c130c06020000000000008f887f7366584b3f33281d140c060200000000000000857e75695c4e4135291e140c060200000000000000007a736a5e5143362a1e140c06020000000000000000006e675e5245372a1e140c060200000000000000000000625b5246392b1e140c06020000000000000000000000564f463a2d1f140c06020000000000000000000000004a433a2e21150c0602000000000000000000000000003c352c20150c060200000000000000000000000000002c251c130b05020000000000000000000000000000001c150f090401000000000000000000000000000000000d0906030100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000968f867a6d60544a40372e261e17110b06020000000090898074675a4e443a31282018110b060200000000008982796d6053473d332a2119110b0602000000000000827b7266594c40362c231a120b0602000000000000007b746b5f5245392f251c130c06020000000000000000736c63574a3d31271d140c06020000000000000000006a635a4e4134281e140c06020000000000000000000060595044372a1e140c06020000000000000000000000564f463a2d20140c06020000000000000000000000004c453c3023160c060200000000000000000000000000423b3226190e06020000000000000000000000000000362f261a0f07020000000000000000000000000000002821180f0702000000000000000000000000000000001a130d070200000000000000000000000000000000000c08050200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007871685c51463c342c251e18120d0905020000000000746d64584d42383028211a140e0905020000000000006f685f53483d332b231c150f090502000000000000006a635a4e43382e261e17100a05020000000000000000655e55493e33292119120b06020000000000000000005f584f43382d231b130c0602000000000000000000005851483c31261c140c0602000000000000000000000050494034291e140c06020000000000000000000000004841382c21160c06020000000000000000000000000040393024190e060200000000000000000000000000003831281c1108020000000000000000000000000000002e271e12090300000000000000000000000000000000221b1209030000000000000000000000000000000000160f09030000000000000000000000000000000000000a0603000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000564f463d352d26201a15100c08050301000000000000544d443b332b241e18130e0a06030100000000000000514a41383028211b15100b07030100000000000000004e473e352d251e18120d0804010000000000000000004b443b322a221b150f0a0502000000000000000000004740372e261e17110b06020000000000000000000000423b32292119120c06020000000000000000000000003c352c231b130c060200000000000000000000000000362f261d150d06020000000000000000000000000000302920170f07020000000000000000000000000000002a231a11090300000000000000000000000000000000221b1209030000000000000000000000000000000000191209030000000000000000000000000000000000001009030000000000000000000000000000000000000007030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037302a241f1a16120e0b080604020100000000000000362f29231e1915110d0a070503010000000000000000342d27211c17130f0b08050301000000000000000000322b251f1a15110d09060301000000000000000000003029231d18130f0b07040100000000000000000000002e27211b16110d0905020000000000000000000000002b241e18130e0a06020000000000000000000000000027201a140f0a06020000000000000000000000000000231c16100b06020000000000000000000000000000001f18120c0702000000000000000000000000000000001b140e08030000000000000000000000000000000000160f0903000000000000000000000000000000000000100903000000000000000000000000000000000000000a0300000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001815120f0d0b090705040302010000000000000000001815120f0d0b090705040302010000000000000000001714110e0c0a080604030201000000000000000000001613100d0b090705030201000000000000000000000015120f0c0a080604020100000000000000000000000014110e0b09070503010000000000000000000000000013100d0a080604020000000000000000000000000000110e0b080604020000000000000000000000000000000f0c09060402000000000000000000000000000000000d0a07040200000000000000000000000000000000000b080502000000000000000000000000000000000000090603000000000000000000000000000000000000000603000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 noncomputable def npC (N : ℕ) : Bool := allL (fun a => allL (fun b => allL (fun c =>
-  Nat.beq (nt N a b c) (cond (Nat.ble a 10) (cond (Nat.ble b 13) (cond (Nat.ble c 20) (sumG (nRowW b c) (List.range a)) 0) 0) 0)) (List.range 22)) (List.range 15)) (List.range 12)
-def TbOk (N : ℕ) : Prop := ∀ a < 12, ∀ b < 15, ∀ c < 22, nt N a b c = tN a b c
+  Nat.beq (nt N a b c) (cond (Nat.ble a 10) (cond (Nat.ble b 15) (cond (Nat.ble c 20) (sumG (nRowW b c) (List.range a)) 0) 0) 0)) (List.range 22)) (List.range 17)) (List.range 12)
+def TbOk (N : ℕ) : Prop := ∀ a < 12, ∀ b < 17, ∀ c < 22, nt N a b c = tN a b c
 theorem np_ok {N : ℕ} (h : npC N = true) : TbOk N := fun a ha b hb c hc => by
   have := Nat.eq_of_beq_eq_true (allL_ok (allL_ok (allL_ok h a (List.mem_range.mpr ha)) b (List.mem_range.mpr hb)) c (List.mem_range.mpr hc))
   rw [this]
@@ -1027,101 +1181,82 @@ theorem np_ok {N : ℕ} (h : npC N = true) : TbOk N := fun a ha b hb c hc => by
   have f : ∀ {m n : ℕ}, ¬ m ≤ n → Nat.ble m n = false := fun h => Bool.eq_false_iff.mpr fun e => h (Nat.le_of_ble_eq_true e)
   unfold tN
   by_cases h1 : a ≤ 10
-  · by_cases h2 : b ≤ 13
+  · by_cases h2 : b ≤ 15
     · by_cases h3 : c ≤ 20
       · rw [if_pos ⟨h1, h2, h3⟩, t h1, t h2, t h3, nQ_row h1 h2]; rfl
       · rw [if_neg (by omega), t h1, t h2, f h3]; rfl
     · rw [if_neg (by omega), t h1, f h2]; rfl
   · rw [if_neg (by omega), f h1, cond_false]
 theorem np : TbOk NP := np_ok (by decide +kernel)
-theorem c0' (j : ℕ) : cond (Nat.beq j 0) 12 13 = if j = 0 then 12 else 13 := by cases j <;> rfl
+
+/-! ### Program -/
 noncomputable def eA (N i j k : ℕ) : List ℕ :=
   fn (Nat.succ i) fun i' => fn (Nat.succ j) fun j' => fn (Nat.succ k) fun k' =>
   fn (nt N i j k) fun a => fn (nt N i j' k') fun b => fn (nt N i' j k') fun c => fn (nt N i' j' k) fun d =>
   fn (nt N i j k') fun e => fn (nt N i j' k) fun f => fn (nt N i' j k) fun g => fn (nt N i' j' k') fun h =>
   [a + b + c + d, e + f + g + h, a * a + b * b + c * c + d * d, e * e + f * f + g * g + h * h,
-    Nat.add (Nat.add a (cond (Nat.ble 13 j) (nt N i (cond (Nat.beq k 0) 12 13) 20) 0)) (cond (Nat.ble 10 i) 510 0)]
+    Nat.add (Nat.add a (cond (Nat.ble 15 j) (nt N i (cond (Nat.beq k 0) 14 15) 20) 0)) (cond (Nat.ble 10 i) 510 0)]
 noncomputable def eS (N i j k : ℕ) : List ℕ :=
   fn (Nat.succ i) fun i' => fn (Nat.succ j) fun j' => fn (Nat.succ k) fun k' =>
-  fn (nt N i 13 j) fun a => fn (nt N i 13 j') fun b => fn (nt N i 13 k) fun c => fn (nt N i 13 k') fun d =>
-  fn (nt N i' 13 j) fun e => fn (nt N i' 13 j') fun f => fn (nt N i' 13 k) fun g => fn (nt N i' 13 k') fun h =>
+  fn (nt N i 15 j) fun a => fn (nt N i 15 j') fun b => fn (nt N i 15 k) fun c => fn (nt N i 15 k') fun d =>
+  fn (nt N i' 15 j) fun e => fn (nt N i' 15 j') fun f => fn (nt N i' 15 k) fun g => fn (nt N i' 15 k') fun h =>
   [a * c + b * d + e * h + f * g, a * d + b * c + e * g + f * h,
-    Nat.add (Nat.add (nt N i (cond (Nat.beq k 0) 12 13) j) (nt N i (cond (Nat.beq j 0) 12 13) k)) (cond (Nat.ble 10 i) 510 0)]
+    Nat.add (Nat.add (nt N i (cond (Nat.beq k 0) 14 15) j) (nt N i (cond (Nat.beq j 0) 14 15) k)) (cond (Nat.ble 10 i) 510 0)]
 noncomputable def eH (N j k : ℕ) : List ℕ :=
   [nt N 10 j k + nt N 10 (Nat.succ j) (Nat.succ k), nt N 10 j (Nat.succ k) + nt N 10 (Nat.succ j) k,
-    Nat.add (nt N 10 j k) (cond (Nat.ble 13 j) (nt N 10 (cond (Nat.beq k 0) 12 13) 20) 0)]
+    Nat.add (nt N 10 j k) (cond (Nat.ble 15 j) (nt N 10 (cond (Nat.beq k 0) 14 15) 20) 0)]
 noncomputable def numC (N : ℕ) (u v : List ℕ) : Bool :=
-  fn4 (tb3 (eA N) 11 14 21) fun A => fn4 (tb3 (eS N) 11 21 21) fun S => fn3 (tb2 (eH N) 14 21) fun H => fn1 (halfs H) fun P => fn1 facs fun F =>
+  fn4 (tb3 (eA N) 11 16 21) fun A => fn4 (tb3 (eS N) 11 21 21) fun S => fn3 (tb2 (eH N) 16 21) fun H => fn1 (halfs H) fun P => fn1 facs fun F =>
   allL (fun a => fn (Nat.pow 2 96) fun s => fn (Nat.pow 1020 a) fun d =>
     cond (Nat.ble (sw2 1 2 a H) (sw2 0 2 a H)) (cond (Nat.ble (Nat.mul s (sw3 0 4 a A)) (Nat.add (Nat.mul s (sw3 1 4 a A)) (Nat.mul (nth 0 u a) (Nat.mul 255 d))))
       (Nat.ble (Nat.mul s (Nat.add (Nat.add (sw3 2 4 a A) (sw3 0 2 a S)) (Nat.mul 2 (conv P F a))))
         (Nat.add (Nat.mul s (Nat.add (sw3 3 4 a A) (sw3 1 2 a S))) (Nat.mul (nth 0 v a) (Nat.mul (Nat.mul 255 1020) d)))) false) false) (List.range 29)
-def lu : List ℕ := [0,178499435729945797115789139,6890087178191955246374596046,16696598920063399043460467434,25232670601605716167846139579,32294766968979888361254524489,38086713457732797314633661023,42839220783506054004288832806,46756627994714034031952284700,50008424788207531427471130994,52730693740960438455904223242,55030685066084765975634152180,56992112920283995293927111619,58680101698310422296978170980,60145372282690602940850389367,61427597455612929529958429975,62558007474757099171880703646,63561376995418133342026304738,64457526061578163642455195453,65262450072671703176996977351,65989170962272286437839947991,66648380591478594291381648303,67248929712542718397808701353,67798202059424249628632577755,68302402697331819473939560330,68766782042899402001000644577,69195811311501125693878383567,69593321027215895843632231732,69962611231435561099443604807]
-def lv : List ℕ := [0,428240967069434305467513,917864877350822751178103393,4537790957962206768648138391,9561187904702254548576645414,14962657241244585027991484506,20189131586711689129984797520,24997019526395389762494251516,29310573330418663743923266231,33135839781799181469657421105,36513891803648923187657435568,39497102641666120415976587605,42137952182584446165070132383,44484318535715728939850026841,46577967259229512548277529958,48454518237044594544942395714,50144021668653487400685275312,51671722917942876060896084568,53058825572807828611130496813,54323176111390986220321498258,55479847891799937762710133905,56541626352552039099789131227,57519406704326765879636667352,58422517854685161013910138592,59258985751585271927845635228,60035747654202275691767395991,60758826915605903087065863482,61433476061926914237012211152,62064294406403140890638139283]
-noncomputable def terminalChunk (N : ℕ) (u v loads : List ℕ) : Bool :=
-  fn4 (tb3 (eA N) 11 14 21) fun A => fn4 (tb3 (eS N) 11 21 21) fun S => fn3 (tb2 (eH N) 14 21) fun H => fn1 (halfs H) fun P => fn1 facs fun F =>
-  allL (fun a => fn (Nat.pow 2 96) fun s => fn (Nat.pow 1020 a) fun d =>
-    cond (Nat.ble (P512L.sw2 1 2 a H) (P512L.sw2 0 2 a H)) (cond (Nat.ble (Nat.mul s (sw3 0 4 a A)) (Nat.add (Nat.mul s (sw3 1 4 a A)) (Nat.mul (nth 0 u a) (Nat.mul 255 d))))
-      (Nat.ble (Nat.mul s (Nat.add (Nat.add (sw3 2 4 a A) (sw3 0 2 a S)) (Nat.mul 2 (conv P F a))))
-        (Nat.add (Nat.mul s (Nat.add (sw3 3 4 a A) (sw3 1 2 a S))) (Nat.mul (nth 0 v a) (Nat.mul (Nat.mul 255 1020) d)))) false) false) loads
-private theorem allL_of {α : Type} {p : α → Bool} {l : List α}
-    (h : ∀ a ∈ l, p a = true) : allL p l = true := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    change cond (p a) (allL p l) false = true
-    rw [h a (by simp),ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
-    rfl
-theorem num_ck : numC NP lu lv = true := by
-  have chk : ∀ i < 4, terminalChunk NP lu lv
-      ((List.range (min 8 (29-8*i))).map (fun j => 8*i+j)) = true := by
-    intro i hi
-    interval_cases i <;> decide +kernel
-  unfold numC
-  unfold terminalChunk at chk
-  simp only [fn_eq,fn1_eq,fn3_eq,fn4_eq] at chk ⊢
-  apply allL_of
-  intro a ha
-  have ha := List.mem_range.mp ha
-  exact allL_ok (chk (a/8) (by omega)) a (List.mem_map.mpr ⟨a%8,List.mem_range.mpr (by omega),by omega⟩)
-theorem tNQ {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 13) (hc : c ≤ 20) : tN a b c = nQ a b c := if_pos ⟨ha, hb, hc⟩
+
+def lu : List ℕ := [0,168142813179061569979378165,6258629447385320653836667344,16078049405160310022435926995,24710418230296536879523280542,31855910017097778057862153805,37709665243743664358506259124,42507069621522301494280821703,46457857766481196135728486687,49735658566106681133695376231,52479377716168596558435901978,54798064508002935481351566275,56776518671511385475570522227,58480485959347900809905617676,59961022415107417818268580770,61257968084307219548445528230,62402627144629785780336286899,63419799758755555506347496299,64329308992630784139224753197,65147145022570413285593247327,65886323629366462648556780669,66557532955134308810056629750,67169623672562754982760437865,67729983172742412985512015330,68244823497809232328670226378,68719404753430285436468938326,69158209924174363463281134152,69565082805548307436424760733,69943337719014742962976869677]
+def lv : List ℕ := [0,387029493251036861845116,786458322681886704217937150,4263273188037109229352254649,9236761553602423872909294589,14625296209732856867048377383,19851040327592429866001158913,24662278025350511044313414602,28981155169225924134264388801,32813479837685305242943222943,36200467341128192144066896174,39194553826220802014241641471,41848120496662999988707469070,44208822899169698461091830689,46318139101885055158747419752,48211384644867809688537972404,49918319585874649797252129579,51463929979183824348888769626,52869197574051821657590400460,54151785026393458605013875693,55326617147741241070613260929,56406361889314451372169117152,57401823413581656011175413792,58322261574439034186404901050,59175651266294146450620721094,59968893247785347437396123942,60707986026024263176222459285,61398166540546869121937144537,62044025821312427978029811156]
+theorem num_ck : numC NP lu lv = true := by decide +kernel
+
+/-! ### Soundness -/
+theorem tNQ {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 15) (hc : c ≤ 20) : tN a b c = nQ a b c := if_pos ⟨ha, hb, hc⟩
+
 variable {N : ℕ}
-theorem eA_eq (T : TbOk N) {i j k : ℕ} (hi : i < 11) (hj : j < 14) (hk : k < 21) :
+theorem eA_eq (T : TbOk N) {i j k : ℕ} (hi : i < 11) (hj : j < 16) (hk : k < 21) :
     eA N i j k = [ps3 tN i j k, ng3 tN i j k, ps3 (fun a b c => tN a b c ^ 2) i j k, ng3 (fun a b c => tN a b c ^ 2) i j k, cA i j k] := by
-  have q : (if k = 0 then 12 else 13) ≤ 13 := by split_ifs <;> omega
+  have q : (if k = 0 then 14 else 15) ≤ 15 := by split_ifs <;> omega
   unfold eA
-  simp only [fn_eq, c0', cble]
+  simp only [fn_eq, c0, cble]
   rw [T i (by omega) j (by omega) k (by omega), T i (by omega) j.succ (by omega) k.succ (by omega), T i.succ (by omega) j (by omega) k.succ (by omega),
     T i.succ (by omega) j.succ (by omega) k (by omega), T i (by omega) j (by omega) k.succ (by omega), T i (by omega) j.succ (by omega) k (by omega),
     T i.succ (by omega) j (by omega) k (by omega), T i.succ (by omega) j.succ (by omega) k.succ (by omega), T i (by omega) _ (by omega) 20 (by omega)]
   unfold ps3 ng3 cA
-  rw [← tNQ (by omega) (by omega) (by omega), ← tNQ (a := i) (b := if k = 0 then 12 else 13) (c := 20) (by omega) q (by omega)]
+  rw [← tNQ (by omega) (by omega) (by omega), ← tNQ (a := i) (b := if k = 0 then 14 else 15) (c := 20) (by omega) q (by omega)]
   simp only [sq]; rfl
 theorem eS_eq (T : TbOk N) {i j k : ℕ} (hi : i < 11) (hj : j < 21) (hk : k < 21) :
-    eS N i j k = [ps3 (fun a c d => tN a 13 c * tN a 13 d) i j k, ng3 (fun a c d => tN a 13 c * tN a 13 d) i j k, cS i j k] := by
-  have q : ∀ k, (if k = 0 then 12 else 13) ≤ 13 := fun k => by split_ifs <;> omega
+    eS N i j k = [ps3 (fun a c d => tN a 15 c * tN a 15 d) i j k, ng3 (fun a c d => tN a 15 c * tN a 15 d) i j k, cS i j k] := by
+  have q : ∀ k, (if k = 0 then 14 else 15) ≤ 15 := fun k => by split_ifs <;> omega
   have q1 := q j
   have q2 := q k
   unfold eS
-  simp only [fn_eq, c0', cble]
-  rw [T i (by omega) 13 (by omega) j (by omega), T i (by omega) 13 (by omega) j.succ (by omega), T i (by omega) 13 (by omega) k (by omega), T i (by omega) 13 (by omega) k.succ (by omega),
-    T i.succ (by omega) 13 (by omega) j (by omega), T i.succ (by omega) 13 (by omega) j.succ (by omega), T i.succ (by omega) 13 (by omega) k (by omega),
-    T i.succ (by omega) 13 (by omega) k.succ (by omega), T i (by omega) (if k = 0 then 12 else 13) (by omega) j (by omega), T i (by omega) (if j = 0 then 12 else 13) (by omega) k (by omega)]
+  simp only [fn_eq, c0, cble]
+  rw [T i (by omega) 15 (by omega) j (by omega), T i (by omega) 15 (by omega) j.succ (by omega), T i (by omega) 15 (by omega) k (by omega), T i (by omega) 15 (by omega) k.succ (by omega),
+    T i.succ (by omega) 15 (by omega) j (by omega), T i.succ (by omega) 15 (by omega) j.succ (by omega), T i.succ (by omega) 15 (by omega) k (by omega),
+    T i.succ (by omega) 15 (by omega) k.succ (by omega), T i (by omega) (if k = 0 then 14 else 15) (by omega) j (by omega), T i (by omega) (if j = 0 then 14 else 15) (by omega) k (by omega)]
   unfold ps3 ng3 cS
-  rw [← tNQ (a := i) (b := if k = 0 then 12 else 13) (c := j) (by omega) q2 (by omega), ← tNQ (a := i) (b := if j = 0 then 12 else 13) (c := k) (by omega) q1 (by omega)]
+  rw [← tNQ (a := i) (b := if k = 0 then 14 else 15) (c := j) (by omega) q2 (by omega), ← tNQ (a := i) (b := if j = 0 then 14 else 15) (c := k) (by omega) q1 (by omega)]
   simp only [List.cons.injEq, and_true]
   refine ⟨?_, ?_, rfl⟩ <;> simp only
-theorem eH_eq (T : TbOk N) {j k : ℕ} (hj : j < 14) (hk : k < 21) :
+theorem eH_eq (T : TbOk N) {j k : ℕ} (hj : j < 16) (hk : k < 21) :
     eH N j k = [tN 10 j k + tN 10 (j + 1) (k + 1), tN 10 j (k + 1) + tN 10 (j + 1) k, cH j k] := by
-  have q : (if k = 0 then 12 else 13) ≤ 13 := by split_ifs <;> omega
+  have q : (if k = 0 then 14 else 15) ≤ 15 := by split_ifs <;> omega
   unfold eH
-  simp only [c0', cble]
+  simp only [c0, cble]
   rw [T 10 (by omega) j (by omega) k (by omega), T 10 (by omega) j.succ (by omega) k.succ (by omega), T 10 (by omega) j (by omega) k.succ (by omega),
     T 10 (by omega) j.succ (by omega) k (by omega), T 10 (by omega) _ (by omega) 20 (by omega)]
   unfold cH
-  rw [← tNQ (by omega) (by omega) (by omega), ← tNQ (a := 10) (b := if k = 0 then 12 else 13) (c := 20) (by omega) q (by omega)]
+  rw [← tNQ (by omega) (by omega) (by omega), ← tNQ (a := 10) (b := if k = 0 then 14 else 15) (c := 20) (by omega) q (by omega)]
   rfl
-theorem sA_ok (T : TbOk N) {x : ℕ} {g : ℕ → ℕ → ℕ → ℕ} (hg : ∀ i j k, i < 11 → j < 14 → k < 21 → nth 0 (eA N i j k) x = g i j k) (a : ℕ) : sw3 x 4 a (tb3 (eA N) 11 14 21) = bN g cA 10 13 20 a := by
+
+theorem sA_ok (T : TbOk N) {x : ℕ} {g : ℕ → ℕ → ℕ → ℕ} (hg : ∀ i j k, i < 11 → j < 16 → k < 21 → nth 0 (eA N i j k) x = g i j k) (a : ℕ) : sw3 x 4 a (tb3 (eA N) 11 16 21) = bN g cA 10 15 20 a := by
   rw [sw3_tb]
   refine sum_congr rfl fun i hi => sum_congr rfl fun j hj => sum_congr rfl fun k hk => ?_
   have hi := mem_range.mp hi; have hj := mem_range.mp hj; have hk := mem_range.mp hk
@@ -1131,7 +1266,7 @@ theorem sS_ok (T : TbOk N) {x : ℕ} {g : ℕ → ℕ → ℕ → ℕ} (hg : ∀
   refine sum_congr rfl fun i hi => sum_congr rfl fun j hj => sum_congr rfl fun k hk => ?_
   have hi := mem_range.mp hi; have hj := mem_range.mp hj; have hk := mem_range.mp hk
   rw [hg i j k hi hj hk, eS_eq T hi hj hk]; rfl
-theorem sH_ok (T : TbOk N) (a : ℕ) : SH a = (sw2 0 2 a (tb2 (eH N) 14 21) : ℚ) - sw2 1 2 a (tb2 (eH N) 14 21) := by
+theorem sH_ok (T : TbOk N) (a : ℕ) : SH a = (sw2 0 2 a (tb2 (eH N) 16 21) : ℚ) - sw2 1 2 a (tb2 (eH N) 16 21) := by
   rw [sw2_tb, sw2_tb]
   unfold SH
   push_cast
@@ -1140,10 +1275,12 @@ theorem sH_ok (T : TbOk N) (a : ℕ) : SH a = (sw2 0 2 a (tb2 (eH N) 14 21) : �
   rw [eH_eq T (mem_range.mp hj) (mem_range.mp hk)]
   change _ = ((tN 10 j k + tN 10 (j + 1) (k + 1) : ℕ) : ℚ) * (cH j k : ℚ) ^ a - ((tN 10 j (k + 1) + tN 10 (j + 1) k : ℕ) : ℚ) * (cH j k : ℚ) ^ a
   unfold D2; push_cast; ring
+
+/-- **Moments of the last round** for all owner loads up to 28. -/
 theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (ha : a ≤ 28) : r1 a ≤ ((nth 0 u a : ℕ) : ℚ) / 2 ^ 96 ∧ r2 a ≤ ((nth 0 v a : ℕ) : ℚ) / 2 ^ 96 := by
   unfold numC at h
   simp only [fn_eq, fn1_eq, fn3_eq, fn4_eq] at h
-  have hh : ∀ m ≤ 28, SH m = ((nth 0 (halfs (tb2 (eH N) 14 21)) m : ℕ) : ℚ) := fun m hm => by
+  have hh : ∀ m ≤ 28, SH m = ((nth 0 (halfs (tb2 (eH N) 16 21)) m : ℕ) : ℚ) := fun m hm => by
     have le := Nat.le_of_ble_eq_true (cond_tt (allL_ok h m (List.mem_range.mpr (by omega)))).1
     unfold halfs
     rw [nth_mr (by omega), sH_ok T]
@@ -1152,7 +1289,7 @@ theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (
   obtain ⟨h1, h2⟩ := cond_tt h
   have h1 := Nat.le_of_ble_eq_true h1
   have h2 := Nat.le_of_ble_eq_true h2
-  have cv : HH a = (conv (halfs (tb2 (eH N) 14 21)) facs a : ℚ) := by
+  have cv : HH a = (conv (halfs (tb2 (eH N) 16 21)) facs a : ℚ) := by
     unfold conv HH
     rw [sumG_eq, sum_lr]
     push_cast
@@ -1164,20 +1301,20 @@ theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (
     rw [← Nat.cast_mul, ← Nat.cast_mul]; rfl
   rw [sA_ok T (g := ps3 tN) (fun i j k a b c => by rw [eA_eq T a b c]; rfl), sA_ok T (g := ng3 tN) (fun i j k a b c => by rw [eA_eq T a b c]; rfl)] at h1
   rw [sA_ok T (g := ps3 fun a b c => tN a b c ^ 2) (fun i j k a b c => by rw [eA_eq T a b c]; rfl), sA_ok T (g := ng3 fun a b c => tN a b c ^ 2) (fun i j k a b c => by rw [eA_eq T a b c]; rfl),
-    sS_ok T (g := ps3 fun a c d => tN a 13 c * tN a 13 d) (fun i j k a b c => by rw [eS_eq T a b c]; rfl),
-    sS_ok T (g := ng3 fun a c d => tN a 13 c * tN a 13 d) (fun i j k a b c => by rw [eS_eq T a b c]; rfl)] at h2
-  have e1 : S1 a = _ := bx_nat tN cA 10 13 20 a
-  have e2 : S2 a = _ := (by unfold S2; push_cast; rfl : S2 a = bx 10 13 20 (fun i j k => ((tN i j k ^ 2 : ℕ) : ℚ)) cA a).trans (bx_nat (fun a b c => tN a b c ^ 2) cA 10 13 20 a)
-  have e3 : SS a = _ := (by unfold SS; push_cast; rfl : SS a = bx 10 20 20 (fun i j k => ((tN i 13 j * tN i 13 k : ℕ) : ℚ)) cS a).trans (bx_nat (fun a c d => tN a 13 c * tN a 13 d) cS 10 20 20 a)
+    sS_ok T (g := ps3 fun a c d => tN a 15 c * tN a 15 d) (fun i j k a b c => by rw [eS_eq T a b c]; rfl),
+    sS_ok T (g := ng3 fun a c d => tN a 15 c * tN a 15 d) (fun i j k a b c => by rw [eS_eq T a b c]; rfl)] at h2
+  have e1 : S1 a = _ := bx_nat tN cA 10 15 20 a
+  have e2 : S2 a = _ := (by unfold S2; push_cast; rfl : S2 a = bx 10 15 20 (fun i j k => ((tN i j k ^ 2 : ℕ) : ℚ)) cA a).trans (bx_nat (fun a b c => tN a b c ^ 2) cA 10 15 20 a)
+  have e3 : SS a = _ := (by unfold SS; push_cast; rfl : SS a = bx 10 20 20 (fun i j k => ((tN i 15 j * tN i 15 k : ℕ) : ℚ)) cS a).trans (bx_nat (fun a c d => tN a 15 c * tN a 15 d) cS 10 20 20 a)
   unfold r1 r2
   rw [cv, e1, e2, e3]
-  generalize bN (ps3 tN) cA 10 13 20 a = x1 at *
-  generalize bN (ng3 tN) cA 10 13 20 a = x2 at *
-  generalize bN (ps3 fun a b c => tN a b c ^ 2) cA 10 13 20 a = x3 at *
-  generalize bN (ng3 fun a b c => tN a b c ^ 2) cA 10 13 20 a = x4 at *
-  generalize bN (ps3 fun a c d => tN a 13 c * tN a 13 d) cS 10 20 20 a = x5 at *
-  generalize bN (ng3 fun a c d => tN a 13 c * tN a 13 d) cS 10 20 20 a = x6 at *
-  generalize conv (halfs (tb2 (eH N) 14 21)) facs a = y at *
+  generalize bN (ps3 tN) cA 10 15 20 a = x1 at *
+  generalize bN (ng3 tN) cA 10 15 20 a = x2 at *
+  generalize bN (ps3 fun a b c => tN a b c ^ 2) cA 10 15 20 a = x3 at *
+  generalize bN (ng3 fun a b c => tN a b c ^ 2) cA 10 15 20 a = x4 at *
+  generalize bN (ps3 fun a c d => tN a 15 c * tN a 15 d) cS 10 20 20 a = x5 at *
+  generalize bN (ng3 fun a c d => tN a 15 c * tN a 15 d) cS 10 20 20 a = x6 at *
+  generalize conv (halfs (tb2 (eH N) 16 21)) facs a = y at *
   generalize nth 0 u a = p at *
   generalize nth 0 v a = q at *
   have h1 : 2 ^ 96 * x1 ≤ 2 ^ 96 * x2 + p * (255 * 1020 ^ a) := h1
@@ -1190,22 +1327,35 @@ theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (
 theorem num28 {a : ℕ} (ha : a ≤ 28) : r1 a ≤ ((nth 0 lu a : ℕ) : ℚ) / 2 ^ 96 ∧ r2 a ≤ ((nth 0 lv a : ℕ) : ℚ) / 2 ^ 96 := num_ok np num_ck ha
 end PWL
 end
+
+/-! ### `S2795/PairLastReal.lean` -/
 section
+/-!
+# `cL` is the last round of `coveredD` (`LReal.lean`)
+
+Owner number `o < 512` of round 14 is the triple of its last three leaves (`ownT`).
+-/
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mean_prod mean_two mom mom_split mom_succ nQ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open PWS
 open ShrincsGolfCandidate.CodeW (Choice owner coveredLast meets leafSent child roundL roundN)
+
+/-- The next owner of a middle round is `shift`. -/
 theorem ownT_child {r : ℕ} (h2 : 2 ≤ r) (h14 : r < 14) (o : ℕ) (x : Leaf) : ownT (child r o x.val) = shift (ownT o) x := by
   have e : roundL r = 3 := by unfold roundL; rw [if_neg (by omega), if_pos h14]
   have := x.isLt
   unfold ownT child shift; rw [e]; simp only [Prod.mk.injEq, Fin.ext_iff]; omega
 theorem owner_lt (U : ℕ) (c : Choice) : owner U c 14 < 512 := by
   rw [owner, dif_pos (by omega)]; exact Nat.mod_lt _ (by decide)
+
+/-- Last leaf and word of a choice. -/
 def lst (c : Choice) : SigL := (Fin.cast (by decide) (c.lf 14), Fin.cast (by decide) (c.wd 14))
 theorem lst_leaf (c : Choice) : c.leaf 14 = (lst c).1.val := rfl
 theorem lst_dig (c : Choice) (d : ℕ) : c.digit 14 d = dg (lst c).2 d := rfl
+
 variable {I : Type}
+/-- **Coverage in the last round**, for the signatures `H`. -/
 theorem covLast_iff (U : ℕ) (H : I → Choice) (t : Choice) :
     coveredLast U (Set.range H) t ↔ ∀ d < 3, ∃ i, ownT (owner U (H i) 14) = ownT (owner U t 14) ∧ meetL d (lst t) (lst (H i)) := by
   unfold coveredLast
@@ -1214,8 +1364,10 @@ theorem covLast_iff (U : ℕ) (H : I → Choice) (t : Choice) :
   unfold meets leafSent meetL
   rw [show roundL 14 = 2 from rfl]
   simp only [lst_leaf, lst_dig]
+
 section
 attribute [local instance 10] Classical.propDecidable
+/-- **`cL` is the real last-round share**: `t x` is any target with last leaf and word `x` on a path that ends in owner `o`. -/
 theorem cL_real [Fintype I] (U : ℕ) (H : I → Choice) {o : ℕ} (t : SigL → Choice) (ho : ∀ x, owner U (t x) 14 = o) (hx : ∀ x, lst (t x) = x) :
     cL (fun i => ownT (owner U (H i) 14)) (ownT o) (fun i => lst (H i)) = ShrincsGolfCandidate.CodeW.umean SigL fun x => if coveredLast U (Set.range H) (t x) then 1 else 0 := by
   unfold cL

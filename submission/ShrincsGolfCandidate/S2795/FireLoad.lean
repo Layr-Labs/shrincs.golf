@@ -1,18 +1,27 @@
 import ShrincsGolfCandidate.S2795.CenSplit
 import ShrincsGolfCandidate.S2795.FireNum
-set_option debug.skipKernelTC true
+
+/-! # Firewall: loads and the final sum (`FireLoad.lean`)
+
+As in `CenLoad` and `CenSplit`, but with load weights that are not rounded up to `2^-120`: the firewall is smaller than that. -/
+
 namespace ShrincsGolfCandidate.S2795.Fire
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open ShrincsGolfCandidate.S2795.Security
 open ShrincsGolfCandidate.S2795.Cen
 open scoped BigOperators ENNReal
+
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
+
+/-- Poisson weight of load `j` at one end of the weight range. -/
 def wE (y k j : Nat) : ℚ := (((Sheet.LD * Sheet.slot k) ^ j * (Sheet.ex.getD (3 * k + y) (0, 0)).2 : Nat) : ℚ) / ((Nat.factorial j * Sheet.Y y ^ j * 2 ^ 160 : Nat) : ℚ)
 def wF (k j : Nat) : ℚ := max (wE 0 k j) (wE 2 k j)
 theorem wF_nonneg (k j : Nat) : 0 ≤ wF k j := le_max_of_le_left (by unfold wE; positivity)
+
 theorem wE_le {k y j : Nat} (hk : k < 3) (hy : y < 3) (hY : 0 < Sheet.Y y) :
     (Sheet.LD : ℝ) ^ j / (j.factorial : ℝ) * (((Sheet.slot k : ℝ) / Sheet.Y y) ^ j *
       Real.exp (-(((Sheet.LD - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / Sheet.Y y)))) ≤ ((wE y k j : ℚ) : ℝ) := by
@@ -28,6 +37,7 @@ theorem wE_le {k y j : Nat} (hk : k < 3) (hy : y < 3) (hY : 0 < Sheet.Y y) :
   push_cast
   calc (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * E) ≤ (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * (x / 2 ^ 160)) := by gcongr
     _ = _ := by rw [div_pow, mul_pow]; field_simp; norm_num
+
 theorem loadF {k j V : Nat} (hk : k < 3) (hj : j ≤ 128) (h1 : Sheet.Y 2 ≤ V) (h2 : V ≤ Sheet.Z) :
     (Sheet.LD.choose j : ℝ) * ((Sheet.slot k : ℝ) / V) ^ j * (1 - (Sheet.slot k : ℝ) / V) ^ (Sheet.LD - j) ≤ ((wF k j : ℚ) : ℝ) := by
   obtain ⟨hY, -, h36⟩ := Y_facts 2 (by decide)
@@ -65,6 +75,7 @@ theorem loadF {k j V : Nat} (hk : k < 3) (hj : j ≤ 128) (h1 : Sheet.Y 2 ≤ V)
   refine (mul_le_mul_of_nonneg_left hpk (by positivity)).trans ?_
   rw [mul_max_of_nonneg _ _ (by positivity), Rat.cast_max]
   exact max_le_max p0 p1
+
 theorem loadF_enn {k j V : Nat} (hk : k < 3) (hj : j ≤ 128) (h1 : Sheet.Y 2 ≤ V) (h2 : V ≤ Sheet.Z) {r o : ℝ≥0∞}
     (hr' : r = ENNReal.ofReal ((Sheet.slot k : ℝ) / V) ∨ r = 0) (hro : r + o = 1) (h0 : 0 < j) :
     (Sheet.LD.choose j : ℝ≥0∞) * r ^ j * o ^ (Sheet.LD - j) ≤ ofQ (wF k j) := by
@@ -81,7 +92,10 @@ theorem loadF_enn {k j V : Nat} (hk : k < 3) (hj : j ≤ 128) (h1 : Sheet.Y 2 �
       ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal (loadF hk hj h1 h2)
   · rw [h, zero_pow (by omega), mul_zero, zero_mul]; exact zero_le
+
 variable {S : Finset HTPos} {P : Prm Salt GoodDigest}
+
+/-- **Mean at one position**, from means `B` per load. -/
 theorem ev_loadF (hP : IsKey S P) (hS : Sheet.Y 2 ≤ wgt S) (p : HTPos) (h : List Choice → ℚ) (h0 : ∀ l, 0 ≤ h l) (hn : h [] = 0)
     (hz : ∀ l, 128 < l.length → h l = 0) (B : Nat → ℚ) (hB : ∀ i < 128, umean (Fin (i + 1) → Choice) (fun H => h (List.ofFn H)) ≤ B (i + 1)) :
     expectedValue (tape P) (fun t => ofQ (h (chs p t))) ≤ ofQ (∑ i ∈ Finset.range 128, wF p.sh (i + 1) * B (i + 1)) := by
@@ -94,14 +108,19 @@ theorem ev_loadF (hP : IsKey S P) (hS : Sheet.Y 2 ≤ wgt S) (p : HTPos) (h : Li
   refine Finset.sum_le_sum fun i hi => ?_
   rw [mL_ofQ _ _ h0, ← qmul (wF_nonneg _ _)]
   exact qmono (mul_le_mul_of_nonneg_left (hB i (Finset.mem_range.mp hi)) (wF_nonneg _ _))
+
+/-! ### The gap -/
+
 theorem gap_nonneg (U : Nat) (S : Set Choice) : 0 ≤ gap U S := umean_nonneg fun _ => by split_ifs <;> norm_num
 theorem gap_le_one (U : Nat) (S : Set Choice) : gap U S ≤ 1 := by classical exact umean_le_one_of_ind _
+
 noncomputable def gapL (k : Nat) (l : List Choice) : ℚ := if l.length ≤ 128 then gap (Sheet.own k) (lst l) else 0
 theorem gapL_nonneg (k : Nat) (l : List Choice) : 0 ≤ gapL k l := by unfold gapL; split_ifs; exacts [gap_nonneg _ _, le_rfl]
 theorem gapL_nil (k : Nat) : gapL k [] = 0 := by
   unfold gapL gap
   rw [if_pos (by simp), show lst [] = ∅ by ext c; simp]
   simp only [not_covered_empty, false_and, if_false]; exact umean_const _ 0
+
 theorem nd_le (hP : IsKey S P) (h : 0 < wgt S) (t : List GoodDigest) : nd P t = ∑ p, rr S p * ofQ (gap p.U (lst (chs p t))) := by
   classical
   have e1 : expectedValue P.dist (fun g => ind (covL t g ∧ ¬ covDL t g)) = ∑ p, rr S p * ofQ (gap p.U (lst (chs p t))) := by
@@ -115,12 +134,17 @@ theorem nd_le (hP : IsKey S P) (h : 0 < wgt S) (t : List GoodDigest) : nd P t = 
     · rw [if_pos hc, if_pos hc, qone]
     · rw [if_neg hc, if_neg hc, qzero]
   rw [← e1]; unfold nd; rw [probEvent_eq_ev_ind]
+
 def fireK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + wF k (i + 1) * gB k (i + 1)) 0
 theorem foldl_sum (f : Nat → ℚ) (n : Nat) : (List.range n).foldl (fun s i => s + f i) 0 = ∑ i ∈ Finset.range n, f i := by
   induction n with
   | zero => rfl
   | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
+
+/-- **The sum**: 0.47 of the allowance. -/
 theorem fire_num : Sheet.acc * ((Sheet.s3 fun k => Sheet.sh 2 k * fireK k) + Sheet.last 2) ≤ Sheet.fire := by decide +kernel
+
+/-- **`FireFact`** from the mean table. -/
 theorem fireFact_of (hm : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet.at2 Sheet.Mt k q / 2 ^ 200))
     (hf : ∀ k < 3, ∀ i < 3, MeanLe (Sheet.own k) ([80, 96, 128].getD i 0) (Sheet.at2 Sheet.Mf k i / 2 ^ 200)) : FireFact := by
   intro S P hP hw
@@ -168,4 +192,5 @@ theorem fireFact_of (hm : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet
   refine (mul_le_mul' le_rfl h1).trans ?_
   rw [← qmul ha]
   exact qmono fire_num
+
 end ShrincsGolfCandidate.S2795.Fire

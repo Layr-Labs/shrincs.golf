@@ -1,48 +1,77 @@
 import ShrincsGolfCandidate.S2795.PairModel
-set_option debug.skipKernelTC true
+
+/-!
+# One middle round for both moments, and the induction over the rounds (`Step.lean`)
+
+The integer score only chooses the class (light or heavy), so the moment `E[f ^ m; score]` of a path is a linear recursion
+in the state. Scores at or above `J` share slot `J`. A round with owner load 8 or more counts as covered, with score 0.
+-/
+
 namespace P512S
+
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
+
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
   umean_mul_right umean_sum umean_prod umean_equiv)
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm funProdEquiv)
 open Finset
+
 section
 attribute [local instance 10] Classical.propDecidable
+
+/-- Leaves and words of one signature in `k` middle rounds. -/
 abbrev Tape : ℕ → Type
   | 0 => Unit
   | k + 1 => (Leaf × Wd) × Tape k
+/-- Target leaves of `k` middle rounds. -/
 abbrev Pth : ℕ → Type
   | 0 => Unit
   | k + 1 => Leaf × Pth k
 noncomputable instance instTape : ∀ k, Fintype (Tape k)
   | 0 => inferInstanceAs (Fintype Unit)
   | k + 1 => @instFintypeProd _ _ inferInstance (instTape k)
+
 variable {I : Type} [Fintype I] [DecidableEq I]
+
+/-- Product of the covered fractions of `k` middle rounds. -/
 noncomputable def pre : (k : ℕ) → (I → Owner) → Owner → Pth k → (I → Tape k) → ℚ
   | 0, _, _, _, _ => 1
   | k + 1, p, t, l, h => frc p t l.1 (fun i => (h i).1.1) (fun i => (h i).1.2) *
       pre k (fun i => shift (p i) (h i).1.1) (shift t l.1) l.2 fun i => (h i).2
+
 theorem pre_nonneg : ∀ (k : ℕ) (p : I → Owner) (t : Owner) (l : Pth k) (h : I → Tape k), 0 ≤ pre k p t l h
   | 0, _, _, _, _ => zero_le_one
   | k + 1, _, _, _, _ => mul_nonneg (frZ_nonneg _ _ _ _) (pre_nonneg k _ _ _ _)
+
+/-- Owner load after `k` middle rounds. -/
 noncomputable def load : (k : ℕ) → (I → Owner) → Owner → Pth k → (I → Tape k) → ℕ
   | 0, p, t, _, _ => (clA p t).card
   | k + 1, p, t, l, h => load k (fun i => shift (p i) (h i).1.1) (shift t l.1) l.2 fun i => (h i).2
+
+/-- Score of one round. -/
 noncomputable def sc8 (sc : ℚ → ℕ) (a : ℕ) (f : ℚ) : ℕ := if 8 ≤ a then 0 else sc f
+
+/-- Score of `k` middle rounds and of the last round (`ls`, by its owner load). -/
 noncomputable def scr (sc : ℚ → ℕ) (ls : ℕ → ℕ) : (k : ℕ) → (I → Owner) → Owner → Pth k → (I → Tape k) → ℕ
   | 0, p, t, _, _ => ls (clA p t).card
   | k + 1, p, t, l, h => sc8 sc (clA p t).card (frc p t l.1 (fun i => (h i).1.1) fun i => (h i).1.2) +
       scr sc ls k (fun i => shift (p i) (h i).1.1) (shift t l.1) l.2 fun i => (h i).2
+
+/-- Moment `m` of the path's coverage over the signatures whose score satisfies `P`. `L a` is the last round's moment at
+    owner load `a`. -/
 noncomputable def mom (sc : ℚ → ℕ) (ls : ℕ → ℕ) (L : ℕ → ℚ) (m k : ℕ) (p : I → Owner) (t : Owner) (l : Pth k)
     (P : ℕ → Prop) : ℚ :=
   umean (I → Tape k) fun h => if P (scr sc ls k p t l h) then pre k p t l h ^ m * L (load k p t l h) else 0
+
 variable {sc : ℚ → ℕ} {ls : ℕ → ℕ} {L : ℕ → ℚ} {m : ℕ}
+
 theorem umean_tape {A B C : Type} [Fintype A] [Fintype B] [Fintype C] (f : (I → A) → (I → B) → (I → C) → ℚ) :
     umean (I → (A × B) × C) (fun h => f (fun i => (h i).1.1) (fun i => (h i).1.2) fun i => (h i).2) =
       umean (I → A) fun a => umean (I → B) fun b => umean (I → C) fun c => f a b c := by
   rw [← umean_equiv (funProdEquiv I (A × B) C).symm, umean_prod, ← umean_equiv (funProdEquiv I A B).symm, umean_prod]
   rfl
+
 theorem mom_succ (k : ℕ) (p : I → Owner) (t : Owner) (l : Pth (k + 1)) (P : ℕ → Prop) :
     mom sc ls L m (k + 1) p t l P = umean (I → Leaf) fun r => umean (I → Wd) fun v =>
       frc p t l.1 r v ^ m * mom sc ls L m k (fun i => shift (p i) (r i)) (shift t l.1) l.2
@@ -59,14 +88,24 @@ theorem mom_succ (k : ℕ) (p : I → Owner) (t : Owner) (l : Pth (k + 1)) (P : 
   split_ifs
   · rw [mul_pow, mul_assoc]
   · rw [mul_zero]
+
+/-- **Local law** of one round: mean of `f ^ m` over `x` hits at the target leaf and score `e`, for a group `Z` of
+    signatures with owner class `M`. -/
 noncomputable def wgt (sc : ℚ → ℕ) (m : ℕ) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Leaf) (x e : ℕ) : ℚ :=
   umean (Z → Leaf) fun r => umean (M → Wd) fun v =>
     if (univ.filter fun i => r i = l).card = x ∧ sc (frZ M l r v) = e then frZ M l r v ^ m else 0
+
+/-- `w s a x e` bounds the local law, scaled by `2 ^ (3 s + 24)`, for owner loads `a < 8`. -/
 def LawOK (sc : ℚ → ℕ) (m q : ℕ) (w : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ s a x e, s ≤ q → a ≤ s → a < 8 → x ≤ s → ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Leaf),
     Fintype.card Z = s → M.card = a → wgt sc m M l x e * 2 ^ (3 * s + 24) ≤ w s a x e
+
+/-- Row 8 is the binomial law with score 0. -/
 def Row8 (q : ℕ) (w : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop := ∀ s x, s ≤ q → 8 ≤ s → x ≤ s → bw s x * 2 ^ 24 ≤ w s 8 x 0
+
+/-- Division by `2 ^ k`, rounded up. -/
 def cdv (a k : ℕ) : ℕ := (a + (2 ^ k - 1)) / 2 ^ k
+
 theorem le_cdv (a k : ℕ) : (a : ℚ) / 2 ^ k ≤ cdv a k := by
   have h2 : 0 < 2 ^ k := by positivity
   have h : a ≤ cdv a k * 2 ^ k := by
@@ -75,17 +114,26 @@ theorem le_cdv (a k : ℕ) : (a : ℚ) / 2 ^ k ≤ cdv a k := by
     omega
   rw [div_le_iff₀ (by positivity)]
   exact_mod_cast h
+
+/-- Value after the round, at score class `i`, from score `e` and hits `x`, `j`, `k`. -/
 def phi (J n : ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) (i e x j k : ℕ) : ℕ :=
   ∑ i' ∈ range n, if min (i' + e) J = i then U (min x 8) (x + j - min x 8) k i' else 0
+
+/-- **The linear recursion** (before rounding) at state `(c, b, h)`, load `q`, with `o = q - (c + b) - h`. -/
 def stp (J n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h i : ℕ) : ℕ :=
   ∑ x ∈ range (c + b + 1), ∑ e ∈ range (D + 1), w (c + b) c x e *
     ∑ j ∈ range (h + 1), ∑ k ∈ range (q - (c + b) - h + 1), bw h j * bw (q - (c + b) - h) k * phi J n U i e x j k
+
+/-- `U` bounds the moment `m` of `k` middle rounds in every state and score class below `n`, at scale `2 ^ E`. -/
 def Bd (I : Type) [Fintype I] [DecidableEq I] (sc : ℚ → ℕ) (ls : ℕ → ℕ) (L : ℕ → ℚ) (m J n E k : ℕ)
     (U : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ (p : I → Owner) (t : Owner) (l : Pth k), ∀ i < n, mom sc ls L m k p t l (fun z => min z J = i) * 2 ^ E ≤
     U (min (clA p t).card 8) ((clG p t).card - min (clA p t).card 8) ((clL p t).card - (clG p t).card) i
+
 theorem frZ_pow_le_one {Z : Type} (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) : frZ M l r v ^ m ≤ 1 :=
   pow_le_one₀ (frZ_nonneg M l r v) (frZ_le_one M l r v)
+
+/-- The local law with owner load 8 or more counted as covered. -/
 theorem law8 {q : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} (hw : LawOK sc m q w) (h8 : Row8 q w) {Z : Type} [Fintype Z]
     [DecidableEq Z] (M : Finset Z) (l : Leaf) {s x : ℕ} (e : ℕ) (hs : Fintype.card Z = s) (hq : s ≤ q) (hx : x ≤ s) :
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v =>
@@ -113,6 +161,8 @@ theorem law8 {q : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} (hw : LawOK sc 
   · have hlt : M.card < 8 := by omega
     simp only [sc8, ha, if_false, min_eq_left hlt.le]
     exact hw s M.card x e hq hM hlt hx M l hs rfl
+
+/-- Mean of `g * Ψ (e, x)` from the joint law of `e` and `x`. -/
 theorem mix {Ω : Type} [Fintype Ω] {g : Ω → ℚ} {X Y : Ω → ℕ} {s D : ℕ} (hX : ∀ ω, X ω ≤ s) {W Ψ : ℕ → ℕ → ℚ}
     (hΨ : ∀ x e, 0 ≤ Ψ x e) (hW : ∀ x ≤ s, ∀ e, umean Ω (fun ω => if X ω = x ∧ Y ω = e then g ω else 0) ≤ W x e)
     (hD : ∀ x ≤ s, ∀ e, D < e → W x e = 0) :
@@ -133,6 +183,8 @@ theorem mix {Ω : Type} [Fintype Ω] {g : Ω → ℚ} {X Y : Ω → ℕ} {s D : 
   symm
   refine sum_subset (range_subset_range.mpr (by omega)) fun e _ he => ?_
   rw [hD x (Nat.lt_succ_iff.mp (mem_range.mp hx)) e (by rw [mem_range] at he; omega), zero_mul]
+
+/-- **One middle round**: the recursion bounds the moment of the next state, for each score class. -/
 theorem step_ok {J n D E q k : ℕ} {w U : ℕ → ℕ → ℕ → ℕ → ℕ} (hI : Fintype.card I = q) (_hn : n = J ∨ n = J + 1)
     (hL : ∀ a, 0 ≤ L a) (hw : LawOK sc m q w) (h8 : Row8 q w)
     (hD : ∀ s c x e, s ≤ q → c ≤ s → c ≤ 8 → x ≤ s → D < e → w s c x e = 0)
@@ -147,6 +199,7 @@ theorem step_ok {J n D E q k : ℕ} {w U : ℕ → ℕ → ℕ → ℕ → ℕ} 
   have huq : u ≤ q := hI ▸ card_le_univ _
   refine le_trans ?_ (le_cdv _ _)
   rw [mom_succ, ← umean_mul_right]
+  -- bound by the next state
   have key : ∀ (r : I → Leaf) (v : I → Wd),
       frc p t l.1 r v ^ m * mom sc ls L m k (fun i => shift (p i) (r i)) (shift t l.1) l.2
         (fun z => min (sc8 sc a (frc p t l.1 r v) + z) J = i) * 2 ^ E ≤
@@ -242,6 +295,8 @@ theorem step_ok {J n D E q k : ℕ} {w U : ℕ → ℕ → ℕ → ℕ → ℕ} 
     have e3 : (2 : ℚ) ^ (3 * q + 24) = 2 ^ (3 * s + 24) * 8 ^ (u - s) * 8 ^ (q - u) := by
       rw [show (8 : ℚ) = 2 ^ 3 by norm_num, ← pow_mul, ← pow_mul, ← pow_add, ← pow_add]; congr 1; omega
     rw [e3]; field_simp
+
+/-- **No middle round left**: only the last round, by owner load. -/
 theorem base_ok {J n E : ℕ} {T : ℕ → ℕ → ℕ} (hT : ∀ a ≤ Fintype.card I, min (ls a) J < n → L a * 2 ^ E ≤ T (min a 8) (min (ls a) J)) :
     Bd I sc ls L m J n E 0 fun c _ _ i => T c i := by
   intro p t l i hi
@@ -252,9 +307,13 @@ theorem base_ok {J n E : ℕ} {T : ℕ → ℕ → ℕ} (hT : ∀ a ≤ Fintype.
   split_ifs with hc
   · subst hc; exact hT _ (card_le_univ _) hi
   · rw [zero_mul]; positivity
+
+/-- Table after `k` middle rounds. -/
 def itU (J n D q : ℕ) (w : ℕ → ℕ → ℕ → ℕ → ℕ) (T : ℕ → ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
   | 0 => fun c _ _ i => T c i
   | k + 1 => fun c b h i => cdv (stp J n D q w (itU J n D q w T k) c b h i) (3 * q + 24)
+
+/-- **Induction over the middle rounds.** -/
 theorem rounds_ok {J n D E q : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} {T : ℕ → ℕ → ℕ} (hI : Fintype.card I = q)
     (hn : n = J ∨ n = J + 1) (hL : ∀ a, 0 ≤ L a) (hw : LawOK sc m q w) (h8 : Row8 q w)
     (hD : ∀ s c x e, s ≤ q → c ≤ s → c ≤ 8 → x ≤ s → D < e → w s c x e = 0)
@@ -262,5 +321,6 @@ theorem rounds_ok {J n D E q : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} {T
     ∀ k, Bd I sc ls L m J n E k (itU J n D q w T k)
   | 0 => base_ok (hI ▸ hT)
   | k + 1 => step_ok hI hn hL hw h8 hD (rounds_ok hI hn hL hw h8 hD hT k)
+
 end
 end P512S

@@ -1,29 +1,19 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireR1s
 import Mathlib.Data.Finset.Sort
 set_option debug.skipKernelTC true
-
 /-! # Firewall: round 0 (`FireR0.lean`)
-
 A sibling of round 0 has 16 children. At most three of them can rely on a full group, so 12 signatures with harmless owners remain.
 With 64 round-0 owners the twin owner can open children of the target's owner; the two large levels are handled first. -/
-
 namespace ShrincsGolfCandidate.S2795.Fire
-
 open ShrincsGolfCandidate.S2795
 open Finset
 open scoped Classical
-
 variable {ι : Type*} {j : Nat} {t : Choice}
-
 /-! ### The two large levels, from the twin owner -/
-
 def RelT (b r o : Nat) : Prop := (r = 1 → o < 16 ∧ ¬ (b ≤ o ∧ o < 2 * b)) ∧ (r = 2 → o < 16) ∧ (r = 3 → o < 128)
-
 theorem mk1_late {U e : Nat} (he : e < 1024) (hU : e / 16 < U) (r : Nat) (h : 4 ≤ r) (h' : r ≤ 14) : owner U (mk 1 e) r = 0 := by
   have := (mk_one he hU).2.2.2.2 (r - 4) (by omega)
   rwa [show 4 + (r - 4) = r by omega] at this
-
 theorem kpT {b d y e : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (hy : y < b) (he : e < 1024) (h0 : y % 4 = 0 → e % 16 = 0) {c : Choice}
     (h1 : owner (2 ^ 6) c 1 = b + y) (h2 : owner (2 ^ 6) c 0 = 32) :
     Kp (2 ^ 6) t (fun r d' => r = 0 ∧ d' = d) (RelT b) c (act (mk 1 e) c) := by
@@ -58,10 +48,8 @@ theorem kpT {b d y e : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (hy : y <
       · by_cases hy0 : y % 4 = 0
         · rw [o3 hy0, h3]
         · omega
-
 theorem meets_blk {r d : Nat} {f : Choice} (ht : Zt t) (h : blk (roundL r) d (f.leaf r)) : meets r d t f := by
   unfold meets; rw [ht.leaf]; exact ⟨h.1, .inl h.2⟩
-
 theorem blk_of {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : b ≤ x) (h' : x < 2 * b) : blk 4 d x := by
   unfold blk agr
   rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
@@ -69,10 +57,8 @@ theorem blk_of {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : b �
 theorem of_blk {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : blk 4 d x) : b ≤ x ∧ x < 2 * b := by
   have h1 := blk_lt h; have h2 := blk_ge h
   rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Nat.sub_zero, Nat.zero_add, Nat.reduceAdd, Nat.reduceSub, Nat.reducePow] at h1 h2 <;> omega
-
 /-- The target's owner of round 0 with a leaf in the given block. -/
 def half0 (b : Nat) (f : Choice) : Prop := owner (2 ^ 6) f 0 = 0 ∧ b ≤ f.leaf 0 ∧ f.leaf 0 < 2 * b
-
 theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Choice ≤ 64 * (16 / b) * gc (half0 b) := by
   have hl : ∀ f : Choice, f.leaf 0 < 16 := fun f => (dig4 1 f (r := 0) (by omega)).2.2
   have hl' : ∀ f : Choice, f.leaf 0 = (f.lf 0).val := fun f => rfl
@@ -95,10 +81,8 @@ theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Choice ≤ 64
       · have := congrFun h5 r
         simp only [g, Function.update_of_ne hr] at this; exact this
     cases f; cases f'; simp only at h1 h6 h7; subst h1 h6 h7; rfl
-
 /-- Price of one large level of round 0: only with 64 owners. -/
 def priceT (j q b : Nat) : ℚ := if j = 6 then q.descFactorial b / (64 ^ (b / 4) * 1024 ^ (b - b / 4)) * (64 * (16 / b : Nat)) else 0
-
 theorem stepT {q b d : Nat} (hj : j ≤ 6) (ht : Zt t) (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t 16 d 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t 16 (d + 1) 0 H) +
       priceT j q b * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 16 (d + 1) 0 H) := by
@@ -206,12 +190,9 @@ theorem stepT {q b d : Nat} (hj : j ≤ 6) (ht : Zt t) (hb : b = 8 ∧ d = 0 ∨
   rw [Nat.cast_mul, Nat.cast_ofNat] at h4
   rw [mul_assoc]
   exact h3.trans (add_le_add le_rfl (h1.trans h4))
-
 /-! ### Siblings of round 0 -/
-
 def Rel0 (B : Nat) (Y : Finset Nat) (r o : Nat) : Prop :=
   (r = 1 → o < 16 ∧ o ≠ B) ∧ (r = 2 → o < 256 ∧ o / 16 ≠ B) ∧ (r = 3 → ∀ y ∈ Y, o / 8 ≠ 16 * (B % 4) + y)
-
 theorem kp0 {B y e : Nat} {Y : Finset Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) (hy : y ∈ Y) (hy' : 0 < y ∧ y < 16) (he : e < 32) {c : Choice}
     (h1 : owner (2 ^ j) c 2 = 16 * B + y) (h2 : owner (2 ^ j) c 1 ≠ B) : Kp (2 ^ j) t no2 (Rel0 B Y) c (act (mk 1 e) c) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
@@ -237,7 +218,6 @@ theorem kp0 {B y e : Nat} {Y : Finset Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16
     · exfalso
       have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
       rcases this with rfl | rfl | rfl | rfl <;> omega
-
 /-- Owner `x < 16` in round 1. -/
 theorem card_owner1 (j x : Nat) (hx : x < 16) : Fintype.card Choice ≤ 512 * gc fun f => owner (2 ^ j) f 1 = x := by
   have lt : ∀ f : Choice, owner (2 ^ j) f 1 ^^^ x < 512 := fun f => Nat.xor_lt_two_pow (n := 9) (owner_lt _ f (by omega)) (by omega)
@@ -249,7 +229,6 @@ theorem card_owner1 (j x : Nat) (hx : x < 16) : Fintype.card Choice ≤ 512 * gc
     (fun f => ⟨owner (2 ^ j) f 1, owner_lt _ f (by omega)⟩) (fun f => ?_) (fun f f' h h' => ?_)
   · rw [owner_act _ _ 1 (by omega), (mk_one (by have := lt f; omega) (lt' f)).2.1, Nat.mod_eq_of_lt (lt f), Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
-
 theorem step0 {q B : Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) {b : ℚ}
     (hb : ∀ n : Fin 12 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 32 8 (n y) ≤ b) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t B 0 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t (B + 1) 0 0 H) +
@@ -354,5 +333,4 @@ theorem step0 {q B : Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) {b : ℚ}
         have d := mul_le_mul_of_nonneg_left h2 h0
         push_cast at d
         linarith
-
 end ShrincsGolfCandidate.S2795.Fire

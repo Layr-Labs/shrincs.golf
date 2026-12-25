@@ -40,11 +40,13 @@ private theorem handoff_eq : handoff = BootPack.vfHandoffCode := by decide +kern
 private theorem bootExt_eq : verifyBootExt = BootPack.vfBootExtCode := by decide +kernel
 private theorem bootWords_len366 : bootWords.length = 366 := by decide +kernel
 private theorem hole_eq : (bootWords.drop 107).take 118 = BootPack.vfHoleCode := by decide +kernel
+private theorem mainA_eq : (helperWords.drop 101).take 11 = BootPack.vfMainA := by decide +kernel
+private theorem mainB_eq : (routineWords.drop 132).take 8 = BootPack.vfMainB := by decide +kernel
 private theorem disk_eq : verifyDisk = BootPack.vfDiskPacked := by decide +kernel
 
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 98095 103225 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 98096 103226 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2753 = sig ∧ RodataAt t ∧ DataAt PairedDisk.pool diskBase t ∧
       ∀ a : Word, 2833 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
@@ -55,10 +57,20 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     have h := CodeAt.sub codeAt_boot 107 118 (by rw [bootWords_len366]; decide)
     rw [hole_eq] at h
     exact h
+  have hcA : CodeAt verifyImage 0x2b50#64 BootPack.vfMainA := by
+    have h : CodeAt verifyImage 0x2b50#64 ((helperWords.drop 101).take 11) :=
+      CodeAt.sub codeAt_helpers 101 11 (by rw [helperWords_length]; decide)
+    rw [mainA_eq] at h
+    exact h
+  have hcB : CodeAt verifyImage 0x1308#64 BootPack.vfMainB := by
+    have h : CodeAt verifyImage 0x1308#64 ((routineWords.drop 132).take 8) :=
+      CodeAt.sub codeAt_routines 132 8 (by rw [routineWords_length]; decide)
+    rw [mainB_eq] at h
+    exact h
   have hdisk' : DataAt BootPack.vfDiskPacked 0xfff9f0 (initialState vfSub .verify (msg, pk, sig)) :=
     disk_eq ▸ hdisk
   obtain ⟨t, hst, htpc, htra, htsp, hro, hpool, hmem⟩ :=
-    BootPack.verifyBoot_core codeAt_entry hcH hcX hcK hpc hsp hdisk'
+    BootPack.verifyBoot_core codeAt_entry hcH hcX hcK hcA hcB hpc hsp hdisk'
       (fun a ha hb => hzero a (by omega) hb)
   have hlow : ∀ a : Word, a.toNat < 0xfe9cc0 → t.getMem a = (initialState vfSub .verify (msg, pk, sig)).getMem a :=
     fun a ha => hmem a (by simp; omega)

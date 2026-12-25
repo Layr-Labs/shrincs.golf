@@ -240,9 +240,9 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : PairedVerify.verifyParsedM p
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (PairedVerify.verifyIdeal pk msg sig) 254250 254249 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (PairedVerify.verifyIdeal pk msg sig) 254251 254250 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, pool, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 103225 (by decide) le_rfl (n := 151025) (K := 151024) ?_
+  refine Sim.steps st 103226 (by decide) le_rfl (n := 151025) (K := 151024) ?_
   rw [pool_shared] at pool
   have hf : Fr pk s := ⟨sp, ro, hpk, pool⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
@@ -289,7 +289,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 254250
+abbrev VF_OWN : Nat := 254251
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * 2258 + VF_OWN ≤ 550600 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (PS : VerifyTopP.PairedPathSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.Img
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.Machine.Defs
@@ -60,7 +59,6 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
         pure (match o with | none => false | some k => k == pk)
 theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
-  -- Keep the concrete decoders out of the motives of the case splits.
   unfold verifyIdeal verifyParsedM
   generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join, pkUnpackSum pk = ps
   as_aux_lemma =>

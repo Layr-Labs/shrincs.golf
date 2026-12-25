@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairR1H
 set_option debug.skipKernelTC true
 /-! Round 1, relation D (other `x mod 4`). -/
@@ -8,15 +7,12 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n : ℕ}
-
 theorem sub8 : ∀ l m : L16, m ≠ l → m ≠ l + 8 → ({m, m + 8} : Finset L16) ⊆ {l, l + 8}ᶜ := by decide
-
 /-- Two targets with disjoint classes `S`, `S'` and common rest `C`: negative association in `C` only. -/
 theorem neg5 {q : ℕ} {Y : Tab} (hY : YOk q Y) {S S' C : Finset I} (d1 : Disjoint S S') (d2 : Disjoint (S ∪ S') C) {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8)
     {κ : ℚ} (k0 : 0 ≤ κ) {x z : ℕ} (hx : x + S.card + C.card ≤ q) (hz : z + S'.card + C.card ≤ q) :
     umean (I → L16) (fun r => κ ^ hs S {m, m + 8} r * Zt Y S C l x r * (κ ^ hs S' {l, l + 8} r * Zt Y S' C m z r)) ≤
       umean (I → L16) (fun r => κ ^ hs S {m, m + 8} r * Zt Y S C l x r) * umean (I → L16) (fun r => κ ^ hs S' {l, l + 8} r * Zt Y S' C m z r) := by
-  -- the counts of one class, and the mean over `C`
   let ct : Finset I → L16 → L16 → (I → L16) → ℕ × ℕ × ℕ := fun S l m r => (hs S {m, m + 8} r, hs S {l} r, hs S {l + 8} r)
   let ps : ℕ → ℕ × ℕ × ℕ → ℕ → ℚ := fun x a k => κ ^ a.1 * Y x a.2.1 (a.2.2 + k)
   let av : ℕ → L16 → ℕ × ℕ × ℕ → ℚ := fun x l a => umean (I → L16) fun r' => ps x a (hs C {l, l + 8} r')
@@ -40,7 +36,6 @@ theorem neg5 {q : ℕ} {Y : Tab} (hY : YOk q Y) {S S' C : Finset I} (d1 : Disjoi
     rw [hs_pair] at b1
     exact mul_le_mul_of_nonneg_left (y_mono hY x le_rfl (Nat.add_le_add_left (hs_up C _ r' i a b fun h => hb (hP h)) _) (by simp only [ct]; omega)) (by positivity)
   exact na {l, l + 8} C ((hs_dep C _).comp _) ((hs_dep C _).comp _) (up S x l m _ hx subset_rfl) (up S' z m l _ hz (sub8 l m h1 h2))
-
 /-- **Relation D.** Two targets with different `x mod 4`. -/
 theorem r1_D {q : ℕ} (hI : Fintype.card I = q) {kh : ℚ} {gs : List Fam} {Y P : Tab} {Φ : (I → Owner) → Owner → Owner → ℚ}
     (hgs : ∀ g ∈ gs, g.Ok q) (hY : YOk q Y) (hh : HClo q kh Y) (m1 : M1OK q Φ (m1B gs)) (d : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h')
@@ -190,7 +185,6 @@ theorem r1_D {q : ℕ} (hI : Fintype.card I = q) {kh : ℚ} {gs : List Fam} {Y P
     obtain ⟨a1, a2, a3, _⟩ := st l r
     obtain ⟨b1, b2, b3, _⟩ := st' m r
     simp only [a1, a2, a3, b1, b2, b3] at this
-    -- one side: the other target's classes `G'`, `H'` cost `kh` at `l` and `l + 8`
     have side : ∀ (G H G' H' : Finset I), G.card + H.card + (G'.card + H'.card) + C.card ≤ q → ∀ (l : L16) (o : ℕ), o = hs G' {l} r + hs H' {l} r + hs C {l} r →
         hs univ {l + 8} r = hs G {l + 8} r + hs H {l + 8} r + (hs G' {l + 8} r + hs H' {l + 8} r) + hs C {l + 8} r →
         0 ≤ Y (hs G {l} r) (hs H {l} r) (o + hs univ {l + 8} r) ∧ Y (hs G {l} r) (hs H {l} r) (o + hs univ {l + 8} r) ≤

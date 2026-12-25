@@ -1,8 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairTSCnt
 import ShrincsGolfCandidate.S2795.PairTSProg
 set_option debug.skipKernelTC true
-
 /-!
 # The kernel program computes the two-leaf sum of one owner (`TSnd.lean`)
 -/
@@ -14,16 +12,13 @@ set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
 open Finset P512L P512T PD0
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab get_tab get_eq fo_eq sumR)
-
 theorem ad_eq {α : Type} (f : α → ℕ) (l : List α) : ad f l = (l.map f).sum := by
   induction l with
   | nil => rfl
   | cons a l ih => exact congrArg (f a + ·) ih
 theorem adR (f : ℕ → ℕ) (n : ℕ) : ad f (List.range n) = ∑ i ∈ range n, f i := by rw [ad_eq, sumR]
-
 noncomputable def gq (t : ℕ × ℕ × ℕ) : ℕ := fc t.1 t.2.1 t.2.2
 noncomputable def gr (t : ℕ × ℕ × ℕ) : List ℕ := gp t.1 t.2.1 t.2.2
-
 theorem gl_sum (i S : ℕ) (f : List ℕ → ℕ) (hf : ∀ e, get 0 e i = 0 → f e = 0) :
     ((ad f (gl i S) : ℕ) : ℤ) = ∑ t ∈ Gd, if gq t = S then (f (gr t) : ℤ) else 0 := by
   have key : ∀ l : List ℕ, ((fo (fun k r => fn1 (gp (Nat.div k 80) (Nat.mod (Nat.div k 8) 10) (Nat.mod k 8)) fun e =>
@@ -46,7 +41,6 @@ theorem gl_sum (i S : ℕ) (f : List ℕ → ℕ) (hf : ∀ e, get 0 e i = 0 →
   simp only [sum_product]
   rw [← sum800 fun a b c => if gq (a, b, c) = S then (f (gr (a, b, c)) : ℤ) else 0]
   exact sum_congr rfl fun k _ => by split_ifs <;> simp
-
 /-- Two lists. -/
 theorem sp_eq (d Y V a : ℕ) {i j : ℕ} (S T : ℕ) : ((sp d Y V a i j (gl i S) (gl j T) : ℕ) : ℤ) = ∑ t ∈ Gd, ∑ u ∈ Gd, if gq t = S ∧ gq u = T then
     ((get 0 (gr t) i : ℕ) : ℤ) * ((get 0 (gr u) j : ℕ) : ℤ) * (ug d Y V (gr t) (gr u) (mi (ka d (gr t)) (ka d (gr u))) (mi (kb d (gr t)) (kb d (gr u))) : ℤ) ^ a else 0 := by
@@ -60,10 +54,8 @@ theorem sp_eq (d Y V a : ℕ) {i j : ℕ} (S T : ℕ) : ((sp d Y V a i j (gl i S
     simp only [h, true_and, tr]
     split_ifs <;> push_cast <;> rfl
   · exact (sum_eq_zero fun u _ => if_neg fun h' => h h'.1).symm
-
 /-! ### Weight of one own signature -/
 theorem mi_eq (a b : ℕ) : mi a b = min a b := by unfold mi; rw [cond_ble, Nat.min_def]
-
 theorem LW_ex (a b c x y z p q : ℕ) : LW ![a, b, c] ![x, y, z] p q =
     if ((a ≤ 8 → 0 ≠ p) ∧ (b ≤ 8 → 1 ≠ p) ∧ (c ≤ 6 → 2 ≠ p)) ∧ (x ≤ 8 → 0 ≠ q) ∧ (y ≤ 8 → 1 ≠ q) ∧ (z ≤ 6 → 2 ≠ q) then
       Tc (min (if 0 < p then a else 9) (if 0 < q then x else 9)) (min (if 1 < p then b else 9) (if 1 < q then y else 9)) (min (if 2 < p then c else 7) (if 2 < q then z else 7)) else 0 := by
@@ -118,5 +110,4 @@ theorem ug_eq (Y V : ℕ) {d : ℕ} (hd : d < 3) {t u : ℕ × ℕ × ℕ} (ht :
     rw [g _ _ c ma mb hc, g _ _ z ma mb hz, g _ 9 7 ma (by omega) (by omega)]
     by_cases h1 : a ≤ 8 <;> by_cases h2 : b ≤ 8 <;> by_cases h3 : c ≤ 6 <;> by_cases h4 : x ≤ 8 <;> by_cases h5 : y ≤ 8 <;> by_cases h6 : z ≤ 6 <;>
       simp only [← not_le, min_le_iff, h1, h2, h3, h4, h5, h6, not_true_eq_false, not_false_eq_true, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, or_self, and_self, if_true, if_false] <;> push_cast <;> ring
-
 end P512S

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -104,7 +103,6 @@ theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ
     rw [ENNReal.toReal_mul, ENNReal.toReal_natCast] at h
     simpa using h
   set n : ℕ := 2 ^ 34 + 2 ^ 22 + 1 with hn
-  -- numerator
   have hnum : (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q = ENNReal.ofReal ((1 + qr / 4096) ^ Q) := by
     rw [hq', ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_one,
       ← ENNReal.ofReal_add (by norm_num) (by positivity), ← ENNReal.ofReal_pow (by positivity)]
@@ -117,7 +115,6 @@ theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ
       _ ≤ Real.exp (2 ^ 22) := by
           apply Real.exp_le_exp.mpr
           nlinarith
-  -- denominator
   have hden : (1 + ENNReal.ofReal (1 / 4096)) ^ n = ENNReal.ofReal ((1 + 1 / 4096) ^ n) := by
     rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by norm_num) (by norm_num),
       ← ENNReal.ofReal_pow (by norm_num)]

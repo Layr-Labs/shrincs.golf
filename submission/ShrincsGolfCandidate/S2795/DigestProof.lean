@@ -1,38 +1,27 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Digest
 import ShrincsGolfCandidate.S2795.FracCodec
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Prod
 set_option debug.skipKernelTC true
-
 /-! # How many hash answers decode to a given digest (`DigestProof.lean`). Lane `codec`. -/
-
 namespace ShrincsGolfCandidate.S2795
-
 namespace DigestCode
-
 open FracCodec (decode encode valid)
-
 /-! ### The four fields of a hash answer -/
-
 /-- Widths of the pieces of a hash answer, lowest first. -/
 def ansRad : List Nat := [2 ^ 64, 2 ^ 6, 2 ^ 58, 2 ^ 64, 2 ^ 10, 2 ^ 54]
 theorem ansRad_prod : ansRad.prod = 2 ^ 256 := by decide +kernel
-
 theorem decode_ans (a : BitVec 256) : decode ansRad a.toNat = [(a.extractLsb' 0 64).toNat, (a.extractLsb' 64 6).toNat, dgF1 a, dgF2 a,
     (a.extractLsb' 192 10).toNat, dgF3 a] := by
   simp only [ansRad, dgF1, dgF2, dgF3, decode, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add,
     Nat.pow_zero, Nat.div_one, Nat.reduceAdd]
-
 /-- Hash answer with the given raw bits and fields. -/
 def mk (R F1 F2 F3 : Nat) : BitVec 256 := BitVec.ofNat 256 (encode ansRad [R % 2 ^ 64, R / 2 ^ 64 % 2 ^ 6, F1, F2, R / 2 ^ 70, F3])
-
 theorem fields_lt (a : BitVec 256) : dgRaw a < 2 ^ 80 ∧ dgF1 a < 2 ^ 58 ∧ dgF2 a < 2 ^ 64 ∧ dgF3 a < 2 ^ 54 := by
   have h0 := (a.extractLsb' 0 64).isLt
   have h1 := (a.extractLsb' 64 6).isLt
   have h2 := (a.extractLsb' 192 10).isLt
   exact ⟨by unfold dgRaw; omega, (a.extractLsb' 70 58).isLt, (a.extractLsb' 128 64).isLt, (a.extractLsb' 202 54).isLt⟩
-
 theorem mk_fields (a : BitVec 256) : mk (dgRaw a) (dgF1 a) (dgF2 a) (dgF3 a) = a := by
   have h0 := (a.extractLsb' 0 64).isLt
   have h1 := (a.extractLsb' 64 6).isLt
@@ -42,7 +31,6 @@ theorem mk_fields (a : BitVec 256) : mk (dgRaw a) (dgF1 a) (dgF2 a) (dgF3 a) = a
   have e2 : dgRaw a / 2 ^ 70 = (a.extractLsb' 192 10).toNat := by unfold dgRaw; omega
   rw [mk, e0, e1, e2, ← decode_ans, FracCodec.encode_decode (by rw [ansRad_prod]; exact a.isLt)]
   exact BitVec.ofNat_toNat _ _
-
 theorem fields_mk {R F1 F2 F3 : Nat} (hR : R < 2 ^ 80) (h1 : F1 < 2 ^ 58) (h2 : F2 < 2 ^ 64) (h3 : F3 < 2 ^ 54) :
     dgRaw (mk R F1 F2 F3) = R ∧ dgF1 (mk R F1 F2 F3) = F1 ∧ dgF2 (mk R F1 F2 F3) = F2 ∧ dgF3 (mk R F1 F2 F3) = F3 := by
   have hv : valid ansRad [R % 2 ^ 64, R / 2 ^ 64 % 2 ^ 6, F1, F2, R / 2 ^ 70, F3] = true := by
@@ -59,15 +47,12 @@ theorem fields_mk {R F1 F2 F3 : Nat} (hR : R < 2 ^ 80) (h1 : F1 < 2 ^ 58) (h2 : 
   refine ⟨?_, d2.symm, d3.symm, d5.symm⟩
   unfold dgRaw
   omega
-
 /-! ### Digits -/
-
 /-- Uses of the 80 raw bits: `lf0`, `lf2`, low parts of `v1` and `v3`, `u`, leaves of the 15 rounds. -/
 def rawRad : List Nat := [2 ^ 9, 2 ^ 9, 2 ^ 8, 2 ^ 2, 2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2]
 def f1Rad : List Nat := [19, 551, 173, 167, 143]
 def midRad : List Nat := [47, 47, 47, 47, 47, 47]
 theorem rads : rawRad.prod = 2 ^ 80 ∧ f1Rad.prod = HMSG_BASE ∧ midRad.prod = HMSG_MID := by decide +kernel
-
 def rawDig (g : GoodDigest) (v1 v3 : Nat) : List Nat :=
   [g.pos.lf0.val, g.pos.lf2.val, v1 % 256, v3 % 4, g.ch.u.val, (g.ch.lf 0).val, (g.ch.lf 1).val, (g.ch.lf 2).val, (g.ch.lf 3).val,
    (g.ch.lf 4).val, (g.ch.lf 5).val, (g.ch.lf 6).val, (g.ch.lf 7).val, (g.ch.lf 8).val, (g.ch.lf 9).val, (g.ch.lf 10).val,
@@ -77,7 +62,6 @@ def f2Dig (g : GoodDigest) : List Nat :=
   [(g.ch.wd 2).val, (g.ch.wd 3).val, (g.ch.wd 4).val, (g.ch.wd 5).val, (g.ch.wd 6).val, (g.ch.wd 7).val]
 def f3Dig (g : GoodDigest) : List Nat :=
   [(g.ch.wd 8).val, (g.ch.wd 9).val, (g.ch.wd 10).val, (g.ch.wd 11).val, (g.ch.wd 12).val, (g.ch.wd 13).val]
-
 theorem valid_raw (g : GoodDigest) (v1 v3 : Nat) : valid rawRad (rawDig g v1 v3) = true := by
   simp only [rawRad, rawDig, FracCodec.valid_cons]
   exact ⟨g.pos.lf0.isLt, g.pos.lf2.isLt, Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), g.ch.u.isLt, (g.ch.lf 0).isLt, (g.ch.lf 1).isLt,
@@ -92,25 +76,21 @@ theorem valid_f2 (g : GoodDigest) : valid midRad (f2Dig g) = true := by
 theorem valid_f3 (g : GoodDigest) : valid midRad (f3Dig g) = true := by
   simp only [midRad, f3Dig, FracCodec.valid_cons]
   exact ⟨(g.ch.wd 8).isLt, (g.ch.wd 9).isLt, (g.ch.wd 10).isLt, (g.ch.wd 11).isLt, (g.ch.wd 12).isLt, (g.ch.wd 13).isLt, rfl⟩
-
 theorem forall_fin15 {P : Fin 15 → Prop} : (∀ r, P r) ↔ P 0 ∧ P 1 ∧ P 2 ∧ P 3 ∧ P 4 ∧ P 5 ∧ P 6 ∧ P 7 ∧ P 8 ∧ P 9 ∧ P 10 ∧ P 11 ∧ P 12 ∧
     P 13 ∧ P 14 := by
   refine ⟨fun h => ⟨h _, h _, h _, h _, h _, h _, h _, h _, h _, h _, h _, h _, h _, h _, h _⟩, ?_⟩
   rintro ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ r
   fin_cases r <;> assumption
-
 theorem lf_iff (a : BitVec 256) (c : Choice) : (dgChoice a).lf = c.lf ↔ ∀ r : Fin 15, dgRaw a / 2 ^ leafBit r.val % 2 ^ roundL r.val = (c.lf r).val := by
   rw [funext_iff]; exact forall_congr' fun r => Fin.ext_iff
 theorem wd_iff (a : BitVec 256) (c : Choice) : (dgChoice a).wd = c.wd ↔ ∀ r : Fin 15, dgWord a r.val % roundN r.val = (c.wd r).val := by
   rw [funext_iff]; exact forall_congr' fun r => Fin.ext_iff
-
 theorem decode_raw_iff (R v1 v3 : Nat) (g : GoodDigest) : decode rawRad R = rawDig g v1 v3 ↔
     R % 512 = g.pos.lf0.val ∧ R / 2 ^ 9 % 512 = g.pos.lf2.val ∧ R / 2 ^ 18 % 256 = v1 % 256 ∧ R / 2 ^ 26 % 4 = v3 % 4 ∧
       R / 2 ^ 28 % 64 = g.ch.u.val ∧ ∀ r : Fin 15, R / 2 ^ leafBit r.val % 2 ^ roundL r.val = (g.ch.lf r).val := by
   rw [forall_fin15]
   simp only [rawRad, rawDig, decode, Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.reduceAdd, List.cons.injEq, and_true]
   exact Iff.rfl
-
 theorem words_iff (a : BitVec 256) (g : GoodDigest) (v1 v3 : Nat) :
     (decode f1Rad (dgF1 a) = f1Dig g v1 v3 ∧ decode midRad (dgF2 a) = f2Dig g ∧ decode midRad (dgF3 a) = f3Dig g) ↔
       dgF1 a % 19 = v1 / 256 ∧ dgF1 a / 19 % 551 = v3 / 4 ∧ (dgChoice a).wd = g.ch.wd := by
@@ -121,10 +101,8 @@ theorem words_iff (a : BitVec 256) (g : GoodDigest) (v1 v3 : Nat) :
     exact ⟨a1, a2, a3, a4, by simpa [dgWord, roundN] using b1, b2, b3, b4, b5, b6, by simpa [dgWord, roundN] using c1, c2, c3, c4, c5, c6, a5⟩
   · rintro ⟨a1, a2, a3, a4, b1, b2, b3, b4, b5, b6, c1, c2, c3, c4, c5, c6, a5⟩
     exact ⟨⟨a1, a2, a3, a4, a5⟩, ⟨by simpa [dgWord, roundN] using b1, b2, b3, b4, b5, b6⟩, by simpa [dgWord, roundN] using c1, c2, c3, c4, c5, c6⟩
-
 theorem dgV1_parts (a : BitVec 256) : dgRaw a / 2 ^ 18 % 256 = dgV1 a % 256 ∧ dgF1 a % 19 = dgV1 a / 256 := by unfold dgV1; omega
 theorem dgV3_parts (a : BitVec 256) : dgRaw a / 2 ^ 26 % 4 = dgV3 a % 4 ∧ dgF1 a / 19 % 551 = dgV3 a / 4 := by unfold dgV3; omega
-
 /-- What it means that an answer decodes to `g` with carry `t`. -/
 theorem decodeHMsg_iff (a : BitVec 256) (g : GoodDigest) (t : Nat) : decodeHMsg a = some (g, t) ↔
     dgOK a ∧ dgGate a % HMSG_T = t ∧ pickLeaf 1 (dgV1 a) = g.pos.lf1.val ∧ pickLeaf 3 (dgV3 a) = g.pos.lf3.val ∧
@@ -147,22 +125,18 @@ theorem decodeHMsg_iff (a : BitVec 256) (g : GoodDigest) (t : Nat) : decodeHMsg 
     simp only [h, e1, e3, true_and]
     tauto
   · rw [if_neg h]; simp only [h, false_and, reduceCtorEq]
-
 /-! ### Digits below a quotient -/
-
 theorem decode_add_mul : ∀ (rs : List Nat) (v q : Nat), decode rs (v + rs.prod * q) = decode rs v
   | [], _, _ => rfl
   | r :: rs, v, q => by
     rcases Nat.eq_zero_or_pos r with rfl | hr
     · simp
     · rw [List.prod_cons, Nat.mul_assoc, decode, decode, Nat.add_mul_mod_self_left, Nat.add_mul_div_left _ _ hr, decode_add_mul rs]
-
 theorem encode_decode_mod {rs : List Nat} (h : 0 < rs.prod) (v : Nat) : encode rs (decode rs v) + rs.prod * (v / rs.prod) = v := by
   have e : decode rs v = decode rs (v % rs.prod) := by
     conv_lhs => rw [← Nat.mod_add_div v rs.prod]
     exact decode_add_mul _ _ _
   rw [e, FracCodec.encode_decode (Nat.mod_lt _ h), Nat.mod_add_div]
-
 /-- A field built from digits and a quotient. -/
 theorem field_spec {rs xs : List Nat} {Q q : Nat} (hv : valid rs xs = true) (hq : q < Q) :
     encode rs xs + rs.prod * q < Q * rs.prod ∧ decode rs (encode rs xs + rs.prod * q) = xs ∧ (encode rs xs + rs.prod * q) / rs.prod = q := by
@@ -170,7 +144,6 @@ theorem field_spec {rs xs : List Nat} {Q q : Nat} (hv : valid rs xs = true) (hq 
   refine ⟨?_, by rw [decode_add_mul, FracCodec.decode_encode hv], by rw [Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hl, Nat.zero_add]⟩
   calc _ < rs.prod * (q + 1) := by rw [Nat.mul_succ]; omega
     _ ≤ _ := by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ hq
-
 /-- A leaf of weight `lw l lf` is selected by that many numbers. -/
 theorem card_pickLeaf {l lf : Nat} (h : lf < htN l) : ((Finset.range (lwTot l)).filter fun v => pickLeaf l v = lf).card = lw l lf := by
   unfold lwTot lw pickLeaf
@@ -185,40 +158,30 @@ theorem card_pickLeaf {l lf : Nat} (h : lf < htN l) : ((Finset.range (lwTot l)).
       Finset.Ico (5 * lf) (5 * lf + 5) from ?_, Nat.card_Ico]
     · omega
     · ext v; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; split_ifs <;> omega
-
 /-! ### The answers of a digest, listed -/
-
 /-- Number of an answer: `v1`, `v3`, `q2` and the quotient of the gate value. -/
 def idxOf (a : BitVec 256) : Nat × Nat × Nat × Nat := (dgV1 a, dgV3 a, dgF2 a / HMSG_MID, dgGate a / HMSG_T)
-
 /-- Answer number `(v1, v3, q2, k)` of digest `g` and carry `t`. -/
 def ansOf (g : GoodDigest) (t : Nat) (x : Nat × Nat × Nat × Nat) : BitVec 256 :=
   mk (encode rawRad (rawDig g x.1 x.2.1)) (encode f1Rad (f1Dig g x.1 x.2.1) + f1Rad.prod * ((x.2.2.2 * HMSG_T + t) / HMSG_Q3))
     (encode midRad (f2Dig g) + midRad.prod * x.2.2.1) (encode midRad (f3Dig g) + midRad.prod * ((x.2.2.2 * HMSG_T + t) % HMSG_Q3))
-
 /-- Numbers of the answers of a digest with leaves `a` and `b`, for any counts `Q` and `K`. Irreducible, and with variables for the
 layers: Lean must not try to list it. -/
 @[irreducible] def idxSetV (l m a b Q K : Nat) : Finset (Nat × Nat × Nat × Nat) :=
   ((Finset.range (lwTot l)).filter fun v => pickLeaf l v = a) ×ˢ ((Finset.range (lwTot m)).filter fun v => pickLeaf m v = b) ×ˢ
     Finset.range Q ×ˢ Finset.range K
-
 theorem card_idxSetV {l m a b : Nat} (ha : a < htN l) (hb : b < htN m) (Q K : Nat) : (idxSetV l m a b Q K).card = lw l a * lw m b * (Q * K) := by
   rw [idxSetV, Finset.card_product, Finset.card_product, Finset.card_product, card_pickLeaf ha, card_pickLeaf hb,
     Finset.card_range, Finset.card_range, Nat.mul_assoc]
-
 theorem mem_idxSetV (l m a b Q K v1 v3 q k : Nat) : (v1, v3, q, k) ∈ idxSetV l m a b Q K ↔
     (v1 < lwTot l ∧ pickLeaf l v1 = a) ∧ (v3 < lwTot m ∧ pickLeaf m v3 = b) ∧ q < Q ∧ k < K := by
   simp only [idxSetV, Finset.mem_product, Finset.mem_filter, Finset.mem_range]
-
 abbrev idxSet (g : GoodDigest) : Finset (Nat × Nat × Nat × Nat) := idxSetV 1 3 g.pos.lf1.val g.pos.lf3.val HMSG_Q2 HMSG_K
-
 theorem card_idxSet (g : GoodDigest) : (idxSet g).card = g.pos.slot * HMSG_MULT := card_idxSetV g.pos.lf1.isLt g.pos.lf3.isLt _ _
-
 theorem carry_parts {T t : Nat} (k : Nat) (h : t < T) : (k * T + t) / T = k ∧ (k * T + t) % T = t := by
   rw [Nat.mul_comm, Nat.mul_add_div (by omega), Nat.mul_add_mod, Nat.div_eq_of_lt h, Nat.mod_eq_of_lt h]; exact ⟨rfl, rfl⟩
 theorem KT_le : HMSG_K * HMSG_T ≤ HMSG_Q1 * HMSG_Q3 := Nat.div_mul_le_self _ _
 theorem Q3_pos : 0 < HMSG_Q3 := by decide +kernel
-
 /-- Digits and quotients of answer `x`. -/
 theorem ansOf_spec (g : GoodDigest) {t : Nat} (ht : t < HMSG_T) {x : Nat × Nat × Nat × Nat} (hx : x ∈ idxSet g) :
     decodeHMsg (ansOf g t x) = some (g, t) ∧ idxOf (ansOf g t x) = x := by
@@ -257,7 +220,6 @@ theorem ansOf_spec (g : GoodDigest) {t : Nat} (ht : t < HMSG_T) {x : Nat × Nat 
   have v3e : dgV3 a = v3 := by rw [dgV3, w1.2.1, w2.2.2.2.1]; omega
   rw [decodeHMsg_iff, idxOf, v1e, v3e, b3, g1, hT.1, hT.2]
   exact ⟨⟨⟨a1, b1, c1, by rw [g1]; exact hG⟩, rfl, p1, p3, r2, a2, b2, c2⟩, rfl⟩
-
 /-- Every answer that decodes to `(g, t)` is in the list. -/
 theorem ansOf_idx {g : GoodDigest} {t : Nat} {a : BitVec 256} (h : decodeHMsg a = some (g, t)) :
     idxOf a ∈ idxSet g ∧ ansOf g t (idxOf a) = a := by
@@ -277,20 +239,16 @@ theorem ansOf_idx {g : GoodDigest} {t : Nat} {a : BitVec 256} (h : decodeHMsg a 
     simp only [ansOf]
     rw [e, e1, e3, ← d0, ← d1, ← d2, ← d3, FracCodec.encode_decode (by rw [rads.1]; exact (fields_lt a).1), ← rads.2.1, ← rads.2.2,
       encode_decode_mod pB, encode_decode_mod pM, encode_decode_mod pM, mk_fields]
-
 end DigestCode
-
 /-- Counting over a set that is given only by its members. -/
 theorem card_of_mem {g : GoodDigest} {t : Nat} (ht : t < HMSG_T) {s : Finset (BitVec 256)} (hs : ∀ a, a ∈ s ↔ decodeHMsg a = some (g, t)) :
     s.card = (DigestCode.idxSet g).card :=
   Finset.card_bij' (fun a _ => DigestCode.idxOf a) (fun x _ => DigestCode.ansOf g t x)
     (fun a ha => (DigestCode.ansOf_idx ((hs a).1 ha)).1) (fun _ hx => (hs _).2 (DigestCode.ansOf_spec g ht hx).1)
     (fun a ha => (DigestCode.ansOf_idx ((hs a).1 ha)).2) (fun _ hx => (DigestCode.ansOf_spec g ht hx).2)
-
 /-- Every digest and carry has `slot * HMSG_MULT` answers. -/
 theorem card_decodeHMsg (g : GoodDigest) {t : Nat} (ht : t < HMSG_T) :
     (Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some (g, t)).card = g.pos.slot * HMSG_MULT := by
   rw [card_of_mem ht fun a => ?_, DigestCode.card_idxSet]
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-
 end ShrincsGolfCandidate.S2795

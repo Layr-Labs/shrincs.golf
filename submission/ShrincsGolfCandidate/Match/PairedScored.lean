@@ -1,13 +1,5 @@
--- 2026-12-18, Kasimir. Scores on the two opening draws, six
--- paired transitions and terminal guard of the 2753-byte format.
--- Extends CodeWLive and the paired averages with the same visitor
--- record throughout the two moments. The marked groups alone earn
--- rounding-adjusted credit. Original source credits follow by section.
 import ShrincsGolfCandidate.Match.CodeWHighBroad
 set_option debug.skipKernelTC true
-
--- 2026-12-18, Kasimir. Recover the exact joint digit thresholds of a
--- paired selection. Trial and priceRows use the paired finite mean law.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset
 noncomputable section
@@ -15,27 +7,21 @@ set_option Elab.async false
 set_option maxHeartbeats 1600000
 set_option maxRecDepth 8000
 attribute [local instance 10] Classical.propDecidable
-
 variable {e f a b z : ℕ} {r : Bool}
-
 def opened (v : Trial r a b z) (j : ℕ) :=
   ∀ x ∈ sib j, seen (fun i => (v.2.2 i).1.val) x
-
 def level (v : Trial r a b z) (j : ℕ) :=
   if opened v j then cap3 j else
   max (univ.sup (fun i => offered false (v.1 i) j))
       (univ.sup (fun i => offered true (v.2.1 i) j))
-
 theorem level_le (v : Trial r a b z) (j n : ℕ) :
     level v j ≤ n ↔ (opened v j → cap3 j ≤ n) ∧
       (¬opened v j → (∀ i, offered false (v.1 i) j ≤ n) ∧
         ∀ i, offered true (v.2.1 i) j ≤ n) := by
   by_cases h : opened v j <;> simp [level,h,max_le_iff,Finset.sup_le_iff]
-
 theorem bounds (v : Trial r a b z) (j : ℕ) (hj : j < 3) : level v j ≤ cap3 j := by
   rw [level_le]
   exact ⟨fun _ => le_rfl,fun _ => ⟨fun i => offered_cap _ _ j hj,fun i => offered_cap _ _ j hj⟩⟩
-
 theorem covers (v : Trial r a b z) (p : RanksAt f)
     (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9) :
     supports e p v ↔ ceilingAt e f p 0 < level v 0 ∧
@@ -58,25 +44,20 @@ theorem covers (v : Trial r a b z) (p : RanksAt f)
     rw [entry j hj]
     interval_cases j
     exacts [h.1,h.2.1,h.2.2]
-
 theorem rank_total (v : Trial r a b z) (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9) :
     (∑ p : RanksAt f, if supports e p v then 1 else 0) =
       target e f (level v 0) (level v 1) (level v 2) := by
   rw [targetCount he hf (Nat.lt_succ_of_le (bounds v 0 (by decide)))
     (Nat.lt_succ_of_le (bounds v 1 (by decide))) (Nat.lt_succ_of_le (bounds v 2 (by decide)))]
   exact sum_congr rfl fun p _ => if_congr (covers v p he hf) rfl rfl
-
 def face (x y l : ℕ) := (if x < 9 then 1 else 0) + (if y < 9 then 2 else 0) +
   (if l < 7 then 4 else 0)
-
 theorem face_lt (x y l : ℕ) : face x y l < 8 := by unfold face; split_ifs <;> decide
-
 theorem member (x y l j : ℕ) (hj : j < 3) :
     j ∈ depths (face x y l) ↔ bound3 x y l j < cap3 j := by
   interval_cases j <;> unfold face <;> split_ifs <;>
     first | exact iff_of_true (by decide) (by assumption) |
       exact iff_of_false (by decide) (by assumption)
-
 theorem fits (v : Trial r a b z) (x y l : ℕ) :
     trialFits (face x y l) x y l v ↔
       level v 0 ≤ x ∧ level v 1 ≤ y ∧ level v 2 ≤ l := by
@@ -103,10 +84,8 @@ theorem fits (v : Trial r a b z) (x y l : ℕ) :
   rw [eq]
   exact ⟨fun h => ⟨h 0 (by decide),h 1 (by decide),h 2 (by decide)⟩,
     fun h j hj => by interval_cases j; exacts [h.1,h.2.1,h.2.2]⟩
-
 def dist (r : Bool) (a b z x y l : ℕ) :=
   priceRows r a b x y l * guestAt r (face x y l) z
-
 theorem dist_eq (x y l : ℕ) (hx : x < 10) (hy : y < 10) (hl : l < 8)
     (hb : r = false → b = 0) :
     dist r a b z x y l =
@@ -114,11 +93,8 @@ theorem dist_eq (x y l : ℕ) (hx : x < 10) (hy : y < 10) (hl : l < 8)
       then (productTag v : ℤ) else 0 := by
   rw [dist,trial_price (face_lt x y l) hx hy hl hb]
   exact sum_congr rfl fun v _ => if_congr (fits v x y l) rfl rfl
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Summation by parts on the three capped dimensions.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset
 noncomputable section
@@ -126,7 +102,6 @@ set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-
 theorem telescope (f : ℕ → ℤ) {u n : ℕ} (h : u ≤ n) (w : ℤ) :
     (∑ i ∈ range (n+1), diff f i n * (if u ≤ i then w else 0)) = f u * w := by
   let g (i : ℕ) := -(f (max i u) * w)
@@ -142,12 +117,9 @@ theorem telescope (f : ℕ → ℤ) {u n : ℕ} (h : u ≤ n) (w : ℤ) :
     · simp [v,g,max_eq_right (not_le.mp v).le,max_eq_right (show i+1 ≤ u by omega)]
   rw [e,sum_range_sub,diff,if_pos rfl,if_pos h]
   simp [g,max_eq_left h] <;> ring
-
 abbrev Weight := ℕ → ℕ → ℕ → ℤ
-
 def change3 (f : Weight) (x y l : ℕ) :=
   diff (fun k => diff (fun j => diff (fun i => f i j k) x 9) y 9) l 7
-
 theorem recover (f : Weight) {u v w : ℕ} (hu : u ≤ 9) (hv : v ≤ 9) (hw : w ≤ 7) (p : ℤ) :
     (∑ x ∈ range 10, ∑ y ∈ range 10, ∑ l ∈ range 8,
       change3 f x y l * (if u ≤ x ∧ v ≤ y ∧ w ≤ l then p else 0)) = f u v w * p := by
@@ -161,13 +133,10 @@ theorem recover (f : Weight) {u v w : ℕ} (hu : u ≤ 9) (hv : v ≤ 9) (hw : w
   refine sum_congr rfl fun l _ => ?_
   unfold change3
   split_ifs <;> first | rfl | omega
-
 def total (r : Bool) (a b z : ℕ) (f : Weight) :=
   ∑ x ∈ range 10, ∑ y ∈ range 10, ∑ l ∈ range 8,
     change3 f x y l * dist r a b z x y l
-
 variable {a b z e f : ℕ} {r : Bool}
-
 theorem total_eq (g : Weight) (hb : r = false → b = 0) :
     total r a b z g = ∑ v : Trial r a b z,
       g (level v 0) (level v 1) (level v 2) * productTag v := by
@@ -186,10 +155,8 @@ theorem total_eq (g : Weight) (hb : r = false → b = 0) :
   rw [sum_comm]
   exact sum_congr rfl fun v _ => recover g
     (bounds v 0 (by decide)) (bounds v 1 (by decide)) (bounds v 2 (by decide)) _
-
 def scored (r : Bool) (e f a b z : ℕ) (g : ℕ → ℕ → ℕ → Bool) :=
   (total r a b z (fun x y l => if g x y l then (target e f x y l : ℤ) else 0)).toNat
-
 theorem scored_eq (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hb : r = false → b = 0) (g : ℕ → ℕ → ℕ → Bool) :
     scored r e f a b z g = ∑ p : RanksAt f, ∑ v : Trial r a b z,
@@ -206,7 +173,6 @@ theorem scored_eq (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
   · simp only [if_true,and_true,Nat.cast_sum,sum_mul]
     refine sum_congr rfl fun p _ => ?_
     split <;> simp
-
 theorem score_count (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hb : r = false → b = 0) (hm : a+b+z ≤ 12) {i : ℕ} (hi : i ≤ a+b+z)
     (j : ℕ) (g : ℕ → ℕ → ℕ → Bool) :
@@ -227,13 +193,8 @@ theorem score_count (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
   rw [ex,recoverTrials x y ok i j _ hi hm (fun t =>
     total_le (leftHit r) (fun u => by unfold leftHit; split <;> omega) t.2) hc,
     Fintype.sum_prod_type]
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Score the shared visitor record before averaging
--- the two target ranks. The exact projection uses the same finite
--- probability decomposition as PairedLaw and PairedFinite.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -241,26 +202,19 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-
 variable {a b z e f i j : ℕ} {r : Bool}
-
 def bucket (x y l : ℕ) : Fin 24 :=
   let v := readAt 8 x y l + readAt 9 x y l
-  -- Round the base-two score to nearest, breaking exact ties toward even.
   let scores := (List.range 24).filter fun s => Nat.ble (v^5 * 2^(2*s) + s % 2) (2^46)
   ⟨min 23 (scores.length-1),by omega⟩
-
 def markAt (v : Trial r a b z) := bucket (level v 0) (level v 1) (level v 2)
 def part (s : Fin 24) (x y l : ℕ) := decide (bucket x y l = s)
-
 def weightAt (r : Bool) (e f a b z i j : ℕ) (s : Fin 24) : ℚ :=
   (End.field 176 (scored r e f a b z (part s)) (i+13*j) : ℚ) /
   (denom r f (a+b+z) (a+b) : ℚ)
-
 def priceAt (e i j : ℕ) (s : Fin 24) (t : SampleAt r f a b z) :=
   if totalHits (leftHit r) t.2 = i ∧ totalHits (rightHit r) t.2 = j ∧
     supports e t.1 t.2 ∧ markAt t.2 = s then (1:ℚ) else 0
-
 theorem price_at (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hb : r = false → b = 0) (hm : a+b+z ≤ 12) (hi : i ≤ a+b+z) (j : ℕ) (s : Fin 24) :
     weightAt r e f a b z i j s = umean (SampleAt r f a b z) (priceAt e i j s) := by
@@ -274,7 +228,6 @@ theorem price_at (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
       @ite ℚ P h 1 0 = @ite ℚ P k 1 0 := by
     rw [Subsingleton.elim h k]
   exact cond_eq _ _ _
-
 theorem projected (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hb : r = false → b = 0) (hm : a+b+z ≤ 12) (g : ℕ → ℕ → Fin 24 → ℚ) :
     (∑ i ∈ range (a+b+z+1), ∑ j ∈ range (a+b+z+1-i),
@@ -306,23 +259,16 @@ theorem projected (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
   · intro i _ hi
     exact sum_eq_zero fun _ _ => sum_eq_zero fun _ _ =>
       mul_eq_zero_of_left (if_neg fun u => hi u.1.symm) _
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Project active labels and score after each
--- half of a paired step. Based on the PairedActive conditional law.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q e f : ℕ} {r : Bool}
-
 abbrev Next := ℕ → ℕ → Fin 24 → Pop → ℚ
-
 open Classical in
 def draws (k : State q) (o : Fin q → Fin 2) (r : Bool)
     (e f : ℕ) (g : Next) :=
@@ -332,7 +278,6 @@ def draws (k : State q) (o : Fin q → Fin 2) (r : Bool)
     if ShrincsGolfCandidate.CodeW.Paired.direct o' r k (fun i => ownerData (x i)) 0 (ceilingAt e f u)
     then g (totalHits (leftHit r) d) (totalHits (rightHit r) d) (markAt d)
       (population (moveChildren k x)) else 0
-
 def runAt (k : State q) (o : Fin q → Fin 2) (r : Bool)
     (e f : ℕ) (g : Next) :=
   let a := Fintype.card (First k o r)
@@ -342,7 +287,6 @@ def runAt (k : State q) (o : Fin q → Fin 2) (r : Bool)
   ∑ i ∈ range (a+b+z+1), ∑ j ∈ range (a+b+z+1-i),
     ∑ s, weightAt r e f a b z i j s *
       propagate 2 p (g i j s) (Local.child (p 0+p 1) (i+j) 0)
-
 theorem draws_eq (k : State q) (o : Fin q → Fin 2) (g : Next)
     (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (ha : 0 < population k 0) (hm : population k 0 + population k 1 ≤ 12) :
@@ -378,9 +322,6 @@ theorem draws_eq (k : State q) (o : Fin q → Fin 2) (g : Next)
     simp only [G,propagate_if,active]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. The mark depends on the visitors and selected
--- leaf only. Both rank averages carry exactly the same mark.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live (Pop population)
@@ -390,24 +331,19 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q n e f : ℕ}
 attribute [local instance 10] Classical.propDecidable
-
 def markZero (k : State (Fin q)) (o : Fin q → Fin 2) (r : Bool)
     (v : Fin q → Atom) : Fin 24 :=
   if r then markAt (collect k o true (fun i => atomEquiv.symm (v i)))
   else markAt (collect k (fun _ => 0) false ((frontEquiv q).symm (o,v)))
-
 def labelAt (k : State (Fin q)) (o : Fin q → Fin 2) (r : Bool)
     (l : Fin 8) (v : Fin q → Atom) := markZero k o r (rename l _ v)
-
 def marked (n : ℕ) (r : Bool) (e f : ℕ) (o : Fin q → Fin 2)
     (F : Fin 24 → State (Fin q) → ℚ) (k : State (Fin q)) :=
   umean (TrialData q f) fun t =>
     if direct o r k t.2.2 t.2.1 (ceilingAt e f t.1)
     then F (labelAt k o r t.2.1 t.2.2) (advance n k ((t.2.1,t.1.1),t.2.2)) else 0
-
 theorem mark_zero (n : ℕ) (r : Bool) (e f : ℕ) (o : Fin q → Fin 2)
     (F : Fin 24 → State (Fin q) → ℚ) (k : State (Fin q)) :
     marked n r e f o F k =
@@ -426,7 +362,6 @@ theorem mark_zero (n : ℕ) (r : Bool) (e f : ℕ) (o : Fin q → Fin 2)
   intro v
   rw [move_direct,move_advance]
   rfl
-
 theorem mark_rear (hn : 2 ≤ n) (k : State (Fin q)) (e f : ℕ)
     (o : Fin q → Fin 2) (g : Fin 24 → Pop → ℚ) :
     marked n true e f o (fun s t => g s (population t)) k =
@@ -447,7 +382,6 @@ theorem mark_rear (hn : 2 ≤ n) (k : State (Fin q)) (e f : ℕ)
     simp only [markZero,↓reduceIte,X]
   rw [E,H]
   rfl
-
 theorem mark_front (hn : 2 ≤ n) (k : State (Fin q)) (e f : ℕ)
     (g : ℕ → Fin 24 → Pop → ℚ) :
     umean (Fin q → Fin 2) (fun o => marked n false e f o
@@ -470,12 +404,8 @@ theorem mark_front (hn : 2 ≤ n) (k : State (Fin q)) (e f : ℕ)
   have E : advance n k ((0,u.1),v) = moveChildren k x := next_stage n hn k u.1 x
   rw [E,count8,h,hc]
   rfl
-
 end
 end ShrincsGolfCandidate.CodeW.Paired
-
--- 2026-12-18, Kasimir. Apply the visitor-based scores to both halves
--- of each middle pair. A discarded group always has zero discount.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (count8 mark_rear mark_front marked)
@@ -483,12 +413,9 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def active (p : Pop) := 0 < p 0 ∧ p 0 + p 1 ≤ 7
 instance (p : Pop) : Decidable (active p) := by unfold active; infer_instance
-
 abbrev Scores := Fin 24 → Pop → ℚ
-
 def sumAt (p : Pop) (r : Bool) (x e f : ℕ) (g : Next) :=
   let m := p 0 + p 1
   if active p then
@@ -496,16 +423,11 @@ def sumAt (p : Pop) (r : Bool) (x e f : ℕ) (g : Next) :=
       ∑ s, weightAt r e f x (p 0 - x) (p 1) i j s *
         propagate 2 p (g i j s) (Local.child m (i+j) 0)
   else 0
-
 def rear (e f : ℕ) (g : Scores) (x : ℕ) (p : Pop) :=
-  -- Count only valid states of the second half.
   if x ≤ p 0 then sumAt p true x (opposite e) (opposite f) (fun _ _ => g) else 0
-
 def front (e f : ℕ) (g : Fin 24 → Scores) (p : Pop) :=
   sumAt p false (p 0) e f (fun i _ s => rear e f (g s) i)
-
 variable {q n e f : ℕ}
-
 theorem keep_eq {r : Bool} (k : State q) (o : Fin q → Fin 2) (g : Next)
     (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9) :
     (if active (population k) then draws k o r e f g else 0) =
@@ -519,18 +441,15 @@ theorem keep_eq {r : Bool} (k : State q) (o : Fin q → Fin 2) (g : Next)
     rw [draws_eq k o g he hf h.1 (h.2.trans (by decide)),runAt]
     rw [E,near_card,L]
   · rfl
-
 def half (n e f : ℕ) (g : Scores) (o : Fin q → Fin 2) (k : State q) :=
   if active (population k) then
     marked (n+1) true (opposite e) (opposite f) o (fun s t => g s (population t)) k
   else 0
-
 def block (n e f : ℕ) (g : Fin 24 → Scores) (k : State q) :=
   if active (population k) then
     umean (Fin q → Fin 2) fun o =>
       marked n false e f o (fun s => half n e f (g s) o) k
   else 0
-
 theorem half_eq (hn : 2 ≤ n) (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (g : Scores) (o : Fin q → Fin 2) (k : State q) :
     half n e f g o k = rear e f g (count8 o k) (population k) := by
@@ -543,7 +462,6 @@ theorem half_eq (hn : 2 ≤ n) (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ 
   unfold half
   rw [mark_rear (by omega),rear,if_pos A]
   exact keep_eq k o _ (opposite_ok he) hf'
-
 theorem block_eq (hn : 2 ≤ n) (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (g : Fin 24 → Scores) (k : State q) :
     block n e f g k = front e f g (population k) := by
@@ -555,23 +473,16 @@ theorem block_eq (hn : 2 ≤ n) (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨
   simp only [h]
   rw [mark_front hn k e f G,keep_eq k _ _ he hf,(front_cards k (fun _ => 0)).1]
   rfl
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Apply the 196-bit directed rounding of
--- CodeWLiveRank (PiHiker from matejbester #974) to scored transitions.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {r : Bool} {e f a b z : ℕ}
-
 def asBin (i : ℕ) := Fin.ofNat 24 i
-
 theorem cells_eq (m : ℕ) (g : ℕ → ℕ → Fin 24 → ℚ) :
     (∑ i ∈ cells m, g i.1.1 i.1.2 (asBin i.2)) =
       ∑ i ∈ range (m+1), ∑ j ∈ range (m+1-i), ∑ d, g i j d := by
@@ -581,14 +492,11 @@ theorem cells_eq (m : ℕ) (g : ℕ → ℕ → Fin 24 → ℚ) :
   refine sum_congr rfl fun d _ => ?_
   have h : asBin d.val = d := Fin.ext (Nat.mod_eq_of_lt d.isLt)
   simp only [h]
-
 def rate (r : Bool) (e f a b z : ℕ) (i : Cell) :=
   weightAt r e f a b z i.1.1 i.1.2 (asBin i.2)
-
 theorem rate_nn (r : Bool) (e f a b z : ℕ) (i : Cell) : 0 ≤ rate r e f a b z i := by
   unfold rate weightAt
   positivity
-
 theorem can_pay (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hb : r = false → b = 0) (hm : a+b+z ≤ 12) :
     ∑ i ∈ cells (a+b+z), rate r e f a b z i ≤ 1 := by
@@ -603,14 +511,11 @@ theorem can_pay (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     by_cases h : (Fintype.card (SampleAt r f a b z) : ℚ) = 0
     · rw [h,div_zero]; exact zero_le_one
     · exact le_of_eq (div_self h)
-
 def localAmount (p : Pop) (g : Next) (i : Cell) :=
   propagate 2 p (g i.1.1 i.1.2 (asBin i.2))
     (Local.child (p 0+p 1) (i.1.1+i.1.2) 0)
-
 def tariff (p : Pop) (r : Bool) (x e f : ℕ) :=
   rate r e f x (p 0-x) (p 1)
-
 theorem read_row {p : Pop} (hp : active p) (x : ℕ) (g : Next) :
     sumAt p r x e f g =
     ∑ i ∈ cells (p 0 + p 1), tariff p r x e f i * localAmount p g i := by
@@ -618,7 +523,6 @@ theorem read_row {p : Pop} (hp : active p) (x : ℕ) (g : Next) :
   exact (cells_eq _ (fun i j s =>
     weightAt r e f x (p 0 - x) (p 1) i j s *
       propagate 2 p (g i j s) (Local.child (p 0+p 1) (i+j) 0))).symm
-
 theorem price_row {p : Pop} {x E : ℕ} (he : e = 8 ∨ e = 9)
     (hf : f = 0 ∨ f = 8 ∨ f = 9) (hp : active p) (hx : x ≤ p 0) (hb : r = false → x = p 0)
     (g : Next) (v : Cell → ℕ)
@@ -634,27 +538,20 @@ theorem price_row {p : Pop} {x E : ℕ} (he : e = 8 ∨ e = 9)
   have z := dot_error _ (tariff p r x e f) _ v E (rate_nn _ _ _ _ _ _) c up ok
   have l := cells_bound (show p 0 + p 1 ≤ 11 by omega)
   exact ⟨z.1,z.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by omega)))⟩
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Apply the integral outside and low-class sweeps
--- from CodeWLiveMiddle (PiHiker from matejbester #974) at both half steps.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {p : Pop} {r : Bool} {x e f E j : ℕ}
-
 theorem local_max (p : Pop) (g : Next)
     (up : ∀ i y s u, g i y s u ≤ 2^196) (i : Cell) :
     localAmount p g i ≤ 2^196 := by
   have hi : (2 : Fin 15).val < 14 := by decide
   exact transfer_le hi _ _ _ _ (transfer_le hi _ _ _ _ (up _ _ _)) _
-
 theorem row_max (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hx : x ≤ p 0) (hb : r = false → x = p 0)
     (g : Next) (up : ∀ i y s u, g i y s u ≤ 2^196) :
@@ -670,16 +567,13 @@ theorem row_max (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     rw [← sum_mul]
     exact mul_le_of_le_one_left (by positivity) c
   simp [sumAt,hp]
-
 def readFee (p : Pop) (j : ℕ) (v : ℕ → Flow.Rows) (i : Cell) :=
   if j < i.2 then 0 else
     Radix.sweepAt 7 (i.1.1 + i.1.2) (p 2) (p 3) (j-i.2) (v i.1.1)
-
 def rowNat (p : Pop) (r : Bool) (x e f j : ℕ) (v : ℕ → Flow.Rows) :=
   if active p then
     roundedDot (cells (p 0 + p 1)) (tariff p r x e f) (readFee p j v)
   else 0
-
 theorem price_sweep (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hx : x ≤ p 0) (hb : r = false → x = p 0)
     (g : Next) (v : ℕ → Flow.Rows)
@@ -711,12 +605,8 @@ theorem price_sweep (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
       rw [hu,load,Fin.sum_univ_four]
       omega
     simpa only [hs] using est i.1.1 i.1.2 (asBin i.2) (by omega) u hload
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Score before drawing target ranks. Apply either
--- moment under the same observations, with both order bits retained.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live (Pop population)
@@ -726,10 +616,8 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q n e f : ℕ}
 attribute [local instance 10] Classical.propDecidable
-
 def reward (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) (z : Seen (Fin q)) :=
   let v := laneE (Fin q) (joinRank z (0,0,0))
   let t := advance n k v.2.1
@@ -737,22 +625,18 @@ def reward (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) (z : Seen (Fin 
     g (labelAt k v.1.2 false v.2.1.1.1 v.2.1.2) (labelAt t v.1.2 true v.2.2.1.1 v.2.2.2)
       (population (seenNext n k z))
   else 0
-
 def payment (n p : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :=
   if active (population k) then
     umean (Seen (Fin q)) fun z => chance middle n k z ^ p * reward n g k z
   else 0
-
 def markedOne (n : ℕ) (r : Bool) (o : Orders (Fin q))
     (F : Fin 24 → State (Fin q) → ℚ) (k : State (Fin q)) :=
   umean (Data (Fin q)) fun t =>
     if middle r o k t then F (labelAt k o.2 r t.1.1 t.2) (advance n k t) else 0
-
 def markedTwo (n : ℕ) (r : Bool) (o : Orders₂ (Fin q))
     (F : Fin 24 → State (Fin q) → ℚ) (k : State (Fin q)) :=
   umean (Data₂ (Fin q)) fun t =>
     if joint middle r o k t then F (labelAt k o.1.2 r t.1.1.1 t.1.2) (advance₂ n k t) else 0
-
 theorem marked_one (n : ℕ) (r : Bool) (o : Orders (Fin q))
     (F : Fin 24 → State (Fin q) → ℚ) (k : State (Fin q)) :
     markedOne n r o F k = marked n r (energy o.1 r) 0 o.2 F k := by
@@ -763,7 +647,6 @@ theorem marked_one (n : ℕ) (r : Bool) (o : Orders (Fin q))
     then F (labelAt k o.2 r t.1.1 t.2) (advance n k t) else 0
   rw [one_rank]
   rfl
-
 theorem marked_two (n : ℕ) (r : Bool) (o : Orders₂ (Fin q))
     (F : Fin 24 → State (Fin q) → ℚ) (k : State (Fin q)) :
     markedTwo n r o F k = marked n r (energy o.1.1 r) (energy o.2 r) o.1.2 F k := by
@@ -775,10 +658,8 @@ theorem marked_two (n : ℕ) (r : Bool) (o : Orders₂ (Fin q))
     then F (labelAt k o.1.2 r t.1.1.1 t.1.2) (advance₂ n k t) else 0
   rw [two_ranks,direct_max]
   rfl
-
 def conditionalMark (n e f : ℕ) (g : Fin 24 → Scores) (o : Fin q → Fin 2) (k : State (Fin q)) :=
   marked n false e f o (fun s => half n e f (g s) o) k
-
 theorem reward_eq₁ (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q))
     (o : Orders (Fin q)) (x y : Data (Fin q)) :
     reward n g k ((expose (Fin q)).symm ((laneE (Fin q)).symm (o,x,y))).1 =
@@ -786,7 +667,6 @@ theorem reward_eq₁ (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q))
       g (labelAt k o.2 false x.1.1 x.2)
         (labelAt (advance n k x) o.2 true y.1.1 y.2)
         (population (advance (n+1) (advance n k x) y)) else 0 := rfl
-
 theorem first_line (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     umean (Seen (Fin q)) (fun z => chance middle n k z ^ 1 * reward n g k z) =
     umean (Orders (Fin q)) (fun o => conditionalMark n (energy o.1 false) 0 g o.2 k) := by
@@ -828,12 +708,8 @@ theorem first_line (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     apply umean_congr
     intro y
     exact if_neg (fun h => hx h.1)
-
 end
 end ShrincsGolfCandidate.CodeW.Paired
-
--- 2026-12-18, Kasimir. Average both rank draws under one score.
--- The two orders in a pair are sampled once for each target.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live (Pop population)
@@ -843,10 +719,8 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q n e f : ℕ}
 attribute [local instance 10] Classical.propDecidable
-
 theorem reward_eq₂ (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q))
     (o : Orders₂ (Fin q)) (x y : Data₂ (Fin q)) :
     reward n g k ((expose₂ (Fin q)).symm (o,x,y)).1 =
@@ -854,7 +728,6 @@ theorem reward_eq₂ (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q))
       g (labelAt k o.1.2 false x.1.1.1 x.1.2)
         (labelAt (advance₂ n k x) o.1.2 true y.1.1.1 y.1.2)
         (population (advance₂ (n+1) (advance₂ n k x) y)) else 0 := rfl
-
 theorem second_line (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     umean (Seen (Fin q)) (fun z => chance middle n k z ^ 2 * reward n g k z) =
     umean (Orders₂ (Fin q)) (fun o =>
@@ -896,7 +769,6 @@ theorem second_line (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     apply umean_congr
     intro y
     exact if_neg fun h => hx ((square_split middle n k o x y).mp h).1
-
 theorem first_bill (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     payment n 1 g k = (block n 8 0 g k + block n 9 0 g k) / 2 := by
   unfold payment Face.block
@@ -906,7 +778,6 @@ theorem first_bill (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     rw [umean,Fin.sum_univ_two,Fintype.card_fin,Nat.cast_ofNat]
     rfl
   · norm_num
-
 theorem second_bill (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     payment n 2 g k =
       ((block n 8 8 g k + block n 8 9 g k) +
@@ -920,11 +791,9 @@ theorem second_bill (n : ℕ) (g : Fin 24 → Scores) (k : State (Fin q)) :
     rw [show ((2*2 : ℕ) : ℚ) = 4 by norm_num]
     rfl
   · norm_num
-
 def blockTotal (p : ℕ) (g : Fin 24 → Scores) (t : Pop) :=
   if p = 1 then (front 8 0 g t + front 9 0 g t) / 2 else
     ((front 8 8 g t + front 8 9 g t) + (front 9 8 g t + front 9 9 g t)) / 4
-
 theorem total_eq (hn : 2 ≤ n) {p : ℕ} (hp : p = 1 ∨ p = 2)
     (g : Fin 24 → Scores) (k : State (Fin q)) :
     payment n p g k = blockTotal p g (population k) := by
@@ -935,12 +804,8 @@ theorem total_eq (hn : 2 ≤ n) {p : ℕ} (hp : p = 1 ∨ p = 2)
   · rw [second_bill,blockTotal,if_neg (by decide : (2:ℕ) ≠ 1),
       B (.inl rfl) (.inr (.inl rfl)),B (.inl rfl) (.inr (.inr rfl)),
       B (.inr rfl) (.inr (.inl rfl)),B (.inr rfl) (.inr (.inr rfl))]
-
 end
 end ShrincsGolfCandidate.CodeW.Paired
-
--- 2026-12-18, Kasimir. Accumulate all six scores on the visitor
--- product, conditioning the next pair on the current state.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live (Pop population)
@@ -949,9 +814,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q p n : ℕ}
-
 def shift (n : ℕ) (k : State (Fin q)) (z : Seen (Fin q)) :=
   let v := laneE (Fin q) (joinRank z (0,0,0))
   let t := advance n k v.2.1
@@ -959,11 +822,9 @@ def shift (n : ℕ) (k : State (Fin q)) (z : Seen (Fin q)) :=
     some ((labelAt k v.1.2 false v.2.1.1.1 v.2.1.2).val +
       (labelAt t v.1.2 true v.2.2.1.1 v.2.2.2).val)
   else none
-
 def histogram (p : ℕ) (F : ℕ → Pop → ℚ) : ℕ → ℕ → Pop → ℚ
   | 0 => F
   | d+1 => fun i => blockTotal p fun s t => histogram p F d (i+(s.val+t.val))
-
 def scanMark (q : ℕ) :
     (d : ℕ) → (Fin d → ℕ) → (Fin d → Seen (Fin q)) → State (Fin q) → ℕ →
       Option (ℕ × State (Fin q))
@@ -974,11 +835,9 @@ def scanMark (q : ℕ) :
         scanMark q d (fun m => R m.succ) (fun m => z m.succ)
           (seenNext (R 0) k (z 0)) (i+j)
     else none
-
 def atEnd (F : ℕ → Pop → ℚ) : Option (ℕ × State (Fin q)) → ℚ
   | none => 0
   | some (i,k) => F i (population k)
-
 theorem reward_eq_shift (n : ℕ) (k : State (Fin q)) (z : Seen (Fin q))
     (i : ℕ) (F : ℕ → Pop → ℚ) :
     reward n (fun s t => F (i+(s.val+t.val))) k z =
@@ -987,7 +846,6 @@ theorem reward_eq_shift (n : ℕ) (k : State (Fin q)) (z : Seen (Fin q))
       | none => 0 := by
   simp only [reward,shift]
   split <;> rfl
-
 theorem histogram_eq (hp : p = 1 ∨ p = 2) (F : ℕ → Pop → ℚ) :
     ∀ d (R : Fin d → ℕ), (∀ j, 2 ≤ R j) → ∀ (k : State (Fin q)) (i : ℕ),
       umean (Fin d → Seen (Fin q)) (fun z =>
@@ -1014,23 +872,15 @@ theorem histogram_eq (hp : p = 1 ∨ p = 2) (F : ℕ → Pop → ℚ) :
         simp only [Option.bind]
         rw [histogram_eq hp F d (fun j => R j.succ) (fun j => hR j.succ)]
     · simp [scanMark,h,atEnd,umean_const]
-
 def suffix (q : ℕ) (k : State (Fin q)) (z : Fin 6 → Seen (Fin q)) :=
   scanMark q 6 start z k 0
-
 theorem suffix_eq (hp : p = 1 ∨ p = 2) (F : ℕ → Pop → ℚ) (k : State (Fin q)) :
     umean (Fin 6 → Seen (Fin q)) (fun z =>
       pathProduct p (fun _ => 1) 6 (fun _ => middle) start z k * atEnd F (suffix q k z)) =
     histogram p F 6 0 (population k) :=
   histogram_eq hp F 6 start (fun i => by unfold start; omega) k 0
-
 end
 end ShrincsGolfCandidate.CodeW.Paired
-
--- 2026-12-18, Kasimir. Apply the clipping bound using a score
--- measurable from the shared paired draws. No independence of scores
--- and visitor counts is assumed.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1038,16 +888,13 @@ set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-
 theorem clip_pay {x r : ℚ} (hx : 0 ≤ x) (hr : 0 ≤ r) (t : ℚ) :
     PathClip.charge t x ≤ (1-r)^2 * x^2 + 2*t*r*x := by
   unfold PathClip.charge
   have v : x-t ≤ PathClip.high t x := le_max_left _ _
   have g := mul_le_mul_of_nonneg_left v (mul_nonneg hr hx)
   linarith only [g,sq_nonneg (PathClip.high t x - r*x)]
-
 variable {q U m : ℕ} [NeZero U]
-
 theorem budget (U q : ℕ) [NeZero U] (hu : Pair54.Lane.Route U) (t : ℚ)
     (r : World U q → ℚ) (hr : ∀ i, 0 ≤ r i) :
     umean (Fin q → Selection) (fun H => umean (Pth U) fun p =>
@@ -1078,12 +925,9 @@ theorem budget (U q : ℕ) [NeZero U] (hu : Pair54.Lane.Route U) (t : ℚ)
   change PathClip.charge t (mass P) ≤ (1-r w)^2 * score 2 w + 2*t*r w * score 1 w
   rw [← eq 2,← e]
   exact clip_pay hx (hr _) t
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
-
 def component (s : World U q → ι) (k : ℕ) (j : ι) :=
   umean (World U q) (fun w => if s w = j then score k w else 0)
-
 theorem weighted (s : World U q → ι) (a : ι → ℚ) (k : ℕ) :
     umean (World U q) (fun w => a (s w) * score k w) =
     ∑ j, a j * component s k j := by
@@ -1093,7 +937,6 @@ theorem weighted (s : World U q → ι) (a : ι → ℚ) (k : ℕ) :
   apply umean_congr
   intro w
   simp [mul_ite]
-
 theorem score_bound (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     (s : World U q → ι) (r : ι → ℚ) (hr : ∀ j, 0 ≤ r j)
     (u v : ι → ℚ) (d : ∀ j, component s 1 j ≤ u j) (e : ∀ j, component s 2 j ≤ v j) :
@@ -1128,21 +971,15 @@ theorem scored_discount (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     (mul_nonneg (show 0 ≤ 2-r j by linarith [rr j]) (hr j))
   have h1 := mul_le_mul_of_nonneg_left (d j) (mul_nonneg (show 0 ≤ 2*t by positivity) (hr j))
   linarith only [l,h1]
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Numeric credit from a pair of finite score histograms.
--- Both moments must use the same score. Omitted events have zero credit.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1400000
 set_option maxRecDepth 8192
-
 def credit (p d m v : ℕ) := (v*d - p*m)^2 / (d^2 * v)
-
 theorem credit_le {p d m v : ℕ} (hd : 0 < d) {t : ℚ} (ht : t ≤ (p:ℚ)/d)
     {c : ℚ} (hc : 0 < c) :
     ∃ r : ℚ, 0 ≤ r ∧ r ≤ 1 ∧
@@ -1176,9 +1013,7 @@ theorem credit_le {p d m v : ℕ} (hd : 0 < d) {t : ℚ} (ht : t ≤ (p:ℚ)/d)
     _ ≤ _ := sub_le_sub_left (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ht (by norm_num)) hr)
       (by positivity)) _
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {U q : ℕ} [NeZero U]
-
 theorem deduct (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     {p d : ℕ} (hd : 0 < d) (hp : t ≤ (p:ℚ)/d)
     {c : ℚ} (hc : 0 < c)
@@ -1193,12 +1028,8 @@ theorem deduct (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
   apply sub_le_sub_left
   rw [Nat.cast_sum,sum_div]
   exact sum_le_sum fun i _ => z i
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Append the unchanged terminal guard to
--- the marked middle sequence. Discarded paths receive zero credit.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live (population Pop)
@@ -1207,9 +1038,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q k U : ℕ}
-
 theorem applied (k : ℕ) (g : State (Fin q) → ℚ) (d : ℕ)
     (R : Fin d → ℕ) (z : Fin d → Seen (Fin q)) (v : State (Fin q)) (i : ℕ)
     (j : ℕ) (t : State (Fin q)) (h : scanMark q d R z v i = some (j,t)) :
@@ -1231,23 +1060,19 @@ theorem applied (k : ℕ) (g : State (Fin q) → ℚ) (d : ℕ)
         simp only [pathProduct,mul_assoc]
         exact congrArg (_ * ·) (ih _ _ _ _ h)
     · contradiction
-
 def guardLabel (U : ℕ) (s : Bool) (x : Fin q → Stop)
     (t : Option (ℕ × State (Fin q))) : Option ℕ :=
   t.bind fun z =>
     if active (population z.2) then
       some (z.1 + Live.fine 14 (population z.2) (Live.portion U s 14 z.2 (drawLast x)))
     else none
-
 def finalAt (U q k : ℕ) (s : Bool) (F : ℕ → ℚ) (i : ℕ) (p : Pop) :=
   if active p then
     Live.suffix U q s k Live.fine (fun _ : Fin 1 => 14) (fun j => F (i+j)) p
   else 0
-
 def useAt (F : ℕ → ℚ) : Option ℕ → ℚ
   | none => 0
   | some i => F i
-
 theorem guard_law (U k : ℕ) (s : Bool) (F : ℕ → ℚ) (i : ℕ) (v : State (Fin q)) :
     umean (Fin q → Stop) (fun x =>
       Live.portion U s 14 v (drawLast x) ^ k * useAt F (guardLabel U s x (some (i,v)))) =
@@ -1257,7 +1082,6 @@ theorem guard_law (U k : ℕ) (s : Bool) (F : ℕ → ℚ) (i : ℕ) (v : State 
       Live.last_portion,drawLast]
     rfl
   · simp [guardLabel,h,useAt,finalAt,umean_const]
-
 theorem tail_charge (U k : ℕ) (s : Bool) (F : ℕ → ℚ) (v : State (Fin q))
     (z : Fin 6 → Seen (Fin q)) :
     umean (Fin q → Stop) (fun x => pathProduct k
@@ -1273,7 +1097,6 @@ theorem tail_charge (U k : ℕ) (s : Bool) (F : ℕ → ℚ) (v : State (Fin q))
     apply umean_congr
     intro x
     rw [applied k _ 6 start z v 0 i t h,mul_assoc]
-
 theorem full_charge (U : ℕ) (hk : k = 1 ∨ k = 2) (s : Bool)
     (F : ℕ → ℚ) (v : State (Fin q)) :
     umean (Fin 6 → Seen (Fin q)) (fun z =>
@@ -1283,12 +1106,8 @@ theorem full_charge (U : ℕ) (hk : k = 1 ∨ k = 2) (s : Bool)
     histogram k (finalAt U q k s F) 6 0 (population v) := by
   rw [← suffix_eq hk]
   exact umean_congr (tail_charge U k s F v)
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Only offsets up to the requested bucket
--- contribute to the weighted price. Each row has mass at most one.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (blockTotal histogram)
@@ -1297,9 +1116,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {p : Pop} {r : Bool} {x e f U q k j : ℕ}
-
 theorem rear_max (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (g : Scores) (up : ∀ s u, g s u ≤ 2^196) : rear e f g x p ≤ 2^196 := by
   rw [rear]
@@ -1309,12 +1126,10 @@ theorem rear_max (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
       rcases hf with rfl|rfl|rfl <;> decide
     exact row_max (opposite_ok he) hf' h (by simp) _ (fun _ _ => up)
   next => norm_num
-
 theorem front_max (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (g : Fin 24 → Scores) (up : ∀ t s u, g t s u ≤ 2^196) : front e f g p ≤ 2^196 := by
   unfold front
   exact row_max he hf le_rfl (fun _ => rfl) _ fun _ _ t _ => rear_max he hf _ (up t)
-
 theorem block_max (k : ℕ) (g : Fin 24 → Scores) (up : ∀ t s u, g t s u ≤ 2^196) :
     blockTotal k g p ≤ 2^196 := by
   have B {a b : ℕ} (ha : a = 8 ∨ a = 9) (hb : b = 0 ∨ b = 8 ∨ b = 9) :=
@@ -1324,7 +1139,6 @@ theorem block_max (k : ℕ) (g : Fin 24 → Scores) (up : ∀ t s u, g t s u ≤
   · linarith only [B (.inl rfl) (.inl rfl),B (.inr rfl) (.inl rfl)]
   · linarith only [B (.inl rfl) (.inr (.inl rfl)), B (.inl rfl) (.inr (.inr rfl)),
        B (.inr rfl) (.inr (.inl rfl)), B (.inr rfl) (.inr (.inr rfl))]
-
 theorem row_nil (g : Next) (hg : ∀ i y s u, g i y s u = 0) : sumAt p r x e f g = 0 := by
   by_cases hp : active p
   · rw [read_row hp]
@@ -1333,22 +1147,18 @@ theorem row_nil (g : Next) (hg : ∀ i y s u, g i y s u = 0) : sumAt p r x e f g
       rw [hg,zero_mul]
     rw [localAmount,eq,propagate_mul,zero_mul,mul_zero]
   · simp [sumAt,hp]
-
 theorem rear_nil (g : Scores) (hg : ∀ s u, g s u = 0) : rear e f g x p = 0 := by
   rw [rear]
   split
   next => exact row_nil _ (fun _ _ => hg)
   next => rfl
-
 theorem block_nil (k : ℕ) (g : Fin 24 → Scores) (hg : ∀ t s u, g t s u = 0) :
     blockTotal k g p = 0 := by
   have B (a b : ℕ) : front a b g p = 0 :=
     row_nil _ fun _ _ t _ => rear_nil _ (hg t)
   simp [blockTotal,B]
-
 def exactBin (U q k j : ℕ) (s : Bool) :=
   histogram k (finalAt U q k s (test j))
-
 theorem exact_max (s : Bool) (d i : ℕ) (u : Pop) :
     exactBin U q k j s d i u ≤ 2^196 := by
   unfold exactBin
@@ -1363,7 +1173,6 @@ theorem exact_max (s : Bool) (d i : ℕ) (u : Pop) :
   | succ d ih =>
     rw [histogram]
     exact block_max _ _ fun _ _ _ => ih _ _
-
 theorem exact_nil (s : Bool) (d i : ℕ) (hi : j < i) (u : Pop) :
     exactBin U q k j s d i u = 0 := by
   unfold exactBin
@@ -1379,38 +1188,27 @@ theorem exact_nil (s : Bool) (d i : ℕ) (hi : j < i) (u : Pop) :
   | succ d ih =>
     rw [histogram]
     exact block_nil _ _ fun _ _ _ => ih _ (by omega) _
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. One paired sweep rounds the two halves in
--- reverse order, keeping the count of visitors to the first book.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def fitsBin (q j : ℕ) (g : ℕ → Pop → ℚ) (v : Flow.Rows) (E : ℕ) :=
   ∀ i ≤ j, ∀ p, load p = q → bracket (g i p) (Radix.lookup 7 (j-i) v p) E
-
 def more (q E : ℕ) := E+q+1+78*24*2^20+1
-
 def nextFee (p : Pop) (e f x j : ℕ) (v : Flow.Rows) :=
   if x ≤ p 0 then rowNat p true x (opposite e) (opposite f) j (fun _ => v) else 0
-
 def rearBin (e f x : ℕ) (g : ℕ → Pop → ℚ) (i : ℕ) :=
   rear e f (fun t => g (i+t.val)) x
-
 variable {p : Pop} {e f x q E j : ℕ} {v : Flow.Rows} {g : ℕ → Pop → ℚ}
-
 theorem extend_le (hp : load p = q) :
     E+p 2+1+78*24*2^20+1 ≤ more q E := by
   rw [load,Fin.sum_univ_four] at hp
   unfold more
   omega
-
 theorem rear_est (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hp : load p = q) (up : ∀ i u, g i u ≤ 2^196)
     (drop : ∀ i, j < i → ∀ u, g i u = 0) (est : fitsBin q j g v E)
@@ -1429,14 +1227,11 @@ theorem rear_est (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
         exact est _ (by omega) u (hu.trans hp))
     exact ⟨H.1,H.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (extend_le hp)))⟩
   next => simp [bracket,more] <;> positivity
-
 def Saves (q e f : ℕ) (v : Flow.Rows) (rows : ℕ → Flow.Rows) :=
   ∀ x, ∀ t < 79, ∀ u, load u = q →
     Radix.lookup 7 t (rows x) u = nextFee u e f x t v
-
 def firstFee (p : Pop) (e f j : ℕ) (rows : ℕ → Flow.Rows) :=
   rowNat p false (p 0) e f j rows
-
 theorem front_est (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     (hp : load p = q) (hj : j < 79) (up : ∀ i u, g i u ≤ 2^196)
     (drop : ∀ i, j < i → ∀ u, g i u = 0) (est : fitsBin q j g v E)
@@ -1458,12 +1253,8 @@ theorem front_est (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     simp only [← Nat.add_assoc]
     exact rear_est he hf hu' up drop est (by omega))
   exact ⟨Z.1,Z.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (extend_le hp)))⟩
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Average directed integer prices after the
--- selector draw, reserving one additional unit at each of six pairs.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (blockTotal)
@@ -1471,9 +1262,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {E : ℕ}
-
 theorem halved {x y : ℚ} {v w : ℕ} (a : bracket x v E) (b : bracket y w E) :
     bracket ((x+y)/2) ((v+w)/2) (E+1) := by
   have e := floor_bracket (↑(v+w : ℕ) / (2:ℕ)) (by positivity)
@@ -1481,7 +1270,6 @@ theorem halved {x y : ℚ} {v w : ℕ} (a : bracket x v E) (b : bracket y w E) :
   unfold bracket at *
   push_cast at *
   constructor <;> linarith only [a.1,a.2,b.1,b.2,e.1,e.2]
-
 theorem quartered {x y u t : ℚ} {v w z h : ℕ} (a : bracket x v E)
     (b : bracket y w E) (c : bracket u z E) (d : bracket t h E) :
     bracket (((x+y)+(u+t))/4) (((v+w)+(z+h))/4) (E+1) := by
@@ -1490,22 +1278,16 @@ theorem quartered {x y u t : ℚ} {v w z h : ℕ} (a : bracket x v E)
   unfold bracket at *
   push_cast at *
   constructor <;> linarith only [a.1,a.2,b.1,b.2,c.1,c.2,d.1,d.2,e.1,e.2]
-
 def orders (k e f : ℕ) := (e = 8 ∨ e = 9) ∧ (if k = 1 then f = 0 else f = 8 ∨ f = 9)
-
 abbrev Halves := ℕ → ℕ → ℕ → Flow.Rows
-
 def charge (k j : ℕ) (rows : Halves) (p : Pop) :=
   let v := fun e f => firstFee p e f j (rows e f)
   if k = 1 then (v 8 0 + v 9 0) / 2 else ((v 8 8 + v 8 9) + (v 9 8 + v 9 9)) / 4
-
 def Passage (q k : ℕ) (v w : Flow.Rows) :=
   ∃ rows : Halves,
     (∀ e f, orders k e f → Saves q e f v (rows e f)) ∧
     ∀ j < 79, ∀ p, load p = q → Radix.lookup 7 j w p = charge k j rows p
-
 def inc (q E : ℕ) := more q (more q E) + 1
-
 theorem take_step {q k j : ℕ} {v w : Flow.Rows} {g : ℕ → Pop → ℚ}
     (hj : j < 79) (up : ∀ i u, g i u ≤ 2^196)
     (drop : ∀ i, j < i → ∀ u, g i u = 0)
@@ -1528,12 +1310,8 @@ theorem take_step {q k j : ℕ} {v w : Flow.Rows} {g : ℕ → Pop → ℚ}
   simp only [blockTotal,charge,if_neg hk]
   exact quartered (C 8 8 (by simp [orders,hk])) (C 8 9 (by simp [orders,hk]))
     (C 9 8 (by simp [orders,hk])) (C 9 9 (by simp [orders,hk]))
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Start from the certified terminal row from
--- CodeWLiveHalf (PiHiker from matejbester #974). Carry errors over six pairs.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (histogram)
@@ -1542,9 +1320,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {U q k j : ℕ}
-
 theorem first_est (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hj : j < 79) : fitsBin q j (exactBin U q k j s 0) (Radix.mid q k 0) 1 := by
   intro i hi p hp
@@ -1565,12 +1341,9 @@ theorem first_est (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤
         rw [show p 0 = 0 by omega,Radix.no_mid _ _ _ _ (by omega), Radix.get_zero]
       next => rfl
     simp [zero,bracket]
-
 def slack (q d : ℕ) := 1+d*(2*(q+1+78*24*2^20+1)+1)
-
 def Sequence (q k d : ℕ) (w : ℕ → Rows) :=
   w 0 = Radix.mid q k 0 ∧ ∀ t < d, Passage q k (w t) (w (t+1))
-
 theorem stack_est (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hj : j < 79) (d : ℕ) (w : ℕ → Rows) (hw : Sequence q k d w) :
     fitsBin q j (exactBin U q k j s d) (w d) (slack q d) := by
@@ -1582,30 +1355,23 @@ theorem stack_est (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤
     have prev := ih ⟨hw.1,fun t ht => hw.2 t (by omega)⟩
     rw [show slack q (d+1) = inc q (slack q d) by unfold slack inc more; ring]
     exact take_step hj (exact_max s d) (exact_nil s d) prev (hw.2 d (by omega))
-
 theorem stack_result (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hj : j < 79) (w : ℕ → Rows) (hw : Sequence q k 6 w)
     (p : Pop) (hp : load p = q) :
     bracket (exactBin U q k j s 6 0 p) (Radix.lookup 7 j (w 6) p) (slack q 6) :=
   stack_est U s hk lq hq hj 6 w hw 0 (Nat.zero_le _) p hp
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveFits.sparse by PiHiker via
--- matejbester #974. Keep both hit counts, including a zero first coordinate.
 namespace Pair54.Row.Live.Radix
 open Flow Finset ShrincsGolfCandidate.CodeW
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def eligible (m : ℕ) (xs : List ℕ) :=
   ordered 0 xs && xs.all fun x =>
     let p := childKey x
     decide (p.1+p.2 ≤ m) && decide (x >>> 8 < B^24)
-
 theorem joint_sparse (m j : ℕ) (xs : List ℕ) (c : Cell → ℚ) (v : Cell → ℕ)
     (h : eligible m xs = true)
     (hd : ∀ i t, i+t ≤ m → ∀ d < 24,
@@ -1647,13 +1413,8 @@ theorem joint_sparse (m j : ℕ) (xs : List ℕ) (c : Cell → ℚ) (v : Cell �
       apply ne
       simp [p,e]
     exact sum_eq_zero fun d _ => by rw [if_neg neq,zero_mul]
-
 end
 end Pair54.Row.Live.Radix
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveAxis by PiHiker via
--- matejbester #974. Use the paired table and the certified score distribution.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -1662,11 +1423,8 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 variable {U q a b k j m i : ℕ}
-
-
 def Ended (q k : ℕ) (w : ℕ → Rows) :=
   Sequence q k 6 w ∧ ∃ f, w 6 = Flow.cells q 7 f
-
 variable {w : ℕ → Rows}
 theorem over_cap (bad : 7 < a+b) (hb : b < 8) (hw : Ended q k w) (j h e : ℕ) :
     lowAt 7 (w 6) a j h b e = 0 := by
@@ -1674,7 +1432,6 @@ theorem over_cap (bad : 7 < a+b) (hb : b < 8) (hw : Ended q k w) (j h e : ℕ) :
   | zero =>
     rw [lowAt,hw.2.choose_spec,at_cells _ _ _ _ _ _ hb,if_neg (by omega),get_zero]
   | succ h => rw [lowAt,if_neg (not_le.mpr bad)]
-
 theorem head_low (hw : Ended q k w) (j : ℕ) (ha : 0 < a) (h b e t : ℕ) (hb : b < 8) :
     (roundedBackground 1 2)^[h] (lookup 7 j (w 6)) (state4 a b e t) =
       lowAt 7 (w 6) a j h b e := by
@@ -1702,7 +1459,6 @@ theorem head_low (hw : Ended q k w) (j : ℕ) (ha : 0 < a) (h b e t : ℕ) (hb :
     split
     · rw [ih _ _ _ (by omega)]
     · rw [eq _ _ _ (by omega),over_cap (by omega) hb hw,over_cap (by omega) hb hw]
-
 theorem head_rest (hw : Ended q k w) (j : ℕ) (ha : 0 < a) (h o e t : ℕ) :
     (roundedBackground 1 3)^[o] ((roundedBackground 1 2)^[h] (lookup 7 j (w 6)))
       (state4 a 0 e t) = restAt 7 (w 6) a j h o e := by
@@ -1715,9 +1471,6 @@ theorem head_rest (hw : Ended q k w) (j : ℕ) (ha : 0 < a) (h o e t : ℕ) :
       change (0 * _ + 0 * _ + 2 * _ + 14 * _) / 16 = _
       rw [zero_mul,zero_mul,zero_add,zero_add,add_comm]
     rw [iterate_succ_apply',step,add2,add3,ih,ih,restAt]
-
-
-
 theorem lead_suffix (U : ℕ) (s : Bool) (hk : k ≤ 2)
     (lq : 2 ≤ q) (hq : q ≤ 28) (hw : Ended q k w) (i : ℕ) (hi : i ≤ j) (p : Pop)
     (ha : 0 < a) (e t : ℕ) (hp : a+e+t+p 3+p 2 = q) (hj : j < 79) :
@@ -1728,7 +1481,6 @@ theorem lead_suffix (U : ℕ) (s : Bool) (hk : k ≤ 2)
   intro u hu
   simp [load,state4,Fin.sum_univ_four] at hu
   exact stack_est U s hk lq hq hj 6 w hw.1 i hi u (by rw [load,Fin.sum_univ_four]; omega)
-
 theorem lead_zero (U : ℕ) (s : Bool) (hk : k ≤ 2)
     (lq : 2 ≤ q) (hq : q ≤ 28) (hw : Ended q k w) (i : ℕ) (hi : i ≤ j) (p : Pop)
     (e t : ℕ) (hp : e+t+p 3+p 2 = q) (hj : j < 79) :
@@ -1759,11 +1511,9 @@ theorem lead_zero (U : ℕ) (s : Bool) (hk : k ≤ 2)
       (by rw [hu]; simpa [load,state4,Fin.sum_univ_four] using hp))
   rw [propagateNat,zero] at err
   exact err
-
 def afterOne (w : ℕ → Rows) (j h o : ℕ) (i : Cell) :=
   if j < i.2 ∨ i.1.1 = 0 then 0 else
     restAt 7 (w 6) i.1.1 (j-i.2) h o i.1.2
-
 theorem lead_one (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hw : Ended q k w) (κ : State q) (hm : population κ 0 + population κ 1 ≤ 7)
     (hj : j < 79) :
@@ -1796,12 +1546,8 @@ theorem lead_one (U : ℕ) (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 
     rw [hz]
     exact lead_zero U s hk lq hq hw _ (by omega) _ _ _ (by omega) hj
   next hz => exact lead_suffix U s hk lq hq hw _ (by omega) _ (by omega) _ _ (by omega) hj
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Separate the two opening draws before
--- instantiating the actual route, so the kernel never evaluates a draw.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live (population portion nextState fine Pop Sample)
@@ -1809,9 +1555,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 variable {q k U : ℕ}
-
 theorem separate (p : Sample q 0 → ℚ) (z : Sample q 0 → Sample q 1 → ℚ)
     (tail : Sample q 0 → Sample q 1 → (Fin 6 → Seen (Fin q)) → (Fin q → Stop) → ℚ)
     (mark : Sample q 0 → Sample q 1 → (Fin 6 → Seen (Fin q)) → (Fin q → Stop) → ℚ)
@@ -1837,11 +1581,9 @@ theorem separate (p : Sample q 0 → ℚ) (z : Sample q 0 → Sample q 1 → ℚ
   apply congrArg (_ * ·)
   rw [umean_prod]
   exact eq _ _
-
 theorem separate_map (F : ℕ → ℚ) (a b : ℕ) (x : Option ℕ) :
     useAt F (x.map fun j => a+(b+j)) = useAt (fun j => F (a+(b+j))) x := by
   cases x <;> rfl
-
 theorem joined (U : ℕ) (hk : k = 1 ∨ k = 2) (s : Bool)
     (F : ℕ → ℚ) (v : State (Fin q)) (a b : ℕ) :
     umean (Fin 6 → Seen (Fin q)) (fun d => umean (Fin q → Stop)
@@ -1855,12 +1597,8 @@ theorem joined (U : ℕ) (hk : k = 1 ∨ k = 2) (s : Bool)
   apply umean_congr
   intro h
   exact congrArg (_ * ·) (separate_map F a b (guardLabel U s h (suffix q v z)))
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Both opening rounds use the same scores as
--- the certified one-round tables, applied to the joint middle law.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live (population portion nextState fine Pop Sample)
@@ -1868,16 +1606,13 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 variable {q k U : ℕ}
-
 def label (U : ℕ) (s : Bool) (v : State (Fin q)) (d : Input q) :=
   let v1 := nextState 0 v (draw0 d.1)
   let v2 := nextState 1 v1 (draw1 d.2.1)
   let a := fine 0 (population v) (portion U s 0 v (draw0 d.1))
   let b := fine 1 (population v1) (portion U s 1 v1 (draw1 d.2.1))
   (guardLabel U s d.2.2.2 (suffix q v2 d.2.2.1)).map fun j => a+(b+j)
-
 def headsAt (U k : ℕ) (s : Bool) (F : ℕ → ℚ) (v : State (Fin q)) :=
   umean (Sample q 0) fun x =>
     let v1 := nextState 0 v x
@@ -1887,7 +1622,6 @@ def headsAt (U k : ℕ) (s : Bool) (F : ℕ → ℚ) (v : State (Fin q)) :=
       let b := fine 1 (population v1) (portion U s 1 v1 y)
       portion U s 1 v1 y ^ k * histogram k
         (finalAt U q k s fun i => F (a+(b+i))) 6 0 (population v2)
-
 theorem price_heads (U : ℕ) (hk : k = 1 ∨ k = 2) (s : Bool)
     (F : ℕ → ℚ) (v : State (Fin q)) :
     umean (Input q) (fun d => charged U s v d k * useAt F (label U s v d)) =
@@ -1906,12 +1640,8 @@ theorem price_heads (U : ℕ) (hk : k = 1 ∨ k = 2) (s : Bool)
     (fun x z => histogram k (finalAt U q k s fun i => F (a x+(b x z+i)))
       6 0 (population (t x z)))
     (fun x z => joined U hk s F (t x z) (a x) (b x z))
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Both opening rounds use the same scores as
--- the certified one-round tables, applied to the joint middle law.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live (population portion nextState fine Pop Sample)
@@ -1919,16 +1649,12 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 variable {q k U : ℕ}
-
 def completeLabel (w : World U q) :=
   label U (tag w.1.val) (beginAt w.1 w.2.1) w.2.2
-
 def priced (U q k : ℕ) (F : ℕ → ℚ) :=
   umean (Fin U) fun u => umean (Fin q → Fin 64) fun V =>
     headsAt U k (tag u.val) F (beginAt u V)
-
 theorem group_world (U q : ℕ) [NeZero U] (f : World U q → ℚ)
     (g : Fin U → (Fin q → Fin 64) → ℚ)
     (he : ∀ u v, umean (Input q) (fun d => f (u,v,d)) = g u v) :
@@ -1938,19 +1664,14 @@ theorem group_world (U q : ℕ) [NeZero U] (f : World U q → ℚ)
   intro u
   rw [umean_prod]
   exact umean_congr (he u)
-
 theorem exact_weight (U q : ℕ) [NeZero U] (hk : k = 1 ∨ k = 2) (F : ℕ → ℚ) :
     umean (World U q) (fun w => score k w * useAt F (completeLabel w)) =
       priced U q k F :=
   group_world U q (fun w => score k w * useAt F (completeLabel w))
     (fun u v => headsAt U k (tag u.val) F (beginAt u v))
     (fun u v => price_heads U hk (tag u.val) F (beginAt u v))
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Both opening rounds use the same scores as
--- the certified one-round tables, applied to the joint middle law.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live (population portion nextState fine Pop Sample)
@@ -1958,37 +1679,27 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 variable {q k U : ℕ}
-
 theorem label_point (x : Option ℕ) (j : ℕ) (z : ℚ) :
     (if x = some j then z else 0) = z * useAt (fun i => if i = j then 1 else 0) x := by
   cases x <;> simp [useAt,mul_ite]
-
 theorem labelled (U q : ℕ) [NeZero U] (hk : k = 1 ∨ k = 2) (j : ℕ) :
     umean (World U q) (fun w => if completeLabel w = some j then score k w else 0) =
       priced U q k (fun i => if i = j then 1 else 0) :=
   Eq.trans (umean_congr fun w => label_point (completeLabel w) j (score k w))
     (exact_weight U q hk (fun i => if i = j then 1 else 0))
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. The first 79 score bins may earn credit.
--- The omitted bin retains the full raw price.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q k U : ℕ} [NeZero U]
-
 def project : Option ℕ → Fin 80
   | none => 0
   | some i => if h : i < 79 then (⟨i,h⟩ : Fin 79).succ else 0
-
 theorem project_eq (x : Option ℕ) (j : Fin 79) :
     project x = j.succ ↔ x = some j.val := by
   have hz : (0 : Fin 80) ≠ j.succ := (Fin.succ_ne_zero j).symm
@@ -2008,15 +1719,12 @@ theorem project_eq (x : Option ℕ) (j : Fin 79) :
         exact congrArg Fin.succ (Fin.ext h)
     · rw [dif_neg hi]
       exact iff_of_false hz (by omega)
-
 def index (w : World U q) := project (completeLabel w)
 def row (U q k : ℕ) (j : Fin 79) := priced U q k (fun i => if i = j.val then 1 else 0)
-
 theorem index_eq (U q : ℕ) [NeZero U] (hk : k = 1 ∨ k = 2) (j : Fin 79) :
     component (index (U := U) (q := q)) k j.succ = row U q k j := by
   rw [row,← labelled U q hk]
   simp only [component,index,project_eq]
-
 theorem score_range (w : World U q) : score 1 w ≤ 1 ∧ 0 ≤ score 2 w := by
   rw [score,score,← charge_eq,← charge_eq,pow_one]
   refine ⟨?_,sq_nonneg _⟩
@@ -2024,7 +1732,6 @@ theorem score_range (w : World U q) : score 1 w ≤ 1 ∧ 0 ≤ score 2 w := by
   refine le_trans (umean_mono ?_) (umean_const View.Ranks 1).le
   intro x
   split <;> norm_num
-
 theorem unscored (U q : ℕ) [NeZero U] :
     component (index (U := U) (q := q)) 1 0 ≤ 1 ∧
     0 ≤ component (index (U := U) (q := q)) 2 0 := by
@@ -2039,9 +1746,7 @@ theorem unscored (U q : ℕ) [NeZero U] :
     split
     · exact (score_range _).2
     · exact le_rfl
-
 def adjust (x : ℕ) (f : Fin 79 → ℕ) : Fin 80 → ℕ := Fin.cases x f
-
 theorem computed (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     {p d : ℕ} (hd : 0 < d) (hp : t ≤ (p:ℚ)/d)
     {c : ℕ} (hc : 0 < c) (m v : Fin 79 → ℕ)
@@ -2068,12 +1773,8 @@ theorem computed (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     | succ i =>
       rw [index_eq _ _ (.inr rfl)]
       exact hu2 i
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Exchangeability at the two opening draws.
--- Follows CodeWLiveChain.anonymous by PiHiker via matejbester #974.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -2084,14 +1785,12 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q a b k j m i : ℕ}
-
 def draw (U q k : ℕ) (s : Bool) (r : Fin 15)
     (F : ℕ → Pop → ℚ) (p : Pop) :=
   umean (Sample q r) fun x =>
     let v := representative q p
     let y := portion U s r v x
     y^k * F (fine r p y) (population (nextState r v x))
-
 theorem draw_eq (U k : ℕ) (s : Bool) (r : Fin 15)
     (F : ℕ → Pop → ℚ) (v : State q) :
     draw U q k s r F (population v) =
@@ -2108,22 +1807,17 @@ theorem draw_eq (U k : ℕ) (s : Bool) (r : Fin 15)
   apply umean_congr
   intro d
   simp only [portion_perm U s _ e h,← next_perm r e h d] <;> rfl
-
 theorem draw_step (U k : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 14)
     (F : ℕ → Pop → ℚ) (v : State q) :
     draw U q k s r F (population v) =
       localStep U s r v (fun x p => x^k * F (fine r (population v) x) p) := by
   rw [draw_eq,← localStep_eq U s hr]
-
 def suffix1 (U q k j : ℕ) (s : Bool) :=
   draw U q k s 1 (exactBin U q k j s 6)
-
 def shiftTest (U q k j : ℕ) (s : Bool) (d : ℕ) :=
   if j < d then (fun _ : Pop => (0:ℚ)) else suffix1 U q k (j-d) s
-
 def eval (U q k j : ℕ) (s : Bool) :=
   draw U q k s 0 (shiftTest U q k j s)
-
 theorem shift_hist (k : ℕ) (F G : ℕ → Pop → ℚ) (t : ℕ) (h : ∀ i, G i = F (t+i))
     (d i : ℕ) : histogram k G d i = histogram k F d (t+i) := by
   induction d generalizing i with
@@ -2131,7 +1825,6 @@ theorem shift_hist (k : ℕ) (F G : ℕ → Pop → ℚ) (t : ℕ) (h : ∀ i, G
   | succ d ih =>
     rw [histogram,histogram]
     simp only [ih,Nat.add_assoc]
-
 theorem shift_bin (U k j a b : ℕ) (s : Bool) (p : Pop) :
     histogram k (ShrincsGolfCandidate.CodeW.Paired.Line.finalAt U q k s fun i => test j (a+(b+i))) 6 0 p =
       exactBin U q k j s 6 (a+b) p := by
@@ -2140,7 +1833,6 @@ theorem shift_bin (U k j a b : ℕ) (s : Bool) (p : Pop) :
     funext u
     simp only [ShrincsGolfCandidate.CodeW.Paired.Line.finalAt,Nat.add_assoc]
   exact congrFun (shift_hist k _ _ (a+b) H 6 0) p
-
 theorem shift_eval (U k j a : ℕ) (s : Bool) (v : State q) :
     shiftTest U q k j s a (population v) =
       umean (Sample q 1) (fun d => portion U s 1 v d ^ k *
@@ -2162,7 +1854,6 @@ theorem shift_eval (U k j a : ℕ) (s : Bool) (v : State q) :
       funext u
       simp only [ShrincsGolfCandidate.CodeW.Paired.Line.finalAt,test,Nat.add_assoc,show ∀ z, a+z = j ↔ z = j-a from fun _ => by omega]
     rw [H]
-
 theorem heads_eq (U k j : ℕ) (s : Bool) (v : State q) :
     eval U q k j s (population v) = headsAt U k s (test j) v := by
   rw [eval,draw_eq,headsAt]
@@ -2174,13 +1865,8 @@ theorem heads_eq (U k j : ℕ) (s : Bool) (v : State q) :
   apply umean_congr
   intro y
   rw [shift_bin]
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveFits by PiHiker via
--- matejbester #974. Use the paired table and the certified score distribution.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -2189,13 +1875,9 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 variable {U q a b k j m i : ℕ}
-
-
 variable {w : ℕ → Rows}
-
 def before1 (U q k j : ℕ) (s : Pop) :=
   (3*suffix1 U q k j true s + 5*suffix1 U q k j false s)/8
-
 theorem suffix1_upper (U q k j : ℕ) (s : Bool) (p : Pop) :
     suffix1 U q k j s p ≤ 2^196 := by
   rw [suffix1,draw]
@@ -2205,7 +1887,6 @@ theorem suffix1_upper (U q k j : ℕ) (s : Bool) (p : Pop) :
   have B := portion_bounds U s (representative q p) d
   exact le_trans (mul_le_mul_of_nonneg_left (exact_max s 6 _ _) (pow_nonneg B.1 _))
     (mul_le_of_le_one_left (by positivity) (pow_le_one₀ B.1 B.2))
-
 theorem suffix1_none {p : Pop} (hp : load p = q) (hj : j < 79)
     (bad : 7 < p 0+p 1 ∨ p 0 = 0) (U k : ℕ) (s : Bool) : suffix1 U q k j s p = 0 := by
   obtain ⟨κ,rfl⟩ := realize p hp
@@ -2222,11 +1903,9 @@ theorem suffix1_none {p : Pop} (hp : load p = q) (hj : j < 79)
   rw [suffix1,draw_eq]
   refine Eq.trans ?_ (umean_const (Sample q 1) (0:ℚ))
   exact umean_congr fun d => by rw [score79,exact_nil _ _ _ hj,mul_zero]
-
 def oneRow (w : ℕ → Rows) (U q k j : ℕ) (s : Bool) (p : Pop) :=
   localAt ((second U k s).getD (12*p 0+p 1) [])
     (fun i e r => restAt 7 (w 6) i r (p 2) (p 3) e) j
-
 theorem suffix1_ok (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hw : Ended q k w) (h : HeadDigits U k s 1 7 (second U k s)) (p : Pop) (hp : load p = q)
     (ha : 0 < p 0) (hm : p 0+p 1 ≤ 7) (hj : j < 79) :
@@ -2273,10 +1952,7 @@ theorem suffix1_ok (s : Bool) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     rw [if_neg (by omega),show j-(j-d)=d by omega]
   rw [one] at step
   exact ⟨step.1,step.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by omega)))⟩
-
-
 def suffixErr := 13*(78*24*2^20 + 30) + 11
-
 theorem mix_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hw : Ended q k w) (h : ∀ s, HeadDigits U k s 1 7 (second U k s)) (p : Pop) (hp : load p = q)
     (ha : 0 < p 0) (hm : p 0+p 1 ≤ 7) (hj : j < 79) :
@@ -2288,13 +1964,8 @@ theorem mix_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
   rw [load,Fin.sum_univ_four] at hp
   rw [mixAt,show q - p 0 - p 1 - p 2 = p 3 by omega]
   exact ⟨b.1,b.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by unfold suffixErr slack; omega)))⟩
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveFits by PiHiker via
--- matejbester #974. Use the paired table and the certified score distribution.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -2303,19 +1974,15 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 variable {U q a b k j m i : ℕ}
-
-
 variable {w : ℕ → Rows}
 def nextBin (w : ℕ → Rows) (U q k j a b h t : ℕ) :=
   if a = 0 then 0 else expandAt q 7 (weights U 2) (weights U 3) (w 6)
     (second U k false) (second U k true) a j t b h
-
 theorem next_zero (w : ℕ → Rows) (U q k j a b h t : ℕ) (bad : 7 < a+b ∨ a = 0) :
     nextBin w U q k j a b h t = 0 := by
   by_cases z : a = 0
   · simp [nextBin,z]
   cases t <;> simp only [nextBin,z,if_false,expandAt,not_le.mpr (bad.resolve_right z)]
-
 theorem next_up (w : ℕ → Rows) (U q k j a b h t : ℕ) :
     nextBin w U q k j a b h (t+1) =
       let y := weights U 2
@@ -2326,14 +1993,11 @@ theorem next_up (w : ℕ → Rows) (U q k j a b h t : ℕ) :
   · simp only [next_zero w _ _ _ _ a b _ _ bad,next_zero w _ _ _ _ a (b+1) _ _ (by omega),
       mul_zero,add_zero,Nat.zero_div]
   · simp only [nextBin,show a ≠ 0 by omega,if_false,expandAt,if_pos (show a+b ≤ 7 by omega)]
-
 def decay (U t : ℕ) : ℚ := rate U ^ t * suffixErr + t
-
 theorem decay_nn (U t : ℕ) : 0 ≤ decay U t := by
   have := (rate_bounds U).1
   unfold decay
   positivity
-
 theorem spread_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hw : Ended q k w) (h : ∀ s, HeadDigits U k s 1 7 (second U k s)) (hj : j < 79)
     (a b e o t : ℕ) (sz : a+b+e+o+t = q) :
@@ -2362,13 +2026,8 @@ theorem spread_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     rw [decay,decay,pow_succ']
     push_cast
     linarith only [mul_le_of_le_one_left (Nat.cast_nonneg (α := ℚ) t) (rate_bounds U).2]
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveFits by PiHiker via
--- matejbester #974. Use the paired table and the certified score distribution.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -2377,7 +2036,6 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 variable {U q a b k j m i : ℕ}
-
 theorem first_dot (s : Bool) (hj : j < 79) (p : Pop) (hp : load p = q)
     (ha : p 0 < 8) (hm : p 0+p 1 ≤ 11) (U k : ℕ) :
     eval U q k j s p = ∑ i ∈ Live.cells (p 0+p 1),
@@ -2400,7 +2058,6 @@ theorem first_dot (s : Bool) (hj : j < 79) (p : Pop) (hp : load p = q)
   simp only [eq]
   exact local_dot U s (by decide : (0 : Fin 15).val < 14) κ k
     (fun d => propagate 0 (population κ) (F d))
-
 theorem pushed (s : Bool) (hj : j < 79) (a b t : ℕ) (sz : a+b+t=q)
     (ha : a < 8) (hm : a+b ≤ 11) (U k : ℕ) :
     (outsideOp U ^ t) (eval U q k j s) (state4 a b 0 0) =
@@ -2415,13 +2072,10 @@ theorem pushed (s : Bool) (hj : j < 79) (a b t : ℕ) (sz : a+b+t=q)
     simp [load,state4,Fin.sum_univ_four]; omega
   rw [first_dot s hj _ hp ha hm U k,mul_sum]
   exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
-
 def both (U q k j : ℕ) : Pop → ℚ :=
   (3/8:ℚ) • eval U q k j true + (5/8:ℚ) • eval U q k j false
-
 def tailBin (U q k j : ℕ) (i : Cell) :=
   if j < i.2 then (fun _ : Pop => (0:ℚ)) else before1 U q k (j-i.2)
-
 theorem tail_mix (U q k j : ℕ) (i : Cell) :
     tailBin U q k j i =
       (3/8:ℚ) • shiftTest U q k j true i.2 + (5/8:ℚ) • shiftTest U q k j false i.2 := by
@@ -2430,7 +2084,6 @@ theorem tail_mix (U q k j : ℕ) (i : Cell) :
   split
   · ring
   · rw [before1]; ring
-
 theorem pushed_mix (hj : j < 79) (a b t : ℕ) (sz : a+b+t=q)
     (ha : a < 8) (hm : a+b ≤ 11) (U k : ℕ) :
     (outsideOp U ^ t) (both U q k j) (state4 a b 0 0) =
@@ -2440,9 +2093,6 @@ theorem pushed_mix (hj : j < 79) (a b t : ℕ) (sz : a+b+t=q)
   simp only [both,tail_mix,map_add,map_smul,Pi.add_apply,Pi.smul_apply,smul_eq_mul,
     pushed _ hj a b t sz ha hm,e,mul_sum,← sum_add_distrib]
   exact sum_congr rfl fun _ _ => by ring
-
-
-
 theorem initial_skip (s : Bool) (hj : j < 79) (p : Pop) (hp : load p = q)
     (bad : p 0 = 0 ∨ 8 ≤ p 0 ∨ 11 < p 0+p 1) (U k : ℕ) :
     eval U q k j s p = 0 := by
@@ -2460,7 +2110,6 @@ theorem initial_skip (s : Bool) (hj : j < 79) (p : Pop) (hp : load p = q)
   rw [eval,draw_eq]
   refine Eq.trans ?_ (umean_const (Sample q 0) (0:ℚ))
   exact umean_congr fun d => by rw [score79,shiftTest,if_pos hj,mul_zero]
-
 theorem outer_skip (hj : j < 79) (a b t : ℕ) (sz : a+b+t=q)
     (bad : a = 0 ∨ 8 ≤ a ∨ 11 < a+b) (U k : ℕ) :
     (outsideOp U ^ t) (both U q k j) (state4 a b 0 0) = 0 := by
@@ -2471,13 +2120,8 @@ theorem outer_skip (hj : j < 79) (a b t : ℕ) (sz : a+b+t=q)
     simp [load,state4,Fin.sum_univ_four]; omega
   have z (s) := initial_skip s hj _ hp bad U k
   simp [both,z]
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveFits by PiHiker via
--- matejbester #974. Use the paired table and the certified score distribution.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -2486,17 +2130,13 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 variable {U q a b k j m i : ℕ}
-
-
 variable {w : ℕ → Rows}
 def afterZero (w : ℕ → Rows) (U q k j t : ℕ) (i : Cell) :=
   if j < i.2 then 0 else nextBin w U q k (j-i.2) i.1.1 0 i.1.2 t
-
 def startRow (w : ℕ → Rows) (U q k j a b t : ℕ) :=
   localAt ((book k).first.getD (12*a+b) [])
     (fun i e r => expandAt q 7 (weights U 2) (weights U 3) (w 6)
       (second U k false) (second U k true) i r t 0 e) j
-
 theorem first_read (w : ℕ → Rows) (ha : 0 < a) (ha' : a < 8) (hm : a+b ≤ 11)
     (d : HeadDigits U k false 0 11 (book k).first) (q j t : ℕ) :
     roundedDot (Live.cells (a+b)) (Live.coeff U false 0 a b k) (afterZero w U q k j t) =
@@ -2515,9 +2155,7 @@ theorem first_read (w : ℕ → Rows) (ha : 0 < a) (ha' : a < 8) (hm : a+b ≤ 1
   have := mem_range.mp he
   simp only [afterZero,childKey,List.getD_eq_getElem _ 0 hn] at pos ⊢
   rw [if_neg (by omega),show j-(j-d)=d by omega,nextBin,if_neg (by omega)]
-
 def rowError (U t : ℕ) := ⌈decay U t⌉₊ + 78*24*2^20 + 1
-
 theorem start_row_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28) (hj : j < 79)
     (hw : Ended q k w) (d : HeadDigits U k false 0 11 (book k).first)
     (h : ∀ s, HeadDigits U k s 1 7 (second U k s))
@@ -2562,13 +2200,8 @@ theorem start_row_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28) (hj : j < 79)
   have r := dot_error (Live.cells (a+b)) (Live.coeff U false 0 a b k) val _ _ hb.1 hb.2 bound est
   have := cells_bound hm
   exact ⟨r.1,r.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by unfold rowError; omega)))⟩
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Adapted from CodeWLiveFits by PiHiker via
--- matejbester #974. Use the paired table and the certified score distribution.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Sequence slack exactBin exact_nil exact_max stack_est)
@@ -2577,16 +2210,12 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 variable {U q a b k j m i : ℕ}
-
-
 variable {w : ℕ → Rows}
 def charge (U q m : ℕ) : ℚ := q.choose m * shareIn U ^ m * rowError U (q-m)
-
 theorem charge_nn (U q m : ℕ) : 0 ≤ charge U q m := by
   have := (share_bounds U).1
   unfold charge
   positivity
-
 theorem total_charge (U q : ℕ) (hq : q ≤ 28) :
     ∑ m ∈ range (q+1), charge U q m + (min q 11 : ℕ) ≤ (Clip.err:ℚ) := by
   obtain ⟨pos,lim,comb⟩ := share_bounds U
@@ -2617,16 +2246,12 @@ theorem total_charge (U q : ℕ) (hq : q ≤ 28) :
   refine le_trans (add_le_add (add_le_add le_rfl (mul_le_mul_of_nonneg_right factor
     (by unfold c; positivity))) low) ?_
   norm_num [c,suffixErr,Clip.err]
-
 def exactGroup (U q k j m : ℕ) :=
   (q.choose m : ℚ) * ∑ a ∈ range (m+1), drawWeight m (weights U 0) (weights U 1) a *
     (outsideOp U ^ (q-m)) (both U q k j) (state4 a (m-a) 0 0)
-
 def groupBin (w : ℕ → Rows) (U q k j m : ℕ) := startAt q 7 (weights U 0) (weights U 1) (weights U 2)
   (weights U 3) (w 6) (book k).first (second U k false) (second U k true) m j
-
 def normBin (w : ℕ → Rows) (U q k j m : ℕ) := groupBin w U q k j m / 2^(6*m)
-
 theorem group_eq (w : ℕ → Rows) (U q k j m : ℕ) :
     (↑(groupBin w U q k j m):ℚ) / (↑(2^(6*m):ℕ):ℚ) =
       (q.choose m:ℚ) * ∑ a ∈ range (min m 7 + 1),
@@ -2637,14 +2262,12 @@ theorem group_eq (w : ℕ → Rows) (U q k j m : ℕ) :
   unfold drawWeight startRow
   push_cast
   ring
-
 theorem group_skip (U k : ℕ) (hj : j < 79) (hm : m ≤ q) (bad : m = 0 ∨ 11 < m) :
     exactGroup U q k j m = 0 := by
   unfold exactGroup
   refine mul_eq_zero_of_right _ (sum_eq_zero fun a ha => ?_)
   have := mem_range.mp ha
   rw [outer_skip hj _ _ _ (by omega) (by omega),mul_zero]
-
 theorem group_short (U k : ℕ) (hj : j < 79) (hm : m ≤ q) :
     exactGroup U q k j m =
     (q.choose m : ℚ) * ∑ a ∈ range (min m 7+1), drawWeight m (weights U 0) (weights U 1) a *
@@ -2656,7 +2279,6 @@ theorem group_short (U k : ℕ) (hj : j < 79) (hm : m ≤ q) :
   intro a ha hn
   simp only [mem_range] at ha hn
   rw [outer_skip hj _ _ _ (by omega) (by omega),mul_zero]
-
 theorem group_ok (hw : Ended q k w) (h : Heads U k) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hj : j < 79) (hm : m ≤ q) (sm : m ≤ 11) :
     let v := normBin w U q k j m
@@ -2691,13 +2313,8 @@ theorem group_ok (hw : Ended q k w) (h : Heads U k) (hk : k ≤ 2) (lq : 2 ≤ q
     have z := Z.2
     rw [Nat.cast_one] at z
     exact add_le_add z le_rfl
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Apply the visitor conditioning of Line.visitors
--- to the two actual marked opening draws, with their full joint suffix.
--- The seed expansion follows CodeWLiveFits by PiHiker via matejbester #974.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Mean (clsN)
@@ -2707,7 +2324,6 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q k j m : ℕ}
-
 theorem visitor_price (h : m * U = 64) (hu : Lane.Route U) [NeZero U]
     (q k j : ℕ) (b : Fin U) (s : Bool) :
     umean (Fin q → Fin 64) (fun v => headsAt U k s (test j) (beginAt b v)) =
@@ -2725,7 +2341,6 @@ theorem visitor_price (h : m * U = 64) (hu : Lane.Route U) [NeZero U]
   apply congrArg (headsAt U k s (test j))
   funext i
   exact congrArg (fun w => clsN 0 w b.val) (residue h (a i) (v i))
-
 theorem total_seed (hu : Lane.Route U) (q k j : ℕ) :
     priced U q k (test j) = seed U (both U q k j) q 0 := by
   let _ : NeZero U := ⟨by rcases hu with rfl|rfl|rfl <;> decide⟩
@@ -2740,7 +2355,6 @@ theorem total_seed (hu : Lane.Route U) (q k j : ℕ) :
   rw [visitor_price h hu]
   unfold tag
   split_ifs with h0 <;> simp [h0]
-
 theorem bucket_group (hu : Lane.Route U) (q k j : ℕ) (hj : j < 79) :
     priced U q k (test j) =
     ∑ i ∈ range (min q 11), exactGroup U q k j (i+1) := by
@@ -2752,37 +2366,27 @@ theorem bucket_group (hu : Lane.Route U) (q k j : ℕ) (hj : j < 79) :
   intro i hi hn
   simp only [mem_range] at hi hn
   exact group_skip _ _ hj (by omega) (by omega)
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Sparse signed sums, extending PairedFaces
--- with one fixed score per bucket and retaining the guest factor.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 abbrev Edges := List (ℤ × ℕ × ℕ × ℕ)
-
 def slope (e f : ℕ) (s : Fin 24) :=
   change3 (fun x y l => if part s x y l then (target e f x y l : ℤ) else 0)
-
 def edges (r : Bool) (e f : ℕ) (s : Fin 24) : Edges :=
   (List.range 10).flatMap fun x => (List.range 10).flatMap fun y =>
     (List.range 8).filterMap fun l =>
       let d := slope e f s x y l
       if d = 0 then none else
         some (d,face x y l,formsAt r x y l)
-
 def evalAt (r : Bool) (a b z : ℕ) (es : Edges) :=
   List.rec (motive := fun _ => ℤ) 0 (fun p _ v =>
     v + p.1 * (↑(Nat.mul (Nat.pow p.2.2.1 a) (Nat.pow p.2.2.2 b)) * guestAt r p.2.1 z)) es
-
 variable (r : Bool) (e f a b z : ℕ) (s : Fin 24)
-
 theorem eval_append (u v : Edges) :
     evalAt r a b z (u ++ v) = evalAt r a b z u + evalAt r a b z v := by
   induction u with
@@ -2791,13 +2395,11 @@ theorem eval_append (u v : Edges) :
     let t := p.1 * (↑(p.2.2.1^a * p.2.2.2^b) * guestAt r p.2.1 z)
     change evalAt r a b z (xs ++ v) + t = (evalAt r a b z xs + t) + _
     rw [ih,add_right_comm]
-
 theorem eval_flat (u : List ℕ) (g : ℕ → Edges) :
     evalAt r a b z (u.flatMap g) = (u.map fun i => evalAt r a b z (g i)).sum := by
   induction u with
   | nil => rfl
   | cons i xs ih => rw [List.flatMap_cons,eval_append,ih,List.map_cons,List.sum_cons]
-
 theorem eval_sel (x y : ℕ) (u : List ℕ) :
     evalAt r a b z (u.filterMap fun l =>
       let d := slope e f s x y l
@@ -2812,41 +2414,31 @@ theorem eval_sel (x y : ℕ) (u : List ℕ) :
     · simp only [if_neg h]
       rw [add_comm]
       rfl
-
 theorem eval_range (n : ℕ) (g : ℕ → ℤ) :
     ((List.range n).map g).sum = ∑ i ∈ range n, g i := by
   rw [← List.toFinset_range,List.sum_toFinset _ List.nodup_range]
-
 theorem eval_price :
     (evalAt r a b z (edges r e f s)).toNat = scored r e f a b z (part s) := by
   rw [edges]
   simp only [eval_flat,eval_sel,eval_range]
   rfl
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Apply the existing scalar, no-carry and
--- packed sweep lemmas to a law indexed by two independent hit counts.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow Stripe Radix Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def Coeffs (m : ℕ) (g : Cell → ℚ) (xs : List ℕ) :=
   eligible m xs = true ∧ Budget (xs.map (· >>> 8)) ∧
   ∀ i t, i+t ≤ m → ∀ d < 24,
     truncateCoeff (g (⟨i,t⟩,d)) = get (pick (i,t) xs) d
-
 def mixBin (xs : List ℕ) (h o : ℕ) (v : ℕ → Rows) :=
   dotFast (mask 79) xs fun i t =>
     force (i+t) fun a => Stripe.sweep 79 7 (v i) h o a
-
 theorem mix_ok (xs : List ℕ) (h o : ℕ) (v : ℕ → Rows) :
     RowOk 79 (mixBin xs h o v) := row_down _ _ _
-
 theorem mix_read {p : Pop} {r : Bool} {x e f j : ℕ} {xs : List ℕ} {v : ℕ → Rows}
     (ho : p 3 ≤ 28) (hj : j < 79) (hp : active p)
     (grid : ∀ i, GridOk 79 (v i))
@@ -2865,29 +2457,22 @@ theorem mix_read {p : Pop} {r : Bool} {x e f j : ℕ} {xs : List ℕ} {v : ℕ �
   rw [sweep_read (n := 79) (by omega) ho (fun _ _ _ _ => grid _ _ _ _)]
   simp only [readFee,if_neg (show ¬ j < d by omega),
     show j-(j-d)=d by omega]
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Check each local coefficient in the integer
--- sweep at the exact 176-bit scale used by the directed bound.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def integerRate (r : Bool) (e f a b z i t d : ℕ) :=
   let u := (evalAt r a b z (edges r e f (asBin d))).toNat
   End.field 176 u (i + 13*t) * 2^176 / denom r f (a+b+z) (a+b)
-
 theorem field_scale (d n : ℕ) :
     truncateCoeff ((n:ℚ)/d) = n*2^176/d := by
   rw [truncateCoeff,div_mul_eq_mul_div]
   rw [show (2 : ℚ)^176 = ((2^176 : ℕ) : ℚ) by norm_num,← Nat.cast_mul,
     Nat.floor_div_eq_div]
-
 theorem integer_eq (r : Bool) (e f a b z i t d : ℕ) :
     truncateCoeff (rate r e f a b z (⟨i,t⟩,d)) =
       integerRate r e f a b z i t d := by
@@ -2895,21 +2480,15 @@ theorem integer_eq (r : Bool) (e f a b z i t d : ℕ) :
   let den := denom r f (a+b+z) (a+b)
   exact (field_scale den (End.field 176 (scored r e f a b z (part (asBin d))) (i+13*t))).trans
     (congrArg (fun x => End.field 176 x (i+13*t)*2^176/den) eq.symm)
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Apply the integral sweep to each active state,
--- then average across one or two independently drawn target orders.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow Radix Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 variable {q k j x e f : ℕ} {p : Pop} {v : Rows}
-
 theorem read_active (hp : load p = q) (j : ℕ) (g : ℕ → ℕ → ℕ → ℕ) :
     lookup 7 j (Flow.cells q 7 g) p =
       if active p then get (g (p 0) (p 1) (p 2)) j else 0 := by
@@ -2922,17 +2501,14 @@ theorem read_active (hp : load p = q) (j : ℕ) (g : ℕ → ℕ → ℕ → ℕ
     next t => rw [if_pos (show active p from ⟨t.1,t.2.1⟩)]
     next t => rw [if_neg (show ¬ active p by unfold active;omega),get_zero]
   next => rw [if_neg (show ¬ active p by unfold active;omega)]
-
 def mean2 (a b : ℕ) := down (mask 79) (a+b) 1
 def mean4 (a b c d : ℕ) := down (mask 79) ((a+b)+(c+d)) 2
-
 theorem read_two (hj : j < 79) {a b : ℕ} (ha : Small a) (hb : Small b) :
     get (mean2 a b) j = (get a j+get b j)/2 := by
   have H := get_avg hj (by decide : 1 ≤ 187) (univ : Finset (Fin 2))
     (fun _ => 1) ![a,b] (by simp) (fun i _ => by fin_cases i <;> first | exact ha | exact hb)
   simp only [Fin.sum_univ_two,one_mul] at H
   exact H
-
 theorem read_four (hj : j < 79) {a b c d : ℕ}
     (ha : Small a) (hb : Small b) (hc : Small c) (hd : Small d) :
     get (mean4 a b c d) j = ((get a j+get b j)+(get c j+get d j))/4 := by
@@ -2943,19 +2519,15 @@ theorem read_four (hj : j < 79) {a b c d : ℕ}
   change get (down (mask 79) (a+b+c+d) 2) j =
     (get a j+get b j+get c j+get d j)/4 at H
   simpa only [mean4,Nat.add_assoc] using H
-
 abbrev Laws := Bool → ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ
-
 def Rules (k : ℕ) (g : Laws) :=
   ∀ e f, orders k e f → ∀ p : Pop, active p →
     Coeffs (p 0+p 1) (tariff p false (p 0) e f) (g false e f (p 0) (p 1) (p 0)) ∧
     ∀ x ≤ p 0, Coeffs (p 0+p 1) (tariff p true x (opposite e) (opposite f))
       (g true e f (p 0) (p 1) x)
-
 def side (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :=
   Flow.cells q 7 fun a b h =>
     if x ≤ a then mixBin (g true e f a b x) h (q-a-b-h) (fun _ => v) else 0
-
 theorem side_ok (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :
     GridOk 79 (side q g v e f x) := by
   apply grid_cells
@@ -2963,7 +2535,6 @@ theorem side_ok (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :
   split
   next => exact mix_ok _ _ _ _
   next => exact row_zero _
-
 theorem side_read (hq : q ≤ 28) (gv : GridOk 79 v)
     {g : Laws} (valid : Rules k g) (ho : orders k e f) :
     Saves q e f v (side q g v e f) := by
@@ -2977,20 +2548,17 @@ theorem side_read (hq : q ≤ 28) (gv : GridOk 79 v)
       exact mix_read (by omega) ht hp (fun _ => gv) ((valid e f ho u hp).2 x h)
     simp [h]
   · simp [hp,rowNat]
-
 def packed (q k : ℕ) (g : Laws) (s : Halves) :=
   Flow.cells q 7 fun a b h =>
     let v := fun e f => mixBin (g false e f a b a) h (q-a-b-h) (s e f)
     if k = 1 then mean2 (v 8 0) (v 9 0) else
       mean4 (v 8 8) (v 8 9) (v 9 8) (v 9 9)
-
 theorem packed_ok (q k : ℕ) (g : Laws) (s : Halves) : GridOk 79 (packed q k g s) := by
   unfold packed
   apply grid_cells
   intro a b h
   dsimp only
   split <;> exact row_down _ _ _
-
 theorem packed_read (hq : q ≤ 28) (gv : GridOk 79 v)
     {g : Laws} (valid : Rules k g) :
     Passage q k v (packed q k g (side q g v)) := by
@@ -3017,24 +2585,18 @@ theorem packed_read (hq : q ≤ 28) (gv : GridOk 79 v)
     B 8 8 (by simp [orders,hk]),B 8 9 (by simp [orders,hk]),
     B 9 8 (by simp [orders,hk]),B 9 9 (by simp [orders,hk])]
   simp only [charge,if_neg hk]
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Check each local coefficient in the integer
--- sweep at the exact 176-bit scale used by the directed bound.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def stripeOk (m : ℕ) (g : ℕ → ℕ → ℕ → ℕ) (xs : List ℕ) :=
   Radix.eligible m xs && Radix.budgetCheck (xs.map (· >>> 8)) &&
   scan (m+1) fun i => scan (m+1-i) fun t =>
     scan 24 fun d => Nat.beq (g i t d) (Radix.get (Radix.pick (i,t) xs) d)
-
 theorem stripe_ok {m : ℕ} {u : Cell → ℚ} {g : ℕ → ℕ → ℕ → ℕ} {xs : List ℕ}
     (exactRow : ∀ i t d, truncateCoeff (u (⟨i,t⟩,d)) = g i t d)
     (h : stripeOk m g xs = true) :
@@ -3047,49 +2609,35 @@ theorem stripe_ok {m : ℕ} {u : Cell → ℚ} {g : ℕ → ℕ → ℕ → ℕ}
   have ht := scanned hi (show t < m+1-i by omega)
   have row := scanned ht hd
   exact (exactRow i t d).trans (Nat.eq_of_beq_eq_true row)
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Check each local coefficient in the integer
--- sweep at the exact 176-bit scale used by the directed bound.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def pieceOk (r : Bool) (e f a b z : ℕ) :=
   stripeOk (a+b+z) (integerRate r e f a b z)
-
 theorem piece_ok {r : Bool} {e f a b z : ℕ} {xs : List ℕ}
     (h : pieceOk r e f a b z xs = true) :
     Coeffs (a+b+z) (rate r e f a b z) xs :=
   @stripe_ok (a+b+z) (rate r e f a b z) (integerRate r e f a b z) xs
     (integer_eq r e f a b z) h
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Check each local law for the full triangular
--- occupancy domain, then apply those laws to all reachable row indices.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 variable {k e f a b x : ℕ} {p : Pop} {g : Laws}
-
 def checkEntry (g : Laws) (e f a b : ℕ) :=
   pieceOk false e f a 0 b (g false e f a b a) &&
     scan (a+1) fun x => pieceOk true (opposite e) (opposite f) x (a-x) b (g true e f a b x)
-
 def checkPlane (g : Laws) (e f : ℕ) :=
   scan 7 fun n => scan (7-n) fun b => checkEntry g e f (n+1) b
-
 theorem entry_at (h : checkPlane g e f = true) (hp : active p) :
     checkEntry g e f (p 0) (p 1) = true := by
   obtain ⟨hl,hh⟩ := hp
@@ -3097,7 +2645,6 @@ theorem entry_at (h : checkPlane g e f = true) (hp : active p) :
   have P := scanned h (show p 0-1 < 7 by omega)
   have Q := scanned P (show p 1 < 7-(p 0-1) by omega)
   rwa [Nat.sub_add_cancel hl] at Q
-
 theorem build_rules (h : ∀ e f, orders k e f → checkPlane g e f = true) :
     Rules k g := by
   intro e f hef p hp
@@ -3113,30 +2660,21 @@ theorem build_rules (h : ∀ e f, orders k e f → checkPlane g e f = true) :
   have t := piece_ok z
   rw [show x + (p 0 - x) = p 0 by omega] at t
   exact t
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Scored sparse rows, extending the paired
--- coefficient proposal from PairedGen and the packed score arithmetic
--- of PiHiker via matejbester #974. The emitted numerals require a
--- separate check against the actual signed integer tariff.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 /-- Produce numeral proposals using the two prefix count tables.
 The computational proposal is separate from the certificate checks. -/
 def scoreSlot (rear : Bool) (a b x : ℕ) :=
   if rear then 8*(8*a+b)+x else 8*a+b
-
 theorem slot_bound (r : Bool) {a b x : ℕ} (hm : a+b ≤ 7) (hx : x ≤ a) :
     scoreSlot r a b x < if r then 512 else 64 := by
   cases r <;> simp only [scoreSlot,Bool.false_eq_true,if_false,if_true] <;> omega
-
 def proposeScores (rear : Bool) (e f : ℕ) : Rows := Id.run do
   let c₈ := (counts 8).toArray.map List.toArray
   let c₉ := (counts 9).toArray.map List.toArray
@@ -3197,14 +2735,10 @@ def proposeScores (rear : Bool) (e f : ℕ) : Rows := Id.run do
             if word != 0 then line := line.push ((word <<< 8) + 16*j + i)
         rows := rows.set! (scoreSlot rear a z x) line.toList
   return rows.toList
-
 elab "scoredLaw " front:ident rear:ident e:num f:num : command => do
   Split.proofTable front.getId (proposeScores false e.getNat f.getNat)
   Split.proofTable rear.getId (proposeScores true e.getNat f.getNat)
-
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Instantiate the six certified pair transitions.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow
 open High.Cache.Paired.Face (Rules packed side packed_read packed_ok)
@@ -3213,17 +2747,14 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {q k : ℕ} {g : High.Cache.Paired.Face.Laws}
-
 def grids (q k : ℕ) (g : High.Cache.Paired.Face.Laws) : ℕ → Rows
   | 0 => mid q k 0
   | n+1 => packed q k g (side q g (grids q k g n))
-
 theorem well_formed (q k : ℕ) (g : High.Cache.Paired.Face.Laws) (n : ℕ) :
     GridOk 79 (grids q k g n) := by
   cases n with
   | zero => rw [grids,mid]; exact iterate_ok (checked k).base 0
   | succ n => rw [grids]; exact packed_ok _ _ _ _
-
 theorem ended (hq : q ≤ 28) (valid : Rules k g) :
     Ended q k (grids q k g) := by
   refine ⟨⟨by rw [grids],?_⟩,?_⟩
@@ -3231,20 +2762,13 @@ theorem ended (hq : q ≤ 28) (valid : Rules k g) :
     exact packed_read hq (well_formed q k g t) valid
   · rw [show 6 = 5+1 by rfl,grids,packed]
     exact ⟨_,rfl⟩
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Apply the diagonal score to the sum first.
--- This also reduces the off-diagonal charges without changing the
--- diagonal expression in the marginal proof.
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
 variable {t x y a b : ℚ} {ι : Type}
-
 def damp (t a b x y : ℚ) := cap t (min t (a*x)) (min t (b*y))
-
 theorem damp_mono (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hb : 0 ≤ b) (ua : a ≤ 1) (ub : b ≤ 1) :
     damp t a b x y ≤ cap t (min t x) (min t y) := by
@@ -3253,7 +2777,6 @@ theorem damp_mono (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (min_le_min le_rfl (mul_le_of_le_one_left hx ua))
     (min_le_min le_rfl (mul_le_of_le_one_left hy ub))
     (le_min ht (mul_nonneg hb hy)) (le_min ht hx)) le_rfl
-
 theorem damp_pay (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
     damp t a b x y ≤ ((a^2 + b^2) / 2) * (x*y) := by
@@ -3263,7 +2786,6 @@ theorem damp_pay (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
   refine (mul_le_mul (min_le_right t (a*x)) (min_le_right t (b*y))
     (le_min ht (mul_nonneg hb hy)) (mul_nonneg ha hx)).trans ?_
   linarith only [h]
-
 theorem damp_total [DecidableEq ι] (ht : 0 ≤ t) (s : Finset ι) (f a : ι → ℚ)
     (hf : ∀ i, 0 ≤ f i) (ha : ∀ i, 0 ≤ a i) (ua : ∀ i, a i ≤ 1) :
     charge t (∑ i ∈ s, f i) ≤
@@ -3282,12 +2804,7 @@ theorem damp_total [DecidableEq ι] (ht : 0 ≤ t) (s : Finset ι) (f a : ι →
   unfold damp
   unfold crossTerms at e
   linarith only [h,e,d]
-
 end ShrincsGolfCandidate.CodeW.PathClip
-
--- 2026-12-18, Kasimir. Bring the single-path score into the trimmed
--- pair charge. The marginal expression uses PathScore's existing bins.
--- Adapted from PathEstimate, PathScore and RouteDraw.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3295,7 +2812,6 @@ set_option Elab.async false
 set_option maxHeartbeats 1800000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-
 theorem damp_scaled {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     {t : ℚ} (ht : 0 ≤ t) (f a : ι → ℚ) (hf : ∀ i, 0 ≤ f i)
     (ha : ∀ i, 0 ≤ a i) (ua : ∀ i, a i ≤ 1) :
@@ -3312,20 +2828,15 @@ theorem damp_scaled {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
   rw [scale _ _ hn, ← add_div]
   refine div_le_div_of_nonneg_right (div_le_div_of_nonneg_right ?_ hn.le) hn.le
   simpa only [@eq_comm ι] using PathClip.damp_total ht univ f a hf ha ua
-
 variable {q U : ℕ} [NeZero U]
-
 def position (H : Fin q → Selection) (p : Pth U) : World U q :=
   lay U q (H,takePath U p)
-
 def scaledRate (r : World U q → ℚ) (H : Fin q → Selection) (p : Pth U) :=
   1-r (position H p)
-
 def dampPairs (t : ℚ) (r : World U q → ℚ) (H : Fin q → Selection) :=
   umean (Pth U) fun i => ∑ j : Pth U, if j = i then 0 else
     PathClip.damp t (scaledRate r H i) (scaledRate r H j)
       (View.Route.pathCov U (Set.range H) i) (View.Route.pathCov U (Set.range H) j)
-
 theorem scored_position (hu : Pair54.Lane.Route U) (k : ℕ)
     (H : Fin q → Selection) (p : Pth U) :
     View.Route.pathCov U (Set.range H) p ^ k = score k (position H p) := by
@@ -3340,7 +2851,6 @@ theorem scored_position (hu : Pair54.Lane.Route U) (k : ℕ)
     exact hand h hu b l H x
   rw [position,Equiv.apply_symm_apply]
   exact (congrArg (· ^ k) (mass_congr he)).trans (charge_eq _ _ _ _ _)
-
 theorem damp_bound (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     (r : World U q → ℚ) (hr : ∀ i, 0 ≤ r i) (ur : ∀ i, r i ≤ 1) :
     View.avgSig q (fun S =>
@@ -3371,16 +2881,13 @@ theorem damp_bound (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
   refine (umean_mono per).trans_eq ?_
   simp only [div_eq_mul_inv]
   rw [umean_mul_right,umean_add,← e]
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
-
 theorem discounted_world (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     (s : World U q → ι) (r : ι → ℚ) (hr : ∀ j, 0 ≤ r j) (rr : ∀ j, r j ≤ 1)
     (u v : ι → ℚ) (d : ∀ j, component s 1 j ≤ u j) (e : ∀ j, v j ≤ component s 2 j) :
     umean (World U q) (fun w => (1-r (s w))^2 * score 2 w + 2*t*r (s w) * score 1 w) ≤
     Live.High.Cache.Paired.pairedMean U q 2 -
       ∑ j, ((2-r j)*r j*v j - 2*t*r j*u j) := by
-
   have h := (score_eq (m := 64 / U) (by rcases hu with rfl|rfl|rfl <;> decide)
     hu q 2).symm.trans (path_moments hu q 2 (.inr rfl))
   have hs : (∑ j, component s 2 j) = Live.High.Cache.Paired.pairedMean U q 2 := by
@@ -3394,22 +2901,16 @@ theorem discounted_world (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     (mul_nonneg (show 0 ≤ 2-r j by linarith [rr j]) (hr j))
   have h1 := mul_le_mul_of_nonneg_left (d j) (mul_nonneg (show 0 ≤ 2*t by positivity) (hr j))
   linarith only [l,h1]
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Apply the same explicit multiplier in
--- each marked cell to the diagonal and the distinct-path bill.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def chosen (p d m v : ℕ) : ℚ :=
   if v*d ≤ p*m then 0 else ((v:ℚ)*d-p*m)/(v*d)
-
 theorem choose_ok {p d m v : ℕ} (hd : 0 < d) {t : ℚ} (ht : t ≤ (p:ℚ)/d)
     {c : ℚ} (hc : 0 < c) :
     let r := chosen p d m v
@@ -3446,12 +2947,9 @@ theorem choose_ok {p d m v : ℕ} (hd : 0 < d) {t : ℚ} (ht : t ≤ (p:ℚ)/d)
     _ ≤ _ := sub_le_sub_left (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ht (by norm_num)) hr)
       (by positivity)) _
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {U q : ℕ} [NeZero U]
-
 def perCell (s : World U q → ι) (p d : ℕ) (m v : ι → ℕ) (w : World U q) :=
   chosen p d (m (s w)) (v (s w))
-
 theorem chosen_bill (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     {p d : ℕ} (hd : 0 < d) (hp : t ≤ (p:ℚ)/d)
     {c : ℚ} (hc : 0 < c)
@@ -3474,12 +2972,8 @@ theorem chosen_bill (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
   apply sub_le_sub_left
   rw [Nat.cast_sum,sum_div]
   exact sum_le_sum fun i _ => (z i).2.2
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Apply the full finite decomposition using
--- one observed cell and one marginal coefficient per path.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3487,18 +2981,14 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q : ℕ} [NeZero U]
-
 def fraction (p d c : ℕ) (m v : Fin 79 → ℕ) (x : World U q) :=
   perCell index p d (adjust c m) (adjust 0 v) x
-
 theorem drop_fraction {p d c : ℕ} {m v : Fin 79 → ℕ} {x : World U q}
     (h : index x = 0) : fraction p d c m v x = 0 := by
   simp [fraction,perCell,h,adjust,chosen]
-
 theorem keep_fraction {p d c : ℕ} {m v : Fin 79 → ℕ} {x : World U q} {j : Fin 79}
     (h : index x = j.succ) : fraction p d c m v x = chosen p d (m j) (v j) := by
   simp [fraction,perCell,h,adjust]
-
 theorem capped (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     {p d : ℕ} (hd : 0 < d) (hp : t ≤ (p:ℚ)/d)
     {c : ℕ} (hc : 0 < c) (m v : Fin 79 → ℕ)
@@ -3528,13 +3018,8 @@ theorem capped (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     | succ i =>
       rw [index_eq _ _ (.inr rfl)]
       exact hu2 i
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Apply the opening error allowance to the paired
--- precision target. The summation follows CodeWLiveFits.limits from
--- PiHiker via matejbester #974, before reducing any output modulo a word.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired.Line (priced useAt exact_weight completeLabel)
@@ -3543,7 +3028,6 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q k j : ℕ} {w : ℕ → Rows}
-
 theorem scaled [NeZero U] (hk : k = 1 ∨ k = 2) (j : Fin 79) :
     priced U q k (test j.val) =
       2^196 * Paired.Line.row U q k j := by
@@ -3553,10 +3037,8 @@ theorem scaled [NeZero U] (hk : k = 1 ∨ k = 2) (j : Fin 79) :
   cases completeLabel z with
   | none => simp [useAt]
   | some i => simp only [useAt,test]; exact mul_left_comm _ _ _
-
 def digits (w : ℕ → Rows) (U q k j : ℕ) :=
   ∑ i ∈ range (min q 11), normBin w U q k j (i+1)
-
 theorem limits [NeZero U] (hu : Lane.Route U) (hw : Ended q k w) (h : Heads U k)
     (hk : k = 1 ∨ k = 2) (lq : 2 ≤ q) (hq : q ≤ 28) (j : Fin 79) :
     bracket (2^196 * Paired.Line.row U q k j) (digits w U q k j.val) Clip.err := by
@@ -3577,11 +3059,8 @@ theorem limits [NeZero U] (hu : Lane.Route U) (hw : Ended q k w) (h : Heads U k)
   rw [sum_range_succ']
   exact le_trans (sum_le_sum_of_subset_of_nonneg (range_mono (min_le_left _ _))
     (fun _ _ _ => charge_nn _ _ _)) (le_add_of_nonneg_right (charge_nn _ _ _))
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Pointwise estimate before grouping the cells.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3589,7 +3068,6 @@ set_option Elab.async false
 set_option maxHeartbeats 260000
 set_option maxRecDepth 8192
 variable {q k U : ℕ} [NeZero U]
-
 theorem one_path (y : World U q) : score k y ≤ 1 := by
   rw [score,← charge_eq]
   refine pow_le_one₀ ?_ ?_
@@ -3601,11 +3079,8 @@ theorem one_path (y : World U q) : score k y ≤ 1 := by
     refine le_trans (umean_mono ?_) (umean_const View.Ranks 1).le
     intro x
     split <;> norm_num
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. A score bucket cannot exceed the unit mass.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3613,7 +3088,6 @@ set_option Elab.async false
 set_option maxHeartbeats 260000
 set_option maxRecDepth 8192
 variable {q k U : ℕ} [NeZero U]
-
 theorem row_upper (hk : k = 1 ∨ k = 2) (j : Fin 79) :
     row U q k j ≤ 1 := by
   rw [← index_eq U q hk j]
@@ -3622,12 +3096,8 @@ theorem row_upper (hk : k = 1 ∨ k = 2) (j : Fin 79) :
   split
   · exact one_path w
   · norm_num
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
-
--- 2026-12-18, Kasimir. Justify masking the gathered starting digits
--- by the 197-bit mask used by CodeWLiveStages (PiHiker from #974).
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired.Line (World charge_eq labelled)
@@ -3636,12 +3106,10 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q k j : ℕ} {w : ℕ → Rows}
-
 theorem round_le {n : ℕ} {a : ℚ} (h : (↑n:ℚ) ≤ 2^196 * a) (ha : a ≤ 1) :
     n ≤ 2^196 := by
   have b : (n:ℚ) ≤ 2^196 := h.trans (mul_le_of_le_one_right (by positivity) ha)
   exact_mod_cast b
-
 theorem clear_masks {n : ℕ} (f : ℕ → ℕ)
     (b : ∑ i ∈ range n, f i ≤ 2^196) :
     ∑ i ∈ range n, f i = ∑ i ∈ range n, f i % 2^197 := by
@@ -3649,7 +3117,6 @@ theorem clear_masks {n : ℕ} (f : ℕ → ℕ)
   have sm : f i ≤ ∑ t ∈ range n, f t :=
     single_le_sum (f := f) (fun _ _ => Nat.zero_le _) hi
   exact (Nat.mod_eq_of_lt (lt_of_le_of_lt (sm.trans b) (by decide : 2^196 < (2:ℕ)^197))).symm
-
 theorem collected [NeZero U] (hu : Lane.Route U) (hw : Ended q k w) (h : Heads U k)
     (hk : k = 1 ∨ k = 2) (lq : 2 ≤ q) (hq : q ≤ 28) (j : Fin 79) :
     digits w U q k j.val =
@@ -3658,12 +3125,8 @@ theorem collected [NeZero U] (hu : Lane.Route U) (hw : Ended q k w) (h : Heads U
   have b : digits w U q k j.val ≤ 2^196 :=
     round_le (limits hu hw h hk lq hq j).1 (Paired.Line.row_upper hk j)
   exact clear_masks (n := min q 11) (fun i => normBin w U q k j.val (i+1)) b
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Turn the directed integer rows into the
--- exact common-score credit on an average over the route.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (Selection)
@@ -3673,10 +3136,8 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q : ℕ}
-
 def allowance (v w : ℕ → Rows) (U q p d : ℕ) :=
   ∑ i : Fin 79, credit p d (digits v U q 1 i.val + Clip.err) (digits w U q 2 i.val)
-
 theorem credited [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     {v w : ℕ → Rows} (hv : Ended q 1 v) (hw : Ended q 2 w)
     (h1 : Heads U 1) (h2 : Heads U 2)
@@ -3695,13 +3156,8 @@ theorem credited [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
   · intro i
     rw [div_le_iff₀ (by positivity),mul_comm,E]
     exact (limits hu hw h2 (.inr rfl) lq hq i).1
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Apply the certified Radix result reader from
--- CodeWLiveStages (PiHiker from #974) with the paired checkpoint.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Fold Stripe Finset ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)
@@ -3712,19 +3168,16 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q k j : ℕ} {v w : Rows} {g : High.Cache.Paired.Face.Laws}
-
 def gather (q U k : ℕ) (v : Rows) :=
   collapse q 79 (startFast q 7 (mask 79)
     (weights U 0) (weights U 1) (weights U 2) (weights U 3)
     v (book k).first (second U k false) (second U k true))
-
 theorem second_ok (U k : ℕ) (s : Bool) : GoodHead (second U k s) := by
   unfold second
   split_ifs
   · exact (checked k).synth
   · exact (checked k).raw
   · exact (checked k).wide
-
 theorem readout [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hk : k = 1 ∨ k = 2) (valid : Rules k g) (h : Heads U k)
     (last : grids q k g 6 = v) (j : Fin 79) :
@@ -3736,10 +3189,8 @@ theorem readout [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
   rw [collected hu (ended hq valid) h hk lq hq,← last,gather,← read]
   exact (final_read (well_formed q k g 6) j.isLt (second_ok U k false)
     (second_ok U k true) (checked k).first hw hy hq).symm
-
 def returnAt (u v p d : ℕ) :=
   ∑ i : Fin 79, credit p d (get u i.val + Clip.err) (get v i.val)
-
 theorem measured [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (first : Rules 1 g) (later : Rules 2 g)
     (h1 : Heads U 1) (h2 : Heads U 2)
@@ -3757,13 +3208,8 @@ theorem measured [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     rw [readout hu lq hq (.inl rfl) first h1 hv i,readout hu lq hq (.inr rfl) later h2 hw i]
   rw [← e]
   exact credited hu lq hq (ended hq first) (ended hq later) h1 h2 ht hd hp
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Apply the certified Radix result reader from
--- CodeWLiveStages (PiHiker from #974) with the paired checkpoint.
-
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Fold Stripe Finset ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)
@@ -3774,10 +3220,8 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q k j : ℕ} {v w : Rows} {g : High.Cache.Paired.Face.Laws}
-
 def ratio (u y p d : ℕ) (x : Paired.Line.World U q) :=
   fraction p d (2^196) (fun i => get u i.val + Clip.err) (fun i => get y i.val) x
-
 theorem joint [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (first : Rules 1 g) (later : Rules 2 g)
     (h1 : Heads U 1) (h2 : Heads U 2)
@@ -3802,13 +3246,8 @@ theorem joint [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     rw [div_le_iff₀ (by positivity),mul_comm,E,← hy,
       ← readout hu lq hq (.inr rfl) later h2 hw i]
     exact (limits hu (ended hq later) h2 (.inr rfl) lq hq i).1
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Checkpoint composition for the scored transfer.
--- Uses numerical equality on the rows after each half rather than
--- expanding the full six-step expression in the kernel.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow
 open High.Cache.Paired.Face (Halves packed side)
@@ -3817,48 +3256,36 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {q k n : ℕ} {u v : Rows} {g : High.Cache.Paired.Face.Laws}
-
 def cacheSide (q : ℕ) (g : High.Cache.Paired.Face.Laws) (v : Rows) (e f : ℕ) (xs : ℕ → Rows) :=
   High.Cache.scan 8 fun x => Flow.same (side q g v e f x) (xs x)
-
 theorem side_cached {e f x : ℕ} {xs : ℕ → Rows}
     (h : cacheSide q g v e f xs = true) (hx : x < 8) :
     side q g v e f x = xs x := by
   unfold cacheSide at h
   exact beq_iff_eq.mp (High.Cache.scanned h hx)
-
 theorem seed_grid (h : Flow.same (Flow.cells q 7 fun a b _ => atH (book k).base a b 0) v = true) :
     grids q k g 0 = v := by
   rw [grids]
   exact first_mid h
-
 theorem next_grid (h : grids q k g n = v)
     (hu : Flow.same (packed q k g (side q g v)) u = true) :
     grids q k g (n+1) = u := by
   rw [grids,h]
   exact beq_iff_eq.mp hu
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Propose checkpoints by sweeping all low counts
--- and all outside counts for each occupied group. Adapted from
--- S54W.Stripe7, S54W.Decoded7 and PairedMake, from PiHiker via #974.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 abbrev Mat := Array (Array ℕ)
 abbrev Data := Array (List ℕ)
-
 def origin (q k : ℕ) :=
   let v := Packed.expand 0 384 8
     (if k = 1 then Packed.Fine1baseinput else Packed.Fine2baseinput)
   Flow.cells q 7 fun a b _ => atH v a b 0
-
 def swept (q : ℕ) (v : Rows) : Mat := Id.run do
   let mut out : Mat := #[]
   let m := mask 79
@@ -3876,11 +3303,9 @@ def swept (q : ℕ) (v : Rows) : Mat := Id.run do
       out := out.push line
       col := col.map fun x => down big (7*x + (x >>> (384*79))) 3
   return out
-
 def mixed (q h o : ℕ) (xs : List ℕ) (v : ℕ → Mat) :=
   Stripe.dotFast (mask 79) xs fun i t =>
     ((v i)[(q+1)*(i+t)+h]!)[o]!
-
 def one (q : ℕ) (front rear : Data) (bg : Mat) : Rows :=
   let next := (Array.range 8).map fun x =>
     let odd := Flow.cells q 7 fun a b h =>
@@ -3890,10 +3315,8 @@ def one (q : ℕ) (front rear : Data) (bg : Mat) : Rows :=
     swept q odd
   Flow.cells q 7 fun a b h =>
     mixed q h (q-a-b-h) (front[scoreSlot false a b a]!) fun i => next[i]!
-
 def pairData (e f : ℕ) : Data × Data :=
   ((proposeScores false e f).toArray,(proposeScores true e f).toArray)
-
 def advance (q k : ℕ) (books : Array (Data × Data)) (v : Rows) : Rows :=
   let bg := swept q v
   let rows := books.map fun p => one q p.1 p.2 bg
@@ -3901,7 +3324,6 @@ def advance (q k : ℕ) (books : Array (Data × Data)) (v : Rows) : Rows :=
     let x := fun i : ℕ => atH rows[i]! a b h
     if k = 1 then down (mask 79) (x 0 + x 1) 1
     else down (mask 79) (x 0 + 2*x 1 + x 2) 2
-
 def make (q k n : ℕ) : Lean.Elab.Command.CommandElabM Unit := do
   let books := if k = 1 then #[pairData 8 0,pairData 9 0] else
     #[pairData 8 8,pairData 8 9,pairData 9 9]
@@ -3910,30 +3332,21 @@ def make (q k n : ℕ) : Lean.Elab.Command.CommandElabM Unit := do
   for d in [:n] do
     v := advance q k books v
     Split.proofTable (Lean.Name.mkSimple s!"v{d+1}") v
-
 elab "scoredWaves " q:num k:num n:num : command => make q.getNat k.getNat n.getNat
-
 noncomputable section
-
 def bookRow (front rear : Rows) (r : Bool) (a b x : ℕ) :=
   Up.fetch (if r then rear else front) (scoreSlot r a b x) []
-
 theorem first (q k : ℕ) {g : Laws} {v : Rows}
     (h : Flow.same (Flow.cells q 7 fun a b _ => atH (Radix.book k).base a b 0) v = true) :
     Radix.PairedRows.grids q k g 0 = v := Radix.PairedRows.seed_grid h
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
-
--- 2026-12-18, Kasimir. Normalize the small coordinate indices and
--- signed sums once, before reading any of the 176-bit fields.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def fastEdges (r : Bool) (e f : ℕ) (s : Fin 24) : Edges :=
   let point := fun i j k => force i fun x => force j fun y => force k fun l =>
     if part s x y l then (target e f x y l : ℤ) else 0
@@ -3943,25 +3356,20 @@ def fastEdges (r : Bool) (e f : ℕ) (s : Fin 24) : Edges :=
         let d := change3 point x y l
         if d = 0 then none else
           force (face x y l) fun u => some (d,u,formsAt r x y l)
-
 def sumsAt (r : Bool) (e f a b z d : ℕ) :=
   (evalAt r a b z (fastEdges r e f (asBin d))).toNat
-
 def rowSlice (m den : ℕ) (g : ℕ → ℕ) (xs : List ℕ) (d : ℕ) :=
   force (g d) fun u => scan (m+1) fun i => scan (m+1-i) fun t =>
     Nat.beq (End.field 176 u (i + 13*t) * 2^176 / den)
       (Radix.get (Radix.pick (i,t) xs) d)
-
 def rowFast (r : Bool) (e f a b z : ℕ) (xs : List ℕ) :=
   let m := a+b+z
   Radix.eligible m xs && Radix.budgetCheck (xs.map (· >>> 8)) &&
     scan 24 (rowSlice m (denom r f m (a+b)) (sumsAt r e f a b z) xs)
-
 theorem fast_edges (r : Bool) (e f : ℕ) (s : Fin 24) :
     fastEdges r e f s = edges r e f s := by
   simp only [fastEdges,Radix.force_eq,edges,slope]
   rfl
-
 theorem row_scan {m den : ℕ} {g : ℕ → ℕ} {xs : List ℕ}
     (h : scan 24 (rowSlice m den g xs) = true) {i t d : ℕ}
     (hit : i+t ≤ m) (hd : d < 24) :
@@ -3972,7 +3380,6 @@ theorem row_scan {m den : ℕ} {g : ℕ → ℕ} {xs : List ℕ}
   have hi := scanned hh (show i < m+1 by omega)
   have ht := scanned hi (show t < m+1-i by omega)
   exact Nat.eq_of_beq_eq_true ht
-
 theorem fast_ok {r : Bool} {e f a b z : ℕ} {xs : List ℕ}
     (h : rowFast r e f a b z xs = true) :
     Coeffs (a+b+z) (rate r e f a b z) xs := by
@@ -3983,41 +3390,29 @@ theorem fast_ok {r : Bool} {e f a b z : ℕ} {xs : List ℕ}
   have term := row_scan rows hit hd
   rw [sumsAt,fast_edges] at term
   exact (integer_eq r e f a b z i t d).trans term
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Project one cached list of signed terms onto
--- every attainable local visitor count. The list is checked against
--- the complete finite differences before it can enter any row proof.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
-
 def unpackEdge (n : ℕ) : ℤ × ℕ × ℕ × ℕ :=
   (Int.ofNat (n % 2^24) - (2^23:ℤ), (n >>> 24) % 8, n >>> 219, (n >>> 27) % 2^192)
-
 def cached (T : Rows) (d : ℕ) := (Up.fetch T d []).map unpackEdge
-
 def termsOk (r : Bool) (e f : ℕ) (T : Rows) (d : ℕ) :=
   cached T d == fastEdges r e f (asBin d)
-
 theorem terms_eq {r : Bool} {e f : ℕ} {T : Rows} {d : ℕ}
     (h : termsOk r e f T d = true) :
     cached T d = edges r e f (asBin d) :=
   (show cached T d = fastEdges r e f (asBin d) from beq_iff_eq.mp h).trans (fast_edges _ _ _ _)
-
 def calcRow (T : Rows) (r : Bool) (a b z d : ℕ) :=
   (evalAt r a b z (cached T d)).toNat
-
 def cacheOk (T : Rows) (r : Bool) (f a b z : ℕ) (xs : List ℕ) :=
   let m := a+b+z
   Radix.eligible m xs && Radix.budgetCheck (xs.map (· >>> 8)) &&
     scan 24 (rowSlice m (denom r f m (a+b)) (calcRow T r a b z) xs)
-
 theorem cache_ok {T : Rows} {r : Bool} {e f a b z : ℕ} {xs : List ℕ}
     (saved : ∀ d < 24, termsOk r e f T d = true)
     (h : cacheOk T r f a b z xs = true) :
@@ -4029,21 +3424,14 @@ theorem cache_ok {T : Rows} {r : Bool} {e f a b z : ℕ} {xs : List ℕ}
   have term := row_scan rows hit hd
   rw [calcRow,terms_eq (saved d hd)] at term
   exact (integer_eq r e f a b z i t d).trans term
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Scored sparse rows, extending the paired
--- coefficient proposal from PairedGen and the packed score arithmetic
--- of PiHiker via matejbester #974. The emitted numerals require a
--- separate check against the actual signed integer tariff.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 def proposeEdges (rear : Bool) (e f : ℕ) : Rows := Id.run do
   let c₈ := (counts 8).toArray.map List.toArray
   let c₉ := (counts 9).toArray.map List.toArray
@@ -4080,41 +3468,31 @@ def proposeEdges (rear : Bool) (e f : ℕ) : Rows := Id.run do
           terms := terms.modify t ((d,s,l,r) :: ·)
   return terms.toList.map fun row =>
     row.reverse.map fun (d,s,l,r) => (d+2^23).toNat + (s <<< 24) + (r <<< 27) + (l <<< 219)
-
 elab "scoredEdges " label:ident r:num e:num f:num : command => do
   Split.proofTable label.getId (proposeEdges (r.getNat != 0) e.getNat f.getNat)
-
 theorem terms_ready {r : Bool} {e f : ℕ} {T : Rows}
     (h : scan 24 (termsOk r e f T) = true) :
     ∀ d < 24, termsOk r e f T d = true :=
   fun _ hd => scanned h hd
-
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Compose the signed sparse coefficients with the
--- exact laws of a full pair, including both orders of the shared draw.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def Piece (e f : ℕ) (g : Bool → ℕ → ℕ → ℕ → List ℕ) :=
   ∀ p : Pop, active p →
     Coeffs (p 0+p 1) (tariff p false (p 0) e f) (g false (p 0) (p 1) (p 0)) ∧
     ∀ x ≤ p 0, Coeffs (p 0+p 1) (tariff p true x (opposite e) (opposite f))
       (g true (p 0) (p 1) x)
-
 def strip (r : Bool) (f : ℕ) (T M : Rows) (n : ℕ) :=
   let a := n+1
   scan (7-n) fun b =>
     let step := fun x => cacheOk T r f x (a-x) b (Up.fetch M (scoreSlot r a b x) [])
     if r then scan (a+1) step else step a
-
 def Covered (r : Bool) (e f : ℕ) (T M : Rows) :=
   (∀ d < 24, termsOk r e f T d = true) ∧ (∀ n < 7, strip r f T M n = true)
-
 theorem covered_rule {e f : ℕ} {T A V B : Rows}
     (h : Covered false e f T A)
     (j : Covered true (opposite e) (opposite f) V B) :
@@ -4135,39 +3513,30 @@ theorem covered_rule {e f : ℕ} {T A V B : Rows}
   have t := cache_ok j.1 (scanned R (Nat.lt_succ_of_le hx))
   rw [show x + (p 0 - x) = p 0 by omega] at t
   exact t
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Evaluate the sibling contribution once per
--- common subset of touched siblings, at the same exact signed width.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def sumReady (r : Bool) (a b z : ℕ) (es : Edges) :=
   List.rec (motive := fun _ => ℤ) 0 (fun p _ v =>
     v + p.1 * (↑(Nat.mul (Nat.pow p.2.2.1 a) (Nat.pow p.2.2.2 b)) *
       force p.2.1 (fun s => guestAt r s z))) es
-
 theorem sum_ready (r : Bool) (a b z : ℕ) (es : Edges) :
     sumReady r a b z es = evalAt r a b z es := by
   simp only [sumReady,evalAt,Radix.force_eq]
-
 def forceOk (T : Rows) (r : Bool) (f a b z : ℕ) (xs : List ℕ) :=
   let m := a+b+z
   Radix.eligible m xs && Radix.budgetCheck (xs.map (· >>> 8)) &&
     scan 24 (rowSlice m (denom r f m (a+b))
       (fun d => (sumReady r a b z (cached T d)).toNat) xs)
-
 theorem force_ok (T : Rows) (r : Bool) (f a b z : ℕ) (xs : List ℕ) :
     cacheOk T r f a b z xs = forceOk T r f a b z xs := by
   simp only [cacheOk,forceOk,sum_ready]
   rfl
-
 theorem complete_scan {n : ℕ} {f : ℕ → Bool} (h : ∀ i < n, f i = true) :
     scan n f = true := by
   induction n with
@@ -4176,21 +3545,15 @@ theorem complete_scan {n : ℕ} {f : ℕ → Bool} (h : ∀ i < n, f i = true) :
     change (scan n f && f n) = true
     rw [Bool.and_eq_true]
     exact ⟨ih (fun i hi => h i (by omega)),h n (by omega)⟩
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Both cross-order terms in the second moment
--- refer to the same table by commutativity of the two rank counts.
 namespace Pair54.Row.Live.High.Cache.Paired.Face
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 abbrev Single := Bool → ℕ → ℕ → ℕ → List ℕ
-
 theorem swap_tariff (p : Pop) (r : Bool) (x : ℕ) {e f : ℕ} (he : e ≠ 0) (hf : f ≠ 0) :
     tariff p r x e f = tariff p r x f e := by
   have E : target e f = target f e := by
@@ -4198,7 +3561,6 @@ theorem swap_tariff (p : Pop) (r : Bool) (x : ℕ) {e f : ℕ} (he : e ≠ 0) (h
     simp only [target,he,hf,if_false,Nat.mul_comm]
   funext i
   simp only [tariff,rate,weightAt,scored,E,denom,he,hf,if_false]
-
 theorem cross_rule {g : Single} (h : Piece 8 9 g) : Piece 9 8 g := by
   intro p hp
   obtain ⟨H,J⟩ := h p hp
@@ -4208,13 +3570,10 @@ theorem cross_rule {g : Single} (h : Piece 8 9 g) : Piece 9 8 g := by
   intro x hx
   rw [swap_tariff p true _ (by decide : opposite 9 ≠ 0) (by decide : opposite 8 ≠ 0)]
   exact J x hx
-
 def firstLaw (a b : Single) : Laws := fun r e _ =>
   if e = 8 then a r else b r
-
 def secondLaw (aa ab bb : Single) : Laws := fun r e f =>
   if e = f then (if e = 8 then aa r else bb r) else ab r
-
 theorem first_rules {a b : Single} (ha : Piece 8 0 a) (hb : Piece 9 0 b) :
     Rules 1 (firstLaw a b) := by
   intro e f hef
@@ -4222,7 +3581,6 @@ theorem first_rules {a b : Single} (ha : Piece 8 0 a) (hb : Piece 9 0 b) :
   rcases hef with ⟨rfl|rfl,rfl⟩
   · exact ha
   · exact hb
-
 theorem second_rules {a b c : Single} (ha : Piece 8 8 a) (hb : Piece 8 9 b)
     (hc : Piece 9 9 c) : Rules 2 (secondLaw a b c) := by
   intro e f hef
@@ -4232,22 +3590,16 @@ theorem second_rules {a b c : Single} (ha : Piece 8 8 a) (hb : Piece 8 9 b)
   · exact hb
   · exact cross_rule hb
   · exact hc
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
-
--- 2026-12-18, Kasimir. Route both moment checks through one set of
--- digit coefficients. The order of the cross pair does not affect it.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def coefficients (a b aa ab bb : Single) : Laws := fun r e f =>
   if f = 0 then firstLaw a b r e f else secondLaw aa ab bb r e f
-
 theorem combined {a b aa ab bb : Single}
     (h8 : Piece 8 0 a) (h9 : Piece 9 0 b)
     (h88 : Piece 8 8 aa) (h89 : Piece 8 9 ab) (h99 : Piece 9 9 bb) :
@@ -4262,42 +3614,33 @@ theorem combined {a b aa ab bb : Single}
     have H := second_rules h88 h89 h99 e f hef
     have z : f = 8 ∨ f = 9 := by simpa [orders] using hef.2
     rcases z with rfl|rfl <;> exact H
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
-
--- 2026-12-18, Kasimir. Evaluate the shared sweep only once per pair of
--- remaining counts, then read the result at the two assigned orders.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def waveR (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :=
   Flow.cells q 7 fun a b h =>
     if x ≤ a then
       force h fun i => force (q-a-b-i) fun o =>
         mixBin (g true e f a b x) i o (fun _ => v)
     else 0
-
 def waveF (q k : ℕ) (g : Laws) (s : Halves) :=
   Flow.cells q 7 fun a b h =>
     force h fun i => force (q-a-b-i) fun o =>
       let val := fun e f => mixBin (g false e f a b a) i o (s e f)
       if k = 1 then mean2 (val 8 0) (val 9 0) else
         mean4 (val 8 8) (val 8 9) (val 9 8) (val 9 9)
-
 theorem wave_r (q : ℕ) (g : Laws) (v : Rows) :
     waveR q g v = side q g v := by
   funext e f x
   simp only [waveR,Radix.force_eq,side]
-
 theorem wave_f (q k : ℕ) (g : Laws) (s : Halves) :
     waveF q k g s = packed q k g s := by
   simp only [waveF,Radix.force_eq,packed]
-
 open Radix.PairedRows in
 theorem shared {q k n : ℕ} {u v : Rows} {g : Laws}
     (h : grids q k g n = v)
@@ -4305,20 +3648,14 @@ theorem shared {q k n : ℕ} {u v : Rows} {g : Laws}
     grids q k g (n+1) = u := by
   rw [wave_r,wave_f] at hu
   exact next_grid h hu
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
-
--- 2026-12-18, Kasimir. Apply the Column.sweep_eq optimization from
--- S54W.R8Fast3 (PiHiker from matejbester #974) directly to the paired
--- sweep, with the same Up.fetch reads as the signed lookup law.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Quick
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def sumAt (xs : List ℕ) (g : ℕ → ℕ) : ℕ → ℕ :=
   List.rec (motive := fun _ => ℕ → ℕ) (fun _ => 0)
     (fun a _ ih j => Nat.add (Nat.mul a (g j)) (ih (Nat.succ j))) xs
@@ -4331,13 +3668,11 @@ def roll (v : Rows) (i e h : ℕ) :=
       (Nat.add (Nat.mul 7 z) (Nat.shiftRight z (384*79))) 3) h
 def sweep (v : Rows) (h o i : ℕ) :=
   down (mask 79) (sumAt (outs o) (fun e => Nat.land (roll v i e h) (mask 79)) 0) (3*o)
-
 theorem indexed (xs : List ℕ) (g : ℕ → ℕ) (j : ℕ) :
     (xs.zipIdx j).foldr (fun p t => Nat.add (Nat.mul p.1 (g p.2)) t) 0 = sumAt xs g j := by
   induction xs generalizing j with
   | nil => rfl
   | cons a xs ih => exact congrArg (Nat.add (a * g j)) (ih (j+1))
-
 theorem sweep_eq : Stripe.sweep 79 7 = sweep := by
   have hr : Stripe.roll 79 7 = roll := by
     funext v i e h
@@ -4348,14 +3683,12 @@ theorem sweep_eq : Stripe.sweep 79 7 = sweep := by
   rw [hr]
   exact congrArg (fun z => down (mask 79) z (3*o))
     (indexed (outs o) (fun e => Nat.land (roll v i e h) (mask 79)) 0)
-
 def dot (xs : List ℕ) (h o : ℕ) (v : ℕ → Rows) :=
   Stripe.dotFast (mask 79) xs fun i t =>
     force (i+t) fun a => sweep (v i) h o a
 theorem dot_eq : mixBin = dot := by
   unfold mixBin dot
   simp only [sweep_eq]
-
 def rear (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :=
   Flow.cells q 7 fun a b h =>
     if x ≤ a then
@@ -4368,7 +3701,6 @@ def front (q k : ℕ) (g : Laws) (s : Halves) :=
       let val := fun e f => dot (g false e f a b a) i o (s e f)
       if k = 1 then mean2 (val 8 0) (val 9 0) else
         mean4 (val 8 8) (val 8 9) (val 9 8) (val 9 9)
-
 open Radix.PairedRows in
 theorem go {q k n : ℕ} {u v : Rows} {g : Laws}
     (h : grids q k g n = v)
@@ -4383,25 +3715,17 @@ theorem go {q k n : ℕ} {u v : Rows} {g : Laws}
   apply shared h
   rw [E,F]
   exact hu
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Quick
-
--- 2026-12-18, Kasimir. Inline the rear half when the leading half needs
--- only a single column. This specializes the same Column.sweep_eq used
--- in S54W.R8Fast3 (PiHiker from matejbester #974).
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Quick
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 abbrev CellFn := ℕ → ℕ → ℕ → ℕ
-
 def packedRead (v : Rows) : CellFn :=
   fun i j e => Up.fetch (Up.fetch v (ix i j) []) e 0
-
 def packedRear (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) : CellFn :=
   fun a b h =>
     if b < 8 then
@@ -4412,7 +3736,6 @@ def packedRear (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) : CellFn :=
         else 0
       else 0
     else packedRead (rear q g v e f x) a b h
-
 theorem virtual_eq (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :
     packedRear q g v e f x = packedRead (rear q g v e f x) := by
   funext a b h
@@ -4422,7 +3745,6 @@ theorem virtual_eq (q : ℕ) (g : Laws) (v : Rows) (e f x : ℕ) :
       simp only [packedRead,Up.fetch_eq,atH]
     rw [eq,rear,Radix.at_cells _ _ _ _ _ _ hb]
   · rw [packedRear,if_neg hb]
-
 def liftCol (v : CellFn) (i e : ℕ) :=
   (List.range (8-i)).foldr (fun j t =>
     Nat.add (v i j e) (Nat.shiftLeft t (384*79))) 0
@@ -4441,14 +3763,12 @@ def direct (q k : ℕ) (g : Laws) (v : Rows) :=
       let val := fun e f => liftDot (g false e f a b a) i o (packedRear q g v e f)
       if k = 1 then mean2 (val 8 0) (val 9 0) else
         mean4 (val 8 8) (val 8 9) (val 9 8) (val 9 9)
-
 theorem direct_eq (q k : ℕ) (g : Laws) (v : Rows) :
     direct q k g v = front q k g (rear q g v) := by
   have E (e f : ℕ) : packedRear q g v e f = fun x => packedRead (rear q g v e f x) :=
     funext (virtual_eq q g v e f)
   simp only [direct,E]
   rfl
-
 open Radix.PairedRows in
 theorem route {q k n : ℕ} {u v : Rows} {g : Laws}
     (h : grids q k g n = v)
@@ -4456,19 +3776,14 @@ theorem route {q k n : ℕ} {u v : Rows} {g : Laws}
     grids q k g (n+1) = u := by
   rw [direct_eq] at hu
   exact go h hu
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Quick
-
--- 2026-12-18, Kasimir. Use only the first moment on the smallest loads.
--- All loads retain the same threshold, path count and averaging law.
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Paired (Selection)
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 theorem affine {t x : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) :
     charge t x ≤ 2*t*x := by
   rw [charge_eq]
@@ -4477,7 +3792,6 @@ theorem affine {t x : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) :
     nlinarith
   · rw [min_eq_right h]
     nlinarith
-
 theorem linear {U q : ℕ} {t m : ℚ}
     (ht : 0 ≤ t) (hm : View.avgSig q (View.Route.covDir U) ≤ m) :
     View.avgSig q (fun S => charge t (View.Route.covDir U S)) ≤ 2*t*m := by
@@ -4491,13 +3805,8 @@ theorem linear {U q : ℕ} {t m : ℚ}
   apply umean_nonneg
   intro i
   split <;> norm_num
-
 end
 end ShrincsGolfCandidate.CodeW.PathClip
-
--- 2026-12-18, Kasimir. Pack all endpoint prices into one 320-bit scale.
--- A declined cell receives no savings. The cap rounds toward a larger
--- price even when the arithmetic comparison is exactly at a boundary.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)
@@ -4509,11 +3818,8 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 10000
-
 variable {U q m p d u y z : ℕ}
-
 def totalCost (m c z : ℕ) := (m*2^72 - c*2^124) + z
-
 theorem upper_total (m c z : ℕ) :
     High.Up.units m - (c:ℚ)/2^196 + (z:ℚ)/2^320 ≤ (totalCost m c z:ℚ)/2^320 := by
   have E : (m:ℚ)*2^72 - (c:ℚ)*2^124 ≤ ↑(m*2^72-c*2^124 : ℕ) := by
@@ -4526,11 +3832,9 @@ theorem upper_total (m c z : ℕ) :
   refine add_le_add ?_ le_rfl
   refine le_trans ?_ (div_le_div_of_nonneg_right E (by positivity : 0 ≤ (2:ℚ)^320))
   exact le_of_eq (by ring)
-
 structure Checked (g : High.Cache.Paired.Face.Laws) (U q u y : ℕ) : Prop where
   rows : ∃ v w : Rows, grids q 1 g 6 = v ∧ grids q 2 g 6 = w ∧
     gather q U 1 v = u ∧ gather q U 2 w = y
-
 theorem ledger [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     {g : High.Cache.Paired.Face.Laws} (valid : Rules 1 g ∧ Rules 2 g)
     (h1 : Heads U 1) (h2 : Heads U 2)
@@ -4544,29 +3848,21 @@ theorem ledger [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
   refine (joint hu lq hq valid.1 valid.2 h1 h2 hv hw ht hd hp hx hy).trans ?_
   exact div_le_div_of_nonneg_right ((add_le_add (sub_le_sub hs le_rfl) hz).trans
     (upper_total m _ z)) (Nat.cast_nonneg _)
-
 end
 end Pair54.Row.Live.Radix.PairedRows
-
--- 2026-12-18, Kasimir. Store proposed prices in order of increasing
--- score. Each 384-bit limb is checked against the terminal readout.
 namespace Pair54.Row.Live.Radix.PairedRows
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 elab "scoredMarks " name:ident "[" fields:num,* "]" : command => do
   let fields := fields.getElems
   if fields.size != 79 then throwError "expected 79 prices"
   let p := fields.foldr (fun x z => x.getNat + (z <<< 384)) (0:ℕ)
   Split.proofTable name.getId p
-
 def terminal (q U k : ℕ) (g : High.Cache.Paired.Face.Laws) (v : Flow.Rows)
     (z : ℕ) : Prop :=
   grids q k g 6 = v ∧ gather q U k v = z
-
 theorem reached {q U u y : ℕ} {g : High.Cache.Paired.Face.Laws} {v w : Flow.Rows}
     (m : terminal q U 1 g v u) (s : terminal q U 2 g w y) :
     Checked g U q u y := ⟨v,w,m.1,s.1,m.2,s.2⟩
-
 end Pair54.Row.Live.Radix.PairedRows

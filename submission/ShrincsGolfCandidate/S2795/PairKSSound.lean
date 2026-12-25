@@ -1,9 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKSLaw
 import ShrincsGolfCandidate.S2795.PairM2Def
 import ShrincsGolfCandidate.S2795.PairKSProg
 set_option debug.skipKernelTC true
-
 /-!
 # The kernel check proves the second-moment law (`KSound.lean`)
 -/
@@ -12,14 +10,11 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
-
 open Finset P512L P512D
 open PD0
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab ac get_tab get_eq ac_eq fo_eq sumR)
-
 theorem an8 (f : ℕ → ℕ) : an f (List.range 8) 0 = ∑ T ∈ range 8, f T := by rw [an_eq, sumR, zero_add]
-
 /-! ### Own signatures -/
 theorem gpt_wd {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (_hc : c < 8) : get 0 (gpt a b c) (5 + d) = wd d a b c := by
   unfold wd
@@ -31,7 +26,6 @@ theorem gpt_wd {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (_hc : c
     rw [cond_ble, TT_eq ha (by norm_num) (by norm_num)]; simp; split_ifs <;> first | rfl | omega
   · change cond (Nat.ble c 6) 0 (g3 TT a b 7) = _
     rw [cond_ble, TT_eq ha hb (by norm_num)]; simp; split_ifs <;> first | rfl | omega
-
 theorem nu_gpt (x y z : ℕ) : nu (fun a b c => (gT a b c : ℤ)) x y z = ((get 0 (gpt x y z) 1 : ℕ) : ℤ) - ((get 0 (gpt x y z) 2 : ℕ) : ℤ) := by
   change _ = ((Nat.sub (dP TT x y z) (dN TT x y z) : ℕ) : ℤ) - ((Nat.sub (dN TT x y z) (dP TT x y z) : ℕ) : ℤ)
   have e1 : nu (fun a b c => (gT a b c : ℤ)) x y z = (dP TT x y z : ℤ) - dN TT x y z := by
@@ -39,12 +33,9 @@ theorem nu_gpt (x y z : ℕ) : nu (fun a b c => (gT a b c : ℤ)) x y z = ((get 
     simp only [gT_eq, Nat.add_eq, Nat.succ_eq_add_one]
     push_cast; ring
   rw [e1, Nat.sub_eq, Nat.sub_eq]; omega
-
 theorem land_sub : ∀ T < 8, ∀ S < 8, Nat.land T S = T ↔ Sb T ⊆ Sb S := by decide +kernel
-
 /-- The grid table. -/
 noncomputable def LLg : List (List (List ℕ)) := tab 8 fun S => fil S gps
-
 theorem sbs_eq {S : ℕ} (hS : S < 8) {t : ℕ} (ht : t = 1 ∨ t = 2) (i j k l : ℕ) :
     ((sbs (tab 8 fun T => mo (get [] LLg T) t i j k l) S : ℕ) : ℤ) = ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8,
       if fl a b c ⊆ Sb S then ((get 0 (gpt a b c) t : ℕ) : ℤ) * ∏ u, (W4 a b c u : ℤ) ^ (![i, j, k, l] : Fin 4 → ℕ) u else 0 := by
@@ -83,7 +74,6 @@ theorem sbs_eq {S : ℕ} (hS : S < 8) {t : ℕ} (ht : t = 1 ∨ t = 2) (i j k l 
     simp only [W4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   · rfl
-
 theorem mq_eq {S : ℕ} (hS : S < 8) (i j k l : ℕ) : ((get 0 (mq LLg i j k l) S : ℕ) : ℤ) = cC (Sb S) ![i, j, k, l] ^ 2 := by
   unfold mq
   rw [fn1_eq, fn1_eq, get_tab _ _ hS, fn_eq, fn_eq]
@@ -106,14 +96,11 @@ theorem mq_eq {S : ℕ} (hS : S < 8) (i j k l : ℕ) : ((get 0 (mq LLg i j k l) 
   rcases le_total p n with h | h
   · rw [Nat.sub_eq_zero_of_le h, zero_add]; push_cast [Nat.cast_sub h]; ring
   · rw [Nat.sub_eq_zero_of_le h, add_zero]; push_cast [Nat.cast_sub h]; ring
-
 theorem ch_eq : ∀ n < 8, ∀ k < 8, ch n k = n.choose k := by decide +kernel
-
 theorem sum_tri {a : ℕ} (ha : a < 8) (g : ℕ → ℤ) (t : ℕ) (_ht : t ≤ a) : ∑ k ∈ range 8, (if t + k ≤ a then g k else 0) = ∑ k ∈ range (a - t + 1), g k := by
   rw [← sum_filter]
   refine sum_congr ?_ fun _ _ => rfl
   ext k; simp only [mem_filter, mem_range]; omega
-
 theorem sum512 (f : ℕ → ℕ → ℕ → ℤ) : ∑ i ∈ range 512, f (i / 64) (i / 8 % 8) (i % 8) =
     ∑ a ∈ range 8, ∑ b ∈ range 8, ∑ c ∈ range 8, f a b c := by
   simp_rw [← sum_product']
@@ -125,7 +112,6 @@ theorem sum512 (f : ℕ → ℕ → ℕ → ℤ) : ∑ i ∈ range 512, f (i / 6
     simp only [mem_product, mem_range] at hp
     simp only [Prod.mk.injEq]; omega
   · intro i _; rfl
-
 theorem rcs_sum (LL : List (List (List ℕ))) (a : ℕ) (f : List ℕ → ℕ) : ((rcs LL a).map f).sum =
     ∑ n ∈ range 512, if n / 64 + n / 8 % 8 + n % 8 ≤ a then f (rcd LL a (n / 64) (n / 8 % 8) (n % 8)) else 0 := by
   have key : ∀ L : List ℕ, ((fo (fun n r => fn (Nat.div n 64) fun i => fn (Nat.mod (Nat.div n 8) 8) fun j => fn (Nat.mod n 8) fun k =>
@@ -143,10 +129,8 @@ theorem rcs_sum (LL : List (List (List ℕ))) (a : ℕ) (f : List ℕ → ℕ) :
       · exact absurd h' h
       · rw [zero_add]; rfl
   exact (key _).trans (sumR _ _)
-
 theorem cls_card : ∀ (l : Leaf) (j : Fin 4), (∑ x, if cls l x = j then 1 else 0 : ℕ) = ![4, 2, 1, 1] j := by decide +kernel
 theorem cls_self (l : Leaf) : cls l l = 3 := if_pos rfl
-
 theorem uc_eq {l m : Leaf} (h : l ≠ m) (Y V : ℤ) (j : Fin 4) : uc l (w2 l m Y V) j =
     (![4, 2, 1, 1] j : ℕ) + (if j = 3 then Y - 1 else 0) + if cls l m = j then V - 1 else 0 := by
   have e : ∀ x : Leaf, (if cls l x = j then w2 l m Y V x else 0) = ((if cls l x = j then 1 else 0 : ℕ) : ℤ) +
@@ -164,7 +148,6 @@ theorem uc_eq {l m : Leaf} (h : l ≠ m) (Y V : ℤ) (j : Fin 4) : uc l (w2 l m 
   unfold uc
   simp_rw [e]
   rw [sum_add_distrib, sum_add_distrib, sum_ite_eq' univ l, if_pos (mem_univ l), sum_ite_eq' univ m, if_pos (mem_univ m), ← Nat.cast_sum, cls_card]
-
 theorem uN_eq {l m : Leaf} (h : l ≠ m) {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) (j : Fin 4) (hj : j.val < 3) :
     uc l (w2 l m Y V) j = (uN V (dvl l m) j.val : ℕ) := by
   rw [uc_eq h, if_neg fun h' => by rw [h'] at hj; exact absurd hj (by decide), add_zero]
@@ -187,7 +170,6 @@ theorem uc3 {l m : Leaf} (h : l ≠ m) (Y V : ℤ) : uc l (w2 l m Y V) 3 = Y := 
     rw [h'] at e
     have : (3 : Fin 4).val = 3 := rfl
     omega
-
 theorem oq_eq {l m : Leaf} (h : l ≠ m) {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {S a : ℕ} (hS : S < 8) (ha : a < 8) :
     ((get 0 (get [] (oq (tab 8 fun a => rcs LLg a) V Y (dvl l m)) S) a : ℕ) : ℤ) = DW l (w2 l m Y V) a (Sb S) := by
   unfold oq
@@ -232,7 +214,6 @@ theorem oq_eq {l m : Leaf} (h : l ≠ m) {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {S a
       · exact sum_eq_zero fun k _ => if_neg (by omega)
     · exact sum_eq_zero fun j _ => sum_eq_zero fun k _ => if_neg (by omega)
   rw [sum_congr rfl e1, sum_tri ha _ 0 (Nat.zero_le _), Nat.sub_zero]
-
 /-! ### Other signatures -/
 theorem sps_chk : ∀ S < 8, ∀ T < 8, (Nat.land S T = S ↔ Sb S ⊆ Sb T) ∧ (Nat.land S T = S →
     (get 0 [0, 1, 1, 0, 1, 0, 0, 1] (Nat.sub T S) = 0 ∧ (-1 : ℤ) ^ (Sb T \ Sb S).card = 1) ∨
@@ -243,7 +224,6 @@ theorem Sb_univ : (univ : Finset (Finset (Fin 3))) = (range 8).image Sb := by de
 theorem Sb_inj : ∀ S < 8, ∀ T < 8, Sb S = Sb T → S = T := by decide +kernel
 theorem sum_Sb (f : Finset (Fin 3) → ℤ) : ∑ S, f S = ∑ S ∈ range 8, f (Sb S) := by
   rw [Sb_univ, sum_image fun S hS T hT h => Sb_inj S (mem_range.mp hS) T (mem_range.mp hT) h]
-
 theorem exN_eq {l m : Leaf} (h : l ≠ m) {S : ℕ} (hS : S < 8) (V Y q b : ℕ) (hb : b ≤ q) :
     ((get 0 (get [] (exN (fr (pwr V Y q) q (dvl l m)) q) b) S : ℕ) : ℤ) = EW l (w2 l m Y V) b (Sb S) := by
   classical
@@ -268,14 +248,11 @@ theorem exN_eq {l m : Leaf} (h : l ≠ m) {S : ℕ} (hS : S < 8) (V Y q b : ℕ)
   unfold exN
   rw [get_tab _ _ (Nat.lt_succ_of_le hb), fn1_eq, get_tab _ _ hS, Nat.sub_eq]
   omega
-
 /-- The packed second moments. -/
 noncomputable def zK (V Y q d a b : ℕ) : ℕ := zp (oq (tab 8 fun a => rcs LLg a) V Y d) (exN (fr (pwr V Y q) q d) q) a b
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
 /-- The program computes the sum of the squares. -/
 theorem zK_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m : Leaf} (h : l ≠ m) (hs : Fintype.card Z = s) (hM : M.card < 8)
     (hq : s ≤ q) : zK V Y q (dvl l m) M.card (s - M.card) = ∑ r : Z → Leaf, (∑ v : M → Wd, tw M l r v) ^ 2 *
@@ -289,7 +266,6 @@ theorem zK_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m
   refine sum_congr rfl fun S hS => ?_
   rw [mem_range] at hS
   rw [Nat.mul_eq, Nat.cast_mul, oq_eq h hV Y hS hM, exN_eq h hS V Y q _ (by omega)]
-
 theorem cksq_spec {W d s : ℕ} {A F R : List (List ℕ)} (h : cksq (2 ^ W) ((2 ^ W) ^ 32) d A F s R = true) {x y : ℕ} (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zp A F a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       (47 ^ (a + 1)) ^ 2 * 8 ^ s * (get 0 (get [] R x) y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -308,11 +284,9 @@ theorem cksq_spec {W d s : ℕ} {A F R : List (List ℕ)} (h : cksq (2 ^ W) ((2 
     have h4 := ckz_spec h1 hxy (by omega)
     simp only [Nat.add_eq, Nat.pow_eq] at h4
     exact h4
-
 theorem RCS_eq : RCS = tab 8 fun a => rcs LLg a := by
   unfold RCS
   rw [fn2_eq, fn3_eq]; rfl
-
 /-- What the check says. -/
 theorem ksC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : ksC W q d K = true) {s x y : ℕ} (hs : s ≤ q) (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zK (2 ^ W) ((2 ^ W) ^ 32) q d a (s - a)) (32 * x + y) * 2 ^ 40 ≤
@@ -323,7 +297,6 @@ theorem ksC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : ksC W q d K = t
   have h1 := al_iff h s (Nat.lt_succ_of_le hs)
   rw [fn2_eq] at h1
   exact cksq_spec h1 hxy
-
 /-- **The second-moment law holds for the literal `K`** if the three closed checks pass. -/
 theorem ks_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q * (47 ^ 8) ^ 2 < 2 ^ W) (hc : ∀ d < 3, ksC W q d K = true) :
     KSOK q (kdQ K) := by

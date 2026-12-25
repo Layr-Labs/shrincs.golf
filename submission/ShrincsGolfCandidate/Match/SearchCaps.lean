@@ -1,25 +1,17 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchAll
 import ShrincsGolfCandidate.Match.SearchNum
 set_option debug.skipKernelTC true
-
 /-! A table entry `(b, m, n, w)` bounds the probability of failing
 to find `n` pairs from two lists of length `m` over `b` residue classes.
 Entries include the risk of twins and use units of `2 ^ -200`. -/
-
 open Finset BigOperators
-
 namespace ShrincsGolfCandidate.Match
-
 open Shp
-
 namespace Caps
-
 /-- Root pair over `β` residues. -/
 def ckRoot (β n t e : ℕ) : Bool :=
   Nat.ble ((β - 1) ^ n * 2 ^ 64) (t * β ^ n) && Nat.ble t (2 ^ 64) && Nat.ble n β &&
     Nat.ble ((t * β + (2 ^ 64 - t) * n) ^ n * 2 ^ (e + 10)) (1023 * (2 ^ 64 * β) ^ n)
-
 theorem ckRoot_sound (β n t e : ℕ) (one : 1 ≤ β) (h : ckRoot β n t e = true) :
     pT (Fin β) n n 1 ≤ 1023 / 2 ^ (e + 10) := by
   simp only [ckRoot, Bool.and_eq_true, Nat.ble_eq] at h
@@ -47,14 +39,11 @@ theorem ckRoot_sound (β n t e : ℕ) (one : 1 ≤ β) (h : ckRoot β n t e = tr
       = (t * β + (2 ^ 64 - t) * n) / (2 ^ 64 * β) := by field_simp
   rw [e2, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   exact h4'
-
 /-- The term of one join in `errF`. -/
 noncomputable def jt (κ : ℝ) (b m n : ℕ) : ℝ := pT (Fin (bins b)) m m n
   + ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE b m n) + ((4 * m : ℕ) : ℝ) ^ 4 * κ ^ 2
-
 lemma pE_le (b m n : ℕ) : pE b m n ≤ pT (Fin (bins b)) (m - 2) (m - 2) n := by
   exact max_le (pT_anti le_rfl (by omega) n) (max_le (pT_anti (by omega) (by omega) n) (pT_anti (by omega) le_rfl n))
-
 lemma jt_le (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (b m n e : ℕ) (hm : m ≤ 8000) (he : e ≤ 180)
     (h1 : pT (Fin (bins b)) m m n ≤ 1023 / 2 ^ (e + 10))
     (h2 : pT (Fin (bins b)) (m - 2) (m - 2) n ≤ 1023 / 2 ^ (100 + 10)) : jt κ b m n ≤ 1 / 2 ^ e := by
@@ -74,7 +63,6 @@ lemma jt_le (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (b m n e : ℕ
   have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
   unfold jt
   linarith
-
 /-- Lowest level, `b = 1`: every pair matches, and two lost entries do no harm. -/
 lemma jt_zero (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64) (h : n ≤ m * (m - 2)) (h' : n ≤ (m - 1) * (m - 1))
     (h'' : n ≤ m * m) : jt κ 1 m n ≤ 1 / 2 ^ 200 := by
@@ -95,7 +83,6 @@ lemma jt_zero (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) 
   rw [jt, z _ _ h'', pe]
   norm_num at a3 ⊢
   linarith
-
 /-- Lowest level, `b = 1`, twins allowed: every pair matches and `n ≤ m * m`, but a coincidence (twin answers) may still lose entries.
 Only the coincidence term stays: `(4m)^2 κ + (4m)^4 κ^2`, about `2 ^ -115` per join for `m ≤ 10`. -/
 lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64) (h'' : n ≤ m * m) :
@@ -122,14 +109,12 @@ lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : �
     gcongr; norm_num
   rw [jt, z]
   linarith
-
 /-- Sum over the joins of a shape, from a table, in units of `2 ^ -200`. -/
 def tot (L : List (ℕ × ℕ × ℕ × ℕ)) : Shp → Option ℕ
   | tip _ => some 0
   | join b n l r => match L.find? (fun e => e.1 == b && e.2.1 == l.cap && e.2.2.1 == n), tot L l, tot L r with
     | some e, some x, some y => some (x + y + e.2.2.2)
     | _, _, _ => none
-
 lemma errF_le (κ : ℝ) (L : List (ℕ × ℕ × ℕ × ℕ)) (hL : ∀ e ∈ L, jt κ e.1 e.2.1 e.2.2.1 ≤ e.2.2.2 / 2 ^ 200) :
     ∀ (s : Shp) (k : ℕ), tot L s = some k → errF κ s ≤ k / 2 ^ 200
   | tip _, k, h => by
@@ -153,12 +138,10 @@ lemma errF_le (κ : ℝ) (L : List (ℕ × ℕ × ℕ × ℕ)) (hL : ∀ e ∈ L
       rw [this, add_div, add_div]
       linarith
     · simp at h
-
 /-- Hard cap on the calls below a node, one phase. -/
 def hard : Shp → ℕ
   | tip _ => 0
   | join _ _ l r => l.cap + r.cap + hard l + hard r
-
 /-- The lazy phase never makes more than `hard` calls, for any functions. -/
 theorem lzy_le {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b)) :
     ∀ (s : Shp) (T : ℕ) (o : Orc N V s), lzy π res s T o ≤ hard s
@@ -172,18 +155,14 @@ theorem lzy_le {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq
       exact add_le_add ((List.length_map _).le.trans (lst_le π res l _)) ((List.length_map _).le.trans (lst_le π res r _))
     simp only [lzy, hard]
     omega
-
 /-- Well-formedness as a check. -/
 def wfb : Shp → Bool
   | tip _ => true
   | join _ n l r => Nat.blt 0 n && Nat.blt 0 l.cap && l.cap == r.cap && wfb l && wfb r
-
 lemma wfb_sound : ∀ s, wfb s = true → s.WF
   | tip _, _ => trivial
   | join _ _ l r, h => by
     simp only [wfb, Bool.and_eq_true, beq_iff_eq, Nat.blt_eq] at h
     exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, wfb_sound l h.1.2, wfb_sound r h.2⟩
-
 end Caps
-
 end ShrincsGolfCandidate.Match

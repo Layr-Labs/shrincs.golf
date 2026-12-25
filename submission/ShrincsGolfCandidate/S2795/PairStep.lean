@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairModel
 set_option debug.skipKernelTC true
 namespace P512S
@@ -148,7 +147,6 @@ theorem step_ok {J n D E q k : ℕ} {w U : ℕ → ℕ → ℕ → ℕ → ℕ} 
   have huq : u ≤ q := hI ▸ card_le_univ _
   refine le_trans ?_ (le_cdv _ _)
   rw [mom_succ, ← umean_mul_right]
-  -- bound by the next state
   have key : ∀ (r : I → Leaf) (v : I → Wd),
       frc p t l.1 r v ^ m * mom sc ls L m k (fun i => shift (p i) (r i)) (shift t l.1) l.2
         (fun z => min (sc8 sc a (frc p t l.1 r v) + z) J = i) * 2 ^ E ≤

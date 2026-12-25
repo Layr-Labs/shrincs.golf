@@ -1,11 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairLawProg
 set_option debug.skipKernelTC true
-
 /-!
 # The two-leaf local law as a kernel program (`DProg.lean`)
-
 All outcomes with `a` own and `b` other signatures are packed in one number: slot `32 x + y` (`W` bits) holds the number of covered words, summed
 over the outcomes with `x` hits at the target leaf and `y` at the second leaf.
 -/
@@ -15,7 +12,6 @@ set_option exponentiation.threshold 10000000
 open PD0 (fn fn1 fn2 fn3)
 open P512L (TT g3 pb fc dP dN fil zp al)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo tab)
-
 /-- Other signatures, `[d][S][j]`: positive and negative coefficients of `(Y + V + 6 - j) ^ b` (`j < 7`) and of `(Y + 13 - j) ^ b` (`7 ≤ j`). -/
 def DP : List (List (List ℕ)) := [[[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,3,0,1,0,0,0,1,0,3,0,0,0,0],[0,2,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,6,0,5,0,0,0,2,0,9,0,1,0],[0,1,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,3,0,1,0,0,0,1,0,3,0,0,0],[0,0,2,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,6,0,5,0,0,0,2,0,9,0,1]],
   [[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,4,0,4,0,0,0,0,0,0,0,0,0,0],[0,1,0,0,0,0,0,1,0,0,0,0,0,0],[0,0,4,0,4,0,0,0,4,0,10,0,1,0],[0,1,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,4,0,4,0,0,0,0,0,0,0,0,0],[0,0,1,0,0,0,0,0,1,0,0,0,0,0],[0,0,0,4,0,4,0,0,0,4,0,10,0,1]],

@@ -1,8 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedFlight
 set_option debug.skipKernelTC true
-
--- 2026-12-19, Kasimir. Paired update 2 at load 26.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -10,22 +7,16 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 38000000
 attribute [local instance 10] Classical.propDecidable
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 def g26_2 : Gradient := ⟨9,7,by decide,by decide⟩
-
 lightCard step281 R26_2 half262 26 1 9 7
 noncomputable def m26_2 := front 26 step281
 noncomputable def n26_2 := back 26 half262
-
 theorem rdom26_2 : m26_2.dominates 0 0 = true := by decide +kernel
 theorem raud26_2 : m26_2.shortAudit R26_2 0 g26_2 = true := by decide +kernel
-
 theorem r26_2 : Certified m26_2 true rearHeaders g26_2 half262 (m26_2.listed R26_2) := by
   refine certifyRear ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -45,15 +36,11 @@ theorem r26_2 : Certified m26_2 true rearHeaders g26_2 half262 (m26_2.listed R26
   intro i j
   apply mixed_ok
   fin_cases i <;> fin_cases j <;> decide +kernel
-
 end Invoice.Fast
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 ribbonCard half262 F26_2 table26_2 step262 26 9 7
 noncomputable def z26_2 := front 26 step262
 noncomputable def summary26_2 := front 26 table26_2
@@ -75,7 +62,6 @@ theorem cf_26_2_8 : part 26 false (Ribbon.bill n26_2 z26_2 summary26_2 frontHead
 theorem cf_26_2_9 : part 26 false (Ribbon.bill n26_2 z26_2 summary26_2 frontHeaders) 22 27 = true := by decide +kernel
 theorem firstMix26_2 : n26_2.mixedFirst z26_2 0 0 = true := by decide +kernel
 theorem lastMix26_2 : n26_2.mixedLast z26_2 0 0 = true := by decide +kernel
-
 theorem t26_2 : Certified n26_2 false frontHeaders g26_2 step262 (n26_2.listed F26_2) := by
   refine certifyFront ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -89,17 +75,11 @@ theorem t26_2 : Certified n26_2 false frontHeaders g26_2 step262 (n26_2.listed F
   · decide +kernel
   · decide +kernel
   exact mixed_halves _ _ _ _ firstMix26_2 lastMix26_2
-
 theorem paid262 : Earned 26 2 step262 :=
   certified_next (first_at 26 (by decide)) r26_2 t26_2
-
 end Invoice.Fast
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
-
--- 2026-12-19, Kasimir. Paired update 3 at load 26.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -107,22 +87,16 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 38000000
 attribute [local instance 10] Classical.propDecidable
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 def g26_3 : Gradient := ⟨9,7,by decide,by decide⟩
-
 lightCard step262 R26_3 half263 26 1 9 7
 noncomputable def m26_3 := front 26 step262
 noncomputable def n26_3 := back 26 half263
-
 theorem rdom26_3 : m26_3.dominates 0 0 = true := by decide +kernel
 theorem raud26_3 : m26_3.shortAudit R26_3 0 g26_3 = true := by decide +kernel
-
 theorem r26_3 : Certified m26_3 true rearHeaders g26_3 half263 (m26_3.listed R26_3) := by
   refine certifyRear ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -142,15 +116,11 @@ theorem r26_3 : Certified m26_3 true rearHeaders g26_3 half263 (m26_3.listed R26
   intro i j
   apply mixed_ok
   fin_cases i <;> fin_cases j <;> decide +kernel
-
 end Invoice.Fast
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 ribbonCard half263 F26_3 table26_3 step263 26 9 7
 noncomputable def z26_3 := front 26 step263
 noncomputable def summary26_3 := front 26 table26_3
@@ -172,7 +142,6 @@ theorem cf_26_3_8 : part 26 false (Ribbon.bill n26_3 z26_3 summary26_3 frontHead
 theorem cf_26_3_9 : part 26 false (Ribbon.bill n26_3 z26_3 summary26_3 frontHeaders) 22 27 = true := by decide +kernel
 theorem firstMix26_3 : n26_3.mixedFirst z26_3 0 0 = true := by decide +kernel
 theorem lastMix26_3 : n26_3.mixedLast z26_3 0 0 = true := by decide +kernel
-
 theorem t26_3 : Certified n26_3 false frontHeaders g26_3 step263 (n26_3.listed F26_3) := by
   refine certifyFront ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -186,17 +155,11 @@ theorem t26_3 : Certified n26_3 false frontHeaders g26_3 step263 (n26_3.listed F
   · decide +kernel
   · decide +kernel
   exact mixed_halves _ _ _ _ firstMix26_3 lastMix26_3
-
 theorem paid263 : Earned 26 3 step263 :=
   certified_next paid262 r26_3 t26_3
-
 end Invoice.Fast
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
-
--- 2026-12-19, Kasimir. Paired update 4 at load 26.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -204,22 +167,16 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 38000000
 attribute [local instance 10] Classical.propDecidable
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 def g26_4 : Gradient := ⟨9,7,by decide,by decide⟩
-
 lightCard step263 R26_4 half264 26 1 9 7
 noncomputable def m26_4 := front 26 step263
 noncomputable def n26_4 := back 26 half264
-
 theorem rdom26_4 : m26_4.dominates 0 0 = true := by decide +kernel
 theorem raud26_4 : m26_4.shortAudit R26_4 0 g26_4 = true := by decide +kernel
-
 theorem r26_4 : Certified m26_4 true rearHeaders g26_4 half264 (m26_4.listed R26_4) := by
   refine certifyRear ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -239,15 +196,11 @@ theorem r26_4 : Certified m26_4 true rearHeaders g26_4 half264 (m26_4.listed R26
   intro i j
   apply mixed_ok
   fin_cases i <;> fin_cases j <;> decide +kernel
-
 end Invoice.Fast
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 ribbonCard half264 F26_4 table26_4 step264 26 9 7
 noncomputable def z26_4 := front 26 step264
 noncomputable def summary26_4 := front 26 table26_4
@@ -269,7 +222,6 @@ theorem cf_26_4_8 : part 26 false (Ribbon.bill n26_4 z26_4 summary26_4 frontHead
 theorem cf_26_4_9 : part 26 false (Ribbon.bill n26_4 z26_4 summary26_4 frontHeaders) 22 27 = true := by decide +kernel
 theorem firstMix26_4 : n26_4.mixedFirst z26_4 0 0 = true := by decide +kernel
 theorem lastMix26_4 : n26_4.mixedLast z26_4 0 0 = true := by decide +kernel
-
 theorem t26_4 : Certified n26_4 false frontHeaders g26_4 step264 (n26_4.listed F26_4) := by
   refine certifyFront ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -283,11 +235,8 @@ theorem t26_4 : Certified n26_4 false frontHeaders g26_4 step264 (n26_4.listed F
   · decide +kernel
   · decide +kernel
   exact mixed_halves _ _ _ _ firstMix26_4 lastMix26_4
-
 theorem paid264 : Earned 26 4 step264 :=
   certified_next paid263 r26_4 t26_4
-
 end Invoice.Fast
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

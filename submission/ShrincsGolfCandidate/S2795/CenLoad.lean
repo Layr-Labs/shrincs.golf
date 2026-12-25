@@ -1,23 +1,16 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Sheet
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.ENNReal.Real
 set_option debug.skipKernelTC true
-
 /-!
 # Load weights (`CenLoad.lean`)
-
 Binomial mass of load `j` at a position of weight `s` when the usable weight is anywhere between `Y y` and `Z`, against the table `pe`.
 -/
-
 namespace ShrincsGolfCandidate.S2795.Cen
-
 open scoped BigOperators ENNReal
-
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-
 /-- `p^j e^(-mp)` is largest at an end of `[a, b]` if its peak `j/m` is not inside. -/
 theorem peak {m a b p : ℝ} (j : Nat) (hm : 0 ≤ m) (ha : 0 < a) (h1 : a ≤ p) (h2 : p ≤ b) (h : (j : ℝ) ≤ m * a ∨ m * b ≤ j) :
     p ^ j * Real.exp (-(m * p)) ≤ max (a ^ j * Real.exp (-(m * a))) (b ^ j * Real.exp (-(m * b))) := by
@@ -44,7 +37,6 @@ theorem peak {m a b p : ℝ} (j : Nat) (hm : 0 ≤ m) (ha : 0 < a) (h1 : a ≤ p
     have h4 : m * b * ((b - p) / b) ≤ j * ((b - p) / b) := mul_le_mul_of_nonneg_right h (div_nonneg (by linarith) hb.le)
     have h5 : m * b * ((b - p) / b) = m * (b - p) := by field_simp
     linarith
-
 /-- Binomial mass by the Poisson form. -/
 theorem binom_le {n j d : Nat} {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (hj : j ≤ d) (hd : d ≤ n) :
     (n.choose j : ℝ) * p ^ j * (1 - p) ^ (n - j) ≤ (n : ℝ) ^ j / (j.factorial : ℝ) * (p ^ j * Real.exp (-(((n - d : Nat) : ℝ) * p))) := by
@@ -56,7 +48,6 @@ theorem binom_le {n j d : Nat} {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (hj : j �
   rw [mul_assoc]
   exact mul_le_mul a (mul_le_mul_of_nonneg_left b (by positivity)) (by have : 0 ≤ 1 - p := by linarith
                                                                        positivity) (by positivity)
-
 theorem cdv_le {a b : Nat} (hb : 0 < b) : (a : ℝ) / b ≤ Sheet.cdv a b := by
   have hb' : (0 : ℝ) < b := by exact_mod_cast hb
   rw [div_le_iff₀ hb']
@@ -65,7 +56,6 @@ theorem cdv_le {a b : Nat} (hb : 0 < b) : (a : ℝ) / b ≤ Sheet.cdv a b := by
     have h := Nat.lt_div_mul_add (a := a + b - 1) hb
     omega
   exact_mod_cast this
-
 theorem expsum_le (X : Nat) : (Sheet.expsum X : ℝ) ≤ (Nat.factorial 89 * 2 ^ (80 * 89) : Nat) * Real.exp ((X : ℝ) / 2 ^ 80) := by
   have hg : ∀ (g : Nat → Nat) (n : Nat), (List.range n).foldl (fun s k => s + g k) 0 = ∑ k ∈ Finset.range n, g k := fun g n => by
     induction n with
@@ -88,7 +78,6 @@ theorem expsum_le (X : Nat) : (Sheet.expsum X : ℝ) ≤ (Nat.factorial 89 * 2 ^
   have : ((2 : ℝ) ^ 80) ≠ 0 := by positivity
   generalize (2 : ℝ) ^ 80 = T at *
   rw [div_pow]; field_simp
-
 /-- `ex` bounds the exponential. -/
 theorem ex_le {k y : Nat} (hk : k < 3) (hy : y < 3) (hY : 0 < Sheet.Y y) :
     Real.exp (-(((Sheet.LD - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / Sheet.Y y))) ≤ ((Sheet.ex.getD (3 * k + y) (0, 0)).2 : ℝ) / 2 ^ 160 := by
@@ -125,7 +114,6 @@ theorem ex_le {k y : Nat} (hk : k < 3) (hy : y < 3) (hY : 0 < Sheet.Y y) :
       · rw [h] at d; norm_num at d
       · exact_mod_cast h), mul_comm]
   exact d.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr a) (Nat.cast_nonneg _))
-
 /-- One end of the interval, in the units of `pe`. -/
 theorem pe_le {k y j : Nat} (hk : k < 3) (hy : y < 3) (hY : 0 < Sheet.Y y) :
     (Sheet.LD : ℝ) ^ j / (j.factorial : ℝ) * (((Sheet.slot k : ℝ) / Sheet.Y y) ^ j *
@@ -147,12 +135,9 @@ theorem pe_le {k y j : Nat} (hk : k < 3) (hy : y < 3) (hY : 0 < Sheet.Y y) :
   push_cast
   calc (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * E) * 2 ^ 120 ≤ (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * (x / 2 ^ 160)) * 2 ^ 120 := by gcongr
     _ = _ := by rw [div_pow, mul_pow]; field_simp; ring
-
 /-- The peak is outside of the interval, also for the weak tier. -/
 theorem ends' : ∀ k < 3, ∀ y < 3, (Sheet.LD - 128) * Sheet.slot k ≤ ((Sheet.LD - 128) * Sheet.slot k / Sheet.Z + 1) * Sheet.Y y := by decide +kernel
-
 theorem Y_facts : ∀ y < 3, 0 < Sheet.Y y ∧ Sheet.Y y ≤ Sheet.Z ∧ 36 < Sheet.Y y := by decide +kernel
-
 /-- **Load weight** in real numbers. -/
 theorem load_le {k y j V : Nat} (hk : k < 3) (hy : y < 3) (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) :
     (Sheet.LD.choose j : ℝ) * ((Sheet.slot k : ℝ) / V) ^ j * (1 - (Sheet.slot k : ℝ) / V) ^ (Sheet.LD - j) ≤
@@ -193,7 +178,6 @@ theorem load_le {k y j V : Nat} (hk : k < 3) (hy : y < 3) (hj : j ≤ 128) (h1 :
   refine (mul_le_mul_of_nonneg_left hpk (by positivity)).trans ?_
   rw [mul_max_of_nonneg _ _ (by positivity), Nat.cast_max, ← max_div_div_right (by positivity)]
   exact max_le_max p0 p1
-
 /-- **Load weight** for `Law.le_loads`. -/
 theorem load_enn {k y j V : Nat} (hk : k < 3) (hy : y < 3) (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) {r o : ℝ≥0∞}
     (hr' : r = ENNReal.ofReal ((Sheet.slot k : ℝ) / V) ∨ r = 0) (hro : r + o = 1) (h0 : 0 < j) :
@@ -212,5 +196,4 @@ theorem load_enn {k y j V : Nat} (hk : k < 3) (hy : y < 3) (hj : j ≤ 128) (h1 
       ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal (load_le hk hy hj h1 h2)
   · rw [h, zero_pow (by omega), mul_zero, zero_mul]; exact zero_le
-
 end ShrincsGolfCandidate.S2795.Cen

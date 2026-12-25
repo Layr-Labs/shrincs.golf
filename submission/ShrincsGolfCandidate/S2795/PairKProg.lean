@@ -1,11 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKGen
 set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 of the pair table, part 2: one load (`PairKProg.lean`) -/
 namespace P512K
 open P512G
 set_option exponentiation.threshold 100000
-
 /-! ### Raised tables: proposed here, checked by `ckG`, `ckH`, `ckB`, `ckM` -/
 def sc (f : ℕ → ℕ → ℕ) (l : List ℕ) : ℕ → List ℕ → List ℕ := List.rec (motive := fun _ => ℕ → List ℕ → List ℕ) (fun _ acc => acc) (fun a _ ih p acc => fN (f p a) fun n => ih n (n :: acc)) l
 def sL (f : List ℕ → List ℕ → List ℕ) (l : T2) : List ℕ → T2 → T2 := List.rec (motive := fun _ => List ℕ → T2 → T2) (fun _ acc => acc) (fun a _ ih p acc => fL (f p a) fun n => ih n (n :: acc)) l
@@ -30,7 +28,6 @@ def bd3 (m : ℕ) (T : T3) : Bool := al (bd2 m) T
 def t3b (q : ℕ) (f : ℕ → ℕ → ℕ → ℕ) : T3 := tab (Nat.succ (mn q 8)) fun c => tab (Nat.succ (q -. c)) fun b => tab (Nat.succ (q -. c -. b)) fun h => f c b h
 /-- Read at `(a, b, h)`. -/
 def rd3 (T : T3) (a b h : ℕ) : ℕ := g3 T (mn a 8) (a +. b -. mn a 8) h
-
 /-! ### Means over the signatures outside the group -/
 def pk0 (w : ℕ) (Rk : T2) (q x : ℕ) : ℕ := pk (2 ^. (29 *. w)) (tab (Nat.succ (q -. x)) fun j => get 0 (get [] Rk (mn x 8)) (x +. j -. mn x 8))
 /-- `[x][O][H]`. -/
@@ -43,7 +40,6 @@ def sH (q : ℕ) (f : ℕ → ℕ → ℕ) : T2 := tab (Nat.succ q) fun s => tab
 def rb (q : ℕ) (T : T3) : T2 := sH q fun s H => rk B7 (bv q T s H) 0
 /-- Row of a local table times the means. -/
 def dr (K R : T2) (c b H : ℕ) : ℕ := dt 144 (c +. b) (get 0 (get [] K c) b) (get 0 (get [] R (c +. b)) H)
-
 /-! ### Merge families of round 2 -/
 /-- `R` is the number of bits kept. -/
 def mT (R N M : ℕ) : ℕ := md R (N *. M)
@@ -64,7 +60,6 @@ def mS (q R : ℕ) (P P' : List ℕ) : ℕ := an (fun y => mT R (get 0 P y) (get
 def fF2 (q : ℕ) (E Q : T2) (ex : ℕ) : T3 := fN (w9 *. Nat.succ q) fun R => fLL (mp (eS q E) Q) fun Qt => tab (Nat.succ q) fun x => tab (Nat.succ (q -. x)) fun z => fN (mT R (mS q R (get [] Qt x) (get [] Q z)) ex) fun P =>
   tab (Nat.succ (q -. x -. z)) fun H => cl (sl P H *. fct H) (2 ^. (220 +. 4 *. H))
 def pwL (q n d : ℕ) : List ℕ := tab (Nat.succ q) fun k => cl (n ^. k *. 2 ^. 60) (d ^. k)
-
 /-! ### The 15 other leaves of one group, scale `2 ^ (eD + 40)` -/
 /-- `F1`, `F2`: families with powers of `u` and of the weight of the other signatures, scale `2 ^ e1`, `2 ^ e2`. -/
 def dL (q eW eG eD : ℕ) (W G F1 F2 : T3) (u1 c1 u2 c2 : List ℕ) (e1 e2 s H : ℕ) : List ℕ :=
@@ -77,7 +72,6 @@ def t8 (q : ℕ) (T : T2) (E : List ℕ) : T2 := tab (Nat.succ (mn q 8)) fun c =
 def k8 (q eD : ℕ) (T1 T2' : T2) (A1 B1 A2 B2 : List ℕ) (h1 h2 c b H : ℕ) : ℕ :=
   cl (get 0 (get [] T1 c) b *. get 0 A1 H *. get 0 B1 (q -. (c +. b) -. H) *. 2 ^. eD) (2 ^. (h1 +. 120)) +. cl (get 0 (get [] T2' c) b *. get 0 A2 H *. get 0 B2 (q -. (c +. b) -. H) *. 2 ^. eD) (2 ^. (h2 +. 120))
 def d14 (T : T2) (D : T2) (c b H : ℕ) : ℕ := dt 144 (ln (c +. b)) (get 0 (get [] T c) b) (get 0 (get [] D (c +. b)) H)
-
 /-! ### Two owners of one group -/
 /-- `p θ + r / θ` with `θ = 2 ^ i / 2 ^ j` near `sqrt (r0 / p0)`. -/
 def lg (p r : ℕ) : ℕ := (Nat.log2 r -. Nat.log2 p) /. 2
@@ -86,7 +80,6 @@ def hm (p0 r0 p r eD eV : ℕ) : ℕ := (fun i j => cl ((p *. 2 ^. (2 *. i) +. r
 def uT (q eD eV : ℕ) (J : T3) (X : T2) (D D8 : T3) : List T3 := tab (Nat.succ (mn q 8)) fun a => tab (Nat.succ (mn (q -. a) 8)) fun a' => tab (Nat.succ (q -. a -. a')) fun c => (fun p r p' r' jr => hcl 1229 (tab (Nat.succ (q -. a -. a' -. c)) fun H =>
   dt 144 (a +. a' +. c) jr (get 0 (get [] X (a +. a' +. c)) H) +. hm (get 0 p 0) (get 0 r 0) (get 0 p H) (get 0 r H) eD eV +. hm (get 0 p' 0) (get 0 r' 0) (get 0 p' H) (get 0 r' H) eD eV))
   (get [] (get [] D a) (a' +. c)) (get [] (get [] D a') (a +. c)) (get [] (get [] D8 a) (a' +. c)) (get [] (get [] D8 a') (a +. c)) (get 0 (get [] (get [] J a) a') c)
-
 /-! ### Roots -/
 def nw (v x : ℕ) : ℕ := (x +. v /. x) /. 2 +. 1
 def rt (v : ℕ) : ℕ := fN (2 ^. (Nat.log2 v /. 2 +. 1)) fun x => fN (nw v x) fun x => fN (nw v x) fun x => fN (nw v x) fun x => fN (nw v x) fun x => fN (nw v x) fun x => cond (Nat.ble v (x *. x)) x (v +. 1)

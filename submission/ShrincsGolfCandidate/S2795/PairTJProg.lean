@@ -1,11 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKDProg
 import ShrincsGolfCandidate.S2795.PairM2Prog
 set_option debug.skipKernelTC true
-
 /-!
 # The joint law of two owners as a kernel program (`TjProg.lean`)
-
 Term `n < 240`: open levels `n / 30`, missed leaves per level `n % 30 / 6`, `n % 6 / 2`, `n % 2`. An owner load 8 stands for all loads above 7 and has
 factor 1. Slot `x` (`W` bits) of a packed number holds the sum over the outcomes with `x` hits at the target leaf.
 -/
@@ -15,7 +12,6 @@ set_option exponentiation.threshold 10000000
 open PD0 (fn fn1 fn2 fn3)
 open P512L (al fil)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo tab)
-
 /-- Positive and negative coefficient of each term. -/
 def TCP : List ℕ := [1,0,0,2,1,0,0,4,8,0,0,4,6,0,0,12,6,0,0,4,8,0,0,4,1,0,0,2,1,0,0,0,0,0,0,0,4,0,0,8,4,0,0,6,12,0,0,6,4,0,0,8,4,0,0,1,2,0,0,1,0,0,2,0,0,1,0,0,0,8,4,0,0,0,12,0,0,6,0,0,0,8,4,0,0,0,2,0,0,1,0,0,0,0,0,0,0,0,8,0,0,4,0,0,0,12,6,0,0,0,8,0,0,4,0,0,0,2,1,0,0,1,0,0,0,1,0,0,0,8,0,0,0,6,0,0,0,6,0,0,0,8,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,12,0,0,0,4,0,0,0,4,0,0,0,2,0,0,0,0,0,2,0,0,0,0,0,0,0,4,0,0,0,12,0,0,0,0,0,0,0,4,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,6,0,0,0,8,0,0,0,0,0,0,0,1]
 def TCN : List ℕ := [0,1,2,0,0,1,4,0,0,8,4,0,0,6,12,0,0,6,4,0,0,8,4,0,0,1,2,0,0,1,0,0,0,0,0,0,0,4,8,0,0,4,6,0,0,12,6,0,0,4,8,0,0,4,1,0,0,2,1,0,0,0,0,2,1,0,0,0,8,0,0,4,0,0,0,12,6,0,0,0,8,0,0,4,0,0,0,2,1,0,0,0,0,0,0,0,0,0,0,8,4,0,0,0,12,0,0,6,0,0,0,8,4,0,0,0,2,0,0,1,0,0,0,2,0,0,0,4,0,0,0,4,0,0,0,12,0,0,0,4,0,0,0,4,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,6,0,0,0,6,0,0,0,8,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,8,0,0,0,0,0,0,0,6,0,0,0,8,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,12,0,0,0,0,0,0,0,4,0,0,0,2,0,0]

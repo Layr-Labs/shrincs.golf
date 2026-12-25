@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Use the individual mathematics and tactic imports.
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Rat.Lemmas
@@ -15,7 +13,6 @@ import Mathlib.RingTheory.PowerSeries.Basic
 import ShrincsGolfCandidate.S2795.PairR0Def
 set_option debug.skipKernelTC true
 /-! # Rounds 0 and 1 as power series (`PairKPs.lean`)
-
 Every sum over the numbers of signatures in disjoint classes is `q! *` the coefficient of `X ^ q` in a product of series, one factor for each class. -/
 namespace P512K
 open Finset PowerSeries P512S
@@ -43,7 +40,6 @@ theorem tri_ps (n : ℕ) (α β γ : ℚ) (F : ℕ → ℕ → ℚ) : tri n α �
   rw [ch hj, ch hi, Nat.sub_sub]
   have := f0 j; have := f0 i; have := f0 (n - j); have := f0 (n - (j + i))
   field_simp
-
 /-! ### Own groups -/
 /-- `x` hits among the signatures of one group; `x` and `z` hits at two leaves. -/
 noncomputable def aS (L : ℕ → ℕ → ℚ) (x : ℕ) : PS := mk fun N => if x ≤ N then L N x / N ! else 0

@@ -1,16 +1,11 @@
--- Modified 2026-12-18 by Kasimir. Cover the paired owner caps within the same total replay charge.
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkJBill
 import ShrincsGolfCandidate.Match.RedPkFReset
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open PkF.Transport (fold_first fold_run)
 noncomputable section
-
 open PkF (Tip)
 open PkF.Menu (ctx below_ctx)
 abbrev O (p : PosN) := OwnerN p.val 0
@@ -19,41 +14,31 @@ abbrev Oct := Qtr × Fin 2
 abbrev Wire (p : PosN) := (O p × Fin 2 × Fin 4 × X) ⊕
   (O p × Qtr × Fin 6 × X) ⊕ (O p × Fin 2 × Pair) ⊕ (O p × Oct × Fin 8 × X) ⊕
   (O p × Qtr × Pair) ⊕ (O p × Oct × Digit)
-
 variable {p : PosN}
-
 def ix (k : Qtr) : Fin 4 := ⟨2*k.1.val+k.2.val,by omega⟩
 theorem ix_inj : Function.Injective ix := by
   intro i j h
   have he := congrArg Fin.val h
   simp only [ix] at he
   exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-
 def ex (k : Oct) : Fin 8 := ⟨2*(ix k.1).val+k.2.val,by omega⟩
 theorem ex_inj : Function.Injective ex := by
   intro i j h
   have he := congrArg Fin.val h
   simp only [ex] at he
   exact Prod.ext (ix_inj (Fin.ext (by omega))) (Fin.ext (by omega))
-
 def halfGuard (o : O p) (b : Fin 2) (s : Fin 4) (x : X) : GuardRead :=
   ⟨p,o,0,b,s,node x⟩
-
 def qGuard (o : O p) (k : Qtr) (s : Fin 6) (x : X) : GuardRead :=
   ⟨p,o,1,ix k,s,node x⟩
-
 def eGuard (o : O p) (k : Oct) (s : Fin 8) (x : X) : GuardRead :=
   ⟨p,o,2,ex k,s,node x⟩
-
 def qPair (o : O p) (k : Qtr) (a : Pair) : NodeCall :=
   (PairSite.mk p o 2 (ix k)).node a
-
 def tip (o : O p) (k : Oct) (n : Digit) : Tip :=
   ⟨p,8*o.val+(ex k).val,n.val,by have ho : o.val < posU p.val := o.isLt; omega,n.isLt⟩
-
 def pair (o : O p) (b : Fin 2) (a : Pair) : NodeCall :=
   (PairSite.mk p o 1 b).node a
-
 def address (v : CircuitVals) : Wire p → Query
   | .inl (o,b,s,x) => (halfGuard o b s x).q
   | .inr (.inl (o,k,s,x)) => (qGuard o k s x).q
@@ -61,13 +46,10 @@ def address (v : CircuitVals) : Wire p → Query
   | .inr (.inr (.inr (.inl (o,k,s,x)))) => (eGuard o k s x).q
   | .inr (.inr (.inr (.inr (.inl (o,k,a))))) => (qPair o k a).q
   | .inr (.inr (.inr (.inr (.inr (o,k,n))))) => ((tip o k n).node v).q
-
 theorem pair_stable (o : O p) (b : Fin 2) (a : Pair) : PkF.Stable (pair o b a).q :=
   PkF.stable_node _ (PkF.Menu.ok _ _) (by change 2 ≠ 0; decide)
-
 theorem qPair_stable (o : O p) (b : Qtr) (a : Pair) : PkF.Stable (qPair o b a).q :=
   PkF.stable_node _ (PkF.Menu.ok _ _) (by change 1 ≠ 0; decide)
-
 theorem frame (v : CircuitVals) (i : Wire p) : Red.frame (address v i) = none := by
   rcases i with ⟨o,b,s,x⟩ | ⟨o,k,s,x⟩ | ⟨o,b,a⟩ | ⟨o,k,s,x⟩ | ⟨o,k,a⟩ | ⟨o,k,n⟩
   · exact (halfGuard o b s x).frame_none
@@ -76,7 +58,6 @@ theorem frame (v : CircuitVals) (i : Wire p) : Red.frame (address v i) = none :=
   · exact (eGuard o k s x).frame_none
   · exact (qPair_stable o k a).1
   · exact PkG.frame_node ((tip o k n).ok v)
-
 theorem pair_guard (o : O p) (b : Fin 2) (a : Pair) (g : GuardRead) :
     (pair o b a).q ≠ g.q := by
   intro e
@@ -84,7 +65,6 @@ theorem pair_guard (o : O p) (b : Fin 2) (a : Pair) (g : GuardRead) :
   change nodeFrame (pair o b a).q = _ at h
   rw [e,(PkG.guard_apart g).1] at h
   cases h
-
 theorem qPair_guard (o : O p) (b : Qtr) (a : Pair) (g : GuardRead) :
     (qPair o b a).q ≠ g.q := by
   intro e
@@ -92,14 +72,12 @@ theorem qPair_guard (o : O p) (b : Qtr) (a : Pair) (g : GuardRead) :
   change nodeFrame (qPair o b a).q = _ at h
   rw [e,(PkG.guard_apart g).1] at h
   cases h
-
 def positionOf (q : Query) : Option PosN :=
   match nodeFrame q with
   | some c => match c.t with
     | .fts p => some p
     | .ht .. => none
   | none => (guardFrame q).map GuardRead.pos
-
 theorem position_of (v : CircuitVals) (i : Wire p) : positionOf (address v i) = some p := by
   rcases i with ⟨o,b,s,x⟩ | ⟨o,k,s,x⟩ | ⟨o,b,a⟩ | ⟨o,k,s,x⟩ | ⟨o,k,a⟩ | ⟨o,k,n⟩ <;> simp only [positionOf,address]
   · rw [(PkG.guard_apart _).1,guardFrame_q]; rfl
@@ -108,11 +86,9 @@ theorem position_of (v : CircuitVals) (i : Wire p) : positionOf (address v i) = 
   · rw [(PkG.guard_apart _).1,guardFrame_q]; rfl
   · rw [qPair,PkG.nodeFrame_q (PkF.Menu.ok _ _)]; rfl
   · rw [PkG.nodeFrame_q ((tip o k n).ok v)]; rfl
-
 theorem position (v : CircuitVals) {p' : PosN} (i : Wire p) (j : Wire p')
     (h : address v i = address v j) : p = p' :=
   Option.some.inj ((position_of v i).symm.trans ((congrArg positionOf h).trans (position_of v j)))
-
 theorem address_inj (v : CircuitVals) : Function.Injective (address (p := p) v) := by
   rintro (⟨o,b,s,x⟩ | ⟨o,k,s,x⟩ | ⟨o,b,a⟩ | ⟨o,k,s,x⟩ | ⟨o,k,a⟩ | ⟨o,k,n⟩)
     (⟨o',b',s',x'⟩ | ⟨o',k',s',x'⟩ | ⟨o',b',a'⟩ | ⟨o',k',s',x'⟩ | ⟨o',k',a'⟩ | ⟨o',k',n'⟩) h <;> simp only [address] at h
@@ -188,17 +164,13 @@ theorem address_inj (v : CircuitVals) : Function.Injective (address (p := p) v) 
     have he : o = o' := Fin.ext (by omega)
     have hk : k = k' := ex_inj (Fin.ext (by omega))
     cases he; cases hk; cases Fin.ext r; rfl
-
 def wires (v : CircuitVals) (p : PosN) : Wire p ↪ Query := ⟨address v,address_inj v⟩
-
 theorem fixed (v : CircuitVals) (i : Wire p) : fixedLeaf v (wires v p i) = none := by
   change fixedLeaf v (address v i) = none
   rw [fixedLeaf,frame v i]
-
 abbrev Bank := Fin 64 → Coin
 def owner (o : O p) : Fin 64 := ⟨o.val,o.isLt.trans_le (posU_le p.val)⟩
 def select {α : Type} (b : Fin 2) (w : α × α) : α := if b = 0 then w.1 else w.2
-
 def extract (p : PosN) (z : Bank) : Wire p → Raw
   | .inl (o,b,s,x) => (select b (z (owner o)).2).1 s x
   | .inr (.inl (o,k,s,x)) => (select k.2 (select k.1 (z (owner o)).2).2.2).1 s x
@@ -209,51 +181,41 @@ def extract (p : PosN) (z : Bank) : Wire p → Raw
     (select k (select b (z (owner o)).2).2.2).2.1.1 a
   | .inr (.inr (.inr (.inr (.inr (o,((b,k),l),n))))) =>
     (select l (select k (select b (z (owner o)).2).2.2).2.2).2 n
-
 def makeE (z : Wire p → Raw) (o : O p) (b k l : Fin 2) : Eighth :=
   (fun s x => z (.inr (.inr (.inr (.inl (o,((b,k),l),s,x))))),
    fun n => z (.inr (.inr (.inr (.inr (.inr (o,((b,k),l),n)))))))
-
 def makeQ (z : Wire p → Raw) (o : O p) (b k : Fin 2) (c : QuarterCoins) : QuarterCoins :=
   (fun s x => z (.inr (.inl (o,(b,k),s,x))),
    (fun a => z (.inr (.inr (.inr (.inr (.inl (o,(b,k),a)))))),c.2.1.2),
    makeE z o b k 0,makeE z o b k 1)
-
 def makeH (z : Wire p → Raw) (o : O p) (b : Fin 2) (c : HalfCoins) : HalfCoins :=
   (fun s x => z (.inl (o,b,s,x)),(fun a => z (.inr (.inr (.inl (o,b,a)))),c.2.1.2),
     makeQ z o b 0 c.2.2.1,makeQ z o b 1 c.2.2.2)
-
 def replace (p : PosN) (z : Bank) (t : Wire p → Raw) : Bank := fun i =>
   if h : i.val < posU p.val then
     ((z i).1,makeH t ⟨i.val,h⟩ 0 (z i).2.1,makeH t ⟨i.val,h⟩ 1 (z i).2.2)
   else z i
-
 theorem at_owner (z : Bank) (t : Wire p → Raw) (o : O p) :
     replace p z t (owner o) =
       ((z (owner o)).1,makeH t o 0 (z (owner o)).2.1,makeH t o 1 (z (owner o)).2.2) :=
   dif_pos (show (owner o).val < posU p.val from o.isLt)
-
 theorem extract_replace (z : Bank) (t : Wire p → Raw) : extract p (replace p z t) = t := by
   funext i
   rcases i with ⟨o,b,s,x⟩ | ⟨o,⟨b,k⟩,s,x⟩ | ⟨o,b,a⟩ | ⟨o,⟨⟨b,k⟩,l⟩,s,x⟩ |
     ⟨o,⟨b,k⟩,a⟩ | ⟨o,⟨⟨b,k⟩,l⟩,n⟩ <;> simp only [extract,at_owner] <;> fin_cases b <;> try rfl
   all_goals fin_cases k <;> try rfl
   all_goals fin_cases l <;> rfl
-
 theorem replace_extract (p : PosN) (z : Bank) : replace p z (extract p z) = z := by
   funext i
   unfold replace
   split
   · rfl
   · rfl
-
 theorem replace_twice (z : Bank) (t u : Wire p → Raw) :
     replace p (replace p z t) u = replace p z u := by
   funext i
   simp only [replace]; split <;> rfl
-
 variable {v : CircuitVals} {z : Wire p → Raw} {h : Hash}
-
 theorem loaded_e (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (b k l : Fin 2) :
     makeE z o b k l = eighthAt h v p (2*(2*(2*o.val+b.val)+k.val)+l.val) := by
   let i := 2*(2*(2*o.val+b.val)+k.val)+l.val
@@ -271,7 +233,6 @@ theorem loaded_e (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (b k l : Fin 2) :
     rw [← h0,(below_ctx v p).ask 0 (by change 0 < posULog p.val+3; omega),
       (below_ctx v p).lv,he]
     rfl
-
 theorem loaded_q (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (b k : Fin 2) (c : QuarterCoins) :
     QuarterLoaded h v p (2*(2*o.val+b.val)+k.val) (makeQ z o b k c) := by
   let i := 2*(2*o.val+b.val)+k.val
@@ -287,7 +248,6 @@ theorem loaded_q (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (b k : Fin 2) (c 
     change z (.inr (.inr (.inr (.inr (.inl (o,(b,k),a)))))) = h ((ctx v p).ask 1 i 0 a.1 a.2)
     rw [← h0,(below_ctx v p).ask 1 (by change 1 < posULog p.val+3; omega),he]
     rfl
-
 theorem loaded_h (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (b : Fin 2) (e : HalfCoins) :
     Loaded h v p (2*o.val+b.val) (makeH z o b e) := by
   have ho : (2*o.val+b.val)/2 = o.val := by omega
@@ -303,23 +263,18 @@ theorem loaded_h (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (b : Fin 2) (e : 
       h ((ctx v p).ask 2 (2*o.val+b.val) 0 a.1 a.2)
     rw [← h0,(below_ctx v p).ask 2 (by change 2 < posULog p.val+3; omega)]
     rfl
-
 theorem stock (h0 : ∀ i, h (wires v p i) = z i) (o : O p) (y : Bank) :
     Stock h v p o.val (replace p y z (owner o)) := by
   rw [at_owner]
   exact ⟨loaded_h h0 o 0 _, loaded_h h0 o 1 _⟩
-
 abbrev Bundle := Stream × Bank
 def part (p : PosN) (x : Bundle) : Draw (Wire p) := (x.1,extract p x.2)
 def insert (p : PosN) (x : Bundle) (y : Draw (Wire p)) : Bundle :=
   (y.1,replace p x.2 y.2)
-
 theorem part_insert (x : Bundle) (y : Draw (Wire p)) : part p (insert p x y) = y :=
   Prod.ext rfl (extract_replace _ _)
-
 def change (v : CircuitVals) (p : PosN) (x : Bundle) : Bundle :=
   insert p x (placed (wires v p) v (.fts p) (part p x))
-
 theorem injective (v : CircuitVals) (p : PosN) : Function.Injective (change v p) := by
   intro x y he
   have h := congrArg (part p) he
@@ -330,12 +285,10 @@ theorem injective (v : CircuitVals) (p : PosN) : Function.Injective (change v p)
   change replace p x.2 (extract p x.2) = replace p y.2 (part p x).2 at ht
   rw [replace_extract,hp] at ht
   exact Prod.ext (congrArg (fun z : Draw (Wire p) => z.1) hp) (ht.trans (replace_extract p y.2))
-
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
 def shuffle (v : CircuitVals) (p : PosN) : Equiv.Perm Bundle :=
   Equiv.ofBijective _ ⟨injective v p,Finite.injective_iff_surjective.mp (injective v p)⟩
-
 theorem shuffle_load (w : Plant) (p : PosN) (x : Bundle)
     (hs : x.1 = w.sr (.fts p)) (o : O p) :
     ∃ h, PkF.Menu.Reproduces w p h ∧ Stock h w.vals p o.val ((shuffle w.vals p x).2 (owner o)) := by
@@ -344,17 +297,14 @@ theorem shuffle_load (w : Plant) (p : PosN) (x : Bundle)
   subst s
   exact ⟨_,reproduces (wires w.vals p) w p (extract p z) (fixed _),
     stock (low (wires w.vals p) w.vals (.fts p) (w.sr (.fts p),extract p z)) o z⟩
-
 abbrev AllCoins := OwnerSlot → Coin
 def bundle (s : SrchTab) (z : AllCoins) (p : PosN) : Bundle :=
   (s (.fts p),fun i => z (p,i))
-
 def act (e : PosN → Equiv.Perm Bundle) (x : SrchTab × AllCoins) : SrchTab × AllCoins :=
   (fun t => match t with
     | .fts p => (e p (bundle x.1 x.2 p)).1
     | .ht l i => x.1 (.ht l i),
    fun j => (e j.1 (bundle x.1 x.2 j.1)).2 j.2)
-
 theorem act_inv (e : PosN → Equiv.Perm Bundle) (x : SrchTab × AllCoins) :
     act (fun p => (e p).symm) (act e x) = x := by
   apply Prod.ext
@@ -364,32 +314,26 @@ theorem act_inv (e : PosN → Equiv.Perm Bundle) (x : SrchTab × AllCoins) :
     | fts p => exact congrArg Prod.fst ((e p).symm_apply_apply (bundle x.1 x.2 p))
   · funext j
     exact congrArg (fun a : Bundle => a.2 j.2) ((e j.1).symm_apply_apply (bundle x.1 x.2 j.1))
-
 open Realization (Bounds Base input pool)
 variable {adv : Adversary Sizes69} {Q : ℕ} (b : Bounds adv Q)
-
 def changeAll (e : CircuitVals → PosN → Equiv.Perm Bundle) (x : Pool (Base b)) :
     Pool (Base b) :=
   let w := x.1.1
   let y := act (e w.vals) (w.sr,x.2)
   (({ w with sr := y.1 },x.1.2),y.2)
-
 theorem change_inv (e : CircuitVals → PosN → Equiv.Perm Bundle) (x : Pool (Base b)) :
     changeAll b (fun v p => (e v p).symm) (changeAll b e x) = x := by
   exact congrArg (fun a : SrchTab × AllCoins => (({ x.1.1 with sr := a.1 },x.1.2),a.2))
     (act_inv (e x.1.1.vals) (x.1.1.sr,x.2))
-
 def fromStreams : Equiv.Perm (Pool (Base b)) where
   toFun := changeAll b shuffle
   invFun := changeAll b (fun v p => (shuffle v p).symm)
   left_inv := change_inv b shuffle
   right_inv := change_inv b (fun v p => (shuffle v p).symm)
-
 theorem load (x : Pool (Base b)) (p : PosN) (o : O p) :
     ∃ h, PkF.Menu.Reproduces x.1.1 p h ∧
       Stock h x.1.1.vals p o.val ((fromStreams b x).2 (slot p o)) :=
   shuffle_load x.1.1 p (bundle x.1.1.sr x.2 p) rfl o
-
 abbrev Index := Σ p, Wire p
 def global (v : CircuitVals) : Index ↪ Query where
   toFun i := wires v i.1 i.2
@@ -400,9 +344,7 @@ def global (v : CircuitVals) : Index ↪ Query where
     have e : i = j := address_inj v he
     cases e
     rfl
-
 def wide := ∀ (w : Plant) (i : Index), global w.vals i ∈ b.D
-
 theorem enough (adv : Adversary Sizes69) (Q : ℕ) :
     ∃ b : Bounds adv Q, wide b := by
   classical
@@ -410,50 +352,39 @@ theorem enough (adv : Adversary Sizes69) (Q : ℕ) :
   obtain ⟨D,h⟩ := S2795.Red.exists_cover (fun x : Plant × Index => {global x.1.vals x.2})
   exact ⟨{b with D := b.D ∪ D,hd := fun w pm raw => (b.hd w pm raw).trans Finset.subset_union_left},
     fun w i => Finset.mem_union_right _ (h (w,i) (Finset.mem_singleton_self _))⟩
-
 /-- Only guard queries and half and quarter joins can reveal a losing variant
 through a physical table. Eighth starts retain their independent
 detached responses outside the evaluated set. -/
 def shared : Index → Bool
   | ⟨_,.inr (.inr (.inr (.inr (.inr _))))⟩ => false
   | _ => true
-
 def atCoin (z : AllCoins) (i : Index) := extract i.1 (fun k => z (i.1,k)) i.2
-
 def fill (z : AllCoins) (a : Index → Raw) : AllCoins :=
   fun j => replace j.1 (fun k => z (j.1,k)) (fun l => a ⟨j.1,l⟩) j.2
-
 theorem at_fill (z : AllCoins) (a : Index → Raw) (i : Index) :
     atCoin (fill z a) i = a i :=
   congrFun (extract_replace (fun k => z (i.1,k)) (fun l => a ⟨i.1,l⟩)) i.2
-
 theorem fill_at (z : AllCoins) : fill z (atCoin z) = z := by
   funext j
   exact congrFun (replace_extract j.1 (fun k => z (j.1,k))) j.2
-
 theorem fill_fill (z : AllCoins) (a c : Index → Raw) : fill (fill z a) c = fill z c := by
   funext j
   exact congrFun (replace_twice (fun k => z (j.1,k)) (fun i => a ⟨j.1,i⟩)
     (fun i => c ⟨j.1,i⟩)) j.2
-
 variable {b} (hb : wide b) (w : Plant)
 def inside (i : Index) : b.D := ⟨global w.vals i,hb w i⟩
-
 def take (v : CircuitVals) (z : AllCoins) (t : b.D → Raw) (q : b.D) :=
   match pick (global v) q.val with
   | some i => if shared i then atCoin z i else t q
   | none => t q
-
 def give (z : AllCoins) (t : b.D → Raw) : Index → Raw :=
   fun i => if shared i then t (inside hb w i) else atCoin z i
-
 theorem take_inside (z : AllCoins) (t : b.D → Raw) (i : Index) :
     take w.vals z t (inside hb w i) =
       if shared i then atCoin z i else t (inside hb w i) := by
   have he : pick (global w.vals) (inside hb w i).val = some i :=
     (pick_eq _).mpr rfl
   rw [take,he]
-
 theorem take_twice (z : AllCoins) (t : b.D → Raw) :
     take w.vals (fill z (give hb w z t)) (take w.vals z t) = t := by
   funext q
@@ -464,7 +395,6 @@ theorem take_twice (z : AllCoins) (t : b.D → Raw) :
     subst q
     rw [take_inside hb,take_inside hb,at_fill,give]
     split <;> rfl
-
 theorem give_twice (z : AllCoins) (t : b.D → Raw) :
     fill (fill z (give hb w z t))
       (give hb w (fill z (give hb w z t)) (take w.vals z t)) = z := by
@@ -473,22 +403,17 @@ theorem give_twice (z : AllCoins) (t : b.D → Raw) :
   congr 1; funext i
   rw [give,take_inside hb,at_fill,give]
   split <;> rfl
-
 def pad (x : Pool (Base b)) : Pool (Base b) :=
   let t := x.1.2.2.2.1
   let w := x.1.1
   ((w,x.1.2.1,x.1.2.2.1,take w.vals x.2 t,x.1.2.2.2.2),fill x.2 (give hb w x.2 t))
-
 theorem pad_twice : Function.Involutive (pad hb) := by
   intro x
   simp only [pad,take_twice hb,give_twice hb]
-
 /-- The uniform pool is obtained from the real experiment by exchanging
 unused lower answers, then placing first reads in physical cells. -/
 def exchange := ((pad_twice hb).toPerm.trans (fromStreams b)).symm
-
 def play (x : Pool (Base b)) := pool b (exchange hb) x
-
 theorem loads (x : Pool (Base b)) (p : PosN) (o : O p) :
     ∃ h, PkF.Menu.Reproduces (play hb x).w p h ∧
       Stock h (play hb x).w.vals p o.val (x.2 (slot p o)) := by
@@ -497,10 +422,8 @@ theorem loads (x : Pool (Base b)) (p : PosN) (o : O p) :
   have e : fromStreams b (pad hb y) = x := (exchange hb).symm_apply_apply x
   rw [e] at h
   exact h
-
 theorem pool_id (x : Pool (Base b)) :
     fromStreams b (pad hb (exchange hb x)) = x := (exchange hb).symm_apply_apply _
-
 theorem stock_entry (x : Pool (Base b)) (i : Index) :
     atCoin (fromStreams b x).2 i =
       let w := x.1.1
@@ -514,15 +437,12 @@ theorem stock_entry (x : Pool (Base b)) (i : Index) :
   by_cases hm : global x.1.1.vals ⟨p,l⟩ ∈ callsOf x.1.1.vals (x.1.1.sr (.fts p)) (.fts p)
   · rw [if_pos hm]; exact if_pos hm
   · rw [if_neg hm]; exact if_neg hm
-
 open S2795.Budgets (extend)
 open Realization (Inputs Safe Kept)
-
 theorem table (x : Pool (Base b)) (i : Index) :
     (input b x.1).H (global x.1.1.vals i) = x.1.2.2.2.1 (inside hb x.1.1 i) := by
   change (if h : global x.1.1.vals i ∈ b.D then x.1.2.2.2.1 ⟨_,h⟩ else 0) = _
   exact dif_pos (hb _ _)
-
 theorem cell (x : Pool (Base b)) (i : Index) (hi : shared i) :
     let a := play hb x
     let q := global a.w.vals i
@@ -536,7 +456,6 @@ theorem cell (x : Pool (Base b)) (i : Index) (hi : shared i) :
     simp only [pad,at_fill,give,if_pos hi]
   rw [hg]
   rfl
-
 theorem frozen (x : Pool (Base b)) :
     let a := play hb x
     a.w.vals = x.1.1.vals ∧ a.pm = x.1.2.1 ∧ a.raw = x.1.2.2.1 ∧
@@ -551,7 +470,6 @@ theorem frozen (x : Pool (Base b)) :
   have he := h (exchange hb x)
   rw [pool_id hb] at he
   exact he
-
 theorem spare (x : Pool (Base b)) (q : Query)
     (hn : ∀ i, global (play hb x).w.vals i = q → ¬ shared i) :
     (play hb x).H q = (input b x.1).H q := by
@@ -573,10 +491,8 @@ theorem spare (x : Pool (Base b)) (q : Query)
     · rfl
   rw [pool_id hb] at hx
   exact hx.symm
-
 open S2795.Wire (queryTag wireHMsg queryTag_wireHMsg)
 open S2769.SaltCore (hMsgFrameM queryTag_of_hMsgFrameM)
-
 theorem tag (v : CircuitVals) (i : Index) : queryTag (global v i) = 0 := by
   obtain ⟨p,i⟩ := i
   rcases i with ⟨o,b,s,x⟩ | ⟨o,k,s,x⟩ | ⟨o,b,a⟩ | ⟨o,k,s,x⟩ | ⟨o,k,a⟩ | ⟨o,k,n⟩
@@ -586,16 +502,13 @@ theorem tag (v : CircuitVals) (i : Index) : queryTag (global v i) = 0 := by
   · exact PkG.tag_guard (eGuard o k s x)
   · exact PkG.tag_node (qPair o k a)
   · exact PkG.tag_node ((tip o k n).node v)
-
 theorem digest (x : Pool (Base b)) (r : S2795.RVal) (m : Message) :
     (play hb x).H (wireHMsg r m) = (input b x.1).H (wireHMsg r m) := by
   refine spare hb x _ fun i he _ => ?_
   have h := tag (play hb x).w.vals i
   rw [he,queryTag_wireHMsg] at h
   exact absurd h (by decide)
-
 variable {a : Inputs} {s : DetSt} {ch : Check}
-
 /-- A closed call always leaves a witness with a subset of the
 current signed history, even if an earlier check suppressed the insert. -/
 theorem witness (hs : Kept s) {q : Query} (hq : queryTag q = 0)
@@ -613,7 +526,6 @@ theorem witness (hs : Kept s) {q : Query} (hq : queryTag q = 0)
     obtain ⟨c,hc,hq⟩ := h
     exact ⟨c,fun _ h => hs.choose_spec.2 c hc _ h,hq,fun g => hg ⟨c,hc,g⟩⟩
   · exact ⟨_,List.Subset.refl _,rfl,fun g => hg ⟨_,List.mem_cons_self,g⟩⟩
-
 theorem guard_reply (hs : Kept s) (g : GuardRead)
     (hn : Safe a.w ch (a.ask s g.q).2) :
     (a.ask s g.q).1 = (a.w.readAt (.fts g.pos) g.q).getD (a.H g.q) := by
@@ -636,7 +548,6 @@ theorem guard_reply (hs : Kept s) (g : GuardRead)
   unfold Inputs.ask J3.callT
   rw [h0]
   cases a.w.readAt (.fts g.pos) g.q <;> rfl
-
 theorem half_reply (hs : Kept s) (o : O p) (b : Fin 2) (u : Pair)
     (hn : Safe a.w ch (a.ask s (pair o b u).q).2) :
     (a.ask s (pair o b u).q).1 = (a.w.readAt (.fts p) (pair o b u).q).getD
@@ -666,7 +577,6 @@ theorem half_reply (hs : Kept s) (o : O p) (b : Fin 2) (u : Pair)
   unfold Inputs.ask J3.callT
   rw [h0]
   cases a.w.readAt d.t d.q <;> rfl
-
 theorem quarter_reply (hs : Kept s) (o : O p) (b : Qtr) (u : Pair)
     (hn : Safe a.w ch (a.ask s (qPair o b u).q).2) :
     (a.ask s (qPair o b u).q).1 = (a.w.readAt (.fts p) (qPair o b u).q).getD
@@ -696,7 +606,6 @@ theorem quarter_reply (hs : Kept s) (o : O p) (b : Qtr) (u : Pair)
   unfold Inputs.ask J3.callT
   rw [h0]
   cases a.w.readAt d.t d.q <;> rfl
-
 theorem shared_reply (x : Pool (Base b)) (i : Index) (hi : shared i)
     (hs : Kept s) (hn : Safe (play hb x).w ch
       ((play hb x).ask s (global (play hb x).w.vals i)).2) :
@@ -710,19 +619,15 @@ theorem shared_reply (x : Pool (Base b)) (i : Index) (hi : shared i)
   · exact guard_reply hs (eGuard o k s x') hn
   · exact quarter_reply hs o k a hn
   · cases hi
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open Realization (Bounds Base input hit Safe Kept)
 noncomputable section
-
 variable {A R T I K : Type} {x y : Pool A} {j : OwnerSlot}
   {e : Coin ≃ R × WorldAt T I} {l r : Side T I K}
-
 theorem away (h : view (atSlot j e) l r x = view (atSlot j e) l r y) :
     x.1 = y.1 ∧ ∀ i, i ≠ j → x.2 i = y.2 i := by
   have he : (takeSlot j x).1 = (takeSlot j y).1 :=
@@ -736,26 +641,21 @@ theorem away (h : view (atSlot j e) l r x = view (atSlot j e) l r y) :
   have hc := congrFun (congrArg Prod.snd he) ⟨f i,hn⟩
   change x.2 (f.symm (f i)) = y.2 (f.symm (f i)) at hc
   simpa only [Equiv.symm_apply_apply] using hc
-
 def localView (e : Coin ≃ R × WorldAt T I) (l r : Side T I K) (z : Coin) :=
   ((e z).1,l.peek (e z).2.2.1,r.peek (e z).2.2.2,
     fun i => (e z).2.1.1 (keys l r (e z).2.2 i))
-
 theorem here (h : view (atSlot j e) l r x = view (atSlot j e) l r y) :
     localView e l r (x.2 j) = localView e l r (y.2 j) := by
   have he := congrArg (fun z => (z.1.2,z.2)) h
   change localView e l r (takeSlot j x).2 = localView e l r (takeSlot j y).2 at he
   rw [takeSlot_read,takeSlot_read] at he
   exact he
-
 def QVisible (p q : QuarterCoins) (except : Pair → Prop) : Prop :=
   p.1 = q.1 ∧ p.2.2.1.1 = q.2.2.1.1 ∧ p.2.2.2.1 = q.2.2.2.1 ∧
   ∀ a, ¬ except a → p.2.1.1 a = q.2.1.1 a
-
 def visible (p q : HalfCoins) (mid : Pair → Prop) (low : Fin 2 → Pair → Prop) : Prop :=
   p.1 = q.1 ∧ (∀ a, ¬ mid a → p.2.1.1 a = q.2.1.1 a) ∧
     ∀ k, QVisible (select k p.2.2) (select k q.2.2) (low k)
-
 theorem q_visible (u : Bool) {p q : QuarterCoins}
     (h : (asQuarter u p).1 = (asQuarter u q).1)
     (ht : (asQuarter u p).2.1 = (asQuarter u q).2.1) (ex : Pair → Prop) :
@@ -770,7 +670,6 @@ theorem q_visible (u : Bool) {p q : QuarterCoins}
       fun a _ => congrFun e a⟩
   · exact ⟨he,congrArg (fun z => z.1.1) ht,congrArg (fun z => z.2.1) ht,
       fun a _ => congrFun e a⟩
-
 theorem side_visible (u : Direction) {p q : HalfCoins}
     (h : (asSide u p).1 = (asSide u q).1)
     (ht : (asSide u p).2.1 = (asSide u q).2.1)
@@ -786,25 +685,20 @@ theorem side_visible (u : Direction) {p q : HalfCoins}
   · exact q_visible false (congrArg (fun z => z.2.2) h) (congrArg (fun z => z.1.1) ht) _
   · exact q_visible false (congrArg (fun z => z.2.2) h) (congrArg (fun z => z.1.1) ht) _
   · exact q_visible t (congrArg (fun z => z.2.1) h) (congrArg (fun z => z.2.1) ht) _
-
 theorem eq_visible {p q : HalfCoins} (e : p = q) (m : Pair → Prop) (l : Fin 2 → Pair → Prop) :
     visible p q m l := by
   subst q
   exact ⟨rfl,fun _ _ => rfl,fun _ => ⟨rfl,rfl,rfl,fun _ _ => rfl⟩⟩
-
 def Observed (x y : Pool A) (u v : Query → Prop) :=
   ∀ (i : Index), shared i → ∀ w, ¬ u (global w i) → ¬ v (global w i) →
     atCoin x.2 i = atCoin y.2 i
-
 theorem pair_wire {p : PosN} (o : O p) (b : Fin 2) (a : Pair) (w : CircuitVals) :
     global w ⟨p,.inr (.inr (.inl (o,b,a)))⟩ = Realization.address (slot p o) 1 b.val a :=
   PairSite.node_wire ⟨p,o,1,b⟩ a
-
 theorem qPair_wire {p : PosN} (o : O p) (b : Qtr) (a : Pair) (w : CircuitVals) :
     global w ⟨p,.inr (.inr (.inr (.inr (.inl (o,b,a)))))⟩ =
       Realization.address (slot p o) 2 (ix b).val a :=
   PairSite.node_wire ⟨p,o,2,ix b⟩ a
-
 theorem observed {u v : Query → Prop}
     (h : ∀ i, i ≠ j → x.2 i = y.2 i)
     (h0 : ∀ b, visible (select b (x.2 j).2) (select b (y.2 j).2)
@@ -847,7 +741,6 @@ theorem observed {u v : Query → Prop}
       exact ((h0 b).2.2 k).2.2.2 a (not_or.mpr ⟨hu,hv⟩)
     · rw [h _ hj]
   · cases hi
-
 theorem upper {u : Direction × Direction}
     (h : view (atSlot j (asRoot u)) (half u.1) (half u.2) x =
       view (atSlot j (asRoot u)) (half u.1) (half u.2) y) :
@@ -859,12 +752,10 @@ theorem upper {u : Direction × Direction}
   fin_cases b
   · exact side_visible u.1 (congrArg (fun z => z.1.1) he) (congrArg (fun z => z.2.1.1) he) _ _
   · exact side_visible u.2 (congrArg (fun z => z.1.2) he) (congrArg (fun z => z.2.2.1.1) he) _ _
-
 theorem other_half {b i : Fin 2} {x y : Coin}
     (hne : b ≠ i) (h : (pluck i x).1.2.2.1 = (pluck i y).1.2.2.1) :
     select b x.2 = select b y.2 := by
   fin_cases b <;> fin_cases i <;> first | exact (hne rfl).elim | exact h
-
 theorem lower {k : Fin 2 × Direction}
     (h : view (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) x =
       view (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) y) :
@@ -890,10 +781,8 @@ theorem lower {k : Fin 2 × Direction}
       | exact q_visible u.1 (congrArg (fun z => z.1.2.2.1) he) (congrArg (fun z => z.2.1.1) he) _
       | exact q_visible u.2 (congrArg (fun z => z.1.2.2.2) he) (congrArg (fun z => z.2.2.1.1) he) _
   · exact eq_visible (other_half hb (congrArg (fun z => z.1.2.1.2.1) he)) _ _
-
 def group (k : Fin 4) : Fin 2 := ⟨k.val/2,by omega⟩
 def subGroup (k : Fin 4) : Fin 2 := ⟨k.val%2,by omega⟩
-
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 600000 in
 theorem bottom {k : Fin 4}
@@ -934,16 +823,12 @@ theorem bottom {k : Fin 4}
     · exact ⟨congrArg (fun z => z.1.2.2.2.2) he,congrArg (fun z => z.2.1.1) he,
           congrArg (fun z => z.2.2.1.1) he,hu⟩
   · exact eq_visible (other_half hb (congrArg (fun z => z.1.2.1.2.1) he)) _ _
-
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
-
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {a c : Check} {u v : Query → Prop}
-
 section
 variable {x y : Pool (Base b)}
-
 structure Same (hb : wide b) (x y : Pool (Base b)) : Prop where
   env : x.1 = y.1
   vals : (play hb x).w.vals = (play hb y).w.vals
@@ -951,25 +836,21 @@ structure Same (hb : wide b) (x y : Pool (Base b)) : Prop where
   av : (play hb x).w.av = (play hb y).w.av
   rt : (play hb x).w.rt = (play hb y).w.rt
   top : (play hb x).w.sr topTree = (play hb y).w.sr topTree
-
 theorem same (hb : wide b) (h : x.1 = y.1) : Same hb x y := by
   obtain ⟨hx,_,_,_,ha,hr,ht⟩ := frozen hb x
   obtain ⟨hy,_,_,_,he,hu,hs⟩ := frozen hb y
   rw [h] at hx ha hr ht
   have H := fun l tr => (ht l tr).trans (hs l tr).symm
   exact ⟨h,hx.trans hy.symm,H,ha.trans he.symm,hr.trans hu.symm,H _ _⟩
-
 theorem Same.pk (h : Same hb x y) : (play hb x).w.pk = (play hb y).w.pk := by
   unfold Plant.pk rootPair
   rw [h.vals,h.top,h.rt]
-
 theorem Same.sig (h : Same hb x y) (hw : (play hb x).words = (play hb y).words)
     {g : PairedVerify.Item} (hg : ftsOut (play hb x).w g = ftsOut (play hb y).w g) (r) :
     sigOf (play hb x).w (play hb x).words r g = sigOf (play hb y).w (play hb y).words r g := by
   unfold sigOf
   rw [hw,hg]
   simp only [layerOut,h.vals,h.ht]
-
 theorem Same.signing (h : Same hb x y) (hw : (play hb x).words = (play hb y).words)
     (hg : ∀ g ∈ a.1, g ∈ c.1 → ftsOut (play hb x).w g = ftsOut (play hb y).w g) :
     Realization.Signing (play hb x) (play hb y) a c where
@@ -981,7 +862,6 @@ theorem Same.signing (h : Same hb x y) (hw : (play hb x).words = (play hb y).wor
     rw [he]; unfold l3CarryOf; rw [h.vals,h.top]
   digest := by intro r m; rw [digest,digest,h.env]
   shown _ hx hy := h.sig hw (hg _ hx hy)
-
 /-- Search claims still needed after the physical exchange. The oracle
 claim excludes steps in the two products and all shared lower wires. -/
 structure Search (hb : wide b) (x y : Pool (Base b)) (a c : Check) (u v : Query → Prop) : Prop where
@@ -992,7 +872,6 @@ structure Search (hb : wide b) (x y : Pool (Base b)) (a c : Check) (u v : Query 
     ∀ sw, sw = signedWords (play hb x).words.words sd →
       openAns (play hb x).w (play hb x).raw sd sw q =
         openAns (play hb y).w (play hb y).raw sd sw q
-
 theorem concord (h : x.1 = y.1) (ho : Observed x y u v)
     (hr : Search hb x y a c u v) : Realization.Concord (play hb x) (play hb y) a c u v := by
   have he := same hb h
@@ -1021,14 +900,11 @@ theorem concord (h : x.1 = y.1) (ho : Observed x y u v)
       unfold Realization.Inputs.words at he
       rw [he]; split <;> rfl
   · exact fun _ _ _ e _ _ hs ht => (he.signing hr.words hr.fts).step e _ hs ht
-
 end
-
 def replay (hb : wide b) (e : Pool (Base b) ≃ R × WorldAt T I) (l r : Side T I K)
     (wire : Pair → Query) (priv : Check → Prop) :=
   ∀ x y, view e l r x = view e l r y →
     ∀ a c, priv a → priv c → Search hb x y a c (hit e l r wire x) (hit e l r wire y)
-
 structure Replay (hb : wide b) : Prop where
   root : ∀ j u, replay hb (atSlot j (asRoot u)) (half u.1) (half u.2)
     (Realization.address j 0 0) (Realization.HiddenRoot j u)
@@ -1036,16 +912,13 @@ structure Replay (hb : wide b) : Prop where
     (Realization.address j 1 k.1.val) (Realization.HiddenHalf j k)
   quarter : ∀ j k, replay hb (atSlot j (asQuarterSite k)) eighth eighth
     (Realization.address j 2 k.val) (Realization.HiddenQuarter j k)
-
 theorem physical (h : Replay hb) : Realization.Physical (play hb) where
   load := loads hb
   root j u _ _ hv a c ha hc := concord (away hv).1 (upper hv) (h.root j u _ _ hv a c ha hc)
   lower j k _ _ hv a c ha hc := concord (away hv).1 (lower hv) (h.half j k _ _ hv a c ha hc)
   bottom j k _ _ hv a c ha hc := concord (away hv).1 (bottom hv) (h.quarter j k _ _ hv a c ha hc)
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
-
 /-! A public losing pair can occur before an unpublished upper input.
 Account for a trace with such a probe in the Cartesian event once. -/
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
@@ -1059,13 +932,10 @@ open scoped ENNReal
 noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
-
 section
 variable {A : Type} {t : Trace (Pool A)} {Q : ℕ}
-
 def Miss (t : Trace (Pool A)) (Q : ℕ) (w : Pool A) :=
   ¬ Global (roots t Q) (halves t Q) (quarters t Q) Q w
-
 /-- At every unsigned position, even off the successful search, every
 earlier external probe misses the entire root menu on this event. -/
 theorem no_root (hm : Matches t Q) {w : Pool A} (h : Miss t Q w)
@@ -1086,60 +956,46 @@ theorem no_root (hm : Matches t Q) {w : Pool A} (h : Miss t Q w)
   refine ⟨⟨sideIndex l a,?_⟩,⟨sideIndex r b,?_⟩⟩
   · exact (congrArg node (side_input l (w.2 j).2.1 a)).trans ha
   · exact (congrArg node (side_input r (w.2 j).2.2 b)).trans hb
-
 end
-
 namespace Upper
 variable {adv : Adversary Sizes69} {Q : ℕ} (b : Bounds adv Q)
-
 abbrev Other := {t : STree // t ≠ .fts 0} → Stream
 abbrev Part := SecretKey × PkACD.StartTab × PkACD.SiteTab × RootTab × Other
-
 def streams (p : PosN) : SrchTab ≃ Stream × Other :=
   (Equiv.arrowCongr (Equiv.swap (STree.fts p) (.fts 0)) (Equiv.refl Stream)).trans
     (Equiv.funSplitAt (STree.fts 0) Stream)
-
 theorem streams_at (p : PosN) (s : SrchTab) : (streams p s).1 = s (.fts p) := by
   simp [streams,Equiv.funSplitAt,Equiv.piSplitAt]
-
 def divide (p : PosN) : Plant ≃ Part × Stream where
   toFun w := ((w.key,(w.draws,w.co),w.av,w.rt,(streams p w.sr).2),(streams p w.sr).1)
   invFun y := ⟨y.1.1,y.1.2.1.1,y.1.2.1.2,y.1.2.2.1,
     (streams p).symm (y.2,y.1.2.2.2.2),y.1.2.2.2.1⟩
   left_inv w := by simp
   right_inv y := by simp
-
 abbrev Aux := Part × MsgTab × CtrTab × (b.D → Raw) × b.tape.Ω
 abbrev K := Pool (Aux b)
-
 def split (p : PosN) : Pool (Base b) ≃ K b × Stream where
   toFun x := ((((divide p x.1.1).1,x.1.2),x.2),(divide p x.1.1).2)
   invFun y := (((divide p).symm (y.1.1.1,y.2),y.1.1.2),y.1.2)
   left_inv x := by simp
   right_inv y := by simp
-
 theorem stream_at (p : PosN) (x : Pool (Base b)) :
     (split b p x).2 = x.1.1.sr (.fts p) := streams_at p _
-
 theorem finiteK : Finite (K b) := by
   let : Finite (K b × Stream) := Finite.of_injective _ (split b 0).symm.injective
   exact Finite.of_injective (fun k : K b => (k,((fun _ => 0) : Stream)))
     (fun _ _ h => congrArg Prod.fst h)
-
 variable {b} (hb : wide b)
 abbrev log := trace adv Q (play hb)
-
 def alive (p : PosN) (x : Pool (Base b)) :=
   let w := (play hb x).w
   (pairA w.vals (w.sr (.fts p)) (.fts p)).isSome
-
 def target (q : Query) : Pair :=
   match nodeFrame q with
   | some d => (d.a,d.b)
   | none => match wotsFrame q with
     | some (_,_,a,b) => (a,b)
     | none => (0,0)
-
 /-- Only compare two executions when the corresponding unpublished
 position has not been signed and no earlier product probe was made. -/
 def Candidate (p : PosN) (x : Pool (Base b)) (i : Fin Q) (q : Query) :=
@@ -1149,18 +1005,14 @@ def Candidate (p : PosN) (x : Pool (Base b)) (i : Fin Q) (q : Query) :=
     q ∈ callsOf (play hb x).w.vals ((play hb x).w.sr (.fts p)) (.fts p) ∧
     ((∃ d : NodeCall, nodeFrame q = some d ∧ d.t = .fts p ∧ 4 ≤ d.k) ∨
       ∃ f n a b, wotsFrame q = some (f,n,a,b) ∧ f.sub = .fts p)
-
 def sameBit (p : PosN) (x y : Pool (Base b)) :=
   (split b p x).1 = (split b p y).1 ∧ alive hb p x = alive hb p y
-
 def predict (p : PosN) (k : K b) (z : Bool) (i : Fin Q) : Pair :=
   Classical.epsilon fun u => ∃ x q, Candidate hb p x i q ∧
     (split b p x).1 = k ∧ alive hb p x = z ∧ u = target q
-
 end Upper
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1172,19 +1024,15 @@ open S2795.Scheme (evalWithAnswerFn_hQuery)
 open S2795.Wire (queryTag)
 open ShrincsGolfCandidate.Match (disc mem_disc)
 noncomputable section
-
 def High (q : Query) :=
   (∀ c : NodeCall, c.Ok → q = c.q → 4 ≤ c.k) ∧ (∀ g : GuardRead, q ≠ g.q)
-
 def Source (h : Hash) (q : Query) := ∃ d e : NodeCall, d.Ok ∧ e.Ok ∧
   3 ≤ d.k ∧ 3 ≤ e.k ∧ d.q ≠ e.q ∧
     (merkleNodeOf (h d.q),merkleNodeOf (h e.q)) = target q
-
 variable {v : CircuitVals} {p : PosN} {q : Query} {h : Hash}
 local notation "T" => STree.fts p
 local notation "C" => ctx v p
 local notation "K0" => (posULog p.val + 3)
-
 theorem no_chain (hq : High q) :
     ∀ n o d i s x, o < posU p.val → d < 3 → i < 2^(d+1) → s+n ≤ cap 0 d →
       q ∉ asked h (ftsChainM p.val 0 o d i s n x)
@@ -1193,7 +1041,6 @@ theorem no_chain (hq : High q) :
     let g : GuardRead := ⟨p,⟨o,ho⟩,⟨d,hd⟩,⟨i,hi⟩,⟨s,by change s < cap 0 d; omega⟩,x⟩
     rw [ftsChainM,asked_bind,asked_hQuery,List.mem_append,List.mem_singleton]
     exact not_or.mpr ⟨hq.2 g,no_chain hq n o d i (s+1) _ ho hd hi (by omega)⟩
-
 theorem entry (hq : High q) {k i : ℕ} (hi : i < 2^(K0-k)) {r : Query}
     (hm : q ∈ entryLog h C k i r) : q = r := by
   rw [entryLog,List.mem_append,List.mem_singleton,(below_ctx ..).finish] at hm
@@ -1218,7 +1065,6 @@ theorem entry (hq : High q) {k i : ℕ} (hi : i < 2^(K0-k)) {r : Query}
     exact no_chain hq _ _ _ _ _ _ (Nat.div_lt_of_lt_mul hi) (by decide)
       (Nat.mod_lt i (by decide : 0 < 2)) (by omega)
   | _+3 => exact List.not_mem_nil
-
 theorem output {t : Tr} {k i : ℕ} {a : Node} (ht : All FShape t k i)
     (hk : k < K0) (hi : i < 2^(K0-k)) (hk' : 3 ≤ k) (hm : a ∈ E h C t k i) :
     ∃ d : NodeCall, d.Ok ∧ d.i = i ∧ d.k = k ∧ merkleNodeOf (h d.q) = a := by
@@ -1232,7 +1078,6 @@ theorem output {t : Tr} {k i : ℕ} {a : Node} (ht : All FShape t k i)
     obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hk'
     rw [Nat.add_comm 3 k]
     rfl
-
 theorem siblings {k i : ℕ} {t u : Tr} {l r : Node}
     (ht : All FShape t (k-1) (2*i)) (hu : All FShape u (k-1) (2*i+1))
     (hk : k ≤ K0) (hi : i < 2^(K0-k)) (hk' : 4 ≤ k)
@@ -1247,7 +1092,6 @@ theorem siblings {k i : ℕ} {t u : Tr} {l r : Node}
   intro eq
   have h := congrArg NodeCall.i (PkACD.nodeCall_inj hd he' eq)
   omega
-
 theorem source_log (hq : High q) :
     ∀ {t : Tr} {k i : ℕ} {s : St}, All FShape t k i → k < K0 → i < 2^(K0-k) →
       Pre h C t k i s → q ∈ (lt s).log h C k i → Source h q
@@ -1283,7 +1127,6 @@ theorem source_log (hq : High q) :
         (List.mem_of_mem_take hr) (by rw [target,hh,PkG.nodeFrame_q hd])
     · exact source_log hq ht.2.1 (by omega) (by omega) hs.2.1 hm
     · exact source_log hq ht.2.2 (by omega) hi' hs.2.2 hm
-
 theorem sub_log (hq : High q) {t u : Tr} {l r : St}
     (ht : All FShape t (K0-1) 0) (hu : All FShape u (K0-1) 1)
     (hl : Pre h C t (K0-1) 0 l) (hr : Pre h C u (K0-1) 1 r)
@@ -1292,7 +1135,6 @@ theorem sub_log (hq : High q) {t u : Tr} {l r : St}
   rcases List.mem_append.mp hm with hm | hm
   · exact source_log hq ht (by omega) (by rw [he];decide) hl hm
   · exact source_log hq hu (by omega) (by rw [he];decide) hr hm
-
 theorem decoded_msg (x y : Node) :
     target ((C).ask K0 0 0 x y) = (x,y) := by
   have hh := Unsent4.ask_root (ftsLeaf p) (ctxOf v T) 0 0 x y
@@ -1301,7 +1143,6 @@ theorem decoded_msg (x y : Node) :
   change target ((C).ask (T).height 0 0 x y) = _
   rw [show (C).ask (T).height 0 0 x y = _ from hh,target,hn,msgQ,
     PkG.wotsFrame_wotsQuery _ (by decide)]
-
 theorem retry (hq : High q) {b : Nat} {t u : Tr}
     (ht : All FShape t (K0-1) 0) (hu : All FShape u (K0-1) 1) (A : Judge) :
     ∀ (n j m s : Nat) (H : Half), Flt h C b t u K0 0 m s H →
@@ -1350,7 +1191,6 @@ theorem retry (hq : High q) {b : Nat} {t u : Tr}
     · dsimp only at he hm
       subst ps
       cases hm
-
 theorem source (hq : High q) (hm : q ∈ asked h (treeProg v T)) : Source h q := by
   have eq : treeProg v T =
       fullU C (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
@@ -1368,7 +1208,6 @@ theorem source (hq : High q) (hm : q ∈ asked h (treeProg v T)) : Source h q :=
     obtain ⟨_,_,_,_,i0⟩ := i0
     rw [e0] at i0
     exact retry hq hs.2.1 hs.2.2 _ n _ 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) hm
-
 theorem separate (d : NodeCall) (hd : d.Ok) (hk : 3 ≤ d.k) :
     pick (wires v p) d.q = none := by
   refine Option.eq_none_iff_forall_ne_some.mpr fun i h => ?_
@@ -1393,13 +1232,10 @@ theorem separate (d : NodeCall) (hd : d.Ok) (hk : 3 ≤ d.k) :
   · have hh : 0 = d.k :=
       congrArg NodeCall.k (PkACD.nodeCall_inj ((tip o k n).ok v) hd he)
     omega
-
 open PkF.HT.Trace (TwoIn avoid mem_tape)
-
 def masked (v : CircuitVals) (p : PosN) (f : Stream) (z : Raw) : Hash :=
   fun q => (fixedLeaf v q).getD
     (if q ∈ callsOf v f (.fts p) then stream f ((callsOf v f (.fts p)).idxOf q) else z)
-
 theorem masked_log (f : Stream) (z : Raw) :
     asked (masked v p f z) (treeProg v T) = (treeRun v f T).tape := by
   refine (Memo.replay (fixedLeaf v) (stream f) (treeProg v T) [] (masked v p f z) ?_ ?_).2
@@ -1409,7 +1245,6 @@ theorem masked_log (f : Stream) (z : Raw) :
     change (callsOf v f T)[i]? = some q at h
     obtain ⟨hm,he⟩ := index _ (Memo.callsOf_once v f T) h
     simp only [masked,Memo.callsOf_fresh hm,Option.getD_none,if_pos hm,he]
-
 theorem actual (f : Stream) {z : Raw} (d : NodeCall) (hd : d.Ok)
     {a : Node} (hx : merkleNodeOf z ≠ a)
     (he : merkleNodeOf (masked v p f z d.q) = a) :
@@ -1417,17 +1252,14 @@ theorem actual (f : Stream) {z : Raw} (d : NodeCall) (hd : d.Ok)
   by_contra hn
   simp only [masked,fixedLeaf,PkG.frame_node hd,Option.getD_none,if_neg hn] at he
   exact hx he
-
 theorem upper_read (f : Stream) (z : Raw) (c : Bank) (d : NodeCall)
     (hd : d.Ok) (hk : 3 ≤ d.k) (hm : d.q ∈ callsOf v f T) :
     masked v p f z d.q = stream ((shuffle v p (f,c)).1) ((callsOf v f T).idxOf d.q) := by
   rw [masked,Memo.callsOf_fresh hm,Option.getD_none,if_pos hm,
     at_key (wires v p) v T (f,extract p c) (List.getElem?_idxOf hm),separate d hd hk]
   rfl
-
 open Realization (Bounds Base)
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
-
 theorem high {x : Pool (Base b)} {i} (hc : Candidate hb p x i q) : High q := by
   obtain ⟨_,_,ch,_,_,_,_,hm,hd⟩ := hc
   rcases hd with ⟨d,hd,_,hk⟩ | ⟨f,n,a,b,hf,hs⟩
@@ -1442,16 +1274,13 @@ theorem high {x : Pool (Base b)} {i} (hc : Candidate hb p x i q) : High q := by
     have ht : queryTag q ≠ 0 := by rw [e,Unsent4.msg_tag]; decide
     exact ⟨fun d _ hd => (ht ((congrArg queryTag hd).trans (PkG.tag_node d))).elim,
       fun g hg => ht ((congrArg queryTag hg).trans (PkG.tag_guard g))⟩
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
-
 /-! Only the first reads of node addresses can supply either input.
 The search makes at most 2^16 of these, even on failure. Partition the
 residual stream online by the kind of address, preserving its uniform law.
 This saves 2^10 for a pair of indices. Paying for both success bits at
 each of 2^37 positions therefore costs at most 2^28 times the old mass. -/
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1467,19 +1296,15 @@ open scoped ENNReal
 noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
-
 namespace Pack
 variable {v : CircuitVals} {p : PosN} {q : Query} {h : Hash}
 local notation "T" => STree.fts p
 local notation "C" => ctx v p
 local notation "K0" => (posULog p.val + 3)
-
 def nodeKey (q : Query) := (nodeFrame q).isSome
 def count (ks : List Query) := (ks.filter nodeKey).length
-
 theorem append (ks ls : List Query) : count (ks ++ ls) = count ks + count ls := by
   simp [count]
-
 theorem chain (o d i s n : ℕ) (x : Node) (ho : o < posU p.val)
     (hd : d < 3) (hi : i < 2^(d+1)) (hs : s+n ≤ cap 0 d) :
     count (asked h (ftsChainM p.val 0 o d i s n x)) = 0 := by
@@ -1490,7 +1315,6 @@ theorem chain (o d i s n : ℕ) (x : Node) (ho : o < posU p.val)
     rw [ftsChainM,asked_bind,asked_hQuery,append,ih _ _ (by omega)]
     change count [g.q] + 0 = 0
     simp [count,nodeKey,(PkG.guard_apart g).1]
-
 theorem finish {k i : ℕ} (hi : i < 2^(K0-k)) (r : Query) :
     count (asked h ((C).finish k i (h r))) = 0 := by
   rw [(below_ctx ..).finish]
@@ -1514,7 +1338,6 @@ theorem finish {k i : ℕ} (hi : i < 2^(K0-k)) (r : Query) :
     exact chain _ _ _ _ _ _ (Nat.div_lt_of_lt_mul hi) (by decide)
       (Nat.mod_lt i (by decide : 0 < 2)) (by omega)
   | _+3 => rfl
-
 theorem entries {α : Type} {k i : ℕ} (hi : i < 2^(K0-k)) (f : α → Query) (xs : List α) :
     count (xs.flatMap fun x => entryLog h C k i (f x)) ≤ xs.length := by
   induction xs with
@@ -1523,7 +1346,6 @@ theorem entries {α : Type} {k i : ℕ} (hi : i < 2^(K0-k)) (f : α → Query) (
     rw [List.flatMap_cons,append,entryLog,append,finish hi,List.length_cons]
     have : count [f x] ≤ 1 := List.length_filter_le _ _
     omega
-
 theorem pre : ∀ {t k i s}, All FShape t k i → k ≤ K0 → i < 2^(K0-k) → Pre h C t k i s →
     count ((lt s).log h C k i) ≤ t.lazyAt (fun _ => 1) k
   | .tip r, k, i, .tip seen, _, _, hi, e => by
@@ -1541,17 +1363,14 @@ theorem pre : ∀ {t k i s}, All FShape t k i → k ≤ K0 → i < 2^(K0-k) → 
     exact (min_le_left ..).trans hm
   | .tip _, _, _, .join .., _, _, _, e => e.elim
   | .join .., _, _, .tip _, _, _, _, e => e.elim
-
 def spent (H : Half) :=
   count ((lt H.l).log h C (K0-1) 0 ++ (lt H.r).log h C (K0-1) 1)
-
 theorem spent_le {l r : Tr} (hl : All FShape l (K0-1) 0) (hr : All FShape r (K0-1) 1)
     (H : Half) (el : Pre h C l (K0-1) 0 H.l) (er : Pre h C r (K0-1) 1 H.r) :
     spent (h := h) (v := v) (p := p) H ≤ l.lazyAt (fun _ => 1) (K0-1) + r.lazyAt (fun _ => 1) (K0-1) := by
   have hc : 2^(K0-(K0-1)) = 2 := by rw [show K0-(K0-1) = 1 by omega]; rfl
   rw [spent,append]
   exact add_le_add (pre hl (by omega) (by omega) el) (pre hr (by omega) (by omega) er)
-
 theorem offer (a b : Node) : count [(C).ask K0 0 0 a b] = 0 := by
   have he : (C).ask K0 0 0 a b = msgQ (ftsLeaf p) a b := by
     simp only [ctx,ctxU,upCtx,ftsLeaf_sub,STree.height,if_true]; rfl
@@ -1559,7 +1378,6 @@ theorem offer (a b : Node) : count [(C).ask K0 0 0 a b] = 0 := by
   have hn := (PkG.no_circuit (q := msgQ (ftsLeaf p) a b)
     (by rw [Unsent4.msg_tag]; decide)).2.1
   simp [count,nodeKey,hn]
-
 theorem limit {b : Nat} {t u : Tr}
     (ht : All FShape t (K0-1) 0) (hu : All FShape u (K0-1) 1) (A : Judge) :
     ∀ (n j m s : Nat) (H : Half), Flt h C b t u K0 0 m s H →
@@ -1604,7 +1422,6 @@ theorem limit {b : Nat} {t u : Tr}
       dsimp only [restU]
       rw [asked_pure,show count [] = 0 from rfl,zero_add]
       exact spent_le ht hu ⟨l,r,xs,ys,[]⟩ gl gr
-
 theorem tape (h : Hash) :
     count (asked h (treeProg v T)) ≤ 75000 := by
   have eq : treeProg v T =
@@ -1630,7 +1447,6 @@ theorem tape (h : Hash) :
     rw [e0] at i0
     exact (Nat.le_add_right _ _).trans ((limit hs.2.1 hs.2.2 _ n SKIP_K 0 0 _ i0
       (fun _ h => absurd h (Nat.not_lt_zero _))).trans hn)
-
 theorem sizes (f : Stream) :
     count (callsOf v f T) ≤ 75000 ∧ (callsOf v f T).length ≤ 1500000 := by
   have hm := Memo.realizes (fixedLeaf v) (stream f) (treeProg v T)
@@ -1652,11 +1468,9 @@ theorem sizes (f : Stream) :
     have hh := Memo.fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK w.l.val) w.l.val 0)
       _ hc hw w.sub.shape w.sub.height
     exact hh.1.trans (hh.2.trans (PkF.HT.enough _))
-
 /-- The destination of a first read depends only on the prefix up to that read. -/
 def dest (ks : List Query) (q : Query) : ℕ :=
   if nodeKey q then (ks.filter nodeKey).idxOf q else 75000 + ks.idxOf q
-
 theorem prefix_dest {ks ls : List Query} (h : ks <+: ls) (hm : q ∈ ks) :
     dest ls q = dest ks q := by
   obtain ⟨l,rfl⟩ := h
@@ -1665,18 +1479,15 @@ theorem prefix_dest {ks ls : List Query} (h : ks <+: ls) (hm : q ∈ ks) :
   · rename_i h
     rw [List.filter_append,List.idxOf_append_of_mem (List.mem_filter.mpr ⟨hm,h⟩)]
   · rw [List.idxOf_append_of_mem hm]
-
 theorem key_lt {ks : List Query} (hs : count ks ≤ 75000) (hm : q ∈ ks) (hq : nodeKey q) :
     dest ks q < 75000 := by
   rw [dest,if_pos hq]
   exact (List.idxOf_lt_length_iff.mpr (List.mem_filter.mpr ⟨hm,hq⟩)).trans_le hs
-
 theorem diff {ks : List Query} {r : Query} (hm : q ∈ ks) (hn : r ∈ ks)
     (he : ks.idxOf q = ks.idxOf r) : q = r := by
   have hh := List.getElem?_idxOf hm
   rw [he,List.getElem?_idxOf hn] at hh
   exact Option.some.inj hh.symm
-
 theorem relocation (ks : List Query) (hs : count ks ≤ 75000) (hl : ks.length ≤ 1500000) :
     ∃ e : Equiv.Perm TimeN, ∀ q ∈ ks, (e ⟨ks.idxOf q % TIMES,Nat.mod_lt _ (by decide)⟩).val = dest ks q := by
   let I := {q // q ∈ ks}
@@ -1706,13 +1517,10 @@ theorem relocation (ks : List Query) (hs : count ks ≤ 75000) (hl : ks.length �
   refine ⟨e,fun q hq => ?_⟩
   have hh := congrArg Fin.val (he ⟨q,hq⟩)
   simpa only [Nat.mod_eq_of_lt (f ⟨q,hq⟩).isLt,f,g] using hh
-
 def order (ks : List Query) : Equiv.Perm TimeN :=
   if h : count ks ≤ 75000 ∧ ks.length ≤ 1500000 then (relocation ks h.1 h.2).choose
   else Equiv.refl _
-
 def pack (ks : List Query) (f : Stream) : Stream := f ∘ (order ks).symm
-
 theorem placed_at {ks : List Query} (hs : count ks ≤ 75000 ∧ ks.length ≤ 1500000)
     (hm : q ∈ ks) (f : Stream) : stream (pack ks f) (dest ks q) = stream f (ks.idxOf q) := by
   have he : (order ks ⟨ks.idxOf q % TIMES,Nat.mod_lt _ (by decide)⟩).val = dest ks q := by
@@ -1721,7 +1529,6 @@ theorem placed_at {ks : List Query} (hs : count ks ≤ 75000 ∧ ks.length ≤ 1
   rw [← he,stream,pack]
   simp only [Nat.mod_eq_of_lt (Fin.isLt _),Fin.eta,Function.comp_apply,Equiv.symm_apply_apply]
   rfl
-
 theorem memo_prefix (C0 : Memo.Fixed) (s z : ℕ → Raw) {α : Type}
     (P : OracleComp HashSpec α) :
     ∀ ks, (∀ ls q, ls <+: (Memo.run C0 s P ks).keys → ls <+: (Memo.run C0 z P ks).keys →
@@ -1747,10 +1554,8 @@ theorem memo_prefix (C0 : Memo.Fixed) (s z : ℕ → Raw) {α : Type}
         exact hh
     rw [e] at h ⊢
     rw [ih _ _ h]
-
 def logs (v : CircuitVals) (p : PosN) (y : Bundle) :=
   callsOf v ((shuffle v p).symm y).1 (.fts p)
-
 theorem encoded (x : Bundle) {ls : List Query} (hl : ls <+: callsOf v x.1 T) (hq : q ∈ ls) :
     stream x.1 (ls.idxOf q) =
       ((pick (wires v p) q).map (extract p (shuffle v p x).2)).getD
@@ -1764,7 +1569,6 @@ theorem encoded (x : Bundle) {ls : List Query} (hl : ls <+: callsOf v x.1 T) (hq
     obtain ⟨l,e⟩ := hl
     rw [← e,List.idxOf_append_of_mem hq]
   rw [← hi]; exact he
-
 theorem same_logs (x y : Bundle)
     (hc : (shuffle v p x).2 = (shuffle v p y).2)
     (hf : pack (callsOf v x.1 T) (shuffle v p x).1 =
@@ -1772,10 +1576,8 @@ theorem same_logs (x y : Bundle)
     callsOf v x.1 T = callsOf v y.1 T := by
   refine congrArg Memo.Run.keys (memo_prefix _ _ _ _ _ fun ls q hx hy hm => ?_)
   rw [encoded x hx hm,encoded y hy hm,hc,hf]
-
 def compact (v : CircuitVals) (p : PosN) (c : Bank) (f : Stream) :=
   pack (logs v p (f,c)) f
-
 theorem compact_inj (v : CircuitVals) (p : PosN) (c : Bank) :
     Function.Injective (compact v p c) := by
   intro f g h
@@ -1786,14 +1588,11 @@ theorem compact_inj (v : CircuitVals) (p : PosN) (c : Bank) :
   unfold compact at h
   rw [he] at h
   exact (order _).symm.surjective.injective_comp_right h
-
 def perm (v : CircuitVals) (p : PosN) (c : Bank) : Equiv.Perm Stream :=
   Equiv.ofBijective _ ⟨compact_inj v p c,Finite.injective_iff_surjective.mp (compact_inj v p c)⟩
-
 def Short (f : Stream) (a : Pair) :=
   ∃ i j : Fin 75000, i ≠ j ∧ merkleNodeOf (f (i.castLE (by decide))) = a.1 ∧
     merkleNodeOf (f (j.castLE (by decide))) = a.2
-
 theorem packed_read (f : Stream) (z : Raw) (c : Bank) (d : NodeCall)
     (hd : d.Ok) (hk : 3 ≤ d.k) (hm : d.q ∈ callsOf v f T) :
     dest (callsOf v f T) d.q < 75000 ∧
@@ -1801,7 +1600,6 @@ theorem packed_read (f : Stream) (z : Raw) (c : Bank) (d : NodeCall)
       merkleNodeOf (masked v p f z d.q) := by
   refine ⟨key_lt (sizes _).1 hm (by rw [nodeKey,PkG.nodeFrame_q hd]; rfl),?_⟩
   rw [upper_read f z c d hd hk hm,placed_at (sizes _) hm]
-
 theorem short (f : Stream) (c : Bank) (hq : High q) (hm : q ∈ callsOf v f T) :
     Short (pack (callsOf v f T) (shuffle v p (f,c)).1) (target q) := by
   obtain ⟨z,hx,hy⟩ := PkF.HT.Trace.avoid (target q).1 (target q).2
@@ -1825,7 +1623,6 @@ theorem short (f : Stream) (c : Bank) (hq : High q) (hm : q ∈ callsOf v f T) :
   have hb' : nodeKey e.q := by rw [nodeKey,PkG.nodeFrame_q he]; rfl
   simp only [dest,ha',hb',if_true] at hh
   exact hne (diff (List.mem_filter.mpr ⟨h1,ha'⟩) (List.mem_filter.mpr ⟨h2,hb'⟩) hh)
-
 open PkF.HT.Trace (union_one answers_unif)
 open ShrincsGolfCandidate.Match (pr pr_card pr_mono pr_equiv ex_prod ex_le_ex)
 open S2795.Red (Gen.prob_uniform)
@@ -1834,7 +1631,6 @@ theorem packed_price :
     (2 : ℝ)^37 * (2 * ((J8.Extra.twoInputs : ℝ) / 768)) = J8.Extra.top := by
   unfold J8.Extra.top
   push_cast <;> ring
-
 theorem small (a : Pair) : pr (fun f => Short f a) ≤ (J8.Extra.twoInputs : ℝ) / 768 := by
   classical
   have hh : Pr[fun f => Short f a | $ᵗ Stream] ≤
@@ -1865,9 +1661,7 @@ theorem small (a : Pair) : pr (fun f => Short f a) ≤ (J8.Extra.twoInputs : ℝ
     ENNReal.ofReal_div_of_pos (by norm_num),ENNReal.ofReal_ofNat]
   · exact hh
   · exact_mod_cast Fintype.card_pos
-
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
-
 theorem hit (x : Pool (Base b)) (i : Fin Q) (hc : Candidate hb p x i q) :
     Short (compact x.1.1.vals p (fun j => x.2 (p,j)) (x.1.1.sr (.fts p))) (target q) := by
   have hh := high hc
@@ -1881,10 +1675,8 @@ theorem hit (x : Pool (Base b)) (i : Fin Q) (hc : Candidate hb p x i q) :
   unfold compact logs
   rw [Prod.mk.eta,Equiv.symm_apply_apply]
   exact short (v := v) (p := p) z.1 z.2 hh hm
-
 def Queries (hb : wide b) := ∀ p i x y q r, Candidate hb p x i q → Candidate hb p y i r →
   sameBit hb p x y → q = r
-
 theorem predict_eq (h : Queries hb) {x i} (hx : Candidate hb p x i q) :
     predict hb p (split b p x).1 (alive hb p x) i = target q := by
   unfold predict
@@ -1892,7 +1684,6 @@ theorem predict_eq (h : Queries hb) {x i} (hx : Candidate hb p x i q) :
     (split b p y).1 = (split b p x).1 ∧ alive hb p y = alive hb p x ∧ u = target r
   obtain ⟨y,r,hy,hk,ha,he⟩ := Classical.epsilon_spec (p := P) ⟨_,x,q,hx,rfl,rfl,rfl⟩
   exact he.trans (congrArg target (h p i y x r q hy hx ⟨hk,ha⟩))
-
 theorem tick [Fintype (Base b)] (h : Queries hb) (i : Fin Q) :
     pr (fun x => ∃ p q, Candidate hb p x i q) ≤ (J8.Extra.top : ℝ) := by
   have := finiteK b
@@ -1918,10 +1709,8 @@ theorem tick [Fintype (Base b)] (h : Queries hb) (i : Fin Q) :
     rw [← stream_at,hk,← hp,hk] at hh
     exact hh
   · rw [show Fintype.card PosN = 2^37 from Fintype.card_fin _,Nat.cast_pow,Nat.cast_ofNat,packed_price]
-
 open J8.Extra (first)
 open Bgs4.Ext2899.R97 (probEvent_eq_ev_ind)
-
 theorem covered (hm : Matches (log hb) Q) (x : Pool (Base b))
     (h : first J8.bothHidden ((log hb).out x) ∨ first J8.unpublished ((log hb).out x)) :
     Global (roots (log hb) Q) (halves (log hb) Q) (quarters (log hb) Q) Q x ∨
@@ -1934,7 +1723,6 @@ theorem covered (hm : Matches (log hb) Q) (x : Pool (Base b))
     rw [eq]; exact List.mem_append_right _ List.mem_cons_self
   obtain ⟨n,hq,hn',he⟩ := hm.paid x ch hc
   exact ⟨⟨n,hq⟩,p,ch.2.2.1,hn,he,ch,hn',rfl,⟨hb0,hr,l,ch,r,eq,ng,hg,rfl⟩,hp,hk,hd⟩
-
 theorem paid (hr : Replay hb) (hq : Queries hb) : PairReplay adv Q := by
   let : Fintype (Base b) := Fintype.ofFinite _
   have hn : ∃ _ : Pool (Base b), True := ⟨Classical.arbitrary _,trivial⟩
@@ -1956,7 +1744,6 @@ theorem paid (hr : Replay hb) (hq : Queries hb) : PairReplay adv Q := by
 end Pack
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1972,7 +1759,6 @@ open scoped ENNReal
 noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
-
 /-! Recover the origin of each evaluated FTS query. This includes failed
 searches, so the argument uses the precondition of the last fill even
 when there is no winning pair. -/
@@ -1982,7 +1768,6 @@ local notation "T" => STree.fts p
 local notation "C" => ctx v p
 local notation "K0" => (posULog p.val + 3)
 open PkF.Menu (Box Side)
-
 theorem eighth {t i x} (ht : All FShape t 0 i) (hx : x ∈ E h C t 0 i) :
     ∃ n, PkF.Menu.eighth h C i n = x := by
   cases t with
@@ -1990,7 +1775,6 @@ theorem eighth {t i x} (ht : All FShape t 0 i) (hx : x ∈ E h C t 0 i) :
   | tip =>
     obtain ⟨n,hn,he⟩ := List.mem_map.mp hx
     exact ⟨⟨n,(List.mem_range.mp hn).trans_eq ht.1⟩,he⟩
-
 theorem quarter {t i x} (ht : All FShape t 1 i) (hx : x ∈ E h C t 1 i) :
     ∃ n, PkF.Menu.quarter h C i n = x := by
   cases t with
@@ -2001,7 +1785,6 @@ theorem quarter {t i x} (ht : All FShape t 1 i) (hx : x ∈ E h C t 1 i) :
     obtain ⟨l,rfl⟩ := eighth ht.2.1 (List.mem_of_mem_take ha)
     obtain ⟨r,rfl⟩ := eighth ht.2.2 (List.mem_of_mem_take hb)
     exact ⟨(l,r),e⟩
-
 theorem side {k t i x} (ht : All FShape t (k-1) i) (hx : x ∈ E h C t (k-1) i) :
     PkF.Menu.Side h C k i x := by
   refine ⟨?_,?_,?_⟩ <;> rintro rfl
@@ -2015,9 +1798,7 @@ theorem side {k t i x} (ht : All FShape t (k-1) i) (hx : x ∈ E h C t (k-1) i) 
     obtain ⟨l,rfl⟩ := quarter ht.2.1 (List.mem_of_mem_take ha)
     obtain ⟨r,rfl⟩ := quarter ht.2.2 (List.mem_of_mem_take hb)
     exact ⟨(l,r),e⟩
-
 def SharedAt (v : CircuitVals) (q : Query) := ∃ i, global v i = q ∧ shared i
-
 theorem gkey (o : O p) (d : Fin 3) (i : Fin (2^(d.val+1))) (s : Fin (cap 0 d.val)) (x : X) :
     SharedAt v (GuardRead.q ⟨p,o,d,i,s,node x⟩) := by
   fin_cases d
@@ -2026,13 +1807,11 @@ theorem gkey (o : O p) (d : Fin 3) (i : Fin (2^(d.val+1))) (s : Fin (cap 0 d.val
     have he : ix k = i := Fin.ext (by simp only [ix,k]; omega)
     exact ⟨⟨p,.inr (.inl (o,k,s,x))⟩,congrArg (fun a =>
       GuardRead.q ⟨p,o,1,a,s,node x⟩) he,rfl⟩
-
   · let k : Oct := ((⟨i.val/4,by have hi : i.val < 8 := i.isLt; omega⟩,⟨i.val/2%2,by omega⟩),
       ⟨i.val%2,by omega⟩)
     have he : ex k = i := Fin.ext (by simp only [ex,ix,k]; omega)
     exact ⟨⟨p,.inr (.inr (.inr (.inl (o,k,s,x))))⟩,congrArg (fun a =>
       GuardRead.q ⟨p,o,2,a,s,node x⟩) he,rfl⟩
-
 theorem guards : ∀ n o d i s (x : X), o < posU p.val → d < 3 → i < 2^(d+1) →
     s+n ≤ cap 0 d → q ∈ asked h (ftsChainM p.val 0 o d i s n (node x)) → SharedAt v q
   | 0,_,_,_,_,_,_,_,_,_,e => by cases e
@@ -2043,10 +1822,8 @@ theorem guards : ∀ n o d i s (x : X), o < posU p.val → d < 3 → i < 2^(d+1)
       exact gkey ⟨o,ho⟩ ⟨d,hd⟩ ⟨i,hi⟩ ⟨s,by change s < cap 0 d; omega⟩ x
     · rw [ftsRed,if_neg (by simp),← node_red] at hq
       exact guards n o d i _ _ ho hd hi (by omega) hq
-
 def Unguarded (v : CircuitVals) (q : Query) :=
   (¬ SharedAt v q) ∨ ∃ d : NodeCall, d.Ok ∧ d.q = q
-
 theorem read (hn : Unguarded v q) {k i : ℕ} (hk : k < K0) (hi : i < 2^(K0-k)) {r : Query}
     (hm : q ∈ entryLog h C k i r) : q = r := by
   rcases hn with hn | ⟨d,hd,rfl⟩
@@ -2073,11 +1850,9 @@ theorem read (hn : Unguarded v q) {k i : ℕ} (hk : k < K0) (hi : i < 2^(K0-k)) 
     exact guards _ _ _ _ _ _ (Nat.div_lt_of_lt_mul hi) (by decide)
       (Nat.mod_lt i (by decide : 0 < 2)) (by omega) he
   | _+3 => cases he
-
 def Listed (h : Hash) (v : CircuitVals) (p : PosN) (q : Query) :=
   (∃ d : NodeCall, d.Ok ∧ d.t = .fts p ∧ d.q = q ∧ Box h (ctx v p) d) ∨
     ∃ a b, q = msgQ (ftsLeaf p) a b
-
 theorem source_log (hq : Unguarded v q) :
     ∀ {t : Tr} {k i : ℕ} {s : St}, All FShape t k i → k < K0 → i < 2^(K0-k) →
       Pre h C t k i s → q ∈ (lt s).log h C k i → Listed h v p q
@@ -2112,7 +1887,6 @@ theorem source_log (hq : Unguarded v q) :
         side ht.2.2 (List.mem_of_mem_take hr)⟩
     · exact source_log hq ht.2.1 (by omega) (by omega) hs.2.1 hm
     · exact source_log hq ht.2.2 (by omega) hi' hs.2.2 hm
-
 theorem sub_log (hq : Unguarded v q) {t u : Tr} {l r : St}
     (ht : All FShape t (K0-1) 0) (hu : All FShape u (K0-1) 1)
     (hl : Pre h C t (K0-1) 0 l) (hr : Pre h C u (K0-1) 1 r)
@@ -2121,7 +1895,6 @@ theorem sub_log (hq : Unguarded v q) {t u : Tr} {l r : St}
   rcases List.mem_append.mp hm with hm | hm
   · exact source_log hq ht (by omega) (by rw [he];decide) hl hm
   · exact source_log hq hu (by omega) (by rw [he];decide) hr hm
-
 theorem retry (hq : Unguarded v q) {b : Nat} {t u : Tr}
     (ht : All FShape t (K0-1) 0) (hu : All FShape u (K0-1) 1) (A : Judge) :
     ∀ (n j m s : Nat) (H : Half), Flt h C b t u K0 0 m s H →
@@ -2166,7 +1939,6 @@ theorem retry (hq : Unguarded v q) {b : Nat} {t u : Tr}
     · dsimp only at he hm
       subst ps
       cases hm
-
 theorem source (hq : Unguarded v q) (hm : q ∈ asked h (treeProg v T)) : Listed h v p q := by
   have eq : treeProg v T =
       fullU C (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
@@ -2184,17 +1956,14 @@ theorem source (hq : Unguarded v q) (hm : q ∈ asked h (treeProg v T)) : Listed
     obtain ⟨_,_,_,_,i0⟩ := i0
     rw [e0] at i0
     exact retry hq hs.2.1 hs.2.2 _ n _ 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) hm
-
 theorem queried {w : Plant} (hr : PkF.Menu.Reproduces w p h)
     (hm : q ∈ callsOf w.vals (w.sr T) T) : q ∈ asked h (treeProg w.vals T) := by
   rw [hr.2]
   exact (PkF.HT.Trace.mem_tape (fixedLeaf w.vals) (stream (w.sr T))
     (treeProg w.vals T) [] hm).resolve_left List.not_mem_nil
-
 theorem from_calls {w : Plant} (hr : PkF.Menu.Reproduces w p h) (hq : ¬ SharedAt w.vals q)
     (hm : q ∈ callsOf w.vals (w.sr T) T) : Listed h w.vals p q :=
   source (.inl hq) (queried hr hm)
-
 theorem boxed {d : NodeCall} (hd : d.Ok) (hm : d.q ∈ asked h (treeProg v T)) :
     Box h (ctx v p) d := by
   rcases source (.inr ⟨d,hd,rfl⟩) hm with ⟨c,hc,_,he,hb⟩ | ⟨a,b,he⟩
@@ -2203,16 +1972,13 @@ theorem boxed {d : NodeCall} (hd : d.Ok) (hm : d.q ∈ asked h (treeProg v T)) :
   · exact absurd ((PkG.tag_node _).symm.trans ((congrArg queryTag he).trans
       (Unsent4.msg_tag ..))) (by decide)
 end AuditLog
-
 open Realization (Inputs Safe Kept)
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {p : PosN} {x y : Pool (Base b)} {a c : Check}
-
 /-! Resampling one residual stream can affect the message decoder through
 the success bit. For an unsigned position, all signed words and disclosed
 answers agree once this bit is fixed, up to the first product probe. -/
 namespace MatchBit
-
 theorem away_stream {s r : SrchTab} (h : (streams p s).2 = (streams p r).2)
     {t : STree} (ht : t ≠ .fts p) : s t = r t := by
   let e := Equiv.swap (STree.fts p) (.fts 0)
@@ -2222,11 +1988,9 @@ theorem away_stream {s r : SrchTab} (h : (streams p s).2 = (streams p r).2)
   have he := congrFun h ⟨e t,hn⟩
   change s (e.symm (e t)) = r (e.symm (e t)) at he
   simpa only [Equiv.symm_apply_apply] using he
-
 theorem sr (hb : wide b) (x : Pool (Base b)) (r : PosN) :
     (play hb x).w.sr (.fts r) =
       ((shuffle x.1.1.vals r).symm (x.1.1.sr (.fts r),fun j => x.2 (r,j))).1 := by rfl
-
 structure Sync (hb : wide b) (p : PosN) (x y : Pool (Base b)) : Prop where
   other : x.1.2 = y.1.2
   deck : x.2 = y.2
@@ -2235,7 +1999,6 @@ structure Sync (hb : wide b) (p : PosN) (x y : Pool (Base b)) : Prop where
   rt : (play hb x).w.rt = (play hb y).w.rt
   remote : ∀ t, t ≠ .fts p → (play hb x).w.sr t = (play hb y).w.sr t
   bit : alive hb p x = alive hb p y
-
 theorem split_vals (h : sameBit hb p x y) : x.1.1.vals = y.1.1.vals := by
   have hp := congrArg (fun z : K b => z.1.1) h.1
   have hd : x.1.1.draws = y.1.1.draws := congrArg (fun z : Part => z.2.1.1) hp
@@ -2243,7 +2006,6 @@ theorem split_vals (h : sameBit hb p x y) : x.1.1.vals = y.1.1.vals := by
   have hv : x.1.1.av = y.1.1.av := congrArg (fun z : Part => z.2.2.1) hp
   unfold Plant.vals Plant.gs
   rw [hd,hc,hv]
-
 theorem sync (h : sameBit hb p x y) : Sync hb p x y := by
   have fx := frozen hb x
   have fy := frozen hb y
@@ -2262,29 +2024,23 @@ theorem sync (h : sameBit hb p x y) : Sync hb p x y := by
   | ht l tr => exact (fx.2.2.2.2.2.2 l tr).trans ((away_stream hm hn).trans (fy.2.2.2.2.2.2 l tr).symm)
   | fts r =>
     rw [sr hb x r,sr hb y r,hv,hd,away_stream hm hn]
-
 theorem Sync.ht (e : Sync hb p x y) (l tr) :
     (play hb x).w.sr (.ht l tr) = (play hb y).w.sr (.ht l tr) := e.remote _ (by simp)
-
 theorem Sync.top (e : Sync hb p x y) :
     (play hb x).w.sr topTree = (play hb y).w.sr topTree := e.ht _ _
-
 theorem Sync.word (e : Sync hb p x y) (f : WotsLeaf) (hn : f.sub ≠ .fts p) :
     (play hb x).words f = (play hb y).words f := by
   simp only [Inputs.words,wordsOf,e.vals,e.remote _ hn]
-
 theorem Sync.success (e : Sync hb p x y) (f : WotsLeaf) :
     ((play hb x).words f).isSome = ((play hb y).words f).isSome := by
   by_cases hn : f.sub = .fts p
   · simp only [Inputs.words,wordsOf,Option.isSome_map,wordU_isSome,← pairA_some (sub_up f),hn]
     exact e.bit
   · rw [e.word f hn]
-
 theorem unsigned {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p))
     {g : PairedVerify.Item} (hg : g ∈ sd) : posFin g.pos ≠ p := by
   intro e
   exact hp ⟨g.c,g.pos,congrArg Fin.val e,hg⟩
-
 theorem other_tree {z : HTPos} (hn : posFin z ≠ p) (l : Fin 4) :
     (wotsLeafAt l z).sub ≠ .fts p := by
   rcases l with ⟨_|n,h⟩
@@ -2292,7 +2048,6 @@ theorem other_tree {z : HTPos} (hn : posFin z ≠ p) (l : Fin 4) :
     exact fun e => hn (STree.fts.inj e)
   · rw [SignU.sub_succ z (by omega : n < 3)]
     simp
-
 theorem Sync.signing (e : Sync hb p x y) (hp : ¬ Pub a.1 a.2.1 (.fts p)) :
     Realization.Signing (play hb x) (play hb y) a c where
   messages := by rw [(frozen hb x).2.1,(frozen hb y).2.1,e.other]
@@ -2324,13 +2079,11 @@ theorem Sync.signing (e : Sync hb p x y) (hp : ¬ Pub a.1 a.2.1 (.fts p)) :
     apply SignU.mkSig_congr
     intro l hl
     simp only [dif_pos hl,e.word _ (other_tree hn ⟨l,hl⟩),layerOut,e.vals,e.ht]
-
 theorem absent {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p))
     (W : Words) (f : WotsLeaf) (hf : f.sub = .fts p) : signedWords W sd f = none := by
   apply if_neg
   rintro ⟨g,hg,e⟩
   exact other_tree (unsigned hp hg) f.l ((congrArg WotsLeaf.sub e.symm).trans hf)
-
 theorem Sync.signed (e : Sync hb p x y) {sd : List PairedVerify.Item} {sw : Words}
     (hp : ¬ Pub sd sw (.fts p)) :
     signedWords (play hb x).words.words sd = signedWords (play hb y).words.words sd := by
@@ -2338,7 +2091,6 @@ theorem Sync.signed (e : Sync hb p x y) {sd : List PairedVerify.Item} {sw : Word
   by_cases hn : f.sub = .fts p
   · rw [absent hp _ f hn,absent hp _ f hn]
   · simp only [signedWords,CWords.words,e.word f hn]
-
 theorem no_guard {w : Plant} {g : GuardRead} (hn : ¬ AuditLog.SharedAt w.vals g.q) :
     w.readAt (.fts g.pos) g.q = none := by
   apply if_neg
@@ -2349,11 +2101,9 @@ theorem no_guard {w : Plant} {g : GuardRead} (hn : ¬ AuditLog.SharedAt w.vals g
     cases e
   · exact absurd ((PkG.tag_guard g).symm.trans ((congrArg queryTag he).trans
       (Unsent4.msg_tag ..))) (by decide)
-
 def bad (p : PosN) (x : Pool (Base b)) (q : Query) :=
   ∃ (o : O p) (ab : Pair), q = Realization.address (slot p o) 0 0 ab ∧
     ProductAt (half (false,false)) (half (false,false)) (asRoot ((false,false),(false,false)) (x.2 (slot p o))).2.2 ab
-
 theorem bad_root (hb : wide b) (x : Pool (Base b)) (o : O p) (ab : Pair)
     (hm : ((PairSite.mk p o 0 0).node ab).q ∈ callsOf
       (play hb x).w.vals ((play hb x).w.sr (.fts p)) (.fts p)) :
@@ -2361,7 +2111,6 @@ theorem bad_root (hb : wide b) (x : Pool (Base b)) (o : O p) (ab : Pair)
   obtain ⟨h,hr,hz⟩ := loads hb x p o
   refine ⟨o,ab,PairSite.node_wire _ _,hit_root h _ p o hz ((false,false),(false,false)) ab ?_⟩
   exact AuditLog.boxed (PkF.Menu.ok _ _) (AuditLog.queried hr hm)
-
 theorem one {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 1) (v : CircuitVals) :
     AuditLog.SharedAt v d.q := by
   rcases d with ⟨t,k,i,n,a,b⟩
@@ -2377,7 +2126,6 @@ theorem one {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 1) (v : C
     change NodeCall.mk _ 1 (4 * (i/4) + (2*(i/2%2)+i%2)) _ _ _ = _
     rw [show 4 * (i/4) + (2*(i/2%2)+i%2) = i by omega]
   exact ⟨⟨p,.inr (.inr (.inr (.inr (.inl (o,j,(a,b))))))⟩,congrArg NodeCall.q e,rfl⟩
-
 theorem two {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 2) (v : CircuitVals) :
     AuditLog.SharedAt v d.q := by
   rcases d with ⟨t,k,i,n,a,b⟩
@@ -2393,7 +2141,6 @@ theorem two {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 2) (v : C
     change NodeCall.mk _ 2 (2 * (i/2) + i%2) _ _ _ = _
     rw [Nat.div_add_mod]
   exact ⟨⟨p,.inr (.inr (.inl (o,j,(a,b))))⟩,congrArg NodeCall.q e,rfl⟩
-
 theorem three {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 3)
     (hm : d.q ∈ callsOf (play hb x).w.vals ((play hb x).w.sr (.fts p)) (.fts p)) :
     bad p x d.q := by
@@ -2409,7 +2156,6 @@ theorem three {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 3)
     rw [one_mul,Nat.add_zero]
   rw [← e] at hm ⊢
   exact bad_root hb x o (a,b) hm
-
 theorem masked {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p)
     (hn : ¬ AuditLog.SharedAt (play hb x).w.vals d.q) (hu : ¬ bad p x d.q)
     {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p)) :
@@ -2433,7 +2179,6 @@ theorem masked {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p)
     | 2 => exact absurd rfl h2
     | 3 => exact absurd rfl h3
   · rfl
-
 theorem Sync.node (e : Sync hb p x y) {d : NodeCall} (hd : d.Ok)
     (hn : ¬ AuditLog.SharedAt (play hb x).w.vals d.q)
     (hu : ¬ bad p x d.q) (hv : ¬ bad p y d.q)
@@ -2446,11 +2191,9 @@ theorem Sync.node (e : Sync hb p x y) {d : NodeCall} (hd : d.Ok)
       simp only [EarlyNode,Plant.input,Plant.selected,e.vals,e.remote _ ht]
     rw [he]
     simp only [openRead,Plant.readAt,e.vals,e.remote _ ht]
-
 theorem Sync.examined (e : Sync hb p x y) (s : Site) :
     Examined (play hb x).w s = Examined (play hb y).w s := by
   cases s <;> simp only [Examined,e.vals,e.ht]
-
 theorem Sync.opens (e : Sync hb p x y) {sd : List PairedVerify.Item} {sw : Words}
     (hp : ¬ Pub sd sw (.fts p)) {q : Query}
     (hn : ¬ AuditLog.SharedAt (play hb x).w.vals q) (hu : ¬ bad p x q) (hv : ¬ bad p y q)
@@ -2479,7 +2222,6 @@ theorem Sync.opens (e : Sync hb p x y) {sd : List PairedVerify.Item} {sw : Words
     have hn' : ¬ AuditLog.SharedAt (play hb y).w.vals g.q := e.vals ▸ hn
     simp only [openRead,no_guard hn,no_guard hn',ite_self]
   · rfl
-
 theorem Sync.concord (e : Sync hb p x y) (hp : ¬ Pub a.1 a.2.1 (.fts p)) :
     Realization.Concord (play hb x) (play hb y) a c (bad p x) (bad p y) := by
   refine ⟨?_,?_,?_,fun _ _ _ h _ _ hs ht => (e.signing hp).step h _ hs ht⟩
@@ -2521,7 +2263,6 @@ theorem stop (hm : Matches (log hb) Q) {i : Fin Q} {q : Query}
   refine no_root hm miss ⟨i.val,i.isLt,hj.le,marked,first⟩ (slot p o) hp ab ?_ ha
   change ((Realization.history adv Q (play hb x))[j]?.bind Prod.fst) = _
   rw [ht,Option.bind_some,hq]
-
 theorem queries (hm : Matches (log hb) Q) : Pack.Queries hb := by
   intro p i x y q r hx hy h
   obtain ⟨a,hp,hs⟩ := stop hm hx
@@ -2529,12 +2270,9 @@ theorem queries (hm : Matches (log hb) Q) : Pack.Queries hb := by
   have he : (log hb).query x i.val = (log hb).query y i.val :=
     Realization.equal ((sync h).concord hp) hs ht
   exact Option.some.inj (hx.2.1.symm.trans (he.trans hy.2.1))
-
 end MatchBit
-
 theorem paid (hr : Replay hb) : PairReplay adv Q :=
   Pack.paid hr (MatchBit.queries (Realization.matches_trace adv Q (physical hr)))
-
 theorem of_replay (adv : Adversary Sizes69) (Q : ℕ)
     (hr : ∀ {b : Bounds adv Q} (hb : wide b), Replay hb) : PairReplay adv Q := by
   obtain ⟨_,hb⟩ := enough adv Q

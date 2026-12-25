@@ -1,24 +1,15 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the x8/x9 interface of the tail unpacker from our level l (as PR 996): the generator's exit sets x8/x9; the pair install passes its cursor fields.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the tail unpacker takes the two address registers (x8, x9) instead of the pair loop's cursor, as in PR 996.
--- Modified 2026-12-16 by PiHiker. Reconstruct the original aligned tables, including all zero padding.
 import ShrincsGolfCandidate.Match.Machine.TailStart
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
-
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-
 variable {im : Image} {pc : Word} {s t u : MachineState}
-
 theorem followed {a b : Nat} (f : MemEqOutside [(a,b)] s t) (g : ∀ q, u.getMem q = t.getMem q) :
     MemEqOutside [(a,b)] s u := fun q h => (g q).trans (f q h)
-
 theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
     (hx8 : s.getReg .x8 = W 0xfffc90) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (ld : DataAt packed 0xfffc90 s) :
@@ -94,5 +85,4 @@ theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
   have z1 := keep d1 k1 (by rw [htop];decide) (by left;rw [htop])
   have y1 := joinData z1 y2 (by rw [htop]) (by rw [htop])
   exact y1
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail

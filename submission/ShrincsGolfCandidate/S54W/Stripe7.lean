@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Fold7
 set_option debug.skipKernelTC true
 set_option Elab.async false
@@ -7,7 +6,6 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Stripe
 open Flow Fold
--- j=0 occupies the low block. Each block contains n radix-384 scores.
 def column (n l : Nat) (v : Rows) (i e : Nat) :=
   (List.range (l+1-i)).foldr (fun j t =>
     Nat.add (atH v i j e) (Nat.shiftLeft t (384*n))) 0

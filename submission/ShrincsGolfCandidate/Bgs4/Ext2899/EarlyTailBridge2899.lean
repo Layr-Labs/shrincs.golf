@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -122,7 +121,6 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
           θ⁻¹ * expectedValue (sampleList P.dist (L + N)) (fun t => cov P covered t ^ 2)) := by
   classical
   have hJ := detGame_eq_blind P adv Q L N
-  -- every detGame quantity is an average over the tapes of a run quantity
   have hPr : ∀ q : Core G Msg D → Prop, Pr[q | detGame P adv Q L] =
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
         Pr[fun s => q s.core | run P adv Q L (initSt b e)])) := by
@@ -146,7 +144,6 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
     apply congrArg; funext s
     rw [expectedValue_pure]
   rw [hPr (detBad covered), hPr (fun c => N < c.early.length), hEv]
-  -- the per-tape decomposition
   let F : List D → List D → ℝ≥0∞ := fun b e =>
     (Q : ℝ≥0∞) * max cc (Ycov P covered (b ++ e)) +
       Pr[fun s => N < s.core.early.length | run P adv Q L (initSt b e)] +
@@ -204,14 +201,12 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
                     exact probEvent_mono fun s _ h => h.1
                   · rw [ind_of_not hX, mul_zero, nonpos_iff_eq_zero, probEvent_eq_zero_iff]
                     intro s _ h; exact hX h.2
-  -- average the per-tape bound
   have hstep : expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
         Pr[fun s => detBad covered s.core | run P adv Q L (initSt b e)])) ≤
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) := by
     apply expectedValue_mono_of_support; intro b hb
     exact expectedValue_mono_of_support fun e he => hper b hb e he
   refine hstep.trans ?_
-  -- split the three terms
   have hsplit : expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e => F b e)) =
       (Q : ℝ≥0∞) * expectedValue (sampleList P.dist (L + N)) (fun t => max cc (Ycov P covered t)) +
       expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
@@ -237,7 +232,6 @@ theorem detGame_bad_le_avg (P : Prm G D) (covered : List D → D → Prop)
       apply expectedValue_congr_of_support; intro t _
       rw [List.take_append_drop]
   rw [hsplit]
-  -- the unsigned early-hit term
   have hC : ∑ k ∈ Finset.range N, expectedValue (sampleList P.dist (L + N))
         (fun t => fK P adv Q L k (t.take L) (t.drop L) * ind (XkT covered L t k)) ≤
       θ * expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>

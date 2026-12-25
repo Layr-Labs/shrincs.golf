@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom
 import Mathlib.FieldTheory.Finite.Basic
 set_option debug.skipKernelTC true
@@ -397,14 +396,12 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
     intro S D ω hadm
     set S' := Function.update S m (insert x (S m)) with hS'
     set U := univ.sup fun b => qb (k b)
-    -- 1. split on the answer at `x`
     have hsplit : (Ex ω fun ξ => (1 + X) ^ Kc H (.query m x k) S D ξ) =
         ∑ b, Ex (splitW ω m (fun s => s.1 x) b) (fun ξ => (1 + X) ^ Kc H (k b) S' D ξ) := by
       rw [ex_split ω m (fun s => s.1 x)]
       refine sum_congr rfl fun b _ => ex_splitW_congr _ _ _ _ fun ξ hb => ?_
       simp only [Kc, count]; rw [hb]
     rw [hsplit]
-    -- 2. induction hypothesis on every branch
     have hadm' : ∀ b, Adm σ ν (splitW ω m (fun s => s.1 x) b) S' D := by
       intro b
       refine ⟨splitW_nonneg hadm.1 m _ b, fun m' hm' => ?_⟩
@@ -425,14 +422,12 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
         (pnn_prod_fac Φ hΦ (hadm' b).1 S' D))
       exact le_sup (f := fun b => qb (k b)) (mem_univ b)
     refine (PLe.sum _ fun b _ => hb b).trans ?_
-    -- 3. recombine the branches
     have hrec : ∑ b, (1 + C c * X) ^ U * ∏ m', fac Φ (splitW ω m (fun s => s.1 x) b) S' D m' =
         (1 + C c * X) ^ U * ∏ m', fac Φ ω S' D m' := by
       rw [← mul_sum]; congr 1
       simp_rw [fac_eq_ex]
       exact (ex_split ω m (fun s => s.1 x) _).symm
     rw [hrec]
-    -- 4. the potential step on message `m`
     have hother : ∀ m', m' ≠ m → fac Φ ω S' D m' = fac Φ ω S D m' := by
       intro m' hm'; simp [fac, gf, hS', hm']
     have hstepm : PLe (fac Φ ω S' D m) ((1 + C c * X) * fac Φ ω S D m) := by
@@ -491,7 +486,6 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
         (pnn_prod_fac Φ hΦ (hadm' v).1 S D'))) ((pnn_one.add pnn_X).pow _)
       exact le_sup (f := fun v => qb (k v)) (mem_univ v)
     refine (PLe.sum _ fun v _ => hv v).trans ?_
-    -- recombine: the `m`-factor becomes `E_m[(1 + X)^{hit}]`
     have hrec : ∑ v, (1 + X) ^ hitN hit S D m v * ((1 + C c * X) ^ U * ∏ m', fac Φ (splitW ω m o v) S D' m') =
         (1 + C c * X) ^ U * ∏ m', ∑ s, C (ω m' s) *
           (if m' = m then (1 + X) ^ hitN hit S D m (o s) else gf Φ S D m' s) := by

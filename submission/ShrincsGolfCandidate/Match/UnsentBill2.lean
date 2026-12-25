@@ -1,11 +1,8 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.RedPkI
 import ShrincsGolfCandidate.Match.J3Outputs
 import ShrincsGolfCandidate.S2795.Closing
 set_option debug.skipKernelTC true
-
 /-! Redraw an unpublished hypertree together with its folded leaf outputs.
 The signed offers and the visible records at *every* earlier history are
 unchanged. A draw in the same success class stays in the same view. -/
@@ -14,49 +11,37 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open scoped ENNReal
 open Classical
-
 abbrev Strm := TimeN → BitVec 256
-
 namespace HT
 abbrev Draw := PkI.Draw
-
 def owns (t : STree) : Site → Prop
   | .htLeaf l tr .. => t = .ht l tr
   | _ => False
-
 noncomputable def patch (t : STree) (a g : Leak.LeafDraw) : Leak.LeafDraw :=
   fun s => if owns t s then g s else a s
-
 noncomputable def put (t : STree) (w : Plant) (x : Draw) : Plant :=
   { w with av := patch t w.av x.1, sr := Function.update w.sr t x.2 }
-
 noncomputable def exchange (t : STree) (z : Plant × Draw) : Plant × Draw :=
   (put t z.1 z.2, patch t z.2.1 z.1.av, z.1.sr t)
-
 theorem twice (t : STree) (z : Plant × Draw) : exchange t (exchange t z) = z := by
   obtain ⟨⟨k,d,b,a,s,r⟩,g,f⟩ := z
   simp only [exchange,put,Function.update_idem,Function.update_self,Function.update_eq_self]
   congr 2
   all_goals funext i; simp only [patch]; split <;> rfl
-
 noncomputable def swap (t : STree) : Plant × Draw ≃ Plant × Draw :=
   ⟨exchange t, exchange t, twice t, twice t⟩
-
 variable {t u : STree} (w : Plant) (x : Draw)
-
 theorem vals (t : STree) :
     (put t w x).vals = Leak.refresh w.vals (patch t w.av x.1) := by
   have he : (Leak.refresh w.vals (patch t w.av x.1)).av = patch t w.av x.1 := by
     funext s; cases s <;> simp [Leak.refresh,patch,owns,Plant.vals,valsOf]
   exact congrArg (CircuitVals.mk w.vals.gs w.vals.st) he.symm
-
 theorem local_run (t : STree) :
     treeRun (put t w x).vals ((put t w x).sr t) t =
       treeRun (Leak.refresh w.vals x.1) x.2 t := by
   rw [vals]
   simp only [put,Function.update_self]
   exact refresh_run _ _ _ _ _ fun l tr lf n he => if_pos he
-
 theorem remote_run (hne : u ≠ t) :
     treeRun (put t w x).vals ((put t w x).sr u) u = treeRun w.vals (w.sr u) u := by
   rw [vals]
@@ -64,17 +49,14 @@ theorem remote_run (hne : u ≠ t) :
   exact (refresh_run w.vals (patch t w.av x.1) w.vals.av (w.sr u) u
     fun l tr lf n he => if_neg (fun eq => hne (he.trans eq.symm))).trans
       (by rw [refresh_self])
-
 theorem remote_read (hne : u ≠ t) (q : Query) :
     (put t w x).readAt u q = w.readAt u q := by
   have h : (put t w x).sr u = w.sr u := Function.update_of_ne hne _ _
   unfold Plant.readAt callsOf
   rw [remote_run w x hne,h]
-
 variable {l : Fin 4} {tr : TreeN l.val}
 local notation "T" => STree.ht l tr
 local notation "W" => put T w x
-
 theorem fts_input (l : Fin 4) (tr : TreeN l.val) (p : PosN) (k i : Nat) :
     (put (.ht l tr) w x).input (.fts p) k i = w.input (.fts p) k i := by
   unfold Plant.input Plant.selected chosenA pairA
@@ -87,7 +69,6 @@ theorem fts_input (l : Fin 4) (tr : TreeN l.val) (p : PosN) (k i : Nat) :
   | low =>
     simp only [madeOf, STree.inputs]
     split <;> rfl
-
 theorem fts_hash (l : Fin 4) (tr : TreeN l.val) (p : PosN) (q : Query)
     (hq : Unsent4.Inside (.fts p) q) :
     (put (.ht l tr) w x).searchHash (.fts p) q = w.searchHash (.fts p) q := by
@@ -103,7 +84,6 @@ theorem fts_hash (l : Fin 4) (tr : TreeN l.val) (p : PosN) (q : Query)
   change (fixedLeaf _ q).getD _ = (fixedLeaf _ q).getD _
   rw [he,he]
   simp [put]
-
 theorem fts_guard (l : Fin 4) (tr : TreeN l.val) (p : PosN) (o d i st : Nat)
     (hd : d < 3) :
     (put (.ht l tr) w x).guardAt p o d i st = w.guardAt p o d i st := by
@@ -120,9 +100,7 @@ theorem fts_guard (l : Fin 4) (tr : TreeN l.val) (p : PosN) (o d i st : Nat)
   funext a
   exact Unsent4.eval_congr (fts_hash w x l tr p)
     (BudU.fq_chain (p.isLt.trans (by decide)) _ _ _ (by omega) _ _ _)
-
 variable {sd : List PairedVerify.Item} {sw : Words}
-
 theorem ht_closed (a : Plant) (hu : ¬ Pub sd sw T) (k i n : Nat) (b c : Node) :
     publicReads sd sw a (.inl ⟨T,k,i,n,b,c⟩) = none := by
   simp only [publicReads, EarlyNode, hu, false_and, not_false_eq_true, and_true]
@@ -130,7 +108,6 @@ theorem ht_closed (a : Plant) (hu : ¬ Pub sd sw T) (k i n : Nat) (b c : Node) :
   · rename_i h
     exact if_neg h.2
   · rfl
-
 theorem records (hu : ¬ Pub sd sw T) : publicReads sd sw W = publicReads sd sw w := by
   funext z
   cases z with
@@ -149,7 +126,6 @@ theorem records (hu : ¬ Pub sd sw T) : publicReads sd sw W = publicReads sd sw 
     have he : a.hidden sd W = a.hidden sd w := by
       rw [GuardRead.hidden,GuardRead.hidden,fts_guard w x l tr _ _ _ _ _ a.d.isLt]
     exact if_congr (Iff.of_eq he) rfl (remote_read w x (by simp) _)
-
 /-- The only constraint on the new bank is the success bit of the search. -/
 theorem seen (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
     (hf : (T).up.isSome → (pairA (W).vals ((W).sr T) T).isSome = (pairA w.vals (w.sr T) T).isSome) :
@@ -194,27 +170,22 @@ theorem seen (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
     · exact hu (.inl e)
     · obtain ⟨z,hz⟩ := Option.isSome_iff_exists.mp hs
       exact hu (.inr ⟨lf,Option.isSome_iff_exists.mpr ⟨z,hw _ z hz⟩⟩)
-
 open S2795.BudF (pr pr_equiv pr_prod pr_mono pr_false sum_div_card_le)
 open S2795.Red (Gen.prob_unif)
 attribute [local instance 10] Classical.propDecidable
-
 /-- Swap only inside the view. Spare coordinates make the map reversible
 even when the old draw and the new one use different physical keys. -/
 noncomputable def withinView (S : Plant → Prop) (t : STree)
     (z : {a // S a} × Draw) : {a // S a} × Draw :=
   let b := exchange t (z.1.val,z.2)
   if h : S b.1 then (⟨b.1,h⟩,b.2) else z
-
 theorem withinView_twice (S : Plant → Prop) (t : STree) (z : {a // S a} × Draw) :
     withinView S t (withinView S t z) = z := by
   obtain ⟨⟨a,ha⟩,b⟩ := z
   by_cases hs : S (exchange t (a,b)).1
   · simp only [withinView,dif_pos hs,twice,ha,dif_pos,Prod.mk.eta]
   · simp only [withinView,dif_neg hs]
-
 variable [Fintype Site]
-
 set_option maxHeartbeats 500000 in
 /-- Divide a uniform-bank bound by the minimum mass of a redraw
 compatible with the observed success bit. -/
@@ -254,21 +225,17 @@ theorem cond_le {w0 : Plant} (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
     · exact bot_le
   · rw [pr_equiv f F,pr_prod]
     exact sum_div_card_le (fun a : A => pr fun b : Draw => F (a,b)) m fun a => upper a.val a.property
-
 end HT
 end ShrincsGolfCandidate.S2769.Red.PkF
-
 /-! The success bit of a hidden search costs at most two on success,
 and at most 2^60 on failure. Count first reads even on repeated offers. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.HT
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open S2795.BudF (pr pr_prod pr_add_not pr_mono pr_false Good)
 open S2795.Budgets.SignV (qE qE_mono qE_pow)
 open scoped ENNReal
 attribute [local instance 10] Classical.propDecidable
-
 theorem all_prob (n : Nat) (P : BitVec 256 → Prop) :
     pr (fun f : Fin n → BitVec 256 => ∀ i, P (f i)) = pr P ^ n := by
   let e : {f : Fin n → BitVec 256 // ∀ i, P (f i)} ≃ (Fin n → {u // P u}) :=
@@ -277,7 +244,6 @@ theorem all_prob (n : Nat) (P : BitVec 256 → Prop) :
   rw [pr,pr,← Fintype.card_subtype,← Fintype.card_subtype,Fintype.card_congr e,
     Fintype.card_fun,Fintype.card_fun,Fintype.card_fin,Nat.cast_pow,Nat.cast_pow,
     div_eq_mul_inv,div_eq_mul_inv,mul_pow,ENNReal.inv_pow]
-
 /-- Group the first reads in blocks. No large rational power is expanded. -/
 theorem miss_lower {l : Nat} (hl : l < 4) :
     1 / 2^60 ≤ qE (1 - CapU.hit l) ^ 1500000 := by
@@ -292,7 +258,6 @@ theorem miss_lower {l : Nat} (hl : l < 4) :
       (sub_nonneg.mpr (CapU.hit_le hl)) _)]
   exact qE_mono ((show (1:ℚ)/2^60 ≤ (8/9)^300 by decide +kernel).trans
     (pow_le_pow_left₀ (by norm_num) h _))
-
 theorem enough (t : STree) :
     t.shape.cap + t.shape.lazyHard (Memo.weight t) t.height ≤ 1500000 := by
   cases t with
@@ -306,9 +271,7 @@ theorem enough (t : STree) :
       (ftsShape (posULog p.val)).lazyHard ftsWeight (posULog p.val + 3) ≤ 1500000
     generalize posULog p.val = k at lo hi ⊢
     interval_cases k <;> decide +kernel
-
 abbrev ix (i : Fin 1500000) : TimeN := i.castLE (by decide)
-
 set_option maxRecDepth 8192 in
 attribute [local irreducible] HT0.accepted HT0.checked skipOK decodeHWotsTarget in
 theorem missed {l : Nat} (hl : l < 4) (ht : 0 < htCarryT l) :
@@ -322,7 +285,6 @@ theorem missed {l : Nat} (hl : l < 4) (ht : 0 < htCarryT l) :
     rw [decodeU, if_neg z]
   rw [eq, testU, if_neg z]
   exact CapU.pr_not_good hl ht
-
 theorem no_accept (v : CircuitVals) (w : WotsLeaf) (f : Strm)
     (h : ∀ i, ¬ Good (decodeU w.l.val 0) (testU (skipOK w.l.val) w.l.val) (f (ix i))) :
     pairU (skipOK w.l.val) v (stream f) w = none := by
@@ -345,9 +307,7 @@ theorem no_accept (v : CircuitVals) (w : WotsLeaf) (f : Strm)
     congrArg f (Fin.ext (Nat.mod_eq_of_lt (hj.trans_le (by decide : 1500000 ≤ TIMES))))
   rw [Memo.answer,hf,Option.getD_none,he hj] at hok
   exact h ⟨_,hj⟩ (Option.map_eq_some_iff.mp hok)
-
 variable [Fintype Site]
-
 theorem dead (v : CircuitVals) (w : WotsLeaf) :
     1 / 2^60 ≤ pr (fun x : Draw =>
       pairU (skipOK w.l.val) (Leak.refresh v x.1) (stream x.2) w = none) := by
@@ -358,13 +318,11 @@ theorem dead (v : CircuitVals) (w : WotsLeaf) :
     ← CapU.pr_comp ix (fun _ _ h => Fin.ext (congrArg (fun u : TimeN => u.val) h)) (fun g => ∀ i, P (g i)),
     ← CapU.pr_part (Equiv.prodComm Leak.LeafDraw Strm) (fun f => ∀ i, P (f (ix i)))]
   exact pr_mono fun x hx => no_accept _ _ _ hx
-
 omit [Fintype Site] in
 theorem small (l : Fin 4) : CapU.pF l.val ≤ 1 / 2 := by
   rw [CapU.pF,← ENNReal.ofReal_one,← ENNReal.ofReal_ofNat,← ENNReal.ofReal_div_of_pos (by norm_num)]
   apply ENNReal.ofReal_le_ofReal
   fin_cases l <;> norm_num [Match2769.B, Match2769.q]
-
 theorem alive (v : CircuitVals) (w : WotsLeaf) :
     1 / 2 ≤ pr (fun x : Draw =>
       (pairU (skipOK w.l.val) (Leak.refresh v x.1) (stream x.2) w).isSome) := by
@@ -387,13 +345,10 @@ theorem alive (v : CircuitVals) (w : WotsLeaf) :
   rw [ENNReal.add_halves]
   refine le_trans (pr_add_not P).ge ?_
   exact add_le_add_left h _
-
 open Classical
 noncomputable def factor (w : Plant) (t : STree) : ℝ≥0∞ :=
   if t.up.isSome ∧ ¬ (pairA w.vals (w.sr t) t).isSome then 2^60 else 2
-
 variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
-
 theorem lower (t : STree) {a : Plant} (hs : Seen sd sw w0 a) :
     1 / factor w0 t ≤ pr (fun x : Draw => t.up.isSome →
       (pairA (Leak.refresh a.vals x.1) x.2 t).isSome = (pairA a.vals (a.sr t) t).isSome) := by
@@ -417,7 +372,6 @@ theorem lower (t : STree) {a : Plant} (hs : Seen sd sw w0 a) :
     · rw [if_pos ⟨rfl,h0⟩]
       exact (dead a.vals f).trans (pr_mono fun x hx _ => by
         rw [ha,Bool.eq_false_iff.mpr h0,pairA_some h,hx]; rfl)
-
 theorem hidden {l : Fin 4} {tr : TreeN l.val} (hc : SignedConsistent sd sw)
     (hu : ¬ Pub sd sw (.ht l tr)) (q : Query)
     (h : ∀ v : CircuitVals, pr (fun x : Draw =>
@@ -429,11 +383,8 @@ theorem hidden {l : Fin 4} {tr : TreeN l.val} (hc : SignedConsistent sd sw)
   intro a _
   simp only [callsOf,local_run]
   exact h a.vals
-
 end ShrincsGolfCandidate.S2769.Red.PkF.HT
-
 namespace ShrincsGolfCandidate.S2769.Red.PkF.HT.Trace
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Signer
@@ -448,28 +399,22 @@ noncomputable def decoded (q : Query) : Node × Node :=
   match nodeFrame q with
   | some c => (c.a,c.b)
   | none => ((wotsFrame q).map fun a => a.2.2).getD (0,0)
-
 def Source (h : Hash) (q : Query) (qs : List Query) :=
   ∃ x ∈ qs, ∃ y ∈ qs, x ≠ y ∧
     (merkleNodeOf (h x),merkleNodeOf (h y)) = decoded q
-
 variable {h : Hash} {q : Query} {c : Ctx} {k i : Nat}
-
 theorem Source.mono {xs ys : List Query} (ha : Source h q xs) (hs : xs ⊆ ys) :
     Source h q ys := by
   obtain ⟨x,hx,y,hy,e⟩ := ha
   exact ⟨x,hs hx,y,hs hy,e⟩
-
 def Layout (v : CircuitVals) (c : Ctx) : Tr → Nat → Nat → Prop
   | .tip r,k,i => ∀ n < r, fixedLeaf v (c.ask k i n (c.lv k i).1 (c.lv k i).2) ≠ none
   | .join _ _ l r,k,i =>
     (∀ a b, decoded (c.ask k i 0 a b) = (a,b)) ∧
     Layout v c l (k-1) (2*i) ∧ Layout v c r (k-1) (2*i+1)
-
 def BelowRoot (v : CircuitVals) (c : Ctx) : Tr → Nat → Prop
   | .tip _,_ => True
   | .join _ _ l r,k => Layout v c l (k-1) 0 ∧ Layout v c r (k-1) 1
-
 theorem read_value (hp : Plain c) {L : Lt} {x : Node} (hx : x ∈ vs h c k i L) :
     ∃ r ∈ L.qs c k i, merkleNodeOf (h r) = x := by
   cases L with
@@ -481,7 +426,6 @@ theorem read_value (hp : Plain c) {L : Lt} {x : Node} (hx : x ∈ vs h c k i L) 
     obtain ⟨p,hp',rfl⟩ := List.mem_map.mp hx
     refine ⟨_,List.mem_append.mpr (.inl (List.mem_map.mpr ⟨p,hp',rfl⟩)),?_⟩
     simp only [jv,joinOut,finish_plain h c hp]
-
 theorem siblings (hp : Plain c) {b n : Nat} {t u : Tr}
     (hi : AskInjAt c (.join b n t u) k i) (hf : Fits (.join b n t u) k)
     {L R : Lt} (hl : Fit h c t (k-1) (2*i) L) (hr : Fit h c u (k-1) (2*i+1) R)
@@ -492,9 +436,7 @@ theorem siblings (hp : Plain c) {b n : Nat} {t u : Tr}
   obtain ⟨d,hd,ed⟩ := read_value hp hy
   exact ⟨a,List.mem_append_left _ ha,d,List.mem_append_right _ hd,
     fun eq => kids_disjoint h c hi hf hl hr ha (eq.symm ▸ hd),by rw [ea,ed,e]⟩
-
 variable {v : CircuitVals}
-
 theorem trace (hp : Plain c) (hq : fixedLeaf v q = none) :
     ∀ {t k i L}, Layout v c t k i → AskInjAt c t k i → Fits t k → Fit h c t k i L →
       q ∈ L.qs c k i → Source h q (L.qs c k i)
@@ -515,7 +457,6 @@ theorem trace (hp : Plain c) (hq : fixedLeaf v q = none) :
         (fun _ h => List.mem_append_right _ (List.mem_append_right _ h))
   | .tip _,_,_,.join ..,_,_,_,f,_ => f.elim
   | .join ..,_,_,.tip _,_,_,_,f,_ => f.elim
-
 theorem subtrace (hp : Plain c) (hq : fixedLeaf v q = none) {b n : Nat} {t u : Tr}
     (lay : BelowRoot v c (.join b n t u) k) (hi : AskInjAt c (.join b n t u) k 0)
     (hf : Fits (.join b n t u) k) {L R : Lt}
@@ -525,7 +466,6 @@ theorem subtrace (hp : Plain c) (hq : fixedLeaf v q = none) {b n : Nat} {t u : T
   rcases List.mem_append.mp hm with hm | hm
   · exact (trace hp hq lay.1 hi.left hf.2.1 hl hm).mono (fun _ h => List.mem_append_left _ h)
   · exact (trace hp hq lay.2 hi.right hf.2.2 hr hm).mono (fun _ h => List.mem_append_right _ h)
-
 theorem search_trace (hp : Plain c) (hq : fixedLeaf v q = none) {t : Tr}
     (lay : BelowRoot v c t k) (hi : AskInjAt c t k 0) (hf : Fits t k)
     (hm : q ∈ asked h (searchM c t k)) : Source h q (asked h (searchM c t k)) := by
@@ -534,9 +474,7 @@ theorem search_trace (hp : Plain c) (hq : fixedLeaf v q = none) {t : Tr}
   | join b n t u =>
     obtain ⟨l,r,he,hl,hr,_⟩ := search2_log h c hp b n t u k
     exact (subtrace hp hq lay hi hf hl hr (he.mem_iff.mp hm)).mono he.symm.subset
-
 open ShrincsGolfCandidate.Match (disc)
-
 theorem fill_source (hp : Plain c) (hq : fixedLeaf v q = none) {b n : Nat} {t u : Tr}
     (lay : BelowRoot v c (.join b n t u) k) (hi : AskInjAt c (.join b n t u) k 0)
     (hf : Fits (.join b n t u) k) {l r : St}
@@ -550,7 +488,6 @@ theorem fill_source (hp : Plain c) (hq : fixedLeaf v q = none) {b n : Nat} {t u 
       (List.mem_append_right _ hm))
   · exact List.mem_append_right _ ((batch_spec h c hp _ _ _ r hr).2.2.2.mem_iff.mp
       (List.mem_append_right _ hm))
-
 /-- Include the full transition log, including logged calls on branches that fail. -/
 theorem retry (hp : Plain c) (hq : fixedLeaf v q = none) {b N : Nat} {t u : Tr}
     (lay : BelowRoot v c (.join b N t u) k) (hi : AskInjAt c (.join b N t u) k 0)
@@ -598,7 +535,6 @@ theorem retry (hp : Plain c) (hq : fixedLeaf v q = none) {b N : Nat} {t u : Tr}
     · dsimp only at he hm
       subst ps
       cases hm
-
 theorem full_trace (hp : Plain c) (hq : fixedLeaf v q = none) {t : Tr}
     (lay : BelowRoot v c t k) (hi : AskInjAt c t k 0) (hf : Fits t k)
     (root : ∀ a b, decoded (c.ask k 0 0 a b) = (a,b)) (A : Judge)
@@ -612,10 +548,8 @@ theorem full_trace (hp : Plain c) (hq : fixedLeaf v q = none) {t : Tr}
     obtain ⟨_,_,_,_,i0⟩ := i0
     rw [e0] at i0
     exact retry hp hq lay hi hf root A n _ 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) hm
-
 section
 variable {l : Fin 4} {tr : TreeN l.val}
-
 theorem layout_leaf (hb : PkG.Below v (.ht l tr) c)
     {k i n : Nat} (hk : k < htHeight l.val) (hn : n < mNonce l.val)
     (ht : k = 0 ∨ k = 1 ∧ htDeep l.val ≤ 2*i) (hi : leafAtIdx l.val k i < htN l.val) :
@@ -623,7 +557,6 @@ theorem layout_leaf (hb : PkG.Below v (.ht l tr) c)
   rw [hb.ask _ hk]
   simp only [ctxOf,htCtx,if_pos ht]
   exact ne_of_eq_of_ne (fixedLeaf_eq v l tr ⟨_,hi⟩ ⟨_,hn⟩) (by simp)
-
 theorem layout_node (hb : PkG.Below v (.ht l tr) c)
     {k i : Nat} (h : (STree.ht l tr).HasNode k i) (a b : Node) :
     decoded (c.ask k i 0 a b) = (a,b) := by
@@ -633,7 +566,6 @@ theorem layout_node (hb : PkG.Below v (.ht l tr) c)
     have hn : ¬ (k = 0 ∨ k = 1 ∧ htDeep l.val ≤ 2*i) := by obtain ⟨_,_,hi⟩ := h; omega
     simp only [z,NodeCall.q,STree.ask,ctxOf,htCtx,if_neg hn]
   rw [he,decoded,PkG.nodeFrame_q (c := z) ⟨h,Nat.zero_lt_one,fun _ => rfl⟩]
-
 theorem layout_aux {l : Fin 4} {tr : TreeN l.val} (hb : PkG.Below v (.ht l tr) c) :
     ∀ k d i, k+d = htHeight l.val → 0 < d → i < 2^d → (k = 0 → i < htDeep l.val) →
       Layout v c (shape l.val (htDeep l.val) k d i) k i
@@ -656,7 +588,6 @@ theorem layout_aux {l : Fin 4} {tr : TreeN l.val} (hb : PkG.Below v (.ht l tr) c
       refine ⟨layout_node hb ⟨by omega,by rw [show htHeight l.val - (k+1) = d by omega]; exact hi,by omega⟩,?_,?_⟩
       · exact layout_aux hb k (d+1) _ (by omega) (by omega) (by omega) (by intro hk; have := h' hk; omega)
       · exact layout_aux hb k (d+1) _ (by omega) (by omega) (by omega) (by intro hk; have := h' hk; omega)
-
 theorem layout_top {l : Fin 4} {tr : TreeN l.val} (hb : PkG.Below v (.ht l tr) c) :
     BelowRoot v c (htShape l.val) (htHeight l.val) := by
   obtain ⟨ha,_,hh,_⟩ := PkG.ht_sizes l
@@ -664,12 +595,10 @@ theorem layout_top {l : Fin 4} {tr : TreeN l.val} (hb : PkG.Below v (.ht l tr) c
   rw [htShape,hm,shape,if_neg (by omega)]
   exact ⟨layout_aux hb m 1 0 (by omega) (by decide) (by decide) (by omega),
     layout_aux hb m 1 1 (by omega) (by decide) (by decide) (by omega)⟩
-
 theorem decoded_msg (f : WotsLeaf) (a b : Node) : decoded (msgQ f a b) = (a,b) := by
   have hn := (PkG.no_circuit (q := msgQ f a b) (by rw [Unsent4.msg_tag]; decide)).2.1
   rw [decoded,hn,msgQ,PkG.wotsFrame_wotsQuery _ (by decide)]
   rfl
-
 theorem up_trace (f : WotsLeaf) (he : f.sub = STree.ht l tr) (hq : fixedLeaf v q = none)
     (hm : q ∈ asked h (realU (skipOK f.l.val) v f 0)) : ∃ qs, Source h q qs := by
   let C := ctxU f (ctxOf v f.sub)
@@ -692,7 +621,6 @@ theorem up_trace (f : WotsLeaf) (he : f.sub = STree.ht l tr) (hq : fixedLeaf v q
     have e := (ha.anc hfit).2
     exact ⟨by simpa using e,(ht _ _ _ _ ha).2.2 (by unfold htHeight; split <;> decide)⟩
   · rw [he]; exact (ask_ht _ _ l.isLt (PkACD.tree_lt l.val tr) (leafVals v l tr)).2
-
 theorem trace_tree (hq : fixedLeaf v q = none)
     (hm : q ∈ asked h (treeProg v (.ht l tr))) : ∃ qs, Source h q qs := by
   unfold treeProg at hm
@@ -703,17 +631,14 @@ theorem trace_tree (hq : fixedLeaf v q = none)
     obtain ⟨hi,hf⟩ := ask_ht _ _ l.isLt (PkACD.tree_lt l.val tr) (leafVals v l tr)
     exact ⟨_,search_trace (c := ctxOf v (.ht l tr)) (fun _ _ _ => rfl) hq
       (layout_top (l := l) (tr := tr) ⟨fun _ _ => rfl,rfl⟩) hi hf hm⟩
-
 end
 section
 variable {α : Type}
-
 /-- Retain the query trace as an output so the joint law of the leaf
 bank and the remaining memoized answers applies to every attempt. -/
 noncomputable def logCalls : OracleComp HashSpec α → List Query → OracleComp HashSpec (List Query) :=
   OracleComp.construct (fun _ ks => pure ks) fun q _ next ks =>
     (liftM (HashSpec.query q) : OracleComp HashSpec (BitVec 256)) >>= fun a => next a (q::ks)
-
 theorem log_run (C : Memo.Fixed) (f : Nat → Memo.Raw) (p : OracleComp HashSpec α)
     (ks acc : List Query) :
     (Memo.run C f (logCalls p acc) ks).out = (Memo.run C f p ks).tape.reverse ++ acc := by
@@ -723,13 +648,11 @@ theorem log_run (C : Memo.Fixed) (f : Nat → Memo.Raw) (p : OracleComp HashSpec
     change (Memo.run C f (logCalls (g (Memo.answer C f ks q)) (q :: acc)) (Memo.insert C ks q)).out =
       (q :: (Memo.run C f (g (Memo.answer C f ks q)) (Memo.insert C ks q)).tape).reverse ++ acc
     rw [ih,List.reverse_cons,List.append_assoc]; rfl
-
 theorem log_asked (p : OracleComp HashSpec α) (acc : List Query) :
     asked h (logCalls p acc) = asked h p := by
   induction p using OracleComp.inductionOn generalizing acc with
   | pure => rfl
   | query_bind q g ih => exact congrArg (q :: ·) (ih (h q) (q::acc))
-
 theorem mem_tape (C : Memo.Fixed) (f : Nat → Memo.Raw) (p : OracleComp HashSpec α)
     (ks : List Query) (hm : q ∈ (Memo.run C f p ks).keys) :
     q ∈ ks ∨ q ∈ (Memo.run C f p ks).tape := by
@@ -744,12 +667,9 @@ theorem mem_tape (C : Memo.Fixed) (f : Nat → Memo.Raw) (p : OracleComp HashSpe
       · simp at hk
         exact hk.imp_right fun h => List.mem_cons.mpr (.inl h)
     · exact .inr (List.mem_cons_of_mem _ hk)
-
 end
-
 variable {l : Fin 4} {tr : TreeN l.val}
 local notation "T" => STree.ht l tr
-
 theorem room (v : CircuitVals) (C : Memo.Fixed) :
     Memo.Room (logCalls (treeProg v T) []) C 0 := by
   intro H _
@@ -761,9 +681,7 @@ theorem room (v : CircuitVals) (C : Memo.Fixed) :
   | none =>
     have hb : ∀ l : Fin 4, (htShape l.val).hard ≤ TIMES := by decide +kernel
     exact (search2_calls H (ctxOf v T) (fun _ _ _ => rfl) _ _).trans (hb l)
-
 variable [Fintype Site]
-
 theorem fresh_log (v : CircuitVals) :
     𝒮[do let x ← $ᵗ Leak.LeafDraw
          let f ← $ᵗ Strm
@@ -779,7 +697,6 @@ theorem fresh_log (v : CircuitVals) :
   have he' : treeProg (Leak.refresh v g) T = treeProg v T := by
     simp only [treeProg,realU,srchM,Leak.refresh_ctx]
   simp only [log_run,List.append_nil,treeRun,he']
-
 theorem log_event (v : CircuitVals) (q : Query) :
     pr (fun x : Draw => q ∈ (treeRun (Leak.refresh v x.1) x.2 T).tape) =
       Pr[fun f => q ∈ (Memo.run (fun _ => none) (stream f) (treeProg v T) []).tape | $ᵗ Strm] := by
@@ -794,9 +711,7 @@ theorem log_event (v : CircuitVals) (q : Query) :
   refine congrArg (· / _) (Finset.sum_congr rfl fun g _ => ?_)
   rw [← CapU.pr_unif,probEvent_eq_tsum_ite,expectedValue_def]
   exact tsum_congr fun f => by split_ifs <;> simp only [mul_zero,mul_one]
-
 end ShrincsGolfCandidate.S2769.Red.PkF.HT.Trace
-
 namespace ShrincsGolfCandidate.S2769.Red.PkF.HT.Trace
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -804,10 +719,8 @@ open S2795.Red (Gen.Free Gen.prob_uniform Gen.prob_unif)
 open S2795.BudF (pr pr_mono pr_false)
 open scoped ENNReal
 attribute [local instance 10] Classical.propDecidable
-
 def TwoIn (f : Strm) (a b : Node) :=
   ∃ i j : TimeN, i ≠ j ∧ merkleNodeOf (f i) = a ∧ merkleNodeOf (f j) = b
-
 /-- Two answers of a uniform stream are independent. -/
 theorem answers_unif {i j : TimeN} (hij : i ≠ j) {A B : BitVec 256 → Prop} {a b : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) (hB : Pr[B | $ᵗ BitVec 256] ≤ b) :
     Pr[fun f : Strm => A (f i) ∧ B (f j) | $ᵗ Strm] ≤ a * b := by
@@ -819,7 +732,6 @@ theorem answers_unif {i j : TimeN} (hij : i ≠ j) {A B : BitVec 256 → Prop} {
   refine le_trans (le_of_eq ?_) (F.pair_le ⟨fun _ => 0, trivial⟩ hA hB)
   rw [Gen.prob_uniform, Gen.prob_unif, Nat.card_congr (Equiv.subtypeUnivEquiv fun _ : Strm => trivial)]
   simp only [true_and]
-
 theorem union_one {Ω : Type} (m : ProbComp Ω) {n : Nat} (P : Fin n → Ω → Prop) {a : ℝ≥0∞}
     (h : ∀ i, Pr[P i | m] ≤ a) : Pr[fun w => ∃ i, P i w | m] ≤ n * a := by
   refine ((probEvent_mono fun w _ hw => ?_).trans (Bgs4.Ext2899.R97.probEvent_exists_range_le' m
@@ -827,7 +739,6 @@ theorem union_one {Ω : Type} (m : ProbComp Ω) {n : Nat} (P : Fin n → Ω → 
   · obtain ⟨i, hi⟩ := hw; exact ⟨i.val, i.isLt, i.isLt, hi⟩
   · refine (Finset.sum_le_card_nsmul _ _ a fun k hk => ?_).trans (by rw [Finset.card_range, nsmul_eq_mul])
     exact (probEvent_mono fun w _ hw => hw.2).trans (h ⟨k, Finset.mem_range.1 hk⟩)
-
 theorem two_unif (a b : Node) : Pr[fun f : Strm => TwoIn f a b | $ᵗ Strm] ≤ mG := by
   have h : Pr[fun f : Strm => TwoIn f a b | $ᵗ Strm] ≤ TIMES * (TIMES * (mM * mM)) := by
     refine union_one _ _ fun i => union_one _ _ fun j => ?_
@@ -837,7 +748,6 @@ theorem two_unif (a b : Node) : Pr[fun f : Strm => TwoIn f a b | $ᵗ Strm] ≤ 
         (A := fun x => merkleNodeOf x = a) (B := fun x => merkleNodeOf x = b)
         (J3.Mass.mass_mM a) (J3.Mass.mass_mM b))
   exact h.trans_eq (by unfold mG; ring)
-
 theorem avoid (a b : Node) : ∃ z : BitVec 256, merkleNodeOf z ≠ a ∧ merkleNodeOf z ≠ b := by
   have h01 : merkleNodeOf 0 ≠ merkleNodeOf 1 := by decide +kernel
   have h02 : merkleNodeOf 0 ≠ merkleNodeOf 2 := by decide +kernel
@@ -847,11 +757,9 @@ theorem avoid (a b : Node) : ∃ z : BitVec 256, merkleNodeOf z ≠ a ∧ merkle
   have h1 := h 1
   have h2 := h 2
   grind
-
 variable {l : Fin 4} {tr : TreeN l.val}
 local notation "T" => STree.ht l tr
 open S2795.Red (asked)
-
 /-- A failed lazy phase can be extended to a batch log. Assign a
 value avoiding both targets to every unread key before applying the
 log argument. Consequently both witnesses were actually read. -/
@@ -896,9 +804,7 @@ theorem two_of_tape (f : Strm) (v : CircuitVals) (q : Query) (hq : fixedLeaf v q
       (if_pos ay).trans (congrArg f (Fin.ext
         (Nat.mod_eq_of_lt ((List.idxOf_lt_length_iff.mpr ay).trans_le hl))))
     rwa [eq] at ey
-
 variable [Fintype Site]
-
 /-- Any given first-read key in an HT search costs at most the two-input price. -/
 theorem fresh (l : Fin 4) (tr : TreeN l.val) (q : Query) (v : CircuitVals) :
     pr (fun x : Draw => q ∈ callsOf (Leak.refresh v x.1) x.2 (.ht l tr)) ≤ mG := by
@@ -913,5 +819,4 @@ theorem fresh (l : Fin 4) (tr : TreeN l.val) (q : Query) (v : CircuitVals) :
     apply hn
     rw [← refresh_self v,Leak.slot_eq]
     cases hs : Leak.slot v q <;> simp_all
-
 end ShrincsGolfCandidate.S2769.Red.PkF.HT.Trace

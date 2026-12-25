@@ -1,20 +1,13 @@
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Load an aligned sliding dictionary for the signer.
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine.SigWindow
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 open DpBoot (read_away split_data data_words)
-
 set_option maxRecDepth 20000
 set_option maxHeartbeats 3600000
-
 /-- A byte per output word, six alignment bytes, 375 distinct dictionary
 words and an eight-byte alignment pad. For output i the byte indexes the
 window beginning with dictionary word floor(i / 8). -/
@@ -121,23 +114,18 @@ def cells : List Nat := [
   0x0100384800000000, 0x01c03800014037b8, 0x01c3365001c13608, 0x01cf36e001c73698, 0x01ff377001df3728,
   0x01c037b801803800, 0x01cc36e001c43698, 0x01fc377001dc3728, 0x01ff365001fd3608, 0x01f0377001d03728,
   0x01f3365001f13608, 0x01ff36e001f73698, 0x0000000000000000]
-
 theorem cells_len : cells.length = 508 := by decide +kernel
-
 def key (i : Nat) := (extractByte (W (cells.getD (i / 8) 0)) (i % 8)).toNat
 def lookup (i : Nat) := cells.getD (132 + i/8 + key i) 0
 def src := wordsLE cells
 def dst := wordsLE ((List.range 1050).map lookup)
-
 theorem src_len : src.length = 4064 := by rw [src,wordsLE_length,cells_len]
 theorem dst_eq : dst = wordsLE ((List.range 1050).map lookup) := rfl
 theorem dst_len : dst.length = 8400 := by
   rw [dst_eq,wordsLE_length,List.length_map,List.length_range]
-
 theorem key_lt {i : Nat} (hi : i < 1050) : i/8 + key i < 375 := by
   have h : (List.range 1050).all (fun j => decide (j/8 + key j < 375)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp h i (List.mem_range.mpr hi))
-
 private theorem load_word {s : MachineState} {a : Nat} {r : List Nat}
     (h : DataAt (wordsLE r) a s) (i : Nat) (hi : i < r.length) :
     s.getMem (W (a+8*i)) = W (r.getD i 0) := by
@@ -156,10 +144,8 @@ private theorem load_word {s : MachineState} {a : Nat} {r : List Nat}
   have t := b0 0 (by simp [bytesLE])
   rw [List.drop_zero,List.take_of_length_le (by simp [bytesLE]),read_word] at t
   exact t
-
 abbrev tape : Nat := 0xffe540
 abbrev start : Nat := 0xff2970
-
 private theorem input {s : MachineState} (h : DataAt src tape s)
     {i : Nat} (hi : i < 1050) :
     (s.getByte (W (tape+i))).zeroExtend 64 = W (key i) ∧
@@ -176,8 +162,6 @@ private theorem input {s : MachineState} (h : DataAt src tape s)
     simp [key,W,BitVec.zeroExtend,BitVec.toNat_setWidth]
   · rw [show tape+1056+8*(i/8)+8*key i=tape+8*(132+i/8+key i) by omega]
     exact load_word (r:=cells) h _ (by rw [cells_len];have := key_lt hi;omega)
-
-
 /-- Align the index cursor down to the nearest multiple of eight. The
 load adds 1056 bytes to skip the padded indices. -/
 def restCode : List (BitVec 32) := [
@@ -185,14 +169,11 @@ def restCode : List (BitVec 32) := [
   0x0104b023#32,0x00140413#32,0x00848493#32,0xfea410e3#32]
 def bodyCode : List (BitVec 32) := 0x00044803#32 :: restCode
 shrincs_block restBlock := symRun {} restCode 0x1000#64 9
-
 variable {s t : MachineState} {im : Image} {pc : Word}
-
 structure At (s : MachineState) (i : Nat) : Prop where
   ia : s.getReg .x8 = W (tape+i)
   oa : s.getReg .x9 = W (start+8*i)
   lim : s.getReg .x10 = W (tape+1050)
-
 private theorem index_step {i : Nat} (hc : CodeAt im pc bodyCode)
     (hp : s.pc = pc) (h : At s i) (hi : i < 1050) (ld : DataAt src tape s) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = pc + 4#64 ∧ At t i ∧
@@ -219,7 +200,6 @@ private theorem index_step {i : Nat} (hc : CodeAt im pc bodyCode)
     exact MachineState.getReg_setReg_eq (by decide)
   · rfl
   · intro a; rfl
-
 private theorem rest_step {i : Nat} (hc : CodeAt im (pc+4#64) restCode)
     (hp : s.pc = pc + 4#64) (h : At s i) (hi : i < 1050)
     (ix : s.getReg .x16 = W (key i))
@@ -286,7 +266,6 @@ private theorem rest_step {i : Nat} (hc : CodeAt im (pc+4#64) restCode)
     intro kv hk
     simp only [restBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
-
 private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i : Nat}
     (hi : i+n=1050) (hp : s.pc = if i=1050 then pc+36#64 else pc)
     (h : At s i) (ld : DataAt src tape s) :
@@ -328,7 +307,6 @@ private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i 
       simp only [List.forall_mem_singleton] at ha
       exact (tm a (by simp; omega)).trans
         ((vm a (by simp; unfold start at *; omega)).trans (um a))
-
 /-- Restore all four signer books, three search tables, the offer words and both fold tables. -/
 theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     (ha : s.getReg .x8 = W tape) (hd : s.getReg .x9 = W start)
@@ -345,5 +323,4 @@ theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     simp only [List.getElem_map,List.getElem_range]
     exact tw j (Nat.zero_le _) hj
   · exact fun x hx => tm x hx
-
 end ShrincsGolfCandidate.S2769.Machine.SigWindow

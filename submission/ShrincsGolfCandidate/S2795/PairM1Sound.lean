@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairM1Step
@@ -13,9 +12,7 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
-
 theorem c8_eq (a : ℕ) : c8 a = min a 8 := by unfold c8; rw [cond_ble]; split_ifs <;> omega
-
 theorem cup_ge (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ cup a b := by
   rw [div_le_iff₀ (by exact_mod_cast h)]
   have e : cup a b = (a + (b - 1)) / b := rfl
@@ -24,7 +21,6 @@ theorem cup_ge (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ cup a b := by
   rw [← e] at d
   have : a ≤ cup a b * b := by rw [mul_comm]; omega
   exact_mod_cast this
-
 theorem plo_le {q K n : ℕ} (h : n ≤ q) : ((nth 0 (plo q K) n : ℕ) : ℚ) ≤ 2 ^ 40 * ((K : ℚ) / 2 ^ 16) ^ n := by
   unfold plo
   rw [mp_eq, nth_map 0 _ (by simp only [Nat.succ_eq_add_one]; omega)]
@@ -32,13 +28,11 @@ theorem plo_le {q K n : ℕ} (h : n ≤ q) : ((nth 0 (plo q K) n : ℕ) : ℚ) �
   change ((K ^ n * 2 ^ 40 : ℕ) : ℚ) / ((2 ^ (16 * n) : ℕ) : ℚ) = _
   push_cast
   rw [div_pow, ← pow_mul]; ring
-
 /-! ### Same next leaf -/
 /-- Entries of `eS`. -/
 noncomputable def ee (T : ℕ) (E : List (List ℕ)) (x y : ℕ) : ℕ := cup (nth 0 (nth [] E x) y * 1048577) T
 theorem eS_nth {q x : ℕ} (h : x ≤ q) (T : ℕ) (E : List (List ℕ)) : nth [] (eS q T E) x = rl (q - x + 1) (ee T E x) := by
   unfold eS; rw [mp_eq, nth_map [] _ (by simp only [Nat.succ_eq_add_one]; omega), mp_eq]; rfl
-
 /-- `dt_ge` for `κ = 1`, owner slot, longer second list. -/
 theorem own_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true)
     (hl : lowR q 65536 (cntr q 65536 KT) = true) {a b n : ℕ} (hs : a + b ≤ q) (hn : a + b + 1 ≤ n) {U : ℕ → ℕ} (hU : ∀ x ≤ a + b, U x < 2 ^ 57)
@@ -55,7 +49,6 @@ theorem own_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List
   unfold own
   rw [e, c8_eq, c8_eq]
   exact g
-
 theorem m1S_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) {tE t1 u eE g : ℕ} {E : List (List ℕ)} {f : FamL}
     (h : m1S q tE t1 u KT E f = true) (hu : 2 * g + 40 + t1 + tE = 148 + eE + u) {a b a' b' : ℕ} (hs : a + b + (a' + b') ≤ q) :
     mgM (k1N KT) (fun x y => ((nth 0 (nth [] E x) y : ℕ) : ℚ) * 1048577 / 2 ^ (eE + 20)) a b a' b' ≤ (famN f g).E a a' * (famN f g).be ^ (b + b') := by
@@ -81,13 +74,11 @@ theorem m1S_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List
   have hb : Nat.add (Nat.sub (a + b) a) (Nat.sub (a' + b') a') = b + b' := by
     change a + b - a + (a' + b' - a') = _; omega
   rw [hb] at h3
-  -- sizes
   have E57 : ∀ x ≤ q, ∀ y ≤ q - x, ee (2 ^ tE) E x y < 2 ^ 57 := fun x hx y hy => by
     have m := allL_ok hE (nth [] (eS q (Nat.pow 2 tE) E) x) (nth_mem [] (by unfold eS; rw [mp_eq]; simp; omega))
     rw [eS_nth hx] at m
     exact small_ok m _ (List.mem_map.mpr ⟨y, List.mem_range.mpr (by omega), rfl⟩)
   have c57 : ∀ x ≤ a + b, col x < 2 ^ 57 := fun x hx => small_ok hc _ (List.mem_map.mpr ⟨x, List.mem_range.mpr (by omega), rfl⟩)
-  -- inner sum
   let I1 : ℕ → ℚ := fun x => ∑ y ∈ range (a' + b' + 1), k1N KT a' b' y * (((nth 0 (nth [] E x) y : ℕ) : ℚ) * 1048577 / 2 ^ tE)
   have s1 : ∀ x ≤ a + b, 2 ^ 64 * I1 x / 2 ^ t1 ≤ col x := fun x hx => by
     refine le_trans ?_ (cup_ge _ (by positivity))
@@ -131,10 +122,8 @@ theorem m1S_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List
     _ = X * 2 ^ 128 * 2 ^ u * 2 ^ (eE + 20) := by rw [two]; ring
     _ ≤ F * (2 ^ 40 * B) * 2 ^ t1 * 2 ^ (eE + 20) := mul_le_mul_of_nonneg_right s3 (by positivity)
     _ = _ := by ring
-
 /-! ### Different next leaves -/
 theorem belM_ok {B : ℕ} {l : List ℕ} (h : belM B l = true) : ∀ a ∈ l, a < B := fun a ha => Nat.le_of_ble_eq_true (allL_ok h a ha)
-
 theorem lowB_ok {B : ℕ} : ∀ (n N : ℕ), lowB B n N = true → ∀ i < n, slot 128 N i < B
   | 0, N, h, i, hi => absurd hi (by omega)
   | n + 1, N, h, i, hi => by
@@ -144,10 +133,8 @@ theorem lowB_ok {B : ℕ} : ∀ (n N : ℕ), lowB B n N = true → ∀ i < n, sl
     cases i with
     | zero => rw [slot_zero]; exact Nat.le_of_ble_eq_true h1
     | succ i => rw [slot_succ]; exact lowB_ok n _ h2 i (by omega)
-
 /-- Slots of the contraction with the weights `w`. -/
 noncomputable def mmW (w : ℕ → ℕ) (KT : List (List (List ℕ))) (s x i : ℕ) : ℕ := ∑ y ∈ range (s - x + 1), ws KT s x y i * w y
-
 theorem cnt_nth {Q q : ℕ} (hQ : q ≤ Q) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (w : ℕ → ℕ) :
     cnt q (rl (q + 1) w) KT = rl (q + 1) fun s => rl (s + 1) fun x => pack 128 (nS s) (mmW w KT s x) := by
   obtain ⟨h1, h2⟩ := kt_ok hQ hK
@@ -164,7 +151,6 @@ theorem cnt_nth {Q q : ℕ} (hQ : q ≤ Q) {KT : List (List (List ℕ))} (hK : K
   refine sum_congr rfl fun y hy => ?_
   rw [mem_range] at hy
   rw [(h4 x (by omega) y (by omega)).1, pack_mul]
-
 theorem lowM_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) {v : ℕ} {w : ℕ → ℕ}
     (h : lowM q v (rl (q + 1) w) KT = true) : ∀ s ≤ q, ∀ i < nS s, ∑ x ∈ range (s + 1), mmW w KT s x i < 2 ^ (70 + v) := by
   let w' : ℕ → ℕ := fun y => cup (w y) (2 ^ 30)
@@ -205,7 +191,6 @@ theorem lowM_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (Lis
           _ = _ := by ring
     _ < 2 ^ 30 * 2 ^ (40 + v) := Nat.mul_lt_mul_of_pos_left h4 (by positivity)
     _ = _ := by rw [← pow_add]; congr 1; omega
-
 /-- **Sum over the hits**: no slot overflows, and the slot is at least the rational sum. -/
 theorem dtM_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) {p v K : ℕ} (hv : v ≤ 57)
     (h : lowM q v (pws K (q + 1) (2 ^ p)) KT = true) {a b d : ℕ} (hs : a + b ≤ q) (hd : d < 3) {U : ℕ → ℕ} (hU : ∀ x ≤ a + b, U x < 2 ^ (57 - v))
@@ -244,11 +229,9 @@ theorem dtM_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List
       _ ≤ 2 ^ (70 + v) * 2 ^ (57 - v) := by rw [← sum_mul]; exact Nat.mul_le_mul_right _ (hl j hj).le
       _ = 2 ^ 127 := by rw [← pow_add]; congr 1; omega
       _ < _ := by norm_num
-
 /-- Mean over the signatures outside the group, `7 + v` bits dropped. -/
 noncomputable def uM (q v : ℕ) (X : ℕ → ℕ → ℕ → ℕ) (s h x : ℕ) : ℕ :=
   (∑ j ∈ range (h + 1), whN 65536 h j * LL X (q - s - h) (min x 8) (x + j - min x 8)) / 2 ^ (47 + v + 3 * (q - s)) + 1
-
 theorem uM_ge {q v : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (e : ℕ) {s h x : ℕ} (hs : s + h ≤ q) (hx : x ≤ s) :
     2 ^ e * barK 1 (tabN V e) x h (q - s - h) / 2 ^ (7 + v) ≤ uM q v X s h x := by
   refine le_trans ?_ (div_up _ (by positivity))
@@ -278,11 +261,9 @@ theorem uM_ge {q v : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ 
   refine le_trans (le_of_eq ?_) (m.trans (le_of_eq ?_))
   · rw [show (1099511627776 : ℚ) = 2 ^ 40 by norm_num]; field_simp
   · ring
-
 /-- Entries of one row of the next table. -/
 noncomputable def rwM (q p v K T : ℕ) (KT : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (s h c : ℕ) : ℕ :=
   rootN T (dt (nth [] (cnt q (pws K (q + 1) (2 ^ p)) KT) s) (rl (s + 1) (uM q v X s h)) / (2 ^ 384) ^ (min s 8 - c) % 2 ^ 384)
-
 theorem cellM_ok {q p v K T s h : ℕ} (hs : s + h ≤ q) (KT : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (k : List ℕ → ℕ)
     (hk : cellM (2 ^ (57 - v)) T (2 ^ (47 + v + 3 * (q - s))) (nth [] (wHs q 65536) h) (nth [] (cnt q (pws K (q + 1) (2 ^ p)) KT) s) s (rl (s + h + 1) fun x => rl (s + h - x + 1) fun j =>
         LL X (q - s - h) (min x 8) (x + j - min x 8)) k ≠ 0) :
@@ -300,7 +281,6 @@ theorem cellM_ok {q p v K T s h : ℕ} (hs : s + h ≤ q) (KT : List (List (List
   obtain ⟨h1, -⟩ := cond_ne hk
   rw [cond_tr _ _ h1, fn_eq, n9, roots_eq, List.append_nil]
   exact ⟨rfl, fun x hx => belM_ok h1 _ (List.mem_map.mpr ⟨x, List.mem_range.mpr (by omega), rfl⟩)⟩
-
 theorem nextM_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) {p v K t : ℕ}
     {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) {k : List (List (List ℕ)) → ℕ} (hk : nextM q p v K t (binL q) KT V k ≠ 0) :
     ∃ V', nextM q p v K t (binL q) KT V k = k V' ∧ ∀ e e', e' + t + v = e + 33 + p → NextM (kdN KT) q ((K : ℚ) / 2 ^ 16) (tabN V e) (tabN V' e') := by
@@ -373,7 +353,6 @@ theorem nextM_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (Li
   rw [mul_pow] at q0 q1 q2
   generalize ((2 : ℚ) ^ e') ^ 2 = w at *
   linarith
-
 theorem fitG_ok {q w be ga : ℕ} {g : List ℕ} {V : List (List (List ℕ))} (h : fitG q w be ga g V = true) {e gg : ℕ} (he : e + w = gg + 80) {a b x : ℕ}
     (hs : a + b + x ≤ q) : tabN V e a b x ≤ (nth 0 g a : ℕ) / 2 ^ gg * ((be : ℚ) / 2 ^ 16) ^ b * ((ga : ℚ) / 2 ^ 16) ^ x := by
   unfold fitG at h
@@ -399,7 +378,6 @@ theorem fitG_ok {q w be ga : ℕ} {g : List ℕ} {V : List (List (List ℕ))} (h
     _ ≤ F * (2 ^ 40 * B) * (2 ^ 40 * G) * 2 ^ gg := mul_le_mul_of_nonneg_right h3 (by positivity)
     _ = F * B * G * (2 ^ gg * (2 ^ 40 * 2 ^ 40)) := by ring
     _ = _ := by rw [← two]; ring
-
 /-! ### Tables -/
 theorem cloC_ok {q K : ℕ} {V : List (List (List ℕ))} (h : cloC q K V = true) (hm : monC q V = true) (hK : 65536 ≤ K) (e : ℕ) :
     YClo q ((K : ℚ) / 2 ^ 16) (tabN V e) := by
@@ -415,12 +393,10 @@ theorem cloC_ok {q K : ℕ} {V : List (List (List ℕ))} (h : cloC q K V = true)
     refine div_le_div_of_nonneg_right ?_ (by positivity)
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
     linarith
-
 theorem domC_ok {q : ℕ} {Y V : List (List (List ℕ))} (h : domC q Y V = true) (e : ℕ) {a b x : ℕ} (hq : a + b + x ≤ q) : tabN Y e a b x ≤ tabN V e a b x := by
   have h1 := Nat.le_of_ble_eq_true (allL_ok (allL_ok (allL_ok h (min a 8) (List.mem_range.mpr (by omega))) (a + b - min a 8)
     (List.mem_range.mpr (show _ < q - min a 8 + 1 by omega))) x (List.mem_range.mpr (show _ < q - min a 8 - (a + b - min a 8) + 1 by omega)))
   exact div_le_div_of_nonneg_right (by exact_mod_cast h1) (by positivity)
-
 /-- **The kernel program of step M1 is sound**, for loads up to 28. Open: the law of the local literal `KT` and the two bounds after the round
 (`Y Y'` from step D0, `m2E` from step M2). The result is the bound M1 that step D0 uses. -/
 theorem m1R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (law : KDOK q (kdQ KT))

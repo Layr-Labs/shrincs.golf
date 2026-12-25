@@ -1,6 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Identify the unchanged layer-three leaf before rewriting the paired generation theorem.
--- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
--- Added 2026-12-17 (Yukon, keygen v3): keygen chains share one header per loop body; x21, x24 and x17 carry from chain to chain.
 import ShrincsGolfCandidate.Match.Machine.FoldKg
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -321,10 +318,8 @@ theorem begin_run3 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the table pointer
   obtain ⟨u1,st1,p1,r1,m1,q1⟩ := pre_run3 h link pc
   rw [site] at p1
-  -- the call
   obtain ⟨isc,tgt,_⟩ := kg_checked3 c cl
   have hf : fetch image u1 = some (.base (.JAL .x4 (BitVec.ofNat 21 (kgDelta3 c)))) :=
     (CodeAt.fetch_at call 0 (kgCall3 c) rfl u1 (by rw [p1]; simp)).trans (isCallX4_eq _ _ isc)
@@ -345,7 +340,6 @@ theorem begin_run3 {tree lf src dst c : Nat} {s : MachineState}
   have addr (a : Nat) : (location .x21 a).eval u2 = BitVec.ofNat 64 (src+24*c+a) := by
     change u2.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the header
   obtain ⟨sym3,ind3⟩ := hdr_checked (plainAt 3 c)
   have st3 := symRun_reloc sym3 ind3 head u2 p2 (by
     simp only [Result.obligs,hdrResult,Oblig.all,Oblig.holds,addr]

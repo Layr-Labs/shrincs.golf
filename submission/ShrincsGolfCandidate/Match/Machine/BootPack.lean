@@ -1,3 +1,4 @@
+-- Modified 2026-12-24. Move the signer boot subroutines (184 words) into the NOP padding of the header slot at 0x6dac; the appended boot extension is empty; signer 30,760 bytes, instruction count unchanged; total 45,592 bytes.
 -- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
 -- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
 import ShrincsGolfCandidate.Match.Machine.FoldGen
@@ -17,18 +18,20 @@ open FoldGen (Wrote w32 step_lhu step_sw half_of_dataAt dataAt_of_cells pairWord
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
 def vfFoldGlueCode : List (BitVec 32) := [
-  0x05010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x014000ef#32,
-  0x03500613#32, 0x00600693#32, 0x008000ef#32, 0x3d10006f#32]
+  0x05010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x014000ef#32, 0x03500613#32, 0x00600693#32,
+  0x008000ef#32, 0x24c0006f#32
+]
 def poolRleCode : List (BitVec 32) := [
   0x00055283#32, 0x00250513#32, 0x00f2f313#32, 0x0f02f393#32, 0x00439393#32, 0x00736333#32, 0x0082d393#32, 0x00f3fe13#32,
   0x010e1e13#32, 0x01c36333#32, 0x00c2d393#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32, 0xfcc512e3#32,
   0x00008067#32]
 def vfMainCode : List (BitVec 32) := [
-  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x044000ef#32, 0x00ff25b7#32, 0x56858593#32,
-  0x00600613#32, 0x034000ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0xc68ff0ef#32,
-  0x1e0000ef#32]
+  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x181000ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0x171000ef#32,
+  0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x65c010ef#32, 0x38c020ef#32
+]
 def vfExitCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xce9fe06f#32]
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xd31fe06f#32
+]
 def copyWordsCode : List (BitVec 32) := [
   0x00361293#32, 0x005582b3#32, 0x00053303#32, 0x0065b023#32, 0x00850513#32, 0x00858593#32, 0xfe5598e3#32, 0x00008067#32]
 def dpRowCode : List (BitVec 32) := [
@@ -57,13 +60,15 @@ def buildAllDpCode : List (BitVec 32) := [
   0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32]
 def bootDpSub : List (BitVec 32) := copyWordsCode ++ dpRowCode ++ dpChainCode ++ buildAllDpCode
 def vfHandoffCode : List (BitVec 32) := vfFoldGlueCode ++ FoldGen.tabCode ++ poolRleCode
-def vfToRank : BitVec 32 := 0xbb1ff06f#32
-def vfFromRank : BitVec 32 := 0x2800006f#32
+def vfToRank : BitVec 32 := 0x5a50106f#32
+def vfFromRank : BitVec 32 := 0x2380006f#32
 def vfHoleCode : List (BitVec 32) := RankBoot.sgCode ++ [vfFromRank]
-def vfBootExtCode : List (BitVec 32) := vfMainCode ++ [vfToRank] ++ vfExitCode ++ bootDpSub
+def vfMainA : List (BitVec 32) := vfMainCode.take 10 ++ [0xf90fe06f#32]
+def vfMainB : List (BitVec 32) := vfMainCode.drop 10 ++ [vfToRank]
+def vfBootExtCode : List (BitVec 32) := vfExitCode ++ bootDpSub
 theorem bootDpSub_len : bootDpSub.length = 167 := rfl
 theorem vfHandoffCode_len : vfHandoffCode.length = 57 := rfl
-theorem vfBootExtCode_len : vfBootExtCode.length = 189 := by
+theorem vfBootExtCode_len : vfBootExtCode.length = 171 := by
   simp only [vfBootExtCode, List.length_append, bootDpSub_len]; rfl
 def poolRleHws : List Nat := [
   0x7620, 0x5530, 0x4440, 0x4350, 0x5260, 0x5170, 0x8080, 0x9611, 0x6521, 0x6431, 0x6341, 0x6251,
@@ -2993,19 +2998,21 @@ private abbrev vm2Code : List (BitVec 32) := (vfMainCode.drop 10).take 5
 shrincs_block vfEntryBlk := symRun {} vfEntryCode 0x1000#64 1
 shrincs_block fg0Blk     := symRun {} fg0Code     0x28d8#64 7
 shrincs_block fg1Blk     := symRun {} fg1Code     0x28f8#64 2
-shrincs_block vm0Blk     := symRun {} vm0Code     0x34d4#64 5
-shrincs_block vm1Blk     := symRun {} vm1Code     0x34ec#64 3
-shrincs_block vm2Blk     := symRun {} vm2Code     0x34fc#64 5
-shrincs_block vfExitBlk  := symRun {} vfExitCode  0x351c#64 4
+shrincs_block vm0Blk     := symRun {} vm0Code     0x2b50#64 5
+shrincs_block vm1Blk     := symRun {} vm1Code     0x2b68#64 3
+shrincs_block vm2Blk     := symRun {} vm2Code     0x1308#64 5
+shrincs_block vfExitBlk  := symRun {} vfExitCode  0x34d4#64 4
 theorem verifyBoot_core {im : Image}
     (hcE : CodeAt im 0x1000#64 vfEntryCode)
     (hcH : CodeAt im 0x28d8#64 vfHandoffCode)
     (hcX : CodeAt im 0x34d4#64 vfBootExtCode)
     (hcK : CodeAt im 0x30c8#64 vfHoleCode)
+    (hcA : CodeAt im 0x2b50#64 vfMainA)
+    (hcB : CodeAt im 0x1308#64 vfMainB)
     {s : MachineState} (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = W 0xfff9f0)
     (hdisk : DataAt vfDiskPacked 0xfff9f0 s)
     (hzero : ∀ a : Word, 0xfe9cc0 ≤ a.toNat → a.toNat < 0xfff9f0 → s.getMem a = 0#64) :
-    ∃ t, Steps im s 98095 103225 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
+    ∃ t, Steps im s 98096 103226 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = W STACK_TOP ∧
       DataAt verifyData 0xff3c90 t ∧ DataAt PairedDisk.pool 0xfe9cc0 t ∧
       MemEqOutside [(0xfe9cc0, 0x1000000)] s t := by
@@ -3015,11 +3022,12 @@ theorem verifyBoot_core {im : Image}
   have hcFG : CodeAt im 0x28d8#64 vfFoldGlueCode := code_slice hcH 0 12 (by decide) (by decide) (by decide)
   have hcFT : CodeAt im 0x2908#64 FoldGen.tabCode := code_slice hcH 12 28 (by decide) (by decide) (by decide)
   have hcPR : CodeAt im 0x2978#64 poolRleCode := code_slice hcH 40 17 (by decide) (by decide) (by decide)
-  have hcVM : CodeAt im 0x34d4#64 vfMainCode := code_slice hcX 0 17 (by decide) (by decide) (by decide)
+  have hcVM0 : CodeAt im 0x2b50#64 vfMainA := hcA
+  have hcVM1 : CodeAt im 0x1308#64 vfMainB := hcB
   have hcRK : CodeAt im 0x30c8#64 RankBoot.sgCode := code_slice hcK 0 117 (by decide) (by decide) (by decide)
-  have hcEX : CodeAt im 0x351c#64 vfExitCode := code_slice hcX 18 4 (by decide) (by decide) (by decide)
-  have hcSub : CodeAt im 0x352c#64 bootDpSub := code_slice hcX 22 167 (by decide) (by decide) (by decide)
-  have hcCopy : CodeAt im 0x352c#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
+  have hcEX : CodeAt im 0x34d4#64 vfExitCode := code_slice hcX 0 4 (by decide) (by decide) (by decide)
+  have hcSub : CodeAt im 0x34e4#64 bootDpSub := code_slice hcX 4 167 (by decide) (by decide) (by decide)
+  have hcCopy : CodeAt im 0x34e4#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
   -- 1. Entry jump 0x1000 -> 0x28d8 (1 step)
   have hrE := symRun_sound vfEntryBlk hcE s hpc trivial
   let u0 := vfEntryBlk.res.toState s
@@ -3082,11 +3090,11 @@ theorem verifyBoot_core {im : Image}
       (by rw [jal_getReg_ne (by decide)]; exact (hsF1_pres .x31 (by decide)).trans (by rw [jal_getReg_ne (by decide)]; rfl))
       hdesc2
   have hsF2_pc' : sF2.pc = 0x2904#64 := jal_ret_eq hsF2_pc (by decide) 0x2900#64 rfl (by decide)
-  have hfFJ : fetch im sF2 = some (.base (.JAL .x0 3024#21)) := by
-    rw [CodeAt.fetch_at hcFG 11 0x3d10006f#32 rfl sF2 hsF2_pc']; rfl
+  have hfFJ : fetch im sF2 = some (.base (.JAL .x0 588#21)) := by
+    rw [CodeAt.fetch_at hcFG 11 0x24c0006f#32 rfl sF2 hsF2_pc']; rfl
   have hjFJ := step_jal hfFJ
-  let sF := (sF2.setReg .x0 (sF2.pc + 4#64)).setPC (sF2.pc + signExtend21 3024#21)
-  have hsF_pc : sF.pc = 0x34d4#64 := jal_pc_eq 0x2904#64 hsF2_pc' (by decide)
+  let sF := (sF2.setReg .x0 (sF2.pc + 4#64)).setPC (sF2.pc + signExtend21 588#21)
+  have hsF_pc : sF.pc = 0x2b50#64 := jal_pc_eq 0x2904#64 hsF2_pc' (by decide)
   have hsF_m2 : MemEqOutside [(0xff42a0, 0xff4a40)] sF1 sF := by
     have h := wrote_mem_outside hsF2_w (by decide)
     rw [FoldGen.tabCells_length _ _ _ (by decide)] at h
@@ -3103,47 +3111,54 @@ theorem verifyBoot_core {im : Image}
       fun i hi => (jal_getMem).trans (hsF2_even i hi)
     exact joinData hodd heven (by rw [fold_odd_len]) (by rw [fold_odd_len])
   -- 4. vfMain: copy metadata (4w -> 0xfea4c0), copy lits+consts (6w -> 0xff2568), poolRle (-> 0xfe9cc0), buildAllDp
-  have hrM0 := symRun_sound vm0Blk (code_slice hcVM 0 5 (by decide) (by decide) (by decide)) sF hsF_pc trivial
+  have hrM0 := symRun_sound vm0Blk (code_slice hcVM0 0 5 (by decide) (by decide) (by decide)) sF hsF_pc trivial
   let m0 := vm0Blk.res.toState sF
   have hm0_m : ∀ q, m0.getMem q = sF.getMem q := SymState.memEq_of_nil rfl sF _
-  have hfM0 : fetch im m0 = some (.base (.JAL .x1 68#21)) := by
-    rw [CodeAt.fetch_at hcVM 5 0x044000ef#32 rfl m0 rfl]; rfl
+  have hfM0 : fetch im m0 = some (.base (.JAL .x1 2432#21)) := by
+    rw [CodeAt.fetch_at hcVM0 5 0x181000ef#32 rfl m0 rfl]; rfl
   have hjM0 := step_jal hfM0
-  let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 68#21)
+  let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 2432#21)
   obtain ⟨sM1, hrM1, hsM1_pc, _, hsM1_10, _, hsM1_cp, hsM1_m⟩ :=
     copyWords_run hcCopy (src := 0xfff9f0) (dst := 0xfea4c0) (n := 4) (s := vM0)
-      (jal_pc_eq 0x34e8#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
+      (jal_pc_eq 0x2b64#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
-  have hsM1_pc' : sM1.pc = 0x34ec#64 := jal_ret_eq hsM1_pc (by decide) 0x34e8#64 rfl (by decide)
+  have hsM1_pc' : sM1.pc = 0x2b68#64 := jal_ret_eq hsM1_pc (by decide) 0x2b64#64 rfl (by decide)
   have hsM1_meta : DataAt PairedDisk.metadata 0xfea4c0 sM1 :=
     dataAt_copy_eq (s := s) hmeta rfl (fun i hi => (hsM1_cp i hi).trans ((jal_getMem).trans ((hm0_m _).trans (hsF_m _ (by rw [pd_meta_len] at hi; simp; omega)))))
   -- copy literals+constants (6w: 0xfffa10 -> 0xff2568)
-  have hrM1a := symRun_sound vm1Blk (code_slice hcVM 6 3 (by decide) (by decide) (by decide)) sM1 hsM1_pc' trivial
+  have hrM1a := symRun_sound vm1Blk (code_slice hcVM0 6 3 (by decide) (by decide) (by decide)) sM1 hsM1_pc' trivial
   let m1 := vm1Blk.res.toState sM1
   have hm1_m : ∀ q, m1.getMem q = sM1.getMem q := SymState.memEq_of_nil rfl sM1 _
-  have hfM1 : fetch im m1 = some (.base (.JAL .x1 52#21)) := by
-    rw [CodeAt.fetch_at hcVM 9 0x034000ef#32 rfl m1 rfl]; rfl
+  have hfM1 : fetch im m1 = some (.base (.JAL .x1 2416#21)) := by
+    rw [CodeAt.fetch_at hcVM0 9 0x171000ef#32 rfl m1 rfl]; rfl
   have hjM1 := step_jal hfM1
-  let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 52#21)
+  let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 2416#21)
   obtain ⟨sM2, hrM2, hsM2_pc, _, _, _, hsM2_cp, hsM2_m⟩ :=
     copyWords_run hcCopy (src := 0xfffa10) (dst := 0xff2568) (n := 6) (s := vM1)
-      (jal_pc_eq 0x34f8#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hsM1_10)
+      (jal_pc_eq 0x2b74#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hsM1_10)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
-  have hsM2_pc' : sM2.pc = 0x34fc#64 := jal_ret_eq hsM2_pc (by decide) 0x34f8#64 rfl (by decide)
+  have hsM2_pc' : sM2.pc = 0x2b78#64 := jal_ret_eq hsM2_pc (by decide) 0x2b74#64 rfl (by decide)
   have hsM2_lc : DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xff2568 sM2 :=
     dataAt_copy_eq (s := s) hlc rfl (fun i hi =>
       (hsM2_cp i hi).trans ((jal_getMem).trans ((hm1_m _).trans ((hsM1_m _ (by rw [pd_lc_len] at hi; simp; omega)).trans
         ((jal_getMem).trans ((hm0_m _).trans (hsF_m _ (by rw [pd_lc_len] at hi; simp; omega))))))))
+  -- Jump from the first verifier boot slot into the second.
+  have hfBridge : fetch im sM2 = some (.base (.JAL .x0 2090896#21)) := by
+    rw [CodeAt.fetch_at hcVM0 10 0xf90fe06f#32 rfl sM2 hsM2_pc']; rfl
+  have hjBridge := step_jal hfBridge
+  let sB := (sM2.setReg .x0 (sM2.pc + 4#64)).setPC (sM2.pc + signExtend21 2090896#21)
+  have hsB_pc : sB.pc = 0x1308#64 := jal_pc_eq 0x2b78#64 hsM2_pc' (by decide)
   -- poolRle (0xfffa64 .. 0xfffb16 -> 0xfe9cc0)
-  have hrM2a := symRun_sound vm2Blk (code_slice hcVM 10 5 (by decide) (by decide) (by decide)) sM2 hsM2_pc' trivial
-  let m2 := vm2Blk.res.toState sM2
-  have hm2_m : ∀ q, m2.getMem q = sM2.getMem q := SymState.memEq_of_nil rfl sM2 _
-  have hfM2 : fetch im m2 = some (.base (.JAL .x1 2094184#21)) := by
-    rw [CodeAt.fetch_at hcVM 15 0xc68ff0ef#32 rfl m2 rfl]; rfl
+  have hrM2a := symRun_sound vm2Blk (code_slice hcVM1 0 5 (by decide) (by decide) (by decide)) sB hsB_pc trivial
+  let m2 := vm2Blk.res.toState sB
+  have hm2_m : ∀ q, m2.getMem q = sM2.getMem q :=
+    fun q => (SymState.memEq_of_nil rfl sB _ q).trans jal_getMem
+  have hfM2 : fetch im m2 = some (.base (.JAL .x1 5724#21)) := by
+    rw [CodeAt.fetch_at hcVM1 5 0x65c010ef#32 rfl m2 rfl]; rfl
   have hjM2 := step_jal hfM2
-  let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 2094184#21)
+  let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 5724#21)
   have hrle_hws : ∀ i < poolRleHws.length, (vM2.getHalfword (W (0xfffa64 + 2 * i))).toNat = poolRleHws.getD i 0 := fun i hi => by
     have hm_eq : vM2.getHalfword (W (0xfffa64 + 2 * i)) = s.getHalfword (W (0xfffa64 + 2 * i)) := by
       unfold MachineState.getHalfword
@@ -3157,18 +3172,18 @@ theorem verifyBoot_core {im : Image}
       poolRle_halves i hi]
   obtain ⟨sM3, hrM3, hsM3_pc, _, hsM3_data, hsM3_m⟩ :=
     poolRle_run hcPR (src := 0xfffa64) (dst := 0xfe9cc0) (s := vM2)
-      (jal_pc_eq 0x3510#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
+      (jal_pc_eq 0x131c#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) hrle_hws
-  have hsM3_pc' : sM3.pc = 0x3514#64 := jal_ret_eq hsM3_pc (by decide) 0x3510#64 rfl (by decide)
+  have hsM3_pc' : sM3.pc = 0x1320#64 := jal_ret_eq hsM3_pc (by decide) 0x131c#64 rfl (by decide)
   -- buildAllDp (word 16 of vfMainCode)
-  have hfM3 : fetch im sM3 = some (.base (.JAL .x1 480#21)) := by
-    rw [CodeAt.fetch_at hcVM 16 0x1e0000ef#32 rfl sM3 hsM3_pc']; rfl
+  have hfM3 : fetch im sM3 = some (.base (.JAL .x1 9100#21)) := by
+    rw [CodeAt.fetch_at hcVM1 6 0x38c020ef#32 rfl sM3 hsM3_pc']; rfl
   have hjM3 := step_jal hfM3
-  let vM3 := (sM3.setReg .x1 (sM3.pc + 4#64)).setPC (sM3.pc + signExtend21 480#21)
+  let vM3 := (sM3.setReg .x1 (sM3.pc + 4#64)).setPC (sM3.pc + signExtend21 9100#21)
   obtain ⟨sM4, hrM4, hsM4_pc, hsM4_tabs, hsM4_blk, hsM4_m⟩ :=
-    buildAllDp_run hcSub (s := vM3) (jal_pc_eq 0x3514#64 hsM3_pc' (by decide))
-  have hsM4_pc' : sM4.pc = 0x3518#64 := jal_ret_eq hsM4_pc (by decide) 0x3514#64 hsM3_pc' (by decide)
+    buildAllDp_run hcSub (s := vM3) (jal_pc_eq 0x1320#64 hsM3_pc' (by decide))
+  have hsM4_pc' : sM4.pc = 0x1324#64 := jal_ret_eq hsM4_pc (by decide) 0x1320#64 hsM3_pc' (by decide)
   -- Collect MemEqOutside s -> sM4 (everything written is in [0xfe9cc0, 0xff2598) ∪ [0xff3c90, 0xffcf70))
   have hsM4_m_s : MemEqOutside [(0xfe9cc0, 0xff2598), (0xff3c90, 0xffcf70)] s sM4 := by
     intro q hq
@@ -3221,19 +3236,19 @@ theorem verifyBoot_core {im : Image}
   -- 5. RankBoot.sg_install (24,367 steps/cycles)
   have hsM4_sg : DataAt RankBoot.sgCompact 0xfffb20 sM4 :=
     keep_data hsg (fun a lo _ => hsM4_m_s a (by simp; omega)) (by rw [RankBoot.sgCompact_len]; decide)
-  have hfJ1 : fetch im sM4 = some (.base (.JAL .x0 2096048#21)) := by
-    rw [CodeAt.fetch_at hcX 17 0xbb1ff06f#32 rfl sM4 hsM4_pc']; rfl
+  have hfJ1 : fetch im sM4 = some (.base (.JAL .x0 7588#21)) := by
+    rw [CodeAt.fetch_at hcVM1 7 0x5a50106f#32 rfl sM4 hsM4_pc']; rfl
   have hjJ1 := step_jal hfJ1
-  let sJ1 := (sM4.setReg .x0 (sM4.pc + 4#64)).setPC (sM4.pc + signExtend21 2096048#21)
-  have hsJ1_pc : sJ1.pc = 0x30c8#64 := jal_pc_eq 0x3518#64 hsM4_pc' (by decide)
+  let sJ1 := (sM4.setReg .x0 (sM4.pc + 4#64)).setPC (sM4.pc + signExtend21 7588#21)
+  have hsJ1_pc : sJ1.pc = 0x30c8#64 := jal_pc_eq 0x1324#64 hsM4_pc' (by decide)
   have hsJ1_sg : DataAt RankBoot.sgCompact 0xfffb20 sJ1 := fun i hi => (jal_getMem).trans (hsM4_sg i hi)
   obtain ⟨sR, hrR, hsR_pc, hsR_tail, hsR_m⟩ := RankBoot.sg_install hcRK hsJ1_pc hsJ1_sg
   have hsR_pc' : sR.pc = 0x329c#64 := by rw [hsR_pc]; decide
-  have hfJ2 : fetch im sR = some (.base (.JAL .x0 640#21)) := by
-    rw [CodeAt.fetch_at hcK 117 0x2800006f#32 rfl sR hsR_pc']; rfl
+  have hfJ2 : fetch im sR = some (.base (.JAL .x0 568#21)) := by
+    rw [CodeAt.fetch_at hcK 117 0x2380006f#32 rfl sR hsR_pc']; rfl
   have hjJ2 := step_jal hfJ2
-  let sJ2 := (sR.setReg .x0 (sR.pc + 4#64)).setPC (sR.pc + signExtend21 640#21)
-  have hsJ2_pc : sJ2.pc = 0x351c#64 := jal_pc_eq 0x329c#64 hsR_pc' (by decide)
+  let sJ2 := (sR.setReg .x0 (sR.pc + 4#64)).setPC (sR.pc + signExtend21 568#21)
+  have hsJ2_pc : sJ2.pc = 0x34d4#64 := jal_pc_eq 0x329c#64 hsR_pc' (by decide)
   -- 6. vfExit (4w: ra = 0x1004, sp = 0xfa0000, j 0x2210)
   have hrEX := symRun_sound vfExitBlk hcEX sJ2 hsJ2_pc trivial
   let t := vfExitBlk.res.toState sJ2
@@ -3257,10 +3272,10 @@ theorem verifyBoot_core {im : Image}
     exact joinData (joinData hf htb (by rw [DpBoot.folds_len]) (by rw [DpBoot.folds_len]))
       hft (by rw [List.length_append, DpBoot.folds_len, DpBoot.table_bytes])
       (by rw [List.length_append, DpBoot.folds_len, DpBoot.table_bytes])
-  have hsteps : Steps im s 98095 103225 t := by
+  have hsteps : Steps im s 98096 103226 t := by
     have hchain := hrE |>.trans hrFG0 |>.trans hjF1 |>.trans hrF1 |>.trans hrFG1 |>.trans hjF2 |>.trans hrF2
       |>.trans hjFJ |>.trans hrM0 |>.trans hjM0 |>.trans hrM1 |>.trans hrM1a |>.trans hjM1 |>.trans hrM2
-      |>.trans hrM2a |>.trans hjM2 |>.trans hrM3 |>.trans hjM3 |>.trans hrM4 |>.trans hjJ1 |>.trans hrR |>.trans hjJ2 |>.trans hrEX
+      |>.trans hjBridge |>.trans hrM2a |>.trans hjM2 |>.trans hrM3 |>.trans hjM3 |>.trans hrM4 |>.trans hjJ1 |>.trans hrR |>.trans hjJ2 |>.trans hrEX
     exact Steps.of_eq hchain
       (by unfold FoldGen.tabSteps; decide)
       (by unfold FoldGen.tabCycles; decide)
@@ -3280,7 +3295,6 @@ def signExitCode : List (BitVec 32) := [
   0x00fea137#32, 0xcc010113#32, 0xaa1f906f#32]
 def signBootLin : List (BitVec 32) :=
   signLzGlueCode ++ signFoldGlueCode ++ signMainCode ++ RankBoot.sgCode ++ signExitCode
-
 def signBootExtCode : List (BitVec 32) := poolRleCode ++ bootDpSub
 theorem signBootExtCode_len : signBootExtCode.length = 184 := by
   simp only [signBootExtCode, List.length_append, bootDpSub_len]; rfl
@@ -3363,7 +3377,6 @@ theorem signBoot_core {im : Image}
       DataAt ((PairedDisk.pool ++ pre) ++ verifyData) 0xfe9cc0 t ∧
       MemEqOutside [(0xfe9cc0, 0x1000000)] s t := by
   have hm := mem24
-  -- Code slices
   have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := code_slice hcLz 0 26 (by decide) (by decide) (by decide)
   have hcRet : CodeAt im 0x53f4#64 LzSg.retCode := code_slice hcLz 26 1 (by decide) (by decide) (by decide)
   have hcLZ : CodeAt im 0x78e0#64 signLzGlueCode := code_slice hcB 0 13 (by decide) (by decide) (by decide)
@@ -3374,11 +3387,9 @@ theorem signBoot_core {im : Image}
   have hcPR : CodeAt im 0x7dc8#64 poolRleCode := code_slice hcX 0 17 (by decide) (by decide) (by decide)
   have hcSub : CodeAt im 0x7e0c#64 bootDpSub := code_slice hcX 17 167 (by decide) (by decide) (by decide)
   have hcCopy : CodeAt im 0x7e0c#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
-  -- 1. Entry jump 0x1000 -> 0x7dc8
   let u0 := sgEntryBlk.res.toState s
   have hrE : Steps im s 1 1 u0 := symRun_sound sgEntryBlk hcE s hpc trivial
   have hu0_m : ∀ q, u0.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
-  -- 2. LZ Pass 1: 0xfff9cb -> 0xff2970..0xff3c90
   let u1 := slz1Blk.res.toState u0
   have hrL1p : Steps im u0 6 6 u1 := symRun_sound slz1Blk (code_slice hcLZ 0 6 (by decide) (by decide) (by decide)) u0 rfl trivial
   have hu1_m : ∀ q, u1.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u0 _ q).trans (hu0_m q)
@@ -3398,7 +3409,6 @@ theorem signBoot_core {im : Image}
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl) hb0
   obtain ⟨r1, hrR1, hr1_pc, hr1_m⟩ := signLz_ret hcRet t1 ht1_pc (a := 0x78fc#64)
     (ht1_2.trans (by rw [jal_getReg_eq (by decide), show u1.pc = 0x78f8#64 from rfl]; decide)) (by decide)
-  -- 3. LZ Pass 2: 0xfff5a0 -> 0xfff9f0..0x1000000
   let u2 := slz2Blk.res.toState r1
   have hrL2p : Steps im r1 5 5 u2 := symRun_sound slz2Blk (code_slice hcLZ 7 5 (by decide) (by decide) (by decide)) r1 hr1_pc trivial
   have hu2_m : ∀ q, u2.getMem q = t1.getMem q := fun q => (SymState.memEq_of_nil rfl r1 _ q).trans (hr1_m q)
@@ -3432,7 +3442,6 @@ theorem signBoot_core {im : Image}
       hsuf.dataAt_le (by decide) (by decide) (by decide) (by decide) List.length_replicate signEnd_zero_4a38
     simpa [bytesToWordLE] using hd 0 (by decide)
   obtain ⟨hmeta, hlc, hdr, hsg⟩ := vfDisk_slices hr2_vfdisk
-  -- 4. signFoldGlue + FoldGen.tab_run x2 at 0x156c
   let f0 := sfg0Blk.res.toState r2
   have hrFG0 : Steps im r2 8 8 f0 := symRun_sound sfg0Blk (code_slice hcFG 0 8 (by decide) (by decide) (by decide)) r2 hr2_pc trivial
   have hf0_m : ∀ q, f0.getMem q = r2.getMem q := SymState.memEq_of_nil rfl r2 _
@@ -3498,7 +3507,6 @@ theorem signBoot_core {im : Image}
     have heven : DataAt (paddedFoldTable (Survive.Fold91.row91 0)) 0xff42a0 sF :=
       fold_even_data hsF2_w ((jal_getMem).trans ((hf1_m _).trans ((hsF1_m _ (by decide)).trans hr2_z4a38)))
     exact joinData hodd heven (by rw [fold_odd_len]) (by rw [fold_odd_len])
-  -- 5. signMain: copy meta, copy lits+consts, poolRle, buildAllDp
   let m0 := sm0Blk.res.toState sF
   have hrM0 : Steps im sF 5 5 m0 := symRun_sound sm0Blk (code_slice hcSM 0 5 (by decide) (by decide) (by decide)) sF hsF_pc' trivial
   have hm0_m : ∀ q, m0.getMem q = sF.getMem q := SymState.memEq_of_nil rfl sF _
@@ -3612,7 +3620,6 @@ theorem signBoot_core {im : Image}
       (by rw [DpBoot.folds_len]; decide)
   have hsM4_sg : DataAt RankBoot.sgCompact 0xfffb20 sM4 :=
     keep_data hsg (fun a lo _ => hsM4_m_r2 a (by simp; omega)) (by rw [RankBoot.sgCompact_len]; decide)
-  -- 6. RankBoot.sg_install + signExit (-> 0x1604, sp = 0xfe9cc0)
   obtain ⟨sR, hrR, hsR_pc, hsR_tail, hsR_m⟩ := RankBoot.sg_install hcRK hsM4_pc' hsM4_sg
   have hsR_pc' : sR.pc = 0x7b5c#64 := by rw [hsR_pc]; decide
   let t := sgExitBlk.res.toState sR

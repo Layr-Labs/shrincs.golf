@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWFireAct
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.CardEmbedding
@@ -220,13 +218,11 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
       P' fun i => act (mk R (e i)) (H i))
     (hb : ∀ n : Fin k → Nat, ∑ y, n y ≤ q → ∏ y, price (fd y) (fi y) nd ni (n y) ≤ b) :
     cnt P ≤ b * cnt P' := by
-  -- weight of a chosen set
   let w (y : Fin k) (T : Finset (Fin q)) : ℚ := if T.card = 1 then (if fd y then 1 / (nd : ℚ) else 0) else if T.card = 5 then (if fi y then 1 / (ni : ℚ) ^ 5 else 0) else 0
   let C (y : Fin k) (H : Fin q → Selection) : Finset (Fin q) := univ.filter fun i => cl (H i) = lab y
   let good (y : Fin k) (T : Finset (Fin q)) (H : Fin q → Selection) : Prop :=
     (T.card = 1 ∧ fd y = true ∧ ∀ i ∈ T, A y (H i)) ∨ (T.card = 5 ∧ fi y = true ∧ ∀ i ∈ T, I y (H i))
   have hw : ∀ y T, 0 ≤ w y T := fun y T => by simp only [w]; split_ifs <;> positivity
-  -- one choice of sets
   have one : ∀ T : Fin k → Finset (Fin q), cnt (fun H => P H ∧ ∀ y, T y ⊆ C y H ∧ good y (T y) H) ≤
       (∏ y, w y (T y)) * cnt (fun H => P' H ∧ ∀ y, T y ⊆ C y H) := by
     intro T
@@ -283,7 +279,6 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
         · omega
         · rw [if_neg (by omega)] at ha hb'; exact hI y _ _ _ _ (h' i hi) (g' i hi) ha hb' heq
       · rw [nout i hi] at ha hb'; omega
-  -- sum over all choices
   let Ω : Finset (Fin k → Finset (Fin q)) := Fintype.piFinset fun _ => univ
   have cover : cnt P ≤ ∑ T ∈ Ω, cnt (fun H => P H ∧ ∀ y, T y ⊆ C y H ∧ good y (T y) H) := by
       refine cnt_union Ω (fun T H => P H ∧ ∀ y, T y ⊆ C y H ∧ good y (T y) H) fun H hH => ?_

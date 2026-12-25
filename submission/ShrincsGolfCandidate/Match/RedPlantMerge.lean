@@ -1,25 +1,19 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantTree1
 import ShrincsGolfCandidate.S2795.RedFts
 set_option debug.skipKernelTC true
-
 /-! The shared signer row and the verifier read the same physical merge sites. -/
-
 namespace ShrincsGolfCandidate.S2769.Red
-
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Wire (wireBgsMerge)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery eval_seqM evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange asked Within)
-
 private theorem raw_at_pair (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (s : Site) (tp : Node × Node) (hs : s.inSearch = false)
     (hp : (parents s).map (labelNode v) = [tp.1, tp.2]) (hv : s.virtual = false) :
     h (siteQuery s [tp.1, tp.2]) = v.av s := by
   rw [← hp]
   exact (siteAns_of_single h v s hv).symm.trans (ha s hs)
-
 theorem eval_merge_canonical (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node)
@@ -52,12 +46,10 @@ theorem eval_merge_canonical (h : Hash) (v : CircuitVals)
       · rw [List.mem_singleton.mp hm]; exact hc
   rw [ep]
   exact hp
-
 private theorem raw_lookup (f : Nat → BitVec 256) (k : Nat) (lo : 3 ≤ k) (hi : k < 8) :
     ((List.range' 3 5).map f).getD (k - 3) 0 = f k := by
   have hk : k - 3 < 5 := by omega
   simp [List.getD_eq_getElem?_getD, hk, Nat.add_sub_of_le lo]
-
 theorem eval_group_shared (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (g : MergeGroup) (tp : Node × Node)
     (hp : (parents (g.site 0)).map (labelNode v) = [tp.1, tp.2]) :
@@ -83,7 +75,6 @@ theorem eval_group_shared (h : Hash) (v : CircuitVals)
     exact congrArg₂ (smSyn (smA j.val)) (read _ (bounds j).1 (firstLane j.val).isLt)
       (read _ (bounds j).2 (secondLane j.val).isLt)
   · exact congrArg mergeNodeOf (read j.val (Nat.le_of_not_lt hj) j.isLt)
-
 theorem unshared_value (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node)
@@ -96,7 +87,6 @@ theorem unshared_value (h : Hash) (v : CircuitVals)
   simp only [mergeEval, siteValue, Site.sources, Site.virtual, hs, Bool.false_and,
     Bool.false_eq_true, siteRed, if_false]
   rfl
-
 /-- At the owner's lookup, recover the original address from child and lane. -/
 theorem eval_merge_row (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14) (hr : 1 ≤ r.val)
@@ -132,10 +122,8 @@ theorem eval_merge_row (h : Hash) (v : CircuitVals)
       eval_seqM_range, getD_map_range _ _ hl,
       evalWithAnswerFn_map, evalWithAnswerFn_hQuery, eo, ex]
     exact unshared_value h v ha p r o x tp hp hm
-
 /-! Compare the two-call program at abstract query addresses first. Only the
 address proof needs the arithmetic of children, owners and leaf indices. -/
-
 private theorem two_reads (h : Hash) (s a b : Site) (tp : Node × Node)
     (hs : s.sources = some (a, b)) (q₁ q₂ : Query)
     (e₁ : q₁ = siteQuery a [tp.1, tp.2]) (e₂ : q₂ = siteQuery b [tp.1, tp.2]) :
@@ -149,7 +137,6 @@ private theorem two_reads (h : Hash) (s a b : Site) (tp : Node × Node)
     S2795.Red.asked_bind, S2795.Red.asked_hQuery, S2795.Red.asked_pure,
     evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
   exact ⟨rfl, True.intro⟩
-
 private theorem single_read (h : Hash) (s : Site) (tp : Node × Node) (hs : s.sources = none)
     (red : BitVec 256 → Node) (hr : ∀ x, red x = siteRed s x) :
     let run : OracleComp HashSpec Node := do
@@ -160,7 +147,6 @@ private theorem single_read (h : Hash) (s : Site) (tp : Node × Node) (hs : s.so
     S2795.Red.asked_bind, S2795.Red.asked_hQuery, S2795.Red.asked_pure,
     evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
   exact ⟨rfl, hr _⟩
-
 theorem verify_merge_spec (h : Hash) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node) :
     asked h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) =
@@ -192,17 +178,14 @@ theorem verify_merge_spec (h : Hash) (p : PosN) (r : Fin 14)
     intro a
     change _ = (if smMaskedAt (posU p.val) r.val t then mergeNodeOf else chainNodeOf) a
     split <;> rfl
-
 theorem eval_verify_merge (h : Hash) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node) :
     evalWithAnswerFn h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) =
       mergeEval h (.bgsMerge p r o x) tp :=
   (verify_merge_spec h p r o x tp).2
-
 theorem within_verify_merge (h : Hash) (Q : Query → Prop) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node) :
     Within h Q (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) ↔
       ∀ q ∈ mergeQueries (.bgsMerge p r o x) tp, Q q := by
   rw [Within, (verify_merge_spec h p r o x tp).1]
-
 end ShrincsGolfCandidate.S2769.Red

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairK2Gen
 set_option debug.skipKernelTC true
 /-! `pairTS% q`: one owner, two targets at different leaves, as numerals: `TS[s][x][z - x]` sums the three distances with weights 4, 2, 1 and both orders of the hits `x`, `z`

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Header
 import ShrincsGolfCandidate.S54W.Radix7
 import ShrincsGolfCandidate.S54W.Bins7
@@ -18,8 +17,6 @@ def gather (u v a b : Nat) (js : List Nat) :=
   js.zipIdx.foldr (fun z t => collect a b (takeBin u z.2 1024) (takeBin v z.2 1024) z.1 + t) 0
 def equalCells (got : Nat) (xs : List Nat) : Bool :=
   xs.all (fun n => decide (n < 2^528)) && got == dense 528 xs
--- A row of nonzero children. Each entry starts with i,j and the width of
--- its numerator, followed by 24 consecutive scores in little-endian order.
 def decode (x : Nat) :=
   force ((x >>> 8) % 256) fun w =>
   ((List.range 24).foldr (fun s z =>

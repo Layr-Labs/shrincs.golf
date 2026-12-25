@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairTSOk
 import ShrincsGolfCandidate.S2795.PairLastInv
 import ShrincsGolfCandidate.Match.CodeWLocA
@@ -45,7 +44,6 @@ theorem loc {q : ℕ} (hq : q ≤ 28) : Loc 28 q KT MM.TS M2.SQ M2.TJ MM.K2g whe
   lT := by
     obtain ⟨T, r, h⟩ := ts28
     exact ⟨T, fun Z _ _ M l m x z hl hZ => r Z M l m x z hl (hZ.trans hq), fun a b x z hs => h a b x z (hs.trans hq)⟩
-
 variable {I : Type} [Fintype I] [DecidableEq I]
 /-- Value of the pair before `n` middle rounds, and its part with `t'` different from `t` for one owner. -/
 noncomputable def valP (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) : ℕ → ((I → Owner) → Owner → Owner → ℚ) × ((I → Owner) → Owner → ℚ)

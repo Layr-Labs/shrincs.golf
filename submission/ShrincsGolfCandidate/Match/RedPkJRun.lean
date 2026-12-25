@@ -4,6 +4,8 @@ import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.Bind
 set_option debug.skipKernelTC true
+/-! Step equations shared by the fixed-game and projection proofs.
+The regular-check bill and reveal proof live in J8.R1. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
@@ -12,6 +14,7 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open ShrincsGolfCandidate.S2795.Red (searchV_some)
 open ShrincsGolfCandidate.S2795.Transfer (shared)
 open scoped ENNReal
+/-! ### Steps of the run -/
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) {α β : Type} (rem srem : Nat) (st : DetSt)
 theorem detRun_pure (a : α) : detRun w pm raw (pure a) rem srem st = pure (some (a, rem, srem), st) := rfl

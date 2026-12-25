@@ -1,9 +1,7 @@
--- 2026-12-18, Kasimir. Added paired finite averages for the shared-order middle steps.
 import ShrincsGolfCandidate.Match.J9Bill
 import ShrincsGolfCandidate.Match.CodeWHighBatch
 import ShrincsGolfCandidate.Match.CodeWJ9Route
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Paired moments at loads 27 through 27.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -19,7 +17,6 @@ theorem range27 {q : ℕ} (lo : 27 ≤ q) (hi : q ≤ 27) : Within q 1 ∧ Withi
   interval_cases q
   · exact ⟨Load27M.cert,Load27S.cert⟩
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Checked checkpoints for the tightest first moment.
 namespace Pair54.Row.Live.High.Cache.Paired.Load28M
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -40,7 +37,6 @@ theorem raw : finish 32 28 1 (saved 28 v6) ≤ limitFor 1 28 1 := by decide +ker
 theorem check28_1_32 : finish (owners 1) 28 1 (steps 28 1 6) ≤ limitFor 1 28 1 :=
   finish_saved cached raw
 end Pair54.Row.Live.High.Cache.Paired.Load28M
--- 2026-12-18, Kasimir. Second moment, all three routes at load 28.
 namespace Pair54.Row.Live.High.Cache.Paired.Load28S
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -49,7 +45,6 @@ set_option exponentiation.threshold 100000
 checkSplit cert 28
 theorem check28_2 : Within 28 2 := cert
 end Pair54.Row.Live.High.Cache.Paired.Load28S
--- 2026-12-18, Kasimir. Both moments at every positive load through 28.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -86,15 +81,12 @@ theorem link7 {i q : ℕ} (hi : i < 3) (lo : 1 ≤ q) (hq : q ≤ 28) :
     estimate (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
   estimates hi (through28 lo hq).1 (through28 lo hq).2
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Three routes, twenty-eight positive loads and
 namespace Pair54.Row.Live.High.Cache.Paired
 theorem paired_link7 {i q : ℕ} (hi : i < 3) (lo : 1 ≤ q) (hq : q ≤ 28) :
     pairedMean (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
     pairedMean (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
   guarantees hi (through28 lo hq).1 (through28 lo hq).2
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Paired first-moment potential for the twelve middle rounds.
--- Head, terminal and background proofs from the WinClose of PR 1008 (Sikloon-btc).
 /- The counts distinguish owners, other visitors in the group, low matches
    and outsiders. -/
 namespace ShrincsGolfCandidate.J9.Geo
@@ -107,6 +99,8 @@ abbrev T : ℚ := 811/800
 def A (a : ℕ) : ℕ :=
   [133,1000,10600,35400,74500,128000,195000,276000,371000,479000,600000,735000,880000].getD a
     (133 * 2^a)
+/-- Scaled expectation after m visitors when we drop the local acceptance
+test. Each visitor chooses one out of eight children uniformly. -/
 def paths (m : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) A
     (fun _ f a => Nat.add (f (a+1)) (Nat.mul 7 (f a))) m
@@ -152,6 +146,8 @@ def W := weight (fun i => (A i:ℚ)) 2 Z
 def low : Pop := ![0,1,0,7]
 def out : Pop := ![0,0,1,7]
 def hit : Pop := ![1,0,0,7]
+/-- Each low match multiplies the weight by 9/8. An outsider multiplies
+it by T. The inequality 9/8 ≤ T*Z absorbs both factors in contract. -/
 private theorem through (f : ℕ → ℚ) (c : ℚ) (h o : ℕ) :
     (draw out 8)^[o] ((draw low 8)^[h] (fun p => c * weight f 2 Z p)) =
     fun p => c * (9/8)^h * T^o * weight f 2 Z p := by
@@ -450,12 +446,16 @@ theorem middle_pair (hq : q ≤ 128) (d : ℕ) :
     unfold amount
     rw [Nat.mul_succ,pow_add]
     exact le_of_eq (by ring)
+/-- We keep different weights on owners and other group members after
+the first round. This lets the next round charge the two cases separately. -/
 def headInput : Fin 4 → ℚ := ![4,21/10,1711/1600,T]
 def tilt (U : ℕ) : ℚ := if U = 16 then 33/20 else 43/20
 def price0 (U : ℕ) : ℚ := if U = 16 then 84/1000 else 33/1000
 def price1 : ℚ := 17/1000
 def beginAt (U : ℕ) : Fin 4 → ℚ :=
   ![tilt U,tilt U,factor (traffic 0 2) 16 headInput,factor (traffic 0 3) 16 headInput]
+/-- Scale each child factor once so the inner sums use natural numbers.
+The three exponents add to m, giving a common denominator 1600^m. -/
 private def scaled (x : Fin 4 → ℚ) (i : Fin 4) := (1600 * x i).num.toNat
 private def childWeight (x : Fin 4 → ℚ) (m i j : ℕ) :=
   scaled x 0 ^ i * scaled x 2 ^ j * scaled x 3 ^ (m-i-j)
@@ -533,6 +533,8 @@ private theorem rowBound {rows : Flow.Rows} {n a b : ℕ} {x y : Fin 4 → ℚ} 
   rw [← mul_assoc, mul_comm (2^176:ℚ)]
   exact mul_le_mul_of_nonneg_right ((le_div_iff₀ (by positivity)).mp e)
     (prod_nonneg fun l _ => pow_nonneg (hx l) _)
+/-- Beyond the checked rows the unrestricted one-draw factor is smaller
+than either incoming weight. Apply the discount once to the whole group. -/
 private theorem large {a b n : ℕ} {f d z u v : ℚ}
     (hf : 0 ≤ f) (hz : 0 ≤ z) (hu : z ≤ u) (hv : z ≤ v) (fz : f ≤ z)
     (e : f^(n+1) ≤ d * z^(n+1)) (hd : 0 ≤ d) (h : n < a+b) :
@@ -626,6 +628,8 @@ private theorem openHead (hu : Lane.Route U) (p : Pop) (c : ℚ) (hc : 0 ≤ c) 
   · intro i
     rcases hu with rfl|rfl|rfl <;> fin_cases i <;> decide +kernel
   all_goals rcases hu with rfl|rfl|rfl <;> decide +kernel
+/-- The expected weight after seeding the two head rounds, followed by
+twelve middle contractions and the terminal factor in amount. -/
 def forecastAt (U q : ℕ) :=
   amount q 12 * 133 * price1 * price0 U * factor (weights U) 64 (beginAt U) ^ q
 private theorem opening (hu : Lane.Route U) (hq : q ≤ 128) (p : Pop) (e : load p = q) :
@@ -661,7 +665,6 @@ theorem upperAt (hu : Lane.Route U) (hq : q ≤ 128) :
   linarith only [seed_bound (s := true) hu hq, seed_bound (s := false) hu hq]
 end
 end ShrincsGolfCandidate.J9.Geo
--- 2026-12-18, Kasimir. Apply the J9Bill.Joint check from PR 1008
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54.Row.Live.High.Cache.Paired
 open Routes.Joint

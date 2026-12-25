@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
 import ShrincsGolfCandidate.S54W.CDF10
 set_option debug.skipKernelTC true
 section

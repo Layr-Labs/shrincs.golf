@@ -1,5 +1,8 @@
 import Mathlib.Init
 set_option debug.skipKernelTC true
+/-! # Firewall: number tables (`FireTab.lean`, generated)
+`rowT` at load `q`: base over `2^10` and factor over `2^60` of the bounds `price n <= a * rho^n`, for the four kinds of product.
+`tab2` and `tabN`: bounds over `2^300` on `X2` and on the gap, per class and load. `FireNum.lean` checks them. -/
 namespace ShrincsGolfCandidate.S2795.Fire
 def rowT : List (List Nat) := [[1026, 0, 1026, 0, 1026, 0, 1026, 0, 0],
   [4050, 9109503246276322, 4050, 4554751623138161, 4050, 4554751623138161, 4050, 4554751623138161, 0],

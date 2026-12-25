@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.S2795.FireTab
 import ShrincsGolfCandidate.S2795.Targets
 import Mathlib.Tactic.FinCases
 set_option debug.skipKernelTC true
+/-! # Firewall: numbers (`FireNum.lean`)
+The two inequalities of `FireChain` are solved from load 104 (where 1 is the bound) down to 0. -/
 namespace ShrincsGolfCandidate.S2795.Fire
 open ShrincsGolfCandidate.S2795
 open Finset
@@ -15,6 +17,7 @@ def b0 (q : Nat) : ℚ := alp (rt q 1) ^ 12 * rho (rt q 0) ^ q
 def b1 (q : Nat) : ℚ := alp (rt q 3) ^ 8 * rho (rt q 2) ^ q
 def b (q : Nat) : ℚ := alp (rt q 5) ^ 8 * rho (rt q 4) ^ q
 def b2 (q : Nat) : ℚ := alp (rt q 8) * alp (rt q 7) ^ 7 * rho (rt q 6) ^ q
+/-- `x / y ≤ a * rho^n` in natural numbers. -/
 def tanN (x y a r n : Nat) : Bool := Nat.ble (x * (2 ^ 60 * 1024 ^ n)) (a * r ^ n * y)
 def c5 (n : Nat) : Nat := n.descFactorial 5 / 120
 def okP (q : Nat) : Bool := (Nat.ble 1024 (rt q 0) && Nat.ble 1024 (rt q 2) && Nat.ble 1024 (rt q 4) && Nat.ble 1024 (rt q 6)) && (List.range (q + 1)).all fun n =>
@@ -60,6 +63,8 @@ theorem prOk {q : Nat} (hq : q < 104) : Pr q (b0 q) (b1 q) (b2 q) (b q) := by
   · refine (tan_le (fun _ => price true true 64 8) (fun _ => alp (rt q 5)) (rho (rt q 4)) (rr _ r2) (fun _ => al _) (fun _ => pn _ _ _ _) (fun _ m hm => ?_) n hn).trans (le_of_eq ?_)
     · rw [price_tt]; exact tanN_le (by decide) (h m (by omega)).1.1.2
     · rw [prod_const, card_univ, Fintype.card_fin]; rfl
+/-! ### The recursion -/
+/-- Mean bound per load, over `2^200`. -/
 def mN (k i : Nat) : Nat := if i ≤ 64 then Sheet.at2 Sheet.Mt k i else if i ≤ 80 then Sheet.at2 Sheet.Mf k 0 else if i ≤ 96 then Sheet.at2 Sheet.Mf k 1 else Sheet.at2 Sheet.Mf k 2
 def t2 (k q : Nat) : ℚ := (Sheet.at2 tab2 k q : ℚ) / 2 ^ 300
 def tN (k q : Nat) : ℚ := (Sheet.at2 tabN k q : ℚ) / 2 ^ 300
@@ -122,6 +127,7 @@ theorem solve {k : Nat} (hk : k < 3) (hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ 
       · rcases oN with h | h
         · exact (gap_one _ _).trans h
         · linarith
+/-- **Gap per load.** -/
 def gB (k q : Nat) : ℚ := if q < 104 then tN k q else 1
 theorem gap_tab {k q : Nat} (hk : k < 3) (hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ (4 + k))) ≤ (mN k q : ℚ) / 2 ^ 200) : avgSig q (gap (2 ^ (4 + k))) ≤ gB k q := by
   unfold gB; split_ifs with h

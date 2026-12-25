@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.PairKVa
 import ShrincsGolfCandidate.S2795.PairKZa
 import ShrincsGolfCandidate.S2795.PairKStA
 set_option debug.skipKernelTC true
+/-! # The steps of round 1 are right: the 15 other leaves (`PairKRa.lean`) -/
 namespace P512K
 open P512S Finset PowerSeries P512P P512V
 open P512G hiding cond_ble an_eq
@@ -12,6 +13,7 @@ theorem tri_swap (s : ℕ) (f : ℕ → ℕ → ℚ) : ∑ x ∈ range (s + 1), 
   sum_comm' fun x y => by simp only [mem_range]; omega
 theorem b16_nn {γ : ℚ} (g0 : 0 ≤ γ) (T : P512K.T3) (e x H O : ℕ) : 0 ≤ b16 γ (tabQ T e) x H O :=
   tri_nn (by norm_num) (by norm_num) g0 fun _ _ _ => bin_nn (by norm_num) (by norm_num) fun _ _ => tq_nn _ _ _ _ _
+/-- `bT_ok` for weights with another sum `N / M` than 1. -/
 theorem bT_gen {w B A G M N q m e x H O : ℕ} {γ : ℚ} {T : P512K.T3} (hw : B = 2 ^ w) (hm : bd3 m T = true) (hq : q ≤ 28) (hM : N = A + A + G) (h16 : M = 16 * A) (A0 : 0 < A) (hγ : γ = G / M) (hB : m * 8 ^ 28 * N ^ 28 < B) (hx : x + O + H ≤ q) :
     b16 γ (tabQ T e) x H O ≤ (g3 (bT w A G M q T) x O H : ℚ) / 2 ^ e := by
   have M0 : 0 < M := by omega
@@ -47,15 +49,19 @@ theorem bT_gen {w B A G M N q m e x H O : ℕ} {γ : ℚ} {T : P512K.T3} (hw : B
   push_cast at F2 ⊢
   refine le_trans (le_of_eq ?_) F2
   field_simp
+/-- Means as literals. -/
 theorem stB_ok {w A G M N q e x H O : ℕ} {γ : ℚ} {T b : P512K.T3} (h : stB w A G M q T b = true) (hm : bd3 (2 ^ 64) T = true) (hq : q ≤ 28) (hM : N = A + A + G) (h16 : M = 16 * A) (A0 : 0 < A) (hγ : γ = G / M) (hB : 2 ^ 64 * 8 ^ 28 * N ^ 28 < 2 ^ w) (hx : x + O + H ≤ q) :
     b16 γ (tabQ T e) x H O ≤ (g3 b x O H : ℚ) / 2 ^ e ∧ g3 b x O H ≤ 2 ^ 74 := by
   obtain ⟨a, b'⟩ := cnd h
   have a := eq3_eq a
   exact ⟨a ▸ bT_gen rfl hm hq hM h16 A0 hγ hB hx, bd3_ok b' _ _ _⟩
+/-! ### Two leaves in different pairs -/
+/-- One entry of `dL`. -/
 def dv (q : ℕ) (S : St) (c : Ck) (s H : ℕ) (t : ℕ × ℕ) : ℕ :=
   cl (g3 c.bW t.1 (q - s - H) H * g3 c.bW t.2 (q - s - H) H * 2 ^ eDq S) (2 ^ (2 * S.eW)) + cl (g3 c.bG t.1 (q - s - H) H * g3 c.bG t.2 (q - s - H) H * 2 ^ eDq S) (2 ^ (2 * S.eG)) +
     cl (g3 c.F1 t.1 t.2 H * get 0 (pwL q (fU S.f1) (2 ^ 19)) (s - t.1 - t.2) * get 0 (pwL q (fC S.f1) (2 ^ 23)) (q - s - H) * 2 ^ eDq S) (2 ^ (2 * S.g1 + 180)) +
     cl (g3 c.F2 t.1 t.2 H * get 0 (pwL q (fU S.f2) (2 ^ 19)) (s - t.1 - t.2) * get 0 (pwL q (fC S.f2) (2 ^ 23)) (q - s - H) * 2 ^ eDq S) (2 ^ (2 * S.g2 + 180))
+/-- All conditions on the literals that feed `d`. -/
 structure DOk (q : ℕ) (S : St) (L : Lc) (c : Ck) : Prop where
   W : bd3 (2 ^ 64) c.W = true
   G : bd3 (2 ^ 64) c.G = true
@@ -91,6 +97,7 @@ theorem dv_sym {q : ℕ} {S : St} {L : Lc} {c : Ck} (h : DOk q S L c) {s H x z :
   rw [stS_ok h.S1 (show x + z ≤ q by omega), stS_ok h.S2 (show x + z ≤ q by omega), mul_comm (g3 c.bW x _ _), mul_comm (g3 c.bG x _ _), show s - x - z = s - z - x by omega]
 theorem mrg_nn {K : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K a b x) (f : PD0.FamL) (g a b a' b' : ℕ) : 0 ≤ mrg K (famQ f g) a b a' b' :=
   sum_nonneg fun x _ => sum_nonneg fun y _ => by have := k0 a b x; have := k0 a' b' y; unfold famQ; positivity
+/-- One family: hits, means and the signatures outside. -/
 theorem fam_ok {q g : ℕ} {f : PD0.FamL} {K1 F : P512K.T3} {K : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K a b x) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → K a b x ≤ rd3 K1 a b x / 2 ^ 40) (hq : q ≤ 28) (h : stF q K1 f F = true) {eD s x z H : ℕ} (hx : x + z ≤ s) (hs : s + H ≤ q) :
     ((fU f : ℚ) / 2 ^ 19) ^ (s - x - z) * tri H (1 / 16) (1 / 16) ((12 * ((fU f : ℚ) / 2 ^ 19) + 2 * (famQ f g).v) / 16) (fun j k => mrg K (famQ f g) x j z k) * ((12 * ((fU f : ℚ) / 2 ^ 19) + 4 * (famQ f g).v) / 16) ^ (q - s - H) ≤
       (cl (g3 F x z H * get 0 (pwL q (fU f) (2 ^ 19)) (s - x - z) * get 0 (pwL q (fC f) (2 ^ 23)) (q - s - H) * 2 ^ eD) (2 ^ (2 * g + 180)) : ℚ) / 2 ^ eD := by
@@ -123,6 +130,7 @@ theorem pr_ok {a b A B e eD : ℕ} {x y : ℚ} (hx : x ≤ (A : ℚ) / 2 ^ e) (h
   rw [le_div_iff₀ (by positivity)]
   refine cl_ge (by positivity) (le_of_eq ?_)
   push_cast; rw [two_mul, pow_add]; field_simp
+/-- The weights `u1`, `u2` of `Dt1`. -/
 theorem u_eq (D : Dt1) (S : St) (h1 : D.u1 = (fU S.f1 : ℚ) / 2 ^ 19) (h2 : D.u2 = (fU S.f2 : ℚ) / 2 ^ 19) : D.u S (F1 S) = (fU S.f1 : ℚ) / 2 ^ 19 ∧ D.u S (F2 S) = (fU S.f2 : ℚ) / 2 ^ 19 := by
   unfold Dt1.u
   refine ⟨by rw [if_pos rfl, h1], ?_⟩
@@ -133,6 +141,7 @@ theorem u_eq (D : Dt1) (S : St) (h1 : D.u1 = (fU S.f1 : ℚ) / 2 ^ 19) (h2 : D.u
     rw [h1]; unfold fU; rw [e1, e0, be]
   · rw [if_neg h, h2]
 theorem k1_nn (KT : List (List (List ℕ))) (a b x : ℕ) : 0 ≤ k1Q KT a b x := sum_nonneg fun _ _ => by unfold kdQ; positivity
+/-- **Round 2 for two leaves in different pairs.** -/
 theorem d1_ok {q : ℕ} {S : St} {L : Lc} {c : Ck} (hq : q ≤ 28) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → k1Q PD0.KT a b x ≤ rd3 L.K1 a b x / 2 ^ 40) (h : DOk q S L c) {D : Dt1} (h1 : D.u1 = (fU S.f1 : ℚ) / 2 ^ 19) (h2 : D.u2 = (fU S.f2 : ℚ) / 2 ^ 19) {s x z H : ℕ} (hx : x + z ≤ s) (hs : s + H ≤ q) :
     d1V (k1Q PD0.KT) (tabQ c.W S.eW) (tabQ c.G S.eG) [F1 S, F2 S] (D.u S) s x z H (q - s - H) ≤ (dv q S c s H (x, z) : ℚ) / 2 ^ eDq S := by
   obtain ⟨u1, u2⟩ := u_eq D S h1 h2
@@ -149,6 +158,7 @@ theorem d1_ok {q : ℕ} {S : St} {L : Lc} {c : Ck} (hq : q ≤ 28) (hK : ∀ a b
   · exact pr_ok (B S.eG h.bG h.G x (by omega)) (B S.eG h.bG h.G z (by omega)) (n _ _ _) (n _ _ _) rfl rfl
   · exact fam_ok (k1_nn _) hK hq h.F1 hx hs
   · exact fam_ok (k1_nn _) hK hq h.F2 hx hs
+/-- Sum over the far leaves, for a table `K` of two leaves. -/
 theorem d14_ok {q m : ℕ} {S : St} {L : Lc} {c : Ck} {T : T2} {K : Tb4} (hq : q ≤ 28) (h : DOk q S L c) (hT : Rw2 m T K) (hm : m ≤ 14 * 2 ^ 64) {a b H : ℕ} (hs : a + b + H ≤ q) :
     ∑ x ∈ range (a + b + 1), ∑ z ∈ range (a + b - x + 1), K a b x z * ((dv q S c (a + b) H (x, z) : ℚ) / 2 ^ eDq S) ≤ (d14 T c.d (min a 8) (a + b - min a 8) H : ℚ) / 2 ^ (eDq S + 40) := by
   obtain ⟨i, n, hi, hn, hd⟩ := h.d (a + b) (by omega)
@@ -167,6 +177,7 @@ theorem d14_ok {q m : ℕ} {S : St} {L : Lc} {c : Ck} {T : T2} {K : Tb4} (hq : q
   have := mul_le_mul_of_nonneg_right (hf x z (by omega)).2.2 (show (0 : ℚ) ≤ dv q S c (a + b) H (x, z) by positivity)
   refine le_trans (le_of_eq ?_) this
   rw [pow_add]; field_simp
+/-! ### The leaf `l + 8` -/
 theorem ckS_ok {q : ℕ} {E : T2} (h : ckS q E = true) {x z : ℕ} (hx : x + z ≤ q) : get 0 (get [] E x) z = get 0 (get [] E z) x :=
   Nat.eq_of_beq_eq_true (al_ok (al_ok h x (lt1 (by omega))) z (lt1 (show z ≤ q - x by omega)))
 theorem t8_ok {q : ℕ} {T E : T2} {K : Tb4} (hq : q ≤ 28) (hT : Rw2 (2 ^ 64) T K) (hE : bd2 (2 ^ 112) E = true) {a b : ℕ} (hs : a + b ≤ q) :

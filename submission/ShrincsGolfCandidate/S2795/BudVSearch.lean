@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.BudVNum
 import ShrincsGolfCandidate.S2795.BudVSkip
 set_option debug.skipKernelTC true
+/-! # Signing moment: the counter search (`BudVSearch.lean`). Ported from `BudgetsSign.lean` of the 2,803 entry. -/
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Budgets
@@ -13,6 +14,7 @@ theorem search_succ {β : Type} (inp : Nat → Query) (dec : BitVec 256 → Opti
         | 0 => pure none
         | k' + 1 => searchSkipM inp dec ok fuel (ctr + 1) k' := by
   rw [searchSkipM.eq_def]; rfl
+/-- Three-way split of an expectation under the uniform draw. -/
 theorem ev_split3_le (N G : BitVec 256 → Prop) [DecidablePred N] [DecidablePred G] (x y w : ENNReal)
     (g : BitVec 256 → ENNReal) (hg : ∀ u, g u ≤ if N u then x else if G u then y else w) :
     expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g ≤
@@ -27,9 +29,11 @@ theorem ev_split3_le (N G : BitVec 256 → Prop) [DecidablePred N] [DecidablePre
     _ = _ := by
         rw [expectedValue_add, expectedValue_add, expectedValue_mul_const, expectedValue_mul_const,
           expectedValue_mul_const, expectedValue_ite_one, expectedValue_ite_one, expectedValue_ite_one]
+/-- Value after a skipped hit with remaining budget `k`: fail (`Xf`) at `k = 0`, else `next (k - 1)`. -/
 def capY (next : Nat → ENNReal) (Xf : ENNReal) : Nat → ENNReal
   | 0 => Xf
   | k' + 1 => next k'
+/-- Fresh capped counter search (PIS-2 skip rule B, budget `k`) followed by continuation `g`. -/
 theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : Nat → Query)
     (decode : BitVec 256 → Option β) (ok : β → Bool)
     (bound : Nat) (hblk : ∀ c, c < bound → (inputs c).blocks = 1)
@@ -166,6 +170,7 @@ theorem V_search_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : 
                 · calc z * z ^ fuel * q ^ (k' + 1) * (mN * q + mB) ≤ z * z ^ fuel * q ^ (k' + 1) * q :=
                         mul_le_mul' le_rfl hqN
                     _ = z ^ (fuel + 1) * q ^ (k' + 1 + 1) := by ring
+/-- Possibly cached capped counter search followed by continuation `g`. -/
 theorem V_search_crude {β γ : Type} (z : ENNReal) (hz : 1 ≤ z) (inputs : Nat → Query)
     (decode : BitVec 256 → Option β) (ok : β → Bool) (bound : Nat)
     (hblk : ∀ c, c < bound → (inputs c).blocks = 1)
@@ -212,6 +217,7 @@ theorem V_search_crude {β γ : Type} (z : ENNReal) (hz : 1 ≤ z) (inputs : Nat
           | succ k' => exact ih (ctr0 + 1) k' (by omega) _ hRy
     rw [pow_one, pow_succ, mul_comm (z ^ fuel) z, mul_assoc]
     exact mul_le_mul' le_rfl (expectedValue_le_of_support hbnd)
+/-! ### The masses of layer `l` -/
 theorem pr_unif (E : BitVec 256 → Prop) [DecidablePred E] : Pr[E | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((Finset.univ.filter E).card : ℝ≥0∞) / 2 ^ 256 := by
   rw [probEvent_uniformSample, card_bitVec_any, Nat.cast_pow, Nat.cast_ofNat]
 theorem two256 (a : Nat) : ((a * 2 ^ 112 : Nat) : ℝ≥0∞) / 2 ^ 256 = (a : ℝ≥0∞) / 2 ^ 144 := by

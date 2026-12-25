@@ -1,24 +1,29 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
 set_option debug.skipKernelTC true
+/-! # `mulmod`: multiplication modulo `P_F = 140 * 2 ^ 121 - 89` -/
 namespace ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option maxRecDepth 8000
+/-! ### Arithmetic -/
 theorem sltu_toNat (x y : Word) : (if BitVec.ult x y = true then (1 : Word) else 0).toNat = if x.toNat < y.toNat then 1 else 0 := by
   simp only [BitVec.ult, decide_eq_true_eq]; split <;> rfl
+/-- `(u << 7) | (h >> 57)`. -/
 theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat = u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57 := by
   have hh : h.toNat / 2 ^ 57 < 2 ^ 7 := by have := h.isLt; omega
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt (by omega : u.toNat * 2 ^ 7 < 2 ^ 64), Nat.or_comm, h1, Nat.add_comm]
+/-- `h | (u << 57)` for `h < 2 ^ 57`. -/
 theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := by
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat % 128) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← h1]
   congr 1; omega
+/-- Quotient and remainder from the estimate `q = H / 140 + 1`, where `H = V / 2 ^ 121` and `S = (H % 140) 2 ^ 121 + V % 2 ^ 121 + 89 q`. -/
 theorem mm_math (V : Nat) (hV : V < P_F * 2 ^ 32) :
     let H := V / 2 ^ 121
     let S := H % 140 * 2 ^ 121 + V % 2 ^ 121 + 89 * (H / 140 + 1)
@@ -31,6 +36,7 @@ theorem mm_math (V : Nat) (hV : V < P_F * 2 ^ 32) :
   have hH : H < 2 ^ 40 := by simp only [H]; simp only [P_F] at hV; omega
   refine ⟨hH, by simp only [S, H] at *; omega, fun h => key _ _ ?_ ?_, fun h => key _ _ ?_ ?_⟩ <;> clear key <;>
     simp only [S, H, P_F] at * <;> omega
+/-! ### The four blocks -/
 private def mmA : List (BitVec 32) := CODE_mulmod.take 16
 private def mmB : List (BitVec 32) := (CODE_mulmod.drop 16).take 7
 private def mmC : List (BitVec 32) := (CODE_mulmod.drop 23).take 11
@@ -187,6 +193,7 @@ private theorem mmIndA : allPcIndep mmA = true := rfl
 private theorem mmIndB : allPcIndep mmB = true := rfl
 private theorem mmIndC : allPcIndep mmC = true := rfl
 private theorem mmIndD : allPcIndep mmD = true := rfl
+/-- `mulmod`: `acc * x + c` modulo `P_F`, and the quotient. 50 instructions, 74 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
 theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
     (hacc : acc < P_F) (hx : x ≤ 2 ^ 32) (hcP : c < P_F) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :

@@ -1,3 +1,4 @@
+-- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
 -- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-18 by Kasimir. Direct verifier storage for the paired rank and HT0 tables.
@@ -5,7 +6,15 @@
 -- Modified 2026-12-17. Adapt the bounded verifier rows from sharpbound PR 1010 to the PR 1008 rank generator and PR 998 fold generator.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk stores the 352-byte packet of PR 996's rank generator in place of the 1,888-byte pair dictionary, as in our level m (1,776 bytes at 0xfff910); the boot region holds the generator install (236 words for 180) and the decoder moved to 0x33e4; verifier 2,332 words + 1,776 bytes = 11,104 bytes.
 -- Modified 2026-12-16 by ty-perbole. Share one verifier route across four path classifications.
+-- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
+-- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-17 by ty-perbole adapting Sikloon-btc PR 994 (9a7f6b94) to our compact fold, boot and VTape decoder.
+-- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
+-- Modified 2026-12-16. Share the indexed verifier-chain loads and setup, then relocate startup.
+-- Modified 2026-12-16. Decode the fold indices and dictionary in place before verifier startup.
+-- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
+-- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
+-- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
 -- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
 -- Modified 2026-12-17 (Yukon, pad chain): the sixteen four-word path pads become a chain of sixteen additions that falls into the core, which splits modulus and trim and computes the radix residue; the dispatcher branches on its two classification bits; the code behind moves down by 50 words.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): each path slot is one link, the core keeps the bit offset and the digit pointer, and the routes share their tails; the code behind them moves down by 164 words.
@@ -15,13 +24,20 @@
 -- Modified 2026-12-16 (Yukon, limb loop): one nineteen-pass loop copies the suffix limbs; the code behind it moves down by 250 words.
 -- Modified 2026-12-16 (Yukon, group loop): one loop serves the 32 suffix groups that divide by 135^4; the code behind it moves down by 580 words.
 -- PiHiker + Sikloon-btc. Short fold from private 721 on the suffix loops from shrincs.golf PR 991, which is based on PiHiker PR 984.
+-- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
+-- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
+-- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
+-- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker. Place the shared scan after the unpack return to remove one jump, as in PR 981.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
+-- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
 -- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
 -- Modified 2026-12-16 by PiHiker. Replace the unrolled path blocks with two-word calls and a shared reader.
 -- Modified 2026-12-16 by PiHiker. Share one descending limb scan across all 43 groups.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Store the width-54 prefix once and relocate the preceding sections and both fold instructions. Share ten width-43 rows and decode the two suffixes in place. Store the first half of each symmetric predecessor row and both full split rows. Replace the unused end of the old table builder by a 42-word decoder. Keep the original unrank entry.
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
 import ShrincsGolfCandidate.Match.Machine.RankDigits
@@ -593,8 +609,6 @@ structure WotsAt (image : Image) (b : BitVec 64) : Prop where
   unrank_half : CodeAt image (b + WOTS_unrank_half) CODE_unrank_half
 theorem wotsAt_VF : WotsAt legacyVerifyImage VF_PC_divmod_128_64 := ⟨codeAt_VF_divmod_128_64, codeAt_VF_unrank_wots, codeAt_VF_unrank_half⟩
 namespace VFold
-/-- The two nine-halfword fold descriptors from PR 1008 followed by twelve bytes
-to keep the rank packet at its original aligned address. -/
 def payload : List Byte := [
   0x00#8, 0x00#8, 0x02#8, 0x00#8, 0x04#8, 0x00#8, 0x05#8, 0x00#8, 0x77#8, 0x0f#8, 0x58#8, 0x02#8,
   0x49#8, 0xe7#8, 0x59#8, 0x25#8, 0x49#8, 0x47#8, 0x00#8, 0x00#8, 0x02#8, 0x00#8, 0x03#8, 0x00#8,
@@ -688,7 +702,7 @@ private def oldRoutinesHex : List (Nat × Nat) := [
   (12, 0x33383087772630182b8030083338302775e33010e1e1303085e9301de0e3301033383067e726301833383027e75b30f),
   (12, 0x2bf03009f56931ff6f6930270039302775e3308700393027e7e33004e1e13019f5e9300fefe9301de0e3361800e9310),
   (12, 0x5003930000061301de686341de0e330060039313800613027e5e3301c606330010051300008067000005130000806711),
-  (12, 0x130000001300000013000000130000001300000013000000130000001300000013000012b7040282930a028f9312),
+  (12, 0x1000537a645051300fea5b7cc0585930b25061365c010ef38c020ef5a50106f00000013000012b7040282930a028f9312),
   (12, 0x2b7030082b78301a7d3130270039302737e33007e1e1301275e9307fefe9301de0e3300001eb72c0e8e930050039313),
   (12, 0x81301de686341de0e33006003933c000813027e5e3301c808331ff77393007fb423010fb82300dfbc2302cfb02314),
   (12, 0x981e1301c3e3b301369e1301c3e3b301c61e1301c3e3b3007fb0233c08339313863e1301c383b300600e13407e03b315),
@@ -787,8 +801,8 @@ private def helpersHex : List (Nat × Nat) := [
   (12, 0x280e37000e0e1300100eb7000e8e9303ca7f3303caffb303df8fb301ff0f3303cf7f3300080e37000e0e1303cf5eb36b),
   (12, 0x3cf7f330102bf83005f8f9341df8fb300500e9303dfffb303cf8fb301ff0f330002b3030082b38301e3033301e33f336c),
   (12, 0x1e383b3980ff06f0117de931ffefe934dd2b0230102be831ffefe934dd2b4238e9fe06f0ff0039301a7d31300001e376d),
-  (12, 0x491e0e1303c3533302737333106830234180006f00361293005582b3000533030065b0230085051300858593fe5598e36e),
-  (12, 0x8067000010b70040809300fa0137e94ff06f0000001302048c630010029302549263000012b71182b303004002936f),
+  (12, 0x491e0e1303c3533302737333106830234180006f010005379f05051300fea5b74c05859300400613181000ef00ff25b76e),
+  (12, 0x5685859300600613171000eff90fe06f000000130000001302048c630010029302549263000012b71182b303004002936f),
   (12, 0x4531e63005b53130033331302031c6301c0006f00e0029304548e630640006f00fff337fb0303130640006f00ffe33770),
   (12, 0x7b03031300ffe2b77a0282930651342304c0006f00ffe337fa03031300ffe2b7f9028293065134230340006f00ffd33771),
   (12, 0x7903031300ffd2b7780282930651342301c0006f00ffd337380303130100006f00fea337cc0303130040006f0025959372),
@@ -828,7 +842,7 @@ private def bootHex : List (Nat × Nat) := [
   (12, 0xfd93d2e3001c0c13f98dd0e3001b8b93f77d52e3002b7293000286630004a0230044849300840413eea414e30005841392),
   (12, 0x432830054b0230004b423010484932b048513008462830054b0230004b4230044041301048493fea496e300c4041393),
   (12, 0x24048513000432830054b0230084041300848493fea498e3088485130004b02300848493fea49ce3078485130004328394),
-  (12, 0x54b0230084041300848493fea498e3250485130004b02300848493fea49ce38d5ff06ffff7029303f282b301e0333395),
+  (12, 0x54b0230084041300848493fea498e3250485130004b02300848493fea49ce32380006ffff7029303f282b301e0333395),
   (12, 0x406282b30092d31359000393026383330012d3930013839300339393006383b340780833407585b300058e130032929396),
   (12, 0x580633010607b300b67663ff858593ff9ff06f40b782b300b2fc630002b2830255626340550533ff858593fe9ff06f97),
   (12, 0x5b2830055686340550533ff858593fd5ff06f40be0333003353130066b02300868693fff7071341e585b341e8083398),
@@ -866,7 +880,6 @@ def suffixDivisorCode (i : Nat) : List (BitVec 32) :=
    BitVec.ofNat 32 (0xf93 + (suffixLimbCounts.getD i 0 - 1) * 2 ^ 20)]
 def suffixDigitCall (r : Nat) : List (BitVec 32) :=
   if r = 135 then [0x00070e67#32] else [BitVec.ofNat 32 (r * 2 ^ 20 + 0x293), 0x00470e67#32]
-/-- Split a grouped remainder and store the digits in wire order. -/
 def suffixDigitCode : List Nat → List (BitVec 32)
   | [] => []
   | r :: rest => suffixDigitCall r ++ suffixDigitCode rest
@@ -938,6 +951,7 @@ def wirePairCode (off width : Nat) : List (BitVec 32) :=
     [BitVec.ofNat 32 (0x00039393 + (128 - width) * 2 ^ 20),
       BitVec.ofNat 32 (0x0003d393 + (128 - width) * 2 ^ 20)]
 def wireChainCode (i : Nat) : List (BitVec 32) :=
+  -- S-type displacements are signed 12-bit values. The base moves by 4096 at slot 64.
   let d := 32 * (i % 128)
   (if i = 64 then [0x00003a37#32] else []) ++ wirePairCode (91 + 121 * i) 121 ++
     [wireLd 9 5 (80 + 8 * i), 0x03929e13#32, 0x01c3e3b3#32, 0x0072d293#32,
@@ -1064,36 +1078,42 @@ def CODE_pathDeep : List (BitVec 32) := dispatchCode ++ pathRoutes
 theorem code_pathDeep_length : CODE_pathDeep.length = 85 := by decide +kernel
 def handoff : List (BitVec 32) := [
   0x05010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x014000ef#32, 0x03500613#32, 0x00600693#32,
-  0x008000ef#32, 0x3d10006f#32, 0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
+  0x008000ef#32, 0x24c0006f#32, 0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
   0x00000e13#32, 0x02de7e33#32, 0x001e0e13#32, 0x00f2fe93#32, 0x01de0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32, 0x01d36333#32, 0x03fe0eb3#32,
   0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32, 0xfa0712e3#32, 0x00052023#32, 0x00450513#32, 0x00008067#32,
   0x00055283#32, 0x00250513#32, 0x00f2f313#32, 0x0f02f393#32, 0x00439393#32, 0x00736333#32, 0x0082d393#32, 0x00f3fe13#32, 0x010e1e13#32, 0x01c36333#32,
-  0x00c2d393#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32, 0xfcc512e3#32, 0x00008067#32]
+  0x00c2d393#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32, 0xfcc512e3#32, 0x00008067#32
+]
 theorem handoff_length : handoff.length = 57 := rfl
 private def verifyBootExt0 : List (BitVec 32) := [
-  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0xe68ff0ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0xe58ff0ef#32,
-  0x02450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0xc6cff0ef#32, 0x1b0000ef#32, 0xbb5ff06f#32, 0x00058813#32, 0x00050293#32, 0x00050313#32,
-  0x00000393#32, 0x00361e13#32, 0x01c58e33#32, 0x0002be83#32, 0x01d383b3#32, 0x0075b023#32, 0x00828293#32, 0x00858593#32, 0xffc596e3#32, 0x00068e13#32,
-  0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32, 0xff8e0f93#32, 0x03f5fe63#32, 0x0002be83#32, 0x00033f03#32, 0x01d38eb3#32, 0x41ee88b3#32,
-  0x0082be83#32, 0x00833f03#32, 0x01d883b3#32, 0x41e383b3#32, 0x0115b023#32, 0x0075b423#32, 0x01028293#32, 0x01030313#32, 0x01058593#32, 0xfdf5e6e3#32,
-  0x03c58263#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0x00828293#32, 0x00830313#32, 0x00858593#32, 0x00379893#32,
-  0x011808b3#32, 0x07158e63#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32, 0x00d60e33#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32,
-  0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00830313#32, 0x00858593#32, 0xffc590e3#32, 0x03158a63#32]
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xd31fe06f#32, 0x00361293#32, 0x005582b3#32, 0x00053303#32, 0x0065b023#32, 0x00850513#32, 0x00858593#32,
+  0xfe5598e3#32, 0x00008067#32, 0x00058813#32, 0x00050293#32, 0x00050313#32, 0x00000393#32, 0x00361e13#32, 0x01c58e33#32, 0x0002be83#32, 0x01d383b3#32,
+  0x0075b023#32, 0x00828293#32, 0x00858593#32, 0xffc596e3#32, 0x00068e13#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32, 0xff8e0f93#32,
+  0x03f5fe63#32, 0x0002be83#32, 0x00033f03#32, 0x01d38eb3#32, 0x41ee88b3#32, 0x0082be83#32, 0x00833f03#32, 0x01d883b3#32, 0x41e383b3#32, 0x0115b023#32,
+  0x0075b423#32, 0x01028293#32, 0x01030313#32, 0x01058593#32, 0xfdf5e6e3#32, 0x03c58263#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32,
+  0x0075b023#32, 0x00828293#32, 0x00830313#32, 0x00858593#32, 0x00379893#32, 0x011808b3#32, 0x07158e63#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32,
+  0x00d60e33#32, 0x00fe4463#32
+]
+
 private def verifyBootExt1 : List (BitVec 32) := [
-  0x40d70333#32, 0x00331313#32, 0x00650333#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0xff830313#32,
-  0x00858593#32, 0xff1590e3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32, 0x00008993#32, 0xfff60293#32, 0x0012d293#32,
-  0x00228293#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0xfff28293#32, 0xfe029ae3#32, 0x00058513#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32,
-  0x00130313#32, 0xfe667ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x00c707b3#32, 0xfff78793#32, 0x0017d793#32, 0x00178793#32, 0xe69ff0ef#32,
-  0xfff90913#32, 0xfe0914e3#32, 0x00098067#32, 0x00008a13#32, 0x00ff55b7#32, 0xa4058593#32, 0x02b00613#32, 0x00800913#32, 0xf85ff0ef#32, 0x18f00793#32,
-  0xe3dff0ef#32, 0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x0be00693#32, 0x17a00713#32, 0x0d200793#32, 0xe21ff0ef#32, 0x18f00793#32, 0xe19ff0ef#32,
-  0x03600613#32, 0x00700913#32, 0xf4dff0ef#32, 0x1bc00793#32, 0xe05ff0ef#32, 0x03500613#32, 0xdfdff0ef#32, 0x00fea5b7#32, 0x4e058593#32, 0x03500613#32,
-  0x00700913#32, 0xf29ff0ef#32, 0x1b700793#32, 0xde1ff0ef#32, 0x1c100793#32, 0xdd9ff0ef#32, 0x00ff9537#32, 0xe3050513#32, 0x3c100613#32, 0xc00ff0ef#32]
+  0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00830313#32,
+  0x00858593#32, 0xffc590e3#32, 0x03158a63#32, 0x40d70333#32, 0x00331313#32, 0x00650333#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32,
+  0x0075b023#32, 0xff828293#32, 0xff830313#32, 0x00858593#32, 0xff1590e3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32,
+  0x00008993#32, 0xfff60293#32, 0x0012d293#32, 0x00228293#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0xfff28293#32, 0xfe029ae3#32, 0x00058513#32,
+  0x00100313#32, 0x0065b023#32, 0x00858593#32, 0x00130313#32, 0xfe667ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x00c707b3#32, 0xfff78793#32,
+  0x0017d793#32, 0x00178793#32, 0xe69ff0ef#32, 0xfff90913#32, 0xfe0914e3#32, 0x00098067#32, 0x00008a13#32, 0x00ff55b7#32, 0xa4058593#32, 0x02b00613#32,
+  0x00800913#32, 0xf85ff0ef#32, 0x18f00793#32, 0xe3dff0ef#32, 0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x0be00693#32, 0x17a00713#32, 0x0d200793#32,
+  0xe21ff0ef#32, 0x18f00793#32, 0xe19ff0ef#32, 0x03600613#32, 0x00700913#32, 0xf4dff0ef#32, 0x1bc00793#32, 0xe05ff0ef#32, 0x03500613#32, 0xdfdff0ef#32]
+
 private def verifyBootExt2 : List (BitVec 32) := [
-  0x95858513#32, 0x03500613#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0xdb1ff0ef#32, 0x00050a93#32, 0x0ef00613#32, 0xbdcff0ef#32, 0x000a8513#32,
-  0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32]
+  0x00fea5b7#32, 0x4e058593#32, 0x03500613#32, 0x00700913#32, 0xf29ff0ef#32, 0x1b700793#32, 0xde1ff0ef#32, 0x1c100793#32, 0xdd9ff0ef#32, 0x00ff9537#32,
+  0xe3050513#32, 0x3c100613#32, 0xda9ff0ef#32, 0x95858513#32, 0x03500613#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0xdb1ff0ef#32, 0x00050a93#32,
+  0x0ef00613#32, 0xd85ff0ef#32, 0x000a8513#32, 0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32]
+
 def verifyBootExt : List (BitVec 32) :=
   verifyBootExt0 ++ verifyBootExt1 ++ verifyBootExt2
-theorem verifyBootExt_length : verifyBootExt.length = 176 := by
+
+theorem verifyBootExt_length : verifyBootExt.length = 171 := by
   simp only [verifyBootExt, List.length_append]; rfl
 def verifyCode : List (BitVec 32) :=
   entryHex.flatMap (hexChunk 32 8) ++
@@ -1107,7 +1127,7 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8) ++
   verifyBootExt
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2533 := by
+theorem verifyCode_length : verifyCode.length = 2528 := by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length, handoff_length,
     verifyBootExt_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
@@ -1394,8 +1414,8 @@ private theorem imageSize (code : List (BitVec 32)) (data : List Byte) (c d : Na
 private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
-theorem verify_byteSize : verifyImage.byteSize = 11684 :=
-  imageSize verifyCode verifyDisk 2533 1552 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 11664 :=
+  imageSize verifyCode verifyDisk 2528 1552 verifyCode_length verifyDisk_length
 theorem dataBase_verify : dataBase verifyImage = vfDiskBase :=
   imageBase verifyCode verifyDisk 1552 verifyDisk_length
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = vfDiskBase) :
@@ -1721,7 +1741,7 @@ theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := by
 end Survive
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 11684 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 11664 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.vfDiskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 end ShrincsGolfCandidate.S2769.Machine

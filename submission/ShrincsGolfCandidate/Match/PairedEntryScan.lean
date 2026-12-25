@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedEntryProofs
 import ShrincsGolfCandidate.Match.PairedGrossInvoice
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Evaluate the sparse moment sums after decoding their four coordinates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -39,7 +38,6 @@ theorem travel_eq (L : BatchRows) (r : Bool) (x b k : ℕ) (g : ℕ → ℕ → 
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Evaluate the paired conditional means by their scalar fields.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -80,7 +78,6 @@ theorem squareScan_eq (L : BatchRows) (r l : Bool) (x b : ℕ) (g : Amount) :
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Share each passive sum over the symmetric second-leaf contributions.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -114,7 +111,6 @@ theorem quickSelf_eq (q : ℕ) (Z : Sheet) (U : ℕ) (s flag : Bool) :
 end Rounded
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Normalize the arguments of the shared price functions for reuse in the kernel.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -167,7 +163,6 @@ theorem built_eq (q U : ℕ) (Z : Sheet) (T : Computed.Book) :
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Compute both conditional active sums on the direct population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -212,7 +207,6 @@ theorem separateScan_eq (n m : ℕ) (y : Spot) (g : PairCells) (f : Pop → Pop 
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Force each shifted far-side average before pairing the conditional sums.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -250,7 +244,6 @@ theorem apartFee_eq (d : Fin 4) (F G : Table) (n m c e : ℕ) :
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Index the near-leaf invoice by the combined active count and opposite exact hits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -289,7 +282,6 @@ theorem closeFee_eq (d : Fin 4) (g : Joined) (n m c e : ℕ) :
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Reuse the paired conditional scan on the same initial group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -328,7 +320,6 @@ theorem sameFee_eq (U : ℕ) (W : Prices) (s : Bool) (x b c d : ℕ) :
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use the scalar scans for both types of distinct active sets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -364,7 +355,6 @@ theorem scanFee_eq (q U : ℕ) (W : Prices) (s t : Bool) (d : Fin 4) (n m c e : 
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Skip zero rank cells when summing the common first leaf.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -403,7 +393,6 @@ theorem meetScan_eq (U : ℕ) (s t : Bool) (g : Group) (x b n m c d : ℕ) :
 end First
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Certify gross products with the normalized scalar implementation.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

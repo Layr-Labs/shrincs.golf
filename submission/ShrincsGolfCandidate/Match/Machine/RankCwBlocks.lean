@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
--- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the 85-word rank generator, its functional model and its basic blocks (RankCwBlocks.lean of PR 996, the packet now from RankCwDigits); adapted to the PR 993 layout.
 import ShrincsGolfCandidate.Match.Machine.RankCwDigits
 import ShrincsGolfCandidate.Match.Machine.RankBytes
 set_option debug.skipKernelTC true
@@ -11,12 +9,14 @@ open NttBoot Survive
 open DpBoot (split_data)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
+/-! ### Data packet slices (cwCells is defined in RankDigits.lean) -/
 def packet : List Byte := wordsLE cwCells
 theorem packet_len : packet.length = 352 := by rw [packet, wordsLE_length, cwCells_len]
 def descWords : List Nat := cwCells.take 6
 def weightWords : List Nat := cwCells.drop 6
 theorem descWords_len : descWords.length = 6 := by decide +kernel
 theorem weightWords_len : weightWords.length = 38 := by decide +kernel
+/-! ### Pure functional model matching the 85-word RV64IM generator step-for-step -/
 structure BitSt where
   idx : Nat
   buf : BitVec 64
@@ -111,6 +111,7 @@ def expectedCells : List Cell := allResult.1
 theorem expected_stats :
     expectedCells.length = 2572 ∧ allResult.2.1 = 23377 ∧ allResult.2.2.idx = 38 := by
   decide +kernel
+/-! ### Connect `expectedCells` directly to the 9 rank sections of `dataSections` -/
 def part (i : Nat) := (dataSections[i]?.getD (0, [])).2
 private theorem slice_eq :
     serial (expectedCells.take 256) = part 7 ∧
@@ -149,6 +150,7 @@ theorem expected_serial_eq :
   simp only [serial, List.flatMap_append]
   change serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ = _
   rw [hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1, hs.2.2.2.2.2.1, hs.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.2]
+/-! ### The 85-word RV64IM code -/
 def code : List (BitVec 32) := [
   0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32,
   0x01040413#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32, 0x00044703#32, 0x00144783#32, 0x00244803#32,
@@ -162,6 +164,7 @@ def code : List (BitVec 32) := [
   0x001c8c93#32, 0xfd93d2e3#32, 0x001c0c13#32, 0xf98dd0e3#32, 0x001b8b93#32, 0xf77d52e3#32, 0x002b7293#32, 0x00028663#32,
   0x0004a023#32, 0x00448493#32, 0x00840413#32, 0xeea414e3#32, 0x00058413#32]
 theorem code_len : code.length = 85 := rfl
+/-! ### Primitive step helpers -/
 theorem step_lbu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LBU rd rs off))) {a : Nat}
     (addr : s.getReg rs + signExtend12 off = W a) (hz : a + 1 ≤ MEMORY_BYTES) :
@@ -253,6 +256,7 @@ theorem dataAt_low32 {s : MachineState} {a : Nat} {ws : List Nat}
   apply BitVec.eq_of_toNat_eq
   simp only [W, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   exact Nat.mod_mod_of_dvd _ (by decide)
+/-! ### Basic blocks of `code` (all position-independent via `symRun_reloc`) -/
 def sl (i n : Nat) : List (BitVec 32) := (code.drop i).take n
 shrincs_block bEntry   := symRun {} (sl 0 13)  0x1000#64 14
 shrincs_block bEntryCore := symRun {} (sl 2 11) 0x1000#64 12

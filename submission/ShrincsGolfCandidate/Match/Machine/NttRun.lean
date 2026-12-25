@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT
 set_option debug.skipKernelTC true
@@ -2957,8 +2956,6 @@ theorem stage_matrix_read (l : Fin 4) {level j : Nat}
   refine ⟨twiddle_matrix_read s a pos (twiddle_index_lt (by omega) hj) loaded, ?_⟩
   simp only [ZMod.natCast_mod, Nat.cast_pow]
   exact twiddle_weight l hl
-/-- The two cursors in one DIT group write the corresponding positions of
-the scalar stage. All butterfly operands come from the previous pass. -/
 theorem stage_pair {F : Type} [CommRing F] (logN level group j : Nat)
     (hj : j < 2 ^ level) (root : F) (a : Nat → F) :
     let half := 2 ^ level

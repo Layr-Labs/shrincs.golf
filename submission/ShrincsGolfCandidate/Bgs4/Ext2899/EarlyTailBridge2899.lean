@@ -1,41 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
 set_option debug.skipKernelTC true
-/-!
-# EXT-10 · O1: the early-hit tail, re-derived from tape-averaged quantities (`EarlyTailBridge2899.lean`)
-
-## Why EXT-3's `EarlyTailHyp` cannot be the interface
-
-`R97.EarlyTailHyp P adv Q L N π` asks for `Pr[k < K | run (initSt b e)] ≤ π k` for **every fixed** pair
-of tapes `(b, e)`. With `e` fixed, the digest of an early hit is `e[k]`. A fresh accepted answer instead
-carries an independent `dist` draw, so the adversary learns at once whether a query was the honest
-point. EXT-2's `GTree` adversary learns this only when it signs, which closes the message. So the per-tape
-statement is about a stronger adversary, and EXT-2's theorem does not imply it. Exact counterexample
-(`py/o1_leak_counterexample.py`): `G = ℤ/2`, `p = 1`, `D = Bool`, `Q = 2`, `e = [1, 1]`.
-Per tape, `E[K] = 9/8`, while EXT-2 bounds every `GTree` adversary by `E[K] ≤ (2 − p)Q/|G| = 1`.
-Averaged over `e`, the same adversary gets exactly `1`. No `π` with `Σ π ≤ (2 − p)Q/|G|`, such as the
-Poisson((2 − p)Q/|G|) tail, can satisfy `EarlyTailHyp` for it.
-
-## What replaces it
-
-EXT-3 needs the per-tape tail in two places:
-* `Bv` (`K > N`): only the **averaged** probability is needed. The stream law `detGame_eq_blind` turns it
-  into `Pr[N < K | detGame]`.
-* `Cv` (an unsigned early digest `e[k]` covered by the rest of the cap set): `run_early_take` shows that
-  `{k < K}` does not read `e[k]`. So the indicator can be replaced by the coverage density `cov` of the
-  tape (`ev_fK_XkT_le`). Then `Σ_{k<N} Pr[k<K]·cov ≤ E[K·cov] ≤ s·E[K²] + s⁻¹·E[cov²]` (AM–GM,
-  `mul_le_amgm`). `E[K²]` is again an average over the detached game.
-
-Both averaged quantities follow from **one** hypothesis on the detached game (`detGame`, both streams
-empty, every digest a fresh draw):
-`DetFMHyp P adv Q L q := ∀ j, E_detGame[C(K, j)] ≤ C(Q, j)·q^j`. This is exactly EXT-2's
-`AdaptiveEarlyHitBound` interface, with `q = (2 − p)/|G|` (`n = 1`, `L = univ`). In `detGame` the digests
-are independent of the honest points, so it is the setting of EXT-2's mixture argument. What remains to
-transport `adaptiveEarlyHitBound_game` here is the lazy-to-eager projection of `R97.run` onto a `GTree`
-(report §O1).
-
-The second-moment hypothesis `Cov2Hyp` (`E[cov²]` at load `L + N`) is the same kind of certificate as
-RHO-B's `ρ` (`Var(C) ≤ ρ·μ̂²`), evaluated at the capped load, like `MaxFormHyp`.
--/
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail

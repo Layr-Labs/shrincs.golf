@@ -1,17 +1,29 @@
 import ShrincsGolfCandidate.S2795.RedBillLaw
 import ShrincsGolfCandidate.S2795.RedFtsStrike
 set_option debug.skipKernelTC true
+/-!
+# Price of one hash call (`RedBillSite.lean`)
+`queryBad`: call `q` with the fresh answer `y` strikes, or guesses a hidden value. Output hits of doubled nodes are not in it: each call there
+pays `mRep` to the potential in `RedBillRep.lean` (`repCost`).
+`query_price`: whatever has been signed, one call costs at most `cE`, plus `cE / 2` if `HalfBad`, plus `cE` if `RootBad`.
+By kind of strike: `price_second`, `price_single`, `price_pair` (hidden), `price_part`, `price_half`, `price_root`.
+`queryBad_of_strike`: every strike at a site that is hashed once is such a call.
+All numbers are in the section "Numbers".
+-/
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Security (HalfBad RootBad cE ofQ)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
+/-! ### Numbers -/
+/-- Guard start; chain start; first guard step; chain value; Merkle node with `e` extra calls; counter hash. -/
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
 noncomputable def mP : ℝ≥0∞ := fr 1 P_F
 noncomputable def m1 : ℝ≥0∞ := fr 1 STEP1_RADIX + fr 1 (2 ^ 185)
 noncomputable def mC : ℝ≥0∞ := fr 1 CHAIN_RADIX + fr 1 (2 ^ 185)
 noncomputable def mM (e : Nat) : ℝ≥0∞ := fr 1 (MERKLE_RADIX e) + fr 1 (2 ^ 184)
 noncomputable def mW : ℝ≥0∞ := fr K_HIT_144 (2 ^ 144)
+/-- One call at a doubled node: half the point mass, and the small terms of `RepeatCore`. -/
 noncomputable def mRep : ℝ≥0∞ := mM 1 / 2 + fr 1 (2 ^ 184)
 theorem cE_eq : cE = fr (2 ^ 59 + 140) (140 * 2 ^ 179) := by
   unfold cE ofQ Sheet.c fr
@@ -48,6 +60,7 @@ theorem mM_one_sq : mM 1 * mM 1 ≤ fr 1 (2 ^ 252) := by
   refine (mul_le_mul' h h).trans (le_of_eq ?_)
   rw [← ip_eq_fr]; unfold ip
   rw [← ENNReal.mul_inv (.inl (by positivity)) (.inl (by finiteness)), ← pow_add]
+/-- A single Merkle node, or one call of a doubled node, next to two guessed inputs. -/
 theorem merkle_sq : mM 0 + mM 1 * mM 1 ≤ cE := by
   refine (add_le_add le_rfl mM_one_sq).trans ?_
   rw [cE_eq, mM_eq, fr_add (by norm_num [mHi]) (by positivity)]
@@ -69,6 +82,7 @@ theorem mid_rep : fr 1 (2 ^ 256) + mRep ≤ cE := by
   rw [cE_eq, mRep_eq, fr_add (by norm_num) (by positivity), fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
 theorem merkle_le : mM 0 ≤ cE := le_self_add.trans merkle_sq
+/-- **Half-known round-0 root**: one chain value and a Merkle node, at most `1.5 cE`. -/
 theorem chain_merkle : mC + mM 0 ≤ cE + cE / 2 := by
   have e : cE / 2 = fr (2 ^ 59 + 140) (140 * 2 ^ 180) := by
     rw [cE_eq]; unfold fr
@@ -77,7 +91,10 @@ theorem chain_merkle : mC + mM 0 ≤ cE + cE / 2 := by
   rw [e, cE_eq, mM_eq]; unfold mC
   rw [fr_add (by norm_num) (by positivity), fr_add (by norm_num) (by norm_num [mHi]), fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num [mHi]) (by norm_num) (by norm_num [mHi])
+/-- **Node above a known root**: two Merkle nodes, at most `2 cE`. -/
 theorem merkle_merkle : mM 0 + mM 0 ≤ cE + cE := add_le_add merkle_le merkle_le
+/-! ### Values of labels -/
+/-- Largest point mass of the node of a site, and of any label. -/
 noncomputable def siteMass : Site → ℝ≥0∞
   | .bgsGuard _ _ _ st => if st.val = 0 then m1 else mC
   | .bgsMerge .. | .bgsEdge .. | .htF .. => mC
@@ -94,6 +111,7 @@ theorem mass_site (s : Site) (g : Node) : Pr[fun x : BitVec 256 => siteRed s x =
   | bgsNode _ r _ d _ _ => simp only [siteRed, siteMass]; split_ifs; exacts [mass_merkle 0 g, mass_chain g]
   | bgsMerge | bgsEdge | htF => exact mass_chain g
   | bgsMerkle | htLeaf | htH => exact mass_merkle _ g
+/-- A site hashed once is at most a single Merkle node. -/
 theorem siteMass_le_single {s : Site} (h : siteExtra s = 0) : siteMass s ≤ mM 0 := by
   cases s with
   | bgsGuard _ _ _ st => simp only [siteMass]; split_ifs; exacts [m1_le.trans mC_le, mC_le]
@@ -106,19 +124,26 @@ theorem siteMass_le (s : Site) : siteMass s ≤ mM 1 := by
   · exact (siteMass_le_single h).trans (mM_le 0)
   · cases s <;> first | exact absurd rfl h | exact mM_le _
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+/-- **Guessing one hidden value.** -/
 theorem label_hidden (hk : SkipOk sw) {u : Label} (hu : ¬ Disclosed sd sw u) (x : Node) :
     Pr[fun w => labelNode w.vals u = x | rem sd sw w0] ≤ labMass u := by
   rcases u with (g | c) | s
   · exact guard_hidden hu x
   · exact start_hidden hk hu x
   · exact site_hidden hu (A := fun z => siteRed s z = x) (mass_site s x)
+/-! ### A call at a site -/
+/-- The hidden inputs of `s` are guessed. -/
 def HiddenMatch (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (s : Site) (xs : List Node) : Prop :=
   (∃ u ∈ parents s, ¬ Disclosed sd sw u) ∧ ∀ (i : Nat) u, (parents s)[i]? = some u → ¬ Disclosed sd sw u → xs[i]? = some (labelNode v u)
+/-- The call `xs` at `s` guesses the hidden inputs, or its answer hits (sites hashed once). -/
 def siteBad (sd : List GoodDigest) (sw : Words) (s : Site) (xs : List Node) (y : BitVec 256) (v : CircuitVals) : Prop :=
   HiddenMatch v sd sw s xs ∨ siteExtra s = 0 ∧ matchesSite v s y
+/-- Payment to the potential of the doubled nodes. -/
 noncomputable def siteRep (s : Site) : ℝ≥0∞ := if siteExtra s = 0 then 0 else mRep
+/-- Price of the call `xs` at `s`, for the secrets given everything signed. -/
 noncomputable def sitePrice (sd : List GoodDigest) (sw : Words) (w0 : Plant) (s : Site) (xs : List Node) : ℝ≥0∞ :=
   Pr[fun x : BitVec 256 × Plant => siteBad sd sw s xs x.1 x.2.vals | Gen.call (BitVec 256) (rem sd sw w0)] + siteRep s
+/-- Price of hitting the output of `s`. -/
 noncomputable def siteOut (s : Site) : ℝ≥0∞ := if s = topRootSite then mS else if siteExtra s = 0 then siteMass s else mRep
 theorem siteOut_single {s : Site} (h1 : s ≠ topRootSite) (h : siteExtra s = 0) : siteOut s = siteMass s := by rw [siteOut, if_neg h1, if_pos h]
 theorem siteOut_sq (s : Site) : siteOut s + mM 1 * mM 1 ≤ cE := by
@@ -133,6 +158,7 @@ theorem mass_matches (s : Site) (h0 : siteExtra s = 0) (v : CircuitVals) : Pr[fu
   · refine probEvent_uniform_lowBits_le 128 128 rfl (pkRootOf (v.av topRootSite)).toNat _ fun x hx => ?_
     rw [← hx, pkRootOf, toNat_extract]; simp
   · exact mass_site s _
+/-- **General price**: the guess of the hidden inputs plus the output. -/
 theorem sitePrice_le (s : Site) (xs : List Node) {a : ℝ≥0∞} (ha : Pr[fun w => HiddenMatch w.vals sd sw s xs | rem sd sw w0] ≤ a) :
     sitePrice sd sw w0 s xs ≤ a + siteOut s := by
   unfold sitePrice siteRep
@@ -144,6 +170,7 @@ theorem sitePrice_le (s : Site) (xs : List Node) {a : ℝ≥0∞} (ha : Pr[fun w
   · rw [if_neg h0, siteOut, if_neg (ne_topRootSite_of_extra (Nat.pos_of_ne_zero h0)), if_neg h0]
     refine add_le_add ((probEvent_mono fun x _ h => ?_).trans (Gen.call_snd_le (Y := BitVec 256) _ ha)) le_rfl
     exact h.resolve_right fun a => h0 a.1
+/-- One hidden input is guessed. -/
 theorem match_one (hk : SkipOk sw) {s : Site} (xs : List Node) {u : Label} (hu : u ∈ parents s) (hd : ¬ Disclosed sd sw u) :
     Pr[fun w => HiddenMatch w.vals sd sw s xs | rem sd sw w0] ≤ labMass u := by
   obtain ⟨i, hi⟩ := List.getElem?_of_mem hu
@@ -151,6 +178,7 @@ theorem match_one (hk : SkipOk sw) {s : Site} (xs : List Node) {u : Label} (hu :
   · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 i u hi hd; rw [hx] at this; cases this]; exact bot_le
   · refine (probEvent_mono fun w _ h => ?_).trans (label_hidden hk hd g)
     have := h.2 i u hi hd; rw [hx] at this; exact (Option.some.inj this).symm
+/-- Two hidden inputs are guessed. -/
 theorem match_two {s : Site} (xs : List Node) {i j : Nat} {a b : Site} (hi : (parents s)[i]? = some (.inr a)) (hj : (parents s)[j]? = some (.inr b))
     (hne : a ≠ b) (ha : ¬ Disclosed sd sw (.inr a)) (hb : ¬ Disclosed sd sw (.inr b)) :
     Pr[fun w => HiddenMatch w.vals sd sw s xs | rem sd sw w0] ≤ mM 1 * mM 1 := by
@@ -163,6 +191,8 @@ theorem match_two {s : Site} (xs : List Node) {i j : Nat} {a b : Site} (hi : (pa
   have h1 := h.2 i _ hi ha; have h2 := h.2 j _ hj hb
   rw [hx] at h1; rw [hy] at h2
   exact ⟨(Option.some.inj h1).symm, (Option.some.inj h2).symm⟩
+/-! ### Prices by kind -/
+/-- **Second preimage**: all inputs are disclosed. -/
 theorem price_second {s : Site} (xs : List Node) (hd : ∀ u ∈ parents s, Disclosed sd sw u) : sitePrice sd sw w0 s xs ≤ cE := by
   refine (sitePrice_le s xs (a := 0) (le_of_eq (probEvent_eq_zero_iff.2 fun w _ h => ?_))).trans ?_
   · obtain ⟨u, hu, hn⟩ := h.1; exact hn (hd u hu)
@@ -177,6 +207,7 @@ theorem labMass_edge (pos r ow d i) : ∀ st hst, labMass (edgeLabel pos r ow d 
     · exact if_neg fun h => Nat.succ_ne_zero _ h.2
   | _ + 1, _ => rfl
 theorem htL_ge (l : Nat) : 21 ≤ htL l := by unfold htL; split <;> decide
+/-- One-input sites: the hidden input and the output together cost at most `cE`. -/
 theorem single_mass {s : Site} {u : Label} (hp : parents s = [u]) : labMass u + siteOut s ≤ cE := by
   cases s with
   | bgsGuard pos ow x st =>
@@ -204,6 +235,7 @@ theorem single_mass {s : Site} {u : Label} (hp : parents s = [u]) : labMass u + 
     rw [parents_length] at h
     have := htL_ge l.val
     simp only [arity, List.length_cons, List.length_nil] at h; omega
+/-- **Hidden, one input**: chain steps, the first step from a start, guard steps. -/
 theorem price_single (hk : SkipOk sw) {s : Site} {u : Label} (hp : parents s = [u]) (xs : List Node) : sitePrice sd sw w0 s xs ≤ cE := by
   by_cases hd : Disclosed sd sw u
   · exact price_second xs fun v hv => by rw [hp, List.mem_singleton] at hv; rwa [hv]
@@ -228,6 +260,7 @@ theorem htNode_inj {l : Fin 4} {tree : TreeN l.val} {i j : Nat} : ∀ {k hk hi h
     · simp only [Site.htH.injEq, heq_eq_eq, true_and] at h; exact congrArg Fin.val h
     · simp only [Site.htLeaf.injEq, heq_eq_eq, true_and, Fin.mk.injEq] at h
       have := key i hi h1; have := key j hj h2; omega
+/-- Sites with two or more inputs: the first two are different sites. -/
 theorem two_parents (s : Site) (h : 2 ≤ arity s) : ∃ a b : Site, (parents s)[0]? = some (.inr a) ∧ (parents s)[1]? = some (.inr b) ∧ a ≠ b := by
   cases s with
   | bgsGuard | bgsEdge | htF => exact absurd h (by simp [arity])
@@ -247,10 +280,12 @@ theorem two_parents (s : Site) (h : 2 ≤ arity s) : ∃ a b : Site, (parents s)
       exact this _ _ _ hw
     refine ⟨_, _, key ⟨0, h0⟩, key ⟨1, h⟩, fun e => ?_⟩
     exact absurd (congrArg (fun s : Site => match s with | .htF _ _ _ c _ => c.val | _ => 0) e) Nat.zero_ne_one
+/-- **Hidden pair**: no input is disclosed. -/
 theorem price_pair {s : Site} (h2 : 2 ≤ arity s) (hd : ∀ u ∈ parents s, ¬ Disclosed sd sw u) (xs : List Node) : sitePrice sd sw w0 s xs ≤ cE := by
   obtain ⟨a, b, ha, hb, hne⟩ := two_parents s h2
   refine (sitePrice_le s xs (match_two xs ha hb hne (hd _ (List.mem_of_getElem? ha)) (hd _ (List.mem_of_getElem? hb)))).trans ?_
   rw [add_comm]; exact siteOut_sq s
+/-- **One known half and a chain output** (merged leaves, nodes inside an owner): `2 / CHAIN_RADIX`, at most `cE`. No bad event is needed. -/
 theorem price_part (hk : SkipOk sw) {s : Site} (hs : ChainPair s) (hd : PartIn sd sw s) (xs : List Node) : sitePrice sd sw w0 s xs ≤ cE := by
   obtain ⟨u, hu, hn⟩ := hd.2
   refine (sitePrice_le s xs (match_one hk xs hu hn)).trans ?_
@@ -260,6 +295,7 @@ theorem price_part (hk : SkipOk sw) {s : Site} (hs : ChainPair s) (hd : PartIn s
     · exact siteOut_single (fun h => by cases h) rfl
     · exact (siteOut_single (fun h => by cases h) rfl).trans (if_neg fun a => hs a.2)
   rw [edgeEnd_mass, e]; exact chain_chain
+/-- **Round-0 root with one known half**: at most `1.5 cE`. -/
 theorem price_half (hk : SkipOk sw) (pos : PosN) (o : Fin (posU pos.val)) (hd : PartIn sd sw (ownerRoot pos o)) (xs : List Node) :
     sitePrice sd sw w0 (ownerRoot pos o) xs ≤ cE + cE / 2 := by
   obtain ⟨u, hu, hn⟩ := hd.2
@@ -272,6 +308,7 @@ theorem price_half (hk : SkipOk sw) (pos : PosN) (o : Fin (posU pos.val)) (hd : 
 theorem ownerNode_mass (pos) : ∀ k i hk hi, siteMass (ownerNode pos k i hk hi) = mM 0
   | 0, _, _, _ => rfl
   | _ + 1, _, _, _ => rfl
+/-- **Node of the owner tree with one known child**: at most `2 cE`. -/
 theorem price_root (hk : SkipOk sw) (pos : PosN) (k i) (hd : PartIn sd sw (.bgsMerkle pos k i)) (xs : List Node) :
     sitePrice sd sw w0 (.bgsMerkle pos k i) xs ≤ cE + cE := by
   obtain ⟨u, hu, hn⟩ := hd.2
@@ -282,7 +319,9 @@ theorem price_root (hk : SkipOk sw) (pos : PosN) (k i) (hd : PartIn sd sw (.bgsM
   rw [e, siteOut_single (fun h => by cases h) rfl]
   exact merkle_merkle
 open Classical in
+/-- Factor on `cE`: 1, and more only after a bad event. -/
 noncomputable def surcharge (sd : List GoodDigest) : ℝ≥0∞ := (if HalfBad sd then 1 / 2 else 0) + if RootBad sd then 1 else 0
+/-- **Price of a call at any site.** -/
 theorem site_price (hk : SkipOk sw) (s : Site) (xs : List Node) : sitePrice sd sw w0 s xs ≤ cE + cE * surcharge sd := by
   by_cases h2 : 2 ≤ arity s
   swap
@@ -315,10 +354,13 @@ theorem site_price (hk : SkipOk sw) (s : Site) (xs : List Node) : sitePrice sd s
   | bgsMerkle pos k i => exact (price_root hk pos k i hp xs).trans (hRoot (by by_contra hR; exact hA (allOrNone_bgsMerkle hR pos k i)))
   | htLeaf => exact absurd (allOrNone_htLeaf ..) hA
   | htH => exact absurd (allOrNone_htH ..) hA
+/-- A call that strikes a site hashed once is bad. -/
 theorem siteBad_of_strike {h : Hash} {w : Plant} {Q : Query → Prop} {s : Site} {xs : List Node} (h0 : siteExtra s = 0)
     (a : IsStrike h w.vals sd sw Q s xs) : siteBad sd sw s xs (h (siteQuery s xs)) w.vals := by
   refine .inr ⟨h0, ?_⟩
   have b := a.hit; rw [h0] at b; exact b
+/-! ### Any call -/
+/-- Call `q` with the answer `y` strikes or guesses a secret. `tgt` holds the words that the signer uses, chosen before the secrets are drawn. -/
 noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q : Query) (y : BitVec 256) (w : Plant) : Prop :=
   match frame q with
   | some (s, xs) => siteBad sd sw s xs y w.vals
@@ -332,6 +374,7 @@ noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q 
           | some (f, _, lt, rt) => (sw f = none ∧ (lt, rt) = msgPair w.vals f) ∨
               ∃ ds, tgt f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf w.vals f) y = some ds
           | none => False
+/-- Payment of `q` to the potential of the doubled nodes. -/
 noncomputable def repCost (q : Query) : ℝ≥0∞ :=
   match frame q with
   | some (s, _) => siteRep s
@@ -356,6 +399,7 @@ theorem key_seed (k : BitVec 128) : Pr[fun x : BitVec 256 => skSeedOf x = k | ($
     have hle := hc.trans_le (Nat.mul_le_mul_left _ (card_filter_eq_le _ _))
     exact (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2 ^ 256) hle)).trans
       (fr_le_fr (by positivity) (by positivity) (by norm_num))
+/-- The second call of a doubled node on its hidden first answer. -/
 theorem mid_price {s : Site} {i : Nat} (hi : i < siteExtra s) (x : BitVec 256) :
     Pr[fun z : BitVec 256 × Plant => ¬ MidDisclosed sd sw s ∧ x = callAns z.2.vals s i | Gen.call (BitVec 256) (rem sd sw w0)] ≤ fr 1 (2 ^ 256) := by
   have h : Pr[fun w : Plant => ¬ MidDisclosed sd sw s ∧ x = callAns w.vals s i | rem sd sw w0] ≤ fr 1 (2 ^ 256) := by
@@ -368,6 +412,7 @@ theorem seed_price (k : BitVec 128) : Pr[fun z : BitVec 256 × Plant => skSeedOf
   Gen.call_snd_le (Y := BitVec 256) _ (Q := fun w : Plant => skSeedOf w.key = k) (key_hidden (A := fun z => skSeedOf z = k) (key_seed k))
 theorem prf_price (k : BitVec 128) : Pr[fun z : BitVec 256 × Plant => skPrfOf z.2.key = k | Gen.call (BitVec 256) (rem sd sw w0)] ≤ cE :=
   Gen.call_snd_le (Y := BitVec 256) _ (Q := fun w : Plant => skPrfOf w.key = k) (key_hidden (A := fun z => skPrfOf z = k) (key_prf k))
+/-- **Counter hash**: the pair of an unsigned leaf is guessed, or the answer gives the signer's word and carry. -/
 theorem wots_price (tgt : Words) (hc : SignedConsistent sd sw) (f : WotsLeaf) (lt rt : Node) :
     Pr[fun x : BitVec 256 × Plant => (sw f = none ∧ (lt, rt) = msgPair x.2.vals f) ∨
       ∃ ds, tgt f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf x.2.vals f) x.1 = some ds | Gen.call (BitVec 256) (rem sd sw w0)] ≤ cE := by
@@ -385,6 +430,8 @@ theorem wots_price (tgt : Words) (hc : SignedConsistent sd sw) (f : WotsLeaf) (l
       obtain ⟨ds', e, h⟩ := h; rwa [Option.some.inj e]
   refine (Gen.price_hidden (rem sd sw w0) h1 h2).trans ?_
   rw [add_comm]; exact wots_sq
+/-- **The price of one hash call** (the interface `ChargeOK` of the 2,803 proof). Whatever has been signed, and however many starts of a leaf group
+are known: at most `cE`, plus `cE / 2` after `HalfBad`, plus `cE` after `RootBad`. -/
 theorem query_price (tgt : Words) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (w0 : Plant) (q : Query) :
     Pr[fun x : BitVec 256 × Plant => queryBad tgt sd sw q x.1 x.2 | Gen.call (BitVec 256) (rem sd sw w0)] + repCost q ≤ cE + cE * surcharge sd := by
   unfold queryBad repCost
@@ -401,6 +448,7 @@ theorem query_price (tgt : Words) (hk : SkipOk sw) (hc : SignedConsistent sd sw)
   rcases wotsFrame q with _ | ⟨f, _, lt, rt⟩
   · exact (probEvent_eq_zero_iff.2 fun _ _ h => h).trans_le bot_le
   · exact wots_price tgt hc f lt rt
+/-- **Strikes are bad calls**, at every site that is hashed once (all few-time sites are). -/
 theorem queryBad_of_strike {tgt : Words} {h : Hash} {w : Plant} {Q : Query → Prop} {s : Site} {xs : List Node} (h0 : siteExtra s = 0)
     (a : IsStrike h w.vals sd sw Q s xs) : queryBad tgt sd sw (siteQuery s xs) (h (siteQuery s xs)) w := by
   unfold queryBad; rw [frame_siteQuery s xs a.len]; exact siteBad_of_strike h0 a

@@ -864,7 +864,6 @@ def factorMarker : CommandElab := fun stx => do
   let t := Syntax.mkNumLit (toString total)
   elabCommand (← `(theorem $endName:ident : $cov $R $u $n $t := $(label values.size)))
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 11.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry11
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -901,7 +900,6 @@ theorem first_11 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry11
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 12.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry12
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -938,7 +936,6 @@ theorem first_12 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry12
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 13.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry13
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -975,7 +972,6 @@ theorem first_13 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry13
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 14.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry14
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -1012,7 +1008,6 @@ theorem first_14 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry14
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 15.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry15
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -1049,7 +1044,6 @@ theorem first_15 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry15
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 16.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry16
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -1086,7 +1080,6 @@ theorem first_16 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry16
--- 2026-12-18, Kasimir. Grouped opening inequalities for load 17.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry17
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan

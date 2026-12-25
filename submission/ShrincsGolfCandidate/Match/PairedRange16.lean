@@ -1,8 +1,5 @@
--- 2026-12-18, Kasimir. Split the paired coverage proofs by load.
--- Uses CodeWHighPack after PiHiker and matejbester (#974).
 import ShrincsGolfCandidate.Match.CodeWHighPack
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Paired moments at loads 16 through 18.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000

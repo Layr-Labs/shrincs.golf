@@ -1,6 +1,7 @@
--- Modified 2026-12-18 by Kasimir for paired digest acceptance and the revised leaf row.
 import ShrincsGolfCandidate.Match.RedPlantOver4
 set_option debug.skipKernelTC true
+/-! The active traces and the sparse top resume the same planted chains.
+Neither the lookup path nor the trace storage changes the bytes opened. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme

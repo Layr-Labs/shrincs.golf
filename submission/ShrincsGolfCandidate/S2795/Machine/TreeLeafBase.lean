@@ -1,11 +1,14 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
 set_option debug.skipKernelTC true
+/-! # Lanes T1 and T2: tools (calls, loops over `seqM`, framing, hidden results) -/
 namespace ShrincsGolfCandidate.S2795.Machine.TreeT
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 set_option maxRecDepth 8000
+/-! ### Results that the machine does not keep -/
+/-- First query of a computation and what follows it. -/
 def headQ {β : Type} : OracleComp HashSpec β → Option (Query × (BitVec 256 → OracleComp HashSpec β))
   | .pure _ => none
   | .liftBind q c => some (q, c)
@@ -43,6 +46,7 @@ theorem execSim_ghost {α γ β : Type} (g0 : γ) (cont : α × γ → OracleCom
     have : f = f' := query_bind_inj hE
     subst this
     exact h2 a
+/-- The machine computes the first part of a result; the second part may be anything that the ideal computation knows. -/
 theorem simRun_ghost {image : Image} {s : MachineState} {α γ : Type} (g0 : γ) {y : OracleComp HashSpec (α × γ)} {m : Nat}
     {P : MachineState → α → ExecCost → Prop} (h : SimRun image s (Prod.fst <$> y) m P) : SimRun image s y m (fun t x c => P t x.1 c) := by
   classical
@@ -58,11 +62,13 @@ theorem simRun_ghost {image : Image} {s : MachineState} {α γ : Type} (g0 : γ)
   rw [← PathInv.congr (f := fun b => cont (b.1, f b.1 b.2)) ((Out.all y).mono fun b hb => by rw [hf2 b.1 b.2 hb])]
   exact execSim_ghost g0 (fun b => cont (b.1, f b.1 b.2)) y R _ fun g =>
     h fuel hf (fun a => cont (a, f a g)) R fun t a c hp hs => hc t (a, f a g) c ⟨hp.1, hf1 a g hp.2⟩ hs
+/-! ### Costs and loops -/
 theorem cost_add {a b : ExecCost} {K K' B B' : Nat} (h : Cost a K B) (h' : Cost b K' B') : Cost (a.add b) (K + K') (B + B') := by
   unfold Cost ExecCost.add at *; constructor <;> simp only [Nat.mul_add] <;> omega
 theorem cost_mono {a : ExecCost} {K K' B B' : Nat} (h : Cost a K B) (hK : K ≤ K') (hB : B ≤ B') : Cost a K' B' :=
   ⟨h.1.trans (by omega), h.2.trans hB⟩
 theorem cost_steps (k cyc : Nat) : Cost ⟨k, cyc, 0, 0⟩ cyc 0 := ⟨by simp, le_rfl⟩
+/-- A loop whose body runs `f i` and keeps the invariant `I`, where `I i xs` holds before round `i`. -/
 theorem seqM_run {image : Image} {α : Type} {f : Nat → OracleComp HashSpec α} {I : Nat → List α → MachineState → Prop} {n m K B : Nat}
     (hstep : ∀ i xs s, i < n → I i xs s → SimRun image s (f i) m (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K B)) :
     ∀ k i xs s, i + k = n → I i xs s → SimRun image s (seqM f k i) (k * m) (fun t as c => I n (xs ++ as) t ∧ Cost c (k * K) (k * B)) := by
@@ -83,10 +89,12 @@ theorem seqM_run {image : Image} {α : Type} {f : Nat → OracleComp HashSpec α
     refine h3.conseq le_rfl ?_
     rintro u as c' ⟨as', ⟨h4, h5⟩, rfl⟩ _
     refine ⟨by simpa using h4, cost_mono (cost_add h2 h5) ?_ ?_⟩ <;> rw [Nat.succ_mul] <;> omega
+/-- Straight-line steps, then a run. -/
 theorem steps_run {image : Image} {s t : MachineState} {k cyc m m' : Nat} {α : Type} {ideal : OracleComp HashSpec α}
     {Q : MachineState → α → ExecCost → Prop} (hs : Steps image s k cyc t)
     (hr : SimRun image t ideal m (fun u a c => Q u a ((ExecCost.mk k cyc 0 0).add c))) (hm : k + m ≤ m') : SimRun image s ideal m' Q :=
   (SimRun.steps_then hs hr).conseq hm (by rintro _ _ _ ⟨_, h, _, rfl⟩ _; exact h)
+/-! ### Calls and code pieces -/
 theorem call_step {image : Image} {pc target : Word} (h : CallAt image pc target) (s : MachineState) (hpc : s.pc = pc) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = target ∧ t.getReg .x1 &&& ~~~1#64 = pc + 4#64 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨w, off, hc, hd, ht⟩ := h
@@ -101,6 +109,8 @@ theorem piece {image : Image} {b off off' : Word} {code : List (BitVec 32)} (h :
     (hlen : idx + len ≤ code.length) (ho : off + BitVec.ofNat 64 (4 * idx) = off') : CodeAt image (b + off') ((code.drop idx).take len) := by
   have := h.piece idx len hlen
   rwa [BitVec.add_assoc, ho] at this
+/-! ### Memory outside some ranges -/
+/-- Split `∀ rng ∈ [..], ..` and let `omega` finish. -/
 macro "mout" : tactic => `(tactic| (
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, BitVec.toNat_add, BitVec.toNat_ofNat] at *
   omega))
@@ -119,6 +129,7 @@ theorem coef_keep {rs : List (Nat × Nat)} {s t : MachineState} {b : Word} {cs :
 theorem wdigs_keep {rs : List (Nat × Nat)} {s t : MachineState} {ds : List Nat} {n : Nat} (hm : MemEqOutside rs s t) (h : WDigs s ds n)
     (hn : n ≤ 22) (ho : ∀ rng ∈ rs, 0x1310 ≤ rng.1 ∨ rng.2 ≤ 0x1260) : WDigs t ds n := fun c hc =>
   (hm _ fun rng hr => by have := ho rng hr; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega).trans (h c hc)
+/-! ### Shape of the layers -/
 theorem layer_cases {l : Nat} (hl : l < 4) : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
 theorem htL_bd {l : Nat} (hl : l < 4) : 21 ≤ htL l ∧ htL l ≤ 22 ∧ 43 ≤ htW l ∧ htW l ≤ 55 ∧ htL l * (900 + 21 * (htW l - 1)) ≤ 42800 := by
   rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide

@@ -10,7 +10,6 @@ import ShrincsGolfCandidate.Match.PairedQuoted25
 import ShrincsGolfCandidate.Match.PairedGrossRows27
 import ShrincsGolfCandidate.Match.PairedLeaf27
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -23,7 +22,6 @@ theorem z16u16 :
   have E := Repeat.finish (v:=453243244700706) Rated.confirmed16 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -36,7 +34,6 @@ theorem z17u16 :
   have E := Repeat.finish (v:=1346916709107458) Rated.confirmed17 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -49,7 +46,6 @@ theorem z18u16 :
   have E := Repeat.finish (v:=3767355497782272) Rated.confirmed18 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -62,7 +58,6 @@ theorem z19u16 :
   have E := Repeat.finish (v:=9996134685641507) Rated.confirmed19 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -75,7 +70,6 @@ theorem z20u16 :
   have E := Repeat.finish (v:=25310342930356750) Rated.confirmed20 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -88,7 +82,6 @@ theorem z21u16 :
   have E := Repeat.finish (v:=61515890758138453) Rated.confirmed21 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -101,7 +94,6 @@ theorem z22u16 :
   have E := Repeat.finish (v:=144093178883619718) Rated.confirmed22 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 23.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -114,7 +106,6 @@ theorem z23u16 :
   have E := Repeat.finish (v:=326423421023989301) Rated.confirmed23 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 24.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -127,7 +118,6 @@ theorem z24u16 :
   have E := Repeat.finish (v:=718055207655966529) Rated.confirmed24 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 25.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -140,7 +130,6 @@ theorem z25u16 :
   have E := Repeat.finish (v:=1535711557866716556) Rated.confirmed25 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 26.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -153,7 +142,6 @@ theorem z26u16 :
   have E := Repeat.finish (v:=3203368772620933025) Rated.confirmed26 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the repeated-root credit for load 27.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -166,7 +154,6 @@ theorem z27u16 :
   have E := Repeat.finish (v:=6530591671069190475) Rated.confirmed27 (by decide +kernel)
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Apply the same-root credits to the first population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

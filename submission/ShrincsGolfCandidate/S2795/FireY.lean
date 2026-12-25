@@ -1,5 +1,8 @@
 import ShrincsGolfCandidate.S2795.FireSt
 set_option debug.skipKernelTC true
+/-! # Firewall: rounds 2 to 12 (`FireY.lean`)
+Sibling `B` of round `m` is known but not opened. Signatures below its children have leaf `B` in round `m`, so they have no part in the
+rest of the coverage, and their last two owner symbols can be shifted. -/
 namespace ShrincsGolfCandidate.S2795.Fire
 open ShrincsGolfCandidate.S2795
 variable {ι : Type*} {j : Nat} {t : Choice}
@@ -15,6 +18,7 @@ theorem mk_leaf0 (R e r : Nat) (hr : r < 15) (h : R ≤ r ∨ r + 3 < R) : (mk R
 theorem owner_same {s c : Choice} {r : Nat} (hr : r ≤ 15) (h : owner (2 ^ j) s r = 0) : owner (2 ^ j) (act s c) r = owner (2 ^ j) c r := by
   rw [owner_act s c r hr, h, Nat.zero_xor]
 theorem leaf_same {s c : Choice} {r : Nat} (h : s.leaf r = 0) : (act s c).leaf r = c.leaf r := by rw [leaf_act, h, Nat.zero_xor]
+/-- Relevant owners for sibling `B` of round `m`. -/
 def RelY (m B r o : Nat) : Prop :=
   (r = m → 0 < o ∧ o < 8) ∧ (r = m + 1 → o < 8 ∧ o ≠ B) ∧ (r = m + 2 → o < 64 ∧ o / 8 ≠ B) ∧ (r = m + 3 → o / 64 ≠ B)
 theorem meets_top (c : Choice) (h : t.leaf 1 = 0) (d : Nat) (h1 : 8 ≤ c.leaf 1) : meets 1 d t c ↔ d = 0 := by

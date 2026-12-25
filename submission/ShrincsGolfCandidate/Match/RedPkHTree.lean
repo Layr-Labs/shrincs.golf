@@ -1,8 +1,14 @@
 import ShrincsGolfCandidate.Match.RedBillDet1
 import ShrincsGolfCandidate.Match.Bind2
 set_option debug.skipKernelTC true
+/-!
+# Chosen nodes by height and index (`PkHTree.lean`)
+For complete FTS trees, relate each indexed node to its children and
+show that the saved path contains the siblings and nonces the signer opens.
+-/
 namespace ShrincsGolfCandidate.S2769.PkH
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
+/-! ### Shapes -/
 def Fits : Tr → VT → Prop
   | .tip _, .low _ _ _ => True
   | .join _ _ tl tr, .up _ x y _ => Fits tl x ∧ Fits tr y
@@ -19,6 +25,7 @@ theorem fitsPair_good {h : Hash} {c : Ctx} {t : Tr} {k : Nat} {p : VT × VT} (g 
   cases t with
   | tip => exact g.elim
   | join => exact ⟨fits_good g.2.1, fits_good g.2.2⟩
+/-! ### Routes -/
 def kid (b : Bool) : VT → Option VT
   | .up _ l r _ => some (if b then r else l)
   | .low _ _ _ => none
@@ -36,6 +43,7 @@ theorem sub_snoc (b : Bool) : ∀ (x : VT) (bs : List Bool), Red.VT.sub x (bs ++
   | .low _ _ _, _ :: _ => rfl
   | .up _ l r _, a :: bs => by
     rw [List.cons_append, Red.VT.sub, Red.VT.sub]; exact sub_snoc b _ bs
+/-- A node is a child of the node above it. -/
 theorem sub_step {H : Nat} (p : VT × VT) {k i : Nat} (hk : k + 1 < H) : subAt H p k i = (subAt H p (k + 1) (i / 2)).bind (kid (i.testBit 0)) := by
   obtain ⟨n, hn⟩ : ∃ n, H - (k + 1) = n + 1 := ⟨H - (k + 1) - 1, by omega⟩
   unfold subAt
@@ -48,10 +56,12 @@ theorem sub_top {H : Nat} (p : VT × VT) {k i : Nat} (hk : k + 1 = H) : subAt H 
   rw [show H - k = 0 + 1 by omega, route_succ, show route 0 (i / 2) = [] from rfl]; simp [Red.VT.sub]
 theorem bit_two (i : Nat) : (2 * i).testBit 0 = false ∧ (2 * i + 1).testBit 0 = true := by
   simp [Nat.testBit_zero]
+/-- The children of node `(k + 1, i)`. -/
 theorem sub_child {H : Nat} {p : VT × VT} {k i : Nat} {v m : Node} {l r : VT} (hk : k + 1 < H) (e : subAt H p (k + 1) i = some (.up v l r m)) :
     subAt H p k (2 * i) = some l ∧ subAt H p k (2 * i + 1) = some r := by
   rw [sub_step p hk, sub_step p hk, show 2 * i / 2 = i by omega, show (2 * i + 1) / 2 = i by omega, e, (bit_two i).1, (bit_two i).2]
   exact ⟨rfl, rfl⟩
+/-! ### The path that a signature opens -/
 theorem path_snoc (b : Bool) : ∀ (x : VT) (bs : List Bool) {v m : Node} {l r : VT}, Red.VT.sub x bs = some (.up v l r m) →
     x.path (bs ++ [b]) = ((if b then l else r).val :: (x.path bs).1, nonceOf (if b then r else l))
   | .up _ l r _, [], _, _, _, _, e => by
@@ -64,6 +74,7 @@ theorem path_snoc (b : Bool) : ∀ (x : VT) (bs : List Bool) {v m : Node} {l r :
   | .up _ l r _, a :: bs, _, _, _, _, e => by
     have := path_snoc b (if a then r else l) bs e
     rw [List.cons_append, VT.path, this]; rfl
+/-- Value and nonce of node `(k, i)`. -/
 def valAt (H : Nat) (p : VT × VT) (k i : Nat) : Node := ((subAt H p k i).map VT.val).getD 0
 def nonAt (H : Nat) (p : VT × VT) (k i : Nat) : Nat := ((subAt H p k i).map nonceOf).getD 0
 theorem xor_testBit (i : Nat) : (i ^^^ 1) / 2 = i / 2 ∧ (i ^^^ 1).testBit 0 = !i.testBit 0 := by
@@ -72,6 +83,7 @@ theorem xor_testBit (i : Nat) : (i ^^^ 1) / 2 = i / 2 ∧ (i ^^^ 1).testBit 0 = 
   · exact ⟨by omega, by simp [h, Nat.add_mod]⟩
   · exact ⟨by omega, by rw [show (i - 1) % 2 = 0 by omega, show i % 2 = 1 by omega]; rfl⟩
 theorem path_nil (x : VT) : x.path [] = ([], nonceOf x) := by cases x <;> rfl
+/-- **The opened path**: siblings from node `(k, i)` up to the top pair, and the nonce. All nodes above `(k, i)` on the route have children. -/
 theorem open_path {H : Nat} {p : VT × VT} : ∀ {m k i : Nat}, k + (m + 1) = H →
     (∀ j < m, ∃ v l r m, subAt H p (k + 1 + j) (i / 2 ^ (j + 1)) = some (.up v l r m)) →
     openPair p (route (m + 1) i) = ((List.range (m + 1)).map fun j => valAt H p (k + j) (i / 2 ^ j ^^^ 1), nonAt H p k i)
@@ -114,6 +126,7 @@ theorem open_path {H : Nat} {p : VT × VT} : ∀ {m k i : Nat}, k + (m + 1) = H 
       · rw [Function.comp_apply, e2, show k + 1 + j = k + Nat.succ j by omega]
     · dsimp only
       rw [nonAt, s1]; cases i.testBit 0 <;> rfl
+/-- A few-time tree is complete down through the owner and half joins. -/
 def Full : Nat → VT → Prop
   | 0, .low .. => True
   | k+1, .up _ l r _ => Full k l ∧ Full k r

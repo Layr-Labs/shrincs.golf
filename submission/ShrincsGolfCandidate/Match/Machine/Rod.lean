@@ -1,15 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-18 by Kasimir. Direct verifier storage for the paired rank and HT0 tables.
--- Modified 2026-12-17. Enter the relocated table generator at 0x2fd4 after the shorter fold of yukonautominer PR 1012.
--- Modified 2026-12-17. Load the 1296-byte verifier data at 0xfffaf0 and enter the fold generator setup at 0x30ec.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk is 1,776 bytes (at 0xfff910); the entry jump goes to the decoder, now at 0x33e4.
--- Modified 2026-12-17 by ty-perbole adapting Sikloon-btc PR 994 (9a7f6b94) to our compact fold, boot and VTape decoder.
--- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
--- Modified 2026-12-16. Restore the verifier fold tape from a 528-byte payload before table synthesis, charging 5,478 steps and cycles.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.Rod
 set_option debug.skipKernelTC true
@@ -337,7 +325,7 @@ private theorem shared43_parts :
     rw [dpPack, dpPack, List.append_assoc]
     exact ⟨_, rfl⟩
   obtain ⟨a, ha⟩ := ha'
-  obtain ⟨b, hb⟩ := hb'
+  obtain ⟨b, hb⟩ := hb' 
   refine ⟨pre, a, b, ?_, ha, hb⟩
   rw [show pre = dpPack 43 9 ws from rfl, dpPack_length,
     show ws = List.replicate 9 (43 : Nat) from rfl, List.length_replicate]

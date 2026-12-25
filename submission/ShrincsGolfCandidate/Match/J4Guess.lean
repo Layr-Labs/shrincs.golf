@@ -1,6 +1,7 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.J3Outputs
 set_option debug.skipKernelTC true
+/-! The guess floor and fresh-answer bound for one physical read.
+Only the root asymmetry uses the half surcharge. -/
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -19,6 +20,8 @@ theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   rw [e]; unfold PkE.nC
   rw [fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+/-! ### Exact guess / output split per query -/
+/-- `halfEvent` guess surcharge on a single check (at most `cE / 2 * ind (halfEvent sd)`). -/
 noncomputable def halfBadCharge (sd : List PairedVerify.Item) : ℝ≥0∞ := by
   classical exact if halfEvent sd then PkE.nC else 0
 theorem halfBadCharge_ne_top (sd : List PairedVerify.Item) : halfBadCharge sd ≠ ⊤ := by

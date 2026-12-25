@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.FoldSpec

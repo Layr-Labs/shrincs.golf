@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 set_option debug.skipKernelTC true
+/-! # Hash routines of `core.s` with radices 135 and 143: `hout_nodem`, `run_chain`. From `LeafHashSpecs.lean` of 2,790 -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -107,6 +108,7 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
+/-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
 private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 12
 shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
 private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
@@ -147,6 +149,7 @@ theorem houtNodeM_spec {image : Image} {base : Word}
   · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnmMemNil s _ a
+/-! ### `hash_merge_m` with a nonce in the step field -/
 theorem packHdr0_or_pair_hiN (kind layer idx1 idx2 step : Nat) (l r : Node) :
     packHdr0 0 kind layer idx1 idx2 step 0 |||
       (((BitVec.ofNat 64 (nodeHiBit r) <<< 1) ||| BitVec.ofNat 64 (nodeHiBit l)) <<< 40) =
@@ -167,6 +170,7 @@ def packet (kind layer word1 idx1 idx2 step : Nat) (l r : Node) (w : Nat) : Word
   if w = 0 then packHdr0 TAG_CIRCUIT kind layer idx1 idx2 step (hiMaskOf [l,r])
   else if w = 1 then BitVec.ofNat 64 word1
   else nodesPayloadWord [l,r] (w - 2)
+/-- `hashMergeM_spec` with any step field. -/
 theorem hashMergePacket {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
@@ -273,6 +277,7 @@ theorem hashMergePacket {image : Image} {base : Word}
       simp only [ADDR_HBUF, ADDR_HOUT, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat] at hh
       omega
   · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
+/-- `hashMergeM_spec` with any step field. -/
 theorem hashMergeN_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
@@ -301,6 +306,7 @@ theorem hashMergeN_spec {image : Image} {base : Word}
 def RootInput (t : MachineState) (p : Node × Node) : Prop :=
   t.getMem 0x1010#64 = nodeLo0 p.1 ∧ t.getMem 0x1018#64 = nodeLo1 p.1 ∧
   t.getMem 0x1020#64 = nodeLo0 p.2 ∧ t.getMem 0x1028#64 = nodeLo1 p.2
+/-- `hashMergeM_spec` with any step field. -/
 theorem hashMergeN_input {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
@@ -327,6 +333,8 @@ theorem hashMergeN_input {image : Image} {base : Word}
   refine (hashMergePacket hcode s hpc kind layer word1 idx1 idx2 step l r ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7).conseq le_rfl ?_
   rintro t ans c ⟨p, a, b, d, e, f, g, _, _, _, _, buf, h⟩ _
   exact ⟨p, a, b, d, e, f, g, ⟨buf 2 (by decide), buf 3 (by decide), buf 4 (by decide), buf 5 (by decide)⟩, h⟩
+/-! ### `run_chain` -/
+/-- Generic chain runner matching both `Scheme.htChainM` and `Scheme.ftsChainM`. -/
 def chainIdeal (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
     Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd

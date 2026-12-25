@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.SmWeight
 import ShrincsGolfCandidate.Match.RedBillDet1
 set_option debug.skipKernelTC true
@@ -6,6 +5,9 @@ namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
 open scoped ENNReal
+/-- Only the child selects the disclosure parents. The full group index
+also distinguishes the two stride-32 octets that can share this child.
+The five physical lanes within one octet share a guess history. -/
 structure MergeKeyR1 where
   pos : PosN
   r : Fin 14
@@ -13,6 +15,8 @@ structure MergeKeyR1 where
   group : Nat
   a : Node
   b : Node
+/-- Only the eight-lane rounds participate. The frame length condition forces
+exactly two inputs at every merge, as shown in `mergeFrameR1_merge`. -/
 noncomputable def mergeFrameR1 (q : Query) : Option MergeKeyR1 :=
   match frame q with
   | some (.bgsMerge p r o x, [a, b]) =>
@@ -29,6 +33,7 @@ theorem mergeFrameR1_merge {q : Query} {p : PosN} {r : Fin 14}
   exact ⟨a, b, rfl, by simp only [mergeFrameR1, hf, if_pos hr]⟩
 namespace MergeKeyR1
 variable (k : MergeKeyR1)
+/-- Site whose answer supplies side `i` of the child's top pair. -/
 def site (i : Fin 2) : Site :=
   .bgsEdge k.pos ⟨k.r.val + 1, by omega⟩ k.c ⟨0, S2795.Red.roundL_pos _⟩ i
     ⟨CodeW.capAt (posU k.pos.val) k.c.val (k.r.val + 1) 0 - 1, Nat.sub_lt
@@ -41,6 +46,7 @@ theorem site_ne : k.site 0 ≠ k.site 1 := by
   exact Nat.zero_ne_one h
 def input (i : Fin 2) : Node := if i = 0 then k.a else k.b
 def truth (w : Plant) (i : Fin 2) : Node := chainNodeOf (w.av (k.site i))
+/-- Top edges depend only on the digest part of the signing history. -/
 theorem disclosed_iff (sd : List PairedVerify.Item) (sw : Words) (i : Fin 2) :
     Disclosed sd sw (.inr (k.site i)) ↔ Disclosed sd (fun _ => none) (.inr (k.site i)) := by
   simp only [PkE.disclosed_iff, site, PkE.DiscK]
@@ -51,6 +57,8 @@ theorem hidden_iff (sd : List PairedVerify.Item) (sw : Words) (i : Fin 2) :
     i ∈ hiddenParents (k.disc sd) ↔ ¬ Disclosed sd sw (.inr (k.site i)) := by
   simp only [hiddenParents, disc, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ,
     true_and, k.disclosed_iff sd sw]
+/-- Equivalent closed form through the edge predicate over `hist`.
+Its subtree clause uses `CodeW.known`, defined by `CodeW.knownRev`. -/
 theorem hidden_edgeK (sd : List PairedVerify.Item) (i : Fin 2) :
     i ∈ hiddenParents (k.disc sd) ↔
       ¬ CodeW.View.EdgeK (posU k.pos.val) (hist sd k.pos.val) (k.r.val + 1) k.c.val 0 i.val
@@ -73,6 +81,7 @@ theorem mem_seenH (earlier : List Check) (H : Finset (Fin 2)) :
     H ∈ k.seenH earlier ↔ ∃ ch ∈ earlier, mergeFrameR1 ch.2.2.1 = some k ∧
       hiddenParents (k.disc ch.1) = H := by
   simp only [seenH, Finset.mem_filter, Finset.mem_univ, true_and]
+/-- Only the disclosure and history fields are read by `GroupState.guessCharge`. -/
 noncomputable def charge (earlier : List Check) (sd : List PairedVerify.Item) : ℝ≥0∞ :=
   GroupState.guessCharge ⟨fun _ => none, k.disc sd, k.seenH earlier⟩
 theorem charge_le (earlier : List Check) (sd : List PairedVerify.Item) :
@@ -85,6 +94,7 @@ theorem charge_le (earlier : List Check) (sd : List PairedVerify.Item) :
   · exact bot_le
   · exact le_rfl
   · exact (mul_le_mul' (le_refl PkE.nC) nC_le_one).trans (mul_one _).le
+/-- The concrete two-input event expressed in the coordinates of `SmWeight`. -/
 theorem match_iff (sd : List PairedVerify.Item) (sw : Words) (w : Plant) (s : Site)
     (hp : parents s = [.inr (k.site 0), .inr (k.site 1)]) :
     HiddenMatch w.vals sd sw s [k.a, k.b] ↔
@@ -117,6 +127,7 @@ end MergeKeyR1
 namespace Shared
 open Classical
 noncomputable section
+/-- First recorded answer to a physical check, independent of the signer. -/
 noncomputable def checkMemo (st : DetSt) (q : Query) : Option (BitVec 256) :=
   (st.checks.find? fun ch => decide (ch.2.2.1 = q)).map fun ch => ch.2.2.2
 theorem checkMemo_none {st : DetSt} {q : Query} (h : checkMemo st q = none) : ¬ ∃ ch ∈ st.checks, ch.2.2.1 = q := by
@@ -128,6 +139,7 @@ theorem checkMemo_some {st : DetSt} {q : Query} {y : BitVec 256} (h : checkMemo 
   unfold checkMemo at h
   obtain ⟨ch, hc, rfl⟩ := Option.map_eq_some_iff.1 h
   exact ⟨ch, List.mem_of_find?_eq_some hc, by simpa using List.find?_some hc, rfl⟩
+/-! The decoder identifies the ordered pair as well as the masked child. -/
 abbrev Key := MergeGroup × Node × Node
 instance groupFinite : Fintype MergeGroup :=
   Fintype.ofInjective (fun g : MergeGroup => (g.pos, g.r, g.t)) (by
@@ -215,6 +227,7 @@ theorem ans_iff {xs : List Check} (hc : Consistent xs) (sd : List PairedVerify.I
   | some z =>
     obtain ⟨d,hd,ed,rfl⟩ := checkMemo_some hm
     exact congrArg some (hc d hd c hc' (ed.trans e.symm))
+/-- All eight labels have the same two disclosure parents, in this order. -/
 theorem parents_key (i : Key) (j : Fin 8) :
     parents (i.1.site j) = [.inr ((key i).site 0), .inr ((key i).site 1)] := by
   refine congrArg (fun c : OwnerN i.1.pos.val (i.1.r.val + 1) =>

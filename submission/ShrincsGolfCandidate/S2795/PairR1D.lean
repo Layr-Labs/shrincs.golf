@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairR1H
 set_option debug.skipKernelTC true
+/-! Round 1, relation D (other `x mod 4`). -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -7,6 +8,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n : ℕ}
 theorem sub8 : ∀ l m : L16, m ≠ l → m ≠ l + 8 → ({m, m + 8} : Finset L16) ⊆ {l, l + 8}ᶜ := by decide
+/-- Two targets with disjoint classes `S`, `S'` and common rest `C`: negative association in `C` only. -/
 theorem neg5 {q : ℕ} {Y : Tab} (hY : YOk q Y) {S S' C : Finset I} (d1 : Disjoint S S') (d2 : Disjoint (S ∪ S') C) {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8)
     {κ : ℚ} (k0 : 0 ≤ κ) {x z : ℕ} (hx : x + S.card + C.card ≤ q) (hz : z + S'.card + C.card ≤ q) :
     umean (I → L16) (fun r => κ ^ hs S {m, m + 8} r * Zt Y S C l x r * (κ ^ hs S' {l, l + 8} r * Zt Y S' C m z r)) ≤
@@ -34,6 +36,7 @@ theorem neg5 {q : ℕ} {Y : Tab} (hY : YOk q Y) {S S' C : Finset I} (d1 : Disjoi
     rw [hs_pair] at b1
     exact mul_le_mul_of_nonneg_left (y_mono hY x le_rfl (Nat.add_le_add_left (hs_up C _ r' i a b fun h => hb (hP h)) _) (by simp only [ct]; omega)) (by positivity)
   exact na {l, l + 8} C ((hs_dep C _).comp _) ((hs_dep C _).comp _) (up S x l m _ hx subset_rfl) (up S' z m l _ hz (sub8 l m h1 h2))
+/-- **Relation D.** Two targets with different `x mod 4`. -/
 theorem r1_D {q : ℕ} (hI : Fintype.card I = q) {kh : ℚ} {gs : List Fam} {Y P : Tab} {Φ : (I → Owner) → Owner → Owner → ℚ}
     (hgs : ∀ g ∈ gs, g.Ok q) (hY : YOk q Y) (hh : HClo q kh Y) (m1 : M1OK q Φ (m1B gs)) (d : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h')
     {KF : Fam → Tb3} {KD : L16 → Tb3} (hKF : ∀ g ∈ gs, KWOK q g.e1 g.e0 (KF g)) (hKD : KPOK q kh kh KD) (hP : PrOK q ((12 + 2 * kh) / 16) KD Y P)

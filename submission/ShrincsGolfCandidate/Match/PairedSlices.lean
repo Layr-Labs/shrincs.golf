@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedOpening5
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Recover the exact per-key price of
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -60,7 +59,6 @@ theorem charge_select (U q e : ℕ) (g : GridLaw) (r : Fin 125 → ℕ)
   rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Disjoint families of opening
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -122,7 +120,6 @@ theorem testParts_le (c : ClassMap) (l U q u y p d e : ℕ) (v : Rows) (g : Grid
     (testPart_eq c j U q u y p d e v g hu hq hv hd).le
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Skip occupancy masks whose completed
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
@@ -188,7 +185,6 @@ theorem sparseLayer_eq (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) (h : x+y+z
     · rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. The first and last coordinates
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
@@ -243,7 +239,6 @@ theorem scan4_full (n p d r : ℕ) (g : Shape → ℕ)
   next e => exact (h u hu e).symm
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Thread the residual count through
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
@@ -298,7 +293,6 @@ theorem tower_eq (x y z p d : ℕ) (f : Shape → Shape → Shape → ℕ)
       (by simp only [Pi.add_apply]; omega) (by simp only [Pi.add_apply]; omega)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Memoize the arithmetic inputs
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -333,7 +327,6 @@ theorem sparsePart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
   rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Evaluate only the supported
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -378,7 +371,6 @@ theorem quickPart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
   rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Fix one outer hit count and
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
@@ -450,7 +442,6 @@ theorem hitSum_eq (n X D : ℕ) (g : Shape → ℕ) :
     simp only [hne,false_and,if_false,sum_const_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Discard out-of-range direct
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -505,7 +496,6 @@ theorem livePart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
   rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
--- 2026-12-18, Kasimir. Both opening routes reuse the same
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face

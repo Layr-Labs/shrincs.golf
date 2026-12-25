@@ -2,6 +2,11 @@ import ShrincsGolfCandidate.Match.UnsentInteger
 import ShrincsGolfCandidate.Match.CostMart
 import ShrincsGolfCandidate.Match.UnsentTab2
 set_option debug.skipKernelTC true
+/-! ### Fractional stopping thresholds
+At prefix length s the number of new matches is binomial with s/2 trials.
+Compute an upper bound on the mean positive part at an integer strike, in
+units of 1/S. Interpolating two adjacent strikes handles a fractional one.
+-/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
 open ShrincsGolfCandidate.Match (bins Shp)
@@ -110,6 +115,8 @@ theorem bill_ge {c u d : ℕ} (hc : 0 < c) (hu : 0 < u) (n : ℕ) {a : ℝ}
   rw [add_mul, mul_assoc, mul_assoc, Nat.cast_add, Nat.cast_mul, Nat.cast_mul]
   exact add_le_add (mul_le_mul_of_nonneg_left (loss_ge hc _ _) (by positivity))
     (mul_le_mul_of_nonneg_left (loss_ge hc _ _) (by positivity))
+/-- The gap to a line at the compensated pair count determines the strike.
+This choice lets each slope spend its own overshoot allowance. -/
 def strike (G : ℕ → ℝ) (h m u s : ℕ) : ℝ :=
   (h + (m : ℝ) * prodAt s - G s * S) / u
 theorem scan_ok {c h m u N : ℕ} (hc : 0 < c) (hu : 0 < u)
@@ -228,6 +235,8 @@ theorem of_bound {b C n : ℕ} {z : ℝ} {A B : List ℕ} (a : Tb A) (d : Tb B)
       (Nat.cast_le.mpr (dom _ (by omega) (by omega))) S_pos.le)
 open ShrincsGolfCandidate.Match (pr pT cnt)
 open ShrincsGolfCandidate.Match.Pair (Column)
+/-- A column starts at two reads. The empty column still uses all available
+legacy and analytic bounds. -/
 theorem cdf_row {b C n zn : ℕ} {z : ℝ} {A B : List ℕ}
     (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
     (hc : 0 < C) (ha : C < A.length) (hd : C < B.length)
@@ -294,6 +303,7 @@ open ShrincsGolfCandidate.Match.Weighted (Bound join_bound tip_bound)
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Signer (rsd Ans shp)
 open ShrincsGolfCandidate.S2769.BiasedJoin (factor residue atom pull)
+/-- Count the padded draws, including the unit-modulus joins. -/
 def draws : Shp → ℕ
   | .tip _ => 0
   | .join _ _ l r => l.cap + l.cap + (draws l + draws r)
@@ -366,6 +376,7 @@ theorem Bounds.weighted {z : ℝ} {b n C k : ℕ} {l r : Shp} {A B D : List ℕ}
   exact (f_join hz a d ha hd hb hm hr.symm bl br T).trans
     (mul_le_mul_of_nonneg_left (h.2.2 T (lt_of_le_of_lt ht h.2.1)) (by positivity))
 def double (b n : ℕ) (s : Shp) := Shp.join b n s s
+/-- An owner draws eighths, quarters and halves at costs nine, seven and five. -/
 def quarterRow (u : ℕ) := zeroRow (pwU rate 4 9) 3 (mQuarterCap u) t0 t0
 def halfRow (u : ℕ) := zeroRow (pwU rate 4 7) (mQuarterCap u) (mHalfCap u)
   (quarterRow u) (quarterRow u)

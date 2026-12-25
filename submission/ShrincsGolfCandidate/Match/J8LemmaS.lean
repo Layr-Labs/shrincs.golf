@@ -1,21 +1,5 @@
 import ShrincsGolfCandidate.Match.SpikeJGame
 set_option debug.skipKernelTC true
-/-!
-# Task J8: Weighted Lemma S on `SpikeJ.SAdv` (`J8LemmaS.lean`)
-
-Generalizes `SpikeJ.lemmaS` to carry a multiplicative state weight `M : ℝ≥0∞` (`M ≤ 1`)
-along every path of a `SpikeJ.SAdv`:
-
-  `E[1[win] + Σ g] + M * (1 - h)^n ≤ gs * n + 1`
-
-This allows multi-step events (such as doubled-leaf `RepHit`, where a first call deposits
-credit `1 - α` and a matching second call consumes it against hit probability `≤ 2 α`) to
-sit cleanly inside the per-query survival hazard `1 - (1 - h)^n` instead of paying `mRep`
-linearly on every query.
-
-Also provides the four elementary one-step arithmetic lemmas (`step_zero`, `step_tiny_weight`,
-`step_scaled`, `step_consume`) used by `J8RepWeight`.
--/
 namespace ShrincsGolfCandidate.J8
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.SpikeJ (SAdv play J ev_play_node ev_play_stop ev_le_const key_step)

@@ -1,9 +1,14 @@
 import ShrincsGolfCandidate.Match.SearchNode
 set_option debug.skipKernelTC true
+/-! Equal pairs of uniform lists. For `2 ^ b` residues the generating function
+at a natural number `q` satisfies a doubling recursion in `b`. For arbitrary bucket counts,
+`Pair.mass_signed` handles a finite per-bucket load limit and a general test on the degree. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match
+/-- Generating function of the number of equal pairs, over all pairs of lists. -/
 def pgf (q : ℕ) (R : Type*) [Fintype R] [DecidableEq R] (n m : ℕ) : ℕ :=
   ∑ f : Fin n → R, ∑ g : Fin m → R, q ^ cnt f g
+/-- The same for `2 ^ b` residues, by recursion. -/
 def zz (q : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, n, m => q ^ (n * m)
   | b + 1, n, m => ∑ a ∈ range (n + 1), ∑ i ∈ range (m + 1),
@@ -15,10 +20,12 @@ lemma pow_cnt (q : ℕ) {n m : ℕ} (f : Fin n → R) (g : Fin m → R) :
   unfold cnt
   rw [← Fintype.prod_prod_type' (f := fun i j => if f i = g j then q else 1), prod_ite]
   simp
+/-- Sum over the first list. -/
 lemma sum_left (q : ℕ) {n m : ℕ} (g : Fin m → R) :
     ∑ f : Fin n → R, q ^ cnt f g = (∑ r, ∏ j, if r = g j then q else 1) ^ n := by
   simp only [pow_cnt]
   rw [Fintype.sum_pow (fun r => ∏ j, if r = g j then q else 1) n]
+/-- Sum over the second list. -/
 lemma sum_right (q : ℕ) {n m : ℕ} (f : Fin n → R) :
     ∑ g : Fin m → R, q ^ cnt f g = (∑ r, ∏ i, if f i = r then q else 1) ^ m := by
   simp only [pow_cnt]
@@ -75,6 +82,7 @@ theorem pgf_sum (q : ℕ) {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] 
   rw [sum_congr rfl fun u _ => h3 u, sum_comm, mul_sum]
   refine sum_congr rfl fun i _ => ?_
   rw [← mul_sum, ← sum_mul, mul_assoc]; rfl
+/-- The recursion gives the generating function. -/
 theorem pgf_eq (q : ℕ) : ∀ (b n m : ℕ), pgf q (Fin (2 ^ b)) n m = zz q b n m
   | 0, n, m => by
     have : ∀ (f : Fin n → Fin (2 ^ 0)) (g : Fin m → Fin (2 ^ 0)), cnt f g = n * m := by
@@ -88,6 +96,7 @@ theorem pgf_eq (q : ℕ) : ∀ (b n m : ℕ), pgf q (Fin (2 ^ b)) n m = zz q b n
       (finCongr (by rw [pow_succ]; omega)).trans finSumFinEquiv.symm
     rw [pgf_congr q e, pgf_sum]
     simp only [pgf_eq q b, zz]
+/-- Pairs of lists with exactly `k` equal pairs. -/
 def num (R : Type*) [Fintype R] [DecidableEq R] (n m k : ℕ) : ℕ :=
   #{p : (Fin n → R) × (Fin m → R) | cnt p.1 p.2 = k}
 lemma num_le (n m k : ℕ) : num R n m k ≤ Fintype.card R ^ (n + m) := by
@@ -95,6 +104,7 @@ lemma num_le (n m k : ℕ) : num R n m k ≤ Fintype.card R ^ (n + m) := by
   simp [pow_add]
 lemma cnt_lt {n m : ℕ} (f : Fin n → R) (g : Fin m → R) : cnt f g < n * m + 1 :=
   Nat.lt_succ_of_le ((card_le_univ _).trans (by simp))
+/-- Coefficients of the generating function. -/
 lemma pgf_num (q n m : ℕ) : pgf q R n m = ∑ k ∈ range (n * m + 1), num R n m k * q ^ k := by
   unfold pgf num
   rw [← Fintype.sum_prod_type' (f := fun f g => q ^ cnt f g),
@@ -102,6 +112,7 @@ lemma pgf_num (q n m : ℕ) : pgf q R n m = ∑ k ∈ range (n * m + 1), num R n
       fun p _ => mem_range.2 (cnt_lt _ _)]
   refine sum_congr rfl fun k _ => ?_
   rw [sum_congr rfl (g := fun _ => q ^ k) fun p hp => by rw [(mem_filter.1 hp).2], sum_const, smul_eq_mul]
+/-- The chance of fewer than `T` pairs. -/
 theorem pT_num (n m T : ℕ) :
     pT R n m T = (∑ k ∈ range T, num R n m k : ℕ) / (Fintype.card R : ℝ) ^ (n + m) := by
   unfold pT
@@ -120,6 +131,9 @@ theorem pT_num (n m T : ℕ) :
 end
 end ShrincsGolfCandidate.Match
 namespace ShrincsGolfCandidate.Match.Pair
+/-! Count labelled allocations with at most L labels of each kind per bucket.
+The test function is arbitrary so the same recurrence computes the total,
+a single coefficient, or the low digits of the packed polynomial. -/
 abbrev Law := ℕ → ℕ → (ℕ → ℕ) → ℕ
 def bucketStep (L : ℕ) (w : ℕ → ℕ → ℕ) (A : Law) : Law := fun n m f =>
   ∑ i ∈ range (L + 1), ∑ j ∈ range (L + 1),
@@ -134,6 +148,7 @@ private lemma swap_choose (n i j : ℕ) :
   rw [Nat.add_sub_cancel_left] at a
   rw [Nat.add_sub_cancel] at b
   rw [← a, ← b, ← Nat.choose_symm (show i ≤ i+j by omega), Nat.add_sub_cancel_left]
+/-- Exchange two labelled buckets before processing the rest. -/
 lemma step_swap (L : ℕ) (u v : ℕ → ℕ → ℕ) (A : Law) :
     bucketStep L u (bucketStep L v A) = bucketStep L v (bucketStep L u A) := by
   funext n m f
@@ -184,6 +199,8 @@ lemma mark_mass (L c : ℕ) (n m : ℕ) (f : ℕ → ℕ) :
       simp only [bucketStep, ih, mul_sum]
       simp only [mul_assoc, mul_comm, mul_left_comm]
     rw [h, step_swap, ← mass_succ]; ring1
+/-- Euler recurrence with signed weights. The test is applied before the
+multiplication, so even the last retained digit participates in exact division. -/
 theorem mass_signed (L c n m : ℕ) (f : ℕ → ℕ) :
     ((n:ℤ)+m) * mass L c n m f =
       ∑ i ∈ range (L+1), ∑ j ∈ range (L+1),
@@ -315,6 +332,7 @@ lemma mass_origin (L c : ℕ) (f : ℕ → ℕ) : mass L c 0 0 f = f 0 := by
         simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hj)]
     · intro i _ hi
       simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hi)]
+/-- Count a single list when no bucket has more than L entries. -/
 def side (L c n : ℕ) := mass L c n 0 (fun _ => 1)
 lemma side_succ (L c n : ℕ) :
     side L (c+1) n = ∑ i ∈ range (L+1), n.choose i * side L c (n-i) := by
@@ -325,6 +343,7 @@ lemma side_succ (L c n : ℕ) :
   · simp
   · intro j _ hj
     simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hj)]
+/-- Check the omitted mass with two one-dimensional counts. -/
 theorem mass_factor (L c n m : ℕ) :
     mass L c n m (fun _ => 1) = side L c n * side L c m := by
   induction c generalizing n m with

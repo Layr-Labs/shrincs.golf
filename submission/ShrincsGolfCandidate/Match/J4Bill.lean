@@ -1,7 +1,7 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.J4Cert
 import ShrincsGolfCandidate.Match.J4Early
 set_option debug.skipKernelTC true
+/-! The survival term includes the guess floor on each digest tape. -/
 namespace ShrincsGolfCandidate.J4
 open OracleComp.EvalDist Bgs4.Ext2899.R97
 open S2769 S2769.Red
@@ -13,6 +13,7 @@ theorem cE_lt_one : cE < 1 := by
   change ENNReal.ofReal ((Match2769.c : ℚ) : ℝ) < 1
   rw [← ENNReal.ofReal_one]
   exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 (by exact_mod_cast h)
+/-- Bernoulli's inequality in `ℝ≥0∞`: `1 - (1 - x)^Q ≤ Q * x`. -/
 theorem one_sub_pow_le_mul (x : ℝ≥0∞) (Q : ℕ) : 1 - (1 - x) ^ Q ≤ (Q : ℝ≥0∞) * x := by
   have h1 : ∀ n : ℕ, 1 ≤ (1 - x) ^ n + (n : ℝ≥0∞) * x := by
     intro n

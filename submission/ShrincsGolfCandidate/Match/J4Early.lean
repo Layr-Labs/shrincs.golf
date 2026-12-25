@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.J3Bill
 set_option debug.skipKernelTC true
+/-! Early exceptions for an arbitrary distribution satisfying the key and failure laws. -/
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
@@ -9,6 +10,9 @@ open J3 (EarlyException)
 open scoped BigOperators ENNReal
 section GenericEarly
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+/-- For any R97 adversary `adv`, the tape-averaged probability of `EarlyException` in `run`
+is bounded by the detached-game overflow tail plus the AM-GM early-hit / coverage-second-moment
+terms, for every `0 < θ < ∞`. -/
 theorem earlyException_run_le_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : ℕ) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
@@ -131,6 +135,7 @@ theorem earlyException_run_le_avg (P : Prm G D) (covered : List D → D → Prop
             funext b; rw [expectedValue_add, ev_const_mul, ev_const_mul]]
         rw [expectedValue_add, ev_const_mul, ev_const_mul,
           ev_cat P L N (fun t => cov P covered t ^ 2)]
+/-- Same bound expressed directly on `runO` (forgetting the `other`-step counter via `runO_fst`). -/
 theorem earlyException_le_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : ℕ) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :

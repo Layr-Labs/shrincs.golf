@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Cover the paired owner caps within the same total replay charge.
--- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
 import ShrincsGolfCandidate.S2795.Closing
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.SmRun
@@ -7,6 +5,8 @@ import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPlantOver4
 import ShrincsGolfCandidate.Match.Bind
 set_option debug.skipKernelTC true
+/-! The global exceptions are removed before conditioning on the view.
+A repeated guess on the same pair of hidden parents is charged only once. -/
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -17,6 +17,8 @@ open scoped ENNReal
 open Classical
 def bothHidden (w : Plant) (ch : Check) : Prop :=
   ∃ (s : PairSite) (a : Node × Node), s.wire a = ch.2.2.1 ∧ s.twoHidden .adversary ch.1 w a
+/-- At the unpublished top, a read must be one of the actual offers.
+A layer-zero message read is a read of the same stream. -/
 def unpublished (w : Plant) (ch : Check) : Prop :=
   ∃ p : PosN, ¬ Pub ch.1 ch.2.1 (.fts p) ∧
     ch.2.2.1 ∈ callsOf w.vals (w.sr (.fts p)) (.fts p) ∧
@@ -28,11 +30,14 @@ def goodHalves (w : Plant) (p : PosN) : List Nat :=
 def seedTail (w : Plant) (ch : Check) : Prop :=
   ∃ p o l st xs, frame ch.2.2.1 = some (.bgsGuard p o l st,xs) ∧ st.val = 0 ∧
     ((goodHalves w p).length < 125 ∨ 125 ≤ (PkE.guardPoints ch.1 p).card)
+/-- All live histories are covered by one event on the planted table.
+The detached counter tape does not enter the unsent word search. -/
 def overflow (w : Plant) : Prop :=
   let W := wordsOf w.vals w.sr (fun _ _ => 0)
   ∃ sd : List PairedVerify.Item, (∀ g ∈ sd, AliveAt W g.pos) ∧ ¬ SkipOk (signedWords W.words sd)
 def exceptional (w : Plant) (ch : Check) :=
   bothHidden w ch ∨ unpublished w ch ∨ seedTail w ch ∨ overflow w
+/-- Only non-merge calls can require the additional estimates. -/
 def regular (w : Plant) (ch : Check) :=
   J3.Guess w ch ∧ (mergeFrameR1 ch.2.2.1 = none → ¬ exceptional w ch)
 def regularChecks (w : Plant) (xs : List Check) := ∃ ch ∈ xs, regular w ch
@@ -52,6 +57,7 @@ theorem seedExtra_le : seedExtra ≤ fr 1 (2^248) := by
 theorem seedExtra_ne_top : seedExtra ≠ ⊤ :=
   ne_top_of_le_ne_top J4.nS_ne_top
     (seedExtra_le.trans (fr_le_fr (by decide) (by decide) (by decide +kernel)))
+/-- The marginal and joint laws needed only at the two ordinary top edges. -/
 structure GuessLaws : Prop where
   one : ∀ (k : MergeKeyR1) (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (i : Fin 2),
     i ∈ hiddenParents (k.disc sd) →
@@ -63,6 +69,8 @@ structure GuessLaws : Prop where
   other : ∀ (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
     SkipOk sw → SignedConsistent sd sw → mergeFrameR1 q = none →
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ baseGuess w0 q + halfBadCharge sd + seedExtra
+/-- Rechecking an old class cannot enlarge the union, even with arbitrary
+intervening checks and disclosures. -/
 theorem guessChecks_repeat {q : Query} {k : MergeKeyR1} {earlier : List Check}
     {sd : List PairedVerify.Item} (hf : mergeFrameR1 q = some k)
     (hr : hiddenParents (k.disc sd) ∈ k.seenH earlier) (w : Plant) (sw : Words)
@@ -70,6 +78,8 @@ theorem guessChecks_repeat {q : Query} {k : MergeKeyR1} {earlier : List Check}
   obtain ⟨⟨d, t, p, z⟩, hc, hp, he⟩ := (k.mem_seenH _ _).mp hr
   refine ⟨(d, t, p, z), hc, (mergeFrameR1_spec hp w d t z).2.mpr ?_, by simp [hp]⟩
   exact mergeGuess_dup _ _ he ((mergeFrameR1_spec hf w sd sw y).2.mp hg)
+/-- The two top edges are distinct hidden sites when both coordinates are hidden.
+For a singleton we only use the marginal of that hidden site. -/
 theorem MergeKeyR1.fresh_le (guesses : GuessLaws) (k : MergeKeyR1) (earlier : List Check) (sd : List PairedVerify.Item)
     (sw : Words) (w0 : Plant) (hn : hiddenParents (k.disc sd) ∉ k.seenH earlier) :
     Pr[fun w => MergeHiddenMatch (k.truth w) k.input (k.disc sd) | rem sd sw w0] ≤
@@ -129,6 +139,8 @@ noncomputable def unionPot (sd : List PairedVerify.Item) (sw : Words) (w0 : Plan
 theorem pot_nil (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) :
     unionPot sd sw w0 [] = 0 :=
   probEvent_eq_zero_iff.mpr fun _ _ h => by obtain ⟨_, h, _⟩ := h; cases h
+/-- Only the increment of the union is charged. Its new member may have
+positive probability even in the zero-price repeat case. -/
 theorem unionPot_query_of_seen (guesses : GuessLaws) {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
     (hk : ∀ w, Seen sd sw w0 w → ¬ overflow w → SkipOk sw)
     (hc : SignedConsistent sd sw) (earlier : List Check)
@@ -204,6 +216,8 @@ theorem consistent_signed {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} {sd : 
 theorem signedWords_nil (T : Words) : signedWords T [] = fun _ => none := funext fun _ => if_neg fun ⟨_, h, _⟩ => (List.not_mem_nil h).elim
 theorem prob_eq_ev (m : ProbComp Plant) (P : Plant → Prop) [DecidablePred P] : Pr[P | m] = expectedValue m fun w => if P w then 1 else 0 := by
   rw [probEvent_eq_tsum_ite, expectedValue_def]; exact tsum_congr fun w => by split_ifs <;> simp
+/-! ### A signature shows words that depend on the secrets -/
+/-- The signed words of the secrets `w`. -/
 noncomputable abbrev swOf (raw : CtrTab) (sd : List PairedVerify.Item) (w : Plant) : Words := signedWords (wordsOf w.vals w.sr raw).words sd
 theorem mem_rem {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant} (h : w ∈ support (Red.rem sd sw w0)) : Seen sd sw w0 w := by
   classical
@@ -239,6 +253,7 @@ theorem plant_rem {sd : List PairedVerify.Item} {sw : Words} (f : Plant → Plan
     expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
   rw [plant_unif, plant_unif]
   exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans (Seen.symm h)⟩) (fun _ _ _ _ => trivial) f hf
+/-- A signer can resample only inside its current observation class. -/
 structure ViewLaws (ans : Opening) : Prop where
   signed : ∀ (raw : CtrTab) {sd : List PairedVerify.Item} {a b : Plant},
     (∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos) →
@@ -256,7 +271,6 @@ theorem openView : ViewLaws openAns where
   carry h := PkG.l3CarryOf_seen h
   answer hc h := PkG.openAns_seen hc h
 variable {ans : Opening}
--- 2026-12-18, Kasimir. Apply the class tower before unfolding the
 private theorem class_tower (S : Plant → Prop) (hS : ∃ w, S w)
     (Al : Plant → Prop) (R : Plant → Plant → Prop)
     (rr : ∀ a, R a a)
@@ -296,6 +310,7 @@ private theorem class_tower (S : Plant → Prop) (hS : ∃ w, S w)
     exact e.symm
   exact le_antisymm (expectedValue_mono_of_support fun w hw => (same w hw).le)
     (expectedValue_mono_of_support fun w hw => (same w hw).ge)
+/-- **Signing shows more**, and the new words are part of it. -/
 theorem reveal (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g ∈ sd') {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (f : Plant → Plant → ℝ≥0∞)
     (hf : ∀ a b, (∀ g ∈ sd', AliveAt (wordsOf a.vals a.sr raw) g.pos) → Seen sd' (swOf raw sd' a) a b → f a = f b) :
     expectedValue (Red.rem sd (swOf raw sd w0) w0) (fun w => expectedValue (Red.rem sd' (swOf raw sd' w) w) (f w)) =
@@ -390,6 +405,7 @@ private theorem paid_fresh (guesses : GuessLaws) {α : Type} {raw : CtrTab} {st 
     _ ≤ _ := h1
     _ ≤ _ := add_le_add h2 le_rfl
     _ = _ := by rw [add_comm (unionPot _ _ _ _), add_assoc]
+/-- Posterior bound for ordinary guesses at all recorded queries. -/
 theorem guess_run_le (view : ViewLaws ans) (guesses : GuessLaws) (pm : MsgTab) (raw : CtrTab) {α : Type}
     (p : OracleComp (World + SigningSpec Sizes69) α) :
     ∀ (n s : ℕ) (st : DetSt) (c : QueryCache HashSpec) (w0 : Plant),
@@ -502,6 +518,7 @@ theorem guess_run_le (view : ViewLaws ans) (guesses : GuessLaws) (pm : MsgTab) (
       refine hstep.trans (add_le_add (le_of_eq ?_) le_rfl)
       unfold potS; rw [hck]
       exact reveal_pot view raw hsd hi2.sd _
+/-- Averaged over `expWith ans Q adv`, `Pr[regularChecks]` is at most the expected R1 bill. -/
 theorem regularChecks_le_bill (view : ViewLaws ans) (guesses : GuessLaws) (adv : Adversary Sizes69) (Q : ℕ) :
     Pr[fun x => regularChecks x.1 x.2.2.checks | expWith ans Q adv] ≤
       expectedValue (expWith ans Q adv) (fun x => bill x.1 x.2.2.checks) := by
@@ -544,12 +561,17 @@ open S2795.Security (ofQ ofQ_add ofQ_mono ofQ_pow_inv)
 local notation "cE" => PkE.circuitCharge
 namespace Extra
 def p : ℚ := 136642548694144827 / 2^185
+/-- The private path starts at one eighth. At the three joins the
+opposite subtrees supply 1, 3 or 27 columns. The owner union counts
+four quarters, two halves with four choices each and sixteen root choices. -/
 def pathTail : ℚ := (CHAIN_RADIX : ℚ) / 10^114
 def root : ℚ := ((81 * 3072 + 16812) * p)^2 + 54 * pathTail
 def half : ℚ := ((9 * 3072 + 306) * p)^2 + 6 * pathTail
 def quarter : ℚ := ((3 * 3072 + 27) * p)^2 + 2 * pathTail
 def pairs : ℚ := 2^43 * (16 * root + 8 * half + 4 * quarter)
 def twoInputs : ℚ := (TIMES * ((2^72 * (2^64 / HI_A + 1) : Nat) : ℚ) / 2^256)^2
+/-- Each of the 2^37 positions has two possible search outcomes. The
+new packed tape uses 75000 slots. Its squared ratio to 2^21 is at most 1/768. -/
 def top : ℚ := 2^37 * (2 * (twoInputs / 768))
 def reject : ℚ := 2^37 * (126 * 125 / 2) * (159 / 2^128)^2
 def disclosure : ℚ :=
@@ -558,6 +580,7 @@ theorem pairs_le : pairs ≤ (1319792 / 10^20) / 2^127 := by decide +kernel
 theorem top_le : top ≤ (832 / 10^20) / 2^127 := by decide +kernel
 theorem reject_le : reject ≤ 1 / 2^191 := by decide +kernel
 theorem disclosure_le : disclosure ≤ 1 / 2^168 := by decide +kernel
+/-- Identify the numerical top factor with the actual two-input price. -/
 theorem twoInputs_eq : ofQ twoInputs = mG := by
   let a := TIMES * (2^72 * (2^64 / HI_A + 1))
   have he : twoInputs = ((a : ℚ) / (↑(2^256 : Nat) : ℚ))^2 := by decide +kernel
@@ -588,6 +611,8 @@ theorem charge_le (Q : ℕ) :
       (add_le_add (mul_le_mul' le_rfl (ofQ_mono top_le))
         (add_le_add (ofQ_mono reject_le) (ofQ_mono disclosure_le))))) le_rfl).trans ?_
   exact le_of_eq (by ac_rfl)
+/-- At the key generation floor one rate covers the replay, four tree
+tails, the crowded-position tail and both exceptions for the signing tier. -/
 theorem charge_with_tails {Q : Nat} (h1 : 380688 ≤ Q) :
     charge Q + (ofQ (1 / 2^160) + ofQ (1 / 2^367)) ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^173) := by
   let a : ℚ := (1320624 / 10^20) / 2^127 + 1 / 2^248
@@ -613,6 +638,7 @@ theorem charge_rate_tight {Q : Nat} (h1 : 380688 ≤ Q) :
 theorem charge_rate {Q : Nat} (h1 : 380688 ≤ Q) :
     charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^172) :=
   (charge_rate_tight h1).trans (mul_le_mul' le_rfl (ofQ_mono (by decide +kernel)))
+/-- At most one first guess is counted. Checks are newest first. -/
 def first (E : Plant → Check → Prop) (x : Plant × CtrTab × DetSt) :=
   ¬ billed x.1 x.2.1 x.2.2.checks ∧ ¬ regularChecks x.1 x.2.2.checks ∧
   ∃ later ch earlier, x.2.2.checks = later ++ ch :: earlier ∧
@@ -643,6 +669,7 @@ theorem first_split (x : Plant × CtrTab × DetSt)
   · exact .inr (.inl (.inr ⟨h.2,hr,l,c,t,he,hn,hg,h2⟩))
   · exact .inr (.inr (.inl ⟨h.2,hr,l,c,t,he,hn,hg,h3⟩))
   · exact .inr (.inr (.inr h4))
+/-- The adversary cannot amplify the single initial draw of the table. -/
 theorem overflow_exp (ans : Opening) (adv : Adversary Sizes69) (Q : ℕ) :
     Pr[fun x => overflow x.1 | expWith ans Q adv] = Pr[overflow | $ᵗ Plant] := by
   unfold expWith
@@ -708,6 +735,8 @@ theorem template (v : CircuitVals) (f : WotsLeaf) :
   have ht : 0 < carry f.l := by unfold carry htCarryT; split <;> decide
   refine ⟨⟨ctxOf v f.sub,low_ctx v f.sub,⟨0,ht⟩,b,n,left,right,f.sub.height,hp⟩,rfl,?_⟩
   rw [realU,he]; rfl
+/-- Only the independent split and physical tape agreement are needed.
+The contexts, carry and search shape come from the planted program. -/
 noncomputable def of_split (plant : Ω → Plant) (l : Fin 4) (t : TreeN l)
     (e : Ω ≃ Δ × CosetNTT.Raw l) (v : Δ → CircuitVals) (h : Δ → Hash)
     (vals : ∀ z, v (e z).1 = (plant z).vals)
@@ -725,6 +754,7 @@ variable {plant : Ω → Plant} (F : Frame plant l t Δ)
 noncomputable def Frame.win (z : Ω) (i : Leaf l) :=
   (actual (treeId l t) (install (treeId l t) (F.lower (F.split z).1) (F.split z).2)
     (PairedGrid.signerRank l) (F.jobs (F.split z).1 i) i).2
+/-- The selected word is the decode of the original accepted read. -/
 theorem Frame.selected (z : Ω) (i : Leaf l) {ds : List Nat}
     (hd : (wordsOf (plant z).vals (plant z).sr (fun _ _ => 0)).words ⟨l,t,i⟩ = some ds) :
     ∃ u, F.win z i = some u ∧ ds = PairedGrid.data u := by
@@ -754,6 +784,8 @@ theorem Frame.selected (z : Ω) (i : Leaf l) {ds : List Nat}
   rw [show s.cr.val = 0 from F.zero _ _, hk] at decode
   rw [Memo.answer,hf,Option.getD_none] at hread
   exact Option.some.inj (hread.symm.trans decode)
+/-- Expose each winning leaf once, including all its chain bytes. Any
+actual signed history is covered, regardless of caches and order. -/
 noncomputable def Frame.entry (z : Ω) (i : Leaf l) : Event l :=
   (⟨i,true,true⟩, (F.win z i).map fun u =>
     (u, fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,PairedGrid.data u)).chains.getD j.val 0))
@@ -781,6 +813,8 @@ theorem Frame.logged (z : Ω) :
   unfold Frame.entry
   rw [hu]; rfl
 end WordFrame
+/-- A single simultaneous charge for the actual planted read logs.
+The history can depend on the complete planted sample. -/
 theorem overflow_le {Ω Pad : Type} [Fintype Ω] [Fintype Pad] [Nonempty Pad]
     {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (e : Ω ≃ Plant × Pad)
     (reads : ∀ l, Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω (Δ l))
@@ -883,6 +917,8 @@ theorem target_inj : Function.Injective (target t) :=
   fun _ _ h => distinct_queries (treeId l t) (congrArg Subtype.val h)
 abbrev Other := {q : Cell // q ∉ Set.range (target t)}
 abbrev Rest := Plant × (Other t → BitVec 256)
+/-- Group every possible word address for this tree into a single
+coordinate. This includes addresses never queried by a successful leaf. -/
 def separate : Space ≃ Rest t × Raw l :=
   let word := (Equiv.arrowCongr (Equiv.ofInjective (target t) (target_inj t)).symm
     (Equiv.refl (BitVec 256))).trans (Equiv.curry _ _ _)
@@ -949,6 +985,9 @@ theorem starts : Pr[overflow | $ᵗ Plant] ≤ ofQ (4 / 2^168) := by
     (fun l i => concrete (PkE.treeAtSlot l i))
 end
 end WordFrame
+/-- The extra tail budget allows the caller to reuse its tier and early
+exceptions. A product probe can precede the first unpublished guess.
+Bound their union so that the probe is charged exactly once. -/
 structure Replay (ans : Opening) (adv : Adversary Sizes69) (Q : ℕ) (tail : ℝ≥0∞) : Prop where
   joint : Pr[fun r => first bothHidden r ∨ first unpublished r | expWith ans Q adv] ≤
     Q * ofQ pairs + Q * ofQ top

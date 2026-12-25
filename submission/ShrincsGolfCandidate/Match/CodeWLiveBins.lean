@@ -1,8 +1,10 @@
--- Modified 2026-12-18 by Kasimir. The paired score proof uses the
 import ShrincsGolfCandidate.Match.CodeWLiveStages
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables
 set_option debug.skipKernelTC true
+/-! Connect the scalar interpretation to the saved endpoint equalities.
+The checkpoints are used as equalities, so the kernel need not unfold
+any of the large score arrays to apply a probability bound. -/
 namespace Pair54.Row.Live.Radix
 open Flow Fold Stripe Window Local11
 noncomputable section

@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedSlices
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Propose small opening tables from the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -99,7 +98,6 @@ noncomputable def proposed (b x p d : Nat) :=
 theorem sampleF : proposed 832 3 2 0 = focus 832 3 2 0 ∧
     proposed (832*24) 3 1 1 = focus (832*24) 3 1 1 := by decide +kernel
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. Propose the two second-column
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -143,7 +141,6 @@ def second (sm : Bool) : List (List Nat) := Id.run do
                   row := row.modify (7*p+d) (· + g*h*f*t*cost)
         out := out.set! (36*x+6*y+z) row.toList
   return out.toList
--- 2026-12-19, Kasimir. Split large proof numerals at 6144-bit intervals.
 open Lean in
 def rearNumeral (x : Nat) : Expr := Id.run do
   let width := 6144
@@ -170,7 +167,6 @@ noncomputable def proposedB (U x y z p d : Nat) :=
 theorem sampleB : proposedB 32 1 2 0 2 0 = quickMix 32 1 2 0 2 0 ∧
     proposedB 16 1 1 1 1 1 = quickMix 16 1 1 1 1 1 := by decide +kernel
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. Check both orientations of the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open High.Cache
 noncomputable section
@@ -200,7 +196,6 @@ theorem readF {x p d : Nat} (h : checkF x = true) (hp : 0 < p) (hd : p+d ≤ x) 
   simpa only [Bool.and_eq_true,Nat.beq_eq] using E
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. Evaluate a full opening group using
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -249,7 +244,6 @@ theorem candidate_early (h : AllF) (U q : ℕ) : cacheEarly U q = fineEarly U q 
   simp only [cacheEarly,fineEarly,candidate_left h]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. The proposed tables are
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -280,7 +274,6 @@ theorem priceParts_le (c : ClassMap) (l U q u y p d e : ℕ) (v : Rows) (g : Gri
   exact testParts_le c l U q u y p d e v g hu hq hv hd
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. Check all allowed post-opening
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false

@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.Machine.PkWords
 import ShrincsGolfCandidate.Match.Machine.Hash
 set_option debug.skipKernelTC true
 section E1PkFold
+/-! Arithmetic of instructions 47 through 81 in the shared public-key routine. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Pk
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
@@ -437,6 +438,8 @@ theorem run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × 
       t.pc = pc base 82 ∧ t.getReg .x12 = ADDR_HOUT ∧ PackedAt t pk ∧ Frame s t ∧ Cost c 104 2) :=
   runFromFirst (legacyTail hc) s p a
     (first hc s p a (hp.trans (BitVec.add_zero _).symm) hi ha hb ho)
+/-- The verifier loads the residue supplied by its top join and skips its
+recomputation. The two HASH calls and packing are shared with key generation. -/
 def surviveCode :=
   ((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32
 shrincs_block pSurvive := symRun ⟨true⟩ (surviveCode.take 8) 0x1000#64 60

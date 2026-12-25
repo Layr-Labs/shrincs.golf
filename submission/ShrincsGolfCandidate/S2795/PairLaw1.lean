@@ -1,9 +1,16 @@
 import ShrincsGolfCandidate.S2795.PairStep
 set_option debug.skipKernelTC true
+/-!
+# The local law as one integer sum (`Law.lean`)
+`s` signatures of a group draw leaves, the `a` of them with the target's owner also draw words. Their joint effect is one
+threshold per level (`tau`). Summation by parts over the grid of thresholds turns the sum over all outcomes into a sum over
+800 grid points of a product over the signatures (`count`).
+-/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
+/-- Largest digits. -/
 def cp : Fin 3 → ℕ := ![8, 8, 6]
 theorem dig_le : ∀ (w : Wd) (j : Fin 3), dig w j ≤ cp j := by
   rintro ⟨⟨a, b, c⟩, h⟩ j
@@ -13,22 +20,30 @@ theorem agree_succ {j : ℕ} {l x : Leaf} (hj : j < 3) (h : agree (j + 1) l x) :
   unfold agree at *
   have e : 2 ^ (3 - j) = 2 ^ (3 - (j + 1)) * 2 := by rw [← pow_succ]; congr 1; omega
   rw [e, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul, h]
+/-- Words below a grid point. -/
 def Tc (a b c : ℕ) : ℕ := (univ.filter fun w : Wd => dig w 0 < a ∧ dig w 1 < b ∧ dig w 2 < c).card
+/-- Sibling leaves at level `d`. -/
 def Dl (l : Leaf) (d : Fin 3) : Finset Leaf := univ.filter fun x => agree d l x ∧ ¬ agree (d + 1) l x
+/-- Sibling leaves at the levels `Q`. -/
 def DQ (l : Leaf) (Q : Finset (Fin 3)) : Finset Leaf := univ.filter fun x => ∃ d ∈ Q, x ∈ Dl l d
 def nQ (Q : Finset (Fin 3)) : ℕ := ∑ d ∈ Q, 2 ^ (2 - d.val)
 theorem card_DQ : ∀ l Q, (DQ l Q).card = nQ Q := by decide +kernel
 theorem not_mem_DQ : ∀ l Q, l ∉ DQ l Q := by decide +kernel
+/-- Foreign signatures: no level of `S` has all its sibling leaves visited. -/
 def FS (S : Finset (Fin 3)) (b : ℕ) (Y : ℤ) : ℤ :=
   ∑ Q ∈ S.powerset, (-1) ^ Q.card * ∑ j ∈ range (nQ Q + 1), (nQ Q).choose j * ((-1) ^ j * (Y + 7 - j) ^ b)
+/-- Own signatures at other leaves that stay below the grid point. -/
 def pbn (a b c : ℕ) : ℕ :=
   (if 8 < a then 4 * Tc 9 9 7 else 0) + (if 8 < b then 2 * Tc a 9 7 else 0) + (if 6 < c then Tc a b 7 else 0)
+/-- Levels that are not completely covered. -/
 def fl (a b c : ℕ) : Finset (Fin 3) := univ.filter fun j => ![a, b, c] j ≤ cp j
+/-- Upper difference in all coordinates. -/
 def nu (g : ℕ → ℕ → ℕ → ℤ) (a b c : ℕ) : ℤ :=
   (g a b c + g a (b + 1) (c + 1) + g (a + 1) b (c + 1) + g (a + 1) (b + 1) c) -
     (g (a + 1) b c + g a (b + 1) c + g a b (c + 1) + g (a + 1) (b + 1) (c + 1))
 section
 attribute [local instance 10] Classical.propDecidable
+/-- Indicator. -/
 noncomputable def ind (p : Prop) : ℤ := @ite _ p (Classical.propDecidable p) 1 0
 theorem ind_t {p : Prop} (h : p) : ind p = 1 := if_pos h
 theorem ind_f {p : Prop} (h : ¬ p) : ind p = 0 := if_neg h
@@ -42,6 +57,7 @@ theorem ind_all {α : Type} (S : Finset α) (p : α → Prop) : ind (∀ d ∈ S
     push Not at h
     obtain ⟨d, hd, h⟩ := h
     exact (prod_eq_zero hd (ind_f h)).symm
+/-- Inclusion and exclusion. -/
 theorem ie {α : Type} (S : Finset α) (p : α → Prop) :
     ind (∀ d ∈ S, ¬ p d) = ∑ Q ∈ S.powerset, (-1) ^ Q.card * ind (∀ d ∈ Q, p d) := by
   have h : ∀ d, ind (¬ p d) = 1 + (-1) * ind (p d) := fun d => by by_cases hp : p d <;> simp [ind, hp]
@@ -107,7 +123,9 @@ theorem foreign {F : Type} [Fintype F] [DecidableEq F] (l : Leaf) (S : Finset (F
   refine sum_congr rfl fun A hA => ?_
   simp_rw [mul_assoc]
   rw [← mul_sum, h2 A fun h => not_mem_DQ l Q (mem_powerset.mp hA h)]
+/-! ### Thresholds -/
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+/-- Threshold of level `j`: words with a smaller digit are covered there. -/
 noncomputable def tau (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) (j : Fin 3) : ℕ :=
   if (∃ i : M, agree j l (r i) ∧ ¬ agree (j + 1) l (r i)) ∨ ∀ x : Leaf, agree j l x → ¬ agree (j + 1) l x → ∃ i, r i = x then
     cp j + 1 else univ.sup fun i : M => if agree (j + 1) l (r i) then dig (v i) j + 1 else 0
@@ -145,6 +163,7 @@ theorem cov_tau (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) (w : W
       split_ifs at h1 with h2
       · exact Or.inl ⟨i, agree_succ j.isLt h2, Or.inr (Nat.le_of_lt_succ h1)⟩
       · exact absurd h1 (Nat.not_lt_zero _)
+/-- One own signature (leaf `x`, word `w`) stays below the grid point. -/
 def okS (t : Fin 3 → ℕ) (l x : Leaf) (w : Wd) : Prop :=
   ∀ j : Fin 3, (t j ≤ cp j → ¬ (agree j l x ∧ ¬ agree (j + 1) l x)) ∧ (agree (j + 1) l x → dig w j < t j)
 theorem tau_le (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) (t : Fin 3 → ℕ) (ht : ∀ j, t j ≤ cp j + 1) :

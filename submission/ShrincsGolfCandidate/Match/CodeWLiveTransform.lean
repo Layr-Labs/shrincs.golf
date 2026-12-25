@@ -1,5 +1,9 @@
 import ShrincsGolfCandidate.Match.CodeWLiveFits
 set_option debug.skipKernelTC true
+/-! A generating function for both heads. Mark the two child counts
+and the score separately. A full labelled sample uses at most eleven
+13-bit draws and two 9-bit target ranks. A 164-bit digit therefore
+suffices even without removing the unused rank draws. -/
 namespace Pair54.Row.Live.Poly
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -206,6 +210,7 @@ theorem transform_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (a b k : ℕ) :
   apply congrArg (invert _ _)
   funext u w
   rw [excluded _ _ hr,mul_right_comm]
+/-- Fixed data needed for a single book and one of the three moments. -/
 def RowsOk (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Flow.Rows) :=
   ∀ a b, 0 < a → a < 8 → a+b ≤ l →
   ∃ x : ℕ, (x:ℚ) = reduced U s r a b k * 512^b ∧

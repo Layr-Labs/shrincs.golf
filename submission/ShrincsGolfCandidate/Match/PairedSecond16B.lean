@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.PairedSecond16A
 import ShrincsGolfCandidate.Match.PairedSecond16BLow
 import ShrincsGolfCandidate.Match.PairedSecond16BHigh
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. The 22 admissible occupancy
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false

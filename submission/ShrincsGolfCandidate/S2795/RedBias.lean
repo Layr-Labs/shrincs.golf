@@ -41,7 +41,6 @@ theorem card_answers (m : Nat) : Nat.card (Fin m → BitVec 256) = 2 ^ (256 * m)
   have e : BitVec 256 ≃ Fin (2 ^ 256) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
   rw [Nat.card_fun, Nat.card_congr e, Nat.card_fin, Nat.card_fin, ← pow_mul]
 theorem finite_bitVec256 : Finite (BitVec 256) := Finite.of_injective BitVec.toFin fun _ _ h => BitVec.eq_of_toFin_eq h
-/-- Coefficients of a group from its PRF answers. -/
 def coefsFrom {m : Nat} (n : Nat) (a : Fin m → BitVec 256) : Fin n → Fe := Gen.digits P_F n (joinAns (List.ofFn a))
 theorem near_coefsFrom (m n R : Nat) (hR : 0 < R) (hb : P_F ^ n * R ≤ 2 ^ (256 * m)) :
     Gen.Near (coefsFrom (m := m) n) (1 + (R : ℝ≥0∞)⁻¹) := by
@@ -87,7 +86,6 @@ def splitPrf : (PrfCall → BitVec 256) ≃ (GuardCall → BitVec 256) × HtAnsw
     | .ht l t g c => x.2 ⟨l, t, g⟩ c
   left_inv pa := by funext c; cases c <;> rfl
   right_inv _ := rfl
-/-- Guard answers (kept) and coefficients from all PRF answers. -/
 def prfCoefs (pa : PrfCall → BitVec 256) : (GuardCall → BitVec 256) × CoefTab := ((splitPrf pa).1, coefTab (splitPrf pa).2)
 theorem near_prfCoefs : Gen.Near prfCoefs BIAS := (near_coefTab.keep (GuardCall → BitVec 256)).comp_equiv splitPrf
 theorem prf_game_le [SampleableType (PrfCall → BitVec 256)] [SampleableType ((GuardCall → BitVec 256) × CoefTab)] {β : Type}

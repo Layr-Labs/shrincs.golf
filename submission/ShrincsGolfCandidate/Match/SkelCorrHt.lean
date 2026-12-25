@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.S2795.CorrectSign
 set_option debug.skipKernelTC true
 section E1SkelCorrRange
+/-! # Few-time ranges, eighth nonces and verification of the selected pair -/
 namespace ShrincsGolfCandidate.S2769.Corr
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -148,6 +149,7 @@ theorem rounds_in (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops
       rcases List.mem_append.1 hx with hx | hx
       · exact i2 x hx
       · exact o2 x hx
+/-- A nonzero round supplies one pair per owner. -/
 theorem nextTops_getD (seed : BitVec 128) (gd : GoodDigest) {r : Nat} (hr : r ≠ 0)
     (tops : List (Node × Node)) {ow : Nat} (ho : ow < nOwners gd.pos.U r) :
     (nextTops h seed gd r tops).getD ow 0 =
@@ -198,6 +200,8 @@ theorem verifyLeaf_eq (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) {r 
       unfold GoodDigest.owner CodeW.Choice.leaf; rw [CodeW.owner, dif_pos hr, dif_pos hr]
     rw [this]
 set_option maxHeartbeats 600000 in
+/-- At the end of rounds 14 through 1, all but the first three guard openings
+have been accounted for. The leaf of round zero is the selected merge. -/
 theorem rounds_fwd (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) :
     ∀ n, 0 < n → n ≤ 15 → ∀ tops t, (n < 15 → t = tops.getD (gd.owner n) 0) →
     (n = 15 → sg.guard = (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.1) →
@@ -244,6 +248,7 @@ theorem rounds_fwd (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) :
     rw [hc, own, eval_owner]
     dsimp only
     rw [if_neg hz]; rfl
+/-- Select a eighth from a flat sequence of eight pairs per owner. -/
 theorem flat_eight {α β : Type} (f : α → List β) (z : α) (d : β) (hf : ∀ a, (f a).length = 8)
     (xs : List α) (i j : Nat) (hi : i < xs.length) (hj : j < 8) :
     (xs.flatMap f).getD (8 * i + j) d = (f (xs.getD i z)).getD j d := by
@@ -328,6 +333,7 @@ theorem verify_eighth (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig)
   rw [if_pos rfl, getD_map_range _ _ hq]
   exact eighth_fwd h gd.pos.U _ _ _ _ hlf _ (S2769.digit_le gd.ch (by decide)) _ _ (fun j hj => by
     rw [hs j hj, own, eval_owner]; rfl)
+/-- Follow just the owner bits. The subtree still has three guard levels. -/
 def cut : Tr → List Bool → Option (Tr × List Nat)
   | t, [] => some (t, [])
   | .join b _ l r, x :: bs => (cut (if x then r else l) bs).map fun q => (q.1, q.2 ++ [b])
@@ -352,6 +358,8 @@ theorem upper_in {t : Tr} {k i : Nat} {v : VT}
     have ex := congrArg Prod.fst e
     dsimp only at ex
     rw [VT.val, ex]; exact inMerkle_merkleNodeOf _
+/-- At the owner, the two guard siblings precede all Merkle siblings.
+Only the prefix of the list of saved values matters. -/
 def Follows (v w : VT) (bs : List Bool) (S : List Node) : Prop :=
   ∀ tail, (v.path (bs ++ tail)).1 = (w.path tail).1 ++ S ∧
     (v.path (bs ++ tail)).2 = (w.path tail).2 ∧
@@ -472,6 +480,7 @@ theorem owner_path {u ow : Nat} {p : VT × VT} (hu : 0 < u)
       rw [val_side, Nat.zero_add] at s2
       rw [val_side, s2 _ ha, order_bit hd]
       rfl
+/-- A saved sibling guard can be resumed at the transmitted digit. -/
 def Resumes (ow d i : Nat) (v : VT) : Prop :=
   evalWithAnswerFn h (ftsChainM pos 0 ow d i (cap 0 d - ds.getD d 0) (ds.getD d 0) v.mid) = v.val ∧
   InChain v.mid
@@ -531,6 +540,7 @@ theorem quarter_good {ow i u : Nat} (hi : i < 4) {v : VT}
       (x := quarterStart h pos ow i x y) (inChain_chainNodeOf _) hd he
     rw [show 8*ow+2*i = 2*(4*ow+i) by omega, show 8*ow+(2*i+1) = 2*(4*ow+i)+1 by omega]
     exact ⟨eg.2, x,y,mid,rfl,eg.1,hx,hy⟩
+/-- Apply the active guard in full and finish the other guard from its checkpoint. -/
 def halfStart (ow i : Nat) (x y : VT) : Node :=
   chainNodeOf (h (wireBgsNode pos 0 ow 1 i x.val y.val))
 def HalfShape (u : Nat) : Tr :=
@@ -553,6 +563,7 @@ theorem half_good {ow i u : Nat} (hi : i < 2) {v : VT}
       (x := halfStart h pos ow i x y) (inChain_chainNodeOf _) hd he
     rw [show 4*ow+2*i = 2*(2*ow+i) by omega, show 4*ow+(2*i+1) = 2*(2*ow+i)+1 by omega]
     exact ⟨eg.2, x,y,mid,rfl,eg.1,hx,hy⟩
+/-- Apply the active guard in full and finish the other guard from its checkpoint. -/
 theorem finish_pair {ow d i j : Nat} {b : Bool} (hi : i = 2*j+b.toNat)
     (x y : VT) {z : Node} (ha : Ends h pos ow d i (if b then y else x) z)
     (hb : Resumes h pos ds ow d (i ^^^ 1) (if b then x else y)) :
@@ -679,6 +690,7 @@ theorem sh_lt (p : HTPos) : p.sh < 3 := by
   have h1 := Bind2.shallow_lt 1 p.lf1.val
   have h3 := Bind2.shallow_lt 3 p.lf3.val
   unfold HTPos.sh; omega
+/-- All of the transmitted few-time data is opened from one selected pair. -/
 structure FMade (seed : BitVec 128) (gd : GoodDigest) (f : FtsOut) (q : VT × VT) : Prop where
   pair : PairGood h (ftsCtx gd.pos.nat (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).1
     (gd.ch.digits 0)) (ftsShape gd.pos.uLog) (gd.pos.uLog + 3) q

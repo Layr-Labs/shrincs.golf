@@ -1,4 +1,3 @@
--- 2026-12-18, Kasimir. Check each order separately for large loads.
 import ShrincsGolfCandidate.Match.PairedBasis
 import ShrincsGolfCandidate.Match.PairedLastRates
 set_option debug.skipKernelTC true

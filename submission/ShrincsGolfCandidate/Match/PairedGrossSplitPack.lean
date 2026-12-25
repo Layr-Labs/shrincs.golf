@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedGrossWeightedFinish
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Encode required rank comparisons by the three threshold bits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -57,7 +56,6 @@ theorem under_gate (s : Bool) (x : Fin 8) (h : Guest) (u : WordFn)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Read a shared visitor comparison from the existing 8 and 9 prefix tables.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -115,7 +113,6 @@ theorem guest_count (he : e = 8 ∨ e = 9) (y : Fin 8) (u v : WordFn)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Nonnegative integer coefficients for a pair of marked counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -178,7 +175,6 @@ theorem packed_shift (b w : ℕ) (p : Point) (P : Poly) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Unique extraction of every marked-pair coefficient without carries.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -250,7 +246,6 @@ theorem restore (h : Fits 6 P) (g : Point → ℚ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A weighted two-index polynomial for the two retained order counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -317,7 +312,6 @@ theorem support (rear : Bool) (u v : WordFn) (l : List Letter) (h : ∀ c ∈ l,
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Evaluate the polynomial by shift and multiplication of natural numbers.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -366,7 +360,6 @@ theorem board_pay (rear : Bool) (y : Fin 8) (u v : WordFn)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Adding coefficient vectors over finite index sets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -405,7 +398,6 @@ theorem Fits.mono {m n : ℕ} {P : Poly} (h : Fits m P) (le : m ≤ n) : Fits n 
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Pair the two target ranks and bound the aggregated coefficients.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -446,7 +438,6 @@ theorem meter_limit {n : ℕ} (hn : n ≤ 6) : 64 * 8^n * meter n < base := by
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Replace each finite rank average by the corresponding run lengths.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -498,7 +489,6 @@ theorem sumPack_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Force each three-coordinate threshold before the shared table lookup.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -544,7 +534,6 @@ theorem direct_eq (rear : Bool) (u v : WordFn) (l : List Letter) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Classify each digit as unused, separate, or a common threshold.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -626,7 +615,6 @@ end Mode
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A mixed-radix encoding of the target digits used by a letter list.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -690,7 +678,6 @@ end Plan
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Recover all three comparison thresholds from each encoded pair.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -733,7 +720,6 @@ theorem recover (l : List Letter) (c : Letter) (hc : c ∈ l) (hu : within u) (h
 end Ranked.Plan
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Group equal projections of target ranks in carry-free 17-bit counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -785,7 +771,6 @@ theorem record_eq {e f : ℕ} (he : e = 8 ∨ e = 9) (hf : f = 8 ∨ f = 9) (p :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Run one polynomial evaluation per distinct projection.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -847,7 +832,6 @@ theorem projected_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Factor two target sums when their rank constraints use disjoint visitors.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

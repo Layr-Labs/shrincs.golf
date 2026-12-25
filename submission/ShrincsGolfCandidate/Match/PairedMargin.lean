@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.PairedEntryRates
 import ShrincsGolfCandidate.Match.PairedEntryPrice
 import ShrincsGolfCandidate.Match.PairedClassRates
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Condition the opposite offset on the active same-residue total.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -39,7 +38,6 @@ theorem marked (hy : y ∈ adjacent d) (a : Marks q) (v : Row q) :
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bound the second moment after conditioning on opposite active counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -78,7 +76,6 @@ theorem offset_ok (hy : y ∈ adjacent d) (N : Table) (c e : ℕ) (a b : Marks q
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Apply Cauchy after fixing both active sets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -119,7 +116,6 @@ theorem projected (h : relation d a b) (hd : 1 < d)
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use the active ticket means on both sides of the conditional bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -165,7 +161,6 @@ theorem pairs_ok (h : relation d a b) (hd : 1 < d) (hdv : divided d a b)
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Replace the former high-load fee by the smaller of two valid bounds.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -211,7 +206,6 @@ theorem subtract {a b k : ℕ} {f : ℚ} (h : f ≤ Fixed.val Fixed.two (k*a))
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Recover the conditional improvement on the high-count adjacent terms.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -250,7 +244,6 @@ theorem low_ok {F : Table} {g : Joined}
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Carry the credit through the flat active counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -300,7 +293,6 @@ theorem side_le {W : Prices} {F : Table} (V : Paid q U W) (N : ∀ s, W.near s=F
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bind the offsets to the original root classes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -358,7 +350,6 @@ theorem upper_ok (V : Paid q U W) (N : ∀ s, W.near s=F) (s t : Bool) (h : rela
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Validate the credit for each canonical row.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -400,7 +391,6 @@ theorem pointwise [NeZero U] {W : Prices} {F : Table}
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Accumulate the original and improved estimates on the same row law.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -449,7 +439,6 @@ theorem certificate (hu : Pair54.Lane.Route U) (V : Paid q U W) (N : ∀ s, W.ne
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Deduct a lower bound for the recovered amount in a complete gross comparison.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -505,7 +494,6 @@ theorem check (hu : Pair54.Lane.Route U)
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Collect the distinct root classes for owner count sixteen.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -539,7 +527,6 @@ theorem regained_le (q : ℕ) (F : Table) : regained q F ≤ rebate q 16 F := by
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Share conditional moments and skip zero ticket probabilities.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -575,7 +562,6 @@ theorem charge_eq (d : Fin 4) (N : Table) (c e x h y k : ℕ) :
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Subtract only the credit proved for this load and population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)

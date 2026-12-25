@@ -2,6 +2,11 @@ import ShrincsGolfCandidate.S2795.Sheet
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Nat.Choose.Bounds
 set_option debug.skipKernelTC true
+/-!
+# Numbers of the failed-leaf tail (`TailNum.lean`)
+`C(n, k) p^k` for each layer, with `n` leaves, limit `k` and leaf failure probability `p = 2^-B + (q / 10^7)^14`.
+The general lemmas are those of `M167_2832/PRTail.lean` and `M167_2832/KeyTail.lean`.
+-/
 namespace ShrincsGolfCandidate.S2795.Tail
 open scoped BigOperators
 set_option maxRecDepth 65536
@@ -36,6 +41,9 @@ private theorem pow_le_three_pow_mul_factorial : ∀ k : Nat, (k : ℝ) ^ k ≤ 
           mul_le_mul_of_nonneg_left ih (by positivity)
       _ = (3 : ℝ) ^ (k + 1) * ((k + 1).factorial : ℝ) := by
           rw [Nat.factorial_succ, Nat.cast_mul, pow_succ']; ring
+/-- Factorial-free Stirling ratio bound:
+    if `3 * n * d ≤ a * k * 2^b`, `a^m * 2 ≤ d^m`, and `E ≤ k / m`, then
+    `C(n, k) · (2^-b)^k ≤ 2^-E`. -/
 theorem tail_stirling_ratio {n k b a d m E : Nat} (hk0 : 0 < k) (hd0 : 0 < d) (hm0 : 0 < m)
     (h1 : 3 * n * d ≤ a * k * 2 ^ b) (h2 : a ^ m * 2 ≤ d ^ m) (h3 : E ≤ k / m) :
     (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k ≤ ((2 : ℝ) ^ E)⁻¹ := by
@@ -101,6 +109,7 @@ theorem one_add_pow_le_two {x : ℝ} (hx : 0 ≤ x) {k : Nat} (hk : (k : ℝ) * 
   calc (1 + x) ^ k ≤ Real.exp x ^ k := h1
     _ = Real.exp (k * x) := h2
     _ ≤ 2 := h3
+/-- A skip-cap term `x` far below `2^-B` costs at most a factor `2`. -/
 theorem tail_with_cap {n k B E : Nat} {x : ℝ} (hx : 0 ≤ x)
     (htail : (n.choose k : ℝ) * (((2 : ℝ) ^ B)⁻¹) ^ k ≤ ((2 : ℝ) ^ E)⁻¹)
     (hsmall : (k : ℝ) * ((2 : ℝ) ^ B * x) ≤ 1 / 2) :
@@ -109,6 +118,8 @@ theorem tail_with_cap {n k B E : Nat} {x : ℝ} (hx : 0 ≤ x)
     rw [mul_add, mul_one, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
   rw [hs, mul_pow, ← mul_assoc, mul_comm 2]
   exact mul_le_mul htail (one_add_pow_le_two (by positivity) hsmall) (by positivity) (by positivity)
+/-! ### The numbers of the sheet -/
+/-- Leaves of a layer in the whole hypertree. -/
 def nLeaf : Nat → Nat | 0 => 423*512*960*512 | 1 => 423*512*960 | 2 => 423*512 | _ => 423
 noncomputable def pR (l : Nat) : ℝ := ((2 : ℝ) ^ Sheet.B l)⁻¹ + ((Sheet.q l : ℝ) / 10 ^ 7) ^ 14
 theorem pR_nonneg (l : Nat) : 0 ≤ pR l := by unfold pR; positivity

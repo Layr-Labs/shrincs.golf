@@ -22,6 +22,8 @@ theorem site_ok (a : Address) (hc : c < r.size) (hs : st < r.top c) :
   unfold top width at hs
   exact ⟨show KIND_F_HT < 8 by decide, Nat.lt_trans r.layer.isLt (by decide), a.tree.isLt, a.leaf.isLt,
     show c < 32 by omega, show st < 128 by omega⟩
+/-- A physical chain call selects a unique layer, tree, leaf, chain and height,
+even across the plain / absorbing boundary. -/
 theorem site_unique {i j : Nat} (hc : c < r.size) (hs : st < r.top c)
     (hi : i < s.size) (hj : j < s.top i)
     (e : r.query a v c st x = s.query b w i j y) :
@@ -60,6 +62,8 @@ theorem finish_inj (hn : n < mNonce r.layer) (hn' : nonce < mNonce r.layer)
     (ns1 := r.roots w) (ns2 := r.roots v) (b1 := 1) (b2 := 1) (hb1 := le_rfl) (hb2 := le_rfl) rfl
     (show 3 ≤ 24 by decide) (show 2 + 2 * 3 ≤ 8 * 1 by decide) e
   exact hh.2.2.2.2.2.2
+/-- Same-address second preimage, or a call before the signed disclosure.
+The witness table only supplies the two scheduled ends. Padding is canonical. -/
 inductive Strike (r : Row) (a : Address) (h : Hash) (Q : Query → Prop)
     (v : Table) (nonce : Nat) (ds : Digits) (z : Node) : Prop
   | step (c st : Nat) (w : Table) (x : Node) (hc : c < r.size) (hs : st < r.top c)
@@ -121,6 +125,8 @@ theorem lower_tier {k p j : Nat} (ha : r.plain ≤ k) (he : r.schedule k j = p)
   unfold left pad at member
   unfold tier
   split_ifs at member ⊢ <;> omega
+/-- Descend from the three roots, using a visited parent of each lower
+chain. The order within a tier is immaterial. -/
 theorem ends_back {send : Sends} (safe : ¬ r.Strike a h Q v nonce ds z)
     (hd : r.Admissible d) (run : r.Runs a h Q d send r.size w)
     (rootsEq : r.roots w = r.roots v) (c : Nat) (hc : c < r.size) :
@@ -148,6 +154,8 @@ termination_by 3 - r.tier c
 decreasing_by
   have hmax : r.tier k ≤ 3 := by unfold tier; split_ifs <;> decide
   omega
+/-- Bind a fixed-sum word and every sent value against an arbitrary
+honest table, as in the planted-values argument. -/
 theorem leaf_back {send : Sends} (safe : ¬ r.Strike a h Q v nonce ds z)
     (hs : r.Valid ds) (hn' : nonce < mNonce r.layer)
     (hw : Within h Q (r.verifyM a n d send))
@@ -185,6 +193,7 @@ theorem leaf_back {send : Sends} (safe : ¬ r.Strike a h Q v nonce ds z)
     omega
   refine ⟨ed, ?_⟩
   rw [← (run c hc).1, (allc c hc).1, reveal, start, start, ed]
+/-- Every distinct accepted opening strikes an actual verifier query. -/
 theorem binding {send seed : Sends} (hs : r.Admissible ds)
     (hn' : nonce < mNonce r.layer)
     (hit : evalWithAnswerFn h (r.verifyM a n d send) =
@@ -196,6 +205,8 @@ theorem binding {send seed : Sends} (hs : r.Admissible ds)
       (evalWithAnswerFn h (r.keygenM a nonce seed)) := by
   by_contra safe
   exact fresh (leaf_back safe hs.1 hn' (fun _ hm => hm) hit)
+/-- All legal interpretations of a physical query, including every
+possible word and lower-tier table, have at most one chain target. -/
 def AtStep (q : Query) (u : Addr) : Prop :=
   ∃ (r : Row) (a : Address) (c st : Nat) (w : Table) (x : Node),
     c < r.size ∧ st < r.top c ∧ r.query a w c st x = q ∧ r.site a c st = u
@@ -206,6 +217,8 @@ theorem unique_target {q : Query} {u t : Addr} (h1 : AtStep q u) (h2 : AtStep q 
   exact site_unique hc hs hi hj (e.trans f.symm)
 open OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel ShrincsGolfCandidate.Bgs4.Security.WaveD
+/-- State the physical price here so the binding interface can be imported
+before the adaptive game. This expression unfolds to PkE.nC. -/
 private theorem mass_chain (g : Node) :
     Pr[fun x : BitVec 256 => chainNodeOf x = g | $ᵗ BitVec 256] ≤
       fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
@@ -219,6 +232,7 @@ private theorem mass_chain (g : Node) :
   have b := Nat.mod_lt (x.extractLsb' 128 64).toNat (by decide : 0 < HI_A)
   unfold HI_A at *
   omega
+/-- The built fresh-answer price, with no factor for the nine absorbers. -/
 theorem fresh_chain (q : Query) (target : Addr → Node) :
     Pr[fun y => ∃ u, AtStep q u ∧ chainNodeOf y = target u | $ᵗ BitVec 256] ≤
       fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by

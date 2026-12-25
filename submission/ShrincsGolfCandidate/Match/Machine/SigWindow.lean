@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Load an aligned sliding dictionary for the signer.
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.SigWindow
@@ -10,6 +8,9 @@ open NttBoot Survive WDp
 open DpBoot (read_away split_data data_words)
 set_option maxRecDepth 20000
 set_option maxHeartbeats 3600000
+/-- A byte per output word, six alignment bytes, 375 distinct dictionary
+words and an eight-byte alignment pad. For output i the byte indexes the
+window beginning with dictionary word floor(i / 8). -/
 def cells : List Nat := [
   0x83240302194c0100, 0x8206050449820348, 0x8109080741810681, 0x800c0b0a48800980, 0x7f0f0e0d417f0c7f,
   0x7e121110447e0f7e, 0x7d161514477d127d, 0x7c181719417c167c, 0x7b471b1a467b197b, 0x27471d3c477a1c7a,
@@ -161,6 +162,8 @@ private theorem input {s : MachineState} (h : DataAt src tape s)
     simp [key,W,BitVec.zeroExtend,BitVec.toNat_setWidth]
   · rw [show tape+1056+8*(i/8)+8*key i=tape+8*(132+i/8+key i) by omega]
     exact load_word (r:=cells) h _ (by rw [cells_len];have := key_lt hi;omega)
+/-- Align the index cursor down to the nearest multiple of eight. The
+load adds 1056 bytes to skip the padded indices. -/
 def restCode : List (BitVec 32) := [
   0x00381813#32,0xff847893#32,0x01088833#32,0x42083803#32,
   0x0104b023#32,0x00140413#32,0x00848493#32,0xfea410e3#32]
@@ -304,6 +307,7 @@ private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i 
       simp only [List.forall_mem_singleton] at ha
       exact (tm a (by simp; omega)).trans
         ((vm a (by simp; unfold start at *; omega)).trans (um a))
+/-- Restore all four signer books, three search tables, the offer words and both fold tables. -/
 theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     (ha : s.getReg .x8 = W tape) (hd : s.getReg .x9 = W start)
     (hl : s.getReg .x10 = W (tape+1050)) (ld : DataAt src tape s) :

@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.Cost
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S54.Bridge
 set_option debug.skipKernelTC true
+/-! Early-hit tail for the 91-bit secret-step game at full budget. -/
 namespace ShrincsGolfCandidate.S2769.DetFMSalt
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769
@@ -57,6 +58,7 @@ theorem tail_cap_le_salt {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : �
     Pr[fun x => EARLY_CAPM < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
   (tail_le_of_FM h (ENNReal.ofReal (1 / 2048)) ENNReal.ofReal_ne_top EARLY_CAPM).trans
     (cap_ratio_le_salt Q q hq hQq)
+/-- At the full budget the actual stride law supplies the sharper mean. -/
 theorem stride_tail {D Msg : Type} [DecidableEq Msg] [Fintype Msg] (P : S54.Params D)
     (hline : P.line = S54.lineG) (hr : P.r0Dist = S54.r0Dist)
     (hT : P.T ≤ 2^26) (ha : P.accProb.toReal ≤ 1/2^16)

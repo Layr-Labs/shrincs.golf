@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedGrossWeightedFinish
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. A kernel-checked upper square root for integer costs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -37,7 +36,6 @@ theorem root_zero : root 0 = 0 := by decide +kernel
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. An outer product of per-root Cauchy factors with all visit counts kept.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -97,7 +95,6 @@ theorem weighted [NeZero U] (hu : Pair54.Lane.Route U) (hq : q < 8)
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Refined low-load bounds after retaining both root populations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -119,7 +116,6 @@ theorem q5u64 : products 64 5 ≤ (14784739014540 : ℚ) / 2^196 :=
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Refined low-load bounds after retaining both root populations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

@@ -5,6 +5,16 @@ import VCVio.EvalDist.Expectation
 import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.ZMod.Basic
 set_option debug.skipKernelTC true
+/-!
+# EXT-10 · Scheme-independent `ProbComp` base for the abstract R97 chain (`R97ProbBase.lean`)
+EXT-3's abstract chain `DetachedGameR97 → BlindGameR97 → BlindGameR97Inv → BlindBoundMaxForm`
+imported `VariableTapeCore`, hence `BlindGameBase` (Wave D's blind game §1–§5a on the 2,925 B
+`Scheme`, `Circuit`, `BgsOccupancy`). An audit of every identifier it uses shows that it needs
+exactly two scheme-independent `ProbComp` lemmas from that file:
+`evalSPMF_bind_left` and `evalSPMF_bind_const_of_probFailure_zero`.
+They are copied here verbatim (proofs unchanged), in a fresh namespace, so that the abstract chain
+compiles on the 2,899 B core (EXT-6) without the stale Wave D `Circuit`/`BgsOccupancy`.
+-/
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97ProbBase
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal

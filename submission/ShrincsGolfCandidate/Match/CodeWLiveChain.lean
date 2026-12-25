@@ -5,6 +5,9 @@ import ShrincsGolfCandidate.S54W.Grid15
 import ShrincsGolfCandidate.S54W.Fold7
 import Mathlib.Algebra.Order.Floor.Semifield
 set_option debug.skipKernelTC true
+/-! Exact single-path law. A visitor stays labelled across rounds. Its current
+class records owner equality, group membership, low-bit agreement or none.
+The round-one book is chosen once for the target, including in the square. -/
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 namespace Pair54.Row.Live
@@ -133,6 +136,8 @@ def nextState (r : Fin 15) (κ : State q) (d : Sample q r) : State q :=
   if r.val < 14 then fun i => nt r.val (κ i) d.1.val (d.2.1 i).val else κ
 abbrev Score (q : ℕ) := Fin 15 → State q → ℚ → ℕ
 abbrev TapeOf (q : ℕ) {n : ℕ} (rs : Fin n → Fin 15) := ∀ j, Sample q (rs j)
+/-- F tests the total score. A rejected local class can receive a score
+outside the histogram. For unbinned moments use a constant test. -/
 def chain (U : ℕ) (s : Bool) (k : ℕ) (score : Score q) :
     (n : ℕ) → (Fin n → Fin 15) → State q → (ℕ → ℚ) → ℚ
   | 0, _, _, F => F 0
@@ -272,6 +277,8 @@ theorem moments (hu : Lane.Route U) (q k : ℕ) :
     marginal U q k = value (q := q) U k (fun _ _ _ => 0) (fun _ => 1) := by
   rw [← marginal_eq hu, ← score_eq hu]
   simp only [mul_one]
+/-! Each score selects the same submeasure for all three powers, even
+when zero-product classes were skipped by the integer checker. -/
 def bucket (U : ℕ) (score : Score q) (j k : ℕ) : ℚ :=
   2 ^ 196 * value U k score (fun t => if t = j then 1 else 0)
 def slice (score : Score q) (j : ℕ) (z : World U q) : ℚ :=
@@ -336,6 +343,8 @@ theorem bins (hu : Lane.Route U) (score : Score q) (active : ℕ → Bool)
       · intro z hz
         rw [slice, if_neg (by omega), sub_zero,live z (by omega)]
     next => exact ih (a+1) w tail nn fun z hz => live z (by omega)
+/-! Reduce labelled draws to populations. Reindexing always moves a
+visitor's branch and slot together. -/
 abbrev Pop := Fin 4 → ℕ
 abbrev Rule := Fin 15 → Pop → ℚ → ℕ
 def population {I : Type} [Fintype I] (κ : I → Fin 4) : Pop :=
@@ -471,6 +480,8 @@ theorem value_seed (hu : Lane.Route U) (q k : ℕ) (rule : Rule) (F : ℕ → �
       (3 * seed U (eval U q true k rule F) q 0 +
        5 * seed U (eval U q false k rule F) q 0) / 8 := by
   rw [value, start_eval hu, start_eval hu]
+/-! Average out visitors outside the group before applying a local rank
+law. Class 2 can join the next group. Class 3 can only reach class 2. -/
 open Function
 def popAt (S : Finset (Fin q)) (κ : State q) : Pop :=
   fun c => (S.filter fun i => κ i = c).card
@@ -680,6 +691,8 @@ theorem suffix_last (U : ℕ) (s : Bool) (k : ℕ) (rule : Rule)
       x ^ k * F (rule 14 (population κ) x) := by
   rw [suffix_eq,chain]
   simp only [chain,byPop,add_zero]
+/-! Fine score. Exclusion gets label 79 so every retained score ignores
+the excluded draw, including in the zeroth moment. -/
 def logScore (x : ℚ) : ℕ := Nat.log2 ⌊2 / x ^ 5⌋₊ / 2
 theorem logScore_ratio (m n : ℕ) :
     logScore ((m : ℚ) / n) = Nat.log2 (2*n^5 / m^5) / 2 := by
@@ -715,6 +728,8 @@ theorem packed_bins (hu : Lane.Route U) (active : ℕ → Bool)
   dsimp only
   rw [eq]
   exact err j hj k hk
+/-! Reuse the terminal guard calculation, including the sibling exception.
+The exact expressions do not require a bound on the number of visitors. -/
 open Pair54.Local11 in
 theorem last_portion (U : ℕ) (s : Bool) (κ : State q) (d : Sample q 14) :
     portion U s 14 κ d = finalShare (layer κ 0) d.2.2 := by

@@ -1,14 +1,7 @@
--- Added 2026-12-18 by Kasimir. Compose the paired signer, its encoding,
--- the indexed program and the matching verifier. Controller adapted from
--- BudSearch, BudGen and HtSignStep at public PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester PR 974). Lower-layer and prefix caching logic retained.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Bind2Dec
 set_option debug.skipKernelTC true
--- Adapted 2026-12-18 by Kasimir from BudHard and UnsentBudCost
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -131,6 +124,7 @@ def pairedOffer (U : WordFn) (seed : BitVec 128) (gd : PairedVerify.Item) (sib :
   let t ← U (upCtx ctx k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0))
     (PairedVerify.choose0 cr) (ftsShape gd.pos.uLog) k
   pure (t.map fun x => (openFts (PairedVerify.old gd) x.1 g eds, (HT0.checked cr x.2).getD []))
+/-- Cached attempts use joint offers below the fixed top tree. -/
 def pairedAttempt (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : PairedVerify.Item) (c : PrefixCache) :
     OracleComp HashSpec (PrefixCache ⊕ Sig) := do
   let p := gd.pos
@@ -178,6 +172,8 @@ theorem pairedOffer_self (seed : BitVec 128) (gd : PairedVerify.Item) (sib : Nod
   rcases t with _ | q
   · simp only [pure_bind, Option.map_none]
   · simp only [bind_assoc, pure_bind, Option.map_some, upCtx, if_true, payload_checked]
+/-- The last WOTS packet is read again only for an accepted F pair.
+The original answer determines the digits even for inconsistent replies. -/
 def askFts (gd : PairedVerify.Item) (y : Option (FtsOut × List Nat)) :
     OracleComp HashSpec (Option (FtsOut × List Nat)) :=
   match y with
@@ -193,9 +189,6 @@ theorem fts_again (U : WordFn) (seed : BitVec 128) (gd : PairedVerify.Item) (sib
   · simp only [pure_bind]; rfl
   · simp only [pure_bind,bind_assoc,upCtx,if_true]; rfl
 end ShrincsGolfCandidate.S2769.Bud
--- Adapted 2026-12-18 by Kasimir from SkelScheme, SparseCorrect and SparseEquiv
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -234,6 +227,7 @@ theorem eval_leaf (seed : BitVec 128) (l tree lf : Nat) (save : Bool) :
     (leafEnds h seed l tree lf, if save then activeAt h seed l tree lf else []) := by
   simp only [htLeafM, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   rfl
+/-- Exactly one leaf contributes a trace on an active run. -/
 theorem eval_leaves (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) (a : Option Nat)
     (ha : ∀ i, a = some i → i < htN l) :
     evalWithAnswerFn h (htLeavesM seed l tree a) =
@@ -271,6 +265,8 @@ private theorem run_congr (r : S54F.Row) (a : S54F.Address) (d : S54F.Digits)
   | zero => rfl
   | succ n ih =>
     rw [S54F.Row.runM, S54F.Row.runM, ih (fun i hi => hx i (by omega)), hx n (by omega)]
+/-- Applying the fold to a cached opening yields the generated leaf, even
+when some digits are zero and the cache directly supplies the endpoints. -/
 theorem fold_opened (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree lf n : Nat)
     (hn : n < mNonce l) {ds : List Nat} (hv : WotsOK l ds) (hs : FoldOK l ds)
     {x : Nat → Node} (hx : ∀ i < htL l, x i = (opened h seed l tree ds lf).getD i 0) :
@@ -296,9 +292,6 @@ theorem fold_opened (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree lf n : Nat)
   simp only [S54F.Row.keygenM, S54F.Row.generateM, evalWithAnswerFn_bind, evalWithAnswerFn_pure] at e
   exact e
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from Bind and SkelCorrOut
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -310,6 +303,7 @@ open ShrincsGolfCandidate.S2769.Scheme (wireHN htChainOff climbM pkChainM
 open ShrincsGolfCandidate.S2795.Wire (wireHWots)
 open ShrincsGolfCandidate.S2769.Bind (lvls sibOf leafIdx_top leafAt_lt topM)
 open Corr
+/-- Second half of `verifyLayerM`, from the word `ds` and the sibling leaf `a0`. -/
 def restM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
   foldLeafM l (htTree l p.nat) (p.leafAt l) (sg.non l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
   hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) 0 (order (leafIdx l (p.leafAt l)) la a0).1
@@ -336,6 +330,7 @@ theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (ms
     · rfl
     · cases auth0Join l (sg.carried l) c <;> rfl
 variable (h : Hash)
+/-- Output of a successful layer. -/
 structure Made (seed : BitVec 128) (p : HTPos) (l : Nat) (msg : Node × Node) (o : LayerOut) (ds : List Nat) (q : VT × VT) : Prop where
   ctr : o.ctr < htMaxCtr l
   rule : FoldOK l ds
@@ -423,6 +418,7 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf n : Nat)
     show (Scheme.Fold.address tree lf).leaf.val = lf from Nat.mod_eq_of_lt hf']
   rfl
 attribute [local irreducible] decodeHWots auth0Join wireHWots restM in
+/-- The verifier's two checks pass. -/
 theorem layer_run {p : HTPos} {sg : ParsedSig} {pkSum authTop l ctr c : Nat} {msg : Node × Node} {ds : List Nat} {a0 : Node} (hc : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = ctr)
     (hd : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) ctr msg.1 msg.2)) = some (ds, c)) (hr : FoldOK l ds) (hj : auth0Join l (sg.carried l) c = some a0) :
     evalWithAnswerFn h (verifyLayerM p sg pkSum authTop l msg) = evalWithAnswerFn h (restM p sg pkSum authTop l ds a0) := by
@@ -436,6 +432,7 @@ theorem layer_run {p : HTPos} {sg : ParsedSig} {pkSum authTop l ctr c : Nat} {ms
   subst hj
   rfl
 attribute [local irreducible] wireHN wireHWots merkleNodeOf decodeHWots in
+/-- **One verified layer.** -/
 theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : Node × Node} {o : LayerOut} {ds : List Nat} {q : VT × VT} (hm : Made h seed p l msg o ds q)
     {sg : ParsedSig} {pkSum authTop : Nat} (hs : Sent p sg pkSum authTop l o)
     (hsum : l = 3 → pkSum % PK_R = pkSumOf q.1.val q.2.val) : evalWithAnswerFn h (verifyLayerM p sg pkSum authTop l msg) =
@@ -462,6 +459,7 @@ theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : 
     rw [sibOf, if_neg (by omega)])] at n1
   rw [layer_run h hs.ctr hm.dec hm.rule hjoin, restM, evalWithAnswerFn_bind, hends, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind, hs.non, hm.nonce, sibling, n1]
   exact topM_fwd h n2
+/-- Layers one through three keep the previous opening, fold and node tables. -/
 theorem made_upper {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) (hz : l ≠ 0)
     {msg : Node × Node} {o : LayerOut} {ds : List Nat} {q : VT × VT}
     (m : Corr.Made h seed p l msg o ds q) : Made h seed p l msg o ds q := by
@@ -469,9 +467,6 @@ theorem made_upper {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) (hz : 
   · exact (hz rfl).elim
   all_goals exact ⟨m.ctr,m.rule,m.dec,m.chains,m.pair,m.path,m.nonce,m.top⟩
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelCodec, SignFacts, SkelScheme and SkelCorrOut
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -573,6 +568,7 @@ theorem path_in {l : Nat} (hl : l < 4) : ∀ x ∈ (o l).path, InMerkle x := by
   intro x hx
   rw [(hm l hl).path] at hx
   exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.2.1 x hx
+/-- The sibling leaf at the head of the path is in the leaf range of its layer. -/
 theorem path_head_in {l : Nat} (hl : l < 4) : InLeaf l ((o l).path.getD 0 0) := by
   exact inLeaf_of_single rfl (getD_in (by decide) (path_in hm hl) _)
 theorem blk_len {l : Nat} (hl : l < 4) : (blk o l).length = layLen gd.pos l := by
@@ -703,9 +699,6 @@ theorem out_encodable (hr : r.toNat < SALT_P) : Encodable (mkSig r gd.pos f o) :
     exact Bind2.highOf_lt gd.pos (sentNodes f o) j this
 end
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -717,6 +710,7 @@ open ShrincsGolfCandidate.S2769.Scheme (wireHN htChainOff LayerOut FtsOut siblin
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open Corr (pad_fwd)
 attribute [local irreducible] read authTopJoin decodeSig wireHMsg verifyLayerM verifyM padOK
+/-- A signed parsed record, independent of the selected byte representation. -/
 def Signed (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : Item) (r : MRVal) (sig : ParsedSig) : Prop :=
   ∃ (f : FtsOut) (q : VT × VT) (o : Nat → LayerOut) (msg : Nat → Node × Node) (ds : Nat → List Nat) (w : Nat → VT × VT), FMade h seed gd f q ∧
     (∀ l < 4, Made h seed gd.pos l (msg l) (o l) (ds l) (w l)) ∧ w 3 = q3 ∧ msg 0 = f.top ∧ msg 1 = (o 0).top ∧ msg 2 = (o 1).top ∧ msg 3 = (o 2).top ∧
@@ -743,6 +737,7 @@ theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sg : ParsedS
         l0, l1, l2, l3, evalWithAnswerFn_pure]
     rw [hl, evalWithAnswerFn_pure]
 theorem out_top (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
+/-- The leaf, chain and path hypotheses suffice before a parser is chosen. -/
 theorem verify_parsed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
     (msg : Message) (r : MRVal) (gd : Item) (sg : ParsedSig) (hr : r.toNat < SALT_P)
     (hd : read (h (wireHMsg (widen r) msg)) =
@@ -770,6 +765,7 @@ theorem verify_parsed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
       (by rw [out_top]; exact authTop_join (top_in he))
       (pad_fwd (out_stream r gd.pos f o)) (out_fts (o := o) r hf) l0 l1 l2 l3]
   exact beq_self_eq_true _
+/-- Apply parser correctness only to the record produced by the signer. -/
 theorem verify_signed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
     (msg : Message) (r : MRVal) (gd : Item) (sg : ParsedSig) (hr : r.toNat < SALT_P)
     (hd : read (h (wireHMsg (widen r) msg)) =
@@ -781,9 +777,6 @@ theorem verify_signed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
   rw [verifyIdeal_eq, parse inside]
   exact accepted
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -819,6 +812,7 @@ def signTreeM (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node) (c : PrefixC
       pure (some (win, lv.2, { c with wins := ((l,tree), win) :: c.wins }))
 def GoodWin (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (w : Selected) : Prop :=
   PairGood h (htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) (htShape l) (htHeight l) w.pair
+/-- Every stored pair has a valid word tied to the parent actually in the cache. -/
 def CacheOK (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (ws : Wins) : Prop :=
   ∀ (p : HTPos) (l : Nat), l < 3 → ∀ w, ws.lookup (l,htTree l p.nat) = some w →
     GoodWin h seed p l w ∧ ∃ up, parent q3 ws p (l+1) = some up ∧ WordAt h p (l+1) up (nodesOf w.pair) 0 w.word
@@ -880,6 +874,7 @@ theorem signTreeM_made {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
     · dsimp only [upCtx]; rw [if_pos rfl]; exact hw
     · simp [parent, hl.ne]
     · dsimp only [upCtx]; rw [if_pos rfl]; exact hw
+/-- An ordinary parent word only occurs above layer zero. -/
 theorem open_upper {h : Hash} {seed : BitVec 128} {p : HTPos} {l : Nat}
     (hl : l ≠ 0) {w : Selected} {a : Active}
     {ds : List Nat} {msg : Node × Node} (g : GoodWin h seed p l w)
@@ -899,9 +894,6 @@ theorem open_zero {h : Hash} {seed : BitVec 128} {p : HTPos} {w : Selected} {a :
   subst a
   exact ⟨show 0 < htMaxCtr 0 from by decide,hw.2,hw.1,eval_openLayer h seed p 0 w ds,g,rfl,rfl,fun _ => rfl⟩
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -976,9 +968,6 @@ theorem attempt_signed (r : MRVal) (gd : Item) (c : PrefixCache) (hc : CacheOK h
   all_goals unfold os openLayer; rfl
 end
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -1082,6 +1071,7 @@ def verifyEncoded (pk : PublicKey) (msg : Message) (sig : α) : OracleComp HashS
   match parse sig with
   | none => pure false
   | some sg => verifyParsedM pk msg sg
+/-- Only the round trip of valid records depends on the wire representation. -/
 theorem verify_encoded (roundtrip : ∀ sg, Encodable sg → parse (encode sg) = some sg)
     (h : Hash) (sk : SecretKey) (msg : Message) (sig : α)
     (hs : evalWithAnswerFn h (signEncoded encode sk msg) = some sig) :
@@ -1093,8 +1083,6 @@ theorem verify_encoded (roundtrip : ∀ sg, Encodable sg → parse (encode sg) =
   exact accepted
 end
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from BudGen in Sikloon-btc PR 1008,
--- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Bud

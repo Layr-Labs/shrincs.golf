@@ -1,6 +1,8 @@
--- Modified 2026-12-18 by Kasimir. Removed obsolete unpaired
 import ShrincsGolfCandidate.Match.CodeWHighSmall
 set_option debug.skipKernelTC true
+/-! Child weights for unscored moments. Compute the ungated rank polynomial,
+then drop its zero-owner column only when the parent had no owner either.
+This keeps paths which regain an owner through the next visitor group. -/
 namespace Pair54.Row.Live.High.Local
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -581,6 +583,7 @@ theorem zp_eq (m B Y : ℕ) {q a b i : ℕ} (ha : a < 13) (hb : b ≤ q) :
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+/-- The program computes the sum over all outcomes. -/
 theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.card Z = s) (hM : M.card < 13) (hq : s ≤ q) :
     zN m B Y q M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, entry m B (Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)) *
       Y ^ (univ.filter fun i => r i = l).card := by
@@ -741,6 +744,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 30000
 variable {r : Fin 15} {k q U a b e o i j : ℕ} {s : Bool}
+/-- Drop local coverage only above the exact group cutoff. -/
 def cutoff (r : Fin 15) := if r.val = 0 then 18 else 12
 def rate (U : ℕ) (s : Bool) (r : Fin 15) (a b k i j : ℕ) :=
   if a+i = 0 then 0 else
@@ -972,6 +976,7 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 30000
 variable {r : Fin 15} {k q U a b e o i j : ℕ} {s : Bool}
 set_option exponentiation.threshold 100000
+/-- The first grid is common. The second grid also agrees on both wide routes. -/
 theorem row_eq {V : ℕ} {t : Bool} (h : r.val = 0 ∨ (U ≠ 16 ∧ V ≠ 16)) (v : Table) :
     row U q k s r v = row V q k t r v := by
   have hc : Head.cap U s r = Head.cap V t r := by

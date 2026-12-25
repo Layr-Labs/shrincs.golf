@@ -1,5 +1,9 @@
 import ShrincsGolfCandidate.S2795.CrossFact
 set_option debug.skipKernelTC true
+/-!
+# Closing: the bill of the security proof (`Closing.lean`)
+Complete. `bill_le` turns the cost of the digest game, averaged over keys, into `Q / 2^127`.
+-/
 namespace ShrincsGolfCandidate.S2795.Security
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -8,7 +12,10 @@ open ShrincsGolfCandidate.S2795.Cost
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
+/-- Fewest hash calls of keygen, and so of an attack. -/
 abbrev Q_MIN : Nat := KEYGEN_COMPS / 6
+/-! ### Numbers -/
+/-- Constant in the second-moment step: `2^-44` up to `2^96` queries, then `2^-101`. -/
 def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then 44 else 101
 theorem ofQ_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
@@ -19,6 +26,8 @@ theorem ofQ_nat (n : Nat) : ofQ n = n := by unfold ofQ; rw [Rat.cast_natCast, EN
 theorem ofQ_pow (n : Nat) : ofQ (2 ^ n) = 2 ^ n := by have := ofQ_nat (2 ^ n); push_cast at this; exact this
 theorem ofQ_pow_inv (n : Nat) : ofQ (1 / 2 ^ n) = (2 ^ n)⁻¹ := by
   unfold ofQ; rw [Rat.cast_div, Rat.cast_one, one_div, ENNReal.ofReal_inv_of_pos (by positivity)]; congr 1; exact ofQ_pow n
+/-! ### Cost of one key -/
+/-- Everything that one key costs. -/
 noncomputable def keyCost (P : Prm Salt GoodDigest) (A : Adv Salt Message GoodDigest) (Q : Nat) : ℝ≥0∞ :=
   r97Cost P covL cE A Q LIFETIME + Q * halfCost P
 theorem r97_le {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127)

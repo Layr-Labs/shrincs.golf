@@ -1,13 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-18 by Kasimir. Pack from position flags directly after the paired signer.
--- Adapted the packed quad routine and proofs from Sikloon-btc, Yukon PR 994.
--- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the operand fields are re-cut (radix 3 gets 8 bits) so that the digits 7..10 use the quad routine too; the code behind them moves down by 13 words.
--- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the quad routine ends by jumping into muladd, each path quad is three words and the chain loop calls the same routine; the code behind moves down by 22 more words.
--- Modified 2026-12-17 (Yukon, packed path quads): the nine path quads call one shared routine with their four radices packed into a single operand; the code behind them moves down by 107 words and the routine ends the packer.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
--- Modified 2026-12-17 (Yukon, shared route tails): the four routes keep only their distinct slots (96 instead of 144) and jump into the common tails; the code behind stage 3 moves down by 96 words.
--- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
--- Modified 2026-12-16. Pack slot arguments in one LUI and share unpacking across all four routes.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
 set_option debug.skipKernelTC true
@@ -2897,8 +2887,6 @@ private theorem nat_append_pow_eq (a b c e1 e2 : Nat) :
     a + b * 2 ^ e1 + c * 2 ^ (e1 + e2) = a + (b + c * 2 ^ e2) * 2 ^ e1 := by
   rw [pow_add, Nat.add_mul, Nat.add_assoc]
   congr 1; rw [Nat.mul_comm (2 ^ e1) (2 ^ e2), ← Nat.mul_assoc]
-/- The dispatch table contains shortened routes. Check the actual two instruction
-   words at every logical slot, including those reached by a shared tail jump. -/
 private theorem physicalCode {im : Image} {base : Word}
     (hc : CodeAt im (base + BitVec.ofNat 64 (4 * IDX_SEG3)) seg3)
     (idx size : Nat) (ws : List (BitVec 32))
@@ -2938,8 +2926,6 @@ theorem jump188 {im : Image} {base : Word}
     CodeAt im (base + BitVec.ofNat 64 (4 * 188)) [jumpAt 188 219] := by
   refine physicalCode hc 188 1 _ ?_
   decide +kernel
-/- A slot either falls through or executes exactly one of three forward jumps.
-    The second jump is shared by routes 0 and 1. -/
 set_option maxHeartbeats 1000000 in
 private theorem hop_cases (f : Fin 4) (n : Nat) (hn : n < 36) :
     (phys f.val (n+1) = phys f.val n + 2 ∧ hops f.val n + 0 = hops f.val (n+1)) ∨

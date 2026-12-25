@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairMCtv
 import ShrincsGolfCandidate.S2795.PairM2Sound
 set_option debug.skipKernelTC true
+/-! Local literals and lists of the kernel program of step M. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -8,6 +9,7 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add pack_succ pack_congr)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
+/-- The `n` slots of `W` bits are below `L` and nothing is above them. -/
 noncomputable def slG (W L n : ℕ) : ℕ → Bool := Nat.rec (motive := fun _ => ℕ → Bool) (fun N => Nat.beq N 0)
   (fun _ ih N => cond (Nat.ble (Nat.succ (Nat.mod N (Nat.pow 2 W))) L) (fn (Nat.div N (Nat.pow 2 W)) ih) false) n
 theorem slG_ok {W L : ℕ} (hL : 0 < L) (n N : ℕ) (h : slG W L n N = true) : N = pack W n (slot W N) ∧ ∀ i, slot W N i < L := by
@@ -28,10 +30,12 @@ theorem slG_ok {W L : ℕ} (hL : 0 < L) (n N : ℕ) (h : slG W L n N = true) : N
       | zero => rw [slot_zero]; exact Nat.le_of_ble_eq_true h1
       | succ i => rw [slot_succ]; exact h4 i
   exact ⟨(pack_slot _ _ (this n N h).1).symm, (this n N h).2⟩
+/-- Static check of the literals `K2`, `TS`: shapes, all slots below `2 ^ 42`. -/
 noncomputable def mtC (q : ℕ) (K2 : List (List ℕ)) (TS : List (List (List ℕ))) : Bool := allL (fun s => fn (cond (Nat.ble s 7) (Nat.succ s) 9) fun n =>
   cond (Nat.beq (len (nth [] K2 s)) (Nat.succ s)) (cond (allL (slG 256 (Nat.pow 2 42) n) (nth [] K2 s)) (cond (Nat.beq (len (nth [] TS s)) (Nat.succ s))
     (allL (fun x => cond (Nat.beq (len (nth [] (nth [] TS s) x)) (Nat.sub (Nat.sub (Nat.succ s) x) x))
       (allL (slG 256 (Nat.pow 2 42) n) (nth [] (nth [] TS s) x)) false) (List.range (Nat.succ s))) false) false) false) (List.range (Nat.succ q))
+/-- Slot of owner load `a` at group load `s`. -/
 noncomputable def k2s (K2 : List (List ℕ)) (s x i : ℕ) : ℕ := slot 256 (nth 0 (nth [] K2 s) x) i
 noncomputable def tss (TS : List (List (List ℕ))) (s x j i : ℕ) : ℕ := slot 256 (at3 TS s x j) i
 theorem mtC_ok {Q : ℕ} {K2 : List (List ℕ)} {TS : List (List (List ℕ))} (h : mtC Q K2 TS = true) {s : ℕ} (hs : s ≤ Q) :
@@ -73,6 +77,7 @@ theorem urow_eq (T : ℕ) : ∀ (n N : ℕ) (acc : List ℕ) (k : List ℕ → �
     refine congrArg k (congrArg₂ (· ++ ·) (rl_congr rfl fun c hc => ?_) (congrArg (· :: acc) ?_))
     · rw [Nat.div_div_eq_div_mul, ← pow_succ', show n + 1 - 1 - c = n - 1 - c + 1 by omega]
     · simp
+/-- The folded sum for a symmetric value. -/
 theorem fold_sym (s : ℕ) (w v : ℕ → ℕ → ℚ) (hv : ∀ x u, v x u = v u x) : ∑ x ∈ range (s + 1), ∑ u ∈ range (s - x + 1), w x u * v x u =
     ∑ x ∈ range (s + 1), ∑ j ∈ range (s + 1 - x - x), (w x (x + j) + if x < x + j then w (x + j) x else 0) * v x (x + j) := by
   have sq : ∀ f : ℕ → ℕ → ℚ, ∑ x ∈ range (s + 1), ∑ u ∈ range (s - x + 1), f x u = ∑ x ∈ range (s + 1), ∑ u ∈ range (s + 1), if x + u ≤ s then f x u else 0 :=

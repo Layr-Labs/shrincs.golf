@@ -1,6 +1,6 @@
--- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 import ShrincsGolfCandidate.Match.Machine.FtsSignRound
 set_option debug.skipKernelTC true
+/-! # `bgs_sign`: all owners of a round -/
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -35,6 +35,7 @@ theorem owner_room_at {gd : Item} {i r dst : Nat} (hi : i ≤ nOwners gd.pos.U r
 theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
     ownerBase dst r i ≤ ownerBase dst r j :=
   Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
+/-- Arguments of `bgs_build_owner` for owner `i`. -/
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
     (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x5cb4 ∧ t.getReg .x1 = pc 78 ∧
@@ -76,6 +77,7 @@ theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r
       r1.trans (SymState.regsPreserved (clob := callerClob) rfl t _) (by decide) (by decide), m1⟩
     · rw [if_neg (by simpa using c)]; exact a13
     · rw [← hd, ← q9, ← q20, ← q23]; rfl
+/-- What one owner leaves for the later rounds and for the signature. -/
 def OwnOut (t : MachineState) (gd : Item) (r dst i : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r i) o.1 ∧
   (i = gd.owner r → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
@@ -83,6 +85,8 @@ def OwnOut (t : MachineState) (gd : Item) (r dst i : Nat) (o : List (Node × Nod
 def buildOwner (seeds : List Node) (gd : Item) (r : Nat) (tops : List (Node × Node))
     (mg : List (List Node)) (i : Nat) :=
   ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) (ownerDigits gd r i) i
+/-- Subroutine boundary after the weighted lookup. x15 supplies the exact cap
+row, including its length and edge offset. The owner leaves the digits intact. -/
 def OwnerRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
@@ -144,6 +148,7 @@ theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List 
       (cost_steps (K := 2) le_rfl)) (by decide) (by omega)
 theorem NodeAt.same {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) {a : Word} {nd : Node} (g : NodeAt s a nd) : NodeAt t a nd :=
   ⟨(h _).trans g.1, (h _).trans g.2.1, (h _).trans g.2.2⟩
+/-- The whole loop, from owner `i`. -/
 theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {r src dst : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (hr : r < 15) (hbuf : buffers r src dst) :
     ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = pc 51 →

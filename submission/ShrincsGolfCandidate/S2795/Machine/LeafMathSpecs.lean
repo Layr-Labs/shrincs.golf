@@ -1,6 +1,15 @@
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.Base
 set_option debug.skipKernelTC true
+/-!
+# 2,790 Core Leaf Math & Byte-I/O Subroutine Specifications (`LeafMathSpecs.lean`)
+Proved once via `CodeAt` and reused across `verifyImage` and `signImage`:
+1. `divmod144_spec` — `divmod_144_nhtx` (25 insns, ≤ 37 cyc): exact Barrett 144/113-bit division.
+2. `divmod128_64_spec` — `divmod_128_64` (18 insns, ≤ 654 cyc): exact 128/64-bit division (`0 < d < 2^63`).
+3. `loadLeBytes_spec` — `load_le_bytes` (11 insns): unaligned 1..8 B little-endian load.
+4. `loadLe15_spec` — `load_le_15` (43 insns): straight-line unaligned 15 B little-endian load.
+5. `storeLeBytes_spec` — `store_le_bytes` (6 insns): unaligned 1..8 B little-endian store.
+-/
 namespace ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
@@ -10,11 +19,15 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
+/-! ### 1. Exact Barrett 144/113-bit Division (`divmod_144_nhtx`, 25 insns) -/
+/-- Reciprocal used by `divmod_144_nhtx` (word 11 of a metadata row). -/
 def htBarrettM (l : Nat) : Nat := 2 ^ 175 / N_HTX l
 theorem htBarrettM_lt (l : Nat) : htBarrettM l < 2 ^ 64 := by
   rcases l with _ | _ | _ | _ | k <;> (simp only [htBarrettM, N_HTX]; decide)
 theorem nHtx_pos (l : Nat) : 0 < N_HTX l := by
   rcases l with _ | _ | _ | _ | k <;> simp [N_HTX]
+/-- Mathematical Barrett soundness for `N = N_HTX l` and any `X < 2^144`:
+    `q_est = ((X / 2^111) * (2^175 / N)) / 2^64` satisfies `q_est * N ≤ X < (q_est + 2) * N`. -/
 theorem barrett144_bounds (ly X : Nat) (hX : X < 2 ^ 144) :
     let N := N_HTX ly
     let M := htBarrettM ly
@@ -528,6 +541,7 @@ theorem divmod144_spec {image : Image} {base : Word}
           Steps.of_eq (hstPre.trans (hstB1.trans (hstB2.trans htSt)))
             (by simp [dm144B1Sym.res, dm144B2Sym.res])
             (by simp [dm144B1Sym.res, dm144B2Sym.res]), htRest⟩
+/-! ### 2. Exact 128/64-bit Division (`divmod_128_64`, 18 insns, `0 < d < 2^63`) -/
 private def dm128Init : List (BitVec 32) := CODE_divmod_128_64.take 4
 private def dm128Pre  : List (BitVec 32) := (CODE_divmod_128_64.drop 4).take 6
 private def dm128Sub  : List (BitVec 32) := (CODE_divmod_128_64.drop 10).take 2

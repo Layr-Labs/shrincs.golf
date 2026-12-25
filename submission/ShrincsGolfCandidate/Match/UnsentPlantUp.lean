@@ -1,9 +1,12 @@
 import ShrincsGolfCandidate.Match.Unsent4
 set_option debug.skipKernelTC true
+/-! The first-read keys of distinct trees are disjoint, including guard
+reads and offers. Physical reads within one tree may repeat. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red.Unsent4
+/-- Different leaves have different trees below. -/
 theorem sub_injA {w w' : WotsLeaf} (h : w.sub = w'.sub) : w = w' := by
   unfold WotsLeaf.sub at h
   obtain ⟨⟨l, hl⟩, t, f⟩ := w
@@ -29,6 +32,7 @@ theorem sub_injA {w w' : WotsLeaf} (h : w.sub = w'.sub) : w = w' := by
   simp only [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt b1, Nat.mod_eq_of_lt b2] at e3
   simp only [Nat.add_comm (_ * _), Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt b1, Nat.div_eq_of_lt b2, Nat.zero_add] at e4
   rw [Fin.ext e3, Fin.ext e4]
+/-- Specialization to higher layers. -/
 theorem sub_inj {w w' : WotsLeaf} (_h0 : w.l.val ≠ 0) (_h0' : w'.l.val ≠ 0) (h : w.sub = w'.sub) : w = w' := sub_injA h
 theorem up_some {t : STree} {w : WotsLeaf} (h : t.up = some w) : w.sub = t := by
   unfold STree.up at h
@@ -39,7 +43,9 @@ theorem sub_up (w : WotsLeaf) : w.sub.up = some w := by
   have hx : ∃ w' : WotsLeaf, w'.sub = w.sub := ⟨w, rfl⟩
   unfold STree.up
   rw [dif_pos hx, sub_injA hx.choose_spec]
+/-- Specialization to higher layers. -/
 theorem up_sub {w : WotsLeaf} (_h0 : w.l.val ≠ 0) : w.sub.up = some w := sub_up w
+/-- The top tree takes its first pair, as before. -/
 theorem up_top : topTree.up = none := by
   by_contra h
   obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 h
@@ -53,6 +59,7 @@ theorem up_top : topTree.up = none := by
   change w.l.val - 1 = 3 at e
   have := w.l.isLt
   omega
+/-- The parent of the few-time top is its layer-zero leaf. -/
 theorem up_fts (pos : PosN) : (STree.fts pos).up = some (ftsLeaf pos) := by
   rw [← ftsLeaf_sub]; exact sub_up _
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries)

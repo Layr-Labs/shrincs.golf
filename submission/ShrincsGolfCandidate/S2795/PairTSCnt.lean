@@ -1,16 +1,24 @@
 import ShrincsGolfCandidate.S2795.PairTSLaw
 set_option debug.skipKernelTC true
+/-!
+# The counting lemma for two target leaves of one owner (`TCnt.lean`)
+-/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
+/-- A second leaf at distance `d` from leaf 0. -/
 def m0 (d : ℕ) : Leaf := if d = 0 then 4 else if d = 1 then 2 else 1
+/-- Sibling leaves of the levels `Q` at one leaf or `R` at the other, without the two leaves. -/
 def nB (d : ℕ) (Q R : Finset (Fin 3)) : ℕ := (((DQ 0 Q ∪ DQ (m0 d) R).erase 0).erase (m0 d)).card
 theorem nB_ok : ∀ l m : Leaf, l ≠ m → ∀ Q R, (((DQ l Q ∪ DQ m R).erase l).erase m).card = nB (dvl l m) Q R := by decide +kernel
+/-- Level `d` is in `Q`. -/
 def hsT (d : ℕ) (Q : Finset (Fin 3)) : Prop := ∃ e ∈ Q, e.val = d
 instance (d : ℕ) (Q : Finset (Fin 3)) : Decidable (hsT d Q) := inferInstanceAs (Decidable (∃ e ∈ Q, e.val = d))
+/-- Coefficient of the base `(i, j)`. -/
 def cF (d : ℕ) (S T : Finset (Fin 3)) (i j : ℕ) : ℤ := ∑ Q ∈ S.powerset, ∑ R ∈ T.powerset, (-1) ^ Q.card * (-1) ^ R.card * ((nB d Q R).choose j * (-1) ^ j *
   if i = 0 then 1 else if i = 1 then (if hsT d R then -1 else 0) else if i = 2 then (if hsT d Q then -1 else 0) else if hsT d R ∧ hsT d Q then 1 else 0)
+/-- Other signatures that leave the levels `S` open at `l` and `T` at `m`. -/
 def FF (d : ℕ) (S T : Finset (Fin 3)) (b : ℕ) (Y V : ℤ) : ℤ := ∑ i ∈ range 4, ∑ j ∈ range 7, cF d S T i j * bF b Y V i j
 section
 attribute [local instance 10] Classical.propDecidable
@@ -34,8 +42,10 @@ theorem foreignF {F : Type} [Fintype F] [DecidableEq F] {l m : Leaf} (h : l ≠ 
   refine sum_congr rfl fun j _ => ?_
   simp only [hl, hm, sum_range_succ, sum_range_zero]
   by_cases h1 : hsT (dvl l m) R <;> by_cases h2 : hsT (dvl l m) Q <;> simp [h1, h2] <;> ring
+/-- The grid. -/
 def Gd : Finset (ℕ × ℕ × ℕ) := range 10 ×ˢ range 10 ×ˢ range 8
 def vc (t : ℕ × ℕ × ℕ) : Fin 3 → ℕ := ![t.1, t.2.1, t.2.2]
+/-- Differences of the covered words. -/
 def nG (t : ℕ × ℕ × ℕ) : ℤ := nu (fun a b c => (gT a b c : ℤ)) t.1 t.2.1 t.2.2
 def fG (t : ℕ × ℕ × ℕ) : Finset (Fin 3) := fl t.1 t.2.1 t.2.2
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
@@ -61,7 +71,9 @@ theorem tw_mob (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) : (tw M
   rw [← ind_and, ← ind_and, ind_iff (show _ ↔ ∀ j, tau M l r v j ≤ vc (a, b, c) j by
     rw [Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ]; simp [vc, and_assoc]), ind_iff h, ind_and, ind_all]
   rfl
+/-- All outcomes with `a` own and `b` other signatures, as a double sum over the grid. -/
 def ZT (d a b : ℕ) (Y V : ℤ) : ℤ := ∑ t ∈ Gd, ∑ u ∈ Gd, nG t * nG u * (UU d (vc t) (vc u) Y V ^ a * FF d (fG t) (fG u) b Y V)
+/-- **Counting lemma for two target leaves of one owner.** -/
 theorem countT (M : Finset Z) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) : ∑ r : Z → Leaf, ∑ v : M → Wd, (tw M l r v : ℤ) * tw M m r v *
     (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) = ZT (dvl l m) M.card (Fintype.card Z - M.card) Y V := by
   simp_rw [← w2_prod, tw_mob, sum_mul_sum, sum_mul]

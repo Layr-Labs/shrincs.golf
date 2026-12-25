@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.SkelScheme
 set_option debug.skipKernelTC true
+/-! # Checkpointing the top tree. Erasure preserves the entire oracle computation. -/
 namespace ShrincsGolfCandidate.S2769.Scheme.Sparse
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Scheme (seqM compBlocks compBlocks_pure compBlocks_hQuery compBlocks_bind compBlocks_seqM eval_seqM)
@@ -9,6 +10,7 @@ theorem cost_signTopM (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds 
     compBlocks h (signTopM seed t3 p ds) = 0 := by
   rw [signTopM, compBlocks_bind, cost_openM, compBlocks_pure]
 variable {α β : Type}
+/-- Forgetting auxiliary data commutes with any continuation. -/
 def Erases (a : OracleComp HashSpec α) (f : α → β) (b : OracleComp HashSpec β) : Prop :=
   ∀ {δ : Type} (k : β → OracleComp HashSpec δ), (b >>= k) = (a >>= fun x => k (f x))
 theorem Erases.seq {a : Nat → OracleComp HashSpec α} {b : Nat → OracleComp HashSpec β} {f : α → β}

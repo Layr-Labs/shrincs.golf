@@ -1,8 +1,8 @@
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPkD2
 import ShrincsGolfCandidate.S2795.RedOverLaw
 set_option debug.skipKernelTC true
+/-! # `PlantOver.lean`, part 2 (`RedPlantOver2.lean`) -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
 open Classical in
+/-- Only offers for the parent leaf use its carry permutation. -/
 noncomputable def encOffer (carry : Nat) (w : WotsLeaf) (q : Query) :
     BitVec 256 ≃ BitVec 256 :=
   if ∃ a b, q = msgQ w a b then shiftAns w.l carry else Equiv.refl _
@@ -75,6 +76,7 @@ theorem Memo.keyEnc_dep (t t' : HTab) (k : HKey)
       | none => rfl
       | some q => exact congrArg (fun c => encOffer c w q) ec
   | _ => rfl
+/-- P3. Everything is finite. -/
 theorem finite_hTab : Finite HTab :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.finite_hTab
 theorem finite_plant : Finite Plant :=
@@ -87,6 +89,7 @@ instance : Finite Plant := finite_plant
 noncomputable instance : SampleableType HTab := have := finite_hTab; finSampler _
 noncomputable instance : SampleableType Plant := finSampler _
 noncomputable instance : SampleableType CtrTab := have := finite_ctrTab; finSampler _
+/-- The sampler is onto the space of raw D draws and HT coefficients. -/
 theorem prfPlant_surj : Function.Surjective PkACD.startTabOf := PkACD.startTabOf_surj
 noncomputable def prfGiven (w : Plant) : ProbComp PrfTab :=
   have := finite_prfTab

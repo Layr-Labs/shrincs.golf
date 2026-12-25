@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 set_option debug.skipKernelTC true
+/-! # Signer checkpoint addresses and calls in the sign image -/
 namespace ShrincsGolfCandidate.S2769.Machine.SparseAt
 open ShrincsGolfCandidate.S2795.Machine.Img
 def addr (lf c k : Nat) := 0xde0000 + 224 * (22 * lf + c) + 32 * k

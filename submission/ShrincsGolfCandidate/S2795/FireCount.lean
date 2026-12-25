@@ -6,6 +6,9 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
 set_option debug.skipKernelTC true
+/-! # Firewall: counting signature lists (`FireCount.lean`)
+`cnt P` is the number of lists of `q` signatures with property `P`. A property that needs signatures with special owners is rare:
+shift those owners (`shift_le`), and sum over the choices of the signatures (`classes_le`, `slots_le`). -/
 namespace ShrincsGolfCandidate.S2795.Fire
 open ShrincsGolfCandidate.S2795
 open Finset
@@ -35,6 +38,7 @@ theorem cnt_and {q : Nat} (P Q : (Fin q → Choice) → Prop) : cnt (fun H => P 
   rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
   congr 2
   ext H; rw [mem_cnt, mem_filter, mem_cnt]
+/-- Shifting: `n i` shifts of signature `i` keep `P` as `P'`, and the shift can be read off the result. -/
 theorem shift_le {q : Nat} (n : Fin q → Nat) (M : Fin q → Nat → Choice) (P P' : (Fin q → Choice) → Prop)
     (h1 : ∀ H, P H → ∀ e : Fin q → Nat, (∀ i, e i < n i) → P' fun i => act (M i (e i)) (H i))
     (h2 : ∀ H H', P H → P H' → ∀ i a b, a < n i → b < n i → act (M i a) (H i) = act (M i b) (H' i) → a = b) :
@@ -62,7 +66,9 @@ theorem mk_zero (R : Nat) (c : Choice) : act (mk R 0) c = c := by
     have e2 : (fun r => fx ((mk R 0).lf r) (l r)) = l := funext fun r => by rw [h1]; exact Fin.ext (Nat.zero_xor _)
     simp only [act, h0, e2]
     exact congrArg (fun x => Choice.mk x l w) e1
+/-- Price of class `y` with `n` signatures: one signature of the direct kind, or five of the indirect kind. -/
 def price (fd fi : Bool) (nd ni n : Nat) : ℚ := (if fd then (n : ℚ) / nd else 0) + if fi then (n.choose 5 : ℚ) / ni ^ 5 else 0
+/-- Every class `lab y` has a signature with `A y`, or five with `I y`. -/
 theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (lab : Fin k → Nat) (hlab : Function.Injective lab) (cl : Choice → Nat)
     (fd fi : Fin k → Bool) (A I : Fin k → Choice → Prop) (P P' : (Fin q → Choice) → Prop) (b : ℚ)
     (hP : ∀ H, P H → ∀ y, (fd y = true ∧ ∃ i, cl (H i) = lab y ∧ A y (H i)) ∨
@@ -185,6 +191,7 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
           simp only [C, mem_filter, mem_univ, true_and] at h h'; rw [← h, ← h']))]
         exact (card_le_univ _).trans (by simp)
     _ = b * cnt P' := by rw [sum_const, nsmul_eq_mul, mul_comm]; rfl
+/-- For each `y` some signature has `E y`; different `y` need different signatures. -/
 theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice) (E : Fin k → Choice → Prop) (P P' : (Fin q → Choice) → Prop)
     (hP : ∀ H, P H → ∀ y, ∃ i, E y (H i)) (hdis : ∀ y y' c, E y c → E y' c → y = y')
     (hu : ∀ y c c' e e', E y c → E y c' → e < N y → e' < N y → act (μ y e) c = act (μ y e') c' → e = e')
@@ -236,6 +243,7 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice)
         mul_le_mul_of_nonneg_right cover hN
     _ ≤ ∑ _s ∈ Ω, cnt P' := by rw [sum_mul]; exact sum_le_sum fun s _ => one s
     _ = dq * cnt P' := by rw [sum_const, nsmul_eq_mul, hc]
+/-- Share of the lists with property `P`. -/
 noncomputable def pb {q : Nat} (P : (Fin q → Choice) → Prop) : ℚ := cnt P / (Fintype.card Choice : ℚ) ^ q
 theorem card_pos' : (0 : ℚ) < Fintype.card Choice := by exact_mod_cast Fintype.card_pos
 theorem pb_nonneg {q : Nat} (P : (Fin q → Choice) → Prop) : 0 ≤ pb P := div_nonneg (cnt_nonneg _) (by positivity)
@@ -252,7 +260,9 @@ theorem pb_le_one {q : Nat} (P : (Fin q → Choice) → Prop) : pb P ≤ 1 := by
   unfold pb; rw [div_le_one (pow_pos card_pos' _)]
   have := card_le_univ (univ.filter P); rw [Fintype.card_fun, Fintype.card_fin] at this
   unfold cnt; exact_mod_cast this
+/-- Number of signatures with property `G`. -/
 noncomputable def gc (G : Choice → Prop) : Nat := (univ.filter G).card
+/-- One more signature with property `G`, which at least every `K`-th signature has. -/
 theorem fresh_le {q K : Nat} (G : Choice → Prop) (hG : Fintype.card Choice ≤ K * gc G) (P : (Fin q → Choice) → Prop)
     (P' : (Fin (q + 1) → Choice) → Prop) (h : ∀ H f, P H → G f → P' (Fin.cons f H)) : pb P ≤ K * pb P' := by
   have h1 : (univ.filter G).card * (univ.filter P).card ≤ (univ.filter P').card := by
@@ -275,12 +285,14 @@ theorem fresh_le {q K : Nat} (G : Choice → Prop) (hG : Fintype.card Choice ≤
   rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity), pow_succ]
   calc _ = (cnt P * Fintype.card Choice) * (Fintype.card Choice : ℚ) ^ q := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right h2 (by positivity)
+/-- `G` has at least every `card D`-th signature if each signature is determined by a normal form in `G` and a key in `D`. -/
 theorem card_fresh {D : Type*} [Fintype D] (N : Nat) (hN : Fintype.card D = N) (G : Choice → Prop) (g : Choice → Choice) (key : Choice → D) (hg : ∀ f, G (g f))
     (hi : ∀ f f', key f = key f' → g f = g f' → f = f') : Fintype.card Choice ≤ N * gc G := by
   unfold gc
   rw [← hN, ← card_univ, ← card_univ, ← card_product]
   refine card_le_card_of_injOn (fun f => (key f, g f)) (fun f _ => by simpa using hg f) fun f _ f' _ h => ?_
   exact hi f f' (Prod.mk.inj h).1 (Prod.mk.inj h).2
+/-- Product bound: prices below `a y * ρ ^ n`. -/
 theorem tan_le {q k : Nat} (f : Fin k → Nat → ℚ) (a : Fin k → ℚ) (ρ : ℚ) (hρ : 1 ≤ ρ) (ha : ∀ y, 0 ≤ a y) (hf0 : ∀ y n, 0 ≤ f y n)
     (hf : ∀ y, ∀ n ≤ q, f y n ≤ a y * ρ ^ n) (n : Fin k → Nat) (hn : ∑ y, n y ≤ q) : ∏ y, f y (n y) ≤ (∏ y, a y) * ρ ^ q := by
   calc ∏ y, f y (n y) ≤ ∏ y, (a y * ρ ^ n y) := prod_le_prod (fun y _ => hf0 _ _) fun y _ =>

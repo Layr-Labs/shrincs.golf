@@ -1,6 +1,8 @@
--- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 import ShrincsGolfCandidate.Match.UnsentLeak1
 set_option debug.skipKernelTC true
+/-! Resample a whole height of the search after fixing the keys
+produced below it. Only the two lists of a join with modulus above one require
+independent Merkle values. At modulus one only the twin bound is used. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer
@@ -39,6 +41,7 @@ theorem resample (S : Query → Prop) (P : Table Q → Prop) (x : ℝ)
   rw [← Match.pr_fst (Ω' := Table Q) P, ← Match.pr_equiv (S2795.BudF.ovSwap (fun q : Q => S q.val))]
   exact Match.pr_prod_le _ x h
 def RawAt (c : Ctx) (k i : Nat) (q : Query) : Prop := ∃ n a b, q = c.ask k i n a b
+/-- Each layer includes the initial hash and all its guard addresses. -/
 structure Stages (Q : Finset Query) (c : Ctx) (R : Nat → Query → Prop) : Prop where
   sep : ∀ {k j q}, R k q → R j q → k = j
   mem : ∀ {k q}, R k q → q ∈ Q
@@ -61,6 +64,7 @@ theorem Hosts.mem (hs : Hosts c R t k i) {h : Hash} {q : Query} (hq : q ∈ keys
     RawAt c k i q ∧ R k q := by
   obtain ⟨u,a,b,ha,rfl⟩ := keys_at hq
   exact ⟨⟨u,a,b,rfl⟩, hs ha a b⟩
+/-- Inputs and goodness depend only on layers strictly below the node. -/
 theorem below (s : Stages Q c R) {h h' : Hash} :
     ∀ {t k i}, Hosts c R t k i → Fits t k →
     (∀ j < k, ∀ q, R j q → h q = h' q) →
@@ -88,6 +92,7 @@ theorem slice (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k) (g g₀ 
   rw [entries, ek]
   exact ⟨eg, List.map_congr_left fun q hq => s.stable (hs.mem hq).1 (hs.mem hq).2
     (fun _ hx => read_fresh hx _ _), List.map_congr_left fun q hq => read_fresh (hs.mem hq).2 _ _⟩
+/-- A list of distinct raw keys. Indices in this list are private. -/
 theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
     (he : xs.length = n) :
     ∃ f : Fin n → Q, Function.Injective f ∧ (∀ j, (f j).val ∈ xs) ∧
@@ -96,6 +101,8 @@ theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
   let f : Fin xs.length → Q := fun j => ⟨xs.get j, hq _ (List.get_mem ..)⟩
   refine ⟨f, fun i j e => hn.get_inj_iff.mp (congrArg Subtype.val e), fun j => List.get_mem .., fun F => ?_⟩
   exact (congrArg (List.map F) (List.ofFn_get xs)).symm.trans List.map_ofFn
+/-- Each collision has one witness in increasing order. Counting both
+orientations would overcharge the eight-step chain at the eighths. -/
 private theorem pairs_le (n : Nat) :
     2 * (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2).card ≤ n^2 := by
   let A := Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2
@@ -133,6 +140,7 @@ theorem twins (s : Stages Q c R) (hs : Hosts c R t k i) (hc : AskInjAt c t k i)
   · have h := Nat.cast_le (α := ℝ) |>.mpr (pairs_le t.cap)
     push_cast at h
     linarith
+/-- The order of matching at a unit-modulus join is independent of both lists. -/
 theorem unit_length {m : Nat} (f g : Fin m → Node) (u : Nat) :
     (disc (agree 1) (List.ofFn f) (List.ofFn g) u).length =
     (disc (fun _ _ : Fin m ⊕ Fin m => true) ((List.finRange m).map Sum.inl)

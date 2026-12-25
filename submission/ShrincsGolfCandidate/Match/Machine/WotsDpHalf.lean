@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
 set_option debug.skipKernelTC true
+/-! # Lane W: `unrank_half` -/
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -34,6 +35,8 @@ private theorem uhCi : allPcIndep uhC = true := rfl
 private theorem uhBi : allPcIndep uhB = true := rfl
 private theorem uhEi : allPcIndep uhE = true := rfl
 private theorem uhDi : allPcIndep uhD = true := rfl
+/-- D is the row degree. Only the 530-degree row needs the extra
+178 elements to serve as the complete right table for the split. -/
 private def rowD (a w c : Word) : Word :=
   (a + 18446744073709551615#64) * w - (if (0#64).ult c then 1 else 0)
 private def rowBytes (d : Word) : Word :=
@@ -129,6 +132,7 @@ private theorem uhD_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 32)) (hv : access
     rfl
 end
 open Survive (dpDegree dpSpan dpStart)
+/-- Exactly the cut-two table crosses the shared prefix after row 10. -/
 def Shape (w plain tbl : Nat) : Prop :=
   (w = 43 ∨ w = 54) ∧
     ((w = 43 ∧ plain = 9 ∧ tbl = Survive.RO_DP_43_CUT2) ∨
@@ -239,6 +243,7 @@ private theorem failed_column {image : Image} {b : Word} (hc : CodeAt image b Su
       t.getReg .x10 = s.getReg .x10 - s.getReg .x5 ∧ t.getReg .x11 = s.getReg .x11 - 8#64 ∧
       RegsPreserved [.x10, .x11] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   exact hpc.elim (uhC_run hc s) (uhE_run hc s)
+/-- Within the row support both branches have identical cost. -/
 private theorem scan_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode)
     {tbl w plain n V k sm : Nat} (hw' : 1 < w) (hw : w ≤ 54) (hk : k ≤ 10) (hkn : k < n)
     (hsm : sm ≤ V) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) :
@@ -285,6 +290,8 @@ private theorem scan_run {image : Image} {b : Word} (hc : CodeAt image b Survive
       refine ⟨t3, ((s1.trans s2).trans s3).of_eq (by omega) (by omega), p3, w10, w11,
         ?_, fun a => by rw [m3, m2, m1]⟩
       exact ((r1.trans r2 (c := [.x5, .x10, .x11]) (by decide) (by decide)).trans r3 (by decide) (by decide))
+/-- Skip impossible high sums, with no memory load and unchanged rank.
+Each skipped candidate takes three steps, bounded by seven. -/
 private theorem enter_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode)
     {tbl w plain n V k sm : Nat} (hw' : 1 < w) (hw : w ≤ 54) (hk : k ≤ 10) (hkn : k < n)
     (hsm : sm ≤ V) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) :
@@ -337,6 +344,7 @@ private theorem enter_run {image : Image} {b : Word} (hc : CodeAt image b Surviv
         fun a => by rw [mt, mv, mu]⟩
       exact ((ru.trans rv (c := [.x5,.x10,.x11]) (by decide) (by decide)).trans rt (by decide) (by decide))
 def halfClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x28, .x30]
+/-- The digit loop. -/
 theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode) {tbl w plain n V : Nat} (hw : w ≤ 54)
     (shape : Shape w plain tbl) (hn : n ≤ 11) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) (htl : 0x10000 ≤ tbl) : ∀ (k sm r p : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 0) →
     k ≤ 10 → k < n → sm ≤ V → Table s tbl w plain n V → r < count w plain (k + 1) sm → p % 8 = 0 → p + 8 * (k + 1) ≤ 0x10000 → s.getReg .x31 = BitVec.ofNat 64 (w-1) → s.getReg .x30 = BitVec.ofNat 64 (slide tbl k) →
@@ -443,6 +451,7 @@ theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfC
       rcases i with _ | i
       · rw [Nat.mul_zero, Nat.add_zero, m2 _ (fun q hq => by rw [List.mem_singleton.1 hq, bv_ofNat_toNat_of_lt (by omega)]; simp only; omega), m1, if_pos rfl]; rfl
       · rw [show p + 8 * (i + 1) = p + 8 + 8 * i by omega, dg i (by omega)]; rfl
+/-- `unrank_half`: the digits of word number `r` among the `k`-digit words with sum `sm`. -/
 theorem half_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCode) {tbl w plain n V : Nat} (hw : w ≤ 54)
     (shape : Shape w plain tbl) (hn : n ≤ 11) (hV : V ≤ 443) (ht8 : tbl % 8 = 0) (htb : tbl + 16704 ≤ 2 ^ 24) (htl : 0x10000 ≤ tbl) (k sm r p : Nat) (s : MachineState) (hpc : s.pc = b)
     (hk : 0 < k) (hk' : k ≤ 11) (hkn : k ≤ n) (hsm : sm ≤ V) (hdp : Table s tbl w plain n V) (hr : r < count w plain k sm) (hp : p % 8 = 0) (hpe : p + 8 * k ≤ 0x10000)

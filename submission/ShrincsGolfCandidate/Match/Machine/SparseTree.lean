@@ -535,21 +535,21 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4351
+  words : p.rest.length = 4109
   stored : p.extra.length = 36016
   concrete : p.extra = Mid.Pack.pool
-  tailword : ∃ xs : List (BitVec 32), xs.length = 3985 ∧ p.rest = xs ++ Mid.Pack.core
+  tailword : ∃ xs : List (BitVec 32), xs.length = 3743 ∧ p.rest = xs ++ Mid.Pack.core
 theorem length : p.tail.length = 339+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
   simp only [tail,Lower.route,Sr.TopE.Select.code_length,batchTail,drivers,List.length_append,List.length_cons,List.length_nil,n,show boot.length = 4 from rfl]
   omega
 theorem bound (h : p.Fits) :
-    Lower.At p.runtime ∧ p.runtime.byteSize = 193672 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
+    Lower.At p.runtime ∧ p.runtime.byteSize = 192704 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
   obtain ⟨xs,n,eq⟩ := h.tailword
   let q : Parts := { p with rest := xs }
-  have len : q.tail.length = 4324 := by
+  have len : q.tail.length = 4082 := by
     rw [q.length]
-    change 339+xs.length = 4324
+    change 339+xs.length = 4082
     rw [n]
   have te : p.tail = q.tail ++ Mid.Pack.core := by
     simp only [tail,Lower.route,Sr.TopE.Select.code,batchTail,drivers,eq,q,
@@ -616,7 +616,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     · exact e1
     · exact e2
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 7026 ∧ p.runtime.data.length = 165568 ∧
+    p.runtime.code.length = 6784 ∧ p.runtime.data.length = 165568 ∧
     p.suffix.length = 90944 := by
   have ss : p.suffix.length = 90944 := by
     simp only [suffix,List.length_append,h.stored,Lower.books_length,fTables_length,
@@ -631,11 +631,11 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.stored] at sz
-  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*4351+36016 → k = 7026 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*4109+36016 → k = 6784 by intro k; omega) _ sz
 theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 7050 ∧ p.image.data.length = 2656 := by
+    p.image.code.length = 6808 ∧ p.image.data.length = 2656 := by
   have hr := (p.lengths h).1
   refine ⟨?_, BootPack.signDisk_len⟩
   simp only [image, List.length_cons, List.length_append, List.length_drop,
@@ -699,14 +699,14 @@ theorem lift_step1 {s t : MachineState} {c : Nat} (h : Steps p.runtime s 1 c t)
       · cases hf
 theorem codeAt_entry : CodeAt p.image 0x1000#64 [BootPack.signBootEntry] :=
   ⟨by decide, by decide, by decide, ⟨p.runtime.code.drop 1 ++ BootPack.signBootExtCode, rfl⟩⟩
-theorem codeAt_bootExt (h : p.Fits) : CodeAt p.image 0x7dc8#64 BootPack.signBootExtCode := by
+theorem codeAt_bootExt (h : p.Fits) : CodeAt p.image 0x7a00#64 BootPack.signBootExtCode := by
   have hr := (p.lengths h).1
   refine ⟨by decide, by decide, by rw [BootPack.signBootExtCode_len]; decide, ?_⟩
-  have hle : (p.runtime.code.drop 1).length ≤ 7025 := by rw [List.length_drop, hr]
-  have hd : p.image.code.drop 7026 = BootPack.signBootExtCode := by
+  have hle : (p.runtime.code.drop 1).length ≤ 6783 := by rw [List.length_drop, hr]
+  have hd : p.image.code.drop 6784 = BootPack.signBootExtCode := by
     simp only [image, List.drop_succ_cons, List.drop_append, List.drop_eq_nil_of_le hle,
       List.nil_append, List.length_drop, hr, Nat.sub_self, List.drop_zero]
-  exact ⟨[], by rw [List.append_nil]; change BootPack.signBootExtCode = p.image.code.drop 7026; exact hd.symm⟩
+  exact ⟨[], by rw [List.append_nil]; change BootPack.signBootExtCode = p.image.code.drop 6784; exact hd.symm⟩
 theorem unrank_tail_at (h : p.Fits) :
     CodeAt p.image 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
   have hb : p.body.length < 2 ^ 32 := by
@@ -791,8 +791,8 @@ theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.ima
   ⟨⟨p.lift_at u.loop (by decide), p.lift_at u.reduce (by decide)⟩,
    p.lift_at u.merge (by decide), p.lift_at u.setup (by decide)⟩
 theorem core_at (h : p.Fits) {base core : List (BitVec 32)}
-    (len : base.length = 3985) (eq : p.rest = base ++ core) :
-    CodeAt p.image 0x7810 core := by
+    (len : base.length = 3743) (eq : p.rest = base ++ core) :
+    CodeAt p.image 0x7448 core := by
   have full := (p.link h).rest
   rw [eq] at full
   have code := (Fold91.split_code full).2
@@ -988,10 +988,10 @@ theorem scatter_initial (h : p.Fits) (hs2 : CodeAt p.image 0x5144#64 BootPack.s2
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
     simp only [List.length_append, Lower.books_length, fTables_length, show offerBytes.length = 32 from rfl]
   obtain ⟨xs, hxs, heq⟩ := h.tailword
-  have hcS1 : CodeAt p.image 0x78e0#64 (BootPack.bootDpSub ++ BootPack.signFoldGlue2Code) := by
+  have hcS1 : CodeAt p.image 0x7518#64 (BootPack.bootDpSub ++ BootPack.signFoldGlue2Code) := by
     have hcCore := p.core_at h hxs heq
     have hs := CodeAt.sub hcCore 52 171 (by rw [Mid.Pack.core_len.1]; decide)
-    have hpc' : (30736 : Word) + BitVec.ofNat 64 (4 * 52) = 0x78e0#64 := by decide
+    have hpc' : (29768 : Word) + BitVec.ofNat 64 (4 * 52) = 0x7518#64 := by decide
     rwa [hpc', s1_slice_eq] at hs
   obtain ⟨u1, m1, y1, hm1, hy1, hr1, hu1_pc, hu1_sp, hu1_pad, hu1_suf, hu1_m⟩ :=
     BootPack.signBoot_core p.codeAt_entry p.convert_fold_at p.convert_foldGlue1_at hs2 hlz hcS1

@@ -405,7 +405,7 @@ theorem item_read {a : BitVec 256} {g : PairedVerify.Item} {c : Nat}
     exact ⟨ha,congrArg (fun q : PairedVerify.Item × Nat => q.1) (Option.some.inj h)⟩
   next => contradiction
 theorem run (h : p.Fits) (base : pc = 0x45cc#64)
-    (core : CodeAt p.image 0x7810 Mid.Pack.core) (hc : At p.image pc)
+    (core : CodeAt p.image 0x7448 Mid.Pack.core) (hc : At p.image pc)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : PairedVerify.Item} {c : Nat} (out : HoutAt s ans) (dec : PairedVerify.read ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :

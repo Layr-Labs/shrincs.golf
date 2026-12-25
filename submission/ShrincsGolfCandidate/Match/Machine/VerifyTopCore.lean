@@ -92,7 +92,7 @@ structure Raw (s : MachineState) (p : ParsedSig) : Prop where
   ex : ∃ sig, readBuffer s 80 S_BYTES = sig ∧ decodeSig sig = some p
 theorem Raw.keep {s t : MachineState} {p : ParsedSig} (h : Raw s p) {ws : List (Nat × Nat)}
     (hm : MemEqOutside ws s t) (hal : ∀ r ∈ ws, r.1 % 8 = 0 ∧ r.2 % 8 = 0)
-    (hlo : ∀ r ∈ ws, 2833 ≤ r.1) : Raw t p := by
+    (hlo : ∀ r ∈ ws, 2834 ≤ r.1) : Raw t p := by
   obtain ⟨sig, h1, h2⟩ := h.ex
   exact ⟨sig, (keep_sig hm hal hlo).trans h1, h2⟩
 theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) (s : MachineState) (hpc : s.pc = PV 30) (gd : PairedVerify.Item) (p : ParsedSig) (top : Nat) (hf : Fr pk s) (hr : Raw s p)
@@ -202,13 +202,13 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : PairedVerify.verifyParsedM p
     unfold afterJoin
     generalize padOK = pad, PairedVerify.verifyM PairedVerify.books = fts, PairedVerify.layersM = layers, pkUnpackSum pk = pkSum
     as_aux_lemma => rfl
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (PairedVerify.verifyIdeal pk msg sig) 254249 254248 Done := by
-  obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, pool, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 103224 (by decide) le_rfl (n := 151025) (K := 151024) ?_
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (PairedVerify.verifyIdeal pk msg sig) 254683 254682 Done := by
+  obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, pool, tab, zero⟩ := verify_start_init msg pk sig
+  refine Sim.steps st 103268 (by decide) le_rfl (n := 151415) (K := 151414) ?_
   rw [pool_shared] at pool
   have hf : Fr pk s := ⟨sp, ro, hpk, pool⟩
-  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
-  refine Sim.steps hst 16997 hk hc (n := 134028) (K := 134027) ?_
+  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro tab hsig
+  refine Sim.steps hst 17387 hk hc (n := 134028) (K := 134027) ?_
   rw [PairedVerify.verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -216,10 +216,8 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) 
     exact (fail_run _ g4).mono (by decide) (by decide)
   | some p =>
     rw [hd] at g4
-    obtain ⟨g1, ok, ds, hs, raw⟩ := g4
-    have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 59 else PV 2 := rfl
-    refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 ra (by decide)) trivial) 1 (by decide) (by decide) (n := 134027) (K := 134026) ?_
-    rw [ok, if_neg (by decide)] at p1
+    obtain ⟨g1, ds, hs, raw⟩ := g4
+    have p1 : t.pc = PV 2 := rpc 2 g1 ra (by decide)
     simp only
     rw [parsed_eq]
     have hr : Raw s p := ⟨sig, hsig, hd⟩
@@ -230,11 +228,11 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PairedPathSpec) 
         simp at hr
         rw [ha]
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega)]
-      exact zero _ (by omega) (by omega)
-    exact hash_run_of_bgs BG HT PS _ p1 p msg ((hf.next (g2 .x2 (by decide)) g3 (by decide) (by decide)).same rfl fun _ => rfl)
+      exact zero _ (by omega) (by omega) (by omega)
+    exact (hash_run_of_bgs BG HT PS t p1 p msg (hf.next (g2 .x2 (by decide)) g3 (by decide) (by decide))
       (msg_keep (s := s) hmsg (eqOn g3 (by decide)))
-      ((hr.keep g3 (by decide) (by decide)).keep (ws := []) (fun _ _ => rfl) (by decide) (by decide))
-      (Bind2.encode_decode hd).1 (sig_keep (sigInMem_of_raw hd hs raw ctr) fun _ _ => rfl)
+      (hr.keep g3 (by decide) (by decide))
+      (Bind2.encode_decode hd).1 (sigInMem_of_raw hd hs raw ctr)).mono (by decide) (by decide)
 end ShrincsGolfCandidate.S2769.Machine.Survive.VerifyTopP
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.S2795.Machine.Specs
@@ -245,7 +243,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option maxRecDepth 8000
-abbrev VF_OWN : Nat := 254249
+abbrev VF_OWN : Nat := 254683
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * 2258 + VF_OWN ≤ 550600 := by decide
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (PS : VerifyTopP.PairedPathSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)

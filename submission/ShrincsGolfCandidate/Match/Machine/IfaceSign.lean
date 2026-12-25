@@ -378,7 +378,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 abbrev coefConvertEntry (l : Fin 4) := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 def signFoldGlue1Code : List (BitVec 32) := [
-  0x01000137#32, 0xa4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xf71ff0ef#32, 0x57c0606f#32]
+  0x01000137#32, 0xa4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xf71ff0ef#32, 0x1b40606f#32]
 theorem signFoldGlue1Code_length : signFoldGlue1Code.length = 10 := rfl
 def conversionPost (body : List (BitVec 32)) :=
   FoldGen.tabCode ++ (signFoldGlue1Code ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))

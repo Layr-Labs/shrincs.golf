@@ -1319,13 +1319,13 @@ section
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes : Nat := 3096 + 30856 + 11684
+def SignerCode.bytes : Nat := 3048 + 29888 + 11160
 open Survive Sr.UO.Retry in
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
-      S54Kg.emuKeygenImage.data.length = 2496) ∧
-    (src.parts.image.code.length = 7050 ∧ src.parts.image.data.length = 2656) ∧
-    (Survive.verifyImage.code.length = 2533 ∧ Survive.verifyImage.data.length = 1552) := by
+      S54Kg.emuKeygenImage.data.length = 2448) ∧
+    (src.parts.image.code.length = 6808 ∧ src.parts.image.data.length = 2656) ∧
+    (Survive.verifyImage.code.length = 2386 ∧ Survive.verifyImage.data.length = 1616) := by
   have lens := src.parts.image_lengths (Signer.parts_fit src.length src.limit)
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     lens,

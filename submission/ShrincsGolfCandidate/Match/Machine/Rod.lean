@@ -123,7 +123,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     initialState vfSub .verify (msg, pk, sig) = loadedVerify vfDiskBase verifyDisk msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 1616)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := loadedVerify vfDiskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 vfDiskBase ∧
@@ -155,7 +155,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 1552 := hlen ▸ hi
+    have hindex : 8 * i < 1616 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (vfDiskBase + 8 * i)).toNat = vfDiskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold vfDiskBase; omega)
     have hb : 2833 ≤ (BitVec.ofNat 64 (vfDiskBase + 8 * i)).toNat := by rw [addr]; unfold vfDiskBase; omega
@@ -163,7 +163,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
     exact RodInit.load_word data i vfDiskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero vfDiskBase 1552 _ _ hlen (by decide) hb
+    exact RodInit.data_zero vfDiskBase 1616 _ _ hlen (by decide) hb
 attribute [local irreducible] verifyDisk
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)

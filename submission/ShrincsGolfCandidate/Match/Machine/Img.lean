@@ -670,7 +670,7 @@ private theorem hexBytes_length (chunks : List (Nat × Nat)) :
     (hexBytes chunks).length = (chunks.map Prod.fst).sum := by
   simp [hexBytes, hexChunk_length]
 private def entryHex : List (Nat × Nat) := [
-  (12, 0xd9010ef0e05046300001537003002930055302300001337060303130003338300833e030075342301c538230300338301),
+  (12, 0x354010ef0e05046300001537003002930055302300001337060303130003338300833e030075342301c538230300338301),
   (12, 0x753c2303803383027530230400338302753423048033830275382302053c230000029304000593000016370406061302),
   (12, 0x731fc000ef08050263000584132bc000ef6840106f70c010ef06050863578000ef00050493000589130006099303),
   (12, 0x68a1300070a9300078b130040006f000485130009059300098613000a0693000a8713000b0793105000ef0205086304),
@@ -773,7 +773,7 @@ private def unpackPrologue : List (BitVec 32) := [
   0x45000413#32, 0x000044b7#32, 0x00001937#32, 0x000059b7#32,
   0xc0043303#32, 0xc0843383#32, 0x02539393#32, 0x0253d393#32,
   0x06693023#32, 0x06793423#32, 0xfd333e13#32, 0x001e4e13#32,
-  0x01c383b3#32, 0x01b3d393#32, 0x00038463#32, 0xea1fe06f#32]
+  0x01c383b3#32, 0x01b3d393#32, 0x0c039263#32]
 private def topHex : List (Nat × Nat) := [
   (12, 0x12b70902b3030982b383000185b7ed05859302b33e3302b383b301c383b302b303330083033300833e3301c383b363),
   (12, 0xfff5b77b0585930005b58300b3e4639b5fe06f002805b70005859302b33e3302b383b301c383b302b303330000353764),
@@ -788,7 +788,7 @@ private def helpersHex : List (Nat × Nat) := [
   (12, 0x3cf7f330102bf83005f8f9341df8fb300500e9303dfffb303cf8fb301ff0f330002b3030082b38301e3033301e33f336c),
   (12, 0x1e383b3980ff06f0117de931ffefe934dd2b0230102be831ffefe934dd2b4238e9fe06f0ff0039301a7d31300001e376d),
   (12, 0x491e0e1303c3533302737333106830234180006f00361293005582b3000533030065b0230085051300858593fe5598e36e),
-  (12, 0x8067000010b70040809300fa0137e94ff06f0000001302048c630010029302549263000012b71182b303004002936f),
+  (12, 0x8067000010b70080809300fa0137e94ff06f0000001302048c630010029302549263000012b71182b303004002936f),
   (12, 0x4531e63005b53130033331302031c6301c0006f00e0029304548e630640006f00fff337fb0303130640006f00ffe33770),
   (12, 0x7b03031300ffe2b77a0282930651342304c0006f00ffe337fa03031300ffe2b7f9028293065134230340006f00ffd33771),
   (12, 0x7903031300ffd2b7780282930651342301c0006f00ffd337380303130100006f00fea337cc0303130040006f0025959372),
@@ -857,58 +857,33 @@ def suffixHalfCode (h : Nat) : List (BitVec 32) :=
    0x0255d3b3#32, 0x0255f5b3#32, BitVec.ofNat 32 (0x00732023 + 4 * h * 2 ^ 7)]
 def suffixScanHead : List (BitVec 32) :=
   [0x00000593#32, 0x001fd313#32, 0x00331313#32, 0x01330333#32, 0x001ff393#32, 0x00038e63#32]
-def suffixInitCode : List (BitVec 32) :=
-  [0x010007b7#32, 0x80078793#32, 0x00048f13#32, 0x01c0076f#32,
-   0x08700293#32, 0x0255f333#32, 0x0255d5b3#32, 0x006f3023#32, 0x008f0f13#32, 0x000e0067#32]
-def suffixDivisorCode (i : Nat) : List (BitVec 32) :=
-  let addr := RODATA_LO - 16 * (i + 1)
-  [BitVec.ofNat 32 (((addr + 2048) % 4096) * 2 ^ 20 + 0x7b283),
-   BitVec.ofNat 32 (0xf93 + (suffixLimbCounts.getD i 0 - 1) * 2 ^ 20)]
-def suffixDigitCall (r : Nat) : List (BitVec 32) :=
-  if r = 135 then [0x00070e67#32] else [BitVec.ofNat 32 (r * 2 ^ 20 + 0x293), 0x00470e67#32]
-/-- Split a grouped remainder and store the digits in wire order. -/
-def suffixDigitCode : List Nat → List (BitVec 32)
-  | [] => []
-  | r :: rest => suffixDigitCall r ++ suffixDigitCode rest
-def suffixDigitStart (i : Nat) : Nat := ((suffixGroups.take i).map List.length).sum
-private def suffixPlainLength (i : Nat) : Nat :=
-  3 + (suffixDigitCode (suffixGroups.getD i [])).length
+def suffixHeadCode : List (BitVec 32) :=
+  [0x010007b7#32, 0xa6078793#32, 0x00048f13#32, 0x00001737#32, 0x080006ef#32]
 def suffixLoopCode : List (BitVec 32) := [
-  0x010002b7#32, 0xa4028293#32, 0x0002b283#32, 0x08700e93#32, 0x04020637#32, 0x20160613#32,
-  0x02300f93#32, 0x05848f13#32, 0x45848693#32,
-  0x35800e6f#32,
+  0x0007b283#32, 0x08700e93#32, 0x04020637#32, 0x20160613#32, 0x02300f93#32, 0x45848693#32,
+  0x19800e6f#32,
   0x03d5f333#32, 0x03d5d5b3#32, 0x006f3023#32, 0x03d5f333#32, 0x03d5d5b3#32, 0x006f3423#32,
   0x03d5f333#32, 0x03d5d5b3#32, 0x006f3823#32, 0x00bf3c23#32, 0x020f0f13#32,
   0x00167313#32, 0x00165613#32, 0x00031463#32, 0xffff8f93#32, 0xfcdf10e3#32]
+def suffixTailCode : List (BitVec 32) := [0xe0078793#32, 0x01c006ef#32]
+def suffixCheckWords : List (BitVec 32) := [0x0009e283#32, 0x06028663#32, 0xde1fe06f#32]
+def interpCode : List (BitVec 32) := [
+  0x0007b283#32, 0xff078793#32, 0x13800e6f#32,
+  0xfc074283#32, 0x00170713#32, 0xf4028f93#32, 0xfe0fd4e3#32,
+  0x02028263#32, 0xffe28313#32, 0x00031463#32, 0x26400293#32,
+  0x0255f333#32, 0x0255d5b3#32, 0x006f3023#32, 0x008f0f13#32, 0xfd1ff06f#32,
+  0x00068067#32]
+def stubCode : List (BitVec 32) := [
+  0x00001337#32, 0xfc030e13#32, 0x00013383#32, 0x007e3023#32, 0x00810113#32, 0x008e0e13#32, 0xfe6e18e3#32,
+  0x5680006f#32]
+def suffixBlock : List (BitVec 32) :=
+  suffixHeadCode ++ (suffixLoopCode ++ (suffixTailCode ++ (suffixCheckWords ++ (interpCode ++ stubCode))))
+theorem suffixBlock_length : suffixBlock.length = 58 := rfl
+def suffixDigitStart (i : Nat) : Nat := ((suffixGroups.take i).map List.length).sum
 def suffixInLoop (i : Nat) : Bool := decide (2 ≤ i) && decide (i < 34)
-private def suffixGroupLength (i : Nat) : Nat :=
-  if suffixInLoop i then (if i = 2 then 26 else 0) else suffixPlainLength i
-def suffixGroupOffset (i : Nat) : Nat :=
-  42 + ((List.range i).map suffixGroupLength).sum
-def suffixScanStart : Nat := 293
-def suffixCallDelta (i : Nat) : Nat :=
-  4 * (suffixScanStart - (suffixGroupOffset i + 2))
-def suffixCallWord (i : Nat) : BitVec 32 :=
-  let d := suffixCallDelta i
-  BitVec.ofNat 32 (0xe6f + (d / 2 % 1024) * 2 ^ 21 + (d / 2048 % 2) * 2 ^ 20 +
-    (d / 4096) * 2 ^ 12)
-def suffixGroupCode (i : Nat) : List (BitVec 32) :=
-  suffixDivisorCode i ++ [suffixCallWord i] ++
-    suffixDigitCode (suffixGroups.getD i [])
-private theorem suffixGroupCode_length (i : Nat) : (suffixGroupCode i).length = suffixPlainLength i := by
-  simp only [suffixGroupCode, List.length_append, show (suffixDivisorCode i).length = 2 from rfl,
-    List.length_cons, List.length_nil, suffixPlainLength]
-def suffixSlotCode (i : Nat) : List (BitVec 32) :=
-  if suffixInLoop i then (if i = 2 then suffixLoopCode else []) else suffixGroupCode i
-private theorem suffixSlotCode_length (i : Nat) : (suffixSlotCode i).length = suffixGroupLength i := by
-  unfold suffixSlotCode suffixGroupLength
-  split_ifs
-  · rfl
-  · rfl
-  · exact suffixGroupCode_length i
-theorem suffixSlotCode_plain (i : Nat) (h : suffixInLoop i = false) :
-    suffixSlotCode i = suffixGroupCode i := by
-  simp only [suffixSlotCode, h, Bool.false_eq_true, if_false]
+def suffixRadixOp (r : Nat) : Nat := if r = 612 then 2 else r
+def opTable : List Nat := [229, 8, 3, 8, 5, 3, 2, 94, 228, 78, 94, 81, 143, 0, 199, 135, 135, 135, 135, 5, 198, 27, 1, 27, 135, 135, 135, 197, 135, 135, 135, 135, 196, 15, 135, 135, 135, 196, 135, 5, 135, 135, 135, 195, 3, 135, 135, 135, 15, 194, 135, 135, 135, 27, 193, 135, 135, 135, 135, 192, 15, 135, 135, 0]
+def opWords : List Word := [0x5e020305080308e5#64, 0x87c7008f515e4ee4#64, 0x1b011bc605878787#64, 0x87878787c5878787#64, 0x0587c48787870fc4#64, 0x87878703c3878787#64, 0x87c11b878787c20f#64, 0x0087870fc0878787#64]
 def suffixShared : List (BitVec 32) :=
   suffixScanHead ++ (suffixHalfCode 1 ++ (suffixHalfCode 0 ++ [0xff830313#32, 0xfd3376e3#32, 0x000e0067#32]))
 theorem suffixShared_length : suffixShared.length = 21 := rfl
@@ -919,7 +894,7 @@ def suffixCutCode : List (BitVec 32) := [
   0x00828293#32, 0x00830313#32, 0xfe7310e3#32,
   0x0909be03#32, 0x00ce1e13#32, 0x00ce5e13#32, 0x09c9b823#32]
 private def unpackEntryCode : List (BitVec 32) :=
-  unpackPrologue ++ (suffixCutCode ++ suffixInitCode)
+  unpackPrologue ++ (suffixCutCode ++ suffixBlock)
 private def wireLd (base rd d : Nat) : BitVec 32 :=
   BitVec.ofNat 32 ((d % 4096) * 2 ^ 20 + base * 2 ^ 15 + 0x3003 + rd * 2 ^ 7)
 private def wireSd (base rs d : Nat) : BitVec 32 :=
@@ -963,41 +938,54 @@ def wireChainLoop : List (BitVec 32) := [
   0x020a0a13#32, 0xf8f69ce3#32]
 def wireChainProgram := wireChainInit ++ wireChainLoop
 def wireCarryStart (i : Nat) : Nat := 187 + wireChainProgram.length + (wireCarryPrefix i).length
-theorem wireChainStart_next (i : Nat) :
-    wireChainStart (i + 1) = wireChainStart i + (wireChainCode i).length := by
-  simp only [wireChainStart, wireChainPrefix, List.range_succ, List.flatMap_append, List.flatMap_cons,
-    List.flatMap_nil, List.append_nil, List.length_append, Nat.add_assoc]
-theorem wireCarryStart_next (i : Nat) :
-    wireCarryStart (i + 1) = wireCarryStart i + (wireCarryCode i).length := by
-  simp only [wireCarryStart, wireCarryPrefix, List.range_succ, List.flatMap_append, List.flatMap_cons,
-    List.flatMap_nil, List.append_nil, List.length_append, Nat.add_assoc]
 private def unpackFieldEntry : List (BitVec 32) := [
-  0x0009e283#32, 0x00028463#32, 0xc21fe06f#32, 0x00002a37#32, 0x0004b283#32,
+  0x00002a37#32, 0x0004b283#32,
   0xa25a3023#32, 0x0084b283#32, 0xa25a3423#32, 0x0104b283#32, 0xa25a3823#32,
   0x0184b283#32, 0xa25a3c23#32, 0x0204b283#32, 0xa45a3023#32]
-private def unpackFieldReturn : List (BitVec 32) := [0x00100513#32, 0x00008067#32]
-private def unpackFieldsCode : List (BitVec 32) :=
-  ((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix 5) ++ unpackFieldReturn
-private def unpackGroups : List (BitVec 32) := (List.range 43).flatMap suffixSlotCode
+def wireFieldBody : List (BitVec 32) := [
+  0x00665593#32, 0x00359593#32, 0x0505b303#32, 0x0585b383#32, 0x0605b803#32,
+  0x03f64893#32, 0x00c35333#32, 0x00139593#32, 0x011595b3#32, 0x00b36333#32,
+  0x00c3d3b3#32, 0x00181813#32, 0x01181833#32, 0x0103e3b3#32, 0x01d393b3#32,
+  0x01d3d3b3#32, 0x0006b283#32, 0x00e29e33#32, 0x01c3e3b3#32, 0x01d2d2b3#32,
+  0x006a3023#32, 0x007a3423#32, 0x005a3823#32, 0x00e60633#32, 0x00868693#32,
+  0x01fa0a33#32, 0xf8f69ce3#32]
+def wireCall1 : List (BitVec 32) := [
+  0x05b00613#32, 0x05048693#32, 0x47848793#32, 0x07900713#32, 0x02000f93#32, 0x02800f6f#32]
+def wireCall2 : List (BitVec 32) := [
+  0x02848693#32, 0x03048793#32, 0x05000713#32, 0x09090a13#32, 0x01000f93#32, 0x01000f6f#32]
+def wireCall3 : List (BitVec 32) := [0x05048793#32, 0x06900713#32, 0x00008f13#32]
+def unpackFieldsCode : List (BitVec 32) :=
+  unpackFieldEntry ++ (wireCall1 ++ (wireCall2 ++ (wireCall3 ++
+    ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32])))))
 def CODE_unpack : List (BitVec 32) :=
-  ((unpackEntryCode ++ unpackGroups) ++ unpackFieldsCode) ++ suffixShared
-private theorem unpackEntryCode_length : unpackEntryCode.length = 42 := rfl
-private theorem unpackFieldsCode_length : unpackFieldsCode.length = 120 := by
+  (unpackEntryCode ++ unpackFieldsCode) ++ suffixShared
+private theorem unpackEntryCode_length : unpackEntryCode.length = 89 := rfl
+theorem unpackFieldsCode_length : unpackFieldsCode.length = 55 := by
   decide +kernel
-theorem suffixGroupOffset_next (i : Nat) :
-    suffixGroupOffset (i + 1) = suffixGroupOffset i + (suffixSlotCode i).length := by
-  simp [suffixGroupOffset, List.range_succ, Nat.add_assoc, suffixSlotCode_length]
-theorem suffixGroupOffset_end : suffixGroupOffset 43 = 173 := by decide +kernel
-private theorem unpackGroups_length : (unpackEntryCode ++ unpackGroups).length = 173 := by
-  rw [List.length_append, unpackEntryCode_length, unpackGroups, List.length_flatMap,
-    show (fun i => (suffixSlotCode i).length) = suffixGroupLength from funext suffixSlotCode_length]
-  rw [← show suffixGroupOffset 43 = 42 + ((List.range 43).map suffixGroupLength).sum from rfl,
-    suffixGroupOffset_end]
 private theorem unpackPrefix_length :
-    ((unpackEntryCode ++ unpackGroups) ++ unpackFieldsCode).length = 293 := by
-  rw [List.length_append, unpackGroups_length, unpackFieldsCode_length]
-theorem code_unpack_length : CODE_unpack.length = 314 := by
+    (unpackEntryCode ++ unpackFieldsCode).length = 144 := by
+  rw [List.length_append, unpackEntryCode_length, unpackFieldsCode_length]
+theorem code_unpack_length : CODE_unpack.length = 165 := by
   rw [CODE_unpack, List.length_append, unpackPrefix_length, suffixShared_length]
+private def vfHoleCode0 : List (BitVec 32) := [
+  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x698000ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0x688000ef#32,
+  0x02450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x49c000ef#32, 0x1b0000ef#32, 0x3e50006f#32, 0x00058813#32, 0x00050293#32, 0x00050313#32,
+  0x00000393#32, 0x00361e13#32, 0x01c58e33#32, 0x0002be83#32, 0x01d383b3#32, 0x0075b023#32, 0x00828293#32, 0x00858593#32, 0xffc596e3#32, 0x00068e13#32,
+  0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32, 0xff8e0f93#32, 0x03f5fe63#32, 0x0002be83#32, 0x00033f03#32, 0x01d38eb3#32, 0x41ee88b3#32,
+  0x0082be83#32, 0x00833f03#32, 0x01d883b3#32, 0x41e383b3#32, 0x0115b023#32, 0x0075b423#32, 0x01028293#32, 0x01030313#32, 0x01058593#32, 0xfdf5e6e3#32,
+  0x03c58263#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0x00828293#32, 0x00830313#32, 0x00858593#32, 0x00379893#32,
+  0x011808b3#32, 0x07158e63#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32, 0x00d60e33#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32,
+  0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00830313#32, 0x00858593#32, 0xffc590e3#32, 0x03158a63#32]
+private def vfHoleCode1 : List (BitVec 32) := [
+  0x40d70333#32, 0x00331313#32, 0x00650333#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0xff830313#32,
+  0x00858593#32, 0xff1590e3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32, 0x00008993#32, 0xfff60293#32, 0x0012d293#32,
+  0x00228293#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0xfff28293#32, 0xfe029ae3#32, 0x00058513#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32,
+  0x00130313#32, 0xfe667ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x00c707b3#32, 0xfff78793#32, 0x0017d793#32, 0x00178793#32, 0xe69ff0ef#32,
+  0xfff90913#32, 0xfe0914e3#32, 0x00098067#32, 0x00008a13#32, 0x00ff55b7#32, 0xa4058593#32, 0x02b00613#32, 0x00800913#32, 0xf85ff0ef#32, 0x18f00793#32,
+  0xe3dff0ef#32, 0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x0be00693#32, 0x17a00713#32, 0x0d200793#32, 0xe21ff0ef#32, 0x18f00793#32, 0xe19ff0ef#32,
+  0x03600613#32, 0x00700913#32, 0xf4dff0ef#32, 0x1bc00793#32, 0xe05ff0ef#32, 0x03500613#32, 0xdfdff0ef#32, 0x5e50006f#32, 0x00000013#32]
+def vfHoleCode : List (BitVec 32) := vfHoleCode0 ++ vfHoleCode1
+theorem vfHoleCode_length : vfHoleCode.length = 149 := by decide +kernel
 def pathOff (f : Fin 4) (i : Nat) :=
   OFF_STREAM + (((routeBits f).take i).map (fun b => 120 - b)).sum
 def pathWidth (f : Fin 4) (i : Nat) := 120 - (routeBits f).getD i 0
@@ -1064,41 +1052,22 @@ def CODE_pathDeep : List (BitVec 32) := dispatchCode ++ pathRoutes
 theorem code_pathDeep_length : CODE_pathDeep.length = 85 := by decide +kernel
 def handoff : List (BitVec 32) := [
   0x05010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x014000ef#32, 0x03500613#32, 0x00600693#32,
-  0x008000ef#32, 0x3d10006f#32, 0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
+  0x008000ef#32, 0xba1ff06f#32, 0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
   0x00000e13#32, 0x02de7e33#32, 0x001e0e13#32, 0x00f2fe93#32, 0x01de0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32, 0x01d36333#32, 0x03fe0eb3#32,
   0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32, 0xfa0712e3#32, 0x00052023#32, 0x00450513#32, 0x00008067#32,
   0x00055283#32, 0x00250513#32, 0x00f2f313#32, 0x0f02f393#32, 0x00439393#32, 0x00736333#32, 0x0082d393#32, 0x00f3fe13#32, 0x010e1e13#32, 0x01c36333#32,
   0x00c2d393#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32, 0xfcc512e3#32, 0x00008067#32]
 theorem handoff_length : handoff.length = 57 := rfl
-private def verifyBootExt0 : List (BitVec 32) := [
-  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0xe68ff0ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0xe58ff0ef#32,
-  0x02450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0xc6cff0ef#32, 0x1b0000ef#32, 0xbb5ff06f#32, 0x00058813#32, 0x00050293#32, 0x00050313#32,
-  0x00000393#32, 0x00361e13#32, 0x01c58e33#32, 0x0002be83#32, 0x01d383b3#32, 0x0075b023#32, 0x00828293#32, 0x00858593#32, 0xffc596e3#32, 0x00068e13#32,
-  0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32, 0xff8e0f93#32, 0x03f5fe63#32, 0x0002be83#32, 0x00033f03#32, 0x01d38eb3#32, 0x41ee88b3#32,
-  0x0082be83#32, 0x00833f03#32, 0x01d883b3#32, 0x41e383b3#32, 0x0115b023#32, 0x0075b423#32, 0x01028293#32, 0x01030313#32, 0x01058593#32, 0xfdf5e6e3#32,
-  0x03c58263#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0x00828293#32, 0x00830313#32, 0x00858593#32, 0x00379893#32,
-  0x011808b3#32, 0x07158e63#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32, 0x00d60e33#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32,
-  0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00830313#32, 0x00858593#32, 0xffc590e3#32, 0x03158a63#32]
-private def verifyBootExt1 : List (BitVec 32) := [
-  0x40d70333#32, 0x00331313#32, 0x00650333#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0xff830313#32,
-  0x00858593#32, 0xff1590e3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32, 0x00008993#32, 0xfff60293#32, 0x0012d293#32,
-  0x00228293#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0xfff28293#32, 0xfe029ae3#32, 0x00058513#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32,
-  0x00130313#32, 0xfe667ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x00c707b3#32, 0xfff78793#32, 0x0017d793#32, 0x00178793#32, 0xe69ff0ef#32,
-  0xfff90913#32, 0xfe0914e3#32, 0x00098067#32, 0x00008a13#32, 0x00ff55b7#32, 0xa4058593#32, 0x02b00613#32, 0x00800913#32, 0xf85ff0ef#32, 0x18f00793#32,
-  0xe3dff0ef#32, 0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x0be00693#32, 0x17a00713#32, 0x0d200793#32, 0xe21ff0ef#32, 0x18f00793#32, 0xe19ff0ef#32,
-  0x03600613#32, 0x00700913#32, 0xf4dff0ef#32, 0x1bc00793#32, 0xe05ff0ef#32, 0x03500613#32, 0xdfdff0ef#32, 0x00fea5b7#32, 0x4e058593#32, 0x03500613#32,
-  0x00700913#32, 0xf29ff0ef#32, 0x1b700793#32, 0xde1ff0ef#32, 0x1c100793#32, 0xdd9ff0ef#32, 0x00ff9537#32, 0xe3050513#32, 0x3c100613#32, 0xc00ff0ef#32]
-private def verifyBootExt2 : List (BitVec 32) := [
-  0x95858513#32, 0x03500613#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0xdb1ff0ef#32, 0x00050a93#32, 0x0ef00613#32, 0xbdcff0ef#32, 0x000a8513#32,
-  0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32]
-def verifyBootExt : List (BitVec 32) :=
-  verifyBootExt0 ++ verifyBootExt1 ++ verifyBootExt2
-theorem verifyBootExt_length : verifyBootExt.length = 176 := by
-  simp only [verifyBootExt, List.length_append]; rfl
+def verifyBootExt : List (BitVec 32) := [
+  0x00fea5b7#32, 0x4e058593#32, 0x03500613#32, 0x00700913#32, 0x944ff0ef#32, 0x1b700793#32, 0xffdfe0ef#32, 0x1c100793#32, 0xff5fe0ef#32, 0x00ff9537#32,
+  0xe3050513#32, 0x3c100613#32, 0xe4cff0ef#32, 0x95858513#32, 0x03500613#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0xfcdfe0ef#32, 0x00050a93#32,
+  0x0ef00613#32, 0xe28ff0ef#32, 0x000a8513#32, 0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xfa9fe0ef#32, 0x000a0067#32]
+theorem verifyBootExt_length : verifyBootExt.length = 29 := rfl
 def verifyCode : List (BitVec 32) :=
   entryHex.flatMap (hexChunk 32 8) ++
   oldRoutinesHex.flatMap (hexChunk 32 8) ++
   CODE_unpack ++
+  vfHoleCode ++
   topHex.flatMap (hexChunk 32 8) ++
   CODE_pathDeep ++
   handoff ++
@@ -1107,8 +1076,8 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8) ++
   verifyBootExt
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2533 := by
-  simp only [verifyCode, code_unpack_length, code_pathDeep_length, handoff_length,
+theorem verifyCode_length : verifyCode.length = 2386 := by
+  simp only [verifyCode, code_unpack_length, vfHoleCode_length, code_pathDeep_length, handoff_length,
     verifyBootExt_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 private def wideMasks : List (Nat × Nat) := [
@@ -1379,11 +1348,13 @@ theorem pool_len : pool.length = 36016 := by
   exact pool_aux _ _ _ _ dataBytes_length ht hc hd
 end PairedDisk
 def vfDiskNat : Nat := 0x2d00000300110c092a000003000608082700000300060808240000030006080821000003000608081e000003000608081b000003000608081800000300060808150000030006080812000003000608080f000003000608080c00000300060808090000030006080805000004050706060100000408080604ffffc8d0b11788150000000000017ed00000000332c30e6500000000000106150000fa0eec0efa010000000000147c6f007ff5a2cba9ee830000003ffff9398d2aff6eb000ff7b200000000000002de000000000000001380000000000ff6eb0cc38426bc456c06c0000a0746084304fbb4d0189825df49100000001986f50790000000000000000000000000000d763000000000000018e000000000000002b0000000000000016000000000000001c000000000000019c000000000000000935ffb3b000ffc1880000000000002b4000000000000002000000000000ffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d000000015cadf9a00000000000000001000000000000b7e000000000000001bb000000000000003600000000000000150000000000000013000000000000020000000000000000092aff6eb000ff7b20000000000000288000000000000003c00000131000ff81b8d23818d8b39fdef400009be01d11e644b94bacf7fd0e400700000001a46f4c350000000000000002000000000000ddb7000000000000018e000000000000002b0000000000000016000000000000000900000000000003e0000000000000000a35ffb3b000ffc18800000000000025e000000000000002000000000000ffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d000000015cadf9a0000000000000000c000000000000b7e000000000000001bb000000000000003600000000000000150000000000000000000000000000020000000000000000090000000009e01600050fe05c13cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f00000000000000000000007018710860275117720760364126421663065045413542254315640550544144423443244414650460634153424343334423551376037072516242524342443245226612a081717152615351544155316621a1808270736064506540663080086017610760266116620660356125621563056044613462246314640460536143623363236413650360626152624263326422751286026071616162516341643165219611808051705260435044405530762026381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
-def verifyDisk : List Byte := bytesLE vfDiskNat 1552
-theorem verifyDisk_length : verifyDisk.length = 1552 := by
-  simp only [verifyDisk, bytesLE, List.length_map, List.length_range]
+def tableDisk : List Byte := opTable.map (BitVec.ofNat 8)
+theorem tableDisk_length : tableDisk.length = 64 := rfl
+def verifyDisk : List Byte := tableDisk ++ bytesLE vfDiskNat 1552
+theorem verifyDisk_length : verifyDisk.length = 1616 := by
+  simp only [verifyDisk, List.length_append, tableDisk_length, bytesLE, List.length_map, List.length_range]
 abbrev diskBase : Nat := 0xfe9cc0
-abbrev vfDiskBase : Nat := 0xfff9f0
+abbrev vfDiskBase : Nat := 0xfff9b0
 def verifyImage : Image := ⟨verifyCode, verifyDisk⟩
 def vfSub : Submission := ⟨⟨2753⟩, layout69, fun _ => verifyImage⟩
 attribute [local irreducible] verifyCode verifyData verifyDisk
@@ -1394,10 +1365,10 @@ private theorem imageSize (code : List (BitVec 32)) (data : List Byte) (c d : Na
 private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
-theorem verify_byteSize : verifyImage.byteSize = 11684 :=
-  imageSize verifyCode verifyDisk 2533 1552 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 11160 :=
+  imageSize verifyCode verifyDisk 2386 1616 verifyCode_length verifyDisk_length
 theorem dataBase_verify : dataBase verifyImage = vfDiskBase :=
-  imageBase verifyCode verifyDisk 1552 verifyDisk_length
+  imageBase verifyCode verifyDisk 1616 verifyDisk_length
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = vfDiskBase) :
     LayoutValid layout69 ⟨2753⟩ image := by
   unfold LayoutValid
@@ -1409,7 +1380,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 theorem codeAt_unpack : CodeAt verifyImage VF_PC_unpack_sig CODE_unpack := by
   apply CodeAt.of_append
     (pre := entryHex.flatMap (hexChunk 32 8) ++ oldRoutinesHex.flatMap (hexChunk 32 8))
-    (post := topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
+    (post := vfHoleCode ++ topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
       handoff ++ helpersHex.flatMap (hexChunk 32 8) ++
       foldHex.flatMap (hexChunk 32 8) ++ bootHex.flatMap (hexChunk 32 8) ++ verifyBootExt)
   · simp only [verifyImage, verifyCode, List.append_assoc]
@@ -1418,156 +1389,125 @@ theorem codeAt_unpack : CodeAt verifyImage VF_PC_unpack_sig CODE_unpack := by
   · rw [code_unpack_length]
     simp only [List.length_append, List.length_flatMap, hexChunk_length]
     decide +kernel
+theorem codeAt_vfHole : CodeAt verifyImage 0x24a4#64 vfHoleCode := by
+  apply CodeAt.of_append
+    (pre := entryHex.flatMap (hexChunk 32 8) ++ oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack)
+    (post := topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
+      handoff ++ helpersHex.flatMap (hexChunk 32 8) ++
+      foldHex.flatMap (hexChunk 32 8) ++ bootHex.flatMap (hexChunk 32 8) ++ verifyBootExt)
+  · simp only [verifyImage, verifyCode, List.append_assoc]
+  · simp only [List.length_append, List.length_flatMap, hexChunk_length, code_unpack_length]
+    decide +kernel
+  · rw [vfHoleCode_length]
+    simp only [List.length_append, List.length_flatMap, hexChunk_length, code_unpack_length]
+    decide +kernel
 theorem codeAt_suffixCut :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 16)) suffixCutCode := by
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 15)) suffixCutCode := by
   have hcode : CODE_unpack =
-      unpackPrologue ++ (suffixCutCode ++ (suffixInitCode ++ (unpackGroups ++ unpackFieldsCode ++ suffixShared))) := by
+      unpackPrologue ++ (suffixCutCode ++ (suffixBlock ++ (unpackFieldsCode ++ suffixShared))) := by
     simp only [CODE_unpack, unpackEntryCode, List.append_assoc]
-  have hp : unpackPrologue.length = 16 := rfl
+  have hp : unpackPrologue.length = 15 := rfl
   have hl : suffixCutCode.length = 16 := rfl
-  have hend : 16 + suffixCutCode.length ≤ CODE_unpack.length := by
+  have hend : 15 + suffixCutCode.length ≤ CODE_unpack.length := by
     rw [code_unpack_length, hl]
     decide
   have htail : (CODE_unpack.drop unpackPrologue.length).take suffixCutCode.length = suffixCutCode := by
-    rw [hcode]
-    conv_lhs => rw [← Nat.add_zero unpackPrologue.length, List.drop_length_add_append, List.drop_zero]
-    rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
+    rw [hcode, List.drop_left, List.take_append_of_le_length (Nat.le_refl _), List.take_length]
   rw [hp] at htail
-  simpa only [htail] using CodeAt.sub codeAt_unpack 16 suffixCutCode.length hend
-theorem codeAt_suffixInit :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 32)) suffixInitCode := by
-  have ht : (CODE_unpack.drop 32).take 10 = suffixInitCode := by decide +kernel
-  simpa only [ht] using CodeAt.sub codeAt_unpack 32 10 (by rw [code_unpack_length]; decide)
-theorem codeAt_suffixSlot (i : Fin 43) :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * suffixGroupOffset i.val))
-      (suffixSlotCode i.val) := by
-  let pre := (List.range i.val).flatMap suffixSlotCode
-  let post := ((List.range 43).drop (i.val + 1)).flatMap suffixSlotCode
-  have hi : i.val < (List.range 43).length := List.length_range.symm ▸ i.isLt
-  have htake : (List.range 43).take i.val = List.range i.val := by
-    rw [List.take_range, Nat.min_eq_left i.isLt.le]
-  have hdrop : (List.range 43).drop i.val = i.val :: (List.range 43).drop (i.val + 1) := by
-    rw [List.drop_eq_getElem_cons hi, List.getElem_range]
-  have hgroup : unpackGroups = pre ++ suffixSlotCode i.val ++ post := by
-    unfold unpackGroups
-    conv_lhs => rw [← List.take_append_drop i.val (List.range 43), List.flatMap_append, htake, hdrop]
-    simp only [pre, post, List.flatMap_cons, List.append_assoc]
-  have hsplit : CODE_unpack = (unpackEntryCode ++ pre) ++ (suffixSlotCode i.val ++ (post ++ unpackFieldsCode ++ suffixShared)) := by
-    simp only [CODE_unpack, hgroup, List.append_assoc]
-  have hoff : (unpackEntryCode ++ pre).length = suffixGroupOffset i.val := by
-    simp only [List.length_append, unpackEntryCode_length, pre, List.length_flatMap,
-      suffixSlotCode_length, suffixGroupOffset]
-  have hend : suffixGroupOffset i.val + (suffixSlotCode i.val).length ≤ CODE_unpack.length := by
-    rw [← hoff, hsplit]
-    simp only [List.length_append]
-    omega
-  have htail : (CODE_unpack.drop (suffixGroupOffset i.val)).take (suffixSlotCode i.val).length =
-      suffixSlotCode i.val := by
-    rw [← hoff, hsplit]
-    conv_lhs => rw [← Nat.add_zero (unpackEntryCode ++ pre).length, List.drop_length_add_append, List.drop_zero]
-    rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
-  simpa only [htail] using CodeAt.sub codeAt_unpack (suffixGroupOffset i.val) (suffixSlotCode i.val).length hend
-theorem codeAt_suffixGroup (i : Fin 43) (h : suffixInLoop i.val = false) :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * suffixGroupOffset i.val))
-      (suffixGroupCode i.val) := by
-  have hc := codeAt_suffixSlot i
-  rwa [suffixSlotCode_plain i.val h] at hc
-theorem suffixLoopOffset : suffixGroupOffset 2 = 70 := by decide +kernel
+  simpa only [htail] using CodeAt.sub codeAt_unpack 15 suffixCutCode.length hend
+private theorem codeAt_suffixBlock :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 31)) suffixBlock := by
+  have hend : 31 + 58 ≤ CODE_unpack.length := by rw [code_unpack_length]; decide
+  have ht : (CODE_unpack.drop 31).take 58 = suffixBlock := by decide +kernel
+  simpa only [ht] using CodeAt.sub codeAt_unpack 31 58 hend
+private theorem codeAt_suffixSlice (k n : Nat) (code : List (BitVec 32))
+    (hk : k + n ≤ 58) (ht : (suffixBlock.drop k).take n = code) :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * (31 + k))) code := by
+  have hc := CodeAt.sub codeAt_suffixBlock k n (by rw [suffixBlock_length]; exact hk)
+  rw [ht] at hc
+  simpa only [BitVec.add_assoc, Nat.mul_add, BitVec.ofNat_add] using hc
+theorem codeAt_suffixHead :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 31)) suffixHeadCode :=
+  codeAt_suffixSlice 0 5 suffixHeadCode (by decide) (by decide +kernel)
 theorem codeAt_suffixLoop :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 70)) suffixLoopCode := by
-  have hc := codeAt_suffixSlot ⟨2, by decide⟩
-  change CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * suffixGroupOffset 2))
-    suffixLoopCode at hc
-  rwa [suffixLoopOffset] at hc
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 36)) suffixLoopCode :=
+  codeAt_suffixSlice 5 23 suffixLoopCode (by decide) (by decide +kernel)
+theorem codeAt_suffixTail :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 59)) suffixTailCode :=
+  codeAt_suffixSlice 28 2 suffixTailCode (by decide) (by decide +kernel)
+theorem codeAt_suffixCheckWords :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 61)) suffixCheckWords :=
+  codeAt_suffixSlice 30 3 suffixCheckWords (by decide) (by decide +kernel)
+theorem codeAt_interp :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 64)) interpCode :=
+  codeAt_suffixSlice 33 17 interpCode (by decide) (by decide +kernel)
+theorem codeAt_stub :
+    CodeAt verifyImage 0x2354#64 stubCode := by
+  have hc := codeAt_suffixSlice 50 8 stubCode (by decide) (by decide +kernel)
+  simpa only [show VF_PC_unpack_sig + BitVec.ofNat 64 (4 * (31 + 50)) = 0x2354#64 from by decide] using hc
 theorem codeAt_suffixShared :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 293)) suffixShared := by
-  have hl : 293 + suffixShared.length ≤ CODE_unpack.length := by
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 144)) suffixShared := by
+  have hl : 144 + suffixShared.length ≤ CODE_unpack.length := by
     rw [CODE_unpack, List.length_append, unpackPrefix_length]
-  have ht : (CODE_unpack.drop 293).take suffixShared.length = suffixShared := by
+  have ht : (CODE_unpack.drop 144).take suffixShared.length = suffixShared := by
     rw [← unpackPrefix_length, CODE_unpack]
-    conv_lhs => rw [← Nat.add_zero ((unpackEntryCode ++ unpackGroups) ++ unpackFieldsCode).length,
+    conv_lhs => rw [← Nat.add_zero (unpackEntryCode ++ unpackFieldsCode).length,
       List.drop_length_add_append, List.drop_zero, List.take_length]
-  simpa only [ht] using CodeAt.sub codeAt_unpack 293 suffixShared.length hl
+  simpa only [ht] using CodeAt.sub codeAt_unpack 144 suffixShared.length hl
 theorem codeAt_unpackFields :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 173)) unpackFieldsCode := by
-  have h : CODE_unpack =
-      (unpackEntryCode ++ unpackGroups) ++ (unpackFieldsCode ++ suffixShared) := by
-    rw [CODE_unpack, List.append_assoc (unpackEntryCode ++ unpackGroups)]
-  have hl : 173 + unpackFieldsCode.length ≤ CODE_unpack.length := by
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 89)) unpackFieldsCode := by
+  have h : CODE_unpack = unpackEntryCode ++ (unpackFieldsCode ++ suffixShared) := by
+    rw [CODE_unpack, List.append_assoc]
+  have hl : 89 + unpackFieldsCode.length ≤ CODE_unpack.length := by
     rw [code_unpack_length, unpackFieldsCode_length]
     decide
-  have ht : (CODE_unpack.drop 173).take unpackFieldsCode.length = unpackFieldsCode := by
-    rw [h, ← unpackGroups_length]
-    conv_lhs => rw [← Nat.add_zero (unpackEntryCode ++ unpackGroups).length,
+  have ht : (CODE_unpack.drop 89).take unpackFieldsCode.length = unpackFieldsCode := by
+    rw [h, ← unpackEntryCode_length]
+    conv_lhs => rw [← Nat.add_zero unpackEntryCode.length,
       List.drop_length_add_append, List.drop_zero]
     rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
-  simpa only [ht] using CodeAt.sub codeAt_unpack 173 unpackFieldsCode.length hl
-private theorem wirePrefix_split (code : Nat → List (BitVec 32)) (i n : Nat) (hi : i < n) :
-    ∃ tail, (List.range n).flatMap code = (List.range i).flatMap code ++ (code i ++ tail) := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rw [List.range_succ, List.flatMap_append]
-    by_cases h : i = n
-    · subst i
-      exact ⟨[], by simp⟩
-    · obtain ⟨tail, ht⟩ := ih (by omega)
-      exact ⟨tail ++ code n, by simp [ht, List.append_assoc]⟩
+  simpa only [ht] using CodeAt.sub codeAt_unpack 89 unpackFieldsCode.length hl
 private theorem codeAt_wireField (pre code post : List (BitVec 32)) (offset : Nat)
     (h : unpackFieldsCode = pre ++ (code ++ post)) (hlen : pre.length = offset) :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * (173 + offset))) code := by
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * (89 + offset))) code := by
   have hb : offset + code.length ≤ unpackFieldsCode.length := by
     simp [h, ← hlen]
   have ht : (unpackFieldsCode.drop offset).take code.length = code := by simp [h, ← hlen]
   convert CodeAt.sub codeAt_unpackFields offset code.length hb using 1
   · rw [BitVec.add_assoc, Nat.mul_add, BitVec.ofNat_add]
   · exact ht.symm
-theorem codeAt_wireInit :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 187)) wireChainInit := by
-  apply codeAt_wireField unpackFieldEntry _
-    ((wireChainLoop ++ wireCarryPrefix 5) ++ unpackFieldReturn) 14
-  · simp only [unpackFieldsCode, wireChainProgram, List.append_assoc]
-  · rfl
-theorem codeAt_wireLoop :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 190)) wireChainLoop := by
-  apply codeAt_wireField (unpackFieldEntry ++ wireChainInit) _
-    (wireCarryPrefix 5 ++ unpackFieldReturn) 17
-  · simp only [unpackFieldsCode, wireChainProgram, List.append_assoc]
-  · rfl
-theorem codeAt_wireCarry (i : Fin 5) :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * wireCarryStart i.val))
-      (wireCarryCode i.val) := by
-  obtain ⟨tail, ht⟩ := wirePrefix_split wireCarryCode i.val 5 i.isLt
-  have hh : wireCarryPrefix 5 = wireCarryPrefix i.val ++ (wireCarryCode i.val ++ tail) := ht
-  have he : wireCarryStart i.val = 173 +
-      (((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix i.val).length) := by
-    simp only [wireCarryStart, List.length_append, show unpackFieldEntry.length = 14 from rfl]
-    omega
-  rw [he]
-  apply codeAt_wireField ((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix i.val) _
-    (tail ++ unpackFieldReturn) _
-  · simp only [unpackFieldsCode, hh, List.append_assoc]
-  · rfl
-set_option maxRecDepth 8192 in
-theorem codeAt_wireReturn :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * wireCarryStart 5))
-      [0x00100513#32, 0x00008067#32] := by
-  have he : wireCarryStart 5 = 173 +
-      (((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix 5).length) := by
-    simp only [wireCarryStart, List.length_append, show unpackFieldEntry.length = 14 from rfl]
-    omega
-  rw [he]
-  exact codeAt_wireField _ unpackFieldReturn [] _ (by simp [unpackFieldsCode]) rfl
-theorem codeAt_suffixCheck :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 173)) [0x0009e283#32, 0x00028463#32] :=
-  CodeAt.sub codeAt_unpackFields 0 2 (by rw [unpackFieldsCode_length]; decide)
-theorem codeAt_suffixReject :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 175)) [0xc21fe06f#32] :=
-  CodeAt.sub codeAt_unpackFields 2 1 (by rw [unpackFieldsCode_length]; decide)
+theorem codeAt_wireCall1 :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 100)) wireCall1 :=
+  codeAt_wireField unpackFieldEntry _ (wireCall2 ++ (wireCall3 ++ ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32])))) 11
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+theorem codeAt_wireCall2 :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 106)) wireCall2 :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1) _
+    (wireCall3 ++ ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32]))) 17
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+theorem codeAt_wireCall3 :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 112)) wireCall3 :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2) _
+    ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32])) 23
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+theorem codeAt_wireNeg :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 115)) [0x40e00eb3#32] :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2 ++ wireCall3) _
+    (wireFieldBody ++ [0x000f0067#32]) 26
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+theorem codeAt_wireBody :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 116)) wireFieldBody :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2 ++ wireCall3 ++ [0x40e00eb3#32]) _
+    [0x000f0067#32] 27
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+theorem codeAt_wireRet :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 143)) [0x000f0067#32] :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2 ++ wireCall3 ++ [0x40e00eb3#32] ++ wireFieldBody)
+    _ [] 54 (by simp only [unpackFieldsCode, List.append_assoc, List.append_nil]) rfl
 def entryWords : List (BitVec 32) := entryHex.flatMap (hexChunk 32 8)
 theorem codeAt_entryWords : CodeAt verifyImage VF_PC_vf_start entryWords := by
   apply CodeAt.of_append (pre := [])
-    (post := oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++
+    (post := oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++ vfHoleCode ++
       topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++ handoff ++
       helpersHex.flatMap (hexChunk 32 8) ++ foldHex.flatMap (hexChunk 32 8) ++
       bootHex.flatMap (hexChunk 32 8) ++ verifyBootExt)
@@ -1575,14 +1515,14 @@ theorem codeAt_entryWords : CodeAt verifyImage VF_PC_vf_start entryWords := by
   · decide
   · simp only [entryWords,List.length_flatMap,hexChunk_length]
     decide +kernel
-theorem codeAt_entry : CodeAt verifyImage VF_PC_vf_start [0x0d9010ef#32] :=
+theorem codeAt_entry : CodeAt verifyImage VF_PC_vf_start [0x354010ef#32] :=
   CodeAt.sub codeAt_entryWords 0 1 (by decide)
 private def preBoot : List (BitVec 32) :=
-  entryHex.flatMap (hexChunk 32 8) ++ oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++
+  entryHex.flatMap (hexChunk 32 8) ++ oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++ vfHoleCode ++
   topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
   handoff ++ helpersHex.flatMap (hexChunk 32 8) ++ foldHex.flatMap (hexChunk 32 8)
 private theorem preBoot_length : preBoot.length = 1991 := by
-  simp only [preBoot, List.length_append, code_pathDeep_length, handoff_length, code_unpack_length, List.length_flatMap, hexChunk_length]
+  simp only [preBoot, List.length_append, code_pathDeep_length, handoff_length, code_unpack_length, vfHoleCode_length, List.length_flatMap, hexChunk_length]
   decide +kernel
 def bootWords := bootHex.flatMap (hexChunk 32 8)
 theorem codeAt_boot : CodeAt verifyImage VF_PC_boot bootWords := by
@@ -1593,17 +1533,17 @@ theorem codeAt_boot : CodeAt verifyImage VF_PC_boot bootWords := by
     decide +kernel
 theorem codeAt_verifyBootExt : CodeAt verifyImage 0x34d4#64 verifyBootExt := by
   apply CodeAt.of_append (pre := preBoot ++ bootWords) (post := [])
-  · simp only [List.append_nil, verifyImage, verifyCode, preBoot, bootWords, List.append_assoc]
+  · simp only [verifyImage, verifyCode, preBoot, bootWords, List.append_assoc, List.append_nil]
   · simp only [List.length_append, preBoot_length, bootWords, List.length_flatMap, hexChunk_length]
     decide +kernel
-  · simp only [List.length_append, preBoot_length, verifyBootExt_length, bootWords, List.length_flatMap, hexChunk_length]
+  · simp only [List.length_append, preBoot_length, bootWords, List.length_flatMap, hexChunk_length, verifyBootExt_length]
     decide +kernel
 theorem codeAt_fail : CodeAt verifyImage VF_PC_vf_fail [0x00100293#32, 0x00100513#32, 0x00000073#32] :=
   CodeAt.sub codeAt_entryWords 59 3 (by decide)
 private def prePath : List (BitVec 32) :=
-  entryWords ++ oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++ topHex.flatMap (hexChunk 32 8)
+  entryWords ++ oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++ vfHoleCode ++ topHex.flatMap (hexChunk 32 8)
 private theorem prePath_length : prePath.length = 1505 := by
-  simp only [prePath, entryWords, List.length_append, code_unpack_length, List.length_flatMap,
+  simp only [prePath, entryWords, List.length_append, code_unpack_length, vfHoleCode_length, List.length_flatMap,
     hexChunk_length]
   decide +kernel
 theorem codeAt_pathDeep : CodeAt verifyImage VF_PC_path_slots CODE_pathDeep := by
@@ -1646,7 +1586,7 @@ theorem routineWords_length : routineWords.length = 1094 := by
   decide +kernel
 theorem codeAt_routines : CodeAt verifyImage VF_PC_routines routineWords := by
   apply CodeAt.of_append (pre := entryWords)
-    (post := CODE_unpack ++ topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
+    (post := CODE_unpack ++ vfHoleCode ++ topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
       handoff ++ helpersHex.flatMap (hexChunk 32 8) ++
       foldHex.flatMap (hexChunk 32 8) ++ bootHex.flatMap (hexChunk 32 8) ++ verifyBootExt)
   · simp only [verifyImage, verifyCode, routineWords, entryWords, List.append_assoc]
@@ -1655,12 +1595,12 @@ theorem codeAt_routines : CodeAt verifyImage VF_PC_routines routineWords := by
     decide +kernel
 def topWords := topHex.flatMap (hexChunk 32 8)
 theorem codeAt_top : CodeAt verifyImage VF_PC_top topWords := by
-  apply CodeAt.of_append (pre := entryWords ++ routineWords ++ CODE_unpack)
+  apply CodeAt.of_append (pre := entryWords ++ routineWords ++ CODE_unpack ++ vfHoleCode)
     (post := CODE_pathDeep ++ handoff ++ helpersHex.flatMap (hexChunk 32 8) ++
       foldHex.flatMap (hexChunk 32 8) ++ bootHex.flatMap (hexChunk 32 8) ++ verifyBootExt)
   · simp only [verifyImage, verifyCode, entryWords, routineWords, topWords, List.append_assoc]
-  · rw [List.length_append, List.length_append, routineWords_length, code_unpack_length]; decide +kernel
-  · rw [List.length_append, List.length_append, routineWords_length, code_unpack_length]; decide +kernel
+  · rw [List.length_append, List.length_append, List.length_append, routineWords_length, code_unpack_length, vfHoleCode_length]; decide +kernel
+  · rw [List.length_append, List.length_append, List.length_append, routineWords_length, code_unpack_length, vfHoleCode_length]; decide +kernel
 def helperWords := helpersHex.flatMap (hexChunk 32 8)
 theorem helperWords_length : helperWords.length = 200 := by
   simp only [helperWords, List.length_flatMap, hexChunk_length]
@@ -1721,7 +1661,7 @@ theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := by
 end Survive
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 11684 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 11160 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.vfDiskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 end ShrincsGolfCandidate.S2769.Machine

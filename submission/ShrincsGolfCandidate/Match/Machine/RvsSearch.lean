@@ -3948,7 +3948,7 @@ theorem strip_run {im : Image} {pc : Word} (hc : CodeAt im pc stripCode)
   exact ⟨u3, Steps.of_eq ((hs0.trans hs1).trans hs2)
     (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res])
     (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res]), hu3_pc, hW2, hm⟩
-def packSetup : List (BitVec 32) := [0x00fa0137,0x3d8000ef]
+def packSetup : List (BitVec 32) := [0x00fa0137,0x010000ef]
 def haltPrep : List (BitVec 32) := [0x00100293,0x00000513]
 def code := saltCode ++ stripCode ++ packSetup ++ haltPrep ++ [0x00000073#32]
 theorem length : code.length = 36 := rfl
@@ -3956,7 +3956,7 @@ shrincs_block setupBlk := symRun {} packSetup 0x6d98#64 2
 shrincs_block haltBlk := symRun {} haltPrep 0x6da0#64 2
 end RvsHeaderP
 def headerCode : List (BitVec 32) := RvsHeaderP.code
-theorem header_fits : headerCode.length ≤ 278 := by decide
+theorem header_fits : headerCode.length ≤ 36 := by decide
 open RvsHeaderP in
 theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec im := by
   intro hfields hpack s gd f os x fuel i j hpc hro hspill hdig hlim hfts hlayers

@@ -399,7 +399,7 @@ open ShrincsGolfCandidate.S54F.Row.SelectorClip (r goodLimit)
 set_option maxHeartbeats 1300000
 set_option linter.unusedSimpArgs false
 def wordCode : List (BitVec 32) := [
-  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x7bd050ef#32, 0x068db283#32,
+  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x3f5050ef#32, 0x068db283#32,
   0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00ff45b7#32,
   0x2a058593#32, 0x0d800613#32, 0x1ff00693#32, 0x00900713#32, 0x00000793#32, 0x0240006f#32,
   0x00001537#32, 0x2c850513#32, 0x00ff45b7#32, 0xc9058593#32, 0x0ac00613#32, 0x3ff00693#32,
@@ -419,7 +419,7 @@ shrincs_block wOdd := symRun {} (uwC 18 8) (uwP 18) 60
 shrincs_block wAddr := symRun {} (uwC 26 3) (uwP 26) 60
 shrincs_block wNext := symRun {} (uwC 30 5) (uwP 30) 60
 shrincs_block wH := symRun {} (uwC 35 1) (uwP 35) 60
-theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x78b0#64 ∧
+theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x74e8#64 ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps hc 1 4 wB (by decide) s hpc ?_, rfl, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
@@ -600,8 +600,8 @@ set_option maxRecDepth 8192
 variable {image : Image}
 structure Installed (image : Image) : Prop where
   gate : CodeAt image Mid.Clip.pc Mid.Clip.code
-  routines : WDp.Dual.At image 0x7810#64
-  first : CodeAt image (entryPC 0x7810#64) WDp.Dual.entry
+  routines : WDp.Dual.At image 0x7448#64
+  first : CodeAt image (entryPC 0x7448#64) WDp.Dual.entry
 theorem dispatch_decode (hc : Installed image)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
@@ -1334,7 +1334,7 @@ open ShrincsGolfCandidate.CodeW.Dig.M (ranksCode)
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
 def paddedRanks (jump : BitVec 32) := ranksCode.take 7 ++ [jump] ++ List.replicate 13 (19#32)
-def sRanks := paddedRanks 0x6490006f#32
+def sRanks := paddedRanks 0x2810006f#32
 def vRanks := paddedRanks 0x4180006f#32
 theorem rank_lengths : sRanks.length = 21 ∧ vRanks.length = 21 := by decide +kernel
 theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
@@ -1347,12 +1347,12 @@ theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
   have b := CodeAt.sub h 7 1 (by rw [n];decide)
   rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
   exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (h : CodeAt im 0x7810#64 core)
+theorem sign_link {im : Image} (h : CodeAt im 0x7448#64 core)
     (r : CodeAt im 0x69f4#64 sRanks) :
     Sr.UO.Clipped.Installed im ∧ CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
     Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) := by
   obtain ⟨a,b,c⟩ := code_slices h
-  exact ⟨⟨sign_gate h,a,b⟩,call_gate (d := 0xe48) (w := 0x6490006f) r c rfl rfl⟩
+  exact ⟨⟨sign_gate h,a,b⟩,call_gate (d := 0xa80) (w := 0x2810006f) r c rfl rfl⟩
 theorem verify_link {im : Image} (h : CodeAt im Survive.VF_PC_boot verifyCore)
     (r : CodeAt im 0x2b30#64 vRanks) :
     CodeAt im (Survive.VF_PC_decode_hmsg_fields + 0x1804#64) (ranksCode.take 7) ∧

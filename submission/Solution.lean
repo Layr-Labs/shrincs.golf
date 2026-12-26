@@ -1,3 +1,6 @@
+-- Modified 2026-12-26. Derived from newjordan's record d4bb1660 (S 2753, A 44240).
+-- Drop the thirteen dead nop words that pad the signer's rank gate and relink the
+-- image tail thirteen words lower: sign 29460 -> 29408 bytes, A 44240 -> 44188.
 -- Modified 2026-12-23. Derived from matejbester PR 1092, based on kasimir47 PR 1071.
 -- Shorten the stored zero suffix of both images and prove equality of all three runs.
 -- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 193672 and 100372 program bytes.
@@ -68,7 +71,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 44240 := by
+    (submission.image .verify).byteSize = 44188 := by
   dsimp only [submission, Machine.Survive.submission69, Top.sub69]
   exact Machine.Survive.algorithm_bytes
 

@@ -213,8 +213,8 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
-    CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 22908 + 4*(children.length+rest.length) := by
+    CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9832) rest ∧
+    p.image.byteSize = 22856 + 4*(children.length+rest.length) := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -226,7 +226,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
   rw [size]
   simp only [Loop.tail,List.length_append,len,show Loop.Gate.code.length = 74 from rfl,
     show Loop.Fields.start.length = 84 from rfl,show Loop.Short.code.length = 28 from rfl,
-    show Loop.Fields.finish.length = 28 from rfl]
+    show Loop.Fields.finish.length = 15 from rfl]
   omega
 section
 variable {p : Parts} (h : p.Fits) (children mid rest : List (BitVec 32))
@@ -251,7 +251,7 @@ variable {p : Parts} (h : p.Fits) (children trees rest : List (BitVec 32))
     {imgs : Program → Image} (image : imgs .sign = p.image)
     (runs : Sr.TopE.Select.Runs p.image 0x3488 0x39cc 0xfa0000)
     (work : CodeAt p.image (Release.entry children+1724) trees →
-      CodeAt p.image (Release.entry children+9884) rest →
+      CodeAt p.image (Release.entry children+9832) rest →
       Loop.Resume.Trees p (Release.entry children+544) ∧ CodeAt p.image 0x5144 DpBoot.embedded)
 include h len bodyEq dec target image runs work
 theorem simulate_of_trees (base : Release.entry children+544 = 0x45cc) : Simulation imgs := by
@@ -280,7 +280,7 @@ variable {p : Parts} (h : p.Fits) (trees rest : List (BitVec 32))
     (len : trees.length = 2012)
     (bodyEq : p.rest = signerTail ++ body (Loop.tail (Loop.Resume.code ++ trees) rest))
     (stop : p.stop = 0x7290006f) {imgs : Program → Image} (image : imgs .sign = p.image)
-    (work : CodeAt p.image (0x43ac+1724) trees → CodeAt p.image (0x43ac+9884) rest →
+    (work : CodeAt p.image (0x43ac+1724) trees → CodeAt p.image (0x43ac+9832) rest →
       Loop.Resume.Trees p (0x43ac+544) ∧ CodeAt p.image 0x5144 DpBoot.embedded)
 include h len bodyEq stop image work
 theorem simulate_scheduled : Simulation imgs := by
@@ -300,14 +300,14 @@ theorem parts_layout (gap tail : List (BitVec 32)) (fOpen : List (BitVec 32) := 
   ⟨rfl,rfl,rfl,rfl⟩
 variable {gap tail fOpen : List (BitVec 32)}
 theorem parts_length (len : gap.length = 1351) :
-    (parts gap tail fOpen).rest.length = 3469 + tail.length := by
+    (parts gap tail fOpen).rest.length = 3456 + tail.length := by
   simp only [parts,signerTail,Sr.TopE.Select.Fallback.schedule_length,body,Loop.tail,
     List.length_append,Loop.Row.body_length,len,Mid.Pack.core_len.1,
     show Release.code.length = 18 from rfl,show Begin.code.length = 67 from rfl,
     show Strip.code.length = 51 from rfl,show Loop.code.length = 29 from rfl,
     show Loop.Gate.code.length = 74 from rfl,show Loop.Fields.start.length = 84 from rfl,
     show Loop.Short.code.length = 28 from rfl,show Loop.Resume.code.length = 80 from rfl,
-    show Loop.Fields.finish.length = 28 from rfl]
+    show Loop.Fields.finish.length = 15 from rfl]
   omega
 private def entryFront := signerTail ++ body (Loop.Gate.code ++ (Loop.Fields.start ++
     (Loop.Short.code ++ (Loop.Resume.code ++ Loop.Row.body))))
@@ -318,7 +318,7 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 640) :
   have size := @parts_length gap tail fOpen len
   have plen : (parts gap tail fOpen).rest = front ++ Mid.Pack.core := by
     simp only [parts,front,body,Loop.tail,List.append_assoc]
-  have frontLen : front.length = 3743 := by
+  have frontLen : front.length = 3730 := by
     rw [plen,List.length_append,Mid.Pack.core_len.1] at size
     omega
   have extraLen : (parts gap tail fOpen).extra.length = 36016 := Mid.Pack.pool_len
@@ -340,7 +340,7 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 640) :
       List.take_append_of_le_length (by rw [List.length_drop, entryFront_len]; decide)]
     decide +kernel
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 640) :
-    (parts gap tail fOpen).image.byteSize = 29460 := by
+    (parts gap tail fOpen).image.byteSize = 29408 := by
   rw [(parts gap tail fOpen).byteSize (parts_fit len limit), parts_length len, limit]
 theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length ≤ 52) :
     CodeAt (parts gap tail fOpen).image 0x1c48 fOpen := by
@@ -373,7 +373,7 @@ variable (len : gap.length = 1351) (limit : tail.length = 640)
     {imgs : Program → Image} (image : imgs .sign = (parts gap tail fOpen).image)
     (work : let p := parts gap tail fOpen
       (∀ k, Loop.Row.At p k) → CodeAt p.image 0x544c (Loop.Carry.code 0) →
-      CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a48 tail → Loop.Resume.Trees p 0x45cc)
+      CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a14 tail → Loop.Resume.Trees p 0x45cc)
 include len limit image work
 theorem simulate_parts : Simulation imgs := by
   have fit : (parts gap tail fOpen).Fits := parts_fit len limit
@@ -391,7 +391,7 @@ section
 variable (len : gap.length = 1351) (limit : tail.length = 640)
     {imgs : Program → Image} (image : imgs .sign = (parts gap tail fOpen).image)
     (work : let p := parts gap tail fOpen
-      CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a48 tail → Loop.Row.Suffix p)
+      CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a14 tail → Loop.Row.Suffix p)
 include len limit image work
 theorem simulate_of_suffix : Simulation imgs := by
   refine simulate_parts len limit image ?_
@@ -733,7 +733,7 @@ theorem sign_of_rounds {suffix tail : List (BitVec 32)} (len : suffix.length = 1
     (limit : tail.length = 640) {imgs : Program → Image}
     (image : imgs .sign = (parts (Mid.Sign.controller ++ suffix) tail).image)
     (work : let p := parts (Mid.Sign.controller ++ suffix) tail
-      CodeAt p.image 0x5614 suffix → CodeAt p.image 0x6a48 tail →
+      CodeAt p.image 0x5614 suffix → CodeAt p.image 0x6a14 tail →
       Mid.Sign.OwnerRun p.image ∧ Mid.Sign.RowRun p.image ∧ Loop.Row.AfterRounds p) :
     Survive.Signer.PairedSignerOk imgs := by
   have size : (Mid.Sign.controller ++ suffix).length = 1351 := by
@@ -769,9 +769,9 @@ theorem fGap_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → Mid.Sign.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → Mid.Sign.OwnerRun im)
     (cont : let p := parts (fGap row owner search) tail
-      CodeAt p.image 0x6174 search → CodeAt p.image 0x6a48 tail → Loop.Row.AfterRounds p) :
+      CodeAt p.image 0x6174 search → CodeAt p.image 0x6a14 tail → Loop.Row.AfterRounds p) :
     let p := parts (fGap row owner search) tail
-    CodeAt p.image 0x54bc (fGap row owner search) → CodeAt p.image 0x6a48 tail →
+    CodeAt p.image 0x54bc (fGap row owner search) → CodeAt p.image 0x6a14 tail →
       Loop.Row.Suffix p := by
   intro p front back
   obtain ⟨hc,r,o,st⟩ := fGap_linked hr ho front
@@ -789,9 +789,9 @@ theorem grid_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → Mid.Sign.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → Mid.Sign.OwnerRun im)
     (cont : let p := parts (gridGap row owner walk) tail
-      CodeAt p.image 0x6244 walk → CodeAt p.image 0x6a48 tail → Loop.Row.AfterGrid p) :
+      CodeAt p.image 0x6244 walk → CodeAt p.image 0x6a14 tail → Loop.Row.AfterGrid p) :
     let p := parts (gridGap row owner walk) tail
-    CodeAt p.image 0x54bc (gridGap row owner walk) → CodeAt p.image 0x6a48 tail →
+    CodeAt p.image 0x54bc (gridGap row owner walk) → CodeAt p.image 0x6a14 tail →
       Loop.Row.Suffix p := by
   refine fGap_runs hr ho (grid_length hw) limit prep own ?_
   intro p hc back
@@ -809,10 +809,10 @@ theorem walk_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
     (cont : let p := parts (gridGap row owner (Sr.UO.Guard.Grid.Walk.code ++ walk)) tail
       Sr.UO.Guard.Grid.Walk.At p.image → Sr.UO.Guard.Blocks p.image →
       CodeAt p.image 0x2414 Sr.UO.Guard.pickCode →
-      CodeAt p.image 0x64b8 walk → CodeAt p.image 0x6a48 tail → Loop.Row.AfterEnter p) :
+      CodeAt p.image 0x64b8 walk → CodeAt p.image 0x6a14 tail → Loop.Row.AfterEnter p) :
     let gap := gridGap row owner (Sr.UO.Guard.Grid.Walk.code ++ walk)
     let p := parts gap tail
-    CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a48 tail → Loop.Row.Suffix p := by
+    CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a14 tail → Loop.Row.Suffix p := by
   refine grid_runs hr ho (walk_length hw) limit prep own ?_
   intro p hc back
   have fit : p.Fits := parts_fit (fGap_length hr ho (grid_length (walk_length hw))) limit
@@ -924,11 +924,11 @@ theorem prepared_runs {body extra : List (BitVec 32)}
     (cont : let gap := gridGap Mid.Sign.prepareCode Mid.Sign.ownerCode (Walk.code ++ (Route.code ++ body))
       let p := parts gap (carryCode ++ extra)
       Walk.At p.image → Sr.UO.Guard.Blocks p.image → CodeAt p.image 0x2414 Sr.UO.Guard.pickCode →
-      Route.At p.image → CodeAt p.image 0x66f8 body → CodeAt p.image 0x6a48 carryCode →
-      CodeAt p.image 0x6aac extra → Loop.Row.AfterEnter p) :
+      Route.At p.image → CodeAt p.image 0x66f8 body → CodeAt p.image 0x6a14 carryCode →
+      CodeAt p.image 0x6a78 extra → Loop.Row.AfterEnter p) :
     let gap := gridGap Mid.Sign.prepareCode Mid.Sign.ownerCode (Walk.code ++ (Route.code ++ body))
     let p := parts gap (carryCode ++ extra)
-    CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a48 (carryCode ++ extra) → Loop.Row.Suffix p := by
+    CodeAt p.image 0x54bc gap → CodeAt p.image 0x6a14 (carryCode ++ extra) → Loop.Row.Suffix p := by
   have hw : (Route.code ++ body).length ≤ 328 := by rw [List.length_append,Route.length]; omega
   refine walk_runs Mid.Sign.prepare_fits Mid.Sign.owner_fits hw (by rwa [List.length_append])
     Mid.Sign.prepare_run Mid.Sign.owner_run ?_
@@ -1015,7 +1015,7 @@ def FOpenSpec (im : Image) : Prop :=
   ∀ {s : MachineState} {gd : PairedVerify.Item} {q : VT × VT} {g es},
     s.pc = 0x1c48 → Mid.DigMem s gd → PairFAt s 0x60000 gd.pos.uLog q →
     NodeAt s (w (slotA 0)) g → (∀ i < 43, NodeAt s (w (slotA (4+i))) (es.getD i 0)) →
-    ∃ t k c, k ≤ 100000 ∧ c ≤ 100000 ∧ Steps im s k c t ∧ t.pc = 0x6a48 ∧
+    ∃ t k c, k ≤ 100000 ∧ c ≤ 100000 ∧ Steps im s k c t ∧ t.pc = 0x6a14 ∧
       MemEqOutside fWrites s t ∧ FtsInMem t (PairedVerify.old gd) (openFts (PairedVerify.old gd) q g es)
 def topLayer (p : HTPos) (top : Scheme.Top) (ds : List Nat) : LayerOut :=
   let lf := p.leafAt 3
@@ -1038,16 +1038,16 @@ def pathWrites (p : HTPos) : List (Nat × Nat) :=
 def PathsSpec (im : Image) : Prop :=
   CodeAt im 0x61d4 carryCode →
   ∀ {p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s} (ds : List Nat),
-    Retained p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s → s.pc = 0x6a48 →
-    ∃ t k c, k ≤ 1000000 ∧ c ≤ 1000000 ∧ Steps im s k c t ∧ t.pc = 0x6bac ∧
+    Retained p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s → s.pc = 0x6a14 →
+    ∃ t k c, k ≤ 1000000 ∧ c ≤ 1000000 ∧ Steps im s k c t ∧ t.pc = 0x6b78 ∧
       MemEqOutside (pathWrites gd.pos) s t ∧
       ∀ l < 4, PathMem t gd.pos l (layers gd.pos top w2 w1 w0 a2 a1 a0 ds l)
 def chainWrites := [(slotA 47,slotA 133),(0x40000,0x50000),(0xf80000,0xfa0000)]
 def ChainsSpec (im : Image) : Prop :=
   ∀ {p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds},
-    Retained p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s → s.pc = 0x6bac →
+    Retained p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s → s.pc = 0x6b78 →
     WDigs s ds (htL 0) → ZeroWord ds →
-    ∃ t k c, k ≤ 1000000 ∧ c ≤ 1000000 ∧ Steps im s k c t ∧ t.pc = 0x6d1c ∧
+    ∃ t k c, k ≤ 1000000 ∧ c ≤ 1000000 ∧ Steps im s k c t ∧ t.pc = 0x6ce8 ∧
       MemEqOutside chainWrites s t ∧
       ∀ l < 4, ∀ b < htL l, NodeAt t (w (slotA (1+htChainOff l+b)))
         ((layers gd.pos top w2 w1 w0 a2 a1 a0 ds l).chains.getD b 0)
@@ -1082,8 +1082,8 @@ def FieldsSpec : Prop :=
     Encodable (mkSig r gd.pos f os) ∧ (∀ x ∈ sentNodes f os, InMerkle x) ∧
     PackMem s (mkSig r gd.pos f os) (sentNodes f os)
 def HeaderSpec (im : Image) : Prop :=
-  FieldsSpec → LeafSpec im 0x6dac →
-  ∀ {s : MachineState} {gd f os x fuel i j}, s.pc = 0x6d1c → Survive.RodataAt s →
+  FieldsSpec → LeafSpec im 0x6d78 →
+  ∀ {s : MachineState} {gd f os x fuel i j}, s.pc = 0x6ce8 → Survive.RodataAt s →
     Resume.Spill s x fuel i j gd.pos → Mid.DigMem s gd → Limits gd f os →
     FtsInMem s (PairedVerify.old gd) f → (∀ l < 4, LayerInMem s gd.pos l (os l)) →
     ∃ t k c, k ≤ 1000000 ∧ c ≤ 1000000 ∧ Steps im s k c t ∧
@@ -1311,7 +1311,7 @@ structure Closing (im : Image) : Prop where
   chains : ChainsSpec im
   header : HeaderSpec im
   carry : CodeAt im 0x61d4 carryCode
-  pack : LeafSpec im 0x6dac
+  pack : LeafSpec im 0x6d78
   bounds : OpeningBounds
   fields : FieldsSpec
 theorem digits_keep {rs : List (Nat × Nat)} {ds : List Nat} (frame : MemEqOutside rs s t)
@@ -1604,16 +1604,16 @@ theorem tail_length : b.tail.length = 217 + packCode.length := by
   omega
 theorem limit : b.tail.length = 640 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
-theorem size : b.parts.image.byteSize = 29460 :=
+theorem size : b.parts.image.byteSize = 29408 :=
   Signer.parts_size b.length b.limit
 structure Proofs : Prop where
   search : ∀ {im : Image}, CodeAt im 0x66f8 b.search → SearchSpec im
   twins : ∀ {im : Image}, CodeAt im 0x6818 b.twins → TwinsSpec im
   reread : ∀ {im : Image}, CodeAt im 0x6694 b.reread → ReadSpec im
   fOpen : ∀ {im : Image}, CodeAt im 0x1c48 b.fOpen → FOpenSpec im
-  paths : ∀ {im : Image}, CodeAt im 0x6a48 b.paths → PathsSpec im
-  chains : ∀ {im : Image}, CodeAt im 0x6bac b.chains → ChainsSpec im
-  header : ∀ {im : Image}, CodeAt im 0x6d1c b.header → HeaderSpec im
+  paths : ∀ {im : Image}, CodeAt im 0x6a14 b.paths → PathsSpec im
+  chains : ∀ {im : Image}, CodeAt im 0x6b78 b.chains → ChainsSpec im
+  header : ∀ {im : Image}, CodeAt im 0x6ce8 b.header → HeaderSpec im
   bounds : OpeningBounds
   fields : FieldsSpec
   range : OwnerRange
@@ -1622,34 +1622,34 @@ structure TailAt (im : Image) : Prop where
   carry : CodeAt im 0x61d4 carryCode
   reread : CodeAt im 0x6694 b.reread
   fOpen : CodeAt im 0x1c48 b.fOpen
-  paths : CodeAt im 0x6a48 b.paths
-  chains : CodeAt im 0x6bac b.chains
-  header : CodeAt im 0x6d1c b.header
-  pack : CodeAt im 0x6dac packCode
-theorem tail_at {im : Image} (h : CodeAt im 0x6a48 b.tail) (carry : CodeAt im 0x61d4 carryCode)
+  paths : CodeAt im 0x6a14 b.paths
+  chains : CodeAt im 0x6b78 b.chains
+  header : CodeAt im 0x6ce8 b.header
+  pack : CodeAt im 0x6d78 packCode
+theorem tail_at {im : Image} (h : CodeAt im 0x6a14 b.tail) (carry : CodeAt im 0x61d4 carryCode)
     (read : CodeAt im 0x6694 b.reread) (fo : CodeAt im 0x1c48 b.fOpen) : b.TailAt im := by
   obtain ⟨path,main⟩ := split_code h
   rw [Fold91.next,pad_length b.hp] at main
-  change CodeAt im 0x6bac b.extra at main
+  change CodeAt im 0x6b78 b.extra at main
   obtain ⟨chain,main⟩ := split_code main
   rw [Fold91.next,pad_length b.hc] at main
-  change CodeAt im 0x6d1c _ at main
+  change CodeAt im 0x6ce8 _ at main
   obtain ⟨head,pack⟩ := split_code main
   rw [Fold91.next,pad_length b.hh] at pack
   exact ⟨carry,read,fo,(split_code path).1,
     (split_code chain).1,(split_code head).1,pack⟩
-theorem close_sites (proof : b.Proofs) {im : Image} (h : CodeAt im 0x6a48 b.tail)
+theorem close_sites (proof : b.Proofs) {im : Image} (h : CodeAt im 0x6a14 b.tail)
     (carry : CodeAt im 0x61d4 carryCode) (read : CodeAt im 0x6694 b.reread)
     (fo : CodeAt im 0x1c48 b.fOpen)
     (hole : CodeAt im 0x651c ShrincsGolfCandidate.S2769.Machine.hlpMuladd)
     (varHole : CodeAt im 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar) : Closing im := by
   have l := b.tail_at h carry read fo
-  have hmul : CodeAt im (0x6dac#64 - BitVec.ofNat 64 (4 * 548))
+  have hmul : CodeAt im (0x6d78#64 - BitVec.ofNat 64 (4 * 535))
       ShrincsGolfCandidate.S2769.Machine.hlpMuladd :=
-    (by rwa [show (0x6dac#64 : Word) - BitVec.ofNat 64 (4 * 548) = 0x651c#64 from by decide])
-  have hvar : CodeAt im (0x6dac#64 - BitVec.ofNat 64 (4 * 5062))
+    (by rwa [show (0x6d78#64 : Word) - BitVec.ofNat 64 (4 * 535) = 0x651c#64 from by decide])
+  have hvar : CodeAt im (0x6d78#64 - BitVec.ofNat 64 (4 * 5049))
       ShrincsGolfCandidate.S2769.Machine.hlpEmitVar :=
-    (by rwa [show (0x6dac#64 : Word) - BitVec.ofNat 64 (4 * 5062) = 0x1e94#64 from by decide])
+    (by rwa [show (0x6d78#64 : Word) - BitVec.ofNat 64 (4 * 5049) = 0x1e94#64 from by decide])
   exact ⟨proof.reread l.reread,proof.fOpen l.fOpen,proof.paths l.paths,proof.chains l.chains,
     proof.header l.header,l.carry,pack_run l.pack hmul hvar,proof.bounds,proof.fields⟩
 structure GapAt (im : Image) : Prop where
@@ -1735,7 +1735,7 @@ theorem query_run {cr : Nat}
   exact msUF (Signer.parts_fit b.length b.limit) l.walk l.route
     (search l.search) (twins l.twins) ready hcr fix top skip
 theorem suffix (proof : b.Proofs)
-    (front : CodeAt b.parts.image 0x54bc b.gap) (tail : CodeAt b.parts.image 0x6a48 b.tail) :
+    (front : CodeAt b.parts.image 0x54bc b.gap) (tail : CodeAt b.parts.image 0x6a14 b.tail) :
     Suffix b.parts := by
   have l := b.gap_at front
   have fit : b.parts.Fits := Signer.parts_fit b.length b.limit

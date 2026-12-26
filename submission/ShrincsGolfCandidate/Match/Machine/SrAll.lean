@@ -825,6 +825,28 @@ theorem ms_core {im : Image} {entry : Word} {s : MachineState} {tree a m n : Nat
   exact Top.top_spec_tree tree (d := d3) walk shape (plan_valid 3 0) init.desc pv init.root init.row init.base
     init.packet init.radix init.word init.z6 init.z7 input (by rw [bound]; decide) done
     (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
+theorem ms_core_body {im : Image} {entry : Word} {s : MachineState} {tree a m n spMin : Nat}
+    {ends : List (List Node)} {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
+    (hc : CodeAt im entry topProgram) (walk : CodeAt im (entry+172) Packed.walkBody)
+    (back : Packed.LoopBack im (entry+172) spMin) (sp : spMin ≤ (s.getReg .x2).toNat)
+    (hp : s.pc = entry) (al : a%8 = 0) (lo : 0x60000 ≤ a) (hi : a+(book 3).length ≤ MEMORY_BYTES)
+    (reg : s.getReg .x3 = W a) (h : Survive.DataAt (book 3) a s)
+    (word : s.getReg .x12 = W tree) (e : Packed.StagedEnds d3.top s ends)
+    (shape : htShape 3 = .join m n l r)
+    (exits : Handlers im (entry+172) s tree ends m n l r done) :
+    Amt im s (searchP (htCtx 3 tree ends) (htShape 3) (htHeight 3)) (1630429+(topBudget+512))
+      fun t z _ calls => done t z ∧ calls ≤ l.hardAt+r.hardAt := by
+  obtain ⟨v,prefixRun,pv,init⟩ := top_entry hc hp al lo hi reg h word e
+  have bound : l.hardAt+r.hardAt = 111744 := by
+    have := room3.1
+    rw [shape] at this
+    exact this
+  have input := init.init
+  rw [shape] at input
+  refine Amt.steps prefixRun le_rfl le_rfl ?_
+  exact Top.top_spec_tree_body tree (d := d3) walk back shape (plan_valid 3 0) init.desc pv init.root init.row init.base
+    init.packet init.radix (by rw [init.sp]; exact sp) init.word init.z6 init.z7 input (by rw [bound]; decide) done
+    (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
 theorem top_sim {im : Image} {s : MachineState} {tree m n : Nat} {ends : List (List Node)}
     {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
     {tr : Tr} (hard : tr.hard = 111744) (shape : tr = .join m n l r)

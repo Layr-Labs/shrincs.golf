@@ -483,7 +483,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13096+4*(children.length+tail.length) := by
+    p.image.byteSize = 12436+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
@@ -494,7 +494,8 @@ theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
     exact (Link.linked (Link.conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
   have bound : dataBase p.runtime+p.runtime.data.length = 2^24 := (p.layout h).2
   refine ⟨fun i hi => (mem _ ?_).trans (inp.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.1 i hi),
-    fun i hi => (mem _ ?_).trans (inp.2.2 i hi)⟩
+    fun i hi => (mem _ ?_).trans (inp.2.2.1 i hi),
+    inp.2.2.2.keep fun a lo _ => mem a (Or.inr (by omega))⟩
   all_goals rw [bv_ofNat_toNat_of_lt (by omega)]; omega
 structure Ready (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) : Prop where
@@ -580,15 +581,17 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
       exact (fr a (by simp [frame]; omega)).trans (mem a)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
-def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
+def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(12585545+3)+SFit.lists 3)+32815
 theorem start_run (h : p.Fits) (hc : At p.image pc)
     (hs2 : CodeAt p.image 0x5144#64 BootPack.s2SlotCode)
-    (hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode)) {sub : Submission}
+    (hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode))
+    (hExt : CodeAt p.image 0x41d0#64 BootPack.f1ExtCode)
+    (hDisp : CodeAt p.image 0x4f28#64 Sr.Packed.dispCode) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
       fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13586206 := by
-  refine (p.sparseTree_spec h hs2 hlz lay image children sk msg).then_steps_var ?_
+  refine (p.sparseTree_spec h hs2 hlz hExt hDisp lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
   have bootCap : Starts.Parts.preCycles ≤ 13553391 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp

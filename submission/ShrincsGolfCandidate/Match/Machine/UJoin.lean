@@ -140,8 +140,8 @@ abbrev outPC : Word := 0x2338#64
 abbrev pickPC : Word := 0x2340#64
 abbrev twinPC : Word := 0x2374#64
 abbrev nextPC : Word := 0x2378#64
-structure Linked (im : Image) : Prop where
-  offers : PartnersAt im
+structure Linked (im : Image) (cl : Prop := Clipped.Installed im) : Prop where
+  offers : PartnersAt im cl
   walk : CodeAt im restPC walkCode
   start : CodeAt im (restPC+584) [0xba1ff1ef#32]
   stop : CodeAt im stopPC [0x00000513#32]
@@ -172,7 +172,7 @@ theorem valid (space : resume.length+batch.length = 53)
   rw [body_length]; omega
 theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length < 2^32) :
     let im := image resume batch main scan fail twin rest extra
-    (Clipped.Installed im → Linked im) ∧ CodeAt im startPC [main] ∧ CodeAt im (scanPC+112) [scan] ∧
+    (∀ {cl : Prop}, cl → Linked im cl) ∧ CodeAt im startPC [main] ∧ CodeAt im (scanPC+112) [scan] ∧
     CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧ CodeAt im nextPC rest := by
   have len := body_length fail twin rest
   obtain ⟨ho,slots,again,_,sc,_,_,code,_⟩ :=

@@ -306,9 +306,100 @@ private theorem path_step {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : H
       E.eval, BinOp.eval, ed, pair.1, pair.2, shift_width hw.1 hw.2]
     obtain ⟨lo, high⟩ := slot_product hd p hi hk
     rw [lo, high]
+private def symMemBeqP : SymMem → SymMem → Bool
+  | [], [] => true
+  | (a1, e1) :: xs, (a2, e2) :: ys => Addr.beq a1 a2 && E.beq e1 e2 && symMemBeqP xs ys
+  | _, _ => false
+private theorem symMemBeqP_eq : ∀ {xs ys : SymMem}, symMemBeqP xs ys = true → xs = ys
+  | [], [], _ => rfl
+  | (a1, e1) :: xs, (a2, e2) :: ys, h => by
+    simp only [symMemBeqP, Bool.and_eq_true] at h
+    rw [Addr.beq_eq h.1.1, E.beq_eq h.1.2, symMemBeqP_eq h.2]
+private def oblListBeqP : List Oblig → List Oblig → Bool
+  | [], [] => true
+  | x :: xs, y :: ys => Oblig.beq x y && oblListBeqP xs ys
+  | _, _ => false
+private theorem oblListBeqP_eq : ∀ {xs ys : List Oblig}, oblListBeqP xs ys = true → xs = ys
+  | [], [], _ => rfl
+  | x :: xs, y :: ys, h => by
+    simp only [oblListBeqP, Bool.and_eq_true] at h
+    rw [Oblig.beq_eq h.1, oblListBeqP_eq h.2]
+private def resEqSameRegsP (r tgt : Result) : Bool :=
+  symMemBeqP r.st.mem tgt.st.mem && oblListBeqP r.st.obl tgt.st.obl &&
+  E.beq r.pc tgt.pc && (r.stop == tgt.stop) && (r.steps == tgt.steps) && (r.cycles == tgt.cycles)
+private theorem resEqSameRegsP_eq {r tgt : Result} (hreg : r.st.regs = tgt.st.regs)
+    (h : resEqSameRegsP r tgt = true) : r = tgt := by
+  rcases r with ⟨⟨rf1, m1, o1⟩, pc1, st1, s1, c1⟩
+  rcases tgt with ⟨⟨rf2, m2, o2⟩, pc2, st2, s2, c2⟩
+  dsimp only at hreg
+  simp only [resEqSameRegsP, Bool.and_eq_true, beq_iff_eq] at h
+  subst hreg
+  rw [symMemBeqP_eq h.1.1.1.1.1, oblListBeqP_eq h.1.1.1.1.2, E.beq_eq h.1.1.1.2, h.1.1.2, h.1.2, h.2]
+private def blockCheckOne (f : Fin 4) (i : Nat) : Bool :=
+  match symRunAux {} (preCode f i) (slotPC f i) 2 (startState f i) with
+  | none => false
+  | some r1 =>
+    E.beq r1.pc (.c (mainPC f i)) &&
+    (r1.steps == pathPreLen f i) && (r1.cycles == pathPreLen f i) && r1.st.obl.isEmpty &&
+    match symRunAux {} (itemCode f i) (mainPC f i) 3 r1.st with
+    | none => false
+    | some r2 =>
+      E.beq r2.pc (.c (pathPadPC (pathPadIndex f i))) && (r2.stop == .jump) &&
+      (r2.steps == pathItemLen f i) && (r2.cycles == pathItemLen f i) && r2.st.obl.isEmpty &&
+      match symRunAux {} (pathPadCode (pathPadIndex f i)) (pathPadPC (pathPadIndex f i)) 64 r2.st with
+      | none => false
+      | some r3 =>
+        let rf := r3.st.regs
+        resEqSameRegsP r3 (pathResult (slotPC f (i+1)) (pathOff f i) (pathWidth f i)
+          ((routeDigitIndices f).getD i 0) ((routeMods f).getD i 1) rf (21 - pathPadIndex f i)) &&
+        regFilePreserved pathClob rf &&
+        E.beq (rf.get .x18) (.bin .add (.reg .x18) (.c 32#64)) &&
+        E.beq (rf.get .x5) (.c (BitVec.ofNat 64 (digitIn f (i+1)))) &&
+        E.beq (rf.get .x19) (.c (BitVec.ofNat 64 (pathOff f (i+1) - 16384))) &&
+        E.beq (rf.get .x28) (.c 16384#64) &&
+        E.beq (rf.get .x17) (.c (adj1 f)) &&
+        E.beq (rf.get .x29) (.c (adj3 f)) &&
+        E.beq (rf.get .x15) (.c (adj15 f (i+1)))
 set_option maxHeartbeats 10000000 in
+private theorem blockCheckAll :
+    ([0, 1, 2, 3] : List (Fin 4)).all (fun f => (List.range 36).all (blockCheckOne f)) = true := by
+  decide +kernel
 private theorem blocks_checked (f : Fin 4) (i : Fin 36) : BlockOK f i.val := by
-  fin_cases f <;> fin_cases i <;> exact ⟨_,_,_,_,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  have hf : f ∈ ([0, 1, 2, 3] : List (Fin 4)) := by fin_cases f <;> decide
+  have h := List.all_eq_true.mp (List.all_eq_true.mp blockCheckAll f hf) i.val (List.mem_range.mpr i.isLt)
+  unfold blockCheckOne at h
+  cases hr1 : symRunAux {} (preCode f i.val) (slotPC f i.val) 2 (startState f i.val) with
+  | none => rw [hr1] at h; cases h
+  | some r1 =>
+    rw [hr1] at h
+    simp only [Bool.and_eq_true, beq_iff_eq, List.isEmpty_iff] at h
+    obtain ⟨⟨⟨⟨hpc1, hst1⟩, hcy1⟩, hobl1⟩, h2⟩ := h
+    cases hr2 : symRunAux {} (itemCode f i.val) (mainPC f i.val) 3 r1.st with
+    | none => rw [hr2] at h2; cases h2
+    | some r2 =>
+      rw [hr2] at h2
+      simp only [Bool.and_eq_true, beq_iff_eq, List.isEmpty_iff] at h2
+      obtain ⟨⟨⟨⟨⟨hpc2, hstop2⟩, hst2⟩, hcy2⟩, hobl2⟩, h3⟩ := h2
+      cases hr3 : symRunAux {} (pathPadCode (pathPadIndex f i.val)) (pathPadPC (pathPadIndex f i.val)) 64 r2.st with
+      | none => rw [hr3] at h3; cases h3
+      | some r3 =>
+        rw [hr3] at h3
+        simp only [Bool.and_eq_true] at h3
+        rcases r1 with ⟨z, pc1, k, s1, c1⟩
+        rcases r2 with ⟨a, pc2, k2, s2, c2⟩
+        dsimp only at hpc1 hst1 hcy1 hobl1 hpc2 hstop2 hst2 hcy2 hobl2 hr2
+        rw [E.beq_eq hpc1, hst1, hcy1] at hr1
+        rw [E.beq_eq hpc2, hstop2, hst2, hcy2] at hr2
+        refine ⟨z, a, k, r3.st.regs, hr1, hobl1, hr2, hobl2, ?_,
+          h3.1.1.1.1.1.1.1.2,
+          E.beq_eq h3.1.1.1.1.1.1.2, E.beq_eq h3.1.1.1.1.1.2,
+          E.beq_eq h3.1.1.1.1.2, E.beq_eq h3.1.1.1.2,
+          E.beq_eq h3.1.1.2, E.beq_eq h3.1.2, E.beq_eq h3.2⟩
+        rw [hr3]
+        exact congrArg some (resEqSameRegsP_eq (r := r3)
+          (tgt := pathResult (slotPC f (i.val+1)) (pathOff f i.val) (pathWidth f i.val)
+            ((routeDigitIndices f).getD i.val 0) ((routeMods f).getD i.val 1) r3.st.regs (21 - pathPadIndex f i.val))
+          rfl h3.1.1.1.1.1.1.1.1)
 private theorem keep_slot {s t : MachineState} {j v m : Nat}
     (h : SlotAt s (mnodeA j) v m) (hj : j < 36)
     (keep : ∀ a : Word, a.toNat < mnodeA (j+1) → t.getMem a = s.getMem a) :

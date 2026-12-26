@@ -251,13 +251,15 @@ private abbrev copyLoopCode : List (BitVec 32) := (copyWordsCode.drop 2).take 5
 shrincs_block copyHeadBlock := symRun {} copyHeadCode 0x1000#64 2
 shrincs_block copyLoopBlock := symRun {} copyLoopCode 0x1000#64 5
 private def copyClob : List Reg := [.x5, .x6, .x10, .x11]
+-- Forward copies also permit overlap when the destination is lower: a
+-- store cannot reach any source word of the remaining suffix.
 private theorem copy_loop_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W 8) copyLoopCode) :
     ∀ (n src dst : Nat) (s : MachineState), 1 ≤ n →
       s.pc = pc + W 8 →
       s.getReg .x10 = W src → s.getReg .x11 = W dst → s.getReg .x5 = W (dst + 8 * n) →
       src % 8 = 0 → dst % 8 = 0 →
       src + 8 * n ≤ MEMORY_BYTES → dst + 8 * n ≤ MEMORY_BYTES →
-      (src + 8 * n ≤ dst ∨ dst + 8 * n ≤ src) →
+      (src + 8 * n ≤ dst ∨ dst ≤ src) →
       ∃ t, Steps im s (5 * n) (5 * n) t ∧ t.pc = pc + W 28 ∧
         RegsPreserved copyClob s t ∧
         t.getReg .x10 = W (src + 8 * n) ∧ t.getReg .x11 = W (dst + 8 * n) ∧
@@ -335,7 +337,7 @@ theorem copyWords_run {im : Image} {pc : Word} (hc : CodeAt im pc copyWordsCode)
     (h12 : s.getReg .x12 = W n) (hn : 1 ≤ n)
     (hs8 : src % 8 = 0) (hd8 : dst % 8 = 0)
     (hsz : src + 8 * n ≤ MEMORY_BYTES) (hdz : dst + 8 * n ≤ MEMORY_BYTES)
-    (hsep : src + 8 * n ≤ dst ∨ dst + 8 * n ≤ src) :
+    (hsep : src + 8 * n ≤ dst ∨ dst ≤ src) :
     ∃ t, Steps im s (3 + 5 * n) (3 + 5 * n) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved copyClob s t ∧
       t.getReg .x10 = W (src + 8 * n) ∧ t.getReg .x11 = W (dst + 8 * n) ∧
@@ -382,7 +384,65 @@ private abbrev rleStepCode : List (BitVec 32) := (poolRleCode.drop 12).take 3
 private abbrev rleOuterBr : List (BitVec 32) := (poolRleCode.drop 15).take 1
 shrincs_block rleDecBlock := symRun {} rleDecCode 0x1000#64 10
 shrincs_block rleStepBlock := symRun {} rleStepCode 0x1000#64 3
-shrincs_block rleOuterBlock := symRun {} rleOuterBr 0x1000#64 1
+-- Both pool programs use the same loads, stores, counts and inner loop.
+-- The signer can spend two jumps per run to put five decode instructions
+-- in the six spare words after fOpen. Both branches stay beside the stores.
+def poolSide := (poolRleCode.drop 1).take 5 ++ [0x5090406f#32]
+def poolBody : List (BitVec 32) := [0x00055283#32, 0xae8fb06f#32] ++
+  (poolRleCode.drop 6).take 9 ++ [0xfcc51ae3#32, 0x00008067#32]
+private structure PoolSite (im : Image) (pc start : Word) (n : Nat) : Prop where
+  load : CodeAt im start [0x00055283#32]
+  decode : ∀ s : MachineState, s.pc = start + 4 →
+    Steps im s n n (rleDecBlock.res.st.toState s (pc + W 44))
+  store : CodeAt im (pc + W 44) [0x0065a023#32]
+  step : CodeAt im (pc + W 48) rleStepCode
+  branch : ∀ s : MachineState, s.pc = pc + W 60 →
+    Steps im s 1 1 (s.setPC (if s.getReg .x10 != s.getReg .x12 then start else pc + W 64))
+  ret : CodeAt im (pc + W 64) [0x00008067#32]
+shrincs_block vfBr := symRun {} rleOuterBr 0x29b4#64 1
+shrincs_block sgBr := symRun {} [0xfcc51ae3#32] 0x6a40#64 1
+shrincs_block sgSkip := symRun {} [0xae8fb06f#32] 0x6a18#64 1
+shrincs_block sgLo := symRun {} poolSide 0x1d00#64 6
+shrincs_block sgHi := symRun {} ((poolBody.drop 2).take 5) 0x6a1c#64 5
+private theorem verifierSite {im : Image} (hc : CodeAt im 0x2978 poolRleCode) :
+    PoolSite im 0x2978 0x2978 10 := by
+  refine ⟨CodeAt.sub hc 0 1 (by decide), ?_, CodeAt.sub hc 11 1 (by decide),
+    CodeAt.sub hc 12 3 (by decide), ?_, CodeAt.sub hc 16 1 (by decide)⟩
+  · intro s hp
+    exact symRun_reloc rleDecBlock rfl (show CodeAt im 0x297c rleDecCode from
+      CodeAt.sub hc 1 10 (by decide)) s hp trivial
+  · intro s hp
+    have run := symRun_sound vfBr (show CodeAt im 0x29b4 rleOuterBr from
+      CodeAt.sub hc 15 1 (by decide)) s hp trivial
+    have eq : vfBr.res.toState s = s.setPC (if s.getReg .x10 != s.getReg .x12 then 0x2978 else 0x29b8) := by
+      apply MachineState.ext' <;> try rfl
+      · funext r; cases r <;> rfl
+    rw [eq] at run
+    exact run
+private theorem signerSite {im : Image} (hc : CodeAt im 0x6a14 poolBody)
+    (hs : CodeAt im 0x1d00 poolSide) : PoolSite im 0x6a04 0x6a14 12 := by
+  refine ⟨CodeAt.sub hc 0 1 (by decide), ?_, CodeAt.sub hc 7 1 (by decide),
+    CodeAt.sub hc 8 3 (by decide), ?_, CodeAt.sub hc 12 1 (by decide)⟩
+  · intro s hp
+    have a := symRun_sound sgSkip (show CodeAt im 0x6a18 [0xae8fb06f#32] from
+      CodeAt.sub hc 1 1 (by decide)) s hp trivial
+    have b := symRun_sound sgLo hs (sgSkip.res.toState s) rfl trivial
+    have c := symRun_sound sgHi (show CodeAt im 0x6a1c ((poolBody.drop 2).take 5) from
+      CodeAt.sub hc 2 5 (by decide)) (sgLo.res.toState (sgSkip.res.toState s)) rfl trivial
+    have eq : sgHi.res.toState (sgLo.res.toState (sgSkip.res.toState s)) =
+        rleDecBlock.res.st.toState s (0x6a04 + W 44) := by
+      apply MachineState.ext' <;> try rfl
+      funext r; cases r <;> rfl
+    rw [eq] at c
+    exact (a.trans b).trans c
+  · intro s hp
+    have run := symRun_sound sgBr (show CodeAt im 0x6a40 [0xfcc51ae3#32] from
+      CodeAt.sub hc 11 1 (by decide)) s hp trivial
+    have eq : sgBr.res.toState s = s.setPC (if s.getReg .x10 != s.getReg .x12 then 0x6a14 else 0x6a44) := by
+      apply MachineState.ext' <;> try rfl
+      · funext r; cases r <;> rfl
+    rw [eq] at run
+    exact run
 private theorem rle_word_arith (h : Nat) (hh : h < 2 ^ 16) :
     (((W h &&& 15#64) ||| ((W h &&& 240#64) <<< ((4#64 : Word).toNat % 64))) |||
       (((W h >>> ((8#64 : Word).toNat % 64)) &&& 15#64) <<< ((16#64 : Word).toNat % 64))) =
@@ -419,7 +479,7 @@ private theorem rle_word_arith (h : Nat) (hh : h < 2 ^ 16) :
     rw [nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
   rw [e1, show 65536 * ((h / 256) % 16) = ((h / 256) % 16) <<< 16 by rw [Nat.shiftLeft_eq]; ring,
     nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
-private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
+private theorem rle_inner_run {im : Image} {pc start : Word} {n : Nat} (hc : PoolSite im pc start n) :
     ∀ (cnt dst v : Nat) (s : MachineState), 1 ≤ cnt → cnt < 16 → v < 2 ^ 32 →
       s.pc = pc + W 44 →
       s.getReg .x11 = W dst → s.getReg .x6 = W v → s.getReg .x7 = W cnt →
@@ -434,13 +494,13 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
   | succ k ih =>
     intro dst v s _ hlt hv hpc h11 h6 h7 hd4 hdz
     have hfW : fetch im s = some (.base (.SW .x11 .x6 0#12)) := by
-      rw [CodeAt.fetch_at hc 11 0x0065a023#32 rfl s hpc]; rfl
+      rw [CodeAt.fetch_at hc.store 0 0x0065a023#32 rfl s (by simpa using hpc)]; rfl
     have hrW := step_sw hfW (p := dst) (v := v) (by rw [h11]; exact BitVec.add_zero _) h6 hd4 (by omega)
     let u := (s.setWord32 (W dst) (BitVec.ofNat 32 v)).setPC (s.pc + 4)
     have hupc : u.pc = pc + W 48 := by show s.pc + 4 = _; rw [hpc, BitVec.add_assoc]; rfl
     have huw : Wrote s u dst [v] :=
       (Wrote.one s hd4 (by omega) hv).congr (fun _ => MachineState.getMem_setPC)
-    have hcS : CodeAt im (pc + W 48) rleStepCode := CodeAt.sub hc 12 3 (by decide)
+    have hcS : CodeAt im (pc + W 48) rleStepCode := hc.step
     let p2 := rleStepBlock.res.pc.eval u + ((pc + W 48) - 0x1000#64)
     let v1 := rleStepBlock.res.st.toState u p2
     have hrS : Steps im u 3 3 v1 := symRun_reloc rleStepBlock rfl hcS u hupc trivial
@@ -480,17 +540,17 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
       have ha := (huw.congr hv1_mem).append (by simpa only [List.length_singleton, Nat.mul_one] using htw)
         hd4 (by simp only [List.length_singleton, List.length_replicate]; omega)
       simpa [List.replicate_succ] using ha
-private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
+private theorem rle_outer_run {im : Image} {pc start : Word} {n : Nat} (hc : PoolSite im pc start n) :
     ∀ (hs : List Nat) (src dst : Nat) (s : MachineState), 1 ≤ hs.length →
       (∀ h ∈ hs, 1 ≤ rleCnt h ∧ h < 2 ^ 16) →
-      s.pc = pc → s.getReg .x10 = W src → s.getReg .x11 = W dst →
+      s.pc = start → s.getReg .x10 = W src → s.getReg .x11 = W dst →
       s.getReg .x12 = W (src + 2 * hs.length) →
       src % 2 = 0 → src + 2 * hs.length ≤ MEMORY_BYTES →
       dst % 4 = 0 → dst + 4 * (rleExpand hs).length ≤ MEMORY_BYTES →
       dst + 4 * (rleExpand hs).length ≤ src - src % 4 →
       (∀ i < hs.length, (s.getHalfword (W (src + 2 * i))).toNat = hs.getD i 0) →
-      ∃ t, Steps im s (12 * hs.length + 4 * (rleExpand hs).length)
-          (12 * hs.length + 4 * (rleExpand hs).length) t ∧
+      ∃ t, Steps im s ((n + 2) * hs.length + 4 * (rleExpand hs).length)
+          ((n + 2) * hs.length + 4 * (rleExpand hs).length) t ∧
         t.pc = pc + W 64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s t ∧
         Wrote s t dst (rleExpand hs) := by
   have hm := mem24
@@ -504,10 +564,10 @@ private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
     have hw_lt : rleWord h < 2 ^ 32 := by
       unfold rleWord; omega
     have hfL : fetch im s = some (.base (.LHU .x5 .x10 0#12)) := by
-      rw [CodeAt.fetch_at hc 0 0x00055283#32 rfl s (by simpa using hpc)]; rfl
+      rw [CodeAt.fetch_at hc.load 0 0x00055283#32 rfl s (by simpa using hpc)]; rfl
     have hrL := step_lhu hfL (a := src) (by rw [h10]; exact BitVec.add_zero _) hs2 (by omega)
     let u1 := (s.setReg .x5 ((s.getHalfword (W src)).zeroExtend 64)).setPC (s.pc + 4)
-    have hu1_pc : u1.pc = pc + W 4 := by show s.pc + 4 = _; rw [hpc]; rfl
+    have hu1_pc : u1.pc = start + 4 := by show s.pc + 4 = _; rw [hpc]
     have hu1_x5 : u1.getReg .x5 = W h := by
       have hr0 := hread 0 (by simp)
       rw [Nat.mul_zero, Nat.add_zero, List.getD_cons_zero] at hr0
@@ -519,13 +579,10 @@ private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
       show (s.setReg .x5 _).getReg r = s.getReg r
       exact MachineState.getReg_setReg_ne _ _ _ _ (by intro e; exact hr (by simp [e]))
     have hu1_mem : ∀ q, u1.getMem q = s.getMem q := fun _ => rfl
-    have hcD : CodeAt im (pc + W 4) rleDecCode := CodeAt.sub hc 1 10 (by decide)
-    let pD := rleDecBlock.res.pc.eval u1 + ((pc + W 4) - 0x1000#64)
+    let pD := pc + W 44
     let u2 := rleDecBlock.res.st.toState u1 pD
-    have hrD : Steps im u1 10 10 u2 := symRun_reloc rleDecBlock rfl hcD u1 hu1_pc trivial
-    have hu2_pc : u2.pc = pc + W 44 := by
-      dsimp only [u2, SymState.toState_pc, pD, rleDecBlock.res, E.eval]
-      simpa only [show 4 * (1 + 10) = 44 from rfl] using rel_pc pc 1 10
+    have hrD : Steps im u1 n n u2 := hc.decode u1 hu1_pc
+    have hu2_pc : u2.pc = pc + W 44 := rfl
     have hu2_mem : ∀ q, u2.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u1 pD q).trans (hu1_mem q)
     have hu2_pres : RegsPreserved [.x5, .x6, .x7, .x10, .x28] s u2 :=
       hu1_pres.trans (SymState.regsPreserved rfl u1 pD) (fun _ h => by simp at h ⊢; exact Or.inl h) (fun _ h => h)
@@ -550,13 +607,10 @@ private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
     obtain ⟨u3, hrI, hu3_pc, hu3_pres, hu3_11, hu3_w⟩ :=
       rle_inner_run hc (rleCnt h) dst (rleWord h) u2 hcnt1 hcnt_lt hw_lt hu2_pc
         ((hu2_pres .x11 (by decide)).trans h11) hu2_6 hu2_7 hd4 (by omega)
-    have hcB : CodeAt im (pc + W 60) rleOuterBr := CodeAt.sub hc 15 1 (by decide)
-    let pB := rleOuterBlock.res.pc.eval u3 + ((pc + W 60) - 0x1000#64)
-    let u4 := rleOuterBlock.res.st.toState u3 pB
-    have hrB : Steps im u3 1 1 u4 := symRun_reloc rleOuterBlock rfl hcB u3 hu3_pc trivial
-    have hu4_mem : ∀ q, u4.getMem q = u3.getMem q := SymState.memEq_of_nil rfl u3 pB
-    have hu4_reg : ∀ r, u4.getReg r = u3.getReg r := fun r =>
-      SymState.regsPreserved (clob := []) rfl u3 pB r (by simp)
+    let u4 := u3.setPC (if u3.getReg .x10 != u3.getReg .x12 then start else pc + W 64)
+    have hrB : Steps im u3 1 1 u4 := hc.branch u3 hu3_pc
+    have hu4_mem : ∀ q, u4.getMem q = u3.getMem q := fun _ => rfl
+    have hu4_reg : ∀ r, u4.getReg r = u3.getReg r := fun _ => rfl
     have hu3_10 : u3.getReg .x10 = W (src + 2) := (hu3_pres .x10 (by decide)).trans hu2_10
     have hu3_12 : u3.getReg .x12 = W (src + 2 * (rest.length + 1)) :=
       (hu3_pres .x12 (by decide)).trans ((hu2_pres .x12 (by decide)).trans h12)
@@ -567,16 +621,13 @@ private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
     have hu4_pres : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s u4 :=
       ((hu2_pres.mono (by decide)).trans (hu3_pres.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (fun r _ => hu4_reg r) (fun _ h => h) (fun _ h => h)
-    have hu4_pc : u4.pc = if rest = [] then pc + W 64 else pc := by
-      dsimp only [u4, SymState.toState_pc, pB]
-      simp only [rleOuterBlock.res, E.eval, BinOp.eval, CmpOp.eval, hu3_10, hu3_12]
-      rw [W_bne_iff (by omega) (by simp only [List.length_cons] at hsz; omega)]
+    have hu4_pc : u4.pc = if rest = [] then pc + W 64 else start := by
+      dsimp only [u4]
+      rw [hu3_10, hu3_12, W_bne_iff (by omega) (by simp only [List.length_cons] at hsz; omega)]
       by_cases hnil : rest = []
-      · rw [decide_eq_false (by subst hnil; simp), if_neg (by decide), if_pos hnil]
-        simpa only [show 4 * (15 + 1) = 64 from rfl] using rel_pc pc 15 1
+      · rw [decide_eq_false (by subst hnil; simp), if_neg (by decide), if_pos hnil]; rfl
       · have hpos : 0 < rest.length := List.length_pos_iff.mpr hnil
-        rw [decide_eq_true (by omega), if_pos rfl, if_neg hnil]
-        simpa only [show 4 * (15 - 15) = 0 from rfl, BitVec.add_zero] using rel_pc_back pc 15 15 (by decide) (by decide)
+        rw [decide_eq_true (by omega), if_pos rfl, if_neg hnil]; rfl
     cases rest with
     | nil =>
       rw [if_pos rfl] at hu4_pc
@@ -605,21 +656,21 @@ private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
           (by rw [hlen_cons] at hsep; have h4 : src - src % 4 ≤ src + 2 - (src + 2) % 4 := (by omega); omega)
           hread'
       refine ⟨t, Steps.of_eq ((((hrL.trans hrD).trans hrI).trans hrB).trans hrt)
-        (by simp only [List.length_cons, hlen_cons]; omega)
-        (by simp only [List.length_cons, hlen_cons]; omega),
+        (by simp only [List.length_cons, hlen_cons, Nat.mul_succ]; omega)
+        (by simp only [List.length_cons, hlen_cons, Nat.mul_succ]; omega),
         htpc, hu4_pres.trans htpres (fun _ h => h) (fun _ h => h), ?_⟩
       rw [hexp_cons]
       exact hu4_w.append (by simpa only [List.length_replicate] using htw) hd4
         (by rw [List.length_replicate]; omega)
-abbrev poolRleSteps : Nat := 12 * 89 + 4 * 512 + 1
-theorem poolRle_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode)
-    {src dst : Nat} {s : MachineState} (hp : s.pc = pc)
+abbrev poolRleSteps (n : Nat) : Nat := (n + 2) * 89 + 4 * 512 + 1
+private theorem poolRle_run {im : Image} {pc start : Word} {n : Nat} (hc : PoolSite im pc start n)
+    {src dst : Nat} {s : MachineState} (hp : s.pc = start)
     (h10 : s.getReg .x10 = W src) (h11 : s.getReg .x11 = W dst)
     (h12 : s.getReg .x12 = W (src + 178))
     (hs2 : src % 2 = 0) (hd8 : dst % 8 = 0)
     (hsep : dst + 2048 ≤ src - src % 4 ∧ src + 178 ≤ MEMORY_BYTES)
     (hread : ∀ i < poolRleHws.length, (s.getHalfword (W (src + 2 * i))).toNat = poolRleHws.getD i 0) :
-    ∃ t, Steps im s poolRleSteps poolRleSteps t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, Steps im s (poolRleSteps n) (poolRleSteps n) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s t ∧
       DataAt PairedDisk.dataBytes dst t ∧ MemEqOutside [(dst, dst + 2048)] s t := by
   have hlen : poolRleHws.length = 89 := rfl
@@ -628,7 +679,7 @@ theorem poolRle_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode)
       (by rw [hlen]; exact h12) hs2 (by rw [hlen]; exact hsep.2) (by omega)
       (by rw [rleExpand_len]; omega) (by rw [rleExpand_len]; exact hsep.1) hread
   have hfJ : fetch im u = some (.base (.JALR .x0 .x1 0#12)) := by
-    rw [CodeAt.fetch_at hc 16 0x00008067#32 rfl u hupc]; rfl
+    rw [CodeAt.fetch_at hc.ret 0 0x00008067#32 rfl u (by simpa using hupc)]; rfl
   have hrJ := step_jalr0 hfJ
   have hu1 : u.getReg .x1 = s.getReg .x1 := hupres .x1 (by decide)
   refine ⟨u.setPC (u.getReg .x1 &&& ~~~1#64),
@@ -3457,13 +3508,11 @@ private theorem fold_even_data {s t : MachineState}
     have ha : alignToDword (W 0xff4a3c) = W 0xff4a38 := by decide
     change (extractWord32 (s.getMem (alignToDword (W 0xff4a3c))) _).toNat = 0
     rw [ha, hz]; rfl
-private abbrev vfEntryCode : List (BitVec 32) := [0x0d9010ef#32]
 private abbrev fg0Code : List (BitVec 32) := vfFoldGlueCode.take 7
 private abbrev fg1Code : List (BitVec 32) := (vfFoldGlueCode.drop 8).take 2
 private abbrev vm0Code : List (BitVec 32) := vfMainCode.take 5
 private abbrev vm1Code : List (BitVec 32) := (vfMainCode.drop 6).take 3
 private abbrev vm2Code : List (BitVec 32) := (vfMainCode.drop 10).take 4
-shrincs_block vfEntryBlk := symRun {} vfEntryCode 0x1000#64 1
 shrincs_block fg0Blk     := symRun {} fg0Code     0x28d8#64 7
 shrincs_block fg1Blk     := symRun {} fg1Code     0x28f8#64 2
 shrincs_block vm0Blk     := symRun {} vm0Code     0x34d4#64 5
@@ -3471,15 +3520,14 @@ shrincs_block vm1Blk     := symRun {} vm1Code     0x34ec#64 3
 shrincs_block vm2Blk     := symRun {} vm2Code     0x34fc#64 4
 shrincs_block vfExitBlk  := symRun {} vfExitCode  0x2b70#64 4
 theorem verifyBoot_core {im : Image}
-    (hcE : CodeAt im 0x1000#64 vfEntryCode)
     (hcH : CodeAt im 0x28d8#64 vfHandoffCode)
     (hcX : CodeAt im 0x34d4#64 vfBootExtCode)
     (hcV1 : CodeAt im 0x30c8#64 (RankBoot.sgCode ++ [0x8d5ff06f#32]))
     (hcV2 : CodeAt im 0x2b50#64 (copyWordsCode ++ vfExitCode))
-    {s : MachineState} (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = W 0xfff9f0)
+    {s : MachineState} (hpc : s.pc = 0x28d8#64) (hsp : s.getReg .x2 = W 0xfff9f0)
     (hdisk : DataAt vfDiskPacked 0xfff9f0 s)
-    (hzero : ∀ a : Word, 0xfe9cc0 ≤ a.toNat → a.toNat < 0xfff9f0 → s.getMem a = 0#64) :
-    ∃ t, Steps im s 98094 103224 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
+    (hzero : ∀ a : Word, 0xfe9cc0 ≤ a.toNat → a.toNat < 0xff6000 → s.getMem a = 0#64) :
+    ∃ t, Steps im s 98093 103223 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = W STACK_TOP ∧
       DataAt verifyData 0xff3c90 t ∧ DataAt PairedDisk.pool 0xfe9cc0 t ∧
       MemEqOutside [(0xfe9cc0, 0x1000000)] s t := by
@@ -3496,11 +3544,10 @@ theorem verifyBoot_core {im : Image}
   have hcRKJ : CodeAt im 0x329c#64 [0x8d5ff06f#32] := code_slice hcV1 117 1 (by decide) (by decide) (by decide)
   have hcCopy : CodeAt im 0x2b50#64 copyWordsCode := code_slice hcV2 0 8 (by decide) (by decide) (by decide)
   have hcEX : CodeAt im 0x2b70#64 vfExitCode := code_slice hcV2 8 4 (by decide) (by decide) (by decide)
-  have hrE := symRun_sound vfEntryBlk hcE s hpc trivial
-  let u0 := vfEntryBlk.res.toState s
-  have hu0_m : ∀ q, u0.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
+  let u0 := s
+  have hu0_m : ∀ q, u0.getMem q = s.getMem q := fun _ => rfl
   have hu0_2 : u0.getReg .x2 = W 0xfff9f0 := hsp
-  have hrFG0 := symRun_sound fg0Blk (code_slice hcFG 0 7 (by decide) (by decide) (by decide)) u0 rfl trivial
+  have hrFG0 := symRun_sound fg0Blk (code_slice hcFG 0 7 (by decide) (by decide) (by decide)) u0 hpc trivial
   let u1 := fg0Blk.res.toState u0
   have hu1_m : ∀ q, u1.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u0 _ q).trans (hu0_m q)
   have hu1_2 : u1.getReg .x2 = W 0xfffa40 := by
@@ -3632,7 +3679,7 @@ theorem verifyBoot_core {im : Image}
     change sM2.getReg .x10 + 214#64 = W (16775780 + 178)
     rw [hsM2_10]; decide
   obtain ⟨sM3, hrM3, hsM3_pc, _, hsM3_data, hsM3_m⟩ :=
-    poolRle_run hcPR (src := 0xfffa64) (dst := 0xfe9cc0) (s := vM2)
+    poolRle_run (verifierSite hcPR) (src := 0xfffa64) (dst := 0xfe9cc0) (s := vM2)
       (jal_pc_eq 0x350c#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hm2_10)
       (by rw [jal_getReg_ne (by decide)]; rfl)
@@ -3731,8 +3778,8 @@ theorem verifyBoot_core {im : Image}
     exact joinData (joinData hf htb (by rw [DpBoot.folds_len]) (by rw [DpBoot.folds_len]))
       hft (by rw [List.length_append, DpBoot.folds_len, DpBoot.table_bytes])
       (by rw [List.length_append, DpBoot.folds_len, DpBoot.table_bytes])
-  have hsteps : Steps im s 98094 103224 t := by
-    have hchain := hrE |>.trans hrFG0 |>.trans hjF1 |>.trans hrF1 |>.trans hrFG1 |>.trans hjF2 |>.trans hrF2
+  have hsteps : Steps im s 98093 103223 t := by
+    have hchain := hrFG0 |>.trans hjF1 |>.trans hrF1 |>.trans hrFG1 |>.trans hjF2 |>.trans hrF2
       |>.trans hjFJ |>.trans hrM0 |>.trans hjM0 |>.trans hrM1 |>.trans hrM1a |>.trans hjM1 |>.trans hrM2
       |>.trans hrM2a |>.trans hjM2 |>.trans hrM3 |>.trans hjM3 |>.trans hrM4 |>.trans hjM4 |>.trans hrR |>.trans hjRJ |>.trans hrEX
     exact Steps.of_eq hchain
@@ -3740,10 +3787,12 @@ theorem verifyBoot_core {im : Image}
       (by unfold FoldGen.tabCycles; decide)
   exact ⟨t, hsteps, rfl, rfl, rfl, ht_ro, ht_pool, ht_m_s⟩
 def signBootEntry : BitVec 32 := 0x3680406f#32
+-- Only [0xff5000, 0xff6195) needs materializing. The remaining 426 bytes
+-- of the 4927-byte permutation are already zero in the initial memory.
 -- The first LZ pass targets scratch. The second expands forward from the
 -- top of memory, after the row/column permutation has restored the books.
 def signLzGlue1Code : List (BitVec 32) := [
-  0x00fff537#32, 0x73050513#32, 0x00ff55b7#32, 0x00058593#32, 0x00ff6637#32, 0x33f60613#32, 0x00c0016f#32, 0xbc0ff06f#32]
+  0x00fff537#32, 0x74050513#32, 0x00ff55b7#32, 0x00058593#32, 0x00ff6637#32, 0x19560613#32, 0x00c0016f#32, 0xbc0ff06f#32]
 def signLzGlue2Code : List (BitVec 32) := [
   0xbdb60513#32, 0x9f060593#32, 0x2500016f#32, 0xc9cfc06f#32]
 def signFoldGlue1Code : List (BitVec 32) := [
@@ -3752,7 +3801,7 @@ def signFoldGlue2Code : List (BitVec 32) := [
   0x03500613#32, 0x00600693#32, 0xdb1f90ef#32, 0x985fd06f#32]
 def signMainCode : List (BitVec 32) := [
   0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x3c0020ef#32, 0x00ff25b7#32, 0x56858593#32,
-  0x00600613#32, 0x3b0020ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x081020ef#32,
+  0x00600613#32, 0x3b0020ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x095010ef#32,
   0x55c020ef#32]
 def signExitCode : List (BitVec 32) := [
   0x00fea137#32, 0xcc010113#32, 0xaa0fc06f#32]
@@ -3760,22 +3809,19 @@ def s2SlotCode : List (BitVec 32) :=
   signMainCode ++ RankBoot.sgCode ++ signExitCode ++ signLzGlue1Code ++ [0x00000013#32]
 theorem s2SlotCode_len : s2SlotCode.length = 146 := by
   simp only [s2SlotCode, List.length_append, RankBoot.sgCode_len]; rfl
-def signBootExtCode : List (BitVec 32) :=
-  poolRleCode
-theorem signBootExtCode_len : signBootExtCode.length = 17 := rfl
-def signDiskNat : Nat := 0x2d006022110c092a0358252700502524004825210040251e0038251b0030251800282557212023120018250f0010250c0008250900282104689205000821044093d5cf91043092ffffc8d0b11788150705509a32c30e6503f92406150000fa0eec0efa01090540977ff5a2cba9ee830605389601009c2de001c9889be421cc38426bc456c06c0000a0746084304fbb4d0189825df491179b22986f507903d5589cd763010100ad1c00e0259c00f02601009c2b40010100c501000100b5130001009e2aff6e028021c7709500288002ce8898131000ff81b8d23818d8b39fdef400009be01d11e644b94bacf7fd0e40071d9b22a46f4c3503af2cddb70180258e00a0252b0098259f209029d38091d2d8960a35ffb3b0041821c1779525e001602bffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d1a1b225cadf9a0033825c23795b7e001d3a995c5e795d03492c4309bd3499ed3389309e01600050fe05c070c8f0429202210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17cf3894d2d09320c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728187621104924104804924912494410080080091049489251249001100120028924a6891f149224a241448052100a68926244b49a22522494c904c4400b440689551c062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a249249120b052222d249249249a492249b690a052324924db6d249249b370a4924936e3692124904920028900a364929d6892e221ecb61920808080604010206082306010302090507060501020209030607070203001100110c09020304090006081fd0a891042517ffff3fd77f05d1329a18710860275117720760364126421663065045413542254315640550544144421f34432444146504606341534243433344235513760370725162425243424432451f226612a081717152615351544155316621a180827073606450654066308008601f17610760266116620660356125621563056044613462246314640460536143621f33632364136503606261526242633264227512860260716161625163416431651f219611808051705260435044405530762026381448e63803470f66000500031e122247492559e74902580f77000500040dd03a94bbf3fba89cca254052ae35c56ae50dd062947ed0000000031807088009d098947c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e11f17cea1b51f2d1b49602e090000000000015d018f018f018f1937b2368029552011270b6fa0193403000f959c400009c8a209bf9709b79638649c324e192706192408fa99c020e010f008780609919508f994018f018f018f19491000097c940bc6dd092808265d250d499e21000125220201662c75010101260200010a24092808210a22a000781003182b010009959903b39b3400bd280153ff5e4000b0b0031724192f0120afaeaeae030121ad009a4004020404100447213828a86828e06020a09b09ec2501020302099193c7b737f7b777f7b73733094d3c0121200009a9960127c000010091ff2460000f21a000010125097291018d5d231920daa89e99948f05192302319cb4a79d98938e89847c080707910a240927020008211e221b144305000002021a16161e2866195100d2afd7234b69b5ca8619012e940c0b0b12215a9a00db0009bee63278dc2d4b251201200a240926088895012010000880927878707040b0b000e060704000880d0123408040000048486868a8181848e850b008d8007813012450b0010163018f19370995c319321d225000192e0110102040040120e920016c0928082609f996192c8b281300342cb00009549b023112020925033e22020824047bae0cd504192cec00192628e201662cef000995950d26c9020a21d0d848020924c848f8b003082248f08820b0880505789806229419217cfa48ef3a140504d09809a4921060083f4979ec46e809df0a04d0b4018f018f018f0742980121a29f0109230121a09e01082201219f0001219e0d0d0218340d0e0165353d8878706c0c050923aaa29e9cec040822bbb7b5b4dc8c05004097091934404e01182a3c200a271f004c3ac000194480402010080402010a080142018f018f0440da1828472b0300101020203040506070800b332b9c9b9a8d0309249494938b0308230120918901028e9338004e002704182f1300c000f0007806ad3014e26ca43cc6050924922e5c7d030823d1950452ddab0000313109012732001929e211110201281202012528c9dad002092808260121d050300003192d8328192b0448010a2754000268f70124da000121d9d80101f29ab4b4010121b3000121b2b1b1b0b004a445d2d2bfb8afac10d0906c2cecec0c192705000909ebeadbdbebab6b35b575f5ef0ff52101020410104005025daca0a020e0200403bd981d27012213276000100208258000015f02a99ce639989896968e8b8884827f7a0a192ab0ababa8a89c9c97928e88837b70700ea525020600af75040a24092700000820015a97592aae3435fe89c93b08a20a192313275b9d114300382d24816a8d34016f328db7b7135a21090b12245a9c091200c7340a0a24092720000821013d92b0403850c0e0a0c04010090121408001192360104058102000b8070722509001012150d0b00000c0d868e8e0f04068d800980f01484c690800013f44492d360400013918342480011b2d012101201020360404215a000175001400020928082d1100012b1929012a000f013328adc9010a2309266720082503040d253d041828051c010128009b010e2702030c25750401270033540305123f75070924051593de03082203061d145e1d571f05050d0d8c7979a0da22dd5c01141d241922c00303090951474775d942decd7f340e012600102002
+def signDiskNat : Nat := 0x2d006022110c092a0358252700502524004825210040251e0038251b0030251800282557212023120018250f0010250c0008250900282104689205000821044093d5cf91043092ffffc8d0b11788150705509a32c30e6503f92406150000fa0eec0efa01090540977ff5a2cba9ee830605389601009c2de001c9889be421cc38426bc456c06c0000a0746084304fbb4d0189825df491179b22986f507903d5589cd763010100ad1c00e0259c00f02601009c2b40010100c501000100b5130001009e2aff6e028021c7709500288002ce8898131000ff81b8d23818d8b39fdef400009be01d11e644b94bacf7fd0e40071d9b22a46f4c3503af2cddb70180258e00a0252b0098259f209029d38091d2d8960a35ffb3b0041821c1779525e001602bffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d1a1b225cadf9a0033825c23795b7e001d3a995c5e795d03492c4309bd3499ed3389309e01600050fe05c070c8f0429202210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17cf3894d2d09320c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728187621104924104804924912494410080080091049489251249001100120028924a6891f149224a241448052100a68926244b49a22522494c904c4400b440689551c062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a249249120b052222d249249249a492249b690a052324924db6d249249b370a4924936e3692124904920028900a364929d6892e221ecb61920808080604010206082306010302090507060501020209030607070203001100110c09020304090006081fd0a891042517ffff3fd77f05d1329a18710860275117720760364126421663065045413542254315640550544144421f34432444146504606341534243433344235513760370725162425243424432451f226612a081717152615351544155316621a180827073606450654066308008601f17610760266116620660356125621563056044613462246314640460536143621f33632364136503606261526242633264227512860260716161625163416431651f219611808051705260435044405530762026381448e63803470f66000500031e122247492559e74902580f77000500040dd03a94bbf3fba89cca254052ae35c56ae50dd062947ed0000000031807088009d098947c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e11f17cea1b51f2d1b49602e0900192909919d09c8a2112c0faf9f19280300010203349c09c8a109bf9709b79638649c324e192706192408fa99c020e010f008780609919508f9a6018f018f018e19381000097ca10bc6d7112708260101017f2d21000125220201662c7501010126097c940a21092708210ad89300781002182b010009959903b39b3400bd28018f065d9300b0b0021726192d0120afaeaeae030121ad009a4004020404100447213828a86828e06020a09b0905f396020301099193c7b737f7b777f7b73733094d3c01212b2209a993012705ee910121ff226000097b9200000126a02001018f5d211920daa89e99948f051928023197b4a79d98938e89847c08097c950a200927020008231e201b144305000002021a16161e2866195100d2afd7234b69b5ca8619012e940c0b0b12215a9a00db0009bee63278dc2d4b251207220a240927088892012010000880927878707040b0b000e060704000880d0123408040000048486868a8181848e850b008d8007813012450b001018f017819380995bb19241d22500004f69f04f791400004214800017211280826020501072b9d04d099342bb00009549b023112020925033e22020824047bae0cd504192cec00192628e201662cef000995950d26c9020a21d0d848020924c848f8b003082248f08820b0889806322806229319217cfa48ef3a14da06192709a4921060083f4979ec46e809df540b018f018f018f0158bc11000121a29f0109230121a09e01082201219f0001219e0d0d0218340d0e0165353d8878706c0c050923aaa29e9cec040822bbb7b5b4dc8c05004097091934404e01182a3c200a271f004c3ac000194480402010080402010a08018f018f018c0440911827472b0300101020203040506070800b332b9c9b9a8d0309249494938b0308230120918901028e9338004e002704182f1300c000f00078060484a1e26ca43cc6040924922e5c7d030823d1950452ddab0000313109012732001929e211110201281202012528c9dad002092b08230121d0503000031936da00192b0448010a2754000268f70124da000121d9d898021929b4b4010121b3000121b2b1b1b0b004a445d2d2bfb8afac10d0906c2cecec0c192705000909ebeadbdbebab6b35b575f5ef0f010892020410104004054d3ba0a020e0200403bd981d27012213276000100208258000016b02a99ae62f989896968e8b8884827f7a0a192ab0ababa8a89c9c97928e88837b70700e0291960600af75030a24092707200820015a96592aae3435fe89c93b08a20a192313275b9d114300382d24816a8d34016f328db7b7135a21090b12245a9c091200c7340a0a24092720000821013d92b0403850c0e0a0c04010090121408001192360104058102000b8070722509001012150d0b00000c0d868e8e0f04068d800980f018f4c220800b36901002d3604004e4818252480011b2d012101201020360404215a00013fe6140001092e08271100cb35ad00b32b0f003328adc9010a2309266720082503040d253d041828051c0172299b000e2702030c257504582833540305123f75060924051593de03082203061d145e1d571f05050d0d8c7979a0da22dd5c01141d241922c00303090951474775d942decd7f340e0b27102001
 def vfDiskNat : Nat := 0x2d00000300110c092a000003000608082700000300060808240000030006080821000003000608081e000003000608081b000003000608081800000300060808150000030006080812000003000608080f000003000608080c00000300060808090000030006080805000004050706060100000408080604ffffc8d0b11788150000000000017ed00000000332c30e6500000000000106150000fa0eec0efa010000000000147c6f007ff5a2cba9ee830000003ffff9398d2aff6eb000ff7b200000000000002de000000000000001380000000000ff6eb0cc38426bc456c06c0000a0746084304fbb4d0189825df49100000001986f50790000000000000000000000000000d763000000000000018e000000000000002b0000000000000016000000000000001c000000000000019c000000000000000935ffb3b000ffc1880000000000002b4000000000000002000000000000ffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d000000015cadf9a00000000000000001000000000000b7e000000000000001bb000000000000003600000000000000150000000000000013000000000000020000000000000000092aff6eb000ff7b20000000000000288000000000000003c00000131000ff81b8d23818d8b39fdef400009be01d11e644b94bacf7fd0e400700000001a46f4c350000000000000002000000000000ddb7000000000000018e000000000000002b0000000000000016000000000000000900000000000003e0000000000000000a35ffb3b000ffc18800000000000025e000000000000002000000000000ffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d000000015cadf9a0000000000000000c000000000000b7e000000000000001bb000000000000003600000000000000150000000000000000000000000000020000000000000000090000000009e01600050fe05c13cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f00000000000000000000007018710860275117720760364126421663065045413542254315640550544144423443244414650460634153424343334423551376037072516242524342443245226612a081717152615351544155316621a1808270736064506540663080086017610760266116620660356125621563056044613462246314640460536143623363236413650360626152624263326422751286026071616162516341643165219611808051705260435044405530762026381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
-def signDisk : List Byte := Lz.natBytes 2256 signDiskNat
-abbrev signDiskBase : Nat := 0xfff730
-theorem signDisk_len : signDisk.length = 2256 := Lz.natBytes_length _ _
-theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 2256) := by decide +kernel
+def signDisk : List Byte := Lz.natBytes 2240 signDiskNat
+abbrev signDiskBase : Nat := 0xfff740
+theorem signDisk_len : signDisk.length = 2240 := Lz.natBytes_length _ _
+theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 2240) := by decide +kernel
 def signPreNat : Nat := 0x113d1f000000000013e2da00000000000f7534000000000014c95400000000000002000000000000000000000000000000000000000000000000480000000000a2880000000000009c6cd00000000000000000000000000000000300000000000001000000000000000000000000000000001000000000000000c80000000000a2780000000000009ba4d00000000000000001000000000000000500000000000000800000000000000000000000000000001000000000000002d00000000000a2700000000000009a3cd00000000000000001000000000000001200000000000000400000000000000000000000000000001000000000000031d80000000000a26c0000000000008dc6d00000000000000001000000000000013f000000000000002000000000000000a00000000000001b00000000000000124800000000009f0c0000000000008b7dd000000000000001b0000000000000007500000000000000100000000000000000000000000000020000000000000022b000000000009eec0000000000008952d0000000000000002000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f00000000000001000000000000000000000000000000000000000000000000480000000000a0aa0000000000009492d00000000000000000000000000000000300000000000000800000000000000000000000000000001000000000000000c80000000000a0a2000000000000942ed00000000000000001000000000000000500000000000000400000000000000000000000000000001000000000000003480000000000a09e000000000000935cd0000000000000000100000000000000150000000000000020000000000000000000000000000000100000000000003ef80000000000a09c0000000000008b7dd000000000000000010000000000000193000000000000001000000000000000a00000000000001b0000000000000022b000000000009eec0000000000008952d000000000000001b000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000008000000000000000000000000000000000000000000000004800000000009fbb00000000000091d1d00000000000000000000000000000000300000000000000400000000000000000000000000000001000000000000000f000000000009fb70000000000009195d000000000000000010000000000000006000000000000002000000000000000000000000000000010000000000000048800000000009fb50000000000009104d00000000000000001000000000000001d0000000000000010000000000000000000000000000000100000000000007b2000000000009fb40000000000008952d000000000000000010000000000000314000000000000000800000000000000a00000000000001b00000000000000aeb000000000009edc00000000000083dd5000000000000001b0000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000013800000000000000480000000000000078000000000000000000000000000d4000000000000000310000dad2a0009859c00000000000000005000000000000006400000000000000480000000000000078000000000000000000000000000d97c0000000000138310000dad2a000982ae00000000000000005000000000000009c0000000000000000000000200000027000000000000000000000000000000000000000000000320000dabf200096aea0000000010000000d0000000000000032000000000000000000000020000002700000000000000000000000000000000000000000104e320000dab8e0009634c0000000010000000d000000000000004e00000000000000000000002000001a4000000000000000000000000000000000000000001000320000daaf20008e3540000000010000008c0000000000000019000000000000000000000020000016b000000000000000000000000000000000000000002027320000daac00008bfe1000000001000000790000000000000027000000000000000000000400000016b000000000000000000000000000000000000000002000320000da1000008889400000002000000079000000000000002000000000000000000000020000001e0000000000000000000000000000000000000000003000320000d9d0000084c94000000010000000a00000000000000010000000000000000000000400000028e000000000000000000000000000000000000000004000320000d9900000823b4000000020000000da00000000000000080000000000000000000004800000666000000000000000100000000000000000000000005000320000d96c00007f0840000000240000022200000000000000040000000000000000000010000001197000000000000000000000000000000000000000006000320000d92c00007aa28000000080000005dd00000000000000020000000000000000000020000005514000000000000000000000000000000000000000007000320000d8ec00007000000000010000001c5c0000000000000001000000000000000000400000000000000000000000000000000000000000000000000000000002040098ec00007000000008000000000001000000000000000d00000000000000010000000000dad288000000000098ec000000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000210000b038c000a8af4000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000220000b028c0009ed740000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000220000afa8c000992340000000100000004900000000000000400000000000000000000001000000136000000000000000000000000000000000000000002000220000af68c000944b40000000100000007c00000000000000200000000000000000000002000000271000000000000000000000000000000000000000003000220000af28c0008f694000000020000000fa000000000000001000000000000000000000048000005b4000000000000000100000000000000000000000004000220000aee0c00089b5400000004800000248000000000000000800000000000000000000100000009d5800000000000000000000000000000000000000005000220000ae60c00084ca8000000100000003ef00000000000000040000000000000000000010000002111000000000000000000000000000000000000000006000220000ae20c0007c86400000010000000d3a00000000000000020000000000000000000040000006432000000000000000000000000000000000000000007000220000ada0c000700000000004000000281400000000000000010000000000000000000005000000000000000000000000100000000000000000000000000000020400ad9bc000700000000000500013e2da000000000000000a000000000013e2da0000000000b038b80000000000ad9bc000000000000003c000000000000000480000000000000048000000000000000000000000000d4000000000000000110000b4098000ab2d500000000000000003000000000000002000000000000000480000000000000048000000000000000000000000000e4e000000000003c0110000b4098000ab2450000000000000000300000000000001e00000000000000000000000100000016800000000000000000000000000000000000000000000120000b3eb8000a881500000000100000009000000000000001000000000000000000000001000000168000000000000000000000000000000000000000010f0120000b3ea8000a86ad0000000010000000900000000000000f000000000000000000000001000000ca800000000000000000000000000000000000000001000120000b3db80009c8d500000000100000051000000000000000800000000000000000000001000000b1800000000000000000000000000000000000000002078120000b3db00009c34900000000100000047000000000000007800000000000000000000020000000b1800000000000000000000000000000000000000002000120000b2eb0000970150000000200000004700000000000000400000000000000000000001000000124800000000000000000000000000000000000000003000120000b2ab0000926f5000000010000000750000000000000020000000000000000000000200000021e800000000000000000000000000000000000000004000120000b26b00008e325000000020000000d9000000000000001000000000000000000000036000005a5000000000000000340000000000000000000000005000120000b2350000888d500000003600000242000000000000000800000000000000000000100000009ab000000000000000000000000000000000000000006000120000b1b5000083b7d000000100000003de00000000000000040000000000000000000010000002000800000000000000000000000000000000000000007000120000b17500007bb7b00000010000000ccd00000000000000020000000000000000000040000005dbd800000000000000000000000000000000000000008000120000b0f50000700000000004000000257f00000000000000010000000000000000000005a00000000000000000000000100000000000000000000000000000020400b0ef60007000000000005a000f7534000000000000000e00000000000f75340000000000b409780000000000b0ef600000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000010000afc7a000a7be5000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000020000afb7a0009de650000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000020000af37a00098325000000010000000490000000000000040000000000000000000000100000012e800000000000000000000000000000000000000002000020000aef7a00093785000000010000000790000000000000020000000000000000000000200000024e000000000000000000000000000000000000000003000020000aeb7a0008edc5000000020000000ec000000000000001000000000000000000000040000005af000000000000000000000000000000000000000004000020000ae77a000892d500000004000000246000000000000000800000000000000000000100000009c4000000000000000000000000000000000000000005000020000adf7a000844b5000000100000003e800000000000000040000000000000000000010000002096800000000000000000000000000000000000000006000020000adb7a0007c25b00000010000000d090000000000000002000000000000000000004000000612d800000000000000000000000000000000000000007000020000ad37a00070000000000400000026df00000000000000010000000000000000000004800000000000000000000000100000000000000000000000000000020400ad332000700000000000480014c954000000000000000a000000000014c9540000000000afc7980000000000ad3320
 def stripeNat : Nat := 0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d0000000000000000000000000000000000000000000000000d00000000000000000000020100000000000000000100000000000000000000000000000000010000000000000000000000000040000000000000000000030001000000000000000000000000400000000000000000000000008040201008040201008040201008040201804020100804020138649c324e19272010080402010d00000000000000000000c020e010f00878402010080402010e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001020304050607000000000000000000000000000000000000010203040506070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0000000000000000000000000000000000000101000000000000000101000000000000010100000000000000000000000000000021222222222222222202000000000000000000000000000075010202020202020202020000000000a0000000781000000000a00000781000000000a0007810484800000000000000000000000100000000000000000004484800000000000000000000000034000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000b0b0afafafaeaeaeadad000000000000000000000000000000afafafaeaeaeadadadad0000000000000000000000000000000000000000000000000000000000000000000004020404102000003828a86828e06020a09b000000000000020102031010400500c7b737f7b777f7b73733000000000000000000000000000000000000000000000000000000000000202020200000008000000000c0c0c0c0c0c0c0c0c0c000001010101000000060000000a000a0a0a0a0a0a0a0a0a02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010500daa89e99948f89847c70700000000000000000000000020500b4a79d98938e89847c707000000000001b0202144305000000001b02144305000000001b144305000002021a16161e2866195100d2afd7234b69b5ca860000000001010c0b0b12215a9a00db0009bee63278dc2d4b250000000010101000000000800000101010000000800000101010000080007878707040b0b000e060704000884040404040408040000048486868a8181848e850b008d8007850505050505050b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010104000000000000000000000000000000000000000000000101040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011010204800000050000000000000000000000000000000000110102040000000480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002050000000000000002050000000000000205000000000000000000000000000098000000000000000000130000000000000000000000000000b00000000000000000001400000002311222ae0cd5000000033e22ae0cd5000000047bae0cd50000000000000000000000000000ec000000000002030d28e20000000000000000000000000000ef000000000002030d26c90048c8d0d848b0b088980048c848f8b0b088980048f08820b08898000000000000000000001000000000083f497cfa48ef3a14da000000000000000000340000001060083f4979ec46e809df540000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011a2a2a2a29f9e9e9e9e9ea0a0a0a09e9e9e9e9e9f9f9f9f9e9e9e9e0d0d000000000000000000000000000000000000000000000d0e00000000000000000000000000000000000000000000003d8878706c0cecdc8c0500aaa29e9cecdc8c0500bbb7b5b4dc8c0500409700000000000000000000000201000000000000000000404e00000000000000000000000002010000000000000000001f00000000000000000000000000000000000000000000000000000000c00000000000000000000000000080402010080402010a0000000000000000000000000000000080402010080402010a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010010102020304050607000000000000000000000000000030010102020304050607080000000000000000000000000139c9b9a8d8b89837b70709494938b89837b707091919189837b70700038004e002700000000000000000000000000000000001300c000f0007800000000000000000000000000000000000014e26ca43cc67d52ddab0000922e5c7d52ddab0000d1950452ddab00003131323232323232323232320200000000000000000000e2111112121212121212121212120200000000000000000000c9dad0d0d0d0d0d050300000d0d0d0d0d050300000d0d0d0d0503000000000000000000000000000000448000000000000000000da00000000000000000000000000044800000000000000000054000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dadadadadadadad9d9d9d9d8980000000000000000000000b4b4b3b3b3b3b2b2b2b2b1b1b0b0000000000000000000000000000000000000000000000000000000000000000000000000000000d2d2bfb8afac10d0906c2cecec00000101020410104005000909ebeadbdbebab6b35b575f5ef000001010204101040040000000000000000000000000000000000000000000000000000000000a0a020e020000000000000000000100000008000000000008080808080000000000000000060001000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f000000000000000000000000000000000000000000000000000000989896968e8b8884827f7a707000000000000000020600b0ababa8a89c9c97928e88837b707000000000000000020600af75000000000100000104000000000001000104000000000001010400592aae3435fe89c93b08a2000000090b13275b9d114300382d24816a8d34016f328db7b7000000090b12245a9c091200c73400010101b0202040385000010101b02040385000010101b0403850c0e0a0c0401040404040800000c0d86860104058102000b8505050d0509050505050d0b00000c0d868e8e0f04068d8009800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000001010400000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101201020248000000000000000000000000000000001010101201020360000005a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000140000000000000000001100000000000000001100000000000000110000000000000000000000000000000000000000000000ad000000000000000000000000000f00000000000000000000adc9000000010000040d253d0000000100040d253d00000003040d253d00000000000000000002051c00000000000000000000009b00000000000000000002030c25750000000000000000000033540305123f75de5e1d571f03051593de5e1d571f03061d145e1d571f05050d0d8c7979a0da22dd5c0100000000001000000010c00303090951474775d942decd7f340000000000000000001020
-def stripeMem : Nat := (stripeNat <<< (8 * 9872)) + (signDiskNat <<< (8 * 52672))
+def stripeMem : Nat := (stripeNat <<< (8 * 9872)) + (signDiskNat <<< (8 * 52688))
 def signMidNat : Nat := signPreNat + stripeMem
 def signEndNat : Nat := signMidNat % 2 ^ (8 * 53376) + (vfDiskNat <<< (8 * 53376))
 theorem signLz1_run :
-    Lz.lzRunE 54928 14799 4927 (signDiskNat <<< (8 * 52672)) 52672 9872 = some stripeMem := by
+    Lz.lzRunE 54928 14373 4501 (signDiskNat <<< (8 * 52688)) 52688 9872 = some stripeMem := by
   decide +kernel
 theorem unstripe_run : unstripe 4896 stripeMem 9872 0 = some signMidNat := by
   decide +kernel
@@ -3837,7 +3883,7 @@ theorem signBoot_core {im : Image}
     (hcS2 : CodeAt im 0x5144#64 s2SlotCode)
     (hcLz : CodeAt im 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode))
     (hcS1 : CodeAt im 0x7518#64 (bootDpSub ++ signFoldGlue2Code))
-    (hcX : CodeAt im 0x7a00#64 signBootExtCode)
+    (hcPR : CodeAt im 0x6a14#64 poolBody) (hcSide : CodeAt im 0x1d00#64 poolSide)
     (hcStripe : CodeAt im 0x4744#64 stripeInit)
     (hcGather : CodeAt im 0x5114#64 (stripeCode ++ signLzGlue2Code))
     {pre : List Byte} (hpre_len : pre.length = 4896)
@@ -3852,7 +3898,6 @@ theorem signBoot_core {im : Image}
   have hm := mem24
   have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := code_slice hcLz 0 26 (by decide) (by decide) (by decide)
   have hcRet : CodeAt im 0x53f4#64 LzSg.retCode := code_slice hcLz 26 1 (by decide) (by decide) (by decide)
-  have hcPR : CodeAt im 0x7a00#64 poolRleCode := code_slice hcX 0 17 (by decide) (by decide) (by decide)
   have hcLoopS : CodeAt im 0x5114#64 stripeCode := code_slice hcGather 0 8 (by decide) (by decide) (by decide)
   have hcLZ2 : CodeAt im 0x5134#64 signLzGlue2Code := code_slice hcGather 8 4 (by decide) (by decide) (by decide)
   have hcSM : CodeAt im 0x5144#64 signMainCode := code_slice hcS2 0 17 (by decide) (by decide) (by decide)
@@ -3872,14 +3917,14 @@ theorem signBoot_core {im : Image}
     rw [CodeAt.fetch_at hcLZ1 6 0x00c0016f#32 rfl u1 rfl]; rfl
   have hjL1 := step_jal hfL1
   let v1 := (u1.setReg .x2 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 12#21)
-  have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 52672)) :=
-    Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 52672) (c := 2256) (N := signDiskNat)
+  have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 52688)) :=
+    Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 52688) (c := 2240) (N := signDiskNat)
       (by decide) (by decide) (by decide) signDiskNat_lt
       (fun i hi => (jal_getMem).trans ((hu1_m _).trans (hdisk i hi)))
       (fun a lo hi hor => (jal_getMem).trans ((hu1_m a).trans (hzero a (by omega) (by rcases hor with h | h <;> [exact h; omega]))))
   obtain ⟨t1, j1, hj1, hrL1, ht1_pc, ht1_2, _, ht1_b, ht1_m⟩ :=
-    Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 14799) (by decide) (by decide) (by decide)
-      4927 _ 52672 9872 _ v1 (by decide) (by decide) signLz1_run
+    Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 14373) (by decide) (by decide) (by decide)
+      4501 _ 52688 9872 _ v1 (by decide) (by decide) signLz1_run
       (jal_pc_eq 0x5380#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl) hb0
   obtain ⟨r1, hrR1, hr1_pc, hr1_m⟩ := signLz_ret hcRet t1 ht1_pc (a := 0x5384#64)
@@ -4045,10 +4090,10 @@ theorem signBoot_core {im : Image}
   let m2 := sm2Blk.res.toState sM2
   have hrM2a : Steps im sM2 5 5 m2 := symRun_sound sm2Blk (code_slice hcSM 10 5 (by decide) (by decide) (by decide)) sM2 hsM2_pc' trivial
   have hm2_m : ∀ q, m2.getMem q = sM2.getMem q := SymState.memEq_of_nil rfl sM2 _
-  have hfM2 : fetch im m2 = some (.base (.JAL .x1 10368#21)) := by
-    rw [CodeAt.fetch_at hcSM 15 0x081020ef#32 rfl m2 rfl]; rfl
+  have hfM2 : fetch im m2 = some (.base (.JAL .x1 6292#21)) := by
+    rw [CodeAt.fetch_at hcSM 15 0x095010ef#32 rfl m2 rfl]; rfl
   have hjM2 := step_jal hfM2
-  let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 10368#21)
+  let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 6292#21)
   have hrle_hws : ∀ i < poolRleHws.length, (vM2.getHalfword (W (0xfffa64 + 2 * i))).toNat = poolRleHws.getD i 0 := fun i hi => by
     have hm_eq : vM2.getHalfword (W (0xfffa64 + 2 * i)) = r2'.getHalfword (W (0xfffa64 + 2 * i)) := by
       unfold MachineState.getHalfword
@@ -4061,7 +4106,7 @@ theorem signBoot_core {im : Image}
       half_of_dataAt hdr (by decide) (by rw [descAndRleBytes_len]; decide) (18 + i) (by rw [descAndRleBytes_len]; have : i < 89 := hi; omega),
       poolRle_halves i hi]
   obtain ⟨sM3, hrM3, hsM3_pc, _, hsM3_data, hsM3_m⟩ :=
-    poolRle_run hcPR (src := 0xfffa64) (dst := 0xfe9cc0) (s := vM2)
+    poolRle_run (signerSite hcPR hcSide) (src := 0xfffa64) (dst := 0xfe9cc0) (s := vM2)
       (jal_pc_eq 0x5180#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) hrle_hws
@@ -4163,7 +4208,7 @@ theorem signBoot_core {im : Image}
   have hfs2 : FoldGen.tabSteps 54 = 6772 := by decide
   have hfc1 : FoldGen.tabCycles 43 = 7654 := by decide
   have hfc2 : FoldGen.tabCycles 54 = 9634 := by decide
-  have hpr : poolRleSteps = 3117 := by decide
+  have hpr : poolRleSteps 12 = 3295 := by decide
   refine ⟨t, _, _, ?_, ?_, hchain, rfl, rfl,
     (ht_m_s (W 0xfe9cb8) (by decide)).trans (hzero (W 0xfe9cb8) (by decide) (by decide)),
     ht_suf, ht_m_s⟩

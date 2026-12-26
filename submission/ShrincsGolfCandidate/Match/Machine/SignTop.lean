@@ -65,7 +65,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 13684 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 13600 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -214,7 +214,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 22908 + 4*(children.length+rest.length) := by
+    p.image.byteSize = 22824 + 4*(children.length+rest.length) := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -292,17 +292,22 @@ theorem simulate_scheduled : Simulation imgs := by
 theorem sign_scheduled : Survive.Signer.PairedSignerOk imgs :=
   (simulate_scheduled h trees rest len bodyEq stop image work).ok
 end
+def openSlot (fOpen : List (BitVec 32)) :=
+  ((fOpen ++ List.replicate 46 19).take 46) ++ BootPack.poolSide
+theorem openSlot_len (fOpen : List (BitVec 32)) : (openSlot fOpen).length = 52 := by
+  rw [openSlot,List.length_append,List.length_take,List.length_append,List.length_replicate,
+    show BootPack.poolSide.length = 6 by rfl]; omega
 def parts (gap tail : List (BitVec 32)) (fOpen : List (BitVec 32) := []) : Parts :=
-  ⟨[19],(fOpen ++ List.replicate 52 19).take 52,0x1080306f,0x5290206f,0x7290006f,Loop.Row.exit,
-    signerTail ++ body (Loop.tail (Loop.Resume.code ++ (Loop.Row.body ++ gap)) (tail ++ Mid.Pack.core)),Mid.Pack.pool⟩
+  ⟨[19],openSlot fOpen,0x1080306f,0x5290206f,0x7290006f,Loop.Row.exit,
+    signerTail ++ body (Loop.tail (Loop.Resume.code ++ (Loop.Row.body ++ gap)) (tail ++ Mid.Pack.shared)),Mid.Pack.pool⟩
 theorem parts_layout (gap tail : List (BitVec 32)) (fOpen : List (BitVec 32) := []) :
     Loop.Row.Layout (parts gap tail fOpen) :=
   ⟨rfl,rfl,rfl,rfl⟩
 variable {gap tail fOpen : List (BitVec 32)}
 theorem parts_length (len : gap.length = 1351) :
-    (parts gap tail fOpen).rest.length = 3469 + tail.length := by
+    (parts gap tail fOpen).rest.length = 3425 + tail.length := by
   simp only [parts,signerTail,Sr.TopE.Select.Fallback.schedule_length,body,Loop.tail,
-    List.length_append,Loop.Row.body_length,len,Mid.Pack.core_len.1,
+    List.length_append,Loop.Row.body_length,len,Mid.Pack.shared_len,
     show Release.code.length = 18 from rfl,show Begin.code.length = 67 from rfl,
     show Strip.code.length = 51 from rfl,show Loop.code.length = 29 from rfl,
     show Loop.Gate.code.length = 74 from rfl,show Loop.Fields.start.length = 84 from rfl,
@@ -316,33 +321,44 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 640) :
     (parts gap tail fOpen).Fits := by
   let front := signerTail ++ body (Loop.tail (Loop.Resume.code ++ (Loop.Row.body ++ gap)) tail)
   have size := @parts_length gap tail fOpen len
-  have plen : (parts gap tail fOpen).rest = front ++ Mid.Pack.core := by
+  have plen : (parts gap tail fOpen).rest = front ++ Mid.Pack.shared := by
     simp only [parts,front,body,Loop.tail,List.append_assoc]
   have frontLen : front.length = 3743 := by
-    rw [plen,List.length_append,Mid.Pack.core_len.1] at size
+    rw [plen,List.length_append,Mid.Pack.shared_len] at size
     omega
   have extraLen : (parts gap tail fOpen).extra.length = 36016 := Mid.Pack.pool_len
-  refine ⟨by simp only [parts,List.length_cons,List.length_nil,List.length_take,
-      List.length_append,List.length_replicate]; omega,?_,?_,?_,?_,extraLen,rfl,?_,?_,
+  refine ⟨by simp only [parts,List.length_cons,List.length_nil,openSlot_len],
+    ?_,?_,?_,?_,extraLen,rfl,?_,?_,?_,?_,
       ⟨front,frontLen,plen⟩⟩
   · rw [extraLen]; decide
   · rw [extraLen]
   · rw [size,limit,extraLen]; decide
   · rw [size,limit]
-  · rw [show (parts gap tail fOpen).rest = entryFront ++ (gap ++ (Loop.Fields.finish ++ (tail ++ Mid.Pack.core))) by
+  · rw [show (parts gap tail fOpen).rest = entryFront ++ (gap ++ (Loop.Fields.finish ++ (tail ++ Mid.Pack.shared))) by
       simp only [parts, entryFront, body, Loop.tail, List.append_assoc]]
     rw [List.drop_append_of_le_length (by rw [entryFront_len]; decide),
       List.take_append_of_le_length (by rw [List.length_drop, entryFront_len]; decide)]
     decide +kernel
-  · rw [show (parts gap tail fOpen).rest = entryFront ++ (gap ++ (Loop.Fields.finish ++ (tail ++ Mid.Pack.core))) by
+  · rw [show (parts gap tail fOpen).rest = entryFront ++ (gap ++ (Loop.Fields.finish ++ (tail ++ Mid.Pack.shared))) by
       simp only [parts, entryFront, body, Loop.tail, List.append_assoc]]
     rw [List.drop_append_of_le_length (by rw [entryFront_len]; decide),
       List.take_append_of_le_length (by rw [List.length_drop, entryFront_len]; decide)]
     decide +kernel
+  · rw [show (parts gap tail fOpen).rest = (entryFront ++ gap) ++ (Loop.Fields.finish ++ (tail ++ Mid.Pack.shared)) by
+      simp only [parts, entryFront, body, Loop.tail, List.append_assoc]]
+    rw [List.drop_append, List.drop_eq_nil_of_le (by rw [List.length_append,entryFront_len,len];decide),
+      List.nil_append,List.length_append,entryFront_len,len]
+    rw [List.drop_append_of_le_length (by decide), List.take_append_of_le_length (by decide)]
+    decide +kernel
+  · refine ⟨?_, rfl⟩
+    change ((openSlot fOpen).drop 46).take 6 = _
+    have l : ((fOpen ++ List.replicate 46 (19 : BitVec 32)).take 46).length = 46 := by
+      rw [List.length_take, List.length_append, List.length_replicate]; omega
+    rw [openSlot, List.drop_left' l]; rfl
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 640) :
-    (parts gap tail fOpen).image.byteSize = 29460 := by
+    (parts gap tail fOpen).image.byteSize = 29200 := by
   rw [(parts gap tail fOpen).byteSize (parts_fit len limit), parts_length len, limit]
-theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length ≤ 52) :
+theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length ≤ 46) :
     CodeAt (parts gap tail fOpen).image 0x1c48 fOpen := by
   have hb : (parts gap tail fOpen).body.length < 2 ^ 32 := by
     have cap := ((parts gap tail fOpen).runtime_valid fit).1
@@ -360,13 +376,11 @@ theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length �
     exact hb
   change CodeAt _ 0x1c48 _ at hc
   have hc' := (parts gap tail fOpen).lift_at hc (by decide)
-  have sub := CodeAt.sub hc' 0 fOpen.length (by
-    change 0 + fOpen.length ≤ ((fOpen ++ List.replicate 52 19).take 52).length
+  change CodeAt _ 0x1c48 (openSlot fOpen) at hc'
+  have fst := (Fold91.split_code hc').1
+  have sub := CodeAt.sub fst 0 fOpen.length (by
     simp only [List.length_take,List.length_append,List.length_replicate]; omega)
-  have e : (((fOpen ++ List.replicate 52 19).take 52).drop 0).take fOpen.length = fOpen := by
-    rw [List.drop_zero,List.take_take,Nat.min_eq_left hf,List.take_left' rfl]
-  change CodeAt _ 0x1c48 ((((fOpen ++ List.replicate 52 19).take 52).drop 0).take fOpen.length) at sub
-  rw [e] at sub
+  rw [List.drop_zero,List.take_take,Nat.min_eq_left hf,List.take_left' rfl] at sub
   exact sub
 section
 variable (len : gap.length = 1351) (limit : tail.length = 640)
@@ -377,7 +391,7 @@ variable (len : gap.length = 1351) (limit : tail.length = 640)
 include len limit image work
 theorem simulate_parts : Simulation imgs := by
   have fit : (parts gap tail fOpen).Fits := parts_fit len limit
-  refine simulate_scheduled fit (Loop.Row.body ++ gap) (tail ++ Mid.Pack.core) ?_ rfl rfl image ?_
+  refine simulate_scheduled fit (Loop.Row.body ++ gap) (tail ++ Mid.Pack.shared) ?_ rfl rfl image ?_
   · rw [List.length_append,Loop.Row.body_length,len]
   intro rows post
   obtain ⟨hc,last⟩ := Fold91.split_code rows
@@ -1604,7 +1618,7 @@ theorem tail_length : b.tail.length = 217 + packCode.length := by
   omega
 theorem limit : b.tail.length = 640 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
-theorem size : b.parts.image.byteSize = 29460 :=
+theorem size : b.parts.image.byteSize = 29200 :=
   Signer.parts_size b.length b.limit
 structure Proofs : Prop where
   search : ∀ {im : Image}, CodeAt im 0x66f8 b.search → SearchSpec im
@@ -1713,7 +1727,7 @@ theorem linked_control : Resume.At b.parts.image 0x45cc ∧
     rw [Release.entry,Fold91.next,signerTail,schedule_length]
     rfl
   obtain ⟨_,_,_,_,_,_,mid,rest,_⟩ :=
-    Signer.linked_attempt fit signerTail _ (b.tail ++ Mid.Pack.core) len rfl 0xf28
+    Signer.linked_attempt fit signerTail _ (b.tail ++ Mid.Pack.shared) len rfl 0xf28
       (by change decodeInstruction (0x7290006f : BitVec 32) = _; rfl) (by rw [entry]; rfl)
   rw [entry] at mid rest
   obtain ⟨resume,rows⟩ := split_code mid

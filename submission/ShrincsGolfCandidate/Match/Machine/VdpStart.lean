@@ -8,7 +8,7 @@
 -- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Install a verifier-only generated table prefix.
 import ShrincsGolfCandidate.Match.Paired2753
-import ShrincsGolfCandidate.Match.Machine.BootPack
+import ShrincsGolfCandidate.Match.Machine.VfTape
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -21,17 +21,19 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 set_option maxRecDepth 8000
 namespace Survive
 private theorem handoff_eq : handoff = BootPack.vfHandoffCode := by decide +kernel
-private theorem bootExt_eq : verifyBootExt = BootPack.vfBootExtCode := by decide +kernel
-private theorem disk_eq : verifyDisk = BootPack.vfDiskPacked := by decide +kernel
+private theorem bootExt_eq : verifyBootExt = BootPack.vfBootExtCode ++ tapeCode := by decide +kernel
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 98094 103224 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 100131 105261 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2753 = sig ∧ RodataAt t ∧ DataAt PairedDisk.pool diskBase t ∧
       ∀ a : Word, 2833 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
   obtain ⟨hpc, hsp, hpk, hmsg, hsig, hdisk, hzero⟩ := verify_init msg pk sig
   have hcH : CodeAt verifyImage 0x28d8#64 BootPack.vfHandoffCode := handoff_eq ▸ codeAt_startup
-  have hcX : CodeAt verifyImage 0x34d4#64 BootPack.vfBootExtCode := bootExt_eq ▸ codeAt_verifyBootExt
+  have ext : CodeAt verifyImage 0x34d4#64 (BootPack.vfBootExtCode ++ tapeCode) :=
+    bootExt_eq ▸ codeAt_verifyBootExt
+  have hcX : CodeAt verifyImage 0x34d4#64 BootPack.vfBootExtCode := CodeAt.sub ext 0 176 (by decide)
+  have hcT : CodeAt verifyImage 0x3794#64 tapeCode := CodeAt.sub ext 176 25 (by decide)
   have hcV1 : CodeAt verifyImage 0x30c8#64 (RankBoot.sgCode ++ [0x8d5ff06f#32]) := by
     have hb : bootWords.length = 366 := by decide +kernel
     have hs := CodeAt.sub codeAt_boot 107 118 (by rw [hb]; decide)
@@ -44,13 +46,14 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     have hpc' : (0x29bc#64 : Word) + BitVec.ofNat 64 (4 * 101) = 0x2b50#64 := by decide
     have hslice : (helperWords.drop 101).take 12 = BootPack.copyWordsCode ++ BootPack.vfExitCode := by decide +kernel
     rwa [hpc', hslice] at hs
-  have hdisk' : DataAt BootPack.vfDiskPacked 0xfff9f0 (initialState vfSub .verify (msg, pk, sig)) :=
-    disk_eq ▸ hdisk
-  obtain ⟨t, hst, htpc, htra, htsp, hro, hpool, hmem⟩ :=
-    BootPack.verifyBoot_core codeAt_entry hcH hcX hcV1 hcV2 hpc hsp hdisk'
-      (fun a ha hb => hzero a (by omega) hb)
+  have hcCopy : CodeAt verifyImage 0x2b50#64 BootPack.copyWordsCode := CodeAt.sub hcV2 0 8 (by decide)
+  obtain ⟨u, su, pu, spu, disk, mu⟩ := VfTape.restore codeAt_entry hcT hcCopy hpc hsp hdisk
+  obtain ⟨t, st, htpc, htra, htsp, hro, hpool, hmem⟩ :=
+    BootPack.verifyBoot_core hcH hcX hcV1 hcV2 pu spu disk
+      (fun a ha hb => (mu a (by simp; omega)).trans (hzero a (by omega) (by unfold vfDiskBase; omega)))
+  have hst := su.trans st
   have hlow : ∀ a : Word, a.toNat < 0xfe9cc0 → t.getMem a = (initialState vfSub .verify (msg, pk, sig)).getMem a :=
-    fun a ha => hmem a (by simp; omega)
+    fun a ha => (hmem a (by simp; omega)).trans (mu a (by simp; omega))
   have hpk' : PkInMem t pk :=
     ⟨(hlow _ (by decide)).trans hpk.1, (hlow _ (by decide)).trans hpk.2⟩
   have hmsg' : MsgInMem t msg := fun i hi =>

@@ -1,12 +1,6 @@
+-- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 set_option debug.skipKernelTC true
-/-! # The row pass of `bgs_sign` at `0x5614`
-Round 14 makes the 63 seed calls, compacts and pads the 126 differences at
-`0x40000` and writes the 2,048 seeds to `0x50000`. Rounds 1 to 13 write each
-octet to `0xb0000 + 256 * g`: a raw octet makes eight merge calls, a masked
-octet makes the five calls of lanes 3 to 7 and synthesizes lanes 0 to 2 from
-their remainders and quotients, which wait at `0x40000 + 32 * j`. Round 0 only
-returns. Every exit jumps to `pc 51`. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -89,7 +83,6 @@ theorem pblk {cfg : Config} {i k f : Nat} {r : Result} (hr : symRun cfg (cutP i 
     (hc : Pa im) (hk : i + k ≤ 424 := by decide) {s : MachineState} (hpc : s.pc = pcP i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (hc.sub i k hk) s hpc ho
-/-! ### Runs: one bound `K` for the steps and the cycles besides the hash calls -/
 def PRun (im : Image) (s : MachineState) {α : Type} (p : OracleComp HashSpec α) (K B : Nat)
     (P : MachineState → α → Prop) : Prop :=
   SimRun im s p K (fun t a c => P t a ∧ Cost c K B)
@@ -149,7 +142,6 @@ theorem PRun.seqFrom {f : Nat → OracleComp HashSpec α} {n i0 : Nat} (Inv : Na
       exact h1.mono (by rw [Nat.succ_mul]; omega) (by rw [Nat.succ_mul]; omega) fun _ _ h => h
   simpa using key n i0 [] s (by omega) le_rfl (by simp) h0
 end Runs
-/-! ### Frames, registers, and bitvectors -/
 section Tools
 variable {s t u : MachineState}
 def prepClob : List Reg := .x3 :: .x4 :: .x20 :: callerClob
@@ -254,7 +246,6 @@ macro "pev " "[" xs:simpLemma,* "]" : tactic =>
   `(tactic| simp only [Result.toState_getReg, Result.toState_pc, Result.obligs, Oblig.all, Oblig.holds, Addr.eval,
     E.eval, BinOp.eval, CmpOp.eval, RegFile.get, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, $xs,*])
 end Tools
-/-! ### Round 14: seed differences and Newton forward-difference row -/
 section Seeds
 abbrev Pair := Word × Word
 def valP (p : Pair) : Nat := p.1.toNat + 2 ^ 64 * p.2.toNat
@@ -1007,7 +998,6 @@ theorem seeds_run (hc : Pa im) {s : MachineState} {seed : BitVec 128} {pos : Nat
     (SymState.memEq_of_nil rfl _ _ a).trans (SymState.memEq_of_nil rfl q _ a)
   exact ⟨⟨(hq _).trans this.1.1, (hq _).trans this.1.2⟩, this.2⟩
 end Seeds
-/-! ### Shared-merge arithmetic and the `lcall` / `hashm` helper -/
 section MergeArith
 structure Trio where
   l : Word
@@ -1058,7 +1048,6 @@ theorem chain_limbs (a : BitVec 256) :
     Nat.mod_eq_of_lt (by omega : (a.extractLsb' 0 121).toNat + (a.extractLsb' 128 64).toNat % 135 * 2 ^ 121 < 2 ^ 129)]
   simp only [wordAt, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.pow_zero, Nat.div_one]
   omega
-/-! #### Base-`2^56` reduction by `135 * 2^121` (words 156..187) -/
 def dig1 (v u : Word) : Word :=
   ((rem135 (u >>> 41) <<< 56) ||| ((u <<< 23) >>> 8)) ||| (v >>> 49)
 def dig0 (d v w : Word) : Word :=
@@ -1126,7 +1115,6 @@ theorem red56_spec (a : BitVec 256) :
   rw [he] at h
   exact ⟨val_inj _ _ (by rw [val_limbs, mergeNodeOf_toNat]; exact h.1), h.2,
     by unfold mergeQuot CHAIN_RADIX HI_A; omega⟩
-/-! #### Three-word synthesis arithmetic (words 197..368) -/
 def carryR (x y : Word) : Word := if (x + y).ult y then 1#64 else 0#64
 theorem carryR_val (x y : Word) : (x + y).toNat + 2 ^ 64 * (carryR x y).toNat = x.toNat + y.toNat := by
   have := x.isLt; have := y.isLt
@@ -1227,7 +1215,6 @@ theorem synT_eq (k : Nat) (a b : BitVec 256) :
   rw [synT, reduceT_val _ (by omega), e3, e2, e1, hg, qa, qb, va, vb, val_limbs, smSyn_toNat]
   congr 1; omega
 end MergeArith
-/-! ### `lcall` and `CODE_hash_merge_m` (words 393..423) -/
 section LCall
 theorem sub_hashm : cutP 404 20 = CODE_hash_merge_m := by decide
 pblock bLCall 393 11
@@ -1273,7 +1260,6 @@ theorem lcall_run (hc : Pa im) {s : MachineState} {R : Word} {src g r lf pos ow 
     exacts [h2, h3, h4, h5]
   exact PRun.steps st1 le_rfl hhm'
 end LCall
-/-! ### Rounds 1 to 13: shared and raw merge rows (words 85..392) -/
 section RowPass
 pblock bRMask0 85 11
 pblock bRMask1 96 2
@@ -1560,7 +1546,6 @@ theorem groupHead_run (hc : Pa im) {s : MachineState} {gd : Item} {r g : Nat}
     · pev [v, bGrpMid.res, u0_20]; rw [pshr 3 (by omega)]
       unfold smOwnerAt smOwner; simp [hr1]
     · simp only [if_neg hr1]; rfl
-/-! #### Raw group (8 lanes, words 370..388) -/
 abbrev laneClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29, .x31]
 theorem rlane_body (hc : Pa im) {s : MachineState} {ans : BitVec 256} {pos r g j U : Nat}
     (hp : pos < 2 ^ 40) (h1 : 1 ≤ r) (h2 : r < 14) (hU : U = 16 ∨ U = 32 ∨ U = 64)
@@ -1682,7 +1667,6 @@ theorem rawGroup_run (hc : Pa im) {s : MachineState} {gd : Item} {src r g : Nat}
   refine hlp.mono le_rfl le_rfl ?_
   rintro t ns ⟨_, tp', _, t31, tnd, ft⟩
   exact ⟨tp', t31, tnd, ft⟩
-/-! #### Masked group: 5 raw lanes (words 145..196) and 3 synthesized lanes (words 197..369) -/
 theorem mlane_body (hc : Pa im) {s : MachineState} {ans : BitVec 256} {pos r g j U : Nat}
     (hp : pos < 2 ^ 40) (h1 : 1 ≤ r) (h2 : r < 14) (hU : U = 16 ∨ U = 32 ∨ U = 64)
     (hg : g < smGroups U r) (hj3 : 3 ≤ j) (hj : j < 8) (hpc : s.pc = pcP 150)
@@ -2189,7 +2173,6 @@ theorem maskedGroup_run (hc : Pa im) {s : MachineState} {gd : Item} {src r g : N
     · exact ((((und 6 (by decide) (by decide)).1.frame f0.2 (by omega) (by simp)).frame f1.2 (by omega) (by simp)).frame f2.2 (by omega) (by simp)).frame fJ.2 (by omega) (by simp)
     · exact ((((und 7 (by decide) (by decide)).1.frame f0.2 (by omega) (by simp)).frame f1.2 (by omega) (by simp)).frame f2.2 (by omega) (by simp)).frame fJ.2 (by omega) (by simp)).mono
     (by decide) (by decide) fun _ _ h => h
-/-! #### Full group loop and merge row pass (rounds 1 to 13) -/
 abbrev grpClob : List Reg := .x20 :: .x28 :: .x30 :: laneClob
 theorem group_run (hc : Pa im) {s : MachineState} {gd : Item} {src r g : Nat}
     {tp : Node × Node} (h1 : 1 ≤ r) (h2 : r < 14) (hg : g < smGroups gd.pos.U r)
@@ -2326,7 +2309,6 @@ theorem rowPass_run (hc : Pa im) {s : MachineState} {gd : Item} {src r : Nat} {t
     exact pnd_iff.mpr (((vnd k (by omega) j hj).frame fE.2 (by omega) (by simp)).frame fX.2 (by omega) (by simp)))).mono
       hcostK hcostB fun _ _ h => h
 end RowPass
-/-! ### Entry dispatch and `prepare_run` -/
 section Entry
 pblock bEntry0 0 1
 pblock bEntry1 1 2

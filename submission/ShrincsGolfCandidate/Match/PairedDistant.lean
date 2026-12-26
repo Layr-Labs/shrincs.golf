@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.PairedMargin
 import ShrincsGolfCandidate.Match.PairedMarginRules
 import ShrincsGolfCandidate.Match.PairedClassRates
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Control visits to a different residue by the remaining active population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -39,6 +40,7 @@ theorem marked (p : ¬toward false y) (d : Fin 4) (a : Marks q) (v : Row q) :
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Bound the opposite residual shifts using monotonicity.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -80,6 +82,7 @@ theorem offset_ok (p : ¬toward false y) {N : Table} (H : monotone (readTable N)
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Condition the different-residue products on both active rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -125,6 +128,7 @@ theorem projected (h : relation d a b) (hd : 1 < d)
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Take both active rank means with the residual shift.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -172,6 +176,7 @@ theorem pairs_ok (h : relation d a b) (hd : 1 < d) (hdv : divided d a b)
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Sum the twelve different-residue terms with common bounds.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -209,6 +214,7 @@ def gap (q : ℕ) (d : Fin 4) (F : Table) (n m c e : ℕ) :=
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Account for the improvement on different-residue active rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -247,6 +253,7 @@ theorem apart_ok {F : Table}
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Combine the adjacent and different-residue savings before averaging.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -302,6 +309,7 @@ theorem side_le {W : Prices} {F G : Table} (V : Paid q U W) (N : ∀ s, W.near s
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Combine both credits for each root class.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -366,6 +374,7 @@ theorem upper_ok (V : Paid q U W) (N : ∀ s, W.near s=F) (P : ∀ s, W.far s=G)
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Certify both credits on each canonical input.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -409,6 +418,7 @@ theorem pointwise [NeZero U] {W : Prices} {F G : Table}
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Accumulate both independent improvements in the canonical row law.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -450,6 +460,7 @@ theorem certificate (hu : Pair54.Lane.Route U) (V : Paid q U W) (N : ∀ s, W.ne
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Settle distinct-root adjacent and different-residue credits together.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -508,6 +519,7 @@ theorem check (hu : Pair54.Lane.Route U)
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Collect the different-residue recovery for owner count sixteen.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -541,6 +553,7 @@ theorem regained_le (q : ℕ) (F : Table) : regained q F ≤ rebate q 16 F := by
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Retain only the nonzero active pair terms of the shifted far price.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -589,6 +602,7 @@ theorem baseline_eq (A : Ridge.Valid q B H) (d : Fin 4) (n m c e : ℕ) (h : n+m
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Compute a lower bound from any supported active subset.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -632,6 +646,7 @@ theorem subtotal_le (A : Ridge.Valid q B H) (L K : ℕ) :
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Reflect the residual counts and both far prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -675,6 +690,7 @@ theorem baseline_turn (H : Sheet) (d : Fin 4) (n m c e : ℕ) :
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Use the shared interval ledger to check the second recovery independently.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -714,6 +730,7 @@ theorem finish (A : Ridge.Valid q B H)
 end Distant
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Subtract the two independently proved credits for this load and population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)

@@ -1,14 +1,11 @@
 import ShrincsGolfCandidate.Match.Unsent60RootChecks
 import ShrincsGolfCandidate.Match.PairTab5
 set_option debug.skipKernelTC true
-/-! Pair laws and CDF columns for the stopped list prices. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Pair
 theorem tab_len : (tab 2).length = 41 ∧ (tab 3).length = 61 ∧ (tab 4).length = 91 := by decide +kernel
 section
 variable {R : Type*} [Fintype R] [DecidableEq R]
-/-- **Pair law.** Lists of `(t + 1) / 2` and `t / 2` uniform residues have at most `T` equal pairs with at most
-the chance in the table, the exact value rounded up to a multiple of `2 ^ -20`. -/
 theorem pair_law {b : ℕ} (hR : Fintype.card R = 2 ^ b) {t : ℕ} (ht : t < (tab b).length) {T : ℕ} (hT : T < thresholds (2 ^ b)) :
     pT R ((t + 1) / 2) (t / 2) (T + 1) ≤ (ent (tab b)[t] T : ℝ) / 2 ^ 20 := by
   rw [pT_congr (S := Fin (2 ^ b)) (by simpa using hR)]
@@ -18,15 +15,12 @@ theorem pair_law {b : ℕ} (hR : Fintype.card R = 2 ^ b) {t : ℕ} (ht : t < (ta
   | 3, h, hT => exact check_sound tab_ok 2 (by simp) t h T hT
   | 4, h, hT => exact check_sound tab_ok 3 (by simp) t h T hT
   | 5, h, hT => exact pair_law5 (by simp) h hT
-/-- Longer lists have fewer than `T` pairs less often: the last row of a table covers all later lengths. -/
 theorem pT_anti [Nonempty R] {s t : ℕ} (h : s ≤ t) (T : ℕ) :
     pT R ((t + 1) / 2) (t / 2) T ≤ pT R ((s + 1) / 2) (s / 2) T := by
   rw [← pr_cntP (n := (t + 1) / 2) (m := t / 2) le_rfl le_rfl,
     ← pr_cntP (n := (t + 1) / 2) (m := t / 2) (t := s) (by omega) (by omega)]
   exact pr_mono fun p hp => (cntP_mono h _ _).trans_lt hp
 end
-/-- Bounds for consecutive read lengths starting at s, in units of 2⁻³².
-The column index is the actual demand, starting at one. -/
 def Column (c T s : ℕ) (xs : List ℕ) : Prop :=
   ∀ i < xs.length, pT (Fin c) ((s+i+1)/2) ((s+i)/2) T ≤ (xs.getD i 0 : ℝ) / 2^32
 variable {c T s K n h : ℕ} {xs ys : List ℕ}
@@ -48,7 +42,6 @@ theorem Column.append (hx : Column c T s xs) (hy : Column c T (s+xs.length) ys) 
   rw [List.getD_append_right _ _ _ _ (by omega)]
   have e := hy (i-xs.length) (by omega)
   rwa [show s + xs.length + (i-xs.length) = s+i by omega] at e
-/-- Smaller bound where two columns overlap. Keep the longer tail. -/
 def tighter : List ℕ → List ℕ → List ℕ
   | [], l => l
   | l, [] => l
@@ -72,7 +65,6 @@ theorem Column.tighter (hx : Column c T s xs) (hy : Column c T s ys) :
         have e := ih hx.tail hy.tail i (by simpa [Pair.tighter] using hi)
         rw [show s+1+i = s+(i+1) by omega] at e
         simpa only [Pair.tighter, List.getD_cons_succ] using e
-/-- A checked range can be spliced into the next range using Column.append. -/
 theorem Triangle.Upper32.column (hu : Triangle.Upper32 c K n h xs)
     (hlen : xs.length = 2*h) (ht : 0 < T) (hk : T ≤ K) :
     Column c T (2*n+1) (xs.map fun r => Triangle.entry r (T-1)) := by
@@ -82,8 +74,6 @@ theorem Triangle.Upper32.column (hu : Triangle.Upper32 c K n h xs)
   rw [Nat.sub_add_cancel ht, show 2*n+1+i-2*n-1 = i by omega] at e
   simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi,
     List.getElem?_map, Option.map_some, Option.getD_some] using e
-/-- Reuse the certified 20-bit tables at their actual bucket counts.
-All other counts get the empty column and use the analytic fallback. -/
 def legacy (c T : ℕ) : List ℕ :=
   let b := Nat.log2 c
   bif Nat.beq (2^b) c && Nat.ble T (thresholds c) then
@@ -111,8 +101,6 @@ theorem legacy_ok (c : ℕ) (ht : 0 < T) : Column c T 2 (legacy c T) := by
   push_cast
   ring
 namespace Triangle
-/-- Store the deficit from one. The first k entries coincide, trailing
-entries at one use no space. The checker reads the expanded row itself. -/
 def expand (K k p v : ℕ) : ℕ :=
   let rep := fun n => (2^(33*n)-1)/(2^33-1)
   2^32 * rep K - ((2^32-p) * rep k + Nat.shiftLeft v (33*k))
@@ -125,8 +113,6 @@ theorem Upper32.append {u : ℕ} (a : Upper32 c K n h xs) (b : Upper32 c K (n+h)
   rw [List.getD_append_right _ _ _ _ (by omega), len,
     show t-2*n-1-2*h = t-2*(n+h)-1 by omega]
   exact b t (by omega) (by omega) i hi
-/-- The first grid point is s=2. A missing threshold contributes no
-additional column, leaving the other bounds intact. -/
 def extra (K T : ℕ) (rows : List ℕ) :=
   bif Nat.ble T K then rows.tail.map fun r => entry r (T-1) else []
 theorem Upper32.extra_ok (hu : Upper32 c K 0 h xs) (len : xs.length = 2*h)

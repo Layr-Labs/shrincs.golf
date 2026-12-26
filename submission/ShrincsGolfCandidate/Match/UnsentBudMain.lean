@@ -1,7 +1,6 @@
+-- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
 import ShrincsGolfCandidate.Match.UnsentHtChecks
 set_option debug.skipKernelTC true
-/-! Each child uses a column up to its last early demand and checked
-affine lines thereafter. A modulus-one join needs neither certificate. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match (Shp bins)
 open ShrincsGolfCandidate.Match.Pair (Column)
@@ -21,7 +20,6 @@ def Input.join (l r : Input) (n : ℕ) (e : Envelope) : Input :=
   ⟨.join e.b n l.shape r.shape, row e.eval n⟩
 def Input.all (l : Input) (n : ℕ) : Input :=
   ⟨double 1 n l.shape, zeroRow rate l.shape.cap n l.table l.table⟩
-/-- Each column is independent, including the empty column at 320. -/
 def Prefix (g : Pl) (e : Envelope) : Prop :=
   ∀ i, 1 ≤ i → i ≤ e.k → ∃ xs, Column (bins e.b) i 2 xs ∧
     cdfM (bins e.b) g i xs ≤ e.head i
@@ -79,9 +77,6 @@ theorem F.join (a : F l (k+3)) (ok : Check l l n e) (hc : 0 < l.shape.cap)
   have hw : zr ^ ShrincsGolfCandidate.S2769.Scheme.ftsWeight (k+3) = zr := pow_one _
   rw [← hw] at h
   exact ⟨⟨h.1,h.2.1⟩, h.weighted (k:=k+3) zr_one a.tb a.tb a.len a.len rfl rfl hb hm a.bd a.bd⟩
-/-! Node numbers follow a postorder walk, sharing identical subtrees.
-The prefix fields use units of 2⁻³² above one. The remaining records
-encode the 48/49 slope sweep with the clip in UnsentInteger. -/
 def v0 : Input := ⟨.tip 8,t0⟩
 def v1 : Input := v0.all 63
 def v9 : Input := ⟨.tip 3,t0⟩
@@ -107,16 +102,12 @@ theorem col128_ok (i : ℕ) (h : 0 < i) : Column 128 i 2 (col128 i) :=
   gf128_ok.extra_ok gf128_len h
 theorem col256_ok (i : ℕ) (h : 0 < i) : Column 256 i 2 (col256 i) :=
   gf256_ok.extra_ok gf256_len h
-/-- No extra column is needed when the legacy and analytic prices suffice. -/
 theorem legacy_prefix {g : Pl} {f : Envelope}
     (h : segment (fun T => cdfM (bins f.b) g T []) f.head f.k 1 = true) :
     Prefix g f := by
   intro i hi hu
   exact ⟨[], Column.nil, segment_ok h i hi (by omega)⟩
 namespace Bundle
-/-- A block records the smallest pair count, largest price and the sum of
-loss bounds at the clip. When even this corner clears the clip the bill
-needs only one multiplication. Otherwise evaluate its individual points. -/
 structure Span where
   low : ℕ
   high : ℕ
@@ -260,10 +251,6 @@ theorem sound {l : Pl} {r : Hull} (ok : valid m l r = true) : r.validM m l = tru
     have bound := (cover (c:=bins m) (t:=0) (h:=a) (m:=d) (start l) hu).le.trans ok.2
     exact Bool.and_eq_true_iff.mpr ⟨Nat.blt_eq.mpr ok.1.1, total_ok _ ok.1.2 bound⟩
 end Bundle
-/-! Each packed row contains 33-bit probabilities. Split the demands into
-four residue classes so that each product and running bill has 132 bits.
-The mask selects one class. The next bit of each field records whether
-the new probability is below the current minimum. -/
 namespace Quick
 def B : ℕ := 2^132
 def R : ℕ := 2^33
@@ -618,8 +605,6 @@ theorem source {K : ℕ} (h : k ≤ K) (col : ∀ i, 0 < i → Column c i 2 (Tri
   have a := col t ht
   rw [Triangle.extra, Nat.ble_eq_true_of_le (hk.trans h), cond_true] at a
   exact a
-/-- Fill the gap to a certified tail point with the trivial probability.
-The current minimum continues to apply at every skipped length. -/
 def extend (k n x : ℕ) (rs : List ℕ) :=
   rs ++ List.replicate (2*n - 2 - rs.length) (copies R k * W) ++ [copies R k * x]
 def Tail (c k n x : ℕ) := ShrincsGolfCandidate.Match.pT (Fin c) n n k ≤ (x : ℝ) / 2^32
@@ -655,8 +640,6 @@ theorem Columns.extend (a : Columns c k rs) (h : Tail c k n x) (hc : 0 < c) (hx 
     refine le_trans ?_ h
     exact ShrincsGolfCandidate.Match.pr_mono fun _ H => Nat.lt_of_lt_of_le H hk
 end Quick
-/-- Each side of a fork must pass the affine bound independently.
-Large grids can therefore be checked one half at a time. -/
 def first : Hull → Hull
   | .fork _ h _ => h
   | h => h

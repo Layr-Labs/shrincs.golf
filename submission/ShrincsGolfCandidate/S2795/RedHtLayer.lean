@@ -1,14 +1,7 @@
 import ShrincsGolfCandidate.S2795.RedHt
 set_option debug.skipKernelTC true
-/-!
-# Hypertree extraction, one layer (`RedHtLayer.lean`)
-`layer_back`: if layer `l` of the verifier ends in the honest pair (layer 3: in the public root), then there is a strike, or everything in it is
-what the signer sent (`LayerOk`): the pair it checks, the counter, the chain values, the remainder of the lowest path node, and the whole path.
-The carry that the counter hash gives is then the carry of the honest lowest node, so another counter would be a strike.
--/
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
-/-! ### Decoders -/
 theorem merkleRadix_lt' (e : Nat) : MERKLE_RADIX e < 2 ^ 129 := (merkleRadix_lt e).trans (by norm_num)
 theorem decodeHWots_spec {l : Fin 4} {a : BitVec 256} {ds : List Nat} {c : Nat} (hd : decodeHWots l.val a = some (ds, c)) :
     WotsOK l.val ds ∧ c < htCarryT l.val := by
@@ -23,7 +16,6 @@ theorem wotsOK_getD {l : Nat} {ds : List Nat} (h : WotsOK l ds) (c : Nat) : ds.g
   by_cases hc : c < ds.length
   · rw [List.getElem?_eq_getElem hc, Option.getD_some]; have := h.2.1 _ (List.getElem_mem hc); omega
   · rw [List.getElem?_eq_none (by omega), Option.getD_none]; exact Nat.zero_le _
-/-- Remainder and carry are read back from the joined node. -/
 theorem strip_join {T R rem c : Nat} (hR : R < 2 ^ 129) (hc : c < T) (h : rem * T + c < R) :
     ((BitVec.ofNat 129 (rem * T + c)).toNat / T, (BitVec.ofNat 129 (rem * T + c)).toNat % T) = (rem, c) := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (h.trans hR), Nat.mul_comm, Nat.mul_add_div (by omega), Nat.mul_add_mod, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
@@ -37,14 +29,10 @@ theorem authTopStrip_join {rem c : Nat} {x : Node} (hc : c < HMSG_T) (h : authTo
   dsimp only at h
   split_ifs at h with hv
   rw [← Option.some.inj h]; exact strip_join (merkleRadix_lt' 1) hc hv
-/-! ### The verifier's layer in parts -/
-/-- Path that the verifier uses, from the lowest node `a0`. -/
 def layerPath (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Nat) (a0 : Node) : List Node :=
   a0 :: (List.range (singleLen p l)).map (fun j => sg.node (singleOff p l + j)) ++
     (List.range (htDbl l)).map fun j => if l = 3 ∧ j + 1 = htDbl l then authTop else sg.node (dblOff l + j)
-/-- Hashed levels of the verifier above a leaf, not counting the root of layer 3. -/
 def layerN (p : HTPos) (l : Nat) : Nat := htHeight l - shallow l (p.leafAt l) - 1
-/-- Second half of `verifyLayerM`. -/
 def layerRestM (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × BitVec 256)) :=
   leafEndsM l (htTree l p.nat) (p.leafAt l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun ends =>
   hQuery (wireWotsLeaf l (htTree l p.nat) (p.leafAt l) ends) >>= fun la =>
@@ -67,7 +55,6 @@ theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4
   rfl
 section
 variable {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw : Words} {sc : Ctrs} {Q : Query → Prop}
-/-- Layer `l` of the signature `sg` is what the signer sent, and it signs `msg`. -/
 structure LayerOk (v : CircuitVals) (sw : Words) (sc : Ctrs) (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (msg : Node × Node) : Prop where
   pair : msg = msgPair v (wotsLeafAt l p)
   ctr : sg.ctr l = sc (wotsLeafAt l p)
@@ -76,7 +63,6 @@ structure LayerOk (v : CircuitVals) (sw : Words) (sc : Ctrs) (p : HTPos) (sg : P
   rem : sg.auth0Rem l = (auth0Strip l.val (labelNode v (.inr (auth0Site (wotsLeafAt l p))))).1
   path : layerPath p sg authTop l.val (labelNode v (.inr (auth0Site (wotsLeafAt l p)))) =
     authPath ((List.range (htHeight l.val)).map (htRow v l (treeAt l p))) l.val (p.leafAt l.val)
-/-- What the end of layer `l` must be: the pair that the next layer signs, or the public root. -/
 def EndGood (v : CircuitVals) (p : HTPos) (l : Fin 4) (out : (Node × Node) × BitVec 256) : Prop :=
   if l.val = 3 then pkRootOf out.2 = pkRootOf (v.av topRootSite)
   else out.1 = (htVal v l (treeAt l p) (htHeight l.val - 1) 0, htVal v l (treeAt l p) (htHeight l.val - 1) 1)
@@ -99,13 +85,11 @@ theorem singleLen_eq (p : HTPos) (l : Fin 4) : 1 + singleLen p l.val + htDbl l.v
 theorem layerPath_length (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (a0 : Node) :
     (layerPath p sg authTop l.val a0).length = htHeight l.val - shallow l.val (p.leafAt l.val) := by
   rw [← singleLen_eq p l]; simp [layerPath]; omega
-/-- The public root. Layer 3 has one tree. -/
 theorem rawOk_top (t : TreeN (3 : Fin 4).val) {x : BitVec 256} (hx : pkRootOf x = pkRootOf (v.av topRootSite)) : RawOk v 3 t 8 0 x := by
   obtain rfl : t = ⟨0, by decide⟩ := Fin.ext (by have := t.isLt; change _ < 1 at this; change _ = 0; omega)
   refine ⟨by decide, by decide, ?_⟩
   change matchesSite v topRootSite x
   rw [matchesSite, if_pos rfl]; exact hx
-/-- Leaf node and path, from the end of the layer. -/
 theorem layer_path_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) {ds : List Nat} {a0 : Node}
     {out : (Node × Node) × BitVec 256} (hw : Within h Q (layerRestM p sg authTop l.val ds a0))
     (ho : evalWithAnswerFn h (layerRestM p sg authTop l.val ds a0) = some out) (hg : EndGood v p l out) :
@@ -161,7 +145,6 @@ theorem layer_path_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) (sg : Parsed
     · obtain rfl : j = m + 1 := by omega
       rw [show s + (m + 1) = htHeight l.val - 1 by omega]; exact kb
     · exact b j hj'
-/-- **One layer read backwards.** -/
 theorem layer_back (hn : ¬ Strike h v sd sw sc Q) (hv : ∀ w ds, sw w = some ds → WotsOK w.l.val ds) (p : HTPos) (sg : ParsedSig) (authTop : Node)
     (l : Fin 4) (msg : Node × Node) {out : (Node × Node) × BitVec 256} (h24 : sg.ctr l < 2 ^ 24) (h24' : (sw (wotsLeafAt l p)).isSome → sc (wotsLeafAt l p) < 2 ^ 24)
     (hw : Within h Q (verifyLayerM p sg authTop l.val msg)) (ho : evalWithAnswerFn h (verifyLayerM p sg authTop l.val msg) = some out)

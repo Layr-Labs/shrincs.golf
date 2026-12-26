@@ -1,6 +1,6 @@
+-- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
 set_option debug.skipKernelTC true
-/-! # `bgs_sign`: the 15 rounds, with the two buffers swapped after each -/
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -17,7 +17,6 @@ set_option maxHeartbeats 1500000
 variable {im : Image}
 def Bufs (src dst : Nat) : Prop := src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000
 theorem Bufs.swap {src dst : Nat} (h : Bufs src dst) : Bufs dst src := by unfold Bufs at *; omega
-/-- State at the head of round `r`. -/
 structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : Item) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
   pc : s.pc = Mid.Sign.pc 4
   ro : BookMem s
@@ -28,7 +27,6 @@ structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : Item) (r src dst : 
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst
   h22 : s.getReg .x22 = BitVec.ofNat 64 r
-/-- Words changed when the edges go to slots `[1 + a, 1 + b)` and the guard to `g` slots from slot 0. -/
 def rdR (a b g sp : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x4500, 0x4540), (0x5c200, 0x5c600), (0xa0000, 0xf0000), (0x40000,0x60000), (sp - 144, sp), (slotA (1 + a), slotA (1 + b)),
     (slotA 0, slotA g)]
@@ -45,8 +43,6 @@ def prepareM (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Nod
   let seeds ← if r = 14 then ftsSeedsM seed gd.pos.nat else pure []
   let mg ← ftsMergeRowM gd.pos.nat gd.pos.U r tops
   pure (seeds,mg)
-/-- The row pass uses the released transform area for the difference row.
-Its call precedes every owner, including the first owner of round zero. -/
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : Item} {r src dst : Nat} {tops : List (Node × Node)},
     r < 15 → buffers r src dst → s.pc = 0x5614 → s.getReg .x1 = pc 51 →
@@ -56,7 +52,6 @@ def RowRun (im : Image) : Prop :=
       u.pc = pc 51 ∧ u.getReg .x20 = 0 ∧ OwEnv u p.1 gd r src dst tops p.2 ∧
       MemEqOutside [(0x1000,0x1060),(0xb0000,0xf0000),(0x40000,0x60000),stk s 144] s u ∧
       Cost c (rowK r) (rowB r))
-/-- Cycles besides the hash calls, steps and compressions of a round. -/
 def rdK (r : Nat) : Nat := nCap r * 11029 + 33 + rowK r
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
     (if !(x + 18446744073709551615#64).slt 0#64 then Mid.Sign.pc 4 else pc 85) = (if r = 0 then pc 85 else Mid.Sign.pc 4) ∧
@@ -135,7 +130,6 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
       simp [stk]; omega
   · exact cost_mono (cost_add (cost_add (cost_steps (K := 28) hk) cc)
       (cost_add hcost (cost_steps (K := 5) le_rfl))) (by unfold rdK; omega) (by omega)
-/-! ### All rounds -/
 def rK : Nat → Nat
   | 0 => 0
   | r + 1 => rdK r + rK r
@@ -179,7 +173,6 @@ theorem getD_app_l {l r : List Node} {i : Nat} (h : i < l.length) : (l ++ r).get
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
 theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).getD i 0 = r.getD (i - l.length) 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right h]
-/-- The rounds leave the round-0 tops in a buffer, and the guard value and all edges in their slots. -/
 def RdOut (s t : MachineState) (gd : Item) (fb n : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   t.pc = pc 85 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = 8 * gd.pos.U ∧
   t.getReg .x18 = BitVec.ofNat 64 (gd.owner 0) ∧ t.getReg .x21 = BitVec.ofNat 64 gd.pos.U ∧ t.getReg .x2 = s.getReg .x2 ∧
@@ -272,8 +265,6 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         have := g5 (i - (eEnd (r + 1) - 3)) (by omega)
         rw [← eEnd_eq (r + 1) hr, show 1 + eEnd (r + 1) + (i - (eEnd (r + 1) - 3)) = 4 + i by omega] at this
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
-/-- The guard and 43 fixed edges survive to the search. Slots 1 through 3
-are reserved for the winning half, quarter and eighth openings. -/
 structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
   pos : t.pc = 0x6174
   stack : t.getReg .x2 = 0xfa0000

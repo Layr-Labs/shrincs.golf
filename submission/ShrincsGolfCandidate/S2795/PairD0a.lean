@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairSound
 set_option debug.skipKernelTC true
-/-! Basic steps of the program. -/
 set_option exponentiation.threshold 1000
 set_option linter.unusedVariables false
 namespace P512S
@@ -34,7 +33,6 @@ theorem small_ok : ∀ {l : List ℕ}, small l = true → ∀ a ∈ l, a < 2 ^ 5
     rcases List.mem_cons.mp ha with rfl | ha
     · exact Nat.le_of_ble_eq_true h1
     · exact small_ok h2 a ha
-/-- `mapF` whose steps may fail. -/
 theorem mapF_ne {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ) (P : α → Prop) (l : List α)
     (h : ∀ a ∈ l, ∀ k, F a k ≠ 0 → F a k = k (G a) ∧ P a) : ∀ k, mapF F l k ≠ 0 → mapF F l k = k (l.map G) ∧ ∀ a ∈ l, P a := by
   induction l with
@@ -48,7 +46,6 @@ theorem mapF_ne {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ)
     refine ⟨e.trans h3, fun b hb => ?_⟩
     rcases List.mem_cons.mp hb with rfl | hb
     exacts [h2, h4 b hb]
-/-! ### Powers -/
 def pw (K : ℕ) : ℕ → ℕ → ℕ
   | p, 0 => p
   | p, i + 1 => pw K (p * K / 65536 + 1) i
@@ -69,7 +66,6 @@ theorem pw_le (K : ℕ) : ∀ i (p : ℕ), (p : ℚ) * ((K : ℚ) / 2 ^ 16) ^ i 
     have := div_up (p * K) (b := 65536) (by norm_num)
     refine le_trans (le_of_eq ?_) this
     push_cast; ring
-/-! ### Roots -/
 theorem newt_ok {v x : ℕ} (hx : 0 < x) : v ≤ newt v x ^ 2 ∧ 0 < newt v x := by
   refine ⟨?_, Nat.succ_pos _⟩
   have e : newt v x = (x + v / x) / 2 + 1 := rfl
@@ -88,7 +84,6 @@ where newtN (v x : ℕ) : ℕ := (x + v / x) / 2 + 1
 theorem rt3_eq (v x : ℕ) (k : ℕ → ℕ) : rt3 v x k = k (rt3N v x) := rfl
 theorem rt3N_ok {v x : ℕ} (hx : 0 < x) : v ≤ rt3N v x ^ 2 :=
   (newt_ok (newt_ok (v := v) (newt_ok (v := v) hx).2).2).1
-/-- Value of `root`. -/
 noncomputable def rootN (T c : ℕ) : ℕ :=
   let x := c % 2 ^ 128 / T + 1
   let y := c / 2 ^ 128 % 2 ^ 128 / T + 1
@@ -124,7 +119,6 @@ theorem zrow_eq : ∀ (n N : ℕ) (acc : List ℕ) (k : List ℕ → ℕ),
       rw [Nat.div_div_eq_div_mul, ← pow_succ', show n - 1 - c + 1 = n + 1 - 1 - c by omega]
     · congr 2
       rw [show n + 1 - 1 - n = 0 by omega, pow_zero, Nat.div_one]
-/-- The three slots of one owner load. -/
 theorem slot3 (B N j : ℕ) : N / (B ^ 3) ^ j % B ^ 3 % B = N / B ^ (3 * j + 0) % B ∧
     N / (B ^ 3) ^ j % B ^ 3 / B % B = N / B ^ (3 * j + 1) % B ∧ N / (B ^ 3) ^ j % B ^ 3 / B / B = N / B ^ (3 * j + 2) % B := by
   rw [← pow_mul]
@@ -135,7 +129,6 @@ theorem slot3 (B N j : ℕ) : N / (B ^ 3) ^ j % B ^ 3 % B = N / B ^ (3 * j + 0) 
   · rw [pow_zero, Nat.div_one]; exact Nat.mod_mod_of_dvd _ (dvd_pow_self _ (by norm_num))
   · rw [show B ^ 3 = B * B ^ 2 by ring, Nat.mod_mul_right_div_self, pow_one]; exact Nat.mod_mod_of_dvd _ (dvd_pow_self _ (by norm_num))
   · rw [Nat.div_div_eq_div_mul, show B ^ 3 = B * B * B by ring, Nat.mod_mul_right_div_self, sq]
-/-! ### Closed rows -/
 def cloN (K : ℕ) : List ℕ → ℕ → List ℕ
   | [], _ => []
   | a :: l, m => (match cloN K l (max m a) with
@@ -188,11 +181,9 @@ theorem cloN_ok {K : ℕ} (hK : 65536 ≤ K) : ∀ (l : List ℕ) (m i : ℕ), i
       have h2 := ceil_ok (c := c) hK
       refine ⟨(le_max_left m a).trans (le_max_left _ _), (le_max_right m a).trans (le_max_left _ _), fun _ => ⟨max_le h1 h2.1, h2.2.trans ?_⟩⟩
       exact Nat.mul_le_mul_left _ (le_max_right _ _)
-/-! ### The law with one leaf -/
 theorem far (l : Leaf) : ∃ m : Leaf, l ≠ m ∧ dvl l m = 0 := by revert l; unfold dvl; decide
 section
 attribute [local instance 10] Classical.propDecidable
-/-- The law with two leaves gives the law with one. -/
 theorem k1_sum {q : ℕ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h : KDOK q KD) : K1OK q fun a b x => ∑ y ∈ range (a + b - x + 1), KD 0 a b x y := by
   intro Z _ _ M l x hZ hx
   obtain ⟨m, hm, hd⟩ := far l

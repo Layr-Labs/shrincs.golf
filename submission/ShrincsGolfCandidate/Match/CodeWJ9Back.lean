@@ -1,10 +1,9 @@
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWJ9Cost
 import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import ShrincsGolfCandidate.Match.CodeWFireNum
 import Mathlib.Data.Rat.Floor
 set_option debug.skipKernelTC true
-/-! Backward solution of the two-book firewall recurrence. Carry the upper
-bound for X2 through the check so there is no second table of 300-bit prices. -/
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Grid
 open CodeW.View (avgSig)
 open CodeW.Fire (b0 b1 b2 b c0 c2 f4b)
@@ -18,8 +17,6 @@ def direct (k q : ℕ) := avgSig q (CodeW.View.Route.covDir (CodeW.Sheet.own k))
 def extra (k q : ℕ) := avgSig q (Routes.gap (CodeW.Sheet.own k))
 theorem direct_nn (k q : ℕ) : 0 ≤ direct k q :=
   CodeW.umean_nonneg fun _ => CodeW.umean_nonneg fun _ => by split_ifs <;> norm_num
-/-- The outstanding probabilistic recurrence. Both averages refer to the
-same target book. The two state functions are indexed by route, then load. -/
 structure Chain (x y : ℕ → ℕ → ℚ) : Prop where
   x_one : ∀ k < 3, ∀ q, x k q ≤ 1
   y_one : ∀ k < 3, ∀ q, y k q ≤ 1

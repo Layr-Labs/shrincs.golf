@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedOpening3
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Remove the two redundant sums over
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -65,6 +66,7 @@ theorem prepayN_eq (U q x y X D Y H A B Z i : ℕ) (b : Fin 24 × Fin 24) :
     rw [allocateN_eq,if_neg h,mul_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. Both hit counts are fixed by the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -103,6 +105,7 @@ theorem keptFirst_eq (U q A B Z i : ℕ) (b : Fin 24 × Fin 24) :
   simp only [firstAllN,sliceN_eq,keptFirst]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. Pack all 576 entries of either
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset
 noncomputable section
@@ -152,6 +155,7 @@ theorem read_right (U : ℕ) (s t : Bool) (x y z p d : ℕ) (h : x+y+z ≤ 7) (j
   exact lt_of_le_of_lt H (by decide +kernel)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Executable rank numerator rows.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms Flow
 noncomputable section
@@ -194,6 +198,7 @@ theorem flat_first (b x X D : ℕ) :
   simp only [census_eq,enumerateN,E,F,G]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Signed score aggregates can be
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms
 noncomputable section
@@ -233,6 +238,7 @@ theorem scoredWord_eq (b U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
   exact H
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Turn the packed rank numerator
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms
 noncomputable section
@@ -264,6 +270,7 @@ theorem rankPair_eq (x X D y Y H : ℕ) (hx : x ≤ 7) (hy : y ≤ 7) :
   rw [rankPair,Nat.mul_eq,initial_eq _ _ _ _ hx,initial_eq _ _ _ _ hy,flatten_pair]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Accumulate all first-column shape
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms Flow
 noncomputable section
@@ -306,6 +313,7 @@ theorem snapWord_eq (U q x y X D Y H Z i : ℕ) :
     amountWord_eq,flatten_if,flatten_scale]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. The first-column readout uses
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms
 noncomputable section
@@ -344,6 +352,7 @@ theorem keyA_eq (U q : ℕ) (hu : U ≤ 32) (hq : q ≤ 28) (c : Core) :
   exact read_left U q _ hu hq k
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Both ranks in the second column
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms
 noncomputable section
@@ -383,6 +392,7 @@ theorem secondWord_eq (U : ℕ) (s t : Bool) (x y z p d : ℕ) (h : x+y+z ≤ 7)
   simp only [secondWord,both,Nat.add_eq,Fintype.sum_bool,rankLayer_eq U s t _ _ _ x y z p d h]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Instantiate the packed arithmetic with
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Flow Radix.PairedRows
 noncomputable section
@@ -433,6 +443,7 @@ theorem due_eq (U q : ℕ) (g : GridLaw) (v : Rows) (e p d : ℕ) (m w : ℕ →
   exact Input.amount_eq _ U q g s t (inputAt_valid U q g v s t hu hq hv) e p d m w
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Discharge Bill.Parts.first from an
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.ScoredOpening.Collect.Band (due due_eq)
@@ -473,6 +484,7 @@ theorem open32 {q d : ℕ} (u y p e : ℕ) (g : GridLaw) (v : Flow.Rows)
   exact entry32 _ _ _ _ _ _ lq hq valid hd _ e paid
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
+-- 2026-12-18, Kasimir. Symmetry of the first histogram
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -500,6 +512,7 @@ theorem triangle (q : ℕ) (f : ℕ → ℕ → ℕ) :
     sum_congr rfl fun x hx => E x (Nat.le_of_lt_succ (mem_range.mp hx)) (g x)
   rw [G f,G (fun x y => f y x),sum_comm]
   exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by simp only [add_comm j i]
+-- Binomial symmetry adapted from PairLaw by PiHiker and matejbester (#974).
 theorem symmetricWeight (n i j : ℕ) : Collect.weight n i j = Collect.weight n j i := by
   have a := Nat.choose_mul (n := n) (show i ≤ i+j by omega)
   have b := Nat.choose_mul (n := n) (show j ≤ i+j by omega)
@@ -529,6 +542,7 @@ theorem first_reflect (U q : ℕ) (c : Core) (u : Pair) :
     rw [symmetricWeight q y x,slice_reflect]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Exchange owners in the second
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -584,6 +598,8 @@ theorem charge_reverse (A B : Pair → ℕ) (C : Fin 79 → ℕ) (n : ℕ) (p : 
   rw [E] <;> rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Use the unshifted integer score
+-- charge as the common upper limit on all grouped discounts.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (nominal)
@@ -622,6 +638,7 @@ theorem gross_paid (U q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ) 
   exact E
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Identify the two equal mixed
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -676,6 +693,7 @@ theorem gross_flip (U q : ℕ) (g : GridLaw) (r : Fin 125 → ℕ) (s t : Bool) 
   simp only [middle_flip,grossCredit]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Combine the two mixed orientations
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -734,6 +752,7 @@ theorem mixed32 (q : ℕ) (g : GridLaw) (r : Fin 125 → ℕ) :
   rw [mixed_eq,blend,if_neg (by decide)]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Keep one ordering of the first
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -776,6 +795,7 @@ theorem retained_card (q : ℕ) (hq : q ≤ 28) :
   le_trans (card_filter_le _ _) (number_all q 6 hq)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Independently shifted rows share
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset
 noncomputable section
@@ -825,6 +845,7 @@ theorem recovered_fit (e r s t u : ℕ) (A B : Pair → ℕ) (C : Fin 79 → ℕ
     (Nat.mul_le_mul (trim_sum s 32 B) (Nat.mul_le_mul_right _ (trim_sum t 44 C)))
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Restoring a bounded multiplier on
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset
 noncomputable section
@@ -867,6 +888,7 @@ theorem restoration (S : Finset α) (e : ℕ) (p : Fin 125 → ℕ)
 end Stock
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Group all orientations and drop
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (nominal nominal_range keptBill)
@@ -909,6 +931,7 @@ theorem ordered32 (q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ)
     (gross_paid 32 q g p d m v false false (by decide) hq hd) E
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Summing the plane before the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset
 noncomputable section
@@ -957,6 +980,7 @@ theorem cut_fits {α : Type} [Fintype α] (f : α → ℕ) {b w : ℕ} (hw : 0 <
     omega
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Read a vertical strip of an integer
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset
 set_option Elab.async false
@@ -1038,6 +1062,7 @@ theorem maskColumn_eq {b w t n k u : ℕ} (f : ℕ → ℕ) (hb : 0 < b) (hw : t
   · rw [if_neg hi] at hm ⊢
     exact zero_strip b t (bundle b n k f) _ i hm
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Lift the 24 by 24 opening word
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset
 noncomputable section
@@ -1104,6 +1129,7 @@ theorem stitch (b : ℕ) (f : Pair → ℕ) (lb : 32 ≤ b) (hb : b ≤ 832) (h 
     (Eq.trans (Nat.mod_eq_of_lt l) (trim_exact f 32 i).symm)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Six incoming active positions leave
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Finset Terms
 noncomputable section
@@ -1162,6 +1188,7 @@ theorem early_mass (U q : ℕ) (c : Core) (hu : U ≤ 32) (hq : q ≤ 28) :
   exact lt_of_le_of_lt H (by decide +kernel)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Recover the shared suffix charge
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Flow Radix.PairedRows Finset
 noncomputable section
@@ -1204,6 +1231,7 @@ theorem tailWord (hv : v = grids q 2 g 6) (n i p d : ℕ) (h : q ≤ 28)
     (tailShift v q g hv n i p d h hn hp)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Group all retained products by
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -1280,6 +1308,7 @@ theorem walk_eq (q : ℕ) (f : Key → ℕ) :
     markedKeys,sum_sigma,sum_filter,permitted,sum_product,and_assoc]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Congruences for the reduced
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset
 noncomputable section
@@ -1311,6 +1340,7 @@ theorem gather_mul (n : ℕ) (f : ℕ → ℕ → ℕ) (a : ℕ) :
   rw [gather_eq,gather_eq,sum_mul]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Expand both dense opening planes
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Flow Radix.PairedRows Finset
 noncomputable section
@@ -1372,6 +1402,7 @@ theorem pile_eq (v : Rows) (q e n i p d : ℕ)
   · rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. One scalar trial with the two
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Flow Radix.PairedRows Finset
 noncomputable section
@@ -1410,6 +1441,7 @@ theorem pile_value (U q : ℕ) (g : GridLaw) (e n i p d : ℕ) (v : Rows)
   exact term_eq U q g e n i p d x y hu hq hn hxy
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Apply the fixed upper ticket
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Flow Radix.PairedRows Finset
 noncomputable section
@@ -1449,6 +1481,7 @@ theorem pairedTest_eq (U q u y p d e : ℕ) (v : Rows) (g : GridLaw)
   rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
+-- 2026-12-18, Kasimir. Apply the symmetry-reduced tests
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.ScoredOpening.Collect.Band (pairedTest pairedTest_eq ordered16 ordered32)

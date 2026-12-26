@@ -3,16 +3,10 @@ import ShrincsGolfCandidate.S2795.RedCircuit
 import ShrincsGolfCandidate.S2795.WotsProof
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
 set_option debug.skipKernelTC true
-/-!
-# How likely one uniform answer hits a given value (`RedBillMass.lean`)
-A node with radix `A * 2^k` (low `k` bits, and 64 other bits modulo `A`) is hit with probability at most `1 / (A * 2^k) + 1 / 2^(k+64)`
-(`frac_mass_le`). Counting lemmas as in `M167_2832/SiteMass.lean`. `decodeHWotsTarget_le`: a given word and carry.
--/
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel ShrincsGolfCandidate.Bgs4.Security.WaveD
 open scoped ENNReal
-/-! ### 1. Counting through `n ↦ (n % A, n / A)` -/
 theorem card_range_mul_filter (A : Nat) (P Q : Nat → Prop) [DecidablePred P] [DecidablePred Q] :
     ∀ B : Nat, ((Finset.range (A * B)).filter (fun n => P (n % A) ∧ Q (n / A))).card =
       ((Finset.range A).filter P).card * ((Finset.range B).filter Q).card := by
@@ -172,7 +166,6 @@ theorem frac_red_fields (A k : Nat) (x : BitVec 256) (g : Node)
   constructor
   · rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
   · rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
-/-! ### Nodes -/
 theorem mass_step1 (g : Node) : Pr[fun x : BitVec 256 => step1NodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 STEP1_RADIX + fr 1 (2 ^ 185) := by
   apply frac_mass_le HI_1 (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_1 121 x _ (step1NodeOf_toNat x)
@@ -193,15 +186,12 @@ theorem mass_seed (g : Node) : Pr[fun x : BitVec 128 => seedNode x = g | ($ᵗ B
   have h2 : Nat.card (BitVec 128) = 2 ^ 128 := by rw [Nat.card_eq_fintype_card, HitMult.card_bitVec]
   rw [h2]
   exact ENNReal.div_le_div_right (by exact_mod_cast h1) _
-/-- A start below the prime. -/
 theorem mass_start {p : Nat} [NeZero p] (g : Fin p) : Pr[fun x : Fin p => x = g | ($ᵗ Fin p)] ≤ fr 1 p := by
   rw [Gen.prob_uniform, Nat.card_fin]
   refine ENNReal.div_le_div_right ?_ _
   have : Subsingleton {u // u = g} := ⟨fun a b => Subtype.ext (a.2.trans b.2.symm)⟩
   exact_mod_cast Finite.card_le_one_iff_subsingleton.2 this
-/-! ### Counter hash -/
 theorem wots_numbers : ∀ l < 4, 0 < htCarryT l * N_HTX l ∧ K_HIT_144 * (htCarryT l * N_HTX l) ≤ 2 ^ 144 := by decide +kernel
-/-- **`H_wots`**: the answer gives the word `ds` and the carry `c`. -/
 theorem mass_wots {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) :
     Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some ds | ($ᵗ BitVec 256)] ≤ fr K_HIT_144 (2 ^ 144) := by
   classical

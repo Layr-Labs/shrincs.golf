@@ -1,7 +1,9 @@
+-- Modified 2026-12-18 by Kasimir. Connect the six shared-order checks.
 import ShrincsGolfCandidate.Match.CodeWJ9Bands
 import ShrincsGolfCandidate.Match.PairedCarry52
 import ShrincsGolfCandidate.Match.PairedGroupD
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Use monotonicity on the two sparse intervals,
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live.High.Cache.Paired
 open Routes.Joint

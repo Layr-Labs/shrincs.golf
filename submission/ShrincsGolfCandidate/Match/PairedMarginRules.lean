@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.PairedMargin
 import ShrincsGolfCandidate.Match.PairedClassRates
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Compare the conditional payment to the certified diagonal entries.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -49,6 +50,7 @@ theorem baseline_eq (A : Ridge.Valid q B H) (d : Fin 4) (n m c e : ℕ) (h : n+m
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Choose the relevant total ranges and retain a proven lower bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -97,6 +99,7 @@ theorem subtotal_le (A : Ridge.Valid q B H) (L K : ℕ) :
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Reflect the two root populations and residual classes for a one-sided credit calculation.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -146,6 +149,7 @@ theorem twice_le {d : Fin 4} {f g : Quad}
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Exchange the two weighted active means by finite sum linearity.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -193,6 +197,7 @@ theorem price_swap (n m : ℕ) (f : First.Parts.Quad) :
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Reflect both the new ceiling and the diagonal comparator exactly.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -236,6 +241,7 @@ theorem baseline_turn (H : Sheet) (d : Fin 4) (n m c e : ℕ) :
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Apply the exact twofold symmetry to disjoint intervals of active pairs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -280,6 +286,7 @@ theorem earned_swap (H : Sheet) (F : Table) (L K : ℕ) (d : Fin 4) (i j c e : �
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Omit zero-weight sections before computing the residual sum.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -330,6 +337,7 @@ theorem income_add (q : ℕ) (d : Fin 4) (f : Quad) {lo m hi : ℕ}
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Combine independently checked lower bounds on adjacent intervals.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -371,6 +379,7 @@ theorem Ledger.le (A : Ledger q d f lo hi v)
 end Margin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Settle both classes using the proved payment table.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

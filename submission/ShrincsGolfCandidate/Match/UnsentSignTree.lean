@@ -1,9 +1,7 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.UnsentSignBase
 import ShrincsGolfCandidate.Match.SkelCorrFts
 set_option debug.skipKernelTC true
-/-! The selected guard openings depend on the digest. Recompute just those
-openings on the selected pair. The endpoints, nonces, and queue order of the
-search are unchanged, including on an early twin or a refusal. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -182,7 +180,6 @@ theorem carry {v : CircuitVals} {sr : SrchTab} {p : HTPos} {l : Fin 4} {q : VT �
   dsimp only [wotsLeafAt] at hp ⊢
   rw [hp]
   rfl
-/-- Inputs of the physical search and its carry-shifted replay. -/
 structure Replay (h : Hash) (seed : BitVec 128) (v : CircuitVals) (sr : SrchTab) : Prop where
   ends : ∀ (p : HTPos) (l : Nat) (hl : l < 3),
     (evalWithAnswerFn h (PairedVerify.NewRow.htLeavesM seed l (htTree l p.nat) (some (p.leafAt l)))).1 =
@@ -207,7 +204,6 @@ noncomputable def offered (h : Hash) (seed : BitVec 128) (gd : PairedVerify.Item
   let k := gd.pos.uLog + 3
   let c := upCtx (ftsCtx gd.pos.nat tops (PairedVerify.digits PairedVerify.books gd 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
   evalWithAnswerFn h (fullU c (PairedVerify.choose0 (auth0Strip 0 up).2) (ftsShape gd.pos.uLog) k)
-/-- Full equality of selected trees, with just the saved openings replaced. -/
 theorem Replay.offered_eq (E : Replay h seed v sr) (gd : PairedVerify.Item) (q : VT × VT)
     (hp : selected v sr (here gd.pos 0) = some q) :
     let k := gd.pos.uLog + 3

@@ -1,13 +1,8 @@
+-- Modified 2026-12-18 by Kasimir. Check all changed joins for the paired 2,753-byte layout.
 import ShrincsGolfCandidate.Match.SignerRand
 import ShrincsGolfCandidate.Match.SearchCaps
 import ShrincsGolfCandidate.Match.SkelScheme
 set_option debug.skipKernelTC true
-/-!
-# The trees of the entry (`SignerCaps.lean`)
-The seven shapes use the eighth-nonce caps. Each join is checked separately.
-Only the top HT search uses batch recovery. The other six error bounds are
-for the list model, before charging lazy twins and refused words.
--/
 namespace ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -16,8 +11,6 @@ open ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.Match (Shp errF pT pE pr_nonneg pr_le_one Num.check_sound)
 open ShrincsGolfCandidate.Match.Caps
 open scoped ENNReal
-/-! ### Certificates -/
-/-- `jt_le` for lists up to 16,000. -/
 theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) m m n ≤ 1023 / 2 ^ (e + 10))
     (h2 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) (m - 2) (m - 2) n ≤ 1023 / 2 ^ (100 + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
@@ -33,7 +26,6 @@ theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin
   have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
   unfold jt
   linarith
-/-- `jt_big` for a search that may fail more often: no second certificate. -/
 theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) m m n ≤ 1023 / 2 ^ (e + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
     have : 4 * m ≤ 2 ^ 16 := by omega
@@ -225,8 +217,6 @@ private def tree5 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twi
 private theorem tree5_eq : ftsShape 5 = tree5 := by decide +kernel
 private def tree6 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 32 1118 (twice 32 222 (twice 432 117 (ownerShape 6))))))
 private theorem tree6_eq : ftsShape 6 = tree6 := by decide +kernel
-/-- One checked table per shape. Each unmatched join is charged even if
-its two children have enough room to absorb a twin. -/
 theorem err_ht0_list : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ (listErr 0 : ℝ) := by
   rw [tree0_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -363,10 +353,7 @@ theorem err_fts5 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 38 
   biased_list err_fts5_list (by decide +kernel)
 theorem err_fts6 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 37 :=
   biased_list err_fts6_list (by decide +kernel)
-/-! ### Shapes -/
-/-- All nonces fit the step field. -/
 def nCapLo (_lo : Nat) : Nat := 128
-/-- Everything that a shape must satisfy; nonce nodes have heights from `lo` to `hi`. -/
 def okb (lo hi : Nat) : Tr → Nat → Bool
   | .tip r, k => decide (0 < r ∧ r ≤ nCapLo lo) && decide (lo ≤ k) && decide (k ≤ hi)
   | .join b n l r, k => decide (0 < k) && decide (lo ≤ k) && decide (0 < b ∧ b ∣ MERKLE_RADIX ∧ l.cap ≤ Match2769.LMAX ∧ n ≤ l.cap*r.cap) && decide (0 < n) && decide (0 < l.cap) && decide (l.cap = r.cap) &&
@@ -438,7 +425,6 @@ theorem htSites_join (l : Nat) : ∀ {t k i j x}, htSites l t k i = true → Joi
     · omega
     · exact htSites_join l e.1.2 g
     · exact htSites_join l e.2 g
-/-- Only the header matters for folded leaves. No length assumption on the supplied ends. -/
 private theorem address {k k' l tr x x' y y' n n' : Nat} {xs ys : List Node}
     (hk : k < 16) (hk' : k' < 16) (hl : l < 4) (hx : x < 4096) (hx' : x' < 4096)
     (hy : y < 32) (hy' : y' < 32) (hn : n < 128) (hn' : n' < 128)
@@ -528,7 +514,6 @@ theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × 
   split_ifs at hi ht <;> omega
 noncomputable def wHt : Nat → ℝ
   | 0 => 1 / 2 ^ 37 | 1 => 1 / 2 ^ 36 | 2 => 1 / 2 ^ 37 | _ => 1 / 2 ^ 136
-/-- Two-phase HT failure. Only tree 3 invokes this search in the signer. -/
 theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (List Node))
     {c0 : RCache} (h0 : Fresh (htCtx l tree nds) (htShape l) (htHeight l) c0) :
     Pr[fun x => x.1 = none | roRun (searchM (htCtx l tree nds) (htShape l) (htHeight l)) c0] ≤

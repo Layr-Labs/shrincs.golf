@@ -145,6 +145,7 @@ theorem coefsFrom_surj (g : Grp) : Function.Surjective (coefsFrom (m := g.calls)
     · rw [h1, h2]; exact (Nat.le_mul_of_pos_right _ (by positivity)).trans pow_seven_le
   obtain ⟨a, ha⟩ := joinAns_surj g.calls X (lt_of_lt_of_le hX h)
   exact ⟨a, by unfold coefsFrom; rw [ha]⟩
+/-- Every choice of guard starts and coefficients comes from some PRF answers. -/
 theorem prfPlant_surj : Function.Surjective prfPlant := fun x => by
   choose a ha using fun g => coefsFrom_surj g (x.2 g)
   refine ⟨splitPrf.symm (guardHalves.symm x.1, a), ?_⟩

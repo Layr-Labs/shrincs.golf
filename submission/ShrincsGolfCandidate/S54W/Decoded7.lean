@@ -64,8 +64,6 @@ def startFast (q l m w x y z : Nat) (v zero left right : Rows) (s : Nat) :=
     cond (Nat.beq c 0) 0 (Nat.mul c (dotFast m (zero.getD (12*j+(s-j)) [])
       fun a h => force (q-s) fun d => extendFast q l m y z v left right a d 0 h))
   choose q s * ((List.range (min s 7 + 1)).map one).sum
-/-- Each packed coefficient uses 197 bits. At each split move the upper half
-of every block to its position in a grid of 384-bit coefficients. -/
 def separate (k x : Nat) : Nat :=
   let w := 197*k
   let repeatMask := (2^(384*128)-1)/(2^(768*k)-1)
@@ -74,8 +72,6 @@ def separate (k x : Nat) : Nat :=
 def widen (x : Nat) : Nat :=
   separate 1 (separate 2 (separate 4 (separate 8 (separate 16 (separate 32 (separate 64 x))))))
 open Lean in
-/-- Keep only the occupied bits of each proposed value. The original kernel
-checks compare the expanded expressions with the row recurrence. -/
 def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM Unit := do
   let pack := fun x => (List.range n).foldr (fun i z =>
     Nat.add (Nat.shiftLeft z 197) (Nat.land (x >>> (384*i)) (2^197-1))) 0
@@ -88,9 +84,6 @@ def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM 
     addDecl (.defnDecl {
       name, levelParams := [], type := mkApp (mkConst ``List [.zero]) ty,
       value, hints := .abbrev, safety := .safe})
-/-- The nonterminal states are definitions of a single step. Keep checkpoints only
-at the middle boundary and the two depths used by the fork and loss proofs.
-The endpoint comparisons still check every transition in the kernel. -/
 def checkpointRows (q l n t : Nat) (law base : Rows) (compact : Bool := false) : Lean.Elab.Command.CommandElabM Unit := do
   let ns ← Lean.getCurrNamespace
   let mut v := cells q l fun a b _ => atH base a b 0

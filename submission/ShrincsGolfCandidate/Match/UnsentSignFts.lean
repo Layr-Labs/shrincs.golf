@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignBase
@@ -5,21 +6,17 @@ import ShrincsGolfCandidate.Match.RedPkD
 import ShrincsGolfCandidate.Match.UnsentSign
 import ShrincsGolfCandidate.Match.SkelCorrHt
 set_option debug.skipKernelTC true
-/-! Static few-time computation stops at the eight eighths per owner.
-The search performs all subsequent node and guard calls. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery Within)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire (wireBgsMerge)
-/-- A shared child consumes exactly the ordered five raw calls. -/
 theorem asked_group_shared (h : Hash) (g : MergeGroup) (tp : Node × Node) :
     asked h (ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp) =
       ([3, 4, 5, 6, 7] : List (Fin 8)).map fun j => siteQuery (g.site j) [tp.1, tp.2] := by
   rw [ftsGroupM, if_pos g.masked, asked_bind, asked_pure, List.append_nil]
   rfl
-/-- The signer and a verifier reading one lane share a lazy oracle, including any earlier calls. -/
 theorem lazy_group_lane (cache : HashSpec.QueryCache) (g : MergeGroup) (j : Fin 8) (tp : Node × Node) :
     let run : OracleComp HashSpec (Node × Node) := do
       let row ← ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp
@@ -42,14 +39,10 @@ open ShrincsGolfCandidate.S2769.Red.PkACD (SiteAgrees)
 open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard wireBgsMerge wireBgsNode wireBgsPrf)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange roundL_pos)
-/-! ### Values by number -/
-/-- Value after `st` steps of the edge chain on node `i` of depth `d + 1`. -/
 def edgeVal (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i st : Nat) : Node :=
   if hi : i < 2 ^ (d.val + 1) ∧ st ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val then labelNode v (edgeLabel pos r ow d ⟨i, hi.1⟩ st hi.2) else 0
-/-- The two chain ends on top of an owner. -/
 def topAt (v : CircuitVals) (pos : PosN) (r : Nat) (o : Nat) : Node × Node :=
   if h : ∃ _hr : r < 15, o < nOwners (posU pos.val) r then (labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 0), labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 1)) else 0
-/-- Edge value that a target with leaf `lf` and digits `ds` opens at level `d`. -/
 def edgeAt (v : CircuitVals) (pos : PosN) (r : Nat) (o lf : Nat) (ds : List Nat) (d : Nat) : Node :=
   if h : ∃ _hr : r < 15, o < nOwners (posU pos.val) r ∧ d < roundL r then
     edgeVal v pos ⟨r, h.1⟩ ⟨o, h.2.1⟩ ⟨d, h.2.2⟩ (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) (CodeW.capAt (posU pos.val) o r d - ds.getD d 0) else 0
@@ -62,7 +55,6 @@ theorem edgeVal_end (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
-/-! ### Chains -/
 theorem eval_edgeChain (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Nat) (hi : i < 2 ^ (d.val + 1))
     (static : r.val = 0 → 3 ≤ d.val) :
     ∀ n st, st + n ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val →
@@ -91,8 +83,6 @@ theorem eval_guardChain (pos : PosN) (ow x : Nat) (ho : ow < 512) (hx : x < 4) :
       · rw [if_neg fun a => h0 a.2.2, if_neg h0]
     rw [ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, e', eval_guardChain pos ow x ho hx n (st + 1) (by omega)]
     congr 1; omega
-/-! ### One owner -/
-/-- Values at the chain starts of level `d`: the leaves, or the nodes of depth `d + 1`. -/
 def edgeRow (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) : List Node :=
   (List.range (2 ^ (d.val + 1))).map fun i => edgeVal v pos r ow d i 0
 theorem eval_ftsNodeM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (p : Fin (2 ^ d.val)) (hr : d.val ≠ 0)
@@ -113,7 +103,6 @@ theorem edgeVal_node (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : 
   unfold edgeVal
   rw [dif_pos ⟨p.isLt, Nat.zero_le _⟩]
   unfold edgeLabel; rw [dif_neg (by change ¬ d + 1 = roundL r.val; omega)]
-/-- All chains of level `d`: ends and opened values. -/
 theorem eval_edgeRow (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (e : Nat) (he : e ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val)
     (static : r.val = 0 → 3 ≤ d.val) :
     evalWithAnswerFn h (seqM (fun j => ftsChainSaveM (posU pos.val) pos.val r.val ow.val d.val j e ((edgeRow v pos r ow d).getD j 0)) (2 ^ (d.val + 1)) 0) =
@@ -428,8 +417,6 @@ end
 end ShrincsGolfCandidate.S2769.Red.SignU
 namespace ShrincsGolfCandidate.S2769
 open Red
-/-- All cached signers share one oracle, including overlapping trials
-and all reads of the same search key. -/
 theorem simulates [Fintype Site] (laws : CapU.ListLaws) : CapU.Simulates laws :=
   Bank.simulates_of laws SignU.inputs
 end ShrincsGolfCandidate.S2769

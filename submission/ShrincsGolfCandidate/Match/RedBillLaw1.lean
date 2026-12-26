@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir to use paired digest selections and owner-dependent digits.
+-- Modified 2026-12-18 by Kasimir for the paired first-layer row and cover test.
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.RedPlantOver1
 import ShrincsGolfCandidate.Match.Bind2Ht

@@ -2,9 +2,6 @@ import ShrincsGolfCandidate.S2795.PairKSLaw
 import ShrincsGolfCandidate.S2795.PairM2Def
 import ShrincsGolfCandidate.S2795.PairKSProg
 set_option debug.skipKernelTC true
-/-!
-# The kernel check proves the second-moment law (`KSound.lean`)
--/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -15,7 +12,6 @@ open PD0
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab ac get_tab get_eq ac_eq fo_eq sumR)
 theorem an8 (f : ℕ → ℕ) : an f (List.range 8) 0 = ∑ T ∈ range 8, f T := by rw [an_eq, sumR, zero_add]
-/-! ### Own signatures -/
 theorem gpt_wd {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (_hc : c < 8) : get 0 (gpt a b c) (5 + d) = wd d a b c := by
   unfold wd
   have h : d = 0 ∨ d = 1 ∨ d = 2 := by omega
@@ -34,7 +30,6 @@ theorem nu_gpt (x y z : ℕ) : nu (fun a b c => (gT a b c : ℤ)) x y z = ((get 
     push_cast; ring
   rw [e1, Nat.sub_eq, Nat.sub_eq]; omega
 theorem land_sub : ∀ T < 8, ∀ S < 8, Nat.land T S = T ↔ Sb T ⊆ Sb S := by decide +kernel
-/-- The grid table. -/
 noncomputable def LLg : List (List (List ℕ)) := tab 8 fun S => fil S gps
 theorem sbs_eq {S : ℕ} (hS : S < 8) {t : ℕ} (ht : t = 1 ∨ t = 2) (i j k l : ℕ) :
     ((sbs (tab 8 fun T => mo (get [] LLg T) t i j k l) S : ℕ) : ℤ) = ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8,
@@ -214,7 +209,6 @@ theorem oq_eq {l m : Leaf} (h : l ≠ m) {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {S a
       · exact sum_eq_zero fun k _ => if_neg (by omega)
     · exact sum_eq_zero fun j _ => sum_eq_zero fun k _ => if_neg (by omega)
   rw [sum_congr rfl e1, sum_tri ha _ 0 (Nat.zero_le _), Nat.sub_zero]
-/-! ### Other signatures -/
 theorem sps_chk : ∀ S < 8, ∀ T < 8, (Nat.land S T = S ↔ Sb S ⊆ Sb T) ∧ (Nat.land S T = S →
     (get 0 [0, 1, 1, 0, 1, 0, 0, 1] (Nat.sub T S) = 0 ∧ (-1 : ℤ) ^ (Sb T \ Sb S).card = 1) ∨
     (get 0 [0, 1, 1, 0, 1, 0, 0, 1] (Nat.sub T S) = 1 ∧ (-1 : ℤ) ^ (Sb T \ Sb S).card = -1)) := by
@@ -248,12 +242,10 @@ theorem exN_eq {l m : Leaf} (h : l ≠ m) {S : ℕ} (hS : S < 8) (V Y q b : ℕ)
   unfold exN
   rw [get_tab _ _ (Nat.lt_succ_of_le hb), fn1_eq, get_tab _ _ hS, Nat.sub_eq]
   omega
-/-- The packed second moments. -/
 noncomputable def zK (V Y q d a b : ℕ) : ℕ := zp (oq (tab 8 fun a => rcs LLg a) V Y d) (exN (fr (pwr V Y q) q d) q) a b
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-/-- The program computes the sum of the squares. -/
 theorem zK_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m : Leaf} (h : l ≠ m) (hs : Fintype.card Z = s) (hM : M.card < 8)
     (hq : s ≤ q) : zK V Y q (dvl l m) M.card (s - M.card) = ∑ r : Z → Leaf, (∑ v : M → Wd, tw M l r v) ^ 2 *
       (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) := by
@@ -287,7 +279,6 @@ theorem cksq_spec {W d s : ℕ} {A F R : List (List ℕ)} (h : cksq (2 ^ W) ((2 
 theorem RCS_eq : RCS = tab 8 fun a => rcs LLg a := by
   unfold RCS
   rw [fn2_eq, fn3_eq]; rfl
-/-- What the check says. -/
 theorem ksC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : ksC W q d K = true) {s x y : ℕ} (hs : s ≤ q) (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zK (2 ^ W) ((2 ^ W) ^ 32) q d a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       (47 ^ (a + 1)) ^ 2 * 8 ^ s * (at3' K s x y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -297,7 +288,6 @@ theorem ksC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : ksC W q d K = t
   have h1 := al_iff h s (Nat.lt_succ_of_le hs)
   rw [fn2_eq] at h1
   exact cksq_spec h1 hxy
-/-- **The second-moment law holds for the literal `K`** if the three closed checks pass. -/
 theorem ks_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q * (47 ^ 8) ^ 2 < 2 ^ W) (hc : ∀ d < 3, ksC W q d K = true) :
     KSOK q (kdQ K) := by
   intro Z _ _ M l m x y hlm hZ hxy

@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine

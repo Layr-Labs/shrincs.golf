@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossLayer
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Recombine both order bits and iterate the certified layers.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -40,6 +41,7 @@ theorem stacked (A : ℕ → Offer) (T : ℕ → Quotes)
       (stacked A T H n (fun i => R i.succ) (fun i => hr _) (fun j hj => L j (by omega))) (hr _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Terminal prices use only the direct visitor counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -97,6 +99,7 @@ theorem Begins.price (H : Begins q d x) (U : ℕ) (R : Fin 0 → ℕ) :
   · exact fun _ _ _ h => D h (by decide)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Rational prices and outward rounding on a common scale.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -141,6 +144,7 @@ theorem rounded (h : 0 < k) (d i : ℕ) : val (k*d) i ≤ val d (crop k i) :=
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Integer accumulation of sparse paired-root costs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -201,6 +205,7 @@ theorem bill [NeZero U] (hu : Pair54.Lane.Route U) (d : Fin 4)
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Combine all root distances according to the certified order-tag counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

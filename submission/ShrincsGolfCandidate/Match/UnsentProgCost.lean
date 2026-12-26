@@ -1,14 +1,11 @@
 import ShrincsGolfCandidate.Match.UnsentProg
 set_option debug.skipKernelTC true
-/-! Indexed offers. The good-table bound uses ordered query equality, including
-guard reads. The hard bound remains valid after a delayed twin. -/
 namespace ShrincsGolfCandidate.S2769.BudU
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Signer ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
 open ShrincsGolfCandidate.S2795.Red (asked)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind)
-/-- The properties used to transfer the stopped search budget. -/
 structure ProgU (U : WordFn) : Prop where
   same : ∀ h c A (t : Tr) k, 0 < t.cap →
     evalWithAnswerFn h (U c A t k) = evalWithAnswerFn h (askU fullU c A t k)

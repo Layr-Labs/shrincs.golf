@@ -1,7 +1,6 @@
+-- Modified 2026-12-18 by Kasimir for paired digest acceptance and the revised leaf row.
 import ShrincsGolfCandidate.Match.SparsePlant
 set_option debug.skipKernelTC true
-/-! Winning words and the signed prefix cache. The pair below a leaf
-determines its word, including when a later digest uses the cached win. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -41,8 +40,6 @@ theorem word_eq {p : HTPos} {l : Fin 4} {up q : VT × VT}
   cases e : wordU (skipOK f.l.val) w.vals (stream (w.sr f.sub)) f
   · rw [e] at hs; cases hs
   · rfl
-/-- A hit preserves the parent word as well as the child pair. Each
-failed prefix refers to a leaf with no word on this same table. -/
 structure Ready (w : Plant) (raw : CtrTab) (c : PrefixCache) : Prop where
   win : ∀ (p : HTPos) (l : Nat) (hl : l < 3) (v : Selected),
     c.wins.lookup (l,htTree l p.nat) = some v →

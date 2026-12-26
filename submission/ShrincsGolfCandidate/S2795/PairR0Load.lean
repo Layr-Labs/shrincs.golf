@@ -1,11 +1,9 @@
 import ShrincsGolfCandidate.S2795.PairR0Chain
 set_option debug.skipKernelTC true
-/-! Round 1 on top of the round-2 bounds gives what round 0 needs; the theorem for one load. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
-/-- `f` dominates a family of round 1: `B` is its table, `t0`, `v0` its weights before rounding. -/
 structure Dom (q : ℕ) (f : Fm0) (B : ℕ → ℕ → ℕ → ℕ → ℚ) (t0 v0 : ℚ) : Prop where
   V : ∀ a b a' b', a + b + a' + b' ≤ q → B a b a' b' ≤ f.V a b a' b'
   t : t0 ≤ f.t
@@ -16,7 +14,6 @@ theorem Dom.le {q : ℕ} {f : Fm0} {B : ℕ → ℕ → ℕ → ℕ → ℚ} {t0
   have t1 := ok.t0
   calc _ ≤ f.V a b a' b' * t0 ^ H * v0 ^ C := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (h.V a b a' b' hq) (by positivity)) (by positivity)
     _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ht h.t H) V0) (pow_le_pow_left₀ hv h.v C) (by positivity) (by positivity)
-/-- **Round 1 for round 0.** `VX` bounds the whole value at round 2, `VO` the part with another path. The tables of `X` dominate the values of the four relations. -/
 theorem r1_val {q : ℕ} (hI : Fintype.card I = q) {κ κV κO e2 e1 kb kh : ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} {W W' VX VO Y : Tab} {fs gs : List Fam} {u : Fam → ℚ} {E2 : ℕ → ℕ → ℚ}
     {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ}
     (h : In2 q κ K1 W W' fs u gs Φ) (cV : HClo q κV VX) (mV : MOK Φ VX) (cO : HClo q κO VO) (mO : ∀ p t, Ψ p t ≤ VO (sA p t) (sB p t) (sH p t))
@@ -79,7 +76,6 @@ theorem r1_val {q : ℕ} (hI : Fintype.card I = q) {κ κV κO e2 e1 kb kh : ℚ
     have := ok.be0; have := ok.e10; have := ok.e00
     refine le_trans (le_of_eq ?_) ((dD g hgm).le (okD _ (by rw [lD]; exact List.mem_map_of_mem hgm)) (by positivity) (by positivity) cq _ _)
     ring
-/-- **One load, all rounds.** If round 1 (for the exact later value) obeys the tables `X` (`r1_val`), the pair sum over all paths is at most `r0B`. -/
 theorem pair_load (h2 : 2 ≤ go) (hg : 1 ≤ g) {q k : ℕ} (hI : Fintype.card I = q) {Λ : Type} [Fintype Λ] (cL : (I → Owner) → Owner → Λ → ℚ) {X : R1T} (hX : X.Ok q) {L : R0T} (hL : L.Ok q X)
     (hV : Val1 (n := go * 2) q X (pairRound1 (midV cL k)) (ownRound1 (midV cL k) (midX cL k))) :
     (ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → Own0 (go * 2) g) fun p => ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → L16) fun r =>

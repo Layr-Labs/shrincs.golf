@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBlocks
 set_option debug.skipKernelTC true
-/-! # Lane T1: entry, leaf hash and exit of `ht_leaf` -/
 namespace ShrincsGolfCandidate.S2795.Machine.TreeT
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
@@ -15,14 +14,12 @@ shrincs_block lfPSym := symRun {} lfP 0x1000#64 30
 shrincs_block lfZSym := symRun {} lfZ 0x1000#64 30
 shrincs_block lfQSym := symRun {} lfQ 0x1000#64 30
 shrincs_block lfXSym := symRun {} lfX 0x1000#64 30
-/-- `t` holds at `F + k` the registers that `s` had. -/
 def Saved (L : List (Reg × Nat)) (F : Nat) (s t : MachineState) : Prop := ∀ p ∈ L, t.getMem (BitVec.ofNat 64 (F + p.2)) = s.getReg p.1
 theorem Saved.keep {L : List (Reg × Nat)} {F : Nat} {s t u : MachineState} {rs : List (Nat × Nat)} (h : Saved L F s t) (hm : MemEqOutside rs t u)
     (hL : ∀ p ∈ L, p.2 < 128) (hF : F + 128 ≤ 2 ^ 64) (ho : ∀ rng ∈ rs, rng.2 ≤ F ∨ F + 104 ≤ rng.1) (hL' : ∀ p ∈ L, p.2 < 104) : Saved L F s u := fun p hp =>
   (hm _ fun rng hr => by have := ho rng hr; have := hL p hp; have := hL' p hp; rw [BitVec.toNat_ofNat]; omega).trans (h p hp)
 def leafSave : List (Reg × Nat) :=
   [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x24, 72), (.x27, 96)]
-/-- Registers that `ht_leaf` changes before it restores them. -/
 def leafAll : List Reg := callerClob ++ [.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x24, .x27]
 theorem leafFrame (F : Nat) :
     (BitVec.ofNat 64 (F + 128) + 18446744073709551488#64 : Word) = BitVec.ofNat 64 (F + 0) ∧
@@ -107,7 +104,6 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2
     (sv1.keep m2 (by decide) (by omega) (by simp only [List.forall_mem_singleton]; omega) (by decide)).keep (rs := []) (fun a _ => m3 a) (by decide) (by omega)
       (by simp) (by decide), fun n h1 h2 h3 => (m3 _).trans (z2 n h1 h2 h3)⟩
   rw [m3, m2 a (by intro r hr; exact ha r (by simp_all)), m1 a (by intro r hr; exact ha r (by simp_all))]
-/-- Exit. -/
 theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
     (hF8 : F % 8 = 0) (hFhi : F + 128 ≤ MEMORY_BYTES) :
     ∃ t, Steps image s 12 12 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: leafSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
@@ -127,7 +123,6 @@ theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s
     simp only [SymState.toState_getReg, lfXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
   · simp only [leafSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC,
       SymState.toState_getReg, lfXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
-/-- Header of the leaf hash. -/
 theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : LeafRegs s F l tree lf sv cb (htL l)) (hl : l < 4) (hlf : lf < 4096)
     (hm : Nat) (hhm : hm < 2 ^ 24) (h24 : s.getReg .x24 = BitVec.ofNat 64 hm) :
     ∃ t, Steps image s 15 15 t ∧ t.pc = T.ht_leaf + 0x17c#64 ∧ RegsPreserved callerClob s t ∧ MemEqOutside [(0x1600, 0x1610)] s t ∧

@@ -1,7 +1,6 @@
+-- Modified 2026-12-18 by Kasimir. Removed obsolete unpaired
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
 set_option debug.skipKernelTC true
-/-! Free transitions for groups above the cutoff. The local coverage
-factor is bounded by one, keeping the complete child distribution. -/
 namespace Pair54.Row.Live.High
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -90,9 +89,6 @@ theorem free_step (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop)
   exact mul_le_of_le_one_left (hF _) (pow_le_one₀ a.1 a.2)
 end
 end Pair54.Row.Live.High
-/-! Directed upper bounds at loads through seven. The next group is
-strictly too small to open every leaf without its own owner. Thus the
-retained digits suffice when we restore one unit per score. -/
 namespace Pair54.Row.Live.High.Up
 open ShrincsGolfCandidate.CodeW Finset Function Flow
 noncomputable section
@@ -105,8 +101,6 @@ abbrev Table := ℕ → ℕ → ℕ → ℕ
 def ceilQ (x d : ℕ) := (x+(d-1))/d
 def units (x : ℕ) := (x : ℚ)/2^248
 def read (v : Table) (p : Pop) := units (v (p 0) (p 1) (p 2))
-/-- The fourth count is implicit. Each argument of the recursive call
-is reduced to a numeral, so paths reaching the same state share it. -/
 def term (w x : ℕ) := if w = 0 then 0 else w*x
 def draws (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) v (fun _ f a b e =>
@@ -226,8 +220,6 @@ theorem plus_eq (n : ℕ) (f : ℕ → ℕ) : plus n f = ∑ i ∈ range n, f i 
   | zero => rw [sum_range_zero]; rfl
   | succ n ih => rw [sum_range_succ,← ih]; rfl
 open Radix (B get RowOk)
-/-- Congruence modulo B-1 adds every digit. The sum fits strictly below
-the modulus, including all 79 digits of a terminal row. -/
 theorem sum_mod (n x : ℕ) (hx : x < B^n) :
     x % (B-1) = (∑ i ∈ range n, get x i) % (B-1) := by
   induction n generalizing x with

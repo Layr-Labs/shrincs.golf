@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedSharedRules
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Collect the equal live terms beyond the first-table cutoff.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -61,6 +62,7 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
+-- 2026-12-19, Kasimir. Split large common-population checks at arbitrary row boundaries.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -127,6 +129,7 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
+-- 2026-12-19, Kasimir. Allow one unit of carry for each independently priced row range.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)

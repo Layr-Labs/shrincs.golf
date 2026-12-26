@@ -1,9 +1,9 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Carry paired digest, rank and acceptance through the signer.
+-- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 import ShrincsGolfCandidate.Match.Machine.SparseCycle
 import ShrincsGolfCandidate.Match.BudCode
 set_option debug.skipKernelTC true
-/-! # Append a fresh winner to the retry heaps
-Each layer has its own count. Earlier successes in the same attempt may
-already occupy other layers of the destination page. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Store
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -74,8 +74,6 @@ theorem valid (seed : BitVec 128) (l tree opn tr lf cr : Nat) (hl : l < 3) :
 variable {im : Image} {pc : Word} {s t : MachineState} {gd : PairedVerify.Item}
     {cache : PrefixCache} {l : Fin 3} {j i n tree : Nat} {win : Selected}
 def count (l : Nat) := 0x18040 + 8*l
-/-- Reload the key and count from the same addresses as the lookup.
-x20 remains the record pointer through both dword copies. -/
 def pointers (l : Fin 3) : List (BitVec 32) :=
   [0x027f0333,0x01f30a33,![0x00b805b7,0x00b885b7,0x00b985b7] l,
    0x006585b3,0x00060537,![0x00068637,0x00070637,0x00068637] l,
@@ -177,8 +175,6 @@ theorem setup_run (hc : CodeAt im pc (Winner.head l ++ (pointers l ++ publish)))
   exact ⟨_,(st.trans uv).trans vt,pt,a,c,k,fun q h g => (mt q h g).trans ((mv q).trans (mem q))⟩
 def insert (cache : PrefixCache) (l tree : Nat) (win : Selected) : PrefixCache :=
   {cache with wins := ((l,tree),win) :: cache.wins}
-/-- Old records below the new index, and every record of either other
-layer, remain readable even if their attempt numbers coincide. -/
 theorem disjoint {k m : Nat} (hk : k < 3) (hm : m < 26) (_hn : n < 26)
     (diff : k ≠ l.val ∨ m < n) (mem : MemEqOutside (frame l n) s t) :
     (∀ d < Release.words k, cell t (heap k m+8*d) = cell s (heap k m+8*d)) ∧
@@ -264,8 +260,6 @@ theorem commit (a : Ready s j l cache) (cap : j ≤ REJ_CAP)
     simp only [insert,wins,if_neg (Nat.ne_of_lt hk)]
     exact remaining k (by omega)
 def cost (l : Nat) := 20 + 5*Release.words l + 4 + 5*htL (l+1)
-/-- The only writes are the count, the selected heap and the selected
-record. The loop lengths include all padding in the binary heap. -/
 theorem write_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (dg : Mid.DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n)
     (a : PairAt s 0x60000 (htShape l) win.pair) (ok : WotsOK (l.val+1) win.word)
@@ -328,9 +322,6 @@ theorem write_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     unfold S2795.Machine.Img.ADDR_WOTS_DIGS at dig
     rw [bv_ofNat_add] at dig
     exact dig
-/-- The caller spills the address of this layer's insertion block at
-0x1a040. The two returns share the pointer. On failure skip the entire
-insertion block and the success jump. -/
 def load : List (BitVec 32) := [0x0001a337,0x04033303]
 def route (fail : Bool) := load ++ [if fail then 0x08c30067#32 else 0x00030067]
 def shared := FreshRows.reread ++ (route false ++ route true)
@@ -584,8 +575,6 @@ theorem cached_finish {y : Answer} {c : ExecCost}
       Release.pair (a := heap l k) (b := heap l k) (s := t) (by omega) (fun _ _ => rfl) winner.pair,
       winner.size,winner.digit⟩
   · exact FreshRows.recorded_keep (s := t) (fun _ _ _ => rfl) active
-/-- Both branches return x20 pointing at the selected record. On failure
-the caller jumps to the ban code with all earlier wins still present. -/
 theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ REJ_CAP)
     (hp : s.pc = Starts.pc (layer l)) (base : s.getReg .x3 = w (dataBase p.runtime))
     (tr : s.getReg .x18 = w (htTree l gd.pos.nat)) (tag : s.getMem 0x1a040 = pc+188)

@@ -5,6 +5,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
+-- 2026-12-19, Kasimir. Second distinct-root contribution for load 23.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 commonBook step236 reserve23 23
 theorem tableCheck23 : Y.Plan.Witness 23 Invoice.Fast.step236 reserve23 := by
@@ -48,6 +49,7 @@ theorem y23u64 (T : Computed.Book) : group 64 23 2
     (slice23u64x0.add slice23u64x4) ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
+-- 2026-12-19, Kasimir. Second distinct-root contribution for load 24.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 commonBook step246 reserve24 24
 theorem tableCheck24 : Y.Plan.Witness 24 Invoice.Fast.step246 reserve24 := by

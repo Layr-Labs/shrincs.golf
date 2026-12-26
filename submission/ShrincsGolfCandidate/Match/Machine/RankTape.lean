@@ -1,10 +1,9 @@
+-- Modified 2026-12-16 by PiHiker. Run-length encoding of the weighted rows.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tape
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 set_option maxRecDepth 8192
-/-- Each cell gives a four-byte row in bits 0 through 27, followed by
-a four-bit repeat count minus one. Runs longer than 16 are split. -/
 def mid : List (BitVec 32) := [
   0x30060300#32, 0x30050400#32, 0x30040500#32, 0x40030600#32, 0x50020700#32,
   0x70010800#32, 0x60060201#32, 0x40050301#32, 0x40040401#32, 0x40030501#32,

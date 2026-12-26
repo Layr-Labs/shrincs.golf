@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.PairedOffset
 import ShrincsGolfCandidate.Match.PairedQuoted25
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Check the distinct-residue product sums at load 25.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Plan
 set_option Elab.async false
@@ -13,6 +14,7 @@ theorem distinct25u16 : Pocket.Verified 25 16 rates25 shifted25 :=
 theorem distinct25u32 : Pocket.Verified 25 32 rates25 shifted25 :=
   ⟨leafCuts%[3,4,5,6,7,8,9,10,11,12,13,14],by decide +kernel⟩
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
+-- 2026-12-19, Kasimir. Check the distinct-residue product sums at load 26.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Plan
 set_option Elab.async false

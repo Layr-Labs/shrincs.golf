@@ -9,15 +9,6 @@ run_cmd Elab.Command.liftCoreM do
   let ap (j : Nat) := mkAppN (mkConst (nm j)) (Array.replicate 99 (mkConst ``Unit.unit))
   addDecl <| .inductDecl [] 0 ((List.range 287).map fun j =>
     { name := nm j, type := ty, ctors := [{ name := nm j ++ `c, type := .forallE `x (ap ((j+1) % 287)) (ap j) .default }] }) false
-/-!
-# Symbolic execution for the current contest interpreter
-The expression, memory and block executor below adapts the existing checked
-`Rv_Expr`, `Rv_Micro`, `Rv_Exec` and `Rv_Sound` sections of `Merge028.lean`.
-It imports no legacy contract. Its soundness theorems are checked against
-`ShrincsGolf.Riscv.ordinaryStep`, including the current memory-access checks.
-`Steps.execute` connects every proved block to the current interpreter;
-HASH uses the contract's `ORACLE_QUERY_RISCV_CYCLES` charge.
--/
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 inductive Steps (image : Image) : MachineState → Nat → Nat → MachineState → Prop where

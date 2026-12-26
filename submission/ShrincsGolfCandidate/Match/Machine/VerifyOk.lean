@@ -1,3 +1,12 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
+-- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
+-- Modified 2026-12-16. Use counted verifier chain, pair and table cursors.
+-- Modified 2026-12-16. Share verifier pair saves using the x17 pair pointer.
+-- Modified 2026-12-16. Share verifier chain header and pointer setup across both schedules.
+-- Modified 2026-12-16 by ty-perbole. Share indexed verifier-chain loads.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
+-- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 import ShrincsGolfCandidate.Match.Machine.FtsVer
 import ShrincsGolfCandidate.Match.Machine.SmMerge
 import ShrincsGolfCandidate.Match.Machine.HtVer
@@ -359,7 +368,6 @@ theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54
       unfold S54F.Row.query; split <;> rfl
     simp only [Cost, ExecCost.add, one]
     omega
-/-- The suffix walk retains the whole S54F trace in the model. The registers need only its top. -/
 theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024)
     (hc : c < (row91 l).size) (n st : Nat) (height : st + n = (row91 l).top c)
     {s : MachineState} {x : Node} (b : Buffers l tree c v s)
@@ -379,7 +387,6 @@ theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024
     rintro u _ k ⟨t,a,k1,k2,⟨_,f1,c1⟩,_,⟨w,⟨pu,nu,f2,c2⟩,rfl⟩,_,rfl⟩ _
     simp only [if_neg (show (row91 l).top c ≠ st by omega)]
     exact ⟨pu,nu,f1.trans f2,costMono (costAdd c1 c2) (by omega) (by omega)⟩
-/-! ### Shared chain entry, exit, and storage blocks -/
 shrincs_block chainLoad := symRun {} (foldPiece 55 5) (foldPC 55) 5
 shrincs_block startA := symRun {} (foldPiece 60 5) (foldPC 60) 5
 shrincs_block startOdd := symRun {} (foldPiece 65 1) (foldPC 65) 1
@@ -1240,7 +1247,6 @@ theorem chain_spec : ChainSpec := by
   exact ⟨_,_,_,hj,run,at',regs,mem,costMono (costAdd ck (costSteps _ _)) (by unfold walkBudget; omega) (by omega)⟩
 theorem covered_spec : CoveredSpec := covered_of_chain chain_spec
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
-/-! The installed verifier, with the shared round merge linked. -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv OracleComp
 theorem bgsVerify_spec : Survive.VerifyTopP.BgsVerifySpec :=

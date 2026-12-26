@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.J3Obstruction
 set_option debug.skipKernelTC true
-/-! Facts shared by the trace projection and the stride experiment. -/
 namespace ShrincsGolfCandidate.J3
 open ShrincsGolf OracleComp OracleSpec Bgs4.Ext2899.R97 S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -25,7 +24,6 @@ theorem agrees_record (g : Hash) (st : DetSt) (h : Agrees g st) (W : CWords) (q 
       rcases List.mem_cons.1 hc with rfl | hc
       · rfl
       · exact h _ hc
-/-- All direct hash queries in the forger and verifier, including all answer branches. -/
 noncomputable def points {α : Type} : OracleComp FSpec α → Finset Query := by
   classical
   exact OracleComp.construct (fun _ => ∅) fun q _ tails =>

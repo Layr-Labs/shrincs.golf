@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker. Induction on compressed runs with overlapping input and output.
 import ShrincsGolfCandidate.Match.Machine.RankEmit
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
@@ -9,8 +10,6 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 variable {im : Image} {pc : Word} {s : MachineState}
 open Pairs
-/-- The compressed input may end above the last written cell. Both pointers
-are available to the next stage. -/
 theorem run_to (h : Loop im pc) (xs : List Token) {a d e b : Nat}
     (hp : s.pc = if a=e then pc+72 else pc) (r : Cursor s a e d)
     (ha : a%2=0) (hd : d%4=0) (hs : a+2*xs.length=e)

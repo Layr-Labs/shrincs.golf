@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
 import ShrincsGolfCandidate.Match.Machine.SrTopMain
@@ -787,6 +788,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs Packed.Setup
 set_option maxRecDepth 8000
 set_option maxHeartbeats 600000
+/-- After entry, clearing and the walk's fixed 512 cycles. Both handlers
+receive credit for the prefix of each child that the walk has filled. -/
 def topBudget := 174352435
 theorem room3 : (htShape 3).hard = 111744 ∧
     1630429 + (topBudget+512) + 130*111744 = SFit.lists 3 := ⟨Bud.hard_vals.2.2.2.1,rfl⟩

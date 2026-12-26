@@ -1,8 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentPlantUp
 set_option debug.skipKernelTC true
-/-! A folded leaf belongs to a single tree. The top tree keeps its
-original leaf table and stream. Every other tree uses the bank indexed
-by the unique leaf that signs it. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme

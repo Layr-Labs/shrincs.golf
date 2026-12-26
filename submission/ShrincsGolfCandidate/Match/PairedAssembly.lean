@@ -1,3 +1,4 @@
+-- 2026-12-19, Kasimir. Use the measured opening and final deductions.
 import ShrincsGolfCandidate.Match.PairedBudgetRows
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced

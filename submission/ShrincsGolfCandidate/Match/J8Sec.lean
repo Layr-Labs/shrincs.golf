@@ -1,8 +1,7 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 import ShrincsGolfCandidate.Match.RedMain
 import ShrincsGolfCandidate.Match.J8Bill
 set_option debug.skipKernelTC true
-/-! The table supplies a bound on the digest tape. The early-hit observer
-may depend on both the environment and the independent external hash table. -/
 namespace ShrincsGolfCandidate.J7
 open S2795.Security (ofQ)
 open scoped ENNReal
@@ -18,7 +17,6 @@ open PkJ (RowFailLaw rowAlive)
 open S2769.Security (Q_MIN)
 open S54 (Env Observer coverageParams projectedCost earlyMean realCost realCost_mono)
 open scoped ENNReal
-/-- Only the digest law and failure law are needed to bound the tape mean. -/
 def WinBillJ8 (cap : ℕ → ℕ) : Prop :=
   ∀ Q : ℕ, Q_MIN ≤ Q → Q ≤ 2^127 → ∀ {α : Type} (σ : ProbComp α)
     (fails : α → Set (Fin 4 × Nat)) (P : α → S54.Params S2769.PairedVerify.Item),
@@ -34,7 +32,6 @@ theorem winBillJ8_of_tape (cap : ℕ → ℕ)
     WinBillJ8 cap :=
   fun Q hl hh _ σ fails P hf hp => h Q hl hh σ fails (coverageParams ∘ P) hf
     (fun a => (hp a).coverage)
-/-- The projection at one budget uses only the moment at the selected cap. -/
 theorem projectedCost_le_of_early {α τ : Type} (σ : ProbComp α) (key : α → Env) (tables : ProbComp τ)
     (A : α → τ → Observer) (hF : RowFailLaw σ (Env.fails ∘ key))
     {Q N : ℕ} (hl : Q_MIN ≤ Q) (hh : Q ≤ 2^127) (half : J4.HalfFacts)

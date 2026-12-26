@@ -5,7 +5,6 @@ import Mathlib.Data.Rat.Defs
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 set_option debug.skipKernelTC true
-/-! # Mean of a rational function on a finite type (`Umean.lean`), from `OccFirewall.lean` of the 2,803 entry -/
 namespace ShrincsGolfCandidate.S2795
 open scoped BigOperators
 noncomputable def umean (A : Type*) [Fintype A] (f : A → ℚ) : ℚ :=

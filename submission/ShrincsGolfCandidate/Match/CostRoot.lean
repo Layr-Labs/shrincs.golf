@@ -1,10 +1,8 @@
 import ShrincsGolfCandidate.Match.CostLevel
 set_option debug.skipKernelTC true
-/-! The root pair, powers of the rate, and tables for whole trees. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost
 open Shp Pair
-/-! ### Powers, rounded up or down -/
 def dn (a b : ℕ) : ℕ := Nat.div (Nat.mul a b) S
 noncomputable def pwL (x f : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => S)
@@ -51,7 +49,6 @@ lemma pwL_le {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : x ≤ X * S) : ∀ f n, n 
     · rw [e, (beq_one n).2 a, cond_false]
       conv_rhs => rw [b, pow_add]
       exact u2
-/-- The rate `2 ^ (16 / Q)` lies between `a / S` and `b / S`. -/
 lemma rate {z : ℝ} {Q a b : ℕ} (z0 : 0 ≤ z) (hQ : Q < 2 ^ 22) (hQ0 : Q ≠ 0) (hz : z ^ Q = 2 ^ 16)
     (hb : Nat.ble (2 ^ 16 * S) (pwL b 22 Q) = true) (ha : Nat.ble (pwU a 22 Q) (2 ^ 16 * S) = true) :
     z * S ≤ b ∧ a ≤ z * S := by
@@ -71,8 +68,6 @@ lemma rate {z : ℝ} {Q a b : ℕ} (z0 : 0 ≤ z) (hQ : Q < 2 ^ 22) (hQ0 : Q ≠
     rw [← hz] at h
     have := (pow_le_pow_iff_left₀ (by positivity) z0 hQ0).1 h
     rwa [div_le_iff₀ s] at this
-/-! ### Root -/
-/-- Chance of no pair after `s` entries. -/
 noncomputable def ur (c s : ℕ) : ℕ := fn ((s + 1) / 2) fun n => fn (s / 2) fun m => cond (Nat.ble n (Nat.min c 8191))
   (Nat.succ (Nat.div (pwU (S - S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c)) 13 n) W)) W
 lemma Kadd (s : ℕ) : Ky Nat.add s = s := by
@@ -150,14 +145,12 @@ lemma urM_ok (b s : ℕ) : prM b 1 s ≤ (ur (bins b) (Ky Nat.add s) : ℕ) / W 
     exact le_of_mul_le_mul_right this w
 lemma ur_ok (b s : ℕ) : pr2 b 1 s ≤ (ur (2 ^ b) (Ky Nat.add s) : ℕ) / W := by
   simpa only [prM_pow, show bins (2^b) = 2^b from if_neg (by positivity)] using urM_ok (2^b) s
-/-- The whole search: tables `A`, `B` of the two nodes below the root, lists of at most `C`, bound `R`. -/
 noncomputable def rtM (z b C : ℕ) (A B : List ℕ) (R : ℕ) : Bool :=
   Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
     (fun G => Nat.ble (run (ur (bins b)) (lastG G 0) (thin 400 G 2 2) W 0) (R * W)) (grid Nat.add z C A B)
 noncomputable def rt (z b C : ℕ) (A B : List ℕ) (R : ℕ) : Bool :=
   Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
     (fun G => Nat.ble (run (ur (2 ^ b)) (lastG G 0) (thin 400 G 2 2) W 0) (R * W)) (grid Nat.add z C A B)
-/-- Growing table that starts at 1. -/
 def Tb (A : List ℕ) : Prop := Mon A ∧ A.getD 0 0 = S
 lemma rtM_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (hA : Tb A) (hB : Tb B)
     (h : rtM zn b C A B R = true) : (C < A.length ∧ C < B.length) ∧ rhsM (2 * C) b (cost z A B) 1 ≤ R / S := by
@@ -178,11 +171,7 @@ lemma rt_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z 
   have he : bins (2^b) = 2^b := if_neg (by positivity)
   have hm : rtM zn (2^b) C A B R = true := by simpa only [rtM, rt, he] using h
   simpa only [rhsM, prM_pow, rhs] using rtM_ok hz hzn hA hB hm
-/-! ### Whole trees -/
-/-- Rule `(b, i, j, C, m, k)`: children of kinds `i`, `j` with lists of at most `C`, matched in `b` buckets, give a
-node of kind `k`, for lists of at most `m`. -/
 abbrev Rl := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
-/-- Kind of a node. -/
 def kind (L : List Rl) : Shp → Option ℕ
   | tip r => if r ≤ 512 then some 0 else none
   | join b n l r => match kind L l, kind L r with
@@ -196,7 +185,6 @@ lemma t0_tb : Tb t0 := ⟨fun i hi => by
   rw [t0_get i (by omega), t0_get (i + 1) (by omega)], t0_get 0 (by omega)⟩
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] {π : V → N} {res : ∀ b, N → Fin (bins b)}
-/-- A rule is right for the tables `F`. -/
 def Ok (z : ℝ) (F : ℕ → List ℕ) (e : Rl) : Prop := (e.2.2.2.1 < (F e.2.1).length ∧ e.2.2.2.1 < (F e.2.2.1).length) ∧ e.2.2.2.2.1 < (F e.2.2.2.2.2).length ∧
   ∀ T < (F e.2.2.2.2.2).length, rhsM (2 * e.2.2.2.1) e.1 (cost z (F e.2.1) (F e.2.2.1)) T ≤ ((F e.2.2.2.2.2).getD T 0 : ℝ) / S
 theorem kind_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (F : ℕ → List ℕ) (F0 : F 0 = t0) (hF : ∀ k, Mon (F k)) (L : List Rl)
@@ -226,7 +214,6 @@ theorem kind_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (F : ℕ → List ℕ) (F0
       rw [← p1]
       exact a4 T (lt_of_le_of_lt (hT.trans (Nat.le_of_ble_eq_true p5)) a3)
     · simp at h
-/-- Moment of a whole search. -/
 theorem root_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) {zn : ℕ} (hzn : z * S ≤ zn) (F : ℕ → List ℕ) (F0 : F 0 = t0) (hF : ∀ k, Tb (F k) ∨ F k = []) (L : List Rl)
     (hL : ∀ e ∈ L, Ok z F e) {b n C R i j : ℕ} {l r : Shp} (hb : BalAt π res (join b n l r)) (hl : kind L l = some i) (hr : kind L r = some j)
     (hc : l.cap = r.cap) (hC : l.cap ≤ C) (h : rtM zn b C (F i) (F j) R = true) : Mo π res z (join b n l r) 1 ≤ R / S := by

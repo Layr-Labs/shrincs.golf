@@ -1,3 +1,4 @@
+-- 2026-12-18, Kasimir. Paired score certificate, PairedRanks.
 import ShrincsGolfCandidate.Match.PairedBook1
 import ShrincsGolfCandidate.Match.PairedBook2
 import ShrincsGolfCandidate.Match.PairedLoad05
@@ -109,6 +110,7 @@ theorem covers {U : ℕ} (hu : Lane.Route U) (q : ℕ) (l : 7 ≤ q) (h : q ≤ 
   · exact covers64 q l h
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
+-- 2026-12-18, Kasimir. Both laws and all route observations.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 theorem measured : Measured readBoth :=

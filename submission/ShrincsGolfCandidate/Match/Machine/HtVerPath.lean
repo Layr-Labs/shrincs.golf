@@ -1,8 +1,14 @@
+-- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
+-- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
+-- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
+-- Modified 2026-12-16. Read the nine coverage masks in a loop with biased cursors.
+-- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
+-- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 set_option debug.skipKernelTC true
-/-! The built-image sibling predicate remains available for PkJoin. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer
 export ShrincsGolfCandidate.S2769.Machine.Survive.HtVer (ofNat_valid)
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -14,7 +20,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.RepSpecs
 set_option maxRecDepth 8000
-/-- The code reads the node `sib` next to `cur` from address `A`. -/
 def Sib (s : MachineState) (A : Nat) (cur sib : Node) : Prop :=
   if A = mnodeA 36 then
     ∃ u, TopSlot s u ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX ∧ sib = topJoin (pkSumIn s) u cur
@@ -43,7 +48,6 @@ theorem shallow_le (l lf : Nat) (hl : l < 4) (hlf : lf < htN l) : shallow l lf �
   split_ifs with h
   · interval_cases l <;> simp only [htN, htDeep] at h hlf <;> omega
   · omega
-/-- Slots of layer `l`: one after another, up to slot 36 for the top sibling of layer 3. -/
 theorem lay_slots (q : HTPos) (l : Nat) (hl : l < 4) :
     if l = 3 then laySlot q l + (pathLen l (q.leafAt l) - 2) = 36 else laySlot q l + (pathLen l (q.leafAt l) - 2) < 36 ∧ laySlot q (l + 1) = laySlot q l + (pathLen l (q.leafAt l) - 2) + 1 := by
   have h0 := shallow_le 0 _ (by decide) (leafAt_lt q 0 (by decide))
@@ -53,7 +57,6 @@ theorem lay_slots (q : HTPos) (l : Nat) (hl : l < 4) :
   have e1 : shallow 1 q.lf1.val = shallow 1 (q.leafAt 1) := rfl
   have e3 : shallow 3 q.lf3.val = shallow 3 (q.leafAt 3) := rfl
   interval_cases l <;> simp only [laySlot, layLen, pathLen, HTPos.uLog, HTPos.sh, htHeight, e1, e3] <;> simp <;> omega
-/-! ### Halfword entries of the nine absorbing chains -/
 def tabBase (l : Fin 4) := if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD
 theorem tabBounds (l : Fin 4) :
     (tabBase l) % 8 = 0 ∧ RO_FOLD_ODD ≤ tabBase l ∧ tabBase l + 9 * (4 * htW l) ≤ MEMORY_BYTES := by
@@ -150,7 +153,6 @@ private theorem table_shared (l : Fin 4) :
   have all : foldTable (S54F.package91 l) = foldTable (row91 l) := by
     rw [foldTable,foldTable,funext rt]
   rw [paddedFoldTable,paddedFoldTable,all]
-/-- Each address gives the payload of the next pair and the coverage through this digit. -/
 theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
     (hi : i < 9) (hd : d < htW l) :
     let a := tabBase l + tabOffset l i d
@@ -205,7 +207,6 @@ theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
     change ((BitVec.ofNat 8 (foldPrefixMask r (r.plain+i) d)).toNat +
       256*(BitVec.ofNat 8 (foldPrefixMask r (r.plain+i) d / 256)).toNat)%2^64 = _
     simp only [BitVec.toNat_ofNat]; omega
-/-! ### Nine mask loads in the looped verifier body -/
 def foldPC (i : Nat) := VF_PC_fold + BitVec.ofNat 64 (4*i)
 def initSteps (l : Fin 4) : Nat := if l.val % 2 = 0 then 16 else 19
 def coveredPC (_ : Fin 4) := foldPC 29
@@ -303,7 +304,6 @@ private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
   · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v11, v14]
     rw [bv_ofNat_add]; congr 1; rw [Nat.add_mul, Nat.one_mul]; omega
   · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v22]; rfl
-/-- Register x22 after reading the first n prefix masks. -/
 def scanMask (r : S54F.Row) (ds : List Nat) : Nat → Word
   | 0 => 0
   | n+1 => scanMask r ds n |||
@@ -465,8 +465,6 @@ theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds) 
       intro bit
       obtain ⟨c,_,lo,j,_,rfl⟩ := (scan_bit _ _ _ hp _).mp bit
       exact h ((row91 l).earlier lo j).1
-/-- After the rank decoder, the shared mask loop tests all nine scheduled prefixes.
-Failure goes directly to the common layer rejection code. -/
 theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 96)
     {ds : List Nat} (ok : PairedVerify.WotsOK l ds) (dig : WDigs s ds (htL l)) :

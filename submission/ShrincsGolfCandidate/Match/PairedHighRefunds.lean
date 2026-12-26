@@ -15,6 +15,7 @@ import ShrincsGolfCandidate.Match.PairedSweep27K2
 import ShrincsGolfCandidate.Match.PairedSweep28K1
 import ShrincsGolfCandidate.Match.PairedSweep28K2
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -34,6 +35,7 @@ theorem refund21_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=21) (by decide) (by decide) (by decide) p (R21K1.phase6 p.1) (R21K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -53,6 +55,7 @@ theorem refund22_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=22) (by decide) (by decide) (by decide) p (R22K1.phase6 p.1) (R22K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -72,6 +75,7 @@ theorem refund23_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=23) (by decide) (by decide) (by decide) p (R23K1.phase6 p.1) (R23K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -91,6 +95,7 @@ theorem refund24_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=24) (by decide) (by decide) (by decide) p (R24K1.phase6 p.1) (R24K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -110,6 +115,7 @@ theorem refund25_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=25) (by decide) (by decide) (by decide) p (R25K1.phase6 p.1) (R25K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -129,6 +135,7 @@ theorem refund26_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=26) (by decide) (by decide) (by decide) p (R26K1.phase6 p.1) (R26K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -148,6 +155,7 @@ theorem refund27_2 [NeZero (ShrincsGolfCandidate.CodeW.Sheet.own 2)] (p : Rules 
   lateRefund (k:=2) (q:=27) (by decide) (by decide) (by decide) p (R27K1.phase6 p.1) (R27K2.phase6 p.2) (by decide +kernel)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)

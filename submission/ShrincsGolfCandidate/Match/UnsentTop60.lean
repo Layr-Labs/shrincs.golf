@@ -29,6 +29,8 @@ theorem deep_ok (hz : 1 ≤ z) (hu : z * S ≤ zn) : Table z t2 (deep zn) :=
   (first_ok hz hu).unit hz hu rfl (by decide) 140
 theorem short_ok (hz : 1 ≤ z) (hu : z * S ≤ zn) : Table z t9 (short zn) :=
   (first_ok hz hu).unit hz hu rfl (by decide) 121
+/-- At small demands, store the excess over one with 32 fractional bits.
+Only a comparison against the full CDF expression authorizes its use. -/
 def early (w i : ℕ) :=
   S + Nat.shiftLeft (Nat.land (Nat.shiftRight w (32*(i-1))) (2^32-1)) 32
 def firstPrice (zn i : ℕ) :=

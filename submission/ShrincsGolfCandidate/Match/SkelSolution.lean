@@ -1,3 +1,4 @@
+-- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.UnsentPrice0
 import ShrincsGolfCandidate.Match.UnsentMixedChecks
 import ShrincsGolfCandidate.Match.UnsentPrice2
@@ -21,6 +22,7 @@ import ShrincsGolf
 import ShrincsGolfCandidate.Match.Machine.SignAll
 set_option debug.skipKernelTC true
 section
+-- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
 namespace Next60.Cost.Fraction.Stopped
 set_option maxRecDepth 150000
 set_option Elab.async false
@@ -65,8 +67,7 @@ theorem fp : ∀ i, i < 3 → FPrice i := Fraction.Stopped.prices.2
 end Next60.Cost
 end
 section
-/-! Transfer the stopped moments to both signer implementations.
-Permute the owner replies after fixing all three levels of guarded entries. -/
+-- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 namespace Next60.Cost
 open ShrincsGolf OracleComp Finset
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -78,8 +79,6 @@ open ShrincsGolfCandidate.Match.Shp (Inp Orc)
 open scoped BigOperators
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 open Match2769.Offers (valid)
-/-- Both child searches must stop at the model's lengths. At the offer
-itself the ordered endpoint lists and the replies have to agree too. -/
 def Follows (h h' : Hash) (c : Ctx) : Tr → ℕ → Prop
   | .tip _, _ => False
   | .join b n l r, k =>
@@ -109,8 +108,6 @@ theorem follows_cost {h h' : Hash} {c : Ctx} {t : Tr} {k : ℕ} {w : ℕ → ℕ
     · rw [e,D]
       simp only [Nat.mul_zero, Nat.zero_add, el,er,agree_eq]
       rfl
-/-- Reading a uniform table along the model's raw addresses gives the
-product law, with no restriction on the sign of the test function. -/
 theorem raw_uniform {t : Tr} {c : Ctx} {k : ℕ}
     (hc : AskInjAt c t k 0) (hf : Fits t k) (ho : Bud.One c)
     {Q : Finset Query} (all : singles ⊆ Q)
@@ -128,7 +125,6 @@ theorem raw_uniform {t : Tr} {c : Ctx} {k : ℕ}
     obtain ⟨_,_,_,_,e⟩ := iq_at c t k 0 x
     rw [e]; exact mem _ (ho ..)
   exact mean_orcU c hc hf (fun _ => rfl) (fun _ => rfl) Q hQ hQ2 F
-/-- The guard comparison uses a permutation of the input table. It may depend on the position and saved endpoints. -/
 def GuardMap (s : ℕ) : Prop :=
   ∀ (p : HTPos), p.sh = s → ∀ tops (ds : List ℕ), (∀ d, ds.getD d 0 ≤ cap 0 d) →
     ∀ Q : Finset Query, singles ⊆ Q →
@@ -171,10 +167,6 @@ theorem coupling_of_map {s : ℕ} (hm : GuardMap s) : GuardCoupling s := by
     dsimp only [id]
     rw [if_pos pay.1]
     exact pay.2
-/-! ### Coupling the guarded and plain searches
-All joins consuming guarded values use modulus one. Collect the owner
-keys in tree order. The lists of keys are determined strictly below
-height three, so we can permute the owner replies after fixing both lists. -/
 namespace Guard
 open Red.Offer
 open ShrincsGolfCandidate.Match (disc errG pT pr cnt)
@@ -189,7 +181,6 @@ theorem flat_orc (h : Hash) (c : Ctx) : ∀ t k i,
   | .join _ _ l r, k, i => by
     rw [orcT, orcT, flat_orc h c l, flat_orc h c r]
     rfl
-/-- Unit-modulus joins with enough pairs for the requested list. -/
 def low : Tr → Bool
   | .tip _ => true
   | .join b n l r => decide (b = 1 ∧ n ≤ l.cap * l.cap) && low l && low r
@@ -198,7 +189,6 @@ def cut : Tr → ℕ → Bool
   | .join b n l r, k => if k = 3 then low (.join b n l r)
     else cut l (k-1) && cut r (k-1)
 theorem cut_fts : ∀ u < 7, 4 ≤ u → cut (ftsShape u) (u+3) = true := by decide +kernel
-/-- Only the guarded portion of the real tree must be good in advance. -/
 def Safe (h : Hash) (c : Ctx) : Tr → ℕ → ℕ → Prop
   | .tip _, _, _ => True
   | .join b n l r, k, i => if k = 3 then Gd h c (.join b n l r) k i
@@ -318,8 +308,6 @@ theorem flat_stages (s : Stages Q c R) : Stages Q (flat c) R := by
   · intro j i q r _ _ hq hr ne
     simp only [value, finish_plain _ _ flat_plain]
     exact merkle_twin (s.mem hq) (s.mem hr) ne
-/-- Move a list of distinct keys onto another of equal length inside
-a single bank. The extension fixes every other query. -/
 theorem move {B : Query → Prop} (mem : ∀ {q}, B q → q ∈ Q)
     (X Y : List Query) (hx : ∀ q ∈ X, B q) (hy : ∀ q ∈ Y, B q) :
     ∃ e : Equiv.Perm Q, (∀ q : Q, ¬B q.val → e q = q) ∧
@@ -344,8 +332,6 @@ theorem move {B : Query → Prop} (mem : ∀ {q}, B q → q ∈ Q)
   have step : e (f j) = u j :=
     (p.extendDomain_apply_image (Equiv.refl (Subtype D)) (a j)).trans (congrArg Subtype.val (hp j))
   rw [read_key,read_key,Function.comp_apply,step]
-/-- The selected permutation is a function only of entries it fixes.
-Consequently reindexing all replies is injective, hence bijective. -/
 theorem shuffle (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k)
     (he : cut t k = true) :
     ∃ e : Equiv.Perm (Table Q), ∀ g,
@@ -385,7 +371,6 @@ theorem shuffle (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k)
   dsimp only [Equiv.ofBijective, Equiv.coe_fn_mk]
   rw [fixed_owners (flat_stages s) lowEq' hs hf, fixed_owners s lowEq hs hf]
   exact fun nx ny hlen => hm (lock g) nx ny hlen g
-/-- At modulus one the stopping time depends only on the lengths. -/
 theorem zero_tau {x y u v : List Node} {m : ℕ} (a : x.length = m) (b : y.length = m)
     (d : u.length = m) (e : v.length = m) (j : ℕ) :
     tauH (agree 1) x y j = tauH (agree 1) u v j := by
@@ -513,8 +498,6 @@ theorem couple (s : Stages Q c R) (hs : Hosts c R t k 0) (hc : AskInjAt c t k 0)
       ((ok g).2 (distinct he hf hc' sb) (distinct he hf hc sa) (same_length sb sa)).symm rfl
 end
 end Guard
-/-- Only the owner bank is reindexed. Guard addresses and the raw offer
-answers remain fixed even when suffixes of guard chains are shared. -/
 theorem guard_map (s : ℕ) (hs : s < 3) : GuardMap s := by
   intro p hps tops ds hd Q hQ
   subst s
@@ -576,8 +559,6 @@ theorem V_secondAsk {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (c
   · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
-/-- Before any reread, the implementation pays at most the ideal search
-on good hashes and the guard-aware hard bound otherwise. -/
 structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp HashSpec β) (U : WordFn) : Prop where
   good : ∀ h c A t k, WFt t → Gd h c t k 0 →
     compBlocks h (P c A t k) ≤ compBlocks h (fullU c A t k)
@@ -629,11 +610,8 @@ theorem V_sign_again60 {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) 
   V_sign_again_of_tables hL hU (tables60_of (prices_of top_sign ht fp) hS (again_reader hU))
     fresh_laws sk msg
 end
-/-- All six stopped lists and the signing-rate top list, including
-the owner coupling for the guarded F searches. -/
 theorem sign_prices : Prices :=
   prices_of Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp
-/-- The extra read on the winning indexed path is covered by again_reader. -/
 theorem V_sign_again60_closed {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (pairedIdeal S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_again60 Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp hL hS hU sk msg
@@ -658,28 +636,23 @@ theorem V_keygen60 (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 
   rw [← keygenIdealS_searchM]
   exact V_keygenS60 like_searchM sk
 end ShrincsGolfCandidate.S2769.BudU60
-/-! # Budget exports. ProgU is defined in UnsentProgCost. -/
 namespace ShrincsGolfCandidate.S2769.BudU
 open ShrincsGolf ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
-/-- **Signing budget with the program's searches.** -/
 theorem V_signS {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16 :=
   BudU60.V_signS60 hL hS hU sk msg
-/-- **Signing budget of the scheme.** -/
 theorem V_sign (sk : SecretKey) (msg : Message) : V zSign (PairedVerify.NewRow.signEncoded encodeSig sk msg) ∅ ≤ 2 ^ 16 :=
   BudU60.V_sign60 sk msg
-/-- **Keygen budget with the program's search.** -/
 theorem V_keygenS {S : SearchFn} (hS : Like S) (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := BudU60.V_keygenS60 hS sk
-/-- **Keygen budget of the scheme.** -/
 theorem V_keygen (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 :=
   BudU60.V_keygen60 sk
 end ShrincsGolfCandidate.S2769.BudU
 end
 section
-/-! Transfer the all-message bound through verification and machine output refinement. -/
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 namespace ShrincsGolfCandidate.S2769.Top
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -690,7 +663,6 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_b
   expectedValue_withRandomOracle_congr)
 open ShrincsGolfCandidate.S2795.Transfer (calls)
 open scoped BigOperators ENNReal
-/-- The machine code returns what `idealProgram` returns, spends the same blocks, and makes at least as many calls. -/
 def OutputRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).output = evalWithAnswerFn h (idealProgram p input)
 def CompRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
@@ -700,11 +672,7 @@ def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (
 end ShrincsGolfCandidate.S2769.Top
 end
 section
-/-!
-# Winning reads and call domination for the cached signer
-The extra read is made only on fresh successes. The length proof counts
-every guard visit, even visits to the same address with the same input.
--/
+-- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 namespace ShrincsGolfCandidate.S2769.BudU
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
@@ -723,8 +691,6 @@ theorem link_again {U : WordFn} (hU : ProgU U) (h : Hash) (c : Ctx) (A : Judge)
 theorem again_len (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) (ht : 0 < t.cap) :
     (asked h (askU fullU c A t k)).length ≤ (asked h (againU fullUP c A t k)).length :=
   (againU_refines h c A t k ht).2.1
-/-- The signer budget uses the same prices and empty-cache laws as the
-ideal program, with the indexed joint search substituted. -/
 theorem V_sign_again
     {S : SearchFn} (hL : LinkS S) (hS : Signer.Like S) (sk : SecretKey) (msg : Message) :
     V zSign (pairedIdeal S (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
@@ -838,7 +804,6 @@ open ShrincsGolf OracleComp OracleSpec Scheme Bud ShrincsGolfCandidate.S2769.Top
 open Red (Sizes69 idealProgram)
 open ShrincsGolfCandidate.S2795.Transfer (calls_map)
 namespace BudU.Again
-/-- All three programs return the ideal answer and cover its query count. -/
 theorem program (h : Hash) (p : Program) (i : Input Sizes69 p) :
     Dom h (idealProgramS searchP (againU fullUP) p i) (idealProgram p i) := by
   cases p with
@@ -852,7 +817,6 @@ theorem program (h : Hash) (p : Program) (i : Input Sizes69 p) :
 end BudU.Again
 namespace Top
 variable {layout : Layout} {image : Program → Riscv.Image}
-/-- Refinement of the indexed searches suffices for the completeness theorem. -/
 theorem outputRefinesP (ok : ∀ p, ProgOkP layout image p) : OutputRefines layout image :=
   fun h p i => (ok p h i).1.trans (BudU.Again.program h p i).1
 theorem callsDomP (ok : ∀ p, ProgOkP layout image p) : CallsDom layout image := by
@@ -863,6 +827,8 @@ end Top
 end ShrincsGolfCandidate.S2769
 end
 section
+-- Adapted 2026-12-18 by Kasimir from UnsentAgain in Sikloon-btc PR 1008,
+-- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR
 namespace ShrincsGolfCandidate.S2769.BudU.PairedAgain
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
@@ -952,6 +918,8 @@ theorem program_correct (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
 end ShrincsGolfCandidate.S2769.BudU.PairedAgain
 end
 section
+-- Modified 2026-12-18 by Kasimir for the paired reference program and signing floor.
+-- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
 /-! The two program interfaces use the same signature bytes and verification operation.
 Only the indexed search implementation adds rereads. Adapted from ProgramDefs,
 ProgramSearchDefs, SkelTop and UnsentAgain in Sikloon-btc PR 1008. -/
@@ -965,12 +933,10 @@ def pairedProgramS (S : SearchFn) (U : WordFn) : (p : Program) → Input Sizes69
   | .keygen, sk => some <$> keygenIdealS S sk
   | .sign, (sk, msg) => pairedIdeal S U sk msg
   | .verify, (msg, pk, sig) => (fun ok => if ok then some () else none) <$> PairedVerify.verifyIdeal pk msg sig
-/-- Output, compressions, calls and termination of one program. -/
 def PairedProgOkS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program → Riscv.Image) (p : Program) : Prop := ∀ (h : Hash) (input : Input Sizes69 p),
   let r := evalWithAnswerFn h ((sub69 layout image).run p input)
   r.output = evalWithAnswerFn h (pairedProgramS S U p input) ∧ r.compressions = compBlocks h (pairedProgramS S U p input) ∧
     calls h ((sub69 layout image).run p input) = calls h (pairedProgramS S U p input) ∧ r.cycles < CYCLE_LIMIT
-/-- **What the program proofs must show**, for each of the three programs. -/
 abbrev PairedProgOkP := PairedProgOkS searchP (againU fullUP)
 def PairedOutputRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).output = evalWithAnswerFn h (pairedProgram p input)
@@ -983,7 +949,6 @@ open ShrincsGolf OracleComp OracleSpec Scheme Bud ShrincsGolfCandidate.S2769.Top
 open Red (Sizes69 pairedProgram)
 open ShrincsGolfCandidate.S2795.Transfer (calls_map)
 namespace BudU.Again
-/-- All three programs return the ideal answer and cover its query count. -/
 theorem pairedProgram_dom (h : Hash) (p : Program) (i : Input Sizes69 p) :
     Dom h (pairedProgramS searchP (againU fullUP) p i) (pairedProgram p i) := by
   cases p with
@@ -997,7 +962,6 @@ theorem pairedProgram_dom (h : Hash) (p : Program) (i : Input Sizes69 p) :
 end BudU.Again
 namespace Top
 variable {layout : Layout} {image : Program → Riscv.Image}
-/-- Refinement of the indexed searches suffices for the completeness theorem. -/
 theorem pairedOutputRefinesP (ok : ∀ p, PairedProgOkP layout image p) : PairedOutputRefines layout image :=
   fun h p i => (ok p h i).1.trans (BudU.Again.pairedProgram_dom h p i).1
 theorem pairedCallsDomP (ok : ∀ p, PairedProgOkP layout image p) : PairedCallsDom layout image := by
@@ -1006,8 +970,6 @@ theorem pairedCallsDomP (ok : ∀ p, PairedProgOkP layout image p) : PairedCalls
   exact (BudU.Again.pairedProgram_dom h p i).2
 end Top
 end ShrincsGolfCandidate.S2769
-/-! Transfer the indexed programs' compression moments to the honest experiment.
-Output refinement and call domination count repeated guard visits in the signer. -/
 namespace ShrincsGolfCandidate.S2769.Top
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.Scheme
@@ -1022,7 +984,6 @@ variable {S : SearchFn} {U : WordFn}
 def CompRefinesS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).compressions = compBlocks h (pairedProgramS S U p input)
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal pairedIdeal keygenIdealS
-/-! ### Compression budgets -/
 private theorem expectedValue_countBlocks_eq_V {α : Type} (z : ENNReal) (oa : OracleComp HashSpec α) :
     expectedValue (withRandomOracle (Prod.snd <$> countBlocks oa)) (fun n => z ^ n) = V z oa ∅ := by
   rw [withRandomOracle, StateT.run'_eq, simulateQ_map, StateT.run_map, Functor.map_map, ev_map]
@@ -1092,7 +1053,6 @@ private theorem evalWithAnswerFn_honest_sign_comp {layout : Layout} {image : Pro
 private theorem withRandomOracle_map' {α β : Type} (f : α → β) (oa : OracleComp HashSpec α) :
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by
   simp only [withRandomOracle, simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
-/-- **Compression budgets**: both are moments now. -/
 theorem budgetsS {layout : Layout} {image : Program → Riscv.Image} (H : ∀ sk msg, V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
     (href : PairedOutputRefines layout image) (hcomp : CompRefinesS S U layout image) : (sub69 layout image).CompressionBudgets := by
   intro sk program budget hbudget
@@ -1142,7 +1102,6 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   rcases input with ⟨msg, pk, sig⟩
   refine le_trans (Nat.mul_le_mul_left _ (compBlocks_pairedProgram_verify_le h msg pk sig)) ?_
   exact Bud.verify_compression_allowance
-/-- Transfer the ideal security guarantee and the indexed search budgets. -/
 theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) pairedProgram)
     {layout : Layout} {image : Program → Riscv.Image} {C : Nat}
     (H : ∀ sk msg, V zSign (pairedIdeal searchP (againU fullUP) sk msg) ∅ ≤ 2 ^ 16)
@@ -1165,7 +1124,7 @@ theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) pairedPro
 end ShrincsGolfCandidate.S2769.Top
 end
 section
-/-! Indexed top-tree search, including batch recovery, and both honest budgets. -/
+-- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
 namespace ShrincsGolfCandidate.S2769.SearchP
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Signer
@@ -1259,6 +1218,8 @@ theorem certificateP (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
 end ShrincsGolfCandidate.S2769.SearchP
 end
 section
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Based on SkelTop at PR 1008, 95b69c39d6fd, by PiHiker and matejbester.
 namespace ShrincsGolfCandidate.S2769.Top.Paired
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1270,7 +1231,6 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_b
 open ShrincsGolfCandidate.S2795.Transfer (calls)
 open scoped BigOperators ENNReal
 attribute [local irreducible] PairedVerify.NewRow.signEncoded keygenIdeal PairedVerify.verifyIdeal
-/-! ### Completeness and costs -/
 theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Program → Riscv.Image}
     (href : PairedOutputRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message)
     (hsign : (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome) :
@@ -1317,13 +1277,11 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image :
       simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, hhon, Bool.and_true]
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
-/-- All messages use one oracle, one set of leaves and one selected top tree. -/
 theorem signer_total (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
   let _ : Finite Site := Red.PkACD.finite_site
   let _ : Fintype Site := Fintype.ofFinite _
   exact CapU.signerCap_exact (simulates CapU.listLaws) sk
-/-- Only the output correspondence depends on the choice of machine images. -/
 theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : PairedOutputRefines layout image) : (sub69 layout image).Completeness := by
   intro sk
@@ -1348,20 +1306,27 @@ theorem submission_completeness {layout : Layout} {image : Program → Riscv.Ima
 end ShrincsGolfCandidate.S2769.Top.Paired
 end
 section
+-- Modified 2026-12-18 by Kasimir. Apply the paired completeness proof.
+-- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
+-- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 6,760 code words and 2,400 data bytes (29,440 bytes); total 47,925 bytes.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 6,732 code words and 3,024 data bytes (29,952 bytes); total 48,437 bytes.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): verifier 2,332 code words and 1,776 data bytes (11,104 bytes); total 49,509 bytes.
+-- Modified 2026-12-17 (Yukon, PR 998 keygen on PR 1006): key generator 1,752 words + 373 bytes (PR 998); total 50,821 bytes.
+-- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
+-- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
+-- The 136-word generator from @prasincs PR 978 runs in both images.
+-- Modified 2026-12-16 (Yukon, packed data): sizes for the packed key-generator and signer data segments.
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
-/-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-/-- The 423-word packer at 0x7174 ends where the rank generator loop starts. -/
-def SignerCode.bytes : Nat := 3056 + 29832 + 11664
+def SignerCode.bytes : Nat := 3096 + 29888 + 11684
 open Survive Sr.UO.Retry in
-/-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
-      S54Kg.emuKeygenImage.data.length = 2456) ∧
-    (src.parts.image.code.length = 6718 ∧ src.parts.image.data.length = 2960) ∧
-    (Survive.verifyImage.code.length = 2528 ∧ Survive.verifyImage.data.length = 1552) := by
-  have lens := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.slot)
+      S54Kg.emuKeygenImage.data.length = 2496) ∧
+    (src.parts.image.code.length = 6808 ∧ src.parts.image.data.length = 2656) ∧
+    (Survive.verifyImage.code.length = 2533 ∧ Survive.verifyImage.data.length = 1552) := by
+  have lens := src.parts.image_lengths (Signer.parts_fit src.length src.limit)
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     lens,
     by dsimp only [Survive.verifyImage]; exact verifyCode_length,

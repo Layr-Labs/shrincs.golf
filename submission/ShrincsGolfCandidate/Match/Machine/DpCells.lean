@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.DpMoves
 set_option debug.skipKernelTC true
-/-! # Scratch rows and reconstruction of stored prefixes -/
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -8,8 +7,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-/-- The space below the literal array is still empty on entry. The NTT
-initializer replaces every scratch byte once its last use is over. -/
 def scratch (k : Nat) := 0xfe0800 + 4096*k
 def Pad (s : MachineState) :=
   ∀ k ≤ 11, ∀ j, 1 ≤ j → j ≤ 54 → s.getMem (W (scratch k - 8*j)) = 0#64

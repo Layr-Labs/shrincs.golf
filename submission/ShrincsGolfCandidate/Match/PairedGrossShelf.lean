@@ -6,6 +6,7 @@ import ShrincsGolfCandidate.Match.PairedBand11
 import ShrincsGolfCandidate.Match.PairedBand12
 import ShrincsGolfCandidate.Match.PairedBand14
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Assemble the fourteen checked active tables behind one typed interface.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.SignerLazy
 set_option debug.skipKernelTC true
-/-! # Second phase, and the whole search for every hash (`SignerBatch.lean`) -/
 namespace ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
@@ -158,9 +157,6 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
       rw [List.perm_iff_count]
       intro a
       simp only [List.count_append]; omega
-/-! ### The whole search -/
-/-- **The search, for every hash.** Its calls are the examined inputs of two logs: those of the lazy phase, which then has found a pair, or those of
-the second phase. The chosen nodes are alone in the log. -/
 theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
     (asked h (searchM c (.join b n tl tr) k)).Perm (La.qs c (k - 1) 0 ++ Lb.qs c (k - 1) 1) ∧
     (∀ p, evalWithAnswerFn h (searchM c (.join b n tl tr) k) = some p → agree b p.1.val p.2.val = true ∧ Alone h c tl (k - 1) 0 La p.1 ∧ Alone h c tr (k - 1) 1 Lb p.2) ∧

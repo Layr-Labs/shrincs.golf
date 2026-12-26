@@ -266,7 +266,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         rw [← eEnd_eq (r + 1) hr, show 1 + eEnd (r + 1) + (i - (eEnd (r + 1) - 3)) = 4 + i by omega] at this
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
 structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
-  pos : t.pc = 0x6174
+  pos : t.pc = 0x5c78
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)

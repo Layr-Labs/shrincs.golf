@@ -399,7 +399,7 @@ open ShrincsGolfCandidate.S54F.Row.SelectorClip (r goodLimit)
 set_option maxHeartbeats 1300000
 set_option linter.unusedSimpArgs false
 def wordCode : List (BitVec 32) := [
-  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x3f5050ef#32, 0x068db283#32,
+  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x4bd000ef#32, 0x068db283#32,
   0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00ff45b7#32,
   0x2a058593#32, 0x0d800613#32, 0x1ff00693#32, 0x00900713#32, 0x00000793#32, 0x0240006f#32,
   0x00001537#32, 0x2c850513#32, 0x00ff45b7#32, 0xc9058593#32, 0x0ac00613#32, 0x3ff00693#32,
@@ -419,7 +419,7 @@ shrincs_block wOdd := symRun {} (uwC 18 8) (uwP 18) 60
 shrincs_block wAddr := symRun {} (uwC 26 3) (uwP 26) 60
 shrincs_block wNext := symRun {} (uwC 30 5) (uwP 30) 60
 shrincs_block wH := symRun {} (uwC 35 1) (uwP 35) 60
-theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x74e8#64 ∧
+theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x25b0#64 ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps hc 1 4 wB (by decide) s hpc ?_, rfl, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
@@ -600,16 +600,18 @@ set_option maxRecDepth 8192
 variable {image : Image}
 structure Installed (image : Image) : Prop where
   gate : CodeAt image Mid.Clip.pc Mid.Clip.code
-  routines : WDp.Dual.At image 0x7448#64
-  first : CodeAt image (entryPC 0x7448#64) WDp.Dual.entry
-theorem dispatch_decode (hc : Installed image)
+  unrank_wots : CodeAt image 0x1dc0#64 Survive.unrankCoreSg
+  core_head : CodeAt image 0x19dc#64 Survive.sgCoreHead
+  core_tail : CodeAt image 0x1a18#64 Survive.sgCoreTail
+  first : CodeAt image 0x1ac4#64 WDp.Dual.Sg.entrySg
+theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#64)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
     (i : Nat) (hi : i < N_HTX 0)
     (hsp : StackOK s 64) (hlo : (s.getReg .x2).toNat ≤ metaBase)
     (hd : DataAt WDp.Dual.tables metaBase s) (hm : Mid.Clip.Loaded s)
     (h11 : s.getReg .x11 = low i) (h12 : s.getReg .x12 = high i) :
-    ∃ t k cyc, k ≤ 10846 ∧ cyc ≤ 13635 ∧ Steps image s k cyc t ∧
+    ∃ t k cyc, k ≤ 10879 ∧ cyc ≤ 13667 ∧ Steps image s k cyc t ∧
       t.pc = (if i < goodLimit then uwP 5 else uwP 36) ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1260,0x1308), stk s 64] s t ∧ WDigs t (HT0.digits i) 21 := by
@@ -620,7 +622,8 @@ theorem dispatch_decode (hc : Installed image)
   obtain ⟨ha,hb⟩ := WDp.Dual.split_loaded (a := WDp.Dual.metadata) (b := WDp.Dual.block)
     dat (by rw [WDp.Dual.metadata_len])
   rw [WDp.Dual.metadata_len] at hb
-  obtain ⟨v,n,c,hn,hc',f,⟨q,y,g⟩,d⟩ := WDp.Dual.decoded hc.routines hc.first u p i hi
+  have hSg : WDp.Dual.Sg.SgAt image := ⟨hu.divmod_128_64, hc.unrank_wots, by simpa [show (0x1994#64 : Word) + 0x384#64 = 0x1d18#64 by decide] using hu.unrank_half, hc.core_head, hc.core_tail⟩
+  obtain ⟨v,n,c,hn,hc',f,⟨q,y,g⟩,d⟩ := WDp.Dual.Sg.sg_decoded hSg hc.first u p i hi
     st (by rw [sp]; exact hlo) ha hb ((r _ (by decide)).trans h11) ((r _ (by decide)).trans h12)
   have st' : stk u 64 = stk s 64 := by unfold stk; rw [sp]
   rw [st'] at g
@@ -644,7 +647,7 @@ theorem next_mask (ho : OfferAt image) (s : MachineState)
   · have no : ¬ HT0.pass i := fun h => cut h.1
     rw [if_neg cut] at hp
     exact ⟨s,0,by decide,Steps.refl _,by rw [if_neg no]; exact hp,fun _ _ => rfl,fun _ => rfl⟩
-theorem accept_run (hc : Installed image) (ho : OfferAt image)
+theorem accept_run (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#64) (ho : OfferAt image)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
     (i : Nat) (hi : i < N_HTX 0)
@@ -654,11 +657,11 @@ theorem accept_run (hc : Installed image) (ho : OfferAt image)
     (h27 : s.getReg .x27 = BitVec.ofNat 64 UB)
     (frame : ∀ t, MemEqOutside [(0x1260,0x1308),stk s 64] s t →
       ub t 104 = wotsMetaAddress 0 ∧ Survive.RodataAt t) :
-    ∃ t k cyc, k ≤ 10941 ∧ cyc ≤ 13730 ∧ Steps image s k cyc t ∧
+    ∃ t k cyc, k ≤ 10974 ∧ cyc ≤ 13762 ∧ Steps image s k cyc t ∧
       t.pc = (if HT0.pass i then hitPC else uwP 36) ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1260,0x1308), stk s 64] s t ∧ WDigs t (HT0.digits i) 21 := by
-  obtain ⟨u,k,c,hk,hl,e,p,r,m,d⟩ := dispatch_decode hc s hp h1 hx i hi hsp hlo hd hm h11 h12
+  obtain ⟨u,k,c,hk,hl,e,p,r,m,d⟩ := dispatch_decode hc hu s hp h1 hx i hi hsp hlo hd hm h11 h12
   obtain ⟨a,b⟩ := frame u m
   obtain ⟨v,n,hn,f,q,y,g⟩ := next_mask ho u i hi p ((r _ (by decide)).trans h27) a b d
   exact ⟨v,_,_,by omega,by omega,e.trans f,q,fun x h => (y x h).trans (r x h),
@@ -733,7 +736,7 @@ private theorem zero_pc (i : Nat) (hi : i < N_HTX 0) :
     (if admitWord 0 (word 0 i) then hitPC else uwP 36) = if HT0.pass i then hitPC else uwP 36 := by
   rw [admitWord,if_pos rfl,word,if_pos rfl]
   exact choose_pc HT0.accepted _ _ (HT0.accepted_iff i hi)
-theorem decode_all (hc : Installed im) (hu : Survive.WotsAt im divPC) (ho : OfferAt im)
+theorem decode_all (hc : Installed im) (hu : Survive.WotsHalves im divPC) (ho : OfferAt im)
     (l : Fin 4) (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress l)
     (i : Nat) (hi : i < N_HTX l)
@@ -743,14 +746,14 @@ theorem decode_all (hc : Installed im) (hu : Survive.WotsAt im divPC) (ho : Offe
     (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hr : Survive.RodataAt s)
     (frame : ∀ t, MemEqOutside [(0x1260,0x1260+8*htL l),stk s 64] s t →
       ub t 104 = wotsMetaAddress l ∧ Survive.RodataAt t) :
-    ∃ t k cyc, k ≤ 13100 ∧ cyc ≤ 13730 ∧ Steps im s k cyc t ∧
+    ∃ t k cyc, k ≤ 13100 ∧ cyc ≤ 13762 ∧ Steps im s k cyc t ∧
       t.pc = (if admitWord l (word l i) then hitPC else uwP 36) ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1260,0x1260+8*htL l), stk s 64] s t ∧ WDigs t (word l i) (htL l) := by
   by_cases e : l.val = 0
   · have eq : l = 0 := Fin.ext e
     subst l
-    obtain ⟨u,k,c,hk,hl,z,p,r,m,d⟩ := accept_run hc ho s hp h1 hx i hi hsp hlo hd hm h11 h12 h27 frame
+    obtain ⟨u,k,c,hk,hl,z,p,r,m,d⟩ := accept_run hc hu ho s hp h1 hx i hi hsp hlo hd hm h11 h12 h27 frame
     refine ⟨u,k,c,by omega,hl,z,?_,r,m,d⟩
     exact p.trans (zero_pc i hi).symm
   · have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
@@ -763,7 +766,8 @@ theorem decode_all (hc : Installed im) (hu : Survive.WotsAt im divPC) (ho : Offe
       exact ⟨hsp.1,le_trans (by decide : 0x200000+48 ≤ 0x200000+64) hsp.2.1,hsp.2.2⟩
     have lo : (u.getReg .x2).toNat ≤ RO_FOLD_ODD := by rw [sp]; exact hlo.trans (by decide)
     have ro : Survive.RodataAt u := fun j hj => (mu _).trans (hr j hj)
-    obtain ⟨v,k,c,hk,hl,f,⟨q,y,g⟩,d⟩ := unrankWots_spec hu u pu l.val i _ l.isLt hi
+    have hWsg : Survive.WotsAtSg im divPC := ⟨hu.divmod_128_64, hc.unrank_wots, hu.unrank_half, hc.core_head, hc.core_tail⟩
+    obtain ⟨v,k,c,hk,hl,f,⟨q,y,g⟩,d⟩ := unrankWots_sg_spec hWsg u pu l.val i _ l.isLt hi
       (ro.wotsMeta l) H.1 (lo.trans H.2.1) H.2.2 lo (ro.wotsTables l) st
       ((ru _ (by decide)).trans hx) ((ru _ (by decide)).trans h11) ((ru _ (by decide)).trans h12)
     have m : MemEqOutside [(0x1260,0x1260+8*htL l),stk s 64] s v := by
@@ -798,12 +802,12 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 def offR64 (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96), (UB + 120, UB + 128), (0x1260, 0x1310), (F - 64, F), (F + 136, F + 144)]
-structure OfferAt (im : Image) : Prop where
+structure OfferAt (im : Image) (cl : Prop := Clipped.Installed im) : Prop where
   init : CodeAt im constPC CODE_u_const
   offer : CodeAt im offerPC CODE_u_offer
   word : CodeAt im wordPC Clipped.wordCode
-  clipped : Clipped.Installed im
-  unrank : Survive.WotsAt im divPC
+  clipped : cl
+  unrank : Survive.WotsHalves im divPC
 variable {im : Image}
 abbrev uwC (i n : Nat) : List (BitVec 32) := (Clipped.wordCode.drop i).take n
 theorem uo_steps (hc : OfferAt im) (i n : Nat) {r : Result} (h : symRun {} (uoC i n) (uoP i) 60 = some r) (hin : i + n ≤ CODE_u_offer.length) (s : MachineState)
@@ -1043,7 +1047,7 @@ theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : 
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : MS_TAB_END + 64 ≤ F) (hF2 : F + 144 ≤ WDp.Dual.metaBase) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 rk) (h29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) (h136 : ub s 136 = BitVec.ofNat 64 pt) (h120 : ub s 120 = BitVec.ofNat 64 j) (hj : j < 2 ^ 32)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)) :
-    ∃ t k c, k ≤ 13760 ∧ c ≤ 13760 ∧ Steps im s k c t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (offR64 F pt) s t ∧
+    ∃ t k c, k ≤ 13792 ∧ c ≤ 13792 ∧ Steps im s k c t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (offR64 F pt) s t ∧
       if Clipped.admitWord U.y (Clipped.word U.y rk) = true then t.pc = hitPC ∧ WDigs t (Clipped.word U.y rk) (htL U.y) ∧ ∀ y, UB ≤ y → y < UB + 64 → t.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y)
       else if j = 0 then t.pc = failPC else t.pc = s.getReg .x1 &&& ~~~1#64 ∧ OC U pt t ∧ ub t 120 = BitVec.ofNat 64 (j - 1) := by
   have hB : UB = 0x4900 := rfl
@@ -1280,11 +1284,12 @@ theorem offer_valid (hm : mid.length = 207)
   rw [offer_length _ _ hm]
   omega
 theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
-    (Clipped.Installed (offerImage mid post extra) → OfferAt (offerImage mid post extra)) ∧ CodeAt (offerImage mid post extra) startPC post := by
+    (∀ {cl : Prop}, cl → OfferAt (offerImage mid post extra) cl) ∧ CodeAt (offerImage mid post extra) startPC post := by
   have main := main_code (wotsBody offerPre mid post) extra (by rw [offer_length _ _ hm]; exact hb)
   have pre := CodeAt.sub main 0 offerPre.length (by simp [wotsBody])
   rw [List.drop_zero,wotsBody,List.take_left] at pre
-  refine ⟨fun cl => ⟨?_,?_,?_,cl,wots_code offerPre mid post extra hm hb⟩,?_⟩
+  let hw := wots_code offerPre mid post extra hm hb
+  refine ⟨fun cl => ⟨?_,?_,?_,cl,⟨hw.divmod_128_64,hw.unrank_half⟩⟩,?_⟩
   · exact CodeAt.sub pre 1 13 (by decide)
   · exact CodeAt.sub pre 14 34 (by decide)
   · exact CodeAt.sub pre 48 42 (by decide)
@@ -1333,51 +1338,23 @@ open WDp.Dual (metaBase)
 open ShrincsGolfCandidate.CodeW.Dig.M (ranksCode)
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
-def paddedRanks (jump : BitVec 32) := ranksCode.take 7 ++ [jump] ++ List.replicate 13 (19#32)
-def sRanks := paddedRanks 0x2810006f#32
+def paddedRanks (jump : BitVec 32) := ranksCode.take 7 ++ [jump]
+def sRanks := paddedRanks 0xb49fb06f#32
 def vRanks := paddedRanks 0x4180006f#32
-theorem rank_lengths : sRanks.length = 21 ∧ vRanks.length = 21 := by decide +kernel
+theorem rank_lengths : sRanks.length = 8 ∧ vRanks.length = 8 := by decide +kernel
 theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
     (h : CodeAt im p (paddedRanks w)) (hcode : CodeAt im q Unpack.code)
     (dec : decodeInstruction w = some (.base (.JAL .x0 d)))
     (e : p + 28 + signExtend21 d = q) :
     CodeAt im p (ranksCode.take 7) ∧ Unpack.Link im (p+28) := by
-  have n : (paddedRanks w).length = 21 := rfl
+  have n : (paddedRanks w).length = 8 := rfl
   have a := CodeAt.sub h 0 7 (by rw [n];decide)
-  have b := CodeAt.sub h 7 1 (by rw [n];decide)
+  have b := CodeAt.sub h 7 1 (by rw [n])
   rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
   exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (h : CodeAt im 0x7448#64 core)
+theorem sign_link {im : Image} (hu : CodeAt im 0x2558#64 Unpack.code)
     (r : CodeAt im 0x69f4#64 sRanks) :
-    Sr.UO.Clipped.Installed im ∧ CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
-    Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) := by
-  obtain ⟨a,b,c⟩ := code_slices h
-  exact ⟨⟨sign_gate h,a,b⟩,call_gate (d := 0xa80) (w := 0x2810006f) r c rfl rfl⟩
-theorem verify_link {im : Image} (h : CodeAt im Survive.VF_PC_boot verifyCore)
-    (r : CodeAt im 0x2b30#64 vRanks) :
-    CodeAt im (Survive.VF_PC_decode_hmsg_fields + 0x1804#64) (ranksCode.take 7) ∧
-    Unpack.Link im (Survive.VF_PC_decode_hmsg_fields + 0x1804#64 + BitVec.ofNat 64 (4*7)) :=
-  call_gate (d := 0x418) (w := 0x4180006f) r (vcode_slices h).2.2 rfl rfl
-def verifyLayout (front tail : List (BitVec 32))
-    (hf : front.length = 1589) (ht : tail.length = 399) : Survive.Direct.Layout :=
-  ⟨pool,Survive.Direct.disk pool,rfl,front,tail,verifyCore,hf,ht,verify_len,pool_len⟩
-theorem boot (p : Survive.Direct.Layout) (pe : p.extra = pool) (pc : p.ext = verifyCore)
-    (w : Survive.WotsAt p.image Survive.VF_PC_routines) (r : CodeAt p.image 0x2b30#64 vRanks)
-    (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
-    let s := initialState p.sub .verify (msg,pk,sig)
-    ∃ t, Steps p.image s 3 3 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
-      t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 Survive.STACK_TOP ∧
-      PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2753 = sig ∧ Survive.RodataAt t ∧
-      DataAt dataBytes bookBase t ∧ DataAt WDp.Dual.tables metaBase t ∧ Gate.ConstAt t ∧
-      Survive.ClipVerify.Installed p.image ∧ CodeAt p.image 0x2fbc#64 pathEngine ∧
-      CodeAt p.image 0x2b30#64 (ranksCode.take 7) ∧ Unpack.Link p.image 0x2b4c#64 ∧
-      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
-  have h := p.sites.2.2
-  rw [pc] at h
-  obtain ⟨t,z,q,t1,t2,k,m,b,d,x,f⟩ := p.start msg pk sig
-  rw [pe] at x
-  obtain ⟨a,u,g,_⟩ := data_slices x
-  obtain ⟨l,y⟩ := verify_slots h w
-  obtain ⟨v,j⟩ := verify_link h r
-  exact ⟨t,z,q,t1,t2,k,m,b,d,a,u,g,l,y,v,j,f⟩
+    CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
+    Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) :=
+  call_gate (d := 2079560#21) (w := 0xb49fb06f#32) r hu rfl rfl
 end ShrincsGolfCandidate.S2769.Machine.Mid.Pack

@@ -88,7 +88,7 @@ def controller : List (BitVec 32) := [
   0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
   0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c4000ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0x3650006f#32]
+  0xec0b50e3#32, 0x6680006f#32]
 theorem controller_length : controller.length = 86 := rfl
 abbrev At (im : Image) := CodeAt im 0x54bc controller
 abbrev pc (i : Nat) : Word := 0x54bc + W (4*i)

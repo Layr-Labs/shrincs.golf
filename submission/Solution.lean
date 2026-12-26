@@ -50,7 +50,6 @@
 -- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 -- Modified 2026-12-23. Compact boot-time DP/fold/rank/NTT regeneration in both signer and verifier:
 -- keygen 7,340 B (1,743w + 368 B), sign 32,144 B (7,372w + 2,656 B), verify 12,200 B (2,662w + 1,552 B); total 51,684 B.
--- Trim 242 words after HALT and restore the signer books from a transposed stream.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 import ShrincsGolfCandidate.Match.J9Sec
@@ -68,7 +67,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 44240 := by
+    (submission.image .verify).byteSize = 34713 := by
   dsimp only [submission, Machine.Survive.submission69, Top.sub69]
   exact Machine.Survive.algorithm_bytes
 

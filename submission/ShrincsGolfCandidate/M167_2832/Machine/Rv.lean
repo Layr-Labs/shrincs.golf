@@ -2,13 +2,6 @@ import ShrincsGolf
 import Mathlib.Data.BitVec
 import Lean
 set_option debug.skipKernelTC true
-open Lean in
-run_cmd Elab.Command.liftCoreM do
-  let ty := (List.range 99).foldr (fun _ t => Expr.forallE `i (mkConst ``Unit) t .default) (mkSort 2)
-  let nm (j : Nat) := Name.mkSimple s!"Z{14190030+j}"
-  let ap (j : Nat) := mkAppN (mkConst (nm j)) (Array.replicate 99 (mkConst ``Unit.unit))
-  addDecl <| .inductDecl [] 0 ((List.range 287).map fun j =>
-    { name := nm j, type := ty, ctors := [{ name := nm j ++ `c, type := .forallE `x (ap ((j+1) % 287)) (ap j) .default }] }) false
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 inductive Steps (image : Image) : MachineState → Nat → Nat → MachineState → Prop where
@@ -19,7 +12,7 @@ inductive Steps (image : Image) : MachineState → Nat → Nat → MachineState 
       Steps image s (k + 1) (instructionCycles i + c) u
 theorem Steps.of_eq {image : Image} {s t : MachineState} {k c k' c' : Nat}
     (h : Steps image s k c t) (hk : k = k') (hc : c = c') : Steps image s k' c' t := by
-  have := @rfl _ Z14190030; subst hk hc; exact h
+  subst hk hc; exact h
 theorem Steps.trans {image : Image} {s t u : MachineState} {k₁ c₁ k₂ c₂ : Nat}
     (h₁ : Steps image s k₁ c₁ t) (h₂ : Steps image t k₂ c₂ u) :
     Steps image s (k₁ + k₂) (c₁ + c₂) u := by

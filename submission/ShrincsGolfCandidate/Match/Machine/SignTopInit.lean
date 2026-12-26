@@ -50,7 +50,7 @@ theorem prepare (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk
     refine ⟨?_,rfl⟩
     intro i hi
     interval_cases i
-    exacts [inp.2.2 0 (by decide),inp.2.2 1 (by decide),inp.2.2 2 (by decide),inp.2.2 3 (by decide)]
+    exacts [inp.2.2.1 0 (by decide),inp.2.2.1 1 (by decide),inp.2.2.1 2 (by decide),inp.2.2.1 3 (by decide)]
   refine ⟨u,run,bv_reloc_pc0 pc 80,⟨rfl,rfl,rfl,rfl,rfl,?_,tail⟩,rfl,?_⟩
   · unfold wirePrfMsg
     apply hashInput_eq_mkQuery u 0x1000 1 le_rfl _ rfl rfl (by decide) (by decide)
@@ -120,7 +120,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 13364 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 12704 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

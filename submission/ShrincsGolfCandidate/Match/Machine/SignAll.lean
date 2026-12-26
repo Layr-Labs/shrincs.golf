@@ -51,8 +51,8 @@ theorem reread_fits : rereadCode.length ≤ 25 := by decide
 namespace RvsRead
 private def preCode : List (BitVec 32) := rereadCode.take 22
 private def postCode : List (BitVec 32) := (rereadCode.drop 23).take 2
-shrincs_block preBlock := symRun {} preCode 0x6694#64 22
-shrincs_block postBlock := symRun {} postCode 0x66f0#64 2
+shrincs_block preBlock := symRun {} preCode 0x4f5c#64 22
+shrincs_block postBlock := symRun {} postCode 0x4fb8#64 2
 private theorem postMemNil : postBlock.res.st.mem = [] := rfl
 private theorem sh12 : (12#64 : Word).toNat % 64 = 12 := rfl
 private theorem sh9 : (9#64 : Word).toNat % 64 = 9 := rfl
@@ -91,7 +91,7 @@ private theorem pairF_roots {s : MachineState} {gd : PairedVerify.Item} {q : VT 
   exact ⟨hmk.1, hmk.2, h1, h2⟩
 private theorem pre_eval (s : MachineState) :
     let u := preBlock.res.toState s
-    u.pc = 0x66ec#64 ∧
+    u.pc = 0x4fb4#64 ∧
     u.getReg .x5 = 0#64 ∧
     u.getReg .x10 = 0x1000#64 ∧
     u.getReg .x11 = 64#64 ∧
@@ -120,9 +120,9 @@ private theorem add_8_eq :
     (0x60040#64 : Word) + 8#64 = 0x60048#64 ∧
     (0x60060#64 : Word) + 8#64 = 0x60068#64 ∧
     (0x10e0#64 : Word) + 8#64 = 0x10e8#64 ∧
-    (0x6694 : Word) + BitVec.ofNat 64 (4 * 22) = 0x66ec#64 ∧
-    (0x6694 : Word) + BitVec.ofNat 64 (4 * 23) = 0x66f0#64 ∧
-    (0x66ec#64 : Word) + 4#64 = 0x66f0#64 := by
+    (0x4f5c : Word) + BitVec.ofNat 64 (4 * 22) = 0x4fb4#64 ∧
+    (0x4f5c : Word) + BitVec.ofNat 64 (4 * 23) = 0x4fb8#64 ∧
+    (0x4fb4#64 : Word) + 4#64 = 0x4fb8#64 := by
   decide
 private theorem hbuf_addrs :
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 0) = 0x1000#64 ∧
@@ -135,7 +135,7 @@ private theorem hbuf_addrs :
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 7) = 0x1038#64 := by
   decide
 end RvsRead
-theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im := by
+theorem reread_run {im : Image} (hc : CodeAt im 0x4f5c rereadCode) : ReadSpec im := by
   open RvsRead ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
     ShrincsGolfCandidate.S2795.Scheme in
   intro s gd q g es ds hpc hdig hpair
@@ -163,7 +163,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
       show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, bv_ofNat_add, Nat.add_comm]
   have htr : s.getMem 0x10e0#64 >>> 9 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) := by
     rw [hpos, w, bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
-  have hsub_pre : CodeAt im 0x6694#64 preCode := by
+  have hsub_pre : CodeAt im 0x4f5c#64 preCode := by
     simpa [preCode] using CodeAt.sub hc 0 22 (by decide)
   have hpre : Steps im s 22 22 (preBlock.res.toState s) :=
     symRun_sound preBlock hsub_pre s hpc (by simp only [Result.obligs, preBlock.res, Oblig.all])
@@ -205,7 +205,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
     unfold wireHWots
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash := SimRun.of_hash hfetch hu5 hvalid hq
-  have hsub_post : CodeAt im 0x66f0#64 postCode := by
+  have hsub_post : CodeAt im 0x4fb8#64 postCode := by
     have h := CodeAt.sub hc 23 2 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h
     exact h
@@ -217,7 +217,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
       MemEqOutside [(0x1040, 0x1060)] u t)
     (fun v ans _ hv _ => by
       obtain ⟨rfl, _⟩ := hv
-      have hvpc : (writeHash u ans).pc = 0x66f0#64 := by
+      have hvpc : (writeHash u ans).pc = 0x4fb8#64 := by
         rw [writeHash_pc, hupc, add_8_eq.2.2.2.2.2]
       have hpost : Steps im (writeHash u ans) 2 2 (postBlock.res.toState (writeHash u ans)) :=
         symRun_sound postBlock hsub_post (writeHash u ans) hvpc
@@ -989,11 +989,11 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29460 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 22352 :=
   b.size
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 63449124466 :=
+      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 63659024466 :=
   (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl).cycles_le h input
 theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admission := by
   refine ⟨show Red.Sizes69.Valid by decide, ?_⟩
@@ -1046,8 +1046,8 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
     (input : Row.Input b.parts gd sk msg top x fuel i j c w2 w1 w0 a2 a1 a0 s) :
     SimRun b.parts.image s
       (PairedVerify.signRounds (skSeedOf sk) gd ROUNDS [] >>= fun o => query gd o (carry0 gd w0))
-      396932383 fun t y cost =>
-        cost.cycles + SFit.sortBelow false (ftsShape gd.pos.uLog) ≤ 508495133 ∧
+      396932384 fun t y cost =>
+        cost.cycles + SFit.sortBelow false (ftsShape gd.pos.uLog) ≤ 508495134 ∧
         ((y = none ∧ (if j+1 > REJ_CAP then Loop.Done b.parts.image t none else
             t.pc = 0x45cc ∧ Live b.parts t sk msg top x fuel i (j+1) (c.mark gd.pos 0))) ∨
           (Retained b.parts gd sk msg top x fuel i j c w2 w1 w0 a2 a1 a0 t ∧
@@ -1058,11 +1058,23 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   have inp := input.saved.inp
   have sd : SkSeedInMem s (skSeedOf sk) :=
     ⟨(inp.2.1 2 (by decide)).trans (seed_lo sk),(inp.2.1 3 (by decide)).trans (seed_hi sk)⟩
-  have call := Mid.Sign.rounds_run l.controller (Mid.Sign.owner_run l.owner)
-    (Mid.Sign.prepare_run l.prepare) input.pc ⟨(b.parts.data_at fit inp.1).2.1,(b.parts.table_at fit inp.1).1⟩ input.digest sd
-  refine Mid.Sign.passBind call (m₂ := 300161051) ?_ (by decide)
+  have call := Mid.Sign.rounds_run l.controller (Mid.Sign.owner_run l.owner (guard_blocks fit).1.merge (guard_blocks fit).1.reduce (b.owner_ext fit l.prepare l.slot))
+    (Mid.Sign.prepare_run l.prepare (guard_blocks fit).1.merge (guard_blocks fit).1.reduce) input.pc ⟨(b.parts.data_at fit inp.1).2.1,(b.parts.table_at fit inp.1).1⟩ input.digest sd
+  refine Mid.Sign.passBind call (m₂ := 300161052) ?_ (by decide)
   rintro t o k ⟨out,_,cy⟩
-  obtain ⟨z,n,hn,st,iz,ready,packet⟩ := enter_run fit l.init l.grid l.jump l.walk
+  have hmv := (b.parts.link fit).movedAt
+  change CodeAt b.parts.image 0x38f0 (Sr.UO.Guard.Grid.code.take 49 ++ [0x0240206f#32]) at hmv
+  obtain ⟨hgridF, hgridJ⟩ := Fold91.split_code hmv
+  rw [Fold91.next, List.length_take, Sr.UO.Guard.Grid.length] at hgridJ
+  have hgridC : CodeAt b.parts.image 0x59d8 Sr.Packed.clearCode := by
+    have hsub := CodeAt.sub l.prepare 241 3 (by rw [Mid.Sign.prepare_length]; decide)
+    have heq : (Mid.Sign.prepareCode.drop 241).take 3 = Sr.Packed.clearCode := by decide +kernel
+    rw [heq] at hsub; exact hsub
+  have hjump : CodeAt b.parts.image 0x59e4 back := by
+    have hsub := CodeAt.sub l.prepare 244 1 (by rw [Mid.Sign.prepare_length]; decide)
+    have heq : (Mid.Sign.prepareCode.drop 244).take 1 = back := by decide +kernel
+    rw [heq] at hsub; exact hsub
+  obtain ⟨z,n,hn,st,iz,ready,packet⟩ := enter_run fit l.init hgridF hgridJ hgridC hjump l.walk
     (retain fit input out) out
   have bound : carry0 gd w0 < htCarryT 0 := Nat.mod_lt _ (by decide)
   have hc := l.search
@@ -1070,7 +1082,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   have trial := search_run hc (reader fit) l.walk l.route (guard_blocks fit).1
     ready bound packet.fix packet.count packet.skip
   refine SimRun.then_steps_var (M := 44) ((SimRun.steps_then st trial).conseq
-    (show n+300000000 ≤ 300161007 by omega) (fun _ _ _ h _ => h)) ?_
+    (show n+300000000 ≤ 300161008 by omega) (fun _ _ _ h _ => h)) ?_
   rintro v y _ ⟨bill,⟨price,frame,exit⟩,_,rfl⟩ _
   have iv := iz.keep fit (t := v) (by intro q hq; apply frame; simp [searchWrites]; omega)
     (Mid.Sign.dig_frame frame (by intro q ha hb hd; simp [searchWrites]; omega) iz.digest)
@@ -1083,19 +1095,19 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   · exact ⟨0,0,v,by decide,Steps.refl _,by simp only [ExecCost.add]; omega,Or.inr ⟨iv,hit⟩⟩
 /- The remaining four slots have fixed entry PCs. Their size bounds
 suffice for placement and admission, independently of the run proofs. -/
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 0})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 36})
+  (header : {xs : List (BitVec 32) // xs = RvsPackP.headerCodeWords})
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
-    header.property⟩
+    header.property, by decide +kernel, by decide +kernel⟩
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
+    (sort : ∀ {im : Image}, CodeAt im 0x5614 Mid.Sign.prepareCode → CodeAt im 0x1a3c Survive.Starts.Parts.twinsP2Words → TwinsSpec im)
+    (path : ∀ {im : Image}, HoleSites im → CodeAt im 0x27dc Fold91.Trace.Compact.wbWords → CodeAt im 0x2b4c Survive.Link.cashWords → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x27dc Fold91.Trace.Compact.wbWords → CodeAt im 0x2b4c Survive.Link.cashWords → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x2b4c header.val → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -1105,10 +1117,10 @@ open ShrincsGolf Riscv OracleComp OracleSpec Loop.Row.Final
 set_option maxRecDepth 8000
 def signer : Blocks :=
   assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, rfl⟩
 theorem signer_proofs : signer.Proofs :=
   assemble_proofs ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, rfl⟩
     @twins_run @paths_run @chains_run @header_run
 def signImage : Image := signer.parts.image
 def images69 : Program → Image := S54Kg.images69' signImage
@@ -1116,18 +1128,18 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 29460 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3048 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 22352 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      44240 :=
+      34713 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 theorem admission69 : submission69.Admission := signer.admission
 theorem sign_ok : Signer.Simulation images69 := signer.simulation signer_proofs rfl
 theorem sign_all : Signer.PairedSignerOk images69 := sign_ok.ok
 theorem programs_ok : ∀ p, Blocks.StagedOk images69 p := signer.programs_ok signer_proofs
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63449124466 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63659024466 :=
   signer.sign_cycles signer_proofs h input
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :
     S2795.Red.asked h (submission69.run .sign input) =

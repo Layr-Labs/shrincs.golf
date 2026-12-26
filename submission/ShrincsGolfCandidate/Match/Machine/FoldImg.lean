@@ -7,7 +7,7 @@
 -- Modified 2026-12-16 by PiHiker. Enter the two-stream fold layout through x8.
 -- Modified 2026-12-16 by PiHiker. Link the shared trace routines and count the call and return at each chain.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
-import ShrincsGolfCandidate.Match.Machine.FoldCalls
+import ShrincsGolfCandidate.Match.Machine.FoldLoopS
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.S54F.Fold
@@ -118,29 +118,29 @@ theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} 
     CodeAt image (next entry before) (Compact.leafCode l) :=
   (split_code (split_code link).2).1
 theorem leaf_length (l : Fin 4) :
-    (Compact.leafCode l).length = if l.val%2 = 0 then 150 else 156 := by
+    (Compact.leafCode l).length = 74 := by
   fin_cases l <;> decide +kernel
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
     Compact.price l (first l lf) (row91 l).size =
-      if l.val = 0 then ⟨26670,172002,1101,1101⟩
-      else if l.val = 1 then ⟨22340,144044,922,922⟩ else ⟨26912,173696,1112,1112⟩ := by
+      if l.val = 0 then ⟨31694,177143,1101,1101⟩
+      else if l.val = 1 then ⟨26658,148485,922,922⟩ else ⟨31959,178860,1112,1112⟩ := by
   have low : isTop l = false := decide_eq_false (by omega)
-  simp only [Compact.price,Compact.bodyPrice,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
-  fin_cases l <;> first | rfl | contradiction
+  simp only [Compact.price,Compact.bodyPrice,Compact.putCostW,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
+  fin_cases l <;> first | decide | contradiction
 def topCharge (n : Nat) : ExecCost :=
-  let d := putCost 3 (946*n)
-  ⟨18600*n+d,140568*n+d,924*n,924*n⟩
+  let d := Compact.putCostW 3 (946*n)
+  ⟨21980*n+d,144071*n+d,924*n,924*n⟩
 theorem top_charge (lf : Nat) :
     (topCharge lf).add (Compact.price 3 (first 3 lf) (row91 3).size) = topCharge (lf+1) := by
-  have mono := put_mono 3 (show lf*946 ≤ lf*946+946 by omega)
+  have mono := Compact.putW_mono 3 (show lf*946 ≤ lf*946+946 by omega)
   rw [Compact.price,Compact.bodyPrice,Fold91.leaf_charge,count,show (row91 3).size = 22 from rfl]
   rw [show first 3 lf = lf*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl]
-  simp only [topCharge,show (3 : Nat) ≠ 0 by decide,show Compact.extras 3 22 = 176 from rfl,show 3%2 = 1 from rfl,
+  simp only [topCharge,show (3 : Nat) ≠ 0 by decide,show Compact.extraS 3 22 = 3556 from rfl,show Compact.extraC 3 22 = 3679 from rfl,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,
     ExecCost.add,ExecCost.mk.injEq,show 946*(lf+1) = lf*946+946 by omega,show 946*lf = lf*946 by omega]
   omega
 theorem top_complete :
-    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨10799484,61050300,380688,380688⟩ := by decide
+    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨12581796,62883288,380688,380688⟩ := by decide
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2769.Scheme
@@ -191,8 +191,8 @@ def advance := [0x04848493#32,0x210a8a93#32,0x00198993#32,0xff4992e3#32]
 def code := setup ++ (header ++ ([0x000400e7#32] ++ (advance ++ [0x000900e7#32])))
 structure Sites (im : Image) : Prop where
   bank : Compact.Sites im
-  body : CodeAt im 0x2d94 (Compact.leafCode 3)
-  back : CodeAt im (next 0x2d94 (Compact.leafCode 3)) [0x00008067#32]
+  body : CodeAt im 0x2a20 (Compact.leafCode 3)
+  back : CodeAt im (next 0x2a20 (Compact.leafCode 3)) [0x00008067#32]
   flush : CodeAt im 0x3008 flushCode
   done : CodeAt im 0x300c [0x00008067#32]
 def src (i : Nat) := 0x50000+528*i
@@ -488,16 +488,16 @@ theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
     · rw [List.getD_cons_succ,show i+(j+1) = i+1+j by omega]
       exact tail.get j (by omega)
 def costToEnd (i n : Nat) : ExecCost :=
-  let d := putCost 3 points - putCost 3 (i*946)
-  ⟨18609*n+d+3,140577*n+d+3,924*n,924*n⟩
+  let d := Compact.putCostW 3 points - Compact.putCostW 3 (i*946)
+  ⟨21989*n+d+3,144080*n+d+3,924*n,924*n⟩
 theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
     costToEnd i (n+1) = (unitCost i).add (costToEnd (i+1) n) := by
-  have a := put_mono 3 (show i*946 ≤ (i+1)*946 by omega)
-  have b := put_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
+  have a := Compact.putW_mono 3 (show i*946 ≤ (i+1)*946 by omega)
+  have b := Compact.putW_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
   rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl]
   rw [show first 3 i = i*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl,
     show i*946+946 = (i+1)*946 by omega]
-  simp only [costToEnd,show (3 : Nat) ≠ 0 by decide,show Compact.extras 3 22 = 176 from rfl,show 3%2 = 1 from rfl,
+  simp only [costToEnd,show (3 : Nat) ≠ 0 by decide,show Compact.extraS 3 22 = 3556 from rfl,show Compact.extraC 3 22 = 3679 from rfl,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,ExecCost.add,ExecCost.mk.injEq]
   omega
 theorem loop (sites : Sites image) (hc : CodeAt image base code) (n : Nat)
@@ -537,11 +537,11 @@ theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
     exact (item i hi).2
 theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = base)
     (start : Starts co s) (ro : DataAt (paddedFoldTable (row91 3)) (tabBase 3) s) :
-    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 10803233 fun t ys k =>
+    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 12585545 fun t ys k =>
       t.pc = base+192 ∧ t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (rows 0) s t ∧
       EndsAt t (ys.map Prod.fst) ∧ CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨10803233,61054049,380688,380688⟩ := by
+      k = ⟨12585545,62887037,380688,380688⟩ := by
   obtain ⟨a,sa,ha,sp,m⟩ := init_run (split_code hc).1 pc start ro
   refine (SimRun.steps_then sa (loop sites hc 412 rfl ha)).conseq (by decide) ?_
   rintro t ys k ⟨c,⟨h,rfl⟩,_,rfl⟩ _
@@ -549,9 +549,9 @@ theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = bas
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))).trans h.mem,
     h.results.1,h.results.2,h.pad,by decide⟩
 theorem tree_post {u : MachineState} {cycles : Nat} (sp : t.getReg .x2 = s.getReg .x2)
-    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 61054049 ≤ SFit.fresh 3)
+    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 62887037 ≤ SFit.fresh 3)
     (back : u.getReg .x2 = t.getReg .x2) (m : MemEqOutside (rows 0) t u) :
-    SFit.treePost 3 false s u (cycles+61054049) := by
+    SFit.treePost 3 false s u (cycles+62887037) := by
   refine ⟨back.trans sp,cap,pre.trans (m.mono ?_)⟩
   intro a ha
   simp [rows,dst,slab,isTop,chRng,SFit.treeFrame] at ha ⊢

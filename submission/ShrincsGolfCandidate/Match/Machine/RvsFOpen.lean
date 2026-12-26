@@ -60,7 +60,7 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32, -- 42 (0x6bb8): srli x18, x18, 1
   0x020b0b13#32, -- 43 (0x6bbc): addi x22, x22, 32
   0xfd791ae3#32, -- 44 (0x6bc0): bne  x18, x23, -44      (loop to 0x6b94)
-  0x54d0406f#32  -- 45 (0x1cfc): jal  x0, +0x4d4c    (jump to 0x6a48)
+  0x3240306f#32  -- 45 (0x1cfc): jal  x0, +0x4d4c    (jump to 0x6a48)
 ]
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
 namespace RvsFOpenP
@@ -575,7 +575,7 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       · exact n2 i (by omega) h2
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x6a48#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x5020#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 end RvsFOpenP

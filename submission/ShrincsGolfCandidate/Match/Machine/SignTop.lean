@@ -310,14 +310,14 @@ theorem parts_length (len : gap.length = 1351) :
     show Loop.Short.code.length = 28 from rfl,show Loop.Resume.code.length = 80 from rfl,
     show Loop.Fields.finish.length = 28 from rfl]
   omega
-theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882)
+theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 867)
     (hslot : CodeAt (parts gap tail fOpen).runtime Mid.SignPack.holePC Mid.SignPack.signSlot) :
     (parts gap tail fOpen).Fits := by
   let front := signerTail ++ body (Loop.tail (Loop.Resume.code ++ (Loop.Row.body ++ gap)) tail)
   have size := @parts_length gap tail fOpen len
   have plen : (parts gap tail fOpen).rest = front ++ Mid.SignPack.core := by
     simp only [parts,front,body,Loop.tail,List.append_assoc]
-  have frontLen : front.length = 3985 := by
+  have frontLen : front.length = 3970 := by
     rw [plen,List.length_append,Mid.SignPack.core_len] at size
     omega
   have extraLen : (parts gap tail fOpen).extra.length = 36016 := Mid.Pack.pool_len
@@ -328,9 +328,9 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882)
   · rw [extraLen]
   · rw [size,limit,extraLen]; decide
   · rw [size,limit]
-theorem parts_size (len : gap.length = 1351) (limit : tail.length = 882)
+theorem parts_size (len : gap.length = 1351) (limit : tail.length = 867)
     (hslot : CodeAt (parts gap tail fOpen).runtime Mid.SignPack.holePC Mid.SignPack.signSlot) :
-    (parts gap tail fOpen).image.byteSize = 29832 :=
+    (parts gap tail fOpen).image.byteSize = 29772 :=
 by
   have fit : (parts gap tail fOpen).Fits := parts_fit len limit hslot
   rw [(parts gap tail fOpen).byteSize fit, fit.words]
@@ -362,7 +362,7 @@ theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length �
   rw [e] at sub
   exact sub
 section
-variable (len : gap.length = 1351) (limit : tail.length = 882)
+variable (len : gap.length = 1351) (limit : tail.length = 867)
     (hslot : CodeAt (parts gap tail fOpen).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     {imgs : Program → Image} (image : imgs .sign = (parts gap tail fOpen).image)
     (work : let p := parts gap tail fOpen
@@ -382,7 +382,7 @@ theorem parts_ok : Survive.Signer.PairedSignerOk imgs :=
   (simulate_parts len limit hslot image work).ok
 end
 section
-variable (len : gap.length = 1351) (limit : tail.length = 882)
+variable (len : gap.length = 1351) (limit : tail.length = 867)
     (hslot : CodeAt (parts gap tail fOpen).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     {imgs : Program → Image} (image : imgs .sign = (parts gap tail fOpen).image)
     (work : let p := parts gap tail fOpen
@@ -735,7 +735,7 @@ open ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Base
 set_option maxRecDepth 8000
 theorem sign_of_rounds {suffix tail : List (BitVec 32)} (len : suffix.length = 1265)
-    (limit : tail.length = 882)
+    (limit : tail.length = 867)
     (hslot : CodeAt (parts (Mid.Sign.controller ++ suffix) tail).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     {imgs : Program → Image}
     (image : imgs .sign = (parts (Mid.Sign.controller ++ suffix) tail).image)
@@ -774,7 +774,7 @@ theorem fGap_linked {im : Image} (hr : row.length ≤ 424) (ho : owner.length �
   exact ⟨ctrl,(Fold91.split_code prep).1,(Fold91.split_code own).1,(Fold91.split_code final).1⟩
 /-- This conclusion is the two-placement obligation used by the certificate. -/
 theorem fGap_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
-    (hs : search.length ≤ 537) (limit : tail.length = 882)
+    (hs : search.length ≤ 537) (limit : tail.length = 867)
     (hslot : CodeAt (parts (fGap row owner search) tail).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → Mid.Sign.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → Mid.Sign.OwnerRun im)
@@ -797,7 +797,7 @@ theorem grid_length (hw : walk.length ≤ 485) :
   rw [List.length_append,Sr.UO.Guard.Grid.length]
   omega
 theorem grid_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
-    (hw : walk.length ≤ 485) (limit : tail.length = 882)
+    (hw : walk.length ≤ 485) (limit : tail.length = 867)
     (hslot : CodeAt (parts (gridGap row owner walk) tail).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → Mid.Sign.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → Mid.Sign.OwnerRun im)
@@ -816,7 +816,7 @@ theorem walk_length (hw : walk.length ≤ 328) :
   rw [List.length_append,Sr.UO.Guard.Grid.Walk.length]
   omega
 theorem walk_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
-    (hw : walk.length ≤ 328) (limit : tail.length = 882)
+    (hw : walk.length ≤ 328) (limit : tail.length = 867)
     (hslot : CodeAt (parts (gridGap row owner (Sr.UO.Guard.Grid.Walk.code ++ walk)) tail).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → Mid.Sign.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → Mid.Sign.OwnerRun im)
@@ -936,7 +936,7 @@ open Sr.UO.Guard.Grid
 The tail after the division routine is still available for the opening code. -/
 theorem prepared_runs {body extra : List (BitVec 32)}
     (hb : body.length ≤ 184)
-    (limit : carryCode.length + extra.length = 882)
+    (limit : carryCode.length + extra.length = 867)
     (hslot : CodeAt (parts (gridGap Mid.Sign.prepareCode Mid.Sign.ownerCode (Walk.code ++ (Route.code ++ body)))
       (carryCode ++ extra)).runtime Mid.SignPack.holePC Mid.SignPack.signSlot)
     (cont : let gap := gridGap Mid.Sign.prepareCode Mid.Sign.ownerCode (Walk.code ++ (Route.code ++ body))
@@ -1100,7 +1100,7 @@ def FieldsSpec : Prop :=
     Encodable (mkSig r gd.pos f os) ∧ (∀ x ∈ sentNodes f os, InMerkle x) ∧
     PackMem s (mkSig r gd.pos f os) (sentNodes f os)
 def HeaderSpec (im : Image) : Prop :=
-  FieldsSpec → LeafSpec im 0x7174 →
+  FieldsSpec → LeafSpec im 0x7138 →
   ∀ {s : MachineState} {gd f os x fuel i j}, s.pc = 0x6d1c → Survive.RodataAt s →
     Resume.Spill s x fuel i j gd.pos → Mid.DigMem s gd → Limits gd f os →
     FtsInMem s (PairedVerify.old gd) f → (∀ l < 4, LayerInMem s gd.pos l (os l)) →
@@ -1330,7 +1330,7 @@ structure Closing (im : Image) : Prop where
   chains : ChainsSpec im
   header : HeaderSpec im
   carry : CodeAt im 0x61d4 carryCode
-  pack : LeafSpec im 0x7174
+  pack : LeafSpec im 0x7138
   bounds : OpeningBounds
   fields : FieldsSpec
 theorem digits_keep {rs : List (Nat × Nat)} {ds : List Nat} (frame : MemEqOutside rs s t)
@@ -1595,7 +1595,7 @@ structure Blocks where
   hf : fOpen.length ≤ 46
   hp : paths.length ≤ 89
   hc : chains.length ≤ 92
-  hh : header.length ≤ 278
+  hh : header.length ≤ 263
   hh_slot : Mid.SignPack.signSlot <+: header.drop 36
 namespace Blocks
 open Survive.Signer (pad pad_length)
@@ -1608,7 +1608,7 @@ def route := Route.code.take 119 ++ pad 25 b.reread
 /-- The 28 padding words after `setup` now hold `carryCode`. -/
 def gap := Signer.fGap Mid.Sign.prepareCode Mid.Sign.ownerCode
     (pad 52 (setup ++ carryCode) ++ (Walk.code ++ (b.route ++ b.body)))
-def extra := pad 92 b.chains ++ (pad 278 b.header ++ packCode)
+def extra := pad 92 b.chains ++ (pad 263 b.header ++ packCode)
 def tail := pad 89 b.paths ++ b.extra
 def parts := Signer.parts b.gap b.tail b.fOpen
 theorem route_length : b.route.length = 144 := by
@@ -1624,17 +1624,17 @@ theorem length : b.gap.length = 1351 := by
     pad_length gridFits]
   have := b.ht
   omega
-theorem tail_length : b.tail.length = 459 + packCode.length := by
+theorem tail_length : b.tail.length = 444 + packCode.length := by
   rw [tail,List.length_append,pad_length b.hp,extra,List.length_append,pad_length b.hc,
     List.length_append,pad_length b.hh]
   omega
-theorem limit : b.tail.length = 882 := by
+theorem limit : b.tail.length = 867 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 theorem slot : CodeAt b.parts.runtime Mid.SignPack.holePC Mid.SignPack.signSlot := by
   have hsp : b.parts.scan.length + b.parts.batch.length = 53 := by
     simp only [parts, Signer.parts, List.length_cons, List.length_nil, List.length_take,
       List.length_append, List.length_replicate]; omega
-  have htailLen : b.parts.tail.length = 4382 := by
+  have htailLen : b.parts.tail.length = 4367 := by
     rw [b.parts.length, parts, Signer.parts_length b.length, b.limit]
   have hcode : CodeAt b.parts.runtime 0x3480 b.parts.tail := by
     obtain ⟨_,_,_,_,_,_,_,route⟩ :=
@@ -1673,7 +1673,7 @@ theorem slot : CodeAt b.parts.runtime Mid.SignPack.holePC Mid.SignPack.signSlot 
   change CodeAt b.parts.runtime 0x6bac b.extra at main
   obtain ⟨_, main⟩ := Fold91.split_code main
   rw [Fold91.next, Signer.pad_length b.hc] at main
-  change CodeAt b.parts.runtime 0x6d1c (Signer.pad 278 b.header ++ packCode) at main
+  change CodeAt b.parts.runtime 0x6d1c (Signer.pad 263 b.header ++ packCode) at main
   have hhead : CodeAt b.parts.runtime 0x6d1c b.header :=
     (Fold91.split_code (Fold91.split_code main).1).1
   obtain ⟨rest, hrest⟩ := b.hh_slot
@@ -1685,7 +1685,7 @@ theorem slot : CodeAt b.parts.runtime Mid.SignPack.holePC Mid.SignPack.signSlot 
   have heq : (b.header.drop 36).take 227 = Mid.SignPack.signSlot := by
     rw [← hrest, List.take_left' Mid.SignPack.signSlot_len]
   rwa [heq] at sub
-theorem size : b.parts.image.byteSize = 29832 :=
+theorem size : b.parts.image.byteSize = 29772 :=
   Signer.parts_size b.length b.limit b.slot
 structure Proofs : Prop where
   search : ∀ {im : Image}, CodeAt im 0x66f8 b.search → SearchSpec im
@@ -1707,7 +1707,7 @@ structure TailAt (im : Image) : Prop where
   paths : CodeAt im 0x6a48 b.paths
   chains : CodeAt im 0x6bac b.chains
   header : CodeAt im 0x6d1c b.header
-  pack : CodeAt im 0x7174 packCode
+  pack : CodeAt im 0x7138 packCode
 /-- Carry and reread are placed by the gap, fOpen by the batch hole. -/
 theorem tail_at {im : Image} (h : CodeAt im 0x6a48 b.tail) (carry : CodeAt im 0x61d4 carryCode)
     (read : CodeAt im 0x6694 b.reread) (fo : CodeAt im 0x1c48 b.fOpen) : b.TailAt im := by
@@ -1727,12 +1727,12 @@ theorem close_sites (proof : b.Proofs) {im : Image} (h : CodeAt im 0x6a48 b.tail
     (hole : CodeAt im 0x651c ShrincsGolfCandidate.S2769.Machine.hlpMuladd)
     (varHole : CodeAt im 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar) : Closing im := by
   have l := b.tail_at h carry read fo
-  have hmul : CodeAt im (0x7174#64 - BitVec.ofNat 64 (4 * 790))
+  have hmul : CodeAt im (0x7138#64 - BitVec.ofNat 64 (4 * 775))
       ShrincsGolfCandidate.S2769.Machine.hlpMuladd :=
-    (by rwa [show (0x7174#64 : Word) - BitVec.ofNat 64 (4 * 790) = 0x651c#64 from by decide])
-  have hvar : CodeAt im (0x7174#64 - BitVec.ofNat 64 (4 * 5304))
+    (by rwa [show (0x7138#64 : Word) - BitVec.ofNat 64 (4 * 775) = 0x651c#64 from by decide])
+  have hvar : CodeAt im (0x7138#64 - BitVec.ofNat 64 (4 * 5289))
       ShrincsGolfCandidate.S2769.Machine.hlpEmitVar :=
-    (by rwa [show (0x7174#64 : Word) - BitVec.ofNat 64 (4 * 5304) = 0x1e94#64 from by decide])
+    (by rwa [show (0x7138#64 : Word) - BitVec.ofNat 64 (4 * 5289) = 0x1e94#64 from by decide])
   exact ⟨proof.reread l.reread,proof.fOpen l.fOpen,proof.paths l.paths,proof.chains l.chains,
     proof.header l.header,l.carry,pack_run l.pack hmul hvar,proof.bounds,proof.fields⟩
 structure GapAt (im : Image) : Prop where

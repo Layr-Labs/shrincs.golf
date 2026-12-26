@@ -1345,7 +1345,7 @@ theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
   have b := CodeAt.sub h 7 1 (by rw [n];decide)
   rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
   exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (h : CodeAt im 0x7810#64 SignPack.core)
+theorem sign_link {im : Image} (h : CodeAt im 0x77d4#64 SignPack.core)
     (hslot : CodeAt im SignPack.holePC SignPack.signSlot)
     (r : CodeAt im 0x69f4#64 sRanks) :
     Sr.UO.Clipped.Installed im ∧ CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧

@@ -20,15 +20,15 @@ set_option maxHeartbeats 1800000
 /-- `WDp.Dual.core` (58 w) placed at `0x7810`, calling existing `CODE_divmod_128_64` @ `0x1994`
 and `halfCode` @ `0x1d18`. -/
 def dualCore : List (BitVec 32) :=
-  WDp.Dual.core.take 34 ++ [0x8fcfa0ef#32] ++
-  (WDp.Dual.core.drop 35).take 5 ++ [0xc68fa0ef#32] ++
-  (WDp.Dual.core.drop 41).take 9 ++ [0xc40fa0ef#32] ++
+  WDp.Dual.core.take 34 ++ [0x938fa0ef#32] ++
+  (WDp.Dual.core.drop 35).take 5 ++ [0xca4fa0ef#32] ++
+  (WDp.Dual.core.drop 41).take 9 ++ [0xc7cfa0ef#32] ++
   WDp.Dual.core.drop 51
 theorem dualCore_len : dualCore.length = 58 := by decide +kernel
 /-- `WDp.Dual.entry` (41 w) placed at `0x7094`, calling `dualCore` @ `0x7810`. -/
 def dualEntry : List (BitVec 32) :=
-  WDp.Dual.entry.take 12 ++ [0x74c000ef#32] ++
-  (WDp.Dual.entry.drop 13).take 5 ++ [0x734000ef#32] ++
+  WDp.Dual.entry.take 12 ++ [0x710000ef#32] ++
+  (WDp.Dual.entry.drop 13).take 5 ++ [0x6f8000ef#32] ++
   WDp.Dual.entry.drop 19
 theorem dualEntry_len : dualEntry.length = 41 := by decide +kernel
 /-- `Mid.Clip.code` (12 w) placed at `0x7064`, jumping to `0x1dc0` or `dualEntry` @ `0x7094`. -/
@@ -40,7 +40,7 @@ theorem clipCode_len : clipCode.length = 12 := rfl
 abbrev clipPC : Word := 0x7064#64
 abbrev unpackPC : Word := 0x700c#64
 abbrev entryPC : Word := 0x7094#64
-abbrev corePC : Word := 0x7810#64
+abbrev corePC : Word := 0x77d4#64
 abbrev holePC : Word := 0x6dac#64
 /-- The signer's `Mid.Pack.core` replacement (58 w instead of 366 w). -/
 abbrev core : List (BitVec 32) := dualCore
@@ -536,7 +536,7 @@ theorem dual_unrank_run {image : Image}
   specialize hRlt (HT0.target u - x.1)
   generalize hRd : count 54 8 (HT0.len u) (HT0.target u - x.1) = R at *
   obtain ⟨t3, s3, p3, e10, e11, e12, r3, m3⟩ := uwF_run hc t2 p2
-  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_at hc 34 (w := 0x8fcfa0ef#32) (by decide +kernel) rfl t3 p3
+  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_at hc 34 (w := 0x938fa0ef#32) (by decide +kernel) rfl t3 p3
   obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := divmod128_64_spec hdiv t4
     (by rw [p4]; rfl) (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt
     ((r4 _ (by decide)).trans (e10.trans c11)) ((r4 _ (by decide)).trans (e11.trans c12)) ((r4 _ (by decide)).trans (e12.trans c15))
@@ -546,7 +546,7 @@ theorem dual_unrank_run {image : Image}
   rw [Nat.mod_eq_of_lt (mq.trans (count_lt64 (w := 54) (k := 11) le_rfl (by decide) 0 _))] at i10
   rw [g1, bv_ret_even hc] at p5
   obtain ⟨t6, s6, p6, j19, j11, j13, j14, r6, m6⟩ := uwG_run hc t5 p5
-  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_at hc 40 (w := 0xc68fa0ef#32) (by decide +kernel) rfl t6 p6
+  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_at hc 40 (w := 0xca4fa0ef#32) (by decide +kernel) rfl t6 p6
   have M7 : ∀ a, t7.getMem a = t0.getMem a := fun a => by rw [m7, m6, m5, m4, m3, m2, m1]
   have b30' : t7.getReg .x30 = BitVec.ofNat 64 (WDp.Dual.slide .left (11 - 1)) := by
     rw [r7 .x30 (by decide), r6 .x30 (by decide), r5 .x30 (by decide), r4 .x30 (by decide),
@@ -568,7 +568,7 @@ theorem dual_unrank_run {image : Image}
     rw [r8 .x18 (by decide), r7 .x18 (by decide), r6 .x18 (by decide), r5 .x18 (by decide),
       r4 .x18 (by decide), r3 .x18 (by decide), r2 .x18 (by decide), b18]
   obtain ⟨t9, s9, p9, u10, u11, u14, u16, u30, u31, r9, m9⟩ := uwH_run hc t8 p8 u k18
-  obtain ⟨t10, s10, p10, v1, r10, m10⟩ := call_at hc 50 (w := 0xc40fa0ef#32) (by decide +kernel) rfl t9 p9
+  obtain ⟨t10, s10, p10, v1, r10, m10⟩ := call_at hc 50 (w := 0xc7cfa0ef#32) (by decide +kernel) rfl t9 p9
   have M10 : ∀ a : Word, a.toNat < 0x1260 ∨ 0x1260 + 88 ≤ a.toNat → t10.getMem a = t0.getMem a := fun a ha => by
     rw [m10, m9, m8 a (fun q hq => by rw [List.mem_singleton.1 hq]; exact ha), M7]
   have R68 : RegsPreserved WDp.Dual.midClob t2 t8 :=
@@ -784,11 +784,11 @@ theorem dual_decoded {image : Image}
     cases hu : WDp.Dual.tailRank i with
     | false =>
       rw [hu] at p1
-      obtain ⟨t, h, p, a, r, m⟩ := call_at hc 18 (w := 0x734000ef#32) (by decide +kernel) rfl s1 p1
+      obtain ⟨t, h, p, a, r, m⟩ := call_at hc 18 (w := 0x6f8000ef#32) (by decide +kernel) rfl s1 p1
       exact ⟨t, h, by rw [p]; rfl, a, r, m⟩
     | true =>
       rw [hu] at p1
-      obtain ⟨t, h, p, a, r, m⟩ := call_at hc 12 (w := 0x74c000ef#32) (by decide +kernel) rfl s1 p1
+      obtain ⟨t, h, p, a, r, m⟩ := call_at hc 12 (w := 0x710000ef#32) (by decide +kernel) rfl s1 p1
       exact ⟨t, h, by rw [p]; rfl, a, r, m⟩
   obtain ⟨s2, e2, p2, u1, r2, m2⟩ := inv
   have u2 : s2.getReg .x2 = BitVec.ofNat 64 S := by rw [r2 .x2 (by decide), r1 .x2 (by decide), a2]

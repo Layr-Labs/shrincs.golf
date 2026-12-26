@@ -1000,7 +1000,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29832 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29772 :=
   b.size
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
@@ -1102,7 +1102,7 @@ suffice for placement and admission, independently of the run proofs. -/
 variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 278})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 263})
 def assemble (hslot : Mid.SignPack.signSlot <+: header.val.drop 36) : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
@@ -1121,8 +1121,8 @@ open ShrincsGolf Riscv OracleComp OracleSpec Loop.Row.Final
 set_option maxRecDepth 8000
 /-- Compact signer header slot (263 w ≤ 278 w): `RvsHeaderP.code` (36 w) + `Mid.SignPack.signSlot` (227 w). -/
 def signHeader : List (BitVec 32) := RvsHeaderP.code ++ Mid.SignPack.signSlot
-theorem signHeader_fits : signHeader.length ≤ 278 := by
-  rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]; decide
+theorem signHeader_fits : signHeader.length ≤ 263 := by
+  rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]
 theorem signHeader_run {im : Image} (hc : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6d1c signHeader) : HeaderSpec im := by
   have h0 : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6d1c RvsHeaderP.code := by
     have e := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub hc 0 36 (by rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]; decide)
@@ -1147,10 +1147,10 @@ theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 3056 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 29832 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 29772 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      44552 :=
+      44492 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 theorem admission69 : submission69.Admission := signer.admission
 theorem sign_ok : Signer.Simulation images69 := signer.simulation signer_proofs rfl

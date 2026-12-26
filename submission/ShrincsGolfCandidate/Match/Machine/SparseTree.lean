@@ -532,22 +532,22 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4043
+  words : p.rest.length = 4028
   stored : p.extra.length = 36016
   concrete : p.extra = Mid.Pack.pool
-  tailword : ∃ xs : List (BitVec 32), xs.length = 3985 ∧ p.rest = xs ++ Mid.SignPack.core
+  tailword : ∃ xs : List (BitVec 32), xs.length = 3970 ∧ p.rest = xs ++ Mid.SignPack.core
   slot : CodeAt p.runtime Mid.SignPack.holePC Mid.SignPack.signSlot
 theorem length : p.tail.length = 339+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
   simp only [tail,Lower.route,Sr.TopE.Select.code_length,batchTail,drivers,List.length_append,List.length_cons,List.length_nil,n,show boot.length = 4 from rfl]
   omega
 theorem bound (h : p.Fits) :
-    Lower.At p.runtime ∧ p.runtime.byteSize = 192440 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
+    Lower.At p.runtime ∧ p.runtime.byteSize = 192380 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
   obtain ⟨xs,n,eq⟩ := h.tailword
   let q : Parts := { p with rest := xs }
-  have len : q.tail.length = 4324 := by
+  have len : q.tail.length = 4309 := by
     rw [q.length]
-    change 339+xs.length = 4324
+    change 339+xs.length = 4309
     rw [n]
   have te : p.tail = q.tail ++ Mid.SignPack.core := by
     simp only [tail,Lower.route,Sr.TopE.Select.code,batchTail,drivers,eq,q,
@@ -617,7 +617,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     · exact e1
     · exact e2
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6718 ∧ p.runtime.data.length = 165568 ∧
+    p.runtime.code.length = 6703 ∧ p.runtime.data.length = 165568 ∧
     p.suffix.length = 90944 := by
   have ss : p.suffix.length = 90944 := by
     simp only [suffix,List.length_append,h.stored,Lower.books_length,fTables_length,
@@ -632,11 +632,11 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.stored] at sz
-  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*4043+36016 → k = 6718 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*4028+36016 → k = 6703 by intro k; omega) _ sz
 theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 6718 ∧ p.image.data.length = 2960 := by
+    p.image.code.length = 6703 ∧ p.image.data.length = 2960 := by
   have n := p.lengths h
   constructor
   · simp only [image, List.length_cons, List.length_drop]
@@ -752,8 +752,8 @@ theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.ima
   exact ⟨⟨p.lift_at u.loop (by decide),p.lift_at u.reduce (by decide)⟩,
     p.lift_at u.merge (by decide),p.lift_at u.setup (by decide)⟩
 theorem core_at (h : p.Fits) {base core : List (BitVec 32)}
-    (len : base.length = 3985) (eq : p.rest = base ++ core) :
-    CodeAt p.image 0x7810 core := by
+    (len : base.length = 3970) (eq : p.rest = base ++ core) :
+    CodeAt p.image 0x77d4 core := by
   have full := (p.link h).rest
   rw [eq] at full
   have code := (Fold91.split_code full).2

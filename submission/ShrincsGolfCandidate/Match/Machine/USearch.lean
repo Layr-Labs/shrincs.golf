@@ -1354,16 +1354,16 @@ end
 open ShrincsGolfCandidate.S2795.Machine.Specs
 theorem installed (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (front : List (BitVec 32))
-    (space : resume.length + batch.length = 53) (hlen : front.length = 4324)
+    (space : resume.length + batch.length = 53) (hlen : front.length = 4309)
     (hslot : CodeAt (image resume batch main fail win (front ++ Mid.SignPack.core) Mid.Pack.pool)
       Mid.SignPack.holePC Mid.SignPack.signSlot) :
     let im := image resume batch main fail win (front ++ Mid.SignPack.core) Mid.Pack.pool
     At im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
-    CodeAt im 0x3480 front ∧ CodeAt im 0x7810 Mid.SignPack.core ∧
-    im.byteSize = 192440 ∧ im.Valid ⟨2753⟩ layout69 := by
+    CodeAt im 0x3480 front ∧ CodeAt im 0x77d4 Mid.SignPack.core ∧
+    im.byteSize = 192380 ∧ im.Valid ⟨2753⟩ layout69 := by
   let rest := front ++ Mid.SignPack.core
-  have n : rest.length = 4382 := by
+  have n : rest.length = 4367 := by
     unfold rest
     rw [List.length_append,hlen,Mid.SignPack.core_len]
   obtain ⟨l,m,g,p,e,s,w,t⟩ := linked resume batch main fail win rest Mid.Pack.pool space
@@ -1375,7 +1375,7 @@ theorem installed (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
   have site := l ⟨hg,c,he⟩
   let more := Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
     Twins.start win (lowerFolds (savedFolds (bodyCode rest))))))
-  have len : more.length = 5472 := by
+  have len : more.length = 5457 := by
     have ns (a : List (BitVec 32)) : (Twins.start win a).length = 11+a.length := by
       simp [Twins.start,clearCode,Twins.setupCode];omega
     unfold more

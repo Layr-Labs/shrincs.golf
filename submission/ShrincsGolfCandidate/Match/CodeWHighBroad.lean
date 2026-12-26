@@ -1,12 +1,6 @@
--- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
--- 2026-12-18, Kasimir. Added paired finite averages for this table.
 import ShrincsGolfCandidate.Match.CodeWHighGrid
 import ShrincsGolfCandidate.Match.CodeWJ9Cost
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Removed the independent high-load decisions.
--- 2026-12-18, Kasimir. Recover the exact scalar recurrence of paired rows.
--- Adapted from CodeWHighPack by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 open Up (Table plus ceilQ)
@@ -15,6 +9,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+/-- Strengthen the rear bound to the padded columns needed for pack decoding. -/
 def padded (T : Rows) :=
   scan 13 fun m => scan (m+1) fun a => scan 13 fun x =>
     Nat.ble (total 2 m (entry T m (slot m x (a-x)))) (2^176 + 190)
@@ -89,8 +84,6 @@ theorem readFair (hl : l < 14) (base : FitsAt q (lim l) X f) (ht : padded T = tr
     exact g
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Paired scalar recurrence and readout.
--- Adapted from CodeWHighPack by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 open Up (Table plus ceilQ)
@@ -205,9 +198,6 @@ theorem readSteps {k d : ℕ} (hk : k = 1 ∨ k = 2) (hd : d ≤ 6) :
     exact clip_fits (readPair k (by omega) (ih (by omega)))
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Link the paired suffix to the existing two head rounds.
--- Adapted from CodeWHighLocal, CodeWHighRows and CodeWHighPack by
--- PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 open Up (Table plus ceilQ units)
@@ -313,8 +303,6 @@ theorem ceilings (hi : i < 3) (a : Within q 1) (b : Within q 2) :
     (average_le (.inr rfl)).trans (shift (d := 16) rfl hs)⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Rational interpretation of the packed probabilities.
--- and CodeWHighSmall by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset Flow Function
 open Up (Table plus ceilQ units read)
@@ -323,6 +311,8 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+/-- Absence of a new owner forces rejection only when the parent lacked
+any owner. Thus a possible recovery at the following stage is retained. -/
 def probability (h den a i j : ℕ) : ℚ :=
   if a+i+j = 0 then 0 else (End.field 176 h (i+13*j) : ℚ) / den
 theorem probability_le (h a i j : ℕ) {den : ℕ} (hd : 0 < den) :
@@ -476,8 +466,6 @@ theorem rational_le {k : ℕ} (hk : k = 1 ∨ k = 2) (d : ℕ) :
   | succ d ih => exact pairQ_le k ih
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Apply the load-wise upper bounds to the exact
--- CodeWHighStep and CodeWHighLocal by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -520,9 +508,6 @@ theorem estimates (hi : i < 3) (a : Within q 1) (b : Within q 2) :
    (estimate_le (.inr rfl)).trans (ceilings hi a b).2⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Conditional moments with one or two independent
--- Extends PairedStage and PairedChain, based on CodeWBase by PiHiker
--- and matejbester (#974).
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Mean
 abbrev Target := Fin 2 × Fin 256 × Fin 256
@@ -541,6 +526,8 @@ def seenNext (r : Nat) (k : State I) (z : Seen I) :=
   both r k (joinRank z (0,0,0))
 theorem seenNext_eq (r : Nat) (k : State I) (z : Seen I) (t : Target) :
     both r k (joinRank z t) = seenNext r k z := rfl
+/-- Expose the orders before either of the rank draws. The second target
+has no leaf of its own. Both targets use the same labels for all visitors. -/
 def expose₂ (I : Type) : Seen I × Target × Target ≃ Orders₂ I × Data₂ I × Data₂ I where
   toFun p :=
     let v := laneE I (joinRank p.1 p.2.1)
@@ -618,6 +605,8 @@ theorem squareConditional (C : Test I) (r : Nat) (F : State I → ℚ) (k : Stat
     apply umean_congr
     intro y
     exact if_neg fun t => h ((square_split C r k o x y).mp t).1
+/-- The probability for fixed leaves and visitors is a product over the
+pairs. The exponent is taken before the average over the shared leaves. -/
 def pathProduct (power : Nat) (F : State I → ℚ) :
     (n : Nat) → (Fin n → Test I) → (Fin n → Nat) →
       (Fin n → Seen I) → State I → ℚ
@@ -658,8 +647,6 @@ theorem six_middle (F : State I → ℚ) (C : Fin 6 → Test I) (k : State I) :
   rw [moments_eq,moments_one,mean_run]
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Interpret the paired prefix counts against actual ranks.
--- Reuses Solo.sum_book and Solo.unpack_sum by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open ShrincsGolfCandidate.S2769.PairedVerify (books)
 open Finset
@@ -718,6 +705,7 @@ theorem targetCount {e f x y z : ℕ} (he : e = 8 ∨ e = 9)
       exact Nat.mod_eq_of_lt v.isLt
     simp only [threshold,ceilingAt,if_neg nz,hv,max_lt_iff,flag]
     split_ifs <;> first | decide | simp_all <;> omega
+/-- The signed forward differences commute with summation over targets. -/
 theorem diffSum {α : Type} [Fintype α] (g : ℕ → α → ℤ) (i top : ℕ) :
     diff (fun j => ∑ p, g j p) i top = ∑ p, diff (fun j => g j p) i top := by
   by_cases h : i = top
@@ -756,8 +744,6 @@ theorem signedMask (w x c : ℕ) (hw : w < c) (hx : x ≤ c) :
     split_ifs <;> norm_num <;> omega
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Exact interpretation of a pair of owner counts.
--- Uses End.field_sum in CodeWLiveHalf by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -799,9 +785,6 @@ theorem tagProduct (x y : α → ℕ) :
   simp only [er,← pow_mul,← pow_add,prod_pow_eq_pow_sum,sum_add_distrib,← mul_sum]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Interpret the sparse owner rows as finite sums.
--- Based on the sparse owner expansion in CodeWHighLocal by PiHiker
--- and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -869,9 +852,6 @@ theorem strict_mem {s i j n : ℕ} (h : i ∈ strict s j n) :
     exact ⟨le_rfl,iff_of_false (lt_irrefl _) e⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Guest inclusion-exclusion at the three middle depths.
--- Adapts the visitorZ pattern of CodeWHighLocal by PiHiker and
--- matejbester (#974) to an arbitrary price function of the free leaves.
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -893,6 +873,7 @@ def expansion (s : ℕ) (g : ℕ → ℤ) :=
 def atPrice (xs : List (ℤ × ℕ)) (g : ℕ → ℤ) :=
   (xs.map fun p => p.1 * g p.2).sum
 def spike (h i : ℕ) : ℤ := if h = i then 1 else 0
+/-- Check only the eight coefficients. No large powers are evaluated. -/
 theorem multiplicity : ∀ s h : Fin 8,
     atPrice (pieces s.val) (spike h.val) = expansion s.val (spike h.val) := by
   decide +kernel
@@ -941,8 +922,6 @@ theorem guestAt_eq (rear : Bool) (s b : ℕ) (hs : s < 8) :
     (multiplicity ⟨s,hs⟩ ⟨i,mem_range.mp hi⟩)
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Evaluate one owner's contribution, split by
--- Uses CodeWBase by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.S2769.PairedVerify (books)
@@ -1043,9 +1022,6 @@ theorem forms_rear (hx : x < 10) (hy : y < 10) (hz : z < 8) :
   rfl
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Guest expansion for labelled visitors.
--- Adapted from Live.signed_all and Live.exclude_eq in CodeWLiveRank
--- by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -1159,7 +1135,6 @@ theorem guest_average (r : Bool) (s b : ℕ) (hs : s < 8) :
   rw [guest_price r K T (mem_powerset.mp ht)]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Eliminate the three target differences against
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -1241,7 +1216,6 @@ theorem signs (e f s : ℕ) (hs : s < 8) (u : RanksAt f)
   simp only [mul_assoc]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Evaluate a finite signed expansion against
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -1298,7 +1272,6 @@ theorem chosen_lt {e f : ℕ} (s : ℕ) (u : RanksAt f) (he : e = 8 ∨ e = 9)
     Nat.lt_succ_of_le (h 2 (by decide))⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. One marked trial for each owner or visitor.
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -1400,7 +1373,6 @@ theorem trial_total {e f : ℕ} (he : e = 8 ∨ e = 9)
   rw [mul_assoc,trial_price (mem_range.mp hs) hx hy hl hb,mul_sum]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Eliminate the two alternating sums and recover
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -1490,7 +1462,6 @@ theorem poly_supports (he : e = 8 ∨ e = 9)
   rw [← E,Int.toNat_natCast]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Count labelled trials with prescribed child
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset
 noncomputable section
@@ -1556,8 +1527,6 @@ theorem field_count (he : e = 8 ∨ e = 9)
     Fintype.sum_prod_type]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Exact finite probabilities for the two paired tables.
--- The live condition follows CodeWLiveRank by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -1633,7 +1602,6 @@ theorem total_rear (v : Trial true a b z) : totalHits (rightHit true) v = 0 := b
   simp [totalHits,h]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Apply the finite distributions to arbitrary
 namespace Pair54.Row.Live.High.Cache.Paired
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -1692,9 +1660,6 @@ theorem rear_mean (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
     exact mul_eq_zero_of_left (if_neg fun u => hi u.1.symm) _
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Direct middle-round predicate on paired data.
--- Adapted from Live.accepts in CodeWLiveChain by PiHiker and
--- matejbester (#974). A visitor's order is shared across the pair.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live.High.Cache.Paired (digitAt)
@@ -1763,8 +1728,6 @@ theorem advance_owner (r : Nat) (hr : 2 ≤ r) (k : State I) (a : Data I) (i : I
   next h => simp [h]
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Reduce to the zero target using the same leaf
--- permutation as CodeWLiveRank by PiHiker and matejbester (#974).
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live (agree_zero xorNull next_zero)
@@ -1822,7 +1785,6 @@ theorem move_advance (r : Nat) (k : State I) (l : Fin 8) (d : Fin 256) (v : I �
   funext fun i => next_zero r (k i) l.val (v i).1.val
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Identify direct coverage on the paired data
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (Atom energy direct opens helps shownAt)
@@ -1926,7 +1888,6 @@ theorem direct_labels (h : Labels o k v d) (he : e = 8 ∨ e = 9)
     shown_iff h (ceiling_bound he hf u j (mem_range.mp hj))
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. The original paired transition at both moments.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Pair54.Row.Live.High.Cache.Paired
 noncomputable section
@@ -1975,7 +1936,6 @@ theorem two_halves (p : ℕ) (k : State I) (x : Family I Mid)
     (one_event (o := (laneE I x).1) (x := (laneE I x).2.2) g)
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Partition the labelled draws by owner class
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (Atom energy)
@@ -2087,9 +2047,6 @@ theorem collect_mean [DecidableEq I] (k : I → Fin 4) (o : I → Fin 2) (r : Bo
   simp only [Equiv.apply_symm_apply,umean_const]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Adapted from Live.peel_layer and
--- Live.background_eq in CodeWLiveChain by PiHiker and
--- matejbester (#974), with orders and ranks carried along.
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset Function ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -2197,7 +2154,6 @@ theorem background_group (κ : State q) (o : Fin q → Fin 2)
     (fun v i hi a => by rw [dep 3 (by decide) v i hi a]))
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Count and identify the two kinds of surviving
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -2320,7 +2276,6 @@ theorem child_hits (k : State q) (o : Fin q → Fin 2) (x : Fin q → Owner r) :
   fin_cases i <;> simp [Local.child,h1,h2] <;> omega
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Conditional law for a paired middle step
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -2406,9 +2361,6 @@ theorem rear_draws (k : State q) (o : Fin q → Fin 2) (g : Pop → ℚ)
   simp only [trialPay,total_rear,add_zero]
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Discarding coverage at a large population
--- retains the full child distribution. Based on High.free_step in
--- CodeWHighSmall by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset Function ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -2525,8 +2477,6 @@ theorem large_even (k : State q) (o : Fin q → Fin 2)
   · exact hg _ _
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Apply the finite middle laws on the small
--- Uses High.opened_all by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Finset Function ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (Atom opens)
@@ -2646,7 +2596,6 @@ theorem pair_nn (q k : ℕ) {g : Pop → ℚ} (hg : ∀ t, 0 ≤ g t) (p : Pop) 
       (mul_nonneg (by norm_num) (E _ _))) (by norm_num)
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Both moments use the same direct coverage law,
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live.High.Cache.Paired
@@ -2750,7 +2699,6 @@ theorem rear_stage (n : ℕ) (hn : 2 ≤ n) (k : State (Fin q))
   rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Apply the two labelled laws consecutively,
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Finset Mean
 open Pair54.Row.Live (Pop population)
@@ -2853,7 +2801,6 @@ theorem second_split (n : ℕ) (F : State (Fin q) → ℚ) (k : State (Fin q)) :
   rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Compose the one- and two-target bounds over
 namespace Pair54.Row.Live.High.Cache.Paired
 open ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.CodeW.Paired (momentStep middle first_split second_split phase_le)
@@ -2939,8 +2886,6 @@ theorem first_direct (t : State q) :
   six_middle _ _ _
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Both paired moments against the unchanged
--- by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -2987,7 +2932,6 @@ theorem guarantees (hi : i < 3) (a : Within q 1) (b : Within q 2) :
    (pairedMean_le (PWK.owner_route hi) (.inr rfl)).trans (estimates hi a b).2⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Paired moments at loads 19 through 20.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -3010,7 +2954,6 @@ theorem range19 {q : ℕ} (lo : 19 ≤ q) (hi : q ≤ 20) : Within q 1 ∧ Withi
   · exact ⟨Load19M.cert,Load19S.cert⟩
   · exact ⟨Load20M.cert,Load20S.cert⟩
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Paired moments at loads 21 through 22.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -3033,9 +2976,6 @@ theorem range21 {q : ℕ} (lo : 21 ≤ q) (hi : q ≤ 22) : Within q 1 ∧ Withi
   · exact ⟨Load21M.cert,Load21S.cert⟩
   · exact ⟨Load22M.cert,Load22S.cert⟩
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Direct paired coverage with both books.
--- Adapted from CodeWLiveChain and CodeWPathFracAll in Sikloon-btc PR 1008,
--- 95b69c39d6fd, previously modified by PiHiker from matejbester PR 974.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open ShrincsGolfCandidate.S2769.PairedVerify (weight books midRank edgeRank pickMid)
@@ -3145,7 +3085,6 @@ theorem test14 (U : ℕ) (s : Bool) : View.coveredLast U (Set.range H) t ↔
   exact exists_congr fun i => and_congr (same H t U 14 i) Iff.rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Both rounds of each pair use the same order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live.High.Cache.Paired (digitAt terminal middleValue headMean sideMean pairedMean)
@@ -3251,7 +3190,6 @@ theorem stages (U : ℕ) :
     exact e
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Condition on the visitor signatures and the
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live.High.Cache.Paired (digitAt terminal middleValue headMean sideMean pairedMean)
@@ -3367,7 +3305,6 @@ theorem charge_eq (U : ℕ) (s : Bool) (k : State (Fin q)) (d : Input q) (power 
     (mass_cells power F 6 start d.2.2.1 k2))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Path and visitor coordinates for paired selections.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live.High.Cache.Paired (digitAt terminal middleValue headMean sideMean pairedMean)
@@ -3508,7 +3445,6 @@ theorem score_eq (h : m * U = 64) (hu : Pair54.Lane.Route U) [NeZero U]
   exact (congrArg (· ^ power) (mass_congr he)).trans (charge_eq _ _ _ _ _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Exact direct-route moments, with the exponent
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live.High.Cache.Paired (digitAt terminal middleValue headMean sideMean pairedMean)
@@ -3609,8 +3545,6 @@ theorem direct_first (hu : Pair54.Lane.Route U) [NeZero U] (q : ℕ) :
   simp only [View.avgSig,covDir_eq U _ h,pow_one]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Empty and single-visitor products for selections.
--- Adapted from forcedCov in Moments10 by PiHiker and matejbester (#974).
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3687,8 +3621,6 @@ theorem one_pair_zero [NeZero U] (h : m * U = 64) : View.Route.PairLe U 1 0 := b
   simp only [hz,sum_const_zero,zero_div,le_refl]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Transport a shared visitor sample to complete
--- Adapted from Transport10 by PiHiker and matejbester (#974).
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3748,7 +3680,6 @@ theorem from_hist (h : m * U = 64) (f : (Fin q → Selection) → ℚ) (g : Draw
   exact (umean_congr fun a => umean_congr (e a)).trans (umean_const (Fin q → Fin m) _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Conditional target mass at every path.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3807,9 +3738,6 @@ theorem path_p [NeZero U] (h : m * U = 64) (hu : Pair54.Lane.Route U)
     (congrArg (mass B * ·) ((mass_and C Z).trans (congrArg (· * mass Z) (mass_pi M)))))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Exact shared-visitor cross-path decomposition.
--- Adapted from Moments10 and CodeWPathFracAll by PiHiker and
--- matejbester (#974). The middle factors each span two rounds.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section

@@ -1,8 +1,5 @@
--- 2026-12-18, Kasimir. Verify every input for the last-leaf branch.
--- (PiHiker from matejbester PR 974). All comparisons are kernel proofs.
 import ShrincsGolfCandidate.Match.PairedRear
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Check each group of eight guest values once.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false
@@ -11,7 +8,6 @@ set_option maxRecDepth 30000
 abbrev Guests := List (List (List ℕ))
 def proposeGuests (l : ℕ) : Guests :=
   (pathWeights l).toList.map fun row => row.toList.map Array.toList
--- 2026-12-19, Kasimir. Split large proof numerals at 3840-bit intervals.
 open Lean in
 def guestNumeral (x : Nat) : Expr := Id.run do
   let width := 3840
@@ -48,7 +44,6 @@ theorem exact_guests {A : Guests} {l : ℕ} (H : ∀ d < 6, testGuests A l d = t
   have G := scanned F ht
   exact Nat.eq_of_beq_eq_true G
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
--- 2026-12-18, Kasimir. Substitute the checked guest factors before
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired Finset
 noncomputable section
@@ -116,7 +111,6 @@ theorem settle_grid {J : Prepared} {A : Fees} {v : Batch} {e f k : ℕ}
   exact on_five (settle_five P (by omega) G) t
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
--- 2026-12-18, Kasimir. Move the six starting tables to their
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 noncomputable section
@@ -149,7 +143,6 @@ theorem cert_two {M : Matrix} {x y u v : Fees} (C : Certified tagScore 2 M)
       X a b d h hm t,Y a b d h hm t,U a b d h hm t,V a b d h hm t] <;> exact E
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
--- 2026-12-18, Kasimir. Apply the same two-column inequality
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Radix Flow
 open ShrincsGolfCandidate.CodeW
@@ -191,7 +184,6 @@ theorem matrix_slot {A B : Matrix} (ca : Certified tagScore 1 A) (cb : Certified
   exact ok
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-18, Kasimir. Propose sweeps from the six verified endpoint
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -247,7 +239,6 @@ elab "lateWaves " q:num k:num "[" names:ident,* "]" : command => do
 theorem ignored (w : Fees) (x n d : ℕ) (h : 6 < n+d) : candidateCell w x n d = 0 := by
   rw [candidateCell,if_neg (fun r => h.not_ge r.2.2)]
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-18, Kasimir. Guest rows for all three separations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false
@@ -309,7 +300,6 @@ noncomputable def prepaidTable : Prepared := fun l =>
   if l = 1 then g1 else if l=2 then g2 else g4
 theorem prepaid_ok : SubstGuests prepaidTable := ⟨gg1,gg2,gg4⟩
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
--- 2026-12-18, Kasimir. All masked moments for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false
@@ -455,7 +445,6 @@ theorem ready1 : Authorize 1 tables1 := ready_one
   ⟨N09D1.ok,N09D2.ok,N09D4.ok⟩
   ⟨N90D1.ok,N90D2.ok,N90D4.ok⟩
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
--- 2026-12-18, Kasimir. All masked moments for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false

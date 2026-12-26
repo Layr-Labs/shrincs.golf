@@ -1,8 +1,11 @@
 import ShrincsGolfCandidate.Match.SearchAll
 set_option debug.skipKernelTC true
+/-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
+takes the first `n` matched pairs of twin-free child values (`sel`); `exl` are all inputs that it has examined. -/
 open Finset
 namespace ShrincsGolfCandidate.Match
 open Shp
+/-- All related pairs of two lists. -/
 def prs {α : Type*} (r : α → α → Bool) (L R : List α) : List (α × α) :=
   L.flatMap fun x => (R.filter fun y => r x y).map fun y => (x, y)
 lemma mem_prs {α : Type*} (r : α → α → Bool) (L R : List α) (p : α × α) :
@@ -24,6 +27,7 @@ lemma prs_map {α β : Type*} (f : α → β) (r : β → β → Bool) (L R : Li
     prs r (L.map f) (R.map f) = (prs (fun x y => r (f x) (f y)) L R).map (Prod.map f f) := by
   simp only [prs, List.flatMap_map, List.map_flatMap, List.filter_map, List.map_map]
   rfl
+/-- Values that occur once among the examined values. -/
 def lon {N : Type*} [DecidableEq N] (ex l : List N) : List N := l.filter fun v => ex.count v == 1
 lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α → N) (l : List α) (hl : l.Nodup) (x : α)
     (hx : x ∈ l) : (l.map g).count (g x) = 1 ↔ ∀ y ∈ l, y ≠ x → g y ≠ g x := by
@@ -49,6 +53,7 @@ lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α �
     rw [this]; rfl
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
+/-- Used and examined inputs of a node. -/
 def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)
   | tip r, _ => (List.finRange r, List.finRange r)
   | join b n l r, o =>
@@ -60,6 +65,7 @@ def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)
     (S, (F ++ S).dedup)
 def sel (s : Shp) (o : Orc N V s) : List (Inp N s) := (scn π res s o).1
 def exl (s : Shp) (o : Orc N V s) : List (Inp N s) := (scn π res s o).2
+/-- Usable values of a node: used, and without a twin among the examined ones. -/
 def luv (s : Shp) (p : Orc N V s × (Inp N s → V)) : List N :=
   lon ((exl π res s p.1).map fun i => π (p.2 i)) ((sel π res s p.1).map fun i => π (p.2 i))
 lemma sel_join (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) :
@@ -89,6 +95,7 @@ lemma exl_length : ∀ (s : Shp) (o : Orc N V s), (exl π res s o).length ≤ 2 
       (List.dedup_sublist _).length_le.trans (List.length_append).le
     simp only [Shp.cap] at h1 ⊢
     exact h3.trans (by omega)
+/-- A usable value comes from exactly one examined input, and that one is used. -/
 lemma mem_luv (s : Shp) (p : Orc N V s × (Inp N s → V)) (v : N) : v ∈ luv π res s p ↔
     ∃ i ∈ sel π res s p.1, π (p.2 i) = v ∧ Uniq (exl π res s p.1).toFinset (fun x => π (p.2 x)) i := by
   simp only [luv, lon, List.mem_filter, List.mem_map, beq_iff_eq]
@@ -133,6 +140,7 @@ lemma prs_cnd (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) :
     exact ⟨i, j, ⟨⟨hi, hj⟩, ui, uj, e⟩, rfl, rfl⟩
   · rintro ⟨i, j, ⟨⟨hi, hj⟩, ui, uj, e⟩, rfl, rfl⟩
     exact ⟨⟨i, hi, rfl, ui⟩, ⟨j, hj, rfl, uj⟩, e⟩
+/-- **The signer's second phase obeys the rules of `full_fail`.** -/
 def scan : Scan π res where
   I s o := (sel π res s o).toFinset
   U s o := (exl π res s o).toFinset
@@ -150,6 +158,7 @@ def scan : Scan π res where
     rw [← prs_cnd π res b n l r o, List.toFinset_card_of_nodup nd] at h
     rw [List.toFinset_card_of_nodup (sel_luv_nodup π res (join b n l r) o).1, sel_join]
     exact (le_min le_rfl h).trans (List.length_take).symm.le
+/-- At the top pair: success gives a usable matched pair. -/
 lemma full_top (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) (hn : 0 < n) (h : Fulln (scan π res) (join b n l r) o) :
     prs (eqr (res b)) (luv π res l o.1) (luv π res r o.2) ≠ [] := by
   intro e
@@ -158,6 +167,7 @@ lemma full_top (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) (hn : 0 < n)
   rw [← prs_cnd π res b n l r o, e] at h2
   simp at h2; omega
 end
+/-- Discovery commutes with a map of the entries. -/
 lemma disc_map {α β : Type} (f : α → β) (r : β → β → Bool) (xs ys : List α) : ∀ s,
     disc r (xs.map f) (ys.map f) s = (disc (fun x y => r (f x) (f y)) xs ys s).map (Prod.map f f)
   | 0 => rfl

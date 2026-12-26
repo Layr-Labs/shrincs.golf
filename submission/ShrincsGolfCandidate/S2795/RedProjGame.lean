@@ -1,5 +1,10 @@
 import ShrincsGolfCandidate.S2795.RedProjRun
 set_option debug.skipKernelTC true
+/-!
+# Projection: the two games as averages over the same tables (`RedProjGame.lean`)
+`det_law`: the detached game draws the other answers, the answers `fib`, the coins and the digest table `T`, and then runs `runV`.
+`game_law`: the digest game draws salts and `T`, and then runs `erun`.
+-/
 namespace ShrincsGolfCandidate.S2795.Security
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899
@@ -10,6 +15,8 @@ open ShrincsGolfCandidate.S2795.Budgets (Sizes95 extend tableDraw)
 open ShrincsGolfCandidate.S2795.Cost (detGameO)
 open scoped ENNReal
 namespace Proj
+/-! ### The digest game -/
+/-- **The digest game on tables.** -/
 theorem game_law (dec : BitVec 256 → Option GoodDigest) (A : Adv Salt Message GoodDigest) (Q L : ℕ) (F : Core Salt Message GoodDigest × ℕ → ℝ≥0∞)
     (hF : ∀ c b n, F ({ c with otherBad := b }, n) = F (c, n)) : expectedValue (detGameO (decPrm dec) A Q L) F =
       expectedValue ($ᵗ MsgTab) fun pm => expectedValue (ST dec) fun T => F (erun (decPrm dec) (r0Of pm) T A Q L emptyCore) := by
@@ -20,6 +27,8 @@ theorem game_law (dec : BitVec 256 → Option GoodDigest) (A : Adv Salt Message 
   refine h.trans ?_
   unfold SR
   simp only [expectedValue_bind, expectedValue_pure, R97.ev_const]
+/-! ### Coins -/
+/-- Number of coins, and of sides of a coin, that a program can use. -/
 noncomputable def cb {α : Type} : OracleComp FSpec α → ℕ :=
   OracleComp.construct (fun _ => 0) fun q _ next =>
     match q, next with
@@ -36,6 +45,7 @@ theorem cb_sign {α : Type} (m : Message) (k : FSpec.Range (.inr m) → OracleCo
       Finset.univ.sup fun x : Option (Bytes Sizes95.signature) => cb (k x) := by simp [cb]
 def tapeList (K : ℕ) : List (ℕ × ℕ) := (List.range K) ×ˢ (List.range K)
 noncomputable def coinLaw (k : ℕ × ℕ) : ProbComp ℕ := (fun x : Fin (k.2 + 1) => x.val) <$> (query (spec := unifSpec) k.2 : ProbComp (Fin (k.2 + 1)))
+/-- Coins for `K` steps. -/
 noncomputable def TS (K : ℕ) : ProbComp Tape := sampleFnD (tapeList K) 0 coinLaw
 theorem TS_absorb {K i n : ℕ} (hi : i < K) (hn : n < K) {γ : Type} (k : Tape → ProbComp γ) :
     𝒮[coinLaw (i, n) >>= fun v => TS K >>= fun tp => k (Function.update tp (i, n) v)] = 𝒮[TS K >>= k] :=
@@ -44,6 +54,7 @@ theorem coinOf_update (tp : Tape) (i n : ℕ) (x : Fin (n + 1)) : coinOf (Functi
   apply Fin.ext; simp [coinOf, Nat.mod_eq_of_lt x.isLt]
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash)
+/-- Used coins do not matter. -/
 theorem runV_congr {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt) (tp tp' : Tape), (∀ j n, i ≤ j → tp (j, n) = tp' (j, n)) →
     runV w pm raw H tp p i rem srem st = runV w pm raw H tp' p i rem srem st := by
   induction p using OracleComp.inductionOn with
@@ -93,6 +104,7 @@ theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : RVal) (m : Message) : 
 theorem fixed_detSign (st : DetSt) (m : Message) : simulateQ (fixed H) (detSign w pm raw st m) = pure (signV w pm raw H st m) := by
   unfold detSign signV
   rw [simulateQ_bind, fixed_findM, pure_bind, simulateQ_pure]
+/-- **The detached run draws its coins first.** -/
 theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt), i + cb p ≤ K →
     𝒮[simulateQ (fixed H) (detRun w pm raw p rem srem st) >>= fun o => pure o.2] = 𝒮[TS K >>= fun tp => pure (runV w pm raw H tp p i rem srem st)] := by
   have const : ∀ st : DetSt, 𝒮[(pure st : ProbComp DetSt)] = 𝒮[TS K >>= fun _ => pure st] := fun st =>
@@ -137,7 +149,10 @@ theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem
           rw [detRun_sign, simulateQ_bind, fixed_detSign, pure_bind]
           exact ih _ i rem srem _ (hk _)
 end
+/-! ### The detached game -/
+/-- The forger with the verifier after it, for the key `w`. -/
 noncomputable abbrev prog (adv : Adversary Sizes95) (w : Plant) : OracleComp FSpec Unit := withVerify adv (pkRootOf (w.av topRootSite))
+/-- **The detached game on tables.** -/
 theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ) (adv : Adversary Sizes95) (D : Finset Query) (hD : footprint (detGame w pm raw Q adv) ⊆ D)
     (F : DetSt → ℝ≥0∞) : expectedValue ((simulateQ shared (detGame w pm raw Q adv)).run' ∅) F =
       expectedValue (tableDraw D) fun g => expectedValue (SF (dK w raw)) fun fib => expectedValue (ST (dK w raw)) fun T =>

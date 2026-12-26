@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairInd
 set_option debug.skipKernelTC true
+/-! One target: the local laws on the full signature space, the bound `alK`. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -7,6 +8,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- Coverage averaged over the words. -/
 noncomputable def pr (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : ℚ := umean (I → Wd) fun v => frc p t l r v
 theorem pr_nonneg (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : 0 ≤ pr p t l r := umean_nonneg fun _ => frZ_nonneg _ _ _ _
 theorem pr_eq (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) :
@@ -55,8 +57,10 @@ theorem pr_KD {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
   split_ifs
   · rfl
   · rw [umean_const]
+/-- Group part of one target: `X` hits at `l`, weight `κ` at `m`. -/
 noncomputable def gU (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (X : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = X then pr p t l r * κ ^ hc (clG p t) m r else 0
+/-- Last-leaf part of one target: `J` hits at `l`, weight `κ` at `m`. -/
 noncomputable def gV (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (J : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clL p t \ clG p t) l r = J then κ ^ hc (clL p t \ clG p t) m r else 0
 theorem gU_dep (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (X : ℕ) : Dep (clG p t) (gU p t l m κ X) := fun r r' h => by
@@ -88,6 +92,7 @@ theorem gU_le {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
   rw [card_G] at hX
   have := mem_range.mp hy
   exact mul_le_mul_of_nonneg_left (pr_KD hI hD p t h (by rw [card_G]; omega)) (by positivity)
+/-- The table, constant from the cap on. -/
 def cap (q : ℕ) (F : Tab) (X J k : ℕ) : ℚ := F X J (min k (q - X - J))
 theorem cap_nonneg {q : ℕ} {κ : ℚ} {F : Tab} (T : TabOk q κ F) {X J : ℕ} (h : X + J ≤ q) (k : ℕ) : 0 ≤ cap q F X J k :=
   T.nn _ _ _ (by omega)
@@ -117,6 +122,7 @@ theorem cap_add {q : ℕ} {κ : ℚ} {F : Tab} (T : TabOk q κ F) {X J : ℕ} (h
 theorem card_L (p : I → Owner) (t : Owner) : (clL p t).card = sA p t + sB p t + sH p t := by
   rw [← card_G]; unfold sH; have := card_le_card (clG_sub p t); omega
 theorem card_H (p : I → Owner) (t : Owner) : (clL p t \ clG p t).card = sH p t := card_sdiff_of_subset (clG_sub p t)
+/-- **One-target bound.** `C` lies outside the last-leaf class. -/
 theorem one {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {κ : ℚ} {F : Tab} (T : TabOk q κ F) {C : Finset I} (hC : C ⊆ (clL p t)ᶜ) :
     ∑ X ∈ range ((clG p t).card + 1), ∑ J ∈ range (sH p t + 1), umean (I → Leaf) (gU p t l m κ X) * umean (I → Leaf) (gV p t l m κ J) *

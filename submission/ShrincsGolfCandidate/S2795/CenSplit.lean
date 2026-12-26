@@ -1,5 +1,9 @@
 import ShrincsGolfCandidate.S2795.CenGame
 set_option debug.skipKernelTC true
+/-!
+# Coverage by class and load (`CenSplit.lean`)
+Means of the table parts at one position, then over all positions. `y = 1` is the strong tier, `y = 2` the weak one.
+-/
 namespace ShrincsGolfCandidate.S2795.Cen
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -8,9 +12,11 @@ open ShrincsGolfCandidate.S2795.Security
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
+/-! ### Table parts as functions of a list -/
 theorem get_ofFn {G : (q : Nat) → (Fin q → Choice) → ℚ} {q : Nat} (H : Fin q → Choice) : G (List.ofFn H).length (List.ofFn H).get = G q H := by
   have h : ∀ (l : List Choice) (e : l.length = q), G l.length l.get = G q fun i => l.get (i.cast e.symm) := fun l e => by subst e; rfl
   rw [h _ List.length_ofFn]; congr 1; funext i; simp
+/-- **Light and heavy part** for loads up to 28. -/
 theorem class_split (hT : TableFacts) {k : Nat} (hk : k < 3) : ∃ LT HV : List Choice → ℚ,
     (∀ l, 0 ≤ LT l ∧ 0 ≤ HV l) ∧ (∀ l, l.length ≤ 28 → covDir (Sheet.own k) (lst l) = LT l + HV l) ∧ (∀ l, 28 < l.length → LT l = 0 ∧ HV l = 0) ∧
     ∀ q ≤ 28, umean (Fin q → Choice) (fun H => HV (List.ofFn H)) ≤ Sheet.at2 Sheet.Hc k q / 2 ^ 140 ∧
@@ -37,6 +43,7 @@ theorem class_split (hT : TableFacts) {k : Nat} (hk : k < 3) : ∃ LT HV : List 
     exact (if_pos (show (List.ofFn H).length ≤ 28 by rw [List.length_ofFn]; exact hq)).trans (get_ofFn (G := hv) H)
   · refine le_trans (le_of_eq (umean_congr fun H => ?_)) (h3 q hq)
     exact congrArg (· ^ 2) ((if_pos (show (List.ofFn H).length ≤ 28 by rw [List.length_ofFn]; exact hq)).trans (get_ofFn (G := lt) H))
+/-- Bound on the mean coverage at load `i`, and the table load that it comes from. -/
 def mB (k i : Nat) : ℚ := (if i ≤ 64 then Sheet.at2 Sheet.Mt k i else if i ≤ 80 then Sheet.at2 Sheet.Mf k 0 else if i ≤ 96 then Sheet.at2 Sheet.Mf k 1 else
   Sheet.at2 Sheet.Mf k 2 : Nat) / 2 ^ 200
 theorem mB_nonneg (k i : Nat) : 0 ≤ mB k i := by unfold mB; positivity
@@ -56,6 +63,8 @@ theorem mean_le (hT : TableFacts) {k i : Nat} (hk : k < 3) (hi : i ≤ 128) :
   · exact (avg_mono _ h2).trans (hT.far k hk 0 (by decide))
   · exact (avg_mono _ h3).trans (hT.far k hk 1 (by decide))
   · exact (avg_mono _ hi).trans (hT.far k hk 2 (by decide))
+/-! ### One position -/
+/-- Load weights over `2^120`. -/
 def wy (y k i : Nat) : Nat := max (Sheet.pe 0 k i) (Sheet.pe y k i)
 variable {S : Finset HTPos} {P : Prm Salt GoodDigest} {y : Nat}
 theorem wgt_le (S : Finset HTPos) : wgt S ≤ Sheet.Z := by
@@ -70,6 +79,7 @@ theorem wgt_le (S : Finset HTPos) : wgt S ≤ Sheet.Z := by
   rw [← h]; exact Finset.sum_le_sum_of_subset (Finset.subset_univ S)
 theorem rr_cases (S : Finset HTPos) (p : HTPos) : rr S p = ENNReal.ofReal ((Sheet.slot p.sh : ℝ) / (wgt S : Nat)) ∨ rr S p = 0 := by
   unfold rr; rw [slot_sh]; split_ifs; exacts [Or.inl rfl, Or.inr rfl]
+/-- **Mean at one position**, from means `B` per load. -/
 theorem ev_loads (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : HTPos) (h : List Choice → ℚ) (h0 : ∀ l, 0 ≤ h l) (hn : h [] = 0)
     {K : Nat} (hK : K ≤ 128) (hz : ∀ l, K < l.length → h l = 0) (B : Nat → ℚ)
     (hB : ∀ i < K, umean (Fin (i + 1) → Choice) (fun H => h (List.ofFn H)) ≤ B (i + 1)) :
@@ -85,6 +95,7 @@ theorem ev_loads (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : H
     refine Finset.sum_le_sum fun i hi => ?_
     rw [mL_ofQ _ _ h0, ← qmul (by positivity)]
     exact qmono (mul_le_mul_of_nonneg_left (hB i (Finset.mem_range.mp hi)) (by positivity))
+/-- Loads above 128. -/
 theorem ev_last (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : HTPos) :
     expectedValue (tape P) (fun t => if 129 ≤ (chs p t).length then (1 : ℝ≥0∞) else 0) ≤ ofQ (Sheet.last y) := by
   have L := law hP ((Y_facts y hy).1.trans_le hS)
@@ -106,9 +117,11 @@ theorem ev_last (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : HT
         generalize 129 = e
         congr 1
         rw [div_pow, div_mul_div_comm]; push_cast; rw [mul_pow]
+/-! ### All positions -/
 theorem s3_eq (f : Nat → ℚ) : ∑ k ∈ Finset.range 3, f k = Sheet.s3 f := by
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]; rfl
 theorem sh_nonneg (y k : Nat) : 0 ≤ Sheet.sh y k := by unfold Sheet.sh; positivity
+/-- **First moment** over all positions. -/
 theorem ev_all (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodDigest → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P) (f p) ≤ ofQ (X p.sh)) :
     expectedValue (tape P) (fun t => ∑ p, rr S p * f p t) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * X k) := by
@@ -116,6 +129,7 @@ theorem ev_all (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodD
   refine (Finset.sum_le_sum fun p _ => mul_le_mul' le_rfl (h p)).trans ((sum_class hy hS fun k => ofQ (X k)).trans (le_of_eq ?_))
   rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (hX k (Finset.mem_range.mp hk))]
   exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
+/-- **Diagonal** of the second moment over all positions. -/
 theorem ev_diag (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodDigest → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P) (f p) ≤ ofQ (X p.sh)) :
     ∑ p, rr S p ^ 2 * expectedValue (tape P) (f p) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * (Sheet.slot k / Sheet.Y y * X k)) := by
@@ -125,6 +139,8 @@ theorem ev_diag (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List Good
   refine (Finset.sum_le_sum fun p _ => e p).trans ((sum_class hy hS fun k => ofQ (Sheet.slot k / Sheet.Y y * X k)).trans (le_of_eq ?_))
   rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (mul_nonneg (by positivity) (hX k (Finset.mem_range.mp hk)))]
   exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
+/-! ### Coverage of a tape -/
+/-- Coverage that is not direct. -/
 noncomputable def nd (P : Prm Salt GoodDigest) (t : List GoodDigest) : ℝ≥0∞ := Pr[fun g => covL t g ∧ ¬ covDL t g | P.dist]
 theorem cov_le (hP : IsKey S P) (h : 0 < wgt S) (t : List GoodDigest) :
     cov P covL t ≤ (∑ p, rr S p * ofQ (covDir p.U (lst (chs p t)))) + nd P t := by

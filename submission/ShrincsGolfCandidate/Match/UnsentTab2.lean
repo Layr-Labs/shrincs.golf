@@ -1,9 +1,11 @@
 import ShrincsGolfCandidate.Match.UnsentTab1
 import ShrincsGolfCandidate.Match.UnsentBudJoint
 set_option debug.skipKernelTC true
+/-! The integer checker bounds the geometric moment of two bounded half lists. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match
 open Shp Cost
+/-- More entries, less chance that no pair is accepted. -/
 theorem sv_anti {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) {n n' m m' : ℕ} (hn : n ≤ n') (hm : m ≤ m') : sv R y n' m' ≤ sv R y n m := by
   classical
   have pull : ∀ {a a' : ℕ} (h : a ≤ a') (F : (Fin a → R) → ℝ), (𝔼 g : Fin a' → R, F fun i => g (Fin.castLE h i)) = 𝔼 g, F g := fun h F =>
@@ -16,6 +18,10 @@ theorem sv_anti {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h
   refine card_le_card_of_injOn (fun p => (Fin.castLE hn p.1, Fin.castLE hm p.2)) (fun p hp => ?_) fun p _ q _ h => ?_
   · simpa using hp
   · exact Prod.ext (Fin.castLE_injective hn (congrArg Prod.fst h)) (Fin.castLE_injective hm (congrArg Prod.snd h))
+/-! ### Weighted lazy lists
+The weight of a list entry is paid by its parent. In particular an eighth
+costs nine, a quarter seven, a half five, and an owner one. The independent-list model here
+is separate from the comparison with the actual shared guard oracle. -/
 namespace Weighted
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V]
@@ -58,6 +64,8 @@ theorem offered_eq [Nonempty V] (A : V → Bool) {x : ℝ}
     · simp only [h, if_false, mul_zero, geo_zero, Fintype.expect_const]
   rw [offered, ex_prod, expect_congr rfl fun o _ => e o, geo_ex]
   simp only [← mul_expect, moment]
+/-- At height k+1 the common rate for the two new lists is z raised to
+w k. Subtrees still use z for their own weighted work. -/
 theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : Shp)
     {d e ρ : ℝ} (hd0 : 0 ≤ d) (he0 : 0 ≤ e) (hρ : 1 ≤ ρ)
     (hb : ∀ s < l.cap + l.cap, pr (fun h : Fin l.cap ⊕ Fin l.cap → V =>
@@ -146,8 +154,10 @@ theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : 
         ring
 end
 end Weighted
+/-- The uniform survival sum before the likelihood and offer factors. -/
 noncomputable def tilted (b E : ℕ) (y : ℝ) (G : ℕ → ℝ) :=
   G 0 + ∑ s ∈ range E, sv (Fin (bins b)) y ((s+1)/2) (s/2) * (G (s+1) - G s)
+/-- Tilt first, then charge the bias of all draws together. -/
 theorem geo_scaled {x z y d : ℝ} {C E b : ℕ} {F G : ℕ → ℝ}
     (hx : 0 ≤ x) (hx1 : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - x) * z)
     (hy0 : 0 < y) (hd : 0 ≤ d) (hf : ∀ T, 0 ≤ F T) (hm : ∀ s < E, G s ≤ G (s+1))
@@ -173,6 +183,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCan
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
 open ShrincsGolfCandidate.Match (errG)
 open ShrincsGolfCandidate.Match.Cost (S S_pos pwL pwL_le Jn rtU Bd Mon Tt)
+/-- `TIMES` calls weigh at most `2 ^ 9`. -/
 theorem zr_times : zr ^ 2097152 ≤ 2 ^ 9 := by
   rw [zr, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast 2 9]
   exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
@@ -186,6 +197,9 @@ open ShrincsGolfCandidate.Match.Weighted (work)
 open ShrincsGolfCandidate.Match.Shp (Orc Inp)
 section
 variable (h : Hash) (c : Ctx) (w : ℕ → ℕ)
+/-- For work comparisons the two searches need only stop at the same
+prefix lengths. In particular the guarded endpoints at unit-modulus joins
+need not be the model's Merkle endpoints. -/
 def Aligned : ∀ t : Tr, ℕ → ℕ → Orc Node Ans (shp t) → Prop
   | .tip _, _, _, _ => True
   | .join b _ l r, k, i, o =>
@@ -219,6 +233,8 @@ theorem charge_Lz (hc : Bud.One c) (hw : Weigh h c w) :
       rfl
     rw [we]
     exact le_of_eq (by unfold s at *; omega)
+/-- On a good tree, alignment and agreement on the offered pairs suffice.
+The charge includes every repeated finishing step and all refused offers. -/
 theorem searchU_weighted (hc : Bud.One c) (hw : Weigh h c w) (A : Judge)
     {b n k : ℕ} {l r : Tr} (wf : WFt (.join b n l r)) (hg : Gd h c (.join b n l r) k 0)
     (o : Orc Node Ans (shp (.join b n l r))) (f : Inp Node (shp (.join b n l r)) → Ans)

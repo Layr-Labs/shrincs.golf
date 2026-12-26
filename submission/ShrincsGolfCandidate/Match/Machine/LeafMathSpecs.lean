@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 set_option debug.skipKernelTC true
+/-! # `divmod_144_nhtx` with the new divisors. From `LeafMathSpecs.lean` of 2,790 -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -11,11 +12,15 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
+/-! ### 1. Exact Barrett 144/113-bit Division (`divmod_144_nhtx`, 25 insns) -/
+/-- Reciprocal used by `divmod_144_nhtx` (word 11 of a metadata row). -/
 def htBarrettM (l : Nat) : Nat := 2 ^ 175 / N_HTX l
 theorem htBarrettM_lt (l : Nat) : htBarrettM l < 2 ^ 64 := by
   rcases l with _ | _ | _ | _ | k <;> (simp only [htBarrettM, N_HTX]; decide)
 theorem nHtx_pos (l : Nat) : 0 < N_HTX l := by
   rcases l with _ | _ | _ | _ | k <;> simp [N_HTX]
+/-- Mathematical Barrett soundness for `N = N_HTX l` and any `X < 2^144`:
+    `q_est = ((X / 2^111) * (2^175 / N)) / 2^64` satisfies `q_est * N ≤ X < (q_est + 2) * N`. -/
 theorem barrett144_bounds (ly X : Nat) (hX : X < 2 ^ 144) :
     let N := N_HTX ly
     let M := htBarrettM ly

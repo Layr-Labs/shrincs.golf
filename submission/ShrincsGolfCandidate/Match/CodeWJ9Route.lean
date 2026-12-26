@@ -1,6 +1,7 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWJ9Back
 set_option debug.skipKernelTC true
+/-! The two-book firewall. Fix the book of the original target before
+translating the owners. Undo the translation only at the direct endpoint. -/
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Grid
 open CodeW.View (owner avgSig)
 open CodeW.Paired (Selection)

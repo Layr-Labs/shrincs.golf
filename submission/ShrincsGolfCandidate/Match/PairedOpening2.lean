@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedOpening1
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Both routes use the same finite
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -26,7 +25,6 @@ theorem normalized_eq (n : ℕ) (hn : n = 16 ∨ n = 32) (q : ℕ) (s t : Bool) 
   simp only [normalized_invoice,slices_eq n hn]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Share the same directed second-moment grid
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row
 open Live.High.Cache.Paired.Face
@@ -52,9 +50,6 @@ theorem square_lookup {g : Laws} (s : Bool) (lq : 2 ≤ q) (hq : q ≤ 28)
   rw [← square_test]
   exact stack_result U s le_rfl lq hq i.isLt _ (ended hq valid).1 _ hp
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Exact signed CDF numerators for
--- a specified score bin. Adapted from CodeWLiveOpen by
--- PiHiker and matejbester (#974) with variable owner count.
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -137,7 +132,6 @@ theorem priceZ_eq (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2) (m : Finset
     rw [Head.owner_eq U s hr _ hw,res,e]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. One packed grid evaluation
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -199,8 +193,6 @@ theorem packed_price (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Sha
   simp only [packed,sum_mul,mul_assoc]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Bound the signed score coefficients
--- bounds adapt WinClose by PiHiker via matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -275,9 +267,6 @@ theorem price_bound (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2)
   exact (card_le_univ _).trans (Poly.sizes hr).1.le
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Recover a signed CDF coefficient
--- The radix lemma follows CodeWLiveTerms by PiHiker and
--- matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -332,8 +321,6 @@ theorem price_read (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
   rw [priceZ_eq,packed_price,packed_read _ (fun j => price_bound U s j hr m n hn)]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Adapted from CodeWLiveHead and
--- CodeWLiveTransform by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -402,7 +389,6 @@ theorem packed_faces (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Sha
     rw [if_neg h,zero_mul]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Skip faces on which an occupied
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -449,7 +435,6 @@ theorem fast_read (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
   rw [fast_eq,price_read U s hr m n hn]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Evaluate a joint opening credit from the
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line
@@ -494,7 +479,6 @@ theorem balance_scale (a : Fin 80 → ℚ) (u v w z : PrefixFees) (k : Fin 79) (
   simp only [balance,pairing_scale,div_mul_div_comm,← sub_div]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Reduce retained terms to four signed
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees convolution lowerCredit squareRow)
@@ -549,7 +533,6 @@ theorem act_quotient (n q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (m : Finset �
   next h => rw [if_neg (mt (retained_eq _ _ _ _ _ _).mpr h)]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. The 1-, 2- and 4-leaf occupancy
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -590,7 +573,6 @@ theorem multiplicity_support (i j l : Bool) (v : Shape) (h : size v ≤ 7)
     (hits_eq 4 _ (by decide) (by omega) l).2 m.2⟩
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. The suffix histogram is shared with
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (squareRow square_lookup)
@@ -632,7 +614,6 @@ theorem creditFloor_le (U : ℕ) (s t : Bool) (lq : 2 ≤ q) (hq : q ≤ 28)
     exact div_le_div_of_nonneg_right (payGrid_le U s lq hq valid p hp _) (by positivity)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Pull a floor through the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -678,7 +659,6 @@ theorem groupFee_le (n : ℕ) (u v w : Shape) (m z : ℕ) {q : ℕ} {f : Ledger}
   omega
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Pricing the retained second
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -728,7 +708,6 @@ theorem portion_le (U : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (i j l : Bool)
   next h => rw [inactive _ _ _ _ _ _ _ _ _ _ _ _ _ h,mul_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. One lower sum per opening book pair,
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -774,7 +753,6 @@ theorem total_le (U : ℕ) (hU : U = 16 ∨ U = 32) (s t : Bool) (a : Fin 80 →
   omega
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. One common book for the 32-owner
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (keptBill)
@@ -820,8 +798,6 @@ theorem opening_small (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
     ((min_le_right _ _).trans (H _ _)) (H _ _)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Realize any owner-depth multiplicities
--- Product averaging follows CodeWLiveOpen by PiHiker via #974.
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -879,7 +855,6 @@ theorem sampleMax_iff (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ)
     · exact Finset.sup_le fun i _ => G i j hj
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Nonnegativity of the unpacked
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -942,7 +917,6 @@ theorem fees_nn (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ) (n : Shap
   exact H
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. The combined coefficient always
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees convolution recovered credit_nonneg)
@@ -981,7 +955,6 @@ theorem creditFloor_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (m : Finset ℕ) (
     (fees_nn _ _ (by decide : (1:Fin 15).val < 2) _ _ hY)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Separate the two first-column
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees joinMark)
@@ -1026,7 +999,6 @@ def hedgeRight (a : Fin 80 → ℚ) (A : PairFees) (f : Fin 79 → ℚ) :
     ring
 end
 end Pair54.Row.Live.ScoredOpening.Collect
--- 2026-12-18, Kasimir. Reuse an opening table across all
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees)
@@ -1060,8 +1032,6 @@ theorem floorAt_batch (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ
   simp only [broadcast,openPair,nextPair,add_assoc]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Adapted from CodeWLiveTerms by PiHiker
--- via matejbester #974. Group any two scores of a finite array
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -1105,7 +1075,6 @@ theorem enum_group (n : ℕ) (I J : Shape → ℕ) (f : Shape → ι → ℚ)
   exact enum_congr n fun u hu => (bin_once (h u hu) _ g).symm
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. The first score table uses only
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees)
@@ -1156,7 +1125,6 @@ theorem front_groups (n m : ℕ) (g : ℕ → ℕ → ℕ → ℕ → PairFees �
   exact lead_group n fun p d => (g p d r h).comp (jointLeft (firstBin m r h))
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Group the second pair of fees by
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -1197,7 +1165,6 @@ theorem rear_groups (U : ℕ) (s t : Bool) (X Y Z : ℕ) (g : ℕ → ℕ → Pa
   exact (bin_once h (rearFees U s t i j l x y z) g).symm
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. For given first and second counts the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -1248,7 +1215,6 @@ def broadcastRight (q : ℕ) (g : GridLaw) (a : Fin 80 → ℚ) (d : ℕ) (A : P
       (map_smul (hedgeRight a A (rows q g (coordinate p h l r))) v x)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. A retained shape contributes through
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -1291,7 +1257,6 @@ theorem post_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
   · rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Contract the three mask bits and
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -1339,7 +1304,6 @@ theorem compressed_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ
     simp only [enumerate,mul_zero,sum_const_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Apply the first pair of histograms
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section
@@ -1377,8 +1341,6 @@ theorem compression_sum (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → �
   ring
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
--- 2026-12-18, Kasimir. Only the two cached pair
--- tables and the common suffix remain in a grouped bill.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset
 noncomputable section

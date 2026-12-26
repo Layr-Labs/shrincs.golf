@@ -1,14 +1,18 @@
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.RedPlantTree1
 set_option debug.skipKernelTC true
+/-! First-read keys, full charged tapes and selected trees. Root offers
+use carry zero in the simulation. The overlay moves them to the carry
+selected by the parent tree. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+/-- The tree that leaf `w` signs. -/
 def WotsLeaf.sub (w : WotsLeaf) : STree :=
   if h0 : w.l.val = 0 then .fts ⟨w.below, lt_of_lt_of_eq w.below_lt (by rw [h0]; rfl)⟩
   else .ht ⟨w.l.val - 1, by omega⟩ ⟨w.below, lt_of_lt_of_eq w.below_lt (by
     have := w.l.isLt
     rw [htTreeBits_succ (w.l.val - 1) (by omega), Nat.sub_add_cancel (by omega), Nat.add_comm])⟩
+/-- The leaf of layer 0 above the few-time top `pos`. -/
 def ftsLeaf (pos : PosN) : WotsLeaf :=
   ⟨0, ⟨pos.val / 512, by have := pos.isLt; show pos.val / 512 < 2 ^ 28; omega⟩, ⟨pos.val % 512, (Nat.mod_lt _ (by decide)).trans_eq (by decide)⟩⟩
 theorem ftsLeaf_sub (pos : PosN) : (ftsLeaf pos).sub = .fts pos :=
@@ -32,11 +36,14 @@ noncomputable def pairU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → 
 noncomputable def chosenU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) (k i : Nat) : Option VT :=
   (pairU ok v f w).bind fun p => subAt w.sub.height p k i
+/-- Look up the accepted pair at its original physical key. A repeat
+still pays for the read but cannot consume a new random answer. -/
 noncomputable def wordU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) : Option (List Nat) :=
   (pairU ok v f w).bind fun p =>
     decodeU w.l.val 0 (Memo.answer (fixedLeaf v) f (callsU ok v f w) (msgQ w p.1.val p.2.val))
 open Classical in
+/-- The leaf above `t`; only the top tree has none. -/
 noncomputable def STree.up (t : STree) : Option WotsLeaf := if h : ∃ w : WotsLeaf, w.sub = t then some h.choose else none
 noncomputable def treeProg (v : CircuitVals) (t : STree) : OracleComp HashSpec (Option (VT × VT)) :=
   match t.up with
@@ -52,6 +59,8 @@ noncomputable def chosenA (v : CircuitVals) (f : TimeN → BitVec 256) (t : STre
   (pairA v f t).bind fun p => subAt t.height p k i
 noncomputable def topA (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :=
   (pairA v f t).map nodesOf
+/-- The selected sibling supplies the carry. The active leaf's own
+nonce need not equal its sibling's. -/
 noncomputable def parentCarry (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : Nat :=
   let t := STree.ht w.l w.tree
   let pair := (pairA v (sr t) t).getD default
@@ -95,6 +104,7 @@ theorem room (t : STree) : t.shape.cap + t.shape.lazyHard (weight t) t.height �
       (ftsShape (posULog p.val)).lazyHard ftsWeight (posULog p.val + 3) ≤ TIMES
     generalize posULog p.val = k at lo hi ⊢
     interval_cases k <;> decide +kernel
+/-- Charge the full tape, including all memo hits on a failed search. -/
 theorem tape_len (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :
     (treeRun v f t).tape.length ≤ TIMES := by
   unfold treeRun treeProg

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.SkelScheme
 set_option debug.skipKernelTC true
+/-! Common interface for machine refinement, completeness and security. -/
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme

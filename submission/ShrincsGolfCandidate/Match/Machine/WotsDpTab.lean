@@ -1,8 +1,10 @@
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
 set_option debug.skipKernelTC true
+/-! Sliding windows for the embedded, variable-width WOTS tables. -/
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolfCandidate.S2795 (cntW)
 open Survive
+/-- A new coefficient enters the window and the one a full digit width behind leaves. -/
 theorem count_step (w plain k s : Nat) :
     count w plain (k+1) (s+1) + dc w plain k (s+1) (widthAt w plain k) =
     count w plain (k+1) s + count w plain k (s+1) := by
@@ -45,6 +47,7 @@ theorem next_row {w plain k : Nat} {row : List Nat} (h : RowOK w plain k row) (h
     · rw [if_pos (by omega)] at step
       rw [get _ (by omega)]
       omega
+/-- The suffix of length n has at most plain unshortened positions. -/
 def widths (w plain n : Nat) : List Nat :=
   List.replicate (n - plain) (w - 1) ++ List.replicate (min n plain) w
 theorem widths_length (w plain n : Nat) : (widths w plain n).length = n := by

@@ -1,5 +1,10 @@
 import ShrincsGolfCandidate.S2795.RedProjEager
 set_option debug.skipKernelTC true
+/-!
+# Digest game on tables, part 2 (`RedProjEagerInv.lean`, copied from `SecR97EagerInv.lean`)
+`otherBad` invariance (`erun_setOB`), `runO_eager`, and table invariants `TInv` / `Grow` /
+`etouch_props` / `ehqLookup_props` / `esignLookup_props`.
+-/
 namespace ShrincsGolfCandidate.S2795.Eager
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899
@@ -10,6 +15,7 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+/-! ### 6. `otherBad` is never read -/
 theorem etouch_setOB (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) (b : Bool) :
     etouch P m r0t V { c with otherBad := b } = { etouch P m r0t V c with otherBad := b } := by
   unfold etouch walkCore
@@ -87,12 +93,15 @@ theorem erun_setOB (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
     cases rem with
     | zero => rfl
     | succ rem => simp only [erun]; rw [ih]
+/-! ### 7. The lazy run is the eager run -/
 theorem congr_erun (P : Prm G D) {X β : Type} (core : X → Core G Msg D) (adv : X → Adv G Msg D) (rem srem : Nat)
     (OUT : Core G Msg D × Nat → β) :
     Congr core (fun x r0 V => (pure (OUT (erun P r0 V (adv x) rem srem (core x))) : ProbComp β)) := by
   intro x r0 r0' V V' h0 hV
   beta_reduce
   rw [erun_congr P (adv x) rem srem (core x) h0 hV]
+/-- **R97 lazy = eager.** The joint law of (core, `#other`) of `runO` on empty streams, read through any `OUT` that
+    ignores `otherBad`, is the law of the eager run on tables drawn from any absorbing sampler `S`. -/
 theorem runO_eager {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) :
     ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) {β : Type} (OUT : Core G Msg D × Nat → β),
       (∀ c b n, OUT ({ c with otherBad := b }, n) = OUT (c, n)) →
@@ -192,6 +201,8 @@ theorem runO_eager {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S
         have hx : ext { c with otherBad := c.otherBad || b } t = ext c t := rfl
         rw [hx, erun_setOB, hOUT]
       · exact const_bind P.oth _
+/-! ### 8. Table invariants of the eager run (answers are table lookups) -/
+/-- Invariants of a core reached by the eager run on overlay `V` from the empty core. -/
 structure TInv (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) : Prop where
   cache : ∀ p a, c.cache p = some a → a = V p
   dig : ∀ m x g, (c.mst m).hon = some x → (c.mst m).dig = some g → V (x, m) = some g
@@ -213,6 +224,7 @@ theorem ext_empty (t : Tabs G Msg D) : ext (emptyCore : Core G Msg D) t = t.T :=
   funext p
   have h : ¬ IsHon (emptyCore : Core G Msg D) p := by unfold IsHon; simp [emptyCore, MState.hon]
   rw [ext_apply_nhon t h]; rfl
+/-- The walk ignores cache entries of other messages, and a cache with no `(·, m)` entry walks like the empty one. -/
 theorem ewalk_fst_of_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ κ' : G × Msg → Option (Option D)), (∀ r, κ (r, m) = κ' (r, m)) →
       (ewalk P m r0 V n i κ).1 = (ewalk P m r0 V n i κ').1 := by
@@ -233,6 +245,7 @@ theorem ewalk_fst_of_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Op
         by_cases e : (r, m) = (P.line r0 i, m)
         · rw [e]; simp
         · rw [Function.update_of_ne e, Function.update_of_ne e, h r]
+/-- Walk caches hold only rejections. -/
 theorem ewalk_cache_rej (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (p : G × Msg) (a : Option D),
       (ewalk P m r0 V n i κ).2 p = some a → κ p = some a ∨ (a = none ∧ V p = none ∧ p.2 = m) := by
@@ -255,6 +268,7 @@ theorem ewalk_cache_rej (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Optio
           · subst e; simp at h1; exact Or.inr ⟨h1.symm, hv, rfl⟩
           · rw [Function.update_of_ne e] at h1; exact Or.inl h1
         · exact Or.inr h1
+/-- The accepted walk point has an accepted table entry. -/
 theorem ewalk_some_acc (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i κ).1 = some x → (V (x, m)).isSome = true := by
@@ -273,6 +287,8 @@ theorem ewalk_some_acc (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option
       | none => rw [hv] at h; exact ih (i + 1) _ x h
 def IsSignedAt (c : Core G Msg D) (m : Msg) (x : G) : Prop :=
   ∃ g, c.mst m = .signedFresh x g ∨ ∃ k, c.mst m = .signedEarly x g k
+/-- `c'` extends `c` for the final comparison: seen answers, signed points and signed digests persist, and no new
+    point is signed. -/
 structure Grow (c c' : Core G Msg D) : Prop where
   seen : ∀ e ∈ advSeen c, e ∈ advSeen c'
   signed : ∀ m x, IsSignedAt c m x → IsSignedAt c' m x

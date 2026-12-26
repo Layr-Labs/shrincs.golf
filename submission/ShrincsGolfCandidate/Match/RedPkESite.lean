@@ -1,8 +1,10 @@
--- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.RedPkFCalls
 set_option debug.skipKernelTC true
+/-! Conditional law of a hidden round-14 guard. We vary the first 125
+accepted differences in the actual 63 draws. Rejected halves, their locations
+and any high difference are unchanged. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795.Red (Gen.prob_unif Gen.exists_frame)
@@ -225,6 +227,8 @@ private theorem restore (w v : Plant) (p : PosN) (h : setRow w p 0 = setRow v p 
   have e := congrArg (fun x => setRow x p (w.draws p)) h
   simp only [setRow,Function.update_idem,Function.update_eq_self] at e
   rwa [he, Function.update_eq_self] at e
+/-- Inject the event times a fresh field element back into the original
+observation class. No conditioning on the acceptance pattern is needed. -/
 theorem hidden (g : GuardSeed) (hg : ¬ Disclosed sd sw (.inl (.inl g)))
     (hk : (guardPoints sd g.pos).card < n) (hn : n ≤ 2048) (z : Node) :
     Pr[fun w => n ≤ (kept (w.draws g.pos)).length ∧
@@ -286,6 +290,9 @@ theorem guard_hidden {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
   · rw [probEvent_eq_zero_iff.mpr fun _ _ h => hk h.2.1]
     exact bot_le
 end ShrincsGolfCandidate.S2769.Red.PkE
+/-! Conditional input guesses at static sites. Replay the search after
+changing a hidden parent, including an absorbing end or an eighth input.
+Shared labels are priced using the conditional octet law. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolfCandidate.S2769.Scheme.Fold ShrincsGolfCandidate.S2769.Fold
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -294,6 +301,7 @@ open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open ShrincsGolfCandidate.S2795.Red (Gen.Free)
 open scoped ENNReal
 export J3.Mass (red_toNat mass_step1 mergeNodeOf_mass)
+/-- Lift the exact conditional grid inequality to the probability scale. -/
 private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
     fr a b ≤ nC := by
   rw [nC, fr_add (by decide) (by decide)]
@@ -304,6 +312,7 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
   exact_mod_cast h
 attribute [local irreducible] SmGrid.given
 open Classical in
+/-- Joint posterior for an arbitrary test of all five raw answers and all eight labels. -/
 theorem group_joint (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (g : MergeGroup)
     (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (A : SmGrid.Raw → (Fin 8 → Node) → Prop) :
     Pr[fun w => A (groupRaw g w) (fun j => labelNode w.vals (.inr (g.site j))) | rem sd sw w0] =
@@ -311,6 +320,7 @@ theorem group_joint (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (g :
         A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val)).card (groupGiven sd sw w0 g).card := by
   simp_rw [group_value]
   exact group_law sd sw w0 g closed (fun r => A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val))
+/-- Applies equally to a physical label and to a label synthesized from two answers. -/
 theorem group_hidden (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inr (g.site i)) = x | rem sd sw w0] ≤ nC := by
@@ -328,6 +338,7 @@ theorem group_hidden (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     exact bot_le
 theorem n1_le : n1 ≤ nC := add_le_add (fr_le_fr (by norm_num) (by norm_num) (by norm_num)) le_rfl
 variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
+/-- These raw answers can be changed without replacing a fixed HT read. -/
 def Ordinary : Site → Prop
   | .htLeaf .. => False
   | _ => True
@@ -357,6 +368,7 @@ theorem site_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Pl
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
       fun w u h => seen_ordinary_update h hp hn hs u⟩
   exact F.prob_le _ hA
+/-- Two distinct hidden ordinary sites are independent. -/
 theorem sites_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
     (ns : Ordinary s) (nt : Ordinary t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
@@ -506,6 +518,8 @@ theorem at_zero {q : Query} {y : BitVec 256} {p o l} {xs : List Node}
     rw [hx] at he
     exact ⟨le_of_not_gt (fun e => ht (.inl e)),lt_of_not_ge (fun e => ht (.inr e)),
       (Option.some.inj he).symm⟩
+/-- All the static frames in the non-merge estimate. A step-zero
+guard outside the bad event consumes exactly the added field margin. -/
 theorem regular_site (hk : SkipOk sw) {q : Query} {y : BitVec 256} {s : Site} {xs : List Node}
     (hm : mergeFrameR1 q = none) (hf : frame q = some (s,xs)) :
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ J4.baseGuess w0 q + seedExtra := by

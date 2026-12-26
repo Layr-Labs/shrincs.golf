@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.Match.PairedGrossAudit
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Propose the two signed natural arrays from address multisets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked.Proposal
 open Pair54.Row.Live.High.Cache.Paired (runs counts)
 set_option Elab.async false
 set_option maxHeartbeats 15000000
 abbrev Patterns := Array (Array (List ℕ × ℕ))
+/-- Multiplicity in the expansion over lists of equal visitor type. -/
 def choices (n : ℕ) (kind : ℕ) : Array (List ℕ × ℕ) := Id.run do
   let mut terms := #[(n,[],1)]
   for i in [:8] do
@@ -18,6 +18,7 @@ def choices (n : ℕ) (kind : ℕ) : Array (List ℕ × ℕ) := Id.run do
   return terms.map fun p => p.2
 def patterns (kind : ℕ) : Patterns := (Array.range 7).map fun n => choices n kind
 def bits (d u : ℕ) := ((1 <<< d) - 1) <<< u
+/-- 8 denotes a level with no possible rank witness. -/
 def pending (v w x : ℕ) : ℕ := Id.run do
   let mut m := 0
   for j in [:3] do
@@ -167,7 +168,6 @@ def sparse (p n : ℕ) : List ℕ := Id.run do
     if x != 0 then out := ((x <<< 12) + i) :: out
     w := w >>> 96
   return out
--- 2026-12-19, Kasimir. Split large proof numerals at 4704-bit intervals.
 open Lean in
 def gridNumeral (x : Nat) : Expr := Id.run do
   let width := 4704

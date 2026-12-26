@@ -1,6 +1,10 @@
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMBridge2899
 set_option debug.skipKernelTC true
+/-!
+# Cost of the detached digest game, and the early-hit tail for 97-bit salts (`Cost.lean`)
+Port of sections 1 and 2 of `MaxFormClosure.lean` of the 2,803 entry. Complete.
+-/
 namespace ShrincsGolfCandidate.S2795.Cost
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -10,8 +14,10 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1200000
 set_option exponentiation.threshold 1000
 set_option linter.unusedSectionVars false
+/-! ### 1. Generic `R97` Refined Cost (`runO`, `detGameO`, `detBadH`, `r97Cost`) -/
 section RefinedCost
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+/-- `R97.run`, also returning the number of executed `other` steps. -/
 def runO (P : Prm G D) : Adv G Msg D → Nat → Nat → St G Msg D → ProbComp (St G Msg D × Nat)
   | .done, _, _, s => pure (s, 0)
   | .hq r m k, rem, srem, s =>
@@ -322,8 +328,10 @@ theorem runO_phiH_le (covered : List D → D → Prop) (C : List D) (P : Prm G D
         _ ≤ phiH covered C s.core + ((rem + 1 : Nat) : ℝ≥0∞) * max cc (Ycov P covered C) := by
             rw [natsucc_mul', add_assoc]
             exact add_le_add le_rfl (add_le_add le_rfl (le_max_left _ _))
+/-- The `H_msg`-only bad event of the detached game. -/
 def detBadH (covered : List D → D → Prop) (c : Core G Msg D) : Prop :=
   ∃ e ∈ advSeen c, ¬ isHonestSig c e.1 e.2.1 e.2.2 ∧ covered c.sd e.2.2
+/-- Total cost seam: `Pr[detBadH] + cc · E[#other]`. -/
 noncomputable def r97Cost (P : Prm G D) (covered : List D → D → Prop) (cc : ℝ≥0∞)
     (adv : Adv G Msg D) (Q L : Nat) : ℝ≥0∞ :=
   Pr[detBadH covered | detGame P adv Q L] +
@@ -574,6 +582,7 @@ theorem r97Cost_le_two_of_mul_le_one (P : Prm G D) (covered : List D → D → P
     _ ≤ 1 + 1 := add_le_add le_rfl hccQ
     _ = 2 := by norm_num
 end RefinedCost
+/-! ### 2. `R = 97` Early-Hit Chernoff Tail (`N = 2^31 + 2^20`, `w = 1/2048`, `Q·q ≤ 2^31`) -/
 theorem exp_w_le_r97 : Real.exp (1 / 2048 - (1 / 2048) ^ 2 / 2) ≤ 1 + 1 / 2048 := by
   set x : ℝ := 1 / 2048 - (1 / 2048) ^ 2 / 2 with hx
   have hx0 : 0 ≤ x := by rw [hx]; norm_num
@@ -639,6 +648,8 @@ theorem r97Cost_le_r97 {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
   refine (detGame_badH_le_avg P covered hmono adv Q L EARLY_CAP cc θ hθ0 hθt).trans ?_
   refine add_le_add (add_le_add (mul_le_mul' le_rfl hMF) (tail_cap_le_r97 hFM hq hQq))
     (add_le_add (mul_le_mul' le_rfl (ev_sq_le_of_FM hFM)) (mul_le_mul' le_rfl hC2))
+/-- `DetFMHyp` at `G = ZMod (2^97)` (`R = 97`), `Msg = Message`, `Q ≤ 2^127`:
+    rate `q = (2 - p) / 2^97 ≤ 2^-96`, `Q · q ≤ 2^31`. -/
 theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
     (hline : ∀ r i, P.line r i = r + (i : ZMod (2 ^ 97)))
     (hr0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹)

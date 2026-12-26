@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
 import ShrincsGolfCandidate.S54W.Grid15
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.Match.CodeWSheetSplit
@@ -40,6 +39,7 @@ theorem unpack_sum (xs : Runs) (f : RankWord → Nat) :
 end Pair54.Row.Solo
 namespace ShrincsGolfCandidate.CodeW
 open Pair54 Pair54.Row Pair54.Local11
+/-- Beyond the clipped part, reuse an upper bound at the next certified load. -/
 def nextLoad (q : ℕ) : ℕ :=
   if q ≤ 44 then q else if q ≤ 48 then 48 else if q ≤ 52 then 52
   else if q ≤ 56 then 56 else if q ≤ 64 then 64 else 128

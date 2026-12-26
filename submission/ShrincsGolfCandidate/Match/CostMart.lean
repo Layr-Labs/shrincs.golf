@@ -1,10 +1,13 @@
 import ShrincsGolfCandidate.Match.CostLevel
 set_option debug.skipKernelTC true
+/-! A stopped pair-count bound for the existing cost cells. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 open Pair
 noncomputable section
+/-- Product of the two prefix lengths. -/
 def prodAt (s : ℕ) : ℝ := ((s + 1) / 2 : ℕ) * ((s / 2 : ℕ) : ℝ)
+/-- Expectation against n independent trials of success probability 1/c. -/
 def binMean (c : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, f => f 0
   | n+1, f => binMean c n (fun k => f k + (f (k+1) - f k) / c)
@@ -50,6 +53,7 @@ private lemma extend {i j n m : ℕ} (hi : i+1 ≤ n) (hj : j ≤ m) (F : ℕ �
   simp only [Fin.snoc_castSucc, Fin.snoc_last, hits]
 abbrev Draw (R : Type) (N : ℕ) := (Fin ((N+1)/2) → R) × (Fin (N/2) → R)
 def D {N : ℕ} (p : Draw R N) (t : ℕ) := cntP t p.1 p.2
+/-- Reorient the two lists so that the newest entry is appended on the left. -/
 private lemma step {N t : ℕ} (ht : t < N) (F : ℕ → ℕ → ℝ) :
     (𝔼 p : Draw R N, F (D p t) (D p (t+1))) =
     𝔼 f : Fin (t/2) → R, 𝔼 g : Fin ((t+1)/2) → R, 𝔼 x : R,
@@ -129,6 +133,7 @@ private lemma drift {N t : ℕ} (ht : t < N) (T : ℕ) :
 omit [Fintype R] [Nonempty R] in
 private lemma cap {N T : ℕ} (p : Draw R N) : used N T p ≤ N :=
   (card_filter_le _ _).trans (card_range _).le
+/-- Stop the compensated pair count at the target, including exhaustion. -/
 theorem stopped (N T : ℕ) :
     (𝔼 p : Draw R N, prodAt (used N T p)) =
       Fintype.card R * (𝔼 p : Draw R N, (D p (used N T p) : ℝ)) := by
@@ -140,6 +145,7 @@ theorem stopped (N T : ℕ) :
     expect_sum_comm]
   simp only [init, Finset.expect_const_zero, zero_add]
   exact sum_eq_zero fun t ht => drift (mem_range.mp ht) T
+/-- Unconditional charge for the step from t to t+1. -/
 def charge (c : ℝ) (a : ℕ → ℝ) (t : ℕ) : ℝ :=
   binMean c ((t+1)/2) (fun k => max ((k : ℝ) - a (t+1)) 0)
 def excess {N : ℕ} (a : ℕ → ℝ) (p : Draw R N) (t : ℕ) : ℝ :=
@@ -172,6 +178,7 @@ private lemma path {N T : ℕ} (hN : 0 < N) (hT : 0 < T) (p : Draw R N)
         (fun _ _ => le_max_right _ _) (mem_range.2 (by omega)))
     have h3 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) (mul_nonneg hβ hc)
     linarith only [h3, hG (t+1) hp hu]
+/-- A single affine majorant bounds the whole cell. -/
 theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
     (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
     (hG : ∀ s, 0 < s → s ≤ N →
@@ -203,6 +210,8 @@ theorem rhs_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
   simpa only [rhsM, prM_pow, rhs, he, Nat.cast_pow, Nat.cast_ofNat] using rhsM_mart hN hT a G H β hβ hg
 end
 end ShrincsGolfCandidate.Match.Cost.Mart
+/-! Exponential certificates for the binomial overshoot of a single step.
+Each step may use a different base and a different integer threshold. -/
 open Finset
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 private lemma bin_le {c q : ℝ} (hc : 1 ≤ c) (n : ℕ)
@@ -258,6 +267,7 @@ lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
   rw [div_pow, div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity),
       one_mul, one_mul, mul_comm]
   exact h'
+/-- Two bytes per prefix, low byte for the threshold, high byte for the base. -/
 def entry (w s : ℕ) := Nat.shiftRight w (16 * s)
 def cutAt (w s : ℕ) := entry w s % 256
 def baseAt (w s : ℕ) := entry w s / 256 % 256

@@ -30,9 +30,12 @@ elab "digits6 " s:str : term => return integers s.getString
 elab "rows6 " s:str : term => do
   let ty := mkApp (mkConst ``List [.zero]) (mkConst `Nat)
   return mkListLit ty ((s.getString.splitOn ";").map integers)
+/-- Store the length separately so high zeroes survive unpacking. -/
 def row64 (n : Nat) : Nat → List Nat :=
   Nat.rec (motive := fun _ => Nat → List Nat) (fun _ => [])
     (fun _ tail x => Nat.land x 18446744073709551615 :: tail (Nat.shiftRight x 64)) n
+/-- Propose the same nested list with one literal per short row. Keep the
+original expression for any row that does not fit the slot width. -/
 def rows64 (grid : List Rows) : Expr :=
   let word := mkConst ``Nat
   let L := fun t => mkApp (mkConst ``List [.zero]) t
@@ -43,6 +46,7 @@ def rows64 (grid : List Rows) : Expr :=
       mkApp2 (mkConst ``row64) (mkRawNatLit r.length) (mkRawNatLit x)
   ShareCommon.shareCommon' (mkListLit (L (L word)) (grid.map fun m =>
     mkListLit (L word) (m.map encode)))
+/-- The round-one generators also need the executable version of these rows. -/
 def emit64 (key : Name) (grid : List Rows) : Elab.Command.CommandElabM Unit := do
   let name := (← getCurrNamespace) ++ key
   let L := fun t => mkApp (mkConst ``List [.zero]) t

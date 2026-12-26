@@ -3,12 +3,14 @@ import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.UnsentBud60Sheet
 set_option debug.skipKernelTC true
+/-! # The cache adds no search calls or cost to the initial tree. -/
 namespace ShrincsGolfCandidate.S2769.BudU60
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_bind V V_map RCache)
 open ShrincsGolfCandidate.S2769.BudU (Plain opC)
+/-- Digits of a word, or of no word. -/
 def Dig (l : Nat) (ds : List Nat) : Prop := ∀ c, ds.getD c 0 ≤ htW l - 1
 theorem pl_top (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) : OnlyQueries Plain (signTopM seed t3 p ds) := by
   exact onlyQueries_bind (onlyQueries_pure _ _) fun _ => onlyQueries_pure _ _
@@ -32,6 +34,7 @@ open ShrincsGolfCandidate.S2795.Scheme (compBlocks_bind compBlocks_pure compBloc
 open ShrincsGolfCandidate.S2795.Budgets (V_of_compBlocks_le zSign one_le_zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 open ShrincsGolfCandidate.S2769
+/-- A cache hit reuses the selected parent and cannot introduce another search. -/
 theorem hit_cost (U : WordFn) (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (hl : l < 3)
     (up : Node) (c : PrefixCache) (win : Selected)
     (hit : c.wins.lookup (l, htTree l p.nat) = some win) :
@@ -56,6 +59,7 @@ theorem hit_plain (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat)
   simp only [signTreeS, hit]
   exact onlyQueries_bind (BudU.pl_coefs _ _ _) fun _ =>
     onlyQueries_bind (BudU.pl_leaf _ _ _ _ _) fun _ => onlyQueries_pure _ _
+/-- Includes a second read of the accepted offer, in both implementations. -/
 def WordCap (U : WordFn) : Prop :=
   ∀ (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) (w : Nat → Nat),
     Bud.One c → Weigh h c w → 0 < t.cap →

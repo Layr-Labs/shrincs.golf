@@ -1,6 +1,6 @@
--- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 import ShrincsGolfCandidate.Match.Machine.FtsSignBase
 set_option debug.skipKernelTC true
+/-! # `bgs_sign`: the loop over the owners of a round -/
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
+/-! ### The edge list of an owner has one entry per level -/
 def normL (n : Nat) (l : List Node) : List Node := (List.range n).map fun i => l.getD i 0
 theorem normL_length (n : Nat) (l : List Node) : (normL n l).length = n := by simp [normL]
 theorem normL_self {n : Nat} {l : List Node} (h : l.length = n) : normL n l = l := by
@@ -21,6 +22,7 @@ theorem normL_self {n : Nat} {l : List Node} (h : l.length = n) : normL n l = l 
   simp [normL, h2]
 theorem normL_getD {n i : Nat} (l : List Node) (h : i < n) : (normL n l).getD i 0 = l.getD i 0 := by
   simp [normL, List.getD_eq_getElem?_getD, h]
+/-- The first three round-zero edges come from the winning search. -/
 def edgeCount (r d : Nat) := d - if r = 0 then 3 else 0
 theorem edgeCount_eq (r : Nat) :
     edgeStart r + edgeCount r (roundL r) = ftsEdgeOff r + roundL r := by
@@ -56,11 +58,14 @@ theorem owner_norm (U : Nat) (seed : List Node) (pos r : Nat) (tops : List (Node
   rw [bind_map_left, map_bind]
   refine bind_congr fun x => ?_
   rw [map_pure, normO, normL_self (normL_length _ _)]
+/-- Edge slots and guard slots written, if the opened owner is among the owners (`a`). -/
 def wL (a : Bool) (r : Nat) : Nat := if a then edgeCount r (roundL r) else 0
 def wG (a : Bool) (r : Nat) : Nat := if a then gSlot r else 0
+/-- Words that some owners of round `r` change, when their tops go to `[lo, hi)`; `a` says whether the opened owner is one of them. -/
 def owR (a : Bool) (r lo hi sp : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x4500, 0x4540), (0x5c200, 0x5c600), (lo, hi), (sp - 144, sp),
     (slotA (1 + edgeStart r), slotA (1 + edgeStart r + wL a r)), (slotA 0, slotA (wG a r))]
+/-- `n` is outside the words of `owR`. -/
 theorem owR_out {a : Bool} {r lo hi sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (hd : n + w < 0x1240 ∨ 0x1260 ≤ n) (h2 : n + w < 0x4500 ∨ 0x4540 ≤ n)
     (h3 : n + w < 0x5c200 ∨ 0x5c600 ≤ n) (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n)
     (h6 : n + w < slotA (1 + edgeStart r) ∨ slotA (1 + edgeStart r + wL a r) ≤ n)
@@ -71,12 +76,14 @@ theorem off_le : ∀ r < 15, ftsEdgeOff r + roundL r ≤ 46 := by decide
 theorem gSlot_le (r : Nat) : gSlot r ≤ 1 := by unfold gSlot; split_ifs <;> decide
 theorem wL_le (a : Bool) (r : Nat) : wL a r ≤ roundL r := by unfold wL edgeCount; split_ifs <;> omega
 theorem wG_le (a : Bool) (r : Nat) : wG a r ≤ gSlot r := by unfold wG; split_ifs <;> omega
+/-- The easy case: far from slots, buffers and hash words. -/
 theorem owR_far {a : Bool} {r lo hi sp n w : Nat} (hr : r < 15) (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (hd : n + w < 0x1240 ∨ 0x1260 ≤ n) (h2 : n + w < 0x2000 ∨ 0x5c600 ≤ n)
     (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n) : ∀ x ∈ owR a r lo hi sp, n + w < x.1 ∨ x.2 ≤ n := by
   have := off_le r hr; have := gSlot_le r; have := wL_le a r; have := wG_le a r
   have := edgeCount_eq r
   have : wL a r ≤ edgeCount r (roundL r) := by unfold wL; split <;> omega
   refine owR_out h1 hd ?_ ?_ h4 h5 ?_ ?_ <;> (try unfold slotA) <;> omega
+/-- Everything the owners of round `r` read; it survives an owner. -/
 def buffers (r src dst : Nat) : Prop :=
   (src = 0xa0000 ∨ src = 0xa8000) ∧
   (if r = 0 then dst = 0xc0000 else src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
@@ -90,6 +97,7 @@ structure OwEnv (s : MachineState) (seed : List Node) (gd : Item) (r src dst : N
   sd : r = 14 → SeedsAt s seed
   args : Args s gd r src dst
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
+/-- A digest survives any change outside its words. -/
 theorem dig_frame {rs : List (Nat × Nat)} {s t : MachineState} {gd : Item} (h : MemEqOutside rs s t)
     (hd : ∀ n, 0x10e0 ≤ n → n < 0x1120 ∨ 0x1400 ≤ n → n < 0x1578 → ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n) (g : DigMem s gd) : DigMem t gd := by
   have q : ∀ n, 0x10e0 ≤ n → n < 0x1120 ∨ 0x1400 ≤ n → n < 0x1578 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) :=

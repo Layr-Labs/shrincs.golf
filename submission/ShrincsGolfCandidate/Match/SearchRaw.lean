@@ -1,10 +1,13 @@
 import ShrincsGolfCandidate.Match.SearchNode
 set_option debug.skipKernelTC true
+/-! One node of the search when hash answers are uniform and node values are a projection `π` of them. A value
+has at most a share `κ` of the answers. Residue tails may include a bias factor. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match
 section raw
 variable {V R γ : Type*} [Fintype V] [Fintype R] [Fintype γ] [DecidableEq R] [DecidableEq V]
   [DecidableEq γ]
+/-- The answer at one point, projected, hits a value fixed by the others with probability at most `κ`. -/
 lemma pr_coord_le [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ)
     (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V) (a : γ) (φ : (γ → V) → N) (G : (γ → V) → Prop)
     (hφ : ∀ h v, φ (Function.update h a v) = φ h) (hG : ∀ h v, G (Function.update h a v) ↔ G h) :
@@ -37,6 +40,8 @@ lemma pr_coord_le [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : 
           exact hκ (φ h)
         · simp [hg]
     _ = κ * pr G := by rw [← mul_expect]; rfl
+/-- One node: too few matched twin-free pairs. `δ` is for lists that lose two entries to one coincidence;
+two coincidences cost `M ^ 4 / |V| ^ 2`. -/
 theorem node_raw_of_tail [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
     (res : N → R) (U I J : Finset γ) (hd : Disjoint I J)
     (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (ρ δ : ℝ)

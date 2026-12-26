@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PathStep
 import ShrincsGolfCandidate.S2795.PathProg
 set_option debug.skipKernelTC true
+/-! # The program of one 16-leaf round as a formula (`PathRnd.lean`) -/
 set_option maxRecDepth 10000
 namespace P512E
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 force1_eq force2 force2_eq forceL_eq nth nth_eq nth_map mp mp_eq cond_ble)
@@ -59,8 +60,10 @@ theorem rowsT_rl (s : ℕ) (F : ℕ → ℕ → ℕ → ℕ) : rowsT s (rl (min 
 theorem dt2_rl : ∀ (n : ℕ) (a b : ℕ → List ℕ), dt2 (rl n a) (rl n b) = ∑ x ∈ Finset.range n, dt (a x) (b x)
   | 0, _, _ => rfl
   | n + 1, a, b => by rw [rl_succ, rl_succ, Finset.sum_range_succ', add_comm, ← dt2_rl n]; rfl
+/-- Shape of a local law: `κ s c x e`, `m s` rows at group load `s`. -/
 def KSh (q : ℕ) (m : ℕ → ℕ) (K : List (List (List (List ℕ)))) (κ : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ s ≤ q, nth [] K s = rl (m s) fun c => rl (s + 1) fun x => rl (s - x + 1) (κ s c x)
+/-- One cell. -/
 def clv (rd : ℕ → ℕ) (κ : ℕ → ℕ → ℕ → ℕ → ℕ) (T : ℕ → ℕ → ℕ) (s c : ℕ) : ℕ := rd (∑ x ∈ Finset.range (s + 1), ∑ e ∈ Finset.range (s - x + 1), κ s c x e * T x e)
 theorem cel_eq {q : ℕ} {m : ℕ → ℕ} {K : List (List (List (List ℕ)))} {κ : ℕ → ℕ → ℕ → ℕ → ℕ} (hK : KSh q m K κ) (rd : ℕ → ℕ) {s : ℕ} (hs : s ≤ q) (T : ℕ → ℕ → ℕ) (k : List ℕ → ℕ) :
     cel rd K s (rl (s + 1) fun x => rl (s - x + 1) (T x)) k = k (rl (m s) (clv rd κ T s)) := by
@@ -70,6 +73,7 @@ theorem cel_eq {q : ℕ} {m : ℕ → ℕ} {K : List (List (List (List ℕ)))} {
   refine rl_congr rfl fun c _ => ?_
   rw [dt2_rl]
   exact congrArg rd (Finset.sum_congr rfl fun x _ => dt_rl _ _ _ _ le_rfl)
+/-- Others act on the second count only. -/
 theorem lpO_eq {q : ℕ} {m : ℕ → ℕ} {K : List (List (List (List ℕ)))} {κ : ℕ → ℕ → ℕ → ℕ → ℕ} (hK : KSh q m K κ) (rd : ℕ → ℕ) (c0 c1 : ℕ) : ∀ (s : ℕ), s ≤ q → ∀ (f : ℕ → ℕ → ℕ → ℕ) (g : ℕ → ℕ) (k : List (List ℕ) → ℕ),
     lpO rd c0 c1 K s (rl (s + 1) fun x => rl (s - x + 1) (f x (g x))) k = k (rl (s + 1) fun o => rl (m (s - o)) (clv rd κ (fun x => ((TP 0 c1 c0)^[o] (f x)) (g x)) (s - o)))
   | 0, _, f, g, k => cel_eq hK rd (Nat.zero_le q) (fun x => f x (g x)) _
@@ -106,8 +110,11 @@ theorem lpH_eq {q : ℕ} {m : ℕ → ℕ} {K : List (List (List (List ℕ)))} {
     refine congrArg₂ List.cons rfl ?_
     refine rl_congr rfl fun h _ => ?_
     rw [Nat.add_sub_add_right]; rfl
+/-- The table `V[c][b][h]` holds `X c b h`. -/
 def RepE (q : ℕ) (V : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) : Prop := V = rl (min q 8 + 1) fun c => rl (q - c + 1) fun b => rl (q - c - b + 1) (X c b)
+/-- New entry from group load `s`, row `c`, `h` more in the low-bit class, `o` others. -/
 def newE (rd : ℕ → ℕ) (t : ℕ) (κ : ℕ → ℕ → ℕ → ℕ → ℕ) (X : ℕ → ℕ → ℕ → ℕ) (s c h o : ℕ) : ℕ := clv rd κ (fun x => TT2 t h o (X (min x 8)) (x - min x 8)) s c
+/-- **One round of the program**: `[h][o]` lists the new entries at group load `q - h - o`. -/
 theorem rndE_eq {q : ℕ} {m : ℕ → ℕ} {K : List (List (List (List ℕ)))} {κ : ℕ → ℕ → ℕ → ℕ → ℕ} (hK : KSh q m K κ) (rd : ℕ → ℕ) (t : ℕ) {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : RepE q V X)
     (k : List (List (List ℕ)) → ℕ) : rndE rd q (15 - t) (1 + t) (15 - t) t K V k = k (rl (q + 1) fun h => rl (q - h + 1) fun o => rl (m (q - h - o)) fun c => newE rd t κ X (q - h - o) c h o) := by
   unfold rndE

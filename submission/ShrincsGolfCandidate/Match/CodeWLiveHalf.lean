@@ -1,5 +1,9 @@
 import ShrincsGolfCandidate.Match.CodeWLiveMiddle
 set_option debug.skipKernelTC true
+/-! Generating function for the number of accepted terminal slots.
+Within one half, a positive sibling guard forces the middle threshold
+to its maximum. This gives a joint guard term and two single-leaf
+corrections, all on the existing three-dimensional CDFs. -/
 namespace Pair54.Row.Live.End
 open Local11.End15 Finset
 open PWL (SigL cnt)
@@ -228,6 +232,8 @@ def J (free : Bool) (x y w : ℕ) :=
 def A (free flip : Bool) (x y w : ℕ) :=
   cond (Nat.ble x 10 && Nat.ble y 13 && Nat.ble w 20) (
     Nat.shiftLeft 1 (Nat.mul 72 (tab (root free x) (if flip then 13 else y) w))) 0
+/-- The free root produces the same output for all first coordinates.
+Only the boundary term of its first difference survives. -/
 def plus (free : Bool) (a : ℕ) (u v : ℕ → ℕ → ℕ → ℕ) (n : ℕ) :=
   sumG (fun i => sumG (fun j => sumG (fun k => Nat.mul (u i j k) (Nat.pow (v i j k) a))
     (List.range 21)) (List.range (n+1))) (if free then [10] else List.range 11)
@@ -399,6 +405,8 @@ theorem all_checks {a : ℕ} (ha : 0 < a) (hu : a ≤ 7) : testRow a = true := b
   exacts [check1,check2,check3,check4,check5,check6,check7]
 end
 end Pair54.Row.Live.End
+/-! Decode the terminal histogram twice. First by accepted slot count,
+then by score. The bounds below rule out carries in either sum. -/
 namespace Pair54.Row.Live.End
 open Finset Local11.End15
 open PWL (SigL)

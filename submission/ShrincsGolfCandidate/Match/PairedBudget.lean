@@ -40,7 +40,6 @@ def bill (a : Prices) (k q : ℕ) : Bill :=
     penult := a.penult k q }
 def net (b : Bill) : ℕ :=
   (b.gross + b.adj) * 2^124 - (b.merged + b.rejoin + b.last + b.penult) * 2^124
--- Below seven, use the same route at load seven without adjustments or credits.
 def cap (a : Prices) : Charges.Raw := fun k q =>
   if q < 7 then a.gross k 7 * 2^124 else net (bill a k q)
 theorem fits (b : Bill) : b.within (net b) = true := by

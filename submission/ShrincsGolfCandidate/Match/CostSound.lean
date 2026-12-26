@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.CostEval
 set_option debug.skipKernelTC true
+/-! Soundness of the cost evaluation. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost
 open Shp Pair
@@ -12,15 +13,20 @@ lemma up_ge {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : x * S �
   have h2 : x * S * (y * S) ≤ a * b := mul_le_mul ha hb (mul_nonneg hy S_pos.le) (Nat.cast_nonneg _)
   have : S * (x * y * S) ≤ (S : ℝ) * (up a b : ℕ) := by nlinarith
   exact le_of_mul_le_mul_left this S_pos
+/-! ### Means over sparse points -/
 section pts
 variable (key : ℕ → ℕ → ℕ) (E : ℕ) (G P : ℕ → ℝ)
+/-- Key of a length. -/
 def Ky (s : ℕ) : ℕ := key ((s + 1) / 2) (s / 2)
+/-- Points with growing keys, each with a bound for the cost. -/
 def Okp : ℕ → Pl → Prop
   | _, .nil => True
   | p0, .cons p g t => (∃ s ≤ E, p = Ky key s ∧ G s * S ≤ g) ∧ p0 < p ∧ Okp p t
+/-- All points `t, t + 1, ..., E`. -/
 def Sq : ℕ → Pl → Prop
   | t, .nil => t = E + 1
   | t, .cons p g l => t ≤ E ∧ p = Ky key t ∧ G t * S ≤ g ∧ Sq (t + 1) l
+/-- What is left of the sum. -/
 noncomputable def Dd (s : ℕ) : ℝ := ∑ t ∈ Ico s E, P t * (G (t + 1) - G t)
 def Inv (R s q acc : ℕ) : Prop := (acc : ℝ) + W * S * (Dd E G P s + q / W * G s) ≤ R
 variable {key E G P}
@@ -144,6 +150,7 @@ lemma run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → 
           intro h4
           have : s'' = s' := by omega
           exact h3 (by rw [this, b]))
+/-- Rows for the lengths `t, t + 1, ...`. -/
 def Rw (P : ℕ → ℝ) (T : ℕ) : ℕ → List ℕ → Prop
   | _, [] => True
   | t, r :: rs => P t ≤ (ent r T * 4096 : ℕ) / W ∧ Rw P T (t + 1) rs
@@ -170,6 +177,8 @@ lemma run0_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (T : ℕ) (cs 
         exact h (by rw [this, b])
       exact run0_ok hK T cs rs l (t + 1) p s2 q2 acc2 hr.2 (by omega) e (b ▸ hK t ht) hc' h5 (by omega) h4
 end pts
+/-! ### The grid -/
+/-- Cost of `s` entries, from the tables of the children. -/
 noncomputable def cost (z : ℝ) (A B : List ℕ) (s : ℕ) : ℝ :=
   z ^ s * ((A.getD ((s + 1) / 2) 0 : ℝ) / S * ((B.getD (s / 2) 0 : ℝ) / S))
 lemma cost_ge {z : ℝ} (hz : 0 ≤ z) {A B : List ℕ} {s x : ℕ} (hx : z ^ s * S ≤ x) :

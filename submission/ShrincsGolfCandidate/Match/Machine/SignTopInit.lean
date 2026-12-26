@@ -1,11 +1,9 @@
--- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
--- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller (PR 996 rank generator, level-l data).
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
--- Modified 2026-12-16 (Yukon, packed data): signer image size with the packed data segment.
 import ShrincsGolfCandidate.Match.Machine.SgCache
 set_option debug.skipKernelTC true
+/-! # Private message hash and salt initialization after T3 selection
+The private call uses the first two key words. Its message and zero
+padding stay in place for the first public digest. The sampler reads the
+four answer words before the digest overwrites them. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Begin
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Wire
@@ -113,6 +111,8 @@ theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
   exact ⟨last.trans (BitVec.add_assoc pc 80 188),
     ⟨r.keep h (stack.trans sp) (fun q hq => (mem q (by simpa [privateFrame])).trans
       (fr q (by simpa [privateFrame]))),salt,msgAt,base⟩,rfl⟩
+/-- Install the release and private call right after the child code.
+A successful return reaches the caller tail, ready for trial zero. -/
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (Release.code ++ (code ++ tail))) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
@@ -120,7 +120,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 13364 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 14000 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩
@@ -129,6 +129,8 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     exact last
   · rw [Release.size h children (code ++ tail) rest,List.length_append,show code.length = 67 from rfl]
     omega
+/-- Two consecutive calls with the actual private response as the
+sampler input. The public packet uses the sampled salt and no key bytes. -/
 theorem first_run (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (do

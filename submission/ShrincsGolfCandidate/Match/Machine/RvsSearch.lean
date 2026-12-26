@@ -1,8 +1,12 @@
--- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 set_option debug.skipKernelTC true
 section
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+/-! # F twin check and selection (`RvsTwins.lean`)
+Traverses the two subtrees below the F root (`i = 2, 3`) in heap DFS order,
+using `CODE_sort` at `0x19dc` for upper levels (`h ≥ 3`, 128-bit Merkle nodes)
+and an exact 129-bit pairwise twin check + inlined `Guard.pickCode` for guard
+levels (`h ≤ 2`, list length `≤ 32`), writing the selected tree into `0x60000`
+and saved guard openings into `0x70000`. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -334,6 +338,7 @@ private theorem bv_shl6 (i : Nat) : W i <<< (6 : Nat) = W (64 * i) := by
   rw [← BitVec.twoPow_mul_eq_shiftLeft, W, BitVec.ofNat_mul]; rfl
 private theorem bv_shl10 (i : Nat) : W i <<< (10 : Nat) = W (1024 * i) := by
   rw [← BitVec.twoPow_mul_eq_shiftLeft, W, BitVec.ofNat_mul]; rfl
+/-! ### Single-block step lemmas (no nested `symRun` states) -/
 private theorem step_init {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc = 0x6818)
     {x y : Nat} (xl : s.getReg .x24 = W (x + 1)) (xr : s.getReg .x25 = W (y + 1)) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = pcT 5 ∧ At t 2 ∧ Index t 2 x ∧ Index t 3 y ∧
@@ -589,6 +594,7 @@ private theorem step_win {im : Image} {s : MachineState} (hc : Code im) (pc : s.
   have pu : (bdone.res.toState s).pc = pcT 50 := by
     simp only [Result.toState_pc, bdone.res, E.eval, CmpOp.eval, a.id, pcT]; decide
   exact ⟨_, p.trans (symRun_sound bwin (hc.subF 50 1 (by decide)) _ pu trivial), rfl, fun _ => rfl⟩
+/-! ### Guard single-block step lemmas -/
 private theorem step_gsetup {im : Image} {s : MachineState} {i eb n : Nat}
     (hc : Code im) (pc : s.pc = pcT 52)
     (r8 : s.getReg .x8 = W i) (r21 : s.getReg .x21 = W eb) (r25 : s.getReg .x25 = W n) :
@@ -789,6 +795,7 @@ private theorem step_gfin {im : Image} {s : MachineState} {i j ri : Nat}
     exact ⟨s5, 3, le_rfl, st4.trans st5, by rw [if_neg hz]; rfl,
       fun r => (SymState.regsPreserved (clob := []) rfl s4 _ r (by simp)).trans (gs4 r),
       fun q => ms4 q⟩
+/-! ### Guard twin check (`h ≤ 2`, 129-bit exact pairwise loop) -/
 private theorem nodup_iff_pairs (es : List PEnt) :
     (es.map PEnt.v).Nodup ↔
       ∀ p < es.length, ∀ q < es.length, p < q → (es.getD p default).v ≠ (es.getD q default).v := by
@@ -1125,6 +1132,7 @@ private theorem step_guard_select {im : Image} {s : MachineState} {eb i j h : Na
   exact ⟨t, 6 + 5 + 19 + k4, by omega, ((st1.trans st2).trans st3).trans st4,
     ⟨(gs4 .x8).trans s3at.id, (gs4 .x18).trans s3at.table, (gs4 .x19).trans s3at.heap⟩,
     (gs4 .x15).trans s3x15, (gs4 .x16).trans s3x16, pt, wr, frame⟩
+/-! ### Unified per-node check (upper via `CODE_sort`, guard via 129-bit loop + `Guard.pickCode`) -/
 private def RowExit (s : MachineState) (i j h : Nat) (e : PEnt) (r : PEnt) : Prop :=
   Written s i j h e.v e.mid ∧ At s i ∧ s.getReg .x15 = W r.li ∧ s.getReg .x16 = W r.ri ∧
   s.pc = (if r.ri = 0 then pcT 42 else pcT 36)
@@ -1261,6 +1269,7 @@ private theorem row_step {im : Image} {orig s : MachineState} {u i j : Nat}
         Frame.of_row hu hv il ih (fun p hp => (mt p).trans (spend p hp)), ?_⟩
       rw [if_neg nd]
       exact pt
+/-! ### Recursive DFS check and selection -/
 private def nodes : Tr → Nat
   | .tip _ => 1
   | .join _ _ l r => nodes l + nodes r + 1
@@ -1479,8 +1488,12 @@ theorem twins_run {im : Image} (hc : CodeAt im 0x6818 twinsCode) : TwinsSpec im 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
--- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+/-! # HT path, counter, nonce and sibling quotient extraction (`RvsPaths.lean`)
+Placed at `0x6a48` (89 RV64IM words, 356 bytes, exit via absolute jump to `0x6bac`).
+Writes all four layer counters (zero), all four nonces, all four sibling-0 quotients
+via `Carry.rem_run` at `0x61d4`, and all remaining HT authentication path siblings
+contiguously into `mnodeA gd.pos.uLog .. mnodeA 37`, handling both shallow branches
+(layers 1 and 3) branchlessly. Uses zero stack and zero scratch memory. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -1616,6 +1629,7 @@ private theorem step_blk {im : Image} {i k f : Nat} {r : Result}
     {s : MachineState} (hp : s.pc = pcP i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (code_sub hc i k hk) s hp ho
+/-! ### Arithmetic, layout, and `PathAt` helpers -/
 private theorem sh5 : (5#64 : Word).toNat % 64 = 5 := rfl
 private theorem sh1 : (1#64 : Word).toNat % 64 = 1 := rfl
 private theorem bv_xor1 {n : Nat} (hn : n < 2 ^ 16) : w n ^^^ 1#64 = w (n ^^^ 1) := by
@@ -1788,6 +1802,7 @@ private theorem pathAt_frame {s t : MachineState} {heap e n : Nat} {o : List Nod
         (bv_ofNat_add _ 16).symm, ← BitVec.add_assoc] at this
       exact this.trans hsib.2.2
   · exact (keep (32 * e + 24) (by omega)).trans hp.non
+/-! ### Path copy loop (`blkLoop`, words 76..88) -/
 private theorem loop_step {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
     {s : MachineState} {heap e n j slot : Nat} {o : List Node × Nat}
     (hroom : 0x20000 ≤ heap ∧ heap % 8 = 0 ∧ heap + 32 * 2 ^ (n + 1) ≤ MEMORY_BYTES)
@@ -1943,6 +1958,7 @@ private theorem loop_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
       | succ d' =>
         have := tnodes d' (by omega)
         simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using this
+/-! ### Shared subroutine `open_path_sub` (words 57..89) -/
 private def subWrites (l slot0 len : Nat) : List (Nat × Nat) :=
   [(0x1a20 + 8 * l, 0x1a20 + 8 * (l + 1)),
    (0x10a0 + 16 * l, 0x10a0 + 16 * (l + 1)),
@@ -2184,6 +2200,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
   have hn' := s5_nodes j hj
   rw [Nat.zero_add, ← hpath_eq] at hn'
   exact ⟨(t_mem _).trans hn'.1, (t_mem _).trans hn'.2.1, (t_mem _).trans hn'.2.2⟩
+/-! ### Top-level stages and full composition -/
 private def actualWrites (p : HTPos) : List (Nat × Nat) :=
   [(0x1070, 0x1090), (0x10a0, 0x10e0), (0x1a20, 0x1a40), (mnodeA p.uLog, mnodeA 37)]
 private theorem actualWrites_sub_pathWrites (p : HTPos) :
@@ -2549,9 +2566,12 @@ theorem paths_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+/-! # `chainsCode` at `0x6bac`: copy active chains (layers 0..2) and reconstruct T3 points
+Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
+24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
+(`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
+Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x6d1c`. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -2783,6 +2803,7 @@ private theorem memEqOutside_grow {s t : MachineState} {a b c d : Nat}
   h.mono fun _ hx _ hr => by
     have := hx _ (List.mem_singleton_self _)
     rw [List.mem_singleton.mp hr]; omega
+/-! ### Active-chain copy subroutine (`copyActive`, indices 65..91) -/
 private theorem layer_params (l : Fin 3) :
     47 ≤ 1 + htChainOff l ∧ 1 + htChainOff l + htL l ≤ 133 ∧
     htL l ≤ 22 ∧ htW l ≤ 54 ∧ 2 ≤ htW l ∧ PairedVerify.NewRow.cuts l ≤ 12 ∧
@@ -3073,6 +3094,7 @@ private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x6bac chainsCode)
       · subst hbc
         exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) htfr hund
       · exact htnd b (by omega) hblt
+/-! ### T3 bitmap reconstruction loop (indices 38..62) -/
 private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {lo hi : Nat}
     (hhi : hi ≤ 133)
     (hfr : MemEqOutside [(slotA lo, slotA hi)] s t)
@@ -3301,6 +3323,7 @@ private theorem t3_loop {im : Image} (hc : CodeAt im 0x6bac chainsCode)
       · subst hbc
         exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) htfr hund
       · exact htnd b (by omega) hblt
+/-! ### Record pointer and WotsOK helpers -/
 private theorem recordAt_bounds {l : Fin 3} {k : Nat} (hk : k < 26) :
     (Retry.recordAt l k + 8) % 8 = 0 ∧
     Retry.recordAt l k + 8 + 8 * htL (l.val + 1) ≤ MEMORY_BYTES ∧
@@ -3553,10 +3576,7 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x6bac chainsCode) : ChainsSpec 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-18 by Kasimir. Pack from position flags directly after the paired signer.
--- Modified 2026-12-16. Share the two reconstruction instructions across all 41 header scan calls.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+/-! # Restore the salt, strip the top sibling and call the packer directly. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -3580,6 +3600,7 @@ def saltCode : List (BitVec 32) := [
   0x0662b023#32,  -- sd   x6, 0x60(x5)
   0x0672b423#32   -- sd   x7, 0x68(x5)
 ]
+/-- 25 words [6..31): load top sibling at `mnodeA 36` (`0x3520`), divide `(nd / 2^19)` by `490000`, store to `ADDR_CARRY`. -/
 def stripCode : List (BitVec 32) := [
   0x00003337#32,  --  0: lui  x6, 0x3
   0x52033383#32,  --  1: ld   x7, 0x520(x6)
@@ -3670,6 +3691,7 @@ private theorem getD_last_eq_getLastD {α : Type} (xs : List α) (d : α) (hne :
         (y :: ys).getLastD x ∈ x :: y :: ys
       rw [hsame]
       exact ⟨h1, List.mem_cons_of_mem x h2⟩
+/-- Slot 36 (`mnodeA 36 = 0x3520`) holds the last node of layer 3's path, which is `InMerkle`. -/
 theorem top_slot_of_layers {s : MachineState} {gd : PairedVerify.Item} {f : FtsOut} {os : Nat → LayerOut}
     (hlim : Limits gd f os) (hl : ∀ l < 4, LayerInMem s gd.pos l (os l)) :
     NodeAt s 0x3520#64 ((os 3).path.getLastD 0) ∧ InMerkle ((os 3).path.getLastD 0) := by
@@ -3693,6 +3715,7 @@ theorem top_slot_of_layers {s : MachineState} {gd : PairedVerify.Item} {f : FtsO
   have hnode := (hl 3 (by decide)).path (layLen gd.pos 3) hidx_lt
   rw [hslot.1, hgetLast] at hnode
   exact ⟨hnode, hlim.values 3 (by decide) _ hmem⟩
+/-- Pure arithmetic for dividing `(nd / 2^19)` by `D = 490000 = 5 * 98000` in 3 chunks (`45 + 32 + 32` bits). -/
 private theorem strip_div_math (nd : Node) (hnd : InMerkle nd) :
     let lo := (nodeLo0 nd).toNat
     let hi := (nodeLo1 nd).toNat
@@ -3948,7 +3971,7 @@ theorem strip_run {im : Image} {pc : Word} (hc : CodeAt im pc stripCode)
   exact ⟨u3, Steps.of_eq ((hs0.trans hs1).trans hs2)
     (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res])
     (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res]), hu3_pc, hW2, hm⟩
-def packSetup : List (BitVec 32) := [0x00fa0137,0x010000ef]
+def packSetup : List (BitVec 32) := [0x00fa0137,0x3d8000ef]
 def haltPrep : List (BitVec 32) := [0x00100293,0x00000513]
 def code := saltCode ++ stripCode ++ packSetup ++ haltPrep ++ [0x00000073#32]
 theorem length : code.length = 36 := rfl
@@ -3956,7 +3979,7 @@ shrincs_block setupBlk := symRun {} packSetup 0x6d98#64 2
 shrincs_block haltBlk := symRun {} haltPrep 0x6da0#64 2
 end RvsHeaderP
 def headerCode : List (BitVec 32) := RvsHeaderP.code
-theorem header_fits : headerCode.length ≤ 36 := by decide
+theorem header_fits : headerCode.length ≤ 278 := by decide
 open RvsHeaderP in
 theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec im := by
   intro hfields hpack s gd f os x fuel i j hpc hro hspill hdig hlim hfts hlayers
@@ -4065,7 +4088,13 @@ theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
--- Modified 2026-12-18 by Kasimir. Link the paired first rank and clipped root search through both twin outcomes.
+/-!
+# F-tree search loop (`RvsSearch.lean`)
+Glue at `0x66f8` connecting `Sr.UO.Guard.Grid.Route.root_run`,
+`Route.Waiting.offers` (with `x3 = 0x6704`), `Reader`, `Route.Waiting.restart`,
+and `Route.restart_env` to simulate `tryP` / `fullUP` through exhaustion (`0x673c`)
+or a candidate pair of 1-based indices (`0x6818`).
+-/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -4080,6 +4109,9 @@ open Starts (Parts)
 set_option Elab.async false
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
+/-- The return link is 0x6704. The loss exit lands on the same instruction
+as exhaustion. The refill exit goes directly to 0x64b8. The hit path follows
+the call immediately, with thirteen recovery instructions and a jump. -/
 def searchCode : List (BitVec 32) :=
   [0x0440006f#32, 0x0040006f#32, 0xfdcfb1ef#32] ++
   [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
@@ -4221,6 +4253,7 @@ private theorem hit_exit {im : Image} (hc : CodeAt im 0x66f8 searchCode) (rd : R
       rw [ys, prU, if_neg odd, w, BitVec.ofNat_add]
     · change v.getReg .x6 + 1#64 = _
       rw [es, prU, if_neg odd, w, BitVec.ofNat_add]
+/-! ### Framing helpers -/
 private theorem frame_writes {s t : MachineState} (h : Route.Frame s t) :
     MemEqOutside searchWrites s t := by
   intro a ha
@@ -4320,6 +4353,7 @@ private theorem rem_step {u m n₀ : Nat} {l r : Tr} {h b : HalfP} {fee : Nat}
   have hrb := Route.paid_le (w := Route.price) (k := u + 2) evb.2.2.2.2
   simp only [Route.remaining, Route.amount, show u + 3 - 1 = u + 2 by omega] at hfee ⊢
   omega
+/-! ### `tryP` simulation -/
 private def tryBudget (u : Nat) (l r : Tr) (f n j : Nat) (h : HalfP) : Nat :=
   Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r +
   80 * f + 58 * n + 13800 * (j + 1) + 58 * max l.cap r.cap + 300

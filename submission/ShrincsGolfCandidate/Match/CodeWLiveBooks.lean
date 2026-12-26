@@ -1,6 +1,9 @@
--- Modified 2026-12-18 by Kasimir. The paired score proof uses the
 import ShrincsGolfCandidate.Match.CodeWLiveHead
 set_option debug.skipKernelTC true
+/-! Certify all four head distributions for powers 0, 1 and 2.
+Pack adjacent differences along the fourth coordinate in base 2^4096.
+Accumulate the two signs separately over each face, then subtract
+before multiplying by the visitor count. -/
 namespace Pair54.Row.Live.Head.Strip
 open ShrincsGolfCandidate.CodeW Finset Function Flow Poly
 noncomputable section
@@ -231,6 +234,8 @@ theorem checkRows_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (hk : k ≤ 2)
     funext b
     rw [checkRow,row,totalSum_eq U s hr hk]
   rw [checkRows,slab,eq]
+/-- Keep the largest grid separate for each owner count. The other
+three grids reuse the differences across small groups of counts. -/
 def Verified (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Rows) :=
   ∀ a, 0 < a → a < 8 → checkRows U s r k l law a = true
 theorem join_first {f : ℕ → Bool}

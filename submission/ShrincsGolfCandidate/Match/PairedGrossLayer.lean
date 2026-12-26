@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedGrossPair
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Owners in distinct groups with the same
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -78,7 +77,6 @@ theorem side_mean (p : Factor) (a b : Marks q) (k : Prefix) (j : ℕ) (x : Fin 8
   disjoint_hits _ _ (common_rest a b) x x (fun u v => p k (j+u) v)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Conditional price when the current
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -170,7 +168,6 @@ theorem Gap.charge_le (G : Gap q rear F) (hr : 2 ≤ r) (s t : Fin 2)
     (mul_nonneg (ask_nonneg _ _ _ _ _ _) (ask_nonneg _ _ _ _ _ _))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Only the number of active misses is
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -220,7 +217,6 @@ theorem Chord.bound (C D : Chord) (v w : Fin 8 → ℕ) {f g : ℕ → ℚ}
     linarith only [E]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Reduce shared-low transitions to two
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Pair54.Row.Live (Pop population)
@@ -283,7 +279,6 @@ theorem Gap.pay (G : Gap q rear F) (hr : 2 ≤ r) (s t : Fin 2)
     exact umean_nonneg fun w => mul_nonneg (ask_nonneg _ _ _ _ _ _) (pos _ _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. The bare distribution of active hits at
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -340,7 +335,6 @@ def bare (rear : Bool) : ℕ → (Prefix → Prefix → ℚ) → ℚ
     umean (Fin 2) (fun i => bare rear n (fun k l => g k (l.bump rear i)))) / 8
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. A bound for unequal leaves that works for
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -399,7 +393,6 @@ theorem different_bare (rear : Bool) (s t : Fin 2) (o : Bits q)
     leaf_bare rear s t o a (y := 4) (by decide) g pos]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Cauchy fallback on the rear transition,
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -431,7 +424,6 @@ theorem rear_cs (U : ℕ) (h j : Bool) (R : Fin n → ℕ) (r : ℕ)
   exact avg_cs _ _
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Pointwise Cauchy followed by arithmetic
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -489,7 +481,6 @@ theorem SquareBound.lane (B : SquareBound q rear F) (hr : 2 ≤ r)
   exact point_cs (B.left_nn _ _ _) (B.right_nn _ _ _) (B.bound _ _ _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Bound the total of seven unequal leaves
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Pair54.Row.Live (population)
@@ -528,7 +519,6 @@ theorem SquareBound.pay (B : SquareBound q rear F) (H : Shared q rear F same) (h
     (two_le_cash _ _ _ _ _ _ (passive_nn B.right_nn a))) (by norm_num)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Price data and the four fields verified at each layer.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -595,7 +585,6 @@ theorem valid_here (a : Marks q) (o : Bits q) :
   constructor <;> omega
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Population-only charges for a common active group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -654,7 +643,6 @@ theorem Fits.bill_group (ok : Fits T rear F) (hp : Proper T)
   exact le_rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Population-only charges for a shared low group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -724,7 +712,6 @@ theorem Fits.bill_near (ok : Fits T rear F) (hp : Proper T)
   exact E
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Use either a fixed pair of order bits or their joint average.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -782,7 +769,6 @@ theorem ValidQuotes.pass_full (H : ValidQuotes T rear F) (hr : 2 ≤ r)
       (passive_nn ((H.good s t).both same) a))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Assemble the four inequalities for one middle round.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -841,7 +827,6 @@ theorem ValidQuotes.pass_ok (H : ValidQuotes T rear F) (hr : 2 ≤ r)
       hr s t o h (w s t).1 (w s t).2
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Nonnegative suffix prices and Cauchy transfer.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -886,7 +871,6 @@ theorem Fits.full {T : Offer} {rear : Bool} {F : Bits q → Charge q}
   simpa only [Offer.both,if_false] using ok.both o a False
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-18, Kasimir. Certify the rear half with fixed order bits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

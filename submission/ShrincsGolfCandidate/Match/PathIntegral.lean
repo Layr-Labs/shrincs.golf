@@ -1,4 +1,3 @@
--- 2026-12-18, Kasimir. Exact dyadic scalar checks for all eight
 import ShrincsGolfCandidate.Match.CodeWJ9Bands
 import ShrincsGolfCandidate.Match.PairedScored
 set_option debug.skipKernelTC true
@@ -97,7 +96,6 @@ theorem weighted :
 theorem within : b+Sheet.acc*top inputO ≤ rowO.relaxed.excess := by decide +kernel
 end WinO
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. Check all 24 route multipliers against H.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open KeyW
 set_option Elab.async false
@@ -159,8 +157,6 @@ theorem rows (k : ℕ) (hk : k < 3) : Tariff e numer denom k := by
   interval_cases k <;> decide +kernel
 end WinO
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. Use one paired price table for all signed windows.
--- 2026-12-18, Kasimir. Apply the same paired score books to all three
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Finset ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)
@@ -237,7 +233,6 @@ theorem account [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
   exact H
 end
 end Pair54.Row.Live.Radix.PairedRows
--- 2026-12-18, Kasimir. Apply the paired score to a panel of up to
 namespace Pair54.Row.Live.Radix.PairedRows
 open ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)
@@ -334,7 +329,6 @@ theorem charged {a : Prices} {U q : ℕ} [NeZero U] (hu : Lane.Route U)
   (estimate hu hq card ht hm valid ha).trans (scaled b ha.positive ha.threshold)
 end
 end Pair54.Row.Live.Radix.PairedRows.Prices
--- 2026-12-18, Kasimir. Error allowance when the archived opening
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
@@ -390,7 +384,6 @@ theorem shiftSum (s : Finset ι) (a A b B x y u v p : ι → ℚ) {t : ℚ} (ht 
   rw [mul_left_comm (2*t) (p i),mul_left_comm (2*t) (p i),← mul_add,← mul_add]
   exact mul_le_mul_of_nonneg_left (shiftPair (h i hi) (hu i hi) (hv i hi) ht) (hw i hi)
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. The common clipping threshold also limits
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
@@ -423,7 +416,6 @@ theorem linearShift {x y t a b A B u v : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy 
   linarith only [step,step',base,mul_le_mul_of_nonneg_left (min_le_left t (B*y)) du,
     mul_le_mul_of_nonneg_right (min_le_left t (a*x)) dv]
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. Translate the chosen integer fractions to
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open PathClip
 set_option maxHeartbeats 1300000
@@ -467,7 +459,6 @@ theorem chosen_pair (p d m n v w e : ℕ) (hd : 0 < d)
   rw [chosen_paid _ _ _ _ hd]
   exact H _ _
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Transport a common charged pair table to
 namespace ShrincsGolfCandidate.CodeW.PathClip
 set_option Elab.async false
 set_option maxHeartbeats 1800000
@@ -553,7 +544,6 @@ theorem scale_terms {z Z : ℕ} {s t T : ℚ} (hs : 1 ≤ s) (hT : 0 ≤ T) (ht 
   exact damp_scale E hT ht (F f j) (F f i) A.1 C.1 A.2 B.2
 end
 end Pair54.Row.Live.Radix.PairedRows
--- 2026-12-18, Kasimir. Apply the common paired price proved for H
 namespace Pair54.Row.Live.Radix.PairedRows
 set_option Elab.async false
 set_option maxHeartbeats 3200000
@@ -572,9 +562,6 @@ theorem cheaper_table (hd : 0 < d) (hD : 0 < D)
     ∀ i, 5 ≤ i → i ≤ 28 → terms U i (a i) (b i) P D (price i) T :=
   fun i hl hr => cheaper_terms hd hD ht h (hz i hl hr)
 end Pair54.Row.Live.Radix.PairedRows
--- 2026-12-18, Kasimir. Apply the full common-table score to the
--- diagonal and pair budget in the WinClose argument of Sikloon-btc PR
--- 1008, extending PiHiker's update to matejbester PR 974.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live.High.Cache.Paired
 open Input Routes.Joint KeyW
@@ -641,7 +628,6 @@ theorem close {e b x : ℚ} {w : Window} {d : Input} {s : Charges}
 end Charges
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. One common estimate on all route pairs is
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live.Radix.PairedRows
 open Input Routes.Joint KeyW
@@ -712,7 +698,6 @@ theorem common_coverage {r : Receipts} {z : Charges.Raw} (m : Measured r) (h : E
       WinO.slope WinO.weighted WinO.within
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. Paired score certificate, PathObserved.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Radix.PairedRows
 noncomputable section
@@ -1053,7 +1038,6 @@ noncomputable def readBoth (U q : ℕ) : ℕ × ℕ :=
   (0,0)
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-18, Kasimir. Group the one-sided pair savings on a finite
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
@@ -1131,7 +1115,6 @@ theorem common_credit (ht : 0 ≤ t) (s : Finset ι) (tag : ι → κ) (p z : ι
     rw [scale]
     exact mul_le_mul_of_nonneg_left (hm k) hb
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. Group two diagonal multipliers by the sum of
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
@@ -1197,7 +1180,6 @@ theorem debit_bins [Fintype κ] [DecidableEq κ] (ht : 0 ≤ t) (s : Finset ι)
   rw [sum_add_distrib,regroup s tag,regroup s tag] at h
   exact h
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. Conditional rank products for the paired
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1267,7 +1249,6 @@ theorem split_b (v : Visitors U q) {p z : Pth U} (h : own p 1 ≠ own z 1)
   local_product (different_live v h) (bx_local v p) (bx_local v z) u w
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Bring the marginal rounding contribution
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -1336,7 +1317,6 @@ theorem shifted_price (p d e c : ℕ) (hd : 0 < d) (m v : Fin 79 → ℕ)
   exact linearShift ht (nn i) (nn j) L.2.1 R.2.1 L.1 R.1 R.2.2.1 L.2.2.2 R.2.2.2
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Count equal opening faces at a different
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1388,7 +1368,6 @@ theorem match_charge (hu : Pair54.Lane.Route U) (f : Pth U → ℚ) :
   ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Apply the first-bin correction only to the
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -1436,7 +1415,6 @@ theorem merged_charge (hu : Pair54.Lane.Route U) (p d e c : ℕ) (hd : 0 < d)
     (mul_le_mul_of_nonneg_left (surcharge_bound hu p d e v u h) (by positivity)) ht)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Separate the distinct-root, equal-face
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Fold Stripe Finset ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)
@@ -1500,7 +1478,6 @@ theorem terms_from_faces (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (upperFirst u) (match_upper hu lq hq valid hc) ht).trans (add_le_add ha le_rfl)
 end
 end Pair54.Row.Live.Radix.PairedRows
--- 2026-12-18, Kasimir. Project the fixed histograms onto the
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1570,7 +1547,6 @@ theorem remaining_tape (hu : Pair54.Lane.Route U) (q p d e c : ℕ)
   tape_bill hu q (restTariff U p d e c m v t)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. The first and second rank arrays determine
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1623,7 +1599,6 @@ theorem tape_parts (hu : Pair54.Lane.Route U) (v : Visitors U q) (p : Pth U)
   rw [low_step hu,high_step hu,guard_same,low_mass,high_mass] <;> rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Matching faces have identical states
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1696,7 +1671,6 @@ theorem same_product (h : sameFaces p z) (v : Visitors U q) (w : TapeP q) :
   ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. The first ranks separate across distinct
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1758,7 +1732,6 @@ theorem matched_nominal [NeZero U] (hu : Pair54.Lane.Route U) (n d : ℕ) (m r :
     equal_fee hu n d m r v p z
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Count the ordered first-root pairs that
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 set_option Elab.async false
@@ -1787,7 +1760,6 @@ theorem small_classes :
 theorem middle_classes : members 32 0 = 480 := by decide +kernel
 theorem large_classes : members 64 0 = 1920 ∧ members 64 4 = 64 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Decide the joint law of the second opening
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1837,7 +1809,6 @@ theorem twin_fee (a : Fin 80 → ℚ) (v : Visitors U q) (s : Option ℕ)
   rw [← twin_mass h E]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. An opening score of at least 79 can
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1893,7 +1864,6 @@ theorem distinct_fee (a : Fin 80 → ℚ) (v : Visitors U q) (s : Option ℕ)
   rw [other_fee a v s h e,open_price,open_price]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Subtract the discount for both opening
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1942,8 +1912,6 @@ theorem weighted_recovery (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i �
     (sq_nonneg _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Convolve the opening histograms, leaving
--- unretained first and second marks outside the credited mass.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2006,8 +1974,6 @@ theorem convolve_lower (v : Visitors U q) (p : Pth U) (k : Fin 80) :
     (markA v p (ax v p x)) (markB v p (bx v p y)) k
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Only actually scored common suffixes
--- can earn a credit. The omitted suffix mark and all lower-bound
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2061,7 +2027,6 @@ theorem compressed_recovery (a u w : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ 
     v p b hb)).trans (weighted_recovery a ha u w v h e hu hw)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Apply finite score credits directly to the
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2144,7 +2109,6 @@ theorem cut_credit [NeZero U] (hu : Pair54.Lane.Route U)
     exact h v p z e
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Apply the actual two multipliers to
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2234,7 +2198,6 @@ def proposed : List (List ℕ) :=
 def commonCaps : Charges.Raw := fun k q => (proposed.getD k []).getD q 0
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. The gross shared-face charge uses
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2301,7 +2264,6 @@ theorem rank_credit (a u w : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 
   (compressed_recovery a u w ha v h e hu hw b hb).trans_eq (gross_factor v h hp e).symm
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Compressed first and second rank
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2348,8 +2310,6 @@ theorem kept_paid (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
     (kept_range v j) _ (fun _ => le_rfl)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
--- 2026-12-18, Kasimir. Subtract the opening and complementary
--- credits once from the complete ordered-pair bill. This lets a
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2422,7 +2382,6 @@ theorem terms_from_net (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (outside_le _ credit paid) full err first bound h
 end
 end Pair54.Row.Live.Radix.PairedRows
--- 2026-12-18, Kasimir. The final paired stage contributes once for
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2480,7 +2439,6 @@ theorem bins {κ : Type} [Fintype κ] [DecidableEq κ] (ht : 0 ≤ t)
   exact price_credit ht v i j tag hz hx hy
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. Partition the 63 off-diagonal final pairs
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2551,7 +2509,6 @@ theorem split_bill (t : ℚ) :
   exact umean_congr (leaf_total t v)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. One-sided clipping with either orientation
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2609,7 +2566,6 @@ theorem oriented (ht : 0 ≤ t) (s : Finset A) (tag : A → K) (p f g : A → �
 end
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. Exact finite measure on the two disjoint
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2676,7 +2632,6 @@ theorem bill (t : ℚ) :
   rw [final_price,earlier_price,split_bill]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. Each certified row has a selected finite
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -2722,7 +2677,6 @@ theorem final_only (ht : 0 ≤ t) (f : Rows U q false) :
   exact mul_nonneg (by unfold prob scoreWeight; positivity) (diff_nn ht (xp_nn _ _ _) (xp_nn _ _ _))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. The first twelve rounds have identical
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2784,8 +2738,6 @@ theorem shared_product (v : Visitors U q) (i : Pth U) (a : Leaves) (w : TapeP q)
   ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. Use a single denominator for the granted
--- credit. The per-row integer division rounds the savings down.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2828,7 +2780,6 @@ theorem saved_bill (f : Rows U q false) (p : Rows U q true)
   exact (add_le_add (f.refund hd h) (p.refund hd h)).trans (lower_bill ht f p)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. Other credits restricted to different
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2873,7 +2824,6 @@ theorem joined_lower (f : Rows U q false) (p : Rows U q true)
   exact add_le_add (saved_bill f p hd ht h) hg
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
--- 2026-12-18, Kasimir. Bound the exact correction on the
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Fold Stripe Finset ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -2930,7 +2880,6 @@ theorem adjustment_le (U u y : ℕ) (hd : 0 < d) (ht : 0 ≤ t) (hp : t ≤ (p:�
   exact inflate _ _ hd ht hp E
 end
 end Pair54.Row.Live.Radix.PairedRows
--- 2026-12-18, Kasimir. Six integers describe one price row.
 namespace Pair54.Row.Live.Radix.PairedRows
 open Flow Fold Stripe Finset ShrincsGolfCandidate.CodeW
 open High.Cache.Paired.Face (Rules)

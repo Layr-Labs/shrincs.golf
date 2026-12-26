@@ -68,10 +68,6 @@ private lemma low_eq (b h x : ℕ) : lowD (2^b) h x = x % (2^b)^h := by
   rw [lowD, ← pow_mul]; exact Nat.and_two_pow_sub_one_eq_mod x _
 private lemma high_eq (b h x : ℕ) : highD b h x = x / (2^b)^h := by
   rw [highD, ← pow_mul]; exact Nat.shiftRight_eq_div_pow x _
-/- A uniform digit a represents a * units Y N. Modulo Y^N - 1
-its product with x uses only x mod (Y - 1). Subtract a uniform
-offset before multiplying. The upper digits of the residual often
-vanish in the first few products in an addition chain. -/
 theorem ones_mul (Y N : ℕ) (h : 0 < Y) : units Y N * (Y-1) = Y^N-1 := by
   apply Nat.div_mul_cancel
   induction N with
@@ -178,9 +174,6 @@ theorem slim_eq (p : Grid) (limit : ℕ) (a : Tree) : p.slim limit a = p.power a
 end Cyclic.Grid
 namespace Cyclic
 namespace PackedRow
-/- Spread a block of at most 512 consecutive 33-bit bounds into the
-grid radix. Each stage separates the two halves of every group by
-shifting the upper half to its new position. -/
 private theorem rep_succ {B : ℕ} (h : 1 < B) (n : ℕ) :
     units B (n+1) = B*units B n + 1 := by
   apply Nat.eq_of_mul_eq_mul_right (show 0 < B-1 by omega)

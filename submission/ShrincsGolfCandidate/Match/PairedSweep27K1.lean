@@ -1,4 +1,3 @@
--- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last

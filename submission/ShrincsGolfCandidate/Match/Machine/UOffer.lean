@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.SearchUP

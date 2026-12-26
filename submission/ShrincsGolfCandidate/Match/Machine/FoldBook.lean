@@ -1,7 +1,8 @@
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FoldStream
+/-- 438 one-byte indices, two padding bytes, then the 103 distinct fold words.
+Both images reconstruct the full 438 words at the original addresses. -/
 def cells : List Nat := [
   0x0706050403020100, 0x08070605040a0908, 0x0d0c0b0605040a09, 0x070605040a09080e, 0x08070605040a0908,
   0x061211100f040a09, 0x070605040a090807, 0x08070605040a0908, 0x0908070616151413, 0x0a0908070605040a,

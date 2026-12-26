@@ -1,6 +1,14 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.RedPkPoints
 set_option debug.skipKernelTC true
+/-!
+# Replay of the physical root, half and quarter exchanges
+The two worlds agree on the exposed table. At a changed coordinate the
+view fixes the guard functions and the collision pattern needed to rename
+each path. Use those permutations to transport the search, including retries,
+first reads and failed searches. At every disclosed coordinate the renaming
+is the identity. The openings below exclude the two hidden products and
+the shared wires, which are handled separately by `Deal.concord`.
+-/
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Rename
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -17,7 +25,10 @@ open Classical
 noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
+/-! ## Recover the physical search from the lower table and the order of first reads. -/
 section
+/-- The extension of a lower table uses the residual stream for the
+remaining addresses. Its key order must agree with the resulting run. -/
 def desk (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (ks : List Query) : Hash :=
   fun q => ((pick (wires v p) q).map (extract p z)).getD
     (Memo.oracle (fixedLeaf v) (stream f) ks q)
@@ -72,6 +83,8 @@ theorem Given.real (h : Given w p v f z) :
     have hh := h.read hm
     rw [show (logOf w p).idxOf q = i from hi] at hh
     exact hh
+/-- Two proposed runs on one physical table need only agree on
+coincident first reads. This determines all repeated reads as well. -/
 theorem reconcile {α : Type} (C : Memo.Fixed) (s : ℕ → Raw) (g : Hash)
     (m : OracleComp HashSpec α) :
     ∀ ks, (∀ q a, C q = some a → g q = a) →
@@ -115,8 +128,11 @@ variable {v : CircuitVals} {p : PosN} {q : Query} {h g : Hash} {f : Stream} {z z
 local notation "T" => STree.fts p
 local notation "C" => ctx v p
 local notation "K0" => (posULog p.val + 3)
+/-! ## Match paths step by step and extend the finite correspondence to a permutation. -/
 section
 def ans (h : Hash) (q : Query) : Raw := h q
+/-- Compare the two paths at every step, preserving merged prefixes.
+If their final entries are injective then so are all earlier entries. -/
 def path (h : Hash) (p : PosN) (k i : ℕ) (q : Query) (s : ℕ) : Node :=
   let d := 2-k
   let m := 2^(d+1)
@@ -198,6 +214,8 @@ theorem along {k i s : ℕ} (hs : s ≤ lengthAt k) (hd : deck h p k i = deck g 
     change (h (wireBgsGuard _ _ _ _ _ (0+s) (node x)) : Raw) = g (wireBgsGuard _ _ _ _ _ (0+s) (node x)) at eq
     rw [Nat.zero_add] at eq
     rw [eq]
+/-- Dirty sides reveal their starts. A changed side has distinct endpoints
+in each run. Each level uses only its own index digits. -/
 def Distinct (h : Hash) (v : CircuitVals) (p : PosN) (k i : ℕ) :=
   ∀ n m, trk h v p k i (lengthAt k) n = trk h v p k i (lengthAt k) m →
     ∀ g, ticket g v p k i n = ticket g v p k i m
@@ -236,6 +254,7 @@ theorem perm_spec {k i s : ℕ} (hs : s ≤ lengthAt k)
   let a : Set.range F := ⟨F n,n,rfl⟩
   exact (he' a).trans ((he _ _).mp (er a))
 end
+/-! ## Relate the raw inputs at each quarter and half to their loaded cells. -/
 section
 def Small (p : PosN) (k i : ℕ) := k < 3 ∧ i < 2^(posULog p.val+3-k)
 def Ready (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify.Item)
@@ -436,6 +455,7 @@ theorem lower_close (hx : Loaded h v p i a) (hy : Loaded g v p i c)
   ⟨⟨hx.1.symm.trans (hd.trans hy.1),.inl fun n =>
     (raw_at hx n).symm.trans ((hm n).trans (raw_at hy n))⟩,hq⟩
 end
+/-! ## Pass from the three physical views to the coordinate relations. -/
 section
 variable {A : Type} {x y : Pool A} {j : OwnerSlot} {r : Direction × Direction} {k : Fin 2 × Direction} {a : Check}
 def Links (x y : Pool A) (sd : List PairedVerify.Item) (u u' : Query → Prop) :=
@@ -463,6 +483,9 @@ theorem private_q (o : O p) (b : Fin 2) {l : ℕ} (hl : l < 2)
   rw [show (2*(2*o.val+b.val)+l)/4 = o.val by omega,
       show (2*(2*o.val+b.val)+l)%4 = 2*b.val+l by omega]
   exact hh
+/-- A signature through an owner discloses both quarter ends on its
+active half. With a private quarter on each side no signature took
+that route. A fully disclosed half would also disclose that quarter. -/
 theorem private_h (hh : Realization.HiddenRoot j r a) (b : Fin 2) :
     Hidden a.1 j.1 2 (2*j.2.val+b.val) := by
   let S := hist a.1 j.1.val
@@ -657,6 +680,7 @@ theorem quarter_link {k : Fin 4} (hv : view (atSlot j (asQuarterSite k)) eighth 
   · rw [(away hv).2 _ hj] at hx
     exact unchanged (loadAt hx b) (loadAt hy b)
 end
+/-! ## Rename queries injectively so that higher reads keep their stream indices. -/
 section
 abbrev Turns := ℕ → ℕ → ℕ → Equiv.Perm Node
 variable (e : Turns)
@@ -780,6 +804,7 @@ theorem choose_turns (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks
     rw [dif_pos ⟨hi,le_rfl⟩]
     exact (perm_spec le_rfl (hr [] k i hi)).choose_spec.2 fun n => (he n).trans (hc n).symm
 end
+/-! ## Transport guard chains, quarter calls and internal pairs. -/
 section
 theorem small_spec {k i : ℕ} (hk : Small p k i) :
     i / 2^(2-k+1) < posU p.val ∧ 2-(2-k) = k := by
@@ -916,6 +941,7 @@ theorem Laws.join {k i : ℕ} (hk : 0 < k) (hlt : k < K0) (hi : i < 2^(K0-k))
       (merkleNodeOf (h c.q),0)
     rw [L.high _ _ (by omega),he]; rfl
 end
+/-! ## Transport the entire search and identify its output and first reads. -/
 section
 variable {e : Turns} (L : Laws e h g v p sd u u')
 local notation "F" => transport e h v p
@@ -972,6 +998,7 @@ theorem Laws.plan :
       List.map_singleton,move_msg,evalWithAnswerFn_hQuery,hg,id,implies_true,and_self]
 omit L
 variable {w w' : Plant}
+/-- Associate an actual key with its answer from the physical table. -/
 structure Actual (w : Plant) (h : Hash) (v : CircuitVals) (p : PosN) : Prop where
   vals : w.vals = v
   read : ∀ q ∈ logOf w p, ans h q = stream (w.sr (.fts p)) ((logOf w p).idxOf q)
@@ -1019,6 +1046,7 @@ theorem align {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} (hb : wide 
   rw [hk] at hh
   exact ⟨_,_,_,_,hx.actual,hh,hlaw,hp.trans (ho.trans (congrArg _ hx.real.1)),hk⟩
 end
+/-! ## Recover the selected inputs and the actual guard predecessors. -/
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
@@ -1174,6 +1202,7 @@ theorem Sync.ticket (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
       hb.ask _ (show 2 < K0 by omega),show 2-1=1 from rfl,h1,h2]
     exact ⟨rfl,rfl⟩
 end
+/-! ## A disclosed path has the same values. This fixes signatures and message words. -/
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
@@ -1305,6 +1334,7 @@ theorem Aligned.words : (play hb x).words = (play hb y).words := by
   rw [Realization.Inputs.words,Realization.Inputs.words,wordsOf,wordsOf,PkG.word_read,PkG.word_read,ht]
   simp only [A.msg H]
 end
+/-! ## An opened eighth read is canonical and its endpoint is disclosed. -/
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
@@ -1344,6 +1374,7 @@ theorem Sync.tip_raw {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : d.k = 0)
   simp only [Rename.ticket,↓reduceIte,(below_ctx ..).lv,(below_ctx ..).ask _ (show 0 < posULog a.val+3 by omega)] at he'
   exact he'
 end
+/-! ## On a root read outside both products, neither child can have changed. -/
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
@@ -1445,6 +1476,7 @@ theorem Sync.node {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hd : ds ⊆ sd)
     exact S.branch hc rfl (by change 3 ≤ k+4;omega)
       (S.law.high _ _ (by change 3 ≤ k+4-1;omega)) (S.law.high _ _ (by change 3 ≤ k+4-1;omega)) ds sw
 end
+/-! ## Compare every opening by its decoded frame. -/
 section
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {x y : Pool (Base b)}
@@ -1492,6 +1524,8 @@ open ShrincsGolf ShrincsGolfCandidate.S2769
 open Realization (Bounds Base)
 open Rename
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q}
+/-- The first history suffices because every requested disclosure belongs
+to both histories. The equality of openings holds for any common word table. -/
 theorem search_of_links (hb : wide b) {x y : Pool (Base b)} {a c : Check}
     {u u' : Query → Prop} (he : x.1 = y.1) (hl : Links x y a.1 u u') :
     Search hb x y a c u u' := by
@@ -1500,12 +1534,15 @@ theorem search_of_links (hb : wide b) {x y : Pool (Base b)} {a c : Check}
   refine ⟨A.words H,fun _ hd _ => (A.fts hd).symm,?_⟩
   intro ds hd _ q hu hu' hn sw _
   exact (A.opens H hd hu hu' (fun ⟨i,hi,hs⟩ => hn i hi hs) sw).symm
+/-- Replay after changing the two private sides of a root. -/
 theorem root_replay (hb : wide b) : ∀ j r, replay hb (atSlot j (asRoot r)) (half r.1) (half r.2)
     (Realization.address j 0 0) (Realization.HiddenRoot j r) :=
   fun _ _ _ _ hv _ _ ha _ => search_of_links hb (away hv).1 (root_link hv ha)
+/-- Replay after changing the private quarters of one half. -/
 theorem half_replay (hb : wide b) : ∀ j k, replay hb (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2)
     (Realization.address j 1 k.1.val) (Realization.HiddenHalf j k) :=
   fun _ _ _ _ hv _ _ ha _ => search_of_links hb (away hv).1 (half_link hv ha)
+/-- Replay after changing the private eighths of one quarter. -/
 theorem quarter_replay (hb : wide b) : ∀ j k, replay hb (atSlot j (asQuarterSite k)) eighth eighth
     (Realization.address j 2 k.val) (Realization.HiddenQuarter j k) :=
   fun _ _ _ _ hv _ _ ha _ => search_of_links hb (away hv).1 (quarter_link hv ha)

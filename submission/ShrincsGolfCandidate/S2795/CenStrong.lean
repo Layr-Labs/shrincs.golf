@@ -1,5 +1,8 @@
 import ShrincsGolfCandidate.S2795.CenValue
 set_option debug.skipKernelTC true
+/-!
+# `strong_value` (`CenStrong.lean`)
+-/
 namespace ShrincsGolfCandidate.S2795.Cen
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -9,6 +12,7 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 variable {S : Finset HTPos} {P : Prm Salt GoodDigest} {y : Nat}
+/-- Direct coverage at loads `a < load ≤ 128`. -/
 noncomputable def covR (a k : Nat) (l : List Choice) : ℚ := if a < l.length ∧ l.length ≤ 128 then covDir (Sheet.own k) (lst l) else 0
 theorem covR_nonneg (a k : Nat) (l : List Choice) : 0 ≤ covR a k l := by
   unfold covR; split_ifs; exacts [covDir_nonneg _ _, le_rfl]
@@ -16,6 +20,7 @@ theorem covR_le (a k : Nat) (l : List Choice) : covR a k l ≤ covDir (Sheet.own
   unfold covR; split_ifs; exacts [le_rfl, covDir_nonneg _ _]
 theorem covR_nil (a k : Nat) : covR a k [] = 0 := by unfold covR; rw [if_neg (by simp)]
 theorem covR_far (a k : Nat) (l : List Choice) (h : 128 < l.length) : covR a k l = 0 := by unfold covR; rw [if_neg (by omega)]
+/-- Loads above 128, over all positions. -/
 noncomputable def top (S : Finset HTPos) (t : List GoodDigest) : ℝ≥0∞ := ∑ p, rr S p * if 129 ≤ (chs p t).length then 1 else 0
 theorem s3_nonneg (y : Nat) {X : Nat → ℚ} (h : ∀ k, 0 ≤ X k) : 0 ≤ Sheet.s3 fun k => Sheet.sh y k * X k :=
   add_nonneg (add_nonneg (mul_nonneg (sh_nonneg y 0) (h 0)) (mul_nonneg (sh_nonneg y 1) (h 1))) (mul_nonneg (sh_nonneg y 2) (h 2))
@@ -25,6 +30,7 @@ theorem ev_top (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) : expect
   rw [ev_sum]; simp only [ev_mul]
   refine (Finset.sum_le_sum fun p _ => mul_le_mul' le_rfl (ev_last hP hy hS p)).trans (le_of_eq ?_)
   rw [← Finset.sum_mul, rr_sum ((Y_facts y hy).1.trans_le hS), one_mul]
+/-- Loads 29 to 128, over all positions. -/
 theorem ev_hi (hT : TableFacts) (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) :
     expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (covR 28 p.sh (chs p t))) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k *
       ((((Sheet.sm 36 fun i => wy y k (i + 29) * Sheet.at2 Sheet.Mt k (i + 29)) + Sheet.far (wy y) (fun _ => 1) k : Nat) : ℚ) / 2 ^ 320)) := by
@@ -44,6 +50,7 @@ theorem fire_div (hF : FireFact) (hP : IsKey S P) (hS : Sheet.Zw ≤ wgt S) : ex
   have h0 : ofQ Sheet.acc ≠ 0 := by unfold ofQ; exact (ENNReal.ofReal_pos.mpr (by exact_mod_cast ha)).ne'
   exact (ENNReal.mul_le_mul_iff_right h0 (qtop _)).mp h
 theorem Zw_le : Sheet.Zw ≤ Sheet.Zm := by decide +kernel
+/-- **`strong_value`.** -/
 theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) :
     MaxFormHyp P covL LIFETIME EARLY_CAP cE (ofQ (Sheet.Bs + Sheet.fire)) := by
   have hy : 1 < 3 := by decide

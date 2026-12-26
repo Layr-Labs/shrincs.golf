@@ -1,12 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
--- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
--- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
--- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
--- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.HtVerRun
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
 set_option debug.skipKernelTC true
@@ -22,6 +13,7 @@ open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 variable {s0 : MachineState} {gd : PairedVerify.Item} {p : ParsedSig} {authTop : Nat}
+/-! ### Folded leaf. x15 combines the three high bits separately from the step header in x24. -/
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
 def finalIndex (_ : Fin 4) := 141
@@ -107,6 +99,7 @@ theorem leaf_input {s : MachineState} {l tree lf n a : Nat} {ts : List Node} (hl
     rcases Nat.mod_two_eq_zero_or_one k with h | h
     · rw [show a + 8 * (k + 2) = a + 16 + 16 * (k / 2) by omega, x]; simp [h]
     · rw [show a + 8 * (k + 2) = a + 24 + 16 * (k / 2) by omega, y]; simp [h]
+/-- The sole leaf answer is reduced directly, with no second query. -/
 theorem leaf_fin {s : MachineState} {l : Nat} {a : BitVec 256} (hpc : s.pc = pcv 153) (hA : HoutAt s a) :
     ∃ t, Steps verifyImage s 14 17 t ∧ t.pc = pcv 154 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
       RegsPreserved lfClob s t ∧ MemEqOutside chRng s t := by
@@ -189,6 +182,7 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
   exact ⟨pt,inMerkle_merkleNodeOf a,nt,(rw'.trans ry idr idr).trans rt idr idr,frame.trans mt,
     costAdd (costSteps _ _) ct⟩
 theorem packed_spec : PackedSpec := @Pk.run_survive
+/-! ### Invariant between consecutive iterations of the chain loop -/
 def chainIndex (l : Fin 4) (c : Nat) :=
   if c < (row91 l).size then 55 else 141
 theorem chain_start (l : Fin 4) : foldPC (chainIndex l 0) = firstChain l := by
@@ -317,6 +311,7 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
   rintro t _ k ⟨nd,⟨u,v,k1,k2,⟨_,r1,m1,e1⟩,_,⟨pt,hn,nt,r2,m2,e2⟩,_,rfl⟩,rfl⟩ _
   exact ⟨r1.trans r2 (fun _ h => h) (fun _ h => h),m1.trans m2,
     costMono (costAdd e1 e2) budget (by rw [cost]),nd,rfl,pt,hn,nt⟩
+/-! ### Repeated HASH step in the shared walk loop -/
 def foldPiece (i n : Nat) := (foldWords.drop i).take n
 shrincs_block hiStep := symRun {} (foldPiece 77 3) (foldPC 77) 3
 shrincs_block ptrStep := symRun {} (foldPiece 81 3) (foldPC 81) 3
@@ -385,6 +380,7 @@ theorem walk_post (l : Fin 4) {c st n lf : Nat} (_hc : c < (row91 l).size)
     exacts [e0.symm,e1.symm,e2.symm]
   · simp only [Result.toState_getReg,backStep.res,RegFile.get,E.eval,BinOp.eval,x13,x25]
     exact packHdr0_add_step _ _ _ _ _ (by omega)
+/-- The stores before ECALL leave the tree word and both absorbed endpoints alone. -/
 theorem walk_store (_l : Fin 4) {c : Nat} (_hc : c < (row91 _l).size)
     {s : MachineState} {a : Nat} {x : Node} {header : Word}
     (pc : s.pc = foldPC 84) (ha : a+64 ≤ 0x1000000) (h8 : a%8 = 0)
@@ -409,16 +405,19 @@ theorem walk_store (_l : Fin 4) {c : Nat} (_hc : c < (row91 _l).size)
       E.eval, a16,a24,BitVec.add_zero,x10,x6,node.1,node.2.1,if_true]
     repeat' rw [if_neg (ofNat_ne (by omega) (by omega) (by omega))]
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
+/-! The installed hypertree routine and its verifier interface. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs
 theorem HtVer.blocks_eq : HtVer.blks 3 0 = 1733 := by decide
+/-- The verifier descriptor contains the per-row shortened prefix length. -/
 def CutDescriptor : Prop :=
   ∀ s : MachineState, RodataAt s → ∀ l : Fin 4,
     s.getMem (BitVec.ofNat 64 (0xfffa70 + 128*l.val + 8*7)) =
       BitVec.ofNat 64 (PairedVerify.row l).cuts
+/-- The caller allows a larger stack and scratch region than the hypertree needs. -/
 theorem htVerify_iface_of (C : CutDescriptor) (X : HtVer.CoveredSpec) (PK : HtVer.PackedSpec) : VerifyTopP.HtSpec := by
   intro s gd p pk authTop msg hpc hp htop hro pool hsig hgd hsl hat hsp hhi hL hR
   have v : HtVer.Env s gd p authTop :=

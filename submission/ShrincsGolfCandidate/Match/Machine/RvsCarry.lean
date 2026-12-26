@@ -1,11 +1,20 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 set_option debug.skipKernelTC true
+/-!
+# Sibling carry division (`RvsCarry.lean`)
+Branchless 129-bit unsigned division by `htCarryT l` using 3-chunk base-`2^44`
+schoolbook division (41 + 44 + 44 bits): 25 RV64IM instructions, 25 steps,
+43 cycles, zero branches, zero memory accesses.
+-/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+/-- 129-bit unsigned divmod by `a3` (`2 ≤ a3 ≤ 2^20`):
+    inputs `a0 = lo`, `a1 = hi`, `a2 = bit`, `a3 = d`;
+    outputs `a0 = Q % 2^64`, `a1 = Q / 2^64`, `a2 = R`. -/
 def carryCode : List (BitVec 32) := [
   0x02861293#32, --  0: slli t0, a2, 40
   0x0185d313#32, --  1: srli t1, a1, 24

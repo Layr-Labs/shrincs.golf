@@ -1,18 +1,3 @@
--- Modified 2026-12-17. Adapt the direct keygen startup from nakpolatpublic-creator PR 1013 (9052f3c2, submission fa431878) to the shared fold generator.
--- Modified 2026-12-17. Keep the Keygen.table_size dependency here after making FoldGen available to the verifier.
--- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
--- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); PR 998 already shares the sorter, so the sorter change above is superseded.
--- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
--- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
--- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
--- Modified 2026-12-17 (Yukon, keygen v5): the keygen leaf runs its plain and absorbing pairs in one loop; calls go through x8 and the loops stop at an end pointer in x15.
--- Modified 2026-12-17 (Yukon, keygen v4): keygen chain calls run in three counted loops; x14, x15 and x9 walk the pairs, the passes and the roots.
--- Modified 2026-12-17 (Yukon, keygen v3): keygen chains call two shared headers with jal x4; x21, x24 and x17 carry from chain to chain.
--- Modified 2026-12-17 (Yukon, keygen d72): the keygen schedule calls the selector's sorter; its duplicate copy is gone.
--- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
--- Modified 2026-12-16 by PiHiker. Link @prasincs PR 982 fold generation to the compressed NTT driver.
--- Modified 2026-12-16 (Yukon, packed data): the data segment is stored packed; the entry word jumps to an unpacking stage appended to the code, which rebuilds the old segment and continues at the generator.
--- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; adapted for direct book expansion.
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.FoldGen
 import ShrincsGolfCandidate.Match.Machine.NttLink
@@ -28,6 +13,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
 def entry := 0x2350106f#32
 def rear := 0xae1fe06f#32
+/-- Replace the entry word and preserve the PC of the NTT code.  The data segment is the
+packed book followed by the raw descriptors. The decoder falls through to the generator. -/
 def program (im : Image) (_pre : List Byte) : Image :=
   ⟨entry :: (im.code.drop 1 ++ driver rear ++ (LzKg.stage ++ FoldGen.kgGenCode)),LzKg.data⟩
 variable {im : Image} {pre : List Byte}

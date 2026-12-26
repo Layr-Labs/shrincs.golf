@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairGen
 set_option debug.skipKernelTC true
+/-! `pairKS% q`: the second-moment table up to load `q`, scale `2 ^ 40`, in the layout of `pairKT%`; `SQ` is built from these cells. -/
 namespace PairLit
 open Lean
 def tabKS (q : Nat) : List (List (List Nat)) :=

@@ -4,7 +4,13 @@ import ShrincsGolfCandidate.Match.CodeWTA
 import ShrincsGolfCandidate.S2795.PairLastNum
 set_option debug.skipKernelTC true
 set_option Elab.async false
+/-! # Weighted middle code: last round, different leaves (`CodeWTC.lean`). Only what depends on the code; the rest is used from `S2795`. -/
+/-! ### `S2795/PairDef.lean` -/
 section
+/-!
+# Two parted targets in one middle round: definitions shared by the model proof and the kernel program (`Def.lean`)
+`I` indexes the `q` signatures. State of a target: `a` signatures with its owner, `b` more in its group, `h` more with its last leaf.
+-/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
@@ -12,22 +18,33 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- One middle round for two targets with different owners: mean over the signatures and over the leaf of `t`, sum over the leaf of `t'`.
+`Φ` is the value of the later rounds. -/
 noncomputable def pairRound (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I → Owner) (t t' : Owner) : ℚ :=
   umean (I → Leaf) fun r => umean (I → Wd) fun v => umean Leaf fun l => ∑ m : Leaf,
     frc p t l r v * frc p t' m r v * Φ (fun i => shift (p i) (r i)) (shift t l) (shift t' m)
+/-- Local law of one target: `x` hits at its leaf. -/
 def K1OK (q : ℕ) (K1 : ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Leaf) (x : ℕ), Fintype.card Z ≤ q → x ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v => if (univ.filter fun i => r i = l).card = x then frZ M l r v else 0) ≤
       K1 M.card (Fintype.card Z - M.card) x
+/-- Local law of one target at `l`: `x` hits at `l` and `y` hits at another leaf `m`, which parts from `l` at level `d`. -/
 def KDOK (q : ℕ) (KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Leaf) (x y : ℕ), l ≠ m → Fintype.card Z ≤ q → x + y ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v =>
       if (univ.filter fun i => r i = l).card = x ∧ (univ.filter fun i => r i = m).card = y then frZ M l r v else 0) ≤
       KD (dvl l m) M.card (Fintype.card Z - M.card) x y
+/-! ### One-target sums -/
 end
 end PWS
 end
+/-! ### `S2795/PairLastDef.lean` -/
 section
+/-!
+# The last round of the few-time layer: 4 leaves, code (9,12,17)/17 with the guard (`LDef.lean`)
+`cL p t h` is the share of the last round's targets (4 leaves, 143 words) at owner `t` that the signatures with owner `t` cover. `LReal.lean` links it to
+`coveredLast` of `Cover.lean`. All owner loads are read from three maxima (`U`): a word is covered exactly if each digit is below its maximum (`meet_iff`).
+-/
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mean_prod mean_two mom mom_split mom_succ nQ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -36,18 +53,25 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr u
 open ShrincsGolfCandidate.CodeW (agr digitsOf cap words words_spec words_length)
 open Finset
 abbrev SigL := Fin 4 × Fin 255
+/-- Digit `d` of word `k`. -/
 def dg (k : Fin 255) (d : ℕ) : ℕ := (digitsOf 14 k.val).getD d 0
+/-- Signature `y` with the target's owner gives what target `x` needs at level `d` (2 is the guard): `meets` or `leafSent` of `Cover.lean`. -/
 def meetL (d : ℕ) (x y : SigL) : Prop :=
   (agr 2 d x.1.val y.1.val ∧ (¬ agr 2 (d + 1) x.1.val y.1.val ∨ dg x.2 d ≤ dg y.2 d)) ∨ d = 2 ∧ dg x.2 2 = 0 ∧ agr 2 1 x.1.val y.1.val ∧ dg y.2 1 = ShrincsGolfCandidate.CodeW.cap 14 1
 variable {I : Type} [Fintype I] [DecidableEq I]
 section
 attribute [local instance 10] Classical.propDecidable
+/-- **The last-round value**: covered share at owner `t`; `p` are the owners of the signatures, `h` their last leaves and words. -/
 noncomputable def cL (p : I → Owner) (t : Owner) (h : I → SigL) : ℚ := umean SigL fun x => if ∀ d < 3, ∃ i, p i = t ∧ meetL d x (h i) then 1 else 0
 end
+/-- **`Φ` after the middle rounds** (`midV cL 0` of `R0Chain.lean`). -/
 noncomputable def lastP (p : I → Owner) (t t' : Owner) : ℚ := umean (I → SigL) fun h => cL p t h * cL p t' h
+/-! ### Words -/
 theorem dg_spec (k : Fin 255) : dg k 0 ≤ 9 ∧ dg k 1 ≤ 12 ∧ dg k 2 ≤ 17 ∧ dg k 0 + dg k 1 + dg k 2 = 17 := by
   revert k; unfold dg; decide +kernel
+/-- Words with digits below `a`, `b`, `c`. -/
 def nQ (a b c : ℕ) : ℕ := ∑ k : Fin 255, if dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c then 1 else 0
+/-- Largest level-0 digit plus one that `y` gives to targets at leaf `l`; same for level 1 and the guard. -/
 def u0 (l : Fin 4) (y : SigL) : ℕ := if l.val / 2 = y.1.val / 2 then dg y.2 0 + 1 else 10
 def u1 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 1 + 1 else if l.val / 2 = y.1.val / 2 then 13 else 0
 def u2 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 2 + 1 else if l.val / 2 = y.1.val / 2 ∧ dg y.2 1 = 12 then 1 else 0
@@ -62,9 +86,11 @@ theorem meet_iff (l : Fin 4) (k : Fin 255) (y : SigL) : (meetL 0 (l, k) y ↔ dg
   simp only [c, Fin.ext_iff]
   norm_num
   refine ⟨?_, ?_, ?_⟩ <;> split_ifs <;> omega
+/-- The three maxima over the signatures `M`. -/
 def U0 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u0 l (h i)
 def U1 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u1 l (h i)
 def U2 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u2 l (h i)
+/-- Covered words at leaf `l`. -/
 def nU (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := nQ (U0 M h l) (U1 M h l) (U2 M h l)
 theorem cL_eq (p : I → Owner) (t : Owner) (h : I → SigL) : cL p t h = (∑ l, (nU (clA p t) h l : ℚ)) / 1020 := by
   have e : ∀ l k, (∀ d < 3, ∃ i, p i = t ∧ meetL d (l, k) (h i)) ↔ dg k 0 < U0 (clA p t) h l ∧ dg k 1 < U1 (clA p t) h l ∧ dg k 2 < U2 (clA p t) h l := fun l k => by
@@ -82,7 +108,12 @@ theorem cL_eq (p : I → Owner) (t : Owner) (h : I → SigL) : cL p t h = (∑ l
   norm_num
 end PWL
 end
+/-! ### `S2795/PairLastLaw.lean` -/
 section
+/-!
+# Moments of the last round as signed sums of powers (`LLaw.lean`)
+A function of the maxima is a signed sum of "every signature is at most `(a, b, c)`" (`tel3`); the mean of such an event is a power (`mean_all`).
+-/
 set_option linter.unusedSectionVars false
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
@@ -90,6 +121,8 @@ open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_e
 open PWS
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum)
 open Finset
+/-! ### Signed sums -/
+/-! ### Means -/
 variable {I : Type} [Fintype I] [DecidableEq I]
 theorem mean_prod (φ : I → SigL → ℚ) : umean (I → SigL) (fun h => ∏ i, φ i (h i)) = ∏ i, umean SigL (φ i) := by
   unfold umean
@@ -126,15 +159,18 @@ theorem mean_two {M M' : Finset I} (d : Disjoint M M') (Q Q' : SigL → Prop) [D
       · simp only [a, b, if_false, one_mul]; exact umean_const _ _
   simp only [this]
   rw [prod_mul_distrib, prod_ite_mem, univ_inter, prod_const, prod_ite_mem, univ_inter, prod_const]
+/-! ### Counts of signatures -/
 theorem u0_le (l y) : u0 l y ≤ 10 := by unfold u0; have := dg_spec y.2; split_ifs <;> omega
 theorem u1_le (l y) : u1 l y ≤ 13 := by unfold u1; have := dg_spec y.2; split_ifs <;> omega
 theorem u2_le (l y) : u2 l y ≤ 20 := by unfold u2; have := dg_spec y.2; split_ifs <;> omega
 theorem nQ_c0 (a b : ℕ) : nQ a b 0 = 0 := by unfold nQ; simp
 theorem nQ_full : nQ 10 13 20 = 255 := by
   unfold nQ; rw [sum_congr rfl fun k _ => if_pos (by have := dg_spec k; omega)]; simp
+/-- Sum over the words of a condition that says: digits below `a`, `b`, `c`, if `G`. -/
 theorem sum_if {G : Prop} [Decidable G] {a b c : ℕ} {Q : Fin 255 → Prop} [DecidablePred Q] (h : ∀ k, Q k ↔ G ∧ dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c) :
     (∑ k, if Q k then 1 else 0) = if G then nQ a b c else 0 := by
   simp only [h]; by_cases g : G <;> simp [g, nQ]
+/-- Signatures with all three coordinates at most `(a, b, c)`. -/
 def cA (a b c : ℕ) : ℕ := nQ a b c + (if 13 ≤ b then nQ a (if c = 0 then 12 else 13) 20 else 0) + if 10 ≤ a then 510 else 0
 theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y ≤ b ∧ u2 l y ≤ c) = cA a b c := by
   have own : ∀ l : Fin 4, (∑ k, if u0 l (l, k) ≤ a ∧ u1 l (l, k) ≤ b ∧ u2 l (l, k) ≤ c then 1 else 0) = nQ a b c := fun l =>
@@ -156,6 +192,7 @@ theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y 
   · rw [own, sib 1 0 (by decide) (by decide), far 1 2 (by decide), far 1 3 (by decide)]; split_ifs <;> omega
   · rw [own, sib 2 3 (by decide) (by decide), far 2 0 (by decide), far 2 1 (by decide)]; split_ifs <;> omega
   · rw [own, sib 3 2 (by decide) (by decide), far 3 0 (by decide), far 3 1 (by decide)]; split_ifs <;> omega
+/-- Two sibling leaves. -/
 def cS (a c d : ℕ) : ℕ := nQ a (if d = 0 then 12 else 13) c + nQ a (if c = 0 then 12 else 13) d + if 10 ≤ a then 510 else 0
 theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y ≤ c ∧ u2 (sb l) y ≤ d) = cS a c d := by
   have own : ∀ l m : Fin 4, l ≠ m → m.val / 2 = l.val / 2 → ∀ c d, (∑ k, if u0 l (l, k) ≤ a ∧ u2 l (l, k) ≤ c ∧ u2 m (l, k) ≤ d then 1 else 0) = nQ a (if d = 0 then 12 else 13) c :=
@@ -183,6 +220,7 @@ theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y 
   · rw [show sb 1 = 0 from rfl, own 1 0 (by decide) (by decide), sib 1 0 (by decide) (by decide), far 1 0 2 (by decide) (by decide), far 1 0 3 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 2 = 3 from rfl, own 2 3 (by decide) (by decide), sib 2 3 (by decide) (by decide), far 2 3 0 (by decide) (by decide), far 2 3 1 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 3 = 2 from rfl, own 3 2 (by decide) (by decide), sib 3 2 (by decide) (by decide), far 3 2 0 (by decide) (by decide), far 3 2 1 (by decide) (by decide)]; split_ifs <;> omega
+/-- Two leaves in different halves: each half counts for one of them. -/
 def cH (b c : ℕ) : ℕ := nQ 10 b c + if 13 ≤ b then nQ 10 (if c = 0 then 12 else 13) 20 else 0
 theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cnt (fun y => (u1 l y ≤ b ∧ u2 l y ≤ c) ∧ u1 m y ≤ b' ∧ u2 m y ≤ c') = cH b c + cH b' c' := by
   have z : ∀ (l n : Fin 4) k, l.val / 2 ≠ n.val / 2 → u1 l (n, k) = 0 ∧ u2 l (n, k) = 0 := fun l n k h2 => by
@@ -216,7 +254,9 @@ theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cn
   rw [half l m l _ _ _ _ h.symm, half l m (sb l) _ _ _ _ (by rw [e1]; exact h.symm), half' l m m _ _ _ _ h, half' l m (sb m) _ _ _ _ (by rw [e2]; exact h), pr, pr]
 end PWL
 end
+/-! ### `S2795/PairLastMom.lean` -/
 section
+/-! First and second moment of the last-round value for `a` signatures of one owner (`LMom.lean`). -/
 set_option linter.unusedSectionVars false
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
@@ -224,6 +264,7 @@ open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_e
 open PWS
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum umean_nonneg)
 open Finset
+/-- `nQ`, cut off outside the box of the maxima. -/
 def tN (a b c : ℕ) : ℕ := if a ≤ 10 ∧ b ≤ 13 ∧ c ≤ 20 then nQ a b c else 0
 def S1 : ℕ → ℚ := bx 10 13 20 (fun a b c => tN a b c) cA
 def S2 : ℕ → ℚ := bx 10 13 20 (fun a b c => (tN a b c : ℚ) ^ 2) cA
@@ -276,6 +317,7 @@ theorem u_sib (l y) : u0 (sb l) y = u0 l y ∧ (u2 (sb l) y = 0 ∨ u1 l y = 13)
     · by_cases c : l.val / 2 = m.val / 2
       · simp [a, b, c]
       · simp [a, b, c]
+/-- Two sibling leaves are both covered only if both have signatures below their level-1 node. -/
 theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) = (tN (U0 M h l) 13 (U2 M h l) : ℚ) * tN (U0 M h l) 13 (U2 M h (sb l)) := by
   have e0 : ∀ l, U0 M h (sb l) = U0 M h l := fun l => by unfold U0; simp only [(u_sib l _).1]
   have e1 : ∀ l, U2 M h (sb l) ≠ 0 → U1 M h l = 13 := fun l hz => by
@@ -295,6 +337,7 @@ theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) =
 theorem mean_sib (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ) * nU M h (sb l)) = SS M.card / 1020 ^ M.card := by
   simp only [nU_sib]
   exact mean3 M (fun a c d => (tN a 13 c : ℚ) * tN a 13 d) (u0_le l) (u2_le l) (u2_le (sb l)) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t3]) (fun _ _ => by simp [t3]) (cnt_S l)
+/-- Leaves in different halves are both covered only if both halves have signatures. -/
 theorem nU_far (h : I → SigL) {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : (nU M h l : ℚ) * nU M h m = (tN 10 (U1 M h l) (U2 M h l) : ℚ) * tN 10 (U1 M h m) (U2 M h m) := by
   have e1 : ∀ l m : Fin 4, l.val / 2 ≠ m.val / 2 → U2 M h m ≠ 0 → U0 M h l = 10 := fun l m hl hz => by
     obtain ⟨i, hi, hp⟩ := Finset.lt_sup_iff.mp (Nat.pos_of_ne_zero hz)
@@ -361,8 +404,10 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   rw [sum_comm]; refine sum_congr rfl fun k _ => ?_
   rw [sum_comm]; refine sum_congr rfl fun j' _ => ?_
   rw [sum_comm]
+/-- Mean covered share for `a` signatures, and its second moment. -/
 def r1 (a : ℕ) : ℚ := S1 a / (255 * 1020 ^ a)
 def r2 (a : ℕ) : ℚ := (S2 a + SS a + 2 * HH a) / (255 * 1020 * 1020 ^ a)
+/-- **Same owner.** -/
 theorem lastP_same (p : I → Owner) (t : Owner) : lastP p t t = r2 (sA p t) := by
   unfold lastP sA
   have e : ∀ h, cL p t h * cL p t h = (∑ l, ∑ m, (nU (clA p t) h l : ℚ) * nU (clA p t) h m) * (1 / 1020 ^ 2) := fun h => by
@@ -396,6 +441,7 @@ theorem r1_eq (p : I → Owner) (t : Owner) : r1 (sA p t) = umean (I → SigL) f
   ring
 theorem r1_nn (p : I → Owner) (t : Owner) : 0 ≤ r1 (sA p t) := by
   rw [r1_eq]; simp only [cL_eq]; exact umean_nonneg fun h => by positivity
+/-- **Different owners** are independent. -/
 theorem lastP_diff (p : I → Owner) {t t' : Owner} (ht : t ≠ t') : lastP p t t' = r1 (sA p t) * r1 (sA p t') := by
   have d := dA p ht
   have q : ∀ l m, umean (I → SigL) (fun h => (nU (clA p t) h l : ℚ) * nU (clA p t') h m) = S1 (sA p t) / 1020 ^ sA p t * (S1 (sA p t') / 1020 ^ sA p t') := fun l m => by
@@ -432,7 +478,9 @@ theorem lastP_diff (p : I → Owner) {t t' : Owner} (ht : t ≠ t') : lastP p t 
   ring
 end PWL
 end
+/-! ### `S2795/PairD0a.lean` -/
 section
+/-! Basic steps of the program. -/
 set_option exponentiation.threshold 1000
 set_option linter.unusedVariables false
 namespace PWS
@@ -445,8 +493,13 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_sum)
 open Finset
+/-! ### Powers -/
+/-! ### Roots -/
+/-! ### Closed rows -/
+/-! ### The law with one leaf -/
 section
 attribute [local instance 10] Classical.propDecidable
+/-- The law with two leaves gives the law with one. -/
 theorem k1_sum {q : ℕ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h : KDOK q KD) : K1OK q fun a b x => ∑ y ∈ range (a + b - x + 1), KD 0 a b x y := by
   intro Z _ _ M l x hZ hx
   obtain ⟨m, hm, hd⟩ := far l
@@ -472,7 +525,9 @@ theorem k1_sum {q : ℕ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h :
 end
 end PWS
 end
+/-! ### `S2795/PairTgt.lean` -/
 section
+/-! One target: the local laws on the full signature space, the bound `alK`. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -481,6 +536,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- Coverage averaged over the words. -/
 noncomputable def pr (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : ℚ := umean (I → Wd) fun v => frc p t l r v
 theorem pr_nonneg (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) : 0 ≤ pr p t l r := umean_nonneg fun _ => frZ_nonneg _ _ _ _
 theorem pr_eq (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) :
@@ -527,6 +583,7 @@ theorem pr_KD {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
   split_ifs
   · rfl
   · rw [umean_const]
+/-- Group part of one target: `X` hits at `l`, weight `κ` at `m`. -/
 noncomputable def gU (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (X : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = X then pr p t l r * κ ^ hc (clG p t) m r else 0
 theorem gU_dep (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (X : ℕ) : Dep (clG p t) (gU p t l m κ X) := fun r r' h => by
@@ -554,6 +611,7 @@ theorem gU_le {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
   rw [card_G] at hX
   have := mem_range.mp hy
   exact mul_le_mul_of_nonneg_left (pr_KD hI hD p t h (by rw [card_G]; omega)) (by positivity)
+/-- **One-target bound.** `C` lies outside the last-leaf class. -/
 theorem one {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {κ : ℚ} {F : Tab} (T : TabOk q κ F) {C : Finset I} (hC : C ⊆ (clL p t)ᶜ) :
     ∑ X ∈ range ((clG p t).card + 1), ∑ J ∈ range (sH p t + 1), umean (I → Leaf) (gU p t l m κ X) * umean (I → Leaf) (gV p t l m κ J) *
@@ -587,7 +645,9 @@ theorem one {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → �
     ((umean_nonneg fun r => gU_nonneg p t l m k0 X r).trans (gU_le hI hD p t h k0 (by omega)))
 end PWS
 end
+/-! ### `S2795/PairTwo.lean` -/
 section
+/-! Two targets with different last leaves: the leaf pair `l ≠ m` and the merge at `l`. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -611,6 +671,7 @@ theorem expand (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : Tab) (
     refine absurd (mem_product.mpr ⟨mem_range.mpr ?_, mem_range.mpr ?_⟩) hn
     · have := hc_le (clG p t) l r; simp only; omega
     · have := hc_le (clL p t \ clG p t) l r; rw [card_H] at this; simp only; omega
+/-- **Different leaves.** -/
 theorem cross {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 ≠ t'.2.2) {l m : Leaf} (h : l ≠ m) {κ : ℚ} {F : Tab} (T : TabOk q κ F) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' m r *
@@ -690,6 +751,7 @@ theorem cross {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → 
                 (mul_nonneg (mul_nonneg (umean_nonneg fun r => gU_nonneg _ _ _ _ k0 _ r) (umean_nonneg fun r => gV_nonneg _ _ _ _ k0 _ r))
                   (mul_nonneg (umean_nonneg fun r => gU_nonneg _ _ _ _ k0 _ r) (umean_nonneg fun r => gV_nonneg _ _ _ _ k0 _ r)))
           _ = _ := by simp only [Tm]; ring
+/-- **Same leaf.** -/
 theorem same {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 ≠ t'.2.2) (l : Leaf) {f : Fam} (ok : f.Ok q) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' l r * (f.E (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -767,7 +829,9 @@ theorem same {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → �
     _ = _ := by simp only [cf]; ring
 end PWS
 end
+/-! ### `S2795/PairD0.lean` -/
 section
+/-! The step D0: `d0_step` and `absorb`. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -775,6 +839,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- **Step D0.** Two targets with different last leaves, one middle round. -/
 theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ κ' : ℚ} {W X NW NX : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (tW : TabOk q κ W) (tX : TabOk q κ' X)
     (nW : NextOk KD q κ W NW) (nX : NextOk KD q κ' X NX) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -857,15 +922,22 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
   linarith
 end PWS
 end
+/-! ### `S2795/PairD0Sound.lean` -/
 section
+/-!
+# Soundness of the kernel program for step D0
+-/
 namespace PWS
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mom mom_split mom_succ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open PD0
 open PDW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
+/-- The law with two leaves gives the law with one. -/
 theorem k1_of_kd {q : ℕ} {KT : List (List (List ℕ))} (h : KDOK q (kdQ KT)) : K1OK q (k1Q KT) := by
   exact k1_sum h
+/-- **Soundness of one round.** If the program does not fail, it hands tables `W'`, `X'`, `G'` to its continuation, and they bound the pair
+value one round earlier: `W W + X X + merge terms`, and also `W W + G G`. -/
 theorem sliceR_sound {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (law : KDOK q (kdQ KT))
     {kW tW kX tX kW' kG' eW eG eW' eG' g1 g2 : ℕ} (sW : eW' + tW = eW + 57) (sG : eG' + tX = eG + 57) {f1 f2 : FamL}
     (s1 : eG' + f1.t = g1 + 104) (s2 : eG' + f2.t = g2 + 104) (p1 : 0 < f1.e0) (p2 : 0 < f2.e0)
@@ -944,7 +1016,12 @@ theorem sliceR_sound {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT : List (Lis
   linarith
 end PWS
 end
+/-! ### `S2795/PairLastNum.lean` -/
 section
+/-!
+# Kernel program for the moments of the last round (`LNum.lean`)
+`NP` packs the word counts `tN a b c` in bytes (checked by `npC`). `numC` forms the signed coefficients once and then sums powers for each load.
+-/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option linter.unusedSectionVars false
@@ -959,6 +1036,7 @@ open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth forceL forceL_eq)
 open ShrincsGolfCandidate.CodeW (digitsOf words words_length)
 open Finset
+/-! ### Word counts -/
 def wt14T : List (List ℕ) := [[4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1], [4, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 1], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0], [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0], [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0], [0, 1, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0, 0]]
 noncomputable def wt14xy (x y : ℕ) : ℕ := nth 0 (nth [] wt14T x) y
 def ps14 : List (List ℕ) := [[0, 4, 7, 10, 13, 15, 17, 19, 21, 23, 25, 27, 29, 30], [0, 4, 7, 10, 13, 16, 18, 20, 22, 24, 26, 28, 30, 32], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 29, 31], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 29, 31], [0, 3, 6, 9, 11, 13, 15, 17, 19, 21, 23, 25, 28, 30], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 26], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 25], [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 20, 20], [0, 1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 17, 17, 17], [0, 0, 1, 2, 3, 5, 7, 9, 11, 13, 13, 13, 13, 13]]
@@ -1034,6 +1112,7 @@ theorem np_ok {N : ℕ} (h : npC N = true) : TbOk N := fun a ha b hb c hc => by
     · rw [if_neg (by omega), t h1, f h2]; rfl
   · rw [if_neg (by omega), f h1, cond_false]
 theorem np : TbOk NP := np_ok (by decide +kernel)
+/-! ### Program -/
 theorem c0' (j : ℕ) : cond (Nat.beq j 0) 12 13 = if j = 0 then 12 else 13 := by cases j <;> rfl
 noncomputable def eA (N i j k : ℕ) : List ℕ :=
   fn (Nat.succ i) fun i' => fn (Nat.succ j) fun j' => fn (Nat.succ k) fun k' =>
@@ -1084,6 +1163,7 @@ theorem num_ck : numC NP lu lv = true := by
   intro a ha
   have ha := List.mem_range.mp ha
   exact allL_ok (chk (a/8) (by omega)) a (List.mem_map.mpr ⟨a%8,List.mem_range.mpr (by omega),by omega⟩)
+/-! ### Soundness -/
 theorem tNQ {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 13) (hc : c ≤ 20) : tN a b c = nQ a b c := if_pos ⟨ha, hb, hc⟩
 variable {N : ℕ}
 theorem eA_eq (T : TbOk N) {i j k : ℕ} (hi : i < 11) (hj : j < 14) (hk : k < 21) :
@@ -1140,6 +1220,7 @@ theorem sH_ok (T : TbOk N) (a : ℕ) : SH a = (sw2 0 2 a (tb2 (eH N) 14 21) : �
   rw [eH_eq T (mem_range.mp hj) (mem_range.mp hk)]
   change _ = ((tN 10 j k + tN 10 (j + 1) (k + 1) : ℕ) : ℚ) * (cH j k : ℚ) ^ a - ((tN 10 j (k + 1) + tN 10 (j + 1) k : ℕ) : ℚ) * (cH j k : ℚ) ^ a
   unfold D2; push_cast; ring
+/-- **Moments of the last round** for all owner loads up to 28. -/
 theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (ha : a ≤ 28) : r1 a ≤ ((nth 0 u a : ℕ) : ℚ) / 2 ^ 96 ∧ r2 a ≤ ((nth 0 v a : ℕ) : ℚ) / 2 ^ 96 := by
   unfold numC at h
   simp only [fn_eq, fn1_eq, fn3_eq, fn4_eq] at h
@@ -1190,22 +1271,30 @@ theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (
 theorem num28 {a : ℕ} (ha : a ≤ 28) : r1 a ≤ ((nth 0 lu a : ℕ) : ℚ) / 2 ^ 96 ∧ r2 a ≤ ((nth 0 lv a : ℕ) : ℚ) / 2 ^ 96 := num_ok np num_ck ha
 end PWL
 end
+/-! ### `S2795/PairLastReal.lean` -/
 section
+/-!
+# `cL` is the last round of `coveredD` (`LReal.lean`)
+Owner number `o < 512` of round 14 is the triple of its last three leaves (`ownT`).
+-/
 namespace PWL
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mean_prod mean_two mom mom_split mom_succ nQ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open PWS
 open ShrincsGolfCandidate.CodeW (Choice owner coveredLast meets leafSent child roundL roundN)
+/-- The next owner of a middle round is `shift`. -/
 theorem ownT_child {r : ℕ} (h2 : 2 ≤ r) (h14 : r < 14) (o : ℕ) (x : Leaf) : ownT (child r o x.val) = shift (ownT o) x := by
   have e : roundL r = 3 := by unfold roundL; rw [if_neg (by omega), if_pos h14]
   have := x.isLt
   unfold ownT child shift; rw [e]; simp only [Prod.mk.injEq, Fin.ext_iff]; omega
 theorem owner_lt (U : ℕ) (c : Choice) : owner U c 14 < 512 := by
   rw [owner, dif_pos (by omega)]; exact Nat.mod_lt _ (by decide)
+/-- Last leaf and word of a choice. -/
 def lst (c : Choice) : SigL := (Fin.cast (by decide) (c.lf 14), Fin.cast (by decide) (c.wd 14))
 theorem lst_leaf (c : Choice) : c.leaf 14 = (lst c).1.val := rfl
 theorem lst_dig (c : Choice) (d : ℕ) : c.digit 14 d = dg (lst c).2 d := rfl
 variable {I : Type}
+/-- **Coverage in the last round**, for the signatures `H`. -/
 theorem covLast_iff (U : ℕ) (H : I → Choice) (t : Choice) :
     coveredLast U (Set.range H) t ↔ ∀ d < 3, ∃ i, ownT (owner U (H i) 14) = ownT (owner U t 14) ∧ meetL d (lst t) (lst (H i)) := by
   unfold coveredLast
@@ -1216,6 +1305,7 @@ theorem covLast_iff (U : ℕ) (H : I → Choice) (t : Choice) :
   simp only [lst_leaf, lst_dig]
 section
 attribute [local instance 10] Classical.propDecidable
+/-- **`cL` is the real last-round share**: `t x` is any target with last leaf and word `x` on a path that ends in owner `o`. -/
 theorem cL_real [Fintype I] (U : ℕ) (H : I → Choice) {o : ℕ} (t : SigL → Choice) (ho : ∀ x, owner U (t x) 14 = o) (hx : ∀ x, lst (t x) = x) :
     cL (fun i => ownT (owner U (H i) 14)) (ownT o) (fun i => lst (H i)) = ShrincsGolfCandidate.CodeW.umean SigL fun x => if coveredLast U (Set.range H) (t x) then 1 else 0 := by
   unfold cL

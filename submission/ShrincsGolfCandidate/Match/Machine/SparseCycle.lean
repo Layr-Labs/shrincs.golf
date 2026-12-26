@@ -1,6 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Link the clipped signer offer and preserve its static table frame.
--- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.FreshRows

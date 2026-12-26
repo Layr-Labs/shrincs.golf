@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
 import ShrincsGolfCandidate.Match.CodeWLiveTransform
 set_option debug.skipKernelTC true
 section
@@ -30,6 +29,8 @@ end CDF
 end
 end Pair54.Row
 end
+/-! Four-dimensional cumulative rank tables and sibling exclusions
+for the two head rounds. Coordinates use strict upper thresholds. -/
 namespace Pair54.Row.Live.Head
 open ShrincsGolfCandidate.CodeW Finset Function Flow Poly
 noncomputable section
@@ -442,6 +443,8 @@ theorem rows_of_slabs (U : ℕ) (s : Bool) (hr : r.val < 2) (k l : ℕ) (law : R
   have e := h i (by omega) t (by omega) d hd
   rw [Nat.beq_eq,shl,result_eq _ _ hr,field_get] at e
   exact e
+/-- The same owner checks serve all loads. The two wider routes
+share the last book. -/
 def Checks (k a : ℕ) :=
   slab 16 false 0 k 11 (Radix.book k).first a = true ∧
   slab 16 false 1 k 7 (Radix.book k).raw a = true ∧

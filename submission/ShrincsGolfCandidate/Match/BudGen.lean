@@ -1,12 +1,19 @@
 import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.SparseProof
 set_option debug.skipKernelTC true
+/-!
+# Keygen and signing with any tree search (`BudGen.lean`)
+Copies of `keygenIdeal` and `signIdeal` (`SkelScheme.lean`) with two searches as arguments: `S` for the top tree, `U` for the searches that offer their top pairs to
+the message hash of the leaf above: the few-time top (to layer 0, `ftsOfferU`) and trees 0 to 2. `U` returns the accepted pair with the answer of its message call, so a
+program need not ask that call again. With `searchM` and `askU fullU` they are the originals (`signIdealS_self`).
+-/
 set_option maxRecDepth 100000
 namespace ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.S2795.Wire
+/-- Cached attempts use joint offers below the fixed top tree. -/
 def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) (c : PrefixCache) :
     OracleComp HashSpec (PrefixCache ⊕ Sig) := do
   let p := gd.pos

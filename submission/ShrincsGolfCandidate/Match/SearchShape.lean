@@ -1,20 +1,29 @@
 import ShrincsGolfCandidate.Match.SearchRaw
 set_option debug.skipKernelTC true
+/-! Nested search in a tree of any shape. `tip r`: a node with `r` nonces. `join b n l r`: a node that hashes
+pairs of child values agreeing in `b` bits, at most `n` of them. The whole tree is `join b 1 l r`: one pair.
+Two phases. The lazy phase lists pairs in the order in which a search finds them that adds one entry to the
+left and the right child in turn. If it meets equal values at one node, a second phase examines all lists
+and drops every value that has a twin. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match
 inductive Shp
   | tip (r : ℕ)
   | join (b n : ℕ) (l r : Shp)
 namespace Shp
+/-- Longest list at the node. -/
 def cap : Shp → ℕ
   | tip r => r
   | join _ n _ _ => n
+/-- Siblings have equally long lists. -/
 def WF : Shp → Prop
   | tip _ => True
   | join _ n l r => 0 < n ∧ 0 < l.cap ∧ l.cap = r.cap ∧ l.WF ∧ r.WF
+/-- Hash inputs: a nonce, or two child values of type `N`. -/
 def Inp (N : Type) : Shp → Type
   | tip r => Fin r
   | join _ _ _ _ => N × N
+/-- Random functions of all nodes strictly below. Answers have type `V`; node values are a projection of them. -/
 def Orc (N V : Type) : Shp → Type
   | tip _ => Unit
   | join _ _ l r => (Orc N V l × (Inp N l → V)) × (Orc N V r × (Inp N r → V))
@@ -37,19 +46,24 @@ instance Orc.ne [Nonempty V] : ∀ s, Nonempty (Orc N V s)
     haveI := Orc.ne l
     haveI := Orc.ne r
     inferInstanceAs (Nonempty ((Orc N V l × (Inp N l → V)) × (Orc N V r × (Inp N r → V))))
+/-- Split: what lies below the children, and the functions of the children. -/
 def spl (N V : Type) (b n : ℕ) (l r : Shp) :
     (Orc N V l × Orc N V r) × (Inp N l ⊕ Inp N r → V) ≃ Orc N V (join b n l r) :=
   ((Equiv.refl _).prodCongr (Equiv.sumArrowEquivProdArrow _ _ V)).trans (Equiv.prodProdProdComm _ _ _ _)
 end Shp
 open Shp
+/-! ### Order of discovery -/
 section disc
 variable {V : Type}
+/-- Pairs found at half-step `s`: even steps read a new left entry, odd ones a new right entry. -/
 def newp (r : V → V → Bool) (xs ys : List V) (s : ℕ) : List (V × V) :=
   if s % 2 = 0 then xs[s / 2]?.toList.flatMap fun x => ((ys.take (s / 2)).filter fun y => r x y).map fun y => (x, y)
   else ys[s / 2]?.toList.flatMap fun y => ((xs.take (s / 2 + 1)).filter fun x => r x y).map fun x => (x, y)
+/-- Pairs found in the first `s` half-steps. -/
 def disc (r : V → V → Bool) (xs ys : List V) : ℕ → List (V × V)
   | 0 => []
   | s + 1 => disc r xs ys s ++ newp r xs ys s
+/-- Half-steps until `T` pairs are found. -/
 def tauH (r : V → V → Bool) (xs ys : List V) (T : ℕ) : ℕ :=
   #{s ∈ range (xs.length + ys.length) | (disc r xs ys s).length < T}
 lemma disc_prefix (r : V → V → Bool) (xs ys : List V) {s s' : ℕ} (h : s ≤ s') :
@@ -57,6 +71,7 @@ lemma disc_prefix (r : V → V → Bool) (xs ys : List V) {s s' : ℕ} (h : s �
   induction s', h using Nat.le_induction with
   | base => exact List.prefix_rfl
   | succ m _ ih => exact ih.trans (List.prefix_append _ _)
+/-- The steps with fewer than `T` pairs are exactly the first `tauH`. -/
 lemma lt_tauH (r : V → V → Bool) (xs ys : List V) (T s : ℕ) :
     s < tauH r xs ys T ↔ s < xs.length + ys.length ∧ (disc r xs ys s).length < T := by
   classical
@@ -83,6 +98,7 @@ lemma lt_tauH (r : V → V → Bool) (xs ys : List V) (T s : ℕ) :
     have := card_le_card this
     rw [card_range] at this
     exact this
+/-- The first `T` pairs are found within `tauH` half-steps. -/
 theorem disc_take (r : V → V → Bool) (xs ys : List V) (T : ℕ)
     (h : T ≤ (disc r xs ys (xs.length + ys.length)).length) :
     (disc r xs ys (xs.length + ys.length)).take T = (disc r xs ys (tauH r xs ys T)).take T := by
@@ -106,6 +122,7 @@ lemma notMem_take_of (l : List V) (hl : l.Nodup) {i : ℕ} {x : V} (hx : l[i]? =
   obtain ⟨h2, e2⟩ := List.getElem?_eq_some_iff.1 hj
   have := (List.Nodup.getElem_inj_iff hl).1 (e1.trans e2.symm)
   omega
+/-- The pairs of the first `s` half-steps come from the first entries of both lists. -/
 lemma mem_disc (r : V → V → Bool) (xs ys : List V) : ∀ s p, p ∈ disc r xs ys s →
     r p.1 p.2 = true ∧ p.1 ∈ xs.take ((s + 1) / 2) ∧ p.2 ∈ ys.take (s / 2)
   | 0, p, h => by simp [disc] at h
@@ -158,6 +175,7 @@ lemma length_filter_range (P : ℕ → Bool) (m : ℕ) :
   | succ m ih =>
     rw [List.range_succ, List.filter_append, List.length_append, ih, sum_range_succ]
     cases h : P m <;> simp [h]
+/-- Number of pairs found, as a double sum. -/
 lemma disc_length (r : V → V → Bool) (F G : ℕ → V) (n : ℕ) : ∀ s ≤ n + n,
     (disc r ((List.range n).map F) ((List.range n).map G) s).length
       = ∑ i ∈ range ((s + 1) / 2), ∑ j ∈ range (s / 2), if r (F i) (G j) then 1 else 0
@@ -182,6 +200,7 @@ lemma disc_length (r : V → V → Bool) (F G : ℕ → V) (n : ℕ) : ∀ s ≤
       simp only [sum_range_succ _ (s / 2), sum_add_distrib]
       ring
 end disc
+/-- Summation by parts for a stopping index. -/
 lemma abel (G : ℕ → ℝ) (K τ : ℕ) (h : τ ≤ K) :
     G τ = G 0 + ∑ s ∈ range K, (if s < τ then (1 : ℝ) else 0) * (G (s + 1) - G s) := by
   have : ∑ s ∈ range K, (if s < τ then (1 : ℝ) else 0) * (G (s + 1) - G s)
@@ -193,7 +212,10 @@ lemma abel (G : ℕ → ℝ) (K τ : ℕ) (h : τ ≤ K) :
   rw [this, sum_range_sub]; ring
 section values
 variable {N V : Type} [Fintype V] [DecidableEq V] [Nonempty V]
+/-- The relation "equal residues". -/
 def eqr {b : ℕ} (res : N → Fin b) (x y : N) : Bool := decide (res x = res y)
+/-- Transfer a tail bound for sets of independent inputs to the first
+`s` half-steps of the alternating discovery order. -/
 lemma pr_disc_of_tail {b : ℕ} (π : V → N) (res : N → Fin b) (n s T : ℕ) (hs : s ≤ n+n)
     (ρ : ℝ) (hb : ∀ I J : Finset (Fin n ⊕ Fin n), Disjoint I J →
       (s+1)/2 ≤ #I → s/2 ≤ #J →
@@ -241,6 +263,7 @@ lemma pr_disc_of_tail {b : ℕ} (π : V → N) (res : N → Fin b) (n s T : ℕ)
     simp only [I, J, mem_filter, mem_product, mem_map, mem_univ, true_and] at hq
     obtain ⟨⟨⟨a, ha, rfl⟩, ⟨b, hb', rfl⟩⟩, e⟩ := hq
     rfl
+/-- Fewer than `T` pairs after `s` half-steps, for independent uniform entries. -/
 lemma pr_disc_le {b : ℕ} (π : V → N) (res : N → Fin b) (hb : Bal fun v => res (π v)) (n s T : ℕ) (hs : s ≤ n + n) :
     pr (fun h : Fin n ⊕ Fin n → V => (disc (eqr res) (List.ofFn fun i => π (h (Sum.inl i)))
       (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ pT (Fin b) ((s + 1) / 2) (s / 2) T := by

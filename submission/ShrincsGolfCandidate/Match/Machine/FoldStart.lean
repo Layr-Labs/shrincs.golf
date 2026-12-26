@@ -1,7 +1,11 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-16 by PiHiker. Share the ordinary and recorded fold programs.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 set_option debug.skipKernelTC true
+/-! # Shared chain headers for ordinary and recorded leaves
+The caller's x8 points at one of five three-instruction dispatch blocks.
+The first jump selects the list of chain calls, even or odd. The next two
+select the plain and absorbing walk routines. Each call preserves the
+outer return in x1. Its own link in x4 points at the chain-end stores.
+-/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -70,11 +74,15 @@ theorem layerBit_eq (l : Fin 4) (lf : Nat) :
       have all : ∀ k : Fin 64, k.val ≠ 0 → (1#64).getLsbD k.val = false := by decide +kernel
       exact all ⟨i,hi⟩ z
     simp only [off,Bool.and_false]
+/-- The first two odd chains use the high part of the dispatch address.
+For layer one this is 41 for either variant, and for layer three it is 42. -/
 def Header.nWord : Header → BitVec 32
   | .p52 => 0x03400813
   | .p53 | .a53 => 0x03500813
   | .p42 | .a42 => 0x02a00813
   | .short => 0x00845813
+/-- At c=0 the source pointer already addresses the first cell.
+The two saved instructions let the shared even header read bit 13 of x24. -/
 def Header.arith (d : Header) : List (BitVec 32) :=
   match d with
   | .p52 => [0x00369313,0x006a8333,0x03400813,0x000d0513]

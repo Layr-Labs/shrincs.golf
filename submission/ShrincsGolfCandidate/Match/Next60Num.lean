@@ -1,9 +1,11 @@
--- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
--- Modified 2026-12-18 by Kasimir. Use the paired gate and first-layer tree charge.
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SignerCaps
 import ShrincsGolfCandidate.Match.BudHard
 set_option debug.skipKernelTC true
+/-! # The 2,753 signing sheet
+The eight stopped-list numerators are inputs here. The rational inequalities are
+independent of how the stopped search and cache laws are discharged.
+-/
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000000
 namespace Next60
@@ -29,9 +31,11 @@ theorem room0 : ∀ s < 3, freshFail (4+s) ≤ 1 / 2^B 0 :=
   fun s hs => by simpa [layer, show ¬4+s < 3 by omega] using (Match2769.Offers.retry_room (4+s) (by omega) (by omega)).2
 theorem keygen_ok : keygen + XK + 55 = BUDGET_KEYGEN := by decide +kernel
 theorem fuel_exp : 2^483 * 10^340 ≤ 27^340 := by decide +kernel
+/-- Use the very shapes passed to the signer, including the guard levels. -/
 def tr (i : Nat) : Shp :=
   if i < 4 then Signer.shp (Scheme.htShape i) else Signer.shp (Scheme.ftsShape i)
 def hardAt : Shp → Nat | .tip r => r | .join _ n l r => 2 * n + hardAt l + hardAt r
+/-- `Tr.hard`: both phases. -/
 def hard2 : Shp → Nat | .tip _ => 0 | .join _ _ l r => hardAt l + hardAt r
 def sqs : Shp → Nat | .tip _ => 0 | .join _ _ l r => sqs l + sqs r + (2 * l.cap)^2
 theorem hard_values :
@@ -64,9 +68,11 @@ theorem top_fail : ∀ i < 3, bound * errF (1/2^126) (tr (4+i)) ≤ 1/2^37 := by
   intro i hi
   interval_cases i
   exacts [Signer.err_fts4.trans (by norm_num), Signer.err_fts5.trans (by norm_num), Signer.err_fts6]
+/-- Fixed round costs, excluding the reread of the successful offer. -/
 def FS (u : Nat) := if u = 16 then 781497 else if u = 32 then 816707 else 821315
 def opC : Nat := 0
 def sibC (l : Nat) := L l * (w l - 1) - Match2769.cut l + Match2769.nCalls l
+/-- Outward binary powering with exactly the significant bits of n. -/
 def powUp (x : Nat) : Nat → Nat → Nat
   | 0, _ => 2^64
   | f+1, n =>
@@ -76,6 +82,8 @@ def powUp (x : Nat) : Nat → Nat → Nat
 def pw (x n : Nat) : ℚ := powUp x (n.log2+1) n / (2^64 : ℚ)
 def zpow (n : Nat) := pw 18446798701602677395 n
 def kpow (n : Nat) := pw 18447261662779191468 n
+/-- Root bounds before the residue correction, reserve for rare outcomes,
+and final direct factors, all scaled by 2^64. Index 7 prices keygen. -/
 def rootN (i : Nat) := [20946453533620180142, 21198316063518515445, 21001810539649967312, 19243700799126430083, 20270382649128134776, 20694430931004049900, 21717445756260777078, 27564778938841928609].getD i 0
 def reserveN (i : Nat) := [5009877957, 6992525364, 4225977864, 1, 1081840380, 2310983838, 5094331743, 1].getD i 0
 def directN (i : Nat) := [25178756343728349203, 24632069015028921304, 25100562284396867910, 19243700799421777076, 23553826764326794244, 24046563382493288398, 25235288550825727135, 27564778939264985205].getD i 0
@@ -94,6 +102,8 @@ theorem direct_ok : ∀ i < 7, i ≠ 3 →
 theorem top_ok : ∀ i ∈ [3,7], penalty * (rootN i / (2^64 : ℚ)) + 1/2^64 ≤ direct i ∧
     direct i ≤ (if i = 3 then zpow (X 3) else kpow XK) := by decide +kernel
 theorem key_room : kpow (keygen + 50) * direct 7 ≤ 2^16 := by decide +kernel
+/-- HT rows include a single accepted reread. The three F rows include it
+in FS+1 and charge another block on the failure path as in the cap. -/
 def newTree (l : Nat) := if l = 0 then 512 * 1101 + 154 else Match2769.tree l
 def newAcc : ℚ := ((2^201 * 1342575 * 271184 : Nat) : ℚ) / 2^256
 def rows : List Nat :=
@@ -112,6 +122,8 @@ def avg (g : Nat → ℚ) := (325*g 0 + 138*g 1 + 5*g 2)/468
 def success (g : ℚ) := stage 2 * stage 1 * stage 0 * g * zT 3
 def failure (f : ℚ) := failC 2 + stage 2 * (failC 1 + stage 1 * (failC 0 + stage 0 * f))
 def k (i : Nat) : ℚ := if i = 0 then 14376850584069635109613/10^18 else 19432015044006/10^18
+/-- Lower bounds on the charged affine expression for every owner count.
+Six more places keep the deduction at level 10 inside the rounded potential. -/
 def floorA : ℚ := 13804671266367422951984068412/10^24
 def floorB : ℚ := 18498184105446188115/10^24
 def floorAt (x : ℚ) := floorA + floorB*x

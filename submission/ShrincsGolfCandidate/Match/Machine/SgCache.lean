@@ -1,13 +1,8 @@
--- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
--- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter (PR 996 rank generator, level-l data).
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
--- Modified 2026-12-16 (Yukon, packed data): the unpacking stage adds 81,414 cycles to the signer's startup bound.
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
 set_option debug.skipKernelTC true
+/-! # Checkpoints preserved between the top tree and each signing attempt -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -28,6 +23,7 @@ theorem SparseCacheAt.frame {s t : MachineState} {t3 : Scheme.Top} (h : SparseCa
   obtain ⟨x, y, z⟩ := h.nodes lf hl c hc k hk
   refine ⟨(hm _ ?_).trans x, (hm _ ?_).trans y, (hm _ ?_).trans z⟩
   all_goals simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+/-- Signer's initial call with the top heap, no opening and tree index zero. -/
 def SparseTreeSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (m tab : Word), s.pc = SG_PC_ht_tree →
     MetaAt s m 3 → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
@@ -43,6 +39,8 @@ def SparseTreeSpec : Prop :=
       | none => t.getReg .x10 = 0#64
       | some p => t.getReg .x10 = 1#64 ∧ PairAt t ADDR_L3_HEAP (htShape 3) p ∧ SparseCacheAt t ⟨p, r.2⟩)
 namespace Retry
+/-- Each layer appends to its own array. Index zero is the oldest entry.
+The heap stride reserves one slot per layer even when only one layer wins. -/
 def base (i : Nat) : Nat := SFit.retry i
 def heap (l i : Nat) : Nat := base i + (if l = 0 then 0 else if l = 1 then 0x8000 else 0x18000)
 def recordAt (l i : Nat) : Nat := base i + 0x20000 + 256 * l
@@ -59,6 +57,7 @@ theorem record_room {i : Nat} (hi : i ≤ REJ_CAP) :
   have := words l hl
   omega
 theorem separate {i j : Nat} (h : i < j) : base (i + 1) ≤ base j := by unfold base SFit.retry; omega
+/-- Project the chronological log to one layer without changing lookup order. -/
 def wins (l : Nat) : List ((Nat × Nat) × Selected) → List (Nat × Selected)
   | [] => []
   | ((k, tree), w) :: xs => if l = k then (tree, w) :: wins l xs else wins l xs
@@ -86,6 +85,7 @@ def BadList (s : MachineState) (a : Nat) : List Nat → Prop
   | [] => True
   | x :: xs => x < 2 ^ 64 ∧ cell s (a + 8 * xs.length) = BitVec.ofNat 64 x ∧ BadList s a xs
 def bit (s : MachineState) (a i : Nat) : Bool := (cell s (a + 8 * (i / 64))).getLsbD (i % 64)
+/-- The upper bans bypass attempts. Lower lists are checked only after admission. -/
 structure PrefixAt (s : MachineState) (n : Nat) (c : PrefixCache) : Prop where
   count : n ≤ REJ_CAP + 1
   b3 : ∀ i < 512, bit s 0x10000 i = c.bad3.contains i
@@ -109,6 +109,7 @@ theorem PrefixAt.empty {s : MachineState} (h3 : ∀ i < 512, bit s 0x10000 i = f
     (hz : ∀ i < 5, cell s (0x18040 + 8 * i) = 0#64) : PrefixAt s 0 {} :=
   ⟨Nat.zero_le _, h3, h2, ⟨le_rfl, hz 3 (by decide), trivial⟩, ⟨le_rfl, hz 4 (by decide), trivial⟩,
     fun l hl => ⟨le_rfl, hz l (by omega), trivial⟩⟩
+/-- Scan exactly the initialized prefix, newest first. -/
 def scan (s : MachineState) (addr : Nat → Nat) (key : Word) : Nat → Option Nat
   | 0 => none
   | i + 1 => if cell s (addr i) = key then some i else scan s addr key i
@@ -179,8 +180,11 @@ theorem PrefixAt.failed {s : MachineState} {n : Nat} {c : PrefixCache} (hc : Pre
     Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
     bad_scan ht _ hc.b1.2.2, bad_scan hp _ hc.b0.2.2]
 end Retry
+/-- Allow the caller 1,000 cycles of the per-attempt glue. Charge the
+final pack only once, on a successful return. -/
 def attemptBlocks : Nat := 8129762
 def attemptOwn : Nat := 912895067
+/-- The packed schedule includes the HASH cycles inside each layer. -/
 theorem attempt_price :
     SFit.layer 2 + SFit.layer 1 + SFit.layer 0 + SFit.few +
       SG_OFFERS * (130 + 104) + 4 * 14 * 13000 + 3000000 = SG_TRY ∧
@@ -190,6 +194,8 @@ theorem attempt_price :
     rw [Nat.add_comm (mTop 2) (mTop 1), Nat.add_comm (mTop 1 + mTop 2) (mTop 0),
       ← Nat.add_assoc]
   · rfl
+/-- The signer keeps the three selected heaps, sparse slots and top tree
+across retries. Work memory may be recycled as soon as the attempt ends. -/
 def SparseHtSignSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest)
     (r : MRVal) (n : Nat) (cache : PrefixCache), s.pc = SG_PC_ht_sign →
@@ -222,6 +228,7 @@ open Retry (cell PrefixAt)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 variable {im : Image} {pc : Word} {s t : MachineState} {a b n : Nat}
+/-- The same loop moves the T3 heap down and the retry heaps up. -/
 def moveCode : List (BitVec 32) :=
   [0x00053283#32,0x0055b023#32,0x00850513#32,0x00858593#32,0xfec518e3#32]
 shrincs_block moveBlock := symRun {} moveCode 0x1000#64 5
@@ -365,6 +372,8 @@ theorem pair {q : VT × VT} (hl : l < 4) (cp : Copied s t a b (words l))
       first
       | exact relocate cp q.1 tl 2 (htHeight l-1) (by omega) f.1 (by omega) left
       | exact relocate cp q.2 tr 3 (htHeight l-1) (by omega) f.2 (by omega) right
+/-- Each retry index has independent space for all three full binary
+heaps, even at depth ten. The remaining page holds keys and digits. -/
 theorem retry_room {i : Nat} (hi : i ≤ REJ_CAP) (hl : l < 3) :
     0xb80000 ≤ Retry.heap l i ∧ Retry.heap l i % 8 = 0 ∧
     Retry.heap l i + 8*words l ≤ (if l = 2 then Retry.recordAt 0 i else Retry.heap (l+1) i) ∧
@@ -461,6 +470,8 @@ theorem saved (hc : CodeAt im pc (args ++ (moveCode ++ (setup ++ Sr.Packed.clear
 open Starts (Parts)
 open Sr.UO.Retry (Lower.route)
 open ShrincsGolfCandidate.S2795.Machine.Specs
+/-- Leave the whole batch continuation at 0x39cc available to the shared
+selector. Only the return jump depends on the number of child words. -/
 def entry (children : List (BitVec 32)) : Word := Fold91.next 0x39cc children
 structure At (im : Image) (pc : Word) : Prop where
   enter : ∀ s : MachineState, s.pc = 0x3484 → Steps im s 1 1 (s.setPC pc)
@@ -483,9 +494,11 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13096+4*(children.length+tail.length) := by
+    p.image.byteSize = 13732+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
+/-- All subsequent writes in low scratch leave the key, message and
+read-only section intact. -/
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
     (mem : ∀ a : Word, a.toNat < 80 ∨ 0xfa0000 ≤ a.toNat → t.getMem a = s.getMem a) :
     p.Inputs t sk msg := by
@@ -581,16 +594,16 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
-theorem start_run (h : p.Fits) (hc : At p.image pc)
-    (hs2 : CodeAt p.image 0x5144#64 BootPack.s2SlotCode)
-    (hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode)) {sub : Submission}
+/-- On success no live state depends on the temporary T3 lists or the
+search heap. On failure the next instruction halts with exit code one. -/
+theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13586206 := by
-  refine (p.sparseTree_spec h hs2 hlz lay image children sk msg).then_steps_var ?_
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13741673 := by
+  refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
-  have bootCap : Starts.Parts.preCycles ≤ 13553391 := by decide
+  have bootCap : Starts.Parts.preCycles = 13708858 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 end ShrincsGolfCandidate.S2769.Machine.Survive.Release

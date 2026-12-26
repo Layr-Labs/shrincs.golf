@@ -1,8 +1,13 @@
 import ShrincsGolfCandidate.S2795.RedDetDef
 import ShrincsGolfCandidate.S2795.RedSignPlant
 set_option debug.skipKernelTC true
+/-!
+# One hash call: planted hash against detached answer (`RedDetCall.lean`)
+`open_ans`: an open call gets the answer of the planted hash. `closed_ans`: any other call gets the answer of the random oracle, or it is bad.
+-/
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
+/-- The signer asks for no counter after the one that it uses. -/
 theorem readsFrom_le {β : Type} {dec : BitVec 256 → Option β} {ok : β → Bool} {f : Nat → BitVec 256} {x : Nat × β} {fuel k n : Nat}
     (h : searchV dec ok f fuel 0 k = some x) (hr : ReadsFrom dec ok f n 0 k) : n ≤ x.1 := by
   obtain ⟨m, -, e, -, -, -, h4⟩ := searchV_some h

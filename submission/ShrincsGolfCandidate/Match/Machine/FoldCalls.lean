@@ -1,7 +1,9 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-16 by PiHiker. Use the same list of chain calls with or without recording.
 import ShrincsGolfCandidate.Match.Machine.FoldStart
 set_option debug.skipKernelTC true
+/-! # Two streams of calls serve all four layers
+The head block takes fifteen steps through the indirection at x8. The walk
+returns through x4. All chain-end stores and their proofs are unchanged.
+-/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -215,6 +217,7 @@ theorem leaf_run {co : List Nat} (sp : Space src dst) (hlo : lf < htN l)
     simp only [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range,hj,if_true,
       Option.map_some,Option.getD_some]
     exact p c (by omega) j hj
+/-! Ordinary walks use the same chain calls and roots as the recorded walks. -/
 variable {tab : Nat}
 def plainFee (l : Fin 4) (c : Nat) := (charge l c).add ⟨(which l c).extra,(which l c).extra,0,0⟩
 def plainPrice (l : Fin 4) (c : Nat) := (total l c).add ⟨extras l c,extras l c,0,0⟩
@@ -292,6 +295,8 @@ theorem ordinary_prefix (valid : Site tab l) (space : Space src dst) (hlo : lf <
       simMapBind (ordinary_piece valid space hlo hc sites (by rw [origin]) low ((ht.2.2.1 .x8 (by decide)).trans mode) last ht.1 ht.2.1) (fun w => Function.update v c w))).conseq le_rfl ?_
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
+/-- Entire generation body, from the first start load through the last
+root store. Only the two scratch regions and the 72-byte output may change. -/
 theorem ordinary_leaf (valid : Site tab l) {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (sites : Sites image) (origin : base = core l) (low : l.val < 3) (mode : s.getReg .x8 = ordinary l)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)

@@ -2,6 +2,11 @@ import ShrincsGolfCandidate.S2795.CenSecond
 import ShrincsGolfCandidate.S2795.FireLoad
 import ShrincsGolfCandidate.S2795.CrossCount
 set_option debug.skipKernelTC true
+/-!
+# `CrossFact` (`CrossFact.lean`)
+Coverage that is not direct enters the second moment at one position times at most twice the true coverage. That is small unless some round has four
+full groups, and then `f4_le` pays.
+-/
 namespace ShrincsGolfCandidate.S2795.Cross
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -42,8 +47,10 @@ theorem cross_pt {k : Nat} (hk : k < 3) (l : List Choice) :
     exact mul_le_mul_of_nonneg_left (by linarith) h2
   · exact add_nonneg (mul_nonneg h2 (mul_nonneg zero_le_two h0)) (mul_nonneg zero_le_one (sq_nonneg _))
   · exact add_nonneg (mul_nonneg h2 (mul_nonneg zero_le_two h0)) (mul_nonneg le_rfl (sq_nonneg _))
+/-- Mean per load. -/
 def xB (k q : Nat) : ℚ := Fire.gB k q * (2 * cT q) + Fire.f4b q * ((q : ℚ) / 512) ^ 2
 def xK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + Fire.wF k (i + 1) * xB k (i + 1)) 0
+/-- **The sum**: 2^-170.63. -/
 theorem x_num : (Sheet.s3 fun k => Sheet.sh 2 k * (Sheet.slot k / Sheet.Y 2 * xK k)) ≤ 42 / 2 ^ 176 := by decide +kernel
 theorem cross_mean (hT : TableFacts) {k q : Nat} (hk : k < 3) (hq : q ≤ 128) : umean (Fin q → Choice) (fun H => cross k (List.ofFn H)) ≤ xB k q := by
   classical
@@ -75,5 +82,6 @@ theorem crossSum_le (hT : TableFacts) {S : Finset HTPos} {P : Prm Salt GoodDiges
   · unfold xK; rw [Fire.foldl_sum]
     exact Fire.ev_loadF hP hS p (cross p.sh) (cross_nonneg _) (cross_nil _) (fun l hl => by unfold cross; rw [if_neg (by omega)]) _
       fun i hi => cross_mean hT (sh_lt p) (by omega)
+/-- **`CrossFact`.** -/
 theorem CrossFact_proof (hT : TableFacts) : CrossFact := fun _ _ hP hw => qle (by norm_num) (crossSum_le hT hP hw)
 end ShrincsGolfCandidate.S2795.Cross

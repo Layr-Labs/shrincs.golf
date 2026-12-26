@@ -2,21 +2,27 @@ import ShrincsGolfCandidate.Match.Unsent60RootChecks
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
 set_option debug.skipKernelTC true
+/-! Upper bounds for 32 residues. Keep the 20-bit table consumed by
+the price checks. The first 33 rows use exact small products. Four
+cyclic grids cover lengths 33 through 144, with all 160 thresholds. -/
 namespace ShrincsGolfCandidate.Match.Pair
 open Finset BigOperators
 set_option Elab.async false
 namespace Split5
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
+/-- Above the cutoff the monomial vanishes since p divides q. -/
 def seed (N K q p Y u : ℕ) : ℕ :=
   bld (Y ^ (2 * N)) (fun n => bld Y (fun j =>
     bif Nat.blt (n * j) K then q ^ (n * j) % p ^ K * inv N K p u n * inv N K p u j % p ^ K
     else 0) 7 N 0) 7 N 0
+/-- Undo the factorial scaling on the diagonal before comparing residues. -/
 def agree (K p Y : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | t, r :: l =>
     Nat.beq (((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial *
       (t / 2).factorial) % p ^ K) (r % p ^ K) && agree K p Y d (t + 1) l
+/-- Read the last square directly, without repacking the other coefficients. -/
 def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
   let Y := 2 ^ s
   let z0 := seed N K q p Y u
@@ -32,6 +38,7 @@ def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
    from the modulus B^K. The square and digit reductions are unchanged. -/
 section
 variable (N K B Y q : ℕ)
+/-- `Z` holds the law for `2 ^ b` residues. -/
 def State (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B ^ K) ∧
   (∀ n < N, ∀ j < N, (e n j * n.factorial * j.factorial : ZMod (B ^ K)) = zz q b n j) ∧
   Z = ∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
@@ -140,6 +147,7 @@ lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) 
     refine sum_congr rfl fun j hj => ?_
     rw [mem_range] at hj
     rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
+/-- Reading one entry. -/
 lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : State N K B Y q b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K = zz q b n j % B ^ K := by
@@ -152,6 +160,7 @@ lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
     dig_sum Y N (e n) (heY n) j hj]
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
+/-- The same, straight from the square. -/
 lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
     (h : State N K B Y q b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
@@ -176,6 +185,7 @@ lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7
 end
 section
 variable {N K q s p u : ℕ} {ws : List ℕ}
+/-- A successful residue check certifies the balanced diagonal modulo p^K. -/
 def Residue (K q p : ℕ) (ws : List ℕ) : Prop :=
   ∀ i (hi : i < ws.length), zz q 5 ((i + 1) / 2) (i / 2) ≡ ws[i] [MOD p ^ K]
 lemma agree_read {Y : ℕ} {d : List ℕ} :
@@ -215,6 +225,7 @@ lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
   rw [mul_pow]
   exact (Nat.modEq_and_modEq_iff_modEq_mul (hc.pow K K)).mp ⟨ha i hi, hb i hi⟩
 end
+/-- Compare the exact rounded CDF with a row of 21-bit digits. -/
 def rounded (q C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
   | k + 1, w, a, r =>
@@ -350,7 +361,11 @@ theorem pair_law5 {R : Type*} [Fintype R] [DecidableEq R] (hR : Fintype.card R =
     pT R ((t + 1) / 2) (t / 2) (T + 1) ≤ (ent tab5[t] T : ℝ) / 2 ^ 20 := by
   rw [pT_congr (S := Fin (2 ^ 5)) (by simpa using hR)]
   exact tab5_bound t ht T hT
+/-! CDF blocks for the two largest non-root signing moduli. Repeated
+squaring uses an addition chain for each actual bucket count. -/
 namespace Cyclic.Grid
+/-- Remove the uniform offset in the early squarings. The base is
+already sparse. Later products occupy most of the cyclic grid. -/
 def reduced (p : Grid) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>

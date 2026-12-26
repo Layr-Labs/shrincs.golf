@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.Match.BudHard
 set_option debug.skipKernelTC true
+/-! A retryable search stops on exhaustion or a twin. The log charges every
+call, including guard hits. Only a fresh physical address consumes a draw. -/
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind)
@@ -21,6 +23,7 @@ theorem fullU_calls (h : Hash) (c : Ctx) (A : Judge) (w : Nat → Nat)
 end Signer
 namespace Red.Memo
 abbrev Raw := BitVec 256
+/-- Some queries, e.g. folded leaves, can already have an answer in the plant. -/
 abbrev Fixed := Query → Option Raw
 structure Run (α : Type) where
   out : α
@@ -31,6 +34,8 @@ def insert (ks : List Query) (q : Query) : List Query :=
   if (fixed q).isSome || ks.contains q then ks else ks ++ [q]
 def answer (ks : List Query) (q : Query) : Raw :=
   (fixed q).getD (f (ks.idxOf q))
+/-- The order on keys is the order of first reads. An alias consumes
+another tick but references the original index. -/
 noncomputable def run : OracleComp HashSpec α → List Query → Run α :=
   OracleComp.construct (fun a ks => ⟨a, ks, []⟩) fun q _ next ks =>
     let r := next (answer fixed f ks q) (insert fixed ks q)
@@ -75,6 +80,7 @@ theorem length (p : OracleComp HashSpec α) (ks : List Query) :
     have := ih (answer fixed f ks q) (insert fixed ks q)
     have h : (insert fixed ks q).length ≤ ks.length + 1 := by unfold insert; split <;> simp
     omega
+/-- No key used for the stream is also assigned a fixed answer. -/
 theorem fresh (p : OracleComp HashSpec α) (ks : List Query) (h : ∀ q ∈ ks, fixed q = none) :
     ∀ q ∈ (run fixed f p ks).keys, fixed q = none := by
   induction p using OracleComp.inductionOn generalizing ks with
@@ -91,6 +97,7 @@ theorem fresh (p : OracleComp HashSpec α) (ks : List Query) (h : ∀ q ∈ ks, 
       rcases List.mem_append.mp ha with hk | hl
       · exact h a hk
       · rw [List.mem_singleton.mp hl, e]
+/-- Address number n is chosen before looking at answer number n. -/
 theorem dep (p : OracleComp HashSpec α) (ks : List Query) {g : Nat → Raw}
     {n : Nat} (h : ∀ i < n, f i = g i) :
     (run fixed f p ks).keys[n]? = (run fixed g p ks).keys[n]? := by
@@ -120,6 +127,7 @@ theorem dep (p : OracleComp HashSpec α) (ks : List Query) {g : Nat → Raw}
             omega
       rw [eq]
       exact ih _ _
+/-- A read's stream index remains the same in the final log. -/
 theorem first_read (p : OracleComp HashSpec α) (ks : List Query) (q : Query)
     (e : fixed q = none) :
     (run fixed f p (insert fixed ks q)).keys[ks.idxOf q]? = some q := by
@@ -131,6 +139,8 @@ theorem first_read (p : OracleComp HashSpec α) (ks : List Query) (q : Query)
   · rw [show insert fixed ks q = ks ++ [q] by simp [insert, e, hq],
       List.idxOf_eq_length hq, List.append_assoc, List.getElem?_append_right le_rfl]
     simp
+/-- Agreement at the physical keys replays the *entire* computation,
+including the result of a failed search and all repeated calls. -/
 theorem replay (p : OracleComp HashSpec α) (ks : List Query) (h : Hash)
     (hf : ∀ q ∈ (run fixed f p ks).tape, ∀ a, fixed q = some a → h q = a)
     (hk : ∀ i q, (run fixed f p ks).keys[i]? = some q → h q = f i) :
@@ -152,6 +162,8 @@ theorem replay (p : OracleComp HashSpec α) (ks : List Query) (h : Hash)
     have aq : asked h (hQuery q >>= g) = q :: asked h (g (h q)) := asked_bind h (hQuery q) g
     erw [ev, aq, eq, z.1, z.2]
     exact ⟨rfl, rfl⟩
+/-- A witness oracle for an arbitrary stream. This also lets us apply
+worst-case bounds stated for a single deterministic hash. -/
 def oracle (ks : List Query) : Hash := fun q => answer fixed f ks q
 theorem realizes (p : OracleComp HashSpec α) :
     let r := run fixed f p []

@@ -8,12 +8,15 @@ set_option exponentiation.threshold 1000000
 namespace Pair54.Split
 open P512G
 open Lean in
+/-- Share repeated sublists and numerals. Proof-only tables need no executable copy. -/
 def proofTable {α : Type} [r : Rl α] (n : Name) (a : α) : Elab.Command.CommandElabM Unit := do
   let n := (← getCurrNamespace) ++ n
   Elab.Command.liftCoreM do
     addDecl (.defnDecl {
       name := n, levelParams := [], type := r.ty, value := ShareCommon.shareCommon' (r.ex a),
       hints := .regular 1, safety := .safe })
+/-- The projections have at most eight coefficients at spacing 640. After each
+split, the low and high halves of every block occupy separate slots. -/
 def spread (w k x : Nat) : Nat :=
   let slots := (2^5120 - 1) / (2^(640*k) - 1)
   Nat.land (x * (2^((640-w)*k) + 1)) ((2^(w*k)-1)*slots)
@@ -22,6 +25,8 @@ def pushProjection (w x : Nat) (tail : List Nat) : List Nat :=
   let v := if w > 44 then spread w 2 v else v
   spread w 1 v :: tail
 open Lean in
+/-- Encode the coefficients at a width determined by degree. The eight-row
+checks below still compare against the original projection in the kernel. -/
 def projectionTable (key : Name) (grid : List (List (List Nat))) :
     Elab.Command.CommandElabM Unit := do
   let name := (← getCurrNamespace) ++ key
@@ -87,6 +92,7 @@ theorem grid1 : grT ranks1 [5,6,7,5] 1 = g1 := e3_eq _ _ (by decide +kernel)
 end Pair54.Split
 namespace Pair54.Local11.Fan
 open P512G
+/-! ### Fast computable generators for `run_cmd` table construction -/
 structure V8C where
   v0 : ℕ
   v1 : ℕ

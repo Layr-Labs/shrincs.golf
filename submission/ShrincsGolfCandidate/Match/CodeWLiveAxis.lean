@@ -1,5 +1,8 @@
 import ShrincsGolfCandidate.Match.CodeWLiveHalf
 set_option debug.skipKernelTC true
+/-! A middle visitor in the current group has only two destinations.
+Use 24 scores per child count and exact 96-bit weights until the last
+division by the size of the sample space and the target rank factors. -/
 namespace Pair54.Row.Live.Axis
 open ShrincsGolfCandidate.CodeW Mean Finset Function
 noncomputable section
@@ -94,6 +97,9 @@ theorem portion_eq (h : Middle r) (κ : State (a+b)) (e : population κ = point 
       exact ⟨i,owner κ e i,congrArg Fin.val hi⟩
 end
 end Pair54.Row.Live.Axis
+/-! Specialize the threshold sum from CodeWTB to the fifth-power
+score and the zero-mass convention for moment zero. The same 800
+grid points serve every visitor population and all three routes. -/
 namespace Pair54.Row.Live.Axis
 noncomputable section
 set_option Elab.async false
@@ -170,6 +176,7 @@ theorem zp_eq (m B Y : ℕ) {q a b i : ℕ} (ha : a < 8) (hb : b ≤ q) :
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+/-- The program computes the sum over all outcomes. -/
 theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.card Z = s) (hM : M.card < 8) (hq : s ≤ q) :
     zN m B Y q M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, entry m B (Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)) *
       Y ^ (univ.filter fun i => r i = l).card := by
@@ -237,6 +244,8 @@ theorem slabs {k a : ℕ} (hk : k ≤ 2) (ha : 0 < a) (hu : a ≤ 7) : slab k a 
   exact List.all_eq_true.mp last _ (by simp; omega)
 end
 end Pair54.Row.Live.Axis
+/-! Read the middle transitions and discharge the terminal and middle
+arguments together. The word of a foreign visitor is averaged away. -/
 namespace Pair54.Row.Live.Axis
 open ShrincsGolfCandidate.CodeW Mean Finset Function
 open P512S (Leaf)
@@ -367,6 +376,9 @@ theorem suffix_ok (U : ℕ) (s : Bool) (hk : k ≤ 2)
   middle_chain (law U s hk) (End.terminal_ok U s hk) lq hq t ht rs order p hp hj
 end
 end Pair54.Row.Live.Axis
+/-! The second head first averages the low visitors, then the
+remaining ones. Positive owner count keeps the last extra group
+visitor in column seven or earlier, even on a discarded row. -/
 namespace Pair54.Row.Live.Radix
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -463,6 +475,8 @@ theorem head_zero (U : ℕ) (s : Bool) (hk : k ≤ 2)
 def afterOne (q k j h o : ℕ) (i : Cell) :=
   if j < i.2 ∨ i.1.1 = 0 then 0 else
     restAt 7 (mid q k 12) i.1.1 (j-i.2) h o i.1.2
+/-- Only the round-one coefficients still occur in this expression.
+The continuation uses the verified packed middle and terminal rows. -/
 theorem head_one (U : ℕ) (s : Bool) (hk : k ≤ 2)
     (lq : 2 ≤ q) (hq : q ≤ 28) (rs : Fin 13 → Fin 15)
     (order : ∀ i, (rs i).val + 12 = 14 + i.val) (κ : State q)

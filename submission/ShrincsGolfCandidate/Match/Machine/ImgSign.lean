@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -265,9 +264,6 @@ def CODE_SG_sm : List (BitVec 32) := [
   0x001a0a13#32, 0xed5a68e3#32, 0x00013c03#32, 0x04813c83#32, 0x05013d03#32, 0x05813d83#32, 0x06010113#32, 0x00000a13#32, 0x6f80006f#32, 0x018b82b3#32,
   0x00243313#32, 0x00030463#32, 0xf64fe06f#32, 0x00829293#32, 0x0064d313#32, 0x00531313#32, 0x006282b3#32, 0x000b0337#32, 0x006282b3#32, 0x0002b503#32,
   0x0082b583#32, 0x0102b603#32, 0xf80fe06f#32] ++ CODE_SG_strip
-/-- Pack four 105-bit tails starting with the high salt nibble. Shift by x9
-(4 to 7), taking the low bits from the previous high word in x21. Each
-14-byte store overlaps the preceding one by a byte. -/
 def CODE_salt_tail : List (BitVec 32) := [
   0x000a3283#32, 0x008a3303#32, 0x009295b3#32, 0x028ada93#32, 0x0155e5b3#32, 0x01731313#32, 0x01735313#32, 0x00931333#32, 0x409003b3#32, 0x0072d2b3#32,
   0x00536ab3#32, 0xfff40513#32, 0xd11ff06f#32]

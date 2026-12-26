@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Carry the clipped 2,753-byte signer offer and its table witnesses.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
 set_option debug.skipKernelTC true

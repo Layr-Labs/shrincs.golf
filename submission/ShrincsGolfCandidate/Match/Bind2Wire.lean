@@ -1,10 +1,19 @@
 import ShrincsGolfCandidate.Match.Bind2Codec
 set_option debug.skipKernelTC true
+/-!
+# Equal path nodes give equal sent bits (`Bind2Wire.lean`)
+`wire_back`: if every path node that the verifier makes (`sibAt`) is the node `S j`, the top digits are in range and the unused stream bits are 0
+(`padOK`), then the sent top digits and the whole stream are those that the signer writes for the nodes `S j` (`streamOf`). It holds for any numbers
+of matched bits and any offsets, so for all routes. `slotOff_end`: every route
+uses the whole stream.
+-/
 namespace ShrincsGolfCandidate.S2769.Bind2
 open ShrincsGolf ShrincsGolfCandidate.S2769
+/-- Offset after `j` pieces of the widths `w`. -/
 def offW (w : Nat → Nat) : Nat → Nat
   | 0 => 0
   | j + 1 => offW w j + w j
+/-- A number below `2 ^ offW w n` is the sum of its pieces. -/
 theorem pieces (w : Nat → Nat) (x : Nat) : ∀ n, x % 2 ^ offW w n = ((List.range n).map fun j => x / 2 ^ offW w j % 2 ^ w j * 2 ^ offW w j).sum
   | 0 => by simp [offW, Nat.mod_one]
   | n + 1 => by
@@ -20,6 +29,8 @@ theorem slotOff_eq (p : HTPos) : ∀ j ≤ N_MERKLE, slotOff p j = offW (fun j =
     rw [offW, ← slotOff_eq p j (by omega), slotOff, List.take_succ_eq_append_getElem hj, List.map_append, List.sum_append, List.map_singleton,
       List.sum_singleton, List.getD_eq_getElem _ _ hj]
     rfl
+/-- The suffix digit and the low word are the quotient by the entire
+modulus. Its residue is supplied by the other child. -/
 theorem node_parts {hi x w c m R : Nat} {y : Node} (hm : 0 < m)
     (hR : m * (R * 2 ^ w) = MERKLE_RADIX) (hh : hi < R) (hx : x < 2 ^ w) (hc : c < m)
     (e : BitVec.ofNat 129 ((hi * 2 ^ w + x) * m + c) = y) :
@@ -67,6 +78,7 @@ theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 120 := by
     · unfold ftsBits; split_ifs; exacts [by decide, mBit_le _ _]
     · unfold layBits; split <;> first | exact Nat.zero_le _ | exact mBit_le _ _
   · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
+/-- **Equal path nodes, equal sent bits.** `cur` is the node next to path node `j`. -/
 theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node}
     (hh : ∀ j, sg.hi j < pathRad.getD j.val 0) (hp : padOK p sg = true)
     (hs : ∀ j < N_MERKLE, ∃ cur, sibAt p sg j cur = L.getD j 0) :
@@ -97,12 +109,14 @@ theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node}
       rw [← slotOff_eq p j hj.le, ← (key j hj).2, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
       rfl
     rw [streamOf, ← h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt sg.stream.isLt]
+/-- Every route uses all the stream bits. -/
 theorem slotOff_end (p : HTPos) : slotOff p N_MERKLE = STREAM_BITS :=
   (stream_route p).2
 private theorem red_lt {H lo hi e : Nat} (hl : lo < 2 ^ e) (hh : hi < H) : lo + hi * 2 ^ e < H * 2 ^ e :=
   calc _ < 2 ^ e + hi * 2 ^ e := Nat.add_lt_add_right hl _
     _ = (hi + 1) * 2 ^ e := by ring
     _ ≤ _ := Nat.mul_le_mul_right _ hh
+/-- A number written in pieces of `w j` bits: its size, and each piece. -/
 theorem sum_lt {w x : Nat → Nat} (hx : ∀ j, x j < 2 ^ w j) : ∀ n, ((List.range n).map fun j => x j * 2 ^ offW w j).sum < 2 ^ offW w n
   | 0 => by simp [offW]
   | n + 1 => by
@@ -134,6 +148,7 @@ theorem stream_toNat (p : HTPos) (L : List Node) : (streamOf p L).toNat = ((List
   rw [show offW (slotWidth p) N_MERKLE = slotOff p N_MERKLE from (slotOff_eq p _ le_rfl).symm] at hlt
   have hs : (streamOf p L).toNat = _ := (BitVec.toNat_ofNat _ _).trans (by rw [e, Nat.mod_eq_of_lt (hlt.trans_le (Nat.pow_le_pow_right (by decide) hle))])
   exact ⟨hs, hs ▸ hlt⟩
+/-- A matching residue suffices to restore the complete path node on any route. -/
 theorem sibAt_fwd {p : HTPos} {sg : ParsedSig} {L : List Node}
     (h1 : sg.hi = fun j => highOf p L j.val) (h2 : sg.stream = streamOf p L)
     {j : Nat} (hj : j < N_MERKLE) (cur : Node)

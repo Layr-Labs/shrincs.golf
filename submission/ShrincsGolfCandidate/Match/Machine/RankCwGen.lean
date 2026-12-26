@@ -1,6 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): new `cw_install_split`: `cw_install` with the 13 entry words, the 71 loop words and the final word at three places, joined by two jumps (23,393 steps); its proof is that of `cw_install`.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
--- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the step-by-step proof of the rank generator (RankCwGen.lean of PR 996, unchanged; its fixed addresses 0xfffb20/0xffcf70 are also those of the PR 993 signer after the second unpack pass); adapted to the PR 993 layout.
 import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen
@@ -118,6 +115,7 @@ private theorem packWord_init {d0 d1 d2 rem2 : Nat}
   simp only [packWord, BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, W]
   have hlt : d0 + d1 * 2 ^ 8 + d2 * 2 ^ 16 + (rem2 - d2) * 2 ^ 24 < 2 ^ 32 := by omega
   rw [Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (by omega : _ < 2 ^ 64)]
+/-! ### Helper lemmas for `Emitted`, `RegsPreserved`, and `BitSt` monotonicity -/
 private def Emitted (s t : MachineState) (dst : Nat) (xs : List Cell) : Prop :=
   Stream t dst xs ∧ Frame dst (dst + 4 * xs.length) s t
 private theorem Emitted.nil (s : MachineState) (dst : Nat) : Emitted s s dst [] :=
@@ -271,6 +269,8 @@ private theorem fetch_at {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
     rw [List.drop_eq_getElem_cons (by rw [code_len]; omega)]; rfl
   rw [heq] at hsub
   exact (CodeAt.fetch_at hsub 0 _ rfl s (by simpa [BitVec.add_zero] using hpc))
+/-! ### Loop simulation lemmas -/
+/-- `emit_loop` (PC `67` -> `71`): writes `w` copies of `cell` (`w ≥ 1`) in `4 * w` steps. -/
 private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71)) :
     ∀ (w dst : Nat) (cell : Cell) (s : MachineState),
       1 ≤ w → w < 2 ^ 32 → dst % 4 = 0 → dst + 4 * w ≤ MEMORY_BYTES →
@@ -347,6 +347,7 @@ private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
       · have he := (he1.congr hu2_mem).append hte hd (by simp; omega)
         simpa [List.replicate_succ] using he
       · rw [htx9]; exact W_congr (by omega)
+/-- `d2_loop` (PC `58` -> `74`): executes `n ≥ 1` iterations from `d2` up to `d2 + n - 1`. -/
 private theorem d2_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -592,6 +593,7 @@ private theorem d2_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
       refine ⟨t, hstep1.trans ht, htp, he_all, ?_, htx11, htx12, htx13,
         rp_sub (rp_trans hu5_rps htrp) (by decide)⟩
       · rw [htx9, List.length_append, List.length_replicate]; exact W_congr (by omega)
+/-- `d1_loop` (PC `43` -> `76`): executes `n ≥ 1` iterations from `d1` up to `d1 + n - 1`. -/
 private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -902,6 +904,7 @@ private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         htx11, htx12, htx13,
         rp_sub (rp_trans hu4_rps htrp) (by decide)⟩
       · rw [htx9, List.length_append]; exact W_congr (by omega)
+/-- `d0_loop` (PC `38` -> `78`): executes `n ≥ 1` iterations from `d0` up to `d0 + n - 1`. -/
 private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -1096,6 +1099,7 @@ private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         change W (dst + 4 * r1.1.length + 4 * (runD0 td (d0 + 1) (n' + 1) r1.2.2).1.length) =
                W (dst + 4 * (r1.1.length + (runD0 td (d0 + 1) (n' + 1) r1.2.2).1.length))
         exact W_congr (by omega)
+/-- One table (PC `13` -> `82`). -/
 private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {ti dst : Nat} {bs : BitSt} {s : MachineState}
@@ -1510,6 +1514,7 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
     fun h => (htrp .x12 (by decide)).trans (hu4_x12 h),
     (htrp .x13 (by decide)).trans hu4_x13,
     (htrp .x31 (by decide)).trans hu4_x31⟩
+/-- Loop over the remaining `k = 6 - ti` tables (`1 ≤ k`, PC `13` -> `84`). -/
 private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES) :
     ∀ (k ti dst : Nat) (bs : BitSt) (s : MachineState),
@@ -1619,6 +1624,7 @@ private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
       change t.getReg .x9 = W (dst + 4 * rt.1.length + 4 * rest.1.length) at htx9
       refine ⟨t, hstep1.trans ht, htp, (he1.congr (mem_toState_nil rfl u1 p2)).append hte hd (by omega), ?_, htx11⟩
       · rw [htx9, List.length_append]; exact W_congr (by omega)
+/-! ### Top-level installation theorem -/
 theorem cw_install {im : Image} {pc : Word} {s : MachineState}
     (hc : CodeAt im pc code) (hp : s.pc = pc)
     (hm : DataAt (part 6) 0xfffb20 s)
@@ -1831,6 +1837,7 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
     change W (0xffcf80 + 4 * expectedCells.length) = W 0xfff7b0
     rw [hstats.1]
   exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
+/-- Relocatable 83-word core (`sl 2 83`) taking `x8 = W (src - 16)` where `part 6 ++ packet` sits at `src - 16`. -/
 def coreCode : List (BitVec 32) := sl 2 83
 theorem coreCode_len : coreCode.length = 83 := rfl
 theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}

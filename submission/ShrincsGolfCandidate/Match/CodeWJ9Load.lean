@@ -1,7 +1,8 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWJ9Rows
 import ShrincsGolfCandidate.Match.CodeWBill
 set_option debug.skipKernelTC true
+/-! Load estimates for the actual tape at each stride cap. Both the
+first and the diagonal second moment use the same conditional law. -/
 set_option Elab.async false
 set_option maxHeartbeats 1200000
 set_option exponentiation.threshold 100000
@@ -68,6 +69,7 @@ theorem endpoint_le (hc : d.Checked) {k y j : Nat} (hk : k < 3) (hy : y < 3) (hY
   push_cast
   calc (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * E) ≤ (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * (x / 2 ^ 160)) := by gcongr
     _ = _ := by rw [div_pow, mul_pow]; field_simp; norm_num
+/-- **Peak of the load**: in place of `ends'` of the 2,790 proof, which is false for the weak tier. -/
 theorem peak_at (hc : d.Checked) {k y j V : Nat} (hk : k < 3) (hy : y < 3) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) :
     ((Sheet.slot k : ℝ) / V) ^ j * Real.exp (-(((d.len - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / V))) ≤ (slk y : ℝ) *
       max (((Sheet.slot k : ℝ) / Sheet.Z) ^ j * Real.exp (-(((d.len - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / Sheet.Z))))
@@ -114,6 +116,7 @@ theorem peak_at (hc : d.Checked) {k y j V : Nat} (hk : k < 3) (hy : y < 3) (h1 :
       have e1 : (s : ℝ) / Y / (s / Z) = Z / Y := by field_simp
       rw [e1, ← mul_div_assoc]; exact b3
   · exact out (.inl (by rw [← mul_div_assoc, le_div_iff₀ hZ']; exact_mod_cast (Nat.mul_le_mul_right _ h).trans (Nat.div_mul_le_self _ _)))
+/-- Binomial mass against bounds `A`, `B` at the two ends. -/
 theorem load_at (hc : d.Checked) {k y j V : Nat} (hk : k < 3) (hy : y < 3) (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) {A B : ℝ}
     (p0 : (d.len : ℝ) ^ j / (j.factorial : ℝ) * (((Sheet.slot k : ℝ) / Sheet.Z) ^ j *
       Real.exp (-(((d.len - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / Sheet.Z)))) ≤ A)
@@ -180,6 +183,7 @@ theorem loads (hc : d.Checked) (hP : ReferenceKey S P) (hy : y < 3)
   refine Finset.sum_le_sum fun i hi => ?_
   rw [mL_ofQ _ _ h0, ← qmul (rate_nn _ _ _ _)]
   exact qmono (mul_le_mul_of_nonneg_left (hB i (Finset.mem_range.mp hi)) (rate_nn _ _ _ _))
+/-- Loads above 128. -/
 theorem ev_last (d : Input) (hP : ReferenceKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : HTPos) :
     expectedValue (tape P d.w.cap) (fun t => if 129 ≤ (chs p t).length then (1 : ℝ≥0∞) else 0) ≤ ofQ (d.tail y) := by
   have L := law hP ((Y_facts y hy).1.trans_le hS)
@@ -201,6 +205,7 @@ theorem ev_last (d : Input) (hP : ReferenceKey S P) (hy : y < 3) (hS : Sheet.Y y
         generalize 129 = e
         congr 1
         rw [div_pow, div_mul_div_comm]; push_cast; rw [mul_pow]
+/-- **First moment** over all positions. -/
 theorem ev_all (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List S2769.PairedVerify.Item → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P d.w.cap) (f p) ≤ ofQ (X p.sh)) :
     expectedValue (tape P d.w.cap) (fun t => ∑ p, rr S p * f p t) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * X k) := by
@@ -208,6 +213,7 @@ theorem ev_all (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos �
   refine (Finset.sum_le_sum fun p _ => mul_le_mul' le_rfl (h p)).trans ((sum_class hy hS fun k => ofQ (X k)).trans (le_of_eq ?_))
   rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (hX k (Finset.mem_range.mp hk))]
   exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
+/-- **Diagonal** of the second moment over all positions. -/
 theorem ev_diag (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List S2769.PairedVerify.Item → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P d.w.cap) (f p) ≤ ofQ (X p.sh)) :
     ∑ p, rr S p ^ 2 * expectedValue (tape P d.w.cap) (f p) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * (Sheet.slot k / Sheet.Y y * X k)) := by
@@ -314,6 +320,8 @@ theorem Local.ev_diag (h : Local K f B) (hc : d.Checked) (hP : ReferenceKey S P)
     loads hc hP hy hS p _ (h.nn _ (sh_lt p)) (h.nil _ (sh_lt p)) hK (h.cut _ (sh_lt p))
       _ (h.bound _ (sh_lt p))
 theorem acc_pos : 0 < Sheet.acc := by decide +kernel
+/-- For computations an upper table can be replaced by any certified
+majorant, without repeating the probabilistic argument. -/
 def MeanGrid (B : Rates) : Prop :=
   ∀ k < 3, ∀ q, 1 ≤ q → q ≤ 128 →
     CodeW.View.avgSig q (covDir (Sheet.own k)) ≤ B k q

@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.S2795.BudVSkip
 set_option debug.skipKernelTC true
+/-! The first cut digits have one fewer choice. Count the accepted ranks by
+transport to the three-tier fold, avoiding a second polynomial evaluation. -/
 namespace ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2795 (cntW unrankHalf)
 open ShrincsGolfCandidate.S2795.WotsCode (find find_succ find_bij HalfOK unrankHalf_bij)
@@ -233,6 +235,7 @@ theorem target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeHWotsTarg
 theorem target_ok {l t : Nat} (hl : l < 4) {u : BitVec 256} {v : List Nat} (h : decodeHWotsTarget l t u = some v) : WotsOK l v := by
   obtain ⟨h1, -, rfl⟩ := (target_iff l t u v).mp h
   exact unrankWots_ok hl (Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by simp [h0] at h1))
+/-- Answers that decode, for the signer's carry, to a word with property `p`. -/
 theorem card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : List Nat → Prop) [DecidablePred p]
     [DecidablePred fun u : BitVec 256 => ∃ v, decodeHWotsTarget l t u = some v ∧ p v] :
     (Finset.univ.filter fun u : BitVec 256 => ∃ v, decodeHWotsTarget l t u = some v ∧ p v).card =

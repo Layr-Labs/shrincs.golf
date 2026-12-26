@@ -295,7 +295,7 @@ theorem fillP_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : PSt → OracleCom
           refine (List.perm_append_comm_assoc _ _ _).trans (List.Perm.append_left _ ?_)
           rw [← List.append_assoc]
           have e4 : (s + 1 + 1) / 2 = (s + 1) / 2 + 1 := by omega
-          rw [e4, show (s + 1) / 2 = s / 2 from e2]
+          rw [e4, show (s + 1) / 2 = s / 2 from e2] 
           rw [e2] at p1
           exact p1.append_right _
         · rw [g2]

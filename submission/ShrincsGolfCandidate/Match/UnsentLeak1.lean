@@ -1,6 +1,8 @@
--- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 import ShrincsGolfCandidate.Match.Paired2753
 set_option debug.skipKernelTC true
+/-! The root answers form a list in discovery order. On good child lists
+a failed search either misses on this whole list or sees too many refusals.
+The statements concern physical hash keys, including when guards merge. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer
@@ -113,6 +115,8 @@ theorem full_lost (he : evalWithAnswerFn h (fullU c A (.join b N l r) k) = none)
 end
 open ShrincsGolfCandidate.S2795.BudF (pr_none_le pr_cons_le Good Skip)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
+/-- The count may include refusals after a winner, which only increases
+the upper bound. The keys, unlike the physical guard inputs, are distinct. -/
 theorem refused_count {α : Type} [Fintype α] [DecidableEq α] (B : Ans → Bool)
     (qs : List α) (hn : qs.Nodup) (j : Nat) :
     48 ^ j * pr (fun g : α → Ans => j ≤ (qs.map g).countP B) ≤

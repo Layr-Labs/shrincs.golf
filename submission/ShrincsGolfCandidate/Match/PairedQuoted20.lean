@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.PairedEntryPrice
 import ShrincsGolfCandidate.Match.PairedEntry21
 import ShrincsGolfCandidate.Match.PairedEntry22
 set_option debug.skipKernelTC true
--- based on entry 451bbe68 (PR 1071).
--- 2026-12-19, Kasimir. Check both coincident leaf charges at load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Invoice.Fast Plan
 set_option Elab.async false
@@ -15,7 +13,6 @@ set_option exponentiation.threshold 4096
 leafBook step206 leaf20 20
 theorem verified20 : Verified 20 step206 leaf20 :=
   Plan.leaf_verified (leafCuts%[5,7,9,10,11,12,13,17])
--- 2026-12-19, Kasimir. Check the five initial active-count sums at load 20.
 initialBook leaf20 first20 20
 private noncomputable def fees (q : ℕ) (M S : Sheet) (n : ℕ) :=
   let check := fun z => Nat.beq (Plan.read S z n) (Plan.replay q M z n)
@@ -27,11 +24,9 @@ private theorem fees_ok {q : ℕ} {M S : Sheet}
     (h : VerifiedOn (fees q M S) 0 (q+1)) : Signed q M S := h
 theorem signed20 : Signed 20 leaf20 first20 :=
   fees_ok (leafCuts%[14])
--- 2026-12-19, Kasimir. Check the two common rate tables at load 20.
 rateBook leaf20 single20 rates20 20
 theorem checked20 : Board.Valid 20 leaf20 rates20 Computed.batch20 :=
   leafCuts%[14]
--- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 20.
 momentBook rates20 diag20 20
 private theorem pairedAll {k : ℕ} {f g : ℕ → Bool}
     (a : Fixed.all k f = true) (b : Fixed.all k g = true) :
@@ -97,35 +92,27 @@ theorem splitRidge20 {q : ℕ} {B H : Sheet}
 end
 theorem confirmed20 : Ridge.Valid 20 rates20 diag20 :=
   splitRidge20 (leafCuts%[11]) (leafCuts%[11])
--- 2026-12-19, Kasimir. Check both coincident leaf charges at load 21.
 leafBook step216 leaf21 21
 theorem verified21 : Verified 21 step216 leaf21 :=
   Plan.leaf_verified (leafCuts%[4,6,8,9,10,11,12,13,17])
--- 2026-12-19, Kasimir. Check the five initial active-count sums at load 21.
 initialBook leaf21 first21 21
 theorem signed21 : Signed 21 leaf21 first21 :=
   fees_ok (leafCuts%[14])
--- 2026-12-19, Kasimir. Check the two common rate tables at load 21.
 rateBook leaf21 single21 rates21 21
 theorem checked21 : Board.Valid 21 leaf21 rates21 Computed.batch21 :=
   leafCuts%[14]
--- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 21.
 momentBook rates21 diag21 21
 theorem confirmed21 : Ridge.Valid 21 rates21 diag21 :=
   splitRidge20 (leafCuts%[11]) (leafCuts%[11])
--- 2026-12-19, Kasimir. Check both coincident leaf charges at load 22.
 leafBook step226 leaf22 22
 theorem verified22 : Verified 22 step226 leaf22 :=
   Plan.leaf_verified (leafCuts%[4,6,8,9,10,11,12,13,18])
--- 2026-12-19, Kasimir. Check the five initial active-count sums at load 22.
 initialBook leaf22 first22 22
 theorem signed22 : Signed 22 leaf22 first22 :=
   fees_ok (leafCuts%[7,12,16,19])
--- 2026-12-19, Kasimir. Check the two common rate tables at load 22.
 rateBook leaf22 single22 rates22 22
 theorem checked22 : Board.Valid 22 leaf22 rates22 Computed.batch22 :=
   leafCuts%[14]
--- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 22.
 momentBook rates22 diag22 22
 theorem confirmed22 : Ridge.Valid 22 rates22 diag22 :=
   splitRidge20 (leafCuts%[8,14]) (leafCuts%[8,14])

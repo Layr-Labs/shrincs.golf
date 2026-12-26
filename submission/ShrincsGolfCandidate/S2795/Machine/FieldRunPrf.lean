@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Machine.FieldRunDiv
 set_option debug.skipKernelTC true
+/-! # Lane F, part 3: the PRF calls of `coefs` -/
 namespace ShrincsGolfCandidate.S2795.Machine.FieldRun
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
@@ -7,6 +8,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
+/-! ### The answers as limbs -/
 theorem joinAns_lt : ∀ as : List (BitVec 256), joinAns as < 2 ^ (64 * (4 * as.length))
   | [] => by simp [joinAns]
   | a :: as => by
@@ -25,15 +27,18 @@ theorem joinAns_limb : ∀ (as : List (BitVec 256)) (j i : Nat), j < as.length �
     have ha := a.isLt
     rw [List.getD_cons_succ, ← joinAns_limb as j i (by simpa using hj) hi, joinAns, show 64 * (4 * (j + 1) + i) = 256 + 64 * (4 * j + i) by ring, pow_add,
       ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt ha, Nat.zero_add]
+/-! ### One call -/
 private def cfP1 : List (BitVec 32) := (CODE_coefs.drop 39).take 1
 private def cfP2 : List (BitVec 32) := (CODE_coefs.drop 41).take 5
 shrincs_block cfSymP1 := symRun {} cfP1 0x1000#64 30
 shrincs_block cfSymP2 := symRun {} cfP2 0x1000#64 30
 private theorem cfIndP1 : allPcIndep cfP1 = true := rfl
 private theorem cfIndP2 : allPcIndep cfP2 = true := rfl
+/-- The hash input block without its header word. -/
 def PrfBuf (s : MachineState) (seed : BitVec 128) (tree : Nat) : Prop :=
   s.getMem 0x1008#64 = BitVec.ofNat 64 tree ∧ s.getMem 0x1010#64 = seed.extractLsb' 0 64 ∧ s.getMem 0x1018#64 = seed.extractLsb' 64 64 ∧
     s.getMem 0x1020#64 = 0#64 ∧ s.getMem 0x1028#64 = 0#64 ∧ s.getMem 0x1030#64 = 0#64 ∧ s.getMem 0x1038#64 = 0#64
+/-- Registers that stay fixed in the loop. -/
 def PrfRegs (s : MachineState) : Prop := s.getReg .x5 = 0#64 ∧ s.getReg .x7 = 0x10000000#64 ∧ s.getReg .x10 = 0x1000#64 ∧ s.getReg .x11 = 64#64 ∧ s.getReg .x16 = 0x1000#64
 def prfClob : List Reg := [.x6, .x9, .x12, .x13]
 theorem hdr_succ (l g c : Nat) (hc : c < 31) : packHdr0 TAG_PRF 0 l g c 0 0 + 0x10000000#64 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 := by
@@ -136,6 +141,7 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (see
     rintro rfl
     exact absurd h1 (by decide)
   · simp [ExecCost.add, cfSymP1.res, cfSymP2.res]; omega
+/-! ### All calls -/
 theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed : BitVec 128) (l tree g : Nat) :
     ∀ r c, c + r < 5 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 39) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
       s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → s.getReg .x13 = BitVec.ofNat 64 r → PrfBuf s seed tree →

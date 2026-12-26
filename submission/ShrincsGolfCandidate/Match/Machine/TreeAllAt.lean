@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.Machine.SparseAt
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 set_option debug.skipKernelTC true
+/-! # The tree routines in the keygen image and in the sign image -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img

@@ -1,13 +1,16 @@
--- Modified 2026-12-18 by Kasimir. Use the paired gate and first-layer tree charge.
 import ShrincsGolfCandidate.Match.Next60Num
 import ShrincsGolfCandidate.S2795.BudVNum
 set_option debug.skipKernelTC true
+/-! The fourteen fixed charges. The root and list factors are applied
+separately. Row seven is a pure lookup in the top cache. -/
 namespace Next60.Bud
 open ShrincsGolf
 open ShrincsGolfCandidate.S2795.Budgets (zSign zSign_eq_ofReal one_le_zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_pow qE_mono qE_one)
 open Match2769 (signRate keyRate zKey)
 open Match2769.Offers (up)
+/-- Two directions of the same binary calculation. Lower powers certify
+the rates. Upper powers then bound every fixed charge. -/
 private def down (a b : Nat) := a*b/2^64
 private def powDown (x : Nat) : Nat → Nat → Nat
   | 0, _ => 2^64

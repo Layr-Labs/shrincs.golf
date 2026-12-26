@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedProposal
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Check second-column table entries
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false
@@ -22,7 +21,6 @@ theorem b32_221 : checkB 32 2 2 1 = true := by decide +kernel
 theorem b32_230 : checkB 32 2 3 0 = true := by decide +kernel
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. Check second-column table entries
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false
@@ -39,7 +37,6 @@ theorem b32_231 : checkB 32 2 3 1 = true := by decide +kernel
 theorem b32_240 : checkB 32 2 4 0 = true := by decide +kernel
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
--- 2026-12-18, Kasimir. The 22 admissible occupancy
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false

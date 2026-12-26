@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun
@@ -2159,9 +2157,6 @@ def transformCycles (l : Fin 4) (j : Nat) :=
   13 + Prep.budget l j 167 (size l) + ditCycles l
 abbrev transformRegs : List Reg := [.x3,.x4,.x5,.x6,.x9,.x10,.x11,.x12,.x13,.x14,.x15,
     .x16,.x17,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28,.x29,.x30,.x31]
-/-- One complete invocation of the shared transform. Coset zero consumes
-packed coefficients. Later calls use the saved limbs from the previous call.
-The output includes that same invariant for the next coset. -/
 theorem transform_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     {l : Fin 4} (a : CosetNTT.Clip.Coef l) (j : Fin (CosetNTT.cosets l))
     {s : MachineState} {ro : Nat} (pc : s.pc = entry)

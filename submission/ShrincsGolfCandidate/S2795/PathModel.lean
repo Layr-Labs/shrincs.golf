@@ -1,5 +1,9 @@
 import ShrincsGolfCandidate.S2795.PairStep
 set_option debug.skipKernelTC true
+/-!
+# One round with 16 leaves for any local rule (`PathModel.lean`)
+Signatures are drawn one at a time: `peel` turns the mean over a class of signatures into an iterated operator on the counts.
+-/
 namespace P512E
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -9,6 +13,7 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_restrict_finse
 open Finset Function
 section
 variable {I : Type} [Fintype I] [DecidableEq I] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
+/-- Draw coordinate `i` separately. -/
 theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A fun a => umean (I → A) fun r => f (update r i a) := by
   let e : A × (I → A) ≃ A × (I → A) :=
     { toFun := fun z => (z.2 i, update z.2 i z.1), invFun := fun z => (z.2 i, update z.2 i z.1)
@@ -18,6 +23,7 @@ theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A f
   rw [umean_prod, umean_prod] at h1
   simp only [e, Equiv.coe_fn_mk] at h1
   rw [h1, umean_const]
+/-- Draws of `S` in the set `P`. -/
 def hs (S : Finset I) (P : Finset A) (r : I → A) : ℕ := (S.filter fun i => r i ∈ P).card
 theorem hs_upd {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I → A) (a : A) : hs S P (update r i a) = hs S P r := by
   unfold hs; congr 1; exact filter_congr fun j hj => by rw [update_of_ne (ne_of_mem_of_not_mem hj hi)]
@@ -36,6 +42,7 @@ theorem hs_leaf {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (r : I → A)
   rw [← card_union_of_disjoint]
   · congr 1; ext i; simp only [mem_filter, mem_union]; tauto
   · rw [disjoint_left]; intro i; simp only [mem_filter]; rintro ⟨_, h1⟩ ⟨_, h2⟩; exact disjoint_left.mp h h1 h2
+/-- One more draw: weights `a`, `b`, `c` of the three outcomes. -/
 def TP {R : Type} [Semiring R] (a b c : R) (f : ℕ → ℕ → R) (j k : ℕ) : R := a * f (j + 1) k + b * f j (k + 1) + c * f j k
 theorem TP_shift {R : Type} [Semiring R] (a b c : R) (j0 k0 : ℕ) : ∀ (n : ℕ) (f : ℕ → ℕ → R) (j k : ℕ),
     ((TP a b c)^[n] fun j k => f (j0 + j) (k0 + k)) j k = ((TP a b c)^[n] f) (j0 + j) (k0 + k)
@@ -59,6 +66,7 @@ theorem TP_mono {a b c : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) : ∀
     refine TP_mono ha hb hc n B (fun j k hj => ?_) j k hj
     exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left (h _ _ (by omega)) ha) (mul_le_mul_of_nonneg_left (h _ _ (by omega)) hb))
       (mul_le_mul_of_nonneg_left (h _ _ (by omega)) hc)
+/-- **Peeling.** The draws of `S` count in `P` and in `Q`; `F r` does not look at them. -/
 theorem peel {P Q : Finset A} (hd : Disjoint P Q) (S : Finset I) : ∀ F : (I → A) → ℕ → ℕ → ℚ, (∀ r, ∀ i ∈ S, ∀ a, F (update r i a) = F r) →
     umean (I → A) (fun r => F r (hs S P r) (hs S Q r)) = umean (I → A) fun r =>
       ((TP ((P.card : ℚ) / Fintype.card A) (Q.card / Fintype.card A) (((Fintype.card A : ℚ) - P.card - Q.card) / Fintype.card A))^[S.card] (F r)) 0 0 := by
@@ -85,12 +93,15 @@ theorem peel {P Q : Finset A} (hd : Disjoint P Q) (S : Finset I) : ∀ F : (I �
     rw [ih (fun r => TP _ _ _ (F r)) fun r j hj a => by rw [hF r j (mem_insert_of_mem hj) a]]
     exact umean_congr fun r => by rw [iterate_succ_apply]
 end
+/-! ### The round -/
 abbrev L16 := Fin 16
+/-- The other leaves that give the same low bits next (`mo` is 8 or 4). -/
 def Ex (mo : ℕ) (l : L16) : Finset L16 := univ.filter fun x => x ≠ l ∧ x.val % mo = l.val % mo
 theorem not_Ex (mo : ℕ) (l : L16) : Disjoint {l} (Ex mo l) := by simp [Ex]
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- Score class `i` after a round with score `d`, from the classes of the later rounds. -/
 def cls {R : Type} [AddCommMonoid R] (J n d i : ℕ) (u : ℕ → R) : R := ∑ i' ∈ range n, if min (i' + d) J = i then u i' else 0
 theorem cls_mom {Θ : Type} [Fintype Θ] {J n : ℕ} (hn : n = J ∨ n = J + 1) (d : ℕ) {i : ℕ} (hi : i < n) (S : Θ → ℕ) {X : Θ → ℚ} (hX : ∀ θ, 0 ≤ X θ) :
     umean Θ (fun θ => if min (d + S θ) J = i then X θ else 0) ≤ cls J n d i fun i' => umean Θ fun θ => if min (S θ) J = i' then X θ else 0 := by
@@ -110,6 +121,8 @@ theorem cls_mom {Θ : Type} [Fintype Θ] {J n : ℕ} (hn : n = J ∨ n = J + 1) 
     exact (if_pos ⟨by omega, rfl⟩).symm
   · rw [if_neg hc]; exact sum_nonneg fun i' _ => by split_ifs; exacts [hX θ, le_rfl]
 set_option maxHeartbeats 400000 in
+/-- **One round with 16 leaves.** `G ⊆ L`: the target's group and low-bit class. The local rule (factor `f`, score `Y`) sees the leaves of the group
+and some `Λ`; `W x e d` bounds its law over `x` hits at the target leaf, `e` hits in `Ex` and score `d`. `U` bounds the later rounds by state and class. -/
 theorem round16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {G L : Finset I} (hGL : G ⊆ L) {s h o q : ℕ} (hG : G.card = s)
     (hL : (L \ G).card = h) (ho : (Lᶜ).card = o) (hq : s + h + o = q) {J n D : ℕ} (hn : n = J ∨ n = J + 1)
     (f : (G → L16) → Λ → ℚ) (hf : ∀ r z, 0 ≤ f r z) (Y : (G → L16) → Λ → ℕ) (S : (I → L16) → Θ → ℕ) (X : (I → L16) → Θ → ℚ) (hX : ∀ r θ, 0 ≤ X r θ)

@@ -1,12 +1,6 @@
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 (Yukon, link P7): packer emit64 helper moved into the dead hole at 0x2440 (continues the hole fills of links P1/P5); base Yukon link P6 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P6): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link P5 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.DpGroups
 set_option debug.skipKernelTC true
+/-! # The width 43 table, its two private rows, and the width 54 table -/
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -22,6 +16,7 @@ theorem tail_start : middle = chunks 43 9 9 2 := by
     rw [dpPack_length,widths_length]
     rfl
   rw [middle,d,chunks_pack,← l,List.drop_left]
+/-- Width 43 rows 0..10 after the seed: loop registers, ten looped rows, row 10. -/
 theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x51d8)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff4a40+8))
     (uc : CellRow u 43 11 0) (uz : Pad u) :
@@ -72,6 +67,7 @@ theorem middle_run (h : Schedule im) (hp : s.pc = 0x51fc)
   apply tm
   simp [scratch] at hx ⊢
   omega
+/-- Width 54 rows 0..10 after the seed: loop registers, nine looped rows, rows 9 and 10. -/
 theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x522c)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
     (uc : CellRow u 54 10 0) (uz : Pad u) :

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairTwo
 set_option debug.skipKernelTC true
+/-! The step D0: `d0_step` and `absorb`. -/
 namespace P512S
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
@@ -36,6 +37,7 @@ theorem cs3 {x y z x' y' z' n n' : ℚ} (h0 : 0 ≤ n) (h0' : 0 ≤ n') (h : 4 *
   refine le_of_sq_le_sq ?_ (mul_nonneg h0 h0')
   have := mul_le_mul h h' (by positivity) (by positivity)
   nlinarith [sq_nonneg (x * y' - y * x'), sq_nonneg (x * z' - z * x'), sq_nonneg (y * z' - z * y')]
+/-- **Step D0.** Two targets with different last leaves, one middle round. -/
 theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ κ' : ℚ} {W X NW NX : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (tW : TabOk q κ W) (tX : TabOk q κ' X)
     (nW : NextOk KD q κ W NW) (nX : NextOk KD q κ' X NX) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -141,6 +143,7 @@ theorem cs_list {α : Type*} (fs : List α) (s s' : α → ℚ) {x y g g' : ℚ}
   rw [mul_pow]
   refine mul_le_mul h h' (add_nonneg (sq_nonneg _) (List.sum_nonneg ?_)) (sq_nonneg _)
   simp only [List.mem_map]; rintro _ ⟨a, _, rfl⟩; positivity
+/-- **Absorbing the merge terms** into the second table. -/
 theorem absorb {q : ℕ} {K1 : ℕ → ℕ → ℕ → ℚ} {W X G : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (k0 : ∀ a b x, 0 ≤ K1 a b x)
     (X0 : ∀ a b h, a + b + h ≤ q → 0 ≤ X a b h) (G0 : ∀ a b h, a + b + h ≤ q → 0 ≤ G a b h)
     (S : Fam → Tab) (hS : ∀ f ∈ fs, ∀ a b h, a + b + h ≤ q → 0 ≤ S f a b h)

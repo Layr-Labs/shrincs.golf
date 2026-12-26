@@ -1,7 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-17. Adapt PiHiker's conversion layout from PR 1002 for the PR 1008 fold generator at 0x156c. Keep the NTT driver at 0x1604.
--- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 import ShrincsGolfCandidate.Match.Machine.ConvShare
 import ShrincsGolfCandidate.Match.Machine.NttDispatch
 import ShrincsGolfCandidate.Match.Machine.StrideRun
@@ -377,11 +373,8 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 abbrev coefConvertEntry (l : Fin 4) := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
-def signFoldGlue1Code : List (BitVec 32) := [
-  0x01000137#32, 0xa4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xf71ff0ef#32, 0x1b40606f#32]
-theorem signFoldGlue1Code_length : signFoldGlue1Code.length = 10 := rfl
 def conversionPost (body : List (BitVec 32)) :=
-  FoldGen.tabCode ++ (signFoldGlue1Code ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
+  FoldGen.tabCode ++ (List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
 def conversions (body : List (BitVec 32)) :=
   0x3e40006f#32 :: (TreeField.shortHead 0 ++ (TreeField.shortHead 1 ++ (TreeField.shortHead 2 ++ (TreeField.shortHead 3 ++ (TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ conversionPost body)))))))
 def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
@@ -392,7 +385,7 @@ theorem conversions_length : (conversions body).length = 249 + body.length := by
   have initLen : TreeField.shortInit.length = 6 := rfl
   have digitsLen : TreeField.conversionDigitCode.length = 51 := rfl
   simp only [conversions,conversionPost,List.length_cons,List.length_nil,List.length_append,
-    headLen,initLen,digitsLen,NttBoot.driver_length,FoldGen.tabCode_length,signFoldGlue1Code_length,List.length_replicate]
+    headLen,initLen,digitsLen,NttBoot.driver_length,FoldGen.tabCode_length,List.length_replicate]
   omega
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
@@ -422,12 +415,7 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_fold :
     CodeAt (convertImage body extra) 0x156c FoldGen.tabCode :=
-  ⟨by decide,by decide,by decide,⟨(signFoldGlue1Code ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)),rfl⟩⟩
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-theorem convert_foldGlue1 :
-    CodeAt (convertImage body extra) 0x15dc signFoldGlue1Code :=
-  ⟨by decide,by decide,by decide,⟨(NttBoot.driver 0xcf1ff06f#32 ++ body),rfl⟩⟩
+  ⟨by decide,by decide,by decide,⟨(List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_driver :

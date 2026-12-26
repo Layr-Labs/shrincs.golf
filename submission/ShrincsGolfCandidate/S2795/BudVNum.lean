@@ -6,10 +6,12 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 set_option debug.skipKernelTC true
+/-! # Signing moment: the numbers of `Sheet.lean` as bounds on powers of `zSign` (`BudVNum.lean`) -/
 set_option exponentiation.threshold 100000
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
 open ShrincsGolf ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Budgets
 open scoped ENNReal
+/-- A rational as an extended nonnegative real. -/
 noncomputable def qE (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 theorem qE_mono {a b : ℚ} (h : a ≤ b) : qE a ≤ qE b := ENNReal.ofReal_le_ofReal (by exact_mod_cast h)
 theorem qE_mul {a : ℚ} (ha : 0 ≤ a) (b : ℚ) : qE (a * b) = qE a * qE b := by
@@ -22,6 +24,7 @@ theorem qE_pow {a : ℚ} (ha : 0 ≤ a) (n : Nat) : qE (a ^ n) = qE a ^ n := by
 @[simp] theorem qE_nat (n : Nat) : qE n = n := by simp [qE]
 theorem qE_div (a : Nat) {b : Nat} (hb : 0 < b) : qE ((a : ℚ) / b) = (a : ℝ≥0∞) / b := by
   rw [qE, Rat.cast_div, ENNReal.ofReal_div_of_pos (by exact_mod_cast hb)]; simp
+/-! ### Powers of `zSign` -/
 theorem pow_grid (G n ip fa sn sd : Nat) (hG : 0 < G) (hsd : 0 < sd) (hexp : 16 * n * G ≤ (G * ip + fa) * BUDGET_SIGN)
     (hroot : 2 ^ fa * sd ^ G ≤ sn ^ G) : zSign ^ n ≤ ENNReal.ofReal (((sn : ℝ) / (sd : ℝ)) * 2 ^ ip) := by
   have hsdR : (0 : ℝ) < sd := by exact_mod_cast hsd
@@ -50,6 +53,7 @@ theorem pow_grid (G n ip fa sn sd : Nat) (hG : 0 < G) (hsd : 0 < sd) (hexp : 16 
     _ = (2 : ℝ) ^ ip * (2 : ℝ) ^ ((fa : ℝ) / G) := by rw [Real.rpow_add (by norm_num), Real.rpow_natCast]
     _ ≤ (2 : ℝ) ^ ip * ((sn : ℝ) / (sd : ℝ)) := mul_le_mul_of_nonneg_left hfrac (by positivity)
     _ = ((sn : ℝ) / (sd : ℝ)) * 2 ^ ip := mul_comm _ _
+/-- Row `i` of the sheet's table bounds the power it is made for. -/
 theorem row_le {i n : Nat} (hi : i < 15) (hn : (Sheet.ws.map (·.1)).getD i 0 = n) : zSign ^ n ≤ qE (Sheet.z i) := by
   have hl : i < Sheet.ws.length := hi
   have h := List.all_eq_true.mp Sheet.ws_ok (Sheet.ws.getD i (0, 0, 0, 0)) (by
@@ -86,6 +90,7 @@ theorem zSign_le : zSign ≤ qE Sheet.ZR := by
     exact_mod_cast Sheet.zr_ok
   push_cast at hz
   exact h4.trans hz
+/-! ### Counter search -/
 theorem one_sub_le {q : ℝ} (hq : 0 ≤ q) : 1 - q ≤ Real.exp (-(q + q ^ 2 / 2)) := by
   let f : ℝ → ℝ := fun x => (1 - x) * Real.exp (x + x ^ 2 / 2)
   have hderiv : ∀ x : ℝ, HasDerivAt f (-(x ^ 2) * Real.exp (x + x ^ 2 / 2)) x := by
@@ -123,6 +128,7 @@ theorem one_sub_pow_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {n K : Nat} (h 
   have h5 : Real.exp (-((K : ℝ) * Real.log 2)) = ((1 : ℝ) / 2) ^ K := by
     rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div, inv_pow]
   exact h2.trans (h3.le.trans (h4.trans h5.le))
+/-- Share of counter answers that the signer takes. -/
 def hit (l : Nat) : ℚ := (K_HIT_144 * N_SKIP l : Nat) / 2 ^ 144
 theorem hit_nn (l : Nat) : 0 ≤ hit l := by unfold hit; positivity
 theorem hit_le {l : Nat} (hl : l < 4) : hit l ≤ 1 := by
@@ -157,6 +163,7 @@ theorem miss_pow {l : Nat} (hl : l < 4) : qE (1 - hit l) ^ htMaxCtr l ≤ qE (1 
   have e2 : ((B : ℝ) / A + ((B : ℝ) / A) ^ 2 / 2) * htMaxCtr l = ((2 * B * A + B ^ 2) * htMaxCtr l) / (2 * A ^ 2) := by field_simp
   rw [e2, le_div_iff₀ (by positivity)]
   nlinarith
+/-- Compressions of a sibling leaf with its group; of the rest of the tree, or of the opening in layer 3. -/
 def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 6 + 5
 def restC (l : Nat) : Nat := if l = 3 then 540 else Sheet.tree l - sibC l
 theorem sib_nn : ∀ l < 4, 0 ≤ Sheet.sib l ∧ 0 ≤ Sheet.zT l ∧ 0 ≤ Sheet.zC l ∧ 0 ≤ Sheet.Sr l ∧ 0 ≤ Sheet.f l := by decide +kernel
@@ -178,6 +185,7 @@ theorem ctr_le {l : Nat} (hl : l < 4) : zSign ^ htMaxCtr l ≤ qE (Sheet.zC l) :
   · exact row_le (i := 9) (by decide) (by decide +kernel)
   · exact row_le (i := 10) (by decide) (by decide +kernel)
   · exact row_le (i := 11) (by decide) (by decide +kernel)
+/-- Skipped words per decoded word, at most. -/
 def skq (l : Nat) : ℚ := Sheet.q l / 10 ^ 7
 theorem skq_nn (l : Nat) : 0 ≤ skq l := by unfold skq; positivity
 theorem fail_le {l : Nat} (hl : l < 4) :
@@ -186,6 +194,8 @@ theorem fail_le {l : Nat} (hl : l < 4) :
   have e : Sheet.f l = Sheet.sib l * Sheet.zC l * (1 / 2 ^ htB l + skq l ^ (SKIP_K + 1)) := rfl
   rw [e, qE_mul (mul_nonneg h1 h3), qE_mul h1, qE_add (by positivity) (pow_nonneg (skq_nn l) _), qE_pow (skq_nn l), mul_pow, ← mul_add, ← mul_assoc]
   exact mul_le_mul' (mul_le_mul' (sib_le hl) (ctr_le hl)) (add_le_add (miss_pow hl) le_rfl)
+/-! ### One attempt -/
+/-- Bound for layer `l` followed by `next` after success and `X` after failure. Layers below `L0` may meet old answers. -/
 def hbRec (L0 l : Nat) (next X : ℚ) : ℚ :=
   if L0 ≤ l then Sheet.Sr l * Sheet.zT l * next + Sheet.f l * X else Sheet.zC l * (Sheet.zT l * next + Sheet.sib l * X)
 def hb4 (L0 : Nat) (X : ℚ) : ℚ := hbRec L0 0 (hbRec L0 1 (hbRec L0 2 (hbRec L0 3 1 X) X) X) X
@@ -209,6 +219,7 @@ theorem hb4_2 {X : ℚ} (hX : 0 ≤ X) : hb4 2 X ≤ Sheet.a2 + Sheet.b2 * X := 
     ring
   rw [e]
   exact add_le_add Sheet.affine.2.2.1 (mul_le_mul_of_nonneg_right Sheet.affine.2.2.2.1 hX)
+/-- Few-time part of a position with `s` shallow leaves. -/
 theorem fts_le {s : Nat} (hs : s < 3) : zSign ^ Sheet.FS (2 ^ (4 + s)) ≤ qE (Sheet.z (1 + s)) := by
   refine (pow_le_pow_right₀ one_le_zSign (Nat.le_succ _)).trans ?_
   interval_cases s

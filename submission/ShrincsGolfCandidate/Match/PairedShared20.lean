@@ -5,7 +5,6 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
--- 2026-12-19, Kasimir. Second distinct-root contribution for load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 commonBook step206 reserve20 20
 theorem tableCheck20 : Y.Plan.Witness 20 Invoice.Fast.step206 reserve20 := by
@@ -28,7 +27,6 @@ theorem y20u64 (T : Computed.Book) : group 64 20 2
   refine Y.Plan.fast_price (U:=64) tableCheck20 (.inr (.inr rfl)) (by decide) Rated.leaf20 T _ ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Second distinct-root contribution for load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 commonBook step216 reserve21 21
 theorem tableCheck21 : Y.Plan.Witness 21 Invoice.Fast.step216 reserve21 := by
@@ -51,7 +49,6 @@ theorem y21u64 (T : Computed.Book) : group 64 21 2
   refine Y.Plan.fast_price (U:=64) tableCheck21 (.inr (.inr rfl)) (by decide) Rated.leaf21 T _ ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Second distinct-root contribution for load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 commonBook step226 reserve22 22
 theorem tableCheck22 : Y.Plan.Witness 22 Invoice.Fast.step226 reserve22 := by

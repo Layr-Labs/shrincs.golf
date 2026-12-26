@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.RedPlantSite1
 import ShrincsGolfCandidate.Match.UnsentFail
 import ShrincsGolfCandidate.S2795.Tail
 set_option debug.skipKernelTC true
+/-! # Sequences of failed leaves (`UnsentCapPat.lean`): the proofs of `RedBudFPat.lean` with the failure chances of `UnsentFail.lean` -/
 namespace ShrincsGolfCandidate.S2769.CapU
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -14,11 +15,14 @@ open ShrincsGolfCandidate.CodeW (card_choice)
 open ShrincsGolfCandidate.S2795.BudF (Good Skip good_not_skip Miss pr pr_miss_le pr_bits pr_add_not pr_le_one pr_mono pr_and_le pr_or_le ov ov_neg ov_pos pr_equiv pr_exists_le pr_false
   pr_le_ov pr_none_le EB pr_EB_le exists_draw fibre_mono fuel_aux total_num)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
+/-! The two cutoff bounds from CodeWCovTail only require NumSheet and
+the position codec. Keep them independent of the window certificates. -/
 namespace RowTail
 export ShrincsGolfCandidate.S2795.Tail (tail_with_cap tail_stirling_ratio tail_num one_add_pow_le_two sum_snd prob_le card_le sum_snd2 fibre_le exists_layer)
 export Match2769 (nLeaf bw)
 noncomputable def pR (l : Nat) : ℝ := ((2 : ℝ) ^ Match2769.B l)⁻¹ + ((Match2769.q l : ℝ) / 10 ^ 7) ^ 14
 theorem pR_nonneg (l : Nat) : 0 ≤ pR l := by unfold pR; positivity
+/-- One layer below the top: `n` leaves, limit `k`. -/
 theorem layer {l n k E : Nat} (hk : k ≤ Match2769.fw l) (hl : l < 3) (h : (n.choose k : ℝ) * (((2 : ℝ) ^ Match2769.B l)⁻¹) ^ k ≤ ((2 : ℝ) ^ E)⁻¹) :
     (n.choose k : ℝ) * pR l ^ k ≤ 2 * ((2 : ℝ) ^ E)⁻¹ := by
   refine tail_with_cap (by positivity) h ?_
@@ -135,6 +139,7 @@ theorem tail_le {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × 
     (fun l => by convert leaves l) (fun l x => by convert fibre l x) (by rw [sum_slot]; exact h)
   exact this
 open Classical in
+/-- **Failed-leaf tail**, strong and weak tier. -/
 theorem core {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat))
     (hF : ∀ F : Finset (Fin 4 × Nat), Pr[fun e => ∀ x ∈ F, x ∈ fails e | σ] ≤
       ∏ x ∈ F, ENNReal.ofReal ((1 / 2 ^ Match2769.B x.1.val + (Match2769.q x.1.val / 10 ^ 7) ^ 14 : ℚ) : ℝ)) :
@@ -157,6 +162,8 @@ theorem below_wotsLeafAt (p : HTPos) (l : Fin 4) : (wotsLeafAt l p).below = p.na
     unfold htTree HTPos.nat
     interval_cases l <;> simp only [htHeight, htBitOffset, HTPos.leafAt] <;> omega
   exact h l.val l.isLt
+/-! ### Sequences of failed leaves -/
+/-- Address of a leaf as in `Security.leafOf`. -/
 def key (w : WotsLeaf) : Fin 4 × Nat := (w.l, w.below)
 theorem htN_pow : ∀ l < 4, htN l ≤ 2 ^ htHeight l := by decide
 theorem key_at (l : Fin 4) (p : HTPos) : key (wotsLeafAt l p) = RowTail.leaf l p := Prod.ext rfl (below_wotsLeafAt p l)
@@ -173,6 +180,7 @@ theorem key_inj {w w' : WotsLeaf} (h : key w = key w') : w = w' := by
     have := congrArg (· % H) h2; simpa [Nat.add_mod, Nat.mod_eq_of_lt b1, Nat.mod_eq_of_lt b2] using this
   have e2 : t.val = t'.val := Nat.eq_of_mul_eq_mul_right (by omega : 0 < H) (by omega)
   obtain rfl := Fin.ext e1; obtain rfl := Fin.ext e2; rfl
+/-- Weight of the positions behind leaf `w`. -/
 noncomputable def wS (w : WotsLeaf) : Nat := ∑ p with wotsLeafAt w.l p = w, p.slot
 theorem wS_le (w : WotsLeaf) : wS w ≤ RowTail.bw w.l.val := by
   have h1 := fibre_mono (wotsLeafAt w.l) key (RowTail.leaf w.l) (key_at w.l) w HTPos.slot
@@ -191,9 +199,11 @@ theorem Z_pF {l : Nat} (hl : l < 4) : (Match2769.Z : ℝ≥0∞) * pF l ≤ Matc
   rw [Rat.cast_mul, e, Rat.cast_natCast, Rat.cast_natCast] at h
   rw [pF, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   exact ENNReal.ofReal_le_ofReal h
+/-- Leaves of layers 2 and 3 are not met twice. -/
 def Valid : Finset WotsLeaf → List WotsLeaf → Prop
   | _, [] => True
   | D, b :: β => (b ∈ D → b.l.val < 2) ∧ Valid (insert b D) β
+/-- All sequences of length `n`. -/
 noncomputable def pats : Nat → Finset (List WotsLeaf)
   | 0 => {[]}
   | n + 1 => (Finset.univ ×ˢ pats n).image fun x => x.1 :: x.2
@@ -207,15 +217,18 @@ theorem length_pats : ∀ n, ∀ β ∈ pats n, β.length = n
     rw [List.length_cons, length_pats n _ (Finset.mem_product.1 hx).2]
 theorem sum_pats (n : Nat) (f : List WotsLeaf → ℝ≥0∞) : ∑ β ∈ pats (n + 1), f β = ∑ b, ∑ β ∈ pats n, f (b :: β) := by
   rw [pats, Finset.sum_image fun x _ y _ h => Prod.ext (List.cons.inj h).1 (List.cons.inj h).2, Finset.sum_product]
+/-- Weight of a sequence after the leaves `D`. -/
 noncomputable def patW : Finset WotsLeaf → List WotsLeaf → ℝ≥0∞
   | _, [] => 1
   | D, b :: β => wS b * if b ∈ D then (if b.l.val < 2 then patW D β else 0) else pF b.l.val * patW (insert b D) β
+/-- Leaves of layer 1 in `D`. -/
 noncomputable def ones (D : Finset WotsLeaf) : Nat := (D.filter fun w => w.l.val = 1).card
 theorem ones_insert {D : Finset WotsLeaf} {b : WotsLeaf} (hb : b ∉ D) : ones (insert b D) = ones D + if b.l.val = 1 then 1 else 0 := by
   unfold ones; rw [Finset.filter_insert]
   split_ifs with h
   · exact Finset.card_insert_of_notMem fun hm => hb (Finset.mem_filter.1 hm).1
   · rfl
+/-- Weight of a hit on an old leaf. -/
 theorem old_le (D : Finset WotsLeaf) (hD : D.card ≤ 25) :
     ∑ b : WotsLeaf, (if b ∈ D then (if b.l.val < 2 then (wS b : ℝ≥0∞) else 0) else 0) ≤ ((25 * 36 + 512 * 36 * ones D : Nat) : ℝ≥0∞) := by
   rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
@@ -230,6 +243,7 @@ theorem old_le (D : Finset WotsLeaf) (hD : D.card ≤ 25) :
   refine (Finset.sum_le_sum h).trans ?_
   rw [← Nat.cast_sum, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, smul_eq_mul, ← Finset.card_filter]
   exact_mod_cast Nat.add_le_add_right (Nat.mul_le_mul_right 36 hD) _
+/-- Weight of a hit on a new failed leaf. -/
 theorem new_le (f : Nat → ℝ≥0∞) : ∑ b : WotsLeaf, (wS b : ℝ≥0∞) * (pF b.l.val * f b.l.val) ≤ ∑ l : Fin 4, (Match2769.wt l.val : ℝ≥0∞) * f l.val := by
   rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ) (g := fun b : WotsLeaf => b.l) fun _ _ => Finset.mem_univ _]
   refine Finset.sum_le_sum fun l _ => ?_
@@ -265,6 +279,7 @@ theorem patsum_le : ∀ (n : Nat) (D : Finset WotsLeaf), D.card + n ≤ 26 → �
     simp only [Fin.val_zero, Fin.val_one, Fin.val_two, show ((3 : Fin 4).val) = 3 from rfl, if_pos, reduceIte, Nat.add_zero,
       zero_ne_one, OfNat.ofNat_ne_one]
     ring
+/-- For a valid sequence, `patW` is the product of the weights and of the failure chances of its leaves. -/
 theorem patW_valid : ∀ (β : List WotsLeaf) (D : Finset WotsLeaf), Valid D β →
     (β.map fun b => (wS b : ℝ≥0∞)).prod * ∏ b ∈ β.toFinset \ D, pF b.l.val = patW D β
   | [], D, _ => by rw [patW, List.map_nil, List.prod_nil, List.toFinset_nil, Finset.empty_sdiff, Finset.prod_empty, one_mul]

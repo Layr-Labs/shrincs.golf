@@ -1,6 +1,6 @@
--- Modified 2026-12-18 by Kasimir to use paired digest selections and owner-dependent digits.
 import ShrincsGolfCandidate.Match.RedBillLaw2
 set_option debug.skipKernelTC true
+/-! The physical mask and the reveal law for the eighth-nonce view. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -13,6 +13,7 @@ variable {s t : PairSite} {a b : Node × Node} {r r' : Reader}
 theorem idx_lt (s : PairSite) : s.idx.val < 4 := by
   exact s.idx.isLt.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2)
     (show s.depth.val ≤ 2 from Nat.le_of_lt_succ s.depth.isLt))
+/-- Different partners, sites or positions cannot share a physical reply. -/
 theorem wire_inj (h : s.wire a = t.wire b) : s = t ∧ a = b := by
   unfold wire S2795.Wire.wireBgsNode at h
   obtain ⟨_,_,_,hw,hi,hd,_,hx⟩ := wireCircuit_inj (by decide) (by decide)
@@ -46,6 +47,7 @@ theorem node_wire (s : PairSite) (a : Node × Node) : (s.node a).q = s.wire a :=
       ((4 * o.val + i.val) % 4) a.1 a.2 = S2795.Wire.wireBgsNode p.val 0 o.val 2 i.val a.1 a.2
     rw [show (4 * o.val + i.val) / 4 = o.val by omega,
       show (4 * o.val + i.val) % 4 = i.val by omega]
+/-- Masking is restricted to evaluated pairs incident to the winner. -/
 theorem masked_iff (sw : Words) :
     s.masked r sd w a ↔ r.tests ∧ EarlyNode sd sw (s.node a) w := by
   unfold masked evaluated
@@ -117,6 +119,7 @@ theorem trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen 
   exact ⟨fun j i hj => (b1 j i hj).trans (a1 j i hj),
     fun i => (b2 i).trans (a2 i), fun o d i st ho hd hi hs he =>
       (b3 o d i st ho hd hi hs he).trans (a3 o d i st ho hd hi hs he)⟩
+/-- Revealing one more signature refines every previous observation. -/
 theorem reveal {sd' : List PairedVerify.Item} {sw' : Words}
     (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
     (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :

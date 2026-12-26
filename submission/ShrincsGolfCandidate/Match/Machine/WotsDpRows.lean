@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.WotsDpTab
 set_option debug.skipKernelTC true
+/-! A loaded DP section supplies every count read by the two unranking loops. -/
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base

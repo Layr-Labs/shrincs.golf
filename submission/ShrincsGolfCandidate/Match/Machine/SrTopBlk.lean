@@ -339,7 +339,6 @@ theorem tL (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hp
   refine ⟨_, ⟨symRun_reloc kL rfl (CodeAt.sub hc 39 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kL.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-/- Word 67 is a detour (`SrGo`); 68 and 69 are also entries of the joint search, as are 83, 117 and 313. -/
 def MainAt (image : Image) (b : Word) : Prop :=
   CodeAt image b CODE_ms_search ∨ CodeAt image b CODE_SG_ms_search
 theorem MainAt.cut (hc : MainAt image b) (i n : Nat)

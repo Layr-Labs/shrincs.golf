@@ -1,6 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the x8/x9 interface of the tail unpacker from our level l (as PR 996): the generator's exit sets x8/x9; the pair install passes its cursor fields.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the tail unpacker takes the two address registers of the cursor (`tr.src`, `tr.dst`); this install (pair dictionary) stays the verifier's, the signer's is `sg_install` in RankCwInstall.
--- Modified 2026-12-16 by PiHiker. Bridge the compact rank stream and the original read-only tables.
 import ShrincsGolfCandidate.Match.Machine.TailFinish
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
@@ -83,6 +80,7 @@ theorem unpack_loop (h : Loop im pc) (hp : s.pc = pc)
   obtain ⟨t,ht,pt,st,f,tr⟩ := hr
   exact ⟨t,ht,pt,(serial_iff (s:=t) (a:=0xffcf80) (flat Tape.entries) (by decide)
     (by rw [length_flat];decide) (by rw [length_flat])).mpr st,f.outside (by decide),tr⟩
+/-- Restore the original fixed tail without touching bytes below the masks. -/
 theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
     (d : DataAt compact 0xfff520 s) :
     ∃ t, Steps im s 22699 22699 t ∧ t.pc = pc+244 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧

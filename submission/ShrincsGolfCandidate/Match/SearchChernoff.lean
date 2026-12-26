@@ -15,8 +15,10 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
 set_option debug.skipKernelTC true
+/-! Matched pairs between two lists of uniform residues: exponential-moment bound without Poisson loss. -/
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match
+/-- Truncated exponential series. -/
 noncomputable def ex (n : ℕ) (x : ℝ) : ℝ := ∑ k ∈ range (n + 1), x ^ k / k.factorial
 lemma ex_nonneg (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ ex n x :=
   sum_nonneg fun _ _ => by positivity
@@ -56,8 +58,10 @@ lemma ex_sum_le (n : ℕ) {R : Type*} (s : Finset R) (y : R → ℝ) (hy : ∀ r
     exact (ex_add_le n (hy a) (sum_nonneg fun _ _ => hy _)).trans
       (mul_le_mul_of_nonneg_left ih (ex_nonneg n (hy a)))
 variable {R : Type*} [Fintype R] [DecidableEq R]
+/-- Factor `z` for every equal pair. -/
 def wt (z : ℝ) {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι → R) (g : κ → R) : ℝ :=
   ∏ i, ∏ j, if f i = g j then z else 1
+/-- Sum of the weights over all pairs of lists. -/
 noncomputable def Zs (R : Type*) [Fintype R] [DecidableEq R] (z : ℝ) (n m : ℕ) : ℝ :=
   ∑ g : Fin m → R, ∑ f : Fin n → R, wt z f g
 lemma Zs_eq (z : ℝ) (n m : ℕ) :
@@ -65,6 +69,7 @@ lemma Zs_eq (z : ℝ) (n m : ℕ) :
   unfold Zs wt
   refine sum_congr rfl fun g _ => ?_
   rw [Fintype.sum_pow (fun r => ∏ j, if r = g j then z else 1) n]
+/-- Generating function of one residue. -/
 noncomputable def phi (z μ : ℝ) (n m : ℕ) : ℝ :=
   ∑ k ∈ range (n + 1), μ ^ k / k.factorial * ex m (μ * z ^ k)
 theorem gen_le (z μ : ℝ) (hz : 0 ≤ z) (hμ : 0 ≤ μ) (n m : ℕ) :
@@ -130,6 +135,7 @@ theorem gen_le (z μ : ℝ) (hz : 0 ≤ z) (hμ : 0 ≤ μ) (n m : ℕ) :
   rw [e3]
   exact mul_le_mul_of_nonneg_left (ex_sum_le m univ _ fun r => by positivity)
     (prod_nonneg fun r _ => by positivity)
+/-- Longer lists only lower the mean weight. -/
 lemma Zs_anti (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) {n n' m m' : ℕ} (hn : n' ≤ n) (hm : m' ≤ m) :
     Zs R z n m ≤ (Fintype.card R : ℝ) ^ (n - n') * (Fintype.card R : ℝ) ^ (m - m') * Zs R z n' m' := by
   have w0 : ∀ (P : Prop) [Decidable P], (0 : ℝ) ≤ if P then z else 1 := fun P _ => by
@@ -166,6 +172,7 @@ lemma Zs_anti (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) {n n' m m' : ℕ} (hn : n
   refine (iter d n' _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
   rw [symm, symm n' m']
   exact iter e m' n'
+/-- Mean weight at fixed list lengths, no loss for the fixed lengths except `ex`. -/
 theorem Zs_le (z μ : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (hμ : 0 ≤ μ) (n m : ℕ) [Nonempty R] :
     Zs R z n m / (Fintype.card R : ℝ) ^ (n + m)
       * (ex n (Fintype.card R * μ) * ex m (Fintype.card R * μ)) ≤ phi z μ n m ^ Fintype.card R := by

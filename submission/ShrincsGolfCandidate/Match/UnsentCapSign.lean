@@ -1,8 +1,10 @@
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.UnsentCapTab
 import ShrincsGolfCandidate.S54.Bridge
 set_option debug.skipKernelTC true
+/-! A failed run of the cached signer has no good trial, or encounters
+26 failed leaves before its first good trial. Bans skip trials. A failed
+lower prefix consumes a retry each time it is encountered. -/
 namespace ShrincsGolfCandidate.S2769.CapU
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -11,6 +13,7 @@ open ShrincsGolfCandidate.S2795.Wire
 open scoped BigOperators ENNReal
 open ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795.BudF (EB)
+/-- The signer and the prime-field walk use the same point on every trial. -/
 theorem saltAt_line (a : BitVec 256) (i : Nat) :
     (saltAt (saltSeed a) i).toNat = (S54.lineG (S54.seedOf a) i).val := by
   have h := Nat.mod_lt ((saltSeed a).start + i * (saltSeed a).step) (by decide : 0 < SALT_P)
@@ -47,6 +50,7 @@ theorem wotsLeafAt_two_congr {p q : HTPos} (h : p.lf3.val = q.lf3.val) (h2 : p.l
   simp only [HTPos.nat, show ((2 : Fin 4).val) = 2 from rfl, htBitOffset]; omega)
 section
 variable (W : WotsLeaf → Prop)
+/-- The lists of failed leaves are right and hold the leaves `S` of layers 2 and 3. -/
 structure MemoOk (S : Finset WotsLeaf) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
   s3 : ∀ p : HTPos, p.lf3.val ∈ bad3 → W (wotsLeafAt 3 p)
   s2 : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → W (wotsLeafAt 2 p)
@@ -88,6 +92,8 @@ end
 namespace Places
 variable {α : Type} [Fintype α] [DecidableEq α] (L : Places α)
     (g : α → BitVec 256) (h : Hash) (seed : BitVec 128) (t : Scheme.Top)
+/-- The single-attempt interface to the planted simulation. The invariant
+may also describe cached winners and the two lists of lower failures. -/
 def Tracks (ok : PrefixCache → Prop) : Prop :=
   ∀ r (gd : PairedVerify.Item) (c c' : PrefixCache), ok c → c.banned gd.pos = false →
     evalWithAnswerFn h (PairedVerify.NewRow.signAttemptM seed t r gd c) = .inl c' →
@@ -164,6 +170,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
         · exact hl
         · exact h3 w hw
 end
+/-- Top success and the simulation facts needed for one fixed oracle. -/
 def Path (sk : SecretKey) : Prop :=
   let tc := evalWithAnswerFn h (Sparse.treeM searchM (skSeedOf sk))
   ∃ q, tc.1.top = some q ∧

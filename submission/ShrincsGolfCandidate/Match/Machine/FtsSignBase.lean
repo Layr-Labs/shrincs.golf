@@ -1,9 +1,8 @@
--- Modified 2026-12-18 by Kasimir. Only the paired controller and its generic frame helpers remain.
--- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.DigCw
 set_option debug.skipKernelTC true
+/-! # F rounds and per-owner weighted rank lookup in the signer -/
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -13,6 +12,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
+/-! ### Frames -/
 theorem getMem_frame {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) {n : Nat} (hn : n < 2 ^ 64)
     (hd : ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n) : t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) :=
   h _ (by rw [bv_ofNat_toNat_of_lt hn]; exact hd)
@@ -32,7 +32,10 @@ theorem cost_add {a b : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h₁ : Cost a K�
 theorem cost_steps {k y K : Nat} (h : y ≤ K) : Cost ⟨k, y, 0, 0⟩ K 0 := by simp only [Cost]; omega
 theorem cost_mono {c : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h : Cost c K₁ B₁) (hK : K₁ ≤ K₂) (hB : B₁ ≤ B₂) : Cost c K₂ B₂ := by
   simp only [Cost] at *; omega
+/-! ### Constants of the rounds -/
+/-- 1 in the round that also writes the guard slot. -/
 def gSlot (r : Nat) : Nat := if r = 14 then 1 else 0
+/-- Edge slots of the first `n` rounds. -/
 def eEnd : Nat → Nat
   | 0 => 0
   | r + 1 => ftsEdgeOff r + roundL r
@@ -40,6 +43,7 @@ theorem eEnd_eq : ∀ r < 15, eEnd r = ftsEdgeOff r := by decide
 theorem eEnd_le : ∀ r < 16, eEnd r ≤ 46 := by decide
 theorem eEnd_succ (r : Nat) (h : r < 15) : eEnd (r + 1) = eEnd r + roundL r := by rw [eEnd_eq r h]; rfl
 theorem uLog_mem (p : HTPos) : p.uLog = 4 ∨ p.uLog = 5 ∨ p.uLog = 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
+/-- At most this many owners in round `r`. -/
 def nCap (r : Nat) : Nat := if r = 0 then 64 else 512
 theorem nOwners_cap (p : HTPos) (r : Nat) : nOwners p.U r ≤ nCap r ∧ 0 < nOwners p.U r := by
   unfold nOwners nCap HTPos.U
@@ -53,9 +57,6 @@ theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwne
   · rw [if_neg (by omega), if_pos rfl]; exact lt_min h1 (h2 1)
   · rw [if_neg (by omega), if_neg (by omega)]; exact h2 _
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP
--- 2026-12-18, Kasimir. Point the signer at the two paired books and
--- dispatch all 15 rounds to the shared nine-bit lookup. Based on
--- FtsSignBase in PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item atOwner_spec)
 open FtsSignP (nOwners_cap nCap uLog_mem)
@@ -73,6 +74,9 @@ abbrev W := BitVec.ofNat 64
 def ownerShift (r : Nat) := if r = 0 then 9 else 6
 def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def splitAtOwner (U r : Nat) := if r = 1 ∧ U = 16 then 96 else 0
+/-- s8 holds the rank. s9 and s10 point to the default caps and book.
+Only the first 96 owners in the narrow second round override both pointers.
+The preparation pass and the owner subroutine preserve the saved registers. -/
 def controller : List (BitVec 32) := [
   0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000012b7#32,
   0x006282b3#32, 0x4002b983#32, 0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32,
@@ -236,6 +240,8 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
       (symRun_sound wide (hc.sub 38 5 (by decide)) y py trivial)) rfl zero
       ⟨v2,v8,v9,own,leaf,?_,vr,shift,rank,?_,?_,?_⟩ mem
     all_goals rw [HTPos.U]; rcases uLog_mem gd.pos with e|e|e <;> first | contradiction | (rw [e]; first | exact num | exact limit | rfl)
+/-- For U16 there are exactly 256 owners in round one, so the first
+three lanes occupy one interval. Both wider cases use the wide book. -/
 theorem rank_choice {U : Nat} (hi : i < nOwners U r) :
     (if i < splitAtOwner U r then RO_F_R1_SYN else ptr U 96 r) = ptr U i r ∧
     (if i < splitAtOwner U r then RO_F_R1_SYN_CAP else roundCap U 96 r) = roundCap U i r := by

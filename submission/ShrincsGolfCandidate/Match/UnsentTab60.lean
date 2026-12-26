@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.UnsentBounds60
 set_option debug.skipKernelTC true
+/-! Second-moment survival bound for the six tilted roots. -/
 namespace ShrincsGolfCandidate.Match.Cost
 open Finset BigOperators
 noncomputable section
@@ -93,6 +94,8 @@ private theorem second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
   rw [expect_congr rfl fun b _ => moment b, expect_add_distrib, Fintype.expect_const, atom, ← hc]
   field_simp
   ring
+/-- Average over one list first. Two test residues are either equal or distinct,
+so the second moment costs just two powers. -/
 theorem sv_second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
     {y c : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) (hc : c = Fintype.card R) (n m : ℕ) :
     sv R y n m ≤ ((1-y/c)^n)^m + (m : ℝ) * (m-1) / 2 *
@@ -112,6 +115,7 @@ theorem sv_second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
   have h := mean_pow _ hx hx' (first R y n) m
   rw [second R y c hc n, ← hc] at h
   exact h
+/-- Low bits first. The accumulator is rounded only at set bits. -/
 def roll (mul : ℕ → ℕ → ℕ) (f : ℕ) : ℕ → ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ) (fun _ _ a => a)
     (fun _ ih n x a => ih (Nat.div n 2) (mul x x)
@@ -217,6 +221,7 @@ open ShrincsGolfCandidate.S2769.BudU (zr zr_one hit)
 open ShrincsGolfCandidate.S2769.Signer (zS_rate)
 open Match2769 (signRate hitRate)
 noncomputable section
+/-- Indexed by hit layer. All three owner searches use layer zero. -/
 def sharpRow : ℕ → TiltRow
   | 0 => ⟨80,18446739858134919417,18446735642637356947,18446735642560287218⟩
   | 1 => ⟨72,18446740318659543653,18446736563664571355,18446736563609535689⟩
@@ -279,6 +284,8 @@ theorem survU_ok {l : ℕ} (hl : l < 4) {s : ℕ} (hs : s < 32767) :
     unfold surv
     rw [he]
     exact ex_le_ex fun p => pow_le_pow_left₀ (sub_nonneg.mpr g.y1) (sub_le_sub_left hg 1) _
+/-- Use both words of the survival numerator by applying the ordinary
+accumulator to W times the probability. -/
 theorem tilted_blocks {E l gE R : ℕ} {G : ℕ → ℝ} {grid : Pl}
     (hl : l < 4) (hE : E < 32767) (hm : ∀ s < E, G s ≤ G (s+1))
     (he : G E * S ≤ gE) (hg : Okp Nat.add E G 0 grid)

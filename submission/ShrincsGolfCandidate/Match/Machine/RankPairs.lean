@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker. In-memory halfwords for the rank decoder.
--- The LHU contract is adapted from FoldGen in hashsmasher420's #979.
 import ShrincsGolfCandidate.Match.Machine.RankDigits
 import ShrincsGolfCandidate.Match.Machine.RankMemory
 set_option debug.skipKernelTC true

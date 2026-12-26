@@ -1,8 +1,8 @@
--- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 import ShrincsGolfCandidate.S54.Projection
 import ShrincsGolfCandidate.Match.RedPkFReset
 import ShrincsGolfCandidate.Match.CodeWCovTail
 set_option debug.skipKernelTC true
+/-! Bound the seed tail of the stride experiment by the rejection law and the signed digest tape. -/
 namespace ShrincsGolfCandidate.S54
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899

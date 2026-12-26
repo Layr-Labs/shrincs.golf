@@ -1,8 +1,15 @@
 import ShrincsGolfCandidate.S2795.RedSign
 set_option debug.skipKernelTC true
+/-!
+# The signer's run as a function of digests and words (`RedSignRun.lean`)
+`signRun D W` is the signer's loop with everything secret taken out: from the digest of each trial and the word of each leaf it gives the
+trial, digest and words that are signed, caps and remembered leaves included. `eval_signIdeal_run` is exact: the signature is `sigVals` of that.
+-/
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
+/-- Counter and word of each leaf, if it finds one. -/
 abbrev CWords : Type := WotsLeaf → Option (Nat × List Nat)
+/-- Trial, digest, counters and words that the signer uses. -/
 def signRun (D : Nat → Option GoodDigest) (W : CWords) : Nat → Nat → Nat → List Nat → List (Nat × Nat) → Option (Nat × GoodDigest × (Fin 4 → Nat × List Nat))
   | 0, _, _, _, _ => none
   | fuel + 1, trial, rej, bad3, bad2 =>
@@ -15,6 +22,7 @@ def signRun (D : Nat → Option GoodDigest) (W : CWords) : Nat → Nat → Nat �
         | .inl l => if rej + 1 > REJ_CAP then none
           else signRun D W fuel (trial + 1) (rej + 1) (if l = 3 then gd.pos.lf3.val :: bad3 else bad3)
             (if l = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: bad2 else bad2)
+/-- What is signed is the digest of its trial, with the words of its four leaves. -/
 theorem signRun_some {D : Nat → Option GoodDigest} {W : CWords} {y : Nat × GoodDigest × (Fin 4 → Nat × List Nat)} : ∀ {fuel trial rej bad3 bad2},
     signRun D W fuel trial rej bad3 bad2 = some y → trial ≤ y.1 ∧ y.1 < trial + fuel ∧ D y.1 = some y.2.1 ∧ ∀ l, W (wotsLeafAt l y.2.1.pos) = some (y.2.2 l)
   | 0, _, _, _, _, h => by cases h
@@ -39,6 +47,7 @@ theorem signRun_some {D : Nat → Option GoodDigest} {W : CWords} {y : Nat × Go
       by_cases hcap : rej + 1 > REJ_CAP
       · rw [if_pos hcap] at h; cases h
       · rw [if_neg hcap] at h; exact next h
+/-- **The run uses only the digests of the trials and the words of the leaves.** -/
 theorem signRun_congr {D D' : Nat → Option GoodDigest} {W W' : CWords} (hD : ∀ i, D i = D' i) (hW : ∀ w, W w = W' w) : signRun D W = signRun D' W' := by
   rw [funext hD, funext hW]
 section
@@ -65,6 +74,7 @@ theorem eval_signLoop_run (sk : BitVec 128) (msg : Message) (r0 : RVal) (hst : S
       · rw [if_pos hcap, if_pos hcap]; rfl
       · rw [if_neg hcap, if_neg hcap]; exact ih _ _ _
     · rfl
+/-- **The signer, exactly**: the run says what is signed, and the signature holds the circuit's values for it. -/
 theorem eval_signIdeal_run (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
     evalWithAnswerFn h (signIdeal sk msg) = (signRun (trialDigest h v (saltOf h sk msg) msg) (leafWord h v) M_FTS 0 0 [] []).map
       fun y => encodeSig (sigVals v (rAt (saltOf h sk msg) y.1) y.2.1 y.2.2) := by

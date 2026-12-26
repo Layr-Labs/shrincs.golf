@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Load each run and the two indexed halfwords.
 import ShrincsGolfCandidate.Match.Machine.RankPairs
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
@@ -63,6 +62,7 @@ private theorem valid {a : Nat} (ha : a%4=0) (hb : a+4 ≤ MEMORY_BYTES) :
     accessValid (W a) 4 = true := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   apply accessValid_of_nat <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> omega
+/-- LHU for the three biased cursors, following FoldGen.step_lhu. -/
 private theorem step_lhu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LHU rd rs off))) {a : Nat}
     (addr : s.getReg rs + signExtend12 off = BitVec.ofNat 64 a) (ha : a % 2 = 0) (hz : a + 2 ≤ MEMORY_BYTES) :

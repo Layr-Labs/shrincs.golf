@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir to use paired digest selections and owner-dependent digits.
--- Modified 2026-12-18 by Kasimir for the paired first-layer row and cover test.
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPlantSite2
 set_option debug.skipKernelTC true

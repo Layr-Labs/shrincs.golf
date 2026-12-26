@@ -1,23 +1,15 @@
 import ShrincsGolfCandidate.S2795.PairKDSound
 import ShrincsGolfCandidate.S2795.PairMFin
 set_option debug.skipKernelTC true
-/-!
-# Two target leaves of one owner: counting lemma (`TLaw.lean`)
-The product of the covered words at two leaves is expanded over two grids of thresholds. One own signature has an explicit weight `UU` under both
-grid points, the other signatures leave sibling sets open at both leaves (`FF`).
--/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
 section
 attribute [local instance 10] Classical.propDecidable
-/-! ### One own signature -/
-/-- Number of common levels. -/
 def lv (l x : Leaf) : ℕ := if agree 3 l x then 3 else if agree 2 l x then 2 else if agree 1 l x then 1 else 0
 theorem lv_ok : ∀ (l x : Leaf) (j : Fin 4), agree j l x ↔ j.val ≤ lv l x := by decide +kernel
 theorem lv3 : ∀ l x : Leaf, x = l ↔ lv l x = 3 := by decide +kernel
-/-- Common levels of all leaves with `l` and with `m`, by distance of `l` and `m`. -/
 def PT : ℕ → List (ℕ × ℕ)
   | 0 => [(3, 0), (2, 0), (1, 0), (1, 0), (0, 3), (0, 2), (0, 1), (0, 1)]
   | 1 => [(3, 1), (2, 1), (1, 3), (1, 2), (0, 0), (0, 0), (0, 0), (0, 0)]
@@ -33,9 +25,7 @@ theorem okS_lv (t : Fin 3 → ℕ) (l x : Leaf) (w : Wd) : okS t l x w ↔ (∀ 
   rw [h1, h2, Nat.succ_le_iff]
   refine and_congr (imp_congr_right fun _ => ?_) Iff.rfl
   omega
-/-- Threshold of level `j` for an own signature with `p` common levels with `l` and `q` with `m`. -/
 def eT (t u : Fin 3 → ℕ) (p q : ℕ) (j : Fin 3) : ℕ := min (if j.val < p then t j else cp j + 1) (if j.val < q then u j else cp j + 1)
-/-- Words of one own signature at such a leaf. -/
 def LW (t u : Fin 3 → ℕ) (p q : ℕ) : ℕ :=
   if (∀ j : Fin 3, t j ≤ cp j → j.val ≠ p) ∧ ∀ j : Fin 3, u j ≤ cp j → j.val ≠ q then Tc (eT t u p q 0) (eT t u p q 1) (eT t u p q 2) else 0
 theorem leaf2 (t u : Fin 3 → ℕ) (l m x : Leaf) : ∑ w, ind (okS t l x w) * ind (okS u m x w) = LW t u (lv l x) (lv m x) := by
@@ -63,7 +53,6 @@ theorem leaf2 (t u : Fin 3 → ℕ) (l m x : Leaf) : ∑ w, ind (okS t l x w) * 
     refine ind_f fun h' => h ?_
     rw [okS_lv, okS_lv] at h'
     exact ⟨h'.1.1, h'.2.1⟩
-/-- Weight of one own signature under the grid points `t` at `l` and `u` at `m`. -/
 def UU (d : ℕ) (t u : Fin 3 → ℕ) (Y V : ℤ) : ℤ :=
   ((PT d).map fun k => (LW t u k.1 k.2 : ℤ) * ((if k.1 = 3 then Y else 1) * if k.2 = 3 then V else 1)).sum
 theorem ownT (t u : Fin 3 → ℕ) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) :
@@ -75,8 +64,6 @@ theorem ownT (t u : Fin 3 → ℕ) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) :
   refine sum_congr rfl fun x _ => ?_
   unfold w2
   simp only [Function.comp, ← lv3]
-/-! ### Other signatures -/
-/-- All leaves of `B` are hit. -/
 noncomputable def HB (w : Leaf → ℤ) (b : ℕ) (B : Finset Leaf) : ℤ := ∑ A ∈ B.powerset, (-1) ^ A.card * (∑ x, if x ∈ A then 0 else w x) ^ b
 theorem hitB {F : Type} [Fintype F] [DecidableEq F] (w : Leaf → ℤ) (B : Finset Leaf) :
     ∑ r : F → Leaf, ind (∀ x ∈ B, ∃ i, r i = x) * ∏ i, w (r i) = HB w (Fintype.card F) B := by
@@ -117,7 +104,6 @@ theorem foreignT {F : Type} [Fintype F] [DecidableEq F] (l m : Leaf) (S T : Fins
       exacts [h1 d hd x hx, h2 d hd x hx]
   rw [ind_iff e, ind_and]
   ring
-/-- Four signed bases. -/
 def bF (b : ℕ) (Y V : ℤ) (i j : ℕ) : ℤ := ((if i = 1 ∨ i = 3 then 0 else Y) + (if i = 2 ∨ i = 3 then 0 else V) + 6 - j) ^ b
 theorem HB_eq {l m : Leaf} (h : l ≠ m) (Y V : ℤ) (b : ℕ) (B : Finset Leaf) : HB (w2 l m Y V) b B = ∑ j ∈ range 7, (((B.erase l).erase m).card.choose j * (-1) ^ j : ℤ) *
     (bF b Y V 0 j - (if l ∈ B then bF b Y V 1 j else 0) - (if m ∈ B then bF b Y V 2 j else 0) + if l ∈ B ∧ m ∈ B then bF b Y V 3 j else 0) := by

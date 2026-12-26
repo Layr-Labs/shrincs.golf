@@ -1,9 +1,7 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.RedPkFJoint
 import ShrincsGolfCandidate.Match.RedBillDet6
 set_option debug.skipKernelTC true
-/-! The two lazy subtrees are interleaved by the search. On success
-their final menus include every losing read and contain a unique
-producer of the selected endpoint at each node. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Menu
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -243,8 +241,6 @@ def Reproduces (w : Plant) (p : PosN) (g : Hash) : Prop :=
   asked g (treeProg w.vals t) = (treeRun w.vals (w.sr t) t).tape
 theorem reproduces (w : Plant) (p : PosN) : Reproduces w p (w.searchHash (.fts p)) :=
   Memo.realizes _ _ _
-/-- Only evaluated reads are masked. Recover their menus from the real
-first-read memo, even if the pair itself did not win the search. -/
 theorem evaluated {s : PairSite} {w : Plant} {ab : Pair} {r : Reader} {sd : List PairedVerify.Item}
     (hg : Reproduces w s.pos h) (hm : s.masked r sd w ab) :
     Box h (ctx w.vals s.pos) (s.node ab) := by
@@ -279,8 +275,6 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Signer
 open S2795.Red (asked)
 open S2795.Wire (queryTag)
-/-- The selected endpoint singles out its physical node input in
-the entire log, including reads made while trying failed offers. -/
 def Unique (h : Hash) (c : Ctx) (w : Plant) (d : NodeCall) :=
   ∀ x, w.selected d.t d.k d.i = some x → (finishAt h c d.k d.i d.q).1 = x.val →
     w.input d.t d.k d.i = some (d.n,d.a,d.b)
@@ -392,9 +386,6 @@ theorem unique {pair : VT × VT} (hd : d.Ok)
   have hu := unique_full (c := c) (t := t.shape) (below_ctx ..) hd (fshape _ _ _ _) hp he ht hh
   exact hu
 end ShrincsGolfCandidate.S2769.Red.PkF.Menu
-/-! Relabel a lazy search at its actual addresses. A permutation at a
-child has to preserve its parent's matching test. This allows arbitrary
-relabeling below the three modulus-one joins. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Transport
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -794,8 +785,6 @@ theorem logged {k i n a b} (hk : k < K) (hi : i < 2^(K-k))
     rw [← show _ = a from congrArg Prod.fst es,← show _ = b from congrArg Prod.snd es] at ht
     rw [Lt.log]
     exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨_,ha.2.2.1,ht⟩)
-/-- The selected entry is on the physical tape. For a losing pair,
-retain the two actual seed queries that produced its inputs. -/
 def ticket (h : Hash) (c : Ctx) (k i : Nat) (n : Gate38.HalfIndex) : Nat × Node × Node :=
   if k = 0 then (n.1.1.val,c.lv 0 i)
   else if k = 1 then (0,eighth h c (2*i) n.1.1,eighth h c (2*i+1) n.1.2)
@@ -1068,12 +1057,9 @@ open Bgs4.Ext2899.R97
 open scoped ENNReal
 noncomputable section
 variable {Ω B T I K : Type} (e : Ω ≃ B × WorldAt T I) (l r : Side T I K)
-/-- The only information used to predict a first probe. -/
 def view (w : Ω) : B × Peek T × Peek T × (I × I → Raw) :=
   let v := (e w).2
   ((e w).1,l.peek v.2.1,r.peek v.2.2,fun i => v.1.1 (keys l r v.2 i))
-/-- Each world carries a charged external query trace. Stop at the
-earliest Cartesian probe, which may precede the first masked guess. -/
 def Cross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
   probe w n a ∧ ProductAt l r (e w).2.2 a
 def FirstCross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
@@ -1138,8 +1124,6 @@ theorem branch_choice (j : OwnerSlot) (sd : List PairedVerify.Item) (b : ℕ)
 theorem private_before {j : OwnerSlot} {sd sd' : List PairedVerify.Item} {b : ℕ} {u : Bool}
     (hs : hist sd j.1.val ⊆ hist sd' j.1.val) (h : Private j sd' b u) :
     Private j sd b u := fun e => h (CodeW.View.EdgeK.mono hs e)
-/-- Ticks include open calls. A check only appears in the detached
-record on a closed call. The relation marks the corresponding tick. -/
 structure Trace (Ω : Type) where
   out : Ω → Result
   query : Ω → ℕ → Option Query
@@ -1169,8 +1153,6 @@ def halves : Halves (Pool A) (Others A × Down) ℕ :=
   sharedHalves fun j k => predict (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) (t.lower Q j k)
 def quarters : Quarters (Pool A) (Others A × Bottom) ℕ :=
   sharedQuarters fun j k => predict (atSlot j (asQuarterSite k)) eighth eighth (t.bottom Q j k)
-/-- Deterministic obligations on a coupling of the real transcript.
-No independence between private starts and stopping times is assumed. -/
 structure Matches : Prop where
   paid : t.Paid Q
   loads : ∀ w p o, ∃ h, PkF.Menu.Reproduces (t.out w).1 p h ∧

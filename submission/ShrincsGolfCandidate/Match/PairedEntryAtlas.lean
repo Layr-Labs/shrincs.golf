@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedEntryTheory
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Verified F1 occupancy moment rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -39,6 +40,7 @@ theorem verifiedF1 : valid dataF1 16 false false 1 := by
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verify the F1 joint occupancy projections.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -101,6 +103,7 @@ theorem checkedF1_10 : validRows dataF1 atlasF1 false 10 := by
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verified F2 occupancy moment rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -144,6 +147,7 @@ theorem verifiedF2 : valid dataF2 16 false false 2 := by
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verify the F2 joint occupancy projections.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -173,6 +177,7 @@ theorem checkedF2 (l : Bool) : validRows dataF2 atlasF2 false (label l) :=
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verified R2 occupancy moment rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -220,6 +225,7 @@ theorem verifiedR2 : valid dataR2 16 false true 2 := by
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verify the R2 joint occupancy projections.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -249,6 +255,7 @@ theorem checkedR2 (l : Bool) : validRows dataR2 atlasR2 true (label l) :=
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verified S2 occupancy moment rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -296,6 +303,7 @@ theorem verifiedS2 : valid dataS2 16 true true 2 := by
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verify the S2 joint occupancy projections.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -325,6 +333,7 @@ theorem checkedS2 (l : Bool) : validRows dataS2 atlasS2 true (label l) :=
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verified W2 occupancy moment rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -372,6 +381,7 @@ theorem verifiedW2 : valid dataW2 32 false true 2 := by
 end Book
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Verify the W2 joint occupancy projections.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

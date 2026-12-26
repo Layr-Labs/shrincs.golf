@@ -1,10 +1,8 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.Match.UnsentCap
 import ShrincsGolfCandidate.Match.UnsentPlantEval
 set_option debug.skipKernelTC true
-/-! All-message sampling. A first draw supplies the original table and
-the unused part of the oracle. Exchange the private search cells and
-digest trials with independent coordinates from one uniform inner draw.
-Trial addresses depend only on message PRF cells, which stay fixed. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
@@ -78,8 +76,6 @@ def Digests (sk : SecretKey) (h : Hash) (b : CapU.Hi → BitVec 256) : Prop :=
     h (wireHMsg (widen (saltAt (saltSeed (h (wirePrfMsg (skPrfOf sk) m))) i)) m) =
       b (.inr (m, Fin.ofNat _ i))
 attribute [local instance] CapU.fintypeLeaf
-/-- The selected top pair determines the digest target. Sparse opening
-state does not affect it. This uses a single hash for every message. -/
 theorem Searches.path [Fintype Site] {sk : SecretKey} (S : Searches P h (skSeedOf sk))
     {v : CircuitVals} {b : CapU.Hi → BitVec 256} (laws : CapU.ListLaws)
     (ht : (evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0)).top = P topTree)

@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathLawN
 set_option debug.skipKernelTC true
-/-! # The rounded local laws of rounds 0 and 1 (`PathLawK.lean`)
-`fL` is one slot of the program's table before rounding; `lawF`: it bounds the exact law, also for owner load 8 and above (counted as covered). -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
 namespace P512E
@@ -12,7 +10,6 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_congr pack_append pack_
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_congr umean_mul_right umean_nonneg)
 open P512 (dt tk ones)
 open P512S (rl rl_congr at3 cdv le_cdv slot slot_pack pack_slot sc8 sum_cdv)
-/-! ### Rounding and cutting -/
 theorem cdv_lt {W sh v : ℕ} (h : v + (2 ^ sh - 1) < 2 ^ W) : cdv v sh < 2 ^ W := lt_of_le_of_lt (Nat.div_le_self _ _) h
 theorem cdv0 (sh : ℕ) : cdv 0 sh = 0 := by unfold cdv; rw [zero_add]; exact Nat.div_eq_of_lt (Nat.sub_lt (by positivity) one_pos)
 theorem spl_eq {W q n sh : ℕ} (hW : 0 < W) (hs : sh ≤ W) (hn : n ≤ q + 1) {f : ℕ → ℕ} (hf : ∀ j < 16 * n, f j + (2 ^ sh - 1) < 2 ^ W) :
@@ -47,10 +44,7 @@ theorem spl_eq {W q n sh : ℕ} (hW : 0 < W) (hs : sh ≤ W) (hn : n ≤ q + 1) 
   simp only [hf']
   rw [if_pos (by omega)]
   congr 2; omega
-/-! ### One row -/
-/-- Slots of a row number, rounded: score `d`, hits `e` in `Ex`. -/
 def wL (W sh : ℕ) (L : ℕ → ℕ) (x e d : ℕ) : ℕ := if d ≤ 15 then cdv (slot W (L x) (16 * e + (15 - d))) sh else 0
-/-- Total of a row. -/
 def rowT (s : ℕ) (F : ℕ → ℕ → ℕ) : ℕ := ∑ x ∈ range (s + 1), ∑ j ∈ range (16 * (s - x + 1)), F x j
 theorem le_rowT {s : ℕ} (F : ℕ → ℕ → ℕ) {x j : ℕ} (hx : x ≤ s) (hj : j < 16 * (s - x + 1)) : F x j ≤ rowT s F :=
   (single_le_sum (f := F x) (fun _ _ => Nat.zero_le _) (mem_range.mpr hj)).trans (single_le_sum (f := fun x => ∑ j ∈ range (16 * (s - x + 1)), F x j) (fun _ _ => Nat.zero_le _) (mem_range.mpr (Nat.lt_succ_of_le hx)))
@@ -103,16 +97,12 @@ theorem row_ok {W q s sh : ℕ} (hW : 0 < W) (hs : s ≤ q) (hq : q ≤ 28) (h :
       _ ≤ 2 ^ sh * (16 ^ s * (2 ^ 32 + 2 ^ 30) + 16 ^ s * 2 ^ 30) := Nat.mul_le_mul_left _ (Nat.add_le_add_left (Nat.mul_le_mul_right _ h4) _)
       _ ≤ 2 ^ sh * (16 ^ s * 2 ^ 33) := Nat.mul_le_mul_left _ (by rw [← mul_add]; exact Nat.mul_le_mul_left _ (by norm_num))
       _ = _ := by ring
-/-! ### The exact law below the numbers -/
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ)
-/-- Local rule: moment `m` of the covered share and its score; owner load 8 or more counts as covered. -/
 noncomputable def fa8 {Z : Type} (m : ℕ) (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) : ℚ := if 8 ≤ M.card then 1 else fr4 dg M l r v ^ m
-/-- **Exact law** by hits and score. -/
 noncomputable def lwU (m : ℕ) (sc : ℚ → ℕ) (mo : ℕ) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) (x e d : ℕ) : ℚ :=
   umean (Z → L16) fun r => umean (M → Om) fun v => if hs univ {l} r = x ∧ hs univ (Ex mo l) r = e ∧ sc8 sc M.card (fr4 dg M l r v) = d then fa8 dg m M l r v else 0
-/-- What the number table `nm` satisfies (`nm_cnt`, `nm_cn8`). -/
 structure NmOK (cp : Fin 4 → ℕ) (N m mo W q : ℕ) (nm : ℕ → ℕ → ℕ → ℕ) : Prop where
   cap : ∀ w j, dg w j ≤ cp j
   card : Fintype.card Om = N
@@ -120,7 +110,6 @@ structure NmOK (cp : Fin 4 → ℕ) (N m mo W q : ℕ) (nm : ℕ → ℕ → ℕ
   cnt : ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) {s a x : ℕ}, Fintype.card Z = s → s ≤ q → M.card = a → a < 8 → x ≤ s → a + x ≠ 0 → nm s a x = pack W (16 * (s - x + 1)) (cnt dg cp m (sN N) mo M l x)
   cn8 : ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (l : L16) {s x : ℕ}, Fintype.card Z = s → x ≤ s → nm s 8 x = pack W (16 * (s - x + 1)) (cn8 mo (Z := Z) l x)
 variable {dg} {cp : Fin 4 → ℕ} {N m mo W q : ℕ} {nm : ℕ → ℕ → ℕ → ℕ}
-/-- Slot `j` of the scaled number: own load `a`, 8 for 8 and more. -/
 def fL (W Pw N m : ℕ) (nm : ℕ → ℕ → ℕ → ℕ) (s a x j : ℕ) : ℕ := slot W (nm s a x) j * fcE Pw N m a
 theorem Rk_le (Pw : ℕ) {N k : ℕ} (hN : 0 < N) : Rk Pw N k * N ^ k ≤ 2 ^ Pw + N ^ k := by
   have : 0 < N ^ k := by positivity
@@ -142,7 +131,6 @@ theorem cn8_mass {Z : Type} [Fintype Z] [DecidableEq Z] (mo : ℕ) (l : L16) : r
   rw [sum_comm]
   refine (sum_le_sum fun r _ => show _ ≤ 1 by rw [sum_ite_eq (range _)]; split_ifs <;> norm_num).trans (le_of_eq ?_)
   simp
-/-- **The scaled numbers**: they pack their slots, their total is small, and they bound the exact law. -/
 theorem lawF (H : NmOK dg cp N m mo W q nm) [Nonempty Om] (hm : 1 ≤ m) {sc : ℚ → ℕ} (hsc : ∀ T, 1 ≤ T → T ≤ N → sc ((T : ℚ) / N) = sN N T) {Pw : ℕ} (hP : N ^ (m + 7) ≤ 2 ^ (Pw - 2)) (hW : 16 ^ q * N ^ (m + 7) < 2 ^ W) {s : ℕ} (hsq : s ≤ q) :
     (∀ a ≤ 8, a ≤ s → (∀ x ≤ s, nm s a x * fcE Pw N m a = pack W (16 * (s - x + 1)) (fL W Pw N m nm s a x)) ∧ rowT s (fL W Pw N m nm s a) ≤ 16 ^ s * (2 ^ Pw + 2 ^ (Pw - 2))) ∧
     ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16), Fintype.card Z = s → ∀ x e d, x + e ≤ s → d ≤ 15 → lwU dg m sc mo M l x e d * (16 ^ s * 2 ^ Pw) ≤ fL W Pw N m nm s (min M.card 8) x (16 * e + (15 - d)) := by

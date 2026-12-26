@@ -1,16 +1,14 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.UnsentPlantEval
 import ShrincsGolfCandidate.Match.SparseEquiv
 set_option debug.skipKernelTC true
-/-! The three absorbing ends on the planted hash. Active traces do not
-change any of the inputs of a folded leaf. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795 (joinAns)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM eval_seqM evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange)
-/-! ### Leaves -/
 def SiteAgrees (h : Hash) (v : CircuitVals) : Prop :=
   ∀ s, s.inSearch = false → siteAns h v s = v.av s
 open ShrincsGolfCandidate.S2769.PairedVerify (row)
@@ -19,7 +17,6 @@ open ShrincsGolfCandidate.S54F (Row Table)
 theorem paired_top (l : Fin 4) (c : Nat) :
     (row l).top c = PairedVerify.NewRow.width l c - 1 := by
   rw [Row.top, PairedVerify.NewRow.width_eq l.isLt]
-/-- All leaves in this tree read the same coefficient vector. -/
 def coefsAt (h : Hash) (sk : BitVec 128) (l tree : Nat) : List Nat :=
   coefsOf (PairedVerify.NewRow.count l) (joinAns ((List.range (PairedVerify.NewRow.calls l)).map fun c => h (wireHtCall l tree c sk)))
 theorem eval_coefsM (h : Hash) (sk : BitVec 128) (l tree : Nat) :
@@ -61,8 +58,6 @@ theorem chain_end (c : Nat) (hc : c < htL l) :
     (row l).endAt (chainTable v l tr lf) c = labelNode v (endLabel l tr lf ⟨c,hc⟩) := by
   rw [Row.endAt, paired_top]
   exact chain_entry v l tr lf ⟨c,hc⟩ _ le_rfl
-/-- The order of the two ends is the order in the physical query.
-The padded lane has no corresponding parent. -/
 theorem chain_step_query (c : Fin (htL l)) (j : Nat) (hj : j < PairedVerify.NewRow.width l c - 1) :
     (row l).query (Scheme.Fold.address tr lf) (chainTable v l tr lf) c j
       (chainTable v l tr lf c j) = canonicalQuery v (.htF l tr lf c ⟨j,hj⟩) := by

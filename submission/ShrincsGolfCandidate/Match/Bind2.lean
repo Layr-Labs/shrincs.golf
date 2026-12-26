@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir to use paired digest selections and owner-dependent digits.
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts

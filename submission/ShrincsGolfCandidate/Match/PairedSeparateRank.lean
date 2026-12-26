@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossSimplex
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Reuse independent one-target rank summaries across different guest pairs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

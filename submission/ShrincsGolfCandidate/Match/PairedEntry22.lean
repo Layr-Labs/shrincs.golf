@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.PairedEntryProposals
 import ShrincsGolfCandidate.Match.PairedFlight
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Paired update 2 at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -68,6 +69,7 @@ theorem paid222 : Earned 22 2 step222 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Paired update 3 at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -135,6 +137,7 @@ theorem paid223 : Earned 22 3 step223 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Paired update 4 at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -202,6 +205,7 @@ theorem paid224 : Earned 22 4 step224 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Paired update 5 at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -269,6 +273,7 @@ theorem paid225 : Earned 22 5 step225 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Paired update 6 at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -336,6 +341,7 @@ theorem paid226 : Earned 22 6 step226 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check the two opening tables at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed
 open Invoice.Fast
 set_option Elab.async false

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossSimplex
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Check both signed parts of the front tables for shared directs, displacement 4.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -37,6 +38,7 @@ noncomputable def book040 : SameBook false 4 :=
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check both signed parts of the rear tables for shared directs, displacement 4.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

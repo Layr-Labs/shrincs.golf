@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedChecks
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Check second-column table entries
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false

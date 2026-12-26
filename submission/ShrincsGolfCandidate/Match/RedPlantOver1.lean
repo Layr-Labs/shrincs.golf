@@ -1,8 +1,8 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.RedPlantUp
 import ShrincsGolfCandidate.Match.NumPrime
 import ShrincsGolfCandidate.S2795.RedOverLaw
 set_option debug.skipKernelTC true
-/-! # `PlantOver.lean`, part 1 (`RedPlantOver1.lean`) -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -41,8 +41,6 @@ theorem pairedCall_ne_fts {l t i j : Nat} (s z : BitVec 128) (pos : Nat)
   exact Bool.false_ne_true h.1
 end
 open S2795.Wire (wirePrf_inj bgsWord1_lt) in
-/-- Each physical PRF address identifies its secret key and its table entry.
-In particular, tree-wide call indices do not alias guard draws. -/
 theorem prfQuery_injective : Function.Injective
     (fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2) := by
   rintro ⟨sk,a⟩ ⟨sk',b⟩ h
@@ -76,7 +74,6 @@ theorem prfAny_roundtrip (sk : BitVec 128) (c : PrfCall) :
   S2795.Red.decodeBy_eq (a := (sk,c)) (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2)
     (fun _ _ _ _ e => prfQuery_injective e) trivial
 abbrev Fe : Type := Fin P_F
-/-- One coefficient frame per tree, shared by every visit and leaf. -/
 abbrev Grp : Type := (l : Fin 4) × TreeN l.val
 abbrev CoefTab : Type := (g : Grp) → Fin (PairedVerify.NewRow.count g.1.val) → Fe
 def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree⟩
@@ -87,7 +84,6 @@ def GuardSeed.idx (g : GuardSeed) := 4 * g.owner.val + g.leaf.val
 theorem GuardSeed.idx_lt (g : GuardSeed) : g.idx < 2048 := by
   unfold idx
   omega
-/-- All starts at a position come from the same 63 answers, even on a retry. -/
 def guardStart (a : GuardDraws) (g : GuardSeed) : BitVec 128 :=
   ((seedRow 2048 (seedDiffs (List.ofFn (a g.pos)))).getD g.idx 0).setWidth 128
 theorem guardStart_eq (a : GuardDraws) (g : GuardSeed) :
@@ -110,26 +106,19 @@ inductive HKey where
   | prf (c : PrfCall)
   | msg (m : Message)
   | site (s : Site)
-  /-- Call number `i` of the search in `t`; in trees of layers 0 to 2 some are message calls of the leaf above. -/
   | srch (t : STree) (i : TimeN)
-  /-- The public root. -/
   | root
   | rootRep (j : Fin 2)
-  /-- Unused: no layer sends a counter. -/
   | wots (w : WotsLeaf) (c : CtrN)
 abbrev HTab : Type := HKey → BitVec 256
 def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) fun s => t (.site s)
 def HTab.sr (t : HTab) : SrchTab := fun x i => t (.srch x i)
 def HTab.siteQ (t : HTab) (s : Site) : Query := canonicalQuery t.vals s
-/-- Counter answers of leaf `w`, for carry 0. Kept for files outside `Red*`; the plant no longer asks them. -/
 def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
-/-- The counter search of 2,762 on the counter answers `f`. Kept for files outside `Red*`. -/
 def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (decodeHWotsTarget l 0) (skipOK l) f c 0 SKIP_K
 def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (decodeHWotsTarget l 0) (skipOK l) f (htMaxCtr l) 0 SKIP_K
-/-- The pair that leaf `w` signs; `none` if the search below failed. -/
 noncomputable def msgPair (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA v (sr w.sub) w.sub
 def topTree : STree := .ht 3 ⟨0, by decide⟩
-/-- Children of the public root. Keygen hashes two zero nodes if the search fails. -/
 noncomputable def rootPair (v : CircuitVals) (sr : SrchTab) : Node × Node := (topPair v (sr topTree) topTree).getD (0, 0)
 open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
@@ -140,8 +129,6 @@ noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .root => some (rootQuery (rootPair t.vals t.sr).1 (rootPair t.vals t.sr).2)
   | .rootRep j => some (rootRepQuery j (if j = 0 then t .root else t (.rootRep 0)))
   | .wots _ _ => none
-/-- Reserve a disjoint interval for each layer, in signing order.
-The entire parent interval precedes every message offer of its child. -/
 def STree.stage : STree → Nat
   | .ht l _ => 3 - l.val
   | .fts _ => 4
@@ -158,7 +145,6 @@ theorem parent_before (w : WotsLeaf) (i j : TimeN) :
   have hi := i.isLt
   unfold WotsLeaf.sub
   split <;> simp only [keyRk, STree.stage] <;> unfold TIMES at * <;> omega
-/-- A separate answer for each of the three planted keys. -/
 structure RootTab where
   first : BitVec 256
   rep : Fin 2 → BitVec 256
@@ -179,11 +165,9 @@ noncomputable def Plant.pk (w : Plant) : PublicKey :=
 abbrev PrfTab : Type := PrfCall → BitVec 256
 abbrev MsgTab : Type := Message → BitVec 256
 abbrev CtrTab : Type := WotsLeaf → CtrN → BitVec 256
-/-- Counter and word of every leaf; `none` if the leaf fails. -/
 abbrev CWords : Type := WotsLeaf → Option (Nat × List Nat)
 def CWords.words (W : CWords) : WotsLeaf → Option (List Nat) := fun w => (W w).map Prod.snd
 def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
-/-- Counter 0, and the word that the search in the tree below found (layer 0: the few-time top). -/
 noncomputable def wordsOf (v : CircuitVals) (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
   (wordU (skipOK f.l.val) v (stream (sr f.sub)) f).map fun ds => (0, ds)
 instance : Nonempty Plant := ⟨⟨0, fun _ _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, default⟩⟩

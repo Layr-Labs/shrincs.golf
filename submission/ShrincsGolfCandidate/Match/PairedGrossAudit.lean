@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossGrid
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Separate a direct block and its passive block inside each packed grid.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -55,6 +56,7 @@ theorem routes_mul (cs : List Kind) (n : ℕ) (f : List Guest → ℕ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Factor off the common order weights of passive visitors.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -121,6 +123,7 @@ theorem code_silent (rear : Bool) (s t : Fin 2) (l : List Letter)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Track the common passive occupancy independently of the direct rank law.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -172,6 +175,7 @@ theorem passive_mark {y : Fin 8} {h : Guest} (e : h.1 = 1 ∧ h.2.1 = 1) (r : Bo
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Move passive order weights and hit shifts outside the active address sum.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -230,6 +234,7 @@ theorem chosen_append {l k : List Guest} (e : classOf 0 l) (h : classOf 1 k)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Retain only passive coverage of sibling blocks before summing direct visitors.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -282,6 +287,7 @@ theorem usable_eq (w v : ℕ) (x : Fin 8) (h : overlap w (area x 0 false) = true
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Factor a signed active grid cell into direct and passive contributions.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -330,6 +336,7 @@ theorem foreground_factor (rear : Bool) (s t : Fin 2) {y : Fin 8}
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Merge direct addresses with the same two target prefixes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -391,6 +398,7 @@ theorem transfer_plain (y : Fin 8) (r : Bool) (g : Guest) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Preserve all resolved sibling tests when coarsening direct visits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -441,6 +449,7 @@ theorem foreground_transfer (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Sum coarsened direct paths in canonical order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -498,6 +507,7 @@ theorem lead_front (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Tabulate passive occupancy by its address mask and two target hit counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -550,6 +560,7 @@ theorem trail_eq (y : Fin 8) (n : ℕ) (f : ℕ → ℕ → ℕ → ℕ) (v i j 
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Separate the passive and direct folds for an equal current group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -580,6 +591,7 @@ theorem together_eq (rear : Bool) (s t : Fin 2) {y : Fin 8} (hy : y ≠ 0)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Define kernel checks for the two active histogram ranges.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

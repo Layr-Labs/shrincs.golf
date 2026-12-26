@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.S54W.Bills8
 set_option debug.skipKernelTC true
-/-! The three split tables use the same entries as the nine window sums.
-The window weights start at load one. Load zero has no visitors. -/
 namespace ShrincsGolfCandidate.CodeW.SheetSplit
 def column (j : Nat) : List (List Nat) :=
   Pair54.Window.dataNew.map fun rows => 0 :: rows.map fun row => row.getD j 0

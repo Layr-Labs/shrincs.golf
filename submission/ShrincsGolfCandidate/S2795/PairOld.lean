@@ -21,11 +21,6 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import ShrincsGolfCandidate.M167_2832.SplitLocalProg
 import ShrincsGolfCandidate.M167_2832.SplitProg
 set_option debug.skipKernelTC true
-/-!
-# Generic lemmas from the 2,803 entry (`PairOld.lean`)
-Uniform means and list programs, copied with their original names from `OccFirewall`, `OccDPBridge`, `SplitFast` and
-`SplitLocalRun` of `M167_2832`, so that the tables behind those files are not imported.
--/
 namespace ShrincsGolfCandidate.M167_2832.OccFirewall
 noncomputable def umean (A : Type*) [Fintype A] (f : A → ℚ) : ℚ :=
   (∑ a : A, f a) / (Fintype.card A : ℚ)

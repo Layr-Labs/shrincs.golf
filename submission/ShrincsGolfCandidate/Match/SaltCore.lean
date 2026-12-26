@@ -1,13 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedProjGen
 import ShrincsGolfCandidate.Match.SkelParams
 set_option debug.skipKernelTC true
-/-!
-# Salts of the digest game at `SALT_BITS` bits (`SaltCore.lean`)
-The signer's salts are `MRVal` (`SALT_BITS` bits); the message hash keeps the 97-bit salt field, a salt enters it zero-extended
-(`widen`). The digest game runs on `MSalt = ZMod (2 ^ SALT_BITS)`. A message-hash query whose salt is not a widened `MRVal`
-is not a query of the game (`hMsgFrameM` gives `none`): no signature and no verification asks it.
-Same names as `S2795/RedProjGen.lean` (salts part), which stays at 97 bits.
--/
 set_option exponentiation.threshold 1000
 namespace ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -15,7 +8,6 @@ open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
 open ShrincsGolfCandidate.S2795.Red (hMsgFrame hMsgFrame_wireHMsg wireHMsg_of_hMsgFrame card_range_mul_filter probEvent_uniform_toNat card_true toNat_extract)
 open scoped ENNReal
-/-- Salts of the digest game. -/
 abbrev Salt : Type := MSalt
 instance : NeZero (2 ^ SALT_BITS : ℕ) := ⟨by positivity⟩
 theorem salt_le_256 : SALT_BITS ≤ 256 := by decide
@@ -29,13 +21,10 @@ theorem toR_ofR (r : MRVal) : toR (ofR r) = r := BitVec.eq_of_toNat_eq (by rw [t
 theorem ofR_toR (z : Salt) : ofR (toR z) = z := ZMod.val_injective _ (by rw [ofR_val, toR_toNat])
 theorem ofR_injective : Function.Injective ofR := fun a b h => by rw [← toR_ofR a, ← toR_ofR b, h]
 def lineG (r : Salt) (i : ℕ) : Salt := r + (i : Salt)
-/-- **The line of attempts**: the signer's salt `i` is the point `i` of the abstract line. -/
 theorem ofR_rAt (r : MRVal) (i : ℕ) : ofR (rAtM r i) = lineG (ofR r) i := by
   apply ZMod.val_injective
   rw [ofR_val, lineG, ZMod.val_add, ZMod.val_natCast, rAtM, BitVec.toNat_add, ofR_val, BitVec.toNat_ofNat]
-/-- The first salt of a message, from its answer of the salt hash. -/
 noncomputable def r0Dist : ProbComp Salt := (fun a : BitVec 256 => ofR (rOfAnsM a)) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-/-- **First salts are uniform on `SALT_BITS` bits.** -/
 theorem probOutput_r0Dist (z : Salt) : Pr[= z | r0Dist] = ((2 : ℝ≥0∞) ^ SALT_BITS)⁻¹ := by
   unfold r0Dist
   rw [probOutput_map]
@@ -53,8 +42,6 @@ theorem probOutput_r0Dist (z : Salt) : Pr[= z | r0Dist] = ((2 : ℝ≥0∞) ^ SA
     ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), mul_one]
 instance finR : Finite MRVal := Finite.of_injective BitVec.toFin fun _ _ h => BitVec.eq_of_toFin_eq h
-/-! ### Message-hash queries of the game -/
-/-- The signer's salt of a 97-bit salt field, if it is one. -/
 def narrow (x : RVal) : Option MRVal := if x.toNat < 2 ^ SALT_BITS then some (BitVec.ofNat SALT_BITS x.toNat) else none
 theorem narrow_widen (r : MRVal) : narrow (widen r) = some r := by
   unfold narrow; rw [widen_toNat, if_pos r.isLt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -64,7 +51,6 @@ theorem widen_of_narrow {x : RVal} {r : MRVal} (h : narrow x = some r) : x = wid
   obtain rfl := Option.some.inj h
   apply BitVec.eq_of_toNat_eq
   rw [widen_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx]
-/-- Salt and message of a message-hash query of the game. -/
 noncomputable def hMsgFrameM (q : Query) : Option (MRVal × Message) :=
   (hMsgFrame q).bind fun a => (narrow a.1).map fun r => (r, a.2)
 theorem hMsgFrameM_wireHMsg (r : MRVal) (m : Message) : hMsgFrameM (wireHMsg (widen r) m) = some (r, m) := by

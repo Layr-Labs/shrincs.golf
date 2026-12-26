@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.SparseProof
 import ShrincsGolfCandidate.S2795.RedCircuitEval
 import ShrincsGolfCandidate.S54F.Correct
 set_option debug.skipKernelTC true
-/-! # Stride-one cache and three-tier openings. -/
 namespace ShrincsGolfCandidate.S2769.Corr
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme

@@ -5,6 +5,8 @@ import ShrincsGolfCandidate.Match.PairedSharedRules
 import ShrincsGolfCandidate.Match.PairedEntry18
 import ShrincsGolfCandidate.Match.PairedEntry19
 set_option debug.skipKernelTC true
+-- based on entry 451bbe68 (PR 1071).
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 16.
 set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
@@ -15,12 +17,15 @@ open Invoice.Fast Plan
 leafBook step166 leaf16 16
 theorem verified16 : Verified 16 step166 leaf16 :=
   Plan.leaf_verified (leafCuts%[5,7,9,11,12,13])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 16.
 initialBook leaf16 first16 16
 theorem signed16 : Signed 16 leaf16 first16 :=
   leafCuts%[]
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 16.
 rateBook leaf16 single16 rates16 16
 theorem checked16 : Board.Valid 16 leaf16 rates16 Computed.batch16 :=
   leafCuts%[]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 16.
 momentBook rates16 diag16 16
 private theorem pairedAll {k : ℕ} {f g : ℕ → Bool}
     (a : Fixed.all k f = true) (b : Fixed.all k g = true) :
@@ -42,43 +47,56 @@ theorem splitRidge16 {q : ℕ} {B H : Sheet}
     (a n i j) (b n i j)
 theorem confirmed16 : Ridge.Valid 16 rates16 diag16 :=
   splitRidge16 (leafCuts%[]) (leafCuts%[])
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 17.
 leafBook step176 leaf17 17
 theorem verified17 : Verified 17 step176 leaf17 :=
   Plan.leaf_verified (leafCuts%[5,8,10,12,13])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 17.
 initialBook leaf17 first17 17
 theorem signed17 : Signed 17 leaf17 first17 :=
   leafCuts%[]
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 17.
 rateBook leaf17 single17 rates17 17
 theorem checked17 : Board.Valid 17 leaf17 rates17 Computed.batch17 :=
   leafCuts%[]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 17.
 momentBook rates17 diag17 17
 theorem confirmed17 : Ridge.Valid 17 rates17 diag17 :=
   splitRidge16 (leafCuts%[]) (leafCuts%[])
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 18.
 leafBook step186 leaf18 18
 theorem verified18 : Verified 18 step186 leaf18 :=
   Plan.leaf_verified (leafCuts%[4,6,8,9,10,11,12,13,17])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 18.
 initialBook leaf18 first18 18
 theorem signed18 : Signed 18 leaf18 first18 :=
   leafCuts%[7,12,16]
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 18.
 rateBook leaf18 single18 rates18 18
 theorem checked18 : Board.Valid 18 leaf18 rates18 Computed.batch18 :=
   leafCuts%[]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 18.
 momentBook rates18 diag18 18
 theorem confirmed18 : Ridge.Valid 18 rates18 diag18 :=
   splitRidge16 (leafCuts%[]) (leafCuts%[])
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 19.
 leafBook step196 leaf19 19
 theorem verified19 : Verified 19 step196 leaf19 :=
   Plan.leaf_verified (leafCuts%[5,7,9,10,11,12,13,17])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 19.
 initialBook leaf19 first19 19
 theorem signed19 : Signed 19 leaf19 first19 :=
   leafCuts%[7,13]
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 19.
 rateBook leaf19 single19 rates19 19
 theorem checked19 : Board.Valid 19 leaf19 rates19 Computed.batch19 :=
   leafCuts%[]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 19.
 momentBook rates19 diag19 19
 theorem confirmed19 : Ridge.Valid 19 rates19 diag19 :=
   splitRidge16 (leafCuts%[10]) (leafCuts%[10])
 end Rated
+-- 2026-12-19, Kasimir. Second distinct-root contribution for load 16.
 namespace First.Parts
 commonBook step166 reserve16 16
 open Rated.Plan
@@ -107,6 +125,7 @@ theorem y16u64 (T : Computed.Book) : group 64 16 2
     1632604014601414 * (64 * (64^16 * Fixed.two)) := by
   refine Y.Plan.fast_price (U:=64) tableCheck16 (.inr (.inr rfl)) (by decide) Rated.leaf16 T _ ?_
   decide +kernel
+-- 2026-12-19, Kasimir. Second distinct-root contribution for load 17.
 commonBook step176 reserve17 17
 theorem tableCheck17 : Y.Plan.Witness 17 Invoice.Fast.step176 reserve17 := by
   exact bothRows (leafCuts%[6])
@@ -125,6 +144,7 @@ theorem y17u64 (T : Computed.Book) : group 64 17 2
     3672155021213453 * (64 * (64^17 * Fixed.two)) := by
   refine Y.Plan.fast_price (U:=64) tableCheck17 (.inr (.inr rfl)) (by decide) Rated.leaf17 T _ ?_
   decide +kernel
+-- 2026-12-19, Kasimir. Second distinct-root contribution for load 18.
 commonBook step186 reserve18 18
 theorem tableCheck18 : Y.Plan.Witness 18 Invoice.Fast.step186 reserve18 := by
   exact bothRows (leafCuts%[6])
@@ -143,6 +163,7 @@ theorem y18u64 (T : Computed.Book) : group 64 18 2
     8034949923537591 * (64 * (64^18 * Fixed.two)) := by
   refine Y.Plan.fast_price (U:=64) tableCheck18 (.inr (.inr rfl)) (by decide) Rated.leaf18 T _ ?_
   decide +kernel
+-- 2026-12-19, Kasimir. Second distinct-root contribution for load 19.
 commonBook step196 reserve19 19
 theorem tableCheck19 : Y.Plan.Witness 19 Invoice.Fast.step196 reserve19 := by
   exact bothRows (leafCuts%[6])

@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.DetFMSalt
 import ShrincsGolfCandidate.Match.CodeWCen
 import ShrincsGolfCandidate.Match.CodeWFireNum
@@ -6,7 +7,6 @@ import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenBound
 import ShrincsGolfCandidate.S2795.Cost
 set_option debug.skipKernelTC true
-/-! # Weighted middle code: the parts of the coverage bound that hold for every number of leaves. From `S2795/Security`, `Closing`, `CenGame`, `CenSplit`, `FireLoad`, `CenValue`, `CenStrong`, `CenSecond`, `CrossFact` (`CodeWLaw.lean`) -/
 namespace ShrincsGolfCandidate.CodeW.Sheet
 export ShrincsGolfCandidate.S2795.Sheet (slot s3 sm fr fire cdv expsum)
 end ShrincsGolfCandidate.CodeW.Sheet
@@ -20,7 +20,6 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
-/-- Salts. -/
 abbrev Salt : Type := ZMod (2 ^ ShrincsGolfCandidate.S2769.SALT_BITS)
 noncomputable def ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 end ShrincsGolfCandidate.CodeW.Security
@@ -34,7 +33,6 @@ open ShrincsGolfCandidate.S2795.Cost
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
-/-- Constant in the second-moment step: `2^-46` up to `2^96` queries, then `2^-101`. -/
 def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then ShrincsGolfCandidate.S2769.TH_A else ShrincsGolfCandidate.S2769.TH_B
 theorem ofQ_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
@@ -167,12 +165,10 @@ theorem sm_eq (n : Nat) (g : Nat → Nat) : Sheet.sm n g = ∑ i ∈ Finset.rang
   induction n with
   | zero => rfl
   | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
-/-- Factor per signature for `Law.two`. -/
 noncomputable def gam : ℝ≥0∞ := ofQ (1 + 1 / 10 ^ 9)
 theorem gam_one : 1 ≤ gam := by rw [← qone]; exact qmono (by norm_num)
 theorem qpow {a : ℚ} (ha : 0 ≤ a) (n : Nat) : ofQ a ^ n = ofQ (a ^ n) := by
   unfold ofQ; rw [Rat.cast_pow, ENNReal.ofReal_pow (by exact_mod_cast ha)]
-/-- The same-path part of the variance costs at most its price in the mean. -/
 theorem pay (a D s x κ L H P : ℚ) (ha : 0 ≤ a) (hD : 0 < D) (hs : 0 ≤ s) (hL : 0 ≤ L) (h : a * x ≤ κ / 2 ^ 8 * (4 * D)) :
     a ^ 2 * (s * (x * (L / 2 ^ 285 + P / 2 ^ 440))) / (4 * D) + a * (s * (H / 2 ^ 260)) ≤
       a ^ 2 * (s * x * P / 2 ^ 440) / (4 * D) + a * (s * (H * 2 ^ 33 + κ * L) / 2 ^ 293) := by
@@ -197,6 +193,7 @@ set_option maxRecDepth 100000
 theorem cT_nonneg (q : Nat) : 0 ≤ cT q := by unfold cT; positivity
 end ShrincsGolfCandidate.CodeW.Cross
 end
+-- 2026-12-18, Kasimir. A bound for the diagonal and pair terms when
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1800000
@@ -322,6 +319,7 @@ theorem clips (ht : 0 ≤ t) (f : ι → ℚ) (hf : ∀ i, 0 ≤ f i) (s : Finse
     unfold cross at b
     linarith only [b,ih]
 end ShrincsGolfCandidate.CodeW.PathClip
+-- 2026-12-18, Kasimir. Apply the common threshold to both coordinates
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
@@ -372,6 +370,9 @@ theorem cell_bound (ht : 0 ≤ t) (s : Finset ι) (p f g : ι → ℚ)
     exact (min_le_left _ _).trans (mul_le_mul (min_le_left _ _) (min_le_right _ _)
       (le_min ht (hg i hi)) ht)
 end ShrincsGolfCandidate.CodeW.PathClip
+-- 2026-12-18, Kasimir. Apply the centred quadratic estimate from
+-- Adapted from CodeWJ9Load and WinClose in Sikloon-btc PR 1008 and
+-- PiHiker's 2026-12-16 changes to matejbester PR 974.
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open OracleComp OracleComp.EvalDist
 open scoped ENNReal
@@ -427,6 +428,7 @@ theorem centred {α : Type} (mx : ProbComp α) {a c m e v b r : ℝ}
     f l _ split m1 j t1).trans (ENNReal.ofReal_le_ofReal ?_)
   linarith only [bound]
 end ShrincsGolfCandidate.CodeW.PathClip
+-- 2026-12-18, Kasimir. Clipping the coverage of the sum over paths.
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Paired (Selection)
 open Finset

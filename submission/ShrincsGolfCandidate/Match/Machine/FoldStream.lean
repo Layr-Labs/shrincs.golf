@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk starts at 0xfff910, so the decoded fold stream is read at 0xfff630.
+-- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 set_option debug.skipKernelTC true
@@ -14,6 +16,7 @@ def lookup (i : Nat) := cells.getD (55 + key i) 0
 def src := wordsLE cells
 def dst := (dataSections.take 2).flatMap Prod.snd
 theorem src_len : src.length = 1264 := by rw [src,wordsLE_length,cells_len]
+-- 2026-12-18, Kasimir. Check the same bytes in four kernel reductions.
 private theorem joinFoldBytes {x y : List Byte} (i : Nat)
     (a : x.take i = y.take i) (b : x.drop i = y.drop i) : x = y := by
   calc
@@ -73,8 +76,6 @@ private theorem input {s : MachineState} (h : DataAt src tape s)
     simp [key,W,BitVec.zeroExtend,BitVec.toNat_setWidth]
   · rw [show tape+440+8*key i=tape+8*(55+key i) by omega]
     exact load_word (r:=cells) h _ (by rw [cells_len];have := key_lt hi;omega)
-/-- x10 is both the end of the byte indices and a base pointer for
-dictionary accesses. The load adds two bytes to skip the alignment pad. -/
 def restCode : List (BitVec 32) := [
   0x00381813#32,0x01050833#32,0x00283803#32,0x0104b023#32,
   0x00140413#32,0x00848493#32,0xfea412e3#32]
@@ -210,8 +211,6 @@ private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i 
       simp only [List.forall_mem_singleton] at ha
       exact (tm a (by simp; omega)).trans
         ((vm a (by simp; unfold start at *; omega)).trans (um a))
-/-- Decode the fold words. Both entry images need the original bytes at the
-same address, and x11 still points at the first row of the scratch space. -/
 theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     (ha : s.getReg .x8 = W tape) (hd : s.getReg .x9 = W start)
     (hl : s.getReg .x10 = W (tape+438)) (ld : DataAt src tape s) :

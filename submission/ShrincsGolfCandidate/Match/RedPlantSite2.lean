@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.RedOverWots
 import ShrincsGolfCandidate.S2795.RedDiscFts
 set_option debug.skipKernelTC true
-/-! # `PlantSite.lean`, part 2 (`RedPlantSite2.lean`) -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -11,7 +10,6 @@ open ShrincsGolfCandidate.S2795.Wire (wireF wireWotsLeaf wireBgsGuard wireBgsMer
 open ShrincsGolfCandidate.S2795.Red (putT putT_lt putT_putT cap_pos cap_le roundL_pos roundL_le nOwners_le)
 theorem shiftRaw_shiftRaw (l : Fin 4) (c : Nat) (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c y) = y :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.shiftRaw_shiftRaw l c y
-/-- The carries 0 and `c` swapped. -/
 def shiftAns (l : Fin 4) (c : Nat) : BitVec 256 ≃ BitVec 256 := ⟨shiftRaw l.val c, shiftRaw l.val c, shiftRaw_shiftRaw l c, shiftRaw_shiftRaw l c⟩
 theorem decode_shiftAns (l : Fin 4) {c : Nat} (hc : c < htCarryT l.val) (y : BitVec 256) :
     decodeHWotsTarget l.val c (shiftAns l c y) = decodeHWotsTarget l.val 0 y :=
@@ -23,7 +21,6 @@ theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 :=
 theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parents s).length) (hy : ys.length = (parents t).length)
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.siteQuery_inj s t xs ys hx hy h
-/-! ### The eight addresses above a masked child -/
 theorem MergeGroup.num_lt (g : MergeGroup) (h : g.r.val ≠ 1) : g.t.val < 512 := by
   have hs := g.size
   have hr := g.round
@@ -59,8 +56,6 @@ theorem MergeGroup.group_site (g : MergeGroup) (j : Fin 8) (h : (g.site j).share
   | mk p r t hs hm =>
     apply MergeGroup.mk.injEq _ _ _ _ _ _ _ _ _ _ |>.mpr
     exact ⟨rfl, rfl, Fin.ext e⟩
-/-- Distinct lanes, including the two stride-32 octets above one
-child, cannot occupy the same physical address. -/
 theorem MergeGroup.query_inj {g g' : MergeGroup} {i j : Fin 8} {x y : List Node}
     (hx : x.length = 2) (hy : y.length = 2)
     (e : siteQuery (g.site i) x = siteQuery (g'.site j) y) :
@@ -166,7 +161,6 @@ theorem Site.sources_ok {s a b : Site} (h : s.sources = some (a, b)) :
   · change (14 - g.r.val) * 100 + (if (g.site (secondLane j.val)).virtual then 1 else 0) <
       (14 - g.r.val) * 100 + (if (g.site j).virtual then 1 else 0)
     simp [hb, hv]
-/-! ### Evaluation and programming in increasing order of depth -/
 theorem labelDepth_wf : WellFounded (fun a b : Label => labelDepth a < labelDepth b) := by
   exact (measure labelDepth).wf
 theorem readSites_depth {s a : Site} (h : a ∈ s.readSites) :

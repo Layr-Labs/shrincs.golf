@@ -1,8 +1,7 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 import ShrincsGolfCandidate.Match.RedPkGCalls
 import ShrincsGolfCandidate.Match.RedPlantTree2
 set_option debug.skipKernelTC true
-/-! The detached oracle serves physical memo entries. Only the message
-offer uses the carry permutation, including on repeated reads. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -61,7 +60,6 @@ theorem read_offer {f : WotsLeaf} {c : Nat} {lt rt : Node} {x : BitVec 256} {v :
   rw [(PlantU.planted_srch w.key tab base hj).2 f (sub_up f),encOffer,
     if_pos (show ∃ a b, q = msgQ f a b from ⟨_,_,eq⟩),Plant.tab_vals hpa]
   rfl
-/-- Every open detached answer equals the planted answer. -/
 theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle q = a := by
   have hv := Plant.tab_vals hpa pm raw
   unfold openAns at h
@@ -108,9 +106,6 @@ theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle 
     have ht : queryTag q = TAG_CIRCUIT := by rw [← (decodeBy_spec h6).2]; exact tag_guard g
     exact read_circuit hpa pm raw base ht h
 end ShrincsGolfCandidate.S2769.Red.PkG
-/-! Closed calls either agree with the refreshed table or
-are bad checks for every reply. The two root repetitions are handled separately
-from the search and are always open at their planted inputs. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -259,7 +254,6 @@ theorem closed_key {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) {pm : MsgTa
     rw [← e,openRep_eq,if_pos rfl] at h
     cases h
   | wots => cases hk
-/-- The mask touches precisely the canonical HT sites outside the tape. -/
 theorem unused_spec {s : Site} (hu : unused w q = some s) :
     canonicalQuery w.vals s = q ∧ ¬ Examined w s ∧ s.virtual = false ∧ s.inSearch = false := by
   unfold unused at hu

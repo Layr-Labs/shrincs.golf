@@ -2,15 +2,11 @@ import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.S2795.FireAct
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
 set_option debug.skipKernelTC true
-/-! # Half-known roots: signatures that hit given owners (`HalfHit.lean`)
-`n` independent draws hit `k` given events that exclude each other with probability at most `n ^ k` times the product of their
-probabilities. An event here is a position together with an owner, or with a round-0 owner and leaf. -/
 namespace ShrincsGolfCandidate.S2795.Half
 open OracleComp OracleSpec
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.S2795.Fire
 open scoped BigOperators ENNReal
-/-! ### General part -/
 theorem pow_step (n k : Nat) : n ^ (k + 1) + (k + 1) * n ^ k ≤ (n + 1) ^ (k + 1) := by
   induction k with
   | zero => simp
@@ -19,7 +15,6 @@ theorem pow_step (n k : Nat) : n ^ (k + 1) + (k + 1) * n ^ k ≤ (n + 1) ^ (k + 
     calc n ^ (k + 1 + 1) + (k + 1 + 1) * n ^ (k + 1) = n * (n ^ (k + 1) + (k + 1) * n ^ k) + n ^ (k + 1) := by ring
       _ ≤ n * (n + 1) ^ (k + 1) + (n + 1) ^ (k + 1) := Nat.add_le_add (Nat.mul_le_mul_left _ ih) h1
       _ = _ := by ring
-/-- **Hits**: a product bound without independence between the events. -/
 theorem hits_le {X I : Type} [DecidableEq I] (D : ProbComp X) (E : I → X → Prop) [∀ i x, Decidable (E i x)] (w : I → ℝ≥0∞) : ∀ (n : Nat) (T : Finset I),
     (∀ i ∈ T, Pr[E i | D] ≤ w i) → (∀ i ∈ T, ∀ j ∈ T, ∀ x, E i x → E j x → i = j) →
     Pr[fun l => ∀ i ∈ T, ∃ x ∈ l, E i x | sampleList D n] ≤ (n : ℝ≥0∞) ^ T.card * ∏ i ∈ T, w i := by
@@ -84,15 +79,11 @@ theorem hits_le {X I : Type} [DecidableEq I] (D : ProbComp X) (E : I → X → P
       rcases hk : T.card with _ | k
       · simp
       · rw [Nat.add_sub_cancel]; exact_mod_cast pow_step n k
-/-- Union bound with a count. -/
 theorem un {A I : Type} (σ : ProbComp A) (s : Finset I) (E : I → A → Prop) (k : Nat) (b : ℝ≥0∞) (hk : s.card ≤ k)
     (h : ∀ i ∈ s, Pr[E i | σ] ≤ b) : Pr[fun t => ∃ i ∈ s, E i t | σ] ≤ k * b := by
   refine (probEvent_exists_finset_le_sum _ σ _).trans ((Finset.sum_le_card_nsmul _ _ b h).trans ?_)
   rw [nsmul_eq_mul]; exact mul_le_mul_left (by exact_mod_cast hk) _
-/-! ### Owners -/
-/-- Events of a signature: `(0, 16 a + x)` is round-0 owner `a` with leaf `x`, and `(r, o)` is owner `o` in round `r`. -/
 def ev (U : Nat) (s : Nat × Nat) (c : Choice) : Prop := if s.1 = 0 then owner U c 0 * 16 + c.leaf 0 = s.2 else owner U c s.1 = s.2
-/-- Events `s` that occur once in `K s` signatures. -/
 def K (s : Nat × Nat) : Nat := if s.1 = 0 then 1024 else 512
 def okS (U : Nat) (s : Nat × Nat) : Prop := s.1 = 0 ∧ U = 64 ∨ 2 ≤ s.1 ∧ s.1 ≤ 14
 theorem xor_cancel' {a b o : Nat} (h : a ^^^ o = b ^^^ o) : a = b := by
@@ -141,8 +132,6 @@ theorem card_ev (j : Nat) (hj : 1 ≤ j) (s : Nat × Nat) (hs : okS (2 ^ j) s) :
     have := congrArg (fun c => owner (2 ^ j) c r) e
     simp only [owner_act _ _ r (by omega), h1 a ha, h1 b hb, hE _ h, hE _ h'] at this
     exact xor_cancel' this
-/-! ### The law of a signed digest -/
-/-- Draws of a key with usable positions `S` (the field `dist` of `IsKey`). -/
 def Draw (S : Finset HTPos) (D : ProbComp GoodDigest) : Prop := ∀ g : GoodDigest, Pr[= g | D] =
     if g.pos ∈ S then (g.pos.slot : ℝ≥0∞) / ((wgt S * Fintype.card Choice : Nat) : ℝ≥0∞) else 0
 theorem slot_le (p : HTPos) : p.slot ≤ 36 := by unfold HTPos.slot lw; split_ifs <;> decide
@@ -178,9 +167,7 @@ theorem draw_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M 
   refine h1.trans ?_
   rw [Finset.sum_const]
   exact share_le hM0 hk Fintype.card_pos h
-/-- The signed digests `t` hit every event of `T` at position `p`. -/
 def Hit (t : List GoodDigest) (p : HTPos) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c, (⟨p, c⟩ : GoodDigest) ∈ t ∧ ev p.U s c
-/-- **Hits at one position**: each event costs the load `n * 36 / M` over 512 or 1,024. -/
 theorem hit_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M : Nat} (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos)
     (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, okS p.U s) (hd : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, ev p.U s c → ev p.U s' c → s = s') :
     Pr[fun t => Hit t p T | sampleList D n] ≤ ∏ s ∈ T, ((n * 36 : Nat) : ℝ≥0∞) / M / (K s : Nat) := by

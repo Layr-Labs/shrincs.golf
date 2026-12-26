@@ -7,6 +7,7 @@ import ShrincsGolfCandidate.Match.PairedMargin
 import ShrincsGolfCandidate.Match.PairedDistant
 import ShrincsGolfCandidate.Match.PairedClassRates
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Prove that every nonzero field occurs in the sparse list.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -48,6 +49,7 @@ theorem sparse_nonzero (l : List ℕ) (h : l.sum ≤ 2^150) (j : ℕ)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Recover all nonzero listener masses from the two-dimensional sparse records.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -116,6 +118,7 @@ theorem scan_le {T n : ℕ} {L : Rows} {l : Bool} (H : valid T L l n = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Combine all matching pairs with one square root per cell.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -157,6 +160,7 @@ theorem combined_le (ht : fits n T = true) (H : valid T L l n = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Sum the weighted paired entries over the certified sparse support.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -193,6 +197,7 @@ theorem paired_le (ht : fits n T = true) (H : valid T L l n = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Charge the full two-ticket cross term.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -221,6 +226,7 @@ theorem cross_self_le (ht : fits n T = true) (H : valid T L l n = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Evaluate the repeated-root support by scanning its sparse integer lists.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -282,6 +288,7 @@ theorem squareScan_eq (L : Rows) (n : ℕ) (g : Amount) :
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Use the shared occupancy certificates at eight identical first roots.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -337,6 +344,7 @@ theorem long_ok {F : Table} (H : separate false U s s q 3 (readTable F) (readTab
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Read the paid diagonal for eight-ticket cells and recompute only the replacement.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -382,6 +390,7 @@ theorem subtotal_eq {B H : Sheet} (A : Ridge.Valid q B H) :
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Subtract only certified improvements at the eight-ticket diagonal.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -430,6 +439,7 @@ theorem repeated_ok (V : Paid q U W) (s : Bool) (a : Marks q) :
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Add the repeated-root credit only in class zero.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -486,6 +496,7 @@ theorem pointwise [NeZero U]
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Collect the three nonoverlapping conditional credits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -529,6 +540,7 @@ theorem certificate (hu : Pair54.Lane.Route U) (V : Paid q U W) (N : ∀ s, W.ne
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Turn the three independently checked credits into the final gross inequality.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -592,6 +604,7 @@ theorem check (hu : Pair54.Lane.Route U)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Recover all sixteen identical first-root pairs in the aggregate credit.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -629,6 +642,7 @@ theorem finish {v : ℕ} (A : Ridge.Valid q B H)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Combine three independent credits at one load and population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)

@@ -1,8 +1,5 @@
 import ShrincsGolfCandidate.Match.J9Bill
 set_option debug.skipKernelTC true
-/-! Stride coverage inputs at the exact tape lengths. The price checks
-use the original cross bound throughout. Window M needs the sharper
-load-28 gap for the first moment only. -/
 set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1500000
@@ -242,8 +239,6 @@ theorem checked (w : Window) (hw : w ∈ windows) : ∃ d ∈ inputs, d.w = w �
   · exact ⟨inputN,.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))),rfl,checkedN⟩
   · exact ⟨inputO,.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))),rfl,checkedO⟩
 end Price
-/-! It suffices to prove the weak maximum once, at the longest tape.
-G and H share a second-moment numerator, so only H needs both moments. -/
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 def TopWeak : Prop :=
   ∀ {S : Finset HTPos} {P : J4.Params}, S54.ReferenceKey S P → Match2769.Zw ≤ wgt S →

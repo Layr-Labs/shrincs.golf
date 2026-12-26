@@ -1,9 +1,8 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 import ShrincsGolfCandidate.Match.RedBillLaw4
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.SaltCore
 set_option debug.skipKernelTC true
-/-! The detached reply and signature laws. The binding theorem uses the
-proved opening equality to transport its result to a supported PRF table. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
@@ -12,18 +11,15 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 section
 variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) (pm : MsgTab) (raw : CtrTab) (base : Hash) {sd : List PairedVerify.Item} {sw : Words} {q : Query}
 include hpa
-/-- E1. **Open calls**: the detached answer is the planted one. -/
 theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : planted w.key (w.tab pa pm raw) base q = a :=
   PkG.open_ans hpa pm raw base h
 end
-/-- E3. Open answers and signatures depend on shown values only. -/
 theorem openAns_seen {sd : List PairedVerify.Item} {sw : Words} {a b : Plant} (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : CtrTab) (q : Query) :
     openAns b raw sd sw q = openAns a raw sd sw q :=
   PkG.openAns_seen hc h raw q
 theorem sigOf_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : PairedVerify.Item} (hg : g ∈ sd)
     (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g :=
   PkG.sigOf_seen raw h hg hW r
-/-- E3. The forger knows which leaves are alive, and the words of the signed ones. Failures change neither. -/
 theorem words_seen {sd : List PairedVerify.Item} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (f : WotsLeaf) :
     (wordsOf b.vals b.sr raw f).isSome = (wordsOf a.vals a.sr raw f).isSome ∧ ((sw f).isSome → SignedConsistent sd sw → wordsOf b.vals b.sr raw f = wordsOf a.vals a.sr raw f) :=
   PkG.words_seen raw h f

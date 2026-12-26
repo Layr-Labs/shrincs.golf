@@ -1,10 +1,6 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.Match.Machine.Defs
 set_option debug.skipKernelTC true
-/-!
-# Verifier path slots
-The original layout used a mask. The survive layout stores the node base, the modulus
-and the residue of 2^64, so that a sibling can be reconstructed from two limbs.
--/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -16,14 +12,12 @@ theorem posNat_lt (p : HTPos) : p.nat < 2 ^ 37 := by
   have h0 := p.lf0.isLt; have h1 := p.lf1.isLt; have h2 := p.lf2.isLt; have h3 := p.lf3.isLt
   simp only [htN] at h0 h1 h2 h3
   unfold HTPos.nat; omega
-/-- A nonce in the `step` field of a header. -/
 theorem hdr_nonce (kind layer idx1 idx2 n : Nat) (hn : n < 128) :
     packHdr0 0 kind layer idx1 idx2 0 0 ||| (BitVec.ofNat 64 n <<< 33) = packHdr0 0 kind layer idx1 idx2 n 0 := by
   unfold packHdr0
   rw [bv_or_shift_eq_add (k := 33) (by omega) (by decide) (by omega)]
   refine congrArg _ ?_
   omega
-/-- The nonce of the round-0 owner root in the `idx1` field of its header (`wireRootN`). -/
 theorem hdr_root (n : Nat) (hn : n < 4096) :
     packHdr0 0 KIND_BGS_NODE 0 0 0 0 0 ||| (BitVec.ofNat 64 n <<< 16) = packHdr0 0 KIND_BGS_NODE 0 n 0 0 0 := by
   have k5 : KIND_BGS_NODE = 5 := rfl
@@ -31,7 +25,6 @@ theorem hdr_root (n : Nat) (hn : n < 4096) :
   rw [k5, bv_or_shift_eq_add (k := 16) (by norm_num) (by omega) (by omega)]
   refine congrArg _ ?_
   omega
-/-- The joined node. -/
 def joined (v b : Nat) (cur : Node) : Node := BitVec.ofNat 129 (v + cur.toNat % 2 ^ b)
 theorem join_words {v b : Nat} (hb : b ≤ 63) (hv : v % 2 ^ b = 0) (hlt : v + 2 ^ b ≤ 2 ^ 128) (cur : Node) :
     BitVec.ofNat 64 v ||| (BitVec.ofNat 64 (2 ^ b - 1) &&& nodeLo0 cur) = nodeLo0 (joined v b cur) ∧ BitVec.ofNat 64 (v / 2 ^ 64) = nodeLo1 (joined v b cur) ∧
@@ -80,22 +73,18 @@ theorem slotBase_ok (p : HTPos) (sg : ParsedSig) (hh : ∀ j, sg.hi j < 144) (j 
   · rw [h3, ← Nat.mul_assoc, ← Nat.add_mul, Nat.mul_mod_left]
   · have : (x + 1) * 2 ^ b ≤ 2 ^ 120 := h3 ▸ Nat.mul_le_mul_right _ h1
     rw [Nat.add_mul, Nat.one_mul] at this; omega
-/-- What the code computes from a slot. -/
 theorem SlotAt.join {s : MachineState} {a v b : Nat} (h : SlotAt s a v b) (hb : b ≤ 63) (hv : v % 2 ^ b = 0) (hlt : v + 2 ^ b ≤ 2 ^ 128) (cur : Node) :
     s.getMem (BitVec.ofNat 64 a) ||| (s.getMem (BitVec.ofNat 64 (a + 24)) &&& nodeLo0 cur) = nodeLo0 (joined v b cur) ∧
       s.getMem (BitVec.ofNat 64 (a + 8)) = nodeLo1 (joined v b cur) ∧ 0#64 = BitVec.ofNat 64 (nodeHiBit (joined v b cur)) := by
   obtain ⟨h1, h2, h3⟩ := join_words hb hv hlt cur
   rw [h.lo, h.hi, h.mask, h3]; exact ⟨h1, h2, rfl⟩
-/-- The built codec's sibling function for clients of the original mask layout. -/
 def Legacy.sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
   joined (slotBase p sg j) ((slotBits p).getD j 0) cur
-/-- The mask in the legacy layout reconstructs a power-of-two residue only. -/
 theorem SlotsInMem.join {s : MachineState} {p : HTPos} {sg : ParsedSig} (h : SlotsInMem s p sg) (hh : ∀ j, sg.hi j < 144) {j : Nat} (hj : j < 36) (cur : Node) :
     s.getMem (BitVec.ofNat 64 (mnodeA j)) ||| (s.getMem (BitVec.ofNat 64 (mnodeA j + 24)) &&& nodeLo0 cur) = nodeLo0 (Legacy.sibAt p sg j cur) ∧
       s.getMem (BitVec.ofNat 64 (mnodeA j + 8)) = nodeLo1 (Legacy.sibAt p sg j cur) ∧ 0#64 = BitVec.ofNat 64 (nodeHiBit (Legacy.sibAt p sg j cur)) :=
   (h j hj).join ((slotBits_le p j).trans (by decide)) (slotBase_ok p sg hh j).1 (slotBase_ok p sg hh j).2 cur
 namespace Survive
-/-- Two limbs reduced by the verifier's five-instruction sequence. -/
 def residue (lo hi m factor : Word) : Word :=
   rv64_remu (rv64_remu lo m + rv64_remu hi m * factor) m
 theorem residue_eq {m : Nat} (hm : 0 < m) (hu : m ≤ 2^24) {cur : Node} (hc : cur.toNat < 2^128) :
@@ -139,7 +128,6 @@ theorem slotBase_bound {p : HTPos} {sg : ParsedSig} (hh : ∀ i, sg.hi i < pathR
   apply Nat.mul_le_mul_left
   change _ ≤ pathRad.getD (slotIndex p j) 0 * 2 ^ slotWidth p j
   omega
-/-- Add the residue to the quotient times its modulus, including the low-word carry. -/
 theorem join_add {v : Nat} {r : Word} (h : v + r.toNat < 2^128) :
     let lo := BitVec.ofNat 64 v + r
     let hi := BitVec.ofNat 64 (v / 2^64) + (if lo.ult r then 1#64 else 0#64)
@@ -176,7 +164,6 @@ theorem SlotsInMem.join {s : MachineState} {p : HTPos} {sg : ParsedSig}
   apply join_add
   apply lt_of_lt_of_le _ (show MERKLE_RADIX ≤ 2^128 by decide)
   omega
-/-- Product of a two-word quotient and a one-word modulus, modulo 2^128. -/
 theorem mul_pair (x : Nat) {m : Nat} (hm : m < 2^64) :
     let lo := BitVec.ofNat 64 x
     let hi := BitVec.ofNat 64 (x / 2^64)
@@ -236,8 +223,6 @@ private theorem high_digit {x d w : Nat} (hx : x < 2^w) (hw : 64 ≤ w) (hu : w 
   apply bv_or_shift_eq_add _ (by omega) _
   · exact (Nat.div_lt_iff_lt_mul (by decide)).mpr (he ▸ hx)
   · omega
-/-- Arithmetic of the path stores, starting from the wire slice and the digit at
-the route's permuted index. The upper product includes the carry from MULHU. -/
 theorem slot_product {raw : Sig} {sg : ParsedSig} (h : decodeSig raw = some sg)
     (p : HTPos) {j : Nat} (hj : j < 36)
     (hk : slotIndex p j < N_MERKLE) :

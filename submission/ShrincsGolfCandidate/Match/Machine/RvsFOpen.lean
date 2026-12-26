@@ -1,12 +1,7 @@
+-- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 set_option debug.skipKernelTC true
-/-! # Few-time tree opening (`RvsFOpen.lean`, at `0x1c48` -> `0x6a48`)
-Computes the selected eighth index `j = 8 * (2^uLog + owner0) + leaf0 / 2`,
-copies the eighth nonce from `0x60000 + 32*j + 24` to `0x1a40`, copies the
-three saved guard siblings from `0x70000` into `slotA 3, 2, 1`, copies the
-`uLog` owner-path siblings from `0x60000` into `mnodeA 0 .. mnodeA (uLog - 1)`,
-and jumps directly to `0x6a48`.
--/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -19,7 +14,6 @@ open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
 set_option maxRecDepth 8000
-/-- RV64I machine code for `FOpenSpec`, linked at `0x1c48` and jumping to `0x6a48` (46 words). -/
 def fOpenCode : List (BitVec 32) := [
   0x000012b7#32, --  0 (0x1c48): lui  x5, 1
   0x1102b303#32, --  1 (0x6b14): ld   x6, 0x110(x5)      (gd.owner 0)
@@ -70,7 +64,6 @@ def fOpenCode : List (BitVec 32) := [
 ]
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
 namespace RvsFOpenP
-/-! ### Tree opening invariants -/
 private theorem vt_node {s : MachineState} {heap : Word} {x : VT} {i : Nat}
     (h : VTAt s heap x i) : NodeAt s (heap + w (32 * i)) x.val := by
   cases x <;> exact h.1
@@ -242,7 +235,6 @@ private theorem opens_pair {s : MachineState} {heap : Word} (gd : PairedVerify.I
     rw [siblingAt, if_neg (by omega), pow_add, ← Nat.div_div_eq_div_mul] at he
     simp only [List.getD_eq_getElem?_getD, List.getElem?_drop]
     exact he
-/-! ### Bit-vector & memory helpers -/
 private abbrev pcAt (i : Nat) : Word := 0x1c48#64 + w (4 * i)
 private abbrev seg (i n : Nat) : List (BitVec 32) := (fOpenCode.drop i).take n
 private theorem fOpenCode_len : fOpenCode.length = 46 := rfl
@@ -300,7 +292,6 @@ private theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 
     have ne' : ∀ i, i ≤ 16 → b ≠ w (a + i) := fun i hi c => by
       rw [c, bv_ofNat_toNat_of_lt (by omega)] at hb; simp only at hb; omega
     rw [h, if_neg (ne' 16 (by omega)), if_neg (ne' 8 (by omega)), if_neg n0]
-/-! ### Block execution proofs -/
 private theorem runIdx {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} {gd : PairedVerify.Item} (hpc : s.pc = 0x1c48#64) (hdig : Mid.DigMem s gd) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = pcAt 10 ∧ t.getReg .x18 = w (eighthIdx gd) ∧

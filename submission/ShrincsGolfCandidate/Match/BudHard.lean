@@ -1,10 +1,7 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.SignerRand
 set_option debug.skipKernelTC true
-/-!
-# Hard cap of the matched search (`BudHard.lean`)
-`cost_search`: both phases together make at most `Tr.hard` calls, for every oracle. This is the `C` of `SearchAll.total_moment`.
--/
 namespace ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -12,10 +9,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind onlyQueries_mono)
 open scoped BigOperators ENNReal
-/-! ### Hard cap of the search -/
-/-- Every call of the context is one block. -/
 def One (c : Ctx) : Prop := ∀ k i n a b, (c.ask k i n a b).blocks = 1
-/-- **Hard cap**: both phases together, for every oracle. -/
 theorem cost_search (h : Hash) {c : Ctx} (hp : Signer.Plain c) (hc : One c) (t : Tr) (k : Nat) :
     compBlocks h (searchM c t k) ≤ t.hard := Signer.blocks_search2_le c hp hc h t k
 theorem plain_ht (l tree : Nat) (ends : List (List Node)) : Signer.Plain (htCtx l tree ends) :=
@@ -63,7 +57,6 @@ private theorem guard_blocks (h : Hash) (pos r ow d idx : Nat) :
   | n + 1, st, nd => by
     rw [ftsChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsGuard, guard_blocks h pos r ow d idx n]
     omega
-/-- Every lazy entry is charged for its first hash and its entire finishing chain. -/
 def Weigh (h : Hash) (c : Ctx) (w : Nat → Nat) : Prop :=
   ∀ k i a, 1 + compBlocks h (c.finish k i a) = w k
 theorem weigh_ht (h : Hash) (l tree : Nat) (ends : List (List Node)) :

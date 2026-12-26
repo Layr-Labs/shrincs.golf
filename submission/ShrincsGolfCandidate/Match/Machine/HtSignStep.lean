@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
+-- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtS

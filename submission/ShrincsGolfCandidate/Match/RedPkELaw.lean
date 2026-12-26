@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
 import ShrincsGolfCandidate.Match.PairedGrid
 import ShrincsGolfCandidate.Match.RedBillDet1
 import ShrincsGolfCandidate.Match.RedPkERep

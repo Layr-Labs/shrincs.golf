@@ -1,17 +1,14 @@
 import ShrincsGolfCandidate.S2795.PairKRa
 set_option debug.skipKernelTC true
-/-! # The steps of round 1 are right: all numerical facts of one load (`PairKRb.lean`) -/
 namespace P512K
 open P512S Finset P512P P512V
 open P512G hiding cond_ble an_eq
 set_option exponentiation.threshold 100000
-/-- Sum over `x + z ≤ s`. -/
 def sT (s : ℕ) (T δ : ℕ → ℕ → ℚ) : ℚ := ∑ x ∈ range (s + 1), ∑ z ∈ range (s - x + 1), T x z * δ x z
 theorem sT_mono {s : ℕ} {T δ δ' : ℕ → ℕ → ℚ} (h0 : ∀ x z, x + z ≤ s → 0 ≤ T x z) (h : ∀ x z, x + z ≤ s → δ x z ≤ δ' x z) : sT s T δ ≤ sT s T δ' :=
   sum_le_sum fun x hx => sum_le_sum fun z hz => by
     have hx := mem_range.mp hx; have hz := mem_range.mp hz
     exact mul_le_mul_of_nonneg_left (h x z (by omega)) (h0 x z (by omega))
-/-- Two tables, the second one read with its leaves exchanged. -/
 theorem sT_mix {s : ℕ} {θ θ' : ℚ} {A B δ : ℕ → ℕ → ℚ} (h : ∀ x z, x + z ≤ s → δ x z = δ z x) : sT s (fun x z => (θ * A x z + θ' * B z x) / 2) δ = (θ * sT s A δ + θ' * sT s B δ) / 2 := by
   have e : sT s B δ = ∑ x ∈ range (s + 1), ∑ z ∈ range (s - x + 1), B z x * δ x z := by
     unfold sT; rw [tri_swap]
@@ -29,7 +26,6 @@ theorem dm_eq (D : Dt1) (S : St) (T T8 : ℕ → ℕ → ℚ) (s H O : ℕ) : D.
   refine sum_congr rfl fun x _ => ?_
   rw [← sum_add_distrib, ← sum_add_distrib]
   exact sum_congr rfl fun z _ => by rw [List.map_cons, List.map_cons, List.map_nil, List.sum_cons, List.sum_cons, List.sum_nil]; ring
-/-! ### The checks of one load -/
 structure StOk (q : ℕ) (S : St) (L : Lc) (c : Ck) : Prop where
   A : stA q S c = true
   bW : stB 272 1 14 16 q c.W c.bW = true
@@ -49,7 +45,6 @@ structure StOk (q : ℕ) (S : St) (L : Lc) (c : Ck) : Prop where
   H : stP q L.KH c.bH c.o.PH = true
   D : stP q L.KD c.bD c.o.PD = true
   U : stU q S L.J c.bX c.DS c.D8 c.o.U = true
-/-- Ratio for the root of a product: `2 ^ i / 2 ^ j`. -/
 def th (T : P512K.T3) (a a' c : ℕ) : ℚ := 2 ^ lg (rd3 T a (a' + c) 0) (rd3 T a' (a + c) 0) / 2 ^ lg (rd3 T a' (a + c) 0) (rd3 T a (a' + c) 0)
 theorem th_pos (T : P512K.T3) (a a' c : ℕ) : 0 < th T a a' c := by unfold th; positivity
 def wR (T : P512K.T3) (K : Tb4) (a a' c x z : ℕ) : ℚ := (th T a a' c * K a (a' + c) x z + (th T a a' c)⁻¹ * K a' (a + c) z x) / 2
@@ -63,7 +58,6 @@ theorem wR_ok {q m : ℕ} (hq : q ≤ 28) (T : P512K.T3) {R : T2} {K : Tb4} (hK 
   refine ⟨by positivity, ?_⟩
   have e : th T a a' c * A * ((th T a a' c)⁻¹ * B) = A * B := by field_simp
   nlinarith [sq_nonneg (th T a a' c * A - (th T a a' c)⁻¹ * B)]
-/-- **The data of one load.** `V`: the five forms of two groups. -/
 noncomputable def mkD (S : St) (c : Ck) (V : ℕ → Tb4) : Dt1 where
   W := tabQ c.W S.eW
   G := tabQ c.G S.eG
@@ -97,7 +91,6 @@ theorem StOk.a (h : StOk q S L c) : (bd3 (2 ^ 64) c.W = true ∧ bd3 (2 ^ 64) c.
   obtain ⟨c6, h⟩ := cnd h; obtain ⟨c7, h⟩ := cnd h; obtain ⟨c8, h⟩ := cnd h
   exact ⟨⟨a1, a2, a3, a4, a5⟩, ⟨b1, b2, b3, b4, b5⟩, c1, c2, c3, c4, c5, c6, c7, c8, h⟩
 theorem StOk.dk (h : StOk q S L c) : DOk q S L c := ⟨h.a.1.1, h.a.1.2.1, h.bW, h.bG, h.F1, h.F2, h.S1, h.S2, h.d⟩
-/-- `l + 8`, both families. -/
 def k8v (q : ℕ) (S : St) (T : T2) : ℕ → ℕ → ℕ → ℕ := k8 q (eDq S) (t8 q T (e8 q S.n1.E)) (t8 q T (e8 q S.n2.E)) (pwL q (14 * S.n1.e0 + 2 * S.n1.be) (2 ^ 20)) (pwL q (14 * S.n1.e0 + 2 * S.n1.e1) (2 ^ 20)) (pwL q (14 * S.n2.e0 + 2 * S.n2.be) (2 ^ 20)) (pwL q (14 * S.n2.e0 + 2 * S.n2.e1) (2 ^ 20)) (2 * S.h1 - 48) (2 * S.h2 - 48)
 theorem k8F_eq {β : Type} (T : T2) (k : (ℕ → ℕ → ℕ → ℕ) → β) : k8F q S T k = k (k8v q S T) := by
   unfold k8F; rw [fL_eq, fL_eq, fLL_eq, fLL_eq, fL_eq, fL_eq, fL_eq, fL_eq, fN_eq, fN_eq, fN_eq]; rfl
@@ -123,7 +116,6 @@ theorem k8v_ok (hq : q ≤ 28) (t : TOk q S L c) {T : T2} {K : Tb4} (hT : Rw2 (2
     unfold k8v k8; nrm; rw [show min a 8 + (a + b - min a 8) = a + b by omega]
   rw [e, Nat.cast_add, add_div]
   exact add_le_add (m8_ok hq hT t.e1 t.h1 hs) (m8_ok hq hT t.e2 t.h2 hs)
-/-- Rows of one leaf times means. -/
 theorem dr_ok {e : ℕ} {γ : ℚ} {V b : P512K.T3} {R : T2} {K : Tb3} (hq : q ≤ 28) (hR : Rw1 R K) (g0 : 0 ≤ γ) (hb : ∀ x H O, x + O + H ≤ q → b16 γ (tabQ V e) x H O ≤ (g3 b x O H : ℚ) / 2 ^ e ∧ g3 b x O H ≤ 2 ^ 74) {a b' H : ℕ} (hs : a + b' + H ≤ q) :
     ∑ x ∈ range (a + b' + 1), K a b' x * b16 γ (tabQ V e) x H (q - (a + b') - H) ≤ (dr R (rb q b) (min a 8) (a + b' - min a 8) H : ℚ) / 2 ^ (e + 40) := by
   obtain ⟨f, r, hf⟩ := hR a b' (by omega)

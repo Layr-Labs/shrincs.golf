@@ -1,3 +1,12 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
+-- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
+-- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
+-- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
+-- Modified 2026-12-16 by PiHiker. Enter the two-stream fold layout through x8.
+-- Modified 2026-12-16 by PiHiker. Link the shared trace routines and count the call and return at each chain.
+-- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 import ShrincsGolfCandidate.Match.Machine.FoldCalls
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign

@@ -2,8 +2,6 @@ import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.CosetNTT
 import Mathlib.LinearAlgebra.Vandermonde
 set_option debug.skipKernelTC true
-/-! Package91 uses one polynomial per tree. The final round of F retains its
-separate seed field and Newton basis. -/
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000000
 namespace Match2769
@@ -11,8 +9,6 @@ open ShrincsGolfCandidate.S2795.Red
 theorem prime_PN : Nat.Prime PF :=
   ShrincsGolfCandidate.S2769.CosetNTT.primeP
 theorem prime_PF : Nat.Prime PF := prime_PN
-/-! The field of the final round's seeds is different from the chain
-field. Each Lucas check below uses powers modulo a single prime. -/
 open ShrincsGolfCandidate.S2769 (P_D)
 private theorem primeD_10253 : Nat.Prime 10253 :=
   prime_of_lucasOk (a := 2) (qs := [2, 2, 11, 233])
@@ -72,8 +68,6 @@ theorem generator_PD : orderOf (5 : ZMod P_D) = P_D - 1 := by
   simpa only [Nat.cast_ofNat] using lucas_order primesD lucasD
 end Match2769
 namespace ShrincsGolfCandidate.S2769.Red.Newton
-/-! The transpose argument eliminates the binomial coefficients one
-power at a time, then applies the ordinary Vandermonde determinant. -/
 variable {p n : Nat} [Fact p.Prime]
 private theorem column (x k : Nat) :
     (x : ZMod p) * x.choose k =
@@ -120,7 +114,6 @@ theorem rank (x : Fin n → Nat) (hx : Function.Injective fun i => (x i : ZMod p
   simpa only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.vandermonde_apply,
     Nat.choose_zero_right, Nat.cast_one, mul_one] using step j.val 0 (by omega)
 local instance fieldD : Fact P_D.Prime := ⟨Match2769.prime_PD⟩
-/-- The suffix starting with difference of order k. -/
 def series (x : Nat) : Nat → List Nat → ZMod P_D
   | _, [] => 0
   | k, d :: ds => (x.choose k : ZMod P_D) * d + series x (k+1) ds
@@ -174,7 +167,6 @@ theorem seed_range (xs : List (BitVec 256)) : ∀ d ∈ seedDiffs xs, d < P_D :=
   · exact of_decide_eq_true (List.mem_filter.mp h).2
   · rw [(List.mem_replicate.mp h).2]
     exact Match2769.prime_PD.pos
-/-- Exact evaluation of the row written by the signer, at every valid offset. -/
 theorem seed_at : ∀ (n x : Nat) (ds : List Nat), x < n → (∀ d ∈ ds, d < P_D) →
     (seedRow n ds)[x]? = some (seedNode (BitVec.ofNat 128 (series x 0 ds).val))
   | 0, _, _, h, _ => by omega
@@ -189,8 +181,6 @@ theorem seed_at : ∀ (n x : Nat) (ds : List Nat), x < n → (∀ d ∈ ds, d < 
   | n+2, x+1, ds, h, hd => by
     rw [seedRow, List.getElem?_cons_succ, seed_at (n+1) x _ (by omega) (diff_range _ hd),
       ← shift, prev, zero_mul, add_zero]
-/-- At up to 125 distinct seed indices the low differences have full rank.
-Any fixed higher differences contribute only the translation b. -/
 theorem low_bijective (x : Fin n → Fin 2048) (hx : Function.Injective x)
     (b : Fin n → ZMod P_D) :
     Function.Bijective (fun (a : Fin n → ZMod P_D) (i : Fin n) =>
@@ -208,8 +198,6 @@ theorem series_append (x k : Nat) (a b : List Nat) :
   | cons d ds ih =>
     rw [List.cons_append, series, series, ih, add_assoc (_ : ZMod P_D), List.length_cons,
       show k + 1 + ds.length = k + (ds.length + 1) by omega]
-/-- With the high difference fixed (zero after a single rejection), the
-first 125 differences determine any 125 distinct evaluations bijectively. -/
 theorem first125 (x : Fin 125 → Fin 2048) (hx : Function.Injective x) (hi : Nat) :
     Function.Bijective (fun (a : Fin 125 → ZMod P_D) i =>
       series (x i).val 0 (List.ofFn (fun j => (a j).val) ++ [hi])) := by

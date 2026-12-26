@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossSplitPack
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Factor the rank sums or reuse a projected histogram, according to visitor supports.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -48,6 +49,7 @@ theorem sumPack_perm (rear : Bool) (s t : Fin 2) {l k : List Letter}
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Move visitors with no unresolved rank tests outside the rank integral.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -81,6 +83,7 @@ theorem clean_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Canonical visitor order for reusing common rank integrals.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -129,6 +132,7 @@ theorem actual_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Represent signed rank sums by two nonnegative polynomials.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -175,6 +179,7 @@ theorem alternating_total {S : Finset ℕ} (f : Finset ℕ → Bool → Poly) (n
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Nonnegative coefficient bounds for the signed visitor board.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -222,6 +227,7 @@ theorem entries_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (g :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Enumerate all signed subsets of three unresolved levels by bit mask.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -262,6 +268,7 @@ theorem parity_eq (m : Fin 8) (b : Bool) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Restrict precomputed rank tests to a pair of subset masks.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -303,6 +310,7 @@ theorem in_subsets {i m : ℕ} (h : m ∈ subsets i) : m < 8 := by
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Packed evaluation of the two unsigned parts of each board.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -345,6 +353,7 @@ theorem code_perm (rear : Bool) (s t : Fin 2) {l k : List Letter}
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Cancel a rank inclusion-exclusion sum whenever a missing digit has no visitor.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -403,6 +412,7 @@ theorem impossible_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Locate the contribution of a single visitor board in a four-coordinate array.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -456,6 +466,7 @@ theorem schedule_eq (rear : Bool) (i j : ℕ) (g : Price2)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Sum signed tables over all active visitor addresses with bounded total mass.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -512,6 +523,7 @@ theorem roll_grid (cs : List Kind) (f : List Guest → Poly)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Express each active route price as a single signed array and an order weight.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -557,6 +569,7 @@ theorem table_quote (rear : Bool) (s t : Fin 2) (i j : ℕ) (y : Fin 8) (cs : Li
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Tabulate addresses with canonical guest order at every partial sum.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -611,6 +624,7 @@ theorem run_perm (cs : List Kind) (f : List Guest → ℕ)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Connect the canonical partial sums to the signed coefficient arrays.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -657,6 +671,7 @@ theorem combined_run (cs : List Kind) (q : List Guest → ℕ)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check sibling occupancy by direct intersections and whole-block masks.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -711,6 +726,7 @@ theorem covers_eq (v w : ℕ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Track all visitors and direct visitors by eight-bit occupation sets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -760,6 +776,7 @@ theorem tested_eq (s : Bool) (x : Fin 8) (l : List Guest) (j : ℕ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Compute early rejection and the unresolved rank masks from occupation sets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -808,6 +825,7 @@ theorem pendingAt_eq (s : Bool) (x : Fin 8) (l : List Guest) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Compute full visitor rank masks and retained hits before signed subsets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -865,6 +883,7 @@ theorem hitSum_eq (l : List Guest) (x : Fin 8) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Share the active rank integral for boards with the same unresolved tests.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -897,6 +916,7 @@ theorem memo_eq (rear : Bool) (s t : Fin 2) (b : Bool) (m n : ℕ) (l : List Let
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Compile active visitor counts to one packed array for each signed part.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

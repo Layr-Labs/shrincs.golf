@@ -106,5 +106,9 @@ structure SlotAt (s : MachineState) (a value modulus : Nat) : Prop where
   radixResidue : s.getMem (BitVec.ofNat 64 (a + 24)) = BitVec.ofNat 64 (2 ^ 64 % modulus)
 def SlotsInMem (s : MachineState) (p : HTPos) (sg : ParsedSig) : Prop :=
   ∀ j < 36, SlotAt s (mnodeA j) (slotBase p sg j) (slotMod p j)
+
+def TableAt (s : MachineState) : Prop :=
+  ∀ i < 8, s.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) = opWords.getD i 0
+
 end Survive
 end ShrincsGolfCandidate.S2769.Machine

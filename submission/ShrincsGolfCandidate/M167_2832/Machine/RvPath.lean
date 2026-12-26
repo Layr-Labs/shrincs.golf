@@ -1,11 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
 set_option debug.skipKernelTC true
-/-!
-# Checked symbolic paths through fixed-size loops
-Unlike a single basic block, this executor follows branches when their next
-PC is a literal symbolic expression. Unknown branches fail rather than being
-assumed. The soundness result still requires every generated memory obligation.
--/
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 def literalNext (pc : Word) : Option E → Option Word

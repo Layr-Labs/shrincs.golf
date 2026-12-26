@@ -1,3 +1,15 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Direct verifier storage for the paired rank and HT0 tables.
+-- Modified 2026-12-17. Enter the relocated table generator at 0x2fd4 after the shorter fold of yukonautominer PR 1012.
+-- Modified 2026-12-17. Load the 1296-byte verifier data at 0xfffaf0 and enter the fold generator setup at 0x30ec.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk is 1,776 bytes (at 0xfff910); the entry jump goes to the decoder, now at 0x33e4.
+-- Modified 2026-12-17 by ty-perbole adapting Sikloon-btc PR 994 (9a7f6b94) to our compact fold, boot and VTape decoder.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- Modified 2026-12-16. Restore the verifier fold tape from a 528-byte payload before table synthesis, charging 5,478 steps and cycles.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.Rod
 set_option debug.skipKernelTC true
@@ -111,7 +123,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     initialState vfSub .verify (msg, pk, sig) = loadedVerify vfDiskBase verifyDisk msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 1096)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := loadedVerify vfDiskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 vfDiskBase ∧
@@ -143,7 +155,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 1552 := hlen ▸ hi
+    have hindex : 8 * i < 1096 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (vfDiskBase + 8 * i)).toNat = vfDiskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold vfDiskBase; omega)
     have hb : 2833 ≤ (BitVec.ofNat 64 (vfDiskBase + 8 * i)).toNat := by rw [addr]; unfold vfDiskBase; omega
@@ -151,7 +163,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
     exact RodInit.load_word data i vfDiskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero vfDiskBase 1552 _ _ hlen (by decide) hb
+    exact RodInit.data_zero vfDiskBase 1096 _ _ hlen (by decide) hb
 attribute [local irreducible] verifyDisk
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
@@ -325,7 +337,7 @@ private theorem shared43_parts :
     rw [dpPack, dpPack, List.append_assoc]
     exact ⟨_, rfl⟩
   obtain ⟨a, ha⟩ := ha'
-  obtain ⟨b, hb⟩ := hb' 
+  obtain ⟨b, hb⟩ := hb'
   refine ⟨pre, a, b, ?_, ha, hb⟩
   rw [show pre = dpPack 43 9 ws from rfl, dpPack_length,
     show ws = List.replicate 9 (43 : Nat) from rfl, List.length_replicate]

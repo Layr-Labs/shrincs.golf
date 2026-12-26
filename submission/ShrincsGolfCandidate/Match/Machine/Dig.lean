@@ -1,9 +1,18 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Dispatch the paired verifier and preserve its static table region.
+-- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
+-- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 import ShrincsGolfCandidate.Match.SkelCodec
 set_option debug.skipKernelTC true
-/-! # Weighted digest decoding in the installed survive verifier -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -11,7 +20,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8192
-/-- All 15 ranks directly index the weighted codebooks. -/
 abbrev DigMem := Mid.DigMem
 theorem codeAt_decodeHmsgFields :
     CodeAt verifyImage VF_PC_decode_hmsg_fields CodeW.Dig.M.CODE_decode_hmsg_fields := by
@@ -67,8 +75,6 @@ shrincs_block callGate := symRun {} (digestCalls.take 1) (entryPC 25) 1
 shrincs_block gateResult := symRun {} ((digestCalls.drop 1).take 1) (entryPC 26) 1
 shrincs_block callFields := symRun {} ((digestCalls.drop 2).take 2) (entryPC 27) 2
 shrincs_block jumpTop := symRun {} (digestCalls.drop 4) (entryPC 29) 1
-/-- From the HASH return to rejection or the top quotient check. The carry survives
-the call to the field decoder in x8. -/
 theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 25)
     (hro : Mid.Gate.ConstAt s) (hout : HoutAt s a) :
     ∃ t k cyc, k ≤ 350 ∧ cyc ≤ 431 ∧ Steps verifyImage s k cyc t ∧
@@ -112,8 +118,6 @@ theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 25)
   · omega
   · exact ⟨dg.pos, dg.leaf, dg.own0, dg.uLog, dg.leaves, dg.owners, dg.words⟩
   · exact (rj _ (by decide)).trans ((rz _ (by decide)).trans hcarry)
-/-! ### Top quotient and public key residue -/
-/-- The top slot holds the scaled quotient and the public key's residue modulo five. -/
 structure TopSlot (s : MachineState) (pk : PublicKey) (u : Nat) : Prop where
   base : W2At s 0x3520#64 (u * (PK_R * 2 ^ mBit 3 1))
   residue : s.getMem 0x3530#64 = BitVec.ofNat 64 (pkUnpackSum pk)
@@ -129,8 +133,6 @@ private theorem top_code (i n : Nat) (h : i+n ≤ 35) :
 shrincs_block topCheck := symRun {} (topCut 0 16) (topPC 0) 16
 shrincs_block topBad := symRun {} (topCut 16 1) (topPC 16) 1
 shrincs_block topWrite := symRun {} (topCut 17 18) (topPC 17) 18
-/-- Only the upper limb needs to be compared because the divisor of the Merkle
-radix leaves an exact multiple of 2^64. -/
 theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     (hc : c < PairedVerify.T) (hp : s.pc = VF_PC_top) (hro : RodataAt s)
     (hw : W2At s 0x1090#64 r) (h8 : s.getReg .x8 = BitVec.ofNat 64 c) :

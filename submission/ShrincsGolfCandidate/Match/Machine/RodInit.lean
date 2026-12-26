@@ -1,15 +1,12 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.S2795.Machine.Rod
 set_option debug.skipKernelTC true
-/-! # Start state of the keygen program -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 set_option maxRecDepth 8000
-/-- Start of the data section and first stack pointer of keygen. -/
 abbrev KG_SP69 : Nat := 0xfffd00
-/-- The table loaded at `KG_SP69`: the layer-3 metadata row, then the top search table. -/
 theorem kro_row : ∀ i < 16, kroWords.getD i 0 = roWords.getD (48 + i) 0 := by decide +kernel
 theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 0 := by decide +kernel
 theorem kro_len : kroBytes.length = 768 := by decide +kernel
@@ -19,7 +16,6 @@ theorem keygen_fold (sk : SecretKey) : initialState submission69 .keygen sk =
   have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kroBytes).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
   rw [h, dataBase_keygen]
-/-- The initial state: uncompressed `kroBytes` at `dataBase = KG_SP69 = 0xfffd00`, the secret key at `0`. -/
 theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keygen sk
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem s (skSeedOf sk) ∧ MetaAt s (BitVec.ofNat 64 KG_SP69) 3 ∧
       MsTabAt s (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
@@ -41,7 +37,6 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
       m, hne _ (by rw [bv_ofNat_toNat_of_lt (by unfold KG_SP69; omega)]; unfold KG_SP69; omega), hro (16 + i) (by omega)]
     exact kro_tab i hi
 shrincs_block kgStart0 := symRun {} (CODE_kg_start.take 1) 0x1000#64 4
-/-- One instruction (`addi a5, sp, 0`), from `0x1000` to `0x1004`: `sp = a5 = KG_SP69`, with the table already in place. -/
 theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 1 1 u ∧
     u.pc = 0x1004#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧
       MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by

@@ -1,8 +1,9 @@
+-- Modified 2026-12-18 by Kasimir. Link the paired verifier entry, tables and rank calls.
+-- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.Machine.DigCwModel
 import ShrincsGolfCandidate.S2795.Machine.FieldRunCoef
 set_option debug.skipKernelTC true
-/-! # Shared register and byte-load lemmas for the digest decoder -/
 namespace ShrincsGolfCandidate.S2769.Machine.Dig
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
@@ -11,7 +12,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.FieldRun
 set_option maxRecDepth 8000
 theorem rob_lt (a : Nat) : rob a < 256 := Nat.mod_lt _ (by decide)
-/-- A byte of the data section. -/
 theorem ro_byte {s : MachineState} (h : RodataAt s) {a : Nat} (ha : a < 1424) : (s.getByte (BitVec.ofNat 64 (RODATA_LO + a))).zeroExtend 64 = BitVec.ofNat 64 (rob a) := by
   have hk : RODATA_LO = 0xfffa70 := rfl
   have e1 : (BitVec.ofNat 64 RODATA_LO).toNat = RODATA_LO := by rw [wof]; omega
@@ -22,7 +22,6 @@ theorem ro_byte {s : MachineState} (h : RodataAt s) {a : Nat} (ha : a < 1424) : 
   rw [bv_ofNat_toNat_of_lt (lt_trans (rob_lt a) (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
     BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, rob, Nat.mul_comm (a % 8) 8]
   omega
-/-- `lbu` from the data section. -/
 theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt image p code) (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w)
     {rd rs : Reg} {off : BitVec 12} (hd : decodeInstruction w = some (.base (.LBU rd rs off))) (hrd : rd ≠ .x0) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx))
     (hro : RodataAt s) {a : Nat} (ha : a < 1424) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
@@ -38,7 +37,6 @@ theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt
     exact MachineState.getReg_setReg_ne s rd r _ (fun h => hr (by simp [h]))
   · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
   · simp
-/-- A block without obligations, stores and branches: only the values matter. -/
 theorem plain_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res : Result} {fuel : Nat} (hc : CodeAt image p code) (idx len : Nat) (hs : (code.drop idx).take len = sub)
     (hlen : idx + len ≤ code.length) (hrun : symRun {} sub 0x1000#64 fuel = some res) (hind : allPcIndep sub = true) (hobl : res.st.obl = []) (hmem : res.st.mem = [])
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx)) :
@@ -56,10 +54,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8192
-/-- The round-one cap row immediately precedes the selected rank table. -/
 def rankCap (U ow : Nat) : Nat := rankBase U ow 1 - 16
-/-- The caller starts with the default row. Round one replaces it with the row
-selected by the width and owner lane, even when the caps happen to agree. -/
 def roundCap (U ow r : Nat) : Nat :=
   if r = 1 then rankCap U ow else RO_F_ROUNDS + 8*r
 def roundField (U ow r j : Nat) : Nat :=
@@ -95,8 +90,6 @@ private theorem cap_section (U ow r : Nat) (hr : r < 15) :
     omega
   · simp only [capBytes, roundField, CodeW.capAt, CodeW.capsAt, if_neg h]
     interval_cases r <;> first | contradiction | decide +kernel
-/-- All four digit caps, the digit count (including the last guard), and the
-first chain index are available to the verifier as unsigned byte loads. -/
 theorem RodataAt.roundCapByte {s : MachineState} (h : RodataAt s) (U ow r j : Nat)
     (hr : r < 15) (hj : j < 8) :
     (s.getByte (BitVec.ofNat 64 (roundCap U ow r + j))).zeroExtend 64 =
@@ -126,6 +119,9 @@ theorem RodataAt.roundCapByte {s : MachineState} (h : RodataAt s) (U ow r j : Na
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 end ShrincsGolfCandidate.S2769.Machine.Survive
+-- 2026-12-18, Kasimir. Use one 9-bit middle index in the rank slot.
+-- The four-byte row proof follows DigCwModel in PR 1008, 95b69c39d6fd
+-- (PiHiker from matejbester PR 974). All four loads per owner are unchanged.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base
@@ -222,6 +218,9 @@ theorem lookup {s : MachineState} (h : DataAt dataBytes bookBase s)
       BitVec.ofNat 64 ((digits books g r).getD j 0) := by
   rw [byte h _ j (slot_lt g r hr) hj,slot_row g r hr]
 end ShrincsGolfCandidate.S2769.Machine.Mid
+-- 2026-12-18, Kasimir. Rank slots and address selection shared by both programs.
+-- Modified from Dig, DigCwModel and FtsOwnerSpec from PR 1008, 95b69c39d6fd
+-- (PiHiker from matejbester PR 974). Only paired middle ranks use the added data.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
@@ -291,6 +290,9 @@ def OwnerDigs (s : MachineState) (gd : Item) (r ow : Nat) : Prop :=
     s.getMem (ADDR_BGS_DIGS + BitVec.ofNat 64 (8*d)) =
       BitVec.ofNat 64 ((ownerDigits gd r ow).getD d 0)
 end ShrincsGolfCandidate.S2769.Machine.Mid
+-- 2026-12-18, Kasimir. Point the verifier at the paired books and
+-- dispatch all 15 rounds using the shared rank slot. Based on DigCw in
+-- PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Verify
 open PairedVerify (Item digits books)
 open Survive (VF_PC_rank_lookup rankCap roundCap RO_F_ROUNDS verifyData_length RO_FOLD_ODD)
@@ -300,7 +302,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8192
-/-- Dispatch to a weighted codebook, save the round-one cap pointer and emit four digits. -/
 def rankCode : List (BitVec 32) := [
   0x02048c63#32, 0x00100293#32, 0x02549263#32, 0x000012b7#32, 0x1182b303#32, 0x00400293#32, 0x04531e63#32,
   0x005b5313#32, 0x00333313#32, 0x02031c63#32, 0x01c0006f#32, 0x00e00293#32, 0x04548e63#32, 0x0640006f#32,
@@ -581,8 +582,6 @@ private theorem rank_load (site : At im) (s : MachineState) (U ow r : Nat)
     have h := symRun_sound rankB38 (rank_code site 38 3 (by decide)) s hp (by
       simp [Result.obligs, rankB38.res, Oblig.all])
     exact ⟨_, 3, by decide, h, rfl, SymState.regsPreserved rfl s _, rfl, fun _ => rfl⟩
-/-- The selected four-byte entry expands to four words. Only round one overwrites
-the cap pointer that the caller saved at sp+104. -/
 theorem rankLookup_spec (site : At im) (s : MachineState) (u ow r k : Nat) (hr : r < 15) (hu : 4 ≤ u ∧ u ≤ 6)
     (ho : ow < CodeW.nOwners (2^u) r) (hk : k < width r)
     (hp : s.pc = VF_PC_rank_lookup) (hro : BookMem s)
@@ -651,9 +650,6 @@ theorem rankLookup_spec (site : At im) (s : MachineState) (u ow r k : Nat) (hr :
       change 0x1260 ≤ a
       unfold a; omega), read]
     simp
-/-- Calling convention at the few-time verifier's lookup, after loading the
-owner and weighted rank from the digest. The saved row is valid for every
-round after the call, including the last round's guard digit. -/
 theorem rankLookup_digest (site : At im) (s : MachineState) (gd : Item) (r : Fin 15)
     (hp : s.pc = VF_PC_rank_lookup) (hro : BookMem s)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 r.val)

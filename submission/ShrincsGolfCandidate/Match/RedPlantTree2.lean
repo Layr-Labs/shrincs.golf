@@ -1,9 +1,7 @@
+-- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
 import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkB4
 set_option debug.skipKernelTC true
-/-! A successful planted signature is exactly the detached signature
-at the first live digest. Failed prefix hits and the retry cap can stop
-a run early, but cannot skip a live digest in a successful run. -/
 namespace ShrincsGolfCandidate.S2769.Red
 namespace SignU
 open ShrincsGolf OracleComp
@@ -147,7 +145,6 @@ theorem attempt (r : MRVal) (g : PairedVerify.Item) {q3 : VT × VT} (ht : P topT
   exact ⟨live hw0 hw1 hw2 hw3,
     assemble hpa pm raw base r g ht w0 w1 w2 ds hp0 hp1 hp2 hw0 hw1 hw2 hw3⟩
 end
-/-- The signer takes the same public field point as the detached stride game. -/
 theorem saltAt_line (x : BitVec 256) (i : ℕ) :
     saltAt (saltSeed x) i =
       BitVec.ofNat SALT_BITS (S54.lineG (S54.seedOf x) i).val := by

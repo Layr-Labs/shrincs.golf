@@ -1,12 +1,10 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.UnsentCapSign
 import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.S2795.BudF
 set_option debug.skipKernelTC true
-/-! Give each leaf an independent bank of folded outputs and a first-read
-stream. The fixed circuit retains the chain ends. The simulation must
-relate these banks to the cached signer under one hash for all messages. -/
 namespace ShrincsGolfCandidate.S2769.CapU
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -17,7 +15,6 @@ open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_add qE_mono)
 open scoped BigOperators ENNReal
 attribute [local instance 10] Classical.propDecidable
 attribute [local instance] fintypeLeaf
-/-- A part of a uniform object is uniform. -/
 theorem pr_part {A B C : Type} [Fintype A] [Fintype B] [Fintype C] [Nonempty C] (e : A ≃ B × C) (P : B → Prop) : pr (fun a => P (e a).1) = pr P := by
   rw [pr_equiv e fun x => P x.1, pr_prod]
   have h : ∀ b, pr (fun _ : C => P b) = if P b then 1 else 0 := fun b => by
@@ -30,7 +27,6 @@ theorem pr_part {A B C : Type} [Fintype A] [Fintype B] [Fintype C] [Nonempty C] 
   unfold pr
   rw [Finset.sum_boole]
 theorem pr_unif {A : Type} [Fintype A] [SampleableType A] (P : A → Prop) : Pr[P | $ᵗ A] = pr P := probEvent_uniformSample _ P
-/-- A part of a uniform table is uniform. -/
 theorem pr_comp {A B : Type} [Finite A] [Fintype (A → BitVec 256)] [Fintype (B → BitVec 256)] (e : B → A) (he : Function.Injective e) (P : (B → BitVec 256) → Prop) :
     pr (fun g : A → BitVec 256 => P fun b => g (e b)) = pr P := by
   have := finite_bitVec256
@@ -137,8 +133,6 @@ private theorem record_top {C : Type} (p : ProbComp (Option (VT × VT) × C)) :
   rw [map_eq_bind_pure_comp] at e
   exact e
 omit [Fintype Site] in
-/-- The top tree starts with an empty cache. Generating chain ends leaves
-all search addresses fresh, including those of the second phase. -/
 theorem top_fail (sk : SecretKey) :
     Pr[fun t => t.top = none | withRandomOracle (htTreeM (skSeedOf sk) 3 0)] ≤ (2 ^ 136)⁻¹ := by
   rw [withRandomOracle, StateT.run'_eq, probEvent_map]
@@ -154,8 +148,6 @@ theorem top_fail (sk : SecretKey) :
   refine (Signer.fail_ht 3 0 (by decide) (by decide) _ fr).trans (le_of_eq ?_)
   rw [show Signer.wHt 3 = 1 / 2 ^ 136 from rfl, one_div, ENNReal.ofReal_inv_of_pos (by positivity),
     ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
-/-- The outer randomness includes the key-dependent circuit, top search,
-and any unused oracle randomness. The inner draw is a uniform table. -/
 structure Projection (sk : SecretKey) (laws : ListLaws) (X : Type) [Fintype X] where
   oracle : X → (Hi → BitVec 256) → Hash
   values : X → CircuitVals
@@ -187,7 +179,6 @@ theorem total_le : ((2 : ℝ≥0∞) ^ 136)⁻¹ + (2 ^ 146)⁻¹ ≤ (2 ^ 128)�
     rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
   rw [h, h, h, ← qE_add (by positivity) (by positivity)]
   exact qE_mono (by norm_num)
-/-- A single top failure and the joint all-message retry event. -/
 theorem signerCap_exact (sim : Simulates laws) (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
   obtain ⟨X, inst, ⟨p⟩⟩ := sim sk

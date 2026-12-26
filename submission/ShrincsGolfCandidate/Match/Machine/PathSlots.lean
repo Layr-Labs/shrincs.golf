@@ -1,14 +1,18 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified by ty-perbole. Prove the single shared path with two shallow flags and a running adjustment.
+-- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
+-- Modified 2026-12-17 (Yukon, pad chain): a slot enters a chain of additions that falls into the core; the proof runs chain and core as one block and carries the chain base in x28.
+-- Modified 2026-12-17 (Yukon, path links): a slot is one link; the proof carries the digit pointer and the bit offset of the core from slot to slot and follows the joining jumps of the shared route tails.
+-- Modified 2026-12-16 by PiHiker. Prove the shared verifier path decoder.
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.Unpack
 set_option debug.skipKernelTC true
-/-! # Stream offsets and execution of the four modular path routines -/
 namespace ShrincsGolfCandidate.S2769.Machine.PathP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-/-- 64 bits of `N` from bit `P`. -/
 abbrev wd (N P : Nat) : Word := BitVec.ofNat 64 (N / 2 ^ P)
 theorem wd_bit (N P i : Nat) : (wd N P).getLsbD i = (decide (i < 64) && N.testBit (P + i)) := by
   rw [BitVec.getLsbD_ofNat, Nat.testBit_div_two_pow, Nat.add_comm]
@@ -26,8 +30,6 @@ theorem funnel (N P : Nat) : wd N (64 * (P / 64)) >>> (P % 64) ||| (wd N (64 * (
     have h4 : i - (63 - P % 64) - 1 < 64 := by omega
     rw [show 64 * (P / 64) + 64 + (i - (63 - P % 64) - 1) = P + i by omega]
     simp [h, h1, h2, h3, h4]
-/-! ### Rows -/
-/-- `slotBits` of a route. -/
 def row (a b : Nat) : List Nat := (List.range (4 + (a + b))).map (ftsBits (4 + (a + b))) ++ (List.range 4).flatMap fun l =>
   (List.range (htHeight l - (if l = 1 then a else if l = 3 then b else 0) - 1 - if l = 3 then 1 else 0)).map fun j =>
     mBit l (if j + 1 = 1 then htHeight l - 1 else htHeight l - (if l = 1 then a else if l = 3 then b else 0) - (j + 1))
@@ -44,7 +46,6 @@ theorem slotBits_eq (p : HTPos) : slotBits p = row (shallow 1 p.lf1.val) (shallo
   refine List.flatMap_congr fun l hl => ?_
   have hl4 := List.mem_range.mp hl
   simp only [layLen, layBits, pathLen, e l hl4, Nat.succ_ne_zero, if_false]
-/-- Start offsets in the stream, shared with the signer. -/
 def offs (a b j : Nat) : Nat := (((row a b).take j).map fun x => 120 - x).sum
 theorem slotOff_eq (p : HTPos) (j : Nat) : slotOff p j = offs (shallow 1 p.lf1.val) (shallow 3 p.lf3.val) j := by rw [slotOff, slotBits_eq]; rfl
 end ShrincsGolfCandidate.S2769.Machine.PathP
@@ -58,16 +59,12 @@ private def slotPC (f : Fin 4) (i : Nat) :=
   VF_PC_route_deep + BitVec.ofNat 64 (4 * pathSlotAt f i)
 private def mainPC (f : Fin 4) (i : Nat) :=
   VF_PC_route_deep + BitVec.ofNat 64 (4 * pathMainAt f i)
-/-- The prefix through a conditional branch, empty for straight-line slots. -/
 private def preCode (f : Fin 4) (i : Nat) := (pathRoutes.drop (pathSlotAt f i)).take (pathPreLen f i)
-/-- The link of a slot, with its digit-pointer correction. -/
 private def itemCode (f : Fin 4) (i : Nat) := (pathRoutes.drop (pathMainAt f i)).take (pathItemLen f i)
-/-- Digit pointer on entry to slot `i`: one step past the digit of the previous slot. -/
 private def digitIn (f : Fin 4) (i : Nat) : Nat :=
   2640 + 8 * (if i = 0 then 0 else (routeDigitIndices f).getD (i-1) 0 + 1)
 private def adj1 (f : Fin 4) : Word := BitVec.ofNat 64 (8 * (f.val % 2))
 private def adj3 (f : Fin 4) : Word := BitVec.ofNat 64 (8 * (f.val / 2))
-/-- Route word 32 replaces the sum of the adjustments by twice the second. -/
 private def adj15 (f : Fin 4) (i : Nat) : Word :=
   if pathSlotAt f i ≤ 32 then BitVec.ofNat 64 (8 * (f.val % 2 + f.val / 2))
   else BitVec.ofNat 64 (16 * (f.val / 2))
@@ -77,11 +74,9 @@ private theorem adj15_init (f : Fin 4) :
 private def knownRegs (a b c d e g : Word) : RegFile :=
   (((((RegFile.init.set .x5 (.c a)).set .x19 (.c b)).set .x28 (.c c)).set .x17
     (.c d)).set .x29 (.c e)).set .x15 (.c g)
-/-- The flags determine every branch and digit-pointer correction. -/
 private def startState (f : Fin 4) (i : Nat) : SymState :=
   ⟨knownRegs (BitVec.ofNat 64 (digitIn f i)) (BitVec.ofNat 64 (pathOff f i - 16384))
     16384#64 (adj1 f) (adj3 f) (adj15 f i), [], []⟩
-/-- A slot runs its link, the chain from its entry on, and the core. -/
 private def itemSteps (f : Fin 4) (i : Nat) : Nat :=
   pathPreLen f i + pathItemLen f i + (21 - pathPadIndex f i) + 41
 private def stepsTo (f : Fin 4) (i : Nat) : Nat := ((List.range i).map (itemSteps f)).sum
@@ -116,11 +111,6 @@ private def pathResult (next : Word) (off w idx m : Nat) (rf : RegFile) (n : Nat
               .valid (src 2048#64 off 1) 8, .valid (src 2048#64 off 0) 8,
               .valid (digit (143+idx)) 8]
   ⟨⟨rf, out, obs⟩, .c next, .jump, n + 41, n + 53⟩
-/-- The three traces share a symbolic reference state that starts from the known digit
-pointer, bit offset and chain base. Only the last trace has memory obligations; it runs
-the chain from the slot's entry and the core, which splits the sum into the modulus
-and the trim and derives the radix residue. The link returns directly behind the slot,
-with the six registers ready for the next one. -/
 private def BlockOK (f : Fin 4) (i : Nat) : Prop :=
   ∃ (z a : SymState) (k : Stop) (rf : RegFile),
     symRunAux {} (preCode f i) (slotPC f i) 2 (startState f i) =
@@ -326,10 +316,6 @@ private theorem keep_slot {s t : MachineState} {j v m : Nat}
   obtain ⟨hl,hh,hm,hr⟩ := h
   constructor <;> rw [keep] <;> first | assumption |
     (unfold mnodeA; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
-/-- The induction retains the wire and the high-digit table outside the slot frame.
-Each block has three multiplies and one remainder, hence twelve extra cycles. The
-instruction count is the sum over the slots, which differ by their corrections,
-conditional branches and chain entries. -/
 private theorem path_prefix {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : HTPos)
     (hp : s.pc = pathRouteEntry (route p)) (hs : readBuffer s 80 2753 = raw) (hd : decodeSig raw = some sg)
     (h8 : s.getReg .x8 = 0x850#64) (h9 : s.getReg .x9 = 0x4000#64)
@@ -398,7 +384,6 @@ private theorem path_return (f : Fin 4) (s : MachineState) (hp : s.pc = slotPC f
   have h : symRun {} pathRet (slotPC f 36) 2 = some r := rfl
   have st := symRun_sound h hc s hp (by simp [Result.obligs, r, Oblig.all])
   exact ⟨_, st, rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
-/-- All 36 ordinary path slots, including the modulus and the radix residue. -/
 theorem pathSlots_spec : PathSpec := by
   intro s raw sg p hp hs hd h1 h3 hg
   obtain ⟨u, k, hk, st, pu, u8, u9, u18, u5, u19, u28, u17, u29, u15, ra, hm, ru⟩ := path_dispatch_frame s p hp h1 h3

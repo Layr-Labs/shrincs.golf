@@ -1,5 +1,7 @@
+-- 2026-12-18, Kasimir. Paired score certificate, PairedLoad12.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q12K1
 open Flow
 open Radix.PairedRows (grids gather)
@@ -26,6 +28,7 @@ theorem finish64 : Radix.PairedRows.terminal 12 64 1 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q12K1
+-- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q12K2
 open Flow
 open Radix.PairedRows (grids gather)
@@ -67,6 +70,8 @@ theorem stamp12_64 : Radix.PairedRows.Checked allTables 64 12 Q12K1.money64 Q12K
   separate Q12K1.finish64 Q12K2.finish64
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
+-- 2026-12-18, Kasimir. Paired score certificate, PairedLoad13.
+-- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q13K1
 open Flow
 open Radix.PairedRows (grids gather)
@@ -93,6 +98,7 @@ theorem finish64 : Radix.PairedRows.terminal 13 64 1 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q13K1
+-- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q13K2
 open Flow
 open Radix.PairedRows (grids gather)

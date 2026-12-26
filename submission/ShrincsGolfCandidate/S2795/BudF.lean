@@ -1,16 +1,10 @@
 import ShrincsGolfCandidate.S2795.BudFRun
 set_option debug.skipKernelTC true
-/-!
-# Every message gets a signature (`BudF.lean`)
-`caps_le`: on a uniform table, for a fixed key, the chance that some message gets no signature, or another one than from the signer without
-caps, is at most `2^-146`. `sign_fail_le_proof` is the completeness part; `Budgets.lean` uses it with `signsAll` and `eval_signsAll`.
--/
 namespace ShrincsGolfCandidate.S2795.BudF
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Red ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Budgets
 open scoped BigOperators ENNReal
 attribute [local instance 10] Classical.propDecidable
-/-- All digest and counter queries. -/
 def hiQ : (RVal × Message) ⊕ (WotsLeaf × Fin (2 ^ 24) × Node × Node) → Query
   | .inl x => wireHMsg x.1 x.2
   | .inr x => wotsQuery x.1 x.2.1.val x.2.2.1 x.2.2.2
@@ -28,7 +22,6 @@ theorem rAt_inj {r : RVal} {i j : Nat} (hi : i < 2 ^ 26) (hj : j < 2 ^ 26) (h : 
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat] at h2
   have : 2 ^ 26 ≤ 2 ^ R_BITS := Nat.pow_le_pow_right (by decide) (by decide)
   rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h2
-/-- The circuit reads only circuit and PRF queries. -/
 theorem siteAgrees_of {h h0 : Hash} {v : CircuitVals} (ha : SiteAgrees h0 v) (e : ∀ q, queryTag q < 3 → h q = h0 q) : SiteAgrees h v where
   site s := by rw [e _ (by unfold canonicalQuery; rw [queryTag_siteQuery]; decide)]; exact ha.site s
   rep s i hi := by rw [e _ (by rw [queryTag_siteRepQuery]; decide)]; exact ha.rep s i hi
@@ -43,7 +36,6 @@ theorem starts_of {h h0 : Hash} {sk : BitVec 128} {v : CircuitVals} (hs : Starts
     rw [e _ (by unfold wireBgsPrf; rw [queryTag_wirePrf]; decide)]
 section
 variable (D : Finset Query) (hD : Qhi ⊆ D) (sk : SecretKey) (v : CircuitVals) (r0 : Message → RVal)
-/-- Places of the searches and trials for the circuit `v` and the first salts `r0`. -/
 def placesOf : Places D where
   pw w c := ⟨wotsQuery w c (msgPair v w).1 (msgPair v w).2, hD (mem_wots _ _ _ _)⟩
   pm m i := ⟨wireHMsg (rAt (r0 m) i) m, hD (mem_hmsg _ _)⟩
@@ -59,7 +51,6 @@ def placesOf : Places D where
     exact absurd h (by decide)
   tw_lt := auth0CarryOf_lt v
   t3_lt := l3CarryOf_lt v
-/-- On a hash that has the circuit `v` and the answers `g`, a lost or changed signature means a full cap or no good trial. -/
 theorem bad_of {h : Hash} {g : D → BitVec 256} (ha : SiteAgrees h v) (hst : Starts h (skSeedOf sk) v) (hr : ∀ m, saltOf h sk m = r0 m)
     (hg : ∀ q (hq : q ∈ D), ¬ queryTag q < 3 → h q = g ⟨q, hq⟩) (m : Message)
     (hb : evalWithAnswerFn h (signIdeal sk m) = none ∨ evalWithAnswerFn h (signIdeal sk m) ≠ evalWithAnswerFn h (signPlain sk m)) :
@@ -87,7 +78,6 @@ theorem bad_of {h : Hash} {g : D → BitVec 256} (ha : SiteAgrees h v) (hst : St
     · exact absurd (congrArg _ e) hb
   · exact .inl ⟨β, h1, h2, fun w hw => (hW w).1 (h3 w hw), h4⟩
 end
-/-- **The caps on a uniform table.** -/
 theorem caps_le (D : Finset Query) (hD : Qhi ⊆ D) (sk : SecretKey) :
     pr (fun g : D → BitVec 256 => ∃ m, evalWithAnswerFn (extend D ∅ g) (signIdeal sk m) = none ∨
       evalWithAnswerFn (extend D ∅ g) (signIdeal sk m) ≠ evalWithAnswerFn (extend D ∅ g) (signPlain sk m)) ≤ (2 ^ 146)⁻¹ := by
@@ -106,7 +96,6 @@ theorem caps_le (D : Finset Query) (hD : Qhi ⊆ D) (sk : SecretKey) :
 theorem pr_tableDraw (D : Finset Query) (P : (D → BitVec 256) → Prop) : Pr[P | tableDraw D] = pr P := by
   let _ : SampleableType (D → BitVec 256) := tableSampler D
   exact probEvent_uniformSample _ P
-/-- **Every message gets a signature**, for every key, except with chance `2^-128`. `p` says whether all messages are signed. -/
 theorem sign_fail_le_proof (sk : SecretKey) (p : OracleComp HashSpec Bool)
     (hp : ∀ h : Hash, evalWithAnswerFn h p = true ↔ ∀ msg : Message, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true) :
     Pr[= false | withRandomOracle p] ≤ ((2 : ENNReal) ^ 128)⁻¹ := by

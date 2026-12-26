@@ -1,14 +1,11 @@
 import ShrincsGolfCandidate.S2795.Counts
 import ShrincsGolfCandidate.S2795.BudVNum
 set_option debug.skipKernelTC true
-/-! # Signing moment: compressions of the parts of a signature (`BudVCost.lean`) -/
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Scheme.Counts
 open ShrincsGolfCandidate.S2795.Budgets
 open scoped BigOperators
-/-! ### Hypertree -/
-/-- One leaf. -/
 def leafC (l : Nat) : Nat := htL l * (htW l - 1) + 6
 theorem cost_leaf (h : Hash) (l tree lf : Nat) (co ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
     compBlocks h (htLeafM l tree lf co ds) = leafC l := by
@@ -65,7 +62,6 @@ theorem tree_nums : ∀ l < 3, ((List.range' 0 (nGrps l)).map (grpLeaves l)).sum
 theorem grp_five {l lf : Nat} (hl : l < 3) (h : lf < htN l) : grpCalls l (lf / 4) = 5 := by
   unfold grpCalls grpLeaves
   interval_cases l <;> simp only [htN] at h ⊢ <;> omega
-/-- The rest of a tree, after the sibling leaf. -/
 theorem cost_tree (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 3) (tree : Nat) (p : Pre) (ds : List Nat) (hp : p.lf < htN l)
     (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) : compBlocks h (htTreeM seed l tree (some p) ds) = restC l := by
   obtain ⟨n1, n2, n3⟩ := tree_nums l hl
@@ -76,11 +72,9 @@ theorem cost_tree (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 3) (tree : 
   generalize evalWithAnswerFn h (htLeavesM seed l tree (some p) ds) = lv at e
   rw [compBlocks_bind, compBlocks_pure, cost_htLevels, List.length_drop, List.length_take, List.length_map, e]
   omega
-/-- Sibling leaf with the coefficients of its group. -/
 theorem cost_sib (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 3) (tree : Nat) {lf : Nat} (hlf : lf < htN l) (lf' : Nat) :
     compBlocks h (do let co ← coefsM seed l tree (lf / 4); let x ← htLeafM l tree lf' co []; pure (co, x.1)) = sibC l := by
   rw [compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_coefs, cost_leaf _ _ _ _ _ _ (by simp), grp_five hl hlf, (tree_nums l hl).2.2, Nat.add_zero]
-/-- Opening of layer 3. -/
 theorem cost_open (h : Hash) (seed : BitVec 128) (lf : Nat) (ds : List Nat) (hd : WotsOK 3 ds) :
     compBlocks h (do let co ← coefsM seed 3 0 (lf / 4); seqM (fun c => htChainM 3 0 lf c 0 (htW 3 - 1 - ds.getD c 0) (startOf co lf c)) (htL 3) 0) ≤
       restC 3 := by
@@ -100,7 +94,6 @@ theorem cost_open (h : Hash) (seed : BitVec 128) (lf : Nat) (ds : List Nat) (hd 
   simp only [htL, htW, htV, restC] at e ⊢
   simp only [↓reduceIte]
   omega
-/-! ### Few-time layer -/
 theorem dig_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).getD d 0 ≤ cap r d := by
   obtain ⟨-, -, h⟩ := words_spec r hr _ (digits_mem c hr)
   by_cases hd : d < (c.digits r).length
@@ -177,8 +170,6 @@ theorem cost_ftsSign (h : Hash) (seed : BitVec 128) (gd : GoodDigest) : compBloc
   rw [ftsSignM, compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_top, List.length_map, len_rounds, cost_rounds h seed gd 15 le_rfl,
     ← fts_nums _ (sh_lt gd.pos)]
   rfl
-/-! ### Tags -/
-/-- Only circuit and key-derivation calls. -/
 abbrev Low (q : Query) : Prop := queryTag q < 2
 theorem low_seq {α : Type} {P : Query → Prop} {f : Nat → OracleComp HashSpec α} (hf : ∀ i, OnlyQueries P (f i)) : ∀ n i, OnlyQueries P (seqM f n i)
   | 0, _ => trivial

@@ -1,10 +1,9 @@
+-- 2026-12-18, Kasimir. Clipped layer-zero marks and the paired signer.
+-- Adapted from CosetNTT and Bind in Sikloon-btc PR 1008, 95b69c39d6fd
+-- (PiHiker from matejbester PR 974, commit 92c84d219cf3).
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.RedPlantOver4
 set_option debug.skipKernelTC true
-/-! CosetNTT's HTWord is used only as a finite alphabet of size N_SKIP.
-The permutation, equal-fibre and search lemmas are independent of its labels.
-The actual digits, marked weights and exposed starts are obtained below from
-the inverse of an equivalence with the paired signer's admitted ranks. -/
 namespace ShrincsGolfCandidate.S2769.PairedGrid
 open S2769.Scheme ShrincsGolf OracleComp OracleSpec S2795.Wire Finset S54F
 open ShrincsGolfCandidate.S2769.Bind2 (pairedRow)
@@ -170,7 +169,6 @@ theorem costly (w : Sheet l) (h : D l ≤ (exposed w).card) : lower l ≤ ∏ i,
   apply Nat.mul_le_mul_right
   exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hd _)).trans (by rw [← pow_add, Nat.add_sub_of_le hk])
 def crowded (l : Fin 4) := univ.filter fun w : Sheet l => D l ≤ (exposed w).card
-/-- Cross-multiplied uniform-sheet bound, already including the union over trees. -/
 theorem tail (l : Fin 4) :
     trees l * 2^168 * (crowded l).card ≤ Fintype.card (Sheet l) := by
   have pos : 0 < lower l := by
@@ -230,8 +228,6 @@ private theorem covers (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → 
       obtain ⟨hi,hd⟩ := (mem_filter.mp hp).2
       have hw := hc q w v (List.mem_cons_self ..)
       exact mem_filter.mpr ⟨mem_univ _,by rw [hi,complete,hw]; exact hd⟩
-/-- Eliminate padding entirely. Only the true per-leaf 256-bit answer tables
-are sampled. The log may depend on the whole table, even on failed paths. -/
 theorem physical_overflow (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → Search l)
     (logs : Raw l → List (Event l)) (hc : ∀ a, Committed t h r s a (logs a)) :
     trees l * 2^168 * (univ.filter fun a => D l ≤ (known (logs a)).card).card ≤
@@ -258,8 +254,6 @@ theorem read_bound (g : TreeRead l Ω Δ) :
   refine sum_le_sum fun d _ => ?_
   simpa only [card_filter] using physical_overflow g.tree (g.lower d) g.rank (g.jobs d)
     (fun a => g.log (g.split.symm (d,a))) (g.commit d)
-/-- One union over trees, with no factor for the number of signatures, retries
-or guesses. The splittings for separate trees need no mutual independence. -/
 theorem layer_overflow [DecidableEq Ω] (g : Fin (trees l) → TreeRead l Ω Δ) :
     2^168 * (univ.biUnion fun i => actualBad (g i)).card ≤ Fintype.card Ω := by
   have ht : 0 < trees l := by fin_cases l <;> decide
@@ -342,8 +336,6 @@ theorem signer_judge (cr : Fin (carry l)) :
     rintro ⟨_,_⟩ ⟨_,_⟩ h₁ h₂; cases h₁; cases h₂; rfl
   exact eq _ _ (funext fun u => (judgeU_word _ _ _ u).1.trans (signer_code cr u).1)
     (funext fun u => (judgeU_word _ _ _ u).2.trans (signer_code cr u).2.1)
-/-- The signer tests the actual carry and skip rule, then rereads the first
-winning pair. Every accepted answer decodes to the very list being opened. -/
 def signerSearch (t : Fin (2^64)) (g : Hash) (s : Search l) (i : Leaf l) :=
   evalWithAnswerFn g (fullU (Scheme.upCtx s.c s.k l t i) (judgeU (skipOK l) l s.cr)
     (.join s.b s.n s.left s.right) s.k)

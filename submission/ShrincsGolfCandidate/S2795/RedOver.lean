@@ -14,6 +14,7 @@ inductive HKey where
   | last (s : Site)
   | wots (w : WotsLeaf) (c : CtrN)
 abbrev HTab : Type := HKey → BitVec 256
+/-- Guard chain starts and group coefficients from all PRF answers. -/
 def prfPlant (pa : PrfCall → BitVec 256) : (GuardSeed → BitVec 128) × CoefTab :=
   (fun g => (pa (.guard g.pos g.owner ⟨g.leaf.val / 2, by omega⟩)).extractLsb' (128 * (g.leaf.val % 2)) 128, (prfCoefs pa).2)
 def valsOf (x : (GuardSeed → BitVec 128) × CoefTab) (av mv : Site → BitVec 256) : CircuitVals :=

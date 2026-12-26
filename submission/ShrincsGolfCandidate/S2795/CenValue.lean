@@ -1,11 +1,6 @@
 import ShrincsGolfCandidate.S2795.CenSplit
 import ShrincsGolfCandidate.S2795.CenBound
 set_option debug.skipKernelTC true
-/-!
-# Value of the digest game, strong tier (`CenValue.lean`)
-Direct coverage at loads up to 28 splits into light and heavy paths. The light part is centred at its mean. Heavy paths, loads above 28 and
-coverage that is not direct are added to the mean.
--/
 namespace ShrincsGolfCandidate.S2795.Cen
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -14,20 +9,17 @@ open ShrincsGolfCandidate.S2795.Security
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-/-! ### Numbers -/
 theorem sm_eq (n : Nat) (g : Nat → Nat) : Sheet.sm n g = ∑ i ∈ Finset.range n, g i := by
   unfold Sheet.sm
   induction n with
   | zero => rfl
   | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
-/-- Table sum over loads 1 to 28. -/
 def lo (y : Nat) (T : List (List Nat)) (k : Nat) : Nat := Sheet.sm 28 fun i => wy y k (i + 1) * Sheet.at2 T k (i + 1)
 theorem lo_eq (y k : Nat) (T : List (List Nat)) (c : ℚ) :
     ∑ i ∈ Finset.range 28, (wy y k (i + 1) : ℚ) / 2 ^ 120 * (Sheet.at2 T k (i + 1) * c) = lo y T k / 2 ^ 120 * c := by
   unfold lo; rw [sm_eq, Nat.cast_sum, Finset.sum_div, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Nat.cast_mul]; ring
-/-- Sum over loads 1 to 64 and the three far ranges; `g` is a weight at the table load. -/
 theorem far_eq (p : Nat → Nat → Nat) (k : Nat) (g : Nat → Nat) (u : Nat) (hu : u ≤ 64) (F : Nat → ℚ)
     (h1 : ∀ i, u ≤ i → i < 64 → F (i + 1) = (p k (i + 1) * Sheet.at2 Sheet.Mt k (i + 1) * g (i + 1) : Nat))
     (h2 : ∀ i < 16, F (65 + i) = (p k (65 + i) * Sheet.at2 Sheet.Mf k 0 * g 80 : Nat))
@@ -52,7 +44,6 @@ theorem far_eq (p : Nat → Nat → Nat) (k : Nat) (g : Nat → Nat) (u : Nat) (
     rw [show u + (64 - u) + 16 + 16 + i + 1 = 97 + i by omega, h4 i (Finset.mem_range.mp hi)]; push_cast; rfl
   rw [Finset.sum_congr rfl r1, Finset.sum_congr rfl r2, Finset.sum_congr rfl r3, Finset.sum_congr rfl r4]
   ring
-/-- Mean over loads 29 to 128. -/
 def hiB (k i : Nat) : ℚ := if i ≤ 28 then 0 else mB k i
 theorem hi_eq (y k : Nat) : (∑ i ∈ Finset.range 128, (wy y k (i + 1) : ℚ) / 2 ^ 120 * hiB k (i + 1) : ℚ) =
     (((Sheet.sm 36 fun i => wy y k (i + 29) * Sheet.at2 Sheet.Mt k (i + 29)) + Sheet.far (wy y) (fun _ => 1) k : Nat) : ℚ) / 2 ^ 320 := by
@@ -71,7 +62,6 @@ theorem hi_eq (y k : Nat) : (∑ i ∈ Finset.range 128, (wy y k (i + 1) : ℚ) 
 theorem value_nums : 0 < Sheet.acc ∧ 0 ≤ Sheet.c ∧ Sheet.acc * Sheet.muLo < Sheet.c ∧ 0 ≤ Sheet.shift ∧ 0 < Sheet.D ∧ 0 ≤ Sheet.fire ∧
     (1 + 1 / 10 ^ 9 : ℚ) ^ (2 * 28) ≤ 1 + 1 / 10 ^ 6 ∧ (1 + 1 / 10 ^ 9 : ℚ) ^ (2 * 128) ≤ 1 + 1 / 10 ^ 6 ∧
     ∀ y < 3, (1 + 1 / 10 ^ 9 : ℚ) * (36 / Sheet.Y y) ≤ 1 / 10 ^ 9 := by decide +kernel
-/-- Factor per signature for `Law.two`. -/
 noncomputable def gam : ℝ≥0∞ := ofQ (1 + 1 / 10 ^ 9)
 theorem gam_one : 1 ≤ gam := by rw [← qone]; exact qmono (by norm_num)
 theorem qpow {a : ℚ} (ha : 0 ≤ a) (n : Nat) : ofQ a ^ n = ofQ (a ^ n) := by
@@ -90,7 +80,6 @@ theorem gam_oth {S : Finset HTPos} {y : Nat} (hy : y < 3) (hS : Sheet.Y y ≤ wg
       _ = gam * rr S p + gam * oth (rr S) p := by rw [← mul_add, h1, mul_one]
       _ ≤ _ := add_le_add h2 le_rfl
   exact (ENNReal.add_le_add_iff_left (qtop _)).mp h3
-/-- The same-path part of the variance costs at most its price in the mean. -/
 theorem pay (a D s x κ L H P : ℚ) (ha : 0 ≤ a) (hD : 0 < D) (hs : 0 ≤ s) (hL : 0 ≤ L) (h : a * x ≤ κ / 2 ^ 8 * (4 * D)) :
     a ^ 2 * (s * (x * (L / 2 ^ 285 + P / 2 ^ 440))) / (4 * D) + a * (s * (H / 2 ^ 260)) ≤
       a ^ 2 * (s * x * P / 2 ^ 440) / (4 * D) + a * (s * (H * 2 ^ 33 + κ * L) / 2 ^ 293) := by

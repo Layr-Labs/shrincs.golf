@@ -6,9 +6,6 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 set_option debug.skipKernelTC true
-/-! Read the packed score rows in base 2^384. The low 197 bits at each
-position hold an output digit. Carries have to be excluded before a
-right shift and mask, including at the boundary between two rows. -/
 namespace Pair54.Row.Live.Radix
 open Flow Fold Stripe Finset
 set_option Elab.async false
@@ -136,7 +133,6 @@ theorem get_mul (x y : ℕ) (h : ∀ i, coeff x y i < B) (j : ℕ) :
     cases j with
     | zero => simp [coeff]
     | succ j => simp [ih _ hx tail,coeff_succ]
-/-- Exactly n output positions, with 197 bits available at each one. -/
 def RowOk (n x : ℕ) := Small x ∧ x < B^n
 theorem row_zero (n : ℕ) : RowOk n 0 :=
   ⟨small_zero,pow_pos (by decide : 0 < B) _⟩
@@ -310,8 +306,6 @@ theorem sweep_read {v : Rows} {n l a h o j : ℕ} (hj : j < n) (ho : o ≤ 28)
   simpa only [mul_zero,zero_add] using roll_read (h := h) 0 hj use
 theorem sweep_ok (n l : ℕ) (v : Rows) (h o i : ℕ) :
     RowOk n (sweep n l v h o i) := row_down _ _ _
-/-- Only the total mass of a law matters for the no-carry argument.
-Each row can have any number of score digits per child. -/
 def Budget (xs : List ℕ) :=
   ∀ j, (∑ i ∈ range xs.length, ∑ r ∈ range (j+1), get (xs.getD i 0) r) ≤ 2^176
 def dots (xs : List ℕ) (f : ℕ → ℕ → ℕ) (j : ℕ) :=
@@ -402,8 +396,6 @@ theorem step_ok (q l n : ℕ) (law v : Rows) : GridOk n (Stripe.step q l n law v
   exact row_down _ _ _
 def update (l a b h o j : ℕ) (law v : Rows) :=
   dots (law.getD (ix a b) []) (fun i r => sweepAt l (i+1) h o r v) j / 2^176
-/-- Scalar formula at the exact floor positions of the deployed middle
-transition. The same proof covers the shorter fork histogram. -/
 theorem step_read {q l n a b h j : ℕ} {law v : Rows}
     (hq : q ≤ 28) (hb : b < 8) (hj : j < n)
     (ok : GridOk n v) (money : Budget (law.getD (ix a b) [])) :

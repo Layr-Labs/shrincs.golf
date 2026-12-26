@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.PairedFees11To17
 import ShrincsGolfCandidate.Match.PairedLoad05
 import ShrincsGolfCandidate.Match.PairedLoad09
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Grouped opening inequalities for load 7.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry7
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -39,6 +40,7 @@ theorem first_7 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry7
+-- 2026-12-18, Kasimir. Grouped opening inequalities for load 8.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry8
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -75,6 +77,7 @@ theorem first_8 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry8
+-- 2026-12-18, Kasimir. Grouped opening inequalities for load 9.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry9
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -111,6 +114,7 @@ theorem first_9 (valid : Valid allTables) :
       (by decide) (by decide)).1⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry9
+-- 2026-12-18, Kasimir. Grouped opening inequalities for load 10.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Entry10
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan

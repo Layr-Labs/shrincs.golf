@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 by Kasimir. Identify the unchanged layer-three leaf before rewriting the paired generation theorem.
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
+-- Added 2026-12-17 (Yukon, keygen v4): the keygen chain calls run in three counted loops; x14 walks the pair words, x15 counts the passes and x9 walks the roots.
 import ShrincsGolfCandidate.Match.Machine.FoldKg3
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine

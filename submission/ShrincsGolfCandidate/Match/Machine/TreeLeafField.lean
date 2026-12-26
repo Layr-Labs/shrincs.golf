@@ -1,12 +1,9 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.NttRun
 set_option debug.skipKernelTC true
-/-! # HT coefficient arithmetic and legacy Horner multiplication
-Coefficient extraction uses the transform modulus `135 * 2 ^ 121 - 2 ^ 21 + 1`.
-The Horner routines below still multiply modulo `135 * 2 ^ 121 - 7`.
--/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -26,8 +23,6 @@ theorem packedWords_bounds {x : Nat} (hx : x < modulus) :
   simp only [packedWords]
   change x < 358891558861927285684027906275690938369 at hx
   omega
-/-- Assemble the base-`2^32` numerator MSW first. The estimate ignores the small
-correction to `135 * 2^121`. One comparison corrects the quotient and remainder. -/
 def divStep (v : Nat) : Nat × Nat :=
   let h := v / 2 ^ 121
   let q := h / 135
@@ -137,23 +132,19 @@ theorem startAddress_bounds {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l
   simp only [startAddress, startsBase, endsBase] at h₁ ⊢
   omega
 end TreeField
-/-! ### Arithmetic -/
 theorem sltu_toNat (x y : Word) : (if BitVec.ult x y = true then (1 : Word) else 0).toNat = if x.toNat < y.toNat then 1 else 0 := by
   simp only [BitVec.ult, decide_eq_true_eq]; split <;> rfl
-/-- `(u << 7) | (h >> 57)`. -/
 theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat = u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57 := by
   have hh : h.toNat / 2 ^ 57 < 2 ^ 7 := by have := h.isLt; omega
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt (by omega : u.toNat * 2 ^ 7 < 2 ^ 64), Nat.or_comm, h1, Nat.add_comm]
-/-- `h | (u << 57)` for `h < 2 ^ 57`. -/
 theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := by
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat % 128) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← h1]
   congr 1; omega
-/-- Quotient and remainder from the estimate `q = H / 135 + 1`, where `H = V / 2 ^ 121` and `S = (H % 135) 2 ^ 121 + V % 2 ^ 121 + 7 * q`. -/
 theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
     let H := V / 2 ^ 121
     let S := H % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (H / 135 + 1)
@@ -166,7 +157,6 @@ theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
   have hH : H < 2 ^ 40 := by simp only [H]; simp only [legacyFieldModulus] at hV; omega
   refine ⟨hH, by simp only [S, H] at *; omega, fun h => key _ _ ?_ ?_, fun h => key _ _ ?_ ?_⟩ <;> clear key <;>
     simp only [S, H, legacyFieldModulus] at * <;> omega
-/-! ### The four blocks -/
 private def mmA : List (BitVec 32) := mulmodC.take 16
 private def mmB : List (BitVec 32) := (mulmodC.drop 16).take 7
 private def mmC : List (BitVec 32) := (mulmodC.drop 23).take 11
@@ -324,7 +314,6 @@ private theorem mmIndA : allPcIndep mmA = true := rfl
 private theorem mmIndB : allPcIndep mmB = true := rfl
 private theorem mmIndC : allPcIndep mmC = true := rfl
 private theorem mmIndD : allPcIndep mmD = true := rfl
-/-- `mulmod`: `acc * x + c` modulo `legacyFieldModulus`, and the quotient. 50 instructions, 74 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
 theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
     (hacc : acc < legacyFieldModulus) (hx : x ≤ 2 ^ 32) (hcP : c < legacyFieldModulus) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
@@ -404,9 +393,6 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
     split_ifs with h
     · rw [(hm1 h).1]; rfl
     · exact (hm2 h).1.symm
-/-! ### Forward differences for the round-14 seeds
-A pair is low limb first. Carry tests below compare the sum to its first
-operand, as in the unsigned RV64 additions. -/
 namespace SeedD
 abbrev Pair := Word × Word
 def val (p : Pair) : Nat := p.1.toNat + 2^64 * p.2.toNat
@@ -530,7 +516,6 @@ theorem compact_len (xs : List (BitVec 256)) (h : xs.length = D_CALLS) :
   rw [List.length_append, List.length_replicate]
   unfold D_CALLS at *
   omega
-/-- Each new low pair uses the old pair immediately to its right. -/
 def update : List Pair → List Pair
   | [] => []
   | [p] => [p]
@@ -563,7 +548,6 @@ theorem outputs_eq : ∀ n ps, (∀ p ∈ ps, val p < P_D) →
 theorem seeds (xs : List (BitVec 256)) (n : Nat) :
     outputs n (compact xs) = seedRow n (seedDiffs xs) := by
   rw [outputs_eq _ _ (compact_lt xs), compact_eq]
-/-! ### RV64 compaction and difference loops -/
 open ShrincsGolfCandidate.S2769.Machine.Sr
 def ltBit (x y : Word) : Word := if x.ult y then 1 else 0
 def flag (lo hi : Word) : Word :=
@@ -819,7 +803,6 @@ theorem init_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 41) :
   refine ⟨_, ⟨symRun_reloc dInit rfl (CodeAt.sub codeAt_SG_seed_d 41 4 (by decide)) s hp (by trivial),
     ?_, SymState.regsPreserved rfl s _⟩, rfl,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dInit.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-/-- Starting with the compacted answers, emit all 2048 nodes, stopping before ret. -/
 theorem row_step {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = ad SG_PC_seed_d 41) (hx : xs.length = D_CALLS)
     (hc : Cells s 0x610000 (compact xs)) :
@@ -917,8 +900,6 @@ theorem pad_start {s : MachineState} {a n : Nat}
     rw [if_neg ne] at h
     obtain ⟨t,z,c,f⟩ := pad_loop h.pc ((h.keep .x11).trans hy) ((h.keep .x13).trans hz) ha hi
     exact ⟨t,h.trans z filterChanges,c,fun x g => (f x g).trans (m x)⟩
-/-- The output cursor never overtakes unread input. A rejected pair can be
-written speculatively since padding overwrites every unused cell. -/
 theorem compact_loop {s : MachineState} {a b n : Nat} {ps : List Pair}
     (hp : s.pc = ad SG_PC_seed_d (if ps = [] then 36 else 25))
     (hx : s.getReg .x10 = ptr a) (hy : s.getReg .x11 = ptr b)
@@ -979,7 +960,6 @@ theorem start_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 23) :
   refine ⟨_, ⟨symRun_reloc dStart rfl (CodeAt.sub codeAt_SG_seed_d 23 2 (by decide)) s hp (by trivial),
     ?_, SymState.regsPreserved rfl s _⟩, rfl,rfl,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dStart.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-/-- Entire deterministic suffix after the last PRF loop branch, including ret. -/
 theorem finish {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = ad SG_PC_seed_d 23) (he : s.getReg .x13 = 0x6107e0#64)
     (hx : xs.length = D_CALLS) (hc : Cells s 0x610000 (halves xs)) :

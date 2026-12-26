@@ -1,3 +1,5 @@
+-- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.FracCodec
 import ShrincsGolfCandidate.Match.CodeWBase

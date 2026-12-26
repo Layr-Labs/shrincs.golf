@@ -1,23 +1,17 @@
 import ShrincsGolfCandidate.S2795.Scheme
 set_option debug.skipKernelTC true
-/-! # Compressions of keygen and verify (`Counts.lean`) -/
 namespace ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolf OracleComp OracleSpec
 namespace Counts
 open ShrincsGolfCandidate.S2795.Wire
-/-! ### Number of WOTS words -/
-/-- Continue with the literal value of `n` (kernel evaluation). -/
 def litK {β : Type} (n : Nat) (k : Nat → β) : β := match Nat.add n 1 with | 0 => k 0 | m + 1 => k m
 theorem litK_eq {β : Type} (n : Nat) (k : Nat → β) : litK n k = k n := rfl
-/-- Sliding window sums of the first list; the second list holds the entries that leave the window, `c` is the last sum. -/
 def slide : Nat → List Nat → List Nat → List Nat
   | c, a :: as, b :: bs => litK (Nat.sub (Nat.add c a) b) fun c' => c' :: slide c' as bs
   | _, _, _ => []
-/-- `cntW w k 0, ..., cntW w k V`. -/
 def cntRow (w V : Nat) : Nat → List Nat
   | 0 => 1 :: List.replicate V 0
   | k + 1 => slide 0 (cntRow w V k) (List.replicate w 0 ++ cntRow w V k)
-/-- Window sum of `f` at `t`. -/
 def win (w : Nat) (f : Nat → Nat) (t : Nat) : Nat := ∑ d ∈ Finset.range w, if d ≤ t then f (t - d) else 0
 theorem win_succ (w : Nat) (f : Nat → Nat) (t : Nat) :
     win w f (t + 1) + (if w ≤ t + 1 then f (t + 1 - w) else 0) = win w f t + f (t + 1) := by
@@ -79,7 +73,6 @@ theorem cntRow_eq {w : Nat} (hw : 0 < w) (V : Nat) : ∀ k, cntRow w V k = (List
   | k + 1 => by
     rw [cntRow, cntRow_eq hw V k]
     exact slide_row hw V (cntW w k)
-/-- Number of words, from one row. -/
 def totRow (w V h g : Nat) : Nat := (List.zipWith (· * ·) (cntRow w V h) (cntRow w V g).reverse).sum
 theorem totRow_eq {w : Nat} (hw : 0 < w) (V h g : Nat) : totRow w V h g = ∑ j ∈ Finset.range (V + 1), cntW w h j * cntW w g (V - j) := by
   have e : (cntRow w V g).reverse = (List.range' 0 (V + 1)).map fun j => cntW w g (V - j) := by
@@ -90,7 +83,6 @@ theorem totRow_eq {w : Nat} (hw : 0 < w) (V h g : Nat) : totRow w V h g = ∑ j 
   rw [totRow, e, cntRow_eq hw, List.zipWith_map, List.zipWith_self, ← List.range_eq_range']
   rfl
 theorem totRow_all : ∀ l < 4, N_HTX l = totRow (htW l) (htV l) (htLeft l) (htRight l) := by decide +kernel
-/-! ### Digit sum of an unranked word -/
 theorem digFind_spec (w k s : Nat) : ∀ fuel d r, r < (∑ j ∈ Finset.range fuel, if d + j ≤ s then cntW w k (s - (d + j)) else 0) →
     (digFind w k s fuel d r).1 ≤ s ∧ (digFind w k s fuel d r).2 < cntW w k (s - (digFind w k s fuel d r).1)
   | 0, _, _, h => by simp at h
@@ -130,7 +122,6 @@ theorem splitFind_spec (w h g V : Nat) : ∀ fuel s0 r, s0 + fuel = V →
     · rw [if_pos h']; exact ⟨by omega, h'⟩
     · rw [if_neg h']
       exact splitFind_spec w h g V fuel (s0 + 1) _ (by omega) (by omega)
-/-- Length and digit sum of word number `r`. -/
 theorem unrankWots_sum {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) : (unrankWots l r).length = htL l ∧ (unrankWots l r).sum = htV l := by
   have hh : htLeft l + htRight l = htL l := by unfold htLeft htRight; omega
   rw [totRow_all l hl, totRow_eq (by interval_cases l <;> decide)] at hr
@@ -142,7 +133,6 @@ theorem unrankWots_sum {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) : (unrankWots
   have b := unrankHalf_spec (htW l) (htRight l) (htV l - x.1) _ (Nat.mod_lt x.2 hR)
   rw [List.length_append, List.sum_append, a.1, a.2, b.1, b.2]
   omega
-/-! ### Sums over lists -/
 theorem sum_getD : ∀ (v : List Nat) n, v.length = n → ∑ d ∈ Finset.range n, v.getD d 0 = v.sum
   | [], n, h => by subst h; rfl
   | a :: v, n, h => by
@@ -150,7 +140,6 @@ theorem sum_getD : ∀ (v : List Nat) n, v.length = n → ∑ d ∈ Finset.range
     rw [List.length_cons, Finset.sum_range_succ', List.sum_cons, List.getD_cons_zero, Nat.add_comm]
     congr 1
     exact sum_getD v _ rfl
-/-! ### Chains -/
 theorem cost_htChain (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h (htChainM l tree lf ch st n nd) = n
   | 0, _, _ => rfl
   | n + 1, st, nd => by
@@ -161,7 +150,6 @@ theorem cost_ftsChain (h : Hash) (pos r ow d idx : Nat) : ∀ n st nd, compBlock
     rw [ftsChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsGuard, cost_ftsChain h pos r ow d idx n]; omega
 theorem cost_htNode (h : Hash) (l tree idx k : Nat) (a b : Node) : compBlocks h (htNodeHashM l tree idx k a b) = 1 + htNodeExtra l k := by
   rw [htNodeHashM, compBlocks_repHashM h _ _ _ fun j x => blocks_wireHRep l tree idx k j x, blocks_wireH]
-/-! ### Keygen -/
 theorem cost_coefs (h : Hash) (seed : BitVec 128) (l tree g : Nat) : compBlocks h (coefsM seed l tree g) = grpCalls l g := by
   rw [coefsM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Finset.sum_congr rfl fun j _ => by
     rw [compBlocks_hQuery, blocks_wirePrfHt], Finset.sum_const, Finset.card_range, smul_eq_mul]
@@ -184,7 +172,6 @@ theorem length_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) :
   congr 1
   refine List.map_congr_left fun g _ => ?_
   rw [Function.comp_apply, evalWithAnswerFn_bind, eval_seqM, List.length_map, List.length_range']
-/-- Cost of `n` levels above `len` nodes of height `k`. -/
 def lvCost (l sh : Nat) : Nat → Nat → Nat → Nat
   | 0, _, _ => 0
   | n + 1, k, len => len / 2 * (1 + htNodeExtra l k) + lvCost l sh n (k + 1) (if k = 0 then len / 2 + sh else len / 2)
@@ -206,7 +193,6 @@ theorem cost_topTree (h : Hash) (seed : BitVec 128) : compBlocks h (htTreeM seed
   have e := (length_htLeaves h seed 3 0).trans keygen_length
   generalize evalWithAnswerFn h (htLeavesM seed 3 0 none []) = lv at e ⊢
   rw [compBlocks_bind, compBlocks_pure, cost_htLevels, List.length_drop, List.length_take, List.length_map, e, keygen_levels]
-/-! ### Verify: few-time layer -/
 theorem cost_ftsNode (h : Hash) (pos r ow d idx : Nat) (a b : Node) : compBlocks h (ftsNodeM pos r ow d idx a b) = 1 := by
   rw [ftsNodeM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireBgsNode]
 theorem cost_ftsClimb (h : Hash) (pos r ow : Nat) (ds : List Nat) (eds : Nat → Node) : ∀ n idx cur,
@@ -226,7 +212,6 @@ theorem digits_mem (c : Choice) {r : Nat} (hr : r < 15) : c.digits r ∈ words r
   have : (c.wd ⟨r, hr⟩).val < (words r).length := (c.wd ⟨r, hr⟩).isLt.trans_eq (words_length r hr).symm
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem this, Option.getD_some]
   exact List.getElem_mem this
-/-- Cost of round `r`. -/
 def rdCost (r : Nat) : Nat :=
   (∑ d ∈ Finset.range (roundL r), cap r d) + roundE r + (if r = 0 then roundL r else roundL r - 1) + if r = 14 then 0 else 1
 theorem caps_length : ∀ r < 15, (caps r).length = roundL r + if r = 14 then 1 else 0 := by decide
@@ -262,7 +247,6 @@ theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks
   simp only [compBlocks_bind, compBlocks_pure, cost_ftsTree]
   rw [cost_ftsRounds h gd p 15 _ le_rfl, rounds_total, HTPos.uLog]
   omega
-/-! ### Verify: hypertree -/
 theorem cost_htClimb (h : Hash) (l tree : Nat) : ∀ n k idx cur raw path, compBlocks h (htVerifyClimbM l tree n k idx cur raw path) =
     ((List.range' k n).map fun j => 1 + htNodeExtra l j).sum
   | 0, _, _, _, _, _ => rfl
@@ -280,7 +264,6 @@ theorem decodeHWots_sum {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} 
   have e1 : unrankWots l (hWotsX a % N_HTX l) = ds := congrArg Prod.fst (Option.some.inj e)
   rw [← e1]
   exact unrankWots_sum hl (Nat.mod_lt _ (by interval_cases l <;> decide))
-/-- Cost of layer `l`, plus 1 for a shallow leaf. -/
 def lyCost (l : Nat) : Nat := htV l + (htHeight l - 1 + htDbl l) + 7 + if l = 3 then 1 else 0
 theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Node) {l : Nat} (hl : l < 4) (msg : Node × Node) :
     compBlocks h (verifyLayerM p sg authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
@@ -318,7 +301,6 @@ theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) : compBlocks h (keyge
   obtain ⟨lv, m⟩ := y
   rw [compBlocks_bind, compBlocks_pure, cost_htNode]
   rfl
-/-- On every route; a rejected signature may cost less. -/
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
     compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS := by
   have T := layers_total

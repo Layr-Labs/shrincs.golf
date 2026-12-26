@@ -1,8 +1,6 @@
+-- Modified 2026-12-18 by Kasimir. The paired score proof uses the
 import ShrincsGolfCandidate.Match.CodeWLiveAxis
 set_option debug.skipKernelTC true
-/-! Read a sparse head law by the two low nibbles. A slot lacking a
-record has coefficient zero. A continuation can also vanish because
-the new owner count falls outside the retained range. -/
 namespace Pair54.Row.Live.Radix
 open Flow Finset ShrincsGolfCandidate.CodeW
 noncomputable section
@@ -272,9 +270,6 @@ theorem mix_ok (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
   exact ⟨b.1,b.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by unfold suffixErr error; omega)))⟩
 end
 end Pair54.Row.Live.Radix
-/-! Separate the starting draw into group size, owners in that group
-and the two kinds of background visitors. Delay the latter draws until
-after applying the first local law. Their combined mass is less than one. -/
 namespace Pair54.Row.Live.Radix
 open Flow Finset ShrincsGolfCandidate.CodeW Function
 noncomputable section
@@ -853,8 +848,6 @@ theorem fits_of_heads (hi : i < 3) (lq : 2 ≤ q) (hq : q ≤ 28)
   dsimp only
   rw [score_eq_final hi,Nat.cast_add]
   exact limits (PWK.owner_route hi) (h k hk) hk lq hq hj
-/-- Four rank books suffice for the three paths and both lane labels.
-These checks do not depend on the load. -/
 structure FourBooks (k : ℕ) : Prop where
   first : HeadDigits 16 k false 0 11 (book k).first
   raw : HeadDigits 16 k false 1 7 (book k).raw

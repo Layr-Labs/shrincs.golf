@@ -1,8 +1,7 @@
+-- Modified 2026-12-18 by Kasimir for paired digest acceptance and the revised leaf row.
 import ShrincsGolfCandidate.Match.RedPkB1
 import ShrincsGolfCandidate.Match.RedPkHTree
 set_option debug.skipKernelTC true
-/-! The static part of the F signature. The first three siblings are
-supplied separately by the winning guard paths. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -124,8 +123,6 @@ theorem final_guard (g : PairedVerify.Item) :
   rw [Nat.zero_add] at hf
   exact hf
 end ShrincsGolfCandidate.S2769.Red.SignU
-/-! Saving a different guard step preserves the complete list of reads,
-including the repeated suffix after a merge. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU.Save
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -259,8 +256,6 @@ theorem fts_tape (h : Hash) (g : PairedVerify.Item) (tops : List (Node × Node))
       (save_tape _ _ _ _ _ 0 (Nat.zero_le _) _).symm
   | _ + 3 => rfl
 end ShrincsGolfCandidate.S2769.Red.SignU.Save
-/-! The guard openings on the hash used by the signer agree with the
-private memo at every selected coordinate. -/
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -280,7 +275,6 @@ theorem read_congr {α : Type} {h h' : Hash} (p : OracleComp HashSpec α)
     exact ih _ (fun x hx => e x (List.mem_cons_of_mem _ hx))
 def fctx (g : PairedVerify.Item) (tops : List (Node × Node)) (ds : List Nat) :=
   upCtx (ftsCtx g.pos.nat tops ds) (g.pos.uLog+3) 0 (htTree 0 g.pos.nat) (g.pos.leafAt 0)
-/-- Only the message call changes under the carry permutation. -/
 theorem mid_eq {h h' : Hash} (g : PairedVerify.Item) (tops : List (Node × Node)) (ds : List Nat)
     (e : ∀ q, FQ g.pos.nat q → h q = h' q) {k : Nat} (hk : k < g.pos.uLog+3)
     (i n : Nat) (p : Node × Node) :

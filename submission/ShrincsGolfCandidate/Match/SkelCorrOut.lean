@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.SkelCorrHt
 set_option debug.skipKernelTC true
 section E1SkelCorrLay
-/-! # Verification of a signed hypertree layer -/
 namespace ShrincsGolfCandidate.S2769.Corr
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -23,7 +22,6 @@ theorem decodeTarget {l t : Nat} {a : BitVec 256} {ds : List Nat} (e : decodeHWo
     split_ifs at e with hc
     rw [Option.some.injEq] at e
     rw [hc, e]
-/-- Output of a successful layer. -/
 structure Made (seed : BitVec 128) (p : HTPos) (l : Nat) (msg : Node × Node) (o : LayerOut) (ds : List Nat) (q : VT × VT) : Prop where
   ctr : o.ctr < htMaxCtr l
   rule : FoldOK l ds
@@ -34,7 +32,6 @@ structure Made (seed : BitVec 128) (p : HTPos) (l : Nat) (msg : Node × Node) (o
   nonce : o.nonce = (authPath l (p.leafAt l) q).2
   top : l ≠ 3 → o.top = nodesOf q
 theorem skipOK_rule {l : Nat} {ds : List Nat} (e : skipOK l ds = true) : FoldOK l ds := of_decide_eq_true e
-/-- The leaf of layer `l` signs `msg` with the counter `ctr` and the word `ds`. -/
 structure WordAt (p : HTPos) (l : Nat) (q : VT × VT) (msg : Node × Node) (ctr : Nat) (ds : List Nat) : Prop where
   lim : ctr < htMaxCtr l
   rule : FoldOK l ds
@@ -60,7 +57,6 @@ theorem signTopM_made (seed : BitVec 128) (p : HTPos) (q3 : VT × VT)
   refine ⟨hw.lim, hw.rule, hw.dec, ?_, ?_, rfl, rfl, fun hn => absurd rfl hn⟩
   · rw [tree_three]
   · rw [tree_three]; exact h3
-/-! ### The verifier -/
 theorem climb_congr (ask : Nat → Nat → Node → Node → Query) {s1 s2 : Nat → Node → Node} : ∀ n k idx cur, (∀ j < n, s1 (k + j) = s2 (k + j)) →
     climbM ask s1 n k idx cur = climbM ask s2 n k idx cur
   | 0, _, _, _, _ => rfl
@@ -69,7 +65,6 @@ theorem climb_congr (ask : Nat → Nat → Node → Node → Query) {s1 s2 : Nat
     rw [climbM, climbM, e0]
     congr 1; funext a
     exact climb_congr ask n (k + 1) _ _ fun j hj => by rw [show k + 1 + j = k + (j + 1) by omega]; exact e _ (by omega)
-/-- What the signature must hold at layer `l`. -/
 structure Sent (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (o : LayerOut) : Prop where
   ctr : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = o.ctr
   non : sg.non l = o.nonce
@@ -78,7 +73,6 @@ structure Sent (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (o : LayerOu
   sib : ∀ j ≤ lvls l (p.leafAt l), ∀ cur, agree (layMod l (p.leafAt l) (j + 1)) cur (o.path.getD (j + 1) 0) = true →
     (l = 3 → j = lvls l (p.leafAt l) → pkSum % PK_R = pkSumOf cur (o.path.getD (j + 1) 0)) →
     sibOf p sg pkSum authTop l j cur = o.path.getD (j + 1) 0
-/-- The end of a layer, from its ordered top pair. -/
 theorem topM_fwd {p : HTPos} {sg : ParsedSig} {pkSum authTop l : Nat} {nd : Node} {t : Node × Node}
     (e : order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (sibOf p sg pkSum authTop l (lvls l (p.leafAt l)) nd) = t) :
     evalWithAnswerFn h (topM p sg pkSum authTop l nd) = some (if l = 3 then ((0, 0), evalWithAnswerFn h (pkChainM t)) else (t, 0)) := by
@@ -183,7 +177,6 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf n : Nat)
     show (Scheme.Fold.address tree lf).leaf.val = lf from Nat.mod_eq_of_lt hf']
   rfl
 attribute [local irreducible] decodeHWots auth0Join wireHWots restM in
-/-- The verifier's two checks pass. -/
 theorem layer_run {p : HTPos} {sg : ParsedSig} {pkSum authTop l ctr c : Nat} {msg : Node × Node} {ds : List Nat} {a0 : Node} (hc : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = ctr)
     (hd : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) ctr msg.1 msg.2)) = some (ds, c)) (hr : FoldOK l ds) (hj : auth0Join l (sg.carried l) c = some a0) :
     evalWithAnswerFn h (verifyLayerM p sg pkSum authTop l msg) = evalWithAnswerFn h (restM p sg pkSum authTop l ds a0) := by
@@ -197,7 +190,6 @@ theorem layer_run {p : HTPos} {sg : ParsedSig} {pkSum authTop l ctr c : Nat} {ms
   subst hj
   rfl
 attribute [local irreducible] wireHN wireHWots merkleNodeOf decodeHWots in
-/-- **One verified layer.** -/
 theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : Node × Node} {o : LayerOut} {ds : List Nat} {q : VT × VT} (hm : Made h seed p l msg o ds q)
     {sg : ParsedSig} {pkSum authTop : Nat} (hs : Sent p sg pkSum authTop l o)
     (hsum : l = 3 → pkSum % PK_R = pkSumOf q.1.val q.2.val) : evalWithAnswerFn h (verifyLayerM p sg pkSum authTop l msg) =
@@ -227,7 +219,6 @@ theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : 
 end ShrincsGolfCandidate.S2769.Corr
 end E1SkelCorrLay
 section E1SkelCorrOut
-/-! # The signature contains the values opened by the signer -/
 namespace ShrincsGolfCandidate.S2769.Corr
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -264,7 +255,6 @@ theorem path_in {l : Nat} (hl : l < 4) : ∀ x ∈ (o l).path, InMerkle x := by
   intro x hx
   rw [(hm l hl).path] at hx
   exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.2.1 x hx
-/-- The sibling leaf at the head of the path is in the leaf range of its layer. -/
 theorem path_head_in {l : Nat} (hl : l < 4) : InLeaf l ((o l).path.getD 0 0) := by
   exact inLeaf_of_single rfl (getD_in (by decide) (path_in hm hl) _)
 theorem blk_len {l : Nat} (hl : l < 4) : (blk o l).length = layLen gd.pos l := by

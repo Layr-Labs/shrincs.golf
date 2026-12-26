@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairD0b
 set_option debug.skipKernelTC true
-/-! Closed tables and the next table. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -16,7 +15,6 @@ theorem shp_rep {q : ℕ} {V : List (List (List ℕ))} (h : shpC q V = true) : R
   have h3 := allL_ok h2 b (List.mem_range.mpr (by rw [l1] at hb; exact hb))
   have l2 : (nth [] (nth [] V c) b).length = q - c - b + 1 := by rw [← len_eq]; exact Nat.eq_of_beq_eq_true h3
   exact (list_rl 0 _).trans (rl_congr l2 fun h _ => rfl)
-/-- `tabQ` with `at3`. -/
 noncomputable def tabN (V : List (List (List ℕ))) (e : ℕ) : Tab := fun a b h => ((at3 V (min a 8) (a + b - min a 8) h : ℕ) : ℚ) / 2 ^ e
 theorem at3_rep {q : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) {c b h : ℕ} (hc : c ≤ 8) (hq : c + b + h ≤ q) :
     at3 V c b h = X c b h := by
@@ -71,14 +69,12 @@ theorem clo_tab {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → �
     have := (ok (min a 8) (a + b - min a 8) h (by omega)).2.1
     rw [nth_map 0 _ (by omega)] at this
     gcongr
-/-! ### Next table -/
 noncomputable def whN (K h j : ℕ) : ℕ := h.choose j * pw (393216 + K) (2 ^ 40) (h - j)
 theorem wHs_nth {q h : ℕ} (hh : h ≤ q) (K : ℕ) : nth [] (wHs q K) h = rl (h + 1) (whN K h) := by
   change nth [] (mp (fun h => mp (fun j => Nat.mul (Nat.choose h j) (nth 0 (pws (393216 + K) (q + 1) (2 ^ 40)) (h - j))) (List.range (h + 1))) (List.range (q + 1))) h = _
   rw [mp_eq, nth_map [] _ (by omega), mp_eq, pws_eq]
   refine rl_congr rfl fun j hj => ?_
   rw [nth_map 0 _ (by omega)]; rfl
-/-- Values `U` of `cellD`. -/
 noncomputable def uu (q K : ℕ) (X : ℕ → ℕ → ℕ → ℕ) (s h x : ℕ) : ℕ :=
   (∑ j ∈ range (h + 1), whN K h j * LL X (q - s - h) (min x 8) (x + j - min x 8)) / 2 ^ (47 + 3 * (q - s)) + 1
 theorem uu_ge {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (e : ℕ) {s h x : ℕ} (hs : s + h ≤ q) (hx : x ≤ s) :
@@ -110,7 +106,6 @@ theorem uu_ge {q K : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ 
   · ring
 theorem n9 (s : ℕ) : cond (Nat.ble s 7) (Nat.succ s) 9 = min s 8 + 1 := by
   rw [cond_ble]; split_ifs <;> omega
-/-- Entries of one row of the next table. -/
 noncomputable def rw1 (q K T : ℕ) (KT : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (s h c : ℕ) : ℕ :=
   rootN T (dt (nth [] (cntr q K KT) s) (rl (s + 1) (uu q K X s h)) / (2 ^ 384) ^ (min s 8 - c) % 2 ^ 384)
 theorem cellD_ok {q K T s h : ℕ} (hs : s + h ≤ q) (KT : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (k : List ℕ → ℕ)

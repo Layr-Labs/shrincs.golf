@@ -1,7 +1,20 @@
+-- Modified 2026-12-17. Adapt the direct keygen startup from nakpolatpublic-creator PR 1013 (9052f3c2, submission fa431878) to the shared fold generator.
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
+-- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
+-- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
+-- Modified 2026-12-17 (Yukon, keygen v5): the keygen leaf runs its plain and absorbing pairs in one loop; calls go through x8 and the loops stop at an end pointer in x15.
+-- Modified 2026-12-17 (Yukon, keygen v4): keygen chain calls run in three counted loops; x14, x15 and x9 walk the pairs, the passes and the roots.
+-- Modified 2026-12-17 (Yukon, keygen v3): keygen chains call two shared headers with jal x4; x21, x24 and x17 carry from chain to chain.
+-- Modified 2026-12-17 (Yukon, keygen d72): the keygen schedule calls the selector's sorter; its duplicate copy is gone.
+-- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
+-- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
+-- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); PR 998 already shares the sorter, so the sorter change above is superseded.
+-- Modified 2026-12-16 (Yukon, packed data): the key generator starts from the packed data segment (373 bytes at 0xfffe80); the book is compared with the unpacked region by a kernel evaluation.
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; adapted for direct book expansion.
+-- Modified 2026-12-16 (Yukon, packed data): the key generator starts from the packed data segment (368 bytes at 0xfffe90); the book is compared with the unpacked region by a kernel evaluation.
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.KgLoad
 set_option debug.skipKernelTC true
-/-! # Key generation from a compact book and fold table -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -61,8 +74,6 @@ theorem kg_pad (he : extra.length = 864) (sub : Submission) (sk : SecretKey)
   exact load_ne initialMachine (dataBase im) _ _ q rfl
     (by rw [p,l]; decide) (.inl (by rw [p]; decide +revert))
 abbrev bootFrame : List (Nat × Nat) := (0xfed310,0x1000000)::allFrame
-/-- The initial state of the key generator with the packed data segment: the data words, zero
-words from address 32 up to the data segment and above its last byte, and the seed words. -/
 theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = im)
     (hb : dataBase im = 0xfffe90) (hl : im.data.length = 368) :

@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 import ShrincsGolfCandidate.Match.Machine.MulAddCode

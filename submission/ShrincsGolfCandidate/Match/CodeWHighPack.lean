@@ -1,9 +1,10 @@
+-- 2026-12-18, Kasimir. Split the paired coverage proofs by load.
+-- Modified 2026-12-18 by Kasimir. Removed unused legacy marginal checks.
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
+-- 2026-12-18, Kasimir. Added paired finite averages below the existing bounds.
 import ShrincsGolfCandidate.Match.CodeWHighRows
 import ShrincsGolfCandidate.Match.Paired2753
 set_option debug.skipKernelTC true
-/-! Packed upward rounding for unscored moments. One field per low
-count, with the remaining visitors outside. Gather the background
-draws along h + o = q - m before mixing each local law. -/
 namespace Pair54.Row.Live.High.Cache.Pack
 open Flow Finset ShrincsGolfCandidate.CodeW
 open Up (Table plus ceilQ)
@@ -135,8 +136,6 @@ theorem down (n x s i : ℕ) (hs : s ≤ 192) :
     rw [Nat.mod_mod_of_dvd _ (show 2^s * 2^256 ∣ B by
       rw [← pow_add]; exact pow_dvd_pow 2 (by omega : s+256 ≤ 448))]
   · rw [Nat.and_zero]
-/-- The selected field reads y. All fields, including unused ones,
-stay below a common limit through sums, ceilings and shifts. -/
 structure Enc (L x j y : ℕ) : Prop where
   read : get x j = y
   bound : ∀ i, get x i ≤ L
@@ -387,7 +386,6 @@ theorem free_ok (hr : r.val ≤ 2) (hs : s = roundL r.val) (ht : t = traffic r 3
     convert z using 1
     congr 2
     ac_rfl
-/-- The extra 190 units cover the separate upward roundings in each triangular row. -/
 def total (r : Fin 15) (m x : ℕ) :=
   Up.plus (m+1) fun i => Up.plus (if r.val < 2 then m+1-i else 1) fun j => cell r m x i j
 def bounded (r : Fin 15) (T : Rows) :=
@@ -546,6 +544,8 @@ theorem high_fit (h : cost U q 1 ≤ n * 2^48) : Fits U q 1 (Loss.units 200 n) :
   Local.fits (d := 48) rfl (.inl rfl) (by rw [← cost_eq (.inl rfl)]; exact h)
 end
 end Pair54.Row.Live.High.Cache.Pack
+-- 2026-12-18, Kasimir. Two middle ranks with one shared order per path.
+-- Uses CodeWHighRows and Flow, adapted from PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow
 open ShrincsGolfCandidate.CodeW (cwList)
@@ -554,7 +554,6 @@ set_option Elab.async false
 set_option maxHeartbeats 16000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-/-- Prefix counts. Coordinate limits are strict, so 9,9,7 allow all words. -/
 def runs (e : ℕ) := (cwList [8,8,6] e).zip (if e = 8 then wt8 else wt9)
 theorem runs_spec : (runs 8).flatMap (fun p => List.replicate p.2 p.1) = books.table 8 ∧
     (runs 9).flatMap (fun p => List.replicate p.2 p.1) = books.table 9 := ⟨rfl,rfl⟩
@@ -584,8 +583,6 @@ theorem readAt_eq {e x y z : ℕ} (he : e = 8 ∨ e = 9)
   have u := scanned t hy
   have v := scanned u hz
   exact Nat.eq_of_beq_eq_true v
-/-- Each target uses either one rank or two independent ranks on one leaf.
-A zero second energy encodes the first moment. -/
 noncomputable def target (e f x y z : ℕ) :=
   readAt e x y z * (if f = 0 then 1 else readAt f x y z)
 def diff (h : ℕ → ℤ) (i top : ℕ) := if i = top then h i else h i - h (i+1)
@@ -598,8 +595,6 @@ noncomputable def outsideAt (e x y z : ℕ) :=
   (if x = 9 then 4*256 else 0) +
   (if y = 9 then 2*readAt e x 9 7 else 0) +
   (if z = 7 then readAt e x y 7 else 0)
-/-- At most twelve visitors. The two counts use different powers of a
-common base. Each coefficient uses at most 12*12 + 2*8 bits. -/
 def left := 2^176
 def right := 2^(13*176)
 abbrev Terms := List (ℤ × ℕ × ℕ)
@@ -618,8 +613,6 @@ noncomputable def rowTerms (rear : Bool) (e f s : ℕ) : Terms :=
 def sumTerms (xs : Terms) (a b : ℕ) : ℤ :=
   List.rec (motive := fun _ => ℤ) 0 (fun p _ v =>
     v + p.1 * (Nat.mul (Nat.pow p.2.1 a) (Nat.pow p.2.2 b) : ℕ)) xs
-/-- Guest contribution at all eight possible sets of strict cutoffs.
-Each active depth requires at least one uncovered sibling leaf. -/
 def pieces : ℕ → List (ℤ × ℕ)
  | 0 => [(1,7)]
  | 1 => [(4,6),(-6,5),(4,4),(-1,3)]
@@ -647,14 +640,14 @@ noncomputable def rearRate (e f a b z i : ℕ) :=
   rateAt (poly true (opposite e) (opposite f) a b z) (denom true f (a+b+z) (a+b)) (a+b) i 0
 end
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Compact proposal for the paired local rows.
+-- Adapted from CodeWHighRows and Flow by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow
 set_option Elab.async false
 set_option maxHeartbeats 24000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-/-- Produce numeral proposals using the two prefix count tables.
-The computational proposal is separate from the certificate checks. -/
 def proposeRows (rear : Bool) (e f : ℕ) : Rows := Id.run do
   let c₈ := (counts 8).toArray.map List.toArray
   let c₉ := (counts 9).toArray.map List.toArray
@@ -762,6 +755,8 @@ theorem okA1 : frontOK 8 0 frontA = true := by decide +kernel
 theorem okA2 : rearOK 8 0 rearA = true := by decide +kernel
 end
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Two middle ranks with one shared order per path.
+-- Uses CodeWHighPack, adapted from PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 open Up (plus ceilQ)
@@ -771,16 +766,12 @@ set_option Elab.async false
 set_option maxHeartbeats 12000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-/-- After an even round there are a current owners. Among them exactly
-x had sum eight at the even round. They have sum nine at the odd round. -/
 def oddStep (q : ℕ) (T : Rows) (v : V) (x : ℕ) : V := fun a b =>
   cond (Nat.beq a 0 && Nat.ble (Nat.add b 1) 8) 0 <|
   force (Nat.add a b) fun m => force (Nat.sub q m) fun n =>
     cond (Nat.ble m 12)
       (dot 2 n m (entry T m (slot m x (Nat.sub a x))) (Pack.back q 3 1 v n))
       (freeAt 3 1 n m (Pack.back q 3 1 v n) m 0)
-/-- If an even group exceeds the cutoff, discard only its coverage test.
-The orders of the surviving owners are then independent fair bits. -/
 def fair (q : ℕ) (w : ℕ → V) : V := fun a b =>
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun x => w x a b)
     (fun _ f x => rd 1 (Nat.sub q (Nat.add a b))
@@ -797,8 +788,6 @@ def evenStep (q : ℕ) (T : Rows) (w : ℕ → V) : V := fun a b =>
       (splitDot q n m (entry T m a) w)
       (freeAt 3 1 n m (Pack.back q 3 1 (fair q w) n) m 0)
 def block (q : ℕ) (v : V) (f g : Rows) := evenStep q f (oddStep q g v)
-/-- Average over one target order, or two independent target orders
-in the square. For unequal orders both permutations have the same maximum. -/
 noncomputable def pairStep (q k : ℕ) (v : V) : V := fun a b =>
   let n := Nat.sub q (Nat.add a b)
   cond (Nat.beq k 1)
@@ -821,6 +810,8 @@ abbrev Limits (q k : ℕ) :=
   (pricePair 64 q k ≤ (if k = 1 then (source7 2 q).mean * 2^48 else (source7 2 q).sec * 2^16))
 end
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Intermediate rows for checked paired evaluations.
+-- Adapted from CodeWHighPack and Radix7, PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 set_option Elab.async false
@@ -828,7 +819,6 @@ set_option maxHeartbeats 32000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 noncomputable section
-/-- Only legal populations can be supplied to a layer. -/
 def clip (q : ℕ) (v : V) : V :=
   fun a b => cond (Nat.ble (Nat.add a b) q) (v a b) 0
 def saved (q : ℕ) (T : Rows) := clip q (entry T)
@@ -868,10 +858,6 @@ def finish (U q k : ℕ) (v : V) :=
     Up.ceilQ (3*launch q (weights 16) (closed 16 q k true v) +
       5*launch q (weights 16) (closed 16 q k false v)) 8
   else launch q (weights U) (closed 64 q k false v)
-/-- Paired ceilings relative to the old public reference, in basis points
-for first moments and parts per million for second moments.
-The proposed factors are rounded up and checked directly at every load.
-Outside the low-load range the reference comparison is unchanged. -/
 def discounts (k : ℕ) : List (List ℕ) :=
   if k = 1 then
     [[10000, 10000, 4935, 5254, 5581, 5902, 6212, 6506, 6785, 7048, 7295, 7528, 7747, 7953, 8147, 8329, 8500, 8661, 8813, 8956, 9091, 9217, 9337, 9450, 9556, 9657, 9752, 9841, 9926],
@@ -883,6 +869,7 @@ def discounts (k : ℕ) : List (List ℕ) :=
     [1000000, 1000000, 526172, 559599, 590428, 618930, 645326, 669805, 692533, 713655, 733304, 751598, 768644, 784542, 799381, 813243, 826204, 838333, 849692, 860339, 870327, 879705, 888517, 896803, 904602, 911947, 918870, 925400, 931563]]
 def originalLimit (i q k : ℕ) :=
   if k = 1 then (Window.source7 i q).mean * 2^48 else (Window.source7 i q).sec * 2^16
+-- 2026-12-18, Kasimir. Keep two extra decimal places in the
 def discountUnit (k : ℕ) := if k = 1 then 10000 else 1000000
 def tight (i q k : ℕ) :=
   originalLimit i q k * (((discounts k).getD i []).getD q (discountUnit k)) / discountUnit k
@@ -895,6 +882,8 @@ theorem finish_saved {q k i : ℕ} {T : Rows}
   rw [h]; exact g
 end
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Propose the intermediate rows of the six paired steps.
+-- Adapted from CodeWHighPack and Radix7, PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired.Maker
 open Flow
 set_option Elab.async false
@@ -929,8 +918,6 @@ def initialTable (q k : ℕ) : Mat :=
     let x := if a = 0 then 0 else if a ≤ 7 then
       (79 + (atH base a 0 0) % (2^384-1)) * 2^52 else (coeff.getD a 0)*2^152
     (Array.range (q+1-a)).map fun b => x * repAt (q-(a+b))
-/-- For each surviving owner count, evaluate the two kinds of background
-draws along each diagonal. Pack.back reads just the zeroth field here. -/
 def backgroundAt (q : ℕ) (v : Mat) : Mat := Id.run do
   let mut out : Mat := #[]
   for a in [:q+1] do
@@ -1030,6 +1017,7 @@ def generate (q k n : ℕ) : Lean.Elab.Command.CommandElabM Unit := do
     v := proposal q k books v
     Split.proofTable (Lean.Name.mkSimple s!"v{d+1}") (v.toList.map Array.toList)
 end Pair54.Row.Live.High.Cache.Paired.Maker
+-- 2026-12-18, Kasimir. Six checked cells and three route bounds per load.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -1048,8 +1036,6 @@ theorem of_saved {q k : ℕ} {T : Flow.Rows}
   interval_cases i
   exacts [a,b,c]
 open Lean Elab Command in
-/-- Each kernel check sees one transition from a fixed input table.
-The saved equality at each depth is used symbolically in the next proof. -/
 elab "checkPaired " result:ident q:num k:num : command => do
   Maker.generate q.getNat k.getNat 6
   let v (i : Nat) := mkIdent (Name.mkSimple s!"v{i}")
@@ -1076,6 +1062,7 @@ checkPaired exampleProof 2 2
 theorem check : Within 2 2 := exampleProof
 end Example
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Check the two equal-order terms separately
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 set_option Elab.async false
@@ -1161,6 +1148,7 @@ elab "checkSplit " result:ident q:num : command => do
   elabCommand (← `(theorem $result:ident : Within $q 2 :=
     of_saved $(h 6) $(r 0) $(r 1) $(r 2)))
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Direct checks at the eight smallest loads.
 namespace Pair54.Row.Live.High.Cache.Paired.Small
 set_option Elab.async false
 set_option maxHeartbeats 96000000

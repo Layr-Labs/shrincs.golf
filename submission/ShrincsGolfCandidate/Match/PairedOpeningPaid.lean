@@ -6,6 +6,7 @@ import ShrincsGolfCandidate.Match.PairedFees22To24
 import ShrincsGolfCandidate.Match.PairedFees25To26
 import ShrincsGolfCandidate.Match.PairedFees27To28
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Apply the two checked books to the opening contribution.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open ShrincsGolfCandidate.CodeW

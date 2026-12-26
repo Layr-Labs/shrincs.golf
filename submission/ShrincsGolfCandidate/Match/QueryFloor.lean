@@ -1,8 +1,6 @@
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.KeyW.Security
-/-- One unconditional top-tree construction. -/
 abbrev Q_KEYGEN : Nat := 380688
-/-- Key generation and the first signing query. -/
 abbrev Q_MIN : Nat := 2 * Q_KEYGEN
 end ShrincsGolfCandidate.KeyW.Security
 namespace ShrincsGolfCandidate.S2769.Security

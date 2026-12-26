@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 by Kasimir. Identify the unchanged layer-three leaf before rewriting the paired generation theorem.
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
+-- Added 2026-12-17 (Yukon, keygen v3): keygen chains share one header per loop body; x21, x24 and x17 carry from chain to chain.
 import ShrincsGolfCandidate.Match.Machine.FoldKg
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine

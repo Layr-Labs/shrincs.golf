@@ -1,8 +1,5 @@
 import ShrincsGolfCandidate.S2795.FireR0
 set_option debug.skipKernelTC true
-/-! # Firewall: the target's own owners (`FireD.lean`)
-After the siblings, direct coverage also asks that in every round the target's owner or the next one is opened. If both are unopened,
-7 siblings in each of the two rounds are opened: shift these 14 signatures and add one that agrees with the target in both rounds. -/
 namespace ShrincsGolfCandidate.S2795.Fire
 open ShrincsGolfCandidate.S2795
 open Finset
@@ -87,10 +84,8 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
   · by_cases h : 14 + 2 ≤ M ∨ M + 4 ≤ 14
     · rw [ow 14 le_rfl h, h0]
     · exact (zero 14 (by omega) le_rfl (by omega) (by omega) h0).elim
-/-- All siblings processed, and the clause on own owners for rounds 2 to `k - 1`. -/
 def SD (U : Nat) (t : Choice) (k : Nat) (H : ι → Choice) : Prop := St U t 208 2 1 H ∧
   ∀ r, 2 ≤ r → r < k → opened U (Set.range H) r 0 ∨ opened U (Set.range H) (r + 1) 0
-/-- Agreement with the target in rounds `m` and `m + 1`. -/
 def same2 (j m : Nat) (t f : Choice) : Prop := owner (2 ^ j) f m = 0 ∧ f.leaf m = 0 ∧ f.leaf (m + 1) = 0 ∧
   ∀ r : Fin 15, r.val = m ∨ r.val = m + 1 → f.wd r = t.wd r
 theorem owner_congr {U : Nat} {c c' : Choice} (hu : c.u = c'.u) : ∀ m ≤ 15, (∀ r < m, c.leaf r = c'.leaf r) → owner U c m = owner U c' m
@@ -280,7 +275,6 @@ theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤
   have h4 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℚ) ≤ q.descFactorial 14 / 512 ^ 14)
   push_cast at h4
   linarith
-/-! ### Both ends of the chain -/
 theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Choice} (h : covered U (Set.range H) t) : St U t 0 0 0 H := by
   refine ⟨fun r hr d hd => .inr ?_, fun d hd => ?_⟩
   · rcases h.1 r hr d hd with ⟨_, ⟨i, rfl⟩, h1, h2⟩ | h1

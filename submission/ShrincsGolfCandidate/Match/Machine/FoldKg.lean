@@ -1,11 +1,8 @@
+-- Modified 2026-12-18 by Kasimir. Identify the unchanged layer-three leaf before rewriting the paired generation theorem.
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
+-- Added 2026-12-17 (Yukon, keygen v1h): keygen-only chain bodies shared through jal x4.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 set_option debug.skipKernelTC true
-/-! Keygen-only generation body with two shared chain bodies.
-Each chain keeps its three start loads, its index and, for an absorbing chain, its table
-pointer inline. It then calls a shared body with `jal x4`. The body sets the count and the
-header, runs the ordinary or absorbing loop, and returns with `jalr x0,0(x4)`. Compared with
-`leafCode 3`, every chain costs two more steps, and `x4` joins the clobber set. The shared
-definitions in `FoldRun` are unchanged. -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -20,18 +17,14 @@ set_option linter.unusedSimpArgs false
 namespace Survive.Fold91
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 variable {image : Image} {base : Word} {tab : Nat}
-/-! ### Code -/
 def opsLen (c : Nat) := if plainAt 3 c then 4 else 5
 def headLen (p : Bool) := if p then 4 else 3
-/-- Inline operands of chain `c`: the three start loads, the chain index and, for an
-absorbing chain, the table pointer. -/
 def beginCode' (c : Nat) : List (BitVec 32) :=
   if plainAt 3 c then
     [insI 0xabe03 (24*c), insI 0xabe83 (24*c+8), insI 0xabf03 (24*c+16), insI 0x693 c]
   else
     [insI 0xabe03 (24*c), insI 0xabe83 (24*c+8), insI 0xabf03 (24*c+16), insI 0x693 c,
      insI 0xb8893 (tabOffset 3 (c-(row91 3).plain) ((row91 3).top c))]
-/-- Start of a shared body: the count, the header and, for ordinary chains, the source. -/
 def bodyHead (p : Bool) : List (BitVec 32) :=
   if p then [insI 0x813 42, 0x01c69693#32, 0x0186e6b3#32, 0x000d0513#32]
   else [insI 0x813 42, 0x01c69693#32, 0x0186e6b3#32]
@@ -85,7 +78,6 @@ instance (c : Nat) : Decidable (KgCallOK c) := by unfold KgCallOK; infer_instanc
 theorem kg_checked (c : Nat) (hc : c < 22) : KgCallOK c := by
   have all : ∀ b : Fin 22, KgCallOK b.val := by decide +kernel
   exact all ⟨c,hc⟩
-/-! ### Straight-line pieces -/
 def beginResult' (c : Nat) : Result :=
   let a := location .x21 (24*c)
   let b := location .x21 (24*c+8)
@@ -153,8 +145,6 @@ theorem GenAtBase.withX4 {l : Fin 4} {tree lf src dst c : Nat} {x : S54F.Sends}
     g.x5,g.x9,g.x11,g.x12,g.x21,g.x22,g.x23,g.x24,g.x25,g.x26,g.x27⟩
 private theorem not_mem_of_walk {r : Reg} {l : List Reg} (hl : ∀ q ∈ l, q ∈ walkRegs)
     (hr : r ∉ walkRegs) : r ∉ l := fun hm => hr (hl r hm)
-/-- Operands, call and body head: the loop then starts with the walk state of `begin_run`.
-Relative to the state with the return address in `x4`, only walk registers change. -/
 theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
     {x : S54F.Sends} {v : S54F.Table} (space : Space src dst)
     (hlo : lf < 1024) (hc : c < (row91 3).size) (h : GenAtBase tab 3 tree lf src dst x c v s)
@@ -275,12 +265,10 @@ theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
         r1 r (not_mem_of_walk (by decide) hr),MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm e)]
   · intro a
     rw [m3,m2,m1]
-/-! ### Chains, prefixes and the whole body -/
 def charge' (c : Nat) : ExecCost := (charge 3 c).add ⟨2,2,0,0⟩
 def total' (c : Nat) : ExecCost := (total 3 c).add ⟨2*c,2*c,0,0⟩
 theorem total'_succ (c : Nat) : total' (c+1) = (total' c).add (charge' c) := by
   simp only [total',charge',total,ExecCost.add,ExecCost.mk.injEq]; omega
-/-- The two shared bodies. -/
 structure KgBodies (im : Image) : Prop where
   body : ∀ p : Bool, CodeAt im (kgTarget p) (kgBody p)
 theorem piece_run_base' {lf src dst c tree : Nat} {s : MachineState} {x : S54F.Sends}
@@ -359,8 +347,6 @@ theorem prefix_run_base' {lf src dst tree : Nat} {s : MachineState} {x : S54F.Se
         (fun w => Function.update v c w))).conseq le_rfl ?_
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change; `x4` holds the last return address. -/
 theorem leaf_run_base' {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
     {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgBodies image)
     (link : CodeAt image kgLeaf leafCode') (pc : s.pc = kgLeaf)
@@ -381,7 +367,6 @@ theorem leaf_run_base' {lf src dst tree : Nat} {s : MachineState} (valid : Site 
   have endAt := g.outs i (by unfold S54F.Row.size; omega)
   interval_cases i <;> exact endAt
 set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
 theorem leaf_run_keygen' {image : Image} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgBodies image) (link : CodeAt image kgLeaf leafCode') (pc : s.pc = kgLeaf)

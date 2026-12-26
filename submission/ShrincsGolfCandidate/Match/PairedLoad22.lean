@@ -1,5 +1,7 @@
+-- 2026-12-18, Kasimir. Paired score certificate, PairedLoad22.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q22K1
 open Flow
 open Radix.PairedRows (grids gather)
@@ -26,6 +28,7 @@ theorem finish64 : Radix.PairedRows.terminal 22 64 1 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q22K1
+-- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q22K2
 open Flow
 open Radix.PairedRows (grids gather)

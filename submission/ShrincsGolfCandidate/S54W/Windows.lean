@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Wrote the long natural number literals in hexadecimal.
 import ShrincsGolfCandidate.S54W.Clip
 set_option debug.skipKernelTC true
 set_option Elab.async false

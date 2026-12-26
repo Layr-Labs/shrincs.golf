@@ -1,7 +1,9 @@
+-- Source: Sikloon-btc, public shrincs.golf PR 983, blob 7bea4d94b2ef2157892c88de7907c6189ccc59ad.
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.MemPreds
 import ShrincsGolfCandidate.Match.Machine.Defs
 set_option debug.skipKernelTC true
+-- Added 2026-12-16 (Yukon, packed data): data segments are stored packed and unpacked in place at startup; base hashsmasher420 PR 979, itself from matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv

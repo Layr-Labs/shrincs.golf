@@ -1,10 +1,7 @@
+-- Modified 2026-12-18 by Kasimir. Apply the paired round, carry, leaf and stopped search charges.
 import ShrincsGolfCandidate.Match.UnsentBudGen
 import ShrincsGolfCandidate.Match.UnsentBud60Sheet
 set_option debug.skipKernelTC true
-/-! # Fresh sites in the prefix cache
-A site is indexed by the receiving layer. It includes both the parent word
-and the entire child search, including the guard calls made by finishers.
--/
 namespace ShrincsGolfCandidate.S2769.BudU60
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -32,13 +29,11 @@ theorem cov_inj {l l' : Nat} {p p' : HTPos} {q : Query} (hl : l < 4) (hl' : l' <
   obtain ⟨c', a', b', hc', e'⟩ := h'
   obtain ⟨h1, h2, h3, -⟩ := wireHWots_inj (by omega) (by omega) (tree_lt l p) (tree_lt l' p') (leafAt_lt' p hl) (leafAt_lt' p' hl') hc hc' (e.symm.trans e')
   exact ⟨h1, h2, h3⟩
-/-- Same leaf of layer 3, 2 or 1: same leaves above it too. -/
 theorem same_up {l : Nat} (hl : l < 4) {p p' : HTPos} (h1 : htTree l p.nat = htTree l p'.nat) (h2 : p.leafAt l = p'.leafAt l) :
     p.lf3.val = p'.lf3.val ∧ (l < 3 → p.lf2.val = p'.lf2.val) ∧ (l < 2 → p.lf1.val = p'.lf1.val) := by
   have a := pos_lt p
   have b := pos_lt p'
   interval_cases l <;> simp only [htTree, htBitOffset, htHeight, HTPos.nat, HTPos.leafAt] at h1 h2 <;> omega
-/-- A tree of layer `l` hangs below a leaf of layer `l + 1`. -/
 theorem same_tree {l : Nat} (hl : l < 3) {p p' : HTPos} (h : htTree l p.nat = htTree l p'.nat) :
     p.lf3.val = p'.lf3.val ∧ (l < 2 → p.lf2.val = p'.lf2.val) ∧ (l < 1 → p.lf1.val = p'.lf1.val) := by
   have a := pos_lt p
@@ -88,7 +83,6 @@ theorem site_inj {i j : Nat} {p p' : HTPos} {q : Query} (hi : i < 4) (hj : j < 4
 def Live (c : PrefixCache) (p : HTPos) : Prop := c.banned p = false ∧ c.failed p = false
 def Need (c : PrefixCache) (j : Nat) (p : HTPos) : Prop :=
   Live c p ∧ (j = 0 ∨ c.wins.lookup (j-1, key j p) = none)
-/-- D comprises all future digest calls. -/
 structure Inv (D : Query → Prop) (n : Nat) (c : PrefixCache) (ch : RCache) : Prop where
   msg : ∀ q, D q → ch q = none
   fresh : ∀ j, j < 4 → ∀ p, Need c j p → ∀ q, site j p q → ch q = none
@@ -176,14 +170,12 @@ theorem AtSite.touch {U : WordFn} (ho : OwnU U) {ctx : Ctx} (ha : AtSite i p ctx
     {A : Judge} {t : Tr} {k : Nat} {x} (hx : x ∈ support (roRun (U ctx A t k) ch)) :
     Touch i p ch x.2 :=
   fun _ hn hq => roRun_preserves_fresh (ho ha.ask ha.finish A t k) hn ch hq x hx
-/-- The two conditional laws needed from the memo simulation. -/
 structure Laws : Prop where
   ht : ∀ l, l < 3 → ∀ p ends cr, cr < htCarryT (l+1) → ∀ ch, OfferFresh (upOf p l ends) ch →
     RowLaw l (l+1) cr (upOf p l ends) (htShape l) (htHeight l) ch
   fts : ∀ p tops ds, (∀ d, ds.getD d 0 ≤ cap 0 d) → ∀ cr, cr < htCarryT 0 → ∀ ch,
     OfferFresh (upF p tops ds) ch → RowLaw p.uLog 0 cr (upF p tops ds) (ftsShape p.uLog) (p.uLog+3) ch
 def JudgeAt (i cr : Nat) := accU (skipOK i) i cr
-/-- Stopped moments include the winning reread. -/
 structure Tables60 (S : SearchFn) (U : WordFn) : Prop where
   top : ∀ ends ch, (∀ k i n a b, ch ((htCtx 3 0 ends).ask k i n a b) = none) →
     V zSign (S (htCtx 3 0 ends) (htShape 3) (htHeight 3)) ch ≤ qE (Next60.direct 3)

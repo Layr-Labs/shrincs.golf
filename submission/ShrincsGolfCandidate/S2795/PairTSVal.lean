@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairTSSnd
 import ShrincsGolfCandidate.S2795.PairTSCf
 set_option debug.skipKernelTC true
-/-! The program of one owner load computes `4 ZT 0 + 2 ZT 1 + ZT 2` (`TVal.lean`). -/
 namespace P512S
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
@@ -18,7 +17,6 @@ theorem nG_eq (t : ℕ × ℕ × ℕ) : nG t = ((get 0 (gr t) 1 : ℕ) : ℤ) - 
     simp only [gT_eq, Nat.add_eq, Nat.succ_eq_add_one]
     push_cast; ring
   rw [e1, Nat.sub_eq, Nat.sub_eq]; omega
-/-- Own signatures for the open levels `S`, `T`. -/
 noncomputable def OO (d a S T : ℕ) (Y V : ℤ) : ℤ := ∑ t ∈ Gd, ∑ u ∈ Gd, if gq t = S ∧ gq u = T then nG t * nG u * UU d (vc t) (vc u) Y V ^ a else 0
 noncomputable def PL (i : ℕ) : List (List (List ℕ)) := tab 8 fun S => gl i S
 theorem ot_eq (Y V a : ℕ) {d k : ℕ} (hd : d < 3) (hk : k < 64) :
@@ -55,7 +53,6 @@ theorem sum28 (f : ℕ → ℕ → ℤ) : ∑ h ∈ range 28, f (h / 7) (h % 7) 
   simp only [sum_range_succ, sum_range_zero]
   norm_num
   ring
-/-- Coefficient of the program. -/
 def cfN (d k h : ℕ) : ℤ := (((CFP.getD d []).getD k []).getD h 0 : ℤ) - (((CFN.getD d []).getD k []).getD h 0 : ℤ)
 theorem ob_eq (O O' : List (List ℕ)) {h : ℕ} (hh : h < 28) : ((get 0 (ob CFP CFN O O') h : ℕ) : ℤ) - ((get 0 (ob CFP CFN O' O) h : ℕ) : ℤ) =
     ∑ d ∈ range 3, ((get 0 [4, 2, 1] d : ℕ) : ℤ) * ∑ k ∈ range 64, cfN d k h * (((get 0 (get [] O d) k : ℕ) : ℤ) - ((get 0 (get [] O' d) k : ℕ) : ℤ)) := by
@@ -86,7 +83,6 @@ theorem OO_sum (d a b : ℕ) (Y V : ℤ) : ∑ k ∈ range 64, OO d a (k / 8) (k
   · intro k _ hk
     rw [if_neg fun h => hk (by omega), zero_mul]
   · intro h; exact absurd (mem_range.mpr (by omega)) h
-/-- The packed outcomes for owner load `a`. -/
 noncomputable def zTs (Y V a b : ℕ) : ℕ :=
   Nat.sub (zb Y V b (ob CFP CFN (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2)) (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1))))
     (zb Y V b (ob CFP CFN (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1)) (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2))))

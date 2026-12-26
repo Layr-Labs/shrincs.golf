@@ -1,11 +1,12 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Carry paired digest, rank and acceptance through the signer.
+-- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
+-- Modified 2026-12-16 by PiHiker. Relink the two out-of-line signer decoder fragments.
 import ShrincsGolfCandidate.Match.Machine.SignerDecoder
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 import ShrincsGolfCandidate.Match.Machine.Dig
 set_option debug.skipKernelTC true
-/-! # Admission to a signing attempt
-The decoder reads the untouched HASH result. Only the two upper bans
-are checked before admission. A miss does not inspect the short lists
-or consume an attempt. -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -18,8 +19,6 @@ open StrideRun
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 namespace Retry
-/-- Only the initialized words of the short lists and the three arrays
-of cached winners must survive the next digest and the lower searches. -/
 def Protected (s t : MachineState) : Prop :=
   ∀ a : Nat, (0x10000 ≤ a ∧ a < 0x19000) ∨ (0xb80000 ≤ a ∧ a < 0xeda000) →
     cell t a = cell s a
@@ -122,7 +121,7 @@ def lower : List (BitVec 32) :=
   [0x00961213,0x00d26233,0x00625313,0x00331313,0x01830333,0x00033303,
    0x00435333,0x00137313,0xf2031ce3]
 def skip : List (BitVec 32) := [0x0d00006f]
-def code := call ++ (ok ++ (carry ++ (upper ++ (lower ++ (skip ++ (Mid.Gate.CODE_check_hmsg ++ List.replicate 9 (19#32)))))))
+def code := call ++ (ok ++ (carry ++ (upper ++ (lower ++ (skip ++ (Mid.Gate.CODE_check_hmsg ++ BootPack.stripeInit))))))
 structure At (im : Image) (pc : Word) : Prop where
   callAt : CodeAt im (pc+116) call
   okAt : CodeAt im (pc+120) ok
@@ -153,17 +152,14 @@ shrincs_block flag := symRun {} ok 0x1000#64 1
 shrincs_block compareCarry := symRun {} carry 0x1000#64 4
 shrincs_block highBan := symRun {} upper 0x1000#64 7
 shrincs_block lowBan := symRun {} lower 0x1000#64 9
-/-- Testing a bit. -/
 theorem bit_test (w : Word) (i : Nat) : ((w >>> ((BitVec.ofNat 64 i).toNat % 64)) &&& 1#64 != 0#64) = w.getLsbD (i % 64) := by
   rw [show (BitVec.ofNat 64 i).toNat % 64 = i % 64 by rw [BitVec.toNat_ofNat]; omega, BitVec.getLsbD, Nat.testBit]
   generalize i % 64 = k
   rw [Bool.eq_iff_iff, bne_iff_ne, bne_iff_ne, Ne, Ne, ← BitVec.toNat_inj, BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.and_comm]; rfl
-/-- Word of bit `i` of a bitmap. -/
 theorem bitA (i base : Nat) (hi : i < 2 ^ 30) : (BitVec.ofNat 64 i >>> 6) <<< 3 + BitVec.ofNat 64 base = BitVec.ofNat 64 (base + 8 * (i / 64)) := by
   rw [bv_shr_ofNat_eq i 6 (by omega), bv_shl_ofNat_eq _ 3 (by decide) (by omega), bv_ofNat_add]; congr 1; omega
 theorem bitOK (i base : Nat) (hi : i < 2 ^ 18) (hb : base ≤ 0x100000) (h8 : base % 8 = 0) : accessValid ((BitVec.ofNat 64 i >>> 6) <<< 3 + BitVec.ofNat 64 base) 8 = true := by
   rw [bitA i base (by omega)]; exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
-/-- Leaves of layers 3 and 2 as one number. -/
 theorem idx2 {a b : Nat} (ha : a < 512) (hb : b < 512) : BitVec.ofNat 64 a <<< 9 ||| BitVec.ofNat 64 b = BitVec.ofNat 64 (a * 512 + b) := by
   rw [BitVec.or_comm, bv_or_shift_eq_add (by omega) (by decide) (by omega)]; congr 1; omega
 def Alone (s t : MachineState) := RegsPreserved [.x4,.x6] s t ∧ ∀ q, t.getMem q = s.getMem q
@@ -341,8 +337,6 @@ theorem miss (h : p.Fits) (hc : At p.image pc) : Miss p pc := by
   | some gd =>
     rw [hd] at bad post
     exact (if_pos (show cache.banned gd.pos = true from bad)).mp post
-/-- Only admission jumps over the shared decoder. Charge this single
-instruction to the attempt, leaving the full retry cost unchanged. -/
 theorem admitted (h : p.Fits) (hc : At p.image pc)
     (r : ReadAt p pc sk msg top x fuel i j cache s t ans)
     {gd : PairedVerify.Item} (ok : PairedVerify.target (target top) ans = some gd)
@@ -375,8 +369,6 @@ open ShrincsGolfCandidate.CodeW.Dig.M.Linked.PairedPick (decodeHmsgFields_run)
 def launch : List (BitVec 32) := [0x008000ef,0x14c0006f]
 def start := launch ++ CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
 def finish := finishCode ++ Mid.Pack.sRanks
-/-- The signer uses the shorter relative offsets for its two out-of-line blocks.
-The gap is available for the signer body. -/
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
   body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
@@ -413,7 +405,7 @@ theorem item_read {a : BitVec 256} {g : PairedVerify.Item} {c : Nat}
     exact ⟨ha,congrArg (fun q : PairedVerify.Item × Nat => q.1) (Option.some.inj h)⟩
   next => contradiction
 theorem run (h : p.Fits) (base : pc = 0x45cc#64)
-    (core : CodeAt p.image 0x7810 Mid.SignPack.core) (hc : At p.image pc)
+    (core : CodeAt p.image 0x7448 Mid.Pack.core) (hc : At p.image pc)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : PairedVerify.Item} {c : Nat} (out : HoutAt s ans) (dec : PairedVerify.read ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :
@@ -432,7 +424,7 @@ theorem run (h : p.Fits) (base : pc = 0x45cc#64)
   have rel : pc + 420 = 0x4770#64 := by rw [base]; rfl
   have rank := hc.ranks
   rw [rel] at rank
-  obtain ⟨_,hr,hl⟩ := Mid.Pack.sign_link core (p.lift_at h.slot (by decide)) rank
+  obtain ⟨_,hr,hl⟩ := Mid.Pack.sign_link core rank
   rw [← rel] at hr hl
   obtain ⟨ha,rfl⟩ := item_read dec
   obtain ⟨t,k,cyc,hk,cc,body,⟨ret,regs,mem⟩,data⟩ := decodeHmsgFields_run
@@ -704,8 +696,6 @@ theorem reject_run (hc : At im pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP)
   split
   · exact bv_reloc_off pc 836 4108 848 rfl
   · exact (bv_reloc_off pc 836 3260 0 rfl).trans (BitVec.add_zero _)
-/-- Increment the rejection count once, even when both lists match.
-The stale path changes no cache cells and does not ask the oracle. -/
 theorem stale_run (hc : At p.image pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP)
     (a : Live p s sk msg top x fuel i j cache) :
     ∃ t k, k ≤ 5 ∧ Steps p.image s k k t ∧
@@ -757,8 +747,6 @@ theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2092)
   change CodeAt im (pc+748+112) _ at m
   rw [BitVec.add_assoc] at m
   exact ⟨⟨Gate.placed a,f,Short.placed d⟩,m,r⟩
-/-- Fresh here means neither of the short lists disqualifies this position.
-Individual subtrees can still have successful cached searches. -/
 def Fresh (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache} {s : MachineState} {gd : PairedVerify.Item},
     CacheRange top.cache → i+(fuel+1) = M_FTS → j ≤ REJ_CAP → s.pc = pc+860 →
@@ -814,8 +802,6 @@ open Starts (Parts Matrix)
 open Retry
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-/-- After scatter, recover the search key and active leaf from the digest.
-x30 counts initialized records. x20 receives the matching record address. -/
 def head (l : Fin 3) : List (BitVec 32) :=
   [0x00001237,0x0e023903,![0x00995913,0x01395913,0x01c95913] l,
    ![0x0e823983,0x0f023983,0x0f823983] l,0x00018f37,![0x040f3f03,0x048f3f03,0x050f3f03] l,
@@ -927,7 +913,6 @@ theorem index_lt (s : MachineState) (addr : Nat → Nat) (key : Word) (n i : Nat
     split at h
     · cases h; omega
     · exact Nat.lt_succ_of_lt (ih h)
-/-- The machine does not read an uninitialized record or assume key uniqueness. -/
 theorem lookup_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (dg : Mid.DigMem s gd) (a : PrefixAt s j cache) :
     ∃ t k c, k ≤ 166 ∧ c ≤ 244 ∧ Steps im s k c t ∧
@@ -962,8 +947,6 @@ theorem lookup_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
 open Fold91
 open TreeT (leafSrc leafDst)
 abbrev layer (l : Fin 3) : Fin 4 := ⟨l.val,by omega⟩
-/-- The selected leaf uses the very same source row and output triple
-as an ordinary leaf. Only this call advances the wide save cursor. -/
 def initPrefix (l : Fin 3) : List (BitVec 32) :=
   [![0x00003437,0x00003437,0x00003437] l,![0x94840413,0x95440413,0x94840413] l,
    0x00ff4bb7,![0x2a0b8b93,0xc90b8b93,0x2a0b8b93] l,
@@ -1094,8 +1077,6 @@ theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
     simp only [Trace.Cursor,Trace.first,low,Bool.false_eq_true,if_false,Trace.wide,
       Nat.mul_zero,Nat.add_zero]
     exact a.cursor
-/-- Both sites enter the same initializer. x1 holds the caller's return
-address through both multiplications and all buffer stores. -/
 theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l fresh)
     (hc : CodeAt im pc [initCall l fresh]) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
@@ -1141,8 +1122,6 @@ theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : p
   have low : Trace.isTop (layer l) = false := decide_eq_false (by unfold layer; simp; omega)
   simp only [Trace.Cursor,low,Bool.false_eq_true,if_false] at cur ⊢
   exact cur
-/-- Transfer to the shared saved fold. The absolute target is independent
-of both the child-search length and the caller's position in the image. -/
 theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
@@ -1204,8 +1183,6 @@ theorem active_run (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l fa
     fun q hq => (move.mem q hq).trans (fr q ?_),recAt,len,out,?_,?_,?_⟩
   · exact fun r hr => hq r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))
   all_goals simp only [ExecCost.add,savedCost]; omega
-/-- The caller owns the miss jump. The successful lookup falls through
-the active leaf, preserving the address of the record in x20. -/
 def body (l : Fin 3) (miss : BitVec 32) :=
   code l ++ ([0x0080006f#32] ++ ([miss] ++ active l))
 theorem body_length (l : Fin 3) (miss : BitVec 32) : (body l miss).length = 19 := rfl
@@ -1284,8 +1261,6 @@ theorem win_keep (hl : lf < htN l) {i : Nat} (hi : i < 26)
     split_ifs at max ⊢ <;> omega
   · have max : htL (l.val+1) ≤ 22 := by fin_cases l <;> decide
     omega
-/-- The exit word of the coefficient transform targets the local cache
-probe. The hit bypasses both the list search and the repeated message HASH. -/
 theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = callPC l false) (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -1350,8 +1325,6 @@ theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = cal
   · simp only [ExecCost.add,ca,calls,Nat.zero_add,lf]
   · dsimp only [lf] at cost
     simp only [ExecCost.add,ca,bl,calls,blocks,Nat.zero_add,cost.2]
-/-- The miss branch can start its leaf loop directly on the scattered
-matrix. Charge both jumps and a full 26-record scan, even for an empty list. -/
 theorem miss_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d e : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -1395,11 +1368,6 @@ theorem miss_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     exact mat i hi r hr
   all_goals simp only [ExecCost.add]; omega
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Winner
-/-! # Checkpoint and failed-attempt exits
-A trial reaching this block has passed both short lists. Keep the two
-salt limbs, two step limbs, remaining fuel, rejection count and full
-position in seven words after the carry table. A failed tree records
-one ban, restores the public hash packet and rejoins the stride loop. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Resume
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -1494,7 +1462,6 @@ shrincs_block pushBlock := symRun {} push 0x1000#64 6
 shrincs_block setBlock := symRun {} set 0x1000#64 8
 shrincs_block restoreBlock := symRun { noAlias := true } restore 0x1000#64 23
 shrincs_block rejectBlock := symRun {} reject 0x1000#64 3
-/-- The spill region, independent of all caller-saved registers. -/
 structure Spill (s : MachineState) (x : BitVec 256) (fuel i j : Nat) (pos : HTPos) : Prop where
   salt : value (cell s 0x1a000) (cell s 0x1a008) = (lineG (seedOf x) i).val
   step : value (cell s 0x1a010) (cell s 0x1a018) = (seedOf x).2.val.val
@@ -1605,8 +1572,6 @@ theorem bad_keep {a : Nat} {xs : List Nat} (h : BadList s a xs)
   | cons x xs ih =>
     rw [List.length_cons] at keep
     exact ⟨h.1,(keep _ (by omega)).trans h.2.1,ih h.2.2 (fun k hk => keep k (by omega))⟩
-/-- A success on an earlier layer can already have grown its winner
-array. Both short lists still have their pre-attempt length bound. -/
 structure Pending (s : MachineState) (j : Nat) (cache : PrefixCache) : Prop where
   prefixAt : PrefixAt s (j+1) cache
   one : cache.bad1.length ≤ j
@@ -1725,8 +1690,6 @@ theorem push1 (hc : At im pc) (hp : s.pc = pc+1004) (h : Pending s j cache)
   · intro z hz; rw [bit,keep (0x10040+8*(z/64)) (by omega) (by omega) (by omega)]; exact h.prefixAt.b2 _ hz
 def exitPC (pc : Word) (l : Nat) : Word :=
   pc + match l with | 0 => 900 | 1 => 928 | 2 => 956 | _ => 980
-/-- All four exits read the saved position. In particular, layer 2
-uses the nine-bit leaf index below the top, even on a shallow path. -/
 theorem mark_run (hc : At im pc) {l : Nat} (hl : l < 4) (hp : s.pc = exitPC pc l)
     (h : Pending s j cache) (key : cell s 0x1a030 = w pos.nat) :
     ∃ t, Steps im s 14 14 t ∧ t.pc = pc+1064 ∧ Change s t ∧
@@ -1784,8 +1747,6 @@ theorem mark_run (hc : At im pc) {l : Nat} (hl : l < 4) (hp : s.pc = exitPC pc l
       (BitVec.add_assoc pc 1000 32) (pos := pos) (l := 3)
       (same_bans (s := s) (fun _ => rfl) h.prefixAt) (by decide) eq rfl
     exact ⟨_,(step.trans jump).trans run,last,fr,out⟩
-/-- Only these locations are live during the tree computations.
-Neither the hash packet nor any caller-saved register is required. -/
 structure Saved (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (pos : HTPos) : Prop where
   spill : Spill s x fuel i j pos
@@ -1850,8 +1811,6 @@ theorem reject_run (hc : At im pc) (hp : s.pc = pc+1156) (cap : j ≤ REJ_CAP)
   split
   · exact bv_reloc_off pc 1156 4108 1168 rfl
   · exact (bv_reloc_off pc 1156 2940 0 rfl).trans (BitVec.add_zero _)
-/-- Rebuild the message suffix even if the subtree changed all four
-words and the padding. Rejoin the trial loop unless the cap was reached. -/
 theorem restore_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+1064)
     (cap : j ≤ REJ_CAP) (a : Saved p s sk msg top x fuel i j pos)
     (h : PrefixAt s (j+1) cache) :
@@ -1907,8 +1866,6 @@ theorem failure_run (fit : p.Fits) (hc : At p.image pc) {l : Nat}
   obtain ⟨u,r,pu,fr,bans⟩ := mark_run hc hl hp h a.spill.key
   obtain ⟨t,k,hk,re,out⟩ := restore_run fit hc pu cap (a.keep fit (fun q hq => fr q (by omega))) bans
   exact ⟨_,_,by omega,r.trans re,out⟩
-/-- The remaining signer must dispatch each failed search to its own
-exit before marking it. Earlier successes may already be in the cache. -/
 def Trees (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache} {s : MachineState} {gd : PairedVerify.Item},
     CacheRange top.cache → i+(fuel+1) = M_FTS → j ≤ REJ_CAP → s.pc = pc+1180 →
@@ -1943,8 +1900,6 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+860) (code ++ body))
   change CodeAt im (pc+860+320) body at b
   rw [BitVec.add_assoc] at b
   exact ⟨placed a,b⟩
-/-- The lower fold's active buffer is disjoint from all of the saved
-state. The prefix count may already include one new winner. -/
 theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
     (fr : MemEqOutside (SFit.treeFrame l true) s t)
     (sv : Saved p s sk msg top x fuel i j gd.pos) (dg : Mid.DigMem s gd)
@@ -1963,7 +1918,6 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
   · intro k hk
     apply fr
     simp [SFit.treeFrame,ne,bv_ofNat_toNat_of_lt (by omega : k < 2^64)]; omega
-/-- Consume the two placements supplied by the outer signer linker. -/
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
     (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9884) rest →
       Trees p (base+544))

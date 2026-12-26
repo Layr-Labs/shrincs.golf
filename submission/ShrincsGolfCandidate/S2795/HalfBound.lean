@@ -1,19 +1,13 @@
 import ShrincsGolfCandidate.S2795.HalfCover
 import ShrincsGolfCandidate.S2795.Sheet
 set_option debug.skipKernelTC true
-/-! # Half-known and known round-0 roots (`HalfBound.lean`)
-`half_gen` and `root_gen` hold for any number `n` of signed digests and any usable weight `M`; the sheet enters at the end.
-Sizes at 2,790: a half 2^-11.97, all from 8 twin signatures; indirect ways together below 2^-60; 16 twin signatures 2^-62.4.
-The definitions of `Security.lean` are written out, so `Security.lean` can import this file. -/
 namespace ShrincsGolfCandidate.S2795.Half
 open OracleComp OracleSpec
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.S2795.Fire
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
-/-- Choices signed at position `p` (`histAt`). -/
 def hist (t : List GoodDigest) (p : HTPos) : Set Choice := {c | ⟨p, c⟩ ∈ t}
-/-! ### Rational numbers as probabilities -/
 noncomputable def oq (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 theorem oq_mono {a b : ℚ} (h : a ≤ b) : oq a ≤ oq b := ENNReal.ofReal_le_ofReal (by exact_mod_cast h)
 theorem oq_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : oq (a + b) = oq a + oq b := by
@@ -24,7 +18,6 @@ theorem oq_nat (n : Nat) : oq n = n := by unfold oq; rw [Rat.cast_natCast, ENNRe
 theorem oq_nm (n : Nat) (b : ℚ) : (n : ℝ≥0∞) * oq b = oq (n * b) := by rw [oq_mul (Nat.cast_nonneg n), oq_nat]
 theorem oq_pow {a : ℚ} (ha : 0 ≤ a) (k : Nat) : oq a ^ k = oq (a ^ k) := by
   unfold oq; rw [Rat.cast_pow, ENNReal.ofReal_pow (by exact_mod_cast ha)]
-/-- Price of one event: load `n * 36 / M` over `k`. -/
 def pr (n M k : Nat) : ℚ := (n * 36 : Nat) / (M * k : ℚ)
 theorem pr_nonneg (n M k : Nat) : 0 ≤ pr n M k := by unfold pr; positivity
 theorem pr_eq {n M k : Nat} (hM : 0 < M) (hk : 0 < k) : ((n * 36 : Nat) : ℝ≥0∞) / M / k = oq (pr n M k) := by
@@ -33,7 +26,6 @@ theorem pr_eq {n M k : Nat} (hM : 0 < M) (hk : 0 < k) : ((n * 36 : Nat) : ℝ≥
   have h2 : (0 : ℝ) < k := by exact_mod_cast hk
   rw [← div_div, Rat.cast_div, Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast, Rat.cast_natCast, ENNReal.ofReal_div_of_pos h2, ENNReal.ofReal_div_of_pos h1,
     ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
-/-! ### Union bounds -/
 section
 variable {S : Finset HTPos} {D : ProbComp GoodDigest} {M : Nat}
 theorem hs_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos) {T : Finset (Nat × Nat)} (hT : Ex p.U T) :
@@ -95,8 +87,6 @@ theorem f4_prob (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : 
     · refine (le_of_eq ?_).trans zero_le
       rw [probEvent_eq_zero_iff]; exact fun t _ h => hx h.1
 end
-/-! ### All positions -/
-/-- Indirect ways, for `N` positions of which `N2` have 64 owners. -/
 def indB (N N2 n M : Nat) : ℚ := N * f4B n M + (N * twoB n M + N2 * oneB n M)
 theorem f4B_nonneg (n M : Nat) : 0 ≤ f4B n M := by have := pr_nonneg n M 512; unfold f4B; positivity
 theorem twoB_nonneg (n M : Nat) : 0 ≤ twoB n M := by have := pr_nonneg n M 512; unfold twoB; positivity
@@ -108,7 +98,6 @@ theorem U_64 {p : HTPos} (h : p.U = 64) : p.sh = 2 := by
   unfold HTPos.uLog at this; omega
 section
 variable {S : Finset HTPos} {D : ProbComp GoodDigest} {M N N2 : Nat} {A A2 : Finset HTPos}
-/-- Common part: `W` covers the event up to the indirect ways, and only positions with 64 owners have `W`. -/
 theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) (B : HTPos → List GoodDigest → Prop) (k a m : Nat) (hm : m ≤ 1024)
     (hB : ∀ p t, B p t → (F4 p.U (hist t p) ∨ Two p.U (hist t p) ∨ p.U = 64 ∧ One p.U (hist t p)) ∨
@@ -137,7 +126,6 @@ theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : 
   · exact un _ _ _ _ _ hN fun p _ => f4_prob hD hM0 hM n p
   · exact un _ _ _ _ _ hN fun p _ => two_le hD hM0 hM n p
   · exact un _ _ _ _ _ hN2 fun p hp => one_le hD hM0 hM n p (h64 p hp)
-/-- **Half-known roots**, for `n` signed digests and weight `M`. -/
 theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
     Pr[fun t => ∃ p : HTPos, someHalf p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((128 : Nat) * pr n M 1024 ^ 8) + indB N N2 n M) := by
@@ -145,7 +133,6 @@ theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA 
   refine (half_cases (U_le p) ho hb h).imp id fun h => ⟨h.1, 2 * o + b, Finset.mem_range.mpr ?_, h.2⟩
   have h1 : p.U = 64 := h.1
   omega
-/-- **Known roots**, for `n` signed digests and weight `M`. -/
 theorem root_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
     Pr[fun t => ∃ p : HTPos, someRoot p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((64 : Nat) * pr n M 1024 ^ 16) + indB N N2 n M) := by
@@ -154,19 +141,16 @@ theorem root_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA 
   have h1 : p.U = 64 := h.1
   omega
 end
-/-! ### The sheet -/
 theorem card_pos_all : (Finset.univ : Finset HTPos).card = 512 * (960 * (512 * 423)) := by
   rw [Finset.card_univ, Fintype.card_congr htPosEquiv]
   simp only [Fintype.card_prod, Fintype.card_fin]
   rfl
-/-- Shallow leaves. -/
 def sf (a b : Nat) : Finset (Fin (a + b)) := Finset.univ.filter fun i => a ≤ i.val
 theorem mem_sf {a b : Nat} (i : Fin (a + b)) : i ∈ sf a b ↔ a ≤ i.val := by unfold sf; simp
 theorem card_sf (a b : Nat) : (sf a b).card = b := by
   unfold sf
   rw [Finset.card_filter, Fin.sum_univ_add, Finset.sum_congr rfl fun i _ => by rw [Fin.val_castAdd, if_neg (by omega)], Finset.sum_const_zero, zero_add,
     Finset.sum_congr rfl fun i _ => by rw [Fin.val_natAdd, if_pos (by omega)], Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
-/-- Positions with 64 owners: both leaves shallow. -/
 def P64 : Finset HTPos := ((sf 0 512) ×ˢ (sf 896 64) ×ˢ (sf 0 512) ×ˢ (sf 334 89)).map
   (⟨fun x => ⟨⟨x.1.val, x.1.2⟩, ⟨x.2.1.val, x.2.1.2⟩, ⟨x.2.2.1.val, x.2.2.1.2⟩, ⟨x.2.2.2.val, x.2.2.2.2⟩⟩, fun x y h => by
     simp only [HTPos.mk.injEq] at h
@@ -189,7 +173,6 @@ theorem sheet_M : 0 < Sheet.Zm := by decide +kernel
 theorem sheet_n : LIFETIME + EARLY_CAP = Sheet.LD := by decide +kernel
 theorem sheet_ind : indB (512 * (960 * (512 * 423))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 60 := by decide +kernel
 theorem sheet_root : (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) ≤ 1 / 2 ^ 62 := by decide +kernel
-/-- **`halfBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
     Pr[fun t => ∃ p : HTPos, someHalf p.U {c | (⟨p, c⟩ : GoodDigest) ∈ t} | sampleList D (LIFETIME + EARLY_CAP)] ≤
       ENNReal.ofReal (((Sheet.npos 2 * 128 : Nat) * ((Sheet.LD * 36 : Nat) / (Sheet.Zm * 1024 : ℚ)) ^ 8 + 1 / 2 ^ 19 : ℚ) : ℝ) := by
@@ -197,7 +180,6 @@ theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < 
   refine (half_gen (hD (sheet_M.trans_le hM)) sheet_M hM Sheet.LD Finset.mem_univ card_pos_all.le mem_P64 card_P64).trans (oq_mono ?_)
   refine add_le_add (le_of_eq ?_) (sheet_ind.trans (by norm_num))
   unfold pr; rw [Nat.cast_mul (Sheet.npos 2) 128, mul_assoc, Nat.cast_ofNat (n := 1024)]
-/-- **`rootBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem rootBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
     Pr[fun t => ∃ p : HTPos, someRoot p.U {c | (⟨p, c⟩ : GoodDigest) ∈ t} | sampleList D (LIFETIME + EARLY_CAP)] ≤
       ENNReal.ofReal ((1 / 2 ^ 40 : ℚ) : ℝ) := by

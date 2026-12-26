@@ -1,3 +1,10 @@
+-- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Updated 2026-12-18 by Kasimir. The 366-word HT0 extension has a
+-- Added 2026-12-18 by Kasimir. Paired-middle digest, signer, verification
+-- unchanged mathematical modules in Sikloon-btc PR 1008, 95b69c39d6fd,
+-- modified 2026-12-16 by PiHiker from matejbester PR 974, 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentFail
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.Machine.WotsDpWord
@@ -14,6 +21,7 @@ import ShrincsGolfCandidate.Match.NumParam
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.SkelCorrect
 set_option debug.skipKernelTC true
+-- 2026-12-18. Standalone numerical proof for 2753, based on the three-field
 namespace ShrincsGolfCandidate.S2769.SelectorGate
 structure Fields where
   x : Nat
@@ -71,6 +79,8 @@ theorem acceptance : 0 < acc ∧ 98000 * acc ≤ 1 ∧ acc ≤ 1 / 2^16 ∧
 theorem top_room : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤
     98000 * (612 * 2 ^ 80) := by decide +kernel
 end ShrincsGolfCandidate.S2769.SelectorGate
+-- 2026-12-18, Kasimir. 2,753-byte layout, independent of book weights.
+-- Adapted from CodeWBase (PiHiker from matejbester #974, at 95b69c39d6fd).
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate (Parts Fields parse pack accept bounded)
 open Mean
@@ -159,6 +169,8 @@ theorem leaves_at (c : Selection) (j : Fin 6) :
     dif_pos (show start j < 14 by omega), dif_pos b, if_pos u,
     if_neg (show (start j + 1) % 2 ≠ 0 by omega), e, f, and_self]
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. Paired transition for the 2,753-byte layout.
+-- Adapted from CodeWBase (PiHiker from matejbester #974, at 95b69c39d6fd).
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Mean
 variable {I : Type}
@@ -229,6 +241,7 @@ theorem good_step {C : Test I}
   hF.stp (paired_mono hc r) (both_mono r)
 end
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. 2,753-byte shared-order middle products.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Mean
 attribute [local instance 10] Classical.propDecidable
@@ -299,6 +312,7 @@ theorem six_pairs (F : Ends I → State I → ℚ)
   simp only [Equiv.apply_symm_apply]
   exact mean_run _ _ _ _ _
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. 2,753-byte middle choices and their gate.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate
 def chunks {b n : Nat} [NeZero b] (x : Fin (b^n)) (j : Fin n) : Fin b :=
@@ -373,6 +387,7 @@ theorem middleE_onto (w : Fin 6 → Mid) (o : Other) :
   ⟨middleE.symm (w,o), middleE.apply_symm_apply _, fun y hy =>
     middleE.injective (hy.trans (middleE.apply_symm_apply _).symm)⟩
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. 2,753-byte accepted digest factorization.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate
 def takeLow (a b : Nat) [NeZero a] : Fin (a*b) ≃ Fin a × Fin b where
@@ -446,6 +461,7 @@ theorem multiplicity : Fintype.card (Fin 2 × Fin 135592) = 271184 ∧
   simp only [Slots, Remain, Fintype.card_prod, Fintype.card_fin]
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. 2,753-byte accepted digest from a 256-bit answer.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate
 def bitE : BitVec 256 ≃ Fin (2^256) where
@@ -536,6 +552,7 @@ theorem count_target (target : Slots → Fin 98000) :
   simp only [Pick, Fintype.card_prod, card_selection, multiplicity.2.1, Free, Fintype.card_fin]
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. 2,753-byte accepted digest multiplicity.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769 (HTPos lw htN htDeep pickLeaf pickLeaf_lt)
 open Finset
@@ -633,6 +650,9 @@ theorem count_exact (p : HTPos) (c : Selection) (t : Fin 98000) :
     · rw [dec, dif_neg h] at e
       cases e
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. 2,753-byte verifier, modified dispatch and costs.
+-- Adapted from SkelScheme and BudCount at 95b69c39d6fd
+-- (PiHiker from matejbester #974). The books remain explicit parameters.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -790,6 +810,7 @@ theorem whole_cost (h : Hash) (B : Books) (gd : Item) (p : ParsedSig) :
   have ht := layers_total
   omega
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. 2,753-byte executable, direct forward decoder.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2769.SelectorGate
@@ -847,6 +868,9 @@ theorem target_count (target : Nat → Nat) (p : HTPos) (c : Selection)
   apply congrArg Finset.card
   exact Finset.filter_congr (fun a _ => target_eq target p c a ⟨_,ht⟩ rfl)
 end ShrincsGolfCandidate.CodeW.Paired
+-- 2026-12-18, Kasimir. Original 8/9 ordered middle distributions.
+-- Lexicographic enumeration and rank repetition follow PiHiker's
+-- CodeWBase (from matejbester #974, at 95b69c39d6fd).
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolfCandidate.CodeW (cwList BookOK)
 open ShrincsGolfCandidate.CodeW.Paired (Selection)
@@ -894,6 +918,9 @@ theorem packed_dispatch (g : Item) (r : Nat) (h : 2 ≤ r ∧ r < 14) :
   simp only [weight,if_pos h, CodeW.Paired.energy, List.mem_cons, List.not_mem_nil, or_false]
   split <;> omega
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
+-- Adapted from SkelScheme, SkelCorrFts and SkelCorrHt at 95b69c39d6fd
+-- (PiHiker from matejbester #974). Reuses the unchanged owner functions.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1042,6 +1069,9 @@ theorem nextTops_getD (seed : BitVec 128) (gd : Item) {r : Nat} (hr : r ≠ 0)
     | cons i xs ih => rw [List.map_cons, List.flatMap_cons, ih, he i]; rfl
   rw [nextTops, singleton, getD_map_range _ _ ho]
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
+-- Adapted from SkelScheme, SkelCorrFts and SkelCorrHt at 95b69c39d6fd
+-- (PiHiker from matejbester #974). Reuses the unchanged owner functions.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1221,6 +1251,9 @@ theorem fpath_spec {seed : BitVec 128} {gd : Item} {f : FtsOut} {q : VT × VT}
     show ROUNDS = 15 from rfl, er, evalWithAnswerFn_bind, evalWithAnswerFn_pure, hm.top]
   exact hup'
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
+-- Adapted from UnsentBudCost at 95b69c39d6fd
+-- (PiHiker from matejbester #974). Reuses the unchanged owner functions.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1279,6 +1312,7 @@ theorem plain_sign (seed : BitVec 128) (gd : Item) : ∀ n ≤ 15, ∀ tops, Onl
     · exact onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
     · exact onlyQueries_pure _ _
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- Modified 2026-12-18. HT0 capacity for the 2753 signer.
 namespace ShrincsGolfCandidate.S54F.Row.SelectorClip
 open ShrincsGolfCandidate.S2769
 open Finset
@@ -1388,6 +1422,8 @@ theorem calls : 21 * (54 - 1) - 12 = 1101 ∧
     htN 0 * 1101 + 154 + 5625 = htN 0 * (21 * (54 - 1) - 1) + 147 ∧
     P_F ^ 306 * 2 ^ 126 ≤ 2 ^ (256 * 154) := by decide +kernel
 end ShrincsGolfCandidate.S54F.Row.SelectorClip
+-- 2026-12-18, Kasimir. 2,753-byte HT0 ranking, two shortened halves.
+-- Adapted from BudCode.splitCut_bij at 95b69c39d6fd (PiHiker from matejbester #974).
 namespace ShrincsGolfCandidate.S2769.Duplex
 open ShrincsGolfCandidate.S2795.WotsCode (find find_bij find_succ)
 open Bud (unrankCut_bij CutOK)
@@ -1457,6 +1493,7 @@ theorem bij (w t h u g V : Nat) (ht : t ≤ h) (hu : u ≤ g) :
     simp only [e',m,Nat.mul_add_div hr',Nat.div_eq_of_lt hj,Nat.add_zero,
       Nat.mul_add_mod,Nat.mod_eq_of_lt hj,ei,ej]
 end ShrincsGolfCandidate.S2769.Duplex
+-- 2026-12-18, Kasimir. 2,753-byte HT0 right-half placement and counts.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1577,6 +1614,7 @@ theorem weight_put (t : Bool) (p : Pair) (lh : p.1.length = 11) (rh : p.2.length
       0 + p.1.getD 0 0 + p.1.getD 1 0 + p.1.getD 2 0 + p.1.getD 3 0 + p.1.getD 4 0 + p.1.getD 5 0 + p.1.getD 6 0 + p.1.getD 7 0 + p.1.getD 8 0 + p.1.getD 9 0 + p.1.getD 10 0 + (0 + p.2.getD 0 0 + p.2.getD 1 0 + p.2.getD 2 0 + p.2.getD 3 0 + p.2.getD 4 0 + p.2.getD 5 0 + p.2.getD 6 0 + p.2.getD 7 0 + p.2.getD 8 0) + 53
     omega
 end ShrincsGolfCandidate.S2769.HT0
+-- 2026-12-18, Kasimir. 2,753-byte HT0 split and rank count.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1652,6 +1690,7 @@ theorem num_prefix : num false = regular := (num_eq false).trans prefix_count
 theorem num_tail : num true = raw - regular :=
   (num_eq true).trans (block_card.trans (by decide))
 end ShrincsGolfCandidate.S2769.HT0
+-- 2026-12-18, Kasimir. 2,753-byte HT0 concrete catalogue and two cuts.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1765,6 +1804,7 @@ theorem count_skip :
   rw [pass_count]
   exact thresholds.2.2.2.1
 end ShrincsGolfCandidate.S2769.HT0
+-- 2026-12-18, Kasimir. 2,753-byte HT0 executable rank and carry gate.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1846,6 +1886,9 @@ theorem count_offered (t : Nat) (ht : t < htCarryT 0) :
   · simp [h.1,h.2]
   · simp [h]
 end ShrincsGolfCandidate.S2769.HT0
+-- 2026-12-18, Kasimir. 2,753-byte few-time offer and HT0 acceptance.
+-- Adapted from SkelScheme.ftsOfferM and SkelCorrect.offer_good at
+-- 95b69c39d6fd (PiHiker from matejbester #974). The clipped rank guard
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1927,6 +1970,9 @@ theorem tryFts_made (h : Hash) (seed : BitVec 128) (gd : Item) (sib : Node)
   rw [hm.top]
   exact hw
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. Static count data for the two clipped HT0 blocks.
+-- Uses WotsDpTab and WotsDpRows from Sikloon-btc PR 1008, 95b69c39d6fd
+-- (PiHiker from matejbester PR 974). Cell splitting adapted from cell_parts.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base
@@ -2035,6 +2081,7 @@ theorem table_of_bytes {s : MachineState} (h : DataAt block base s) (a : Side) :
   rw [addr, start, Nat.add_assoc, ← Nat.mul_add, ← hp]
   exact m
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- Adapted 2026-12-18 by Kasimir from WotsDpHalf in PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -2486,6 +2533,8 @@ theorem half_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCod
   change t2.getReg .x1 &&& ~~~1#64 = _
   rw [r2 .x1 (by decide)]
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- Adapted 2026-12-18 by Kasimir from WotsDpWord and WotsDpUnrank
+-- at Sikloon-btc PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode
@@ -2530,6 +2579,8 @@ theorem split_math {u : Bool} {rk : Nat} (hrk : rk < HT0.num u) :
   have hx : find (sc u) (HT0.target u) 0 rk = x := find_succ _ _ _ _ hs
   simp only [Duplex.unrank, he, hx, digits, R, count, hc, Nat.sub_zero]
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- Adapted 2026-12-18 by Kasimir from PR 1008, 95b69c39d6fd.
+-- Modified 2026-12-16 by PiHiker. The earlier verifier retained 53 instructions through the unrank return.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -2810,6 +2861,7 @@ theorem core_run {image : Image} {b : Word} (hc : CodeAt image b core) (u : Bool
         (r1.trans r2 (c := [.x5, .x7, .x8, .x9, .x11, .x12, .x15, .x28, .x29]) (by decide) (by decide)).trans r3 (by decide) (by decide),
         fun a => by rw [m3, m2, m1]⟩
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- Adapted 2026-12-18 by Kasimir from WotsDpUnrank in PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -2965,6 +3017,8 @@ theorem unrank_run {image : Image} {b : Word} (hW : At image b) (s : MachineStat
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Dispatch arithmetic and final coordinate permutation.
+-- from PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3060,6 +3114,7 @@ theorem digit (i c : Nat) (hi : i < N_HTX 0) (hc : c < 21) :
     · rfl
     · rw [h2 (by omega), List.getD_append_right _ _ _ _ (by omega), hl, Nat.add_sub_cancel_left]
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Select a clipped block, call the dual decoder
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3220,6 +3275,7 @@ theorem pop_run (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4*38))
     exact ofNat_add S 16
 end
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Reassemble the final HT0 digit at slot 20.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3300,6 +3356,7 @@ theorem store_run (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4*13)) :
     interval_cases c <;> rfl
 end
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Both entry paths agree on the rank ABI.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3360,6 +3417,7 @@ theorem finish_run {image : Image} {p : Word} (hc : CodeAt image p entry)
     obtain ⟨t,h,p,r⟩ := store_run hc s hpc
     exact ⟨t,4,by decide,h,p,r⟩
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Execute the complete clipped HT0 decoder.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3439,6 +3497,7 @@ theorem decoded {image : Image} {b : Word}
       rw [List.mem_singleton.1 hq]; simp only; omega)]
   · rw [m5]; exact hd4 j hj
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Concrete layer-zero decoder image and memory slices.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3497,6 +3556,9 @@ theorem decode {image : Image} {b : Word} (h : CodeAt image b routines)
   rw [metadata_len] at hb
   exact decoded hw hc s hpc i hi hsp hlo ha hb h11 h12
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
+-- 2026-12-18, Kasimir. Paired digest in the signer's target convention
+-- and the verifier's carry convention. Based on the SkelCodec interface
+-- of PiHiker and matejbester from PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolfCandidate.CodeW.Paired (Selection card_selection)
 open Finset
@@ -3568,6 +3630,8 @@ theorem carry_unique {a : BitVec 256} {x y : Item} {c d : Nat}
     (h : read a = some (x,c)) (e : read a = some (y,d)) : x = y ∧ c = d :=
   Prod.mk.inj (Option.some.inj (h.symm.trans e))
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. Compare the direct HT0 judge with the word-based
+-- specification of SkelScheme.accU at PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S2769.PairedVerify (choose0)
 open ShrincsGolfCandidate.S54F.Row.SelectorClip (r goodLimit thresholds)
@@ -3650,6 +3714,9 @@ theorem bad_count (t : Nat) (ht : t < htCarryT 0) :
     (fun i => ¬pass i)]
   exact congrArg Finset.card (filter_congr fun a _ => PairedVerify.skip0 t a)
 end ShrincsGolfCandidate.S2769.HT0
+-- 2026-12-18, Kasimir. Paired FTS paths and complete assembly.
+-- Adapted from SkelCorrOut in PR 1008, 95b69c39d6fd
+-- (PiHiker from matejbester #974). Abstract the HT chain openings
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -3816,6 +3883,8 @@ theorem out_encodable (hr : r.toNat < SALT_P) : Encodable (mkSig r gd.pos f o) :
     exact Bind2.highOf_lt gd.pos (sentNodes f o) j this
 end
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- 2026-12-18, Kasimir. Apply the uniform offer and refusal bounds
+-- PR 1008, 95b69c39d6fd, PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S2769.PairedVerify (choose0)
 open ShrincsGolfCandidate.S2795.BudF (Good Skip pr pr_bits pr_add_not)
@@ -3877,6 +3946,9 @@ theorem mean_acc {t : Nat} (ht : t < htCarryT 0) :
     Fintype.card_bitVec,CapU.hit]
   exact hit_arith _
 end ShrincsGolfCandidate.S2769.HT0
+-- Adapted 2026-12-18 by Kasimir from SkelScheme, SkelCodec, Machine/Defs
+-- and BudCount in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16
+-- by PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme (wireHN htChainOff climbM pkChainM)
@@ -3991,6 +4063,8 @@ theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
         refine bind_congr fun x3 => ?_
         rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- Adapted 2026-12-18 by Kasimir from BudCount in Sikloon-btc PR 1008,
+-- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR 974,
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.Bud (blocks_HN climb_cost cost_pkChainM)
@@ -4128,6 +4202,9 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (s
     have ha := allowance_four gd.pos
     omega
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- Adapted 2026-12-18 by Kasimir from SkelCodec and Bind in Sikloon-btc
+-- PR 1008, 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester
+-- PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 set_option maxRecDepth 8192
 def WotsOK (l : Nat) (v : List Nat) : Prop :=
@@ -4155,6 +4232,9 @@ theorem digit_lt {l : Nat} (hl : l < 4) {ds : List Nat} (hd : WotsOK l ds)
     {b : Nat} (hb : b < htL l) : ds.getD b 0 < htW l :=
   (hd.2.1 b ((row_size hl).symm ▸ hb)).trans_le (row_width hl b)
 end ShrincsGolfCandidate.S2769.PairedVerify
+-- Adapted 2026-12-18 by Kasimir from SkelScheme, SparseCorrect and SparseEquiv
+-- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
+-- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)

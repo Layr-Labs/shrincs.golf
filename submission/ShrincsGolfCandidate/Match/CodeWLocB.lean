@@ -2,8 +2,6 @@ import ShrincsGolfCandidate.S2795.PairLoc
 import ShrincsGolfCandidate.Match.CodeWTG
 import ShrincsGolfCandidate.S2795.PairKSRoot
 set_option debug.skipKernelTC true
-/-! # Weighted middle code: kernel checks of the local tables, part B (`CodeWLocB.lean`). Only what depends on the code; the rest is used from `S2795`. -/
-/-! ### `S2795/PairLocB.lean` -/
 section
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000

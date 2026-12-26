@@ -1,6 +1,14 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-16 (Yukon, digit calls): follow the digit calls; the field code sits 122 words lower and the unpacker takes 223 more cycles.
+-- Modified 2026-12-16 (Yukon, scan loop): follow the scan loop; the field code sits two words lower and the unpacker takes 1,091 more cycles.
+-- Modified 2026-12-16 (Yukon, limb loop): follow the limb-copy loop; the field code sits 250 words lower and the unpacker saves 88 cycles.
+-- Modified 2026-12-16 (Yukon, group loop): follow the shorter suffix decoder; the field code sits 580 words lower and the unpacker saves 26 cycles.
+-- Modified 2026-12-16 by PiHiker. Place the shared scan after the unpack return to remove one jump, as in PR 981.
+-- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
+-- Modified 2026-12-16 by PiHiker for the common path reader.
+-- Modified 2026-12-16 by PiHiker. Account for the shared scan on both paths.
 import ShrincsGolfCandidate.Match.Machine.Iface
 set_option debug.skipKernelTC true
-/-! The 133 chain slots and five carry fields after the suffix decoder. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 (Node)
@@ -10,7 +18,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8192
-/-- Aligned input load from the signature base with a fixed bias. -/
 def src (bias : Word) (off j : Nat) : Addr :=
   ⟨some (.reg .x8), BitVec.ofNat 64 (8 * (off / 64 + j)) - bias⟩
 def digit (idx : Nat) : Addr := ⟨some (.reg .x9), BitVec.ofNat 64 (8 * idx)⟩
@@ -120,8 +127,6 @@ theorem wire_pair {s : MachineState} {raw : Sig} (bias : Word) (hs : s.getReg .x
       simpa only [wireLo, wireHi, if_neg h, h2, if_true, if_false, part, if_pos h,
         E.eval, BinOp.eval, Addr.toE_eval, src_eq bias hs, shift_val hk,
         shift_val (by omega : 64-off%64 < 64), shift_val (by omega : 128-w < 64)] using he
-/-- A three-word window used by the shared path decoder. Splitting the
-left shift avoids a masked shift by 64 on an aligned field. -/
 def pathPart (off j : Nat) : E :=
   let a := (src 2048#64 off j).toE.ld
   let b := (src 2048#64 off (j+1)).toE.ld
@@ -466,7 +471,6 @@ private def unpackRanges : List (Nat × Nat) :=
 private theorem unpack_frame {s t : MachineState} {rs : List (Nat × Nat)}
     (hm : MemEqOutside rs s t) (h : ∀ r ∈ rs, r ∈ unpackRanges) :
     MemEqOutside unpackRanges s t := hm.mono fun _ ha r hr => ha r (h r hr)
-/-- One cursor for the input bits and one each for the digit and result. -/
 private def chainOff (i : Nat) := 91 + 121*i
 private def chainDigit (i : Nat) := BitVec.ofNat 64 (suffixDigitAddr (10+i))
 private def chainClob : List Reg :=
@@ -504,8 +508,6 @@ private def chainResult (i : Nat) (rf : RegFile) : Result :=
     (⟨none, BitVec.ofNat 64 (a+8)⟩, h),
     (⟨none, BitVec.ofNat 64 a⟩, chainPiece (chainOff i) 0)]
   ⟨⟨rf, out, []⟩, .c (chainPC (i+1)), .branch, 27, 27⟩
-/-- Each iteration is checked with arbitrary initial RAM. The two shift
-amounts are masked by the RV64 instructions themselves, even at k = 0. -/
 private def ChainOK (i : Nat) : Prop :=
   ∃ rf, symRunAux {} wireChainLoop (suffixPC 190) 27 (chainSeed i) =
       some (chainResult i rf) ∧
@@ -699,8 +701,6 @@ private theorem unpack_good (hd : FamilyChecked false)
     exact pair
 private theorem carries_checked (i : Fin 5) : carryChecked i.val := by
   fin_cases i <;> exact ⟨rfl,rfl⟩
-/-- The relocated unpacker rejects malformed salts or suffixes and otherwise installs
-the salt, all 179 digits, nonces, chain nodes and authentication quotients. -/
 theorem unpack_spec : UnpackSpec := by
   intro s raw hpc hro hraw
   cases e : decodeSig raw with

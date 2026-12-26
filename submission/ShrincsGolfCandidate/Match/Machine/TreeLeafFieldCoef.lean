@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
 set_option debug.skipKernelTC true
-/-! # Lane F, part 4: prologue, epilogue and the whole of `coefs` -/
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
@@ -21,17 +20,14 @@ private theorem cfIndA1 : allPcIndep cfA1 = true := rfl
 private theorem cfIndA2 : allPcIndep cfA2 = true := rfl
 private theorem cfIndA3 : allPcIndep cfA3 = true := rfl
 private theorem cfIndE : allPcIndep cfE = true := rfl
-/-- A word that a block stored at a fixed address. -/
 theorem read_abs (st : SymState) (s : MachineState) (pc : Word) (off : Word) {v : E} (h : readMem {} ⟨none, off⟩ st.mem = some (v, [])) :
     (st.toState s pc).getMem off = v.eval s := by
   rw [SymState.toState_getMem]; exact readMem_sound h s (by simp)
-/-- The registers of `s` that `coefs` saved below its stack pointer. -/
 def Saved (s t : MachineState) : Prop :=
   t.getMem (s.getReg .x2 + 18446744073709551536#64) = s.getReg .x1 ∧ t.getMem (s.getReg .x2 + 18446744073709551552#64) = s.getReg .x9 ∧
   t.getMem (s.getReg .x2 + 18446744073709551560#64) = s.getReg .x18 ∧ t.getMem (s.getReg .x2 + 18446744073709551568#64) = s.getReg .x19 ∧
   t.getMem (s.getReg .x2 + 18446744073709551576#64) = s.getReg .x20 ∧ t.getMem (s.getReg .x2 + 18446744073709551584#64) = s.getReg .x21 ∧
   t.getMem (s.getReg .x2 + 18446744073709551592#64) = s.getReg .x22 ∧ t.getMem (s.getReg .x2 + 18446744073709551600#64) = s.getReg .x23
-/-- Saves the registers and computes the number of leaves of the group. -/
 theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s : MachineState) (hpc : s.pc = p) (g H : Nat) (hg : 12 * g < H) (hH : H ≤ 1024)
     (hsp : StackOK s 80) (h12 : s.getReg .x12 = BitVec.ofNat 64 g) (h13 : s.getReg .x13 = BitVec.ofNat 64 H) :
     ∃ t k, k ≤ 14 ∧ Steps image s k (k + 3) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 14) ∧ RegsPreserved [.x2, .x5, .x6, .x13] s t ∧
@@ -82,7 +78,6 @@ theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s :
     refine ⟨t2, 14, le_rfl, s1.trans s2, p2, r1.trans r2 (fun _ h => h) (by decide), (r2 _ (by decide)).trans v1.1, ?_, ?_, fun m hm => (m2 m).trans (m1 m hm)⟩
     · rw [min_eq_left (by omega), e2, v1.2.2]
     · simpa only [Saved, m2] using w1
-/-- Writes the hash input block and the address of the last coefficient. -/
 theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 14)) (seed : BitVec 128)
     (l tree g m : Nat) (dst : Word) (hl : l < 4) (hg : g < 4096) (hm : m ≤ 12) (hd8 : dst.toNat % 8 = 0) (hd1 : 0x41a0 ≤ dst.toNat) (hd2 : dst.toNat + 808 ≤ 0x200000)
     (hseed : SkSeedInMem s seed) (h10 : s.getReg .x10 = BitVec.ofNat 64 l) (h11 : s.getReg .x11 = BitVec.ofNat 64 tree) (h12 : s.getReg .x12 = BitVec.ofNat 64 g)
@@ -123,7 +118,6 @@ theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s :
     simp only at h1 h2
     simp only [cfSymA3.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, h14] <;> lane_ne
-/-- Restores the registers and returns. -/
 theorem cf_exit {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s0 s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 70)) (hsp : StackOK s0 80)
     (h2 : s.getReg .x2 = s0.getReg .x2 + 18446744073709551536#64) (hS : Saved s0 s) :
     ∃ t, Steps image s 10 10 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2, .x9, .x18, .x19, .x20, .x21, .x22, .x23] s t ∧

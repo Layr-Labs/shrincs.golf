@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 (Yukon, two unpack passes): the 1050 table words arrive unpacked, so the prefix step only sets the cursor and the constant scratch row.
 import ShrincsGolfCandidate.Match.Machine.DpSchedule
 set_option debug.skipKernelTC true
-/-! # Initialize scratch, copy 4896 bytes and expand the fold dictionary -/
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -11,8 +11,6 @@ set_option maxHeartbeats 1400000
 variable {im : Image} {s t : MachineState}
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 → s.getMem (W q) = 0#64
-/-- The 1050 table words are already unpacked. Initialize the
-constant row in memory below them and the cursor after them. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
     ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51d0 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
@@ -37,14 +35,14 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
-    (empty : Blank s) {dst : List Byte} (hdst : dst.length = 8400) (ld : DataAt dst 0xff2970 s) :
+    (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51d0 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
-      Pad t ∧ DataAt dst 0xff2970 t ∧
+      Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by
   obtain ⟨t,su,tp,td,tr,u0,um⟩ := init_prefix h hp
-  have pref : DataAt dst 0xff2970 t := by
-    apply keep_data ld _ (by rw [hdst];decide)
+  have pref : DataAt SigWindow.dst 0xff2970 t := by
+    apply keep_data ld _ (by rw [SigWindow.dst_len];decide)
     intro x hx _
     exact um x (by simp [scratch];omega)
   have zero : ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 →

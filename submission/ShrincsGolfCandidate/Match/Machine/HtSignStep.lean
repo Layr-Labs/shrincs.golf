@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
+-- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
@@ -353,12 +356,13 @@ def setup (l : Fin 3) : List (BitVec 32) :=
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
     (Store.stage l ++ ([hit l] ++ [miss l]))))
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
-    (List.replicate 12 (19 : BitVec 32) ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
+    ((BootPack.stripeCode ++ BootPack.signLzGlue2Code) ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
 theorem length (l : Fin 3) : (code l).length = 122 := by
   simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
   rfl
 theorem body_length : body.length = 661 := by
-  simp only [body,List.length_append,length,Winner.helpers_length,List.length_replicate,
+  simp only [body,List.length_append,length,Winner.helpers_length,
+    show BootPack.stripeCode.length = 8 from rfl, show BootPack.signLzGlue2Code.length = 4 from rfl,
     DpBoot.embedded_length,(Store.lengths 0).2,Carry.length]
 shrincs_block setup0 := symRun {} (setup 0) 0x1000#64 10
 shrincs_block setup1 := symRun {} (setup 1) 0x1000#64 10
@@ -420,7 +424,7 @@ theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt im 0x5114 _ at r
   obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
+  rw [Fold91.next, show (BootPack.stripeCode ++ BootPack.signLzGlue2Code).length = 12 from rfl] at r
   change CodeAt im 0x5144 _ at r
   exact (split_code r).1
 theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
@@ -438,7 +442,7 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt p.image 0x5114 _ at r
   obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
+  rw [Fold91.next, show (BootPack.stripeCode ++ BootPack.signLzGlue2Code).length = 12 from rfl] at r
   change CodeAt p.image 0x5144 _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,DpBoot.embedded_length] at r

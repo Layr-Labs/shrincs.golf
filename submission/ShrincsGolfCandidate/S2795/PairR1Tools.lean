@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairM1Step
 set_option debug.skipKernelTC true
-/-! Tools for the rounds with 16 leaves: means over independent draws, for any leaf type `A`. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -8,7 +7,6 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
-/-- Draw coordinate `i` separately. -/
 theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A fun a => umean (I → A) fun r => f (update r i a) := by
   let e : A × (I → A) ≃ A × (I → A) :=
     { toFun := fun z => (z.2 i, update z.2 i z.1), invFun := fun z => (z.2 i, update z.2 i z.1)
@@ -18,9 +16,7 @@ theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A f
   rw [umean_prod, umean_prod] at h1
   simp only [e, Equiv.coe_fn_mk] at h1
   rw [h1, umean_const]
-/-- `f` does not decrease when a draw moves out of `Sᶜ`: it increases with the hits in `S` and sees nothing else. -/
 def Up (S : Finset A) (f : (I → A) → ℚ) : Prop := ∀ r i a b, b ∉ S → f (update r i b) ≤ f (update r i a)
-/-- **Negative association** (tool T2) for functions of all draws. -/
 theorem na (S : Finset A) (T : Finset I) : ∀ {f g : (I → A) → ℚ}, Dep T f → Dep T g → Up S f → Up Sᶜ g →
     umean (I → A) (fun r => f r * g r) ≤ umean (I → A) f * umean (I → A) g := by
   induction T using Finset.induction_on with
@@ -55,7 +51,6 @@ theorem na (S : Finset A) (T : Finset I) : ∀ {f g : (I → A) → ℚ}, Dep T 
     have p : (0 : ℚ) < Fintype.card A := by exact_mod_cast Fintype.card_pos
     rw [div_mul_div_comm, div_le_div_iff₀ p (mul_pos p p)]
     nlinarith [mul_le_mul_of_nonneg_right c p.le]
-/-- Hits of `S` in the leaf set `P`. -/
 def hs (S : Finset I) (P : Finset A) (r : I → A) : ℕ := (S.filter fun i => r i ∈ P).card
 theorem hs_dep (S : Finset I) (P : Finset A) : Dep S (hs S P) := fun r r' h => by
   unfold hs; congr 1; exact filter_congr fun i hi => by rw [h i hi]
@@ -69,7 +64,6 @@ theorem hs_leaf {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (r : I → A)
   · congr 1; ext i; simp only [mem_filter, mem_union]; tauto
   · rw [disjoint_left]; intro i; simp only [mem_filter]; rintro ⟨_, h1⟩ ⟨_, h2⟩; exact disjoint_left.mp h h1 h2
 theorem hs_empty (S : Finset I) (r : I → A) : hs S (∅ : Finset A) r = 0 := by simp [hs]
-/-- Moving a draw into `P` cannot lose a hit. -/
 theorem hs_up (S : Finset I) (P : Finset A) (r : I → A) (i : I) (a b : A) (h : b ∉ P) : hs S P (update r i b) ≤ hs S P (update r i a) := by
   refine card_le_card fun j hj => ?_
   rw [mem_filter] at hj ⊢
@@ -82,7 +76,6 @@ theorem hs_insert {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I �
   rw [insert_eq, hs_union (by simpa using hi), e, add_comm]
   congr 1
   by_cases h : a ∈ P <;> simp [hs, filter_singleton, h]
-/-- Product of weights: `x` on `P`, `y` on `Q`, `z` elsewhere. -/
 def w3 (P Q : Finset A) (x y z : ℚ) (a : A) : ℚ := if a ∈ P then x else if a ∈ Q then y else z
 theorem w3_prod {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (x y z : ℚ) (r : I → A) :
     ∏ i ∈ S, w3 P Q x y z (r i) = x ^ hs S P r * y ^ hs S Q r * z ^ (S.card - hs S P r - hs S Q r) := by
@@ -100,7 +93,6 @@ theorem w3_prod {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (x y z : ℚ)
     · by_cases h2 : r i ∈ Q
       · rw [if_neg h1, if_pos h2, w3, if_neg h1, if_pos h2, show S.card + 1 - (hs S P r + 0) - (hs S Q r + 1) = S.card - hs S P r - hs S Q r by omega]; ring
       · rw [if_neg h1, if_neg h2, w3, if_neg h1, if_neg h2, show S.card + 1 - (hs S P r + 0) - (hs S Q r + 0) = S.card - hs S P r - hs S Q r + 1 by omega]; ring
-/-- Binomial and trinomial sums. -/
 def bin (n : ℕ) (β γ : ℚ) (F : ℕ → ℚ) : ℚ := ∑ i ∈ range (n + 1), (n.choose i : ℚ) * (β ^ i * γ ^ (n - i) * F i)
 def tri (n : ℕ) (α β γ : ℚ) (F : ℕ → ℕ → ℚ) : ℚ := ∑ j ∈ range (n + 1), (n.choose j : ℚ) * (α ^ j * bin (n - j) β γ (F j))
 theorem bin_succ (n : ℕ) (β γ : ℚ) (F : ℕ → ℚ) : bin (n + 1) β γ F = β * bin n β γ (fun i => F (i + 1)) + γ * bin n β γ F := by
@@ -122,7 +114,6 @@ theorem tri_nn {n : ℕ} {α β γ : ℚ} {F : ℕ → ℕ → ℚ} (a : 0 ≤ �
   sum_nonneg fun j hj => by
     have := bin_nn (n := n - j) (F := F j) b c fun i hi => h j i (by have := mem_range.mp hj; omega)
     positivity
-/-- **Trinomial law** with a weight for every draw. -/
 theorem mean_tri {P Q : Finset A} (h : Disjoint P Q) (φ : A → ℚ) (S : Finset I) : ∀ F : ℕ → ℕ → ℚ,
     umean (I → A) (fun r => (∏ i ∈ S, φ (r i)) * F (hs S P r) (hs S Q r)) =
       tri S.card ((∑ a ∈ P, φ a) / Fintype.card A) ((∑ a ∈ Q, φ a) / Fintype.card A) ((∑ a ∈ (P ∪ Q)ᶜ, φ a) / Fintype.card A) F := by
@@ -151,7 +142,6 @@ theorem mean_tri {P Q : Finset A} (h : Disjoint P Q) (φ : A → ℚ) (S : Finse
     · intro a ha
       have : a ∉ Q := disjoint_left.mp h ha
       simp [ha, this]
-/-- Mean of a product of weights. -/
 theorem mean_w (φ : A → ℚ) (S : Finset I) : umean (I → A) (fun r => ∏ i ∈ S, φ (r i)) = umean A φ ^ S.card := by
   induction S using Finset.induction_on with
   | empty => simp [umean_const]

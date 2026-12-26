@@ -1,9 +1,9 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 import ShrincsGolfCandidate.Match.PkChain
 import ShrincsGolfCandidate.Match.RedPkC2
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.RedBillDet1
 set_option debug.skipKernelTC true
-/-! The three root domains in the detached game's newest-first list of closed calls. -/
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Scheme S2769.Red
@@ -149,7 +149,6 @@ theorem root_values (h : Hash) (xs : List Check) (hc : ∀ ch ∈ xs, ch.2.2.2 =
       by_cases e : x = y
       · subst y; simp [ChainState.step, ChainState.query2, hv]
       · simpa [ChainState.step, ChainState.query2, e] using h2
-/-- A closed call is recorded with its actual answer. Honest calls may be open. -/
 def RootKnown (w : Plant) (xs : List Check) (q : Query) : Prop :=
   q = rootQuery (rootPair w.vals w.sr).1 (rootPair w.vals w.sr).2 ∨
   (∃ j, q = rootRepQuery j (w.rt.input j)) ∨ ∃ ch ∈ xs, ch.2.2.1 = q

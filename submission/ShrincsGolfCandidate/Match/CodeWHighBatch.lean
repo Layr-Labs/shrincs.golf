@@ -1,5 +1,8 @@
+-- 2026-12-18, Kasimir. Added paired finite averages for this table.
 import ShrincsGolfCandidate.Match.CodeWHighBroad
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Removed the independent high-load decisions.
+-- 2026-12-18, Kasimir. Paired moments at loads 23 through 24.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -22,6 +25,7 @@ theorem range23 {q : ℕ} (lo : 23 ≤ q) (hi : q ≤ 24) : Within q 1 ∧ Withi
   · exact ⟨Load23M.cert,Load23S.cert⟩
   · exact ⟨Load24M.cert,Load24S.cert⟩
 end Pair54.Row.Live.High.Cache.Paired
+-- 2026-12-18, Kasimir. Paired moments at loads 25 through 26.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000

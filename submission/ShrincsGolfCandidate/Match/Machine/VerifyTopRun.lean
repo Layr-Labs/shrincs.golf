@@ -1,10 +1,11 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Dispatch the paired verifier and preserve its static table region.
+-- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
 import ShrincsGolfCandidate.Match.Bind2Codec
 set_option debug.skipKernelTC true
-/-!
-# The verify program, from its end to its start
-Each lemma runs the program from one block to the exit, with the rest of the ideal verifier.
--/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.VerifyTopP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -14,7 +15,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
-/-- The program stands at an exit call with answer `ok`. -/
 def Done (t : MachineState) (ok : Bool) : Prop :=
   fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = if ok then 0#64 else 1#64
 theorem ecall_at (k : Nat) (h : entryWords[k]? = some 0x00000073#32) (t : MachineState) (hpc : t.pc = PV k) :
@@ -35,7 +35,6 @@ theorem beq_two {k pk : PublicKey} : (k == pk) =
       simpa [hi, h] using this
     · have := congrArg (fun x => x.getLsbD (i - 64)) h2
       simpa [hi, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega] using this
-/-- The public key that the last hash gives, where the program reads it. -/
 def KeyAt (s : MachineState) (k : PublicKey) : Prop := s.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ s.getMem 0x1048#64 = k.extractLsb' 64 64
 theorem cmp_run (s : MachineState) (hpc : s.pc = PV 48) (raw : PublicKey) (pk : PublicKey) (hh : KeyAt s raw) (hk : PkInMem s pk) :
     Sim s (pure (raw == pk)) 11 11 Done := by
@@ -60,10 +59,8 @@ theorem cmp_run (s : MachineState) (hpc : s.pc = PV 48) (raw : PublicKey) (pk : 
   · rw [if_pos (by simp [h0])] at p1
     rw [decide_eq_false h0, Bool.false_and]
     exact (fail_run _ p1).mono (by decide) (by decide)
-/-- Return address. -/
 theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64) (hx : u.getReg .x1 = PV k) (d : PV k &&& ~~~1#64 = PV k) : t.pc = PV k := by
   rw [h, hx, d]
-/-- What stays true all the way. -/
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 STACK_TOP
   ro : RodataAt s
@@ -82,9 +79,7 @@ theorem Fr.ok {s : MachineState} (h : Fr pk s) {n : Nat} (hn : n ≤ 1024) : Sta
   refine ⟨by decide, ?_, by decide⟩
   unfold STACK_TOP; omega
 theorem Fr.hi {s : MachineState} (h : Fr pk s) : (s.getReg .x2).toNat ≤ Mid.bookBase := by rw [h.x2]; decide
-/-- Answer after the four layers. -/
 def final (pk : PublicKey) (o : Option PublicKey) : Bool := match o with | none => false | some k => k == pk
-/-- `ht_verify`: the four layers. The caller compares the first two words of the last hash with the public key. -/
 def HtSpec : Prop :=
   ∀ (s : MachineState) (gd : PairedVerify.Item) (p : ParsedSig) (pk : PublicKey) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → Encodable p →
     authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → Extra s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s pk authTop →
@@ -95,7 +90,6 @@ def HtSpec : Prop :=
       match r with
       | none => t.getReg .x10 = 0#64
       | some k => t.getReg .x10 = 1#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
-/-- `ht_verify` and the comparison with the public key. -/
 theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : PairedVerify.Item) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x9 .x18 .x19 m.1) (hR : NodeRegs s .x20 .x21 .x22 m.2) :

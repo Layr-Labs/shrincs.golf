@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
 set_option debug.skipKernelTC true
-/-! # Lane R helpers: memory after loading the data and the inputs -/
 namespace ShrincsGolfCandidate.S2795.Machine.RodInit
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
@@ -8,14 +7,12 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-/-- Loading leaves words outside the loaded range. -/
 theorem load_ne (s : MachineState) (b n : Nat) (bs : List (BitVec 8)) (a : Word) (hl : bs.length = n) (hb : b + n + 8 < 2 ^ 64)
     (h : a.toNat < b ∨ b + n ≤ a.toNat) : (s.writeBytesAsWords (BitVec.ofNat 64 b) bs).getMem a = s.getMem a :=
   getMem_writeBytesAsWords_ne _ _ _ _ fun k hk he => by
     have := congrArg BitVec.toNat he
     rw [bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)] at this
     omega
-/-- Words of a loaded list. -/
 theorem load_word (bs : List (BitVec 8)) : ∀ (i b : Nat) (s : MachineState), b + bs.length + 16 < 2 ^ 64 → 8 * i < bs.length →
     (s.writeBytesAsWords (BitVec.ofNat 64 b) bs).getMem (BitVec.ofNat 64 (b + 8 * i)) = bytesToWordLE ((bs.drop (8 * i)).take 8) := by
   induction bs using WellFounded.induction (measure List.length).wf with
@@ -33,7 +30,6 @@ theorem load_word (bs : List (BitVec 8)) : ∀ (i b : Nat) (s : MachineState), b
           (by rw [hd]; simp only [List.length_cons] at *; omega) (by rw [hd]; omega)
         rw [List.drop_drop, show b + 8 + 8 * i = b + 8 * (i + 1) by omega, show 8 + 8 * i = 8 * (i + 1) by omega] at h
         exact h
-/-- Words of a loaded input. -/
 theorem load_bytes {n : Nat} (s : MachineState) (b : Nat) (v : Bytes n) (h8 : b % 8 = 0) (hb : b + n + 8 < 2 ^ 64) (k : Nat) (hk : 8 * k + 8 ≤ n) :
     (s.writeBytesAsWords (BitVec.ofNat 64 b) (bytes v)).getMem (BitVec.ofNat 64 (b + 8 * k)) = v.extractLsb' (64 * k) 64 := by
   have e : (BitVec.ofNat 64 b).toNat = b := bv_ofNat_toNat_of_lt (by omega)
@@ -52,7 +48,6 @@ theorem kro_len : kroBytes.length = 128 := by decide +kernel
 theorem ro_words : ∀ i < 155, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
 theorem kro_words : ∀ i < 16, bytesToWordLE ((kroBytes.drop (8 * i)).take 8) = roWords.getD (48 + i) 0 := by decide +kernel
 theorem len_bytes {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
-/-- The machine with the data section loaded at `b`. -/
 abbrev dataSt (b : Nat) (bs : List (BitVec 8)) : MachineState := initialMachine.writeBytesAsWords (BitVec.ofNat 64 b) bs
 theorem keygen_fold (sk : SecretKey) : initialState submission .keygen sk =
     ((dataSt KG_SP kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP) := by

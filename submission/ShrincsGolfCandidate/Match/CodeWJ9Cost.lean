@@ -1,8 +1,6 @@
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWJ9Load
 set_option debug.skipKernelTC true
-/-! Window prices against a proposed high-load envelope. The cap at 128
-also serves loads 65 through 127. The proofs below use integer ceilings
-for the binomial mass before summing each route. -/
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 100000
@@ -77,6 +75,9 @@ theorem fees_eq (k j : ℕ) : fees k j = (num k j : ℚ) / ((2^200 : ℕ) : ℚ)
   unfold fees Pair54.Loss.units; push_cast; rfl
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Grid
+-- 2026-12-18, Kasimir. Apply the actual paired load cap to each tape.
+-- The covariance transport is adapted from WinClose in Sikloon-btc PR 1008,
+-- including PiHiker's 2026-12-16 changes to matejbester PR 974.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Input S2769 KeyW KeyW.Cen Routes Routes.Joint
@@ -235,6 +236,8 @@ theorem split (p : Slice e B V L H) (S : Finset HTPos) (t : List PairedVerify.It
     (p.high_nn _ (sh_lt u) _) (p.eq _ (sh_lt u) _))
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
+-- 2026-12-18, Kasimir. Apply the paired centred estimate to one complete load window.
+-- Load and covariance assembly from WinClose in Sikloon-btc PR 1008.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Input S2769 KeyW KeyW.Cen Routes Routes.Joint

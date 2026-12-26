@@ -29,6 +29,9 @@ from fetch import FetchError, fetch_pr
 HERE = Path(__file__).resolve().parent
 TRUSTED = HERE.parent
 LOG_CAP = 4 * 1024 * 1024
+# Two CPUs left the reference build at about 2 h of its 3.75 h run. The measured critical path
+# through the solution's import graph is about 0.9 h, which six CPUs can reach.
+VERIFY_CPUS = 6
 WALL_SECONDS = 600 * 60
 MEMORY_BYTES = 24 * 1024**3
 
@@ -82,10 +85,10 @@ def linux_preflight(env: dict[str, str]) -> None:
 
 def linux_command(cmd: list[str], project: Path, env: dict[str, str], hidden: list[Path]) -> tuple[list[str], dict[str, str]]:
     unit = 'sig-verify-' + uuid.uuid4().hex[:12]
-    # Lake scales its parallel builds to visible CPUs; the host has eight CPUs but the
-    # verification cgroup has only 24 GiB. Keep large independent Lean modules from
-    # collectively exhausting that memory limit.
-    cpus = sorted(os.sched_getaffinity(0))[:2]
+    # Lake scales its parallel builds to visible CPUs, but the verification cgroup has only
+    # 24 GiB. Limit CPUs so large independent Lean modules cannot collectively exhaust it;
+    # systemd-run's exit summary reports the peak memory used.
+    cpus = sorted(os.sched_getaffinity(0))[:VERIFY_CPUS]
     properties = [f'MemoryMax={MEMORY_BYTES}', 'MemorySwapMax=0', f'RuntimeMaxSec={WALL_SECONDS}',
                   f'CPUAffinity={" ".join(map(str, cpus))}',
                   'KillMode=control-group', 'TimeoutStopSec=5', 'SendSIGKILL=yes', 'TasksMax=512',
@@ -109,13 +112,17 @@ def linux_command(cmd: list[str], project: Path, env: dict[str, str], hidden: li
     runtime = os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')
     bus_env = {'PATH': clean['PATH'], 'HOME': clean['HOME'], 'XDG_RUNTIME_DIR': runtime,
                'DBUS_SESSION_BUS_ADDRESS': os.environ.get('DBUS_SESSION_BUS_ADDRESS', f'unix:path={runtime}/bus')}
-    return (['systemd-run', '--user', '--wait', '--collect', '--pipe', '--quiet', f'--unit={unit}',
+    return (['systemd-run', '--user', '--wait', '--collect', '--pipe', f'--unit={unit}',
              f'--working-directory={project}',
              *[arg for prop in properties for arg in ('-p', prop)], '--', *command], bus_env)
 
 
 def run_checked(cmd: list[str], cwd: Path, env: dict[str, str], log: Path) -> tuple[int, bool]:
-    """Capture at most 4 MiB; keep draining; kill the process group at the outer deadline."""
+    """Capture at most 4 MiB; keep draining; kill the process group at the outer deadline.
+
+    Each logged line starts with the seconds elapsed since launch, so stage times can be read
+    from the log.
+    """
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             start_new_session=True, bufsize=0)
     deadline = time.monotonic() + WALL_SECONDS + 120
@@ -126,6 +133,17 @@ def run_checked(cmd: list[str], cwd: Path, env: dict[str, str], log: Path) -> tu
         with selectors.DefaultSelector() as selector, log.open('wb') as output:
             selector.register(proc.stdout, selectors.EVENT_READ)
             kept = 0
+            start = time.monotonic()
+            pending = b''
+
+            def keep(data: bytes) -> None:
+                nonlocal kept, truncated
+                if kept < LOG_CAP:
+                    output.write(data[:LOG_CAP - kept])
+                    kept += min(len(data), LOG_CAP - kept)
+                if kept >= LOG_CAP:
+                    truncated = True
+
             while True:
                 remain = deadline - time.monotonic()
                 if remain <= 0:
@@ -139,11 +157,14 @@ def run_checked(cmd: list[str], cwd: Path, env: dict[str, str], log: Path) -> tu
                     continue
                 if not chunk:
                     break
-                if kept < LOG_CAP:
-                    output.write(chunk[:LOG_CAP - kept])
-                    kept += min(len(chunk), LOG_CAP - kept)
-                if kept >= LOG_CAP:
-                    truncated = True
+                *lines, pending = (pending + chunk).split(b'\n')
+                if len(pending) > 65536:  # never buffer an unbounded unterminated line
+                    lines.append(pending)
+                    pending = b''
+                stamp = f'[{time.monotonic() - start:7.0f}s] '.encode()
+                keep(b''.join(stamp + line + b'\n' for line in lines))
+            if pending:
+                keep(f'[{time.monotonic() - start:7.0f}s] '.encode() + pending + b'\n')
             if truncated:
                 output.write(b'\n[output truncated]\n')
         if not timed_out:

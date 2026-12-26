@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir. Cover the paired owner caps within the same total replay charge.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.RedPkJBill
 import ShrincsGolfCandidate.Match.RedPkFReset
 set_option debug.skipKernelTC true
@@ -352,9 +354,6 @@ theorem enough (adv : Adversary Sizes69) (Q : ℕ) :
   obtain ⟨D,h⟩ := S2795.Red.exists_cover (fun x : Plant × Index => {global x.1.vals x.2})
   exact ⟨{b with D := b.D ∪ D,hd := fun w pm raw => (b.hd w pm raw).trans Finset.subset_union_left},
     fun w i => Finset.mem_union_right _ (h (w,i) (Finset.mem_singleton_self _))⟩
-/-- Only guard queries and half and quarter joins can reveal a losing variant
-through a physical table. Eighth starts retain their independent
-detached responses outside the evaluated set. -/
 def shared : Index → Bool
   | ⟨_,.inr (.inr (.inr (.inr (.inr _))))⟩ => false
   | _ => true
@@ -410,8 +409,6 @@ def pad (x : Pool (Base b)) : Pool (Base b) :=
 theorem pad_twice : Function.Involutive (pad hb) := by
   intro x
   simp only [pad,take_twice hb,give_twice hb]
-/-- The uniform pool is obtained from the real experiment by exchanging
-unused lower answers, then placing first reads in physical cells. -/
 def exchange := ((pad_twice hb).toPerm.trans (fromStreams b)).symm
 def play (x : Pool (Base b)) := pool b (exchange hb) x
 theorem loads (x : Pool (Base b)) (p : PosN) (o : O p) :
@@ -509,8 +506,6 @@ theorem digest (x : Pool (Base b)) (r : S2795.RVal) (m : Message) :
   rw [he,queryTag_wireHMsg] at h
   exact absurd h (by decide)
 variable {a : Inputs} {s : DetSt} {ch : Check}
-/-- A closed call always leaves a witness with a subset of the
-current signed history, even if an earlier check suppressed the insert. -/
 theorem witness (hs : Kept s) {q : Query} (hq : queryTag q = 0)
     (he : openAns a.w a.raw s.sd (s.sw a.words) q = none)
     (hn : Safe a.w ch (a.ask s q).2) :
@@ -862,8 +857,6 @@ theorem Same.signing (h : Same hb x y) (hw : (play hb x).words = (play hb y).wor
     rw [he]; unfold l3CarryOf; rw [h.vals,h.top]
   digest := by intro r m; rw [digest,digest,h.env]
   shown _ hx hy := h.sig hw (hg _ hx hy)
-/-- Search claims still needed after the physical exchange. The oracle
-claim excludes steps in the two products and all shared lower wires. -/
 structure Search (hb : wide b) (x y : Pool (Base b)) (a c : Check) (u v : Query → Prop) : Prop where
   words : (play hb x).words = (play hb y).words
   fts : ∀ g ∈ a.1, g ∈ c.1 → ftsOut (play hb x).w g = ftsOut (play hb y).w g
@@ -919,8 +912,6 @@ theorem physical (h : Replay hb) : Realization.Physical (play hb) where
   bottom j k _ _ hv a c ha hc := concord (away hv).1 (bottom hv) (h.quarter j k _ _ hv a c ha hc)
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
-/-! A public losing pair can occur before an unpublished upper input.
-Account for a trace with such a probe in the Cartesian event once. -/
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -936,8 +927,6 @@ section
 variable {A : Type} {t : Trace (Pool A)} {Q : ℕ}
 def Miss (t : Trace (Pool A)) (Q : ℕ) (w : Pool A) :=
   ¬ Global (roots t Q) (halves t Q) (quarters t Q) Q w
-/-- At every unsigned position, even off the successful search, every
-earlier external probe misses the entire root menu on this event. -/
 theorem no_root (hm : Matches t Q) {w : Pool A} (h : Miss t Q w)
     {i : ℕ} {ch : Check} (hu : t.Until Q w i ch)
     (j : OwnerSlot) (hp : ¬ Pub ch.1 ch.2.1 (.fts j.1))
@@ -996,8 +985,6 @@ def target (q : Query) : Pair :=
   | none => match wotsFrame q with
     | some (_,_,a,b) => (a,b)
     | none => (0,0)
-/-- Only compare two executions when the corresponding unpublished
-position has not been signed and no earlier product probe was made. -/
 def Candidate (p : PosN) (x : Pool (Base b)) (i : Fin Q) (q : Query) :=
   Miss (log hb) Q x ∧ (log hb).query x i.val = some q ∧
   ∃ ch, (log hb).marked x i.val ch ∧ q = ch.2.2.1 ∧
@@ -1276,11 +1263,6 @@ theorem high {x : Pool (Base b)} {i} (hc : Candidate hb p x i q) : High q := by
       fun g hg => ht ((congrArg queryTag hg).trans (PkG.tag_guard g))⟩
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
-/-! Only the first reads of node addresses can supply either input.
-The search makes at most 2^16 of these, even on failure. Partition the
-residual stream online by the kind of address, preserving its uniform law.
-This saves 2^10 for a pair of indices. Paying for both success bits at
-each of 2^37 positions therefore costs at most 2^28 times the old mass. -/
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1468,7 +1450,6 @@ theorem sizes (f : Stream) :
     have hh := Memo.fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK w.l.val) w.l.val 0)
       _ hc hw w.sub.shape w.sub.height
     exact hh.1.trans (hh.2.trans (PkF.HT.enough _))
-/-- The destination of a first read depends only on the prefix up to that read. -/
 def dest (ks : List Query) (q : Query) : ℕ :=
   if nodeKey q then (ks.filter nodeKey).idxOf q else 75000 + ks.idxOf q
 theorem prefix_dest {ks ls : List Query} (h : ks <+: ls) (hm : q ∈ ks) :
@@ -1626,7 +1607,6 @@ theorem short (f : Stream) (c : Bank) (hq : High q) (hm : q ∈ callsOf v f T) :
 open PkF.HT.Trace (union_one answers_unif)
 open ShrincsGolfCandidate.Match (pr pr_card pr_mono pr_equiv ex_prod ex_le_ex)
 open S2795.Red (Gen.prob_uniform)
-/-- The factor 2 counts both predictions even if the outcome is fixed. -/
 theorem packed_price :
     (2 : ℝ)^37 * (2 * ((J8.Extra.twoInputs : ℝ) / 768)) = J8.Extra.top := by
   unfold J8.Extra.top
@@ -1759,9 +1739,6 @@ open scoped ENNReal
 noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
-/-! Recover the origin of each evaluated FTS query. This includes failed
-searches, so the argument uses the precondition of the last fill even
-when there is no winning pair. -/
 namespace AuditLog
 variable {v : CircuitVals} {p : PosN} {q : Query} {h : Hash}
 local notation "T" => STree.fts p
@@ -1975,9 +1952,6 @@ end AuditLog
 open Realization (Inputs Safe Kept)
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {p : PosN} {x y : Pool (Base b)} {a c : Check}
-/-! Resampling one residual stream can affect the message decoder through
-the success bit. For an unsigned position, all signed words and disclosed
-answers agree once this bit is fixed, up to the first product probe. -/
 namespace MatchBit
 theorem away_stream {s r : SrchTab} (h : (streams p s).2 = (streams p r).2)
     {t : STree} (ht : t ≠ .fts p) : s t = r t := by

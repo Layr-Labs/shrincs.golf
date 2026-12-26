@@ -9,25 +9,20 @@ noncomputable def dt (l : List ℕ) : List ℕ → ℕ :=
   List.rec (motive := fun _ => List ℕ → ℕ) (fun _ => 0)
     (fun a _ ih m => List.rec (motive := fun _ => ℕ) 0 (fun b m' _ => Nat.add (Nat.mul a b) (ih m')) m) l
 noncomputable def tl {α : Type} (l : List α) : List α := List.rec [] (fun _ t _ => t) l
-/-- `l`, `tl l`, ... (`n` entries), where `tl` acts on the rows. -/
 noncomputable def tails {α : Type} (n : ℕ) : List α → List (List α) :=
   Nat.rec (motive := fun _ => List α → List (List α)) (fun _ => []) (fun _ ih l => l :: ih (tl l)) n
-/-- First `n` entries. -/
 noncomputable def tk {α : Type} (n : ℕ) : List α → List α :=
   Nat.rec (motive := fun _ => List α → List α) (fun _ => [])
     (fun _ ih l => List.rec (motive := fun _ => List α) [] (fun a t _ => a :: ih t) l) n
 noncomputable def app {α : Type} (l m : List α) : List α := List.rec m (fun a _ ih => a :: ih) l
 noncomputable def dp {α : Type} (n : ℕ) (l : List α) : List α := Nat.rec l (fun _ t => tl t) n
-/-- Layer `o`: entry `[x][j]` for `x ≤ 8`. `V[c][b][h]`. -/
 noncomputable def lay (q : ℕ) (bins : List (List ℕ)) (V : List (List (List ℕ))) (o : ℕ) : List (List ℕ) :=
   mp (fun x => mp (fun row => dt (nth [] bins o) row) (tk (Nat.succ (Nat.sub (Nat.sub q x) o)) (nth [] V x)))
     (List.range (cond (Nat.ble (Nat.sub q o) 8) (Nat.succ (Nat.sub q o)) 9))
-/-- Rows `x ≥ 8` are tails of row 8. -/
 noncomputable def ext (q o : ℕ) (l : List (List ℕ)) : List (List ℕ) :=
   cond (Nat.ble (Nat.sub q o) 8) l (app (tk 8 l) (tails (Nat.sub (Nat.sub q o) 7) (nth [] l 8)))
 noncomputable def cell (bins : List (List ℕ)) (rd : ℕ → ℕ) (K : List (List ℕ)) (s h : ℕ) (L : List (List ℕ)) : (List ℕ → ℕ) → ℕ :=
   fun k => force1 (mp (fun l => dt (nth [] bins h) l) (tk (Nat.succ s) L)) fun t => force1 (mp (fun r => rd (dt r t)) K) k
-/-- Evaluate `F a` for every entry, then go on with the list of results. -/
 noncomputable def mapF {α γ : Type} (F : α → (γ → ℕ) → ℕ) (l : List α) : (List γ → ℕ) → ℕ :=
   List.rec (motive := fun _ => (List γ → ℕ) → ℕ) (fun k => k []) (fun a _ ih k => F a fun c => ih fun t => k (c :: t)) l
 noncomputable def rnd (q : ℕ) (bins : List (List ℕ)) (rd : ℕ → ℕ) (K V : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : ℕ :=

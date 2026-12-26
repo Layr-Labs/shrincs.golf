@@ -1,3 +1,4 @@
+-- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Machine.RvsSearch
@@ -6,12 +7,8 @@ import ShrincsGolfCandidate.Match.Machine.VerifyOk
 import ShrincsGolfCandidate.Match.Machine.S54KgMerged
 set_option debug.skipKernelTC true
 section
-/-! # Accepted F-layer WOTS reread at `0x6694`
-Reissues the layer-0 `wireHWots` query once on an accepted F pair, building the
-64-byte packet in `0x1000..0x1040` from `Mid.DigMem` (`0x10e0`, `0x10e8`) and
-`PairFAt` (`0x60040`, `0x60060`), writing the discarded hash output to
-`0x1040..0x1060`, and jumping absolutely to `0x1c48`.
--/
+-- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -23,9 +20,6 @@ open ShrincsGolfCandidate.S2795 (Node)
 open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
-/-- 25 RV64I words linked at `0x6694`: assemble the layer-0 `wireHWots` packet
-    at `0x1000..0x1040`, invoke `HASH` (`0x1040..0x1060`), and jump absolutely
-    to `0x1c48`. -/
 def rereadCode : List (BitVec 32) := [
   0x00001537#32, --  0: lui   a0, 1
   0x0e853283#32, --  1: ld    t0, 0xe8(a0)
@@ -250,10 +244,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
-/-! # Guard and edge node ranges for `signRounds`
-Every execution of `signRounds` produces a guard node below `STEP1_RADIX`
-(`InStep1`) and edge nodes below `CHAIN_RADIX` (`InChain`).
--/
+-- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -468,7 +459,7 @@ theorem owner_range : OwnerRange := by
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
-/-! # Path, chain and nonce bounds for F and HT openings (`RvsBounds.lean`) -/
+-- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -751,12 +742,7 @@ theorem opening_bounds : OpeningBounds := by
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
-/-!
-# Signature field assembly (`RvsFields.lean`)
-Assembles `Encodable (mkSig r gd.pos f os)`, the Merkle range bound on
-`sentNodes f os`, and `PackMem s (mkSig r gd.pos f os) (sentNodes f os)`
-from `Limits`, `FtsInMem`, `LayerInMem`, salt, and top-carry facts.
--/
+-- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -965,16 +951,21 @@ theorem fields : FieldsSpec := fun lim hr hf hl hr0 hr1 htop =>
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 end
 section
-/-! Composition for the scheduled signer. The three program proofs share
-one image family. The sign branch needs proofs for each linked helper. -/
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Pack from position flags directly after the paired signer.
+-- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 29,440 bytes (cycle bound 62,813,203,362), total 47,925 bytes.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 29,952 bytes (cycle bound 62,813,212,367), total 48,437 bytes.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): verifier 11,104 bytes, total 49,509 bytes.
+-- Modified 2026-12-17 (Yukon, PR 998 keygen on PR 1006): key generator 1,752 words + 373 bytes (PR 998); total 50,821 bytes.
+-- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
+-- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
+-- Modified 2026-12-16 (Yukon, packed data): sizes and the signer cycle bound for the packed key-generator and signer data segments.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
 open ShrincsGolf OracleComp OracleSpec
 set_option maxRecDepth 8000
 variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
-/-- The two query lists agree in order, including repeated calls on a win
-and every rejected offer. This follows before any cost comparison. -/
 private theorem trace_eq {β : Type} {R : Riscv.Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Riscv.Execution} {ideal : OracleComp HashSpec β}
     (sim : ExecSim R exec ideal) (h : Hash) : asked h exec = asked h ideal := by
@@ -990,8 +981,6 @@ theorem sign_trace (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.
   unfold Submission.run
   rw [asked_bind,asked_pure,List.append_nil]
   exact trace_eq (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg) h
-/-- All exits, including rejection 26 and exhaustion, execute HALT. A
-failure in the ideal program returns status one on the real machine. -/
 theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     let imgs := S54Kg.images69' b.parts.image
     let e := evalWithAnswerFn h (Riscv.execute (imgs .sign) CYCLE_LIMIT
@@ -1000,11 +989,11 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29832 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 24004 :=
   b.size
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 63449279933 :=
+      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 63543324466 :=
   (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl).cycles_le h input
 theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admission := by
   refine ⟨show Red.Sizes69.Valid by decide, ?_⟩
@@ -1012,7 +1001,7 @@ theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admissi
   cases pr with
   | keygen => exact S54Kg.keygen_valid'
   | sign =>
-    have fit : b.parts.Fits := Signer.parts_fit b.length b.limit b.slot
+    have fit : b.parts.Fits := Signer.parts_fit b.length b.limit
     have cap := (b.parts.valid fit).1
     change b.parts.image.Valid Red.Sizes69 layout69
     refine ⟨cap,?_,by decide⟩
@@ -1022,8 +1011,6 @@ theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admissi
   | verify => exact Survive.verify_valid
 theorem sign_all (proof : b.Proofs) : Signer.PairedSignerOk (S54Kg.images69' b.parts.image) :=
   b.sign_ok proof rfl
-/-- Staged program contracts. The paired signer is compared against its full
-message loop. Key generation and verifier keep their independent specifications. -/
 def StagedOk (imgs : Program → Riscv.Image) : Program → Prop
   | .keygen => Top.ProgOkP layout69 imgs .keygen
   | .sign => Signer.PairedSignerOk imgs
@@ -1052,9 +1039,6 @@ open ShrincsGolfCandidate.S2795.Machine.RodInit (seed_lo seed_hi)
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxHeartbeats 1000000 in
-/-- This prefix has no run assumptions on the four open slots. A miss
-includes marking the ban and restoring the loop or reaching the last HALT.
-A hit stops before the twin test, even when the ideal answer is none. -/
 theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
     {sk : SecretKey} {msg : Message} {top : Scheme.Top} {x : BitVec 256}
     {fuel i j : Nat} {gd : PairedVerify.Item} {c : PrefixCache} {w2 w1 w0 : Selected}
@@ -1062,23 +1046,35 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
     (input : Row.Input b.parts gd sk msg top x fuel i j c w2 w1 w0 a2 a1 a0 s) :
     SimRun b.parts.image s
       (PairedVerify.signRounds (skSeedOf sk) gd ROUNDS [] >>= fun o => query gd o (carry0 gd w0))
-      396932383 fun t y cost =>
-        cost.cycles + SFit.sortBelow false (ftsShape gd.pos.uLog) ≤ 508495133 ∧
+      396932384 fun t y cost =>
+        cost.cycles + SFit.sortBelow false (ftsShape gd.pos.uLog) ≤ 508495134 ∧
         ((y = none ∧ (if j+1 > REJ_CAP then Loop.Done b.parts.image t none else
             t.pc = 0x45cc ∧ Live b.parts t sk msg top x fuel i (j+1) (c.mark gd.pos 0))) ∨
           (Retained b.parts gd sk msg top x fuel i j c w2 w1 w0 a2 a1 a0 t ∧
             ∃ a d m n ans, Candidate gd.pos.uLog t a d m n ∧ y = chosen a d m n ans ∧
               WDigs t ((HT0.checked (carry0 gd w0) ans).getD []) (htL 0))) := by
   obtain ⟨resume,l,_⟩ := b.linked_control
-  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit b.slot
+  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit
   have inp := input.saved.inp
   have sd : SkSeedInMem s (skSeedOf sk) :=
     ⟨(inp.2.1 2 (by decide)).trans (seed_lo sk),(inp.2.1 3 (by decide)).trans (seed_hi sk)⟩
-  have call := Mid.Sign.rounds_run l.controller (Mid.Sign.owner_run l.owner)
-    (Mid.Sign.prepare_run l.prepare) input.pc ⟨(b.parts.data_at fit inp.1).2.1,(b.parts.table_at fit inp.1).1⟩ input.digest sd
-  refine Mid.Sign.passBind call (m₂ := 300161051) ?_ (by decide)
+  have call := Mid.Sign.rounds_run l.controller (Mid.Sign.owner_run l.owner (guard_blocks fit).1.merge (guard_blocks fit).1.reduce)
+    (Mid.Sign.prepare_run l.prepare (guard_blocks fit).1.merge) input.pc ⟨(b.parts.data_at fit inp.1).2.1,(b.parts.table_at fit inp.1).1⟩ input.digest sd
+  refine Mid.Sign.passBind call (m₂ := 300161052) ?_ (by decide)
   rintro t o k ⟨out,_,cy⟩
-  obtain ⟨z,n,hn,st,iz,ready,packet⟩ := enter_run fit l.init l.grid l.jump l.walk
+  have hmv := (b.parts.link fit).movedAt
+  change CodeAt b.parts.image 0x38f0 (Sr.UO.Guard.Grid.code.take 49 ++ [0x0240206f#32]) at hmv
+  obtain ⟨hgridF, hgridJ⟩ := Fold91.split_code hmv
+  rw [Fold91.next, List.length_take, Sr.UO.Guard.Grid.length] at hgridJ
+  have hgridC : CodeAt b.parts.image 0x59d8 Sr.Packed.clearCode := by
+    have hsub := CodeAt.sub l.prepare 241 3 (by rw [Mid.Sign.prepare_length]; decide)
+    have heq : (Mid.Sign.prepareCode.drop 241).take 3 = Sr.Packed.clearCode := by decide +kernel
+    rw [heq] at hsub; exact hsub
+  have hjump : CodeAt b.parts.image 0x59e4 back := by
+    have hsub := CodeAt.sub l.prepare 244 1 (by rw [Mid.Sign.prepare_length]; decide)
+    have heq : (Mid.Sign.prepareCode.drop 244).take 1 = back := by decide +kernel
+    rw [heq] at hsub; exact hsub
+  obtain ⟨z,n,hn,st,iz,ready,packet⟩ := enter_run fit l.init hgridF hgridJ hgridC hjump l.walk
     (retain fit input out) out
   have bound : carry0 gd w0 < htCarryT 0 := Nat.mod_lt _ (by decide)
   have hc := l.search
@@ -1086,7 +1082,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   have trial := search_run hc (reader fit) l.walk l.route (guard_blocks fit).1
     ready bound packet.fix packet.count packet.skip
   refine SimRun.then_steps_var (M := 44) ((SimRun.steps_then st trial).conseq
-    (show n+300000000 ≤ 300161007 by omega) (fun _ _ _ h _ => h)) ?_
+    (show n+300000000 ≤ 300161008 by omega) (fun _ _ _ h _ => h)) ?_
   rintro v y _ ⟨bill,⟨price,frame,exit⟩,_,rfl⟩ _
   have iv := iz.keep fit (t := v) (by intro q hq; apply frame; simp [searchWrites]; omega)
     (Mid.Sign.dig_frame frame (by intro q ha hb hd; simp [searchWrites]; omega) iz.digest)
@@ -1099,65 +1095,51 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   · exact ⟨0,0,v,by decide,Steps.refl _,by simp only [ExecCost.add]; omega,Or.inr ⟨iv,hit⟩⟩
 /- The remaining four slots have fixed entry PCs. Their size bounds
 suffice for placement and admission, independently of the run proofs. -/
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 0})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 278})
-def assemble (hslot : Mid.SignPack.signSlot <+: header.val.drop 36) : Blocks :=
+  (header : {xs : List (BitVec 32) // xs = RvsPackP.headerCodeWords})
+def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
-    header.property, hslot⟩
-theorem assemble_proofs (hslot : Mid.SignPack.signSlot <+: header.val.drop 36)
-    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
-    (assemble twins paths chains header hslot).Proofs :=
+    header.property⟩
+theorem assemble_proofs
+    (sort : ∀ {im : Image}, CodeAt im 0x5614 Mid.Sign.prepareCode → CodeAt im 0x5cb4 Mid.Sign.ownerCode → TwinsSpec im)
+    (path : ∀ {im : Image}, HoleSites im → CodeAt im 0x27dc Fold91.Trace.Compact.wbWords → CodeAt im 0x2b4c Survive.Link.cashWords → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x27dc Fold91.Trace.Compact.wbWords → CodeAt im 0x2b4c Survive.Link.cashWords → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x2b4c header.val → HeaderSpec im) :
+    (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf Riscv OracleComp OracleSpec Loop.Row.Final
 set_option maxRecDepth 8000
-/-- Compact signer header slot (263 w ≤ 278 w): `RvsHeaderP.code` (36 w) + `Mid.SignPack.signSlot` (227 w). -/
-def signHeader : List (BitVec 32) := RvsHeaderP.code ++ Mid.SignPack.signSlot
-theorem signHeader_fits : signHeader.length ≤ 278 := by
-  rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]; decide
-theorem signHeader_run {im : Image} (hc : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6d1c signHeader) : HeaderSpec im := by
-  have h0 : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6d1c RvsHeaderP.code := by
-    have e := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub hc 0 36 (by rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]; decide)
-    rw [show (signHeader.drop 0).take 36 = RvsHeaderP.code by decide +kernel] at e
-    simpa using e
-  exact header_run h0
-theorem signHeader_slot : Mid.SignPack.signSlot <+: signHeader.drop 36 := by
-  refine ⟨[], ?_⟩
-  rw [signHeader, ← show RvsHeaderP.code.length = 36 from RvsHeaderP.length, List.drop_left, List.append_nil]
-/-- Each slot is padded to the next entry point by the linker. -/
 def signer : Blocks :=
   assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨signHeader, signHeader_fits⟩ signHeader_slot
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, rfl⟩
 theorem signer_proofs : signer.Proofs :=
   assemble_proofs ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨signHeader, signHeader_fits⟩ signHeader_slot
-    @twins_run @paths_run @chains_run @signHeader_run
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, rfl⟩
+    @twins_run @paths_run @chains_run @header_run
 def signImage : Image := signer.parts.image
 def images69 : Program → Image := S54Kg.images69' signImage
 def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 3056 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 29832 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3048 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 24004 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      44552 :=
+      36805 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 theorem admission69 : submission69.Admission := signer.admission
 theorem sign_ok : Signer.Simulation images69 := signer.simulation signer_proofs rfl
 theorem sign_all : Signer.PairedSignerOk images69 := sign_ok.ok
 theorem programs_ok : ∀ p, Blocks.StagedOk images69 p := signer.programs_ok signer_proofs
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63449279933 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63543324466 :=
   signer.sign_cycles signer_proofs h input
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :
     S2795.Red.asked h (submission69.run .sign input) =

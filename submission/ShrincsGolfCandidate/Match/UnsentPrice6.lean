@@ -1,3 +1,6 @@
+-- 2026-12-19, Kasimir. Round up the final endpoint price once.
+-- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
+-- Adapted from UnsentBudMain, UnsentSignChecks and UnsentHtChecks of PR 1008.
 import ShrincsGolfCandidate.Match.UnsentBudMain
 set_option debug.skipKernelTC true
 namespace Next60.Cost.Fraction.Stopped.Price6

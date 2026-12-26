@@ -1,14 +1,11 @@
 import ShrincsGolfCandidate.Match.RedPkC
 set_option debug.skipKernelTC true
-/-! No two used table keys alias. Repeated guard reads refer to the
-same first-read index. Unused virtual sites have no location. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795.Wire (wirePrfMsg wirePrfMsg_inj queryTag queryTag_wirePrf queryTag_wirePrfMsg)
 open ShrincsGolfCandidate.S2795.Red (readsFrom_congr ctrN CtrN)
 theorem stream_val (f : TimeN → BitVec 256) {i : Nat} (h : i < TIMES) : stream f i = f ⟨i, h⟩ := congrArg f (Fin.ext (Nat.mod_eq_of_lt h))
-/-- A PRF query names its key and its call. -/
 theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = prfQuery sk' b) : sk = sk' ∧ a = b := by
   exact Prod.mk.inj (show (sk,a) = (sk',b) from prfQuery_injective h)
 theorem queryTag_prfQuery (sk : BitVec 128) (a : PrfCall) : queryTag (prfQuery sk a) = TAG_PRF := by
@@ -18,9 +15,7 @@ def keyTag : HKey → Nat
   | .msg _ => TAG_PRF_MSG
   | .wots _ _ => TAG_H_WOTS
   | _ => TAG_CIRCUIT
-/-- `TAG_H_WOTS` is also the tag of the message calls in a search. -/
 def keyTags (k : HKey) (n : Nat) : Prop := n = keyTag k ∨ (∃ x i, k = .srch x i) ∧ n = TAG_H_WOTS
-/-- No layer sends a counter: the counter keys are never asked. -/
 theorem wots_loc {sk : SecretKey} {t : HTab} {w : WotsLeaf} {c : CtrN} {q : Query} (h : keyLoc sk t (.wots w c) = some q) : False := by
   cases h
 theorem site_loc {sk : SecretKey} {t : HTab} {s : Site} {q : Query}

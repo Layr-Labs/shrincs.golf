@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.S54F.Fold
 import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Starts

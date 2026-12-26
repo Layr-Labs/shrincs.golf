@@ -1,13 +1,10 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.CodeWDigBud
 import ShrincsGolfCandidate.S2795.Counts
 import ShrincsGolfCandidate.S2795.Infra
 set_option debug.skipKernelTC true
-/-!
-# Compressions of verify (`BudCount.lean`)
-From `S2795/Counts.lean`. `compBlocks_verifyIdeal_le`: at most `UNPAIRED_COMPS` for every oracle and every input.
--/
 namespace ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -18,7 +15,6 @@ open scoped BigOperators ENNReal
 export ShrincsGolfCandidate.S2795.Scheme.Counts (cntRow cntRow_eq totRow totRow_eq unrankHalf_spec splitFind_spec sum_getD)
 open ShrincsGolfCandidate.S2795 (cntW splitFind unrankHalf)
 open ShrincsGolfCandidate.CodeW (words words_spec words_length)
-/-! ### Parts -/
 theorem unrankWots_sum {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) :
     (unrankWots l r).length = htL l ∧ (unrankWots l r).sum = htV l := by
   have hw := (wots_cut hl _).1 (unrankWots_ok hl hr)
@@ -66,7 +62,6 @@ private theorem digitsAt_mem (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) :
   have hi := (c.wd ⟨r, hr⟩).isLt.trans_eq (wordsAt_ok U (owner U c r) r hr).1.symm
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
   exact List.getElem_mem hi
-/-- Cost of the two chains at each edge, binary joins and one base merge. -/
 def rdCost (U ow r : Nat) : Nat :=
   (∑ d ∈ Finset.range (roundL r), capAt U ow r d) + roundE r + (roundL r - 1) +
     if r = 14 then 0 else 1
@@ -79,7 +74,6 @@ private theorem capsAt_length (U ow r : Nat) (hr : r < 15) :
     split_ifs <;> rfl
   · rw [if_neg h]
     interval_cases r <;> rfl
-/-! ### Extra merge calls on a verification path -/
 open ShrincsGolfCandidate.CodeW.Mean (owner_succ leaf_lt)
 private theorem lane_lt (U : Nat) (c : Choice) {r : Nat} (hr : 0 < r) :
     smLane (owner U c r) < 8 := by
@@ -89,7 +83,6 @@ private theorem lane_lt (U : Nat) (c : Choice) {r : Nat} (hr : 0 < r) :
   rw [CodeW.owner]
   unfold child
   split <;> omega
-/-- Each middle round shifts the two low octal digits up one place. -/
 private theorem lane_shift (U : Nat) (c : Choice) {r : Nat} (lo : 2 ≤ r) (hi : r < 14) :
     smLane (owner U c (r + 1)) = owner U c r / 8 % 8 ∧
     owner U c (r + 1) / 8 % 8 = owner U c r % 8 := by
@@ -113,7 +106,6 @@ private theorem lane_digit (U : Nat) (c : Choice) {r i : Nat}
   · rw [(lane_shift U c (r := r + 1) (by omega) (by omega)).1,
       (lane_shift U c lo (by omega)).2]
     exact congrArg (· % 8) (Nat.div_one _)
-/-- The mask counts low lanes strictly later in the same four-round block. -/
 private theorem ahead_path (U : Nat) (c : Choice) {r n : Nat}
     (lo : 2 ≤ r) (hi : r + n ≤ 14) (hn : n ≤ 3) :
     smAhead (owner U c r) n =
@@ -165,7 +157,6 @@ theorem smExtra_path (U : Nat) (c : Choice) :
 private theorem extraAt_off (U r ow lf : Nat) (hr : r = 0 ∨ r = 14) :
     smExtraAt U r ow lf = false := by
   rcases hr with rfl | rfl <;> simp [smExtraAt, smMaskedAt, smMasks]
-/-- Boolean flags of the path, including the stride-32 lane for round 1. -/
 def pathFlags (U : Nat) (c : Choice) (r : Nat) : Bool :=
   decide (smLaneAt r (owner U c r) < 3)
 private theorem fullMask (a b c : Bool) : (0xff : Nat).testBit (maskClass a b c) = true := by
@@ -330,7 +321,6 @@ private theorem fold_cost (h : Hash) (l tree lf nonce : Nat) (ds : List Nat) (x 
     show ∀ v, ((Fold.row l).finish (Scheme.Fold.address tree lf) nonce v).blocks = 1 from fun _ => rfl,
     Nat.add_zero]
   rw [sum_getD _ _ hd.1, hd.2]
-/-- Cost of layer `l`, plus 1 for a shallow leaf. -/
 def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + dblN l + if l = 3 then 3 else 0
 theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
     compBlocks h (verifyLayerM p sg pkSum authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
@@ -443,7 +433,6 @@ private theorem compBlocks_verifyBody_le (h : Hash) (decoded : Option ParsedSig)
   rcases evalWithAnswerFn h (lay gd.pos sg ps authTop 3 m3) with _ | ⟨_, raw⟩
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_pure]; omega
-/-- Each of the six routes has the same maximum compression allowance. -/
 theorem verify_route (p : HTPos) (f : Nat → Bool) :
     1 + ((if p.U = 16 ∧ f 1 = false then 522 else 521) + maskExtras p.U f) +
       p.uLog + (lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 - p.sh) ≤ UNPAIRED_COMPS := by
@@ -453,7 +442,6 @@ theorem verify_route (p : HTPos) (f : Nat → Bool) :
   split_ifs <;> decide
 theorem verify_compression_allowance : 5024 * VERIFY_COMPS ≤ 4121 * S_BYTES := by
   simpa only [Nat.mul_comm 5024] using verify_comps_le_limit
-/-- All oracle answers and all inputs, including rejection. -/
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
     compBlocks h (verifyIdeal pk msg sig) ≤ UNPAIRED_COMPS := by
   rw [verifyBody_eq]

@@ -2,11 +2,6 @@ import ShrincsGolfCandidate.S2795.Infra
 import ShrincsGolfCandidate.S2795.Counts
 import VCVio.OracleComp.QueryTracking.QueryBound
 set_option debug.skipKernelTC true
-/-!
-# From the machine game to the ideal game, and the keygen floor (`Transfer.lean`)
-Port of sections 1 to 6 of `SecTransfer.lean` of the 2,803 entry. `submission_security_of_ideal` reduces the contest's security
-statement to `IdealSecure idealProgram`; `security_below_keygen` settles every budget below `KEYGEN_COMPS / 6`.
--/
 namespace ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
@@ -18,7 +13,6 @@ open scoped ENNReal
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
-/-! ### 1. Functional Security Game and Machine Boundary -/
 abbrev Programs (sizes : Sizes) :=
   (p : Program) → Input sizes p → OracleComp HashSpec (Option (Output sizes p))
 def machinePrograms (sub : Submission) : Programs sub.sizes :=
@@ -83,7 +77,6 @@ theorem machine_game (sub : Submission) (adv : Adversary sub.sizes) :
 theorem machine_experiment (sub : Submission) (adv : Adversary sub.sizes) :
     experiment (machinePrograms sub) adv = sub.securityExperiment adv := by
   simp only [experiment, Submission.securityExperiment, machine_game]
-/-! ### 2. Shared Random Oracle and Query Cutoff -/
 def shared : QueryImpl World (StateT (QueryCache HashSpec) ProbComp) :=
   unifFwdImpl HashSpec + HashSpec.randomOracle
 def cut {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
@@ -133,7 +126,6 @@ theorem runWithState_counted {α : Type} (program : OracleComp World α)
       (simulateQ countedOracle program).run.run' cache := by
   simp only [runWithState, countedOracle, shared, StateT.run'_eq, Functor.map_map]
   rfl
-/-! ### 3. Finite-Table Lazy-to-Eager Equivalence on `OracleComp World` -/
 noncomputable def footprint {α : Type} (program : OracleComp World α) : Finset Query := by
   classical
   letI : DecidableEq Query := Classical.decEq Query
@@ -259,7 +251,6 @@ theorem shared_event_bound {α : Type} (p : OracleComp World α) (ep : α → Pr
     _ ≤ 1 * b := mul_le_mul' tsum_probOutput_le_one le_rfl
     _ = b := one_mul b
 end FiniteTableProofs
-/-! ### 4. Exact Query-Count Instrumentation -/
 def count {α : Type} (program : OracleComp World α) : Nat → OracleComp World (α × Nat) :=
   OracleComp.construct (fun value used => pure (value, used)) (fun q _ recur used =>
     (liftM (World.query q) : OracleComp World (World.Range q)) >>= fun answer =>
@@ -304,7 +295,6 @@ theorem counted_event_bound {α : Type} (p : OracleComp World α)
     Pr[ep | (simulateQ countedOracle p).run.run' ∅] ≤ b := by
   rw [← shared_count_eq_counted p ∅]
   exact shared_event_bound (count p 0) ep b hb
-/-! ### 5. Fixed-Oracle Evaluation, Raw Call Count (`calls`), and Cost Domination -/
 abbrev runFixed {α : Type} (h : Hash) (p : OracleComp World α) (u : Nat) : ProbComp (α × Nat) :=
   simulateQ (fixed h) (count p u)
 @[simp] theorem runFixed_pure {α : Type} (h : Hash) (a : α) (u : Nat) :
@@ -463,7 +453,6 @@ theorem game_dom {sizes : Sizes} (h : Hash) (machine ideal : Programs sizes)
     rintro ⟨(_ | forgery), log⟩
     · exact pure_dom h false
     · exact bind_dom h (verify_dom h machine ideal entry pk log forgery) (fun _ => pure_dom h _)
-/-- Machine hash-call lower bound contract for S = 2,790. -/
 def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input Sizes95 p),
     calls h (idealProgram p input) ≤ calls h ((sub95 layout image).run p input)
@@ -491,7 +480,6 @@ theorem submission_security_of_ideal (layout : Layout) (image : Program → Risc
     (hcalls : CallsDom layout image) :
     (sub95 layout image).Security :=
   security_of_ideal (sub := sub95 layout image) (ideal := idealProgram) hsec hout hcalls
-/-! ### 6. Keygen makes at least `KEYGEN_COMPS / 6` calls -/
 theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleComp HashSpec α)
     (hB : OnlyQueries (fun q => q.blocks ≤ B) oa) :
     compBlocks h oa ≤ B * calls h oa := by
@@ -503,7 +491,6 @@ theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleCom
     change q.blocks + compBlocks h (k (h q)) ≤ B * (1 + calls h (k (h q)))
     rw [Nat.mul_add, Nat.mul_one]
     exact Nat.add_le_add h1 h2
-/-- Every query has at most 6 blocks. -/
 abbrev Le6 {α : Type} (oa : OracleComp HashSpec α) : Prop := OnlyQueries (fun q => q.blocks ≤ 6) oa
 theorem le6_hQuery {q : Query} (hq : q.blocks ≤ 6) : Le6 (hQuery q) := (onlyQueries_hQuery _ q).mpr hq
 theorem le6_seqM {α : Type} {f : Nat → OracleComp HashSpec α} (hf : ∀ j, Le6 (f j)) : ∀ n i, Le6 (seqM f n i)
@@ -552,8 +539,6 @@ theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) : KEYGEN_COMPS / 6 ≤ 
   have hle := compBlocks_le_mul_calls h 6 (keygenIdeal sk) (le6_keygenIdeal sk)
   rw [compBlocks_keygenIdeal] at hle
   exact Nat.div_le_of_le_mul hle
-/-- Generic keygen call-floor theorem: if every keygen call costs `≥ K` raw hash calls,
-    no adversary wins within budget `Q < K`. -/
 theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K : Nat)
     (hkg : ∀ h sk, K ≤ calls h (programs .keygen sk))
     (adv : Adversary sizes) (Q : Nat) (hQ : Q < K) :
@@ -571,7 +556,6 @@ theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K 
   have h1 : K ≤ calls h (programs .keygen sk) := hkg h sk
   have hmono := runFixed_mono_cost h _ (u0 + calls h (programs .keygen sk)) hr1
   omega
-/-- A budget below `KEYGEN_COMPS / 6` does not even pay for keygen, so the winning probability is 0. -/
 theorem security_below_keygen (adv : Adversary Sizes95) (Q : Nat) (hQ : Q < KEYGEN_COMPS / 6) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   security_below_keygen_of idealProgram (KEYGEN_COMPS / 6)

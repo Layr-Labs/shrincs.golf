@@ -379,6 +379,9 @@ theorem walk_for_tree (hc : CodeAt im pc walkCode) (treeNo : Nat) :
       exact ⟨back (fixed.descriptors desc),fixed.regs _ (by decide),(fixed.regs _ (by decide)).trans x18,
         (fixed.regs _ (by decide)).trans x22,(fixed.regs _ (by decide)).trans x23,fixed.mem,
         next,ll,lr,el,er,by simpa using num,by omega,by simpa using pt,lx,rx⟩
+/-- Full-modulus T3 composition from the walk entry. Both fallback cases
+credit the entries already made by the walk against the subtree budget.
+The accepted path must complete the twin test and pick without a HASH. -/
 theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
     (walk : CodeAt im pc walkCode)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)

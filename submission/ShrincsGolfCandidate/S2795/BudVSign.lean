@@ -1,15 +1,11 @@
 import ShrincsGolfCandidate.S2795.BudVLayer
 import ShrincsGolfCandidate.S2795.BudVDigest
 set_option debug.skipKernelTC true
-/-! # Signing moment: the digest loop and `V_signIdeal_le_proof` (`BudVSign.lean`) -/
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Budgets
 open scoped BigOperators ENNReal
-/-! ### What is still unknown after `rej` failed attempts -/
-/-- The signer skips position `p`. -/
 abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3.val ∈ b3 ∨ (p.lf3.val, p.lf2.val) ∈ b2
-/-- An attempt failed on layer 0 or 1 below the same leaf of layer 1. -/
 abbrev Old (dl : List (Nat × Nat × Nat)) (p : HTPos) : Prop := (p.lf3.val, p.lf2.val, p.lf1.val) ∈ dl
 structure Inv (r0 : RVal) (msg : Message) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (c : RCache) : Prop where
   msg : ∀ s, trial ≤ s → s < M_FTS → c (wireHMsg (rAt r0 s) msg) = none
@@ -27,7 +23,6 @@ theorem cov_ne {l : Nat} {p : HTPos} {q : Query} (h : cov l p q) (r : RVal) (m :
   rintro rfl
   have := tag_cov h
   rw [queryTag_wireHMsg] at this; exact absurd this (by decide)
-/-- After the digest call. -/
 theorem Inv.digest (h : Inv r0 msg trial rej b3 b2 dl c) (ht : trial < M_FTS) (u : BitVec 256) :
     Inv r0 msg (trial + 1) rej b3 b2 dl (c.cacheQuery (wireHMsg (rAt r0 trial) msg) u) := by
   refine ⟨fun s hs hb => ?_, fun p hp l h2 h4 q hq => ?_, fun p hp hd l hl q hq => ?_, h.len, h.old⟩
@@ -36,7 +31,6 @@ theorem Inv.digest (h : Inv r0 msg trial rej b3 b2 dl c) (ht : trial < M_FTS) (u
     · intro e; have := rAt_inj hb ht (wireHMsg_inj e).1; omega
   · rw [QueryCache.cacheQuery_of_ne _ _ (cov_ne hq _ _)]; exact h.up p hp l h2 h4 q hq
   · rw [QueryCache.cacheQuery_of_ne _ _ (cov_ne hq _ _)]; exact h.low p hp hd l hl q hq
-/-- After an attempt at `g` that failed on layer `l0`. -/
 theorem Inv.reject {c0 : RCache} (h : Inv r0 msg trial rej b3 b2 dl c0) (g : HTPos) {l0 : Nat} (hl0 : l0 < 4) (hs : Sub c0 g (l0 + 1) c) :
     ∃ dl', Inv r0 msg trial (rej + 1) (if l0 = 3 then g.lf3.val :: b3 else b3) (if l0 = 2 then (g.lf3.val, g.lf2.val) :: b2 else b2) dl' c := by
   have keep : ∀ q, c0 q = none → 2 ≤ queryTag q → (∀ l ≤ l0, ¬ cov l g q) → c q = none := fun q h0 h2 hn =>
@@ -80,7 +74,6 @@ theorem Inv.reject {c0 : RCache} (h : Inv r0 msg trial rej b3 b2 dl c0) (g : HTP
       · exact b2' (by omega) ⟨s3, s2 (by omega)⟩
   · have := h.len; split_ifs <;> (try simp only [List.length_cons]) <;> omega
   · have := h.old; split_ifs <;> (try simp only [List.length_cons]) <;> omega
-/-! ### Weights of the skipped and the old positions -/
 theorem sum_filter_mono {α : Type} [Fintype α] (f : α → Nat) (S T : α → Prop) [DecidablePred S] [DecidablePred T] (h : ∀ a, S a → T a) :
     ∑ a ∈ Finset.univ.filter S, f a ≤ ∑ a ∈ Finset.univ.filter T, f a :=
   Finset.sum_le_sum_of_subset fun a ha => by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢; exact h a ha
@@ -88,7 +81,6 @@ theorem sum_filter_or {α : Type} [Fintype α] [DecidableEq α] (f : α → Nat)
     (h : ∀ a, U a → S a ∨ T a) : ∑ a ∈ Finset.univ.filter U, f a ≤ ∑ a ∈ Finset.univ.filter S, f a + ∑ a ∈ Finset.univ.filter T, f a := by
   rw [← Finset.sum_union_inter, ← Finset.filter_or]
   exact (sum_filter_mono f U _ h).trans (Nat.le_add_right _ _)
-/-- `wgt_list` for any way to decide membership. -/
 theorem wgt_list' {β : Type} [DecidableEq β] (f : HTPos → β) (C D : Nat) (h : ∀ x, wgt (Finset.univ.filter fun p => f p = x) * C ≤ D) (xs : List β)
     (S : HTPos → Prop) [DecidablePred S] (hS : ∀ p, S p → f p ∈ xs) : wgt (Finset.univ.filter S) * C ≤ xs.length * D :=
   (Nat.mul_le_mul_right C (sum_filter_mono HTPos.slot S _ hS)).trans (wgt_list f C D h xs)
@@ -125,12 +117,10 @@ theorem old_share (hl : dl.length ≤ rej) (X : ℝ≥0∞) :
   rw [e]
   field_simp
   ring
-/-! ### The loop -/
 theorem U_one : ∀ j ≤ 26, 1 ≤ Sheet.Uq j := by decide +kernel
 theorem U_nn (j : Nat) : 0 ≤ Sheet.Uq j := by unfold Sheet.Uq; positivity
 theorem z_le3 : ∀ s < 3, Sheet.z (1 + s) ≤ Sheet.z 3 := by decide +kernel
 theorem ab_nn : 0 ≤ Sheet.a0 ∧ 0 ≤ Sheet.b0 ∧ 0 ≤ Sheet.a2 ∧ 0 ≤ Sheet.b2 ∧ 0 ≤ Sheet.zF ∧ 0 ≤ Sheet.ZR := by decide +kernel
-/-- One level of the sheet's potential. -/
 theorem level_le {j : Nat} (hj : j < 26) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (h1 : b3.length + b2.length ≤ j)
     (h2 : dl.length ≤ j) (B : HTPos → ℝ≥0∞)
     (hB : ∀ p, B p ≤ if Skip b3 b2 p then qE (Sheet.Uq j) else qE (Sheet.z (1 + p.sh)) *
@@ -217,7 +207,6 @@ theorem V_loop (seed : BitVec 128) (msg : Message) (lv3 : List (List Node)) (r0 
           · exact hinv'.up _ hS l h2 h4 q hq
           · exact hinv'.low _ hS hD l (by omega) q hq
 attribute [local irreducible] htTreeM signLoopM
-/-- **Signing moment**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature. -/
 theorem V_signIdeal_le_proof (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 := by
   have e : signIdeal sk msg = (do let y ← htTreeM (skSeedOf sk) 3 0 none []; let a ← hQuery (wirePrfMsg (skPrfOf sk) msg); pure (y.1, a)) >>= fun x =>
       signLoopM (skSeedOf sk) msg x.1 (rOfAns x.2) M_FTS 0 0 [] [] := by

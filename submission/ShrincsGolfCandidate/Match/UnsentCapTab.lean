@@ -1,11 +1,7 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.UnsentCapPat
 import ShrincsGolfCandidate.Match.BudDig
 set_option debug.skipKernelTC true
-/-!
-# When a message gets no signature, for all messages (`UnsentCapTab.lean`)
-The leaf failure law is a field of Places. The digest sequence has
-46,563,389 trials. Each of the 26 failures consumes a retry.
--/
 namespace ShrincsGolfCandidate.S2769.CapU
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -20,10 +16,7 @@ open ShrincsGolfCandidate.S2795.BudF (Good Skip good_not_skip Miss pr pr_miss_le
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
 attribute [local instance 10] Classical.propDecidable
 attribute [local instance] fintypeLeaf
-/-! ### Digests -/
-/-- Answers whose digest lies in `S`. -/
 def HitS (t3 : Nat → Nat) (S : HTPos → Prop) (u : BitVec 256) : Prop := ∃ gd, PairedVerify.target t3 u = some gd ∧ S gd.pos
-/-- Answers per unit of weight. -/
 noncomputable def unitW : ℝ≥0∞ := ((Fintype.card Selection * PairedVerify.mult : Nat) : ℝ≥0∞) / Fintype.card (BitVec 256)
 theorem wgt_congr {P Q : HTPos → Prop} {_ : DecidablePred P} {_ : DecidablePred Q} (h : ∀ p, P p ↔ Q p) :
     wgt (Finset.univ.filter P) = wgt (Finset.univ.filter Q) := congrArg wgt (by ext p; rw [Finset.mem_filter, Finset.mem_filter, h])
@@ -50,11 +43,8 @@ theorem pr_hitS {t3 : Nat → Nat} (ht : ∀ x, t3 x < WIRE_T) (S : HTPos → Pr
       exact Prod.ext (congrArg PairedVerify.Item.pos e1) (congrArg PairedVerify.Item.c e1)
   unfold pr unitW
   rw [h2, Nat.cast_mul, mul_div_assoc]
-/-! ### Places -/
-/-- Where the leaves and the digest trials read the table: leaf `w` reads only its own places, and fails there with a chance of at most `pF`. -/
 structure Places (α : Type) [Fintype α] [DecidableEq α] where
   own : WotsLeaf → α → Prop
-  /-- Leaf `w` finds no word. -/
   Fail : (α → BitVec 256) → WotsLeaf → Prop
   pm : Message → Nat → α
   t3 : Nat → Nat
@@ -66,19 +56,13 @@ structure Places (α : Type) [Fintype α] [DecidableEq α] where
   t3_lt : ∀ x, t3 x < WIRE_T
 namespace Places
 variable {α : Type} [Fintype α] [DecidableEq α] (L : Places α)
-/-- Places of the trials of message `m`. -/
 def mq (m : Message) : List α := (List.range' 0 M_FTS).map (L.pm m)
-/-- No leaf on the route fails. -/
 def Alive (g : α → BitVec 256) (p : HTPos) : Prop := ∀ l, ¬ L.Fail g (wotsLeafAt l p)
-/-- Digest at a route without a failed leaf; digest behind leaf `w`. -/
 def GoodD (g : α → BitVec 256) : BitVec 256 → Prop := HitS L.t3 (L.Alive g)
 def HitW (w : WotsLeaf) : BitVec 256 → Prop := HitS L.t3 fun p => wotsLeafAt w.l p = w
-/-- The usable positions have enough weight. -/
 def Heavy (g : α → BitVec 256) : Prop := Match2769.Zw ≤ wgt (Finset.univ.filter (L.Alive g))
-/-- The signer meets 26 failed leaves before a good digest. -/
 def Cap (m : Message) (g : α → BitVec 256) : Prop :=
   ∃ β : List WotsLeaf, β.length = 26 ∧ Valid ∅ β ∧ (∀ w ∈ β, L.Fail g w) ∧ EB (L.GoodD g) (β.map L.HitW) ((L.mq m).map g)
-/-- No trial gives a good digest. -/
 def NoGood (m : Message) (g : α → BitVec 256) : Prop := ∀ u ∈ (L.mq m).map g, ¬ L.GoodD g u
 theorem mq_nodup (m : Message) : (L.mq m).Nodup :=
   List.Nodup.map_on (fun x hx y hy h => L.pm_inj (by rw [List.mem_range'_1] at hx; exact lt_of_lt_of_le hx.2 (by decide)) (by rw [List.mem_range'_1] at hy; exact lt_of_lt_of_le hy.2 (by decide)) h)
@@ -87,10 +71,8 @@ theorem mq_length (m : Message) : (L.mq m).length = M_FTS := by rw [mq, List.len
 theorem mq_own {m : Message} {w : WotsLeaf} {x : α} (h : x ∈ L.mq m) : ¬ L.own w x := by
   obtain ⟨i, -, rfl⟩ := List.mem_map.1 h
   exact L.ne m i w
-/-- `Fail` reads only the places of its leaf. -/
 theorem fail_ov {T : α → Prop} {w : WotsLeaf} (h : ∀ x, L.own w x → ¬ T x) (g g0 : α → BitVec 256) : L.Fail (ov T g g0) w ↔ L.Fail g0 w :=
   L.reads fun x hx => ov_neg (h x hx)
-/-- **Failed leaves are as rare as independent ones.** -/
 theorem fail_law (F : Finset WotsLeaf) : pr (fun g => ∀ w ∈ F, L.Fail g w) ≤ ∏ w ∈ F, pF w.l.val := by
   induction F using Finset.induction_on with
   | empty => exact (pr_le_one _).trans_eq Finset.prod_empty.symm
@@ -101,7 +83,6 @@ theorem fail_law (F : Finset WotsLeaf) : pr (fun g => ∀ w ∈ F, L.Fail g w) �
       ((pr_and_le (L.own w) _ _ (pF w.l.val) (fun g g0 => ?_) fun g0 _ => ?_).trans (mul_le_mul' ih le_rfl))
     · exact forall₂_congr fun w' h' => L.fail_ov (fun x hx hx' => hw (by rw [L.own_inj hx' hx]; exact h')) g g0
     · exact (pr_mono fun g hg => (L.reads fun x hx => ov_pos hx).1 hg).trans (L.fail_le w)
-/-- **The usable positions are heavy**, except with chance `2^-160`. -/
 theorem heavy_tail : pr (fun g => ¬ L.Heavy g) ≤ ENNReal.ofReal ((1 / 2 ^ 160 : ℚ) : ℝ) := by
   obtain ⟨σ, hσ⟩ := exists_draw α
   have h := (RowTail.core σ (fun g => {x | ∃ w, key w = x ∧ L.Fail g w}) fun F => ?_).2
@@ -123,7 +104,6 @@ theorem heavy_tail : pr (fun g => ¬ L.Heavy g) ≤ ENNReal.ofReal ((1 / 2 ^ 160
         rw [Finset.prod_image fun x _ y _ h => key_inj h]; rfl
     · refine (pr_mono (Q := fun _ => False) fun g hg => hF fun x hx => ?_).trans (pr_false.le.trans bot_le)
       obtain ⟨w, e, -⟩ := hg x hx; exact ⟨w, e⟩
-/-! ### One message -/
 theorem pr_hitW (w : WotsLeaf) {g : α → BitVec 256} (h : L.Heavy g) : pr (L.HitW w) ≤ (wS w : ℝ≥0∞) / Match2769.Zw * pr (L.GoodD g) := by
   have hz : (Match2769.Zw : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by decide +kernel : Match2769.Zw ≠ 0)
   unfold HitW GoodD
@@ -184,7 +164,6 @@ theorem noGood_le (m : Message) : pr (fun g => L.Heavy g ∧ L.NoGood m g) ≤ (
     rw [← e]; exact add_le_add hle le_rfl
   · exact (pr_mono (Q := fun _ => False) fun g hg => h hg.1).trans (pr_false.le.trans bot_le)
 end Places
-/-! ### Numbers -/
 theorem cap_num : (Match2769.Nc 26 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 26 ≤ (2 ^ 483)⁻¹ := by
   have h : Match2769.Nc 26 0 * 2 ^ 483 ≤ Match2769.Zw ^ 26 := Match2769.rejcap.1.trans (Nat.pow_le_pow_left Match2769.rejcap.2 26)
   have hz : (Match2769.Zw : ℝ≥0∞) ^ 26 ≠ 0 := pow_ne_zero _ (by exact_mod_cast (by decide +kernel : Match2769.Zw ≠ 0))
@@ -222,7 +201,6 @@ theorem fuel_num : (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS ≤ (2 ^ 48
   unfold unitW
   rw [← mul_div_assoc, ← Nat.cast_mul]
   exact fuel_bound (hc ▸ Nat.two_pow_pos 256) h
-/-- **All messages at once.** -/
 theorem table_le {α : Type} [Fintype α] [DecidableEq α] (L : Places α) : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ (2 ^ 146)⁻¹ := by
   have h1 : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ pr (fun g => ¬ L.Heavy g) +
       pr fun g => ∃ m ∈ (Finset.univ : Finset Message), (L.Heavy g ∧ L.Cap m g) ∨ (L.Heavy g ∧ L.NoGood m g) := by

@@ -1,8 +1,14 @@
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the shared table predicate. Check the storage shape of the four layers.
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.Machine.WotsDpUnrank
-set_option debug.skipKernelTC true
-/-! # Lane W: counting tables and word decoding (sign and verify) -/
+
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -10,12 +16,13 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+
 namespace Survive
-/-- The signer can supply just the two embedded sections used at this layer. -/
+
 def WotsTablesAt (s : MachineState) (l : Fin 4) : Prop :=
   DpStored (dpBytes (htW l) (htCut l) 11) (wotsLeftBase l) s ∧
   DpStored (dpBytes (htW l) 0 (htRight l)) (wotsRightBase l) s
-/-- `unrank_wots` (with `unrank_half` and `divmod_128_64`): the word of number `rk`. -/
+
 theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
@@ -35,7 +42,7 @@ theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : M
     exact WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo
       (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 HL)
       (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 HR) hsp ha0 ha1 ha2
-/-- Retain the uniform public bound for the signer. -/
+
 theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
@@ -46,7 +53,7 @@ theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : Ma
   obtain ⟨t,k,c,hk,hc,z⟩ := unrankWots_sharp hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hsp ha0 ha1 ha2
   have up : 708 + 37 * htL l + 27 * htV l ≤ 13500 := by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
-/-- The verifier calls the relocatable routine with the installed descriptor and tables. -/
+
 theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : Fin 4) (rk : Nat)
     (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
@@ -55,7 +62,16 @@ theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : F
       Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) := by
   have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
       (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
-  exact unrankWots_sharp wotsAt_VF s hpc l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1
-    (hlo.trans H.2.1) H.2.2 hlo (hro.wotsTables l) hsp ha0 ha1 ha2
+  have H2 : 1 < htW l.val ∧ htCut l.val ≤ 11 ∧ htV l.val < 444 := by fin_cases l <;> decide
+  have HL : (11 = 11 ∨ 11 = 10 ∧ htW l.val = 54) ∧ (htW l.val = 43 → htV l.val ≤ 398) ∧
+      (wotsLeftBase l = RO_DP_43_CUT2 → htW l.val = 43 ∧ 11 - htCut l.val = 9) := by fin_cases l <;> decide
+  have HR : (htRight l.val = 11 ∨ htRight l.val = 10 ∧ htW l.val = 54) ∧ (htW l.val = 43 → htV l.val ≤ 398) ∧
+      (wotsRightBase l = RO_DP_43_CUT2 → htW l.val = 43 ∧ htRight l.val - 0 = 9) := by fin_cases l <;> decide
+  exact WDp.unrank_run_core (vf := true) (callL := 0xec5ff0ef#32) (callR := 0xeb1ff0ef#32) (halfOff := 0x390#64) (divOff := 60#64) (callDiv := 0xb89ff0ef#32)
+    wotsAt_VF.divmod_128_64 wotsAt_VF.unrank_wots wotsAt_VF.unrank_half rfl rfl (by decide) (by decide) rfl (by decide)
+    s (hpc.trans (by decide)) l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1 (hlo.trans H.2.1) H.2.2 hlo
+    (WDp.table_of_bytes (hro.wotsTables l).1 H2.1 H2.2.1 H2.2.2 HL)
+    (WDp.table_of_bytes (hro.wotsTables l).2 H2.1 (Nat.zero_le _) H2.2.2 HR) hsp ha0 ha1 ha2
+
 end Survive
 end ShrincsGolfCandidate.S2769.Machine

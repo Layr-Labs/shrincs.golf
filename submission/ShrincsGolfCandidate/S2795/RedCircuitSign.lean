@@ -1,18 +1,11 @@
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 set_option debug.skipKernelTC true
-/-!
-# The circuit is the scheme: signed pairs and carried nodes (`RedCircuitSign.lean`)
-`msgPair`, `auth0Site` and `l3CarryOf` are what `signLayerM` and `signLoopM` use: the pair that a leaf signs, the lowest path node, and the
-part of the top sibling that the message digest carries.
--/
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 variable {v : CircuitVals}
-/-- Tree of layer `l` on the route of `p`. -/
 def treeAt (l : Fin 4) (p : HTPos) : TreeN l.val := ⟨htTree l.val p.nat, htTree_lt l.isLt p.nat_lt⟩
 theorem htVal_eq (l : Fin 4) (tree : TreeN l.val) {k i : Nat} (hk : k ≤ htHeight l.val) (hi : i < htWidth l.val k) :
     htVal v l tree k i = labelNode v (.inr (htNode l tree k i hk hi)) := dif_pos ⟨hk, hi⟩
-/-- A leaf of layer 1, 2 or 3 signs the top pair of the tree below it. -/
 theorem msgPair_succ (p : HTPos) (l : Nat) (hl : l < 3) : msgPair v (wotsLeafAt ⟨l + 1, by omega⟩ p) =
     (htVal v ⟨l, by omega⟩ (treeAt ⟨l, by omega⟩ p) (htHeight l - 1) 0, htVal v ⟨l, by omega⟩ (treeAt ⟨l, by omega⟩ p) (htHeight l - 1) 1) := by
   have hw := htWidth_top l
@@ -24,7 +17,6 @@ theorem msgPair_succ (p : HTPos) (l : Nat) (hl : l < 3) : msgPair v (wotsLeafAt 
   have hn : ¬ (wotsLeafAt ⟨l + 1, by omega⟩ p).l.val = 0 := Nat.succ_ne_zero l
   rw [dif_neg hn, dif_neg hn]
   exact Prod.ext (key 0 _ _ _ _ hb) (key 1 _ _ _ _ hb)
-/-- A leaf of layer 0 signs the top pair of its few-time instance. -/
 theorem msgPair_zero (p : HTPos) : msgPair v (wotsLeafAt 0 p) =
     (ownerVal v (posFin p) (p.uLog - 1) 0, ownerVal v (posFin p) (p.uLog - 1) 1) := by
   have key : ∀ (b : Fin 2) (pos : PosN) (hk : posULog pos.val - 1 ≤ posULog pos.val - 1) (hi : b.val < 2 ^ (posULog pos.val - (posULog pos.val - 1))), pos = posFin p →
@@ -36,7 +28,6 @@ theorem msgPair_zero (p : HTPos) : msgPair v (wotsLeafAt 0 p) =
   unfold msgPair msgChild
   rw [dif_pos (show (wotsLeafAt 0 p).l.val = 0 from rfl), dif_pos (show (wotsLeafAt 0 p).l.val = 0 from rfl)]
   exact Prod.ext (key 0 _ _ _ (hb _)) (key 1 _ _ _ (hb _))
-/-- Entry `j` of the path of leaf `lf` in a finished tree. -/
 theorem authPath_getD (l : Fin 4) (tree : TreeN l.val) {lf j : Nat} (hf : lf < htN l.val) (hj : j < htHeight l.val - shallow l.val lf) :
     (authPath ((List.range (htHeight l.val)).map (htRow v l tree)) l.val lf).getD j 0 =
       htVal v l tree (shallow l.val lf + j) (leafIdx l.val lf / 2 ^ j ^^^ 1) := by
@@ -61,14 +52,12 @@ theorem authPath_getD (l : Fin 4) (tree : TreeN l.val) {lf j : Nat} (hf : lf < h
   have h := hlt j (by omega)
   rw [htWidth_eq (by omega)] at h ⊢
   exact xor_one_lt h
-/-- The lowest path node is `auth0Site`. -/
 theorem authPath_auth0 (w : WotsLeaf) :
     (authPath ((List.range (htHeight w.l.val)).map (htRow v w.l w.tree)) w.l.val w.leaf.val).getD 0 0 = labelNode v (.inr (auth0Site w)) := by
   have hs := shallow_lt w.l.val w.leaf.val
   rw [authPath_getD w.l w.tree w.leaf.isLt (by omega)]
   simp only [Nat.add_zero, pow_zero, Nat.div_one]
   exact htVal_eq _ _ _ _
-/-- In layers 0 to 2 that node is the neighbour leaf, which `signLayerM` computes first. -/
 theorem auth0_leaf (w : WotsLeaf) (hl : w.l.val < 3) : labelNode v (.inr (auth0Site w)) = leafVal v w.l w.tree (w.leaf.val ^^^ 1) := by
   obtain ⟨l, tree, lf⟩ := w
   have hf := lf.isLt
@@ -82,7 +71,6 @@ theorem auth0_leaf (w : WotsLeaf) (hl : w.l.val < 3) : labelNode v (.inr (auth0S
     rw [xor_one_eq (leafIdx l.val lf.val)]; unfold leafIdx; rw [hx]; split_ifs <;> omega
   rw [← htVal_leaf l tree e1, e2, e3]
   exact (htVal_eq _ _ _ _).symm
-/-- The top sibling of leaf `lf3`, and its carried part. -/
 theorem topSib_rows {lf3 : Nat} (hf : lf3 < htN 3) : topSib ((List.range 9).map (htRow v 3 ⟨0, by decide⟩)) lf3 =
     labelNode v (.inr (topChild (if topHalf lf3 = 0 then 1 else 0))) := by
   have hs := shallow_le 3 lf3

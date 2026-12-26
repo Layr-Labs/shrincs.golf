@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.S2795.PairM2Step
 import ShrincsGolfCandidate.S2795.PairD0Sound
 import ShrincsGolfCandidate.S2795.PairProgB
 set_option debug.skipKernelTC true
-/-! Soundness of the kernel program `m2R` of step M2: slots, sizes, the folded sum over the two hit numbers. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -10,15 +9,11 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
-/-! ### Position of a pair of owner loads `a ≤ b ≤ 8`, `a + b ≤ s`: lexicographic, highest first -/
-/-- Number of partners `j` with `i ≤ j ≤ 8`, `i + j ≤ s`. -/
 def cntP (s i : ℕ) : ℕ := min 8 (s - i) + 1 - i
-/-- Pairs whose first load is one of the `k` highest. -/
 def topP (s : ℕ) : ℕ → ℕ
   | 0 => 0
   | k + 1 => topP s k + cntP s (8 - k)
 def ppos (s a b : ℕ) : ℕ := topP s (8 - a) + (min 8 (s - a) - b)
-/-- Slot of two owner loads; loads above 8 count as 8. -/
 def pos2 (s a a' : ℕ) : ℕ := ppos s (min (min a 8) (min a' 8)) (max (min a 8) (min a' 8))
 theorem topP_mono (s : ℕ) : Monotone (topP s) := monotone_nat_of_le_succ fun k => Nat.le_add_right _ _
 theorem pos2_lt {s a a' : ℕ} (h : a + a' ≤ s) : pos2 s a a' < topP s 9 := by
@@ -31,14 +26,10 @@ theorem pos2_lt {s a a' : ℕ} (h : a + a' ≤ s) : pos2 s a a' < topP s 9 := by
   have m : topP s (8 - i + 1) ≤ topP s 9 := topP_mono s (by omega)
   have : min 8 (s - i) - j < cntP s i := by unfold cntP; omega
   omega
-/-! ### Literals -/
-/-- The joint table stored in `TJ`, 192-bit slots, scale `2 ^ 40`. -/
 noncomputable def tjQ (TJ : List (List ℕ)) (a a' c x : ℕ) : ℚ := (slot 192 (nth 0 (nth [] TJ (a + a' + c)) x) (pos2 (a + a' + c) a a') : ℕ) / 2 ^ 40
-/-- The literal `SQ[s][x][u - x]` holds the sum of the two roots for `(x, u)` and `(u, x)` (one root if `x = u`), scale `2 ^ 40`. -/
 def SQOK (q : ℕ) (KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) (SQ : List (List (List ℕ))) : Prop := ∃ w, RootOK q KS w ∧
   ∀ a a' c x u, a + a' + c ≤ q → x ≤ u → x + u ≤ a + a' + c → w a a' c x u + (if x < u then w a a' c u x else 0) ≤
     (slot 192 (at3 SQ (a + a' + c) x (u - x)) (pos2 (a + a' + c) a a') : ℕ) / 2 ^ 40
-/-- The `n` slots are below `L` and nothing is above them. -/
 noncomputable def slotG (L n : ℕ) : ℕ → Bool := Nat.rec (motive := fun _ => ℕ → Bool) (fun N => Nat.beq N 0)
   (fun _ ih N => cond (Nat.ble (Nat.succ (Nat.mod N (Nat.pow 2 192))) L) (fn (Nat.div N (Nat.pow 2 192)) ih) false) n
 theorem slotG_ok {L : ℕ} (hL : 0 < L) : ∀ (n N : ℕ), slotG L n N = true → N = pack 192 n (slot 192 N) ∧ ∀ i, slot 192 N i < L := by
@@ -60,7 +51,6 @@ theorem slotG_ok {L : ℕ} (hL : 0 < L) : ∀ (n N : ℕ), slotG L n N = true �
       | succ i => rw [slot_succ]; exact h4 i
   intro n N h
   exact ⟨(pack_slot _ _ (this n N h).1).symm, (this n N h).2⟩
-/-- Static check of the local literals: shapes, all slots below `2 ^ 42`. -/
 noncomputable def SQchk (q : ℕ) (TJ : List (List ℕ)) (SQ : List (List (List ℕ))) : Bool := allL (fun s => fn (topP s 9) fun n =>
   cond (Nat.beq (len (nth [] TJ s)) (Nat.succ s)) (cond (allL (slotG (Nat.pow 2 42) n) (nth [] TJ s)) (cond (Nat.beq (len (nth [] SQ s)) (Nat.succ s))
     (allL (fun x => cond (Nat.beq (len (nth [] (nth [] SQ s) x)) (Nat.sub (Nat.sub (Nat.succ s) x) x))
@@ -83,8 +73,6 @@ theorem sqchk_ok {Q : ℕ} {TJ : List (List ℕ)} {SQ : List (List (List ℕ))} 
   · exact (list_rl 0 _).trans (rl_congr (l3 x (by omega)).1 fun _ _ => rfl)
   · exact slotG_ok (by norm_num) _ _ (allL_ok h2 _ (nth_mem 0 (by omega)))
   · exact slotG_ok (by norm_num) _ _ (allL_ok (l3 x hx).2 _ (nth_mem 0 (by rw [(l3 x hx).1]; exact hj)))
-/-! ### Means -/
-/-- Entry of `ubar`. -/
 noncomputable def vv (q : ℕ) (X : ℕ → ℕ → ℕ → ℕ) (s h x : ℕ) : ℕ :=
   (∑ j ∈ range (h + 1), whN 65536 h j * LL X (q - s - h) (min x 8) (x + j - min x 8)) / 2 ^ (40 + 3 * (q - s)) + 1
 theorem vv_ge {q : ℕ} {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (e : ℕ) {s h x : ℕ} (hs : s + h ≤ q) (hx : x ≤ s) :
@@ -151,7 +139,6 @@ theorem vv_lt {q : ℕ} (hq : q ≤ 28) {X : ℕ → ℕ → ℕ → ℕ} (hX : 
     refine Nat.div_le_of_le_mul (b5.trans ((Nat.mul_le_mul_left _ b3).trans_eq ?_))
     rw [show (2 : ℕ) ^ 104 = 2 ^ 40 * 2 ^ 64 by norm_num, show (2 : ℕ) ^ 69 = 2 ^ 5 * 2 ^ 64 by norm_num]; ring
   unfold vv; omega
-/-! ### The folded sum -/
 theorem fold_sum (s : ℕ) (w : ℕ → ℕ → ℚ) (U : ℕ → ℚ) : ∑ x ∈ range (s + 1), ∑ u ∈ range (s - x + 1), w x u * (U x * U u) =
     ∑ x ∈ range (s + 1), ∑ j ∈ range (s + 1 - x - x), (w x (x + j) + if x < x + j then w (x + j) x else 0) * (U x * U (x + j)) := by
   have sq : ∀ f : ℕ → ℕ → ℚ, ∑ x ∈ range (s + 1), ∑ u ∈ range (s - x + 1), f x u = ∑ x ∈ range (s + 1), ∑ u ∈ range (s + 1), if x + u ≤ s then f x u else 0 :=

@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.Match.PairedLastParts
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
+-- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -34,6 +36,8 @@ theorem low_flat {q c h e b : ℕ} (hc : c+h+b+e ≤ q) (f : ℕ → ℕ → ℕ
   | succ h ih =>
     rw [Radix.advance,Radix.advance,ih (b:=b) (by omega),ih (b:=b+1) (by omega)]
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
+-- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -60,6 +64,8 @@ theorem flat_horizon {q c h o : ℕ} (f : ℕ → ℕ → ℕ) (hc : c+h+o ≤ q
   intro j hj
   rw [sweep_flat f hc hq ok j hj,sweep_flat (q:=28) (h:=h) (o:=0) (c:=c) f (by omega) (by omega) ok j hj]
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
+-- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -87,6 +93,8 @@ theorem mix_flat {q m h o : ℕ} (f : ℕ → ℕ → ℕ → ℕ) {xs : List �
       rw [ht,flat_horizon (c:=x % 16+(x >>> 4)%16) (h:=h) (o:=o) (f (x % 16)) (by omega) hq (ok _)]
   exact H xs (fun x hx => (allowed.2 x hx).1)
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
+-- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -119,6 +127,8 @@ theorem low_channel (valid : Rules k g) (V : Verified k A u)
   · exact row_zero _
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
+-- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -143,6 +153,8 @@ theorem common_low (valid : Rules k g) (V : Verified k A u) (hq : q ≤ 28) :
       C 9 8 (by simp [orders,hk]),C 9 9 (by simp [orders,hk])]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+-- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
+-- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)

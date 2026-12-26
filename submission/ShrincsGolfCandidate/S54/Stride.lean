@@ -282,6 +282,8 @@ def StrideFM (σ : Seed p → ℝ) (a : ℝ) (H : ℕ) (t : GTree M (ZMod p) Boo
     (∑ ξ : M → Sample p, (∏ m, law a (ξ m).1 * σ (ξ m).2) *
       ((count H ξ t (fun _ => ∅) ∅).choose j : ℝ)) ≤
       (Q.choose j : ℝ) * ((1+1/2^20)/p)^j
+/- Adapted from AdaptivePoissonDom §3. Samples now carry a weighted pair.
+   Leaf counts the remaining messages directly instead of appending signAll. -/
 open Polynomial
 variable {σ : Seed p → ℝ}
 def Kc (H : ℕ) (t : GTree M (ZMod p) Bool) (S : M → Finset (ZMod p))

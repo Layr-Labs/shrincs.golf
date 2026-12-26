@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
 import ShrincsGolfCandidate.Match.UnsentTab60
 set_option debug.skipKernelTC true
 namespace Next60.Cost.Fraction.Stopped

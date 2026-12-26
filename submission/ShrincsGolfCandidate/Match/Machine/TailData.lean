@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker. Exact byte layout of the unpadded rank suffix.
 import ShrincsGolfCandidate.Match.Machine.TailLoop
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail

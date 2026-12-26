@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 import ShrincsGolfCandidate.Match.RedPlantUp2
 import ShrincsGolfCandidate.Match.Unsent0Law
 import ShrincsGolfCandidate.S2795.RedProjGen
@@ -30,9 +31,6 @@ theorem paired_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 
 def listAt (l : Nat) (c : Ctx) (t : Tr) (k : Nat) : Prop :=
   if l = 0 then pairedOfferLaw 0 c t k ∅ else OfferLaw l 0 c t k ∅
 end ShrincsGolfCandidate.S2769.CapU
-/-! Draw all folded leaf answers jointly before the memo. The three
-absorbing ends are unchanged. Conditioning on the actual leaf outputs
-would in general change the failure probability. -/
 namespace ShrincsGolfCandidate.S2769.Red.Leak
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -43,8 +41,6 @@ open ShrincsGolfCandidate.S2795.Security.Proj (HashAbsorbs absorbs_unique absorb
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open scoped ENNReal
 variable [Fintype Site]
-/-- Every guessed physical address either has one reserved answer, with
-no alias to any other address, or a fresh entry in the remaining table. -/
 noncomputable def mixed (v : CircuitVals) (D : Finset Query) : ProbComp Hash := do
   let g ← $ᵗ LeafDraw
   let z ← tableDraw D
@@ -124,7 +120,6 @@ theorem run'_law {α : Type} (p : OracleComp HashSpec α) (c : RCache) (h : Memo
   change (𝒮[roRun p c] >>= _) = _
   rw [Memo.law p c h, ← evalSPMF_bind]
   simp only [bind_assoc, Function.comp_apply, pure_bind]
-/-- Joint law of the leaf bank and the remaining physical reads. -/
 theorem pairU_law (v : CircuitVals) (w : WotsLeaf) (ok : List Nat → Bool) :
     𝒮[(simulateQ HashSpec.randomOracle (realU ok v w 0)).run' ∅] =
     𝒮[do let g ← $ᵗ LeafDraw
@@ -149,7 +144,6 @@ theorem pairU_event (v : CircuitVals) (w : WotsLeaf) (ok : List Nat → Bool)
       Pr[fun x => E x.1 | roRun (realU ok v w 0) ∅] := by
     rw [StateT.run'_eq, probEvent_map]; rfl
   exact (probEvent_congr' (fun _ _ => Iff.rfl) (pairU_law v w ok).symm).trans he
-/-- The outstanding list estimate is needed only with an empty cache. -/
 def ListLaw (v : CircuitVals) (w : WotsLeaf) : Prop :=
   CapU.listAt w.l.val (ctxU w (ctxOf v w.sub)) w.sub.shape w.sub.height
 omit [Fintype Site] in
@@ -172,8 +166,6 @@ theorem law_bound (v : CircuitVals) (w : WotsLeaf) (h : ListLaw v w) :
     generalize w.l.val - 1 = i at e h ⊢
     rw [e] at hc h ⊢
     exact CapU.unsent_le (by omega) hc h
-/-- Average over the preplanted leaf outputs as well as the stream.
-The guard inputs and the three absorbing chain ends may remain fixed. -/
 theorem unsent_le_all (v : CircuitVals) (w : WotsLeaf) (h : ListLaw v w) :
     Pr[fun x => x = none | do
       let g ← $ᵗ LeafDraw

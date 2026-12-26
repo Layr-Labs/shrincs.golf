@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.SignerLog
 set_option debug.skipKernelTC true
-/-! # The search is the model of `SearchAll.lean` (`SignerModel.lean`): same lists, same calls; node values are a near-uniform part of an answer -/
 namespace ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
@@ -11,7 +10,6 @@ attribute [local irreducible] merkleNodeOf
 def shp : Tr → Shp
   | .tip r => .tip r
   | .join b n l r => .join b n (shp l) (shp r)
-/-- Actual join modulus, including the total Lean convention at zero. -/
 def rsd (b : Nat) (x : Node) : Fin (bins b) := ⟨x.toNat % b, by
   by_cases hb : b = 0
   · subst b; simpa [bins] using x.isLt
@@ -23,7 +21,6 @@ theorem agree_eq (b : Nat) : agree b = eqr (rsd b) := by
 abbrev Ans : Type := BitVec 256
 section
 variable (h : Hash) (c : Ctx)
-/-- The functions of the model that a hash gives: below node `(k, i)`, and at it. -/
 def orcT : ∀ (t : Tr) (_ _ : Nat), Orc Node Ans (shp t) × (Inp Node (shp t) → Ans)
   | .tip r, k, i => ((), fun n : Fin r => h (c.ask k i n.1 (c.lv k i).1 (c.lv k i).2))
   | .join _ _ l r, k, i => ((orcT l (k - 1) (2 * i), orcT r (k - 1) (2 * i + 1)), fun p : Node × Node => h (c.ask k i 0 p.1 p.2))
@@ -72,7 +69,6 @@ theorem sz_Lz (plain : Plain c) : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t
     omega
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
-/-- **Failure is the model's failure.** -/
 theorem search2_full (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 0 < n) (e : evalWithAnswerFn h (searchM c (.join b n tl tr) k) = none) :
     ¬ Fulln (scan merkleNodeOf rsd) (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0).1 := by
   intro hF
@@ -82,7 +78,6 @@ theorem search2_full (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 
   · have := h3 e
     rw [UV_eq h c plain, UV_eq h c plain, agree_eq] at this
     exact ShrincsGolfCandidate.Match.full_top merkleNodeOf rsd b n (shp tl) (shp tr) (orcT h c (.join b n tl tr) k 0).1 hn hF this
-/-- **On a good hash the calls are the model's lazy calls.** -/
 theorem search2_lazy (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) (hw : WFt (.join b n tl tr))
     (hg : Goodn merkleNodeOf rsd (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0).1) :
     (asked h (searchM c (.join b n tl tr) k)).length = lzy merkleNodeOf rsd (shp (.join b n tl tr)) 1 (orcT h c (.join b n tl tr) k 0).1 := by
@@ -97,7 +92,6 @@ theorem search2_lazy (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) (hw : 
     omega
   · exact absurd ((Gd_iff h c plain (.join b n tl tr) k 0).2 hg) (h3 hw)
 end
-/-! ### Node values -/
 attribute [local semireducible] merkleNodeOf
 theorem toNat_merkle (v : Ans) : (merkleNodeOf v).toNat = v.toNat % 2 ^ 120 + v.toNat / 2 ^ 128 % 2 ^ 64 % HI_A * 2 ^ 120 := by
   have h1 : (v.extractLsb' 0 120).toNat = v.toNat % 2 ^ 120 := by simp [BitVec.extractLsb'_toNat]
@@ -133,7 +127,6 @@ theorem bal_rsd {b : Nat} (hb : b ≤ 120) : Bal fun v : Ans => rsd (2 ^ b) (mer
   rw [this, show ({x : Fin (2 ^ (256 - b)) × Fin (bins (2 ^ b)) | x.2 = r} : Finset _) = univ ×ˢ {r} by ext x; simp only [mem_filter, mem_univ, true_and, mem_product, mem_singleton], card_product, card_univ, card_singleton,
     Fintype.card_fin, Fintype.card_fin, Fintype.card_bitVec, mul_one, hp]
 open Finset in
-/-- No node value has more than a share `2 ^ -126` of the answers. -/
 theorem share_merkle (y : Node) : (#{v : Ans | merkleNodeOf v = y} : ℝ) ≤ 1 / 2 ^ 126 * Fintype.card Ans := by
   have h1 : #{v : Ans | merkleNodeOf v = y} ≤ #(range (2 ^ 8) ×ˢ (range (2 ^ 57) ×ˢ range (2 ^ 64))) := by
     refine card_le_card_of_injOn (fun v => (v.toNat / 2 ^ 120 % 2 ^ 8, v.toNat / 2 ^ 128 % 2 ^ 64 / HI_A, v.toNat / 2 ^ 192)) (fun v _ => ?_) fun v hv w hw e => ?_
@@ -150,7 +143,6 @@ theorem share_merkle (y : Node) : (#{v : Ans | merkleNodeOf v = y} : ℝ) ≤ 1 
   rw [Fintype.card_bitVec]
   calc (#{v : Ans | merkleNodeOf v = y} : ℝ) ≤ ((2 ^ 8 * (2 ^ 57 * 2 ^ 64) : ℕ) : ℝ) := by exact_mod_cast h1
     _ ≤ _ := by norm_num
-/-- Exact balance is available for power-of-two moduli through 120 bits. -/
 def Bits : Tr → Prop
   | .tip _ => True
   | .join b _ l r => (∃ d ≤ 120, b = 2 ^ d) ∧ Bits l ∧ Bits r

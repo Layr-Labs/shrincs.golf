@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedClassRates
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Collect all passive steps beyond the active degree in one multiplication.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -36,6 +37,7 @@ theorem above {d : Fin 4} {n m : ℕ} (a : degree d < n+m) : allowed d n m = fal
 end Projection.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Use the support cutoff within each fixed-pair Horner recurrence.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -74,6 +76,7 @@ theorem sparse_eq (q : ℕ) (p : Pop) (z : Bool) (W : ℕ) (d : Fin 4)
 end Projection.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Avoid intermediate powers in long joint price rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -106,6 +109,7 @@ theorem combinedWord_eq (q U : ℕ) (M : Sheet) (T : Computed.Book) (x y : ℕ) 
 end Projection.Reflect
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Keep the original interval guard when shortening long passive runs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -135,6 +139,7 @@ theorem longPage_eq (q U : ℕ) (M : Sheet) (T : Computed.Book) :
 end Projection.Reflect
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Settle long intervals by equality with the reflected certificates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

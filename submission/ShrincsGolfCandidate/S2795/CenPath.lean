@@ -1,14 +1,8 @@
 import ShrincsGolfCandidate.S2795.Cover
 set_option debug.skipKernelTC true
-/-!
-# Coverage by owner paths (`CenPath.lean`)
-Direct coverage is a mean over owner paths. The path and pair tables split it into a heavy part (first moment) and a light part
-(second moment: same path and two different paths).
--/
 namespace ShrincsGolfCandidate.S2795.Cen
 open scoped BigOperators
 attribute [local instance 10] Classical.propDecidable
-/-! ### Direct coverage -/
 theorem opened_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) {r o : Nat} : opened U S r o → opened U T r o :=
   fun ⟨c, hc, e⟩ => ⟨c, h hc, e⟩
 theorem coveredD_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) {t : Choice} (c : coveredD U S t) : coveredD U T t := by
@@ -17,7 +11,6 @@ theorem coveredD_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) {t : Choice} (c
   · obtain ⟨i, hi, e⟩ := c.2 d hd
     exact ⟨i, h hi, e⟩
 theorem not_coveredD_empty {U : Nat} {t : Choice} : ¬ coveredD U ∅ t := fun c => not_covered_empty (covered_of_direct c)
-/-- Coverage depends on the target only through its owners, leaves and digits. -/
 theorem coveredD_congr {U : Nat} {S : Set Choice} {t t' : Choice} (h0 : t.u.val % U = t'.u.val % U) (h1 : t.lf = t'.lf) (h2 : t.wd = t'.wd) :
     coveredD U S t ↔ coveredD U S t' := by
   have a : owner U t = owner U t' := by
@@ -38,9 +31,7 @@ theorem covDir_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) : covDir U S ≤ 
     · rw [if_neg c]; split_ifs <;> norm_num
 theorem covDir_empty (U : Nat) : covDir U ∅ = 0 := by
   unfold covDir; simp only [if_neg not_coveredD_empty]; exact umean_const _ 0
-/-! ### Paths -/
 abbrev Wds : Type := (r : Fin 15) → Fin (roundN r)
-/-- Choices as path, last leaf, words and the unused top bits. -/
 noncomputable def pathEquiv (U m : Nat) (h : m * U = 64) : Fin m × (Pth U × (Fin 4 × Wds)) ≃ Choice :=
   Equiv.ofBijective (fun x => (⟨Fin.cast h (finProdFinEquiv (x.1, x.2.1.1)),
       fun r => if hr : r.val < 14 then x.2.1.2 ⟨r.val, hr⟩ else Fin.ofNat _ x.2.2.1.val, x.2.2.2⟩ : Choice)) (by
@@ -72,7 +63,6 @@ noncomputable def pathEquiv (U m : Nat) (h : m * U = 64) : Fin m × (Pth U × (F
           have : r = (14 : Fin 15) := Fin.ext (by have := r.isLt; change r.val = 14; omega)
           subst this
           exact Fin.ext (Nat.mod_eq_of_lt (lf _).isLt))
-/-- **Mean over paths.** -/
 theorem covDir_eq (U m : Nat) [NeZero U] (h : m * U = 64) (S : Set Choice) : covDir U S = umean (Pth U) (pathCov U S) := by
   have hm : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero fun h0 => by rw [h0] at h; omega⟩⟩
   unfold covDir pathCov
@@ -92,7 +82,6 @@ theorem card_path (U : Nat) : Fintype.card (Pth U) = U * 2 ^ 44 := by
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_pi]
   simp only [Fintype.card_fin]; rw [h]
 theorem pathCov_nonneg (U : Nat) [NeZero U] (S : Set Choice) (p : Pth U) : 0 ≤ pathCov U S p := umean_nonneg fun _ => by split_ifs <;> norm_num
-/-- Square of a mean over paths: same path, then two different paths. -/
 theorem sq_mean {A : Type} [Fintype A] [DecidableEq A] (f g : A → ℚ) (h0 : ∀ a, 0 ≤ f a) (h : ∀ a, f a ≤ g a) :
     umean A f ^ 2 ≤ (umean A (fun a => f a ^ 2) + umean A fun a => ∑ b : A, if b = a then 0 else g a * g b) / Fintype.card A := by
   have e : umean A f ^ 2 = umean A (fun a => f a ^ 2 + ∑ b : A, if b = a then 0 else f a * f b) / Fintype.card A := by
@@ -110,7 +99,6 @@ theorem sq_mean {A : Type} [Fintype A] [DecidableEq A] (f g : A → ℚ) (h0 : �
   split_ifs
   · exact le_rfl
   · exact mul_le_mul (h a) (h b) (h0 b) ((h0 a).trans (h a))
-/-- **Heavy and light part** of the direct coverage by `q` signatures. -/
 theorem split_path (U m q : Nat) [NeZero U] (h : m * U = 64) {a b c : ℚ} (hp : PathLe U q a b) (hpair : PairLe U q c) :
     ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir U (Set.range H) = lt H + hv H) ∧
       umean _ hv ≤ a ∧ umean _ (fun H => lt H ^ 2) ≤ (b + c) / (U * 2 ^ 44 : Nat) := by

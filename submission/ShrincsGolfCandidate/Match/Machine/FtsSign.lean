@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
@@ -372,6 +374,51 @@ theorem run (hc : CodeAt im pc code) (hp : s.pc = pc) (hu : 4 ≤ u) (hv : u ≤
   refine ⟨t,((rv.trans rw').trans by').trans rt,?_,?_,zero,
     (gt _ (by decide)).trans ((gw _ (by decide)).trans sp),?_⟩
   · rw [pt,BitVec.add_assoc]; rfl
+  · intro j hj k hk
+    have le : 2^(j+1) ≤ 2^(u+4) := Nat.pow_le_pow_right (by decide) hj
+    rw [pow_succ] at le
+    refine (rows j (by omega) hj k hk).keep ?_ (by omega)
+    intro q _ high
+    exact ft q (by simp; unfold stateAddr at high; omega)
+  · intro q hq
+    simp [writes] at hq
+    exact (ft q (by simp; omega)).trans ((fw q (by simp [stateAddr]; omega)).trans (mv _))
+theorem run_split {pc2 : Word}
+    (hf : CodeAt im pc (code.take 49))
+    (hj : ∀ st : MachineState, st.pc = pc+196 → Steps im st 1 1 (st.setPC pc2))
+    (hclr : CodeAt im pc2 clearCode)
+    (hp : s.pc = pc) (hu : 4 ≤ u) (hv : u ≤ 6)
+    (lg : s.getMem 0x1118 = W u) (tab : DataAt (fTable u) (fAddr u) s) :
+    ∃ t, Steps im s (charge u + 1) (charge u + 1) t ∧ t.pc = pc2+12 ∧ Built s t u := by
+  obtain ⟨bound,_,al,lo,hi⟩ := width hu hv
+  have htake' : code.take 49 = startCode ++ (levelsCode ++ boundsCode) := by
+    have : (startCode ++ (levelsCode ++ boundsCode)).length = 49 := by
+      simp only [List.length_append]; decide
+    simp only [code]
+    rw [show startCode ++ (levelsCode ++ (boundsCode ++ clearCode)) =
+        (startCode ++ (levelsCode ++ boundsCode)) ++ clearCode by simp [List.append_assoc]]
+    rw [List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+  rw [htake'] at hf
+  have start : CodeAt im pc startCode := by
+    simpa only [BitVec.add_zero] using
+      (show CodeAt im (pc+0#64) startCode from CodeAt.sub hf 0 14 (by decide))
+  obtain ⟨v,rv,pv,reg,count,inc,dst,sp,mv⟩ := start_run start hp hu hv lg
+  rw [table_eq] at tab
+  have data : DataAt (records u 0 (u+4)) (fAddr u) v := fun j hj => (mv _).trans (tab j hj)
+  obtain ⟨w,rw',pw,gw,rows,fw⟩ := levels
+    (show CodeAt im (pc+56) levelsCode from CodeAt.sub hf 14 33 (by decide)) hu hv
+    (Nat.zero_add _) (by rw [if_neg (by omega)]; exact pv) al lo hi reg count dst inc data
+  rw [BitVec.add_assoc,show (56:Word)+132 = 188 by rfl] at pw
+  have bs : CodeAt im (pc+188) boundsCode := CodeAt.sub hf 47 2 (by decide)
+  have by' := symRun_reloc boundsB (by decide) bs w pw trivial
+  let y := boundsB.res.st.toState w (boundsB.res.pc.eval w+(pc+188-0x1000#64))
+  have py : y.pc = pc+196 :=
+    bv_reloc_off pc 188 _ 196 (by simp [boundsB.res,E.eval])
+  have hop := hj y py
+  obtain ⟨t,rt,pt,_,gt,zero,ft⟩ := clear_run hclr
+    49152 (by decide) 0x9e0000 0xa40000 (by decide) (by decide) rfl (y.setPC pc2) rfl rfl rfl
+  refine ⟨t,((((rv.trans rw').trans by').trans hop).trans rt).of_eq (by change _ + 2 + 1 + _ = _; unfold charge; omega) (by change _ + 2 + 1 + _ = _; unfold charge; omega),
+    pt,?_,zero,(gt _ (by decide)).trans ((gw _ (by decide)).trans sp),?_⟩
   · intro j hj k hk
     have le : 2^(j+1) ≤ 2^(u+4) := Nat.pow_le_pow_right (by decide) hj
     rw [pow_succ] at le

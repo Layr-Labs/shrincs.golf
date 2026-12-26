@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Carry the clipped 2,753-byte signer offer and its table witnesses.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.UOne
 import ShrincsGolfCandidate.Match.Machine.SrChain
@@ -392,7 +393,7 @@ theorem check_some {ok : List Nat → Bool} {y cr : Nat} {a : BitVec 256} {ds : 
     test ok y cr a = ok ds ∧ (ok ds = false → (test ok y cr).stop j a = (j == 0) ∧ (test ok y cr).left j a = j - 1) := by
   refine ⟨by simp [test, h], fun e => ?_⟩
   simp [test, Judge.stop, Judge.left, h, e]
-def PartnersAt (im : Image) := OfferAt im ∧ CodeAt im rootPC partnersCode
+def PartnersAt (im : Image) (cl : Prop := Clipped.Installed im) := OfferAt im cl ∧ CodeAt im rootPC partnersCode
 variable {im : Image}
 theorem u1_steps (hc : PartnersAt im) (i n : Nat) {r : Result} (h : symRun {} (u1C i n) (u1P i) 60 = some r) (hin : i + n ≤ partnersCode.length) (s : MachineState)
     (hpc : s.pc = u1P i) (ho : r.obligs s) : Steps im s r.steps r.cycles (r.toState s) := symRun_sound h (CodeAt.sub hc.2 i n hin) s hpc ho
@@ -1024,7 +1025,7 @@ theorem packed_valid (space : resume.length+exits.length = 53)
   rw [post_length]; omega
 theorem packed_code (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32) :
     let im := packedImage resume exits e rest extra
-    (Clipped.Installed im → PartnersAt im) ∧ CodeAt im startPC [e.main,e.hit,e.fail] ∧ CodeAt im (u1P 44) [e.again] ∧
+    (∀ {cl : Prop}, cl → PartnersAt im cl) ∧ CodeAt im startPC [e.main,e.hit,e.fail] ∧ CodeAt im (u1P 44) [e.again] ∧
     CodeAt im scanPC batchLookupUseCode ∧ CodeAt im (scanPC+112) [e.scan] ∧
     CodeAt im markPC batchUseMarkCode ∧ CodeAt im freshPC batchFreshCode ∧
     CodeAt im restPC rest ∧ CodeAt im (fallbackSort offerPre) CODE_sort ∧

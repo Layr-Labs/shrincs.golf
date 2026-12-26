@@ -1,5 +1,24 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindBoundMaxForm
 set_option debug.skipKernelTC true
+/-!
+# EXT-10 · Freshness of the early stream (`EarlyFresh2899.lean`)
+
+EXT-3's `detGame_bad_le` charges an unsigned early hit `k` through `EarlyTailHyp`, a tail bound on
+the early-hit count `K` that must hold **for every fixed pair of tapes** `(b, e)`. That form is not a
+consequence of EXT-2's `GTree` theorem: with `e` fixed, the early digest `e[k]` tells the adversary
+that its query was the honest point (EXT-2's adversary only learns this when it signs). See
+`py/o1_leak_counterexample.py`: per tape `E[K] = 9/8`, while EXT-2 gives `E[K] ≤ (2 − p)Q/|G| = 1`.
+
+This file proves the structural facts that let the bound be re-derived from tape-**averaged**
+quantities only:
+
+* `run_early_mono`: the early log only grows along a run.
+* `run_early_take` (**freshness**): `Pr[k < K]` depends on the early stream only through its first
+  `k` entries. The `(k+1)`-th early hit is decided before `e[k]` is read.
+* `ev_fK_XkT_le`: on the concatenated tape `t = b ++ e`, the unsigned-early-hit indicator
+  `XkT L t k` may be replaced by the coverage density `cov t` of one fresh digest:
+  `E_t[Pr[k < K]·[XkT L t k]] ≤ E_t[Pr[k < K]·cov t]`.
+-/
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal

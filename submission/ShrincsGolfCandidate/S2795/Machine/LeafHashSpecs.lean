@@ -1,13 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.Base
 set_option debug.skipKernelTC true
-/-!
-# 2,790 Core Leaf Hash & Chain Subroutine Specifications (`LeafHashSpecs.lean`)
-Proved once via `CodeAt` and reused across `keygenImage`, `verifyImage`, and `signImage`:
-1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (140) and `step1NodeOf` (155).
-2. `houtNodeM_spec` — `hout_nodem` (13 insns, 16 cyc): `merkleNodeOf`.
-3. `hashMergeM_spec` — `hash_merge_m` (20 insns, 19 + 128 cyc): `wireCircuit 1 ... [left, right]`.
-4. `runChain_spec` — `run_chain` (45 insns): unified lockstep spec for `htChainM` and `bgsGuardChainM`.
--/
 namespace ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795
@@ -18,7 +10,6 @@ open ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-/-! ### `packHdr0` & `hiMaskOf` bit-packing lemmas -/
 theorem hiMaskOf_singleton (nd : Node) : hiMaskOf [nd] = nodeHiBit nd := by
   simp [hiMaskOf]
 theorem hiMaskOf_pair (l r : Node) : hiMaskOf [l, r] = nodeHiBit l + 2 * nodeHiBit r := by
@@ -109,7 +100,6 @@ theorem packHdr0_or_pair_hi (kind layer idx1 idx2 : Nat) (l r : Node) :
     congr 1; ring
   rw [hor]
   exact packHdr0_or_hiMask kind layer idx1 idx2 0 (hiMaskOf [l, r]) (by rw [hiMaskOf_pair]; omega)
-/-! ### 1. `hout_node_c1` (12 insns: 11 body + 1 `ret`) -/
 private def hnc1Blk : List (BitVec 32) := CODE_hout_node_c1.take 11
 shrincs_block hnc1Sym := symRun {} hnc1Blk 0x1000#64 20
 private theorem hnc1Indep : allPcIndep hnc1Blk = true := rfl
@@ -175,7 +165,6 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
-/-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
 private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 12
 shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
 private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
@@ -221,7 +210,6 @@ shrincs_block hmdSym := symRun {} hmdBlk 0x1000#64 20
 private theorem hmdIndep : allPcIndep hmdBlk = true := rfl
 private theorem hmdPres : regFilePreserved houtNodeC1Clob hmdSym.res.st.regs = true := rfl
 private theorem hmdMemNil : hmdSym.res.st.mem = [] := rfl
-/-- `hout_nodem` from its second word, with the radix in `t2` (`rep_nodem` enters here). -/
 theorem houtMod_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_nodem) (s : MachineState) (hpc : s.pc = base + 4#64)
     (e : Nat) (h7 : s.getReg .x7 = BitVec.ofNat 64 (mHi e)) (ans : BitVec 256)
@@ -257,14 +245,12 @@ theorem houtMod_spec {image : Image} {base : Word}
   · simp [hu, hmdSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hmdMemNil s _ a
-/-! ### 3. `hash_merge_m` (20 insns: 18 setup + 1 `ecall` + 1 `ret`) -/
 private def hmmBlk : List (BitVec 32) := CODE_hash_merge_m.take 18
 shrincs_block hmmSym := symRun {} hmmBlk 0x1000#64 24
 private theorem hmmIndep : allPcIndep hmmBlk = true := rfl
 def hashMergeMClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12]
 private theorem hmmPres : regFilePreserved hashMergeMClob hmmSym.res.st.regs = true := rfl
 def hashBufRange : List (Nat × Nat) := [(0x1000, 0x1060)]
-/-- `hash_merge_m`, also giving the registers and the header words that the second call (`repNodeM_spec`) starts from. -/
 theorem hashMergeM_spec_buf {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 : Nat) (l r : Node)
@@ -458,8 +444,6 @@ theorem hashMergeM_spec {image : Image} {base : Word}
     · exact hmem1 a ha
     all_goals (rw [hu12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega)
   · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
-/-! ### 4. `run_chain` (45 insns): unified `htChainM` & `bgsGuardChainM` runner -/
-/-- Generic chain runner matching both `Scheme.htChainM` and `Scheme.ftsChainM`. -/
 def chainIdeal (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
     Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd

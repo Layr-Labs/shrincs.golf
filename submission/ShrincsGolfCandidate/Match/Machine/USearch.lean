@@ -1,13 +1,11 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Link the clipped signer offer and preserve its static table frame.
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.SrAll
+import ShrincsGolfCandidate.Match.Machine.RvsPack
 set_option debug.skipKernelTC true
-/-! # Lower HT search, twin checks and selected heap
-Check each saved list with merge sort and follow the selected references
-in depth-first order. A nonzero right reference distinguishes a join from
-a nonce. Slot 24 holds a one-based index on descent, then a zero-based
-nonce at a leaf. The heap index itself encodes the return path. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry.Twins
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -21,7 +19,7 @@ def code : List (BitVec 32) := [
   0x00040937#32,0x000609b7#32,0x0589bc23#32,0x0799bc23#32,0x00200413#32,
   0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x0184ec83#32,
   0x0084ea83#32,0x000a8693#32,0x00eda537#32,0x00ef25b7#32,0x00000893#32,
-  0xb94ff0ef#32,0xce0894e3#32,0x018a3303#32,0xfff30313#32,0x00131393#32,
+  0x719000ef#32,0xce0894e3#32,0x018a3303#32,0xfff30313#32,0x00131393#32,
   0x006383b3#32,0x00339393#32,0x015383b3#32,0x0003b683#32,0x0083b703#32,
   0x0103e783#32,0x0107d813#32,0x03079793#32,0x0307d793#32,0x00da3023#32,
   0x00ea3423#32,0x000a3823#32,0x006a3c23#32,0x00080e63#32,0x00141413#32,
@@ -42,10 +40,10 @@ shrincs_block bparity := symRun { noAlias := true } ((code.drop 42).take 2) 0x26
 shrincs_block bright := symRun { noAlias := true } ((code.drop 44).take 2) 0x26bc#64 2
 shrincs_block bup := symRun { noAlias := true } ((code.drop 46).take 2) 0x26c4#64 2
 shrincs_block bsuccess := symRun { noAlias := true } ((code.drop 48).take 1) 0x26cc#64 1
-structure Installed (im : Image) : Prop where
+structure Installed (im : Image) (sortPC : Word := 0x3560) : Prop where
   enter : CodeAt im twinPC [0x2980006f#32]
   body : CodeAt im 0x260c code
-  sort : CodeAt im (fallbackSort offerPre) CODE_sort
+  sort : CodeAt im sortPC CODE_sort
 section
 variable (resume batch : List (BitVec 32)) (main fail : BitVec 32)
     (rest : List (BitVec 32)) (extra : List Byte)
@@ -63,7 +61,7 @@ theorem valid (space : resume.length+batch.length = 53)
   rw [List.length_append,show code.length = 49 from rfl]; omega
 theorem linked (space : resume.length+batch.length = 53) (hb : 939+rest.length < 2^32) :
     let im := signer resume batch main fail rest extra
-    Installed im ∧ Left.Marked im ∧ (Clipped.Installed im → Linked im) ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Installed im (fallbackSort offerPre) ∧ Left.Marked im ∧ (∀ {cl : Prop}, cl → Linked im cl) ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 rest := by
   have len : (code ++ rest).length = 49+rest.length := List.length_append
   obtain ⟨h,retry,guard,pick,enter,stop,win,c⟩ :=
@@ -100,7 +98,7 @@ theorem call (hc : Installed im) (pc : s.pc = 0x2630)
     (row : s.getReg .x9 = W (stateAddr i)) (hi : i < 2048)
     (cnt : countAt s (stateAddr i) = n)
     (addr : (extractWord32 (s.getMem (W (stateAddr i+8))) 0).toNat = eb) :
-    ∃ t, Steps im s 7 7 t ∧ t.pc = fallbackSort offerPre ∧
+    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x3560 ∧
       RegsPreserved [.x1,.x10,.x11,.x13,.x17,.x21,.x25] s t ∧
       (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x1 = 0x264c ∧ t.getReg .x21 = W eb ∧
       t.getReg .x25 = W n ∧ t.getReg .x10 = 0xeda000 ∧ t.getReg .x11 = 0xef2000 ∧
@@ -381,8 +379,6 @@ theorem Written.move {x : Node} (w : Written s i j x) (a : Slot s t i) : Written
   simp only [Written,NodeAt,W,bv_ofNat_add (cell i) 8,bv_ofNat_add (cell i) 16] at *
   exact ⟨⟨(a _ le_rfl (by omega)).trans l,(a _ (by omega) (by omega)).trans r,
     (a _ (by omega) (by omega)).trans h⟩,(a _ (by omega) (by omega)).trans ix⟩
-/-- All occupied cells carry their own bounds so that a completed
-subtree can be moved across the run of its sibling. -/
 def Placed (s : MachineState) : VT → Nat → Prop
   | .low x n _, i => i < 2048 ∧ Written s i n x
   | .up x l r _, i => i < 2048 ∧ (∃ j, Written s i j x) ∧ Placed s l (2*i) ∧ Placed s r (2*i+1)
@@ -411,8 +407,6 @@ def edits (d : WalkPlan) (i : Nat) :=
 def RowExit (s : MachineState) (i j : Nat) (e : PEnt) :=
   Written s i j e.v ∧ At s i ∧ s.getReg .x15 = W e.li ∧ s.getReg .x16 = W e.ri ∧
   s.pc = (if e.ri = 0 then 0x26ac else 0x2694)
-/-- The only list read by this invocation is the slab for i. The
-sort writes no other slab and does not touch the incoming heap index. -/
 theorem row (hc : Installed im) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.width)
     (room : d.capacity i ≤ 10260) (a : Ready d orig s i j) {tip : Bool} {es : List PEnt}
     (saved : Saved orig (d.entry i) tip es) (cap : es.length ≤ d.capacity i)
@@ -515,9 +509,6 @@ def Check (im : Image) (d : WalkPlan) (orig : MachineState) (tr : Tr) (i : Nat)
     ∃ t k, k ≤ price tr ∧ Steps im s k k t ∧ Frame d i s t ∧
       (if st.twins then t.pc = stopPC else
         t.pc = 0x26ac ∧ At t i ∧ Placed t (st.pick j) i)
-/-- The same sibling traversal works immediately below a WOTS hit and
-after descending through any Merkle entry. Never walk the second child
-after the first reports a duplicate. -/
 theorem pair (hc : Installed im) {tl tr : Tr} {l r : PSt} {x y : Nat}
     (il : 1 ≤ i) (ih : i < d.width)
     (L : Check im d orig tl (2*i) l x) (R : Check im d orig tr (2*i+1) r y)
@@ -766,8 +757,6 @@ theorem finish_run (hc : Installed im) (link : Linked im) (v : J.Valid)
     omega
 def budget (J : Job) := J.work + (SFit.sortBelow false (htShape J.d.layer) + 100000)
 def writes (J : Job) := J.writes ++ ranges J.d
-/-- All exits after descriptor initialization. A hidden twin takes
-the same failure edge as offer exhaustion, with no additional HASH. -/
 theorem full_run (hc : Installed im) (link : Linked im) (v : J.Valid) (lower : J.d.layer.val < 3)
     (a : J.State s J.n SKIP_K) (pc : s.pc = restPC) (here : Here s 1)
     (initial : Packed.TreeAt J.d s (htShape J.d.layer) 1 (PSt.init (htShape J.d.layer))) :
@@ -802,17 +791,13 @@ theorem search_run (hc : Installed im) (link : Linked im) (v : J.Valid) (lower :
   unfold budget at le
   unfold ORACLE_QUERY_RISCV_CYCLES at cyc
   omega
-/-! ## Lower search entry
-The descriptor generator supplies the exact half-open range of buckets in
-x6 and x7. Only the top layer may borrow retry heap memory. The entire
-lower-layer lease would take 1,769,472 cycles to clear. -/
 def setupCode : List (BitVec 32) := [
   0x00040937#32,0x00001b37#32,0x08700b93#32,0x00100413#32,0x04090493#32,
   0x00cb3423#32,0x9fdff06f#32]
 def start (win : BitVec 32) (rest : List (BitVec 32)) :=
   win :: (clearCode ++ (setupCode ++ rest))
-structure SearchAt (im : Image) : Prop extends Installed im where
-  retry : Linked im
+structure SearchAt (im : Image) (sortPC : Word := 0x3560) (cl : Prop := Clipped.Installed im) : Prop extends Installed im sortPC where
+  retry : Linked im cl
   clear : CodeAt im 0x26d4 clearCode
   setup : CodeAt im 0x26e0 setupCode
 section
@@ -833,7 +818,7 @@ theorem image_valid (space : resume.length+batch.length = 53)
   omega
 theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
-    (Clipped.Installed im → SearchAt im) ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    (∀ {cl : Prop}, cl → SearchAt im (fallbackSort offerPre) cl) ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x26fc rest := by
   have len : (start win rest).length = 11+rest.length := by simp [start,clearCode,setupCode]; omega
@@ -939,8 +924,6 @@ theorem prepare_run (hc : SearchAt im) (v : J.Valid) (pc : s.pc = 0x26d4) (a : I
   · exact fun p hp => out p fun r hr => hp r (by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
       rcases hr with rfl|rfl <;> simp [writes,Job.writes])
-/-- Simulate fullUP from the first bucket clear through both returns.
-The residual allowance covers setup of the descriptor rows and caller. -/
 theorem clear_search (hc : SearchAt im) (v : J.Valid) (lower : J.d.layer.val < 3)
     (pc : s.pc = 0x26d4) (a : Input J s) :
     SimRun im s (fullUP J.ctx J.judge (htShape J.d.layer) J.k) (initCost J.d + budget J)
@@ -960,22 +943,27 @@ theorem clear_search (hc : SearchAt im) (v : J.Valid) (lower : J.d.layer.val < 3
   simp only [ExecCost.add]
   omega
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry.Twins
-/-! ## Ordinary lower-layer folds
-Layers zero and two share their entire chain program. Both subroutines
-preserve the link register and return to the leaf driver. -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv Survive Sr.UO Sr.UO.Retry
 namespace Survive.Link
 set_option maxRecDepth 8000
+def cashWords : List (BitVec 32) := RvsPackP.headerCodeWords ++ packCode ++ ([
+  0x0106b2b3#32, 0x405782b3#32, 0xfff28313#32, 0x00063383#32, 0x0063be33#32, 0x41c00e33#32, 0x40730333#32, 0x01c37333#32,
+  0x00431393#32, 0x00331e13#32, 0x01c383b3#32, 0x007583b3#32, 0x0003be03#32, 0x0083be83#32, 0x0103bf03#32, 0x01c53023#32,
+  0x01d53423#32, 0x01e53823#32, 0x00429393#32, 0x00329e13#32, 0x01c383b3#32, 0x007585b3#32, 0x02050513#32, 0x00860613#32,
+  0x00168693#32, 0xf8e6eee3#32, 0x00008067#32, 0x058bb483#32, 0x000082b7#32, 0x20028293#32, 0x405484b3#32, 0x0f8b3903#32,
+  0x20090913#32, 0x0000b6b7#32, 0x7e068693#32, 0x4340206f#32])
+theorem cashWords_length : cashWords.length = 303 := by
+  decide +kernel
 def lowerFolds (rest : List (BitVec 32)) :=
   Fold91.Trace.Compact.bank ++ (Fold91.Trace.Compact.leafCode 0 ++ ([0x00008067#32] ++
-    (Fold91.Trace.Compact.leafCode 1 ++ ([0x00008067#32] ++ rest))))
+    (cashWords ++ rest)))
 theorem lower_length (rest : List (BitVec 32)) :
     (lowerFolds rest).length = 579 + rest.length := by
   simp only [lowerFolds,List.length_append,Fold91.Trace.Compact.bank_len,
-    Fold91.Trace.leaf_length,List.length_cons,List.length_nil]
-  change 271 + (150 + (1 + (156 + (1 + rest.length)))) = _
+    Fold91.Trace.leaf_length,cashWords_length,List.length_cons,List.length_nil]
+  change 201 + (74 + (1 + (303 + rest.length))) = _
   omega
 def lowerImage (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (rest : List (BitVec 32)) (extra : List Byte) :=
@@ -986,6 +974,7 @@ structure LowerAt (im : Image) : Prop where
   ret : ∀ l : Fin 4, CodeAt im (Fold91.next (Fold91.Trace.Compact.core l)
     (Fold91.Trace.Compact.leafCode l)) [0x00008067#32]
   bank : CodeAt im 0x26fc Fold91.Trace.Compact.bank
+  hole : CodeAt im 0x2b4c cashWords
 variable (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (rest : List (BitVec 32)) (extra : List Byte)
 theorem lower_size (space : resume.length+batch.length = 53) :
@@ -1000,7 +989,7 @@ theorem lower_valid (space : resume.length+batch.length = 53)
   rw [lower_length]; omega
 theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.length < 2^32) :
     let im := lowerImage resume batch main fail win rest extra
-    LowerAt im ∧ (Clipped.Installed im → Twins.SearchAt im) ∧ Left.Marked im ∧ Guard.Blocks im ∧
+    LowerAt im ∧ (∀ {cl : Prop}, cl → Twins.SearchAt im (fallbackSort offerPre) cl) ∧ Left.Marked im ∧ Guard.Blocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
     CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧ CodeAt im 0x3008 rest := by
   obtain ⟨search,mark,guard,pick,enter,stop,ok,code⟩ :=
@@ -1008,13 +997,10 @@ theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.len
       (by rw [lower_length]; omega)
   unfold lowerFolds at code
   obtain ⟨bank,q⟩ := Fold91.split_code code
-  obtain ⟨even,q⟩ := Fold91.split_code q
-  obtain ⟨ret0,q⟩ := Fold91.split_code q
-  obtain ⟨odd,q⟩ := Fold91.split_code q
-  obtain ⟨ret1,tail⟩ := Fold91.split_code q
-  refine ⟨⟨?_,?_,bank⟩,search,mark,guard,pick,enter,stop,ok,tail⟩
-  · intro l; fin_cases l; exacts [even,odd,even,odd]
-  · intro l; fin_cases l; exacts [ret0,ret1,ret0,ret1]
+  obtain ⟨loop,q⟩ := Fold91.split_code q
+  obtain ⟨ret,q⟩ := Fold91.split_code q
+  obtain ⟨hole,tail⟩ := Fold91.split_code q
+  refine ⟨⟨fun _ => loop,fun _ => ret,bank,hole⟩,search,mark,guard,pick,enter,stop,ok,tail⟩
 end Survive.Link
 theorem sign_fold_code {resume batch : List (BitVec 32)} {main fail win : BitVec 32}
     {rest : List (BitVec 32)} {extra : List Byte}
@@ -1031,7 +1017,6 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-/-- Call one ordinary leaf through its return to the signer. -/
 theorem LowerAt.leaf_return {im : Image} {l : Fin 4} {tree lf src dst : Nat}
     {s : MachineState} {co : List Nat} (hc : LowerAt im) (hl : l.val < 3)
     (space : Space src dst) (hlo : lf < htN l) (pc : s.pc = foldEntry l)
@@ -1068,8 +1053,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv Survive Sr.UO Sr.UO.Retry
 namespace Survive.Link
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1500000
-/-- Saving and ordinary leaves now use the same header and end stores.
-The top layer carries a bitmap accumulator and flushes once. -/
 def savedFolds (rest : List (BitVec 32)) :=
   Fold91.Trace.flushCode ++ ([0x00008067#32] ++ rest)
 theorem saved_length (rest : List (BitVec 32)) :
@@ -1097,7 +1080,7 @@ theorem saved_valid (space : resume.length+batch.length = 53)
   rw [saved_length]; omega
 theorem saved_link (space : resume.length+batch.length = 53) (hb : 1531+rest.length < 2^32) :
     let im := savedImage resume batch main fail win rest extra
-    SavedAt im ∧ (Clipped.Installed im → Twins.SearchAt im) ∧ Left.Marked im ∧ Guard.Blocks im ∧
+    SavedAt im ∧ (∀ {cl : Prop}, cl → Twins.SearchAt im (fallbackSort offerPre) cl) ∧ Left.Marked im ∧ Guard.Blocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
     CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧ CodeAt im 0x3010 rest := by
   obtain ⟨lower,search,mark,guard,pick,enter,stop,ok,code⟩ :=
@@ -1131,8 +1114,6 @@ open Survive Survive.Link Packed
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 abbrev W := BitVec.ofNat 64
-/-- Write the parent WOTS packet and budgets, then transfer to the bucket
-clear. x12 still holds the child tree for all non-root queries. -/
 def callCode : List (BitVec 32) := [
   0x00005db7#32,0x900d8d93#32,0x00d00f93#32,0x00adb023#32,
   0x00bdb423#32,0x020db823#32,0x020dbc23#32,0x07cdb023#32,
@@ -1236,8 +1217,6 @@ open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2769.Sche
 open Survive Survive.Link Packed
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-/-- All four books are adjacent to the F descriptors, independently of
-the remaining private data before them. -/
 def books := Setup.book 0 ++ (Setup.book 1 ++ (Setup.book 2 ++ Setup.book 3))
 def offset (l : Fin 4) : Nat := match l.val with
   | 0 => 0 | 1 => 672 | 2 => 1600 | _ => 2272
@@ -1304,9 +1283,9 @@ def exhausted : List (BitVec 32) := [0x00000c13#32,0x00000c93#32]
 def bodyCode (rest : List (BitVec 32)) :=
   Setup.program ++ (callCode ++ (Fold91.Trace.TopLoop.code ++
     (topArgs ++ (Setup.topProgram ++ (walkCode ++ (exhausted ++ rest))))))
-structure At (im : Image) : Prop where
+structure At (im : Image) (sortPC : Word := 0x3560) (cl : Prop := Clipped.Installed im) : Prop where
   folds : SavedAt im
-  search : Twins.SearchAt im
+  search : Twins.SearchAt im sortPC cl
   init : CodeAt im 0x3010 Setup.program
   call : CodeAt im 0x3090 callCode
   cache : CodeAt im 0x30c0 Fold91.Trace.TopLoop.code
@@ -1336,7 +1315,7 @@ theorem valid (space : resume.length+batch.length = 53) (he : extra.length ≤ 6
   rw [length]; omega
 theorem linked (space : resume.length+batch.length = 53) (hb : 1815+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
-    (Clipped.Installed im → At im) ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    (∀ {cl : Prop}, cl → At im (fallbackSort offerPre) cl) ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x3480 rest := by
   obtain ⟨folds,search,mark,guard,pick,enter,stop,ok,code⟩ :=
@@ -1354,28 +1333,25 @@ end
 open ShrincsGolfCandidate.S2795.Machine.Specs
 theorem installed (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (front : List (BitVec 32))
-    (space : resume.length + batch.length = 53) (hlen : front.length = 4324)
-    (hslot : CodeAt (image resume batch main fail win (front ++ Mid.SignPack.core) Mid.Pack.pool)
-      Mid.SignPack.holePC Mid.SignPack.signSlot) :
-    let im := image resume batch main fail win (front ++ Mid.SignPack.core) Mid.Pack.pool
-    At im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    (space : resume.length + batch.length = 53) (hlen : front.length = 3249) :
+    let im := image resume batch main fail win (front ++ Mid.Pack.core) Mid.Pack.pool
+    At im (fallbackSort offerPre) True ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
-    CodeAt im 0x3480 front ∧ CodeAt im 0x7810 Mid.SignPack.core ∧
-    im.byteSize = 192440 ∧ im.Valid ⟨2753⟩ layout69 := by
-  let rest := front ++ Mid.SignPack.core
-  have n : rest.length = 4382 := by
+    CodeAt im 0x3480 front ∧ CodeAt im 0x6744 Mid.Pack.core ∧
+    im.byteSize = 187908 ∧ im.Valid ⟨2753⟩ layout69 := by
+  let rest := front ++ Mid.Pack.core
+  have n : rest.length = 3249 := by
     unfold rest
-    rw [List.length_append,hlen,Mid.SignPack.core_len]
+    rw [List.length_append,hlen,Mid.Pack.core_len.1]
   obtain ⟨l,m,g,p,e,s,w,t⟩ := linked resume batch main fail win rest Mid.Pack.pool space
     (by rw [n];decide)
   unfold rest at t
   obtain ⟨a,c⟩ := Fold91.split_code t
   rw [Fold91.next,hlen] at c
-  obtain ⟨_,_,hg,he⟩ := Mid.SignPack.signSlot_slices hslot
-  have site := l ⟨hg,c,he⟩
+  have site := l trivial
   let more := Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
     Twins.start win (lowerFolds (savedFolds (bodyCode rest))))))
-  have len : more.length = 5472 := by
+  have len : more.length = 4339 := by
     have ns (a : List (BitVec 32)) : (Twins.start win a).length = 11+a.length := by
       simp [Twins.start,clearCode,Twins.setupCode];omega
     unfold more
@@ -1391,8 +1367,6 @@ theorem installed (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
   · exact Retry.valid resume batch main 0x51c0006f fail 0x2980006f more
       (Mid.Pack.pool ++ books) space (by rw [dl]; decide) (by rw [dl]) (by rw [len,dl]; decide)
 def writes (J : Job) := (UB,UB+128) :: Twins.writes J
-/-- The selected message can be queried again from the two fixed
-header words and the chosen heap, even after sorting for twins. -/
 theorem keep_offer {s t : MachineState} {J : Job} (v : J.Valid)
     (a : OfferFix J.U s) (fr : MemEqOutside (Twins.writes J) s t) :
     OfferFix J.U t := by
@@ -1513,8 +1487,6 @@ private theorem fuel_bound {w x y z u p : Nat} (a : w + 130*x + y + 2000000 ≤ 
 theorem fuel {J : Job} (v : J.Valid) (hl : J.d.layer.val < 3) :
     8+Setup.cost J.d.layer.val+12 + (Twins.initCost J.d + Twins.budget J) ≤ price J.d.layer := by
   exact fuel_bound (v.room hl) (Twins.init_cost v.plan hl) (Setup.cost_bound J.d.layer.isLt)
-/-- Lower-layer search from the caller registers, with no row table,
-initial bucket contents, or pre-existing WOTS packet required. -/
 theorem msU_run_fixed {im : Image} {s : MachineState} {l : Fin 4} {tree tr lf cr F : Nat}
     {ends : List (List Node)} (hc : At im) (pc : s.pc = 0x3010)
     (hl : l.val < 3) (le : lf < htN (l.val+1)) (carry : cr < htCarryT (l.val+1))
@@ -1578,18 +1550,16 @@ theorem keep_book {s t : MachineState} (h : DataAt (Setup.book 3) (addr 3) s)
     addr 3 + 8*i < r.1 ∨ r.2 ≤ addr 3 + 8*i
   have ha : addr 3 = 0xff3250 := rfl
   simp [ha]; omega
-/-- Execute all saved leaves, commit the high bitmap and supply the
-descriptor pointer and tree number for the packed search. -/
 theorem cache_run {im : Image} {s : MachineState} {co : List Nat} (hc : At im) (pc : s.pc = 0x30c0)
     (start : Fold91.Trace.TopLoop.Starts co s) (ro : Survive.RodataAt s)
     (read : DataAt (Setup.book 3) (addr 3) s) :
-    SimRun im s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) (10803233+3) fun t ys k =>
+    SimRun im s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) (11434417+3) fun t ys k =>
       t.pc = 0x318c ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x3 = W (addr 3) ∧
       t.getReg .x12 = 0 ∧ DataAt (Setup.book 3) (addr 3) t ∧
       MemEqOutside (Fold91.Trace.TopLoop.rows 0) s t ∧ StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧
       Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (SFit.cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨10803236,61054052,380688,380688⟩ := by
+      k = ⟨11434420,61735912,380688,380688⟩ := by
   refine (Fold91.Trace.TopLoop.run hc.sites hc.cache pc start (Fold91.loaded ro 3)).then_steps_var ?_
   rintro u ys k ⟨pu,sp,m,e,c,pad,rfl⟩ _
   obtain ⟨t,run,pt,a,b,stack,mem⟩ := top_args hc pu
@@ -1616,10 +1586,9 @@ open Survive Survive.Link Packed
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 open OracleComp ShrincsGolfCandidate.S2795.Machine.Specs
-/-- After either walk exit, jump over the caller's return slot. -/
 def route (stop : BitVec 32) (rest : List (BitVec 32)) := 0x0080006f#32 :: stop :: rest
-theorem routed {im : Image} {stop : BitVec 32} {rest : List (BitVec 32)}
-    (hc : At im) (tail : CodeAt im 0x3480 (route stop rest)) :
+theorem routed {im : Image} {sortPC : Word} {cl : Prop} {stop : BitVec 32} {rest : List (BitVec 32)}
+    (hc : At im sortPC cl) (tail : CodeAt im 0x3480 (route stop rest)) :
     TopE.Route im 0x3238 0x3488 ∧ CodeAt im 0x3484 [stop] ∧ CodeAt im 0x3488 rest := by
   change CodeAt im 0x3480 ([0x0080006f#32] ++ ([stop] ++ rest)) at tail
   obtain ⟨j,h⟩ := Fold91.split_code tail
@@ -1635,10 +1604,10 @@ def Scatter (im : Image) (s : MachineState) (seed : BitVec 128) (steps : Nat) :=
   SimRun im s (coefsM seed 3 0) steps fun a co c =>
     a.pc = 0x30c0 ∧ a.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (SFit.treeFrame 3 false) s a ∧
     Fold91.Trace.TopLoop.Starts co a ∧ Survive.RodataAt a ∧ DataAt (Setup.book 3) (addr 3) a ∧
-    c.cycles + 61054052 ≤ SFit.fresh 3 ∧ c.blocks ≤ 166
+    c.cycles + 61735912 ≤ SFit.fresh 3 ∧ c.blocks ≤ 166
 theorem leaves_run {im : Image} {s : MachineState} {seed : BitVec 128} {steps : Nat}
     (hc : At im) (pre : Scatter im s seed steps) :
-    SimRun im s (Sparse.leavesM seed) (steps+(10803233+3)) fun t ys k =>
+    SimRun im s (Sparse.leavesM seed) (steps+(11434417+3)) fun t ys k =>
       t.pc = 0x318c ∧ t.getReg .x3 = W (addr 3) ∧ t.getReg .x12 = 0 ∧
       DataAt (Setup.book 3) (addr 3) t ∧ StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧
       Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
@@ -1657,7 +1626,7 @@ theorem tree_run {im : Image} {s : MachineState} {seed : BitVec 128} {steps : Na
     {stop : BitVec 32} {rest : List (BitVec 32)}
     (hc : At im) (tail : CodeAt im 0x3480 (route stop rest))
     (pre : Scatter im s seed steps) (driver : Driver im (s.getReg .x2)) :
-    SimRun im s (Sparse.treeM searchP seed) (steps+(10803233+3)+SFit.lists 3) fun t z c =>
+    SimRun im s (Sparse.treeM searchP seed) (steps+(11434417+3)+SFit.lists 3) fun t z c =>
       TopE.Picked 0x3484 (s.getReg .x2) t z.1.top ∧
       (∀ p, z.1.top = some p → FitPair (htShape 3) p) ∧ Fold91.Trace.TopLoop.CacheAt t z.2 ∧
       MemEqOutside (SFit.treeFrame 3 false ++ searchFrame) s t ∧

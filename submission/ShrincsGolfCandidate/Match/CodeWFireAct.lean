@@ -1,10 +1,10 @@
+-- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
 import ShrincsGolfCandidate.Match.PairedView
 import Mathlib.Data.Nat.Bitwise
 import Mathlib.Tactic.IntervalCases
 set_option debug.skipKernelTC true
-/-! # Firewall: shifting leaf choices by XOR (`CodeWFireAct.lean`, copy of `S2795/FireAct.lean`)
-Owners are strings of leaf bits, so they are linear over XOR. `act s c` shifts the owner and leaf bits of `c` by those of `s` and
-keeps the words of `c`. `mk R e` shifts the owner of round `R` by `e` and touches no owner before round `R - 2` or after `R + 2`. -/
+-- 2026-12-18, Kasimir. Keep leaves, 15 ranks and 6 order bits separate
+-- from Sikloon-btc PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.PairedVerify (midRank edgeRank weight pickMid books)
 set_option maxRecDepth 8192
@@ -79,7 +79,6 @@ theorem roundL_mid {r : Nat} (h : 2 ≤ r) (h' : r < 14) : roundL r = 3 := by un
 def fx {n : Nat} (a b : Fin (2 ^ n)) : Fin (2 ^ n) := ⟨a.val ^^^ b.val, Nat.xor_lt_two_pow a.2 b.2⟩
 theorem fx_val {n : Nat} (a b : Fin (2 ^ n)) : (fx a b).val = a.val ^^^ b.val := rfl
 theorem fx_fx {n : Nat} (a b : Fin (2 ^ n)) : fx a (fx a b) = b := Fin.ext (by simp [fx_val])
-/-- Shift owner and leaf bits of `c` by those of `s`. -/
 def act (s c : Selection) : Selection where
   u := fx (n := 6) s.u c.u
   first := (fx (n := 4) s.first.1 c.first.1,c.first.2)
@@ -134,8 +133,6 @@ theorem owner_lt (U : Nat) (c : Selection) {r : Nat} (h : 0 < r) : View.owner U 
   | succ r => unfold View.owner CodeW.owner; split_ifs
               · exact Nat.mod_lt _ (by decide)
               · decide
-/-! ### Shifts of one owner -/
-/-- Shift the owner of round `R` by `e`: its own bits are the leaves of the last rounds before `R` (and `u` for `R ≤ 2`). -/
 def mk (R e : Nat) : Selection := fresh
   (Fin.ofNat 64 (if R = 1 then e / 16 else if R = 2 then e / 256 else 0))
   (fun r => Fin.ofNat _ (if r.val + 1 = R then e % 2 ^ roundL r else if r.val + 2 = R then e / 2 ^ roundL (r + 1)
@@ -147,12 +144,10 @@ theorem mk_leaf (R e r : Nat) (hr : r < 15) : (mk R e).leaf r = (if r + 1 = R th
 theorem owner_next (U : Nat) (c : Selection) {r : Nat} (h : r < 15) (L : Nat) (hL : roundL r = L) :
     View.owner U c (r + 1) = (View.owner U c r * 2 ^ L + c.leaf r) % 512 ∧ c.leaf r < 2 ^ L := by
   subst hL; exact ⟨owner_succ U c h, leaf_lt c r⟩
-/-- Owners of `c` in consecutive rounds, for arithmetic. -/
 theorem step3 (U : Nat) (c : Selection) {r : Nat} (h : 2 ≤ r) (h' : r < 14) :
     View.owner U c (r + 1) = (View.owner U c r * 8 + c.leaf r) % 512 ∧ c.leaf r < 8 := owner_next U c (by omega) 3 (roundL_mid h h')
 theorem step4 (U : Nat) (c : Selection) {r : Nat} (h : r < 2) :
     View.owner U c (r + 1) = (View.owner U c r * 16 + c.leaf r) % 512 ∧ c.leaf r < 16 := owner_next U c (by omega) 4 (roundL_lo h)
-/-- The same, digit by digit. -/
 theorem dig3 (U : Nat) (c : Selection) {r : Nat} (h : 2 ≤ r) (h' : r < 14) :
     View.owner U c (r + 1) / 8 = View.owner U c r % 64 ∧ View.owner U c (r + 1) % 8 = c.leaf r ∧ c.leaf r < 8 := by
   have := step3 U c h h'; omega
@@ -166,7 +161,6 @@ theorem mk_early {U : Nat} (R e : Nat) : ∀ r, r + 3 ≤ R → R ≤ 14 → Vie
   | r + 1, h, h' => by
     rw [owner_succ _ _ (by omega), mk_early R e r (by omega) h', mk_leaf _ _ _ (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
     simp [child]
-/-- Effect of `mk R e` on all owners, for `5 ≤ R`. -/
 theorem mk_hi {U R e : Nat} (he : e < 512) (h : 4 ≤ R) (h' : R ≤ 14) :
     (∀ r, r + 3 ≤ R → View.owner U (mk R e) r = 0) ∧ View.owner U (mk R e) (R - 2) = e / 64 ∧ View.owner U (mk R e) (R - 1) = e / 8 ∧ View.owner U (mk R e) R = e := by
   obtain ⟨k, rfl⟩ : ∃ k, R = k + 3 := ⟨R - 3, by omega⟩
@@ -191,7 +185,6 @@ theorem mk_hi {U R e : Nat} (he : e < 512) (h : 4 ≤ R) (h' : R ≤ 14) :
   refine ⟨fun r hr => mk_early _ _ r hr h', e1, ?_, ?_⟩
   · show View.owner U (mk (k + 3) e) (k + 2) = _; rw [s1]; omega
   · rw [s2]; omega
-/-- After round `R` the shift moves out of the owner in three rounds. -/
 theorem mk_late {U R e : Nat} (h : 2 ≤ R) (h0 : View.owner U (mk R e) R = e) :
     (R + 1 ≤ 14 → View.owner U (mk R e) (R + 1) = e % 64 * 8) ∧ (R + 2 ≤ 14 → View.owner U (mk R e) (R + 2) = e % 8 * 64) ∧
     ∀ j, R + 3 + j ≤ 14 → View.owner U (mk R e) (R + 3 + j) = 0 := by
@@ -229,7 +222,6 @@ theorem mk_two {U e : Nat} (he : e < 512) (hU : 2 ≤ U) : View.owner U (mk 2 e)
   simp only [Nat.zero_add, Nat.reduceAdd] at s0 s1
   rw [h0, l0] at s0; rw [s0, l1] at s1
   exact ⟨h0, by omega, by omega⟩
-/-- `R = 1`: `e / 16` shifts `u`, `e % 16` the first leaf. -/
 theorem mk_one {U e : Nat} (he : e < 1024) (hU : e / 16 < U) : View.owner U (mk 1 e) 0 = e / 16 ∧ View.owner U (mk 1 e) 1 = e % 512 ∧
     View.owner U (mk 1 e) 2 = e % 32 * 16 ∧ View.owner U (mk 1 e) 3 = e % 4 * 128 ∧ ∀ j, 4 + j ≤ 14 → View.owner U (mk 1 e) (4 + j) = 0 := by
   have h0 : View.owner U (mk 1 e) 0 = e / 16 := by
@@ -282,9 +274,6 @@ theorem known_act (s : Selection) {S : Set Selection} {r o : Nat} (hr : r ≤ 14
 theorem last_act (s : Selection) {S : Set Selection} (h : View.coveredLast (2 ^ j) S t) : View.coveredLast (2 ^ j) (act s '' S) (act s t) := fun d hd => by
   obtain ⟨c, hc, h1, h2⟩ := h d hd
   exact ⟨act s c, ⟨c, hc, rfl⟩, by rw [owner_act _ _ _ (by omega), owner_act _ _ _ (by omega), h1], by rw [meets_act, sent_act]; exact h2⟩
-/-! XOR changes the round-one owner. Fix the original target's book before
-moving to the zero path. A visitor can supply a digit only at a matching
-owner, so both sides of each comparison use that same book. -/
 namespace Fixed
 variable {U ow : Nat}
 def digit (U ow : Nat) (c : Selection) (r d : Nat) :=

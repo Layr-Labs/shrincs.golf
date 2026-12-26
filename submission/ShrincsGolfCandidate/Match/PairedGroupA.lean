@@ -1,5 +1,7 @@
+-- 2026-12-18, Kasimir. Group upper route charges by load.
 import ShrincsGolfCandidate.Match.WinClose
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack
@@ -36,8 +38,6 @@ theorem cap {q : ℕ} {u : Rows} (h : steps q 1 6 = saved q u)
     pow_add,mul_div_mul_right _ _ (by positivity)]
 end
 open Lean Elab Command in
-/-- Each kernel check sees one transition from a fixed input table.
-The saved equality at each depth is used symbolically in the next proof. -/
 elab "highPaired " result:ident q:num k:num : command => do
   generate q.getNat k.getNat
   let v (i : Nat) := mkIdent (Name.mkSimple s!"v{i}")
@@ -63,6 +63,7 @@ namespace Q29
 highPaired cert 29 1
 end Q29
 end Pair54.Row.Live.High.Cache.Paired.Direct
+-- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack
@@ -74,6 +75,7 @@ namespace Q30
 highPaired cert 30 1
 end Q30
 end Pair54.Row.Live.High.Cache.Paired.Direct
+-- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack
@@ -85,6 +87,7 @@ namespace Q31
 highPaired cert 31 1
 end Q31
 end Pair54.Row.Live.High.Cache.Paired.Direct
+-- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack

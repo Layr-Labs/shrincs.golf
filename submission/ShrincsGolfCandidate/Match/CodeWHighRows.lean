@@ -1,15 +1,12 @@
+-- Modified 2026-12-18 by Kasimir. Removed unused legacy marginal checks.
 import ShrincsGolfCandidate.Match.CodeWHighLocal
 set_option debug.skipKernelTC true
-/-! Cache the rounded owner and visitor weights once per book and power.
-The generator proposes numerals only. Each book is checked field by field
-against Local.rate, including the zero-owner column. -/
 namespace Pair54.Row.Live.High.Cache
 open ShrincsGolfCandidate.CodeW Flow
 set_option Elab.async false
 set_option maxHeartbeats 30000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-/-- Sum powers of the linear forms on a single face. -/
 def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
   let mut out := Array.replicate (n+1) (0 : Int)
   for (c,x) in xs do
@@ -32,8 +29,6 @@ def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
             if i+j = 0 then none else
             some (c * (-1)^(i+j+1) * choose b i * choose (h-b) j, x-i*Y-j)
   return terms
-/-- A face specifies the depths with strict cutoffs. The last axis
-has length one in the three-coordinate middle law. -/
 def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run do
   let f := CDF.read T
   let A := T.length - 1

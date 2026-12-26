@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 import ShrincsGolfCandidate.S54.Key
 import ShrincsGolfCandidate.S54.Projection
 set_option debug.skipKernelTC true

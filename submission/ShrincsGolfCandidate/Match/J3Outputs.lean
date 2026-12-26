@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.PairedGrid
 import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SmHistory
@@ -7,12 +8,9 @@ set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.J3
 open ShrincsGolf S2769 S2769.Red
 variable (w : Plant) (raw : CtrTab)
-/-- An auditable family of terminal events on the recorded checks. A flag is evaluated exactly
-when the new check is consed; signs, digest calls and repeated queries preserve the list. -/
 noncomputable def checkFlag (B : List Check → Prop) (st : DetSt) (q : Query) (y : BitVec 256) : Bool := by
   classical exact decide (¬ B st.checks ∧ B ((st.sd, st.sw (wordsOf w.vals w.sr raw), q, y) :: st.checks))
 end ShrincsGolfCandidate.J3
-/-! The three root domains on the detached player's concrete check list. -/
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Scheme S2769.Red S2769.SaltCore
@@ -30,7 +28,6 @@ theorem pk_record_checks (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query)
   rw [hmsg]
   dsimp only
   rw [if_neg (checkMemo_none hmemo)]
-/-- Projecting away checks from other domains leaves the full root history intact. -/
 theorem chainStateOf_filter (keep : Check → Bool)
     (hk : ∀ ch k, rootStage ch.2.2.1 = some k → keep ch = true) (xs : List Check) :
     chainStateOf (xs.filter keep) = chainStateOf xs := by
@@ -54,7 +51,6 @@ theorem rootWeight_step_record (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     k (root_fresh hs (checkMemo_none hmemo)) PkChain.zero_le_gCap sv hsv
   simpa only [pk_record_checks w raw st q hmsg hmemo, checkFlag, RootHit, rootWeight,
     chainStateOf, hs, PkChain.pkFlag, decide_eq_true_eq] using H
-/-- All other factors may be carried unchanged through a root query. -/
 theorem rootProduct_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
@@ -76,7 +72,6 @@ theorem rootProduct_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
   simp only [pk_record_checks w raw st q hmsg hmemo] at he
   simpa only [pk_record_checks w raw st q hmsg hmemo, checkFlag, RootHit, rootWeight,
     chainStateOf, hs, fun y => (he y).1, fun y => (he y).2, decide_eq_true_eq] using H
-/-- The root branch of the J8 combined step preserves all ordinary output checks. -/
 theorem outputPkWeight_step_root (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
@@ -92,8 +87,6 @@ theorem outputPkWeight_step_root (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
   intro y
   rw [pk_record_checks w raw st q hmsg hmemo]
   exact rootStage_stable w raw _ _ _ hs y
-/-- Lift the non-root transition to the recorded product. The non-root proof
-only needs to handle calls outside the three root domains. -/
 theorem outputPkWeight_step_record (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
@@ -164,8 +157,6 @@ theorem struck_split (w : Plant) (raw : CtrTab) (st : DetSt) :
     Struck w raw st ↔ outputChecks w raw st.checks ∨ ∃ ch ∈ st.checks, Guess w ch := by
   simp only [Struck,outputChecks,bad_split]
   grind
-/-! Fresh outputs. Once the honest answers and selected nodes have been
-fixed, there is at most one output target at each physical address. -/
 namespace Mass
 open Bgs4.Security.WaveD.Kernel
 open Bgs4.Security.WaveD
@@ -187,7 +178,6 @@ theorem mass_step1 (g : Node) : Pr[fun x : BitVec 256 => step1NodeOf x = g | ($�
 theorem mass_chain (g : Node) : Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
   apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (red_toNat HI_A 121 (by decide) (by decide) x)
-/-- Lift the exact conditional grid inequality to the probability scale. -/
 private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
     fr a b ≤ nC := by
   rw [nC, fr_add (by decide) (by decide)]
@@ -196,14 +186,12 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
       ((CHAIN_RADIX * 2 ^ 185 : Nat) : ℚ) := by decide +kernel
   rw [he, div_le_div_iff₀ (Nat.cast_pos.mpr hb) (Nat.cast_pos.mpr (by decide))] at h
   exact_mod_cast h
-/-- A fresh physical answer is reduced modulo M in a shared group. -/
 theorem mergeNodeOf_mass (x : Node) :
     Pr[fun y : BitVec 256 => mergeNodeOf y = x | $ᵗ BitVec 256] ≤ nC := by
   refine (S2795.Red.probEvent_uniform_toNat_le 256 (fun a => SmGrid.X a = x.toNat) _
     (fun y hy => by rw [← hy, mergeNodeOf_toNat]; rfl)).trans ?_
   apply grid_bound (by decide)
   exact (SmGrid.fresh_mass (SmGrid.modM_mass x.toNat)).trans (by decide +kernel)
-/-- A given Merkle node. -/
 theorem mass_mM (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ BitVec 256)] ≤ mM := by
   rw [mM_eq]
   refine (probEvent_uniform_toNat_le 256 (fun n => (n % 2 ^ 128) % 2 ^ 120 = g.toNat % 2 ^ 120 ∧ (n / 2 ^ 128 % 2 ^ 64) % HI_A = g.toNat / 2 ^ 120) _ ?_).trans ?_
@@ -222,6 +210,7 @@ theorem mass_mM (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ
       rw [h]; exact Nat.mul_le_mul_right _ (card_fiber_mod_le (2 ^ 64) HI_A _)
     refine (hc.trans_le (Nat.mul_le_mul h1 h2)).trans (le_of_eq ?_)
     ring
+-- Adapted from BudCode.target_iff and card_target.
 theorem paired_target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeU l t u = some v ↔
     hWotsX u < K_HIT_144 * htCarryT l * N_HTX l ∧ hWotsX u / N_HTX l % htCarryT l = t ∧ PairedVerify.unrankWots l (hWotsX u % N_HTX l) = v := by
   rw [Bind2.decodeU_eq]; unfold PairedVerify.decodeHWots
@@ -229,7 +218,6 @@ theorem paired_target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeU 
   split_ifs with h
   · dsimp only; split_ifs with h' <;> simp [h, h']
   · simp [h]
-/-- Answers that decode, for the signer's carry, to a word with property `p`. -/
 theorem paired_card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : List Nat → Prop) [DecidablePred p]
     [DecidablePred fun u : BitVec 256 => ∃ v, decodeU l t u = some v ∧ p v] :
     (Finset.univ.filter fun u : BitVec 256 => ∃ v, decodeU l t u = some v ∧ p v).card =
@@ -240,7 +228,6 @@ theorem paired_card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : L
   constructor
   · rintro ⟨v, ⟨h1, h2, rfl⟩, h3⟩; exact ⟨h1, h2, h3⟩
   · rintro ⟨h1, h2, h3⟩; exact ⟨_, ⟨h1, h2, rfl⟩, h3⟩
-/-- A given word for a given carry. -/
 theorem mass_mW {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) : Pr[fun y : BitVec 256 => decodeU l c y = some ds | ($ᵗ BitVec 256)] ≤ mW := by
   classical
   by_cases hc : c < htCarryT l

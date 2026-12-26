@@ -12,6 +12,7 @@ import ShrincsGolfCandidate.Match.PairedSweep19
 import ShrincsGolfCandidate.Match.PairedSweep20
 import ShrincsGolfCandidate.Match.PairedHighRefunds
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Discharge validity once for all final-step prices.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open ShrincsGolfCandidate.CodeW

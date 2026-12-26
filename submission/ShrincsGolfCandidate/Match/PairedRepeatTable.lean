@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.PairedEntryTheory
 import ShrincsGolfCandidate.Match.PairedEntryProofs
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Extend the moment table outside the ordinary eight by eight section.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -40,6 +41,7 @@ theorem outer_eq (J : Finset ℕ) (i j : ℕ) :
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Read the exact second ticket moment at any active shape.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -79,6 +81,7 @@ theorem expected_eq (X : Shape) : expected X = num 16 false 2 0 ∅ X := by
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Certify the larger moment rows against the rank formula.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -111,6 +114,7 @@ theorem read_ok {n T : ℕ} (H : fits n T = true) {X : Shape} (h : size X=n)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Cap each direct moment by the maximum ticket and apply the checked table.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -143,6 +147,7 @@ theorem slot_ok {T : ℕ} (H : fits (population a 0) T = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Check all nine layers of the eight-ticket moment table.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -174,6 +179,7 @@ theorem table8_ok : fits 8 table8 = true := by
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Pack each repeated-root mass by three decimal digits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -230,6 +236,7 @@ theorem weighted_eq (r : Bool) (y : Spot) (w : Shape → Shape → ℕ) (u : ℕ
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Read the repeated-root occupancy coefficients in 152-bit fields.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -285,6 +292,7 @@ theorem read_axes (r : Bool) (y : Spot) (x h : ℕ) (e : x+h ≤ 9)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Accumulate the 152-bit field sums without carrying.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -334,6 +342,7 @@ theorem bundle_fields (T : ℕ) (r : Bool) (x h : ℕ) (e : x+h ≤ 9)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Compute a complete first-level zone in a single census.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -365,6 +374,7 @@ theorem aggregated_eq (T : ℕ) (l : Bool) (n u : ℕ) :
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Validate a sparse list of all reachable occupancy coefficients.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -397,6 +407,7 @@ theorem row_ok {T n : ℕ} {L : Rows} {l : Bool} (H : valid T L l n = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Check the two sparse lists for eight repeated tickets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -416,6 +427,7 @@ theorem near8_ok : valid table8 near8 true 8 = true := by decide +kernel
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Express each occupancy cell as an exact mean.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -460,6 +472,7 @@ theorem field_mean (r : Bool) (y : Spot) (a : Marks q)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Bound the repeated-root ticket mean in one occupancy cell.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -495,6 +508,7 @@ theorem bill_le {T : ℕ} (ht : fits (population a 0) T = true)
 end Repeat
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
+-- 2026-12-19, Kasimir. Apply Cauchy to a pair with a shared first root.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

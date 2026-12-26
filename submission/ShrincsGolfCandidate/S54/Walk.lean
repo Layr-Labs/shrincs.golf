@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.J4Early

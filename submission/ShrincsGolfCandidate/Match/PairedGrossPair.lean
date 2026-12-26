@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossBoardPerm
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Draw one leaf per active visitor.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -46,6 +47,7 @@ theorem leaf_paint (h : relation d a b) (hd : d ≤ 1) (rear : Bool)
   rw [leaf_board h hd,paint_eq]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Canonical multiplicities of the three active classes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -111,6 +113,7 @@ theorem colors_perm (h : relation d a b) (hd : d ≤ 1) :
   rw [tally_count,tally_count,color_total h hd,lineup,tally_add,tally_add,tally_rep,tally_rep,tally_rep]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Normalize each joint price by the incoming order weight.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -167,6 +170,7 @@ theorem table_eq (h : relation d a b) (hd : d ≤ 1) (rear : Bool)
   exact paint_perm hc _ fun e => boardPrice_perm e _ _ _ _ _ _ _
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. The price table needs only the current multiplicities.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -205,6 +209,7 @@ theorem active_table (h : relation d a b) (hd : d ≤ 1) (rear : Bool)
   table_eq h hd rear s t o y g (line_perm h hd)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Different target leaves keep the two
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -241,6 +246,7 @@ theorem Forecast.different (W V : Forecast q rear) (ok : Coverage W V F)
     (V.far_nn_mean _ _ _ _ _) (mul_nonneg (W.base_nn _ _) (pow_nonneg W.nonneg _))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Equal target leaves bring two distant
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -283,6 +289,7 @@ theorem Forecast.same_bin (W V : Forecast q rear) (ok : Coverage W V F)
   exact umean_mono (W.same_point V ok hr o h v w)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. The diagonal part of the paired middle
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Pair54.Row.Live.High.Cache.Paired
@@ -346,6 +353,7 @@ theorem walk_full_le (U : ℕ) (s t : Bool) (R : Fin n → ℕ)
   exact add_le_add le_rfl (moments_le (.inr rfl) n R hR a)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Cauchy bounds for suffixes with
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -390,6 +398,7 @@ theorem walk_cs (U : ℕ) (s t : Bool) (R : Fin n → ℕ) (a b : Marks q) :
   exact avg_cs _ _
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Cauchy only on the remaining outside
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -450,6 +459,7 @@ theorem Forecast.same_leaf (W V : Forecast q rear) (ok : Coverage W V F)
     W.tandem_le V ok h (take_fits rear a v 0) (take_fits rear b w 0) hi hj
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Only one active group occurs in each
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -497,6 +507,7 @@ theorem Forecast.separated (W V : Forecast q rear) (ok : Coverage W V F) (hr : 2
   (W.pair V ok hr s t o h).trans (inner_le hu hw ha hb)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. Bound the three squared scalar rates
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Pair54.Row.Live (Pop population)
@@ -557,6 +568,7 @@ theorem Forecast.separated_cash (W V : Forecast q rear) (ok : Coverage W V F) (h
     ((V.price_bound t o b).trans hw.2)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-18, Kasimir. One distant-owner bound for the whole
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Pair54.Row.Live (Pop population)

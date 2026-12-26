@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
 import ShrincsGolfCandidate.Match.CodeWFireAct
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.CardEmbedding

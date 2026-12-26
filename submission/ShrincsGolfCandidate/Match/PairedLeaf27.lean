@@ -2,6 +2,8 @@ import ShrincsGolfCandidate.Match.PairedEntryRates
 import ShrincsGolfCandidate.Match.PairedEntry27
 import ShrincsGolfCandidate.Match.PairedEntryPrice
 set_option debug.skipKernelTC true
+-- based on entry 451bbe68 (PR 1071).
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 27.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Invoice.Fast Plan
 set_option Elab.async false
@@ -11,6 +13,7 @@ set_option exponentiation.threshold 4096
 leafBook step276 leaf27 27
 theorem verified27 : Verified 27 step276 leaf27 :=
   Plan.leaf_verified (leafCuts%[4,6,7,8,9,10,11,12,13,18,23])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 27.
 initialBook leaf27 first27 27
 private noncomputable def columnFee (q : ℕ) (M S : Sheet) (z n : ℕ) :=
   Nat.beq (Plan.read S z n) (Plan.replay q M z n)
@@ -32,9 +35,11 @@ theorem splitWide27 {q : ℕ} {M S : Sheet}
   rfl
 theorem signed27 : Signed 27 leaf27 first27 :=
   splitWide27 (leafCuts%[]) (leafCuts%[]) (leafCuts%[]) (leafCuts%[14,21])
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 27.
 rateBook leaf27 single27 rates27 27
 theorem checked27 : Board.Valid 27 leaf27 rates27 Computed.batch27 :=
   leafCuts%[14]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 27.
 momentBook rates27 diag27 27
 private theorem pairedAll {k : ℕ} {f g : ℕ → Bool}
     (a : Fixed.all k f = true) (b : Fixed.all k g = true) :

@@ -1,11 +1,9 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.RedPkI
 import ShrincsGolfCandidate.Match.J3Outputs
 import ShrincsGolfCandidate.S2795.Closing
 set_option debug.skipKernelTC true
-/-! Redraw an unpublished hypertree together with its folded leaf outputs.
-The signed offers and the visible records at *every* earlier history are
-unchanged. A draw in the same success class stays in the same view. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -126,7 +124,6 @@ theorem records (hu : ¬ Pub sd sw T) : publicReads sd sw W = publicReads sd sw 
     have he : a.hidden sd W = a.hidden sd w := by
       rw [GuardRead.hidden,GuardRead.hidden,fts_guard w x l tr _ _ _ _ _ a.d.isLt]
     exact if_congr (Iff.of_eq he) rfl (remote_read w x (by simp) _)
-/-- The only constraint on the new bank is the success bit of the search. -/
 theorem seen (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
     (hf : (T).up.isSome → (pairA (W).vals ((W).sr T) T).isSome = (pairA w.vals (w.sr T) T).isSome) :
     Seen sd sw w W := by
@@ -173,8 +170,6 @@ theorem seen (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
 open S2795.BudF (pr pr_equiv pr_prod pr_mono pr_false sum_div_card_le)
 open S2795.Red (Gen.prob_unif)
 attribute [local instance 10] Classical.propDecidable
-/-- Swap only inside the view. Spare coordinates make the map reversible
-even when the old draw and the new one use different physical keys. -/
 noncomputable def withinView (S : Plant → Prop) (t : STree)
     (z : {a // S a} × Draw) : {a // S a} × Draw :=
   let b := exchange t (z.1.val,z.2)
@@ -187,8 +182,6 @@ theorem withinView_twice (S : Plant → Prop) (t : STree) (z : {a // S a} × Dra
   · simp only [withinView,dif_neg hs]
 variable [Fintype Site]
 set_option maxHeartbeats 500000 in
-/-- Divide a uniform-bank bound by the minimum mass of a redraw
-compatible with the observed success bit. -/
 theorem cond_le {w0 : Plant} (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
     (E : Plant → Prop) (m d : ℝ≥0∞) (dz : d ≠ 0) (dt : d ≠ ⊤)
     (lower : ∀ a, Seen sd sw w0 a → 1 / d ≤ pr (fun x : Draw => (T).up.isSome →
@@ -227,8 +220,6 @@ theorem cond_le {w0 : Plant} (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
     exact sum_div_card_le (fun a : A => pr fun b : Draw => F (a,b)) m fun a => upper a.val a.property
 end HT
 end ShrincsGolfCandidate.S2769.Red.PkF
-/-! The success bit of a hidden search costs at most two on success,
-and at most 2^60 on failure. Count first reads even on repeated offers. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.HT
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -244,7 +235,6 @@ theorem all_prob (n : Nat) (P : BitVec 256 → Prop) :
   rw [pr,pr,← Fintype.card_subtype,← Fintype.card_subtype,Fintype.card_congr e,
     Fintype.card_fun,Fintype.card_fun,Fintype.card_fin,Nat.cast_pow,Nat.cast_pow,
     div_eq_mul_inv,div_eq_mul_inv,mul_pow,ENNReal.inv_pow]
-/-- Group the first reads in blocks. No large rational power is expanded. -/
 theorem miss_lower {l : Nat} (hl : l < 4) :
     1 / 2^60 ≤ qE (1 - CapU.hit l) ^ 1500000 := by
   have hh : CapU.hit l ≤ 1 / 45000 :=
@@ -393,8 +383,6 @@ open S2795.Scheme (evalWithAnswerFn_hQuery)
 open S2795.BudF (pr pr_mono pr_prod)
 open scoped ENNReal
 attribute [local instance 10] Classical.propDecidable
-/-- Both child values in a non-leaf query can be traced to two
-distinct physical questions in the actual log. -/
 noncomputable def decoded (q : Query) : Node × Node :=
   match nodeFrame q with
   | some c => (c.a,c.b)
@@ -488,7 +476,6 @@ theorem fill_source (hp : Plain c) (hq : fixedLeaf v q = none) {b n : Nat} {t u 
       (List.mem_append_right _ hm))
   · exact List.mem_append_right _ ((batch_spec h c hp _ _ _ r hr).2.2.2.mem_iff.mp
       (List.mem_append_right _ hm))
-/-- Include the full transition log, including logged calls on branches that fail. -/
 theorem retry (hp : Plain c) (hq : fixedLeaf v q = none) {b N : Nat} {t u : Tr}
     (lay : BelowRoot v c (.join b N t u) k) (hi : AskInjAt c (.join b N t u) k 0)
     (hf : Fits (.join b N t u) k) (root : ∀ a b, decoded (c.ask k 0 0 a b) = (a,b))
@@ -634,8 +621,6 @@ theorem trace_tree (hq : fixedLeaf v q = none)
 end
 section
 variable {α : Type}
-/-- Retain the query trace as an output so the joint law of the leaf
-bank and the remaining memoized answers applies to every attempt. -/
 noncomputable def logCalls : OracleComp HashSpec α → List Query → OracleComp HashSpec (List Query) :=
   OracleComp.construct (fun _ ks => pure ks) fun q _ next ks =>
     (liftM (HashSpec.query q) : OracleComp HashSpec (BitVec 256)) >>= fun a => next a (q::ks)
@@ -721,7 +706,6 @@ open scoped ENNReal
 attribute [local instance 10] Classical.propDecidable
 def TwoIn (f : Strm) (a b : Node) :=
   ∃ i j : TimeN, i ≠ j ∧ merkleNodeOf (f i) = a ∧ merkleNodeOf (f j) = b
-/-- Two answers of a uniform stream are independent. -/
 theorem answers_unif {i j : TimeN} (hij : i ≠ j) {A B : BitVec 256 → Prop} {a b : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) (hB : Pr[B | $ᵗ BitVec 256] ≤ b) :
     Pr[fun f : Strm => A (f i) ∧ B (f j) | $ᵗ Strm] ≤ a * b := by
   have F : Gen.Free (Ω := Strm) (fun _ => True) (fun f => (f i, f j)) fun f u => Function.update (Function.update f i u.1) j u.2 := by
@@ -760,9 +744,6 @@ theorem avoid (a b : Node) : ∃ z : BitVec 256, merkleNodeOf z ≠ a ∧ merkle
 variable {l : Fin 4} {tr : TreeN l.val}
 local notation "T" => STree.ht l tr
 open S2795.Red (asked)
-/-- A failed lazy phase can be extended to a batch log. Assign a
-value avoiding both targets to every unread key before applying the
-log argument. Consequently both witnesses were actually read. -/
 theorem two_of_tape (f : Strm) (v : CircuitVals) (q : Query) (hq : fixedLeaf v q = none)
     (ht : q ∈ (Memo.run (fun _ => none) (stream f) (treeProg v T) []).tape) :
     TwoIn f (decoded q).1 (decoded q).2 := by
@@ -805,7 +786,6 @@ theorem two_of_tape (f : Strm) (v : CircuitVals) (q : Query) (hq : fixedLeaf v q
         (Nat.mod_eq_of_lt ((List.idxOf_lt_length_iff.mpr ay).trans_le hl))))
     rwa [eq] at ey
 variable [Fintype Site]
-/-- Any given first-read key in an HT search costs at most the two-input price. -/
 theorem fresh (l : Fin 4) (tr : TreeN l.val) (q : Query) (v : CircuitVals) :
     pr (fun x : Draw => q ∈ callsOf (Leak.refresh v x.1) x.2 (.ht l tr)) ≤ mG := by
   by_cases hn : fixedLeaf v q = none

@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.PairedGrossSimplex
 import ShrincsGolfCandidate.Match.PairedGrossSix
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Represent an offer by integer prices and bound the two background averages.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -59,6 +60,7 @@ theorem bg_nn (d : ℕ) (f : Rate) (p : Pop) (k : Prefix) :
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Price local second moments and exact small shared-group bills.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -99,6 +101,7 @@ theorem joint_bound (r : Bool) (B : Ranked.Library r) (s t : Fin 2)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Select the second-moment surplus from exact or unconstrained address counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -151,6 +154,7 @@ theorem free_bound (r : Bool) (M : Menu) (n : ℕ) (p : Pop) :
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Bound the complete two-target opening at equal active labels.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -194,6 +198,7 @@ theorem subtotal (r : Bool) (B : Ranked.Library r) (G : Group) (s t : Fin 2)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Use either a fixed pair of order bits or a directed average over the four pairs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -225,6 +230,7 @@ theorem panel_ge (r : Bool) (i j : Fin 2) {d n : ℕ} {u : PairFn ℕ} {g : Pair
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Eliminate order-count indices that are averaged in the front half.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -268,6 +274,7 @@ theorem with_front (r : Bool) (T : Quotes) (s t : Fin 2) (p : Pop) (x : ℕ)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify every equal active-group row from a directed price comparison.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -316,6 +323,7 @@ theorem SameRules.full {q : ℕ} {r : Bool} {B : Ranked.Library r} {G : Group}
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Admit either a small shared table or a product of two diagonal estimates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -365,6 +373,7 @@ theorem shared_cap {r : Bool} (L J : Menu) (p u : Pop) (x y v : ℕ)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify every common-group comparison from its bounded integer entry.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -416,6 +425,7 @@ theorem GroupRules.check {q : ℕ} {r : Bool} {B : Ranked.Library r} {G : Group}
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify the least sampled chord endpoint by directed division.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -472,6 +482,7 @@ theorem envelope_ok (n : ℕ) (f : ℕ → ℕ) (j : ℕ) (hj : j ≤ n) :
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Price a common-low pair using two certified occupancy chords.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -518,6 +529,7 @@ theorem licensed (M : Menu) (p u : Pop) (h : lowPair p u) :
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Apply the two single-address laws to each certified common-low quote.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -556,6 +568,7 @@ theorem both_le (r : Bool) (s t : Fin 2) (u : Ranked.Coins)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Express shared-low prices in terms of two local counts and one shared background.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -607,6 +620,7 @@ theorem sufficient_sq {p u : Pop} (h : lowPair p u) (L J : Menu)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify each co-residue branch by the chord route or the diagonal product.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -648,6 +662,7 @@ theorem NearRules.check {q : ℕ} {r : Bool} {G : Group}
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify integer scaling in both directions for the two geometric slopes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -691,6 +706,7 @@ end Gradient
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Define integer linear and square majorants of the two residual hit laws.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -735,6 +751,7 @@ theorem quoteSquare_ok (D : Gradient) (C : Column) (k : Prefix) (i j e : ℕ) :
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Build valid forecasts from the two integer residual envelopes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -780,6 +797,7 @@ theorem prepare_ok (q : ℕ) (D : Gradient) (C : Column) (h : rising (price one 
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Price each of the three scalar terms of the separated-target estimate.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -826,6 +844,7 @@ theorem Majorants.touch (h : Majorants q D C A) (r : Bool) (p : Pop) (k : Prefix
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify the square root of the grouped scalar charges.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -854,6 +873,7 @@ def scalar (r : Bool) (D : Gradient) (A : Rates) (s : Fin 2)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify one side of the distant-pair Cauchy estimate.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -890,6 +910,7 @@ theorem Majorants.margin (h : Majorants q D C A) (r : Bool)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Separate the two order-bit averages after bounding each scalar norm.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -931,6 +952,7 @@ theorem far_bound (r : Bool) (i j : Fin 2) (f g : Fin 2 → ℕ) :
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify each separated-group row from two individual integer recurrences.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -972,6 +994,7 @@ theorem Directions.check {r : Bool} {i j : Fin 2} {O : Menu}
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify a two-half layer using only integer row conditions and monotone forecasts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

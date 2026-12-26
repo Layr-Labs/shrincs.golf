@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.PairedCard
 import ShrincsGolfCandidate.Match.PairedGrossInvoice
 import ShrincsGolfCandidate.Match.PairedOpening5
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Average the common second target before separating the two rank prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -61,6 +62,7 @@ theorem paid (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main 
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Bound the common second target by its two separate second moments.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -112,6 +114,7 @@ theorem scaled_step (U q : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Apply the certified power-two opening rows to the common-target price.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -198,6 +201,7 @@ theorem large_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.m
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Use full child probabilities for a large active population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -238,6 +242,7 @@ theorem tail_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.ma
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Take the common first leaf at zero and use one table for both continuations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -304,6 +309,7 @@ theorem paid (W : Table) (H : Supports q s t W)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Price an equal first leaf by the two individual second moments.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -362,6 +368,7 @@ theorem common_cs (W : Table) (h : relation 1 a b) (s t : Bool) :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. The large and empty cases after the two direct classes have been identified.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -413,6 +420,7 @@ theorem none_ok (W : Table) (H : Supports q s t W)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Collect the two rank profiles and the common suffix population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -480,6 +488,7 @@ theorem draw_frame (a b : Marks q) (f : Frame → ℚ) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Compute the two first-leaf prices conditional on their common visitor histogram.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -543,6 +552,7 @@ theorem joint_mean (U : ℕ) (s t : Bool) (h : relation 1 a b)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Use each direct class once in the common second-target rank sum.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -601,6 +611,7 @@ theorem fee_bound (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Factor the second-round draw into five population classes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -655,6 +666,7 @@ theorem product (h : relation 1 a b) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Rewrite the common-target price using only the two active histograms.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -702,6 +714,7 @@ theorem transfer (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.m
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Recover the three sibling flags before the histogram is summed.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -750,6 +763,7 @@ theorem transfer (W : Table) (H : Supports q s t W)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. No common residual class is needed when the two direct populations exhaust the group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -799,6 +813,7 @@ theorem product (h : relation 1 a b) (A : population a 1 = population b 0) :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Separate the three sets of active labels before the final two population averages.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -850,6 +865,7 @@ theorem window_eq (i j l : Bool) (f : Frame → ℚ) (x y z h d : ℕ) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Recover a rank numerator by summing the certified score bins.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -890,6 +906,7 @@ theorem income_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Use the certified integer population recurrence for any passive distribution.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -943,6 +960,7 @@ theorem advance {A : Series →+ ℚ} {P : Series} {V : Up.Table} {c : ℚ} (w :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. The first leaf tracks 4, 8 and 12 in class two. The second tracks only 8.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -994,6 +1012,7 @@ theorem first_right : step 1 0 = front V Live.ScoredOpening.Collect.leaf endAt :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Track the two inactive populations separately from the active labels.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1043,6 +1062,7 @@ theorem rear {A : Series →+ ℚ} {W : Table} {c : ℚ} (hc : 0 ≤ c)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Split the four-label block at 4 before restricting its occupancy.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1125,6 +1145,7 @@ theorem project {r s t : Finset Leaf} (hr : r ⊆ one) (hs : s ⊆ two) (ht : t 
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Resolve the five depth counts of one first-leaf arm.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1192,6 +1213,7 @@ theorem push (P : Series) (r s : ℕ) (t : Finset Leaf) (X Y : Shape) :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Price the two first-leaf arms with a common exclusion set.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1244,6 +1266,7 @@ theorem quoted (x y h d : ℕ) {r s t : Finset Leaf}
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Reorder finite sums of signed prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1296,6 +1319,7 @@ theorem sift (i j l : Bool) (f : Frame → ℚ) (x y h d : ℕ) :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Count the two sources of arrivals in class two.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1348,6 +1372,7 @@ theorem split_terms (A : Series →+ ℚ) (P : Series) (t : Finset Leaf) (v : Sh
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Keep the distinguished leaf and the other three in the same occupancy test.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1389,6 +1414,7 @@ theorem four_eq {n k : ℕ} (h : n ≤ 6) (hk : k ≤ n) (b : Bool) :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Evaluate the three occupancy filters before applying the table bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1440,6 +1466,7 @@ theorem signed_eq (i j l : Bool) (A : Series →+ ℚ) (P : Series)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Average the inactive populations, then the active eight-label block.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1497,6 +1524,7 @@ theorem rest {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c) (base
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Represent a finite nonnegative sum by its two marked coordinates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1549,6 +1577,7 @@ theorem boolCalc {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Read all 49 coefficients after the high digit certifies the mass bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1615,6 +1644,7 @@ theorem detect_eq {g : Calculation} (rep : Represents g) {w : ℕ}
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Bound each pair of active histograms with a common denominator.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1674,6 +1704,7 @@ theorem tariff (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool)
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Enumerate a rank profile using natural-number loops.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1718,6 +1749,7 @@ theorem eachRep {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Use one first-round price and carry the two passive populations separately.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1786,6 +1818,7 @@ theorem tariff (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape)
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Sum the nonnegative contributions and bound both table coordinates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1843,6 +1876,7 @@ theorem all_bound (W : Table) (s t : Bool) (x y h d : ℕ) (e : x+y ≤ 6) :
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Aggregate the exact second-target rank weights before applying the suffix table.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1887,6 +1921,7 @@ theorem all_bound (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) (e : x+y+
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Reuse the opening score cache at zero bit separation to add every score bin.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1947,6 +1982,7 @@ theorem rates_eq (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Exchange the two active classes and merge owner counts with a common rank book.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2012,6 +2048,7 @@ theorem wide (U : ℕ) (s t : Bool) (x y z : ℕ) (h : U ≠ 16) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Reuse the certified first-round census and exchange the two populations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2063,6 +2100,7 @@ theorem swap (x y : ℕ) : tariffs x y = tariffs y x := by
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check all nine small first-round products against the exact calculation.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2134,6 +2172,7 @@ theorem proofFF (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (hz : z = 
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Combine the packed histogram with the remaining population prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2172,6 +2211,7 @@ theorem small_ok {g : Words} (ok : Verified g) (U : ℕ) (s t : Bool) (Z : Sheet
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Select the first-round bound by the two active populations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2225,6 +2265,7 @@ theorem billed_ok {g : Words} (ok : Verified g) (W : Table) (H : Supports q s t 
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Dispatch the three population ranges of the common second-target calculation.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2261,6 +2302,7 @@ theorem billed_ok {g : Words} (ok : Verified g)
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check every small cell of the RR rank product.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2383,6 +2425,7 @@ theorem proofRR (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check every small cell of the SS rank product.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2505,6 +2548,7 @@ theorem proofSS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check every small cell of the RS rank product.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2687,6 +2731,7 @@ theorem proofRS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) :
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Check every small cell of the WW rank product.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2809,6 +2854,7 @@ theorem proofWW (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Use symmetry of the two direct classes to avoid duplicate cells.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2862,6 +2908,7 @@ theorem cover (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Apply the nine certified cells to any pair of aligned populations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)

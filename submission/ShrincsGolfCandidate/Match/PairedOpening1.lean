@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedBasis
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Credit from unequal roots. On a
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -47,6 +48,7 @@ theorem rejoin_paid (n e c : ℕ) (hd : 0 < d) (ht : 0 ≤ t) (u w : Fin 79 → 
   exact le_of_eq (by ring)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Both opening rebates can always be
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -72,6 +74,8 @@ theorem rejoin_bill_nn (n e c : ℕ) (hd : 0 < d) (u w : Fin 79 → ℕ) :
   split_ifs <;> norm_num
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. The 64-owner rows omit both
+-- opening credits. Verify that against the actual bill table.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live.Radix.PairedRows
 open ShrincsGolfCandidate.CodeW.Paired.Line
@@ -94,6 +98,7 @@ theorem open64 {q d : ℕ} (u y p : ℕ) (hq : q ≤ 28) (hd : 0 < d) :
   exact ⟨keptBill_nn _ _ _ _,rejoin_bill_nn _ _ _ hd _ _⟩
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
+-- 2026-12-18, Kasimir. Sum the equal-face tariff once per
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -153,6 +158,7 @@ theorem root_bound [NeZero U] (hu : Pair54.Lane.Route U) (n d : ℕ)
   exact mul_le_mul_of_nonneg_left (h x y e) (by positivity)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Symmetry of the ordered opening fees
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -213,6 +219,7 @@ theorem price64 (f : ℕ → ℚ) : rootCost 64 f = 30*f 0 + f 4 := by
   <;> ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Average the opening discounts against
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset PathClip
 noncomputable section
@@ -265,6 +272,7 @@ theorem class_net (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
     ((root_net a ha credit h twin main).trans (hup x y h))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Sum the kept pair credit by its book
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -304,6 +312,7 @@ theorem kept_lower (a : Fin 80 → ℚ) (f : ℕ → ℚ)
   exact mul_le_mul_of_nonneg_left (h x y e) (by positivity)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Measure the marked suffix with the
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -367,6 +376,7 @@ theorem suffix_slot [NeZero U] (hu : Pair54.Lane.Route U)
   | some j => by_cases e : j = i.val <;> simp [useAt,e]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Index a path by the root and two
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -440,6 +450,7 @@ theorem front_row (v : FrontDraw U q) (p : FrontPath U) (w : RearDraw q) (t : Re
   · simp only [rearFees,markB,front_B v p w t,front_state v p w t 1 (by decide)] <;> rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. The common suffix law is exactly
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -499,6 +510,8 @@ theorem front_credit [NeZero U] (hu : Pair54.Lane.Route U)
   exact congrArg (lowerCredit a (rankRow v i) (rankRow v j)) (funext (averaged_suffix hu v i))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Only the two opening leaves and
+-- visitor labels remain in the outer credit calculation.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
 open Mean Pair54.Row Finset
 noncomputable section
@@ -537,6 +550,7 @@ theorem front_lower [NeZero U] (hu : Pair54.Lane.Route U)
   exact h x y hxy
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
+-- 2026-12-18, Kasimir. Both opening score distributions are
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Opening
 open Mean Pair54.Row Finset
 open Live (population portion nextState fine initial)
@@ -606,6 +620,7 @@ theorem aligned (hu : Pair54.Lane.Route U) :
   congrArg₂ convolution (rank_first V L M x i j) (rank_second V L M x i j hu)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Opening
+-- 2026-12-18, Kasimir. Evaluate a pair of opening means
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Opening
 open Mean Pair54.Row Finset
 open Live (population portion nextState fine initial)
@@ -656,6 +671,7 @@ theorem opening_mean (q : ℕ) (hu : Pair54.Lane.Route U)
     umean_congr fun j => umean_congr fun M => raw_two hu x y h V L M i j a
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Opening
+-- 2026-12-18, Kasimir. The two ordered roots split one
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Opening
 open Mean Pair54.Row Finset
 open Live (population initial addClass)
@@ -727,6 +743,9 @@ theorem start_pair (hu : U = 16 ∨ U = 32) {x y : Fin U} (h : rootPair x y ≠ 
   rcases hu with rfl|rfl <;> norm_num <;> ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Opening
+-- 2026-12-18, Kasimir. Simultaneous translation of both
+-- target leaves. Adapted from CodeWLiveOpen by PiHiker and
+-- matejbester (#974) with the book and owner count explicit.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Opening
 open Mean Pair54.Row Finset
 open Live (population portion nextState fine initial origin bundle translateBatch)
@@ -785,6 +804,8 @@ theorem mean_zero (U : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (k h : Live.State 
   exact umean_congr fun M => (fees_zero U s t a k h i j L M).symm
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Opening
+-- 2026-12-18, Kasimir. Rank CDF for a fixed leaf column,
+-- generalized from CodeWLiveOpen by PiHiker and matejbester
 namespace Pair54.Row.Live.ScoredOpening
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -878,6 +899,7 @@ theorem rank_sum (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q)
   exact congrArg _ (funext fun v => funext fun w => fixed_cdf U s hr κ l z w _)
 end
 end Pair54.Row.Live.ScoredOpening
+-- 2026-12-18, Kasimir. Apply the visitor CDF separately to
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Opening
 open Mean Pair54.Row Finset
 open Live (population portion nextState fine initial origin bundle)
@@ -914,6 +936,9 @@ theorem both_origin (U : ℕ) (s : Bool) {k : Live.State q} (h : ∃ i, k i = 0)
   rw [rankBoth,low_origin U s h,high_origin U s e]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Opening
+-- 2026-12-18, Kasimir. Group all direct visitors by first
+-- divergent depth. Adapted from CodeWLiveOpen by PiHiker
+-- and matejbester (#974) with arbitrary U and score payoff.
 namespace Pair54.Row.Live.ScoredOpening
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -987,6 +1012,9 @@ theorem shape_price (U : ℕ) (s : Bool) (f : ℚ → ℚ) (hr : r.val < 2)
   rw [weight_class U s hr,(mem_filter.mp hi).2]
 end
 end Pair54.Row.Live.ScoredOpening
+-- 2026-12-18, Kasimir. At both exposed root labels every
+-- opened sibling also has a direct visitor. Adapted from
+-- CodeWLiveOpen by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -1035,6 +1063,9 @@ theorem first_mask (U : ℕ) (s : Bool) (f : ℚ → ℚ) (κ : State q) (z : Le
   exact (shape_price U s f (by decide) κ z).trans he
 end
 end Pair54.Row.Live.ScoredOpening
+-- 2026-12-18, Kasimir. Only the joint occupancy and four
+-- counts by depth survive leaf translation. Adapted from
+-- CodeWLiveCollect by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line.Opening (leftClass rightClass)
@@ -1127,6 +1158,7 @@ theorem seen_size (v : Start q) (z : Leaves q 0) (y : Leaves q 1) :
   simp
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Both arms use the same second
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line.Opening (leftClass rightClass scoreFee)
@@ -1177,6 +1209,7 @@ theorem root_group (k : State q) (h : ∀ i, k i ≤ 1 → k i = 0) :
   exact filter_congr fun i _ => ⟨h i,fun e => by rw [e]; decide⟩
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Apply the tested price at each
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset
 open ShrincsGolfCandidate.CodeW.Paired.Line (convolution lowerCredit squareRow)
@@ -1228,6 +1261,7 @@ theorem price_frame (U : ℕ) (s t : Bool) (a : Fin 80 → ℚ)
   exact congrArg₂ (fun l r => lowerCredit a l r (squareRow U q s (finalPop v z y))) A B
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Restrict the opening credit to
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Opening
 open Mean Pair54.Row Finset
 open Live (population initial)
@@ -1281,6 +1315,9 @@ theorem packed_lower [NeZero U] (hu : U = 16 ∨ U = 32) {x y : Fin U} (h : root
   exact umean_mono fun L => umean_mono fun M => sample_lower hu h V L M a ha
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Opening
+-- 2026-12-18, Kasimir. Expand one visit in the shared
+-- opening law. Adapted from CodeWLiveCollect by PiHiker
+-- and matejbester (#974) with two route sizes.
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (FrontPath FrontDraw rootPair frontMean)
@@ -1342,6 +1379,9 @@ theorem labels {R : Type} [CommRing R] (hu : n = 16 ∨ n = 32) {x y : Fin n}
   rcases hu with rfl|rfl <;> norm_num <;> ring
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Group one visit under each of
+-- the two eligible owner counts. Adapted from CodeWLiveCollect
+-- by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (rootPair)
@@ -1352,7 +1392,6 @@ set_option maxHeartbeats 2600000
 variable {n : ℕ}
 theorem point_add (x y : Frame) : point (x+y) = point x * point y := by
   rw [point,point,point,single_mul_single,one_mul]
-/-- Variables for first and second exact owners, occupancy and suffix classes. -/
 def start (a b : Shape) := point ((a,b),0,0,0)
 def nextArm (a b : Shape) := point (0,(a,b),0,0)
 def leaf (i : Leaf) := point (0,0,unitAt i,0)
@@ -1422,6 +1461,9 @@ theorem first (hu : n = 16 ∨ n = 32) {x y : Fin n} (h : rootPair x y ≠ 0) : 
   simp [row,arm,L,R,start_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Group one visit under each of
+-- the two eligible owner counts. Adapted from CodeWLiveCollect
+-- by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (rootPair)
@@ -1508,6 +1550,7 @@ theorem split_pow {A : Type} [CommRing A] (x y z : A) (q : ℕ) :
   ring
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Reduce each normalized opening
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (rootPair frontMean keptBill
@@ -1562,6 +1605,8 @@ theorem price_medium (q : ℕ) (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a
   exact (ww _ _).trans (normalized_lower (.inr rfl) h q a ha)
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Price the common occupancy mask
+-- Adapted from CodeWLiveCollect by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (lowerCredit squareRow)
@@ -1691,6 +1736,8 @@ theorem inverted_point (f : Finset ℕ → Frame → ℚ) (p : Frame) :
     sum_const_zero,sum_ite_eq,mem_univ,if_true]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Price the common occupancy mask
+-- Adapted from CodeWLiveCollect by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (lowerCredit squareRow)
@@ -1793,6 +1840,8 @@ theorem projected_allocated (n q i j : ℕ) {r s t : Finset Leaf}
     map_ofNat,map_natCast,map_sub,left,right,final,a,b,c]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Contract the three mask dimensions
+-- Adapted from CodeWLiveCollect by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 noncomputable section
@@ -1900,6 +1949,8 @@ theorem shared_shapes (i j l : Bool) (f : Frame → ℚ) (x : Series)
   ring
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Contract the three mask dimensions
+-- Adapted from CodeWLiveCollect by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 noncomputable section
@@ -1979,6 +2030,9 @@ theorem joint_shapes (i j l : Bool) (f : Frame → ℚ) (x : Series) (a b c : �
   exact shared_shapes i j l f x (basis U) (basis V) (basis (fun _ => 1)) u v w
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Apply the common-mask expansion
+-- linearly to a scored pair. Adapted from CodeWLiveCollect
+-- by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line (lowerCredit squareRow)
@@ -2021,6 +2075,7 @@ theorem inversion (n q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (x : Series) :
     exact mul_left_comm _ _ _
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. One contract counts all masks of
 namespace Pair54.Row.Live.ScoredOpening.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 open ShrincsGolfCandidate.CodeW.Paired.Line.Opening (selective)
@@ -2042,6 +2097,9 @@ theorem normalized_invoice (n q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) :
   simp only [invoice_price]
 end
 end Pair54.Row.Live.ScoredOpening.Collect
+-- 2026-12-18, Kasimir. Expand the two route-specific
+-- opening polynomials. Adapted from CodeWLiveTerms by PiHiker
+-- and matejbester (#974) with scored continuations left symbolic.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -2143,6 +2201,9 @@ theorem join (u v x y z : Shape) (P : Series) :
   ring
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. Expand the two route-specific
+-- opening polynomials. Adapted from CodeWLiveTerms by PiHiker
+-- and matejbester (#974) with scored continuations left symbolic.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -2193,6 +2254,8 @@ theorem scan_scale (i j l : Bool) (f : Frame → ℚ) (n : ℕ) (g : Family) :
   simp only [Pi.smul_apply,nsmul_eq_mul]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. The independent first-owner
+-- Adapted from CodeWLiveTerms by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -2231,6 +2294,8 @@ theorem slice_eq {n : ℕ} (hn : 4 ≤ n) (i j l : Bool) (f : Frame → ℚ) (q 
   rw [scan_scale i j l f _ (term n u v N z),billed]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. Expand every remaining polynomial
+-- Adapted from CodeWLiveTerms by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -2275,6 +2340,9 @@ theorem expand_bin (A : Series →+ ℚ) (x y P : Series) (c d n : ℕ) :
   simp only [Nat.cast_mul,Nat.cast_pow]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. Two binomial averages over the
+-- remaining non-owner visitors. Adapted from CodeWLiveTerms
+-- by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -2320,6 +2388,7 @@ theorem segment_eq (A : Series →+ ℚ) (p n m o : ℕ) :
   simp only [F,mixed_line,levels]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
+-- 2026-12-18, Kasimir. Average the low and other
 namespace Pair54.Row.Live.ScoredOpening.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section

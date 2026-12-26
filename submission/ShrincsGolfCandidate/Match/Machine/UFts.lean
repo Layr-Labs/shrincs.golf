@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Carry the clipped 2,753-byte signer offer and its table witnesses.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
 set_option debug.skipKernelTC true
@@ -571,7 +572,7 @@ theorem valid (space : resume.length+batch.length = 53)
   rw [Guard.block_length,length_driver]; omega
 theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
     let im := signer resume batch main fail twin setup clear rest extra
-    At im ∧ (Clipped.Installed im → Linked im) ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im ∧ (∀ {cl : Prop}, cl → Linked im cl) ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x2570 [setup] ∧ CodeAt im 0x2574 [clear] ∧ CodeAt im 0x2578 rest := by
   have len := length_driver setup clear rest
@@ -687,7 +688,7 @@ theorem marked_valid (space : resume.length+batch.length = 53)
   rw [mark_length]; omega
 theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
     let im := marked resume batch main fail twin rest extra
-    Marked im ∧ (Clipped.Installed im → Linked im) ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Marked im ∧ (∀ {cl : Prop}, cl → Linked im cl) ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x260c rest := by
   have len := mark_length rest

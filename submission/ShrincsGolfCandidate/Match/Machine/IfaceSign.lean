@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-17. Adapt PiHiker's conversion layout from PR 1002 for the PR 1008 fold generator at 0x156c. Keep the NTT driver at 0x1604.
+-- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 import ShrincsGolfCandidate.Match.Machine.ConvShare
 import ShrincsGolfCandidate.Match.Machine.NttDispatch
 import ShrincsGolfCandidate.Match.Machine.StrideRun
@@ -299,12 +303,12 @@ theorem tr_prices : trBl 0 = sgTreeBlocks 0 95426 ∧ trBl 1 = sgTreeBlocks 1 99
     ite_true, e0, e1, e2, e3, true_and]
 def SG_ONCE : Nat := SFit.once
 def SG_TRY : Nat := SFit.attempt
-theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 270018965 ∧
-    SG_TRY = 1981756566 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
+theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 270618965 ∧
+    SG_TRY = 1985356566 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
   repeat' constructor <;> decide
 namespace SFit
 theorem sg_room :
-    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5282939805 = CYCLE_LIMIT ∧
+    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5188739805 = CYCLE_LIMIT ∧
     once + (REJ_CAP + 1) * attempt + M_FTS * trial < CYCLE_LIMIT :=
   ⟨envelope, sg_sum (n := REJ_CAP + 1) (m := M_FTS) le_rfl (by decide)
     le_rfl le_rfl le_rfl⟩
@@ -313,9 +317,9 @@ end SFit
 theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial < CYCLE_LIMIT :=
   SFit.sg_room.2
 theorem sg_room :
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5282939805 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 42 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 43 * SG_OFFERS) + M_FTS * SFit.trial :=
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5188739805 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 41 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 42 * SG_OFFERS) + M_FTS * SFit.trial :=
   ⟨SFit.sg_room.1, by decide, by decide⟩
 end ShrincsGolfCandidate.S2769.Machine
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
@@ -373,8 +377,11 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 abbrev coefConvertEntry (l : Fin 4) := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
+def signFoldGlue1Code : List (BitVec 32) := [
+  0x01000137#32, 0xc4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xf71ff0ef#32, 0x4890006f#32]
+theorem signFoldGlue1Code_length : signFoldGlue1Code.length = 10 := rfl
 def conversionPost (body : List (BitVec 32)) :=
-  FoldGen.tabCode ++ (List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
+  FoldGen.tabCode ++ (signFoldGlue1Code ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
 def conversions (body : List (BitVec 32)) :=
   0x3e40006f#32 :: (TreeField.shortHead 0 ++ (TreeField.shortHead 1 ++ (TreeField.shortHead 2 ++ (TreeField.shortHead 3 ++ (TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ conversionPost body)))))))
 def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
@@ -385,7 +392,7 @@ theorem conversions_length : (conversions body).length = 249 + body.length := by
   have initLen : TreeField.shortInit.length = 6 := rfl
   have digitsLen : TreeField.conversionDigitCode.length = 51 := rfl
   simp only [conversions,conversionPost,List.length_cons,List.length_nil,List.length_append,
-    headLen,initLen,digitsLen,NttBoot.driver_length,FoldGen.tabCode_length,List.length_replicate]
+    headLen,initLen,digitsLen,NttBoot.driver_length,FoldGen.tabCode_length,signFoldGlue1Code_length,List.length_replicate]
   omega
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
@@ -415,7 +422,12 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_fold :
     CodeAt (convertImage body extra) 0x156c FoldGen.tabCode :=
-  ⟨by decide,by decide,by decide,⟨(List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)),rfl⟩⟩
+  ⟨by decide,by decide,by decide,⟨(signFoldGlue1Code ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)),rfl⟩⟩
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem convert_foldGlue1 :
+    CodeAt (convertImage body extra) 0x15dc signFoldGlue1Code :=
+  ⟨by decide,by decide,by decide,⟨(NttBoot.driver 0xcf1ff06f#32 ++ body),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_driver :
@@ -457,3 +469,43 @@ theorem main_run (s : MachineState) (hp : s.pc = 0x1000#64) :
   have c := skip h2 996#21 rfl (s.setPC bodyEntry) rfl
   exact (a.trans b).trans c
 end ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
+namespace ShrincsGolfCandidate.S2769.Machine
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+def routeTab : List Nat := [
+  18446744073173565440, 18446744072640659456, 18446744073451716608, 18446744073185427456, 18446744073189490688, 18446744073193684992, 18446744072929476608, 18446744072665300992,
+  18446744072133017600, 18446744072137211904, 18446744071606108160, 18446744073487400960, 587202560, 18446744072958836736, 18446744073231433728, 18446744072967225344,
+  335654912, 18446744072170766336, 18446744072174960640, 18446744071643856896, 352505856, 18446744073260793856, 18446744073264988160, 18446744073000779776,
+  18446744073541926912, 18446744072204320768, 18446744072208515072, 18446744071677411328, 18446744073290285056, 658505728, 18446744073030139904, 18446744073302736896,
+  18446744073038528512, 138485760, 18446744072510242816, 18446744072246263808, 0, 18446744073173565440, 18446744072921088000, 18446744072640659456,
+  18446744073451716608, 18446744073185427456, 18446744073193684992, 18446744073197879296, 18446744072933670912, 18446744072669495296, 18446744072137211904, 18446744072141406208,
+  18446744071614496768, 18446744073487400960, 591396864, 18446744073231433728, 18446744072967225344, 335654912, 18446744072170766336, 18446744072174960640,
+  18446744071643856896, 352505856, 18446744073260793856, 18446744073264988160, 18446744073000779776, 18446744073541926912, 18446744072204320768, 18446744072208515072,
+  18446744071677411328, 18446744073290285056, 658505728, 18446744073030139904, 18446744073302736896, 18446744073038528512, 138485760, 18446744072510242816,
+  18446744072246263808, 0, 18446744073173565440, 18446744072921088000, 18446744072640659456, 18446744073451716608, 18446744073185427456, 18446744073193684992,
+  18446744073197879296, 18446744072933670912, 18446744072669495296, 18446744072137211904, 18446744072141406208, 18446744071614496768, 18446744073487400960, 591396864,
+  18446744072963031040, 18446744073235628032, 18446744072975613952, 335654912, 18446744072174960640, 18446744072179154944, 18446744071652245504, 352505856,
+  18446744073264988160, 18446744073269182464, 18446744073009168384, 18446744073541926912, 18446744072208515072, 18446744072212709376, 18446744071685799936, 18446744073290285056,
+  662700032, 18446744073302736896, 18446744073038528512, 138485760, 18446744072510242816, 18446744072246263808, 0, 18446744073173565440,
+  18446744072921088000, 18446744072925282304, 18446744072640659456, 18446744073451716608, 18446744073185427456, 18446744073197879296, 18446744073202073600, 18446744072937865216,
+  18446744072673689600, 18446744072141406208, 18446744072149794816, 18446744071618691072, 18446744073487400960, 595591168, 18446744073235628032, 18446744072975613952,
+  335654912, 18446744072174960640, 18446744072179154944, 18446744071652245504, 352505856, 18446744073264988160, 18446744073269182464, 18446744073009168384,
+  18446744073541926912, 18446744072208515072, 18446744072212709376, 18446744071685799936, 18446744073290285056, 662700032, 18446744073302736896, 18446744073038528512,
+  138485760, 18446744072510242816, 18446744072246263808, 0]
+set_option maxRecDepth 2048 in theorem routeTab_length : routeTab.length = 148 := rfl
+def RouteTabAt (s : MachineState) : Prop :=
+  ∀ i < 148, s.getMem (BitVec.ofNat 64 (0xfd6000 + 8 * i)) = BitVec.ofNat 64 (routeTab.getD i 0)
+theorem RouteTabAt.keep {s t : MachineState} (h : RouteTabAt s)
+    (m : ∀ a : Word, 0xfd6000 ≤ a.toNat → a.toNat < 0xfd64a0 → t.getMem a = s.getMem a) :
+    RouteTabAt t := fun i hi =>
+  (m _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
+    (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)).trans (h i hi)
+theorem RouteTabAt.frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RouteTabAt s)
+    (m : MemEqOutside rs s t) (hr : ∀ r ∈ rs, r.2 ≤ 0xfd6000 ∨ 0xfd64a0 ≤ r.1) : RouteTabAt t :=
+  h.keep fun a lo hi => m a fun r hr' => by
+    rcases hr r hr' with h1 | h1
+    · exact Or.inr (by omega)
+    · exact Or.inl (by omega)
+end ShrincsGolfCandidate.S2769.Machine

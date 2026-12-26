@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Match.PairedEntry23
 import ShrincsGolfCandidate.Match.PairedEntryPrice
 import ShrincsGolfCandidate.Match.PairedEntry24
 set_option debug.skipKernelTC true
+-- based on entry 451bbe68 (PR 1071).
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 23.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Invoice.Fast Plan
 set_option Elab.async false
@@ -12,6 +14,7 @@ set_option exponentiation.threshold 4096
 leafBook step236 leaf23 23
 theorem verified23 : Verified 23 step236 leaf23 :=
   Plan.leaf_verified (leafCuts%[4,6,8,9,10,11,12,13,18])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 23.
 initialBook leaf23 first23 23
 private noncomputable def columnFee (q : ℕ) (M S : Sheet) (z n : ℕ) :=
   Nat.beq (Plan.read S z n) (Plan.replay q M z n)
@@ -33,9 +36,11 @@ theorem splitWide23 {q : ℕ} {M S : Sheet}
   rfl
 theorem signed23 : Signed 23 leaf23 first23 :=
   splitWide23 (leafCuts%[]) (leafCuts%[]) (leafCuts%[]) (leafCuts%[])
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 23.
 rateBook leaf23 single23 rates23 23
 theorem checked23 : Board.Valid 23 leaf23 rates23 Computed.batch23 :=
   leafCuts%[14]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 23.
 momentBook rates23 diag23 23
 private theorem pairedAll {k : ℕ} {f g : ℕ → Bool}
     (a : Fixed.all k f = true) (b : Fixed.all k g = true) :
@@ -111,15 +116,19 @@ theorem splitRidge23 {q : ℕ} {B H : Sheet}
     (by simpa only [side,scan_eq] using a n i j) (by simpa only [side,scan_eq] using b n i j)
 theorem confirmed23 : Ridge.Valid 23 rates23 diag23 :=
   splitRidge23 (leafCuts%[8,13,18]) (leafCuts%[8,13,18])
+-- 2026-12-19, Kasimir. Check both coincident leaf charges at load 24.
 leafBook step246 leaf24 24
 theorem verified24 : Verified 24 step246 leaf24 :=
   Plan.leaf_verified (leafCuts%[4,5,6,7,8,9,10,11,12,13,15,17,19,21,23])
+-- 2026-12-19, Kasimir. Check the five initial active-count sums at load 24.
 initialBook leaf24 first24 24
 theorem signed24 : Signed 24 leaf24 first24 :=
   splitWide23 (leafCuts%[]) (leafCuts%[]) (leafCuts%[]) (leafCuts%[13,19])
+-- 2026-12-19, Kasimir. Check the two common rate tables at load 24.
 rateBook leaf24 single24 rates24 24
 theorem checked24 : Board.Valid 24 leaf24 rates24 Computed.batch24 :=
   leafCuts%[14]
+-- 2026-12-19, Kasimir. Check all diagonal moments and common charges at load 24.
 momentBook rates24 diag24 24
 theorem confirmed24 : Ridge.Valid 24 rates24 diag24 :=
   splitRidge23 (leafCuts%[8,13,18]) (leafCuts%[8,13,18])

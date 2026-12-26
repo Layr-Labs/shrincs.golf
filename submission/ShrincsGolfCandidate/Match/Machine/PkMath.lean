@@ -1,10 +1,8 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 set_option debug.skipKernelTC true
-/-! Division-free reduction for the packed root and 64-bit limb formulas for its residue. -/
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf
-/-- Add the two halves, multiply by five, fold the carry, and subtract at most once. -/
 def rootFold (n : Nat) : Nat :=
   let z := 5 * (n % 2^128 + n / 2^128)
   let t := z % 2^128 + z / 2^128
@@ -23,7 +21,6 @@ theorem rootFold_eq (n : Nat) (hn : n < 2^256) : rootFold n = 5 * (n % PK_MOD) :
   split_ifs with h
   · exact (Nat.mod_eq_of_lt h).symm
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-/-- The factor on the upper limb is the residue of 2^45 modulo five. -/
 def nodeResidue (n : Nat) : Nat :=
   (n % 2^64 / 2^19 + 2 * (n / 2^64 % 5)) % 5
 theorem nodeResidue_eq (n : Nat) : nodeResidue n = n / 2^19 % 5 := by

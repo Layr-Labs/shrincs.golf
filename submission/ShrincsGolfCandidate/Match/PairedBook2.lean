@@ -1,5 +1,8 @@
+-- 2026-12-18, Kasimir. Paired score certificate, PairedBook2.
 import ShrincsGolfCandidate.Match.PairedBasis
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Check both halves of the 8/8 term.
+-- Coefficients use the credited paired finite-difference and radix tables.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Book88
 open Flow
 noncomputable section
@@ -127,6 +130,8 @@ theorem law : Piece 8 8 (bookRow fore aft) :=
   covered_rule fore_ok aft_ok
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Book88
+-- 2026-12-18, Kasimir. Check both halves of the 8/9 term.
+-- Coefficients use the credited paired finite-difference and radix tables.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Book89
 open Flow
 noncomputable section
@@ -254,6 +259,8 @@ theorem law : Piece 8 9 (bookRow fore aft) :=
   covered_rule fore_ok aft_ok
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Book89
+-- 2026-12-18, Kasimir. Check both halves of the 9/9 term.
+-- Coefficients use the credited paired finite-difference and radix tables.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Book99
 open Flow
 noncomputable section

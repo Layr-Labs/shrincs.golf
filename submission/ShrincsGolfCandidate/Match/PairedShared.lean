@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.PairedSecond32
 import ShrincsGolfCandidate.Match.PairedBudget
 set_option debug.skipKernelTC true
 set_option Elab.async false
+-- 2026-12-18, Kasimir. The second grid already has the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset
 noncomputable section
@@ -50,6 +51,7 @@ theorem strip_eq (r x : ℕ) (h : r+32 ≤ 256) :
     ← pow_mul ((2:ℕ)^256) 125,mul_comm ((2^256:ℕ)^(125*j.val))]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Apply the single-mask row extractor
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -89,6 +91,7 @@ theorem stripPrice_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
   rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Only the sum of the two residual
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -109,6 +112,7 @@ theorem fused_eq (v : Rows) (q n i p d : ℕ) : fused v q n i p d = rolled v q n
   · simp only [liftRow,tally_eq,Nat.mul_eq,mul_zero,sum_const_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. The exact suffix grid has sufficient
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -163,6 +167,7 @@ theorem polyGet (x : ℕ) (h : Radix.RowOk 79 x) :
     exact (sum_eq_zero (fun k _ => if_neg (by omega))).symm
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Defer the wider unpacking until the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -217,6 +222,7 @@ theorem compressed_tail (q : ℕ) (g : GridLaw) (v : Rows) (hv : v = grids q 2 g
   simp [Fin.val_inj]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Reuse all suffix rows with the same
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -263,6 +269,7 @@ theorem condensed_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) (g : Grid
   simp only [altSubtotal,subtotal,summedTail_eq,compressed_tail q g v hv n i a b hq hi hab]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Separate the two first-column
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -335,6 +342,7 @@ theorem square_eq (U q A B Z i : ℕ) (ha : 0 < A) (hb : 0 < B) (hn : A+B+Z ≤ 
   omega
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. The first-column map is linear
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow
 noncomputable section
@@ -383,6 +391,7 @@ theorem axis_weigh (A B : ℕ) (f : ℕ → ℕ → ℕ) :
   exact sum_congr rfl fun s _ => axis_scale A B _ _
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Propose the two-axis coefficients
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow
 set_option maxHeartbeats 96000000
@@ -404,6 +413,7 @@ def frontBlocks (w : Nat) : List (List Nat) :=
   let right := data.map fun v => v.map (pack (832*24))
   (List.range 360).map fun j =>
     (List.range 15).map (rowPrice left right (j/90) (j/15%6) (j%15))
+-- 2026-12-19, Kasimir. Break each large coefficient into the same
 def fStage (w h x : Nat) := Nat.land (Nat.lor x (Nat.shiftLeft x (h*(832-w))))
   (((2^26624-1)/(2^(1664*h)-1))*((2^(h*w)-1)*(1+2^(832*h))))
 def fieldSpread (w z : Nat) :=
@@ -426,6 +436,7 @@ elab "proposeBlocks " name:ident : command => do
 proposeBlocks blockGrid
 theorem source_count : blockGrid.length = 360 := by decide +kernel
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Propose the two-axis coefficients
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow
 set_option maxHeartbeats 96000000
@@ -455,6 +466,7 @@ theorem tab_eq (A B l s : ℕ) : tab A B l s = axis A B (indicator l s) := by
 theorem fixed11 : tableOK 1 1 = true := by decide +kernel
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Apply the shared first-column table
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow
 noncomputable section
@@ -504,6 +516,7 @@ theorem fast_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) (g : GridLaw)
   · rfl
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Check all nine first-plane blocks.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option maxHeartbeats 96000000
@@ -525,6 +538,7 @@ theorem shared_checked : AllQ := by
   exacts [fixed11,fixed12,fixed13,fixed14,fixed15,fixed22,fixed23,fixed24,fixed33]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Check disjoint marker classes
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 open Finset Terms Flow Radix.PairedRows
 noncomputable section
@@ -555,6 +569,7 @@ theorem row_due (U q a u y p d e : ℕ) (v : Rows) (g : GridLaw)
   exact (fast_eq (classes q a) i U q u y p d e v g hv hq shared_checked).le
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. Expand a list of marker subtotals
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
@@ -582,6 +597,8 @@ markerSum issued r s [1,2,3]
 theorem example_sum : Covered r s 3 6 := issued
 end Pilot
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
+-- 2026-12-18, Kasimir. The same lower-bound argument
+-- connects each grouped witness with the live bill.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan

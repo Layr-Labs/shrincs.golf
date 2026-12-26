@@ -2,8 +2,6 @@ import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairR0Def
 set_option debug.skipKernelTC true
-/-! # Laws from checked tables (`PairED.lean`) -/
-/-! # From the integer laws to the statements of rounds 0 and 1 -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -12,18 +10,15 @@ set_option maxRecDepth 100000
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg)
 open P512S (hs agree1 dx L16 Wd0 Wd1 dig0 dig1 covZ0 covZ1 frZ0 frZ1 pz pz2 pz0 pz02)
 open Finset
-/-! ### Leaf permutations -/
 theorem lv_eq4 : ∀ x y : Lf, lv x y = 4 ↔ x = y := by decide
 theorem xr_lv : ∀ l x y : Lf, lv (dx l x) (dx l y) = lv x y := by decide +kernel
 theorem dx_dx : ∀ l x : Lf, dx l (dx l x) = x := by decide +kernel
 theorem dx_0 : ∀ l : Lf, dx l 0 = l := by decide
 noncomputable def prm (f : Lf → Lf) (h : ∀ x y, lv (f x) (f y) = lv x y) : Equiv.Perm Lf := Equiv.ofBijective f (Finite.injective_iff_bijective.mp fun x y e => (lv_eq4 x y).mp ((h x y).symm.trans ((lv_eq4 _ _).mpr e)))
 def lk (T : List (List (Fin 16))) (e x : Lf) : Lf := (T.getD e.val []).getD x.val 0
-/-- Round 1: keeps 0 and 8, moves the class representative to `e`. -/
 def tA : List (List (Fin 16)) := [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 3, 2, 4, 5, 6, 7, 8, 9, 11, 10, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 5, 4, 6, 7, 8, 9, 10, 11, 13, 12, 14, 15], [0, 1, 2, 3, 6, 7, 4, 5, 8, 9, 10, 11, 14, 15, 12, 13], [0, 1, 2, 3, 7, 6, 4, 5, 8, 9, 10, 11, 15, 14, 12, 13], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 3, 2, 4, 5, 6, 7, 8, 9, 11, 10, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 5, 4, 6, 7, 8, 9, 10, 11, 13, 12, 14, 15], [0, 1, 2, 3, 6, 7, 4, 5, 8, 9, 10, 11, 14, 15, 12, 13], [0, 1, 2, 3, 7, 6, 4, 5, 8, 9, 10, 11, 15, 14, 12, 13]]
 def rA (e : Lf) : Lf := [0, 1, 2, 2, 4, 4, 4, 4, 8, 9, 10, 10, 12, 12, 12, 12].getD e.val 0
 theorem tA_ok : (∀ e x y, lv (lk tA e x) (lk tA e y) = lv x y) ∧ ∀ e, lk tA e 0 = 0 ∧ lk tA e (rA e) = e ∧ ∀ x, ((lk tA e x = 8 ∨ lk tA e x = dx e 8) ↔ (x = 8 ∨ x = dx (rA e) 8)) ∧ (lk tA e x = e ↔ x = rA e) := by decide +kernel
-/-- Round 0: keeps 0 and the last two bits of 0 and `e`. -/
 def tZ : List (List (Fin 16)) := [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 3, 2, 4, 5, 7, 6, 8, 9, 11, 10, 12, 13, 15, 14], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 3, 2, 4, 5, 7, 6, 8, 9, 11, 10, 12, 13, 15, 14], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 3, 2, 4, 5, 7, 6, 8, 9, 11, 10, 12, 13, 15, 14], [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 8, 9, 10, 11], [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 8, 9, 10, 11], [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 8, 9, 10, 11], [0, 1, 3, 2, 4, 5, 7, 6, 12, 13, 15, 14, 8, 9, 11, 10]]
 def rZ (e : Lf) : Lf := [0, 1, 2, 2, 4, 5, 6, 6, 8, 9, 10, 10, 8, 9, 10, 10].getD e.val 0
 theorem tZ_ok : (∀ e x y, lv (lk tZ e x) (lk tZ e y) = lv x y) ∧ ∀ e, lk tZ e 0 = 0 ∧ lk tZ e (rZ e) = e ∧
@@ -34,7 +29,6 @@ variable {V : Type} [Fintype V] [Nonempty V] {dg : V → ℕ → ℕ}
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 theorem hs_ht (l : Lf) (r : Z → Lf) : hs univ {l} r = ht l r := by unfold hs ht; simp
 theorem ht_perm (σ : Equiv.Perm Lf) (x : Lf) (r : Z → Lf) : ht (σ x) (fun i => σ (r i)) = ht x r := by unfold ht; simp
-/-- Integer law to a mean over the leaves. -/
 theorem to_mean (σ : Equiv.Perm Lf) (W : List ℕ) (ω : Lf → ℚ) (ω0 : ∀ x, 0 ≤ ω x) (hω : ∀ x, ω (σ x) ≤ wf W x / 1024) (P : (Z → Lf) → Prop) [DecidablePred P] (p : (Z → Lf) → ℚ) (g : (Z → Lf) → ℤ) {c : ℚ} (hc : 0 < c) (g0 : ∀ r, 0 ≤ g r)
     (hp : ∀ r, p (fun i => σ (r i)) ≤ g r / c) {E Q : ℕ} (hQ : 0 < Q) (law : (∑ r : Z → Lf, if P (fun i => σ (r i)) then g r * ∏ i, (wf W (r i) : ℤ) else 0) * Q ≤ E * ((c.num) * 16384 ^ Fintype.card Z)) (hcn : (c.num : ℚ) = c) :
     umean (Z → Lf) (fun r => if P r then p r * ∏ i, ω (r i) else 0) ≤ E / Q := by
@@ -61,7 +55,6 @@ theorem to_mean (σ : Equiv.Perm Lf) (W : List ℕ) (ω : Lf → ℚ) (ω0 : ∀
     _ = (∑ r : Z → Lf, if P (fun i => σ (r i)) then (g r : ℚ) * ∏ i, (wf W (r i) : ℚ) else 0) * Q / (c * 1024 ^ Fintype.card Z) := by ring
     _ ≤ E * (c * 16384 ^ Fintype.card Z) / (c * 1024 ^ Fintype.card Z) := div_le_div_of_nonneg_right law' (by positivity)
     _ = _ := by rw [show (16384 : ℚ) = 1024 * 16 by norm_num, mul_pow]; field_simp
-/-- Coverage of the two codes. -/
 theorem ag_lv : ∀ j < 5, ∀ l x : Lf, agree1 j l x ↔ j ≤ lv l x := by unfold agree1; decide +kernel
 theorem cov_of {D : V → Fin 4 → ℕ} (hD : ∀ v (j : Fin 4), D v j = dg v j.val) (M : Finset Z) (l : Lf) (r : Z → Lf) (v : M → V) (w : V)
     (H : ∀ j : Fin 4, (∃ i : M, agree1 j l (r i) ∧ (¬ agree1 (j + 1) l (r i) ∨ D w j ≤ D (v i) j)) ∨ ∀ x : L16, agree1 j l x → ¬ agree1 (j + 1) l x → ∃ i, r i = x) : cov dg M (dg w) l r v := fun k hk => by
@@ -82,7 +75,6 @@ theorem um_ind {p q : V → Prop} [DecidablePred p] (h : ∀ w, p w → q w) : u
   split_ifs with c
   · rw [ind_t (h w c)]; norm_num
   · exact_mod_cast ind_nonneg _
-/-- Two targets. -/
 theorem p2_le {F G : (M : Finset Z) → (r : Z → Lf) → (M → V) → ℚ} (M : Finset Z) (l m : Lf) (r : Z → Lf) (G0 : ∀ v, 0 ≤ G M r v)
     (hF : ∀ v, F M r v ≤ ((∑ w, ind (cov dg M (dg w) l r v) : ℤ) : ℚ) / Fintype.card V) (hG : ∀ v, G M r v ≤ ((∑ w, ind (cov dg M (dg w) m r v) : ℤ) : ℚ) / Fintype.card V) :
     umean (M → V) (fun v => F M r v * G M r v) ≤ (cn2 dg M l m r : ℚ) / (Fintype.card V : ℚ) ^ (M.card + 2) := by
@@ -98,7 +90,6 @@ theorem p2_le {F G : (M : Finset Z) → (r : Z → Lf) → (M → V) → ℚ} (M
     _ = _ := by
       rw [sum_mul, sum_mul]
       exact sum_congr rfl fun v _ => by push_cast; field_simp
-/-- One target. -/
 theorem p1_le {F : (M : Finset Z) → (r : Z → Lf) → (M → V) → ℚ} (M : Finset Z) (l : Lf) (r : Z → Lf) (hF : ∀ v, F M r v ≤ ((∑ w, ind (cov dg M (dg w) l r v) : ℤ) : ℚ) / Fintype.card V) :
     umean (M → V) (fun v => F M r v) ≤ ((∑ w, ∑ v : M → V, ind (cov dg M (dg w) l r v) : ℤ) : ℚ) / (Fintype.card V : ℚ) ^ (M.card + 1) := by
   have c0 : (0 : ℚ) < Fintype.card V := by exact_mod_cast Fintype.card_pos
@@ -110,7 +101,6 @@ theorem p1_le {F : (M : Finset Z) → (r : Z → Lf) → (M → V) → ℚ} (M :
     _ = _ := by rw [← sum_div]; push_cast; field_simp
 end
 end P512G
-/-! # Final form of the laws -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -356,7 +346,6 @@ theorem pz0_le (M : Finset Z) (l : Lf) (r : Z → Lf) : pz0 M l r ≤ ((∑ w, �
 variable {V : Type} [Fintype V] [Nonempty V] {dg : V → ℕ → ℕ}
 theorem cn2_aut {σ : Equiv.Perm Lf} (h : Aut σ) (M : Finset Z) (l m : Lf) (r : Z → Lf) : cn2 dg M (σ l) (σ m) (fun i => σ (r i)) = cn2 dg M l m r :=
   sum_congr rfl fun v _ => sum_congr rfl fun w _ => sum_congr rfl fun y _ => by rw [ind_iff (cov_aut h M (dg w) l r v), ind_iff (cov_aut h M (dg y) m r v)]
-/-- Two leaves, any permutation of the leaves. -/
 theorem fin2 {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {A n q B P Q d : ℕ} {W : List ℕ} {T : List (List ℕ)} {G : List T4} {C : List (List T4)} {e : Lf} (he : e ≠ 0) (hd : lv 0 e = d) (hG : gTB NT cp d = G) (hC : gTC NT cp d = C)
     (hA : A ≤ 30) (hn : n ≤ 30) (hq : q < 29) (hQ : 0 < Q) (ck : chT A n q (Fintype.card V) B P Q W e.val d G C T = true) (M : Finset Z) (hZ : Fintype.card Z ≤ q) (hb : M.card < A → Fintype.card Z - M.card < n) {x z : ℕ} (hx : x + z ≤ Fintype.card Z)
     {σ : Equiv.Perm Lf} (hσ : Aut σ) (ω : Lf → ℚ) (ω0 : ∀ x, 0 ≤ ω x) (hω : ∀ x, ω (σ x) ≤ wf W x / 1024) (p : (Z → Lf) → ℚ) (hp : ∀ r, p r ≤ (cn2 dg M (σ 0) (σ e) r : ℚ) / (Fintype.card V : ℚ) ^ (M.card + 2)) :
@@ -367,7 +356,6 @@ theorem fin2 {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {A n q B P Q d : ℕ
   rw [cn]
   simp only [hs_ht, ht_perm]
   exact law2 hc he hd hG hC hA hn hq ck M hZ hb hx
-/-- One leaf, `m` target words. -/
 theorem fin1 {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {Tt : Type} [Fintype Tt] {m : ℕ} {zt : Tt → ℕ → ℕ} (hT : Tg cp NT m zt) {A n q B P Q : ℕ} {W : List ℕ} {T : List (List ℕ)} {G : List (List (List ℕ))} (hG : grT NT cp m = G) (hm : m ≤ 2) (hcT : Fintype.card Tt = Fintype.card V ^ m)
     (hA : 2 ≤ A) (hn : n ≤ 30) (hQ : 0 < Q) (ck : chO A n q (Fintype.card V) m B P Q W G T = true) (M : Finset Z) (hZ : Fintype.card Z ≤ q) (hb : M.card < A → Fintype.card Z - M.card < n) {x : ℕ} (hx : x ≤ Fintype.card Z)
     {σ : Equiv.Perm Lf} (hσ : Aut σ) (ω : Lf → ℚ) (ω0 : ∀ x, 0 ≤ ω x) (hω : ∀ x, ω (σ x) ≤ wf W x / 1024) (p : (Z → Lf) → ℚ) (hp : ∀ r, p r ≤ ((∑ τ, ∑ v : M → V, ind (cov dg M (zt τ) (σ 0) r v) : ℤ) : ℚ) / (Fintype.card V : ℚ) ^ (M.card + m)) :
@@ -379,7 +367,6 @@ theorem fin1 {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {Tt : Type} [Fintype
   rw [cn]
   simp only [hs_ht, ht_perm]
   exact law1 hc hT hG hm hcT hn ck M hZ hb hx hA
-/-- Two words of one leaf. -/
 theorem cn2_mx (M : Finset Z) (l : Lf) (r : Z → Lf) : cn2 dg M l l r = ∑ p : V × V, ∑ v : M → V, ind (cov dg M (mxd dg p.1 p.2) l r v) := by
   rw [Fintype.sum_prod_type]
   unfold cn2
@@ -397,7 +384,6 @@ theorem cn2_mx (M : Finset Z) (l : Lf) (r : Z → Lf) : cn2 dg M l l r = ∑ p :
       · exact ⟨i, hi.1, hi.2.imp id fun h => max_le h (c.trans h)⟩
     · exact Or.inr h
   · exact Or.inr h
-/-! ### Permutations that start with a given leaf -/
 noncomputable def sg (f : Lf → Lf) (h : ∀ x y, lv (f x) (f y) = lv x y) (l : Lf) : Equiv.Perm Lf := prm (fun x => dx l (f x)) fun x y => by rw [xr_lv, h]
 theorem sg_aut (f : Lf → Lf) (h) (l : Lf) : Aut (sg f h l) := fun x y => by change lv (dx l (f x)) (dx l (f y)) = _; rw [xr_lv, h]
 theorem sg_ap (f : Lf → Lf) (h) (l x : Lf) : sg f h l x = dx l (f x) := rfl
@@ -411,7 +397,6 @@ theorem dxc : ∀ l m : Lf, dx l (dx l m) = m ∧ dx l 8 = l + 8 ∧ dx l (dx (d
 theorem dx_inj : ∀ l x y : Lf, dx l x = dx l y ↔ x = y := by decide +kernel
 end
 end P512G
-/-! # Second moments -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -421,9 +406,7 @@ open Finset Polynomial
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {Z : Type} [Fintype Z] [DecidableEq Z]
-/-- Covered words of one owner, all own words. -/
 noncomputable def c1 (dg : V → ℕ → ℕ) (M : Finset Z) (l : Lf) (r : Z → Lf) : ℤ := ∑ w, ∑ v : M → V, ind (cov dg M (dg w) l r v)
-/-- No level of `U` complete. -/
 def nfl (U : Finset ℕ) (r : Z → Lf) : Prop := ∀ j ∈ U, ¬ ∀ x ∈ Dk 0 j, ∃ i, r i = x
 theorem nfl_un (K L : Finset ℕ) (r : Z → Lf) : ind (nfl K r) * ind (nfl L r) = ind (nfl (K ∪ L) r) := by
   rw [← ind_and]
@@ -439,10 +422,8 @@ theorem c1_eq {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) (M : Fi
   rw [sum_comm]
   refine sum_congr rfl fun K _ => ?_
   unfold bt; rw [mul_sum, mul_sum]
-/-- An open level is never hit. -/
 theorem nv_op {c : ℕ → ℕ} {K : Finset ℕ} {z : ℕ → ℕ} (hz : ∀ k < 4, z k ≤ c k) {j : ℕ} (hj : j ∈ K) (h4 : j < 4) : nv dg c (thr c K z) j = 0 := by
   unfold nv thr; rw [if_pos ⟨h4, by rw [if_pos hj]; exact hz j h4⟩]
-/-- **Second moment.** -/
 theorem sq_sem {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) (M : Finset Z) (wt : Lf → ℕ) :
     ∑ r : Z → Lf, c1 dg M 0 r ^ 2 * ∏ i, (wt (r i) : ℤ) = ∑ K ∈ (range 4).powerset, ∑ L ∈ (range 4).powerset, (-1) ^ (K.card + L.card) *
       ((∑ w, ∑ y, (∑ k ∈ range 5, nv dg c (thr c K (dg w)) k * nv dg c (thr c L (dg y)) k * SW (fun x => (wt x : ℤ)) 0 k) ^ M.card) *
@@ -491,7 +472,6 @@ theorem sq_sem {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) (M : F
     unfold shP; rfl
 end
 end P512G
-/-! # Second moments: the program -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -499,7 +479,6 @@ set_option linter.unusedTactic false
 set_option maxRecDepth 100000
 open Finset Polynomial
 local notation "vf" => get (0 : ℕ)
-/-- Terms of `(x₀ + ... + x_{k-1}) ^ a`: coefficient, exponents. -/
 def mulL (k : ℕ) : ℕ → List (List ℕ) := Nat.rec (motive := fun _ => ℕ → List (List ℕ)) (fun a => cond (Nat.beq a 0) [[1]] [])
   (fun _ ih a => fm (fun i => mp (fun r => Nat.mul (ch a i) (get 0 r 0) :: i :: List.tail r) (ih (Nat.sub a i))) (List.range (Nat.succ a))) k
 theorem mul_ok (k : ℕ) {a : ℕ} (ha : a < 30) (f : ℕ → ℤ) : (∑ i ∈ range k, f i) ^ a = ((mulL k a).map fun r => (vf r 0 : ℤ) * ∏ i ∈ range k, f i ^ vf r (i + 1)).sum := by
@@ -525,7 +504,6 @@ theorem mul_ok (k : ℕ) {a : ℕ} (ha : a < 30) (f : ℕ → ℤ) : (∑ i ∈ 
     simp only [e0, e1, e2]
     rw [ch_eq a ha m (by omega)]
     push_cast; ring
-/-- `Π x_k ^ p_k`. -/
 def pwL (x : List ℕ) : List ℕ → ℕ := List.rec (motive := fun _ => List ℕ → ℕ) (fun _ => 1) (fun x _ ih p => Nat.mul (Nat.pow x (get 0 p 0)) (ih (List.tail p))) x
 theorem pwL_eq (x p : List ℕ) : pwL x p = ∏ k ∈ range x.length, vf x k ^ vf p k := by
   induction x generalizing p with
@@ -536,15 +514,12 @@ theorem pwL_eq (x p : List ℕ) : pwL x p = ∏ k ∈ range x.length, vf x k ^ v
     congr 1
     exact prod_congr rfl fun k _ => by rw [tail_get]; rfl
 def sI (i : ℕ) : List ℕ := get [] (sbs (List.range 4)) i
-/-- Moment `p` of one set of open levels. -/
 def bet (G : List (List (List ℕ))) (p : List ℕ) (i : ℕ) : ℕ := cond (Nat.beq (an (fun k => get 0 p k) (sI i) 0) 0) (an (fun g => Nat.mul (get 0 g 0) (pwL (List.tail g) p)) (get [] G i) 0) 0
-/-- Sign and union of two sets. -/
 def uix (i j : ℕ) : ℕ := Nat.add (Nat.mul 16 (Nat.mod (Nat.add (lnL (sI i)) (lnL (sI j))) 2)) (Nat.lor i j)
 def PRg : List (List (List ℕ)) := tab 32 fun u => fm (fun i => fm (fun j => cond (Nat.beq (uix i j) u) [[i, j]] []) (List.range 16)) (List.range 16)
 def BEg (G : List (List (List ℕ))) (a : ℕ) : List (List (List ℕ)) := mp (fun r => [r, fL (List.tail r) fun p => tab 16 (bet G p)]) (mulL 5 a)
 def prB (b : List ℕ) (l : List (List ℕ)) : ℕ := an (fun ij => Nat.mul (get 0 b (get 0 ij 0)) (get 0 b (get 0 ij 1))) l 0
 def DLa (PR be : List (List (List ℕ))) : List (List (List ℕ)) := tab 32 fun u => fm (fun t => fN (Nat.mul (get 0 (get [] t 0) 0) (prB (get [] t 1) (get [] PR u))) fun n => cond (Nat.beq n 0) [] [n :: List.tail (get [] t 0)]) be
-/-- Own signatures: `D[a][u]` lists coefficient and exponents. -/
 def DLg (A : ℕ) (PR G : List (List (List ℕ))) : T4 := tab A fun a => fL3 (BEg G a) (DLa PR)
 def oS (A : ℕ) (S : List ℕ) (D : T4) (u : ℕ) : List ℕ := tab A fun a => an (fun g => Nat.mul (get 0 g 0) (pwL S (List.tail g))) (get [] (get [] D a) u) 0
 theorem uix_ok : ∀ i < 16, ∀ j < 16, uix i j < 32 ∧ (sI i).toFinset ∪ (sI j).toFinset = (sI (uix i j % 16)).toFinset ∧ uix i j / 16 = ((sI i).toFinset.card + (sI j).toFinset.card) % 2 := by decide +kernel
@@ -597,7 +572,6 @@ theorem bet_eq {p : List ℕ} {i : ℕ} (hi : i < 16) : (bet (grT NT cp 1) p i :
     symm; push_cast
     refine sum_eq_zero fun w _ => prod_eq_zero (mem_range.mpr (by have := l4 k hk; omega : k < 5)) ?_
     rw [nv_op (h.le w) (List.mem_toFinset.mpr hk) (l4 k hk), zero_pow hp]
-/-- One sign and union, `a` own signatures. -/
 theorem oS_eq {A a : ℕ} (ha : a < A) (hA : A ≤ 30) (S : List ℕ) (hS : S.length = 5) {u : ℕ} (hu : u < 32) :
     (vf (oS A S (DLg A PRg (grT NT cp 1)) u) a : ℤ) = ∑ i ∈ range 16, ∑ j ∈ range 16, if uix i j = u then
       ∑ w, ∑ y, (∑ k ∈ range 5, nv dg (vf cp) (thr (vf cp) (sI i).toFinset (dg w)) k * nv dg (vf cp) (thr (vf cp) (sI j).toFinset (dg y)) k * vf S k) ^ a else 0 := by
@@ -645,7 +619,6 @@ theorem oS_eq {A a : ℕ} (ha : a < A) (hA : A ≤ 30) (S : List ℕ) (hS : S.le
     push_cast; ring
 end
 end P512G
-/-! # Second moments: rows and the law -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -653,10 +626,8 @@ set_option linter.unusedTactic false
 set_option maxRecDepth 100000
 open Finset Polynomial
 local notation "vf" => get (0 : ℕ)
-/-- Level `d` without the marked leaf (weight 0): all other leaves drawn. -/
 def uE (n : ℕ) (U : List ℕ) (d : ℕ) : List ℕ := prL n (mp (fun x => fN (get 0 U x) fun w => cond (Nat.beq w 0) (onL n) (u1 n w)) (dkL 0 d))
 def olv (d : ℕ) : List ℕ := fm (fun k => cond (Nat.beq k d) [] [k]) (List.range 4)
-/-- Levels except `d`. -/
 def rL (n : ℕ) (U : List ℕ) (d : ℕ) (As : List ℕ) : List ℕ := prL n (mp (fun k => cL n U As 0 k) (olv d))
 def kyS (A n : ℕ) (W U : List ℕ) (d : ℕ) (D : T4) : List (List (List ℕ)) := fL (swL W 0) fun S => fL (aL n U 0 d) fun a' => fL (uE n U d) fun u' => fL (sbL n a' u') fun v' =>
   fm (fun i => fL (sI i) fun As => fL (rL n U d As) fun R => fm (fun s => fL (oS A S D (Nat.add (Nat.mul 16 s) i)) fun o =>
@@ -678,7 +649,6 @@ theorem kw_ev {n : ℕ} {ms F : List ℕ} {P : ℤ[X]} {c : ℕ} (h : HP n F P) 
   congr 2
   exact sum_congr rfl fun k hk => by have := h k (by have := mem_range.mp hk; omega); beta_reduce at this; rw [this, ev_X]
 variable {W U : List ℕ} {e : Lf} (he : e ≠ 0) (hU : ∀ x : Lf, x ≠ 0 → x ≠ e → wf U x = wf W x) (Ue : wf U e = 0) (pU : ∀ x : Lf, x ≠ 0 → x ≠ e → wf U x ≠ 0)
-/-- All leaves of level `d` except `e` drawn. -/
 noncomputable def uQ (U : List ℕ) (e : Lf) : ℤ[X] := uP (wf U) ((Dk 0 (lv 0 e)).erase e)
 include he hU Ue pU
 theorem D_ne {x : Lf} (hx : x ∈ Dk 0 (lv 0 e)) : x ≠ 0 := fun c => by
@@ -716,7 +686,6 @@ theorem HP_vE {n : ℕ} (hn : n ≤ 30) : HP n (sbL n (aL n U 0 (lv 0 e)) (uE n 
   change ev m (uQ U e) ≤ _ at c
   rw [← b] at c
   omega
-/-- The levels except `d`. -/
 noncomputable def rQ (U : List ℕ) (d : ℕ) (K : Finset ℕ) : ℤ[X] := ∏ k ∈ (range 4).erase d, if k ∈ K then aP (wf U) (Dk 0 k) - uP (wf U) (Dk 0 k) else aP (wf U) (Dk 0 k)
 omit he hU Ue pU in
 theorem HP_r {n : ℕ} (hn : n ≤ 30) {d : ℕ} (hd : d < 4) (As : List ℕ) : HP n (rL n U d As) (rQ U d As.toFinset) := by
@@ -762,7 +731,6 @@ theorem kyS_sg (A n : ℕ) (W U : List ℕ) (d e : ℕ) (D : T4) : ∀ r ∈ kyS
     · exact q _ _ _ _ (by norm_num) hr
     · exact q _ _ _ _ (by norm_num) (List.mem_singleton.mp hr)
 include h
-/-- **Second moment: the row program.** -/
 theorem rowS_ok {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (ha : M.card < A) (hb : Fintype.card Z - M.card < n) {n' : ℕ} (hn' : n' ≤ n) (hb' : Fintype.card Z - M.card < n') :
     ((get 0 (rowT n' M.card (msW W e.val) (kyS A n W U (lv 0 e) (DLg A PRg (grT NT cp 1)))) (Fintype.card Z - M.card) : ℕ) : ℤ) = ∑ r : Z → Lf, c1 dg M 0 r ^ 2 * ∏ i, (wf W (r i) : ℤ) := by
   have hd := d_lt e he
@@ -821,7 +789,6 @@ theorem c1_le {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Lf) (r 
   calc _ ≤ ∑ w : V, ∑ v : M → V, (1 : ℤ) := sum_le_sum fun _ _ => sum_le_sum fun _ _ => ind_le1 _
     _ = _ := by simp only [sum_const, card_univ, nsmul_eq_mul, mul_one, Fintype.card_fun, Fintype.card_coe]; push_cast; ring
 end
-/-- Second moment, one target leaf 0, marked leaves 0 and `e`. -/
 def chS (A n q c B P Q : ℕ) (W : List ℕ) (e d : ℕ) (D : T4) (T : List (List ℕ)) : Bool := fN (Nat.pow B 29) fun R => fN (Nat.pow P 29) fun S => fL (mk W e R B) fun W' => fL (mk W e 0 0) fun U =>
   cond (cond (al (fun x => Nat.ble 1 (get 0 W x)) (List.range 16)) (ok0 (Nat.mul 2 A) c q B e W) false) (cond (fL3 (kyS A n W' U d D) fun K => fL (msW W' e) fun ms => al (fun a => fL (rowT (cc n q a) a ms K) fun l => al (fun b => fN (Nat.mul (Nat.pow c (Nat.add (Nat.mul 2 a) 2)) (Nat.pow 16384 (Nat.add a b))) fun D => fN (get 0 l b) fun N =>
     ck2 B P D R S (Nat.add a b) Q N (get 0 (get [] T a) b)) (cols n q a)) (List.range A))
@@ -833,7 +800,6 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 include h
-/-- **Second moment**: a table that passes the check bounds the sum. -/
 theorem law3 {A n q B P Q d : ℕ} {W : List ℕ} {T : List (List ℕ)} {D : T4} {e : Lf} (he : e ≠ 0) (hd : lv 0 e = d) (hG : DLg A PRg (grT NT cp 1) = D) (hA : A ≤ 30) (hn : n ≤ 30) (hq : q < 29)
     (ck : chS A n q (Fintype.card V) B P Q W e.val d D T = true) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (hs : Fintype.card Z ≤ q) (hb : M.card < A → Fintype.card Z - M.card < n) {x z : ℕ} (hx : x + z ≤ Fintype.card Z) :
     (∑ r : Z → Lf, if ht 0 r = x ∧ ht e r = z then c1 dg M 0 r ^ 2 * ∏ i, (wf W (r i) : ℤ) else 0) * Q ≤ rd A P T M.card (Fintype.card Z - M.card) (29 * x + z) * ((Fintype.card V : ℤ) ^ (2 * M.card + 2) * 16384 ^ Fintype.card Z) := by
@@ -892,7 +858,6 @@ theorem law3 {A n q B P Q d : ℕ} {W : List ℕ} {T : List (List ℕ)} {D : T4}
       _ = _ := by simp only [Nat.pow_eq]; push_cast; ring
 end
 end P512G
-/-! # Two owners of one group, one target leaf: the sum -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -902,9 +867,7 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {Z : Type} [Fintype Z] [DecidableEq Z]
-/-- No signature at a leaf of `B`. -/
 def av (B : Finset Lf) (r : Z → Lf) : Prop := ∀ i, r i ∉ B
-/-- Leaf sets of a level: nonempty if the level must stay incomplete, else only the empty one. -/
 noncomputable def PB (U : Finset ℕ) (j : ℕ) : Finset (Finset Lf) := if j ∈ U then (Dk 0 j).powerset.erase ∅ else {∅}
 noncomputable def sgB (U : Finset ℕ) (j : ℕ) (B : Finset Lf) : ℤ := if j ∈ U then (-1) ^ (B.card + 1) else 1
 theorem av_e (r : Z → Lf) : ind (av ∅ r) = 1 := ind_t fun i => notMem_empty _
@@ -935,7 +898,6 @@ theorem lvl_sum (U : Finset ℕ) (j : ℕ) (r : Z → Lf) : (if j ∈ U then ind
   split_ifs with h
   · exact ful_sum _ r
   · rw [sum_singleton, one_mul, av_e]
-/-- All levels that must stay incomplete, by avoided leaf sets. -/
 theorem nfl_sum {U : Finset ℕ} (hU : U ⊆ range 4) (r : Z → Lf) : ind (nfl U r) = ∑ B0 ∈ PB U 0, ∑ B1 ∈ PB U 1, ∑ B2 ∈ PB U 2, ∑ B3 ∈ PB U 3, sgB U 0 B0 * sgB U 1 B1 * sgB U 2 B2 * sgB U 3 B3 * ind (av (B0 ∪ B1 ∪ B2 ∪ B3) r) := by
   have e : ind (nfl U r) = ∏ j ∈ range 4, if j ∈ U then ind (¬∀ x ∈ Dk 0 j, ∃ i, r i = x) else 1 := by
     by_cases h : nfl U r
@@ -961,7 +923,6 @@ theorem nfl_sum {U : Finset ℕ} (hU : U ⊆ range 4) (r : Z → Lf) : ind (nfl 
       rcases h with ((h | h) | h) | h
       exacts [H.1.1.1 i h, H.1.1.2 i h, H.1.2 i h, H.2 i h]⟩
   rw [a]; ring
-/-- Independent signatures that avoid `B`. -/
 theorem av_sum (B : Finset Lf) (f : Z → Lf → ℤ) : ∑ r : Z → Lf, ind (av B r) * ∏ i, f i (r i) = ∏ i, ∑ x ∈ Bᶜ, f i x := by
   have e : ∀ i, ∑ x ∈ Bᶜ, f i x = ∑ x, ind (x ∉ B) * f i x := fun i => by
     rw [← sum_subset (subset_univ Bᶜ) fun x _ hx => by rw [ind_f fun h => hx (mem_compl.mpr h), zero_mul]]
@@ -975,7 +936,6 @@ theorem av_sum (B : Finset Lf) (f : Z → Lf → ℤ) : ∑ r : Z → Lf, ind (a
   · rw [ind_t h]; exact (prod_eq_one fun i _ => ind_t (h i)).symm
   · rw [ind_f h]; unfold av at h; push Not at h; obtain ⟨i, hi⟩ := h
     exact (prod_eq_zero (mem_univ i) (ind_f fun H => H hi)).symm
-/-- Leaves outside one set per level, weights by level. -/
 theorem lv_out' {U : Finset ℕ} (n : ℕ → ℤ) (w : Lf → ℤ) {B : ℕ → Finset Lf} (hB : ∀ j < 4, B j ⊆ Dk 0 j) : ∑ x ∈ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)ᶜ, n (lv 0 x) * w x = ∑ k ∈ range 5, n k * (SW w 0 k - if k < 4 then ∑ x ∈ B k, w x else 0) := by
   have h1 := sum_add_sum_compl (B 0 ∪ B 1 ∪ B 2 ∪ B 3) fun x => n (lv 0 x) * w x
   have dj : ∀ i < 4, ∀ j < 4, i ≠ j → Disjoint (B i) (B j) := fun i hi j hj h => disjoint_left.mpr fun x hx hx' => h ((mem_Dk.mp (hB i hi hx)).symm.trans (mem_Dk.mp (hB j hj hx')))
@@ -989,7 +949,6 @@ theorem lv_out' {U : Finset ℕ} (n : ℕ → ℤ) (w : Lf → ℤ) {B : ℕ →
   linear_combination h1
 end
 end P512G
-/-! # Two owners of one group: the program -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -997,12 +956,10 @@ set_option linter.unusedTactic false
 set_option maxRecDepth 100000
 open Finset
 local notation "vf" => get (0 : ℕ)
-/-- Signed terms `[sign, number, weight]`, equal ones together. -/
 def insJ (p n w : ℕ) (L : List (List ℕ)) : List (List ℕ) := List.rec (motive := fun _ => List (List ℕ)) [[p, n, w]]
   (fun r l ih => cond (cond (Nat.beq (get 0 r 0) p) (Nat.beq (get 0 r 2) w) false) ([p, Nat.add (get 0 r 1) n, w] :: l) (r :: ih)) L
 def stJ (w : ℕ) (L : List (List ℕ)) : List (List ℕ) := List.rec (motive := fun _ => List (List ℕ)) (insJ 0 1 w L)
   (fun r _ ih => fLL ih fun h => fN (Nat.sub 1 (get 0 r 0)) fun p => fN (Nat.add (get 0 r 2) w) fun s => insJ p (get 0 r 1) s h) L
-/-- Nonempty leaf sets of level `j` by sign and weight. -/
 def lvJ (W : List ℕ) (j : ℕ) : List (List ℕ) := List.rec (motive := fun _ => List (List ℕ)) [] (fun x _ ih => fLL ih fun h => fN (get 0 W x) fun w => stJ w h) (dkL 0 j)
 noncomputable def vlJ (L : List (List ℕ)) (φ : ℕ → ℤ) : ℤ := (L.map fun r => (-1) ^ vf r 0 * ((vf r 1 : ℤ) * φ (vf r 2))).sum
 def p2J (L : List (List ℕ)) : Prop := ∀ r ∈ L, vf r 0 < 2
@@ -1057,7 +1014,6 @@ theorem stJ_ok (w : ℕ) {L : List (List ℕ)} (hL : p2J L) : p2J (stJ w L) ∧ 
   exact gen L hL
 section
 attribute [local instance 10] Classical.propDecidable
-/-- Nonempty sets of a list of leaves. -/
 theorem sets_ok (W : List ℕ) (m : List Lf) (nd : m.Nodup) (φ : ℕ → ℤ) : ∑ B ∈ m.toFinset.powerset, (-1) ^ (B.card + 1) * φ (∑ x ∈ B, wf W x) + φ 0 =
     vlJ (List.rec (motive := fun _ => List (List ℕ)) [] (fun x _ ih => fLL ih fun h => fN (get 0 W x) fun w => stJ w h) (m.map Fin.val) : List (List ℕ)) φ ∧
     p2J (List.rec (motive := fun _ => List (List ℕ)) [] (fun x _ ih => fLL ih fun h => fN (get 0 W x) fun w => stJ w h) (m.map Fin.val) : List (List ℕ)) := by
@@ -1079,7 +1035,6 @@ theorem sets_ok (W : List ℕ) (m : List Lf) (nd : m.Nodup) (φ : ℕ → ℤ) :
 theorem dk_list : ∀ j < 4, ∃ m : List Lf, m.Nodup ∧ m.toFinset = Dk 0 j ∧ m.map Fin.val = dkL 0 j := by
   intro j hj
   refine ⟨(List.finRange 16).filter fun x => lv 0 x = j, (List.nodup_finRange 16).filter _, ?_, ?_⟩ <;> revert j <;> decide +kernel
-/-- Terms of one level. -/
 def LXJ (W As : List ℕ) (j : ℕ) : List (List ℕ) := cond (memb As j) (lvJ W j) [[0, 1, 0]]
 theorem LXJ_ok (W As : List ℕ) {j : ℕ} (hj : j < 4) (φ : ℕ → ℤ) : ∑ B ∈ PB As.toFinset j, sgB As.toFinset j B * φ (∑ x ∈ B, wf W x) = vlJ (LXJ W As j) φ := by
   unfold PB sgB LXJ
@@ -1098,7 +1053,6 @@ theorem LXJ_ok (W As : List ℕ) {j : ℕ} (hj : j < 4) (φ : ℕ → ℤ) : ∑
     simp [vlJ, get_eq]
 end
 end P512G
-/-! # Two owners of one group: program and sum -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -1109,7 +1063,6 @@ local notation "vf" => get (0 : ℕ)
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {Z : Type} [Fintype Z] [DecidableEq Z]
-/-- Weight left at level `k`. -/
 def xS (S s : List ℕ) (k : ℕ) : ℤ := ((vf S k - vf s k : ℕ) : ℤ)
 noncomputable def gS (dg : V → ℕ → ℕ) (c : ℕ → ℕ) (S s : List ℕ) (a : ℕ) (K : Finset ℕ) : ℤ := ∑ w, (∑ k ∈ range 5, nv dg c (thr c K (dg w)) k * xS S s k) ^ a
 noncomputable def psJ (dg : V → ℕ → ℕ) (c : ℕ → ℕ) (S : List ℕ) (a a' b : ℕ) (K L : Finset ℕ) (s : List ℕ) : ℤ := gS dg c S s a K * gS dg c S s a' L * (∑ k ∈ range 5, xS S s k) ^ b
@@ -1122,7 +1075,6 @@ theorem grp3 {M M' : Finset Z} (dj : Disjoint M M') (α β γ : ℤ) : ∏ i : Z
 theorem mem_pr (M : Finset Z) (g : Z → ℤ) : ∏ i : M, g i = ∏ i, if i ∈ M then g i else 1 := by
   rw [prod_coe_sort M g, prod_ite_mem, univ_inter]
 theorem swS (W : List ℕ) {j : ℕ} (hj : j < 5) : vf (swL W 0) j = ∑ x ∈ Dk 0 j, wf W x := by unfold swL; rw [get_tab 0 _ hj]; exact sumW_eq W 0 hj
-/-- Fixed words and avoided sets. -/
 theorem one3 {M M' : Finset Z} (dj : Disjoint M M') (W : List ℕ) (n n' : ℕ → ℤ) {B : ℕ → Finset Lf} (hB : ∀ j < 4, B j ⊆ Dk 0 j) :
     ∑ r : Z → Lf, ind (av (B 0 ∪ B 1 ∪ B 2 ∪ B 3) r) * ((∏ i : M, n (lv 0 (r i))) * (∏ i : M', n' (lv 0 (r i))) * ∏ i, (wf W (r i) : ℤ)) =
       (∑ k ∈ range 5, n k * xS (swL W 0) [∑ x ∈ B 0, wf W x, ∑ x ∈ B 1, wf W x, ∑ x ∈ B 2, wf W x, ∑ x ∈ B 3, wf W x] k) ^ M.card *
@@ -1163,7 +1115,6 @@ theorem PB_sub {U : Finset ℕ} {j : ℕ} {B : Finset Lf} (h : B ∈ PB U j) : B
   split_ifs at h
   · exact mem_powerset.mp (mem_of_mem_erase h)
   · rw [mem_singleton.mp h]; exact empty_subset _
-/-- **Two owners.** -/
 theorem jt_sem {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {M M' : Finset Z} (dj : Disjoint M M') (W : List ℕ) :
     ∑ r : Z → Lf, c1 dg M 0 r * c1 dg M' 0 r * ∏ i, (wf W (r i) : ℤ) = ∑ K ∈ (range 4).powerset, ∑ L ∈ (range 4).powerset, (-1) ^ (K.card + L.card) *
       ∑ B0 ∈ PB (K ∪ L) 0, ∑ B1 ∈ PB (K ∪ L) 1, ∑ B2 ∈ PB (K ∪ L) 2, ∑ B3 ∈ PB (K ∪ L) 3, sgB (K ∪ L) 0 B0 * sgB (K ∪ L) 1 B1 * sgB (K ∪ L) 2 B2 * sgB (K ∪ L) 3 B3 *
@@ -1206,7 +1157,6 @@ theorem jt_sem {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {M M' 
   rw [sum_mul_sum]
 end
 end P512G
-/-! # Two owners of one group: the checked table -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -1214,14 +1164,11 @@ set_option linter.unusedTactic false
 set_option maxRecDepth 100000
 open Finset
 local notation "vf" => get (0 : ℕ)
-/-- Avoided sets of all levels: `[sign, number, weight by level]`. -/
 def CBJ (W As : List ℕ) : List (List ℕ) := fLL (LXJ W As 0) fun l0 => fLL (LXJ W As 1) fun l1 => fLL (LXJ W As 2) fun l2 => fLL (LXJ W As 3) fun l3 =>
   fm (fun r0 => fm (fun r1 => fm (fun r2 => mp (fun r3 => [Nat.add (Nat.add (Nat.add (get 0 r0 0) (get 0 r1 0)) (get 0 r2 0)) (get 0 r3 0),
     Nat.mul (Nat.mul (Nat.mul (get 0 r0 1) (get 0 r1 1)) (get 0 r2 1)) (get 0 r3 1), get 0 r0 2, get 0 r1 2, get 0 r2 2, get 0 r3 2]) l3) l2) l1) l0
-/-- `acc + [p, p φ, p φ², ...]`. -/
 def adP (φ : ℕ) (acc : List ℕ) : ℕ → List ℕ := List.rec (motive := fun _ => ℕ → List ℕ) (fun _ => []) (fun x _ ih p => Nat.add x p :: fN (Nat.mul p φ) ih) acc
 def dtF (s : List ℕ) : List ℕ → ℕ := List.rec (motive := fun _ => List ℕ → ℕ) (fun _ => 0) (fun x _ ih l => Nat.add (Nat.mul (get 0 l 0) x) (ih (List.tail l))) s
-/-- `owG` with running powers. -/
 def owF (A : ℕ) (s : List ℕ) (g : List (List ℕ)) : List ℕ := List.rec (motive := fun _ => List ℕ → List ℕ) (fun acc => acc) (fun c _ ih acc => fN (dtF s (List.tail c)) fun φ => fN (get 0 c 0) fun n => fL (adP φ acc n) ih) g (tab A fun _ => 0)
 theorem adP_ok (φ : ℕ) (acc : List ℕ) (p : ℕ) : (adP φ acc p).length = acc.length ∧ ∀ a < acc.length, vf (adP φ acc p) a = vf acc a + p * φ ^ a := by
   induction acc generalizing p with
@@ -1257,14 +1204,11 @@ theorem owF_eq {A : ℕ} {s : List ℕ} (hs : s.length = 5) (g : List (List ℕ)
       exact congrArg (· ^ a) (sum_congr rfl fun k _ => by rw [tail_get]; rfl)
   unfold owF owG
   rw [gen g _ (by simp [tab, mp_eq]), get_tab 0 _ ha, xG_eq _ _ _ _ a ha, z12_eq]
-/-- Own signatures that avoid the sets of `r`, levels `i` open (their own weight does not count). -/
 def gJ (A : ℕ) (G : List (List (List ℕ))) (S : List ℕ) (U : ℕ) (r : List ℕ) (i : ℕ) : List ℕ := cond (Nat.beq (Nat.lor i U) U)
   (fL (tab 5 fun k => cond (memb (sI i) k) 0 (Nat.sub (get 0 S k) (get 0 (List.tail (List.tail r)) k))) fun s => owF A s (get [] G i)) []
-/-- `[sign, number, weight left, U]`, own parts. -/
 def tJ (A : ℕ) (G : List (List (List ℕ))) (S : List ℕ) (U : ℕ) (r : List ℕ) : List (List ℕ) := fL r fun r =>
   [get 0 r 0, get 0 r 1, an (fun k => Nat.sub (get 0 S k) (get 0 (List.tail (List.tail r)) k)) (List.range 5) 0, U] :: tab 16 (gJ A G S U r)
 def KJ (A : ℕ) (G : List (List (List ℕ))) (W : List ℕ) : List (List (List ℕ)) := fL (swL W 0) fun S => fm (fun U => mp (tJ A G S U) (fL (sI U) fun As => CBJ W As)) (List.range 16)
-/-- Terms of one sign for `a`, `a'` own signatures: number, weight left. -/
 def lJ (PR K : List (List (List ℕ))) (a a' s : ℕ) : List (List ℕ) := mp (fun t => fL (get [] t 0) fun h =>
   [Nat.mul (get 0 h 1) (an (fun ij => Nat.mul (get 0 (get [] t (Nat.succ (get 0 ij 0))) a) (get 0 (get [] t (Nat.succ (get 0 ij 1))) a')) (get [] PR (Nat.add (Nat.mul 16 (Nat.mod (Nat.add s (get 0 h 0)) 2)) (get 0 h 3))) 0), get 0 h 2]) K
 def vJ (l : List (List ℕ)) (b : ℕ) : ℕ := an (fun t => Nat.mul (get 0 t 0) (Nat.pow (get 0 t 1) b)) l 0
@@ -1320,7 +1264,6 @@ theorem gJ_eq {A a : ℕ} (ha : a < A) (S r : List ℕ) {U i : ℕ} (hi : i < 16
   by_cases c : k ∈ sI i
   · rw [nv_op (h.le w) (List.mem_toFinset.mpr c) (l4 k c), zero_mul, zero_mul]
   · rw [Bool.eq_false_iff.mpr fun h => c ((memb_iff _ _).mp h)]; rfl
-/-- **Two owners: the program.** -/
 theorem vJ_ok {A : ℕ} {Z : Type} [Fintype Z] [DecidableEq Z] {M M' : Finset Z} (dj : Disjoint M M') (ha : M.card < A) (ha' : M'.card < A) (W : List ℕ) :
     (vJ (lJ PRg (KJ A (grT NT cp 1) W) M.card M'.card 0) (Fintype.card Z - M.card - M'.card) : ℤ) - vJ (lJ PRg (KJ A (grT NT cp 1) W) M.card M'.card 1) (Fintype.card Z - M.card - M'.card) =
       ∑ r : Z → Lf, c1 dg M 0 r * c1 dg M' 0 r * ∏ i, (wf W (r i) : ℤ) := by
@@ -1405,17 +1348,12 @@ theorem vJ_ok {A : ℕ} {Z : Type} [Fintype Z] [DecidableEq Z] {M M' : Finset Z}
   simp only [mul_ite, mul_zero]
   rw [sum_ite_eq, if_pos (mem_range.mpr u1), u3, ← neg_one_pow_eq_pow_mod_two, u2, CBJ_ok W (sI (uix i j % 16)) (psJ dg (vf cp) (swL W 0) M.card M'.card b (sI i).toFinset (sI j).toFinset)]
 end
-/-! ### Faster sums over the terms -/
 def PIg : List (List (List ℕ)) := tab 32 fun u => tab 16 fun j => fm (fun i => cond (Nat.beq (uix i j) u) [i] []) (List.range 16)
-/-- `acc + Σ q_j g_j`. -/
 def zdJ (q : List ℕ) : List ℕ → ℕ → ℕ := List.rec (motive := fun _ => List ℕ → ℕ → ℕ) (fun _ acc => acc) (fun x _ ih g acc => fN (Nat.add acc (Nat.mul x (get 0 g 0))) (ih (List.tail g))) q
-/-- Subsets of `U`. -/
 def sbU (U : ℕ) : List ℕ := fm (fun j => cond (Nat.beq (Nat.lor j U) U) [j] []) (List.range 16)
-/-- `[R]`; for sign `s` and `a`: own parts of the first owner that go with `j`; for `a'`: the own parts. -/
 def prJ (A : ℕ) (PI : List (List (List ℕ))) (t : List (List ℕ)) : List (List ℕ) := fL (get [] t 0) fun h => fL (sbU (get 0 h 3)) fun J => [get 0 h 2] :: app
   (fm (fun s => fLL (get [] PI (Nat.add (Nat.mul 16 (Nat.mod (Nat.add s (get 0 h 0)) 2)) (get 0 h 3))) fun P => tab A fun a => fL (mp (fun l => get 0 l a) (List.tail t)) fun g => mp (fun j => Nat.mul (get 0 h 1) (an (get 0 g) (get [] P j) 0)) J) (List.range 2))
   (tab A fun a => mp (fun j => get 0 (get [] t (Nat.succ j)) a) J)
-/-- Terms with equal weight left together. -/
 def inG (t : List (List ℕ)) (L : T4) : T4 := List.rec (motive := fun _ => T4) [[[get [] t 0], t]]
   (fun g l ih => cond (Nat.beq (get 0 (get [] (get [] g 0) 0) 0) (get 0 (get [] t 0) 0)) ((get [] g 0 :: t :: List.tail g) :: l) (g :: ih)) L
 def GPJ (K : List (List (List ℕ))) : T4 := List.rec (motive := fun _ => T4) [] (fun t _ ih => inG t ih) K
@@ -1436,7 +1374,6 @@ theorem zdJ_mp (f g : ℕ → ℕ) (J : List ℕ) (acc : ℕ) : zdJ (mp f J) (mp
   | cons j J ih =>
     change fN (acc + f j * g j) (zdJ (mp f J) (mp g J)) = _
     rw [fN_eq, ih, List.map_cons, List.sum_cons, add_assoc]
-/-- Sum over the groups. -/
 noncomputable def gvJ (Γ : T4) (f : List (List ℕ) → ℕ) (b : ℕ) : ℕ := (Γ.map fun g => (g.tail.map f).sum * vf (get [] (get [] g 0) 0) 0 ^ b).sum
 theorem inG_ok (t : List (List ℕ)) (L : T4) (hL : ∀ g ∈ L, g ≠ []) (f : List (List ℕ) → ℕ) (b : ℕ) : gvJ (inG t L) f b = f t * vf (get [] t 0) 0 ^ b + gvJ L f b ∧ ∀ g ∈ inG t L, g ≠ [] := by
   induction L with
@@ -1518,7 +1455,6 @@ theorem prJ_ok {A a a' s : ℕ} (ha : a < A) (ha' : a' < A) (hs : s < 2) (t : Li
     refine mul_eq_zero_of_right _ (sum_eq_zero fun i hi => if_neg fun e => c ?_)
     have := (lor_ok i (mem_range.mp hi) j hj).2
     rwa [e, show u % 16 = vf h 3 by omega] at this
-/-- The fast rows have the same value. -/
 theorem lF_ok {A a a' s : ℕ} (ha : a < A) (ha' : a' < A) (hs : s < 2) (K : List (List (List ℕ))) (hK : ∀ t ∈ K, t.length = 17 ∧ vf (get [] t 0) 3 < 16) (b : ℕ) :
     vJ (lF A (GPJ (mp (prJ A PIg) K)) a a' s) b = vJ (lJ PRg K a a' s) b := by
   unfold vJ lF lJ
@@ -1553,7 +1489,6 @@ theorem f4_eq {β : Type} (l : T4) (k : T4 → β) : f4 l k = k l := by
   induction l generalizing k with
   | nil => rfl
   | cons a l ih => exact (fL3_eq _ _).trans (ih _)
-/-- Two owners: `T[a][a'][b]` for `a' ≤ a < A` own and `b < n` other signatures. -/
 def chJ (As : List ℕ) (A n q c B P Q : ℕ) (W : List ℕ) (PI G : List (List (List ℕ))) (T : List (List (List ℕ))) : Bool := fL (mk W 16 B 1) fun W' => cond (ok0 (Nat.mul 2 A) c q B 0 W)
   (fL3 (KJ A G W') fun K => fL3 (mp (prJ A PI) K) fun K => f4 (GPJ K) fun Γ => al (fun a => al (fun a' => fLL (lF A Γ a a' 0) fun l0 => fLL (lF A Γ a a' 1) fun l1 => al (fun b => fN (Nat.sub (vJ l0 b) (vJ l1 b)) fun N => fN (Nat.mul (Nat.pow c (Nat.add (Nat.add a a') 2)) (Nat.pow 16384 (Nat.add (Nat.add a a') b))) fun D =>
     ck1 B P D (Nat.succ (Nat.add (Nat.add a a') b)) Q N (get 0 (get [] (get [] T a) a') b)) (cols n q (Nat.add a a'))) (List.range (Nat.succ a))) As) false
@@ -1564,7 +1499,6 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 include h
-/-- **Two owners of one group.** -/
 theorem lawJ {As : List ℕ} {A n q B P Q : ℕ} {W : List ℕ} {T PI G : List (List (List ℕ))} (hR : PIg = PI) (hG : grT NT cp 1 = G) (ck : chJ As A n q (Fintype.card V) B P Q W PI G T = true)
     {Z : Type} [Fintype Z] [DecidableEq Z] {M M' : Finset Z} (dj : Disjoint M M') (hs : Fintype.card Z ≤ q) (hm : M.card ∈ As) (ha : M.card < A) (ha' : M'.card ≤ M.card) (hb : Fintype.card Z - M.card - M'.card < n) {x : ℕ} (hx : x ≤ Fintype.card Z) :
     (∑ r : Z → Lf, if ht 0 r = x then c1 dg M 0 r * c1 dg M' 0 r * ∏ i, (wf W (r i) : ℤ) else 0) * Q ≤
@@ -1600,7 +1534,6 @@ theorem lawJ {As : List ℕ} {A n q B P Q : ℕ} {W : List ℕ} {T PI G : List (
   · simp only [Nat.mul_eq, Nat.pow_eq, Nat.add_eq]; push_cast; rfl
 end
 end P512G
-/-! # Two owners: sums of the terms by `U` as separate literals -/
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -1609,7 +1542,6 @@ set_option maxRecDepth 100000
 open Finset
 local notation "vf" => get (0 : ℕ)
 def KU (A : ℕ) (G : List (List (List ℕ))) (W S : List ℕ) (U : ℕ) : List (List (List ℕ)) := mp (tJ A G S U) (fL (sI U) fun As => CBJ W As)
-/-- Rows of `U` for `a`, `a'`, sign `s` at `[a][2 a' + s]`. -/
 def exJ (A B : ℕ) (PI G : List (List (List ℕ))) (W : List ℕ) (U : ℕ) : T4 := fL (mk W 16 B 1) fun W => fL (swL W 0) fun S => fL3 (KU A G W S U) fun K => fL3 (mp (prJ A PI) K) fun K => f4 (GPJ K) fun Γ =>
   tab A fun a => tab (Nat.mul 2 (Nat.succ a)) fun m => lF A Γ a (Nat.div m 2) (Nat.mod m 2)
 def vX (XX : List T4) (a a' s b : ℕ) : ℕ := an (fun X => vJ (get [] (get [] X a) (Nat.add (Nat.mul 2 a') s)) b) XX 0
@@ -1645,7 +1577,6 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 include h
-/-- **Two owners of one group**, sums of the terms by `U` given. -/
 theorem lawX {A n q B P Q : ℕ} {W : List ℕ} {T PI G : List (List (List ℕ))} (hR : PIg = PI) (hG : grT NT cp 1 = G) {XX : List T4} (hX : ∀ U < 16, exJ A B PI G W U = get [] XX U) (hl : XX.length = 16) (ck : chX A n q (Fintype.card V) B P Q W XX T = true)
     {Z : Type} [Fintype Z] [DecidableEq Z] {M M' : Finset Z} (dj : Disjoint M M') (hs : Fintype.card Z ≤ q) (ha : M.card < A) (ha' : M'.card ≤ M.card) (hb : Fintype.card Z - M.card - M'.card < n) {x : ℕ} (hx : x ≤ Fintype.card Z) :
     (∑ r : Z → Lf, if ht 0 r = x then c1 dg M 0 r * c1 dg M' 0 r * ∏ i, (wf W (r i) : ℤ) else 0) * Q ≤

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedGrossDraft
 set_option debug.skipKernelTC true
+-- 2026-12-19, Kasimir. Package one fully checked front or rear band of active tables.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -32,6 +33,7 @@ structure TwoBand (rear : Bool) (y : Fin 8) where
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify sparse unsigned arrays by adding back the negative part.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -80,6 +82,7 @@ theorem checkSparse_get {p n : Batch} {v : Sparse} (h : checkSparse p n v = true
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Package one sparse array with both checked signed parts for every target order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -111,6 +114,7 @@ structure TwoBook (rear : Bool) (y : Fin 8) where
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Recover a rational price from checked packed array equality.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -158,6 +162,7 @@ theorem mass_limit (rear : Bool) (s t : Fin 2) (y : Fin 8) (cs : List Kind)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Replace both signed packed arrays by the checked sparse unsigned array.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -198,6 +203,7 @@ theorem agrees.price {rear : Bool} {s t : Fin 2} {y : Fin 8} {cs : List Kind}
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Certify every positive-direct entry in the shared sparse tables.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -227,6 +233,7 @@ theorem TwoBook.valid {rear : Bool} {y : Fin 8} (B : TwoBook rear y)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Count retained orders and combine the three common denominators.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -277,6 +284,7 @@ theorem divisor_eq (rear : Bool) (cs : List Kind) (i j : ℕ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Price a sparse paired board with a single directed integer division.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -345,6 +353,7 @@ theorem agrees.quote_le {rear : Bool} {s t : Fin 2} {y : Fin 8} {cs : List Kind}
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Turn the shared active histogram library into the three unequal-leaf charges.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -405,6 +414,7 @@ theorem two_le {r : Bool} (B : Library r) (s t : Fin 2) (x y : ℕ)
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Average retained order marks before the unconstrained two-address count.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -453,6 +463,7 @@ theorem bare_triple (r : Bool) (n : ℕ) (f g : Prefix → ℚ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Convolve the two distinct hit counts by the binomial recursion.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -495,6 +506,7 @@ theorem tri_step (f g : ℕ → ℕ) (n i j : ℕ) :
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+-- 2026-12-19, Kasimir. Apply the integer two-address recurrence to nonnegative prefix prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

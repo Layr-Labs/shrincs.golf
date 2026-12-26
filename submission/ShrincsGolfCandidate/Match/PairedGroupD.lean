@@ -1,6 +1,9 @@
+-- 2026-12-18, Kasimir. Group upper route charges by load.
 import ShrincsGolfCandidate.Match.PairedGroupX
 import ShrincsGolfCandidate.Match.PairedCarry52
 set_option debug.skipKernelTC true
+-- 2026-12-18, Kasimir. Apply the staged transition to the common paired layout.
+-- Uses the factored head comparisons from CodeWHighBatch by PiHiker via matejbester PR 974.
 namespace Pair54.Row.Live.High.Cache.Paired.Direct.Q43
 open Flow Pack
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)

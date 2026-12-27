@@ -493,17 +493,18 @@ def routeTab : List Nat := [
   18446744072673689600, 18446744072141406208, 18446744072149794816, 18446744071618691072, 18446744073487400960, 595591168, 18446744073235628032, 18446744072975613952,
   335654912, 18446744072174960640, 18446744072179154944, 18446744071652245504, 352505856, 18446744073264988160, 18446744073269182464, 18446744073009168384,
   18446744073541926912, 18446744072208515072, 18446744072212709376, 18446744071685799936, 18446744073290285056, 662700032, 18446744073302736896, 18446744073038528512,
-  138485760, 18446744072510242816, 18446744072246263808, 0]
-set_option maxRecDepth 2048 in theorem routeTab_length : routeTab.length = 148 := rfl
+  138485760, 18446744072510242816, 18446744072246263808, 0,
+  1983703177036269447, 254320918120597383, 9765923330959312775, 9765923333140350735, 5647040657477009691, 2255132792389726]
+set_option maxRecDepth 2048 in theorem routeTab_length : routeTab.length = 154 := rfl
 def RouteTabAt (s : MachineState) : Prop :=
-  ∀ i < 148, s.getMem (BitVec.ofNat 64 (0xfd6000 + 8 * i)) = BitVec.ofNat 64 (routeTab.getD i 0)
+  ∀ i < 154, s.getMem (BitVec.ofNat 64 (0xfd6000 + 8 * i)) = BitVec.ofNat 64 (routeTab.getD i 0)
 theorem RouteTabAt.keep {s t : MachineState} (h : RouteTabAt s)
-    (m : ∀ a : Word, 0xfd6000 ≤ a.toNat → a.toNat < 0xfd64a0 → t.getMem a = s.getMem a) :
+    (m : ∀ a : Word, 0xfd6000 ≤ a.toNat → a.toNat < 0xfd64d0 → t.getMem a = s.getMem a) :
     RouteTabAt t := fun i hi =>
   (m _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
     (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)).trans (h i hi)
 theorem RouteTabAt.frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RouteTabAt s)
-    (m : MemEqOutside rs s t) (hr : ∀ r ∈ rs, r.2 ≤ 0xfd6000 ∨ 0xfd64a0 ≤ r.1) : RouteTabAt t :=
+    (m : MemEqOutside rs s t) (hr : ∀ r ∈ rs, r.2 ≤ 0xfd6000 ∨ 0xfd64d0 ≤ r.1) : RouteTabAt t :=
   h.keep fun a lo hi => m a fun r hr' => by
     rcases hr r hr' with h1 | h1
     · exact Or.inr (by omega)

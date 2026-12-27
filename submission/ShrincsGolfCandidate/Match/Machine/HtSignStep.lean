@@ -567,7 +567,7 @@ def rowCode : List (BitVec 32) :=
     (FreshRows.freshCode ++ (FreshRows.searchCode ++ (Store.writeCode ++ (Store.missCode ++
       (Carry.sub ++ Winner.helperSub)))))))))
 
-def scanRankCode : List (BitVec 32) := [0x00001eb7#32, 0x090eb503#32, 0x098eb583#32, 0x0105d313#32, 0x02673423#32, 0x03059593#32, 0x0305d593#32, 0x01000613#32, 0xe4cfffef#32, 0x0bd0006f#32, 0x00000013#32, 0x00000013#32]
+def scanRankCode : List (BitVec 32) := [0x00001eb7#32, 0x090eb503#32, 0x098eb583#32, 0x0105d313#32, 0x02673423#32, 0x03059593#32, 0x0305d593#32, 0x01000613#32, 0xe4cfffef#32, 0x0a0e8e93#32, 0x040e8e13#32, 0x03070f13#32]
 
 theorem scanRankCode_length : scanRankCode.length = 12 := rfl
 theorem startCode_length : startCode.length = 3 := rfl

@@ -140,7 +140,7 @@ theorem vlenPad : vpackedPad.length = 360 := by
   rw [vpackedPad, List.length_append, List.length_append, hlimit, hvdivs, hstreamPad]
 
 def vhead18 : List (BitVec 32) := [
-  0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32,
+  0x00043283#32, 0x0054b023#32, 0x01048493#32, 0x2b048513#32,
   0x0a048593#32, 0x29048613#32,
   0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x00b4e463#32,
   0xfec4e6e3#32, 0x00440413#32, 0xfea492e3#32,
@@ -153,14 +153,14 @@ def vtail21 : List (BitVec 32) := [
   0x00848493#32, 0xfdf4e2e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32,
   0xfea49ce3#32]
 
-theorem vhead18_len : vhead18.length = 18 := rfl
+theorem vhead18_len : vhead18.length = 17 := rfl
 theorem vtail21_len : vtail21.length = 21 := rfl
 
-shrincs_block headV     := symRun {} (vhead18.take 7) 0x1000#64 7
-shrincs_block divV      := symRun {} ((vhead18.drop 8).take 4) 0x1000#64 4
-shrincs_block testV     := symRun {} ((vhead18.drop 12).take 1) 0x1000#64 1
-shrincs_block advV      := symRun {} ((vhead18.drop 13).take 2) 0x1000#64 2
-shrincs_block setupV    := symRun {} ((vhead18.drop 15).take 3) 0x1000#64 3
+shrincs_block headV     := symRun {} (vhead18.take 6) 0x1000#64 6
+shrincs_block divV      := symRun {} ((vhead18.drop 7).take 4) 0x1000#64 4
+shrincs_block testV     := symRun {} ((vhead18.drop 11).take 1) 0x1000#64 1
+shrincs_block advV      := symRun {} ((vhead18.drop 12).take 2) 0x1000#64 2
+shrincs_block setupV    := symRun {} ((vhead18.drop 14).take 3) 0x1000#64 3
 shrincs_block endV      := symRun {} (vtail21.take 1) 0x1000#64 1
 shrincs_block resetV    := symRun {} ((vtail21.drop 1).take 1) 0x1000#64 1
 shrincs_block digitV    := symRun {} ((vtail21.drop 3).take 4) 0x1000#64 4
@@ -493,29 +493,29 @@ structure Dregs (s : MachineState) (i : Nat) : Prop where
   hi : s.getReg .x12 = W 0xfffa50
 
 theorem divNext {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
-    (hp : s.pc = if i+1 < 10 then pcM + 52#64 else pcM + 48#64)
+    (hp : s.pc = if i+1 < 10 then pcM + 48#64 else pcM + 44#64)
     (hx : s.getReg .x8 = W (0xfffe90 + 4*vix i))
     (hd : s.getReg .x9 = W (0xfff7c0 + 16*(i+1)))
     (he : s.getReg .x10 = W 0xfffa70) (hl : s.getReg .x11 = W 0xfff860)
     (hh : s.getReg .x12 = W 0xfffa50) :
     ∃ t, Steps im s (divCost i - 5) (divCost i - 5) t ∧
-      t.pc = (if i+1 < 43 then pcM + 28#64 else pcM + 60#64) ∧ Dregs t (i+1) ∧
+      t.pc = (if i+1 < 43 then pcM + 24#64 else pcM + 56#64) ∧ Dregs t (i+1) ∧
       ∀ q, t.getMem q = s.getMem q := by
-  have adv : ∀ u : MachineState, u.pc = pcM + 52#64 →
+  have adv : ∀ u : MachineState, u.pc = pcM + 48#64 →
       u.getReg .x8 = W (0xfffe90 + 4*vix i) →
       u.getReg .x9 = W (0xfff7c0+16*(i+1)) → u.getReg .x10 = W 0xfffa70 →
       u.getReg .x11 = W 0xfff860 → u.getReg .x12 = W 0xfffa50 →
       vix (i+1) = vix i + 1 →
-      ∃ t, Steps im u 2 2 t ∧ t.pc = (if i+1 < 43 then pcM + 28#64 else pcM + 60#64) ∧
+      ∃ t, Steps im u 2 2 t ∧ t.pc = (if i+1 < 43 then pcM + 24#64 else pcM + 56#64) ∧
         Dregs t (i+1) ∧ ∀ q, t.getMem q = u.getMem q := by
     intro u up u8 u9 u10 u11 u12 shift
-    have hcA : CodeAt im (pcM + 52#64) ((vhead18.drop 13).take 2) := CodeAt.sub hc 13 2 (by decide)
+    have hcA : CodeAt im (pcM + 48#64) ((vhead18.drop 12).take 2) := CodeAt.sub hc 12 2 (by decide)
     have go := symRun_reloc advV rfl hcA u up trivial
-    let pt := advV.res.pc.eval u + (pcM + 52#64 - 0x1000#64)
+    let pt := advV.res.pc.eval u + (pcM + 48#64 - 0x1000#64)
     let t := advV.res.st.toState u pt
     refine ⟨t, go, ?_, ⟨?_, u9, u10, u11, u12⟩, fun _ => rfl⟩
     · change (if u.getReg .x9 != u.getReg .x10 then 0xfe8#64 else 0x1008#64) +
-        (pcM + 52#64 - 0x1000#64) = _
+        (pcM + 48#64 - 0x1000#64) = _
       simp only [u9, u10, bne_iff_ne, ne_eq, ← BitVec.toNat_inj]
       rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by decide)]
       split_ifs <;> first | bv_omega | omega
@@ -528,13 +528,13 @@ theorem divNext {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
     exact adv s hp hx hd he hl hh (by unfold vix; split_ifs <;> omega)
   next h =>
     rw [if_neg h] at hp
-    have hcT : CodeAt im (pcM + 48#64) ((vhead18.drop 12).take 1) := CodeAt.sub hc 12 1 (by decide)
+    have hcT : CodeAt im (pcM + 44#64) ((vhead18.drop 11).take 1) := CodeAt.sub hc 11 1 (by decide)
     have su := symRun_reloc testV rfl hcT s hp trivial
-    let pu := testV.res.pc.eval s + (pcM + 48#64 - 0x1000#64)
+    let pu := testV.res.pc.eval s + (pcM + 44#64 - 0x1000#64)
     let u := testV.res.st.toState s pu
-    have up : u.pc = if i+1 < 41 then pcM + 28#64 else pcM + 52#64 := by
+    have up : u.pc = if i+1 < 41 then pcM + 24#64 else pcM + 48#64 := by
       change (if BitVec.ult (s.getReg .x9) (s.getReg .x12) then 0xfec#64 else 0x1004#64) +
-        (pcM + 48#64 - 0x1000#64) = _
+        (pcM + 44#64 - 0x1000#64) = _
       rw [hd, hh, BitVec.ult, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by decide)]
       simp only [decide_eq_true_eq]
       split_ifs <;> first | bv_omega | omega
@@ -555,10 +555,10 @@ def DivRows (s : MachineState) (i : Nat) : Prop :=
     s.getMem (W (0xfff7c0+16*j+8)) = 0
 
 theorem divBody {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
-    (hp : s.pc = pcM + 28#64) (r : Dregs s i) (w : DivRows s i)
+    (hp : s.pc = pcM + 24#64) (r : Dregs s i) (w : DivRows s i)
     (ld : DataAt (serial vdivCells) 0xfffe98 s) :
     ∃ t, Steps im s (divCost i) (divCost i) t ∧
-      t.pc = (if i+1 < 43 then pcM + 28#64 else pcM + 60#64) ∧ Dregs t (i+1) ∧ DivRows t (i+1) ∧
+      t.pc = (if i+1 < 43 then pcM + 24#64 else pcM + 56#64) ∧ Dregs t (i+1) ∧ DivRows t (i+1) ∧
       MemEqOutside [(0xfff7c0+16*i, 0xfff7c0+16*(i+1))] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have hk : vix i < 12 := by unfold vix; split_ifs <;> omega
@@ -568,30 +568,30 @@ theorem divBody {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
     have idx : vix i < vdivCells.length := by rw [hvdiv]; exact hk
     rw [vcell i hi, c _ idx, List.getD_eq_getElem _ _ idx]
   have hf : fetch im s = some (.base (.LWU .x5 .x8 8#12)) :=
-    (CodeAt.fetch_at hc 7 0x00846283#32 rfl s hp).trans rfl
+    (CodeAt.fetch_at hc 6 0x00846283#32 rfl s hp).trans rfl
   have a : s.getReg .x8 + 8#64 = W (0xfffe98+4*vix i) := by
     rw [r.src, show (8#64 : Word) = W 8 from rfl, W, W, W, bv_ofNat_add]; congr 1; omega
   have hv : accessValid (W (0xfffe98+4*vix i)) 4 = true := by
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
-  let u := (s.setReg .x5 ((divCells.getD i 0).zeroExtend 64)).setPC (pcM + 32#64)
+  let u := (s.setReg .x5 ((divCells.getD i 0).zeroExtend 64)).setPC (pcM + 28#64)
   have su : Steps im s 1 1 u := by
     refine Steps.step hf ?_ (Steps.refl _)
     simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
       show signExtend12 8#12 = 8#64 from rfl, a, hv, if_true, hp, u, ← val, read]
-    have hpc' : pcM + 28#64 + 4 = pcM + 32#64 := by bv_omega
+    have hpc' : pcM + 24#64 + 4 = pcM + 28#64 := by bv_omega
     rw [hpc']
   have u9 : u.getReg .x9 = W (0xfff7c0+16*i) := r.dst
-  have hcDv : CodeAt im (pcM + 32#64) ((vhead18.drop 8).take 4) := CodeAt.sub hc 8 4 (by decide)
+  have hcDv : CodeAt im (pcM + 28#64) ((vhead18.drop 7).take 4) := CodeAt.sub hc 7 4 (by decide)
   have uv := symRun_reloc divV rfl hcDv u rfl (by
     simp only [Result.obligs, divV.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u9, W]
     repeat' first | apply And.intro | apply safeWord <;> first | decide | omega)
-  let pv := divV.res.pc.eval u + (pcM + 32#64 - 0x1000#64)
+  let pv := divV.res.pc.eval u + (pcM + 28#64 - 0x1000#64)
   let v := divV.res.st.toState u pv
   have dn : u.getReg .x9 + 16#64 = W (0xfff7c0+16*(i+1)) := by
     rw [u9, Nat.mul_succ, ← Nat.add_assoc]; exact bv_ofNat_add _ 16
-  have vp : v.pc = if i+1 < 10 then pcM + 52#64 else pcM + 48#64 := by
+  have vp : v.pc = if i+1 < 10 then pcM + 48#64 else pcM + 44#64 := by
     change (if BitVec.ult (u.getReg .x9 + 16#64) (s.getReg .x11) then 0x1014#64 else 0x1010#64) +
-      (pcM + 32#64 - 0x1000#64) = _
+      (pcM + 28#64 - 0x1000#64) = _
     rw [dn, r.lo, BitVec.ult, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by decide)]
     simp only [decide_eq_true_eq]
     split_ifs <;> first | bv_omega | omega
@@ -626,12 +626,12 @@ theorem divBody {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
   · rw [read_away f (by omega) (.inl (by omega)), read_away f (by omega) (.inl (by omega))]
     exact w j (by omega)
 
-theorem divRun {pcM : Word} (hc : CodeAt im pcM vhead18) (hp : s.pc = pcM + 28#64) (r : Dregs s 0)
+theorem divRun {pcM : Word} (hc : CodeAt im pcM vhead18) (hp : s.pc = pcM + 24#64) (r : Dregs s 0)
     (ld : DataAt (serial vdivCells) 0xfffe98 s) :
-    ∃ t, Steps im s 273 273 t ∧ t.pc = pcM + 60#64 ∧ Dregs t 43 ∧ DataAt (part 17) 0xfff7c0 t ∧
+    ∃ t, Steps im s 273 273 t ∧ t.pc = pcM + 56#64 ∧ Dregs t 43 ∧ DataAt (part 17) 0xfff7c0 t ∧
       MemEqOutside [(0xfff7c0, 0xfffa70)] s t := by
   have run : ∀ i ≤ 43, ∃ t, Steps im s (divBill i) (divBill i) t ∧
-      t.pc = (if i < 43 then pcM + 28#64 else pcM + 60#64) ∧ Dregs t i ∧ DivRows t i ∧
+      t.pc = (if i < 43 then pcM + 24#64 else pcM + 56#64) ∧ Dregs t i ∧ DivRows t i ∧
       MemEqOutside [(0xfff7c0, 0xfff7c0+16*i)] s t := by
     intro i
     induction i with
@@ -655,49 +655,51 @@ theorem divRun {pcM : Word} (hc : CodeAt im pcM vhead18) (hp : s.pc = pcM + 28#6
   · rw [show 0xfff7c0+8*j = 0xfff7c0+16*(j/2)+8 by omega]; exact high
 
 theorem vinstall_split {pcM pcT : Word} (hM : CodeAt im pcM vhead18)
-    (hJ : ∀ u : MachineState, u.pc = pcM + 72#64 → Steps im u 1 1 (u.setPC pcT))
+    (hJ : ∀ u : MachineState, u.pc = pcM + 68#64 → Steps im u 1 1 (u.setPC pcT))
     (hT : CodeAt im pcT vtail21)
     (hp : s.pc = pcM) (hx8 : s.getReg .x8 = W 0xfffe90) (hx9 : s.getReg .x9 = W 0xfff7b0)
-    (ld : DataAt vpackedPad 0xfffe90 s) :
-    ∃ t, Steps im s 2744 2744 t ∧ t.pc = pcT + 84#64 ∧ DataAt layout 0xfff7b0 t ∧
+    (hz7b8 : s.getMem (W 0xfff7b8) = 0#64) (ld : DataAt vpackedPad 0xfffe90 s) :
+    ∃ t, Steps im s 2743 2743 t ∧ t.pc = pcT + 84#64 ∧ DataAt layout 0xfff7b0 t ∧
       MemEqOutside [(0xfff7b0, 0x1000000)] s t := by
   unfold vpackedPad at ld
   obtain ⟨l, x⟩ := DpBoot.split_data (b := 0xfffe98) ld (by rw [hlimit]) (by rw [hlimit])
   obtain ⟨d, m⟩ := DpBoot.split_data (b := 0xfffec8) x (by rw [hvdivs]) (by rw [hvdivs])
-  have hcH : CodeAt im pcM (vhead18.take 7) := by
-    have h := CodeAt.sub hM 0 7 (by decide)
+  have hcH : CodeAt im pcM (vhead18.take 6) := by
+    have h := CodeAt.sub hM 0 6 (by decide)
     rw [show pcM + BitVec.ofNat 64 (4*0) = pcM from BitVec.add_zero pcM] at h; exact h
   have su := symRun_reloc headV rfl hcH s hp (by
     simp only [Result.obligs, headV.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx8, hx9]
     decide)
   let pu := headV.res.pc.eval s + (pcM - 0x1000#64)
   let u := headV.res.st.toState s pu
-  have up : u.pc = pcM + 28#64 := by change 0x101c#64 + (pcM - 0x1000#64) = _; bv_omega
+  have up : u.pc = pcM + 24#64 := by change 0x1018#64 + (pcM - 0x1000#64) = _; bv_omega
   have fu : MemEqOutside [(0xfff7b0, 0xfff7c0)] s u := by
     apply region s _ .x9 hx9 (len:=16) (by decide)
     intro kv hk
     simp only [headV.res, List.mem_cons, List.not_mem_nil, or_false] at hk
-    rcases hk with rfl | rfl
-    · exact ⟨8, by decide, rfl⟩
-    · exact ⟨0, by decide, rfl⟩
+    rcases hk with rfl
+    exact ⟨0, by decide, rfl⟩
   have top : DataAt (part 16) 0xfff7b0 u := by
     intro i hi
     rw [htop] at hi
     have h0 := l 0 (by rw [hlimit]; decide)
-    rcases (show i=0 ∨ i=1 by omega) with rfl | rfl <;>
-      simp only [u, SymState.toState_getMem, headV.res, memEval, Addr.eval, E.eval, BinOp.eval, hx9, hx8, BitVec.add_zero]
-    · exact h0
-    · rfl
+    rcases (show i=0 ∨ i=1 by omega) with rfl | rfl
+    · simp only [u, SymState.toState_getMem, headV.res, memEval, Addr.eval, E.eval, BinOp.eval, hx9, hx8, BitVec.add_zero, ↓reduceIte]
+      exact h0
+    · simp only [u, SymState.toState_getMem, headV.res, memEval, Addr.eval, E.eval, BinOp.eval, hx9, hx8, BitVec.add_zero]
+      split_ifs with heq
+      · exfalso; exact (by decide : W 0xfff7b0 ≠ W (0xfff7b0 + 8 * 1)) heq.symm
+      · exact hz7b8
   have ru : Dregs u 0 := by
     constructor <;> simp only [u, SymState.toState_getReg, headV.res, RegFile.get,
       E.eval, BinOp.eval, hx9, hx8] <;> rfl
   obtain ⟨a, ua, ap, ra, divs, fa⟩ := divRun hM up ru
     (keep d fu (by rw [hvdivs]; decide) (.inr (by decide)))
-  have hcSu : CodeAt im (pcM + 60#64) ((vhead18.drop 15).take 3) := CodeAt.sub hM 15 3 (by decide)
+  have hcSu : CodeAt im (pcM + 56#64) ((vhead18.drop 14).take 3) := CodeAt.sub hM 14 3 (by decide)
   have ab := symRun_reloc setupV rfl hcSu a ap trivial
-  let pb := setupV.res.pc.eval a + (pcM + 60#64 - 0x1000#64)
+  let pb := setupV.res.pc.eval a + (pcM + 56#64 - 0x1000#64)
   let b := setupV.res.st.toState a pb
-  have bp : b.pc = pcM + 72#64 := by change 0x100c#64 + (pcM + 60#64 - 0x1000#64) = _; bv_omega
+  have bp : b.pc = pcM + 68#64 := by change 0x100c#64 + (pcM + 56#64 - 0x1000#64) = _; bv_omega
   have bj : Steps im b 1 1 (b.setPC pcT) := hJ b bp
   let b' := b.setPC pcT
   have hcE : CodeAt im pcT (vtail21.take 1) := by
@@ -732,44 +734,48 @@ namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.S2795.Machine.MemPreds
 open NttBoot Survive
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1800000
 
 def vsgCompactPad : List Byte := masks ++ (CwGen.packet ++ Tail.vpackedPad)
-def vsgEntry : List (BitVec 32) := [0x01000437#32, 0xd2040413#32]
-def vsgHead : List (BitVec 32) := vsgEntry ++ (CwGen.coreCode ++ Tail.vhead18)
+def vsgEntry : List (BitVec 32) := [0x04410413#32]
+def vsgHead : List (BitVec 32) := vsgEntry ++ (CwGen.coreCode76 ++ Tail.vhead18)
 abbrev vsgTail : List (BitVec 32) := Tail.vtail21
 
 theorem vsgCompactPad_len : vsgCompactPad.length = 728 := by
   rw [vsgCompactPad, List.length_append, List.length_append, masks_len, CwGen.packet_len, Tail.vlenPad]
 
-theorem vsgHead_len : vsgHead.length = 103 := by
-  rw [vsgHead, List.length_append, List.length_append, CwGen.coreCode_len, Tail.vhead18_len]; rfl
+theorem vsgHead_len : vsgHead.length = 94 := by
+  rw [vsgHead, List.length_append, List.length_append, CwGen.coreCode76_len, Tail.vhead18_len]; rfl
 
 theorem vsgTail_len : vsgTail.length = 21 := Tail.vtail21_len
 
-shrincs_block vsgEntryBlk := symRun {} vsgEntry 0x1000#64 2
+shrincs_block vsgEntryBlk := symRun {} vsgEntry 0x1000#64 1
 
 theorem vsg_install_split {im : Image} {pcH pcT : Word} {s : MachineState}
     (hcH : CodeAt im pcH vsgHead)
-    (hJ : ∀ u : MachineState, u.pc = pcH + 412#64 → Steps im u 1 1 (u.setPC pcT))
+    (hJ : ∀ u : MachineState, u.pc = pcH + 376#64 → Steps im u 1 1 (u.setPC pcT))
     (hcT : CodeAt im pcT vsgTail)
-    (hp : s.pc = pcH) (d : DataAt vsgCompactPad 0xfffd20 s) :
-    ∃ t, Steps im s 26135 26135 t ∧ t.pc = pcT + 84#64 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    (hp : s.pc = pcH) (hsp : s.getReg .x2 = W 0xfffcec)
+    (hzero : ∀ a : Word, a.toNat % 8 = 0 → 0xffcf80 ≤ a.toNat → a.toNat < 0xfff7c0 → s.getMem a = 0#64)
+    (d : DataAt vsgCompactPad 0xfffd20 s) :
+    ∃ t steps, steps ≤ 26135 ∧ Steps im s steps steps t ∧ t.pc = pcT + 84#64 ∧
+      DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70, 0x1000000)] s t := by
   have he : CodeAt im pcH vsgEntry := by
-    have h := CodeAt.sub hcH 0 2 (by rw [vsgHead_len]; decide)
-    rw [show pcH + BitVec.ofNat 64 (4*0) = pcH from BitVec.add_zero pcH] at h
+    have h := CodeAt.sub hcH 0 1 (by rw [vsgHead_len]; decide)
+    rw [show pcH + BitVec.ofNat 64 (4 * 0) = pcH from BitVec.add_zero pcH] at h
     exact h
-  have hcore : CodeAt im (pcH + 8#64) CwGen.coreCode := by
-    have h := CodeAt.sub hcH 2 83 (by rw [vsgHead_len]; decide)
-    have hs : (vsgHead.drop 2).take 83 = CwGen.coreCode := by decide +kernel
+  have hcore : CodeAt im (pcH + 4#64) CwGen.coreCode76 := by
+    have h := CodeAt.sub hcH 1 76 (by rw [vsgHead_len]; decide)
+    have hs : (vsgHead.drop 1).take 76 = CwGen.coreCode76 := by decide +kernel
     rwa [hs] at h
-  have hmid : CodeAt im (pcH + 340#64) Tail.vhead18 := by
-    have h := CodeAt.sub hcH 85 18 (by rw [vsgHead_len])
-    have hs : (vsgHead.drop 85).take 18 = Tail.vhead18 := by decide +kernel
+  have hmid : CodeAt im (pcH + 308#64) Tail.vhead18 := by
+    have h := CodeAt.sub hcH 77 17 (by rw [vsgHead_len])
+    have hs : (vsgHead.drop 77).take 17 = Tail.vhead18 := by decide +kernel
     rwa [hs] at h
   rw [vsgCompactPad] at d
   obtain ⟨m, z⟩ := DpBoot.split_data (b := 0xfffd30) d (by rw [masks_len]) (by rw [masks_len])
@@ -777,26 +783,39 @@ theorem vsg_install_split {im : Image} {pcH pcT : Word} {s : MachineState}
   have e1 := symRun_reloc vsgEntryBlk rfl he s hp trivial
   let p := vsgEntryBlk.res.pc.eval s + (pcH - 0x1000#64)
   let u := vsgEntryBlk.res.st.toState s p
-  have up : u.pc = pcH + 8#64 := by change 0x1008#64 + (pcH - 0x1000#64) = _; bv_omega
-  have u8 : u.getReg .x8 = W (0xfffd30 - 16) := rfl
+  have up : u.pc = pcH + 4#64 := by change 0x1004#64 + (pcH - 0x1000#64) = _; bv_omega
+  have u8 : u.getReg .x8 = W 0xfffd30 := by
+    simp only [u, SymState.toState_getReg, vsgEntryBlk.res, RegFile.get, E.eval, BinOp.eval, hsp]; decide
   have um : ∀ q, u.getMem q = s.getMem q := fun _ => rfl
   have m' : DataAt (part 6) (0xfffd30 - 16) u := fun i hi => (um _).trans (m i hi)
   have x' : DataAt CwGen.packet 0xfffd30 u := fun i hi => (um _).trans (x i hi)
   have y' : DataAt Tail.vpackedPad 0xfffe90 u := fun i hi => (um _).trans (y i hi)
-  obtain ⟨t, st, tp, tm, td, ft, tx8, tx9⟩ :=
-    CwGen.cw_install_core hcore up (by decide) (by decide) (by decide) u8 m' x'
+  have hblank : CwGen.Clean u 0xffcf80 := by
+    intro i hi hlo hhi
+    unfold RankBoot.read MachineState.getWord32
+    rw [um]
+    have ha : (alignToDword (W i)).toNat = i - i % 8 := by
+      have := alignToDword_toNat (W i)
+      rw [bv_ofNat_toNat_of_lt (show i < 2 ^ 64 by omega)] at this; exact this
+    have hz := hzero (alignToDword (W i)) (by omega) (by omega) (by omega)
+    rw [hz]; simp [extractWord32]
+  obtain ⟨t, st_c, hst_le, st, tp, tm, td, ft, tx8, tx9⟩ :=
+    CwGen.cw_install_core76 hcore up (by decide) (by decide) (by decide) u8 hblank m' x'
   change DataAt masks 0xffcf70 t at tm
   rw [cw_ranks] at td
-  have tp' : t.pc = pcH + 340#64 := by rw [tp]; bv_omega
+  have tp' : t.pc = pcH + 308#64 := by rw [tp]; bv_omega
   have ty := Tail.keep y' ft (by rw [Tail.vlenPad]; decide) (by right; decide)
-  have hJ' : ∀ w : MachineState, w.pc = (pcH + 340#64) + 72#64 → Steps im w 1 1 (w.setPC pcT) := by
+  have hJ' : ∀ w : MachineState, w.pc = (pcH + 308#64) + 68#64 → Steps im w 1 1 (w.setPC pcT) := by
     intro w hw; exact hJ w (by rw [hw]; bv_omega)
-  obtain ⟨v, tv, vp, vr, vf⟩ := Tail.vinstall_split hmid hJ' hcT tp' tx8 tx9 ty
+  have htz7b8 : t.getMem (W 0xfff7b8) = 0#64 :=
+    (ft (W 0xfff7b8) (by decide)).trans ((um _).trans (hzero (W 0xfff7b8) (by decide) (by decide) (by decide)))
+  obtain ⟨v, tv, vp, vr, vf⟩ := Tail.vinstall_split hmid hJ' hcT tp' tx8 tx9 htz7b8 ty
   have vm := Tail.keep tm vf (by rw [masks_len]; decide) (by left; rw [masks_len]; decide)
   have vd := Tail.keep td vf (by rw [ranks_len]; decide) (by left; rw [ranks_len])
   rw [orig, show rest = Tail.layout from Tail.output_eq]
   have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
-  refine ⟨v, (e1.trans st).trans tv, vp, joinData vm vxy (by rw [masks_len]) (by rw [masks_len]), ?_⟩
+  refine ⟨v, 1 + st_c + 2743, by omega, (e1.trans st).trans tv, vp,
+    joinData vm vxy (by rw [masks_len]) (by rw [masks_len]), ?_⟩
   exact fun q hq => (Tail.merge ft vf (by decide) (by decide) q hq).trans (um q)
 
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

@@ -603,7 +603,7 @@ structure Installed (image : Image) : Prop where
   unrank_wots : CodeAt image 0x1dc0#64 Survive.unrankCoreSg
   core_head : CodeAt image 0x19dc#64 Survive.sgCoreHead
   core_tail : CodeAt image 0x1a18#64 Survive.sgCoreTail
-  first : CodeAt image 0x1ac4#64 WDp.Dual.Sg.entrySg
+  first : CodeAt image 0x1abc#64 WDp.Dual.Sg.entrySg
 theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#64)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)

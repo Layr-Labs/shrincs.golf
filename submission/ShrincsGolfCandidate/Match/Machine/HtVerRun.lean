@@ -1749,8 +1749,8 @@ theorem leave (V : Env s0 gd p authTop) {s : MachineState} (hpc : s.pc = pcv 220
     rw [← hsp.2.2.2]; simp
 
 theorem run_spec (X : CoveredSpec) (PK : PackedSpec) (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
-    SimRun verifyImage s0 (PairedVerify.layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 102546 (fun t r c =>
-      Cost c 102546 (blks 3 0) ∧
+    SimRun verifyImage s0 (PairedVerify.layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 104218 (fun t r c =>
+      Cost c 104218 (blks 3 0) ∧
       match r with
       | none => BadPC t
       | some pk => Ret s0 t allClob (rng s0) ∧ PackedAt t pk) := by

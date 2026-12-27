@@ -162,7 +162,7 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
   have hs251c : slot251cWords.length = 55 := slot251cWords_length
   have hh : helperWords.length = 144 := helperWords_length
   have hb : bootWords.length = 153 := by decide +kernel
-  have he : extWords.length = 212 := extWords_length
+  have he : extWords.length = 215 := extWords_length
   have hr : routineWords.length = 1025 := routineWords_length
   have hf : foldWords.length = 170 := foldWords_length
   have hent : entryWords.length = 49 := by decide +kernel
@@ -177,10 +177,10 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
     have hpc' : (0x251c#64 : Word) + BitVec.ofNat 64 (4 * 35) = 0x25a8#64 := by decide
     have hslice : (slot251cWords.drop 35).take 17 = BootPackVf.poolNibPart1 := by decide +kernel
     rw [hpc', hslice] at hs; exact hs
-  have hcPN2 : CodeAt verifyImage 0x3068#64 BootPackVf.poolNibPart2 := by
-    have hs := CodeAt.sub codeAt_ext 201 11 (by rw [he])
-    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 201) = 0x3068#64 := by decide
-    have hslice : (extWords.drop 201).take 11 = BootPackVf.poolNibPart2 := by decide +kernel
+  have hcPN2 : CodeAt verifyImage 0x3078#64 BootPackVf.poolNibPart2 := by
+    have hs := CodeAt.sub codeAt_ext 205 11 (by rw [he])
+    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 205) = 0x3078#64 := by decide
+    have hslice : (extWords.drop 205).take 11 = BootPackVf.poolNibPart2 := by decide +kernel
     rw [hpc', hslice] at hs; exact hs
   have hcVM : CodeAt verifyImage 0x2ae0#64 BootPackVf.vfMainCode2 := by
     have hs := CodeAt.sub codeAt_boot 0 21 (by rw [hb]; decide)
@@ -202,10 +202,10 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
     have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 21) = 0x2b34#64 := by decide
     have hslice : (bootWords.drop 21).take 23 = BootPackVf.dpChainCode2 := by decide +kernel
     rwa [hpc', hslice] at hs
-  have hcB : CodeAt verifyImage 0x300c#64 BootPackVf.buildAllDpCode2 := by
-    have hs := CodeAt.sub codeAt_ext 178 23 (by rw [he]; decide)
-    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 178) = 0x300c#64 := by decide
-    have hslice : (extWords.drop 178).take 23 = BootPackVf.buildAllDpCode2 := by decide +kernel
+  have hcB : CodeAt verifyImage 0x301c#64 BootPackVf.buildAllDpCode2 := by
+    have hs := CodeAt.sub codeAt_ext 182 23 (by rw [he]; decide)
+    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 182) = 0x301c#64 := by decide
+    have hslice : (extWords.drop 182).take 23 = BootPackVf.buildAllDpCode2 := by decide +kernel
     rwa [hpc', hslice] at hs
   have hcH3 : CodeAt verifyImage 0x2b90#64 BootPackVf.buildAllDpH3 := by
     have hs := CodeAt.sub codeAt_boot 44 4 (by rw [hb]; decide)

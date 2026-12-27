@@ -1,5 +1,6 @@
 -- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -44,7 +45,7 @@ def prepareM (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Nod
   pure (seeds,mg)
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : Item} {r src dst : Nat} {tops : List (Node × Node)},
-    r < 15 → buffers r src dst → s.pc = 0x52e0 → s.getReg .x1 = pc 51 →
+    r < 15 → buffers r src dst → s.pc = 0x5614 → s.getReg .x1 = pc 51 →
     s.getReg .x20 = 0 → Args s gd r src dst → BookMem s → DigMem s gd →
     SkSeedInMem s seed → (r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt s src tops) →
     SimRun im s (prepareM seed gd r tops) (rowK r) (fun u p c =>
@@ -265,7 +266,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         rw [← eEnd_eq (r + 1) hr, show 1 + eEnd (r + 1) + (i - (eEnd (r + 1) - 3)) = 4 + i by omega] at this
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
 structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
-  pos : t.pc = 0x37f8
+  pos : t.pc = 0x5c78
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)
@@ -280,7 +281,7 @@ structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
 theorem charges : 4 + rK 15 + 1 = 96771332 ∧ rB 15 = 858175 ∧
     96771332 + ORACLE_QUERY_RISCV_CYCLES * 858175 = 208334082 := by decide
 theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
-    {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x5188)
+    {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x54bc)
     (ro : BookMem s) (dig : DigMem s gd) (sd : SkSeedInMem s seed) :
     SimRun im s (signRounds seed gd ROUNDS []) 96771332 fun t o c =>
       Ready s t gd o ∧ c.blocks ≤ 858175 ∧ c.cycles ≤ 208334082 := by

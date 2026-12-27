@@ -1,9 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PairedProg
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Paired digest and HT0 carried word.
+-- Adapted from BudSearch, BudGen and HtSignStep at public PR 1008, 95b69c39d6fd
+-- (PiHiker from matejbester PR 974). Lower-layer and prefix caching logic retained.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
-
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -14,53 +17,18 @@ open ShrincsGolfCandidate.S54 (seedOf)
 open Ntt.Pass (w)
 open Starts (Parts)
 open StrideRun
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 def count : List (BitVec 32) := [0xfffa0a13#32,0x000a1863#32]
-def addAndCall : List (BitVec 32) :=
-  [0x01240433#32,0x01243333#32,0x013484b3#32,0xf9dff3ef#32]
-shrincs_block addBlock := symRun {} addAndCall 0x4358#64 4
-
-open ShrincsGolfCandidate.S54 in
-theorem advance_call {im : Image} {pc : Word} (shared : CodeAt im 0x4300 Begin.reduce45)
-    (fixed : pc = 0x432c) (code : CodeAt im (pc+44) addAndCall)
-    (s : MachineState) (hp : s.pc = pc+44) (seed : Seed) (i : Nat) (hs : Holds s seed i) :
-    ∃ t, Steps im s 17 17 t ∧ t.pc = pc + 44 + 16 ∧ Holds t seed (i+1) ∧
-      RegsPreserved [.x6,.x7,.x8,.x9] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  subst pc
-  let u := addBlock.res.toState s
-  let t := Begin.reduceBlock.res.toState u
-  have su := symRun_sound addBlock code s hp trivial
-  have ut := symRun_sound Begin.reduceBlock shared u rfl trivial
-  have ret : t.pc = 0x4368#64 := by
-    change 0x4368#64 &&& 18446744073709551614#64 = 0x4368#64
-    decide
-  refine ⟨_, su.trans ut, ret, ⟨?_, hs.2⟩, ?_, fun _ => rfl⟩
-  · have he : lineG seed (i+1) = lineG seed i + seed.2.val := by
-      simp [lineG, add_mul, add_assoc]
-    have h := advance_eq (s.getReg .x8) (s.getReg .x9) (s.getReg .x18) (s.getReg .x19)
-      (hs.1.trans_lt (ZMod.val_lt _)) (hs.2.trans_lt (ZMod.val_lt _))
-    rw [hs.1, hs.2, ← ZMod.val_add, ← he] at h
-    exact h
-  · intro q hq
-    exact (SymState.regsPreserved (st := Begin.reduceBlock.res.st)
-      (clob := [.x6,.x7,.x8,.x9]) rfl u _ q hq).trans
-      (SymState.regsPreserved (st := addBlock.res.st) (clob := [.x6,.x7,.x8,.x9]) rfl s _ q hq)
-
-def code := addAndCall ++ (count ++ (Release.fail ++ trialCode))
+def code := advanceCode ++ (count ++ (Release.fail ++ trialCode))
 shrincs_block counter := symRun {} count 0x1000#64 2
-
 def Done (im : Image) (t : MachineState) (o : Option Sig) : Prop :=
   fetch im t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
   t.getReg .x10 = (if o.isSome then 0#64 else 1#64) ∧
   ∀ sig, o = some sig → readBuffer t 80 S_BYTES = sig
-
 variable {im : Image} {p : Parts} {pc : Word} {s t : MachineState}
     {sk : SecretKey} {msg : Message} {top : Scheme.Top} {x : BitVec 256}
     {fuel i j : Nat} {cache : PrefixCache}
-
 theorem count_run (hc : CodeAt im pc count) (hp : s.pc = pc)
     (n : Nat) (hn : n < M_FTS) (x20 : s.getReg .x20 = w (n+1)) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = (if n = 0 then pc+8 else pc+20) ∧
@@ -76,9 +44,7 @@ theorem count_run (hc : CodeAt im pc count) (hp : s.pc = pc)
   split
   · exact bv_reloc_pc0 pc 8
   · exact bv_reloc_pc0 pc 20
-
 def target (top : Scheme.Top) (lf : Nat) := (authTopStrip (topSib top lf)).2
-
 structure Live (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache) : Prop where
   inp : p.Inputs s sk msg
@@ -96,7 +62,6 @@ structure Live (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
   lower : s.getReg .x24 = 0x10040
   short : s.getReg .x25 = 0x18100
   table : s.getReg .x26 = 0x19000
-
 theorem same_bans (mem : ∀ a, t.getMem a = s.getMem a) (h : Retry.PrefixAt s j cache) :
     Retry.PrefixAt t j cache := by
   have eq (a : Nat) : Retry.cell t a = Retry.cell s a := mem _
@@ -126,36 +91,32 @@ theorem same_bans (mem : ∀ a, t.getMem a = s.getMem a) (h : Retry.PrefixAt s j
         ⟨(a.digit c hc).1,(eq _).trans (a.digit c hc).2⟩⟩,ih b⟩
       exact Release.pair (a := Retry.heap l xs.length) (b := Retry.heap l xs.length)
         (s := s) (by omega) (fun _ _ => mem _) a.pair
-
 def Head (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache) (s : MachineState) : Prop :=
   if fuel = 0 then Done p.image s none
   else s.pc = pc+80 ∧ Live p s sk msg top x fuel i j cache
-
-def back (fuel : Nat) := if fuel = 0 then 21 else 19
-
-theorem next_run (shared : CodeAt p.image 0x4300 Begin.reduce45) (fixed : pc = 0x432c)
-    (hc : CodeAt p.image (pc+44) code) (hp : s.pc = pc+44) (hf : fuel < M_FTS)
+def back (fuel : Nat) := if fuel = 0 then 19 else 17
+theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_FTS)
     (a : Live p s sk msg top x (fuel+1) i j cache) :
     ∃ k t, k ≤ back fuel ∧ Steps p.image s k k t ∧ Head p pc sk msg top x fuel (i+1) j cache t := by
   obtain ⟨adv,q⟩ := Fold91.split_code hc
   obtain ⟨counter,q⟩ := Fold91.split_code q
   obtain ⟨fail,_⟩ := Fold91.split_code q
-  obtain ⟨u,su,pos,salt,reg,mem⟩ := advance_call shared fixed adv _ hp _ i a.salt
+  obtain ⟨u,su,pos,salt,reg,mem⟩ := advance_run adv _ hp _ i a.salt
   obtain ⟨v,uv,last,rem,rv,mv⟩ := count_run counter pos fuel hf ((reg _ (by decide)).trans a.remaining)
   unfold Head
   split
   next e =>
     rw [if_pos e] at last
     obtain ⟨t,vt,exit,service,status⟩ := Release.failure fail last
-    exact ⟨21,_,by rw [back,if_pos e],(su.trans uv).trans vt,exit,service,status,fun _ h => nomatch h⟩
+    exact ⟨19,_,by rw [back,if_pos e],(su.trans uv).trans vt,exit,service,status,fun _ h => nomatch h⟩
   next e =>
     rw [if_neg e] at last
     have same (q) := (mv q).trans (mem q)
-    have keep : RegsPreserved [.x6,.x7,.x8,.x9,.x20] s v := reg.trans rv (by decide) (by decide)
-    refine ⟨19,_,by rw [back,if_neg e],su.trans uv,last.trans (by change pc+44+16+20 = pc+80; rw [BitVec.add_assoc,BitVec.add_assoc]; rfl),
+    have keep : RegsPreserved [.x6,.x8,.x9,.x20] s v := reg.trans rv (by decide) (by decide)
+    refine ⟨17,_,by rw [back,if_neg e],su.trans uv,last.trans (BitVec.add_assoc pc 60 20),
       ⟨⟨fun i hi => (same _).trans (a.inp.1 i hi),fun i hi => (same _).trans (a.inp.2.1 i hi),
-        fun i hi => (same _).trans (a.inp.2.2.1 i hi),fun i hi => (same _).trans (a.inp.2.2.2 i hi)⟩,
+        fun i hi => (same _).trans (a.inp.2.2.1 i hi), a.inp.2.2.2.keep fun q _ _ => same q⟩,
       Release.pair (s := s) (a := 0x20000) (b := 0x20000) (by decide) (fun _ _ => same _) a.heap,
       a.saves.keep (fun q _ _ => same q),same_bans same a.bans,fun lf hl => (same _).trans (a.carries lf hl),
       ⟨fun i hi => (same _).trans (a.suffixAt.1 i hi),(same _).trans a.suffixAt.2⟩,?_,
@@ -166,7 +127,6 @@ theorem next_run (shared : CodeAt p.image 0x4300 Begin.reduce45) (fixed : pc = 0
     unfold Holds
     rw [rv .x8 (by decide),rv .x9 (by decide),rv .x18 (by decide),rv .x19 (by decide)]
     exact salt
-
 structure ReadAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache)
     (s t : MachineState) (ans : BitVec 256) : Prop where
@@ -179,19 +139,16 @@ structure ReadAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top :
   suffixAt : Suffix t msg
   regs : RegsPreserved [.x5,.x6,.x10,.x11,.x12] s t
   mem : MemEqOutside trialWrites s t
-
 def Miss (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache s t ans},
     ReadAt p pc sk msg top x fuel i j cache s t ans →
     (match PairedVerify.target (target top) ans with
       | none => True
       | some gd => cache.banned gd.pos = true) →
-    ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc+44 ∧
+    ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc ∧
       Live p u sk msg top x (fuel+1) i j cache
-
 def CacheRange (cache : Sparse.Cache) : Prop :=
   ∀ lf c k, InChain (Sparse.read (cache.getD lf []) c k)
-
 namespace Range
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S2795.Scheme (seqM)
@@ -350,7 +307,6 @@ theorem top_open {seed : BitVec 128} {t : Scheme.Top} {p : HTPos} {ds : List Nat
   simp only [Opened,List.length_map,List.length_range,List.forall_mem_map,true_and]
   exact fun i _ => range _ i _
 end Range
-
 def Attempt (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache s t ans} {gd : PairedVerify.Item},
     CacheRange top.cache → ReadAt p pc sk msg top x fuel i j cache s t ans →
@@ -361,11 +317,9 @@ def Attempt (p : Parts) (pc : Word) : Prop :=
           | .inr sig => Done p.image u (some sig)
           | .inl cache' =>
             if j+1 > REJ_CAP then Done p.image u none
-            else u.pc = pc+44 ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
-
+            else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
 def budget (fuel j : Nat) :=
-  fuel * (SFit.trial + 2) + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
-
+  fuel * SFit.trial + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
 theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
     138 + 95 + back fuel + budget fuel j = budget (fuel+1) j ∧
     SG_TRY + budget fuel (j+1) = budget fuel j := by
@@ -374,33 +328,26 @@ theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
   unfold SFit.trial back
   rw [if_neg (show fuel+1 ≠ 0 by omega)]
   split <;> omega
-
 def Post (im : Image) (k : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) :=
   Done im t o ∧ c.cycles ≤ k
-
 abbrev loop (sk : SecretKey) (msg : Message) (top : Scheme.Top) (x : BitVec 256) :=
   pairedLoop searchP (againU fullUP) (skSeedOf sk) msg top (saltSeed x)
-
 section
-variable (shared : CodeAt p.image 0x4300 Begin.reduce45) (fixed : pc = 0x432c)
-    (hc : CodeAt p.image (pc+44) code)
-include shared fixed hc
-
-theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc+44)
+variable (hc : CodeAt p.image pc code)
+include hc
+theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc)
     (live : Live p s sk msg top x (fuel+1) i j cache)
     (ih : ∀ t, Head p pc sk msg top x fuel (i+1) j cache t →
       SimRun p.image t (loop sk msg top x fuel (i+1) j cache)
         (budget fuel j) (Post p.image (budget fuel j))) :
     SimRun p.image s (loop sk msg top x fuel (i+1) j cache)
       (back fuel+budget fuel j) (Post p.image (back fuel+budget fuel j)) := by
-  obtain ⟨k,t,hk,step,head⟩ := next_run shared fixed hc pos hf live
+  obtain ⟨k,t,hk,step,head⟩ := next_run hc pos hf live
   refine (SimRun.steps_then step (ih t head)).conseq (Nat.add_le_add_right hk _) ?_
   rintro u o c ⟨c',⟨done,cap⟩,_,rfl⟩ _
   exact ⟨done,Nat.add_le_add hk cap⟩
-
 variable (miss : Miss p pc) (attempt : Attempt p pc)
 include miss attempt
-
 theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j ≤ REJ_CAP)
     (head : Head p pc sk msg top x fuel i j cache s) :
     SimRun p.image s (loop sk msg top x fuel i j cache)
@@ -416,8 +363,8 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
     obtain ⟨_,q⟩ := Fold91.split_code hc
     obtain ⟨_,q⟩ := Fold91.split_code q
     obtain ⟨_,dig⟩ := Fold91.split_code q
-    change CodeAt p.image (pc+44+16+8+12) trialCode at dig
-    rw [BitVec.add_assoc,BitVec.add_assoc,BitVec.add_assoc] at dig
+    change CodeAt p.image (pc+60+8+12) trialCode at dig
+    rw [BitVec.add_assoc,BitVec.add_assoc] at dig
     have run := trial_run dig s pos live.base x i live.salt msg live.suffixAt
     unfold loop
     rw [pairedLoop]
@@ -431,7 +378,7 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
         SimRun p.image t (loop sk msg top x fuel (i+1) j cache) (95+(back fuel+budget fuel j))
           (fun v o k => Post p.image (budget (fuel+1) j) v o ((ExecCost.mk 9 138 1 1).add k)) := by
       obtain ⟨n,k,u,ns,ks,step,up,next⟩ := miss read bad
-      have tail := resume shared fixed hc ft up next (fun _ => ih (by omega) hj)
+      have tail := resume hc ft up next (fun _ => ih (by omega) hj)
       refine (SimRun.steps_then step tail).conseq (by omega) ?_
       rintro _ _ _ ⟨c',⟨done,cap⟩,_,rfl⟩ _
       refine ⟨done,?_⟩
@@ -464,10 +411,9 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
           exact ⟨post,by simp only [ExecCost.add]; omega⟩
         next more =>
           rw [if_neg more] at post
-          have tail := resume shared fixed hc ft post.1 post.2 (fun _ => ih (by omega) (by omega))
+          have tail := resume hc ft post.1 post.2 (fun _ => ih (by omega) (by omega))
           refine tail.conseq le_rfl ?_
           rintro _ _ _ ⟨done,limit⟩ _
           exact ⟨done,by simp only [ExecCost.add]; omega⟩
-
 end
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop

@@ -2328,7 +2328,7 @@ open ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1000000
 abbrev vfCore : List (BitVec 32) := Survive.unrankCoreVf
-def entryVf : List (BitVec 32) := WDp.Dual.entryWith 0xcf4fe0ef#32 0xcdcfe0ef#32
+def entryVf : List (BitVec 32) := WDp.Dual.entryWith 0xce4fe0ef#32 0xcccfe0ef#32
 structure VfAt (image : Image) : Prop where
   divmod_128_64 : CodeAt image 0x10c4#64 CODE_divmod_128_64
   unrank_wots : CodeAt image 0x14b4#64 Survive.unrankCoreVf
@@ -3254,21 +3254,21 @@ theorem vf_unrank_run {image : Image} (hW : VfAt image) (s : MachineState)
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-theorem vf_invoke {image : Image} (hc : CodeAt image 0x2f90#64 entryVf)
-    (u : Bool) (s : MachineState) (hpc : s.pc = 0x2f90#64 + BitVec.ofNat 64 (4 * callIndex u)) :
+theorem vf_invoke {image : Image} (hc : CodeAt image 0x2fa0#64 entryVf)
+    (u : Bool) (s : MachineState) (hpc : s.pc = 0x2fa0#64 + BitVec.ofNat 64 (4 * callIndex u)) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = 0x14b4#64 ∧
-      t.getReg .x1 = 0x2f90#64 + BitVec.ofNat 64 (4 * (callIndex u + 1)) ∧
+      t.getReg .x1 = 0x2fa0#64 + BitVec.ofNat 64 (4 * (callIndex u + 1)) ∧
       RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   cases u with
   | false =>
-    obtain ⟨t,h,p,a,r,m⟩ := call_run hc 18 (w := 0xcdcfe0ef#32) (by decide) rfl s hpc
+    obtain ⟨t,h,p,a,r,m⟩ := call_run hc 18 (w := 0xcccfe0ef#32) (by decide) rfl s hpc
     exact ⟨t,h,p.trans (by decide),a,r,m⟩
   | true =>
-    obtain ⟨t,h,p,a,r,m⟩ := call_run hc 12 (w := 0xcf4fe0ef#32) (by decide) rfl s hpc
+    obtain ⟨t,h,p,a,r,m⟩ := call_run hc 12 (w := 0xce4fe0ef#32) (by decide) rfl s hpc
     exact ⟨t,h,p.trans (by decide),a,r,m⟩
 theorem vf_decoded {image : Image}
-    (hW : VfAt image) (hc : CodeAt image 0x2f90#64 entryVf)
-    (s : MachineState) (hpc : s.pc = 0x2f90#64)
+    (hW : VfAt image) (hc : CodeAt image 0x2fa0#64 entryVf)
+    (s : MachineState) (hpc : s.pc = 0x2fa0#64)
     (i : Nat) (hi : i < N_HTX 0)
     (hsp : StackOK s 64) (hlo : (s.getReg .x2).toNat ≤ metaBase)
     (hmeta : Survive.DataAt metadata metaBase s) (hdata : Survive.DataAt block base s)
@@ -3348,8 +3348,8 @@ set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
 abbrev pc : Word := 0x2790#64
 def code : List (BitVec 32) := [
-  0x010002b7#32, 0xa7028293#32, 0x00550463#32, 0xd19fe06f#32, 0x7f00006f#32]
-def target (l : Fin 4) := if l.val = 0 then 0x2f90#64 else VF_PC_unrank_wots
+  0x010002b7#32, 0xa7028293#32, 0x00550463#32, 0xd19fe06f#32, 0x0010006f#32]
+def target (l : Fin 4) := if l.val = 0 then 0x2fa0#64 else VF_PC_unrank_wots
 def output (l i : Nat) := if l = 0 then HT0.digits i else unrankWots l i
 def verifyV (l : Nat) := if l = 0 then 448 else htV l
 def call : BitVec 32 := 0x505000ef#32
@@ -3390,7 +3390,7 @@ structure Installed (image : Image) : Prop where
   gate : CodeAt image pc code
   higher : WotsAtVf image (VF_PC_divmod_128_64 - 60#64)
   routines : WDp.Dual.Vf.VfAt image
-  first : CodeAt image 0x2f90#64 WDp.Dual.Vf.entryVf
+  first : CodeAt image 0x2fa0#64 WDp.Dual.Vf.entryVf
 theorem selected {image : Image} (hc : Installed image) (s : MachineState)
     (l : Fin 4) (hp : s.pc = target l) (i : Nat) (hi : i < N_HTX l)
     (hsp : StackOK s 64) (hlo : (s.getReg .x2).toNat ≤ metaBase)
@@ -3908,10 +3908,10 @@ theorem clip_at : ClipVerify.Installed verifyImage where
     core_head := wotsAt_VF.core_head
     core_tail := wotsAt_VF.core_tail }
   first := by
-    have eq : (extWords.drop 147).take 31 = WDp.Dual.Vf.entryVf := by decide +kernel
+    have eq : (extWords.drop 151).take 31 = WDp.Dual.Vf.entryVf := by decide +kernel
     rw [← eq]
-    simpa only [show (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 147) = 0x2f90#64 from by decide] using
-      CodeAt.sub codeAt_ext 147 31 (by rw [extWords_length]; decide)
+    simpa only [show (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 151) = 0x2fa0#64 from by decide] using
+      CodeAt.sub codeAt_ext 151 31 (by rw [extWords_length]; decide)
 theorem codeAt_rank : Mid.Verify.At verifyImage := by
   have eq : (helperWords.drop 50).take 41 = Mid.Verify.rankCode := by decide +kernel
   unfold Mid.Verify.At

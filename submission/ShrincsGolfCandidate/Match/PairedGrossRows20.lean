@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedClassRates
 import ShrincsGolfCandidate.Match.PairedClassHigh
 import ShrincsGolfCandidate.Match.PairedQuoted20
@@ -16,16 +17,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem i20u16 : Rated.Plan.subtotal 16 20 Rated.first20 * 2^196 ≤
-    1837294414372311140 * (16 * (64^20 * Fixed.two)) := by decide +kernel
-theorem i20u32 : Rated.Plan.subtotal 32 20 Rated.first20 * 2^196 ≤
-    313972768559503568 * (32 * (64^20 * Fixed.two)) := by decide +kernel
-theorem i20u64 : Rated.Plan.subtotal 64 20 Rated.first20 * 2^196 ≤
-    274568567708237425 * (64 * (64^20 * Fixed.two)) := by decide +kernel
-theorem h20u16 : Ridge.wide 20 16 Rated.diag20 * 2^196 ≤
-    230188094947255136 * (16 * (64^20 * Fixed.two)) := by decide +kernel
-theorem h20u32 : Ridge.wide 20 32 Rated.diag20 * 2^196 ≤
-    6921750907078288 * (32 * (64^20 * Fixed.two)) := by decide +kernel
+proof_archive 689 "pdFdSgMxEADg955iHq3CkplMMknBV5/FAxS2buwG1y5sU6pH8B6ezJM4a6UoWAtrHhIyf3wwpU39kJ4gk9mhhwXc1SU11W1Xb6rtblX6UnegCTJfmYc8bIv+LoGWGD28v77NQA8GKxSZkfW1iMhjzYW26u15+dlyk591RNn38zksrmH1Ak26z02Cq8c0bFI3K984lk5wNHGWY9FGIfHBueiMdT6MDu2cqvF8QqOJsxoSVoHzIiaQFSZ3cEzStMdV5Wadqv1YoxM0dEA0uV7/ZrAGQzCRIws5h9b/Yz/tcT8/DBr60+AjoTgTjRgJFKbs5AM="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -33,16 +25,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem f20u16 : Ridge.narrow 20 16 Rated.rates20 * 2^196 ≤
-    236646299566225418 * (16 * (64^20 * Fixed.two)) := by
-  have E := Pocket.ceiling Rated.distinct20u16
-  rw [show Pocket.price 20 16 Rated.shifted20 = 236646299566225418 by decide +kernel] at E
-  exact E
-theorem f20u32 : Ridge.narrow 20 32 Rated.rates20 * 2^196 ≤
-    26256280774143558 * (32 * (64^20 * Fixed.two)) := by
-  have E := Pocket.ceiling Rated.distinct20u32
-  rw [show Pocket.price 20 32 Rated.shifted20 = 26256280774143558 by decide +kernel] at E
-  exact E
+proof_archive 534 "rZBBbsIwEEX3PcUsSytFycQeCBJLWFdsK5CMPRALSJBjGjhC79GTcZIOEaqKisoGL8bjr/njrxdLrgNvYYnpPiMYwtS7FSeVCaFuAVMQcWoiuyRIbUR4AZxnBcHp8+sJ5GBOpAiLQhMhapUNZORZbFJJzTvHxB9kQ2zrXg+GI1gcxVmaD4bx+flW2zXHxLLf+Gp1+c75JvrKxi6XjIcW3ptSMl2md8FbvgrYlH4pt0ijW6EWR3BsvWN4XXOoeDMDE2Esq/lg7LmLv1jkeIOFiHdYEGrCQdrvq0zlWncoxPUwFDn+h+In3xWKP5nuk/gG"
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -53,110 +36,9 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 noncomputable def book20u16 := Projection.Reflect.page 20 16 Rated.leaf20 Computed.batch20
 rootBook book20u16
-theorem block20u16b0 : book20u16.Paid 0 1 1 := by
-  rootPaid book20u16 0 1
-theorem block20u16b1 : book20u16.Paid 1 2 1 := by
-  rootPaid book20u16 1 1
-theorem block20u16b2 : book20u16.Paid 2 3 1 := by
-  rootPaid book20u16 2 1
-theorem block20u16b3 : book20u16.Paid 3 4 1 := by
-  rootPaid book20u16 3 1
-theorem block20u16b4 : book20u16.Paid 4 5 1 := by
-  rootPaid book20u16 4 1
-theorem block20u16b5 : book20u16.Paid 5 6 1 := by
-  rootPaid book20u16 5 1
-theorem block20u16b6 : book20u16.Paid 6 7 1 := by
-  rootPaid book20u16 6 1
-theorem block20u16b7 : book20u16.Paid 7 9 1 := by
-  rootPaid book20u16 7 2
-theorem block20u16b9 : book20u16.Paid 9 10 32824298018987829 := by
-  rootPaid book20u16 9 1
-theorem block20u16b10 : book20u16.Paid 10 11 164588239560146713 := by
-  rootPaid book20u16 10 1
-theorem block20u16b11 : book20u16.Paid 11 12 21722747195296977 := by
-  rootPaid book20u16 11 1
-theorem block20u16b12 : book20u16.Paid 12 13 6165261618809322 := by
-  rootPaid book20u16 12 1
-theorem block20u16b13 : book20u16.Paid 13 14 113601568409021 := by
-  rootPaid book20u16 13 1
-theorem block20u16b14 : book20u16.Paid 14 18 1225882952561 := by
-  rootPaid book20u16 14 4
-theorem block20u16b18 : book20u16.Paid 18 19 207793762747496119 := by
-  rootPaid book20u16 18 1
-theorem block20u16b19 : book20u16.Paid 19 20 52065389660995153 := by
-  rootPaid book20u16 19 1
-theorem block20u16b20 : book20u16.Paid 20 21 10941061868978422 := by
-  rootPaid book20u16 20 1
-theorem block20u16b21 : book20u16.Paid 21 23 197197015620031 := by
-  rootPaid book20u16 21 2
-theorem block20u16b23 : book20u16.Paid 23 28 14772639672738509 := by
-  rootPaid book20u16 23 5
-theorem block20u16b28 : book20u16.Paid 28 30 930126969595237 := by
-  rootPaid book20u16 28 2
-theorem block20u16b30 : book20u16.Paid 30 37 13457047974856 := by
-  rootPaid book20u16 30 7
-theorem block20u16b37 : book20u16.Paid 37 45 439831350131 := by
-  rootPaid book20u16 37 8
-theorem block20u16b45 : book20u16.Paid 45 64 3374848626 := by
-  rootPaid book20u16 45 19
-theorem j20u16 :
-    jointPrice 20 16 Rated.leaf20 Computed.batch20 * 2^196 ≤
-      512129452034199516 * (16 * (64^20 * Fixed.two)) := by
-  refine Projection.Reflect.close (U:=16) (.inl rfl) ((((((((((((((((((((((block20u16b0.add block20u16b1).add block20u16b2).add block20u16b3).add block20u16b4).add block20u16b5).add block20u16b6).add block20u16b7).add block20u16b9).add block20u16b10).add block20u16b11).add block20u16b12).add block20u16b13).add block20u16b14).add block20u16b18).add block20u16b19).add block20u16b20).add block20u16b21).add block20u16b23).add block20u16b28).add block20u16b30).add block20u16b37).add block20u16b45) ?_
-  decide +kernel
-noncomputable def book20u32 := Projection.Reflect.page 20 32 Rated.leaf20 Computed.batch20
+proof_archive 2748 "fZZNbhsxDIX3PgWXcQsYIilRkoGgiwJdBwG6TeEfuZlk4gncCdoeoffoyXqSciZo2ka0bGAw80x9fqAeZY+3ZTiVB9j2w+6e3BPK1sEatsPw/LS62nR7cID6Xl/C9vsC4DQM4yy/VE0Fi7FGYY1CoDYKbRTVKAJuo8hGcY1i8G0U2yhfozyENsrbqFCjAkgbFWyU1CiB2EaJjYo1KkJuoyKQhco1SkEOmBJ5yslhyikmyi12PhM0I7SqoYZJfEiJOAdx6CUiN8N3LshWkhVOQBiJoo+YA2XJMTbxZ8KNRrpVU6+CEkgvmJLLTNSkn8k7GoFXDTWIyNqVIMm77Kg9lmcmAI0RmMhJ7dDUee1LkDbagzfRyUArNwO5GDNHmRrvsyA2MzOtMflGImc4BHISOGURl3PA0M7MmUySkUnVtM3oskeneyopx+Tbu0pnIklGJFUj3aesaYzTvpJz3D4h0Z5VMiKjGmknfYwknCVS5BRcs/O6JJh4Y2dVYweZHZLoIAXNDTeHSReY3tnou2oKQ/YhOh9z9ClI87h3EE22cR6q5gN4zomRg8N2x7U6mb8kxvmvmnhgVrs+CTUday3mF/Dds7jWWoC7oTuOV6duV+YwCVxvxrJf9WVz0Of3w8Pj0/S83Yy7WxXeAN1gFvj14+e8HCAgIWWvU8Eep4EQLbp4voq/mdd86L4pY/w6LJd/bZZDdyxwdRruym7shuPquhx6vV3t+uFLgYuP60uUJVysumMPp0Ovt+br338nq81+/98UL18rVClcKb5SQqVIpcRKyZWCrpZqj1ibxNol1jYx1VJtgmoTZDSq/kaq8VyzuG6ED0t490k3fV923b7A2/tyOpZ+cRyOuzlhm21f9MPDn8zyfOoZ2XjcfJ6DqgXNoC5+Aw=="
 rootBook book20u32
-theorem block20u32b0 : book20u32.Paid 0 1 1 := by
-  rootPaid book20u32 0 1
-theorem block20u32b1 : book20u32.Paid 1 2 1 := by
-  rootPaid book20u32 1 1
-theorem block20u32b2 : book20u32.Paid 2 3 1 := by
-  rootPaid book20u32 2 1
-theorem block20u32b3 : book20u32.Paid 3 4 1 := by
-  rootPaid book20u32 3 1
-theorem block20u32b4 : book20u32.Paid 4 5 1 := by
-  rootPaid book20u32 4 1
-theorem block20u32b5 : book20u32.Paid 5 6 1 := by
-  rootPaid book20u32 5 1
-theorem block20u32b6 : book20u32.Paid 6 7 1 := by
-  rootPaid book20u32 6 1
-theorem block20u32b7 : book20u32.Paid 7 9 1 := by
-  rootPaid book20u32 7 2
-theorem block20u32b9 : book20u32.Paid 9 10 5047876800037579 := by
-  rootPaid book20u32 9 1
-theorem block20u32b10 : book20u32.Paid 10 11 20889941574680305 := by
-  rootPaid book20u32 10 1
-theorem block20u32b11 : book20u32.Paid 11 12 1482571368165549 := by
-  rootPaid book20u32 11 1
-theorem block20u32b12 : book20u32.Paid 12 13 184393880782104 := by
-  rootPaid book20u32 12 1
-theorem block20u32b13 : book20u32.Paid 13 14 1822507807390 := by
-  rootPaid book20u32 13 1
-theorem block20u32b14 : book20u32.Paid 14 18 11250671894 := by
-  rootPaid book20u32 14 4
-theorem block20u32b18 : book20u32.Paid 18 19 22198743374032167 := by
-  rootPaid book20u32 18 1
-theorem block20u32b19 : book20u32.Paid 19 20 3052123827381414 := by
-  rootPaid book20u32 19 1
-theorem block20u32b20 : book20u32.Paid 20 21 313573772381975 := by
-  rootPaid book20u32 20 1
-theorem block20u32b21 : book20u32.Paid 21 23 3010351691291 := by
-  rootPaid book20u32 21 2
-theorem block20u32b23 : book20u32.Paid 23 28 444826065974798 := by
-  rootPaid book20u32 23 5
-theorem block20u32b28 : book20u32.Paid 28 30 14668953992169 := by
-  rootPaid book20u32 28 2
-theorem block20u32b30 : book20u32.Paid 30 37 110184650955 := by
-  rootPaid book20u32 30 7
-theorem block20u32b37 : book20u32.Paid 37 45 1863227232 := by
-  rootPaid book20u32 37 8
-theorem block20u32b45 : book20u32.Paid 45 64 7285707 := by
-  rootPaid book20u32 45 19
-theorem j20u32 :
-    jointPrice 20 32 Rated.leaf20 Computed.batch20 * 2^196 ≤
-      53633675782762538 * (32 * (64^20 * Fixed.two)) := by
-  refine Projection.Reflect.close (U:=32) (.inr rfl) ((((((((((((((((((((((block20u32b0.add block20u32b1).add block20u32b2).add block20u32b3).add block20u32b4).add block20u32b5).add block20u32b6).add block20u32b7).add block20u32b9).add block20u32b10).add block20u32b11).add block20u32b12).add block20u32b13).add block20u32b14).add block20u32b18).add block20u32b19).add block20u32b20).add block20u32b21).add block20u32b23).add block20u32b28).add block20u32b30).add block20u32b37).add block20u32b45) ?_
-  decide +kernel
+proof_archive 2632 "fZbbahsxEIbv8xRzGbdgNDOSRjKEXhR6HQK9TfFhTdZxvGW7oe0j9D36ZH2Sjh1IDzMrG8zuj/RpVvqk9fTQDWP3BJvjsH2k8My0CbCCzTC83C1v1/0OAqB+Vzew+X4FMA7DdIlfW50bXE0WhRaFQG0U+iiyKAJuo8hHsUUxxDaKfVS0qAipjYo+KllUgtxGJR+VLSqDtFHZR4lFCdQ2SoA8VLUoBQVIIUqRXEIILElqC11nPHOc1QxVtlBKrRGTRB2BQ2qqN6ex57F6qj1ioSTIuWBOKTZrxxmz0VH7jFblSuTKpQQphCE24TOuoyP7mawSFqKk5CBcQxM94z468l+4+qRKzoKltmuOEF1wccBKrUCEtUhklhiYMEsTX2bqdkQ8swOoHoTEhYQLRmwXP6MiOSpqRgiMnIRFdACs0hSRZkQkR0TNiLV0DJwwV6TaPhPR353kiKIZFYhRJc8hpypRamnCGZILd1ZUM9bHjDmXmrhWXc7m9tH2buHsTLhmrOcdBt1BOYWamrOtrcUlO4efZlFP3ZKZSFeSmlyB4r40nKNesxxBqCQJTavPo9dX6uElXGlbgMPQn6bbsd92F5kJ7tZTt1seu/Ve798PT5+fz/eb9bR90OAN0D3WDL9+/Lx0B0icmbOewboDMiUu2uZaOfqb4/2ly4f+myKmr8Ni8afKbt+fOrgdh0O3nfrhtLzr9ke9XG6Pw5cOrj+ubpgWcL3sTyOM+6Neup+//4Qs17vdP7t28X9CJmGTRJMkk2STiEmqSTDYyNaItki0VaItE4uNbBFkiyBnouyIZPFsWWwnIqYFvPuki77rtv2ug7eP3Xjqjle/AQ=="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -164,37 +46,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem v20a9b5d2c0h4 : Margin.Ledger 20 2
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 2) 0 4 38532598677138247 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d2c4h6 : Margin.Ledger 20 2
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 2) 4 6 6607931923622187 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d2c6h10 : Margin.Ledger 20 2
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 2) 6 10 3583974060637298 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d2c10h12 : Margin.Ledger 20 2
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 2) 10 12 498553122850643 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d3c0h4 : Margin.Ledger 20 3
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 3) 0 4 41028071686500340 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d3c4h6 : Margin.Ledger 20 3
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 3) 4 6 7250390555253545 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d3c6h10 : Margin.Ledger 20 3
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 3) 6 10 3657105494834534 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20a9b5d3c10h12 : Margin.Ledger 20 3
-    (Margin.task 20 Rated.rates20 Rated.diag20 9 5 3) 10 12 533346062905927 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v20u16 :
-    101691971583742721 * (16 * (64^20 * Fixed.two)) ≤
-      Margin.rebate 20 16 (Board.rate 20 Rated.rates20 16 false) * 2^196 := by
-  have M := Margin.finish (L:=9) (K:=5) Rated.confirmed20
-    (((v20a9b5d2c0h4.add v20a9b5d2c4h6).add v20a9b5d2c6h10).add v20a9b5d2c10h12)
-    (((v20a9b5d3c0h4.add v20a9b5d3c4h6).add v20a9b5d3c6h10).add v20a9b5d3c10h12)
-  exact M
+proof_archive 1858 "tZVNjtpAEEb3nKKW9kRC1VVd/YPEJotsMmxygJGM3WCLGZCMM5k5Qu6Rk+UkKTCaCBg2yPaipa6Wn1+1P7e7Ou3a9AKvhEVcSkUl1hZmsCjadbOdPqZqnVogBJqAXtmp3hX7zaH6o+hSNW113H/MqqZY6ySCAOWAYIGDMEkMznvDgayH2VxxZ8+YlnUqN5At36FKZVMl+LJJ7TY955/VJt2Vt63dkN4WHDiHPrKJxI7IhFG0XW1wSG8HymMJHL1Fh449xTCGuMHa0JDm6q1AG4MIG6Ig6CwPb863Es73eHOfcGuQAnrjghNEtjiG942E3+t9SLgnQY4oIiQsVsbQvpXwe737hDvxBsVGG9gK2zHEbyb8XvM+4cLMVr9M0n2PNOyh8tNoRI52Bo2LJnqjR4G35MnAA2S6rKOzTyr1AN+aN3Xsfu3yHP7+/nO870OlTUtt4dCY3pR93RVt39x1q7q+Kp73KVckPZmoCnNYviuuLl4TLA7TE3TVbJt9DdnjbB61me+zueQnWrnbrpr2JVWE/fZm2dlPaVpU1flxn1+UDkG7rB3fYX4J5CsgXwP5EyD/B6a3ouxgMfkH"
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -202,37 +54,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem u20a9b5d2c0h4 : Margin.Ledger 20 2
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 2) 0 4 3643972739915010 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d2c4h6 : Margin.Ledger 20 2
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 2) 4 6 333369967273923 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d2c6h10 : Margin.Ledger 20 2
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 2) 6 10 40569548271274 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d2c10h12 : Margin.Ledger 20 2
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 2) 10 12 0 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d3c0h4 : Margin.Ledger 20 3
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 3) 0 4 4190918818913885 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d3c4h6 : Margin.Ledger 20 3
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 3) 4 6 790649351765626 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d3c6h10 : Margin.Ledger 20 3
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 3) 6 10 379210807874176 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20a9b5d3c10h12 : Margin.Ledger 20 3
-    (Distant.task 20 Rated.rates20 Rated.diag20 9 5 3) 10 12 58893766705826 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u20u16 :
-    9437585000719720 * (16 * (64^20 * Fixed.two)) ≤
-      Distant.rebate 20 16 (Board.rate 20 Rated.rates20 16 true) * 2^196 := by
-  have M := Distant.finish (L:=9) (K:=5) Rated.confirmed20
-    (((u20a9b5d2c0h4.add u20a9b5d2c4h6).add u20a9b5d2c6h10).add u20a9b5d2c10h12)
-    (((u20a9b5d3c0h4.add u20a9b5d3c4h6).add u20a9b5d3c6h10).add u20a9b5d3c10h12)
-  exact M
+proof_archive 1843 "tZVNbtswEIX3PsUspRYQhv8cA94EQTeNNz1AAFpkLMGJDNBymxyh9+jJepKO5KaF7XhjWFwQmCH4+D3qgeqbtM3pBfYSA61MlDU2GuawDHnddtVDiuuUQSLIGfAo7ttdH7q+6sNuM7S/hT7FKvO8+1fFNqy5IDAgS0DQoKxW5KRTRMKgQJgvWO7ojKpuUr2BYvUGMdVtTPB5k3KXnsuPerP+jFs39qbcGiwoHpbIjuhSTYFtm+E6bshtgQU1GktGe+mEdHoKboGNkDcFZ2xWnCAb6lKm1VWo6pBpLQhJeC88CeW9mYL7Qqav5h4y7QitJmWEs8ZKOwX2pUxfzT1mWjmSAj067zTDTwF+MdRXkx9Cbbwn5ax1aPyNr3wvWG+kI62c8QYRneDHFuETFLzIs9WPY/mlfWXA/se2LOH3z1/jLoB3Uzmt2MBgi3cVd9uQD9bOjfJ6n/epZEn5KGgwBKs3lmvC9wTLoXwXfWq7dtdA8TBfEHv5Ol+Y8q9ave2e2vySosTD7RbF0V+oCjEev+/lSWvI2Wlv/ITlqaA6E1TnguoDQfVfML2Guofl7A8="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Combine the five opening charges at load 20.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -244,21 +66,7 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q20u16 : products 16 20 ≤ (4550197494424169055 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid206 Rated.verified20 Computed.valid20 Rated.checked20
-    Rated.confirmed20 Rated.signed20 i20u16 (y20u16 Computed.batch20)
-    h20u16 f20u16 j20u16 v20u16 u20u16 (by decide +kernel)
-theorem q20u32 : products 32 20 ≤ (569919007349236542 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
-    Invoice.Fast.paid206 Rated.verified20 Computed.valid20 Rated.checked20
-    Rated.confirmed20 Rated.signed20 i20u32 (y20u32 Computed.batch20)
-    h20u32 f20u32 j20u32 (by decide +kernel)
-theorem q20u64 : products 64 20 ≤ (483937528186304941 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish (U:=64) (V:=32) (.inr (.inr rfl)) (.inr rfl) (.inr ⟨rfl,rfl⟩)
-    Invoice.Fast.paid206 Rated.verified20 Computed.valid20 Rated.checked20
-    Rated.confirmed20 Rated.signed20 i20u64 (y20u64 Computed.batch20)
-    h20u32 f20u32 j20u32 (by decide +kernel)
+proof_archive 1070 "zZK9TsMwFIV3nuKOqUDBcRy3rtQJqRITCAlGUJo4jfuTBMep1J2FV2DpwgCvlSfhNk5LhlYIGGCITs718ZH9ySaVuZZLeKSk8jgModB5XEWmBHSUQP38Cg4LAuKJPhOMUeZxQYIAk/XTSw/Ogd57AjeOTgCuCpmpbOqOlS6Nex1qU7qJylSZPkxyk4JzOxx5vAfOXauuyhagk8WRX6wEuMxWuYqkOw6xswhVTAmHm9DI2F1JrRIlcQIX+bKomlm42EbaRJTKaL4NNFXtLM8SpZfyM1WqadZYZSk4a6v70kloopQSe6DULiZWZlZWVqq2YLKGWEYqlnA6lzqTeBfTIe3TLml0O9IBF8IThPR9JqjPA0a/Cbph7FPLuFGkqTtMd5P/gBov3qBGPY4aFxMrs3bLF3A568JFt3/GA1/4/YAOvAH3Cb5m7ydwOTsEVx+Gq6HevKE7w6/evP8NZkTQYEb9JeYP"
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -268,16 +76,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem i21u16 : Rated.Plan.subtotal 16 21 Rated.first21 * 2^196 ≤
-    3719221468889210846 * (16 * (64^21 * Fixed.two)) := by decide +kernel
-theorem i21u32 : Rated.Plan.subtotal 32 21 Rated.first21 * 2^196 ≤
-    630417338315765856 * (32 * (64^21 * Fixed.two)) := by decide +kernel
-theorem i21u64 : Rated.Plan.subtotal 64 21 Rated.first21 * 2^196 ≤
-    537860176911444130 * (64 * (64^21 * Fixed.two)) := by decide +kernel
-theorem h21u16 : Ridge.wide 21 16 Rated.diag21 * 2^196 ≤
-    607340658921299579 * (16 * (64^21 * Fixed.two)) := by decide +kernel
-theorem h21u32 : Ridge.wide 21 32 Rated.diag21 * 2^196 ≤
-    15003601041532678 * (32 * (64^21 * Fixed.two)) := by decide +kernel
+proof_archive 690 "pZFRSgMxEIbfe4p5tApLJpNMkoKvPosHKGxN7AbXLmxTao/Qe3gyT9LpVoqCtbDmYSDzzwwf/1+a1PXpDbLGDTLM4KkuKVaPbb2q1ptF6Urdgggav5SX3K+L/G5BzzEwfO4/JiCPHAat0bD3PmhU3rDM3OBQ2cyHlYf8LifKtptOYXYPix3E9JxjgrvX1K9SOynfcEhfwBHhKg6TMuiIPKF1bL0dOGRzLA2bCzQiXKWx5DwrdBwQjTFI6sQxiqY5R5XjMlXb44xckNYJIuZ6+ZsjypFRYoWko0OwLvwjn+aczw8Gaf3JgFYpEiMkG0uanR8RygE="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -285,16 +84,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem f21u16 : Ridge.narrow 21 16 Rated.rates21 * 2^196 ≤
-    529915892334579180 * (16 * (64^21 * Fixed.two)) := by
-  have E := Pocket.ceiling Rated.distinct21u16
-  rw [show Pocket.price 21 16 Rated.shifted21 = 529915892334579180 by decide +kernel] at E
-  exact E
-theorem f21u32 : Ridge.narrow 21 32 Rated.rates21 * 2^196 ≤
-    57867013802293690 * (32 * (64^21 * Fixed.two)) := by
-  have E := Pocket.ceiling Rated.distinct21u32
-  rw [show Pocket.price 21 32 Rated.shifted21 = 57867013802293690 by decide +kernel] at E
-  exact E
+proof_archive 534 "rZBBTsMwEEX3nGKWFKQoHjdOXKnLskbdIiq59rQZtSTIMaQ9AvfgZJyEaVQhKiq6qRfj8df88ddLNbWRXmCF6k0ZmMCcw5qyxsXY9oAKRJy7RCGLUjsR7gAXyhr4+vi8ATkFWquKyqLW46K0qspl5FZsUs14MTgeeCcbUt+ORjCZwnIvztq9E8wOz8fWbyhlnnjLzfr4XeAucePTkEvGYw9PXS2ZjtOvkT2dBOxqXskt0vRcqOUeAnkOBPcbig1tn8ElmMlq2jl/6NIvFhrPsBDxAouyMmWudJUjWm3sgEJcV0Oh8T8UP/lOUPzJdJnENw=="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -305,126 +95,9 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 noncomputable def book21u16 := Projection.Reflect.page 21 16 Rated.leaf21 Computed.batch21
 rootBook book21u16
-theorem block21u16b0 : book21u16.Paid 0 1 1 := by
-  rootPaid book21u16 0 1
-theorem block21u16b1 : book21u16.Paid 1 2 2 := by
-  rootPaid book21u16 1 1
-theorem block21u16b2 : book21u16.Paid 2 3 1 := by
-  rootPaid book21u16 2 1
-theorem block21u16b3 : book21u16.Paid 3 4 1 := by
-  rootPaid book21u16 3 1
-theorem block21u16b4 : book21u16.Paid 4 5 1 := by
-  rootPaid book21u16 4 1
-theorem block21u16b5 : book21u16.Paid 5 6 1 := by
-  rootPaid book21u16 5 1
-theorem block21u16b6 : book21u16.Paid 6 7 1 := by
-  rootPaid book21u16 6 1
-theorem block21u16b7 : book21u16.Paid 7 9 1 := by
-  rootPaid book21u16 7 2
-theorem block21u16b9 : book21u16.Paid 9 10 69965366003359420 := by
-  rootPaid book21u16 9 1
-theorem block21u16b10 : book21u16.Paid 10 11 351845798631173395 := by
-  rootPaid book21u16 10 1
-theorem block21u16b11 : book21u16.Paid 11 12 49605914674192101 := by
-  rootPaid book21u16 11 1
-theorem block21u16b12 : book21u16.Paid 12 13 14313116401946012 := by
-  rootPaid book21u16 12 1
-theorem block21u16b13 : book21u16.Paid 13 14 278678201868874 := by
-  rootPaid book21u16 13 1
-theorem block21u16b14 : book21u16.Paid 14 15 3156521137854 := by
-  rootPaid book21u16 14 1
-theorem block21u16b15 : book21u16.Paid 15 18 17165829876 := by
-  rootPaid book21u16 15 3
-theorem block21u16b18 : book21u16.Paid 18 19 444955459939900837 := by
-  rootPaid book21u16 18 1
-theorem block21u16b19 : book21u16.Paid 19 20 118278915860903757 := by
-  rootPaid book21u16 19 1
-theorem block21u16b20 : book21u16.Paid 20 21 24983288690014817 := by
-  rootPaid book21u16 20 1
-theorem block21u16b21 : book21u16.Paid 21 22 472459814632578 := by
-  rootPaid book21u16 21 1
-theorem block21u16b22 : book21u16.Paid 22 27 5405301865711 := by
-  rootPaid book21u16 22 5
-theorem block21u16b27 : book21u16.Paid 27 28 33416367383641998 := by
-  rootPaid book21u16 27 1
-theorem block21u16b28 : book21u16.Paid 28 29 2194189118202539 := by
-  rootPaid book21u16 28 1
-theorem block21u16b29 : book21u16.Paid 29 31 40012852217366 := by
-  rootPaid book21u16 29 2
-theorem block21u16b31 : book21u16.Paid 31 37 34071666117190 := by
-  rootPaid book21u16 31 6
-theorem block21u16b37 : book21u16.Paid 37 45 1209105501078 := by
-  rootPaid book21u16 37 8
-theorem block21u16b45 : book21u16.Paid 45 55 10030808412 := by
-  rootPaid book21u16 45 10
-theorem block21u16b55 : book21u16.Paid 55 64 8749 := by
-  rootPaid book21u16 55 9
-theorem j21u16 :
-    jointPrice 21 16 Rated.leaf21 Computed.batch21 * 2^196 ≤
-      1110393437363322574 * (16 * (64^21 * Fixed.two)) := by
-  refine Projection.Reflect.close (U:=16) (.inl rfl) ((((((((((((((((((((((((((block21u16b0.add block21u16b1).add block21u16b2).add block21u16b3).add block21u16b4).add block21u16b5).add block21u16b6).add block21u16b7).add block21u16b9).add block21u16b10).add block21u16b11).add block21u16b12).add block21u16b13).add block21u16b14).add block21u16b15).add block21u16b18).add block21u16b19).add block21u16b20).add block21u16b21).add block21u16b22).add block21u16b27).add block21u16b28).add block21u16b29).add block21u16b31).add block21u16b37).add block21u16b45).add block21u16b55) ?_
-  decide +kernel
-noncomputable def book21u32 := Projection.Reflect.page 21 32 Rated.leaf21 Computed.batch21
+proof_archive 3188 "fZZNbtswEIX3OcUs4xYwODOcIWkg6KJA10GAblP4R26UKFbgKmh7hN6jJ+tJOnbQX45oAYb0TH16It8MPd1147F7hM0wbh8In1E3AVawGceXq+X1ut9BALRjdQWbrxcAx3GczvLvUacBF1ONwhqFQHY0UOijqEYRcNsV+SiuUQyxjWIfFWtUBGmjoo+SGiWgbZT4KK1RCqmNUh+ValSC0kYlIA9VapSBAmgpKqwaArOUSKHFLjNBc0JrGiKwYI6SSlZGTMxFmuGbC7KXZEsqQSwapGDUFLEQhubM4Ey40Um3aWipi4xmXGPAEjVgu3RmAo9O4s9soJQ1ZQqYNecUm/CZEkCnBkxDAUZRIUROWdromZJApyZMwwyYUCVTyUmbYDPhgrMDNmqBGGMRiVIKlxJC5tTk5xnjTtZNo1Mis815QckaSuAkbf5M3MmJu2lkzTWWzJSzmnmMGZt4mkk7OWk/sS3tiWxussWdSVJuwucaudfJbU9IIDEIn6IoCdt9nUBctNOtTKMMzBGVNXFmtTotbedpxrmTGtPIFtaKE21VbXEDCZcmfSYz5GTGNEaItpSUhcj6lzbzfrLi7njOgppm4eYYrJRUrTdiaXZeG68u25l006LVKYWCQSRgaEfFhmd3d3Xq3zQxtG0WIYcc2w3xZCK4m62329p2G8G6YHP5bFT5Tbx/0VY2FOB+7A/T9bHfdufsK9ysp263HLr13q7fjo9Pz6frzXra3pnwCugWi8KPb9/Pt4P1BgxcOLItMzNZgUUbdWkk+9Z4e77pXf/FINPncbH4Y7Pb94cOro/jfbed+vGwvOn2g50ut8P4qYPL96sr1AVcLvvDAMf9YKezn7//CS7Xu90/fW3xv0KVwpUSK0UqRSslVUqpFAy1VHvE2iTWLrG2ibVPzLVU+6LaFzlzV/ui+q2pfiLVT+QazzUr1i8ksoA3HyxEu27b7zp4/dAdD91wcRgP23Nk15uhsx/3v2qAzxXnZO1p/fGcfBvQTP7FTw=="
 rootBook book21u32
-theorem block21u32b0 : book21u32.Paid 0 1 1 := by
-  rootPaid book21u32 0 1
-theorem block21u32b1 : book21u32.Paid 1 2 2 := by
-  rootPaid book21u32 1 1
-theorem block21u32b2 : book21u32.Paid 2 3 1 := by
-  rootPaid book21u32 2 1
-theorem block21u32b3 : book21u32.Paid 3 4 1 := by
-  rootPaid book21u32 3 1
-theorem block21u32b4 : book21u32.Paid 4 5 1 := by
-  rootPaid book21u32 4 1
-theorem block21u32b5 : book21u32.Paid 5 6 1 := by
-  rootPaid book21u32 5 1
-theorem block21u32b6 : book21u32.Paid 6 7 1 := by
-  rootPaid book21u32 6 1
-theorem block21u32b7 : book21u32.Paid 7 9 1 := by
-  rootPaid book21u32 7 2
-theorem block21u32b9 : book21u32.Paid 9 10 10575499129555763 := by
-  rootPaid book21u32 9 1
-theorem block21u32b10 : book21u32.Paid 10 11 44155855856578614 := by
-  rootPaid book21u32 10 1
-theorem block21u32b11 : book21u32.Paid 11 12 3347418519314279 := by
-  rootPaid book21u32 11 1
-theorem block21u32b12 : book21u32.Paid 12 13 424454451642641 := by
-  rootPaid book21u32 12 1
-theorem block21u32b13 : book21u32.Paid 13 14 4455510442868 := by
-  rootPaid book21u32 13 1
-theorem block21u32b14 : book21u32.Paid 14 15 29159688181 := by
-  rootPaid book21u32 14 1
-theorem block21u32b15 : book21u32.Paid 15 18 102252257 := by
-  rootPaid book21u32 15 3
-theorem block21u32b18 : book21u32.Paid 18 19 47249461535248079 := by
-  rootPaid book21u32 18 1
-theorem block21u32b19 : book21u32.Paid 19 20 6907059448829484 := by
-  rootPaid book21u32 19 1
-theorem block21u32b20 : book21u32.Paid 20 21 713868725716916 := by
-  rootPaid book21u32 20 1
-theorem block21u32b21 : book21u32.Paid 21 22 7256983870872 := by
-  rootPaid book21u32 21 1
-theorem block21u32b22 : book21u32.Paid 22 27 46731830317 := by
-  rootPaid book21u32 22 5
-theorem block21u32b27 : book21u32.Paid 27 28 1002208751877371 := by
-  rootPaid book21u32 27 1
-theorem block21u32b28 : book21u32.Paid 28 29 34798940039888 := by
-  rootPaid book21u32 28 1
-theorem block21u32b29 : book21u32.Paid 29 31 331891955310 := by
-  rootPaid book21u32 29 2
-theorem block21u32b31 : book21u32.Paid 31 37 280097039312 := by
-  rootPaid book21u32 31 6
-theorem block21u32b37 : book21u32.Paid 37 45 5140583121 := by
-  rootPaid book21u32 37 8
-theorem block21u32b45 : book21u32.Paid 45 55 21827097 := by
-  rootPaid book21u32 45 10
-theorem block21u32b55 : book21u32.Paid 55 64 4 := by
-  rootPaid book21u32 55 9
-theorem j21u32 :
-    jointPrice 21 32 Rated.leaf21 Computed.batch21 * 2^196 ≤
-      114423030998292384 * (32 * (64^21 * Fixed.two)) := by
-  refine Projection.Reflect.close (U:=32) (.inr rfl) ((((((((((((((((((((((((((block21u32b0.add block21u32b1).add block21u32b2).add block21u32b3).add block21u32b4).add block21u32b5).add block21u32b6).add block21u32b7).add block21u32b9).add block21u32b10).add block21u32b11).add block21u32b12).add block21u32b13).add block21u32b14).add block21u32b15).add block21u32b18).add block21u32b19).add block21u32b20).add block21u32b21).add block21u32b22).add block21u32b27).add block21u32b28).add block21u32b29).add block21u32b31).add block21u32b37).add block21u32b45).add block21u32b55) ?_
-  decide +kernel
+proof_archive 3061 "hZZLbttADIb3OQWXcQoYQw45DwNBFwW6DgJ0m8IPGZHjWIWroO0Reo+erCcplQDpg9TUEgzpx+gTPfPPT4/33XDuHmFzHLYPhE+RNgFWsBmGl7vlzbrfQQDUY3UNm28XAOdhGJ/l11HTgIvRotCiEEiPBgp9FFkUQWxXRT4qWlQEbqOij2KLYpA2in2UWJRAaqPERyWLSpDbqOSjskVlqG1UBvJQ1aIUpM4JkoVrRaoiklNsseuM0RzTTmgEZhQp05kkl4Tc9N6cjz0jq1HVF5EzYxGsEZlybdJnrI2Ot1VDNSUxi56YmBI3Jx1nzI6O21XTeVCuCAZmKqk00TPmR8f9qqEAVZSaSsHSrnlmK6CzF1TDogtEJHrmJlYgutjiYJVZgTNx5YQShbiE/yxjmanaMbhqFCDVkINU5lKocmlbcMbh5DhcNULIGHUBs04KpoqpGYgz/ibH36qR7mWSVEssOegbmui53PaCW4dn4JQjlhgiNldTB4sLdqJJNZpMoi7RegVLzjG3W0SeKdvximpUQTd8LZVDiLWU5r6hGaOQY5QJjJomWCpqDMYp0Brk6kdsdNZxwk7TEkLNWnPE5jLq6OSSndlWjQUEOUhRbLt/ZihuA3W2+gTVDMFCWWtutlINheA2U6+bajvV1Gv2U4H6iju8aCsdCnAY+tN4c+633eR0lW/XY7dbHrv1Xu/fDY+fnqb7zXrc3qtwBXSHNcHP7z+eHwcNfw1aNXuoVUOAoqbAFVwqSL8T3z0/877/qozxy7BY/K6y2/enDm7Ow6Hbjv1wWt52+6NeLrfH4XMHlx9W15EWcLnsT2c47496Ofv581/ecr3b/RVfi38VMko0ChtFjJKMko1SjYLBSrZGtEWirRJtmWjrxGIlWxfZusiZO1sX2V9N9o1k3xgtPloW2x8ksoC3H9VEu27b7zp489CdT93x4hc="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -432,37 +105,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem v21a9b5d2c0h4 : Margin.Ledger 21 2
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 2) 0 4 107899813474259809 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d2c4h6 : Margin.Ledger 21 2
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 2) 4 6 22010384349332494 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d2c6h10 : Margin.Ledger 21 2
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 2) 6 10 11040418519844690 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d2c10h12 : Margin.Ledger 21 2
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 2) 10 12 1867352834321689 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d3c0h4 : Margin.Ledger 21 3
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 3) 0 4 116521766188775882 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d3c4h6 : Margin.Ledger 21 3
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 3) 4 6 24417933465957538 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d3c6h10 : Margin.Ledger 21 3
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 3) 6 10 11448085555193926 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21a9b5d3c10h12 : Margin.Ledger 21 3
-    (Margin.task 21 Rated.rates21 Rated.diag21 9 5 3) 10 12 2021204504675613 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v21u16 :
-    297226958892361641 * (16 * (64^21 * Fixed.two)) ≤
-      Margin.rebate 21 16 (Board.rate 21 Rated.rates21 16 false) * 2^196 := by
-  have M := Margin.finish (L:=9) (K:=5) Rated.confirmed21
-    (((v21a9b5d2c0h4.add v21a9b5d2c4h6).add v21a9b5d2c6h10).add v21a9b5d2c10h12)
-    (((v21a9b5d3c0h4.add v21a9b5d3c4h6).add v21a9b5d3c6h10).add v21a9b5d3c10h12)
-  exact M
+proof_archive 1866 "tZVLbtswEIb3PsUspRYwOA++DHiTRTeNNz1AAFqkLcGJDchqmhyh9+jJepJStpDCdrwxLC4IzBD8+c3wB9nVademF3glDH6pI1WqFpjBIrTrZjt9THGdWiAEmkAexZDvwn7TZ3+ELsVpm+f9RxSbsM6BBw1UggIBVNZ575DFCmnvlIfZPOudHDKt6lRtoFi+Q0xVExN83aR2m57Lz3KT7gJcanNPcAEDRAoVO2HxzCRexuA2Nap7gpvcb0BUogSdRu9EjFdjkKOqke6J3oMToDOWNTkWJjRuBLPwNZfzLeA8uByNJrTGoHPWaudoDPArLr8V/OByEbTZ4GK011azG4P7mstvBR9cLuKU03mgZ09mDPKrLr8V/ehyUoSkRCsxVhvku6L/xNyKAx55S2R8tqMnNmgE4QsUeTnPRp6oD781bxmy+7UrS/j7+89h3wdKm5a5hr6yvKl42IX2WN1lrXl9FZ73qcyS9IS+vw1Yvme5OrwmWPThILpqts2+huJxNve5mO+zuS4HtWq3XTXtS4qEx/4WxcnnNA0xnr765Vmqt9p57nCJ5bkgXwjypSB/Isj/BdNbqDpYTP4B"
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -470,37 +113,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem u21a9b5d2c0h4 : Margin.Ledger 21 2
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 2) 0 4 10715601098313009 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d2c4h6 : Margin.Ledger 21 2
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 2) 4 6 1077712908025346 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d2c6h10 : Margin.Ledger 21 2
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 2) 6 10 97609977864458 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d2c10h12 : Margin.Ledger 21 2
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 2) 10 12 0 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d3c0h4 : Margin.Ledger 21 3
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 3) 0 4 12656277972858533 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d3c4h6 : Margin.Ledger 21 3
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 3) 4 6 2832423889151573 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d3c6h10 : Margin.Ledger 21 3
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 3) 6 10 1262872010740529 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21a9b5d3c10h12 : Margin.Ledger 21 3
-    (Distant.task 21 Rated.rates21 Rated.diag21 9 5 3) 10 12 237503723673990 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u21u16 :
-    28880001580627438 * (16 * (64^21 * Fixed.two)) ≤
-      Distant.rebate 21 16 (Board.rate 21 Rated.rates21 16 true) * 2^196 := by
-  have M := Distant.finish (L:=9) (K:=5) Rated.confirmed21
-    (((u21a9b5d2c0h4.add u21a9b5d2c4h6).add u21a9b5d2c6h10).add u21a9b5d2c10h12)
-    (((u21a9b5d3c0h4.add u21a9b5d3c4h6).add u21a9b5d3c6h10).add u21a9b5d3c10h12)
-  exact M
+proof_archive 1850 "tZVNbttADIX3PgWXUgoIHHJ+DXhTFN003vQAAcbSxBKcyIAst8kReo+erCcpZSctbMcbQ9JiAHIwb74nPVB9nbZdeoY9qRhWpqISaw1zWMZu3bTFfarWqQNSQDOQJ/vS7PrY9kUfd5uh/T32qSo6WXf/qqqJaykCGKAcEDQodMpYVBg8K0YMMF+I3sklRVmncgPZ6hWqVDZVgk+b1LXpKf+oN+svwHVtRwXXYAdw5xQF9EiGtZ2C29YKRwUfsCE4iyE4563Wxk/BrbBWNCq4YIsijg/L11LNN6HyW6rJGkvOBUfeeMM8BfiVVN8MPqSaPJMm9j4oo4ybhPtaqm8Gt8d4WPKOZJI4jYbCFORXc30z+jHXxM4gO2LrOIRxU75XkpIDHnnvEVEZj5JNzR7uIJNdWa1+EKY7+Nq8CGL/c5vn8OfX78MxgHdbXVqJhcGYnMo+b2N3NHdpVfb7bp9ykaQHFYbhCKtXkavjjwTLoXwXfWzaZldDdj9fBDHzbb4w+ZtauW0fm+45VaSO7zfLTn5GRayq0ymfn7WGqJ33Dh8xPxfkC0G+FOQPBPm/YHqJZQ/L2V8="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Combine the five opening charges at load 21.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -512,21 +125,7 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q21u16 : products 16 21 ≤ (9434497587958288343 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid216 Rated.verified21 Computed.valid21 Rated.checked21
-    Rated.confirmed21 Rated.signed21 i21u16 (y21u16 Computed.batch21)
-    h21u16 f21u16 j21u16 v21u16 u21u16 (by decide +kernel)
-theorem q21u32 : products 32 21 ≤ (1162634095871640140 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
-    Invoice.Fast.paid216 Rated.verified21 Computed.valid21 Rated.checked21
-    Rated.confirmed21 Rated.signed21 i21u32 (y21u32 Computed.batch21)
-    h21u32 f21u32 j21u32 (by decide +kernel)
-theorem q21u64 : products 64 21 ≤ (985460420027246405 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish (U:=64) (V:=32) (.inr (.inr rfl)) (.inr rfl) (.inr ⟨rfl,rfl⟩)
-    Invoice.Fast.paid216 Rated.verified21 Computed.valid21 Rated.checked21
-    Rated.confirmed21 Rated.signed21 i21u64 (y21u64 Computed.batch21)
-    h21u32 f21u32 j21u32 (by decide +kernel)
+proof_archive 1071 "zdK9TsMwEAfwnae4MRUoxI7zVakTUiUmEBKMoDRxGvfDCY5TqTsLr8DShQFeK0/CNU5LhlYIGGCI/jnnfLJ/is55ofgSHimpiQ9DKFWR1omuACtKoHl+BStiLmNR4IVB5IU0DF3mYmfz9DKAc6D3JMKNoxOAq5JLIaf2WKhK29ex0pWdCSmq/GFS6Bys2+GI+AOw7rq0hVyAyhZHXnEkwKVcFSLh9jjGmWUsUoonu4k1T+0VVyITHFfgoliWdbsWL7YtXUeS82S+bWhHdWuFzIRa8s+uSkxlWwqjYK1N7odOYp3klJgD5eZjZmJmYmWi7gZM1pDyRKQcTudcSY530T1pl/alsdpJE+JT32UOOgfEZw5hzjelW2SXGuQ2kVP1UHcr/8Eab95aYx63xo+ZiVm35Qtdn/V1sdr/x6HHfIdRx6EBZcjr/QTXZ4dw1WFcBc3mDaszfJrN+98wI0HLjPlL5g8="
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -536,16 +135,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem i22u16 : Rated.Plan.subtotal 16 22 Rated.first22 * 2^196 ≤
-    7420948280220717191 * (16 * (64^22 * Fixed.two)) := by decide +kernel
-theorem i22u32 : Rated.Plan.subtotal 32 22 Rated.first22 * 2^196 ≤
-    1248547117888394042 * (32 * (64^22 * Fixed.two)) := by decide +kernel
-theorem i22u64 : Rated.Plan.subtotal 64 22 Rated.first22 * 2^196 ≤
-    1036202714106995790 * (64 * (64^22 * Fixed.two)) := by decide +kernel
-theorem h22u16 : Ridge.wide 22 16 Rated.diag22 * 2^196 ≤
-    1565212965521805236 * (16 * (64^22 * Fixed.two)) := by decide +kernel
-theorem h22u32 : Ridge.wide 22 32 Rated.diag22 * 2^196 ≤
-    32159816184920172 * (32 * (64^22 * Fixed.two)) := by decide +kernel
+proof_archive 693 "pZFfSgNBDMbfe4o8tgpLkvmbgq8+iwcobN2xO3TtwnZK9Qjew5N5ElMrRcFaWOchQ/J9CT/4Spv6IT1BZt6Rhznc1yU11V1Xb6rtbln6UnegAvOX8piHbdHuCnhB4uH99W0C+oJlFBs5IjMGCiSknqmuavV28blym5/1RNn3sxnMb2D5Ak16yE2C63UaNqmblG84hs/gqHARh9hGZwNRiDEasWgPnqnh0TjensFR4TIOGs/IgSyhF3FB8AgyCqc9hZWbVar2B49e0NGRosn16jcI5x0Ti3f6RXRs/D8iak8R/YAw/DeEYXISyVO0wkhhTCwf"
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -553,16 +143,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem f22u16 : Ridge.narrow 22 16 Rated.rates22 * 2^196 ≤
-    1161019249725544068 * (16 * (64^22 * Fixed.two)) := by
-  have E := Pocket.ceiling Rated.distinct22u16
-  rw [show Pocket.price 22 16 Rated.shifted22 = 1161019249725544068 by decide +kernel] at E
-  exact E
-theorem f22u32 : Ridge.narrow 22 32 Rated.rates22 * 2^196 ≤
-    124960373899453957 * (32 * (64^22 * Fixed.two)) := by
-  have E := Pocket.ceiling Rated.distinct22u32
-  rw [show Pocket.price 22 32 Rated.shifted22 = 124960373899453957 by decide +kernel] at E
-  exact E
+proof_archive 538 "rZBBbsIwEEX3PcUsC5WieOw4GIklXVdsUZGMPRALSJDjNnCE3qMn60k6QagqKiobvBjbX/Nnvl6qqIm0gxXim9Awhlnwa8pqG2PTASKwOLOJfBa5tiwMARfCaPj6+HwAPkJokQuDypRYFErlesQ9j+zjqtXiZHkOBx6RumYwgPEElke2VvadYNp/Xxq3oZQ5CttQr8/7fGhTqF06BeP22MG8rTjUuXsfg6OLhG0VVnyzNLmaankETy54gqcNxZq2r2ATTHk2HazrX+kXDYlXaLB4gwZv1Lks5cgYVUhTlD0GifeDIfE/GD8BL2D8DXWbxTc="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -573,126 +154,9 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 noncomputable def book22u16 := Projection.Reflect.page 22 16 Rated.leaf22 Computed.batch22
 rootBook book22u16
-theorem block22u16b0 : book22u16.Paid 0 1 1 := by
-  rootPaid book22u16 0 1
-theorem block22u16b1 : book22u16.Paid 1 2 16 := by
-  rootPaid book22u16 1 1
-theorem block22u16b2 : book22u16.Paid 2 3 9 := by
-  rootPaid book22u16 2 1
-theorem block22u16b3 : book22u16.Paid 3 4 1 := by
-  rootPaid book22u16 3 1
-theorem block22u16b4 : book22u16.Paid 4 5 1 := by
-  rootPaid book22u16 4 1
-theorem block22u16b5 : book22u16.Paid 5 6 1 := by
-  rootPaid book22u16 5 1
-theorem block22u16b6 : book22u16.Paid 6 7 1 := by
-  rootPaid book22u16 6 1
-theorem block22u16b7 : book22u16.Paid 7 9 1 := by
-  rootPaid book22u16 7 2
-theorem block22u16b9 : book22u16.Paid 9 10 146985647415562136 := by
-  rootPaid book22u16 9 1
-theorem block22u16b10 : book22u16.Paid 10 11 739045599903271408 := by
-  rootPaid book22u16 10 1
-theorem block22u16b11 : book22u16.Paid 11 12 110872064789980841 := by
-  rootPaid book22u16 11 1
-theorem block22u16b12 : book22u16.Paid 12 13 32240092614338406 := by
-  rootPaid book22u16 12 1
-theorem block22u16b13 : book22u16.Paid 13 14 660294561324992 := by
-  rootPaid book22u16 13 1
-theorem block22u16b14 : book22u16.Paid 14 15 7849406205181 := by
-  rootPaid book22u16 14 1
-theorem block22u16b15 : book22u16.Paid 15 18 44454009370 := by
-  rootPaid book22u16 15 3
-theorem block22u16b18 : book22u16.Paid 18 19 933720210080399565 := by
-  rootPaid book22u16 18 1
-theorem block22u16b19 : book22u16.Paid 19 20 262241143701678101 := by
-  rootPaid book22u16 19 1
-theorem block22u16b20 : book22u16.Paid 20 21 55388315789930432 := by
-  rootPaid book22u16 20 1
-theorem block22u16b21 : book22u16.Paid 21 22 1105416176665223 := by
-  rootPaid book22u16 21 1
-theorem block22u16b22 : book22u16.Paid 22 27 13309991819412 := by
-  rootPaid book22u16 22 5
-theorem block22u16b27 : book22u16.Paid 27 28 73446461403455443 := by
-  rootPaid book22u16 27 1
-theorem block22u16b28 : book22u16.Paid 28 29 5092278856733141 := by
-  rootPaid book22u16 28 1
-theorem block22u16b29 : book22u16.Paid 29 31 98660794360697 := by
-  rootPaid book22u16 29 2
-theorem block22u16b31 : book22u16.Paid 31 37 84040756723947 := by
-  rootPaid book22u16 31 6
-theorem block22u16b37 : book22u16.Paid 37 39 3177769889811 := by
-  rootPaid book22u16 37 2
-theorem block22u16b39 : book22u16.Paid 39 47 28477224606 := by
-  rootPaid book22u16 39 8
-theorem block22u16b47 : book22u16.Paid 47 64 6129614 := by
-  rootPaid book22u16 47 17
-theorem j22u16 :
-    jointPrice 22 16 Rated.leaf22 Computed.batch22 * 2^196 ≤
-      2361004636949702358 * (16 * (64^22 * Fixed.two)) := by
-  refine Projection.Reflect.close (U:=16) (.inl rfl) ((((((((((((((((((((((((((block22u16b0.add block22u16b1).add block22u16b2).add block22u16b3).add block22u16b4).add block22u16b5).add block22u16b6).add block22u16b7).add block22u16b9).add block22u16b10).add block22u16b11).add block22u16b12).add block22u16b13).add block22u16b14).add block22u16b15).add block22u16b18).add block22u16b19).add block22u16b20).add block22u16b21).add block22u16b22).add block22u16b27).add block22u16b28).add block22u16b29).add block22u16b31).add block22u16b37).add block22u16b39).add block22u16b47) ?_
-  decide +kernel
-noncomputable def book22u32 := Projection.Reflect.page 22 32 Rated.leaf22 Computed.batch22
+proof_archive 3196 "fZZLbtswEIb3OcUs4xYwOA8OSQNBFwW6DgJ0m8IPuVGiWIHroO0Reo+erCfpyEGfQ9EGDOk3+ek3+c/Qp7tuPHaPsBnG7QPRM+omwAo24/hyt7xe9zsIgPZeXcHm6wXAcRxPZ/n3qGnAxcmj0KMQCGxCg4V1FnkWAUNpoaiOYo9ikPYv5DpKPEogtlFSR0WPiqBtVKyj1KMUUhuldVTyqGSL3kQloBqqeJSBLDqiJUeVJBijEnIzHmUmapXYTmyExCVIjKWUwJRQQm6mby7KtSxbVC1iGHKiYP5zKTlkaa4NzsQbK/me4AxMJCEUUhTmLKFdPDORx0rmTUMB1UBFoiKTlEJN+EwRYKUKTMMIKUsxxxQi5vayzBQFVqrCNMwgInFaF06hCY7AVXCugDNggcJs20kYQg5cStTY5OcZ45W0m0YBSG1D0TYzBdSUMbQXZibvVMn7BEeIkXNmjFMcOQg3t5Rm4k6VuJtG57hHQcWkqpGIm/S5Xl5r5gRkLYo5WKVaWopg2zlBrLIrHcs0ytYIRFSsjAJbPxBpW08z1iu5MY0KRKtRStk6WWLGdhegmdRQJTWmMULJVqipCGvQkprsUm+/XNlS0ziBNRUJyXwTF2mybbxW2ZVFN40n6ykl6++5ZGwfsDOnBleWxDSZtlRSslrSdku0wbl6dFc8m6bWEpGKTk2tcYZbPNJv6v2LuLKxAPdjfzhdH/ttdy4XhZv1qdsth269t/u34+PT83S/WZ+2dya8ArrFovDj2/fzdABiteYjylqkpEAcs426NJJ9qtyeJ73rvxjk9HlcLP747Pb9oYPr43jfbU/9eFjedPvBLpfbYfzUweX71RXqAi6X/WGA436wy9nX3/8Il+vd7p/mtvhfIaewU8Qp0SnqlOSU4hQMXvIe0ZtE7xK9TfQ+MXvJ+yLviypr532R/9Xkn0j+iezx7FnsJ0pawJsPFqJdt+13Hbx+6I6Hbrg4jIftObLrzdDZl/tfRfByrlSy9rT+eE6+DWgm/+In"
 rootBook book22u32
-theorem block22u32b0 : book22u32.Paid 0 1 1 := by
-  rootPaid book22u32 0 1
-theorem block22u32b1 : book22u32.Paid 1 2 11 := by
-  rootPaid book22u32 1 1
-theorem block22u32b2 : book22u32.Paid 2 3 6 := by
-  rootPaid book22u32 2 1
-theorem block22u32b3 : book22u32.Paid 3 4 1 := by
-  rootPaid book22u32 3 1
-theorem block22u32b4 : book22u32.Paid 4 5 1 := by
-  rootPaid book22u32 4 1
-theorem block22u32b5 : book22u32.Paid 5 6 1 := by
-  rootPaid book22u32 5 1
-theorem block22u32b6 : book22u32.Paid 6 7 1 := by
-  rootPaid book22u32 6 1
-theorem block22u32b7 : book22u32.Paid 7 9 1 := by
-  rootPaid book22u32 7 2
-theorem block22u32b9 : book22u32.Paid 9 10 21866185350543027 := by
-  rootPaid book22u32 9 1
-theorem block22u32b10 : book22u32.Paid 10 11 91817918102863557 := by
-  rootPaid book22u32 10 1
-theorem block22u32b11 : book22u32.Paid 11 12 7406867438998464 := by
-  rootPaid book22u32 11 1
-theorem block22u32b12 : book22u32.Paid 12 13 950049048368834 := by
-  rootPaid book22u32 12 1
-theorem block22u32b13 : book22u32.Paid 13 14 10547279212161 := by
-  rootPaid book22u32 13 1
-theorem block22u32b14 : book22u32.Paid 14 15 73054862397 := by
-  rootPaid book22u32 14 1
-theorem block22u32b15 : book22u32.Paid 15 18 269657395 := by
-  rootPaid book22u32 15 3
-theorem block22u32b18 : book22u32.Paid 18 19 98649725669952445 := by
-  rootPaid book22u32 18 1
-theorem block22u32b19 : book22u32.Paid 19 20 15265854393686677 := by
-  rootPaid book22u32 19 1
-theorem block22u32b20 : book22u32.Paid 20 21 1579643237885298 := by
-  rootPaid book22u32 20 1
-theorem block22u32b21 : book22u32.Paid 21 22 17028614103996 := by
-  rootPaid book22u32 21 1
-theorem block22u32b22 : book22u32.Paid 22 27 116528490173 := by
-  rootPaid book22u32 22 5
-theorem block22u32b27 : book22u32.Paid 27 28 2195875487600837 := by
-  rootPaid book22u32 27 1
-theorem block22u32b28 : book22u32.Paid 28 29 80651471190126 := by
-  rootPaid book22u32 28 1
-theorem block22u32b29 : book22u32.Paid 29 31 820929984889 := by
-  rootPaid book22u32 29 2
-theorem block22u32b31 : book22u32.Paid 31 37 690813075708 := by
-  rootPaid book22u32 31 6
-theorem block22u32b37 : book22u32.Paid 37 39 13582931425 := by
-  rootPaid book22u32 37 2
-theorem block22u32b39 : book22u32.Paid 39 47 62471340 := by
-  rootPaid book22u32 39 8
-theorem block22u32b47 : book22u32.Paid 47 64 4300 := by
-  rootPaid book22u32 47 17
-theorem j22u32 :
-    jointPrice 22 32 Rated.leaf22 Computed.batch22 * 2^196 ≤
-      239842061335883073 * (32 * (64^22 * Fixed.two)) := by
-  refine Projection.Reflect.close (U:=32) (.inr rfl) ((((((((((((((((((((((((((block22u32b0.add block22u32b1).add block22u32b2).add block22u32b3).add block22u32b4).add block22u32b5).add block22u32b6).add block22u32b7).add block22u32b9).add block22u32b10).add block22u32b11).add block22u32b12).add block22u32b13).add block22u32b14).add block22u32b15).add block22u32b18).add block22u32b19).add block22u32b20).add block22u32b21).add block22u32b22).add block22u32b27).add block22u32b28).add block22u32b29).add block22u32b31).add block22u32b37).add block22u32b39).add block22u32b47) ?_
-  decide +kernel
+proof_archive 3071 "fZZLbttADIb3OQWXdgsYQ3IeHANBFwW6DgJ0m8IPGZHjWIWroO0Reo+erCcplQDpg9TYgCH9oD79Q/1Debzvhkv3CNvTsHsgemLaBljDdhhezlY3m34PAVC/62vYfr8CuAzD+Cy/Vk0FV6NFoUUhEGCThT6LLIuAIbdQ5KPYohhie4Xso6JFRUhtVPRRyaKSLq+JSj4qW1SG0kZlH1UsqkBtowqQh6oWpaAAhJIzSuIUUuRApcWuM0lzUquaJq2iYJl+AknmlJp0nAuyl2QNqq41hiy5RJZaJebYpM9EG51sq4YMNYUQa4jCWYTb8Jmwo5N21VBTqO0uVCohYW5vyZn0oxP/CZygsMIlE9d2v2f2AjqbQTUUoFxzKlxTE5uAXaw4WAGsUCXHWijlXGuiGNt4mXHtJFw10lAlykk03VUfZM6l3ZSZjJOTcZq2j+JLzZGJi0iiKs2ZOBNxciKuGqmfMm0djBi41va8nZvd3vDWch1JmBOJRhwLN8k661yyM59UIw0K1iRFQ1hyCMLNjk9GXLqTlwldQUJOGAuiOqd2T2bCQk5YVGMEoVBpmiYitUmu/pxl50mqpi3INQhyKKmEZka0Ortkp9uqsQaWk1BljNTcOTzzamCnGapFtUzaZY6hSdXn4b6cHbsTMoK+ZppErcLyijy+iGutBTgO/Xm8ufS7bgqlyrebsduvTt3moOfvh8fPT9P5djPu7lV4A3SHumt+/fj5fDmAzkSJFDKy9kz0abAWLXgqXeR493zNh/6bMsavw3L5x2Z36M8d3FyGY7cb++G8uu0OJz1c7U7Dlw4WH9fXTEtYrPrzBS6Hkx7Ofv7+v7fa7Pf/jLHl/woZhY0SjZKMko1SjFKNgsFK1iNak2hdorWJ1ieKlawvsr7I6Z31RXbVZO9I9o5s8WxZbC+MZQnvPmmI9t2u33fw9qG7nLvT1W8="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -700,37 +164,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem v22a9b5d2c0h4 : Margin.Ledger 22 2
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 2) 0 4 286876480148772708 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d2c4h6 : Margin.Ledger 22 2
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 2) 4 6 68423185768646736 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d2c6h10 : Margin.Ledger 22 2
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 2) 6 10 32027927482873940 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d2c10h12 : Margin.Ledger 22 2
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 2) 10 12 6447110731055676 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d3c0h4 : Margin.Ledger 22 3
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 3) 0 4 313879622129351264 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d3c4h6 : Margin.Ledger 22 3
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 3) 4 6 76707226922942780 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d3c6h10 : Margin.Ledger 22 3
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 3) 6 10 33703287583960626 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22a9b5d3c10h12 : Margin.Ledger 22 3
-    (Margin.task 22 Rated.rates22 Rated.diag22 9 5 3) 10 12 7056369664867369 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem v22u16 :
-    825121210432471099 * (16 * (64^22 * Fixed.two)) ≤
-      Margin.rebate 22 16 (Board.rate 22 Rated.rates22 16 false) * 2^196 := by
-  have M := Margin.finish (L:=9) (K:=5) Rated.confirmed22
-    (((v22a9b5d2c0h4.add v22a9b5d2c4h6).add v22a9b5d2c6h10).add v22a9b5d2c10h12)
-    (((v22a9b5d3c0h4.add v22a9b5d3c4h6).add v22a9b5d3c6h10).add v22a9b5d3c10h12)
-  exact M
+proof_archive 1866 "tZXBbuIwEIbvPMUck1ZC9owzYyNx2cNetlz6AJVMYkhEC1LIdttH2PfYJ9sn6QRQK6BcEEkkSzOW/3xj/xl3ddq06QVeEWOYFxWWpnYwgVlsl816/JCqZWoBEXAE+mSHfBe3qz77GLtUjVsdt59R1cSlBgEKwBwMOEDPXth5Y50XQTEeJlPVO/rIuKxTuYJs/g5VKpsqwf0qtev0nH+XG3Vn4K7mW4I7YGDvkKwvhD07FuIhuLm25pbgDKpHaFACivPohYIzQ5BbU1u8JbqCqyA7J9YaIWuKgmWATadLLqdrwGnvcrLkJTCixUCFRXZDgF9w+bXgvcuFxQgiB8TgULwZgvuSy68F37ucxJAavPAU2DAOYpWLLr8Wfe9yMQUTB9a+2HeWcFP031a3YofnUa2or3GE+luZEOAOMp3Wkd2TUt3Bz+ZNIbs/mzyH/3//7dZ9orRprjX0lemi7McmtvvqzmvV+UV83qZcJfHJhv40YP6ucnV8TTDrw4Poolk32xqyh8k0aDG/JtMiP6iVm/WiaV9ShYcukmVHl9M4VtVx189PUr3VTnO7Q8xPBelMkM4F6RtB+hJMb7HsYDb6AA=="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -738,37 +172,7 @@ set_option Elab.async false
 set_option maxHeartbeats 260000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
-theorem u22a9b5d2c0h4 : Margin.Ledger 22 2
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 2) 0 4 30033441236172819 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d2c4h6 : Margin.Ledger 22 2
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 2) 4 6 3262825571211814 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d2c6h10 : Margin.Ledger 22 2
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 2) 6 10 221916101594122 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d2c10h12 : Margin.Ledger 22 2
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 2) 10 12 0 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d3c0h4 : Margin.Ledger 22 3
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 3) 0 4 36299098724855947 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d3c4h6 : Margin.Ledger 22 3
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 3) 4 6 9475074864309808 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d3c6h10 : Margin.Ledger 22 3
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 3) 6 10 3960641778402332 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22a9b5d3c10h12 : Margin.Ledger 22 3
-    (Distant.task 22 Rated.rates22 Rated.diag22 9 5 3) 10 12 883316523098752 :=
-  Margin.Ledger.check (by decide +kernel) (by decide +kernel)
-theorem u22u16 :
-    84136314799645594 * (16 * (64^22 * Fixed.two)) ≤
-      Distant.rebate 22 16 (Board.rate 22 Rated.rates22 16 true) * 2^196 := by
-  have M := Distant.finish (L:=9) (K:=5) Rated.confirmed22
-    (((u22a9b5d2c0h4.add u22a9b5d2c4h6).add u22a9b5d2c6h10).add u22a9b5d2c10h12)
-    (((u22a9b5d3c0h4.add u22a9b5d3c4h6).add u22a9b5d3c6h10).add u22a9b5d3c10h12)
-  exact M
+proof_archive 1851 "tZVNbttADIX3PgWXUgoIQ3J+DXhTFN003vQAAcbSxBKcyIAst8kReo+erCcp5TgtbMcbQ9JiAHIwT9+jHkZ9nbZdeoY9UQwrU1Gpag1zWMZu3bTFfarWqQMioBnIk31pdn1s+6KPu83Q/h77VBWdrLt/VdXEtRQBDFAOCjSwUsxaI7FFRx4DzBeid/KSoqxTuYFs9QpVKpsqwadN6tr0lH/Um/UX4Lq2o4JrsMBkyZMxDgnRo56C29aoRgW3IIJEGNCiQhNk7jQFOKoaaVRy4RZFNT4sX4s134TKx1hbCkEF70h7I3N2U4BfifXN4EOsBdUop73VLPjKT8F9LdY3gx9izcEqq9E5rxUx0xTkV3N9M/pbrr1nRmtomLkz46LvUVJywPMa2TJqF4LVQyrhDjLZldXqB2G6g6/NiyD2P7d5Dn9+/T4cA3i31aWVWBiMyans8zZ2b+Yurcp+3+1TLpL0gEEIFrB6Fbk6/kiwHMp30cembXY1ZPfzRRAz3+YLkx/Vym372HTPqaLjvZFlJ3+jIlbV6TWfn7WGqJ33Dh8xPxfkC0G+FOQPBPm/YHqJZQ/L2V8="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 -- 2026-12-19, Kasimir. Combine the five opening charges at load 22.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -780,21 +184,7 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q22u16 : products 16 22 ≤ (19229704465202125320 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid226 Rated.verified22 Computed.valid22 Rated.checked22
-    Rated.confirmed22 Rated.signed22 i22u16 (y22u16 Computed.batch22)
-    h22u16 f22u16 j22u16 v22u16 u22u16 (by decide +kernel)
-theorem q22u32 : products 32 22 ≤ (2334687739670912714 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
-    Invoice.Fast.paid226 Rated.verified22 Computed.valid22 Rated.checked22
-    Rated.confirmed22 Rated.signed22 i22u32 (y22u32 Computed.batch22)
-    h22u32 f22u32 j22u32 (by decide +kernel)
-theorem q22u64 : products 64 22 ≤ (1976314536279632016 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish (U:=64) (V:=32) (.inr (.inr rfl)) (.inr rfl) (.inr ⟨rfl,rfl⟩)
-    Invoice.Fast.paid226 Rated.verified22 Computed.valid22 Rated.checked22
-    Rated.confirmed22 Rated.signed22 i22u64 (y22u64 Computed.batch22)
-    h22u32 f22u32 j22u32 (by decide +kernel)
+proof_archive 1073 "zZK9TsMwFIV3nuKOrUAhvk4dUqkTUiUmEBKMoDRxGvcnCY5TqTsLr8DShQFeK0/CbZzSDPyoYoDBOj7X10f2p2tSmWu5hAfEigkYQqHzuIpMCeQQoX56gR4LEAPf9TwxQBcZDji61Fo/PvfhFPCOBXRzdARwWchMZVNnrHRpnKtQm9JJVKbK9H6SmxR6N8MRE33o3bbqqGwBOll8saVIgItslatIOuOQMotQxYgCrkMjY2cltUqUpAqc58uiamrhYtvSdkSpjObbhiaqreVZovRS7rtKNc0aqyyG3trqR+gkNFGKaB+U2sPEyszKykrVBkzWEMtIxRKO51Jnkv5iOqg5dlGT26FGzj1x5vs8EL4bMPSZdyDpBjJHC7lRwqk7UHeV/8Caft6w5vgNazpMrMzaKz/QFV6XLrn9IPuCM2/ABfqBoCluRv5gusL7jK7+nK6GevNK7oRWvXn7G87EoOFM+kvO7w=="
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

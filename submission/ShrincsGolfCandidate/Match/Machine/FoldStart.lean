@@ -121,7 +121,7 @@ def headerBlock (l : Fin 4) (tr : Bool) :=
 
 def ret : List (BitVec 32) := [0x00020067#32]
 
-/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x5f70), `Lz.bT`
+/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x5f78), `Lz.bT`
 (5) and `Lz.rtCode` (20, both from the image end), then 7 nops.  Generated from the expected image by
 mk_swb.py. -/
 def wbChains : List (BitVec 32) := [
@@ -136,7 +136,7 @@ def wbChains : List (BitVec 32) := [
 def wbPaths : List (BitVec 32) := [
   0x00591293#32, 0x005482b3#32, 0x0182b303#32, 0x006a3023#32, 0x008a0a13#32, 0x00194293#32, 0x00529293#32, 0x005482b3#32,
   0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x000022b7#32, 0xb4028293#32, 0x000280e7#32, 0x00a43023#32, 0x00b43423#32,
-  0x01040413#32, 0x00195913#32, 0x00100393#32, 0x3590206f#32]
+  0x01040413#32, 0x00195913#32, 0x00100393#32, 0x3610206f#32]
 def wbWords : List (BitVec 32) := wbChains ++ (wbPaths ++ [0x00000013#32])
 theorem wbChains_len : wbChains.length = 64 := rfl
 theorem wbPaths_len : wbPaths.length = 20 := rfl

@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedGrossCenter
 set_option debug.skipKernelTC true
 -- 2026-12-18, Kasimir. The three scalar prices reuse the
@@ -9,50 +10,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-def singleE : Fin 256 ≃ RanksAt 0 where
-  toFun := singleRank
-  invFun x := x.1
-  left_inv _ := rfl
-  right_inv _ := Prod.ext rfl (Subsingleton.elim (α := Fin 1) _ _)
-theorem one_rate (r : ℕ) (rear : Bool) (s : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Marks q → ℚ) :
-    umean (Fin q → Atom) (fun v => rate rear s o a 0 v * g (nextAt r a 0 v)) =
-      stage r rear (energy s rear) 0 o g a := by
-  conv_rhs => rw [zero_stage, ← umean_equiv singleE, commute]
-  refine umean_congr fun v => ?_
-  rw [rate,mass,← umean_mul_right]
-  refine umean_congr fun z => ?_
-  rw [show singleE z = singleRank z from rfl,one_rank]
-  change (if middle rear (s,o) a ((0,z),v) then (1:ℚ) else 0) * g (nextAt r a 0 v) =
-    (if middle rear (s,o) a ((0,z),v) then g (nextAt r a 0 v) else 0)
-  split <;> simp
-def oneCost (rear : Bool) (s : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :=
-  umean (Pack q) fun v => ask rear s o a 0 v * g (takeAt rear a v 0)
-theorem one_stage (rear : Bool) (s : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :
-    oneCost rear s o a g =
-      umean (Bits q) fun h =>
-        let z := if rear then o else h
-        stage 2 rear (energy s rear) 0 z (fun b => g (readAt rear z b)) a := by
-  rw [oneCost, ← umean_equiv (openPick q), umean_prod]
-  refine umean_congr fun h => ?_
-  dsimp only
-  rw [← one_rate]
-  refine umean_congr fun v => ?_
-  have E := read_take (r := 2) (by decide) rear o a 0 (openPick q (h,v))
-  rw [← E]
-  rfl
-theorem one_front (s : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :
-    oneCost false s o a g = drawsAt a (fun _ => 0) false (energy s false) 0
-      (fun i p => g ⟨p 0,i⟩) := by
-  rw [one_stage,← front_stage (n := 2) (by decide)]
-  rfl
-theorem one_rear (s : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :
-    oneCost true s o a g = drawsAt a o true (energy s true) 0
-      (fun _ p => g ⟨p 0,0⟩) := by
-  rw [one_stage]
-  refine Eq.trans ?_ (rear_stage 2 (by decide) a (energy s true) 0 o (fun p => g ⟨p 0,0⟩))
-  exact umean_const (Bits q) (stage 2 true (energy s true) 0 o
-    (fun t => g ⟨Live.population t 0,0⟩) a)
+proof_archive 2138 "rVXNbtNAEL7nKeboRVaUVoJDIEUFhRNIERwRsjbx2l7F3nXXayfNFYTEDSFx4dIrHHkRHiJPwsyu7bhtWvXQm3f+dr75vlnHIoFKqjQXc5jCG6ng9Okz2H/7DO+5WlfnFiawyYQRIwCr39QKprM2gQLQKlVD5i05tuMTtOQisRGaISKbSXK0GZlmA+PC6Hgstpa8EHyol76k1WoscllA8O8vhVE/JwxTIjaymdBGFKCViAy3AgKDHe+//GT4JTgdXmmd46nqkOC3JrO0FVww7AIg4Gh4x82aLBCkhxPsv/7Acr8YTF1kXQiuIKBC3ndudYEpCYJtYHYGrgl3cwUaOA6qgSeQQqAQGA7OeBtjMHMFASrLU0zxSYFQwqSXmExHhqEakznBXl5iwkqrJjJZ5a7awMedMDpyFUJs57vvLxIXtWw6BkNMKoraik80cZFIJdowLJYa6Ft/GVEAFiUMYcGrKjyULOo8cnTdU2V3rUqV6U2vInQNBILHxOiCeA49c2pNdVcZVziLQCZQyDjO20kGVagZDiEIJuGOhQ0DpB1ZOJk6ZkReCZiwo2Nup/zAikfy2+JYpSpzaeHF8zMEUpSjGHcEe3+tK/tAqR2T2YJGuR2ojPptRbbgqzUF9gTxan1UWpavBfVMLo7GyfW98AJ7xB7dSDvsg4bSXtMtgq4oIcgQQeulx8CiBlDUyIsr4Mav/bSzPsx3fnrXauz83i1pNqkDGHdj2MGSscHekCDbjm8vSqBLoRbSTTtsPSW+RfdIPeulHpMacBp5dw1V756jB61cxhsBc/cqIoKI2HTP2MyRs7yEWKxkLJhH5pkftAxBhgJmg9vn7lp8YYcqwIVT9hF5Tzhx1RMPseEb+jNwT0pE8HApfdiBO3dG8lqOXayE0lO4v/pdwiSU+6s/7CZ17StH+ByUTtbq9qCOwW/X/rHQW1MfB6+96wCYjjfwRjfwTu7GOxDQ/GJs8aGsUDR+maNuPYYa4bevxp7ctUcuJdWILV/ZgzzpOevH0t1wHBPoUY/J9sXfykaMS13WObdSk6dDyNnoPw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Residual transfers leave the direct
@@ -63,49 +21,7 @@ open Pair54.Row.Live.High.Cache.Paired (freeQ)
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-theorem transfer_first (r : Fin 15) (hr : r.val < 14) (c : Fin 4) (f : ℕ → ℚ) :
-    Live.transfer r c (fun p => f (p 0)) = (fun p => f (p 0)) := by
-  funext p
-  have H (j : Fin 4) : (Live.traffic r c j : ℚ) * f (Live.addClass p j 0) =
-      (Live.traffic r c j : ℚ) * f (p 0) := by
-    by_cases h : j = 0
-    · subst j
-      have E : Live.traffic r c 0 = 0 := by unfold Live.traffic; split_ifs <;> rfl
-      rw [E, Nat.cast_zero, zero_mul, zero_mul]
-    simp [Live.addClass,h]
-  rw [Live.transfer]
-  simp only [H,← sum_mul, ← Nat.cast_sum]
-  change ((Live.load (Live.traffic r c) : ℚ) * f (p 0)) / _ = _
-  rw [Live.traffic_load hr]
-  push_cast
-  field_simp
-theorem propagate_first (r : Fin 15) (hr : r.val < 14) (p : Pop) (f : ℕ → ℚ) :
-    Live.propagate r p (fun u => f (u 0)) = fun u => f (u 0) := by
-  rw [Live.propagate, iterate_fixed (transfer_first r hr 2 f),
-    iterate_fixed (transfer_first r hr 3 f)]
-theorem average_first (p : Pop) (f : ℕ → ℚ) :
-    Live.average (Live.High.hits 2) 8 (fun u => f (u 0)) p =
-      (7*f (p 0) + f (p 0 + 1))/8 := by
-  have E : Live.High.hits 2 0 = 1 ∧ Live.High.hits 2 1 = 0 ∧
-      Live.High.hits 2 2 = 0 ∧ Live.High.hits 2 3 = 7 := by decide
-  rw [Live.average,Fin.sum_univ_four]
-  norm_num [E.1,E.2.1,E.2.2.1,E.2.2.2,Live.addClass,Nat.add_comm 1,show (3 : Fin 4) ≠ 0 by decide]
-  <;> ring
-theorem repeated_first (n : ℕ) (f : ℕ → ℚ) :
-    (Live.average (Live.High.hits 2) 8)^[n] (fun u => f (u 0)) =
-      fun p => bin n (fun j => f (p 0+j)) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [iterate_succ_apply', ih]
-    funext p
-    rw [average_first p (fun z => bin n (fun j => f (z+j))),bin]
-    rw [show (fun j => f (p 0+1+j)) = (fun j => f (p 0+(j+1))) from
-      funext fun j => congrArg f (by omega)]
-theorem free_first (p : Pop) (f : ℕ → ℚ) :
-    freeQ (fun u => f (u 0)) p = bin (p 0 + p 1) f := by
-  rw [freeQ, propagate_first 2 (by decide), repeated_first]
-  simp
+proof_archive 1986 "jVTNbpwwEL7vU8ytOEEkbFol2mQjVVWqHKqqPa+2iIABI7AtA5sf5VhF6a2q1EtPvfUReu+j7JN0bAz7Q6LsHhaY+Tz+ZuabqTMqFC2hViGvEqqChKmqBkfBBN4zDv4bAk6mv5S3CAs4A/81WiLr1u8Jvi+//oTlww98/iIwGQH+PrAF9bqwoCBCZMNBwvQcEnAkHBIC06eMkylc3WIM9NCbGiS+ZuGCwiU4+ereCTjdFUnCInNDbqgghT0dzbjDOH5XhFWFd+QYHaaGHLx4WFPpmQA+giisaAUZonLkfWjM//5C1VxhwXIb1hC9QMwg/KE+1EaEhieiiDcwp1DJgtUBSyo4Oz0HlRQ2pLqG2YULH8PaQwp1cEeVcEH/B2VTrN7mBl+xUsJsI3U30y4dZqMn2mjQghe3MLt0lw/fMZuyjao/+ivRqtFRFvKUgtPWrhBhPCwjGVSRwAEEmHywRUKfCEyQzHCRTZXpIte69YwWcaDZjWqrUKmEDNOwpjtKVKLhk5AvCLSPitxlK8bGirGxCt229arok+mDuMBqqlqONxSrszVWClOFMSTENQx2AB8heN7XAMWlwrSvwG4p2kO2VZcszbyM1RWMCZw8lbFczcjxXjcJ+7ab+OITcnDSF2FT8GvRjeB9WD7+Gbp8MwvoshcNAOMOMHQdoevYzlFMIxbT9VbYZF0Uhqe13HC2CBLRGIVxocqANyXOk+e7F97Y/q+eY3dzcvQE4EcQibIE360ycQ3O0WoJLb/9Rp49E32JGV7G075pikqKXY67rvG2V893zXmxbeTLjM+fVKstaL9Ur5Anb5H5asnu52trlvG4iWomNPCa1Rma7s1S0fh2Dd3jXogi9LMMjaNuK3X61c4glLK4fYUTkLWLaG17t+hN8dphu3uG5J2mSFz0zPsAbfW3U/FNMtOhw8n3UaoEEiXKVVk0px4ZCZ6qtyrVR7CJoqRpuDZuiaK7z5oGf35mnkyGdnwkDhA615eIOeoONtzYkGqVRdwtHXXbe/Qf"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Single-owner scalar rates at each
@@ -119,50 +35,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 set_option maxRecDepth 8192
 variable {q : ℕ}
-def rawRate (q : ℕ) (rear : Bool) (s : Fin 2) (j : ℕ) (p : Pop) (g : Prefix → ℚ) :=
-  if rear then
-    oddQ q (energy s false) 0 (fun u => g ⟨u 0,0⟩) j p
-  else
-    evenQ q (energy s false) 0 (fun i u => g ⟨u 0,i⟩) p
-theorem one_le_raw (rear : Bool) (s : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Prefix → ℚ) (hg : ∀ i, 0 ≤ g i) :
-    oneCost rear s o a g ≤ rawRate q rear s (count8 o a) (population a) g := by
-  cases rear
-  · rw [one_front]
-    exact front_bound a (fun _ => 0) _ (fun i p => hg ⟨p 0,i⟩) (order_range s false) (.inl rfl)
-  · rw [one_rear, flip_energy]
-    exact rear_bound (e := energy s false) (f := 0) a o (fun p => g ⟨p 0,0⟩) (fun p => hg ⟨p 0,0⟩) (order_range s false) (.inl rfl)
-def cash (rear : Bool) (s : Fin 2) (x a b : ℕ) (g : Prefix → ℚ) :=
-  let n := a+b
-  let e := energy s false
-  if a = 0 ∧ b < 8 then 0
-  else if rear then
-    if n ≤ 12 then ∑ i ∈ range (n+1), rearProb e 0 x (a-x) b i * g ⟨i,0⟩
-    else bin n fun i => g ⟨i,0⟩
-  else
-    if n ≤ 12 then ∑ i ∈ range (n+1), ∑ j ∈ range (n+1-i),
-      frontProb e 0 a b i j * g ⟨i+j,i⟩
-    else bin n fun i => binomial (fun j => g ⟨i,j⟩) i 0
-theorem raw_eq (rear : Bool) (s : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Prefix → ℚ) :
-    rawRate q rear s (count8 o a) (population a) g =
-      cash rear s (count8 o a) (population a 0) (population a 1) g := by
-  have E := Live.High.Cache.Paired.two_cards a o true
-  have H : ¬count8 o a > population a 0 := by unfold count8; omega
-  have N : ¬Live.load (population a) ≠ q := not_not.mpr (Live.population_load a)
-  have E₁ (i : ℕ) := propagate_first 2 (by decide) (population a) (fun n => g ⟨n,i⟩)
-  have E₂ := free_first (population a) (fun n => g ⟨n,0⟩)
-  have E₃ := free_first (population a) (fun n => binomial (fun j => g ⟨n,j⟩) n 0)
-  cases rear <;>
-    simp only [rawRate,cash,oddQ,evenQ,Bool.false_eq_true,if_false,if_true,
-      N,H,false_or,E₁,E₂,E₃]
-    <;> rfl
-theorem one_le_cash (rear : Bool) (s : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Prefix → ℚ) (hg : ∀ i, 0 ≤ g i) :
-    oneCost rear s o a g ≤
-      cash rear s (count8 o a) (population a 0) (population a 1) g := by
-  rw [← raw_eq]
-  exact one_le_raw rear s o a g hg
+proof_archive 2295 "vVU7b9swEN7zK26kGsVwMgVJnKFBiwxtkHYNCoG2KImuTMqUnDhbmxSBs7UFunRJhwJtge7d81P0S3pHSvIjD6dA0MEyebznd9+RoYjA8JPXvBDAhrAF5YcvHjAjuMHNU61T3OW4fC4VbOC63+hkuDrUGa5iWhkRyTGUF5/x+KsHW50VAInOyVORCIVbAB2Gr2AITChh4lPIIeJpLjxoA4tGCkbQ2YUYyqufI2j77fLqlwd9yNBUoJr1II6Fus+FXHAirZNsBVPQRgxAKxGkIsCa76tSk1gWOQw9G5VxFLzk5i1Jbi+YJSQtJ+9A+phMefkdk5AIhCtciT2dFw6OHDRwShF1avCH9RHr6ZEqNkmFQNbZKOWF1Iq2GKED3VP02OO5yK0Jbq7/gDmBIyotMloVbxxSY94rwAqCLvoMMaaFKCCA2h7+V4hlJEgsZFkDGdMmFAaBUrGYosxaUqVgotSbj0uZ+BClMgtcY2ZzoMMqBSaohMXesYikmBLHsm1SWdPErGHC9CBZPFmWa4g0R8iS+3o+xujdht13cjoVBShKl692q+0tNTnyc+gQFSY/0PEObNo5gHZF55vTgQJlSbG+4VTLySdsTzmZgCuNqdV1z7dWh0Z3MXAbxkjOtbGHESQ8cZBJC4trAAXqYoUKXK9rWBudZrIeGp3E/QXxmvR86wQc4ZrsuM2r32S22rf0ujM33OqB5Klrdn8m3b7ttET46lHG0QnE8JHH2I3rP05lp6rdUmypBRF9XrA+O9oJPxbwjLYv5LFo7cs4ae3xXiJah1waEbaKEx30uAlzOy6FGYnaah8Luv49DQy7MB/YBYGRinQaglPcBj0QMa99HFgfNnSqebhYbHn5DVFBN0oXAf5ag8wAs+pTxcBacq+ppjx7D0zWw4XWmdEZjxHiIJIG78UNYJhXKHoyFDcAtlxQDReUu6FmnJ+Ry8iI2tsy+/aC/flD7e+ip6roidPtzd3OsLO9a8mRy0GGr0B6CkcVuXxii08vom8fNZ8I3LK3B9I6oL76MgqsgBZWUBHtwN/3naY2PqFLnzP6nLuLF8PSzbf47C27A//bu/eYA0NvUHnxsboPqH737Mw89XPhk3jlLw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. At a common owner and leaf, take both
@@ -174,52 +47,7 @@ set_option Elab.async false
 set_option maxHeartbeats 800000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-theorem two_rate (r : ℕ) (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Marks q → ℚ) :
-    umean (Fin q → Atom) (fun v =>
-      rate rear s o a 0 v * rate rear t o a 0 v * g (nextAt r a 0 v)) =
-      stage r rear (energy s rear) (energy t rear) o g a := by
-  conv_rhs => rw [zero_stage, ← umean_equiv (ranksPair t rear), commute]
-  refine umean_congr fun v => ?_
-  rw [rate, rate, ← mass_and, mass, ← umean_mul_right]
-  refine umean_congr fun z => ?_
-  rw [show ranksPair t rear z = doubleRank t rear z.1 z.2 from rfl, two_ranks, direct_max]
-  by_cases hh : middle rear (s,o) a ((0,z.1),v) ∧ middle rear (t,o) a ((0,z.2),v)
-  · rw [if_pos hh, one_mul]
-    split
-    · rfl
-    · next hn => exact False.elim (hn hh)
-  · rw [if_neg hh, zero_mul]
-    split
-    · next hp => exact False.elim (hh hp)
-    · rfl
-def twoCost (rear : Bool) (s t : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :=
-  atLeaf rear s t o a a 0 fun k _ => g k
-theorem two_stage (rear : Bool) (s t : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :
-    twoCost rear s t o a g =
-      umean (Bits q) fun h =>
-        let z := if rear then o else h
-        stage 2 rear (energy s rear) (energy t rear) z (fun b => g (readAt rear z b)) a := by
-  rw [twoCost,atLeaf, ← umean_equiv (openPick q), umean_prod]
-  refine umean_congr fun h => ?_
-  dsimp only
-  rw [← two_rate]
-  refine umean_congr fun v => ?_
-  have E := read_take (r := 2) (by decide) rear o a 0 (openPick q (h,v))
-  rw [← E]
-  rfl
-theorem two_front (s t : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :
-    twoCost false s t o a g = drawsAt a (fun _ => 0) false (energy s false) (energy t false)
-      (fun i p => g ⟨p 0,i⟩) := by
-  rw [two_stage,← front_stage (n := 2) (by decide)]
-  rfl
-theorem two_rear (s t : Fin 2) (o : Bits q) (a : Marks q) (g : Prefix → ℚ) :
-    twoCost true s t o a g = drawsAt a o true (energy s true) (energy t true)
-      (fun _ p => g ⟨p 0,0⟩) := by
-  rw [two_stage]
-  refine Eq.trans ?_ (rear_stage 2 (by decide) a (energy s true) (energy t true) o (fun p => g ⟨p 0,0⟩))
-  exact umean_const (Bits q) (stage 2 true (energy s true) (energy t true) o
-    (fun t => g ⟨Live.population t 0,0⟩) a)
+proof_archive 2242 "rVQ9b9swEN39K24UC8FwPQZwi7RIphQIuhaBQFuURFgSFZLyR+ai6FgU6NIlY9tf0L0/xb+kd6Qk06mTekgABzp+PL67e+9sIZQWFdi1SjS3AiINZ7D7+I3hl+AUvFGqxMiAxeBS1jDFSNGGtAZu2QjwL+K48I7rJa1AlO8j2H36ioDfGZy5k20leA0RAfm9c6sqvJK1Naxg9sodAnBkHAMDCjhMcPNFsGqD1RyiWmzsuQXt1xiDWYdjLM/xir8UiVrofIuQFLIhtl2sEAoTmcF8i9cXql4lujBICvQaPtwJrRKHFyPxLz6TRNy2coXF4vXSXHOpe7AY71dVa8UNQmmRyVp0NxA319DnC68TOoD4lFwM/j/hV9yYhNdp7L7CN6u2TLTMC/sE9t0BtinUGh5ypDOQqnZeive4NayOX+JvCplWFeisjDt14OUYUqnFwiYV39Db822y4EYYKArseCXTtOz6E5lYMSxmFE1iBGTxisHu84/DMzY8M6UziPnnt2Mss6RRBByDqgWlfONaappSWvdFB7Oy/yQFQFFT1mLDFxYueWnEWJSyggjXi+IQvBa5A3ddPY7uIZtHIAvcYiGRVGRUqbfK2JPNc8w419TRTeAb0jK3V4JnvSO8+knr1OolJMQxh+XIBn720n9WJi7dPscDLvnguM7gPSwRLPa+BiiFReGhyWSXDnKuEUNgbaEYjnn209OMe+fnx9yXgVJOzweNzxkLXE3t7zKIfVGPuFk1or6WiyUmEHc7jVbpE3YrBrulRlYNarbsXyP0fr6eNAwKvhJwQYwpkcTypZ/LM9ez+RZSsZCpYD5BPwcDyqhNdBILXr9wz6JEQ3mgvWv7rILIyB6hIiDVfG2wE9z3x8l0wrqD+6a6OOyqX+i04K5KaHxzd/c/G5jEcnf/iz1sajedKWWXXW+B+t/aHatIN7ieryBWt4/VQ/nNfQ0oDEvg4rACyYMKTB6vQKCyi9uxxdFtUFl+FCS9sUIh8f8RQb6OxBEKRNKPx0HRNACHovXvnZIvqNGQrx2eupIrMW5U05bcSkU7ffacjf4C"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Both ranks at a common leaf use
@@ -233,50 +61,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 set_option maxRecDepth 8192
 variable {q : ℕ}
-def rawBoth (q : ℕ) (rear : Bool) (s t : Fin 2) (j : ℕ) (p : Pop) (g : Prefix → ℚ) :=
-  if rear then
-    oddQ q (energy s false) (energy t false) (fun u => g ⟨u 0,0⟩) j p
-  else
-    evenQ q (energy s false) (energy t false) (fun i u => g ⟨u 0,i⟩) p
-theorem two_le_raw (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Prefix → ℚ) (hg : ∀ i, 0 ≤ g i) :
-    twoCost rear s t o a g ≤ rawBoth q rear s t (count8 o a) (population a) g := by
-  cases rear
-  · rw [two_front]
-    exact front_bound a (fun _ => 0) _ (fun i p => hg ⟨p 0,i⟩) (order_range s false) (.inr (order_range t false))
-  · rw [two_rear, flip_energy, flip_energy]
-    exact rear_bound (e := energy s false) (f := energy t false) a o (fun p => g ⟨p 0,0⟩) (fun p => hg ⟨p 0,0⟩) (order_range s false) (.inr (order_range t false))
-def cashBoth (rear : Bool) (s t : Fin 2) (x a b : ℕ) (g : Prefix → ℚ) :=
-  let n := a+b
-  let e := energy s false
-  if a = 0 ∧ b < 8 then 0
-  else if rear then
-    if n ≤ 12 then ∑ i ∈ range (n+1), rearProb e (energy t false) x (a-x) b i * g ⟨i,0⟩
-    else bin n fun i => g ⟨i,0⟩
-  else
-    if n ≤ 12 then ∑ i ∈ range (n+1), ∑ j ∈ range (n+1-i),
-      frontProb e (energy t false) a b i j * g ⟨i+j,i⟩
-    else bin n fun i => binomial (fun j => g ⟨i,j⟩) i 0
-theorem rawBoth_eq (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Prefix → ℚ) :
-    rawBoth q rear s t (count8 o a) (population a) g =
-      cashBoth rear s t (count8 o a) (population a 0) (population a 1) g := by
-  have E := Live.High.Cache.Paired.two_cards a o true
-  have H : ¬count8 o a > population a 0 := by unfold count8; omega
-  have N : ¬Live.load (population a) ≠ q := not_not.mpr (Live.population_load a)
-  have E₁ (i : ℕ) := propagate_first 2 (by decide) (population a) (fun n => g ⟨n,i⟩)
-  have E₂ := free_first (population a) (fun n => g ⟨n,0⟩)
-  have E₃ := free_first (population a) (fun n => binomial (fun j => g ⟨n,j⟩) n 0)
-  cases rear <;>
-    simp only [rawBoth,cashBoth,oddQ,evenQ,Bool.false_eq_true,if_false,if_true,
-      N,H,false_or,E₁,E₂,E₃]
-    <;> rfl
-theorem two_le_cash (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (a : Marks q) (g : Prefix → ℚ) (hg : ∀ i, 0 ≤ g i) :
-    twoCost rear s t o a g ≤
-      cashBoth rear s t (count8 o a) (population a 0) (population a 1) g := by
-  rw [← rawBoth_eq]
-  exact two_le_raw rear s t o a g hg
+proof_archive 2465 "zVbNTttAEL7zFHO0i4kCJwQkB1ArDi2iZ1RZm3htb+rsOmsHwq2FCoVbW6mXXuihUlup9955FD9JZ3Ztx0kIBYlDD0l2Zmfn55tvdhPwEDQ721d5DM4IdqD48MUFR3OmUdhXKkEpgxyFF0LCFkqD2irF1bFKcRXRSvNQTKC4+ozbX13Y6awBCHRPvvKYSxQBVBC8hhE4XHIdnUMGIUsy7taKvFaEYwlj6HQhguLm5xjaXru4+eXCAFL0xNHIOOSnXD7Co1jwKYzPdA0TVJoPIT9TfsJ9xOR+FBRtiDyDkWvScBgqXjH9ljR3A+LEpC2m70B40Ibi+jumIRAo4wADH6gst3BRLAWM0kSrqkGj2abTV2OZb5MRNUKl44TlQkkSMUoHeufotc8ynplDKNz+AX0GJ1RgqJXM31j4JqyPCJHC76HPAKMaoHyCqe3ib4lbSorYAJfWwDlKB1wjXDLiDehbQur5vaoL7nwmlJsHYSJS37ZrTmimSJZlhg6nCpf6HTa0ddMZQmQKSOu2pzWVZhvx4s7j6wpwlBDw2M7SfdyZYFa9eopWzk7Cc5BUE1vvleIdhdshY9AhSk1/oOM92DbzBu1yTpanEBXSUGtzy5oW00/Y4mI6BVuWI9c3Xc+cOtaqh4GXxmmCnN+YuBhQwDOLrDDo2aZR3B4WLMHSp0K/tqkn+KHJkHqwoN4QrmecgOXwqmSZSXNQJ7o+MARemSqKaihYYikyaGQ/MPwQCG51ZZTj6fPRk18Z9mp49Px3SkhqOj7gHM36vGKzeZXE7JTDcxJfilPeOhRR3Dpg/Zi3jpnQPGjRNPeZDjIzcrke8+rUIRZ2+3sWGLowH9gGgbEMVRKANdwFNeQRq3wcGR8mdKJYsFhycf0N0UE3UuU+flrDFOfUmM8MfXOSuXU1xcV7cEQ1iHg61SplEcu5HwqNd/EWOJhXwPsi4EswG2bImhnS3ogN5xfkMtS88vav8+2F85cPPb+KrLIkK94E7txrAHu7XUORTAxTUDI5h5OSZF7FGY9eas+8rh7RuWUmCUnuU289EfpGQQujKCl35B161lJpjxCmrwv6urS3OYYGHSaLDy6F/W9e3KcfH3rviquPjbuC0LAvW+Mvx0IqcbT2Fw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Group identical unequal-leaf charges.
@@ -345,49 +130,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
 variable {q : ℕ} {a b : Marks q} {d : Fin 4} {o z : Bits q}
-abbrev Dye := Fin 4 × Fin 4 × Fin 2
-def dye (o : Bits q) (a b : Marks q) (i : Fin q) : Dye :=
-  (a i,b i,if a i = 0 ∨ b i = 0 then o i else 1)
-theorem direct_count (o : Bits q) (a : Marks q) (x : ℚ) :
-    (count8 o a : ℚ) * x =
-      ∑ i, if a i = 0 ∧ o i = 0 then x else 0 := by
-  rw [count8,first_count,Nat.cast_sum,sum_mul]
-  refine sum_congr rfl fun i _ => ?_
-  by_cases h : a i = 0 ∧ o i = 0 <;> simp [h]
-theorem dye_sum (h : relation d a b) (o : Bits q) (f : Dye → ℚ) :
-    ∑ i, f (dye o a b i) =
-      (∑ i, f (a i,b i,1)) + (count8 o a : ℚ) * (f (0,d,0)-f (0,d,1)) +
-        (count8 o b : ℚ) * (if d = 0 then 0 else f (d,0,0)-f (d,0,1)) := by
-  rw [direct_count,direct_count, ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ => ?_
-  specialize h i
-  unfold aligned at h
-  have V : o i = 0 ∨ o i = 1 := by omega
-  by_cases ha : a i = 0
-  · have hb : b i = d := by omega
-    by_cases hd : d = 0 <;> rcases V with e | e <;> simp [dye,ha,hb,e,hd]
-  by_cases hb : b i = 0
-  · have E : a i = d := by omega
-    have hd : d ≠ 0 := by omega
-    rcases V with e | e <;> simp [dye,hb,e,E,hd]
-  simp [dye,ha,hb]
-theorem dye_match (h : relation d a b) (ha : count8 o a = count8 z a)
-    (hb : count8 o b = count8 z b) :
-    ∃ p : Equiv.Perm (Fin q), ∀ i, dye z a b (p i) = dye o a b i := by
-  let X := dye o a b
-  let Y := dye z a b
-  have length (u : Dye) :
-      Fintype.card {i // X i = u} = Fintype.card {i // Y i = u} := by
-    rw [Fintype.card_subtype, Fintype.card_subtype, card_filter, card_filter]
-    apply Nat.cast_injective (R:=ℚ)
-    simp only [Nat.cast_sum,Nat.cast_ite,Nat.cast_zero,Nat.cast_one]
-    let f (z : Dye) : ℚ := if z = u then 1 else 0
-    change ∑ i, f (dye o a b i) = ∑ i, f (dye z a b i)
-    rw [dye_sum h,dye_sum h,ha,hb]
-  let f (u : Dye) := Fintype.equivOfCardEq (length u)
-  let p := (Equiv.sigmaFiberEquiv X).symm.trans
-    ((Equiv.sigmaCongrRight f).trans (Equiv.sigmaFiberEquiv Y))
-  exact ⟨p,fun i => (f (X i) ⟨i,rfl⟩).property⟩
+proof_archive 2037 "jVTLbtNAFN3nK+7SBpMmiAUKpEiUdMdDLKpWVRSN7XE84FfH4zY2ICGBUNkBGyQ2ZUf5AvbwJ/kS7sz4MU5TqQvLc+/cx5lzH8R1OT2FJyWFyRT2WQL34N/3/uHuwKcB+GhipTCBx0zkcGKDRcBF8Snhr7XMUJL2eJ7UEQcgzZjj4scCwCNMYQTr80v01WcR0gRSFGiUUxjbA1SknMbgM049sfDSIhFXMpt5VyitP/7ArJgOEyqP+xiTNBe3YAVTdQmY+yuCgR6aXwpAi2alsYwkJW6JfvwMjnVUJ2A8r0E5z4gYegTFvIgd/BZxEc2lOQ1YQkFqvDRZcuBBBEGRYI4FTHfh0QKN3HKBvjSHEFFug/LwwS7kLM7gOJx3pJRUZgNLenEaEcHSBHwM4NobJAV1Fdafvpn01O8PwJIVlSRhJeyWHqu7bwo3tm24vZ1WTGKNHN8Z2XfqkzKuY5m1cA0n5N7v2B5ptiUgZ1RHkicZySyA2Q9OT8AnflFsE99f+CwXnLlblTcuTp5Rj5GIVRTLw1BRJEEaIc0RWyYU/wJC1IbklMIBviw1Glufxxo7pDFdkl65SVdv1P/9o6OEkiA9E/6Gq+mMdzV3sj241h7AGRMhUHiLX9c2WF8nJE7oOvj35z0QXTYTxKyFdhWDRqnzrz//bKbDsLgBGgllVoPZANnv8ZgIL7ymyxWDRjdOG6ECYusVoN5n9J5h4naD8AEyNJudFOx0+IJynCq9vrB3zt/LIZATUqkJsTI1JGDMTNucERVwKKX2slYeNcqqVioOI5oskR+r0PPZwAG5O0WZUVwp3Ic3DHZ2MKwsRvEOpttuj5rbBokeFNMSl4UrBQe2a5UUsEhQ3hPmKhrJsqiEds2x5BUOHcM3WC8nUznNykoVMk3Q8ri3ETs/QTuhojztpDShOpXkCwe/akmR20I+DJdFJV+pl8W4Xs3KxwtJsqTXbrSNi6q+aHlqdmnodKe6FVs8XZG6ClDZMM+DPWRrdgJWXc/Crr0yaWvprsrZMib7zKVcyXBoD/MyjoeCkyTXrWpa7smF9JItQ8xta6PrIh3ZMh9dEU/A+uIyc/QKwwUmd/KhJADVzMHttr74bQ8znmaUixKFwX8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Average the retained visitor bits over
@@ -398,48 +141,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ} {a b : Marks q} {d : Fin 4} {o z : Bits q}
-theorem ask_direct (h : ∀ i, a i = 0 → o i = z i)
-    (s : Fin 2) (x : Fin 8) (v : Pack q) :
-    ask true s o a x v = ask true s z a x v := by
-  refine mass_congr fun t => ?_
-  simp only [obs,if_true,middle,Paired.direct,shownAt]
-  refine and_congr Iff.rfl (forall_congr' fun j =>
-    forall_congr' fun _ => or_congr ?_ Iff.rfl)
-  refine exists_congr fun i => and_congr_right fun hi => ?_
-  rw [h i hi]
-theorem total_perm (p : Equiv.Perm (Fin q)) (P : Fin q → Prop) :
-    total (fun i => P (p i)) = total P := by
-  simp only [total, card_filter]
-  exact Fintype.sum_equiv p _ _ fun i => rfl
-theorem take_perm (p : Equiv.Perm (Fin q)) (h : ∀ i, a (p i) = a i)
-    (x : Fin 8) (v : Pack q) :
-    takeAt true a (fun i => v (p i)) x = takeAt true a v x := by
-  have E := total_perm p (fun i => active a i ∧ whereAt v i = x)
-  simp only [active,h] at E
-  simp only [takeAt, taken, if_true]
-  exact congrArg (fun n => Prefix.mk n 0) E
-theorem ask_perm (p : Equiv.Perm (Fin q)) (h : ∀ i, a (p i) = a i)
-    (s : Fin 2) (o : Bits q) (x : Fin 8) (v : Pack q) :
-    ask true s (fun i => o (p i)) a x (fun i => v (p i)) = ask true s o a x v := by
-  have E := rate_perm p true s o a x (marked v)
-  simp only [h] at E
-  exact E
-theorem leaf_orders (h : relation d a b) (ha : count8 o a = count8 z a)
-    (hb : count8 o b = count8 z b) (s t : Fin 2) (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    atLeaf true s t o a b y g = atLeaf true s t z a b y g := by
-  obtain ⟨p,hp⟩ := dye_match h ha hb
-  have A (i) : a (p i) = a i := congrArg Prod.fst (hp i)
-  have B (i) : b (p i) = b i := congrArg (fun x => x.2.1) (hp i)
-  have E (i) (hi : a i = 0 ∨ b i = 0) : o i = z (p i) := by
-    have H := congrArg (fun x => x.2.2) (hp i).symm
-    simpa only [dye,A,B,hi,if_true] using H
-  rw [atLeaf,atLeaf]
-  conv_lhs => rw [mean_shift p]
-  refine umean_congr fun v => ?_
-  rw [take_perm p A,take_perm p B]
-  rw [ask_direct (a := a) (z := fun i => z (p i)) (fun i hi => E i (Or.inl hi)),
-    ask_direct (a := b) (z := fun i => z (p i)) (fun i hi => E i (Or.inr hi)),
-    ask_perm p A,ask_perm p B]
+proof_archive 2091 "pVW9btswEN7zFLdVAgghzRQYcAMHcJECBeo9MATKokzWkqiQtCJ76lAUmTt2ydj0tfwkPVKiJDtB2qLWYP7cfXf33Q8NZ1KxAqjexKlQbGUg4DCBw8MXEAQoCJjCORy+fQfp1nsQ4RngL9Ao9l6UcBFC0HTrS1zXuF7Q1QbuQpg4UQQHo7YMNIJQaKBGoNHhvjucTCHZoYZimSgZFFTreCXLtYJsW4KB6Tu4ivFei6ICWeY7uJWJJiKLLRApRJrmjCwoxpFGbTREc3lfzsxygKVl2qF+yLJIZTkEmVQ0z9vTN87YZzTmfH9+FVs/pOowrmIPEw4mWCO0GfsurE5vOFZizY274KKPSt3DLUdJLpZnpkuLkYbmccVUAUGFvM7vtqKOFm5v+b4LkfBFR/6dS9NCycoT79QxPO/BwqII1Jl2V4ue8xGn7orAiqo0zkRumLLssYZicaAds6tYpLdFzKwzUCEh8RAkEjF4TzfsT84fFZvzztZGX2SvF5Y1MDNtGdFRnLWPs7GRHgnVeOZj5rRmMLfbEc/VCAcjFjVzXXB4+An3nCkLVbtOaMJj2lphwpdADcxPKHU+EOdLSaCr2IFWVxYztW5tly5XtpaaqNjg9jxEQDNq1f8jddy5EtfXwmhL6t+38UCR9FTbFn4hA9OXuv95AhQ1zPN/JBwUVG1YCvUJ2wPNLYMDPzmjWSxVypRumVAsp0bIElJETCw9FE9XcluaS2dl6jc4iDqKeDIWScYiFkHjNBo43I1oW1vaXOq6buyXh68/eibNR3TSB2qcEwnsYG3pOrnb93eeNZkYitYOj08V4dXh8Ze9SXcsLqhZccCPAk88vTMIMP2T40KwGn3N4cRIo0zbyV+1NeIUrzvFpFdMThRduhub7ia6iN6GJwBzBxDgiJsMD8nDk4OZ2pqe9G9Ka8EH2OnfvGLswhuL9K4onI4tDtpVB7JBZuSacOFfhyVstSjXcNNN2pZm0v7ZRkRDdZxz7YYYChSMlrHmIjNQjV6PrTsfJnt9NL+HiVfBjIx310tvePTSUhshxVD2dtE3z943T9dP7SMxx1XwSUWizPEkDIlvymO45J/h1Alc7/9og+7/Bg=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Both rounds now have the same outer
@@ -450,42 +152,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ} {a b : Marks q} {d : Fin 4}
-def fixedOrder (rear : Bool) (s t : Fin 2) (z : Bits q)
-    (a b : Marks q) (y : Fin 8) (g : Prefix → Prefix → ℚ) :=
-  umean (Fin q → Atom) fun v =>
-    rate rear s z a 0 v * rate rear t z b y v *
-      g (takeAt rear a (openPick q (z,v)) 0) (takeAt rear b (openPick q (z,v)) y)
-theorem rear_fixed (s t : Fin 2) (o : Bits q) (a b : Marks q)
-    (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    atLeaf true s t o a b y g = fixedOrder true s t o a b y g := by
-  rw [atLeaf, ← umean_equiv (openPick q), umean_prod]
-  exact umean_const (Bits q) (fixedOrder true s t o a b y g)
-theorem front_fixed (s t : Fin 2) (o : Bits q) (a b : Marks q)
-    (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    atLeaf false s t o a b y g = umean (Bits q) fun z => fixedOrder false s t z a b y g := by
-  rw [atLeaf, ← umean_equiv (openPick q), umean_prod]
-  rfl
-def orderClass (rear : Bool) (a b : Marks q) (o z : Bits q) :=
-  rear = true → count8 o a = count8 z a ∧ count8 o b = count8 z b
-theorem order_pos (rear : Bool) (a b : Marks q) (o : Bits q) :
-    0 < mass (orderClass rear a b o) := by
-  rw [mass,umean]
-  refine div_pos (sum_pos' (fun i _ => ?_) ?_) (by positivity)
-  · split <;> simp
-  · exact ⟨o,mem_univ _,by simp [orderClass]⟩
-theorem orders (h : relation d a b) (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    mass (orderClass rear a b o) * atLeaf rear s t o a b y g =
-      umean (Bits q) fun z =>
-        if orderClass rear a b o z then fixedOrder rear s t z a b y g else 0 := by
-  cases rear
-  · simp only [mass,orderClass,Bool.false_eq_true,false_implies,if_true,umean_const,one_mul]
-    exact front_fixed s t o a b y g
-  rw [mass,← umean_mul_right]
-  refine umean_congr fun z => ?_
-  by_cases e : orderClass true a b o z
-  · rw [if_pos e,if_pos e,one_mul, leaf_orders h (e rfl).1 (e rfl).2, rear_fixed]
-  simp [e]
+proof_archive 1888 "vVXNbhMxEL7nKebGurKq0FNVmlYFiROI3qvI8ma9idVdO/V6QzdnhDgijlx6hD4Bdx4lT8L4J7tOKBWVEJEi2fM/33zjLUQJpbwVxTtTCAOZEdzACbzUuiKQNWDx8loqOMLb2imkbeCGjAB/GYccRW+5uXYyyLpofIznOZ4vjcDYsPn4JT1uPnwlcDLBEG0tuILMudx41YXVNYGyVbCCyZlPYrgV4KtqYA0cxqg6SKQWpTl0TurtAeaQWX4tLmww4JDppVCXcnaNWbI1XRECY7JrlD9k1JGRXQhtRO2NmMdpHxQ9gLIPSADpKaB4D27fCF6CNa0Al0sD9x3OYZKO6gH9yQTyDmOY93AVolAM/jngzMRNK1dpn4RGzdLoYop+4pbPbJTNtGosZH1rj2YegCqNVvY/I1XyqvkdqkiubUZHqjWSKoVwcFz/MwxNWY0KXCrtMryqeNPsL9X+1mhIFisshneYBKBdzzPdKnvs25tsL67kzadvgy5PdXk/EV8IW+q/qCOpwuM7hlOofQdJN3GpctBkByxnSD0WHgaclxJQyFVI3bS1OzxDIuEgJDA3inNG/D/LO0CltHIlbefY8PMHNMtKWjh9cQaNrJdBFgi6ufuuaS1q1iocBqPo7Uzgaqhyurm730UAa1hgg0ZU3EqtoHA9kMcfPL3/4D2ZoY+id7AlcHzedvgbH7M/sDhqAeQO04boaIXtq5TtfZaB7MLxf9yPccYbEYLEEThUtaq6ON0hE3V4Hfr9wZ1gjqg03NClkqKhsgzS5DWhWglWt9XUVx9mmb4XOwikrBr2D72ZkfOFTTjWZ5ibYcvPGRrkHQstCZxVApPfqwhT6NSlwoodVQXtD7FeChVOiUUaLSATbsvJ4fP+dESTL4QrLfBRTEe/AA=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Only unresolved levels require digit
@@ -496,65 +163,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
 variable {q L : ℕ} {A B C : Type} [Fintype A] [Fintype B] [Fintype C]
-def alive (a : Marks q) (x : Branches L) (w : Fin q → Branches L) :=
-  (∃ i, a i = 0) ∨ ∃ i, a i ≤ 1 ∧ (w i).val = x.val
-def resolved (a : Marks q) (x : Branches L) (w : Fin q → Branches L) (j : ℕ) :=
-  (∃ i, a i = 0 ∧ agr L j x.val (w i).val ∧ ¬agr L (j+1) x.val (w i).val) ∨
-  ∀ y < 2 ^ L, agr L j x.val y → ¬agr L (j+1) x.val y →
-    ∃ i, a i ≤ 1 ∧ (w i).val = y
-def demand (a : Marks q) (x : Branches L) (w : Fin q → Branches L) :=
-  (range L).filter fun j => ¬resolved a x w j
-def watches (a : Marks q) (x : Branches L) (w : Fin q → Branches L) (i : Fin q) :=
-  a i = 0 ∧ ∃ j ∈ demand a x w, agr L j x.val (w i).val
-def lacks (a : Marks q) (x : Branches L) (w : Fin q → Branches L)
-    (d : WordFn) (v : Fin q → WordFn) (j : ℕ) :=
-  ∀ i, a i = 0 → agr L j x.val (w i).val → v i j < d j
-theorem needs (a : Marks q) (x : Branches L) (w : Fin q → Branches L)
-    (d : WordFn) (v : Fin q → WordFn) :
-    localAt L a x.val (fun i => (w i).val) d v ↔
-      alive a x w ∧ ∀ j ∈ demand a x w, ¬lacks a x w d v j := by
-  refine and_congr Iff.rfl ⟨?_,?_⟩
-  · intro h j hj no
-    obtain ⟨hj,hr⟩ := mem_filter.mp hj
-    rcases h j (mem_range.mp hj) with ⟨i,hi,he,ht|ht⟩|h
-    · exact hr (Or.inl ⟨i,hi,he,ht⟩)
-    · exact (no i hi he).not_ge ht
-    · exact hr (Or.inr h)
-  · intro h j hj
-    by_cases hr : resolved a x w j
-    · rcases hr with ⟨i,hi,he,ht⟩|hr
-      · exact Or.inl ⟨i,hi,he,Or.inl ht⟩
-      · exact Or.inr hr
-    left
-    by_contra hn
-    refine h j (mem_filter.mpr ⟨mem_range.mpr hj,hr⟩) ?_
-    intro i hi he
-    exact lt_of_not_ge fun ht => hn ⟨i,hi,he,Or.inr ht⟩
-theorem pay_uses (t : A → WordFn) (v : Fin q → B → WordFn) (a : Marks q)
-    (x : Branches L) (w : Fin q → Branches L) :
-    uses (watches a x w) (pay L t v a x w) := by
-  intro u z he
-  refine mass_congr fun p => ?_
-  rw [needs, needs]
-  refine and_congr Iff.rfl (forall_congr' fun j =>
-    forall_congr' fun hj => not_congr ?_)
-  unfold lacks
-  refine forall_congr' fun i => forall_congr' fun hi =>
-    forall_congr' fun heq => ?_
-  dsimp only
-  rw [he i ⟨hi,j,hj,heq⟩]
-theorem joint_disjoint [Nonempty B] (t : A → WordFn) (r : C → WordFn)
-    (v u : Fin q → B → WordFn) (a b : Marks q) (x y : Branches L)
-    (w : Fin q → Branches L) (h : ∀ i, watches a x w i → ¬watches b y w i) :
-    joint (pay L t v a x w) (pay L r u b y w) =
-      umean (Fin q → B) (pay L t v a x w) * umean (Fin q → B) (pay L r u b y w) :=
-  independent h (pay_uses t v a x w) (pay_uses r u b y w)
-theorem joint_separate [Nonempty B] (t : A → WordFn) (r : C → WordFn)
-    (v u : Fin q → B → WordFn) {a b : Marks q} (x y : Branches L)
-    (w : Fin q → Branches L) {d : Fin 4} (h : relation d a b) (hd : d ≠ 0) :
-    joint (pay L t v a x w) (pay L r u b y w) =
-      umean (Fin q → B) (pay L t v a x w) * umean (Fin q → B) (pay L r u b y w) :=
-  joint_disjoint t r v u a b x y w fun i hi hi' => separate h hd i hi.1 hi'.1
+proof_archive 3031 "zVZNjxtFEL3vr6hbZmBksYjTCrPKIkVCWuDIIVpGbU9Puifjbm9P+2NIIkUiipYrgnM4IBGk3LnvT/Evoaq6PZmxvUawAiGNvOv66lfvVfW4kCWIWi8lJALO4EvhnjZwnUKyxm8XTpipkg1comGFhkfawDVsXv84cJ2NTwCSzc33oDMQoGEMH6WwuXkLPdvmh1/hFA2/USWdjpaixrg1/T0pEISTja2XsrgHjqRC1+bVz4cR8dniiYNLqMK5PSTku30XvEn14Wm6G8H9YNHNzUto4VP4GL6Fy2ynXsuQDtVhD6bDX1PSMh2FnAlT3FsUNDyR+HVU6tpLB+XCINrxZwiyI1zAGlZQ8bEr4bnAPUTQW1fE0Kefmq/w82bbH5+d3SULQ6rF9Ok9ADHpSYHub6wrHhmMXQ5iO/Nwekjo/vBg5J3Dg74lxlU4FwUS6ZW0Ts7ASFn8F8jPOLK2U1E/9IhQbBGS2prU7o1xgVA3r3/iFIirHyYgCPTyoEC374IMIZJqIFtjmLRYx8lSGyxiinxqDXL0RVmOXIm8vHl7nmfn+ebN7xh2+wdo450FhbmqAmMZg514gR1hrKoy5TCWCs/kLA8jO5rNMZpD3VQ0yAzlJxTAwx38Kay0V1RFZwofmSn/XHms9lxxLp4u12LqQTlIvnYjbephNIamw8jEWGRP4SPTkbE+x01S/o5qDlS63yQHT9o8Anco397axXqui9nvhNtwUbLu7P0uooUTDkYjylCmlqXvwFlELECZQHJQsyO5U8HRSX3asVhULIXznJND75E0toTDa5/bMo8c0lQqT2OpzB56F9Fvd2gu2nxBxCQeyXs43NjhOlwMnf21C6v0d25PzggHb+9EFgyzEBIumccdiJbtIoTuF/BdaD4yORNNExeDOp9T40yXW8FjviKycFNcHdulpLRO1HWwPujucYa571J8xxPfocp5ThQsTGnrIlyo78/az+Yr40BRfeRAed31VTQad9Kauo1NKkkvO1xwneHA4COvUeKrTuPKInN5oRv+Bx5/ZY2czX0LF1cHZac1+rxvCvIukfqj8zDZuYjb4TyEKkfebIpeEOG1MJgJ6o7f+1vrBEvTjRvHKLS1PzfR4hA3Z6Qwjlu7mElhIOnhODR3HxyL61Xl95k2hZxL/EAoioPCXu3gCcb3yTsiNXIunPDyXxLp2UCkF/9ApGdFdH3yIgjmZC28tgboxp2QihRR4I+vX+hX6v9IoZ018BhAbBElax6osJt0t+oHtG2dGAqwKTKPTsk3Oj35Ew=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Exact joint digit law by inclusion and
@@ -565,79 +174,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
 variable {q L : ℕ} {A B C : Type} [Fintype A] [Fintype B] [Fintype C]
-theorem mass_all : ∀ {n : ℕ} (p : Fin n → A → Prop),
-    mass (fun z : Fin n → A => ∀ i, p i (z i)) = ∏ i, mass (p i)
-  | 0, p => by simp [mass, umean_const]
-  | n+1, p => by
-    rw [← mass_equiv (Fin.consEquiv (fun _ : Fin (n+1) => A)), Fin.prod_univ_succ,
-      ← mass_all (fun i : Fin n => p i.succ)]
-    refine Eq.trans ?_ (mass_and (p 0) (fun z : Fin n → A => ∀ i, p i.succ (z i)))
-    refine mass_congr fun z => ?_
-    simp only [Fin.forall_fin_succ, Fin.consEquiv, Equiv.coe_fn_mk, Fin.cons_zero,
-      Fin.cons_succ]
-def under (a : Marks q) (x : Branches L) (w : Fin q → Branches L)
-    (d : WordFn) (T : Finset ℕ) (i : Fin q) (f : WordFn) : Prop :=
-  ∀ j ∈ T, a i = 0 → agr L j x.val (w i).val → f j < d j
-theorem signed_both (S T : Finset ℕ) (p r : ℕ → Prop) :
-    Live.signedSum S (fun X => Live.signedSum T fun Y =>
-      if (∀ i ∈ X, p i) ∧ (∀ j ∈ Y, r j) then 1 else 0) =
-    if (∀ i ∈ S, ¬p i) ∧ (∀ j ∈ T, ¬r j) then 1 else 0 := by
-  have E (P Q : Prop) [Decidable P] [Decidable Q] [Decidable (P ∧ Q)] :
-      (if P ∧ Q then (1:ℚ) else 0) = if Q then (if P then 1 else 0) else 0 := by
-    by_cases h : Q <;> simp [h]
-  simp_rw [E, Live.signed_all T r]
-  by_cases h : ∀ j ∈ T, ¬r j
-  · simp only [if_pos h]
-    exact Live.signed_all S p 1
-  · simp [h,Live.signedSum]
-theorem signed_mass (S T : Finset ℕ) (p r : A → ℕ → Prop) :
-    mass (fun z => (∀ i ∈ S, ¬p z i) ∧ (∀ j ∈ T, ¬r z j)) =
-      Live.signedSum S (fun X => Live.signedSum T fun Y =>
-        mass (fun z => (∀ i ∈ X, p z i) ∧ (∀ j ∈ Y, r z j))) := by
-  unfold mass
-  simp only [← Live.signed_mean]
-  refine umean_congr fun z => ?_
-  refine Eq.trans ?_ ((signed_both S T (p z) (r z)).symm.trans ?_)
-  · split_ifs <;> rfl
-  · refine congrArg (Live.signedSum S) (funext fun X => ?_)
-    refine congrArg (Live.signedSum T) (funext fun Y => ?_)
-    split_ifs <;> rfl
-def rankPair (a b : Marks q) (x y : Branches L) (w : Fin q → Branches L)
-    (d e : WordFn) (v u : Fin q → B → WordFn) :=
-  Live.signedSum (demand a x w) fun X => Live.signedSum (demand b y w) fun Y =>
-    ∏ i, mass fun z => under a x w d X i (v i z) ∧ under b y w e Y i (u i z)
-theorem under_all (a : Marks q) (x : Branches L) (w : Fin q → Branches L)
-    (d : WordFn) (v : Fin q → WordFn) (X : Finset ℕ) :
-    (∀ j ∈ X, lacks a x w d v j) ↔ ∀ i, under a x w d X i (v i) :=
-  ⟨fun h i j hj => h j hj i, fun h j hj i => h i j hj⟩
-theorem digit_mass (a b : Marks q) (x y : Branches L) (w : Fin q → Branches L)
-    (d e : WordFn) (v u : Fin q → B → WordFn) :
-    mass (fun z : Fin q → B =>
-      localAt L a x.val (fun i => (w i).val) d (fun i => v i (z i)) ∧
-      localAt L b y.val (fun i => (w i).val) e (fun i => u i (z i))) =
-      if alive a x w ∧ alive b y w then rankPair a b x y w d e v u else 0 := by
-  by_cases h : alive a x w ∧ alive b y w
-  · rw [if_pos h]
-    simp only [needs,h.1,h.2,true_and]
-    rw [signed_mass]
-    simp only [rankPair, under_all, forall_and, ← mass_all]
-  rw [if_neg h]
-  have E (z : Fin q → B) :
-      ¬ (localAt L a x.val (fun i => (w i).val) d (fun i => v i (z i)) ∧
-         localAt L b y.val (fun i => (w i).val) e (fun i => u i (z i))) := by
-    rw [needs, needs]
-    exact fun hh => h ⟨hh.1.1,hh.2.1⟩
-  simp only [mass, if_neg (E _), umean]
-  simp
-theorem joint_digits (a b : Marks q) (x y : Branches L) (w : Fin q → Branches L)
-    (t : A → WordFn) (r : C → WordFn) (v u : Fin q → B → WordFn) :
-    joint (pay L t v a x w) (pay L r u b y w) =
-      umean (A × C) fun p =>
-        if alive a x w ∧ alive b y w then rankPair a b x y w (t p.1) (r p.2) v u else 0 := by
-  simp only [joint,pay,← mass_and]
-  unfold mass
-  rw [commute]
-  exact umean_congr fun p => digit_mass a b x y w (t p.1) (r p.2) v u
+proof_archive 3858 "vVdLa+NWFN77V5ylLhUmnmU6mSGdZlYpJMTQhGCEYl1FcvSKHo7jtjCLIcyupbQUupllW5h99+k/8S/peUjXkhyn005oIHqcl875zuu6DHSa6xhitygcN4pgF1bv3sA3CT28/fk7sDJ8eh0mkMDq7kfY5+tRnmbKHgD+kSJYfpXAsie494JNhTZkEIK1hFAp2EPa90QTPeQoNPMt7JAUalzcQhHGGZwT34Yq1m7iTNOkKCcsl3w2MpL8/fwGzld3P0gA+roK52ChF0PSOZBXcs6pnbPQgCL1faVsogyzPPWcKgnnTlFNpxIUgDFJmLCF0ISH2uj3kMTVRJzQfphoOLgelrmbFPDSAUu0E4+C3FEfAREbrHFSbbNsCeO5zEGMoNpLhyUYqzSJbuGcYvHTHP11UEuCgQ4SNvANCdrxEye+WvOdpc7TJnZDJBuTgad9qBJP52C56P9Xbn5VwDVGtMC3LzDeaaALOETCTR3eNYfXYrFhy0P212nuvU5QdiyyhS6pzpDQ4EuW/ZbkLlcb7O6hEQJrhtd3MLbBxZTswQ5/y0VsDpG1GM7diBwJFT8Rz0f6c/BgNijrYi/Cy0R7zkVaBmCdwIYrGeRS/utih12O4TCc66Gon1QxnEhaTykjPdaYc3WGnBrV0AeLk83+n3LKFT7/JmQJ68zGT88UoKcJjEBHhabi2RtsWjix4f7DQzbGxNi0gghKzwTuHEsVrCM4rsFVcP6lnoaeexFpOJq03447b6hDHztWkxoPzCp6VVPle9Zod/X2V7X2nfxueCzcC67nHuDNmboFFk6A/h3D889f1DMhoG6jR4e6/sBuY86NOoacRDoGNoFBifs/260T+k6WorQ0s16403LD9Anma9TSPA/sbsYn/fKSCbe1vGSSPlRk7ZGKhbWZ8+X2rC8x7029fFK5PuYGF+9yW/myC8rks0r8NPLY2qAzsGjEtlGmUU8ZqKeeGf0bY++haWu1e5owR5SXiDW6o9SwuI1jI6zqLGZRWDqhX3CB5X4k5No4f3c/vwSrj6GMcr0owWApNuEfdcdd3bO27qY7NHfR5asjN+TRe9Ebvrf/evzq9gCeQ9WV56uZulRCPfctT8e00FxYwI2CbaXUiF2gh7WYqav28jdJleXCVnFMn9JhYY6XpZSXcNkYBnBG3Iq5pt9YQhb1Ey6oeUfWkE973Swt2+oBbI7InaIHTUBzGsWru5+aVf9wuDXkq/e/Ey4BUmcQzAieQJ5QUzjyJhyRWr3/w4DhhZdYR9K7/3fNbDkQNrJmtkTp1I32ccYSCrKx5YRFY6bZ3QrBWZPn6yMkFsWGHSyP7XZ0i1wZO+spiUvJjbCG65xQ0cm7FB2vK9OIhOmC6YQNAdLbX53l84jdetzc9NdPa0ImWnuFHQxH+P/MLvNK04FyYs69rUWzods4bK/bAwtIzodoxO6ccHnsiieJvhRPmmNCL4vKbP77D2A9VSY/PZnr4wMFIsgB39pbnTsokN7BVgsQW0IX4R2OqIs6EMpPkBoT6wAcVf8gaY4hpulmaZiUDrfek7Rdac4HpvXoyPCqS/qYbmTPcBm6twhsieDXw7um5GiintNNN3CEYO3DX7/AKxnfWftY8B+7BWPKhiMOJBs+Uw91Tgt6dttGH+11mUrld48TlOtpGsdVqYkpSe6fHPjnYmsuPurU4G8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. First fix the active visitors' leaves.
@@ -649,59 +186,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ} {a b : Marks q} {d : Fin 4}
-abbrev Spots (q : ℕ) := Fin q → Fin 8
-def hit (a : Marks q) (w : Spots q) (x : Fin 8) (i : Fin q) := active a i ∧ w i = x
-def mark (rear : Bool) (a : Marks q) (w : Spots q) (x : Fin 8) (i : Fin q) :=
-  if rear then a i = 0 else hit a w x i
-def zeroBits (P : Fin q → Prop) (z : Bits q) := total fun i => P i ∧ z i = 0
-def tagAt (rear : Bool) (a : Marks q) (w : Spots q) (x : Fin 8) (z : Bits q) : Prefix :=
-  ⟨total (hit a w x), if rear then 0 else zeroBits (mark rear a w x) z⟩
-theorem mark_count (a : Marks q) (w : Spots q) (x : Fin 8) (z : Bits q) :
-    count8 z a = zeroBits (mark true a w x) z := by
-  rw [count8,first_count,← card_filter,← total_filter]
-  exact total_congr fun i => by simp [mark]
-theorem tag_take (rear : Bool) (a : Marks q) (w : Spots q) (x : Fin 8)
-    (z : Bits q) (v : Fin q → Fin 256) :
-    takeAt rear a (openPick q (z,openAtom q (w,v))) x = tagAt rear a w x z := by
-  cases rear <;> rfl
-def orderFee (rear : Bool) (x y m n : ℕ) (g : Prefix → Prefix → ℚ) (i j : ℕ) :=
-  if rear then if x = i ∧ y = j then g ⟨m,0⟩ ⟨n,0⟩ else 0
-  else g ⟨m,i⟩ ⟨n,j⟩
-def markedFee (rear : Bool) (a b : Marks q) (o : Bits q)
-    (w : Spots q) (y : Fin 8) (g : Prefix → Prefix → ℚ) :=
-  orderFee rear (count8 o a) (count8 o b) (total (hit a w 0)) (total (hit b w y)) g
-theorem marked_eq (rear : Bool) (a b : Marks q) (o z : Bits q) (w : Spots q)
-    (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    (if orderClass rear a b o z then g (tagAt rear a w 0 z) (tagAt rear b w y z) else 0) =
-      markedFee rear a b o w y g
-        (zeroBits (mark rear a w 0) z) (zeroBits (mark rear b w y) z) := by
-  cases rear
-  · simp [markedFee,orderFee,orderClass,tagAt]
-  simp only [markedFee,orderFee,orderClass,tagAt,if_true,true_implies,← mark_count]
-def quote (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (a b : Marks q) (y : Fin 8) (g : Prefix → Prefix → ℚ) (w : Spots q) (z : Bits q) :=
-  joint (mid rear s z a 0 w) (mid rear t z b y w) *
-    markedFee rear a b o w y g
-      (zeroBits (mark rear a w 0) z) (zeroBits (mark rear b w y) z)
-theorem quote_eq (rear : Bool) (s t : Fin 2) (o z : Bits q)
-    (a b : Marks q) (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    (if orderClass rear a b o z then fixedOrder rear s t z a b y g else 0) =
-      umean (Spots q) (fun w => quote rear s t o a b y g w z) := by
-  simp only [quote,← marked_eq]
-  by_cases h : orderClass rear a b o z
-  · rw [if_pos h, fixedOrder, ← umean_equiv (openAtom q), umean_prod]
-    refine umean_congr fun w => ?_
-    rw [if_pos h, joint, ← umean_mul_right]
-    refine umean_congr fun v => ?_
-    rw [tag_take,tag_take,show openAtom q (w,v) = fun i => (w i,v i) from rfl,rate_eq,rate_eq]
-  simp only [if_neg h,mul_zero,umean_const]
-theorem leaf_marked (h : relation d a b) (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    mass (orderClass rear a b o) * atLeaf rear s t o a b y g =
-      umean (Spots q) fun w => umean (Bits q) (quote rear s t o a b y g w) := by
-  rw [orders h]
-  simp_rw [quote_eq]
-  exact commute _
+proof_archive 3103 "rVbNjtRIDL73U/iYoDq0kEAI6EGAxGlXjMQRjaJKp5KumSTVXan+PSPEESFx4cKR3SfY+z5KPwm2K//TAzOze+mucrlsf/bncmQcW7WBd0vjKghW8BSOH76G8HQGb3QJKzh+/MKrJ5NEpbDQDgKJSn9Ke1XBKoRgizt/m3Y73LE6rnW9XrE5OXd6o0CChuOnH7DF/xns2GqBxiCwSlq88cqYPLynkwmAToENuYUq2dkMpqDySnHsEv3uQLPXg7LmlSbU540NRntuzRINHygW7T1i+M44mUO6LsnkGZzXMA7eAxt0Mnvp7otj4A5jUKneeUTH739550GLIBRDnDXCDhFnlM+9PhyO3/+eoK6xquB8R3OzLt0948OoANjAE8yAxAyMXDu7Vq1rSl+8xzt2C+/9LZFqWzkfgzh+/AxzaZMo1blTlveMuBZc4FW1Q/7U0rkpM9uVIt5DpYslvCfPFy1IrEbk5JW6X0EY4QB0sBmwhFYPHz1ukkGesPh1ygOzVOW5nl+hcnAQtHvpTEG7rdiEYYgknNV86arUy9RcVqryR8+fnYFNc2aYsYmyb9Q1TDvYQwFl07xB1lHIM7pdHj9846a57Bp93DS4oeg8v/e4uvTyjJhYiCkyiValXzHxplQhWtQ6utW5JN41Pa6SE7FLiAcVMV3OfRGGJdr3OPkbmAytTRl7DWrSGpBhbxPjZtRj03Aoi1G2R1k26CKVRGr1e0QDHvXxeIR3weRv6JoLr3NZVQ2FYiBPda2CEbumcAgHQgZEQl/BEGZsGnqV6tkl3axWoMa44aVBM+Tm1LFPIB1fJzlu/v2n18XsXjSlEx1UwQDoQWBlU+b7W90QOo3oTRL0E+HVXKuKH5ruLbxgnq7Wxl3jaAWuLtHDUwwdF/wO9Ryxezh00Pql0fRKFzrxWaz4vZ3CNuwJHQpjLBAKH0xuVcL/VMC2AzhXJxpgnK7D/5iwWzYA3lHJW9Jo8uY4c5Sm7Brl14WSJQRdHWi4bGm4eDq0JkxrYttnco+MfKFlFr8PRNd4H3m6LxDeDZH7LqAhiWxdGtQVPRwCyChHijbXeuOnjJ8r+EHgT5bWJBeMivJWqlrcjUxG9SLyKgNXTLW+l2KdR1ZnC/dLg5uRwWbuinZRLcwWxjMQ50o7wbEJtNiADiG1qIHTTljJzGr+Rx2PQZcqw6ApROKqaKOqXPcJkCuZRr4M+Ihj4q3KpdOmhIRyHt6xze/M0oIqHJysNnYqSPcHBniKXDfxsi1gfdDOlJtpGg6+vjgWrHaTz4iETRt331lzUxRrNBhNfgI="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Simultaneously integrate each visitor's
@@ -712,59 +197,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-abbrev Bonus := ℕ → ℕ → ℚ
-structure Coin where
-  left : ℕ
-  right : ℕ
-  weight : Fin 2 → ℚ
-def Coin.act (c : Coin) (g : Bonus) (i j : ℕ) :=
-  (c.weight 0 * g (i+c.left) (j+c.right) + c.weight 1 * g i j) / 2
-def drawCoins (cs : List Coin) (g : Bonus) := cs.foldr Coin.act g
-theorem Coin.commute (c d : Coin) (g : Bonus) :
-    c.act (d.act g) = d.act (c.act g) := by
-  funext i j
-  simp only [act, add_right_comm i c.left d.left, add_right_comm j c.right d.right]
-  ring
-theorem coins_perm {cs ds : List Coin} (h : cs.Perm ds) (g : Bonus) :
-    drawCoins cs g = drawCoins ds g := by
-  induction h with
-  | nil => rfl
-  | cons c _ ih => exact congrArg c.act ih
-  | swap c d cs => exact d.commute c _
-  | trans _ _ h₁ h₂ => exact h₁.trans h₂
-def coinAt (P Q : Fin q → Prop) (w : Fin q → Fin 2 → ℚ) (i : Fin q) : Coin :=
-  ⟨if P i then 1 else 0, if Q i then 1 else 0,w i⟩
-def spread (P Q : Fin q → Prop) (w : Fin q → Fin 2 → ℚ) (g : Bonus) (i j : ℕ) :=
-  umean (Bits q) fun z =>
-    (∏ k, w k (z k)) * g (i + zeroBits P z) (j + zeroBits Q z)
-theorem zeroBits_head (P : Fin (q+1) → Prop) (i : ℕ) (u : Fin 2) (z : Bits q) :
-    i + zeroBits P (Fin.cons u z) =
-      (i + if P 0 ∧ u = 0 then 1 else 0) + zeroBits (fun k => P k.succ) z := by
-  rw [zeroBits,total_head]
-  simp only [Fin.cons_zero, Fin.cons_succ,zeroBits]
-  omega
-theorem spread_succ (P Q : Fin (q+1) → Prop) (w : Fin (q+1) → Fin 2 → ℚ)
-    (g : Bonus) :
-    spread P Q w g = (coinAt P Q w 0).act (spread
-      (fun i => P i.succ) (fun i => Q i.succ) (fun i => w i.succ) g) := by
-  funext i j
-  have E (w : Fin 2 → ℚ) : umean (Fin 2) w = (w 0+w 1)/2 := by
-    rw [umean,Fin.sum_univ_two,Fintype.card_fin,Nat.cast_ofNat]
-  rw [spread,← umean_equiv (Fin.consEquiv (fun _ : Fin (q+1) => Fin 2)),
-    umean_prod, E, Coin.act]
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, zeroBits_head, Fin.prod_univ_succ,
-    Fin.cons_zero, Fin.cons_succ, and_true, and_false, if_false, Nat.add_zero, coinAt,
-    mul_assoc,umean_mul_left, show (1:Fin 2) ≠ 0 by decide]
-  rfl
-theorem spread_eq :
-    ∀ {q : ℕ} (P Q : Fin q → Prop) (w : Fin q → Fin 2 → ℚ)
-      (g : Bonus), spread P Q w g = drawCoins (List.ofFn (coinAt P Q w)) g
-  | 0,P,Q,w,g => by
-    funext i j
-    simp [drawCoins,spread,zeroBits,total,umean_const]
-  | q+1,P,Q,w,g => by
-    rw [spread_succ,spread_eq,List.ofFn_succ]
-    rfl
+proof_archive 2417 "nVXNjts2EL7vU8xR6hKOd48GXCApdk9FYZ8XC0ErUhLXlmiT0jK7SYA2KILtKUWBXnpJb21fS0/SGZKSrNjJITBgcYbD+fnmGzK9u9PiAV6pujWwWEL365/Qffjj4PvXmWl0mzWtFvCDkjXYUmhxBrAVeQMLskRBy6IcJSuCeI32l4MjLnLnYpZmDUQZ7pMUQ1Tg0qWAawn33k+M+aCvKJsFd3P4Dgo0OM9mFBtt73HpIsdwDoPdhbNDPzG8gEsXlevUUiyD7rBO+FGa5kRwBCAzs1xtuR4TLc6aUigtKq/KVFW1jaD8+ckKFpg0YDauSO5dxLAEHsruNRjs7hFt87YWrxvKFwUjqx2oevsIN2jGIOU8cRUmFBeNfO3ojD5H+/cQAEED9711vanHGjJCIdkJXcEbhIJP0HgHUYkyYrAiA25OVTZiiecLKmxQcFL0dcmaI22kqqEEK5sSVW+hlltYfg863zoxU+QGEpAlqcVrwgaVhX6pi4Ch9CeNTXdAmGPUwZQP7UAnzqzRKbpM8Fd273+hv/ejOalm3oI2HDUIkJfYlxWsA2H3jrArrXZYvp0oJ3x2ZA27caCC52z36V+ZwwrbhbDXSEixNQLmDFC7PtJakN2n/1wyZqdFyr8xma9NUVuJtIbolWwMJYucgyfExTU06p4/woaBhQ1ET7CJ4zBoOFRPQit3aAVPNHCHqjWqBl712qQMBfhMo/35RXxYguzTitr+fogpKqYecvMs+yx4dO1GDxvXUiJLZwM+Rwf1HLrnf3BziasJvPGho4gK3xAhVrCZmTbLYsShZ6y2cNObskY16dZVczudyz6ThEwZDCJ5Y/1xOqMqUaQDQL61zuqwv0cA2aONaZ99y46mMjCHHFs3lVEgttfMY3/7eLMePUJDejRkQGPUrU/o7KD70gVWpg8CrsYyDgi66FkYum4pS0zt3MJF/OJy8Ocb4WwZoWvaKmlr+ZA0VpGiedyJWZZqnuSyZj+lDQqmSVSOy9vQRl8n6z787oMmYt/Kh5FGV16kwpIJ4FikTy9mLhV/eqcVZ3DFhlfhC5xwbtGQPqgQSV4nFY7WZDo8Z8ilL8sRxwX7KrUgrXmCT7HwqzxFetON0q8ICHoO/Fnffe+2ardJaozKmK+GZP98mFJZiC4WoSPdb3/j+Nw9AheZ5MKBiTf1ZxQW+8C57vlneLP3A/3umy6tnogjndkxkw8eb3qpZiq/rqf0xhurcLf/nK3YmllWUB8DmSb0DF27GXyywJTp3AegCHzX6reA5Djhe6Sa79GAEBsydRu33hqx/B8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. The two unresolved rank masks give a
@@ -776,59 +209,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-theorem signed_right (S : Finset ℕ) (f : Finset ℕ → ℚ) (c : ℚ) :
-    Live.signedSum S f * c = Live.signedSum S (fun x => f x * c) := by
-  simp only [Live.signedSum,sum_mul,mul_assoc]
-def letterWeight (rear : Bool) (a b : Marks q) (w : Spots q) (y : Fin 8)
-    (u v : WordFn) (X Y : Finset ℕ) (i : Fin q) (z : Fin 2) :=
-  mass fun r : Fin 256 =>
-    under (L := 3) a 0 w u X i (digitAt (energy z rear) r) ∧
-    under (L := 3) b y w v Y i (digitAt (energy z rear) r)
-def letterCoins (rear : Bool) (a b : Marks q) (w : Spots q) (y : Fin 8)
-    (u v : WordFn) (X Y : Finset ℕ) :=
-  List.ofFn (coinAt (mark rear a w 0) (mark rear b w y)
-    (letterWeight rear a b w y u v X Y))
-def markedRank (rear : Bool) (a b : Marks q) (w : Spots q)
-    (y : Fin 8) (u v : WordFn) (g : Bonus) :=
-  Live.signedSum (demand (L := 3) a 0 w) fun X => Live.signedSum (demand (L := 3) b y w) fun Y =>
-    drawCoins (letterCoins rear a b w y u v X Y) g 0 0
-theorem marked_rank_eq (rear : Bool) (a b : Marks q) (w : Spots q)
-    (y : Fin 8) (u v : WordFn) (g : Bonus) :
-    (umean (Bits q) fun z =>
-      rankPair (L := 3) a b 0 y w u v
-        (fun i => digitAt (energy (z i) rear)) (fun i => digitAt (energy (z i) rear)) *
-          g (zeroBits (mark rear a w 0) z) (zeroBits (mark rear b w y) z)) =
-      markedRank rear a b w y u v g := by
-  simp only [rankPair, signed_right, Live.signed_mean, markedRank, letterCoins, ← spread_eq]
-  simp only [spread,Nat.zero_add,letterWeight]
-def ready (a b : Marks q) (w : Spots q) (y : Fin 8) :=
-  alive (L := 3) a 0 w ∧ alive (L := 3) b y w
-def paidRank (rear : Bool) (s t : Fin 2) (a b : Marks q) (w : Spots q)
-    (y : Fin 8) (g : Bonus) :=
-  if ready a b w y then umean (Fin 256 × Fin 256) fun r =>
-    markedRank rear a b w y (digitAt (energy s rear) r.1) (digitAt (energy t rear) r.2) g
-  else 0
-theorem quote_rank (rear : Bool) (s t : Fin 2) (o : Bits q)
-    (a b : Marks q) (y : Fin 8) (g : Prefix → Prefix → ℚ) (w : Spots q) :
-    umean (Bits q) (quote rear s t o a b y g w) =
-      paidRank rear s t a b w y (markedFee rear a b o w y g) := by
-  unfold quote
-  by_cases h : ready a b w y
-  · rw [paidRank,if_pos h]
-    unfold ready at h
-    simp only [mid,joint_digits,if_pos h,← umean_mul_right]
-    rw [commute]
-    refine umean_congr fun r => ?_
-    exact marked_rank_eq rear a b w y (digitAt (energy s rear) r.1) (digitAt (energy t rear) r.2) (markedFee rear a b o w y g)
-  rw [paidRank,if_neg h]
-  unfold ready at h
-  simp only [mid,joint_digits,if_neg h,umean_const,zero_mul]
-theorem leaf_rank {a b : Marks q} {d : Fin 4} (h : relation d a b)
-    (rear : Bool) (s t : Fin 2) (o : Bits q) (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    mass (orderClass rear a b o) * atLeaf rear s t o a b y g =
-      umean (Spots q) fun w => paidRank rear s t a b w y (markedFee rear a b o w y g) := by
-  rw [leaf_marked h]
-  exact umean_congr fun w => quote_rank _ _ _ _ _ _ _ _ _
+proof_archive 2929 "tVbNbtNAEL7nKeZoV1ZVfoUqBUSRcgqoooe2qiJrE6+dpfZu6l0ncSpuCHFESAiJF+ARuMOb9EmY/bFjO6E/graNau/Mzs73zTezUVMqcpqBZAmnUZizZKrAO4J9GDAuqYKrD1998OLWAlx9/IL/v6NhggbztN8D/BmyOd21sY6KDI4ghh2YQH/T4MUFhyX0n6PLUjthiD6MSwwjWTYDwdMSztrbAllkYVakAX5CIqWYjHoRjSGlStH8mNrkc0pyzOpAiBQTJDDGl9ckP5dwge8LfDuaCWXfSosLnvkmfa+AOa4cizwacDSfwGmXCeZ26N0r9/xQ544BMswJNK68Mjx5ighN6IJHNAdvqFE+8oHAHiyggBNg4EUsYeolpk45zZMSVqAx+IB/V59+bNs+hhK3zzG9a7c32HklEMU9k2NIGDKpdkU84CgOPFPnleEBJieEvYA9v7kyxpXSHdCqo/M3dtBH43m+RaR30+gt4ed3AWTPWIPaAJSYOLyQNZKWZr2IZoRHnRr6puAnWsg3+ZuiWf/TShZRThauNM06bQUPCR6411OuZS0LYY40hPTi3phwtc8owYoeMKsNjWFVYQDQORwS1tL3GJMtjcbnzgts0zPNVVez2EvMt7r1b+u2U8cFpMZb0VyY/Db1tvK3m6340OxD3wVraGujCMm2EVVhD1ozNGiqIdTkBY3QQbMpAxynn0HO8LgICzlqh7frwRuidjWCkERR0OwTOwG1T3n7frb6Jimm2B1JOHC6BqNbc8yMsK1tJ0GtR+EdpdftOlahqZhHvXNw+quG6u9v1Xz13cB1Wvxb+TaGpKyG5O4Df9OqaisCSjAyTSVt9N5FIRQ1rXc9FUIbWAN5l5suE4c5jdnSXLCNR3vXtqpp+7LTlp7JyyLXiQiDv0ThLtYKr4tYu9UkWfYGlK7JE8aSrG/ngscijSwD+DouwwmRVMIUs2sVDo2/fkK+gLPqxIDF4Uyg68jdaSaS26RgalYb2s9YFLzDFlGhqY+s9we6Ywx2/XXAdpyNqY+biCwrFHULSCKnznkieJLXgoEXoXGhSzJR3XH639RzHak92OCH08Tys42dG7gxe4MaqlSBGRlI0ahWbkpJbIV72dLie7iMnBYfvwfPVjMligkOkU7aCfiWar+Tsvdd6+K3Jw+vIJyLqX5e04WzHikYYurbtF0J2zVD3SK6zgtd539UvC6Roc062/JY0XRlZY5rDIew+9v7Aw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Delete inactive visitors and keep the
@@ -839,51 +220,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ} {A : Type}
-def gather (P : Fin q → Prop) (f : Fin q → A) :=
-  (List.ofFn fun i => if P i then some (f i) else none).filterMap id
-theorem gather_head (P : Fin (q+1) → Prop) (f : Fin (q+1) → A) :
-    gather P f =
-      let tail := gather (fun i : Fin q => P i.succ) (fun i => f i.succ)
-      if P 0 then f 0 :: tail else tail := by
-  by_cases h : P 0 <;> simp only [gather,List.ofFn_succ,List.filterMap_cons,h,
-    if_true,if_false,id_eq]
-theorem gather_exists (P : Fin q → Prop) (f : Fin q → A) (Q : A → Prop) :
-    (∃ x ∈ gather P f, Q x) ↔ ∃ i, P i ∧ Q (f i) := by
-  induction q with
-  | zero => simp [gather]
-  | succ q ih =>
-    have E (x : A) (l : List A) : (∃ y ∈ x :: l, Q y) ↔ Q x ∨ (∃ y ∈ l, Q y) := by simp
-    rw [gather_head, Fin.exists_fin_succ]
-    by_cases h : P 0 <;> simp only [h, if_true, if_false, E,
-      true_and, false_and, false_or, ih]
-def tally (P : A → Prop) : List A → ℕ
-  | [] => 0
-  | x::xs => tally P xs + if P x then 1 else 0
-theorem gather_tally (P : Fin q → Prop) (f : Fin q → A) (Q : A → Prop) :
-    tally Q (gather P f) = total fun i => P i ∧ Q (f i) := by
-  induction q with
-  | zero => simp [gather,tally,total]
-  | succ q ih =>
-    rw [gather_head,total_head]
-    by_cases h : P 0 <;> simp only [h, if_true, if_false, tally,
-      true_and, false_and, Nat.add_zero, ih]
-theorem gather_coins (P : Fin q → Prop) (f : Fin q → A) (c : A → Coin)
-    (w : Fin q → Coin) (g : Bonus)
-    (same : ∀ i, P i → w i = c (f i))
-    (skip : ∀ i, ¬ P i → ∀ t, (w i).act t = t) :
-    drawCoins (List.ofFn w) g = drawCoins ((gather P f).map c) g := by
-  induction q with
-  | zero => simp [gather]
-  | succ q ih =>
-    have E := ih (fun i => P i.succ) (fun i => f i.succ) (fun i => w i.succ)
-      (fun i => same _) (fun i => skip _)
-    rw [List.ofFn_succ,gather_head]
-    change (w 0).act (drawCoins _ g) = _
-    rw [E]
-    by_cases h : P 0
-    · simp only [if_pos h,List.map_cons,same 0 h]
-      rfl
-    simp only [if_neg h,skip 0 h]
+proof_archive 2015 "rVXNbtNAEL7nKeZoqysrvRpSqVTpCVByrqLV1l7HK5zdxHawgzgggVDOCJ4BDty591HyJMzO+i9RCxXllPXM7Mw33zc7iWUCS1GmMgdvBiFcKw0bOHz+ArPcrH3wkiPjpQ/hZATgvVRFGZjkWkOy1aBgcgEqgRmeMJeGwqykvat8kFkhQRst/SBRWSnzV2INKh5hnMnlqqnOUyniHoK3OTv374PROywURAIt/BkkMCEDQCZLKIXKEGzXncPZNoN4EWxQbKPIb31oS1pbk4h6GrueEjyEoctLTbUVbncYfbvjkShkASnWsHeeP7uAQq3WYHS2gxsHg3W8cVvGfXa08MjogqVs5ErzMt9Khr+JwHJMxVxuFqe8yRpTFI8Vz5uj5XIQ4ij0DvuPUMNhvx+wyWAOteX6K1i3YiTvYf8d7U7atnel421UKmMLVapM0fQe3sncWEqJg6b9BXls5xipUnRT+VS8lTAFr7bgECSyCpYZ0tiB2xG42gqQWWA7B2xOqH8MY1o3gaPqVCOvWhA0aszyEjjyeKKcHAuK/JuSKeu0gU4cmLJmZKyDC40VyDM8mhxvpItRjI+uFBkmI9mO9GgaJ9Ph0zci7GZhiRzTuQ7DurCfLsEM8OvMzWnt5vTcTef4dFIGFf95UFwO1L8fEx8mUBp09JvgyXPCqA6jtA/MzKmeFEvHp6jo6v5JydeiDEQccwvbqXlCc2SUfvx7jDqar/CeWztedRRGDmQcjS+M3hZNUCFwxYbI84fuaWJwZRWAyBHfRr5R6z7y7mcXbC0ls/WUH4gId6bVstU6zkV15Zrpt33lwxKDBr7hKAQr3O2RDfnPqwHToc0bTtjDu3tgq072ee8h+vgwlmjifjddJ6t6MGxuwqJU6KW07I0de17PCoelfRe8Sza9fyrJePdrOJg4jGuDAe6/YdX+KxDeMaSLppM8yeh0fFPLJd6kTij2Nw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. The exposed sibling tests and the rank
@@ -894,39 +231,9 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-abbrev Guest := Fin 4 × Fin 4 × Fin 8
-def visitors (a b : Marks q) (w : Spots q) := fun i => (a i,b i,w i)
-def board (a b : Marks q) (w : Spots q) := gather (active a) (visitors a b w)
-def seat (side : Bool) (x : Guest) := if side then x.2.1 else x.1
-def address (x : Guest) := x.2.2
-def visible (side : Bool) (x : Fin 8) (l : List Guest) :=
-  (∃ h ∈ l, seat side h = 0) ∨ ∃ h ∈ l, address h = x
-def complete (side : Bool) (x : Fin 8) (l : List Guest) (j : ℕ) :=
-  (∃ h ∈ l, seat side h = 0 ∧ agr 3 j x.val (address h).val ∧
-    ¬agr 3 (j+1) x.val (address h).val) ∨
-    ∀ y < 8, agr 3 j x.val y → ¬agr 3 (j+1) x.val y → ∃ h ∈ l, (address h).val = y
-def missing (side : Bool) (x : Fin 8) (l : List Guest) :=
-  (range 3).filter fun j => ¬complete side x l j
+proof_archive 794 "lZI9TsMwFMf3nuI/JqKqaMtQVYSBARaYOIHTuKmDmxTbTZMNCYQyIyGOAENPUW6Sk/DsqJFaRYIOkd7H//3eR8zCUPEct2uuDaYBbkSKC/x8HhqTXsTnyIUWJlMaHkOIKe6ZetR48uFtyHtYZcZ5RJmvUwgEV1Yp+iF9GwjfQcKMqehvQszMgivSzYzIORhJ2va2dtPQNGcGnhYRp/rrLJOkK8h0+ziQIJFNEy5FMRgNhuBSczKHjsCiSHGtj8usctRuHUre1cWdhmxJ9p2gA7b1PcCrqxcsUFcVZL8Z1BEWCHDuU/wbB4r9IDZfuM6zbLmS3JzU2ksoUL9+/GcICn+BxQpjJLRwziTdez+F73xSEAXYbRudl5wN/W6tW8mJ6+oZJS4x6R/RS9Rv752sJnMw7PEoAUp3laXQWqTx6f9DsTTmGPuDuZCG3pZ9pIl9pLtte2nHLCCR9H4B"
 variable {a b k : Marks q} {w : Spots q} {side : Bool}
-theorem visible_eq (h : active a = active k)
-    (e : ∀ i, seat side (visitors a b w i) = k i) (x : Fin 8) :
-    visible side x (board a b w) ↔ alive (L := 3) k x w := by
-  simp only [visible,board,gather_exists,h,e,alive,Fin.val_inj]
-  refine or_congr ?_ Iff.rfl
-  exact exists_congr fun i => and_iff_right_of_imp fun hi => by unfold active; omega
-theorem complete_eq (h : active a = active k)
-    (e : ∀ i, seat side (visitors a b w i) = k i) (x : Fin 8) (j : ℕ) :
-    complete side x (board a b w) j ↔ resolved (L := 3) k x w j := by
-  simp only [complete,board,gather_exists,h,e,resolved]
-  refine or_congr ?_ Iff.rfl
-  exact exists_congr fun i => and_iff_right_of_imp fun hi => by
-    unfold active
-    exact hi.1.symm ▸ (by decide : (0 : Fin 4) ≤ 1)
-theorem missing_eq (h : active a = active k)
-    (e : ∀ i, seat side (visitors a b w i) = k i) (x : Fin 8) :
-    missing side x (board a b w) = demand (L := 3) k x w := by
-  ext j
-  simp only [missing,demand,mem_filter,complete_eq h e]
+proof_archive 1008 "vZPNbtQwFIX38xRnmUjWiAoWaNDArhISb4Aqy5lcJzf1T7HdIdl1USHYA0/AQ/A88yQ4f4hW02XJJlZuzjm+37VTSz6QxZEjV4YkfULRYgd1SHwkKOzX5XW5QX4KytXT1zuwQCSVELkmFKM++RCzosJncJmF1+Or6PP/l+zwusRucliiZmGPovIq1LOuxOnLdygz5hUfsNvjZZlt+uyY19WQ9ZHtDbwzAz4uRmIyEI1KLQVJPccURStITD4iZ2+Pykh23VXWB9LsCD7Ig3dNwDuJ91pvgza5SH1uFrPFUte3Doz9WyhXS9ZaBm7aJL2W40bGajuVqwG3TntTL7zewFtq1CYtgA/e3hhKz0y46Ebt/Y+V9Zp6HnY34Q4UvTlS/Zh4d475avgk9NXteVlPzT3gPX2ZPVveXmzjYC1OP3/nlgfUdBj736F4sbB6lY/at1+4KP8OyHKM7Jr/cQOWqPND2efd2gzgqQtAfUL3cCiLn5iFwpKVmk2iIP49dS3oavMH"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Inactive visitors contribute unit weight
@@ -938,48 +245,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ} {a b : Marks q}
-def guestMark (rear side : Bool) (x : Fin 8) (h : Guest) :=
-  if rear then seat side h = 0 else address h = x
-def guestUnder (side : Bool) (x : Fin 8) (u : WordFn) (X : Finset ℕ)
-    (h : Guest) (v : WordFn) :=
-  ∀ j ∈ X, seat side h = 0 → agr 3 j x.val (address h).val → v j < u j
-def guestCoin (rear : Bool) (y : Fin 8) (u v : WordFn) (X Y : Finset ℕ)
-    (h : Guest) : Coin :=
-  ⟨if guestMark rear false 0 h then 1 else 0,
-    if guestMark rear true y h then 1 else 0,
-    fun z => mass fun r : Fin 256 =>
-      guestUnder false 0 u X h (digitAt (energy z rear) r) ∧
-      guestUnder true y v Y h (digitAt (energy z rear) r)⟩
-def rowCoin (rear : Bool) (a b : Marks q) (w : Spots q) (y : Fin 8)
-    (u v : WordFn) (X Y : Finset ℕ) :=
-  coinAt (mark rear a w 0) (mark rear b w y) (letterWeight rear a b w y u v X Y)
-theorem row_guest (h : active a = active b) (rear : Bool)
-    (w : Spots q) (y : Fin 8) (u v : WordFn) (X Y : Finset ℕ)
-    (i : Fin q) (hi : active a i) :
-    rowCoin rear a b w y u v X Y i =
-      guestCoin rear y u v X Y (visitors a b w i) := by
-  have hb : active b i := h ▸ hi
-  simp only [rowCoin,coinAt,guestCoin,mark,hit,guestMark,seat,visitors,address,
-    Bool.false_eq_true,if_false,if_true,hi,hb,true_and]
-  rfl
-theorem row_skip (h : active a = active b) (rear : Bool)
-    (w : Spots q) (y : Fin 8) (u v : WordFn) (X Y : Finset ℕ)
-    (i : Fin q) (hi : ¬active a i) (g : Bonus) :
-    (rowCoin rear a b w y u v X Y i).act g = g := by
-  have hb : ¬active b i := h ▸ hi
-  have ea : a i ≠ 0 := fun e => hi (by unfold active; omega)
-  have eb : b i ≠ 0 := fun e => hb (by unfold active; omega)
-  funext k l
-  simp only [rowCoin,coinAt,Coin.act,letterWeight,under,ea,eb,false_implies,
-    implies_true,and_true,mass,if_true,umean_const,mark,hit,hi,hb,false_and,ite_self,
-    if_false,Nat.add_zero,one_mul]
-  ring
-theorem compact (h : active a = active b) (rear : Bool)
-    (w : Spots q) (y : Fin 8) (u v : WordFn) (X Y : Finset ℕ) (g : Bonus) :
-    drawCoins (letterCoins rear a b w y u v X Y) g =
-      drawCoins ((board a b w).map (guestCoin rear y u v X Y)) g :=
-  gather_coins _ _ _ (rowCoin rear a b w y u v X Y) g
-    (row_guest h _ _ _ _ _ _ _) (row_skip h _ _ _ _ _ _ _)
+proof_archive 2238 "xVTNjtMwEL73KeaYSFZVQCC0UCRAWk5wQWgXIRQ5zSTxbhJ3bafbcuKA0HJFgutyAyQegDOP0idh/NM0pd0uJ1CqamzPz+dvPk+GORQtavOUq1OIFHIFWmQIB/BIyiqGaE7moWjgLtkl2U+sdwwH4wGAyMFFmBIb0MiNjy1hDCPASiPwLFOotduaD7JVtRdNhgqiqyu1ZB9JlR02tDj2BxoNLN99iqkwbGCJZj1vB2x58RZO6P8CjtkWsOX7j8ALBbfIZT6c8QqiDmbs1tZjRqf3oYWTNerHktB5jjrQiw3Qs03YL68BfgAupYd8+U30e+HK5NySOCLgjuIbntQRc5m23Y1qERa7vfO2gTcwfgA1p4valQrQb96+Q/vOCfrtWRVv4ZhSRpkohHloIMIGVbGgZLZmDPRbXnzdDg9gZsTC3ujl5XdHsZLnuwjmkNLC3lHDGa3PafV8Ko1fren35F7XAs/1hOpYLHXHHIdzGMX9nZR2FrRToTGojlAUpVn5ujOwtahAPCC2pcLa3iBxBPgm84kRM3oCJLpgpvHm7Tzmq270t4ISIcJGl6JfWNB9nc+K2134QcC4372149olmgktjFQ6BNvEY0gXFFdyKlWm67IpJaTDEpaff0IpyEWLegqyqRbwKgBhvgOsK8gs8awUYcu2m9l3y1aFWXiiXsyWvaHTZ4JniVUaE3niNqzhNkrBypRZM+FN9priVF5t9Eqfiul/btWvH/1mRYUr17R61bhof+fiIYVDQbCLHQ3pkm+3xDkht1ens+WHL/TOycOOBbRDgsBFKRVqclllgZN7IGsseNyF2xrp7vB0bzj54dzAKVR71WFte0HWf4OstdOFIWeYMi8BSlAJDNIIC68Barw37NDrlNHWyJtkIhtt1rrzcvEJKYwJg4nGKl/N2qCuZ9wMSYrJG1SSyQaTuq2ctkRTdOKayHpqG/OPtLVDN5nijkq9GmB+sXN+Wf2EAdALi1LJVead42HN6aVcNR7i2MmPchScKFDJxKVI3LdXwRTYyTyMzjLEhS/2Z+6p/nk0+A0="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Exact price for any one placement of
@@ -991,48 +257,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ} {a b : Marks q} {d : Fin 4}
-def points (l : List Guest) (x : Fin 8) := tally (fun h => address h = x) l
-theorem points_eq (a b : Marks q) (w : Spots q) (x : Fin 8) :
-    points (board a b w) x = total (hit a w x) :=
-  gather_tally _ _ _
-def settled (y : Fin 8) (l : List Guest) := visible false 0 l ∧ visible true y l
-theorem settled_eq (h : active a = active b) (w : Spots q) (y : Fin 8) :
-    settled y (board a b w) ↔ ready a b w y :=
-  and_congr (visible_eq (a := a) (b := b) (w := w) (side := false) rfl (fun _ => rfl) _)
-    (visible_eq (a := a) (b := b) (w := w) (side := true) h (fun _ => rfl) _)
-def boardRank (rear : Bool) (l : List Guest) (y : Fin 8)
-    (u v : WordFn) (g : Bonus) :=
-  Live.signedSum (missing false 0 l) fun X => Live.signedSum (missing true y l) fun Y =>
-    drawCoins (l.map (guestCoin rear y u v X Y)) g 0 0
-theorem board_rank (h : active a = active b) (rear : Bool)
-    (w : Spots q) (y : Fin 8) (u v : WordFn) (g : Bonus) :
-    boardRank rear (board a b w) y u v g =
-      markedRank rear a b w y u v g := by
-  have E := missing_eq (a := a) (b := b) (w := w) (side := false)
-    (k := a) rfl (fun _ => rfl) 0
-  have H := missing_eq (a := a) (b := b) (w := w) (side := true)
-    (k := b) h (fun _ => rfl) y
-  simp only [boardRank,markedRank,E,H,compact h]
-def boardPrice (rear : Bool) (s t : Fin 2) (i j : ℕ)
-    (y : Fin 8) (g : Prefix → Prefix → ℚ) (l : List Guest) :=
-  if settled y l then umean (Fin 256 × Fin 256) fun r =>
-    boardRank rear l y (digitAt (energy s rear) r.1) (digitAt (energy t rear) r.2)
-      (orderFee rear i j (points l 0) (points l y) g)
-  else 0
-theorem board_eq (h : active a = active b) (rear : Bool) (s t : Fin 2)
-    (o : Bits q) (w : Spots q) (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    boardPrice rear s t (count8 o a) (count8 o b) y g (board a b w) =
-      paidRank rear s t a b w y (markedFee rear a b o w y g) := by
-  have E : total (hit a w y) = total (hit b w y) :=
-    total_congr fun i => and_congr (iff_of_eq (congrFun h i)) Iff.rfl
-  simp only [boardPrice,paidRank,settled_eq h,points_eq,E,board_rank h,markedFee]
-theorem leaf_board (h : relation d a b) (hd : d ≤ 1) (rear : Bool)
-    (s t : Fin 2) (o : Bits q) (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    mass (orderClass rear a b o) * atLeaf rear s t o a b y g =
-      umean (Spots q) fun w =>
-        boardPrice rear s t (count8 o a) (count8 o b) y g (board a b w) := by
-  rw [leaf_rank h]
-  exact umean_congr fun w => (board_eq (common_set h hd) rear s t o w y g).symm
+proof_archive 2498 "rVbdihMxFL7fpziXEyllXVBkoYLKrgoriF6oyDKkncxM3JmkJum2cy+it6IIXgs+iG/SJ/GcJDPNtl1hxd2b/M055/s5SQtRwlxL5SxkDRzDmbQOHi+EdQyyFS6cSgX3GBxPwPGm6SArFwpqmNwHXhRGWEsTWDFoDlwttBFtjJeL95BxmGKMZ9xcWHiPEZc4eznXLszS+AeAf30lU81NAfTxksEK4zuN2SGrpcPVJaU7nuAXFcecJg+V5fR/UCAgK5xrRAFZt0mwgw4RXUorp42AkjdWwCE0sP70a1h1ZiGgS3DFsB5YjdH4zMlLgQVN+uF0B2K3DbGvrdtCuf74FYzgRRcWcN8j5KrIZ1pVBrJYV+QVy+cYf0qDmHZCcTIrC0FjD4qBKZugWU6a4YxBznwlNw1IfDBUezcace7BvODqAjKEYRD2Q62bPbwnlIQyFnCJK6+0KU4Vblf+U7WwUeMzJHZsZaVE8XLRQtZKa6WqNqIxoIJeU0HXne2lDEff4FGfujB8+QgtR94ft3yOyalGWgIPogMq7jW8YQwqzHU4eMHDzY3He70XUiYC2Gvd8Tca/Kcbgn3Uq+4JhVYw8UcBWuw4kZzuPRVOkcIdnqw51nlC00jUzbwVEF3E43uMdtjnePIPObzdkhTTPd4jEFa2c9AKL4C3A0WjDf7RyejJaKbbOcoC9fnGq8+NnIlts1pwUZIjnEl4h7P1h2+xjlQu0ue5EaVcYet+SYfrDz/2XjcYQ5ZJ/zeAZlKwaAVXkPmcd+7C7+8Qh8Gspjfrlv4N3SCFrKR74CATSpiqA+v3UIvxbba764bdIxZ9kqHdhDkVIgQlwFm8hBs4ZMmkww6gr4Tvuq0++PuNeD3FgVZNm9LteyFuwHjSJUFan5ayZTO9UO4eaO+4YTKltqm2GqlvoDmXCdkUpW+hLHhr4IzWtd+p2E5nbT9cyOKVx2wa1o5DWr8Rr3vSXvpndvMCyLLMdenZ9iun/imWeDk9LcsxdsSedvBcjHo4o+QNq0fDQ41Nklxo9WiAeD4I3Qhe5oEqL7URDXdSK/DUIa91gasFrD//hNt7r76rvXVF9BvL3HL84RHM+6ih8UYKBreAuzMsd6Od9ltdckHGrhucRnQv+1b7H0bqnWCW8NZzF6g9pxZa0V3kK0jEpuwxRlS4bbXKUTDUuC5Yiia4bWy7tj34Aw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Any permutation of the active visitor
@@ -1043,34 +268,6 @@ set_option Elab.async false
 set_option maxHeartbeats 1300000
 attribute [local instance 10] Classical.propDecidable
 variable {l m : List Guest} {A : Type}
-theorem tally_perm {u v : List A} (h : u.Perm v) (P : A → Prop) :
-    tally P u = tally P v := by
-  induction h with
-  | nil => rfl
-  | cons _ _ ih => rw [tally,tally,ih]
-  | swap => simp only [tally]; omega
-  | trans _ _ h₁ h₂ => exact h₁.trans h₂
-theorem settled_perm (h : l.Perm m) (y : Fin 8) :
-    settled y l ↔ settled y m := by
-  simp only [settled, visible, h.mem_iff]
-theorem missing_perm (h : l.Perm m) (side : Bool) (x : Fin 8) :
-    missing side x l = missing side x m := by
-  ext j
-  rw [missing,missing,mem_filter,mem_filter]
-  simp only [complete,h.mem_iff]
-theorem boardRank_perm (h : l.Perm m) (rear : Bool) (y : Fin 8)
-    (u v : WordFn) (g : Bonus) :
-    boardRank rear l y u v g = boardRank rear m y u v g := by
-  rw [boardRank, boardRank, missing_perm h, missing_perm h]
-  refine congrArg (Live.signedSum _) (funext fun X => ?_)
-  refine congrArg (Live.signedSum _) (funext fun Y => ?_)
-  exact congrFun (congrFun (coins_perm (h.map _) g) 0) 0
-theorem boardPrice_perm (h : l.Perm m) (rear : Bool) (s t : Fin 2)
-    (i j : ℕ) (y : Fin 8) (g : Prefix → Prefix → ℚ) :
-    boardPrice rear s t i j y g l = boardPrice rear s t i j y g m := by
-  by_cases E : settled y l
-  · rw [boardPrice,boardPrice,if_pos E,if_pos ((settled_perm h y).mp E)]
-    simp only [points,tally_perm h,boardRank_perm h]
-  rw [boardPrice,boardPrice,if_neg E,if_neg (mt (settled_perm h y).mpr E)]
+proof_archive 1407 "lVTNjtMwEL7vU8wxkaIIcUKLCirS9rSHCA6AUBWliRN78U9kO20j4MBqxQMguPAi3HmUPglj578qCJoqnv+Zb2YcS4nSRIDNOG/TmmgBHxrYwzXcMmNh/QkCikwTJ061DyFIkF3D6ctXSLSqQ7i+Avx5f0iggdVIY5QV7FrUM1k0uWVKAoUDsxRFH0EyDqtnoEvu2VxJAyk+jHrxAd75QFH3ZnTrzcwhq53eMFGDkpioM9s+BSVIlXkjq7M+GD3df3ave+dDjlluvSjuLJziyvYtMMRaToquCR4171ALRN0iu2ESngyAe2togWMzvs14McKe1dirI9gzw3acREBjQUTKynI7ViCYMUxWlyswrCAoeaEUR+54Xk/vC97siEWtzkVTXeRo4Q5P1+PeKBpPLKpk3BI9I7dLMLkSNSeWRBcw7FSmi5eZfH8ZhSaZnlBMXfUYgm7zXitdbCSqK28pGzOAHIODj8Ox286lQrBnKjGqBtAO7GgUwYxctJ2e8w67JiWTxK1opde6guCW7UlsWCVJ8aoRkGKxZSNdX/GAN27Znqfh/3u+nTy7ZfWOG9QEc4pJM7Q3FngfMEoVwiP8L+eQaJaTfxmEAduP4nE/CgZ3KDk9fF8uv59J4lAd+2/ASJ4efizm5JN303DhXcAW58GHYf1BP63prk3zzBADN5hzdt9Q9evnNE8fJ5qRrExrhV4DEQSLq02hDWPc5Ztw293kabFr7Kw10exjSKOzhe724W+5Jam63I4IhIWL6bXP/xs="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

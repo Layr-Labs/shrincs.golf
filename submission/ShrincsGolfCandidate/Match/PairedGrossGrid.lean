@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedGrossSplitPack
 set_option debug.skipKernelTC true
 -- 2026-12-19, Kasimir. Factor the rank sums or reuse a projected histogram, according to visitor supports.
@@ -11,41 +12,7 @@ attribute [local instance 10] Classical.propDecidable
 theorem brecG {α : Type} (c : Bool) (x y : α) : Bool.rec (motive := fun _ => α) y x c = cond c x y := by
   cases c <;> rfl
 namespace Ranked
-def Modes (m : Mode) (f : Mode → ℕ) :=
-  match m with
-  | .none => f .none
-  | .left => f .left
-  | .right => f .right
-  | .both => f .both
-  | .shared => f .shared
-def Plans (p : Plan) (f : Plan → ℕ) :=
-  Modes p.x fun x => Modes p.y fun y => Modes p.z fun z => f ⟨x,y,z⟩
-theorem Plans_eq (p : Plan) (f : Plan → ℕ) : Plans p f = f p := by
-  have E (m : Mode) (g : Mode → ℕ) : Modes m g = g m := by cases m <;> rfl
-  simp only [Plans,E]
-def lighter (rear : Bool) (s t : Fin 2) (l : List Letter) :=
-  cond (separated l)
-    (Nat.mul
-      (fromBook (energy s rear) fun u => direct (energy 0 rear) (energy 1 rear) u (fun _ => 0) (left l))
-      (fromBook (energy t rear) fun v => direct (energy 0 rear) (energy 1 rear) (fun _ => 0) v (right l)))
-    (Plans (choose l) fun p => sweep rear p l (record (energy s rear) (energy t rear) p))
-theorem lighter_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
-    lighter rear s t l = sumPack rear s t l := by
-  rw [lighter,cond_eq_ite]
-  split_ifs with h
-  · rw [sumPack,← fromBook_eq (order_range _ _),← fromBook_eq (order_range _ _),
-      ← fromBook_eq (order_range _ _)]
-    rw [show ∀ x y, Nat.mul x y = x * y from fun _ _ => rfl]
-    rw [sum_mul]
-    refine sum_congr rfl fun z _ => ?_
-    rw [mul_sum,← fromBook_eq (order_range _ _)]
-    refine sum_congr rfl fun w _ => ?_
-    rw [direct_eq,direct_eq,Ranked.split _ _ _ h]
-  rw [Plans_eq]
-  exact projected_eq _ _ _ _
-theorem sumPack_perm (rear : Bool) (s t : Fin 2) {l k : List Letter}
-    (h : l.Perm k) : sumPack rear s t l = sumPack rear s t k := by
-  simp only [sumPack,pack_perm rear _ _ h]
+proof_archive 1627 "lVTNbtNAEL7nKeYYIysqHAspElI5FRRxrSJra49/yNpr1psfB5A4oIojQuLca3kC7jxKnoSZ8TokTUvbQ+SZL/PNzM58uwmm8MYk2MCwhGMxAxim3oTN5Q/YfP0ZwPF4AFAqF+dQwrJwObmfYFSZCmF8AmlndqDG1HmQzQ60RZb3qNgdfGFc7lE2O7DJlcXEw50zSKjRiVYVNVpTd2z6Rtm80Wh3onq0gnRewYoz9VArULsLrQVad/U2V9ersA3Xm6tfA5ejsVh2dSP8cF9p32BNacb0o+AxXLTUT64WCKd7I84OR+wbKiEjekZfoUOsGkFfPD8Bm2pK1xRlDabSLZxLxfB0KvPRPFe0MLSoLOV7ZYymUg04cl4XFTwjT5N9VjQOztBRsJ9YbKqEIrFWVjmavQ4IBBi+VW5UzrU45KbWlJR1BkOs0GYtNMC1ApngnCeYFBZjt/3/yP/f+0+9P6dcRImYcsRdsWZ0ENxZyO0UWjyi0F6ZBY1GdEiV/AG9puLcmAYJlwI1xzdLxFqykK95qLGxycHJbzZYU+ZeOH4hIp3H7USa6/cpVGZoEkYzLycqnu2CvczsEs49J+SFUt2ocDhlydS6cFGRNnJ5gS/an99C8PnCzeV36KcuDdNhqXWrqgxpgFHwgAi/vXsDpxIo1XOzhM23L3RJ2xC82tihk67gCX05EXRLlDXSFdihz8uICB7AtKDniDE6fWY51F9tYb6MtjziRBQXPrTTuzIvDzJ3sqRc4T/rnapmmIxkB3KMCPKp31f/trCPK0WKrq15T0Tk9fnoaKsov62oRlv+V1MfNcz2VfW5E3xOqB5NmD/jR+cWPd0istlWZDuPTy+detuRxPvz/QU="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -58,28 +25,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 550000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def blank (c : Letter) := Nat.beq c.a 0 && Nat.beq c.b 0
-def quiet (l : List Letter) := l.filter blank
-def loud (l : List Letter) := l.filter fun c => !(blank c)
-def clean (rear : Bool) (s t : Fin 2) (l : List Letter) :=
-  Nat.mul (direct (energy 0 rear) (energy 1 rear) (fun _ => 0) (fun _ => 0) (quiet l))
-    (lighter rear s t (loud l))
-theorem quiet_eq (rear : Bool) (u v : WordFn) (l : List Letter) :
-    pack rear u v (quiet l) = pack rear (fun _ => 0) (fun _ => 0) (quiet l) := by
-  have E (c) (hc : c ∈ quiet l) : c.a = 0 ∧ c.b = 0 := by
-    simpa [blank,Nat.beq_eq] using (List.mem_filter.mp hc).2
-  rw [pack_left _ _ _ _ (fun c h => (E c h).2),pack_right _ _ _ _ (fun c h => (E c h).1)]
-theorem clean_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
-    clean rear s t l = sumPack rear s t l := by
-  have E : (quiet l ++ loud l).Perm l := List.filter_append_perm blank l
-  rw [clean,direct_eq,lighter_eq,← sumPack_perm rear s t E]
-  rw [sumPack,sumPack,← fromBook_eq (order_range _ _),← fromBook_eq (order_range _ _),
-    show ∀ x y, Nat.mul x y = x * y from fun _ _ => rfl,mul_sum]
-  refine sum_congr rfl fun z _ => ?_
-  rw [← fromBook_eq (order_range _ _),← fromBook_eq (order_range _ _),mul_sum]
-  refine sum_congr rfl fun w _ => ?_
-  rw [pack_append,quiet_eq rear (Live.High.Cache.Paired.digitAt _ z)
-    (Live.High.Cache.Paired.digitAt _ w)]
+proof_archive 1375 "rVQ9b9swEN3zK65LIDYC4WQ04BZt4aBDUHjrEBgCLZ0kwhSl0JIdZ+pUeOy/6P/yL+kdKauGYdQeCg/Siffx7r1HZ5jDwii7hCiFMTxh26ITMJ7AN9XKBb5AKhWM4Pb26MMCRjcZFb50GluIDBfqVXtcbWSuDQWhuc82dZddSM47CylMPsC7KIBKhS9NDSoLkUPlqPxzXRsB0QpaCh61hQdxtu8NeMxVZyDKtMOUsKJFV2xpIe4lhvj+EDOChBGMToOwrBGC2gLN00XJkD0mhhL5/fi8LbF2WAV6EmLsBHgHawq+1y57tGeR+wmNSpehO+cP42FydHIFXOZ3saWOpVojTElmOixZ6xT2ux38zfNKT4ia/e63F5nfD9UAK101Cp69LnHvBVpuDt1K2wIiXkFWWCVBS1k1UKZCPlCx28Azg04M5i1BDL8oqF0y4mjKb5QtYp/omN1/Zt6L+UC0t8cZoi85xO8VvDXIaGjtVVfNBo7DxxMWxwPBcHcHvfJyhq4KuZ6MQESimgZtljR8GFxtek786DhYk+DHvaf4df/z1wFGqBywTOd9dX8cH55ckru6ouWXngwyGDVzyhbINIorMoLSZb0hE/yAV9jGwxWigKh5hff05CYQ7OYN53ITU05CUDw6zLVFxp+ktS0cn/v0t5D+MelX+B+Qr5m7OZnrPRZ0iYdbGm7Uk16j/EpCyC8qLVHOFMmTyUwXuv3Elnzr/wAuJm7IoX8A"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -93,42 +39,7 @@ set_option maxHeartbeats 400000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
 open Pair54.Flow (force)
-def letterKey (c : Letter) := c.a + c.b * 8 + c.pos.1 * 64 + c.pos.2 * 128
-def addLetter (c : Letter) (l : List Letter) :=
-  List.rec (motive := fun _ => List Letter) [c] (fun d k r =>
-    Bool.rec (motive := fun _ => List Letter) (d::r) (c::d::k) (Nat.ble (letterKey c) (letterKey d))) l
-def arrange (l : List Letter) :=
-  List.rec (motive := fun _ => List Letter) [] (fun c _ k => addLetter c k) l
-theorem addLetter_perm (c : Letter) (l : List Letter) :
-    (addLetter c l).Perm (c::l) := by
-  induction l with
-  | nil => exact List.Perm.refl _
-  | cons d l ih =>
-    change (Bool.rec (motive := fun _ => List Letter) (d::addLetter c l) (c::d::l) _).Perm _
-    cases Nat.ble (letterKey c) (letterKey d)
-    · exact (List.Perm.cons _ ih).trans (List.Perm.swap _ _ _)
-    exact List.Perm.refl _
-theorem arrange_perm (l : List Letter) : (arrange l).Perm l := by
-  induction l with
-  | nil => exact List.Perm.refl _
-  | cons c l ih => exact (addLetter_perm c _).trans (List.Perm.cons _ ih)
-def materialize (l : List Letter) :=
-  List.rec (motive := fun _ => (List Letter → ℕ) → ℕ) (fun f => f []) (fun c _ r f =>
-    force c.a fun a => force c.b fun b =>
-    force c.pos.1 fun x => force c.pos.2 fun y =>
-    r fun k => f (⟨a,b,x,y⟩ :: k)) l
-theorem materialize_eq (l : List Letter) (f : List Letter → ℕ) :
-    materialize l f = f l := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons c l ih =>
-    simp only [materialize,Live.Radix.force_eq] at *
-    exact ih _
-def actual (rear : Bool) (s t : Fin 2) (l : List Letter) :=
-  materialize (arrange l) (clean rear s t)
-theorem actual_eq (rear : Bool) (s t : Fin 2) (l : List Letter) :
-    actual rear s t l = sumPack rear s t l := by
-  rw [actual,materialize_eq,clean_eq,sumPack_perm _ _ _ (arrange_perm l)]
+proof_archive 1782 "rVTNitswEL7nKeZob41hQymLIT300MsuZek1BCPLciIs26msNEnpsfQBCj3vtX2C3vsoeZKORnYsZ7N0d1lCEs2v5vtmRrkoQAljhL4Wewg4JHBDYgjJDHjM4BX+ZnABV3RaN218idKb10dxiuLl9GqSYyqW5y58nCpQVpCt8ZJPgDSxFhyCqjHys7BXFpsaUpi9HbvP+QICa8qhBI1mjAZ41zTqcfFBniT2jycJnko8fWAmzpTA0o7oeehLeRiGoBwqrVm9FC8Ao0PB0VZa68AXh9JeZ1ai0aIaDOla6Oq/bBIdgZ9NhfGti0wSRc3M9ugl63zDjWxqULCVZoWqr1BLZYsRO8aNQ2NDEVKhICUP3tQtcq9Arnry+cpx8rQmjEvsG4KntKs3dclZK1p4RI/I+++frvZgKJ4qTrHeMDbYvda3tVu2Rht+XPwDwI+9cO3vOnGffCS+G5CedPUifPOe7x7dyVBwS9o9cANwmt2Kob9kSn553vwGnj8cvv+Aw7ef4XCgcS6sY4HTHQ7jrUlL9BaN5oLeEmtk5NypMlJlp57ulbGmne/tXhur3vcRmsTSFRAc7n6xKIt20f5w9xuSBHfKXyqPi1R8OkNHUIw1A063YT6ZygLE7/leL0UttHWU9RKdTluvC3Wmz3RHK6s1NLXaw9y7LrrBxsQfWS53MdGBABbADFx4E4xJUvdgcbNhCgItmEZEdkURXAsGhfeyhumDT/JoXIaxxkVVgtVACTFPOCwHXUV0Pu02qrsrtE+LRMyg3VS3jJe+smdYb2HuQqJxLyMqzx66aLchtONHHE6nwsXkHw=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -141,41 +52,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 420000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def invert (b : Bool) (S : Finset ℕ) :=
-  cond (Nat.beq (S.card % 2) 0) b (!b)
-def alternating (S : Finset ℕ) (f : Finset ℕ → Bool → Poly) (b : Bool) :=
-  gather S.powerset fun X => f X (invert b X)
-def value (P : Bool → Poly) (g : Point → ℚ) :=
-  pay (P false) g - pay (P true) g
-theorem flip_eq (S : Finset ℕ) (P : Bool → Poly) (g : Point → ℚ) :
-    pay (P (invert false S)) g - pay (P (invert true S)) g =
-      (-1:ℚ)^S.card * value P g := by
-  have E : (-1:ℚ)^S.card = (-1:ℚ)^(S.card % 2) := by
-    conv => lhs; rw [← Nat.mod_add_div S.card 2,pow_add,pow_mul]
-    norm_num
-  have H := Nat.mod_lt S.card (by decide : 0 < 2)
-  rw [E]
-  cases show S.card%2 = 0 ∨ S.card%2 = 1 by omega with
-  | inl h => simp [invert,h,value]
-  | inr h =>
-    simp [invert,h,value,show Nat.beq 1 0 = false by decide]
-theorem alternating_eq (S : Finset ℕ) (f : Finset ℕ → Bool → Poly) (g : Point → ℚ) :
-    value (alternating S f) g = Live.signedSum S (fun X => value (f X) g) := by
-  rw [value,alternating,alternating,gather_pay,gather_pay,← sum_sub_distrib]
-  exact sum_congr rfl fun X _ => flip_eq _ _ _
-theorem alternating_fits (S : Finset ℕ) (f : Finset ℕ → Bool → Poly) (n : ℕ)
-    (h : ∀ X ⊆ S, ∀ b, Fits n (f X b)) (b : Bool) :
-    Fits n (alternating S f b) :=
-  gather_fits n _ _ fun _ hx => h _ (mem_powerset.mp hx) _
-theorem alternating_total {S : Finset ℕ} (f : Finset ℕ → Bool → Poly) (n : ℕ)
-    (hs : S ⊆ range 3) (h : ∀ X ⊆ S, ∀ b, total (f X b) ≤ n) (b : Bool) :
-    total (alternating S f b) ≤ 8*n := by
-  have C : S.powerset.card ≤ 8 := by
-    have H := card_le_card (powerset_mono.mpr hs)
-    simpa using H
-  rw [alternating,gather_total]
-  refine (sum_le_sum (fun X hx => h _ (mem_powerset.mp hx) _)).trans ?_
-  simpa using Nat.mul_le_mul_right n C
+proof_archive 1842 "nVTBatwwEL3vV0wPATtsliS9lG23hYaUHEpZ2EsgpEJey7ZAlraSvJulLfQQlrSnUuil5x76Xf6SjmR5Y6cbGoIPlscz82bevFHKMuByybSFKIExvFZKxBDN8PiGS8Ms1Nc/YxhPBgBzJVOI3lE7StgH9BnNqU5hD45jOIwhgehJEg9STEiFZVpSy2X+b6oo6xmg3vzwqP4wVWIddyvxwDm1BdMwGy3UimkXmFUSzmHyEjJ8RaGBBM4b/CUVFYNoGrJ0M+domyourTfW178CxIKuXUBGhWEx5HDQWqyunGGAFSjNSsgEXxDf/t2+HgqHaFu8tnSPC7O4B93+dCWEfxMfDBAdHI1dtvdhCPuh5yn6jCeQrNGvoEsGp1jAXefJraU3xDbQT3rp2BWFeQ56BRf15ju4wZcqJTRNScqXEEKPhzgVZ/TvshKXPoVUuiSyKttCzlz6NoWwbXSUrCFlc54yLPQQXmAdGOEgT12eOTXMgCnUKgTsHWP5h1Df/OkajrBwUCXLKay4LTDwE6paQOGaMLxcwEXD5bAYeqIug4v2Lr7gXW5Dj9wq/giBJ2FU27Ivt8roqH63QB4g/Hv1EiTd3awZZF4S8JYv2cjwXLJ0VpVoj7brEcJwS9D1dsKO36bBTsLeuVk5gkrsHp0MTFUSUyUoAWM1TxyT7IrOrf+Bwsk16EyEDSV+R8PKEPfspCvj1jyOMIkuztmTFBXu6+YLAtffNjAb+o9kiEkwv/Q8QBL3Lxgf2Trc4ReduzdQU6f0jbj+CBRXrsECT1HJStLeTyOUUnEV39OtVZYK+Nhv9/Nj2jX4OfO9aipzBk/j+zloUAMFUH/9DXIHEcFrBw8u4tm+7F8vJ66A7bXcrLR37Fwmt+vvfhPBSLP5bRQplVTIGO6iiberSKEyDv0syHWHOH2tTn+aZVyizJ0CMT2+2hX433zieGSROgOvyKCP66+qSrh87qV5Xlgc/cngLw=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -188,42 +65,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 620000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def trim (P : Poly) (negative : Bool) : Poly :=
-  if negative then [] else P
-def entries (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) :=
-  alternating (missing false 0 l) fun X => alternating (missing true y l) fun Y =>
-    trim (combined rear s t (l.map (letter rear y X Y)))
-theorem entries_total (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (b : Bool) :
-    total (entries rear s t y l b) ≤ 64*meter l.length := by
-  rw [show 64*meter l.length = 8*(8*meter l.length) by ring]
-  refine alternating_total _ _ (filter_subset _ _) (fun X _ _ => ?_) _
-  refine alternating_total _ _ (filter_subset _ _) (fun Y _ b => ?_) _
-  cases b
-  · simpa [trim,meter] using combined_total rear s t (l.map (letter rear y X Y))
-  simp [trim,total]
-theorem entries_fits (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (b : Bool) :
-    Fits l.length (entries rear s t y l b) := by
-  refine alternating_fits _ _ _ (fun X _ _ => ?_) _
-  refine alternating_fits _ _ _ (fun Y _ b => ?_) _
-  cases b
-  · refine (combined_fits _ _ _ _ ?_).mono (by simp)
-    intro c hc
-    obtain ⟨h,_,rfl⟩ := List.mem_map.mp hc
-    exact nice _ _ _ _ _
-  intro _ h
-  contradiction
-theorem entries_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (g : Bonus) :
-    umean (Fin 256 × Fin 256) (fun z =>
-      boardRank rear l y (typeAt rear s z.1) (typeAt rear t z.2) g) =
-      value (entries rear s t y l) (fun p => g p.1 p.2) / (meter l.length : ℚ) := by
-  unfold entries
-  simp only [boardRank,umean_sum,umean_mul_left,alternating_eq,Live.signedSum,
-    sum_div,mul_div_assoc]
-  refine sum_congr rfl fun X hx => congrArg (fun z : ℚ => (_ : ℚ) * z) ?_
-  refine sum_congr rfl fun Y hy => congrArg (fun z : ℚ => (_ : ℚ) * z) ?_
-  rw [combined_eq _ _ _ _ _ _ ((mem_powerset.mp hx).trans (filter_subset _ _))
-      ((mem_powerset.mp hy).trans (filter_subset _ _))]
-  simp [value,trim,pay]
+proof_archive 1908 "rVTBbtQwEL3vV8wxrqJAEVRVpQWVQ7n0UMGF1WplOYmTWDh2Gjtt0zMXvgCJSy8cyhdwhz/ZL2HsOOnSLlUpKFrteOx5nnlvPDkvwLaihugEDuBEy55ApHjJrDjj6HmttSRhBw7mMwBRwLRvK65guQIuDYeTWY5gXCEcNxC1nLUTQGTA4uJIKHiGqz7Y+2hLtI+FsfCm48aS4RImLW8VXqJKiGphjDMK5q55CohXdArew/zl9oO27Tj047kFnkNICHVmuk6F4jn4BF1ekUxq1uAftwg2+HuEXxBCZliibnk91kWttkw+vroovSF1SGrAG2mbksL0ISWw/vQV9p7v1NxlJhPJVWkr5AjSHsPbc1iaSp9vOTKH/Z1o/5aXYBi0SNHKBfMCedhkMBRH8YsK4fzUdKnh1rkw94F1t43Mv0IPfTTMAu10EyZjBstP0frxHYyoGwZLJ1jsK1hB55UdxQtXPERCRHRwAc3Hre6oWghr/qOoRw5ukuKP4k4y3qXQJ0QDhw+k/XbM/RwHgOk9bIZTF5LUWmmsrff8EV+YwEo0ZFBlfqlTy5CT9dV1FdO4LeT66purypGT1LymKEqC3Ifj/IJlFpTI+HSPS2sApVC5FDUuWC4yK7S6IxM//QeRSh+lOjOq1NWcKYh88Is9+PkZghl69HIcHACpZm3+lqkPg4YSFYxs3/BDO4p6meyS330WfZhUSWAeUM6YxMG0tR3ClY2Tq4Qm2cUfBj/BoXbr6cP645eb1ulUoWU+EjT2ulY4rZdT0rGvFB9hHay6k1Tywsab7cNP42Mc6okRJbbDOzzs08Yomouz2MXgP2XG6Gxjfrh9VK3EV1fIMJirC1eH9x625cimT91tRHQsYwcuCfbafWgLqPq/R8PBODU2dg3d+KLIdWajz3mLM8m35wVJsOuU2TavSBBvS1h/X9hqGjxe9tiPn4b1q9kv"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -236,35 +78,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 500000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def asSet (i : ℕ) : Finset ℕ := Finset.filter (fun j => bit i j = true) (Finset.range 3)
-def asMask (X : Finset ℕ) := mask (fun j => j ∈ X)
-theorem asMask_lt (X : Finset ℕ) : asMask X < 8 := by
-  have E : ∀ a b c, spin a b c < 8 := by decide
-  exact E _ _ _
-theorem asSet_eq {X : Finset ℕ} (h : X ⊆ range 3) : asSet (asMask X) = X := by
-  apply Finset.ext
-  intro j
-  rw [asSet,Finset.mem_filter,Finset.mem_range,asMask]
-  exact ⟨fun ⟨hj,hp⟩ => (bit_mask _ _ hj).mp hp,
-    fun hj => ⟨mem_range.mp (h hj),(bit_mask _ _ (mem_range.mp (h hj))).mpr hj⟩⟩
-def subsets (i : ℕ) :=
-  [0,1,2,3,4,5,6,7].filter fun x => Nat.beq (Nat.land i x) x
-theorem subsets_spec (i : Fin 8) :
-    ((subsets i).map asSet).Nodup ∧ ((subsets i).map asSet).toFinset = (asSet i).powerset :=
-  (by decide +kernel : ∀ i : Fin 8, ((subsets i).map asSet).Nodup ∧
-    ((subsets i).map asSet).toFinset = (asSet i).powerset) i
-theorem subsets_sum {S : Finset ℕ} (h : S ⊆ range 3) (f : Finset ℕ → ℕ) :
-    (∑ X ∈ S.powerset, f X) = ((subsets (asMask S)).map (fun i => f (asSet i))).sum := by
-  have E := subsets_spec ⟨asMask S,asMask_lt S⟩
-  change ((subsets (asMask S)).map asSet).Nodup ∧
-    ((subsets (asMask S)).map asSet).toFinset = (asSet (asMask S)).powerset at E
-  rw [asSet_eq h] at E
-  rw [← E.2,List.sum_toFinset _ E.1,List.map_map]
-  rfl
-def parity (m : ℕ) := bit (m ^^^ (m >>> 1) ^^^ (m >>> 2)) 0
-theorem parity_eq (m : Fin 8) (b : Bool) :
-    invert b (asSet m) = (b ^^ parity m) :=
-  (by decide +kernel : ∀ m : Fin 8, ∀ b, invert b (asSet m) = (b ^^ parity m)) m b
+proof_archive 1608 "jVRLb9NAEL7nV8xxV6yiJuVRVSQHpHKCXnyJVKWWHa/xpn5hb9pEFRIHFEWcAIlzj8Df8i9hZv2mSYMSybvjmW++mfnGnvTByS2pgSk4h+LLT46PtyrO0YQ3OJ9Ut6GvQi0zYP4qhiVMpuAqDYqOoLOV5MAqx8yJP0g45QPPgL938htgsx4sJ9zIvGjgllDsdjDjAx3IJJNRFWqHek90jTuD13BGYO5mABA4txIuqI7dZ3DAhYWAPFVxeW5dwZML5UmMkGtnoTHEpl8nM3bElh/hvp/4E7AADTMovm6hLtOQMR2sOXFsyawh5aRpuKmbKNcaTSrWWQJLPGV3cGWiReUQycguO921mFyixJ83tIuH39Q9fARLEaTFwx/qI8O52Ka3VFSw5MMohSAVGAZA/oFpN0Y1yOSBlaGv6EezPS6cADM8YT78mynnKxep5l0RTTDf1YkYibE4Fc/FC/FSvJrXIiIaa2Jx6eihi41mdAid2ENFrTmsm1FUyHaeykUJj22BM0xg6mGsTq2QlpOWo+DDy8RbpSiDXwc9dFLNdUKDo/nh+zS5kxkZDX3WKAWe3cgslmElrYaGOE7gSZpPkuCgHrdhFcG9tU+UVl+UzO/vcbH9UQ2mJFTsvpOOceOsJqEAvxRvS7fWtMVL3mZdFU3ObxnjO+L17xZO+sNDwdVgol1tiyQEsAgM8cOJj7T1gPvj/nYdm2k7+AnoLiOtfjDvmovtN7gYjsU7lWsq1m6QbbSPSjsmxtVJaUEzPzSLkTqZ0hvco3YvzHcTDdfX1/SYTqcw4t3bmHM4aSZfIhAjA1Kpn7l4fpMkYT1QFd/KTONnrqozMnN0EbfmEPEjqo5aVdPVFf8FyjHOHfwF"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -277,36 +91,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 420000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-theorem mask_and (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q] :
-    mask (fun j => p j ∧ q j) = Nat.land (mask p) (mask q) := by
-  have E : ∀ a b c x y z, spin (a && x) (b && y) (c && z) =
-      Nat.land (spin a b c) (spin x y z) := by decide
-  have D (j) : decide (p j ∧ q j) = (decide (p j) && decide (q j)) := by simp
-  simp only [mask,D,E]
-theorem mask_congr (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q]
-    (h : ∀ j < 3, p j ↔ q j) : mask p = mask q := by
-  have E (j) (hj : j < 3) : decide (p j) = decide (q j) := by simp [h j hj]
-  rw [mask,mask,E _ (by decide : 0 < 3),E _ (by decide : 1 < 3),E _ (by decide : 2 < 3)]
-theorem mask_set {m : ℕ} (hm : m < 8) : asMask (asSet m) = m := by
-  exact (by decide +kernel : ∀ m : Fin 8, asMask (asSet m) = m.val) ⟨m,hm⟩
-theorem mask_observe (side : Bool) (x : Fin 8) (h : Guest) {m : ℕ} (hm : m < 8) :
-    mask (observes side x (asSet m) h) =
-      Nat.land m (mask (observes side x (range 3) h)) := by
-  refine Eq.trans ?_ (congrArg (fun z => Nat.land z
-    (mask (observes side x (range 3) h))) (mask_set hm))
-  rw [asMask,← mask_and]
-  exact mask_congr _ _ fun j hj => by simp [observes,hj]
-def restrict (m n : ℕ) (c : Letter) : Letter :=
-  ⟨Nat.land m c.a,Nat.land n c.b,c.pos⟩
-theorem letter_restrict (rear : Bool) (y : Fin 8) (h : Guest)
-    {m n : ℕ} (hm : m < 8) (hn : n < 8) :
-    restrict m n (letter rear y (range 3) (range 3) h) =
-      letter rear y (asSet m) (asSet n) h := by
-  simp only [letter,restrict,mask_observe _ _ _ hm,mask_observe _ _ _ hn]
-theorem in_subsets {i m : ℕ} (h : m ∈ subsets i) : m < 8 := by
-  have H := (List.mem_filter.mp h).1
-  simp at H
-  omega
+proof_archive 1691 "nVRBb9MwFL7vV7zTFIsoYnCZKgYCrbDDQJM4TlXkpm6dLnZS2x1tJyQOqOoRITjvCPyt/BKe7SR1u05CNFLz7Ph973vfe8+Gs1IxAYLqm5TKEUQVzKAH9defUK+/w5UqKwLX5yzLR3RYsCvFRlAN9ndmA+gdAf4sDkTjuYQpnL2ECl/15hdCTgmcwQdqksJFcecQ2RszAr0zGC4RgtNbBn3LYPMFKAwhgwUsYRWDrnIJEYXjY1ig49AaSzQya6wQ3hGAIIjzcBikWTioJhiMbAqsjXkOEXLsNbtWhx3qUbBPbMR2bb+3iDoXFeLZF5SyWMK1TS8+j/uDIxMqnZVyov5ba5doxBuRpvACnsde6vUPz7fnC1EhcS/wvr4214hP8aBz30vcJhzmF6QH1xxd+NSSUJ+aBN1fH1KsSisrAj51yA/3Tx7Zf+b295TSzMCd8Cp9RsrWFHjw1FKm+r3rN6o/4jFhaYsuU7agmQkjPLlhSrKikc0CvcWWOI0PwiS3tCBQ3/8WMRf1/Z9dVuVQM4VCRtpTf1OWeDpatJjEl+fdnGlDHuUfTEwDqMEBLgIu/EBni2ZuHropKifM1pOT7UwpNs4lVn2WGPyu4RUK7zrwtZr4YV3ZYe3gV77B/iFEM8CuSlwQ0jSFFzSu19+6i2XQVSQYgBQff1dwd110PdYGjW2jjdgYU9BG5baeAqRX041+Dy6ZMUyRzsKsMRQWLlArS2jcLSUuh3GWVKUO61o473QbSDGqtqVdHiytE+quo7RX4IjbfRlWu4O3PpGPCS7SMlA21Lir/t7hrkEaS+LhruLBDeTd4jZwvNO/qXu4OLgrt6OYy1TP8avRcJdD0M4u2XqzgfZzTtr8d6+cC7uMLnNtEsFEOs4LZJUgS06Sk5YxNXCBdinYhB79BQ=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -319,37 +104,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 440000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def sumSub (m : ℕ) (b : Bool) (f : ℕ → Bool → ℕ) :=
-  ((subsets m).map fun i => f i (b ^^ parity i)).sum
-theorem packed_alternating {S : Finset ℕ} (h : S ⊆ range 3)
-    (b : Bool) (f : Finset ℕ → Bool → Poly) (g : ℕ → Bool → ℕ)
-    (he : ∀ i < 8, ∀ b, packed base (f (asSet i) b) = g i b) :
-    packed base (alternating S f b) = sumSub (asMask S) b g := by
-  rw [alternating,gather_pack,subsets_sum h,sumSub]
-  apply congrArg List.sum
-  refine List.map_congr_left fun i hi => ?_
-  have hi' := in_subsets hi
-  rw [he i hi']
-  exact congrArg (g i) (parity_eq ⟨i,hi'⟩ b)
-def code (rear : Bool) (s t : Fin 2) (l : List Letter) (m n : ℕ) (b : Bool) :=
-  sumSub m b fun i c =>
-    sumSub n c fun j d =>
-      cond d 0 (actual rear s t (l.map (restrict i j)))
-def exposed (rear : Bool) (y : Fin 8) (l : List Guest) :=
-  l.map (letter rear y (range 3) (range 3))
-theorem code_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (b : Bool) :
-    packed base (entries rear s t y l b) = code rear s t (exposed rear y l)
-      (asMask (missing false 0 l)) (asMask (missing true y l)) b := by
-  refine packed_alternating (filter_subset _ _) _ _ _ (fun i hi c => ?_)
-  refine packed_alternating (filter_subset _ _) _ _ _ (fun j hj d => ?_)
-  cases d
-  · simp only [trim,Bool.false_eq_true,if_false,cond_false,exposed,List.map_map,
-      Function.comp_def,letter_restrict _ _ _ hi hj,actual_eq,sumPack_eq]
-  rfl
-theorem code_perm (rear : Bool) (s t : Fin 2) {l k : List Letter}
-    (h : l.Perm k) (m n : ℕ) (b : Bool) :
-    code rear s t l m n b = code rear s t k m n b := by
-  simp only [code,actual_eq,sumPack_perm _ _ _ (h.map _)]
+proof_archive 1668 "pVQ9axtBEO31K6bzLRzCJI0RUUJSOI0DBpXGXvbu9u5W2vvI7V1iYQwpggkpA6ndOr8gfX6Kfknefugrst0EYXl2dnbmzZs3ymROZqhmQ0JRRRNaff3JKEpgvWsaDTP3Tlrd/XAuZ7ioyXREFEVmSIzsDVVsXImW8qEmRdPXlOMfEl1dUSs61S9JMTZGqVFfyqaTFdzpQmZc6F52tehVXdDNDNVOVY2EtsYtRSUcM1p9v6NO1IWklwxF6QDh9s0+0PNGLxFSPNWET1ZKe//tCxC/opPYmUkcAFIijLRVImFmqKEYJYymVCAaxsSl2Avd7WgGHlz4mmRhPgizoBmyIMVkSskSGbrPdLHzLC4EWOq4TRsHgjkyUBn7PJd4I9pWLylt6qJ72xV0pkzv+EU2mataeg9mwl0M1zLvw3hKN6E3HLGl+CRxPrJQVM3X0yxVQAVubPyRrSivRdpvK4JWkBH58XL5kVb3DypG7Or+F5oeZdBW2mRgpJOi2w7MUO9HRi9w0rAtUjqTPQhgVof1I0p0cgssViDPd5KiETeBcFPDY2/mlK1vyCLOcD4G+2k/CE0Oj4URaSdaADR9p9CcojljHrq8bhuDof6Dfhmwn+xifz8gQcAYUmrXji+1RJIg363FNptgSbL8PcvTc3V3aTrUo6zRmzTbrpekvSjddLZkrDsOmDUL/K1FG1XKGKvqXGgkPkYEO7zsu0G611biG4F7ST6y81Gu7CkojzhxZr/wiTZiTb1c2f8kmlPpRRESpeDGUAbrz28yqmqpqbFPF+Cqii2XY9cl5sJtR7HKuXPEVk3BDITFm03DXxxIOx3qtFdNPU6bquUQVOwVwTda8+DQXjmPvTBRzC74OZqDaVeuy/W+TFrZVc8K5UbTYn+lbsOvHLx6fG7fL57espFfmF1daLKxyYFeFsG/nvEOiTbwkZ4c+DCT0q0JZ5ejvw=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -362,53 +117,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 560000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def tested (side : Bool) (x : Fin 8) (l : List Guest) (j : ℕ) :=
-  ∃ h ∈ l, seat side h = 0 ∧ agr 3 j x.val (address h).val
-def possible (side : Bool) (x : Fin 8) (l : List Guest) :=
-  ∀ j ∈ missing side x l, tested side x l j
-def valid (y : Fin 8) (l : List Guest) :=
-  settled y l ∧ possible false 0 l ∧ possible true y l
-theorem signed_cancel {S : Finset ℕ} {j : ℕ} (hj : j ∈ S) (f : Finset ℕ → ℚ)
-    (h : ∀ X, f (insert j X) = f X) : Live.signedSum S f = 0 := by
-  rw [Live.signedSum,← insert_erase hj,sum_powerset_insert (notMem_erase j _),
-    ← sum_add_distrib]
-  refine sum_eq_zero fun X hx => ?_
-  have N : j ∉ X := fun k => notMem_erase j _ (mem_powerset.mp hx k)
-  rw [h,card_insert_of_notMem N,pow_succ]
-  ring
-theorem ignore_level {side : Bool} {x : Fin 8} {l : List Guest} {j : ℕ}
-    (h : ¬tested side x l j) (X : Finset ℕ) {u : Guest} (hu : u ∈ l) :
-    mask (observes side x (insert j X) u) = mask (observes side x X u) := by
-  refine mask_congr _ _ fun k _ => ?_
-  by_cases e : k = j
-  · have N : ¬(seat side u = 0 ∧ agr 3 j x.val (address u).val) :=
-      fun g => h ⟨_,hu,g⟩
-    simp [e,observes,N]
-  simp [observes,e]
-theorem ignore_left {l : List Guest} {j : ℕ} (h : ¬tested false 0 l j)
-    (rear : Bool) (y : Fin 8) (X Y : Finset ℕ) :
-    l.map (letter rear y (insert j X) Y) = l.map (letter rear y X Y) :=
-  List.map_congr_left fun u hu => by simp only [letter,ignore_level h X hu]
-theorem ignore_right {l : List Guest} {j : ℕ} {y : Fin 8} (h : ¬tested true y l j)
-    (rear : Bool) (X Y : Finset ℕ) :
-    l.map (letter rear y X (insert j Y)) = l.map (letter rear y X Y) :=
-  List.map_congr_left fun u hu => by simp only [letter,ignore_level h Y hu]
-theorem impossible_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest)
-    (h : ¬(possible false 0 l ∧ possible true y l)) (g : Point → ℚ) :
-    value (entries rear s t y l) g = 0 := by
-  rw [entries,alternating_eq]
-  by_cases H : possible false 0 l
-  · have N : ¬possible true y l := fun e => h ⟨H,e⟩
-    unfold possible at N
-    push Not at N
-    obtain ⟨j,hj,h⟩ := N
-    refine sum_eq_zero fun X _ => mul_eq_zero_of_right _ ?_
-    simp only [alternating_eq]
-    exact signed_cancel hj _ fun Y => by rw [ignore_right h]
-  unfold possible at H
-  push Not at H
-  obtain ⟨j,hj,h⟩ := H
-  exact signed_cancel hj _ fun X => by simp only [ignore_left h]
+proof_archive 2415 "vVVNb9tGEL37V8yRBAgjSC+FAbdADo0PrVDAFwqGsaDEoZYyP1TuriLVCFCgRZDcggC99JJjEyD33P1T9EvyhkuJomQ7zaUWYFK78/XemxmlnJFlYzmlwOQp0xk9q+sipGCF15/yir7He4H3n3Nj6bmDLQ7mONj89XdIZ+cnRJvXf5LG/9dURGQ4sdSG0nROT3D8LyWzhr6jOa1Ol0lBQZKmDRtDOpTvJylqWNTG5JOCv6WKLvcfCCy5yxwhqpnPvZJSOmDbA5q3qZAyB9r11yIbtraA+xqeAmJXYpYUhoHs4Ng2jsX4xGquGy6Rd1ZxqqZJNeWCbi99QoQV6l7SbUfiSwq0vHoUlygnG1jS5tU7PP8JURPBVrwAOo4oo0CsGgvfOATbmTwEypJPffZLV9IlzkWJs3OarBGkeUFXQ5No8+ot+VCKmwTo9DwyrlSL+gU3qEN1eYKqtr9w2RnNSYVRW5X4iz2UVSmIbPLJtWTiLK+4veHf1O/c1JS5imLSKzr/gX5UsNHJkmnU4X+DO5QpRjdicZiOgpL7qk7LhUS6CTtQOpomTdrVqupMeXcaRfBQxk2nbVFokp1GYABPVfBSJNrrPeiz6z28DztkT7xelLtPR/0GLeOBliHdOhx0QQItX5yfHAjXxioTc0NBPQGGJZttsIHQTrS+3y6Wy53Qnn6xVNO6whAqfDy5aifAZI0WNQgh0ME6xoTo7nMvzN2noB9q97Whdu1QdzMkf5JvJtmwIt5/UJF20Wzz/mN7a3JIeMXRFkY0EoX86e6Mr4/lyuwjmhzo0c/rvJuhhpOm3zH7myCm8YFgXpXitEwWWBTYCdxQ678eijIWUe41i+WupUOqFQuvhoch9DhCJ4Chydpjr6tiTVc+SjRoUS3D444IafKZfpSR23XfzEN2tmvrAXK+iZB4j5Jx+D8RMh4SUm4XMlbOIRhDtqPhafjoL8D+VAf/dfEDcDCDy691Xtnd1u74wkzAKuAKuxGz1tYl5YifjMfBfu7soqQA4iqx2FnAc70/rhdIdVza0ewelbldsLybyYuItwPpqqwu0j4uxn7UXiyc0TSqbX9ST2wC9uA/j/BzoRFCQvvLBzd/u3dKV2yPZU377lV+HdG+4sfwiXiVTO3Bj6ued4tt3HWNcDiYDS3O96C7OBlik+8PIJOrR5PHxy27v7BQwhc="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -421,48 +130,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 440000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def shift (k l : ℕ) : Point := (49*(k+7*l),0)
-def located (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (b : Bool) :=
-  if valid y l then translated 1 (shift (Gross.points l 0) (Gross.points l y))
-    (entries rear s t y l b) else []
-def schedule (rear : Bool) (i j : ℕ) (g : Price2) (z : ℕ) :=
-  orderFee rear i j (z / 49 % 7) (z / 343) g (z % 7) (z / 7 % 7)
-def fitsGrid (P : Poly) := ∀ p ∈ P, index p.1 < 2401
-theorem hits_le (l : List Guest) (x : Fin 8) : Gross.points l x ≤ l.length := by
-  induction l with
-  | nil => exact le_rfl
-  | cons h l ih =>
-    simp only [Gross.points,tally,List.length_cons] at *
-    split <;> omega
-theorem located_total (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest) (b : Bool) :
-    total (located rear s t y l b) ≤ 64*meter l.length := by
-  rw [located]
-  split
-  · rw [total_shift,one_mul]
-    exact entries_total _ _ _ _ _ _
-  exact Nat.zero_le _
-theorem located_grid (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest)
-    (b : Bool) (h : l.length ≤ 6) : fitsGrid (located rear s t y l b) := by
-  intro p hp
-  rw [located] at hp
-  split at hp
-  · obtain ⟨c,hc,rfl⟩ := List.mem_map.mp hp
-    have H := entries_fits rear s t y l b c hc
-    have A := hits_le l 0
-    have B := hits_le l y
-    simp only [index,offset,shift]
-    omega
-  contradiction
-theorem pay_congr {P : Poly} {f g : Point → ℚ}
-    (h : ∀ a ∈ P, f a.1 = g a.1) : pay P f = pay P g := by
-  exact congrArg List.sum (List.map_congr_left fun a ha => congrArg ((a.2:ℚ) * ·) (h a ha))
-theorem schedule_eq (rear : Bool) (i j : ℕ) (g : Price2)
-    {k l : ℕ} (hk : k ≤ 6) {p : Point} (h : p.1 ≤ 6 ∧ p.2 ≤ 6) :
-    schedule rear i j g (index (offset (shift k l) p)) =
-      orderFee rear i j k l g p.1 p.2 := by
-  unfold schedule index offset shift
-  dsimp only
-  congr 1 <;> omega
+proof_archive 1849 "rVXLbtw2FN3PV5xNAWkqTGxnEDeTTIBkEXdRFN4bhkBLlMSaElWKk1hxDXRRBOm2QDbZZFOg7Rd030+ZL+m9pB7puAWKohhgRJH3ce65h1e5LNBVqnCIrqGxwf6H9zE9zo1qHDZbROvHy+j689OljpOjeJGTvTaZcDJHZKWwZPvCGB0j6kAOeKkanNBbP6y/oDXH/Up1Dmc72TnauJq8NtsFoAq8Elrl6AmCq2QDZ0XTaZ/lmCIHgGfWdN2qZWQdGR7F97b6OKZwQCQbZ5Xs4BEyMI58FUPqTuLi0pfRZZXMd1oe1qHwzchDVDIVVmWSS3oz0cOgjc2lfSllyMFOZPAA68f4DKdxeHm4fhij5PW8d+rXHkGhXHdmqe7o3FOue46N/bvv0dL/O5wnUE0ub9CujvEUJ+uj4wXxY6ysUZFzyujvsXszU7/BAUM32P/4M/RKy6Z0FWe76rkDTb7LnDINmbxWrqKt79Aoje0zyBuROWiZ2kL7/cw0HSqyVBWde8I7Vbcwje5x8WnCxAmt+4TRDRlTdr6EcFgGx1Yrh6dPnsHUshRTdYPGUmcoxP+jNJ9viDdK+FAfTM6j9bKWTtr7LNnXuBg8LxcDdnr+8bs/8aFTr9XENDKtd/rS5wwEDpIcKkrn32K0+Fq41RtpDXc1vcdE6YXyH4kIt2ImI6Ki5vp81SyWWZD/RNAsGGcNqbRqD3jh1vrN0NnxjTgyV04Quv3HX7OkyhJS0/7jbxzQy6OWdVqLdlUPMYFKvJL4kg1G6hjeASJkqLLZ/DmbjzeDRsR88uKvJ/2hbP09S0xRdNIlvomheUGWYNHTUMqVvyVTc1rRs6JLi9vxCt/htkA5jdD9259oaHy4Cx1g2vl6i/F6FxB0tbfkQE9uAUXEOW1vh1U5UR5E4rM9t2VgrdvViAJ/og1IqD4alsWuoSSV4As8uUSRWJ1sCE2MJXXEy4CNaGqOBY1DMZXf/su56Au7nT4edxT0mpbXo6pu25GLu1A/zzJ/Rhz8Qm8nk/5CT8axPM1VAh6mYBTaM34QKGeMNo6x9Y5/N5IZVukzcp6RyV1TGJ3PmUL0IbiPTUb5JI7Qferx8SeD6k8="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -475,51 +143,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 380000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-theorem located_eq (rear : Bool) (s t : Fin 2) (i j : ℕ) (g : Price2)
-    (y : Fin 8) (l : List Guest) (hl : l.length ≤ 6) :
-    boardPrice rear s t i j y g l =
-      value (located rear s t y l) (fun p => schedule rear i j g (index p)) / (meter l.length : ℚ) := by
-  let f := orderFee rear i j (Gross.points l 0) (Gross.points l y) g
-  let F := fun p : Point => f p.1 p.2
-  rw [boardPrice]
-  by_cases H : settled y l
-  · rw [if_pos H]
-    refine (entries_eq rear s t y l f).trans ?_
-    by_cases C : possible false 0 l ∧ possible true y l
-    · have E (b) : pay (located rear s t y l b) (fun p => schedule rear i j g (index p)) =
-          pay (entries rear s t y l b) F := by
-        rw [located,if_pos (show valid y l from ⟨H,C⟩),pay_shift,Nat.cast_one,one_mul]
-        exact pay_congr fun a ha => schedule_eq _ _ _ _ ((hits_le l 0).trans hl)
-          ((entries_fits _ _ _ _ _ _).mono hl _ ha)
-      rw [value,value,E,E]
-    have N : ¬valid y l := fun e => C e.2
-    rw [impossible_eq _ _ _ _ _ C]
-    simp [value,located,N,pay]
-  have N : ¬valid y l := fun e => H e.1
-  simp [H,value,located,N,pay]
-def rollup : List Kind → (List Guest → Poly) → Poly
-  | [],f => f []
-  | c::cs,f => gather (univ : Finset (Fin 8)) fun x =>
-    rollup cs (fun l => f ((c.1,c.2,x)::l))
-theorem roll_total (cs : List Kind) (f : List Guest → Poly) {m : ℕ}
-    (h : ∀ l, l.length = cs.length → total (f l) ≤ m) :
-    total (rollup cs f) ≤ 8^cs.length * m := by
-  induction cs generalizing f with
-  | nil => simpa [rollup] using h [] rfl
-  | cons c cs ih =>
-    rw [rollup,gather_total]
-    refine (sum_le_sum (fun x _ => ih _ (fun l hl => h _ (by simp [hl])))).trans_eq ?_
-    simp [pow_succ]
-    ring
-theorem roll_grid (cs : List Kind) (f : List Guest → Poly)
-    (h : ∀ l, l.length = cs.length → fitsGrid (f l)) : fitsGrid (rollup cs f) := by
-  induction cs generalizing f with
-  | nil => exact h [] rfl
-  | cons c cs ih =>
-    intro p hp
-    rw [rollup] at hp
-    obtain ⟨x,_,hx⟩ := List.mem_flatMap.mp hp
-    exact ih _ (fun l hl => h _ (by simp [hl])) _ hx
+proof_archive 2089 "nVVNi9xGEL3vr6ijFITi3UMwA+tAlv2AJIvvy0T0aFpSm5Za6W7tzOQDcgjBvgZy8cWXQBLIPXf/lPkledUtjWZtgzfRMLPq6upXVa+q3/pGGitb0qYUXq4L+S0lVgpLC/rCGJ1S4shjcaU6OsNK0Qus9j//hvcab8+tKuVZekJ4kt3o+BSbGu9fKefpepDOw9CwRedadrVvaP/qd/ospUU4uDLCrgMShdgckgPtqCZN58GH6F7oQQI4Zjp77ojTrIaOejp/Rq5s5HrQIxTD1Ei7W8st9WlKn1LSSi/tnAqX8xqpnNNqh1Baeqp4Zexa2it5BJRcW+Nc3hvVeYfMnqTvmXYp1SPIFYPEtMATO3B6FfX5Kb5n8LIbuptrX8Ky2hWlcNLRDc446b1GpSgQW2//Cf6qKnqD/WVgxcpKdSBFdt4q6bh9x7xQlebeis7R50VkesK/AD5wnFqBqUpoJ+kJ/Pcv/5jN3oLvGDyEb8S9pEtKVikfFrsP94JW/6EbU2/5CYhjIe8hXh36Ex+mYoyejZQkrjEbnhK1jrVb09L+zZ832cX+zV9pBvzCNary2a3wOWjwhelkhm/RDnp5gJZbUXrOpihNV9vQQoHij8thoovxkySN8q5AjTwRI9+NTo9KSw4NquB6OIlPmremM3DHohHTGa4ujHsWfy+zy5hfaMEt6H/791zoOGaSE7wgGUYrYqh2auZxwgVdRDSH/SnQROYt88TbHw11g1CnJxPKTfZBnLWsyBqth37Sgy/Rfdr/8islszyE9XOjcXumNwD/QHfLrIqX5m4ZDOViUbpoq4VvcI2ToVP3UXdwXyiJ+pOGNLfwi1zEDEoXJ1NHzCQp89OszM+ybbpY6DQ98aMasn/hjReaEhw6ypxn+4GyHaX+fRul8ceohkFZXv5EOpu15hw5HCQQB8cYFUsYS2I7SeK4MSdeRYen38wAn1B7uBVIbSi9Mh371rKTFj37TnU16two3wT2OhUq54YJuovYSxocuzWgmGylI80GI1wylGoOHG6mI1mkPhL0UIfc0OIiFPgTmd5i2BARKMVEfRNyCIbVbhyeRi9TPPHu8KiOchV3e7MBYlmOoZDtw0bVFtP5+D49vjt8Wa8DODeIVW+2POjM/+lClJmP0o5/G9ZAS5v+nS4sSfjJalZeYO4hdtusyJot9I5z4urzVrZFpYX/WvR5e8CJ0R/VF1am7cm/"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -532,40 +156,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 450000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def combinedGrid (rear : Bool) (s t : Fin 2) (y : Fin 8) (cs : List Kind)
-    (b : Bool) :=
-  rollup cs (fun l => located rear s t y l b)
-theorem combinedGrid_total (rear : Bool) (s t : Fin 2) (y : Fin 8) (cs : List Kind)
-    (b : Bool) (h : cs.length ≤ 6) : total (combinedGrid rear s t y cs b) < base := by
-  refine lt_of_le_of_lt (roll_total _ _ (m := 64*meter cs.length)
-    (fun l hl => by rw [← hl]; exact located_total _ _ _ _ _ _)) ?_
-  rw [← mul_assoc,mul_comm _ 64]
-  exact meter_limit h
-theorem combinedGrid_grid (rear : Bool) (s t : Fin 2) (y : Fin 8) (cs : List Kind)
-    (b : Bool) (h : cs.length ≤ 6) : fitsGrid (combinedGrid rear s t y cs b) :=
-  roll_grid _ _ (fun _ hl => located_grid _ _ _ _ _ _ (hl.trans_le h))
-theorem roll_value (cs : List Kind) (f : List Guest → Bool → Poly)
-    (g : Point → ℚ) (u : List Guest → ℚ) (d : ℚ)
-    (h : ∀ l, l.length = cs.length → u l = value (f l) g / d) :
-    paint cs u = value (fun b => rollup cs (fun l => f l b)) g / (8^cs.length * d) := by
-  induction cs generalizing f u with
-  | nil => simpa [paint,rollup] using h [] rfl
-  | cons c cs ih =>
-    let F (x : Fin 8) (l : List Guest) := f ((c.1,c.2,x)::l)
-    have E (x : Fin 8) := ih (F x) (fun l => u ((c.1,c.2,x)::l))
-      (fun l hl => h _ (by simp [hl]))
-    simp only [paint,E,umean,rollup,value,gather_pay,Fintype.card_fin,Nat.cast_ofNat,
-      List.length_cons,F,← sum_div,← sum_sub_distrib,pow_succ]
-    ring
-theorem table_quote (rear : Bool) (s t : Fin 2) (i j : ℕ) (y : Fin 8) (cs : List Kind)
-    (g : Price2) (h : cs.length ≤ 6) :
-    tableValue rear s t i j cs y g =
-    value (combinedGrid rear s t y cs) (fun p => schedule rear i j g (index p)) /
-      (8^cs.length * meter cs.length * orderWeight rear cs i j) := by
-  rw [tableValue,div_mul_eq_div_div]
-  refine congrArg (· / orderWeight rear cs i j)
-    (roll_value cs (located rear s t y) _ _ _ fun l hl => ?_)
-  rw [located_eq rear s t i j g y l (hl.trans_le h),hl]
+proof_archive 1981 "rVWxbtswEN3zFTdKgeCgQRAEbp2gBeIMLYpM7WC4AkVREgNKVCgysYoOHYqg3YoCXTr3H7r3U/wlPVKULcdx0CEWbJDS3eO7p3fnlGVAZZnwiqUXiqcQKEYUjOGVlCKEoAGNmymv4BB3rV+f4Jo2uHnDGw2veZWGe4CfIFlljid4R0khTA0YGmSmAgGTUxCSEs1ScOdY+BbvJ+GeLphUrNxgE2upiXgyTkGBS9qMBKtyXcDy2284RqbgT9nQYUAPUZMQXkBCGoZ1QdLa0liGsSB0LLNYMPerkSlW7FnHeAWlTTg+2i+ZZmp9tqfWiVI4XZIW1C3Mlnff8cb8ObAFobpXawDprzCEs9jy8DmlETFpGkkju8JSSow6PppjSIfkGMSCl1xD8bDa+VMaYJfYGddN57TH9V4ZqKPl1LR6xV6vXpnV0/4KCjHSilQNvhYowrWzHNgNEYZtkUfofn9hGP4u7364OtziUorW15dj2KXkVRex/PILU812avcgxQd21aVaPZZfP4OIQPSqTIYKYZ6xPQKeYwYoYw4HgPzGDqMm9mTkbgZRqEliBXmo2TLXWx1KcPJhfdi+A/VeRgUM1VxWNjlnFVNE8I+8yjHfwC3XBQZ9goo7zIaXNYGZ4xJ1h87BNDa8gNkcVCZcOJVVA9RCciz01BUgmIYpBIuBjcSGeo5UBkFAR88iOjqMFuF4LDoFC3LD4HwjG4MRPJjCIhxUbbbyO4B7HVdYs2Db2YJghk3nw9xeVqLtizyPTMlI5YuNnPBRTtBXKq5JGyEZ3dZsRIlKYxwL0VuicdPY2YDLyB9uq/T6x1acaBrZzm1MGaf8ZrVuTIL7RiueRLW8xT2lcwehUOOVmzVJcOxcG6nZ4z3L4cr58Of/9K/zt+KUHe7sYBfoTn/nHLjqXHsQgrbotokL6nttZ5/7l1Y7W9GCpUZ4PIuVI/cqZQuo0cEH/RvcdPG9uYp3pEqZes94XugOyhoQrtZutxNzTT9C6WM7Mtm1fQv2O1+Pd3xNuXqpkMnfP9hCu7A77QbzxTbh9h9d6CfU0IRnceg59QONXW9Kmrt/yHtTLUK77v0D"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -578,49 +169,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 460000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def key (h : Guest) := h.1.val + 4*h.2.1.val + 16*h.2.2.val
-def position (h : Guest) (l : List Guest) :=
-  List.rec (motive := fun _ => List Guest) [h] (fun g m r =>
-    Bool.rec (motive := fun _ => List Guest) (g::r) (h::g::m) (Nat.ble (key h) (key g))) l
-def seating (h : Guest) (l : List Guest) :=
-  List.rec (motive := fun _ => (List Guest → ℕ) → ℕ) (fun f => f [h]) (fun g m r f =>
-    Bool.rec (motive := fun _ => ℕ) (r (fun k => f (g::k))) (f (h::g::m)) (Nat.ble (key h) (key g))) l
-theorem position_perm (h : Guest) (l : List Guest) : (position h l).Perm (h::l) := by
-  induction l with
-  | nil => exact List.Perm.refl _
-  | cons g l ih =>
-    change (Bool.rec (motive := fun _ => List Guest) (g::position h l) (h::g::l) _).Perm _
-    cases Nat.ble (key h) (key g)
-    · exact (List.Perm.cons _ ih).trans (List.Perm.swap _ _ _)
-    exact List.Perm.refl _
-theorem seating_eq (h : Guest) (l : List Guest) (f : List Guest → ℕ) :
-    seating h l f = f (position h l) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons g l ih =>
-    simp only [seating,position] at *
-    cases Nat.ble (key h) (key g)
-    · exact ih _
-    rfl
-def octet (f : Fin 8 → ℕ) :=
-  (f 0 + f 1) + (f 2 + f 3) + ((f 4 + f 5) + (f 6 + f 7))
-theorem octet_eq (f : Fin 8 → ℕ) : octet f = ∑ x, f x := by
-  have E : (univ : Finset (Fin 8)) = ({0,1,2,3,4,5,6,7} : Finset (Fin 8)) := by decide
-  rw [E,octet]
-  simp
-  ring
-def run (cs : List Kind) (f : List Guest → ℕ) :=
-  List.rec (motive := fun _ => List Guest → ℕ) f (fun c _ r l =>
-    octet fun x => seating (c.1,c.2,x) l r) cs
-theorem run_perm (cs : List Kind) (f : List Guest → ℕ)
-    (h : ∀ {l k}, List.Perm l k → f l = f k)
-    {l k} (e : List.Perm l k) : run cs f l = run cs f k := by
-  induction cs generalizing l k with
-  | nil => exact h e
-  | cons c cs ih =>
-    simp only [run,octet_eq,seating_eq] at *
-    exact sum_congr rfl fun x _ =>
-      ih ((position_perm _ _).trans ((e.cons _).trans (position_perm _ _).symm))
+proof_archive 2009 "pVXLbtQwFN3PV9ylU6yoM32hSGWBVFiAEPuqilKPk1hxksHOtDOUSiwQ6hYkvoU9nzJfwr12HjMifQlVanzt+zrnPmYuUyjkGlgOEbxdStsEEJ1CHk7Dq0TDCzjcy8NZL02PnTgjcTJH20VtVaPqascB03h+r2wzeJyAuwiNFMDKulFXkuKkywpiOH21o32eXwCjlwxKMPiKxgCv61o/yZxlUWTwk0cRnko8fUia8FJLYIQ0D/w3C4IAPAgrk0ZV2f9iYIM6bL7/hM23X8FwcIhS0ksJYbANMX0SSO/GeMPCeyKwBSFh6YD4EchNLmsjy7528UKa8hHwwPpK56CD8KM3iSLt+uVyjemrar4UTkXDtWpyvPoCldKUqVwlovH0kSliTDXETkPUlUUeNKi8o0HkSZVh8s+q+U6CHRl4ittsY+86sdLCPfQ4jT+/22zZkK7LMcYMg7AxCZ633ux1ssA3/PP290DtWG+bLZafHqYcC7p9MTRS5KJ0PYtgqX2oFXYJGKtKJitpEq0+k2X6T5FMqu+riFXlAupKr+G8jcy7cBeQNLD3XHLRtS8IBaUhrEUjG4/6jarg5RZgmjx82McFlMI0wA9KMycdOAnFQycetY/HTjoJgp52596RPhahjU5Ebu5+wIrjcdVTmCfYemc0BMtKXXlzS8k6NzhTp8Bu9vmUz/gBP+RH/Jif3I6oOX8wl0LNJbo113B+xl3ki4mnmG6RW0eIwUZnwnZd8A4L+VBXPGPFDlapXyYCNQzortgtGfiwIsN+PYpwykU44yvcIoArVtieXky2XSNPzdhFchOwufsKNxqKWz5MDQYonGpKaeH/whs4PWCy9dnrUg2JMIzuLXqhGJkEfNgZBQo2vrFykMNICDIcnQmMxrsO48OEb42Gd2eXZYyuMkNt3zIcd/6AfDO2u5ZprXQ7h8l2EfU3I7p2XeIvwOQv"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -633,41 +182,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 380000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-theorem packed_run (cs : List Kind) (f : List Guest → Poly) (q : List Guest → ℕ)
-    (e : ∀ l, packed base (f l) = q l) (h : ∀ {l k}, List.Perm l k → q l = q k)
-    (k : List Guest) :
-    packed base (rollup cs (fun l => f (k.reverse ++ l))) = run cs q k := by
-  induction cs generalizing k with
-  | nil =>
-    rw [rollup,List.append_nil,e]
-    exact h (List.reverse_perm k)
-  | cons c cs ih =>
-    rw [rollup,gather_pack]
-    change _ = octet (fun x => seating (c.1,c.2,x) k (run cs q))
-    rw [octet_eq]
-    refine sum_congr rfl fun x _ => ?_
-    rw [seating_eq,run_perm _ _ h (position_perm _ _),← ih]
-    simp
-theorem valid_perm {l k : List Guest} (h : l.Perm k) (y : Fin 8) :
-    valid y l ↔ valid y k := by
-  simp only [valid,settled_perm h,possible,missing_perm h,tested,h.mem_iff]
-theorem entries_perm {l k : List Guest} (h : l.Perm k) (rear : Bool)
-    (s t : Fin 2) (y : Fin 8) (b : Bool) :
-    packed base (entries rear s t y l b) = packed base (entries rear s t y k b) := by
-  rw [code_eq,code_eq,missing_perm h,missing_perm h]
-  exact code_perm _ _ _ (h.map _) _ _ _
-theorem located_perm {l k : List Guest} (h : l.Perm k) (rear : Bool)
-    (s t : Fin 2) (y : Fin 8) (b : Bool) :
-    packed base (located rear s t y l b) = packed base (located rear s t y k b) := by
-  simp only [located,valid_perm h,Gross.points,tally_perm h]
-  split
-  · rw [packed_shift,packed_shift,entries_perm h]
-  rfl
-theorem combined_run (cs : List Kind) (q : List Guest → ℕ)
-    (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool)
-    (e : ∀ l, packed base (located rear s t y l b) = q l) :
-    packed base (combinedGrid rear s t y cs b) = run cs q [] := by
-  exact packed_run cs _ q e (fun {l k} h => by rw [← e,← e,located_perm h]) []
+proof_archive 1750 "vVXNbtQwEL73KeaYqFYkekKVChIH9gCH3quVlZ/JxlrHTm1v24VW4oAqjgjBs3DnUfZJGP8kbGD7c2JXSmL7m2/mm5lMXIfaYA9DWa+x4WajIKstnMJ7YR28E6rJIWvH9WKDdN3df4NzLbd0cvnvye7zj/wI6JchHe6+fALJEj1UpUVPJ3M4g0t/y7oE+ihhfccCWXGOpgdaBz6CBfA6sa5nLnM4DdszB0ZLuRmAdGQtCSL7V9CSZWHwCg0hjo/Jd+6D8IIJR/RwegbVlshI86Z2QoeDFSo0pRQfhFoR5lq4jiC3oIRnDa7NNVxEjyxEXw4DqoYTguEyIPCmrB10kIXzFAQfvMqg6hZqrSzU3qHoDvCuSteh4V5kZKy7Uq0QOCnQtUMXhd54oRZL54PN6uIFq4sTdpNT4NkoNM8n8mDJ8TJSGmyFQrCbnlM0KwOmlRBZued9zSfD5IJMGdFGIZz+pHDQVvjcTZs5291/JVXRiRX9cORSz11RXpsI9NWf1fUudoaMvbCmRtnS8q1Q8HIseTCHLZV3d/99Wv2po/cFWsktXIRDZtE5icljxyhUKyqJrBf0QHLSviP32LCu6LHnom2XU8ConBFonx2ywdLQzhutZWpeCy7JOJlLyqoReKihk2MIhJ7Dq658/z4FW3vYmBFfu1o36As33v8SP1/6osXmDfCp0JykFn05UHnjekqR1HXpsPn/KUqOn0rRAdgsRXtNk6Bsr007tjDUNcWghXKWuVLK7V6q7CCFo/uvnyHVaabaTrSOzRazRgqm9LJNOax1X9Gr+NA0fnTm7ufzWbl8fFQ/nNUwvQ/UYQx+YcTMjGRUs4F7sZySHlts7xNEAE4QjGMtfBrAz0WCh8z6kYIsXmcd1y1zIj76DQ=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -680,49 +195,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 410000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def occupancy {A : Type} (l : List A) (addr : A → ℕ) (f : A → Bool) :=
-  List.rec (motive := fun _ => ℕ) 0 (fun h _ z =>
-    Bool.rec (motive := fun _ => ℕ) z (Nat.lor z (Nat.shiftLeft 1 (addr h))) (f h)) l
-theorem occupancy_eq {A : Type} (l : List A) (addr : A → ℕ) (f : A → Bool) (x : ℕ) :
-    Nat.testBit (occupancy l addr f) x = true ↔ ∃ h ∈ l, f h = true ∧ addr h = x := by
-  induction l with
-  | nil => simp [occupancy]
-  | cons h l ih =>
-    change Nat.testBit (Bool.rec (motive := fun _ => ℕ) (occupancy l addr f)
-      (occupancy l addr f ||| (1 <<< addr h)) (f h)) x = true ↔ _
-    cases H : f h
-    · simp [H,ih]
-    simp [H,Nat.testBit_or,Nat.one_shiftLeft,Nat.testBit_two_pow,ih]
-    exact or_comm
-def overlap (v w : ℕ) := !(Nat.beq (Nat.land v w) 0)
-def covers (v w : ℕ) := Nat.beq (Nat.land v w) w
-theorem overlap_eq (v w : ℕ) :
-    overlap v w = true ↔ ∃ k, Nat.testBit v k = true ∧ Nat.testBit w k = true := by
-  have E : overlap v w = true ↔ (v &&& w) ≠ 0 := by
-    simp [overlap,← Bool.not_eq_true,Nat.beq_eq]
-  rw [E]
-  constructor
-  · intro h
-    by_contra n
-    apply h
-    apply Nat.eq_of_testBit_eq
-    intro k
-    simp only [Nat.testBit_and,Nat.zero_testBit]
-    exact Bool.eq_false_iff.mpr fun g => n ⟨k,Bool.and_eq_true_iff.mp g⟩
-  rintro ⟨k,h,g⟩ n
-  have E := congrArg (fun x => Nat.testBit x k) n
-  simp [Nat.testBit_and,h,g] at E
-theorem covers_eq (v w : ℕ) :
-    covers v w = true ↔ ∀ k, Nat.testBit w k = true → Nat.testBit v k = true := by
-  rw [covers,Nat.beq_eq]
-  constructor
-  · intro h k g
-    have E := congrArg (fun x => Nat.testBit x k) h
-    simpa [Nat.testBit_and,g] using E
-  intro h
-  apply Nat.eq_of_testBit_eq
-  intro k
-  cases E : Nat.testBit w k <;> simp [Nat.testBit_and,E,h k]
+proof_archive 1795 "pVTBattAEL37K6YXI4EwzTW1Aw4Ycgg99RaM2MgrabG0q6zWlp26UGgJ7q2U9pzc2n5B7/0UfUlnd7Wy7MQppSdrZ3ae3rz3rBmNQUTRoiA8WsPbMZzCm3VB34GX4eMlKxWMffDIbCbxPIb67gvUH79hKW7P50JkPpyOemAGBpJG4OVCsSXFKsQLDiGMzuzcS5zEQoqlWyziDBiA56duwXtN1CAT0j2WKYvVJY0VnDT0Ut83tPAXsp5KqZA03y0X0pv/2s9bYcG0Tg1pTULRUp0zBd5OwgwMVuzDCkag5IIixleotx9w53q7hSwA5Nj2tt/tgK6s9OLXa4RnfLaIFBMc8SqmUixtgLNMC1KyvICr9o1T04sELxEjA5Y6VaOU8ITu8/y70k+tYuDgqRZsNhvwTmA4HIIzwXmwt39oKZGSlnCBQuIVU/n9q9nnImDp1JTcuUM8FNIcBadha/zeBVWJsBBVC0JXJFIgZBiJPO/NdMqXVGakAG8JVevkCF6YNF1jOGzCCJ8B3sCg+mYs0nPl4dSRmWoXO/s2Hbq9UUPOUdGNg4zMgz3DljDvJqXbqnYtl5qUoKMTfNeRFyCTfr+vidafHvCf6Oac5s1YUN99tv9JLhRuEGqAoFkZz1phWcHVRD/o4GE/UkL2jJ2MKykad6/XqD+eCXBzJkWRrZuefdaoCCri0DlJb0zbwsx37ATH61ddz1F2w+qWSuHGu+6bFRA8JllJQxbHg7yQJu6JjjuH+v7HPDC3EMot2lyEpL7/qRe1RMzVNNBFs4uTeqQFSORYJva7ttLIXZtWMPfNhJX4kD9CToEomLTJsYF7OjhNGB/l5v1hbjrh0F+wI5Fy/mszLfSBy8fMRYjEEPo3GdLWTfJYCdRhUTKeoBTQCdGzMdmFxH5ZdPYPZRi+Ojui/STARaa9Pw=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -735,44 +208,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 450000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def area (x : Fin 8) (j : ℕ) (sibling : Bool) :=
-  occupancy (List.range 8) id fun k =>
-    decide (agr 3 j x.val k) && (!sibling || !decide (agr 3 (j+1) x.val k))
-def present (l : List Guest) :=
-  occupancy l (fun h => (address h).val) fun _ => true
-def chosen (s : Bool) (l : List Guest) :=
-  occupancy l (fun h => (address h).val) fun h => Nat.beq (seat s h).val 0
-theorem area_eq (x : Fin 8) (j : ℕ) (s : Bool) (k : ℕ) :
-    Nat.testBit (area x j s) k = true ↔
-      k < 8 ∧ agr 3 j x.val k ∧ (s = true → ¬agr 3 (j+1) x.val k) := by
-  rw [area,occupancy_eq]
-  cases s <;> simp
-theorem present_eq (l : List Guest) (k : ℕ) :
-    Nat.testBit (present l) k = true ↔ ∃ h ∈ l, (address h).val = k := by
-  simp only [present,occupancy_eq,true_and]
-theorem chosen_eq (s : Bool) (l : List Guest) (k : ℕ) :
-    Nat.testBit (chosen s l) k = true ↔ ∃ h ∈ l, seat s h = 0 ∧ (address h).val = k := by
-  have E (u : Fin 4) : u.val = 0 ↔ u = 0 := ⟨fun h => Fin.ext h,fun h => by rw [h]; rfl⟩
-  simp only [chosen,occupancy_eq,Nat.beq_eq,E]
-theorem intersects (s : Bool) (x : Fin 8) (j : ℕ) (l : List Guest) (b : Bool) :
-    overlap (chosen s l) (area x j b) = true ↔
-    ∃ h ∈ l, seat s h = 0 ∧ agr 3 j x.val (address h).val ∧
-      (b = true → ¬agr 3 (j+1) x.val (address h).val) := by
-  simp only [overlap_eq,chosen_eq,area_eq]
-  constructor
-  · rintro ⟨_,⟨h,hh,hs,rfl⟩,_,H⟩
-    exact ⟨h,hh,hs,H⟩
-  rintro ⟨h,hh,hs,H⟩
-  exact ⟨_,⟨h,hh,hs,rfl⟩,(address h).isLt,H⟩
-def readyAt (v w : ℕ) (x : Fin 8) (j : ℕ) :=
-  overlap w (area x j true) || covers v (area x j true)
-theorem readyAt_eq (s : Bool) (x : Fin 8) (l : List Guest) (j : ℕ) :
-    readyAt (present l) (chosen s l) x j = true ↔ complete s x l j := by
-  simp only [readyAt,Bool.or_eq_true,intersects,covers_eq,present_eq,area_eq,
-    true_implies,complete,and_imp]
-theorem tested_eq (s : Bool) (x : Fin 8) (l : List Guest) (j : ℕ) :
-    overlap (chosen s l) (area x j false) = true ↔ tested s x l j := by
-  simp [intersects,tested]
+proof_archive 2066 "pVRNa9tAEL37V7xcgkQXk9IeQr6ggbQ9hP6BYMxaWkeyFcndXTs25NZSci7tOce00Hvv+Sn+JZ1drVcfVp1DwJjVzuzMmzdvJhZjcCk4giWO8D7NcRgimNB5/fUnnVQ6ytL8mr7PiyILcXTaA4ooms94Hq0QXKZK9yXPr4V5mMYYz3NMcXpGbkAsojQWCPi1xBtMsOwveIZpiP19BHub2Hd32Gt6BpNXr0PvHfZiQjmTQolcI8gIjEmLD3Oh9BakDIHBkBAGChfH9EwhCU2s0KIbGouWc2HDRklBYalQX+KLE1jLJ677I/GZAguusXHAQU8nopDixrI+NA7/Ib7CM91cHllSTWRNwM5TIsP2bknUqtDQbuvC+tsP6wm6OsEh1vePaLXA3lES/+I7nv50kU/VY7SicPIWVyYb80wQ+gEZIq6EogpPjs+g0puZr9B1zBbZ5nRnUZtWZ82aCPMXInd9f4+Mtaknv6nHamCgyLMVrlysBmpmIg55Hg881lIGFuoOJexE7ZSkdsPeyIEcDsom7Kgj4QuBCwRzJ5G3lBhz53Zgg8/tiR6sH3558ZFvXyw1EuavRivbwWRwDDnO1g+/mzSV4JssOQmb40XFVJprIZWItGpQ1a3iLQJH1SaxDBYLITM+a7JXqXoUtjW9m8ymytvUkoebC8LxjPK3JrtDWw68Icjrh7m5tpNR5IqSRLqQ9PX0F5LIk4Vp1ZDRX8IS+ilWNoQN2ceyL4BY8kij5uIsVYCWwT/oClyvJVWXunxkth9hjVfvSLwL3PqmdbayXIKuW7e1FhkWQ7PDI2NVWLRtXjkuWXvI6um29DJpDpzHW1sRDemYrLXRi4qbWSa0IOOSFvekq4suJjNw+oUkeEPznlVCZ2VpprvVTts0mllgdqNQzCwVxr3MymjFmMtqeMyyEPFLGHhmYMY8U6I+NC5lNwFXtRpLv0HvHw=="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -785,43 +221,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 400000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def allowedAt (v w : ℕ) (x : Fin 8) (j : ℕ) :=
-  readyAt v w x j || overlap w (area x j false)
-def checkAt (v w : ℕ) (x : Fin 8) :=
-  (overlap w (area x 0 false) || Nat.testBit v x.val) &&
-    allowedAt v w x 0 && allowedAt v w x 1 && allowedAt v w x 2
-def pendingAt (v w : ℕ) (x : Fin 8) :=
-  spin (!readyAt v w x 0) (!readyAt v w x 1) (!readyAt v w x 2)
-theorem at_zero (s : Bool) (x : Fin 8) (l : List Guest) :
-    tested s x l 0 ↔ ∃ h ∈ l, seat s h = 0 := by
-  have E (a b : Fin 8) : agr 3 0 a.val b.val := by
-    change a.val / 8 = b.val / 8
-    rw [Nat.div_eq_of_lt a.isLt,Nat.div_eq_of_lt b.isLt]
-  simp only [tested,E,and_true]
-theorem checkAt_eq (s : Bool) (x : Fin 8) (l : List Guest) :
-    checkAt (present l) (chosen s l) x = true ↔ visible s x l ∧ possible s x l := by
-  have P (j : ℕ) : allowedAt (present l) (chosen s l) x j = true ↔
-      (¬complete s x l j → tested s x l j) := by
-    rw [allowedAt,Bool.or_eq_true,readyAt_eq,tested_eq]
-    tauto
-  have E (u : Fin 8) : u.val = x.val ↔ u = x := ⟨Fin.ext,fun h => h ▸ rfl⟩
-  simp only [checkAt,Bool.and_eq_true,Bool.or_eq_true,tested_eq,at_zero,present_eq,E,
-    P,visible,and_assoc,possible,missing,mem_filter,mem_range,and_imp]
-  refine and_congr_right fun _ => ?_
-  constructor
-  · intro H j hj
-    interval_cases j
-    exacts [fun h => (at_zero _ _ _).mpr (H.1 h),H.2.1,H.2.2]
-  exact fun H => ⟨fun h => (at_zero _ _ _).mp (H 0 (by decide) h),H 1 (by decide),H 2 (by decide)⟩
-theorem pendingAt_eq (s : Bool) (x : Fin 8) (l : List Guest) :
-    pendingAt (present l) (chosen s l) x = asMask (missing s x l) := by
-  have E (j) (h : j < 3) : (!readyAt (present l) (chosen s l) x j) =
-      decide (j ∈ missing s x l) := by
-    apply Bool.eq_iff_iff.mpr
-    rw [decide_eq_true_eq,missing,mem_filter,mem_range]
-    simp [← Bool.not_eq_true,h,readyAt_eq]
-  rw [pendingAt,asMask,mask,E _ (by decide : 0 < 3),E _ (by decide : 1 < 3),
-    E _ (by decide : 2 < 3)]
+proof_archive 1966 "lVTNbtNAEL7nKYZLZUsrk6SXqiIgKgVyKKj3KLI29jp2anvN7iZNUG+gqkeEgGuPgMQdzn2UPAkz6586DQ2qoli7M7Pz8803E4oIeJrKCxG+NOAs4QKOYfPxqwvOCk+vkhyO8DyvpceDDoASPFyjOVmvYA6XlyCXQqW8QIHDUW3FEU+1cDshhghiEZzvCWDdOrtOupUTCvGWG88IbU4Sirzyljx14eAAH0KrhDKnLip2hL1/Cfs2v0LkYZLP/pehLvDiPNmuv+vuiHq7or7bMbGQSmTAjf9eKAmORvcnUqb3wE7xfJpoA68XWC6GtiVS6SIEjb5SrG9z9QU21x8gxu81pAy04Aa1MQxQezyA6RqfxXwpYIhwwrRVCvCZgkM04wQiTO23fgLYLJ7PRKV8CkfocVqfrYG6gDF1I0yWvnjny8hPDZon+tSwHfnUyieEXpIVIPN0DeOyGDZkPA99oxZi0qBTUQUdPBKghmOFElrkBuhZEEs8Iy54WWEhFMtit0x0Mk1Fhefm+jsUUrdFWxCetUegPTAPx5q3otn8kOC3vwKZFakwdZA5aj9vt3butlpBSDfRGEHhSUXYkmdWMQzvrHSBp0lJFr4wstX/Rbv7C9vMQTlCFowF3Sjs5uYHmnliZVi0yIlMz4lh3/6AitLNzc/tLlaIl3lRJ+vE7ifaZMcq7rMKNxINmU35jFUtsZzgWsuA1S1hWYKHfMYykflRkhqh7FERUa09JjWxmylKcqQuSgKZz5SvkllsgGrxqZYXPhqhRmNagZEKb7e/IckNjuMIuxHPbS4oEArB8QOuhYZSKFY8MBrGDTBOPcg+/VwvKxQ4I68HsctGXt/r2W+f8rJvbRojeokw7/GCTnA2nekaQhEkIW4/cojrqyXCe799p97UE9Qss8fPUGsP7psirt9wfQ5O1ZaSue7O1kEqOzHGmcMzOCTm3S3FfYPjwqAamLI4mj1acg9Ew+1fFEhHSzpkXBJF9Kd2NDNUOqr5SKzbx6hyhizRx5urT6XnXJqGz3Fr9CztMEQDHSvRYRl9htjUuzYhBF2Lxa68V8pt5B1l3yonnb8="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -834,52 +234,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 440000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
-def prefixAt (u x y : ℕ) :=
-  cond (Nat.beq u 0)
-    (cond (Nat.beq (Nat.shiftRight x 1) (Nat.shiftRight y 1)) 7
-      (cond (Nat.beq (Nat.shiftRight x 2) (Nat.shiftRight y 2)) 3 1)) 0
-def tagAt (rear : Bool) (u x y : ℕ) :=
-  cond (cond rear (Nat.beq u 0) (Nat.beq x y)) 1 0
-def plain (rear : Bool) (y : Fin 8) (h : Guest) : Letter :=
-  let u := h.1.val
-  let v := h.2.1.val
-  let w := h.2.2.val
-  ⟨prefixAt u 0 w,prefixAt v y.val w,tagAt rear u 0 w,tagAt rear v y.val w⟩
-theorem prefixAt_eq (side : Bool) (x : Fin 8) (h : Guest) :
-    prefixAt (seat side h).val x.val (address h).val =
-      mask (observes side x (range 3) h) := by
-  let test (j : ℕ) := seat side h = 0 ∧ agr 3 j x.val (address h).val
-  have E : mask (observes side x (range 3) h) = mask test :=
-    mask_congr _ _ fun j hj => by simp [observes,test,hj]
-  rw [E]
-  have A : ∀ u : Fin 4, ∀ x y : Fin 8,
-      prefixAt u.val x.val y.val = mask (fun j => u = 0 ∧ agr 3 j x.val y.val) := by
-    decide +kernel
-  exact A _ _ _
-theorem tagAt_eq (rear side : Bool) (x : Fin 8) (h : Guest) :
-    tagAt rear (seat side h).val x.val (address h).val =
-      if guestMark rear side x h then 1 else 0 := by
-  have A : ∀ r : Bool, ∀ u : Fin 4, ∀ x y : Fin 8,
-      tagAt r u.val x.val y.val = if (if r then u = 0 else y = x) then 1 else 0 := by
-    decide +kernel
-  rw [A]
-  by_cases E : guestMark rear side x h <;> simp only [guestMark] at E ⊢ <;> simp [E]
-theorem plain_eq (rear : Bool) (y : Fin 8) (h : Guest) :
-    plain rear y h = letter rear y (range 3) (range 3) h := by
-  rw [letter,← prefixAt_eq,← prefixAt_eq,← tagAt_eq,← tagAt_eq]
-  rfl
-def hitSum (l : List Guest) (x : Fin 8) :=
-  List.rec (motive := fun _ => ℕ) 0 (fun h _ n =>
-    Nat.add n (Bool.rec (motive := fun _ => ℕ) 0 1 (Nat.beq h.2.2.val x.val))) l
-theorem hitSum_eq (l : List Guest) (x : Fin 8) :
-    hitSum l x = Gross.points l x := by
-  induction l with
-  | nil => rfl
-  | cons h l ih =>
-    have E : h.2.2.val = x.val ↔ address h = x := ⟨Fin.ext,fun e => congrArg Fin.val e⟩
-    simp only [hitSum,Gross.points,tally,brecG,cond_eq_ite,Nat.beq_eq,E] at *
-    rw [ih]
-    by_cases H : address h = x <;> simp only [H,if_false,if_true]
+proof_archive 2207 "lVVNb9NAEL3nV8zRBitqUiRQwJWCFNoDcIBjFVlOvI43deywXie2xIEDQhUnDnCuxAX4W/klzMz6KyWhrapWu9PZmTdv3owDEcJaiVAWYw1WDgWUMILd5x82jNwewDxNArDe+ro/Ex8ghxMbjQDWvp0PWSRD/U4uIo1RBvY/xhKNNjzl9/eIMDwUYYgRTjnOSS9A6NpfEG4lfIWwX6ZpbB+vgv+y615B7Q2fYeRBFXsd+zK5HZvivkLzMzxHeD7PRaYxC7wWWgtl0sVCY+SRC1F/0N/4cWXaGNNwz7itjcPKuLv53TQE4cHWaa4bKMkJTaZuhmZ8OobGa3fzp6cjkSqxanrsEdeZDERbUnGkJG5Uq41M+Br4ZWRz/IL/Wn4QKJFltdWt+rvysyuw0lkm1EZk5mGBbPrJQsCpje5U+KysaNCYE6xl2zXo5AMXa9xd/wJ/obD9y8OpMVLkbwRMMMg9srvGiROPDGoyeKgSzOLhT5gnmCtagnuGQDHIag2XdUyHHjrRcoov1RYuJ9M6/5iKuP5ECmBenzh8NZpkop2Ko7bPHUJN8yp0lsGAAPIjJLB7yyVAIOZU7eMroRJBpIjCn2tERSV5jSBYMKwGFs0DJNGR2kNFIUNYUKg3vrqCNm+BLUZcCY6eiDOBddbl7BFaj6FzT3oroAfZRSQW/iqT15DLuUs8FvYROAfYpd6Pqfez0pv7GYqN9HesyhfPz4yO0iQu4bJxmwLyOIHd15+tC0mqGV/aRW237lxHZnZ5gfGDkocoNjuqsrTT0JmLplSqy/g7uy/fuvvj4L2W096FZyOMeZtGUr/PV2DFtCslzlwFtas1HkP6Z1+JOVirVEtsPyKiKfBoCng5nJixiNCUoJFrpRWOokODRdTcFWDQLv1m9xqF2PgFiBveDWom/r/AGUNVIgZCrs9VmmX9dSoTnbGpJlYmQT7XMk3QupU6QtNHSGRM6IgsuuIOwtlBBxnVBTarrcXrVpreffkOzcCRlXLhZwTB9UWhHSpeUHhebWO1INj8UtAngqJ3NGmqcLr48esSx6UzQ1LPHfqKIiGe1MKpOKS+T1jCjzgaaUdGUz43Y3GB2PdR3hqGC0eGXujjxNFBq1xMe38B"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -893,26 +248,7 @@ set_option maxHeartbeats 340000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
 open Pair54.Flow (force)
-theorem sub_eq {i m : ℕ} (h : i ∈ subsets m) (x : ℕ) :
-    Nat.land i (Nat.land m x) = Nat.land i x := by
-  have E : (m &&& i) = i := Nat.eq_of_beq_eq_true (List.mem_filter.mp h).2
-  change i &&& (m &&& x) = i &&& x
-  rw [← Nat.and_assoc,Nat.and_comm i m,E]
-theorem sub_restrict {i j m n : ℕ} (hi : i ∈ subsets m) (hj : j ∈ subsets n)
-    (c : Letter) : restrict i j (restrict m n c) = restrict i j c := by
-  simp only [restrict,sub_eq hi,sub_eq hj]
-theorem sub_congr (m : ℕ) (b : Bool) (f g : ℕ → Bool → ℕ)
-    (h : ∀ i ∈ subsets m, ∀ c, f i c = g i c) : sumSub m b f = sumSub m b g :=
-  congrArg List.sum (List.map_congr_left (fun i hi => h i hi _))
-theorem code_restrict (rear : Bool) (s t : Fin 2) (l : List Letter) (m n : ℕ) (b : Bool) :
-    code rear s t (l.map (restrict m n)) m n b = code rear s t l m n b := by
-  refine sub_congr _ _ _ _ fun i hi c => sub_congr _ _ _ _ fun j hj d => ?_
-  simp only [List.map_map,Function.comp_def,sub_restrict hi hj]
-def memo (rear : Bool) (s t : Fin 2) (b : Bool) (m n : ℕ) (l : List Letter) :=
-  materialize (arrange (l.map (restrict m n))) fun k => code rear s t k m n b
-theorem memo_eq (rear : Bool) (s t : Fin 2) (b : Bool) (m n : ℕ) (l : List Letter) :
-    memo rear s t b m n l = code rear s t l m n b := by
-  rw [memo,materialize_eq,code_perm _ _ _ (arrange_perm _),code_restrict]
+proof_archive 1368 "rVTBitswEL3nK+YULDA57HEhLS3snpZeelwWYytyLK8lZ2W5zbYUeihLjqXQH8yX9I3sKHYb2kuTGI9mRqN5743iK9U6Zajri0w90WdNhq7p+O3nF0oqWJqOhwNHO+U7MoKS/RAXdL0gfN7lftXkdoPMJNqG9oLW0xh2ral4xpYq/6DoBkUSQ8vlkjRnag5zunrK2jIr8MLPu15Rcqc7vzLKZKVuvHIrs6NKrK5QSla53Sps5jpjuf1QLphIcR/p/vjyPdRGJ1neda1MTyvZGoNkk948LPyECac677T0zEcNNPbMib5ISlXDXc/cVgR+EonInfLoHJRRrMyFk7jiIyR3PovLSFqngbq1zTPdnzLSUbJKR6ueo5Ct3TrmZRQsKWC9bdsGZknbwU3Hlx/BGQzOG9pm8Y+Hr79jTYNTplQiItHwlt+MrOvN+74AkgKx9XSJk9asFrfzxm0pCIr4Sdp8N7SaNar0aK23qAmi16+oGqxMiIhMtht1FggU5u4MqyOPxa22dIVVw9TjiMh/EqWcsTFMMhemUI6rJA03NpdIiCBUAXjz5Gb0n+RyqtRWTUTIxm/EJhnd5XgNIWnD8dfZXPpIF570trfS69auMMS7bKPKdDa5OIPnAX7C3Wn/TtRkMKYM/cFf0NHksHXe6E+4nLlz4Q5epksEQI+MZU7Y40BYFJVb5BH+P10GOQPqeGARDmz+rRz+L3hnOkGJxtIwdTvlzCjUCfjoE+lsLB8WvwA="
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -926,43 +262,7 @@ set_option maxHeartbeats 490000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked
 open Pair54.Flow (force)
-def putAt (m n v : ℕ) := Nat.shiftLeft v (Nat.mul 4704 (Nat.add m (Nat.mul 7 n)))
-theorem putAt_eq (m n v : ℕ) : putAt m n v = base^index (shift m n) * v := by
-  change v <<< (4704*(m+7*n)) = _
-  rw [Nat.shiftLeft_eq,base,← pow_mul]
-  simp [index,shift,mul_comm v,← mul_assoc]
-def amount (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool) (l : List Guest) :=
-  force (present l) fun v =>
-  force (chosen false l) fun w =>
-  cond (checkAt v w 0)
-    (force (chosen true l) fun u =>
-    cond (checkAt v u y)
-      (force (pendingAt v w 0) fun m =>
-       force (pendingAt v u y) fun n =>
-       putAt (hitSum l 0) (hitSum l y) (memo rear s t b m n (l.map (plain rear y)))) 0) 0
-theorem amount_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool) (l : List Guest) :
-    packed base (located rear s t y l b) = amount rear s t y b l := by
-  have E : l.map (plain rear y) = exposed rear y l :=
-    List.map_congr_left fun h _ => plain_eq _ _ _
-  rw [located]
-  simp only [amount,Live.Radix.force_eq,cond_eq_ite,checkAt_eq,pendingAt_eq,hitSum_eq,
-    memo_eq,E,putAt_eq]
-  by_cases H : valid y l
-  · rw [if_pos H,if_pos (And.intro H.1.1 H.2.1),if_pos (And.intro H.1.2 H.2.2),
-      packed_shift,one_mul,code_eq]
-  rw [if_neg H]
-  by_cases A : visible false 0 l ∧ possible false 0 l
-  · have N : ¬(visible true y l ∧ possible true y l) :=
-      fun B => H ⟨⟨A.1,B.1⟩,A.2,B.2⟩
-    rw [if_pos A,if_neg N]
-    rfl
-  rw [if_neg A]
-  rfl
-def grid (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool) (cs : List Kind) :=
-  run cs (amount rear s t y b) []
-theorem grid_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (b : Bool) (cs : List Kind) :
-    packed base (combinedGrid rear s t y cs b) = grid rear s t y b cs :=
-  combined_run cs _ _ _ _ _ _ (amount_eq _ _ _ _ _)
+proof_archive 1774 "rVTNattAEL77KeYopULYJpASnIICaQwNObRH44qVtLKXaHdV/djRvZQee+k5x7bQe+95FD9JZ1YryXbSSyg29u78fjPzzSY8hbyuggocCQo2cA67z99dOL+AW1b55Vqk1Q1PK9Q4JJB1Bqdn49P2xpIE5KA4A+W67qhac11w2cYN+afj0DZhK7yAiJX8o1AJvwfH5CONCyfkgdpmBBCvmVpxFMxmM3Ao/4kjX52dYDoMEKJFsYXFAWDM61Fkb/flG+R6GyLAJRqWQuawMOk8Y+yhIoy1lLAxtnRlZanj5SjB5jCpa4XdKTgrEPql1pmLOKHCy1uhYIq3xp5f4zkajDI83oiyguualxX1FPOnuog5OHnBS45x0S6tTR/eDMp4rVEJKctK3llsW4tYq4QMeHwX0FC2MHZRDOAc+lZF3bvWretT5xqa1nlwz7lKhFr1sU0A2QWAAf+eHYUxdmrPzpJqLaoPtYSMQg0XtHcklxpMV6mZkaGDk/mS5Rg9Y9hOo2yQUS55j3tetSMxxPofUzGIcxbf8cRwEU10zCq89egaxBwR1Swb9hQRqjqartmGwxXGf64M9Ob3OQ7Hxm2Mo0lOcMgDaahWRZjRvlE/1xBiR8GEoXJD+liyW4w9pbXKGli0+LwbseH+e5aIe9/Mi5aBho//oai4ZylA4n6QdGkHRCeDi0ZElyuvW2VKFzVhjG0qYY6VblgmEqoFFY9/DDKRhlgmzD17cAKV+EJVhYa5P/En+Dv1J+4/1FOjnrqeJVI7mLBdVa047THWknCLxmZUfAXzA3QBoROliDJuN2mMHd99/YGvQXkkbsGb8d2i2+Nvp/M0e9QcO3ZSt5sgmHld0rTmsHv4id/An3iX/mT38MsL/Ckep3g0xntNCjyL/XbZqtLssKbA1IhSeotWBfb6JZyPy4707/Dls6gLRIwK5xlOu7BY9utGWV+6bE8SP102fHojoXhyTcXtgUBXs3KrI3lEGlNA5xnaSsK9jzM8Er3QHf0F"
 end Ranked
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

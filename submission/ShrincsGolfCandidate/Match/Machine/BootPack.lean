@@ -86,13 +86,18 @@ def poolRleHws : List Nat := [
   0x5162, 0x7072, 0x7603, 0x5513, 0x4423, 0x4333, 0x4243, 0x4153, 0x6063, 0x6504, 0x4414, 0x4324,
   0x4234, 0x4144, 0x5054, 0x6405, 0x4315, 0x4225, 0x4135, 0x5045, 0x6306, 0x4216, 0x4126, 0x6036,
   0x7207, 0x5117, 0x6027, 0x7108, 0x7018]
-def poolRleBytes : List Byte := FoldGen.descBytes poolRleHws
+-- Two 9-row planes of little-endian nibble counts, padded with zero runs.
+def gridWords : List Nat := [
+  0x08554457, 0x06666669, 0x06666678, 0x06666660, 0x06666600, 0x06666000,
+  0x06660000, 0x06600000, 0x08000000, 0x00a87666, 0x0a755556, 0x07544446,
+  0x06444457, 0x05444460, 0x05444600, 0x06446000, 0x06570000, 0x07700000]
+def poolRleBytes : List Byte := wordsLE (pairWords gridWords)
 def foldDescBytes : List Byte := FoldGen.descBytes (FoldGen.descOdd ++ FoldGen.descEven)
 def vfDiskPacked : List Byte :=
   PairedDisk.metadata ++ PairedDisk.literals ++ PairedDisk.constants ++
-  foldDescBytes ++ poolRleBytes ++ List.replicate 10 (0#8) ++ RankBoot.vsgCompactPad
+  foldDescBytes ++ poolRleBytes ++ List.replicate 116 (0#8) ++ RankBoot.vsgCompactPad
 abbrev vfDiskBase : Nat := 0xfffbf0
-theorem poolRleBytes_len : poolRleBytes.length = 178 := by decide +kernel
+theorem poolRleBytes_len : poolRleBytes.length = 72 := by decide +kernel
 theorem foldDescBytes_len : foldDescBytes.length = 36 := by decide +kernel
 theorem vfDiskPacked_len : vfDiskPacked.length = 1032 := by
   simp only [vfDiskPacked, List.length_append, List.length_replicate,
@@ -385,54 +390,21 @@ theorem rleExpand_bytes : wordsLE (pairWords (rleExpand poolRleHws)) = PairedDis
   decide +kernel
 theorem rleExpand_len : (rleExpand poolRleHws).length = 512 := by decide +kernel
 theorem rleHws_pos : ∀ h ∈ poolRleHws, 1 ≤ rleCnt h ∧ h < 2 ^ 16 := by decide +kernel
-private abbrev rleDecCode : List (BitVec 32) := (poolRleCode.drop 1).take 10
-private abbrev rleStepCode : List (BitVec 32) := (poolRleCode.drop 12).take 3
-private abbrev rleOuterBr : List (BitVec 32) := (poolRleCode.drop 15).take 1
-shrincs_block rleDecBlock := symRun {} rleDecCode 0x1000#64 10
+-- RV64IM: unwind one 32-bit row at a time, skipping empty cells. The
+-- three former NOPs after the old halfword reader pay for the row loop.
+def gridCode : List (BitVec 32) := [
+  0x000606b7#32, 0x20068e93#32, 0x04850713#32, 0x02456f03#32, 0x00450513#32, 0x000e8313#32,
+  0x00ff7393#32, 0x00038a63#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32,
+  0x41c30333#32, 0x004f5f13#32, 0xfe0f10e3#32, 0xf01e8e93#32, 0x00c51463#32, 0x30068e93#32,
+  0xfce512e3#32, 0x00008067#32]
+private abbrev rleStepCode : List (BitVec 32) := (gridCode.drop 9).take 3
 shrincs_block rleStepBlock := symRun {} rleStepCode 0x1000#64 3
-shrincs_block rleOuterBlock := symRun {} rleOuterBr 0x1000#64 1
-private theorem rle_word_arith (h : Nat) (hh : h < 2 ^ 16) :
-    (((W h &&& 15#64) ||| ((W h &&& 240#64) <<< ((4#64 : Word).toNat % 64))) |||
-      (((W h >>> ((8#64 : Word).toNat % 64)) &&& 15#64) <<< ((16#64 : Word).toNat % 64))) =
-      W (rleWord h) := by
-  apply BitVec.eq_of_toNat_eq
-  change (((BitVec.ofNat 64 h &&& 15#64) ||| ((BitVec.ofNat 64 h &&& 240#64) <<< 4)) |||
-    (((BitVec.ofNat 64 h >>> 8) &&& 15#64) <<< 16)).toNat = (BitVec.ofNat 64 (rleWord h)).toNat
-  have hd0 : (BitVec.ofNat 64 h &&& 15#64).toNat = h % 16 := by
-    rw [BitVec.toNat_and, bv_ofNat_toNat_of_lt (by omega), show (15#64 : Word).toNat = 2 ^ 4 - 1 by rfl,
-      Nat.and_two_pow_sub_one_eq_mod]
-  have hd1 : ((BitVec.ofNat 64 h &&& 240#64) <<< 4).toNat = 256 * ((h / 16) % 16) := by
-    rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, bv_ofNat_toNat_of_lt (by omega),
-      show (240#64 : Word).toNat = 240 by rfl, Nat.shiftLeft_eq]
-    have hand : h &&& 240 = 16 * ((h / 16) % 16) := by
-      have hdiv : (h &&& 240) / 16 = (h / 16) % 16 := by
-        rw [← Nat.shiftRight_eq_div_pow _ 4, Nat.shiftRight_and_distrib]
-        change (h >>> 4) &&& (2 ^ 4 - 1) = (h / 16) % 16
-        rw [Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow]
-      have hmod : (h &&& 240) % 16 = 0 := by
-        rw [← Nat.and_two_pow_sub_one_eq_mod _ 4, Nat.and_assoc]
-        change h &&& 0 = 0; simp
-      omega
-    rw [hand, Nat.mod_eq_of_lt (by omega)]; ring
-  have hd2 : (((BitVec.ofNat 64 h >>> 8) &&& 15#64) <<< 16).toNat = 65536 * ((h / 256) % 16) := by
-    rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, BitVec.toNat_ushiftRight,
-      bv_ofNat_toNat_of_lt (by omega), show (15#64 : Word).toNat = 2 ^ 4 - 1 by rfl,
-      Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftLeft_eq,
-      Nat.mod_eq_of_lt (by omega)]
-    ring
-  rw [BitVec.toNat_or, BitVec.toNat_or, hd0, hd1, hd2, bv_ofNat_toNat_of_lt (by unfold rleWord; omega)]
-  unfold rleWord
-  have e1 : (h % 16) ||| (256 * ((h / 16) % 16)) = h % 16 + 256 * ((h / 16) % 16) := by
-    rw [show 256 * ((h / 16) % 16) = ((h / 16) % 16) <<< 8 by rw [Nat.shiftLeft_eq]; ring]
-    rw [nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
-  rw [e1, show 65536 * ((h / 256) % 16) = ((h / 256) % 16) <<< 16 by rw [Nat.shiftLeft_eq]; ring,
-    nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
-private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
+private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc gridCode) :
     ∀ (cnt dst v : Nat) (s : MachineState), 1 ≤ cnt → cnt < 16 → v < 2 ^ 32 →
-      s.pc = pc + W 44 →
+      s.pc = pc + W 32 →
       s.getReg .x11 = W dst → s.getReg .x6 = W v → s.getReg .x7 = W cnt →
       dst % 4 = 0 → dst + 4 * cnt ≤ MEMORY_BYTES →
-      ∃ t, Steps im s (4 * cnt) (4 * cnt) t ∧ t.pc = pc + W 60 ∧
+      ∃ t, Steps im s (4 * cnt) (4 * cnt) t ∧ t.pc = pc + W 48 ∧
         RegsPreserved [.x7, .x11] s t ∧ t.getReg .x11 = W (dst + 4 * cnt) ∧
         Wrote s t dst (List.replicate cnt v) := by
   have hm := mem24
@@ -442,14 +414,14 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
   | succ k ih =>
     intro dst v s _ hlt hv hpc h11 h6 h7 hd4 hdz
     have hfW : fetch im s = some (.base (.SW .x11 .x6 0#12)) := by
-      rw [CodeAt.fetch_at hc 11 0x0065a023#32 rfl s hpc]; rfl
+      rw [CodeAt.fetch_at hc 8 0x0065a023#32 rfl s hpc]; rfl
     have hrW := step_sw hfW (p := dst) (v := v) (by rw [h11]; exact BitVec.add_zero _) h6 hd4 (by omega)
     let u := (s.setWord32 (W dst) (BitVec.ofNat 32 v)).setPC (s.pc + 4)
-    have hupc : u.pc = pc + W 48 := by show s.pc + 4 = _; rw [hpc, BitVec.add_assoc]; rfl
+    have hupc : u.pc = pc + W 36 := by show s.pc + 4 = _; rw [hpc, BitVec.add_assoc]; rfl
     have huw : Wrote s u dst [v] :=
       (Wrote.one s hd4 (by omega) hv).congr (fun _ => MachineState.getMem_setPC)
-    have hcS : CodeAt im (pc + W 48) rleStepCode := CodeAt.sub hc 12 3 (by decide)
-    let p2 := rleStepBlock.res.pc.eval u + ((pc + W 48) - 0x1000#64)
+    have hcS : CodeAt im (pc + W 36) rleStepCode := CodeAt.sub hc 9 3 (by decide)
+    let p2 := rleStepBlock.res.pc.eval u + ((pc + W 36) - 0x1000#64)
     let v1 := rleStepBlock.res.st.toState u p2
     have hrS : Steps im u 3 3 v1 := symRun_reloc rleStepBlock rfl hcS u hupc trivial
     have hv1_mem : ∀ q, v1.getMem q = u.getMem q := SymState.memEq_of_nil rfl u p2
@@ -461,7 +433,7 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
       simp only [v1, SymState.toState_getReg, rleStepBlock.res, RegFile.get, E.eval, BinOp.eval, u,
         MachineState.getReg_setPC, FoldGen.getReg_setWord32, h7]
       exact W_sub1 (by omega) (by omega)
-    have hv1_pc : v1.pc = if k = 0 then pc + W 60 else pc + W 44 := by
+    have hv1_pc : v1.pc = if k = 0 then pc + W 48 else pc + W 32 := by
       dsimp only [v1, SymState.toState_pc, p2]
       simp only [rleStepBlock.res, E.eval, BinOp.eval, CmpOp.eval, u,
         MachineState.getReg_setPC, FoldGen.getReg_setWord32, h7]
@@ -469,9 +441,9 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
         show (0#64 : Word) = W 0 from rfl, W_bne_iff (by omega) (by decide)]
       by_cases hk0 : k = 0
       · rw [decide_eq_false (by omega), if_neg (by decide), if_pos hk0]
-        simpa only [show 4 * (12 + 3) = 60 from rfl] using rel_pc pc 12 3
+        simpa only [show 4 * (9 + 3) = 48 from rfl] using rel_pc pc 9 3
       · rw [decide_eq_true (by omega), if_pos rfl, if_neg hk0]
-        simpa only [show 4 * (12 - 1) = 44 from rfl] using rel_pc_back pc 12 1 (by decide) (by decide)
+        simpa only [show 4 * (9 - 1) = 32 from rfl] using rel_pc_back pc 9 1 (by decide) (by decide)
     cases k with
     | zero =>
       rw [if_pos rfl] at hv1_pc
@@ -488,166 +460,270 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
       have ha := (huw.congr hv1_mem).append (by simpa only [List.length_singleton, Nat.mul_one] using htw)
         hd4 (by simp only [List.length_singleton, List.length_replicate]; omega)
       simpa [List.replicate_succ] using ha
-private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
-    ∀ (hs : List Nat) (src dst : Nat) (s : MachineState), 1 ≤ hs.length →
-      (∀ h ∈ hs, 1 ≤ rleCnt h ∧ h < 2 ^ 16) →
-      s.pc = pc → s.getReg .x10 = W src → s.getReg .x11 = W dst →
-      s.getReg .x12 = W (src + 2 * hs.length) →
-      src % 2 = 0 → src + 2 * hs.length ≤ MEMORY_BYTES →
-      dst % 4 = 0 → dst + 4 * (rleExpand hs).length ≤ MEMORY_BYTES →
-      dst + 4 * (rleExpand hs).length ≤ src - src % 4 →
-      (∀ i < hs.length, (s.getHalfword (W (src + 2 * i))).toNat = hs.getD i 0) →
-      ∃ t, Steps im s (12 * hs.length + 4 * (rleExpand hs).length)
-          (12 * hs.length + 4 * (rleExpand hs).length) t ∧
-        t.pc = pc + W 64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s t ∧
-        Wrote s t dst (rleExpand hs) := by
-  have hm := mem24
-  intro hs
-  induction hs with
-  | nil => intro _ _ _ h; simp at h
-  | cons h rest ih =>
-    intro src dst s _ hall hpc h10 h11 h12 hs2 hsz hd4 hdz hsep hread
-    have ⟨hcnt1, hlt16⟩ := hall h (List.mem_cons_self ..)
-    have hcnt_lt : rleCnt h < 16 := Nat.mod_lt _ (by decide)
-    have hw_lt : rleWord h < 2 ^ 32 := by
-      unfold rleWord; omega
-    have hfL : fetch im s = some (.base (.LHU .x5 .x10 0#12)) := by
-      rw [CodeAt.fetch_at hc 0 0x00055283#32 rfl s (by simpa using hpc)]; rfl
-    have hrL := step_lhu hfL (a := src) (by rw [h10]; exact BitVec.add_zero _) hs2 (by omega)
-    let u1 := (s.setReg .x5 ((s.getHalfword (W src)).zeroExtend 64)).setPC (s.pc + 4)
-    have hu1_pc : u1.pc = pc + W 4 := by show s.pc + 4 = _; rw [hpc]; rfl
-    have hu1_x5 : u1.getReg .x5 = W h := by
-      have hr0 := hread 0 (by simp)
-      rw [Nat.mul_zero, Nat.add_zero, List.getD_cons_zero] at hr0
-      show (s.getHalfword (W src)).zeroExtend 64 = W h
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.zeroExtend, BitVec.toNat_setWidth, hr0, W, bv_ofNat_toNat_of_lt (by omega),
-        Nat.mod_eq_of_lt (by omega)]
-    have hu1_pres : RegsPreserved [.x5] s u1 := fun r hr => by
-      show (s.setReg .x5 _).getReg r = s.getReg r
+-- Each count is a run of the current (a,b,c) cell.  Moving across
+-- a row replaces (a,b) by (a-1,b+1); zero nibbles write nothing.
+private def cellCount (r : Word) := (r &&& 15#64).toNat
+private def gridRow : Nat → Word → Word → List Nat
+  | 0, _, _ => []
+  | k+1, v, r => List.replicate (cellCount r) v.toNat ++
+      if r >>> 4 = 0 then [] else gridRow k (v - 0xff00#64) (r >>> 4)
+private def rowOK : Nat → Word → Word → Bool
+  | 0, _, _ => false
+  | k+1, v, r => decide (v.toNat < 2^32) &&
+      (if r >>> 4 = 0 then true else rowOK k (v - 0xff00#64) (r >>> 4))
+private abbrev lookCode := (gridCode.drop 6).take 2
+private abbrev advanceCode := (gridCode.drop 12).take 3
+shrincs_block lookBlk := symRun {} lookCode 0x4374#64 2
+shrincs_block advanceBlk := symRun {} advanceCode 0x438c#64 3
+private theorem wrote_before {s u t : MachineState} {dst : Nat} {cs : List Nat}
+    (hw : Wrote u t dst cs) (hm : ∀ q, u.getMem q = s.getMem q) : Wrote s t dst cs :=
+  ⟨hw.cells, fun a ha hz ho => (hw.out a ha hz ho).trans (FoldGen.w32_congr hm a),
+    fun q hq => (hw.keys q hq).trans (hm q)⟩
+private theorem grid_row_run {im : Image} (hc : CodeAt im 0x435c#64 gridCode) :
+    ∀ (k dst : Nat) (v r : Word) (s : MachineState), rowOK k v r = true →
+      s.pc = 0x4374#64 → s.getReg .x28 = 0xff00#64 → s.getReg .x6 = v →
+      s.getReg .x30 = r → s.getReg .x11 = W dst → dst % 4 = 0 →
+      dst + 4 * (gridRow k v r).length ≤ MEMORY_BYTES →
+      ∃ t n, n ≤ 5*k + 4*(gridRow k v r).length ∧ Steps im s n n t ∧ t.pc = 0x4398#64 ∧
+        RegsPreserved [.x6,.x7,.x11,.x30] s t ∧ t.getReg .x11 = W (dst+4*(gridRow k v r).length) ∧
+        Wrote s t dst (gridRow k v r) := by
+  intro k
+  induction k with
+  | zero => intro _ _ _ _ h; contradiction
+  | succ k ih =>
+    intro dst v r s ok hp h28 h6 h30 h11 hd hz
+    rw [rowOK, Bool.and_eq_true, decide_eq_true_eq] at ok
+    rw [gridRow] at hz ⊢
+    simp only [List.length_append, List.length_replicate] at hz ⊢
+    let u := lookBlk.res.toState s
+    have su : Steps im s 2 2 u := symRun_sound lookBlk (code_slice hc 6 2 (by decide) rfl rfl) s hp trivial
+    have up : u.pc = if cellCount r = 0 then 0x438c#64 else 0x437c#64 := by
+      simp only [u, Result.toState, SymState.toState_pc, lookBlk.res, E.eval, BinOp.eval, CmpOp.eval, h30]
+      have iff0 : cellCount r = 0 ↔ r &&& 15#64 = 0#64 := by
+        unfold cellCount; constructor
+        · intro h; exact BitVec.eq_of_toNat_eq h
+        · intro h; rw [h]; rfl
+      simp only [beq_iff_eq, iff0]
+    have um : ∀ q, u.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
+    have ur : RegsPreserved [.x7] s u := SymState.regsPreserved rfl s _
+    have u7 : u.getReg .x7 = W (cellCount r) := by
+      simp only [u, Result.toState, SymState.toState_getReg, lookBlk.res, RegFile.get, E.eval, BinOp.eval, h30]
+      simp [W,cellCount]
+    have countLt : cellCount r < 16 := by rw [cellCount, FoldGen.and15]; omega
+    have emit : ∃ b, Steps im u (4*cellCount r) (4*cellCount r) b ∧ b.pc = 0x438c#64 ∧
+        RegsPreserved [.x7,.x11] u b ∧ b.getReg .x11 = W (dst + 4 * cellCount r) ∧
+        Wrote u b dst (List.replicate (cellCount r) v.toNat) := by
+      by_cases z : cellCount r = 0
+      · rw [if_pos z] at up
+        rw [z, Nat.mul_zero, Nat.add_zero, List.replicate_zero]
+        exact ⟨u, Steps.refl _, up, fun _ _ => rfl, (ur .x11 (by decide)).trans h11, Wrote.nil _ _⟩
+      · rw [if_neg z] at up
+        exact rle_inner_run hc (cellCount r) dst v.toNat u (by omega) countLt ok.1 up
+          ((ur .x11 (by decide)).trans h11) ((ur .x6 (by decide)).trans (h6.trans (by simp [W]))) u7 hd (by omega)
+    obtain ⟨b, ub, bp, br, b11, bw⟩ := emit
+    let c := advanceBlk.res.toState b
+    have bc : Steps im b 3 3 c := symRun_sound advanceBlk (code_slice hc 12 3 (by decide) rfl rfl) b bp trivial
+    have cm : ∀ q, c.getMem q = b.getMem q := SymState.memEq_of_nil rfl b _
+    have cr : RegsPreserved [.x6,.x30] b c := SymState.regsPreserved rfl b _
+    have ctr : RegsPreserved [.x6,.x7,.x11,.x30] s c := by
+      intro a ha
+      rw [cr a (by simp at ha ⊢; tauto), br a (by simp at ha ⊢; tauto), ur a (by simp at ha ⊢; tauto)]
+    have cw := (wrote_before bw um).congr cm
+    have b30 := (br .x30 (by decide)).trans ((ur .x30 (by decide)).trans h30)
+    have cp : c.pc = if r >>> 4 = 0 then 0x4398#64 else 0x4374#64 := by
+      simp only [c, Result.toState, SymState.toState_pc, advanceBlk.res, E.eval, BinOp.eval, CmpOp.eval, b30]
+      by_cases e : r >>> 4 = 0
+      · rw [if_pos e]; change (if (r >>> 4 != 0#64) = true then _ else _) = _; rw [e]; rfl
+      · rw [if_neg e]; change (if (r >>> 4 != 0#64) = true then _ else _) = _; rw [if_pos (bne_iff_ne.mpr (show r >>> 4 ≠ 0#64 from e))]
+    have c11 := (cr .x11 (by decide)).trans b11
+    have sc := (su.trans ub).trans bc
+    by_cases e : r >>> 4 = 0
+    · simp only [if_pos e, List.length_nil, Nat.add_zero, List.append_nil] at cp ⊢
+      refine ⟨c, _, ?_, sc, cp, ctr, c11, cw⟩; omega
+    · simp only [if_neg e] at ok hz cp ⊢
+      have c6 : c.getReg .x6 = v - 0xff00#64 := by
+        simp only [c, Result.toState, SymState.toState_getReg, advanceBlk.res, RegFile.get, E.eval, BinOp.eval,
+          br .x6 (by decide), br .x28 (by decide), ur .x6 (by decide), ur .x28 (by decide), h6, h28]
+      have c30 : c.getReg .x30 = r >>> 4 := by
+        simp only [c, Result.toState, SymState.toState_getReg, advanceBlk.res, RegFile.get, E.eval, BinOp.eval, b30]; rfl
+      obtain ⟨t,n,hn,ct,tp,tr,t11,tw⟩ := ih (dst + 4*cellCount r) _ _ c ok.2 cp
+        ((ctr .x28 (by decide)).trans h28) c6 c30 c11 (by omega) (by omega)
+      refine ⟨t, _, ?_, sc.trans ct, tp, ctr.trans tr (fun _ h => h) (fun _ h => h), ?_, ?_⟩
+      · omega
+      · rw [t11]; congr 1; omega
+      · exact cw.append (by simpa only [List.length_replicate] using tw) hd (by rw [List.length_replicate]; omega)
+
+-- n counts remaining rows, including the current row.  The pointer trails
+-- the actual LWU by the 36 bytes of fold descriptors.
+private def gridPtr (n : Nat) := W (0xfffc40 + 4*(18-n))
+private def gridSeed (n : Nat) := W ((if 9 < n then 0x60200 else 0x60300) -
+    255 * (if 9 < n then 18-n else 9-n))
+private def gridBits (n : Nat) := W (gridWords.getD (18-n) 0)
+private def gridPC (n : Nat) : Word := if n = 0 then 0x43a8#64 else 0x4368#64
+private def gridOut : Nat → List Nat
+  | 0 => []
+  | n+1 => gridRow 7 (gridSeed (n+1)) (gridBits (n+1)) ++ gridOut n
+private theorem grid_ok : ∀ n < 18,
+    rowOK 7 (gridSeed (n+1)) (gridBits (n+1)) = true ∧
+    gridPtr (n+1) + 4#64 = gridPtr n ∧
+    (if (gridPtr n != 0xfffc64#64) = true then gridSeed (n+1) + 0xffffffffffffff01#64
+     else 0x60300#64) = gridSeed n ∧
+    (if (gridPtr n != 0xfffc88#64) = true then 0x4368#64 else 0x43a8#64) = gridPC n := by
+  decide +kernel
+private theorem grid_out_eq : gridOut 18 = rleExpand poolRleHws := by decide +kernel
+private def GridRead (s : MachineState) : Prop := ∀ i < 18,
+    w32 s (0xfffc64 + 4*i) = gridWords.getD i 0
+private abbrev gridInit := gridCode.take 3
+private abbrev gridPair := (gridCode.drop 4).take 2
+private abbrev gridClose := (gridCode.drop 15).take 2
+private abbrev gridReset := (gridCode.drop 17).take 1
+private abbrev gridBranch := (gridCode.drop 18).take 1
+shrincs_block gridInitBlk := symRun {} gridInit 0x435c#64 3
+shrincs_block gridPairBlk := symRun {} gridPair 0x436c#64 2
+shrincs_block gridCloseBlk := symRun {} gridClose 0x4398#64 2
+shrincs_block gridResetBlk := symRun {} gridReset 0x43a0#64 1
+shrincs_block gridBranchBlk := symRun {} gridBranch 0x43a4#64 1
+private theorem grid_close {im : Image} (hc : CodeAt im 0x435c#64 gridCode)
+    {s : MachineState} {n : Nat} (hn : n < 18) (hp : s.pc = 0x4398#64)
+    (h10 : s.getReg .x10 = gridPtr n) (h12 : s.getReg .x12 = 0xfffc64#64)
+    (h13 : s.getReg .x13 = 0x60000#64) (h14 : s.getReg .x14 = 0xfffc88#64)
+    (h29 : s.getReg .x29 = gridSeed (n+1)) :
+    ∃ t m, m ≤ 4 ∧ Steps im s m m t ∧ t.pc = gridPC n ∧ t.getReg .x29 = gridSeed n ∧
+      RegsPreserved [.x29] s t ∧ ∀ q, t.getMem q = s.getMem q := by
+  let u := gridCloseBlk.res.toState s
+  have su : Steps im s 2 2 u := symRun_sound gridCloseBlk (code_slice hc 15 2 (by decide) rfl rfl) s hp trivial
+  have up : u.pc = if (gridPtr n != 0xfffc64#64) = true then 0x43a4#64 else 0x43a0#64 := by
+    simp only [u, Result.toState, SymState.toState_pc, gridCloseBlk.res, E.eval, CmpOp.eval, h10, h12]
+  have ur : RegsPreserved [.x29] s u := SymState.regsPreserved rfl s _
+  have um : ∀ q, u.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
+  have hs := (grid_ok n hn).2.2.1
+  have reset : ∃ b j, j ≤ 1 ∧ Steps im u j j b ∧ b.pc = 0x43a4#64 ∧
+      b.getReg .x29 = gridSeed n ∧ RegsPreserved [.x29] s b ∧ ∀ q, b.getMem q = s.getMem q := by
+    split at hs
+    · rename_i h
+      rw [if_pos h] at up
+      refine ⟨u, 0, by decide, Steps.refl _, up, ?_, ur, um⟩
+      simp only [u, Result.toState, SymState.toState_getReg, gridCloseBlk.res, RegFile.get, E.eval, BinOp.eval, h29]
+      exact hs
+    · rename_i h
+      rw [if_neg h] at up
+      let b := gridResetBlk.res.toState u
+      have ub : Steps im u 1 1 b := symRun_sound gridResetBlk (code_slice hc 17 1 (by decide) rfl rfl) u up trivial
+      have br : RegsPreserved [.x29] u b := SymState.regsPreserved rfl u _
+      refine ⟨b, 1, le_rfl, ub, rfl, ?_, ur.trans br (fun _ h => h) (fun _ h => h),
+        fun q => (SymState.memEq_of_nil rfl u _ q).trans (um q)⟩
+      simp only [b, Result.toState, SymState.toState_getReg, gridResetBlk.res, RegFile.get, E.eval, BinOp.eval,
+        ur .x13 (by decide), h13]
+      exact hs
+  obtain ⟨b,j,hj,ub,bp,b29,br,bm⟩ := reset
+  let c := gridBranchBlk.res.toState b
+  have bc : Steps im b 1 1 c := symRun_sound gridBranchBlk (code_slice hc 18 1 (by decide) rfl rfl) b bp trivial
+  have cr : RegsPreserved [] b c := SymState.regsPreserved rfl b _
+  refine ⟨c, _, ?_, (su.trans ub).trans bc, ?_, (cr .x29 (by decide)).trans b29,
+    fun a ha => (cr a (by simp)).trans (br a ha), fun q => (SymState.memEq_of_nil rfl b _ q).trans (bm q)⟩
+  · omega
+  · simp only [c, Result.toState, SymState.toState_pc, gridBranchBlk.res, E.eval, CmpOp.eval,
+      br .x10 (by decide), br .x14 (by decide), h10, h14]
+    exact (grid_ok n hn).2.2.2
+
+private theorem grid_rows {im : Image} (hc : CodeAt im 0x435c#64 gridCode) :
+    ∀ (n dst : Nat) (s : MachineState), n ≤ 18 → s.pc = gridPC n →
+      s.getReg .x10 = gridPtr n → s.getReg .x11 = W dst →
+      s.getReg .x12 = 0xfffc64#64 → s.getReg .x13 = 0x60000#64 → s.getReg .x14 = 0xfffc88#64 →
+      s.getReg .x28 = 0xff00#64 → s.getReg .x29 = gridSeed n →
+      dst % 4 = 0 → dst + 4*(gridOut n).length ≤ 0xfffc60 → GridRead s →
+      ∃ t m, m ≤ 42*n + 4*(gridOut n).length ∧ Steps im s m m t ∧ t.pc = 0x43a8#64 ∧
+        t.getReg .x1 = s.getReg .x1 ∧ Wrote s t dst (gridOut n) := by
+  intro n
+  induction n with
+  | zero =>
+    intro dst s _ hp _ _ _ _ _ _ _ _ _ _
+    exact ⟨s,0,by simp,Steps.refl _,hp,rfl,Wrote.nil s dst⟩
+  | succ n ih =>
+    intro dst s hn hp h10 h11 h12 h13 h14 h28 h29 hd hz hr
+    have hm := mem24
+    rw [gridOut, List.length_append] at hz
+    rw [gridOut, List.length_append]
+    have hi : 18-(n+1) < 18 := by omega
+    let a := 0xfffc64 + 4*(18-(n+1))
+    have hf : fetch im s = some (.base (.LWU .x30 .x10 36#12)) := by
+      rw [CodeAt.fetch_at hc 3 0x02456f03#32 rfl s hp]; rfl
+    have sl := RankBoot.CwGen.step_lwu hf (a := a) (by
+      rw [h10, gridPtr]; change W _ + W 36 = _; rw [W_add]; congr 1; unfold a; omega)
+      (by unfold a; omega) (by unfold a; omega)
+    let l := (s.setReg .x30 ((RankBoot.read s a).zeroExtend 64)).setPC (s.pc+4)
+    have l30 : l.getReg .x30 = gridBits (n+1) := by
+      change (RankBoot.read s a).zeroExtend 64 = _
+      rw [gridBits, ← hr _ hi]
+      change (s.getWord32 (W a)).zeroExtend 64 = W (s.getWord32 (W a)).toNat
+      unfold W; rw [BitVec.ofNat_toNat]
+    have lr : RegsPreserved [.x30] s l := fun r hr => by
+      show (s.setReg .x30 _).getReg r = s.getReg r
       exact MachineState.getReg_setReg_ne _ _ _ _ (by intro e; exact hr (by simp [e]))
-    have hu1_mem : ∀ q, u1.getMem q = s.getMem q := fun _ => rfl
-    have hcD : CodeAt im (pc + W 4) rleDecCode := CodeAt.sub hc 1 10 (by decide)
-    let pD := rleDecBlock.res.pc.eval u1 + ((pc + W 4) - 0x1000#64)
-    let u2 := rleDecBlock.res.st.toState u1 pD
-    have hrD : Steps im u1 10 10 u2 := symRun_reloc rleDecBlock rfl hcD u1 hu1_pc trivial
-    have hu2_pc : u2.pc = pc + W 44 := by
-      dsimp only [u2, SymState.toState_pc, pD, rleDecBlock.res, E.eval]
-      simpa only [show 4 * (1 + 10) = 44 from rfl] using rel_pc pc 1 10
-    have hu2_mem : ∀ q, u2.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u1 pD q).trans (hu1_mem q)
-    have hu2_pres : RegsPreserved [.x5, .x6, .x7, .x10, .x28] s u2 :=
-      hu1_pres.trans (SymState.regsPreserved rfl u1 pD) (fun _ h => by simp at h ⊢; exact Or.inl h) (fun _ h => h)
-    have hu2_10 : u2.getReg .x10 = W (src + 2) := by
-      simp only [u2, SymState.toState_getReg, rleDecBlock.res, RegFile.get, E.eval, BinOp.eval,
-        hu1_pres .x10 (by decide), h10]; exact W_add src 2
-    have hu2_6 : u2.getReg .x6 = W (rleWord h) := by
-      simp only [u2, SymState.toState_getReg, rleDecBlock.res, RegFile.get, E.eval, BinOp.eval, hu1_x5]
-      exact rle_word_arith h hlt16
-    have hu2_7 : u2.getReg .x7 = W (rleCnt h) := by
-      simp only [u2, SymState.toState_getReg, rleDecBlock.res, RegFile.get, E.eval, BinOp.eval, hu1_x5]
-      apply BitVec.eq_of_toNat_eq
-      change (BitVec.ofNat 64 h >>> 12).toNat = (BitVec.ofNat 64 (rleCnt h)).toNat
-      rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega),
-        bv_ofNat_toNat_of_lt (by unfold rleCnt; omega), Nat.shiftRight_eq_div_pow]
-      unfold rleCnt
-      rw [show (2 : Nat) ^ 12 = 4096 by decide, Nat.mod_eq_of_lt (by omega)]
-    have hexp_cons : rleExpand (h :: rest) = List.replicate (rleCnt h) (rleWord h) ++ rleExpand rest := by
-      simp [rleExpand]
-    have hlen_cons : (rleExpand (h :: rest)).length = rleCnt h + (rleExpand rest).length := by
-      rw [hexp_cons, List.length_append, List.length_replicate]
-    obtain ⟨u3, hrI, hu3_pc, hu3_pres, hu3_11, hu3_w⟩ :=
-      rle_inner_run hc (rleCnt h) dst (rleWord h) u2 hcnt1 hcnt_lt hw_lt hu2_pc
-        ((hu2_pres .x11 (by decide)).trans h11) hu2_6 hu2_7 hd4 (by omega)
-    have hcB : CodeAt im (pc + W 60) rleOuterBr := CodeAt.sub hc 15 1 (by decide)
-    let pB := rleOuterBlock.res.pc.eval u3 + ((pc + W 60) - 0x1000#64)
-    let u4 := rleOuterBlock.res.st.toState u3 pB
-    have hrB : Steps im u3 1 1 u4 := symRun_reloc rleOuterBlock rfl hcB u3 hu3_pc trivial
-    have hu4_mem : ∀ q, u4.getMem q = u3.getMem q := SymState.memEq_of_nil rfl u3 pB
-    have hu4_reg : ∀ r, u4.getReg r = u3.getReg r := fun r =>
-      SymState.regsPreserved (clob := []) rfl u3 pB r (by simp)
-    have hu3_10 : u3.getReg .x10 = W (src + 2) := (hu3_pres .x10 (by decide)).trans hu2_10
-    have hu3_12 : u3.getReg .x12 = W (src + 2 * (rest.length + 1)) :=
-      (hu3_pres .x12 (by decide)).trans ((hu2_pres .x12 (by decide)).trans h12)
-    have hu4_w : Wrote s u4 dst (List.replicate (rleCnt h) (rleWord h)) :=
-      ⟨fun g hg => (FoldGen.w32_congr hu4_mem _).trans (hu3_w.cells g hg),
-       fun a ha haz ho => ((FoldGen.w32_congr hu4_mem _).trans (hu3_w.out a ha haz ho)).trans (FoldGen.w32_congr hu2_mem a),
-       fun k hk => ((hu4_mem k).trans (hu3_w.keys k hk)).trans (hu2_mem k)⟩
-    have hu4_pres : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s u4 :=
-      ((hu2_pres.mono (by decide)).trans (hu3_pres.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
-        (fun r _ => hu4_reg r) (fun _ h => h) (fun _ h => h)
-    have hu4_pc : u4.pc = if rest = [] then pc + W 64 else pc := by
-      dsimp only [u4, SymState.toState_pc, pB]
-      simp only [rleOuterBlock.res, E.eval, BinOp.eval, CmpOp.eval, hu3_10, hu3_12]
-      rw [W_bne_iff (by omega) (by simp only [List.length_cons] at hsz; omega)]
-      by_cases hnil : rest = []
-      · rw [decide_eq_false (by subst hnil; simp), if_neg (by decide), if_pos hnil]
-        simpa only [show 4 * (15 + 1) = 64 from rfl] using rel_pc pc 15 1
-      · have hpos : 0 < rest.length := List.length_pos_iff.mpr hnil
-        rw [decide_eq_true (by omega), if_pos rfl, if_neg hnil]
-        simpa only [show 4 * (15 - 15) = 0 from rfl, BitVec.add_zero] using rel_pc_back pc 15 15 (by decide) (by decide)
-    cases rest with
-    | nil =>
-      rw [if_pos rfl] at hu4_pc
-      refine ⟨u4, Steps.of_eq (((hrL.trans hrD).trans hrI).trans hrB)
-        (by simp [rleExpand]; omega) (by simp [rleExpand]; omega),
-        hu4_pc, hu4_pres, by simpa [rleExpand] using hu4_w⟩
-    | cons h2 rest2 =>
-      rw [if_neg (by simp)] at hu4_pc
-      have hread' : ∀ i < (h2 :: rest2).length, (u4.getHalfword (W (src + 2 + 2 * i))).toNat = (h2 :: rest2).getD i 0 := by
-        intro i hi
-        have h0 := hread (i + 1) (by simp only [List.length_cons] at hi ⊢; omega)
-        have hbound : src + 2 + 2 * i + 2 ≤ MEMORY_BYTES := by simp only [List.length_cons] at hsz hi; omega
-        rw [show src + 2 * (i + 1) = src + 2 + 2 * i by omega, List.getD_cons_succ] at h0
-        rw [← h0, FoldGen.half_w32 u4 (by omega) (by omega), FoldGen.half_w32 s (by omega) (by omega)]
-        rw [hu4_w.out _ (by omega) (by omega) (.inr (by
-          rw [List.length_replicate]
-          have : src - src % 4 ≤ src + 2 + 2 * i - (src + 2 + 2 * i) % 4 := by omega
-          omega))]
-      obtain ⟨t, hrt, htpc, htpres, htw⟩ :=
-        ih (src + 2) (dst + 4 * rleCnt h) u4 (by simp)
-          (fun x hx => hall x (List.mem_cons_of_mem _ hx)) hu4_pc
-          (by rw [hu4_reg, hu3_10]) (by rw [hu4_reg, hu3_11])
-          (by rw [hu4_reg, hu3_12]; congr 1; simp; omega)
-          (by omega) (by simp at hsz ⊢; omega) (by omega)
-          (by rw [hlen_cons] at hdz; omega)
-          (by rw [hlen_cons] at hsep; have h4 : src - src % 4 ≤ src + 2 - (src + 2) % 4 := (by omega); omega)
-          hread'
-      refine ⟨t, Steps.of_eq ((((hrL.trans hrD).trans hrI).trans hrB).trans hrt)
-        (by simp only [List.length_cons, hlen_cons]; omega)
-        (by simp only [List.length_cons, hlen_cons]; omega),
-        htpc, hu4_pres.trans htpres (fun _ h => h) (fun _ h => h), ?_⟩
-      rw [hexp_cons]
-      exact hu4_w.append (by simpa only [List.length_replicate] using htw) hd4
-        (by rw [List.length_replicate]; omega)
-abbrev poolRleSteps : Nat := 12 * 89 + 4 * 512 + 1
-theorem poolRle_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode)
-    {src dst : Nat} {s : MachineState} (hp : s.pc = pc)
-    (h10 : s.getReg .x10 = W src) (h11 : s.getReg .x11 = W dst)
-    (h12 : s.getReg .x12 = W (src + 178))
-    (hs2 : src % 2 = 0) (hd8 : dst % 8 = 0)
-    (hsep : dst + 2048 ≤ src - src % 4 ∧ src + 178 ≤ MEMORY_BYTES)
-    (hread : ∀ i < poolRleHws.length, (s.getHalfword (W (src + 2 * i))).toNat = poolRleHws.getD i 0) :
-    ∃ t, Steps im s poolRleSteps poolRleSteps t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s t ∧
-      DataAt PairedDisk.dataBytes dst t ∧ MemEqOutside [(dst, dst + 2048)] s t := by
-  have hlen : poolRleHws.length = 89 := rfl
-  obtain ⟨u, hru, hupc, hupres, huw⟩ :=
-    rle_outer_run hc poolRleHws src dst s (by rw [hlen]; decide) rleHws_pos hp h10 h11
-      (by rw [hlen]; exact h12) hs2 (by rw [hlen]; exact hsep.2) (by omega)
-      (by rw [rleExpand_len]; omega) (by rw [rleExpand_len]; exact hsep.1) hread
-  have hfJ : fetch im u = some (.base (.JALR .x0 .x1 0#12)) := by
-    rw [CodeAt.fetch_at hc 16 0x00008067#32 rfl u hupc]; rfl
-  have hrJ := step_jalr0 hfJ
-  have hu1 : u.getReg .x1 = s.getReg .x1 := hupres .x1 (by decide)
-  refine ⟨u.setPC (u.getReg .x1 &&& ~~~1#64),
-    Steps.of_eq (hru.trans hrJ) (by rw [hlen, rleExpand_len]) (by rw [hlen, rleExpand_len]),
-    by rw [hu1]; rfl, hupres, ?_, ?_⟩
+    have lp : l.pc = 0x436c#64 := by change s.pc + 4 = _; rw [hp]; rfl
+    let b := gridPairBlk.res.toState l
+    have lb : Steps im l 2 2 b := symRun_sound gridPairBlk (code_slice hc 4 2 (by decide) rfl rfl) l lp trivial
+    have br : RegsPreserved [.x6,.x10] l b := SymState.regsPreserved rfl l _
+    have bm : ∀ q, b.getMem q = s.getMem q := SymState.memEq_of_nil rfl l _
+    have b6 : b.getReg .x6 = gridSeed (n+1) := by
+      simp only [b, Result.toState, SymState.toState_getReg, gridPairBlk.res, RegFile.get, E.eval,
+        lr .x29 (by decide), h29]
+    have b10 : b.getReg .x10 = gridPtr n := by
+      simp only [b, Result.toState, SymState.toState_getReg, gridPairBlk.res, RegFile.get, E.eval, BinOp.eval,
+        lr .x10 (by decide), h10]
+      exact (grid_ok n hn).2.1
+    obtain ⟨c,k,hk,bc,cp,cr,c11,cw⟩ := grid_row_run hc 7 dst _ _ b (grid_ok n hn).1 rfl
+      ((br .x28 (by decide)).trans ((lr .x28 (by decide)).trans h28)) b6 ((br .x30 (by decide)).trans l30)
+      ((br .x11 (by decide)).trans ((lr .x11 (by decide)).trans h11)) hd (by omega)
+    have keep : RegsPreserved [.x6,.x7,.x10,.x11,.x30] s c := by
+      intro r h
+      rw [cr r (by simp at h ⊢; tauto), br r (by simp at h ⊢; tauto), lr r (by simp at h ⊢; tauto)]
+    have c10 := (cr .x10 (by decide)).trans b10
+    obtain ⟨d,j,hj,cd,dp,d29,dr,dm⟩ := grid_close hc hn cp c10 ((keep .x12 (by decide)).trans h12)
+      ((keep .x13 (by decide)).trans h13) ((keep .x14 (by decide)).trans h14) ((keep .x29 (by decide)).trans h29)
+    have dw := (wrote_before cw bm).congr dm
+    have dRead : GridRead d := by
+      intro i hi
+      rw [dw.out _ (by omega) (by omega) (Or.inr (by omega)), hr _ hi]
+    obtain ⟨t,m,hmt,dt,tp,t1,tw⟩ := ih _ d (by omega) dp ((dr .x10 (by decide)).trans c10)
+      ((dr .x11 (by decide)).trans c11) ((dr .x12 (by decide)).trans ((keep .x12 (by decide)).trans h12))
+      ((dr .x13 (by decide)).trans ((keep .x13 (by decide)).trans h13))
+      ((dr .x14 (by decide)).trans ((keep .x14 (by decide)).trans h14))
+      ((dr .x28 (by decide)).trans ((keep .x28 (by decide)).trans h28)) d29 (by omega) (by omega) dRead
+    refine ⟨t,_,?_,(((sl.trans lb).trans bc).trans cd).trans dt,tp,
+      t1.trans ((dr .x1 (by decide)).trans (keep .x1 (by decide))),dw.append tw hd (by omega)⟩
+    omega
+private theorem grid_run {im : Image} (hc : CodeAt im 0x435c#64 gridCode)
+    {s : MachineState} (hp : s.pc = 0x435c#64) (h10 : s.getReg .x10 = 0xfffc40#64)
+    (h11 : s.getReg .x11 = 0xfe9cc0#64) (h12 : s.getReg .x12 = 0xfffc64#64)
+    (h28 : s.getReg .x28 = 0xff00#64) (hread : GridRead s) :
+    ∃ t m, m ≤ 2808 ∧ Steps im s m m t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      DataAt PairedDisk.dataBytes 0xfe9cc0 t ∧ MemEqOutside [(0xfe9cc0,0xfea4c0)] s t := by
+  let b := gridInitBlk.res.toState s
+  have sb : Steps im s 3 3 b := symRun_sound gridInitBlk (code_slice hc 0 3 (by decide) rfl rfl) s hp trivial
+  have br : RegsPreserved [.x13,.x14,.x29] s b := SymState.regsPreserved rfl s _
+  have bm : ∀ q, b.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
+  have b14 : b.getReg .x14 = 0xfffc88#64 := by
+    simp only [b, Result.toState, SymState.toState_getReg, gridInitBlk.res, RegFile.get, E.eval, BinOp.eval, h10]; rfl
+  have rd : GridRead b := fun i hi => (FoldGen.w32_congr bm _).trans (hread i hi)
+  obtain ⟨u,m,hm,bu,up,u1,uw⟩ := grid_rows hc 18 0xfe9cc0 b le_rfl rfl
+    ((br .x10 (by decide)).trans h10) ((br .x11 (by decide)).trans h11)
+    ((br .x12 (by decide)).trans h12) rfl b14 ((br .x28 (by decide)).trans h28) rfl
+    (by decide) (by rw [grid_out_eq, rleExpand_len]; decide) rd
+  have hf : fetch im u = some (.base (.JALR .x0 .x1 0#12)) := by
+    rw [CodeAt.fetch_at hc 19 0x00008067#32 rfl u up]; rfl
+  have w := wrote_before uw bm
+  rw [grid_out_eq] at w hm
+  rw [rleExpand_len] at hm
+  refine ⟨u.setPC (u.getReg .x1 &&& ~~~1#64), _, ?_, (sb.trans bu).trans (step_jalr0 hf), ?_, ?_, ?_⟩
+  · omega
+  · change u.getReg .x1 &&& _ = _; rw [u1,br .x1 (by decide)]
   · rw [← rleExpand_bytes]
-    exact dataAt_of_cells (t := u.setPC _) (fun g hg => huw.cells g hg) hd8
-      (by rw [rleExpand_len]; omega)
+    exact dataAt_of_cells (t := u.setPC _) (fun g hg => w.cells g hg) (by decide) (by rw [rleExpand_len]; decide)
   · intro q hq
     simp only [List.forall_mem_singleton] at hq
-    exact huw.keys q (by rw [rleExpand_len]; omega)
+    exact w.keys q (by rw [rleExpand_len]; omega)
+
 def HalfRow (s : MachineState) (w p k src L : Nat) : Prop :=
   ∀ i < L, s.getMem (W (src + 8 * i)) = W (WDp.count w p k i)
 theorem HalfRow.keep {s t : MachineState} {w p k src L a b : Nat}
@@ -2339,7 +2415,7 @@ private theorem fold_bytes_eq :
   have ht : dataSections.take 2 = [dataSections.getD 0 (0, []), dataSections.getD 1 (0, [])] := rfl
   rw [ht, h0, h1]
   simp
-def descAndRleBytes : List Byte := foldDescBytes ++ (poolRleBytes ++ List.replicate 10 (0#8))
+def descAndRleBytes : List Byte := foldDescBytes ++ (poolRleBytes ++ List.replicate 116 (0#8))
 theorem descAndRleBytes_len : descAndRleBytes.length = 224 := by
   rw [descAndRleBytes, List.length_append, List.length_append, foldDescBytes_len, poolRleBytes_len, List.length_replicate]
 private theorem descOdd_halves : ∀ i < 9,
@@ -2348,9 +2424,15 @@ private theorem descOdd_halves : ∀ i < 9,
 private theorem descEven_halves : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((descAndRleBytes.drop (8 * ((9 + i) / 4))).take 8)) ((9 + i) % 4)).toNat =
       FoldGen.descEven.getD i 0 := by decide +kernel
-private theorem poolRle_halves : ∀ i < 89,
-    (extractHalfword (bytesToWordLE ((descAndRleBytes.drop (8 * ((18 + i) / 4))).take 8)) ((18 + i) % 4)).toNat =
-      poolRleHws.getD i 0 := by decide +kernel
+private theorem grid_read_aux {s : MachineState} (h : DataAt descAndRleBytes 0xfffc40 s)
+    (i : Nat) (hi : i < 18) :
+    (s.getMem (W (0xfffc40 + 8*((9+i)/2)))).toNat / 2^(32*((0xfffc64 + 4*i)%8/4)) % 2^32 =
+    gridWords.getD i 0 := by
+  have H := h ((9+i)/2) (by rw [descAndRleBytes_len]; omega)
+  unfold W; rw [H]
+  exact (show ∀ j < 18,
+    (bytesToWordLE ((descAndRleBytes.drop (8*((9+j)/2))).take 8)).toNat /
+      2^(32*((0xfffc64 + 4*j)%8/4)) % 2^32 = gridWords.getD j 0 by decide +kernel) i hi
 private theorem vfDisk_slices {s : MachineState} (h : DataAt vfDiskPacked 0xfffbf0 s) :
     DataAt PairedDisk.metadata 0xfffbf0 s ∧
     DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xfffc10 s ∧
@@ -3922,9 +4004,9 @@ end RtGen
 
 def signBootEntry : BitVec 32 := 0x3680406f#32
 def signLzGlue1Code : List (BitVec 32) := [
-  0x01000537#32, 0x98050513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xd3e60613#32, 0x00c0016f#32, 0xc79fc06f#32]
+  0x01000537#32, 0x9f050513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xd3e60613#32, 0x00c0016f#32, 0xc79fc06f#32]
 def signLzGlue2Code : List (BitVec 32) := [
-  0x01000537#32, 0xc2050513#32, 0x010005b7#32, 0xbf058593#32, 0x01000637#32, 0xff860613#32, 0x04c0016f#32]
+  0x01000537#32, 0xc9050513#32, 0x010005b7#32, 0xbf058593#32, 0x01000637#32, 0xff860613#32, 0x04c0016f#32]
 def signRtGlueCode : List (BitVec 32) := [
   0x00ff4537#32, 0xc9050513#32, 0x00fd65b7#32, 0x4a058613#32, 0xfa9fe16f#32, 0xa84fc06f#32]
 def signFoldGlue1Code : List (BitVec 32) := [
@@ -3934,7 +4016,7 @@ def signFoldGlue2Code : List (BitVec 32) := [
   0x03500613#32, 0x00600693#32, 0x884ff0ef#32, 0x4590206f#32]
 def signMainCode : List (BitVec 32) := [
   0x01000537#32, 0xbf050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0xf79fc0ef#32, 0x00ff25b7#32, 0x56858593#32,
-  0x00600613#32, 0xf69fc0ef#32, 0x01000537#32, 0xc6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x9dcff0ef#32,
+  0x00600613#32, 0xf69fc0ef#32, 0x00fea5b7#32, 0xcc058593#32, 0x00010e37#32, 0xf00e0e13#32, 0x02450613#32, 0x9dcff0ef#32,
   0x9e5fc0ef#32]
 def signExitCode : List (BitVec 32) := [
   0x00fea137#32, 0xcc010113#32, 0xaa0fc06f#32]
@@ -3952,23 +4034,25 @@ def hole2DpExtCode : List (BitVec 32) :=
 theorem hole2DpExtCode_len : hole2DpExtCode.length = 80 := by
   simp only [hole2DpExtCode, List.length_append, dpRow27_len, rfCode_len, RankBoot.vsgTail_len]; rfl
 def f1ExtCode : List (BitVec 32) :=
-  rbCode ++ [0x0300106f#32] ++ rtCode ++ poolRleCode ++ [0x00000013#32, 0x00000013#32, 0x00000013#32]
+  rbCode ++ [0x0300106f#32] ++ rtCode ++ gridCode
 theorem f1ExtCode_len : f1ExtCode.length = 119 := by
   simp only [f1ExtCode, List.length_append, rbCode_len, rtCode_len]; rfl
-def signDiskNat : Nat := 0xd0429218440114232d000128a3ac1018003005d0e892aa0c1c2803092205a80c204004cb5293012ea4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e9379511fa75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c1f01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c01f03ad84e4569805012284a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b1f03b203cfbaad8408aeac090c2100766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a1f6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c1e0c2210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17d13893c3dc9420c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728186b21102024104804036321494410080080091049489251249001100120028924a689149224a241448052101f0a68926244b49a22522494c904c4400b4406895513062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a070b2112000522220013219249a492249b6906052324924db6d249249b370a4924936e3692124904920028900a364929d6892e221ec16e920120080604021022082106010302090507060501020209030607070203001100110c09020304090006081f08000002042517ffff3fd77f05ca529a18710860275117720760364126421663065045413542254315640550544144421f34432444146504606341534243433344235513760370725162425243424432451f226612a081717152615351544155316621a180827073606450654066308008601f17610760266116620660356125621563056044613462246314640460536143621f33632364136503606261526242633264227512860260716161625163416431651f219611808051705260435044405530762026381448e63803470f661a12210300122247492559e74902580f770005000400020f1222bbf3fba89cca254052ae35c56ae50dc001947ed001bff4921807088003bfa8947c6f01ca4492fff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1f1b49602e033e1c220038d830a028802c40042d38283c243020041b00123410380808001d2433400c7a740325230e1c16a4032425402e0108212c6442423004092128640114212441402c7a0225242e3c36a4585452460711224e0008214c0011215000092148444244404c5a54544a4442424e5c56581002989b0cb09610489612e0920280ff0280db12000280cd3f000280cd7500405c0240ff0240ff0240ff404c05000200cd150001c0cc0193010240cc00de01c05520000200ff0200eb0156bf20405d0600405c0000c0550410960314014055b00078255e004054014001a7251d00405404005025255701015405e4910631933d1f01b52538000360b4403764000320ac97c0014f23383101192e050008259c00405d320040550248964e0040558c00082519000260c540262700805508e0ca0c22a00002a0c9022c92da000500c924004921220002a0c8012c9205dd019f2ee14c1c5c0110358f3502a099662467260d0002a09c3200082498ec00020640bc21000640ff0640ed7c0003a0cdfa000220c9042102480103a0cdef000640cd3a0003a0cc28140103a0c9500013e2da040640a422000640959b000825662003a0b4403601c0970360a40e4e011324c01101192e03003525e000405d1000405504a096f000405551000140c8013f93402678008055470002a0cd750002a0cdd90002a0c936008921420002a0cdde0002a0cc0ccd0102a0cc257f0102a0c95a000f75340408250e00282a900012020924b0ef600202019d480037330d00a126182f08003528013fc33f00020d9740544900b4283e4f4c22790034293d4e20000421ec0008251000013f5040008921460008250800405403e80173293d4d4d220d09016726014f0000352226df01082501000143282004001829480014c9540408250a0001290080000203012300ad332003
-def vfDiskNat : Nat := 0xad184400300000002da3a3a3a3a3a3a3a3a3a3a3ac1018003000000009aa0c1c284000000005a80c20404000000001a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e937951a75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c003ad84e456988484848484a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b03b203cfbaad8408aeac037f0700766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c13cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f00000000000000000000007018710860275117720760364126421663065045413542254315640550544144423443244414650460634153424343334423551376037072516242524342443245226612a081717152615351544155316621a1808270736064506540663080086017610760266116620660356125621563056044613462246314640460536143623363236413650360626152624263326422751286026071616162516341643165219611808051705260435044405530762026381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
-def signDisk : List Byte := Lz.natBytes 1664 signDiskNat
-abbrev signDiskBase : Nat := 0xfff980
-theorem signDisk_len : signDisk.length = 1664 := Lz.natBytes_length _ _
-theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 1664) := by decide +kernel
+def signDiskNat : Nat := 0xd0429218440114232d000128a3ac1018003005d0e892aa0c1c2803092205a80c204004cb5293012ea4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e9379511fa75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c1f01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c01f03ad84e4569805012284a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b1f03b203cfbaad8408aeac090c2100766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a1f6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c1e0c2210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17d13894c3dc9320c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728186b21102024104804036321494410080080091049489251249001100120028924a689149224a241448052101f0a68926244b49a22522494c904c4400b4406895513062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a070b2112000522220013219249a492249b6906052324924db6d249249b370a4924936e3692124904920028900a364929d6892e221ec16e920120080604021022082106010302090507060501020209030607070203001100110c09020304090006081fa921042517ffff3fd77f05018f6e220770010421570020210920042146000544446006444457075444460a75555600a87666080017042182210420c54b9109200422000004216000042178066666690855445726381448e63803470f661212210300122247492559e74902580f77000500040dbfd994bbf3fba89cca254052ae35c56ae50dc001947ed001bff4921807088003bfa8947c6f01ca4492fff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1f1b49602e033e1c220038d830a028802c40042d38283c243020041b00123410380808001d2433400c7a740325230e1c16a4032425402e0108212c6442423004092128640114212441402c7a0225242e3c36a4585452460711224e0008214c0011215000092148444244404c5a54544a4442424e5c56581002989b0cb09610489612e0920280ff0280db12000280cd3f000280cd7500405c0240ff0240ff0240ff404c05000200cd150001c0cc0193010240cc00de01c05520000200ff0200eb0156bf20405d0600405c0000c0550410960314014055b00078255e004054014001a7251d00405404005025255701015405e4910631933d1f01b52538000360b4403764000320ac97c0014f23383101192e050008259c00405d320040550248964e0040558c00082519000260c540262700805508e0ca0c22a00002a0c9022c92da000500c924004921220002a0c8012c9205dd019f2ee14c1c5c0110358f3502a099662467260d0002a09c3200082498ec00020640bc21000640ff0640ed7c0003a0cdfa000220c9042102480103a0cdef000640cd3a0003a0cc28140103a0c9500013e2da040640a422000640959b000825662003a0b4403601c0970360a40e4e011324c01101192e03003525e000405d1000405504a096f000405551000140c8013f93402678008055470002a0cd750002a0cdd90002a0c936008921420002a0cdde0002a0cc0ccd0102a0cc257f0102a0c95a000f75340408250e00282a900012020924b0ef600202019d480037330d00a126182f08003528013fc33f00020d9740544900b4283e4f4c22790034293d4e20000421ec0008251000013f5040008921460008250800405403e80173293d4d4d220d09016726014f0000352226df01082501000143282004001829480014c9540408250a0001290080000203012300ad332003
+def vfDiskNat : Nat := 0xad184400300000002da3a3a3a3a3a3a3a3a3a3a3ac1018003000000009aa0c1c284000000005a80c20404000000001a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e937951a75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c003ad84e456988484848484a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b03b203cfbaad8408aeac037f0700766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c13cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000077000000657000006446000054446000544446006444457075444460a75555600a8766608000000066000000666000006666000066666000666666006666678066666690855445726381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
+def signDisk : List Byte := Lz.natBytes 1548 signDiskNat
+abbrev signDiskBase : Nat := 0xfff9f0
+theorem signDisk_len : signDisk.length = 1548 := Lz.natBytes_length _ _
+private theorem signDisk_pad : ∀ i < 194,
+    bytesToWordLE ((signDisk.drop (8*i)).take 8) =
+    bytesToWordLE (((Lz.natBytes 1552 signDiskNat).drop (8*i)).take 8) := by decide +kernel
 def signPreNat : Nat := 0x113d1f000000000013e2da00000000000f7534000000000014c95400000000000002000000000000000000000000000000000000000000000000480000000000a2880000000000009c6cd00000000000000000000000000000000300000000000001000000000000000000000000000000001000000000000000c80000000000a2780000000000009ba4d00000000000000001000000000000000500000000000000800000000000000000000000000000001000000000000002d00000000000a2700000000000009a3cd00000000000000001000000000000001200000000000000400000000000000000000000000000001000000000000031d80000000000a26c0000000000008dc6d00000000000000001000000000000013f000000000000002000000000000000a00000000000001b00000000000000124800000000009f0c0000000000008b7dd000000000000001b0000000000000007500000000000000100000000000000000000000000000020000000000000022b000000000009eec0000000000008952d0000000000000002000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f00000000000001000000000000000000000000000000000000000000000000480000000000a0aa0000000000009492d00000000000000000000000000000000300000000000000800000000000000000000000000000001000000000000000c80000000000a0a2000000000000942ed00000000000000001000000000000000500000000000000400000000000000000000000000000001000000000000003480000000000a09e000000000000935cd0000000000000000100000000000000150000000000000020000000000000000000000000000000100000000000003ef80000000000a09c0000000000008b7dd000000000000000010000000000000193000000000000001000000000000000a00000000000001b0000000000000022b000000000009eec0000000000008952d000000000000001b000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000008000000000000000000000000000000000000000000000004800000000009fbb00000000000091d1d00000000000000000000000000000000300000000000000400000000000000000000000000000001000000000000000f000000000009fb70000000000009195d000000000000000010000000000000006000000000000002000000000000000000000000000000010000000000000048800000000009fb50000000000009104d00000000000000001000000000000001d0000000000000010000000000000000000000000000000100000000000007b2000000000009fb40000000000008952d000000000000000010000000000000314000000000000000800000000000000a00000000000001b00000000000000aeb000000000009edc00000000000083dd5000000000000001b0000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000013800000000000000480000000000000078000000000000000000000000000d4000000000000000310000dad2a0009859c00000000000000005000000000000006400000000000000480000000000000078000000000000000000000000000d97c0000000000138310000dad2a000982ae00000000000000005000000000000009c0000000000000000000000200000027000000000000000000000000000000000000000000000320000dabf200096aea0000000010000000d0000000000000032000000000000000000000020000002700000000000000000000000000000000000000000104e320000dab8e0009634c0000000010000000d000000000000004e00000000000000000000002000001a4000000000000000000000000000000000000000001000320000daaf20008e3540000000010000008c0000000000000019000000000000000000000020000016b000000000000000000000000000000000000000002027320000daac00008bfe1000000001000000790000000000000027000000000000000000000400000016b000000000000000000000000000000000000000002000320000da1000008889400000002000000079000000000000002000000000000000000000020000001e0000000000000000000000000000000000000000003000320000d9d0000084c94000000010000000a00000000000000010000000000000000000000400000028e000000000000000000000000000000000000000004000320000d9900000823b4000000020000000da00000000000000080000000000000000000004800000666000000000000000100000000000000000000000005000320000d96c00007f0840000000240000022200000000000000040000000000000000000010000001197000000000000000000000000000000000000000006000320000d92c00007aa28000000080000005dd00000000000000020000000000000000000020000005514000000000000000000000000000000000000000007000320000d8ec00007000000000010000001c5c0000000000000001000000000000000000400000000000000000000000000000000000000000000000000000000002040098ec00007000000008000000000001000000000000000d00000000000000010000000000dad288000000000098ec000000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000210000b038c000a8af4000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000220000b028c0009ed740000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000220000afa8c000992340000000100000004900000000000000400000000000000000000001000000136000000000000000000000000000000000000000002000220000af68c000944b40000000100000007c00000000000000200000000000000000000002000000271000000000000000000000000000000000000000003000220000af28c0008f694000000020000000fa000000000000001000000000000000000000048000005b4000000000000000100000000000000000000000004000220000aee0c00089b5400000004800000248000000000000000800000000000000000000100000009d5800000000000000000000000000000000000000005000220000ae60c00084ca8000000100000003ef00000000000000040000000000000000000010000002111000000000000000000000000000000000000000006000220000ae20c0007c86400000010000000d3a00000000000000020000000000000000000040000006432000000000000000000000000000000000000000007000220000ada0c000700000000004000000281400000000000000010000000000000000000005000000000000000000000000100000000000000000000000000000020400ad9bc000700000000000500013e2da000000000000000a000000000013e2da0000000000b038b80000000000ad9bc000000000000003c000000000000000480000000000000048000000000000000000000000000d4000000000000000110000b4098000ab2d500000000000000003000000000000002000000000000000480000000000000048000000000000000000000000000e4e000000000003c0110000b4098000ab2450000000000000000300000000000001e00000000000000000000000100000016800000000000000000000000000000000000000000000120000b3eb8000a881500000000100000009000000000000001000000000000000000000001000000168000000000000000000000000000000000000000010f0120000b3ea8000a86ad0000000010000000900000000000000f000000000000000000000001000000ca800000000000000000000000000000000000000001000120000b3db80009c8d500000000100000051000000000000000800000000000000000000001000000b1800000000000000000000000000000000000000002078120000b3db00009c34900000000100000047000000000000007800000000000000000000020000000b1800000000000000000000000000000000000000002000120000b2eb0000970150000000200000004700000000000000400000000000000000000001000000124800000000000000000000000000000000000000003000120000b2ab0000926f5000000010000000750000000000000020000000000000000000000200000021e800000000000000000000000000000000000000004000120000b26b00008e325000000020000000d9000000000000001000000000000000000000036000005a5000000000000000340000000000000000000000005000120000b2350000888d500000003600000242000000000000000800000000000000000000100000009ab000000000000000000000000000000000000000006000120000b1b5000083b7d000000100000003de00000000000000040000000000000000000010000002000800000000000000000000000000000000000000007000120000b17500007bb7b00000010000000ccd00000000000000020000000000000000000040000005dbd800000000000000000000000000000000000000008000120000b0f50000700000000004000000257f00000000000000010000000000000000000005a00000000000000000000000100000000000000000000000000000020400b0ef60007000000000005a000f7534000000000000000e00000000000f75340000000000b409780000000000b0ef600000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000010000afc7a000a7be5000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000020000afb7a0009de650000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000020000af37a00098325000000010000000490000000000000040000000000000000000000100000012e800000000000000000000000000000000000000002000020000aef7a00093785000000010000000790000000000000020000000000000000000000200000024e000000000000000000000000000000000000000003000020000aeb7a0008edc5000000020000000ec000000000000001000000000000000000000040000005af000000000000000000000000000000000000000004000020000ae77a000892d500000004000000246000000000000000800000000000000000000100000009c4000000000000000000000000000000000000000005000020000adf7a000844b5000000100000003e800000000000000040000000000000000000010000002096800000000000000000000000000000000000000006000020000adb7a0007c25b00000010000000d090000000000000002000000000000000000004000000612d800000000000000000000000000000000000000007000020000ad37a00070000000000400000026df00000000000000010000000000000000000004800000000000000000000000100000000000000000000000000000020400ad332000700000000000480014c954000000000000000a000000000014c9540000000000afc7980000000000ad3320
 def signPreSparseNat : Nat := 0x113d1f000000000013e2da00000000000f7534000000000014c9540000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000013f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000000000000075000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000de0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000045e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000d1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000438000000000000255700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000113d1f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000019300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000000000000de0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000045e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000d1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000438000000000000255700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000113d1f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000001d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000031400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b0000000000000045e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000d1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000438000000000000255700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000113d1f000000000000013800000000000000480000000000000000000000000000000000000000000d4000000000000000310000000000000000000000000000000005000000000000006400000000000000480000000000000000000000000000000000000000000d97c0000000000138310000000000000000000000000000000005000000000000009c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d0000000000000032000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d000000000000004e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000008c0000000000000019000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000007900000000000000270000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000079000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000a0000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000da00000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002400000222000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000005dd00000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000001c5c00000000000000010000000000000000000000000000000100000000000000000000000000000000000000000000020400000000000000000008000000000001000000000000000d00000000000000000000000080003200000000000098ec00000000000000020000000000000000480000000000000000000000000000000000000000000d40000000000000002100000000000000000000000000000000080000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000003f000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000490000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000007c000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000fa00000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004800000248000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003ef00000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d3a000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000028140000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000002040000000000000000000000500013e2da000000000000000a000000000000000000000000800022000000000000ad9bc000000000000003c000000000000000480000000000000000000000000000000000000000000d4000000000000000110000000000000000000000000000000003000000000000002000000000000000480000000000000000000000000000000000000000000e4e000000000003c011000000000000000000000000000000000300000000000001e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000090000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000900000000000000f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000051000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000470000000000000078000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004700000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000075000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000d900000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003600000242000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003de00000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000ccd0000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000257f00000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000020400000000000000000000005a000f7534000000000000000e000000000000000000000000900012000000000000b0ef60000000000000020000000000000000480000000000000000000000000000000000000000000d40000000000000000100000000000000000000000000000000080000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000003f0000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000004900000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000079000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000ec00000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000246000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003e800000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d09000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000026df0000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000002040000000000000000000000480014c954000000000000000a000000000000000000000000800002000000000000ad3320
-def signMid1Nat : Nat := signS1TargetNat + (signDiskNat <<< (8 * 53264))
+def signMid1Nat : Nat := signS1TargetNat + (signDiskNat <<< (8 * 53376))
 def signMid2Nat : Nat := (signMid1Nat % 2 ^ (8 * 3136)) + (fFullNat <<< (8 * 3136)) + ((signMid1Nat >>> (8 * 4864)) <<< (8 * 4864))
 def signMid3Nat : Nat := (signMid2Nat >>> (8 * 3136)) <<< (8 * 3136) + booksFullNat
 def signEndNat : Nat := signMid3Nat % 2 ^ (8 * 53888) + (vfDiskNat <<< (8 * 53888)) + ((signMid3Nat >>> (8 * 54920)) <<< (8 * 54920))
 theorem signLz1_run :
-    Lz.lzRunE 54928 5070 5070 (signDiskNat <<< (8 * 53264)) 53264 0 = some signMid1Nat := by
+    Lz.lzRunE 54928 5070 5070 (signDiskNat <<< (8 * 53376)) 53376 0 = some signMid1Nat := by
   decide +kernel
 theorem signEnd_dataC :
     ∀ k < 174, Lz.byteOf (signEndNat >>> (8 * 4896)) k = Lz.byteOf signDataCNat k := by
@@ -3978,7 +4062,7 @@ theorem signMid1_fSparse : (signMid1Nat >>> (8 * 3136)) % 2 ^ (8 * 1728) = fSpar
 theorem signMid2_bSparse : signMid2Nat % 2 ^ (8 * 3136) = booksSparseNat := by
   decide +kernel
 theorem signLz2_run :
-    Lz.lzRunE 54928 54920 54920 signMid3Nat 53936 53888 = some signEndNat := by
+    Lz.lzRunE 54928 54920 54920 signMid3Nat 54048 53888 = some signEndNat := by
   decide +kernel
 theorem signEnd_vfdisk : (signEndNat >>> (8 * 53888)) % 2 ^ (8 * 1032) = vfDiskNat := by decide +kernel
 theorem vfDisk_match : Lz.bytesMatch vfDiskPacked vfDiskNat 0 = true := by decide +kernel
@@ -4055,7 +4139,7 @@ theorem signBoot_core {im : Image}
   have hcRB : CodeAt im 0x41d0#64 rbCode := code_slice hcF1 0 74 (by decide) (by decide) (by decide)
   have hcRbJ : CodeAt im 0x42f8#64 [0x0300106f#32] := code_slice hcF1 74 1 (by decide) (by decide) (by decide)
   have hcRTCode : CodeAt im 0x42fc#64 rtCode := code_slice hcF1 75 24 (by decide) (by decide) (by decide)
-  have hcPR : CodeAt im 0x435c#64 poolRleCode := code_slice hcF1 99 17 (by decide) (by decide) (by decide)
+  have hcPR : CodeAt im 0x435c#64 gridCode := code_slice hcF1 99 20 (by decide) (by decide) (by decide)
   have hcSM : CodeAt im 0x5144#64 signMainCode := code_slice hcS2 0 17 (by decide) (by decide) (by decide)
   have hcRKH : CodeAt im 0x5188#64 RankBoot.vsgHead := code_slice hcS2 17 103 (by decide) (by decide) (by decide)
   have hcRKB : CodeAt im 0x5324#64 [0xd55fc06f#32] := code_slice hcS2 120 1 (by decide) (by decide) (by decide)
@@ -4073,14 +4157,20 @@ theorem signBoot_core {im : Image}
     rw [CodeAt.fetch_at hcLZ1 6 0x00c0016f#32 rfl u1 rfl]; rfl
   have hjL1 := step_jal hfL1
   let v1 := (u1.setReg .x2 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 12#21)
-  have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 53264)) :=
-    Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 53264) (c := 1664) (N := signDiskNat)
-      (by decide) (by decide) (by decide) signDiskNat_lt
-      (fun i hi => (jal_getMem).trans ((hu1_m _).trans (hdisk i hi)))
+  -- The final partial word has four implicit zero bytes, just as in load_word.
+  have hdpad : DataAt (Lz.natBytes 1552 signDiskNat) signDiskBase s := by
+    intro i hi
+    rw [Lz.natBytes_length] at hi
+    rw [hdisk i (by rw [signDisk_len]; omega)]
+    exact signDisk_pad i (by omega)
+  have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 53376)) :=
+    Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 53376) (c := 1552) (N := signDiskNat)
+      (by decide) (by decide) (by decide) (by decide +kernel)
+      (fun i hi => (jal_getMem).trans ((hu1_m _).trans (hdpad i hi)))
       (fun a lo hi hor => (jal_getMem).trans ((hu1_m a).trans (hzero a (by omega) (by rcases hor with h | h <;> [exact h; omega]))))
   obtain ⟨t1, j1, hj1, hrL1, ht1_pc, ht1_2, _, ht1_b, ht1_m⟩ :=
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 5070) (by decide) (by decide) (by decide)
-      5070 _ 53264 0 _ v1 (by decide) (by decide) signLz1_run
+      5070 _ 53376 0 _ v1 (by decide) (by decide) signLz1_run
       (jal_pc_eq 0x5380#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl) hb0
   obtain ⟨r1, hrR1, hr1_pc, hr1_m⟩ := signLz_ret hcRet t1 ht1_pc (a := 0x5384#64)
@@ -4115,7 +4205,7 @@ theorem signBoot_core {im : Image}
   let v2 := (u2.setReg .x2 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 76#21)
   obtain ⟨t2, j2, hj2, hrL2, ht2_pc, ht2_2, _, ht2_b, ht2_m⟩ :=
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 54920) (by decide) (by decide) (by decide)
-      54920 _ 53936 53888 _ v2 (by decide) (by decide) signLz2_run
+      54920 _ 54048 53888 _ v2 (by decide) (by decide) signLz2_run
       (jal_pc_eq 0x5340#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (htRb_b'.congr (fun q => (jal_getMem).trans (hu2_m q)))
@@ -4303,22 +4393,25 @@ theorem signBoot_core {im : Image}
     rw [CodeAt.fetch_at hcSM 15 0x9dcff0ef#32 rfl m2 rfl]; rfl
   have hjM2 := step_jal hfM2
   let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 2093532#21)
-  have hrle_hws : ∀ i < poolRleHws.length, (vM2.getHalfword (W (0xfffc64 + 2 * i))).toNat = poolRleHws.getD i 0 := fun i hi => by
-    have hm_eq : vM2.getHalfword (W (0xfffc64 + 2 * i)) = r2'.getHalfword (W (0xfffc64 + 2 * i)) := by
-      unfold MachineState.getHalfword
-      have hi' : i < 89 := hi
-      have ha_lo : 0xfffc60 ≤ (alignToDword (W (0xfffc64 + 2 * i))).toNat := by
-        rw [align_toNat (by omega)]; omega
-      rw [jal_getMem, hm2_m, hsM2_m _ (by simp; omega), jal_getMem, hm1_m, hsM1_m _ (by simp; omega),
-        jal_getMem, hm0_m, hsF_m _ (by simp; omega)]
-    rw [hm_eq, show 0xfffc64 + 2 * i = 0xfffc40 + 2 * (18 + i) by omega,
-      half_of_dataAt hdr (by decide) (by rw [descAndRleBytes_len]; decide) (18 + i) (by rw [descAndRleBytes_len]; have : i < 89 := hi; omega),
-      poolRle_halves i hi]
-  obtain ⟨sM3, hrM3, hsM3_pc, _, hsM3_data, hsM3_m⟩ :=
-    poolRle_run hcPR (src := 0xfffc64) (dst := 0xfe9cc0) (s := vM2)
-      (jal_pc_eq 0x5180#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
-      (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
-      (by decide) (by decide) (by decide) hrle_hws
+  have gread : GridRead vM2 := by
+    intro i hi
+    rw [FoldGen.w32_def vM2 (by omega) (by omega)]
+    have ha : 0xfffc64 + 4*i - (0xfffc64 + 4*i) % 8 = 0xfffc40 + 8*((9+i)/2) := by omega
+    rw [ha]
+    have hi' : (W (0xfffc40 + 8*((9+i)/2))).toNat = 0xfffc40 + 8*((9+i)/2) :=
+      bv_ofNat_toNat_of_lt (by omega)
+    rw [jal_getMem, hm2_m, hsM2_m _ (by simp only [List.forall_mem_singleton, hi']; omega), jal_getMem,
+        hm1_m, hsM1_m _ (by simp only [List.forall_mem_singleton, hi']; omega), jal_getMem, hm0_m,
+        hsF_m _ (by simp only [List.forall_mem_singleton, hi']; omega)]
+    exact grid_read_aux hdr i hi
+  obtain ⟨sM3, mGrid, hGrid, hrM3, hsM3_pc, hsM3_data, hsM3_m⟩ :=
+    grid_run hcPR (s := vM2) (jal_pc_eq 0x5180#64 rfl (by decide))
+      (by rw [jal_getReg_ne (by decide)]; exact hsM2_10)
+      (by rw [jal_getReg_ne (by decide)]; rfl)
+      (by rw [jal_getReg_ne (by decide)]
+          change sM2.getReg .x10 + 36#64 = _
+          rw [hsM2_10]; rfl)
+      (by rw [jal_getReg_ne (by decide)]; rfl) gread
   have hsM3_pc' : sM3.pc = 0x5184#64 := jal_ret_eq hsM3_pc (by decide) 0x5180#64 rfl (by decide)
   have hfM3 : fetch im sM3 = some (.base (.JAL .x1 2083300#21)) := by
     rw [CodeAt.fetch_at hcSM 16 0x9e5fc0ef#32 rfl sM3 hsM3_pc']; rfl
@@ -4433,11 +4526,10 @@ theorem signBoot_core {im : Image}
   have hfs2 : FoldGen.tabSteps 54 = 6772 := by decide
   have hfc1 : FoldGen.tabCycles 43 = 7654 := by decide
   have hfc2 : FoldGen.tabCycles 54 = 9634 := by decide
-  have hpr : poolRleSteps = 3117 := by decide
   have ht_pad : t.getMem (W 0xfe9cb8) = 0#64 :=
     (ht_m_sM4 (W 0xfe9cb8) (by decide)).trans ((hsM4_m_r2 (W 0xfe9cb8) (by decide)).trans
       ((hr2_m_s (W 0xfe9cb8) (by decide)).trans (hzero (W 0xfe9cb8) (by decide) (by decide))))
   refine ⟨t, _, _, ?_, ?_, hchain, rfl, rfl, ht_pad, ht_suf, ht_rt, ht_m_s⟩
-  · rw [hfs1, hfs2, hpr]; omega
-  · rw [hfc1, hfc2, hpr]; omega
+  · rw [hfs1, hfs2]; omega
+  · rw [hfc1, hfc2]; omega
 end ShrincsGolfCandidate.S2769.Machine.BootPack

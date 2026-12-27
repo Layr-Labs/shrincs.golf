@@ -36,7 +36,7 @@ def SparseTreeSpec : Prop :=
     s.getReg .x10 = 3#64 → s.getReg .x11 = 0#64 → s.getReg .x12 = ADDR_L3_HEAP →
     s.getReg .x13 = (-1) → s.getReg .x14 = (-1) → s.getReg .x15 = m → s.getReg .x16 = tab →
     SimRun signImage s (Sparse.treeM searchP seed) (trCyc 3 + msCyc 3 + trBl 3) (fun t r c =>
-      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5bf8, 0x5f20),
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
         (0x50040, 0x58000), (0x70000, 0x87400), (MS_STATE, MS_TAB_END), (0xde0000, 0xfcfb00), stk s 272] ∧
       Cost c (trCyc 3 + msCyc 3) (trBl 3) ∧
       match r.1.top with
@@ -204,7 +204,7 @@ def SparseHtSignSpec : Prop :=
       Ret s t callerClob [(80, 2856), (0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0),
         (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x1800, 0x1fd0),
         (0x2000, 0x3540), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x4500, 0x4540),
-        (ADDR_UB, ADDR_UB + 0xb8), (0x5bf8, 0x6328), (0x5c200, 0x5c600),
+        (ADDR_UB, ADDR_UB + 0xb8), (0x5c00, 0x6328), (0x5c200, 0x5c600),
         (0x60000, 0x87400), (0xa0000, 0xf0000), (0x100000, 0x750000),
         (0x800000, Retry.base (n + 1)), stk s 640] ∧
       match out with
@@ -483,7 +483,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 12436+4*(children.length+tail.length) := by
+    p.image.byteSize = 12320+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)

@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedGrossInvoice
 import ShrincsGolfCandidate.Match.PairedGrossShelf
 set_option debug.skipKernelTC true
@@ -11,45 +12,7 @@ set_option maxHeartbeats 380000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (one two)
-def balance (w u v : ℕ) := Fixed.root (Fixed.crop v (w*u))
-theorem balance_sq (w u v : ℕ) (h : 0 < v) :
-    w*u ≤ v*(balance w u v * balance w u v) :=
-  (Fixed.ceil_mul h _).trans (Nat.mul_le_mul_left _ (Fixed.root_sq _))
-theorem balanced {w u v x y : ℕ} (a : 0 < u) (b : 0 < v)
-    (h : balance w u v ≤ x) (g : balance w v u ≤ y) :
-    w ≤ x*y := by
-  have P := (balance_sq w u v b).trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul h h))
-  have Q := (balance_sq w v u a).trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul g g))
-  have R : w*w*(u*v) ≤ (x*y)*(x*y)*(u*v) := by
-    calc
-      _ = (w*u)*(w*v) := by ring
-      _ ≤ (v*(x*x))*(u*(y*y)) := Nat.mul_le_mul P Q
-      _ = _ := by ring
-  have Z := Nat.le_of_mul_le_mul_right R (Nat.mul_pos a b)
-  by_contra H
-  exact Z.not_gt (Nat.mul_self_lt_mul_self (lt_of_not_ge H))
-theorem assigned {w f g x y : ℕ}
-    (h : 0 < f → 0 < g →
-      balance (min (Fixed.root f * Fixed.root g) w) (Fixed.root f) (Fixed.root g) ≤ x)
-    (k : 0 < f → 0 < g →
-      balance (min (Fixed.root f * Fixed.root g) w) (Fixed.root g) (Fixed.root f) ≤ y) :
-    f*g ≤ x*y*(x*y) ∨ w ≤ x*y := by
-  have F := Fixed.root_sq f
-  have G := Fixed.root_sq g
-  by_cases a : 0 < f
-  · by_cases b : 0 < g
-    · have R := balanced (Nat.pos_of_mul_pos_right (a.trans_le F))
-        (Nat.pos_of_mul_pos_right (b.trans_le G)) (h a b) (k a b)
-      rcases min_le_iff.mp R with p|p
-      · left
-        refine (Nat.mul_le_mul F G).trans ?_
-        rw [mul_mul_mul_comm]
-        exact Nat.mul_le_mul p p
-      exact Or.inr p
-    have H : g = 0 := by omega
-    simp [H]
-  have H : f = 0 := by omega
-  simp [H]
+proof_archive 1650 "tVS5jtswEO39FVOSKoStFzHSeV0luyl3sSAomaSE1RWdFpJ0QZC0AfIHKfIH6fMp/pIMLx12DqSIAMskZ+bNm+EbHYSEiGe8iAWQATro4RpO779QuN7CLj2KQ1iXZQvEruO6rNCFDEFH6aZNRFmL3AOw5vUZBklwdQXPoEe8DeCDgXD69BX6gPi0NiKA1V7nxwCfVqQZy7sMEmA0bGteNEBe8DbEM5YJZv9kC8xHaNKaD7ukeYA3NuURRkv0HRDuiHZIOppIG8qmiDVZXcERPdXK0oOtbZyKtY7BqJsZjXiW8F7Ard6SRdMsaPS3ytbH2IuEUo95d4mp6fB/xFSgZsxXWN0QDAHpArwPXQrBWmjg3ubUFwYQ8yw2C0DcrZVIgG/vBHVaqMnBoPUa6kgNFhkR1LieUbqFuwUsW4MZnvc+CiNKyRZV1qlKWqxjKrMqG+DYaQyNRhaXBXYH9rgTRx63cB8WKBvVzgGNyCTLWubXQHCDSYyfgP1CXrxpUlVYeUns5CyvWUZaVhJOHz6bldIrV9w0hHlaLEWM7sFyEBWFga4d1ltFnTxt1qf/lFVdkFhJXwbKi9/qBU4fv/1uIHbrj42Wr/S2m0ubcrfHG6Fv09WHhz++z+d+iK3k0OIlvZ2/A+aWURJeNXppJUO4nRsUEuwodd2CP0VEc8QNNZ8+LTR9AU5w+qktOey2lmgqZZhXSGpI2wSqt5XzQrZ6PqestZBpIS6GdYeJ3Hg/Z7PzAA/ayf/iMs8fJ6vV+RlQBT6zNb+sw7So3aHp2x67qXD8rtz4lblQ3JibFCt42D9uFp7yF56T308="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -63,40 +26,7 @@ set_option maxHeartbeats 380000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (one two)
-def partners (r : Bool) (n : ℕ) (f : Prefix → ℕ → ℕ) :=
-  maximum (n+1) fun a =>
-    maximum (cond r (a+1) 1) fun x => f ⟨a,x⟩ (n-a)
-theorem partners_ge (r : Bool) {k : Prefix} (w : ℕ) (f : Prefix → ℕ → ℕ)
-    (h : k.first ≤ k.size) (e : r = false → k.first = 0) :
-    f k w ≤ partners r (k.size+w) f := by
-  let g (a : ℕ) := maximum (cond r (a+1) 1) fun x => f ⟨a,x⟩ (k.size+w-a)
-  refine le_trans ?_ (maximum_ge g (by omega : k.size < k.size+w+1))
-  have X : k.first < cond r (k.size+1) 1 := by
-    cases r
-    · simp [e rfl]
-    exact Nat.lt_succ_of_le h
-  have E := maximum_ge (fun x => f ⟨k.size,x⟩ (k.size+w-k.size)) X
-  simpa [g] using E
-def share (r : Bool) (n u v : ℕ) (f : Prefix → ℕ → ℕ)
-    (g : Prefix → ℕ → ℕ) :=
-  if n = 0 then 0
-  else if v ≤ 8 then
-    partners r n fun k w =>
-      let a := Fixed.root u
-      let b := Fixed.root (f k w)
-      balance (min (a*b) (g k w)) a b
-  else Fixed.root u
-theorem share_ge (r : Bool) {k : Prefix} (w u v : ℕ)
-    (f g : Prefix → ℕ → ℕ) (h : k.first ≤ k.size) (e : r = false → k.first = 0)
-    (p : 0 < k.size+w) (small : v ≤ 8) :
-    let a := Fixed.root u
-    let b := Fixed.root (f k w)
-    balance (min (a*b) (g k w)) a b ≤ share r (k.size+w) u v f g := by
-  rw [share,if_neg p.ne',if_pos small]
-  exact partners_ge _ w (fun l z =>
-    let a := Fixed.root u
-    let b := Fixed.root (f l z)
-    balance (min (a*b) (g l z)) a b) h e
+proof_archive 1470 "nVTLbtNAFN3nK84Om5Yo7FDVgFSpLBHLSlFljZ07thV7HM3YiVvEDiGxRWLdDQv4Avb9FH8Jd8ae4ERq07LK5D7OvefMGS9JYi10rUgbBBpnuKiqIkSg+Nh9+cEnyaePmmTeovv63Qb9b4iz+QQoRZuXTck9J69DyEZBYP6WE6NUUqklNAJhS4aqlqsg0d39Eqdtd/ebAV6JcFJnVGkqd2tFKY03+7Ta7fMZwfYpa7pVgowLVlOZa1Oj+/aTzya/Je4kTmjMIUVhyDX5sjlmzNG1S6ywdX07uZhOj3GyZUKsBeIbri2oRspM/WYcf6YMHtWqAVhOihg2qrVQBu8iBAOglYZHxTeoSkqFI2hbcQ6PwYMsSCY2hKuRAufwuwyVdqEdByARhpiiO9//gcnLNRYELYtrF6NWJDU+iHpa1JFpkiSqZFQQMj/sckTcXeE+137qIeHhTkJcMYydKbBIr9GYXKW4nCzZrSYTmg6s2mDzdB+kx/ycSyh79WAnKsw4QtYYHN44A7xxCQc28oJyl2lNMni/d4KwMrzPW1pOdVXVaEa5+CAXOJOFQ0UsCqESplrmih3zMg7t7rYgZNTYr7WH7d+OE+nIw/knWq+LxGPK/O/z6bHXXDMbuZLbTCmKgsODpv6dPazZMcWO6OXG9ObZe7hWBkd9sL7eYuHKTnMZKUqxnip6Yf+sKwO3tX0Bvf/H36iIr96ZvMCt98Cz2XDvY2xs2rEJkYEmfwE="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -121,21 +51,7 @@ def revDivide (q : ℕ) (r : Bool) (G : Group) (i j : Fin 2) (L J : Menu)
     (fun k z => L.full k z (l.size+w+(u-n)))
     (fun k z => nearRow q r G i j k l z w (u-n))
 variable {q : ℕ} {r : Bool} {G : Group} {i j : Fin 2} {O L J : Menu}
-def Parts (q : ℕ) (r : Bool) (G : Group) (i j : Fin 2) (O L J : Menu) :=
-  ∀ k l z w c, allowed q r k z (l.size+w+c) → allowed q r l w (k.size+z+c) →
-    divide q r G i j L J (l.size+w) k z (l.size+w+c) ≤ O.left.close (l.size+w) k z (l.size+w+c) ∧
-    revDivide q r G i j L J (k.size+z) l w (k.size+z+c) ≤ O.right.close (k.size+z) l w (k.size+z+c)
-theorem Parts.large (h : Parts q r G i j O L J) (k l : Prefix) (z w c : ℕ)
-    (a : allowed q r k z (l.size+w+c)) (b : allowed q r l w (k.size+z+c))
-    (p : 0 < k.size+z) (u : 0 < l.size+w) (d : 8 < k.size+z+l.size+w+c) :
-    sufficient L J k l z w c (neighbor O k l z w c) := by
-  obtain ⟨A,B⟩ := h k l z w c a b
-  rw [divide,share,if_neg u.ne',if_neg (by omega)] at A
-  rw [revDivide,share,if_neg p.ne',if_neg (by omega)] at B
-  unfold sufficient
-  refine (Nat.mul_le_mul (Fixed.root_sq _) (Fixed.root_sq _)).trans ?_
-  rw [mul_mul_mul_comm]
-  exact Nat.mul_le_mul (Nat.mul_le_mul A B) (Nat.mul_le_mul A B)
+proof_archive 978 "fVLBjtMwEL33K94NR62iFSdUgVArtJUQsNzRKnKSSeNdx24dZ9vtiQNCyxWJ816QgN/KlzBJ07RbSg9RZsbvvRm/cUoZPkrnS4glxqi//AggHEdTazWHMw5nzlYLjhVuOLtUBs85u8I7vOX8PZkqwPjVAKgfPuMWGhuskIwgtbYrSrGE4/IGQoel2tBwNUwC1F+/PwFo5ojbLWDTAVgSSNWdSqnFzNCM0LTtpYITyt9+4irUlPkw0bak8+CHX20XR3dvTjbajRScmLBt5NQ87zv9Hz3wOVlHxdbtUEs3Z3zOBm7t37dtjWWDGyf51FGm1py2pnYrakcWkrNzHjMpPoIcT9UpLRh2gZfYjy+qrrT3TqRcenGAGh4aOW6VyirLVKLI+Na9/jFAGGKfYuv4en21eTaI75lpYy/5XdWPvyejaf34pznID+gSMaPcCp+2z2FU5tLRSGWRoTmq0NCzXSLie9iC5jK4hvSYdLx+wU+pizPUKVMrk1mdHtyrkeONGF7eB+nDotKRpoh/EJdqTWnorPVRuUQU/FsJQu+kKfE66qZq6LsvsUVxzXVay8TjWPwon2AanCwO/gI="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -150,38 +66,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (one two)
 variable {q : ℕ} {r : Bool} {G : Group} {i j : Fin 2} {O L J : Menu}
-def Void (r : Bool) (M : Menu) :=
-  ∀ k z c, k.first ≤ k.size → (r = false → k.first = 0) →
-    k.size+z = 0 → M.full k z c = 0
-theorem Parts.checked (h : Parts q r G i j O L J) (e : Void r L) (f : Void r J) :
-    NearRules q r G i j O L J := by
-  intro k l z w c a b
-  by_cases p : 0 < k.size+z
-  · by_cases u : 0 < l.size+w
-    · by_cases d : 8 < k.size+z+l.size+w+c
-      · exact Or.inl (h.large k l z w c a b p u d)
-      obtain ⟨A,B⟩ := h k l z w c a b
-      rw [divide,Nat.add_sub_cancel_left] at A
-      rw [revDivide,Nat.add_sub_cancel_left] at B
-      let F := L.full k z (l.size+w+c)
-      let H := J.full l w (k.size+z+c)
-      let U := Fixed.root F
-      let V := Fixed.root H
-      let W := nearRow q r G i j k l z w c
-      have X : balance (min (U*V) W) U V ≤ O.left.close (l.size+w) k z (l.size+w+c) :=
-        le_trans (share_ge r w F _ (fun t m => J.full t m (k.size+z+c))
-          (fun t m => nearRow q r G i j k t z m c) b.2.1 b.2.2 u (by omega)) A
-      have Y : balance (min (V*U) W) V U ≤ O.right.close (k.size+z) l w (k.size+z+c) :=
-        le_trans (share_ge r z H _ (fun t m => L.full t m (l.size+w+c))
-          (fun t m => nearRow q r G i j t l m w c) a.2.1 a.2.2 p (by omega)) B
-      rw [mul_comm V U] at Y
-      exact assigned (w := W) (f := F) (g := H) (fun _ _ => X) (fun _ _ => Y)
-    left
-    rw [sufficient,f _ _ _ b.2.1 b.2.2 (by omega),mul_zero]
-    exact Nat.zero_le _
-  left
-  rw [sufficient,e _ _ _ a.2.1 a.2.2 (by omega),zero_mul]
-  exact Nat.zero_le _
+proof_archive 1519 "jVTBbtpAEL3zFXP0JshKc6pQqRRUURSRUFUKBFWRtbbXeMvam67XkHDKqWqv/YFcemi/oPd+Cl/S2bUx6xApBQntzryZeW9mlpglMJU8Bk9BDwZSCgLeBR4vWF4S6PU7ANtvD7CEDURdWPoJV4WG7fefeC74hsH26w8T3IeEiqK67lB9OCHGgDmghh9vjNWiLvykFKLKbIwdnTKpWAYfqNKFH6UsWjIkliIba4IvoOA9cPgMExjDOTJl6LP0FYzxmuyv6O3ZupeMqo+lYAfhKA7Ce8TwXCuJPAQyWSMXCiFaw/sgogWG3WLSE3jTCEDf3z97d1m7ReVe26IuIEbAayf+eIc8jizWotkdjTRMlM9zgZJ9QdWCtTkhkRJiUsfIUFOew/bx11l3sH38bdSkByLMR63hU8xXPGbdS6p9GsdBUYZILo+YCARL9A1QDWcOXLHVu5cjBnWEYBqGpv54P1FvL5I4sJGBnVcwgTy9pikt2JWBDfkdi30lJWZ3fNMnvpHjmxlfbgYu1864m67U0JSuGFzjWEIqjCbwMmyld3U0JTAjWH1qF3ziG6l+JCTudSOIHOirXsmORaAVzQvwipQqFuAQFVYeQoDbWeagIYP+210LzM1tAWnyQAv+nCSNLDLA6qF/6r+yv6e4IF54DzJjC0pIM1Krd36gd3p0ZfVOUXGlV/FF2gje8SIHk3pR8AYH3RY8dgQ7rft/wRpZZGaGBKgVTK3g25bggbPDWSmCSGaZkWfXdV47q6dGi4IvcvP/sjZLM6v+PXCz8LAwhxGpGAX4RUbX7eu8Ym4WpLOrWJRJwiPOct1NLC5ozWZPtGu4bZiSN509IfPSjA3fFwSdJvWTxKxO7PbASWwTYHaT+Lm0/wA="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -195,38 +80,7 @@ set_option maxHeartbeats 420000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (one two)
-theorem maximum_mono {m n : ℕ} (f : ℕ → ℕ) (h : m ≤ n) :
-    maximum m f ≤ maximum n f := by
-  induction n with
-  | zero =>
-    have E : m = 0 := by omega
-    rw [E]
-  | succ n ih =>
-    rcases Nat.eq_or_lt_of_le h with e|e
-    · rw [e]
-    exact (ih (Nat.le_of_lt_succ e)).trans (le_max_right _ _)
-theorem max_map {n : ℕ} {f g : ℕ → ℕ} (h : ∀ i, f i ≤ g i) :
-    maximum n f ≤ maximum n g := by
-  induction n with
-  | zero => exact le_rfl
-  | succ n ih => exact max_le_max (h n) ih
-def risingPart (f : Rate) : Rate := fun k z c =>
-  maximum (z+1) fun a => maximum (c+1) (f k a)
-theorem rises (f : Rate) : rising (price one (risingPart f)) := by
-  intro k j l i m hj hl
-  refine Fixed.mono _ ?_
-  refine le_trans (maximum_mono (fun a => maximum (l+1) (f k a))
-    (Nat.succ_le_succ hj)) ?_
-  exact max_map (fun a => maximum_mono (f k a) (Nat.succ_le_succ hl))
-theorem rises_ge (f : Rate) (k : Prefix) (z c : ℕ) :
-    f k z c ≤ risingPart f k z c :=
-  (maximum_ge (f k z) (Nat.lt_succ_self _)).trans
-    (maximum_ge (fun a => maximum (c+1) (f k a)) (Nat.lt_succ_self _))
-theorem no_direct (q : ℕ) (r : Bool) (B : Ranked.Library r) (G : Group)
-    (i j : Fin 2) (f : Bool) (x c : ℕ) :
-    sameRow q r B G i j f ⟨0,x⟩ 0 c = 0 := by
-  cases r <;> simp [sameRow,panel,total,core,surplus,twice,direct,Fixed.priced,
-    Fixed.crop] <;> rfl
+proof_archive 1372 "jVRNb9QwEL33V7xjIqKqcFzYIq1U9oJQ1WtVWW7WSdxN7KzjsNsviQNCcEXi3EsP8Au481P2lzD+2K8uIHKJPeN5M+/N2LYS2ogGDV/Ipm9Yo5XGbQOFAZYfv90jKcIKy09f3T9FUpGlwfLLI1SKwQHoi+FkLrxjtVe0HwxxeU2npJr0uZVakXUubUWmO9wIozE89iAVfy9w4sGHOApx0I0ouXebOc5PLnxU1+c5ochqFWpy3okO77g9FDOmDast0wWrBSqfC+JO+IO/fnocceF3YsFzi4RwEhdaCx9kmccXaXpoDVcdEnIQI2ZkWVkwsPTAbnQjV4vbtWC3Bcpdye6DZMvPHyAzEkR6iUrIp+qpPfXK/1Iv8qAqTVHvCRS9rtLAw5VDnZPVwUQUMLKTqjzlxoZen3Er0vh32YteYYob5EHrVW3JzbPnqXdyl2Ntzp2ZgKbgG5UoB3VnBz6kRdIamQtoJZBsVVKk6RZzSyynuEJN0jWorlA5lkYUksLeyIWYHPq5ZXjNNg4iG9u3M9zJfs31Vs2p74gfByeik8yLWV1RSR5+I6dr/B7cKotH+xNQnT4RhpViW5tkSstTR2JBGyf8IFy8MCxF7IYblG3FonkwpFNrxgGZPLGSONusE3VBYxwHPFDeiflnX/8CtmalNJtII9zVmq2KTwytRlrXtBx5rmpKfXsrLw031zBkHpN5bHTfxh5IavmA+qvwIg0CxfjFU0063ogzPccMBiOM4SLpKj18P8oWy4cf9JjkmyeFIsJrYfDq5TE62bQ4jwhZy5WoM6str7OcyGRdb9q67zI7pznNAq0szJwf3UnmKwiW3Oj2wqO6i/gb"
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -315,29 +169,9 @@ set_option maxHeartbeats 720000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (one two end1 end2)
-def beginning : Menu :=
-  let arm : Column := ⟨fun k _ _ => end1 k.size, fun _ k _ _ => end1 k.size⟩
-  ⟨fun k _ _ => end2 k.size,fun _ _ _ => 0,
-    fun k l _ _ => end1 k.size * end1 l.size,arm,arm⟩
-theorem start_smooth : Smooth beginning :=
-  ⟨fun _ _ _ _ _ _ _ => le_rfl,fun _ _ _ _ _ _ _ => le_rfl⟩
-theorem start_offer : beginning.offer =
-    startOffer (fun i => Fixed.val two (end2 i)) (fun i => Fixed.val one (end1 i)) := by
-  have E : Fixed.one*Fixed.one = two := by decide +kernel
-  have Z : Fixed.val two 0 = 0 := by simp [Fixed.val]
-  unfold beginning Menu.offer startOffer Column.arm sharedCost price
-  simp only [Fixed.mul, E, Z]
+proof_archive 654 "fVK9bsIwEN55im8EGkXQESldEN2qDt2oUBTIhVhxbOQ4tPRlWNvX4kl6tklK1aiyLNl338+dfTkV2NJeKCXUHgs8kWqxSEaAJIvM1BxbatnWiqO4nD+LVqFCyit5AKl8jipuxAdFcJl0MHc5f7HgAPm+IwfuNTGLGA0EsBzQwzTcZCBzlW47F1uSNlSjsZmxaVNrbUvu4CUcbhpNfgpKfy12kpSaQkb/5P5a6aIgw069RRwiiW/FY559YOxkhZN6FO+Ux8dMwr5pjP1ziMlkEKEVecTcI/gnticWLrMjYcWuAcigaX9C4mU9FDntRE64q8gokh1z3TO7ImbMml05jagPeO3zG2a1qtAyv3lGNy3XRm9aDPMSu+FpysxQvtSNxcGIHbGI19VKnjrxupURVhHWm9E3"
 variable (q : ℕ) (B : (r : Bool) → Ranked.Library r) (D : Gradient) (A : Menu)
-def odd : Group :=
-  update q true (B true) (fun _ _ => A) D (measures D (fun _ _ => A))
-def even : Menu :=
-  update q false (B false) (odd q B D A) D (measures D (odd q B D A)) 0 0
-theorem pair_rules (h : Smooth A) : Round q B A (odd q B D A) (even q B D A) where
-  good := h
-  odd i j := update_smooth q true _ _ D _ i j
-  checked i j := update_rules q true _ _ D _ i j
-    ⟨fun _ _ => prepare_ok q D _ h.1,fun _ _ => prepare_ok q D _ h.2⟩
-  next := update_rules q false _ _ D _ 0 0 (update_dir ..)
+proof_archive 505 "fZBBTsMwEEX3OcVf2hKKCstIQWpVqSs2cIDIqic4tLFdJwZu0y1cqydhHBdUQoUiK2PNnzffX1MLpzUqbIKLHlVdANFrNRIOGEMkiNX0lxBttGj4q++xlFhD9KSGGGhI9a+mLDSD6ZUskx/Ixhm4VfthIk8Fo5OHA1YM+ku+7EkssChGQy5QD6+60IS4Z50wvOmpd240CVHh0UWb55YzvJh8/VzfDAVic8/OcQ41DNdJ3+ElXbPnZsjocybpoWs+rGH11tB2R/OJ7OvqAHA6flwE5gN5FahxO9YnmSlvb/7v352On0yy9D5e2Znz/V7KkUGcFboLKEtZfAE="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -358,31 +192,7 @@ structure MiddleCert (q : ℕ) (Z : Offer) where
   layers : ∀ i < 6, Layer q (rows i) (back i) (rows (i+1))
   final : rows 6 = Z
 variable {q : ℕ} {Z : Offer}
-theorem MiddleCert.complete (C : MiddleCert q Z) (U : ℕ) :
-    standing q U start Z := by
-  have E (R : Fin 0 → ℕ) : standing q U R (C.rows 0) := by
-    rw [C.initial]
-    exact C.begins.price U R
-  rw [← C.final]
-  exact stacked C.rows C.back E 6 start (fun i => by unfold start; omega) C.layers
-theorem MiddleCert.diagonal (C : MiddleCert q Z) (U : ℕ) (s t : Bool)
-    (a : Marks q) (same : Prop) :
-    walk U s t 6 start a a same ≤ cost (Z.both same) true (fun _ => 0) a :=
-  (C.complete U s t).both _ _ _
-theorem MiddleCert.group (C : MiddleCert q Z) (U : ℕ) (s t : Bool)
-    {a b : Marks q} (h : relation 1 a b) :
-    walk U s t 6 start a b False ≤ sharedPrice Z.group true (fun _ => 0) a b :=
-  (C.complete U s t).group _ _ _ h
-theorem MiddleCert.near (C : MiddleCert q Z) (U : ℕ) (s t : Bool)
-    {a b : Marks q} (h : relation 2 a b) :
-    walk U s t 6 start a b False ≤
-      owns Z.left.close true (fun _ => 0) a b * owns Z.right.close true (fun _ => 0) b a :=
-  (C.complete U s t).near _ _ _ h
-theorem MiddleCert.far (C : MiddleCert q Z) (U : ℕ) (s t : Bool)
-    {a b : Marks q} (h : relation 3 a b) :
-    walk U s t 6 start a b False ≤
-      cost Z.left.far true (fun _ => 0) a * cost Z.right.far true (fun _ => 0) b :=
-  (C.complete U s t).far _ _ _ h
+proof_archive 1288 "rZPBbtNAEIbveYr/aPdgFZA4BIVDI3pDqir1EoSqsT22V9nsprsbQoW4oUrcEBJvwJPlSRjvOqUIJ6io8SW78/878/1rh46t4xXeqrrWPGcXisqu1poDI5tj+qCAGyxyZFeyufvyI8d0Avn5QKZWppXqVb8Q3QLTGcpbKXf0gfEG2aV4zpXBKXZ33wf3n85L6VY4u/U4ze/tgNvi3bxQRgVF+n3c4o9UBcyLkltlfLF2quL+gElS7+6+SbFRJumTWlpVS64xtBCzrGWwl8PEWbMxUJi9lr7YmMbqOlVewa64pVwsmm7Z+Un4O7BaUWul378CyzyC/D+zVucRJaNeT27pcdOXacWyceHsep/ulvSyz1WM+1lJnqjcff2JynqZflGUNnRxN0dwG05A1z2QxCldZnKaBHx/tfHIPNmu+2eMq3V2s3401CdC+RvrM7JOVo41BWUNnsk05VG6EuekfcLzHTmuL+IVL4Z5xvjKg4TJExHRjUEaJvfEjM8fwxhFgN0aL4iaG/kAtZXaOOfJXulU2x2WlkcuPRIfSaR58kBe/Ecg8c0eAuknGovjZK9KYYzLDr8bzYMcfgE="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-19, Kasimir. Certify six paired layers by exact iteration from terminal prices.
@@ -395,25 +205,7 @@ set_option maxHeartbeats 720000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 variable (q : ℕ) (B : (r : Bool) → Ranked.Library r)
-def gradient (n : ℕ) : Gradient := if n = 0 then Gradient.unit else Gradient.main
-def series : ℕ → Menu
-  | 0 => beginning
-  | n+1 => even q B (gradient n) (series n)
-theorem series_smooth (n : ℕ) : Smooth (series q B n) := by
-  cases n
-  · exact start_smooth
-  · exact update_smooth ..
-def center : Menu := series q B 6
-def certify : MiddleCert q (center q B).offer where
-  d := fun i => Fixed.val Fixed.two (Fixed.end2 i)
-  x := fun i => Fixed.val Fixed.one (Fixed.end1 i)
-  rows := fun n => (series q B n).offer
-  back := fun n => toQuotes (odd q B (gradient n) (series q B n))
-  begins := Fixed.bounds q
-  initial := start_offer
-  layers n _ := (pair_rules q B (gradient n) _ (series_smooth q B n)).layer
-  final := rfl
-theorem certified (U : ℕ) : standing q U start (center q B).offer := (certify q B).complete U
+proof_archive 830 "fZLPTsMwDMbvfQofWyFVjAOHSeMAEpw4ILRzlTbuZtE5I033R+KIeAAknoU7j7InwWnSsUrAqalj/74vtjXWsLBKE7KDlGEKh9ePTD53Q3A6A6qBYQbn4JbIx5u8Y3KATYs/oZUiTrQwW7SEbcDB4e0d7pG7BOBFKLMrKHFBzMSLPsRnEx/EjdCf4RrSoyPOII0ozhKRNxZXEV60K2PccuT6MYZijYcJQp5Q7kWpUq0HyenrE3CnKgetU9ZF0mm8W2vlcJDI8/5RlVhCKzL+MZ56InMZM6yjeu9TSOsGb+RfrtNYKYlZbupajtslWhRF7Tl1x0C+Bbe0Q51vVBNPbmsgDUdkfQGUScnu3xLDeFIyCSXWbNuhin3VuEPBk+SVqnoa5Tnz0BknianR+u/hBIxX6ifbawUPpelYS4JckewLiU/fuL7tg2qj9mhlMFD4u3StyBa2ayJ3JFgMksNoonLeM4RVEwcJWzfHhQljIdSQzn+WRUywlh0Uxjw4+m1Q3tEw1j5cmdW6QYcwT74B"
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -427,39 +219,7 @@ set_option maxHeartbeats 440000
 attribute [local instance 10] Classical.propDecidable
 namespace Fixed
 variable {d n m k : ℕ}
-theorem enough (h : 0 < d) (e : n ≤ d*k) : crop d n ≤ k := by
-  change (n+(d-1))/d ≤ k
-  refine Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul h).mpr ?_)
-  rw [Nat.succ_mul,Nat.mul_comm k d]
-  omega
-theorem exact_crop (h : 0 < d) (n : ℕ) : crop d (d*n) = n := by
-  exact Nat.le_antisymm (enough h le_rfl) (Nat.le_of_mul_le_mul_left (ceil_mul h _) h)
-theorem crop_mono (h : n ≤ m) : crop d n ≤ crop d m := Nat.div_le_div_right (Nat.add_le_add_right h _)
-theorem crop_le (h : 0 < d) (e : n ≤ k*m) : crop d n ≤ k*crop d m := by
-  apply enough h
-  refine e.trans ?_
-  rw [Nat.mul_left_comm d k]
-  exact Nat.mul_le_mul_left k (ceil_mul h _)
-theorem roll_scale (n k : ℕ) {f g : ℕ → ℕ} (h : ∀ i, f i ≤ k*g i) :
-    roll n f ≤ k*roll n g := by
-  rw [roll_eq,roll_eq,mul_sum]
-  exact sum_le_sum fun i _ => h i
-theorem urn_scale (a n i k : ℕ) {f g : ℕ → ℕ} (h : ∀ i, f i ≤ k*g i) :
-    urn a f n i ≤ k*urn a g n i := by
-  induction n generalizing i with
-  | zero => exact h _
-  | succ n ih =>
-    change a*urn a f n i + urn a f n (i+1) ≤ k*(a*urn a g n i + urn a g n (i+1))
-    rw [mul_add k,mul_left_comm k a]
-    exact Nat.add_le_add (Nat.mul_le_mul_left _ (ih _)) (ih _)
-theorem urn_const (a n i k : ℕ) :
-    urn a (fun _ => k) n i = (a+1)^n*k := by
-  induction n generalizing i with
-  | zero => simp [urn]
-  | succ n ih =>
-    change a*urn a (fun _ => k) n i + urn a (fun _ => k) n (i+1) = _
-    rw [ih,ih,pow_succ]
-    ring
+proof_archive 1462 "pVRRjtMwEP3vKebTSUthf1d0ucFeYFUsEzuJlcQOjkPpAhIfCMEvEjfgZD0JM3aSJi1IaJEijT0zmXnvzSS+VNapBpSxfVECK+EWXsBLkAkwhWcDp++/QKZVgpfM2Rbk4KvgdgdvjiuArBSmUMDMmslnN0nyXMYEDDmVa6PgXvhtrbjNee1512cZMEY+qd+RR+ch0PQ1lMm2aR284gm9fYAHSqM3KLqhC1qe2aZBAHKPSbZRhVj5kcd7kXkegC64GDyfvvycsWAyNQnskM3II7w7YhXG6+6IbdggTQnodXmNxc50CAyeosk9sEzpOhIBniCbCRh15Y01NuKKGjZXqg6XhkBNCilOxumi9LG5kJK8ZKKXui1b1epvw6zS67ZVOm8c1BBtWx/HvSjPs1Rb74TpcESzCY0CxMlIqPYLPS9lqi6EmqA7W9e8ywShN7RicWgfcijiGU5ff5D9FNmdvn0GvYEc9ECjAI3ksDmEWkgvHyLDtZgIEvbQT73djJYQdn1zRo8XQo4G8t5gGw67O8SsJ8i9MyNiAZTxf6ixHAgMmSkYPUXwjNi1kX3mtTXESBnlRK0ftcE6cNCepvURHpWzBDYSQZmDN3x9WKrEUGg4fL0inXdez3Awvb5JBixMLOCMacWYlkTlUVlSEvcTqs1yNyoQ+5B03o7zNsftvtwWjrVpS5LBLqTPrOn8lfRzLRkNLowNf2KUtcN0xPrapNWTBO1008IDFt//k6JX/dd/BhZ13oU5RQ11ucGntYfwz4yyOQS1+g0="
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -472,40 +232,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 480000
 attribute [local instance 10] Classical.propDecidable
 namespace Fixed
-def coeff (m n k : ℕ) := n.choose k * m^(n-k)
-theorem urn_expand (m n x : ℕ) (f : ℕ → ℕ) :
-    urn m f n x = ∑ i ∈ range (n+1), coeff m n i * f (x+i) := by
-  induction n generalizing x with
-  | zero => simp [urn,coeff]
-  | succ n ih =>
-    change m*urn m f n x + urn m f n (x+1) = _
-    rw [ih,ih,mul_sum,← sum_add_distrib]
-    simp only [coeff,mul_assoc]
-    rw [Ranked.bin_step]
-    refine sum_congr rfl fun i hi => ?_
-    have h := mem_range.mp hi
-    rw [show n+1-i=n-i+1 by omega,show n+1-(i+1)=n-i by omega,
-      show x+(i+1)=x+1+i by omega,pow_succ]
-    ring
-theorem urn_zero (m n : ℕ) (f : ℕ → ℕ) :
-    urn m f n 0 = ∑ i ∈ range (n+1), coeff m n i * f i := by
-  simp only [urn_expand,zero_add]
-theorem triangle (n : ℕ) (f : ℕ → ℕ → ℕ) :
-    (∑ i ∈ range (n+1), ∑ j ∈ range (n+1-i), f i j) =
-      ∑ k ∈ range (n+1), ∑ i ∈ range (k+1), f i (k-i) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ,sum_range_succ (fun k => ∑ i ∈ range (k+1), f i (k-i)),
-      ← ih, sum_range_succ (fun i => f i (n+1-i))]
-    simp only [Nat.succ_sub_succ_eq_sub,Nat.sub_self,Nat.add_sub_cancel_left,
-      sum_range_one,← add_assoc]
-    congr 1
-    rw [← sum_add_distrib]
-    apply sum_congr rfl
-    intro i hi
-    have := mem_range.mp hi
-    rw [show n+1+1-i=n+1-i+1 by omega,sum_range_succ]
+proof_archive 1380 "jVPLjptAELz7K/oIC7bi60pO/mAPuVoOGkPjmYWZITxi7yrHaLXHJFJ+0F+S7gazZmMrRghBP6qLmuoMc0g95jkEFhwUcA/HH39CuF+BW6Ta+wYpeAf2S+DmRThrNfoaLXS1S/BQKZf1jYdTY5D3b3B8+T1AzYAuagALuZSu4Pj6Cww9X6FWbocQuGgZxgMTxjM0kzgdIiNctk8EYlzWpa3xjvI7dFir0jwbtyPEvWk1VXyHZ6w9rD5CY2wFaxoaC+ZGkk2XpoytqUJIpVqm27tzdtEZVyKwDIlvIuX1HtZGx3TbrkyazsbHl5+EahOVZUlmmrY2242UynzvyidYCwHpUE3j080I9Vm5ArPF1rikabEaEpgbhwKaereroc5LyDtWRBv+s089F62+IWjWxqJNRMUFjdRmhG+03wPpOjcrNzfRkkQEb3Gn4jETUDjk7FtO2ok/lxyivoBEiM5KKr9PWMqBMJ3AxBZyBGKKmy3x4XZLmNEOZxK/uTHm6Xwcm5ETHQoBlox4jdF7ZsEVMhx+fBeeG0owr0cyyqAe1xWX2yeohYS5OSjmV5x+0dqX7Syn3g1ukCOKp5/04x0vOaH8j0t4cgJbnBwPl5DEkNLSCxH+Y/4H1S64npq20pjgV36P+wTFsMzlg1eIA6lyKZZJiXk7mnEc7R3KznHx2Tb1m7IcRbi6lqqqiNVkuSRuXEvimtP6yHLdsFr9cvFzsl4TpTazvw=="
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -519,45 +246,7 @@ set_option maxHeartbeats 520000
 attribute [local instance 10] Classical.propDecidable
 namespace Fixed
 variable {n d : ℕ} {u : ℕ → ℕ} {w : ℕ → ℕ}
-theorem round_bridge (h : 0 < d)
-    (H : ∀ i ≤ n, 8^n*w i ≤ d * coeff 7 n i * u i) :
-    crop d (∑ i ∈ range (n+1), w i) ≤ crop (8^n) (urn 7 u n 0) := by
-  apply enough h
-  refine Nat.le_of_mul_le_mul_left ?_ (show 0 < 8^n by positivity)
-  rw [mul_left_comm _ d]
-  refine le_trans ?_ (Nat.mul_le_mul_left _ (ceil_mul (by positivity) _))
-  rw [urn_zero,mul_sum,mul_sum]
-  exact sum_le_sum fun i hi => (H i (Nat.le_of_lt_succ (mem_range.mp hi))).trans_eq
-    (mul_assoc _ _ _)
-theorem rear_bridge {f : ℕ → ℕ}
-    (H : ∀ i ≤ n, 8^n*f i ≤ den*coeff 7 n i) (u : ℕ → ℕ → ℕ) :
-    crop den (roll (n+1) fun i => f i*u i 0) ≤ freeCash true n u := by
-  rw [roll_eq]
-  refine round_bridge (by decide : 0 < den) (u := fun i => u i 0) ?_
-  intro i hi
-  rw [← mul_assoc]
-  exact Nat.mul_le_mul_right _ (H i hi)
-theorem front_bridge {f : ℕ → ℕ → ℕ}
-    (H : ∀ i j, i+j ≤ n → 8^n*2^(i+j)*f i j ≤ den*coeff 7 n (i+j)*coeff 1 (i+j) i)
-    (u : ℕ → ℕ → ℕ) :
-    crop den (roll (n+1) fun i => roll (n+1-i) fun j => f i j*u (i+j) i) ≤
-      freeCash false n u := by
-  simp only [roll_eq]
-  rw [triangle]
-  refine round_bridge (by decide : 0 < den)
-    (u := fun i => crop (2^i) (urn 1 (u i) i 0)) ?_
-  intro k hk
-  refine Nat.le_of_mul_le_mul_left ?_ (show 0 < 2^k by positivity)
-  rw [mul_left_comm _ (den * _)]
-  refine le_trans ?_ (Nat.mul_le_mul_left _ (ceil_mul (by positivity) _))
-  rw [urn_zero,← mul_assoc,mul_sum,mul_sum]
-  refine sum_le_sum fun i hi => ?_
-  have X := Nat.add_sub_of_le (Nat.le_of_lt_succ (mem_range.mp hi))
-  have p := H i (k-i) (X.trans_le hk)
-  rw [X] at p
-  rw [X,mul_comm (2^k)]
-  exact (mul_assoc _ _ _).symm.le.trans
-    ((Nat.mul_le_mul_right _ p).trans_eq (mul_assoc _ _ _))
+proof_archive 1760 "tVTBbtNAEL3nK+a4dkPU5gKqKD1w6YlzJNRYjj2uN7F3zXrdEBASB1SFGyD1D/iyfAkzu3Zctw1qhUgOm5nMvpl5b3ZsjtpgCUY3Ko0WRqZXCCKHUziG15AGI6CPuCB7t/0KEnbff4Maw6u5CtetmUIIicYsg5egyBdCAzKAU3c1MbqiCLHb/uTw7RZMrDiFOjoJxrDmSAZxcYJgAxCNUQTVENgxwZzBYkNQcVUVG0Clm6sccnIYzKRCeBfbSYGRzqKyKSL65Y/MwnkEos712nVCyIQDla6lldfSbrgzs4b3XXiU6LKECNLLHpvQLJVbOyhOdD8FuROUBTtADOEhCroU1E/0CY0e8726KbuTM+HHOLFABuPSAVnDHOYSzt4w79In9h0WlkKSBESJZeR4nJQVxQZBMHGFRvjBC8YZ4rrWCZVI32BkO50xNp3MnzOW9dst7G5+8fnlL2Jnndiowjtis1pDkO4cDgAqEEYXhde9bZI6JNiQpoWFZvTMIL6N6xysaZDwm738zCMDUId3BBpOLQmQYiJT7KYXla/vrE/YJjuPCEQqa7Qju02wu/kBe+Z6de4pb+RV7qS/cHd7bjOjlT1E7kGSl2OQR0vPtQtiuqdzQc7A0b58hHj/r7dPvEVieOh/EmTveyG9d9nKBEsSqkvEFTkw6CXL4qIealZLmk6t6NkOpCOirZE0vQU+S8p9d3fk9GtjOpft2jjhADJY5IHKK8hXz14a0/nqaUtDMJ8hvbP/uDwGw/nYKmnzHtgljos8vkaYMYNcUJymFLZwmwWftmc6jIox3HZa8aCIWbt/CCdfdaXPLiG2UHWWq9URRoKtgv59PdhWk3pTllSLB/W6iwOvsOpX30OgYPQH"
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -571,37 +260,9 @@ set_option maxHeartbeats 8800000
 attribute [local instance 10] Classical.propDecidable
 namespace Fixed
 open Pair54.Flow (force)
-def draws (m n k : ℕ) := Nat.mul (Pair54.Flow.choose n k) (Nat.pow m (Nat.sub n k))
-def checkLaw (e f : ℕ) :=
-  all 4 fun h => force (Nat.add 9 h) fun n =>
-    all (Nat.add n 1) fun a => force (Nat.sub n a) fun b =>
-      (all (Nat.add a 1) fun x => force (Nat.sub a x) fun y =>
-        all (Nat.add n 1) fun i =>
-          Nat.ble (Nat.mul (8^n) (rear e f x y b i))
-             (Nat.mul den (draws 7 n i))) &&
-      (all (Nat.add n 1) fun i => all (Nat.sub (Nat.add n 1) i) fun j =>
-        force (Nat.add i j) fun k =>
-          Nat.ble (Nat.mul (Nat.mul (8^n) (2^k)) (front e f a b i j))
-             (Nat.mul (Nat.mul den (draws 7 n k)) (draws 1 k i)))
-theorem draws_eq (m n k : ℕ) : draws m n k = coeff m n k := by
-  unfold draws coeff
-  rw [Live.Radix.choose_eq]
-  rfl
+proof_archive 782 "hVJLTsMwEN3nFG9VOZtIRUVApbJkVSHEFlHkxLbiNrHBbUi65wpckJMwttNf1KpZxX6fmTceIRWE4+0arIbBClP8/fymmM7wzDdZ3VRgL1y720n2VNk2K0pr19IzUzDP+LQt6vi7bvIApIkg16KUxWrOWzAJdbBNAF5VmEA1BiVmj1DWFTI6cCHwgDINoCGQ2JG/hw3GEeYDbazOI5jvtAA7kfOdvDsj5+giuD3IL5XXxxSEYeVV7xWmdr8wNCInuYMfQEemOTQNB8ffni+kAYsvcUdViJhiNDqb4aSHQ3s+wSlHR9ryuNXBtDWWkbS6lmcQ7GZBDw2mnDWbEJD7eOR2KeClpMEmHsfUhQ+ebEppnazjZn7Ir+Fy9isbL2corFSqP9Hi5ltqoTHKVqInBgJduhZvc/0ts1cudNcvM/m/e0xVyT8="
 set_option maxRecDepth 8192
-theorem singleA : checkLaw 8 0 = true := by decide +kernel
-theorem singleB : checkLaw 9 0 = true := by decide +kernel
-theorem bothAA : checkLaw 8 8 = true := by decide +kernel
-theorem bothAB : checkLaw 8 9 = true := by decide +kernel
-theorem bothBB : checkLaw 9 9 = true := by decide +kernel
-theorem law_ok {e f : ℕ} (a : e = 8 ∨ e = 9) (b : f = 0 ∨ f = 8 ∨ f = 9) :
-    checkLaw e f = true := by
-  rcases a with rfl|rfl <;> rcases b with rfl|rfl|rfl
-  · exact singleA
-  · exact bothAA
-  · exact bothAB
-  · exact singleB
-  · exact bothAB
-  exact bothBB
+proof_archive 566 "jZFNDoIwFIT3nGKWGDcuAX8SuvYOptRXISAkpQaNunPhBbyDN3DvUTyJT4w/iAuavGQ60y/TtDamwtASZZIvMgoRQMWk0qms4GGAMaxZEYIxog3mpJI5oZ+SySlzbAMV36jfEY0KG4c/pV53UjRJvzMpfm7bjcxkNStSbAma8dvhtIcrWRHTHm7Hc638HtyIXc16ULv6netnHjjg9e6n2v/0c2qULKmERJXYGEZnOx6MhpNXEjWSxzB1vYDWUtnXb35bz6duOaKNib+HPlshnDs="
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -615,31 +276,7 @@ set_option maxHeartbeats 580000
 attribute [local instance 10] Classical.propDecidable
 namespace Fixed
 variable {e f x a b : ℕ}
-theorem reduced (r : Bool) (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
-    (hx : x ≤ a) (hm : 8 < a+b) (u : ℕ → ℕ → ℕ) :
-    priced r e f x a b u ≤ freeCash r (a+b) u := by
-  rw [priced,if_neg (by omega : ¬(a = 0 ∧ b < 8))]
-  by_cases h : a+b ≤ 12
-  · rw [if_pos h]
-    have w := all_true (law_ok he hf) (show a+b-9 < 4 by omega)
-    simp only [Live.Radix.force_eq,Nat.add_eq,Nat.sub_eq,Nat.mul_eq,
-      show 9+(a+b-9)=a+b by omega] at w
-    have v := all_true w (show a < a+b+1 by omega)
-    simp only [show a+b-a=b by omega,Bool.and_eq_true] at v
-    cases r
-    · simp only [Bool.false_eq_true,if_false]
-      apply front_bridge
-      intro i j hij
-      have J := all_true v.2 (show i < a+b+1 by omega)
-      have W := all_true (n := a+b+1-i) J
-        (show j < a+b+1-i by omega)
-      simpa only [draws_eq,Nat.ble_eq] using W
-    simp only [if_true]
-    apply rear_bridge
-    intro i hi
-    have W := all_true v.1 (Nat.lt_succ_of_le hx)
-    simpa only [draws_eq,Nat.ble_eq] using all_true W (Nat.lt_succ_of_le hi)
-  rw [if_neg h]
+proof_archive 1070 "jVO9btswEN79FDdKsC3UQQc7iJd2C4oOXTwEgnCSSJOuJKqkfuy9KNq1QN+gQDt0755H8ZPkSFP+aWKgXnx3vPt+jmIjmNKsBM3yNmM5BBpu4Y1SRQiBYBQzWMIc9l9/u2hhy5zKnJJXrsyPDdw1jIB+gdhS0xb2334C2pmS0jncAY5TSlvK9p9/wP7L9/P/EG7ddK2l1aKJkhMIQgqtg+KasbdoBB0FDomAlpDuaEr38HCYm0ieVGwNQboDVbI1EtnjnwC94l+EdgfzMIxpKt0lGRpmQFATITqW2Q2dPP51kIRVKzqOnTCBHYPecmJRJI1uGQQF9on6CLQswcmaEaq3SNMFsbyGQcNhLUaWNaiq2MHDO9mx6APmchtxpTOWsE+T99hEmOdDaNp0CMu2sKEDIRjLsRgHjiZcWt0DTwzYQH8S212I7Qd9h5sYz67rO/rA5Ql9Yr+MCCsr0SE6us7NHvaoXUzLO4NyQxwLw4Yxe0WuEHtHWNfUybWqmiTVMl8zfyCrRiuQsAEhN77mjN1fGOuiG29NXrHmx1aXl1e51LZPZQj3vhM81mbAmspnaNYfeoO5xt4MV5UW1mYMrZHVGlb/7pWcu8WNTrY1Q33uevAs5OiK7i6aQWDJiiYxbZYliicFfYDb0zX+h7Yj3OpFMBn6Z+XfE72BJw=="
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -653,41 +290,10 @@ set_option maxHeartbeats 480000
 attribute [local instance 10] Classical.propDecidable
 namespace Fixed
 variable {u v : ℕ → ℕ → ℕ}
-theorem scale_cost (r : Bool) (e f x a b k : ℕ) (h : ∀ i j, u i j ≤ k*v i j) :
-    priced r e f x a b u ≤ k*priced r e f x a b v := by
-  have E {p n m : ℕ} (e : n ≤ k*m) : p*n ≤ k*(p*m) := by
-    rw [mul_left_comm k p]
-    exact Nat.mul_le_mul_left _ e
-  rw [priced,priced]
-  by_cases z : a = 0 ∧ b < 8
-  · simp [z]
-  simp only [if_neg z]
-  by_cases l : a+b ≤ 12
-  · simp only [if_pos l]
-    refine crop_le (by decide : 0 < den) ?_
-    cases r <;> simp only [Bool.false_eq_true,if_false,if_true]
-    · exact roll_scale _ _ fun _ => roll_scale _ _ fun _ => E (h _ _)
-    · exact roll_scale _ _ fun _ => E (h _ _)
-  simp only [if_neg l,freeCash]
-  refine crop_le (by positivity) (urn_scale _ _ _ _ fun i => ?_)
-  cases r
-  · exact crop_le (k := k) (d := 2^i) (by positivity) (urn_scale _ _ _ _ (h i))
-  · exact h i 0
+proof_archive 839 "jVJLTsMwEN33FG+ZQFUVVqjQIoHYcoEKLCeZEFPng/OBFCGxYAEH4AZIHIE9R+lJGMctBAESWdjj55n3nidTJZQbSlGGUpMI87KCZzDBUZ5rHx4hxg0kAiwYXD08M5bY6PEeCpdD1HbD6ukFi63Gxj4mA/BXGBVSBIMvinqd98tVg8kUQcuViWwIJ7gtkCF1mnfWx4TPrjxlCRRbm6NXdMi6HDDXmKe1Fpriih+Upmy9OOuu6EaGFU5lNXIJYpMHARq4Umdu6DZbFrQilCWVWLKsxBRjfv0rez7AHl+/v6FUaYH50iZ3YZ7pFnMVi4wusPzGoS3HdtBZ39ntlX/WFDlnObuGYpURQpMX7BJe0CKiUEW2GWOWjyjzcSi6XEdvcLA/6xPa3ziKpS5J0JWoTE1D1ugAG1jAabEP1x2Tay26aeCmCMR1xut09id+YgeCEf9/NP30n83Sw9gQHcsysa5+eT93R1WqUVXLg1ibrCexkVFW5rATWDdl0PP1SbawI7NglsgGu+fK/48Am1e+3ydkAOPBBw=="
 end Fixed
 namespace Invoice
-theorem quote_scale (r : Bool) (s : Fin 2) (x a z k : ℕ)
-    {u v : Prefix → ℕ} (h : ∀ j, u j ≤ k*v j) :
-    quoteOne r s x a z u ≤ k*quoteOne r s x a z v :=
-  Fixed.scale_cost _ _ _ _ _ _ _ (fun _ _ => h _)
-theorem quote_product (r : Bool) (s t : Fin 2) (k l : Prefix) (z w m : ℕ)
-    (u v : Prefix → ℕ) :
-    quoteBoth r s t k l z w (fun p h => m*(u p*v h)) ≤
-      m*(quoteOne r s k.first k.size z u * quoteOne r t l.first l.size w v) := by
-  rw [mul_left_comm m, mul_comm (quoteOne r s _ _ _ u)]
-  apply quote_scale
-  intro p
-  rw [mul_assoc,mul_comm (quoteOne _ _ _ _ _ _),← mul_assoc]
-  exact quote_scale _ _ _ _ _ _ (fun i => by rw [mul_assoc])
+proof_archive 674 "bVKxbsIwEN35ijfGKGLoiEQHBtZ2r1AUgqOYOHHq2BCoKnWoULtVlfoH/bJ8Sc8GIYdiL+fz3bv3nm0KrjSv8GyV4UmbpZIj0phirpRkiFoKF6LGHcUdUhxQUqZ//2Ej0Hqx2NL5UfNcdOiP3+7qFVHhij7esIlhsUH/+YtyvMWGYer7/LiHmkOjxQnXnqtuXNGIGbUtRMfXE88xyVRrkAx2lNvaB7N7FEjYyAy0NVqtbWau1JlAXwl50ULHA3aoQrHRLbEDRXNlCs/bwIE5BM+qIULEqhoTREM+FIw5tb4RLj0QXU5yoUleOWnFgXtrxqFjBvJcIU8VO2yJxgyrPSHqHZ4qKxPJc0M2VRWqGC7h4+Gkk3GWLakvbRq5D/8B5URttEIToKZtq7L4BlzwEizuj1+4VDtw3qVkffjJ/r2ccA6t9sNJSzb6Aw=="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -701,46 +307,7 @@ set_option maxHeartbeats 460000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (end1 end2)
-theorem average_const (c n : ℕ) : average8 c (fun _ => n) = n := by
-  rw [average8, Fixed.urn_const]
-  exact Fixed.exact_crop (show 0 < 8^c by positivity) n
-theorem peak_const (c n : ℕ) : peak c (fun _ => n) = 0 := by
-  simp only [peak,Nat.sub_self,Nat.zero_mul]
-  induction c with
-  | zero => rfl
-  | succ c ih =>
-    change max (Fixed.crop (c+1) 0) _ = _
-    have h : Fixed.crop (c+1) 0 = 0 := Nat.eq_zero_of_le_zero
-      (Fixed.enough (by omega) (Nat.zero_le _))
-    exact Nat.eq_zero_of_le_zero (max_le h.le ih.le)
-theorem first_corridor (a b c d : ℕ) :
-    corridor beginning a b c d =
-      fun k l => 8*(end1 k.size * end1 l.size) := by
-  funext k l
-  unfold corridor bg mix beginning
-  simp only [average_const,peak_const]
-  ring
-def initialRates : Rates :=
-  ⟨fun k _ _ => end1 k.size, fun k _ _ => Fixed.root (end1 k.size * end1 k.size)⟩
-def initialSides : Sides := ⟨fun _ => initialRates,fun _ => initialRates⟩
-theorem unit_reduce (i n : ℕ) : Gradient.unit.reduce i n = n := by
-  simp [Gradient.reduce,Gradient.unit,Fixed.crop]
-  exact Nat.div_one _
-theorem unit_boost (i n : ℕ) : Gradient.unit.boost i n = n := by
-  simp [Gradient.boost,Gradient.unit,Fixed.crop]
-  exact Nat.div_one _
-theorem initial_major (q : ℕ) :
-    Majorants q Gradient.unit beginning.left initialRates where
-  far := start_smooth.1
-  line := by
-    intro k i d j e _ _ _
-    simp [quoteLine,beginning,average_const,initialRates,unit_reduce]
-  square := by
-    intro k i d j e _ _ _
-    simp [quoteSquare,beginning,average_const,initialRates,unit_reduce]
-theorem initial_directions (q : ℕ) :
-    Directions q Gradient.unit (fun _ _ => beginning) initialSides :=
-  ⟨fun _ _ => initial_major q,fun _ _ => initial_major q⟩
+proof_archive 1731 "nVS9ctswDN7zFBilVKeLN1+v7pRrl7ZDM+ZaHi1BEmOJtEkqdnId+wqds7avlScpQP1YStz2mkUSgY/AB+CDfIXGYgPyFq0sUWRGOw9RBhpew+P3HzG9et8SMoiKVoOA1VvQMawYtIL13RmA3cP1gEvgnTpgnrZWd/G+EAAPMvO9I3yLzJotRK4ye7iAN7D8mlEo2BqnvLpV/i4GfeZ7eluUm5Pc2PGc18XIy6lmC0bXd3DN0OST9Klr18JhXYTDPVojmrZmjkrnbeaV0RRxr3xFpm/AAA5sizqcXZtl5FcVGckAkFVSlwiNPEDU1ddVlr1axHARMy0QAVlRh6Ai1s9hA2mmhDsRWJlC1Bg+w20YwqM2bVlBRN0yDZYyhmispEYQcRzwXcdPB4SI6DK4Sumh+BmPzS6UdTQeY63KjYVIwpoKzsemd1UP7jWWSmulSxhwq54uz2QDNTdveR6hzhewSZ26RziHcKrDKR6HRRfw4PkOHVpdmDqf5CmhUYdjuvlwZ/pNjnLhsVpG51jQfElasv4sPTqqpn8z3ceHnx1b0aloQjaBmacbgTWGlHiipO4UPz78mma8UnnI2L9XQ74QccoqOWnlaMNwWrILiyRUhEhNV+G9lblC7VOGpD2EEdM9DS27HqEdKpldTY7qPC4uyyhXt8JoEticzNoYXsu/cOkQ/6ASQC9m0rdLNPKGJbubi/UjW6X2DnZzakc50QYUfq6QfYUWWZbSMmnnpfXCNTT6Kl2QvVZEYaiG/x6eFmtDdeZwAxgE0+19V+muNR4/0J1kTJrMZTtTwmTQXLzbtdL+d7qrcOsFCZ/2NVcWw6/RPWvu5dH1tLv9bzkIeuQQP9mKyf6Jmfb7Ye6SP7t4M34D"
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -754,41 +321,7 @@ set_option maxHeartbeats 460000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (end1 end2)
-def finalRate (i : Fin 2) (k : Prefix) (z : ℕ) :=
-  quoteOne true i k.first k.size z fun l => end1 l.size
-def initialFar (q : ℕ) (i : Fin 2) :=
-  risingPart (distantRow q true Gradient.unit initialSides.left i)
-theorem sq_le {m n : ℕ} (h : m*m ≤ n*n) : m ≤ n := by
-  by_contra H
-  exact h.not_gt (Nat.mul_self_lt_mul_self (lt_of_not_ge H))
-theorem final_square (q : ℕ) (i : Fin 2) (k : Prefix) (z c : ℕ) :
-    8 * (finalRate i k z * finalRate i k z) ≤
-      initialFar q i k z c * initialFar q i k z c := by
-  have E := rises_ge (distantRow q true Gradient.unit initialSides.left i) k z c
-  apply le_trans _ (Nat.mul_le_mul E E)
-  simp only [distantRow, assess, if_true, initialSides, scalar, norm]
-  unfold moved touched plain
-  simp only [initialRates, unit_boost, average_const]
-  apply le_trans _ (Fixed.root_sq _)
-  let v (k : Prefix) := Fixed.root (end1 k.size * end1 k.size)
-  have h : finalRate i k z ≤ quoteOne true i k.first k.size z v := by
-    refine le_trans (quote_scale true i _ _ _ 1 (u := fun l => end1 l.size)
-      (v := v) (fun j => ?_)) (one_mul _).le
-    rw [one_mul]
-    exact sq_le (Fixed.root_sq _)
-  have W := Nat.mul_le_mul h h
-  change 8 * (finalRate i k z * finalRate i k z) ≤
-    quoteOne true i k.first k.size z v * quoteOne true i k.first k.size z v +
-    6 * (finalRate i k z * finalRate i k z) + finalRate i k z * finalRate i k z
-  omega
-theorem final_double (q : ℕ) (i j : Fin 2) (k l : Prefix) (z w c d : ℕ) :
-    8 * (finalRate i k z * finalRate j l w) ≤
-      initialFar q i k z c * initialFar q j l w d := by
-  apply sq_le
-  calc
-    _ = (8*(finalRate i k z * finalRate i k z)) *
-          (8*(finalRate j l w * finalRate j l w)) := by ring
-    _ ≤ _ := (Nat.mul_le_mul (final_square q i k z c) (final_square q j l w d)).trans_eq (by ring)
+proof_archive 1807 "nVQ7btwwEO33FK8U5YUApwgMA04qO64SwylSGAbBlagVbYpcidSu7SBdmhwgN8jJfJIMKe3XG3gdqJBmNHyP8+ZTyBKlMkJfCy+RKJziQhm8Y0ju6fuqlaV6IOOJjOefvxlOz0ZA01kvvxgJ33YSCvdZqVrn6e3Uk8QTys5A4+wDpCmOoaN7VBCXMsoroS9Ei6RZYm7SRvxWOWWmV6L1SArlvDD+2i7Q9HyfWlEoaXzWEdgS8asqpMu0LMnDRr6StpU1XMO1xPcapuf6gaSirzqt8fzrD0xqWDB7g7gxeST6ySPPrfGtwCVZ8kHkHlVmrOdTutBn4bO609xJXXLt+fIbCRm25DFO4pKtrxEV5q7pRCv/kfeu3PlKcLoCcIIUybpQJDmpnGLHw0IiMR6bSjdDfE4n9rqXiVdiLnEeTKqAdCGN/9K/hyVAMZvpR2jJSUzjwNfqkY9eRHbOKM6pegZrKPZmzTeGcHQLN4YqeWAeb5GN4XKhRTuGsW19SyidKa0uUNu5LOBtl1f0nmmhzDbFgBJ0I5SQBZ9Y6zwRzmUrpjKU3/nbvQlcqAdZZK2lKrsGPNxeS4/5dgVJwnUgkjgGw3Sk2LDYUvXQlrv1DV356qjNV9WjuSFyCl1dN4mnedBpBcDjc4ykCwf3DSobOiiJ0HNqxxB1F6I+ckamNX3xOKOC98QL3Aze2+joh6Yfv32SxZy/BfydhqhQ0e+8Eoaa761df4BY6SFBRxHt/YHsR3g1iPBsLadiZyMUtpvonY1wt7UT9PZWWNCwFm/cDHcEsnjrZoiHAtXQW/0cxHqG8gidRzCOMyQn6QEqMaQDfWytrTM92cs7s56elpGZDnRhJHhw7y6SZGvHrvJiL34MmTGWxRnhskEycLDRXw=="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -803,36 +336,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice
 open Fixed (end1 end2)
 variable (q : ℕ) (B : (r : Bool) → Ranked.Library r)
-def prime (i j : Fin 2) : Menu :=
-  let arm (s) : Column := ⟨initialFar q s,fun _ => initialFar q s⟩
-  { update q true (B true) (fun _ _ => beginning) Gradient.unit initialSides i j with
-    left := arm i
-    right := arm j }
-theorem prime_smooth (i j : Fin 2) : Smooth (prime q B i j) :=
-  ⟨rises _,rises _⟩
-theorem prime_near (i j : Fin 2) :
-    NearRules q true (fun _ _ => beginning) i j (prime q B i j)
-      (prime q B i i) (prime q B j j) := by
-  intro k l z w c _ _
-  right
-  simp only [nearRow,panel,if_true,first_corridor]
-  exact (quote_product true i j k l z w 8 (fun u => end1 u.size)
-    (fun u => end1 u.size)).trans (final_double q i j k l z w _ _)
-theorem prime_rules (i j : Fin 2) :
-    Rules q true (B true) (fun _ _ => beginning) i j (prime q B i j)
-      (prime q B i i) (prime q B j j) := by
-  have H := update_rules q true (B true) _ Gradient.unit _ i j (initial_directions q)
-  exact ⟨H.same,H.group,prime_near q B i j,H.far⟩
-theorem prime_dir : Directions q Gradient.unit (prime q B)
-    (measures Gradient.unit (prime q B)) :=
-  ⟨fun _ _ => prepare_ok q _ _ (rises _),fun _ _ => prepare_ok q _ _ (rises _)⟩
-def launch := update q false (B false) (prime q B) Gradient.unit
-  (measures Gradient.unit (prime q B)) 0 0
-theorem launch_round : Round q B beginning (prime q B) (launch q B) where
-  good := start_smooth
-  odd := prime_smooth q B
-  checked := prime_rules q B
-  next := update_rules _ _ _ _ _ _ 0 0 (prime_dir q B)
+proof_archive 1464 "pVS9btswEN79FDdagGCknYoA6ZAWqZd2cMaiIGjxZNGWSPlI1kmKPkvW9rXyJD1Ssi3LLhqg8EDzjnffD09UWEJLukGYaljDNdxpA28z/vMZTYDrmwlAjR4kNTB1Mf7B1qExnIGX51/aaK9lfScJtuDyMhgQcPMeTuMvz7+5zQ8IrZIeOeIpMOBtWjOYdmWpcIkrbYw2qww+kVQajZ8FbrbveK8VOohUd9pX3DXSK32kEynqFCG9qg6hNfyc+AotYdMpFa6x1ldngu/7cGfHFm4jTNZZwFJJO0YWeb9GTadtDbLaUdNE5wsnFqHmqr3yy4Jj6Qg91cNpVGfD/brjCMtHPquNJwsbqOEJdlBEjElvB69ONy1YUz/C18h1YXd5Kw3WuS5F5JWXmpwXhSXSytI3LsEHWXiYboP1KFqyKvA2aYhk90DvOkUh6kGj3kCYOf2EHfvLqWzmSRrHWW1kLZQNyzoKGrZl9tnIY0o2XjL51OB/jNb/O13J7wjzuO2Gumc2xhejKRYddD/MQmnCwmvLRmyzg908bPOZkw3m89mKbGjzwYD1fDlVSjofQu7Iznwc9B0xOArqr6dB6QIx97+eO34DAzdbwlYSCrvhMzE27T+MLH/VqUhd8eNTy2CK6mgknytl7ZKH6c/wDkaPwuSV9K/g6mBThyfYVqPYqUVao6mH8TjBm/b80mZXISGDrqxVkbHzknz/nHDYqhQ9eWS4jjNFhcUGB9n9tMSkwQd/Nkhi8GP6Pad0venq/gA="
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -847,39 +351,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
 open Fixed (roll urn prefixMax)
-def draw (m : ℕ) (f : ℕ → ℕ) :=
-  Nat.rec (motive := fun _ => ℕ → ℕ) f
-    (fun _ g i => Nat.add (Nat.mul m (g i)) (force (Nat.add i 1) g))
-def scaleDown (h n : ℕ) :=
-  Nat.shiftRight (Nat.add n (Nat.sub (Nat.shiftLeft 1 h) 1)) h
-def average (f : ℕ → ℕ) (n i : ℕ) :=
-  scaleDown (Nat.mul 3 n) (draw 7 f n i)
-def tail (f : Rate) (d : ℕ) (k : Prefix) (i : ℕ) := average (f k i) d 0
-def swept (f : Rate) (c d : ℕ) (k : Prefix) := average (tail f d k) c 0
-theorem down_eq (h n : ℕ) : scaleDown h n = Fixed.crop (2^h) n := by
-  change (n + ((1 <<< h) - 1)) >>> h = _
-  rw [Nat.shiftRight_eq_div_pow,Nat.shiftLeft_eq,one_mul]
-  rfl
-theorem draw_eq (m : ℕ) (f : ℕ → ℕ) (n i : ℕ) : draw m f n i = urn m f n i := by
-  induction n generalizing i with
-  | zero => rfl
-  | succ n ih =>
-    change m*draw m f n i + force (i+1) (draw m f n) =
-      m*urn m f n i + urn m f n (i+1)
-    rw [Live.Radix.force_eq,ih,ih]
-theorem draw_shift (m : ℕ) (f : ℕ → ℕ) (n i j : ℕ) :
-    urn m (fun x => f (i+x)) n j = urn m f n (i+j) := by
-  simp only [Fixed.urn_expand,add_assoc]
-theorem average_eq (f : ℕ → ℕ) (n i : ℕ) :
-    average f n i = average8 n (fun t => f (i+t)) := by
-  simp only [average,average8,down_eq,Nat.mul_eq,pow_mul,draw_eq,draw_shift,add_zero]
-  rfl
-theorem average_zero (f : ℕ → ℕ) (n : ℕ) : average f n 0 = average8 n f := by
-  simp [average_eq]
-theorem swept_eq (f : Rate) (c d : ℕ) (k : Prefix) :
-    swept f c d k = bg f c d k := by
-  unfold swept tail bg
-  simp only [average_zero]
+proof_archive 1552 "hVTLbtswELznK/Yo1ooRt4cWge1T0VNQFL4aqUCLpERbIl2JspSgx6IfUKA/mC/pLvUujATQgY/Z3dnZoYRUIApeQ5DDPbz8+ssgUO0KXn7/aU/uNzcAX7lbFjJGoHX6IvEQVGUggs12jlYIBsziLxPQBKBgLgQEtMirDHII8IpRNVvEsr0ghIYVg4SxG4HMyphn8rOtDQQpmJ7gQKdMtXI7naRujDftsqwO3YIwD1I5WEHKMDmD1OfmF1nwRF5pNzDIYlprQqPn/wEMAr1yH0FhVd0ydlxnbcodd5Igg6wnXH0rpNINbiYFpkxOmAcE3LXd1/LsZsliuJ5umsQzwKHCiUGMmVwqbSFzEMg/kj/mSk5ao+MNfNGNFMu4sGcI3n9HwQwlPzyhCnHKDRUwsIAgWMF6vSZFb72m2+0WM2wgQmBRw34+HqwbCX2JzrYOZ0PBi9AaGaGkjxSpspEvauv5vmLM2aRaH+ftNJBKVZhh1/egjahip63B00QalCzTz9qQS2vtUkT8hGdZWPIskaF9WcUxJcH2tt7anRD5u1nBBXRO1otVbw1/x2DjwwAjppwWE4Y+yKNIvAd8X8sdF7pZ+pykkk7xe5yr42V8W6DjIJGv0Fb177OhPhVVbxiN+jiTDY+PbJCu1PkZrMmeYN+aBIGRbM7ciBAfXsTL0sYjwc6PfoKvz82T6u3bD6/bfyIaxNQNTB27yqkLCPvAsPN72L1YWqL9yGlhZ61wFNF3QIP/34V9G94UVxsZ7Ddt4W7egpoz3o/ijIL51z7I9daD96K1PwgFhDphxUMybPp6lVE2Ex3S/xoOyVXhuu7/AQ=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -894,65 +366,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
 open Fixed (roll)
-def fairPrice (f : Prefix → ℕ) (n : ℕ) :=
-  scaleDown n (draw 1 (fun i => f ⟨n,i⟩) n 0)
-def unknown (r : Bool) (n : ℕ) (f : Prefix → ℕ) :=
-  average (cond r (fun i => f ⟨i,0⟩) (fairPrice f)) n 0
-def quick0 (r : Bool) (e t : ℕ) (k : Prefix) (z : ℕ) (f : Prefix → ℕ) :=
-  let a := k.size
-  let x := k.first
-  force (Nat.add a z) fun n =>
-    cond (Nat.ble n 8)
-      (cond (Nat.beq a 0 && Nat.ble z 7) 0
-        (scaleDown 176 (cond r
-          (roll (Nat.add n 1) fun i =>
-            Nat.mul (Fixed.rear e t x (Nat.sub a x) z i) (f ⟨i,0⟩))
-          (roll (Nat.add n 1) fun i => roll (Nat.sub (Nat.add n 1) i) fun j =>
-            Nat.mul (Fixed.front e t a z i j) (force (Nat.add i j) fun l => f ⟨l,i⟩)))))
-      (unknown r n f)
-def quick (r : Bool) (e t : ℕ) (k : Prefix) (z : ℕ) (f : Prefix → ℕ) :=
-  let a := k.size
-  let x := k.first
-  force (Nat.add a z) fun n =>
-    Bool.rec (motive := fun _ => ℕ) (unknown r n f)
-      (Bool.rec (motive := fun _ => ℕ)
-        (scaleDown 176 (Bool.rec (motive := fun _ => ℕ)
-          (roll (Nat.add n 1) fun i => roll (Nat.sub (Nat.add n 1) i) fun j =>
-            Nat.mul (Fixed.front e t a z i j) (force (Nat.add i j) fun l => f ⟨l,i⟩))
-          (roll (Nat.add n 1) fun i =>
-            Nat.mul (Fixed.rear e t x (Nat.sub a x) z i) (f ⟨i,0⟩)) r))
-        0 (Bool.rec (motive := fun _ => Bool) false (Nat.ble z 7) (Nat.beq a 0)))
-      (Nat.ble n 8)
-theorem brec {α : Type} (c : Bool) (x y : α) : Bool.rec (motive := fun _ => α) y x c = cond c x y := by
-  cases c <;> rfl
-theorem quick_old : @quick = @quick0 := by
-  funext r e t k z f
-  simp only [quick, quick0, brec, Bool.cond_false_right]
-theorem unknown_eq (r : Bool) (n : ℕ) (f : Prefix → ℕ) :
-    unknown r n f = Fixed.freeCash r n (fun i j => f ⟨i,j⟩) := by
-  cases r <;> simp only [unknown,average_zero,average8,cond_false,cond_true,
-    Fixed.freeCash,Bool.false_eq_true,if_false,if_true]
-  unfold fairPrice
-  simp only [draw_eq,down_eq]
-theorem quick_small (r : Bool) (e t : ℕ) (k : Prefix) (z : ℕ) (f : Prefix → ℕ)
-    (h : k.size+z ≤ 8) :
-    quick r e t k z f = Fixed.priced r e t k.first k.size z (fun i j => f ⟨i,j⟩) := by
-  rw [quick_old]
-  simp only [quick0,Live.Radix.force_eq,Nat.add_eq,Nat.sub_eq,Nat.mul_eq,
-    if_pos h,cond_eq_ite,Nat.beq_eq,Bool.and_eq_true,Nat.ble_eq,
-    show z ≤ 7 ↔ z < 8 by omega,Fixed.priced,if_pos (show k.size+z ≤ 12 by omega),down_eq]
-  rfl
-theorem quick_large (r : Bool) (e t : ℕ) (k : Prefix) (z : ℕ) (f : Prefix → ℕ)
-    (h : 8 < k.size+z) : quick r e t k z f = unknown r (k.size+z) f := by
-  rw [quick_old]
-  simp [quick0,Live.Radix.force_eq,Nat.add_eq,cond_eq_ite,Nat.ble_eq,h.not_ge]
-theorem quick_ge (r : Bool) {e t : ℕ} (he : e = 8 ∨ e = 9)
-    (ht : t = 0 ∨ t = 8 ∨ t = 9) (k : Prefix) (z : ℕ) (f : Prefix → ℕ) (h : k.first ≤ k.size) :
-    Fixed.priced r e t k.first k.size z (fun i j => f ⟨i,j⟩) ≤ quick r e t k z f := by
-  rcases le_or_gt (k.size+z) 8 with m|m
-  · exact (quick_small _ _ _ _ _ _ m).symm.le
-  rw [quick_large _ _ _ _ _ _ m,unknown_eq]
-  exact Fixed.reduced _ he ht h m _
+proof_archive 3166 "zVY7b9RAEO7zK6aKbGGdLhTkCDmEAFEhFCE6FFkbe33enO1N1nu5R6BDCFoEdRqKUKai5wfkR9wvYWZ3/cpDlygI5dKsZ+fxzTePTcwTSJhQO0pEHLwEtmBH8UTMYPn5Gyw//fDBK1BoTlvDNYAyYhl/KacFFODFik1hA+0mBQgYPoUElienRSCWJ798VOj7azFGmBTjgiw8ha6eS5m1vV4Z1IRiR1yxEcKKZBGDuhhGBH0TxmsSSHwT1QQ9nIho3O/E5KDrqOM6Kn4sVoPJuAaGRxj3SrHgTjKzkkSoUqMokYpofMN0j8Ux6i98INAFgsZrAJOJud/LOIoHvhGDy9He8EO07MP6OlSKC9j0MS1wP68pwsbmo4qf+hoVlMyyBgeqWRyiwlH9SCOfoOorMeNxT3GmgFiaWeNysodQkKEFCENOQ7t/w3DQ3JG3rpKwevsrYCVKFtrgYoQE9glLl2ojJF9Z3R+ZbUP6VSRXjagwfOI3bXLPuoSAYC0i8HKpxREnc1IIKTeL4EImLr+Vhte20M0t73u5//MYgGqF7K8g0nZYwrKSN1vADHd78lsN29kUOuVS8Rz2yP3x+Rk24bv5Af+IC6Dp3hnM8eP8zHeia7GQyhwzjGBo11IExnYIe3MMH7GSlyjbfoI1TbI6uJmXUGYx+n9mh2foDv3aGIPwmQZL4hgzTOjlEPkByCKbw3ujHrgVHZiEAouWkISGoFCJUap368Cu40Pk6BbviCGyMywIt2ozzl+wMjVi97bst16XffO6dPlQho9WJs514N6qcMGVrD4GQZONPWo14YGB1IUQmNxt2vzQqonEWeKBBLtrlEhCzNcPXpdVeo3RPIgtTbsXalbmjKbhzpvO4PdSvLBL7sECll9/YoM6tm1TtGpfM35AmOPqyu5D5wT1VpZATV3nUPvtXtFR/eA1dnnvLYvFrGc2BtHhxr864jBXRxx5OhrUyPKBLCG1hcIiCM0DN5SkZCrE7JWpjxvN2kGZyilYKjaRq+943oYBIgeZ8xEL2hQELppnjDo0bjysTfymknDFDGZM0T9H/7CeA0RcgaH9cVUlm1nyGtVkRY1uWJ5L1Ft6014hdTjiFxu6m/1xnT0uxBR3HcIeYkrLL6fm9LhKlLQ0CvrmStdK2ijd6s13U2AbmapnKakm4U5dT+4uF6Dm2e4jJEiqcKTbxRjAVOgU8g856v35DXzGIlRoL4Gw9Zf7vXKe572Md8pnu6ujGDQrmCpr/VYvZjyhJENA5pFhDA/h2l8="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -966,39 +380,7 @@ set_option maxHeartbeats 480000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 open Fixed (roll)
-def width := 512
-def radix : ℕ := 2^512
-def c2 (n : ℕ) := Nat.div (Nat.mul n (Nat.add n 1)) 2
-def c3 (n : ℕ) := Nat.div (Nat.mul (c2 n) (Nat.add n 2)) 3
-def c4 (n : ℕ) := Nat.div (Nat.mul (c3 n) (Nat.add n 3)) 4
-def offsetOf (r : Bool) (k l : Prefix) :=
-  let n := Nat.add k.size l.size
-  cond r (Nat.add (c2 n) k.size)
-    (Nat.add (c4 n) (Nat.add (c3 (Nat.add k.size l.first)) (Nat.add (c2 k.size) k.first)))
-def top (r : Bool) (n : ℕ) :=
-  Nat.sub (cond r (c2 (Nat.add n 1)) (c4 (Nat.add n 1))) 1
-def phases (r : Bool) (a : ℕ) := cond r 1 (Nat.add a 1)
-def inside (r : Bool) (n : ℕ) (k l : Prefix) :=
-  k.size+l.size ≤ n ∧ k.first < phases r k.size ∧ l.first < phases r l.size ∧
-  offsetOf r k l ≤ top r n
-def family (n : ℕ) (f : ℕ → Poly) : Poly :=
-  (List.range n).flatMap f
-def spread (r : Bool) (n : ℕ) (u : Coins) : Poly :=
-  family (n+1) fun m => family (m+1) fun a =>
-    family (phases r a) fun x => family (phases r (m-a)) fun y =>
-      [((offsetOf r ⟨a,x⟩ ⟨m-a,y⟩,0),u ⟨a,x⟩ ⟨m-a,y⟩)]
-theorem member {n i : ℕ} (h : i < n) {f : ℕ → Poly} {p : Point × ℕ}
-    (m : p ∈ f i) : p ∈ family n f :=
-  List.mem_flatMap.mpr ⟨i,List.mem_range.mpr h,m⟩
-theorem included {r : Bool} {n : ℕ} {k l : Prefix} (h : inside r n k l) (u : Coins) :
-    ((offsetOf r k l,0),u k l) ∈ spread r n u := by
-  rcases k with ⟨a,x⟩
-  rcases l with ⟨b,y⟩
-  change a+b ≤ n ∧ x < phases r a ∧ y < phases r b ∧ _ at h
-  refine member (Nat.lt_succ_of_le h.1)
-    (member (show a < a+b+1 by omega) (member h.2.1 ?_))
-  rw [show a+b-a=b by omega]
-  exact member h.2.2.1 (List.mem_singleton_self _)
+proof_archive 1659 "hVTNbtQwEL7vU8wx1m4jslsu1RYkuPLTe1UiJ7Ebq44T2Q7dZdUbQuWKhDj2ggQ8B2+yT8LYTrJJW9ST7Zn5Pn/zYxeMw7UobAknp/A8Wc4KNGhaiA2cwP7zd2defugd+RIiFRzEed5RGxfiI0RuU7USVNjSosBtQgh0uNUTuAiZFRmDlwheBfDxk+DVPfAKwcceXHNumH3PIdJI8aquJQZegcTDmWZcbBzlDEAyi7iO3ZFcxUZ8YiD9ggF5rQrQh0s6xSGMYACMfccTQU5g9ICYC20sIVPKjg/Xzk18GrZuJhmM6oFXOwLTZkjQiXR9mvbBSZqaCCSeuimpYWbCTkfV7iiTA5oi2iOFMqJgj+t6rMYht3koKey//kQh+9tffa6w7rXovkjOKx965eBF1qHDiMI7Ha2rlgblRXJaCbkdK+PdZO+/fIOzWm6J04lrEBm9EcbGmqpLhj2MuaT2LW2AezLTaEaL/2Tc4u51jUWZEg4C5gkB3iqo4PTFYK16K0Wrn6LeM2RLQ8BmDBucUXVESQjY9gwA51E0Ksv+7jddbPZ3f9wO4xdb3C+ekUX7uItczGzJas0qqFiVMQ07BSLkeQMRfhV4WrsJ392v5Q3sGp+9UBb+/vCI8DYqNDfYslvAwSGHQ0hIodVXy1cfb027wsdV4xMQi8Hje+Pt5aJCuYNYoXLZFqyAXd+fG6e8070bT2SfRphgnBU3O/d6GHRH0/kKZfPBTn43EI6gda8l2yJK5745V/ix4r86lPjgkYMn8wV330vpJ47Os9HD2IyHnnrTdmzKvCkFaqF07JiZYn3P/HuVNjVtnqc1TyWDMk66n6qPMWV9jcxrd/E8QflQV+wSJ66PKONlnMDLlDigvobzgJhnR/Q0G+Iv0Mk2NLcwgjlgNHTNCHWJn2ytUsMkh5TM/gE="
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1013,39 +395,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 open Fixed (roll)
 open Pair54.Flow (force)
-def gatherAt (r : Bool) (n : ℕ) (u : Coins) :=
-  roll (Nat.add n 1) fun m => roll (Nat.add m 1) fun a =>
-    force (Nat.sub m a) fun b => roll (phases r a) fun x =>
-      roll (phases r b) fun y => u ⟨a,x⟩ ⟨b,y⟩
-def spreadWord (r : Bool) (n : ℕ) (u : Coins) :=
-  gatherAt r n fun k l =>
-    Nat.shiftLeft (u k l) (Nat.mul width (offsetOf r k l))
-theorem family_coeff (n : ℕ) (f : ℕ → Poly) (g : Point → ℕ) :
-    coeff (family n f) g = roll n (fun i => coeff (f i) g) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [family,List.range_succ,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,
-      List.append_nil,coeff_append]
-    change coeff (family n f) g + coeff (f n) g = _
-    rw [ih]
-    rfl
-theorem gather_eq (r : Bool) (n : ℕ) (u : Coins) (g : Point → ℕ) :
-    coeff (spread r n u) g =
-      gatherAt r n (fun k l => u k l * g (offsetOf r k l,0)) := by
-  simp only [spread,family_coeff,gatherAt,Live.Radix.force_eq,Nat.sub_eq,Nat.add_eq]
-  simp [coeff]
-theorem spread_sum (r : Bool) (n : ℕ) (u : Coins) :
-    total (spread r n u) = gatherAt r n u := by
-  have E (P : Poly) : total P = coeff P (fun _ => 1) := by simp [total,coeff]
-  simp [E,gather_eq]
-theorem spread_word (r : Bool) (n : ℕ) (u : Coins) :
-    packed radix (spread r n u) = spreadWord r n u := by
-  simp only [packed,gather_eq,index,zero_mul,mul_zero,add_zero,spreadWord,radix,width]
-  congr 1
-  funext k l
-  change _ = u k l <<< (512*offsetOf r k l)
-  rw [Nat.shiftLeft_eq,pow_mul]
+proof_archive 1510 "jVTNjtMwEL7nKeaYLFZFkbhULRKgvS1QceFQVZGT2I21jh0cZ9sijogHQOK8V3itPgljOz9NF2l7iDQZz4y/75sZF4zDjtqSmbcWYgMLeKe1TCBWaJ5+/EarReu9FqpJYLGKAIyWEuKP1M5oUYCCeQK8VVDB6s3FWdWfUTzDTACuTc5CQNNmGEBDQDYm1yVtWAOmPzr0uXAZkIWAo8tt4fT4h5LD6fGvszJyRCsqkF1TG0aLL9oUV/Ib5DBIzl1wD7LH4IGXgts7xq1LxbMk8KlaCXtR2BJizXnD7CeOFdx5EmFBbVgFnFZCHtNcM87PIfBgwennL1hreUTXDl1rRGW904ctPIQuOZRyCBPYwSpoo9CPgIVTpI8DgQGOGmRHLCBU0eZWaIXBe2FLdH2Hb8xo3wEu/X/T5jmei7LnbfawCTeSO9HYmaFqx1IXFv65pPYDrVNa10wVU1+uVTP1KCFJ11LvD1ne7VF3ZbaBb+nu+j/tFyNLFWRIB7iiDPmOU69/aG3Kvj4/Cs82IMyVH5LW390xmoxPPM4P+GGBGwy9GBDyMhn704iqBq2Q4ybcQM6HhvTVUdAHNvtMC3GY+aVCUqRbq97EFURz2xfd+ArbQYxQHptYXbEYnpzVlspL5qsp43ZgUtIHBrcQr72QbqgXXYU1JgUV10Gh1Okz70To0PpQ0mHuKdySoYVPiOyvW3HPpKb5PUMKTr+nhM6ejCmls+aECiMcgovFDsRtUopPAcEvdT/EdcEbY1Xi7yX+tXDccEN2BuZooRjsYN1QRMPkozjd7CyXS4hfz1/dXDwwUZj4yePkINV677Bso38="
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1066,33 +416,7 @@ structure Row where
   y : ℕ
 namespace Row
 variable (R : Row)
-def chosen (z : ℕ) := cond R.r
-  (Nat.beq R.x (Nat.mod z 7) && Nat.beq R.y (Nat.mod (Nat.div z 7) 7)) true
-def left (z : ℕ) : Prefix :=
-  ⟨Nat.mod (Nat.div z 49) 7,cond R.r 0 (Nat.mod z 7)⟩
-def right (z : ℕ) : Prefix :=
-  cond R.same ⟨0,0⟩ ⟨Nat.div z 343,cond R.r 0 (Nat.mod (Nat.div z 7) 7)⟩
-def use (u : Coins) : Coins := fun k l => u k (cond R.same ⟨0,0⟩ l)
-def code (z : ℕ) := offsetOf R.r (R.left z) (R.right z)
-def rank (z : ℕ) := Nat.sub (top R.r R.n) (R.code z)
-def guard (z : ℕ) :=
-  let k := R.left z
-  let l := R.right z
-  cond (R.chosen z) (Nat.ble (Nat.add k.size l.size) R.n &&
-    Nat.ble (Nat.add k.first 1) (phases R.r k.size) &&
-    Nat.ble (Nat.add l.first 1) (phases R.r l.size) &&
-    Nat.ble (R.code z) (top R.r R.n)) true
-def admitted (w : List ℕ) :=
-  List.rec (motive := fun _ => Bool) true
-    (fun z _ ok => ok && R.guard (Nat.land z 4095)) w
-theorem unit_eq (u : Coins) (z : ℕ) :
-    unit R.r R.x R.y (R.use u) z =
-      cond (R.chosen z) (u (R.left z) (R.right z)) 0 := by
-  rcases R with ⟨_|_,h,n,x,y⟩ <;> rfl
-theorem guarded {z : ℕ} (h : R.guard z = true) (a : R.chosen z = true) :
-    inside R.r R.n (R.left z) (R.right z) := by
-  simp only [guard,a,cond_true,Bool.and_eq_true,Nat.ble_eq] at h
-  exact ⟨h.1.1.1,h.1.1.2,h.1.2,h.2⟩
+proof_archive 1304 "dVNLbtswEN37FLMKJEAQnMRFkLTOot0WbaFtURi0REWEKNElqdhW212v0HW27bV8ksyQlD+FBAMWf+8zj8OCl5BXyvAWoh4e4PD7TwwPS8hVW0CW6hlA9InZdM2/43TnJ40qoIe7GK6u4LS5P226QSGe/am7OAarOz4rUEzy0p5LwRfNS7FDTZQ6vPwdoVjcI0cyOIL5pYnDyz9HrMVTNc0c0IY1nFTmyRxxg56XuV3cjor8X8wg2BkOUYc6H5RoTTwMKL2ya6EGCctH6HAQjavL2PHkquCX4auyNNx+Lp2TKEtdZn1MQ19l75GatfUlkqyabg2RVRuHztLW4ZxIgD11TBcXOAxIcotOkWKQC2vSrwXdIUli9F1DtlwPSO4HrCigTo3oOUj3ickEtgpiAUaOlkIbC9fIs6mY4cb5rgN0CibHYXICdgzgMpmzvmRFI6zlWNoWc/kokPsUDk1TzXOIGmXFMx/ueEU3/F4pGYhIM6KNHrdUTbv4j68kS0Po5Eiyllp3Mb9/gw62M1txpXkDXSvsCp/SeVOd3ZJjpzPB/s6/uSylRuxiZFy6I6NX1E30UYydjsWs9wjVuc8RtsJW1Kern6ukStpkl+ypX9+9fQRdyqNfVxIm9iN4/AVRhaOhVvTjUkE95pYHO8d1XxLWKfBuwp1M+DyaNKLZgGrlHr46mYS5R7sixoSuIsV0MUW/EBoA59+AWaiQgO9Ybqm6Kr2mX+K/N+5L/zf0wF8B"
 end Row
 end Ranked.Strip
 end
@@ -1107,33 +431,7 @@ set_option maxHeartbeats 430000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip.Row
 variable (R : Row)
-def token (z : ℕ) := Nat.land z 4095
-def weight (z : ℕ) := Nat.shiftRight z 12
-def amount (z : ℕ) := cond (R.chosen (token z)) (weight z) 0
-def imprint (w : List ℕ) :=
-  List.rec (motive := fun _ => ℕ) 0 (fun z _ n =>
-    Nat.add n (Nat.shiftLeft (R.amount z) (Nat.mul width (R.rank (token z))))) w
-def grow (P : Poly) (w : List ℕ) :=
-  List.rec (motive := fun _ => Poly) [] (fun z _ V =>
-    V ++ translated (R.amount z) (R.rank (token z),0) P) w
-theorem grow_mass (P : Poly) (w : List ℕ) :
-    total (R.grow P w) ≤ massList w * total P := by
-  induction w with
-  | nil => simp [grow,total,massList]
-  | cons z w ih =>
-    change total (R.grow P w ++ translated (R.amount z) (R.rank (token z),0) P) ≤
-      (massList w + weight z)*total P
-    rw [total_append,total_shift,add_mul]
-    exact Nat.add_le_add ih (Nat.mul_le_mul_right _ (by unfold amount; cases R.chosen _ <;> simp))
-theorem grow_pack (P : Poly) (w : List ℕ) :
-    packed radix (R.grow P w) = R.imprint w * packed radix P := by
-  induction w with
-  | nil => simp [grow,packed,coeff,imprint]
-  | cons z w ih =>
-    change packed radix (R.grow P w ++ translated (R.amount z) (R.rank (token z),0) P) =
-      (R.imprint w + (R.amount z <<< (512*R.rank (token z)))) * packed radix P
-    rw [packed_append,packed_shift,ih,add_mul,Nat.shiftLeft_eq,pow_mul]
-    simp only [index,mul_zero,add_zero,radix]
+proof_archive 1380 "nVRLbtswEN37FLOUbMFwgmbRxO4JgkLIIhvDEBiRsghLpCrSpS102U0P0Bv0ZDlJhyPR8SdtkHhjc/jezJt5Q3NRgNUboSDq4Baef/6O4XYBX5mdVkxx6ODT7PPNiCPMCbku7SXOlLKwD3TXwdU1YVmtt+oMm2vMFz1M81IbX68v28UxREPqLoYZ0WXdtNLzHfLvpbEhyQjoOG1FDlGtrfwufOpiqyCDxZceNoPIBzoMKQwiB0go4xwD0UHzvSisFzSIxep0V28rcJLb0t+1TG2OpOIHHElct9pBlKK+VFf7+P1Se9py9SL2MYh9hMkELJY2FbOCn2k8F5XMYki9LFsK3YqapGU1M+Z/+qiQ1ZZVPiN1k4KL4fnXH/BcgjoYD5jUa3/aI0sqvs2t1ApvnbQlhn6AkpXvyaBxsPTJEqIlIdOKULgBBjt1IMvQal4ytRaXQj4yAZROOQHn/dLBBA7bNR56IVTrYEnnjDWNULxXnNFmJLgqGe7BipBix3IbNiirROYXCVsI2+JD/qulMhlET3vYqkJXfHgHd5AzIwwcdj+D+V0/rTg+ta1h+eZN2zwIh9IyLnen7i2wRng83rwT5Ls97NlJrkVRJEPat5z8l7aPGLoIdh43NTnmwnw+h+jm6nr8ylO96P/gex8Oxg+n3nlZBvOTkz+KTHxLGv+uwlbQnLSq9rDEcYpd4legE60mPv2gsqvRXw=="
 end Ranked.Strip.Row
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1157,34 +455,7 @@ theorem member_le {P : Poly} {k v : ℕ} (h : ((k,0),v) ∈ P) :
       simp [index]
     exact le_trans (ih e) (Nat.le_add_left _ _)
 variable (R : Row)
-theorem one_growth {z : ℕ} (h : R.guard (token z) = true) (u : Coins) :
-    weight z * unit R.r R.x R.y (R.use u) (token z) ≤
-      atPower (translated (R.amount z) (R.rank (token z),0) (spread R.r R.n u))
-        (top R.r R.n) := by
-  rw [R.unit_eq]
-  by_cases a : R.chosen (token z) = true
-  · rw [a,cond_true]
-    have H := R.guarded h a
-    apply member_le
-    refine List.mem_map.mpr ⟨_, included H u,?_⟩
-    change ((R.rank (token z) + R.code (token z),0),R.amount z*_) = _
-    have E : R.rank (token z) + R.code (token z) = top R.r R.n :=
-      Nat.sub_add_cancel H.2.2.2
-    rw [E,amount,a]
-    rfl
-  simp [a]
-theorem dot_bound {w : List ℕ} (h : R.admitted w = true) (u : Coins) :
-    dot R.r R.x R.y (R.use u) w ≤ atPower (R.grow (spread R.r R.n u) w) (top R.r R.n) := by
-  induction w with
-  | nil => exact Nat.zero_le _
-  | cons z w ih =>
-    change (R.admitted w && R.guard (token z)) = true at h
-    obtain ⟨hp,hq⟩ := Bool.and_eq_true _ _ |>.mp h
-    let P := spread R.r R.n u
-    change dot R.r R.x R.y (R.use u) w + weight z * unit _ _ _ (R.use u) (token z) ≤
-      atPower (R.grow P w ++ translated (R.amount z) (R.rank (token z),0) P) _
-    rw [atPower,coeff_append]
-    exact Nat.add_le_add (ih hp) (R.one_growth hq u)
+proof_archive 1256 "lVSxbtswEN39FTcFUiwIRccAToEWATwUhZG1MAhKPJtEJFImqSp23K1LP6Bzlg7tF3Tvp/hLcqQVyI6btDUh2ObdPb57fCcv0ViswWhkS2s6L+FuAxew+/LtMySSfl3ny5ZbAYk3N6hhk8IEvG0xhaSl8DujtEvhYgT06VAtpYcNnEOrladaS88tPWtIrvPWIbTpAdLu6/dYB8D9zHRoKWa5dhX3KEIFr02rfUilPxS5GYqzV7TpGotc9OdoAk97PAiJzWOA+E2gWFPMdvCRiBA5hqs5bRRrVnKHDnjstZTGEfzTZinx969YzLPSaMHC5jyeJfknhGk4oFeKmEvgMcabplpDjXWBllUY9ywulEZ4r5zPKcJq3uR1Y2F3/4NloHRZtQFiCm32hu3uf8aiUnK9REhOVIBxIG0EHgmTDcqds9ADG6hexT7/ihIaHwSk9nphP3Cfu7ZgXAgSTpdYwTR/Hda+O5LoKtsfnvG9QnZR0bdTdUPyzUe+t5wwnhWUJ+CuI05BkCPbcVErH3zQveA4AnnGZV1w1+Aruhyy9x8cA136jFeUFm3pldGE1SkvaWsLWlUwuQS85aWPYmzQGrrbKPEWyByO/N+BkpR2dHdHHZ2dnQ7Wo9mINMhYagrPlQ7WkE0mV+SGQO6tMVXOyYS4ij4ERmt7SS7qyyr0MAuZT5s95POScuOTSWZx/eMM91rPAtIY/muiZ2nv1Thre0CaOFwsGA0TarG31CB/8GGFwY6QkOayicAHrzO5Ir6jBw=="
 end Ranked.Strip.Row
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1197,40 +468,7 @@ set_option exponentiation.threshold 4096
 set_option maxHeartbeats 440000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
-def joined (P Q V : Poly) :=
-  (P ++ translated 2 (0,0) Q) ++ translated 4 (0,0) V
-def sum3 (x y z : ℕ) := Nat.add (Nat.add x (Nat.mul 2 y)) (Nat.mul 4 z)
-theorem joined_total (P Q V : Poly) :
-    total (joined P Q V) = total P + 2*total Q + 4*total V := by
-  simp only [joined,total_append,total_shift]
-theorem joined_word (P Q V : Poly) :
-    packed radix (joined P Q V) = packed radix P + 2*packed radix Q + 4*packed radix V := by
-  simp [joined,packed_append,packed_shift,index,add_assoc]
-theorem joined_digit (P Q V : Poly) (k : ℕ) :
-    atPower (joined P Q V) k = atPower P k + 2*atPower Q k + 4*atPower V k := by
-  simp [joined,atPower,coeff_append,coeff_shift,offset,add_assoc]
-def extract (p k : ℕ) :=
-  Nat.land (Nat.shiftRight p (Nat.mul width k)) (Nat.sub radix 1)
-theorem extract_eq (p k : ℕ) : extract p k = digit radix p k := by
-  change p >>> (512*k) &&& (2^512 - 1) = _
-  rw [Nat.and_two_pow_sub_one_eq_mod,Nat.shiftRight_eq_div_pow,pow_mul]
-  rfl
-def read (r : Bool) (n : ℕ) (u : Coins) (word : ℕ) :=
-  let v := gatherAt r n u
-  cond (Nat.ble v (2^412)) (extract (Nat.mul word (spreadWord r n u)) (top r n))
-    (Nat.mul (2^97) v)
-theorem read_bound (r : Bool) (n : ℕ) (u : Coins) {word : ℕ} (P : Poly)
-    (h : total P ≤ 2^97 * gatherAt r n u)
-    (e : packed radix P = word * spreadWord r n u) :
-    atPower P (top r n) ≤ read r n u word := by
-  simp only [read]
-  by_cases hv : gatherAt r n u ≤ 2^412
-  · rw [Nat.ble_eq.mpr hv]
-    change _ ≤ extract (word * spreadWord r n u) _
-    rw [extract_eq,← e,unpack]
-    exact lt_of_le_of_lt (h.trans (Nat.mul_le_mul_left _ hv)) (by decide)
-  rw [Bool.eq_false_iff.mpr (mt Nat.ble_eq.mp hv)]
-  exact (at_le _ _).trans h
+proof_archive 1711 "jVTBjtMwEL33K+a0iruh2i1FiJV2JeCOWg7lsCqWmzhNaBKHxGmbRdzQSty48Af8A3c+Zb+EGdtJtukicWk99vjNezPPCWUEn1SSyxC8OSxgCVcwV2nD4Op6BLR3fg66FHmVCo1JU/Au/AsGCzY4mLmD5ShEyKrOnoN3gAbuEPDh20/Cg3dCT0SIldrFwS6zOkXghrE+nMEdG+lYqlJmjiDXSov0hCayBHBHTonJYHDttlEDTMd2vcD1zK2XxGndIECVZAWoPG3g1kL4JoOLopB5G1RxEunVkNReleHTnAoRbJFMKcLkcErt6NQyPNqyRI+2Bnxbqjan5eoiQ9ZP8lAefOw0F1WlghPyYbJJ9JC9t+1GZnQIPVd7WQ4lbFFEezTHiBS08cLEsy5eYvwkd5fgB0pGUSvBBlaBiqJK6scSyF7ygM4LkHkBPVnyK9knFbmzmIF4n2xiDUVvrX0S6hi2rduqeu36e9k7zhXg8vNxja5yYfTb/tnbxSONQSzyjcStm5sb8F5cTsdbBmdnZ+BNP2IEz7AWXueYWu7h1jyHHA2+V7xQe46UuMolVueZCv1jKbQbJjtK9CkZJa0IJ0pNa0opUH2JVN8olaLGvCXv1bh6i32vcG1s+7hzqdSwIwEbgU0oX6MsyKEmMart5zqVmIMaZpdTal83hq615jFUBZH4QGuDQalaFRQwZizVXUCsVy8Z7PrO01W+VnX+Hyq+9Cq+koudg22JGMP2/T98/wVUCcYDeS5XYu7gQV5bMWM4UTN4FvNenKljBmAyLcIT3xhKoZmtGx6ISlYQY+cHzBxn7DQm/vnd+QRngA6YZEWJt1aGiXMbN1e6mfyTPjeXCK93uf9w/wOkX+fUBYsqDwSTaq4ijjXpF1HjifnmdxOkI/sXaWQQ72jY6wZCGSShZM7gNMQJ+jYSaSV5EkWGv5dpOJJE16m4Le0JjbAIypkrGo/+Ag=="
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1249,32 +487,7 @@ structure Triple where
   c : List ℕ
 namespace Row
 variable (R : Row) (T : Triple)
-def permitted := R.admitted T.a && R.admitted T.b && R.admitted T.c
-def encode := sum3 (R.imprint T.a) (R.imprint T.b) (R.imprint T.c)
-def strikes (u : Coins) :=
-  let f := dot R.r R.x R.y (R.use u)
-  f T.a + 2*f T.b + 4*f T.c
-theorem cover (u : Coins) (h : R.permitted T = true)
-    (a : total (decode T.a) ≤ 2^94) (b : total (decode T.b) ≤ 2^94)
-    (c : total (decode T.c) ≤ 2^94) :
-    R.strikes T u ≤ read R.r R.n u (R.encode T) := by
-  let P := spread R.r R.n u
-  let F := R.grow P
-  simp only [permitted,Bool.and_eq_true] at h
-  refine le_trans ?_ (read_bound _ _ _ (joined (F T.a) (F T.b) (F T.c)) ?_ ?_)
-  · rw [joined_digit]
-    exact Nat.add_le_add (Nat.add_le_add (R.dot_bound h.1.1 u)
-      (Nat.mul_le_mul_left 2 (R.dot_bound h.1.2 u))) (Nat.mul_le_mul_left 4 (R.dot_bound h.2 u))
-  · rw [joined_total,← spread_sum]
-    have H (w) (m : total (decode w) ≤ 2^94) : total (F w) ≤ 2^94 * total P :=
-      (R.grow_mass P w).trans (Nat.mul_le_mul_right _ ((massList_eq w).trans_le m))
-    have ka := H _ a
-    have kb := H _ b
-    have kc := H _ c
-    change total (F T.a) + 2*total (F T.b) + 4*total (F T.c) ≤ 2^97*total P
-    omega
-  · simp only [joined_word,F,grow_pack,P,spread_word,encode,sum3,Nat.add_eq,Nat.mul_eq]
-    ring
+proof_archive 1258 "bVTLattAFN37K+4qSIkQxDWUGkKgAZFFKcZ4F1Ixmrl6xJbGHo2i+AcK3fUj+g/d91PyJb3zUCw/EEKaM2fOzD3nSgJz2KKqK61RwPwOljETfrSKGVxdHSPZGcIngjSw4VKgEWi7+hMEy7iqt6pqtFEJj8fZyZiHVqLVqlpjC0EHc3iQVdOGpDcB2KCG3EgLqWlvRfcb3Xuj0rUIXUik3B73BqbXuT3mDczsG5/oEqXCGrh8RXWkHpT0vowP9a/gDrTq0AgCBIymtdRsA4FAW58t5v3XH5j++DIjgewCIxsxnA6/wOJjnbnlLePBghV0dlYhE77ihiCq1/u8MtZAtvfuLKzx22O6n0tcqoWSPSwIa8l4kM1mD08fhUdfpdzErBEp7lJjwDMwDSWxFeZVgyREMGtauE8hMNukmewaAam9ghfyk+wLEp924lNObKGhWXWfGjP+/QXVw5Pjp6IqKv1sa8c3xjV8Z5paS6S0HT0gOB0vY2oBv3UZ38a3LntrsuHW3cZw3SPXMD1fMqUldKKL9Nkp3ZLPjm2jjN5//vaWp9TyroqSvSI8QtDTBvVZ6P1R5MNkMsbh2sML1/q2MhdeWrO2JbwPYxfFaQmqKkpt0ggM81vVakrzg04sqMPwcMw1M43xSAvYCMwGMBuBfAC5BXnJmgIP57eZmy9vhGSh/QJHyKHhP3t4YdVkjQVzHo9a01vdSyWiJLL1bxlfR4vIe25n3NcQmV9ONPQK7qLBGNy5WOg/U0z+Aw=="
 end Row
 end Ranked.Strip
 end
@@ -1289,22 +502,7 @@ set_option maxHeartbeats 500000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 open Fixed (crop)
-theorem crop_bound (d x : ℕ) : d*crop d x ≤ x + d := by
-  change d*((x+(d-1))/d) ≤ _
-  exact (Nat.mul_div_le _ _).trans (by omega)
-theorem combine_cost {d a b c v : ℕ} (h : a+2*b+4*c ≤ v) :
-    crop d a + 2*crop d b + 4*crop d c ≤ crop d v + 7 := by
-  by_cases hd : 0 < d
-  · apply Nat.le_of_mul_le_mul_left _ hd
-    have H := Fixed.ceil_mul hd v
-    have A := crop_bound d a
-    have B := crop_bound d b
-    have C := crop_bound d c
-    rw [mul_add,mul_add,mul_add,mul_left_comm d 2,mul_left_comm d 4,mul_comm d 7]
-    omega
-  rw [show d = 0 by omega]
-  have E (i) : crop 0 i = 0 := Nat.div_zero _
-  simp [E]
+proof_archive 623 "bVI7TsNAEO1zileuYwghihQpIgWgICouEEWr/SW2ZHst23FsEB0NB+AG3IGeo+QkzK5jghQaz+c9z7yZ2SoytjApVGFzLu0u02AaDeY4vH0EZPTQQXC5w/snfUPy5wvIdgCoSGRbQxzGmpDpy+sguNKBJ3KCTSNUBfYkqlG6S7iOa54YcPBgVBUiK8FkC5uarQgGVS/EpjLODFe2rPCiISChUHeCXsEi8kQ4GcpwOlS+U00yqRlwFCpI4qRXLSmY9kHHPwY1IbPfSWTLlShNiYimwxg30JT9/oLI86SFGyEx3G64G4S8zmwqmibSvnskaoNHV/AhboweKRMnjuYq1ifGrWP82TbpPYF3Z6A8gfdnoPJgscfKyRFaX/xnnUxaZ5rSH5OzzNRnjsFs7Sv6kwy6ymVk94QsaCf9sRzJK1qCxe6N+I2OEXsWiXTbcsd+NoX1D6GM0xyr5XrwAw=="
 namespace Row
 variable (R : Row) (T : Triple) (c : List Kind)
 def fee (u : Coins) :=
@@ -1332,28 +530,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 open Pair54.Flow (force)
 open Pair54.Row.Live.High.Up (fetch)
-abbrev Data := List (List ℕ)
-def fifth (n : ℕ) := Nat.div (Nat.mul (c4 n) (Nat.add n 4)) 5
-def part (s t : Fin 2) (axis : ℕ) := 4*axis+2*s.val+t.val
-def firstSlot (n a x : ℕ) := c3 n + c2 a + x
-def pairSlot (n a b x y : ℕ) := fifth n + c4 (a+b) + c3 (a+y) + c2 a + x
-def cell (V : Data) (s t : Fin 2) (axis slot : ℕ) :=
-  force (part s t axis) fun i => force slot fun j => fetch (fetch V i []) j 0
-def topWord (v : ℕ) := Nat.shiftRight v 128
-def baseWord (v : ℕ) := Nat.land v (2^128-1)
-def cost (r : Bool) (n v : ℕ) (u : Coins) :=
-  Row.entry r n (baseWord v) (topWord v) u
-def test (R : Row) (T : Triple) (cs : List Kind) (v : ℕ) :=
-  R.permitted T &&
-    Nat.beq (baseWord v) (divisor R.r cs R.x R.y) &&
-    Nat.beq (topWord v) (R.encode T)
-theorem cost_le (R : Row) (T : Triple) (cs : List Kind) (u : Coins) {v : ℕ}
-    (h : test R T cs v = true) (a : total (decode T.a) ≤ 2^94)
-    (b : total (decode T.b) ≤ 2^94) (c : total (decode T.c) ≤ 2^94) :
-    R.fee T cs u ≤ cost R.r R.n v u := by
-  simp only [test,Bool.and_eq_true,Nat.beq_eq] at h
-  rw [cost,h.1.2,h.2]
-  exact R.quote_le T cs u h.1.1 a b c
+proof_archive 1137 "jVPNjtMwEL73Kea0srfFotmuBJXKARAXEIdQ7R6qbuU4DjFK49Z2sq0QNy48AG/Ak+2TMOOEEqoeONQdj79v5pufyCxzuoW3MkiYL+CD8QFYPJ++/+SjXBdQmCKUwGqYRx/BPsogctMCI2PbVMDUDGre3WWeQw0zzuE28nfSYUwPAQO8MzUkiJMH4wfxZtfkGCfXXrSyGgc6+9zOh0+VDZRfwmHAUTeYZQwqQf8YDn0q4/6iM8QfB4yukEiaoYRxxsm8IfPIz0MpXWFZd0in3vCLBXhKdYo/AiisUxpYrJjwhOJQNDUYWLzqnyOLfF+iTweF3e3+7hC3WnN8eR5FBLu7ty4H1p4135dYS2o+lwFamCYvIjqTXl+GV7LOEciSB8Q+m3ZzVZZm7RD62tqKU89OPNag9caa2veVpfZR6Dq4IzjsIDulahH7RyXaTSdbU+QUQyANAUu0ls7sKo0XRYOPG/be1Dn/RywlEjvttiYEncMSrq7QBbGGTO/P8uIGGm8dUhxg1FQc8IeTPCcN9LEUq1A217Dko1Bq6/Q2NmJT6f9XPGjO1179t5iSlXiL1acoHnktLCC4hqJIerJB4lblupMgcK+efvyC5OHljHcBsguobIBCNRcQaoiYx0ipKLTuRDTxMY6bWpUKGnRDu5EdEevNdge2ro6wIukT2gaBC7PR+w1pn/SNxPsaZIASOe4RVhRwUoqpSPBM1ujVB6kox76xQVNH+/QEmsYPUo1+Aw=="
 variable {r : Bool}
 def first (B : Library r) (s t : Fin 2) (a z : ℕ) : Triple :=
   ⟨B.same1.pick s t a z,B.same2.pick s t a z,B.same4.pick s t a z⟩
@@ -1375,45 +552,9 @@ attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 open Fixed (all all_true)
 variable {r : Bool} (B : Library r) (V : Data)
-def cycles (r : Bool) (a : ℕ) := cond r (a+1) 1
-def singleTest (s t : Fin 2) (a z x : ℕ) :=
-  test ⟨r,false,a+z,x,x⟩ (first B s t a z) (jointLine 0 a a z)
-    (cell V s t 0 (firstSlot (a+z) a x))
-def twinTest (s t : Fin 2) (a b z x y : ℕ) :=
-  let n := a+b+z
-  let row := pairSlot n a b x y
-  let cs := jointLine 1 a b (b+z)
-  test ⟨r,true,n,x,y⟩ (shared B s t a b z) cs (cell V s t 1 row) &&
-    test ⟨r,false,n,x,y⟩ (separate B s t a b z) cs (cell V s t 2 row)
-def singleCheck (s t : Fin 2) :=
-  all 6 fun i => all (6-i) fun z =>
-    all (cycles r (i+1)) fun x => singleTest B V s t (i+1) z x
-def twinCheck (s t : Fin 2) :=
-  all 3 fun i => all (3-i) fun j => all (3-i-j) fun z =>
-    all (cycles r (i+1)) fun x => all (cycles r (j+1)) fun y =>
-      twinTest B V s t (i+1) (j+1) z x y
-structure Checked : Prop where
-  single : ∀ s t, singleCheck B V s t = true
-  twin : ∀ s t, twinCheck B V s t = true
+proof_archive 927 "lVK7bsJAEOz5iqkiWxgJg0SBRAoipUoRKVH6wxzhHOuMzoewXaVIkR9ITZv8Fl+SvbXBD0VI6ezZnbmZ3V3LDaIiSmQGz2COZZomPjxBn6ePLx/zBaJUr2EIG4Y+wsGaGJnSr4l8lpmFl8FS873SmDCxRN6QB4B1Xafjtwk2IslkIIZlkAf56fgDb6MMFZdwGsQkfpwqbR+UlhgT4jCSALxIJgleuHFc856S1DpXRBPIfZ+d2YPSf/tasbOi4y2RFtplFMPVsKwBkx4ctBPK8BMajkzUuh5lrtwYDbnukYDfiWvNXgaashacNdsKI9eXsCsXl6TayUL3to+bG87cH1xLSu6EEVZeFZuwWGtdd1sZvfXmwlMQxJlhs9dQWNzyrzcbKZ+hkiC2w3B9KnQNiq6h6sgdqXURy9oAt7ihXxZz1cG052B6dhC3oVH8L1u9anypFmc+mpPpGufm6mYGGe0ysnsjwRFojXM8mnSHw1YaSTpVfHdbn+9OI+jM/Cy8gLuJQfVku7kZTq/1Fw=="
 variable {B V}
-theorem Checked.first (h : Checked B V) (s t : Fin 2) {a z x : ℕ}
-    (ha : 0 < a) (hn : a+z ≤ 6) (hx : x < cycles r a) :
-    singleTest B V s t a z x = true := by
-  obtain ⟨i,rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha.ne'
-  have H := all_true (h.single s t) (show i < 6 by omega)
-  have J := all_true H (show z < 6-i by omega)
-  exact all_true J hx
-theorem Checked.pair (h : Checked B V) (s t : Fin 2) {a b z x y : ℕ}
-    (ha : 0 < a) (hb : 0 < b) (hn : a+b+z ≤ 4)
-    (hx : x < cycles r a) (hy : y < cycles r b) :
-    twinTest B V s t a b z x y = true := by
-  obtain ⟨i,rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha.ne'
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hb.ne'
-  have H := all_true (h.twin s t) (show i < 3 by omega)
-  have J := all_true H (show j < 3-i by omega)
-  have K := all_true J (show z < 3-i-j by omega)
-  have X := all_true K hx
-  exact all_true X hy
+proof_archive 892 "rVKxTsMwEN37FbeRCBohQB0quoCEqlZiQqhbZIdL7ZImYLs0CWJj4QOYuzDAb+VLOKeJ2qSo6oC3O7937/yejcBE4RyuBQaP+OCFUmkDjoB+3YIruHfB0WCodyNjOHPhlUEOKdXF++dbB+g4glF5CpfACCxiKthxDsXHF/Rsw4JTug2yIEINysL6JVPLeBrhHZIsKYHVWU8fgFELhP4AeEbIhBtG6sXqW56oMCpWP/bqlhkPU6mN9vHZ14sg8JPQj9HPUSUgmBfjEZEFe0EYWgKLIr+c6whvLW0l7QNFsgRJK/ZID5I5TplbM0cN5rAC5xbclQ04piwwG+gIRNoxLY+fmFSHWMxLG7I9NvOq4BvPeeX6hVsR/nLeEXZqtt3ldR5mKeNWGvUi/5nIhjw7nMz3xmk3b4d5fmiYMwtuhVnCxw34aCt7gndnu4RJgzC2P2DnX0xAZJ1f"
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1427,31 +568,7 @@ set_option maxHeartbeats 540000
 attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 variable {r : Bool} {B : Library r} {V : Data}
-def billA (r : Bool) (V : Data) (s t : Fin 2) (x a z : ℕ) (u : Coins) :=
-  cost r (a+z) (cell V s t 0 (firstSlot (a+z) a x)) u
-def billB (r : Bool) (V : Data) (s t : Fin 2) (x y a b z : ℕ) (u v : Coins) :=
-  let n := a+b+z
-  let row := pairSlot n a b x y
-  Nat.add (cost r n (cell V s t 1 row) v) (cost r n (cell V s t 2 row) u)
-theorem Checked.billA_le (H : Checked B V) (s t : Fin 2)
-    {x a z : ℕ} (u : Coins) (ha : 0 < a) (hn : a+z ≤ 6) (hx : x < cycles r a) :
-    billSame B s t x a z u ≤ billA r V s t x a z u :=
-  cost_le _ _ _ u (H.first s t ha hn hx)
-    (B.same1.valid s t (by decide) ha hn).1 (B.same2.valid s t (by decide) ha hn).1
-    (B.same4.valid s t (by decide) ha hn).1
-theorem Checked.billB_le (H : Checked B V) (s t : Fin 2)
-    {x y a b z : ℕ} (u : Coins) (v : Prefix → ℕ)
-    (ha : 0 < a) (hb : 0 < b) (hn : a+b+z ≤ 4)
-    (hx : x < cycles r a) (hy : y < cycles r b) :
-    billTwo B s t x y a b z u (fun k _ => v k) ≤
-      billB r V s t x y a b z u (fun k _ => v k) := by
-  have K := H.pair s t ha hb hn hx hy
-  simp only [twinTest,Bool.and_eq_true] at K
-  refine Nat.add_le_add (le_trans ?_ (cost_le _ _ _ (fun k _ => v k) K.1
-    (B.two0.valid s t ha hb hn).1 (Nat.zero_le _) (Nat.zero_le _)))
-    (cost_le _ _ _ u K.2 (B.two1.valid s t ha hb hn).1 (B.two2.valid s t ha hb hn).1
-      (B.two4.valid s t ha hb hn).1)
-  exact (Nat.le_add_right _ _).trans (Nat.le_add_right _ _)
+proof_archive 1422 "lVPLitswFN3nK87SIsUkIXQROi3NlDIQKIUZsinFyLZSizjyVJYTO6W7Uui2MH/QL8uX9Eqy82qm0+KFdZ86OufeVCwQyzx/jUBjgmlR5AzBnI5vuOF0LGHIeCsVRmTV4NiSvfv2QFZFp+tCqpJhctUDkqI00Ah4f0vRROQ55rANBggWUpfmNi9MG+aoGUPVS1sA038F0FBpfAJifQYjFwaKjuD9uL9tHbrYWNc9l9qhUK4NtaP4O25CnqYE2T9AnYAf2lqGNXskPvLxivVMJgotVrjORLIUaeiIjXKB4MZC9F5MMT97FkEAvhxx+/WE2yDjZAzwApaPjJ5GL9ti9+MXnltHTY6aokmT5KIkfJQ2cT0tgFu+EnSnvc/fULlKL7pu39BF9jJa1JH7KkIfOvVcJmEhBFntQQfTsKT+w3DNc5m6hCBukIpEpoL5ZBYOu7zRE3nHPcdP5V5ie/ofbJ8M0hnjdqTea7GQNXbff7pJ89hOpYhbIz7oErfKjLuCS+oEWUPe5tgbH2t2tyn2knUwSYdFpbAkSa5e0swvmb3HlaDdoIOafymiJYjt0Gd8LTCz5k1ot2KvbuwFRmazSrm6R6HyBh/MRqo7UZpndkdDrtJIfI6MrsRHcIMZJVvClOjWiaSI3FbR32iuSryK/AodhusPdLPDEJhNMTiagQ6aGyd7xVbownVi5zZruT8f5Fk4ahsPH2vsoqPL0ZZrnzO+nGNvFjVPjMfkKYi0/JQZC4KFnonLwd5v"
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1467,34 +584,7 @@ namespace Invoice.Fast
 open Pair54.Flow (force)
 open Fixed (roll)
 open Ranked.Strip (Data Checked cycles billA billB)
-def faces (r : Bool) (f : Prefix → ℕ) :=
-  cond r (fun i => f ⟨i,0⟩) (fairPrice f)
-theorem faces_eq (r : Bool) (f : Prefix → ℕ) : faces r f = Ranked.coinPrice r f := by
-  funext i
-  cases r <;> simp only [faces,cond_true,cond_false,Ranked.coinPrice,Bool.false_eq_true,
-    if_true,if_false,fairPrice,down_eq,draw_eq]
-def anonymous (r : Bool) (n : ℕ) (f g : Prefix → ℕ) :=
-  scaleDown (Nat.mul 3 n) (roll (Nat.add n 1) fun i =>
-    force (Nat.sub n i) fun d =>
-      Nat.mul (Nat.mul (Pair54.Flow.choose n i) (faces r f i)) (draw 6 (faces r g) d 0))
-theorem anonymous_eq (r : Bool) (n : ℕ) (f g : Prefix → ℕ) :
-    anonymous r n f g = Ranked.unpriced r n f g := by
-  simp only [anonymous,Ranked.unpriced,Ranked.tri,Nat.add_eq,Nat.sub_eq,Nat.mul_eq,
-    zero_add,down_eq,faces_eq,draw_eq,pow_mul]
-  rfl
-def fee (r : Bool) (s t : Fin 2) (k : Prefix) (z c d : ℕ) (f : Rate) :=
-  quick r (energy s false) (energy t false) k z (swept f c d)
-def side (M : Menu) (c d : ℕ) : Ranked.Coins := fun k l =>
-  Nat.mul (swept M.left.far c d k) (swept M.right.far c d l)
-theorem side_eq (M : Menu) (c d : ℕ) : side M c d = away M c d := by
-  funext k l
-  simp only [side,away,swept_eq,Nat.mul_eq]
-theorem fee_ge (r : Bool) (s t : Fin 2) (k : Prefix) (z c d : ℕ) (f : Rate)
-    (h : k.first ≤ k.size) :
-    direct r s t k.first k.size z c d f ≤ fee r s t k z c d f := by
-  have E : swept f c d = bg f c d := funext (swept_eq f c d)
-  rw [fee,E]
-  exact quick_ge _ (order_range _ _) (.inr (order_range _ _)) _ _ _ h
+proof_archive 1534 "pVQ9j9swDN3zKzjagGFcP4e0uaHt3ZYi6FoEhmJRiWBHykl2nWQuCnQt0PmWDu3fyi8pJVn2JcXhhiJATFIk9fgebY4CBCvRQmJgCu+0rlNIBJkLg0Lu4fTtB5y+/kxhOpsAlFpxMJTQKpAwuwYBp/vfMrs63f9xdUyahZElgkgnzQa1wW1oX+Dd0zf0SAx1ncEnpirkeamlCi1deDqD1YFw0P24b0A6SMz6mrdvrsHK7Q60qg/w2bfKHN6iMS0GS7DaYnbZOXOYcn9GMEM6NQaQIjj0DJXDfBnXnaLkjBvW0XM54UQkU1odtro9J1OR6eejodePEWtLVuMHagrJR9bk27aGF6Coxui6DjHGOSh4lkIk32MU2hA3PsG2K0qQIYHHBIDYcOicLGiOVy/z21p3ebnR2mIoTEYBZEqumw5ej+F1Sn2v0lHbYeJLfZ8c2mMbCTMEwGUOurdq54jmw0mU/oHGQ3l2URT9xsisp86J1ZMUTaLCmR7JEY0uKG0QNm5tVDjb6a6giiWlG1F7vQXi2dAWGnJupYLn5FXD2OQcoSTqRk6mNGeDvfh3rSwr91qhQrM+gAW/bukQaGKggiNd0+GOIq5j6nFYyQnInJrOUbVU9uCuaST0Pa27dSy67aigDvsxrERoOs9rFA29C8bjrdLxwMj1Zjypxx1wt3v5HwPg4c192QxYxw69c/EyE6ZzeV1d5vIzj+FctuX4fUEs1v8rhF+CZENulQtpbAOn77/ItvKIcVu5NFg2pJNrH9NCCoS2wle5teiThnicdcO+INw4UkYRiZXVujeDPo6OJA4dlaa96+i7hpjduCXEPSMwfnXc+AUk2nA0hWHKuwWNl0tl/o2n7p9+m8lf"
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1509,40 +599,9 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
 open Ranked.Strip (Data Checked cycles billA billB)
-def excess (r : Bool) (G : Group) (s t : Fin 2) (k : Prefix) (z c d : ℕ) :=
-  let f (i) := fee r i i k z c d (G i i).full
-  scaleDown 1 (Nat.mul 7 (Nat.add (f s) (f t)))
-def extra (r : Bool) (V : Ranked.Strip.Data) (G : Group) (s t : Fin 2) (k : Prefix) (z c d : ℕ) :=
-  let n := k.size+z
-  let M := G s t
-  if n ≤ 6 then
-    if k.size = 0 then excess r G s t k z c d
-    else billA r V s t k.first k.size z (side M c d)
-  else
-    min (excess r G s t k z c d)
-        (7 * anonymous r n (swept M.left.far c d) (swept M.right.far c d))
-theorem excess_ge (r : Bool) (G : Group) (s t : Fin 2) (k : Prefix) (z c d : ℕ)
-    (h : k.first ≤ k.size) :
-    twice r G s t k.first k.size z c d ≤ excess r G s t k z c d := by
-  simp only [twice,excess,down_eq]
-  exact Fixed.crop_mono (Nat.mul_le_mul_left 7
-    (Nat.add_le_add (fee_ge _ _ _ _ _ _ _ _ h) (fee_ge _ _ _ _ _ _ _ _ h)))
+proof_archive 885 "pVJNaxsxEL37V7zjKglLm0MNhhxaTH1qCSnkEsqi7I5sYa20lWT8ce6lPyD/IL/Mv6QjyY6pMb3EC/bMm/fG82anIwXatBQCKo8JvjhnBKoZhzPvVgPHAZGzr9rilrMlx/eelN5wskOLjoH97xeByd0IMBShUOmUQhHBQ/OzRKFyY05FrVbGMDu00tDUrS0+ovouY92vDMYllB3TFYJI31EIMeryrNHLf0Z95PBB2iV19Y/o9VBPZZTvtWDT+Ms66B1d7w7Yt4TNwL0Y0Io5+z+v+IS4IMtIxooEd/iQ4eNqfdEd15DZZALhWRvzmcuPpVwr7UM8dtnx4Loj/mPWiFGRZG3PTqrLvUUmpE81xhWkdXbbu1XisSasaWAntSEVayV9Vpxgr+eLEy5G7MF56g82mjm990jycNWCs6PXtMPil9efy3GtWzrZOt9JapZEl+2nd/S8Tael+wHOmi2ecsObwr/p+Noa+vUzrXMj28gzb/h0Wu+GpnfWvd1hY6gpPypiXAY/3GUqlfMkSktpzp6F+E+J1/oX"
 variable {r : Bool} {V : Ranked.Strip.Data} {B : Ranked.Library r}
-theorem extra_ge (H : Ranked.Strip.Checked B V) (G : Group) (s t : Fin 2) (k : Prefix) (z c d : ℕ)
-    (h : k.first ≤ k.size) (hx : k.first < cycles r k.size) :
-    surplus r B G s t k.first k.size z c d ≤ extra r V G s t k z c d := by
-  simp only [surplus,extra,side_eq,anonymous_eq]
-  by_cases hn : k.size+z ≤ 6
-  · rw [if_pos hn,if_pos hn]
-    by_cases ha : k.size = 0
-    · rw [if_pos ha,if_pos ha]
-      exact excess_ge _ _ _ _ _ _ _ _ h
-    rw [if_neg ha,if_neg ha]
-    exact H.billA_le _ _ _ (by omega) hn hx
-  rw [if_neg hn,if_neg hn,
-    show swept (G s t).left.far c d = bg (G s t).left.far c d from funext (swept_eq _ _ _),
-    show swept (G s t).right.far c d = bg (G s t).right.far c d from funext (swept_eq _ _ _)]
-  exact min_le_min (excess_ge _ _ _ _ _ _ _ _ h) le_rfl
+proof_archive 795 "fVJBTsMwELz3FXtMRBQhDhwqegAk2iMCqZeqipzUjq0mdrATNemZCw/gB/yBO0/pS1jbaUor2kRKdr0zs96xa06VpiXQttYkySkEMxjDC5Fruopfay2q+JHTDDN4gHkIwRTLU62aCmMDNWZPQsINZmuMnzVlosVkCxmscGH3/hmOAJ+AY7aOmdCmht3HF8ZGbClCefuncgdZlxXUgB4AY8c3ja6Kxq4/wBRs5z3F48B3tMpuFgTO98C+Np5A2qGYEWUFShYdLHrVyFEiI1Y0oW8RkUp2pWoMJkskpF2SEYOb4tJt1fa72rpet1j++Qa9gYVgSaUsJhqipdv6gU4GOkzg2hVPyGQgE08GHIdkNX4zaow9oeTk5Q7Xi0ia9yI+8iJeYhanoijuk2KvEaQdqJLmJLST8XZ0LCOjQ+TPgKsNmA2tansP0NowLiirY0a0Mxj9zf+vMK1KYI1En/HaWAW01u8iPKutRc7PiB+XLqlbA/z4pZA4eoI/CC64GQKCNCtGvw=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1557,30 +616,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
 open Ranked.Strip (Data Checked cycles)
-def score (q : ℕ) (r : Bool) (V : Ranked.Strip.Data) (G : Group)
-    (i j : Fin 2) (f : Bool) : Rate := fun k z c =>
-  force (Nat.sub (Nat.sub (Nat.sub q k.size) z) c) fun d =>
-    panel r i j fun s t =>
-      Nat.add (fee r s t k z c d ((G s t).choose f)) (extra r V G s t k z c d)
-theorem panel_mono (r : Bool) (i j : Fin 2) {f g : PairFn ℕ}
-    (h : ∀ s t, f s t ≤ g s t) : panel r i j f ≤ panel r i j g := by
-  cases r
-  · exact Fixed.crop_mono (d := 4) (Nat.add_le_add (Nat.add_le_add (h 0 0) (h 0 1))
-      (Nat.add_le_add (h 1 0) (h 1 1)))
-  exact h i j
-theorem cycles_lt {q : ℕ} {r : Bool} {k : Prefix} {z c : ℕ}
-    (h : allowed q r k z c) : k.first < cycles r k.size := by
-  cases r
-  · exact (h.2.2 rfl).trans_lt Nat.zero_lt_one
-  exact Nat.lt_succ_of_le h.2.1
-theorem score_ge {r : Bool} {V : Ranked.Strip.Data} {B : Ranked.Library r}
-    (q : ℕ) (H : Ranked.Strip.Checked B V) (G : Group) (i j : Fin 2) (f : Bool)
-    (k : Prefix) (z c : ℕ) (h : allowed q r k z c) :
-    sameRow q r B G i j f k z c ≤ score q r V G i j f k z c := by
-  rw [sameRow,score,Live.Radix.force_eq]
-  refine panel_mono _ _ _ (fun s t => ?_)
-  exact Nat.add_le_add (fee_ge _ _ _ _ _ _ _ _ h.2.1)
-    (extra_ge H _ _ _ _ _ _ _ h.2.1 (cycles_lt h))
+proof_archive 1256 "fVTNjtMwEL7vU8wxliprW3GqWJAK2u5hhVCRekEocp1xE5rGrZ3SP63EgQM8AG+w78CdR9knYcbOtk3VJTlkPPPN3+eZZGjAa+sQkiX04enHbwGJI2lgbUnimMSRqmaYyU+1KxbyvaoV6YekHzq7WogroCcp4CtpbosKemQ1hwDsXSP0b8CsKpjBDjTcvCEfY52mpB9ULf1qckFYwkz6YocCdgK0CP5Z9AVYqApLcMBp2eChfjYBcASVZVQGImHYFhOTigqns5A6t9YjGEHV4qZ2ioBjGJ6CxVWdIzEzj9nSua1si5tWz3sDUzp9VIW7rZjHh0hMzqz+/M6BO2BC/Kdfj4TlMsjW6iSYTjVTZm6ypVBaefTgSPr7B3CjdE2ZN3Qt2tlFU1vG6FcickgMpCWmgYjzcw7XcC3itytEw9sFWLeBdRnGuJg55+IO9OitLtGnZQ37ZoYeYP/ME4kz5sWhKTZ0YGr7Z/yosrRrzOjKXSSfiZlJUzhfw+smPtvCQPyPkiSXPdkDZ0oh6VKrUBW3tUNnSU5thYcuWE8qv9I6tYa6BvbuHvoKe5FOsdXMxYUg/eCovy8mTrktuKbF42LdnTu/y1HTCQYwbi3ViwsVIx4ZJduBUfEym8HNqzmO7DoYBjTrceTitPPgxf/AstmEU+sz424Nn5sonYDu3BffUI5UVmxk2OgUl18YSLVVeLo4aXiT47LC21S0ruJ08mhzmfj07A3303AQtpZBd5dAkBynMqfJ/Qc="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1595,31 +631,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
 open Ranked.Strip (Data Checked cycles billB)
-def jointScore (r : Bool) (V : Ranked.Strip.Data) (s t : Fin 2) (k l : Prefix)
-    (z c d : ℕ) (M : Menu) :=
-  billB r V s t k.first l.first k.size l.size z (side M c d)
-    (fun p _ => swept M.full c d p)
-def sharedScore (q : ℕ) (r : Bool) (V : Ranked.Strip.Data) (G : Group)
-    (i j : Fin 2) : PairRate := fun k l z c =>
-  force (Nat.sub (Nat.sub (Nat.sub (Nat.sub q k.size) l.size) z) c) fun d =>
-    panel r i j fun s t => jointScore r V s t k l z c d (G s t)
-theorem joint_ge {r : Bool} {V : Ranked.Strip.Data} {B : Ranked.Library r}
-    (H : Ranked.Strip.Checked B V) (s t : Fin 2) (k l : Prefix) (z c d : ℕ) (M : Menu)
-    (a : 0 < k.size) (b : 0 < l.size) (n : k.size+l.size+z ≤ 4)
-    (x : k.first < cycles r k.size) (y : l.first < cycles r l.size) :
-    joint r B s t k.first l.first k.size l.size z c d M ≤ jointScore r V s t k l z c d M := by
-  simp only [joint,jointScore,side_eq,swept_eq]
-  exact H.billB_le _ _ _ (bg M.full c d) a b n x y
-theorem shared_ge {r : Bool} {V : Ranked.Strip.Data} {B : Ranked.Library r}
-    (q : ℕ) (H : Ranked.Strip.Checked B V) (G : Group) (i j : Fin 2) (L J : Menu)
-    (k l : Prefix) (z c : ℕ) (h : allowed q r k (l.size+z) c)
-    (p : allowed q r l (k.size+z) c) (a : 0 < k.size) (b : 0 < l.size)
-    (n : k.size+l.size+z ≤ 4) :
-    sharedRow q r B G i j L J k l z c ≤ sharedScore q r V G i j k l z c := by
-  simp only [sharedRow,if_pos (show 0 < k.size ∧ 0 < l.size ∧ k.size+l.size+z ≤ 4 from ⟨a,b,n⟩),
-    sharedScore,Live.Radix.force_eq]
-  refine (min_le_right _ _).trans (panel_mono _ _ _ fun _ _ => ?_)
-  exact joint_ge H _ _ _ _ _ _ _ _ a b n (cycles_lt h) (cycles_lt p)
+proof_archive 1654 "rVTNbtswDL73KXi0UMMYhp2KtgOyYS2GZhhSoJdhMGRbrtUokiMra5Kitx22B+i5lwHbXitPMurHP8vSn8PiQ0SKIvmRH1mwEq4Ul+Y8V5pBpOEARkoJAtEFHidUTlmRnBvN6+QtNRT1DRi8ecclvERpCgKlj5qVfEn2AH/RGnIoULn5eocGYzyNmVwQODjC+4wLMQINF2D9TJOS68aACP/TpOFrhqL7W2MwXjAYW4fBebmQUEMKR8fQXLPawDgpF0K4kDXZKxBPU1HNigBo3iXyDGgnqD/RalGHYByueqiIknI9oYYhErB5WOwW7NExmpdK5xjvAzVJs8geO8wDTBJwElgTyIlzWXhnADWVTGCdbAr2wlYLMQ961dUwZFHY/FFB9kzF0GDmjdNLBjct9lu42Ykd9aNef8YzTfUK9K0vw+n2kzcVy1GCEVw8TogHyeAdUxRfwGFXjygLirYwkUSFv933uv01bL7/gFfBw9Lde/IcQr7KBWuwMp3DFd6Lf+9b/wfOi6sTakfP4qTFM3ZJPNqMsWVJtsIADZ/VoKRYwSf3Iu7fxZbfKZvHjst4+Iz2bElzA6eJG5VUMGS7/aLsckB2AhQykLCEVddvT/z/0PB+aJ5ofT8wW8MSncH7v3u9gxdtkApPVAh1jX7ntnsQtc22g+Hf11tGAl0OjJ4mk3fzMKECGXwRJ+raRRnBiRtBC6ftrTUf7pi56763a2129L5zHPMyrVWDg1NhlD5l2Hz7OUjYiTtThVKrGWzuf9E4i+Xm/jeJB6l7Yp3xLyyZ0IIvE7eZArds+SWuqRmXyKxU88vKWHaRxGgqMSe3d9KZkirQzi6f1C/c1ynp6NntltNg13+emJEftlQYqMhQwuX6Bw=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1633,39 +645,7 @@ set_option maxHeartbeats 540000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
-def bisect (n : ℕ) :=
-  Nat.rec (motive := fun _ => ℕ → ℕ) (fun j => j) fun k g j =>
-    force (Nat.add j (Nat.shiftLeft 1 k)) fun i =>
-      Bool.rec (motive := fun _ => ℕ) (g j) (g i) (Nat.ble (Nat.shiftLeft 1 i) n)
-theorem bisect_eq (n : ℕ) (hn : n ≠ 0) (k j : ℕ)
-    (lo : j ≤ Nat.log2 n) (hi : Nat.log2 n < j + 2^k) :
-    bisect n k j = Nat.log2 n := by
-  induction k generalizing j with
-  | zero =>
-    change j = _
-    rw [pow_zero] at hi
-    omega
-  | succ k ih =>
-    change force (j+(1 <<< k)) (fun i =>
-      Bool.rec (motive := fun _ => ℕ) (bisect n k j) (bisect n k i) (Nat.ble (1 <<< i) n)) = _
-    simp only [Live.Radix.force_eq,brec,Nat.shiftLeft_eq,one_mul,cond_eq_ite,Nat.ble_eq]
-    rw [pow_succ] at hi
-    by_cases h : 2^(j+2^k) ≤ n
-    · rw [if_pos h]
-      have h' := mt (Nat.log2_lt hn).mp (Nat.not_lt.mpr h)
-      exact ih _ (by omega) (by omega)
-    rw [if_neg h]
-    exact ih _ lo ((Nat.log2_lt hn).mpr (lt_of_not_ge h))
-def fastLog (n : ℕ) :=
-  cond (Nat.ble n (2^1024-1)) (bisect n 10 0) (Nat.log2 n)
-theorem fastLog_eq (n : ℕ) : fastLog n = Nat.log2 n := by
-  by_cases z : n = 0
-  · subst n
-    decide +kernel
-  simp only [fastLog,cond_eq_ite,Nat.ble_eq]
-  split
-  · exact bisect_eq n z _ _ (by omega) ((Nat.log2_lt z).mpr (by norm_num; omega))
-  rfl
+proof_archive 1309 "lVO7jtswEOz1FdtFhB3DNlI5dorURoq0B5vQYyXSlkiHouKzkTIIkDZA+hT5h/T5FH/JLSlZlpzDAWkE7XJ3hjvDTTGDWFaYWAgVLODy9SeDxSoA+BDZicEEwlJb+RkpCVmtgMPqnauCy7cfTXXo0juX3jFfsofcxwQCkGmTIIQOLUpTyvvfSsjMrjGzMIM9a9rktQXgvdbFS+REmjs2+krWIMYF/gtNh4oFVqA2WLZzcvzUGzUU7lfB5fsvmFK4pxs2R/4qYaEp3NHxby9IofM5QVKbpPwtA0sqGsF8uyf1fGcrqlODtOiX0izxiWqkSuvESu0FQ4UmKuRZKqfdUVpBFV/gjEZfZUlEpHL0aNwnzBEeDvrIXdEGIgtC+rwuMY98e1UnCaFLcYfRmrIbhTNYLpfegvD/PejPOAwHrjQc3gvWXb6S5QG0Kk7wsCb0yccolY8TfzFyaBwT83hgp8tqhbysi3GiVUoxlxbHLQ2Fm4Eqbva+KvGJJ1GFFQhybr6l4b1bzlnlC/7+8b0y4wdNVZtWBxHR7OKVG7+0zVTOSF4QsmITmsLnlLaUotCAYG0rPkakB6nPSZxT4wvr/Xb3JU6F+ZWz10bPL3yG0tDDtFxTF7GSn4KxIKVNzqLKrnV+v8pOrpsfCsL5djadv3k9Y33XZlO/Ab1n3m1OiztcnUVHp55/4J3iZ79iK5gGXuWqjivbip5iIlOE0R6NwiIYvIsW/gW3q0MhbQPaiHZbcUWs/E74gZLnVkg6V9qUXNXl27bSGWOyIngC"
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1714,41 +694,7 @@ structure Reserve (q : ℕ) (D : Gradient) (C : Column) (A : Rates) : Prop where
     bin e (fun t => price one (C.close j) k i (j+t)^2) ≤
       (Fixed.val one (A.square k i d) * D.ratio^j)^2
 variable {q : ℕ} {D : Gradient} {C : Column} {A : Rates}
-def Reserve.outlook (h : Reserve q D C A) (r : Bool) : Forecast q r where
-  slope := D.ratio
-  far := price one C.far
-  close := fun j => price one (C.close j)
-  line := price one A.line
-  square := price one A.square
-  ge := D.one_le
-  mono := h.far
-  far_nn := price_nn _ _
-  line_nn := price_nn _ _
-  square_nn := price_nn _ _
-  major := h.line
-  major_sq := h.square
-theorem standard (h : Majorants q D C A) : Reserve q D C A :=
-  ⟨h.far,(h.outlook true).major,(h.outlook true).major_sq⟩
-def squared (C : Column) (k : Prefix) (i j : ℕ) (t : ℕ) :=
-  let v := C.close j k i t
-  v*v
-def highCost (D : Gradient) (C : Column) (k : Prefix) (i j e : ℕ) :=
-  D.reduce (j+j) (average (squared C k i j) e j)
-theorem high_ok (D : Gradient) (C : Column) (k : Prefix) (i j e z : ℕ)
-    (h : highCost D C k i j e ≤ z*z) :
-    bin e (fun t => price one (C.close j) k i (j+t)^2) ≤
-      (Fixed.val one z * D.ratio^j)^2 := by
-  let v := average (squared C k i j) e j
-  have E : bin e (fun t => price one (C.close j) k i (j+t)^2) ≤ Fixed.val two v := by
-    unfold v
-    rw [average_eq]
-    refine avg_bound _ _ fun t _ => ?_
-    rw [sq,squared,← Fixed.double]
-    exact le_rfl
-  refine E.trans ((D.reduce_ok (j+j) v two).trans ?_)
-  refine le_trans (mul_le_mul_of_nonneg_right (Fixed.mono _ h) (pow_nonneg D.positive _)) ?_
-  rw [← Fixed.double,pow_add,sq]
-  exact le_of_eq (by ring)
+proof_archive 1393 "nVS7btswFN39FXeUXENDRwNpkMpJpwJF16IhaIuyaNOkTVFy4rko0K1L5ywd2t/yl/SQlOSkSVq0iySe+zjnPqhClPRe1MK2IjONU8asKalo2oO0oxnldJFSYoG+NkaleF8ZKxa8djBb2lfCihFRrcxW0PSMZpnlThpAJbce2Fq5EGS0oDwDBMNCmTr4lo2mFZ29uueT5Fk0r1J4KqnFwxwXmcc84a7h9pExojAvOzGAmfLAxmjjoaoTgSfTeoj334xYx/m0JSZ/2rbhK2Nj/k5gQFi9i2AnzFUC3dtQ7bguuC1iv996V65dfer4oyEgDZIe736EAiZJNYzM2UakWaB7BoaK493PUYF5Rx3gzUGRG9VsNMa7xuGdFaW8wUFiJlM6fvqGb9d/BXYlHLW+nmFItCZJDqZ23Ib8lVxWucFyJDOEvrG8kEK79G984gEPdkgUDYaarF6s4MFbYTkmmvTq88ALU9iTvqmem/kd/kfqQ0cOZooDGaqY9VRwO375TofxARqD41xqgInfYffsDodgVOHS65epzxBCwXIlb0SRtVyFiAON+4tzvYKr7/H89n7H/9gCOFZwoEtI/z9ZdNLj9iZSBgFEjS6NKqgNB7unD50UJnYfI4ZmIj1vl2xuGl34G0GRn3kF52wIrXeTTv/k+PlrR1qYZq5EzCVu+MKhamZLNRpSX2YO16OmJOk3I4w5LEfrBaedwzlLT1HI0oVtGoWfAPMvUzJttBZLZjFj1w8i/B0YVdiJrdl3LhjJ1tTSSbSWpWksxJfxu/aJj+FFgeJ8GUMRIBM7Sua3ZKVepqNf"
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1763,33 +709,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Fixed (one two prefixMax)
 open Pair54.Flow (force)
-def ceiling (f : ℕ → ℕ → ℕ) (d : ℕ) :=
-  prefixMax (Nat.add d 1) fun n => prefixMax (Nat.add n 1) fun j =>
-    force (Nat.sub n j) (f j)
-theorem ceiling_ge (f : ℕ → ℕ → ℕ) (d j e : ℕ) (h : j+e ≤ d) :
-    f j e ≤ ceiling f d := by
-  unfold ceiling
-  simp only [Live.Radix.force_eq,Nat.sub_eq,Nat.add_eq]
-  refine le_trans ?_ (Fixed.le_max (f := fun n => prefixMax (n+1) fun j => f j (n-j))
-    (show j+e < d+1 by omega))
-  exact le_trans (le_of_eq (by simp))
-    (Fixed.le_max (f := fun b => f b (j+e-b)) (show j < j+e+1 by omega))
-def lineCost (D : Gradient) (C : Column) (k : Prefix) (i j e : ℕ) :=
-  D.reduce j (average (C.far k i) e j)
-def reserves (D : Gradient) (C : Column) : Rates :=
-  ⟨fun k i => ceiling (lineCost D C k i),fun k i d => root (ceiling (highCost D C k i) d)⟩
-theorem reserves_ok (q : ℕ) (D : Gradient) (C : Column) (h : rising (price one C.far)) :
-    Reserve q D C (reserves D C) where
-  far := h
-  line k i d j e _ _ hd := by
-    refine le_trans (quoteLine_ok D C k i j e) ?_
-    have H := ceiling_ge (lineCost D C k i) d j e hd
-    rw [lineCost,average_eq] at H
-    exact mul_le_mul_of_nonneg_right (Fixed.mono _ H) (pow_nonneg D.positive _)
-  square k i d j e _ _ hd := by
-    apply high_ok
-    simp only [reserves,root_eq]
-    exact (ceiling_ge _ d j e hd).trans (Fixed.root_sq _)
+proof_archive 1345 "fVM9b9swFNz7K95IIo6ArEbTDg7aDGlRZA0KgQ6fLCoWKVNS7OxFga4FOmfp0P4t/5IeKVFxkNTQIH4ceXfvHTUXdMtmbeyKREFz2n/7RfvvPw//koQediTNz98QNZ4Ls/ukdiQ+qy5TWpOmM0lFb8nS+bvXADYBKgBwB1Hh/C0PgLZfAlDJIKGSb7qSnec6CctXfFxbRZz0iRKj6oRp/+M3aegdqCIkLCWvBRTPz2n5gP3eFm6t0xYWWlM35Oz6gW6uzD1n10qbXRb15ryZjYrTEO4w/IpzwbVlWnPeeWVbep+T+GB2rDMs1aEaRSB9rUz25KA8Ua+wp5WUUb5oS7eNrt6SPjmDanI1r1Tc5p267Z44BUaugCASgAUn6ZL/KFkOhEsSIDhdSpnoQIaV53QacUGReOHajsQFav3RozhsOxxbYLpw6762mNxh8iX6w8QctihG6CLzrHv0H0bVPXsVerzICuXpjowEuhrYPLfs77k9yjana9UBE6/eP/4JvnBNcDaFe5J9QYvIMUsoHXDeOTia0KVZlc/QCNP+8e8UzSQrd3ckNlP6jlUkJNObNl7feAPvDmGJnmUK6vVwLW0ir5jMYyZpW7JnwEKR0LwSw2Bq9BAqnOMrn4L9MpFi07uOr7AWhI/ewlGJsMYTJbpBl+GKw9f3ongjYakHmi3dJMhsbGd4E6Q6uoyIIaV1v85DAPFDRq2zlle5R6m7FM/aWQcTl6hX47YjBGlpXGs6vEXKQ5rbTa/8UeOqafB8QxdhNK4cPOpU1llo+vh2k0RxYDufXMpsrN+gMp5rN0HMPw=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1804,33 +724,9 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Fixed (one two)
 open Live (Pop)
-def ordinary (A : Rates) (c d : ℕ) (k : Prefix) :=
-  average (fun i => A.line k i d) c 0
-def shifted (D : Gradient) (A : Rates) (n c d : ℕ) (k : Prefix) :=
-  D.boost (Nat.sub n k.size) (ordinary A c d k)
-def linked (D : Gradient) (A : Rates) (c d : ℕ) (k : Prefix) :=
-  D.boost k.size (average (fun i => D.boost i (A.square k i d)) c 0)
-def squareSum (x y z : ℕ) :=
-  root (Nat.add (Nat.add (Nat.mul z z) (Nat.mul 6 (Nat.mul x x))) (Nat.mul y y))
-def fare (r : Bool) (D : Gradient) (A : Rates) (s : Fin 2)
-    (k : Prefix) (z c d : ℕ) :=
-  let f := quick r (energy s false) 0 k z
-  squareSum (f (ordinary A c d)) (f (shifted D A (k.size+z) c d)) (f (linked D A c d))
+proof_archive 677 "jZJBTsMwEEX3OcVf2kKKKhYsKhUpKCo7hOAEbmwXy6mt2jFKsuYKXJCTME0amhapsPtjT+b974lUGj5I40TowAos8SIaFTlYBUnV18cnaUvqOShtWo7lKgPEuwpiq8B0cjBY3aPIa+MULFWSo8IikzQ6vhndKAlW0oTHIKRRruHnIIerqDLfeB8bsCfR5DFt4GDzaHpFzT/Oi2GG5QOUjNg/mP8ijhiw32GnDkNT87hPIkzJh+ijjfH8Ne3AWnToJ+DACN4fIwkpL8Qu1dTd81N1d5ItWs5nVx06PvL0wQULhHnwvuZX80fSa+Nwy8kLzt+A9fOFDG5r1UCTxD6ZyiKAKafCtkMkah1pFQvK31PnLLS+3M/BNh1O/0RJp2x845uezxqO+yunr7Jv"
 variable {q : ℕ} {D : Gradient} {C : Column} {A : Rates}
-theorem Reserve.ordinary (h : Reserve q D C A) (r : Bool) (p : Pop) (k : Prefix) :
-    (h.outlook r).plain p k ≤ Fixed.val one (Fast.ordinary A (p 2) (p 3) k) := by
-  rw [Fast.ordinary,average_zero]
-  exact avg_bound _ _ fun _ _ => le_rfl
-theorem Reserve.shift (h : Reserve q D C A) (r : Bool) (p : Pop) (k : Prefix) :
-    (h.outlook r).shifted p k ≤ Fixed.val one (shifted D A (headCount p) (p 2) (p 3) k) :=
-  le_trans (mul_le_mul_of_nonneg_right (h.ordinary _ _ _) (pow_nonneg D.positive _))
-    (D.boost_ok _ _ _)
-theorem Reserve.link (h : Reserve q D C A) (r : Bool) (p : Pop) (k : Prefix) :
-    (h.outlook r).together p k ≤ Fixed.val one (linked D A (p 2) (p 3) k) := by
-  rw [linked,average_zero]
-  refine le_trans ?_ (D.boost_ok _ _ _)
-  exact mul_le_mul_of_nonneg_right (avg_bound _ _ fun _ _ => D.boost_ok _ _ _)
-    (pow_nonneg D.positive _)
+proof_archive 859 "rVJBTsMwELz3FXuMJZQD3CoVVBr1jLgiZLlkk1hxvWHjpC0/4B+8jJewTgkISjjVPnhtr2d2xhsqJMYt3GOL3GNKnFtv+ABJBfPxFJ4hgxUsFSQsp7dETsJGwjtqJKpjxFjYvYL5DGQkVUpdcEQ1sEobZ6yHBmp4f32Dtd1jnvbGAXmEZG3a8E27jLiXA/qVglrwFrA5CCbv4OFH6oXpkU2J+gWZHiUD9+YpgOlLvaHO56BlFp0f1sU1ONRcuFn4JbitbBHOqnZAxHxK73idRa0Vmnwl1QZo1KlyAZeqAxvfQrLtnJZdXKjQnrzHUrMtqzDwjwZGtTqi0O4zCbK0odYGK9K0UseKs3RD1AYtJR9fnBjjrK/P6kugEoWEp4yJhKMv0z1wzDr5/MgrIF923ei/NI5N8p+Xkw30FxxMGz37AA=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1846,31 +742,7 @@ namespace Invoice.Fast
 open Fixed (one two)
 open Live (Pop)
 variable {q : ℕ} {D : Gradient} {C : Column} {A : Rates}
-theorem Reserve.margin (h : Reserve q D C A) (r : Bool)
-    (s : Fin 2) (x : ℕ) (p : Pop) (hx : x ≤ p 0) :
-    (h.outlook r).upper s x p
-      (Fixed.val one (fare r D A s (input r p x) (p 1) (p 2) (p 3))) := by
-  let W := h.outlook r
-  let f := cash r s x (p 0) (p 1)
-  have bound (g : Prefix → ℚ) (u : Prefix → ℕ)
-      (e : ∀ k, g k ≤ Fixed.val one (u k)) :
-      f g ≤ Fixed.val one (quick r (energy s false) 0 (input r p x) (p 1) u) := by
-    unfold f
-    rw [keep_cash]
-    exact (one_le _ _ ((keep_le r x).trans hx) e).trans
-      (Fixed.mono _ (quick_ge _ (order_range _ _) (.inl rfl) (input r p x) _ _
-        ((keep_le r x).trans hx)))
-  have P (k : Prefix) : 0 ≤ W.plain p k :=
-    bin_nn fun _ _ => W.line_nn _ _ _
-  have K (k : Prefix) : 0 ≤ W.shifted p k :=
-    mul_nonneg (P _) (pow_nonneg W.nonneg _)
-  have J (k : Prefix) : 0 ≤ W.together p k :=
-    mul_nonneg (bin_nn fun _ _ => mul_nonneg (W.square_nn _ _ _) (pow_nonneg W.nonneg _))
-      (pow_nonneg W.nonneg _)
-  simp only [fare,squareSum,root_eq,Nat.mul_eq,Nat.add_eq]
-  exact ⟨Fixed.nn _ _,norm_ok (cash_nn P r s x _ _) (cash_nn K r s x _ _)
-    (cash_nn J r s x _ _) (bound _ _ (h.ordinary r p)) (bound _ _ (h.shift r p))
-      (bound _ _ (h.link r p))⟩
+proof_archive 1257 "dVQ9b9swEN3zK24kAUNI082AC6QtMiRAYbSDh6AQ6Oj0AVEkTYmJvHUoinYtkKVLlg7N3/Iv6ZGUXNuNbEA43p3evXe8U1eittjAR2zR3mPSCFtUClgJ89EHG3gP7+CSA7Pkfau15GdAP9bS8YqyLyjUk737+kiWIWupDVmld/aw+/EbDJxzmMfXykS7Tmpdg+WJMwYttJRmQpTiV1WPWXIvJGiFwHJhESxxuKQ0VinjOjoa6EOtV+F5EZ6vOaciC1hvCUpiByt/Oig3uHPvvhNtCbEyC+wCGGWUgjSvtVMZsMJrsZhXpOLbTxL4i/LcqfORj9TRd+H7F6hnUEAdlJ+ocVDzsRNATIqXkjauuiO6hKfQFlsimQvZIofzFxvg/qkGcCrXMoM8HOwD3NaIJvVqPwcX9uKuA0Z1UomQ0p+xkCJ9l3uedFaoFkpCx+FwfDGNVtq/FUimhcdg2mZoU8oNx5SIJZWSYHPJTxhTdICDycJ8fw1LYPW+26SSGuDbtUqMFDR4hno8XwS8daVSpSB3KmhavKEkWZFIFR3pCHkzBdmWVd5hdgjaOJkqrRQWwJZBltEPo2eVDEa6p3s9hd3pArsS7RT4/+wPo8Rt42gL9lomiewHcZJnWzWGhkxu4dYv1iwif3LNzGrdpbiZfRBd4qsPpsgyMv3sxMnZPf2JcxDJzJS2TUrLxfyIeYbLYasiz9F7c+CNn4Excn2UHxcvjCUtrs0qJezWDw8/DYb7ipFR9VGcbr+O4d3T89lf"
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1889,36 +761,7 @@ structure Alignment (q : ℕ) (D : Gradient) (G : Group) (U : Sides) : Prop wher
   left : ∀ s t, Reserve q D (G s t).left (U.left s)
   right : ∀ s t, Reserve q D (G s t).right (U.right t)
 variable {q : ℕ} {D : Gradient} {G : Group} {U : Sides}
-def Alignment.lift (h : Alignment q D G U) (r : Bool)
-    (s t : Fin 2) : Lift q r (toQuotes G s t) :=
-  ⟨(h.left s t).outlook r,(h.right s t).outlook r,rfl,rfl,rfl,rfl,rfl⟩
-def remote (q : ℕ) (r : Bool) (D : Gradient) (A : Fin 2 → Rates)
-    (i : Fin 2) : Rate := fun k z c =>
-  assess r i fun s => fare r D (A s) s k z c (q-k.size-z-c)
-def Paid (q : ℕ) (r : Bool) (D : Gradient) (A : Fin 2 → Rates)
-    (i : Fin 2) (f : Rate) :=
-  ∀ k z c, allowed q r k z c → remote q r D A i k z c ≤ f k z c
-theorem Paid.bound {r : Bool} {A : Fin 2 → Rates} {i : Fin 2} {f : Rate}
-    (h : Paid q r D A i f) (p : Pop) (x : ℕ) (v : valid q p x) :
-    Fixed.val one (assess r i (fun s => fare r D (A s) s (input r p x) (p 1) (p 2) (p 3)))
-    ≤ fullPrice (!r) p x (price one f) := by
-  have E := h _ _ _ (permitted r v)
-  have L := v.1
-  simp only [remote,input,show q-p 0-p 1-p 2 = p 3 by omega] at E
-  rw [fullPrice,keep_flip]
-  exact Fixed.mono _ E
-theorem Alignment.check {r : Bool} {i j : Fin 2} {O : Menu}
-    (h : Alignment q D G U) (l : Paid q r D U.left i O.left.far)
-    (k : Paid q r D U.right j O.right.far) (p u : Pop) (x y : ℕ)
-    (hp : valid q p x) (hu : valid q u y) :
-    distantCheck q r (toQuotes G) (inspect r i j) p u x y
-      (farPrice (!r) O.offer x y p u) := by
-  let f := fun s => fare r D (U.left s) s (input r p x) (p 1) (p 2) (p 3)
-  let g := fun t => fare r D (U.right t) t (input r u y) (u 1) (u 2) (u 3)
-  refine ⟨h.lift r,fun s => Fixed.val one (f s),fun t => Fixed.val one (g t),?_,?_⟩
-  · exact fun s t => ⟨(h.left s t).margin _ _ _ _ hp.2,(h.right s t).margin _ _ _ _ hu.2⟩
-  exact (far_bound _ _ _ f g).trans (mul_le_mul (l.bound _ _ hp) (k.bound _ _ hu)
-    (Fixed.nn _ _) (Fixed.nn _ _))
+proof_archive 1748 "rVTNbtNAEL7nKYabLTkWTW9IBRX6cylqQeoJVZEbr+Nt1l5nvZsmrSpxQAiuSJx74QBPwJ1HyZPw7a6duKZIHEhiZ3b225lvfnZSltG+4NOyYKWOBc80BTk92+poTgd0TOchBQr6l1KKcED4BDVpKI54SaMQwok9OydFgZZvjNSsxjFgsLeHA+v770EeCwaQVcbSaCHljFQEteLT/A+9ykT/Wd//GKRgrFgBBxTM4Xf94WuXGwUHEI9VknKwx3K/JUnrj1/obQJiTQC8S99ugCllpqQZ3dCE9p4DltQ1q2tExd1ODS1liWLQHFjbdQidxwfz4Syu+Q0b3gwnoeN5lvD0P7IMsoZom9NP773viBIh5DVLXQE8HWunydPcsd1HDM3W52+UeXmgcyYBc1TjS2nKlG5bmnd0+wgvaDecILec7jxd2zwu7K3TDMwrq5YVpOUmGwtIi0Q4bEVLBOVMHPElS2NskCxR404Fgr+XIOBlZTRUzhDc7bj3yL13w9An0wVuhDhTfALTT1Ro8YC4tXWX2dTS5QrwPFkwOrTLnMbuG1RMFVxr5FnRImwxJxaziHewrnlRwY5Y0Tuf+8jxiupcXtN8WNFTPDt4RrQH17vwRLJg0+SCEk2HsKCu6d2GYjRjrBpnglcX2GLLZKKb9BSylGB0uKnf9hJPcjaZPSgip6tOwU4hv2al6RTssdsuHhby3N9dTqdOiFGBpkFnfaC/zVdAOslBbRlMpwdWTRc0HKp+KwS56agMrdruSHmtk1K/ckH2xk1o26Cu2ES7drmy1TWo78qdhB8w6ZT+NJZZxpQFWOC28oJp3I9mGPT6rcnDvzRdY2naWtJ9Sz5RuP56a8qFGhhnyjhTxptSLONoUMzR3M9pFW3o9a5MBnrRxmNvcwqH0YsxfnaaEv362TSWt+aO9Id1kagpumfcfPMqHvXGdh9h4pE3723bzI/9dPGAjKZhrFVSIouFEWPBxvhD18VbVG5bZdZVmKZffEil8xf2luHgNw=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1934,39 +777,10 @@ namespace Invoice.Fast
 open Pair54.Flow (force)
 open Pair54.Row.Live.High.Up (fetch)
 open Ranked.Strip (Data c2 firstSlot pairSlot)
-abbrev Sheet := Ranked.Strip.Data
-def band : ℕ := 2^384
-def serial (r : Bool) (n a x : ℕ) :=
-  cond (Nat.ble n 8)
-    (cond r (firstSlot n a x) (Nat.add (c2 n) a))
-    (Nat.add (cond r 156 36) n)
-def extract (W : Sheet) (axis serial c : ℕ) :=
-  force axis fun i => force serial fun j =>
-    Nat.land (Nat.shiftRight (fetch (fetch W i []) j 0) (Nat.mul 384 c)) (Nat.sub band 1)
-theorem extract_lt (W : Sheet) (axis row c : ℕ) : extract W axis row c < band := by
-  simp only [extract,Live.Radix.force_eq]
-  change _ &&& (2^384-1) < _
-  rw [Nat.and_two_pow_sub_one_eq_mod]
-  exact Nat.mod_lt _ (by decide)
-structure Card where
-  q : ℕ
-  r : Bool
-  start : Bool
-  data : Sheet
+proof_archive 683 "bVJBbtswELzrFXMyRKAV6qQNgiDuoc0x6ME++GCkBCWuIrYy6VBUJN/7hX6wL+mSkpoUyEnQ7MzuzC5VWXp6xq4hCrjZYKvsT9LFLnhzKu5UUJmmGqWyGjf48+t35Fx8v7z+mPCOvFEtcs/FL861ArmFwjhxBZMzoHIszr+pUJQtweJaMAjkCffIa+O7sGtdQNKKias0i6oLWAElZsULPknXn65weSWYk9zQGLyqAvI9z0+JuJcaTbf4rP7zVTtfEVK97i0MNp9nbKZH9AejaXic3aolSdeYOmzNY8PTagpVs3z23OfwIFj3YQ5y7FvwvlCJGej6clroWmShIefpuFiX7VvuvRteWf8Xc49X1dv5RhuUZ/bbmeMJzrZnHGb6u3vzTMVWaTMWKaWkp4d4nUbZR4LEarVCnk77fi24n+SiH3BIS7dahsHJkxsk25fORrk8Oh1b0BjtpKxOxwgSeXmGpspoElkXfF+F3hO+Kq8xNOSJVU9Tojhlfj3Rd1A+vPxqfoDLNrK/"
 namespace Card
 variable (M : Card)
-def route (i : Fin 2) := cond M.r i.val 0
-def pairKey (i j : Fin 2) := Nat.add (Nat.mul 2 (M.route i)) (M.route j)
-def indexOf (k : Prefix) (z : ℕ) := serial M.r (Nat.add k.size z) k.size k.first
-def view (b : ℕ) : Rate := fun k z c =>
-  extract M.data b (M.indexOf k z) (cond M.start 0 c)
-def quoted (i j : Fin 2) (f : Bool) :=
-  M.view (Nat.add (cond f 4 0) (M.pairKey i j))
-def shown (i : Fin 2) := M.view (Nat.add 8 (M.route i))
-def far (i : Fin 2) : Rate := fun k z c =>
-  if k.first ≤ k.size ∧ k.size+z+c ≤ M.q then M.shown i k z c else band
-theorem view_lt (b : ℕ) (k : Prefix) (z c : ℕ) : M.view b k z c < band :=
-  extract_lt _ _ _ _
+proof_archive 657 "dZFBTsMwEEX3OcVfOqpkVRULVFEWLNigAuIClRPbqpvUpo7TlqxZwAG4ARL36kmwnaQlkZA3Y3nm+f8/XEhYUzsBojDHvdKYpZgvkBvNsaQWiu5ZiWnCfecrU/ZBvIXezaD7kTnKOAcJxbYuMQPxwxGs0vRy2aQRpDQXxycJUnjMsxVSHX1T4y+n969IrIRV/t+ggPT0glaqEWjSviqoVLZyEblX4gCSnRF4Yf4/T5K1RoEGORa3CSCOzrLceTJnjiEL2no5RWCTznrlmHWYIm8l72rjBB9ZJ9LXd8aUQbOHL2kr45xHZElcYRpD6AP0kLTFVmtz0OPwx5jrQZpxTjI7nPrPr5J9TDh9fvfJnT5+unLSTPL4sqQ7uLXQwXoUpTqMKCuBjGme+GdjxTZmvSrdn7jHi8wve+jMZB3tJqLauLpdBNSqPckv"
 end Card
 end Invoice.Fast
 end
@@ -1984,43 +798,7 @@ open Ranked.Strip (c2 pairSlot)
 def shareIndex (c j : ℕ) := Nat.add (c2 (Nat.sub c 1)) (Nat.sub j 1)
 namespace Card
 variable (M : Card) (i j : Fin 2)
-def credit (h : ℕ) : Rate := fun k z c =>
-  extract M.data (Nat.add 10 (M.route i)) (M.indexOf k z) (shareIndex c h)
-def close (h : ℕ) : Rate := fun k z c =>
-  if M.start then M.far i k z c
-  else if h = 0 then 0
-  else if k.size+z+c ≤ 8 then M.credit i h k z c
-  else root (M.quoted i i false k z c)
-def pairCost : PairRate := fun k l z c =>
-  extract M.data (Nat.add 12 (M.pairKey i j))
-    (pairSlot (k.size+l.size+z) k.size l.size (cond M.r k.first 0) (cond M.r l.first 0))
-    (cond M.start 0 c)
-def shared : PairRate := fun k l z c =>
-  let cap := root (M.quoted i i false k (l.size+z) c * M.quoted j j false l (k.size+z) c)
-  if 0 < k.size ∧ 0 < l.size ∧ k.size+l.size+z ≤ 4 then min cap (M.pairCost i j k l z c)
-  else cap
-def arm : Column := ⟨M.far i,M.close i⟩
-def menu : Menu :=
-  ⟨M.quoted i j false,M.quoted i j true,M.shared i j,M.arm i,M.arm j⟩
-theorem quote_eq (f : Bool) : (M.menu i j).choose f = M.quoted i j f := by cases f <;> rfl
-theorem short {k l : Prefix} {z c : ℕ}
-    (h : allowed M.q M.r k (l.size+z) c) (p : allowed M.q M.r l (k.size+z) c)
-    {V : Ranked.Strip.Data} {B : Ranked.Library M.r}
-    (H : Ranked.Strip.Checked B V) (G : Group)
-    (w : 0 < k.size → 0 < l.size → k.size+l.size+z ≤ 4 →
-      sharedScore M.q M.r V G i j k l z c ≤ M.pairCost i j k l z c) :
-    sharedRow M.q M.r B G i j (M.menu i i) (M.menu j j) k l z c ≤ (M.menu i j).group k l z c := by
-  have P : sharedRow M.q M.r B G i j (M.menu i i) (M.menu j j) k l z c ≤
-      allowance (M.menu i i) (M.menu j j) k l z c := by
-    simp only [sharedRow]
-    split <;> first | exact min_le_left _ _ | exact le_rfl
-  change _ ≤ M.shared i j k l z c
-  simp only [shared,root_eq]
-  split
-  · next t =>
-      exact le_min P ((shared_ge _ H _ _ _ _ _ _ _ _ _ h p t.1 t.2.1 t.2.2).trans
-        (w t.1 t.2.1 t.2.2))
-  exact P
+proof_archive 1853 "pVVPT9RAFL/vp3jHVkizEA8GWQ6LCRhFN5BwMWYztFM6MNuW6aywIDdj9GrimYuJ+gm8+1H2k/h702l3i6gkUtju+zPv9/785pHIlGIjE2UpyGiD5u8+h3jtCytpY0DpNKdTuqSYBls9InlhjYgt7UWJsIKCF8JGIklorU/BXmSKKU6pMGRB5Ym8eJnyachVJox8yiqEysJewrC6qOR9UFUKwMoKY8lmMoeQCkOqduGsNOLAKaMB9WuX/pL6NKrUpVy5XIlp/vELPWqC+LIVznUimaKwXMHZtLAygV1RKtjgvOrcS6HMdlFZJD3C127i+h4NW2cEjvJMzgBwEobwJgpYdaA5AZ+29tmHvg6qFRTERZ4groE+VQap9MMlpW6VPrC31G3sN3W4uST/qkJLS7Eo2faX5gSLVGN6QK3PCZ7aR7dVsU9Yj7ZPm01p8w9fnagX4q0uuAk+rCc4UbnLyjfSjQOdbFIPm3nCx9UqzASFbhd6Osm5lPnNN8+kVZDBkVHNb74734nMp3Dec68BIjnntmhf0GpHZc2UNb6l0EBgTOXfJxwcmRdGTsidG8szClLgDItC8wVAKQ6ZCRHFWcE5pWB1F5qTP5qhrkpWkDYfb5FJdRu6ygqM+IrbgLkamaqLa7riYbqLdl3zga+d0Lo4l0yLs5pJnRmCTuUdTr8Pkejq0N3e/FQm0YE1qoyegO5AHS70z9WREWbGMXwKu7cPbWcyhkRDOgT4Dsw72CmlZ/A55GWyvP/UIQvEu8kCiwtAnu0HMdrUlnNIO8uscWf+QCja6C2i7BfnbYyhj7EYnwpbAfQPO9E7Qz7mAluzGyxAMvFG0gj1/ieWr9uNUOSxvMepJgXUqSYlFbme0as2jde1pdRYnMy7esm8xZ7jLYcbOdYSv6mlMZ5GDx0TlCjORH4sYam7vLgqDXzvDthV3jm4KoztkPH++YNy7Fay9YLinxaK98KIgvp/TjJ2eLsun+6TUUk2WsPfuv9cDyOs67zyER3nbnu4teKgRr1f"
 end Card
 end Invoice.Fast
 end
@@ -2037,40 +815,7 @@ namespace Invoice.Fast
 open Pair54.Flow (force)
 open Fixed (all all_true)
 open Ranked.Strip (cycles)
-abbrev Test := Prefix → ℕ → ℕ → Bool
-def blank : Prefix := ⟨0,0⟩
-def sameAbove {α : Type} (f : Prefix → ℕ → ℕ → α) :=
-  ∀ k z c, 8 < k.size+z → f k z c = f blank (k.size+z) c
-def scan (q : ℕ) (r : Bool) (t : Test) :=
-  all (Nat.add q 1) fun n =>
-    let m := Nat.add (Nat.sub q n) 1
-    cond (Nat.ble n 8)
-      (all (Nat.add n 1) fun a => force (Nat.sub n a) fun z =>
-        all (cycles r a) fun x => all m (t ⟨a,x⟩ z))
-      (all m (t blank n))
-theorem scanned {q : ℕ} {r : Bool} {t : Test} (H : scan q r t = true) (E : sameAbove t)
-    {k : Prefix} {z c : ℕ} (p : allowed q r k z c) : t k z c = true := by
-  have C := cycles_lt p
-  have M := p.1
-  have N := all_true H (show k.size+z < q+1 by omega)
-  simp only [cond_eq_ite,Nat.ble_eq,Nat.add_eq,Nat.sub_eq,Live.Radix.force_eq] at N
-  by_cases hn : k.size+z ≤ 8
-  · rw [if_pos hn] at N
-    have V := all_true N (show k.size < k.size+z+1 by omega)
-    rw [show k.size+z-k.size=z by omega] at V
-    have T := all_true V C
-    exact all_true T (show c < q-(k.size+z)+1 by omega)
-  rw [if_neg hn] at N
-  rw [E _ _ _ (by omega)]
-  exact all_true N (show c < q-(k.size+z)+1 by omega)
-theorem compare {q : ℕ} {r : Bool} {f g : Rate}
-    (h : scan q r (fun k z c => Nat.ble (f k z c) (g k z c)) = true)
-    (a : sameAbove f) (b : sameAbove g) {k : Prefix} {z c : ℕ}
-    (p : allowed q r k z c) : f k z c ≤ g k z c := by
-  exact Nat.ble_eq.mp (scanned h (fun k z c w => by simp only [a k z c w,b k z c w]) p)
-theorem Card.view_same (M : Card) (b : ℕ) : sameAbove (M.view b) := by
-  intro k z c h
-  simp [Card.view,Card.indexOf,serial,blank,Nat.add_eq,cond_eq_ite,Nat.ble_eq,h.not_ge]
+proof_archive 1681 "jVQ9b9swEN39K95IIaoQb0EQB2iDABkatwiMLIEhUBJlCZEpWWL8iQAdiqJdC3TO0qEdM3XvD8iP8C/pkRItK22AxkOOd8d3fHfvxIOgFHOMRKVwPMD7UsTpEttPX7H9+K3z/02eZ71IxAgyLm9xbHPp1vbhx6F7uH34aeIVn4rXQT4X2Dw9Ut5oVYh7sLi98i/4p0eHoHrA9vMH3GKN0MURTnDrVelaHKxNUlxHMIB9BrNxB2FdPeQSbEbFCNkBK8nSTydT6ccQ0aYQzzKwIVcejyLM0HcQ30lIDE4pCGRCYarZ2RSTW90FlCsd9E1SmMsmEGSC7h45xg2wDrq06JzQEedlKFo48tbBtS2t/8z9cBVmokJpM5b6uo5MNRtqO3eX1HasnU5dE637IymiEpGXYmpaI0WETdOde2xsd8i03aFRXZBp+jij0oq6rco7QQ081/7ddFVdc9NqgVD0dBpwVpBFz8kXIjJIZnbUfIK0Y9TAusfBirASTqhn+ljz9jOFwvovtb/w+vY81GdC9w3EBViV5ItWLSeYHfQJFvlUTLh+aZVOC+QyW+FGT80XMz9Vwm1mR0e3mZY1aTbafJvOhXfFo3TpmcGRbwyuMCTMYOWHvKIJJZJotVL98h1HFP79C+UCN2nsF7nO2d1rOFx3OAw7HPak/4wIDGiH7qvaGKx3iabUdVtq1Cl1jTMTEkseqtY9al4Q6va9alfr2QMaTlJM9jlp7zl882O79HHvryrD/6liNRvm04KX4gXNxpjQ4YorcW/4sGRfuUyvTKO0U9glZbEVIps0lmMlXoPwjsxjSgw6nonzouhrgBeFb79fWiBN8Z366y61cvRIrsyubLJPZqHpUKv2FM1tyA2sNXZQtH0842XkzVOx8DUPMFon42vImW/lPkd2abIROLsHplKVeYOe2IW62QG7xkplJJbvYrcSZcoz13yE9hfrhdVLPJkrfyLGvT8="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2084,41 +829,10 @@ set_option maxHeartbeats 560000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
-theorem score_above (q : ℕ) (r : Bool) (V : Sheet) (G : Group) (i j : Fin 2) (f : Bool) :
-    sameAbove (score q r V G i j f) := by
-  intro k z c h
-  have K : 8 < blank.size + (k.size+z) := by simpa [blank]
-  have E : ¬k.size+z ≤ 6 := by omega
-  have F : ¬blank.size+(k.size+z) ≤ 6 := by omega
-  simp only [score,Live.Radix.force_eq,Nat.sub_eq,extra,if_neg E,if_neg F,excess,fee,
-    quick_large r _ _ k z _ h,quick_large r _ _ blank (k.size+z) _ K]
-  simp [blank,Nat.sub_sub,add_assoc]
-theorem remote_above (q : ℕ) (r : Bool) (D : Gradient) (A : Fin 2 → Rates) (i : Fin 2) :
-    sameAbove (remote q r D A i) := by
-  intro k z c h
-  have K : 8 < blank.size + (k.size+z) := by simpa [blank]
-  simp only [remote,fare,quick_large r _ _ k z _ h,quick_large r _ _ blank (k.size+z) _ K]
-  simp [blank,Nat.sub_sub,add_assoc]
+proof_archive 830 "vVHLTsJAFN37FWeJoenChTFEFxgeC4wLTNgQMpmWWzrSduhMIcDamLg18Q9c+hV+Cl/i7ZQiCcadtpn0TOece++cU8SkDaWwIX+EDPSK0MjRwu7p7RwNw+hW64ThiOFDTFQw7jPuG71cMFZ45F1PZbjgXXQQtM7Aj5UptauqrgVyGIzQRymLmHWDYMNMlRVGY44tQsS8jyVLBlzsCtcIEpnNfau2hCYaFWpu92JYlS4kxo40qaVdln5+1FTsXt5xuefrlGay5vUc77tB86j8T6KyGXSWbDB29/Hu1Ir8oZyqtR9pE5Kg3LuXhW+XQQlpXRjpqUhkNEO3Bj3+H5K1XkTkOZ/ypQrnIpFmRmyQ4Lf0QiD2Tk/ctMc+CAwm9WyVD4cReHlyOhXSWh1Ozop93Lx08XveHZcxX4yyMvJ2HTJ2z68YyoKsC/8Q/UneVQ8XeAdtqD8J+yiPqp8XSU7ln+z8Ag=="
 namespace Card
 variable (M : Card) (V : Sheet) (G : Group) (i j : Fin 2)
-def scoreCheck (f : Bool) :=
-  scan M.q M.r fun k z c =>
-    Nat.ble (score M.q M.r V G i j f k z c) (M.quoted i j f k z c)
-def remoteCheck (D : Gradient) (A : Fin 2 → Rates) :=
-  scan M.q M.r fun k z c =>
-    Nat.ble (remote M.q M.r D A i k z c) (M.shown i k z c)
-theorem same {B : Ranked.Library M.r} (H : Ranked.Strip.Checked B V)
-    (h : ∀ f, M.scoreCheck V G i j f = true) :
-    SameRules M.q M.r B G i j (M.menu i j) := by
-  intro k z c p f
-  rw [quote_eq]
-  exact (score_ge _ H G i j f k z c p).trans
-    (compare (h f) (score_above M.q M.r V G i j f) (M.view_same _) p)
-theorem remote_ok {D : Gradient} {A : Fin 2 → Rates} (h : M.remoteCheck i D A = true) :
-    Paid M.q M.r D A i (M.far i) := by
-  intro k z c p
-  rw [far,if_pos (And.intro p.2.1 p.1)]
-  exact compare h (remote_above M.q M.r D A i) (M.view_same _) p
+proof_archive 833 "lVLLSsNAFN33K84yAQnYpVDBKtaFirTgRiRMkztmbDMTJ5NWLQVX4tpP9Eu8naTpg7pwkZDMfZzXpCRRJsbSeUbJBIHECfrGTEOc9DrgktC4iV74sZCVxgTvSNA75RpwK1w0nhICv6Htu8cACs+QdXeIgCuVcZTuHHdSxraUc6EBv2DwgRWpIu146ox/L5VGFz+f3xgKR+X/aNXL28YLnDGBDacyM3PdnnRcRqwiRylywqLP4EOhJ5RG12pshX1b7VgiuNoURs6qIvLkWVsf96HHDzJu+fn6gDzimS13N8b04GxFrMYPjBhxWE2pbKn2m05mmZOuVt8r6Ri/8YDSzppGcgHJJ3aOB+9wTC+P/E+vInFNLPETIcbVbiYowshZocuacGLyQnCCzFyG6zkxNrMDoXrrZormsTcqDnlX613teGwmWGyHucTiQJjL2inevnUJlI9p1587odK9FJmDFBbqD1caT7jlSMm4MCXfJp1GdU8RdaNjfh+HG6/WDmTrW7Mn36MekN75BQ=="
 end Card
 end Invoice.Fast
 end
@@ -2133,27 +847,7 @@ set_option maxHeartbeats 480000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 open Fixed (end1 end2)
-theorem initial_sq (q : ℕ) (s : Fin 2) (k : Prefix) (z c : ℕ) (e : k.first ≤ k.size) :
-    let v := remote q true Gradient.unit initialSides.left s k z c
-    8*(finalRate s k z * finalRate s k z) ≤ v*v := by
-  let f (k : Prefix) := end1 k.size
-  let g (k : Prefix) := Fixed.root (end1 k.size * end1 k.size)
-  let t (a) := quick true (energy s false) 0 k z a
-  have P : finalRate s k z ≤ t f :=
-    quick_ge true (order_range s false) (.inl rfl) k z f e
-  have Q : finalRate s k z ≤ t g := by
-    refine le_trans ?_ (quick_ge true (order_range s false) (.inl rfl) k z g e)
-    refine le_trans (quote_scale true s _ _ _ 1 (u := f) (v := g) (fun j => ?_)) (one_mul _).le
-    rw [one_mul]
-    exact sq_le (Fixed.root_sq _)
-  simp only [remote,assess,if_true,initialSides,fare,squareSum,root_eq,Nat.mul_eq,Nat.add_eq]
-  unfold shifted linked ordinary
-  simp only [initialRates,unit_boost,average_zero,average_const]
-  apply le_trans _ (Fixed.root_sq _)
-  change 8*(finalRate s k z * finalRate s k z) ≤ t g * t g + 6*(t f * t f) + t f * t f
-  have P' := Nat.mul_le_mul P P
-  have Q' := Nat.mul_le_mul Q Q
-  omega
+proof_archive 1121 "lVPNbtswDL7nKXibnRrGusMwBEh3625Dsh6LQVBtylGjSLEoZ0nOu+wB9gZ7sj7JKNlx+jdgdQCblMjvI/kxYYXO4wa01UFLI6iFrIUZPPz8nUNGbF1rCx/YXrO98Kj0np0jVGMQsrUulfYU4OHXH7ZJHzGH2QT4MRhgB7M5MIsLCC0E3yF88bLWaEPZMfGJ/UbXSKVBFYBgDUySID5NM6WtNN8k5/cXU3h2kifq3TRR3R0mPbF6WjZfoa0vhwqHmOZFzLXeY1165wI3d45n0kdePqRzjExZbaerdd8cZ6FvDlyZkoZ4FO9T0ZJTVnKHsGC+5x3F8mPBs3nqOaGJBgdA52v0wkvb4Bk1K7U14JXJE4ICPBEs/0nQjPMBiB1b5C5EYGSCz4K1fztvA2kYL/EYjBUXVEkz4BGI9LuErIuFKAZLijVsqM7CPcyvuI6cXWdRbDoDIueN6PF/wO1w+j0d4F5WvCqtYPzsrFpcYhFLIr3ZgrPmALf99hWSCIkKrUSsp3i8d4WSHgtqO/7cdJsiIWFbfJWhZMaTKeuazcjfWeVMDbTSKmANRts1f3hiPHh/eEo/EEU5qIgrL+6co1CwWF42KI7o3ehUzlKIDHK75eRxnuLVJqtVUuf//yRxCabpfQEfp1lcuuiyFhcwOuOqvovynGZgekkWsBg37bX7JSz53m2wkZO/"
 variable (q : ℕ) (W : Sheet)
 def firstCard : Card := ⟨q,true,true,W⟩
 theorem initial_paid (i : Fin 2)
@@ -2176,26 +870,7 @@ set_option maxHeartbeats 460000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 open Fixed (end1 end2)
-theorem initial_near (q : ℕ) (W : Sheet)
-    (h : ∀ i, (firstCard q W).remoteCheck i Gradient.unit initialSides.left = true)
-    (i j : Fin 2) :
-    NearRules q true (fun _ _ => beginning) i j ((firstCard q W).menu i j)
-      ((firstCard q W).menu i i) ((firstCard q W).menu j j) := by
-  intro k l z w c p g
-  right
-  simp only [nearRow,panel,if_true,first_corridor]
-  refine le_trans (quote_product true i j k l z w 8 (fun u => end1 u.size)
-    (fun u => end1 u.size)) ?_
-  let f := (firstCard q W).far i k z (l.size+w+c)
-  let r := (firstCard q W).far j l w (k.size+z+c)
-  change 8 * (finalRate i k z * finalRate j l w) ≤ f*r
-  apply sq_le
-  calc
-    _ = (8*(finalRate i k z * finalRate i k z)) *
-          (8*(finalRate j l w * finalRate j l w)) := by ring
-    _ ≤ f*f*(r*r) := Nat.mul_le_mul (initial_paid q W i (h i) k z _ p)
-      (initial_paid q W j (h j) l w _ g)
-    _ = _ := by ring
+proof_archive 901 "fVOxbtswEN37FW8UFUNAOwUG3A4Bmi2DM2QoCoKRTtLZNCVTJIx46tCh/YD+Qb8sX9KjJCdtUkcaJNzde/feHRla6jztwI4DG6sdGY9sjyUev/9SyO7k77YlCuod5MnalPnxDbxAVrMfwpXxFfa4U4XQdIGuWiq3YFx7UzG5UERhPtHfckVDYakOWCH4SDMrYyO8n9nhg8JyjN2IkHW0NAh5qpR20UHLu/qIe2rYOXaNQoJmL6XsyMWUmehxtoDVmdRGsFiucP8gDOyC77CFxREHlOjRSNRz0wb5Drzr0Tn7gC9peOvusOiNI7vgWifhi5Ffl533XHX+a4JSzY5gSQqMG2TeUSane99VsQyT3eTr1PJyMh+TdXLVe8Ri4ONpeP9NKXzSkrYUUCcjL13WsmaWBkdkdkRcHC5KNSP8OcRGBB2QbSfEcUKUrXENicg8YZyxaxNoJs/xHBnBCo8/f6POvQBN38vUhr22lGiMLUdDsmFkl/mbXGNETObzgsdB/IOZpL7uP69V1ueaud2kqM4zn/sxfWNCsYtWdGn5yPGcL0dveByGtJeLIIcnydLon47Zq8JNKpSjlLRoNOrJoP5bxh8="
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2212,36 +887,7 @@ open Fixed (all all_true)
 open Ranked.Strip (cycles)
 open Pair54.Flow (force)
 variable (M : Card) (V : Sheet) (G : Group) (i j : Fin 2)
-def testGroup :=
-  all 3 fun a => all (3-a) fun b => all (3-a-b) fun z =>
-    all (cycles M.r (a+1)) fun x => all (cycles M.r (b+1)) fun y =>
-      all (M.q-(a+1)-(b+1)-z+1) fun c =>
-        let k : Prefix := ⟨a+1,x⟩
-        let l : Prefix := ⟨b+1,y⟩
-        Nat.ble (sharedScore M.q M.r V G i j k l z c) (M.pairCost i j k l z c)
-theorem group {B : Ranked.Library M.r}
-    (H : Ranked.Strip.Checked B V) (w : M.testGroup V G i j = true) :
-    GroupRules M.q M.r B G i j (M.menu i j) (M.menu i i) (M.menu j j) := by
-  rintro ⟨a,x⟩ ⟨b,y⟩ z c h p
-  refine M.short i j h p H G ?_
-  unfold testGroup at w
-  intro ha hb hn
-  change 0 < a at ha
-  change 0 < b at hb
-  obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha.ne'
-  obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hb.ne'
-  change (a+1)+(b+1)+z ≤ 4 at hn
-  have E : a+1+(b+1+z)+c ≤ M.q := h.1
-  have K : a < 3 ∧ b < 3-a ∧ z < 3-a-b ∧ c < M.q-(a+1)-(b+1)-z+1 := by
-    clear w
-    omega
-  have A := all_true w K.1
-  have L := all_true A K.2.1
-  have Z := all_true L K.2.2.1
-  have X := all_true Z (cycles_lt h)
-  have Y := all_true X (cycles_lt p)
-  have T := all_true Y K.2.2.2
-  exact Nat.ble_eq.mp T
+proof_archive 1187 "jVPBbtswDL33K3hbjNTG2uwULBuaYmiBJsPQFkXbiyEpdOTWsRNZXhIPu29f0cuAbb+VLxlFx7E97LCLIPI9ko+kNMMILOb2wmTFEoajIwCRJDCAqEhBwOgdm72BLzx2ybbLl5WzJCcFVqE9tVUJ5jANDPRE/8SrOJtDYBuXB3xb59hnmQYrn8N9JvklHUxUDREgQQvPMIRPBqN4Q/ph9/KLoo43u5ffHVbyN4uyHm/brI/CBjJB6OVaGJzdqMwgqVyx0ju4gBieqFhC7SrPCVyK2Jxnue0AR1YjBS5gzhP9Mqa61yJ9xlkwiaURZuvyfeWqvcsGvLEmXgbnGhVZMIY7KrEmeBo066lFjMCaAj0YchbGrotqppXa8Z5IIheYFu7utYy4MZ4cQgORW8pl4tSajEfIA+Qx8ZBca6Bh6Ug0w9QNJteZqXonAC6p5PuQ8CKNsmTWelTCwpr8VW4tQEvQKTmUFukc4TW8pYdGJC26TslOSc5MWhGnlS4TJU4PSXb7wk2c2zzEVZgXSoVZFKYYlsiFghRfdYLl/wfLffBeDj/EPj/Efgm77z/gDYtzbWjxGeEDbYo4TOmXXl8xya2DaungpOZdOR71NoDdt5/UId18wfeyuvuSLUXWP37AYVOkLEFheLDU4gLnoi5x5kj0hUL3RmANV031SQc6I+i0AR874ITBFnzfgR/rbxwmNAavJj10SPdt0vJAuu2QHvaFTgnGjVC2/oe0l2CxhNujPw=="
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2264,29 +910,7 @@ theorem future_above {f : Rate} (h : sameAbove f) (q : ℕ) : sameAbove (future 
   simp [blank,add_assoc]
 namespace Card
 variable (M : Card) (i : Fin 2)
-def testRise := scan M.q M.r (future M.q (M.shown i))
-def normal (k : Prefix) : Prefix := ⟨k.size,cond M.r k.first 0⟩
-theorem normal_ok (k : Prefix) {z c : ℕ} (a : k.first ≤ k.size) (b : k.size+z+c ≤ M.q) :
-    allowed M.q M.r (M.normal k) z c := by
-  simp only [allowed,normal]
-  cases M.r <;> simp [a,b]
-theorem normal_view (b : ℕ) (k : Prefix) (z c : ℕ) :
-    M.view b (M.normal k) z c = M.view b k z c := by
-  unfold view indexOf serial normal
-  cases M.r <;> rfl
-theorem nextPrices (h : M.testRise i = true) (k : Prefix)
-    (z c : ℕ) (a : k.first ≤ k.size) (b : k.size+z+c < M.q) :
-    M.shown i k z c ≤ M.shown i k (z+1) c ∧
-      M.shown i k z c ≤ M.shown i k z (c+1) := by
-  have H := scanned h (future_above (M.view_same _) M.q) (M.normal_ok k a b.le)
-  have E : Nat.ble ((M.normal k).size+z+c+1) M.q = true := Nat.ble_eq.mpr b
-  simp only [future,E,cond_true,Bool.and_eq_true,Nat.ble_eq,shown,normal_view] at H
-  exact H
-theorem far_bound (k : Prefix) (z c : ℕ) : M.far i k z c ≤ band := by
-  rw [far]
-  split
-  · exact (M.view_lt _ _ _ _).le
-  exact le_rfl
+proof_archive 1098 "jZO9btswEMd3P8WNIiwQ7ZrGHQoEyKI26BoYAiWdIEK0aJN07Ljo1qF9gM5ZCrR9gu59FD9JjqQkWw2CVIZgknf35+8+VGENDq37KC3CxQJsKTrI+IZeA0m9dVuDYZ9k3DZ614FkbFZRVKfNSihIWriAG4O13LNx5ZWOD79abuUB01J3VdBreS2NdfDq+PB75hrUBle9Tq7bqdSnA5S0PX75/hkSQash+PjtB0RhBkkRDH4zP8zLYCNYApkBPUIpvcPqlE/Ge+qWQdBfQHFPrlau1qA7dQ+3fUwaHZdkLIVFG+Iv37yNrrciLZb/ZnAncReJCJpNs0nGbAa2jAf/4inU4mRrJ5TbrtaqgmCTXYX7DzVYNJJCo8ITWFOrEyXu3Y2RJZmThlgyPvZd0p3ObHEKHTDPwf+7DZfnTRjnps8m9uh0lhzmr5k///oz+L8ccYCk9DFDXRpxh3A9TG9HDW+G0c1FocmYxIrmVqwQchbxxsL72WtBQMEVskHvilJ6LxwvFIWf92hM0yP4yYq189f3/jlu+GptoJhOViRKr8L3kPuY9J3Wigva4SYenBTSkG96NltLEA6uSRP3ovSrobO1MHmht/SRPT9zREpuk5IWdPFYQ7MjQGH8vNu1ko7+//7pbxqqpxzk8ceoUiMI4fo5ewQ="
 end Card
 end Invoice.Fast
 end
@@ -2301,38 +925,7 @@ set_option maxHeartbeats 460000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 variable (M : Card) (s : Fin 2)
-def trimmed (k : Prefix) (i : ℕ) :=
-  if k.size+i ≤ 8 then (M.normal k,i) else (blank,k.size+i)
-theorem trimmed_size (k : Prefix) (i : ℕ) :
-    (M.trimmed k i).1.size + (M.trimmed k i).2 = k.size+i := by
-  rw [trimmed]
-  split <;> simp [normal,blank]
-theorem trimmed_valid (k : Prefix) (i : ℕ) (h : k.first ≤ k.size) :
-    (M.trimmed k i).1.first ≤ (M.trimmed k i).1.size := by
-  rw [trimmed]
-  split
-  · simp only [normal]
-    cases M.r <;> simp [h]
-  exact le_rfl
-theorem trimmed_view (b : ℕ) (k : Prefix) (i c : ℕ) :
-    M.view b (M.trimmed k i).1 (M.trimmed k i).2 c = M.view b k i c := by
-  rw [trimmed]
-  split
-  · exact M.normal_view b k i c
-  · next h => exact (M.view_same b k i c (by omega)).symm
-theorem trimmed_far (k : Prefix) (i c : ℕ) (h : k.first ≤ k.size) :
-    M.far s (M.trimmed k i).1 (M.trimmed k i).2 c = M.far s k i c := by
-  simp only [far,trimmed_size,trimmed_valid _ _ _ h,h,true_and,shown,trimmed_view]
-theorem trimmed_close (j : ℕ) (k : Prefix) (i c : ℕ) (h : k.first ≤ k.size) :
-    M.close s j (M.trimmed k i).1 (M.trimmed k i).2 c = M.close s j k i c := by
-  simp only [close,trimmed_size,trimmed_far M s k i c h,quoted,trimmed_view]
-  split_ifs
-  all_goals first | rfl | skip
-  all_goals
-    have H : k.size+i ≤ 8 := by omega
-    rw [trimmed,if_pos H]
-    unfold credit indexOf serial normal
-    cases M.r <;> rfl
+proof_archive 1377 "lVRLbtswEN3nFG8pIYSAdlW4ddbZCOk+MARaGkaMKNEh5dguuuymB8gNcofue5ScpBRp2XJk1QgESBT5Zua9+bAggdbIuqYCUYUZvhsSchsjku7n7ddLjNn8CpACVWLlD7qWePv9ii9oS2oQpUmjTc0VKiZjkLKEaKl4U7EeHl85pDZU93Gybn8ymIuFzm1PqoKMk0/eF65HB58xP/KazbHcOXuzwf0etXC/dqVki29fb2BlvcJ9IMw8y8WI3DNXcjIVUelWVSKksa1PQ4g9TfuInJD0P87u+/dPIK0bteuZL3ysnFuySBMzUFZ2R7TleQtFmRFqrE7SxhXooOedzPy0DGni8csx+TOFyF0pDgZur3N2UVwg2zdRNrQOgIa2LUrMb/bQKITILK/pECda7qBreuBxnNhdXY9kC26mtV4oapp01vYDOQj40xQMquiO2XAU2GnrZf4pWen215TxpmC21JuGDWs47ttc6W72Hi+W9qLc4Mni8QOSjzaTsj3kvPAuYekhZSV7WuuWineC932TSWHdmiuVPWiuLIKQn3Dt7t62kqvhsddU8mfCrZd9coV5lqFzPG7Qp0yKbKUtbsO0rRuhVYHcUOHuEtkUtL0TsGSku/pC856Zym4C/wE="
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2346,39 +939,7 @@ set_option maxHeartbeats 450000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 variable (M : Card) (s : Fin 2)
-def fixedSquare (k : Prefix) (i c : ℕ) :=
-  let v := M.far s k i c
-  Nat.mul v v
-def looseSquare (k : Prefix) (i c : ℕ) :=
-  let v := root (M.quoted s s false k i c)
-  Nat.mul v v
-def sample (k : Prefix) (i j : ℕ) :=
-  if M.start then M.fixedSquare s k i
-  else if j = 0 then fun _ => 0
-  else if 8 < k.size+i+j then M.looseSquare s k i
-  else squared (M.arm s) k i j
-theorem sample_eq (k : Prefix) (i j t : ℕ) :
-    M.sample s k i j (j+t) = squared (M.arm s) k i j (j+t) := by
-  rw [sample]
-  split_ifs with a b e
-  · simp only [squared,arm,close,if_pos a]
-    rfl
-  · simp [squared,arm,close,a,b]
-  · simp only [squared,arm,close,if_neg a,if_neg b,if_neg (show ¬k.size+i+(j+t) ≤ 8 by omega)]
-    rfl
-  rfl
-def squareCost (D : Gradient) (k : Prefix) (i j e : ℕ) :=
-  D.reduce (j+j) (average (M.sample s k i j) e j)
-theorem trimmed_square (D : Gradient) (k : Prefix) (i : ℕ) (h : k.first ≤ k.size) :
-    M.squareCost s D (M.trimmed k i).1 (M.trimmed k i).2 =
-      highCost D (M.arm s) k i := by
-  funext j e
-  simp only [squareCost,highCost,average_eq,sample_eq,squared,arm,trimmed_close M s j k i _ h]
-theorem trimmed_line (D : Gradient) (k : Prefix) (i : ℕ) (h : k.first ≤ k.size) :
-    lineCost D (M.arm s) (M.trimmed k i).1 (M.trimmed k i).2 =
-      lineCost D (M.arm s) k i := by
-  funext j e
-  simp only [lineCost,average_eq,arm,trimmed_far M s k i _ h]
+proof_archive 1385 "rVQxjtswEOz9iiklWBAuqYJDnOYMpHIQIGVgCLS1sihLok1S9jl1mjwgP0iZPv095V6SJSU58skJ7oA0BkXuzs7MDpxShkzeU/pp3whNCLa4xUdNfBcikFjz5+PX7yFuZxOgJIsDH7GIM6FhsAWX8MMHYeOqKfnxMEkZslTK0MsgtVIWwSLeN8pSytgGmSgNtTPCK0OMqHblGL+4wJcZkzVWaAubU+2YD+R6BVxFbhCXFpjhpi3MmhoJZu9wM3h/g7fYxkZ+oamcFj3iUO0FovF3qZMldAUTejHFhPuUpqpTkND+igh7lsFocCJaua3pBYJiakOm+5cZ3TsbuzoxgD7icwuw5C+zK6VNZGZwlDaHwArE1w+/YGS1g6rLE5e3wBGjRuuSFUYyS3bKQCw9I52Vg54r5SJaLZ+HWtMGoj+s+kNgcnXEw8+z4a2kx28/eA+rE1RFGxEOybhfnww/5E4ZTtScfXyvRSqp5uaxz3QRl3nM5Jo1OfsKrhAH0mJDzt1L/0NuLMLzJq2WVUVpYrrM/3tqNzHI+bTlQGom6mS1Sgcr/6PDYO5IdHMchzB+Nbp5jZlvBXK5yX3j/Eky+kRwvuneOgNcIJ4uyLVGPUbUucBBjc6RjYab7OX7jWLBbAs/LEG+HHlUyvo/OeSQRiJf4tJVgOe41DcOrRka4f4eF11WvAm/AQ=="
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2392,32 +953,7 @@ set_option maxHeartbeats 470000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 variable (M : Card) (i : Fin 2)
-theorem left_step (h : M.testRise i = true) (k : Prefix) (z c : ℕ) :
-    M.far i k z c ≤ M.far i k (z+1) c := by
-  by_cases a : k.first ≤ k.size ∧ k.size+(z+1)+c ≤ M.q
-  · have hn : k.size+z+c < M.q := by omega
-    rw [far,if_pos (And.intro a.1 hn.le),far,if_pos a]
-    exact (M.nextPrices i h k z c a.1 hn).1
-  simpa only [far,if_neg a] using M.far_bound i k z c
-theorem right_step (h : M.testRise i = true) (k : Prefix) (z c : ℕ) :
-    M.far i k z c ≤ M.far i k z (c+1) := by
-  by_cases a : k.first ≤ k.size ∧ k.size+z+(c+1) ≤ M.q
-  · have hn : k.size+z+c < M.q := by omega
-    rw [far,if_pos (And.intro a.1 hn.le),far,if_pos a]
-    exact (M.nextPrices i h k z c a.1 hn).2
-  simpa only [far,if_neg a] using M.far_bound i k z c
-theorem rising_far (h : M.testRise i = true) : rising (price Fixed.one (M.far i)) := by
-  intro k z c w d hz hc
-  apply Fixed.mono
-  apply le_trans (b := M.far i k w c)
-  · induction hz with
-    | refl => exact le_rfl
-    | step e ih => exact ih.trans (M.left_step i h _ _ _)
-  induction hc with
-  | refl => exact le_rfl
-  | step e ih => exact ih.trans (M.right_step i h _ _ _)
-theorem smooth (h : ∀ t, M.testRise t = true) (j : Fin 2) : Smooth (M.menu i j) :=
-  ⟨M.rising_far i (h i),M.rising_far j (h j)⟩
+proof_archive 1265 "zZPBjtMwEIbvfYo5xmplqXusKBKXvUVawRGhyE2detrEDrZD24gDBw7LA3DeCxLwBNx5lDwJYydtsocVEgiJ5BLP/P/M+LPjlTRWVlDKwmfOyxoSBStIuZfOv0QnAWEN3jaSQXKgzJ2VBZ5o0UJOy+7jZwarGdCT8kJYkh8gpLpPXyaRpJ0vWTCsYXMm9eac5cJJB4JqHHiB1vloOXCHrYTu/uvwOY/W+aXgWzL//AFKvJOgdDRHVUuKZyHftwBTyZ2IY9kjvKYxFlhktXGQvNBbjtpbA4IvqQYvJVtMBOJNtMmTyD0kKdfy5O8s5jQsghp211sZX5LWYVULMLo8XxtpuaM60DjUu55CtjGN3l7ozPyA3eJO/UvuLSR5IP8H3Nt5b/0vud/8NfcgyQKmp7mvBhkkdZgDbvEkt9xoGcaLhNlItt9aP+URtqBaUDnFRV3TgL21MtpcQ6XMvBWayGxCkfHMjpCznjbqbZN7NDpUO6JXkdB7oKtQwvr5wIoK2aIcUvEq0SbUmEfFh0YpH3/zwDQLL4vDXxvll0ZPtvltk8mlnnS5oHeVMV712Lv7D+AXU/p+vPV7EtyihptwEq8GV8orqRuquw/oaZru4VvoeD1ODJWRLR4F9yG4Z93D99kv"
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2432,32 +968,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 open Pair54.Flow (force)
 variable (M : Card) (s : Fin 2) (D : Gradient)
-def memo (f : Rate) : Rate := fun k i d =>
-  let p := M.trimmed k i
-  force p.1.size fun a => force p.1.first fun x => force p.2 fun z =>
-    force d (f ⟨a,x⟩ z)
-theorem memo_eq (f : Rate) (k : Prefix) (i d : ℕ) :
-    M.memo f k i d = f (M.trimmed k i).1 (M.trimmed k i).2 d := by
-  simp only [memo,Live.Radix.force_eq]
-def rates : Rates :=
-  ⟨M.memo (fun k i => ceiling (lineCost D (M.arm s) k i)),
-    M.memo (fun k i d => root (ceiling (M.squareCost s D k i) d))⟩
-theorem rates_ok (h : M.testRise s = true) :
-    Reserve M.q D (M.arm s) (M.rates s D) where
-  far := M.rising_far s h
-  line k i d j e a w l := by
-    have H := reserves_ok M.q D (M.arm s) (M.rising_far s h)
-    simp only [rates,memo_eq,trimmed_line M s D k i a]
-    exact H.line k i d j e a w l
-  square k i d j e a w l := by
-    have H := reserves_ok M.q D (M.arm s) (M.rising_far s h)
-    simp only [rates,memo_eq,trimmed_square M s D k i a]
-    exact H.square k i d j e a w l
-def aligned : Sides :=
-  ⟨fun i => M.rates i D,fun j => M.rates j D⟩
-theorem align (h : ∀ i, M.testRise i = true) :
-    Alignment M.q D M.menu (M.aligned D) :=
-  ⟨fun i _ => M.rates_ok i D (h i), fun _ j => M.rates_ok j D (h j)⟩
+proof_archive 1197 "xZS/bttADMZ3PwVHCRAOSEYDKlDUQ4YYCJyxCISrRUUn6499d04UTx069AU6Z21fy09SkpKMU+vOXSyJdyR//PjBORbQYNNBVMASNtpjPD5hmUJxbGEHBnJIPywAavSw5/haeWuaBnM+pYOis1uEvbpRzpxQ0jSlBPHCWOfloA8PbiV0GspPdXKGOb//1El/fv8Fp3jhS+wsNkKa4SGEjXb0+mCxMD19MOoSzt9+0BRSca1kumIag96iGX2sbv6K3HKVFL68UQlnmj10bf0Gn7lScm9eUG10bnoltITztMhJRUs4bsSiZ0q5NMPYP5qUpNm3aGrTPkNEv/ipI1lWTKBtAy4WgDgJ2aNwC2C7zkN0qbFW7nDUdqjjqBLnQx7HpNxFNkHLuh1EJQHSsOj8xjikhBS8PeKk1gYd2hekK4cZFL0N41GHGF5LtMhb13YwgzWOYDL+dlCyUWiyEbkCJC+8Qn1RFKDU1OOOA3ZoKHDXms4Kx5IcLESYktEUybjCTJqvJzFAP0ka9nrr4U5dQ+M1i4r/jXls/0/q63jiO12b5xbZ9o8mD5zHrhG/TbszsEo4WIXBClahU6TYYJPz969gktAt5g+3fOTLDbZ+lIH92h5FjZGJzDLHyYLerJ9h9UqybCJ/BNkMji9Uw4VK/Pwb"
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2472,41 +983,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Fixed (prefixMax)
 open Pair54.Flow (force)
-theorem prefix_eq (n : ℕ) (f : ℕ → ℕ) : prefixMax n f = maximum n f := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    change Bool.rec (motive := fun _ => ℕ) (prefixMax n f) (f n) (Nat.ble (prefixMax n f) (f n)) =
-      max (f n) (maximum n f)
-    rw [Fixed.condRec,ih]
-    simp only [cond_eq_ite,Nat.ble_eq]
-    split
-    · exact (max_eq_left (by assumption)).symm
-    exact (max_eq_right (by omega)).symm
-def slope (n : ℕ) (f : ℕ → ℕ) :=
-  prefixMax n fun i => force (Nat.add i 1) fun j =>
-    Fixed.crop j (Nat.mul (Nat.sub (f j) (f 0)) n)
-theorem slope_eq (n : ℕ) (f : ℕ → ℕ) : slope n f = peak n f := by
-  simp only [slope,prefix_eq,Live.Radix.force_eq]
-  rfl
-def movedFee (f : Rate) (c d : ℕ) (k : Prefix) (j : ℕ) :=
-  average (tail f d k) c j
-theorem movedFee_eq (f : Rate) (c d : ℕ) (k : Prefix) :
-    movedFee f c d k = mix f c d k := by
-  funext j
-  rw [movedFee,mix,average_eq]
-  simp only [tail,average_zero]
-def aisle (M : Menu) (n m c d : ℕ) : Ranked.Coins := fun k l =>
-  let f := movedFee M.left.far c d k
-  let g := movedFee M.right.far c d l
-  let v := swept (M.group k) c d l
-  Nat.add (Nat.add v (Nat.mul 6 (Nat.mul (f 0) (g 0))))
-    (Nat.mul (Nat.add (f 0) (slope (Nat.sub m l.size) f))
-      (Nat.add (g 0) (slope (Nat.sub n k.size) g)))
-theorem aisle_eq (M : Menu) (n m c d : ℕ) : aisle M n m c d = corridor M n m c d := by
-  funext k l
-  simp only [aisle,corridor,movedFee_eq,slope_eq,swept_eq]
-  rfl
+proof_archive 1474 "jVNLbtswEN3nFLO0AEFoN10YcBctkFVdFN4GQUBLI5kWPypFOXLQZdEDFOhZuu9RcpIOh6IiB0HajSDOvOG8efPoD2gdaugc1nK8w6+wMrCGx++/MljV8Q8ef/yMkfWE24oRDNSwAS1GqQfNp/UG9ucrAGmqofTSGoreS3+g0Dd4QGdh8x5crfjcD2VJeXmgIAUAyoMwDcIHa1XhsISVtl6eMNxaDwbuQnGkdcGBaRr6fha+2Ct8OZ3BhptAIJwqFtwzzrp7uLmWI1ZFaU21wzKXh1vO9FJ3YI06w01IkU530mM+9aTjBOuU9Pz35zfgKErPXQJcYU2H/RlE3w+6C/JkWdGftWb8JdjJ5hDRVmMjErDCGnplO3x9SWHUCxFIPhnkq60rMSolqopibzNOHtMOpuGd7SjGOD2o+NMP+9DryB3fkKAmu/KTeZjTv70TqUffdCjaC9MsFGZcPjsy/0Q2KHaikmPBE0xyBycFRbQ9YXWNGHvuhEdqX0I1U2np7wvfRodjCrNM4oROkOtWXkhFbCpoMyjhOI+WLufp/uP+Nes4U6ohANvwUOQ4n9LMpD2OnrpF66WqnLD5xGyadaFOYDpnw6u6ZRWE7IP5t8Rli2bIwi40LGgG6qal9X600vTpWbWg4vIV+riNmfu2CJ4tauEi7QnUPAOxV2eUmlCngOrvsSMbb4vG2aGL0kZIsuDsxdOT3d4tnBesBqsmGC6Lb/TSlXxHBE0PI3lVgyp6+UC7qqdKWJQ0L5WQGlNJE7olC7CyvP/XxI36byElNlBa52Rl3SL4bPEta7HYLV+Sp8J8Yb48vbGcRV08gb8="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2520,28 +997,7 @@ set_option maxHeartbeats 480000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 open Pair54.Flow (force)
-def laterFee (r : Bool) (t : Fin 2) (l : Prefix) (w : ℕ)
-    (M : Menu) (n m c d : ℕ) (u : Prefix) :=
-  quick r (energy t false) 0 l w (aisle M n m c d u)
-def meeting (r : Bool) (s t : Fin 2) (k l : Prefix) (z w : ℕ)
-    (M : Menu) (n m c d : ℕ) :=
-  quick r (energy s false) 0 k z (laterFee r t l w M n m c d)
-def coupled (q : ℕ) (r : Bool) (G : Group) (i j : Fin 2)
-    (k l : Prefix) (z w c : ℕ) :=
-  force (Nat.add k.size z) fun n => force (Nat.add l.size w) fun m =>
-    force (Nat.sub (Nat.sub (Nat.sub q n) m) c) fun d =>
-      panel r i j fun s t => meeting r s t k l z w (G s t) n m c d
-theorem meeting_eq (r : Bool) (s t : Fin 2) (k l : Prefix) (z w : ℕ)
-    (M : Menu) (n m c d : ℕ) (a : k.size+z ≤ 8) (b : l.size+w ≤ 8) :
-    meeting r s t k l z w M n m c d = quoteBoth r s t k l z w (corridor M n m c d) := by
-  unfold meeting laterFee
-  simp only [quick_small _ _ _ _ _ _ a,quick_small _ _ _ _ _ _ b,aisle_eq]
-  rfl
-theorem coupled_eq (q : ℕ) (r : Bool) (G : Group) (i j : Fin 2)
-    (k l : Prefix) (z w c : ℕ) (a : k.size+z ≤ 8) (b : l.size+w ≤ 8) :
-    coupled q r G i j k l z w c = nearRow q r G i j k l z w c := by
-  simp only [coupled,nearRow,Live.Radix.force_eq,Nat.add_eq,Nat.sub_eq,
-    meeting_eq _ _ _ _ _ _ _ _ _ _ _ _ a b]
+proof_archive 1277 "tVPLbtswELz7K+YoIYJR9FQYcA45xJe4KHItAoMSVwljirQoqYp17qUfkD/Il+VLsnpQlgMFaIBWugy5y+Xs7FBSCi1KctdECBxWuLJWhwhKhtfK4CtjzfiHo1Q98aLmxevv53AB/oItr7ZkKg4YZEgghzCCanJqteb0vFLJHg4BGXL3R5RIhS4oxBdo1AiEKjRhC1+oCheS6WVEpTL3Z+wKTPntccawwd9ynKVVnGjt0XD3Xh7Hl7ZER4Y9v8RWB00SQT62PmG6YbhxnMJY4XFk3VObYZ6ckUutS3gw30W5FFJivyxUQ2hCpJVhGuvL9xm6z6j7jIwzupsmWUUVz4AcJkQWIukPSn8QOAhDmptv2behVnu+14/FdRttIy177peXoVdoUT6QdZT57B3l/2OOgWDUa3PR4PXPC77xZsybvRwXtd9cdaXmuZ+ct2ZT2JKubPnwvr/EOqekdRMX8KQQH7lwZVKr5VjdG4cjhcoOsEYf8bOz267IhNbYTX4RfRSJo+5lsHZ3XMqlelR1sF6n6j9232cl9a8gZ8E2nVe8ZAnLaUi4W1vPRr16E42GYtFwLLpRv2h5K6R6WnZG5oajwfAesodbOB1vK8vug18gvlu8AQ=="
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2557,47 +1013,7 @@ namespace Invoice.Fast.Card
 open Pair54.Flow (force)
 open Fixed (all all_true)
 variable (M : Card) (s : Fin 2)
-def testEmpty :=
-  all 8 fun z => all (M.q-z+1) fun c =>
-    Nat.beq (M.quoted s s false blank z c) 0
-theorem cleared (h : M.testEmpty s = true) {k : Prefix} {z c : ℕ}
-    (p : allowed M.q M.r k z c) (a : k.size = 0) (l : z < 8) :
-    M.quoted s s false k z c = 0 := by
-  have B : k = blank := by
-    rcases k with ⟨i,x⟩
-    change i = 0 at a
-    have H : x ≤ i := p.2.1
-    rw [a,show x = 0 by omega]
-    rfl
-  subst k
-  have C : 0+z+c ≤ M.q := p.1
-  have A := all_true h l
-  have Z := all_true A (show c < M.q-z+1 by omega)
-  exact Nat.beq_eq.mp Z
-def testPair (G : Group) (i j : Fin 2) (k l : Prefix) (z w c : ℕ) :=
-  let a := Nat.add k.size z
-  let b := Nat.add l.size w
-  force (Nat.add b c) fun b' => force (Nat.add a c) fun a' =>
-    let f := M.quoted i i false k z b'
-    let g := M.quoted j j false l w a'
-    let v := Nat.mul (M.credit i b k z b') (M.credit j a l w a')
-    cond (Nat.ble (Nat.mul f g) (Nat.mul v v)) true
-      (Nat.ble (coupled M.q M.r G i j k l z w c) v)
-theorem readPair (G : Group) (i j : Fin 2) (k l : Prefix) (z w c : ℕ)
-    (H : M.testPair G i j k l z w c = true)
-    (h : M.start = false) (a : 0 < k.size+z) (b : 0 < l.size+w)
-    (p : k.size+z+(l.size+w+c) ≤ 8) :
-    let v := neighbor (M.menu i j) k l z w c
-    sufficient (M.menu i i) (M.menu j j) k l z w c v ∨
-      nearRow M.q M.r G i j k l z w c ≤ v := by
-  have P : l.size+w+(k.size+z+c) ≤ 8 := by omega
-  simp only [testPair,Live.Radix.force_eq,Nat.add_eq,Nat.mul_eq,cond_eq_ite,Nat.ble_eq,
-    coupled_eq _ _ _ _ _ k l z w c (by omega) (by omega)] at H
-  simp only [neighbor,sufficient,menu,arm,close,h,Bool.false_eq_true,if_false,a.ne',b.ne',
-    if_pos p,if_pos P]
-  split at H
-  · exact Or.inl (by assumption)
-  exact Or.inr (Nat.ble_eq.mp H)
+proof_archive 1764 "pVU7bttAEO11iunMhRhCdmUYcQA7SKwiTgSXMQxhSS7FlVYkzV3qQ8NdiuQAqd2kcE6QPkfRSTL7IyUjqQJCEmfe/HbmzSplGSgm1btlpbZwdj4AoELAKWRNAS2cvzFicB3dv2qHx8SoE1SjHcBHqqKY3Ru4KRVLQeKTUSEZxIIWC4yQEBgNVM7Kmi0hEYzWaBbkcAbXUZ9YwjmoumEEHhYITWqW8c0jPKA/irsv3x9NwqBCCQsq1xgEk+KnBpcloIgtIslbhsFGqBCoaOE1nBI4M+5/KdM4a3s8O8RbNMvpisGljoVqewoPAdQJlUwitOYqh93TMw83u6efBktyWswYcBONKqBGa8KNMdwGdt9+IIrBqugkOrbx1nBLQ5mXa8S1X7yFcslm9M7CmcBf2cRSwcLX9haDjYbtMDEBdRdMyGOPX2gZmzTVDYUchAc+HwAXEJi8CXbIjbfLTtCFbWii/Iin7D5aVvB5kDq+TCivIbjCUq7qsqmw2xzmKL3nBZygtADRzRHFFtZ+ksSyTDDskC5IZ6Bp6kfXOizex4TF1ohlZZ0wCDwS69FrUsZHmqwvUOpReuQ5q2NnOnZHBo5PT4b4qDObHZjN8bFmAg9De7OVr3TZmE1JkOFcYdDYBSR72jnWZP2JJU1ZpLbeWLjCdZgMZqSXVrAixOyH8YE9hwSbL/aW4Qr0HHT3TcsJenbbVzOa/sfc7AaOu801oV7k82tsbe2WS0VrhYBpntvTEZLODnzYoip2Kjvn4Zr02+6thoEHh3gqzfxurbshFIzP8risdb+XrGh0baQvzhjLJst4wlmh9qw46YT5gQvG3X19dl0v8PK6wY35R69NUavDe2SCJ+jqDrqz+BNYY7tzetE57lhZiC3c+gaHH/iKRTc05ZvIkBs3MXT09q9IEf2qqYS/U65Y6Pih1Y5mhiYow7R7+sqDbvH3Xu/0JTY+LMt3OOzbGOq2hbRehokoJQvz8LIsRWSmrcvRfAh5NjWKkEYFOwpj820qQ6QqJVShe5nom09WAnfFpf/9y91Fn+qIF8JUSKVs8I+Dl0V/VRm47nbDXVljMvgD"
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2614,44 +1030,7 @@ open Fixed (all all_true)
 open Ranked.Strip (cycles)
 open Pair54.Flow (force)
 variable (M : Card) (G : Group) (i j : Fin 2)
-def trial (r : Bool) (n : ℕ) (f : Prefix → ℕ → Bool) :=
-  all n fun b => force (Nat.add b 1) fun a => force (Nat.sub n a) fun z =>
-    all (cycles r a) fun x => f ⟨a,x⟩ z
-theorem trial_ok {r : Bool} {n z : ℕ} {k : Prefix} {f : Prefix → ℕ → Bool}
-    (h : trial r n f = true) (a : 0 < k.size)
-    (x : k.first < cycles r k.size) (e : n = k.size+z) : f k z = true := by
-  rcases k with ⟨b,t⟩
-  change 0 < b at a
-  change n = b+z at e
-  obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero a.ne'
-  unfold trial at h
-  have E := all_true h (show b < n by omega)
-  simp only [Live.Radix.force_eq,Nat.add_eq,Nat.sub_eq,show n-(b+1)=z by omega] at E
-  have V := all_true E x
-  exact V
-def allPairs :=
-  all 7 fun a => force (Nat.add a 1) fun n =>
-    all (Nat.sub 8 n) fun b => force (Nat.add b 1) fun m =>
-      all (9-n-m) fun c =>
-        cond (Nat.ble (n+m+c) M.q)
-          (trial M.r n fun k z => trial M.r m fun l w =>
-            M.testPair G i j k l z w c) true
-theorem found (H : M.allPairs G i j = true) {k l : Prefix} {z w c : ℕ}
-    (p : allowed M.q M.r k z (l.size+w+c))
-    (q : allowed M.q M.r l w (k.size+z+c))
-    (ha : 0 < k.size) (hb : 0 < l.size)
-    (h : k.size+z+(l.size+w+c) ≤ 8) :
-    M.testPair G i j k l z w c = true := by
-  have P := p.1
-  unfold allPairs at H
-  have F := all_true H (show k.size+z-1 < 7 by omega)
-  simp only [Live.Radix.force_eq,Nat.add_eq,Nat.sub_eq,show k.size+z-1+1=k.size+z by omega] at F
-  have L := all_true F (show l.size+w-1 < 8-(k.size+z) by omega)
-  rw [show l.size+w-1+1=l.size+w by omega] at L
-  have C := all_true L (show c < 9-(k.size+z)-(l.size+w) by omega)
-  rw [Nat.ble_eq.mpr (show k.size+z+(l.size+w)+c ≤ M.q by omega),cond_true] at C
-  have K := trial_ok C ha (cycles_lt p) (z := z) rfl
-  exact trial_ok K hb (cycles_lt q) rfl
+proof_archive 1816 "rVU9b9swEN39K26rBNtCPeUDcYYaSQPELoIOWYJCoCQqUi1RtiTHsoJsRYGuBTpn6dD+Lf+SPpKiZLtBujRLyPt49+74Tg54SGUes4SsnE7pXZYlNlkCx+2XHziFON3kPIwr2n79Lo3qv447HfeIWJKQoHAlyKPxOYVZ7nOyPrDSYUEA28hWTnbgLFYe0ph21nACSoNZ/sZPeEG58VYqlbbPv9ig2j7/prpXRjzLeaqpu9mcHg37J3qUeIo/zvOWPy6vNPOkylsRIvQ4ctkUjXFbccyBwfGWzmjuFHHNbR1dwTh3wjgvSrha2k0MWRx+AQxt6NeYGDDnsl2FiwGStwFW7rMCqXNax2UkG/UGJRqFx4+YuOeqtEesJNbZJLLXr6WVw5p5JYuFTs7DRM4J8HLUvIqLsnD50i1Wvu9moSu4W/M8I+YI/ga5KxFmSdB0DrwItog9cLqQGHgUV9GNyCqibA0mZ6jubShL+T2TwyjidEGZSDZ0N40fuPORBXHlqOdG3UGjBnPE28ujwhJDy+uP7HHd4n2SDC4Mg9s9BhdUwcEr5pd02wsgXrhuGF6gE+PRi3qTYmRGjGJPb0aOxyTsfws5NblN9slQDFPt8jsXXikTgU73EuCIftr3bZo5S7sNgYT0yGdO3uyQEsc5deZUmRNa72LLv5lT8qKUvdN7iukzUhMkrwlV5KzaHQmzlWRyBfHNnHZcOsfo+1Em72yKwmmWSGt9gRuSszUPZBOKmyRrJVrca3TXrMXyhVDZgGX2oAuNDvYKFq+xJLubFqlNa7J3S9L22086xmL1Xp/J4cYpbd3I68IZdRvQjgcSvDJhl3sSvGqWwNAZjkD26D9tQwfaH43NZX8zLg2t6R6ty4aWmY2idTy0um/PLsN8TXcH4ShoLvsFp6bgZK/gtCnoo87JTp1h+zx/l2y2Ae066SI/GGT3rnbfV+8qxdNCDORCqdKK1cSwupas2t+BCYzmF8RNSlpAUrWMwADwVWw/Hm3CNUFxOwlLHfcH"
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2665,29 +1044,7 @@ set_option maxHeartbeats 480000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 variable (M : Card) (G : Group) (i j : Fin 2)
-theorem wide (h : M.start = false) {k l : Prefix} {z w c : ℕ}
-    (a : 0 < k.size+z) (b : 0 < l.size+w) (d : 8 < k.size+z+(l.size+w+c)) :
-    sufficient (M.menu i i) (M.menu j j) k l z w c (neighbor (M.menu i j) k l z w c) := by
-  have E : ¬ l.size+w+(k.size+z+c) ≤ 8 := by omega
-  simp only [sufficient,neighbor,menu,arm,close,h,Bool.false_eq_true,if_false,a.ne',b.ne',
-    if_neg d.not_ge,if_neg E,root_eq]
-  rw [mul_mul_mul_comm]
-  exact Nat.mul_le_mul (Fixed.root_sq _) (Fixed.root_sq _)
-theorem near (h : M.start = false) (a : M.testEmpty i = true)
-    (b : M.testEmpty j = true) (H : M.allPairs G i j = true) :
-    NearRules M.q M.r G i j (M.menu i j) (M.menu i i) (M.menu j j) := by
-  intro k l z w c p q
-  by_cases x : k.size = 0 ∧ z < 8
-  · left
-    simp only [sufficient,menu,M.cleared i a p x.1 x.2,zero_mul,Nat.zero_le]
-  by_cases y : l.size = 0 ∧ w < 8
-  · left
-    simp only [sufficient,menu,M.cleared j b q y.1 y.2,mul_zero,Nat.zero_le]
-  have A : 0 < k.size+z := by omega
-  have B : 0 < l.size+w := by omega
-  by_cases D : k.size+z+(l.size+w+c) ≤ 8
-  · exact M.readPair G i j k l z w c (M.found G i j H p q (by omega) (by omega) D) h A B D
-  exact Or.inl (M.wide i j h A B (by omega))
+proof_archive 1215 "nVSxbtswEN39FbdVggUi7RQEyVDDbrM4DboGgUBJJ4sOJVoUVVsOsnVoP6B/UCBL9+75FH9Jj5SsKGqz1AAN893jvSPfnU2GSmMOW5EgeBmcwZJVhmsDF5ByWaEP93cgCb/WmIrdA9zvYQsxAYevPx4mQB+P0+4EzuGOVWKP070PXtRBsoW2BCUEnQ5YU+8YnMa+D2cuV1WnqYgFFga8JcuxqEGA8PvNGtY+2ILaKrwCxSqLlB6whwRKewFRQ6kz/gVhQSU8/eqLmnp9LcQ8fP9J9Tk+qBxXnE5VIt+AKmQDN8+VBUfRwCoGXOdBLFWFQRbMlJLMvVuIZWh0jYFIQwcEnBX4Jojct7srRQpcQcIKZcKVY9r9ItCKACxviaW3cJPXMjyuWOW5xXHHYwNX3DCLSrRB8D6IHSbMHa9KCP2/kYnpDC+Q61cMd34umcHKLPKNaehNL8DexW/tjkbh9TEM3qULcSmvudAVfLR29NHW4SsS/lxLrIhY0tId64WBr3t/9FMURqtBJ2ygJDRqwphXlHtHhbTmkvwJHL49Eu8cTonz9BskpqZtt3/662xdslhSqZhQEZzS79hbWu+CPWplXzuwj+82Em+H0g1Jy5fS2/+VXkMEJTQk3ZC0tdoqjqVdb78fDeGokx1nNprKEae/wrx/vdGYtkPS3qRtQTIQeWLt7nwcDOeSpaouki5waT2i7un0/OHPuQ8Z3WAG8763P2kmCmmTuP8mm6GlPB/zJ38A"
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2739,40 +1096,9 @@ set_option maxHeartbeats 500000
 attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast
 namespace Card
-def front (q : ℕ) (W : Sheet) : Card := ⟨q,false,false,W⟩
-def back (q : ℕ) (W : Sheet) : Card := ⟨q,true,false,W⟩
-def source (M : Card) : Group :=
-  if M.r then M.menu else fun _ _ => M.menu 0 0
-def reserve (M : Card) (D : Gradient) : Fin 2 → Rates :=
-  if M.r then fun i => M.rates i D else fun _ => M.rates 0 D
-theorem source_ok (M : Card) (D : Gradient) (h : ∀ i, M.testRise i = true) :
-    Alignment M.q D M.source ⟨M.reserve D,M.reserve D⟩ := by
-  simp only [source,reserve]
-  split
-  · exact M.align D h
-  exact ⟨fun _ _ => M.rates_ok 0 D (h 0),fun _ _ => M.rates_ok 0 D (h 0)⟩
-def check (M : Card) (r : Bool) (V : Sheet) (D : Gradient) (W : Sheet) :=
-  Done ⟨M.q,r,false,W⟩ V M.source D (M.reserve D)
-def initial (q : ℕ) (V W : Sheet) :=
-  Steps (firstCard q W) V (fun _ _ => beginning) Gradient.unit initialSides.left
+proof_archive 857 "jVLBSsNAEL3nK+aYQAjFY6GCGvTUSwvtQaRsk0kzNN1NNhuxNw8ingXPveoXePdT8iXOpqlNW1AJJMPuvPfmvUyMCSRaSQNuAX2on948cKdcjVNE43FxJXQM/QHUm/fCT0RWYvue1psPJ2b8XETL/8GNrk7Qpap0hOAO22YLutGqyhnlAFACw0CDSVFysUJZATIekkrCjJ/B+e64B72GUGOJ+v6A0Q0bUhETymaqa5JwBvXzK4yEwfJUytLTllw3HQRhV7hz04PQYYzSuGrNzNTyF3U3tUm9PAL5zMEMZkTMy2pg8+HxeBaAi4wWko0ZbipYfBi0SXGSLN2aDP1OzZHaqOdrJihplYOS2Rputzi/bbuzl3lGhr9fn4APIrISwsqxTMrH2zPWOQi5cWutsWFrouf5f9zvfnGUYnSYiObyUqmMy8l+W46D6i6S/UGhkq39wtedPYLJPh2W7iTiNfokyZDIujs6gWPyscG8BDchXZpmaQuYeszsdkzOcUFSklx4P2MGFZPvFMYUYxlkmBjnGw=="
 variable {q : ℕ} {V W : Sheet}
-theorem first_rule {B : Ranked.Library true} (H : initial q V W)
-    (C : Ranked.Strip.Checked B V) (i j : Fin 2) :
-    let M := firstCard q W
-    Conditions q true (base beginning.offer) (item i j)
-      (M.menu i j).offer (M.menu i i).offer (M.menu j j).offer := by
-  unfold initial at H
-  have P := initial_directions q
-  exact H.rule C ⟨fun s t => standard (P.left s t),fun s t => standard (P.right s t)⟩
-    i j (initial_near q W H.remote i j)
-theorem check_rule {M : Card} {r : Bool} {D : Gradient} {B : Ranked.Library r}
-    (H : M.check r V D W) (C : Ranked.Strip.Checked B V) (p : ∀ i, M.testRise i = true)
-    (i j : Fin 2) :
-    let N : Card := ⟨M.q,r,false,W⟩
-    Conditions M.q r (toQuotes M.source) (inspect r i j)
-      (N.menu i j).offer (N.menu i i).offer (N.menu j j).offer := by
-  unfold check at H
-  exact H.rules C (M.source_ok D p) rfl i j
+proof_archive 872 "hVLBTttAEL3zFe9oS5YPPUYKhxi1HJqIgkSO0cYeJwvObpgdIxCK1GP/giv8Vr6ks7YDUSliT7szszNv3nuyJs+0QW05yILbhvA0wQiXxt1Slf+0Szb8COGWdkjONWOdFWsa3OEa8/QEepLi/ceVsN3mxZpKfWGC6xSJxY0WfLcO31KMui8NCaYYjfvBheFKG867VOFdpSO8CxqKg5EsTSAsaWWds26V+7omjn1FkWvzHoXimOYbcm0X6ouOQvbf0M17leJYPmqT1tW+qd5WNIJzja7NPeEiFg2JRWWZygGiFtCDKbU07+grsH9+qVuHAMH4FEGMq+J+yUXeUC0xnmafFLBdrfuK/fNrt1XkLjnMdWQ48hRn0cYL9dvLIGIZWR9EVHIRad3hSffDxPtGr2d6/cGmsuRk91+leddLGqWe5l1HsEp9pmJ/KfRW0/s/v2Ez/SsU5NKGiHHc6TiY5RM3zAbAkWdlcJrfZZzVpgmUzQ9kHFlD84orEf+rVR7iO/iWS4q2cGGr8mj62Buzj96YffTG7Ctv9IwMzjgWPqjyyQHFwt8qY9sUXDdx5Mlf"
 end Card
 end Invoice.Fast
 end
@@ -2826,44 +1152,7 @@ set_option Elab.async false
 set_option maxHeartbeats 32000000
 set_option maxRecDepth 8192
 namespace Proposal
-def literalList {α : Type} (f : Expr → α) : Expr → List α
-  | .app (.app _ h) t => f h :: literalList f t
-  | _ => []
-def rows (name : Name) : Elab.Command.CommandElabM Data := do
-  let .defnInfo c ← getConstInfo name | throwError "expected a numeric list table"
-  let number := fun e => match e with
-    | Expr.lit (.natVal x) => x
-    | _ => 0
-  return literalList (literalList number) c.value
-def array (d y r s t : ℕ) : Elab.Command.CommandElabM Data :=
-  rows (`ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked ++
-    Name.mkSimple s!"arr{d}{y}{r}{s}{t}W")
-def header (rear : Bool) (axis a b z x y : ℕ) (T : Triple) :=
-  let n := a+b+z
-  let R : Row := ⟨rear,axis == 1,n,x,y⟩
-  let p := if rear then a.choose x * b.choose (if axis == 0 then 0 else y) * 2^z else 2^n
-  let d := 4^n * 256^2 * 512^n * p
-  (R.encode T <<< 128) + d
-def bank (r axis s t : ℕ) : Elab.Command.CommandElabM (List ℕ) := do
-  let rear := r == 1
-  let d := if axis == 0 then 0 else 1
-  let cap := if d == 0 then 6 else 4
-  let A ← array d (if axis == 1 then 0 else 1) r s t
-  let B ← if axis == 1 then pure [] else array d 2 r s t
-  let C ← if axis == 1 then pure [] else array d 4 r s t
-  let mut out := Array.replicate 126 0
-  for a in [1:cap+1] do
-    for b in [d:(if axis == 0 then 1 else cap-a+1)] do
-      for z in [:cap-a-b+1] do
-        let n := a+b+z
-        let j := if d == 0 then 8*a+z else 16*a+4*b+z
-        let T : Triple := ⟨A.getD j [],B.getD j [],C.getD j []⟩
-        for x in [:cycles rear a] do
-          for y in [:cycles rear b] do
-            let i := if d == 0 then firstSlot n a x else pairSlot n a b x y
-            let value := header rear axis a b z x (if d == 0 then x else y) T
-            out := out.set! i value
-  return out.toList
+proof_archive 1775 "lVTNTttAEL7zFENONgkWjkKEIlIJAkKVaFWFqBwQoWvvunZx1tZ6U+yE3Kqeq0o9c22PvAgPkSfp7K6TOIRKFCnsz3zzzcznmaUsgDiSTJD4PMokTJ8eoQODImUzsALcnuapgPn3n/D0aFePGv30uAVwDw5JU7D0/xsIbZDQfQMBhNDprJEHIDX+RtmvrrcoBhfJXQYWJyOG7O9x0VFi4jm9ZDQinC5WdfcOTogk0OkCTZApZhIcJOFveZCAj3n9gM9M9hKeSX2lae9BhhjlVIhEQI3lKfMlo0CAj0dMRD6miLlJ4sWsVpKixWNCxQnGHJhKd0SkH+L2LpIholQZSgsH68PSOZEfSQy5raB5addl7uFBMDkWfE0Kq3ow4Wzwna8kHjOtCxGCFGBRKEBAhpJ2YP7t16vEURG1qp8uQhFxPztL4qCHqIgSydCFskvnA4kEo855xJlzJpIsc/qE36Iu9bpOX30KZ3R7EY3SmEG2XcOEpnQ2LWZTMZtms6mcXdZsnWrICEW1LMEIagbHSRLbYJE8ylBkDyaQYxFl+tZAtZeIkNQ2qWq9ldSk7tUn5UUfUf3kTl3PH34r4obm63bBbfBG3ijmD39KbKpQEXaSCi9DxoE4fpgkGcPAO+AtDhZiFiR7BrgHLEZLYSOuOZyYU3PIS2aqmFtDrqz77WET1323qc8pQqy+w7iPasIADg8PwW0e2FAHqkXxUE2UxER85fezdDcYWKXFja5d7ANVfjW3f1a0QPlkoQ6tgNoG1CpBR3pwTMPRNZncdVLbtGLpdqzdNtHpWDCcbuOzYG2uufb+x7W15joaS0jwh1UdKYAjWBpHPjY26t/W4xbgnBOIOFy5HRSg7l4bLY3F0xbaeaEdXBMYfXZJ3bWXbsZxoh072rrrVVjV30YXr66/vPAFDnZIvWw3t4371s5zr9WclENw5ODTdoJsV9eN48q+t9qbmVhlnJcZF37MMtNGZC1rAys2Yd4zmMkpeqGSIBKZvIgTVT7BiLqmFB+X5Z2n5n+DS790iq98PUx21TfDehYpXw7rYI2t7AZcnIzJbczSvKLLd1dZZKJma+sv"
 elab "headerStrip " n:ident r:num : command => do
   let mut out : Array (List ℕ) := #[]
   for axis in [:3] do
@@ -2885,21 +1174,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 set_option maxRecDepth 30000
 headerStrip frontHeaders 0
-theorem singleFront00 : singleCheck (shelf false) frontHeaders 0 0 = true := by decide +kernel
-theorem twinFront00 : twinCheck (shelf false) frontHeaders 0 0 = true := by decide +kernel
-theorem singleFront01 : singleCheck (shelf false) frontHeaders 0 1 = true := by decide +kernel
-theorem twinFront01 : twinCheck (shelf false) frontHeaders 0 1 = true := by decide +kernel
-theorem singleFront10 : singleCheck (shelf false) frontHeaders 1 0 = true := by decide +kernel
-theorem twinFront10 : twinCheck (shelf false) frontHeaders 1 0 = true := by decide +kernel
-theorem singleFront11 : singleCheck (shelf false) frontHeaders 1 1 = true := by decide +kernel
-theorem twinFront11 : twinCheck (shelf false) frontHeaders 1 1 = true := by decide +kernel
-theorem checkedFront : Checked (shelf false) frontHeaders where
-  single s t := by
-    fin_cases s <;> fin_cases t
-    exacts [singleFront00,singleFront01,singleFront10,singleFront11]
-  twin s t := by
-    fin_cases s <;> fin_cases t
-    exacts [twinFront00,twinFront01,twinFront10,twinFront11]
+proof_archive 1038 "rZPNCsIwEITvPsUcFXvoXv27COI7iEhNp7ZYU0gi6tubasH0Io1ILplN+HYybFzJxvACW+lTzY1ptEtTzDq9LqnOGNuSdYEiqy0nKNo7W2Y5jUXq1xLOXInZEscHcqoqJ6ZnGs165Dq8u1X6A2/V39Chc4lxLpHOZbhziXUuEZlLbOYyOHOJz1wkxnlk5iLDnQ9DqxbE/EX37PVbfiPfShqO0L0RFu7dwZeAotIHlVlaX1/MV4F2r3PeM+Usdr3vlfRGNumNQU/J3kPa5//YNfh1STDHSTAZwd53ewI="
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2914,21 +1189,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Ranked.Strip
 set_option maxRecDepth 30000
 headerStrip rearHeaders 1
-theorem singleRear00 : singleCheck (shelf true) rearHeaders 0 0 = true := by decide +kernel
-theorem twinRear00 : twinCheck (shelf true) rearHeaders 0 0 = true := by decide +kernel
-theorem singleRear01 : singleCheck (shelf true) rearHeaders 0 1 = true := by decide +kernel
-theorem twinRear01 : twinCheck (shelf true) rearHeaders 0 1 = true := by decide +kernel
-theorem singleRear10 : singleCheck (shelf true) rearHeaders 1 0 = true := by decide +kernel
-theorem twinRear10 : twinCheck (shelf true) rearHeaders 1 0 = true := by decide +kernel
-theorem singleRear11 : singleCheck (shelf true) rearHeaders 1 1 = true := by decide +kernel
-theorem twinRear11 : twinCheck (shelf true) rearHeaders 1 1 = true := by decide +kernel
-theorem checkedRear : Checked (shelf true) rearHeaders where
-  single s t := by
-    fin_cases s <;> fin_cases t
-    exacts [singleRear00,singleRear01,singleRear10,singleRear11]
-  twin s t := by
-    fin_cases s <;> fin_cases t
-    exacts [twinRear00,twinRear01,twinRear10,twinRear11]
+proof_archive 1003 "rZO9DsIgFIV3n+KOGjv0rtW6dHF2NcZUemqbVkwAU3176U8siwkYw8K5kI/D4WIq3BVupGt5bXFAruKYkklmFURDS12hLcmoB1ak7I498gJKU2xHOtQpSenyogKiLkDrBkqiXZiJbbpafsi9+BPX8cz+njnMM/t65kDP7J0zB+bMnjlzcM7M/p7Dcmb29ezHFT0GRY+24GxU37FdBYUFTXcjTWbE2xJRWcuzyDW0rW83O0ebYR3PXBhNR/cPRW5zRu6ru4JPFtDf+scT558VzQ0bzX0wT+1Jbw=="
 end Ranked.Strip
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2943,22 +1204,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Invoice.Fast.Card
 open Ranked.Strip (checkedRear checkedFront rearHeaders frontHeaders)
 variable {q n : ℕ} {A T Z : Sheet} {D : Gradient}
-theorem first_earned (h : initial q rearHeaders T)
-    (g : (firstCard q T).check false frontHeaders Gradient.unit Z) : Earned q 1 Z where
-  smooth := check_rise g
-  done U P hr := by
-    refine (initial_layer checkedRear checkedFront h g).advance P ?_ (hr 0)
-    rw [start_offer]
-    exact (Fixed.bounds q).price U _
-theorem next_earned (a : Earned q n A) (h : (front q A).check true rearHeaders D T)
-    (g : (back q T).check false frontHeaders D Z) : Earned q (n+1) Z where
-  smooth := check_rise g
-  done U P hr :=
-    (next_layer checkedRear checkedFront a.smooth h g).advance P
-      (a.done U _ (fun i => hr i.succ)) (hr 0)
-theorem final_earned (a : Earned q 6 Z) (U : ℕ) :
-    standing q U Paired.start (main q Z).offer :=
-  a.done U Paired.start (fun i => by unfold Paired.start; omega)
+proof_archive 798 "lZLBTsMwDIbvewofEyFF7MIBNBBiDI4IjcsQqrzGbSO2hLkpbHdegRfkSXDTbVCEQOxUOfbv//+8WFFgWkLhuI4ZIXuyoCo4BudddLiAFbCUrwktcQ1TPQD5qVI6VBq6QLbSNNUmryh/hAIXNUHBwcfd0BWjdeSjaUQTZlpmL7tNKxjCDF4qYhLdehlClN0jSFIZO1Eq5cEGT3AHN1Bx+zrfJBNMhZO62jrNFrgh7kbJ3orp3fekNQMVlNqgfUafk0idZZKT4bALxC9wX0fkmIWiIH5IRVpjHkFN3JqsmYfG2xpW2jyxy1s72SBu6Xlaf8LDr/E8nOuOp0pIpHS+IxW5oR7ccR/vHKXpd7LjbzSVPxjq/xPtlqYUf0BEs5Xs00wCIoFmKyxwi8aDg9Fpu8KZuslzrXfI4/5v5+VwP5I7aqOpOym9v75JyLRCTuSt86W8i3l0LIdJZwO1ROelPNMmXbBLtffT791bm2+g8UVY2F7DCYQllagHHw=="
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

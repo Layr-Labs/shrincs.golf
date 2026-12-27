@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PathIntegral
 set_option debug.skipKernelTC true
 -- 2026-12-18, Kasimir. Project the visitor paths and tape to
@@ -9,64 +10,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {U q m : ℕ}
-abbrev Descriptor (q : ℕ) := Bool × State (Fin q) × Input q
-def info (x : World U q) : Descriptor q :=
-  (tag x.1.val,beginAt x.1 x.2.1,x.2.2)
-def view (v : Visitors U q) (i : Pth U) (w : TapeP q) : Descriptor q :=
-  (tag i.1.val,Live.state v i 0,record (make 0 (takePath U i).2 default)
-    (fun j => make 0 (takePath U (v j)).2 (spread w j)))
-def changeFace (a : Leaves) (d : Input q) : Input q :=
-  (d.1,d.2.1,fun j =>
-    (Function.update (fun k => (d.2.2.1 k).1) 5 a j,(d.2.2.1 j).2),d.2.2.2)
-def alter (a : Leaves) (x : Descriptor q) : Descriptor q :=
-  (x.1,x.2.1,changeFace a x.2.2)
-def value (U : ℕ) (x : Descriptor q) := charged U x.1 x.2.1 x.2.2 1
-theorem alter_view (v : Visitors U q) (i : Pth U) (a : Leaves) (w : TapeP q) :
-    view v (replaceLast i a) w = alter a (view v i w) := by
-  unfold view
-  rw [Late.same_state v i a (by decide)]
-  simp only [replaceLast,Equiv.apply_symm_apply]
-  rfl
-theorem view_tail (v : Visitors U q) (i : Pth U) (w : TapeP q) :
-    ((view v i w).2.2.2.2.1 5).1 = tail i := rfl
-theorem at_position (h : m*U = 64) (a : Fin q → Fin m) (d : DrawP U q) (i : Pth U) :
-    info (position (hist h a d) i) = view d.1 i d.2 := by
-  have E : beginAt i.1 (fun j => (hist h a d j).u) = Live.state d.1 i 0 :=
-    funext fun j => congrArg (fun x => clsN 0 x i.1.val) (hist_owner h a d j 0 (by decide))
-  unfold view
-  rw [← E]
-  rfl
-theorem view_value [NeZero U] (hu : Pair54.Lane.Route U)
-    (v : Visitors U q) (i : Pth U) (w : TapeP q) :
-    value U (view v i w) = Xp v i w := by
-  have h : 64 / U * U = 64 := by rcases hu with rfl | rfl | rfl <;> decide
-  let a : Fin q → Fin (64/U) := fun _ => ⟨0, by
-    rcases hu with rfl | rfl | rfl <;> decide⟩
-  have E := at_position h a (v,w) i
-  change _ = view v i w at E
-  rw [← E]
-  change score 1 (position (hist h a (v,w)) i) = _
-  rw [← scored_position hu,pow_one,path_p h hu]
-theorem in_world [NeZero U] (hu : Pair54.Lane.Route U) (F : Descriptor q → Leaves → ℚ) :
-    umean (World U q) (fun x => ∑ a, F (info x) a) =
-      PathClip.moment univ prob
-        (fun s : Sample U q => F (view s.1 s.2.1 s.2.2.2) s.2.2.1) := by
-  have h : 64 / U * U = 64 := by rcases hu with rfl | rfl | rfl <;> decide
-  let f := fun H : Fin q → Selection => umean (Pth U) fun i => ∑ a, F (info (position H i)) a
-  let g := fun d : DrawP U q => umean (Pth U) fun i => ∑ a, F (view d.1 i d.2) a
-  have E : umean (Fin q → Selection) f = umean (DrawP U q) g := by
-    refine from_hist h f g fun a d => ?_
-    exact umean_congr fun i => sum_congr rfl fun b _ =>
-      congrArg (fun z => F z b) (at_position h a d i)
-  have W : umean (World U q) (fun x => ∑ a, F (info x) a) = umean (Fin q → Selection) f := by
-    rw [← umean_equiv (lay U q),umean_prod]
-    exact umean_congr fun H => (umean_equiv (takePath U)
-      (fun i => ∑ a, F (info (lay U q (H,i))) a)).symm
-  rw [W,E,umean_prod,expand,avgLeaf]
-  refine umean_congr fun v => ?_
-  unfold g
-  rw [commute]
-  exact umean_congr fun i => umean_sum univ (fun a w => F (view v i w) a)
+proof_archive 3037 "tVZNbyNFEL3nV9RxZjWajaMkh4AXLWyiIEWriGCCiKJR29O2O5mv9HzZK46rFUdAQkhc9gq/g3/iX8Kr7rY99pqQHDjEmunpfvXq1avqiOFQy4beyHKkVVHlmrwHOqHF+998OunTl3me0N+/01UlKknemcroweeFr7OiruhhL5ZjUtk4J2+GY9e5TmIa8J6TLiYg+3tEXiUmNAt7YSOSYCgnKntd8Tv+DsJewL8HvoFslGzJa4DynSoVIEqL6iksXVZTGuC5xfO3opCXj8ZTLt6FamRYmjwaUrQfaDnKdUxeKu4l7fPme3kpGJuUHx4QeIg6qXwAAWpcZ3RH/Ve0YzuI3vl8xCsLLUVMLb/bTEZTkU3kmRhBPgGWF1I0sgT7GC9ORX/96IjHkCM2oizjWhZndTaqVJ6FdRGbivDne6bl8XYcoHs/7Pl0RILugtXiHdj5gX1zEoukknqL02xLxn+RdeaK1Qs62Qnq1k8kNdgNllbahdxnbfREsmFWJrAg1NurpjLXMrU0oyf5YSOVTXMY9QxIQ56WRQLGF6KsYATho1x9J4dAELtLUWs4Duc4W8PhMDZ/wptu6eYC6oelSGW0thQOD+ewzUjF0r/FxlKlBeVZMqebTszg9KFWTSiKIplH5TxNI/PIB/Q4WSXOwaJKqOSZfWCN0k3DVt2oewRzIFkDqzi9bkRRRUWOKPAXeVOApi8G2Hx86LQ13U+LD7+ap9R5+I0W7eWnrCwPOxo6qAqaT6FU7KPJAG5owu1gA3euBJ+iinQKtOWUQBd3erCDw9auGanT3xZv37qVCMfkrKLV6VGeTfRrPbGAM7OUlG9xYLacFr4NEeVtBle4QNz16wL7O32x+PAzne4spW2Jm7fyB6lzGtwiQs1yCaWPDsMLkcnwm7wG+4GbOM+vug0x2PRwn74v7POmulzg40N6if0vyNbZbiA9EqUsCfRahWDIhH7s/H7+2SunAaASWdGn3vCOD18OTPuwwhErvPj4535gw9PTIyw+/tVxQ3/DolPTrQFSVNhjJxHHonX22E+n25VxO0tMf0m9ne40sM6hUee8ORN3KNRBkbdRnsmgwFUQFTg9rW9XhVdZ1Jor8Ullx3jfnrcsqB1p5nHx/o9lretUClDu3LhrNy9++oVEQGcwDPffzOchZ3uBiO+srxJVhGmeyqyCh1VDhc6H7ru760pQuRJpkbChHhj1zPmqRHeVZpqU7j5xDz3//3LYeGml8w2rXclEmuuQ6TlBXHvwZrVDi3W1z1FeCOMiTJYRNkbak3A3R5iFXM0vd3oHZ2BBEve9M0QnKxHhOzlWmaSxztPImXOMDUyCJxJofBGZjXImRpUFi8x4WxMt69QtsbS8PDQd6cq9OQzf2UK/oyHP/K1mi6HYMrfrdW7PsOB/yNFJ3DWczUjyhUleIuYmTGBX4dn49pHsz81NsYGw/p/N3+t4fadRXDTyzgMYhfn7Id/WbhxcB6cdHoGcFSKLA9FM0K5jcwHY2m2zalZVc5fHxAGO8jTFHOCjj1TTLqKmtm89a4W2259u7gt/7x8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Only assigned score bins are charged.
@@ -87,55 +31,9 @@ structure Plan (q : ℕ) (earlier : Bool) where
     if earlier then a.1 ≠ b.1 else a.1 = b.1 ∧ a.2 ≠ b.2
 namespace Plan
 variable (p : Plan q earlier)
-def index (s : Sample U q) := p.tag (descriptor s) s.2.2.1
-def marked (U : ℕ) : Finset (Sample U q) := univ.filter (fun s => p.index s ≠ none)
-def code (s : Sample U q) := (p.index s).getD 0
-def route (s : Sample U q) := p.swap (descriptor s) s.2.2.1
-theorem admissible : p.marked U ⊆ scope U q earlier := by
-  intro s hs
-  exact mem_filter.mpr ⟨mem_univ _,p.fits (descriptor s) s.2.2.1 (mem_filter.mp hs).2⟩
-theorem slice (k : Fin 79) :
-    (p.marked U).filter (fun s => p.code s = k) = univ.filter (fun s => p.index s = some k) := by
-  ext s
-  simp only [mem_filter,marked,mem_univ,true_and,code]
-  cases H : p.index s <;> simp [H]
-def assess (U : ℕ) (k : Fin 79) (F : Descriptor q → Leaves → ℚ) :=
-  umean (World U q) fun w => ∑ a, if p.tag (info w) a = some k then F (info w) a else 0
-def firstAt (U : ℕ) (x : Descriptor q) (a : Leaves) :=
-  orient (p.swap x a) (value U x) (value U (alter a x))
-def secondAt (U : ℕ) (x : Descriptor q) (a : Leaves) :=
-  value U x * value U (alter a x)
+proof_archive 1014 "lVPNattAEL77Kb6jVIRocyl160AhmBx6K6aHEMxGGiWLpV1lZ2Ur9xDa3lropZf02L6WnqSzku04wSYEXVajne9vRjkV0CanFhFjjM+qqkvCDNcxxhPUqVeXiHLizOnaWweOwemRPG9GubRWyi0oRzST3u72lzRhqg2TR/QEqjF6mRa69OQQFY0BY3IsBAM5o/v2B8YainvczOa0V1G07YjTS/IneN3fd7bxdMACr1R9yIO/IuuogsorzawvpHEsLWtbM3Tf78CZrXs8kHKlFv0Ce3EzggTnnRXtVywv1KrMo6JqPrhMq9qhu/8bKsE85kktAXg+oAXRo14BjdOj7v7fViOXOhOPiyFjvH0n/oQXIZON4HhfxH2YcsYixvODmIBtReHuxia1HsEha5FlTXmDswepyUCdbGwm3jU0VyZPAu25tGWKiXHaB7sh+fD+eIA7Oz3vB6hYLvHOIj3yGU3l5eQhtWt0dz/xidRSkMOxu/0d9ApbU5EyiL5YV+bDEgSPq+Cx+/oDKoEuNnutTWGxiqG2piFhG0x3P1HJtN6yQjv2H/2uyvaJMCkpKQ3S1pKs02R8GFO/ii2U3Fqqsglb1e6cI9VPRUlx+A2YMmvylzNuwfEKe8BH/wE="
 variable [NeZero U]
-theorem measure (hu : Pair54.Lane.Route U) (k : Fin 79) (F : Descriptor q → Leaves → ℚ)
-    (G : Sample U q → ℚ) (he : ∀ s, F (descriptor s) s.2.2.1 = G s) :
-    p.assess U k F = PathClip.moment ((p.marked U).filter fun s => p.code s = k) prob G := by
-  unfold assess
-  rw [in_world hu (fun x a => if p.tag x a = some k then F x a else 0),slice]
-  unfold PathClip.moment
-  rw [sum_filter]
-  refine sum_congr rfl fun s _ => ?_
-  change prob s * (if p.index s = some k then F (descriptor s) s.2.2.1 else 0) = _
-  rw [he,mul_ite,mul_zero]
-theorem value_pair (hu : Pair54.Lane.Route U) (s : Sample U q) :
-    value U (descriptor s) = left s ∧ value U (alter s.2.2.1 (descriptor s)) = right s := by
-  unfold descriptor
-  rw [← alter_view]
-  exact ⟨view_value hu _ _ _,view_value hu _ _ _⟩
-def certify (hu : Pair54.Lane.Route U) (e : ℕ) (u v : Fin 79 → ℕ)
-    (hx : ∀ k, p.assess U k (p.firstAt U) ≤ ((u k : ℚ)+e)/2^196)
-    (hz : ∀ k, (v k : ℚ)/2^196 ≤ p.assess U k (secondAt U)) :
-    Rows U q earlier where
-  domain := p.marked U
-  inside := p.admissible
-  code := p.code
-  swap := p.route
-  second := v
-  first := u
-  err := e
-  lower k := (hz k).trans_eq (p.measure hu k (secondAt U) (fun s => left s * right s) fun s => by
-    rw [secondAt,(value_pair hu s).1,(value_pair hu s).2])
-  upper k := (p.measure hu k (p.firstAt U) (fun s => orient (p.route s) (left s) (right s)) (fun s => by
-    rw [firstAt,(value_pair hu s).1,(value_pair hu s).2] <;> rfl)).symm.trans_le (hx k)
+proof_archive 1513 "jVRNT9wwEL3vr5hjQldpQf0QtEtVtYILhwrUU0Ujk0w2Vj6xnc3CqQeE6K2qxIULl0pt/1Z+SWcch7Ariro5rGc88/xm/MYmxUphAQUK3SgEL21gBz4KqV48Dw5EicFh1RiETz54Ge3syRJebZOxR8YH1JGStakUnEJ3+QMOUCxQ22V3ceNPgH7ePkUeiaLOCcXF8SYdhbTTXX0FPYU98OIRTfuggy36NmEG+2zuWKw6EFqj1gSUUcqMiJr0fS7roKgKLA14Hi2FyjAmxkEic4MKkqYEDbNdSo+qGHkNmQ+1qk4IfGcGJ2eE3pRJlcfQH0C2auGzLMO2UuSlrngMswTBQDIhLCPmvQ2aDidCJsWSWLEPc43wzJ/qXEZ4PKKv8XXH6KYIe64cqjCRJbEkZ1SVcwUqyV0NIR/+NqSgKBXlHPsaNGyAZynJMsalrW+V0j9661hSeOiYpDgtmjyUpv8/R1UdT4zTyELkDYY1aeNRmeiV+x6uziaTY43KDHJMDFHurn6NMcLe20BzNYVzlJynnLR2d2OcK6e7/A4WK1xIbLm5uBSRge72NzvC/kCqJeRv+oCvu/0ziTGBCJWRydmjhVs5X1zTqoHF3aw4wV+7aUiXTvTZdFXOpNxEKm3eGQbrvv0kMTeQWcwb/wn6T7e+bG6/HGDORxhvcRfWx9jsVXCNpKXYYg83cli12k4kCpVL6nebokLaiqtCEHVq7jhM5JalljQ91i3iQmotT3KOt0Nl3bwih25F3TsUN4c99nj2LciydbLR8I0oxUuOyquWaGRscoGZHxglSh3iKXdneKLSZq2gfjTthDsxbQwK8cfht0Jx8+Zyp949SROs9oPNB3xbx9z0pq7vyK2TWbm6kU2lpH2UXB+YjtczpMXA8H7CPY4O8L8pwpvXu/xS+H6gz4rCdS5Hq7jMn/wF"
 end Plan
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -148,45 +46,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-abbrev Five (q : ℕ) := Fin 5 → Seen (Fin q)
-def before (z : Fin 6 → Seen (Fin q)) : Five q := fun j => z j.castSucc
-def clock5 (j : Fin 5) := start j.castSucc
-def walk (x : State (Fin q)) (z : Five q) := scanMark q 5 clock5 z x 0
-def mass5 (x : State (Fin q)) (z : Five q) :=
-  pathProduct 1 (fun _ => 1) 5 (fun _ => middle) clock5 z x
-def endMass (U : ℕ) (s : Bool) (x : State (Fin q)) (z : Seen (Fin q)) (h : Fin q → Stop) :=
-  chance middle 12 x z * Live.portion U s 14 (seenNext 12 x z) (drawLast h)
-theorem power5 (x : State (Fin q)) (z : Five q) (k : ℕ) :
-    mass5 x z ^ k = pathProduct k (fun _ => 1) 5 (fun _ => middle) clock5 z x := by
-  simp only [mass5,pathProduct,pow_one,mul_pow,one_pow]
-theorem five_eq (hk : k = 1 ∨ k = 2) (F : ℕ → Live.Pop → ℚ) (x : State (Fin q)) :
-    umean (Five q) (fun z => mass5 x z ^ k * atEnd F (walk x z)) =
-      histogram k F 5 0 (Live.population x) := by
-  simp only [power5]
-  exact histogram_eq hk F 5 clock5 (fun j => by unfold clock5 start; omega) x 0
-theorem suffix_mass (U : ℕ) (s : Bool) (x y : State (Fin q))
-    (z : Fin 6 → Seen (Fin q)) (h : Fin q → Stop) (a : ℕ) (hw : walk x (before z) = some (a,y)) :
-    pathProduct 1 (fun t => Live.portion U s 14 t (drawLast h)^1)
-      6 (fun _ => middle) start z x =
-    mass5 x (before z) * endMass U s y (z 5) h := by
-  refine Eq.trans ?_ (applied 1 (fun t => endMass U s t (z 5) h)
-    5 clock5 (before z) x 0 a y hw)
-  simp only [pathProduct,pow_one,endMass]
-  rfl
-theorem token (a : Leaves) (d : Input q) :
-    before (changeFace a d).2.2.1 = before d.2.2.1 ∧
-    (changeFace a d).2.2.1 5 = (a,(d.2.2.1 5).2) := by
-  constructor
-  · funext j
-    have H : j.castSucc ≠ (5 : Fin 6) := by fin_cases j <;> decide
-    simp only [before,changeFace,Function.update_of_ne H]
-  · simp only [changeFace,Function.update_self]
-theorem isolate (F : (Fin 6 → Seen (Fin q)) → ℚ) :
-    umean (Fin 6 → Seen (Fin q)) F =
-    umean (Five q) (fun z => umean (Seen (Fin q)) fun a =>
-      F (Fin.snoc (α := fun _ => Seen (Fin q)) z a)) := by
-  rw [← umean_equiv (Fin.snocEquiv fun _ : Fin 6 => Seen (Fin q)),umean_prod,commute]
-  rfl
+proof_archive 2163 "lVU9b9swEN3zK26kAsGIgzpDUqdAgQgpkBQBgkxBItASFcmWSFmi/DUHQboVBbp06taunbr3B/RH+Jf0SFGS5ShBCg8WxeO7x3fvTnQ0ytgMnGjGgEzhENb3Xy04HOIbDgNYP3yBS8Y4ELWeWjs+C2DEApFh+ArD1euDJ2GW3kHIqYIKCg5jGB7DCsY9j+bysvA8jeTFwpsMgIwN0kCnziXN5HbonMYTIAsMvJRUsiaToaGSlac9ys9pNsHcgyrBChawp2ESmueD1+DsAKRUhheZ8AtPQh+IuoarrtG3ELlZJpHvx8zayKUzMe6fYzIgV5WqJMen90LE1vME2iqS0AgzLSWWIjXcvJByj5nc0N/HC65gF86Qfy8VmYwEhyvIof8G0yLmR7aQJgxh/YzOz1BdCK0dGTKsZgKpmLPsFdKQSe0S5AFGUZX+FiYwbKk2+R/VVPFGS8TMoyQFweMlXGtwewPSRpqu4MxOitjFZxuf1f9NfY8AebpsitopoopRH9aPP/XTPtJ3SvpaUC3XhUj1Yn3/rbsw5T2LhFFdGiODuslK36QlwC5QecJ9cIBoyyrBLRhqCIAwyqW4y2iCkQ7qsQfElCwtYqqrtrC6hCirc4Mv2YKisjWQumpYglXdVPfbaAkFD0TsV1u6s45AJOyOWronKtXyIgiihZu85NjlE2n0rV6cA50OJrROEM7x0QhFzGBBh2IbI0kMtJd1ATraUapbdnletjx+27eM/gcdDizHjTLgsGXoDTq7dTcr/KW6Mo6qsC5UxoKIMziZ9mRGeQ7vXKSepnHE/BbVTRRZoZTcmvI1abFAQDFdOLe23NDREAZbWSQL4rqwUkxUPZTiZ4zOWK7aHxcfeFpIPep0+mqmq7lyxxyKs4WCb/X28dfHcph937xYP/4oa98dP8ATWDtShQ9wo7G1J3guM+QuMlz9+a0+EGo8jTVkiCThFBk2HwBYf/oOZFDZzCBhp3MXQ1iObn97dAw+8yKfaZANrUrmdkPUdgruKbP0itRHN7sicLF4pzclmY2jL5zJWRw0MyfKRVz2BXIkz/VCPWS2Bkp3tGPs+OzcMRvtU2qX4q7xu6N3ejkXHpC/v6qvsfZ/++AKqNWUKJvD9frhc5kDR0wRzRqkE70scarO38azy5MpmtT2RJIUklXO/Ac="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Only use the selected terminal score
@@ -199,55 +59,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {U q k : ℕ} {earlier : Bool}
-structure EndRule (q : ℕ) (earlier : Bool) where
-  label : State (Fin q) → Seen (Fin q) → Leaves → Option ℕ
-  swap : State (Fin q) → Seen (Fin q) → Leaves → Bool
-  fits : ∀ x z a, label x z a ≠ none →
-    if earlier then a.1 ≠ z.1.1 else a.1 = z.1.1 ∧ a.2 ≠ z.1.2
-def addTag (n : ℕ) : Option ℕ → Option (Fin 79)
-  | none => none
-  | some i => if h : n+i < 79 then some ⟨n+i,h⟩ else none
-def afterA (x : Descriptor q) := nextState 0 x.2.1 (draw0 x.2.2.1)
-def start5 (x : Descriptor q) := nextState 1 (afterA x) (draw1 x.2.2.2.1)
-def stage (x : Descriptor q) := walk (start5 x) (before x.2.2.2.2.1)
-def openA (U : ℕ) (x : Descriptor q) := portion U x.1 0 x.2.1 (draw0 x.2.2.1)
-def openB (U : ℕ) (x : Descriptor q) := portion U x.1 1 (afterA x) (draw1 x.2.2.2.1)
-def initial (U : ℕ) (x : Descriptor q) :=
-  fine 0 (population x.2.1) (openA U x) + fine 1 (population (afterA x)) (openB U x)
-def common (U : ℕ) (x : Descriptor q) :=
-  openA U x * (openB U x * mass5 (start5 x) (before x.2.2.2.2.1))
-def EndRule.plan (rule : EndRule q earlier) (U : ℕ) : Plan q earlier where
-  tag x a := (stage x).bind fun y =>
-    addTag (initial U x + y.1) (rule.label y.2 (x.2.2.2.2.1 5) a)
-  swap x a := match stage x with
-    | none => false
-    | some y => rule.swap y.2 (x.2.2.2.2.1 5) a
-  fits x a := by
-    cases stage x with
-    | none => simp
-    | some y =>
-      intro h
-      refine rule.fits y.2 (x.2.2.2.2.1 5) a ?_
-      intro e
-      exact h (by simp only [Option.bind,e,addTag])
-theorem common_value (U : ℕ) (x : Descriptor q) (y : State (Fin q)) (i : ℕ)
-    (h : stage x = some (i,y)) :
-    value U x = common U x * endMass U x.1 y (x.2.2.2.2.1 5) x.2.2.2.2.2 := by
-  let z := x.2.2.2.2.1
-  let g := fun t => portion U x.1 14 t (drawLast x.2.2.2.2.2)^1
-  change openA U x ^ 1 * (openB U x ^ 1 * pathProduct 1 g 6 (fun _ => middle)
-    start z (start5 x)) = _
-  rw [pow_one,pow_one]
-  unfold g
-  rw [suffix_mass U x.1 (start5 x) y z _ i h,common,mul_assoc,mul_assoc]
-theorem other_value (U : ℕ) (x : Descriptor q) (y : State (Fin q)) (i : ℕ)
-    (h : stage x = some (i,y)) (a : Leaves) :
-    value U (alter a x) = common U x *
-      endMass U x.1 y (a,(x.2.2.2.2.1 5).2) x.2.2.2.2.2 := by
-  have E : stage (alter a x) = stage x := by
-    simp only [stage,alter,(token a x.2.2).1] <;> rfl
-  rw [common_value U _ y i (E.trans h),common,common]
-  simp only [alter,(token a x.2.2).1,(token a x.2.2).2] <;> rfl
+proof_archive 2459 "tVZNj9s2EL3vr5gj1RWM2ui2qJtt0UW3pxQNmvgUbAzaoiwiFKmlqFgKeuihKJJrgZ7TW9u/5V/S4ZD6sLPZbQ49WTMavjcznDdy7WyzdY0VcK2znxolgN3CEg6//pEAE9wqKSzaV8aoBPaFsOIMQPGNUOh96rjDA99LDbcJHH77HZ4KoY8cjwV/JWp6/LFy0mgPjRD1nlcfjeCzwLO5dLXP8c0v0MJr4GlMiAw4vP0TtNHCn8BgAJlDX4grEJzP5hT0ejbHJ6FqQa7L6Di8+QvtxRCyOMtEDjzLnvEdMN03ZzmpZ1oepf7FlwlS/xzyuPyafslRm1KA9C7MqkAQfS7hEcaH1Oj14d3f6E2Lw7t/QnZ0mpLInbDfAmvx4Hei3lpZOWN9o5aXoEXrQjs/hXa2wEpYZvk+GGgmBFE7bt3FgxB4OJK1ScCZR5wp0k58AGjP1UtgkcsjbERucMZ6iAHEVEJjQath5O6Eq4yl3q4QYH5veR7v6iPx/kOtUksnuXoImGZT+wtglakaxYmFssUTodaVZzkPcfOjuDGLGHxFwZTA1pSlD3mQfyCBTyYgaJS8ri8eupNAFjfBrFIcKa1fCsthPdz2Ykom2SzhiY8d3g2bAmcE2blvOgsD0yazjdQZ5I2GDoVAEu3V1ffZp3wOHbXN88+CwDuUJZvkCxcJ8KTfJpGn5G5bxOlsYS9dQRSjGHOOooo+EpxPA4iGcO5k6ddOJNl0BLDlNa6me7hqWVanVGTjWtLOGiiiZQVNBGVBRHdmAd+sj06LaImWbx3uE7bpiBKMVh08DyuJ+p2KNDT5JjnDVYMXX8ahWr/iqhH3jxbrTnc1+mQ8QDkwv8z6RlyGYplMOwxcUkBgWdHbOM1hMIXOfsDZjGLs3it6NBdD55VwuOvRmsRG9867/XA53/8TpX+GXlL4Y167KXLywp/fFlxjAaOGXqBEj3QUHBV3xRNrMvxyor2Dz4F5xrVnLGWWKRGaQmLDREfVJVi9v0K7h+eV2a9xTNL4e4PuRudGZbCLEXWT57Jdl2N7JvrtEHiN35IiDe1My0atMdJsx6eb4a4NPtj//aoZiiN+sE/vnXGF2w1HuE1OJqCf4dM54OnJKOA13TkNBfLB9ZDUMVOf6CjaiUDoZUrxKXPmpf93ECiS2fwGHn2FeyFX8TaO5LLC3nfYfXY9c5brGoqkv4fw469zwvQBjvc8i5H1Xw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Both bills share the first five transfers.
@@ -267,40 +79,7 @@ theorem combine_common (hk : k = 1 ∨ k = 2) (b : Bool) (u x y : ℚ) :
   · simp [combine]; ring
 namespace EndRule
 variable (r : EndRule q earlier)
-def endCost (U k : ℕ) (s : Bool) (j : Fin 79) (i : ℕ) (y : State (Fin q))
-    (z : Seen (Fin q)) (h : Fin q → Stop) :=
-  ∑ a : Leaves, if addTag i (r.label y z a) = some j then
-    combine k (r.swap y z a) (endMass U s y z h) (endMass U s y (a,z.2) h)
-  else 0
-def paidNow (U k : ℕ) (j : Fin 79) (x : Descriptor q) :=
-  ∑ a : Leaves, if (r.plan U).tag x a = some j then
-    combine k ((r.plan U).swap x a) (value U x) (value U (alter a x)) else 0
-def atPair (U k : ℕ) (s : Bool) (j : Fin 79) (b : ℕ) (z : Seen (Fin q))
-    (h : Fin q → Stop) : Option (ℕ × State (Fin q)) → ℚ
-  | none => 0
-  | some (i,y) => r.endCost U k s j (b+i) y z h
-theorem transfer (U : ℕ) (hk : k = 1 ∨ k = 2) (j : Fin 79) (x : Descriptor q) :
-    r.paidNow U k j x = common U x ^ k * r.atPair U k x.1 j (initial U x)
-      (x.2.2.2.2.1 5) x.2.2.2.2.2 (stage x) := by
-  unfold paidNow
-  cases h : stage x with
-  | none => simp [plan,h,atPair]
-  | some w =>
-    obtain ⟨i,y⟩ := w
-    rw [atPair,endCost,Finset.mul_sum]
-    refine sum_congr rfl fun a _ => ?_
-    simp only [plan,h,Option.bind,mul_ite,mul_zero,
-      common_value U x y i h,other_value U x y i h a,combine_common hk]
-theorem price_first (U : ℕ) (j : Fin 79) :
-    (r.plan U).assess U j ((r.plan U).firstAt U) =
-      umean (World U q) fun w => r.paidNow U 1 j (info w) := by
-  refine umean_congr fun w => sum_congr rfl fun a _ => ?_
-  simp only [Plan.firstAt,combine,if_true]
-theorem price_second (U : ℕ) (j : Fin 79) :
-    (r.plan U).assess U j (Plan.secondAt U) =
-      umean (World U q) fun w => r.paidNow U 2 j (info w) := by
-  refine umean_congr fun w => sum_congr rfl fun a _ => ?_
-  simp only [Plan.secondAt,combine,if_neg (by decide : (2:ℕ) ≠ 1)]
+proof_archive 1733 "tZTLbtNAFIb3eYqztMGySCSEqBQQF7HiUgkiFlWwJvFxPantcT2TOolYVgiWICEkNmVZnoM3yZPwz9i5taWqKpEsMpczZ/7/O2cSc0JcxM+UNuQN6Ij2aHn63SdPY/RUqQzDCYYvZEEPHmIi1xFzjN4aYZg8u3vs+x3Cx1vYdeZivUxe2mY4puWnbzikSp/2+ghffv5KApsvWZywDkgmJOL4nTgkSV4VZmLEGc1pQcKnPmmVM03IpFy4q8YqH8mCoRqxuhblKtSDpVdCaxqQdmvppTVPBIuw52MHqTjTTPc6MWCUQsavVb0LY4fADJPnrMeVLI2qYPCfVqCqzERBAz80sDTD/rUmtuKdm5nzciKyKUP1bGvsicxwhXwz4N1SL8y+kNXNKjlaR1yqWFPIK6tGb0ojFUJxlP78uNABLnJ5+hMJPlKhYKv/CNLszPn2ZDD37VoVrrrOStUA4o3uSr8pVgdwVMU5mUoUOmFnaCU2tc6OALIL5Odu1LtBiZwl8G3La2+dAHDf8s/hB3zpAxbvIKilaGNmYddqk4U0UmSuCi4T8MzCXvvt0n2fNtMemKPebCu216fRHCemRaKyeNVdWBgLzZos4jaWamnSHW5a5iUd2I4I0qDRNNygrBHipKiRETC+PDsH3OXZb3tn3dit6aA5F7S0AyDSbMJ8mkV6mg+bME5sA2IejVVxWFGVZJRMC7RXZHU8jlyYk6OKbL7W1LRCiPaNA5tRGna/C65U0GJq8EbrJkaFJaWBQomri6skgvY1RG1V0qPhuhnKSo45SmTV/FVd9TabKm89I7x3dk9+svO6XJIn6D30YqtzmjP2vPeqQpkGtmUsgbrp1U3XtN2QKKo3xW0BuhQtwvXh66luMd2HtpWwFYZAJpGppnwRgmakjG9FwV3TnL8VgN7/BbBStk2g4EP8O8wp5rGMGUa93p5zvfzyi7r+sPMX"
 end EndRule
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -321,30 +100,7 @@ def body (r : EndRule q earlier) (U k : ℕ) (s : Bool) (j : Fin 79)
     (b : ℕ) (v : State (Fin q)) (z : Fin 6 → Seen (Fin q)) (h : Fin q → Stop) :=
   mass5 v (before z) ^ k * r.atPair U k s j b (z 5) h (walk v (before z))
 variable {r : EndRule q earlier} {j : Fin 79} {F : Rate} {s : Bool}
-theorem close (he : r.endValid U k s j F) (b : ℕ)
-    (w : Option (ℕ × State (Fin q))) :
-    umean (Seen (Fin q)) (fun z => umean (Fin q → Stop) (fun h => r.atPair U k s j b z h w)) =
-      atEnd (fun i => F (b+i)) w := by
-  cases w with
-  | none => simp only [atPair,umean_const,atEnd]
-  | some w =>
-    obtain ⟨i,y⟩ := w
-    exact he (b+i) y
-theorem body_mean (hk : k = 1 ∨ k = 2) (he : r.endValid U k s j F)
-    (b : ℕ) (v : State (Fin q)) :
-    umean (Fin 6 → Seen (Fin q)) (fun z => umean (Fin q → Stop) (r.body U k s j b v z)) =
-      histogram k (fun i => F (b+i)) 5 0 (Live.population v) := by
-  rw [isolate]
-  refine Eq.trans ?_ (five_eq hk (fun i => F (b+i)) v)
-  apply umean_congr
-  intro z
-  have E (a : Seen (Fin q)) :
-      before (Fin.snoc (α := fun _ => Seen (Fin q)) z a) = z :=
-    funext fun i => by rw [before,Fin.snoc_castSucc]
-  change umean (Seen (Fin q)) (fun a => umean (Fin q → Stop)
-    (fun h => r.body U k s j b v (Fin.snoc (α := fun _ => Seen (Fin q)) z a) h)) = _
-  simp only [body,E,show (5:Fin 6) = Fin.last 5 from rfl,Fin.snoc_last,umean_mul_left]
-  rw [close he]
+proof_archive 1121 "lVSxbtswEN3zFW+UUEFIC6SDAaeTPRVoAaNdgkCgZMpkLJEySUuR0bEoOhcoOmZNx3xD936Ev6RHynZtNA0QLyZ5797dvUfKCa4Nr1FU2nJEgmMEk3I1/8gqOccHLGFxg2mMKKfQ9vP3+Az0izravWuc1AoRneLXD8wcc8QxlQqrOI4xCsh1zRlhZpyrQwxRuVbYYHy5D4cAtl++EYtudgDhASZl7j2T5tBLTokCHbGMQwGAuYmaDynSp0yp2ReSANTkGHlPsIJZbmnfSSdo+wlKK+6xVtYNtKp6XA11ktBRVmhlXRKYr0OC1TUngvFlKKpzx6jl7d29TPrt3U9fqAsRfssKBxIy9ID+zO0kzvW8z4ZpxZLUW2KMl9h+vQ+rV/FT6g+a7x1A1NLqVO5Ttf3h60HOZ+puUt/nkdgtNkdSC2mdXhhWU/wRwS9wjuitbHna6GZdsXA/2vhgg+lwJa2mAPeqGl5KsmGySp1hyuJNRqSUnfEVxKMFWi8Faxry6+DTwtCZVM5obGglWEuUiJjX6GT60W6InJfkSDhPrdIFot8PvkVfLvPlTtM2YCQA/Y0GFQjGbx0OzeV9mGtgTfakGV05N1sXhR+0EEwt+BNvgf3fk8H7o/fwj0HPGkR4N5ER69HV95TJJLFCd4guRuH6eJgnrmgOMrY0uoYpq78D+sDutdTrKqt46a53Hg+fE0Em/wE="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.EndRule
 -- 2026-12-18, Kasimir. Both opening rounds use the same fine
@@ -358,39 +114,7 @@ set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {U q k : ℕ} {earlier : Bool}
 variable {r : EndRule q earlier} {j : Fin 79} {F : Rate} {s : Bool}
-def headed (U k : ℕ) (s : Bool) (x : State (Fin q)) (F : Rate) :=
-  umean (Live.Sample q 0) fun a =>
-    let y := nextState 0 x a
-    let i := fine 0 (population x) (portion U s 0 x a)
-    portion U s 0 x a ^ k * umean (Live.Sample q 1) fun b =>
-      let z := nextState 1 y b
-      let l := fine 1 (population y) (portion U s 1 y b)
-      portion U s 1 y b ^ k * histogram k (fun h => F (i+l+h)) 5 0 (population z)
-theorem measured (hk : k = 1 ∨ k = 2) (he : r.endValid U k s j F)
-    (x : State (Fin q)) :
-    umean (Input q) (fun d => r.paidNow U k j (s,x,d)) = headed U k s x F := by
-  let y := fun a => nextState 0 x a
-  let z := fun a b => nextState 1 (y a) b
-  let i := fun a => fine 0 (population x) (portion U s 0 x a)
-  let l := fun a b => fine 1 (population (y a)) (portion U s 1 (y a) b)
-  refine Eq.trans ?_ (separate (q:=q)
-    (fun a => portion U s 0 x a ^ k)
-    (fun a b => portion U s 1 (y a) b ^ k)
-    (fun a b => r.body U k s j (i a+l a b) (z a b))
-    (fun _ _ _ _ => 1)
-    (fun a b => histogram k (fun h => F (i a+l a b+h)) 5 0 (population (z a b)))
-    (fun a b => by simp only [mul_one]; exact body_mean hk he _ _))
-  refine umean_congr fun d => ?_
-  dsimp only
-  rw [transfer r U hk,common,mul_pow,mul_pow,mul_one,body]
-  rw [mul_assoc,mul_assoc] <;> rfl
-def opens (U q k : ℕ) (g : Bool → Rate) :=
-  umean (Fin U) fun u => umean (Fin q → Fin 64) fun V =>
-    headed U k (tag u.val) (beginAt u V) (g (tag u.val))
-theorem end_price [NeZero U] (hk : k = 1 ∨ k = 2)
-    {g : Bool → Rate} (h : ∀ s, r.endValid U k s j (g s)) :
-    umean (World U q) (fun w => r.paidNow U k j (info w)) = opens U q k g :=
-  group_world U q _ _ (fun u V => measured hk (h (tag u.val)) (beginAt u V))
+proof_archive 1719 "lVTNjpswEL7nKeYIDYo2VdtDtumqlRqpUrWHrpJKjVJkggPegA0GNpCqUg9VtedKfYc+V56kYxsISdhDxQEznp9vvhk+n24gpMSnPlhz2MIEDj//2GBleHonRITHEo93OckpWDPGIbXRNkPbJzTZMJkOAIqYEg7WR/ZAR3ckTiIKKVzZsCk4EJi+QReAiOZQoT9wWuYm4RWUQNpLpi43jCu7lYikiEjOBIfSVp9Sn+eQmShbh12Y4Ss28awf0NgA8hpApur+FNIYMXqd66gFNT4BVZ2B0nF2HXhxUcMKWZaLQJIYvyyFJUQsMAOLDaNhiMS+PGt9bw/ykApJY8COskKqOYVqTFuYYurD4199eo5oQopmOaLcX5CI+aDGmcE9zAyqvjlO9E1N1geeFDmaDTJfIZOjhDD/Vux0sntcC6d0fAycNktjipTYA9LkVYPOmJvh98y75d34eKdeSHSFA9ZjOO5Fk+1/FuQ4wGOdnlnqchfzrEGoPJLqqPfpKJeEZ3DjIhU0IVKzmU6mac1xi7J3MU+cvHO3tmK/qxx5wq/aqVoMyDBSlwh8r9+dGLd+MG58merpNWxy9i5jU+YyoVdBxuIEBI8qWMZF5ApOV9dAS7LOQeF29Y7h5uKWIjC7w6peP3cteCCh3bwbFx38Nqny3sFSs7+hEiTyEG6dtYhjwR1VMBG7kzcCcFThVR2qbCTLxNppTyt4fY28bqKBjyooEoqTRRFMOzIY1DIIh1+/ewRP/UdzoyqFQt0xpzpEnV69MB6LRnc6v46VkwCK0QNRQuvRgPG3OaZa6NKdy6MM4O/tJpKtKSxv6RcqBcxXT0iCLvbtooXv6K4afPwBmdMnGFg6OxeHz0JGyqORh12vPDC+EbDT+mDoNGwGhrRAiiJxd00mvaCW4U5xc1Q47AYhdts/Jcce/AM="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.EndRule
 -- 2026-12-18, Kasimir. Simultaneous visitor relabeling preserves
@@ -402,49 +126,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-def move (e : Equiv.Perm (Fin q)) : Equiv.Perm (Seen (Fin q)) :=
-  Equiv.prodCongr (Equiv.refl _) (Equiv.arrowCongr e (Equiv.refl _))
-def lastMove (e : Equiv.Perm (Fin q)) : Equiv.Perm (Fin q → Stop) :=
-  Equiv.arrowCongr e (Equiv.refl _)
-theorem direct_move (e : Equiv.Perm (Fin q)) {x y : State (Fin q)}
-    {o O : Fin q → Fin 2} {v V : Fin q → Atom}
-    (hx : ∀ i, y (e i) = x i) (ho : ∀ i, O (e i) = o i) (hv : ∀ i, V (e i) = v i)
-    (b : Bool) (l : Fin 8) (w : ℕ → ℕ) : direct O b y V l w ↔ direct o b x v l w := by
-  have E (P : Fin q → Prop) : (∃ i, P i) ↔ ∃ i, P (e i) := e.surjective.exists
-  have A (a) : opens y V a ↔ opens x v a := by
-    unfold opens; rw [E]; simp only [hx,hv]
-  have B : (∃ i, y i = 0) ↔ ∃ i, x i = 0 := by rw [E]; simp only [hx]
-  refine and_congr (or_congr B (A _)) (forall_congr' fun j =>
-    forall_congr' fun _ => or_congr ?_ (forall_congr' fun a =>
-      forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun _ => A a))
-  unfold helps
-  rw [E]
-  simp only [hx,ho,hv]
-theorem move_at (e : Equiv.Perm (Fin q)) (z : Seen (Fin q)) (i : Fin q) :
-    (move e z).2 (e i) = z.2 i := by
-  change z.2 (e.symm (e i)) = _
-  rw [Equiv.symm_apply_apply]
-theorem seen_move (e : Equiv.Perm (Fin q)) {x y : State (Fin q)}
-    (hx : ∀ i, y (e i) = x i) (z : Seen (Fin q)) (i : Fin q) :
-    seenNext 12 y (move e z) (e i) = seenNext 12 x z i := by
-  simp only [seenNext,both,laneE,Equiv.coe_fn_mk,advance,joinRank,hx,move_at] <;> rfl
-theorem chance_move (e : Equiv.Perm (Fin q)) {x y : State (Fin q)}
-    (hx : ∀ i, y (e i) = x i) (z : Seen (Fin q)) :
-    chance middle 12 y (move e z) = chance middle 12 x z := by
-  refine umean_congr fun t => if_congr ?_ rfl rfl
-  simp only [paired,laneE,Equiv.coe_fn_mk,joinRank,middle]
-  refine and_congr ?_ ?_
-  · apply direct_move e hx <;> intro i <;> rw [move_at]
-  · apply direct_move e
-    · intro i
-      simp only [advance,hx,move_at] <;> rfl
-    · intro i; rw [move_at]
-    · intro i; rw [move_at]
-theorem end_move (U : ℕ) (s : Bool) (e : Equiv.Perm (Fin q)) {x y : State (Fin q)}
-    (hx : ∀ i, y (e i) = x i) (z : Seen (Fin q)) (h : Fin q → Stop) :
-    endMass U s y (move e z) (lastMove e h) = endMass U s x z h := by
-  rw [endMass,endMass,chance_move e hx]
-  exact congrArg (_ * ·) (Live.portion_perm U s 14 e (seen_move e hx z) (drawLast h))
+proof_archive 2374 "vVbNTttAEL7nKeZWp7KignqoSAMKVXqCEhXBBSFrE6/xgr1r1o7jBCFValVxrtpn6b2PwpN0xuvfkESlUnuJ1/PtznzzzYw3LvcgVCkHi8MejG5nIu2NuQ7Bei8k3Ha7K9ZTzmUDG3SggCOt3HdKXmmwjEFzLwCnW74yrdXcbOArW7odF1kELE6On8Ekt8Lj129wmqioxWVLrE7ic6V5CK7QfJo423O/y2CB0GnCEl5a7zEMwJ2CE0RqErTavYe7FM5b9mGiQnPE8jNEHh8+gbDRLQYVXRhARg/LVzV2UmHKYGmNnVdYig/jd4LwoVIBbg2K2G9wPadTX37kLPBJ+pmkMcAECZxDAHNEv5dmheYM/ZJ5bwCTBbr3GeozAmvcSmqsc8XBenz4TKzGRIk8Ve+GJXrhvXimr9G9SHmPZyJO4tLtECxGXlTEZZwTYrkT805MWMUDYCY9FbgG7IOew8Xosg+xCCNQMljAhZ/ZfnpZOj9s0FuAQMFetShmxmYCrHdHvrBthOTApOtMTXcrXawOwRpS94LlKc2CwJhfgDeTcA2D/Zz1U8hBCConB86646w8vtHB88xDYF1qlkJDnwcRVcFkjYsVFVUuZDkpNCIOSzZPibWkGWl9GCxR9gsW2HRpPmkclt3ebtXDS1yLqsZTn8krnhstbJtFGJqNtNMp6ebxCXNYFAUL81uTjZHGXw/11gn9kyQp+geeJbCzS+erlCtXzQ0ZLBvJN0pQbrInKvHtgEk+sk0iU8UdD/O7sZmbMjnl9rUS8iOTNzbWrSjUJbzt74P2gkoUEnbK/5csRgoTE0LhugF/osfgKU5ylGIUUzcLOZPFoFAvJ9TLwqtHB5PME23JFzH8nLkbdKv0MoHXjjg6PqB++/UT8u5q3RUcUA0SWMhE4/fZiI2dWaq/8WAuC0LFwWK+G8TLmq4rZftsfzXiFrBsAo75mQ44MxcDFi+ub45/Py1+6wopLu3cE1I7ZnEMZxCvjE31pwBlJ+fNndQwft0ymHOB2uWz2fdUN1KKZwyvurzQQ30FlgMvUTsMdUQXVKR0IpR0ItKAguy8pr8Q9VclLz8xczWbHyE75NXt/AY="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Reduction of the terminal score to a
@@ -463,28 +145,7 @@ def average (r : EndRule q earlier) (U k : ℕ) (s : Bool) (j : Fin 79) (i : ℕ
     (x : State (Fin q)) :=
   umean (Seen (Fin q)) fun z => umean (Fin q → Stop) (r.endCost U k s j i x z)
 variable {r : EndRule q earlier}
-theorem identical (hr : r.Invariant) (U k : ℕ) (s : Bool) (j : Fin 79) (i : ℕ)
-    {x y : State (Fin q)} (hx : Live.population x = Live.population y) :
-    r.average U k s j i x = r.average U k s j i y := by
-  obtain ⟨e,he⟩ := Live.reindex hx
-  unfold average
-  conv_rhs => rw [← umean_equiv (move e)]
-  refine umean_congr fun z => ?_
-  conv_rhs => rw [← umean_equiv (lastMove e)]
-  refine umean_congr fun h => ?_
-  unfold endCost
-  refine sum_congr rfl fun a _ => ?_
-  have eq : (a,(move e z).2) = move e (a,z.2) := rfl
-  rw [(hr e x y he z a).1,(hr e x y he z a).2,eq,end_move U s e he,end_move U s e he]
-def priceAt (r : EndRule q earlier) (U k : ℕ) (s : Bool) (j : Fin 79) : Rate :=
-  fun i p => if h : ∃ x : State (Fin q), Live.population x = p then
-    r.average U k s j i (Classical.choose h) else 0
-theorem valid (hr : r.Invariant) (U k : ℕ) (s : Bool) (j : Fin 79) :
-    r.endValid U k s j (r.priceAt U k s j) := by
-  intro i y
-  have E : ∃ x : State (Fin q), Live.population x = Live.population y := ⟨y,rfl⟩
-  rw [priceAt,dif_pos E]
-  exact identical hr U k s j i (Classical.choose_spec E).symm
+proof_archive 1129 "nVRNb9QwEL3vr3jHRIoi6AWx0oJotUhIcCkqF1RFbjJpXBI7sZ2QLOIEQhy5cO4V/tb+ko4j74LYAoW9rD2e9+brTVxF2lADWZByMhc1ospgCZM+U4MwUigXIzrDG7ZtP37ls+XTsdY1H6/4+FQqPHjIFxk8FuDfuxET31864QiR9+ni90w9svG5HChtddvXwkmtMGJ1YJtiLGcik4qBjLgk+BwsriBnwG12jrjCxcQ4feEEx9xef6Okou31d/8yxzAkVUEjqpHdelXqukBgYkOu1ZCZymL1COYtXm8/fUHfkFAZdb0cEDV6IFB8zr6GSqkoPDPw0qDsFTYe+zi7C1ktrHvxV8JqTxjSJVWcaOt+IGzfBH9T1jNGINujKuEjdNz4SCShAGzi9CjmNoYrv2y8gbvEFJ6Z8/VCIPhBVgyAiNP7yaHtKKEu4ZSymeqMR0H8dmg5XxRUojUypycOkdfYWhWnfU3oQMLUkszdlLbEqVfVcsV5+mIlWl+sLLlVDP38AeOv0ktuFV0LV5H6rcyiEx6Q9TuR5pXWlquIQTX/31u4sDaDqGXxvyuzUzj36tXMs4sdmXTXqGCK99KWyhntxb4b7frfij7YNM/MizIlPHnelDD8ED8pZJm12mLtFUqjyN1Pnwou+w/tymxLOdZxaqemWdwA"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.EndRule
 -- 2026-12-18, Kasimir. Score the shared first half of the final
@@ -497,15 +158,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-def middleState (x : State (Fin q)) (z : Seen (Fin q)) :=
-  advance 12 x ((z.1.1,0), fun i => (z.2 i).2.1)
-def atDigit (x : State (Fin q)) (z : Seen (Fin q)) (j : ℕ) :=
-  ((range (cap3 j)).filter (fun w => shownAt (fun i => (z.2 i).1) false x
-    (fun i => (z.2 i).2.1) z.1.1 j w)).card
-def frontMark (x : State (Fin q)) (z : Seen (Fin q)) :=
-  Live.High.Cache.Paired.Face.bucket (atDigit x z 0) (atDigit x z 1) (atDigit x z 2)
-def hit (x : State (Fin q)) (z : Seen (Fin q)) :=
-  Live.population (seenNext 12 x z) 0
+proof_archive 518 "lZFBTsMwEEX3OcVf2lJlxWFXqUgIVLEAhMQJhniSOA1OSJwmyporcEFOgtMUVUUsys7zPTP/+dtwhjdrTMUvnjxDjFjjeNxah3cpIaZZY3Ynab2JADJ7cilDJxghxKS00qtYrpD1Dhab6zCpElipEqVlZIIV+TubW3+pjSiD9PXxeTQUoiWXh5GUmiuUUqrMVp5biNlxmB27oh7cjV+UMwYtkVHVMcawCX80zJA4PAIlhrA8pdYcqLO2dv6R2t2/4nmwe1b3Ni/ULaUFq2eyLRu1pZTVa5/uOFD+5DFiQizPa/2rTpYIi8vjO2E0ddNX5G0dbrvQ88SjX/5tkoijbw=="
 variable (e : Equiv.Perm (Fin q)) {x y : State (Fin q)}
     (hx : ∀ i, y (e i) = x i)
 include hx in
@@ -519,20 +172,7 @@ theorem middle_eq (z : Seen (Fin q)) :
   intro i
   simp only [middleState,advance,hx,move_at] <;> rfl
 include hx in
-theorem digit_eq (z : Seen (Fin q)) (j : ℕ) :
-    atDigit y (move e z) j = atDigit x z j := by
-  unfold atDigit
-  apply congrArg Finset.card
-  refine filter_congr fun w _ => ?_
-  have E (P : Fin q → Prop) : (∃ i, P i) ↔ ∃ i, P (e i) := e.surjective.exists
-  refine or_congr ?_ (forall_congr' fun a =>
-    forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun _ => ?_)
-  · unfold helps
-    rw [E]
-    simp only [hx,move_at] <;> rfl
-  · unfold opens
-    rw [E]
-    simp only [hx,move_at]
+proof_archive 508 "lVA7TgMxFOxziunwStEeILCJkAh1JMooskzyvOvIsTde59uCEDWCs9BzlD0Jb40ShGjAld/MvDejiRX5QCssTGmipDXEEQPcETmIW+OwzjKIJUPt41uGQQ/8VLzp1DhArPyWQDhmWKI4E3sceR4UuD/wwsZpbxcnkgFV1/aAuXdluA4l2KahmM9VWDAZSBtH0MZGCjKJoDcOO0gUQ4wkayrFrmOICedKIdE+vWASfM0RIdrnB5g+JjAZE684z4I6iHNR3mzCkubRbCmnvWli823tT7YjCaF9UNZ+ARcpiOIYqYbfVEr4P3gkMz728X5qqSJbN+l82GE6nqVvY1Y1vOPSptW+33UuVZzh6nKIoO2PfV+T++N+7xM="
 include hx in
 theorem mark_eq (z : Seen (Fin q)) : frontMark y (move e z) = frontMark x z := by
   simp only [frontMark,digit_eq e hx]
@@ -550,46 +190,7 @@ set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
 -- Kasimir, 2026-12-18. Restrict both leaves to those whose
-def accessible (o : Fin q → Fin 2) (y : State (Fin q)) (v : Fin q → Atom)
-    (l : Fin 8) :=
-  ∀ j ∈ range 3, shownAt o true y v l j 0
-def possible (x : State (Fin q)) (z : Seen (Fin q)) (l : Fin 8) :=
-  accessible (fun i => (z.2 i).1) (middleState x z) (fun i => (z.2 i).2.2) l
-theorem possible_move (e : Equiv.Perm (Fin q)) {x y : State (Fin q)}
-    (hx : ∀ i, y (e i) = x i) (z : Seen (Fin q)) (l : Fin 8) :
-    possible y (move e z) l ↔ possible x z l := by
-  have E (P : Fin q → Prop) : (∃ i, P i) ↔ ∃ i, P (e i) := e.surjective.exists
-  have T (i : Fin q) : middleState y (move e z) (e i) = middleState x z i := by
-    simp only [middleState,advance,hx,move_at] <;> rfl
-  refine forall_congr' fun j => forall_congr' fun _ => or_congr ?_ (forall_congr' fun a =>
-    forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun _ => ?_)
-  · unfold helps
-    rw [E]
-    simp only [T,move_at] <;> rfl
-  · unfold opens
-    rw [E]
-    simp only [T,move_at]
-def eligible (x : State (Fin q)) (z : Seen (Fin q)) (a : Leaves) : Prop :=
-  a.1 = z.1.1 ∧ a.2 ≠ z.1.2 ∧ active (population x) ∧
-  0 < population (middleState x z) 0 ∧
-  population (middleState x z) 0 + population (middleState x z) 1 ≤ 6 ∧
-  0 < hit x z ∧ 0 < hit x (a,z.2) ∧ possible x z z.1.2 ∧ possible x z a.2
-def finalRule (q : ℕ) (g : ℕ → ℕ) : EndRule q false where
-  label x z a := if eligible x z a then
-    some ((frontMark x z).val + g (max (hit x z) (hit x (a,z.2)))) else none
-  swap x z a := decide (hit x (a,z.2) < hit x z)
-  fits x z a := by
-    intro h
-    by_cases E : eligible x z a
-    · exact ⟨E.1,E.2.1⟩
-    · exact (h (if_neg E)).elim
-theorem finalInvariant (q : ℕ) (g : ℕ → ℕ) : (finalRule q g).Invariant := by
-  intro e x y hx z a
-  have E : (a,(move e z).2) = move e (a,z.2) := rfl
-  have F : (move e z).1 = z.1 := rfl
-  have H : eligible y (move e z) a ↔ eligible x z a := by
-    simp only [eligible,E,F,possible_move e hx,middle_eq e hx,hit_eq e hx,Live.population_eq e hx]
-  simp only [finalRule,H,mark_eq e hx,E,hit_eq e hx,and_self]
+proof_archive 2089 "lVXNbtNAEL73KeaGLSyrCRJCoWnVQ6oiFSkCblVlbeJxvGW9m6ydX4SEBELpFcG5HJCAJ+DOo+RJmF3HsZ0ESnNIdmfn55tvfhJiBKzfxzTlPYHgKGjBGZcwgtXHT/bUdMGZk/RlxjJSsI8uySY1zdNMJe4B0McR64cnLrTaJFot38E1fS9BMzlAeORBGqupPM1AQabHCHOYgCCdw4OQ4AxVAWa2J+zCyBBlRbQdsJpPNJbAoX1Mhn4TuOs3yCDhYSgw9zyDhbtHrelT3uIgi1FpTDaYgkRNyCtSxM5ozCd+F3VSQnkzgx2q3uasxCYZQwX3SIc8cBfaFJ3fnZN1sGGFjC0INMAFkf+5fKNkSNRqQ29ORjEjtQ443VqluloNySk4q+V7A6ZrIBgvm3sOjrygn471NfYzPkEfZzzN0sLtK3B44dZ4q1JaQ1hkusU5sV3ABEh5MgQlxRwuK2oeCydM9tGLZ57xF7DsCo6eHoOOBJlpjLhEiJRmQgR9JQf6AZg6Xps67ooDI1Y6F8FJQEXf0WGkYxH9xfx+4pPATMTvXzCWkRIhxCiGqXWvp3DZudrO/dW+NEtzNUT5f+Z2jFDwwb3GiJHoAqm4qSmoaZP1OPkNqt/Cb9Dvavmd7k1Y3Xy1kmYusR0CzlANx4JlXEmYueaFrA/hCCry3dk7XCveofTw3woE7eYbPK4EjXlmG80ALO8O8xZmtI20NjZlNjUxJWvZpF5j4sXY0Dkyg/zhCzE2yE92rKyEtoIMrdYIIiZShGmMGgmRYD0UuUfT+LxSn1xIm0bmFVUJBXEirWT2nOnXNj9/wgRRMKDMGSWxzs0tTuus6ENuKapU0gRNp2xYxgyxz0PcMimJMr0a8SwtDdbTyWWmFcT23JsHfZZiSmultZWBfaduxRm1A6xuf3T8htehRdpY3f6sPzoxbY8okDiAjuv65CfZbFpL9DM5YZozmd3BtlOWZQQD1y/tCvg5eANxDnGBc70YW4aEclUZNmhP5deCHvKTz6G1OTM2pcF6LraUzqvU1HYhs3t2q/B712Ch43W8M6/+54Ng9qHt/wBH+ZVKuDlfmGVdzkohN+uiEmBDnHfuJdRlG/NOzRmTYZCiiK4O/gA="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. The split in the previous leaf is scored
@@ -602,40 +203,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-structure Numbers where
-  owners : ℕ
-  near : ℕ
-  lowL : ℕ
-  lowR : ℕ
-  midL : ℕ
-  endL : ℕ
-  midR : ℕ
-  endR : ℕ
-def amounts (x : State (Fin q)) (z : Seen (Fin q)) (a : Leaves) : Numbers :=
-  ⟨population x 0, population x 1,
-    population (middleState x z) 1, population (middleState x (a,z.2)) 1,
-    population (middleState x z) 0, hit x z,
-    population (middleState x (a,z.2)) 0, hit x (a,z.2)⟩
-def Numbers.inRange (c : Numbers) : Prop :=
-  0 < c.owners ∧ 2 ≤ c.owners+c.near ∧ c.owners+c.near ≤ 6 ∧ c.lowL+c.lowR ≤ 5 ∧
-  0 < c.midL ∧ 0 < c.midR ∧ c.midL+c.lowL ≤ 7 ∧ c.midR+c.lowR ≤ 7 ∧
-  0 < c.endL ∧ 0 < c.endR
-def earlierRule (q : ℕ) (g : Numbers → ℕ × Bool) : EndRule q true where
-  label x z a := if a.1 ≠ z.1.1 ∧ (amounts x z a).inRange then
-    some (g (amounts x z a)).1 else none
-  swap x z a := (g (amounts x z a)).2
-  fits x z a := by
-    intro h
-    change a.1 ≠ z.1.1
-    intro e
-    exact h (by simp [e])
-theorem earlierInvariant (q : ℕ) (g : Numbers → ℕ × Bool) : (earlierRule q g).Invariant := by
-  intro e x y hx z a
-  have E : (a,(move e z).2) = move e (a,z.2) := rfl
-  have F : (move e z).1 = z.1 := rfl
-  have H : amounts y (move e z) a = amounts x z a := by
-    simp only [amounts,E,middle_eq e hx,hit_eq e hx,Live.population_eq e hx]
-  simp only [earlierRule,F,H,and_self]
+proof_archive 1371 "lVPJittAEL37K+ooMUKMDcnAEF8CNhMwISjHwQxtuWw1tLrtVsvbOYTkGgg5Tg6BJN+RP9GXpLqtpTUzZDmp69Wr7VWpMLpMTakRXpf5AnUB+ww1DgDUXlrzGqp3n8mUyHRrCLWf+UbSGjlfdh6UnkGexPc0xhJXwHJVSlNAcCDwrWEGIZhyCdswhOBkMUTpQYygGbIdFiG9ms6vx5S5uv+xUZtSMMOVhANcRtCzhxGRwMcC6mwp8Fz2AKeQOH/wByw6xaMw/KdMVD3jxr7/Rm7TtiE1Ut3/dBrVU8ZcJkyuSaC0G92q8EarzVmCS3gBaVzvr/rwHUZQffzWQhdp7JZpPY8w4j2vPXbJF+6TOPyZxdv0btGW2JpJHWc957iZi7vq8MTPd9XL526ly2cPxI1NXQmOOikFjbw93wxdwNrbe/X+k0Xh1xd4qZSwYkwo3EZsge4b25sWbIHCbgPogsbA6fLiITXzFU7x0L6oftAco6OFrd4mQ+l2WKgcbQMPiCHFoygQpJK2VrFnm67UU/wRsVa8ASxrcXQVuDRaQebeaeaq9/r0SOjeeGCpgQyCxREKnm/gFufhgDpWGvNGwldyxzRn0vyHjoEv/xbWYdxlafqtG6EpjpC5UQjM6OeEic3AoiBXZCD9D3TOMIbarO/b5tEr0cRMbUwXMCQ+zfyAdEOkRs2jRycVx9CT2VPVCaOkOMJtTYkm0fknvMMtxWeHiP689j3jO4y7H7bB54NeKk+gaBrdREwu7woUq/ngNw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Average the terminal labels on disjoint
@@ -647,51 +215,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-abbrev LastRoll (q : ℕ) := Fin q → Stop
-def turnAt (x : State (Fin q)) (p : LastRoll q × LastRoll q) : LastRoll q × LastRoll q :=
-  (fun i => if x i = 0 then p.1 i else p.2 i,
-   fun i => if x i = 0 then p.2 i else p.1 i)
-theorem twice (x : State (Fin q)) (p : LastRoll q × LastRoll q) :
-    turnAt x (turnAt x p) = p := by
-  apply Prod.ext <;> funext i <;> by_cases e : x i = 0 <;> simp [turnAt,e]
-def turn (x : State (Fin q)) : LastRoll q × LastRoll q ≃ LastRoll q × LastRoll q :=
-  ⟨turnAt x,turnAt x,twice x,twice x⟩
-theorem separate (x : State (Fin q)) (f g : LastRoll q → ℚ)
-    (hf : ∀ a b, (∀ i, x i = 0 → a i = b i) → f a = f b)
-    (hg : ∀ a b, (∀ i, x i ≠ 0 → a i = b i) → g a = g b) :
-    umean (LastRoll q) (fun h => f h * g h) =
-      umean (LastRoll q) f * umean (LastRoll q) g := by
-  let F (z : LastRoll q × LastRoll q) := f z.1 * g z.1
-  have E := umean_equiv (turn x) F
-  refine Eq.trans ?_ (E.symm.trans ?_)
-  · unfold F
-    rw [umean_prod]
-    simp only [umean_const]
-  · refine Eq.trans ?_ (umean_prod_mul f g)
-    refine umean_congr fun p => ?_
-    change f (turnAt x p).1 * g (turnAt x p).1 = f p.1 * g p.2
-    exact congrArg₂ (· * ·) (hf _ _ fun i e => by simp [turnAt,e])
-      (hg _ _ fun i e => by simp [turnAt,e])
-theorem portion_depends (U : ℕ) (s : Bool) (x : State (Fin q))
-    (a b : LastRoll q) (e : ∀ i, x i = 0 → a i = b i) :
-    Live.portion U s 14 x (drawLast a) = Live.portion U s 14 x (drawLast b) := by
-  unfold Live.portion
-  refine umean_congr fun r => if_congr ?_ rfl rfl
-  unfold Live.accepts
-  dsimp only [drawLast]
-  apply and_congr Iff.rfl
-  refine forall_congr' fun j => forall_congr' fun _ => or_congr ?_ Iff.rfl
-  exact exists_congr fun i => and_congr_right fun h => by rw [e i h]
-theorem hit_only {l a b c : ℕ} {u : Fin 4}
-    (h : nt 13 (nt 12 u l a) b c = 0) : l = a ∧ b = c := by
-  unfold nt at h
-  split_ifs at h <;> first | contradiction | exact ⟨Eq.symm (by assumption),Eq.symm (by assumption)⟩
-theorem leaves_match (x : State (Fin q)) (z : Seen (Fin q))
-    (i : Fin q) (h : seenNext 12 x z i = 0) :
-    z.1 = ((z.2 i).2.1.1,(z.2 i).2.2.1) := by
-  have e := hit_only (u:=x i) (l:=z.1.1.val) (b:=z.1.2.val)
-    (a:=(z.2 i).2.1.1.val) (c:=(z.2 i).2.2.1.val) h
-  exact Prod.ext (Fin.ext e.1) (Fin.ext e.2)
+proof_archive 2320 "nVVPq9tGEL/7U8ytq2BE7Obk1gkp5EEhlNJHTsGIlbSStqyltXblJzsJlDSU5loohV6SW5JPkHvyTfxJOrOS1vKr30spDz/NzM7O39/M8jiuxRYec2N/qpQCtoEFHF79GcBiCReyhA0cfvsDLm2lJ6nIwDZ1+dACa1Ht0nIrgDmtIACmUeYNbeDzXyMuuOUMXU0AWNaUIGF5H2QGLVFwF2whStDhDFmhjEByDnKK2nCL9vyojReDCYqrWqzBXslE/K/QyeGQegvMUzpAv5pKFe9Qh2utdvBjXaWhaC18+819CpNI6Zh4FyXcCAMC3Q1B04GRaw1PO7NTsfKVPhvsLYU8vP71C1U+vHk/RD89Eq4w/nt488HXzAjNa+f+XNkyyE/DIawcXv0duIKxIiMw/f4LcIinwIiSU5846XJHx9glx2YoWOL/eDCQ32Tg8PrteRO5M5Gjib5tzVpwLOS4nw5qBYEnw88d1C6wkU77rH6GOmfEuW+8EhYugO1vRxFltkdIkkP84r2CbwU8ohNnPhKbRm47fEEbwAWq1CKTJSptQlvz0sCDCNij0OzWay+gYn36CE2ZVSp1l/DaFTztbGqE48rJHMqqEiHaHyVVaeyqu33Oz9FAtG4URp93fel1vZG8duOoqaIPIqeSFLzMBV4ZD0uf+zURlUX3Rzi87rpoeWLBmX5Y54eXL4FhjHcw0MDBKsK/bgMIchrvro9Q0HeTIPQflAe466q2siqjVGhRpgbYk2EdMoPUd1WlgnOj0MEVUXqCAFQVPYBvxn2H0sdyK8LeOzwBA7N7tGnSml+RPeC0ab6kFAcekT0YxjcmNzau7vZoL8HO15mi3zU7PEmEtgal6QhKg/eVX4C8THtT32dZ2NnpPWdVzZXqTr9yvn92Y/gvcUTiqj6GdDTVYUO00lgzSsI9Bt51VMu8sOAHHZtOIyFQrVj5dhfSRi6LZ4pWDCRdt1/AswYp6u29F/0mQr60MPsaGH3m0ICiptAdbCptZYUEx2a/Q+GSTJ22Aq9xCwUKjFboV2bGCbpnQtbYv+eEeBy/VCauxc/7XHFp41zSzAPDRLgxzVqTRjC9QT5e4UrgljHRmtukOL/GaW9dCnw7T+Es+xoQjil/gyo/0GuG6bew7+A8AHjvJpmxPT2/QTgPZ+FseuSQP4LTrT1BrG8AaxbLlsaBqcVyT5fDLadZizt27th+zBbLEze9ZjIWzwdx4RHj32XK0hGCghpx82DyDw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Terminal labels disappear in both the
@@ -704,57 +228,10 @@ set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired (terminal)
-def reduced (x : State (Fin q)) (z : Seen (Fin q)) :=
-  chance middle 12 x z * terminal 1 (seenNext 12 x z)
-theorem terminal_mean (U : ℕ) (s : Bool) (x : State (Fin q)) (z : Seen (Fin q)) :
-    umean (LastRoll q) (endMass U s x z) = reduced x z := by
-  have E := terminal_eq (k:=1) U s (seenNext 12 x z) (.inl rfl)
-  simp only [pow_one] at E
-  unfold reduced endMass
-  rw [umean_mul_left,E]
-theorem reduced_pair (U : ℕ) (s : Bool) (x : State (Fin q)) (z : Seen (Fin q))
-    (a : Leaves) (ha : a ≠ z.1) (k : ℕ) (b : Bool) :
-    umean (LastRoll q) (fun h => combine k b (endMass U s x z h)
-      (endMass U s x (a,z.2) h)) = combine k b (reduced x z) (reduced x (a,z.2)) := by
-  by_cases hk : k = 1
-  · cases b <;> simp only [combine,if_pos hk,orient,if_true,Bool.false_eq_true,if_false,terminal_mean]
-  simp only [combine,if_neg hk]
-  rw [← terminal_mean U s x z,← terminal_mean U s x (a,z.2)]
-  apply separate (seenNext 12 x z)
-  · intro l r e
-    unfold endMass
-    rw [portion_depends U s _ _ _ e]
-  · intro l r e
-    unfold endMass
-    apply congrArg (fun r : ℚ => chance middle 12 x (a,z.2) * r)
-    apply portion_depends
-    intro i hi
-    apply e i
-    intro he
-    exact ha ((leaves_match x (a,z.2) i hi).trans (leaves_match x z i he).symm)
+proof_archive 1265 "pVQ9b9swEN39K94oBoIBZ3TrAC3gTmmHFpkCQ6Clk0WYIhWSamzPRYFuXbp06r/o3p/iX9LTRxXZRoAAhRfzHu/du3tHZZTDUVanlCHaYY5PQQZC9E4ZPAiB6NDEiMxTaL6YAGkhTUooVZZpwuwaOxxwhUCuVEZqzBB5zvpAu9CjYhIKso7K4VJSkmTeO65w/PKDa3n+99ZaLV4shZUAdcdzK334aLVmBBGZ7L30HnfwbXEshjYbpfMF1ntOLuRnwrI5DqLoAdF2vpiJNveiC0RTZTRcrgXne1VWsEbvcV/Zx8QaWkEGLBmqTW51NlTtBTHgHnHfSk7KWiea8hAvV8Nw+vtJJZX7n9m0k4kkh2+Jm/R8p2hOEsdvv3CYcn/RdmBfD+zPjzSvDQosbpDacq0MYYv1xaBRdJVxjkQyPkyvBeONFycUI2PE+NSniMGt9T5JpSePolG+ZZ4ZR//8Rhdd4/Wrm7ElfZVY5Ullm6zYOkUmNIHgaoqblqe51J7Y9i7EUBuIT7Z0der1iNjQholXva/Hr9/P1rufS/wc0jfZEMiqYnJPlXStuRcPqO1VmeAseANBnVXdnj3tV6eksi4oa5KMKoY6F5L2R6sXE3WKUms27o3bdCvg2qX52S7C5Ufgn81XcGJEcaamRbr6CoUaXSSoEVh0ymgn08BvFVGk22VOShnSYlSuYRHT4KThJ3t259CgJKZ+X5Zi8hc="
 namespace EndRule
 variable {earlier : Bool}
-def reducedCost (r : EndRule q earlier) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (z : Seen (Fin q)) :=
-  ∑ a : Leaves, if addTag i (r.label x z a) = some j then
-    combine k (r.swap x z a) (reduced x z) (reduced x (a,z.2)) else 0
-theorem reduced_eq (r : EndRule q earlier) (U k : ℕ) (s : Bool) (j : Fin 79)
-    (i : ℕ) (x : State (Fin q)) (z : Seen (Fin q)) :
-    umean (LastRoll q) (r.endCost U k s j i x z) = r.reducedCost k j i x z := by
-  unfold endCost reducedCost
-  rw [umean_sum]
-  refine sum_congr rfl fun a _ => ?_
-  by_cases h : addTag i (r.label x z a) = some j
-  · have H := r.fits x z a (by intro e; rw [e] at h; contradiction)
-    have ne : a ≠ z.1 := by
-      intro e
-      rw [e] at H
-      split at H
-      · exact H rfl
-      · exact H.2 rfl
-    simp only [if_pos h]
-    exact reduced_pair U s x z a ne k _
-  · simp only [if_neg h,umean_const]
+proof_archive 891 "jVI9b9swEN39K94oA4aQZAmawCnQoEGGTGk6BYZASSeLMUXKJJXYnju0Y4fu/Rfd+1P8S3LUhz9QBCkn3rvHu3vvmFMBS3mTUX5tnEdkcYHPOr9vFGEJElZJsmNEC8a3337x7YlvN1Lj/AMHsodH4BOtOPrihSdEgbEcM2MTMCK9hy6mzN5+/wnBqTsSz+QmkAVEnj+IOSQPESuRksIKG4gxpnCmIjzBl6TbTpmpUqkJi8B1L6IeqFEvJsRHUSQmm/iMu5NyhJMRlzKWqkF8Qsu3tX/FXr3j2ydj1LERnXy5Y/2nEe2zpiLB4J1w/t4oxZkginS3kNDbsXTZKZrCxof7WgwpdhXpmgs2ujAqx/D+gMxJ+4LHtl/immoWACqCjxwlmdFzC1soFI3m3SSYXuFjwqR0nWTCkUPJEt7dEj/4+wclrxW3YSobF9K7joUoXUNqbw3osp2GZhAe5SWvlGGRy8xLoztD2xo8HTfF9sdvbOLTncxw+kJ9tK922yOuVtIfAjwXrUTGQND5Dxif7WAnqxpGqzUeZZHUhrXP2kRHHX5NLaTlFQ3q2h+ZdAYcV9A0RznprGelzs9Grw=="
 end EndRule
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -769,41 +246,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired
 open Live.High.Cache.Paired.Face (level level_le bounds opened bucket markAt)
-theorem shown_level {o : Fin q → Fin 2} {x : State (Fin q)} {v : Fin q → Atom}
-    {a b d : ℕ} {u : Trial false a b d} (h : Labels o x v u)
-    (j : ℕ) (hj : j < 3) :
-    ((range (cap3 j)).filter (fun w => shownAt o false x v 0 j w)).card = level u j := by
-  refine Eq.trans ?_ (card_range (level u j))
-  apply congrArg Finset.card
-  ext w
-  rw [mem_filter,mem_range,mem_range]
-  by_cases hw : w < cap3 j
-  · rw [and_iff_right hw,shown_iff h hw,← not_le (a:=level u j),level_le]
-    have E : (∀ y ∈ sib j, seen (fun i => (u.2.2 i).1.val) y) = Face.opened u j := rfl
-    rw [E]
-    by_cases H : Face.opened u j <;> simp [H,hw.not_ge]
-    rw [imp_iff_not_or]
-    simp
-  · have E := not_lt.mpr ((bounds u j hj).trans (not_lt.mp hw))
-    simp [E,hw]
-theorem front_digit (o : Fin q → Fin 2) (x : State (Fin q)) (l : Fin 8)
-    (v : Fin q → Atom) (j : ℕ) (hj : j < 3) :
-    ((range (cap3 j)).filter (fun w => shownAt o false x v l j w)).card =
-    level (collect x (fun _ => 0) false ((frontEquiv q).symm (o,rename l _ v))) j := by
-  let t := (frontEquiv q).symm (o,rename l _ v)
-  have hc : (fun i => chooseOrder false 0 (t i)) = o :=
-    funext fun i => Fin.ext (Nat.mod_eq_of_lt (o i).isLt)
-  have h := collected x (fun _ => 0) false t
-  rw [hc] at h
-  refine Eq.trans ?_ (shown_level h j hj)
-  apply congrArg Finset.card
-  exact filter_congr fun w _ => move_shown o false x v l j w
-theorem front_marked (x : State (Fin q)) (z : Seen (Fin q)) :
-    frontMark x z = labelAt x (fun i => (z.2 i).1) false z.1.1 (fun i => (z.2 i).2.1) := by
-  unfold frontMark atDigit
-  rw [front_digit _ _ _ _ 0 (by decide),front_digit _ _ _ _ 1 (by decide),
-    front_digit _ _ _ _ 2 (by decide)]
-  rfl
+proof_archive 1703 "tVS9btswEN7zFDeSgCEkzlK4cQsDTZAhbYd2CwyCliiLriTaFCXFDgJ0KIKMQYE+S/c+ip+kd6T8k8RFu9ReqON33/19R5cpY1UBVWbaUuSqUTncGhjAhS5hAev77/7Uv4PbG7R+ctIpYP6So615ghw5U9wdAf5uJUwgwcv1tx8Iq/H02WqZQyrzSoG/vQOWof1KTlRegYEbaKDm3p3NgitHCB1ncAanHAbhkllZTjGLWM5PYcZ5lOrcKQssrUtoYfgmVDNySBriEfUxsrQIjqVNYAih1BqNgyFMlshsVapLBeeLyGGACt4KCmET0YXbenBKUs7n+RJiU07tyE6pCZVynhwv1Y2DlihbuC5UIUKCPTp6st1pjKjJUsSyUhVkLdbaYq2hMrz69dNzyDIROk2F1dPMIawXxoUmyOhzff8IpXE4P2ByMNxl2vNHtI996zLZYIEYhK0fvsIS1g8PUOkJzHpQKVWGDmrqIKujftQHzaOTqJE5hyXHpl3IWEVmrkqVbFpn09xTU5rnIcq2nktSxzOXs9c4Hl3M4fqyl7URZT3tsiMKvPGVkt3YYCd46MUm/2Go1kXFHMfOJqYuk8rTZzPejY9tIdghzrdMmCYGHh+5TvmpNaUTiZ5qB+yA8lGDL5SPtrxDvuoU+3IT+H+Rcf5Exp4pjJvFJs9V7BDlGQQxHPPOlTFf5/mi1g0WEFXLosBye1aVslDIKqDhWNduHXLlwNHXv3geddrKYhLXVkVxZkylPtoEywp5HANzqCoSE/Y65I9wWpitF7YxIgP7IHF8JhFqIUyKs6T5oCJ1deV2ESnFrnSU2MHiXbeKWTwGifvzh2XffwOzoKW/L7rEjofBCY+BMD2fQGEaJTzryxE+018h7RdM/6DUVmTz67kxBQV5z/foiKwretLoJR1tBRD2eNVt8aYXK1zokwOAPkE2s6/L1OTJXgDp3tGCdH3cXxnR/XGwkyUkKtaJ4r1DiJMniF0Fz2D9fRg9APTC/AY="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. The same reduced visitor trial suffices
@@ -818,42 +261,7 @@ variable {q k : ℕ}
 open Live (population)
 open Live.High.Cache.Paired
 variable {a b d : ℕ}
-def shiftOne (l : Fin 8) (v : Owner true) : Owner true :=
-  atomEquiv.symm (ShrincsGolfCandidate.CodeW.Paired.move l (atomEquiv v))
-def shiftTrial (l : Fin 8) (x : Trial true a b d) : Trial true a b d :=
-  (fun i => shiftOne l (x.1 i),fun i => shiftOne l (x.2.1 i),
-   fun i => (shiftOne l ((x.2.2 i),0)).1)
-theorem shift_collect (l : Fin 8) (y : State (Fin q)) (o : Fin q → Fin 2)
-    (v : Fin q → Owner true) :
-    collect y o true (fun i => shiftOne l (v i)) = shiftTrial l (collect y o true v) := rfl
-theorem marked_at (l : Fin 8) (y : State (Fin q)) (o : Fin q → Fin 2)
-    (v : Fin q → Owner true) :
-    Labels o y (rename l _ (fun i => ownerData (v i))) (shiftTrial l (collect y o true v)) := by
-  rw [← shift_collect]
-  exact collected y o true (fun i => shiftOne l (v i))
-def eventAt (e : ℕ) (r : Fin 256) (l : Fin 8) (x : Trial true a b d) :=
-  Live.High.Cache.Paired.keep e (singleRank r,shiftTrial l x)
-theorem ordered_event (l : Fin 8) (y : State (Fin q)) (o : Fin q → Fin 2)
-    (v : Fin q → Owner true) (b : Fin 2) (r : Fin 256) :
-    middle true (b,o) y ((l,r),fun i => ownerData (v i)) ↔
-      eventAt (energy b true) r l (collect y o true v) :=
-  one_event (x:=((l,r),fun i => ownerData (v i))) (o:=(b,o)) (marked_at l y o v)
-def hitsAt (l : Fin 8) (v : Trial true a b d) :=
-  totalHits (fun w : Guest true => if w.1 = l then 1 else 0) v
-theorem single_hit {y : Fin 4} {u z : ℕ} : nt 13 y u z = 0 ↔ y ≤ 1 ∧ z = u := by
-  by_cases h : z = u
-  · rw [nt,if_pos h,and_iff_left h]
-    revert y
-    decide
-  · rw [nt,if_neg h]
-    split <;> simp [h]
-theorem exact_hits (l : Fin 8) (y : State (Fin q)) (o : Fin q → Fin 2)
-    (v : Fin q → Owner true) (r : Fin 256) :
-    population (advance 13 y ((l,r),fun i => ownerData (v i))) 0 =
-      hitsAt l (collect y o true v) := by
-  rw [hitsAt,collected_hits,population,card_filter,Live.group,sum_filter]
-  refine sum_congr rfl fun i _ => ?_
-  simp only [advance,ownerData,single_hit,Fin.val_inj,← ite_and]
+proof_archive 1997 "tVXNbtNAEL7nKeZoS5aVhB+hgkFVgfZQCUSROFSVtbHH8dL1brpeOzFVb6iCG0LwBkg8AnceJU/C7Nr5axvaS09Zz8/O9818O0kxgzLnmXkjETwBO/CaS3jig1fT+c1UogajK/Q3vmAn6gEwo4pXZxWvw7IpCvCOcs1lUu4rke0xmfKUGQz3VIofwreMa0zDQtUIArxlJtS+30sXGN5rzsQmihmdW7Ory2AEqX+DrUXkZZUEDtHzFSe6bxYOgPvBFt+w9VI2LCO89RAXM7Qxfd8PB37P5Kg0Fu09caKEwMRswm7ofGSIP3jWdOaTTXX+M5hffnenoW+rtq1eeTaa7gIWJRpQLeWbedaE0YdovZdkvZZc07UR6EwsiRRMn2Ias3slcchGKEoC0YCnUbLCYo7XqCib8pIZ1jHxuzH8j4mjMmqogJ7C8fzy2+ZQTsiBM0Y5nQHTOzXRSRJrlGaXekJyh/nnn4RHdxyHjx77d9KpFeUhrzE84OM83GNJjou3cIo4AUJRcjkW+I7JU9DBBuHZSmpKp0hJscN0P1PyRgtyV4m28yt4mgrsWjcKlG8H6YlAr72sqyOkIj9cMqx1k0LGDfWnLau3a5QylcQF59lOdFs5y5yiLDg6rlQt3MV1O9acm3LXXN91W6ZnlGHigHJavUwpcr/C0rSRBIJnMKUVElEVmpaEAZDMEfo+1KtN4WYcU2k4b7q6Dy/gvIJPrbYu6IdIDh4QUmuMoG97R1/zr7/oyvmX385aLfU+auKElVhCTqnORca/f9w7kCbgWTxR5AxoEcc8y2KBmYH8xE1DU0s1ddt9pJjwFK8mSxwvosuJINzPntI74cUEjsm84OXelqVV3pMmb9DhRE0qwQxXkv5H0prJBNu+3a6OPkSdGjsRbF+Py53SRgbL/eHYBisQQcJ0GmdcGNSBe+pjrapJUFZFZ7Vd1Jhx2i/WmCg51nb9dn83scX6IqYg114lRQPHHbFgySFYSSighoQ1EzGXHwO78rjBmMZ80vsH"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Expand both endpoint prices in the target
@@ -867,41 +275,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired (terminal)
 open EndRule
-def drawPrice (x : State (Fin q)) (z : Seen (Fin q)) (a : Target) : ℚ :=
-  if paired middle 12 x (joinRank z a) then terminal 1 (seenNext 12 x z) else 0
-theorem reduced_draw (x : State (Fin q)) (z : Seen (Fin q)) :
-    umean Target (drawPrice x z) = reduced x z := by
-  rw [reduced,chance,← umean_mul_right]
-  refine umean_congr fun t => ?_
-  unfold drawPrice
-  split_ifs <;> simp
-def act (k : ℕ) (b : Bool) (x : State (Fin q)) (z : Seen (Fin q))
-    (l : Leaves) (t : Target × Target) :=
-  combine k b (drawPrice x z t.1) (drawPrice x (l,z.2) (if k = 1 then t.1 else t.2))
-theorem act_mean (k : ℕ) (b : Bool) (x : State (Fin q)) (z : Seen (Fin q)) (l : Leaves) :
-    umean (Target × Target) (act k b x z l) =
-    combine k b (reduced x z) (reduced x (l,z.2)) := by
-  by_cases hk : k = 1
-  · rw [umean_prod]
-    cases b <;> simp only [act,combine,if_pos hk,orient,if_true,Bool.false_eq_true,if_false,
-      umean_const,reduced_draw]
-  · unfold act
-    simp only [combine,if_neg hk]
-    rw [umean_prod_mul (drawPrice x z) (drawPrice x (l,z.2)),reduced_draw,reduced_draw]
-def earned {e : Bool} (r : EndRule q e) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (z : Seen (Fin q)) (l : Leaves) (t : Target × Target) :=
-  if addTag i (r.label x z l) = some j then act k (r.swap x z l) x z l t else 0
-theorem draw_mean {e : Bool} (r : EndRule q e) (U k : ℕ) (s : Bool)
-    (j : Fin 79) (i : ℕ) (x : State (Fin q)) (z : Seen (Fin q)) :
-    umean (LastRoll q) (r.endCost U k s j i x z) =
-    umean (Target × Target) fun t => ∑ l : Leaves, earned r k j i x z l t := by
-  rw [r.reduced_eq,umean_sum,reducedCost]
-  refine sum_congr rfl fun l _ => ?_
-  unfold earned
-  by_cases h : addTag i (r.label x z l) = some j
-  · simp only [if_pos h]
-    exact (act_mean k _ x z l).symm
-  · simp only [if_neg h,umean_const]
+proof_archive 1833 "pVTBjtMwEL33K+aYSFFF94JY6CKB4LRCaFlOqIqcZNJ669it7bBtETeEOMIBIfEj3OFP9ksY20madFfLajnVHU9m3pv3PAWWUGh2+VrzHCHawDG8sczS8SWXsI5jiHYuhih7IUahc6bnaGM6XX36CcfTEQAvYcW4xgIqXhQCYXIEG4guFJdnTC5hBywGu6BSFnXFJRMwgchQ7Ve4sSF7FwMKg/BgRIlKYwVUr86xSB3MuyI8JjQAdYVMNkAh2tP0XaZtYfeX8EO2pY/0Jbxr4km+YDLH5Orz11AprWqRaj5f2JnLxJJLbG5yJecaypqYwfQEnqaUUMtSiWI/XQqZleA25aWBJ49PwPBqNSpIAJYTvKWf5Heik9HpmVIiviNbzzUSFD5F9h4N5dhOIPjzYy+VEylXVeaALyE7mAnY8SQexiKR7MZHFCRplzSySSPfeBJUsnQZd0oRj9SP/D/IDIn0dYyuE4rc5BwRh55aTH36gGFP5Lj/r2EWd8pn2zRnBg0sHHhPlqK/f3lLBJVXWhWz0MJnZp2MoKTYwjuCkzTdE16mK+WqJUpzlNYFrK4xcdMYl4zGl+I6hOjKBxJfHPamMjbp238WEDXOom4+vweg11zinJoHuEMKzsfXnsNNsseD5gdInHGRaUnT/ICNyB9pwnR8IYuzmp7/GjDue+GCTk7mh4+co5pwcO89vHGbycmurCjO2Rw4QRoLlqHoTAJGVQgXwcrBQZRjLtmqTfE/9JQPNpEjHgx+O+O3sOdsWv8HnjeO4D5bLTplxp4pIejGwUdZPFfGguttiBxvttztD6jbWFdfvsF+uEmrrKZqTS0/kMGaHLeGwHUS3GXqqnWJA9Nbk3TTLEldCt9WQHq4KkPTwVskSP8UMjyK3iton14wP278fu2W05Iahwpjs62qm772byfpvcLZ6C8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Only the rear leaf varies for a final-only
@@ -914,36 +288,7 @@ set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open EndRule
-theorem same_fore (r : EndRule q false) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (z : Seen (Fin q)) (t : Target × Target) :
-    (∑ l : Leaves, earned r k j i x z l t) =
-    ∑ b : Fin 8, earned r k j i x z (z.1.1,b) t := by
-  rw [Fintype.sum_prod_type,Finset.sum_eq_single z.1.1]
-  · intro l _ hl
-    apply Finset.sum_eq_zero
-    intro b _
-    unfold earned
-    apply if_neg
-    intro h
-    have H := r.fits x z (l,b) (by intro e; rw [e] at h; contradiction)
-    exact hl H.1
-  · simp
-abbrev Phase (q : ℕ) := Orders₂ (Fin q) × Data₂ (Fin q) × Data₂ (Fin q)
-def invoice (r : EndRule q false) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (p : Phase q) :=
-  let v := (expose₂ (Fin q)).symm p
-  ∑ b : Fin 8, earned r k j i x v.1 (v.1.1.1,b) v.2
-theorem invoices (r : EndRule q false) (U k : ℕ) (s : Bool)
-    (j : Fin 79) (i : ℕ) (x : State (Fin q)) :
-    r.average U k s j i x = umean (Phase q) (invoice r k j i x) := by
-  rw [EndRule.average]
-  conv_rhs => rw [← umean_equiv (expose₂ (Fin q)),umean_prod]
-  apply umean_congr
-  intro z
-  rw [draw_mean]
-  refine umean_congr fun t => ?_
-  simp only [invoice,Equiv.symm_apply_apply]
-  exact same_fore r k j i x z t
+proof_archive 1216 "rVRNb9QwEL3nV8wxkVaRlgvQakFCFPWABOLjVFWRs5ls3CZ2Yjvpbo4VQhzhUPFTuNN/sr+k44+0qbTAhT2s7PGb8XueNzEVSoUNaNZgVtISYgVHcCKKD32N0EHJao0JxJcU3X+5odUFrd5wAU+f04aHcAT0i7e0+2iYoSoW0SWEGG0MUcxChkKfmNqggdufYZXAka+x//YDagK8RTagXgAyJbAABZdwARy2MNIxwVcObtF5IPTsIDge02W6XOQJ0LUryHeUp67gjDLMrsVU903WKllkdregqEbjgthlmosNvYKrcE55v38BZSlJDDKoaseAtW29g8d5IyrpDj06h8ztelHKuggkZ8m8zARuZgmVW1f0AHBqSau05EZ7ObWVEue7AMVjpwbPgRmojmEtKcwKvjZcCt8W3LI1ndVwmi69CM2bNmJ5rnCA9xXT1K9u6i9d904VqPT++nrqmW3Ta2bY30NRgSWxGiRf/38btRTzVDvLkYA12WewdGPctlLjjEmS6l3TQBv92yBDuoR4sA32JhnSJ5EJQxG06D+J+QwPcjStXklZBwkH1R1U5m2vUmq2YhsEW1QHcivoG2Q0OvfK4+l97xUkj1wdSE7VrGnJEUOmKg2rFw6y//rdlyWn9nw49HwLf27HwlbwLvUxqrZR0WTUMVxbKHaV2XMLV1hygXM8lL2g8SMCL+0kWPuBFFTzLMhZnFgqrmuZu83/22revQ/fp/lsm+gO"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Both arms share the first rank constraint
@@ -958,63 +303,7 @@ variable {q k : ℕ}
 open Live (population)
 open Live.High.Cache.Paired (terminal)
 open Live.High.Cache.Paired.Face (active)
-abbrev Group (q : ℕ) := Orders₂ (Fin q)
-abbrev Roll (q : ℕ) := Data₂ (Fin q)
-def testSide (x : State (Fin q)) (o : Group q) (u : Roll q) (k : ℕ) :=
-  if k = 1 then middle false o.1 x u.1 else joint middle false o x u
-def rearState (y : State (Fin q)) (v : Roll q) (l : Fin 8) :=
-  advance 13 y ((l,v.2),v.1.2)
-def finalHit (y : State (Fin q)) (v : Roll q) (l : Fin 8) :=
-  population (rearState y v l) 0
-def rearGate (y : State (Fin q)) (o : Group q) (v : Roll q) (l : Fin 8) (k : ℕ) :=
-  if k = 1 then middle true o.1 y ((l,v.1.1.2),v.1.2)
-  else middle true (o.2,o.1.2) y ((l,v.2),v.1.2)
-def rearPrice (k : ℕ) (b : Bool) (y : State (Fin q)) (o : Group q)
-    (v : Roll q) (l : Fin 8) :=
-  combine k b (if middle true o.1 y v.1 then terminal 1 (advance₂ 13 y v) else 0)
-    (if rearGate y o v l k then terminal 1 (rearState y v l) else 0)
-theorem select_both {P Q X Y : Prop} [Decidable P] [Decidable Q] [Decidable X]
-    [Decidable Y] [Decidable (P ∧ X)] [Decidable (Q ∧ Y)]
-    [Decidable (P ∧ Q)] (k : ℕ) (hk : k ≠ 1) (b : Bool) (x y : ℚ) :
-    combine k b (if P ∧ X then x else 0) (if Q ∧ Y then y else 0) =
-      if P ∧ Q then combine k b (if X then x else 0) (if Y then y else 0) else 0 := by
-  by_cases h : P <;> by_cases i : Q <;> simp [h,i,combine,hk]
-theorem select_one {P X Y : Prop} [Decidable P] [Decidable X]
-    [Decidable Y] [Decidable (P ∧ X)] [Decidable (P ∧ Y)]
-    (b : Bool) (x y : ℚ) :
-    combine 1 b (if P ∧ X then x else 0) (if P ∧ Y then y else 0) =
-      if P then combine 1 b (if X then x else 0) (if Y then y else 0) else 0 := by
-  by_cases h : P <;> cases b <;> simp [h,combine,orient]
-theorem price_gate (k : ℕ) (b : Bool) (x : State (Fin q))
-    (o : Group q) (u v : Roll q) (l : Fin 8) :
-    let p := (expose₂ (Fin q)).symm (o,u,v)
-    act k b x p.1 (u.1.1.1,l) p.2 =
-      if testSide x o u k then rearPrice k b (advance₂ 12 x u) o v l else 0 := by
-  let y := advance₂ 12 x u
-  let p := (expose₂ (Fin q)).symm (o,u,v)
-  have f : paired middle 12 x (joinRank p.1 p.2.1) ↔
-      middle false o.1 x u.1 ∧ middle true o.1 y v.1 := Iff.rfl
-  have H : seenNext 12 x p.1 = advance₂ 13 y v := rfl
-  have T : seenNext 12 x ((u.1.1.1,l),p.1.2) = rearState y v l := rfl
-  change act k b x p.1 (u.1.1.1,l) p.2 = _
-  unfold act drawPrice
-  rw [H,T,if_congr f rfl rfl]
-  by_cases hk : k = 1
-  · subst k
-    have j : paired middle 12 x (joinRank ((u.1.1.1,l),p.1.2) p.2.1) ↔
-      middle false o.1 x u.1 ∧ middle true o.1 y ((l,v.1.1.2),v.1.2) := Iff.rfl
-    simp only [if_true,testSide,rearPrice,rearGate]
-    rw [if_congr j rfl rfl]
-    exact select_one _ _ _
-  · have j : paired middle 12 x (joinRank ((u.1.1.1,l),p.1.2) p.2.2) ↔
-      middle false (o.2,o.1.2) x ((u.1.1.1,u.2),u.1.2) ∧
-        middle true (o.2,o.1.2) y ((l,v.2),v.1.2) := Iff.rfl
-    simp only [if_neg hk,testSide,rearPrice,rearGate]
-    rw [if_congr j rfl rfl]
-    have c : joint middle false o x u ↔ middle false o.1 x u.1 ∧
-        middle false (o.2,o.1.2) x ((u.1.1.1,u.2),u.1.2) := Iff.rfl
-    rw [if_congr c rfl rfl]
-    exact select_both _ hk _ _ _
+proof_archive 3121 "rVbNbtNAEL73KeZoS1ZUhwsqlAOqaLlA0vbQKoqitb1OtnG87nqd2kJcKoTgDhdO3HgE7jxKnoTZXTuxnaQJLYrys7uzM9/3zWTGxPMEncOp4FkC1i0cweLTdxuOjuG9CKhIF/f3YL1hMdzaB8TYnvMoapqeEEnqhgENQdJUXrCAgpWj5YUkklbnNlgc90zMW1xluNJe1WK6cnwAwEKYwjG4ICc0hhkLgohCSKKUAu+4kEOGn1QtbziLZctCnWs0ghJRYig2wJnXAUS4UCfPSwgkmJPYp+A+gwIsK3Lmna6NHy5+aechi0l0xuQjfCc8ySIiGY/BWmEsYA6RDYdL6KdbkTeF3BZrH1GlyIymFUlXM6yIglG5bmzxTtfh+niLMgp7TzAUb4XA8vDXa86R4E5GGBV2KOjzmcdiioQ8sJDYOhvEY4hKKmYqVUjcKpOqqlbndW4bfodlTFYTvsBCwoRgiDU3azmrnKAlF3QGKY2oL0celxP40IM+XME1MugJnnyEwQn1WUA8xNsb1lf9xupqqDHVdq4b51YPFl9+wZXd3O3r3Wt77XZp30f7Wlom6ucUFl9/gtvMUg6FtvqBkmtfbc3L+EaevNJAH5UgzFGxPDrWfnQllmCMRdvzRp9r3sy36kRegY69YuSTlKYwUUrDyxevVlsMt/p6K2WzBAYThzllUGcyHbbzxhELpm2vpD0yTb1GmvbS3d2te28P3RuKu/9ZcbP2GlJXQnPBaCxXYieqRYzGug9s7BPrI8SI1R4jWzuFNo+ohERhtmie8JTWRpbdSYvZDB06mTM3zokvdRnmkGADsTLdD10H4SSdbl3I5aTLsU9kVZdYtT5dy/V+01VjyS6bSktJhbFQq7ULB/9GYELmOAZRgoQwQYOqL2pflpqV5ySeampIp4P/+MXnbyWnLVNWFdTm7oqI3oZhR4RRFfgMA6eUxu9oLk1MFanJSrdddbd273LtnlVT3knMsDmGVt9defEnJB7TXcmDEZpmccijQJsGgtzpZOG2uIPBmXPpsHDk83gsUER0rd7DRqWbdolTFHf//IY081KMqSXUVG52ab+J2dNysWFuN3MD5q/I46iAARJUd52qfp1lyTrV6DM9SSmyVOOmrgY+FORKv1q3HKmXkeRpMnS3ylB/7qgXSKZoZ2YfBSqvwv7PLA+LFdMxZv1pcmlJfJRk29Oq4vxA0tuc9hekRa0B0n8gp/rJZaTK3WT2Lw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. The final-leaf price is an ordinary marked
@@ -1028,54 +317,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live (population)
 open Live.High.Cache.Paired.Face (active)
-def allowed (o : Fin q → Fin 2) (y : State (Fin q)) (v : Roll q) (l : Fin 8) :=
-  l ≠ v.1.1.1 ∧ 0 < population y 0 ∧ population y 0 + population y 1 ≤ 6 ∧
-  0 < finalHit y v v.1.1.1 ∧ 0 < finalHit y v l ∧
-  accessible o y v.1.2 v.1.1.1 ∧ accessible o y v.1.2 l
-def labelEnd (o : Fin q → Fin 2) (g : ℕ → ℕ) (d : Fin 24) (y : State (Fin q)) (v : Roll q) (l : Fin 8) :=
-  if allowed o y v l then
-    some (d.val + g (max (finalHit y v v.1.1.1) (finalHit y v l))) else none
-def markFront (x : State (Fin q)) (o : Group q) (u : Roll q) :=
-  labelAt x o.1.2 false u.1.1.1 u.1.2
-theorem label_end (g : ℕ → ℕ) (x : State (Fin q)) (hx : active (population x))
-    (o : Group q) (u v : Roll q) (l : Fin 8) :
-    (finalRule q g).label x ((expose₂ (Fin q)).symm (o,u,v)).1 (u.1.1.1,l) =
-      labelEnd o.1.2 g (markFront x o u) (advance₂ 12 x u) v l := by
-  simp only [finalRule,eligible,front_marked,hx,true_and,labelEnd]
-  refine if_congr ?_ rfl rfl
-  exact and_iff_right rfl
-def paidMark (g : ℕ → ℕ) (k : ℕ) (i : ℕ) (j : Fin 79) (o : Group q)
-    (d : Fin 24) (y : State (Fin q)) (v : Roll q) (l : Fin 8) :=
-  if addTag i (labelEnd o.1.2 g d y v l) = some j then
-    rearPrice k (decide (finalHit y v l < finalHit y v v.1.1.1)) y o v l else 0
-def rearMean (g : ℕ → ℕ) (k : ℕ) (i : ℕ) (j : Fin 79) (o : Group q)
-    (d : Fin 24) (y : State (Fin q)) :=
-  umean (Roll q) fun v => ∑ l : Fin 8, paidMark g k i j o d y v l
-theorem price_end (g : ℕ → ℕ) (x : State (Fin q)) (hx : active (population x))
-    (k i : ℕ) (j : Fin 79) (o : Group q) (u v : Roll q) (l : Fin 8) :
-    let a := (expose₂ (Fin q)).symm (o,u,v)
-    earned (finalRule q g) k j i x a.1 (u.1.1.1,l) a.2 =
-      if testSide x o u k then
-        paidMark g k i j o (markFront x o u) (advance₂ 12 x u) v l else 0 := by
-  dsimp only [earned]
-  rw [label_end g x hx o u v l, price_gate k _ x o u v l,paidMark]
-  by_cases h : testSide x o u k
-  · rw [if_pos h,if_pos h]
-    rfl
-  · rw [if_neg h,if_neg h,ite_self]
-theorem price_rear (g : ℕ → ℕ) (x : State (Fin q)) (hx : active (population x))
-    (k i : ℕ) (j : Fin 79) (o : Group q) (u : Roll q) :
-    umean (Roll q) (fun v => invoice (finalRule q g) k j i x (o,u,v)) =
-      if testSide x o u k then
-        rearMean g k i j o (markFront x o u) (advance₂ 12 x u) else 0 := by
-  by_cases H : testSide x o u k
-  · rw [if_pos H,rearMean]
-    refine umean_congr fun v => sum_congr rfl fun l _ =>
-      (price_end g x hx k i j o u v l).trans (if_pos H)
-  · rw [if_neg H]
-    refine Eq.trans ?_ (umean_const (Roll q) 0)
-    refine umean_congr fun v => Finset.sum_eq_zero fun l _ =>
-      (price_end g x hx k i j o u v l).trans (if_neg H)
+proof_archive 2716 "vVVNb9NAEL33V8zRFlbURoiPihRxaMmlEmq5VZW1scfOtuvdxF9NOFYI0SNI3Dkg8RO481PyS5hdr+3ESZRCURtVcWZ3Zt+8eW8dYgRMCHWDITgKDuGES5jC4tNX89R3wZlT9DxnOYJjFl2KlRQ7U0LQL3CETXvhwuFgD0DA4u47lL0D/YHF55+wD69goiaFYDlXEuYU0OFO6MlqgFLvfsAzvZOK6hIRl0wMeU6L5Vr9lUVhs1gQYJbxkUBQeoEy+iuZGzeIvZBoEWyE4lhu5SWm6OLjNxOjb4qEdl//6b/QxttJKNtEPkZJKwCZSqhO2CuZIJpicBI2A2cTH24nLFw6GEWGIJVE01jC0uuTVMkcnNkGkLrbt6kqJgZlsQS5mq6m5U0OM1CGrIjp4oXlVH/39wi3SjGp9vqoOVxna9PZYx1kQc5Lii6pYea6hoc1cFsZrbYbKs4Kmu4UYrdn8BByx8HZRGW4uL1tDu9l8yShA7zCK+nXAVWvevKECwNTDlpNVL2bQdRkEiFQEAoWlkwGpvZBn6IU07M8HMBoTmUynkxASTGHiwadh4LHWoRepEv5uiiG3njm5WmBPpOhV598SSVSpEwkwfiBknEKr31II6H/aRFnxB9Qis+jyE95PM7Nip78hPHwlGpvGsd1FaEn3jxdWUKfv+zoomL34XoPw/csBk6LXWJDq14YVOK/as2QIkvfpTxAoEZCDHiIXdFvuSwI05ympDcYS+wbVnS9U2TykVgxzReJObAmJyokoRoc0Z30BRqivHZgMfXKiQRVE9N4bKKZ+K8e0yft7HW3+QSSDLXsd5nN7KYZSP0OWnUsdX1FaGbAOoZkJJLalCSkHLP8XOvAmJCyGrHovw0s3t+3lVAa+4ZL/q0wG0fewEV72cWUPa6QUAXPjijWY7gGH9qVGpguMZr7AcswgzER2e2H1n//MqeQ6YlMGHv1w2XlCeP9do/EuNpjH3L0MxTRZUc2WvqPr5ulN4rJ7JjBadzAZam0z7epor6t7y+Fxut/K4WODJppDe8zraFXn2unVV3gpm97hzc9Z0ViQ/pO12FBmhkc2Rac1u9WZnUfRlJuL0+ZzOi6sie7a7IYrmA4ntoMeok4DaAsb8ex7+7ETJPOMO9p6Dj1P2CqHgTcoHT3/gA="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. The terminal trial has as many variables
@@ -1091,32 +333,7 @@ open Live (population)
 open Live.High.Cache.Paired
 variable {a b d : ℕ}
 namespace Rear
-def cost (x : ℕ) := Live.High.endpoint 1 (fun _ => x)
-def spaceAt (r : Fin 8) (v : Trial true a b d) :=
-  let w := shiftTrial r v
-  ∀ j ∈ range 3, (∃ i, 0 < offered false (w.1 i) j) ∨
-    (∃ i, 0 < offered true (w.2.1 i) j) ∨
-    ∀ x ∈ sib j, seen (fun i => (w.2.2 i).1.val) x
-theorem space_ok (l : Fin 8) (y : State (Fin q)) (o : Fin q → Fin 2)
-    (v : Fin q → Owner true) :
-    accessible o y (fun i => ownerData (v i)) l ↔ spaceAt l (collect y o true v) := by
-  have P : ∀ j ∈ range 3, 0 < cap3 j := by decide
-  exact forall_congr' fun j => forall_congr' fun hj =>
-    (move_shown _ _ _ _ _ _ _).trans (shown_iff (marked_at l y o v) (P j hj))
-def tagAt (g : ℕ → ℕ) (D : Fin 24) (r l : Fin 8) (v : Trial true a b d) :=
-  if l ≠ r ∧ 0 < a+b ∧ a+b+d ≤ 6 ∧ 0 < hitsAt r v ∧ 0 < hitsAt l v ∧ spaceAt r v ∧ spaceAt l v then
-    some (D.val + g (max (hitsAt r v) (hitsAt l v))) else none
-def right (k e f : ℕ) (t u : Fin 256) (l : Fin 8) (v : Trial true a b d) :=
-  if k = 1 then eventAt e t l v else eventAt f u l v
-def pay (k e f : ℕ) (t u : Fin 256) (r l : Fin 8) (v : Trial true a b d) :=
-  combine k (decide (hitsAt l v < hitsAt r v))
-    (if eventAt e t r v then cost (hitsAt r v) else 0)
-    (if right k e f t u l v then cost (hitsAt l v) else 0)
-def line (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (r l : Fin 8)
-    (t u : Fin 256) (v : Trial true a b d) :=
-  if addTag i (tagAt g D r l v) = some j then pay k e f t u r l v else 0
-def row (v : Fin q → Owner true) (r : Fin 8) (t u : Fin 256) : Roll q :=
-  (((r,t),fun i => ownerData (v i)),u)
+proof_archive 1621 "jVRNbxMxEL3nV7wbthpFaQoFKoKEFCEOSFTQe+TsenedOOvU62ySGxIIhSuCOwck+F35JYztfLeEKlLijD0z7715diozJKZyYHNcYfX5B8dVF29VLVtvVF60ZJlOjCodzsGyaYk+ui8x542U8qqJSOQrSrWU+lqVeMbBalrfWCU0nJ1KCAyQ+poNQEuHmS9fFSpz8ZBFTTur5UcM6XsJK8pc4qIJtlp+gmqijRcwWSatTJEJXUmwWescimPIKeMPZePew6E9ne3cOe27zUO3Sg0wbKKSsoz0lKcXkjqU1Dpv1UJzzBuukMbKcaTcNyMwvcd5QesPTjjq50O3nGJmvX+L1ZdvYdXhEWt9sPNuVkobwJJK4YBIElkRMi1hsNjDZfzRnnDC11DURFOF79sxaLDEaC0TR1km8q/DOAcLKlyIWuLaD/mu2F63REwuKB6OI5WJSiVlybmgepmxQut+YsrcPoIHNPSA7oYLH480x6aW/aog0GSavQ9vOepbgYW9vsoyOivsSKZ94Ul47ASbXVOPYsij1ZzIvdHy6NEgXPAq663F7Dzm3of6YU5Umdfu60+y32r5O9AXZ4Owpt+zlPZ+4XK7VyhXUXvy6nFIr0ObGdij/36fvFMGSSozJof0vKdwhtzTnoPtivPtH0rjNF/p7V6aUgYNLN1H0mAEiWxzV5nDdKPAk0t+aMvTAozQpUvtwUHWsnTUViIiDn03wYw6UDBAmIjF/wA8eAaJGQ9UKQkHi27bZ38gOl9fHAK9j9SutV2/X/s6BgLtXVqULgJ3kc89qXo/1dPVHt89pouF1FaD4Zrx0+enHBnRHOt1ekgiTW9ETq1YvAE5erARaDf6aRiJ+Mns+NndGNvRO2Z26uE5eMGPEF7hPb0qlBQwMcZs0/HmPx+l5pQ3/gI="
 variable (y : State (Fin q)) (o : Group q) (v : Fin q → Owner true)
     (r l : Fin 8) (t u : Fin 256)
 theorem final_hits : finalHit y (row v r t u) l = hitsAt l (collect y o.1.2 true v) :=
@@ -1166,36 +383,7 @@ open Live (population Pop)
 open Live.High.Cache.Paired (front_cards)
 open Live.High.Cache.Paired.Face (active keep_eq sumAt)
 variable {g : ℕ → ℕ} {i : ℕ} {j : Fin 79}
-def forecast (k : ℕ) (o : Group q) := if k = 1 then 0 else energy o.2 false
-def billPhase (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) (x : State (Fin q)) (o : Group q) :=
-  marked 12 false (energy o.1.1 false) (forecast k o) o.1.2 (rearMean g k i j o) x
-theorem front_invoice (x : State (Fin q)) (hx : active (population x))
-    (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) (o : Group q) :
-    umean (Roll q × Roll q) (fun d => invoice (finalRule q g) k j i x (o,d)) =
-      billPhase g k i j x o := by
-  rw [umean_prod]
-  simp only [price_rear g x hx]
-  rw [billPhase,forecast]
-  by_cases hk : k = 1
-  · rw [if_pos hk,← marked_one 12 false o.1,markedOne]
-    conv_lhs => rw [umean_prod]
-    refine umean_congr fun a => ?_
-    simp only [testSide,if_pos hk,markFront,advance₂,umean_const]
-  · rw [if_neg hk,← marked_two 12 false o,markedTwo]
-    simp only [testSide,if_neg hk,markFront]
-theorem full_invoice (x : State (Fin q)) (g : ℕ → ℕ) (U k i : ℕ)
-    (j : Fin 79) (s : Bool) :
-    (finalRule q g).average U k s j i x =
-      if active (population x) then umean (Group q) (billPhase g k i j x) else 0 := by
-  rw [invoices]
-  by_cases hx : active (population x)
-  · rw [if_pos hx,umean_prod]
-    exact umean_congr (front_invoice x hx g k i j)
-  · rw [if_neg hx]
-    refine Eq.trans ?_ (umean_const (Phase q) 0)
-    refine umean_congr fun p => Finset.sum_eq_zero fun l _ => ?_
-    simp only [earned,finalRule,eligible,hx,false_and,and_false,if_false,addTag,
-      reduceCtorEq]
+proof_archive 1498 "lZTBitswEIbveYo52mBCspfShbTQsttTadndnpYgFGvsKFEkR5YTp8el7LkUSh9l7+2b5Ek6sh0nTtJADwF5pJn5f82nCEwgMRZjnjsI5nAN228/QwgMrT5YU2SwDOF6BDKBOYxgCG6KGgaAKkdAjTbdgOlfQcIp0BNUbSKV+jzltB2kdTnYPv9oys5Bti1mtLqVGl69po+SPu4dd5TlY8vwVEMPYMHtHAUMm34QtAqG/WEdo7zWzxxMWO1dQWCR24/INaTgRcz8VtkjN3R4AYk12jGpV0bGeF7N1Ad57OSKopnJCsWdNBrKMCRl8F9uu86q9GLhxQV3RilYwp9fUK+8nUKDgNEbaOUlUnN1Vyikk2lIfmbUqKSykSClo6oeHAxiZ7kE42c52dAJu4bHqifLrBFjiuRykYHRagOPmaU+zF8Z5ZYwLcdNRlsz2l2y35lsGC0xh6kHqOKEor9fqhSZsMz4rWj7/L2ZIDMa91OkCUV1/JPGcaU+NnrF1DT3tk+VkhakO8D60hgdTi34a+L+/FtWHTmw4zB391JgtNfi+936oUdcrLiOcfv0FLXlalt7AxrTIwNubQ4MNPIf1mZ8qXdTpu093vNXKHUZv1O6vsCer5rADmM5fbwzRu0AO6Kmz1doeYrgy+QNQTt06LWfJb1+/Q2qLcDBGdLC+h9i0OGtMZh3mfnnuzplqIyOQcCSUjscBN237OndyQpPh1p2eLpZ9p3lOieGIDigAYLaHpkdhJcAzDyANIIcXT8vFgyX7CtaU+0pYOfxpGemUUTtfCJUMpUTWpDhijDGtYjox6ovj1K94EI88DRqpmZRFDG+d8beLMe9vw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Reuse the single-target and joint marked
@@ -1212,48 +400,7 @@ open Live (population Pop)
 open Live.High.Cache.Paired (front_cards)
 open Live.High.Cache.Paired.Face (active keep_eq sumAt)
 variable {g : ℕ → ℕ} {i : ℕ} {j : Fin 79}
-abbrev RearLines := ℕ → ℕ → ℕ → Fin 24 → Pop → ℚ
-def ValidRear (q k i : ℕ) (g : ℕ → ℕ) (j : Fin 79) (G : RearLines) :=
-  ∀ (o : Group q) (d : Fin 24) (y : State (Fin q)),
-    rearMean g k i j o d y =
-    G (energy o.1.1 false) (forecast k o) (count8 o.1.2 y) d (population y)
-def halfBill (e f : ℕ) (G : RearLines) (p : Pop) :=
-  sumAt p false (p 0) e f (fun a _ => G e f a)
-def rateBill (k : ℕ) (G : RearLines) (p : Pop) :=
-  umean (Fin 2 × Fin 2) fun o =>
-    halfBill (energy o.1 false) (if k = 1 then 0 else energy o.2 false) G p
-theorem price_at (x : State (Fin q)) (k i : ℕ) {G : RearLines}
-    (h : ValidRear q k i g j G) (o : Fin 2 × Fin 2) :
-    (if active (population x) then umean (Fin q → Fin 2)
-      (fun os => billPhase g k i j x ((o.1,os),o.2)) else 0) =
-    halfBill (energy o.1 false) (if k = 1 then 0 else energy o.2 false) G (population x) := by
-  let e := energy o.1 false
-  let f := if k = 1 then 0 else energy o.2 false
-  have E (os : Fin q → Fin 2) :
-      rearMean g k i j ((o.1,os),o.2) = fun d y => G e f (count8 os y) d (population y) :=
-    funext fun d => funext (h _ d)
-  have he : e = 8 ∨ e = 9 := order_range _ _
-  have hf : f = 0 ∨ f = 8 ∨ f = 9 := by
-    unfold f
-    split
-    · exact .inl rfl
-    · exact .inr (order_range _ _)
-  simp only [billPhase,E,forecast]
-  rw [mark_front (n:=12) (by decide) x e f (G e f),keep_eq x _ _ he hf,
-    (front_cards x (fun _ => 0)).1]
-  rfl
-theorem price_final (U k : ℕ) (s : Bool) {G : ℕ → RearLines}
-    (h : ∀ i, ValidRear q k i g j (G i)) :
-    (finalRule q g).endValid U k s j (fun i => rateBill k (G i)) := by
-  intro i x
-  change (finalRule q g).average U k s j i x = rateBill k (G i) (population x)
-  rw [full_invoice,rateBill]
-  by_cases hx : active (population x)
-  · rw [if_pos hx,← umean_equiv (orderEquiv q).symm,umean_prod]
-    refine umean_congr fun o => Eq.trans (if_pos hx).symm (price_at x k i (h i) o)
-  · rw [if_neg hx]
-    refine Eq.trans (umean_const (Fin 2 × Fin 2) 0).symm ?_
-    exact umean_congr fun o => Eq.trans (if_neg hx).symm (price_at x k i (h i) o)
+proof_archive 2116 "rVXNittIEL77KeqoBmFsE8hkwFk2MPElgSHL7iUE0ba67Y7lbrklTSxCYA8h5BgWlsA+wb7B3nffZJ5kv+qWNGOPITnkpO7q+vnqqx/J5dKrG3qlpH9hrKrock63H/+k209/PPg+N5Zmj8Lx2pXd01+jXGn6TRYmZyeU7GlLhi7ZSlCyjqfeDyRvIWFPj5/gssBliC0QfER0+/l3ShweFt41Je2hlnc2s0e4tLj8UstaUcKyvRAprIg8/LxU0tI6IHhLjnJqaR4eF5Qoq/y6JTeejqekZVEpONPOq5Wsapg4XFeusfVF0JlRK+AgKV3ZFLI2zkIQkt3IQj8zRQGXpIdMT1JJStxBU5dU1ex+rqmMcflxIoitE91YkpTR/CkwskTGIB4JxiDb7wzR7Dj5wMmM/vsaCRPEARzcBxruQR/YGLgwGizMaUr1RlmakGKog96s11tQOYIGiNtR6c1KZbKm5PCgKox8aIT3R9g/BDDJBrK7zomNs0bhFiI2wGkql9EMOOWqNjfqqDgHEXHfo2F/17YimFLk21VM9xI8XG8kcuwb5kBJAkJSV4kUCSOFQAFKNf+B7J2AxsAtW7gvVI3643bqu3vT/PZdQUaMFOxcgcWqo/E+FR2PZybmOH0EYrbCEPXdOUxIdW48YiMSm6lD3VnDtruj4Bnlose3QbpwOqcLzPzf4fSEk3Q+Vz7z0q4V9LNBnWdNQ2kS1PVgqHvDwCMGwWpX5KTDpSoLU4fTv/+QOqBxaGxsQV4XD6TYXiexGWtldiU5W7T0emiZ9CrtN8cbqPh39Hon/TbT3lnkaS/nU/CXLFvK1crkqPsh0hdYFOlWqTJTe0gRhInY6LjEkuAhW0mfV9yPTGFYDhMhxtMQC8CPx08bK9GTv9LdpuCyP3Ou6Aav38DnBpDXrUnPziHQGjGMXQjzqikUNNZirGwebIjjVqzNWA1jHXbXdnDRFcfY2jsoHXBebQLLp35Rai8h791CGfU9dXkyRV0NdFMUmbE3DrSkvQmTtmxBaYXf24b31NntMQq9wF6MzkrHquntpy9xn6BWjbnp2uMqnPdiXLW7XRrfS+/yN91vCAmpzmzl7NoPK5iu9uMavVXxtuhiRC/A0m/SQ6AfpUGS7hiVVWtYHIW58zgExM/swU9g0oX5KQvGseO/DTEG/BbE/wE="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Apply the finite visitor labelling
@@ -1268,58 +415,9 @@ variable {q k : ℕ}
 open Live (population Pop)
 open Live.High.Cache.Paired
 namespace Rear
-abbrev Point := Fin 8 × Fin 256 × Fin 256
-def layout (q : ℕ) : Point × (Fin q → Owner true) ≃ Roll q where
-  toFun p := row p.2 p.1.1 p.1.2.1 p.1.2.2
-  invFun v := ((v.1.1.1,v.1.1.2,v.2),fun i => atomEquiv.symm (v.1.2 i))
-  left_inv p := Prod.ext rfl (funext fun i => atomEquiv.left_inv (p.2 i))
-  right_inv _ := rfl
-def amount (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (a b d : ℕ) :=
-  umean Point fun p =>
-    umean (Trial true a b d) fun v =>
-      ∑ l : Fin 8, line g k e f i j D p.1 l p.2.1 p.2.2 v
-def rate (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) (e f a : ℕ) (D : Fin 24) (p : Pop) :=
-  amount g k (opposite e) (opposite f) i j D a (p 0 - a) (p 1)
+proof_archive 690 "dZLPTsMwDMbve4rvmEqjohV/xqTuNHZlQtynTEu2jLTpsrZjZxCCI0iIB+JN+iQ4aVdAGofWdvzZjn8Kn8+tqDA1KiswTDBRGQb4+vROfH7xy+0thITme1MWYBsMUT99BGSaWtIxJ9ygfn7HzS4TFoUtRYD69RG3RmtK7VbCih5QmEmZIXcDrdkhD2P6ojDy/7izMUlVVjlt5bSMVU4VRv3GxmTjoC8pr5CMwAuTXm9KVYXbfZrCq2OoIKA+WshiRs2aqVNrFqF4KGClBqMGzj/Sp6tiedfJquWqOZz5BaT2ZHhqSuLAlg0Zj8ETYvcQkNS5JcbW5DlUl1cUjNsgPqOAY45FRzahYWUqeNYilp5ZMqLjQ4LdWcW1Bw1fHHhVdVAB9csbdDtj0IdWmcAShyutMXasSZG33Ik6Kr+Q5YU4vs4/q7iWvEv9WSz37yRvl2pRuWswk+dmq2gSvZSfQAbt5birPcUJuO8SBb1v"
 variable (y : State (Fin q)) (o : Group q) (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) (D : Fin 24)
-theorem amount_eq : rearMean g k i j o D y =
-    amount g k (energy o.1.1 true) (energy o.2 true) i j D (count8 o.1.2 y)
-      (population y 0 - count8 o.1.2 y) (population y 1) := by
-  have E := two_cards y o.1.2 true
-  have n : population y 0 - count8 o.1.2 y = Fintype.card (Live.High.Cache.Paired.Other y o.1.2 true) := by
-    unfold count8
-    omega
-  rw [n,← near_card y,amount,rearMean,← umean_equiv (layout q),umean_prod]
-  refine umean_congr fun p => ?_
-  unfold count8
-  conv_rhs => rw [← collect_mean y o.1.2 true]
-  refine umean_congr fun v => sum_congr rfl fun l _ =>
-    price_trial y o v p.1 l p.2.1 p.2.2 g k i j D
-theorem ignore_second (g : ℕ → ℕ) (e f h i : ℕ) (j : Fin 79) (D : Fin 24)
-    (a b d : ℕ) :
-    amount g 1 e f i j D a b d = amount g 1 e h i j D a b d := by
-  unfold amount
-  refine umean_congr fun p => umean_congr fun v => sum_congr rfl fun l _ => ?_
-  simp only [line,pay,right,if_true]
-theorem valid (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) :
-    ValidRear q k i g j (rate g k i j) := by
-  intro o d y
-  rw [amount_eq,rate,forecast,flip_energy,flip_energy]
-  by_cases hk : k = 1
-  · subst k
-    exact ignore_second _ _ _ _ _ _ _ _ _ _
-  · rw [if_neg hk]
-theorem formula (g : ℕ → ℕ) (U k : ℕ) (j : Fin 79) (s : Bool) :
-    (finalRule q g).endValid U k s j (fun i => rateBill k (rate g k i j)) :=
-  price_final U k s (fun i => valid g k i j)
-theorem zero {a b d : ℕ} (h : ¬(0 < a+b ∧ a+b+d ≤ 6)) (g : ℕ → ℕ)
-    (k e f i : ℕ) (j : Fin 79) (D : Fin 24) : amount g k e f i j D a b d = 0 := by
-  unfold amount
-  refine Eq.trans ?_ (umean_const Point 0)
-  refine umean_congr fun p => Eq.trans ?_ (umean_const (Trial true a b d) 0)
-  refine umean_congr fun v => Finset.sum_eq_zero fun l _ => ?_
-  have X : ¬(l ≠ p.1 ∧ 0 < a+b ∧ a+b+d ≤ 6 ∧ 0 < hitsAt p.1 v ∧ 0 < hitsAt l v ∧ spaceAt p.1 v ∧ spaceAt l v) :=
-    fun m => h ⟨m.2.1,m.2.2.1⟩
-  simp only [line,tagAt,if_neg X,addTag,reduceCtorEq,if_false]
+proof_archive 1994 "lVVLb9QwEL73V8wxK0LUXSEeFQvqC3EAUSFAlSoUeRMncdexs46zEBA3VMENIXEuByRA4s6dn7K/hBkn2e6jZUUrxfZ4ZjzzzTezNuPa8BxYritlQz6BHTCcmcecKUhhDAJOQcMB1DDcAvxrFN2VxxU3aQ066Ad9sKbivQXZoJWQgwPwIjK77XQHUPecLwCv0EUlmRVa4QvbcB1W9FY0+j3YGcKoRvOMTTkc0tG+0mHETFxC3drRy52Kwow2vAJDeCCUrQsekB/wHokpDx6KNAv2WZTx4IgJw+Pgic24WXrkIhyASiVaxq1rJ9E5TxnuzCs4Uf7s7BMohNbFCrXfIOl3aLv7KscdVqESU/Akq3VlYdLzG3FhdPyS3PFEKN7qRlqlBpJKQQHDe3A/3FqPBHWmoclKUqBY6KVIS8kjG5KTpZT+8cKUHJRV3opMIp1YQogXLuPCiIiH1ggmySlaFEgNid8BrvQdzFl1sGVb8olU4RqWHP0i+ilWbPb+C8zOPtNKpIIEMjTaac+nuMOKwa07eDhoD4MbDas8BiOIO92dZdb2gXw1nGz0hsuX2dJlV90W0UZzQwn+C7WmYKXIC9BK1nAi0a9fsNo3SD/riyRsitJhNWVSXIrR+Ap8GgBekNlTpBpMHPwpJukZZnlXjgsmYycYjbVDjrbcnQ8Hnyz8BAOJWGn9RIoibBp+cU8MGtVI85KXkI0xljGi3Efpn98IxKi0MHZB8dcssivVD9f/G0MKBNFQPEWfF3hgMDn29mWIPIfx5Ywp8bCntezA8bCYTD6tJEd00l7AVezwAvJQElJUMOHaBwHYE1LS+FuCj/Db6hrA+WutL2yb0nUG8wzecIT77QJp34GX4e7PL28b7gK7NoLZh++0Xoth9vEb3MTH1tJtEhm39N7UKLhbGOTrLbG9ifmHk8AapkrkL3hzxmNljzTyB7Z7G5rkSnvvmRseRPommt4/nbnmwqRKbgPqMT4JHZ6rHeZ+Co4bVCWi+NUNJsL1Coznd5mw5a516tNVoWxFZcEivqTUSVCjZQa4mHKKKIPZ+Y+cRqJPX1xn5z8vGQOWpbtuBBDpj30Wx89Yij8YcRXxfavN4YQuEyZLHBB/AQ=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1336,49 +434,7 @@ open Live.High.Cache.Paired
 namespace Rear
 abbrev Panel (a b d : ℕ) := Fin 256 × Fin 256 × Trial true a b d
 variable {a b d : ℕ}
-def lane (r l : Fin 8) (v : Guest true) :=
-  (if v.1 = r then 1 else 0) + 7*(if v.1 = l then 1 else 0)
-def token (r l : Fin 8) (v : Guest true) := (2^88)^lane r l v
-def packed (r l : Fin 8) (v : Trial true a b d) :=
-  (∏ i, token r l (v.1 i).1) * (∏ i, token r l (v.2.1 i).1) *
-    ∏ i, token r l (v.2.2 i)
-theorem packed_eq (r l : Fin 8) (v : Trial true a b d) :
-    packed r l v = (2^88)^(hitsAt r v + 7 * hitsAt l v) := by
-  simp only [packed,hitsAt,totalHits,token,prod_pow_eq_pow_sum,← pow_add,
-    lane,sum_add_distrib,← mul_sum]
-  congr 1
-  omega
-theorem panel_size (hm : a+b+d ≤ 6) : Fintype.card (Panel a b d) < 2^88 := by
-  simp only [Panel,Trial,Owner,Guest,Fintype.card_prod,
-    Fintype.card_fun,Fintype.card_fin,if_true,mul_one]
-  refine lt_of_le_of_lt (b := 256*(256*(2048^(a+b+d)))) ?_ ?_
-  · rw [pow_add,pow_add,mul_assoc (2048^a)]
-    gcongr <;> decide
-  · exact lt_of_le_of_lt (by gcongr <;> first | exact hm | decide) (by decide : 256*(256*2048^6) < 2^88)
-def tallyAt (r l : Fin 8) (P : Panel a b d → Prop) :=
-  ∑ w, if P w then packed r l w.2.2 else 0
-def countAt (r l : Fin 8) (P : Panel a b d → Prop) (i j : ℕ) :=
-  ∑ w : Panel a b d, if hitsAt r w.2.2 = i ∧ hitsAt l w.2.2 = j ∧ P w then 1 else 0
-theorem hits_le (r : Fin 8) (v : Trial true a b d) : hitsAt r v ≤ a+b+d :=
-  total_le (fun w : Guest true => if w.1 = r then 1 else 0) (fun w => by split <;> decide) v
-theorem tally_count (r l : Fin 8) (P : Panel a b d → Prop) (hm : a+b+d ≤ 6)
-    (i j : ℕ) (hi : i ≤ 6) :
-    Live.End.field 88 (tallyAt r l P) (i+7*j) = countAt r l P i j := by
-  let c := fun w => if P w then 1 else 0
-  let I := fun w : Panel a b d => hitsAt r w.2.2 + 7*hitsAt l w.2.2
-  have E : tallyAt r l P = ∑ w, (2^88)^I w * c w := by
-    simp only [tallyAt,c,I,packed_eq,mul_ite,mul_zero,mul_one]
-  have C : ∑ w, c w < 2^88 := by
-    refine lt_of_le_of_lt (sum_le_sum (g:=fun _ => 1) fun _ _ => ?_) ?_
-    · unfold c; split <;> decide
-    · simpa only [sum_const,card_univ,smul_eq_mul,mul_one] using panel_size hm
-  rw [E,Live.End.field_sum _ _ _ _ C,countAt]
-  refine sum_congr rfl fun w _ => ?_
-  have X : I w = i+7*j ↔ hitsAt r w.2.2 = i ∧ hitsAt l w.2.2 = j := by
-    have := hits_le r w.2.2
-    unfold I
-    omega
-  simp only [c,← ite_and,X,and_assoc]
+proof_archive 2303 "lVXLTttAFN3zFXdph1EEqKUICKhCtEWq1Cy6QKrAcuxxMuDY6XicNIhlheiqD7V/UKmf0H0/JV/Se++MHRtSUQiy53Ef576OY5lAGmYSPA0p7MILlcGOD94U1y9LWRgwupQ+7PbWADyVwLS7CT3QYEYyg02QaSFhw4d1eNZZXqd3rtdidGPySzx70A94W+c7O/45oyLhKWtPwuhSxqvU32oVpqwOIQwgrsAubj+DEs4tqXkETvndTR86q6+3lgJoAWC1zBbKrGGAuZZjhyuQ7/8TGtt1wXB0UEfsjZQpnhs8nlI+EaQ7QCnOzGCO2oUaTyDP0jm8s2aElRImN2H6CteC8YqJzuNgks8QG7+KciwWN1+A1mEcC0ZCWRZ4QydBrAqj1YClxmVKGmcoFeXZUMMmrvKxHIaN0DOJQuoKu2c0xnDD9cF6DItPP2Hbt5kw84nsRqHGwvVJukrDPlDIq2JiMcGJE29mmdSC20M0jQUUmsXfOk7KrC2XqEyoJKACCAoozyQFpCVeSEhNkCdBKvlpwBsQnq2n2x3PPjae7Jx7HJOPf3AY4D9q//kNeobJd2ms3mQ/LIo8AqsZ+meMcGjTt793ALGMVCytCfkhjMx9CPOmfKI0Dsa1k8UUXzsTPkvaNSa6xsyOt6v0urEL03SOTXSnPfu4bpQEFjffoK/ziZuexe1XmAnAie7DzE5zo2lnPAV2uNlJlJeZeYwTT8EFXi4+/mg6bIuz+3omrM8eKBT9tZyM6viCj2uwFfXUzUoKmGhC+OCMQmMQqZttXzNMHjK2g83GgJfsBb0DQjxbzZBOAWWwdMUkVabREz6yXIWUCxZwRh+Rz3sDyM3XTDPSCy5VPZ8s8FpNZfc4i7uJkmkMOJNe1TDkuk+VWn/WufAxpKrIfAFs2c1vKg1EtKtjbDZOXQsreLIUbEeDaneqTV+VdqXRxiicSjhG3RZQxOd61rHpCdrvIKpZjbLFM05ZROJE1BzOQ6yMJYsrqfMma7DfI8qm9UOm7/DYP6mFGBZ3+AJvuNuj6AOKF780ds27w8C3FMMMUWZJjiWJ9u51SyVB4YQuHvKAzIFMycxXZmoqCkKP7I+vOhAoC5UNm9w9GhMlIqMdi3Y3MNzA/Y6EK3+DQJ1PZCudpK6kLpAqX6eYL6oEzi21EXbs90eM9DKvbAy31Rjruh2gStQJb+wnqlXqiD9oWNYgzGJxKvBpmfps7S8="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1394,54 +450,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-def paidRanks (k e f m n : ℕ) (r l : Fin 8) (v : Panel a b d) :=
-  if k = 1 then
-    if n < m then supports e (singleRank v.1) (shiftTrial l v.2.2)
-    else supports e (singleRank v.1) (shiftTrial r v.2.2)
-  else supports e (singleRank v.1) (shiftTrial r v.2.2) ∧
-       supports f (singleRank v.2.1) (shiftTrial l v.2.2)
-def assigned (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) (D : Fin 24)
-    (r l : Fin 8) (m n : ℕ) :=
-  if l ≠ r ∧ 0 < m ∧ 0 < n ∧ addTag i (some (D.val + g (max m n))) = some j then
-    combine k (decide (n < m)) (cost m) (cost n) else 0
-theorem event_iff (e : ℕ) (h : 0 < a+b) (t : Fin 256) (r : Fin 8)
-    (w : Trial true a b d) :
-    eventAt e t r w ↔ supports e (singleRank t) (shiftTrial r w) := by
-  unfold eventAt Live.High.Cache.Paired.keep
-  exact and_iff_right (by omega)
-theorem pay_scope (k e f : ℕ) (r l : Fin 8) (v : Panel a b d)
-    (h : 0 < a+b) :
-    let m := hitsAt r v.2.2
-    let n := hitsAt l v.2.2
-    pay k e f v.1 v.2.1 r l v.2.2 =
-      if paidRanks k e f m n r l v then combine k (decide (n < m)) (cost m) (cost n) else 0 := by
-  by_cases hk : k = 1
-  · by_cases s : hitsAt l v.2.2 < hitsAt r v.2.2 <;>
-      simp [pay,right,combine,orient,paidRanks,hk,s,event_iff _ h]
-  · simp only [pay,right,combine,paidRanks,if_neg hk,event_iff _ h]
-    split_ifs <;> simp_all
-def scopeRanks (k e f m n : ℕ) (r l : Fin 8) (v : Panel a b d) :=
-  paidRanks k e f m n r l v ∧ spaceAt r v.2.2 ∧ spaceAt l v.2.2
-theorem priced (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (r l : Fin 8) (v : Panel a b d) (h : 0 < a+b) (hm : a+b+d ≤ 6) :
-    let m := hitsAt r v.2.2
-    let n := hitsAt l v.2.2
-    line g k e f i j D r l v.1 v.2.1 v.2.2 =
-      if scopeRanks k e f m n r l v then assigned g k i j D r l m n else 0 := by
-  dsimp only [line]
-  rw [pay_scope k e f r l v h]
-  by_cases P : spaceAt r v.2.2 ∧ spaceAt l v.2.2
-  case neg => simp only [scopeRanks,P,and_false,tagAt,if_false,addTag,reduceCtorEq]
-    <;> simp
-  simp only [scopeRanks,P,and_true,assigned,tagAt,h,hm,true_and]
-  have test (A : Prop) : (l ≠ r ∧ 0 < hitsAt r v.2.2 ∧ 0 < hitsAt l v.2.2 ∧ A) ↔
-      (l ≠ r ∧ 0 < hitsAt r v.2.2 ∧ 0 < hitsAt l v.2.2) ∧ A := by simp only [and_assoc]
-  rw [if_congr (test _) rfl rfl]
-  by_cases H : l ≠ r ∧ 0 < hitsAt r v.2.2 ∧ 0 < hitsAt l v.2.2
-  · rw [if_pos H,if_congr (and_iff_right H) rfl rfl]
-    split_ifs <;> rfl
-  · rw [if_neg H,if_neg (mt And.left H)]
-    simp only [addTag,reduceCtorEq,if_false,ite_self]
+proof_archive 2523 "pVXLbtNAFN33K+7SVi2rjaBAaSpFLSgLFhHqDlXWxB7b00zGZmaSNHuEYItgzwKJT2DPp+RLuDPjV5wGVWmkSPM8c8+5514nNIWSsOQ9ETMF3gwopDAHAeew+fTDB08Cx/FbJuAlzpY4nhBBORCYQuLD+fAIgKUwgyGcgs6pwLldEXCBQGYF1KIsC6kVgnuKiYxT8xwsw1OEVDlL9Y1khONLy3AQDnwLQbmij74p25sH3YPNl9/2Vfw1d9Pe3cHeeBNUkSjFMkET8DInHmw+f6tEnAFrBL2r5HzxCifX1WTwzJHuyd1JRC00h83Xnxg3BgwnVuJ6JOyIJMkNyfA9TxVzZH8dLjHSY8gQjdyb1Pq+j8myu3dtxuJiPmWCYiK9hMYswas2g3jYiwulcVQNhO80PjnCy4Wkc6BLKnTEUhSMNjxzHJmwyPEUZ7om+vzMmqrm6FivcO4k1XJBG285HxjwkcZMaqS9QlW/70uv7id3ZXSD6RqBFiIteNKgvWNLGo5ZlodXJM5pOCFM0iScUVoaD92TWAMRiSEVSTymwZuuATXLiN/wLsk6UnFR0rpwHlc0jvOWPo4qpyiziThnWo107c5mT3T2eGcP4wAXABrcGRVkfQKGlbFZt9LbQrcHXZ0e4IFG3+k6iomiCvIZErPtAFf//mk3FK5vB4/Y20zh4vVlFa1i8xI+ILPAyh9UsQWFZJjBoGES5LNABa0DI8hv3cMWoRB8/RBMe5+lkaAZhr0LglGUnJklZSKziBHh3Na7TfyT2ub+bJhCViWJaUea7lqd/MaIksX7Oo9BPqz77ETdq+kcvWqGxwn2pF9w9lQbc+O9DOqQ7+C6cnHt6R0/d3LwoKGbnmxQW0RzqmffpOMWE4dJv1xZ51Ql7h5w4NYdjbEnKMNjsoVNFs+DcdvwsmvPlkYwCUzXSQlGF2iSjbTxp5u6zh5gm1rE9EoX8s1HZ9LamkfwX1DTWoNakQo8D/J5YDYiPGHQcrLERkuxxL2RSb8sSkwreP3PTq9ue8u8szzyTcuucnYYju+AXLK6HA0tZFTEdbpQrLgQmcQPjuEQ+SBTbv5bCRsjo4MCcY2leqgsECloX9z+XIy3nu53ElzewjKeGNetyJtrGIkk5DQ1ONX9DutdI7QuYZpGivL09ugf"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1457,37 +466,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-theorem regroup {α : Type} [Fintype α] (f : α → ℕ) (g : ℕ → α → ℚ)
-    (hf : ∀ w, f w ≤ 6) :
-    (∑ w, g (f w) w) = ∑ m ∈ range 7, ∑ w, if f w = m then g m w else 0 := by
-  rw [sum_comm]
-  refine sum_congr rfl fun w _ => ?_
-  rw [sum_eq_single (f w)]
-  · simp
-  · intro j _ hj
-    exact if_neg (Ne.symm hj)
-  · intro h
-    exact (h (mem_range.mpr (Nat.lt_succ_of_le (hf w)))).elim
-def charge (P : ℕ → ℕ → Panel a b d → Prop) (r l : Fin 8) (v : ℕ → ℕ → ℚ) :=
-  ∑ m ∈ range 7, ∑ n ∈ range 7,
-    (Live.End.field 88 (tallyAt r l (P m n)) (m+7*n) : ℚ) * v m n
-theorem charge_eq (P : ℕ → ℕ → Panel a b d → Prop) (r l : Fin 8) (v : ℕ → ℕ → ℚ)
-    (hm : a+b+d ≤ 6) :
-    (∑ w : Panel a b d, if P (hitsAt r w.2.2) (hitsAt l w.2.2) w then
-      v (hitsAt r w.2.2) (hitsAt l w.2.2) else 0) = charge P r l v := by
-  rw [regroup (fun w : Panel a b d => hitsAt r w.2.2)
-    (fun m w => if P m (hitsAt l w.2.2) w then v m (hitsAt l w.2.2) else 0)
-    (fun w => (hits_le _ _).trans hm),charge]
-  refine sum_congr rfl fun m hw => ?_
-  rw [regroup (fun w : Panel a b d => hitsAt l w.2.2)
-    (fun n w => if hitsAt r w.2.2 = m then (if P m n w then v m n else 0) else 0)
-    (fun w => (hits_le _ _).trans hm)]
-  refine sum_congr rfl fun n _ => ?_
-  rw [tally_count _ _ _ hm _ _ (by have := mem_range.mp hw; omega),
-     countAt,Nat.cast_sum,sum_mul]
-  refine sum_congr rfl fun w _ => ?_
-  simp only [Nat.cast_ite,Nat.cast_zero,Nat.cast_one,ite_mul,one_mul,zero_mul,← ite_and]
-  exact if_congr and_left_comm rfl rfl
+proof_archive 1584 "tVS9btNQFN7zFN9oN5aFOtCoKKAOMCGUga2qLCc5/qnuvQ7XNzEBITGgqmyA1IWZF+jEzgP0IfIknHOdJk5pSxmwEvve8/+dP1dQZUnDUm6r+Qzvry5xiNfLGX3A8YvSOD7h6vIEQcZ0Zq7OvmH16SJEkDOBT56yYXwPe+AnKER8df4RTYQMDVaff+BxiMOWuzr/KoxcrDah/IYQmub3OWxqcsJBhLVYmXkTQ2a7ggyrab6SqgmPcDjEeMlWbYPjeq6TSaX1idwpKw2hJZncwmYK2dywZoLhUzxLOkr0JqlLkytqAxL9Xz9Rl3rWnjgPtsIpaxanHgG9TSeOA0sMMYhXFNdLrZkZduWLjmhQINCkE48t1jPLWqmLlUvq+WSSVFkizgvxzk9MqtS9KWWYFKnlZASjTrKvv6PUkEKKMabt3VYzrouFYmGuHQZ8W9yiKGXixHF4dyTd7JDamr0sFxQ/N9M4K0lNMRggcKlSyyMH8cgRapiQPer+wZ4JvVt2s4eFMHpu3WgtIM74f8C0bj3N7LQ/7k9v6zrmdXz45hqxTulqD6SJ9+P9cENQ14TGt563A0b0d4W2PaWx1yUc+TQtdhr2euqCtjF3QpMmveGlhSGyMgDM98Hru6L1mb8rsK0tb8mLSQ8mSMLYcelrFDqM2uDvHSju+2Znoh6ISv2BymxQ7QLfjn6wRmy6EM0m2f+E7V5Q5saW8K3OMnPjxIxsAu0/wXiJIl2Q1LU74JyUJ6g05WnYDhC88pGLZO4naS2TryPxrOfqwRtLdhIqo5Y43tgpHW2NviNbbW+VoYjZ4iLis/+KhD+szr5AmKmZiv/NTmu9M5Vzljm/UX0s/O/9Bg=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1503,40 +482,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-def total (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (a b d : ℕ) (r l : Fin 8) :=
-  charge (a:=a) (b:=b) (d:=d) (fun m n => scopeRanks k e f m n r l)
-    r l (assigned g k i j D r l)
-theorem at_leaf (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (r l : Fin 8) (h : 0 < a+b) (hm : a+b+d ≤ 6) :
-    (∑ w : Panel a b d, line g k e f i j D r l w.1 w.2.1 w.2.2) =
-      total g k e f i j D a b d r l := by
-  rw [total,← charge_eq _ _ _ _ hm]
-  exact sum_congr rfl fun w _ => priced g k e f i j D r l w h hm
-theorem totals (F : Fin 8 → Fin 8 → Panel a b d → ℚ) :
-    (∑ p : Point, ∑ v : Trial true a b d, ∑ l : Fin 8, F p.1 l (p.2.1,p.2.2,v)) =
-    ∑ r : Fin 8, ∑ l : Fin 8, ∑ w : Panel a b d, F r l w := by
-  rw [Fintype.sum_prod_type]
-  refine sum_congr rfl fun r _ => ?_
-  conv_lhs =>
-    arg 2
-    ext x
-    rw [sum_comm]
-  rw [sum_comm]
-  refine sum_congr rfl fun l _ => ?_
-  simp only [Fintype.sum_prod_type]
-theorem form (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (h : 0 < a+b) (hm : a+b+d ≤ 6) :
-    amount g k e f i j D a b d =
-    ((∑ r : Fin 8, ∑ l : Fin 8, total g k e f i j D a b d r l) /
-      (Fintype.card (Trial true a b d) : ℚ)) / (Fintype.card Point : ℚ) := by
-  unfold amount umean
-  rw [← sum_div]
-  refine congrArg (· / (Fintype.card Point : ℚ))
-    (congrArg (· / (Fintype.card (Trial true a b d) : ℚ)) ?_)
-  refine (totals (a:=a) (b:=b) (d:=d)
-    (fun r l w => line g k e f i j D r l w.1 w.2.1 w.2.2)).trans ?_
-  exact sum_congr rfl fun r _ => sum_congr rfl fun l _ => at_leaf _ _ _ _ _ _ _ _ _ h hm
+proof_archive 1624 "pVTLjtMwFN3zFWfpaKIOVIhHRRghjbpGiB1CkZs4TWYSOzhJH3s0gh0gsZk1/8CeT+mXcP1I361GmkZNfJNj33vPOXYqMrSq5SXYFCOsvv7G6u6XeQZgtxDIULj3FN/QaFxIvHxNwbUPhs+DJ6Af45ggXWM1Sg94FWAUESTJuZ4Kwo0iToDJKJrQIx1FKT2yTqKCRPQWTaJq8YHL2wauAPOelnNpzLqMN00xlSLFlCAFbnDtAG0ulBYVeBuXgmeP72mnC5bT+CnegF+YyvOKQhpepFh9/4MX1KabtPr2E3P69p5LUcLSEqIspLDluvS+ZMwHz+g/9PdhgMiuAS/K7gTHsK0pwmRJSD3HJ4sMV3c/PMOx+ILYX3n1mVBiwZMWTVfFiZJTDZ2VMITPCUGE17pIPJd7xSGnFdas2kQN2LinxNK6GW316wm/3+GkNpyoQrYhTDij8KMuqMtWd6LnyXxZcx5ijJq4IclrQ1Jo7sNwFvQ8GbTeoPcmHxVi7FvbppDw7bIWA0NRrVUam8gwp0VmdDukTjvqrmJjbCVncZk39MIWRSJgaEdi0WLhbEtZ3CqVleQgPpWo3ErUFFUNJcvlyYp7qTKlq8e7/2F+55XqZHvUqk4kxs7LdNbqAS79jmB9zwnXKdi+dQLb1D1Z43IPaj3nv65l72SmyrQvvqsEl14Ws5MMrWkx21LGqvKOlGX//p7N4Lk7iz9T/FUcbJKyfssdOTNdGudF42cyyQPPmGDQai4b56lTZ4M3+ElD9kdsfHDZM+M/"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1552,70 +498,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-abbrev Job := ℕ × ℕ
-def job (k e f m n : ℕ) : Job :=
-  if k = 1 then (if n < m then (0,e) else (e,0)) else (e,f)
-def enabled (e : ℕ) (u : Fin 256) (r : Fin 8) (v : Trial true a b d) :=
-  if e = 0 then spaceAt r v else supports e (singleRank u) (shiftTrial r v)
-theorem coveredAt (e : ℕ) (u : Fin 256) (r : Fin 8) (v : Trial true a b d)
-    (h : supports e (singleRank u) (shiftTrial r v)) : spaceAt r v := by
-  intro j hj
-  rcases h j hj with ⟨i,H⟩ | ⟨i,H⟩ | H
-  · exact .inl ⟨i, lt_of_le_of_lt (Nat.zero_le _) H⟩
-  · exact .inr (.inl ⟨i, lt_of_le_of_lt (Nat.zero_le _) H⟩)
-  · exact .inr (.inr H)
-def bothAt (h : Job) (r l : Fin 8) (v : Panel a b d) :=
-  enabled h.1 v.1 r v.2.2 ∧ enabled h.2 v.2.1 l v.2.2
-def reverseRanks (a b d : ℕ) : Equiv.Perm (Panel a b d) where
-  toFun v := (v.2.1,v.1,v.2.2)
-  invFun v := (v.2.1,v.1,v.2.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
-theorem tally_swap (r l : Fin 8) (P : Panel a b d → Prop) :
-    tallyAt r l P = tallyAt r l (fun v => P (reverseRanks a b d v)) := by
-  unfold tallyAt
-  symm
-  exact Fintype.sum_equiv (reverseRanks a b d) _ _ (fun _ => rfl)
-theorem compare_jobs (a b d k e f m n : ℕ) (r l : Fin 8) (he : e ≠ 0)
-    (hf : k ≠ 1 → f ≠ 0) :
-    tallyAt (a:=a) (b:=b) (d:=d) r l (scopeRanks k e f m n r l) =
-    tallyAt (a:=a) (b:=b) (d:=d) r l (bothAt (job k e f m n) r l) := by
-  by_cases hk : k = 1
-  · by_cases s : n < m
-    · conv_rhs => rw [tally_swap]
-      apply congrArg (tallyAt r l)
-      funext v
-      simp only [scopeRanks,paidRanks,bothAt,enabled,job,hk,s,he,reverseRanks,
-        Equiv.coe_fn_mk,if_true,if_false]
-      exact propext ⟨fun H => ⟨H.2.1,H.1⟩,
-        fun H => ⟨H.2,H.1,coveredAt e v.1 l v.2.2 H.2⟩⟩
-    · apply congrArg (tallyAt r l)
-      funext v
-      simp only [scopeRanks,paidRanks,bothAt,enabled,job,hk,s,he,if_true,if_false]
-      exact propext ⟨fun H => ⟨H.1,H.2.2⟩,
-        fun H => ⟨H.1,coveredAt e v.1 r v.2.2 H.1,H.2⟩⟩
-  · apply congrArg (tallyAt r l)
-    funext v
-    simp only [scopeRanks,paidRanks,bothAt,enabled,job,hk,he,hf hk,if_false]
-    exact propext ⟨fun H => H.1,fun H =>
-      ⟨H,coveredAt e v.1 r v.2.2 H.1,coveredAt f v.2.1 l v.2.2 H.2⟩⟩
-def axes (_e : ℕ) := range 3
-def targetDigit (e : ℕ) (u : Fin 256) (j : ℕ) :=
-  if e = 0 then 0 else digitAt e u j
-def obstruction (e : ℕ) (u : Fin 256) (w : Trial true a b d) (j : ℕ) :=
-  (∀ i, offered false (w.1 i) j ≤ targetDigit e u j) ∧
-  (∀ i, offered true (w.2.1 i) j ≤ targetDigit e u j) ∧
-  ¬∀ x ∈ sib j, seen (fun i => (w.2.2 i).1.val) x
-theorem enabled_eq (e : ℕ) (u : Fin 256) (r : Fin 8) (v : Trial true a b d) :
-    enabled e u r v ↔ ∀ j ∈ axes e, ¬obstruction e u (shiftTrial r v) j := by
-  by_cases h : e = 0
-  · rw [enabled,if_pos h]
-    refine forall_congr' fun j => forall_congr' fun _ => ?_
-    unfold obstruction
-    rw [not_and_or,not_and_or,not_not]
-    simp only [not_forall,not_le,targetDigit,if_pos h]
-  · rw [enabled,if_neg h,← unblocked]
-    simp only [axes,obstruction,blocked,targetDigit,if_neg h,one_rank]
+proof_archive 3106 "vVZPiytFEL/vp6ibM9CETUSRxSgP9BE8yCLeHkvTk9RkJpl0jz2T2Y148CDLvpuI4vF5EFTw7v35TfJJrKqeJJPJ7rKu4GGS7q6/v/rXbZLEYwOfuQQuxrD97if4+2f+O5thCgs6jZaAkMIKLFwwIaa/wH0GkKewhDEMoc7QQkRbCx8Sb9ieK4wBiwohQnUeH9ZpLOrRmqTAGZ3sVEdrWr3MLYzee592vt19QOuG1l/63BRQ+zWCgQRm8d4LJC/Og9mqNFN8UYOHJhis1mXpfF0RU1Tldl7gF8YuYU1KqyxP66CV2OMzUuA8rmDqGvQ4Iy3P940cA4gyIj3dAQ5u139KSbJhhLb2DhaQLWjjp6bCCjLZw3VeZ7B983uuJts3f8A3R+sJsb/9C/DGTGsY5LYIVChq7VJdoPwSyM9NPfgavaMj0DGwdE/SQ/Tv5ON7FXiYhNwnrs44vFkoJwlo0QvppbFYHGV6VzHZYAgNfRSjwWgwgu3dbx3aSE6HpE+oYo+KHH0lga8gEp2Hev70q3XeDC7RryA6MnqdURmQ3dq9XNuQj0h0q0Y+0h5LeppH6QWmtSYm0Mzh04KzmM+z3uGu+mpTFBtdXZuyH5XL46jA9vYHuPSuJBBSbiIptVPAJbVEdx+l4uL4I6JER+EIuqT62npb29QVs504HVSb1YrjL9kkb+pNiYNqvdLIobtPX0y4dDCq2SgB7PbXqjQeNQ2YfTZO5kwPe8adiLB9/Quc75orpaOlHA0lFmlL7oUjMhdjQyqSizFX2uxiTO5JTKqpK1uvD/aJEsP4iRp2hcyzcq8iDjp24Uw2uu3ZpThMEzN0x55Q0bmMTrFKlKmzjfZZJaG7hleHmrgSFgBTlsWG+eb+hZ9D1Ml13LJQ8PGmhqbdVvmqBGdJ6tUBtypNPgurAEW1jaQIkcqWqlIZqm5+VasO2r6ZOtSp1aulylPNA5D/U0Ojd+dqKJuSCpXdoRHCVTFhaLSeSL9MBkMaGgfVPQ6mq8NURun+tr+B6CQbZpYE738NzTNBM+SROP4Q6FPAfg9YpPegnwL5CPDz4BJY6rhs2YP6MFD2c7dpQTKyR3EdaOnxGO+kmQe6uaG2ifT+euYZauwc4V0h18bPsf4kn+eP3OGLg/DJM+I8PB5mrEEcXcNCNNPIonxP69zZhzVf3/ta6RmMtnffAt2mLk0ZMkhMSZYw5zHd7tvXvx7hEB9ivuzuERY7JDt6kvTbP1n8hnZ3VAwJLBRUyG82TlfOuRNVI1I1GA4aQ8PsZj+927Kg2f+fnm6heNpbm73jF8/29kdg1xbimiQZFbnbjTrz9l9OJHA6beXCoIyGFuExuqtoquDSEUeoYI9pbml0O09do6WJ3pFmXHAkTo/lQvtYi2x7VXb8CyrJmHW1NnamnVe9JX1X/Ubk82BKWApUnewdOXyKxeIcMrW9/Z7cSQo3XeLsRD/HUnXcVC1j30zQ5Sxq6qfl1dk/"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1631,62 +514,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-def negative (e : ℕ) (u : Fin 256) (r : Fin 8) (v : Trial true a b d)
-    (s : Finset ℕ) := ∀ j ∈ s, obstruction e u (shiftTrial r v) j
-def weighted (r l : Fin 8) (h : Job) (v : Panel a b d) (s t : Finset ℕ) :=
-  if negative h.1 v.1 r v.2.2 s ∧ negative h.2 v.2.1 l v.2.2 t then
-    (packed r l v.2.2 : ℤ) else 0
-theorem alternate (s t : Finset ℕ) (P Q : ℕ → Prop) (b : ℤ) :
-    alt s (fun u => alt t (fun w => if (∀ i ∈ u, P i) ∧ (∀ j ∈ w, Q j)
-      then b else 0)) = if (∀ i ∈ s, ¬P i) ∧ (∀ j ∈ t, ¬Q j) then b else 0 := by
-  have E (u : Finset ℕ) :
-      alt t (fun w => if (∀ i ∈ u, P i) ∧ (∀ j ∈ w, Q j) then b else 0) =
-      if ∀ i ∈ u, P i then (if ∀ j ∈ t, ¬Q j then b else 0) else 0 := by
-    by_cases h : ∀ i ∈ u, P i
-    · rw [if_pos h]
-      refine Eq.trans ?_ (alt_all t Q b)
-      exact congrArg (alt t) (funext fun w => if_congr (and_iff_right h) rfl rfl)
-    · rw [if_neg h]
-      have f : (fun w : Finset ℕ => if (∀ i ∈ u, P i) ∧ (∀ j ∈ w, Q j)
-          then b else 0) = fun _ => 0 :=
-        funext fun _ => if_neg (mt And.left h)
-      rw [f]
-      simp [alt]
-  simp only [E]
-  rw [alt_all s P]
-  simp only [← ite_and]
-theorem joint_sum {α : Type} [Fintype α] (s t : Finset ℕ)
-    (f : α → Finset ℕ → Finset ℕ → ℤ) (g : α → ℕ)
-    (h : ∀ v, alt s (fun i => alt t (f v i)) = (g v : ℤ)) :
-    alt s (fun i => alt t (fun j => ∑ v, f v i j)) = ((∑ v, g v : ℕ) : ℤ) := by
-  simp only [alt_sum,Nat.cast_sum]
-  exact sum_congr rfl fun v _ => h v
-theorem switch_ite {A B : Prop} {u : Decidable A} {w : Decidable B} {z : ℤ}
-    (h : A ↔ B) : @ite ℤ A u z 0 = @ite ℤ B w z 0 := by
-  letI := u
-  letI := w
-  exact if_congr h rfl rfl
-theorem single_joint (r l : Fin 8) (h : Job) (v : Panel a b d) :
-    alt (axes h.1) (fun s => alt (axes h.2) (weighted r l h v s)) =
-      ((if bothAt h r l v then packed r l v.2.2 else 0 : ℕ) : ℤ) := by
-  rw [Nat.cast_ite,Nat.cast_zero]
-  let P := obstruction h.1 v.1 (shiftTrial r v.2.2)
-  let Q := obstruction h.2 v.2.1 (shiftTrial l v.2.2)
-  have aux := alternate (axes h.1) (axes h.2) P Q ↑(packed r l v.2.2)
-  refine Eq.trans ?_ (Eq.trans aux ?_)
-  · refine congrArg (alt (axes h.1)) (funext fun s => ?_)
-    refine congrArg (alt (axes h.2)) (funext fun t => ?_)
-    unfold weighted negative
-    exact switch_ite Iff.rfl
-  exact switch_ite (and_congr (enabled_eq h.1 v.1 r v.2.2).symm
-    (enabled_eq h.2 v.2.1 l v.2.2).symm)
-theorem signed_joint (r l : Fin 8) (h : Job) :
-    alt (axes h.1) (fun s => alt (axes h.2) (fun t =>
-      ∑ v : Panel a b d, weighted r l h v s t)) =
-      (tallyAt (a:=a) (b:=b) (d:=d) r l (bothAt h r l) : ℤ) := by
-  exact joint_sum (axes h.1) (axes h.2) (weighted r l h)
-    (fun v : Panel a b d => if bothAt h r l v then packed r l v.2.2 else 0)
-    (single_joint r l h)
+proof_archive 2889 "pVbNittIEL7PU9RRAiMyhg2LwZt42Cwkh8WB3IZBtK2W1V655UgteTzDQA7LMMfNsvsGgVxyySn3PEAewk+Squ6Wui2LwOwabKu76/er+qqV8BQkXzElGg4Bhwkc/vw3hKDGp9+EhPFPT3FV2tXP+Nzg85tSsBxUWXNgsIAkPAP8BJURq7gyViZTODy8gzX+PkA1gmJRoc5SiUIChxoVMpEqY6yEJoT1WYLx7LhYZYon5Df3PGf4/KpY2BjmTPLcuifX6sQ5BiW87LLoHBr8oqdoHI2hwrA++sdjfXCOPo2AApVxaVLbsuUfGFHZHRJQH0LgecXhyRkKFiXfAMsVLyVTfCiiYA6vDcBwuP8b5mWxxc1Fa2qiPaEFjCxIa4kATX/Ra2XWO1pjRgGBKjSo9QjmIEKdSeCw3o3Q09pUBXQWCJMJNQxh2jOClfn6aciMogMydGyC6rrYo/GMIW4vumZx0FvH/yf2XtQwtTbRRt+EEQ3syXHofTO9DAD/4iWreAXUXX3LWuLrFyh3cCnSeFug2JUNpOSpkJj+20iVTFbwLIYAE45ZjszAFBYt/PyaLRUsC7kqZ+VKC4EKNSz8WoGHTqyFUEImsUjTuCQeQBZCmeb0DXvxYO+6eHQxUkzC4u2X5D82zmnzYO+Q9ZgMPjEUMx8vmdgmQ9EFGwUzmUQ5TymRFjoMP23jrsRmC5cICm3oRSHzPVy+oDVJtqBWMO+JHO7/AqF4jHhddRRcF0KquKo3cPvtM82q/ZbfwSWCofAJvn2+GuCmITmhhzpETg+7gaXma7By4s5G20bNyKey8KkMDSJPUKKFxrJ/gP6iR/81rQ8P78m0toGF0lYCu9laIwbakWLb3MOM0ERwRr8zFWHj6wXBaroUF7YJqeXIa2PqmUHTIVzthFpmMSIPtzO4oFmMo+wObmkO/MqXImGLnMMMd3ZHOxe4c2Niu3NozRDBf+CCgn5ONvEU92q4wQ6buq0L7Okbj7o5Vy9pUXvPuy6RjkxZSx4XvpCrnMe6Tx5xxbj6BOya5kV0bkiM9bKFag/GeNBdYuQA0YMqdEMsoGG1KFQ2UxQgXSqGaCfXTDuvBstK7OjqiDi5ot7wsrgywCDPUd6/etuLsHf9kr/Q6rw+1WlvR18rd1p6/LD6mhS9W9CDyoFD9+Dh/v3JpUp2hsZqtyD7z2ISoyFoJI8Hq3N4PGF1jYwq/Fhz3NNUvmYt0yJP3BtK+/Zw5ga9x46XaRpR5w0c6Rlvxz2XxI4k5m/77yhhVO03G0OVI6neq4qRC70WX0kU/XGLP7KhWyxsC+uZc8yREZw2Pd50XtsrnOP7GdmdTBm9+0ymxLVkMkWCkU7gk+Kk3w2KbsAPd1ePeu1s17PsKF57Kz6Ch+17rj9BrJPv"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1702,55 +530,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-def low (m : Bool) (e : ℕ) (u : Fin 256) (r : Fin 8) (s : Finset ℕ)
-    (w : Owner true) :=
-  ∀ j ∈ s, offered m (shiftOne r w) j ≤ targetDigit e u j
-def near (r : Fin 8) (s : Finset ℕ) (w : Fin d → Guest true) :=
-  ∀ j ∈ s, ¬∀ x ∈ sib j, seen (fun i => (shiftOne r (w i,0)).1.1.val) x
-theorem separate_mask (e : ℕ) (u : Fin 256) (r : Fin 8) (s : Finset ℕ)
-    (w : Trial true a b d) :
-    negative e u r w s ↔ (∀ i, low false e u r s (w.1 i)) ∧
-      (∀ i, low true e u r s (w.2.1 i)) ∧ near r s w.2.2 := by
-  simp only [negative,obstruction,low,near,shiftTrial]
-  exact ⟨fun h => ⟨fun i j hj => (h j hj).1 i,
-    fun i j hj => (h j hj).2.1 i, fun j hj => (h j hj).2.2⟩,
-    fun h j hj => ⟨fun i => h.1 i j hj,fun i => h.2.1 i j hj,h.2.2 j hj⟩⟩
-def ownerPrice (m : Bool) (h : Job) (r l : Fin 8) (s t : Finset ℕ) (u v : Fin 256) :=
-  ∑ w : Owner true, if low m h.1 u r s w ∧ low m h.2 v l t w then token r l w.1 else 0
-def nearPrice (d : ℕ) (r l : Fin 8) (s t : Finset ℕ) :=
-  ∑ w : Fin d → Guest true, if near r s w ∧ near l t w then ∏ i, token r l (w i) else 0
-theorem repeated (P Q : Owner true → Prop) (n : ℕ) (r l : Fin 8) :
-    (∑ w, if P w ∧ Q w then token r l w.1 else 0)^n =
-    ∑ a : Fin n → Owner true, if (∀ i, P (a i)) ∧ (∀ i, Q (a i)) then
-      ∏ i, token r l (a i).1 else 0 := by
-  rw [show (∑ w, if P w ∧ Q w then token r l w.1 else 0)^n =
-    ∏ _i : Fin n, ∑ w, if P w ∧ Q w then token r l w.1 else 0 by simp]
-  rw [Fintype.prod_sum (κ:=fun _ : Fin n => Owner true)]
-  simp only [prod_ite_zero,mem_univ,true_implies,forall_and]
-theorem triple {A B C : Type} [Fintype A] [Fintype B] [Fintype C]
-    {f : A → ℕ} {g : B → ℕ} {h : C → ℕ} {k : A × B × C → ℕ}
-    (eq : ∀ a b c, f a * g b * h c = k (a,b,c)) :
-    (∑ a, f a) * (∑ b, g b) * (∑ c, h c) = ∑ w, k w := by
-  rw [mul_assoc,sum_mul,Fintype.sum_prod_type]
-  apply sum_congr rfl
-  intro a _
-  rw [sum_mul,mul_sum,Fintype.sum_prod_type]
-  apply sum_congr rfl
-  intro b _
-  rw [← mul_assoc,mul_sum]
-  exact sum_congr rfl fun c _ => eq a b c
-theorem factored (h : Job) (r l : Fin 8) (s t : Finset ℕ) (u v : Fin 256) :
-    (ownerPrice false h r l s t u v)^a * (ownerPrice true h r l s t u v)^b * nearPrice d r l s t =
-      ∑ w : Trial true a b d, if negative h.1 u r w s ∧ negative h.2 v l w t then
-        packed r l w else 0 := by
-  unfold ownerPrice
-  rw [repeated (low false h.1 u r s) (low false h.2 v l t) a r l,
-      repeated (low true h.1 u r s) (low true h.2 v l t) b r l]
-  unfold nearPrice
-  apply triple
-  intro x y z
-  simp only [separate_mask,packed,ite_mul,mul_ite,mul_zero,zero_mul,← ite_and]
-  exact if_congr (by tauto) rfl rfl
+proof_archive 2749 "pVbNbhxFEL77Keq4E7WsZCUQsrRIthFIXLKWuEWbVe9Mz057Z6eH+fHasSJxQJFzCiAQx1yQAIkn4Ah3HmKfhK9qZnpmFicI7FiT6uqq6q/r52tHJqbU7WiypRM6cy4NaGIg7r/+AVIN6VOb0fSDD7Eq2tVHkMtGLk0lpkeEn8kOyqe7zBRUFbUJ6GQG/f7uK7rE945KRS6OTWEi2iJCYuPqaWaooF3AFq9/okoXa1N9Yte2IkM1XR5FwJcZXbz39OZk3oxo/+o7+qw2ZfVODH/8xsvrZmlXdKmoNCajSVxnZGn28QgbQlv1OAiOn+DflUZ+ro+qxLjCbOGW60JXZrnV5eaBefuisDoVzKRpRRGQy2Zm1rqyV0bygVRRiSt+TxO+g1VSu1inZbdfItrxE7JBgPv9LBFoZCwnDGynvXWTaNazeorU0eoGIUq7zcll6Q0969AotyoRKaysyxTCKnZVkja5yAJu5lqHuOXbXzivCee1lS1qkVxKohMRA8agBOw79gWlkt179qb7t7/27ok38edBTjiC7KiBbtprE7kzi4iGX2k9x908L2xoRhOSQPzcraS26ai61WFn1nQ1bIa2Hb+l8awoss0cbgVoU52dFKXTThEIDQIt2i+jym3w5eO53oY74LGflhZx5Bvy32COYN03SAKw74++XQaQ9ndvuEg9Mp6doMPWDU1hcoOZiWgyp4tREuTIeeFyQMzuh97MxESQCqR5i+XifXkJnmc0E0921G24TM47qEE3KnOaaD8XnfKiU/JJ7Wz989Js4o/2Q1Ts6FmZMNM+APwbWtoOvaL/GAg4ZJQXLRpEqW5yc5wXLlqWNSj5r99PZjwcS58hDMmA0BdjMhBHC/p7YQqntma7rDN7pdh0CavUmlLFrtBputRZtPAdUBU2Tw3dntIZnTP1AcVLj4dOF718NpDPF5KF2xgup1I7NMhLul3zXA7WPJzng/VG7P/8EUb49DtNK5kvudNQX2bdEBQD4RGtsXgEJglpRmB2rVYqDEbtp8U0gJUsV4p9/BKB4BzAuy3Shidr0ArbGkkpSxcqZH6JlerKwWvJLK/4yjrPkW1Why5bYwDjFFpYFw5Yl11vtWE4MOT/F27lw+1ffUM9xjZoz+ojd2HdEF2DbkE6JZG+2DHMHT/5DyHNJu0DMm6evEQ6nP3hEDznwg2NhFMObLisPUNGfnPmx7nhwMPnuOW/9i3uOFpeY2FCv9HQNMZwSBJEuQ43pjlud0gNdRa7NBq8NW0NeqbsX3n/OgRjbfs6BECLM1R77jhCk4+DAK3S+6/Yf9Gj8snyrdOMr++Za7qhF2NiGP1dpJqrKyaKrkEhy/9CHPyRHe45thKy6DrNxm2jTUBfla4rF0jPcdv+DQ=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1765,28 +545,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
-def blend (h : Job) (r l : Fin 8) (s t : Finset ℕ) (a b : ℕ) :=
-  ∑ u, ∑ v, ownerPrice false h r l s t u v ^ a * ownerPrice true h r l s t u v ^ b
-theorem packed_joint (h : Job) (r l : Fin 8) (s t : Finset ℕ) (a b d : ℕ) :
-    (↑(blend h r l s t a b * nearPrice d r l s t) : ℤ) =
-      ∑ v : Panel a b d, weighted r l h v s t := by
-  rw [blend,sum_mul,Fintype.sum_prod_type,Nat.cast_sum]
-  refine sum_congr rfl fun u _ => ?_
-  rw [sum_mul,Fintype.sum_prod_type,Nat.cast_sum]
-  refine sum_congr rfl fun v _ => ?_
-  rw [factored,Nat.cast_sum]
-  simp only [weighted,Nat.cast_ite,Nat.cast_zero]
-def folded (h : Job) (r l : Fin 8) (a b d : ℕ) :=
-  Int.toNat (alt (axes h.1) fun s => alt (axes h.2) fun t =>
-    ↑(blend h r l s t a b * nearPrice d r l s t))
-theorem folded_eq (h : Job) (r l : Fin 8) (a b d : ℕ) :
-    folded h r l a b d = tallyAt (a:=a) (b:=b) (d:=d) r l (bothAt h r l) := by
-  simp only [folded,packed_joint,signed_joint,Int.toNat_natCast]
-theorem price_count (a b d k e f i j : ℕ) (r l : Fin 8) (he : e ≠ 0)
-    (hf : k ≠ 1 → f ≠ 0) :
-    tallyAt (a:=a) (b:=b) (d:=d) r l (scopeRanks k e f i j r l) =
-    folded (job k e f i j) r l a b d := by
-  rw [compare_jobs _ _ _ _ _ _ _ _ _ _ he hf,folded_eq]
+proof_archive 1247 "rVNNq9NAFN33V5xl8gjF50oKUUQQdCEPt48aJpmbJm0yEzOT1roW0eUT3Lvwl/WXeGemTeMrqA8kkOR+n3M/JJXIG1ISUYUFXus8RtSj4f+XtcITlgxskAxZHD59Z5VAzir/v0hnwOHLHYbEf7YJ9E5Rf9PXBaEUjSFUcBldngFbvIPA1dTJ9sOlTz6zFemeWnSi2JDM1rpW9sEo5YiTYQLR4fNdFPieCzq/KygSRzzyZIl98M8YqQ8OPLesvBGKGh8nE+yoXlWWQlTFdg8lRb7nqH6HW18vMUObtUOTMES772ju5K7XMnNS8kbYeSGMzVi9dHFU1orgnAqtVj36skE5KO5OhvQpnmXH5P8p7fZe2lIUlrsvLzKYuu2gVbPH7Yn42ae2k5IfqdfLmeQFK3Uj6Q8b9vugXLNfKTu3mlOxsXGvD2RQza9jD9Y4qFP946C3rPeTetiU43HVAtCM3v8rVl/tSC+UCvYUVjTN/rmDuEgFx+WL1CWTi1TG3jHKta3YwYfF48JM+hvyJtP9T0y9UqMwdilTwr7gni/PR+M48owHdzMB0wZ8j6ixPqG/x6wiFgiHrz/wKA7XUpWs2njVNTf1G8cH85H530maQnf0VqiNmdT3hNNp76K1zs8O8aST00MqdNuJnph9bnhfLx+mUJXJOMXl7Bc="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1802,37 +561,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 open ShrincsGolfCandidate.CodeW
-def plusLeaf (r x : Fin 8) : Fin 8 :=
-  ⟨x.val ^^^ r.val,Nat.xor_lt_two_pow (show x.val < 2^3 from x.isLt) r.isLt⟩
-def canonical (d : Fin 8) : Fin 8 := if d.val ≥ 4 then 4 else if d.val ≥ 2 then 2 else d
-def turn (d x : Fin 8) : Fin 8 :=
-  if canonical d = canonical x then plusLeaf (canonical d) (plusLeaf d x) else x
-theorem turn_back : ∀ d p, turn d (turn d p) = p := by decide +kernel
-theorem translate_back (r p : Fin 8) : plusLeaf r (plusLeaf r p) = p :=
-  Fin.ext (by simp [plusLeaf,Nat.xor_assoc])
-def orbit (r l : Fin 8) : Equiv.Perm (Fin 8) where
-  toFun p := turn (plusLeaf r l) (plusLeaf r p)
-  invFun x := plusLeaf r (turn (plusLeaf r l) x)
-  left_inv p := by simp only [turn_back,translate_back]
-  right_inv x := by simp only [translate_back,turn_back]
-theorem orbit_l : ∀ r l, orbit r l l = canonical (plusLeaf r l) := by decide +kernel
-theorem orbit_r : ∀ r l, orbit r l r = 0 := by decide +kernel
-def sameLevel (x y : Fin 8) :=
-  ∀ j < 4, agr 3 j 0 x.val ↔ agr 3 j 0 y.val
-instance testLevel (x y : Fin 8) : Decidable (sameLevel x y) := by
-  unfold sameLevel
-  infer_instance
-def Carries (π : Equiv.Perm (Fin 8)) (r : Fin 8) :=
-  ∀ p : Fin 8, sameLevel (plusLeaf r p) (plusLeaf (π r) (π p))
-instance testCarries (π : Equiv.Perm (Fin 8)) (r : Fin 8) : Decidable (Carries π r) := by
-  unfold Carries
-  infer_instance
-theorem carries_first : ∀ r l, Carries (orbit r l) r := by decide +kernel
-theorem carries_second : ∀ r l, Carries (orbit r l) l := by decide +kernel
-theorem same_sib {x y : Fin 8} (h : sameLevel x y) (j : ℕ) (hj : j < 3) :
-    x.val ∈ sib j ↔ y.val ∈ sib j := by
-  simp only [sib,mem_filter,mem_range,x.isLt,y.isLt,true_and]
-  exact and_congr (h j (by omega)) (not_congr (h (j+1) (by omega)))
+proof_archive 1762 "lVXNbtNAEL7nKeZoq1ZU2h5QRU9ATxXiXiXWxh4nm653ze4mcYSQekCo3OHcExI8De+QJ2HWazub1BRxyf7NfDPfNzNOjgVUYmVukBUQaajhEq65hJdxt4HLqxHA7vFnPV4zAdPpFLTbJe+YHddKp8KmdqPSSm0gMgv69Yav4Gx6DoVWJV1wc2Nj8nPr7vHXKKewGZNK8oxMo3woKvAC8gZq9/UHXIBdoKQFhcHDpzP/dOaf8gbcrrR0uH/jw8P4OVwFp9rD7VUJDGOI+nsCj33IekQeSmPZhE1nLLujaLuHe7KpEp9LDlG7VjGFqxzB2RZyzHiOcHKHWqLY42gmjWAWPRgVpgqJ9DnoIB+9RyaCZDvG2kJEQQwvK7jtDPvCMWNUNokbvZSeceviiDDO2w8rvh6/R11C1F5uFqiR8K26XklPw2sd5CHio7Sc4HLtHGrnEKY/5Fw7B4GFTcmrl6phoaTYwm0vc3Io1IT8NJ8vvGM94HhgnvQ4k175RohUtPWjdJJWGyeNOGiUo6yfLaiH1cOwmmBPh/1dbQwr8QbXSBFr2Ab1aQaT4JY0bBcJsLmGczqcthO4+/ItuNu6uxGXxjKZIVg0dhAU3rgM2EwgjXMfmWxahhRzJQsl8n1eTXkL1GmH3qT9mmnN0UD0+36wlWLXbk/J9I2ehMQPu3x/dOA6bpYqjg/p/WcCIfHO1aMf8W4fn7Luip15g7Tg2tiw5H1Gfe3po/h843RYBjMl83+BiefBnKCp4TP4GNT8E0QL2h/VOlq6WJ+/027htq7HzkkKYg1dfz08gANbNp22PbrrRAumjx6SEkvSRVjUzZbmcY6J/4NItn6xeoUpk7mbZqxZZoEOKdGnXqZUl803TZU4Z66EUtn9W7Q8eRGH7/HoDw=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1849,41 +578,7 @@ open Live.High.Cache.Paired
 namespace Rear
 open ShrincsGolfCandidate.CodeW
 variable {π : Equiv.Perm (Fin 8)} {r : Fin 8} {j d : ℕ}
-def mapGuest (π : Equiv.Perm (Fin 8)) : Equiv.Perm (Guest true) :=
-  Equiv.prodCongr π (Equiv.refl _)
-def mapOwner (π : Equiv.Perm (Fin 8)) : Equiv.Perm (Owner true) :=
-  Equiv.prodCongr (mapGuest π) (Equiv.refl _)
-theorem site_iff (r : Fin 8) (v : Fin d → Guest true) (j : ℕ) :
-    (∀ x ∈ sib j, seen (fun i => (shiftOne r (v i,0)).1.1.val) x) ↔
-      ∀ p : Fin 8, (plusLeaf r p).val ∈ sib j → ∃ i, (v i).1 = p := by
-  constructor
-  · intro h p hp
-    obtain ⟨i,hi⟩ := h _ hp
-    have H : plusLeaf r (v i).1 = plusLeaf r p := Fin.ext hi
-    exact ⟨i,by simpa only [translate_back] using congrArg (plusLeaf r) H⟩
-  · intro h x hx
-    let u : Fin 8 := ⟨x,mem_range.mp (mem_filter.mp hx).1⟩
-    obtain ⟨i,hi⟩ := h (plusLeaf r u) (by rw [translate_back]; exact hx)
-    refine ⟨i,?_⟩
-    change (plusLeaf r (v i).1).val = x
-    rw [hi,translate_back]
-theorem near_preserves (h : Carries π r) (hj : j < 3) (v : Fin d → Guest true) :
-    (∀ x ∈ sib j, seen (fun i => (shiftOne r (v i,0)).1.1.val) x) ↔
-    (∀ x ∈ sib j, seen (fun i => (shiftOne (π r) (mapGuest π (v i),0)).1.1.val) x) := by
-  rw [site_iff,site_iff]
-  constructor
-  · intro H p hp
-    obtain ⟨p,rfl⟩ := π.surjective p
-    obtain ⟨i,hi⟩ := H p ((same_sib (h p) j hj).mpr hp)
-    exact ⟨i,congrArg π hi⟩
-  · intro H p hp
-    obtain ⟨i,hi⟩ := H (π p) ((same_sib (h p) j hj).mp hp)
-    exact ⟨i,π.injective hi⟩
-theorem offer_preserves (h : Carries π r) (hj : j < 3) (m : Bool) (x : Owner true) :
-    offered m (shiftOne r x) j = offered m (shiftOne (π r) (mapOwner π x)) j := by
-  change offered3 (energyAt true m 0) x.2 (plusLeaf r x.1.1).val j =
-    offered3 (energyAt true m 0) x.2 (plusLeaf (π r) (π x.1.1)).val j
-  simp only [offered3,h x.1.1 j (by omega),h x.1.1 (j+1) (by omega)]
+proof_archive 1833 "rVTLbtNAFN33K+5yRlhRSzcICKhUQBdIZY8qy0muPRP8Ymynzi4SCGWN6Lpb+AL2/ED/wV/CGY8dnPRBKyFvZjz3nnPunXNnxiElQf624qIkcbWip/T6U6UXo/dsEhJvdEpPpNz566JLUzFOxnvUHeYmmx1naWQIOML9MxzG5Mu9meM5PU/Z3JvHRd/BIzbSr1Zyl7JUnBlOqNAl+zoMSRjgOyYSi249o+brNxpWJOY4ar5cgBOURKJZr6imZr0G1ITmHhXMKYmwSknT+AWJQumwPE2ZjMXV3r6UowN8iyCWVEswfG+RiCxU3qvwSORxVbzjIERmLm38X5pWV7P+DLwWFZA0tsljmiwBN83SAoKnZWaw+/2LdFqajBRCVN7SZZMyAE9z+UN7SjeXP22uIr8/V8GC6QRqBioGTANpNhGSR1yXpHSbzHUwLR32ZAnFSR5QlsZL+lCaIC3iAE2fBNOPZ1QVOo2s3MgcmWhYs6QTqNpWX5OqW4KYS6r6VlkB4Kq9hBMf+BGPkhzXj12o45KN3aoayh3grcUPO17hrqHdnF/T/KwrD4gtGCylcb0t2Eu/p5gqK2QLsmufu8oxuUosgdLeDsfGnykHxs8NF2wWXJBQKPo4MEZjg0FBl4SylpzTczq807n/268PQBKd0sFAumZcA+/9a7vSj6bXL85uN/bJTcbOPRPG3eVerUZFZeY8LTV8fccIWCQhiiBh35aFhucS3VVzCRcZkMhdh2/Mi6pamH8K26KzzQHFrZw3UaIanfbFOM7eMFkY8oMck2D9KsvQf1FjufWsOt0WkWeUbHmjtgrHNx4OrtuhYV9LG795ntxwdMmHJBhh0fLIeRVg+3DD6PHW9NTWKG52QDxUdp/8XpOV0gJ1SMCxz1P3OvWAnnJRYLKPQJZwFMjNTzF/dCAHB2d7fwA="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1899,51 +594,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {π : Equiv.Perm (Fin 8)} {r l : Fin 8} {a b d : ℕ}
-def reTrial (π : Equiv.Perm (Fin 8)) : Equiv.Perm (Trial true a b d) :=
-  Equiv.prodCongr (Equiv.arrowCongr (Equiv.refl _) (mapOwner π))
-    (Equiv.prodCongr (Equiv.arrowCongr (Equiv.refl _) (mapOwner π))
-      (Equiv.arrowCongr (Equiv.refl _) (mapGuest π)))
-def rePanel (π : Equiv.Perm (Fin 8)) : Equiv.Perm (Panel a b d) :=
-  Equiv.prodCongr (Equiv.refl _) (Equiv.prodCongr (Equiv.refl _) (reTrial π))
-theorem same_block (h : Carries π r) (e : ℕ) (u : Fin 256) (v : Trial true a b d)
-    {j : ℕ} (hj : j < 3) :
-    obstruction e u (shiftTrial r v) j ↔
-      obstruction e u (shiftTrial (π r) (reTrial π v)) j := by
-  refine and_congr (forall_congr' fun i => ?_) (and_congr (forall_congr' fun i => ?_)
-    (not_congr (near_preserves h hj v.2.2)))
-  · exact iff_of_eq (congrArg (· ≤ targetDigit e u j)
-      (offer_preserves h hj false (v.1 i)))
-  · exact iff_of_eq (congrArg (· ≤ targetDigit e u j)
-      (offer_preserves h hj true (v.2.1 i)))
-theorem enabled_move (h : Carries π r) (e : ℕ) (u : Fin 256) (v : Trial true a b d) :
-    enabled e u r v ↔ enabled e u (π r) (reTrial π v) := by
-  rw [enabled_eq,enabled_eq]
-  refine forall_congr' fun j => forall_congr' fun hj => not_congr (same_block h e u v ?_)
-  exact mem_range.mp hj
-theorem token_move (π : Equiv.Perm (Fin 8)) (v : Guest true) :
-    token (π r) (π l) (mapGuest π v) = token r l v := by
-  change (2^88)^((if π v.1 = π r then 1 else 0) + 7*(if π v.1 = π l then 1 else 0)) = _
-  simp only [π.injective.eq_iff]
-  rfl
-theorem packet_move (π : Equiv.Perm (Fin 8)) (v : Trial true a b d) :
-    packed (π r) (π l) (reTrial π v) = packed r l v := by
-  unfold packed
-  exact congrArg₂ (· * ·)
-    (congrArg₂ (· * ·)
-      (prod_congr rfl fun i _ => token_move π (v.1 i).1)
-      (prod_congr rfl fun i _ => token_move π (v.2.1 i).1))
-    (prod_congr rfl fun i _ => token_move π (v.2.2 i))
-theorem packed_change (h : Carries π r) (g : Carries π l) (x : Job) :
-    tallyAt (a:=a) (b:=b) (d:=d) r l (bothAt x r l) =
-      tallyAt (a:=a) (b:=b) (d:=d) (π r) (π l) (bothAt x (π r) (π l)) := by
-  apply Fintype.sum_equiv (rePanel π)
-  intro v
-  exact if_congr (and_congr (enabled_move h x.1 v.1 v.2.2)
-    (enabled_move g x.2 v.2.1 v.2.2)) (packet_move π v.2.2).symm rfl
-theorem folded_move (r l : Fin 8) (x : Job) :
-    folded x r l a b d = folded x 0 (canonical (plusLeaf r l)) a b d := by
-  rw [folded_eq,packed_change (carries_first r l) (carries_second r l) x,
-    orbit_r,orbit_l,folded_eq]
+proof_archive 2510 "tVXNjtNIEL7PU9QNG0bWTNDCKMIgxJ+0QoIDN8RY7bg67ozd7Wn/TCK00gitVtr77hvwDtx5gXmHeRKqf+zECQMBxCGKXf1VddVXX5Uz5KDxjRasgODqEqbw7LwVXfQadQnBcyHhJAy3rA7d6BaBQQoZnccH4CGVVtkTJecaAmdgWquLkUUjLyAJIShZ9epCooaryzCkCNAjfi0I7Of1osW6sV7hQWZpeM0k7k+DQ+/BwHDp9877RthKmhyVxhJqVmKSFmp2BkFOKTyhqgTWBAJNPkim67//p6eWnkymkz/u0VtHbzuNsvS8XziXvyieeVzAA7hLFdhDldaEnzVCSUBoIahzwRsXSEMXEvr6n/88zd8CBz6/dU3kbdynMaQrCkBVC0mJySyZOTa40qwo3Nst4K0EAfFDeGSo2QvmJCRV00MlMp1UGmvUHVGWAxXcRZNoElqpfP4EuGSzBgTnieIJnkNgPR/rOQR0ev3vR2iYnmPzVMxFY4tcDCJTnONOeM6KGon+6BjE77vF9jQwpfhrerWgZGmBWVKqDn9dL14UPqhNjERgFDCyfbXX60ZfwNs+LTw/XD++W6tgt6cL09Ndc27tGy3eGI/cJtN5JTjOSywTzeQco7Ii54GnRp2h9CzdOO+WFLcmDCk9HdZ3KJr+ivFCMcXHHqWhoIx6Kma5SQWCyenJSXgaBIJbODUxtv0BSk/CMaDR0FEId+D+7W1QsQUydyUUuxZUoZLFCt5eXUZCLpAGs8MIzxMSnuWaF0P9FZudYbMXATepwobItnkYayDuUWMeWslVkfmzoVf9UFx/+GDn4jaNjp/pm4/o0CxULwcq0W+ExOhko8uUjx/K6PhnPCe9r8/oh1wnZkjH3JOzF8NXhnQ+Nhlel2T6U6WDBmkuVo8bWozTmNFxOo3pLMimMfXHkB2kqskJsDRv1Ahf8jf9tlo5RBjZ14PNqorURlppVhVGdVvSTJOGjAbct5G+YwSjc62gG9oseD+7G0t9tLdyWBLbnf2ZZe0YH0HmBJmAa4vf6NSTDVHbkTH2qF6V5Uj7RnvDijRcuT14ssuyQzoOnfhJ0YPxiHTJpJJiZr53VdHWL5Fxy3fo0Zs70F9LK3BLADPX6YQLTfvDtmuw1UgEZc64PHSfaJ2KJtGH7r84HOK+O/gC"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -1958,43 +609,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
-def translation (r : Fin 8) : Equiv.Perm (Fin 8) where
-  toFun := plusLeaf r
-  invFun := plusLeaf r
-  left_inv := translate_back r
-  right_inv := translate_back r
-theorem orbit_sum (T : Fin 8 → ℚ) (Z : T 0 = 0) :
-    (∑ r : Fin 8, ∑ l : Fin 8, T (canonical (plusLeaf r l))) =
-      8*(T 1 + 2*T 2 + 4*T 4) := by
-  have K (r : Fin 8) :
-      (∑ l : Fin 8, T (canonical (plusLeaf r l))) = T 1 + 2*T 2 + 4*T 4 := by
-    refine Eq.trans (Fintype.sum_equiv (translation r)
-      (fun l => T (canonical (plusLeaf r l))) (fun p => T (canonical p)) (fun _ => rfl)) ?_
-    rw [show (∑ p : Fin 8, T (canonical p)) =
-        T 0+(T 1+(T 2+(T 2+(T 4+(T 4+(T 4+(T 4+0))))))) by
-      simp only [Fin.sum_univ_succ,Fin.sum_univ_zero] <;> rfl]
-    rw [Z]
-    ring
-  simp only [K,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_ofNat]
-theorem neq_canon (r l : Fin 8) : (l ≠ r) ↔ canonical (plusLeaf r l) ≠ 0 := by
-  have h := not_congr (show orbit r l l = orbit r l r ↔ l = r from (orbit r l).injective.eq_iff)
-  rw [orbit_r,orbit_l] at h
-  exact h.symm
-def markTotal (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (a b d : ℕ) (l : Fin 8) :=
-  ∑ m ∈ range 7, ∑ n ∈ range 7,
-    (Live.End.field 88 (folded (job k e f m n) 0 l a b d) (m+7*n) : ℚ) *
-      assigned g k i j D 0 l m n
-theorem mark_zero (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (a b d : ℕ) :
-    markTotal g k e f i j D a b d 0 = 0 := by
-  simp [markTotal,assigned]
-theorem mark_price (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (a b d : ℕ) (r l : Fin 8) (he : e ≠ 0) (hf : k ≠ 1 → f ≠ 0) :
-    total g k e f i j D a b d r l =
-      markTotal g k e f i j D a b d (canonical (plusLeaf r l)) := by
-  unfold total charge markTotal
-  refine sum_congr rfl fun m _ => sum_congr rfl fun n _ => ?_
-  rw [price_count a b d k e f m n r l he hf,folded_move r l]
-  simp only [assigned,neq_canon r l]
+proof_archive 1939 "rVRNb9NAEL33V7yjnVpRGlVqKAQubS+tEIecWkWWY6/tbexds16nhHOFyhFEL5z4bfklzK4/EtMGhMAH2/OxO29m3kzEYmgViDILNJcCjsIpLrjAxKWf8/cVXw3fMZXDaZR3KVPsANDyohI4naLIqvKKBTEUablYPafOWKx9shlDG435iyBcWrPiSbrfrlMmFcsh1YJrv6wIy6wFic2nr9jcf3fhXJNuhhGmGBF0uhVwNg9f0CXkwYjZVpzBCQMhBQ+DDM4WMDLXdTG1VwCTAYU7wiHGgxnG9D2m77FroC7W5JMGK4bLfuGao87fBcQzcbowVCUWc8GoJ0NbItsRvS7YkEriM9MpOLutVG4LI6aWZJi+/gMA61c88Stak29MKiZfvPFrSHe4KVN5V2da7Mm02KkmTI8OTUXNa9y9jn99jdz6abMHSp4XkCJb44ai2KwrwVfEiDD0epqPTMk5Xr20aOcd0uvml4vkoHfdpWeOhlKU2gsDFdlbvLa8VkOl90SZVxlV2qeP9zbQZCm1L2P6nXcsFWS3qRtGZLvD5GTYfP5BbSHSfsO+PlifUZ9dqRGF1AZiouDYkttxMEdMa3ckZa83OoVYSZqWzuYOubhloeYrNiSYPI4NRUxp6tlSXv3N5gg0UrKxD0FIf8NynecHEe2KPFDLmdQGdkI5be4fmxF8JJIswRCD13qSb5v0T16QcNYIY5odJ8ACUee3WyZDFEOmnN4PIDonDCf16Iqeqp7wK5PLuYiGMWdZhMmEqCqziEUUXS5QI6KuuFTTDDYsBcwPTwbCtfFpdQwaggVlyRNBRxM6x3GLM3uITnfdNelbev3H9OttsS1sgvYig6B2tWutI4Wl7k13wmuBz/s4C8VD9i9A6xL3e9UjtZMyEljNWSPGJC6teGTjxa2pTlLvTdBc2+6I35di/wbr6lMJw4EmWpgGigjTXXrQbdJm6GmiaE3AbLi83nFPDc3ys2vPzIstLflUQjewOqbZVKguaezVTPRzSTNM2nl/67Rd87Yrwzr9BA=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -2010,56 +625,9 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 open ShrincsGolfCandidate.CodeW
-def capAt (p j x : ℕ) (s : Finset ℕ) :=
-  if j ∈ s then
-    if agr 3 j 0 p then
-      if agr 3 (j+1) 0 p then x else 0
-    else cap3 j
-  else cap3 j
-theorem capAt_le (p j x : ℕ) (s : Finset ℕ) (hx : j ∈ s → x < cap3 j) :
-    capAt p j x s ≤ cap3 j := by
-  unfold capAt
-  split
-  next h =>
-    have := hx h
-    split_ifs <;> omega
-  · exact le_rfl
-theorem capAt_iff (p j x e : ℕ) (s : Finset ℕ) (v : Fin 256)
-    (hx : j ∈ s → x < cap3 j) (hv : digitAt e v j < cap3 j) :
-    digitAt e v j < capAt p j x s ↔ (j ∈ s → offered3 e v p j ≤ x) := by
-  unfold capAt offered3
-  split_ifs <;> first | omega | simp_all
-def pole (w r : Fin 8) (s : Finset ℕ) (x : ℕ → ℕ) (j : ℕ) :=
-  capAt (w.val ^^^ r.val) j (x j) s
-def ValidMask (s : Finset ℕ) (e : ℕ) :=
-  s ⊆ axes e ∧ (e = 0 ∨ e = 8 ∨ e = 9)
+proof_archive 839 "hVKxTsMwEN3zFTcmQkKFClRKW4mFjZWxkWnOjYubRLFJg8SIqsCI4A+Q4A/Y+ZR8Sc92WtoqwOTzu+e7e88XIYcJyy40+BnMoIQ+1I9vAfiKokuRKNQO6A89AMGJU1cVKNAxJoRYjE1z6FKmA9kPvpXxZwdHwSZLTVAqhI6l2ZAmoPfe7o24aY5zN14o8b8J/djk1vPVyxfiDppiNL/t5qS6OsR5em/yJA9u7olyl/BURo5HV5VJYc4ESw0xDEe2SswKNC+oYWwBSwsFVzA4H0E6xykj/PsLsGQTDRLDnMs9QYLztSL8XVPhADg+OQ1sq79V+rF5EImp0KQToSDmvgct2W1Plq/0X1vlU84xx6hr+YZlXCuDVsc2ZG/fEy5ypeHBeUOnEvMsZFJ6ES1glprfXUDeiO21OdF8vJ3JIbO1bXY3my1eHBZMwng8htxEAQ1MT0m8sq2umRTRFVO3LR1wpx6pf14CK1GR8rr6MPkhLXFdfYKJepvoLPBW"
 variable {s t : Finset ℕ} {e : ℕ}
-theorem mask_valid (hs : ValidMask s e) {j : ℕ} (hj : j ∈ s) :
-    j < 3 ∧ (e = 0 ∨ e = 8 ∨ e = 9) :=
-  ⟨mem_range.mp (hs.1 hj),hs.2⟩
-theorem target_bound (he : e = 0 ∨ e = 8 ∨ e = 9) (u : Fin 256) (j : ℕ) (hj : j < 3) :
-    targetDigit e u j < cap3 j := by
-  by_cases h : e = 0
-  · rw [targetDigit,if_pos h]
-    interval_cases j <;> decide
-  · rw [targetDigit,if_neg h]
-    exact digit_bound (he.resolve_left h) u j hj
-theorem limit_bound (hs : ValidMask s e) (u : Fin 256) (w r : Fin 8) (j : ℕ) :
-    pole w r s (targetDigit e u) j ≤ cap3 j := by
-  apply capAt_le
-  intro hj
-  obtain ⟨h1,h2⟩ := mask_valid hs hj
-  exact target_bound h2 u j h1
-def level (m : Bool) := if m then 8 else 9
-theorem level_ok (m : Bool) : level m = 8 ∨ level m = 9 := by cases m <;> decide
-theorem low_iff (hs : ValidMask s e) (u : Fin 256) (r : Fin 8) (m : Bool) (w : Owner true) :
-    low m e u r s w ↔
-      ∀ j < 3, digitAt (level m) w.2 j < pole w.1.1 r s (targetDigit e u) j := by
-  have K (j : ℕ) (hj : j < 3) := capAt_iff (w.1.1.val ^^^ r.val) j (targetDigit e u j)
-    (level m) s w.2 (fun h => target_bound (mask_valid hs h).2 u j hj)
-    (digit_bound (level_ok m) w.2 j hj)
-  exact ⟨fun h j hj => (K j hj).mpr (h j),fun h j hj =>
-    (K j (mask_valid hs hj).1).mp (h j (mask_valid hs hj).1) hj⟩
+proof_archive 1327 "jVQ9j9NAEO3zK15pS5FFcgJdAjnpEKI5IToaRCwnHsfO2V5rvYmJEBIFQqGH+hokjl9Az0/JL2F213YcQxBpMp6djzfvza6KSUjKkAXlrb8N0iSEE5eY4pW2X7AXJcjFuzX7Dh+/vudjba5x2O9RupgOwL81nuCCXd/hEGZ4wOY9tHXZWhOOnXHw4e4+o8yXQb4iLyt0O2+EeO0O2Rgf7n4MVI1JBXJFyl+ITa5REbf9R3Fnw+fPkxzjh4/4q8brtngZYIPWFn6WrBLF2RtzuAyKCzamMyx2HLTY+cugpBJx05Wdv35CVnjdSR8mkV8IjnpjCie5Isks1rlc9/EVQlomIZ1Nz2nVpNPbYKkQ6pPj1J6kUqRb8lOKFGLX4I3XLUtpknXC/yJdj5gKsv6+7NJkmSlEStARJZweS67W/PO3PlFBUaQ77bxWjHBgOJBCAwTEQgXchxWPR8NYa6vTOqvGcE2gHfxE73hsBx0NQoqQ0pZSOBmjfSpEqlcJSQTekZh4EFBaEiZHTnS4L25PMuoiWbs4x++JHQdWtqwrW1tSVH4SRf9FcZfgIwBmfoqXVU4SSm6ooZwLc0e9hpr1CodPX4yfb8r+g93bod2JawWnxuyi8sbm0CrmjfgOnVOtkSoOtoSbs1djVqtopjQVPVYJ8/kcUlu6lPPH1XEN2COu0iBzok3OV2d21bvEPe1dr1a5KXOy+62K7bg2zm4Lb5Vtot26k3NjI/hRkTwaQxueBNgOOqgPg3NGrn2Lzp3yn36afgM="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -2074,42 +642,9 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
-def caps (w r l : Fin 8) (s t : Finset ℕ) (x y : ℕ → ℕ) (j : ℕ) :=
-  min (pole w r s x j) (pole w l t y j)
-def reads (m : Bool) (x : ℕ → ℕ) := readAt (level m) (x 0) (x 1) (x 2)
-theorem switch_nat {A B : Prop} {u : Decidable A} {w : Decidable B} {z : ℕ}
-    (h : A ↔ B) : @ite ℕ A u z 0 = @ite ℕ B w z 0 := by
-  letI := u
-  letI := w
-  exact if_congr h rfl rfl
-theorem reads_eq (m : Bool) (x : ℕ → ℕ) (hx : ∀ j, x j ≤ cap3 j) :
-    reads m x = ∑ u, flag (∀ j < 3, digitAt (level m) u j < x j) := by
-  have E := prefixCount (x:=x 0) (y:=x 1) (z:=x 2) (level_ok m) (Nat.lt_succ_of_le (hx 0))
-    (Nat.lt_succ_of_le (hx 1)) (Nat.lt_succ_of_le (hx 2))
-  refine Eq.trans E ?_
-  apply sum_congr rfl
-  intro u _
-  unfold flag
-  refine switch_nat ?_
-  exact ⟨fun h j hj => by interval_cases j <;> first | exact h.1 | exact h.2.1 | exact h.2.2,
-    fun h => ⟨h 0 (by decide),h 1 (by decide),h 2 (by decide)⟩⟩
+proof_archive 946 "fVJNj9MwEL33V7xjIkVVm72gQBYaPiQuiH8QeROnSXHirO20SZeVOCAER1Zw3gsH+Fv5JYydstutACmxZp49z2/eOOcFMtZqeDsoCER4VTV45MPTMFOmucH48TtBPQaCKMb46eaAbSbERxTPgJqKvVYKDkun0WPj3wGCGAcCZjldqjjL6daayhMphWM/4Y5id2pl4Am+5QK1O7Vw69KtoT8zJZeK19C7ymRl2jCDqxUSInurZHuNq47CFzyrcnZBMlaE7B4gCSH76e5ragHwSspWpOMbElKBZ5XhTtkKHfZYIL6HEurLQqT1YqBqwc1rm3RH8Y5i3rPMoCrSTDZrhRKqEPa/k+/8SPnl/y3xSgd9/oBNYM3F+OWHnd+Z9Tly6idja9qN6eBXdAEKwdbwXBWe4CxAXq0r88DXzm25cf1ppWRbjpc2bRUvqv657Boq6aN4msFgAzuGvQ1C/8CWynduUG+YmQuT6i7LUlmkZLQVv/D9yeO/by/9f1aGrtIqaUjW5dwo1mjS9zQlmLWtGKC7+uCvdRaoGqMktWZPdE0hRe6suKc5ejOOZprSePuz6Bqa0QblBvE52WGpuNoykWZMc23NenyOolLa4P2hrJwvj+LwJAsD1/dETJx0SUnvxiPu3D5F7gcllid5eJyPt7/om/0G"
 variable {s t : Finset ℕ} {h : Job}
-def ownerGrid (m : Bool) (r l : Fin 8) (s t : Finset ℕ) (x y : ℕ → ℕ) :=
-  ∑ w : Guest true, reads m (caps w.1 r l s t x y) * token r l w
-theorem owner_grid (m : Bool) (r l : Fin 8) (hs : ValidMask s h.1)
-    (ht : ValidMask t h.2) (u v : Fin 256) :
-    ownerGrid m r l s t (targetDigit h.1 u) (targetDigit h.2 v) = ownerPrice m h r l s t u v := by
-  rw [ownerPrice,Fintype.sum_prod_type,ownerGrid]
-  apply sum_congr rfl
-  intro w _
-  rw [reads_eq m (caps w.1 r l s t (targetDigit h.1 u) (targetDigit h.2 v))
-    (fun j => (min_le_left _ _).trans (limit_bound hs u w.1 r j)),sum_mul]
-  apply sum_congr rfl
-  intro y _
-  rw [flag,ite_mul,one_mul,zero_mul]
-  refine switch_nat ?_
-  rw [low_iff hs,low_iff ht]
-  simp only [caps,lt_min_iff,forall_and]
+proof_archive 758 "jVDBatwwFLznK+ZoF7GwCy0lsAmE0pwKPfUSilDWkq1EllzpKa57LqXXFPqD+yV5Wm8cWkJaEEhv3pt5o2m0QRi9jpfRNqh6nOIiBFejinBcvLceb7lKoLlKmrD//puhr5gY4jf2P37N2On2BNj/vMfIncusE4Fi1gJRqyahR7VTQ8K4WqPIF1FWqfEKFG61P4DjCXU6RN3PvmT7srEucfFJOdt8UOmWJbvVumYX4Bb90SJubZiRcXfkb16/Yc+H4acM+sVaRSq2mt7Z1hbuGrn+G9vgrsZ2Zn+MdqeZ3i0Ch01bXE+8Io64ehoTvJ6mQa9S7uUQQyNLJRYXn5mhhsFNKAO74NuIaByjzIuB85VHzUOyUn95Ntz//MExL5M9brA947Stl07zMQQJWa8oKp9QOdtbktch+wYcfD4uu6lrUXz22f3L+LQYN061wpIuLBH8fH/TMTzKRG2s10ijpV0nvSKcP3JdGKU1hj2I5UmFk2w/IHhef1XCEI5k+QsPCBOick4qz+E+AA=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -2125,42 +660,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 open ShrincsGolfCandidate.S2769.PairedVerify (books)
-def copies (e : ℕ) := if e = 0 then [([],256)] else runs (if e = 8 then 8 else 9)
-def reduced (e : ℕ) (g : (ℕ → ℕ) → ℕ) :=
-  ((copies e).map fun w => w.2 * g (fun j => w.1.getD j 0)).sum
-theorem reduced_eq (e : ℕ) (g : (ℕ → ℕ) → ℕ) :
-    reduced e g = ∑ u, g (targetDigit e u) := by
-  by_cases hz : e = 0
-  · have H (u : Fin 256) : targetDigit e u = (fun _ => 0) := by
-      funext j
-      simp [targetDigit,hz]
-    simp only [H]
-    simp [reduced,copies,hz]
-  have H (u : Fin 256) : targetDigit e u = digitAt e u := by
-    funext j
-    simp [targetDigit,hz]
-  simp only [H]
-  let row := fun w : List ℕ => g (fun j => w.getD j 0)
-  have size : (books.table e).length = 256 := by
-    by_cases h : e = 8
-    · subst e; exact books.eight.1
-    rw [show books.table e = books.table 9 by simp [books,h]]
-    exact books.nine.1
-  have hw : books.table e = Solo.unpack (copies e) := by
-    by_cases h : e = 8
-    · subst e; exact runs_spec.1.symm
-    rw [show books.table e = books.table 9 by simp [books,h],copies,if_neg hz,if_neg h]
-    exact runs_spec.2.symm
-  change _ = ∑ u : Fin 256, row ((books.table e).getD u.val [])
-  rw [Solo.sum_book size row,hw,Solo.unpack_sum]
-  rfl
-def mixedRanks (h : Job) (r l : Fin 8) (s t : Finset ℕ) (a b : ℕ) :=
-  reduced h.1 fun x => reduced h.2 fun y =>
-    ownerGrid false r l s t x y ^ a * ownerGrid true r l s t x y ^ b
-theorem mixedRanks_eq {h : Job} {s t : Finset ℕ} (r l : Fin 8)
-    (hs : ValidMask s h.1) (ht : ValidMask t h.2) (a b : ℕ) :
-    mixedRanks h r l s t a b = blend h r l s t a b := by
-  simp only [mixedRanks,reduced_eq,owner_grid _ _ _ hs ht,blend]
+proof_archive 1646 "pVTNattAEL77KeYoFyEcQ4vj4kKhtKG0lxZ6Ea5YSWPtJvpxtavYTsitlFxb6LP03kfJk3RmV5ZkQSG09mX30+zM981fihtIqq1CDR7CEh6+/pzCcgVqAwgrmIGRWELohWt//vTZdA2Ya4S6Kcm+tVk4m4X7dD6dpOSzxrRJMB049TI6eXSEh28/HNQdlqsJgOe1RHAaFGILm6aEHaxewC6YwxPIwGPk0iFnQYbmFd1m02mgm2JCHKoai2PgCL88NjaFho4vUpwVPNx/h8bnkEbUHEhlytC3xuYmPtCT+BAlQhNbeUO+ba4I/f0LpLhGuACvIfi1KoHTRseRI7K3ciKWM+vd8o9w3Bu4bK9aFVsIB+99ebOedF+qMj9AeDFAwlaM7/LZmj+aV8rnl+7W0zoh9TdKY0I5GqirHbtx1VzCO6UNJ551n5a0K+iRrFY3XEEvrqorHRgR58i9kWOZGUlEScGAYF+Qth4LC1NFdBNTTHwOuBeJAecOVSZNcOaKv4NQS+J5EolcDO/nFKEVbmFfrl3Oh15LVaJ1agVIFjz2+bHKq6AptyK5gr7j/0UIT2Gkt5jQNOhDUfyXlmOzqE1UYkZd3Z2GKvuQ82PIRIoyQ25kNzZ9e/m29t64frbOTXAtcgjXXGymbLNCcxyxsas8Pfblzh/kKyIDZlNvcrtkCrXH9IMor2gZcbLeVjHNeg15y2FBNw3G3TSadhkIiPtNN+lnXwZntk333I89OLfggUCbiGpXYv2mVilshN2FFI6D7MnkMwjaVL2FqZuxQdxtqp49L6vbVsAd3I4p351qsiw8qQn4JHKVvheaMsbsSZs0J7Bh/iPJ9v0gdbJjyFbUKDRg6Qg9dudgwHsPfr9zfas9ylh8ZP/EUxrf+lxP/gA="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -2175,77 +675,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
-theorem excluded {α : Type} (x : α → ℕ) (s : Finset ℕ) :
-    (∀ i, x i ∉ s) ↔ ∀ j ∈ s, ¬seen x j :=
-  ⟨fun h j hj ⟨i,hi⟩ => h i (hi.symm ▸ hj),fun h i hi => h _ hi ⟨i,rfl⟩⟩
-theorem all_sites {α : Type} (x : α → ℕ) (s : Finset ℕ) :
-    (∀ j ∈ s.biUnion sib, ¬¬seen x j) ↔ ∀ i ∈ s, ∀ j ∈ sib i, seen x j := by
-  simp only [not_not,mem_biUnion]
-  exact ⟨fun h i hi j hj => h _ ⟨i,hi,hj⟩,fun h j ⟨i,hi,hj⟩ => h i hi j hj⟩
-def exclude {α : Type} (x y : α → ℕ) (b : ℤ) (s t : Finset ℕ) :=
-  if (∀ i, x i ∉ s) ∧ (∀ i, y i ∉ t) then b else 0
-theorem labels_both {α : Type} (x y : α → ℕ) (b : ℤ) (s t : Finset ℕ) :
-    alt (s.biUnion sib) (fun u => alt (t.biUnion sib) (exclude x y b u)) =
-    if (∀ i ∈ s, ∀ j ∈ sib i, seen x j) ∧ (∀ i ∈ t, ∀ j ∈ sib i, seen y j)
-      then b else 0 := by
-  have aux := alternate (s.biUnion sib) (t.biUnion sib)
-    (fun j => ¬seen x j) (fun j => ¬seen y j) b
-  refine Eq.trans ?_ (Eq.trans aux ?_)
-  · refine congrArg (alt (s.biUnion sib)) (funext fun u => ?_)
-    refine congrArg (alt (t.biUnion sib)) (funext fun v => ?_)
-    unfold exclude
-    exact switch_ite (and_congr (excluded x _) (excluded y _))
-  · exact switch_ite (and_congr (all_sites x s) (all_sites y t))
-theorem absent_both {α : Type} (x y : α → ℕ) (b : ℤ) (s t : Finset ℕ) :
-    alt s (fun a => alt t fun c => alt (a.biUnion sib) fun u =>
-      alt (c.biUnion sib) (exclude x y b u)) =
-    if (∀ i ∈ s, ¬∀ j ∈ sib i, seen x j) ∧ (∀ i ∈ t, ¬∀ j ∈ sib i, seen y j)
-      then b else 0 := by
-  simp only [labels_both]
-  have aux := alternate s t (fun i => ∀ j ∈ sib i, seen x j) (fun i => ∀ j ∈ sib i, seen y j) b
-  refine Eq.trans ?_ (Eq.trans aux (switch_ite Iff.rfl))
-  refine congrArg (alt s) (funext fun u => ?_)
-  refine congrArg (alt t) (funext fun v => ?_)
-  exact switch_ite Iff.rfl
-def leafOf (r : Fin 8) (v : Guest true) := (shiftOne r (v,0)).1.1.val
-def tile (r l : Fin 8) (s t : Finset ℕ) :=
-  ∑ w : Guest true, if leafOf r w ∉ s ∧ leafOf l w ∉ t then token r l w else 0
-theorem powered (r l : Fin 8) (s t : Finset ℕ) (d : ℕ) :
-    (↑(tile r l s t ^ d) : ℤ) = ∑ w : Fin d → Guest true,
-       exclude (fun i => leafOf r (w i)) (fun i => leafOf l (w i))
-         ↑(∏ i, token r l (w i)) s t := by
-  rw [show tile r l s t ^ d = ∏ _i : Fin d, tile r l s t by simp]
-  unfold tile
-  rw [Fintype.prod_sum (κ:=fun _ : Fin d => Guest true)]
-  simp only [prod_ite_zero,mem_univ,true_implies,forall_and,Nat.cast_sum,Nat.cast_ite,
-    Nat.cast_zero,exclude]
-  exact sum_congr rfl fun _ _ => switch_ite Iff.rfl
-def nearTable (d : ℕ) (r l : Fin 8) (s t : Finset ℕ) :=
-  Int.toNat (alt s fun a => alt t fun b =>
-    alt (a.biUnion sib) fun u => alt (b.biUnion sib) fun v => ↑(tile r l u v ^ d))
-theorem sum_label {α : Type} [Fintype α] {d : ℕ} (X Y : α → ℕ) (g : α → ℕ)
-    (s t : Finset ℕ) (P Q : (Fin d → α) → Prop)
-    (price : Finset ℕ → Finset ℕ → ℕ)
-    (hp : ∀ w, (∀ i ∈ s, ¬∀ j ∈ sib i, seen (fun k => X (w k)) j) ↔ P w)
-    (hq : ∀ w, (∀ i ∈ t, ¬∀ j ∈ sib i, seen (fun k => Y (w k)) j) ↔ Q w)
-    (hf : ∀ u v, (↑(price u v) : ℤ) = ∑ w : Fin d → α,
-       exclude (fun i => X (w i)) (fun i => Y (w i)) ↑(∏ i, g (w i)) u v) :
-    Int.toNat (alt s fun a => alt t fun b =>
-      alt (a.biUnion sib) fun u => alt (b.biUnion sib) fun v => ↑(price u v)) =
-    ∑ w : Fin d → α, if P w ∧ Q w then ∏ i, g (w i) else 0 := by
-  have E : (alt s fun a => alt t fun b =>
-    alt (a.biUnion sib) fun u => alt (b.biUnion sib) fun v => (↑(price u v) : ℤ)) =
-    ↑(∑ w : Fin d → α, if P w ∧ Q w then ∏ i, g (w i) else 0) := by
-    simp only [hf,alt_sum,Nat.cast_sum,Nat.cast_ite,Nat.cast_zero]
-    refine sum_congr rfl fun w _ => ?_
-    refine Eq.trans (absent_both (fun i => X (w i)) (fun i => Y (w i)) ↑(∏ i, g (w i)) s t) ?_
-    exact switch_ite (and_congr (hp w) (hq w))
-  rw [E,Int.toNat_natCast]
-theorem near_eq (d : ℕ) (r l : Fin 8) (s t : Finset ℕ) :
-    nearTable d r l s t = nearPrice d r l s t := by
-  exact sum_label (leafOf r) (leafOf l) (token r l) s t (near (d:=d) r s) (near l t)
-    (fun u v => tile r l u v ^ d) (fun _ => Iff.rfl) (fun _ => Iff.rfl)
-    (fun u v => powered r l u v d)
+proof_archive 4384 "tVdLb9tGEL77V8yRBAghvRUCVKMo3CKXxgFSwEagEqS4NNemSJm7FKUGBXoIAuUUpGh7zaVAWiAXn1r06B/gH6Ff0pl98CFR8quNY1s7OzM7j2++XcuE5QWbAltM0jJiEby6uYIhvFjO2I/gLPAjrtdvfob1619dcAQKvuaZYFILhgeA/5z16ifgHiyAw3r1FoSLJr8ASc/x5wqEB9efBGMZqpzDcIRW6w9/xGUGCa6Tc1pxL+HrD3/C6AsUcnASPhDL6RTWv/2NGq6ntTkkXKv49EnZFXGKhvj/QJpsgjT1BZdMPDwdE/gg5N9lPM9A8JCSaNJocuQ2x5YdD6kgrZQhXKJzwaczyLN0CS+zXPr47U3Z1DeHjFGDLYKJbKqj8lUlMkmbSnnJOSbs2RJ2pLaExpIKE7HYtnizJMvNooQoWL/+XZVHbhaIWsfj3o6vPtbipRFLF7AlGYTAUsHgSd2gNAhR4oe5TB4Xj2pYkErcbLcKlak0JZVC7cqNXVsMOi+E0nVhpFzVud3a03bGal/uUl6isnIO3WrUqEiCOYOgXJAAo2VFFki2nVE3Bw1VylJhow3MLSlFACFaFCzmGYOjy4EsgkzAoQ9OvaAIDn1yfP2X1Zzk2VnxZXEGTk+R9UlsIaEutraHHeZyj/m8bV5mcZ5GFrJKpAdDVFxOEp9TfYIs8tUBdTsjzN93W8slLk1Ce+0bwlgQllvrJYLYbYglFCyT/yVuhe5WYJGqizGpgRt0QWALbfCkVCYPxfb1p3uhe5f6rfhusV5r8Mc7kU/1UlVRVL8nxtuU7o57pwWMp3E8wDtFAacXx2In8HvV5U6gb2HSHK34OmVB/AxbVmjswOfoZo6fvymZQKdFyYiPMfKEx/IZnoo4nntPXHfwGX7NA+1F8pSRj7TlZQevr1fvoeoc4BFmTBwF7imqV8gwwtQIpe68zC/wZ6HEG4w/yytW4ETeGooTqblp3cZv3jsqC7Ik/e8hcu1sjeqoyWOkxq8Vv4Flffc1gKmzcirgrru9k5od6wLrg4GsV+8IXU2ixlzlYeBeVPBSJHkFm1GraN+Bz224XlclXKpRocEwBEjbxiMaSOSawazII1+UU3Bu/hmOKGq/zh6jb6Fj3B09ZYgg839gRa6eHWXG5x6p+qiVcia8OC+I+pAZvW8DOZgEQtJZzQLtdVFrifJm6ts8YNDIcCvCGXSUPsW3A+wZC4oXQUhYrft/N9Q+zeRA5hiOmU3oodPQMuY+StWb4famGtgOCkuUEQqbi4HyVdzWuRZs0/BiGMMrkxjeFidwunlbnHUFGvo903EMz1HkNGi/uXLV7+MinxmzWcEnrGOoNDaWzTHJjCJDBq28O94QalouqC4nNAEXOAHmQXwMlfV62etV3sXr6YbX543X2HjFHniaHHS6uN7LCjdXe9jgZJsGTq2oNfZnVqYPU/7uhb/HIrBJ1V7qvYkSbR8rav5IpdPk3M2h9w16RND6P6eov191LqrSj8rHrRPqcF8SexhXl8q2eK1DaeP2M3abzSrNZod+W61+UTjtd+LDUSbo6WCO2Pt8xQGuXDVxlX614H1x5NXI9PFV9RUmNq7piujWZ5f3IlsVRsPTUX1tjZT0WHW1kdo+NPeB5kfH3rxu/TGlP27sjarvUodcYnjDEd71hXpxKUmKJWn+8ik1qrZ4We+qDtnHXI9oy499o1hXkXvwLw=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -2260,45 +690,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
-def terminalCell (h : Job) (p : Fin 8) (a b d : ℕ) :=
-  Int.toNat (alt (axes h.1) fun s => alt (axes h.2) fun t =>
-    ↑(mixedRanks h 0 p s t a b * nearTable d 0 p s t))
-def GoodJob (x : Job) :=
-  (x.1 = 0 ∨ x.1 = 8 ∨ x.1 = 9) ∧ (x.2 = 0 ∨ x.2 = 8 ∨ x.2 = 9)
-theorem cell_ok {x : Job} (hx : GoodJob x) (p : Fin 8) (a b d : ℕ) :
-    terminalCell x p a b d = folded x 0 p a b d := by
-  unfold terminalCell folded alt
-  apply congrArg Int.toNat
-  apply sum_congr rfl
-  intro s hs
-  apply congrArg (fun z => (-1:ℤ)^s.card*z)
-  apply sum_congr rfl
-  intro t ht
-  simp only [near_eq,mixedRanks_eq 0 p (show ValidMask s x.1 from ⟨mem_powerset.mp hs,hx.1⟩)
-    (show ValidMask t x.2 from ⟨mem_powerset.mp ht,hx.2⟩)]
-def readPrice (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (a b d : ℕ) (l : Fin 8) :=
-  ∑ m ∈ range 7, ∑ n ∈ range 7,
-    (Live.End.field 88 (terminalCell (job k e f m n) l a b d) (m+7*n) : ℚ) *
-      assigned g k i j D 0 l m n
-theorem read_ok (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (a b d : ℕ) (l : Fin 8) (he : e = 8 ∨ e = 9) (hf : k ≠ 1 → f = 8 ∨ f = 9) :
-    readPrice g k e f i j D a b d l = markTotal g k e f i j D a b d l := by
-  have H (m n : ℕ) : GoodJob (job k e f m n) := by
-    by_cases hk : k = 1
-    · by_cases ht : n < m <;> simp [job,hk,GoodJob,ht,he]
-    · simp [job,hk,GoodJob,he,hf hk]
-  simp only [readPrice,markTotal,cell_ok (H _ _)]
-def endRow (T : Fin 8 → ℚ) (a b d : ℕ) :=
-  8*(T 1 + 2*T 2 + 4*T 4) / (Fintype.card (Trial true a b d) : ℚ) / (Fintype.card Point : ℚ)
-theorem amount_row (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24)
-    (a b d : ℕ) (h : 0 < a+b) (hm : a+b+d ≤ 6)
-    (he : e = 8 ∨ e = 9) (hf : k ≠ 1 → f = 8 ∨ f = 9) :
-    amount g k e f i j D a b d = endRow (readPrice g k e f i j D a b d) a b d := by
-  have h1 : e ≠ 0 := by omega
-  have h2 : k ≠ 1 → f ≠ 0 := fun h => by have := hf h; omega
-  rw [form _ _ _ _ _ _ _ h hm,endRow]
-  simp only [mark_price _ _ _ _ _ _ _ _ _ _ _ _ h1 h2,
-    read_ok _ _ _ _ _ _ _ _ _ _ _ he hf,orbit_sum _ (mark_zero _ _ _ _ _ _ _ _ _ _)]
+proof_archive 2155 "rVVNjxQ3EL3vr6ije7Yz7LRQdrIwSFGAEAQRQisuq6XlmXaPe7vbnrg97OxGuaFocyQSFy5wQAJ+Qe75KfNLeHZ/zAc75EA00rRd9couv3plJyIlK0yZKV78JIqCmKQjeqjHAbEZRvczRUOMOY0pwXz58nVAR6M9ol+U7Vv9K7dwFu5vISqS/UFA6VxRRaM7tG6ParuFHcFEyz9fsTJbiOQpVzkAdEAzRFlyO/VICW6O+bgQ2LXxBMFegmx/1jpBfsQWbaI+HbboD2gE7PLqI9Xj4dr4hwCTDw4VraGiNVTkUXtWCm1ESROQEeucfm+2+QPMuGG7/eKrBPkjbvC6wCFqzIhSXSQigemgMx6NaHyBqLlyzs3QBg42AeCzWXFBE62m5kczXVWhc1XzMvZuMmkBa6as0eBPVl9GM1eSS1cq9t3gaPnyffC86k+4SXqXwX8saEm6PausnJFWgJ24ksXit3BVVcz8EVkl9Tk940WWPOZVjmRcUVKjS1q+/ViKMp7pc2EqYftYTVahhH/59lPgadyOtr5YO6Oti45c9KnXixE8eWKyiSA2resD7f1d14nlJCilrK0bO2sqegi9sLvNJLq5XV9WrCrv1be8ekVI5+qKDFdTQYehN6kNU32aR9kL0b+nkn6aCVR6OCS22YBnUFedV0kqoKJWCDYt9w97MLgc3gTU88uhSFWVTRX0MUVURmd0F5wXLrbTsqPAafkbCKhz30kCkwIT0bWTqFuOyRTmnJZ/vaOB3zXtIGkNqVtlVaQptSm5k9QbFoCW3OTH2vJiB6JtIMlfCHoAskB+242rO2OL2zaI8IknvHI3Ve4zHtHA2//9Z81l4VJ0G7G3b92ppX+CFUOZh80OoZOfOG1Dr4eIELTI/HSzfToKwu6oYXsJsQcUU9wIWqjkKRqCHbf0N+V8c+01PewBOKB9inrHFOF7E18I+gYxBNuLmfANj+VMBnKtmYtWcI3QtpFPNGaNs5MYL/Vc2di4xP5flbn36ACk8333JskSUwz3E4jqPX3fhHyj/Orsr1XWqOP7qxoNtu5xL0M58Fm57Q9qD+lSTHnnj75Ir8O6m1m6mxlBHgybk82tbglzTiepNqWTxtpPkizDOucthTldxTN/gnjHDxnLKOxa0mlvBxDZp6E248zGeCBgYX75S4G34ZoAaPcz"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -2374,58 +766,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ} {e : Bool}
-theorem mass_range (U : ℕ) (s : Bool) (x : State (Fin q)) (z : Seen (Fin q)) (h : Fin q → Stop) :
-    0 ≤ endMass U s x z h ∧ endMass U s x z h ≤ 1 := by
-  have H := Live.portion_bounds U s (seenNext 12 x z) (drawLast h)
-  have hc : 0 ≤ chance middle 12 x z ∧ chance middle 12 x z ≤ 1 := by
-    unfold chance
-    exact ⟨umean_nonneg fun _ => by split <;> norm_num, umean_le_one_of_ind _⟩
-  exact ⟨mul_nonneg hc.1 H.1, (mul_le_of_le_one_left H.1 hc.2).trans H.2⟩
-theorem cap_cost (r : EndRule q e) (U k : ℕ) (s : Bool) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (z : Seen (Fin q)) (h : Fin q → Stop) :
-    r.endCost U k s j i x z h ≤ 64 := by
-  rw [endCost,← show (∑ _a : Leaves, (1:ℚ)) = 64 by
-    rw [sum_const,card_univ,nsmul_eq_mul, mul_one]
-    norm_num [Leaves]]
-  refine sum_le_sum fun a _ => ?_
-  have X := mass_range U s x z h
-  have Y := mass_range U s x (a,z.2) h
-  unfold combine orient
-  split_ifs
-  all_goals first | exact X.2 | exact Y.2 | exact zero_le_one |
-    exact (mul_le_of_le_one_left Y.1 X.2).trans Y.2
-theorem price_max (r : EndRule q e) (U k : ℕ) (s : Bool) (j : Fin 79) (i : ℕ)
-    (p : Live.Pop) : r.priceAt U k s j i p ≤ 64 := by
-  rw [priceAt]
-  split
-  next h =>
-    rw [average]
-    refine le_trans (umean_mono fun z => ?_) (umean_const (Seen (Fin q)) (64:ℚ)).le
-    exact le_trans (umean_mono fun h => cap_cost r _ _ _ _ _ _ _ h)
-      (umean_const (Fin q → Stop) (64:ℚ)).le
-  next => norm_num
-def cell (r : EndRule q e) (k j i : ℕ) (p : Live.Pop) : ℚ :=
-  if h : i ≤ j ∧ j-i < 79 then
-    2^190 * r.priceAt 16 k true ⟨j-i,h.2⟩ 0 p else 0
-def rows (r : ∀ q, EndRule q e) : Live.Radix.Replay.Feed where
-  row q := (r q).cell
-  up q k j i p := by
-    unfold cell
-    split
-    next h =>
-      have P := (r q).price_max 16 k true ⟨j-i,h.2⟩ 0 p
-      refine (mul_le_mul_of_nonneg_left P (show (0:ℚ) ≤ 2^190 by positivity)).trans ?_
-      norm_num
-    next => positivity
-  drop q k j i p h := by rw [cell,dif_neg (by omega)]
-  shift q k j a i p ha := by
-    unfold cell
-    split_ifs with h g
-    · exact congrArg (fun t : Fin 79 => (2:ℚ)^190 * (r q).priceAt 16 k true t 0 p)
-        (show (⟨j-a-i,h.2⟩ : Fin 79) = ⟨j-(a+i),g.2⟩ from Fin.ext (by dsimp; omega))
-    · omega
-    · omega
-    · rfl
+proof_archive 2310 "rVXNbttGEL77KeZItixhCYGLOFGKtGiQg1sYLgLYCFxiTS7FtZe71O7SkoUccggC99YEyCWXXAq0fYLe8yh8ksz+UKRVpT20FgwthzOzM9/3zchUVCpaQ020zhQRcwrRMziE7tW7GCKNp2+l5Hhc4fEnQwy+f8IELGK0ra2NUjEyVWhyD9C9fosBsonhcA/wbx+6X34DKoof8Cp4BhpWsIYKutvfd1nRdwKHM7i4weiKXFN4ah+P2DVNG6kMkyK7kK0ofFSksY4f6crAZGpTYCmFIssjog1UcZ+iyrE8X0heEZFTqFlRcBqCXC27X9wpB6AVpeRF8HUWuiK5ge7DH21NiciEFILOoWwFZDB7hHGgG84MPHzwCIRUdSbaOgHvzGkmBf6XGRMFZN2HP/dGCeuW9+mqPJ3A03SSQGSt3MWEaE5LY99Zp2mcGiRT4/PUZjOB5Zw0WS4RkkghEN+L4qTFHhdAY8v61S7eLwOhX9/HBxY8XMf/XRIqReK/s/XYyzVcAhvRf3BvA7hawvPgmnSvfwVdySVE3e0byAhmP6JIrkZQJofdq/d458wGB6psrG5r7FtgdE5UkbWCXSdCWwjpIsOvBOwZUTx3IT0/8NxnPrdmRUsmKNhUiDh+OXKJp/ebrJfYqS16NE0bSfcOZzsdIpKskTbn1otL1hf2RqkYFQbtTkAZKzWeCefZXBKuoWQKAXwR9HKaTjfns9F5TZUMSoEXI8F+RkdnqKPTQUaYaaOhRrGcZjVZ/T8iaix/dqiPnS5QE+6Cx2NNNLv0ENzOe2DwW9j5r5CPDfEIuCLzQGtgEPv0XUV++moppONy7ZmM+xdOMRBtyfngnhdZyseD/9mktpxh7hTKZfypPAqwdeX2uGxd6vqcDXtkr6Al5JTzXZRcOQh7UrbhxqyIKuZkJdhBZQ7qS7cJL79i8BA5A6ReuDqnP0/u78MXI5ImB8iSUS21mwoDksptHFyyDVCuKey74pRcal9cd/sSFsndGkNJJ6Rgq/SENpzcpE8oLWBZUWUbxnD0RPYxxSJObat2Tho0XgWF/H03e6dBHdv6CPN4POQdpP0PbYXYIKZ+ftz+KMOe9jN0jCPg9tS+484B6wHEH4NGambYNTM3cT9kboeM189QM3I9BKC5UHLce+W7d4q3bScFw1Lw9yJCo6zpnMRuTCqGZfkw4gPJv+Fm1w0smanwkrkzf/wrSB61OlePFd5idW42I26rjaau5yCXEbp3JGMsnv0EQA+XQ5wMmA+rY+bZiMiXLE7m/m2pZG0dUouT7bfQrG4ehLbjvmT3uPNBlXzvEw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.EndRule
 -- 2026-12-18, Kasimir. Only valid partitions of a cell carry
@@ -2440,51 +781,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def guarded (g : ℕ → ℕ) (k : ℕ) (j : Fin 79) : RearLines :=
-  fun e f a D p => if a ≤ p 0 then rate g k 0 j e f a D p else 0
-theorem guarded_valid (g : ℕ → ℕ) (k : ℕ) (j : Fin 79) :
-    ValidRear q k 0 g j (guarded g k j) := by
-  intro o d y
-  have E := two_cards y o.1.2 true
-  have h : count8 o.1.2 y ≤ population y 0 := by unfold count8; omega
-  rw [guarded,if_pos h]
-  exact valid g k 0 j o d y
-theorem cell_cost (g : ℕ → ℕ) (k : ℕ) (j : Fin 79) (p : Pop) (hp : load p = q) :
-    (finalRule q g).cell k j.val 0 p = 2^190 * rateBill k (guarded g k j) p := by
-  obtain ⟨x,rfl⟩ := Live.realize p hp
-  have ex : ∃ t : State (Fin q), population t = population x := ⟨x,rfl⟩
-  rw [EndRule.cell,dif_pos (show 0 ≤ j.val ∧ j.val-0 < 79 from ⟨Nat.zero_le _,j.isLt⟩),
-    EndRule.priceAt,dif_pos ex]
-  apply congrArg (_ * ·)
-  let G (i : ℕ) := if i=0 then guarded g k j else rate g k i j
-  have H (i) : ValidRear q k i g j (G i) := by
-    unfold G
-    split
-    next hi => subst i; exact guarded_valid _ _ _
-    next => exact valid _ _ _ _
-  have E := price_final 16 k true (G:=G) H 0 (Classical.choose ex)
-  rw [Classical.choose_spec ex] at E
-  exact E
-def scaled (e f : ℕ) (g : RearLines) (p : Pop) :=
-  sumAt p false (p 0) e f (fun a _ D u => 2^190 * g e f a D u)
-theorem scale_eq (e f : ℕ) (g : RearLines) (p : Pop) :
-    scaled e f g p = 2^190 * halfBill e f g p := by
-  by_cases h : active p
-  · simp only [scaled,halfBill,sumAt,h,if_true,mul_sum,propagate_mul]
-    refine sum_congr rfl fun i _ => sum_congr rfl fun t _ => sum_congr rfl fun s _ => ?_
-    exact mul_left_comm _ _ _
-  · simp [scaled,halfBill,sumAt,h]
-theorem rate_eq (g : RearLines) (p : Pop) :
-    2^190 * rateBill k g p = if k = 1 then
-      (scaled 8 0 g p + scaled 9 0 g p)/2 else
-      ((scaled 8 8 g p + scaled 8 9 g p) + (scaled 9 8 g p + scaled 9 9 g p))/4 := by
-  rw [rateBill,umean,Fintype.sum_prod_type,Fin.sum_univ_two,Fin.sum_univ_two,
-    Fin.sum_univ_two,Fintype.card_prod,Fintype.card_fin]
-  rw [show ((2*2 : ℕ) : ℚ) = 4 by norm_num]
-  simp only [scale_eq]
-  have h8 : energy 0 false = 8 := rfl
-  have h9 : energy 1 false = 9 := rfl
-  split_ifs <;> rw [h8,h9] <;> ring
+proof_archive 2207 "lVXNjts2EL7vU8xRSlXHNoLW3o1TbJvt5rAoghToJXAJrkRJ9EqkVqR27VxbBOm1QC+95FKg7RPknkfxk3SGFOWfJmgKHURyhvPzzTfDTORQdLzNRAZRAaew/fk32L7+lf4xRDf+BFcrXH0rFXw5j3H1QvD2Siph4HRxApB3CgTkwOEpNLB4ApLW21/+wN0YbCkUtNwKKOAG96s9XVEZAeMTVNGtqEMo7I5X8v8EhDEA/ECXKDK4dX4K9BSF5Mj1CjUXcL1Bbalsq0FDBrQr+Z2ACxLae81SvGFgA3o0GU3Btp0IKiX6THWn7KwXbnySuukqbqVWeDD2PqBTua6yXv0MdC0Kjnbae3jZx5TInDXaQLnEc7HmqQWfd4DJhxewSUVVsVQb++m4RA1unusGVyUtK80zKhDcBsyiXCpevegqgaAV8YicEFIjjARjIN3pj5P5GB64Cn4tnfgY1WbAVV9bjs63b/9aJ21ebd/+TaIreSdGrcDkXglULpsAqFhT3G9+Aov/7y1xJKLgb+NkH1WLYext12Rzz0UP64XKKBGXQ5L14Eam1PeYCdXJZ7V986dffT6GxwgT5K2uydx33I5eiVYzBIMlq5E0Vxatx4lDKlhvWpmKczs4EGsqH2+aaoPFVkV73hYQMQTs/bsYJZWwcAmRDAXC0LE75KLviwMkfTsMrSJhFYB6hhao8Q45Lj3HL0HumA2BeZduY5pKWrdSYm2hlNSeprtGGsmznnWHXcfo291A9X1uskG+axoHCXNMgskXGBf1DIZ1uriMMfIxRN9U3BiZ8mqUllobKnzcV+1YxEwjUkIVuIWLoTMuTjIcVQb1aFLRAAmEL/bn0T7n3WgyXX1ukXM5J2hROI7d+IloZnFM5Sl0lGNgeTEMpy4eWs+5ZeL2Ux175H2sdKM4aKSSV7lrpCAKpbve4OwxOFRpzmDS2DVArfL+HRhZN6AVcuylt5sEK4nLMClpmhDuSd1VDM+SptUNL5BLDE+WLqRWYJEEYcIcVQH7xw1viUA4XhwL7McExgu+8kzxNSLPlcgtqtb1wJMQ/ccCXw4wE/Edyv+B7AcmkkcYG+sGfxPXWk4VJ1xfh5l7ERr4LBRm7g/ih1PXdkF9pz871J/hDdLHk2gwMTu26XXih4+GqhLJQ6RJVwuuEhxxdtOIEcGKZcoY7ejUnXRK3jF8iP594GL8kJqzRu+WM3d4giVf9mG4WRhF0wfTYRrh7/cYMXtEb5bSbc1UV5P+MeOwMMvhHZzhRaFEW9B751trgVhgysiPQWu+05oMWvOdlptNTOYGHp89cQGWs6ScL/1WquLkHw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Commuting the terminal scaling and mark shift
@@ -2496,86 +793,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k U : ℕ} {e : Bool}
-theorem diff_tag (j : Fin 79) (i : ℕ) (h : i ≤ j.val) (x : Option ℕ) :
-    addTag i x = some j ↔ addTag 0 x = some ⟨j.val-i,by omega⟩ := by
-  cases x with
-  | none => simp [addTag]
-  | some a =>
-    simp only [addTag]
-    split_ifs <;> simp only [Option.some.injEq,Fin.ext_iff,not_false_eq_true,
-      reduceCtorEq,iff_false,false_iff] <;> omega
-theorem over_tag (j : Fin 79) (i : ℕ) (h : j.val < i) (x : Option ℕ) :
-    addTag i x ≠ some j := by
-  cases x with
-  | none => simp [addTag]
-  | some a =>
-    simp only [addTag]
-    split
-    · intro he; have K := congrArg Fin.val (Option.some.inj he); dsimp at K; omega
-    · simp
-theorem cell_eq (r : EndRule q e) (U k : ℕ) (s : Bool) (j : Fin 79) (i : ℕ)
-    (p : Live.Pop) : r.cell k j.val i p = 2^190 * r.priceAt U k s j i p := by
-  rw [cell]
-  split
-  next h =>
-    apply congrArg (_ * ·)
-    unfold priceAt
-    split
-    next hx =>
-      unfold average
-      apply umean_congr
-      intro z
-      rw [reduced_eq,reduced_eq,reducedCost,reducedCost]
-      exact sum_congr rfl fun a _ => by simp only [diff_tag j i h.1]
-    next => rfl
-  next h =>
-    have H : j.val < i := by omega
-    unfold priceAt
-    split
-    next hx =>
-      have Z (x : State (Fin q)) (z : Seen (Fin q)) (b : Fin q → Stop) :
-          r.endCost U k s j i x z b = 0 := by
-        rw [endCost]
-        exact sum_eq_zero fun a _ => if_neg (over_tag j i H _)
-      have V (z) : r.endCost U k s j i (Classical.choose hx) z =
-          (fun _ => 0) := funext (Z _ z)
-      simp only [average,V,umean_const,mul_zero]
-    next => rw [mul_zero]
-theorem headed_mul (hk : k = 1 ∨ k = 2) (c : ℚ) (U : ℕ) (s : Bool)
-    (x : State (Fin q)) (F : Rate) :
-    headed U k s x (fun j p => c * F j p) = c * headed U k s x F := by
-  unfold headed
-  rw [← umean_mul_left]
-  refine umean_congr fun a => ?_
-  dsimp only
-  rw [mul_left_comm c]
-  apply congrArg (_ * ·)
-  rw [← umean_mul_left]
-  apply umean_congr
-  intro b
-  rw [mul_left_comm c]
-  apply congrArg (_ * ·)
-  rw [← five_eq hk,← five_eq hk,← umean_mul_left]
-  refine umean_congr fun z => ?_
-  rw [mul_left_comm c]
-  apply congrArg (_ * ·)
-  have h (G : Rate) (w : Option (ℕ × State (Fin q))) :
-      atEnd (fun i p => c * G i p) w = c * atEnd G w := by
-    cases w with
-    | none => exact (mul_zero _).symm
-    | some a => rfl
-  exact h _ _
-theorem standard [NeZero U] {r : EndRule q e} (hr : r.Invariant) (hk : k = 1 ∨ k = 2)
-    (j : Fin 79) :
-    opens U q k (fun _ => r.cell k j.val) =
-      2^190 * umean (World U q) (fun w => r.paidNow U k j (info w)) := by
-  rw [end_price (g:=fun s => r.priceAt U k s j) hk (valid hr U k · j),opens,opens,← umean_mul_left]
-  refine umean_congr fun b => ?_
-  rw [← umean_mul_left]
-  refine umean_congr fun v => ?_
-  rw [← headed_mul hk]
-  apply congrArg (headed _ _ _ _)
-  exact funext fun i => funext (cell_eq r U k _ j i)
+proof_archive 2888 "tVZNbxxFEL37V9RxBg0jOxcUO2sUrNhBQQEFEiRby6h3pmen17PdszOzH17ghiJyQwiExCUcOIRfkHv4J/tLeP0xH961RSyELVnT1dXVXa/eq3KdcVXyKSUiTaOajcmb0CGdCkkf3ffJE1hsfvgVXxm+BG1e/UmTcMFyWFawfF7UQknrcrhH+GFJ8hXCCFrRgCo15TShzctfGvt+Z9+8fmNCfSiC0RXBMmab13/R4YBGVwgVs4pX8F6KOsPyO5JKchocUyWmBV3YeEOzY8Ix7JkXmH0l86u+E8xFLupIpBU9ODruO9kcQh0kFHLyaBYg/ZCvtHMaSFVHKcsrHvFZVJdzHphoRCVP5jE/qVWJExo94xVYX6yH5h6T1l7tUFYLXv4rygYUekDifTDevPqjQfl/Bc58vXtLQtaloowfUcYWnJ7oW2Mlx+XDcqwTMm/3tiCFv39EiYnPanpy5GBxMbW9hSjmeQ6oySuR+iOZPJvnnGbEAcZzumyBqvD1iVKahzdCaWJ7BVafiQUPv1AFwKMy1OERxmIsqAAZ731zcH+fPsBmUYqYP6xJX1QBUb3foFou6UIf1pg0iEiQhLIGPlYUgK4Fw4sQ891b+5K5TFWekLtgC1YbZtXEab0BcMnG3Blt+PmUMxmZS5zdVmTdsBLPtMxMgGKw+3miqrr/PXQH+YrFNVXzqQ1OZZpTOpdgR6S5A4X26NF2C41RFh4Muzzgi6M74Bi2PO6z2yLbY8LdMDIBz61CvqxZzcnTJJj5IMFa2ziXPdPIkWSGZvQzDhg+uFAGt5BLg0ev+Cta0wgE2W9J0GHsvIetscMPfWLNUZIeeiKNJAclWv3r8I8p8vvJvMDDLUl3n+Kd5KyqRMzyMM6Uqjiw8PG8QS8FT19ortv39Yux1KB55zCum5v6Grf0Cl4ELalAjek8N8/fKilS7nYarWacJSAXNtC5tDYvgdYBbX58Y77uAffY6PF3o94d7VqR3lTBU9iewdQUyd7kAFnZVCdavccUQ2aneuHjSr3Y8j1tq+cIZvedpDcvf3Ka0unlPDUlLXkq0DN7YnPVxH0fR3BIWhxdnOY0vKdoYjrI7f3g9otvErkV+Oi/XJSiB+qmml0GNyzfO/91m/+dX2IYnpF31hbWW3azzQMx6O/ftmjQKZTVmAS26qKr+ple+LR0dbdOZ1h3crWzcNnMwv40tIL1GlZDjGF1NZ06r3Yyum5mvTNIKWrpX9VMJqxM6OIpP9chng/p262x9T2UURpRfyoXrBRM1v4tYrFq6E8zm74quKxA5xn8Oo1fH2V+2wmaaWZqR97Xqsy1Fma+Pbu0ZwsmkqdqaUQywdSEMmjp+9emHbpQZJoxeePDgT5cucPXx6QPHpGHRwhoqzRWDPWJH5iHu7934tnoGs/udHSxc7TXpLLLm0jq+kVkf/222K5/WtIhatNPm/9QbKqR7s/+3j8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.EndRule
 -- 2026-12-18, Kasimir. The small table records the second-half
@@ -2590,64 +808,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {a b d q k : ℕ}
-theorem saved (g : ℕ → ℕ) (D : Fin 24) (r l : Fin 8) (v : Trial true a b d) :
-    addTag 0 (tagAt g D r l v) = addTag D.val (tagAt g 0 r l v) := by
-  unfold tagAt
-  split
-  · simp [addTag]
-  · rfl
-theorem shift_price (g : ℕ → ℕ) (k e f : ℕ) (j : Fin 79) (D : Fin 24)
-    (h : D.val ≤ j.val) (a b d : ℕ) :
-    amount g k e f 0 j D a b d =
-      amount g k e f 0 ⟨j.val-D.val,by omega⟩ 0 a b d := by
-  unfold amount
-  refine umean_congr fun p => umean_congr fun v => sum_congr rfl fun l _ => ?_
-  simp only [line,saved g D,EndRule.diff_tag j _ h]
-theorem over_price (g : ℕ → ℕ) (k e f : ℕ) (j : Fin 79) (D : Fin 24)
-    (h : j.val < D.val) (a b d : ℕ) : amount g k e f 0 j D a b d = 0 := by
-  unfold amount
-  simp only [line,saved g D,if_neg (EndRule.over_tag j D.val h _),sum_const_zero,umean_const]
-abbrev Matrix := ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
-def pre (g : ℕ → ℕ) (k e f t a b d : ℕ) :=
-  if h : t < 79 then (2:ℚ)^190 * amount g k (opposite e) (opposite f)
-    0 ⟨t,h⟩ 0 a b d else 0
-def Certified (g : ℕ → ℕ) (k : ℕ) (A : Matrix) :=
-  ∀ e f, orders k e f → ∀ t < 79, ∀ a b d, 0 < a+b → a+b+d ≤ 6 →
-    bracket (pre g k e f t a b d) (A e f t a b d) 1 ∧ A e f t a b d < 2^196
-def fare (A : Matrix) (e f t a : ℕ) (p : Pop) :=
-  if a ≤ p 0 ∧ 0 < p 0 ∧ p 0 + p 1 ≤ 6 then A e f t a (p 0 - a) (p 1) else 0
-theorem over_rear (g : ℕ → ℕ) (k e f a : ℕ) (j : Fin 79) (D : Fin 24)
-    (h : j.val < D.val) (p : Pop) :
-    2^190 * guarded g k j e f a D p = 0 := by
-  unfold guarded rate
-  split <;> simp only [over_price _ _ _ _ j D h,mul_zero]
-theorem fare_est {g : ℕ → ℕ} {A : Matrix} (H : Certified g k A) {e f : ℕ}
-    (ho : orders k e f) (j : Fin 79) (D : Fin 24) (h : D.val ≤ j.val) (a : ℕ) (p : Pop) :
-    bracket (2^190 * guarded g k j e f a D p) (fare A e f (j.val-D.val) a p) 1 ∧
-      fare A e f (j.val-D.val) a p < 2^196 := by
-  unfold guarded rate fare
-  by_cases ha : a ≤ p 0
-  · rw [if_pos ha]
-    split
-    next ht =>
-      have lt : j.val-D.val < 79 := by omega
-      have L := H e f ho _ lt a (p 0-a) (p 1) (by omega) (by omega)
-      rw [pre,dif_pos lt] at L
-      rw [shift_price _ _ _ _ _ _ h]
-      exact L
-    next ht =>
-      rw [zero (a:=a) (b:=p 0-a) (d:=p 1) (by omega)]
-      norm_num [bracket]
-  · simp [ha,bracket]
-theorem fare_cap {g : ℕ → ℕ} {A : Matrix} (H : Certified g k A) {e f : ℕ}
-    (ho : orders k e f) (j : Fin 79) (D : Fin 24) (a : ℕ) (p : Pop) :
-    2^190 * guarded g k j e f a D p ≤ 2^196 := by
-  by_cases h : D.val ≤ j.val
-  · have L := fare_est H ho j D h a p
-    have B : fare A e f (j.val-D.val) a p + 1 ≤ 2^196 := L.2
-    exact L.1.2.trans (by exact_mod_cast B)
-  · rw [over_rear _ _ _ _ _ _ _ (by omega)]
-    norm_num
+proof_archive 2806 "xVZLb9tGEL7rV8yRrGlBEoKkVqwUTpzCBxcIgtwMdbESlyJtvrBcqnYNAzkERXot0EsvuQRI8wtyz0/RL+nMPviILKVAC8QEzH3Mzn7zzTdDqVgUUmRQ8bUIwVvBFDZv/oTNb3/Q2wfvFFd+THKYPMCJhNROv8fZGsevZMJTULIWwGEBoQ/TAeAfD8NXfAUj8BRfnShYwSnQ6bUPM7d5Olzj2cZg5AymM1jcoJc6j4o0BL2P06pME3p//gRVkpVwYdzMzZKM0oFywcRJpFgpk6W4L6QrEBCZVZxd2ogeHfWj1WF4MS4YnJvf38MljdBMh+o82ICzos4pDON9BJcYsbGbaYN7TDbv/tYeD/UNweIGikys+ObdR9y0d/S5MC5wLkWU5ALqTPCcLYt8JSGqcyhh9mRrcU2LVZ3ZJWRKL6fAaOMHRtwSoUWe3sBFin4DIwdMUfA8D1/WqRiGSRQxTAXGxSCeN1wXayH/P6o1HXBsKN8iei/JONtF1u7okojlYgWei1JHY6I0WY+B+YHlrlLsVyGLoOG3UvMBXyykWMNPXMnkmhB0CPi370EoIijlHgYV9JkgSSUREGUK6Xp0BJiPHLzJdPPmL//n8dEIvuuy5RVlWVSJEiD8ziQy1GslqiDuCk+klYCRRvZMSJVEyf394arJ7gmODA0W4ObtawIfQCFDISubNH0UdwzuQI/1lQHefQz8YKFN8H0Q6qJ7SHONcyH58koo8IgrJwLlGg8C6M3H6PoD9BbR/wTJeajDijgx3kXtOVMXUomjF0XZEs41opIYQ9+E143pfYD/xxazzkd7uUf7h8C107Hv6O1VkRRc7pYA/w9l1MahbSZWIKuaY2ZCTeWlveSUesh2LTlTyZVwvRiOHz/p1lanFTD7UH3GQVanunLarkHcM1EpuP0i3Du4bTNyB94ZTlr9EdATH26bpnJnYy5w2lXZHpZ29/TtrPdV9xXa8KSWlEm61+nsPhqUVpD2W7DP0ql0Xw60A9xa3LAlr0QFMeFv5Gm/ib/ABXY4LHbcnuub3UcUIBfXCmKFnwALKcauCKly8jGATHPRQMzHqWt8ThtnOgjMAKPDRumHjc49d647tD4IHlZyEFqMqZoDV3De2e5+yVnniefWSFzzpTuyFRF5IN1hcqczjWA6c+hCGvYAOpd5ITOW1xlc2MzPuz86Yh40yz01L3n5TdS8U7dfq3KSSl9nrZi2K8Rw0Ka9qeAzyr2uc9LuoBHHU/SxV+UHtlc2GM6Hk0Enp8PxcDJUkueVTpJeZVkREkYFT/1W4233ZL3ny9y6zA7+AQ=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Apply the previously proved first-half
@@ -2663,53 +824,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def Holds (A : Matrix) (q e f : ℕ) (v : ℕ → Pair54.Flow.Rows) :=
-  ∀ a, ∀ t < 79, ∀ p, load p = q → Live.Radix.lookup 7 t (v a) p = fare A e f t a p
-def Starts (A : Matrix) (q k : ℕ) (w : Pair54.Flow.Rows) :=
-  ∃ v : Halves, (∀ e f, orders k e f → Holds A q e f (v e f)) ∧
-    ∀ t < 79, ∀ p, load p = q → Live.Radix.lookup 7 t w p = Face.charge k t v p
-theorem starting {A : Matrix} {g : ℕ → ℕ} (H : Certified g k A)
-    {e f : ℕ} (ho : orders k e f) (j : Fin 79) (p : Pop) (hp : load p = q)
-    {v : ℕ → Pair54.Flow.Rows} (hv : Holds A q e f v) :
-    bracket (scaled e f (guarded g k j) p) (firstFee p e f j.val v) (more q 1) := by
-  have hf : f = 0 ∨ f = 8 ∨ f = 9 := by
-    have := ho.2
-    split at this
-    · exact .inl this
-    · exact .inr this
-  have B := price_sweep (p:=p) (r:=false) (j:=j.val) (E:=1) ho.1 hf le_rfl
-    (fun _ => rfl) (fun a _ D u => 2^190 * guarded g k j e f a D u) v
-    (fun a _ D u => fare_cap H ho j D a u)
-    (fun a _ D hi u => over_rear g k e f a j D hi u)
-    (fun a _ D h u hU => by
-      rw [hv _ _ (by omega) _ (hU.trans hp)]
-      exact (fare_est H ho j D h a u).1)
-  exact ⟨B.1,B.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (extend_le hp)))⟩
-theorem starting_all {A : Matrix} {g : ℕ → ℕ} (H : Certified g k A)
-    {w : Pair54.Flow.Rows} (hw : Starts A q k w) (j : Fin 79) (p : Pop)
-    (hp : load p = q) :
-    bracket ((finalRule q g).cell k j.val 0 p) (Live.Radix.lookup 7 j.val w p)
-      (more q 1 + 1) := by
-  obtain ⟨v,hv,readout⟩ := hw
-  rw [readout _ j.isLt p hp,cell_cost g _ _ _ hp,rate_eq]
-  have C (e f : ℕ) (h : orders k e f) := starting H h j p hp (hv e f h)
-  by_cases hk : k = 1
-  · simp only [Face.charge,if_pos hk]
-    exact halved (C 8 0 (by simp [orders,hk])) (C 9 0 (by simp [orders,hk]))
-  simp only [Face.charge,if_neg hk]
-  exact quartered (C 8 8 (by simp [orders,hk])) (C 8 9 (by simp [orders,hk]))
-    (C 9 8 (by simp [orders,hk])) (C 9 9 (by simp [orders,hk]))
-theorem finish_first {A : Matrix} {g : ℕ → ℕ} (H : Certified g k A)
-    {w : ℕ → Pair54.Flow.Rows} (hw : Starts A q k (w 1)) :
-    @Live.Radix.Replay.Sequence (EndRule.rows (fun q => finalRule q g)) q k 1 w := by
-  intro j hj i hi p hp
-  have E := starting_all H hw ⟨j-i,by omega⟩ p hp
-  have L : (finalRule q g).cell k j i p = (finalRule q g).cell k (j-i) 0 p := by
-    refine (EndRule.rows (fun q => finalRule q g)).shift q k j i 0 p hi |>.symm
-  have B : more q 1 + 1 ≤ slack q 1 := by unfold more slack; omega
-  change bracket ((finalRule q g).cell k j i p) _ _
-  rw [L]
-  exact ⟨E.1,E.2.trans (add_le_add le_rfl (Nat.cast_le.mpr B))⟩
+proof_archive 2653 "pVZNb+M2EL3nV8xRalUhDlps4taLJrsJcsgWRRZ7ClKBkSiTtizJFG3HSBco0KJorwV63kuBbn9B7/0p/iV9Q8qO8uH0Y+GDqOFw5s3wzZMzmdNpVWQNBYfUp1fCGn0dUjAlSTkMqx9+xdvcr2j14y/0tdDms0/jk6JaxOfVogmpP9ghWv30HYnIPSx9Qc8O/LqOqKhERjUNaOrOn+m5jM9Fpq/joqrGs5qe4QRSiNB55cJIOnTpLQmqdzJAfG2FsQ8xjjcIF1htRfY9cQGnopjLJqKAcSF8RJXJpGkQhZMxNt+JQ/LVAxMeYYgIvyMO/e/iFs7jRKQyTpUwQ4mUFpjqHatkZeSEGq5Pl0O6ua3wLd0MO33H8y0Fp7C8kPDNtcxoiECHocN2s7kveKkKy2516NAIphNdAjxeam5XVWOleHlbRRvsqQvn+K6fd5o1R7fd2Ssj0rHEjTapKIDRdXI4E0DjAY9wz0ica9PYEymRl11G8VwUHCWYoCMI2uPro6slgioxl6S4vBwYd9H79261v1kdbHxbb7yqKt5zhqYuNKhkySrdOMtff5K8FqmlWJfF42azNrtwRxywNjqVSbOQskYH+wOuwvQHuSgayQ3uD1wRWB73B4APAD2GXcjE5IXLEOSzkhIaPCdYQv8qYHhJMzbufdM72KWP6E67XHsEu4Q0v43SOcYjk6SiplPkxIGX2JyF912V9t7VXJrESGFceB981O4/PIQz6g0fa7tLZBZ0AQIk+AVXS6omcojRxYt6E1sjyoZUHV62zr6fgUMoG3uLUDmMcY8zeqfVu/dHcS86ivfaMIHIsgTNw6PtIQVfCRunorGwx5PaUCCvrSzZjbOG4erdHw+GKhFF8QGD9Zi08AywvdUlHoIxLbZNmW/q/Um7Py+YiFIU57OC2T8M41QC9rgdjF03M4/Ji9+HxIRtyzcDRB93h6i6sgLA0OV5pOYRCJBVM4t+uVlZ7PiLbc24zlGsmzMLrKqOGEqSVri/obv3hI1GWNzp9HI9Iy9wGZ1vhnogQciz0TnwADTg4E5N+KDiAq6WIHIjwSHW9jEa1dtxg9noSU1VWSzpoiOkkc6TumJvTzjPJMVKn1HwAgqx60jqTl94OBGcIerYPdi6i2DbE5Zy2Cb06aaYVivNOuP+Exn3kXNrRvKY9p9EvPX8mvVgkW5U4uT1A1n/1BfgAfvxCe6Fa1J/2WHquawLsYxfy+lMlqmEOpYZszw2COW1ZupU7A79Qxe0B2KvCaxLa1g71Ig0ixWTZ8294y653LyDYAsm++gTHa1VisnePXWGGrZNHWk3plu2A4QNeSg73x0j4fuvy4sbpXPriuRcHAo1ffs8bpaTSeezQ91pptXPv1FTQDCcxeWmWZnjS+z93N7nvloEAWdL/Nv4R4nhYlnCk1YFzi67qnwMVT7+T6p85IX4bw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Opening arithmetic with a certified custom terminal law.
@@ -3563,32 +1678,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-def tiny (i j k : ℕ) :=
-  cond (Nat.ble i 10 && Nat.ble j 13 && Nat.ble k 20) (tab i j k) 0
-def hitSum (i j k : ℕ) := hitsA i j k + if 10 ≤ i then 510 else 0
-def positive (a : ℕ) := Pair54.Row.Live.End.plus false a (pp tiny) hitSum 13
-def negativeSum (a : ℕ) := Pair54.Row.Live.End.plus false a (nn tiny) hitSum 13
-theorem tiny_eq : tiny = tN := by
-  funext i j k
-  by_cases H : i ≤ 10 ∧ j ≤ 13 ∧ k ≤ 20
-  · rw [tiny,Bool.cond_eq_ite,if_pos (by simp [Bool.and_eq_true,Nat.ble_eq,H.1,H.2.1,H.2.2]),
-      tN,if_pos H,tab_eq H.1 H.2.1 H.2.2]
-  · have J : ¬((i ≤ 10 ∧ j ≤ 13) ∧ k ≤ 20) := by tauto
-    simp [tiny,Bool.cond_eq_ite,Bool.and_eq_true,Nat.ble_eq,J,tN,H]
-theorem signed_sum (a : ℕ) :
-    (positive a : ℚ) - negativeSum a = S1 a := by
-  unfold positive negativeSum S1
-  apply evaluate
-  · intro i j k
-    rw [tiny_eq]
-    exact signed tN i j k
-  · intro H; contradiction
-  · intro i j k hi hj hk
-    rw [hitSum,hitsA_eq hi hj hk]; rfl
-theorem ratio_from {a z : ℕ} (H : positive a = negativeSum a + z) :
-    cost a = (z:ℚ)/(255 * 1020^a) := by
-  change S1 a / (255 * 1020^a) = _
-  rw [← signed_sum,H,Nat.cast_add,add_sub_cancel_left]
+proof_archive 1186 "lVOxbtswFNz9FTcFUqMqtlMvDjy0QAEjKIyiHgNXoCXKpi2TqkQlsYtuRdBuXbp0LtCle/d8ir+kj6Sl2HFQoAZk4JHH4727x4Sn0EKu4QkssEQf28/fffQHLSBWMoE3YjqcZhwCnTZOTlDXC3TO9+slum0fnmZTWCof7VZC7HOhx9XqiN+sly8dFKcQqaHffv1JK3rOJXpU8qzkO5ZclUKLaw6P7XG8ZaLovQjfqZvwDW2Gr2US5llVImXmKIOX57Y9v5bRObd0ks+YobPK/o9RyiNGEqwKvrLrEf9AdNbSAfTIcE7XZGZaSX6rXb9UTtdRzEpeYkhoYRs3/X/5Rfu2OLfF0hbdNp24/4PiBleGOXilVBaaeOi2SGgeiDQih+BN1yjFKseVRTAH0EXFg11MVAfDsENfd/ffnfgB0ZufHtVEw4ByNK0QFhYLh3VC5oySuCTl978970n1/oF839kAzSqt7GVO5dPN/Ev7ZUAih5PG8lLMJE+i8jBHe4XXzIzb+OHj+UHwjBIad8zuLqNKpipLHmZtHzzuEIDlebYGv2ZZxTR3XgipC9XkiiYkUjuxC/yWxXon1ExEDW3ODi/MU9MFS0SshZJHvDRqmC8wf7jAzV5g35CJqQZMLlCkWeNOQfJVlBZqhY8MG+fPJ3hm6PbcGTyy5RSb2sRYldoivE3fWHjmdXs9PKO4u+33zG+si+dMzriz8wyPQANELad7e/dtL7JgaKOlh6AjliQBfbQ8pZchY55FGU/1pPUX"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Six positive leaf counts with a single denominator.
@@ -3597,37 +1687,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
-def hitsPaid : ℕ → ℕ
-  | 1 => 586
-  | 2 => 23072022
-  | 3 => 57028129456
-  | 4 => 87907211086986
-  | 5 => 114760811513221576
-  | 6 => 138049591484864589642
-  | _ => 0
-def baseRate (i : ℕ) := hitsPaid i * 1020^(6-i)
-def rateDen : ℕ := 255 * 1020^6
-theorem paid_one : positive 1 = negativeSum 1 + hitsPaid 1 := by decide +kernel
-theorem paid_two : positive 2 = negativeSum 2 + hitsPaid 2 := by decide +kernel
-theorem paid_three : positive 3 = negativeSum 3 + hitsPaid 3 := by decide +kernel
-theorem paid_four : positive 4 = negativeSum 4 + hitsPaid 4 := by decide +kernel
-theorem paid_five : positive 5 = negativeSum 5 + hitsPaid 5 := by decide +kernel
-theorem paid_six : positive 6 = negativeSum 6 + hitsPaid 6 := by decide +kernel
-theorem paid_all (i : ℕ) (lo : 0 < i) (hi : i ≤ 6) :
-    cost i = (baseRate i : ℚ)/rateDen := by
-  have E : positive i = negativeSum i + hitsPaid i := by
-    interval_cases i
-    · exact paid_one
-    · exact paid_two
-    · exact paid_three
-    · exact paid_four
-    · exact paid_five
-    · exact paid_six
-  rw [ratio_from E,baseRate,rateDen]
-  simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
-  rw [div_eq_div_iff (by positivity) (by positivity)]
-  conv_lhs => rw [show (6:ℕ) = i+(6-i) by omega,pow_add]
-  ring
+proof_archive 1270 "jZS9jtNAEMf7PMWUCQngXe9u7IhQcS1CUJ4OyxevzyNsb7A3yUWiREi0SNdQ8w70PEqehFnna89Kkcqe/8785mPHznQOBdr2Q4oZzGD3/Ql2P3655wDgGzCYvwUZqc7gzuBhMOUB550SdsfTgEeMx0Lu3YQTo2lMfowFkYoP4dLpjImpCiLGJAs5Z3K6P1PdWRgFIpYxE5GIlJBRrMQ+T+KOg0FGxd6nrf6YWg1D3Nc7gtn83ALCC2ABDz4P1UscdRENeb/T9aE7cuZSHr3UwBbaNLqCJUUnptbktjQtWlxr1z3U+iF1xqdVRfb4nIk51P0WMr3ATMP4i25qXT7n2Y3xebzH4z6PX8MrGv2swrBHDH1ieAUxN6vGB4oeUPhAcQ3QUTyg7AGlD5RXAFt89Hmqx1M+T13BS8vS251h6W4ogDeAZBROR9j9/AOK9op2D2BhWkvaHIan1dtH/x69Pq2Wy0reRUoV3vjlYq9c9MvFUyAA1lY367RMFpSlBezEf39BP6YLe9rOCyrt2CXVbcoF3d33JZnKuyDT7EltNnBLnaJJ8sZUcDM5DmJy6P+OnFqslmDqcgu371P7irqwSbUqJydjaTZnw+T0endgZ7hO9NfEPTDPac7b4/zQbkd920UtTL1OyqJ1vwVHaAuzgaGadVc6Bxx3X7/bBFPR8CeUO0mzrEuI9cPgPw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Group equal masked labels before the rank sum.
@@ -3642,55 +1702,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {A : Type}
-def weightedSum (xs : List (A × ℕ)) (f : A → ℕ) :=
-  (xs.map fun p => p.2 * f p.1).sum
-def addWeight [DecidableEq A] (x : A) (n : ℕ) : List (A × ℕ) → List (A × ℕ)
-  | [] => [(x,n)]
-  | (u,m)::l => if x = u then (u,m+n)::l else (u,m)::addWeight x n l
-theorem addWeight_ok [DecidableEq A] (x : A) (n : ℕ) (xs : List (A × ℕ)) (f : A → ℕ) :
-    weightedSum (addWeight x n xs) f = n * f x + weightedSum xs f := by
-  induction xs with
-  | nil => simp [weightedSum,addWeight]
-  | cons p l ih =>
-    obtain ⟨u,m⟩ := p
-    have H (v : A) (k : ℕ) (ys : List (A × ℕ)) :
-        weightedSum ((v,k)::ys) f = k*f v + weightedSum ys f := by simp [weightedSum]
-    by_cases h : x = u
-    · subst x
-      simp only [addWeight,if_true,H,add_mul]
-      omega
-    · simp only [addWeight,if_neg h,H,ih]
-      omega
-def compress [DecidableEq A] (xs : List (A × ℕ)) : List (A × ℕ) :=
-  xs.foldr (fun p l => addWeight p.1 p.2 l) []
-theorem compress_ok [DecidableEq A] (xs : List (A × ℕ)) (f : A → ℕ) :
-    weightedSum (compress xs) f = weightedSum xs f := by
-  induction xs with
-  | nil => rfl
-  | cons p l ih =>
-    change weightedSum (addWeight p.1 p.2 (compress l)) f = _
-    rw [addWeight_ok,ih]
-    simp [weightedSum]
-abbrev Cube := ℕ × ℕ × ℕ
-def masked (s : ℕ) (x : ℕ → ℕ) (j : ℕ) :=
-  if s.testBit j then x j else cap3 j
-def cube (s : ℕ) (x : ℕ → ℕ) : Cube :=
-  (masked s x 0, masked s x 1, masked s x 2)
-def compactBook (e s : ℕ) : List (Cube × ℕ) :=
-  compress ((copies e).map fun w => (cube s (fun j => w.1.getD j 0),w.2))
-theorem compact_eq (e s : ℕ) (f : Cube → ℕ) :
-    weightedSum (compactBook e s) f = ∑ u, f (cube s (targetDigit e u)) := by
-  rw [compactBook,compress_ok,← reduced_eq e (fun x => f (cube s x))]
-  simp only [weightedSum,reduced,List.map_map,Function.comp_def]
-theorem masks_coordinate {e s j : ℕ} (hs : ValidMask (depths s) e)
-    (u : Fin 256) (hj : j < 3) :
-    masked s (targetDigit e u) j = cap3 j ↔ j ∉ depths s := by
-  rw [masked]
-  by_cases h : s.testBit j
-  · have H : j ∈ depths s := mem_filter.mpr ⟨mem_range.mpr hj,h⟩
-    exact iff_of_false (by rw [if_pos h]; exact ne_of_lt (target_bound (mask_valid hs H).2 u j hj))
-      (not_not.mpr H)
-  · simp [depths,h]
+proof_archive 2284 "nVW9jttGEO71FFNybYLwnZEUShTgHMe4IqkCxIUgEPwZiiuRS5q7lCjY6Qzj3MWGjZRukydIn7yJniQzyz/xTpcYLiSSy/n55ptvhjEmsEe5Tg3GP9c5OI2GOfwotQHnCv75HY6vPwoBTkKnV3B8894ewHwxA7b18qCEpFZQwuI7KL1LeAAJXS+Ep+t8FlP0II6f2wSwfIqRjIMwwx9ewNWK/DkoBVd0bcPezmwz3jqjzK9gueKES6dxlVjZE6d2czGfZ3wuE2hgATWYFJV981DZd5hp7C1HYA0oyGZkW1SYj4D9YvsZmD+XMQIJU6qnABotiLoF3TGFDTycGFMSCriA8EBxpIrryMiCnWAvTWoJUNLWrmVewvLE1x3ytERFhdLUrwxkSvYWVhGaQCo4fvqDqDl++pMzlfZNGuwQrsHZdWVvh7IPZ8tuy7xTqrNzt0T5oatx+yCB3a0KD0OFd0tY2ajhwY8CjRpSymz7a4///gt0HRKOpstt3QuVHWA5lO7KxDdVje410+HndbbqrIsc18EQ6B5XhWtIyVemUzcWeFTkZYVan9HKeYruiNxOEw1TUmRxRcqx82SbOUqEZsrOVyZI+4NW+9znpfqlwhwq6jX5ZUqskuw+wUVpoNZ43zj0tY5AMtEC8a13tT9pD5U+tOWMcIIwrHAH39chMmoquaOiu9gW5oHeYgyOHoe6vRtpcjbDkuJu0YbRnkFtnkgDm3bPNHRjF0wUlI9h04qD8/5X3HkPjRdqh4OIh0cunDxdTJ4uxSC8IDJPCmq+g6Bvb1EbeKKxgU+HqC0ljRKKYYXvuWeOBaxbEW74ZO9deGs0T+npkXD33qUQE/kRAh9fTABYidns/6eyHj45tw0+3ryD2qXbAYgJKk4v10Q0Qs0D1ImPZXASxD0ZBvf45jeokMSJMaPDtqCGCxpjN8J+O06G/nRtdu4uk8kk+fRzn9XK6t3jZD51YZxFbpD2o6KoYqkCg/CSc3Sy+RWclPn5Jchk/BNZghNjaeiMCkdh2XFqMnhGe/jyq6+JxJRdN/AtPO7pGyRwhxRuVSc74vwD/9+8hT7DhLE2CNc92acnap7ZVdht/rmNdTOJlWPuJzIzWHnEOH82+KTikbYH6cZN6StiMWND7aFxSfwi8ZPAfn9pxTMS2qtlQdlX33RWCtkoM319fljUKm7Hwt8xc0AQrgWthppgpRshum3sqML49LPpr8VsXObLFrhLG+Jf"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -3707,35 +1719,7 @@ open Live.High.Cache.Paired
 namespace Rear
 open ShrincsGolfCandidate.CodeW
 variable {e s t : ℕ}
-def clipDigit (x p j : ℕ) :=
-  if x = cap3 j then cap3 j
-  else if agr 3 j 0 p then if agr 3 (j+1) 0 p then x else 0
-  else cap3 j
-theorem clip_correct (hs : ValidMask (depths s) e) (u : Fin 256) (p j : ℕ) (hj : j < 3) :
-    clipDigit (masked s (targetDigit e u) j) p j = capAt p j (targetDigit e u j) (depths s) := by
-  by_cases h : j ∈ depths s
-  · have H := (mem_filter.mp h).2
-    rw [clipDigit,if_neg (mt (masks_coordinate hs u hj).mp (not_not.mpr h)),
-      masked,if_pos H,capAt,if_pos h]
-  · rw [clipDigit,if_pos ((masks_coordinate hs u hj).mpr h),capAt,if_neg h]
-def cut (m : Bool) (x y : Cube) (p d : ℕ) :=
-  readAt (level m)
-    (min (clipDigit x.1 p 0) (clipDigit y.1 (p ^^^ d) 0))
-    (min (clipDigit x.2.1 p 1) (clipDigit y.2.1 (p ^^^ d) 1))
-    (min (clipDigit x.2.2 p 2) (clipDigit y.2.2 (p ^^^ d) 2))
-def limb (p d : ℕ) := (2^88)^((if p = 0 then 1 else 0)+7*(if p = d then 1 else 0))
-def direct (m : Bool) (x y : Cube) (d : ℕ) :=
-  ((List.range 8).map fun p => cut m x y p d * limb p d).sum
-theorem cut_eq {f : ℕ} (m : Bool) (p l : Fin 8) (hs : ValidMask (depths s) e)
-    (ht : ValidMask (depths t) f) (u v : Fin 256) :
-    cut m (cube s (targetDigit e u)) (cube t (targetDigit f v)) p.val l.val =
-    reads m (caps p 0 l (depths s) (depths t) (targetDigit e u) (targetDigit f v)) := by
-  simp only [cut,cube,reads,caps,pole,Fin.val_zero,Nat.xor_zero,
-    clip_correct hs u _ 0 (by decide),clip_correct hs u _ 1 (by decide),
-    clip_correct hs u _ 2 (by decide),clip_correct ht v _ 0 (by decide),
-    clip_correct ht v _ 1 (by decide),clip_correct ht v _ 2 (by decide)]
-theorem limb_eq (p l : Fin 8) : limb p.val l.val = token 0 l (p,0) := by
-  simp only [limb,token,lane,Fin.ext_iff,Fin.val_zero]
+proof_archive 1733 "hVTNjtMwEL7vU8zR3o2iNiugqigSP0J7AI5c0DZyk0njrvND7JQWxI3DvgDPwp1H2SdhbKdt0u2WQyvHM/PNNz+fU8wgUbJ+J5fSANtADSuYwsOv3xymswsAmcEGZpCI+posJseyO5MNlUbrIJYNWOuIop3H/o6trsb8cL/xIaNdbIdEtqrBwhGJk6ppMCEuuSYin4WS6Ueh74ClWBu60xyQA2vJ+F6WED17Tl891iy3xxW8hGsqgTJBv8CCoDAFDcyIZonGXyO0HFbcFe9qfW3c+djJ+vR4TGew2FKGxTZOhEYNucv8cH8POyey/v0DuVgj3Fh/VmARZ1IZbMKihpyHkaPYfIMve5qBzOISl+TcMdbUlapJZSkMAsG2kK+4jWdlZWL60bkhMB44MABfpsWpKw03gStp95nfelaPclojO5vQJjmAWY4Eltodai1VKv9NVSluF2lLH2/bBbrppIOdalCk1GGmcI0KCu5Is4KmyQ6j2oRjmsGI9++2dEdo8/kcUlor/lRk5GLHR7HRIHp8Jjqi6OhRdNSLjija1q1ksTgqEFg0n0z4nDGSQU37NPLLP+6Wn1+9uNyZ0iOTB02lV8BT/Rx2k7EPUpuwEeUSYUJTEjVkbWnxX7m5FGCjLcdLz5eOPNRtcRBea2L8Cj8yD/xzkLoG1Wltws+r0vczNyc9DIfM6XbdV24nUMeSJVTeKWnyzmSGpgzWZKrDtVCg3P/Ma4nWSzs8UWu7Q1RAj2eP0ONH4ESCncq1JMFVpdqSaloTWEaBS2UFoYO6UhhQXZZI/B2bKvgkTLipGv+xf4j2D5yTVUzs2GJL70UiUyRtnfAYDzyeBIrOABnq+nGqE0DebfxfoEGq2/0a2eWyezRcmWm3dP05ganuaO/dZOpgdLLJNipwfoESpe8tbkwss2zQ59uLfw=="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -3751,42 +1735,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 open ShrincsGolfCandidate.CodeW
-def maskLeaf (s : ℕ) : Cube := (if s.testBit 0 then 0 else 9,0,0)
-theorem remote {p : ℕ} (h : 4 ≤ p) (x : ℕ) (j : ℕ) (hj : 0 < j) :
-    clipDigit x p j = cap3 j := by
-  have H : ¬agr 3 j 0 p := by
-    unfold agr
-    rw [Nat.zero_div]
-    have e : 2^(3-j) ≤ (4:ℕ) := by
-      have m : 3-j ≤ 2 := by omega
-      exact Nat.pow_le_pow_right (by decide : 0 < 2) m
-    exact (Nat.div_pos (e.trans h) (by positivity)).ne
-  unfold clipDigit
-  split_ifs <;> first | rfl | contradiction
-theorem at_zero {p : ℕ} (h : 4 ≤ p) (h8 : p < 8) {t e : ℕ}
-    (ht : ValidMask (depths t) e) (u : Fin 256) :
-    clipDigit (masked t (targetDigit e u) 0) p 0 = clipDigit (maskLeaf t).1 p 0 := by
-  have a : agr 3 0 0 p := by change 0/8 = p/8; omega
-  have b : ¬agr 3 1 0 p := by change ¬0/4 = p/4; omega
-  have H : masked t (targetDigit e u) 0 = cap3 0 ↔ ¬t.testBit 0 :=
-    (masks_coordinate ht u (by decide)).trans (by simp [depths])
-  simp only [clipDigit,if_pos a,if_neg b]
-  simp only [H,maskLeaf]
-  by_cases f : t.testBit 0 <;> simp [f,cap3]
-theorem cut_lower {p e t : ℕ} (hp : p < 4) (m : Bool) (x : Cube)
-    (ht : ValidMask (depths t) e) (u : Fin 256) :
-    cut m x (cube t (targetDigit e u)) p 4 =
-      cut m x (maskLeaf t) p 4 := by
-  have H : ∀ i : Fin 4, i.val ^^^ 4 = i.val+4 := by decide
-  rw [cut,cut,show p ^^^ 4 = p+4 from H ⟨p,hp⟩]
-  have h : 4 ≤ p+4 := by omega
-  simp only [cube,at_zero h (by omega) ht u,remote h _ 1 (by decide),remote h _ 2 (by decide)]
-theorem cut_upper {p : ℕ} (hp : p < 4) (m : Bool) (x y : Cube) :
-    cut m x y (p+4) 4 = cut m y x p 4 := by
-  have H : ∀ i : Fin 4, i.val ^^^ 4 = i.val+4 := by decide
-  have E : ∀ i : Fin 4, (i.val+4) ^^^ 4 = i.val := by decide
-  rw [cut,cut,show p ^^^ 4 = p+4 from H ⟨p,hp⟩,show (p+4) ^^^ 4 = p from E ⟨p,hp⟩]
-  simp only [min_comm]
+proof_archive 1841 "rVTNbtNAEL7nKea4K0zqpgGFtOVQKOoBOHKpEmtjr+Mttndlr/PDj8QBIbjDuRcOIPUp+ih5EmZ3bddp+JGASI7XO9/M7Mz3zUY8hoyVL59yFgMpYQyb918ovh5VMw7jYyAihrKvealPhAYfdMJzfPG05PDA8z2f9nBLFjwDfKTm8Fq5KG+BJLgawubTV1AUyKqJTi7aVWKWPhzBBSbtAf7CVKjHYo7JVqDgAo4hZOoAF3iY2RohCVtwOEO36ys2L8CYfEQ2ZoAqj2UaARrtZ7GE8+dM91/xQgaRWEzsro2CFcJgSg7uYnZzSjIcu/LbWDUwQyCiLGjgzCAzPmc1iK9YqMFkUXIZpDwwr0LMEw0EoREPRcTrSgcUst6NEzFeeCx0KYHwvi5YXkJCrSPuCS0WQq8p7ee81xbXdgm3SpUKHYi4hKPDhxCLotTwBoo4xf9Q5hgwEqEWMm+ZYjow3fg1VckIPxUedkThtbZ9MjB7bIJFjeEFS0X0DJUDJOJKJyVoChxdKzQ+ETkM7t3fpZQYrfEIcKVZMefabXOoKPgUM/qG7224laam/X1r3lIBw1xOA/6NBiBMWD7n4O+NMJjaGx22VFmnWUc6+7tu11f+3tA6Dm85Gs397vyNVH3YfPiMcXRnbMbHrnfGvwxCKYtI5AynBZtZdTSCNDsBmK1SZArOXXsn1DBtNmSeruG8bZInYisdZhY5n8Nsso0885ouGsNsHYSs5CXEWE33hEY7LmHsmTImrVrCSgepXPLC6IWDvtGMqlUyRN7NiJxImdaDbu4P+rd6qTRO3ApIaC6hn/TaKAU5qoevhXfUYgE7N8bm4zsQdb6hB6K/YClMp1MTzH3dqb1qOnru+sAMnnnKRC4xcuOhEB0XMsPYm8tvykvU5vL7pEnYmag2aqOnLpFYo9cMZGJ5tyhqpeHVl2oCAYq1o5OuYdA1bPNWKeV4+zNn64a1WyysgWAB1Fbs9tb2av5P/bXOp7vOpMbT7QD/So8DuYpaoIOd3mKxQ1ImchzaLJv0fgA="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -3810,49 +1759,7 @@ theorem eight (f : ℕ → ℕ) :
         List.sum_append, List.map_singleton, List.sum_singleton]
   rw [← E,Fin.sum_univ_eq_sum_range]
 variable {s t : ℕ} {h : Job}
-theorem direct_eq (m : Bool) (l : Fin 8) (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (u v : Fin 256) :
-    direct m (cube s (targetDigit h.1 u)) (cube t (targetDigit h.2 v)) l.val =
-      ownerPrice m h 0 l (depths s) (depths t) u v := by
-  rw [direct,eight,← owner_grid m 0 l hs ht,ownerGrid,Fintype.sum_prod_type]
-  apply sum_congr rfl
-  intro p _
-  letI : Unique (Fin (if true = true then 1 else 2)) := inferInstanceAs (Unique (Fin 1))
-  rw [cut_eq m p l hs ht,limb_eq,Fintype.sum_unique]
-  rfl
-abbrev Step := ℕ × ℕ
-abbrev Mix := List (Step × ℕ)
-def combineCubes (d : ℕ) (u v : Cube) : Step :=
-  (direct false u v d,direct true u v d)
-def combineCosts (d : ℕ) (xs ys : List (Cube × ℕ)) : Mix :=
-  xs.flatMap fun x => ys.map fun y => (combineCubes d x.1 y.1,x.2*y.2)
-theorem combineCosts_ok (d : ℕ) (xs ys : List (Cube × ℕ)) (f : Step → ℕ) :
-    weightedSum (combineCosts d xs ys) f =
-    weightedSum xs (fun x => weightedSum ys (fun y => f (combineCubes d x y))) := by
-  induction xs with
-  | nil => rfl
-  | cons p xs ih =>
-    have E (v : List (Cube × ℕ)) :
-        weightedSum (v.map fun y => (combineCubes d p.1 y.1,p.2*y.2)) f =
-        p.2 * weightedSum v (fun y => f (combineCubes d p.1 y)) := by
-      induction v with
-      | nil => simp [weightedSum]
-      | cons q v e =>
-        simp only [weightedSum,List.map_cons,List.sum_cons,mul_add,mul_assoc] at e ⊢
-        rw [e]
-    simp only [combineCosts,weightedSum,List.flatMap_cons,List.map_append,List.map_cons,
-      List.sum_append,List.sum_cons] at E ih ⊢
-    rw [E,ih]
-def compressed (e f d s t : ℕ) : Mix :=
-  compress (combineCosts d (compactBook e s) (compactBook f t))
-def price (v : Mix) (a b : ℕ) :=
-  weightedSum v fun x => x.1 ^ a * x.2 ^ b
-theorem price_ok (l : Fin 8) (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (a b : ℕ) :
-    price (compressed h.1 h.2 l.val s t) a b =
-    blend h 0 l (depths s) (depths t) a b := by
-  simp only [price,compressed,compress_ok,combineCosts_ok,compact_eq,combineCubes,
-    direct_eq _ _ hs ht,blend]
+proof_archive 2096 "rVXNitswEL7nKeZoLyY0gZaysIX+bMtCFwpLeympkS05Fuu/tWQnhj2WPfRUCqX3vkrfJE/SGUl2lGy79FDnEGl+v280I+lc1K0ogctWpDoWNxCUcAov6roIIShw+VpW8BTXucLNB1ZIfsnUNQRcNBplKoR8vghngF+Q6z/aaLJZYowOehdx+fhJCKfGy6aGEoK0SwQoCDRr10K/kmupKTh0YeiU+li5hB6VxbxnBZyZcAD1phLtu1amAoPm8AgKH60HysA5g2RAx3YDHy2SSMh1rqPd3VcbKV63kmMkioN+qDLiNyiNkIoeGjFXXRk3bc1j2q0wHGuaYgASp3W1bqHNCpSidVtDAzGuC6EvsBjvK3nTCQioKIHMQLe4O7N/OhcVLEAUSsASaSJWWWWivaiUZlUqnmOtfP9FGDomaWfOssRcI+hClgnKDiB3xpnwEj6WJK3o4UqLhlLtPn+HXz/ob9Rcyi0p3kqF52DMrD6ccZFBWpeJrMRLPCfExZEbqcZDJzEyGKNjysAdfMaIH1nxyIkMeyM5DF0rfRB6q2CgtrSIKMWIiFJZuJhpq+ZZwfQlayDrKtjC2TP0m5duP9A+OIDPYYt9N8wX0Xa+PBmweWfaTYqPJa6v/xVOkI3kd3ffrL1t/41pN8GvunIPwhBFEBQwhMy1tm+KqmAi4ysGpzCssvu8YAhtK5m2lxXvUi3rigJupM5RdguVLMjbNu0tUq4UdhJayBzlBkvOegHnEPR/K78bxiOC/cNVb1zVG1f1PXf6UAonB/H6B7maaB5Z+vaE+5EvfRNnJcsGPno5VpOFKcMN+omxCPQZh7rCafe9IqoJcaX5V3bnbgMVlV0RM87tv1J1ugKmMeruy88pLE2xsLm9DH5/RPfSuSb3UhIAvIpExY8AuTwTLt9oxGlQndOZj8AI1Hkk89U4lU0rlBIcAoHl53h363EYvPEb7e61N+0blmp8ba6RPl3OvgQvw9DOf2Muc9NrGBXNGCRTIkpx2BPTXNAQfwKGTYNjjKtkmmIT0Yzv/37jfGjGw4H3qkVvGj1d9tkyvuRlGz0p8CAefLZMBtfSXm+YPNE+zbREmtHRrRW5OtOD4A9N5L3I9IDE+LPPh4G1mv0G"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -3863,46 +1770,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-def binom (a b : ℕ) (H : ℕ → ℕ → ℕ → ℕ → ℕ) :=
-  ∑ i ∈ range (a+1), ∑ j ∈ range (b+1),
-     (a.choose i * b.choose j) * H i j (a-i) (b-j)
-theorem binom_eval (a b x y u v : ℕ) :
-    (x+y)^a * (u+v)^b = binom a b (fun i j r s => x^i * u^j * (y^r * v^s)) := by
-  rw [add_pow,add_pow,binom]
-  rw [sum_mul]
-  apply sum_congr rfl
-  intro i _
-  rw [mul_sum]
-  apply sum_congr rfl
-  intro j _
-  simp only [Nat.cast_id]
-  ring
-abbrev PairTerm := ℕ × ℕ
-def momentAt (e : ℕ) (G : (ℕ → ℕ) → PairTerm) (i j : ℕ) :=
-  reduced e fun u => (G u).1 ^ i * (G u).2 ^ j
-def viaMoments (e f a b : ℕ) (L R : (ℕ → ℕ) → PairTerm) :=
-  binom a b fun i j r s => momentAt e L i j * momentAt f R r s
-theorem binom_add {A : Type} [Fintype A] (a b : ℕ)
-    (H : A → ℕ → ℕ → ℕ → ℕ → ℕ) :
-    (∑ x, binom a b (H x)) = binom a b (fun i j r s => ∑ x, H x i j r s) := by
-  unfold binom
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro i _
-  rw [sum_comm]
-  simp only [mul_sum]
-theorem by_axes (e f a b : ℕ) (L R : (ℕ → ℕ) → PairTerm) :
-    reduced e (fun x => reduced f fun y =>
-      ((L x).1+(R y).1)^a * ((L x).2+(R y).2)^b) = viaMoments e f a b L R := by
-  simp only [reduced_eq,binom_eval,binom_add,viaMoments,momentAt]
-  unfold binom
-  apply sum_congr rfl
-  intro i _
-  apply sum_congr rfl
-  intro j _
-  dsimp only
-  rw [sum_mul]
-  simp only [mul_sum]
+proof_archive 1412 "nVTLbpwwFN3PV9ylyZCRMsuRptJs2lkkVRVlNxqQATMBYUwNJqCqu6rKtpWqflD/ZL4k1+blJlWowgLbh/s+x0QshiDJBQdCIYANnL/9coDsux2cv/98bXVgs10AnB9/QILvR5A0PzEMtbxyXAOnNhxoGO3xIXQV3gtRMnS8gGA4pA6e9oilaHGZYCXBZeosqnsmJONdpT6radaV20ALCuqh7I2JTZpl63gUAxG1rB0vgG3fonYhscpNfAklbN9B4+kClJdq+9aTuNRe6ejOIGgxoHyAA40ivxAP7rCacMf+Y6m4z1Wmj7QoshY0EIr8JEHGGaJJXkmBOf3eAY19tJlzSI1DmfACRI5Wh4+0WoW0rPwkMrmT/LSgQSBZDZ9oIu+Y5Lpqzc+f33pZRMguF5zl1a4CwkZ6P+CO/MWj3gxB0EAPaGMxLFmkQhYBAz0+pQeHQZSzugLPMNid1nhKTdY6oTcmcanzxmCL6xpuZ/KbnBNnzygbO2JwbfCLCYoxNpo9UwzyBl92mPSuLdhXOLzHCeMOdkdb9p16tPR3c8K3LkDnpbXeuLbO9tCgil6TXu+DhgM6qU7lsciiztnSWSg4/3+h2R6Wjkb9jUNqfdqwtzFl2p/kYXpsdHcDFhv6WoS6mw8EwzaonCW5hRbX/q526LpH13hv9fQsHQ3FmaL6MVld9fl89tmdfhPuyL87RXIHtRxfDnp+sPNXNhqrevmH+BcNTw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Separate the two halves of the leaf-four masked table.
@@ -3917,39 +1785,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {s t : ℕ} {h : Job}
-def wingAt (m : Bool) (x : Cube) (s d : ℕ) :=
-  ∑ p ∈ range 4, cut m x (maskLeaf s) p 4 * limb (d+p) 4
-def wing (s t d : ℕ) (u : ℕ → ℕ) : PairTerm :=
-  (wingAt false (cube s u) t d,wingAt true (cube s u) t d)
-theorem direct4 (m : Bool) (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (u v : Fin 256) :
-    direct m (cube s (targetDigit h.1 u)) (cube t (targetDigit h.2 v)) 4 =
-      wingAt m (cube s (targetDigit h.1 u)) t 0 + wingAt m (cube t (targetDigit h.2 v)) s 4 := by
-  rw [direct,eight,Fin.sum_univ_eq_sum_range (fun p =>
-    cut m (cube s (targetDigit h.1 u)) (cube t (targetDigit h.2 v)) p 4 * limb p 4),
-    show 8 = 4+4 by rfl,sum_range_add,wingAt,wingAt]
-  refine congrArg₂ Nat.add ?_ ?_
-  · apply sum_congr rfl
-    intro p hp
-    simp only [Nat.zero_add,cut_lower (mem_range.mp hp) m _ ht v]
-  · apply sum_congr rfl
-    intro p hp
-    have H := mem_range.mp hp
-    rw [add_comm 4 p,cut_upper H,cut_lower H m _ hs u]
-theorem blend4 (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (a b : ℕ) :
-    viaMoments h.1 h.2 a b (wing s t 0) (wing t s 4) =
-    blend h 0 4 (depths s) (depths t) a b := by
-  rw [← by_axes,blend]
-  simp only [reduced_eq,wing]
-  apply sum_congr rfl
-  intro u _
-  apply sum_congr rfl
-  intro v _
-  rw [← direct4 false hs ht u v,← direct4 true hs ht u v]
-  exact congrArg₂ (· * ·)
-    (congrArg (· ^ a) (direct_eq false 4 hs ht u v))
-    (congrArg (· ^ b) (direct_eq true 4 hs ht u v))
+proof_archive 1490 "rVRNb9NAEL3nV7yjt7GiEhmEIgVUQCgHijggLlWwNvHEXuEv1msn5VihqseCxG/hzk/JL2F27aROVFSBkCJn7Zl57+3M241ohbXK4zMDL8MEL4oiFfA2vHxZL4iXFSJ+2X79ITCZDoDtzTeU/LyBlnlMCHwsa4MMG0aQ1ac3JFeoBOcEOEGqsgW8aFgKBIOoI7Og5g7Wq9sVttffOyK8k0q/J521nF4ncSXTiuAtWRkq1MKi+F3M6Po4JAYmoUJThkhpWprgYI9JxesPMlXROctmkVQa/sbSk9EjwazMm5h7c4zNGTvlDSe8VjnGj5+wblfVknFHdmo8I3VM5pWKlbHgLE90QXMcHKPhYICpg8JuOA+AGZxieJz7B+yK0SdTLC6ZQa9x0cr1ScWJ8Xkro6rOwjpXTUifQ7tu5+yt6pyHOn3mhLUj//cN9tzBS+E70Cop1niKKYJhwPqgV6m/FxDKaDfr7m9uN0ArlROWRR7rMx1vr67wVpoR5+J5yD9O+fUTsizTS1gol2iBHaHKjS5YQFK2/CorUeScemFBvpAuHCtvNkyLNWn2D3VyRpktE9yEEOySZv5XTIlsCDM7hiNAF7VTYV6GyDLuU+kE1GXJAmY9MbOWnN0+3xt9kVIeBf/H3BKL/cl3FY2S50VGuanckO0sbY47nbBH+lR0L8a6THQmdpqQsEWDvpAen2PqWXJ7fcsvodxQ5btq293edDRF9ZIiNqizgo3e3/i27TXCBzIal7Gj3t0W7XXDErlTfNL9fsxdN/uQVUAbyae+70SPDXHCruj6vQu57x8hbQscGu+j4wruIMX9VYuDKqfisOg3"
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -3963,22 +1799,7 @@ set_option maxHeartbeats 350000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {d : ℕ}
-def need (r : Fin 8) (s : Finset ℕ) :=
-  (range 8).filter (fun p => (p ^^^ r.val) ∈ s.biUnion sib)
-theorem direct_sites (r : Fin 8) (s : Finset ℕ) (v : Fin d → Guest true) :
-    (∀ p ∈ need r s, seen (fun i => (v i).1.val) p) ↔
-      ∀ j ∈ s, ∀ x ∈ sib j, seen (fun i => leafOf r (v i)) x := by
-  constructor
-  · intro H j hj
-    rw [show (fun i => leafOf r (v i)) = (fun i => (shiftOne r (v i,0)).1.1.val) from rfl,site_iff]
-    intro p hp
-    obtain ⟨i,hi⟩ := H p.val (mem_filter.mpr ⟨mem_range.mpr p.isLt,mem_biUnion.mpr ⟨j,hj,hp⟩⟩)
-    exact ⟨i,Fin.ext hi⟩
-  · intro H p hp
-    obtain ⟨h,hp⟩ := mem_filter.mp hp
-    obtain ⟨j,hj,hp⟩ := mem_biUnion.mp hp
-    obtain ⟨i,hi⟩ := (site_iff r v j).mp (H j hj) ⟨p,mem_range.mp h⟩ hp
-    exact ⟨i,congrArg Fin.val hi⟩
+proof_archive 824 "fZKxbtswFEX3fMUdRUAQ2i0w4ABZ2gwFMmUKYkOyH00KFkWQtONuHYLAc5DOWZsv6N5P0Zf0kZQRBwkMcBDJy3vPe09LkjBESxQOE3zTBucChc/fngKGh98Ck+kZWFGbFfF9JfU6kEMhNwYW0wsUFrPZDK7a1muBYb+Hrxp9Y3Rv4HUjzoKi3lGHpXa0CHOvA/nTkcV2vFxieHzC9w35gOA2xDQMwzjD/henx7BUgIMv4YlM5tKJawstqq8ZyzLZ43N6C8THbSYt02aXN7pB+8FmTbW8lpyQ/ARrJ1M0P9lq0RvPUIvQO979+wttgutxxd6qTVHuHrde9fcn7KbHxF5pGa4NjdflFxELGEuQru/g5LqMDZxrKe9SRg61UDZt+ybU3Ljh5Y8ulR5eXiPuFWz0QNFRN88DrDrroiqepNmmA1tp/yOU8XAc4UHXloqXZUNeIkXRrl6EnMSzqmgXkBLfN+MTMpWNItk7oI/Kt9SD+A3rZMXFoUncyi1aEfVFnoyIUlseFw4Vn41+R2XxhFfu0q3iv5gamOv7Dw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Express both translated sibling requirements
@@ -3991,16 +1812,7 @@ set_option maxHeartbeats 350000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {d : ℕ}
-def untouched (r l : Fin 8) (A : Finset ℕ) :=
-  ∑ w : Guest true, if w.1.val ∉ A then token r l w else 0
-def inside (r l : Fin 8) (v : Fin d → Guest true) (A : Finset ℕ) :=
-  if ∀ i, (v i).1.val ∉ A then (↑(∏ i, token r l (v i)):ℤ) else 0
-theorem untouched_eq (r l : Fin 8) (A : Finset ℕ) (d : ℕ) :
-    (↑(untouched r l A ^ d) : ℤ) = ∑ v : Fin d → Guest true, inside r l v A := by
-  rw [show untouched r l A ^ d = ∏ _i : Fin d, untouched r l A by simp]
-  unfold untouched
-  rw [Fintype.prod_sum (κ:=fun _ : Fin d => Guest true)]
-  simp only [prod_ite_zero,mem_univ,true_implies,Nat.cast_sum,Nat.cast_ite,Nat.cast_zero,inside]
+proof_archive 661 "hZFBSsNAGIX3PcVbJhCC7iQQoRvdeYFSQ9v5QweTTM3MJMSVi1LqqlTwBp7CQ3iInMR/ktaItbgZZjLvfe/lH0EpbGGUXSxJwCuRIcKNLHDlwxv3e00G7frNRxSPgHa7R80Xt5a0gSktBZAp6vAyrGYZX79gDLOkAkY98OqQNSjThIuR4DgGSkG/s6rDXqDdvP6An6vBke32GTJwVumfpnvtZu+1252TDE06sR+163f/2InVqqR8GENCj/9NwhP8oS/DXdCHDXN05jHuIfxOxllxN7dzPxkch+KMFVujGPOGyWWNiV6qGn+wO+YOiTxCgxPVvIGW+WrKJFukKhOD4gBno2lWFK5KJRJtc3ifH1Gc2gLJd9f4+ud7OJiDQhVZg0lnlIaSJypVkFOe2EJWgZMmrMok6eBuZsLFTBsXMBzYNBw6dz+E6egL"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Express both translated sibling requirements
@@ -4013,19 +1825,7 @@ set_option maxHeartbeats 350000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {d : ℕ}
-theorem masks_union (r l : Fin 8) (s t : Finset ℕ) (v : Fin d → Guest true) :
-    alt (need r s ∪ need l t) (inside r l v) =
-      if (∀ j ∈ s, ∀ x ∈ sib j, seen (fun i => leafOf r (v i)) x) ∧
-        (∀ j ∈ t, ∀ x ∈ sib j, seen (fun i => leafOf l (v i)) x) then
-          (↑(∏ i, token r l (v i)):ℤ) else 0 := by
-  let f (i : Fin d) := (v i).1.val
-  refine Eq.trans ?_ (Eq.trans (alt_all (need r s ∪ need l t) (fun j => ¬seen f j)
-    ↑(∏ i, token r l (v i))) (switch_ite ?_))
-  · exact congrArg (alt _) (funext fun u => switch_ite (excluded f u))
-  · simp only [not_not,mem_union]
-    rw [← direct_sites,← direct_sites]
-    exact ⟨fun h => ⟨fun x hx => h _ (.inl hx),fun x hx => h _ (.inr hx)⟩,
-      fun h x hx => hx.elim (h.1 x) (h.2 x)⟩
+proof_archive 793 "jVLLSsQwFN37FWfZQCnqSgZGcaEu/YBBSm1vbcY01SSdqTsXMszOB7h2I/jAvXs/pV/iTTsOg6hYKO3JPfeck5u4gipDJcrEntq41rLSCAwUBtiXGlsCgYXrkSWH9uqelyaLcoZ2doeDmqyDMzUJDNbAT6IcAk2UwcCinb+iAwqOm1lIZgRvMhEYdg2AzBG080uMmT6HDeFB0wN5jHEIS8TZ8lpDYrgNRUl+mLMMp5FCoBFMflqoYVXM/VtMrYi5gvRSzevNblnzGjKEq0652yzpg/bqUYCUJaxjMMTxBTcqnhbvSX6NSvhKx482okmimGIol5qwdx45k2iLnRjBEgQ8xDhR6vdB+vRjn/7jrdtOjrHoEv8R1Z/nVLq0iKUjNhS+4+Md1CSpQ1rpE7NrTjpzxL0HNbwRtqq91UpzQE2q6ozj5Ki/dKwsz1BpdYGRrlzMb1hS2V+soy6cmWLUzm6QSUOpiy1L2fD7Qk/tQ7UPz96+8PaL/wZF42EBnlgktWIswp8qxlfah5dwcZS90pLVRKRkiaCINvyZ83cTHX/tEw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Express both translated sibling requirements
@@ -4038,22 +1838,7 @@ set_option maxHeartbeats 350000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {d : ℕ}
-def unified (r l : Fin 8) (s t : Finset ℕ) (d : ℕ) :=
-  Int.toNat (alt s fun a => alt t fun b =>
-    alt (need r a ∪ need l b) fun u => ↑(untouched r l u ^ d))
-theorem unified_eq (r l : Fin 8) (s t : Finset ℕ) (d : ℕ) :
-    unified r l s t d = nearTable d r l s t := by
-  rw [nearTable,unified]
-  apply congrArg Int.toNat
-  apply congrArg (alt s)
-  funext a
-  apply congrArg (alt t)
-  funext b
-  simp only [untouched_eq,powered,alt_sum]
-  refine sum_congr rfl fun v _ => ?_
-  exact (masks_union r l a b v).trans
-    (labels_both (fun i => leafOf r (v i)) (fun i => leafOf l (v i))
-      ↑(∏ i, token r l (v i)) a b).symm
+proof_archive 637 "lVG7TsMwFN37FWeMpagzqhQQCxILLGwVRE5z01p17GA7fewIdUMM/ASflS/h2n0hVQxsPveccx/HNTXojWoU1cgcNCa4UwZXAplH2CNPAcPbF5dqLqTXpBgB9yaMg32QAZnUAR5NbyBRXCPCkGDFkKVIpcwQj3GsGXbfSECjEknYR9/w/pn1Jth+tkhCzeUX1EKMwoKso/a4a0mv/1o3rXC8M/qiukbBS0j3JCtNONcnBaotO9wa0xOfH9zPTMiu01vMrJm7Wzc/53BJ7YMRTPCNtAmQf2jCL03FT6/aDtawbnoKhI/OO7smR3XOntL3bdzGUaMMgVGZesI1OkW6QhlDvSlZRBs54w9opV/6kk+xJp0r+YNWYhycND5llGlZkfZlZcMCWeyiYg9Nsnls2JKtoIS4ZPSBSU2QPnLYfUDlCHZJ+2EHL88UY79t29EP"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Group the subset prices by cardinality.
@@ -4066,56 +1851,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-def pool (l : ℕ) := ∑ p ∈ range 8, limb p l
-theorem subtotal (l : Fin 8) {S : Finset ℕ} (h : S ⊆ range 8) :
-    untouched 0 l S = pool l.val - ∑ p ∈ S, limb p l.val := by
-  rw [untouched, Fintype.sum_prod_type, pool]
-  change (∑ x : Fin 8, ∑ y : Fin 1, if x.val ∉ S then token 0 l (x,y) else 0) = _
-  simp only [Fin.sum_univ_one]
-  rw [← sum_filter]
-  have F : (univ.filter fun p : Fin 8 => p.val ∉ S).image Fin.val = range 8 \ S := by
-    ext x
-    simp only [mem_sdiff,mem_range,mem_image,mem_filter,mem_univ,true_and]
-    exact ⟨fun ⟨p,hp,e⟩ => e ▸ And.intro p.isLt hp,
-      fun ⟨h0,h1⟩ => ⟨⟨x,h0⟩,h1,rfl⟩⟩
-  have E := sum_sdiff h (f:=fun p => limb p l.val)
-  rw [← F,sum_image (fun _ _ _ _ he => Fin.ext he)] at E
-  rw [← E,Nat.add_sub_cancel]
-  exact sum_congr rfl fun p _ => (limb_eq p l).symm
-def reducedPool (l d : ℕ) (A : Finset ℕ) (z : ℕ) :=
-  alt A fun s => (↑((z - ∑ p ∈ s, limb p l)^d):ℤ)
-def removeOne (l i : ℕ) (A : Finset ℕ) (f : ℕ → ℤ) (z : ℕ) :=
-  if i ∈ A then f z - f (z-limb i l) else f z
-theorem peel (l i d : ℕ) (A : Finset ℕ) :
-    reducedPool l d A = removeOne l i A (reducedPool l d (A.erase i)) := by
-  funext z
-  rw [removeOne]
-  split
-  next hin =>
-    have h := notMem_erase i A
-    unfold reducedPool alt
-    conv_lhs => rw [← insert_erase hin]
-    rw [sum_powerset_insert h,sub_eq_add_neg,← sum_neg_distrib]
-    apply congrArg (_ + ·)
-    refine sum_congr rfl fun T hT => ?_
-    have ht : i ∉ T := fun e => h (mem_powerset.mp hT e)
-    dsimp only
-    rw [sum_insert ht,card_insert_of_notMem ht,pow_succ,mul_neg_one,neg_mul,Nat.sub_sub]
-  next hin => rw [erase_eq_of_notMem hin]
-def plain (n d z : ℕ) :=
-  ∑ r ∈ range (n+1), n.choose r • ((-1:ℤ)^r * ↑((z-r)^d))
-theorem ordinary (l d : ℕ) (A : Finset ℕ) (h0 : 0 ∉ A) (hl : l ∉ A) :
-    reducedPool l d A = plain A.card d := by
-  funext z
-  rw [reducedPool,alt,plain]
-  rw [← sum_powerset_apply_card (x:=A) (fun r => (-1:ℤ)^r * ↑((z-r)^d))]
-  refine sum_congr rfl fun s hs => ?_
-  have eq (p) (hp : p ∈ s) : limb p l = 1 := by
-    have H := mem_powerset.mp hs hp
-    have hn : p ≠ 0 := by intro e; exact h0 (e ▸ H)
-    have hw : p ≠ l := by intro e; exact hl (e ▸ H)
-    simp [limb,hn,hw]
-  rw [sum_congr rfl eq,sum_const,smul_eq_mul,mul_one]
+proof_archive 2349 "hVXNbttGEL77Kea4bNaEdAtUKAEPNnLoH2DfXIWgyaWXKLmklytZSlGgh8BwemoKNNcURQ/tE7TnPoqepDOzS5pyINQ/0v7NN9/MfLNbqBK6tq1B1LCA/dtfI1gsYf/wHjr8fACbmRsFzyXUVXONa/WJ06q1qoF+fe1alwXL88rA8wi+v/DjXjkC+wGExoUL2P90P0ChgxPAn7Vx7TrXqoAZ1Hhk6XnU8QYxTycULh6d8x7yu94hhL2DqxFEkle361Tcr5u0s22R0kwy6ApP55rdC8LdDoQlu9mF6VxCVcKWnewf3iEnjNWAa7/DTyIptnIXgap7BbMICaeI21dNB62pd3CFGOx9bapN2hq1CiT39z8DrZdV7ZSlVZ1tFJyjW0FnY78B5dpgkIEaLF9A90gliqsmQ/7kgxaXQzrhW+Q5pARAbR1seTQh1qgm7YuqLCWN2JBHDMkjz4CHxEg6u1ZpZopVAM1yrOfHP4khfnVSd1LtP/5FJBXsP/wDiSliLIBtkXTVf+EAT7AtQDDSM6nnwQan+LeVeoYLuCxtWeMI/4bknFFMlDTmDRpEuVj6BKH9VA/RJMvnkkx8pgSdTsOvVmRGyaMEaRWtIHNwNjE9k19lLs6KIkVhp3lmcsW68bETbN6aGwvINBQqJUhBVFJ1S2yiuN81zUmBLWVVsc5V8U3orGLoLZEc9AcuvHlsO/SW1Q4Sxu8ZfX//XuCRaTv0j+0QvS6ixf7tH1Hw2bQb9bVR5LE67rH0W7C//wXI+CkH7IGKPSVe/yUQgRKPnbLjCh37JsCd8TrolKq94+PB+saf5oZSk5CYR+6EkIB4ekgksbIZ+qyiaJQ75onK+SaUcQShuvVdXTn85hMaO2r5gr2zujRBmNZ9iXoPsJCEW6ls6+KAI9aEt7D+m7TWXJhBNRScdQEDvfh+oV2+hto7ZTH61B8DLUlb6jYlmRl1I4ebAcdpUfXOVtceIes6bFxWXGJvQKTwDP79Owr5KytM1KeSvAR9SeReppNIHdag4jvkkoKmc9wL2FHU7QPFGC8LtFbeRTFeHgfxDGE4mWe2CNO0LVOfStpAPGygPJfNuuaw8B6U9I1z7jDKAP6vDkvDLjiLlJ4JIqWUxN3VGR4UBqVwqFZqDDt5qoR5No8kmDjXbYtFwb0ffwchTufcKa8tfAa+q04t9U80Kri1RWUyu/ufhtUzXJlxRhOa0utXD9PjCvcBJDFljuCPSXi0lKg7yVZP35FRVqySlBHFdrEkOlRfy1fH0YAZ7piGevACZw2xgvBuEx0FSk9TuIIiijlcQhjbfPIAsc0rWvhEXojdTZRpPN673zCbbA/+AVGfh0sXMy386/IqmtjdjXb1Ebv6iR2r+YoIS22kvhsSehi+upVhoXeyJ/2iFEm2NOTn/D8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Two distinguished leaves have unit-free
@@ -4127,31 +1863,7 @@ set_option Elab.async false
 set_option maxHeartbeats 600000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-def grouped (l d : ℕ) (A : Finset ℕ) :=
-  removeOne l 0 A (removeOne l l (A.erase 0)
-    (plain ((A.erase 0).erase l).card d)) (pool l)
-theorem grouped_eq (l : Fin 8) (d : ℕ) (A : Finset ℕ) (h : A ⊆ range 8) :
-    grouped l.val d A = alt A fun u => (↑(untouched 0 l u ^ d) : ℤ) := by
-  have E : 0 ∉ (A.erase 0).erase l.val := by simp
-  rw [grouped,← ordinary l.val d _ E (notMem_erase _ _),← peel,← peel,
-    reducedPool,alt,alt]
-  exact sum_congr rfl fun s hs => by rw [subtotal l ((mem_powerset.mp hs).trans h)]
-def summary (l d : ℕ) (s t : Finset ℕ) :=
-  Int.toNat (alt s fun a => alt t fun b =>
-    grouped l d (need 0 a ∪ need ⟨l%8,Nat.mod_lt _ (by decide)⟩ b))
-theorem need_sub (l : Fin 8) (s : Finset ℕ) : need l s ⊆ range 8 :=
-  filter_subset _ _
-theorem summary_eq (l : Fin 8) (d : ℕ) (s t : Finset ℕ) :
-    summary l.val d s t = nearTable d 0 l s t := by
-  have E : (⟨l.val % 8,Nat.mod_lt _ (by decide)⟩ : Fin 8) = l :=
-    Fin.ext (Nat.mod_eq_of_lt l.isLt)
-  rw [← unified_eq,unified,summary,E]
-  apply congrArg Int.toNat
-  apply congrArg (alt s)
-  funext a
-  apply congrArg (alt t)
-  funext b
-  exact grouped_eq l d _ (union_subset (need_sub _ _) (need_sub _ _))
+proof_archive 1221 "fVO7jtswEOz9FdscQAKC4PJgwAFcXIAAeRXpgotAmStbAEXqKMp37gMjSZUUqa9JkeSz9CXZpSS/4rvCMLnax8zsUGMBK+/aGjUIAxpm0H3+KUEs6PSytA2GPjCbTwA8Vm6D7yyCgSksQBwHDBWl6FWDMJWUDCBqo0oL4ig+HIxMl8pr0JJG1c5RtZyENTpqOOLJ8I4hRRhwTXlPgxNrCiyg+7YDr+wKOX0WIYzcTLpRTG8Bc1Am0H/RWmhh/gJEt/shWhtcu1xT5pSItPCJoMVxv5g65FvqtlYbhBuKTqH78hUusIpDYjo0ZVWzYvfwccCQdLvv4LwurfLbPaCMOgrrwhussr5LBpmMuTWiORwiHY+6XaJ+T4olRIN/t/QBH9QyQNNW2dLZlQdfmMivgXXDFAkPA2naPLig4qpERQNrd4+eVEyrmjJlGkg9qpG3E02+oH4VQz3xRQPhkjNe2ZAG91YFECxvE8crns3XEK85XU+XQn2FxSi6Ik3/Qrx0j7/N1XVCzdLK6YzqMxBEQeOy1Ci7xz+Qy4NduCYjaqdmac5R9r0NQTuySQ++KE1Azz04nfTf9x4keMaKF/SIHEfxxj1z3pwwKP9B5QahN1qsPreXYAFi2RU8L8Me0BxMTwU4kuID7WEsxLvMFVxu0rJ5HeTgSjZWa8uijC8tGY7JgDu5YV+pujZbiJ5a+NVhyf9/6rfOvWnTPF49kROOcvK9dY+efP8o6EGWzo4rEfsd8+M4u8rJPw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Enumerate the masks for a single and a double
@@ -4163,36 +1875,7 @@ set_option Elab.async false
 set_option maxHeartbeats 600000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-def encoded (_e : ℕ) := range 8
-theorem encoded_ok {e : ℕ} (h : e = 0 ∨ e = 8 ∨ e = 9) {s : ℕ} (_hs : s ∈ encoded e) :
-    ValidMask (depths s) e := ⟨filter_subset _ _,h⟩
-theorem encoded_sum (e : ℕ) (f : Finset ℕ → ℤ) :
-    alt (axes e) f = ∑ s ∈ encoded e, (-1:ℤ)^(depths s).card * f (depths s) := by
-  rw [encoded,axes,alt]
-  exact (mask_sum (fun s => (-1:ℤ)^s.card * f s)).symm
-def priceMask (e f l s t a b : ℕ) :=
-  if l = 4 then viaMoments e f a b (wing s t 0) (wing t s 4)
-  else price (compressed e f l s t) a b
-def tallyMasks (h : Job) (l a b d : ℕ) :=
-  Int.toNat (∑ s ∈ encoded h.1, (-1:ℤ)^(depths s).card *
-    ∑ t ∈ encoded h.2, (-1:ℤ)^(depths t).card *
-      ↑(priceMask h.1 h.2 l s t a b * summary l d (depths s) (depths t)))
-theorem tallyMasks_eq {h : Job} (H : GoodJob h) (l : Fin 8) (a b d : ℕ) :
-    tallyMasks h l.val a b d = terminalCell h l a b d := by
-  rw [tallyMasks,terminalCell,encoded_sum]
-  apply congrArg Int.toNat
-  refine sum_congr rfl fun s hs => ?_
-  rw [encoded_sum]
-  apply congrArg (_ * ·)
-  refine sum_congr rfl fun t ht => ?_
-  have S := encoded_ok H.1 hs
-  have T := encoded_ok H.2 ht
-  rw [summary_eq,mixedRanks_eq 0 l S T,priceMask]
-  split
-  next hl =>
-    have E : l = 4 := Fin.ext hl
-    rw [E,blend4 S T]
-  next => rw [price_ok l S T]
+proof_archive 1333 "fVRNb9NAEL33V8zRroyVVjmESClCqFCQyoFWXFCxNvY4trpeB+8mTRRxQ1WuReLcC4fyC7jzU/xLmFl/poHmkrFn3ps3byaJMAZUYR5hBE6AMIby2w8XxhMohJohjA5MgnmBWVMV5Newqeu+gpNQhDCBAZTbBxuN2ui5CxvdVgYJx5qy27YjUqcDoM9HIdPoXOhrcCKcGyrVLnGQjPL+IU6lwSLQi6lGAwEEXlLe/9oTphcZOO0ETkzR61QxhF5Aefudvn82DYU04IgVatYQk9hye/dYnAfOs6Mxgz53qvxQFBEcEqanlHRO18Rb3MCnGu4xuUdtrug9rkRI/TIasJIZLxR1m5x0HXRHrF3X1+ssO4hoOfMiDbFyBiknCWZAwLTbFPGnnJjAEMgTBctUnOcZKkPDEYSLnZtUzSx04NYPhh6HLouTGqs24IR5Ni9Qax6/6eYyg9VihJRr1qKrxb/Lp8QmbYdoR9BbZXyTvxc09L6xiX/0lLV2P4wyj1DH/0CZHRThbu+czjLqxLiea4dA/meiWNO7qL/CjtB129PqBg7wC2zqmemYzyh6k+cRPUFiPbDHBiOKd92wunrGJSD9pWg8mwBddpYqIV+hlJxszOxdVIf2+tVe7/D5yMR8LtcQ5mpWvCxm3QqYBeNUIY8e2DwUsYTqBhN7hi+C3ev9D6cTkIF/frtPURpITEuZiCXCBU/T+/s4463oJnu5lz0mhlpOvSxy38vSFUYfhKp2MSCnLuDSa3fNavVcpoxUuCIV9Is4se7bNqe0keo3Qu1oVX5VYwu406k3laiiIbNeNRw0BudsE9Ymq+xf"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Exact joint and oriented prices by hit count
@@ -4204,52 +1887,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-def ending (k m n : ℕ) :=
-  if k = 1 then (if n < m then baseRate n else baseRate m) * rateDen
-  else baseRate m * baseRate n
-def denomination := rateDen ^ 2
-def valueAt (g : ℕ → ℕ) (k j m n : ℕ) :=
-  if 0 < m ∧ 0 < n ∧ g (max m n) = j then ending k m n else 0
-theorem ending_eq (k m n : ℕ) (hm : 0 < m) (hm' : m ≤ 6) (hn : 0 < n) (hn' : n ≤ 6) :
-    combine k (decide (n < m)) (cost m) (cost n) =
-      (ending k m n : ℚ)/denomination := by
-  rw [paid_all m hm hm',paid_all n hn hn',combine,ending,denomination]
-  have H : (rateDen:ℚ) ≠ 0 := by norm_num [rateDen]
-  by_cases hk : k = 1
-  · rw [if_pos hk,if_pos hk,orient]
-    by_cases h : n < m <;> simp only [decide_eq_true_eq,h,if_true,if_false,Nat.cast_mul,Nat.cast_pow]
-    all_goals field_simp
-  · rw [if_neg hk,if_neg hk,Nat.cast_mul,Nat.cast_pow,sq,div_mul_div_comm]
-theorem tag_test (j : Fin 79) (t : ℕ) :
-    addTag 0 (some ((0:Fin 24).val + t)) = some j ↔ t = j.val := by
-  simp only [addTag,Fin.val_zero,Nat.zero_add]
-  split
-  · rw [Option.some.injEq,Fin.ext_iff]
-  · simp only [reduceCtorEq,false_iff]; omega
-theorem assigned_value (g : ℕ → ℕ) (k : ℕ) (j : Fin 79) {l : Fin 8} (hl : l ≠ 0)
-    {m n : ℕ} (hm : m < 7) (hn : n < 7) :
-    assigned g k 0 j 0 0 l m n = (valueAt g k j.val m n : ℚ)/denomination := by
-  simp only [assigned,and_iff_right hl,tag_test,valueAt]
-  split_ifs with h
-  next => exact ending_eq k m n h.1 (by omega) h.2.1 (by omega)
-  next => simp
-def subtotalAt (g : ℕ → ℕ) (k e f t l a b d : ℕ) :=
-  ∑ m ∈ range 7, ∑ n ∈ range 7,
-    (Live.End.field 88 (tallyMasks (job k e f m n) l a b d) (m+7*n)) *
-      valueAt g k t m n
-theorem subtotalAt_eq (g : ℕ → ℕ) (k e f : ℕ) (j : Fin 79) (a b d : ℕ)
-    (he : e = 8 ∨ e = 9) (hf : k ≠ 1 → f = 8 ∨ f = 9) {l : Fin 8} (hl : l ≠ 0) :
-    readPrice g k e f 0 j 0 a b d l =
-      (subtotalAt g k e f j.val l.val a b d:ℚ)/denomination := by
-  have H (m n : ℕ) : GoodJob (job k e f m n) := by
-    by_cases hk : k = 1
-    · by_cases ht : n < m <;> simp [job,hk,GoodJob,ht,he]
-    · simp [job,hk,GoodJob,he,hf hk]
-  unfold readPrice subtotalAt
-  simp only [Nat.cast_sum,sum_div]
-  refine sum_congr rfl fun m hm => sum_congr rfl fun n hn => ?_
-  rw [assigned_value g k j hl (mem_range.mp hm) (mem_range.mp hn),
-    tallyMasks_eq (H _ _) l,Nat.cast_mul,mul_div_assoc]
+proof_archive 2378 "hVXNjiM1EL7PU9RtumetkBkhZshuFiFYWCFYEOI2CpaTdnc76bYz3c78sNrbCg1HEFw4cUCCN+DOo8yTUFV2pzvZidBkEperXD+fvypnOgdtM2MLSFZQg4UJPLz9LYXJ9AjA5LCCKZyCL7WFBEULz9CKxblq9bfKa9zTVat7uU7hBBpcfaotOtlToq4/eZRh/ExbVxurvHEYftodhe/hjPXXqtrojz0kRUgOHn78JSSJKS8fS3rMWT7c/8UryysssFa3ZJ1iSctQQyw9VM6Jjo9Q4RpdR53UV3vIJGWNSw7BwjFKGOynP+EDkm1UWhZIaTvlBLMDWLh6bqzGoEmmFybTkDCqKR5YuNazW15QpnwEINnJlDL5PX1vH7j5HVo3N3C5ViaTqqrQuKTPsdjuWCjpcyxiGiI4FkNfM3RTqmsNLzFSEq9jQiGxkj+wOo4F1jW1tJsaLqMJnZvfyQVebwvlCg8ze3D33384L5PLtSOV6FeuMdr6GdfZH2bY6BKfPX0OranX4Gx1B5cBMbwU6ZsN/YqSfJFAv7nCOxSvlB+hHy/rTdULa3cToiAMsnBoCbnRVSbJ/U6OVhcxx7g66FC0VyIz17Qv6RdBrWdbBnlVSK/xIpMl1vOZsXD+Id6t39I1pJNl36kCUU1aVyMZkvGETM/eT0fIfHgCPiXGsnKJ3P8VPBGYld2lDxAK7gS6IAv5g24cp0wLiUrCoF1Xxvclf72mWx9RhJGxyxdXfFrfemnyfBbsBhEanW0W+hPvGrRkxNnuKeD5Qm2rV21rCqszyf37ePd2LTXE53UVhYs32EEkVIF2KcP1etuKb2IrIkngvGs9G4QIbUwBqHHGiN4Y/ypuoSkk3VwhZYDz/3prCHN0LZTNqHzZmKL0UFaiu3UR/W8BR7MWbowvocQti/jC9DnoW7Xwg2ETOrwcnUKCPcaQpiie7WwMzjN7aUy2m7l3XlWHJqWGHJlTgYI5ZDsT8+H+Zx6X9zh6baHhXPCW3dliQJMvzbUevbDZiFsHLi6QzthPd1+pdtXiPbo5hEg8Z2MwDF8/OT+xyOOTOM+G2Hsy3tKmL4NH76FKHmNOMiwt5FtqFDXe9gUW8zevyLDMeTgRrU7Zdb41yYPJYRZGbjVaZd80ZqG5BkopECzkUPWTe3AvnWVgW8XfbD85zLk4iJPhMwefO5d9gVjvA94dOjSHuZV7lX93zF6iR4EjL0YQpRelnnVHHzfRAvEsV2S1sblDXvTg9NXv9s92irabWuA/jU9y0OicHkfaWThbNNDkFeQbG54y4vs7Gn7SUPORjM/f3uTh/sbORAx1LZnPI8yjpHd2d8emgeY9pZmDL0GCRDbvvgPdzMdobjE7+g8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Apply the symmetry multiplicities before
@@ -4262,59 +1900,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-def fullDen (a b d : ℕ) := denomination * (2048^a * (2048^b * 8^d)) * 65536
-def fullNum (g : ℕ → ℕ) (k e f t a b d : ℕ) :=
-  let v (l) := subtotalAt g k (opposite e) (opposite f) t l a b d
-  2^190 * (v 1 + 2*v 2 + 4*v 4)
-def answer (g : ℕ → ℕ) (k : ℕ) : Matrix := fun e f t a b d =>
-  fullNum g k e f t a b d / fullDen a b d
-theorem trial_size (a b d : ℕ) :
-    Fintype.card (Trial true a b d) = 2048^a * (2048^b * 8^d) := by
-  simp only [Trial,Owner,Guest,Fintype.card_prod,Fintype.card_fun,Fintype.card_fin]
-  rfl
-theorem positive_den (a b d : ℕ) : 0 < fullDen a b d := by
-  unfold fullDen denomination rateDen
-  positivity
-theorem pre_value (g : ℕ → ℕ) {k e f t a b d : ℕ}
-    (ho : orders k e f) (ht : t < 79) (h : 0 < a+b) (hm : a+b+d ≤ 6) :
-    pre g k e f t a b d = (fullNum g k e f t a b d : ℚ) / fullDen a b d := by
-  have he : opposite e = 8 ∨ opposite e = 9 := by
-    rcases ho.1 with h|h <;> rw [h] <;> decide
-  have hf : k ≠ 1 → opposite f = 8 ∨ opposite f = 9 := by
-    intro hk
-    have H := ho.2
-    rw [if_neg hk] at H
-    rcases H with h|h <;> rw [h] <;> decide
-  have E (l : Fin 8) (hl : l ≠ 0) :=
-    subtotalAt_eq g k (opposite e) (opposite f) ⟨t,ht⟩ a b d he hf hl
-  have P : Fintype.card Point = 8*65536 := by simp [Point]
-  rw [pre,dif_pos ht,amount_row g k (opposite e) (opposite f) 0 ⟨t,ht⟩ 0 a b d h hm he hf,endRow,
-    E 1 (by decide),E 2 (by decide),E 4 (by decide),trial_size,P]
-  simp only [fullNum,fullDen,Nat.cast_mul,Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat]
-  change ((2:ℚ)^190 * (8 *
-    (↑(subtotalAt g k (opposite e) (opposite f) t 1 a b d)/(denomination:ℚ) +
-    2*(↑(subtotalAt g k (opposite e) (opposite f) t 2 a b d)/(denomination:ℚ)) +
-    4*(↑(subtotalAt g k (opposite e) (opposite f) t 4 a b d)/(denomination:ℚ))) /
-    (2048^a*(2048^b*8^d))/(8*65536))) = _
-  have hn : (denomination:ℚ) ≠ 0 := by norm_num [denomination,rateDen]
-  field_simp
-  <;> ring
-theorem lower_ratio (x y : ℕ) (h : 0 < y) : Live.bracket ((x:ℚ)/y) (x/y) 1 := by
-  constructor
-  · rw [le_div_iff₀ (by positivity)]
-    exact_mod_cast Nat.div_mul_le_self x y
-  · rw [div_le_iff₀ (by positivity)]
-    have H := Nat.mod_add_div x y
-    have H1 := Nat.mod_lt x h
-    have E : x ≤ (x/y+1)*y := by
-      rw [add_mul,one_mul,mul_comm (x/y)]
-      omega
-    exact_mod_cast E
-theorem measure_fee (g : ℕ → ℕ) {k e f t a b d : ℕ}
-    (ho : orders k e f) (ht : t < 79) (h : 0 < a+b) (hm : a+b+d ≤ 6) :
-    Live.bracket (pre g k e f t a b d) (answer g k e f t a b d) 1 := by
-  rw [pre_value g ho ht h hm,answer]
-  exact lower_ratio _ _ (positive_den _ _ _)
+proof_archive 2652 "xVbNbhs3EL77KebIlRa2pCqu7EYBClStD21qFL0Z8oISudqFuKTK5eqnP0BRFEF7TIBcckkPPaRP0HsfRU/SIfdfkpP6VBjw7izJb76Z+WYoxkMIMyE+4xIIhRkwuIb9r689uB4D41IlsaQmVhI6QAa94eieVm8zfBvdM8/D5+WTJx9dnrEC7XmWAFnkSLB/8SpHJEvgEIKBAz9nAIIbWAMRzm2azYwyVHxqYAFLIGq1UmlsOHCvYYQeIokcCxEG9/2rnqW2hj50YdBZwwCfQ3wOPUeMynTD9WleJRf4ihodby2LMJMtuuNn6KUMzvJqLl5UScz5mIgrzRNAMCqCNP6eH2YXwQA+j6XZrfj5nGoG5Fu7GY9kPEfxYAwPpNwSnO0QI42TFSgpdnDnjvtfbyTX/hcZT43fhA9WWrH2F4zw4EMsp4ipQ1EF4JIdr3nAjgUCPXjajruilclQCVYttoSkqeH4EXcV4LHZ1f40D9ZUYAqO6/TDCf385PJIIoWm0ozrNK8MVjUy+M0gxY+vrFXwpd2ZtRI08bXLYP/7n3BZFgTdH9V2DOShslsKb7zD6ldZiOiaQ8QttUrCCDeC/W/v2p+uqjOY/jlNeQqROu/DJjYRRD9G8PSTZ6A3cBdN3Svj85jxykWILpYYyR+ofZuuukmO3YUH7lAAWkG0dIaDu7Gr6H6Q00GvcRhIvsBNU6AGbpo0b/4jxwl2N7JEvcHIFsAawlHuFTMAGo0f8O8+0Pv7t++MH5n927+KpEcuD5EoHd7m3ur+ulVo2Xx03LDKU5A30J1bc9pH/igCn2HI6Awi49NEZdIEWm0+QKnXJNUraQFqzXHzuWTfqI3vQp1gpQi6z5Pk+ROcVm172LLrQeLfTtt9X4jTLzToP6cGA05NkGSiNihjtbFCGpWhQny1mPOIygU2HhlcW1mXA3UEnbzJ9i9ekkfM5n4xxS5Is/0dNHQd4qDzWMzBw5gl6PDRoMP3gGJz58Hng7hTjOGOu/cuSKElu28MQdWPErV3Imqn9kJ3UukkkDhT7pr7/GI42nKEMRcssIVGw/VWLBfVoBQKL7NA21NAtrArp3I16HZ2Qn+Jo/t8pul8iRcsIVvH4wKXyNb+71dzYK5kijfP3CiN1j9/u0YQOPbjdRCH4f6Xn50c64ntTV1e+JbOUWmKBVZLYEVlj6D0AjydchECkqsh7SIuvA+ynkEWzUKjdi2RAqnc0W9uEQZXo3p1gsFv3Wy3kXb7XmfXmHl5n1tY2yNKcve0pOcqSfLkTIudKuELeirWSVWLhNM0w4sr5P/TtdUu84lLDM8WP3+OFmoNFLOvuH9x3OO1YNwA8/PDNiUuCS31BfhHWr8T7JfAO/sX"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Prove the common terminal integer matrix
@@ -4326,44 +1912,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
-theorem cost_bound {i : ℕ} (hi : 0 < i) (hm : i ≤ 6) : 0 ≤ cost i ∧ cost i ≤ 1 := by
-  have E : ∀ i : Fin 7, baseRate i.val ≤ rateDen := by decide +kernel
-  rw [paid_all i hi hm]
-  exact ⟨by positivity,div_le_one_of_le₀ (Nat.cast_le.mpr (E ⟨i,Nat.lt_succ_of_le hm⟩)) (by positivity)⟩
-theorem line_bound (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (r l : Fin 8)
-    (t u : Fin 256) {a b d : ℕ} (v : Trial true a b d) :
-    line g k e f i j D r l t u v ≤ 1 := by
-  unfold line
-  split
-  next h =>
-    have H : 0 < hitsAt r v ∧ 0 < hitsAt l v ∧ a+b+d ≤ 6 := by
-      unfold tagAt at h
-      split at h
-      next h' => exact ⟨h'.2.2.2.1,h'.2.2.2.2.1,h'.2.2.1⟩
-      next => contradiction
-    have X := cost_bound H.1 ((hits_le r v).trans H.2.2)
-    have Y := cost_bound H.2.1 ((hits_le l v).trans H.2.2)
-    unfold pay combine orient
-    split_ifs <;> (try simp only [zero_mul,mul_zero]) <;>
-      first | exact X.2 | exact Y.2 | exact zero_le_one |
-        exact (mul_le_of_le_one_left Y.1 X.2).trans Y.2
-  next => exact zero_le_one
-theorem amount_bound (g : ℕ → ℕ) (k e f i : ℕ) (j : Fin 79) (D : Fin 24) (a b d : ℕ) :
-    amount g k e f i j D a b d ≤ 8 := by
-  rw [amount]
-  refine le_trans (umean_mono fun p => ?_) (umean_const Point (8:ℚ)).le
-  refine le_trans (umean_mono fun v => ?_) (umean_const (Trial true a b d) (8:ℚ)).le
-  exact le_trans (sum_le_sum fun l _ => line_bound g k e f i j D p.1 l p.2.1 p.2.2 v)
-    (show (∑ _l : Fin 8, (1:ℚ)) ≤ 8 by simp)
-theorem certified_all (g : ℕ → ℕ) (k : ℕ) : Certified g k (answer g k) := by
-  intro e f ho t ht a b d h hm
-  have P := measure_fee g ho ht h hm
-  refine ⟨P,?_⟩
-  have B : pre g k e f t a b d < (2:ℚ)^196 := by
-    rw [pre,dif_pos ht]
-    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (amount_bound _ _ _ _ _ _ _ _ _ _)
-      (by positivity)) (by norm_num)
-  exact_mod_cast lt_of_le_of_lt P.1 B
+proof_archive 1947 "rVVLj9MwEL73V8yNRFtVtOKxuywgYEGc0ApxAKHFchNnY3DsyHG6lIeE0AotR5C4cOGCBPyt/hJmbCdNd/fAgVZtPJP5PnuedqUwVlSQmcaxuWl1Dm8l7MLq5Nt7SEpaXoY9kCkKFQoSVp9/wrXU62lJQNKe/uqXqJ3C7k2YL0cAJV8IuE+Mpx+A6B5IDdfHMOeNeMydADlZcOVBFsV9oQMUcpHJXMDWK2G1UMhkj+F5zWXOuFLIhGcrq0PUi9c8c7D68RtBtWmkkwvpluNcLpgSzGj8FbhaffwAySPuJhlHV5WYVLWF5D4B5Zj0yrGmzbJgjdyrH39SdHuDNUXlyMWYKYncIWbJUYgZrD59pSfiXoGAAmIsUX7Z+b6Dwn4UZldQsKCiuJ2iPwCJg7YzuIqxfsthDnmflQWunliJUXO2FeBfYkI8lM4ER9Bt/hL2geiJcHEmM60ujMo9AqWmVtLhU4vXDkq4ecvT+ew9jEVQStfccci38OkeqFRU8a35Vh4qpN+GPnErx4/QmCN/1PtNh4qw+yXcfp3W8tJk5r/Tcb8cCFNKyQCN0MxoZ3kuMyeNXvvxlM40KPSHkykkCblACUe30gnCdIMvkDhdA5+dA842oOpCaHS65kvEVnNKjLFSaDfqXWeyaGDvxi3MuF1CI6sajFZLeP5GWMOqVo3xx0g4TMku+llIi532Lobo6WTWr58N1p4jdAC8i8iuWxLiVbEzfI8oURB8SnSdM8g2Wkf1HGvfCLzCsLj/0QqDQu8qOpCfqelgR4W23RcazYdgTFPBioIijicNviRtJbhmldEGilZDTS7dZmn3AmsGY3pgJO6VbO+uTr6n6USJf2BaXMiUnO/QTdoQzjVr01YUV3x4VgWMeAczZjMCNaZK4T9VIv3PsAbD8GhKcwzJ6vQLsH6ujCGZhs1j0Oah3NI+h5mwThZShPF6YRK7tMC9ztafKcHjHwtL67RPBobRGn/c0uD0KV1MWYmDtbsVDsgaQ9a0VrBC0NxC49J1RjHwOAIOxrdZaHMPvItnqO16znXke5DMvJcvpjvDAeRvDivwSigYznLc4nC07gWc+7EN8H/dGvRAjTZai6PQHslGobPz3zS22ZlLI9wi2tiK6bZKu+RjCeWMbqOzRzjAnN4d/QU="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Replay a common terminal matrix with the
@@ -4383,65 +1932,7 @@ def startAt (q : ℕ) (u : Store) (e f x : ℕ) :=
   Flow.cells q 7 fun n d _ =>
     if x ≤ n ∧ 0 < n ∧ n+d ≤ 6 then u e f x (n-x) d else 0
 variable {u : Store} {e f : ℕ}
-theorem start_ok (V : Verified k A u) (H : orders k e f) (x : ℕ) :
-    GridOk 79 (startAt q u e f x) := by
-  apply grid_cells
-  intro n d _
-  split
-  next h => exact (V e f H x (n-x) d (by omega) (by omega)).1
-  next => exact row_zero _
-theorem start_holds (V : Verified k A u) (H : orders k e f) :
-    Holds A q e f (startAt q u e f) := by
-  intro x t ht p hp
-  rw [startAt,read_active hp,fare]
-  by_cases h : x ≤ p 0 ∧ 0 < p 0 ∧ p 0 + p 1 ≤ 6
-  · have act : active p := ⟨h.2.1,by omega⟩
-    rw [if_pos act,if_pos h,if_pos h]
-    exact (V _ _ H x (p 0-x) (p 1) (by omega) (by omega)).2 _ ht
-  · simp only [if_neg h,get_zero,ite_self]
-def advanceRows (q k : ℕ) (g : Laws) (u : Store) : ℕ → Rows
-  | 0 => []
-  | 1 => packed q k g (startAt q u)
-  | n+2 => packed q k g (side q g (advanceRows q k g u (n+1)))
-theorem first_readout (hq : q ≤ 28) (V : Verified k A u) (valid : Rules k g) :
-    ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.Starts A q k (advanceRows q k g u 1) := by
-  let s := startAt q u
-  rw [advanceRows]
-  refine ⟨s,fun _ _ ho => start_holds V ho,?_⟩
-  intro j hj p hp
-  rw [packed,read_active hp]
-  by_cases ha : active p
-  case neg => simp [ha,charge,firstFee,rowNat]
-  have hs : p 0+p 1+p 2+p 3 = q := by simpa only [load,Fin.sum_univ_four] using hp
-  rw [if_pos ha,show q-p 0-p 1-p 2 = p 3 by omega]
-  let z := fun e f => mixBin (g false e f (p 0) (p 1) (p 0)) (p 2) (p 3) (s e f)
-  have small (e f) : Small (z e f) := (mix_ok _ _ _ _).1
-  have B (e f : ℕ) (h : orders k e f) :
-      get (z e f) j = firstFee p e f j (s e f) :=
-    mix_read (by omega) hj ha (start_ok V h) (valid e f h p ha).1
-  change get (if k = 1 then mean2 (z 8 0) (z 9 0) else
-    mean4 (z 8 8) (z 8 9) (z 9 8) (z 9 9)) j = charge k j s p
-  by_cases hk : k = 1
-  · rw [if_pos hk,read_two hj (small _ _) (small _ _),B 8 0 (by simp [orders,hk]),
-      B 9 0 (by simp [orders,hk])]
-    simp only [charge,hk,if_true]
-  rw [if_neg hk,read_four hj (small _ _) (small _ _) (small _ _) (small _ _),
-    B 8 8 (by simp [orders,hk]),B 8 9 (by simp [orders,hk]),
-    B 9 8 (by simp [orders,hk]),B 9 9 (by simp [orders,hk])]
-  simp only [charge,if_neg hk]
-theorem finish_grid (hq : q ≤ 28) (V : Verified k A u) (valid : Rules k g) :
-    Radix.Replay.LateGrid A q k (advanceRows q k g u) := by
-  refine ⟨first_readout hq V valid,?_,?_⟩
-  · intro j hj
-    have low := (Finset.mem_Icc.mp hj).1
-    cases j with
-    | zero => omega
-    | succ n =>
-      rw [advanceRows]
-      apply packed_read hq _ valid
-      cases n <;> rw [advanceRows] <;> exact packed_ok _ _ _ _
-  · rw [show 6=4+2 by rfl,advanceRows,packed]
-    exact ⟨_,rfl⟩
+proof_archive 2655 "pVbdauNGFL7PU5xLi2hF7V22cbpOSRZ2UwhtSSC9CEZMpJFnbFlyNKPYDntZSntb6PXeFNo+Qe/7KH6SfmdGlpXdOBRqY2k8c/7Pdz7JKllWck7GisrG5Yx613RM17LSmZYpzeiU6oB659gsq1RWBluSMmytsLX58beAjg8In/eVTr+b0ZdD6jlbp5buqGZZWkFmRLdryInFIl/TBLJxIvPcYEsXtiqpoJRi/DOLXFvcC7mypGh0QnIlEsthsalzWlGveAGLKfVu11TO5UQEnWUQ9bfarW5VLuMHCSfxgX2Urirz1PznjH2e507nFMlxPJ/musvUp7UiZGFpQWqBvWpJN41CWEmRxohO30schpmo5Bgit+s4EUYa5H4M7c0vv0P5C9r8/Aeub9o13w9x7TuJ11D8529SArY44WNqDC84nM3HP1U0iPrhtkibj3+5VDgcncWL0rB82CxVuxg7qbb+Mb6u/nDOHcC9H+zrwgDCyvq4jJ4vqCzQeHZXyAl8TKR1PQm1lbGReTY+SGVGIr0XRSIvyyX6cofKNxjrTbC6EEuDZY3llUUbA39Km59+JdaAtw+oC/p+M3brPq8XIpmhr2xs8qhfgZMpDgdPSOlUYo1VNyB/WAOAh/0gCFowZboyNuaGljUqpe4Q151rzOAo2AOve5HrFAeXdS4ZYZMtvq5UpYvEvC/z7K0oUp0KK6O3ZSp/iL4XupJpdKELGV3w9qUUVXTFGXlEzp6Ot79DZS4tGf7XqUMDzI4mV6+SGfwweEyY1YXrviq5VN3ZucZe+HXsEeUhPyU17QLeV/YTvD+GuuggFge8SwwTdsbYuVEiTJSoJjJ0tX4nZYih/lZYtuNgr5AVT8UhQInfAL+XNEJ6LnNnRjQYzEuRhu90EZl6HteFvo+zsq7GVBtdTHZxb6dAhEaVS7p7wbCHdfyAGGL7W7yPm8o+sDcuFlMDgp/r1ZkuGLyZyJGTYwyYaWeH1+42cNeXuBpHI9u0zFzkOfU8s9CV//fQMk0PHpi0Y//15OcUz5xSOz5qD5sRYRBbi1PktS0wEmQD021EcOc02CP3sjv4aDh62GufIUBFC3E2ohgPwkeHPhYT6d3qDNGMMKaYpILmUhQDjuXIVeiBhnyXKJx3jONX/vgo8PdhI3bU3IeBz8FjBbanAPviEdSYUZxPT03dRs88Ru2y5IR6vvRc1e46POPwXPIemr6qoZqNg7Ap6RlH/rSIp9QOITawhnOEYavaPQSaqBxTNlExRJ8Ja2+4Bz4g1GxPzHw2fC4fzma/8nCfMufxeZ5tVuMOexbaqJjfCf4vd16KVK/AiotcrB1D8kvJM8y448Ud2z0mc8RzTc4fWK4lOgBnx3XOs5u5HDTBQwluMdJGczmPv0mSCDVQUw9+z20Gekttldv4QO7VBGzhhqnZM3WS4J1odNJA6gmC5o9/nfIM66cSAcc+4EbEOyzozVcnn1lxm/753tjYccluPhz9vR69woMSja6yPOzYCL1i91UBRYxDiHGt/gU="
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Pack all 79 coefficients of an admissible
@@ -4453,41 +1944,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {q k : ℕ} {A : Matrix} {g : Laws}
-def bundle : ℕ → (ℕ → ℕ) → ℕ
-  | 0, _ => 0
-  | n+1, f => f 0 + B * bundle n (fun t => f (t+1))
-theorem bundled (n : ℕ) (f : ℕ → ℕ) (hf : ∀ t < n, f t < 2^196) :
-    RowOk n (bundle n f) ∧ ∀ t < n, get (bundle n f) t = f t := by
-  induction n generalizing f with
-  | zero =>
-    rw [bundle]
-    exact ⟨row_zero _,fun t h => (Nat.not_lt_zero t h).elim⟩
-  | succ n ih =>
-    let tail := fun t => f (t+1)
-    have H := ih tail fun t ht => hf (t+1) (Nat.succ_lt_succ ht)
-    have e := hf 0 (Nat.zero_lt_succ n)
-    have F : f 0 < B := e.trans (by decide)
-    have C := get_cons F (bundle n tail)
-    rw [bundle]
-    refine ⟨⟨?_,?_⟩,?_⟩
-    · intro t
-      cases t with
-      | zero => rw [C.1]; exact e.trans (by decide)
-      | succ t => rw [C.2]; exact H.1.1 _
-    · apply lt_of_lt_of_le (b:=B*(bundle n tail+1))
-      · rw [mul_add,mul_one,add_comm]
-        exact add_lt_add_right F _
-      · rw [pow_succ']
-        exact Nat.mul_le_mul_left _ H.1.2
-    · intro t ht
-      cases t with
-      | zero => exact C.1
-      | succ t => exact (C.2 t).trans (H.2 t (Nat.lt_of_succ_lt_succ ht))
-def bank (A : Matrix) : Store := fun e f a b d =>
-  bundle 79 fun t => A e f t a b d
-theorem bank_good {r : ℕ → ℕ} (h : Certified r k A) :
-    Verified k A (bank A) :=
-  fun e f ho a b d hp hm => bundled 79 _ fun t ht => (h e f ho t ht a b d hp hm).2
+proof_archive 1386 "jVRNjxJBEL3vr6ibMwshwEGzuLhhSQgXNdHEi8HOMNPDdBh6SNPIsmriwZg9m3jeo/oLvPtT+CW+6p6BgayJhEx/1KtX1a+qO5EpTdc6ySX1aPflO+2+fqOgmmAMq8kZ0UdqN0lQ/xm13Uo3Ok1KeZ1Smxp0TecVmaYgXWuy3hjYRicMz2wmCyMXJSahQPugIcC18H4nc1t3n8FxSZrj8KT7rnPxOKQe4hO9KjYv5xxqHzRFunc/6m4zaY/tSMlx9fo03YJG6WQdW1VomGdSSxPl6lbpGUAbZTN30FtpCpzEBTUbeuv5Jm4tb6LY0u7+pyk2wgFF0x8948MHLyLb0oUVufVW7IctmavF7v6XI1+t4xixVVZFyJGyjVTOKZ6K6ABZ9F7SmM1wcsgyoENmJdSHZnaO7aJktkYgmSDjyjkgJ7cH6hpuhDow6hL1hYdsWRPpFUTdUiJjlcgadsgISC7iApBRTXlOM3xQQCNTpSUriP+VaF4JKOO/zv7nN2pkWTm3JIqjlVzhuGV5+LcvkWMftjqTp2Vh/pXuXnl78OruvcatTqtDooofLZf5liBOkYryK8HY61+fH5/QtbmnhxuzLta5iJKkyWOhZRNziLNYTEpY1UC8D2oejJqhkqMy/J5pif7ijB+dunL1mD6Xwg+pxS3lI3RPBEQD/I+GnhYqPqCUtwUQi2xYaTvmlW8jL89p14VnCT80kZ5TMEA/PY+sUTe4x/Ta4kmoOl2i0SKaUuKvQintk4vDNRg4jPWow4MCYjErioQ+mOOH5BMeEuwMpbEqVXhzDM1pUD0gb6Txu9hDPTk9tvVhrNLJijKjbEnZglOoXi+kJY4uHiKVHm6n5haiEn8B"
 variable {u : Store}
 theorem begin_row {v : Rows}
     (h : Flow.same (waveF q k g (startAt q u)) v = true) :
@@ -4512,26 +1969,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q : ℕ} [NeZero U] {e : Bool}
-theorem point_bounds (w : World U q) :
-    0 ≤ value U (info w) ∧ value U (info w) ≤ 1 := by
-  change 0 ≤ score 1 w ∧ score 1 w ≤ 1
-  refine ⟨?_,one_path w⟩
-  rw [score,← charge_eq,pow_one]
-  unfold mass
-  exact umean_nonneg fun _ => by split <;> norm_num
-theorem paid_limit_world (r : EndRule q e) (k : ℕ) (j : Fin 79) (w : World U q) :
-    r.paidNow U k j (info w) ≤ 64 := by
-  rw [EndRule.paidNow,← show (∑ _a : Leaves, (1:ℚ)) = 64 by
-    rw [sum_const,card_univ,nsmul_eq_mul, mul_one]
-    norm_num [Leaves]]
-  refine sum_le_sum fun a _ => ?_
-  have X := point_bounds w
-  have Y : 0 ≤ value U (alter a (info w)) ∧ value U (alter a (info w)) ≤ 1 :=
-    point_bounds (U:=U) (q:=q) (w.1,w.2.1,changeFace a w.2.2)
-  unfold combine orient
-  split_ifs
-  all_goals first | exact X.2 | exact Y.2 | exact zero_le_one |
-    exact (mul_le_of_le_one_left Y.1 X.2).trans Y.2
+proof_archive 899 "dZLPbtNAEMbveYo52pJlkQiBMLg90RPigBTRqopWG3scb7vejXfXWUA9Vqjc6IELl16QgNfykzDrOGlTlRy84/nzefaXz9WoDTaw1kI5ttSdKi1EHjL4qI0sYQ5tDNkE6PcM+m+/YMNlh5SOhKo0+Bj6m99PJKlzClkOy880W9RcrXAUsAV9kIp+mHzwFkao2WAlFEJ/9+eYJVohW3NXg+/v/oaih/NhJOm/fg+6ZoUM22StPaPeBbV0tAIt3nBr6Q0/8cJB1yBXTGmlcAVVp4BBfkS7gV1L4eDN6yNQ2jRMdc3E7YhwUTIpGuGYH1BEhqi8VeWHTiK0gDFEl5Tpr39QdEHRiVDw8lX8H3wmDYrvtafkJVwcsnrxfA8rXHH8ym5iuKytaTTqb26BcdJ/h3yDNoFomvXXP+MY8iAyKIyYuoYVWlmXFNyUrFNikyjbdJJ4MToSCPEIDfb3h/Ot8mJx/18EKYmMjgEe3+I7ZtRRUy+chuUPHOR3pTNa9ZFxuHRoSGQH4JGFniiPZhr2PDTqPMvnBLzN8jZwT6eJT2f03DruhBdISiE1i++tUehmGa6ljUDlKD+4gIkqGIZLyVaaSwuVMNbB1Wih03S2j88exF/Q6ACHQMLVsOE2HwW6IV+NVTqqMDoNUnHqDFc2KE3+AQ=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Replay the masked opening reader with a
@@ -4585,37 +2023,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q n d k : ℕ} [NeZero U] {g : Laws}
-def runLate (q k : ℕ) (g : Laws) (r : ℕ → ℕ) :=
-  advanceRows q k g (bank (answer r k))
-def receipt (n d X Y : ℕ) := units n d (64 * Clip.err)
-  (fun j => 64 * get X j.val) (fun j => 64 * get Y j.val)
-theorem read_one (r : ℕ → ℕ) (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (hk : k = 1 ∨ k = 2) (heads : Heads U k) (valid : Rules k g)
-    {X : ℕ} (h : PairedRows.gather q U k (runLate q k g r 6) = X) :
-    Replay.column U q k (runLate q k g r) = fun j => 64 * get X j.val := by
-  have C := certified_all r k
-  have W := Replay.completed C (finish_grid hq (bank_good C) valid)
-  have G : GridOk 79 (runLate q k g r 6) := by
-    rw [runLate,show 6=4+2 by rfl,advanceRows]
-    exact packed_ok _ _ _ _
-  funext j
-  rw [← h]
-  exact congrArg (fun x => 64*x) (Replay.read_row (fun i => finalRule i r)
-    hu lq hq (finalInvariant q r) hk heads W G j)
-theorem last_slot (r : ℕ → ℕ) (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (one : Heads U 1) (two : Heads U 2) (valid : Rules 1 g ∧ Rules 2 g)
-    {t : ℚ} (ht : 0 ≤ t) (hd : 0 < d) (hp : t ≤ (n:ℚ)/d)
-    {X Y z : ℕ} (h : PairedRows.gather q U 1 (runLate q 1 g r 6) = X)
-    (h' : PairedRows.gather q U 2 (runLate q 2 g r 6) = Y)
-    (ok : z ≤ receipt n d X Y) :
-    (z:ℚ)/2^196 ≤ PathClip.moment (scope U q false) prob (net t) := by
-  refine Replay.final_bound hu lq hq one two (certified_all r 1) (certified_all r 2)
-    (finish_grid hq (bank_good (certified_all r 1)) valid.1)
-    (finish_grid hq (bank_good (certified_all r 2)) valid.2) ht hd hp ?_
-  change z ≤ Replay.lateUnits U q n d (runLate q 1 g r) (runLate q 2 g r)
-  rw [Replay.lateUnits,read_one r hu lq hq (.inl rfl) one valid.1 h,
-    read_one r hu lq hq (.inr rfl) two valid.2 h']
-  exact ok
+proof_archive 1772 "rVTPaxNBFL7nr3i37tYQzVKiDUaRHqpQsARKG0TDZHeyu9nJzGZ2tkkr3qTUmwhePAv6d+Uv8b2Z3SSkCShIDtmZ9/N73/cm4mPQpTxjhoM3gwy6sPz83Qcvxq8zNi/wU7tLWN59c8ZurwHAomsmQ95X8wIoMAZvxGQGHpPFnGvQkPl+I6L8PORpbsCTEMEVDOoa3R6UMjUF0L3XOYJDOBFp3uJa+1jAG5cSJtB7AdYUc4PBk9Y1E/4u26CyNUzCleZTLMuioZJ8BwAvKS08yVt9VSL0C7wTM7wLYPnlJ8zIhY4zewyeUT/YUULzyaAHbVje/7ZfAblipQItr+3/BQIHD1tJI7zrl4IXNB6X4uOV6+UTRuHXOUs1j2iGrZhh4xorYjy2XHHiJquh42OtK5yZzdLnuWA3rVCJcioxYLYjhAL2TpBmP7rBXAm75nBCx5Brk45THg2ZEMRebb0k66riNBfc8AhjvHEq0yIZxhqB4rQs/cNYKTT6YPH7dY5TxHqKfm8zeHq8E13dEICew7vKoVkkag6d3tGjAK2gx6K5Ibv31p0vWGggZ2GGrasMhu6HNkTPFwYmDZdzefcVEopxEaGSsX6lY6elhZvS4QKpq7Ba/Wisbx1SckDETBCjeNSOUFQSCofgW+Mbec10yqRBbEgBCsaJ4xJHMFlrU7DCDAuhzH8UJ0l9rcE2epm52rgJHqiyjcNf3v+qTsFKo8a29IM0Sp9PbB1DZSN7fA4RHXI8GGvzZBf9/cfRSuQDuP0Lobc3pdDeFHq1bwd7Q4PN0GAdOqinQat6a7ur35/q+amXyLt1TQcf2scd63iO6e0LNFVTjhR6RahybvdrzETBfci1GiFaXCSzlqzmSD2vV8TKYDhSpYzW4iBuiA1ve8uIpu27oIKwf792pKk2rtX+9+BgFYwSQcaRZeT2Ja1QmDAZ82qOFUCBM7+w7zYNxr7dWyT6D7jxqx3cTtFcPdJ6Y5NaqRS07L6dW4ULkqZ7HvZEaBdBU67AQHKwXneVNf4A"
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Pack the two fixed 10 by 10 by 8 arrays
@@ -4626,43 +2034,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-def fastTable (m : Bool) : ℕ := if m then
-  0x803a1a0b4491a474007c38190ac45184640076b557aa13f95858006e3115890371284c00632b92c7a2e0f8400055248f462250c83400439bcb84a1c09828002e12c7c32130681c0017098401a0a03810000000000000000000007c38190ac4518464007836180a441164540072b356a993b93848006a2f14888331083c005f2991c722a0d8300051228e45a210a824003f99ca8421807818002a10c6c2a0f0480c001307830120601800000000000000000000007635178a03f15458007233168983b13448006cb05528d359083c00642c1307c2d0d83000592690466240a824004b1f8cc4e1b07818003996c9036120480c00240dc541e09018000010060240c0300000000000000000000000006d309548e361244c00692e94486321043c0063abd2e7b2c8d830005b2790c6a240a8240050220e0541b0781800421b0a83c120480c00309246c240901800001e0ac3c120300000000d0481806000000000000000000000000000612a924762d0f440005d289146e290d4300057a5cfe63238a824004f218dc521b0781800441c0b03c120480c00361507824090180000278dc48120300000001807c24060000000000a0300c0000000000000000000000000000052230e85e240c434004e210d856200a42400489e4c24b1a8781800401a0a03a120480c003514874240901800002a0f048120300000001e89424060000000001204c0c00000000000070180000000000000000000000000000000401a0ac461b09428003c1809c3e170741800369548633118480c002e1106422090180000260d044120300000001e09024060000000001584c0c000000000000c01c00000000000000400000000000000000000000000000000002990c702e120641c00258ec60260e0440c00200c04a1b0881800001a89434100300000001586c2006000000000108440c000000000000b01800000000000000480000000000000000000000000000000000000000000000000001307c34160903410000f05c240e0501400000c8481a090280000000a0341004000000000080240800000000000060140000000000000038000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-  else 0x8039d9ab04719868007634d729c3d14854006b2f546863211046005fa99186f2a0e43a0053a38e85d238c03000459c8bc4c1d09c26003515c903a160741a00250f464280f04c0e001388034140701c0000000000000000000000793657ea2401605a006f315568e361104600642bd2a782b0d8380058a60fc61230ac2c004ca00cc4f1c88822003e990a03e1606418002e124742c0f03c0c001e0bc481a08014000010064260d0380000000000000000000000007031d5a90371344e00662cd327c2d0e43a005b2750666220ac2c004fa18d84f1a0802000439b8a83d1385c1600359487c2c0d0380c00250dc501a0601000001808c300e0200000000c8481806000000000000000000000000000662cd327c3010c42005c27d0a68260bc2e0051224de521b0842000459c8b03b1305814003996880290c8340a002b8f854180601000001e0a4340c020000000130641c04000000000098300c000000000000000000000000000005aa71046b298e8380050a20dc571f8982400459c8b0411486016003a16c822a0c8340a002e10c5218060100000228b0300c0200000001706c18040000000000e03c08000000000000681800000000000000000000000000000004d204da5a230c42e00431b4b246190741a003815c86300e03c0c002c9005819060100000230b4320c0200000001986818040000000001003408000000000000901400000000000000380000000000000000000000000000000003c198ae481c09c22003214886341204c0e00270f05a1e0701400001e8ac380d020000000170701a040000000000f83408000000000000801000000000000000300000000000000000000000000000000000000000000000000002b1287e341406c1400210d856200a01c00001989c38110280000001386c20050000000000e0400a00000000000088140000000000000030000000000000000000000000000000000000000000000000000000000000000000000158943e190902800001086c2a0f0400000000c84c1a07000000000090300c00000000000060180000000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-def findAt (m : Bool) (x y z : ℕ) :=
-  (fastTable m >>> (9*((x*10+y)*8+z))) % 512
-def tableTest (m : Bool) := scan 10 fun x => scan 10 fun y => scan 8 fun z =>
-  Nat.beq (findAt m x y z) (readAt (level m) x y z)
-theorem frontTest : tableTest true = true := by decide +kernel
-theorem rearTest : tableTest false = true := by decide +kernel
-def quick (m : Bool) (x y z : ℕ) :=
-  if x < 10 ∧ y < 10 ∧ z < 8 then findAt m x y z else readAt (level m) x y z
-theorem quick_eq (m : Bool) (x y z : ℕ) : quick m x y z = readAt (level m) x y z := by
-  rw [quick]
-  split
-  next h =>
-    have H : tableTest m = true := by cases m; exact rearTest; exact frontTest
-    unfold tableTest at H
-    have X := scanned H h.1
-    have Y := scanned X h.2.1
-    have Z := scanned Y h.2.2
-    exact Nat.eq_of_beq_eq_true Z
-  next => rfl
-def pick (m : Bool) (x y : Cube) (p d : ℕ) :=
-  quick m
-    (min (clipDigit x.1 p 0) (clipDigit y.1 (p ^^^ d) 0))
-    (min (clipDigit x.2.1 p 1) (clipDigit y.2.1 (p ^^^ d) 1))
-    (min (clipDigit x.2.2 p 2) (clipDigit y.2.2 (p ^^^ d) 2))
-def rays (m : Bool) (x y : Cube) (d : ℕ) :=
-  ((List.range 8).map fun p => pick m x y p d * limb p d).sum
-theorem rays_eq (m : Bool) (x y : Cube) (d : ℕ) : rays m x y d = direct m x y d := by
-  simp only [rays,direct,pick,cut,quick_eq]
-def whole (e f d s t a b : ℕ) :=
-  weightedSum (compactBook e s) fun x =>
-    weightedSum (compactBook f t) fun y => rays false x y d ^ a * rays true x y d ^ b
-theorem whole_eq (e f d s t a b : ℕ) :
-    whole e f d s t a b = price (compressed e f d s t) a b := by
-  simp only [whole,rays_eq,price,compressed,compress_ok,combineCosts_ok,combineCubes]
+proof_archive 5315 "7VjLbhvJFd37K2oTgJQFod59y4kMJJPFLIJsMot5wBaqqqstwnyZpMaS11nkB/IN+a/5kpxbTTabkmghRlZBeiN2Vd1b5577bLWlE13c7n6IaV7EZCHeiD+tVvMp/v7293+KN9di1omF2N2W5Ssh5D1JE1WUydqgom2slE02pIKM2TpF1vOKT841MSrTBUeOpPTFKOUoSNMoTTZjxegUdG6iLrIjCEnntKXOeq2dzGSwZE1IOZGNKstAGnp0UZDJRisjPWFZqgZbVgJSlMAhn3ueQUjGK5LRWqW8dbyik3E+hmBSMGQZc9SdskRkjJJkcJfrdAgqN1pH2ZJhzEprKtZFrWQkDT0wOeRIVkN9Q4oxRyWzz5DpJPQyZsMApNLSSz7xLGZvnGoIRnXKWeaw0QDiKZBJytiKMCdmjVrjQo/QW51Ze9btAWHQPkjrPcD1CG1SHeVsi0p7hCYEn+EbD0Q9Qpxrs7OqyLBHCGY9L2dp5LnHt0YGZ6mwJlu9HHQJwApvK7iz+j2mVpcm6Ux7hEk3AQzFAaGTWssicf8BIehM2DR5QIibtAWr9oiwwMP1xICwxWFsenn+AdIITY0HY52tcdhqCsr6ooNsbUXYRJe7AiMM7Tns4F8wpI8ILaIxyTFCrxw2Rwh1AxkgOiLkIGEbRggjb2b5tcdpbWQhV9gftmZKAb8tOa+hwFaEFIqF6qQi7RHukyQeETrEd2PHCPsgHSMsFOwJQhbPpwibs2E8PP3t2XowBoUcdRlCIZuCFG5sjUPP0eMR5or2cViU4qDWR4SevWpPEGLzFKGjxwizVPkxoBcfZLvMTS06AMEKtKOSPYMoAFERsm5UqCSJ9nEYwZixSh4ROkKkyjFCSb348UlPOLQk//OnZj9u9yClgpDwqOMYQ0JJ1VudQS/cAdroGHV8eEQKMacnCPxBfHjMtyD833jQDMt8W/qOGNoQk7SNCuSp1m7bNhqx3SLBuLv4pDtnfa2DKISeewl6jSLfIeWKNRErJhpCVreoMn2VtS5kStlm1SJREHScsY4rdYR/kTORIxJly3NCdZyWhSOAiL1pOS3PFJImGO+awiUXmhz0+M4o53yt3T1CKEWljqhgiXsJ7HIUvewySqZBKmvothmi6CWdymiUSFNpCpIG0VSg19es5vTBoIDjHXK+9r8iU64RSPuQUvU6Tu3zIdVIo1oX6wyB/gdL0dRya3TtdnsO0Usc1jFEHBB2EZWagJBv07KfKlDG4RtDLqvKakAd5OP1/prn3P+4ZHmpDpWaMpxSqo5jFr3QXQ4I0e1RqiGKVGxaGT3B2pQx/NQZwral9hKyevC75D4Pzpkh7tDwKjpSnYzY74k6hFa9Xx3qYORmkAeEPCRx2RplbaCXu0uMDUdA0gHhWP0uo2Y+GgwOoe9/PUJMT6jXsnKIkMzEk9GAsMBkp0cIMSulvrsNCBsMMTgxQlg4SE7rDr3cXVo0pTZiDjNMc2Evq2QTRgQMfn2mYAZ0GRm4v4K9jFRigsMRocFka/QYIaf0CUIu7I8qY/iWyoj+FygWy2MssptzR/O8ieLRt9jCEwNX7wjXNodMKYQphxCpIw4bjtQRgo4eIyT5eDQ231L1dML43pRaXeA4XDmaO/bVBlYFHrjV0F2QaLX/ubGXLUuMEdITDv87lZq/OyzqURj6HbrvYR4f5XIGh83Yp48z5emwbuT/n2NHbPlTcrZs/7gbf0dO7sWD+NJ/TuKr8hqNc3L84FyIt2/fikm4mEzuL5R8/TC9oNdfptOp+J1AYaw6d3zyh7I9UYsP022OS6Gk6O6W4l5cvz1ZeBgWqL5/wTuu/mvcXaXyCRB6oAtR4QHmpsSKfF5+LXOxmO43XuHLd7UpC9FtVstdRfFmhGi3uSviuv8DSOlBtCXP2iJefyybZZkP4lC/eSLdRR4hvibO9n+6m+WPL1CKj/R78Qc2/rd//Au7w88v+En1812cmtyPL89bPaCuV98wX2dv38M7aL0+o7I3D0g3n8UvVeQdXrbr+WyHv8tyvxO3vYuEuI2/FvH9CVOLU5Zy3JatWPxelPuYdwO5h/fBV1Xd3bJbzduRsrgT3x8v+vEQS8vS4tbbK3Xc+2m89yP29Hj35/HuT3VX190eBcda+XSz6m4QcSDxphrw88FcxOem6z28fs7Bb8R3d6ngZS3aE1/vCa83TRazpZjk+Wz959mH2U7cXymxFnI6XnvAGpS8f/9etFPsTc9I6iqrHsnqE2n1FWkNaf1EWo+kNaTZ3k182J6399TayeQvs+3uahOXH4qg6dUirmtCr5nA9TH0mKULMZ8tEv+cXm3vFsfkw33PRfEzV/bYepUtgq6dbUreDQuHKN7OFmuxWs4fxC8scNkfu2Q8l/lud3lInHfV3s+3K/7nWhEdVGwFIlCkEyM/l9mH211p/3a3AH+rxRrxA5wfRRHb6VDgKvNnj6JQTo+lr5rR15ce+XtcetEv1zg8rKaBpYqy0vQ80P76asrpgWux3sxy6eFsynaLdBhOTHsdT3mrmi73rrmsGi6PCoafN6uP/DvNluW71XZ38g7nbd+9+jc="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Project the masked ranks into numerals
@@ -4672,30 +2044,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-def letter (p : Cube × ℕ) (f : Cube → ℕ) :=
-  force p.1.1 fun a => force p.1.2.1 fun b => force p.1.2.2 fun c =>
-    Nat.mul p.2 (f (a,b,c))
-theorem letter_eq (p : Cube × ℕ) (f : Cube → ℕ) :
-    letter p f = p.2 * f p.1 := by
-  simp only [letter,Radix.force_eq] <;> rfl
-def fastAdd (xs : List (Cube × ℕ)) (f : Cube → ℕ) :=
-  List.rec (motive := fun _ => ℕ) 0 (fun p _ v => Nat.add (letter p f) v) xs
-theorem fast_add (xs : List (Cube × ℕ)) (f : Cube → ℕ) :
-    fastAdd xs f = weightedSum xs f := by
-  induction xs with
-  | nil => rfl
-  | cons p xs ih =>
-    change letter p f + fastAdd xs f = _
-    rw [letter_eq,ih]
-    simp [weightedSum]
-def fused (e f d s t a b : ℕ) :=
-  fastAdd (compactBook e s) fun x =>
-    fastAdd (compactBook f t) fun y =>
-      Nat.mul (Nat.pow (rays false x y d) a) (Nat.pow (rays true x y d) b)
-theorem fused_eq (e f d s t a b : ℕ) :
-    fused e f d s t a b = price (compressed e f d s t) a b := by
-  rw [← whole_eq]
-  simp only [fused,fast_add,whole] <;> rfl
+proof_archive 1025 "lVNBbtswELz7FXMUU0FofEzrAEmuRQ/JMTAMSqQiopKokpRlATkWORcFij6oP/FLuqTMWDZSoL1Rw+Hu7OxIyBK1dE4aJB2ucNfnEr9/Yf/tJ0NSRmT/8mOCrlYLoNSmkOiyy+wSZd+CY3U9A5cHOD+HlwEuCKYiwGfusqav6XLpWyU8zdOCsYWrpDayOejayK//KC0UPQzTocQqVL6gE7Un5chHoljVdNBtPeJx4qb3XKhdFoRSszU+friGKeuFIG9Kbt2NEEh2lhp+UtYhmQv5u0memxlZIGm0U1vpBfjxN96VQHtPbwnoCNp60PvBfa/jDAxbhp19tcTL2fD/1hOciaPQS+/NINVT5aR46JsJigapVvSFU7r18KBcRdgzWlV7jd4X/1no1pJAYqgq7rOoePsk5xt4d950E4hmiN6T36mq1gENi3mcyVpPG+itpHklvRewcJS2nCacpTGuqNBNxwt3q/UXSFgW7N5FdW/SSriJNkbaMZaJP3R6QGL4SPJ5bSWVGyEYODu/dqZ/vc2PGQ7qQ4TfHmCSFkY8JVB4jaI/J8g10p4w2FTjsDBv5/7lO4ZK1yHBpykP1dOYnDSwjiH/Aw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Only the two children nearest each target
@@ -4716,76 +2065,7 @@ theorem clip_rule (x p j : ℕ) :
   split_ifs <;> omega
 section
 variable (lookup : Bool → ℕ → ℕ → ℕ → ℕ)
-def picked (m : Bool) (x y : Cube) (p d : ℕ) :=
-  lookup m
-    (min (clipDigit x.1 p 0) (clipDigit y.1 (p ^^^ d) 0))
-    (min (clipDigit x.2.1 p 1) (clipDigit y.2.1 (p ^^^ d) 1))
-    (min (clipDigit x.2.2 p 2) (clipDigit y.2.2 (p ^^^ d) 2))
-def beams (m : Bool) (x y : Cube) (d : ℕ) :=
-  ((List.range 8).map fun p => picked lookup m x y p d * limb p d).sum
-def leading (m : Bool) (x y : Cube) :=
-  lookup m (min (retain 9 x.1) (retain 9 y.1)) 9 7
-def atOne (m : Bool) (x y : Cube) :=
-  let a := min x.1 y.1
-  let b := min x.2.1 y.2.1
-  let t := min (retain 9 x.2.1) (retain 9 y.2.1)
-  lookup m a b (min x.2.2 (retain 7 y.2.2)) * (2^88) +
-  lookup m a b (min (retain 7 x.2.2) y.2.2) * (2^616) +
-  2 * lookup m a t 7 + 4 * leading lookup m x y
-def atTwo (m : Bool) (x y : Cube) :=
-  let a := min x.1 y.1
-  let b := min x.2.1 (retain 9 y.2.1)
-  let c := min (retain 9 x.2.1) y.2.1
-  lookup m a b (min x.2.2 7) * (2^88) +
-  lookup m a b (min (retain 7 x.2.2) 7) +
-  lookup m a c (min 7 y.2.2) * (2^616) +
-  lookup m a c (min 7 (retain 7 y.2.2)) + 4 * leading lookup m x y
-theorem single_sum (a b c d : ℕ) :
-    a+b+2*c+4*d = a+(b+(c*1+(c*1+(d*1+(d*1+(d*1+(d*1+0))))))) := by omega
-theorem double_sum (a b c d e : ℕ) :
-    a+b+c+d+4*e = a+(b*1+(c+(d*1+(e*1+(e*1+(e*1+(e*1+0))))))) := by omega
-theorem limbs1 :
-    limb 0 1 = 2^88 ∧
-    limb 1 1 = 2^616 ∧
-    limb 2 1 = 1 ∧
-    limb 3 1 = 1 ∧
-    limb 4 1 = 1 ∧
-    limb 5 1 = 1 ∧
-    limb 6 1 = 1 ∧
-    limb 7 1 = 1 := by decide +kernel
-theorem limbs2 :
-    limb 0 2 = 2^88 ∧
-    limb 1 2 = 1 ∧
-    limb 2 2 = 2^616 ∧
-    limb 3 2 = 1 ∧
-    limb 4 2 = 1 ∧
-    limb 5 2 = 1 ∧
-    limb 6 2 = 1 ∧
-    limb 7 2 = 1 := by decide +kernel
-theorem clip00 (x : ℕ) : clipDigit x 0 0 = x := by rw [clip_rule] <;> rfl
-theorem clip01 (x : ℕ) : clipDigit x 0 1 = x := by rw [clip_rule] <;> rfl
-theorem clip02 (x : ℕ) : clipDigit x 0 2 = x := by rw [clip_rule] <;> rfl
-theorem clip10 (x : ℕ) : clipDigit x 1 0 = x := by rw [clip_rule] <;> rfl
-theorem clip11 (x : ℕ) : clipDigit x 1 1 = x := by rw [clip_rule] <;> rfl
-theorem clip12 (x : ℕ) : clipDigit x 1 2 = retain 7 x := by rw [clip_rule] <;> rfl
-theorem clip20 (x : ℕ) : clipDigit x 2 0 = x := by rw [clip_rule] <;> rfl
-theorem clip21 (x : ℕ) : clipDigit x 2 1 = retain 9 x := by rw [clip_rule] <;> rfl
-theorem clip22 (x : ℕ) : clipDigit x 2 2 = 7 := by rw [clip_rule] <;> rfl
-theorem clip30 (x : ℕ) : clipDigit x 3 0 = x := by rw [clip_rule] <;> rfl
-theorem clip31 (x : ℕ) : clipDigit x 3 1 = retain 9 x := by rw [clip_rule] <;> rfl
-theorem clip32 (x : ℕ) : clipDigit x 3 2 = 7 := by rw [clip_rule] <;> rfl
-theorem clip40 (x : ℕ) : clipDigit x 4 0 = retain 9 x := by rw [clip_rule] <;> rfl
-theorem clip41 (x : ℕ) : clipDigit x 4 1 = 9 := by rw [clip_rule] <;> rfl
-theorem clip42 (x : ℕ) : clipDigit x 4 2 = 7 := by rw [clip_rule] <;> rfl
-theorem clip50 (x : ℕ) : clipDigit x 5 0 = retain 9 x := by rw [clip_rule] <;> rfl
-theorem clip51 (x : ℕ) : clipDigit x 5 1 = 9 := by rw [clip_rule] <;> rfl
-theorem clip52 (x : ℕ) : clipDigit x 5 2 = 7 := by rw [clip_rule] <;> rfl
-theorem clip60 (x : ℕ) : clipDigit x 6 0 = retain 9 x := by rw [clip_rule] <;> rfl
-theorem clip61 (x : ℕ) : clipDigit x 6 1 = 9 := by rw [clip_rule] <;> rfl
-theorem clip62 (x : ℕ) : clipDigit x 6 2 = 7 := by rw [clip_rule] <;> rfl
-theorem clip70 (x : ℕ) : clipDigit x 7 0 = retain 9 x := by rw [clip_rule] <;> rfl
-theorem clip71 (x : ℕ) : clipDigit x 7 1 = 9 := by rw [clip_rule] <;> rfl
-theorem clip72 (x : ℕ) : clipDigit x 7 2 = 7 := by rw [clip_rule] <;> rfl
+proof_archive 3601 "rZXNjtowFIX3fYq7TIiE8CUkMC2zaLus1E13VRnlx9CI/KAQNMy+i75An6HvNU/S62BIQmIPRmUR4mPfc/0dkxDzNeySaMtjsDJ4gI9FkdpgHeGFBp8OIafBDmIavP76Y8PD8h1AWhTbww4yugWqSnKwojTZfU42SQXHMYMdTOy29kIauaxWK4htmrMVlVjXsqta7FQzTTVSNfaqsVWNVB0TcsiDbK8m7vJa1pdkX43LIN9wmNvjLNjB+pBTs+XjObxzJiB8RGAjSJMsFLf2eH/I6q4pD+Ik3yj7dtKVhCWvAvpeiGDt1pAytW369mvnoPqa8zd8eQUB3YKwFadEDlIOGxnrCbxMVeep9kbweitCaG89IEvrbIiXpf7pPGjfI7BwNZ/b4AyWNQW1gS3rTmUe8051KEJuaita7oArRJlz+1BkTN+ei/8V01AAtCpSJnbJVRGTb56L31sZnVb6w5ENLeyfjibF6icvSp7BnmZS/kS/bLDE9qLWO6J+PgMndHAUOe4ohiWNrNCxohGTl7h/oddC/RHxhS9QZHwTXNrFxSG8bsf7DSMnpoZcNqy7yQ68f9E2FA/vnknr+kmeACNfcTrw+vtvozOpU8bdCawnWFecDonukDgbEr0h0ZfiiSPmURJzcLa8zHnaBcIuECqAsN8D5eIe5XRotTskzoZEb0j0pagFEi/5yUQ8weefAbT+DYhuQh5H6VE+w3cx+1QeUv4DPrx/hHJ95cU0XszQCzVeaObF1IzMlJExjZchI0ONl2Bs3lW3m6IaFk1hkWm8WLPBhZEpakwFtX+711QNOzWFnTKN172wU9SYGsK6ali3hr1ngy7TmArqhYEXarwMYWdq2NndsDOmMTWEnaHGyxDWU8N6d8N6TGNqCOuhxssQ1lfD+nfD+kxjagjro8brBth/"
 end
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -4798,40 +2078,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 10000
-theorem eval_one_free (L M : ℕ) (z : ℕ → ℕ)
-    (H : z 0 = L ∧ z 1 = M ∧ z 2 = 1 ∧ z 3 = 1 ∧ z 4 = 1 ∧ z 5 = 1 ∧ z 6 = 1 ∧ z 7 = 1)
-    (a b c d : ℕ) (g : ℕ → ℕ)
-    (e0 : g 0 = a) (e1 : g 1 = b) (e2 : g 2 = c) (e3 : g 3 = c)
-    (e4 : g 4 = d) (e5 : g 5 = d) (e6 : g 6 = d) (e7 : g 7 = d) :
-    a * (L) + b * (M) + 2*c + 4*d =
-      ((List.range 8).map fun p => g p * z p).sum := by
-  rw [single_sum]
-  simp only [show List.range 8 = [0,1,2,3,4,5,6,7] by rfl,
-    List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,e0,e1,e2,e3,e4,e5,e6,e7,
-    H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1, H.2.2.2.2.2.1, H.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2]
-theorem eval_one (a b c d : ℕ) (g : ℕ → ℕ)
-    (e0 : g 0 = a) (e1 : g 1 = b) (e2 : g 2 = c) (e3 : g 3 = c)
-    (e4 : g 4 = d) (e5 : g 5 = d) (e6 : g 6 = d) (e7 : g 7 = d) :
-    a * (2^88) + b * (2^616) + 2*c + 4*d =
-      ((List.range 8).map fun p => g p * limb p 1).sum := by
-  exact eval_one_free _ _ (fun p => limb p 1) limbs1 a b c d g e0 e1 e2 e3 e4 e5 e6 e7
-theorem eval_two_free (L M : ℕ) (z : ℕ → ℕ)
-    (H : z 0 = L ∧ z 1 = 1 ∧ z 2 = M ∧ z 3 = 1 ∧ z 4 = 1 ∧ z 5 = 1 ∧ z 6 = 1 ∧ z 7 = 1)
-    (a b c d e : ℕ) (g : ℕ → ℕ)
-    (e0 : g 0 = a) (e1 : g 1 = b) (e2 : g 2 = c) (e3 : g 3 = d)
-    (e4 : g 4 = e) (e5 : g 5 = e) (e6 : g 6 = e) (e7 : g 7 = e) :
-    a * (L) + b + c * (M) + d + 4*e =
-      ((List.range 8).map fun p => g p * z p).sum := by
-  rw [double_sum]
-  simp only [show List.range 8 = [0,1,2,3,4,5,6,7] by rfl,
-    List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,e0,e1,e2,e3,e4,e5,e6,e7,
-    H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1, H.2.2.2.2.2.1, H.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2]
-theorem eval_two (a b c d e : ℕ) (g : ℕ → ℕ)
-    (e0 : g 0 = a) (e1 : g 1 = b) (e2 : g 2 = c) (e3 : g 3 = d)
-    (e4 : g 4 = e) (e5 : g 5 = e) (e6 : g 6 = e) (e7 : g 7 = e) :
-    a * (2^88) + b + c * (2^616) + d + 4*e =
-      ((List.range 8).map fun p => g p * limb p 2).sum := by
-  exact eval_two_free _ _ (fun p => limb p 2) limbs2 a b c d e g e0 e1 e2 e3 e4 e5 e6 e7
+proof_archive 2098 "7VTLbtpAFN3nK+7SkCvEjF8Iia6zgC+IiGXsi2PJL9mmNKyrqutK/Yb+F1/SO+NHbEI2SbqIVJDMOXdeZy7Hp36kvKQU6KufeHlG3r4kAmMNG1jC+fvvCRinBsH5xy9duQH+GHdcPcEcVrCG888/jAXjTYslY9Fic4CtAbYH2BlgV+H2FB92EEDYa4muaqE5lyMtxudJJDRVenaKSk2VpEBRU1NT03a9pUtKXKhm2JraHXU0dTrqauo2dKl38GHKPZvALctltFFITgN+WtMQVnoOn2Os46qelX4WESwms9QvYH/IoIDVF96x4KUnKCaz6pDCkrU/8bryCPdVnEUJeVzecqWK0wLyLHnigcf8CMM9WdP9HAVKNNFCGx10t7wPlPsEtQg9mc/1gjyrsGdZnDSEzxgMKaaGaI4kkCSSiWQh2UgOkttseTcTyA/Z/QzACF6QF/RKQW5v6gt/fi5LyIfFoneFfHCE82ZnJHG6YyDG9qBvflBfvLwef41+db9Oo0pA178IuEfcF+4F35/vy3fke5E77nl9zN+ZCWKQCZsPzAT6RxYIX1qAxhagsQVobAG6lgq3LLlLhlD/+/TuXAjzw+5/LjQe/Wy2eE6G1hl9OrzBHe07Ll/Nhv4lvpoNss0GCc89fD0d/gI="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Only the two children nearest each target
@@ -4845,32 +2092,9 @@ set_option maxRecDepth 8192
 set_option exponentiation.threshold 10000
 section
 variable (lookup : Bool → ℕ → ℕ → ℕ → ℕ)
-theorem one_ray (m : Bool) (x y : Cube) : atOne lookup m x y = beams lookup m x y 1 := by
-  unfold atOne beams leading
-  apply eval_one _ _ _ _ (fun p => picked lookup m x y p 1)
-  all_goals simp only [picked,
-    show (0:ℕ) ^^^ 1 = 1 by decide, show (1:ℕ) ^^^ 1 = 0 by decide, show (2:ℕ) ^^^ 1 = 3 by decide, show (3:ℕ) ^^^ 1 = 2 by decide, show (4:ℕ) ^^^ 1 = 5 by decide, show (5:ℕ) ^^^ 1 = 4 by decide, show (6:ℕ) ^^^ 1 = 7 by decide, show (7:ℕ) ^^^ 1 = 6 by decide,
-    clip00,clip01,clip02,clip10,clip11,clip12,clip20,clip21,clip22,clip30,clip31,clip32,clip40,clip41,clip42,clip50,clip51,clip52,clip60,clip61,clip62,clip70,clip71,clip72,
-    show min (7:ℕ) 7 = 7 by decide,show min (9:ℕ) 9 = 9 by decide]
-theorem two_ray (m : Bool) (x y : Cube) : atTwo lookup m x y = beams lookup m x y 2 := by
-  unfold atTwo beams leading
-  apply eval_two _ _ _ _ _ (fun p => picked lookup m x y p 2)
-  all_goals simp only [picked,
-    show (0:ℕ) ^^^ 2 = 2 by decide, show (1:ℕ) ^^^ 2 = 3 by decide, show (2:ℕ) ^^^ 2 = 0 by decide, show (3:ℕ) ^^^ 2 = 1 by decide, show (4:ℕ) ^^^ 2 = 6 by decide, show (5:ℕ) ^^^ 2 = 7 by decide, show (6:ℕ) ^^^ 2 = 4 by decide, show (7:ℕ) ^^^ 2 = 5 by decide,
-    clip00,clip01,clip02,clip10,clip11,clip12,clip20,clip21,clip22,clip30,clip31,clip32,clip40,clip41,clip42,clip50,clip51,clip52,clip60,clip61,clip62,clip70,clip71,clip72,
-    show min (7:ℕ) 7 = 7 by decide,show min (9:ℕ) 9 = 9 by decide]
+proof_archive 1462 "5ZPLboJAFED3fsVdQuKCucMjmthF+wHddNdUgjIqcWAmArXs+wv9wX5JRy9RxzHYdNsQMuHMGZ6HZiPUTpSgKpHusg68EqbwqJT0wfuAzhw8tQvhmzFrnisBUqltq6GEw+QMFiIraxsymBrejQDaaqVk3i/sTZHlRbU2k5nWsgPxnsnUXBvSfvNWbQUaZg+gi+VW5Pa5NTD/sFbKdK0yWUNdlNrcuznTK/ljMw1Qb9QevGD6/fnlw3w+Nzc1M/uig1wsi1yMe4PZRuAaaBvcNbhtoGuEthG5RmQboWvEtpG4RmIb8YVxfCdLWeggGB8HRgMeB0aQEWQEkSASRIKcICfICYYEQ4IhwYhgRDAiGBOMCcYEE4IJwQQvPmBZVKfHSq4e+ixMSJgYYXIW3kZNX3azV3fLftmrX5SNbtmHhQNlm2ufyr7fNv6tbbxdHbMNPtg23q6f2wYbbBuvqnPbxtvlxrYRDraNV3/Qv2z7Bw=="
 end
-def sharp (d : ℕ) := if d = 1 then atOne quick else atTwo quick
-theorem beams_eq (m : Bool) (x y : Cube) (d : ℕ) : beams quick m x y d = direct m x y d :=
-  rays_eq m x y d
-def clipped (e f d s t a b : ℕ) :=
-  weightedSum (compactBook e s) fun x =>
-    weightedSum (compactBook f t) fun y => sharp d false x y ^ a * sharp d true x y ^ b
-theorem clipped_eq (e f d s t a b : ℕ) (h : d = 1 ∨ d = 2) :
-    clipped e f d s t a b = priceMask e f d s t a b := by
-  rcases h with rfl|rfl <;>
-    simp [clipped,sharp,priceMask,one_ray,two_ray,beams_eq,price,compressed,compress_ok,
-      combineCosts_ok,combineCubes]
+proof_archive 619 "fVG7TsQwEOzzFVMmKA2UB6HgakQBHYKTE2+IdXGcsx2FSJQU/AD/wHfdl7BxHjyEKCKvJ7Oz41lJJVwlbItYYoPj63uCTQZVQiLDKXxFDYS/aQiHThV7UO2IgbveTEDEDGNJIyeh3Y4OiDULXRlTJ4ifMfBl2+WUfB8wkWdFjZE1jpPKUuFXYJNFgBVDUJ3BSLLholZtSxIxYfTp4CGQf9nntp7UU+VJ3nYacWF0KwrPntg/XIKya1guu2TiP9QSfqIOTJ1TkijFmMBo5pGnnqy4t90C52sos9MQy59m44qrKerj20eozvgJwdjyzJ+NGVqrCroWbv/rD+8tH8bICuHIoUKvfAVb1i/84eJ8eq5TusX9rJ0G9+mqmJqGdhx56nsTzmWrEyUd47HkHHcu5c7s0yDMho3OVUNb43yAlzuv3z1Enw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. The alternate highest-bit case has one
@@ -4882,39 +2106,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 10000
-theorem limbs4 :
-    limb 0 4 = 2^88 ∧ limb 1 4 = 1 ∧ limb 2 4 = 1 ∧ limb 3 4 = 1 ∧
-    limb 4 4 = 2^616 ∧ limb 5 4 = 1 ∧ limb 6 4 = 1 ∧ limb 7 4 = 1 := by decide +kernel
-theorem eval_four_free (L M : ℕ) (z : ℕ → ℕ)
-    (H : z 0 = L ∧ z 1 = 1 ∧ z 2 = 1 ∧ z 3 = 1 ∧ z 4 = M ∧ z 5 = 1 ∧ z 6 = 1 ∧ z 7 = 1)
-    (a b c d e f : ℕ) (g : ℕ → ℕ)
-    (e0 : g 0 = a) (e1 : g 1 = b) (e2 : g 2 = c) (e3 : g 3 = c)
-    (e4 : g 4 = d) (e5 : g 5 = e) (e6 : g 6 = f) (e7 : g 7 = f) :
-    a * L + b + 2*c + (d * M + e + 2*f) =
-      ((List.range 8).map fun p => g p * z p).sum := by
-  simp only [show List.range 8 = [0,1,2,3,4,5,6,7] by rfl,
-    List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,e0,e1,e2,e3,e4,e5,e6,e7,
-    H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1, H.2.2.2.2.2.1, H.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2]
-  ring
-def atFour (lookup : Bool → ℕ → ℕ → ℕ → ℕ) (m : Bool) (x y : Cube) :=
-  let a := min x.1 (retain 9 y.1)
-  let b := min (retain 9 x.1) y.1
-  let c := min x.2.1 9
-  let d := min 9 y.2.1
-  lookup m a c (min x.2.2 7) * (2^88) +
-  lookup m a c (min (retain 7 x.2.2) 7) +
-  2 * lookup m a (min (retain 9 x.2.1) 9) 7 +
-  (lookup m b d (min 7 y.2.2) * (2^616) +
-  lookup m b d (min 7 (retain 7 y.2.2)) +
-  2 * lookup m b (min 9 (retain 9 y.2.1)) 7)
-theorem four_ray (lookup : Bool → ℕ → ℕ → ℕ → ℕ) (m : Bool) (x y : Cube) :
-    atFour lookup m x y = beams lookup m x y 4 := by
-  unfold atFour beams
-  apply eval_four_free _ _ (fun p => limb p 4) limbs4 _ _ _ _ _ _ (fun p => picked lookup m x y p 4)
-  all_goals simp only [picked,
-    show (0:ℕ) ^^^ 4 = 4 by decide, show (1:ℕ) ^^^ 4 = 5 by decide, show (2:ℕ) ^^^ 4 = 6 by decide, show (3:ℕ) ^^^ 4 = 7 by decide, show (4:ℕ) ^^^ 4 = 0 by decide, show (5:ℕ) ^^^ 4 = 1 by decide, show (6:ℕ) ^^^ 4 = 2 by decide, show (7:ℕ) ^^^ 4 = 3 by decide,
-    clip00,clip01,clip02,clip10,clip11,clip12,clip20,clip21,clip22,clip30,clip31,clip32,clip40,clip41,clip42,clip50,clip51,clip52,clip60,clip61,clip62,clip70,clip71,clip72,
-    show min (7:ℕ) 7 = 7 by decide,show min (9:ℕ) 9 = 9 by decide]
+proof_archive 2132 "rZRLbtswEIb3PsUs5ZgwJOoVG3AXLVBkkZygiA09KEeIXpDsNva6KLou0DP0XjlJhzOS9bC7qwVYnF/fcH5xRB5eVFmrHLI0DxsH1jPAnw7ABAc2ILf39/D+8w9rFmlWL8ipYPdCP5XTTuVZXk+601RvKvitsN5AeIJYRWmsYPGq6kJls0NrXH0Nsl1SHutdUisFxiM8wRrev/+eg3HmEbz/+EUKOTIeUD3j623gkWqdsURX94xv1I/twVhbeWrH7kD3BmNfj9sqAYQQQQwKkouf/U0/ykR5T4YChJRFofYU6lBSqG1FOrQptCls8x2StMFYEy6F2qPSoUehtpno0KfQ55DbHcAdLsUCDS9A3kX4b8QoPeFAkYTkhkisZjymzWFZB8Vewf18mQcVJMcCKth8wHkrzDtDNV82x5z7hnlNmldQFtkJvjQv5TcYzoA+vpjCElLYwhGu8IT/rLtdJ5mgkgRjlV1UFo24REWacYCFBo90pB8pUyhLKCmULZQjlCuUJ5TPUz4sLYF/srsNBqPhJLgKbwjyGSvUabGfxSqB4PAZP0wwsrJ8PVa48B/LMuu6/687NilvURy+wQmDT8cQe7nWTcjUARuGS5unBbwtLTBqdQhwvILTkj4+TYQd0T9Fdq6Rloj6OfA9YNXKcSfr6STT7D7HshF6a1Mk+HNstqEPiDksbnJdcZ8z5jpFkxITB7QxNSq11RXiRBsXNER7BPtkTrYG8FiZOBiAvQdOueEgZHY1WkrtQRu+HDR0xtTB6f+1kzcffyMXM5rAfaOCvBmLzmU/HYukzOIuk1BUg6rCHTY5Dnd4GZf9SadqBc68O+53g6vHqjR6VfG4us7SRbJsty+DrBluauZ5b9EGN8w1vfl2u6VjyenPb9ES1phwrwk5Jrxrwh4T/jXhjAnzmnDHhHVNeGNCXhP+mLAHBK1JlKWVaQq6WXyTdLNYtFi0WJQsShYlizaLNos2iw6LDosOiy6LLosuix6LHoseiz6LPou+HDSQNmT7Wv5kaXtgxcAKgVUPPM/+Ag=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Check all mixed powers of one pair of
@@ -4924,36 +2116,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-def sites := (range 7) ×ˢ (range 7)
-def cellIndex (j : ℕ × ℕ) := j.2 + 7*j.1
-def multi (j : ℕ × ℕ) := Nat.choose 6 j.1 * Nat.choose (6-j.1) j.2
-def powers (R x y : ℕ) := (R^7*y + (R*x+1))^6
-theorem powers_eq (R x y : ℕ) :
-    powers R x y = ∑ j ∈ sites,
-      R^(cellIndex j) * (multi j * (x^j.2 * y^j.1)) := by
-  rw [powers,add_pow,sites,sum_product]
-  refine sum_congr rfl fun b hb => ?_
-  have hb' : b < 7 := mem_range.mp hb
-  rw [add_pow,mul_sum,sum_mul]
-  refine Eq.trans ?_ (sum_subset (range_mono (show 6-b+1 ≤ 7 by omega)) ?_)
-  · refine sum_congr rfl fun a _ => ?_
-    simp only [multi,cellIndex,Nat.cast_id,one_pow,pow_add,pow_mul,mul_pow]
-    ring
-  · intro a _ ha
-    have H : 6-b < a := by rw [mem_range] at ha; omega
-    simp [multi,Nat.choose_eq_zero_of_lt H]
-def concentrate (R : ℕ) (xs : Mix) :=
-  weightedSum xs (fun x => powers R x.1 x.2)
-theorem concentrate_eq (R : ℕ) (xs : Mix) :
-    concentrate R xs = ∑ j ∈ sites, R^(cellIndex j) * (multi j * price xs j.2 j.1) := by
-  induction xs with
-  | nil => simp [concentrate,price,weightedSum]
-  | cons p xs ih =>
-    simp only [concentrate,price,weightedSum,List.map_cons,List.sum_cons] at ih ⊢
-    rw [ih,powers_eq,mul_sum,← sum_add_distrib]
-    apply sum_congr rfl
-    intro i _
-    ring
+proof_archive 1292 "fVPNjtMwEL73KeZG0mYjdQ+ttFD2hLRIwKEcV63lJG7jKLGzsUMTxBGhhRMcEPcV78AdjrxFn4SxnU3CsmylNM78fPPNzOeE7UBxzRScrcCrqNgzWPrw69vvm+FzkmBUzPL8uUhYA14GZ3B8/xWjzMs3qVl4CjNYTrNwbqOLOtf83shXVIdxKqVisMC0OUzHJm9xgjbf4FmcUh5YpcBbQwOtA7Mo3nq7nLZY0ltPm9nc97eLiU6ZrFjR5RB2dTdtAvjrEJ1nBcfrL5Dh/7UbQ2BjANZbb2g485Gk51rKzLHZmn6n0G4NWUsoajGzOsClww9okhA8Bg5V1QUpK5nUsd6YOLbjgoGxxlLsK6h2OexqARGkEayewjnBqJS+Yfj9CPlH8ASWpkzBCmLXEhYl+rqat8WQIkFQWw7Po1LPrkKNeQqRwTNuVUeK6W7HpJBCoj2VB1icRLM5HD9+x4JRC7Jge4otnhMf0X7++D93CqSnDjhNJChF3sKlHVzQjzOw66ZKE54EUjDLHB+CXdg3xttO8LyxWBUXe1ecC11JWyml1mVndIETQto4I+pWYYfSj2oDVGPgY9fLwK4jNqgPJUPeskoSuSO5houNE74UMcO6VDMjqE5MXoNXBl7yxmwfMQ+M71PNktd1AejyzEQaM49Bb6j1Jjz1e52OgDux3oNt6Y4prA38v7p9WLFlxWNmEo1u7QW7lSwXRpRcCuM9cJ2i7R0Inhvubkyj6oEFCkbNbmw8higoDQRPMfGuAh5ECF5wpcOClkZPyn116lJ2dQh5/HTjlIB75WnQ3/Be8ccPn60kzU1IEKHikdMOLUtk8Jdard0piQMZFPYH"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Extract any power up to six from one packed
@@ -4963,25 +2126,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-theorem index_one {i j : ℕ × ℕ} (hi : i ∈ sites) (hj : j ∈ sites)
-    (e : cellIndex i = cellIndex j) : i = j := by
-  simp only [sites,mem_product,mem_range] at hi hj
-  rw [cellIndex,cellIndex] at e
-  apply Prod.ext <;> omega
-theorem evaluate_all {xs : Mix} {w a b : ℕ}
-    (h : concentrate 1 xs < 2^w) (hm : a+b ≤ 6) :
-    End.field w (concentrate (2^w) xs) (a+7*b) / multi (b,a) = price xs a b := by
-  rw [concentrate_eq] at h ⊢
-  simp only [one_pow,one_mul] at h
-  have B : (b,a) ∈ sites := by simp only [sites,mem_product,mem_range];omega
-  have M : 0 < multi (b,a) :=
-    Nat.mul_pos (Nat.choose_pos (show b ≤ 6 by omega)) (Nat.choose_pos (show a ≤ 6-b by omega))
-  rw [End.field_sum sites w cellIndex (fun j => multi j * price xs j.2 j.1) h (a+7*b)]
-  rw [sum_eq_single_of_mem (b,a) B]
-  · rw [if_pos (show cellIndex (b,a) = a+7*b by rfl)]
-    exact Nat.mul_div_cancel_left _ M
-  · intro j hj ne
-    exact if_neg fun e => ne (index_one hj B e)
+proof_archive 973 "jVOxbtswEN39FW+UEsdtMrRAEmcw0KGDi+5BSlDyyaJAiapEWwoMbx3S7kX3Iv/Qvf0Tf0mPFGErQ4EKECge37279060OZmGSqhqRb0wFWGnUOAahy/f8eeHW/aIcsURhcPTE1plqY055EDFKDQBPxFxNCWt3zs+TpmPdkXsWeaOf47kkTNaVdYwlX7EvWeZllSKujGrTWr9dyOrNT1AWnAPecEpTYf7I+f0+OUxxOeyrpnuI3PMqLe4vbmDKWktJzZIpa3UG2lJSK2x61tuaqn6PXYdJJJB+n5Qkzs1pkqpsg1n4BIMv8XVp845UPKpPE9w+PqMN6zN57yrVrNMkV6hQzTOjXxW77yT52/PkhivUG60VYiSqYzZlrpRKbkKvo3gkJd7ohH0eXADh28/XxrIwxO16aZuZeIBxpBcbgkL7nWoc5zYUOJ/R3AzmBjolkz3mp0YC7ieewM+SDvjMLfSInKbNDempWHf5qZDcMwV96Rx/A+gHIAXyQgaLDnaLNpNGfR0o38tyjYV/2fzu9BigbOTv8Xsit/LmF0Ms3gItEzGDotWVWtNwmSCDQjyFg7z+5eHqWzU5ahoGKTndD03mfbUAPUytUdvVmorUslD1UJTZiGwHMgVT9lws3y7KholcsGK1nCiyIniexqdriyjF6B48hc="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Bound the total of all mixed coefficients
@@ -4992,44 +2137,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-theorem token_high {l : Fin 8} (h : l ≠ 0) (v : Guest true) :
-    token 0 l v ≤ (2^88)^7 := by
-  apply Nat.pow_le_pow_right (by decide)
-  rw [lane]
-  by_cases h0 : v.1 = 0
-  · simp [h0,Ne.symm h]
-  · rw [if_neg h0]
-    by_cases hl : v.1 = l
-    · rw [if_pos hl]
-    · rw [if_neg hl]; decide
-theorem price_high (m : Bool) (h : Job) {l : Fin 8} (hl : l ≠ 0)
-    (s t : Finset ℕ) (u v : Fin 256) :
-    ownerPrice m h 0 l s t u v ≤ 2048*(2^88)^7 := by
-  rw [ownerPrice]
-  refine le_trans (b := ∑ _w : Owner true, (2^88:ℕ)^7) (sum_le_sum fun w _ => ?_) ?_
-  · split
-    · exact token_high hl _
-    · exact Nat.zero_le _
-  · rw [sum_const,card_univ,smul_eq_mul]
-    exact le_of_eq (congrArg (fun x => x * (2^88:ℕ)^7)
-      (show Fintype.card (Owner true) = 2048 by simp [Owner,Guest]))
-theorem room_high {l : Fin 8} (hl : l ≠ 0) {h : Job} {s t : ℕ}
-    (hs : ValidMask (depths s) h.1) (ht : ValidMask (depths t) h.2) :
-    concentrate 1 (compressed h.1 h.2 l.val s t) < 2^3840 := by
-  simp only [concentrate,compressed,compress_ok,combineCosts_ok,compact_eq,
-    combineCubes,direct_eq _ _ hs ht]
-  let M := (2048*(2^88:ℕ)^7 + (2048*(2^88)^7+1))^6
-  refine lt_of_le_of_lt (b := ∑ _u : Fin 256, ∑ _v : Fin 256, M) ?_ ?_
-  · apply sum_le_sum
-    intro u _
-    apply sum_le_sum
-    intro v _
-    rw [powers,one_pow,one_mul,one_mul]
-    exact Nat.pow_le_pow_left (Nat.add_le_add (price_high _ h hl _ _ u v)
-      (Nat.add_le_add_right (price_high _ h hl _ _ u v) 1)) _
-  · simp only [sum_const,card_univ,Fintype.card_fin,smul_eq_mul]
-    unfold M
-    decide
+proof_archive 1584 "fVTNbtNAEL73KeZot1bkhEKjQEGABBJSCicuVbJy7Elsde01u2unoeqNAxw5cOfAO3DnUfokzKzt2P2BRtWu529nv++btSkqjTlYdYGFSLNNClcSZvAmK2B6DV5Kewk3335C6INX09fbCo0Fqyv0YXYA9OdyIaS4miJ/gTdZTqf+8gRmp7DaUUhUlnIHZ5EdlWorJApeNJ1lwVvtIME4S9CnQL2FcxkVuKD9aifiyKCBNKRT69EYTiEk+5/fYLK8hPM0DM5wZHZ5DumicXB+thYFbihr4Zrry8h9Gek8fXyp2L24Y3VV5OJp29+BbaEqdRZjA5WXU81XSkm/QeqdWvl38JMDAN0BngHbBBi0cPPlB+VWULc5k8dPOljVtkD9gQ8DuqHDl1OrFuVJeDw9vAc1994n8pU0rrMCgVC3OioMIc7BN1+/g9jSoe852NEZNMTNuKXlCXVlqpzJogXWVQFbEHD6HF4In/5bIkqZ2Q42vIxiOxQS3V3cdrIEPqNWVBZETxkfFKvC2CCOdCKqIqsDk1dS4CdBS0NMU4H6UWuyg0cJG/1Sb8Dj5i65tUs4vH0Hl8iQp2rL8NpdiSM+A7z+3j4pgsEkAFtlOV/ghL7w/T3xWqn8oREZUgxXrQ6u4aohmlq5bohPDX1+jGSWzCNzAV6CpSWb8SEdjVlB9kG/Zf+kUwVdO8aCqLQIY0YhLzUagwkX4UCQozpyUvHhGUyWj6bH4V4e7n6qoGk8HxQK+ir7rVAXvF+Rdl4rY7vvkkgg+IO2l8ZfrdAESabR+UgmAqjv1DJxkkQ+5/O9XrAtPXA0NJLhaOz7yycDzVomu6Fc2qFyq35cgsZSDy1zluhepc3z06vZ9U5i0IqGqVHof0LqNoSFSu8WahOowj1hbiV9dutQp3ceO4lr6p+NUZKwkRbwBi8JIebmhX404Hvh3s7o3sx/5wEh2E3WgOuHBmw4DoLgvj9xVbFWMoG5+2gfwb8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. One evaluation in base 2^3840 answers all
@@ -5040,21 +2148,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def mixed (e f d s t : ℕ) :=
-  fastAdd (compactBook e s) fun x =>
-    fastAdd (compactBook f t) fun y =>
-      powers (2^3840) (rays false x y d) (rays true x y d)
-def inspectPower (z a b : ℕ) := End.field 3840 z (a+7*b) / multi (b,a)
-theorem mixed_eq (e f d s t : ℕ) : mixed e f d s t =
-    concentrate (2^3840) (compressed e f d s t) := by
-  simp only [mixed,fast_add,rays_eq,concentrate,compressed,compress_ok,
-    combineCosts_ok,combineCubes]
-theorem inspect_eq {l : Fin 8} (hl : l ≠ 0) {h : Job} {s t a b : ℕ}
-    (hs : ValidMask (depths s) h.1) (ht : ValidMask (depths t) h.2) (hm : a+b ≤ 6) :
-    inspectPower (mixed h.1 h.2 l.val s t) a b =
-      price (compressed h.1 h.2 l.val s t) a b := by
-  rw [inspectPower,mixed_eq]
-  exact evaluate_all (room_high hl hs ht) hm
+proof_archive 789 "dVJNb9QwEL3vr3hHp40WWhBUlRYJUDkgIXHiUpXIiSfYWjtOY4duutobF34Adw78sv4SxtnN7lZqb5558/HeGyuq4cyKFAShhkJAxCUefv3JcLmYAbUM8b1iuPKulVX84P0ShJCh7hussHjHRc+U1YjbsmEqA1p/R12AOP/+6uL1ywyik0PgdhuIpw1QUyp2/ZSZKWZpmtBSFb+mfoh7SJQHorhq1Lw2ZBXSWNxDyNO3J2WGF3C9jQaizGU2i5p8R24ruaDbp1Tv/DgAi5F65ZuKmtjJSEfsk9yOQjhuGAmVA3cF41r4xg64HofmyaZCKpUnibw/P5qaH2btn4Vf5rvtrjQNffQhjskp7ksKN3tZO4+SsLVlJZ9Mg4sNhE6BxcPvv2DSa83RZ19usE7y9kZuxk1CBw6/SWvUFxmWEIrayDm+uJ6fsWQdn8Rjws8T7hiXpyWv+4c3bMY49vH5thbzvNQDO/8p7da5RGYxfZXOVPTI4mcaJru7O1wf78mnM98wSCv+liBu7NnsQlrLH817V2jzQ4MdYg06iXCz/w=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Suppress repeated branch tests in the
@@ -5083,31 +2177,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-theorem price_from_mixed {l : Fin 8} (hl : l ≠ 0) {h : Job} {s t a b : ℕ}
-    (hs : ValidMask (depths s) h.1) (ht : ValidMask (depths t) h.2) (hm : a+b ≤ 6) :
-    inspectPower (mixed h.1 h.2 l.val s t) a b = priceMask h.1 h.2 l.val s t a b := by
-  rw [inspect_eq hl hs ht hm,priceMask]
-  split
-  next he =>
-    have H : l = 4 := Fin.ext he
-    subst l
-    exact (price_ok _ hs ht a b).trans (blend4 hs ht a b).symm
-  next => rfl
-abbrev MixedBank := Job → ℕ → ℕ → ℕ → ℕ
-def allMixed : MixedBank := fun h l s t => mixed h.1 h.2 l s t
-def readMasks (C : MixedBank) (h : Job) (l a b d : ℕ) :=
-  Int.toNat (∑ s ∈ encoded h.1, (-1:ℤ)^(depths s).card *
-    ∑ t ∈ encoded h.2, (-1:ℤ)^(depths t).card *
-      ↑(inspectPower (C h l s t) a b * summary l d (depths s) (depths t)))
-theorem read_masks {h : Job} (H : GoodJob h) {l : Fin 8} (hl : l ≠ 0)
-    {a b : ℕ} (hm : a+b ≤ 6) (d : ℕ) :
-    readMasks allMixed h l.val a b d = tallyMasks h l.val a b d := by
-  rw [readMasks,tallyMasks]
-  apply congrArg Int.toNat
-  refine sum_congr rfl fun s hs => ?_
-  apply congrArg (_ * ·)
-  refine sum_congr rfl fun t ht => ?_
-  rw [allMixed,price_from_mixed hl (encoded_ok H.1 hs) (encoded_ok H.2 ht) hm]
+proof_archive 1230 "fVSxbtswEN39FTdSqSM0RlAUBpSiDdCmBVJ06lKkAiXRkWCSUknGsWF4CwJ3TIHuHfIP2fsp+pLekbZlx2m0SOTdvXt89yhXitoIBY2pcpGOTK1SVU1FAXMJQ3hfaXi9AFbSQkL78w+8jGBe4upTnS1gbsEBhwzX7c3vRQ/wYaXF5Vcuq+Kc2zGwQjQO92wEZXwUYdw9GXcUH1BcYZy/yLDdPbyKYOhhK20bkbsv9bUwwAJHxKMakPGES/AQRCYJp/HoeymBbgLZDGHNNXxbAafiB+AxkQjyK1V/A3GBebaRlcO3FlMMCkhOPKeSTwSceWkSOCZUFCwOOT7BXmXWgfTfYspzBywIXY8hXfVCPlHsDNcWWCaFLo63A3am1LpxcgJmJHs8y4yYwDlJ8I7rMfXFaUB7+4um8L93rxAj4FL6OuS8Uz+60lBCEAjbPJKXtn25EdwPDamebkPQ1IIn8Et6iYvgCRxfgvw/ahe7+jNHAdrlHeK1yyUInddF6NMHdng0bG/uo++dX+KcmwIOvHpU5R5VDZ6ocjtVWHd7x3atc7o+aDDLAQ5JKW5muFlsm7VDjKKeW10TEiBVXoHuFjCywIe6LmgKZfTM1fGk5t2F2Tc763TzyZ3im9GVKzMHlRNwGJmFnN3Qtss3OP0unZzNm0bOIK/1pXlrLrs5UZkYVVqQPKmPk/m8USwZFF3yJt0HYCkq+vcheq7ekbvX9URufbT+3l8I1WOrgdOdOSNH0mx29gaIhz8PddH7Bw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Evaluate the joint and first prices once
@@ -5119,54 +2189,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def massAt (g : ℕ → ℕ) (k t x y : ℕ) :=
-  ∑ m ∈ range 7, ∑ n ∈ range 7,
-    (End.field 88 (if n < m then x else y) (m+7*n)) * valueAt g k t m n
-def banked (C : MixedBank) (g : ℕ → ℕ) (k e f t l a b d : ℕ) :=
-  if k = 1 then
-    force (readMasks C (0,e) l a b d) fun x =>
-    force (readMasks C (e,0) l a b d) fun y => massAt g k t x y
-  else force (readMasks C (e,f) l a b d) fun z => massAt g k t z z
-theorem banked_eq (g : ℕ → ℕ) (k e f t : ℕ) {l : Fin 8} (hl : l ≠ 0)
-    {a b d : ℕ} (hm : a+b ≤ 6) (he : e = 8 ∨ e = 9)
-    (hf : k ≠ 1 → f = 8 ∨ f = 9) :
-    banked allMixed g k e f t l.val a b d = subtotalAt g k e f t l.val a b d := by
-  rw [banked]
-  split
-  next hk =>
-    have H : GoodJob (0,e) := by simp [GoodJob,he]
-    have K : GoodJob (e,0) := by simp [GoodJob,he]
-    rw [Radix.force_eq,Radix.force_eq,read_masks H hl hm,read_masks K hl hm]
-    rw [subtotalAt,massAt]
-    refine sum_congr rfl fun m _ => sum_congr rfl fun n _ => ?_
-    by_cases hn : n < m <;> simp only [job,if_pos hk,hn,if_true,if_false]
-  next hk =>
-    have H : GoodJob (e,f) := by simp [GoodJob,he,hf hk]
-    rw [Radix.force_eq,read_masks H hl hm]
-    simp only [subtotalAt,job,if_neg hk,massAt,ite_self]
-def commonAnswer (C : MixedBank) (g : ℕ → ℕ) (k : ℕ) : Matrix := fun e f t a b d =>
-  let v (l) := banked C g k (opposite e) (opposite f) t l a b d
-  2^190 * (v 1 + 2*v 2 + 4*v 4) / fullDen a b d
-theorem certified_common (g : ℕ → ℕ) (k : ℕ) :
-    Certified g k (commonAnswer allMixed g k) := by
-  intro e f ho t ht a b d h hm
-  have he : opposite e = 8 ∨ opposite e = 9 := by
-    rcases ho.1 with h|h <;> rw [h] <;> decide
-  have hf : k ≠ 1 → opposite f = 8 ∨ opposite f = 9 := by
-    intro hk
-    have H := ho.2
-    rw [if_neg hk] at H
-    rcases H with h|h <;> rw [h] <;> decide
-  have E (l : Fin 8) (hl : l ≠ 0) := banked_eq g k _ _ t (d:=d) hl (show a+b ≤ 6 by omega) he hf
-  have D : commonAnswer allMixed g k e f t a b d = answer g k e f t a b d := by
-    let v := fun l => banked allMixed g k (opposite e) (opposite f) t l a b d
-    let w := fun l => subtotalAt g k (opposite e) (opposite f) t l a b d
-    change 2^190 * (v 1 + 2*v 2 + 4*v 4) / fullDen a b d =
-      2^190 * (w 1 + 2*w 2 + 4*w 4) / fullDen a b d
-    rw [show v 1 = w 1 from E 1 (by decide),show v 2 = w 2 from E 2 (by decide),
-      show v 4 = w 4 from E 4 (by decide)]
-  rw [D]
-  exact certified_all g k e f ho t ht a b d h hm
+proof_archive 2466 "lVbJbtxGEL3rK+pISoSiGQxiaWw6cCQngg1dfBXGRM+wepphs1shqVnk5BYE9jEBcs/BB3+XviTVC5dZJEwgQCS7X23vVZWUIoeCVdWbGoI5jOHxj3/g8c+/zTOEIIcaVrB25yGM4yOAx89/QUG/P0PJ1BzhRWSP1MYR4QCCtyo95RnKFM7PIcg4gV6RbS1QkVuUFcKaohQnL45VGMIxLJi8R0plDiZyAeoopfymTOWYQnBJedxkK0x/pINwf74InCwlMJhCupE3hc8hhoENb/PjupwhBCWy9IZVeQWXEJxFGDbmIfB7k2j8+kk4Rmdb8DXBG0ZdGUQg2dtq97vgWy4edlw8wMMRpa1LLDwbCf76HAG+8E+S3n7KFJz/DoEwHxIev/wLZ6Gt6FOPJQMo6JWdTAnyFb4nbwLpAIm0cxL3m327cJaB4HSVW2cDG5+3MG5hMLZArx2T0ipn6/EanZLaXqcYqvtprWsmfcm7kHEMU8NjuYRb53RCX9WdzGp6KlzVIPJGKsEWCNeU4c9ap+/01OtqfUCVFXdw628igZPO5H3fxGr7nIlJ5QNLs9Wp1ZUkibY+jdBJYZW+BuJfFP2j9+6oc9aREDn5/RXyTCFRVCQzreYllFzaRikgMa2ye6HcxQ+J02CdzFiFFQhF9bkZfPXytatKK7mG21+orIwnd5pAeSSU+ajLezRPzqh1J4eQbFt5P2MRNYzIn+RtlygH7aXYI8dnq3BusnVURVmNSYWST+zOmOmi0OqNqpZYHrY5ml0BN6wus5Wpw1DpOtG3qSlcYg0LCKSr1LX3pW3aQN8RgZQHUK91H8RJu5HIfvhxcHFGuy5Y0OScwPB4AUN6jug5CuE7CirlFS1Ih2+mfoZlndEuTRNX2fM1WO4uGxOX3AYj/XkM29nKVF1qW7HQlLNo6hakx5EX3O6ErtB26jeOLlqXpLbvPX06gGVWk6/fhG0/0wZiYl9TnGUptiG2d0tH5W44vhXO1SDyjRaNTfhh23xt70yA1XDdT/P6wBzfUgc0uzXc2q1dY5gtbchP6If+wKbjmFY8YYNK6GW3as3A6ALnLDT0Ct4EuSKnT8q22ZnAHGL7oiPG9a3vamnWw77dfFgPO2/LDW9bG/xQRzNh/2X4X1MBsTXtzdLSWy291XLfLLVr1pBv4sRg7HipC9JzAAHJ4FQOI48ZWsywwQw3MD4JDx1Z6KiBjvrQif/DdWVecMVmdW+gif9Wtj1z9x8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. The last-leaf score only emits five positions.
@@ -5176,44 +2199,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-def tagScore : ℕ → ℕ
-  | 0 => 0
-  | 1 => 22
-  | 2 => 9
-  | 3 => 6
-  | 4 => 4
-  | _ => 3
-def carries (i : ℕ) := i == 3 || i == 4 || i == 6 || i == 9 || i == 22
-theorem paid_score {j : ℕ} (hj : 0 < j) : carries (tagScore j) = true := by
-  match j with
-  | 0 => omega
-  | 1 | 2 | 3 | 4 | _+5 => rfl
-theorem outside_five {t : ℕ} (ht : carries t ≠ true) (k x y : ℕ) :
-    massAt tagScore k t x y = 0 := by
-  have E (m n : ℕ) : valueAt tagScore k t m n = 0 := by
-    rw [valueAt]
-    split
-    next h =>
-      have F := paid_score (show 0 < max m n from lt_of_lt_of_le h.1 (le_max_left _ _))
-      rw [h.2.2] at F
-      exact (ht F).elim
-    next => rfl
-  simp only [massAt,E,mul_zero,sum_const_zero]
-theorem zero_banked {t : ℕ} (ht : carries t ≠ true) (C : MixedBank) (k e f l a b d : ℕ) :
-    banked C tagScore k e f t l a b d = 0 := by
-  simp only [banked,Radix.force_eq,outside_five ht,ite_self]
-def sparse (C : MixedBank) (k : ℕ) : Matrix := fun e f t a b d =>
-  if carries t then commonAnswer C tagScore k e f t a b d else 0
-theorem sparse_eq (C : MixedBank) (k : ℕ) :
-    sparse C k = commonAnswer C tagScore k := by
-  funext e f t a b d
-  rw [sparse]
-  split
-  next => rfl
-  next h => simp only [commonAnswer,zero_banked h,mul_zero,add_zero,Nat.zero_div]
-theorem sparse_cert (k : ℕ) : Certified tagScore k (sparse allMixed k) := by
-  rw [sparse_eq]
-  exact certified_common _ _
+proof_archive 1410 "jVM9b9swEN39K26UUcFwnDRAgqpAasRbOrRjYBCMdIpoU5JL0rHSpltRoGuB7v1t/iW9o2RKDoKgi/RI3cd7704Z5uDk/ee0NgiXsP/xB/Y/f/N7BPAEU0jew9TDE4azmcczxhcenjI89/CM4ZmHguHpKKPqqTRGoYVItfXHcJmAgiSh1KenFp0FdB7QRUDU1BVIBEvYSJUJ68l+W7X1vkNUMJzCO1hR8b5h0EXXCTizRW5990gMS+nSAlawU67ohdYl3stOLItkdSyL9Lx5ywEm14FKvXVWZShy9UBkXE/GDTg42P/661uPIVpDA4/BBOrDPKy9cv0E1pTBQQkROnAtJDW4hqiEKiTDg9RbfJ7JEcNMALOD2y506S/sRivnUYWNg4JU+VPXZsG5A5MjW9Q7b20pG18/N3UJ2ok6F90ToZicQKRRUAwdc0fjF+NxV5cpFJPZZLYE6WDR3WIjU+fNWownqFXZc+p8Jq6q3EBd6Ue4bX2Kr+Nyq8VXNHVst6VI68o6f1yGsfBJ3Mlqjdn/TWVOH25Ug9kHSvJTQshBg4Q7yI6n1ZWdD13nYBfCh+4P6LeJ8SeZqWaS1yZFgV/iow0qXKwcCos6X/r/xm6ksfgSv7AEN9IZ1XDDfFt1TDoePFWVDxSTPxWkdVnW1VVld2hektEmo6a+0+BoS4QIv8alWy5PeU71kld6HQwi0jzvQetRuy5tHV7Yw7oeL0ZY3aHHw37xcAuKfmlklrXgo3QTH5Oph+VzpSkad+TznC5UrqjWQEXUqZVae0tgPQ7KehFkG+to1z091BEtWf5PRv8A"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Apply the same two-column inequality
@@ -5227,35 +2213,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q n d k : ℕ} [NeZero U] {g : Laws}
-def runTable (q k : ℕ) (g : Laws) :=
-  advanceRows q k g (bank (sparse allMixed k))
-theorem final_readout (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (hk : k = 1 ∨ k = 2) (heads : Heads U k) (valid : Rules k g)
-    {X : ℕ} (h : PairedRows.gather q U k (runTable q k g 6) = X) :
-    Replay.column U q k (runTable q k g) = fun j => 64 * get X j.val := by
-  have C := sparse_cert k
-  have W := Replay.completed C (finish_grid hq (bank_good C) valid)
-  have G : GridOk 79 (runTable q k g 6) := by
-    rw [runTable,show 6=4+2 by rfl,advanceRows]
-    exact packed_ok _ _ _ _
-  funext j
-  rw [← h]
-  exact congrArg (fun x => 64*x) (Replay.read_row (fun i => finalRule i tagScore)
-    hu lq hq (finalInvariant q tagScore) hk heads W G j)
-theorem final_slot (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (one : Heads U 1) (two : Heads U 2) (valid : Rules 1 g ∧ Rules 2 g)
-    {t : ℚ} (ht : 0 ≤ t) (hd : 0 < d) (hp : t ≤ (n:ℚ)/d)
-    {X Y z : ℕ} (h : PairedRows.gather q U 1 (runTable q 1 g 6) = X)
-    (h' : PairedRows.gather q U 2 (runTable q 2 g 6) = Y)
-    (ok : z ≤ receipt n d X Y) :
-    (z:ℚ)/2^196 ≤ PathClip.moment (scope U q false) prob (net t) := by
-  refine Replay.final_bound hu lq hq one two (sparse_cert 1) (sparse_cert 2)
-    (finish_grid hq (bank_good (sparse_cert 1)) valid.1)
-    (finish_grid hq (bank_good (sparse_cert 2)) valid.2) ht hd hp ?_
-  change z ≤ Replay.lateUnits U q n d (runTable q 1 g) (runTable q 2 g)
-  rw [Replay.lateUnits,final_readout hu lq hq (.inl rfl) one valid.1 h,
-    final_readout hu lq hq (.inr rfl) two valid.2 h']
-  exact ok
+proof_archive 1611 "nVRNb9NAEL3nV8ytdokMtqpAKwJCPRQkEFWgaisE1sae2I43u856naRF3BAqNy5cOCPB78ovYXZtJ2lKEaAe6tn5fu9NYhyBqsRrNuQIzhRyOIDlx68uOAl9PWfz0oWDfgeAxTMmIhzIeQkmLAFnyEQOTlkwVSIwzl9kC4whd92OTlEqnMAoE4yHClksKw1OWtmaAr0B2Qgn1IZP6S2A5efvMCUzNebUmsEDl/oCvZmhcuiDD8urn/YrMKFUtiTPU/v/hBqDM2M8i+ltUHEszZR1ifdn9VofKIu+jlmmMDareAmjWRV1pHxwVkjUG/ZcanVGANgiAyw4u/AiyauJoPjpzQwTP6oEjKH/CHp7sAsJajiDsUeDEY4wvKBSKZshHBqzxi6MUGnIW8+p8ayaTQqOmmA9BIfQzMo0TBStSDhZ/MNESnK6YDd32xpHtOURxb3M4f7+7/ZqZwFQc3jT+rtlKufQ6+/dCcgNasS7G7y/tfG4YJGGgkU5xqHMIaz/yEeb40LDuFMXXX76AqnJqTMiKRL1RJFuDEKLGqHdBZHW7GpkEirqbwMyE2D1Y7gkU7PkVUSqqhklKZFyDAo25pmYMZUxoWnDVSCQcGqRnBIg421Zllz+vyalwA3p+RSl53LjJbghRp+AX179aKxgJU1tpfnNSNN83rN9tGkbW/MhxMYoyNDW54gDinfvxittn8PlX+jbv6YDf63v5sp2bs0MrmUGbeZ5i4W5z0s7m8IIs0KDgJhkf96ejnNZjxy88/d7NvCYqh/yrPAmcoJEm1NGskB7VSPGSyKvUHJIu9L96LVcFRJ32F5HzeNQViJeC8IwY7hwNo/LELRpB83ot5/UVnpzYJ7/b4nBKpEEQfwSp8TkY3MtUcpEgg1uzUKcaTwRmS4tEAbELcrcbSbc5ti2C3Sv//Suz8XLBDeH7VqgmqUg7dq1/pCk6iSDbLMQpDvr65Z55xc="
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Dispatch all three paired price computations
@@ -5266,26 +2224,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def distant (e f s t : ℕ) :=
-  fastAdd (compactBook e s) fun x =>
-    fastAdd (compactBook f t) fun y =>
-      powers (2^3840) (atFour quick false x y) (atFour quick true x y)
-theorem distant_eq (e f s t : ℕ) :
-    distant e f s t = mixed e f 4 s t := by
-  simp only [distant,mixed,four_ray,beams_eq,rays_eq]
-def atlas : MixedBank := fun h l s t =>
-  if l = 4 then distant h.1 h.2 s t
-  else if l = 1 ∨ l = 2 then burst h.1 h.2 l s t
-  else mixed h.1 h.2 l s t
-theorem atlas_eq : atlas = allMixed := by
-  funext h l s t
-  rw [atlas,allMixed]
-  split
-  next h => subst l; exact distant_eq _ _ _ _
-  next =>
-    split
-    next H => exact burst_eq _ _ _ _ _ H
-    next => rfl
+proof_archive 679 "dZFNbsIwEIX3OcVbJlJUFcqiogpSWVRsegJEkUNsEeH8YDsi2XfRC/QOPRcn6diOgbaqrCi253szb8YFFyhKbVhtEHMIaBjMcX7/TDDPIkAwbZ6LAvGuqVq2M8umOYBDJxBdjR7ZgqB/MAHjsSFgQNucuNKIp28Pj7P7BDEzL02ncOzKHSmY1JyyDr8DRnX+PjJ73iheBddbfvxr3NUKbYVghqrseeHOM49nyAdidVm1aGo5YD2KUoemggxsFRvSnLNKU6mUDva/iQoaHDOSaSr6auElqw82o+13D+lL2q5LQaeMSpLz+uJqfzehb2oxYrhtewQnOH98ud3US/JO6atA3kp8Rz9DYUDOnR3PfDSagUnpvF46J7O8N8EvXagT1o5OA7uxA2plaaMjnC2gu5w8ySfwnl779jG2fgV6fPiQYbxd2Rxe6rq7EdJaXUHClJDRNw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. For the split at leaf four the two owner
@@ -5296,44 +2235,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-theorem sixth_sum {A B : Type} [Fintype A] [Fintype B] (f : A → ℕ) (g : B → ℕ) :
-    (∑ u, ∑ v, (f u + g v)^6) =
-      ∑ i ∈ range 7, Nat.choose 6 i * (∑ u, f u ^ i) * (∑ v, g v ^ (6-i)) := by
-  simp only [add_pow,Nat.cast_id]
-  rw [show (6:ℕ)+1 = 7 by rfl]
-  conv_lhs =>
-    enter [2,u]
-    rw [sum_comm]
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro i _
-  rw [mul_assoc (Nat.choose 6 i), sum_mul, mul_sum]
-  apply sum_congr rfl
-  intro u _
-  rw [← mul_assoc,mul_sum]
-  apply sum_congr rfl
-  intro v _
-  ring
-def armValue (R : ℕ) (d t : ℕ) (x : Cube) :=
-  R^7 * wingAt true x t d + R * wingAt false x t d + (if d = 0 then 1 else 0)
-def armSum (R : ℕ) (e s t d n : ℕ) :=
-  fastAdd (compactBook e s) (fun x => armValue R d t x ^ n)
-def joinedArms (R e f s t : ℕ) :=
-  ∑ i ∈ range 7, Nat.choose 6 i * armSum R e s t 0 i * armSum R f t s 4 (6-i)
-theorem arm_shift (R a b c d : ℕ) :
-    powers R (a+b) (c+d) = ((R^7*c + R*a + 1) + (R^7*d + R*b + 0))^6 := by
-  rw [powers]
-  congr 1
-  ring
-theorem joined_eq (R : ℕ) {h : Job} {s t : ℕ} (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) :
-    joinedArms R h.1 h.2 s t = concentrate R (compressed h.1 h.2 4 s t) := by
-  simp only [joinedArms,armSum,fast_add,compact_eq,concentrate,compressed,compress_ok,
-    combineCosts_ok,combineCubes,direct4 _ hs ht,arm_shift]
-  simp only [armValue,if_true,if_false,show (4:ℕ) ≠ 0 by decide]
-  symm
-  exact sixth_sum (fun u => armValue R 0 t (cube s (targetDigit h.1 u)))
-    (fun v => armValue R 4 s (cube t (targetDigit h.2 v)))
+proof_archive 1578 "jVRNbxoxEL3nV8xxF9wIIpRISESCVD1Uag+06gWRldn1sm7YNbW9fCjKrYrSW1up9/42fkmfvbBLUKSGA2uP570Zv5mxzYTSIicjNzaLTJnT/ZBG1KfP26V4oMk7WVisaDht1qMpBSlchrR7/E27739CCubYj5p9/4zwC3ZPv6hk5D4r5kAltWlOq/D2MqSB9yF/KvH/RJoXc0FXjD5yex5nShlBlzhr1UyO4ZZkeDCBFXQwBZdvZIi4A5ptwWtkviRVLLY04UkSLdWaeU5ubCSTKTz0miYmU2sg+y7ldpcGdAU06XThHGJVrKJFZmhw7RMVhRWaJhesnPq9JyjzKFZ5XhMe7flyifCVpZhrRwsrJNQKV4r2iLxcRNwYFVPw/NIh81icM3JO2PyPtaxZd48/qWZmr4SvKrgs5meJSInr/AtflIKCMWpbVTkhW683WN2UM+FEB258e4WirIEeWrIauA2cE9R73NhTvjDNQSBTfAfUIZuJgrok3GknPIT/hG48Ci7IeGBxsPi4KUo6TBIKoPuSx3ak1B3BFYC0LBBrcN1cZUzuBhv0S1FF+apkIZKhzo2LJNBfprmi539Nd+5zdQQO3nluTGEy1Kta9MzuBw7Hkclkal1gTjOKkVv/eHrQtEIbEAS8PcN14naCoaEggNSt2Anb4vjvhk5KZ/Nit2b474SYsHoYXEdUZPu+RuG7h1If8qmUiMS3I8nvM6zeq9kD3deyPFCAmegTBJXJB27u0BViaWGD5Nl5N6wmP7Mv+ljnc3G44ZH6Y4d1Z17BgcsyxsRpbl3VfHG1MEYktV+PPN0LE9/QsqoIzDVJhIeA7ZsE12RHEVhDXy8jdcd8kjDMwHejjPXGwx6tb1gitYhtjyLC5TLL6qpOTx6hfQcymUZuONzXDwOr3qCef4No9+MvugdvUCJimQhPss1zfMQGaR+90r65y5PmxiBBKiQGaQLL9VzYt3IurdesDMN9bRx0dQJ1alZQewq9wHsN6D8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Dispatch the separated sums through the
@@ -5344,22 +2246,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def armLookup (m : Bool) (x : Cube) (r : Bool) (d : ℕ) :=
-  ∑ p ∈ range 4, pick m x (if r then 0 else 9,0,0) p 4 * limb (d+p) 4
-def armPrice (R e s d n : ℕ) (r : Bool) :=
-  fastAdd (compactBook e s) (fun x =>
-    (R^7*armLookup true x r d + R*armLookup false x r d + (if d = 0 then 1 else 0))^n)
-def pairPrice (R e f s t : ℕ) :=
-  ∑ i ∈ range 7, Nat.choose 6 i * armPrice R e s 0 i (t.testBit 0) *
-    armPrice R f t 4 (6-i) (s.testBit 0)
-theorem kept_root (R e f s t : ℕ) :
-    pairPrice R e f s t = joinedArms R e f s t := by
-  simp only [pairPrice,joinedArms,armSum,armPrice,armLookup,armValue,wingAt,
-    maskLeaf,cut,pick,quick_eq]
-theorem wing_eq {h : Job} {s t : ℕ} (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) :
-    pairPrice (2^3840) h.1 h.2 s t = atlas h 4 s t := by
-  rw [atlas_eq,allMixed,mixed_eq,kept_root,joined_eq _ hs ht]
+proof_archive 880 "bZLBTtwwEIbv+xT/MVncVaARtCul0tJbBVVFpV4Qu/LGDnETx8F2xCLErQeuPfQFeZKOs2wSCS7WaOb3zPePLWQBbvWFMVXXItJY4tyYOka0o/Brt5UU2jErKHz58y/GMpsBL89/0dL5DMubW4mUoVV5BY0dIlXAwpeyQQJZO4nPLGFJTBdSzFErvaV2R22MdCb2FD+syiWiK0g4CDSHWROAfmzBnV8JgSg3uuW5p1IV7pCy6BqanX0hFajT+mw+uvO2k1S01PoIV5NCwQPeoRLABTKi7uGP9/BJHK+buCdtubIT1IJg/Zu1qMlazhi+c7/IS2Oo0ynV5qPdvduEkpFfeOn8ufI0DfPewkRW0JQU0ekHRT7dRDojTmOlRiVbv7HG+PfA+nYj+ijI8NuoRoqV1W6SXmbYPtAlp3QL09QPuB5us/EGI8KfnWYHUDasNUS/eN1Jdq+a25VnPYHmrrqQvGB551n4LOyuo3Mj724GH0FPCTyWRP/NbJ/wODh5QlQ6CqmzEpfUjD4R2aYcPX+5OI73L1/6dzU+aE7ebiM6WX/8lCZ9h6B4XQz3NXcoae3Tjdh7XPcVYmS8ri/VTgqmwxkywyu8bik42YCGl/5m9h8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Substitute the smaller evaluation wherever
@@ -5394,30 +2281,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def readLine (m : Bool) (x y z : ℕ) :=
-  force x fun a => force y fun b => force z fun c => quick m a b c
-theorem readLine_eq : readLine = quick := by
-  funext m x y z
-  simp only [readLine,Radix.force_eq]
-def memo (d : ℕ) := if d = 1 then atOne readLine else atTwo readLine
-def value (d : ℕ) (x y : Cube) :=
-  force (memo d false x y) fun a =>
-  force (memo d true x y) fun b => powers (2^3840) a b
-def stored (e f d s t : ℕ) :=
-  fastAdd (compactBook e s) fun x =>
-    fastAdd (compactBook f t) fun y => value d x y
-theorem stored_eq (e f d s t : ℕ) (h : d = 1 ∨ d = 2) :
-    stored e f d s t = mixed e f d s t := by
-  rw [← burst_eq _ _ _ _ _ h]
-  simp only [stored,value,Radix.force_eq,memo,readLine_eq,burst,sharp]
-def cache : MixedBank := fun h l s t =>
-  if l = 1 ∨ l = 2 then stored h.1 h.2 l s t else wings h l s t
-theorem cache_eq : cache = allMixed := by
-  funext h l s t
-  rw [cache,wings_eq,allMixed]
-  split
-  next H => exact stored_eq _ _ _ _ _ H
-  next => rfl
+proof_archive 992 "dVLBattAEL37K95RBhEaN4diUCHpJYeWQOgtpGGlXVUiK62iXcVSzqX02Ev/od/lL+nsrLS2E4oxrMdv5r15b6Qq0SshP9etQtJgiytj9BrJiAkv9HP/488a22wFlKYvFEaUQwuB7ONcmLiQHwovXCh84Wmoi0c0BM9RrFylTK+ayPegnoggsmczfJshnzzf0KrRUTdLoYKtmw6m1RPulqb0Vsh6PGNiGne/krRPoxqDRB7Eoy4haf45SAKJdzdEF3mVtopqX3cm1njMs9CDOprDlmzxacjViSMJ80mUwg8i0Dpa9Abj+uEIwqZ1Zqd6i2Tz7f2Hi3dr7xXTW0dmSSQKXryFOw1DWHcp6e/CNJ0oHKX2CAUbBo+B+z+wEi7AJs8f1pReVUwocPt83tInFb2Cm/tff/m1IVFMN2s+9GRo6vGksqTb73C3//kb+dBb55ke4qe6Pw07TE1Z6KvAU+9renRQKc9LbSX6LlxDIYpKkeQvXsiVaPnA/PYVdNDoraIL0XEn/9qEW5k3qs7O6buZO/hidnX73S5DonPMFg47EGcQWjP368NeWoMXjE55qF9jaWIrOl17GHdd+8zUSFkepXTw7nrBEaov9eof"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. An owner cannot be below all three
@@ -5429,51 +2293,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-theorem triple_sum {e : ℕ} (he : e = 8 ∨ e = 9) (u : Fin 256) :
-    digitAt e u 0 + digitAt e u 1 + digitAt e u 2 = e := by
-  revert u
-  rcases he with rfl|rfl <;> decide +kernel
-theorem first_gap (p : Fin 8) (hp : p ≠ 0) :
-    ∃ j : Fin 3, agr 3 j.val 0 p.val ∧ ¬agr 3 (j.val+1) 0 p.val := by
-  revert p
-  decide +kernel
-theorem not_under {e f : ℕ} (he : e = 8 ∨ e = 9) (hf : f = 8 ∨ f = 9)
-    (u v : Fin 256) (p : Fin 8) :
-    ¬∀ j ∈ depths 7, offered3 e u p.val j ≤ digitAt f v j := by
-  intro H
-  have I : ∀ j : Fin 3, j.val ∈ depths 7 := by decide
-  by_cases hp : p = 0
-  · subst p
-    have T (j : Fin 3) : digitAt e u j.val + 1 ≤ digitAt f v j.val := by
-      have Hj := H _ (I j)
-      simpa only [offered3,Fin.val_zero,agr,if_true] using Hj
-    have h₀ : digitAt e u 0 + 1 ≤ digitAt f v 0 := T 0
-    have h₁ : digitAt e u 1 + 1 ≤ digitAt f v 1 := T 1
-    have h₂ : digitAt e u 2 + 1 ≤ digitAt f v 2 := T 2
-    have hu := triple_sum he u
-    have := triple_sum hf v
-    omega
-  · obtain ⟨j,h₁,h₂⟩ := first_gap p hp
-    have H' := H _ (I j)
-    rw [offered3,if_pos h₁,if_neg h₂] at H'
-    exact (digit_bound hf v j j.isLt).not_ge H'
-theorem mask_impossible {e : ℕ} (hs : ValidMask (depths 7) e)
-    (m : Bool) (u : Fin 256) (r : Fin 8) (w : Owner true) :
-    ¬low m e u r (depths 7) w := by
-  have T : energyAt true m (shiftOne r w).1.2.val = 8 ∨
-      energyAt true m (shiftOne r w).1.2.val = 9 := by cases m <;> simp [energyAt]
-  intro H
-  by_cases he : e = 0
-  · apply not_under T (show 8 = 8 ∨ 8 = 9 from .inl rfl) (shiftOne r w).2 u (shiftOne r w).1.1
-    intro j hj
-    have Q := H j hj
-    simp only [targetDigit,he,if_true] at Q
-    exact Q.trans (Nat.zero_le _)
-  · apply not_under T (hs.2.resolve_left he) (shiftOne r w).2 u (shiftOne r w).1.1
-    intro j hj
-    have Tj := H j hj
-    simp only [targetDigit,if_neg he] at Tj
-    exact Tj
+proof_archive 1920 "pVTLattAFN3nK+6uEjbCdmjrpE2hpRQH2oaA6SYEMY5H0iiSRsyM7KYPSNMunA/oOl0UmkL23edT9CW9MyNLspPQQA2253XvnHvuOaMiygVNQQmWJ9SXRQofKWxD+e37Z3AiPaSwA0MoF5dmtOWCU+DqK5bB4OEjF7Y3AD9TFjL1XOGRAnrQWZn31+YDTIOJd2BygrGCzqhQUOjhEZFUAt46ZyoCESSf8AtPnzyDKT1iUwqdYyoymmyoCnbAhFR+SHJw8grUEAFGepJDef4DekuE5eIrxNWZzS6QUMAmxN6MJAg4N//l4hdcX9kdx2x1+m69uwY4x+EdqDKu/CKbUqG5DP7FZqRPBPVyYJYNZCR61qa6XaMt6vqqXJxiWeVigWByFUl43AUeBFTQ6aZh24LHI+c/6y4EmDeuC2KZEhxGOIrIjMKuBmyy1mTFFT3NJTa4IgAjJyd+1TxL/Q70cPX6D8hiIi1ZVfoxUrvMjGWsKMPe00HF3EC70oI62chUMQIfnF2I3WpLsjQnwLPkBA6WXHTxQp3D/0AF72KPuyzwlSjoIRSSZSGmajBG5dnpGrTerbB6+vqxqbUJ/bIW2r81tG9D+yuhZ2uhg1tDBzZ00Aot9FLLxKi1otle28McZo+nNCS2TXyiCHakvLiMu7oE/XNWXvzWoY3Jcmxvk3X04Cb5Yt6iHBnOuTSU6HFGQ1PjIRCFweY8fU+OFDimOn/C0TUGHoov9ph8rVxPmynUl9X2Sok89rHFXEo2SejKgyVx+I4kbPoGD2HeSq4u0MpSKR54wXmy/ow5ovV+zHG8N8/QwFohjdkSPofUNEa0c89rYVYKR5tjcHiC/dIJMMaREQvUXkYxcu56fW9gBF2ZvtLtvYO2KvtZy6XmhdSih4NlisMVXzfuXD5BlTtJnqNJmvdqrO/EIof1czQ01wWCp+CxLNGPsrsObICE3MBqhW0xxBC13LVvZVMvGuTWrYqIkKqXWg3diDYWRcHst/Sy7ylBMgnOW6I8bWgfZeC7d9YUSaROUMmTGcWjgUIi/reKcXy/MpbCt1WM41YZOPkL"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. For excluded_owner cells only the packed degree
@@ -5484,22 +2304,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-theorem excluded_owner {h : Job} {s t : ℕ} (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (H : s = 7 ∨ t = 7) (m : Bool)
-    (l : Fin 8) (u v : Fin 256) :
-    ownerPrice m h 0 l (depths s) (depths t) u v = 0 := by
-  apply sum_eq_zero
-  intro w _
-  refine if_neg fun hw => ?_
-  rcases H with rfl|rfl
-  · exact mask_impossible hs m u 0 w hw.1
-  · exact mask_impossible ht m v l w hw.2
-theorem constant_mask {h : Job} {s t : ℕ} (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (H : s = 7 ∨ t = 7) (l : Fin 8) :
-    mixed h.1 h.2 l.val s t = 65536 := by
-  simp only [mixed_eq,concentrate,compressed,compress_ok,combineCosts_ok,
-    combineCubes,compact_eq,direct_eq _ l hs ht,excluded_owner hs ht H]
-  simp [powers]
+proof_archive 762 "vVJLahtBEN3rFG8pgRG2gpQgkA0JBGEweJWNMM18Su7G/Rl39XikKN5lkQvkDrlB9jmKT+KatmxEMF56oOH1q1fVVa8maQqRHGhT2bamWoXOU8ROY47zUN5jx0iCH37+vsdQs8BvhTX1RcE3GNbUJOF4BD0+GQ0g31CnVzWp10xGGC4lzFjgIx5+/ZHagoR1wn4Owe6LWLl+NR6fJNTibn+bTGcjzLMit3kZTUVw0DiGPezm4NE+eyHx+QLlVlKLprFbcOsU3arvFINwxqcY0EEJjrQ2nmDWytM11q2H7rA4xVkOVgUTY4nOJI24tj/kCP/vrxhYVAlORlbGNYHZlJYgPThp4ViK62588qZUKOnVPkkng7TfTBU8p8In1Se8/2IONvHkvDMbqvuyfRrs+K6w4CyfTacfZi9Gs8yG4MXsVU4Rv49klorE7CKRYNdEYqb6Bapw0+NSFvAlcMr3/OYz2ZbEWS0G9vVqEykjKDFOhtHp6L8/OZNYXj13tGpCR5GvBo8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Skip any two masks whose sibling
@@ -5511,38 +2316,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def hides (s p : ℕ) :=
-  ∃ j : Fin 3, j.val ∈ depths s ∧ agr 3 j.val 0 p ∧ ¬agr 3 (j.val+1) 0 p
-instance (s p : ℕ) : Decidable (hides s p) := by
-  unfold hides
-  infer_instance
-def covered (s t d : ℕ) :=
-  ∀ p : Fin 8, hides s (p.val ^^^ 0) ∨ hides t (p.val ^^^ d)
-instance (s t d : ℕ) : Decidable (covered s t d) := by
-  unfold covered
-  infer_instance
-theorem show_low {s e : ℕ} (hs : ValidMask (depths s) e)
-    (m : Bool) (u : Fin 256) (r : Fin 8) (w : Owner true)
-    (H : hides s (w.1.1.val ^^^ r.val)) : ¬low m e u r (depths s) w := by
-  intro h
-  obtain ⟨j,hj,h₁,h₂⟩ := H
-  have B := (low_iff hs u r m w).mp h _ j.isLt
-  rw [pole,capAt,if_pos hj,if_pos h₁,if_neg h₂] at B
-  exact Nat.not_lt_zero _ B
-theorem covered_mask {h : Job} {s t : ℕ} (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) (l : Fin 8) (H : covered s t l.val) :
-    mixed h.1 h.2 l.val s t = 65536 := by
-  have E (m : Bool) (u v : Fin 256) :
-      ownerPrice m h 0 l (depths s) (depths t) u v = 0 := by
-    apply sum_eq_zero
-    intro w _
-    refine if_neg fun hw => ?_
-    rcases H w.1.1 with h|h
-    · exact show_low hs m u 0 w h hw.1
-    · exact show_low ht m v l w h hw.2
-  simp only [mixed_eq,concentrate,compressed,compress_ok,combineCosts_ok,
-    combineCubes,compact_eq,direct_eq _ l hs ht,E]
-  simp [powers]
+proof_archive 1350 "jVNNT9tAEL3nV8zRVq0ogEAVUlqVlgpV/Tr1gsDa2Gt2wfa6u+sYSpHatAf+QM8cSyXuvfNT8kv6dm1HBlqpShTNx9uZN28mKc9IyJQbCgxVtE3L7z9C2p6OiJaX3+gYkZeypI2IjsdzliN4SSmvrDBk4PwkdqRpo0tOUMHFbm/aaODDj9ZClxnJ0lhWJvxuJ3rBE5myWY54SwRZx4BmZyBRl5nK05YiXFlmXMd9pVEK9omac81TV9VSem+CL76Tm+BxRH35oPJsDw8PaRICdN1l7DCThncID0sPKffdPeIB7S77kLgVXGlekBGqiXPV0Lkh3ja4gA4G5geWy/QNMycU9IKHxEPUIgoKAHaUykMK6m7A9c0teLofF3YD+11Tck1W1/3LPQRXQjTjNXz6kbWzQjfg7Y3jVIBSTXrYv1lNKEurFQlYamYZOi6vro8jge9y8dX9LJZXvxx6DxDB5px2nBegcCwzHJ3xtQtqwnFRkaAYRyTNawu4bmi/UjmPElY9s5HM4koZQu3eci1gl/zI2YsDYpZ28JCfssTSW2bHpbJxbuNPHCRj5HrBu43EhRP2XGDWV2p24eS3/yG/GK91Mgr7V4x1mHVonw/24CQf3knudaZtX6mQpwijsHvYpjxoSlubmxtbK729hLv3Nj8f7r6th324lb/XEodbQNcJ5cMRBkzd+ynyfQsiVlX5GZm6iPlHr52PtqtuKPae5pksOXXyZ3VJoqHpE3rapRNmcFx75G+LGmkFic/C525/dxtanT2IFOAxQXXA8ORfOAvcHJN0uHXgjMTdqBKE972I4BwlCv8u0GUWx6OKSnNjeLoyY3Xi7BkGeK6M9b7v2AfrGTceje6uXio19xaOKHdshY12D/rmONKGa3Mw+gM="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Replace masked-out entries by their
@@ -5553,25 +2327,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def trimmed : MixedBank := fun h d s t =>
-  if (s = 7 ∨ t = 7 ∨ covered s t d) ∧ d < 8 ∧
-      (h.1 = 0 ∨ h.1 = 8 ∨ h.1 = 9) ∧ (h.2 = 0 ∨ h.2 = 8 ∨ h.2 = 9) ∧
-      s ∈ encoded h.1 ∧ t ∈ encoded h.2 then 65536
-  else cache h d s t
-theorem trimmed_eq : trimmed = allMixed := by
-  funext h d s t
-  rw [trimmed,cache_eq,allMixed]
-  split
-  next H =>
-    obtain ⟨H,hd,a,b,c,e⟩ := H
-    have X := encoded_ok a c
-    have Y := encoded_ok b e
-    symm
-    rcases H with H|H|H
-    · exact constant_mask (h:=h) X Y (.inl H) ⟨d,hd⟩
-    · exact constant_mask (h:=h) X Y (.inr H) ⟨d,hd⟩
-    · exact covered_mask (h:=h) X Y ⟨d,hd⟩ H
-  next => rfl
+proof_archive 679 "lVJLTsMwFNz3FLNspaiCoBaoSBessmFPhVDlxi9y1MSB2PQjcYDeokvKCdhzlJ6EZydpqyIhkWwm783Mex5HUgpbZUVBEiM8ZCuS90LPMYqQvmkoSBhYROMOkKXoGkS4xn6zc8UGJeWCKqqJsselD1bd4cYhlrmnq/qXzL/w/BrfnODbWsWs8IQVnrDCA6txNIw3IJ2Ukkc7G+dgz6ohrCKN4WBwNWQh5YaQiERRe7IO98uKijaEKb1yDm0iEUSe+1BcILM1W3AqtLIHOVAt8dTwA2/NFkEre2aCeckzR/S6uI4SKGdWZBr77S4OlAxEMAuSgPbbTzcp9hQlFoRH990caFrOIZAcm5Oz5gzkm2ZdFB5UiTBkeOoyswrxO7++/v0FWonE8t1pY4W200KYOV/AKFI9njlBt5/pHHHPbSh5Q97sH8rqb6X/X34Jj3wfgM8rGqNK884P"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. For the other split in the last pair,
@@ -5583,51 +2339,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def total (r : EndRule q true) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (p : Phase q) :=
-  let v := (expose₂ (Fin q)).symm p
-  ∑ l : Leaves, earned r k j i x v.1 l v.2
-theorem total_eq (r : EndRule q true) (U k : ℕ) (s : Bool)
-    (j : Fin 79) (i : ℕ) (x : State (Fin q)) :
-    r.average U k s j i x = umean (Phase q) (total r k j i x) := by
-  rw [EndRule.average]
-  conv_rhs => rw [← umean_equiv (expose₂ (Fin q)),umean_prod]
-  apply umean_congr
-  intro z
-  rw [draw_mean]
-  refine umean_congr fun t => ?_
-  simp only [total,Equiv.symm_apply_apply]
-def nextX (x : State (Fin q)) (v : Roll q) (l : Fin 8) :=
-  advance 12 x ((l,v.2),v.1.2)
-def counts (x : State (Fin q)) (u v : Roll q) (l : Leaves) : Numbers :=
-  let a := advance₂ 12 x u
-  let b := nextX x u l.1
-  ⟨Live.population x 0,Live.population x 1,
-    Live.population a 1,Live.population b 1,Live.population a 0,
-    Live.population (advance₂ 13 a v) 0,Live.population b 0,finalHit b v l.2⟩
-theorem counts_eq (x : State (Fin q)) (o : Group q) (u v : Roll q) (l : Leaves) :
-    amounts x ((expose₂ (Fin q)).symm (o,u,v)).1 l = counts x u v l := rfl
-def gate (k : ℕ) (o : Group q) (u : Roll q) (x : State (Fin q)) (l : Fin 8) :=
-  if k = 1 then middle false o.1 x ((l,u.1.1.2),u.1.2)
-  else middle false (o.2,o.1.2) x ((l,u.2),u.1.2)
-def sides (k : ℕ) (s : Bool) (x : State (Fin q)) (o : Group q) (u v : Roll q) (l : Leaves) :=
-  let a := advance₂ 12 x u
-  let b := nextX x u l.1
-  combine k s
-    (if middle false o.1 x u.1 ∧ middle true o.1 a v.1
-      then Live.High.Cache.Paired.terminal 1 (advance₂ 13 a v) else 0)
-    (if gate k o u x l.1 ∧ rearGate b o v l.2 k
-      then Live.High.Cache.Paired.terminal 1 (rearState b v l.2) else 0)
-theorem sides_eq (k : ℕ) (s : Bool) (x : State (Fin q)) (o : Group q)
-    (u v : Roll q) (l : Leaves) :
-    let p := (expose₂ (Fin q)).symm (o,u,v)
-    act k s x p.1 l p.2 = sides k s x o u v l := by
-  by_cases hk : k = 1
-  · subst k
-    simp only [act,drawPrice,sides,gate,rearGate,if_true]
-    apply congrArg₂ (combine 1 s) <;> apply if_congr <;> rfl
-  · simp only [act,drawPrice,sides,gate,rearGate,if_neg hk]
-    apply congrArg₂ (combine k s) <;> apply if_congr <;> rfl
+proof_archive 2232 "pVXNbhNBDL73KXzcSKtVEw5AIUWASnuoUFWEhFRV0ezuJJlmdmc7+9OEY4UQRzhw7hF4Au48Sp4E2zP5Id22aukhnbU99mf7syeVQ6hMJTQEFnZgL0+Pay3hHCpbyw4EExTOP33H0xme3qgcHj/FD+XFW4B/wRS/3lWikhCQxXkHLQqUHY1Fib46sNNHQy0raPAIgZwWppTzy8ulfVTOsgwKtJp/+QYa7x5K0cgyBClsLlOwMIEzUDCFJuqiQRP1tqqxNFZmDv9Ant+QwntYJVHi6ZUx2gNvzak1nx2+YCMEZcVIAjktPaI+1JkUOQTLfANX0iVoqgDEM/RhL+DEI1z4OkVxYvJmYMcl9HfZZP75q3OKadWqaStZ6PSFNSl5EEWhZ/4OehtZlKm8sgY++rCpFRcD0pO5lUOVy3V7GNY5VATgxQANSpUVYHL0ecLJhHsEhPs04Fju93QrRQblclp9aOcBdhyOjdZcFu3r/cRTQqSNyBMJ3R6WMQh0iG3t4E8X/7HjxNR5VbZ7ruGab0cadA5v6yyWtlwxT1ALfDwqI4esvTImpUsChaCjLjHx6uehamRUmKLWolImR+V2eF3WDZkcmwqBik1Z3CIT6LTVQbAO9xHaNZ2W+DHKsJdCHyhKpEH0vfnVr+V0uBLyeLRV0aBs35q64CLeVlPGKDLXEWrXTWMcmLAOG/yiQe0vekiFbWi0+2CHmrs7Yiir6dzEsoakDfomm9QQ560PXcDUc8hUmuIaGAqNM2kQi2NYjeQievGhR3tAksE/1oGJeqFh/fLW6gYhL1Uqy3Xoy8Xyv1V+OF8Tk8U007iY3HbDerQUAbPAJftjoaIlyRpBm5UvgisgE+1AjcbRa5GMZXQklJVpVEmbEd2wzm0E5Wpud5YIuMcTMAhzSkA5tsWtvk+KGBXMWJjcMzS5cFX2nF+FXjCfm8TEf1CfXAp3TgT1o7j1WfPz4OYnqfjlmELB41Fg6n1PJyc3qznhFyOeDRJ8VkoYUxZMcJT++Q1lHZeVr9vatsYIIa36I6sSGbLnkJoQLooequGAun7qAPG7wS/ASzti8AsidQGTfP5s19vgNfdQkIhG2KG4Z+RcjjCTO2NP7oj9Fw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. The two rear labels draw on disjoint
@@ -5639,43 +2351,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-theorem early_at {n x y : ℕ} {a : Fin 4} (h : nt n a x y ≤ 1) : y = x := by
-  by_contra e
-  rw [nt,if_neg e] at h
-  split at h <;> omega
-theorem separate_at (x : State (Fin q)) (u : Roll q) (l : Fin 8) (hl : l ≠ u.1.1.1)
-    (i : Fin q) (h : nextX x u l i ≤ 1) : ¬advance₂ 12 x u i ≤ 1 := by
-  intro hi
-  have E : (u.1.2 i).1.val = l.val :=
-    early_at (n:=12) (a:=x i) h
-  have F : (u.1.2 i).1.val = u.1.1.1.val :=
-    early_at (n:=12) (a:=x i) hi
-  exact hl (Fin.ext (E.symm.trans F))
-def exchange (x : State (Fin q)) (p : (Fin q → Atom) × (Fin q → Atom)) :=
-  ((fun i => if x i ≤ 1 then p.1 i else p.2 i),
-    (fun i => if x i ≤ 1 then p.2 i else p.1 i))
-theorem exchange_twice (x : State (Fin q)) (p : (Fin q → Atom) × (Fin q → Atom)) :
-    exchange x (exchange x p) = p := by
-  apply Prod.ext <;> funext i <;> by_cases e : x i ≤ 1 <;> simp [exchange,e]
-def switch (x : State (Fin q)) : Equiv.Perm ((Fin q → Atom) × (Fin q → Atom)) :=
-  ⟨exchange x,exchange x,exchange_twice x,exchange_twice x⟩
-theorem separate_draw (x y : State (Fin q))
-    (h : ∀ i, y i ≤ 1 → ¬x i ≤ 1) (f g : (Fin q → Atom) → ℚ)
-    (hf : ∀ a b, (∀ i, x i ≤ 1 → a i = b i) → f a = f b)
-    (hg : ∀ a b, (∀ i, y i ≤ 1 → a i = b i) → g a = g b) :
-    umean (Fin q → Atom) (fun v => f v * g v) =
-      umean (Fin q → Atom) f * umean (Fin q → Atom) g := by
-  let F (z : (Fin q → Atom) × (Fin q → Atom)) := f z.1 * g z.1
-  have E := umean_equiv (switch x) F
-  refine Eq.trans ?_ (E.symm.trans ?_)
-  · unfold F
-    rw [umean_prod]
-    simp only [umean_const]
-  · refine Eq.trans ?_ (umean_prod_mul f g)
-    refine umean_congr fun p => ?_
-    change f (exchange x p).1 * g (exchange x p).1 = f p.1 * g p.2
-    exact congrArg₂ (· * ·) (hf _ _ fun i e => by simp [exchange,e])
-      (hg _ _ fun i e => by simp [exchange,h i e])
+proof_archive 1885 "pVRLa9tAEL7nV8xxFYzBpofiVgk5xOfQXgohiLW9eoC0UvSwpYRACaG010Ip9JIeemgh997Tf6Jf0m9WazuNnTSlGKzZ2Zlvv3mWoUpzlZCSedx4sqRzTTU1NKL26tMFnUtI40jTswsSIWRdkiZpTNoP32jgQNeQC8XIpUmzQ/jzpqkuc0kKp3xBx7rsRb6nVUDqhPBECH2RxVFpDvTyxR6liQrkTmnJFCqTuSwV8xFAptclTiSYyKnjkKige5XGMU4kYkvxOeSQDzGofaWqP+Cfg8eIRGSN2MHEoeryDVhXsI7WodzeyNlc6qlqLy9pMDQG9noVYITgUgojiKGcKzqEn+DXhhQ5+MxljITE5jtyzfOr7Ao9cgdDcJAjt4a5yYVBGW9FsUE8EYspqVpOkdXYZKuPKEkc9osmSfooiS5o7Dg7M+XDbhpKHajtCc6YjTlR++4jHZRp4tCvzxs6p2MlhF9pJMrdo8hH0pYpQ0E1Zf0BFCouFESOrteV5FGX4doF3uC87I0lb69cRNP/Z9+ldJmLmsQdOXNQgWxVd5llcUNHeTozaeW2RQgsRubAjS8LVZDC8+uA+KqIkoyOl9A9dWJKUCyichpuDWFEh6dVNO8fqTxBdp9eifb6+zqC3hbR5m1T0V7/2BzAWS4XTLDZoNjVkEepff+Woh5MlhEzp9ubej1XwqdgW0lYaq++LLF8CyZp0iNhYes/YCV3DE242/noQ+Hif7KECLZBNI9BBAYiAIRthipRUm9yNe0653b18dmFxxztYTwe9PFh98BVsGqrWJUYfnH2DxMH4DOMBZPA984ecrvnPMXNQ8I2WO3QmFex8iMNs1O7Cfa9e6th3+M03v6kSvtpPDNO3QbvUDO0/onRmX5ONcbBXmHjF+VJ573tnTWAl1Qx+AddxaztCiTIeaYwdMjzvmdMbAf790bTxr+h5ORk9hJrxM4370QDf5AHvNoFeO6CrGPazsOv20aKH540mwPr2Epzi/3VPOQruPwG"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Only owners and their joined visitors affect
@@ -5687,37 +2363,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-def Agrees (x : State (Fin q)) (v w : Fin q → Atom) :=
-  ∀ i, x i ≤ 1 → v i = w i
-theorem helped {x : State (Fin q)} {v w : Fin q → Atom} (eq : Agrees x v w)
-    (o : Fin q → Fin 2) (l : Fin 8) (j r : ℕ) :
-    shownAt o true x v l j r → shownAt o true x w l j r := by
-  rintro (⟨i,hx,h⟩|full)
-  · exact .inl ⟨i,hx,by rw [← eq i (by rw [hx]; decide)]; exact h⟩
-  · right
-    intro p hp a b
-    obtain ⟨i,hx,h⟩ := full p hp a b
-    exact ⟨i,hx,by rw [← eq i hx]; exact h⟩
-theorem seen_gate {x : State (Fin q)} {v w : Fin q → Atom} (eq : Agrees x v w)
-    (o : Orders (Fin q)) (u : Atom) :
-    middle true o x (u,v) → middle true o x (u,w) := by
-  rintro ⟨h,cov⟩
-  refine ⟨?_,fun j hj => helped eq o.2 u.1 j _ (cov j hj)⟩
-  rcases h with h | ⟨i,hx,h⟩
-  · exact .inl h
-  · right
-    exact ⟨i,hx,by change (w i).1.val = _; rw [← eq i hx]; exact h⟩
-theorem gate_iff {x : State (Fin q)} {v w : Fin q → Atom} (eq : Agrees x v w)
-    (o : Orders (Fin q)) (u : Atom) :
-    middle true o x (u,v) ↔ middle true o x (u,w) :=
-  ⟨seen_gate eq o u,seen_gate (fun i h => (eq i h).symm) o u⟩
-theorem hit_eq {x : State (Fin q)} {v w : Fin q → Atom} (eq : Agrees x v w)
-    (u : Atom) :
-    Live.population (advance 13 x (u,v)) 0 = Live.population (advance 13 x (u,w)) 0 := by
-  apply congrArg Finset.card
-  ext i
-  simp only [mem_filter,mem_univ,true_and,advance_owner 13 (by decide)]
-  exact and_congr_right fun hi => by change ((v i).1.val = u.1.val) ↔ ((w i).1.val = u.1.val); rw [eq i hi]
+proof_archive 1548 "xVS7btswFN39FWekAEGo06Vw4BZeOhXo0DEIBFqiTAYSqVCU5CAJ0KEI2q0o2tlLh+QLuvdT9CW9lCzEjhO0Q4BOoi7PfZ7Dm4oMi5UVogJbY4YPjjsB9lZpnAcBWIOWrP0vuptvWDhTBJjNJ0D3+SNUiDUUui8/Me3vG/qbk4+aOCmMFQWkyEuR4vIg+jUuH4t+DSbOybqtak0h24DSAczsgf3piErMt9ZXdD6Dpb/u0w+qsfeppGn1wsHA2Vr00XJ4lI9wcNluL2dzLC/I3yrtrAHrNrcqlOtQdpu7q6zOc1/Q718Qa544RErnGCHLC9gWJ93NV1AbCmxrkOvTY6QiUakI6DR4+nhDJKtW0vUVDylLyBIcy95klo5Tg7tV+BJ9IfvAIepTpfQl7CQeGaqE0PHKM/NcJL23qbDVjoxqjx2k06MKlaa5GMZuyJ3VYRP00R+5aYOHhFCHMkxMM4zPikxp4Y1v4jCrNVEozzB/PUqPKjXREepoSjcxGDn2kGDrnvCKepBolZP0udob9AHR8iFhB0NPJNcrmiC9giCaRg3P6UnEx/9GhuchVln2/7n4/iQX/vFvbu9l4weMOrw3MM8C9ehJYEO7QVRdFJSTgLvtSuViAjxHsw/7eqcaEZWmrHPulNFgPG24TgSmL8cuA7wgav4KbHvgqEFeljmRbPTKLuzK11cJFyXcphMvBke7j/aOKkoYTcCTQhRxpnInbOiPtVZN6Ecac52G21QxLSJhfUK/L8Y1MRnFRci4Txj3soMfr1R+ujtyo129o7d6OA1Esn0tjneDJAd+1OnkDw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Condition on the two rear hit counts to
@@ -5729,37 +2375,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def hits (x : State (Fin q)) (u : Atom) (v : Fin q → Atom) :=
-  Live.population (advance 13 x (u,v)) 0
-def due (P : Prop) (u : ℕ) := if P then Rear.cost u else 0
-def side (active : Bool) (x : State (Fin q)) (P : Prop)
-    (o : Orders (Fin q)) (u : Atom) (n : ℕ) (v : Fin q → Atom) : ℚ :=
-  if hits x u v = n then
-    if active then due (P ∧ middle true o x (u,v)) n else 1
-  else 0
-theorem side_local (active : Bool) (x : State (Fin q)) (P : Prop)
-    (o : Orders (Fin q)) (u : Atom) (n : ℕ)
-    (a b : Fin q → Atom) (h : Agrees x a b) :
-    side active x P o u n a = side active x P o u n b := by
-  unfold side
-  apply if_congr
-  · rw [hits,hits,hit_eq h]
-  · rw [gate_iff h]
-  · rfl
-theorem multiply (k : ℕ) (s : Bool) (p q : Prop) (i j : ℕ) :
-    combine k s (due p i) (due q j) =
-      (if decide (k = 1) && s then 1 else due p i) *
-      (if decide (k = 1) && !s then 1 else due q j) := by
-  by_cases hk : k = 1 <;> cases s <;> simp [combine,orient,hk]
-def portion (active : Bool) (x : State (Fin q)) (P : Prop)
-    (o : Orders (Fin q)) (u : Atom) (n : ℕ) :=
-  umean (Fin q → Atom) (side active x P o u n)
-theorem side_average (A B : Bool) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) (i j : ℕ)
-    (h : ∀ l, y l ≤ 1 → ¬x l ≤ 1) :
-    umean (Fin q → Atom) (fun w => side A x P o u i w * side B y Q p v j w) =
-    portion A x P o u i * portion B y Q p v j :=
-  separate_draw x y h _ _ (side_local _ _ _ _ _ _) (side_local _ _ _ _ _ _)
+proof_archive 1509 "tVQ9jxMxEO3zKx7NaTeKTkR0BzkpKaiQyEF5Oq2cXW/WF6+98X4k6SgQOlokGmokGnr6+yn5JYy9XwE2dKeVIns8b/zem3EiHiMRRQ5vjyu8L1jB4b0WClvfh1dSbF7olJYVLV0cx09fmuDVbAS8ERW/zHRWSlYIreCxqGIq5Ji+wJ5KTCqq9HwU0UVRScWXVGhpdNaUP378agtBxFiiSLjCO87MZajzAiW4zHkDzkVEaBYWdB/hFlpLf5h1dwOxAzxN27cm4iYfVqZaFsMa6exbrVQ0Vu2JWIUZlOPrLqGjhpmT0Ag9PvxAKqJIUthQSPeGqFralNCNRgJqw1OnM5A6ZPJJ1dbZDKsBzV5i89eGcyuWcsgGl+960JDaU780OaEoYXbmZGU7uzoQtlSxlpFLox3LMnkg04JQq7WhwOMvmB1urb2T9ifgWyR3/eGadAcijvtgLDvX0lIWwhb1Nl078964jPR1Yydw3w2ekxXqdCUUxwZkmu1dBuHXqy3ufcxcFtlFbY546AZxQ6KnPi4uCON6Pq0b2cHH/wU9+xflrmr9Wh2CkOXkf2L1OBxevbxGHczdOhdphtuG/EQbwVUxSTZ37rlk2jTP8QlfjHsWZcqZahJPh2hwJPw/55xV3LA1UZljcUrxMEjy5m+a2TDRqqfa97rG2Mk+PnyAnNAdEsfP38lYS/rx577dt2NxTlhcKuwwu66Hft6JExQd18EFVb8hehVdv2sHqG3JKWLcRU8hztecZ8zYmY8M28F6kiCgzzv5hwj6zz97MPoN"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Only the two actual hit counts survive
@@ -5771,50 +2387,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-abbrev Policy := ℕ → ℕ → Option Bool
-def selectL (k : ℕ) (b : Bool) := !(decide (k = 1) && b)
-def selectR (k : ℕ) (b : Bool) := !(decide (k = 1) && !b)
-def productAt (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) (i j : ℕ) (w : Fin q → Atom) :=
-  match r i j with
-  | none => 0
-  | some b => side (selectL k b) x P o u i w * side (selectR k b) y Q p v j w
-def joint (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) (w : Fin q → Atom) :=
-  let i := hits x u w
-  let j := hits y v w
-  match r i j with
-  | none => 0
-  | some b => combine k b (due (P ∧ middle true o x (u,w)) i)
-      (due (Q ∧ middle true p y (v,w)) j)
-theorem bounded_hit (x : State (Fin q)) (u : Atom) (w : Fin q → Atom) :
-    hits x u w ∈ range (q+1) := by
-  rw [mem_range,hits,Live.population]
-  exact Nat.lt_succ_of_le ((card_le_univ _).trans (Fintype.card_fin _).le)
-theorem retained (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) (w : Fin q → Atom) :
-    productAt k r x y P Q o p u v (hits x u w) (hits y v w) w =
-      joint k r x y P Q o p u v w := by
-  simp only [productAt,joint]
-  cases r (hits x u w) (hits y v w) with
-  | none => rfl
-  | some b =>
-    by_cases h : k = 1 <;> cases b <;> simp [combine,side,selectL,selectR,h,orient]
-theorem partition_joint (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) (w : Fin q → Atom) :
-    joint k r x y P Q o p u v w =
-      ∑ i ∈ range (q+1), ∑ j ∈ range (q+1), productAt k r x y P Q o p u v i j w := by
-  rw [sum_eq_single_of_mem _ (bounded_hit x u w)]
-  · rw [sum_eq_single_of_mem _ (bounded_hit y v w)]
-    · exact (retained _ _ _ _ _ _ _ _ _ _ _).symm
-    · intro j _ hj
-      unfold productAt
-      split <;> simp [side,Ne.symm hj]
-  · intro i _ hi
-    apply sum_eq_zero
-    intro j _
-    unfold productAt
-    split <;> simp [side,Ne.symm hi]
+proof_archive 2012 "xVVLbtswEN37FJNNILWC0WzTOkC66CrIr8sgICSRjuhIIkNRVlR0WRTZtkDPkCN036P4JH2kZNmJ82k2TbIwOZw38+bNjB0niRFzOla5TFvandDi2y9afP85fB5pK1VJH5XKR1xMqRK5SO0BBZe065xCChKc3Hvo8FsBF6nkwjlMaCek7W1KwjXo6YugWz1WG8Xr1O7bdbTBqWOOyzWBP322sUWAT7KkqxDWYzpxTkbpcET4CxRpGI4MF6Za86tpDvO+VQUukmZDjgYn7+XV6Bx2J4hVxDbNyJBzbqTNYPpKpSoFTfbonb9VqhCUuHvly1pqdwlF6JqOSVENfENv7jicdg4tqGvQQngvwUzJ8r+U/2jJubCgi05l0lYooAazzjobrC0iNS+VJ1VFIvGEuingtXDEFze3VEjOc0HWwKSQMKijBnRlVwz1vicbvho0grn3nYUjmwllREGJqksuOANPp9emWvUzGvisq9qR9oZMXF4gxtXbHT/DSQsn09BZIQrm3yIHiA7kXIy10nUeu306h5e4jlNLh7Ed55ZVdZoyNWWoIAjS2HCcWF3KObFwbBGo65ZttRj75ynI4SkXq/qMsDFU5K82Ix6+2tRLtN+ldAlcTBcgWMkX9hc/MSHknPRd7Qb9IXQzSFzJQpMq85bOhoSRBzpp07gSFfBPZLs/kmaa3x1KTyZpWRcrQ73+W4k+vN/r4yf+7Jmc9RMcuT2O+j3vP0+jLFJGCkdt2SodGyvdILDX3erRc3ove7K4+YFVvjfwkTfPNs1Pz4D/SrizLFVdMHHFKlleYOyxBtgeYvh5WNvYrouuu39+/zOo6/a5LwKwbuWCYVHYQ//huGqLYgmBNEaBMKNs1mtRl1OV81WRvbnSOTKuRsKPwqHw0QDumXfxpIsnPTDWGlPcF/NFGOWtQ9rRoxmfzifPR38B"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Only the two actual hit counts survive
@@ -5826,30 +2399,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def share (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) (i j : ℕ) :=
-  match r i j with
-  | none => 0
-  | some b => portion (selectL k b) x P o u i * portion (selectR k b) y Q p v j
-def totals (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom) :=
-  ∑ i ∈ range (q+1), ∑ j ∈ range (q+1), share k r x y P Q o p u v i j
-theorem total_share (k : ℕ) (r : Policy) (x y : State (Fin q)) (P Q : Prop)
-    (o p : Orders (Fin q)) (u v : Atom)
-    (h : ∀ l, y l ≤ 1 → ¬x l ≤ 1) :
-    umean (Fin q → Atom) (joint k r x y P Q o p u v) =
-      totals k r x y P Q o p u v := by
-  refine Eq.trans (umean_congr fun w => partition_joint k r x y P Q o p u v w) ?_
-  rw [totals,umean_sum]
-  refine sum_congr rfl fun i _ => ?_
-  rw [umean_sum]
-  refine sum_congr rfl fun j _ => ?_
-  unfold productAt
-  cases H : r i j with
-  | none => simp only [H,share,umean_const]
-  | some b =>
-    simp only [H,share]
-    exact side_average _ _ _ _ _ _ _ _ _ _ _ _ h
+proof_archive 1055 "vVO7TuNAFO3zFaeMwULQRgorClAKJAKUKLIm9hiPY884M2MSSxRbrFAod6X9gy33K/gUfwl3xgnPRKIibnKPzz3nvpzwFCZjmqM/wwDtr78B+pr+jVUh4oaCJRoKry2zxDkTEvOA0DEuHUmrKuiBfn2FioALnXBt3vBq3BF8YlVJgUC+8RgMKa1kNs6g4fCFsBlB95BKcgyPcegjo0qOqYsrpa1QEn3DCx7bc8wwDbDEGAo1Sex9ZFx1jIYqraiKvJdQr1ZZVphvaNY32K5+U2XtagXN5C1JzvePgtDD+We428OMBuLKcKbOx4nSgHo240rzsusg+qaddbzMuax+oghJt0D7+A9HaB/+4On/chNTx55cl5zJtZjnrHefKyHttuYCDH0iNrvZNoDBENOGaJqngs7jdH5gaXRUtLeLYiVvNdJaYuFPhdEhuFOIdrpiEeBH5BQXuOmMw07L1OXk1YmitbpOC+8gEDmPl+SvZeVvsmqZqiJBpVVSx/bEEhQzww1GNOcdX4MRZQUliwY3o9AvP3xp3djJ+2/Fz/NzxsTjfMliS28THrE7rhndX7TjyXrP"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Translate each marked split into its
@@ -5861,41 +2411,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def labels (x y z : State (Fin q)) (a b : ℕ) : Numbers :=
-  ⟨Live.population x 0,Live.population x 1,Live.population y 1,Live.population z 1,
-    Live.population y 0,a,Live.population z 0,b⟩
-def policyAt (g : Numbers → ℕ × Bool) (j : Fin 79) (i : ℕ)
-    (x y z : State (Fin q)) (a b : ℕ) :=
-  let v := labels x y z a b
-  if addTag i (if v.inRange then some (g v).1 else none) = some j then
-    some (g v).2 else none
-def rightChoice (k : ℕ) (o : Group q) :=
-  if k = 1 then o.1 else (o.2,o.1.2)
-def rightRank (k : ℕ) (v : Roll q) (l : Fin 8) :=
-  if k = 1 then (l,v.1.1.2) else (l,v.2)
-theorem rear_choice (k : ℕ) (y : State (Fin q)) (o : Group q) (v : Roll q) (l : Fin 8) :
-    rearGate y o v l k ↔ middle true (rightChoice k o) y (rightRank k v l,v.1.2) := by
-  by_cases hk : k = 1 <;> simp only [rearGate,rightChoice,rightRank,hk,if_true,if_false]
-theorem right_rank_eq (k : ℕ) (y : State (Fin q)) (v : Roll q) (l : Fin 8) :
-    hits y (rightRank k v l) v.1.2 = finalHit y v l := by
-  by_cases hk : k = 1 <;> simp only [rightRank,hk,if_true,if_false] <;> rfl
-theorem due_if (p : Prop) [Decidable p] (x : State (Fin q)) :
-    (if p then Live.High.Cache.Paired.terminal 1 x else 0) = due p (Live.population x 0) := by
-  by_cases h : p <;> simp only [due,h,if_true,if_false] <;> rfl
-theorem sides_charge (k : ℕ) (s : Bool) (x : State (Fin q)) (o : Group q)
-    (u v : Roll q) (l : Leaves) :
-    sides k s x o u v l =
-      combine k s (due (middle false o.1 x u.1 ∧ middle true o.1 (advance₂ 12 x u) v.1)
-        (hits (advance₂ 12 x u) v.1.1 v.1.2))
-        (due (gate k o u x l.1 ∧ middle true (rightChoice k o) (nextX x u l.1)
-          (rightRank k v l.2,v.1.2)) (hits (nextX x u l.1) (rightRank k v l.2) v.1.2)) := by
-  rw [right_rank_eq]
-  simp only [sides,due_if,rear_choice] <;> rfl
-theorem counts_policy (k : ℕ) (x : State (Fin q)) (u v : Roll q) (l : Leaves) :
-    labels x (advance₂ 12 x u) (nextX x u l.1) (hits (advance₂ 12 x u) v.1.1 v.1.2)
-      (hits (nextX x u l.1) (rightRank k v l.2) v.1.2) = counts x u v l := by
-  rw [right_rank_eq]
-  rfl
+proof_archive 2101 "lVVNb9QwEL3vr5ijI0XR7l6AwiJBEe2hQlXhgFRVkZM4GzdOnOaLpMcKVZwRiGOPwO/gn+SXMHaS3SxJ2+Wy2djjN++9mXE85oOgDhMZkApquIYDeJ/TnAF5y2O4MgwgFBxcbT5/N/DxrogclmZwsJoBNHe/TnjJrEQmhaA5lzFUMDfHa4vRWj2xdo1riAowDp6bdCJ8bjrN3e+ZhyISKbhbv8qBrAcsm9uvijj8+QGvpRQo5hJ3lbInz/CFd7p00r30K9WC5VDi39649hxG4R73gXreB7oGjvA+lBaPz2i8ZpAHLIZMRkwxLA1rAXiWQSxjZsCq3bnUUZrNIHK5jdRSU74O8sNAchcjwp4akfjvKJVFgqxbopg/ROhFm1v2KYm0lia+WUtji4ckwyEaCoQzKYQCI6Iz7ekkMBFmiWgKr0ugFhAcd2XKIkgZTW13RLie8HpHxP0ktEUK9kgdr0FiQQRyam6/QcQ9T6DfaYHAQ69CkAbGkq3eUB3T5JdKGTg1Aju17dKMZRAoqq3OF89fQsajBGQsajjvM5sDeHMDawahyX1bEVBPn6InF1szVJidYpzNrh6z42EDAp5nE4IM0IqQuM9jKo55jkHKn/9R+KAYHZ36YiPKK5iNTUESxDtNZWLA+Rvmco86WInkQs3WSFyrQQ1J0vaRnu9jTGwdUjdg1inlKfOsnKWR0oEkq7a/5mpgMCUeJBP3z1QpMX3yr0ZEMIM9xGXcYxn2L03XO/2Ll2B/q1SPtHIrtYBRPU8YLVnWm6EzYUHUnSKh0EVb6R0AV0YOj5neJUo86Rpds9bTXUGBv82XnzszoHYI9Uoau6y5uYHFUgXqJjE6bOSme+meMARoZ2QQrxmsleJQU61ATOQezx+JWZV/VNDqwBYQRm2Ml1SXtWe3e3TigNHz3HRA+qnr5X7iLmYw7AHtuNm2rzm4p8Zd4MoizjO7/c4M22Cq9o9WevPpmLJ8JHSv4sx2Krm3VzhKrTQdPLwmJr1TlvwF"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Apply the per-hit factorization at the
@@ -5907,48 +2423,7 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {q k : ℕ}
-def drawPay (g : Numbers → ℕ × Bool) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (o : Group q) (u v : Roll q) (l : Leaves) :=
-  let p := (expose₂ (Fin q)).symm (o,u,v)
-  earned (earlierRule q g) k j i x p.1 l p.2
-theorem draw_pay (g : Numbers → ℕ × Bool) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (o : Group q) (u v : Roll q) (l : Leaves) (h : l.1 ≠ u.1.1.1) :
-    drawPay g k j i x o u v l =
-    joint k (policyAt g j i x (advance₂ 12 x u) (nextX x u l.1)) (advance₂ 12 x u)
-      (nextX x u l.1) (middle false o.1 x u.1) (gate k o u x l.1)
-      o.1 (rightChoice k o) v.1.1 (rightRank k v l.2) v.1.2 := by
-  have H : ((expose₂ (Fin q)).symm (o,u,v)).1.1.1 = u.1.1.1 := rfl
-  simp only [drawPay,earned,earlierRule,H,ne_eq,h,not_false_eq_true,true_and,sides_eq,counts_eq,joint,policyAt,counts_policy]
-  by_cases T : addTag i (if (counts x u v l).inRange then
-      some (g (counts x u v l)).1 else none) = some j
-  · simp only [T,if_true]
-    exact sides_charge k _ x o u v l
-  · simp only [T,if_false] <;> rfl
-def pin (v : Roll q) (w : Fin q → Atom) : Roll q := ((v.1.1,w),v.2)
-def fixed (g : Numbers → ℕ × Bool) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (o : Group q) (u v : Roll q) (l : Leaves) :=
-  if l.1 ≠ u.1.1.1 then
-    totals k (policyAt g j i x (advance₂ 12 x u) (nextX x u l.1)) (advance₂ 12 x u)
-      (nextX x u l.1) (middle false o.1 x u.1) (gate k o u x l.1)
-      o.1 (rightChoice k o) v.1.1 (rightRank k v l.2)
-  else 0
-theorem fixed_average (g : Numbers → ℕ × Bool) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (o : Group q) (u v : Roll q) (l : Leaves) :
-    umean (Fin q → Atom) (fun w => drawPay g k j i x o u (pin v w) l) =
-      fixed g k j i x o u v l := by
-  by_cases hl : l.1 ≠ u.1.1.1
-  · rw [fixed,if_pos hl]
-    rw [← total_share _ _ _ _ _ _ _ _ _ _ (separate_at x u l.1 hl)]
-    refine umean_congr fun w => ?_
-    have hr : rightRank k (pin v w) l.2 = rightRank k v l.2 := rfl
-    rw [draw_pay g k j i x o u _ l hl,hr]
-    rfl
-  · rw [fixed,if_neg hl]
-    refine Eq.trans ?_ (umean_const (Fin q → Atom) (0:ℚ))
-    refine umean_congr fun w => ?_
-    have H : l.1 = ((expose₂ (Fin q)).symm (o,u,pin v w)).1.1.1 := not_not.mp hl
-    simp only [drawPay,earned,earlierRule,H,ne_eq,not_true_eq_false,false_and,if_false]
-    rfl
+proof_archive 2361 "3VXNattAEL7nKea4AmESX0rTOiUtbXMopaQ5FEIQG2kkrbPalVcrW76GEOitFEqhp75F7+2b+Ek6u/qxE6eE3EJtbHZ2R6P5vm9mNsEUEsMXH/gSWAb78L4uztFUsLr+Cqurb/DnO7zUWgbALuiUdmg1pdUboeDJUzJEt70D9GENWR8ttwjMecwC8tC099bouiQTWA1zso+1lN6UZLxDPscqgP0JBZFooaQlMGxKXeHq8nKINaqWRUEBwzqcuxciNwoT8uRGCjTHtUSYQRbABUxBQAPlaA8k/Y93bI7aYOHBRuVjQMtyMiQluPr8E+rRnvsSBz5yL0k2INHgQkmY+POpFsrSGSu1FPHy0JJn68d4Mucq9rTtjWmjpjcpbOwnt3bvc0luO/mwcNsVWCGShFhNuawQNGXbuFzpIHOwL3xejfftIjgfZkSW21e5FrH3CWDu0HX7x1xd0C6hGY3bk7HT+3xJEXLiBo6IGHaf/EHLGEx67lwMk0oKUomiBK3kEk47IsO2UsKNQgmPQoURzsI8VNpGHiCZkTU1hu4v4ioJK5Fg5bxiXSvrV577sCe+P2jtM3r7+TKKeYUVnBAMniQnPCNlmEiBtb6eXUIfjIQiLjIEKk7V0VfpAl1t3vYluIBOA6UVBoTaO07pqd+/NgGfhCL1GM58QGx4bKFFEefcZE6PaF1Pdz/vyTiD588OPKMJDYmSJGA3annR9cXMd8+h1UUwHPv+ZV70cBGEcxLaR0lF4/r1UQwaEuRW9611sNoSBf9Fg7kx6ULvDiPQixARE4Zn+AjE8DHqArnqHt8oKJbWChYwOfjHSGSuLuewCKhFutkIXZVtz85+yAwdmsvtEdx2hFnAqQ/j2oHmELm2DeUOVtdf2gqJKmoppH7a/rIKS26IkojbXm0KEnRRMBUKW9BRrFVmYAD6IvIufhLmhhLc1HQDL03NCWzpvZ6Cba7DfXeTjojoyGWYmy6fVN6BW2G2xt1m/Ho2soarirIkUfv0K3uHcrv7q6sfQfAgvEedHpP75n9PQ7Ce/W6K029Eoyxv8T/sHnDP+7lPl4DvxrC9E9w1MMzEga2/"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. Average the common rear visitor sheet once
@@ -5959,39 +2434,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 variable {q k : ℕ}
-def interchange {A B C : Type} : ((A × B) × C) × B ≃ ((A × B) × C) × B where
-  toFun p := (((p.1.1.1,p.2),p.1.2),p.1.1.2)
-  invFun p := (((p.1.1.1,p.2),p.1.2),p.1.1.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
-theorem pin_average (f : Roll q → ℚ) :
-    (umean (Roll q) fun v => umean (Fin q → Atom) fun w => f (pin v w)) =
-      umean (Roll q) f := by
-  have E := umean_equiv (interchange (A:=Atom) (B:=Fin q → Atom) (C:=Fin 256))
-    (fun p => f p.1)
-  conv_lhs at E => rw [umean_prod]
-  conv_rhs at E => rw [umean_prod]
-  simp only [umean_const] at E
-  exact E
-def instant (g : Numbers → ℕ × Bool) (k : ℕ) (j : Fin 79) (i : ℕ)
-    (x : State (Fin q)) (p : Phase q) :=
-  ∑ l : Leaves, fixed g k j i x p.1 p.2.1 p.2.2 l
-theorem summed (g : Numbers → ℕ × Bool) (U k : ℕ) (s : Bool)
-    (j : Fin 79) (i : ℕ) (x : State (Fin q)) :
-    (earlierRule q g).average U k s j i x = umean (Phase q) (instant g k j i x) := by
-  conv_lhs => rw [total_eq,umean_prod]
-  conv_rhs => rw [umean_prod]
-  refine umean_congr fun o => ?_
-  conv_lhs => rw [umean_prod]
-  conv_rhs => rw [umean_prod]
-  refine umean_congr fun u => ?_
-  rw [← pin_average]
-  refine umean_congr fun v => ?_
-  change (umean (Fin q → Atom) fun w =>
-    ∑ l : Leaves, drawPay g k j i x o u (pin v w) l) =
-      ∑ l : Leaves, fixed g k j i x o u v l
-  rw [umean_sum]
-  exact sum_congr rfl fun l _ => fixed_average g k j i x o u v l
+proof_archive 1427 "rVTdihMxFL73Kb7LDJSCBRUHRmmLeyWyrHolZci2mZnsZn42k5m2iFfKonerIIKv45v0STzJpNNS6xZBSjPJ+cn5zjnfyUIkkIURep7xIhV4P8YEU4R4s67EB/oyNsavH5gEdp26dYLNl4/HFctMaPEAMOVZU6BCGJEdq4YP7W9QDUfBwB78x27IWBbtP1grkZiYXBBbe50okmmZZgdCk4lSixyVLGLeCs0pOZZQQhelUrjB5vYbNp9+BgjJH2BNLngB1mkDJASoRfQMXn4mC+80NmXe6ZdWn4BRCLJdBgEidxdweJkFdbkmZUZQ8MIenUksbhrZgu13gI3DqIvBJmF0GJdNO9no0eMg6JAnrnYOCpXJCudl0cYqq8ENBSONXuJdF7DS5WK2NdH3mtQyr1AWar1VkE9tZs6D1GLF53a3cAyqDS8MWEoFftXkl0LXvsLfHTHKUhH2a9KShHZXtLNpPHlKB+nFXTorOr023AhfdCorI2rgPOO1sNUMbZU3n79CkfSloIrWAyRyJRZIcY0rSKxsJeg/8usIO0LUTZ6T6Qmob7EDW9POiTuAR7Efxe2pJbhWUuiLRhF+pMFwy0cbpPaAoy1p+jzZtqp9VkHPo77DvnOmNFwRmwZ/6fLRBmuRyEKgb26qHa1La/08PhLlP1ze9Jdbl83t3f6A3uPX7kD5MTkxmK70hyxZaL485+s9npSEqB9gqN0InyKYdWyhfCIdXKLWrJ8MOnj89Bw5WIpeJzum9qb+Tfrzxt8="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. The opposite child removes one side of
@@ -6002,28 +2445,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-theorem clip_null (m : Bool) (x y : ℕ) (hx : x ≤ 9) (hy : y ≤ 7) :
-    readLine m x 0 y = 0 := by
-  have E : ∀ t : Bool, ∀ a : Fin 10, ∀ b : Fin 8, readLine t a.val 0 b.val = 0 := by
-    decide +kernel
-  exact E m ⟨x,by omega⟩ ⟨y,by omega⟩
-def shrink (x : Cube) : Cube := (x.1,retain 9 x.2.1,7)
-theorem shrink_left (m : Bool) (x y : Cube) (h : x.1 ≤ 9) (hy : y.2.1 ≠ 9) :
-    atTwo readLine m (shrink x) y = atTwo readLine m x y := by
-  have hr : retain 9 y.2.1 = 0 := by simp [retain,hy]
-  have hi : retain 9 (retain 9 x.2.1) = retain 9 x.2.1 := by
-    by_cases H : x.2.1 = 9 <;> simp [retain,H]
-  simp only [shrink,atTwo,leading,hr,hi,Nat.min_zero]
-  have B := (min_le_left x.1 y.1).trans h
-  simp only [clip_null m _ _ B (min_le_right _ 7)]
-theorem shrink_right (m : Bool) (x y : Cube) (h : x.1 ≤ 9) (hy : x.2.1 ≠ 9) :
-    atTwo readLine m x (shrink y) = atTwo readLine m x y := by
-  have hr : retain 9 x.2.1 = 0 := by simp [retain,hy]
-  have hi : retain 9 (retain 9 y.2.1) = retain 9 y.2.1 := by
-    by_cases H : y.2.1 = 9 <;> simp [retain,H]
-  simp only [shrink,atTwo,leading,hr,hi,Nat.zero_min]
-  have B := (min_le_left x.1 y.1).trans h
-  simp only [clip_null m _ _ B (min_le_left 7 _)]
+proof_archive 1221 "tVLBTtwwEL3vV8wxEVbEctnutnDYCsQB9dQbQpGzO6wtHAc5Buyeeuih/YCe4cCB/tZ+Scd2FLKAEAWaSHHmTebNzHuxAhuDNSyUPC/1hVKQ1TCDedOoHDIHnoL1j9/0Lhy9Olj/uoVpCEPGx3CSw2wEdBnkyyOpEWr6cJuyu/Sc7ULlKS34JcJ+oPv5HWzXg8WIU3QgNYy3U1x18Qd2T2mBF5dcEWEVzyE1wBIXcomwdYZGoyIIHV9YalfD+vrOscpDU+OKr6//BMAPgdEST6EVRuqzsPEMPl9UmHdn6JG5YswMWk4jTcEVOxRO8pHtpEulpcJT+4R4iSwTQbxi/EC+QEXQTYCShNx+vWqGQmbdZC6Pej7Kxy5DiYUh5n7a1KIXC1pZn8NxSjPhT/oqOazKNrfNiWATGUhf+XLBW2zhMK6Y2k3h08e9zWaHoVdEGq08HKe9WFyIKVpI6hUThgnJvnBb1FKX39A0/YTzaEWAFSaxg56epius4boFscl//0fXUNI974uNXAlLyCQ/eWhiSv2bi+4FLrreR5+/wkX3Rhf9Ixf9cy76d3MxOFiS7P/BxVg8gZJM/As="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. The constrained opposite digit forces
@@ -6034,37 +2456,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def blade (t : ℕ) (x : Cube) := if t.testBit 1 then shrink x else x
-theorem blade_two (s : ℕ) (x : Cube) (h : x.2.1 ≠ 9) :
-    (blade s x).2.1 ≠ 9 := by
-  by_cases H : s.testBit 1 <;> simp [blade,shrink,retain,H,h]
-theorem blade_pair (s t : ℕ) (x y : Cube) (m : Bool)
-    (hx : s.testBit 1 → x.2.1 ≠ 9) (hy : t.testBit 1 → y.2.1 ≠ 9) (h : x.1 ≤ 9) :
-    atTwo readLine m (blade t x) (blade s y) = atTwo readLine m x y := by
-  have B : atTwo readLine m (blade t x) (blade s y) = atTwo readLine m x (blade s y) := by
-    by_cases H : t.testBit 1
-    · simp only [blade,if_pos H]
-      exact shrink_left m _ _ h (blade_two s y (hy H))
-    · simp only [blade,if_neg H]
-  rw [B]
-  by_cases H : s.testBit 1
-  · simp only [blade,if_pos H]
-    exact shrink_right m _ _ h (hx H)
-  · simp only [blade,if_neg H]
-theorem masked_second {s e : ℕ} (h : ValidMask (depths s) e) (u : Fin 256)
-    (hs : s.testBit 1) : (cube s (targetDigit e u)).2.1 ≠ 9 := by
-  intro E
-  have B := (masks_coordinate h u (j:=1) (by decide)).mp E
-  exact B (mem_filter.mpr ⟨mem_range.mpr (by decide),hs⟩)
-theorem masked_leading {s e : ℕ} (h : ValidMask (depths s) e) (u : Fin 256) :
-    (cube s (targetDigit e u)).1 ≤ 9 := by
-  change masked s (targetDigit e u) 0 ≤ cap3 0
-  rw [masked]
-  split
-  next b =>
-    have H := mask_valid h (show 0 ∈ depths s from mem_filter.mpr ⟨mem_range.mpr (by decide),b⟩)
-    exact (target_bound H.2 u _ H.1).le
-  next => exact le_rfl
+proof_archive 1475 "pVQ9j9NAEO3zK6a0pSi6BIFEwCnCh1xAh2hOkbW2x97lnF1rd3OxhegQOlok6ruCAn4BPT8lv4RZfxAnhOPLLrzeeTPz5u2zU8wgLliK4FmYw+7tRx+8ilaPNjH6MA9AZGAnFo1dCgtTsBwlGK6FvIAKsDAI1Yg2lcZ1WymyWwWeOVHN47SsJrPJFHbvb+A+1R8BXV7LwEDl74Oud1xTPK6jhBk0EFK2GVB5+GABRqxLOG/yxy2rsUbLhByHY746IlYyoR2z4aT1nt2alkulCr8lxaujfrt3Hw7Ze9xl2yNIfQhpRnbvn/YDM/uCNNLI0mdCIqx7BSwpsFej9iH4GdpQ7qTh7BJhSR3+r+AQ0Jc+0n0wZBP89rWVXsmi7vUXWVQqgq8aBABWLLGdV6ICM0vNIrp517AxCjVtdAx9/7bCEvO2sN7C+XJ1iy1Gf0LugJoWOR9wo3MP/dHvmPTOWjNzgWlkMFEyhdcGsDXXm/boX7JCpM8JA16KpeUGjA/ObBsKPhUSZnfv9X4zh4PQWYCXkDVJI88ynaN9LHKKIGz8Ux+KkFYreDLwRUCmpt4mSpTSqZDMIk24Ae/VPJg6Y9SQYiJSpHo0qUttlVlSIq6jTBQWNYU07K4/ux3NZI7NxiB5zM3u+ot/rElBHhMy/0dR+n/DrxXoPqof8yfckeu6n0qBsyYjYeUdOOu81KKdK0xZCEtPiZWFGIJF07+RMnQ9HDK6dNSdSwxXW1fv6gr6GSDTiob/C93iRra9ITvGUaw2ZKZwMqOziug59ScF9tSCRYcuMNJZMfoO"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Group the projected book before crossing
@@ -6075,39 +2467,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def projected (e s t : ℕ) :=
-  compress ((compactBook e s).map fun w => (blade t w.1,w.2))
-theorem projected_eq (e s t : ℕ) (f : Cube → ℕ) :
-    weightedSum (projected e s t) f =
-      ∑ u, f (blade t (cube s (targetDigit e u))) := by
-  rw [projected,compress_ok,← compact_eq e s (fun x => f (blade t x))]
-  simp only [weightedSum,List.map_map,Function.comp_def]
-def secondBeam (e f s t : ℕ) :=
-  fastAdd (projected e s t) fun x =>
-    fastAdd (projected f t s) fun y => value 2 x y
-theorem second_eq {h : Job} {s t : ℕ} (hs : ValidMask (depths s) h.1)
-    (ht : ValidMask (depths t) h.2) :
-    secondBeam h.1 h.2 s t = cache h 2 s t := by
-  rw [cache,if_pos (by decide : 2 = 1 ∨ 2 = 2)]
-  simp only [secondBeam,stored,fast_add,projected_eq,compact_eq]
-  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => ?_
-  have E (m : Bool) := blade_pair s t _ _ m (masked_second hs u)
-    (masked_second ht v) (masked_leading hs u)
-  simp only [value,memo,show (2:ℕ) ≠ 1 by decide,if_false,E]
-def bladeBank : MixedBank := fun h d s t =>
-  if d = 2 ∧ (h.1 = 0 ∨ h.1 = 8 ∨ h.1 = 9) ∧ (h.2 = 0 ∨ h.2 = 8 ∨ h.2 = 9) ∧
-      s ∈ encoded h.1 ∧ t ∈ encoded h.2 then
-    if s = 7 ∨ t = 7 ∨ covered s t d then 65536 else secondBeam h.1 h.2 s t
-  else trimmed h d s t
-theorem blade_bank : bladeBank = allMixed := by
-  funext h d s t
-  rw [bladeBank,← trimmed_eq]
-  split
-  next H =>
-    obtain ⟨rfl,a,b,c,e⟩ := H
-    rw [trimmed,second_eq (h:=h) (encoded_ok a c) (encoded_ok b e)]
-    simp only [a,b,c,e,and_true,show (2:ℕ) < 8 by decide]
-  next => rfl
+proof_archive 1592 "dVRNb9QwEL3vr5hjIlkrGtQCKwKiUFQhekLiUlWRE082ZpM4xM5+qOKGqnIDJM7lRvlb+SWMnWw23RZVW83ab97MvHlegSlUtfqEiUEBHoIGAzNov/7yYRZOABJVVDVqDZ5nQ56YY6UWQEB/WvAK0qaEFYQvwItzLpCyV9MDtpoGvj8xGaoai12BCD/v1fBSil43MUJ79bMvS1UBVijnGaV8aArwdh26ZB9SCB0KoL3+AQ2jg6G+l1g6atjweo7mjZxLQ3mN79uRIN5QZr2C84GUbWeM1IK1V9+hH9R264jsjGs746jK2vcviEjLogJV5hs4H3XM3kttrDwRfdjbpkyMVOXU8kYC04sJ/QONiSrFMfLCapLeUz7l2rwS4qHp+36cBA/AUmLSHWxj217yvEEIKGcz7KSrbke8zKjsOxV/gcuhhS/gZZrCjzyX4ozrBXgCK0NnxJtND3xX2svMgxhjMcF2k6M5KdPeuFFDSHiSIWTQfR+vxt0wmUaVIvnjDQhMJMk+I2wIB7T0WxcF+zvY1WLa0JyCWXkiLgQbm5DtNmwJakxlSdo2RUTp8xrqNHfqNRBZ/e5fLLuLlxFlZ3yJcAJeQe3R28g7l1mbRBWXtRsuoj9ac0EqUQNdl0BKNb2QexcGlv5wmCMXspwP8NG4brGswEIxnakVeMHM+af99ptUGnSzSqY818hOOuu57o55uaCWz+QaRReHbrYMRLcg6y+Z0jcSmiT/Q/um/YXwyOnfxU9H8TN/iwpGqGCECgZU/3o1xdeAZaIE+dbSWAazdxoAubZ0KdK+kxCeOEIzRIlaIm3b9S0cGo4ODx8fAdLU/3Eg8blbU8uisHW6uYcX0q0w7lTaKRYCz3Mn2mBZUg3XZiDoPDxkuJ+UvkhvOF3l0uJc2un2JavYcFlCe3NLNmOcxSxh2N78tXVOHcLy9kxs94C9bBZm5JdeMPoVAw7J3YMY0L2VO/bpSzBOPKYmJ90x0XNa22Chi2235HrqbvIP"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Positive occupancy at the opposite leaf
@@ -6119,39 +2479,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {a b d : ℕ}
-theorem sib_owner {s : Finset ℕ} {e : ℕ} (hs : ValidMask s e)
-    (m : Bool) (u : Fin 256) (r l : Fin 8) (w : Owner true)
-    (h : plusLeaf r l = 1) (hj : 2 ∈ s) (H : low m e u r s w) :
-    w.1.1 ≠ l := by
-  intro he
-  have B := (low_iff hs u r m w).mp H 2 (by decide)
-  have he' : w.1.1.val ^^^ r.val = 1 := by rw [he]; exact congrArg Fin.val h
-  rw [pole,he',capAt,if_pos hj,if_pos (by decide : agr 3 2 0 1),
-    if_neg (by decide : ¬agr 3 (2+1) 0 1)] at B
-  exact Nat.not_lt_zero _ B
-theorem sib_guest {s : Finset ℕ} (r l : Fin 8) (v : Fin d → Guest true)
-    (h : plusLeaf r l = 1) (hj : 2 ∈ s) (H : near r s v) (i : Fin d) :
-    (v i).1 ≠ l := by
-  intro he
-  apply H _ hj
-  rw [site_iff]
-  intro p hp
-  have T : plusLeaf r p = 1 := by
-    rw [show sib 2 = {1} by decide] at hp
-    exact Fin.ext (mem_singleton.mp hp)
-  have F := congrArg (plusLeaf r) (T.trans h.symm)
-  rw [translate_back,translate_back] at F
-  exact ⟨i,he.trans F.symm⟩
-theorem sib_hits {s : Finset ℕ} {e : ℕ} (hs : ValidMask s e)
-    (u : Fin 256) (r l : Fin 8) (v : Trial true a b d)
-    (h : plusLeaf r l = 1) (hj : 2 ∈ s) (H : negative e u r v s) :
-    hitsAt l v = 0 := by
-  obtain ⟨hl,hr,hg⟩ := (separate_mask _ _ _ _ _).mp H
-  rw [hitsAt,totalHits]
-  have E (i : Fin a) := sib_owner hs false u r l _ h hj (hl i)
-  have F (i : Fin b) := sib_owner hs true u r l _ h hj (hr i)
-  have G := sib_guest r l _ h hj hg
-  simp only [if_neg (E _),if_neg (F _),if_neg (G _),sum_const_zero,add_zero]
+proof_archive 1499 "nVTNattAEL7nKeZWmQoRu7SUlBxiiJNDfy6hl2CLlb3WbrLSit21HTfkVkpyLfScHlvoU/RR/CT9dmXJdgKBxr7MzM7/942c4NrwgqzMUr0ouaFrSwc0kKXljlZff9zQNYchSJHwb5+ZkpMPzF6SJd7ZI/yiAva+1qpD0awOp97rN9AMqbX+FtoC8qdQxZlZEytgrNTMvudsSt7/kLrwFRew92h1e0sW6ik0pRdUEKcZ3CwtOnQQMiySbtKl1d1PX+uQsiWssnRGk+AQBZtz6vuXCAlSOZ0S5vA5CuRIiopOUSfKljThYzkJbYUYwV+gaMiezJmi0WhEJkjosK5EZkHngg/fEb9iY0djXebmyOR+4uApkMz7VFrxGAnjMauOXCynaaUtiYtG2pRHSZYbeoWe9rGIOIwIr5Lnu15//9R+Ue8l9uV9h8Qc9RFQN/ORuaTULlUu/cKxjRRvbgvvfMate4z3A8zma3lCq2/f6STEPAu9kjMTgJvDIJusDYioIztPwciqSi0BVYqtrZdqpeMez2HrWZGoGvjOdjurNqiFgiGBAKOwCnR6SNfdG2r3G1YZcjXb9IjyKweu8yK1sswVd7r09BFVS5mBL9CSINqUx8hniTOsBOiJXRZFZz1DsCmGQTI2vox31dDFoAV0df9LgkTrPIOQZ3X/ewdUIZ193g0/dbieBGdGgtAeemKUAbn/J0DOnMSW6gue+4cafN/0kUPsHNH7LUg6cwwNYGyhYmFikWPacMiWV8z4LRV+hrT519e83mydNHbaMXUKediAdLyhH+v4dJuPH5YzZcrWDSrPNbANwyiQc4NxG549Dg/7eRBttqJPmoj6+rb8RA4fKzGBLsH08+bmjzFX3CiDbeXEK3ZWpGCcrY88ZpNJEIZ7/wA="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Erase the sibling coordinate only after
@@ -6163,43 +2491,7 @@ set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {a b d : ℕ}
-def stem (e : ℕ) := (axes e).erase 2
-def visible (e : ℕ) (u : Fin 256) (r : Fin 8) (v : Trial true a b d) :=
-  ∀ j ∈ stem e, ¬obstruction e u (shiftTrial r v) j
-def bothVisible (h : Job) (r l : Fin 8) (v : Panel a b d) :=
-  visible h.1 v.1 r v.2.2 ∧ visible h.2 v.2.1 l v.2.2
-theorem visible_eq {e : ℕ} (he : e = 0 ∨ e = 8 ∨ e = 9)
-    (u : Fin 256) (r l : Fin 8) (v : Trial true a b d)
-    (h : plusLeaf r l = 1) (hl : 0 < hitsAt l v) :
-    visible e u r v ↔ enabled e u r v := by
-  rw [enabled_eq]
-  constructor
-  · intro H j hj
-    by_cases hj' : j = 2
-    · subst j
-      intro N
-      have F : negative e u r v {2} := by
-        intro j h
-        rw [mem_singleton.mp h]
-        exact N
-      have B : ValidMask {2} e := ⟨singleton_subset_iff.mpr hj,he⟩
-      exact hl.ne' (sib_hits B u r l v h (mem_singleton_self _) F)
-    · exact H j (mem_erase.mpr ⟨hj',hj⟩)
-  · intro H j hj
-    exact H j (mem_erase.mp hj).2
-theorem sib_count {h : Job} (H : GoodJob h) (a b d m n : ℕ)
-    (hm : 0 < m) (hn : 0 < n) :
-    countAt (a:=a) (b:=b) (d:=d) 0 1 (bothVisible h 0 1) m n =
-      countAt (a:=a) (b:=b) (d:=d) 0 1 (bothAt h 0 1) m n := by
-  refine sum_congr rfl fun v _ => ?_
-  refine if_congr ?_ rfl rfl
-  by_cases X : hitsAt 0 v.2.2 = m
-  · by_cases Y : hitsAt 1 v.2.2 = n
-    · have R := visible_eq H.1 v.1 0 1 v.2.2 (by decide) (hn.trans_eq Y.symm)
-      have L := visible_eq H.2 v.2.1 1 0 v.2.2 (by decide) (hm.trans_eq X.symm)
-      simp only [bothVisible,bothAt,L,R]
-    · simp [Y]
-  · simp [X]
+proof_archive 1537 "jVRNa9tAEL37V8ytEhhhC1pSUzW0hzSUtJRQQkIwYmWNsutKq1S7UmNCoIdS8gPac45Noffe81P8Szq7WslyQ2gPNvvx5s2b2TdKMQOlsQAPYQbrL999mEXgsQtUgH6AFVMI4SglWCOUSHIcIL2aVntCQvj4Ce0qt9uhdUPr95VgOeiqRmCQQGqoRwDr68+wpP/rNjGO4e5XmSjCLbQoJSDU4CkuMt0SVND4sLQSklLzo04GpxSvy8Qmzv9K/Y5JzLeydup5MIWGfsQahEFIOn4M7kJ7OiU+ezvSHMuKRDpEjB/h0pV/RQrMEiGCCdHc2tVOv3rqU1a436P8X11qw0x153mtDpBlYKIimFIEN+ETeAZcaPVCG6FUoA3pqjD9o+pg/fUboGR0lPZn9LbJitDVJzh1d1TTnE4WpWyfoKxod/cbhNRVCfv0VHxp+ZNVvCA3KNo/IhFLUhTaCwKrmh4QWhy40Ldux1mDsEcREs+YFs1G4WV41SsaRlLK/sQoLbCIlZBnOepSBsU58Hl/jxdsobdzvaRcRywX6RumPtgkaNKsb257ktgIRh2LLCO+ikoac1zf/BwNSXkeSHxEXhRJbNpNxLV9igY4eFuiYoV5BrEPe37XkpbD9M9C7STZXKSDOjjmS8rnP9DrB4Lp2h+40ghblLXUcOmGgUy5T6tXZZnSDjg5xpoKCpBuap29CuejwphKuo3svGRZyV4em0WMEMksMoOWziKapwlM6WQwitwc+TZH5Dr4fwQEGMT25sRMSCRPFVSdPKugynLIakl9jyF6DrvxBiQyh9mNLYx+o4FVj6kwNykTN/ARFG3Te9DJBjTtQbJ7R2upQyNu8BHYd1+RSR/hJStIcSFStA0NdMWkMtCTQK2Kwh8a9OAeW/fdmfYyt/mKDd/xFp8S5IpS5is4HbzIuG3u+GB8OO9H1CBPT+ajwe54PvoD"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Expand the shortened acceptance tests as
@@ -6214,39 +2506,7 @@ variable {q k : ℕ}
 open Live.High.Cache.Paired
 namespace Rear
 variable {a b d : ℕ}
-theorem single_stem (r l : Fin 8) (h : Job) (v : Panel a b d) :
-    alt (stem h.1) (fun s => alt (stem h.2) (weighted r l h v s)) =
-      ((if bothVisible h r l v then packed r l v.2.2 else 0 : ℕ) : ℤ) := by
-  rw [Nat.cast_ite,Nat.cast_zero]
-  let P := obstruction h.1 v.1 (shiftTrial r v.2.2)
-  let Q := obstruction h.2 v.2.1 (shiftTrial l v.2.2)
-  have aux := alternate (stem h.1) (stem h.2) P Q ↑(packed r l v.2.2)
-  refine Eq.trans ?_ (Eq.trans aux ?_)
-  · refine congrArg (alt (stem h.1)) (funext fun s => ?_)
-    refine congrArg (alt (stem h.2)) (funext fun t => ?_)
-    unfold weighted negative
-    exact switch_ite Iff.rfl
-  exact switch_ite Iff.rfl
-theorem signed_stem (r l : Fin 8) (h : Job) :
-    alt (stem h.1) (fun s => alt (stem h.2) (fun t =>
-      ∑ v : Panel a b d, weighted r l h v s t)) =
-      (tallyAt (a:=a) (b:=b) (d:=d) r l (bothVisible h r l) : ℤ) := by
-  exact joint_sum (stem h.1) (stem h.2) (weighted r l h)
-    (fun v : Panel a b d => if bothVisible h r l v then packed r l v.2.2 else 0)
-    (single_stem r l h)
-def foldedStem (h : Job) (a b d : ℕ) :=
-  Int.toNat (alt (stem h.1) fun s => alt (stem h.2) fun t =>
-    ↑(blend h 0 1 s t a b * nearPrice d 0 1 s t))
-theorem stem_eq (h : Job) (a b d : ℕ) :
-    foldedStem h a b d = tallyAt (a:=a) (b:=b) (d:=d) 0 1 (bothVisible h 0 1) := by
-  simp only [foldedStem,packed_joint,signed_stem,Int.toNat_natCast]
-theorem stem_price {h : Job} (H : GoodJob h) (hm : a+b+d ≤ 6)
-    (m n : ℕ) (h₁ : 0 < m) (h₂ : 0 < n) (h₃ : m ≤ 6) :
-    Live.End.field 88 (foldedStem h a b d) (m+7*n) =
-      Live.End.field 88 (tallyMasks h 1 a b d) (m+7*n) := by
-  rw [stem_eq,show tallyMasks h 1 a b d = terminalCell h 1 a b d from tallyMasks_eq H 1 _ _ _,
-    cell_ok H,folded_eq,tally_count _ _ _ hm m n h₃,tally_count _ _ _ hm m n h₃]
-  exact sib_count H a b d m n h₁ h₂
+proof_archive 1864 "nVTdbtMwFL7fU5zLZIuitRcwVZRpmgYdAjQE4maaIidxGjPHHrbbbiAuNhCCy13wBnsH7nmUPgnHjtuk6VYJVmm1e853/r7v2JRUKlqBZmLMaaINngMFHAbwjAnYCyEo8fxCpnia4umECMqBQAp5CIMtwD/CDQQOWcY9dCsmAjQMn64Y+miYUTYuDc3BJihhCjoMYehiAAQBKyCVpnzPNEs5RQfrNgVTUgEXJDv3wGncj/tAuaawiwXNv/0K3dcdfg0hvcJ4aganr4mJM6JNwgyNlpdPVMkz9ODUwIn1l6k2apIZJoUtH6P3sOaSFeadYoRjRpcv9Jg365i+81hF8QZVkikFMrm0QBwIVYIYujKvZkInGH/+/TbodmvjKFowQeHoY2wUERr2EwiWFxt/P7Fuf34vPDMpxupAjSFYJahmiF4aWBJVQ2Ezst9BmjZyIgrJc1gyLOiYGDalzkgvSWZAz5jJSksHHBdFrAq+tcFklsIcC5pvFuY/ynBRvBfe/MctdJQdwbpUwbTFagjnVwcYlwyGBGOmg6HdkHwwxLWwmGBNymsqrXv/IJkwiZ5UD2iiszX1uF0PnaJtq/+xQj5g+wHwiXJagGWV5m/d9JuHoM632D07lGNhYiNxzbpqg4doWGHBih4LFjmWvAs9O23X1DYKiagTxTKKCb0lDBt1YLiEfny4Nhe91US5mBVsZNBm6jCIPzXUaVZdgBT8Ck6b4FE94cQxGrWEGy2nk+DyH+I7dLbawYVr8LNv4gsEIzw9lzLHGzKB7VX4A9lJd3KY/7yDR560CsSi06Cc31zjZReeQFVfb/xV1NeveK083A/mJW5ofCTyuGAUt3dvD4W1NitEVzuPt0Wj/ntgbpqviD7XCOt1ge132VMW6VLO4D6Y5YaqignCDynnLUOhZNWCWOJHaEzsJ3K1ZQhI5DmMoroPm8gBkkxOhKldAadpJ2dnstl61rxQLPVOI1+M97m2/262/gI="
 end Rear
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
@@ -6258,39 +2518,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def code (_e : ℕ) := range 4
-theorem code_sub (e : ℕ) : code e ⊆ encoded e := by
-  rw [code,encoded]; decide
-theorem stem_sum (e : ℕ) (f : Finset ℕ → ℤ) :
-    alt (stem e) f = ∑ s ∈ code e, (-1:ℤ)^(depths s).card * f (depths s) := by
-  have R : (range 4).image depths = ((range 3).erase 2).powerset := by decide
-  have I : Set.InjOn depths ↑(range 4) := card_image_iff.mp
-      (show ((range 4).image depths).card = (range 4).card by decide)
-  rw [code,stem,axes,alt,← R,sum_image I]
-def stemMasks (C : MixedBank) (h : Job) (a b d : ℕ) :=
-  Int.toNat (∑ s ∈ code h.1, (-1:ℤ)^(depths s).card *
-    ∑ t ∈ code h.2, (-1:ℤ)^(depths t).card *
-      ↑(inspectPower (C h 1 s t) a b * summary 1 d (depths s) (depths t)))
-theorem stem_read {h : Job} (H : GoodJob h) {a b d : ℕ} (hm : a+b ≤ 6) :
-    stemMasks allMixed h a b d = foldedStem h a b d := by
-  rw [stemMasks,foldedStem,stem_sum]
-  apply congrArg Int.toNat
-  refine sum_congr rfl fun s hs => ?_
-  apply congrArg (_ * ·)
-  rw [stem_sum]
-  refine sum_congr rfl fun t ht => ?_
-  have S := encoded_ok H.1 (code_sub _ hs)
-  have T := encoded_ok H.2 (code_sub _ ht)
-  let l : Fin 8 := 1
-  have E := inspect_eq (h:=h) (l:=l) (by decide) S T hm
-  have K : l.val = 1 := rfl
-  rw [K] at E
-  have G := summary_eq l d (depths s) (depths t)
-  rw [K,near_eq] at G
-  rw [allMixed,E,G]
-  have C := price_ok (h:=h) l S T a b
-  rw [K] at C
-  rw [C]
+proof_archive 1427 "fVTLbtNAFN3nK87SLsZSCkIoyCCIShqqAmq7Q8GaxNe16fiBPW1aVexQVFhRJP6g/8CeT/GXcMcZP9JSNsncO/ece+5jHFCIRRYQLJ8wQvX1l42Rh0Kkx4THAxVRVlBSh/jl6RxWF7XGEarvK1CqjYAtBs8vBkCxxAftc8zV7BkCWsQBtZylooQ5kx6nFfLpdZyWpLQD1eon/99wMmYEhFSwNAxkI4SH6uoaJf9eGS0OrIfDkUZ8tALKVVSitN2FKAJsMaDztTIjcUY44KyWKdl240TwwYR6sMzNI9ulQpSEbdvNsyUVWmRN0xRm2KbMdkjKnaaf3qUNT7W6bjNolNbk15n8OAzdJK8LBJcXZcs25y01phSvJ7Z2tBLsfuN1oxxxTqXDfXOq1Q8cONzudVZMZ4OAZ6+D9kV5UsIas+79+JyCVyI94VlEbL/J5nwSmCPotoOTTFPlquyt4HncmkHkDv83hbpMDVF9yPY/IGoDgrqDvBk5LdR73X4tOMIQOhJa4Ra4ukQUF+wM+rPuGG17c/sKEgEuTaFfYO3yaZJlAVuIbFz2CufbKOGjeDBH9e0GT5ql7DoopKz7x7LWQA9hJnn3D/XKNs7+A2mxThfoNO9ixkEiz+UFdyk9Ll4Wx13bNZ7COCVds1/fowglwtOUG6L39jle+HcJLJ/b9Oe33cvfpLqXTyFSLV+94Ye6CPOu/ewEu+4QVvuJ8Dm/3YQe3Qnd3gxVOlTyU5Lrp4+nGjFs8DvaMmP36TMPYeTxZCw58iT/dZvPoo4QJQ1uj9mkeyYkD2FYf9FCaYrem4H3dqeJnOhbszk6g7xveRq4k5IoOLKmmRhvM3tnx5nMGuqxps6LeEG6dCNd1kp5FzbkjI01ng3+Ag=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Propose the two-rank moment tables and
@@ -6301,15 +2529,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-def priceBy (m : Bool) (x y : Cube) (d : ℕ) :=
-  if d = 1 then atOne findAt m x y else if d = 2 then atTwo findAt m x y
-  else atFour findAt m x y
-def edgeCount (d : ℕ) := if d = 1 then 4 else 8
-abbrev ReadBank := List (List ℕ)
-def item (v : ReadBank) (s t : ℕ) := (v.getD s []).getD t 0
-noncomputable def testLine (v : ReadBank) (e f d s : ℕ) :=
-  scan (edgeCount d) fun t => Nat.beq (bladeBank (e,f) d s t) (item v s t)
-theorem edge_cases : edgeCount 1 = 4 ∧ edgeCount 2 = 8 ∧ edgeCount 4 = 8 := by decide
+proof_archive 522 "XZDBSsNAEIbveYr/mIAUW3oohQq24qkoiDcR2c1O6mKyW7OTaO8efAGfwffqkzjZUtvksuzM/PPN/GOowLa2OS13SCvMsfS+zJB+YifBqtEkgZHv/usnw3yRALaAwQJj8Cs5KL53hMI6c82o0PVRGeiomhxVjx++pxJQ1Cm+9U3dLxlZisyGVr5x3Bs/GD49MGaJ0rqmFg+kzFK5t065tkF649s1R6hlqpC2wjsqxV0Anw1I29GG+AYBT8/Z4cu4TJx3ua+2DStdEjoWU+C1Fe9DnlxDdgy9m4VcOan8ezIZisYJeXGFO8UjTe9IdakMxfVTuiiyCGEBxq3bGCRi29cSdqiXXAXq5py4Y7nNFPvv37PcRHKzQW4ac2JX78RMbg0lfw=="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Apply the symbolic scan before specializing
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -6333,36 +2553,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def Lines (e f d : ℕ) (v : ReadBank) :=
-  ∀ s < edgeCount d, ∀ t < edgeCount d, allMixed (e,f) d s t = item v s t
-theorem lines4 {v : ReadBank} {e f : ℕ}
-    (a : testLine v e f 1 0 = true) (b : testLine v e f 1 1 = true)
-    (c : testLine v e f 1 2 = true) (d : testLine v e f 1 3 = true) :
-    Lines e f 1 v := by
-  intro s hs t ht
-  change s < 4 at hs
-  interval_cases s
-  · exact read_line a ht
-  · exact read_line b ht
-  · exact read_line c ht
-  · exact read_line d ht
-theorem lines8 {v : ReadBank} {e f d : ℕ}
-    (a : testLine v e f d 0 = true) (b : testLine v e f d 1 = true)
-    (c : testLine v e f d 2 = true) (g : testLine v e f d 3 = true)
-    (h : testLine v e f d 4 = true) (i : testLine v e f d 5 = true)
-    (j : testLine v e f d 6 = true) (k : testLine v e f d 7 = true) :
-    Lines e f d v := by
-  intro s hs t ht
-  have B : s < 8 := lt_of_lt_of_le hs (by unfold edgeCount; split <;> decide)
-  interval_cases s
-  · exact read_line a ht
-  · exact read_line b ht
-  · exact read_line c ht
-  · exact read_line g ht
-  · exact read_line h ht
-  · exact read_line i ht
-  · exact read_line j ht
-  · exact read_line k ht
+proof_archive 1151 "xZPBTsJAEIbvPMV/hISDCioB8YBXvfgCzbYzbRdqa9qlgRASDx58AZ/Fu4/CkzjbqgWzFW9emu58k29n/22JQ9zqlAt0GSEIY+yeX3volvJ2z4pmKl30MJ52gN3LEwpcgSnim2yZGlC/KpqfRZUkd3rFJNJ+2BNrIT1TaMMPKO2iY2LOclkldu8hNvvbbbGxs1STbGVfoKtkZbgwdlQxWHyKE1GafMkyre/ip1+8dgSunrPGQS4++ObjylJnVTOZeQp/LXWdmjyTc8X2nLGRShCrNOIqriGUFIu6jfNSJV6gCrHY0vsbeKUCg1wO79k0oGqDg/itJGglZMlB2iNn2nQsbzqSN/0hb9rPO3LxwaEjdvUMG4d28fNDx9zVc9E4Fi5+2Xrv9Ou9x6pkzMRob35kGxPjZaH3+WTb2vXXWKZhllDz10xQPCZafqTJNYgDTdX0//HBRK0kbiW6lcxbycKSDw=="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Both types of distance use the same
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -6372,45 +2563,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def recovered (v : ReadBank) (h : Job) (l a b d : ℕ) :=
-  if l = 1 then stemMasks (fun _ _ => item v) h a b d
-  else readMasks (fun _ _ => item v) h l a b d
-theorem reach_four {e s : ℕ} (h : s ∈ code e) : s < 4 := by
-  exact mem_range.mp h
-theorem reach_eight {e s : ℕ} (h : s ∈ encoded e) : s < 8 := by
-  exact mem_range.mp h
-theorem recover_one {v : ReadBank} {h : Job} {a b d : ℕ}
-    (H : GoodJob h) (V : Lines h.1 h.2 1 v) (hm : a+b ≤ 6) :
-    recovered v h 1 a b d = foldedStem h a b d := by
-  rw [← stem_read H hm, recovered,if_pos rfl,stemMasks,stemMasks]
-  apply congrArg Int.toNat
-  refine sum_congr rfl fun s hs => ?_
-  apply congrArg (_ * ·)
-  refine sum_congr rfl fun t ht => ?_
-  have E : allMixed h 1 s t = item v s t := V s (reach_four hs) t (reach_four ht)
-  rw [E]
-theorem recover_other {v : ReadBank} {h : Job} {a b d : ℕ} {l : Fin 8}
-    (H : GoodJob h) (V : Lines h.1 h.2 l.val v) (hm : a+b ≤ 6)
-    (hl : l ≠ 0) (hx : l.val ≠ 1) :
-    recovered v h l.val a b d = tallyMasks h l.val a b d := by
-  rw [← read_masks H hl hm,recovered,if_neg hx,readMasks,readMasks]
-  apply congrArg Int.toNat
-  refine sum_congr rfl fun s hs => ?_
-  apply congrArg (_ * ·)
-  refine sum_congr rfl fun t ht => ?_
-  rw [Lines,edgeCount,if_neg hx] at V
-  have E : allMixed h l.val s t = item v s t := V s (reach_eight hs) t (reach_eight ht)
-  rw [E]
-theorem recover_positive {v : ReadBank} {h : Job} {a b d m n : ℕ} {l : Fin 8}
-    (H : GoodJob h) (V : Lines h.1 h.2 l.val v) (hm : a+b+d ≤ 6)
-    (hl : l ≠ 0) (h₁ : 0 < m) (h₂ : 0 < n) (h₃ : m ≤ 6) :
-    End.field 88 (recovered v h l.val a b d) (m+7*n) =
-      End.field 88 (tallyMasks h l.val a b d) (m+7*n) := by
-  by_cases hx : l.val = 1
-  · rw [hx] at V ⊢
-    rw [recover_one H V (by omega)]
-    exact stem_price H hm m n h₁ h₂ h₃
-  · rw [recover_other H V (by omega) hl hx]
+proof_archive 1879 "zVXBbtNAEL33K97RbqKoQQiiioAAFQqiHEDqBUXWJl57ra7XkXdjEkU9UBAqnLhwR4h/6L2fki9hdu3UcdukOXBAVaWd2Z3nnffeTkIeIeejrOA5D+EV2Mc7zsJnTJ348ASFr7MhrSQYhggpXnz56WO/vwMkEST66MIIrqANT4+YPtHwoolCQH/9x0goi8KHKOupikvN6ZMs3HS4+twOIWc5Jen8SARRNskx59DlNU7LC2oszs8xykIO7rv4Ee7TDTGc2c9N2cgg5WmQMxXzTjqGuAbLk1iYdbhcWeSwhu5tC+1IDTLFMV+l9RTzilZarZB6SoiAd0jRyywLaR+CiD+m+E2iuIbodOn/HvFdWGlS2mCtIRbf/uABXc6V11IWxGK3Eq2PKJPUxHvLr1gqWXWRf8SHxdcfTr/A6oJDiLRdQ7WTKBhnGnkk21ci16sBYbDxWM5IAhXnT/MYr5TpmOwtMxaeR3R76EkauH0LA6s5NaSt6E+CmwBegF1cXvib6g1ItGW9YAXHgWVEyqNkSv3b7jUd6leucgH1fEwLb8VOQvu00cgYv6LlYHBTTkrkWwqKuaTVi0Sht7W4slMweZvAJYCwiJJSv7Bnz0xt6Epsqnu7DcoDSysYomhWvr3m1nVDWC8EqTtIjpDWFA1PKB5DTNtXT7le/ReWsG04bts8jPnzbKJMfesBmMHxGuOUpNxhnnJoNNxTpTbZh95RYpLi7pGQQv1TF7XCjT5anH2ixB6Nt7QMz6pQleFnCtPmqDlQYSdKuAzR61kG1jiO6tPWw13C6buy64Xr7FjXLX05nAUjpm2Xtevp14d2Li8c30tZsfj+u3wGlFydw4e05w1nyFIeM3/gzpRD3A2/cZ6MuJt+jn5HiqPCElB/pjkKmpjunUwHO38B"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Dispatch the two required orientations
@@ -6422,45 +2575,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-abbrev Batch := ℕ → ℕ → ℕ → ReadBank
-def tier (v : Batch) (k e f t l a b d : ℕ) :=
-  if k = 1 then
-    force (recovered (v 0 e l) (0,e) l a b d) fun x =>
-    force (recovered (v e 0 l) (e,0) l a b d) fun y => massAt tagScore k t x y
-  else force (recovered (v e f l) (e,f) l a b d) fun x => massAt tagScore k t x x
-def ready (k e f : ℕ) (D : ℕ → ℕ → Prop) : Prop :=
-  if k = 1 then D 0 e ∧ D e 0 else D e f
-theorem reached {v : Batch} {k e f a b d : ℕ} {l : Fin 8} (hl : l ≠ 0)
-    (F : ready k e f fun i j => Lines i j l.val (v i j l.val))
-    (hm : a+b+d ≤ 6) (he : e = 8 ∨ e = 9) (hf : k ≠ 1 → f = 8 ∨ f = 9) (t : ℕ) :
-    tier v k e f t l.val a b d = subtotalAt tagScore k e f t l.val a b d := by
-  have aux (m n : ℕ) :
-      GoodJob (job k e f m n) ∧
-      (let h := job k e f m n; Lines h.1 h.2 l.val (v h.1 h.2 l.val)) := by
-    by_cases hk : k = 1
-    · simp only [ready,hk,if_true] at F
-      by_cases h : n < m <;> simp [job,hk,h,GoodJob,he,F.1,F.2]
-    · simp only [ready,if_neg hk] at F
-      simp [job,hk,GoodJob,he,hf hk,F]
-  have E (m n : ℕ) (h₃ : m ≤ 6) :
-      let h := job k e f m n
-      End.field 88 (recovered (v h.1 h.2 l.val) h l.val a b d) (m+7*n) *
-        valueAt tagScore k t m n =
-      End.field 88 (tallyMasks h l.val a b d) (m+7*n) * valueAt tagScore k t m n := by
-    by_cases Y : 0 < m ∧ 0 < n
-    · exact congrArg (· * _) (recover_positive (aux m n).1 (aux m n).2 hm hl Y.1 Y.2 h₃)
-    · simp only [valueAt,if_neg (show ¬(0 < m ∧ 0 < n ∧ tagScore (max m n) = t) from fun h => Y ⟨h.1,h.2.1⟩),mul_zero]
-  rw [tier,subtotalAt]
-  split
-  next hk =>
-    rw [Radix.force_eq,Radix.force_eq,massAt]
-    refine sum_congr rfl fun m hm => sum_congr rfl fun n _ => ?_
-    have T := E m n (Nat.le_of_lt_succ (mem_range.mp hm))
-    by_cases h : n < m <;> simpa only [job,if_pos hk,h,if_true,if_false] using T
-  next hk =>
-    rw [Radix.force_eq,massAt]
-    refine sum_congr rfl fun m hm => sum_congr rfl fun n _ => ?_
-    simpa only [job,if_neg hk,ite_self] using E m n (Nat.le_of_lt_succ (mem_range.mp hm))
+proof_archive 2098 "rVRNb9tGEL37V7wjaROC5EPqfChBglgFgjYo0lwMwyBW5FBktCQdcqVIDXJpi6K9Fsg5ORRoCvSee36KfkneLinZlKWgBXKQuDu782bmvZlV43ElczxSJkpxZ4jVr2+x+u3PG99nouJHqpgexJLAZFLBm+NO4+fDm0JAOzQUxoh5QkefgAdAlmCKIQYwqRTcA0lZRQKvkqicSyWxxeoTQROpH4i/hvGRzAosMLy/103oaN0k6G+5LemGXNX1QwOjJj9GZSVMxBBvSTjRtexBTFrEZEciexAXjpeKJC3XZLQUeI+bVYfNH6rykuy47w6S8NjRsfr9b65shS5Zu0wOeM6wuY0Vpcz49UaGN3jdRL4mAW2aq1FW4OQNvNRuNFZ/vEffd5x6I1qavBtnW2iGF7bU77JCarfRvbnSlpzNxm/d05z+6mh8FBP1L9xiwanQJCzmhBV8cKvb1mwpmbrYA0dCsrmStFfMpm8cuGuzOTa95ZJoihuino1NaZTuanHzJnt6bPVO1VygZgt4OYpuHODbsoyflGN4L/jXoPCWbxVob3haDNyEdK7cbUlKewP+jq+I6hh8f5MG+AkjVVufqSOEojv7p4+os/wSZaGXOHeSBOk0yJLQVDO5gDIYtclcQRChwD1mcu/u/cb9nPlZvzRoiwpSCUa9AX/HF3sDMUohE6bUidMBvAZHKWkYXaxpPe2Q6qWrn3/hJl93xJrl3RS2h6dF3Esy0TFOTrYmssslIa7py3D50TeH1OqwBQJ4OJPtGbUJDnfGYhPp5feqntZ7ofdD7tD1jLX3nSh2gO2qWPMuCxUZRGUxqR5WE3g0HSL0N/WGl2WdmYyUerZVbQ+y9qv1MThvHOIzWs/sjkz7O0Rt013L6tVp+Qqf/vW20nKrTUlerpowbEnDF68qc/capPYtOMPq3QcKEVCI3mD17h8/yGc6/Emq0rZB9QrndlyDq7G05vpSZ4bfQhbG9nv7kNvbz1ScLXruAQ7lZbC1bV7Zpl8rSThjHPg8dMyhSrRLLLdsMLebJwVCe/AgdACuR59bqU6dZt5TZXpawjIJtQnrWRSxdsnDShUT6ZHENG+fty8MmmqpttNBmikc3NS182q/ieKzfYFZnRUTPP9PNHzVunek2Qx5kBkJa9HJOrn/w8tn"
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Replay any checked collection of row
@@ -6471,50 +2586,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-def compiled (v : Batch) (k : ℕ) : Matrix := fun e f t a b d =>
-  let w (l) := tier v k (opposite e) (opposite f) t l a b d
-  if carries t then 2^190 * (w 1 + 2*w 2 + 4*w 4) / fullDen a b d else 0
-def Available (v : Batch) (i j : ℕ) :=
-  Lines i j 1 (v i j 1) ∧ Lines i j 2 (v i j 2) ∧ Lines i j 4 (v i j 4)
-def Authorize (k : ℕ) (v : Batch) :=
-  ∀ e f, (e = 8 ∨ e = 9) → (k ≠ 1 → f = 8 ∨ f = 9) → ready k e f (Available v)
-theorem at_digit {k : ℕ} {v : Batch} (h : Authorize k v)
-    {e f l : ℕ} (he : e = 8 ∨ e = 9) (hf : k ≠ 1 → f = 8 ∨ f = 9)
-    (hl : l = 1 ∨ l = 2 ∨ l = 4) :
-    ready k e f (fun i j => Lines i j l (v i j l)) := by
-  have B (i j : ℕ) (F : Available v i j) : Lines i j l (v i j l) := by
-    rcases hl with rfl|rfl|rfl
-    · exact F.1
-    · exact F.2.1
-    · exact F.2.2
-  have T := h e f he hf
-  unfold ready at T ⊢
-  split_ifs at T ⊢
-  · exact ⟨B _ _ T.1,B _ _ T.2⟩
-  · exact B _ _ T
-theorem issued {v : Batch} {k : ℕ} (H : Authorize k v) :
-    Certified tagScore k (compiled v k) := by
-  intro e f ho t ht a b d h hm
-  have he : opposite e = 8 ∨ opposite e = 9 := by
-    rcases ho.1 with h|h <;> rw [h] <;> decide
-  have hf : k ≠ 1 → opposite f = 8 ∨ opposite f = 9 := by
-    intro hk
-    have X := ho.2
-    rw [if_neg hk] at X
-    rcases X with h|h <;> rw [h] <;> decide
-  have E (l : Fin 8) (hl : l ≠ 0) (hx : l.val = 1 ∨ l.val = 2 ∨ l.val = 4) :
-      tier v k (opposite e) (opposite f) t l.val a b d =
-        banked allMixed tagScore k (opposite e) (opposite f) t l.val a b d :=
-    (reached hl (at_digit H he hf hx) hm he hf t).trans
-      (banked_eq _ _ _ _ _ hl (show a+b ≤ 6 by omega) he hf).symm
-  have D : compiled v k e f t a b d = sparse allMixed k e f t a b d := by
-    simp only [compiled,sparse,commonAnswer]
-    have T (l : ℕ) (hl : l < 8) (hn : l ≠ 0) (hx : l = 1 ∨ l = 2 ∨ l = 4) :=
-      E ⟨l,hl⟩ (by intro h; exact hn (congrArg Fin.val h)) hx
-    rw [T 1 (by decide) (by decide) (by decide),T 2 (by decide) (by decide) (by decide),
-      T 4 (by decide) (by decide) (by decide)]
-  rw [D]
-  exact sparse_cert k _ _ ho _ ht _ _ _ h hm
+proof_archive 2164 "jVXNTttAEL7zFHO0IUqJFVUQCBIUEIdyag5IiEabeJ3dZmOn9uavgNRDVdEeK/VMVVUqfYLe+yh5ks7s+i8hpUmUeHZ2/uebsc8D6EaDoVTcB2cMDThiuitccPpIzz98dfFxznQsp9BoQjAKgUMAGhh0wIfmwQaA4hom4CiXJLTkMYyhD040HEaJ1By4WzoELiorq466Et2zOJY8QbYWPATvdW13GzbBmUANtsDbnICHzzo+6y48wxCUOkY5GwBXCYftDR/TOBwzqVhH8cU8JLzJM2mix5cyRGfErZGgIVyY3/0s3XjZjbd8U89u6q51OtIiiuU7XipY2b1xOb97T1WrgMOhCTt4fgCidtH6xy+kOf/0DcOhQ5BLBIVEzJk/w5pS6Z0iz7G7gSWLYj4Aptu+7EkN12kYt3Cdh3ELjkC6iLVPqoCfa7KoMg1HcCQfxeiIANlPBWlsOYIMKWTUzBVRXk5h7xpGbCEXwhNVs3lQqrHKaqxcA6nODBUFG3M4Wminc0pJFdUgHYLrSku5IYygyxIUwHAnUguIA3WT/sz1n9/Ap6yr4bRaW2Z4q1heFl6LnAiTGVZSBMgfhUGk/DRpplFk/vk78pOhkrotg6TMzK3O7x+OoI3fVrVWyShvfv+rLJTycwjIJBnhEJfbXoDBOXsEgLQfL3isZSBRU7Peqy6aouHNdwKOclE7Geo4svlFOK8iWwMCxCArgsFQMfs5UhZYuyvaEVVrtiHiRsD+3gHEE7gUV4b0eVf6PHexjMdiuzx2Fyy5szmIvjkYcxembZHpIxivMmiHvIdCV9Sei3KYF2vGeIILEaM8lSHsuPlsUMjbdJzSsTpmpXFJT97CKR8bWHOzGr10OaeKAB0W9rGXTKlzOV3q9JrGGtaag0juCjSBCTn50jmzeAcxdREJ6UG7VR2zMEmjcGwQbf7W4NZ+yUoiogmwrQ4W5wc8xzZBNOA95lozbjWZDXJwHWPZytBcfBnhVLEY3wd5nov3BQYSORhCFKoZXGbWKla3gudBFB6GyYTHVwVGWraddu+kzdy3nQ1XdPaJJZh15YSmXFWEwrHG4swyYO6l4412cQrDXnwY9whGphcCN6KY5jht0TsMVS303H/RlRa90daQS0Nr0Wvu/+JUHorimAgbtC1iu4s7BYtvOhzRn876TYviLw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Only four ordered jobs per power are
@@ -6523,28 +2595,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-theorem ready_one {v : Batch} (A : Available v 0 8) (B : Available v 8 0)
-    (C : Available v 0 9) (D : Available v 9 0) : Authorize 1 v := by
-  intro e f he _
-  rw [ready,if_pos rfl]
-  rcases he with rfl|rfl
-  · exact ⟨A,B⟩
-  · exact ⟨C,D⟩
-theorem ready_two {v : Batch} (A : Available v 8 8) (B : Available v 8 9)
-    (C : Available v 9 8) (D : Available v 9 9) : Authorize 2 v := by
-  intro e f he hf
-  have K : (2:ℕ) ≠ 1 := by decide
-  rw [ready,if_neg K]
-  rcases he with rfl|rfl <;> rcases hf K with rfl|rfl
-  · exact A
-  · exact B
-  · exact C
-  · exact D
-def collectJobs (A B C D : ℕ → ReadBank) : Batch :=
-  fun i j => if i=8 then (if j=8 then A else B) else (if j=8 then C else D)
-def collectSolo (A B C D : ℕ → ReadBank) : Batch :=
-  fun i j => if i=0 then (if j=8 then A else C) else (if i=8 then B else D)
-def links (A B C : ReadBank) := fun d : ℕ => if d=1 then A else if d=2 then B else C
+proof_archive 931 "pZG/ToNQFMb3PsU3QtKhdiooTYBOdtPRmIbCQW6LXAO31PpnMyauJs511Cdw91F4Eg/UNtAGF0kInN89nPN9HyoimdI1UvKC1UQmhPscJhxP+dEjNJvf7dwTsTeNCTl6GOjQnD06QE/vgC/NPeg3uH+0Rw3uL9FCRTIVd4QjhqaF6YqniESlEoQQEWHCIF3iopLXFeHkRmZIw/iy5L6XUVZ2LYWKSvrANx98f4FuPV+hWH/YXadYf+5BtzsqoWp4V0v5t/dBi3ejxbtR9R96N5re+23eo5BJ5OWEMX+g9c3i6U1H8fLOcVUfICBfBLQfUUJXGLcHhJPj4e4o5Nlt6dn1wqkXbr0YdQIK4cs4Jl+dymlWJufARemcJaN4fsUZi3O8ZK5v82UHPCRcJBCYwRpChBDWAPxPEmhczLaFDYozgqNvno0zd8NGel3DuYzlPzT02jW4NQ07sU5DQyyS+S4Bs77TqjYFv4I22wLrqLGgQv3GXLfzAw=="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Store five occupied positions as an
@@ -6555,44 +2606,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-abbrev Fees := List (List (List (List ℕ)))
-def amountAt (A : Fees) (t a b d : ℕ) :=
-  if carries t then
-    let r := if t = 3 then 0 else if t = 4 then 1 else if t = 6 then 2
-      else if t = 9 then 3 else 4
-    (((A.getD a []).getD b []).getD d []).getD r 0
-  else 0
-def sameFive (A : Fees) (M : Matrix) (e f a b d : ℕ) :=
-  let check := fun i => Nat.beq (amountAt A i a b d) (M e f i a b d)
-  check 3 && check 4 && check 6 && check 9 && check 22
-def checkPiece (A : Fees) (M : Matrix) (e f a : ℕ) :=
-  scan (7-a) fun b => scan (7-a-b) fun d =>
-    if a+b = 0 then true else sameFive A M e f a b d
-def Agrees (A : Fees) (M : Matrix) (e f : ℕ) :=
-  ∀ a b d, 0 < a+b → a+b+d ≤ 6 → ∀ t, amountAt A t a b d = M e f t a b d
-theorem on_five {A : Fees} {v : Batch} {e f k a b d : ℕ}
-    (h : sameFive A (compiled v k) e f a b d = true) (t : ℕ) :
-    amountAt A t a b d = compiled v k e f t a b d := by
-  by_cases ht : carries t = true
-  · simp only [carries,Bool.or_eq_true,beq_iff_eq] at ht
-    simp only [sameFive,Bool.and_eq_true] at h
-    rcases ht with (((rfl|rfl)|rfl)|rfl)|rfl
-    · exact Nat.eq_of_beq_eq_true h.1.1.1.1
-    · exact Nat.eq_of_beq_eq_true h.1.1.1.2
-    · exact Nat.eq_of_beq_eq_true h.1.1.2
-    · exact Nat.eq_of_beq_eq_true h.1.2
-    · exact Nat.eq_of_beq_eq_true h.2
-  · simp only [compiled,amountAt,if_neg ht]
-theorem on_grid {A : Fees} {v : Batch} {e f k : ℕ}
-    (H : ∀ a < 7, checkPiece A (compiled v k) e f a = true) :
-    Agrees A (compiled v k) e f := by
-  intro a b d ha hm t
-  have E := H a (by omega)
-  rw [checkPiece] at E
-  have F := scanned E (show b < 7-a by omega)
-  have G := scanned F (show d < 7-a-b by omega)
-  rw [if_neg ha.ne'] at G
-  exact on_five G t
+proof_archive 1729 "lVTBbtswDL3nK3jqbNQJ0iRo0aIZkGJNeliH3YvAkG05FhLbrawmDboCOwzDdh2wP9g/7L5PyZeMoqxYWbu1QxCboh7JR+rJLIokX8KY8wpOhvBWVAq8R8/Np+++77cSngLLy9tCjXBnBCcU54OngEEECTo0EhO1AEQKMZNSYGIFKuMF+gAWXIHUlXBbwRD6tAVd4IuKW+fAOA92nIfG2aM0sLN1bLb6xjkghOd5o86MqzdI7WrqGzNqzKQxJXRbdcIu9VixnI/Fku/0eInmJVNS3OGCQ/pEy7q5OOPxXDeY3hYgYPga3jHVifgNeNvRjXCDoimtzmXXmMQk6MPeXm0OGvOwMY8bs9cj1rR4L3j8LG+XcxWzAryjNvOJcaQZb33tyHgT9NJUceBsHzF4YDRyJW+5mdx2ZiMwLVFDRGw0k1pe/yTlUtp8+WiiAyxzSgU3n7/p934Cm68/cAx6rWEqAGeqVobDmkK9biHVUvIcyiJMNcV7y+QB7pdonjEVZ2jrmLl7rg9GShmunP68uMyvxYInsIS53zSLdfU86D7YfijBkxTdJC5brZ1ojXHROoxZhYPLdLrmLpkqCPj1EyqRX2NbizVc1YDgrCwXnVKG/CbUuAClF4o0xfUUmMJkRMkJtJ2ZSFYkNtTgCS63TFZCZfpyyXTxAf/+7oPAyIvfsViR8jFXmYaaRJ0Vss6B+f0PuPdy8IuhLwT2Ho+6PrrAHmwg0rDgM5zP1BXbTIrkGbG5MrvQK9L+KRwF7n3+i+as3ozK6mv2JNZqShRKlrXOMgZZDloOGUNdn2vQBe550RrKnM+Y/hrJFba7JUKKOLcRYx2hvxUFljoHr8rKFWZG8m2s4CQh9MRFj2t0YtDtCP4saifKOgV/RXUn+iNNJ2Xv8QTZ/wY="
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Construct tentative guest prices by exact
@@ -6602,47 +2616,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-def prows (l D : ℕ) : Array (Array ℕ) := Id.run do
-  let mut A := Array.replicate 256 0
-  A := A.set! 0 1
-  let mut v := #[A]
-  for _ in [:D] do
-    let mut C := Array.replicate 256 0
-    for i in [:256] do
-      let z := A[i]!
-      if z != 0 then
-        for j in [:8] do
-          let k := i ||| (1 <<< j)
-          C := C.set! k (C[k]! + z * limb j l)
-    A := C
-    v := v.push C
-  return v
-def codeGroup (s p : ℕ) : ℕ :=
-  (if s.testBit 0 && decide (p ≥ 4) then 1 else 0) +
-  (if s.testBit 1 && (p == 2 || p == 3) then 2 else 0) +
-  (if s.testBit 2 && p == 1 then 4 else 0)
-def approved (s r w : ℕ) : Bool := Id.run do
-  let mut D : ℕ := 0
-  for i in [:8] do
-    if !w.testBit i then D := D ||| codeGroup s (i ^^^ r)
-  return D == s
-def pathWeights (l : ℕ) : Array (Array (Array ℕ)) := Id.run do
-  let ps := prows l 6
-  let mut rows := #[]
-  for s in [:edgeCount l] do
-    let mut row := #[]
-    for t in [:edgeCount l] do
-      let mut outputs := Array.replicate 7 0
-      for w in [:256] do
-        if approved s 0 w && approved t l w then
-          for i in [:7] do outputs := outputs.set! i (outputs[i]! + (ps[i]!)[w]!)
-      row := row.push outputs
-    rows := rows.push row
-  return rows
-def selectPower (x a b : ℕ) :=
-  ((x >>> (3840*(a+7*b))) % 2^3840) / multi (b,a)
-theorem power_at (x a b : ℕ) :
-    selectPower x a b = inspectPower x a b := by rfl
+proof_archive 1387 "fVTRbtowFH3nKw6aViUwMaCsVBUgUSJNe9vbHhBUgZjiEhLLdsg68biXfcA+YT/WL9m1HZK0pX3B5vie43N9703ENhAyzRW8GAFu8PT7r0/LVMrwEZ5bHDbGt6gjswRR2gBiprHPNKbmwIZ1JBMxX4eaof/lCl0KcocdxXQTXfRqtIM5+TCfLgjbpBJ34AnmN8HCqVeBs/f0HZc7LoEl2/F/We6cL5oFyDeENcfkRW9ZUoBO5MGJXNckTjI7I8NxPB7h9TAajfDg10Ksw5lLcgdvNt8tmmjTRS3EfL8i5diF29eY2a1N/9ARmdpaRDKdyQSHRkT1WKcR+yrTTMBTEFVNaCEaRXuUh+popvQt15TMxQUituYRgyfw9OcfBr5NED2wWDF0fbRf0XqGRvHjMfqUG+zusiD23yH2DdFG91zw4BRs3YeC+unAImNeIq/s36Zp/FYXBWV6tq61qlYFIRPNvHTB3d2BoQS2NtWzUTNzLJdLSL9628A4VtaiCPX2B+P3W23b/nzT13r/bPMLZVA3OzGuaslYyLb3qbuVy4VF92yWZolG/KrPiVRxHEu/zap4aaZFptW5KRkWM+LU8nNTYl+1rJiiXspNdUuE7iTk2bA8q87QaNU9FFs3DRxe8d/MIM2EJ+zOn+f0UygWidPixqFgNIozVRwqd0q7qqQGtgVVLGZr/T3NmYT3EyFWZVHtvBA2mUzgXV4Pui0vbA9bK5+q+hH9pYF8fKa3jDX5XX0K/Qblm0q2hzCCd6F+qWm91e90x/SRSJR4AZL71SPkJm78Bw=="
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Coalesce identical price pairs before
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -6651,27 +2625,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-def ppPrice (x y : ℕ) := ((y <<< 26880) + (x <<< 3840) + 1)^6
-theorem pp_price (x y : ℕ) : ppPrice x y = powers (2^3840) x y := by
-  simp only [ppPrice,powers,Nat.shiftLeft_eq,←pow_mul]
-  congr 1
-  rw [show (3840:ℕ)*7=26880 by decide]
-  ac_rfl
-def provision (e f d s t : ℕ) : ℕ := Id.run do
-  if s == 7 || t == 7 then return 65536
-  let mut map : Std.HashMap (ℕ × ℕ) ℕ := {}
-  let xs := if d == 2 then projected e s t else compactBook e s
-  let ys := if d == 2 then projected f t s else compactBook f t
-  for x in xs do
-    for y in ys do
-      let k := (priceBy false x.1 y.1 d, priceBy true x.1 y.1 d)
-      map := map.insert k (map.getD k 0 + x.2*y.2)
-  let mut z := 0
-  for (h,n) in map do z := z + n * ppPrice h.1 h.2
-  return z
-def offerTable (e f d : ℕ) : ReadBank :=
-  (List.range (edgeCount d)).map fun s =>
-    (List.range (edgeCount d)).map fun t => provision e f d s t
+proof_archive 902 "jVLBbtNAEL3nK+Zoh8hKXJpGUdxD4ABSQQi4VTRyvbPxUmfX7K5JHMoNce6l4oP4k34JM2s3RKqEOFjemZ335s3OEyihrt9ZVSBEO2hhDg8/7mOYZxBFLSwWC0ins9k4hmd8z/HJ7HkIJ/HVdOBLNBY3xLGqn5IcqDmZQW22aB1E6VXHEUozuG4HAE5tajC6auGyB4268tHb3CeuVNJfoPQr/DJ6+HlHV6tNU30iYGH02sKETnYLl640W4iYfs4ShmdZkE89QGChBDIkL1ZWVgPBs1vzVTllNEQIEgQ48H/l048FvhaJbTQIQ1glqSTL4Axub6k0nOgRNFj0jdUwPT09mVJdhR42DX15TUQfvEhe5a58Q1HErL9/dT36Dt++95Cd41CxEqJOO2oS+RkLjwIw6MPKIc29qfPCL4254XSPb/+Nl4R2T/GUJrw0llaiNIsIs3apllPtIdX1uQkOCStftiBzZtwlE2jpEyN4vPC2OcrHPUF4k4x/idIOLdNFHK3Rv6TzmNy1S9Jhm6Tx0VPuGTTuhUblSMesjMmE6S73BNQwPNiupK5lkrI3uu3sw9KNlGg/5tcVPm79sPH3mItlrnk8QkUXyvnE5nrNlWKNL0yjPQ0SJ9xWkinIDOdhrP+oJbucHznuYLjBHw=="
 elab "lateColumns " name:ident e:num f:num d:num : command =>
   Split.proofTable name.getId (offerTable e.getNat f.getNat d.getNat)
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -6682,44 +2636,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-abbrev GTable := Array (Array (Array ℕ))
-def proposeJoint (v : ReadBank) (_e _f l a b d : ℕ) (g : GTable) : ℕ := Id.run do
-  let mut z : ℤ := 0
-  let S := edgeCount l
-  let T := edgeCount l
-  for s in [:S] do
-    for t in [:T] do
-      let x : ℤ := ↑(selectPower (item v s t) a b * ((g[s]!)[t]!)[d]!)
-      let signed := (s == 1 || s == 2 || s == 4 || s == 7) !=
-        (t == 1 || t == 2 || t == 4 || t == 7)
-      z := if signed then z-x else z+x
-  return z.toNat
-def offerRate (k i j : ℕ) :=
-  if k == 1 then baseRate (min i j) * rateDen else baseRate i * baseRate j
-def offerRow (k a b d : ℕ) (L R : Array ℕ) : List ℕ := Id.run do
-  let mut output := Array.replicate 5 0
-  for m in [1:7] do
-    for n in [1:7-m] do
-      let tag := max m n
-      let p := 5 - tag
-      let V := if n < m then L else R
-      let cell := fun z : ℕ => (z >>> (88*(m+7*n))) % (2^88)
-      let cost := cell V[0]! + 2 * cell V[1]! + 4 * cell V[2]!
-      output := output.set! p (output[p]! + cost * offerRate k m n)
-  return output.toList.map fun x => (x <<< 190) / (rateDen^2 * 2048^(a+b) * 8^d * 65536)
-def makeFees (k e f : ℕ) : List (List (List (List ℕ))) := Id.run do
-  let L : ℕ × ℕ := if k==1 then (0,17-e) else (17-e,17-f)
-  let R : ℕ × ℕ := if k==1 then (17-e,0) else (17-e,17-f)
-  let ds := #[1,2,4]
-  let g := ds.map pathWeights
-  let ls := ds.map fun l => offerTable L.1 L.2 l
-  let rs := if k==1 then ds.map fun l => offerTable R.1 R.2 l else ls
-  let row := fun a b d (v : Array ReadBank) (h : ℕ × ℕ) =>
-    (#[0,1,2] : Array ℕ).map fun i => proposeJoint v[i]! h.1 h.2 ds[i]! a b d g[i]!
-  return (List.range 7).map fun a =>
-    (List.range (7-a)).map fun b =>
-      (List.range (7-a-b)).map fun d =>
-        offerRow k a b d (row a b d ls L) (row a b d rs R)
+proof_archive 1798 "hVTbbtNAEH3vV0xUIe3mRhKSJkRNJS4CgSKE3Ko8WEm1jteOG18i7yYNUR8R7zwgfoA/4U/6Jczu+hYC5cH27MycmdmZ42GOk/ItvL1iTshhPIEXaco+Azn4PHz5TumJyz1Yp8k6Efx9EsQSyBbGYHHmvmTxigK54XDjQQgMHHDRpGBAfJRMeGp0Kss7t51uYnCTE4CQS4g2Evba/FOZO5n6Uh246/NXyQYThpn66ljtJSkICGKwx5czE9copVFeFUoTYlcme/j6jQge8oX8mNzxFEggeQRbDCepvksdCPFtMatRW6qXi69KKBH4MXdVJCJgMoEu3N+DlnqF1C+kIYXaJEMDEFkgZIGQBUIaROa+VzkCL08olzyGfWsHPBQc9o0duqVcblLUtmXygUk9ssTzeGoxyYGsIIDbfDBjVQVGW5kKdDSHCW5cI+waOlO8fIqK12jUaQqPAC3F4baSKblTiQ45MAUL5ZJMeJgGQj7GhmQj1/jJGdlO+ToMFirZQNNDzTbSs+2OhwcTj3NtK/pj6JL5KmDEdgiNK4a1Ug+gpTwq6uus4TGcI0B3aGraYFW8FjwMlaOHV9hnFJ9cANnDxQV+RqM6iRrDekwphSdAevPRqEqfRSL0NXWYa7szq0EDeVDPFV2t6JeK3qyWwcseGaktuKzhZYg52msN1QnqFR6s1O1pyZYMLBM1k3bE1voqO32JHZyfn0P3eYfCUyAZFeaqvF6nP5oT1nAUR0ZzF99ng8GzM7MoIrbibzgXigscvIJ0Zu7k6K1XDP0bGaZZS3/9yOmiSDuZZJQlnWZ32MLdoudClKwUHs3g1n/gGtD5J9wVCnJqd5u9Zn+WKTWLXKFbtWZy+YkH/lKKzBqKill1MlSd1O03W3ba7uLTK9ZZKo7KegRtIdpSaFNymKdN8cfLWGh+Pr2ezT9XWdLLg35QDK7JRE5tbGSzNzv4T4siAlXEwfLf2gGya4nFLLEYV+ijSewruaSXHnA7ZbHPcZcVIVmRumInwxajpY+T+xx7tZyKn1v6QbmG8i1EVGuMiLOZ0qoCe2/Rk98="
 elab "lateFees " name:ident k:num e:num f:num : command =>
   Split.proofTable name.getId (makeFees k.getNat e.getNat f.getNat)
 theorem markers : tagScore 1 = 22 ∧ tagScore 2 = 9 ∧ tagScore 3 = 6 ∧

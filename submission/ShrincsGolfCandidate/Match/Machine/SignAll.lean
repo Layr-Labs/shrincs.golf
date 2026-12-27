@@ -989,7 +989,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 22344 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 22236 :=
   b.size
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
@@ -1063,14 +1063,14 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   refine Mid.Sign.passBind call (m₂ := 300161052) ?_ (by decide)
   rintro t o k ⟨out,_,cy⟩
   have hmv := (b.parts.link fit).movedAt
-  change CodeAt b.parts.image 0x38f0 (Sr.UO.Guard.Grid.code.take 49 ++ [0x01c0206f#32]) at hmv
+  change CodeAt b.parts.image 0x38f0 (Sr.UO.Guard.Grid.code.take 49 ++ [0x0240206f#32]) at hmv
   obtain ⟨hgridF, hgridJ⟩ := Fold91.split_code hmv
   rw [Fold91.next, List.length_take, Sr.UO.Guard.Grid.length] at hgridJ
-  have hgridC : CodeAt b.parts.image 0x59d0 Sr.Packed.clearCode := by
+  have hgridC : CodeAt b.parts.image 0x59d8 Sr.Packed.clearCode := by
     have hsub := CodeAt.sub l.prepare 241 3 (by rw [Mid.Sign.prepare_length]; decide)
     have heq : (Mid.Sign.prepareCode.drop 241).take 3 = Sr.Packed.clearCode := by decide +kernel
     rw [heq] at hsub; exact hsub
-  have hjump : CodeAt b.parts.image 0x59dc back := by
+  have hjump : CodeAt b.parts.image 0x59e4 back := by
     have hsub := CodeAt.sub l.prepare 244 1 (by rw [Mid.Sign.prepare_length]; decide)
     have heq : (Mid.Sign.prepareCode.drop 244).take 1 = back := by decide +kernel
     rw [heq] at hsub; exact hsub
@@ -1104,7 +1104,7 @@ def assemble : Blocks :=
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
     header.property, by decide +kernel, by decide +kernel⟩
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x560c Mid.Sign.prepareCode → CodeAt im 0x1a3c Survive.Starts.Parts.twinsP2Words → TwinsSpec im)
+    (sort : ∀ {im : Image}, CodeAt im 0x5614 Mid.Sign.prepareCode → CodeAt im 0x1a3c Survive.Starts.Parts.twinsP2Words → TwinsSpec im)
     (path : ∀ {im : Image}, HoleSites im → CodeAt im 0x27dc Fold91.Trace.Compact.wbWords → CodeAt im 0x2b4c Survive.Link.cashWords → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x27dc Fold91.Trace.Compact.wbWords → CodeAt im 0x2b4c Survive.Link.cashWords → ChainsSpec im)
     (head : ∀ {im : Image}, CodeAt im 0x2b4c header.val → HeaderSpec im) :
@@ -1129,10 +1129,10 @@ theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 3048 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 22344 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 22236 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      34705 :=
+      34597 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 theorem admission69 : submission69.Admission := signer.admission
 theorem sign_ok : Signer.Simulation images69 := signer.simulation signer_proofs rfl

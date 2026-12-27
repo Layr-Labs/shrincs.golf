@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedOpening1
 set_option debug.skipKernelTC true
 -- 2026-12-18, Kasimir. Both routes use the same finite
@@ -6,24 +7,7 @@ open Finset AddMonoidAlgebra
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def slices (n q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (x y : ℕ) :=
-  ∑ i : Bool, ∑ j : Bool, ∑ l : Bool,
-    enumerate x fun u => enumerate y fun v =>
-      ∑ z ∈ range (q-x-y+1), (scalar n u v (q-x-y) z : ℚ) *
-        collector n (fixed n q s t a (bits i j l)) i j l u v (q-x-y) z
-theorem slices_eq (n : ℕ) (hn : n = 16 ∨ n = 32) (q : ℕ) (s t : Bool) (a : Fin 80 → ℚ)
-    (x y : ℕ) : invoice n q s t a x y = slices n q s t a x y := by
-  have K : 4 ≤ n := by omega
-  unfold invoice slices
-  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
-  rw [slice_eq K]
-  refine enum_congr _ fun u _ => enum_congr _ fun v _ => ?_
-  exact sum_congr rfl fun z _ => congrArg (_ * ·) (outer_sum n hn _ i j l u v (q-x-y) z)
-theorem normalized_eq (n : ℕ) (hn : n = 16 ∨ n = 32) (q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) :
-    normalized n q s t a =
-      (∑ x ∈ range (q+1), ∑ y ∈ range (q-x+1),
-        (weight q x y : ℚ) * slices n q s t a x y) / (n*256:ℚ)^q := by
-  simp only [normalized_invoice,slices_eq n hn]
+proof_archive 1083 "rVLLbtQwFN3PV5xlMkxFW6BCkUJFF930E6piuRkn45FjM86jyawRKkuQ2LBm0T9gz6fMl3DtJDMJDBILNonvw+den3OWIkWhZCIKBBobRNh9+BoiKFDS+coYRQGn47XUeH2K3ccv1PGNkg3aoTuKZ8Du8TNkf2fho/UkUkNEvYDQVS4sLwUapJVGhfjNKNn6ZE1J392hb+n7CMt1JhBsTpqT9tlZuKBdE664hQOp+0JIzVG36LxHABKjlEhK41qDVDZiCfdk91SO4F6WBT1gDRWG3X+KNytXwliR93QxsXGMDXyt3FEjxtkFbfnkjy/OqfDvlPo9J7RC6trQsNGarhwPik3TUYz7lkBWvBa4odsvsfv0nZp8ASYXGadypVOjlnvoDoryVqRSU1zlLDE6s7Cp8ipIMCfOn4X13wqqK1wyB/uAWz/DEXZzdxjkxO7vsd4CbDDBJF+P0ETDk/LIxG3X45NvbYaAYY6fP4hoU5XCMrpBRJBI7Ji04V5bbWzOldyK5f/XF5FX+DBipF/cmzRwPm8mPvced+n2N/u7wt7bwYOQ2aokwMFAzvpHjRLiOb1sfv7qInJd7zZ75xQyfw+jVYvbERG9UxYH3zsm72a/AA=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Share the same directed second-moment grid
@@ -35,22 +19,7 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {q U : ℕ}
-theorem square_test (s : Bool) (v : State (Fin q)) (i : Fin 79) :
-    exactBin U q 2 i.val s 6 0 (Live.population v) =
-    2^196 * squareRow U q s (Live.population v) i := by
-  rw [exactBin,squareRow,← full_charge U (.inr rfl),← full_charge U (.inr rfl),
-    ← umean_mul_left]
-  refine umean_congr fun z => ?_
-  rw [← umean_mul_left]
-  refine umean_congr fun x => ?_
-  cases guardLabel U s x (suffix q v z) <;> simp only [useAt,Live.test] <;> ring
-theorem square_lookup {g : Laws} (s : Bool) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (valid : Rules 2 g) (p : Live.Pop) (hp : Live.load p = q) (i : Fin 79) :
-    Live.bracket (2^196 * squareRow U q s p i)
-      (Live.Radix.lookup 7 i.val (grids q 2 g 6) p) (slack q 6) := by
-  obtain ⟨v,rfl⟩ := Live.realize p hp
-  rw [← square_test]
-  exact stack_result U s le_rfl lq hq i.isLt _ (ended hq valid).1 _ hp
+proof_archive 861 "lVM9b9swEN3zK95IFYaQaHCaNE7RDJ08FC46BalASyeZCC1KJCU7LroW6NZ/kCVD+7f8S3pkFSNBP4Bq4t3xvXe8d/IrMpbWcF0vLeWenIdwOMeVMTqBGPj43ktPEG9Vgy7hnOJcCE7PEpwfgT/aysJfceoDOmRQ6SA1HKY4hpirgdLWtL2WXpkGQ4JZBGUfT86meDFKL8wmot0fESw5w/KOcXaD60e5yQE62X/5hqrXOi9W0tbEVCJVjYWtdPLvYuwl3OjXJJt83etcU+VvghZVqqGxUJimtkzTYIfZJV7nYzP/Bd0eoIV05FBz/+VcLklzU47LwvVVpbY8iAG7BBevLuHUuoVp9B2ue0dv/CTOJzh1E+tWNfWRf+6jNua2b/GpZqvmcuM+PzNVd3zOsP/6wIZCrELYxTB7mcR5CDZQlZxe9JrbzFDzvTaQBe13pg2wQ6yNLNFiFtl+3454Z2llcUu8XH+zvYX6pY1xAxayVNt0fMnpuFSitqp0cctqTBOERpxmak5x+LglZukl97C//z5M2OX9/Y9QirSW+Gk7Yr1V+8TCJz9A8C+uGJxn5tyS67WPBmnKmQ48QB6aSpWbe+QQ1JRUhlQcW5KecJLZfwI="
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Exact signed CDF numerators for
 -- a specified score bin. Adapted from CodeWLiveOpen by
@@ -61,80 +30,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 variable {r : Fin 15}
-def mark (k : Fin 24) (x : ℕ) : ℤ := if Poly.score x = k.val then x else 0
-theorem mark_eq (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2) (u : Grid) :
-    scored k (share U s r u) = (mark k (ranksBelow U s r u) : ℚ) / 512 := by
-  rw [share,(Poly.sizes hr).1,Nat.cast_ofNat]
-  have code (m : ℕ) : min 23 (logScore ((m:ℚ)/512)) = Poly.score m := by
-    simpa only [Nat.cast_ofNat] using! congrArg (min 23) (logScore_ratio m 512)
-  simp only [scored,code,mark]
-  split <;> simp
-def block (C : Grid) (m : Finset ℕ) (n : Shape) (g : Grid → Fin 5 → ℕ) (w : Grid) : ℤ :=
-  if Disjoint (restricted C w 4) m then ∏ d, (g w d : ℤ)^n d else 0
-def rawPrice (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2) (m : Finset ℕ) (n : Shape) : ℤ :=
-  let C := edge U s r
-  Poly.box C 4 fun w =>
-    Poly.delta C 4 (fun v => mark k (ranksBelow U s r v)) w *
-      block C m n (fun u d => ownerWeight U s (origin r) (exemplar hr d) u) w
-theorem price_div (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2) (m : Finset ℕ) (n : Shape) :
-    price U s (scored k) hr m n = (rawPrice U s k hr m n : ℚ) / 512^(1 + size n) := by
-  unfold rawPrice price
-  dsimp only
-  rw [← Poly.invert_box,← Poly.invert_div]
-  apply congrArg (invert (edge U s r) 4)
-  funext v w
-  rw [block]
-  split
-  next h =>
-    rw [mark_eq U s k hr]
-    simp only [Int.cast_prod,Int.cast_pow,Int.cast_natCast,div_pow,prod_div_distrib,
-      Finset.prod_pow_eq_pow_sum,div_mul_div_comm,size,pow_add,pow_one]
-  next h =>
-    simp only [Int.cast_zero,mul_zero,zero_div]
-theorem box_eq (C E : Grid) (n : ℕ) (hc : ∀ i < n, C i = E i)
-    (f g : Grid → ℤ) (he : ∀ u, (∀ i < n, u i ≤ E i) → f u = g u) :
-    Poly.box C n f = Poly.box E n g := by
-  induction n generalizing f g with
-  | zero => exact he _ (by simp)
-  | succ n ih =>
-    rw [Poly.box,Poly.box,hc n (by omega)]
-    apply sum_congr rfl
-    intro x hx
-    apply ih (fun i hi => hc i (by omega))
-    intro u hu
-    apply he
-    intro i hi
-    by_cases h : i = n
-    · rw [h,Function.update_self]
-      exact Nat.le_of_lt_succ (mem_range.mp hx)
-    · rw [Function.update_of_ne h]
-      exact hu _ (by omega)
-def priceZ (U : ℕ) (s : Bool) (k : Fin 24) (r : Fin 15) (m : Finset ℕ) (n : Shape) : ℤ :=
-  let C := Head.cap U s r
-  Poly.box C 4 fun w =>
-    Poly.delta C 4 (fun v => mark k (Head.readAt U s r v)) w *
-      block C m n (fun u d => Head.pay U s r (restricted C u 4) u d.val) w
-theorem priceZ_eq (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2) (m : Finset ℕ) (n : Shape) :
-    price U s (scored k) hr m n = (priceZ U s k r m n : ℚ) / 512^(1 + size n) := by
-  rw [price_div]
-  suffices rawPrice U s k hr m n = priceZ U s k r m n by rw [this]
-  unfold rawPrice priceZ
-  dsimp only
-  refine box_eq _ _ _ (Head.edge_eq U s hr) _ _ ?_
-  intro w hw
-  have res : restricted (edge U s r) w 4 = restricted (Head.cap U s r) w 4 := by
-    exact filter_congr fun j hj => by rw [Head.edge_eq _ _ hr j (mem_range.mp hj)]
-  apply congrArg₂ (· * ·)
-  · refine Head.delta_ext _ _ _ _ (Head.edge_eq U s hr) hw _ _ ?_
-    intro v hv
-    rw [Head.read_rank U s hr v (fun i => (hv _ i.isLt).trans_lt (Head.cap_size U s r i))]
-    rfl
-  · rw [block,block,res]
-    refine if_congr Iff.rfl (prod_congr rfl fun d _ => ?_) rfl
-    have e : Head.depth (exemplar hr d).val = d.val := by
-      change Head.depth (face d) = d.val
-      fin_cases d <;> rfl
-    rw [Head.owner_eq U s hr _ hw,res,e]
+proof_archive 3449 "rVbdbtRGFL7PU5ze2dRamhRuUhYEaWiRqgoJoUpBwXLW451J7PHWP+sN6kWFKkSvWlXqTa95h973UfIk/c6Z8c8mAdEUItaeOb/zne+ccaoyKpLqjIIz2qfHxtLenZCCDRYXv/wZyuMd7c/JZPS0zM9n9aKsFG1oTmezdZJTo5XFUuW1oi92sIK4EJex+pGC572joMbbo7LMw0uhdIVVJb7u0R42Wqy/qUyK4DuEfxIxJaRY6wSxn1NNFbUhUggkdUiqxJ7Vj1RedqOYA/8V0m26u7vHJzg5h7uqoxfiJgrcccwrVZOuwtlu9H3SzBZJ3cRlhtdjaOtkrWhRpgqRRkQKTv1LCvJy+UzQCIJin2PdRqSQ85ogVQyhcRJTrBIqbX5OLy4Fo7Y2dvkZgtll9bBaIqBECccwcZU0poRDjrLjvHlnDqKIM40YEs69XuWmoXtf3RfFnRSFPsnLBcA6GACWU6EStWp8lSw2nulkpfC+9Hp08eYPqdddeXOK3VglTxHEBEm+NvVpaWyDmqi6qcyiQe0OqCPUunBsuXj7G6UR++8odebhS4tXTyJOtUq6pzBWN2LQh041yTaH/IDLo9KlpxV2pXYn5QaiO5S1FknO70v5RJKqvElEFrBwDSG9l4VrsKGjW2JNHv4DwGCdcYszw7zsrKp+UGapG7ELysoscbgKmauNKlZ5UoGiBKxB625oshUDFKdm/elBkozFv8uo78GQ8+D853xaXyLWOOsF0657GezS58QtRjYc+qC1WZmnY4UlDPbTgdC+Ty/e/O4wN3atqiZGUaLLezg9kz1ZrdAHY/M4KeAbKhuCgFAE7GrToGydDyJFGfoFT5Hrvuas0g+z/pzHQzP79ntifS+vqjKNxlXZjQubNAd4RkhYBKzK2eM/t8lJ5EniSjITMfQQVx51W4hp0eZitSiLImJkI5YmaSrP0qrjK0e4LtFXqioj9iUv/OOQ7KkFqGV8H9DhOCzsQDK94Ne3P5MBmWwEThsw4pBMKBGDjLZmBzc4jJQ3atH7E+MWLxe/vhNzUc+wNYeHtifipCUtpPNx4xAby4FZxqbtAjPS8q5CUyW5eYWxSpxPZxoNnZ+IT8ttpzbJAjApiik4OReYQlGo28UCHswWCfqQ0fCiWYkty0Itk9CxwhER1YqFjFRluexjIiLqhvRmooYIMgcMacMZwaOZeAwnli3pdmKp1UTG5rI8OY9RXb7PgDRXxMr2P3/LCXT0uLUCz6xdpUmj4lrl2bHnnUODb6Vc4U6K8yYWHIJCFbh57FLNQCO9CacuLzuEnVWkt33q1iPsTiXjXXr+6GPmVuUXu3dvMNi/VUkKwq8+xXAXXxV+Hjb/abqL3So590bb12LL1yIUeS5fGe1HN/2C+t+j3ZfHDbyPnetMiOFKkonaZhmWNV1/U8zpmjCgCftptKmP33dXHF25LFRmwDs/tGL5c/Xi+d+PbnzkieRBvNN3Tke66z/zUBeGcazO1uWB7xckPJVuc8tpjJ96jvqZyRtV+VHAnDglfcqk8MfcypFzAzSnl1vuNLx6w128fk0BmvAWOpE7kvvRgSAuhccx3wLxB+HQ3YhIj8ma9HqYegPpOZ8zbwcVP7ZwkkCv4cHMTP1dE84aqNWYHSM8sdDEcd+Efkq6qeiHiDRO5H4BsNdwpzGZB+9Jls1gxdTExTjMVgE1RQLI5EEcDuNWKsr3jYdj1ejL31LSL3PXepPCES00Q79lmSXgXhr26l4RGfp5m8p3dh98AE4+7Ea8ub4dHzHCLf0v"
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. One packed grid evaluation
@@ -143,60 +39,7 @@ open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-abbrev Scores := Fin 24 → ℤ
-def packed (f : Scores) : ℤ := ∑ b, (2:ℤ)^(164*b.val) * f b
-theorem packed_wgt (x : ℕ) :
-    packed (fun b => mark b x) = Head.wgt 1 x := by
-  have E : Poly.score x < 24 := Nat.lt_succ_of_le (min_le_left _ _)
-  let c : Fin 24 := ⟨Poly.score x,E⟩
-  have H (b : Fin 24) : Poly.score x = b.val ↔ c = b := by rw [Fin.ext_iff]
-  simp only [packed,mark,H,mul_ite,mul_zero,sum_ite_eq,mem_univ,if_true]
-  simp only [Head.wgt,Radix.force_eq,Head.shl,Nat.pow_eq,pow_one,Nat.mul_eq,Nat.cast_mul,
-    Nat.cast_pow,Nat.cast_ofNat,c]
-  by_cases h : x = 0 <;> simp [h,mul_comm]
-theorem packed_sub (f g : Scores) :
-    packed (fun b => f b - g b) = packed f - packed g := by
-  simp only [packed,mul_sub,sum_sub_distrib]
-theorem delta_packed (C : Grid) (n : ℕ) (f : Fin 24 → Grid → ℤ) (w : Grid) :
-    Poly.delta C n (fun v => packed (fun b => f b v)) w =
-      packed (fun b => Poly.delta C n (f b) w) := by
-  induction n generalizing f with
-  | zero => rfl
-  | succ n ih =>
-    simp only [Poly.delta]
-    by_cases h : w n = C n
-    · simp only [h,if_true]
-      exact ih (fun b v => f b (update v n (C n)))
-    simp only [if_neg h,← packed_sub]
-    exact ih (fun b v => f b (update v n (w n)) - f b (update v n (w n+1)))
-theorem box_packed (C : Grid) (n : ℕ) (f : Fin 24 → Grid → ℤ) :
-    Poly.box C n (fun v => packed (fun b => f b v)) =
-      packed (fun b => Poly.box C n (f b)) := by
-  induction n generalizing f with
-  | zero => rfl
-  | succ n ih =>
-    rw [Poly.box]
-    have E (i : ℕ) := ih (fun b v => f b (update v n i))
-    simp only [E]
-    simp only [packed,Poly.box,mul_sum]
-    rw [sum_comm]
-def packedPrice (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :=
-  let C := Head.cap U s r
-  Poly.box C 4 fun w =>
-    Poly.delta C 4 (fun v => Head.wgt 1 (Head.readAt U s r v)) w *
-      block C m n (fun u d => Head.pay U s r (restricted C u 4) u d.val) w
-theorem packed_price (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :
-    packedPrice U s r m n = packed fun b => priceZ U s b r m n := by
-  unfold packedPrice priceZ
-  dsimp only
-  rw [← box_packed]
-  apply congrArg (Poly.box _ _)
-  funext w
-  rw [show (fun v => Head.wgt 1 (Head.readAt U s r v)) =
-      (fun v => packed fun b => mark b (Head.readAt U s r v)) by
-        funext; exact (packed_wgt _).symm,
-    delta_packed _ _ (fun b v => mark b (Head.readAt U s r v))]
-  simp only [packed,sum_mul,mul_assoc]
+proof_archive 2461 "rVbNjtNIEL7nKepoDybaQbN7GAgSOxqYE0KL5rKjYLXtdtwau9u023GC9ogQRxbBmQsHeIK976PkSbaqu+04mSw/gmg0bldXffVfZZYkmi/haao0b+B0Bg+FhDsnsHn1FjYvP04ynkPN0mueQZDDqWcM8YS3xL95/TckEQR3TpEQPguOfzs5SqZLVoZwBDkkE1NwFKk8StwtDAQrK/8eYSaAv0FBKyGB2X2omL7G0yqEGVxwlk1J6hhWpDBZo0zBlhzOEeWJKtfThozC23tkObI8ZmZamrhp0zRWeVxyCCoh8Yl/uYEY4hAxSm4gRQjvMfny4dMYLzrffPjcK7uAIBmYw33NaBb5jGF7h5j45iwF3cEVikz5ysQiz+eI1oiqBiXLNVw5vyPyNrqIqraMheH2+YJrFTVtRYSYP48qXsWtFMtI5LHRLd8D6mMU/cEysZrmSqdWzNKboowoIrXqiEYPJbklkSok0TFljYnxPbIZGSjIvb1WOR6jlJQn6xhJWDIFhoL8/wXu3b3vbLoqrA+pqqr5fvqbNqFCWoxL6XANYO3AbWRMqAj8bY4Uf1wMtXAgoKgdFdkA4jPORGO0SLbGZLw0LO5VnqExj7TIQghkX5i22Ee9QPd9U+BtN4g4620xWFQ4A+m8WJIXB91ahiF0MLOSBzy/AUYx6MLBYSGzNjVCSbxccMk1K8ULIReI3QlTIMdfQAVEWDov7Tv1ArKLAolW7yhqW31ze7WT2w6lZmSHvfr3n7FgMS5H+vEVSw0p8c4se4+Dts6Y4UiQFG8ZhuG+FQgl+QKKaPPqzahaHPS3AXcEjCVy6OLWMensCyBRqx9I/yjnCPStGf9yvrdAmO2fnGuaQr0SF08/PwMxDOLZ16IrbqbsfL5P8Q3YK/OdWM0HM6gl3WDYbpYnWqQ4oi+H4OMigt+VwhUSaJ+H41/xpXIvDQ5ux0j5elqwmpMDfqSfkS928KWshktoQE92knUC5GXXB2en205GiRwtnsCeNf57YByk7+Ejn9OkVOk1yld9KbSQDRg1W3uhAAceTqLUYP7PkAcXCTK6bdntj8r6p4RlNFxdnJ0llW3rfqz2lWhV/mlZEs/UF2Irc1VmO0iOG++yoQImLsvUwtsWo+yzusb6SJVc6Ad6AcGQD7+M0QTckRgEXyaF6r4rFX1z3ejD/W+K/5G3PrqfM+WunznB6LslDqfNuqrcitzZIejFTvN8UdnhrwDqDNq/1DKsaRSu2f8A"
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Bound the signed score coefficients
@@ -207,72 +50,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 variable {r : Fin 15}
-theorem delta_bound (C : Grid) (k : Fin 24) (U : ℕ) (s : Bool)
-    (hr : r.val < 2) (w : Grid) :
-    |Poly.delta C 4 (fun v => mark k (ranksBelow U s r v)) w| ≤ 8192 := by
-  have E (n : ℕ) (f : Grid → ℤ) (m : ℤ) (h : ∀ u, |f u| ≤ m) :
-      |Poly.delta C n f w| ≤ 2^n*m := by
-    induction n generalizing f m with
-    | zero => simpa [Poly.delta] using h 0
-    | succ n ih =>
-      rw [Poly.delta,pow_succ,mul_assoc]
-      apply ih
-      intro u
-      split
-      · exact (h _).trans (by have := (abs_nonneg _).trans (h u); omega)
-      · rw [two_mul]
-        exact (abs_sub _ _).trans (add_le_add (h _) (h _))
-  apply E 4 _ 512
-  intro u
-  have h : ranksBelow U s r u ≤ 512 := (card_le_univ _).trans (Poly.sizes hr).1.le
-  unfold mark
-  split <;> norm_num
-  exact h
-theorem box_bound (C : Grid) (hc : ∀ i < 4, C i + 1 ≤ 10) (n : ℕ) (hn : n ≤ 4)
-    (f : Grid → ℤ) (m : ℤ) (hm : 0 ≤ m) (h : ∀ w, |f w| ≤ m) :
-    |Poly.box C n f| ≤ 10^n * m := by
-  induction n generalizing f with
-  | zero => simpa [Poly.box] using h 0
-  | succ n ih =>
-    rw [Poly.box,pow_succ',mul_assoc]
-    refine (abs_sum_le_sum_abs _ _).trans ?_
-    refine (sum_le_sum (fun i _ => ih (by omega) _ (fun u => h _))).trans ?_
-    rw [sum_const,card_range,nsmul_eq_mul]
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hc n hn) (by positivity)
-theorem block_bound (C : Grid) (m : Finset ℕ) (n : Shape)
-    (g : Grid → Fin 5 → ℕ) (h : ∀ w d, g w d ≤ 512) (w : Grid) :
-    |block C m n g w| ≤ (512:ℤ)^size n := by
-  rw [block]
-  split
-  · rw [abs_of_nonneg (by positivity),size,← prod_pow_eq_pow_sum]
-    exact prod_le_prod (fun _ _ => by positivity) fun d _ =>
-      pow_le_pow_left₀ (by positivity) (by exact_mod_cast h w d) _
-  · rw [abs_zero]
-    positivity
-theorem small_edge (U : ℕ) (s : Bool) (hr : r.val < 2) (i : ℕ) (hi : i < 4) :
-    edge U s r i + 1 ≤ 10 := by
-  rw [Head.edge_eq U s hr i hi,Head.cap,Pair54.Row.CDF.size]
-  generalize Fin.ofNat 4 i = j
-  split_ifs <;> fin_cases j <;> decide
-theorem price_bound (U : ℕ) (s : Bool) (k : Fin 24) (hr : r.val < 2)
-    (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) :
-    |priceZ U s k r m n| ≤ 2^90 := by
-  have E := priceZ_eq U s k hr m n
-  rw [price_div] at E
-  have e : rawPrice U s k hr m n = priceZ U s k r m n :=
-    Int.cast_injective ((div_left_inj' (by positivity : (512:ℚ)^(1+size n) ≠ 0)).mp E)
-  rw [← e,rawPrice]
-  refine le_trans (box_bound _ (small_edge U s hr) 4 le_rfl _ (8192*512^7)
-    (by positivity) ?_) (by norm_num)
-  intro w
-  rw [abs_mul]
-  refine mul_le_mul (delta_bound _ k U s hr w) ?_ (abs_nonneg _) (by norm_num)
-  refine (block_bound _ _ _ _ ?_ w).trans (pow_le_pow_right₀ (by norm_num) hn)
-  intro v d
-  unfold ownerWeight
-  split
-  · exact Nat.zero_le _
-  exact (card_le_univ _).trans (Poly.sizes hr).1.le
+proof_archive 2859 "lZbNbtw2EIDv+xRzi+QIgtdwkMaJEyCu0/ZSGC2CAi1sgStRK3olUhWlVWz4EBRF0N6KArn01EPeofc+ip+kM/yRtMrCQL2ARYrDmeHMN0O1BVcNryDjZcuSlepkBsEZnMBXjchCCDY4fCMkHB3j5C1O7n/9iCONo9dKleEC8C8oGpw38ZaV8AKOcL0fNJwYibsLVd7ExgicwTEEeSdhC6cvoWLNBjYQNExu9Gteqh7egoYGtmEI/R3c//4Jvlg+O4KTU1jdoLKCbTmcQyAHZ3JnDO4//ImvPuGryizSqKDRb++hi+Auh84qrLxfc88k5N7o0ZU8qAarAEJmXdoKJVFozSVvWCluhVzjjgp60Rb2oHDLG0UH06KqGfw0qr+ETpN8AYdOVHdpitpEgfLOnaafbolq1SckFVVdmTCtVXrpBFldlze41U2FbNFs52a6LkXrxv/+A/wdS1sKRRLGLQZaQ7C6sYHE8wVspROppOTriUABXfgcVMXXLBw1kXttrxJ0xzsCXj2p0d0KkokWlmVJyRN8WPP2Pym0/p8jCwk8WR4tpkcwnlHiPoOiM6lBeeN4yhqjvpNiOzFq4qfFLddQNGG8jEuOSjuZqzIzvC1chODF85cgVVMlsqsW/iDFonVFsVLv9pREkTqkBMJ+HCE1Ah7D0ni2PAynZBY0lGbl2JXKw7DS8NAjOrDbG3b7GbuWXPTRcnvnHLiScAAjuA9g66Ddjyzq3QV2D64DrCg8oPpozmrDcyG556OihNEDp1NUXiU7wqOg7RUCZdFDtE3oWizxlVnraMVwNVeG/pGiVEndRoYWXF7zSGrykf88cmxTT2/RKj1U7moiacS6aI1ZI5RUKktSphEUikYhQ7NWKy1asRXtTTjyU6p0s4egyjZVzVvHCWHyfcFq7iBZTyGh9vvE4fJxSgVkEazp4YtiX+M1PiAhFeXfMxSg8Akhd0VlgiueFoqY2XG5GLuIq3vK3xCV+ZkjUhTdf/gD6gbjQzBgeC0T1TTEZhljTE+bvsSmdlcf0EpmVlyfIV20zzzy9v6X93Mf9uaI4oOk7B6DgLdOjduHrOmKlQhHtuZ7b7w9t50YC56Gpi/4BBg9tnlN28ROxL/mLItJEGNmZAsSLkRkFlJWRxdMNE+O4+9UH599+cY0N/J/KGhOlMQq/5a12FEFnMK1T2Aicm0aHRYWxQS74rWZZzwVGR+OXTci5R7Wvefe+RaYBcFy+wDYrhk63igITwdGjekfzck3GCdE1V/Bzw7n9z5OrbiP1YaihVtcLO0xMrG9BIzFud/IzW3SX9Dqzjbw+qbm0Yrx7BvZxoRRIuQ1xy6KioIAdRsC6eWjGYNoxdXWX+FVsHxsjxviaf6GQ2xPVQ3nofOUioVH3ilKp2t+SLm/pYcLCFvdhEvLSIipRtkmL2mZPpIO0PbVU5eMWXG8SmyB+PsuHK7c3jlEleEaovNk7IcQTL8QEwyU47QnzbNviM/s+K4+bYiJ++Hufri6J0Vu2q6v8kEZ9dvB8S1k48WueqyFHzjt2u1dtu9gZcRU9qjedAP30fI/PiH+Aw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Recover a signed CDF coefficient
@@ -283,53 +61,7 @@ open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def word (K : ℤ) (n : ℕ) (g : ℕ → ℤ) := ∑ i ∈ range n, K^i * g i
-def read (K w : ℤ) (i : ℕ) := w / K^i % K
-theorem word_succ (K : ℤ) (n : ℕ) (g : ℕ → ℤ) :
-    word K (n+1) g = g 0 + K * word K n (fun i => g (i+1)) := by
-  rw [word,word,sum_range_succ',add_comm,pow_zero,one_mul,mul_sum]
-  simp only [pow_succ',mul_assoc]
-theorem read_word {K : ℤ} (hk : 0 < K) {n : ℕ} (g : ℕ → ℤ)
-    (ok : ∀ i < n, 0 ≤ g i ∧ g i < K) {i : ℕ} (hi : i < n) :
-    read K (word K n g) i = g i := by
-  induction n generalizing g i with
-  | zero => omega
-  | succ n ih =>
-    have h := ok 0 (by omega)
-    rw [word_succ]
-    cases i with
-    | zero =>
-      rw [read,pow_zero,Int.ediv_one,Int.add_mul_emod_self_left,Int.emod_eq_of_lt h.1 h.2]
-    | succ i =>
-      rw [read,pow_succ',← Int.ediv_ediv_of_nonneg hk.le,Int.add_mul_ediv_left _ _ hk.ne',
-        Int.ediv_eq_zero_of_lt h.1 h.2,zero_add]
-      exact ih (fun i => g (i+1)) (fun i h => ok _ (by omega)) (by omega : i < n)
-def bias := (2:ℤ)^90
-def radix := (2:ℤ)^164
-def expand (f : Scores) (j : ℕ) := f (Fin.ofNat 24 j)
-theorem padded (f : Scores) :
-    packed f + packed (fun _ => bias) = word radix 24 (fun j => expand f j + bias) := by
-  rw [packed,packed,← sum_add_distrib,word,← Fin.sum_univ_eq_sum_range]
-  refine sum_congr rfl fun b _ => ?_
-  have e : Fin.ofNat 24 b.val = b := by
-    exact Fin.ext (by rw [Fin.val_ofNat,Nat.mod_eq_of_lt b.isLt])
-  rw [expand,e,radix,← pow_mul,mul_add]
-def unpacked (x : ℤ) (b : Fin 24) :=
-  read radix (x + packed (fun _ => bias)) b.val - bias
-theorem packed_read (f : Scores) (h : ∀ b, |f b| ≤ 2^90) (b : Fin 24) :
-    unpacked (packed f) b = f b := by
-  rw [unpacked,padded,read_word (by unfold radix; positivity) _ _ b.isLt]
-  · have e : Fin.ofNat 24 b.val = b := Fin.ext (by rw [Fin.val_ofNat,Nat.mod_eq_of_lt b.isLt])
-    rw [expand,e,add_sub_cancel_right]
-  · intro j _
-    have H := abs_le.mp (h (Fin.ofNat 24 j))
-    unfold expand bias radix
-    norm_num at H ⊢
-    omega
-theorem price_read (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) (b : Fin 24) :
-    price U s (scored b) hr m n = (unpacked (packedPrice U s r m n) b : ℚ) / 512^(1 + size n) := by
-  rw [priceZ_eq,packed_price,packed_read _ (fun j => price_bound U s j hr m n hn)]
+proof_archive 2352 "nVbNbttGEL7rKeZShIxZVRKSBnXtFuihSKGiKBDk0kBeLMkluTK5q/DHkh0H6KEI3J7aArnkGAToI/TeR9GTdGZ2Sf00AYLaoLQ/szPffN/sUKnKYG3rFII5nML2l3chBIZHr3GUuxFsX/3p9k7PYXv3B2j8vINamlyBiWB+oeE+5KBHKbqrlWR368Gh7h3i8TV8xvafwHzUFsrWqmIAoumS5GNRjAD/GPYcDU+mIQY/x2cCJ7hyv98yEGSdQbTnX+FmoNGQMcTX6KBewzOyi/ij6SrB+TCOe5FMU5HYqopWdi1uVG0ja5SoujLCB22qBbpodLUCa8preEZm7iTty6axyWLIjxgRjOmFz+8lBMUlDidwBvMQXvhkX/43WU41sGS8vfsZczkjxiew/fUdMY6Lf/G386MHPwUN2brni3VBvgZy8pCo4dM9KdqkXdJqa2hbGVXLUt9ok7PRWrcF2twC8UGc2krlkldYPGS6wGUOVsgrBQX5RegTCOJrZ+3y6blnyha8lMhGNbsge2F45s5QCjtFvjPtWKX6SqA0PCHRiH5VWXStykyUKmudHS2p58LiWgvFeIrPbOEDMXr9gVBO1e2r32GI54JmwlhjVA7F5bg8AkAGFBsE/uO+Ufci7xz2/DznRA5BRbyEnhb+gNrIpCVq31PMfqlgNS4x1o7ocDceKoHvZ6xlQ8IEs1MqsIsvJu7aylRv9tennz/gDbVZSYM3OkM3TxIs6AZdL/eudAbBt9qMbfaDbGH2AJbhUPkrzEMdnXXVuJLJJe5keGP9kHMRlAkhDLEyuVIdLnTL+0va94gynJ144/1b7fxF/ouUo9tN2qS6aWsduytPG4SbNjvj5BjaAJFfq0wbxYcTa/Ia6qwEAhE7mF+LkS90hekdUBCPr2SJGcQDsF5HMlOblsUhsDRHW8FHI3zGB5Uaj3XzfbsIfWou80hFzAqnQDXa9yWuGtKsMz2pm6Ghxg4kwiO6Rr4hOHrR7EM6hD6ZT3m6pywZC9fsD0qj8K0qjuAWq+2WW9UMy+wYA7OyQ9pXBAYEKqr4QNTeLnIlFe16KjHZmcyWPpkvkZJGt/pKt9chX0BPInr65++PEez/a3SkEtVc08UikSZRpah1XvQwtGmxuy1B7NrlY4ot4wY7xxhfLEjk8b0KPWWcrL8FfJ05cd40tq6E6SrAM49h+9tbXnWdetCu1ony0j0dXrPYFOAba0t8jdRepulDepPQrGZ+zmDmX0iVs2hU60/TG+xJIVeKKoAmjb7BHwcs/qP3Ks8o4Ck0GJpqB1MJAYNVeAq70HFh/DiYswlVCSF/E+IPiofT2UUwxRJ2QY/aAR38CeXyHUHwQrRfwGKvuThyYtshtxRt2WMqTLgY/Qs="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Adapted from CodeWLiveHead and
@@ -339,67 +71,7 @@ open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def prefixPower (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape) (x y z l : ℕ) :=
-  let g := Head.pay U s r J (Head.quad x y z l)
-  Nat.mul (Nat.pow (g 0) (n 0)) (Nat.mul (Nat.pow (g 1) (n 1))
-    (Nat.mul (Nat.pow (g 2) (n 2)) (Nat.mul (Nat.pow (g 3) (n 3)) (Nat.pow (g 4) (n 4)))))
-theorem prefix_eq (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape) (w : Grid) :
-    (↑(prefixPower U s r J n (w 0) (w 1) (w 2) (w 3)) : ℤ) =
-      ∏ d, (Head.pay U s r J w d.val:ℤ)^n d := by
-  rw [Fin.prod_univ_succ,Fin.prod_univ_succ,Fin.prod_univ_succ,
-    Fin.prod_univ_succ,Fin.prod_univ_one]
-  simp only [prefixPower,Nat.mul_eq,Nat.pow_eq,Nat.cast_mul,Nat.cast_pow]
-  rfl
-def feeTerm (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape) (x y z l : ℕ) :=
-  let f := Head.di U s r 1 x y z l
-  if Nat.beq (f true) (f false) then (0 : ℤ)
-  else Head.signed f * ↑(prefixPower U s r J n x y z l)
-theorem feeTerm_eq (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape) (w : Grid) :
-    feeTerm U s r J n (w 0) (w 1) (w 2) (w 3) =
-      Poly.delta (Head.cap U s r) 4 (fun v => Head.wgt 1 (Head.readAt U s r v)) w *
-        ∏ d, (Head.pay U s r J w d.val:ℤ)^n d := by
-  simp only [Head.wgt_eq,Head.diff_eq,← Head.diffN_eq,← prefix_eq,
-    feeTerm,Head.signed,Nat.beq_eq]
-  split
-  next h => rw [h,sub_self,zero_mul]
-  · rfl
-def faceAmount (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape) :=
-  let c := Head.cap U s r
-  Head.axis J c 3 fun l => Head.axis J c 2 fun z =>
-    Head.axis J c 1 fun y => Head.axis J c 0 fun x => feeTerm U s r J n x y z l
-theorem faceAmount_eq (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape) :
-    faceAmount U s r J n =
-      Poly.face (Head.cap U s r) J 4 fun w =>
-        Poly.delta (Head.cap U s r) 4 (fun v => Head.wgt 1 (Head.readAt U s r v)) w *
-        ∏ d, (Head.pay U s r J w d.val:ℤ)^n d := by
-  simp only [faceAmount,Head.axis_eq,← feeTerm_eq,Poly.face]
-  rfl
-theorem packed_faces (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :
-    packedPrice U s r m n = ∑ J ∈ (range 4).powerset,
-      faceAmount U s r J n * (if Disjoint J m then 1 else 0) := by
-  unfold packedPrice
-  dsimp only
-  simp only [faceAmount_eq,Poly.face_eq]
-  rw [Poly.box_sum_mul]
-  apply congrArg (Poly.box _ _)
-  funext w
-  let C := Head.cap U s r
-  have sub : restricted C w 4 ∈ (range 4).powerset := mem_powerset.mpr (filter_subset _ _)
-  rw [sum_eq_single_of_mem _ sub]
-  · have h : ∀ j < 4, (j ∈ restricted C w 4 ↔ w j < C j) :=
-      fun j hj => by simp [restricted,hj]
-    rw [if_pos h,block]
-    split <;> simp [C]
-  · intro J hJ ne
-    have h : ¬ ∀ j < 4, (j ∈ J ↔ w j < C j) := by
-      intro yes
-      apply ne
-      ext j
-      by_cases hj : j < 4
-      · simp [restricted,hj,yes j hj]
-      · have : j ∉ J := fun m => hj (mem_range.mp (mem_powerset.mp hJ m))
-        simp [restricted,hj,this]
-    rw [if_neg h,zero_mul]
+proof_archive 2971 "zVZNb9tGEL37V8yRNAhBstWLGwdwXbSFDoGBNifDJShy+aHwK7ukKPrUQ2EopzZA+w967L33/BT9kr5ZLkm5kuGgaYDqQO3uzM7OvPdmyUCEVEoRJpubohGSrNd0Qbuff7fJUhh9VRQphhLDb5KcZl9gsugmSlTGMcfC97FXCow31NI9pX2Qi8sTohSeEYb0nfCCSem19JoUSVqQpVfe1l5AZqMN/1deNcnqlCwelEVDVkRTfc7UtrvVf5pn2jyzeTsddznTLmdPRTjX5vPebFbnenVu8++kikUhRWbwcsXbT0arwfhbmQQAqkt89/De2qejBypn36neMdPPM/3kdDmBP2y61AGIdttfKHAMsvtYNxRM1l56wd4/5hQwIcsWu2RDt8hwUsoicOs8Wbuq9n3n45b0qc+6Frm4g6dKspKKPG3pdq9Ix9ABQB0DfT/0PVW5MI0TGDmSDNOTANINhfhByOyzyTYcZBskBslZL1W4JKEW65KlEFIla46FrLxUYQS9gLepYQjuAstdNJVEuQgQ/pSepnxoiV54ptrPobweyGcFNwjtpkjbSSDSyjNi872y227THCjUOa3p8mVXbxNVAK7zk3hcVeakNRTc0KmJ+W/kuyeq/iiWjyEtDHmye/iVhoVX/crQx84+BM4eQY5hFz5av2WaVPjPxaaimIvj3okdVS9dJdLQuReyYL2y84e/RpV6vrjKijqvPpW3QZj+IMwBdlj0grdJFADz6ZyYhHQgYTCcacM9DLrwx8aZNraHu6basGHDoVr6nhikOpT8H6jVSHREcTz3kRrZ41CMC8iRM2/6ev+n6h3rcwbge6mOne8Mlfb34PBa8vw3InDZpD4G8exZxLuINzIBrF0lGUOOMt+jpt12i4heHgm8IPnWFhKxHAPGUbZOycKV+XWiVkUCwwLx9CU5667GqT3gUudhkQb7GWAxGNB6CrlHAJmu5R7Va8tig5dT1jeoV5bY7Bd5JK9kRFbvQy65fFtDA9znjem466MdF3trQeh/QCeFqpBohXv9GoTPnwCIw2Qic/v5JCvx2RUmaSUk0luyi8mAM+eEcQGpJI9S4Rahi72ww9FcMjqDmNne/kQrekFzCHClDz/M6OE3/LPTNa3MbaLJgtxXFK9Y8cu2g/Z23O3EqzvtyQklIVJXFDvLtPDfdOv6YqQXX740W69NbiBZFqA5BvlCew7ZfvjzSMKLwww7OfCvC9YKZeYdfyYuXq7gamXGy9bF1wLaACVddGcYC5I6Up2DqBqAu9FNZ8qbd9t3SAyZMEoZQ4SoFlOouQV/3WyPUC44Mx+jGp8jR1Zxoh6hmosIqI6vkL8B"
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Skip faces on which an occupied
@@ -408,45 +80,7 @@ open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def feasible (J : Finset ℕ) (n : Shape) :=
-  (List.finRange 5).all fun d => if d.val ∈ J then Nat.beq (n d) 0 else true
-theorem face_zero (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (n : Shape)
-    (h : feasible J n ≠ true) :
-    faceAmount U s r J n = 0 := by
-  have exists_bad : ∃ d : Fin 5, d.val ∈ J ∧ n d ≠ 0 := by
-    by_contra e
-    apply h
-    rw [feasible,List.all_eq_true]
-    intro d _
-    split
-    next hd =>
-      rw [Nat.beq_eq]
-      exact Classical.byContradiction fun hn => e ⟨d,hd,hn⟩
-    · rfl
-  obtain ⟨d,hd,hn⟩ := exists_bad
-  have he (w : Grid) : ∏ i : Fin 5, (Head.pay U s r J w i.val : ℤ)^n i = 0 :=
-    prod_eq_zero (mem_univ d) (by simp [Head.pay,hd,zero_pow hn])
-  rw [faceAmount_eq,Poly.face_eq]
-  simp only [he,mul_zero,ite_self]
-  simp only [Poly.box,sum_const_zero]
-def fastPrice (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :=
-  Head.subs (fun J => if Disjoint J m then
-    if feasible J n then faceAmount U s r J n else 0 else 0) (List.range 4) ∅
-theorem fast_eq (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :
-    fastPrice U s r m n = packedPrice U s r m n := by
-  rw [fastPrice,Head.subs_eq _ _ List.nodup_range,List.toFinset_range,packed_faces]
-  refine sum_congr rfl fun J _ => ?_
-  rw [union_empty]
-  split
-  · rw [mul_one]
-    split
-    · rfl
-    next h => exact (face_zero U s r J n h).symm
-  · rw [mul_zero]
-theorem fast_read (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) (b : Fin 24) :
-    price U s (scored b) hr m n = (unpacked (fastPrice U s r m n) b : ℚ) / 512^(1 + size n) := by
-  rw [fast_eq,price_read U s hr m n hn]
+proof_archive 1702 "pVTBbtNAEL3nK+ZoCyu0VSOkioCgCFCEUAXqqUqtdbyuF+xd17tu6iJOgBROnLhwKYdKwBdw51PyJcyMNwlpq4KEEim7m9mZN+/N21RmkElhVVJICEawA4+VttLB/P3nEAKNBy9zUckQdoY9gOCZsq6fKf1C6CMJg7AvigKyRkMKw3ugMkj7J6KA+WwGI3C51PBcuH4ijylXGsIGyMJKcHUje/i3qWUJmZjI+EzWBoJ9rNdVtrh6aEyBy7pDBZuD8EaIiA8R5rhfdjQCDfOPX7ketsARVO5BaRrtYB8s1Bw0RGQ7Q0haDMnFiQR5ip3aOBEpQZq9g9SjGERrPc5n34C6pyqrFIA/8cRoVwuQvBdVVbSQ87qewsECYsSMIouxPI4J5phDFF41mDbmna0K5Xil5amDnMjmbZfLU4wZxv5UnoqJg91CWKsmougn7S6DSdXEKaNZsVyTZBLm59/TKMevnp//4Pu/fkKdFbg0iRPY8loE9bgiZ0FXjtMzRYae1ApVJsY+gVoxFjyVIu1Xol1SPgXFLJLeF+GhxuhOA0ZQ1SYlQrqpKGUZN1qd0AAFSQtWlRUcLFISMoqLKzPFpsY0B8zwUmfMFO2Zou3zpHUscQ6jUZODXEZlU3CtSDkZW1lkl0L4dmJOI9uUpKt1HD7upeQfYd1erSbyX+a3/JvFuC3bJBYCUmnkffVI2VcGpwIPSjZWNybZ+qyz464dcLadd99G6I1cs4u3Q5Trwx92tMTYfzfjzbbgpoNSstcqMXkt08vnC/N04vl70ZIPwhTjh5FrkzZVzPg7BznTAfFnXYWYqLCkZS3x0ZLg5TuqacCh4zcmhu/HvjDOmdGxLCvX8gx455El8F+aE6O9R1euXBpmYVB2FnswWL1uKzHysG/bslzP2w3Umgo19n69Dm9WOrzFN492NfvpLmz5h/AmcYKcNladSX4gL+AOOcun3NpeqFctFQrsBGGlkISQL1QMGt3RTE1ekTmEhHF/CeE2DDa3DoNNuOVLhle0Jotyta5nyuLroKN7vwE="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Evaluate a joint opening credit from the
@@ -457,41 +91,7 @@ open ShrincsGolfCandidate.CodeW.Paired.Line
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def pairing (a : Fin 80 → ℚ) (u v : PrefixFees) :=
-  ∑ i : Fin 24, ∑ j : Fin 24, a (joinMark i.val j.val) * (u i * v j)
-theorem pairing_eq (a : Fin 80 → ℚ) (u v : PrefixFees) :
-    ∑ i, a i * convolution u v i = pairing a u v := by
-  simp only [convolution,mul_sum]
-  rw [sum_comm]
-  unfold pairing
-  refine sum_congr rfl fun i _ => ?_
-  rw [sum_comm]
-  simp only [mul_ite,mul_zero,sum_ite_eq,mem_univ,if_true]
-def shifted (a : Fin 80 → ℚ) (k : Fin 79) (i : Fin 80) := a (pricedMark (some k.val) i)
-def balance (a : Fin 80 → ℚ) (u v w z : PrefixFees) (k : Fin 79) :=
-  pairing 1 u v * pairing 1 w z - pairing (shifted a k) u v * pairing (shifted a k) w z
-theorem balance_eq (a : Fin 80 → ℚ) (u v w z : PrefixFees) (k : Fin 79) :
-    recovered a (some k.val) (convolution u v) (convolution w z) = balance a u v w z k := by
-  rw [balance,← pairing_eq,← pairing_eq,← pairing_eq,← pairing_eq,sum_mul_sum,sum_mul_sum,
-    ← sum_sub_distrib,recovered]
-  refine sum_congr rfl fun i _ => ?_
-  rw [← sum_sub_distrib]
-  refine sum_congr rfl fun j _ => ?_
-  simp only [Pi.one_apply,shifted]
-  ring
-def combined (a : Fin 80 → ℚ) (u v w z : PrefixFees) (b : Fin 79 → ℚ) :=
-  ∑ k, balance a u v w z k * b k
-theorem combined_eq (a : Fin 80 → ℚ) (u v w z : PrefixFees) (b : Fin 79 → ℚ) :
-    lowerCredit a (convolution u v) (convolution w z) b = combined a u v w z b := by
-  simp only [lowerCredit,balance_eq,combined]
-theorem pairing_scale (a : Fin 80 → ℚ) (u v : PrefixFees) (x y : ℚ) :
-    pairing a (fun i => u i / x) (fun i => v i / y) = pairing a u v / (x*y) := by
-  simp only [pairing,div_mul_div_comm]
-  simp only [← mul_div_assoc,← sum_div]
-theorem balance_scale (a : Fin 80 → ℚ) (u v w z : PrefixFees) (k : Fin 79) (b c d e : ℚ) :
-    balance a (fun i => u i / b) (fun i => v i / c) (fun i => w i / d) (fun i => z i / e) k =
-      balance a u v w z k / (b*c*(d*e)) := by
-  simp only [balance,pairing_scale,div_mul_div_comm,← sub_div]
+proof_archive 2002 "lZTJbtswEIbveYo5igKbtEWBNgbcHgrkViD3wBBIiUpoSaRLLV7ORdBj22Mfz0/SIbXbqpeLZY5m4z+fJhIxrJg0Uj2Dx2AGD1LBp7ewf/0D+x9/CXglVGh+NCKWmwchcgKz+Q3A/udvkI3/+w/UnZeDMwNvqaX6xkwC8rZiKSztLwHfppT4qGBJbooXoY3I2h4C8f3yNrCLpg9bzqYMtap0WhZSK7ABEubd7ZizzObAtxiYy2wFWqVbeBoE0axMg7zMFuhh1vCEf4NQZ+5cqlinUZvOOmArSkDto54NmDiFuFRYNYD5Z/gSTGQZ1LW1ZCFczZ0wmlo/NKAGNBNZUCpZURkHhSnF4ibCQeUvMi5E9B+Fksb48R4PsvOw87LTWBkZisjNw8t1JiCp5yGJy81ZylQoTqi/ht3BBEYlHRWt2O+c2P7gbKPf9Ki1V2GQkAPf8TuM6yBpejwNybk2HTVGhLoSxhUZqeEdIHRgweQEmWrFqpmyFZOOLDvx5j3dv/4akH3d0dLQ4Dj6X1OPvtaYlzyIZF4YyWl3p8U1cE5kOhm/HMQPYH6Ut1qJgK1W6ZY2A3R57Ldi+cIPgGPG6LrJ8W5yvW+3fhI6OQgfOCQdM23dq6GZLO3ET/VamK8otCwsPhcQw5GZToC+Vz61jgbZaQ88bcMXRyszD1kqLt6a3ga2aBpcp1+QXg0Ijtdu6DvYkIGpcqYtOVqpd5jT35KpuzSONJKV49c+JzahZbB9zfJch7SlEi2Lo8//3IXPbACcbAgRiLEKPUmHKvBjFcKhae1M0dC0cyZBkMa5yw6TpKJy3A99L/IFmdSv3SOjUR+p2ajFa7X+AQ=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Reduce retained terms to four signed
@@ -502,51 +102,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
-def fees (n : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (v : Shape) : PrefixFees :=
-  fun i => ↑(unpacked (fastPrice n s r m v) i)
-def quotient (n : ℕ) (s t : Bool) (m : Finset ℕ) (u v X Y : Shape)
-    (a : Fin 80 → ℚ) (b : Fin 79 → ℚ) :=
-  combined a (fees n s 0 ∅ u) (fees n s 1 m X) (fees n t 0 ∅ v) (fees n t 1 m Y) b /
-    512^(4 + size u + size v + size X + size Y)
-theorem quotient_eq (n : ℕ) (s t : Bool) (m : Finset ℕ) (u v X Y : Shape)
-    (a : Fin 80 → ℚ) (b : Fin 79 → ℚ) (hu : size u ≤ 7) (hv : size v ≤ 7)
-    (hX : size X ≤ 7) (hY : size Y ≤ 7) :
-    lowerCredit a (armpay n s u X m) (armpay n t v Y m) b =
-      quotient n s t m u v X Y a b := by
-  unfold armpay quotient
-  rw [combined_eq]
-  have F (s : Bool) (r : Fin 15) (hr : r.val < 2) (m : Finset ℕ) (u : Shape) (h : size u ≤ 7) :
-      (fun i => price n s (scored i) hr m u) =
-      fun i => fees n s r m u i / 512^(1 + size u) :=
-    funext fun i => fast_read _ _ hr _ _ h i
-  rw [F _ _ _ _ _ hu,F _ _ _ _ _ hX,F _ _ _ _ _ hv,F _ _ _ _ _ hY]
-  have E : (512:ℚ)^(1 + size u) * 512^(1 + size X) *
-      (512^(1 + size v) * 512^(1 + size Y)) = 512^(4 + size u + size v + size X + size Y) := by
-    simp only [← pow_add]
-    congr 1
-    omega
-  simp only [combined,balance_scale,E,div_mul_eq_mul_div,← sum_div]
-def active (u v X Y : Shape) (h : ℕ) :=
-  (0 < size u ∧ size u ≤ 7) ∧ (0 < size v ∧ size v ≤ 7) ∧
-  0 < size X ∧ 0 < size Y ∧ h ≤ 7
-theorem retained_eq (u v X Y : Shape) (h : ℕ) (p : Pop) :
-    retained (stamp u v X Y h + (0,0,0,p)) ↔ active u v X Y h := by
-  simp [retained,stamp,active,unitAt,Pi.smul_apply,smul_eq_mul]
-theorem act_quotient (n q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (m : Finset ℕ)
-    (u v X Y Z : Shape) (r b d e : ℕ) :
-    act (fixed n q s t a m) (stamp u v X Y (size (X+Y+Z))) (basisTerm r b d e) =
-      if active u v X Y (size (X+Y+Z)) then
-        quotient n s t m u v X Y a (squareRow n q s (coordinate r b d e)) else 0 := by
-  rw [act_term,fixed]
-  split
-  next h =>
-    have H := (retained_eq _ _ _ _ _ _).mp h
-    rw [if_pos H]
-    simp only [stamp,Prod.mk_add_mk,zero_add,add_zero]
-    have K := H.2.2.2.2
-    rw [plus_size,plus_size] at K
-    exact quotient_eq _ _ _ _ _ _ _ _ _ _ H.1.2 H.2.1.2 (by omega) (by omega)
-  next h => rw [if_neg (mt (retained_eq _ _ _ _ _ _).mpr h)]
+proof_archive 2374 "vVXBbtw2EL3vV8yRioW112iQdBEHSIsYBnIx2hxWNjYCV+JahCVRJinZ63NiOLekaC89F8h/7ZdkSImUtHYM5FLooJnRG3L4+GaUsjWsGVNASpjD9uM/ARCF1m9C5GhKNI95CbPn6BSto5jugA0G/sxoxQI0TiVb85tjs9b8aAKwrkvgcPQatndfSV1WNLlkKZA1VfpU8oRBCQokFNAEwINJioVc1UJzVupxMbov50EFNTSwgMjXgfsCENpV/fIAN/8Lof8idNUFX/zaB22hiShWvMTaKFZnyjeFYeb9J6iDQWiGtS76gO4wzTBkMFEAK9i3lTyfHX4gv8AeKH7LoHZG44yFM6JgojMmJCs8CTG7+t94IFmN0a7I7ef/4IWJNS7WdLF21Wzh4oseG7lY5GJzi87FNZO/S5ZybfilsqjoxtJZY3oRDEIa94lMaAVHNhd6QZgEjdy6c1IEzY9gtUFgXa5FjrfXruNS8IO8hnN3ucjmEkMZbRgc/1jimfHktKE5vILDx5n2mifZA9LmXeHEq7/yWicqwQtOUeyQGd2juNw5PdqLzQIwtt9qaOY11InW5rAbPUjFxooloynE+OAO9gW8I+LY+u2T1eHIXYzdZuxGnri3eF6C9cyNaMZFPdupExvlmeNi/KV5CI4CpOJnmsXfPWCkqECU+QbOt3dfoBLXMU3Tpf2WiPJCwszaomAXdDLCO22EK5rTMmGxSmjOwrdhypu4qHPUjH2hG5q1VV0Ye2lnFU00R0oedF6rCqsVe1HkAJXkRHL/bUcvJtIjmh7RDBC4iocsLMS7kXWzFuxHiGSadqJ/skBSmbktKqdbl4dS1RRpcqkZMk8OQvNUeFXbu7/d8XuEuxHL77lbKbQLhS06rEuu3+jwlE+V4ZVWVb4JVc/00p8AE+Lh3+Dq8Tn46IDbadl2aLlCzwY8SBwiKTB/XRaJO2P38htkwWxrtqN2To0pIZZ+stiL9s6CwIxVqrh6zySy3y7bdzdf79I1zgY8ddlhn5x5RF3VVLI/xHVXG0mEkCkvqWZ+2wBYrhhKxN2I6X7Dp8biQnsy0x2qyrkZknaIZDhAbAG2zU9MKhmKqJ8GcTBFFrJWLrgwX8eVUHCy3G3G9uJPpUinxaVpybi4DG+ZFMYOjW+cZb/rO7PryfSwffwGVV6r2NAVemsJVMM7i2A35r6Gv8z4kedkOpse2rXNm6w27TQIBuaQCXewkl2gmvSTVEjIguXkOw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. The 1-, 2- and 4-leaf occupancy
@@ -555,39 +111,7 @@ open Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def complete (n h : ℕ) :=
-  if n = 1 then min 1 h else
-  if n = 2 then [0,0,2,6,14,30,62,126].getD h 0
-  else [0,0,0,0,24,240,1560,8400].getD h 0
-def hits (n h : ℕ) (b : Bool) :=
-  if b then complete n h else n^h - complete n h
-theorem hits_checked : ∀ i : Fin 3, ∀ h : Fin 8, ∀ b : Bool,
-    openings (2^i.val) h.val b = (hits (2^i.val) h.val b : ℚ) ∧
-    (hits (2^i.val) h.val b ≠ 0 → b = true → 2^i.val ≤ h.val) := by
-  decide +kernel
-theorem hits_eq (n h : ℕ) (hn : n = 1 ∨ n = 2 ∨ n = 4) (hh : h ≤ 7) (b : Bool) :
-    openings n h b = (hits n h b : ℚ) ∧ (hits n h b ≠ 0 → b = true → n ≤ h) := by
-  have E (i : Fin 3) := hits_checked i ⟨h,by omega⟩ b
-  rcases hn with rfl|rfl|rfl
-  · exact E 0
-  · exact E 1
-  · exact E 2
-def multiplicity (i j l : Bool) (v : Shape) :=
-  hits 1 (v 3) i * hits 2 (v 2) j * hits 4 (v 1) l
-theorem multiplicity_eq (i j l : Bool) (v : Shape) (h : size v ≤ 7) :
-    sharedWeight i j l v = multiplicity i j l v := by
-  rw [size_eq] at h
-  rw [sharedWeight,(hits_eq 1 (v 3) (by decide) (by omega) i).1,
-    (hits_eq 2 (v 2) (by decide) (by omega) j).1,
-    (hits_eq 4 (v 1) (by decide) (by omega) l).1,multiplicity,Nat.cast_mul,Nat.cast_mul]
-theorem multiplicity_support (i j l : Bool) (v : Shape) (h : size v ≤ 7)
-    (m : multiplicity i j l v ≠ 0) :
-    (i = true → 1 ≤ v 3) ∧ (j = true → 2 ≤ v 2) ∧ (l = true → 4 ≤ v 1) := by
-  rw [size_eq] at h
-  simp only [multiplicity,ne_eq,mul_eq_zero,not_or] at m
-  exact ⟨(hits_eq 1 _ (by decide) (by omega) i).2 m.1.1,
-    (hits_eq 2 _ (by decide) (by omega) j).2 m.1.2,
-    (hits_eq 4 _ (by decide) (by omega) l).2 m.2⟩
+proof_archive 1670 "lVS9jtNAEO7vKaZ0YIlsXwink9IgoKShoIhyluNMspuz18be5MiJggKho0WioTkKJI4noOdR8iTM7tqxV/mRkO7knd+d7/tmM8M5JHlWpKgQPAkcLmH76VsPLkdnAGIOEkYQgOIoIROSjhwwrbANhjY49pnPQjZkwYCd+2wYsiAcTvoLVC+oxKd8XWbTTOqA/nwWPB367GLg+53UGc3EhaqcebwpnZ7nedqONrU378aX9Wwgrzg8cfxnlJmXmJm+UcIxucaZbn33EQR9XxG0c2ZMXpsX1myuZXQnQF6gFHJBo4VXor+OaRquP5Q2As8OvRfRCL73qNsv0+NY2vbLD/Bh+/mraabKFRqjzqPwT5uqCYDphnrNMBEzhMfXWEpMXYz4zqWPSzpaMbd3D7VyzWmgE3QuN9c8c+l2keumLVprtQgd9xFE0mJpcfB4jfASvJ0SJuRIJWB7/8DZdAN5hot4e/8bplRZJnGFFRC4G6E4lPP0Q/1Pwb9/AN/HiaLWvmsGrhmalctWqRJFKhKhNnqWJaQ7Drw1Hd/wuMB6/QzKQPtpWAGPrCPUjrBHpbVjoB1BD1pxurcYkY5f5GlFKnGLsG5ksVpUPC5x9hbFgiuw9Wsi2AHQuBuOyxsY61505wRiRU+i9nV6Ma9ZnQaZR4TbLbNnQz4B7vUD1i6zrmigH6lY7lc03BypSHVFFxJ7Has+6a0i8jrG5DC71aoo8lL9H8V2xozcB+k0K93oQI07ax2YDoY28xCWziuug2EdTLvBQR0MeiflqkRWQC7TDYwdXqTO0lTRJ7rFMmcyV1FemsJM//KaPacH1NE3OqFtCFk/OKBwdEJdWxPuaRyd0FfXhPSUz/4B"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. The suffix histogram is shared with
@@ -599,37 +123,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 variable {U q : ℕ} {g : High.Cache.Paired.Face.Laws}
-def endpoint (c : ℚ) (x e : ℕ) :=
-  if 0 ≤ c then (x:ℚ) else (x:ℚ)+e
-theorem endpoint_lower {x : ℚ} {n e : ℕ} (h : bracket (2^196 * x) n e) (c : ℚ) :
-    c * endpoint c n e / 2^196 ≤ c*x := by
-  rw [div_le_iff₀ (by norm_num : (0:ℚ) < 2^196),mul_assoc,mul_comm x]
-  unfold endpoint
-  split
-  next hc => exact mul_le_mul_of_nonneg_left h.1 hc
-  next hc => exact mul_le_mul_of_nonpos_left h.2 (le_of_not_ge hc)
-def payGrid (q : ℕ) (g : High.Cache.Paired.Face.Laws) (p : Pop) (f : Fin 79 → ℚ) :=
-  ∑ i, f i * endpoint (f i) (Radix.lookup 7 i.val (grids q 2 g 6) p) (slack q 6) / 2^196
-theorem payGrid_le (U : ℕ) (s : Bool) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (valid : High.Cache.Paired.Face.Rules 2 g) (p : Pop) (hp : load p = q) (f : Fin 79 → ℚ) :
-    payGrid q g p f ≤ ∑ i, f i * squareRow U q s p i :=
-  sum_le_sum fun i _ => endpoint_lower (square_lookup s lq hq valid p hp i) _
-theorem load_coordinate (a b h o : ℕ) :
-    load (coordinate a b h o) = a+b+h+o := by
-  simp [load,coordinate,unitAt,Pi.smul_apply,smul_eq_mul,sum_add_distrib]
-def creditFloor (U q : ℕ) (g : High.Cache.Paired.Face.Laws) (s t : Bool) (m : Finset ℕ) (u v X Y : Shape)
-    (a : Fin 80 → ℚ) (p : Pop) :=
-  payGrid q g p
-    (balance a (fees U s 0 ∅ u) (fees U s 1 m X) (fees U t 0 ∅ v) (fees U t 1 m Y)) /
-    512^(4 + size u + size v + size X + size Y)
-theorem creditFloor_le (U : ℕ) (s t : Bool) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (valid : High.Cache.Paired.Face.Rules 2 g) (p : Pop) (hp : load p = q) (m : Finset ℕ) (u v X Y : Shape)
-    (a : Fin 80 → ℚ) :
-    creditFloor U q g s t m u v X Y a p ≤
-      quotient U s t m u v X Y a (squareRow U q s p) :=
-  by
-    unfold creditFloor quotient combined
-    exact div_le_div_of_nonneg_right (payGrid_le U s lq hq valid p hp _) (by positivity)
+proof_archive 1831 "xVXLbttGFN37K86StATVFto8jLpAE8DtogvDgQAbQUKMyKE4CDlDcUhZShCgKJIgWSZAN133y/QlPTN8iIZToEUXXfHO6NzXOXeuEplC6qQ0StcIYpxh/+6PEMEW0tu/hzg7PwJUihPsP/2JGHUmNQFnHihzK/vDRB7xN1PJYggZ5eZWVnizbQO/xRvdB36LIKO1rET8SjL3/OXp4wc4xjYEMeGomDPmBxMfHyqNHQbfoHXydR0zxzmWO4KrWzxP1CbKZaTSdP/brwiWO2hTFZFuCoYNTtrqv28DhNOiySNhrYm9FZuiwPYFIzU6NXky5OWNLXPlvlpua2Qxzn+A3Iq4hnNkQvcxaaSN1nLFi5So2SmR/8inNLb3mSPgT/66jlaSfuFRQrVKsfupUgmCdS9QsKL1s1pls6cizuTsUqhKJrMLEcvZL+LWElEScWlKWimtC6Xx8DH2H750BDuF9x8/Q02RQo2JJl7R60okajvLjXnVlHgINduInHlZh8Uac6zwIIQLb3PKySseO3WGmegKZ38IFkPtltYTY3Kaueto7tVc85i549of549CPwMB07L1v+32qsmldeXcaTlzZm5EghLnPvRXSfAZenbXbKkkGS77HWbsuhGVvDK3WBBkCVItf7YpnJb8IG00byOv892HELTuUcekBXtmn21bJVgp2Y4GylzRnEZTJUqLmrwJLJHBDE/T1+xbC0awDhWyWzFZTrKJGZ6GVUWJ585jenCYNlrVP9bTSzWz/iWUZb6belOu3XROXXMiSaJE2bpSyxd+EmPyruoL9lI5Rf/NPFrUB92LVg3LLdD6N9jgGje8fpaJUnbai060RycH0Q4qew3uqNd6LUUudOw4CVLJ4ViQdAb4+B5NOLo6RYHrw0XdYTbjK4e5CTnYPvJ3p/OXwbeYkNLXEk1vbHrjujduwkHPEWP3nkH9fzyE/0B9t5VHM7DwvLtOCvRxBFOxcI8F1o2pleRaWdyDBfceVqepH9thE4/zDdG4r5dKy8QD283arX/3OWzjimRxpY0W0eJrTzAK/f8Fd7Gq1UbVu/DoLw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Pull a floor through the
@@ -638,44 +132,7 @@ open Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-abbrev Ledger := ℕ → ℕ → ℕ → ℕ → ℚ
-def distributeFee (f : Ledger) (p d n m o : ℕ) :=
-  ∑ r ∈ range (n+1), ((n.choose r : ℚ)*8^(n-r)) *
-    ∑ s ∈ range (m+1), ((m.choose s : ℚ)*7^(m-s)) *
-      f p d (r+s) (n-r+(m-s)+o)
-def localFee (f : Ledger) (p n m o : ℕ) :=
-  ∑ d ∈ range (n+1), ((n.choose d:ℚ)*7^(n-d)) * distributeFee f p d (n-d) m o
-def groupFee (f : Ledger) (n : ℕ) (u v : Shape) (m z : ℕ) (w : Shape) :=
-  let j := outer u + outer v
-  let k := near u + near v
-  let c := m-z
-  (2:ℚ)^j * ∑ r ∈ range (c+1), ((c.choose r : ℚ)*(popLow n:ℚ)^r*
-    ((6*popScale n:ℕ):ℚ)^(c-r)) *
-    localFee f (w 4) (k+r) (j+w 0+(c-r)) (w 1+w 2+w 3)
-def Covers (q : ℕ) (f : Ledger) (A : Series →+ ℚ) :=
-  ∀ p d h o, p+d+h+o = q → f p d h o ≤ A (basisTerm p d h o)
-theorem localFee_le (p n m o : ℕ) {q : ℕ} {f : Ledger} {A : Series →+ ℚ}
-    (h : Covers q f A) (e : p+n+m+o = q) :
-    localFee f p n m o ≤ levels A p n m o := by
-  unfold localFee levels
-  refine sum_le_sum fun d hd => mul_le_mul_of_nonneg_left ?_ (by positivity)
-  unfold distributeFee mixed
-  refine sum_le_sum fun i hi => mul_le_mul_of_nonneg_left ?_ (by positivity)
-  refine sum_le_sum fun j hj => mul_le_mul_of_nonneg_left ?_ (by positivity)
-  simp only [mem_range] at hd hi hj
-  exact h _ _ _ _ (by omega)
-theorem groupFee_le (n : ℕ) (u v w : Shape) (m z : ℕ) {q : ℕ} {f : Ledger} {A : Series →+ ℚ}
-    (h : Covers q f A) (e : size u + size v + m = q)
-    (hw : size w = u 4 + v 4 + z) (hz : z ≤ m) :
-    groupFee f n u v m z w ≤ sparse n u v m z w A := by
-  unfold groupFee sparse
-  dsimp only
-  refine mul_le_mul_of_nonneg_left (sum_le_sum fun i hi => ?_) (by positivity)
-  refine mul_le_mul_of_nonneg_left (localFee_le _ _ _ _ h ?_) (by positivity)
-  simp only [size_eq] at e hw
-  rw [mem_range] at hi
-  unfold near outer
-  omega
+proof_archive 1887 "rVQ7b9swEN79K26kwrpo0qAtAriBUaBTtnQrGkG2TpYckZRJPWIHAToURTq2QJbM/WX+JT1SL8ePDEFhWCLvuzt+d/dRwWSisYQLDGeo4WwE6x8PsP7555n34yDECMLE5DqZFDl+RgQWwVmTxAOWQQgSBCgyUpxHeQcA6/vfoOl5DzqQM4qR/Nh7BYzJ19NYKYOEWv9H7+jDFZND7XlwRHF1pNmMFE2kaCNNG/n+iomh6SIBIrBsmOaGiFFS7nCuPFdFqqZBuq+A/fTDZ+mHZy0FOQwtha0mNVQsaLM7AjOtimyXgGyPZgWUtL6MgwxpJ2DVIVVvdwRTzGFuR6joPA0F8GZVNuC1BSUGNeYWLTS1kBiuaMtOXBlXc+K/M7JpU/N0Z2QsU9mFqkDW0bruP2Pvjgi4pC6jgx68GmfTjfl2U4hsVadU2zW3XZjzCt7wxpWQY9qf0P9tPbxPqkRtgC26ljzp4dj2B3WCxgqXO5rtKL+7UcSgXkHGQx5zBSNYOIFHLQTrX39hDGwSmMR8QS1awBvkMSqNoiPuU3XborltaN3BbU+LNnto3dW9iglpaloQjTHVgGTKuOSiJkj8txvWnmrJplhiaohzR2UEkyVFFDJSadiH1Y4EaIwSSdenEFSCTy+ICmmrDGH0EUSRWrN9qciXSkqckSHK4dynviwhUybJkzLJl15/ylPRi+QGw4MnJRAnLzhpf7I5xPMXJDOJyEDJdAlfBQrfKf0bBLltArGL5+SDN8GUDOA3P5tFCZwFvRbam+y08PT+Vvtv8H9TiElW6O60W5S0EE4tTVDVulRkLeCU8NI9VxQfWzorJx/Ryqv7KEWkI1uAJV05H5MFmq79pnm8LbMuvHYmIOx63A/v8JTYAZGc+95hLTyTbvOWtgOMD2TbEINtmY8LJwWEuLJnVTsaSfq63RfVfXLJ5tQx+Ac="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Pricing the retained second
@@ -688,44 +145,7 @@ attribute [local instance 10] Classical.propDecidable
 abbrev GridLaw := High.Cache.Paired.Face.Laws
 abbrev Valid (g : GridLaw) := High.Cache.Paired.Face.Rules 2 g
 variable {q : ℕ} {g : GridLaw}
-def floorAt (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) (m : Finset ℕ)
-    (u v X Y : Shape) : Ledger :=
-  fun p d h o => creditFloor U q g s t m u v X Y a (coordinate p d h o)
-def statement (U q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (m : Finset ℕ)
-    (u v X Y Z : Shape) :=
-  act (fixed U q s t a m) (stamp u v X Y (size (X+Y+Z)))
-theorem covered (U : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (m : Finset ℕ)
-    (u v X Y Z : Shape) (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g)
-    (h : active u v X Y (size (X+Y+Z))) :
-    Covers q (floorAt U q g s t a m u v X Y) (statement U q s t a m u v X Y Z) := by
-  intro p d j o e
-  rw [statement,act_quotient,if_pos h]
-  exact creditFloor_le U s t lq hq valid _ ((load_coordinate _ _ _ _).trans e) _ _ _ _ _ _
-theorem inactive (U q : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (m : Finset ℕ)
-    (u v X Y Z : Shape) (k z : ℕ) (h : ¬ active u v X Y (size (X+Y+Z))) :
-    sparse U u v k z (X+Y+Z) (statement U q s t a m u v X Y Z) = 0 := by
-  simp only [sparse,levels,mixed,statement,act_quotient,if_neg h,mul_zero,sum_const_zero]
-def portion (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) (i j l : Bool)
-    (u v X Y Z : Shape) (k z : ℕ) :=
-  if active u v X Y (size (X+Y+Z)) then
-    (multiplicity i j l (X+Y+Z) : ℚ) *
-      groupFee (floorAt U q g s t a (bits i j l) u v X Y) U u v k z (X+Y+Z)
-  else 0
-theorem portion_le (U : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (i j l : Bool)
-    (u v X Y Z : Shape) (k z : ℕ) (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g)
-    (e : size u + size v + k = q) (hz : z ≤ k)
-    (hX : size X = u 4) (hY : size Y = v 4) (hZ : size Z = z) :
-    portion U q g s t a i j l u v X Y Z k z ≤
-      sharedWeight i j l (X+Y+Z) * sparse U u v k z (X+Y+Z)
-        (statement U q s t a (bits i j l) u v X Y Z) := by
-  unfold portion
-  split
-  next h =>
-    rw [multiplicity_eq i j l _ h.2.2.2.2]
-    exact mul_le_mul_of_nonneg_left (groupFee_le _ _ _ _ _ _
-      (covered _ _ _ _ _ _ _ _ _ _ lq hq valid h) e
-      (by rw [plus_size,plus_size,hX,hY,hZ]) hz) (by positivity)
-  next h => rw [inactive _ _ _ _ _ _ _ _ _ _ _ _ _ h,mul_zero]
+proof_archive 2157 "tVXBbtNAEL3nK+Zot1ZVVRyqSKkESOXSGwKSoMhy47V3ydrreNdpkzNC4orEhTNHvoJP6Zcws+u1rZKglkJ88O5k9u3MvDfjlGWQSaXq5waCN7CGMdx9/BpCkOPqVS3Sq+QGdxoM7l8oJXGT4PJSlHB+CnefvqD/NzQWzqiZsQAjwF/QwAamMMO/XvOkYiEurliasxrGE/TImhIqSIGDgskFLGuWCnNJ0QCFkgNdW4BHSSBY4n+pKBPD/MFwlGIK2qCpYOW9JJ4Y9nwQOMWbLBE/E7cstfERegIF3WOSouriDLTYMQimx7PjeRiGI8OZqlkBS7VhmCKF+O8DDCSlfQZ3n7/DGrectmu7PTvH/SaRIkXTW/vOWyCOFsxKbNih6GFsPV9S7BoBA6+WnqGk58jVoqViUKMOfU6lhOstgorS1MrS+AH5Z2ipb+B9dzzCuOJ1o4ygjcjiSmngC3Rjt0TEQC2xZHgZXYVFwMRdrjEEgVRJGg9EE7snPDF1UmrAusX90xGFvq4m/0lMwQp2HSxR8PPHw1jQVVJrypXcCKR1eEDVJ3DaVV4LVKsq5RbLbREjyTZM6qggbUeHKShZDjwqGhnvWK0i3RRY3FIbu13YTqxUbYQqnzZMBEpCep8HldH2p8j+XEZAgksHhzkYUUmxFGYL7jpfy7EL4sg6AuS1aqpLxvYrP7gWRjuAsG+C3wgi1Upk7rTTWFsnku6j5sHjS/N3k4GhxRavgWO32OBihTqyGIS+sxgrP0qm/sQUnRp4Rm4zb5uhbeNsc2+bo23npe11Myyuy7VPb+WubInRPMER8I6JnJt7FB4d7JT2LOzvmH1sDkdWU2ZKpj5W6iSUkMF3yW4Nfo0mFxaf5thQYDFbtwHGwE/O3LOwrm6WUUdJFtNLYZepEhsNDRl+brz8SCjDWdVm4b8p8Z5nOAx5aCesPXO9tRFWstExERH1Kz6N+Czi80UIHKkhVxy7AnsK0wiHiVqIblDGB59+XCxGvwA="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. One lower sum per opening book pair,
@@ -735,43 +155,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 variable {q : ℕ} {g : GridLaw}
-theorem enum_le (n : ℕ) {f g : Shape → ℚ} (h : ∀ v, size v = n → f v ≤ g v) :
-    enumerate n f ≤ enumerate n g := by
-  refine sum_le_sum fun a ha => sum_le_sum fun b hb => sum_le_sum fun c hc =>
-    sum_le_sum fun d hd => mul_le_mul_of_nonneg_left (h _ ?_) (by positivity)
-  rw [size_eq]
-  change a + b + c + d + (n-a-b-c-d) = n
-  simp only [mem_range] at *
-  omega
-def sectionFee (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) (x y : ℕ) :=
-  ∑ i : Bool, ∑ j : Bool, ∑ l : Bool,
-    enumerate x fun u => enumerate y fun v =>
-      ∑ z ∈ range (q-x-y+1), (scalar U u v (q-x-y) z : ℚ) *
-        enumerate (u 4) fun X => enumerate (v 4) fun Y => enumerate z fun Z =>
-          portion U q g s t a i j l u v X Y Z (q-x-y) z
-theorem sectionFee_le (U : ℕ) (s t : Bool) (a : Fin 80 → ℚ) (x y : ℕ)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) (e : x+y ≤ q) :
-    sectionFee U q g s t a x y ≤ slices U q s t a x y := by
-  unfold sectionFee slices
-  refine sum_le_sum fun i _ => sum_le_sum fun j _ => sum_le_sum fun l _ =>
-    enum_le x fun u hu => enum_le y fun v hv => sum_le_sum fun z hz => ?_
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  unfold collector
-  rw [mem_range] at hz
-  refine enum_le _ fun X hX => enum_le _ fun Y hY => enum_le _ fun Z hZ => ?_
-  exact portion_le U s t a i j l u v X Y Z (q-x-y) z lq hq valid (by omega) (by omega) hX hY hZ
-def total (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) :=
-  (∑ x ∈ range (q+1), ∑ y ∈ range (q-x+1),
-     (weight q x y : ℚ) * sectionFee U q g s t a x y) / (U*256:ℚ)^q
-theorem total_le (U : ℕ) (hU : U = 16 ∨ U = 32) (s t : Bool) (a : Fin 80 → ℚ)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) :
-    total U q g s t a ≤ normalized U q s t a := by
-  rw [normalized_eq _ hU,total]
-  refine div_le_div_of_nonneg_right ?_ (by positivity)
-  refine sum_le_sum fun x hx => sum_le_sum fun y hy =>
-    mul_le_mul_of_nonneg_left (sectionFee_le U s t a x y lq hq valid ?_) (by positivity)
-  simp only [mem_range] at hx hy
-  omega
+proof_archive 2081 "pVXLbtNAFN33K+7SbhJBA1RVpFCJRdmwQ0ZtqmJN7LFnKtuT2I5rGyGxQKgsQWLDmgXflS/h3vEzqVteWcRzH3Nfc85MKriKeQg82oR2wMGIYAbbj99MeOeBj+vXgq04bD99Re3392AIst9+gGwMiSw5ZDCHSNs9XG8//8BdmQmzA8AfReUxSzm6eNrY12D4OSwL9Iy5JyMOia7Bxg94mwgYCAbz5/vqJYjlgNoB4aBa590zuSBc2hFuAlLTR3l2pKKI+6jwUmrLhlPbBGNZwEolMpWZTAuTaruBS+rU5usrFB3BIp9jbSMsZIRZRxh+hHObsMly4kxckwaCjokMV6CioIDLkId2TNuugKVwiEYVcp8duNyDhDupVNEZx9lbsG6mb9DsX8bSfcVuUEogRfmFUgEKDJdnMoKTx825oDKHotk7m2OG7e0XkPWesZaud6SgkfYOKtcT29C4OmWhlVkz3ip6if+3oPsCYz3JJ8XoyBxjrQ4LWAwWBslqg4nOs6rQwzpCP6exgaemTnG+m9fIGsPFrqHUykVXEP1WKqZRAo3RBxoZwxFcY6tUyTnGWHT1HKQ18rsD0Pi32hP4m5nrKoyAjm+qcb5GsyBxrcXpCcoZC6SLqjf666OGo5SPimZHRZoeIvqdUDLySwLp8ESbOkNDpE3kqcDth6jc7+WYRNzf5dL1oDbQ2hYvNK4GLaIFDGkbuIhsIEoJoiT1qd0VdT8xT+0BStZdOioIsFEV1yzdpZkou/hNYXYNMnHeL9euESYu7moXIBZttTxnTtrAjHys36EMEBIIg+rkqRFNfLO/xFowsVjo2yBVKQv+6yLQ5DeIn/kOPzU3SV3s0ZYMFYmMGy59kWLuBtjE1wfwaMIjrPVw+ux4Rr5v1y2pdB97fBK0tPB2PDrGEn7q5ZPpH/T0b+SqyFQNtF837YhUHKJfyd0ej9rHCKHUOeC1j1AQ1lhHuuow5cqMMEufDrOxHuAgaIf5l4PIB0hSgCgarj3wau3eXVbvQujjbvhdu/d9woJE0b5RvwA="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. One common book for the 32-owner
@@ -782,42 +166,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 variable {q : ℕ} {g : GridLaw}
-theorem fees_medium (s : Bool) (r : Fin 15) (m : Finset ℕ) (u : Shape) :
-    fees 32 s r m u = fees 32 false r m u := by
-  have HC : Head.cap 32 s r = Head.cap 32 false r := by
-    funext j
-    simp only [Head.cap,CDF.size,if_neg (by decide : (32:ℕ) ≠ 16)]
-  have E : packedPrice 32 s r m u = packedPrice 32 false r m u := by
-    simp only [packedPrice,Head.pay,HC,Head.readAt,CDF.grid,
-      if_neg (by decide : (32:ℕ) ≠ 16)]
-  funext k
-  simp only [fees,fast_eq,E]
-theorem total_medium (q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) :
-    total 32 q g s t a = total 32 q g false false a := by
-  have H (m : Finset ℕ) (u v X Y : Shape) : floorAt 32 q g s t a m u v X Y =
-      floorAt 32 q g false false a m u v X Y := by
-    funext p d h o
-    simp only [floorAt,creditFloor,fees_medium s,fees_medium t]
-  have E (i j l : Bool) (u v X Y Z : Shape) (k z : ℕ) :
-      portion 32 q g s t a i j l u v X Y Z k z =
-      portion 32 q g false false a i j l u v X Y Z k z := by
-    simp only [portion,H]
-  simp only [total,sectionFee,E]
-theorem opening_medium (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) :
-    15 * total 32 q g false false a ≤ keptBill (U:=32) (q:=q) a := by
-  apply price_medium q a ha
-  intro s t
-  rw [← total_medium q g s t a]
-  exact total_le 32 (.inr rfl) _ _ _ lq hq valid
-theorem opening_small (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) :
-    (20 * total 16 q g false false a +
-      30 * min (total 16 q g false true a) (total 16 q g true false a) +
-      6 * total 16 q g true true a)/8 ≤ keptBill (U:=16) (q:=q) a := by
-  have H (s t : Bool) := total_le 16 (.inl rfl) s t a lq hq valid
-  exact price_small q a ha _ _ _ (H _ _) ((min_le_left _ _).trans (H _ _))
-    ((min_le_right _ _).trans (H _ _)) (H _ _)
+proof_archive 1898 "xVRPb9MwFL/3U7yjA1FZW22aIuWwjZUeOCAhEDBNlZc4idf8q+Nu604c0LTdEBIXThyQ+F79JDzbcZO0EeJGUyV+z+/v7/dsmbBCsAwixqp5xkK+yoBU4MFpUaQOEIHLKc9hdIhCZoSKSdh8+Y6KFSreJrRkDngDwJ8KA5MxVCAggxX4W01E04rVWs+HqzXaJ/SGwewMg8wYDYcBLa2v39FYX+uHeVY5u5NwrYWKZyUUebqGC+vlnr2cDit+z1wezXMWA7laQ8gCHjLMRiZjTzewefoJoyPn0tZyjpslDRYsfCN4wLqd7Gz0NdSppWXv6rpKunZnZ2Yt8HUidZmx4KGrnQH+tdq6/8Wgk1Fh7Ua0knO2dM8vB7ImVxaSplt2lxjT0Bfj6hVmf01vHcW6bHinNe/HB7B5+Ib2PyzFOpgCYAkxKB+K2HSUBhnzpjtk9w7RDXyAj61RgigtCnEiu1kU0MbSr9HaMevmbcz3xqaEEBIodgmrw7mBQKTkVElu+1xUHUm2poZwuIa0Qc9m/tQ0RRZwb4H36vrLQkhe5N02TagmgvLz+x26Dfc59g+mieLOLrvjo0l0Kxao3Slj7REqSpbzPN4OUd98kERpN4+fgbuA+qdfuqrN42/zRXnk6GJIqoZwrFVL5ajEpRbHxyjf0JSHqHqvv7FFbHQIz/42asp/wUp5ytMUyDvPn4wx2NLzMUcziLQssdtSnUvbzhK3E4p7PJeiUETgWtzCxebha/f0bHlS2LE7Gsh6P9WXAhnyXICIcAjm+sFGsTndzx6WVUZVnf8FSjI+2GI5OurB8nk9chNll2F5pMdYihXaOjt7WlvHcbaBjnbzabM6wovjffLwqtsnz94i7cvK8xsOMLbiIDUcmBPV5sCSZug3DBj2a8LITH0wM8GmMSL+I6lVQyloXlmDGn1rJXic9JrZxeAP"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Realize any owner-depth multiplicities
@@ -828,55 +177,9 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
-theorem mean_product {I A : Type} [Fintype I] [DecidableEq I] [Fintype A]
-    (p : I → A → Prop) :
-    umean (I → A) (fun v => if ∀ i, p i (v i) then 1 else 0) =
-      ∏ i, umean A (fun x => if p i x then 1 else 0) := by
-  let f (i : I) (x : A) : ℚ := if p i x then 1 else 0
-  have E : umean (I → A) (fun v => ∏ i, f i (v i)) = ∏ i, umean A (f i) := by
-    unfold umean
-    rw [prod_div_distrib,prod_univ_sum,Fintype.piFinset_univ,Fintype.card_fun,
-      prod_const,card_univ]
-    push_cast
-    rfl
-  have F (v : I → A) : (∏ i, f i (v i)) = if ∀ i, p i (v i) then 1 else 0 := by
-    simp [f,prod_boole]
-  simpa only [F] using E
-abbrev Tokens (n : Shape) := Σ i : Fin 5, Fin (n i)
-abbrev Samples (n : Shape) (r : Fin 15) := Tokens n → Slot r
+proof_archive 768 "hVLBitswEL3nK97RBlO6h70EUgg0C7kVsrcQgmyPa7GypEqym1AKPZRlb4Uee+3/9CPyJR3J9tLdbqnBljwz7+m9GYWWjKMOHQl9tM7UfRXwaYs1lrg9W/qM/Y3UgXfYHrB/S5WsRalo8yH9z7n1YQF+MsuwLS7335kgft85Y3MsU7KPZyCb0jmyptcYsHoD2eDy8AWygIVENkDmCC1pXIGUJ7zOsUoU4LpvsW7kWo8cp4kjgk/PgcsVyjODFQU0yGQUyGefeGUNS1y+/og1L8MZ14qBsOHCf8ufNDWzdlb7t87oadbCvdCNUfWYTgH3EfvY/mMtB359cLIsUqDXHPF9V0y9fmUl7zyFlHmMVsLVR5ZUTI1K2MpoH4qUisXjkGzv22MlfBgPbtTs8ibKf5xfbE72krX/TusPn152FvtmdFIaoyhqiFEBo9WZb9ABvZf6PTYLUZaOBtyaO9IemWYBu1ZYSo379RNxdmwX10VauEDmM2gnOqvoKSpzE+DqOlFMxDr52ykT4Ba/AQ=="
 variable {r : Fin 15} {n : Shape}
-def sampleMax (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ) (v : Samples n r) : Grid :=
-  fun j => if j ∈ m then edge U s r j else
-    univ.sup fun i : Tokens n => offered U s (origin r) (exemplar hr i.1,v i) j
-theorem sampleMax_le (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ) (v : Samples n r)
-    (j : ℕ) : sampleMax U s hr m v j ≤ edge U s r j := by
-  rw [sampleMax]
-  split
-  · exact le_rfl
-  · exact Finset.sup_le fun i _ => offered_le _ _ _ _ _
-theorem sampleMax_iff (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ)
-    (v : Samples n r) (w : Grid) :
-    (∀ j < 4, sampleMax U s hr m v j ≤ w j) ↔
-      Disjoint (restricted (edge U s r) w 4) m ∧
-        ∀ i : Tokens n, fitsOwner U s (origin r) w (exemplar hr i.1,v i) := by
-  simp only [disjoint_left,restricted,mem_filter,mem_range,fitsOwner,length_four hr]
-  constructor
-  · intro h
-    constructor
-    · intro j hj hm
-      exact not_le.mpr hj.2 (by simpa only [sampleMax,hm,if_true] using h j hj.1)
-    · intro i j hj
-      refine le_trans ?_ (h j hj)
-      rw [sampleMax]
-      split
-      · exact offered_le _ _ _ _ _
-      · exact le_sup (f := fun i : Tokens n => offered U s (origin r) (exemplar hr i.1,v i) j)
-          (mem_univ i)
-  · rintro ⟨H,G⟩ j hj
-    rw [sampleMax]
-    split
-    next hjm => exact le_of_not_gt fun h => H ⟨hj,h⟩ hjm
-    · exact Finset.sup_le fun i _ => G i j hj
+proof_archive 1411 "rVQ9j9QwEO3vV7wykaJId7pqdQsSQuw1iAKuOp2i3O5445DYK9vZj44CoaWH+hok4BfQ81PySxg72U/2KIAkUpzxzJv3ZsaZkIDN61lFL/MlohsM0L7/HCOyvHqmdcXLwvDapPO8whUu2FDz9wupLLneec6G1wHFQsHE/DkycoLB8AwQjUKJ4RNIwe92vUYNV5ACTaaEG1gYtlNliZ2BRsl5aptZiJOM9Ea/JeVxGUILQYYmISrSRk5lSBfRkjh7bsBcZXqezCFjlGecRhuqdwqziv6byMA2Kjdgg706enoMWGPuFX/8cih1MMT9iqPNArfbmDs22FklHb9//gAt87FDRZkR1b6lY+Tr46V0Jcr2KuOt2eY+oV8K8ZcF6OT+1ulo0TebK9C5tOt3LPIKl8mfKrJAGaP98CnEAM+lLbVUDpEh64wcO+5ytCtbzAGXMce36699COAz7U9IAiGdfbVQZI4nZPHIjGx6YWU9g1bVCreTngqXUrhkRyepqc6ErByZsDS5mlKyzZhUpKauyIRufArfz7FWHNyMnTZdDxnVaBRBwOHm3naJgp+6V9m1XWlPJ61nDF2mF4juV4Fy3nPeFjop6kSKjIHpDo2VaooiIKbn8WEaGcx9FkNCKvLz5liWxdOMByI4xBuP42H112Zge+CO68lJPPLhRP6IR8I34N8PerwdCZ4/3xv/E+GdruqmE9w+fLtORu3D953wE6J2khQtHTvWns6WtRaZ78XUBdaF37v2yEWZFB6a/c8OlD56YEebDvwC"
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Nonnegativity of the unpacked
@@ -887,59 +190,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
 variable {r : Fin 15}
-theorem sample_mean (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ) (n : Shape)
-    (w : Grid) (a : ℚ) :
-    umean (Samples n r) (fun v =>
-      if ∀ j < 4, sampleMax U s hr m v j ≤ w j then a else 0) =
-      if Disjoint (restricted (edge U s r) w 4) m then
-        a * ∏ d, ((ownerWeight U s (origin r) (exemplar hr d) w : ℚ) / 512)^n d
-      else 0 := by
-  let _ : NeZero (if r.val < 14 then 1 else 4) := ⟨by split <;> decide⟩
-  let _ : NeZero (if r.val < 2 then 512 else 255) := ⟨by split <;> decide⟩
-  simp only [sampleMax_iff]
-  split
-  next h =>
-    simp only [h,true_and]
-    have t : r.val < 14 := by omega
-    have H := mean_product (fun (i : Tokens n) (x : Slot r) =>
-      fitsOwner U s (origin r) w (exemplar hr i.1,x))
-    have hcard : Fintype.card (Slot r) = 512 := by
-      unfold Slot
-      rw [Fintype.card_prod,Fintype.card_fin,Fintype.card_fin,if_pos hr,if_pos t]
-    simp only [fit_count U s t,hcard,Nat.cast_ofNat,Fintype.prod_sigma,
-      prod_const,card_univ,Fintype.card_fin] at H
-    rw [← H,← umean_mul_left]
-    exact umean_congr fun v => by simp only [mul_ite,mul_one,mul_zero]
-  next h => simp only [h,false_and,if_false,umean_const]
-theorem price_as_mean (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ) (n : Shape)
-    (f : ℚ → ℚ) :
-    price U s f hr m n = umean (Samples n r) fun v =>
-      f (share U s r (Live.restrictTo 4 (sampleMax U s hr m v))) := by
-  let H := fun (v : Samples n r) (y w : Grid) =>
-    if ∀ j < 4, sampleMax U s hr m v j ≤ w j then f (share U s r y) else 0
-  have E (v : Samples n r) :
-      f (share U s r (Live.restrictTo 4 (sampleMax U s hr m v))) =
-        invert (edge U s r) 4 (H v) :=
-    by
-      refine Eq.trans (invert_at (edge U s r) (sampleMax U s hr m v) 4
-        (fun j _ => sampleMax_le U s hr m v j) (fun y => f (share U s r y))).symm ?_
-      apply congrArg (invert _ _)
-      funext y w
-      dsimp only [H]
-      split_ifs <;> rfl
-  rw [funext E,invert_mean]
-  unfold price
-  exact congrArg _ (funext fun y => funext fun w => (sample_mean U s hr m n w _).symm)
-theorem fees_nn (U : ℕ) (s : Bool) (hr : r.val < 2) (m : Finset ℕ) (n : Shape)
-    (hn : size n ≤ 7) (i : Fin 24) : 0 ≤ Terms.fees U s r m n i := by
-  have H : 0 ≤ price U s (scored i) hr m n := by
-    rw [price_as_mean]
-    refine umean_nonneg fun v => ?_
-    unfold scored share
-    split <;> positivity
-  rw [fast_read _ _ hr _ _ hn] at H
-  rw [le_div_iff₀ (by positivity),zero_mul] at H
-  exact H
+proof_archive 2495 "rVVNj9xEEL3Pr6ijjawJO5oV0pINAhGYA4RDNopENFidcXnci91tuns+nFOEUAQnEBIXLrlwgL81v4Sq7rY9M7sCITKHsd3dVfWq6tVrV6E22IAVTVtj3qBQkDyDKzj88FsKiaW3T7Su6bUy9G6mW1HDQ5jRQkPfn0ll0cXDihaeVqLFdAL0S3b0/bmRBW0J7/H3FK781ibEeeqDWlBg6Ey5UbCF60f+BIAs4fDja7ilaPMs4vtS7OEZWCAsDZ29hcNPf8COnq5CBQKwtgjvp3A9+vhU2lstlYPEoHVGrhwWkGCxRu+JAu9gnpI7dhHNgFy9R9F/hiKDJNE7heY5ynXlvE2ijVzLABr3SMCEYUgF+4p5PoDLi1n6jYIi+gzQ4OoaXna0VFPVcjr8BL9GoyEhpH1tL+YhnYtgQ+DI6PD2z5cd2LaWDh5++AgKXMkCD2//+mdfs+CKsARns8vLf3VnZdOCVnUHL4aq57Isl7zHFvRUuHdQ9c06sqgyZzaYC1Us/VYltgjuiDmUna8B6AbXYjyz4GWmRd4aXWxWLhAikWR7o79FRTSheu+ZY7V2XPyBKqV09itu0nl7dqcNktOLbJ+mY9BqJUwRaOy6Fqf+Mxn8+7r1HfO8VaWuCw8grpgdvDi29uizk5VSqrsLssxbzUTu39zyvJSUVb7SGxVI5zIPNnsiHHmxLtclvQ6OOWxu5boRWUTmV1ZaWZf5qBslt3dwLEE4WEz6TA5vfoFFxv9+QvNmU+c1lhEb7gW1JeyQ47WBfmS5n0fI2Uw6zPipVXi+Imouj5lzyppSED2ZNlwP/5ENgSzFd1GnWppgOmffrVKVYWzh8ObXY5nywXz1yyA5ijhxn3adSVdJcCphosJA8oXc4rSXnxsNc9q/R8/SND3RBz8Sfgi2jPdELDsY1TXG/e+CeYazS6NKTeJ4PL4n8tX/z/F6kFmptmjcqRyT4YLOUe7+2DB7BomvhOm7qTOC1CAJxrk4s78/LMyHoF5XbkkxmYODwNV4Uqh4H3V86E6Z0nRqu6aBj/LoVLQt0djPxMdm3UOjEHnal2vjiU9tiwvFEf0Xy7jo5ZW01npRNmU9CXMZrR9nMWemINtEPfI8nfQDOsDIfQ5sOKYyfu/4Ozm+94f8eTMPOabD5JWINlfvbuYqXrDyFVI4ZuUHaRB7MoIZX3p0W/L6DZrGTjl6rD/jk8Og9JdHPD2ObGJXhLsAmfZJjUrONT1RktCASLEgPEorhetR4mKzY8mjc8+LydA63zZSc+nkVrqu7x7LtUFRMCEYjH+M2stnqAeF3PI1e/j+NSSkp6ObNGPxZDEeTEKnF5O/AQ=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. The combined coefficient always
@@ -950,35 +201,7 @@ open Radix.PairedRows
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-theorem conv_nn (u v : PrefixFees) (hu : ∀ i, 0 ≤ u i) (hv : ∀ i, 0 ≤ v i) (j : Fin 80) :
-    0 ≤ convolution u v j := by
-  refine sum_nonneg fun i _ => sum_nonneg fun k _ => ?_
-  split
-  · exact mul_nonneg (hu _) (hv _)
-  · exact le_rfl
-theorem balance_nn (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (u v w z : PrefixFees)
-    (hu : ∀ i, 0 ≤ u i) (hv : ∀ i, 0 ≤ v i) (hw : ∀ i, 0 ≤ w i) (hz : ∀ i, 0 ≤ z i)
-    (k : Fin 79) : 0 ≤ balance a u v w z k := by
-  rw [← balance_eq]
-  exact sum_nonneg fun i _ => sum_nonneg fun j _ => mul_nonneg
-    (credit_nonneg _ ha _ _ _) (mul_nonneg (conv_nn _ _ hu hv _) (conv_nn _ _ hw hz _))
-def rows (q : ℕ) (g : GridLaw) (p : Pop) (i : Fin 79) :=
-  (Radix.lookup 7 i.val (grids q 2 g 6) p : ℚ) / 2^196
-theorem payGrid_eq (q : ℕ) (g : GridLaw) (p : Pop) (f : Fin 79 → ℚ) (hf : ∀ i, 0 ≤ f i) :
-    payGrid q g p f = ∑ i, f i * rows q g p i := by
-  simp only [payGrid,endpoint,hf,if_true,rows,mul_div_assoc]
-theorem creditFloor_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (m : Finset ℕ) (u v X Y : Shape)
-    (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (p : Pop)
-    (hu : size u ≤ 7) (hv : size v ≤ 7) (hX : size X ≤ 7) (hY : size Y ≤ 7) :
-    creditFloor U q g s t m u v X Y a p =
-      quotient U s t m u v X Y a (rows q g p) := by
-  unfold creditFloor quotient combined
-  rw [payGrid_eq]
-  exact balance_nn a ha _ _ _ _
-    (fees_nn _ _ (by decide : (0:Fin 15).val < 2) _ _ hu)
-    (fees_nn _ _ (by decide : (1:Fin 15).val < 2) _ _ hX)
-    (fees_nn _ _ (by decide : (0:Fin 15).val < 2) _ _ hv)
-    (fees_nn _ _ (by decide : (1:Fin 15).val < 2) _ _ hY)
+proof_archive 1677 "pVTLbtNAFN3nK87Sg6LSVKKlFQGJRdmwQKBKiapiTexxMo0z4/jZZMWiqsoOkNiwRuIT2PMp+RLuePyqpQooycL2mTNz7zn33kkXQsdiBU+r3FUKToYcJ3gTi0BenQqRMDiLjJDd7QfIIfax+/gdGaTB8z6el/glwadS4ek+w8kA9LOrJoYOs1RqBROGeGPMNsQw0ZRAkq1cpZUScwSZgoSL8fM+urToC5f2JVEoU3r++glxxb0UqyysuSZt12bpsi4nFG4chIO0Uj7jIVeeKMXzJnPsbr5gd/3NHMD7Mjmltrv9YZ/0PWLWtwLbu96V4v/Zv0XRxwuLb/v4lnAbY1llfnRMnlerlTJKs05u2Tpe4Hx386lRL9YXhFqD/qoMlxZtDbd5eLHwZVoTXZB5rvlT+t3a1O1m1sieskY9tADpdRkb+CJArIsEztrov/5KzDm9vYql/5oX9BUZ13VEb7Jrw5hSct5yX17thVovswhHkHs5D2k/7U2wxgHmOGSIyoOp2I9x8H50fNg0R8Q3JgzZ8zfRgyZ6t32CftUCU007GNX5lMmckggwJuZnwyQOHlnZdk02pUvkKoJW4Qbn1fahUH6kpUqHi2AoAzeNMzE0e4fGc1/mLk8S7V00smyVTsmVuJR2hvvEJUjp+6XWoamg1ZeItOKavppgSvC7BY9E1Yv/MUW1l53BSeRWUAMbxlE9NCWWt9ikxiYtNq2xaY1ZyzvacVaaazSuUGvhZPa4ZALrTKdSqJSIfZLT1oY1pclUoEP/TojmCE+vZnTJ+dXwtZ3VDl7nKuLN5MC1ZgR0odTD4cw28IUnfUEinf0T4/boCSt7+xkOWDVX7E87R/fsnLCHxswfHHPKBr8B"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Separate the two first-column
@@ -988,42 +211,7 @@ open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees joinMark)
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-abbrev PairFees := Fin 24 × Fin 24 → ℚ
-def jointFees (u w : PrefixFees) : PairFees := fun p => u p.1 * w p.2
-def tariff (a : Fin 80 → ℚ) (k : Fin 79) (i j : Fin 24 × Fin 24) :=
-  1 - shifted a k (joinMark i.1.val j.1.val) * shifted a k (joinMark i.2.val j.2.val)
-def couple (a : Fin 80 → ℚ) (k : Fin 79) (A B : PairFees) :=
-  ∑ i, ∑ j, tariff a k i j * (A i * B j)
-theorem couple_eq (a : Fin 80 → ℚ) (k : Fin 79) (u v w z : PrefixFees) :
-    balance a u v w z k = couple a k (jointFees u w) (jointFees v z) := by
-  simp only [balance,pairing,Pi.one_apply,couple,jointFees,tariff,Fintype.sum_prod_type,
-    sum_mul_sum,← sum_sub_distrib]
-  refine sum_congr rfl fun i _ => ?_
-  refine sum_congr rfl fun j _ => sum_congr rfl fun h _ => sum_congr rfl fun l _ => ?_
-  ring
-def hedge (a : Fin 80 → ℚ) (A B : PairFees) (f : Fin 79 → ℚ) :=
-  ∑ k, couple a k A B * f k
-theorem combined_hedge (a : Fin 80 → ℚ) (u v w z : PrefixFees) (b : Fin 79 → ℚ) :
-    combined a u v w z b = hedge a (jointFees u w) (jointFees v z) b := by
-  simp only [combined,hedge,couple_eq]
-def hedgeLeft (a : Fin 80 → ℚ) (B : PairFees) (f : Fin 79 → ℚ) :
-    PairFees →ₗ[ℚ] ℚ where
-  toFun A := hedge a A B f
-  map_add' x y := by
-    simp only [hedge,couple,Pi.add_apply,add_mul,mul_add,sum_add_distrib]
-  map_smul' c x := by
-    simp only [hedge,couple,Pi.smul_apply,smul_eq_mul,RingHom.id_apply,mul_sum,sum_mul]
-    refine sum_congr rfl fun k _ => sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    ring
-def hedgeRight (a : Fin 80 → ℚ) (A : PairFees) (f : Fin 79 → ℚ) :
-    PairFees →ₗ[ℚ] ℚ where
-  toFun B := hedge a A B f
-  map_add' x y := by
-    simp only [hedge,couple,Pi.add_apply,mul_add,add_mul,sum_add_distrib]
-  map_smul' c x := by
-    simp only [hedge,couple,Pi.smul_apply,smul_eq_mul,RingHom.id_apply,mul_sum,sum_mul]
-    refine sum_congr rfl fun k _ => sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    ring
+proof_archive 1975 "3VTLbtNAFN3nK86udjRYJEICKgXULCIWIEXdVpE1jsfx+F0/0qZLhCqWwKYSv8Of5Eu4M37UhLhk0RWredzrc+6ZcxLuOLnYYsllvhCiwPkMC5lg+gq/Htrd/v4H9l9+jlzhIUhlUupOo8INzrHMhSdv1Y2pTj0cr0qQYfYOFTJrgjG1Z9ZUo5Q8l54Hg9MniuTNy5bEhBE2l6/f0kEiaI79kYhqNgImeIHCl14pXHCEMNR0n3geQloTa8sjBPVqEvtQ47Rp1Kupx1unVRaJU8a7wLynuhlr//U7JNNLwFqtilaJGauPJC1zBOao9EWai7hhtMX1KaQVtvSWd4ePT8yAwyOerAXRtV0hZq2gTnrtIBlo9s9b3CkFcHYEVcg4Q5pEO1w1mCwjmTLZsKW00kTYPMuiHauhWYfCar2Mpi13mbCKKrazPHVtdWJ6RnUVV5FNK9vff9PnonJsVxZlLp0VNSldidCVdZpscuRepAMlYatIvbefagrqpr8L/lAh6sOSRh0DX7iboRQcGm94nUOPXV0aQta3QH07hoewZ3/skBTXforyuO2Gc4xYv3OL2guDQ2GoOfg/k+Acy0KLyTQK63K7enyxj8IrBySc8mZ69O5/hO73nx+uqLRSddz4IhfUUqYLsu1CjdjqUc/qUSnmmc1d9wy32HUS/hDRn12lmbqbNKsdRZOpeNKeqaSou140FXxB9TOsieEk/ELDaQK9Fdea5JKC9iGNLdmytz+K5gey0riDKQ+HwiyHCkEv5Yc5v5QbvxwM+/PaNn9u21q7Wvv+e9t+Aw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Reuse an opening table across all
@@ -1033,31 +221,7 @@ open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees)
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def firstFees (u : Shape) := fees 16 false 0 ∅ u
-theorem fees_first (U : ℕ) (s : Bool) (u : Shape) :
-    fees U s 0 ∅ u = firstFees u := by
-  have HC : Head.cap U s 0 = Head.cap 16 false 0 := by
-    funext j
-    simp only [Head.cap,CDF.size,Fin.val_zero,if_true]
-  have E : packedPrice U s 0 ∅ u = packedPrice 16 false 0 ∅ u := by
-    simp only [packedPrice,Head.pay,HC,Head.readAt,CDF.grid,Fin.val_zero,if_true]
-  funext k
-  simp only [firstFees,fees,fast_eq,E]
-def openPair (u v : Shape) := jointFees (firstFees u) (firstFees v)
-def nextPair (U : ℕ) (s t : Bool) (m : Finset ℕ) (X Y : Shape) :=
-  jointFees (fees U s 1 m X) (fees U t 1 m Y)
-def broadcast (q : ℕ) (g : GridLaw) (a : Fin 80 → ℚ) (A B : PairFees) (d : ℕ) : Ledger :=
-  fun i j l r => hedge a A B (rows q g (coordinate i j l r)) / 512^(4 + d)
-theorem floorAt_batch (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (m : Finset ℕ) (u v X Y : Shape)
-    (hu : size u ≤ 7) (hv : size v ≤ 7) (hX : size X ≤ 7) (hY : size Y ≤ 7) :
-    floorAt U q g s t a m u v X Y =
-      broadcast q g a (openPair u v) (nextPair U s t m X Y)
-        (size u + size v + size X + size Y) := by
-  funext i j l r
-  rw [floorAt,creditFloor_eq _ _ _ _ _ _ _ _ _ _ _ ha _ hu hv hX hY,
-    quotient,combined_hedge,fees_first,fees_first]
-  simp only [broadcast,openPair,nextPair,add_assoc]
+proof_archive 1410 "dVTLjtowFN3zFXeZCIuWqi8hUYmhQ1nMYqQKCVTRyMQOMRNicBwos+qirabbSt10Xan/xZf02omDGTEgmevj+zj3BeMJJEIVesR5AUEJPfiY0g0PodeHxGDd15DQrODwHI4P36Fs6ZRLxdf2NbK2EEzQ7vjtdwhBgdKVlFl47qwF+LH+JlA4V9D3Ypcm4uKAiindcRgP0XrMKevEdFMb9U+Ax8qZof8y5180rOylEOsNyDw7wCdnRYbvR51C3HMyEnlnR7PonitJRBJpVfK5C32NkTc0vuPsVomYP2LsvzyujcfFC+9ZEEtlQw9kPKxkhcdAW2ZLJdiTzOrc7lpnrpvykcQetNAR35LreYthY+WG57dUKNOK3VlnV1Lkdcu9DoT+bRdaHyZq5cPvsT51eY0iki64rl+nMPNjIWE/mhuBLqxhGjaAtsCsirlQkrKYmsHaNkGXKH3ACt3QPd5oFRXeYuV//EKVPwgO4Aphw9YEQ4A56x7ccLbkquKDtQQBK8hAQf8dpOYJKBjzQMl9AVtYQhBLqZjIqeZOOQzhGbzqvvgcvIQ2sPC0ChnqDnS0oDpOTaWeon1WuQs52NEJUvNyfPgKgpjJ+vkXyQkE/lW/eO9eKrxpsl/82plZQzP0OJ7G9A1qpjuH7U7Y1GHTEzZz2Mxh9SZXCcPElspkRbF9jkDf6oDXR6NFIWgGEjXRfTNbE+tibYzD2haZ16Tbjmnb0auFWdjsW70ddZ8QUHtcjookiRVnQo/MDZcDootfrDkeJWBpsBLpjFge21JqwXP0IdcLkXMW2WEhp/8+T5yf72aTPXFpE5cwoYxFtChkPG/9Bw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Adapted from CodeWLiveTerms by PiHiker
@@ -1068,41 +232,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 variable {ι : Type}
-theorem enum_sum {α : Type} (S : Finset α) (n : ℕ) (g : α → Shape → ℚ) :
-    (∑ i ∈ S, enumerate n (g i)) = enumerate n fun v => ∑ i ∈ S, g i v := by
-  unfold enumerate
-  rw [sum_comm]
-  refine sum_congr rfl fun a _ => ?_
-  rw [sum_comm]
-  refine sum_congr rfl fun b _ => ?_
-  rw [sum_comm]
-  refine sum_congr rfl fun c _ => ?_
-  rw [sum_comm]
-  refine sum_congr rfl fun d _ => ?_
-  rw [mul_sum]
-theorem enum_map (g : (ι → ℚ) →ₗ[ℚ] ℚ) (n : ℕ) (f : Shape → ι → ℚ) :
-    g (enumerate n f) = enumerate n fun u => g (f u) := by
-  simp only [enumerate,← nsmul_eq_mul,map_sum,map_nsmul]
-def bin (n p d : ℕ) (I J : Shape → ℕ) (f : Shape → ι → ℚ) :=
-  enumerate n fun u => if I u = p ∧ J u = d then f u else 0
-def range2 (n : ℕ) (f : ℕ → ℕ → ℚ) :=
-  ∑ p ∈ range (n+1), ∑ d ∈ range (n-p+1), f p d
-theorem bin_once {n p d : ℕ} (h : p+d ≤ n) (x : ι → ℚ)
-    (g : ℕ → ℕ → (ι → ℚ) →ₗ[ℚ] ℚ) :
-    range2 n (fun i j => g i j (if p = i ∧ d = j then x else 0)) = g p d x := by
-  rw [range2,sum_eq_single_of_mem p (mem_range.mpr (by omega))]
-  · rw [sum_eq_single_of_mem d (mem_range.mpr (by omega))]
-    · simp
-    · intro j _ hj
-      simp [Ne.symm hj]
-  · intro j _ hj
-    simp [Ne.symm hj]
-theorem enum_group (n : ℕ) (I J : Shape → ℕ) (f : Shape → ι → ℚ)
-    (h : ∀ u, size u = n → I u + J u ≤ n) (g : ℕ → ℕ → (ι → ℚ) →ₗ[ℚ] ℚ) :
-    (enumerate n fun u => g (I u) (J u) (f u)) =
-      range2 n fun p d => g p d (bin n p d I J f) := by
-  simp only [range2,bin,enum_map,enum_sum]
-  exact enum_congr n fun u hu => (bin_once (h u hu) _ g).symm
+proof_archive 1679 "nVW9jtNAEO7zFFOuFXMCypMMHVKuoAldFFlOvHb25F0b/0DCCQmh0yl0gISQqJGuvgrR8gB5CD8JM7O2EyeB0yVFPB7PN/vNfDN2uZBpLjVIU2m/qDRcbe7gHF6tMvkexBjNF8oUsoTNnQPC4H19/Q2tGC2MrG++wngRZJKt+vqHA+cDwJ+o119AQb1ew9jl7DIPSgmGoMpxwOs5o8rAG/CeQQ+Gkeg992C2wqSVidIk3MLQlb+FCZL256nWU7qXkTISrMvEOeRRwrkD8Cn7c/8hoNkpoPkpoHAPpKuExJgOyl15dJDZxovN722/0ag/fp+gPbWOHZUitLby7KKsSjGIngrHZKmIWUy5KqfTolA6g9QkK5h08W598xlMQdzlax8vLhKmMvjKD6aDUEYwU4ZIZlh2S3QEFz2q99L3kMRRpiqCEVmYvl7fYlqyQ8BGYhDeyKSQ8Jh55IGJ5dP9fqHVUtg7j2Yz49lkJAKHTxyX3WHP/SjjBxGV2EmIVfupmUu42ikdd2yBVjbEBJ9+gkEOS9qsbal2m+IjxP4/BVbgpkTsNzVIwaUVkwyhiJ/H23aLfDz0cZeWTY94SWPmuuyEp+m0SV0aYxS6UCZOpJ9GvsYqcULx4nPImc5yELMVpFrGgePQCvz51W3FATa8B8tomrzWVqbMU6Ttw+KSfc1gTl7Ks2KlNbqbMw8iD+N6qxbnaZXtTsYDB9SqRtLW6w9QuXjeO8mjaDiGRnTIw9nKfqrC4l/7OqJ9FRf8T7uLajY96oaCwkleBpAhaDWtjwqOji58Iz+Guu1ryW0/H9RuuQzmpW2jfcu1vBZMTXSLgP0hp4OqxA4LMfgL"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. The first score table uses only
@@ -1112,48 +242,7 @@ open ShrincsGolfCandidate.CodeW.Paired.Line (PrefixFees)
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def firstWeight (u : Shape) := (factor u : ℚ) * 2^outer u
-def leadFees (u : Shape) := firstWeight u • firstFees u
-def firstBin (n p d : ℕ) := bin n p d (fun u => u 4) near leadFees
-def jointLeft (v : PrefixFees) : PrefixFees →ₗ[ℚ] PairFees where
-  toFun u := jointFees u v
-  map_add' u w := by ext; simp [jointFees,add_mul]
-  map_smul' c u := by ext; simp [jointFees,mul_assoc]
-def jointRight (u : PrefixFees) : PrefixFees →ₗ[ℚ] PairFees where
-  toFun v := jointFees u v
-  map_add' v w := by ext; simp [jointFees,mul_add]
-  map_smul' c v := by ext; simp [jointFees,mul_left_comm]
-theorem lead_joint (u v : Shape) :
-    jointFees (leadFees u) (leadFees v) =
-      (firstWeight u * firstWeight v) • openPair u v := by
-  ext
-  simp only [openPair,jointFees,leadFees,Pi.smul_apply,smul_eq_mul]
-  ring
-theorem lead_group (n : ℕ) (g : ℕ → ℕ → PrefixFees →ₗ[ℚ] ℚ) :
-    (enumerate n fun u => g (u 4) (near u) (leadFees u)) =
-      range2 n fun p d => g p d (firstBin n p d) := by
-  exact enum_group n (fun u => u 4) near leadFees (fun u hu => by
-    rw [size_eq] at hu
-    unfold near
-    omega) g
-theorem front_groups (n m : ℕ) (g : ℕ → ℕ → ℕ → ℕ → PairFees →ₗ[ℚ] ℚ) :
-    (enumerate n fun u => enumerate m fun v =>
-      (firstWeight u * firstWeight v) *
-        g (u 4) (near u) (v 4) (near v) (openPair u v)) =
-    range2 m fun r h => range2 n fun p d =>
-      g p d r h (jointFees (firstBin n p d) (firstBin m r h)) := by
-  have E (u : Shape) :
-      (enumerate m fun v =>
-        (firstWeight u * firstWeight v) * g (u 4) (near u) (v 4) (near v) (openPair u v)) =
-      range2 m fun r h => g (u 4) (near u) r h (jointFees (leadFees u) (firstBin m r h)) := by
-    refine Eq.trans ?_ (lead_group m (fun r h =>
-      (g (u 4) (near u) r h).comp (jointRight (leadFees u))))
-    refine enum_congr _ fun v _ => ?_
-    change _ = g _ _ _ _ (jointFees (leadFees u) (leadFees v))
-    rw [lead_joint,map_smul,smul_eq_mul]
-  simp only [E,range2,← enum_sum]
-  refine sum_congr rfl fun r _ => sum_congr rfl fun h _ => ?_
-  exact lead_group n fun p d => (g p d r h).comp (jointLeft (firstBin m r h))
+proof_archive 2151 "pVVLixNBEL7nV9Rtp8OQw+JpJS4IuycPQQ8eQhzaTM9Dprtnex7ZeBKRPYsggkd/Wn6J1dXzzMuoLGTT1VVd9X31VSUUEUSpKcq3Io2TErwKbuBNwnPB4GYOXsTXpTZgrbsvPxlM4fqdrkqBpkmIsZng4b0QxX7g8M0Kdp9+OQu5ukg6v0wVeApyCCnBd4p9j0Zn86JKYfj8BX48Y6AEN11GeuSDTlX5SkRYeI0vLIyI0kd7y0Yn2D19233+sUQIK1jw1JBxkwgjJgClvqc0mJrec0VCjVeS5wEPwys8bqi0LYjH8jkUqcxh2Xn76BPIKls1IQV+v4K1e/NUDPoEvCj0etVDed034X+w1Gex1OexUF1huI+l/lNMhm0I1lrK1aRMhDZCUq8C8rKY6oFC8HEYVOh1OqrY4FAzmJMnoBRGipqOFIZ+VmI6F8oyAlVbLQZjvfhJBWuVbWHZevl9+W1Cf5HOCsKf59nWp6/ioe2sSVU8hhYbXeVWwI14vdh9sz3q/p9oHY2T48ETqpLC8FKg7jvJx5YzVL1Hsh/xUrGeGMNVLK6bQDs0FOqmpx0xumADSnCqwSZtEKizk9ZeJnRPL2DaDSyL9KNAflbAS7wkc6UinYUUT2ctRcwZ9LxFRqvSpS0sc/Isdwdctnr/KyZ7oyRjjcYLZTVt/OBIO+r+iJ7eUH1df5ruuLwGElvOkY5N2hz2aN28wWzst7E3SOvL+sYmvBZwN97FLdAzJFxAwz/CP07AwVv7iEfb4CRafBwnSyHih1mJeQq4DVxsI2vplOuytjwcS85muLfypoRmBw+HjbFhOhqctVaxgaChMrCwbgPyWicWsjUh0KD58y7YdawbrH5v+u0K3l9Gg4V25zuS/d3TV1dcUUlaWK7eoivXRFnTByr48CIZIHFbYkDnaMV4nVZH5Lnf4v2WTX4D"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Group the second pair of fees by
@@ -1162,39 +251,7 @@ open Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def rearFees (U : ℕ) (s t i j l : Bool) (x y z : Shape) :=
-  (multiplicity i j l (x+y+z) : ℚ) • nextPair U s t (bits i j l) x y
-def rearBin (U : ℕ) (s t : Bool) (X Y Z p d : ℕ) : PairFees :=
-  ∑ i : Bool, ∑ j : Bool, ∑ l : Bool,
-    enumerate X fun x => enumerate Y fun y => enumerate Z fun z =>
-      if (x+y+z) 4 = p ∧ (x+y+z) 0 = d then rearFees U s t i j l x y z else 0
-theorem range2_bool (n : ℕ) (f : ℕ → ℕ → Bool → ℚ) :
-    (range2 n fun p d => ∑ i, f p d i) = ∑ i, range2 n fun p d => f p d i := by
-  unfold range2
-  rw [sum_comm (s := (univ : Finset Bool))]
-  exact sum_congr rfl fun p _ => sum_comm
-theorem rear_groups (U : ℕ) (s t : Bool) (X Y Z : ℕ) (g : ℕ → ℕ → PairFees →ₗ[ℚ] ℚ) :
-    (∑ i : Bool, ∑ j : Bool, ∑ l : Bool,
-      enumerate X fun x => enumerate Y fun y => enumerate Z fun z =>
-        (multiplicity i j l (x+y+z) : ℚ) *
-          g ((x+y+z) 4) ((x+y+z) 0) (nextPair U s t (bits i j l) x y)) =
-    range2 (X+Y+Z) fun p d => g p d (rearBin U s t X Y Z p d) := by
-  let W (p d : ℕ) (i j l : Bool) :=
-    enumerate X fun x => enumerate Y fun y => enumerate Z fun z =>
-      if (x+y+z) 4 = p ∧ (x+y+z) 0 = d then rearFees U s t i j l x y z else 0
-  have E (p d : ℕ) : g p d (rearBin U s t X Y Z p d) =
-      ∑ i : Bool, ∑ j : Bool, ∑ l : Bool, g p d (W p d i j l) := by
-    simp only [rearBin,W,map_sum]
-  simp only [E,range2_bool]
-  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
-  simp only [range2,W,enum_map,enum_sum]
-  refine enum_congr _ fun x hx => enum_congr _ fun y hy => enum_congr _ fun z hz => ?_
-  have h : (x+y+z) 4 + (x+y+z) 0 ≤ X+Y+Z := by
-    have H : size (x+y+z) = X+Y+Z := by rw [plus_size,plus_size,hx,hy,hz]
-    rw [size_eq] at H
-    omega
-  rw [← smul_eq_mul,← map_smul]
-  exact (bin_once h (rearFees U s t i j l x y z) g).symm
+proof_archive 1894 "zVRNi9RAEL3vr3jHjhNkEU8Do7Cwyx4FWfaLIWRnOkkvSSfmY53kJCLLelNBBI8i+L/yS6z+SE8is+wKHjylu6pS9eq9ql7zCCUPyyPOK7ATzNF/+OqBVaghcI2ULAd5npJpgxYdXV8nYcE9zBd7AMuatBZFKlaibu0PbDNrZ52nU3330L/7Ack39atQlDiBSsyuRF2ZaA+Udm9tURwI+ScIV/4M57hAgfXgnkOl1MA1lv7uM+U08b6+XU9uQys+xQJcNhkvw5rjDFEjCcbixch4ro3t1HihjR0ZdQpARK7b51gQuP7ul7Psk2WNOuFyy7Dp3/Bk+ORpxbG/R2F5yTOUoYz5s+CKcIJJx0RkTuhvv7iv6sUaiOa5hsTM/5AaqSKLGtDE+Ij0XXgEy1p2BdsoohRXLeVsZJSnaxtK9/ItLqsmC1Z5limFKI41UtwQwCMhK14bvbwlxfJNuKphomVcooxSWypQpYY02+aJpiAu86aoHhiDwRXv4MVNBV36998uiZ7lhKO/G5R/NCqP2pUnLhiIwdxsedvzPp0fWCePJNaJrL7sbHY+u/DGKsf6wIadM3nchnlO/ZT0PAUbbR2bvgrzxf+4TUAS3nAcTpDPH+x6YYE8ekCGjKd2abQCA3dAJbICuUxbXNqa/qmfhUVAk6/2Y+Q/9Eebr3wlj4TkO5ZHjJdn7Li+z5Eax8tgWtIUJERKkoBgmYPFZutrk0kXWGUTJ+7E0SJpdzo6JJ2rr3VJiL+t0rORxv3Hn9DTOmJR/3JMv1Si4y52MY7Tr1KRNlWgYvztKdn4Sesn3dLsg3q7yBzwN0uENY61Nc94HNqXrb/9hIr2lCIC+vjqrgWjy/ZFo4WTQS5XqhN2/zR6iL2nVUsP3G8="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. For given first and second counts the
@@ -1203,49 +260,7 @@ open Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-def area (U k j c p d o : ℕ) (f : Ledger) :=
-  ∑ r ∈ range (c+1), ((c.choose r : ℚ)*(popLow U:ℚ)^r*
-    ((6*popScale U:ℕ):ℚ)^(c-r)) *
-    localFee f p (k+r) (j+d+(c-r)) o
-theorem area_add (U k j c p d o : ℕ) (b f : Ledger) :
-    area U k j c p d o (b+f) = area U k j c p d o b + area U k j c p d o f := by
-  simp only [area,localFee,distributeFee,Pi.add_apply,mul_add,sum_add_distrib]
-theorem area_scale (U k j c p d o : ℕ) (b : Ledger) (v : ℚ) :
-    area U k j c p d o (v • b) = v * area U k j c p d o b := by
-  simp only [area,localFee,distributeFee,Pi.smul_apply,smul_eq_mul,mul_sum]
-  refine sum_congr rfl fun i _ => sum_congr rfl fun l _ =>
-    sum_congr rfl fun r _ => sum_congr rfl fun s _ => ?_
-  ring
-def areaMap (U k j c p d o : ℕ) : Ledger →ₗ[ℚ] ℚ where
-  toFun := area U k j c p d o
-  map_add' := area_add U k j c p d o
-  map_smul' v b := area_scale U k j c p d o b v
-def broadcastLeft (q : ℕ) (g : GridLaw) (a : Fin 80 → ℚ) (d : ℕ) (B : PairFees) :
-    PairFees →ₗ[ℚ] Ledger where
-  toFun A := broadcast q g a A B d
-  map_add' x y := by
-    funext p h l r
-    simp only [broadcast,Pi.add_apply,← add_div]
-    exact congrArg (· / 512^(4 + d))
-      (map_add (hedgeLeft a B (rows q g (coordinate p h l r))) x y)
-  map_smul' v x := by
-    funext p h l r
-    simp only [broadcast,Pi.smul_apply,smul_eq_mul,RingHom.id_apply,← mul_div_assoc]
-    exact congrArg (· / 512^(4 + d))
-      (map_smul (hedgeLeft a B (rows q g (coordinate p h l r))) v x)
-def broadcastRight (q : ℕ) (g : GridLaw) (a : Fin 80 → ℚ) (d : ℕ) (A : PairFees) :
-    PairFees →ₗ[ℚ] Ledger where
-  toFun B := broadcast q g a A B d
-  map_add' x y := by
-    funext p h l r
-    simp only [broadcast,Pi.add_apply,← add_div]
-    exact congrArg (· / 512^(4 + d))
-      (map_add (hedgeRight a A (rows q g (coordinate p h l r))) x y)
-  map_smul' v x := by
-    funext p h l r
-    simp only [broadcast,Pi.smul_apply,smul_eq_mul,RingHom.id_apply,← mul_div_assoc]
-    exact congrArg (· / 512^(4 + d))
-      (map_smul (hedgeRight a A (rows q g (coordinate p h l r))) v x)
+proof_archive 2105 "3ZTPbtNAEMbvfYrvxm4SCkWAUKSA2kPhEKSqqKcqtdbetbOt43XXzr8bQqjqEZAqJI68BHceJU/C7DpO65IgtZzgYu96Zsffb+azpYohrBJgRzjDKSLkkDDoYvHxioPFtOormSjL0e1tAYvLz7B0vYQVWaLAovYO74CxaDsaGlMoirrD33iL5SbvmymOum57Ylt0HJT5vEWBd5FIlQ9d8SrOooeWc1RZqaH4vlKISRA7a9Pr2WlbtpdJZqscKmPVyIsPhJSbAEI0EHxxD9xMZ2E75uitC4Vor3tMZXsI51Sw0KMcJkvnOHZ5nVp7R+qitDocl8rtDvQ26QxEnqfzzmicOtWdYjxy92CZOmhyFb5JG8muudhk2fQ/EE6weP8doaOcoLWe9O5IhSfxTH6pzgO6eT5iG1Atq2KdKTjSyGSJhY1TxOMMGgF6L9cEUh/wIL8H7aZTRRV4Fbh36izZkktvvxX5hh7WDcTi4sviw9dj6uDAtRHTobKK6pRmnyp31/mCoiORu+E9qBO8D9cluc48oK6Hq8xqsrfbP/GaQ2uEjERR9lVcgp2vJp7Q6rXVsi+mtBO029cZXjx28qvpM7lK3qPVgdCW5lTUtqj3Dd5lC5rIu94KtRCcI4Ggh3uQN7lnmK8sAzcENSsJZkgTtNX4rn20Ktb8EBYXn1B9AJOBP6JmIirhR7trE7CfP/AIz3aenLCn9CFKzn0W/UeWKsCGDsD3SpBAZs208IJZZIyVOhOlqkVx+neQaH5rLrP7UWzw/iGZ740ZbeubjC5OjIEoChPdg9S94M6oRMabljrUyfD+ntr9K0/t/WueqprlNP7/proDq3fVLw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. A retained shape contributes through
@@ -1255,40 +270,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
-def counts (x y X Y z : ℕ) :=
-  (0 < x ∧ x ≤ 7) ∧ (0 < y ∧ y ≤ 7) ∧ 0 < X ∧ 0 < Y ∧ X+Y+z ≤ 7
-def pointMap (U x y m z X D Y H p d : ℕ) :=
-  areaMap U (D+H) (x-X-D+(y-Y-H)) (m-z) p d (X+Y+z-p-d)
-def perPair (U q : ℕ) (g : GridLaw) (a : Fin 80 → ℚ) (x y m z X D Y H : ℕ)
-    (A : PairFees) (p d : ℕ) : PairFees →ₗ[ℚ] ℚ :=
-  (pointMap U x y m z X D Y H p d).comp (broadcastRight q g a (x+y+X+Y) A)
-theorem outer_eq (u : Shape) : size u - u 4 - near u = outer u := by
-  rw [size_eq,near,outer]
-  omega
-theorem post_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (i j l : Bool) (u v X Y Z : Shape) (k z : ℕ)
-    (hX : size X = u 4) (hY : size Y = v 4) (hZ : size Z = z) :
-    portion U q g s t a i j l u v X Y Z k z =
-      if counts (size u) (size v) (u 4) (v 4) z then
-        (2:ℚ)^(outer u + outer v) * ((multiplicity i j l (X+Y+Z) : ℚ) *
-          perPair U q g a (size u) (size v) k z (u 4) (near u) (v 4) (near v)
-            (openPair u v) ((X+Y+Z) 4) ((X+Y+Z) 0) (nextPair U s t (bits i j l) X Y))
-      else 0 := by
-  have E : size (X+Y+Z) = u 4 + v 4 + z := by rw [plus_size,plus_size,hX,hY,hZ]
-  have F : u 4 + v 4 + z - (X+Y+Z) 4 - (X+Y+Z) 0 =
-      (X+Y+Z) 1 + (X+Y+Z) 2 + (X+Y+Z) 3 := by
-    rw [size_eq] at E
-    omega
-  rw [portion,active,E,hX,hY,← counts]
-  split
-  next h =>
-    have H := h.2.2.2.2
-    rw [floorAt_batch U q g s t a ha (bits i j l) u v X Y h.1.2 h.2.1.2 (by omega) (by omega),
-      hX,hY,mul_left_comm]
-    unfold perPair pointMap
-    rw [outer_eq,outer_eq,F]
-    rfl
-  · rfl
+proof_archive 1615 "dVTBattAEL3nK+aojSXjuIEWUxdSEteHFkqDQXZwzdpeW9vKWkVaObFPpZSQ3kqhFHou9BN676f4Szo7q5VlmmIszY5m37x5+6S5WMBMFYnOwbuFDYQwhC10YPfpG4NO9wjAa8FTuIXd/S9z/fwTHjNaUH5D4aaeN+mwioYUhY1hY2uLjubYMVUy0a94Ct4ATNcV9gzhHKv7kML8oD/PBDelA/DOG32GNIMwOG94m2AY9BmuV8GW0S6P2gRpMGe2i8hec5mZJtcO0lti9CKT85f8BlccVz2ZwJMW7O6+YskPZnWoM7JbkQqKcYYrA9oTIsfSOtkqb6B2H79fIdrYQJY6VkM/ODNrztQKBZlmis9nPNdv5DLSSHwJHCk1Ng2cjsEZO9KRUJlYgSq0yCbiGrwCm19GPBWGRS63AgoI8H+K10TwDMOuLceo04XpBvlkN3BlahHBN0U+FYzxiVqJJa/apCrX1OX/Kuagcf1cqfhhSa10kXmyu/8A0kdrGDNwkGQPuuP6BLdLeAfxHq2ANXlytB/Re185tAQO3dghzoljY000dLkh5tY2N3K5EebQNB3an6pMS5XAgMQ2sxg+hsW+uWnZpWoAuX9jrNasDNbE13SifltACZNyE9Jsd4wWbz13EI3ySHDbMXjeqoi1TGM5k3pT9idDjxgNi8Y8rrCg8vbAOeQfKoZyScd6wPGyyzWroSE7lYqEEAuaw7U+rcUt2nury8ZGKW8qUQdiy4xUzKGKOBd4ys5sEV8LuHDyO0A6LNRhTdetrSZjpnGRT0ytv4+i0I+GfjQaO7we4h0CBBX0aS1uVUfnMidY7eJ2LX5UET54P8bANVxQ1r4b9mlpHJ/PtFwL/6JkuLv7UhrEMM3xSDXejXAQQfcZwRD/vukWNdv2VzVdxEplZ3oy5XoWHbgS36ADwZ0/o+ZJs01I5u6hhkST1UK/VMBSRK9NYrHQE/zmrMb0qEgWKp5XvnIfq4qV+9r4VdCzG7NFjPc/vyn4Cw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Contract the three mask bits and
@@ -1298,45 +280,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
-theorem enum_scale (n : ℕ) (g : Shape → ℚ) (x : ℚ) :
-    x * enumerate n g = enumerate n (fun v => x * g v) := by
-  simp only [enumerate,mul_sum]
-  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ =>
-    sum_congr rfl fun c _ => sum_congr rfl fun d _ => ?_
-  ring
-def inside (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) (u v : Shape) (k z : ℕ) :=
-  ∑ i : Bool, ∑ j : Bool, ∑ l : Bool,
-    enumerate (u 4) fun X => enumerate (v 4) fun Y => enumerate z fun Z =>
-      portion U q g s t a i j l u v X Y Z k z
-def compressed (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (x y k z X D Y H : ℕ) (A : PairFees) :=
-  if counts x y X Y z then
-    range2 (X+Y+z) fun p d =>
-      perPair U q g a x y k z X D Y H A p d (rearBin U s t X Y z p d)
-  else 0
-theorem compressed_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (u v : Shape) (k z : ℕ) :
-    inside U q g s t a u v k z =
-      (2:ℚ)^(outer u + outer v) *
-        compressed U q g s t a (size u) (size v) k z (u 4) (near u) (v 4) (near v)
-          (openPair u v) := by
-  unfold inside compressed
-  split
-  next h =>
-    rw [← rear_groups]
-    simp only [mul_sum,enum_scale]
-    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ =>
-      enum_congr _ fun X hX => enum_congr _ fun Y hY => enum_congr _ fun Z hZ => ?_
-    rw [post_eq _ _ _ _ _ _ ha _ _ _ _ _ _ _ _ _ _ hX hY hZ,if_pos h]
-  next h =>
-    have E (i j l : Bool) :
-        (enumerate (u 4) fun X => enumerate (v 4) fun Y => enumerate z fun Z =>
-          portion U q g s t a i j l u v X Y Z k z) =
-        (enumerate (u 4) fun _ => enumerate (v 4) fun _ => enumerate z fun _ => (0:ℚ)) := by
-      refine enum_congr _ fun X hX => enum_congr _ fun Y hY => enum_congr _ fun Z hZ => ?_
-      rw [post_eq _ _ _ _ _ _ ha _ _ _ _ _ _ _ _ _ _ hX hY hZ,if_neg h]
-    simp only [E]
-    simp only [enumerate,mul_zero,sum_const_zero]
+proof_archive 1980 "rVU7bxNBEO79K6Y8xy5CRIEsGZSIBAoKJIRkOzKnjT2+23DevezeOYkrChSFDpBoqJH4X/4lzOztvXCMhBy78M5+O69vHs5i1AaXgCpfhnYmEoRAwQA2n390IYjo9C4WKcLm7jvd/aS7G4fSadAB+tzAgVNGIzIEBREMW3KwyBWsYPjcvYxgRYpDuLglZSuXKWiV3MJ5pdFf5klo8+WUcIMLqRBICmdaRQbMIgE2JyBkg9vAhQNcXNvgbJfWvABehOxTqqgzxwVIZeWcyHgPVy06Xhk5fyOuSbKQkXyidUKCoOOZVPDssEFVTol7Akn6COvS0mBIrjb330B6C30nXbakpJRcPjWnZPZp1wU+4rAbwKoExm1g7S4nJTUAqTaZ1Ao4uQg4EUGhXJJLDnlE+hOgcB0RM71MDVqL833IcI6pd27ZLnl4ST5eV7aO6fRWSHOGaD07kj3nKrPAShzSGrIYlTNkhIrwCIJRb9xbFymnVMY6PzRszucn4G+/x+55YFCYE8k0cPiFDwI4WEwswmEn8+NRkxDi1f48xIxs7j+B7ANhX345/jf3v4tfkp/8s32cFd+hzRqyBr8beh6CowE7/RDoPENDcA+KE03hgX8DzQo3jQVWrhHyrj+QCpsuui9QRJ3DVrW46lYmybVOUbki5M2Zz9VCJ/My9tozr4M0kRn9KrzJIC6Laa7hfHP3FbhWYWR0ntppMeD19vA7o18vseLJzgUid62Cy11AUm+WYhY9HvpBjKtZbAFjiMcPAhOIJ9XSKbJMtc24u8LGNxYtsboesd140peLkNQgnm7xFosVwikExViXLTmoKhQ86kL5j6XSrbpzRxDhriDCh4Jwl8Gh6/O6zRrVf/xi7VUuhVFRrlYHn27dtP8R12h033cluWVx2vkD"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Apply the first pair of histograms
@@ -1346,35 +290,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
 attribute [local instance 10] Classical.propDecidable
-def compression (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (x y k z X D Y H : ℕ) : PairFees →ₗ[ℚ] ℚ :=
-  if counts x y X Y z then
-    ∑ p ∈ range (X+Y+z+1), ∑ d ∈ range (X+Y+z-p+1),
-      (pointMap U x y k z X D Y H p d).comp
-        (broadcastLeft q g a (x+y+X+Y) (rearBin U s t X Y z p d))
-  else 0
-theorem compression_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (x y k z X D Y H : ℕ) (A : PairFees) :
-    compression U q g s t a x y k z X D Y H A = compressed U q g s t a x y k z X D Y H A := by
-  unfold compression compressed
-  split
-  · simp only [LinearMap.sum_apply,range2,LinearMap.comp_apply,perPair]
-    rfl
-  · rfl
-def splitWeight (U k z : ℕ) := (k.choose z : ℚ)*(popScale U : ℚ)^z
-def compressionSum (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (x y k X D Y H : ℕ) :=
-  ∑ z ∈ range (k+1), splitWeight U k z • compression U q g s t a x y k z X D Y H
-theorem compression_sum (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (u v : Shape) (k : ℕ) :
-    (∑ z ∈ range (k+1), (scalar U u v k z : ℚ) * inside U q g s t a u v k z) =
-    (firstWeight u * firstWeight v) *
-      compressionSum U q g s t a (size u) (size v) k (u 4) (near u) (v 4) (near v) (openPair u v) := by
-  simp only [compressionSum,LinearMap.sum_apply,LinearMap.smul_apply,smul_eq_mul,mul_sum]
-  refine sum_congr rfl fun z _ => ?_
-  rw [compression_eq,compressed_eq _ _ _ _ _ _ ha]
-  simp only [firstWeight,scalar,splitWeight,Nat.cast_mul,Nat.cast_pow,pow_add]
-  ring
+proof_archive 1604 "tVTNihNBEL7nKeo4sxnDrniQwCi7yOohirAEsyxx6M30JE0m3Z3umcTktCwi8aggwh5F8BG8+yh5Eqt68tPJruhhTUimq6vq6/qqvp6UZ9BTI224tUJJCNowhiYs338JIejj6rkRaYtN0bJQoH2iVI4Gw+WpkPD4EJYfPmP8TVgD/ATvYAZDmEMHnsE5vFhjNeE1E+aUc0vxy+uvF5jSpTxoxpgpqIxSFhYIoIOpcygGXDrQ5eITaPxfgGGyzyHo1M/r8/pRGDlXesv1QJPT5WJJWglZvGQa2rBfnYY0bBD/VSxGXxrF0h6zRYtnBTajDwxZ1Wd1REbihjNzgsTbQP2oCiUUos9zy+GwhnUrw0d+XxM+/m+tDY697mKnXbA/07ZjQWewWw04hngTy9O/hDZjuJwhfCkzlac7Z2wx0G91Lgp8/voJVow0KJnP4KIlJPYO59Cw5ShhWuezyA3tYbR1Ec7Kp7khVl3Hx2R5BUiLFEXrznjDRX9QUGep0LXUYgiGjd5AKZxGtXsTHqAK9FmP5Rw5Vltv5w7IY3FWju5rSvvyJ42TVue+VodOwj6Tisjy6tu/DvBOsdn74DEgz3JxBSIC9H38jocL3PhRPdE+wvQSJhh2NmCaozXc8K0w/sA4sDgIZpAXpQ83Q4IDENKKlO8wXsWEEFegmTB23a8SU3x7ghirq7w3Vx8xsGLOoQxXC0waEpNHuEE6dJ7J1kR/oDSXpEaqJtxcBE/du8dFd4nd2xuV+WrTLfk4wUdESwwnxRueYTRQck/JviHdQ1ZK7FUC8RN4mlDQdOdchIm295BeOYn3HbDubsVe36JqIJEnxegVKxr0GnSVbQytphH+Epamrkwh+7Xf"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Only the two cached pair
@@ -1384,27 +300,6 @@ open Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2600000
-theorem section_inside (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) (x y : ℕ) :
-    sectionFee U q g s t a x y = enumerate x fun u => enumerate y fun v =>
-      ∑ z ∈ range (q-x-y+1), (scalar U u v (q-x-y) z : ℚ) * inside U q g s t a u v (q-x-y) z := by
-  simp only [sectionFee,enum_sum]
-  refine enum_congr _ fun u _ => enum_congr _ fun v _ => ?_
-  simp only [sum_comm (s := (univ : Finset Bool)) (t := range (q-x-y+1)),inside,mul_sum]
-def grouped (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) (x y : ℕ) :=
-  range2 y fun Y H => range2 x fun X D =>
-    compressionSum U q g s t a x y (q-x-y) X D Y H
-      (jointFees (firstBin x X D) (firstBin y Y H))
-theorem section_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) (x y : ℕ) :
-    sectionFee U q g s t a x y = grouped U q g s t a x y := by
-  rw [section_inside,grouped,← front_groups]
-  refine enum_congr _ fun u hu => enum_congr _ fun v hv => ?_
-  rw [compression_sum _ _ _ _ _ _ ha,hu,hv]
-def groupedTotal (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ) :=
-  range2 q (fun x y => (weight q x y : ℚ) * grouped U q g s t a x y) / (U*256:ℚ)^q
-theorem grouped_eq (U q : ℕ) (g : GridLaw) (s t : Bool) (a : Fin 80 → ℚ)
-    (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1) :
-    total U q g s t a = groupedTotal U q g s t a := by
-  simp only [total,section_eq U q g s t a ha,groupedTotal,range2]
+proof_archive 1454 "vVTLbtNAFN3nK+7SLlPRVgKhSC5ShQoLdoAEQq1lkrE9yJ5J5uHErFigKuxopW5YI/Ff/hLuzNjpxFCkqohESjL3NeeecxxdUiFpDYrONBM8ZVyxOYXoDSxhCt2X6xiiAn89l2z+MlvhSYHG84kQFR4y/HnKODw5gO7iCuu/Y3AN7dA7nQC++uGnlIKdW4CdkYGtS4ByU1OZaYrn3HAwkBwHwdYFGwy6UQDd5hI+4ecGZMYLhLrcX++3Dw5jgthmWZVJvMRgh0/EWDz1wPag3y4EMapM4EOLFylWL0DwqoX3N+CJRZUqU59hhaQ549QBTWeCFxLSHn46LLATb3z8aTqa7srq2vKKl0eGs8Zzqqj2LCOj2uZG68bEb0NqU3lQc5pDIYVZ0Pm/EzCxu9qbj3op3sELu0gf85q9hWeDQLjMQlKlkLJXpv5N74Fq24GTek2jj4JxjRQriHImlT5BSGtbFAeB1nbE8USPPEuX91nXQYhKm+k2n4ERwNzXH4iXYeCn/8bz4Z2dPWgxzgwmk6utu/rnjvQtpLv4BrkUXKcuov7uuNLcYrmy2XrOXhZoYx2DZTfvMiOlIWWzY6PXQmfVvbwU+gdlsrAcOccQrSgrSo3RgVX3iN5CWgwPEcfe0aPHU1t4vty6oG/4fy7wymtHTYgy2WUtTP3hb8X1k8DCYT2KEc4insCzyS8="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms

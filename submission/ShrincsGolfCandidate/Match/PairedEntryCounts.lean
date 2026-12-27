@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedCard
 import ShrincsGolfCandidate.Match.PairedGrossInvoice
 import ShrincsGolfCandidate.Match.PairedOpening5
@@ -14,51 +15,7 @@ set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
-def table (q : ℕ) (Z : Sheet) : Live.High.Up.Table := fun x j l =>
-  (Invoice.Fast.Card.main q Z).full ⟨x,0⟩ j l
-def payAt (q : ℕ) (Z : Sheet) (p : Pop) :=
-  Fixed.val Fixed.two (table q Z (p 0) (p 1) (p 2))
-theorem same_hop (H : relation 1 a b) (x : Fin 16) (w : Fin q → Fin 16) :
-    hop (L:=4) 1 a x w = hop (L:=4) 1 b x w := by
-  apply equal
-  have E := later H 1 x.val x.val (fun i => (w i).val)
-  rw [show nt 1 1 x.val x.val = 0 by simp [nt]] at E
-  exact E
-theorem same_next (H : relation 1 a b) (d : Live.Sample q 1) :
-    nextState 1 a d = nextState 1 b d := same_hop H d.1 d.2.1
-theorem common_form (U : ℕ) (s t : Bool) (a b : Marks q) (F : Charge q) :
-    atTwo 1 (leaf U s) (leaf U t) F a b False 0 0 =
-      umean (Live.Sample q 1) fun d =>
-        portion U s 1 a d * portion U t 1 b d *
-          F (nextState 1 a d) (nextState 1 b d) False := by
-  rw [← sample1_eq,umean_prod]
-  refine Eq.trans (umean_const (Fin 16) _).symm ?_
-  refine umean_congr fun x => ?_
-  have E : atTwo 1 (leaf U s) (leaf U t) F a b False x x =
-      atTwo 1 (leaf U s) (leaf U t) F a b False 0 0 := by
-    unfold leaf
-    simpa only [slide_origin] using! atTwo_eq (B:=Fin 512) (slide_iso 1 (L:=4) x)
-      (digit U s 1) (digit U t 1) (fun _ z => digit U s 1 (0,z))
-      (fun _ z => digit U t 1 (0,z)) F a b False 0 0
-  rw [← E, atTwo]
-  let e := (Equiv.arrowProdEquivProdArrow (Fin q) (fun _ => Fin 16) (fun _ => Fin 512)).symm
-  conv_rhs => rw [← umean_equiv e,umean_prod]
-  refine umean_congr fun w => ?_
-  rw [joint, ← umean_mul_right]
-  refine umean_congr fun z => ?_
-  rw [show e (w,z) = fun i => (w i,z i) from rfl, leaf_eq, leaf_eq, false_and]
-  rfl
-theorem paid (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
-    (h : relation 1 a b) (s t : Bool) :
-    atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
-      umean (Live.Sample q 1) fun d =>
-        portion U s 1 a d * portion U t 1 b d * payAt q Z (population (nextState 1 a d)) := by
-  rw [common_form]
-  apply umean_mono
-  intro d
-  rw [← same_next h]
-  exact mul_le_mul_of_nonneg_left ((H s t).full (fun _ => 0) (nextState 1 a d))
-    (mul_nonneg (Live.portion_bounds _ _ _ _).1 (Live.portion_bounds _ _ _ _).1)
+proof_archive 2248 "tVXBbts4EL3nK6Y3sTAEK2h7MOAu2iJGCrRAgDSXBIZAR5TFliIlkrKUnIsCvRUL7LmXPWx/y1+yQ1KWLW/abQ+1YYMzmhnOvHmayVgOlq4Eg6iGGWw//kUgusbTZcGYJXh4wzcsPufrIr6q4nfedDaHvJHQwXsQMH9+AhC9lhvFb1m8oMbGr6jO4pJyCTVckzhvhIDt13+6yXT79ZtzOsnw2orevbDfuTaq8HyhKkxgjuEXvGNZvKGiP9lWQRTSxhuc9dT7JP7/lJATWzClWQmGliwtVAXROUbUTFDLlYQEKKzQuEPlAvNMnqHQ9kIN209/DuoZ3g/gQ7yZzZ8Q79tBC/OxcuWVCM3qDj1oVYk7YHVDBUoF3TA4cw/xfqbhHO07X0/4jxycHKF0SXDidATddAs3plAtSIsOY5c5TPEmMLys4Eba5RKohTN0Yh29dacRApJ19jsQZLseX9Ky8oAmu6Kd16XFjL1xhncealaowYoGhM8hixP8ncbJcPmtKksl01zpEqKrodMGLJ5fKiVQwDRQeEv1BwM1yguUXhVUr5kTQybUvsOWJxAJRnO4AkOGI7Jl4UqBBRWGISpTmHsfgKZkVGKHjqtzaGeBuOFTKe0xwcB9qY8PdLYv9vFgj4yE6AgdMtasnCaktOOEa+f20xeHGKaSpKye+AzTSqts6QxYziUSpY6tptJAFB7fKmmweztCpiQ2d2UJf6R7l8FwrftXE7nkDXbU+wUIO+fe1/prwO8qRehlrkQGztTLjqcUlMSX4sYInrFUab7mcgmN4XL9KFyEkED0cjZ3pT5NTh1TvC03PofwqnWkzy3KMIINTSN7yXrJoZDCvcPhwAyi6eSeDAEeMLKD0XF1Bx08m4R8XdMEs+B7HJ3VDd/EVGvVXmBHvegOL5wm9K8eMsMrh8Ez0ri6Q4cxOHZ0k+rCuIe7y0OvmYsO7GEGHdOhHejggrxXXNoJ7GOVjUixG4X9QYj7UQg/lXBntAgUhG0wjK/JPY4wyLUqQedi4jnguL4/5A7SlMqQci6GcVFRno33gBtZxqIpkgRf3iu4oFzjBkCdtj9eOyrPmQ6tjoqHJt/hFPqZMRO1VHzwPLLwbJQIOXoPtp///k0jqN+aYeupqulL+s8wIqOpczCGl8Ny6nuvpEIVMkIryMZTqt8bxXJYK44pgnnCqDyVSkq2RkWOrcBWITD9tt9TekoeSC40xUUJIXqA+nrTlWpkZtDff0mc/N9zcvIv"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -74,43 +31,7 @@ set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
-theorem average_cs {I : Type} [Fintype I] (x y f : I → ℚ) (hf : ∀ i, 0 ≤ f i) :
-    (umean I fun i => x i * y i * f i) ^ 2 ≤
-      (umean I fun i => x i ^ 2 * f i) * (umean I fun i => y i ^ 2 * f i) := by
-  let A i := x i ^ 2 * f i
-  let B i := y i ^ 2 * f i
-  let C i := x i * y i * f i
-  have E (w : I × I) :
-      C w.1 * C w.2 + C w.1 * C w.2 ≤ A w.1 * B w.2 + B w.1 * A w.2 := by
-    unfold A B C
-    linarith only [mul_nonneg (sq_nonneg (x w.1 * y w.2 - y w.1 * x w.2))
-      (mul_nonneg (hf w.1) (hf w.2))]
-  have K := umean_mono E
-  rw [umean_add,umean_add,umean_prod_mul C C,umean_prod_mul A B,umean_prod_mul B A,
-    mul_comm (umean I B)] at K
-  change umean I C ^ 2 ≤ umean I A * umean I B
-  rw [sq]
-  linarith only [K]
-theorem paired_square (Z : Sheet) (h : relation 1 a b) (U : ℕ) (s t : Bool) :
-    (umean (Live.Sample q 1) fun d =>
-        portion U s 1 a d * portion U t 1 b d * payAt q Z (population (nextState 1 a d))) ^ 2 ≤
-    Live.High.step U s 2 1 (population a) (payAt q Z) *
-      Live.High.step U t 2 1 (population b) (payAt q Z) := by
-  rw [Live.High.step_eq (by decide : (1:Fin 15).val < 14),Live.High.step_eq (by decide : (1:Fin 15).val < 14)]
-  calc
-    _ ≤ _ := average_cs (portion U s 1 a) (portion U t 1 b)
-        (fun d => payAt q Z (population (nextState 1 a d))) (fun _ => Fixed.nn _ _)
-    _ = _ := congrArg (_ * ·) (umean_congr fun d => by rw [same_next h d])
-theorem scaled_step (U q : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
-    Live.High.step U s 2 1 (population a) (payAt q Z) =
-      Live.High.step U s 2 1 (population a) (Live.High.Up.read (table q Z)) / 2^72 := by
-  rw [Live.High.step_eq (by decide : (1:Fin 15).val < 14),Live.High.step_eq (by decide : (1:Fin 15).val < 14),
-    div_eq_mul_inv,← umean_mul_right]
-  refine umean_congr fun d => ?_
-  rw [mul_assoc]
-  simp only [payAt,Fixed.val,Fixed.two,Live.High.Up.read,Live.High.Up.units,
-    ← div_eq_mul_inv,div_div,Nat.cast_pow,Nat.cast_ofNat]
-  norm_num
+proof_archive 1985 "xVTLbtNAFN33K+7SU0wgEQgpIqAkKiIqsCndtEpHE3sSj7BnHHucxEJILKoKdggJIbHmH9jDn+RLuDMe5+G2C7qhUur79plzj0dHXGU8AbbgGZtxGuTwfgRdeFum/AOcvxBSowWjMXgrKGGKqRGsr77C+vIHAS8ygfWnjyB8eAjrzz+xQhDoHgD+eUXCmcT6aSFBQO8ZrPBxiGPMf1t4AR3TZctvazA1rvzwhpJyv6Tbg0mJ82KuoY8p9PeGuNSgSpU3pIbbrh2smIyQJDgCb2lJ+PMdRvVJAZuWrTZWmmcH7jV8Q0zfRQauYuD8vvVr2ACFnKo4xPAAhjYQC8kyoSNQMi7hPCliKpWUfAZePt+YKzeutOPu26fxTbxDSM3wbjcuD2uIM7BoXB/y2OCxTNNESQVHmMiWcF6FWBj6TSvNVEhxOB542AzhUZqhAfR9C8ngCVSSbBc7IGNgGo4xHURMzjjUmWEtl02kjwfc9DmM+dwco0Ha8fhAO6WnTGQ8pPm8YBkH7wyXeRJxrg0PaGc8ZlooCW1gMMHgqVH45Te0ctBoD5SKGwr3XokFb52wJI05zAEpNeoMUZ2OdoBUZXbqKeR2cojItzGNsUkVY2Vf44wz8FKVFg6LJ/lKn2imedVMyP6nY9//UsyiVq55al/SwcrdEQwPsBmOX5JDdq1TX+uc7HfWSjVc73dTPgdvUkLIAxFypMprd/ECgfZj0lqwGJ5C+xHx79BjFhqwOLCYqVUANTh2Li2vQTDZjVh6yWYXXr2df2Db9lDT80KseNiSxqPEIepVeAIlZ1k/w0+L4ip//yJOINQmNqJA/iqlsoRT8y6IIByTjUJzPKtRqFkIym++I8Bafh5D8zXL3uUwJ3si7t5REL3bBHFz57bsNG1lnIXgaTax8j9Duh5A5+JJ539opbpWQrHAanPVUCEX/vrqS32dYSTDgdpoKuNTId390tzRc+pwmw6W5yowHblIUnelWO78Sg34dmfppfKvcbMfKaTQeQXT4GpANS7+/DdMtwKWa5qq5dZRUzQNEKmyhMoiOfgL"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -127,77 +48,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.High
-noncomputable def upper (U : ℕ) (s : Bool) (Z : Sheet) (x b h d : ℕ) :=
-  Cache.advance (x+b+h+d) 1 (Cache.grid U 2 s) (table (x+b+h+d) Z) x b h
-theorem upper_eq (U : ℕ) (s : Bool) (Z : Sheet) (x b h d : ℕ) :
-    upper U s Z x b h d =
-      Local.row U (x+b+h+d) 2 s 1 (table (x+b+h+d) Z) x b h := by
-  have E : Cache.matchesRow (Cache.grid U 2 s) (if U = 16 then 16 else 64) 2
-      (if U = 16 then s else false) 1 = true := by
-    by_cases h : U = 16
-    · simp only [Cache.grid,h,if_true]
-      cases s
-      exacts [Cache.raw2_ok,Cache.syn2_ok]
-    · simp only [Cache.grid,h,if_false]
-      exact Cache.broad2_ok
-  rw [upper, Cache.advance_eq (by decide : (1 : Fin 15).val < 14) E]
-  by_cases h : U = 16
-  · simp only [h,if_true]
-  · simp only [h,if_false]
-    rw [Local.row_eq (V := U) (t := s) (r := 1) (.inr ⟨by decide,h⟩)]
-theorem row_upper (U : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
-    Live.High.step U s 2 1 (population a) (payAt q Z) ≤ Fixed.val Fixed.two
-      (upper U s Z (population a 0) (population a 1) (population a 2) (population a 3)) := by
-  have E := Live.population_load a
-  have l := Local.row_ok (U:=U) (s:=s) (k:=2) (r:=1) (by decide)
-    (.inr rfl) _ E (table q Z)
-  rw [Live.load,Fin.sum_univ_four] at E
-  rw [scaled_step, upper_eq, E]
-  refine (div_le_div_of_nonneg_right l (by positivity : 0 ≤ (2:ℚ)^72)).trans_eq ?_
-  simp only [Up.read,Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
-  norm_num
-theorem price_nn (U : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
-    0 ≤ Live.High.step U s 2 1 (population a) (payAt q Z) := by
-  rw [Live.High.step_eq (by decide : (1:Fin 15).val < 14)]
-  exact umean_nonneg fun _ => mul_nonneg (sq_nonneg _) (Fixed.nn _ _)
-noncomputable def large (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) :=
-  Fixed.root (upper U s Z x (y+z) h d * upper U t Z y (x+z) h d)
-theorem joined (h : relation 1 a b) :
-    population a 1 = population b 0 + (population a 1 - population b 0) ∧
-    population b 1 = population a 0 + (population a 1 - population b 0) ∧
-    population b 2 = population a 2 ∧ population b 3 = population a 3 := by
-  have e (k : Fin 4) (hk : 1 < k) : population b k = population a k := by
-    unfold Live.population
-    congr 1
-    apply filter_congr
-    intro i _
-    have := h i
-    unfold aligned at this
-    omega
-  have e2 := e 2 (by decide)
-  have e3 := e 3 (by decide)
-  have sub : population b 0 ≤ population a 1 := by
-    apply card_le_card
-    intro i hi
-    have := h i
-    unfold aligned at this
-    exact mem_filter.mpr ⟨mem_univ _, by have := (mem_filter.mp hi).2; omega⟩
-  have u := Live.population_load a
-  have v := Live.population_load b
-  rw [Live.load, Fin.sum_univ_four] at u v
-  omega
-theorem large_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
-    (h : relation 1 a b) (s t : Bool) :
-    atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
-      Fixed.val Fixed.two (large U s t Z (population a 0) (population b 0)
-        (population a 1 - population b 0) (population a 2) (population a 3)) := by
-  refine (paid Z H h s t).trans (Fixed.root_price _ ?_)
-  have K := cap_product (paired_square Z h U s t) (price_nn _ _ _ _) (price_nn _ _ _ _)
-    (row_upper U s a Z) (row_upper U t b Z)
-  obtain ⟨l,r,c,d⟩ := joined h
-  rw [Fixed.mul,c,d,r] at K
-  rw [← l]
-  exact K
+proof_archive 3394 "pVbBbuREEL3nK+o4JsbamUCQBoYVrBIF7S5CQDhkFaz2uD1uxu52utszmT2vENy4cOGyFyTgC7jzKfMlVHXbnrEzYTeLoozL3dXVr6peVVkqOVdlVVuWFBxSnkFdVVzD6BKmsH31awAjg9LnShUoXqH4Tc65RfkWEsghbdWmsyOAJ2ye84ilKybnHFWOk+P8OA1gDCO/tdAihUuYgEEL/s6d1lUAzuiRzbnSvPRQYn7zDmgQDDSuXIKBK2gVZm4H4JmasyLSao37OwgIjMDehwy9hGSDFnK24nCGt3m3SmbxYb5Ga4ccFRmKMxifAnom6ckLw+H0A7ywgTPUMV4lY/hL8ZuB1TXv7gd8xHNmuCFQzUm3/s/fYERZgZLFBl7swIR5KLKYjFw3V/rjpnnjt2xuTXtCs/UkVsvQv5mNpLfrt7jAAb7et9mEKNGKpWQF9/QaXrjchH3GuFQnG6ThXKToLIzG+HMuMGQfBtGKFfAJjDFoZ3TB4QD00fV8PrC1h5YwdZxwQL6jaF8ST0mgPGoSxihEQmrYvv6zwxrm29d/Bdcdc8nGfxUSQ/E500sDN30ie+I+EyseXYhFHhnLK8fgCfGyUlVdMCuUBIbnKrb5zMIN0XP78+8YqFueujB5ya5Vy679SuhZgUfBYGE8XJgMF06C4E4hzDzmnV5cYL6BtSqFU+niq5YYmOmMomumM4rtcjqji/R0RgC6wAbOAx9wnWHoYrytqU9yvGGTu5xuDJEtkanLuJZiFWeq1tfALJw1egYB8DSmqIZdewk9oTTPhMSqT/FgwWN6qCyWSkq+iDUmw6IXhKxSRlixEnaDeXvkQj+aTLevfgu+/2gSBJHVTBqi0OMYze5x7rKKNEeM+ER41oRdxsIuY+GXzEZIbBtXar17URmKIWHCf0IrlS5jWZcd5SotsIKkfDfGeTcezruWB10SutMHinl6p5TJE98l6pIz2UQbslpiomefQlkX7drI3LRijBh8wCTpxcGRvDPGCqYXvB8Le9/o2MDLO6PM29dK2X713MJoc/wycPrvdRPG4s6GBobfCbqs/KCQUymMqElp3sRwjEWUtJHvFx/2sb2FBPNyPKxPeH+ggtX/0x9DW8nQFvs/tiZDWxPS6+ucDHVO+l0Cs7Fs2jn28FFOL2OkwRIj0be0HFpa7g2+WmaqSIftxm3NlVxoGDuZVRWWXCYKizXuNtyykFYrEBC7N4cLTecg9m2zQiwoa9g4bC78hFQlX3TdjE/oFMco9DuV3zzxmyeHNk2dDL31pTfIy85f78ic6ZS6Ej17juTioZ74eit5GfvoRGXlhhmtUNeEOMS7O4ujnibeF0STj304cOa1ftVvHgGre1WSO10cDrfxGlZHbSraCnOF7gbKflFfoGwsk6mQC+xUl/AVExoLGtc0VvQXcqWwXUbn2FujJxhT/IRDXlJLi1SWcd3MnUNl2+skvoaZ/XatqFEWnNF3HA20RiQwa1YsXfuwcNoDEpBFOKevEKSBI0IzsQ/McjTpepo39IY5TqXcmIK3KPoHTPx2TFYMv3Cv4AIph3iaqdf2ZeqbsZtI2J8fxx39n5KZOatwT6U10pDMaJrINzXTHO3l3j9C0A602P8dWvJZ2n1t0VlGc6m3ZtFJ96mgEktpRrIXoQ7nYYoMJkRNl84bHnofcPaQSuip97TZ2/74CxS7sfX06F8="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -214,31 +65,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.High
-def uncapped (Z : Sheet) (n h d : ℕ) :=
-  Up.draws (Live.High.hits 1) 16 (Up.back 1 (table (n+h+d) Z) h d) n 0 0 0
-theorem uncapped_ok (Z : Sheet) (U : ℕ) (s : Bool) (a : Marks q) :
-    Live.High.step U s 2 1 (population a) (payAt q Z) ≤ Fixed.val Fixed.two
-      (uncapped Z (population a 0 + population a 1) (population a 2) (population a 3)) := by
-  have E := Live.population_load a
-  rw [Live.load,Fin.sum_univ_four] at E
-  have l := Up.free_ok U s 2 (by decide : (1:Fin 15).val < 14) (population a) (table q Z)
-  rw [scaled_step,uncapped,E]
-  refine (div_le_div_of_nonneg_right l (by positivity : 0 ≤ (2:ℚ)^72)).trans_eq ?_
-  simp only [Up.read,Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
-  norm_num
-  rfl
-theorem tail_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
-    (h : relation 1 a b) (s t : Bool) :
-    atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
-      Fixed.val Fixed.two (uncapped Z (population a 0 + population a 1)
-        (population a 2) (population a 3)) := by
-  refine (paid Z H h s t).trans ?_
-  have K := cap_product (paired_square Z h U s t) (price_nn _ _ _ _) (price_nn _ _ _ _)
-    (uncapped_ok Z U s a) (uncapped_ok Z U t b)
-  obtain ⟨hl,hr,c,d⟩ := joined h
-  have D : population b 0 + population b 1 = population a 0 + population a 1 := by omega
-  rw [D,c,d,← sq] at K
-  exact le_of_sq_le_sq K (Fixed.nn _ _)
+proof_archive 1441 "lVNNb9NAEL3nV8zRq1pWHb6kiAoBbVRUQEiQS6pirb3reOlm19ldJ829QuLGhQuXXjjA38ovYcZOUpJWQpVlebwfM2/eeyNkCY0peF1LAdEYBvCxkjIwiAxUIPB/df2DweCoBzCqE+H4wkP0Vs1lcqomVVKp4CFlkD6FCPdzXlxCClHguZaY46A6EAzGjHIxMHBITy9U0jo53RbO7OVu7dGmbuQxemWtxpBj+I67Sw8zBIR4AG5x+CBrGIGHPpWvbd1oHpQ1wPFmzZcvA8wIx+rbLxiqKymSOdfrKCxsmw0g2lIx3k2CsA9gZyFleyf6+wuPGPEG+RKTV3wu4YR+W8i35zJtuQCOR9wCzttNWomHyiS+mWaNUfOstI27AB7gZJNKUyrku3RSEntd51G+BCELJSRSFaUDTALpE9a2+hzSx+wOM51OxMwagS+4RkGIznhDRnxyQbuyVAY1FQhIy4w+tsyMNUZOMocaBERFCGrrVVBzFZaI4rBlPOoPVtc/2ednfcaS4LjxmZzBiwzTejWtwRq9hHPsx0nsHb/YdvDxVqh4K1T8noek4D5ktV3c/tgSw5gw4UtojXXTzDRTAl7qreMCV/qO204x9oEbocwEuRjBB64clsM1FyB6Y+ZWFTIZYqHkNXcimXIklkhLbFlKx1r3RBWmcXJNbooGyFv/hq2DO8/y8GlhyaRa8pKEY9uQwCy47uQM8HQHCKOMMOTay3aMkNe1a+/x88OcvM4DD3H0xg41V1TjFCccMa/V7aRtnXpGNxBKVjsrmiK0NxxZbNZwJ/Fq1bVLxRzynBkDWffct9TbmVPSctzeJzfvrwaUAM/bPJBgq5vflY4rFxexWN38IVxfLPYgoNqAPUat/uk43ycrR92O4D90dhSBncrJZq6PqWa8+vod/Kwd5DPckFcc6cBRwjHyM5opP0O6ok7ErmXW+ws="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -255,57 +82,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.High
-abbrev Table := Up.Table
-def suffix (W : Table) (p : Pop) := Fixed.val Fixed.two (W (p 0) (p 1) (p 2))
-def Supports (q : ℕ) (s t : Bool) (W : Table) :=
-  ∀ m : Marks q, leaves 64 s t m m False ≤ suffix W (population m)
-def start (W : Table) (x y h d : ℕ) :=
-  Cache.advance (x+y+h+d) 0 Cache.start2 W x y h
-def generous (W : Table) (n h d : ℕ) :=
-  Up.draws (Live.High.hits 0) 16 (Up.back 0 W h d) n 0 0 0
-def cs (W : Table) (x y h d : ℕ) :=
-  Fixed.root (start W x y h d * start W y x h d)
-theorem same_hop (H : relation 1 a b) (x : Fin 16) (w : Fin q → Fin 16) :
-    hop (L:=4) 0 a x w = hop (L:=4) 0 b x w := by
-  apply equal
-  have E := later H 0 x.val x.val (fun i => (w i).val)
-  rw [show nt 0 1 x.val x.val = 0 by simp [nt]] at E
-  exact E
-theorem same_next (H : relation 1 a b) (d : Live.Sample q 0) :
-    nextState 0 a d = nextState 0 b d := same_hop H d.1 d.2.1
-theorem common_form (U : ℕ) (s t : Bool) (a b : Marks q) (F : Charge q) :
-    atTwo 0 (face U s) (face U t) F a b False 0 0 =
-      umean (Live.Sample q 0) fun d =>
-        portion U s 0 a d * portion U t 0 b d *
-          F (nextState 0 a d) (nextState 0 b d) False := by
-  rw [← sample0_eq,umean_prod]
-  refine Eq.trans (umean_const (Fin 16) _).symm ?_
-  refine umean_congr fun x => ?_
-  have E : atTwo 0 (face U s) (face U t) F a b False x x =
-      atTwo 0 (face U s) (face U t) F a b False 0 0 := by
-    unfold face
-    simpa only [slide_origin] using! atTwo_eq (B:=Fin 512) (slide_iso 0 (L:=4) x)
-      (digit U s 0) (digit U t 0) (fun _ z => digit U s 0 (0,z))
-      (fun _ z => digit U t 0 (0,z)) F a b False 0 0
-  rw [← E, atTwo]
-  let e := (Equiv.arrowProdEquivProdArrow (Fin q) (fun _ => Fin 16) (fun _ => Fin 512)).symm
-  conv_rhs => rw [← umean_equiv e,umean_prod]
-  refine umean_congr fun w => ?_
-  rw [joint, ← umean_mul_right]
-  refine umean_congr fun z => ?_
-  rw [show e (w,z) = fun i => (w i,z i) from rfl, face_eq, face_eq, false_and]
-  rfl
-theorem paid (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
-      umean (Live.Sample q 0) fun d =>
-        portion 64 s 0 a d * portion 64 t 0 b d * suffix W (population (nextState 0 a d)) := by
-  rw [common_form]
-  apply umean_mono
-  intro d
-  rw [← same_next h]
-  exact mul_le_mul_of_nonneg_left (H (nextState 0 a d))
-    (mul_nonneg (Live.portion_bounds _ _ _ _).1 (Live.portion_bounds _ _ _ _).1)
+proof_archive 2445 "nVXNbts4EL7nKWZvYmIIdtDNwYC72BYJcugCBdIih8AQKIuytJVIiaQsOac9LIr2tligb9An85PsDCnLVuJt0UKwwRnO7zfDGR7HWmzgHY8LAfMFvK9Cdz5LRAqmSdO8g+Ae5l6CQVDh+a2qGAnf5J1Iwg0v+pNtFQmjzNRJztz/JWPO2l1TVUpbA0GNNnZ/f8FbAxbPr5Qq2MjNfHEGsPv0F5TI+4PrDwbqCRSCb4SBqxdAeiV+N7wwAnafv+5jJe+qagpucyWh9J6N5dqO0+hgCxkk+0Ccv9d8lYmQJxsuVwJFLrYX2UXCYNrfODOX6MIpO8trIYVWjRkbl89MI6yJ5i3Kvck3IrzN11mY5YgFAjW7ggDvY776gK7uSZeBxCN+zsnKfD92XwCtFObp0+3DRLlz2HO2yCPzZzYTSosSDC9FlKkKgls0p0WP2ww4xM7THC0jfYVE2xM17D7+O7Dn6BzAmXgzX7wgtDh6aWExZsaOiU0Tb1GDV1WxBVE3vEAqw7LCNV2if6HhFuU711f+P0gbCTksXlIQOSMeQzXdwoPJVAvSosJspLIgl1sweVnBg7TLJXAL16gkOr6i0wgBKTr7PxAQzK5md7ys8I3UVDKfNGndWYzY5Zygz2NOTBVaHBC+hSSc4e8ynA3OV6oslYxSpUvsgdOvAsM4vAGkb5B6nXG9FkT6SLh9h09vikBx7Nz3YNhwtAxuKJX+qVBXLZwOQFMKLvuOPM6O0MZsXvZiAPRsCRM03Kd6fsSzfbLngzy2Iz6CMTpszImJ40Pa9wSVc/fxH0IMQ5lGop64CKNKq2RJAiLNJTZKHVrNJT4Kf71S0mD19g0ZsdBsyxJ+iw4qg+Bau+w66iUnsG+9H4CwI/U+1x8Dfp8pQi9TVSRAoo6mPuWgJD6KB1PkiYiUzte5XEJjcrn+xTtCSCB4NV9Qqr/OLqlTnGxuXAz+qXWsjy1I0IL1RWMHyjqKUIjgkXA4EoNgOnlkg4ETQnYQeprdUQWvJz5eKlohLLgaB9d1k29CrrVq32JFHUmH34nj61cPkaHLYfCMOJS3rzAax4puIp0Zutw797UWZB3E6Q562g7t0A5k5E+VSzuBg62yKSKsRma/YeJxZMJNJVwhLQKFY2E0viaPOMIg1aoEnRYT1wPU68cHhDTi0oecFsO4qHiejFcBjaxhr9ZuLd778gXZiWl2alrQNmWHM7ZtMNqz7EkT47L92fnhDD4dIORzP0FOb/Fno4SNZsbREF0Oq6WvnJIKWVhPrSAZz5h+6mfLYSlQnQvhyq3SSCopxRoZqVsNz4PwMJO0F+2R6POKYtXIxGDjuo/h7P/OPTv7Dw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -322,49 +99,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.High
-def square (W : Table) (s : Bool) (a : Marks q) :=
-  Live.High.step 64 s 2 0 (population a) (suffix W)
-theorem square_nn (W : Table) (s : Bool) (a : Marks q) : 0 ≤ square W s a := by
-  rw [square,Live.High.step_eq (by decide : (0:Fin 15).val < 14)]
-  exact umean_nonneg fun _ => mul_nonneg (sq_nonneg _) (Fixed.nn _ _)
-theorem square_eq (W : Table) (s : Bool) (a : Marks q) :
-    square W s a = Live.High.step 64 s 2 0 (population a) (Up.read W) / 2^72 := by
-  rw [square,Live.High.step_eq (by decide : (0:Fin 15).val < 14),
-    Live.High.step_eq (by decide : (0:Fin 15).val < 14),div_eq_mul_inv,← umean_mul_right]
-  refine umean_congr fun d => ?_
-  rw [mul_assoc]
-  simp only [suffix,Fixed.val,Fixed.two,Up.read,Up.units,
-    ← div_eq_mul_inv,div_div,Nat.cast_pow,Nat.cast_ofNat]
-  norm_num
-theorem square_bound (W : Table) (s : Bool) (a : Marks q) :
-    square W s a ≤ Fixed.val Fixed.two
-      (start W (population a 0) (population a 1) (population a 2) (population a 3)) := by
-  have E := Live.population_load a
-  have l := Local.row_ok (U:=64) (s:=s) (k:=2) (r:=0) (by decide) (.inr rfl) _ E W
-  rw [Live.load,Fin.sum_univ_four] at E
-  rw [square_eq,start,E,Cache.advance_eq (by decide : (0 : Fin 15).val < 14) Cache.start2_ok,
-    Local.row_eq (V := 64) (t := s) (r := 0) (.inl rfl)]
-  refine (div_le_div_of_nonneg_right l (by positivity : 0 ≤ (2:ℚ)^72)).trans_eq ?_
-  simp only [Up.read,Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
-  norm_num
-theorem square_loose (W : Table) (s : Bool) (a : Marks q) :
-    square W s a ≤ Fixed.val Fixed.two
-      (generous W (population a 0 + population a 1) (population a 2) (population a 3)) := by
-  have l := Up.free_ok 64 s 2 (by decide : (0:Fin 15).val < 14) (population a) W
-  rw [square_eq,generous]
-  refine (div_le_div_of_nonneg_right l (by positivity : 0 ≤ (2:ℚ)^72)).trans_eq ?_
-  simp only [Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
-  norm_num
-  rfl
-theorem common_cs (W : Table) (h : relation 1 a b) (s t : Bool) :
-    (umean (Live.Sample q 0) fun d =>
-        portion 64 s 0 a d * portion 64 t 0 b d * suffix W (population (nextState 0 a d)))^2 ≤
-      square W s a * square W t b := by
-  simp only [square,Live.High.step_eq (by decide : (0:Fin 15).val < 14)]
-  calc
-    _ ≤ _ := Matched.average_cs (portion 64 s 0 a) (portion 64 t 0 b)
-      (fun d => suffix W (population (nextState 0 a d))) (fun _ => Fixed.nn _ _)
-    _ = _ := congrArg (_ * ·) (umean_congr fun d => by rw [same_next h d])
+proof_archive 2517 "vVbNbtQwEL73KeYYlyhsl1KkFQEBasWBcimwB9Ra3sTZjZrYu7az7d4REjfOnHkH7jxKn4QZ56fNblWqtnBodzKx5+f7Po+TygzsohJGQjCGEXwQk0IyCCzar7Uu0BRoHgpzamHBYBRvAbzLlzJ6m09nkXVyDnu7YGEIAwjmel4VwuVagaAgVZbl5zBmW24mtZFlk4ordctsGPTi28+2wjHmwfcxTFZYhTmDz/WLsF8QlwsIJitIZZKnEoMEg9FBrmDnKYuWooDnsLPLjjGCPBeJg6qUQnGllZJTyCoFHOIXUFZF6wvsojU5VniQn8s0UrSOb3RGqW/VGaaHfl/xrXH9OI+MFCkCC49hePJs+ECYhL6ou2xM8yUu5ARarpbhxdfvDazkMRjLEd5GZrmSzZtEq6nxeKeE90velE87hLU6oR02L+egVbHCtryYwhp9zNxY7kyHDR70W6nc2boPKmKtLnrEv/C9cFEirONzfXb5oDM0KavSpuSqKtfJnehKpXfml4TcVQ9d9X4hYCQnjMOlPbJhwNYcO+uO4brjCWOdHmZiKWGfHj2rl+t4oVFAol1S+CU6EUVk9BnXpyiyUby3Sx2OYos/p6OYMplRTCV1gkA7ypUBkyEEHFONGxp9PkqCPKnIViVHapY805U5BuFgv6dWJCn0AIT74RuRzGQk0qVQibxGfvhvQ4BQb/Ihhlh+o+SuIYryiXr0LTmyqClDxqDuofA9XJFpQGopJAkGpdFMgFrMiBcVNdc2d/kyd6tuUgXD0cWXHwzPJGORM0JZyu3FfUXLG4K9TtU3iLQV8k1iLbS28l+JdSqVNLqym3qFR3BfvXoxIjSZkZKk2MzBv06h9Tk53pBYW/Z/Y/nh2AWSZ8dxossSD3Fi+wTP0DayQWAHsZ141l3He8104CcwBP6MHolyXkhY0Dlop3FDM2DvxsfyFAwwYArbV50OnRPvbO/6HgmBkufuyAkn682MsZMhIdgk6Elu+/LRYdBWElevgHvd9jgLEp+Xew45ZTgUDudGGqHsjJhKD+h6z6zn8h2z9hx019dt26+3+C+M/ndEXVhcl+XvxlcGPz04wvL7F2soW780sW0vcFHiNxXmghmkx2zrDw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -380,43 +115,7 @@ set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
-theorem cs_ok (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
-      Fixed.val Fixed.two (cs W (population a 0) (population b 0) (population a 2) (population a 3)) := by
-  refine (paid W H h).trans (Fixed.root_price _ ?_)
-  have K := cap_product (common_cs W h s t) (square_nn _ _ _) (square_nn _ _ _)
-    (square_bound W s a) (square_bound W t b)
-  obtain ⟨_,_,c,d⟩ := Matched.joined h
-  rw [Fixed.mul,c,d,A,B] at K
-  exact K
-theorem generous_ok (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
-      Fixed.val Fixed.two (generous W (population a 0 + population b 0)
-        (population a 2) (population a 3)) := by
-  refine (paid W H h).trans ?_
-  have K := cap_product (common_cs W h s t) (square_nn _ _ _) (square_nn _ _ _)
-    (square_loose W s a) (square_loose W t b)
-  obtain ⟨_,_,c,d⟩ := Matched.joined h
-  rw [c,d,A,B,add_comm (population b 0),← sq] at K
-  exact le_of_sq_le_sq K (Fixed.nn _ _)
-theorem none_ok (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0)
-    (k : population a 0 + population b 0 < 16) (absent : population a 0 = 0 ∨ population b 0 = 0) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤ Fixed.val Fixed.two 0 := by
-  rw [Fixed.zero]
-  refine (paid W H h).trans ?_
-  have K := common_cs W h s t
-  have E (c : Marks q) (j : Bool) (hc : population c 0 = 0) (hl : population c 1 < 16) :
-      square W j c = 0 := Live.High.empty (by decide : (0 : Fin 15).val < 14)
-        (by decide : 2 ≠ 0) hc hl _
-  apply le_of_sq_le_sq _ le_rfl
-  rcases absent with aa|bb
-  · rw [E a s aa (by omega),zero_mul] at K
-    simpa using K
-  · rw [E b t bb (by omega),mul_zero] at K
-    simpa using K
+proof_archive 2051 "5VTNTttAEL73KeZoq1YUKOWAGiGQQEiUU5E4VGg1a29ig73reNdAqp6r9tY3oIce6BP03kfJk/Rb2wnBoYdWVKrU5DKZ3++b+TYuVaZSBcVWmEsKzmiHTlnmKqTgCPabuixN5SxNyZKjs/AZ4ROkCFUqZ5cZTRvEJJG/B2dpyrpzMwKjVYekIbL2H2bJfhb7rJ1mDLvTa0NDCsYcK9reIhve2w52rvhK2SbifwMGHXJuFWqGNP/0telCdJjdqGRwxXlnOXQNYktnFPQHB2t4H2Rs9h0vQoAdkZxhVKXGmVZI4CxB7yNKw4GrWFsK2rmVMU6UVQYCgnaF32UKAnTsW8RcImaSOnYAZ4rCaNFgTFtygZ3WXCmhNYrxfcTT3qbzSlNrD8MSh2tOh4Mh20jHmab57Z2IRBRHyfz2m8dywi5OAfjCgFBCqSd3TW9bFkWd+9RoL9o/x4noGFF1w7G3XKemidKqMvX/pqkF7XVl0fM+6q4PPY3CdsVfFVNuDDbQE9PC+Wdi6iQUcZIIj3Dt6UXzD5/JTnsay5UwY2GnAoadgm33tlrc4VKB2mj1D6mvHXLZ77euC3pFG9toytIq7dbzR16FH+/6VaMnVPij2h7ei3D5T/AOYj//LVn2lbiIHkCl4HrC1SUOA4wX+LVvTA4zjR9uIV7QDdK8H9no1rfTva5WqZh2geCoJfE6u1KDo2ySDlRRuhkFckaJirNEoVuAFLCGBF6GzQbQb2vlra7mbmJZXzwQIAQUT5XLMp/1NSq8oxrnflMxW6y+O+515lJifi8lQj++N5s9wD2QwM0oU6gJh5Hfs8Df7vIpgFhWlEy1zfSk8SyrpX+OcrUahaK51K+qfwI="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -503,52 +202,7 @@ variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.ScoredOpening (Shape full shape)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt asLeaf point arm applyPrice apply_point)
 open Matched (seen same_group seen_size seen_eq)
-def frame (a b : Marks q) (w : Fin q → Leaf) : Frame :=
-  (0,(shape (r:=0) a w,shape (r:=0) b w),seen a w,population (hop (L:=4) 0 a 0 w))
-def paint (e f : Fin 4) (y : Leaf) : Series :=
-  point (0,(arm e y,arm f y),if e ≤ 1 then unitAt y else 0,unitAt (Mean.nt 0 e 0 y.val))
-def step (e f : Fin 4) := ∑ y : Leaf, paint e f y
-theorem frame_sum (a b : Marks q) (w : Fin q → Leaf) :
-    (∏ i, paint (a i) (b i) (w i)) = point (frame a b w) := by
-  unfold paint point
-  rw [AddMonoidAlgebra.prod_single, prod_const_one]
-  congr 1
-  simp only [Prod.fst_sum,Prod.snd_sum,frame,Prod.ext_iff,sum_const_zero,true_and]
-  refine ⟨⟨Live.ScoredOpening.Collect.arms (r:=0) a w w (fun _ => rfl),
-    Live.ScoredOpening.Collect.arms (r:=0) b w w (fun _ => rfl)⟩,?_,?_⟩
-  · funext j
-    simp only [Finset.sum_apply,seen,Live.group,filter_filter,card_filter,ite_apply,unitAt,
-      Pi.zero_apply,ite_and]
-  · funext c
-    simp only [Finset.sum_apply,unitAt,population,card_filter]
-    rfl
-def rankFee (U : ℕ) (s : Bool) (m : Finset ℕ) (n : Shape) :=
-  Live.ScoredOpening.price U s id (r:=0) (by decide) m n
-def pairedFee (s t : Bool) (W : Table) (m : Finset ℕ) (p : Frame) :=
-  rankFee 64 s m p.2.1.1 * rankFee 64 t m p.2.1.2 * suffix W p.2.2.2
-theorem face_mean (U : ℕ) (s : Bool) (ha : 0 < population a 0) (w : Fin q → Leaf) :
-    umean (Fin q → Fin 512) (face U s a 0 w) =
-      rankFee U s (mask (seen a w)) (shape (r:=0) a w) := by
-  obtain ⟨i,hi⟩ := card_pos.mp ha
-  have E : ∃ i, a i = 0 := ⟨i,(mem_filter.mp hi).2⟩
-  rw [seen_eq, rankFee]
-  let F := fun z : Live.ScoredOpening.Marks q 0 => portion U s 0 a (Live.origin 0,w,z)
-  have L : umean (Fin q → Fin 512) (face U s a 0 w) =
-      umean (Live.ScoredOpening.Marks q 0) F := by
-    refine Eq.trans ?_ (umean_equiv Opening.makeSlots F)
-    exact umean_congr fun z => (face_eq U s a 0 w z).symm
-  exact L.trans ((Live.ScoredOpening.rank_sum U s (r:=0) (by decide) a E (Live.origin 0)
-    w id).trans (Live.ScoredOpening.shape_price U s id (r:=0) (by decide) a w))
-theorem joint_mean (U : ℕ) (s t : Bool) (h : relation 1 a b)
-    (ha : 0 < population a 0) (hb : 0 < population b 0) (w : Fin q → Leaf) :
-    joint (face U s a 0 w) (face U t b 0 w) =
-      rankFee U s (mask (seen a w)) (shape (r:=0) a w) *
-      rankFee U t (mask (seen a w)) (shape (r:=0) b w) := by
-  have E : seen a w = seen b w := by unfold seen; rw [same_group h]
-  refine Eq.trans ?_ ((congrArg₂ (· * ·) (face_mean U s ha w)
-    (face_mean U t hb w)).trans (by rw [E]))
-  exact joint_separate (L:=4) (B:=Fin 512) (digit U s 0) (digit U t 0)
-    (fun _ z => digit U s 0 (0,z)) (fun _ z => digit U t 0 (0,z)) 0 0 w h (by decide)
+proof_archive 2691 "pVbNbuM2EL7nKeYoBYIgB9se3LqLbJGcHHSBdLGHRSBQFmUxkUiFpOLIx+2iSE/FLtDzXnpon6D3PoqfpMM/W0ncZNHCgUNy/r4Zzjd0SSuoJGkpRAQKmMIZkVcKrmOIVrg7ZRyuYfPzJ5hTUsXmxCpPZwcAUZZEqiYd2srpLIuBwCq5d1DAKk4UpdyKOtH1DdFMcIhq0UE0n85exJChMEPF+KBEMB1hXENEofLhUSMacB0AnFPJqHIIOmGVEQeRLVAYEvO/giFOWIX7zS+/wwR0jQB6zvSxhgFooyhkid9HZ5TwFJ1kqJ7BkN6QxiNRmnYPgExnsLn7CAFO4tEaneEAwwhJW1fOXPXtF5YU88Babu5+BRYcoiFD9cJ+r/A7hllI1t0WsbU1gIoBHfS8Ek3pra0iHsoVvDsuyzPBBSuPmyUtJEk7KcpcMb5sKEYzm4XgSueC0wu0wc1SwgRXirUdCN4M8O41qqUVKmFSid0oXtqNBeOO6K3OWVUleOxdrqkUiZY9zQkvjXNJK8bxVj7/gX9zdkPT8wWWrPyhoxwRpd+LpqELneIlqlFP4Seqeg45zL4DWTVxYkv2hQ6KPQ42n/9MXub4hwv09fdfgGJMAC6t51HqeFuK6tQkRbquGWw3Jzb0Uoq+SyrWaCpz9y9ZEFmGNdPU27hec6gBXrPUVMbLrJYrzw7G4lkY3uWOUuPQF9YcE7V9LAm/OqXIyTfYfZsPv2FLIX3glRANLlvXkujdy7jhmCFx7Di2p8ydZAsKb0ABK0OZo2KAki5YiXYt8MBltLKxFehdzLe4/JEUDd0XvwtDxscP8L9+gfFa6NKjdJJO4HAs0FvBEQpUX1XsFt7aI/zsmEkWNG+R8P9Si5rgOoNvYTSpcDY9Sdze+dsJzeqryREamXC2Sm6+wcw3QABuRFFL1BWC8DMyNoAejNQdy0WhkeCGPyypGfaukdh774RKsVlqglo1uaFwYvK7+8mMFJwlOD0yO7yMZdTS1jeKtWFxeuR4YAaGQZLT6ySgNL3U4OWcGntDorUZfo97wg85jIMc64S0xTMZmvEeWQMh2RLhZ8kqWccB6Bzd/YcaepOngMQOs63cdvacXKcaM1PwMofIOsFke3YDwbwlV/S8EVrBaWwN6S1ZaBcvd9PRVQHTtOjQfgcQ1nGqhrY9CHZzHy7aB9WU2D4UthMe84jgNd4vnYOEL0IZB8d7/NoOyp9jqW23LTcuzaOxhxwj2ta4lNTzYmKeIAfnCd7UxWNJ8QyjLv079+Dmw4E2Dv4XnQ4fGepnDe+9tluGBXXkl12at8YqhQfZnH7jeGV+FNgnA+rRW3ivHyPbX8dyuXn/HiJ8Dg7xTfCZu6sxOdYGnyv8WKChNiC3fYEgTNyTizjedqO7ZEU7Iomm4QdY9Go62zGuxE7TjrmjnQ695x9S2/8jVfMjbG2qtkesd+LMkqQe9+HBPw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -679,38 +333,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.ScoredOpening.Collect
-def ledger (f : Finset ℕ → Frame → ℚ) : Series →+ ℚ where
-  toFun := inverted f
-  map_zero' := by simp [inverted,sieve]
-  map_add' u v := by simp only [inverted,sieve,map_add,mul_add,sum_add_distrib]
-theorem merge_mask (q U : ℕ) (s t : Bool) (Z : Sheet) (p : Frame)
-    (e : ∑ i, p.2.2.1 i ≤ 7) :
-    ledger (pairedFee q U s t Z) (point p) = pairedFee q U s t Z (mask p.2.2.1) p := by
-  change inverted _ _ = _
-  rw [inverted_point,mask_bits _ e]
-  rfl
-theorem unrolled (q : ℕ) (a b : Marks q) :
-    (∏ i, Live.ScoredOpening.Collect.step (a i) (b i)) =
-      ∑ w : Fin q → Leaf, point (frame a b w) := by
-  unfold Live.ScoredOpening.Collect.step
-  rw [Fintype.prod_sum (κ := fun _ : Fin q => Leaf)]
-  exact sum_congr rfl fun w _ => frame_sum a b w
-theorem transfer (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
-    (h : relation 1 a b) (ha : 0 < population a 0) (hb : 0 < population b 0)
-    (small : population a 0 + population a 1 ≤ 7) (s t : Bool) :
-    atTwo 1 (Gross.leaf U s) (Gross.leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
-      inverted (pairedFee q U s t Z) (factors (population a 0) (population b 0)
-        (population a 1 - population b 0) (population a 2) (population a 3)) / (16:ℚ)^q := by
-  refine (fee_bound Z H h ha hb s t).trans_eq ?_
-  rw [← product h, unrolled]
-  change _ = ledger (pairedFee q U s t Z) _ / _
-  rw [map_sum,umean]
-  have C : (Fintype.card (Fin q → Leaf) : ℚ) = (16:ℚ)^q := by simp [Leaf]
-  rw [C]
-  congr 1
-  apply sum_congr rfl
-  intro w _
-  exact (merge_mask q U s t Z (frame a b w) (by change ∑ i, seen a w i ≤ 7; rwa [seen_size])).symm
+proof_archive 1668 "hVTNbtNAEL73KeZWWw2mKRJIhRSJSKFIRSAVLq2CtY7H8ar2rrO7TkjPVVVO/EhceuYpeAgeIk/CzMZOk1BAkZLN7OzMfN98MylmUGA6RgNBBocwkMqig8XVd1hcf4OBESX60+LqNqT7UzQSLVv22ASzHA3uADg9qBUc9kCqKRqHKWRkLUUVX6LRu3yTzMHKsoLz1qVjJU5x2PiJNN2FGqbrrloV823/TuPcKevC/9q65N84ldYZmQx3XI7aYAklmjHGpbAXEEzgPVVPsEIILDg6v9C6oD9nDCpHdHSumABGHFJNAAHyk5uvIDtQRQf06YKExacf8ISo8C4tdZWQBtMBInAiTnDG8bRUDqoQenCPAwS+tCZyCNUSOcUd5UKN8Y7KmD49iOnGzO7oiH34DgeJE+ksOXkyTVasKKiV0QUVyQS08AUkdH4tzIWFSQskWNx8ZpwncorR6Ygep28qVFKNoz5HGLnIOqz4taQYCX0TLP8UPEezpXgIHqvlBEVGpHn8QeZFxGln4QpjrTJdpP/L10CmwG5eYVQZncbUbwh+/eRIGWkuXiXuHfm8IZOAH8XIAUtjpNXYMCnee8ZUHoEvyUfyZa34ckYom3FH13VxTGfrhEqpPN+/t76bVKEwhO+Vmmo5wmggrIv6wqRRKXxBZ2GkM4rWyCmnMAYL4aRW0OXMFDsXZN2HZ0RWVTd3Avb5JvnzJqGbZTBbiqIgh81nsLdp6LZy3RD9suXCvZtp8gheGm1tVBB1LM1wy8AEzERx0cj28Qb40PM3EIVFSr7P2RpNrMT7l9nIqD/aWB6SLdz3wfWQt5A92CZmy+Ng2/CIJPsQgu7jQ15mHyYrLRrMpEKqCTFOdK1SGs5jyIF6Q02gisPICyPGCTxvx3Bx/QVYjzXpLO+sJm14N788tP9cEDGV04bjrUZ67NQlCsVBcjFF6FPPglb9I5KW/7c2ZKEf61teMdvAmm3LXsMmSd9X5weiSydRVbRfN4ZkhzvnjOZBWY1RsLZJ19bXxlwHlLDB3axMi8isz9qd+ZRKEHDO5tjKSxyGYWTnZbnzGw=="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -730,36 +353,7 @@ open Live.ScoredOpening (Shape)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt point arm applyPrice apply_point
   inverted inverted_point mask_bits endAt)
 open Matched (seen seen_size ledger)
-theorem merged (W : Table) (s t : Bool) (p : Frame) (e : ∑ i, p.2.2.1 i ≤ 7) :
-    ledger (pairedFee s t W) (point p) = pairedFee s t W (mask p.2.2.1) p := by
-  change inverted _ _ = _
-  rw [inverted_point,mask_bits _ e]
-  rfl
-theorem unrolled (q : ℕ) (a b : Marks q) :
-    (∏ i, step (a i) (b i)) = ∑ w : Fin q → Leaf, point (frame a b w) := by
-  unfold step
-  rw [Fintype.prod_sum (κ := fun _ : Fin q => Leaf)]
-  exact sum_congr rfl fun w _ => frame_sum a b w
-theorem transfer (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) (ha : 0 < population a 0) (hb : 0 < population b 0)
-    (small : population a 0 + population a 1 ≤ 7) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
-      inverted (pairedFee s t W) (∏ i, step (a i) (b i)) / (16:ℚ)^q := by
-  rw [unrolled,atTwo]
-  change _ ≤ ledger (pairedFee s t W) _ / _
-  rw [map_sum]
-  have C : (Fintype.card (Fin q → Leaf) : ℚ) = (16:ℚ)^q := by simp [Leaf]
-  refine le_trans ?_ (show umean (Fin q → Leaf)
-    (fun w => ledger (pairedFee s t W) (point (frame a b w))) = _ by rw [umean,C]).le
-  refine umean_mono fun w => ?_
-  have nn : 0 ≤ joint (face 64 s a 0 w) (face 64 t b 0 w) := by
-    refine umean_nonneg fun z => ?_
-    rw [← face_eq,← face_eq]
-    exact mul_nonneg (Live.portion_bounds _ _ _ _).1 (Live.portion_bounds _ _ _ _).1
-  rw [false_and,← same_hop h,merged _ _ _ _ (by change ∑ i, seen a w i ≤ 7; rwa [seen_size])]
-  refine (mul_le_mul_of_nonneg_left (H (hop (L:=4) 0 a 0 w)) nn).trans_eq ?_
-  rw [joint_mean 64 s t h ha hb w]
-  rfl
+proof_archive 1575 "hVTNTtwwEL7zFHOM1dWWrRCVtl2QioR6oKcicUBby9lMNimOnbUTUjgjRE/9kXrh3KfoQ/Qh9kk64yT7A0UQibU942/mm/nGVYbWYQEFujkmEJ3BGE5VrFFA5KGi3TtrNW1KWh47VbABab28+wH5AMrhK/pGkMPy6294LWC8A/SnMZmjo1sqd5gcIwKDnTGOzU0FpYAJPDBCVCh/0SMKoIgTiK8Ib5YpM0fIzSW6irKU9E1AksU1cN4fywA9YBAZ55UnJ5yyT6p3qo5mbZzVmokumMPNL8pIQUzrD8pdeFj0BKLl3Tfm5yss2SUnx5j+c95MveFy5AYWsLz9CSeoUqpFoBalXCVg1EasKNQmtToJcF3adLu6KnFYOptIXxcQ/f3D7mltKPMefXIQwAUTwS9qVgG5ypk1c8fEgnfD5TiAEDcghdgrzpVTxqfcjc3mvqf1x7osraNKLbr2tNQzMjnUqsqtgRGjkX+m6HQX3hLLsu5sCnbZEj+2xGRpwXyhtCaH7WvwYvtgtC0fVZ02lryiVM0Q9vfAi/W6orVGdYk+WHjPhI+V9kh3dhkqoMBaMf8R4pMNfgnRaH+8vLkXnxar/nHHevEMQnrTtTBlyP5JzUuC7MVaqJJbxJczogBHVJqol8JMuSTsNmQlgk7vWXcP0wKfFyWcs1fQOaa5QUpDho7DoaTqZ7aBukBlHuG27Wn1Q+p5bmK3ZB3GQHIKoS6MPziaiqHGdR7hVBbWWFgFOZQ9b2OCaLhunzv8vtVBH81mw1lOm8P0IIaxxuA8RLleRWnLvbz9DgwjcTHYWE+DQztPRa17hOgkv6SBpJEgVcrY1ibx4bGhT9Aj94y9a3HKQpTKJCGi56HMbAnZoHtjuwskt6teQN1j6hF5GJr+NX1DeArO+Vj6/BqnYqPPESdOzeYfm3YU6CCteLgjDhmdjCd7gmrXVlRQ1cUwiINq0JaJEw4NkEEk7UBBRk0Cmuumfz//AQ=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -779,37 +373,7 @@ open Live.ScoredOpening (Shape)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt point arm applyPrice apply_point
   inverted inverted_point mask_bits endAt)
 open Matched (seen seen_size ledger)
-def factors (x y h d : ℕ) :=
-  step 2 2 ^ h * step 3 3 ^ d * step 0 1 ^ x * step 1 0 ^ y
-theorem product (h : relation 1 a b) (A : population a 1 = population b 0) :
-    (∏ i, step (a i) (b i)) =
-    factors (population a 0) (population b 0)
-      (population a 2) (population a 3) := by
-  let c := step
-  have E (i j : Fin 4) (p : aligned 1 i j) :
-      c i j = (if i = 2 then c 2 2 else 1) * (if i = 3 then c 3 3 else 1) *
-        (if i = 0 then c 0 1 else 1) * (if j = 0 then c 1 0 else 1) *
-        (if i = 1 ∧ j = 1 then c 1 1 else 1) := by
-    have H : (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) ∨ (i = 1 ∧ j = 1) ∨
-        (i = 2 ∧ j = 2) ∨ (i = 3 ∧ j = 3) := by unfold aligned at p; omega
-    rcases H with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> simp
-  have D : #{i | a i = 1 ∧ b i = 1} = population a 1 - population b 0 := by
-    have H (i : Fin q) : a i = 1 ↔ b i = 0 ∨ (a i = 1 ∧ b i = 1) := by
-      have := h i
-      unfold aligned at this
-      omega
-    unfold Live.population
-    have K : {i ∈ (univ : Finset (Fin q)) | a i = 1} = {i ∈ (univ : Finset (Fin q)) | b i = 0 ∨ (a i = 1 ∧ b i = 1)} :=
-      filter_congr (fun i _ => H i)
-    rw [K,filter_or,card_union_of_disjoint]
-    · omega
-    rw [disjoint_left]
-    exact fun i u v => by have := (mem_filter.mp u).2; have := (mem_filter.mp v).2; omega
-  change (∏ i, c (a i) (b i)) = _
-  simp_rw [fun i => E (a i) (b i) (h i)]
-  simp only [prod_mul_distrib,← prod_filter,prod_const,D]
-  rw [A,Nat.sub_self,pow_zero,mul_one]
-  rfl
+proof_archive 1566 "nVRLTtxAEN1ziidlY0fOaD5ZQQYJCaJIRLkAAsuf9riR3e3Y7RkmgV2EZhcWyZplyAmyz1F8klS7/ZsBhBRZM+qqevV7XV0hixB5gZJ5AesKa8QIsY/q208b+/M9oFAsw5S+CzK9NuKMvgvCNeIYExKvWnFCigus91TMZM5SZLkMy0DBiilwzhJPcSkI5cG3YR2RMpNZ2ag9MsyHCh9jqoQKAaxq8x3cMVksD5zcffq3Ma/tXR9b8cjd2olXo7GDm9o7iplmAP6a0AlTCLSkU5Mce0uGE1gcl1T+ey7wVnvT2Uv4QrCQuiBbWzjIWUPn5BHRaU50EjuC1JpZlhQME5v4a82z1qyZ7sxNLHSwcQvTN7Ad5XJo1jfyfJQJqs2v2mHSO/TxWg6arj9Qk5ZJ3rnZdHww2j7Y+EmtwQ5qqMlordOBz6zTtheBUkQyCTuOPYXsADJlC68OmAdewQqqcMVVjOr+IY8Sh37V/e/r/5Tw7uAQBU+7Sz+m9l995bimAek78835Znt09Sy/2Znlx3RSs2aEPtt6ftqotz+aqGNDyRPphnfThCNFDN5oHtOlYl40xp62BvaRL9moL7Yv8ZTKoo6rzQZWKfjSlFvQk7BM2XbPhmbgReyLfd2Y1VO/aZ4olruBFIscVlQKgriYHxJx3LzjfIWzU6fBydwJvDx0KbcUrozckBeXkgt1XmP//hmOCzm2ZjdhUYNhV7RGYDKVWOpcNHotu1bKUtckG6UZSns0PXjOuKyNbcIg9sSCdUss2NlgcPWypUlzdV0mPaU+GcL0CuX2eQOEFMkaZ3q9ummZ6FZVzn2nur2rd25TiVOficBCOcfaV8c/cj55alSUvluwJHIyuXK/sFw6Oo4UrIZFyd4/"
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -828,40 +392,7 @@ variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
-def quiet (h d : ℕ) := Live.ScoredOpening.Collect.low ^ h * Live.ScoredOpening.Collect.far ^ d
-theorem projected (x y z h d : ℕ) {r s t : Finset Leaf}
-    (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four) :
-    restrictTo (r ∪ s ∪ t) (factors x y z h d) =
-      quiet h d * smallStep Live.ScoredOpening.Collect.U r.card s.card t.card ^ x *
-        smallStep V r.card s.card t.card ^ y * smallStep (fun _ => 1) r.card s.card t.card ^ z := by
-  let S := r ∪ s ∪ t
-  have final (i : Fin 4) : restrictTo S (endAt i) = endAt i := unchanged S _ rfl
-  have a : restrictTo S (openStep Live.ScoredOpening.Collect.U Live.ScoredOpening.Collect.leaf endAt) =
-      smallStep Live.ScoredOpening.Collect.U r.card s.card t.card :=
-    projected_step hr hs ht _ fun _ => unchanged S _ rfl
-  have b : restrictTo S (openStep V Live.ScoredOpening.Collect.leaf endAt) = smallStep V r.card s.card t.card :=
-    projected_step hr hs ht V fun _ => unchanged S _ rfl
-  have c : restrictTo S (openStep (fun _ => 1) Live.ScoredOpening.Collect.leaf endAt) =
-      smallStep (fun _ => 1) r.card s.card t.card :=
-    projected_step hr hs ht _ fun _ => map_one _
-  change restrictTo S _ = _
-  simp only [factors,quiet,Live.ScoredOpening.Collect.low,Live.ScoredOpening.Collect.far,map_pow,
-    map_mul,map_add,map_ofNat,final,a,b,c]
-def window (i j l : Bool) (f : Frame → ℚ) (x y z h d : ℕ) :=
-  enumerate x fun X => enumerate y fun Y => enumerate z fun Z =>
-    sharedWeight i j l (X+Y+Z) * act f (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size (X+Y+Z)))
-      (quiet h d * Terms.finish (X+Y+Z))
-theorem window_eq (i j l : Bool) (f : Frame → ℚ) (x y z h d : ℕ) :
-    sieve i j l f (factors x y z h d) = window i j l f x y z h d := by
-  have A : Terms.base 0 0 (quiet h d) = quiet h d := by simp [Terms.base,monomial]
-  unfold window
-  refine Eq.trans ?_ (joint_shapes i j l f (Terms.base 0 0 (quiet h d)) x y z |>.trans ?_)
-  · rw [A,← contract_eq,sieve]
-    refine sum_congr rfl fun r hr => sum_congr rfl fun s hs => sum_congr rfl fun t ht => ?_
-    rw [projected _ _ _ _ _ (mem_powerset.mp hr) (mem_powerset.mp hs) (mem_powerset.mp ht)]
-  · refine enum_congr _ fun X _ => enum_congr _ fun Y _ => enum_congr _ fun Z _ => ?_
-    rw [Terms.join]
-    rfl
+proof_archive 2259 "pVXdbtMwFL7vU5zLZIsqkLiatE0DwdUEFx1jP+oiN3EaT7Gd2c5KC9xNE+IKIXHDI/AC3PMofRKO7TRptaadRis1zWef4+9858cpzeCmYtRAkEMKezC/+xnC3j4cs1vaHyRS0fRdSQUT4/4rWRQ0Mf1CTuAKctjZtCkjCjelPZNTXOZQKnmNOE0h+AhTmMHScZ8UaDD49oYJjVSOKcm+9AA/Qa4QVjD/dg9S0BABjYB2gJlIC1hD44BMVgrJO0tFtVEsMScSArT/+tsa4a9Bk4wkRioNDZEQ9p0R1FpYbjugOSmKgaHlpjjfg+onRKWg/cP4xxU636l9wpKn067t05UDg6wSEMP+ATwPuyxmNk2jKR5SIOWBfVsJFBdyckshY4IUEDCvL7wIraKtOgMIqEiPDDBUAeq/1lklkpyIMWZsgFRUViwckgcOJIqyXahNJYUZ92e3qfgf+fe8k6boYm39YDFh+WDBxNDo2xnlqDvK00eHsj3zW5iePoJp0s10pY6erP/2any83pyUMXYyxGjg41nljpvcmma8xJYvpnBZt2vkejPaPJiizSMpsseXuM3RtS+8KhxI0tQ9ZfaWmMj1TESiUZQMeynOyAkTKY497KJrKFDvl1IWdpLYplKEU5jf/8Bh9itcM96cOFRUnCpiKA4GK8aZFaMFpw48XwVnDrxA0NHVOcGoPlA2zm2LWiLB2e757kWIswM1ggyCDeGfUMV1XxuCwj7D7xkeF2g2owsvYVhnPliegt4MBWE6b3Y2Y93rEtObJ0rjA2MUy9jbZ+vH8yIBi01Lnuoh6FrhCB17wiOiqQuzDca6aSNzdr7MLluTiEshOSPFEF1WIpNFWh/ds3cKykDh9U3fKCI0HMYQXEsmTIypKaluQ+jmENbUPx80Tqzsf/+AmsDlUTS//w6JFLiWGJQ1ctoM6yvNHa8rHuOOsbIzwFWIsp2GlfNwRdsGXLtibF/iymHsfePh7RUdN9+AU24bhiq8mPvc9nS4BtTrQBMO68g8cVvYNYu47oF4UfAr+HkHfuHxJcpeZ5uDWiKciv8A"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -881,28 +412,7 @@ open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.ScoredOpening (price)
-def income (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (v : Shape) :=
-  ∑ b : Fin 24, (unpacked (fastPrice U s r m v) b).toNat
-theorem scored_all (x : ℚ) : ∑ b : Fin 24, scored b x = x := by
-  let c : Fin 24 := ⟨min 23 (Live.logScore x),by omega⟩
-  have E (b : Fin 24) : scored b x = if c = b then x else 0 := by
-    simp only [scored,Fin.ext_iff,c]
-  simp only [E,sum_ite_eq,mem_univ,if_true]
-theorem income_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (m : Finset ℕ) (v : Shape) (hv : size v ≤ 7) :
-    Live.ScoredOpening.price U s id hr m v = (income U s r m v : ℚ) / 512^(1 + size v) := by
-  have E : Live.ScoredOpening.price U s id hr m v =
-      ∑ b : Fin 24, Live.ScoredOpening.price U s (scored b) hr m v := by
-    simp only [price_as_mean,umean,← sum_div]
-    rw [sum_comm (s := (univ : Finset (Fin 24)))]
-    simp only [scored_all,id_eq]
-  rw [E,income,Nat.cast_sum,Finset.sum_div]
-  refine sum_congr rfl fun b _ => ?_
-  rw [fast_read _ _ hr _ _ hv]
-  have H := fees_nn U s hr m v hv b
-  unfold Terms.fees at H
-  have h : (0 : ℤ) ≤ unpacked (fastPrice U s r m v) b := by exact_mod_cast H
-  rw [← Int.cast_natCast,Int.toNat_of_nonneg h]
+proof_archive 1192 "jVRNb9NAEL3nV7zjWqxMG6iQIgISqKhICJBKTyisNvY4XuFdB3+RgnpDCG5w4MKllx7gb+WXMLt2UgpR4ZDszmhm3sx7s04pg3FJaQniBBOsP3yLIGq+PSjLgq8VXx8Zh/0DNmxv1NQMgR07jnO9pAiT6QhYf/qK+ZAxvi0hWrfUyWtKITJdN88rkxBOUKOCRRdhHsVN+VQ3oyansiKLOuEjVbooIFahn++RP/6o24exa4Up/yZTzE8ZvuDGkm2Yd6/Pf1hv3IJ4YjqKi3Jx7HOxiuT8FDz3Qq/Pf3JurjvCIcQljAe+AmQyrs5Q4G4de6ioCXtbdKA2donSFad42SdKrhTTqlEmy2QyG10JOZR1a5VpSNEbacmq1plOmkw1VUuzLSW9PByzW6H3lwqdQeTequJOF7iLcRS6ulY2kXujNu8IHdafL3CHxw5pga9AVvpsSc64Rbzc6mdS5EFD5kMMC7TVdaPbTRzsj1+JfdwYAKItVwPbk/9GCS39vWDXpouNetGmzE6pQoLStbKknWzD//rjF3h1UtPNQnz1ljVlB09qA/1Tv9ymu6RWDFsTRbPdy+C3WpqUlfQBvuCh7KmT/ATihB+IYgjZ14t/g68oM47Q47tFhSorkLWOqVCY3sN9NRT0j0xVpFP2Kz90OEKNwPiR7zsjqpVzgaKBF16COce0LiuLFC+osnXsw6AbHG2Sc55V7AVxL6KwK/963T3foJVOGmXLVPkZQ0HfrOf4sRsGd7p5yKf0jvBJUGWmXOkcLZDPRr8A"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -923,40 +433,7 @@ open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
-def tailAt (p : Pop) : Series := point (0,0,0,p)
-def toss (w : Pop) : Series := ∑ j, (w j:Series) * endAt j
-theorem right_step (p : Pop) (j : Fin 4) :
-    tailAt p * endAt j = tailAt (addClass p j) := by
-  have E : addClass p j = unitAt j + p := rfl
-  rw [tailAt,tailAt,endAt,← point_add,E]
-  simp [add_comm]
-def covers (A : Series →+ ℚ) (P : Series) (V : Up.Table) (c : ℚ) :=
-  ∀ p : Pop, A (tailAt p * P) ≤ c * (V (p 0) (p 1) (p 2) : ℚ)
-theorem advance {A : Series →+ ℚ} {P : Series} {V : Up.Table} {c : ℚ} (w : Pop)
-    {d : ℕ} (hd : 0 < d) (hc : 0 ≤ c) (h : covers A P V c) (n : ℕ) :
-    covers A (toss w ^ n * P) (Up.draws w d V n) (c * (d:ℚ)^n) := by
-  induction n with
-  | zero => simp only [pow_zero,one_mul,mul_one]; exact h
-  | succ n ih =>
-    intro p
-    have E (j : Fin 4) (X : Series) : tailAt p * ((w j:Series) * endAt j) * X =
-        (w j:Series) * (tailAt (addClass p j) * X) := by
-      rw [← right_step]; ring
-    rw [pow_succ', mul_assoc (toss w),← mul_assoc, toss,Finset.mul_sum,Finset.sum_mul,map_sum]
-    simp only [E,scale_sum]
-    calc
-      _ ≤ ∑ j, (w j:ℚ) * (c * (d:ℚ)^n * ↑(Up.draws w d V n (addClass p j 0)
-          (addClass p j 1) (addClass p j 2))) :=
-        sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (ih _) (by positivity)
-      _ = c * (d:ℚ)^n * ↑(∑ j, w j * Up.draws w d V n (addClass p j 0)
-          (addClass p j 1) (addClass p j 2)) := by
-        simp only [Nat.cast_sum,Nat.cast_mul,mul_sum]
-        exact sum_congr rfl fun _ _ => by ring
-      _ ≤ _ := by
-        rw [Up.draws_step,pow_succ,← mul_assoc,mul_assoc (c * _)]
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        rw [mul_comm]
-        exact (div_le_iff₀ (by positivity)).mp (Up.ceilQ_ok _ hd)
+proof_archive 1777 "rVRNb9NAEL3nV8wNu1hRqTgFAopQOaIgoKpUpSt3vY43OGvLdhJKqVQhVJUbReLCmV/mX8Kb9WdC4MRGsXdmd2bnvXnrQIVU+DqeFOSkNKJpkrp4vVGZVjmNxpQm2mDt0ONf6g4CDkjynJzNvu3l3T0tPF5cjCqvSwekTIADFoMiUkmmlpTpeVSIvFBp71RngdlLbegxUg4Ioy4s7TLQuK3WD4IXsY9CUlq4fPTFJYIif63oGIn6y4haGV3YBA/hwOYsjLE729BZlc+rX/Ycr7z9VgEXSOMdz7A118uUzmAKmSyXM8uDTNYqAxOTjoLy9vtDKr/8BJxp64VxAuNdOnzrX8QKpoRpd43GyF3e3VBNg0cTcnq4py6VX3+RxBQ5QNahy89H9nnk1mlaYv1g7Rup6GpPSdd01ZUEo18SzLqk666xtgdXgfX/gD/i6SE9pQCnR9Iatjg2YdV0TGhKJ9ZpqtCmne26YwW0oXMyFUQHdQSZv2FngGBjKQLkYMTwzk3XYG2ClSx0YhC70UUE1yf6qLKExs+qJiUmvqSzNNkIdnuJUWK5ij38BeazJ6Q++LKgKjJfSYlMOkK4LRJNR67Uzmsx9YXpnPa6Ouor1NmveZ6e0tjm47Gzy9kvZ8R0kHmwUlmV3c0BkEyb+aBZZcCM5oFHDBWpEtkw7VpFt27P3mAPkHJVDNmdr5aNiWnFl5+ye2YP6BF77OXSj1W3BkvWVQqrh/43wIr8YKebmJe39380fZsEKL0ljXaWWP5bjiPXre9SNRhEVSOFK4MNguXBSGOrBpGEwiTGqDkcIeiHAASSXlzi3ue60GtdXLotqjHtq7/GCZhw/F8wW73fov+VXwylnxe2Za3RCLxtCo9K50yFTMw842+eZUNUbABrK6CmdWLnYBZWg8yqzmtktqOonuSYKuF2ZWQq1Eb9g/zn4i/EV+dzRPXN3QbmBHrNGXUYlp9vdlO4Q1DGEpNKx69F8h7YosAd/AY="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -979,36 +456,9 @@ open Matched (toss tailAt)
 open Live (traffic)
 section
 variable {A : Type} [CommRing A]
-def front (B : Fin 5 → A) (Y : Leaf → A) (F : Fin 4 → A) :=
-  B 4 * (Y 0 * F 0) + B 3 * (Y 1 * F 3) + B 2 * ((Y 2 + Y 3) * F 3) +
-  B 1 * (Y 4 * F 2 + (Y 5 + Y 6 + Y 7) * F 3) +
-  B 0 * ((Y 8 + Y 12) * F 2 + (Y 9 + Y 10 + Y 11 + Y 13 + Y 14 + Y 15) * F 3)
-theorem opened (B : Fin 5 → A) (Y : Leaf → A) (F : Fin 4 → A) :
-    (∑ y : Leaf, B (depth y.val) * (Y y * F (Mean.nt 0 0 0 y.val))) = front B Y F := by
-  rw [sixteen]
-  change B 4 * (Y 0 * F 0) + (B 3 * (Y 1 * F 3) + (B 2 * (Y 2 * F 3) + (
-    B 2 * (Y 3 * F 3) + (B 1 * (Y 4 * F 2) + (B 1 * (Y 5 * F 3) + (
-    B 1 * (Y 6 * F 3) + (B 1 * (Y 7 * F 3) + (B 0 * (Y 8 * F 2) + (
-    B 0 * (Y 9 * F 3) + (B 0 * (Y 10 * F 3) + (B 0 * (Y 11 * F 3) + (
-    B 0 * (Y 12 * F 2) + (B 0 * (Y 13 * F 3) + (B 0 * (Y 14 * F 3) + (
-    B 0 * (Y 15 * F 3)))))))))))))))) = _
-  unfold front
-  ring
+proof_archive 851 "nZFLboMwEIb3nGKWpq0im0deEouyYNUeAFVVRYsJSKmJKH1wgarb9og5SQePHYXE3RQkRvPN79/DTCkrqLpW9cBSWEPWKIhh//kD1z6wHMmNLKoDyIwksmSdeAAp5hejmmPIgPtwiSwkJjQLiQUjQxhglo/Q1rSLoBORpqMEk1gr5/q7ONFz47bUVRH4xwdXBDkFQSGkEFGIrZ/X17Lt5DO0O6lk+c9RYE8AbP/1DYMRX2GTrJS7voZh9lZsffrBQV/LbmWhZjh4rl8S+D4kZh8ptoiXJPA4oHP3DncvzUcvpbrH9Kku1EY6J89co2dm9rkOFuqOD5VwIp8uYwrjcw9Tmbs8FhPICS6PjI2HqaxccsGdVJx3YkvBpHNLQ6dN9LeN/deTB9f0gMpXVbXbkjY2bqlRG+8X"
 end
-theorem painted (e f : Fin 4) (y : Leaf) :
-    paint e f y = nextArm (arm e y) (arm f y) *
-      ((if e ≤ 1 then Live.ScoredOpening.Collect.leaf y else 1) * endAt (Mean.nt 0 e 0 y.val)) := by
-  unfold paint nextArm endAt Live.ScoredOpening.Collect.leaf
-  split <;> simp only [← blank,← point_add,Prod.mk_add_mk,zero_add,add_zero]
-theorem same (y : Leaf) : Mean.nt 0 1 0 y.val = Mean.nt 0 0 0 y.val := by
-  unfold Mean.nt
-  split <;> rfl
-theorem first_left : step 0 1 = front Live.ScoredOpening.Collect.U Live.ScoredOpening.Collect.leaf endAt := by
-  rw [← opened]
-  simp [step,painted,arm,Live.ScoredOpening.Collect.U]
-theorem first_right : step 1 0 = front V Live.ScoredOpening.Collect.leaf endAt := by
-  rw [← opened]
-  simp [step,painted,arm,V,same]
+proof_archive 763 "tVJLbsIwFNxzilkmVRSB1BUtlVClrqhaqSobFKFAnsHCsSPHpU0PUKm7HqIn4yR9zgcEC1g1C2v8Mn4zb2y3JmMpR5FK7ShDQBAY4kFqXIcIKsYTSkWIYQ/81TR4ToURNH24sc0RpLwQqrBBwqOrmg8EgRT8b/f9iwHcmjQmckvxy5Jls6eCtNSr+N4oRUsXK5bizqRKwoB7gHQ2dggeKdUxC/e5Ux9VvE1VyJZGWFQs86aFUVnrrfPUnLygxYfLQkmH25s7lDIvYLSqMNt9/WChUr2JPCoMN56nWRY9W5PF+cbjeb6JPsmauu73fpP0XJtnmeZ0FB8OMwy6GTjCQ7W/r57M1VKOvFqh9lJC2tLNFQnHKqWjopYYQVijzybwevEqmhA7P/a9ScYwlbLEG/KRzbxm1D6giB9AdE4zOfFt5Wq9N+6T6YxP/8vdNPKXk/T+AA=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1029,36 +479,7 @@ open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
 open Matched (toss tailAt)
 open Live (traffic)
-def quiet (h d : ℕ) := toss (traffic 0 2) ^ h * toss (traffic 0 3) ^ d
-theorem first_low : step 2 2 = toss (traffic 0 2) := by
-  have K := other (1:Series) 0 (fun i _ => endAt i)
-  simp only [one_mul,zero_mul,mul_zero,add_zero,mul_one] at K
-  simp only [step,painted,arm,show (2:Fin 4) ≠ 0 by decide,
-    show ¬(2:Fin 4) ≤ 1 by decide,if_false,next_zero,one_mul,K]
-  rw [toss,Fin.sum_univ_four]
-  change _ = ((0:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((3:ℕ):Series) * _ + ((12:ℕ):Series) * _
-  simp
-theorem first_far : step 3 3 = toss (traffic 0 3) := by
-  have K := other (0:Series) 1 (fun i _ => endAt i)
-  simp only [one_mul,zero_mul,mul_zero,zero_add,mul_one] at K
-  simp only [step,painted,arm,show (3:Fin 4) ≠ 0 by decide,
-    show ¬(3:Fin 4) ≤ 1 by decide,if_false,next_zero,one_mul,K]
-  rw [toss,Fin.sum_univ_four]
-  change _ = ((0:ℕ):Series) * _ + ((0:ℕ):Series) * _ + ((4:ℕ):Series) * _ + ((12:ℕ):Series) * _
-  simp
-theorem quiet_keep (h d : ℕ) (S : Finset Leaf) :
-    restrictTo S (quiet h d) = quiet h d := by
-  have E (w : Pop) : restrictTo S (toss w) = toss w := by
-    have H (i : Fin 4) : restrictTo S (endAt i) = endAt i := unchanged S _ rfl
-    simp only [toss,map_sum,map_mul,map_natCast,H]
-  simp only [quiet,map_mul,map_pow,E]
-theorem rear {A : Series →+ ℚ} {W : Table} {c : ℚ} (hc : 0 ≤ c)
-    (base : Matched.covers A 1 W c) (h d : ℕ) :
-    Matched.covers A (quiet h d) (Live.High.Up.back 0 W h d) (c * 16^(h+d)) := by
-  have K := Matched.advance (traffic 0 2) (by decide : 0 < 16) hc base h
-  have L := Matched.advance (traffic 0 3) (by decide : 0 < 16) (by positivity) K d
-  rw [mul_one,mul_comm _ (toss (traffic 0 2) ^ h),mul_assoc c,← pow_add,Nat.cast_ofNat] at L
-  exact L
+proof_archive 1742 "xVXNahsxEL7nKeaoTRbjn9CDaQqhpATilkJSfAjOIkuzWRHvaitp7bihtxLorRR66amHHvsUfRQ/SUda27Udm5b0UBazo9F8347mm5ElpvC2UuiAZSChC7MPXyLoHoHT1gJzhqepEtCEdgRXkMH+g42O35B7LkNtMIdUGeuSkZ4Ql3VYQpuerXT0keF0DyDjY4Qzv9REYoC1uudoFNqI4lhaFaAggaNngIU8dqAiwliVl6CL0RQudYFJXo3id2h0MOiX+EXMpawN76GwAXAHZ+ton2JcclU4lDE3eWwzSp21uy9UAYcRzD5+oyyGU5AolMSY0IT3MT9/rEZ9h9ZKlEqTlI8sxgXeujqHRZpnA6IwE7j0FYkJ37BVnlSFGieprozfFRkvrtGfGRhrdr0iy4rsk/uA3K3t7s6O6PYD/7wMG7ql3Cx069BztE3tnbo1l/ytf9IteEi8R+jW+SvdOv9Ptx3uw0frFoY3uUFSbHWC2TlZlKWlye4hT0m2UAKD1hkl3IWGc2D15BMsopyXi3WFT4D5WX6tS+LYwIfumESLPpkskXPsKTBV5+GrvYle9AXB56bHV0VdR0khCZh0VEv3W/ogQM7LhAQI79A89C64e86ti08H670SDrYWWepJfDJY1tAgtf3dMSVYFxpm958PqI5f38Ndn7wXfDhCskWoLnlZ5s1m6B8RhQTZkFsk50vuRIayIfQYjYVj6q8+xaxfrwHxIHJVDtZTY2ycquus8aZsDLm4oc/153uCGqH15IplBzLaNo8LZi7HvBC4ce+yZb+HMzwlqgjoQOEA2YKo9weizg4i7yy1VU6NlZtGlJCcD858msNUC53npC7b/i8ThRhurRYg4tn9J2KchBvhFXcNQRonOiUzXAw9osdbLrz1Cw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1081,67 +502,7 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
-def spike (t : Finset Leaf) := if (4:Leaf) ∈ t then (0:ℕ) else 1
-def other3 (t : Finset Leaf) := 3 - (t.erase 4).card
-def partialStep (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) :=
-  B 4 * (hitMark 0 * endAt 0) +
-  B 3 * (((1-r : ℕ):Series) * hitMark 0 * endAt 3) +
-  B 2 * (((2-s : ℕ):Series) * hitMark 0 * endAt 3) +
-  B 1 * (((spike t:Series) * hitMark 0) * endAt 2 + ((other3 t:Series) * hitMark 0) * endAt 3) +
-  B 0 * ((2 * hitMark 0) * endAt 2 + (6 * hitMark 0) * endAt 3)
-theorem project {r s t : Finset Leaf} (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four)
-    (B : Fin 5 → Series) (h : ∀ i, restrictTo (r ∪ s ∪ t) (B i) = B i) :
-    restrictTo (r ∪ s ∪ t) (front B hitMark endAt) = partialStep B r.card s.card t := by
-  let S := r ∪ s ∪ t
-  have split : one ∩ S = r ∧ two ∩ S = s ∧ four ∩ S = t := by
-    have d : Disjoint one two := by decide
-    have e : Disjoint one four := by decide
-    have g : Disjoint two four := by decide
-    simp only [disjoint_left] at d e g
-    refine ⟨?_,?_,?_⟩ <;> ext x <;> simp only [S,mem_union,mem_inter] <;> grind
-  have outside (i : Leaf) (hi : i = 0 ∨ 8 ≤ i.val) : restrictTo S (hitMark i) = hitMark 0 := by
-    rw [projected_leaf,if_neg]
-    have sub : S ⊆ one ∪ two ∪ four := union_subset_union (union_subset_union hr hs) ht
-    have E : ∀ i : Leaf, i = 0 ∨ 8 ≤ i.val → i ∉ one ∪ two ∪ four := by decide
-    exact fun hin => E i hi (sub hin)
-  have he (i : Fin 4) : restrictTo S (endAt i) = endAt i := unchanged S _ rfl
-  have ho : restrictTo S (hitMark 1) = ((1-r.card : ℕ):Series) * hitMark 0 := by
-    simpa [Live.ScoredOpening.Collect.one] using projected_group split.1
-  have hw : restrictTo S (hitMark 2 + hitMark 3) = ((2-s.card : ℕ):Series) * hitMark 0 := by
-    have eq : hitMark 2 + hitMark 3 = ∑ i ∈ two, hitMark i := by simp [two]
-    rw [eq]
-    exact projected_group split.2.1
-  have hx : restrictTo S (hitMark 4) = (spike t:Series) * hitMark 0 := by
-    have Q : (4:Leaf) ∈ S ↔ (4:Leaf) ∈ t := by
-      conv_rhs => rw [← split.2.2]
-      simp [four]
-    simp only [projected_leaf,Q,spike]
-    split <;> simp
-  have hf : restrictTo S (hitMark 5 + hitMark 6 + hitMark 7) = (other3 t:Series) * hitMark 0 := by
-    have eq : hitMark 5 + hitMark 6 + hitMark 7 =
-        ∑ i ∈ ({5,6,7}:Finset Leaf), hitMark i := by simp [add_assoc]
-    have H : ({5,6,7}:Finset Leaf) ∩ S = t.erase 4 := by
-      rw [← split.2.2]
-      ext i
-      simp only [four,mem_erase,mem_inter,mem_insert,mem_singleton]
-      have : (5:Leaf) ≠ 4 := by decide
-      have : (6:Leaf) ≠ 4 := by decide
-      have : (7:Leaf) ≠ 4 := by decide
-      grind
-    rw [eq]
-    exact projected_group H
-  have large : restrictTo S (hitMark 8 + hitMark 12) = 2 * hitMark 0 := by
-    rw [map_add,outside 8 (by decide),outside 12 (by decide),two_mul]
-  have rest : restrictTo S (hitMark 9 + hitMark 10 + hitMark 11 + hitMark 13 + hitMark 14 + hitMark 15)
-      = 6 * hitMark 0 := by
-    simp only [map_add,outside 9 (by decide),outside 10 (by decide),outside 11 (by decide),
-      outside 13 (by decide),outside 14 (by decide),outside 15 (by decide)]
-    ring
-  change restrictTo S _ = _
-  unfold front partialStep
-  change ∀ i, restrictTo S (B i) = B i at h
-  simp only [map_add] at hw hf large rest
-  simp only [map_add,map_mul,h,he,outside 0 (by decide),ho,hw,hx,hf,large,rest]
+proof_archive 3404 "lVZLj9s2EL7vr5ijlGgNv3fj1im6fSCHFEXg3haCoFiUxUQWHYredRAEyKFYeHtKivacHgo0yc/yL+kMqQftlZwEWKyp4czHmW8eZMRiyFf8OQNHwQR+5lnOFDxmYezCZAo8Bmc4MZ+77RYUqIRl4HQnu9//doGlOYPeSYQgAjfkoBllAKe40WEyRPWh25mHMtJGq1AqHqYzxVbgXBhLGMHu5k+YMclZ7oIjIccNfVwT+AnABQzhHjgJV7+E8jl08YNl0fcKui7c1/sD2nec3qksoCYl/D24azYozfrGrH+af5VZz5gZWlWTjVsZ9eE+6hbkfUa3OqCrD+gfQRy3IZzgSUKyJaykeMbmCl4Rvwe8vkYyiSkJuz9uQGQMqU+Ig1wL1LUgARkpLYjFWrroGbQmMSECt2+AeyBZriSfq98E5Xa3/USo+F+5ZM1dmIL+mWjAY9qxFJlC5TJQHSPZ22V1AVLXG+TmR1FBPn2J4ClGO6OvPVzcSMIrhk2RcooQo8eNj6hpFP+j8CtJriUUfyWqDyiQIkT5kefPBEdvCY4AtA5EbM4jVquyQ1WN3Ky7sHUJslk358sVQqUv4TIqtIOUxcqHUKFriFPwHHOK9P2H7wJP/+3ef4Rvv3kIbKNgo1cW1MxbsmWwzrjI9ApRmfS11kLyLCpZFGuVoyfgcPTWtCz2Ka45MtVFzj7AOexu/wXeuQpTl2quTvis7mldFnXL1QzLa7gsSplFGFgYezwOMrbwa6by9VMEnpXFbPKsk/ipIk2HEqAm9oCJC5wGGbZFgvWcqBr9p7K0iwi95th0P3CU3rb6sJ84tgmxPeM1Hor9NH2IB3FcgkPhoMgtOU4KeqnthncpNJ2vCSyWJt55EmYLFqFKADJOKzTRmoQeYegpalrpyEysE0RFE8LlY37FOrM5jp7o1xXLeLbo/CDSFNPWQTp8WOcogjqTCynWK9OEnV7l23WrbzT1yvXA+Ilj+yv8NP33ApUbIRFxt32nE7ilxHnVFi9Sp7vjErf8qjDZC99KZXNwfSu8TWt4Qx3SkRvlMJInCLV3c2P53/x1eJnXRgBzkV0FEsc8lho5v7t5W7nY9wslEyQVrH84XQ668ImnvS3U9DAtZ0gVb9wa78jifmytzzQPx67LoylthYVpESBYaXZejbyxd/Z6Yj852hIfRlEQ5rmYW4PnESWhCaS+LMpH0V4qWumnWcztVBjqKR96DGuweiAXq5xJpZfUY3jriazE016ij6OyKm7/KV2xR1GtOP5SxbPPKZbXxJd0yqOyYtJQLlhr0ZxbGe31qVL6LZVBRy7DVYBJ88or6hycyke3kvb6e2Js72C5Tv3SIXKk1Z8Htj9d+6Nnfwzsj6H9MXILsqYwPjJeiyo4DOhBc0DdZnFvT1ycW+0Omo2GzeKRLS7GIZYeLsyls89XgOEFuLfOYpFGYF511hOuNrv7gpzZb0Z60SQnTZzoxw7eHjhxTAkRRKOmR7+YYS/xElZFtM9ZIrzk2ks2XhJ7Gs4jOP/kfw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1164,52 +525,7 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
-def gap (t : Finset Leaf) := (spike t:Series) * endAt 2 + (other3 t:Series) * endAt 3
-def line8 : Series := 2 * endAt 2 + 6 * endAt 3
-def columns (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) : Fin 5 → Series :=
-  ![B 0 * (hitMark 0 * line8), B 1 * (hitMark 0 * gap t),
-    B 2 * (((2-s:ℕ):Series) * hitMark 0 * endAt 3),
-    B 3 * (((1-r:ℕ):Series) * hitMark 0 * endAt 3), B 4 * (hitMark 0 * endAt 0)]
-def picks (r s : ℕ) (v : Shape) := (1-r)^v 3 * (2-s)^v 2
-def ends (t : Finset Leaf) (v : Shape) :=
-  endAt 0 ^ v 4 * endAt 3 ^ (v 2+v 3) * gap t ^ v 1 * line8 ^ v 0
-def armCost (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) (v : Shape) :=
-  (picks r s v:Series) * (monomial B v * hitMark 0 ^ size v * ends t v)
-theorem power (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) (n : ℕ) :
-    partialStep B r s t ^ n = enumerate n (armCost B r s t) := by
-  let c := columns B r s t
-  have E : partialStep B r s t = c 4 + c 3 + c 2 + c 1 + c 0 := by
-    change _ = B 4 * (hitMark 0 * endAt 0) +
-      B 3 * (((1-r:ℕ):Series) * hitMark 0 * endAt 3) +
-      B 2 * (((2-s:ℕ):Series) * hitMark 0 * endAt 3) +
-      B 1 * (hitMark 0 * gap t) + B 0 * (hitMark 0 * line8)
-    unfold partialStep gap line8
-    ring
-  rw [E,five_pow]
-  apply congrArg (enumerate n)
-  funext v
-  change (B 4 * (hitMark 0 * endAt 0))^v 4 *
-    (B 3 * (((1-r:ℕ):Series) * hitMark 0 * endAt 3))^v 3 *
-    (B 2 * (((2-s:ℕ):Series) * hitMark 0 * endAt 3))^v 2 *
-    (B 1 * (hitMark 0 * gap t))^v 1 * (B 0 * (hitMark 0 * line8))^v 0 = _
-  simp only [armCost,picks,ends,size_eq,monomial,mul_pow,pow_add,Nat.cast_mul,Nat.cast_pow]
-  ring
-theorem ends_add (t : Finset Leaf) (X Y : Shape) :
-    ends t (X+Y) = ends t X * ends t Y := by
-  simp only [ends,Pi.add_apply,pow_add]
-  ring
-theorem push (P : Series) (r s : ℕ) (t : Finset Leaf) (X Y : Shape) :
-    P * armCost XMark r s t X * armCost V r s t Y =
-      (picks r s (X+Y) : Series) *
-      (point (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size (X+Y))) * (P * ends t (X+Y))) := by
-  have E : point (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size (X+Y))) =
-      nextArm X 0 * nextArm 0 Y * hitMark 0 ^ size (X+Y) := by
-    rw [leaf_power]
-    simp only [nextArm,Live.ScoredOpening.Collect.Terms.stamp,← point_add,Prod.mk_add_mk,zero_add,add_zero]
-    rfl
-  rw [E,ends_add,plus_size]
-  simp only [armCost,marksU,marksV,picks,Pi.add_apply,pow_add,Nat.cast_mul,Nat.cast_pow]
-  ring
+proof_archive 2446 "rVVdb9owFH3nV9y9OSVFfGzThNSHtuqeug2pWwWqaOQRAxGJk9kmW/s89XmatD/YX7LrmziENnSlmhAh9v069/geE4o5LHgGzMAQ3kdSCwPngs89GB4B01m0EmCGF0JFQntwAEKGxwb60AaWmqVQgwbroBVi1jiS4h0mLaw2XX8r/u0D/1karxOpgZ0USOAN3N/9BpecKcAkcP/zj9cE9lEEFmwBvLo6gS4WYsvIfOBqRQtC5vlwAr2HJkuF8XyMBDRbwIyx/qEe2rq1RusxZRNV1KCI6h2qZ0VhxOuHMApj15sSM1k0W+ltAnJL7JJnojgnrOVd50VlRGvf+xSKiXQDXdvxiLssCNeQE5oSHa7Rtd/G1J5jh3x6jkZadakWV8lpqs3LDvARIlZ0bYPyGoUsSWWaRDxG2vItSq9BR7eCNqlrA7nXwhFNlUggS78L9UJk0tmGdMAZVwbrXxiRIQYbaimRcIRl14lQ3AhcMcdG6ULn9PUGM8SYeWZXbuBLDzQteS7gDMs11cAAPJo2Pgf07NOzR89ulR1gtuRyISDAgCcmC9rkvP+81gL3k0ctcIfssJWdaqXYtZyncbjFjo0kD3JQkVzgi/oOV2f+PMpFgAc/xR2eZfENMi4X6lgtgNWOyqaer6X4gQPTquhjT3Bn5YVGqsj25a/UqQvej0MS9iZ4B4/Wi0w72bQeXRyQADPpKMkglUjPVTmzPknPtyryraYC8c13svOTdWxJ9fEb8DD0P3LTmXFtAjRsFiXtdB5OgzafDWnS2BgmNf1Tf6WI2bg98UhctBxv5D2phr7WAoEeRR2sE9ChO6CP4GRrvQQ2qv6h/nkPNGAcIRon9DFxXGh1XNu/LPcmcFQKoHa1Fd1tIBxULmkksflznOHOxQwBh58yIRF/5zSNYzEznc9CJbqjDcfeu/ix8BhdgZTUo9tytKHL7TrSNpfNfyjlWrMyOlYJethhc6su+jdc1WXz1c1lZRsj1wHd1lPaqx1tmc1/HlD//u5X0RqN6UilYSdZ2fcgWfm3QqW0b9d2UVRT87i6Pty4+lm81oEFPG1WS4JN6S/Fz2WpnaYJfIZU/gI="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1232,37 +548,7 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
-theorem projected (x y h d : ℕ) {r s t : Finset Leaf}
-    (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four) :
-    restrictTo (r ∪ s ∪ t) (factors x y h d) =
-      quiet h d * partialStep XMark r.card s.card t ^ x *
-        partialStep V r.card s.card t ^ y := by
-  let S := r ∪ s ∪ t
-  have E : restrictTo S (front XMark hitMark endAt) = partialStep XMark r.card s.card t :=
-    project hr hs ht _ fun _ => unchanged S _ rfl
-  have F : restrictTo S (front V hitMark endAt) = partialStep V r.card s.card t :=
-    project hr hs ht _ fun _ => unchanged S _ rfl
-  rw [factors,first_low,first_far,first_left,first_right]
-  change restrictTo S (quiet h d * _ * _) = _
-  rw [map_mul,map_mul,quiet_keep,map_pow,map_pow,E,F]
-theorem price_enum (A : Series →+ ℚ) (n : ℕ) (g : Shape → Series) :
-    A (enumerate n g) = enumerate n (fun v => A (g v)) := by
-  simp only [enumerate,map_sum,scale_sum]
-def offer (f : Frame → ℚ) (X Y : Shape) :=
-  act f (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size (X+Y)))
-theorem quoted (x y h d : ℕ) {r s t : Finset Leaf}
-    (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four) (f : Frame → ℚ) :
-    applyPrice f (restrictTo (r ∪ s ∪ t) (factors x y h d)) =
-      enumerate x (fun X => enumerate y fun Y =>
-        (picks r.card s.card (X+Y) : ℚ) * offer f X Y (quiet h d * ends t (X+Y))) := by
-  rw [projected _ _ _ _ hr hs ht,power,power,enumerate_left x,enumerate_right,price_enum]
-  apply congrArg (enumerate x)
-  funext X
-  rw [enumerate_left,price_enum]
-  apply congrArg (enumerate y)
-  funext Y
-  rw [push,scale_sum]
-  rfl
+proof_archive 1595 "tVTBatwwEL3nK+ZoJ8vS88IWlpI9pbSwIWQJqVG9Y1uNLTkjebNu6a2E0mOhl3xCPytf0pEse52QlhTaNSvZT5rRmzczsgVqwgpq0h8wtbiBaActFLCBGdx/+RHDJwIDlr+WUhm0cIIi+3wA/IsKYpjg/tstaIUxA4YB4wF7ox3gDK0HMt1QDDNvSWgsydSeaojY/utPZ8SjZZNMpFaTgUAjhrk3AbhuJB/vmB1CLchKUa4s1nD+WtAV0DQVtAHTTRbesYPDYAkP9p89sbeF2Rzet7y/5DNW7usBL14oxBbh2AW8J79iuqSVDRwKaf2MarPgUObPoDnrogvyAyvKGrJqCWSN4nH+EhqVFkLlnJoVA5SVPZnlb8ic/ZnI2b8iQTdwEbI1ySQZm5T6JrxlgnoMMxteSeaFvWTLztcj8uP8Ju7viCfhnErUSdWUk372m5MrxNpDNR/cz8eT5eWBHepappigaiqIFqzXCkkiJ/X2+xGX9x3Xm+oLPcrdeiFqdMthZ1+xC4icEyRhERTkjtsYiJxSW6fUwjnaxvFQUUZWNfdH2cLFYOHJmqaamFSU6N4uDzaYgc4yJHbm2o1E1THpeJ7DuucXdxlj6SGD6ERucbpKOdzNmxqVVPn0lS5LzuT0FKkyU2MFM3jBj/MRGfkR2d3ROo7jQafrRv//5n8qrk5eUddl+9blykX0N9fD/n7Yp2PXpePcpWOPtr6a1wwO10JUy/TKPOoHL40XgOkdhpRknXbjGuXmctoEJYd0u2rd36ZJePqemnCFIoVx4OabBHYjwLfKZF+9rmu8SJBqldOC8nFB7mJe5uhwx1dR4PDQ+bNdtSNX6z6cxhTjSgV/AfwC"
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1285,37 +571,7 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
-theorem mul_enum (n : ℕ) (g : Shape → ℚ) (v : ℚ) :
-    v * enumerate n g = enumerate n (fun X => v * g X) := by
-  simp only [enumerate,mul_sum]
-  refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ =>
-    sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
-  ring
-theorem sum_enum {α : Type} [DecidableEq α] (s : Finset α) (n : ℕ) (g : α → Shape → ℚ) :
-    (∑ i ∈ s, enumerate n (g i)) = enumerate n (fun v => ∑ i ∈ s, g i v) := by
-  induction s using Finset.induction_on with
-  | empty => simp [enumerate]
-  | @insert a s ha ih =>
-    simp only [sum_insert ha,ih]
-    simp only [enumerate,mul_add,sum_add_distrib]
-def signed (i j l : Bool) (A : Series →+ ℚ) (P : Series) (v : Shape) :=
-  ∑ r ∈ Live.ScoredOpening.Collect.one.powerset, ∑ s ∈ two.powerset, ∑ t ∈ four.powerset,
-    sign i r.card * sign j s.card * sign l t.card *
-      ((picks r.card s.card v : ℚ) * A (P * ends t v))
-theorem sift (i j l : Bool) (f : Frame → ℚ) (x y h d : ℕ) :
-    sieve i j l f (factors x y h d) =
-      enumerate x (fun X => enumerate y fun Y =>
-        signed i j l (offer f X Y) (quiet h d) (X+Y)) := by
-  let L (r s t : Finset Leaf) (X Y : Shape) :=
-    (picks r.card s.card (X+Y) : ℚ) * offer f X Y (quiet h d * ends t (X+Y))
-  calc
-    _ = ∑ r ∈ Live.ScoredOpening.Collect.one.powerset, ∑ s ∈ two.powerset,
-        ∑ t ∈ four.powerset, sign i r.card * sign j s.card * sign l t.card *
-          enumerate x (fun X => enumerate y (L r s t X)) := by
-      refine sum_congr rfl fun r hr => sum_congr rfl fun s hs => sum_congr rfl fun t ht => ?_
-      rw [quoted _ _ _ _ (mem_powerset.mp hr) (mem_powerset.mp hs) (mem_powerset.mp ht)]
-    _ = _ := by
-      simp only [mul_enum,sum_enum,L,signed]
+proof_archive 1750 "rVVLbtswEN37FLOUEkEHCOC26W9loAXShQ1DEGRpJDGVSJmk5Bhtd0XhbQt0k1vkIjmET9IhrY/lOkBbVFpYnJk3Q755Q+schcQSyroIkdclOByuYP/1pwtORl83eVQh7L/9INs92Rrrpa+rCdDTwAUYGMpII3DIYDpaO2nNYQ7TZzYygzkBp7DaElixsgLBiy0se4RntqHqMiC/xJRxBFqFseCZBJkWYNKF9FLCpxx2X3+Nguehqcl4NtEtJSbUUvLp8YFO/WFb4RdYvsaYJdGqwDdreHwIwFHke8u4Qk1r95Q/ghryTmg8kOfsd9+BwX63A+WNacuAue45Lhuz1xGOQqEZaGU8qWPNBAcFtaLztJvze0dIvg3TOQV/BiwrvbXEmHYMnQis94WBSg0RJcsjYHnP79A8Q1Mblkcey4PTgHF3oyTxDIR+w4QpLdkqmCSYEiLjmIDD4BYKYu6lEAWReG1EiJKhMvRdtjJ831tbTVqCDQtU3dAjLT0z1qB/E1M7k3cVcmLDfyWKAmPtC45+JTYoiRvPQpSF6I04sWtrT0UtB0d7xowT+dKPI5mQvO36FtRoXYBu1xZDXXcqFn9UHayN7ufqAq7N8cxYJYpqN647KJKl+jeCUqM/GZXHU3oHW8gh6ZR41W4XG4QDOiVcFGshFbSxpLZ2g4Pm7o7md7Bu7dgsOil0TFDvDrkdkaYoqcQcFrSXdc1oNGwFZ365cAepFmSfgSPBnLMfohlGqQmlCuO2EnXnmLNJB/aOih/VHvg87IHSxVER26w0/v9RMj0nT0nnH2XzZ51xZnCgc37Es3mevE0l5PL8xUgjr857iFLd35k2+waW61po0kDYvk6JZdgd2qfLIJfuGaM6Z9Ru0HcmHB3j6Frp/rG87p72Zt5Bh8HkFw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1338,37 +594,7 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
-def finalPop (v : Shape) (k u : ℕ) :=
-  coordinate (v 4) 0 (k+u) (v 2 + v 3 + (v 1-k) + (v 0-u))
-def wide (v : Shape) (u : ℕ) := (v 0).choose u * 2^u * 6^(v 0-u)
-def side (t : Finset Leaf) (n k : ℕ) := (spike t)^k * (other3 t)^(n-k)
-theorem final_eq (v : Shape) (k u : ℕ) :
-    endAt 2^u * endAt 3^(v 0-u) * (endAt 2^k * endAt 3^(v 1-k) *
-      (endAt 0^v 4 * endAt 3^(v 2+v 3))) = tailAt (finalPop v k u) := by
-  have E : tailAt (finalPop v k u) =
-      basisTerm (v 4) 0 (k+u) (v 2+v 3+(v 1-k)+(v 0-u)) := by
-    simp only [tailAt,finalPop,coordinate,basisTerm,end_pow,← point_add,Prod.mk_add_mk,zero_add]
-  rw [E,basisTerm]
-  simp only [pow_add,pow_zero]
-  ring
-theorem split_terms (A : Series →+ ℚ) (P : Series) (t : Finset Leaf) (v : Shape) :
-    A (P * ends t v) =
-      ∑ k ∈ range (v 1+1), ∑ u ∈ range (v 0+1),
-        (side t (v 1) k : ℚ) * ((v 1).choose k * (wide v u : ℚ) *
-          A (tailAt (finalPop v k u) * P)) := by
-  let R := endAt 0^v 4 * endAt 3^(v 2+v 3)
-  have L : line8 = ((2:ℕ):Series) * endAt 2 + ((6:ℕ):Series) * endAt 3 := by simp [line8]
-  have E : P * ends t v = gap t ^ v 1 * (line8 ^ v 0 * (R * P)) := by unfold ends R; ring
-  rw [E,gap,expand_bin]
-  refine sum_congr rfl fun k _ => ?_
-  rw [show endAt 2^k * endAt 3^(v 1-k) * (line8 ^ v 0 * (R * P)) =
-    line8^v 0 * (endAt 2^k * endAt 3^(v 1-k) * (R * P)) by ring,
-    L,expand_bin,mul_sum]
-  refine sum_congr rfl fun u _ => ?_
-  rw [← final_eq]
-  unfold side wide R
-  simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_assoc]
-  ring
+proof_archive 1556 "hVRLb9pAEL7zK+bojZ2IRxVVVLTKIT2hCtHeULAWvAbL9q7rXZum5yri2FTqhZ/HL+nM+oGpQnKBnZ2d75vHNw5ECGEkeTJTGTgljOHrlmeCgRNDgdbx118G40kPYK1UHuBLI+jdOwZ9fOMWjKwhuFDCCH/RGFzHrDr1rwvGegFS7KJAnMN3wO1TdrPeKqUFsl7BcEm/t8saw0JoC2Ew7HMktTAwFTxEIAlxF0pnUSzAsGWMCI4yW5GPyHQkptVDU+UirUr2xffLJWPFAEIGd6bOpjqPmpwIvXHH527bgCsLAM2j/hJ7dv5s6GLLGGMwAcOjBK+ddhIlFlXYglaPCLTlpYB7zO3Sw0nNtuI60t9Enr4wI6Jz6/TcZjotBWCD0wyUTB5hUdF4DYt3mr3XMnhYip+pnXd8+g2ZiqTxeRB4s1wFN2lMZz+NvZ8iV3R+QIp8B4v7EwBddTgRygLQP0XZiEhu2pnpLImMbzBSg3NHYxN5JDQcn/64OLQDVjlrb9lLUunMuprvHYXYoWgwUJ76eNw/Y2OP+z3kXG6sdAfugHnWUZw7+uSo43DeVqfGRrBamgerFnvTqNyq025FWYvucNJMndqlYV/BrDO4BOubk/WG0BoZTZEtiaR4j7pznOGY5D5umtbE0UI7zu3LzlHFXQ1vYbEeuiLtthRJNjzD0xLPAyq64iazT+a8Ww4UMlRJUEXPP1Tzb4SDOJ74kXGU3SqSVh4CWyNAF6m/VnKTQx4mEBb0RfBh8hE++XWw3qodvLqtF/OqFGGdy9r1BlATieVQ/pU0pp3UvbRIfEz61RKK/0qgLWu+WhRYd8qqzepofr5OX7i5WXNtfCTzWoP2tTVUiEebDNdarduF+wc="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1433,36 +659,7 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
-def count (i j l : Bool) (v : Shape) (k u : ℕ) :=
-  hits 1 (v 3) i * hits 2 (v 2) j * fourHits (v 1) k l * (v 1).choose k * wide v u
-theorem separate (i j l : Bool) (A : Series →+ ℚ) (P : Series)
-    (v : Shape) (e : size v ≤ 6) :
-    signed i j l A P v =
-      (hits 1 (v 3) i : ℚ) * (hits 2 (v 2) j : ℚ) *
-      ∑ t ∈ four.powerset, sign l t.card * A (P * ends t v) := by
-  rw [size_eq] at e
-  rw [← picked_eq Live.ScoredOpening.Collect.one (by decide)
-        (Or.inl rfl) (by omega) i,← picked_eq two (by decide) (Or.inr rfl) (by omega) j]
-  unfold signed picks
-  rw [sum_mul_sum, sum_mul]
-  simp only [sum_mul,Nat.cast_mul]
-  simp only [mul_sum]
-  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
-theorem signed_eq (i j l : Bool) (A : Series →+ ℚ) (P : Series)
-    (v : Shape) (e : size v ≤ 6) :
-    signed i j l A P v =
-      ∑ k ∈ range (v 1+1), ∑ u ∈ range (v 0+1),
-        (count i j l v k u : ℚ) * A (tailAt (finalPop v k u) * P) := by
-  rw [separate _ _ _ _ _ _ e]
-  rw [size_eq] at e
-  simp only [split_terms,mul_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun k hk => ?_
-  rw [sum_comm]
-  refine sum_congr rfl fun u _ => ?_
-  have K : k ≤ v 1 := Nat.le_of_lt_succ (mem_range.mp hk)
-  simp only [count,Nat.cast_mul,← four_eq (by omega : v 1 ≤ 6) K l,mul_sum,sum_mul]
-  exact sum_congr rfl fun _ _ => by ring
+proof_archive 1402 "xVPBjtMwEL3vV8yxyUYRXSQOlQoqXJAWsZX2iKrI60wabxw72E5KOaPVcgMkLpz5sn4JYyfZtruLEFxQpNae8cy8efMmxwK4bpWDiYBrkDCDl1rLCCYdHS9L1iCdK2jptvv0PYLZ/ASgFM7C1L95GoGAuDececNZRGliKHRrXnsjmaYRVJQ57s8pL7W2SKYYNiJH6KA9cSVqgzVYbJhhDh+gWXg0aARa2N18OyUsP8i6vLNGhAqOQSOdrfjoC+w+/4RnhD08smKtMIe+wAKW5J8HB8Xfa2zW14kHx77B0THE7W6/gqPf29B32ugNGosuCbWoiks5MznlWXjMMaDKLQV0nk642lIWs4F3HmyG71fAHOBg2918gUbwCnPywBvRYXrJiar8okEl1Dp9paVE7lKtiLSrLeTIidRoAEYtXZhUKAmm8DTSA13jmlFzyXFqt9GH8UOceRB3vaLUrSq0zEcmfRI79tDWWd3KjP6p+/7iI6yoG9BKbu+eJG+Zp8W6R54MGbwVPzDuQiau1TrggaJVkNE3f/4PDmrFEHF7yYUmPAX/R3NeO1XQjmFqjWFJTqdREhztseOJd+xH2y9un7SDcUmDYElojgm5oL0uhGJyqZv+iXcu7+luXLrs4MPVb1R5OMlGCpc5NLVNDkY26oDrur8jQcBHJlJBWfmRvMj+Jqrt5xiCStYhnFPbVeCbqPOdeWVJzHSRSUegOIdJjXUWaEwJfVlFx40EIo8EGbbDL3MQxih/KuRLDKM9Bzm2nRxI/Q+KHfX3Cw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1483,44 +680,7 @@ open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
-theorem toss_low : toss (traffic 1 2) = Live.ScoredOpening.Collect.low := by
-  rw [toss,Fin.sum_univ_four]
-  change ((0:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((14:ℕ):Series) * _ = _
-  simp [Live.ScoredOpening.Collect.low]
-theorem toss_far : toss (traffic 1 3) = Live.ScoredOpening.Collect.far := by
-  rw [toss,Fin.sum_univ_four]
-  change ((0:ℕ):Series) * _ + ((0:ℕ):Series) * _ + ((2:ℕ):Series) * _ + ((14:ℕ):Series) * _ = _
-  simp [Live.ScoredOpening.Collect.far,two_mul]
-theorem toss_wide : toss (traffic 2 3) = broad := by
-  rw [toss,Fin.sum_univ_four]
-  change ((0:ℕ):Series) * _ + ((0:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((7:ℕ):Series) * _ = _
-  simp [broad]
-theorem rear {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c)
-    (base : covers A 1 V c) (h d : ℕ) :
-    covers A (quiet h d) (Up.back 1 V h d) (c * 16^(h+d)) := by
-  have K := advance (traffic 1 2) (by decide : 0 < 16) hc base h
-  have L := advance (traffic 1 3) (by decide : 0 < 16) (by positivity) K d
-  rw [toss_low,toss_far,mul_one,mul_comm _ (Live.ScoredOpening.Collect.low ^ h),
-    mul_assoc c,← pow_add,Nat.cast_ofNat] at L
-  exact L
-def folded (V : Up.Table) (h d a m : ℕ) :=
-  Up.draws (traffic 2 3) 8 (Up.back 1 V h d) m a 0 0
-def ending (a o : ℕ) : Pop := a • unitAt 0 + o • unitAt 3
-theorem ended (a o : ℕ) : endAt 0 ^ a * endAt 3 ^ o = tailAt (ending a o) := by
-  rw [end_pow,end_pow,← point_add]
-  simp [tailAt,ending]
-theorem rest {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c) (base : covers A 1 V c)
-    (h d : ℕ) (v : Shape) :
-    A (quiet h d * Terms.finish v) ≤
-      c * 16^(h+d) * 8^(v 0) * (folded V h d (v 4) (v 0) : ℚ) := by
-  have L := advance (traffic 2 3) (by decide : 0 < 8) (by positivity) (rear hc base h d) (v 0)
-    (ending (v 4) (v 1 + v 2 + v 3))
-  rw [toss_wide,← ended,Nat.cast_ofNat] at L
-  refine le_trans (le_of_eq ?_) (L.trans_eq ?_)
-  · unfold Terms.finish
-    congr 1
-    ring
-  · simp [ending,unitAt,folded]
+proof_archive 2020 "tVTNahsxEL7nKeYoxcvin9AaU1NCoZeatpA0l2AvsqTNiu6unF153RAKPYRAb6WQS4+l79B7H8VP0pFkbzeOnVCaXnZHo/n95huZROpCZmB0WUapXsDAiUBMweJYcehAl8IQRqqS4RFHW/FmJnOVn4UvdJpKbkLnNYTpxR5AsYBT6x+8VHlYzrNonqsqivW8GOMtT1h+JoGQ9mB5dUMHR7JQsqSwDxG0UN35O/XBXf0QIsxTqmwGp/eXPN4zzdZjVmxpvfdA687rUVrfoe4+eutYcmAWOsrm6QYECyXkHQy6HoNpoZn4v63umPLT+zt1hf1ppJA4kctDbMM7wPL6awuWV98+wuUJat/NwmM2TSUeOR7dBUms2Ibl5x/AKUYGIFNWWiy4rmRRwiFS4QTv0BSEc7uhMHCWtQU5nytpAA3QDNNMGX/v3LyGY+WdJxOStASlNZAJqyS8skcmKpZzubF3ZHoBQnI/mDY8wxAUsFxXXrIOMNoRoLcjgFXOdKmMqpS5oFiAaAzVvgLBeicCpEmkc+n+XGcZwk8eeAsmkNDAgWOdWFlqDjxYXn/BpIuICRG8ZibkrDSRjlEcAzMwQgf5gXErCRlDrFMhBZDm0Fb4M8jqGQzRDa9FwRabpO1vGUOGzm1ouwwyF1g5EAa6Dgdv9cyBCctP3wFZbQ4NOrTQpKHo1XTDGLbIWyFQ55wmGGV/derhSSNvDVMpHskqN/rRW0uF+ghBCtZ/D5rKjYVtXJPehwl8lCb5S/Nv5N9FfL8UDfKTymZJ2EyuF6G5Adj3sSyyMoxVrsoEKmrjOzPcmMYmoNifYKy2lchq5m5WNsOBy9OmvtaNrdlO+u5W0vfvcp64l6JeJbejNpfvdM2NdQ0dpECFwe23R2lzW+yr6ebkuLCL2oVEKCSkMsJKc6QqSjqO5Dk8jzDDKHTq1Rntf/1Eslk8bgG5enHyswI6Ti6wSm/tieHrDjxPA4/neO83"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1543,37 +703,7 @@ abbrev Calculation := Probe → ℕ
 def Represents (g : Calculation) :=
   ∃ P : Poly, Ranked.Fits 6 P ∧ ∀ f, g f = Ranked.coeff P f
 variable {g j : Calculation}
-theorem atom (p : Point) (u : p.1 ≤ 6) (v : p.2 ≤ 6) :
-    Represents (fun f => f p) := by
-  refine ⟨[(p,1)],?_,fun f => by simp [Ranked.coeff]⟩
-  intro a ha
-  obtain rfl : a = (p,1) := List.mem_singleton.mp ha
-  exact ⟨u,v⟩
-theorem joinSum (a : Represents g) (b : Represents j) :
-    Represents (fun f => g f + j f) := by
-  obtain ⟨P,hP,eP⟩ := a
-  obtain ⟨Q,hQ,eQ⟩ := b
-  refine ⟨P ++ Q,?_,fun f => by simp only [Ranked.coeff_append,eP,eQ]⟩
-  intro w hw
-  exact (List.mem_append.mp hw).elim (hP w) (hQ w)
-theorem scaleCalc (c : ℕ) (a : Represents g) :
-    Represents (fun f => c * g f) := by
-  obtain ⟨P,hP,eP⟩ := a
-  refine ⟨Ranked.translated c (0,0) P,?_,fun f => ?_⟩
-  · intro w hw
-    obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hw
-    simpa [Ranked.offset] using hP z hz
-  · simp [Ranked.coeff_shift,eP,Ranked.offset]
-theorem loopCalc (n : ℕ) {u : ℕ → Calculation}
-    (h : ∀ i, i < n → Represents (u i)) :
-    Represents (fun f => Up.plus n (fun i => u i f)) := by
-  induction n with
-  | zero => exact ⟨[],by simp [Ranked.Fits],fun _ => rfl⟩
-  | succ n ih =>
-    exact joinSum (ih (fun i l => h i (by omega))) (h n (by omega))
-theorem boolCalc {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
-    Represents (fun f => u false f + u true f) :=
-  joinSum (h false) (h true)
+proof_archive 1336 "lZO/jtMwHMf3e4rfmFArumNgOHGcBBITQ3qIqaoiJ3VqF8e2YvtKC0gMCMGKxHwLAzwBO4/SJ+FnJ5c23KmCDo39+//92Hac6ZY1QJ1uIDFwDrkWyqWQeFyb7Ax2X77DI9xfx/3D2/35CeDvipmWWaachaT2Cmq4eIJ/Bv0XUG4wpmW1UAx2Nz9miSFn6ZxcFmQILTdgRWNgdkXVa7bIKs3qer67+YmZOEargQKnuNGlo0JBW0scg8IFxGKhywthXdawprBCLSVzWmVYMCaxN7RyobUn16Gm68WuUOJLj3opFjuQsESZ5di0Oqp0iZ8JrKDe6+0HxaY54TlhOTYOTjryTQmfEjbtfeWIUw6TCUzvxaSV3IxZFdQYphbYB8uNwK2BrwcGyUCpi4+I1mnGpEAMPIc1SudT/AyQbEUle0ZlBUmFTHYfv6X3ATtCp4IHgdC/sdnr7+W5liorqWMLLJScktMU8hGUy6KT+/vXWPFhny3hW4KXpm80UGio6RDE+MCWDlx1XVvm5uDDhQJkswW+7frcvauF5aJ2Af84e8AotTYdRXVL8a3vVrD79BWCz6NModX7OEzCg/fzBxAEBDwGFcMOAXsQ6VHwr0xmpLeYGm0i2DAJj2J/FkItfBW6YtRaOI6md7BliBGDh4czm5O/n+hz4ew8nkIRQju4Mdv6qsJqgqM9DteVGV4bOvp5ZMjkuEiwum7YkqZpuIBh4r1lYFhqLSPDSO4p7u6gG2H7L1geaiotiy/Zg2s9664sZgyT8y4mjhgi0pM/"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1591,56 +721,7 @@ namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.High
 open Ranked (Point Poly)
-def width : ℕ := 2^104
-def flagged (p : Point) := width^49 + width^(Ranked.index p)
-def detect (w : ℕ) (f : Probe) := Up.plus 49 fun i =>
-  Up.term (Ranked.digit width (w % width^49) i) (f (i%7,i/7))
-theorem flagged_eq (P : Poly) :
-    Ranked.coeff P flagged = Ranked.packed width P + width^49 * Ranked.total P := by
-  induction P with
-  | nil => simp [Ranked.total,Ranked.coeff,Ranked.packed]
-  | cons a P ih =>
-    simp only [Ranked.total,Ranked.packed,Ranked.coeff,List.map_cons,List.sum_cons] at ih ⊢
-    rw [ih,flagged]
-    ring
-theorem packed_limit {P : Poly} (h : Ranked.Fits 6 P) :
-    Ranked.packed width P ≤ width^48 * Ranked.total P := by
-  induction P with
-  | nil => simp [Ranked.total,Ranked.coeff,Ranked.packed]
-  | cons a P ih =>
-    have H := h a (by simp)
-    specialize ih fun x hx => h _ (List.mem_cons_of_mem _ hx)
-    have J : Ranked.index a.1 ≤ 48 := by unfold Ranked.index; omega
-    simp only [Ranked.total,Ranked.packed,Ranked.coeff,List.map_cons,List.sum_cons] at ih ⊢
-    rw [mul_add,mul_comm (width^48) a.2]
-    exact Nat.add_le_add (Nat.mul_le_mul_left _
-      (Nat.pow_le_pow_right (by decide : 0 < width) J)) ih
-theorem exact_probe (P : Poly) (f : Probe) :
-    Ranked.pay P (fun p => (f p:ℚ)) = (Ranked.coeff P f:ℚ) := by
-  induction P with
-  | nil => simp [Ranked.pay,Ranked.coeff]
-  | cons a P ih =>
-    simp only [Ranked.pay,Ranked.coeff,List.map_cons,List.sum_cons,Nat.cast_add,Nat.cast_mul] at ih ⊢
-    rw [ih]
-theorem detect_eq {g : Calculation} (rep : Represents g) {w : ℕ}
-    (eq : g flagged = w) (cap : w < width^50) (f : Probe) : detect w f = g f := by
-  obtain ⟨P,hP,eP⟩ := rep
-  rw [eP,flagged_eq] at eq
-  have B : 0 < width := by decide
-  have A : Ranked.total P < width := by
-    have H := (Nat.le_add_left (width^49 * Ranked.total P) (Ranked.packed width P)).trans_lt (eq.trans_lt cap)
-    rw [pow_succ width 49] at H
-    exact Nat.lt_of_mul_lt_mul_left H
-  have D : w % width^49 = Ranked.packed width P := by
-    rw [← eq,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt]
-    rw [pow_succ width 48]
-    exact lt_of_le_of_lt (packed_limit hP) (Nat.mul_lt_mul_of_pos_left A (by positivity))
-  rw [eP,detect,Up.plus_eq]
-  simp only [D,Ranked.unpack A,Up.term_eq]
-  have L := Ranked.restore hP (fun p => (f p : ℚ))
-  rw [exact_probe] at L
-  simp only [Ranked.bonus] at L
-  exact_mod_cast L
+proof_archive 2357 "xVZNb9QwEL3vr5gLUgzRUlChH1CkAkIVqlCExAltI2/iJBZOnG4cdpfSW4UEJy5ceqmEOMDf2l/CjJ2PzapF4gKnxPbMG8+beZPEIoG5jE0G+7C6+Ab7B3D/5N7W9ijGg0TxNBUxeCWeBloWhpGBtT/Z3oM7zav3mhfvRDyWRSwWUDLrHAsjIgPe3CEz8BJCmempsChvynGp6goQJ6kLkHDwZAS0a8QshxYylqk0zQ0R6lYXnIG0kJ68tePLuzuMjUwm9Ezk7bVDcQpeYG+ulhgS0QEa2EiLJIGgy/CgPSh5hI8mYNBliJe83ZoYbbjCM8xhukRQzLqOjNQF7s2lyXDrIxRSYUJQybyEt+uO/voN/EHUifWMdFEBRyyZOUrAoehCLa+Hct5D4GNZmXHOy5Dg3Kqqc7uaADcEvvry3aLP5vBWZn5DxcTtySLt+HT4oZI5luKsZfQcPGqaJuoLaSp4CMEGzxt0rj7/aAnd/Z+EZvy9gCMKmOGJN11aXObILkUkuZIfBDlQay4gW1DsDELwHLHCURnqJMR33M8WrEd+2fPiJMHH92zumLVNEuoi0SoeGD0CnYuU/6OC57UKeRz79Ix0joJr68LwtvddF4gFRwW/4maMpqES5AEerckN1+6RGAitPbjDUs/pkB4zmWbGEhwjq7FAYrbgsesBBi8Zqjjr+syGC0uaEOvCHcyNYXMtsaoelaik+qBhub+6uETUg26AdEq3J3/fYxhkQPRfiHTT9U818om4iFfGVqVbIMHXy3XSsebmLA27sxSJesZVVCtOqaFCZ4JG92tRzkQlCpRoyuCsmcjnFs5Dx31I1ybhHCmPOPnN21KdPNjaqEM73ueQoAu6d8zqqeGygNXVz8DPAl8Eq6tfdIhXGbnbi8DvR7RNT5yOGuk8Xe+QRiyudVqLw15c7eAYmG8I3Haka13Xqt6NE511TTMcW4yNzYyj2pUhuvoFssS6mlC7V3UUNV7bezazow0hKWNnBunG9PI5apN7blnvv3I3fpj6VCn26tNX5NBvlUq4uY7DSqjEBrAntCNOKbwykxuvvbsufXdbZM864X/A+pcgI8K6YeCyQbtSVy6pQ6t7XEoj30uzZKyvv+sev/kHoDYYDRT0vBVOXVBMOPSbH4PG1JJ1TCw0dtjfBuWAl9oYCLbXL/vY/Yyx9TkeXafcqS7qqjt3PkQfaRK3fgM="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1661,46 +742,7 @@ open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
-def scaleFee (x y h d : ℕ) := (16:ℚ)^(h+d) / (512^(2+x+y) * (Fixed.two:ℚ))
-def weight (U : ℕ) (s t i j l : Bool) (X Y R : Shape) :=
-  Terms.multiplicity i j l R * income U s 1 (bits i j l) X * income U t 1 (bits i j l) Y *
-    8^(R 0)
-def charge (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool) (X Y R : Shape) :=
-  act (pairedFee q U s t Z (bits i j l)) (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size R))
-def coeff (U : ℕ) (s t i j l : Bool) (X Y : Shape) :=
-  rankFee U s (bits i j l) X * rankFee U t (bits i j l) Y / Fixed.two
-theorem starting (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool) (X Y R : Shape) :
-    covers (charge q U s t Z i j l X Y R) 1 (table q Z) (coeff U s t i j l X Y) := by
-  intro p
-  rw [mul_one]
-  change applyPrice _ (point _ * tailAt p) ≤ _
-  rw [tailAt,← point_add,apply_point]
-  simp only [Live.ScoredOpening.Collect.Terms.stamp,pairedFee,Prod.mk_add_mk,zero_add,add_zero,payAt,coeff,Fixed.val]
-  exact le_of_eq (by ring)
-theorem tariff (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool)
-    (X Y R : Shape) (h d : ℕ) (hX : size X ≤ 7) (hY : size Y ≤ 7) (hR : size R ≤ 7) :
-    sharedWeight i j l R * charge q U s t Z i j l X Y R (quiet h d * Terms.finish R) ≤
-      ↑(weight U s t i j l X Y R * folded (table q Z) h d (R 4) (R 0)) *
-        scaleFee (size X) (size Y) h d := by
-  have E : coeff U s t i j l X Y =
-      (((income U s 1 (bits i j l) X : ℚ) / 512^(1 + size X)) *
-       ((income U t 1 (bits i j l) Y : ℚ) / 512^(1 + size Y))) / Fixed.two := by
-    unfold coeff rankFee
-    rw [income_eq _ _ _ _ _ hX,income_eq _ _ _ _ _ hY]
-  rw [multiplicity_eq _ _ _ _ hR]
-  have C : 0 ≤ coeff U s t i j l X Y := by
-    rw [E]
-    exact div_nonneg (mul_nonneg (div_nonneg (Nat.cast_nonneg _) (by positivity))
-      (div_nonneg (Nat.cast_nonneg _) (by positivity))) (Nat.cast_nonneg _)
-  refine (mul_le_mul_of_nonneg_left (rest C (starting q U s t Z i j l X Y R) h d R)
-    (Nat.cast_nonneg _)).trans_eq ?_
-  rw [E]
-  have D (a b k n e x y : ℕ) :
-      (k:ℚ) * (((a:ℚ) / 512^(1+x) * ((b:ℚ) / 512^(1+y)) / Fixed.two)
-        * 16^(h+d) * 8^e * (n:ℚ)) = ((k*a*b*8^e*n:ℕ):ℚ) * scaleFee x y h d := by
-    simp only [scaleFee,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_add]
-    ring
-  exact D _ _ _ _ _ _ _
+proof_archive 2296 "rVZNj9MwEL3vr5ijnUZli/jSSgjxsZwQoC6IdtFu5CaTjWkaZxNvt+GMkLjBgQtnfll/CWM7cdNS0CKhXOyxPfNm5vk5CaZQxyLH54jAVtBABgkcwfrTdw5HD4GN7h2tP/3g5ywbJBxuAbs7un3Obg9Wg4ZDAOy5XGEy1NfKbuMHCTm8RnmRaWBvO0esBg0SPkBOlidK5WSawBTGND3JRIkm1gHAG6wW9XBxlWtZ5jKWumlPjSmULGK1QHgLNYyAzaSu3SKHSX9V765OISDXAA/O2RgOHcI4E9UFJXwJ2xg9ulOLDFHT+AbARUzplkJWmJhCXlqUGk63kNDZF3KJw5NY0b5XJRayuBg+VXmOsR663GstFiUc0mfCsFp+RBi3ZY0VpukNqroNrRLF3GAyiH6r2mZR7xbtFvjWHugMCfICCF2lCfT/KZztSqyWWBGytiObyrnD9gw3LdVilpv1U/LkKuF2+n2Wr7OGvMpCVwpKk/w1vCc6RarAM5pSkIKCiLLMm9eVjBEiapui/TQIQAuZP9ZQclh/+QlRe95Zw/Xnr2C3RiJJQusisnPjuJbUNVXkDby/WYtDT5bwdaWS4WJu3EaLefgRK+VC0NxMaGtD8W3OoevJUuQmKq4M73KMVBrhJTWwgYricd8vapc0lPn3btne7HaM9bSBZRMaWn5ObLnuG9u0s003tnFnG3c21/maOo7JO6cVm2v+NyJQJlcStdWooFWLVBayzgxJyLt1DLD+/I21IrRDEhsiVXmCyRaljEeShzscrEjwVjMsTi+PLlveDqbuVEe6TCwRjinXveSEh60/xtjfhMxU94fRWSuzIxi0Je4j6nnYI3Z/8DDlnPfvtMcNcFWYgrS4W0WwC4b9LpShV+S/bBLuNU/PNlfOK3h/TzY+6yr1lIAeWkLsr9cGnnF4fGaHjvCJXEaFKgokHTKXuxv37S+FHsai1p0h4vZ6lKqWWi4JFuddQ/7xGN+3y+SNxER0iOhKWtVJ2x1kSElgK6w1Jc68jP5B7Qytxu0V/D0WH2pqUm3q+qjTqGNf12fABMxgDgUgmPe8e8u7dOf2oTZPN2PiaIsrg5Wzz3bMzTZ1uL8aAYzutX8GAb2vaE4X7kcA6N+BzQMRzAJaCIz1O+9C+yvlfzh8t3tK2u0KfQ2oqJtJqa43E5XSMCSTkU5HFiOFXiSf9XhK38Ev"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1721,31 +763,7 @@ open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
-def scan5 (n : ℕ) (g : Shape → ℕ) :=
-  Up.plus (n+1) fun a => Up.plus (n-a+1) fun b =>
-    Up.plus (n-a-b+1) fun c => Up.plus (n-a-b-c+1) fun d =>
-      ways n a b c d * g ![n-a-b-c-d,d,c,b,a]
-def each (f : Bool → ℕ) := f false + f true
-theorem scanRep (n : ℕ) {g : Shape → Calculation}
-    (h : ∀ X, size X = n → Represents (g X)) :
-    Represents (fun f => scan5 n (fun X => g X f)) := by
-  unfold scan5
-  refine loopCalc _ fun a ha => loopCalc _ fun b hb => loopCalc _ fun c hc =>
-    loopCalc _ fun d hd => scaleCalc _ (h _ ?_)
-  rw [size_eq]
-  change a + b + c + d + (n-a-b-c-d) = n
-  omega
-theorem scanBound (n : ℕ) {u : Shape → ℚ} {g : Shape → ℕ} {r : ℚ}
-    (h : ∀ X, size X = n → u X ≤ (g X:ℚ) * r) :
-    enumerate n u ≤ (scan5 n g:ℚ) * r := by
-  refine (enum_le n h).trans_eq ?_
-  simp only [enumerate,scan5,Up.plus_eq,Nat.cast_sum,Nat.cast_mul,sum_mul,mul_assoc]
-theorem eachBound {u : Bool → ℚ} {g : Bool → ℕ} {r : ℚ}
-    (h : ∀ b, u b ≤ (g b : ℚ) * r) : (∑ b, u b) ≤ (each g:ℚ) * r := by
-  simpa only [Fintype.sum_bool,each,Nat.cast_add,add_mul,add_comm] using add_le_add (h true) (h false)
-theorem eachRep {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
-    Represents (fun f => each (fun i => u i f)) :=
-  joinSum (h false) (h true)
+proof_archive 1323 "hVRNi9swEL3nV0xvdiMHeuglsC1socceuhQCIRjJkj+KLLmWxZKWhR5K2R5b6GXP/WX5JTsjf8QO2/YQrBm9J817o4lUObiMm5cQGdjC6dvvGKICVzclbxScvv/qc9urFcCHZtNo7xC6fhFD7g1wuHo1Syd83BC4gQxYbCZi3M4ueYlIsnFTjlyAW350QNcIpEh4DgU82w/wRDLJMiYYP6wkylA8KyHKsfZra/W8dMgh59opWOOqa71adaWyraqD9PeqmYn/shT/huvMa95V1tyFmqKSkPdfYcfAVZ8V7OAKKyQsHtQqp0znyMJdjFcHyjxP+nIS35tu+syOMkiBPA71iiMSvcmtlj0Qw1bllVGgrW2oKEiHBpShBxdpAaV4Ip1BmY3mXmxJKOVQl1ZDHrWm8DqN6fZb2JPcVH06YJiV3BQKb1/jVWs8d40HrKdOJjImVxBoa1Xwhd3X1hs5N9xfvLaHu8smIA5zbWA8/LcNHtenH39CD7ZIiPHZtGMvlPG1anmnEOx72NiJYgJPLRg8j4iVauKU8aZruXHoAzqDEFfVDVijj7CfzmbhSDa8b4Syd7zbZNx1qfP1Oai9ZpgIX/yl3DmbHSa36EH3bgWPZq96tGj+0P/qkGCoVIyWiB4zmgLR6f7nAIl7TJijJ8wgpXyQ+rYy3bFRG6peYBGMSGdhXEqGvyCMvpmt6wN4V5kCKNaKIFQiTWNMizCg8UI7DeZS+XwazwIrthgxD9W/R2/4o8CwohDxw9wh5aOtzI2vzxVNRa4eAQ=="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1770,51 +788,7 @@ local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
 open Live.High
 open Matched (income income_eq covers scaleFee)
-def coeff (s t : Bool) (m : Finset ℕ) (X Y : Shape) :=
-  rankFee 64 s m X * rankFee 64 t m Y / Fixed.two
-theorem starting (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape) :
-    covers (offer (pairedFee s t W m) X Y) 1 W (coeff s t m X Y) := by
-  intro p
-  rw [mul_one]
-  change applyPrice _ (point _ * tailAt p) ≤ _
-  rw [tailAt,← point_add,apply_point]
-  simp only [Live.ScoredOpening.Collect.Terms.stamp,pairedFee,Prod.mk_add_mk,zero_add,add_zero,suffix,coeff,Fixed.val]
-  exact le_of_eq (by ring)
-def cost (m : Finset ℕ) (v : Shape) := income 16 false 0 m v
-theorem first_cost (s : Bool) (m : Finset ℕ) (v : Shape) (e : size v ≤ 7) :
-    rankFee 64 s m v = (cost m v : ℚ) / 512^(1 + size v) := by
-  have HC : Live.Head.cap 64 s 0 = Live.Head.cap 16 false 0 := by
-    funext j
-    simp only [Live.Head.cap,CDF.size,Fin.val_zero,if_true]
-  have E : packedPrice 64 s 0 m v = packedPrice 16 false 0 m v := by
-    simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,Fin.val_zero,if_true]
-  rw [rankFee,income_eq _ _ _ _ _ e]
-  simp only [cost,income,fast_eq,E]
-def endingPrice (W : Table) (h d : ℕ) : Matched.Probe :=
-  fun p => Up.back 0 W h d p.1 0 p.2
-theorem tariff (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape)
-    (h d k u w : ℕ) (hX : size X ≤ 7) (hY : size Y ≤ 7) :
-    (w:ℚ) * offer (pairedFee s t W m) X Y
-        (tailAt (finalPop (X+Y) k u) * quiet h d) ≤
-      ↑(w * cost m X * cost m Y * endingPrice W h d ((X+Y) 4,k+u)) *
-        scaleFee (size X) (size Y) h d := by
-  have E : coeff s t m X Y =
-      (((cost m X : ℚ) / 512^(1 + size X)) *
-       ((cost m Y : ℚ) / 512^(1 + size Y))) / Fixed.two := by
-    rw [coeff,first_cost _ _ _ hX,first_cost _ _ _ hY]
-  have C : 0 ≤ coeff s t m X Y := by
-    rw [E]
-    exact div_nonneg (mul_nonneg (div_nonneg (Nat.cast_nonneg _) (by positivity))
-      (div_nonneg (Nat.cast_nonneg _) (by positivity))) (Nat.cast_nonneg _)
-  refine (mul_le_mul_of_nonneg_left (rear C (starting s t W m X Y) h d (finalPop (X+Y) k u))
-    (Nat.cast_nonneg _)).trans_eq ?_
-  rw [E]
-  have F (v : Shape) : finalPop v k u 0 = v 4 ∧ finalPop v k u 1 = 0 ∧
-      finalPop v k u 2 = k+u := by
-    simp [finalPop,coordinate,unitAt]
-  rw [(F _).1,(F _).2.1,(F _).2.2]
-  simp only [scaleFee,endingPrice,Nat.cast_mul,pow_add]
-  ring
+proof_archive 2327 "lVXNbttGEL77Kea4tBesJbgJIEAtUteCD/0xkBSWYDjEihxaW5HcNbmirJyLoL21h1xyLtD30pNkdpekKcZOWxiQh7Oz8/PNN7MJphArTFNgFRiYwHdKZQGwnMSZLCo0sP/tAynmsCDV65XQGMBkegRQimI9Q4QXZ1BBDnM47qsMqRbwFTl5wCQ0W3VkVqhKzKEyojSyuBtEvCbxjVhm+O/RKThQ1jWWFTCVplgC00KWmNjg1us15AFltAhgRDLzFVYuKaedTGG5IzeyMKUCbavZwk2+ySJV4C19xitR3CEIrbPdVSljhIhiKLIn4RiMkNkrAzqA/R9/Q9Tc91q+f/8nONNIJAl3LiL3bR1XMtegimwHNz/IGsPXMYGS/KyxIEjCc5VlGJvwDZZ5FRJSueZdZfyqVEmYr63bKF/zd1gqH4K+7QevNmkqH7grl3vka5HZsPggYgMZRiqN8B7YcgclBQyOEkeAyjwBet1vOEEVqxxh9AJSkVUIp4Rl3TU1lWVlIu+o+gKNej4ZklzJdwi1Q/Fl29kBsWqY2g5WxskTcvQxIGJ9PRq/ZSM4aVw89nQlaoTLc7J0AF+iSMJYaO/ulJwdqnsFtR4A0k2BDwZ+dR/DlrVX+fn3s9BGJ6gLC7RvgkwjU24ci1wqF5SJFvEaE0+kJg9fWP/gENpeNr0Eevb8MRktdvzyvKco6YeYaBO8K2XybIKWtQ3c3DfYsiPq/nBAWduGxpCngjqO9/zi1pEIi4QI5Ss5GOYVJK5r1P4J/ChMvCJaEpWX6PcIYQ0apt/ALzpcUnlU/jXYSzockazDcccy2hzys1X1nxeHw9Kls4YNbNuk2GreEnHeEpGtFq1ucUhOtp04Ah7DFxePs3X2zapgqSxEdqU05XRCG4hSsE7uN5JypZzcJmlu7d//xbZ02JB+/iguSOwD7YFi3uUZX59sAvLaBa9ikaFNjfnygkYgY9eV/sRYmg72JEwbT4yxLpdnBnDeD9yZL54zXwRB0H8demy3nPQbrLdUPB1X8yd0i27S7MyfunYNCzn0fnHrRL8TE1lHhSoKpAfJPgCt3Nf/JAwNPMVtFFHgNqhWlTSylmYXBC1S//Na8JSVHUwkvqDPiLa2e5nSxoIUKRGKZrykkln3njb88y+c48UTnGum4POgQWhoE1R2/r9tH7SLDtrZ4XMAnefaDZNdqzWcwf73f4ZHIzo6tQcNQoPjMR0TbYfb7qY1o8dMlUR4YZBvCmlemXZvsRllHY64/z/uSePB1mrHgPdGh3cIELZcq619SZ1rsjj6BA=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1893,31 +867,7 @@ open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
-def tariffs (U : ℕ) (s t : Bool) (x y z : ℕ) : Calculation := fun f =>
-  each fun i => each fun j => each fun l =>
-    scan5 x fun X => scan5 y fun Y => scan5 z fun Z =>
-      let R := X + Y + Z
-      weight U s t i j l X Y R * f (R 4,R 0)
-def endingPrice (W : Up.Table) (h d : ℕ) : Probe :=
-  fun p => folded W h d p.1 p.2
-theorem tariffs_rep (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
-    Represents (tariffs U s t x y z) := by
-  unfold tariffs
-  refine eachRep fun i => eachRep fun j => eachRep fun l =>
-    scanRep x fun X hx => scanRep y fun Y hy => scanRep z fun Z hz => ?_
-  have S : size (X+Y+Z) ≤ 6 := by rw [plus_size,plus_size,hx,hy,hz]; exact e
-  simp only [size_eq,Pi.add_apply] at S
-  exact scaleCalc _ (atom ((X+Y+Z) 4,(X+Y+Z) 0) (by dsimp; omega) (by dsimp; omega))
-theorem all_bound (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) (e : x+y+z ≤ 6) :
-    inverted (pairedFee q U s t Z) (factors x y z h d) ≤
-      (tariffs U s t x y z (endingPrice (table q Z) h d) : ℚ) * scaleFee x y h d := by
-  simp only [inverted,window_eq,window,tariffs]
-  refine eachBound fun i => eachBound fun j => eachBound fun l =>
-    scanBound x fun X hx => scanBound y fun Y hy => scanBound z fun V hz => ?_
-  have S : size (X+Y+V) ≤ 7 := by rw [plus_size,plus_size,hx,hy,hz]; omega
-  have E := tariff q U s t Z i j l X Y (X+Y+V) h d (by omega) (by omega) S
-  rw [hx,hy] at E
-  exact E
+proof_archive 1416 "jVRNb9pAEL3zK97RFCtKq7SViNJKqdJzRJqEEEXWgsd40WI79hIw517yA3rpub8sv6QzaxZDk6g5IM0+5uPNvAcxJbCq1ElSIbhEH08/f3URVLAcn+a54ccKNdb+qz6+KTNZGGV1nqF/gmSRIcHJlw5AapK6t+Z3+5rtvUyTC1QTlX3EyoFDSWmA2gE3LbB2wMiXAYYsBjJ6iB4n9jDafLEkPU0tLiH0Nc81nHLDue+YYTDAUTjAYbcT886UxTqbnpd6QgiueavL4uCHGhvifVPE7bbnZT4mHsYjhEYhvJLcxBTjGpJZHLznz4eOTSkvae6vGZVUvO2iAbfHqlf31nh6/INPPNXtM6CipIoyy8p4iZrVXHlXLjCuOXWRCSE/mIGSEp2ROzk32VfEA7N/gT1dBPTKpCuvhaBenrTeRb1G6VrQrxE3StUD4YJXq/Sabzzs3fRG3WbDhjnKJW4Ls6giyQjbKF2FaR2m67tj0EpNLIjbVXpeIM9MjVtJiug+PNcHKo4jVRSmvoOyuBAPugrmZUiMigiBsvkcgWdwFProkG/PNGJpfYx8TlP1AtLdKquMicb5Iotf1XXE4UVKZLca73jpNZ119kClZT8FhdIlxd+JcL9RmlkGCS+UlxW2Dd0VN5Z/yRk8adfdVmzNHbmXKxY6v7v8m3BHkmlS5YhuDLVza08uXOoszpdy9iYKN4Pv9v126u6z57gWmj2H9lzXwM991+DPndfgjfeu/uO9q8Z7n9/uPSe/b3Ymdc3KrTg7/zF+hpxRLLTjpk0o5pSpboKz69nWrmedvw=="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1939,46 +889,7 @@ open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
 open Band (census cachedWord census_congr)
-theorem cached_income (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (m : Finset ℕ) (v : Shape) (e : size v ≤ 7) :
-    cachedWord 0 U s r m v = income U s r m v := by
-  rw [Band.cachedWord_eq _ _ _ _ _ _ e,Band.scoredWord_eq _ _ _ hr _ _ e]
-  simp only [Band.poly,pow_zero,one_pow,one_mul,feeN,income]
-theorem wide_income (U : ℕ) (s : Bool) (hu : U ≠ 16) (r : Fin 15)
-    (m : Finset ℕ) (v : Shape) :
-    income U s r m v = income 32 false r m v := by
-  have HC : Live.Head.cap U s r = Live.Head.cap 32 false r := by
-    funext j
-    simp only [Live.Head.cap,CDF.size,if_neg hu,if_neg (by decide : (32:ℕ) ≠ 16)]
-  have E : packedPrice U s r m v = packedPrice 32 false r m v := by
-    simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,if_neg hu,
-      if_neg (by decide : (32:ℕ) ≠ 16)]
-  simp only [income,fast_eq,E]
-theorem census_scan (n : ℕ) (g : Shape → ℕ) : census n g = scan5 n g := by
-  simp only [Band.census_eq,enumerateN,scan5,Up.plus_eq]
-def rates (U : ℕ) (s t : Bool) (x y z : ℕ) : Calculation := fun f =>
-  each fun i => each fun j => each fun l =>
-    census x fun X => census y fun Y => census z fun Z =>
-      let R := X+Y+Z
-      Up.term (Terms.multiplicity i j l R)
-        (Nat.mul (cachedWord 0 U s 1 (bits i j l) X)
-          (Nat.mul (cachedWord 0 U t 1 (bits i j l) Y)
-            (Nat.mul (Nat.pow 8 (R 0)) (f (R 4,R 0)))))
-theorem rates_eq (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
-    rates U s t x y z = tariffs U s t x y z := by
-  funext f
-  simp only [rates,tariffs,← census_scan]
-  apply congrArg each
-  funext i
-  apply congrArg each
-  funext j
-  apply congrArg each
-  funext l
-  refine census_congr _ fun X hX => census_congr _ fun Y hY =>
-    census_congr _ fun Z hZ => ?_
-  simp only [Up.term_eq,Nat.mul_eq,Nat.pow_eq,weight,
-    cached_income U s (r:=1) (by decide) _ X (by omega),
-    cached_income U t (r:=1) (by decide) _ Y (by omega),mul_assoc]
+proof_archive 1952 "jVVLb9NAEL7nV8zRVlZR09KCIgJqQ6seUIUKEUlRZG3ttb3BL7ybh4O4oUrcEBJ3Dvyy/BJm13a9TkvbVEpnZuebnce3ExmyNGcxuNQNmefwxE1jBtYYBrD9/tsGS6B0kqaRDV9zFM94Av3Db2CFSst7SxrBS9i3O4AfKy49BJMVeomG9yHNGMoMZcE3DJaw/fEXntsw0Kjy6o9p7sEejEFADjH6DKFKpjENhnBdICZfwacTmni9BuqwL+AYf4xoB+FidTsOmLn2mGEkweMM0iQqqoBZGhUkS1fOhuUpSRPmoKL/x4uI+IxdkDKrWUdWnVtxjz3YNytcoDzGov9A/wj1po9PaFvZozutuO3OwT74NBJsp0UhXTI4H2Gct3zJeueMqm5lVYThjtUIUgcA8BcJW0uYa8VoVAtKRm/OemqqhPtOwgIIF7VkXRfgMRfbg1lYB/sDXVvVhVmd4ykeZtT9zLx3OXfbJZr2/9TZyszwJ02WGS3I+cgw5Ph1LHXmQc49I3MdELv9xAKMq8tpEJ8KiUwjpw0/XJaIhXCESxOwklt+BPWIYXvzq7QNKl9IIMDqFeJQy3Wxu2ytQuN9LFnELKcS+alhZJz1skifzToe80GdiTY/ZcPQNRSwqY8GMKKRu4io5Gmi7kYigA/DV5gBwwendY56o81bWlT6Ql3OWlsnyqeyFNoyNSwbbbmqkQARPoZLdfukO+1eVUasSrI8BusDfosevknJs4i7XBaY0RxvvrQrV3xWF1QqF7DubJg+zpZLUWJsmDSgB2ByFzY1YSZQCbg34AVYl7BnY4N9JT0jWsPPLTn0WNRqetJk9Apdd4vuRm/Qo3o7lMNVhUkoAUOQNOe+37bWPKpett+mlI5CKhzZ3vw0qavoTrMM/dw0CfLjPNDzboLxxxzmjzlEarMznyesvlg74qou6RMaDGodTSGctinXOr6CUPEKXjvteisyqedTTa4W1Q8AiivGg1AS40fKMfawlQ+GfdtYEjbeN9E6ugTUvh8o7wdOTaBKhQqRurPOPw=="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1999,52 +910,7 @@ open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
-theorem any_wide_income (U : ℕ) (s : Bool) (hu : U ≠ 16) (r : Fin 15)
-    (m : Finset ℕ) (v : Shape) :
-    income U s r m v = income 32 false r m v := by
-  have HC : Live.Head.cap U s r = Live.Head.cap 32 false r := by
-    funext j
-    simp only [Live.Head.cap,CDF.size,if_neg hu,if_neg (by decide : (32:ℕ) ≠ 16)]
-  have E : packedPrice U s r m v = packedPrice 32 false r m v := by
-    simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,if_neg hu,
-      if_neg (by decide : (32:ℕ) ≠ 16)]
-  simp only [income,fast_eq,E]
-theorem scan_sum (n : ℕ) (s : Finset ℕ) (f : Shape → ℕ → ℕ) :
-    scan5 n (fun v => ∑ i ∈ s, f v i) = ∑ i ∈ s, scan5 n (fun v => f v i) := by
-  induction s using Finset.induction_on with
-  | empty => simp [scan5,Up.plus_eq]
-  | @insert a s ha ih =>
-    simp only [sum_insert ha,← ih]
-    simp only [scan5,Up.plus_eq,mul_add,sum_add_distrib]
-theorem scan_mul (n d : ℕ) (f : Shape → ℕ) :
-    scan5 n (fun v => d * f v) = d * scan5 n f := by
-  simp only [scan5,Up.plus_eq,mul_sum]
-  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ =>
-    sum_congr rfl fun _ _ => mul_left_comm _ _ _
-theorem swap_scan (x y : ℕ) (f : Shape → Shape → ℕ) :
-    scan5 x (fun u => scan5 y (f u)) = scan5 y (fun v => scan5 x (fun u => f u v)) := by
-  have E (g : Shape → ℕ) :
-      scan5 y g = ∑ a ∈ range (y+1), ∑ b ∈ range (y-a+1),
-        ∑ c ∈ range (y-a-b+1), ∑ d ∈ range (y-a-b-c+1),
-          ways y a b c d * g ![y-a-b-c-d,d,c,b,a] := by simp only [scan5,Up.plus_eq]
-  conv_lhs => arg 2; ext; rw [E]
-  conv_rhs => rw [E]
-  simp only [scan_sum,scan_mul]
-theorem swap (U : ℕ) (s t : Bool) (x y z : ℕ) :
-    tariffs U s t x y z = tariffs U t s y x z := by
-  funext f
-  unfold tariffs
-  refine congrArg each (funext fun i => congrArg each (funext fun j =>
-    congrArg each (funext fun l => ?_)))
-  rw [swap_scan]
-  refine congrArg (scan5 _) (funext fun Y => congrArg (scan5 _) (funext fun X =>
-    congrArg (scan5 _) (funext fun Z => ?_)))
-  dsimp only [weight]
-  rw [add_comm X Y,mul_right_comm (Terms.multiplicity _ _ _ _) (income U s _ _ _) (income U t _ _ _)]
-theorem wide (U : ℕ) (s t : Bool) (x y z : ℕ) (h : U ≠ 16) :
-    tariffs U s t x y z = tariffs 32 false false x y z := by
-  funext f
-  simp only [tariffs,weight,any_wide_income U s h,any_wide_income U t h]
+proof_archive 2393 "lVbBbtNAEL33K4abDdtIbQWHVgVKadUDBySo1FJZ1sZe21vsjdldJ3HFEVXlBkjc+bZ8CbPrtWMnTSmJ5KzfvBnPvJnsWmdsIlkBVNThjMcs5CKaFAy8c9iHxbffPngKV28mkxyXWYXrc1h8/wM7L/Be4u0pF7Dz3N8C/HhFAyimnfMUgQ8ZLZkP+5bi4p+DAgkFTOGwhfZ2IaG5Yg7fP4RxjS4ZnTI4O8Y47/iUjc4YjUcRLV2EwxW0F6QNAJBUgs01XNsbxYsSJiKv4WrgSo7fno4Uv2GEJ6FgKWRVu/LGNcQsQnkwC29vd9/W5lQI2hxP0FjS6DOL30seDUvs4xvqHGTW45NlliWtydlxD5B4OdI281TyuJe5DYhqP7KA3qObbpCEKh2yL+Qk2NJuRlRERaiqAjwxGI5Bw5O24bC4/WWw9rcdABPlOQhkVsJo8xIWdz+B4/UOFIEEMe6jZAN03cnxWvW4iKtI84lA0SvFReqyGnWGEG0zrjMkfwVWlLo2YWzhVzY8OS9HZV4prDqwpNcmgtRAMWZGgWfosNoolCN0tIySxe0PpAVrpJXwpKjykMYxMd74G8ZcacnHK1Ijy0gdd2KvabtZ0xieGomMkGbZEpJOsH+lh6mZOticRhpMntFEpBJkkpu/E4T4NfL9r6FJd5OXeXDOEo3WorBguJRkRsvQpAreHOoNmjygzrxRp7LZWaQ23pVvNFoCrYDrTshFQf3hxnQCXrqpK9CFTd08UzvPkooUd9j62Y5PLDwewNvUGFwEsIRohbA97nzjNdN2NPAHmNFaYRIUnxPZaUjhyZWjbsckJhEZExo0hT00GGYgsG/TMM+UUYTKFHYPcEb0AcgZXJ10BNkQOnAlqJku0s54MGjx8OTRy7PHNP2mNTUCayp5kii702poCIc9FAcXsblxcz1zJ0GCy0okkzxu2QhIlnDBwA7mEVbGaJTZ9lsPnAJuStpsvm7HezMlNxFehb5vjksjTjfUwT0JeM34hP4gxuUgi/s5F2up3M/71M8n7jVpxnia6cBlabYo+4+8gEu7OUhjbSDvI5OFGiGqeZnziOO+GjZffFbvtF+DtIOW/TcvII/rv5cNXkQeMw7dsdtcXbj1ueip4FxJowZZfUcyz8nuQfEoCLb+Ag=="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2070,33 +936,7 @@ local notation "XMark" => Live.ScoredOpening.Collect.U
 open Live.High
 open Matched (scan5 each Calculation census_scan cached_income swap_scan)
 open Band (census cachedWord census_congr)
-def firstRates (x y _z : ℕ) : Calculation := fun f =>
-  each fun i => each fun j => each fun l =>
-    census x fun X => census y fun Y =>
-      let v := X + Y
-      Up.plus (v 1+1) fun k => Up.plus (v 0+1) fun u =>
-        Up.term (count i j l v k u)
-          (Nat.mul (cachedWord 0 16 false 0 (bits i j l) X)
-            (Nat.mul (cachedWord 0 16 false 0 (bits i j l) Y) (f (v 4,k+u))))
-theorem rates_eq (x y : ℕ) (e : x+y ≤ 6) :
-    firstRates x y 0 = tariffs x y := by
-  funext f
-  simp only [firstRates,tariffs,← census_scan]
-  refine congrArg each (funext fun i => congrArg each (funext fun j =>
-    congrArg each (funext fun l => ?_)))
-  refine census_congr _ fun X hX => census_congr _ fun Y hY => ?_
-  simp only [Up.term_eq,Nat.mul_eq,cost,
-    cached_income 16 false (r:=0) (by decide) _ X (by omega),
-    cached_income 16 false (r:=0) (by decide) _ Y (by omega),mul_assoc]
-theorem swap (x y : ℕ) : tariffs x y = tariffs y x := by
-  funext f
-  unfold tariffs
-  refine congrArg each (funext fun i => congrArg each (funext fun j =>
-    congrArg each (funext fun l => ?_)))
-  rw [swap_scan]
-  refine congrArg (scan5 _) (funext fun Y => congrArg (scan5 _) (funext fun X => ?_))
-  rw [add_comm X Y]
-  exact congrArg (Up.plus _) (funext fun k => congrArg (Up.plus _) (funext fun u => by ring))
+proof_archive 1308 "xZS/btswEMb3PMU3SrAR2ECbwYAbFNk7FCgqIQgEmiJt2hLlkpQjdS4KdOvSN+iT+Ul61B9LKuIhU7SIx/u+uxN/hFIhIZWx7jNzwiKoUCP5jhXOP/6E9HpgGS8z5lShsVpDlhoS6w83gGB818SK4iHaT6Ks1QJcaFtaVM1u5DXdTt3sxL0OyITDyfeKMEPcbX453h4zUgcnLGfLsPEcfJVRYtEnyqFY43TC5Ah4UWpHw+5pqBOZy/CiAYJPzN3mZUYyGl2kXwuTYoHlHSTLrKBlsFHOtvYQ0dj7anccIpB+4nfzw6wM6blxO1EYkcN4Con41oLoKASCVtWsxvnXX9wRlab5iJrXLrCGY0ZJ2cZ0gJuahHQgonKQtLQqP6LQWY3HwTzvTPPzz98dk8Rypp/IYIRUWoAXems+mm2LNegr9uivp/cX+lcl/oLgPvFnMPRrp2hMSLobsxtdmkkqxi5ui0w/sQNPhznv8PglL6ybtzM1qBKleZGLgVVgVusFnfmmRiq4SkVIfaImJt2Wha93x2O3n4NZW/CnC3T7zI4T4KsJyYFrTfELXEstiyztVW/B7RmP/iOuXpzAJ94jCSc14skUL2uivk/XhqUp0c9zSsS+k6gYd6Mi/f/gvzKHaasrKv/joNOFUXpLHf8B"
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2115,60 +955,7 @@ variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Matched (flagged width)
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
-def codeFF (x y z : ℕ) : ℕ :=
-  match x, y, z with
-  | 1, 1, 0 => 0x5b6d89d2300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008fd004000000000000000000f4b42c32000000000000000004c194a0ed
-  | 1, 2, 0 => 0x28fc307486db1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030e82baa0c0000000000000016517ad132dc000000000000006887562f356200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d061d13d000000000000000068743dfb60300000000000000712ca77fcb570000000000000198f85c9fc63d
-  | 1, 3, 0 => 0xa1640f17dcb74e5b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f9f9555d498600000000000106c2de68370f96000000000004af87294701264500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d464aacbbab2000000000000b49a737a13c23b00000000000ae1f435b4a16a8f00000000002632838a375cbcd900000000000000000000000000000000000000000000000000000000000000000036f3e23604e00000000000001bff12330b73ee000000000002fd97806c80bedb00000000001ad9b73e460c17b300000000004bec5fb9ff75db49
-  | 1, 4, 0 => 0x1f129fb40fa9ea1e2b210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001cf63f922ce8cc9800000000092ea2bd750dc488d8000000002984d6bbd25d83d03400000000000000000000000000000000000000000000000000000000000000000000000000000000000000001c1594c0f549cd6c0000000009ffe113283d0e91ea000000009445aba95d435887c2000000020a8df32cb6c49effb60000000000000000000000000000000000000000000000000000000000000007aae9a4e1a5e36800000000037881950e86278df8000000005781cd0fb505aa449400000002f06baff33de2ffe2cc0000000851568c4d478d34168c000000000000000000000000000000000000009dde29ebb6519800000000005bcb0de079a4c2cd000000000d425283cc49ecc29200000000c2f7b345674479e7a000000004b8ac8b25409a5046ff0000000b10d87f2f66abdf69cd
-  | 1, 5, 0 => 0x55693c0043d9bedd03699a300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f00a26c6342048369a0000004925347f7acd22d3e32a000001491e5aa053281f92a64b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000137beff4cc845ab8f3c0000006bcb83ab447fe844ec520000062a49ead45e3d12f8ca0a0000160a3045fbb470cf1b299e000000000000000000000000000000000000000000000000000000000000856e06195ce008a96c0000003a26461e7b76dca7a16400000593e1beab0744bc64495600002f9cc09d1c0b9780260192000088f849a6c66f24a4563e960000000000000000000000000000000000182f5a52428e555e460000000d160fc4f5ef38d00713000001c8050571b51a747850da0000195923515f9741565f4e2800009bd3bc320427db06a78021000171f499d6a245fab47442f70000000001861db3951e1da6d000000001043db133cb3f44ab280000002f4fac20d41d42464342000003c12f3c392b9e9aec6f4e000025d910478083f0d1d696b10000b75cd6094d55e3a28bf7b300016fdd5fa53c89a5c3e23bb1
-  | 2, 2, 0 => 0x11f0e717299ab5237000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010a1c8e740ac2400000000000209197ce09d0bc8000000000008f05586a4c76dc400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008dbb0db0d06e0000000000001aaba4ba2dde28c0000000000143f8d312ce826940000000000453bc817b54d805c0000000000000000000000000000000000000000000000000000000000000000012df13c45224000000000000049380554b665a4000000000005f0d0ca0cc940fe00000000002ef1a7f420b47200000000000083a896ac0e6c6149
-  | 2, 3, 0 => 0x44c6291dded25f7f5d210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010320a71dae0ff3920000000017f71815db83376294000000006666a4d44f9652a5ea0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e44b3b6537c890ce0000000022a4829cae19cb94cd000000016ef16c305838aa4f0b00000004c03bc3519f815bdff1000000000000000000000000000000000000000000000000000000000000003d1b3b02347fd848000000000d290f17996464d3b000000000f39b7a6f1c990981be00000006cea40ba0364ccbb976000000126c5c4addcecbe6fa2d00000000000000000000000000000000000004fa02361aaa258000000000016bea30a6a4d313c3000000002693a10625858167fa00000001dba2cb8e311cfdf9490000000a40e6034ca2476d388a000000177382f39feb98405811
-  | 2, 4, 0 => 0xcd947395f8857c3587a9d9700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009d964ac9ea8600901c8000000d663f18a0bd3406a85500000038ac398c03142ff4ea8680000000000000000000000000000000000000000000000000000000000000000000000000000000000000c2c6f69ccfd0ee9e724000001b76afd8ae7a0ae6954a000001158759106fee596d405d0000039352cd64b3948d113216800000000000000000000000000000000000000000000000000000000000526a285bd8c287ac9280000010aa5dc8a6a86e0dea58400001254f78b5b85af2244e35c00007e13a177e41a596cfc9098000152a5535a0c8776802b626a0000000000000000000000000000000000e77378d1a32dcbefe80000003dee24125b62a1189a4a000006312b84f082388f5489a8000048f1aed751e2ac9f28b1ec000183e3e97952190fc3f01b4a00036c33412e5faa20372ce39a000000000e4bf79f407ed4a4e000000004d77a59e3a2d6894c86000000a4f0e0921bd6a7c3dde100000b041a90ca6db3db490be40000627909f47ae995b5b17d130001af5200a0fe02b44b269c200003477b6f5747f1d3a8f60d09
-  | 3, 3, 0 => 0x1017cb2fb0c2af88e38b30ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fc53ac08548f600d8890000011a26afe89dee0b254fc2000004942e4c43acb5413df749000000000000000000000000000000000000000000000000000000000000000000000000000000000000136373f896392ff045960000027595ae6a27f60355d296000016ac59fa3abf1ceab3e032000048dd4c56bae2f9e72966e20000000000000000000000000000000000000000000000000000000000083bdd0482704548cb910000018858dec5e95b3afd0c56000019158a6cb8b3d8ba8c7eea0000a272e8a330c80ecc49fe660001a9d537105fdd14f1fc5fcb000000000000000000000000000000000165f55b4c407ab391e00000005b0383a4d51d485f75a8000008a6eac830ed046661ec5a000060a907fa10145267c3110e0001ebedf67ff6e50a71759ed800044135be50fc33fc9131c34a0000000014ff85f75dd6f1f10000000006e96a485ca0acd2f206000000e54046f9e20809f2e58a00000ecf63c7af74f63343058600007f2e4ca34d5e74f9a3add800021aa9019c74463f41ae1e28000408a93565fc2f2212befc01
-  | _, _, _ => 0
-theorem checkFF110 : firstRates 1 1 0 flagged = codeFF 1 1 0 ∧ codeFF 1 1 0 < width^50 := by
-  decide +kernel
-theorem checkFF120 : firstRates 1 2 0 flagged = codeFF 1 2 0 ∧ codeFF 1 2 0 < width^50 := by
-  decide +kernel
-theorem checkFF130 : firstRates 1 3 0 flagged = codeFF 1 3 0 ∧ codeFF 1 3 0 < width^50 := by
-  decide +kernel
-theorem checkFF140 : firstRates 1 4 0 flagged = codeFF 1 4 0 ∧ codeFF 1 4 0 < width^50 := by
-  decide +kernel
-theorem checkFF150 : firstRates 1 5 0 flagged = codeFF 1 5 0 ∧ codeFF 1 5 0 < width^50 := by
-  decide +kernel
-theorem checkFF220 : firstRates 2 2 0 flagged = codeFF 2 2 0 ∧ codeFF 2 2 0 < width^50 := by
-  decide +kernel
-theorem checkFF230 : firstRates 2 3 0 flagged = codeFF 2 3 0 ∧ codeFF 2 3 0 < width^50 := by
-  decide +kernel
-theorem checkFF240 : firstRates 2 4 0 flagged = codeFF 2 4 0 ∧ codeFF 2 4 0 < width^50 := by
-  decide +kernel
-theorem checkFF330 : firstRates 3 3 0 flagged = codeFF 3 3 0 ∧ codeFF 3 3 0 < width^50 := by
-  decide +kernel
-theorem proofFF (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (hz : z = 0) (e : x+y+z ≤ 6) :
-    firstRates x y z flagged = codeFF x y z ∧ codeFF x y z < width^50 := by
-  obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
-  · obtain rfl | rfl | rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y = 5 := by omega
-    · obtain rfl : z = 0 := by omega
-      exact checkFF110
-    · obtain rfl : z = 0 := by omega
-      exact checkFF120
-    · obtain rfl : z = 0 := by omega
-      exact checkFF130
-    · obtain rfl : z = 0 := by omega
-      exact checkFF140
-    · obtain rfl : z = 0 := by omega
-      exact checkFF150
-  · obtain rfl | rfl | rfl : y = 2 ∨ y = 3 ∨ y = 4 := by omega
-    · obtain rfl : z = 0 := by omega
-      exact checkFF220
-    · obtain rfl : z = 0 := by omega
-      exact checkFF230
-    · obtain rfl : z = 0 := by omega
-      exact checkFF240
-  · obtain rfl : y = 3 := by omega
-    obtain rfl : z = 0 := by omega
-    exact checkFF330
+proof_archive 13867 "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"
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2185,29 +972,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Live.High
-abbrev Words := ℕ → Bool → Bool → ℕ → ℕ → ℕ → ℕ
-def Verified (g : Words) := ∀ U s t x y z, 0 < x → 0 < y → x+y+z ≤ 6 →
-  tariffs U s t x y z flagged = g U s t x y z ∧ g U s t x y z < width^50
-def denom (x y z : ℕ) := 16^(x+y+z) * 512^(2+x+y)
-def small (g : Words) (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) :=
-  Fixed.crop (denom x y z)
-    (detect (g U s t x y z) (endingPrice (table (x+y+z+h+d) Z) h d))
-theorem reduce_scale (x y z h d n : ℕ) :
-    (n:ℚ) * scaleFee x y h d / (16:ℚ)^(x+y+z+h+d) ≤
-      Fixed.val Fixed.two (Fixed.crop (denom x y z) n) := by
-  refine le_trans (le_of_eq ?_) (Fixed.rounded (k:=denom x y z) (by unfold denom; positivity) Fixed.two n)
-  simp only [scaleFee,Fixed.val,denom,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_add]
-  have F : (0:ℚ) < Fixed.two := by exact_mod_cast Fixed.two_pos
-  field_simp
-theorem small_ok {g : Words} (ok : Verified g) (U : ℕ) (s t : Bool) (Z : Sheet)
-    (x y z h d : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) (n : x+y+z+h+d = q) :
-    Live.ScoredOpening.Collect.inverted (pairedFee q U s t Z) (factors x y z h d) / (16:ℚ)^q ≤
-      Fixed.val Fixed.two (small g U s t Z x y z h d) := by
-  subst q
-  obtain ⟨eq,cap⟩ := ok U s t x y z hx hy e
-  rw [small,detect_eq (tariffs_rep U s t x y z e) eq cap]
-  exact (div_le_div_of_nonneg_right (all_bound U s t Z x y z h d e) (by positivity)).trans
-    (reduce_scale _ _ _ _ _ _)
+proof_archive 1455 "jVTNbtNAEL7nKea4S6zQVmoPIRUSSD0hQKoKUhGx1t6xvaqz69gbJy5C4lChckXiwqUXJOC18iTMruPEoSCQDzuzs/PN3zcWUVRiDa9NKSsYn8L65gusP36GJ8bk+0Jn+cM5kJjAKyxVolACS2HcAnKPePsBLqACCyto4DqAA5iQ6Fyd1HhpNWyG17D+9A1OnD4AsILgkqrvCkku0pQinEK6d7++/f7bzQSWStpsenzgc5OozQxYaxu7lH1qhydT5iNzeADHh0dTdjQknXufaibyfK8YdtH5Mhdp7HtDyiWJ5xmi5V2IDOQuDBVzplYoR3FpCmBtLv4dJxO4G4uxdaF6JRAWaql0+rJUMQKzIsrp8OkOs6HkcMldHM4HNkNT4gxKlIsYwyoW/uU2E73NpY2nx+ubr65k//IM0Ud0Lx8COzzx1mk/Es3Fe3aF1CLfSHZpgP2tOtC+y1FDziUmSiPkGNpS6AoYSSYJcQ6PQ95BlGahpWPQ1fh0D4hFDSx0YnLZjvIRFKZSVtXKNryXinYdrdSsAKPzBt50BQbbvAPvHzwXdhSLyoazRb5TCrPcKSYhMaCrUEj5lnAzUSOcUS/ZQdvASS+yrxNwJWLCNDJ0EDszIVeEQOuRy9Dlt52ZZ1loruDdlmjvgZE+3i1U+j/Ua0d7j34sW5HoV84pzUZpHL1I7u0d3ejuxo2dtmzeUeaZqnF0HlPG8kWBmlg5emrynFg7UrrG0rqhFUKR3dFpviEyMZQl1BFTVrDNjPdZNv8Xt9ot7Dbjsg/TUataRNTrOUkmskJpWN/9wHkQi2J999O9om72/w3UEeoDOlIuiSIuQNCuoKMj2/x4whKLPTfkQGZCdVzwgya2qzokIruDyKyN1piGpUozsrm5Ro7Q93N3WI7SPRLzkd+Ldop7ixzuPj74BQ=="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2224,44 +989,7 @@ attribute [local instance 10] Classical.propDecidable
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 open Matched (flagged width denom detect detect_eq reduce_scale)
-abbrev Words := ℕ → ℕ → ℕ
-def Verified (g : Words) := ∀ x y, 0 < x → 0 < y → x+y ≤ 6 →
-  tariffs x y flagged = g x y ∧ g x y < width^50
-def small (g : Words) (W : Table) (x y h d : ℕ) :=
-  Fixed.crop (denom x y 0) (detect (g x y) (endingPrice W h d))
-theorem small_ok {g : Words} (ok : Verified g) (W : Table) (s t : Bool)
-    (x y h d : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y ≤ 6) (n : x+y+h+d = q) :
-    Live.ScoredOpening.Collect.inverted (pairedFee s t W) (factors x y h d) / (16:ℚ)^q ≤
-      Fixed.val Fixed.two (small g W x y h d) := by
-  subst q
-  obtain ⟨eq,cap⟩ := ok x y hx hy e
-  rw [small,detect_eq (tariffs_rep x y e) eq cap]
-  exact (div_le_div_of_nonneg_right (all_bound W s t x y h d e) (by positivity)).trans
-    (reduce_scale x y 0 h d _)
-def billed (g : Words) (W : Table) (x y h d : ℕ) :=
-  if x+y < 16 ∧ (x = 0 ∨ y = 0) then 0
-  else if x+y ≤ 6 then small g W x y h d
-  else if x+y ≤ 12 then cs W x y h d else generous W (x+y) h d
-theorem billed_ok {g : Words} (ok : Verified g) (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
-      Fixed.val Fixed.two (billed g W (population a 0) (population b 0)
-        (population a 2) (population a 3)) := by
-  unfold billed
-  split
-  next v => exact none_ok W H h A B v.1 v.2
-  split
-  next e =>
-    have E := Live.population_load a
-    rw [Live.load,Fin.sum_univ_four] at E
-    have X : 0 < population a 0 := by omega
-    have Y : 0 < population b 0 := by omega
-    have K := transfer W H h X Y (by omega)
-    rw [product h A] at K
-    exact K.trans (small_ok ok W s t _ _ _ _ X Y e (by omega))
-  split
-  · exact cs_ok W H h A B
-  · exact generous_ok W H h A B
+proof_archive 1830 "lVTNattAEL7nKeYoEePaaZuDiQtJSQik0EJCnVISsZJG8lJ5V16tFJtS6CGU9FropZdcCk2foPc+ip+kMyv5N20hGLMzs9/MznwzIxGGBisYaBMX0OvD7PorzD59WT23YkzgNRqZSIzBS6FXw32Hv/kIE5i2oAN7JLALS1MnTbbp/PwddlnbArCCgiQFO0CSiTSleH1InT67+dFIe3AlYzu8fNpxLxcjkWVrz3oDks9EmCHJ7DGEmCyUKqdE7xzJCcbtyOgcvBiVHrm4HZ81i5HlaGQhHVUsVfrKyAhhwHF8f8sOURsc1Q8H+h28X7z9ATzSe0s20o1sCrCkHWid+ZQH3EvPG05IdFyxMm0UlwrJC8JIV7W+PdxmksZUmov4QlbYPo0ow/hljoqybz/XWUZVtaWq0FjuUS4k3R8hAic0oGiJiKw2NfVcJjwCr7vbm11/8y/H/KYLPqeuElkj2StNVbkWpMTQwp1aH07JpyjDwsKYJB1aIRXMbu9w3IpEPrv9ySjiyzlNgKpFwpkreOsCtupmBDgGr5mMwGDu4MQlmSnKBXngRHDPYlkFGQZ86CRQWilMAyPTId1xp0Jdqphy5JLntHNPwinkupBWVtJOfb9tjVBF3R0iqYwwKCKRYT0jzivw3eSFkniNHzZ6MnFN3IPurhtpAvUp6uzmjsB9nkEaLwUdLisrcI6vt8Rd3SP7L9DuTo2NiiWsBqWo0OiS7R6hfRdgPtF1QQ8c6WOST8s818YWMG4GqqZvSFcGM2GlVtAFASHh98mY67xszIIu+quG0C3iwToq3EQJRtUTL+wZDWHHzTDC7hMo/KVsSc5QVFi4G9YpDTgSTEaHmf//aDc9Zrq9zee9jaybOLCB3PE3DI/95X6UKtFZ3DDP+5Jn0tKpcGKhgv6zZrppnJEbM4Bjatk+HEDV7tJ/Z9MHycclMqSi4ZAfcp+EZQZBpkUMwoF42dw121pHUrWLchSUinYo0aW5IHLhcBnuvPkerTNRFwN6hKlYYt/cx4b/wp6w2e1dgqap8ZwieHOov8g2N5p20jIJLrsTd1OTdFLvbvNBYrocYzySQfPjqLgS11/h7/evJk5UrFG9ejXfn3XAHw=="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2277,28 +1005,7 @@ set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
-def billed (g : Words) (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) :=
-  if 0 < x ∧ 0 < y ∧ x+y+z ≤ 6 then small g U s t Z x y z h d
-  else if x+y+z ≤ 12 then large U s t Z x y z h d else uncapped Z (x+y+z) h d
-theorem billed_ok {g : Words} (ok : Verified g)
-    (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
-    (h : relation 1 a b) (s t : Bool) :
-    atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
-      Fixed.val Fixed.two (billed g U s t Z (population a 0) (population b 0)
-        (population a 1 - population b 0) (population a 2) (population a 3)) := by
-  obtain ⟨hl,_,_,_⟩ := joined h
-  have E := Live.population_load a
-  rw [Live.load,Fin.sum_univ_four] at E
-  unfold billed
-  split
-  next v =>
-    obtain ⟨hx,hy,e⟩ := v
-    exact (transfer Z H h hx hy (by omega) s t).trans
-      (small_ok ok U s t Z _ _ _ _ _ hx hy e (by omega))
-  split
-  · exact large_ok Z H h s t
-  · rw [add_assoc (population a 0),← hl]
-    exact tail_ok Z H h s t
+proof_archive 1037 "ZVM9j9NAEO35Fa+0dcFKDumKiKMAXXRIFEhwIAWdrEm8tpdsdsN67diH6NAJOhrqa5CAX0DPT/EvYdYx+Tpt4dmZN29m3qwTkWImlRIJggxjvDU2KUIEV2y3n7+zVcCx/dQYxZcpm69yIRzbNRrcIEfyHzo+fwDIFEM8Ro32y8/OajqrPmlObtB+/YEzuFxoFEtSChmu4AtMsWVjDqEK4Yl2SaPTTZYim4n7OZuMUs9pteJJptycTw07Pk40Viz7MWOzwMftpJ8Q8H2MN8LKVHJqFnJ9HA56yXbhSCdSZ/jA1V+StCKJ2Gcdgue6MnIuogkVLnpGNomWJDUDp2Fk0lTYnjJnGisUOWk0RiDMjtQddzhyr9eG44ESlPpRw63pm1mTWvQCnB00EnpGTMgrMeTDsnV8wETWDKpI9ZZj/qBf+m4Bwcqsyr47wjA8cMzY0bPhCDnCQxwhjxCnx45HoX8smDVMaWbOq9Xe/crVIPanvfvto++N1NxgzpicKoEL73whKxHtuGJlKAExxK7xrgt6z2AidVSUy7jUsopTU9prlhUXjCt1alTSvwW+FyslHX+1qB0qnD/pptxrqh7kzUD0PVVdVNQ05707S7rg9bJ2l/zQ8hp5w7o2MEuRUehlDaMO1CsXdG/eP0Cz2Moeb8+GQOxRhHsN/v3T1+1+AU+yKcssm6hXgJIkpqIw83vbHLS335Cr670BeER1yPMP"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2316,112 +1023,7 @@ namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
-def codeRR (x y z : ℕ) : ℕ :=
-  match x, y, z with
-  | 1, 1, 0 => 0x1b6cbcd57000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027290400000000000000000031c5514200000000000000000184df5311
-  | 1, 1, 1 => 0x25eb677d8d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000013948200000000000000000018e2a8a1000000000000000000c26fa9888000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002729040000000000000000004b92effb0000000000000000044d41364f0000000000000000139c0dc387
-  | 1, 1, 2 => 0x38bb8763ad7000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009ca410000000000000000000c7154508000000000000000006137d4c44000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002729040000000000000000004b92effb0000000000000000044d41364f0000000000000000139c0dc387000000000000000000000000000000000000000000000000000000000000000000000000027290400000000000000000065608eb4000000000000000008ea29dda400000000000000004f981781bc000000000000000141cd28a0af
-  | 1, 1, 3 => 0x54ce25942c1d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004e5208000000000000000000638aa28400000000000000000309bea622000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d5ec300000000000000000038ae33fc40000000000000000339f0e8bb40000000000000000eb50a52a540000000000000000000000000000000000000000000000000000000000000000000000003abd860000000000000000009810d60e00000000000000000d5f3ecc760000000000000000776423429a0000000000000001e2b3bcf106800000000000000000000000000000000000000000000002729040000000000000000007f2e2d6d00000000000000000f5b9949100000000000000000cfd1616ebe00000000000000061b7f870a430000000000000011bca4ab0b33
-  | 1, 1, 4 => 0x7a6cc9b1903c70000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027290400000000000000000031c5514200000000000000000184df53110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000013948200000000000000000025c977fd80000000000000000226a09b27800000000000000009ce06e1c380000000000000000000000000000000000000000000000000000000000000000000000003abd860000000000000000009810d60e00000000000000000d5f3ecc760000000000000000776423429a0000000000000001e2b3bcf106800000000000000000000000000000000000000000000004e5208000000000000000000fe5c5ada00000000000000001eb732922000000000000000019fa2c2dd7c000000000000000c36ff0e14860000000000000023794956166600000000000000000000027290400000000000000000098fbcc26000000000000000017a18f78930000000000000001b0252fbeac0000000000000012447927e37500000000000000649dc8ede2ba00000000000000d20378dcd80f
-  | 1, 2, 0 => 0x159a02d4d840d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000483c9e4000000000000000001559a18e4000000000000000008721f7c6a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000746eff2cc00000000000000028ba0c753d1000000000000002512120393010000000000000095375d9f8a6f
-  | 1, 2, 1 => 0x1b77e4410cadbf0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000241e4f2000000000000000000aacd0c72000000000000000004390fbe350000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082741dd660000000000000003614e4457e8800000000000002c19b19c678080000000000000a85b2a3a33378000000000000000000000000000000000000000000000000000000000000000000000746eff2cc00000000000000036ade08ff24000000000000004bfd7bdac678000000000000023dce2b95a6aa0000000000000686a2af3d4e45
-  | 1, 2, 2 => 0x24310a21ea9b1350000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000120f279000000000000000000556686390000000000000000021c87df1a8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000065585e0b30000000000000002be661282f44000000000000022d52d1b82c040000000000000830d52d2509bc000000000000000000000000000000000000000000000000000000000000000000000bcab9d6cc00000000000000064c3fb17724000000000000008280c243767800000000000003cd30e1f946aa0000000000000bd05b264f1c4500000000000000000000000000000000000000000000746eff2cc00000000000000044a1b4aaa77000000000000007fbfeb843c0400000000000005c176d89183e40000000000002025acb3d28aa50000000000004a66eef21550b5
-  | 1, 2, 3 => 0x2fe7e3c8041bcd9f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090793c8000000000000000002ab3431c8000000000000000010e43ef8d4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044bb569598000000000000001e612816cfa2000000000000017cec0b468e02000000000000058f68843c3cde000000000000000000000000000000000000000000000000000000000000000000000c3ae2cc190000000000000006e23903735b000000000000008ac306811cda00000000000004056eb245acff8000000000000cd38eb608afb3c0000000000000000000000000000000000000000000f6e31d032000000000000000a166e6041b2800000000000011ee9da2cfa060000000000000cd141100cf9d60000000000004acc98fe95edf7800000000000b5902108f36f0f800000000000000000746eff2cc000000000000000529588c55ca00000000000000c05960fff3a50000000000000bbec6a6bfc68a00000000000061ce96a19ca883000000000001b184af9084b56e000000000003136a82b93f2531
-  | 1, 3, 0 => 0x5e4b8325cc553c8b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006c5aed60000000000000000020067255600000000000000000cab2f3a9f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002ca4bfc98a000000000000000d0a33d9d95f00000000000000afa1d34cb107000000000000029a28c81f1ffd0000000000000000000000000000000000000000000000000000000000000000000001edbe13929340000000000000b77ec0422d264000000000000f533eacae38ede000000000006bbde349b5804e40000000000126c66ef5e7edd31
-  | 1, 3, 1 => 0x75f4155e442d001c900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000362d76b000000000000000001003392ab00000000000000000655979d4f80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d180ebac50000000000000009ae56bdf1af800000000000007e29e68e458380000000000001d9b39d2f34fe8000000000000000000000000000000000000000000000000000000000000000000003c12b0661e9a000000000000176dac68690132000000000001e8e6f685de8b6f00000000000d986841d760d872000000000025ad69d3e4a15998800000000000000000000000000000000000000001edbe13929340000000000000e65446819ebf50000000000019ab277075e32ae000000000011aef731bd16869e00000000005b0da6fe7dee4aad0000000000c53981668d25944f
-  | 1, 3, 2 => 0x953b52a40f551205fb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b16bb58000000000000000008019c9558000000000000000032acbcea7c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011eedec86280000000000000066bc9c77b57c0000000000000524171bb1941c000000000000133296b276cff4000000000000000000000000000000000000000000000000000000000000000000003b2166edd44d00000000000018e1c3e4144c99000000000001fd5ee5702da7b780000000000e4084c645fad73900000000002900e4caa7b6a24c400000000000000000000000000000000000000004b80a102b33400000000000024be7d5aefbcf5000000000004095a57b3d04aae00000000002c52f0b87ba8d29e0000000000e96fb1d89cc641ad000000000203d98d00dea6874f0000000000000001edbe139293400000000000011529ccc11058600000000000268eadaf6d028a50000000000242907b4ecc43708000000000119a63cecf6a61203000000000489a82dc76c36e3fa0000000007d1b1deefb2daf7c7
-  | 1, 4, 0 => 0x131fdb6670ce035c69bd00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090793c8000000000000000002ab3431c8000000000000000010e43ef8d4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000059497f9314000000000000001a1467b3b2be000000000000015f43a699620e000000000000053451903e3ffa000000000000000000000000000000000000000000000000000000000000000000000b6c3336b06380000000000003f767764dfa9c00000000000051baaaea031db6000000000002303bc5facacd1e000000000005e41109ac6c85c3400000000000000000000000000000000000000000579aa08e5874cc00000000002544ca55e2a99e5700000000040c3e6f0377875f36000000002be31d42da5faea74600000000d6ba4fd2a4ebcf8f9f00000001c7773c5b6dd9be007f
-  | 1, 4, 1 => 0x179cabaa4663006ba999f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000483c9e4000000000000000001559a18e4000000000000000008721f7c6a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035ac53918a0000000000000011412f9b355f00000000000000e2c32481ed070000000000000355a7bef3fbfd000000000000000000000000000000000000000000000000000000000000000000000b4ab1948971c000000000000431ea87f1f04e00000000000056a6f5990f275b0000000000025f6d07ee9c014f00000000000680ef505ce28041a00000000000000000000000000000000000000000e29083b232726600000000006298fbf8991b432b800000000aa3453032e20be79b000000007297b554902a34b3a3000000023fd3a1ffa87bab9bcf80000004cac8b8e4ed00969c3f8000000000000579aa08e5874cc00000000002cda9eb315260f4a00000000061607a8179e9e465f000000005987bcf35532b1ae7800000002a3b7dfdfc335ae18210000000a7d174c253f1929fa4400000011a811ead0df0b558065
-  | 1, 5, 0 => 0x36ae6089a523152ea3ad80b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b4978ba00000000000000000356013e3a0000000000000000151d4eb709000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000094cfd49fcc000000000000002b775780d492000000000000024970c054f8c200000000000008ac87f067bff6000000000000000000000000000000000000000000000000000000000000000000001c8e8008b8f8c0000000000009ea82a7c2f286000000000000cc52ab4907ca4700000000000578956ef2fb00cb00000000000eba2a982f0f4e682000000000000000000000000000000000000000023892f06d64bfce0000000000e9a7ed9a734813170000000018dcc68e2402d43c920000000109cb746934a6a11e660000000508bd5aec37229afd970000000a982809c35da8bde4fb0000000000000d66df3ce3aa154a4000000006883b790300d9d3f060000000df6b6bd536b661f5caf000000ca2d69bbc585a72e5f6c000005e18673d5f4bee5cdb95f000016c6baf45f1792f3e60886000025ed1e8cb9550a7bf3d661
-  | 2, 2, 0 => 0xf3dd4c413faf4543000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000085405bc40000000000000000092896308800000000000000002c6099d7640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001ad8ecb0ed80000000000000036eb600e324400000000000001c3b6b2978e8400000000000005ba2331f986cc0000000000000000000000000000000000000000000000000000000000000000000015a3001d743a40000000000003e3504664e72840000000000037ab3b5872ecbe60000000000127e062bfb4ff74400000000002c2f6590ffa40bf1
-  | 2, 2, 1 => 0x1204c87e4dde4795d5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042a02de2000000000000000004944b1844000000000000000016304cebb200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000015c07c14b6c000000000000002c5213767d220000000000000176245d3603420000000000000498da6131df660000000000000000000000000000000000000000000000000000000000000000000025aa6cbfa79d200000000000069b848164ed942000000000005d6f952bc8135f30000000000210f05d2a70533a20000000000502d2a066afdb9f8800000000000000000000000000000000000000015a3001d743a40000000000004b61feab208035000000000005ce79c1b28fca120000000000336e050da2a943060000000000d9fe880a8e13300d00000000018c2c9cdd15f62abf
-  | 2, 2, 2 => 0x15b101806b11df0a2ef0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000215016f10000000000000000024a258c2200000000000000000b182675d90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0a40e87b6000000000000001e973b72f091000000000000010536b0901fa1000000000000032a5194b37db3000000000000000000000000000000000000000000000000000000000000000000002895b2748a8e900000000000072bb37aafb3ca10000000000064dace0970d82f98000000000244eba204a8135d100000000005b7e2331dab0b6fc4000000000000000000000000000000000000000307becce61ba4000000000000a9b22a633d7c3500000000000d0e02ac9d819a12000000000074de5b32cd42d30600000000020839f6147271a40d0000000003f218759faf2a5ebf0000000000000015a3001d743a4000000000000588ef8eff28de60000000000089fec2df359694d000000000069e5134574b8f3340000000002b39051706382b37b00000000094a6b7a4f0f288b5a000000000dcc17efbdac23697f
-  | 2, 3, 0 => 0x3e5b42aa85bbd2953fe500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c7e089a600000000000000000dbce148cc00000000000000004290e6c316000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000667cb474edc00000000000000b4e1259b0e190000000000000575401a086eb100000000000010fa3e12e7aadb00000000000000000000000000000000000000000000000000000000000000000000bda927ff30c92000000000001dd1158619d91b400000000001826585ff6c39f16000000000078e02c518bd14fac0000000001145e3741b8e27c9d00000000000000000000000000000000000000005bc0695034a505c000000000126b080506d9d63af000000001526c0181783c2d90600000000ac3c3d5888ca58b5620000000287f483ba70915f2d83000000045fc297c6fe80987fef
-  | 2, 3, 1 => 0x484594d404a115903bbbb0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000063f044d3000000000000000006de70a4660000000000000000214873618b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003fbc62d4d6e0000000000000073bb27f49d0c80000000000003990d92e391588000000000000b16cc35c37f6d80000000000000000000000000000000000000000000000000000000000000000000c551487486249000000000001e9d4d6e12dacda00000000001907cf3ee718438b000000000084627d7d7723b5d60000000001341cbe098b96db4e8000000000000000000000000000000000000000eb895ca74b1ba2e0000000002e0b28d01030632d78000000034372651308cdeca8300000001b01687b5252458bcb100000006c67e6ebd2766579fc18000000c15d48d97ff70a22ef78000000000005bc0695034a505c000000000158fff2e51ebe164a000000001f3b63c9971cc2e16b0000000164d6c342fa9abb57480000000867060d9594d31416cd0000001a7bbd6792253bab94e00000002537032791ce8656c18d
-  | 2, 4, 0 => 0xbdf0d377db7af19dd5425bb0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010a80b788000000000000000012512c6110000000000000000058c133aec8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bf8cf29164c000000000000014e4c9b2f03100000000000000a08a4dac516200000000000001f176a8cd29250000000000000000000000000000000000000000000000000000000000000000000025a9b367fa4274000000000005a2afeeffee3b28000000000047b00542fe47b7d4000000000164a20a3d80b6bd1800000000032a8bace85ab12bae0000000000000000000000000000000000000002c0ffd178f95989400000000085770772f354fa1aa0000000092e354372a39582f1c000000049361ff3ba6ed5463740000001117f76cc06728d42a8a0000001dbc771d4094cd7c23b200000000000104783c50a800ca9a400000003b52d0e2cd2227e18660000005307fc81f1c5f9253c97000003984ad847548921865d740000151030d3b3baad0fe328bf00003eb6c1e4574a365635f7c6000056bb72ac327f0e62540921
-  | 3, 3, 0 => 0xf738024414b54aac44d80c30000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012bd0ce790000000000000000149b51ed32000000000000000063d95a24a1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f70e08d0b2e00000000000001a311d8b139320000000000000c67653c444b6a000000000000260beb0845914600000000000000000000000000000000000000000000000000000000000000000003d91614b998d15000000000008c572707eae714400000000006917233f18d009e20000000001f06dcf201505af1400000000044607adfebf685257000000000000000000000000000000000000000465c172c5904dc04000000000cbc82f194c148e3e200000000d6d9f267313bdb85e40000000660cb88c5f701ed59e400000016b05ee682f5ee7c48b200000025ce239d1565f12d953a0000000000018513cbb325d581ba4000000055a29a13036f769dbe6000000748ff022eb3e8dcb0a1f000004da3489b3fc66baaf197400001ad81275c59b08787bd15f00004c7c871e2fc51750ec23760000661754ef3736f6afcfd0d1
-  | _, _, _ => 0
-theorem checkRR110 : rates 16 false false 1 1 0 flagged = codeRR 1 1 0 ∧ codeRR 1 1 0 < width^50 := by
-  decide +kernel
-theorem checkRR111 : rates 16 false false 1 1 1 flagged = codeRR 1 1 1 ∧ codeRR 1 1 1 < width^50 := by
-  decide +kernel
-theorem checkRR112 : rates 16 false false 1 1 2 flagged = codeRR 1 1 2 ∧ codeRR 1 1 2 < width^50 := by
-  decide +kernel
-theorem checkRR113 : rates 16 false false 1 1 3 flagged = codeRR 1 1 3 ∧ codeRR 1 1 3 < width^50 := by
-  decide +kernel
-theorem checkRR114 : rates 16 false false 1 1 4 flagged = codeRR 1 1 4 ∧ codeRR 1 1 4 < width^50 := by
-  decide +kernel
-theorem checkRR120 : rates 16 false false 1 2 0 flagged = codeRR 1 2 0 ∧ codeRR 1 2 0 < width^50 := by
-  decide +kernel
-theorem checkRR121 : rates 16 false false 1 2 1 flagged = codeRR 1 2 1 ∧ codeRR 1 2 1 < width^50 := by
-  decide +kernel
-theorem checkRR122 : rates 16 false false 1 2 2 flagged = codeRR 1 2 2 ∧ codeRR 1 2 2 < width^50 := by
-  decide +kernel
-theorem checkRR123 : rates 16 false false 1 2 3 flagged = codeRR 1 2 3 ∧ codeRR 1 2 3 < width^50 := by
-  decide +kernel
-theorem checkRR130 : rates 16 false false 1 3 0 flagged = codeRR 1 3 0 ∧ codeRR 1 3 0 < width^50 := by
-  decide +kernel
-theorem checkRR131 : rates 16 false false 1 3 1 flagged = codeRR 1 3 1 ∧ codeRR 1 3 1 < width^50 := by
-  decide +kernel
-theorem checkRR132 : rates 16 false false 1 3 2 flagged = codeRR 1 3 2 ∧ codeRR 1 3 2 < width^50 := by
-  decide +kernel
-theorem checkRR140 : rates 16 false false 1 4 0 flagged = codeRR 1 4 0 ∧ codeRR 1 4 0 < width^50 := by
-  decide +kernel
-theorem checkRR141 : rates 16 false false 1 4 1 flagged = codeRR 1 4 1 ∧ codeRR 1 4 1 < width^50 := by
-  decide +kernel
-theorem checkRR150 : rates 16 false false 1 5 0 flagged = codeRR 1 5 0 ∧ codeRR 1 5 0 < width^50 := by
-  decide +kernel
-theorem checkRR220 : rates 16 false false 2 2 0 flagged = codeRR 2 2 0 ∧ codeRR 2 2 0 < width^50 := by
-  decide +kernel
-theorem checkRR221 : rates 16 false false 2 2 1 flagged = codeRR 2 2 1 ∧ codeRR 2 2 1 < width^50 := by
-  decide +kernel
-theorem checkRR222 : rates 16 false false 2 2 2 flagged = codeRR 2 2 2 ∧ codeRR 2 2 2 < width^50 := by
-  decide +kernel
-theorem checkRR230 : rates 16 false false 2 3 0 flagged = codeRR 2 3 0 ∧ codeRR 2 3 0 < width^50 := by
-  decide +kernel
-theorem checkRR231 : rates 16 false false 2 3 1 flagged = codeRR 2 3 1 ∧ codeRR 2 3 1 < width^50 := by
-  decide +kernel
-theorem checkRR240 : rates 16 false false 2 4 0 flagged = codeRR 2 4 0 ∧ codeRR 2 4 0 < width^50 := by
-  decide +kernel
-theorem checkRR330 : rates 16 false false 3 3 0 flagged = codeRR 3 3 0 ∧ codeRR 3 3 0 < width^50 := by
-  decide +kernel
-theorem proofRR (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z ≤ 6) :
-    rates 16 false false x y z flagged = codeRR x y z ∧ codeRR x y z < width^50 := by
-  obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
-  · obtain rfl | rfl | rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y = 5 := by omega
-    · obtain rfl | rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 ∨ z = 4 := by omega
-      · exact checkRR110
-      · exact checkRR111
-      · exact checkRR112
-      · exact checkRR113
-      · exact checkRR114
-    · obtain rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by omega
-      · exact checkRR120
-      · exact checkRR121
-      · exact checkRR122
-      · exact checkRR123
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkRR130
-      · exact checkRR131
-      · exact checkRR132
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkRR140
-      · exact checkRR141
-    · obtain rfl : z = 0 := by omega
-      exact checkRR150
-  · obtain rfl | rfl | rfl : y = 2 ∨ y = 3 ∨ y = 4 := by omega
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkRR220
-      · exact checkRR221
-      · exact checkRR222
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkRR230
-      · exact checkRR231
-    · obtain rfl : z = 0 := by omega
-      exact checkRR240
-  · obtain rfl : y = 3 := by omega
-    obtain rfl : z = 0 := by omega
-    exact checkRR330
+proof_archive 33103 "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"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2439,112 +1041,7 @@ namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
-def codeSS (x y z : ℕ) : ℕ :=
-  match x, y, z with
-  | 1, 1, 0 => 0x1db73103b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b7a400000000000000000003664efc2000000000000000001a4e2a639
-  | 1, 1, 1 => 0x28f39b4471000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000015bd200000000000000000001b3277e1000000000000000000d271531c8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b7a40000000000000000000529c4523000000000000000004ab5562df00000000000000001519e5a057
-  | 1, 1, 2 => 0x3ce7d19712100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ade900000000000000000000d993bf08000000000000000006938a98e4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b7a40000000000000000000529c4523000000000000000004ab5562df00000000000000001519e5a05700000000000000000000000000000000000000000000000000000000000000000000000002b7a400000000000000000006ed39a84000000000000000009b26a3592000000000000000055ccfa27c400000000000000015631c5c6b7
-  | 1, 1, 3 => 0x5a83d1371edd0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000056f4800000000000000000006cc9df8400000000000000000349c54c7200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000209bb00000000000000000003df533da40000000000000000380800a2740000000000000000fd36c38414000000000000000000000000000000000000000000000000000000000000000000000000413760000000000000000000a63d67c600000000000000000e8b9f505b000000000000000080b3773ba60000000000000002014aa8aa12800000000000000000000000000000000000000000000002b7a400000000000000000008b0aefe5000000000000000010ba211e520000000000000000e06829f358000000000000000682a3cd6e130000000000000012b393d878a3
-  | 1, 1, 4 => 0x820c957401f91000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b7a400000000000000000003664efc2000000000000000001a4e2a6390000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000015bd20000000000000000000294e229180000000000000000255aab16f80000000000000000a8cf2d02b8000000000000000000000000000000000000000000000000000000000000000000000000413760000000000000000000a63d67c600000000000000000e8b9f505b000000000000000080b3773ba60000000000000002014aa8aa128000000000000000000000000000000000000000000000056f4800000000000000000011615dfca00000000000000002174423ca40000000000000001c0d053e6b0000000000000000d05479adc2600000000000000256727b0f1460000000000000000000002b7a40000000000000000000a7424546000000000000000019c27a1d1f0000000000000001d33a616024000000000000001383f20db737000000000000006a62356f185200000000000000dc5161a0111f
-  | 1, 2, 0 => 0x166c3b0ad8a8300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004282b6000000000000000000157ba2d900000000000000000088d9debe000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000802e1bf300000000000000002bf3a00466700000000000000279607bd25ff000000000000009dce67c15eed
-  | 1, 2, 1 => 0x1c83d070f20065000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021415b0000000000000000000abdd16c800000000000000000446cef5f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008299c3f9800000000000000037c2548bb33800000000000002da079de7aff80000000000000aea6a9c5f7768000000000000000000000000000000000000000000000000000000000000000000000802e1bf300000000000000003b10ce2adf400000000000000515d375c61dc000000000000026114418dc89200000000000006dc2e9d4494bb
-  | 1, 2, 2 => 0x2588113a30175cd000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010a0ad800000000000000000055ee8b6400000000000000000223677af800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000628e3cfcc0000000000000002cc56c8a999c000000000000023baf7ef317fc000000000000087330fd59fbb4000000000000000000000000000000000000000000000000000000000000000000000c2b0d1f3000000000000000069263464df40000000000000088650c19d9dc00000000000003f8047cc8b0920000000000000c45d8b37fdcbb00000000000000000000000000000000000000000000802e1bf300000000000000004a2dfc51581000000000000008904a532cc4200000000000006201cef1718bc00000000000021e4ae35ede9230000000000004dba03c63aed6b
-  | 1, 2, 3 => 0x319ac96b6bd0e8190000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000085056c0000000000000000002af745b200000000000000000111b3bd7c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041e7cbfe60000000000000001ed4d767acce00000000000001852d97792bfe00000000000005b89656421dda000000000000000000000000000000000000000000000000000000000000000000000c3e6a5f64000000000000000716cb3f7277000000000000008f91a8a17d65000000000000042b378a02b26d8000000000000d43a2174c5b8c4000000000000000000000000000000000000000000102c7dfec8000000000000000a9a74264841800000000000012dabb1f0c2630000000000000d725c470c9d1a0000000000004e057ed5a2cdb4800000000000bc22af7e2c1c20800000000000000000802e1bf30000000000000000594b2a77d0e00000000000000ce8c514065310000000000000c858b62332888000000000000675f72165e3db1000000000001c62f128c3b1582000000000003331a1a65df8577
-  | 1, 3, 0 => 0x61c2c4c0176a0a2d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000063c41100000000000000000020397445800000000000000000cd46ce1d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002e01a057c0000000000000000d8d29f1dc5e00000000000000b674e18e245e00000000000002b257b1435bd600000000000000000000000000000000000000000000000000000000000000000000021979155d4200000000000000c4d1fa9ab56ac00000000000104d23d2299c45e0000000000071c7007628152300000000000134e5776e408a8d3
-  | 1, 3, 1 => 0x7a25fb3b18e09947b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031e208800000000000000000101cba22c0000000000000000066a3670e800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d3d113be00000000000000009f16165d22f0000000000000081faa1c6ee2f00000000000001e8cb097999eb0000000000000000000000000000000000000000000000000000000000000000000003ecd6902aa1000000000000018878e7f7b1356000000000001feff522a1d522f00000000000e2a5f58d3208d180000000000270c7fda98746a698000000000000000000000000000000000000000021979155d4200000000000000f72b954f82a13000000000001b59db98247866e000000000012b7fa31571cb7d600000000005fa557a1e435968f0000000000cd8c94cab0f8500d
-  | 1, 3, 2 => 0x9a4dbfe360009999ab0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018f104400000000000000000080e5d116000000000000000003351b3874000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011bca925f000000000000000068e16e95b1780000000000000545d69636517800000000000013c351d28c2f58000000000000000000000000000000000000000000000000000000000000000000003ca3c5bd350800000000000019c6482a803dab000000000002105681fdaae11780000000000ec5abafd2dc388c00000000002a57691e385e4034c00000000000000000000000000000000000000004f9931ad942000000000000026a78cb8669c130000000000043c9a8c29b07a6e00000000002e5e8a643d8f63d60000000000f2d94b07847fa08f00000000021547ab6a5fcb260d00000000000000021979155d4200000000000001298530044fd7a0000000000029219360c3be7c9000000000026575451b4acde4c00000000012883d7f495aaf1b90000000004bdacaaf70c59027e00000000081e3e18ccfe103155
-  | 1, 4, 0 => 0x13cf23de2ed6455f141f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000085056c0000000000000000002af745b200000000000000000111b3bd7c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005c0340af80000000000000001b1a53e3b8bc000000000000016ce9c31c48bc0000000000000564af6286b7ac000000000000000000000000000000000000000000000000000000000000000000000bfbe5eb9df80000000000000426a014d255b4000000000000554478d2f36b40000000000002465dfd81a2695a00000000000616accf44f5c1590000000000000000000000000000000000000000005ec7de1aac9d30000000000027d55cd9e5bf291500000000044cab706d9a2831ca000000002e577392c276ef98ba00000000e13a120bceeb92360d00000001da5c12056d1aaa4d49
-  | 1, 4, 1 => 0x186b43092f915efe732510000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004282b6000000000000000000157ba2d900000000000000000088d9debe000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003651f717c00000000000000011c63a830c5e00000000000000ea1fcd8df45e0000000000000371d69d0debd6000000000000000000000000000000000000000000000000000000000000000000000bbe2700c6fc000000000000045f6fdfbdd7da0000000000005a3502dc93c3a000000000000276b3e9650d312d000000000006b800eb8748e36c800000000000000000000000000000000000000000ef224dc735ce98000000000067979f67dc5c048a800000000b2476682b0b71f8e5000000007799396457abd0ac5d0000000255a1e7ad469dabcb0680000004f18c9ac773d0feb6a480000000000005ec7de1aac9d3000000000002ff4355a6c9c1a4600000000067880c162ac238ee9000000005eb09214993fa3162800000002c6342ac81ce6a6f1530000000af27be90458ddade7100000001252db75ff728f9b5c6f
-  | 1, 5, 0 => 0x3891fd25d69dd9908c89f050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a646c700000000000000000035b5171e8000000000000000015620acdb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000995ac12480000000000000002d2be12633e4000000000000026030452f23e400000000000008fd244ee08774000000000000000000000000000000000000000000000000000000000000000000001df5becd0aec0000000000000a6090340dd642000000000000d52b2e0f608c20000000000005afeaf9c416076100000000000f38b0062c66635e8000000000000000000000000000000000000000025788d7363bd2200000000000f506fd1f5d8ddd1e0000000019fcd3e7811139c77c0000000114cde1c4f3e8069e040000000536e29f71fcdcd219560000000ae88485181a2a9d5ac20000000000000e723f3d8fa9e01a0000000006f76c218efd6d3046a0000000ed106bf9d23e0c2de85000000d58b74b1a562cd8718440000062d064bb13f61e75669a9000017c298e864c4d2455177be0000275b29d990a78cebd860cb
-  | 2, 2, 0 => 0xf3493a9f050245c3000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000065beef100000000000000000087c13088000000000000000002a725b93c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001882c02db900000000000000034047077085000000000000001bffb2fef725000000000000005bb17f0ab4e6000000000000000000000000000000000000000000000000000000000000000000000179e647a8b30400000000000042832719a95354000000000003a9d2a74d5ca3860000000000134b66d9571871b400000000002db1dab464f22a31
-  | 2, 2, 1 => 0x12036d5b2de030db45000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000032df77880000000000000000043e098440000000000000000015392dc9e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000129d4f07dc800000000000000291ece62a428000000000000016c08cad67928000000000000048c7e8ca8e730000000000000000000000000000000000000000000000000000000000000000000002451f26afe9820000000000006807cedbb2a9aa000000000005d923175e2521c30000000000216776c1e31588da0000000000513e281416cd45188000000000000000000000000000000000000000179e647a8b30400000000000050c2e5701e64f50000000000062368df1ebdbf12000000000035db5af12b7bb7c60000000000e26fe0119307b91d000000000198aa259da238653f
-  | 2, 2, 2 => 0x15b8fde7140e4135a1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000196fbbc40000000000000000021f04c22000000000000000000a9c96e4f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c7c9efc6e4000000000000001c1db244e21400000000000000fc09feda9c94000000000000031db8907e13980000000000000000000000000000000000000000000000000000000000000000000024c6483d5bcc10000000000006d241e5b0854d50000000000062c982ed80df8e18000000000242792d1728f6c6d00000000005bd46f6f47f0ba8c4000000000000000000000000000000000000000302124a844304000000000000aa4aeb96d214f500000000000d367e978e727f12000000000076ceb4f72a62b7c6000000000211a03e0bc6d7e91d0000000004037f2c853c3a953f00000000000000179e647a8b3040000000000005f02a3c6937696000000000009240a43c0aa8b3b00000000006f366dc576666e040000000002d0b51d5f0ff3080b00000000099dcc001a8a4480aa000000000e33ec9f3f323c6aff
-  | 2, 3, 0 => 0x3e31cc3bd2e46b02897100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000989e669800000000000000000cba1c8cc000000000000000003fab895da000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000058c31c3544c00000000000000a67a67c4facc000000000000054f5f0f6afc0c00000000000010c0f0a5d8d59800000000000000000000000000000000000000000000000000000000000000000000bb060ce58a280000000000001da4892e02710f00000000000183870db33d7b1dc00000000007a336f0074f9655000000000011781d1f56ac20416000000000000000000000000000000000000000063092c4a6c062d80000000001395440ad25f8b16300000000163753d67ddd37212a00000000b335db670641e2518e000000029e09b2a33a90fa965f000000047fa094f6f2054a4c1f
-  | 2, 3, 1 => 0x482e0626619bd7a3f44af000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004c4f334c0000000000000000065d0e466000000000000000001fd5c4aed000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035eb74842260000000000000069e8151d2d660000000000000379c054039e060000000000000ae6e431694acc00000000000000000000000000000000000000000000000000000000000000000000b64622a809d40000000000001d3c5885a5e287800000000001882ebe5986f84ee000000000083b3a1217aef7ea80000000001346d88d6f553460b0000000000000000000000000000000000000000ec8aa30ac02b16c0000000002e6b3c105c98cc2b18000000034d690fba1977b7c9500000001b666ba9f5fd8e0a8c700000006e1b88f6c2e2564a92f8000000c42b8748362daa6d40f80000000000063092c4a6c062d800000000016f47038da2def6ee0000000020e2e4cbbda0efaa870000000174811b946bce00e89400000008b6670b9ffb5b127d0d0000001b506e0e69a2981b9020000000263760068dfe7fb6df19
-  | 2, 4, 0 => 0xbd9c0ce57eacaa9e38a1827000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cb7dde20000000000000000010f8261100000000000000000054e4b72780000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a544d853ad00000000000000132f2974e717000000000000009bec086de3ef00000000000001ea455535c040000000000000000000000000000000000000000000000000000000000000000000002349833ce79be00000000000056b6b5eb67c65b000000000004657230e1e2d87880000000001638cf3ed3547db7000000000032b76403f0948692c0000000000000000000000000000000000000002c64a222f7ac136800000000086bde41e3bc2de2580000000094980165aba302ed5000000004a187d6634a517bd4400000001152f904e5089659e4b80000001e18d879453b78afb000000000000001176e87a0e625c5d8400000003edae831e1ad27650560000005722130692a80613e0eb000003be7caf8ca1d92c227844000015cbb2201dd2c69f8b6fab000040998f9a5497e6c34b407600005902220436730e40e9e0fd
-  | 3, 3, 0 => 0xf66100aac2f0ce9208c7d2b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e4ed99e4000000000000000013172ad32000000000000000005f814e0c70000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d3232438ee0000000000000017e653a431db00000000000000bfe28026632f0000000000000255ddc1409107000000000000000000000000000000000000000000000000000000000000000000003a5148f09b9ed0000000000008769269488ffcf80000000000671d332d2ded26400000000001edec393462d4d5b8000000000444ac0167fd279ee400000000000000000000000000000000000000047178020efa199c0000000000cdf30cda27a6f0f5c00000000d92a337d3edc0c1620000000067338127dae2efa0ef000000016fb2161e1e05bce8f940000002640476c220dd006de040000000000019f4493b1d9492999000000005a70182710a4ae31df600000079eb0349225f297d20ab00000508b7d1c787c5d2e2972400001baeee73b27b3f2b0ebae700004e97f4dbeea8cf1fe3c5ee000068943da84d944892084d01
-  | _, _, _ => 0
-theorem checkSS110 : rates 16 true true 1 1 0 flagged = codeSS 1 1 0 ∧ codeSS 1 1 0 < width^50 := by
-  decide +kernel
-theorem checkSS111 : rates 16 true true 1 1 1 flagged = codeSS 1 1 1 ∧ codeSS 1 1 1 < width^50 := by
-  decide +kernel
-theorem checkSS112 : rates 16 true true 1 1 2 flagged = codeSS 1 1 2 ∧ codeSS 1 1 2 < width^50 := by
-  decide +kernel
-theorem checkSS113 : rates 16 true true 1 1 3 flagged = codeSS 1 1 3 ∧ codeSS 1 1 3 < width^50 := by
-  decide +kernel
-theorem checkSS114 : rates 16 true true 1 1 4 flagged = codeSS 1 1 4 ∧ codeSS 1 1 4 < width^50 := by
-  decide +kernel
-theorem checkSS120 : rates 16 true true 1 2 0 flagged = codeSS 1 2 0 ∧ codeSS 1 2 0 < width^50 := by
-  decide +kernel
-theorem checkSS121 : rates 16 true true 1 2 1 flagged = codeSS 1 2 1 ∧ codeSS 1 2 1 < width^50 := by
-  decide +kernel
-theorem checkSS122 : rates 16 true true 1 2 2 flagged = codeSS 1 2 2 ∧ codeSS 1 2 2 < width^50 := by
-  decide +kernel
-theorem checkSS123 : rates 16 true true 1 2 3 flagged = codeSS 1 2 3 ∧ codeSS 1 2 3 < width^50 := by
-  decide +kernel
-theorem checkSS130 : rates 16 true true 1 3 0 flagged = codeSS 1 3 0 ∧ codeSS 1 3 0 < width^50 := by
-  decide +kernel
-theorem checkSS131 : rates 16 true true 1 3 1 flagged = codeSS 1 3 1 ∧ codeSS 1 3 1 < width^50 := by
-  decide +kernel
-theorem checkSS132 : rates 16 true true 1 3 2 flagged = codeSS 1 3 2 ∧ codeSS 1 3 2 < width^50 := by
-  decide +kernel
-theorem checkSS140 : rates 16 true true 1 4 0 flagged = codeSS 1 4 0 ∧ codeSS 1 4 0 < width^50 := by
-  decide +kernel
-theorem checkSS141 : rates 16 true true 1 4 1 flagged = codeSS 1 4 1 ∧ codeSS 1 4 1 < width^50 := by
-  decide +kernel
-theorem checkSS150 : rates 16 true true 1 5 0 flagged = codeSS 1 5 0 ∧ codeSS 1 5 0 < width^50 := by
-  decide +kernel
-theorem checkSS220 : rates 16 true true 2 2 0 flagged = codeSS 2 2 0 ∧ codeSS 2 2 0 < width^50 := by
-  decide +kernel
-theorem checkSS221 : rates 16 true true 2 2 1 flagged = codeSS 2 2 1 ∧ codeSS 2 2 1 < width^50 := by
-  decide +kernel
-theorem checkSS222 : rates 16 true true 2 2 2 flagged = codeSS 2 2 2 ∧ codeSS 2 2 2 < width^50 := by
-  decide +kernel
-theorem checkSS230 : rates 16 true true 2 3 0 flagged = codeSS 2 3 0 ∧ codeSS 2 3 0 < width^50 := by
-  decide +kernel
-theorem checkSS231 : rates 16 true true 2 3 1 flagged = codeSS 2 3 1 ∧ codeSS 2 3 1 < width^50 := by
-  decide +kernel
-theorem checkSS240 : rates 16 true true 2 4 0 flagged = codeSS 2 4 0 ∧ codeSS 2 4 0 < width^50 := by
-  decide +kernel
-theorem checkSS330 : rates 16 true true 3 3 0 flagged = codeSS 3 3 0 ∧ codeSS 3 3 0 < width^50 := by
-  decide +kernel
-theorem proofSS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z ≤ 6) :
-    rates 16 true true x y z flagged = codeSS x y z ∧ codeSS x y z < width^50 := by
-  obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
-  · obtain rfl | rfl | rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y = 5 := by omega
-    · obtain rfl | rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 ∨ z = 4 := by omega
-      · exact checkSS110
-      · exact checkSS111
-      · exact checkSS112
-      · exact checkSS113
-      · exact checkSS114
-    · obtain rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by omega
-      · exact checkSS120
-      · exact checkSS121
-      · exact checkSS122
-      · exact checkSS123
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkSS130
-      · exact checkSS131
-      · exact checkSS132
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkSS140
-      · exact checkSS141
-    · obtain rfl : z = 0 := by omega
-      exact checkSS150
-  · obtain rfl | rfl | rfl : y = 2 ∨ y = 3 ∨ y = 4 := by omega
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkSS220
-      · exact checkSS221
-      · exact checkSS222
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkSS230
-      · exact checkSS231
-    · obtain rfl : z = 0 := by omega
-      exact checkSS240
-  · obtain rfl : y = 3 := by omega
-    obtain rfl : z = 0 := by omega
-    exact checkSS330
+proof_archive 33057 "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"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2562,172 +1059,7 @@ namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
-def codeRS (x y z : ℕ) : ℕ :=
-  match x, y, z with
-  | 1, 1, 0 => 0x1c8c26dd700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002943300000000000000000003407fc8200000000000000000194912e25
-  | 1, 1, 1 => 0x276812a3c1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000014a1980000000000000000001a03fe41000000000000000000ca4897128000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002943300000000000000000004f038de30000000000000000047b564597000000000000000014577c1e5f
-  | 1, 1, 2 => 0x3ac824702f900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a50cc0000000000000000000d01ff2080000000000000000065244b894000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002943300000000000000000004f038de30000000000000000047b564597000000000000000014577c1e5f000000000000000000000000000000000000000000000000000000000000000000000000029433000000000000000000069ff1f440000000000000000094c30c1ce000000000000000052a39a384800000000000000014bd7c4e01f
-  | 1, 1, 3 => 0x579ce78daf7500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000528660000000000000000000680ff90400000000000000000329225c4a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001ef2640000000000000000003b42aa6a4000000000000000035c80b43140000000000000000f419d16c740000000000000000000000000000000000000000000000000000000000000000000000003de4c80000000000000000009efeaee600000000000000000df24922b500000000000000007bf567546c0000000000000001f1c3a7502e8000000000000000000000000000000000000000000000029433000000000000000000084fab0a50000000000000000100720a2ca0000000000000000d7f3c7762c00000000000000064e3eab471f0000000000000012367b4d36f3
-  | 1, 1, 4 => 0x7e2da794da211000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002943300000000000000000003407fc8200000000000000000194912e250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000014a1980000000000000000002781c6f18000000000000000023dab22cb80000000000000000a2bbe0f2f80000000000000000000000000000000000000000000000000000000000000000000000003de4c80000000000000000009efeaee600000000000000000df24922b500000000000000007bf567546c0000000000000001f1c3a7502e8000000000000000000000000000000000000000000000052866000000000000000000109f5614a0000000000000000200e4145940000000000000001afe78eec58000000000000000c9c7d568e3e00000000000000246cf69a6de60000000000000000000002943300000000000000000009ff64206000000000000000018ac25e88b0000000000000001c15771007c0000000000000012e18bcf4b47000000000000006775aed233b600000000000000d71aa583a3b7
-  | 1, 2, 0 => 0x1592970e77ecb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f1f3c800000000000000000148cb63900000000000000000083aeb41400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000079a64ce0400000000000000029fc2b8ea7f0000000000000025f9ca7e11d700000000000000980dbfc23471
-  | 1, 2, 1 => 0x1b7ac1d3e4a2e500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f8f9e4000000000000000000a465b1c80000000000000000041d75a0a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007bf262f02000000000000000354be287d3f800000000000002bcbe5c8b0eb80000000000000a857f11ae238800000000000000000000000000000000000000000000000000000000000000000000079a64ce04000000000000000386b7cdbde4000000000000004df77812ad6c0000000000000249ffc2daf2fe00000000000006a362b754803b
-  | 1, 2, 2 => 0x2440758fecfb48500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fc7cf20000000000000000005232d8e40000000000000000020ebad050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005d88cfb810000000000000002accd7a429fc0000000000000224d73292c75c00000000000008254812a551c4000000000000000000000000000000000000000000000000000000000000000000000b8c589604000000000000000647a6023de40000000000000082be74d52d6c00000000000003d1e7b5c0dafe0000000000000be2e2698b183b0000000000000000000000000000000000000000000079a64ce0400000000000000046dace29149000000000000008337daa608aa00000000000005e2e098e846d000000000000020c020404066a30000000000004b8bb1dedaa38b
-  | 1, 2, 3 => 0x300604dc691da849000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007e3e7900000000000000000029196c72000000000000000001075d6828000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003e8c36fc08000000000000001d79df0234fe0000000000000175a79b7003ae0000000000000583e84e39c8e2000000000000000000000000000000000000000000000000000000000000000000000b9eb946830000000000000006c66f290e6b0000000000000089a41531c21100000000000004035bbe7d123e8000000000000cd9c994d1442c40000000000000000000000000000000000000000000f598afd06000000000000000a2182f0d1ed8000000000000120f6a7e4d4ff0000000000000ced24d28aca380000000000004b712c7dd699f4800000000000b6fb251e7e8d5080000000000000000079a64ce04000000000000000554a1f764ae00000000000000c5baf23823910000000000000c0615fd206bec00000000000063c18b00ea0a59000000000001b8bdf2d481f4ba0000000000031e9173db88904f
-  | 1, 3, 0 => 0x5e2bd0903df4a893000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005eaedac000000000000000001ed31155800000000000000000c5860e1e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002ba994d650000000000000000cf2065982ee00000000000000af127a21c88e000000000000029943325b7b660000000000000000000000000000000000000000000000000000000000000000000001fe1702614d80000000000000bbed06c490508000000000000f9df23cfec2d70000000000006d731451f991f7c000000000012ac2ec9d42d21c7
-  | 1, 3, 1 => 0x75e3742123956688d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f576d6000000000000000000f6988aac0000000000000000062c3070f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001bbfb817280000000000000009804e5ecd77000000000000007cbfbddf604700000000000001d71b330469b30000000000000000000000000000000000000000000000000000000000000000000003b9a4ce95a6c000000000000176d809a8f9a84000000000001e9ac57dfad16b800000000000da106d560498bbe000000000025c872ede156bee3800000000000000000000000000000000000000001fe1702614d80000000000000ebfe75968595f000000000001a3001dcb17a512000000000011fb3322d044aa7400000000005c5f7fa97ac211230000000000c7aad5dcfeab3515
-  | 1, 3, 2 => 0x953be4b2f5538360e50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017abb6b0000000000000000007b4c455600000000000000000316183878000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010d552e194000000000000000643ccc86cbb8000000000000050fb1f56ee238000000000000130ca666d8ad9800000000000000000000000000000000000000000000000000000000000000000000398cde8bd536000000000000189f31ce3d5942000000000001fa5f0a0f720b5c00000000000e371670713f43df000000000028fca6c6be2f7671c00000000000000000000000000000000000000004b8b04fc64d800000000000024ea11c8bb9b5f0000000000040ea430c3f50d1200000000002c8d82f3feb8ee740000000000ea9c555f7b8b6b23000000000206321d62f2e57b150000000000000001fe1702614d800000000000011c0fe4687adb600000000000275df48ca886acb000000000024cd626bfa70d82a00000000011df26ff5c38e1fd700000000049907bd3462355e260000000007e921b3d5a5ee9955
-  | 1, 4, 0 => 0x131c4eecdda2566ae4fb0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007e3e7900000000000000000029196c72000000000000000001075d682800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000575329aca00000000000000019e40cb305dc000000000000015e24f443911c00000000000005328664b6f6cc000000000000000000000000000000000000000000000000000000000000000000000b5f9862f30a00000000000003f69e5fff4f3a00000000000051b17e3180a791000000000002303cc62d31538e000000000005e39977d1205d0d00000000000000000000000000000000000000000059f3acdfaf5884000000000026067ddc59a6a1c500000000041dc27cbb1a27db7e000000002c81e45e36e2798a0a00000000d97a6e582f011b81ed00000001cca8f1268920e8033d
-  | 1, 4, 1 => 0x179a7713e297b34150b250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f1f3c800000000000000000148cb63900000000000000000083aeb41400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000338d7c66500000000000000010fbbff192ee00000000000000e0b07b35188e0000000000000351e554cf0b66000000000000000000000000000000000000000000000000000000000000000000000b24fecc4385000000000000042d123c8d0a9d000000000000567057d7b733c88000000000025ecc2970a8494700000000000680182d07783446800000000000000000000000000000000000000000e2f35c9f084c42000000000062e778f1cac0e0e2800000000aab2af30412924dbf0000000072e27e338a84a9950500000002412acb843b77c8f0f680000004cd413e196e53e1119e800000000000059f3acdfaf588400000000002dc6c1d5856caf4e000000000631506e930749fef1000000005adfad921500155db400000002acabec21516fa71eab0000000a9d2ffe3e9c1d0580dc00000011d9b5999e13587bdf4f
-  | 1, 5, 0 => 0x36a925f4f8821be8525767b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009dce17400000000000000000335fc78e8000000000000000014934c23200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000918a9aca60000000000000002b26bfd509c4000000000000024792ec709c8400000000000008a98aa7db9b54000000000000000000000000000000000000000000000000000000000000000000001c6efcf75f9900000000000009e88beffe4611000000000000cc3bbb7bc1a2ea8000000000057897ef70fb50e300000000000eb8ffab8ad0e8a080000000000000000000000000000000000000000238fd51b4fcb7580000000000e9e83084d432c39e0000000018e17504c7a02ed8a40000000109da00241d2b2129640000000508fa0304629b5b0be60000000a97cfa9cc42e8bfb8e20000000000000db5d448ae42483f8000000006a6460a9dda291cc1e0000000e2ddbeb38dd254e1fe5000000ccec7375b39be7959fa0000005f3df95a365fe31da210700001708c7db99931652cedd1200002655159d31485d48c608c7
-  | 2, 1, 0 => 0x1673ed1363f9d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004c1d5b0000000000000000001651dcb64000000000000000008c6d27152000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007aaf1f6900000000000000002aa27f56b810000000000000026a4b2414199000000000000009add2ae73bf3
-  | 2, 1, 1 => 0x1c80f9f520b64b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000260ead8000000000000000000b28ee5b2000000000000000004636938a9000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008974eab480000000000000003894badebc0800000000000002df13fad4ecc80000000000000aea9c0cbfbf980000000000000000000000000000000000000000000000000000000000000000000007aaf1f690000000000000000393e524bf4c000000000000004f4d6fb2d10c00000000000002546965cd28b600000000000006be804ef8e9c5
-  | 2, 1, 2 => 0x25786244627222b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000130756c000000000000000000594772d900000000000000000231b49c54800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006ac922da40000000000000002dec1b090e0400000000000002448131cfe664000000000000087f276122cfcc000000000000000000000000000000000000000000000000000000000000000000000c6cc7a69000000000000000069736bfc74c0000000000000088246422d50c00000000000003f31ea08540b60000000000000c32bdd04567c5000000000000000000000000000000000000000000007aaf1f69000000000000000047da2541317000000000000008565b75ffdb600000000000005fd59fd38e7c40000000000002144eaad4ffe050000000000004c8ced54279795
-  | 2, 1, 3 => 0x317c0fe36a48012700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000983ab60000000000000000002ca3b96c80000000000000000118da4e2a40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000486be82d20000000000000001fc6ec515f02000000000000018cbc331aab3200000000000005c4805df2dfe6000000000000000000000000000000000000000000000000000000000000000000000ce2f600ec000000000000000733e6441b790000000000000090bc826e22c9000000000000042d5ee46e02888000000000000d3d3c7d2d6c53c000000000000000000000000000000000000000000104240a1d8000000000000000a8edf00f6a2800000000000012b878f2b50910000000000000d5559ee2c0ba60000000000004d5b6ea08a6307800000000000baada398a2395f8000000000000000007aaf1f6900000000000000005675f8366e200000000000000c8ed8948c7970000000000000c3b4a00bbf1d0000000000000655a76c7ab1e47000000000001bebda45813eee600000000000327aa1b62308759
-  | 2, 2, 0 => 0xf392b61b767d4445000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000074701788000000000000000008d0aec22000000000000000002b6826214000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000019c1433b5bc000000000000003586f4b3871e00000000000001c1ffcb7bcd8600000000000005bacc83549c2a00000000000000000000000000000000000000000000000000000000000000000000169b236d891cc000000000000405359b6e59a3400000000000391f77da91d5bd2000000000012e3ac63961daf8400000000002cef1ab7e71b6cef
-  | 2, 2, 1 => 0x12040f9b229a9abd4700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003a380bc400000000000000000468576110000000000000000015b41310a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001427a3162de000000000000002ab7210a238f00000000000001711ca1ee36c30000000000000492baf9ae5e1500000000000000000000000000000000000000000000000000000000000000000000250ed4f2204e600000000000068f37e46eaf51a000000000005d87bf0d8163de90000000000213c08b765de23c2000000000050b61df62d0ac4778000000000000000000000000000000000000000169b236d891cc0000000000004e06f5ab1bd86b000000000005f85dcb5d21f0d2000000000034a134c0133641aa0000000000de2d5641ce1fc26b0000000001925f725e0e275c01
-  | 2, 2, 2 => 0x15b4f1e1a7cecfb22f700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d1c05e2000000000000000002342bb08800000000000000000ada0988500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000db7524756f000000000000001d5563dd41c780000000000001009caf0f4361800000000000032407d8d9370a8000000000000000000000000000000000000000000000000000000000000000000026af0d8f3e0730000000000006ff54677d18e8d0000000000063d5aab495ee6f48000000000243bce4037a6b7e100000000005ba9e48f2853e93bc000000000000000000000000000000000000000305c66a8e4dcc000000000000aa13a3ce850a6b00000000000d22eb74b3ec14d2000000000075d87a3039f9d9aa00000000020ceda3ffb7aa406b0000000003fac80022bbc4aa0100000000000000169b236d891cc0000000000005bba919f5216a2000000000008e109b506d24c1500000000006c85923d083565480000000002c1fd1631a2934a3d000000000973c218c69f3b3cfe000000000dffa3f8dde6581ec1
-  | 2, 3, 0 => 0x3e4019666e15489c546d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000aea8234c00000000000000000d390623300000000000000000411c3931e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006222f971e1400000000000000b04a44bea7a80000000000000567c693c9dec000000000000010e356484fe24400000000000000000000000000000000000000000000000000000000000000000000bca0d9fb5d208000000000001db921944aa8bac00000000001825cf3b97de28700000000000793ed45970855cc8000000000115467d2bcbb7649000000000000000000000000000000000000000005eca17bbd6ca10800000000012e9bad2c9c881e45000000001599242cc8ceca203400000000af1bda5a5909c7e5e2000000029164c0a0917c474b89000000046ddb8886eb25568381
-  | 2, 3, 1 => 0x482fc2de4a46a336371bf00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000575411a60000000000000000069c8311980000000000000000208e1c98f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003bfbfeedb0a0000000000000070129c67e3d4000000000000038c0e642d67600000000000000b01aa382e092200000000000000000000000000000000000000000000000000000000000000000000c073666f8fd04000000000001e271431f9abdd6000000000018d768f543cee83800000000008410e60983739a64000000000133fd03dc26a75a480000000000000000000000000000000000000000ec05e5d948858840000000002e2fb25e6ed80372280000000346e3b876fd7b0c01a00000001b22e39a34c5d9b06f100000006cff6622a89e98055c48000000c25ea57b7b09d96b5c08000000000005eca17bbd6ca10800000000016270feca1dcf31e2000000001fedefb7f68fde9c7d000000016b60f9b8880e38e4560000000888682e854124a9c65b0000001ad814aed03a8e279f5800000025a99c7b650288ca94e7
-  | 2, 4, 0 => 0xbdb7d8e92c4791f731a256d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8e02f10000000000000000011a15d8440000000000000000056d04c4280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b88b18a0d5000000000000001474dec49482800000000000009f4b462147b680000000000001ef63da9dfacb80000000000000000000000000000000000000000000000000000000000000000000253519d8978f8000000000000597e984d99c7ab0000000000047606870a4283a180000000001643cbd75afb8ba3000000000032a06117091aa95f40000000000000000000000000000000000000002c2fce704fb5254400000000085d4422ba01859cda00000000933ef84eb8b75408140000000495953e4947a657793400000011242f19a29ba487ccba0000001dd041988d59360c27c20000000000010b734f1e48604894c00000003ca64fa5fcb882e00c2000000549634ac69ff1d98f2a9000003a6cf90ac72e6425db5e40000155817c26557e871a4bf8d00003f7ba55f3b0f9e0a8c78a2000057b6403c2a515779419aa3
-  | 3, 1, 0 => 0x61e3f28dfc8438eb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000722c08800000000000000000217acb11600000000000000000d2a3ba9fb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f0a470bf8000000000000000da68077233700000000000000b709dcb88aaf00000000000002b345842f02f10000000000000000000000000000000000000000000000000000000000000000000002083f7dc59700000000000000c02e03bc237e4000000000000fff36a697ff082000000000007000ca20afdbf400000000000130c75475f9b07d5
-  | 3, 1, 1 => 0x7a37c9858ab1239010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000039160440000000000000000010bd6588b000000000000000006951dd4fd80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001ea7e40dfc000000000000000a2193c8629b800000000000008373482f4a5780000000000001eb7b831c0e788000000000000000000000000000000000000000000000000000000000000000000003f4c42fa24b80000000000001887c7453c3ff2000000000001fe316add5ea44100000000000e216a514ab349a0000000000026f0991772c736ea800000000000000000000000000000000000000002083f7dc59700000000000000f13c8d575137d000000000001acf24e7ecff57200000000001268a650771400ba00000000005e47b822b6cf61590000000000cb08f5036ead5d37
-  | 3, 1, 2 => 0x9a4e00aadeed29c799000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001c8b02200000000000000000085eb2c458000000000000000034a8eea7ec00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012e5524afe0000000000000006b7f3aa99cdc000000000000055b0d10127abc00000000000013eaa22104dbc4000000000000000000000000000000000000000000000000000000000000000000003e4e058b0e5c0000000000001a0c099ed7b1f90000000000021376feeb04a82080000000000ecf7700dc17d9d000000000002a5bd8078d9d74f5400000000000000000000000000000000000000004f8e3ee851700000000000002679f6ad08247d00000000000437155aa5d87f7200000000002e219c448c7660ba0000000000f1a2581d68eee859000000000212dddaf76b80e0370000000000000002083f7dc59700000000000001224b16f27ef160000000000028490a7fa8adf1f000000000025ac2369a0512c8c0000000001240f4efc323b79e70000000004add2ec18fb3e130a00000000080630ac2e92eac127
-  | 3, 2, 0 => 0x3e4cbbbf05a1e45edb4b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000aea8234c00000000000000000d390623300000000000000000411c3931e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005cff84741ca00000000000000ab0791055f39000000000000055d01ff302ccd00000000000010d815b25aa86700000000000000000000000000000000000000000000000000000000000000000000bc6cb06f7ef32000000000001dc3a77cbd7b3e80000000000183b48211427fc0e000000000079d8a0d8a99db7a40000000001169d3a8557f5eead00000000000000000000000000000000000000005fdca721d538a340000000001312346bf0a5b83f10000000015c1cacb756bbbbfa200000000b04588e2fda7b0d81e00000002946ca04bcc2be4d4f5000000047150ab7e729206d071
-  | 3, 2, 1 => 0x484398a55f996efc0576d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000575411a60000000000000000069c8311980000000000000000208e1c98f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000396a446ece5000000000000006d71428b3f9c8000000000000386ac19e08e668000000000000afc09ed336c3380000000000000000000000000000000000000000000000000000000000000000000bb35dcabdc199000000000001db4e83f25085f4000000000018b47cf7520a0a07000000000084089c0314c8b1d200000000013490af707a15b8568000000000000000000000000000000000000000ec5b0400698f71a0000000002e4e3117258d5d6f88000000034a3365c859ca679d100000001b45a21e65775edc60f00000006d8491bdd6e50796b7a8000000c329f2de755c43cff388000000000005fdca721d538a340000000001657ff316ca3a8dce00000000202b210878ed4eb72d000000016dcde35102ba2a94400000000894554a316084e904cb0000001af28195d0742903046800000025c31d601d1cd378e073
-  | 3, 3, 0 => 0xf6cc1f7553cbf6c9a0ae56300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000105fc34f2000000000000000013d58934c8000000000000000061aa55cad0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e4c0e5936e600000000000001908b1a121a4e0000000000000c32ad52a082e600000000000025b4d5d08170a200000000000000000000000000000000000000000000000000000000000000000003bf3e4be44dfa80000000000089e408d7b91dc860000000000681b9e29a71685ce0000000001ef3159f027a32bac0000000004455e4ce579cbd9c700000000000000000000000000000000000000046c0593f2b9a082c000000000cce84b4a9d482a46700000000d8078dabcac0b2c56a000000066a120232b2410fe91a00000016d5cf84df6b4540ac3900000026073ffe5b9ed4980a4100000000000191f597ba8c64146f8000000058011722758e16d72d6000000773605c930fc2d02cf0f000004f1419384778a6e38b66c00001b42b16ce01a7ba17c550d00004d887221c2e7975ce64ee600006753e41b28c80e68a4f227
-  | 4, 1, 0 => 0x13d2e09ee12802d09265000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000983ab60000000000000000002ca3b96c80000000000000000118da4e2a400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005e148e17f0000000000000001b4d00ee466e000000000000016e13b971155e00000000000005668b085e05e2000000000000000000000000000000000000000000000000000000000000000000000c092df910ca0000000000000427736607a8dd000000000000554e1f99e8e425800000000002465d65c653e7c10000000000061729a1927899584000000000000000000000000000000000000000005c4e8db0838e900000000000270a6f466d36643700000000043a60c7c0caa3861e000000002db231a04e69e227fe00000000de6135e17a2395083f00000001d502b2badad0162943
-  | 4, 1, 1 => 0x186da1d8ce51725b6799b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004c1d5b0000000000000000001651dcb64000000000000000008c6d271520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000388df26bf800000000000000120eefdd8f3700000000000000ec47a9d1e6af0000000000000375bbdadfbef1000000000000000000000000000000000000000000000000000000000000000000000be5dfde076500000000000004648497ef38ee8000000000005a6e0682084792c00000000002775b32ebd08120800000000006b8e09f419b830c200000000000000000000000000000000000000000eeba26694e674800000000006745767632aea61b800000000b1c38aab44964cb0f00000000774b7da09a7773fbff00000002543f1d1e58971da81f80000004ef0206834f0e0410a180000000000005c4e8db0838e9000000000002efcccf7d646a5a200000000065bfef663aa86d653000000005d4a3e4ded383fb42800000002bceb559681d118da610000000ad160d373e36c2506c0000000121fe47ead85ae4106a5
-  | 4, 2, 0 => 0xbdd48a2289b2124fe3553f5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8e02f10000000000000000011a15d8440000000000000000056d04c4280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000abf89fefcb00000000000000139ceca8b3e7c00000000000009d2dcf863ce2c0000000000001ec5cdc820cc74000000000000000000000000000000000000000000000000000000000000000000023bf5c4a1bb1040000000000057660a2c3d49d70000000000046a69b0f7d0ebc8c000000000163f358aead60985800000000032bfcc4546ea1bc9a0000000000000000000000000000000000000002c4f3cf44d0a1f100000000008671221ba4821625c0000000094464e164eca9fe188000000049f7cc41b0960a1d8080000001146fca2a3a6a1511a1c0000001e054396ef139c83b0e400000000000110236600f461393cc00000003d7b4ca1750f2e06d2200000055880fc7db59d82d1041000003af9bee745c3686a26b9c000015824c97522cd2d7582e2900003fd14225f12989f671504200005803a88b8aadd3864898bf
-  | 5, 1, 0 => 0x389789668840a7c081264530000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000be496380000000000000000037cca7c7a000000000000000015f10e1b4d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009cccecd290000000000000002d8056e27562000000000000026220dfbc78f200000000000009003d0df209ce000000000000000000000000000000000000000000000000000000000000000000001e16f2eea9f90000000000000a62a07f132628800000000000d5434f00c63a5dc00000000005afe97e6fd1c36280000000000f39e813ee2d7f5ca000000000000000000000000000000000000000025718bff88a1e280000000000f4c3ba67b0f937070000000019f7f34e1f83b2274e0000000114bf0a4f1cd049bcb60000000536a4dc94a7960809870000000ae8e11cc594423f0fe70000000000000e1f0d197c82a26b0000000006d7f20d156b2994d160000000e9767e3dd40239d633b000000d2aede02f448db90b55c00000619fe33b3460535788de70000177e747e10a6231218396a000026f06620358c8bfb6600a5
-  | _, _, _ => 0
-theorem checkRS110 : rates 16 false true 1 1 0 flagged = codeRS 1 1 0 ∧ codeRS 1 1 0 < width^50 := by
-  decide +kernel
-theorem checkRS111 : rates 16 false true 1 1 1 flagged = codeRS 1 1 1 ∧ codeRS 1 1 1 < width^50 := by
-  decide +kernel
-theorem checkRS112 : rates 16 false true 1 1 2 flagged = codeRS 1 1 2 ∧ codeRS 1 1 2 < width^50 := by
-  decide +kernel
-theorem checkRS113 : rates 16 false true 1 1 3 flagged = codeRS 1 1 3 ∧ codeRS 1 1 3 < width^50 := by
-  decide +kernel
-theorem checkRS114 : rates 16 false true 1 1 4 flagged = codeRS 1 1 4 ∧ codeRS 1 1 4 < width^50 := by
-  decide +kernel
-theorem checkRS120 : rates 16 false true 1 2 0 flagged = codeRS 1 2 0 ∧ codeRS 1 2 0 < width^50 := by
-  decide +kernel
-theorem checkRS121 : rates 16 false true 1 2 1 flagged = codeRS 1 2 1 ∧ codeRS 1 2 1 < width^50 := by
-  decide +kernel
-theorem checkRS122 : rates 16 false true 1 2 2 flagged = codeRS 1 2 2 ∧ codeRS 1 2 2 < width^50 := by
-  decide +kernel
-theorem checkRS123 : rates 16 false true 1 2 3 flagged = codeRS 1 2 3 ∧ codeRS 1 2 3 < width^50 := by
-  decide +kernel
-theorem checkRS130 : rates 16 false true 1 3 0 flagged = codeRS 1 3 0 ∧ codeRS 1 3 0 < width^50 := by
-  decide +kernel
-theorem checkRS131 : rates 16 false true 1 3 1 flagged = codeRS 1 3 1 ∧ codeRS 1 3 1 < width^50 := by
-  decide +kernel
-theorem checkRS132 : rates 16 false true 1 3 2 flagged = codeRS 1 3 2 ∧ codeRS 1 3 2 < width^50 := by
-  decide +kernel
-theorem checkRS140 : rates 16 false true 1 4 0 flagged = codeRS 1 4 0 ∧ codeRS 1 4 0 < width^50 := by
-  decide +kernel
-theorem checkRS141 : rates 16 false true 1 4 1 flagged = codeRS 1 4 1 ∧ codeRS 1 4 1 < width^50 := by
-  decide +kernel
-theorem checkRS150 : rates 16 false true 1 5 0 flagged = codeRS 1 5 0 ∧ codeRS 1 5 0 < width^50 := by
-  decide +kernel
-theorem checkRS210 : rates 16 false true 2 1 0 flagged = codeRS 2 1 0 ∧ codeRS 2 1 0 < width^50 := by
-  decide +kernel
-theorem checkRS211 : rates 16 false true 2 1 1 flagged = codeRS 2 1 1 ∧ codeRS 2 1 1 < width^50 := by
-  decide +kernel
-theorem checkRS212 : rates 16 false true 2 1 2 flagged = codeRS 2 1 2 ∧ codeRS 2 1 2 < width^50 := by
-  decide +kernel
-theorem checkRS213 : rates 16 false true 2 1 3 flagged = codeRS 2 1 3 ∧ codeRS 2 1 3 < width^50 := by
-  decide +kernel
-theorem checkRS220 : rates 16 false true 2 2 0 flagged = codeRS 2 2 0 ∧ codeRS 2 2 0 < width^50 := by
-  decide +kernel
-theorem checkRS221 : rates 16 false true 2 2 1 flagged = codeRS 2 2 1 ∧ codeRS 2 2 1 < width^50 := by
-  decide +kernel
-theorem checkRS222 : rates 16 false true 2 2 2 flagged = codeRS 2 2 2 ∧ codeRS 2 2 2 < width^50 := by
-  decide +kernel
-theorem checkRS230 : rates 16 false true 2 3 0 flagged = codeRS 2 3 0 ∧ codeRS 2 3 0 < width^50 := by
-  decide +kernel
-theorem checkRS231 : rates 16 false true 2 3 1 flagged = codeRS 2 3 1 ∧ codeRS 2 3 1 < width^50 := by
-  decide +kernel
-theorem checkRS240 : rates 16 false true 2 4 0 flagged = codeRS 2 4 0 ∧ codeRS 2 4 0 < width^50 := by
-  decide +kernel
-theorem checkRS310 : rates 16 false true 3 1 0 flagged = codeRS 3 1 0 ∧ codeRS 3 1 0 < width^50 := by
-  decide +kernel
-theorem checkRS311 : rates 16 false true 3 1 1 flagged = codeRS 3 1 1 ∧ codeRS 3 1 1 < width^50 := by
-  decide +kernel
-theorem checkRS312 : rates 16 false true 3 1 2 flagged = codeRS 3 1 2 ∧ codeRS 3 1 2 < width^50 := by
-  decide +kernel
-theorem checkRS320 : rates 16 false true 3 2 0 flagged = codeRS 3 2 0 ∧ codeRS 3 2 0 < width^50 := by
-  decide +kernel
-theorem checkRS321 : rates 16 false true 3 2 1 flagged = codeRS 3 2 1 ∧ codeRS 3 2 1 < width^50 := by
-  decide +kernel
-theorem checkRS330 : rates 16 false true 3 3 0 flagged = codeRS 3 3 0 ∧ codeRS 3 3 0 < width^50 := by
-  decide +kernel
-theorem checkRS410 : rates 16 false true 4 1 0 flagged = codeRS 4 1 0 ∧ codeRS 4 1 0 < width^50 := by
-  decide +kernel
-theorem checkRS411 : rates 16 false true 4 1 1 flagged = codeRS 4 1 1 ∧ codeRS 4 1 1 < width^50 := by
-  decide +kernel
-theorem checkRS420 : rates 16 false true 4 2 0 flagged = codeRS 4 2 0 ∧ codeRS 4 2 0 < width^50 := by
-  decide +kernel
-theorem checkRS510 : rates 16 false true 5 1 0 flagged = codeRS 5 1 0 ∧ codeRS 5 1 0 < width^50 := by
-  decide +kernel
-theorem proofRS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) :
-    rates 16 false true x y z flagged = codeRS x y z ∧ codeRS x y z < width^50 := by
-  obtain rfl | rfl | rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 := by omega
-  · obtain rfl | rfl | rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y = 5 := by omega
-    · obtain rfl | rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 ∨ z = 4 := by omega
-      · exact checkRS110
-      · exact checkRS111
-      · exact checkRS112
-      · exact checkRS113
-      · exact checkRS114
-    · obtain rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by omega
-      · exact checkRS120
-      · exact checkRS121
-      · exact checkRS122
-      · exact checkRS123
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkRS130
-      · exact checkRS131
-      · exact checkRS132
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkRS140
-      · exact checkRS141
-    · obtain rfl : z = 0 := by omega
-      exact checkRS150
-  · obtain rfl | rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 := by omega
-    · obtain rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by omega
-      · exact checkRS210
-      · exact checkRS211
-      · exact checkRS212
-      · exact checkRS213
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkRS220
-      · exact checkRS221
-      · exact checkRS222
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkRS230
-      · exact checkRS231
-    · obtain rfl : z = 0 := by omega
-      exact checkRS240
-  · obtain rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 := by omega
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkRS310
-      · exact checkRS311
-      · exact checkRS312
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkRS320
-      · exact checkRS321
-    · obtain rfl : z = 0 := by omega
-      exact checkRS330
-  · obtain rfl | rfl : y = 1 ∨ y = 2 := by omega
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkRS410
-      · exact checkRS411
-    · obtain rfl : z = 0 := by omega
-      exact checkRS420
-  · obtain rfl : y = 1 := by omega
-    obtain rfl : z = 0 := by omega
-    exact checkRS510
+proof_archive 52512 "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"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2745,112 +1077,7 @@ namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
-def codeWW (x y z : ℕ) : ℕ :=
-  match x, y, z with
-  | 1, 1, 0 => 0xde02416b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035b390000000000000000000135d1fa2000000000000000000ca6f6e39
-  | 1, 1, 1 => 0x1568584e1100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001ad9c800000000000000000009ae8fd10000000000000000006537b71c80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035b3900000000000000000001e4de4d300000000000000000212bc2a0f00000000000000000c47068047
-  | 1, 1, 2 => 0x23e1d42c3c300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d6ce400000000000000000004d747e8800000000000000000329bdb8e40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035b3900000000000000000001e4de4d300000000000000000212bc2a0f00000000000000000c47068047000000000000000000000000000000000000000000000000000000000000000000000000035b390000000000000000000293eaa0400000000000000000456984b6400000000000000002fa28866740000000000000000eaf5b92e07
-  | 1, 1, 3 => 0x3a5a07f66171000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b672000000000000000000026ba3f4400000000000000000194dedc72000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002846ac00000000000000000016ba6b9e4000000000000000018e0d1f8b4000000000000000093544e0354000000000000000000000000000000000000000000000000000000000000000000000000508d580000000000000000003dddff0600000000000000000681e4711600000000000000004773cc99ae0000000000000001607095c50a8000000000000000000000000000000000000000000000035b390000000000000000000342f6f350000000000000000079603d23800000000000000007b5e8c54a6000000000000000451c0852d53000000000000000e049df146f3
-  | 1, 1, 4 => 0x593d7f870ff6b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035b390000000000000000000135d1fa2000000000000000000ca6f6e39000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001ad9c80000000000000000000f26f269800000000000000001095e1507800000000000000006238340238000000000000000000000000000000000000000000000000000000000000000000000000508d580000000000000000003dddff0600000000000000000681e4711600000000000000004773cc99ae0000000000000001607095c50a800000000000000000000000000000000000000000000006b6720000000000000000000685ede6a00000000000000000f2c07a4700000000000000000f6bd18a94c0000000000000008a3810a5aa6000000000000001c093be28de600000000000000000000035b3900000000000000000003f20346600000000000000000bd0febe8b000000000000000100c718ecfc000000000000000cb3c1a6ddf5000000000000004d8b598bff9200000000000000ad144cd02cc7
-  | 1, 2, 0 => 0xfc72ccab420d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006fecf80000000000000000000ce4b29080000000000000000063011cd9000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000993e6c4b00000000000000001d093d301550000000000000018598b5d7d7d0000000000000071e95d327e8b
-  | 1, 2, 1 => 0x14be37d1cbfc53000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037f67c0000000000000000000672594840000000000000000031808e6c800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bc8c2e258000000000000000247b3840caa800000000000001dc9d1d492be8000000000000081ce110983458000000000000000000000000000000000000000000000000000000000000000000000993e6c4b0000000000000000271793475ec0000000000000033d3a27ae1f000000000000001a01e7c1940e6000000000000054666d0c04e79
-  | 1, 2, 2 => 0x1c5a900fe91d84d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001bfb3e00000000000000000003392ca420000000000000000018c04736400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000963c9312c0000000000000001d38e8f4c554000000000000017b36efd335f400000000000006553b9bce3a2c000000000000000000000000000000000000000000000000000000000000000000001092b644b0000000000000000462014085ec0000000000000059897d0ca1f000000000000002cc4def0554e600000000000009b2fbf813227900000000000000000000000000000000000000000000993e6c4b00000000000000003125e95ea83000000000000005868b2ad7de0000000000000042b789937938c000000000000192de77f0707a50000000000003f263294764e19
-  | 1, 2, 3 => 0x26c4a27dd20b288300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dfd9f000000000000000000019c96521000000000000000000c60239b200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000671987896000000000000000141a1ae492aa00000000000001040fa880eafa000000000000044e0357a82d160000000000000000000000000000000000000000000000000000000000000000000011ad2453840000000000000004bde6f97071000000000000005f6f81b6c97400000000000002fa5e09750eac8000000000000a97acd78c78dac000000000000000000000000000000000000000000155ca9a70800000000000000071d345e73c480000000000000c717891590d000000000000009611a866945520000000000003b7f73e01673778000000000009be13c18381125800000000000000000993e6c4b00000000000000003b343f75f1a000000000000008618bbf5514d000000000000088863795fa41a0000000000004bdde00c5ee70300000000000167891b56f932e2000000000002b19e5ba5df9275
-  | 1, 3, 0 => 0x48297a23cb8ddd2300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a7e37400000000000000000013570bd8c000000000000000009481ab45800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003b10a3e2b80000000000000009b1740ddec000000000000000794ef7b53eb8000000000000020b2cc6a39b96000000000000000000000000000000000000000000000000000000000000000000000276b54fe5d0000000000000008c3adf98e4e14000000000000b070f123804eb8000000000004fa2b15cc73c6a800000000000f076529bf50bcaf
-  | 1, 3, 1 => 0x5cfde7077128487690000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000053f1ba00000000000000000009ab85ec6000000000000000004a40d5a2c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000280689315c0000000000000006e7d86ec1600000000000000057130e135d5c0000000000000172dc76fa33cb0000000000000000000000000000000000000000000000000000000000000000000004ec64e61e68000000000000011b27717f8f70a0000000000015e5d366ad97b5c00000000000a2ae58f53096b5400000000001f1d9ec62a8c365780000000000000000000000000000000000000000276b54fe5d000000000000000b072feba7e2770000000000012ac468a8edba5e00000000000d341c03d6970efc000000000048107f1eef68a29b0000000000a896046cd26e32e5
-  | 1, 3, 2 => 0x790aaf78858b877e130000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029f8dd00000000000000000004d5c2f630000000000000000025206ad16000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000019426038ae00000000000000047b7b6b49b00000000000000038bf50260dae00000000000000f01145514ce58000000000000000000000000000000000000000000000000000000000000000000004f69b0624f40000000000000126a57abad63850000000000016ad1c1fc9967ae00000000000aaea1f6420a79aa000000000021fea536b6f6072bc0000000000000000000000000000000000000000627bf8e115000000000000001bf6fc142cc277000000000002ef17caf68f405e00000000002138901d9b0568fc0000000000bac27bd520179c9b0000000001bcc6d22a229412e5000000000000000276b54fe5d000000000000000d4ab1ddc176da000000000001c3566bd1a764c100000000001b1ed2cc5f48a2ba0000000000ddffeed776310ebb0000000003caca3b70fb8587ce0000000006e4f66e21288abe65
-  | 1, 4, 0 => 0xf104e68801d538ca8dd000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dfd9f000000000000000000019c96521000000000000000000c60239b200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000762147c570000000000000001362e81bbd8000000000000000f29def6a7d700000000000000416598d47372c000000000000000000000000000000000000000000000000000000000000000000000e8d0052b8ca0000000000000311000c8479c00000000000003bd53a60b98ed6800000000001a3925ad9ba52d6800000000004dc3da9e601b6798000000000000000000000000000000000000000006e08b16e357cb000000000001d25d9a416379f2f0000000002fbc31ffe5e65e5f200000000214362995fa503222e00000000aa39f7d359c14ce71f000000018576ec0b8bb3b91dbf
-  | 1, 4, 1 => 0x13188fa5d839ff10036630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006fecf80000000000000000000ce4b29080000000000000000063011cd900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000490e42e2b8000000000000000c704742f6c0000000000000009c891000e6b8000000000000029cdf8b842396000000000000000000000000000000000000000000000000000000000000000000000ea894a5b36500000000000003329409a876e00000000000003eaf34eb7ff1eb400000000001c7832dfa771a6b400000000005615c5b1c5d563cc000000000000000000000000000000000000000011fd45de2a75e5800000000004cb8fb6657d7bf978000000007dcdd4a7472be92f90000000056be6bd3fc07c7311700000001cc3f566aedb6e7e38f800000042081d084e432294edf80000000000006e08b16e357cb000000000002324fa64e16f3b520000000004834b987c868df54f0000000043ed92e2ac9213541c00000002182a3c278c6a5f3d2900000008c5ff4f80afa95564a80000000f931d51ac5566204c3d
-  | 1, 5, 0 => 0x2c17cc73dc3acb9f9e3b1bb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000117d06c000000000000000000203bbe69400000000000000000f782c81e80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c4e222491000000000000000204f82d8e68000000000000001945c8f06d11000000000000006cfea96215bf400000000000000000000000000000000000000000000000000000000000000000000246080cecdf900000000000007aa801f4b3060000000000000959511f1cfe51840000000000418ede32051cf1840000000000c269a28bf04482fc00000000000000000000000000000000000000002c8006f07b73e780000000000b7a4a53107445fa400000000127a4c70d5ab28c9e800000000cae65b5d2894016a040000000404ea1f85c9eff16980000000091ca980ee7c5bda658600000000000010a581196df4079200000000052955584e6c2479b2a0000000a69062d6060282c36950000009a0b5bc80b107639ef08000004b0414f7df3626a8428cf0000130cf2cf60abd70e8808e60000216e01d63df90792d8661f
-  | 2, 2, 0 => 0xe9b4752f6af12d7f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e947240000000000000000000895c46e2000000000000000002a17dba6f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027ec9cd3d00000000000000004205ad7650a800000000000001a73fad5c303800000000000005781567deb820000000000000000000000000000000000000000000000000000000000000000000001b54d04058c10000000000000484cb560c859a4000000000003b8ecd861608fd60000000000116ccff7a53fa4e400000000002a70365c08231311
-  | 2, 2, 1 => 0x1144ac8dbbd4d58e79000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000074a392000000000000000000044ae237100000000000000000150bedd378000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000228ac0a9e8000000000000000335b28385854000000000000015f9d0ac7c81c0000000000000463555ae22c1000000000000000000000000000000000000000000000000000000000000000000000359704f3fc6080000000000007dc08ddbf00cd20000000000060c194f39a46feb00000000001f3d75efafebca7200000000004cd2d40e5a71618880000000000000000000000000000000000000001b54d04058c1000000000000056dd6e44ee0185000000000006345ddd0009627a0000000000331be40dccb5d61e0000000000cf0c99dd2683740d00000000017cf1d6cc3a886847
-  | 2, 2, 2 => 0x14cfc9d0dc082dfa52b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003a51c90000000000000000000225711b8800000000000000000a85f6e9bc000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000188f9974f400000000000000022d9bcdac42a00000000000000f5cd1f70bc0e00000000000003055000ea7e08000000000000000000000000000000000000000000000000000000000000000000003d564323e630400000000000087c83f0ffdf6690000000000067013ebd6d44bf58000000000225dcdf5edebe139000000000057c6324b90009cc4400000000000000000000000000000000000000043416d1428c10000000000000c80c2725b5198500000000000dcd0d6cd13b7a7a000000000072f6ceca0777a61e0000000001eeb1d08c636cfc0d0000000003cc0091bc0eca5047000000000000001b54d04058c10000000000000656e272913a96600000000000930615149006aad00000000006aa6d9132a5b292c00000000029e7d713b914fa3330000000008dd69318cf597f3aa000000000d4ae7159b683ebd2f
-  | 2, 3, 0 => 0x3cfb433f5e7ff70e93dd000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000015deab60000000000000000000ce0a6a53000000000000000003f23c97a68000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000990c3a0020000000000000000dc6e9097597e0000000000000541293a7b370a000000000000107c97927e225400000000000000000000000000000000000000000000000000000000000000000000fab53fba8fb280000000000023c0e566df6baf800000000001a4fb4c6824e3be40000000000754073bf241e005c00000000010e3237afcf1b2c060000000000000000000000000000000000000000707ce72946837000000000001544a75f6e03ccb6100000000172c7d71b3fcadee3400000000b20249843664206d6a0000000272f4290eeecc307e810000000442fd908d160784575d
-  | 2, 3, 1 => 0x46a0ffc4cef082231c51700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000aef55b000000000000000000067053529800000000000000001f91e4bd340000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006264c8601000000000000000089bbc28774bf0000000000000372906b6423850000000000000ab93bc3ab492a000000000000000000000000000000000000000000000000000000000000000000011666d9dd67d940000000000025225592235c57c00000000001aba5a972f9e4bf20000000000803251e6a2865a2e00000000012c7fff8a211a5403000000000000000000000000000000000000000132f3b34f32f438000000000036a648c086be4d9b0800000003954b0432b5414531a00000001b9f80825f368fd48b50000000695eeea77df9dca7d408000000bd13ea7ef5937327bae800000000000707ce729468370000000000018cc969d1137b035600000000221c5dfc99b6813fd5000000017424629df05a14e70600000008651b6544e2354de07700000019aeae7abb469296028c000000244896d65550727661fb
-  | 2, 4, 0 => 0xbabe53bd433e9641a4d980f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d28e48000000000000000000112b88dc400000000000000000542fb74de00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011e2225965800000000000000197da4a738aa800000000000009aeb29e4855f80000000000001e3d24710ce89800000000000000000000000000000000000000000000000000000000000000000003365502476d950000000000006d258ed0487511000000000004e212ea16a1f899800000000015b69b324c56802e000000000031aa914103d7ac6cc00000000000000000000000000000000000000037db20fe1d72c8600000000009cb4fcddfb02790ac00000000a1c6ae0b6db84ad66000000004c1334626890dda4cf800000010b092871d99fe4c79940000001d2f8476030d53ef8fa800000000000139fef55f708ecb410000000043dcfb1bb360a9b8f2e0000005ac9f0267f08dcb3d71f000003c604a8d7ab0e614fbacc0000155032200073bc157e564b00003d0d3cdc25dca95645aa9e000054d0b0c37db35d00a3c1fd
-  | 3, 3, 0 => 0xf633935b95c48b6476084470000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020ce0110000000000000000001350f9f7c800000000000000005eb5ae379c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000171504d23cc00000000000000200beeb7bd7000000000000000c0b2c696238a00000000000002527968dc548b40000000000000000000000000000000000000000000000000000000000000000000505e772cea1c6400000000000aa00f4fe5c9f650000000000074bc75152e77eee80000000001ed1a45d2dbba5a6c00000000043f46ade8d2127d4400000000000000000000000000000000000000056b677538e9b7300000000000ef67fa033ea195e7800000000f0d84a0ecbcffca58400000006c26719a0193363de0c000000168610a2528628c5b7bc000000258880ddcbacb2d8d55c000000000001cef7e5e9a59711000000000061c89b485cd1f9d0ad600000080c5bc4656b9f7598d370000053099888c89a6f6fd52f400001b99c0b54ddf1bf95d6af700004b5c30f9bed95021461916000064aefc5e538bed3b360539
-  | _, _, _ => 0
-theorem checkWW110 : rates 32 false false 1 1 0 flagged = codeWW 1 1 0 ∧ codeWW 1 1 0 < width^50 := by
-  decide +kernel
-theorem checkWW111 : rates 32 false false 1 1 1 flagged = codeWW 1 1 1 ∧ codeWW 1 1 1 < width^50 := by
-  decide +kernel
-theorem checkWW112 : rates 32 false false 1 1 2 flagged = codeWW 1 1 2 ∧ codeWW 1 1 2 < width^50 := by
-  decide +kernel
-theorem checkWW113 : rates 32 false false 1 1 3 flagged = codeWW 1 1 3 ∧ codeWW 1 1 3 < width^50 := by
-  decide +kernel
-theorem checkWW114 : rates 32 false false 1 1 4 flagged = codeWW 1 1 4 ∧ codeWW 1 1 4 < width^50 := by
-  decide +kernel
-theorem checkWW120 : rates 32 false false 1 2 0 flagged = codeWW 1 2 0 ∧ codeWW 1 2 0 < width^50 := by
-  decide +kernel
-theorem checkWW121 : rates 32 false false 1 2 1 flagged = codeWW 1 2 1 ∧ codeWW 1 2 1 < width^50 := by
-  decide +kernel
-theorem checkWW122 : rates 32 false false 1 2 2 flagged = codeWW 1 2 2 ∧ codeWW 1 2 2 < width^50 := by
-  decide +kernel
-theorem checkWW123 : rates 32 false false 1 2 3 flagged = codeWW 1 2 3 ∧ codeWW 1 2 3 < width^50 := by
-  decide +kernel
-theorem checkWW130 : rates 32 false false 1 3 0 flagged = codeWW 1 3 0 ∧ codeWW 1 3 0 < width^50 := by
-  decide +kernel
-theorem checkWW131 : rates 32 false false 1 3 1 flagged = codeWW 1 3 1 ∧ codeWW 1 3 1 < width^50 := by
-  decide +kernel
-theorem checkWW132 : rates 32 false false 1 3 2 flagged = codeWW 1 3 2 ∧ codeWW 1 3 2 < width^50 := by
-  decide +kernel
-theorem checkWW140 : rates 32 false false 1 4 0 flagged = codeWW 1 4 0 ∧ codeWW 1 4 0 < width^50 := by
-  decide +kernel
-theorem checkWW141 : rates 32 false false 1 4 1 flagged = codeWW 1 4 1 ∧ codeWW 1 4 1 < width^50 := by
-  decide +kernel
-theorem checkWW150 : rates 32 false false 1 5 0 flagged = codeWW 1 5 0 ∧ codeWW 1 5 0 < width^50 := by
-  decide +kernel
-theorem checkWW220 : rates 32 false false 2 2 0 flagged = codeWW 2 2 0 ∧ codeWW 2 2 0 < width^50 := by
-  decide +kernel
-theorem checkWW221 : rates 32 false false 2 2 1 flagged = codeWW 2 2 1 ∧ codeWW 2 2 1 < width^50 := by
-  decide +kernel
-theorem checkWW222 : rates 32 false false 2 2 2 flagged = codeWW 2 2 2 ∧ codeWW 2 2 2 < width^50 := by
-  decide +kernel
-theorem checkWW230 : rates 32 false false 2 3 0 flagged = codeWW 2 3 0 ∧ codeWW 2 3 0 < width^50 := by
-  decide +kernel
-theorem checkWW231 : rates 32 false false 2 3 1 flagged = codeWW 2 3 1 ∧ codeWW 2 3 1 < width^50 := by
-  decide +kernel
-theorem checkWW240 : rates 32 false false 2 4 0 flagged = codeWW 2 4 0 ∧ codeWW 2 4 0 < width^50 := by
-  decide +kernel
-theorem checkWW330 : rates 32 false false 3 3 0 flagged = codeWW 3 3 0 ∧ codeWW 3 3 0 < width^50 := by
-  decide +kernel
-theorem proofWW (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z ≤ 6) :
-    rates 32 false false x y z flagged = codeWW x y z ∧ codeWW x y z < width^50 := by
-  obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
-  · obtain rfl | rfl | rfl | rfl | rfl : y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y = 5 := by omega
-    · obtain rfl | rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 ∨ z = 4 := by omega
-      · exact checkWW110
-      · exact checkWW111
-      · exact checkWW112
-      · exact checkWW113
-      · exact checkWW114
-    · obtain rfl | rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by omega
-      · exact checkWW120
-      · exact checkWW121
-      · exact checkWW122
-      · exact checkWW123
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkWW130
-      · exact checkWW131
-      · exact checkWW132
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkWW140
-      · exact checkWW141
-    · obtain rfl : z = 0 := by omega
-      exact checkWW150
-  · obtain rfl | rfl | rfl : y = 2 ∨ y = 3 ∨ y = 4 := by omega
-    · obtain rfl | rfl | rfl : z = 0 ∨ z = 1 ∨ z = 2 := by omega
-      · exact checkWW220
-      · exact checkWW221
-      · exact checkWW222
-    · obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
-      · exact checkWW230
-      · exact checkWW231
-    · obtain rfl : z = 0 := by omega
-      exact checkWW240
-  · obtain rfl : y = 3 := by omega
-    obtain rfl : z = 0 := by omega
-    exact checkWW330
+proof_archive 33100 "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"
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2866,45 +1093,7 @@ set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
-def ordered (f : ℕ → ℕ → ℕ → ℕ) (x y z : ℕ) := if x ≤ y then f x y z else f y x z
-def checkedWords : Words := fun U s t x y z =>
-  if U = 16 then
-    if s then (if t then ordered codeSS x y z else codeRS y x z)
-    else (if t then codeRS x y z else ordered codeRR x y z)
-  else ordered codeWW x y z
-theorem ordered_ok (U : ℕ) (s : Bool) (f : ℕ → ℕ → ℕ → ℕ)
-    (ok : ∀ x y z, 0 < x → 0 < y → x ≤ y → x+y+z ≤ 6 →
-      rates U s s x y z flagged = f x y z ∧ f x y z < width^50)
-    (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) :
-    tariffs U s s x y z flagged = ordered f x y z ∧ ordered f x y z < width^50 := by
-  by_cases o : x ≤ y
-  · rw [ordered,if_pos o,← rates_eq _ _ _ _ _ _ e]
-    exact ok _ _ _ hx hy o e
-  · have l : y+x+z ≤ 6 := by omega
-    rw [ordered,if_neg o,swap,← rates_eq _ _ _ _ _ _ l]
-    exact ok _ _ _ hy hx (by omega) l
-theorem verified_words : Verified checkedWords := by
-  intro U s t x y z hx hy e
-  unfold checkedWords
-  by_cases u : U = 16
-  · subst U
-    cases s <;> cases t <;> simp only [if_true,Bool.false_eq_true,if_false]
-    · exact ordered_ok _ _ _ proofRR x y z hx hy e
-    · rw [← rates_eq _ _ _ _ _ _ e]
-      exact proofRS x y z hx hy e
-    · have l : y+x+z ≤ 6 := by omega
-      rw [swap,← rates_eq _ _ _ _ _ _ l]
-      exact proofRS y x z hy hx l
-    · exact ordered_ok _ _ _ proofSS x y z hx hy e
-  · rw [if_neg u,wide _ _ _ _ _ _ u]
-    exact ordered_ok _ _ _ proofWW x y z hx hy e
-def matched := billed checkedWords
-theorem cover (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
-    (h : relation 1 a b) (s t : Bool) :
-    atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
-      Fixed.val Fixed.two (matched U s t Z (population a 0) (population b 0)
-        (population a 1 - population b 0) (population a 2) (population a 3)) :=
-  billed_ok verified_words Z H h s t
+proof_archive 1954 "jVXNbtNAEL7nKeZoqyFKQfRQkh5AqsoNNYRKqSDaxON41Y039a6TuCcOqCo3hMQbIPEI3HmUPAmzP3ZtN1WrHDI7O/vNzDc/jjAGmUWYYQRBDMew+/YLdrc/9/2HEGyhgBtnFcLxEHgMW9h9/01qnWAK5mgsUCikQ0HHm05EPuYJzq8wuiBfit77/yHEeQpjUKD9w+FJBwzqGIZweGRBSWFVyrkISNROLAOfywhHo7prozkfOf+hBbDq2ltvUXtTRzs/dzfm7YPLiwt32SEgmeGyvJzKKwjGJTuByfOtlCJ8mlgbYUDPyezuq0PvQh8Ghl2yMVJhpZJtKx8UBzf2fGTOFgQgYxqV5VT57GLBFguKfViVZ3f3p5IHsOGRTr687vswGjUOki2JNhJzKPyhoAOSXAuB+sG+1yzjcfxYBCWP9UjauvuITIfMCoKdFdM5U5SXNE4dB6T+9xeyDVx6gC6PpytJNt3d7Q/HwxSvYVr74WfXDFs210B8Oy3lSJlJQAeZsDWCIEfFwbYi2EYCcokLZiFaflNckF+1YavHnYv9zgvjPyjBQxBVX62RqOTUWBs/Np+8ojVOniSe6kw2psklZtLK01iK5rs6rTmBu5FzFKh8pjSMbbzOQsHgzYmXtZUVX65ApqKASyJAZzl2Tbv3YkYDQ7k7FV1ZhcudoH369yPjaFhlUsbl2NUCr4r8VE1LYh3QaD/Qs0rrivusWrad2oXjSyqek/HoYaA+X99UeZeGARu+80Yf7YUtV1QFa3bwkmmqf2Tz5UK02qjqurmkvoNgQiyNEkRNo35GstIsjXi6gGvqlA+Mk9Me6TINwft0Lfkce6dM6d47lkW9JeMpGU7CnoxjzPxmSQgmQ8E0lykcAoOZXZO6WpRugzD9cSPpPhDIzJdAhZVogtkwceW7/KgRSGgQ4dR0Gy2pvqmuL9Ip35LRmgkvacIPSjoc1ASClVzlPjgG/bChmIFfjzaRhuUhvICWZcviZVvxKjRfTzOAtg6meK1Zn8AZJCawzn8="
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2920,23 +1109,7 @@ set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
-def checkedWords (x y : ℕ) := if x ≤ y then codeFF x y 0 else codeFF y x 0
-theorem verified_words : Verified checkedWords := by
-  intro x y hx hy e
-  unfold checkedWords
-  split
-  next o =>
-    rw [← rates_eq x y e]
-    exact proofFF x y 0 hx hy o rfl e
-  next o =>
-    rw [swap,← rates_eq y x (by omega)]
-    exact proofFF y x 0 hy hx (by omega) rfl (by omega)
-def matched := billed checkedWords
-theorem cover (W : Table) (H : Supports q s t W)
-    (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
-    atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
-      Fixed.val Fixed.two (matched W (population a 0) (population b 0)
-        (population a 2) (population a 3)) := billed_ok verified_words W H h A B
+proof_archive 779 "bVLLTsMwELz3K+boSAiVhzhUKlI5VL1TkQNClZNsSFQ3Tm23Se4IiRsX/oAv65ewMX0loByynh3P7I6cUIo4o3hJSahNYiFqNBhh9/YVYDRGnqLG7uObQZdRgVgnNJ2iJQ1BytIBaRgbDpijDa2wJZOnOSWLyouO8LQHumZsEDUDIC+c0V40q5E1IMY2RapVl8+oLVXu+F9Q7aAxvucaMBWed++fMNKRXdDaS9GL71EtY4fSaJ0eB/910TCp8l5/1Wwly4uOZLugiPjWil5l8J+2j6AVzs6Z3uR0HCSc+Eo63ivx++dK9WI5phhrzhEi5PzmMlIUQMy4ftyUpTbOYg0LhzDws4iMW4aUdLkucAWJiPkTBktdbvaw5Mb4HIgwZNZDlxX1WbJljbyNdPNK85oilTHh7hY2ONWOa0VyS9Z32jOPgalsH8qQP35JXgWY5jUll1up9pVjVXHIJYTou4ve0HsZ9JjXQQ+4CYJTzAu97D/NEDNkmOBh8AM="
 end Twin
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.PairCheck
 import ShrincsGolfCandidate.Match.PairLaw
@@ -847,16 +848,7 @@ variable (p : Grid)
 noncomputable def wt (c i j : ℕ) : ℝ :=
   ((p.a:ℝ)^(i+j)*p.H^c) / ((p.d:ℝ)^(i+j)*p.D^c*i.factorial*j.factorial)
 noncomputable section
-def walk : ℕ → (ℕ → ℝ) → ℕ → ℝ
-  | 0, g, u => g u
-  | c+1, g, u => ∑ i ∈ range (p.L+1), ∑ j ∈ range (p.L+1),
-      p.wt 1 i j * walk c g (u+p.idx i j (i*j))
-def pay (x : ℕ) (g : ℕ → ℝ) (u : ℕ) :=
-  ∑ i ∈ range p.size, (dig (2^p.b) x i : ℝ) * g (u+i)
-structure Major (c x : ℕ) : Prop where
-  small : Small (2^p.b) p.size (2^p.f) x
-  upper : ∀ g : ℕ → ℝ, (∀ u, 0 ≤ g u) → (∀ u, g (u+p.size) = g u) →
-    ∀ u, 2^p.f * p.walk c g u ≤ p.pay x g u
+proof_archive 508 "bZHBToQwFEX3fMVdtkDI4JIEv0ATE/cmCB0szjhNoQGNCxcTg0tNXLrzy/gSX1tAM7ELWu5r37m9rcQWfbG7R4bp+Inp9QNsWUzHLz4vViEAnrGJUccwyM9RwzipjNJfcRrfIek7QhcPtQBTyUWU8tgVmn8K1MIOlfQdUjraIPSuSgIwE6lEVoPTmQwbzoOKbKviEWzwxjlY/ecKzjkzSy3LCXBqSiWtfBIxWCWJcXajklsOC8n88dCjJQ/aTpuyM1rgsmgOGqzEis1wpQ8K/Z3QgiDtvtjtSLx289LVo/zvliC00SgltG0yvuDEOVmyqomxwfT2bSPm88N4eY7E9uTI17oLcd7iSHQFSnSJ0bhmKrGxDe7dfgA="
 variable {p} {g : ℕ → ℝ} {a c : ℕ}
 lemma walk_nonneg (hg : ∀ u, 0 ≤ g u) (c u : ℕ) : 0 ≤ p.walk c g u := by
   induction c generalizing u with

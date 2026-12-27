@@ -93,7 +93,7 @@ def pubCode : List (BitVec 32) :=
 def digitsA : List (BitVec 32) := [0x00001537#32, 0x26050513#32, 0x008a0593#32, 0x00d50633#32]
 def writeCode : List (BitVec 32) :=
   [0xf09ffe6f#32] ++ (ptrHead ++ (ptrMid ++ (ptrOdd ++ (pubCode ++
-    ([0x051000ef#32] ++ (digitsA ++ ([0x03d000ef#32] ++ [0xe45ff06f#32])))))))
+    ([0x059000ef#32] ++ (digitsA ++ ([0x045000ef#32] ++ [0xe45ff06f#32])))))))
 
 def miss0 : List (BitVec 32) := [0x0001a337#32, 0x04033283#32, 0xd20288e3#32]
 def miss1 : List (BitVec 32) := [0x00100313#32, 0xd46282e3#32]
@@ -237,7 +237,7 @@ theorem commit (a : Ready s j l cache) (cap : j ≤ REJ_CAP)
 def cost (l : Nat) := 51 + 5*Release.words l + 5*htL (l+1)
 
 theorem write_run (hls : CodeAt im 0x4aac Winner.loadLShift) (hh : CodeAt im 0x4ad8 Winner.loadHdr)
-    (hw : CodeAt im 0x4bd0 writeCode) (hcp : CodeAt im 0x5468 copyCode)
+    (hw : CodeAt im 0x4bd0 writeCode) (hcp : CodeAt im 0x5470 copyCode)
     (hp : s.pc = 0x4bd0) (tag : s.getMem 0x1a040 = w l.val)
     (dg : Mid.DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n)
     (a : PairAt s 0x60000 (htShape l) win.pair) (ok : WotsOK (l.val+1) win.word)
@@ -250,12 +250,12 @@ theorem write_run (hls : CodeAt im 0x4aac Winner.loadLShift) (hh : CodeAt im 0x4
   have hpm : CodeAt im 0x4bec ptrMid := CodeAt.sub hw 7 3 (by decide)
   have hpo : CodeAt im 0x4bf8 ptrOdd := CodeAt.sub hw 10 3 (by decide)
   have hpub : CodeAt im 0x4c04 pubCode := CodeAt.sub hw 13 5 (by decide)
-  have hcc1 : CodeAt im 0x4c18 [0x051000ef#32] := CodeAt.sub hw 18 1 (by decide)
+  have hcc1 : CodeAt im 0x4c18 [0x059000ef#32] := CodeAt.sub hw 18 1 (by decide)
   have hdig : CodeAt im 0x4c1c digitsA := CodeAt.sub hw 19 4 (by decide)
-  have hcc2 : CodeAt im 0x4c2c [0x03d000ef#32] := CodeAt.sub hw 23 1 (by decide)
+  have hcc2 : CodeAt im 0x4c2c [0x045000ef#32] := CodeAt.sub hw 23 1 (by decide)
   have hjlp : CodeAt im 0x4c30 [0xe45ff06f#32] := CodeAt.sub hw 24 1 (by decide)
   obtain ⟨hmove, hret⟩ := split_code hcp
-  change CodeAt im 0x547c [0x00008067#32] at hret
+  change CodeAt im 0x5484 [0x00008067#32] at hret
   -- Step 1: jal x28, 0x4ad8 (loadHdr)
   have fj0 : fetch im s = some (.base (.JAL .x28 0x1fff08#21)) :=
     (CodeAt.fetch_at hc0 0 0xf09ffe6f#32 rfl s (hp.trans (BitVec.add_zero _).symm)).trans rfl
@@ -364,7 +364,7 @@ theorem write_run (hls : CodeAt im 0x4aac Winner.loadLShift) (hh : CodeAt im 0x4
   have u12 : u.getReg .x12 = w (0x60000 + 8 * Release.words l) := (ru .x12 (by decide)).trans a12
   have u13 : u.getReg .x13 = w (8 * htL (l.val+1)) := (ru .x13 (by decide)).trans a13
   have u20 : u.getReg .x20 = w (recordAt l n) := (ru .x20 (by decide)).trans a20
-  -- Step 4: jal x1, 0x5468 (copyCode for pair)
+  -- Step 4: jal x1, 0x5470 (copyCode for pair)
   obtain ⟨lo,sep,hi,al,pos,max⟩ := bounds l hn
   have countLo : 0x18040 ≤ count l ∧ count l < 0x18058 := by unfold count; omega
   have keep (d : Nat) (hd : d < 0x10000 ∨ 0x60000 ≤ d ∧ d < 0x70000) :
@@ -374,11 +374,11 @@ theorem write_run (hls : CodeAt im 0x4aac Winner.loadLShift) (hh : CodeAt im 0x4
     refine Release.pair (a := 0x60000) (b := 0x60000) (by omega) ?_ a
     have cap : Release.words l ≤ 8192 := by fin_cases l <;> decide
     exact fun k hk => keep _ (by omega)
-  have fj1 : fetch im u = some (.base (.JAL .x1 0x850#21)) :=
-    (CodeAt.fetch_at hcc1 0 0x051000ef#32 rfl u (pu.trans (BitVec.add_zero _).symm)).trans rfl
+  have fj1 : fetch im u = some (.base (.JAL .x1 0x858#21)) :=
+    (CodeAt.fetch_at hcc1 0 0x059000ef#32 rfl u (pu.trans (BitVec.add_zero _).symm)).trans rfl
   have sj1 := Steps.of_jal_ra fj1
-  set u1 := (u.setReg .x1 (u.pc + 4#64)).setPC (u.pc + signExtend21 0x850#21) with hu1
-  have pu1 : u1.pc = 0x5468 := by rw [hu1]; change u.pc + signExtend21 0x850#21 = _; rw [pu]; rfl
+  set u1 := (u.setReg .x1 (u.pc + 4#64)).setPC (u.pc + signExtend21 0x858#21) with hu1
+  have pu1 : u1.pc = 0x5470 := by rw [hu1]; change u.pc + signExtend21 0x858#21 = _; rw [pu]; rfl
   have ra1 : u1.getReg .x1 &&& ~~~1#64 = 0x4c1c := by rw [hu1,jal_getReg_x1,pu]; rfl
   have orig1 : PairAt u1 0x60000 (htShape l) win.pair :=
     Release.pair (s := u) (a := 0x60000) (b := 0x60000) (by omega) (fun _ _ => rfl) orig
@@ -393,12 +393,12 @@ theorem write_run (hls : CodeAt im 0x4aac Winner.loadLShift) (hh : CodeAt im 0x4
     digitsA_run (s := v') hdig rfl
       ((rv .x20 (by decide)).trans ((jal_getReg_ne _ _ _ (by decide)).trans u20))
       ((rv .x13 (by decide)).trans ((jal_getReg_ne _ _ _ (by decide)).trans u13))
-  -- Step 6: jal x1, 0x5468 (copyCode for digits)
-  have fj2 : fetch im z = some (.base (.JAL .x1 0x83c#21)) :=
-    (CodeAt.fetch_at hcc2 0 0x03d000ef#32 rfl z (pz.trans (BitVec.add_zero _).symm)).trans rfl
+  -- Step 6: jal x1, 0x5470 (copyCode for digits)
+  have fj2 : fetch im z = some (.base (.JAL .x1 0x844#21)) :=
+    (CodeAt.fetch_at hcc2 0 0x045000ef#32 rfl z (pz.trans (BitVec.add_zero _).symm)).trans rfl
   have sj2 := Steps.of_jal_ra fj2
-  set z1 := (z.setReg .x1 (z.pc + 4#64)).setPC (z.pc + signExtend21 0x83c#21) with hz1
-  have pz1 : z1.pc = 0x5468 := by rw [hz1]; change z.pc + signExtend21 0x83c#21 = _; rw [pz]; rfl
+  set z1 := (z.setReg .x1 (z.pc + 4#64)).setPC (z.pc + signExtend21 0x844#21) with hz1
+  have pz1 : z1.pc = 0x5470 := by rw [hz1]; change z.pc + signExtend21 0x844#21 = _; rw [pz]; rfl
   have ra2 : z1.getReg .x1 &&& ~~~1#64 = 0x4c30 := by rw [hz1,jal_getReg_x1,pz]; rfl
   obtain ⟨t0,zt,pt0,rt,mt,cp⟩ := Release.move_run (a := 0x1260) (n := htL (l.val+1))
     hmove pz1 pos ((jal_getReg_ne _ _ _ (by decide)).trans src)
@@ -491,7 +491,7 @@ structure Linked (p : Parts) : Prop where
   write : CodeAt p.image 0x4bd0 writeCode
   miss : CodeAt p.image 0x4c34 missCode
   shared : CodeAt p.image 0x53f8 shared
-  copy : CodeAt p.image 0x5468 copyCode
+  copy : CodeAt p.image 0x5470 copyCode
   winJump : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = 0x53f8
   failJump : ∃ d, decodeInstruction p.fail = some (.base (.JAL .x0 d)) ∧ 0x2338 + signExtend21 d = 0x4c34
   startJump : ∀ l : Fin 3, ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧

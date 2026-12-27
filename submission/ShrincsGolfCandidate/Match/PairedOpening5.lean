@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.ProofArchive
 import ShrincsGolfCandidate.Match.PairedOpening4
 set_option debug.skipKernelTC true
 -- 2026-12-18, Kasimir. Only the coordinates selected by
@@ -6,50 +7,9 @@ open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1400000
-def OnFace (C : Grid) (J : Finset ℕ) (n : ℕ) (w : Grid) :=
-  ∀ i < n, w i ≤ C i ∧ (i ∉ J → w i = C i)
-theorem face_ext (C : Grid) (J : Finset ℕ) (n : ℕ) (f g : Grid → ℤ)
-    (h : ∀ w, OnFace C J n w → f w = g w) :
-    Poly.face C J n f = Poly.face C J n g := by
-  induction n generalizing f g with
-  | zero => exact h 0 (fun _ hi => False.elim (Nat.not_lt_zero _ hi))
-  | succ n ih =>
-    have H (x : ℕ) (hx : x ≤ C n) (hy : n ∉ J → x = C n) :
-        Poly.face C J n (fun u => f (update u n x)) =
-          Poly.face C J n (fun u => g (update u n x)) := by
-      refine ih _ _ fun w hw => h _ ?_
-      intro i hi
-      by_cases e : i = n
-      · rw [e,update_self]
-        exact ⟨hx,hy⟩
-      rw [update_of_ne e]
-      exact hw i (by omega)
-    rw [Poly.face,Poly.face]
-    split
-    next hn =>
-      exact sum_congr rfl fun x hx => H x (mem_range.mp hx).le (fun e => False.elim (e hn))
-    · exact H _ le_rfl (fun _ => rfl)
+proof_archive 966 "jVJNi9RAEL3vr3jHBIbB82L0MDAOe1DvIk0mU0k3JJUh6Zhk8eBhkd2r4HkvC+ov8O5PyS+xKl/KKuLMoSvV71W9V10nSvGK93FCCHa4xIvKnUIEVxLuHdfkMdx8lgRLYoraFXUZXQDD7Qc4PAVv0Eow3D1gp+ftFwR63OEKw8dP42WkV+GFt1RWVCCVroY6/7+dU2Qzbqw43DyEIgAIrEJER7tZvOykK0tPxaVyRkJtRfGIf13m/Tb9BUvl+nFOOkU49oJ3fGoS70rWLDFVce6uHWdQOa3zVjDvcU1ViegZqIsTD4snIrdhGFin6X2c17Sl3BUIXsZ+y6U3uTcjSzFhOFapmySRNs4KZ5Rq43eEA4JuHYLVsJvnzJroJcG/Tbob58yL2785HrU1KixF0JxPsSf5ZHRhiGhl/YuX/cFb5qW/ilLHpD6M/JXUwrbK08xzM8Mce/HvxP+cOPYmiWuqQeJJ94Xnix/fUbV4Q5upqakpT9+uQqehD/dfbbex/XD/bZEhlJlQpkYE0cKZn0mXMjj2KAvK4mmZlLPa3qzRRKzPufNjxLq3lpd3WirWTWGSkrMKVZqPxjvIi4nxg0RBQYWpYs5oW5wlH25zmmZKj5eEpHg4KRLvU/GDzC4no5Xn5RKSfIUXPwE="
 variable {r : Fin 15} {U : ℕ} {s : Bool} {J : Finset ℕ} {w : Grid}
-theorem feasible_at {n : Shape} (h : feasible J n = true) (d : Fin 5) (hd : d.val ∈ J) :
-    n d = 0 := by
-  rw [feasible,List.all_eq_true] at h
-  have E := h d (by simp)
-  rwa [if_pos hd,Nat.beq_eq] at E
-theorem shared_pay (hw : OnFace (Head.cap U s r) J 4 w)
-    (j : ℕ) (hj : j < 4) (ha : j ∉ J) (hb : j+1 ∉ J) :
-    Head.pay U s r J w j = Head.pay U s r J w (j+1) := by
-  rw [Head.pay,Head.pay,if_neg ha,if_neg hb]
-  apply congrArg (Head.readAt U s r)
-  funext i
-  by_cases h : i = j
-  · subst i
-    simp [(hw j hj).2 ha]
-  · have H : i < j + 1 ↔ i < j := by omega
-    simp only [H]
-theorem fixed_pay (U : ℕ) (s : Bool) (hr : r.val < 2)
-    (J : Finset ℕ) (w : Grid) (ha : 0 ∉ J) : Head.pay U s r J w 0 = 512 := by
-  rw [Head.pay,if_neg ha]
-  simpa only [Nat.not_lt_zero,if_false] using (Head.tight U s hr).1
+proof_archive 831 "bVLLbtswELz7K+YoIYZgG8nFsA8pkNQwivZQ5GQYAmVRIgWZUkg6jhLkFhTuvf2W3Psp/pIuqUdRwDoIu8ud5cwsreCV5ntknBmZlDxmFq8Kc3wXrOZvCATF/SHWUFjC6gMPEaR0ci8VbigWLkmjJ1bifDphHWI+An0KKQEmmC+RNFTRR2z6aeMv0tiIlWXMH2M3cwu6XFCXYE8cdw4kCB8kDYzc16HHM2xkFteVgUjHX5mNEkLzR4+9G9lOjhFM8zSuWUPcjsTtm7pnO45gxVka7ViNBxjokBRd4xh6rkFBfef3306OCwsscO0S5pPz6afTFYjEpVfTvtAK9XPddX4ujT0SZHmpHBA2/M+Qvmk8BKRQ8Zx8GKJkS82srssGu0rl+lbnnRhNv1vb6aGm7KD4s4WkMGniHTOcrCLKkugUVPzzAXNITNsB7yw2zqQCogijGd26bdv8GlYeuqDTK5DmH7+6zAtAtec5+zenUsRvs9oOe8jkc7+Gh8FdQ9GnqiqdmZpi7d/NArNuD+v2YRluO4Bb4Gct034Zk8H7SwZPSOjNdHbZ4sFZp9FxZh1p95RUZePSxi9cV64xY6WhR3kwUvVmW5mL1muhw2g6+gs="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Recover the five factors from
@@ -61,36 +21,7 @@ set_option maxHeartbeats 1400000
 def pairX (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (w : Grid) :=
   if 1 ∈ J then Head.pay U s r J w 2 else Head.pay U s r J w 1
 variable {U : ℕ} {s : Bool} {r : Fin 15} {w : Grid} {J : Finset ℕ} {n : Shape}
-theorem left_pair (hw : OnFace (Head.cap U s r) J 4 w) (hf : feasible J n = true) :
-    (Head.pay U s r J w 1:ℤ)^n 1 * (Head.pay U s r J w 2:ℤ)^n 2 =
-      (pairX U s r J w:ℤ)^(n 1+n 2) := by
-  rw [pairX,pow_add]
-  by_cases h : 1 ∈ J
-  · rw [if_pos h,feasible_at hf 1 h,pow_zero,pow_zero]
-  rw [if_neg h]
-  by_cases h' : 2 ∈ J
-  · rw [feasible_at hf 2 h',pow_zero,pow_zero]
-  rw [shared_pay hw 1 (by decide) h h']
-theorem right_pair (hw : OnFace (Head.cap U s r) J 4 w) (hf : feasible J n = true)
-    (hj : 4 ∉ J) :
-    (Head.pay U s r J w 3:ℤ)^n 3 * (Head.pay U s r J w 4:ℤ)^n 4 =
-      (Head.pay U s r J w 4:ℤ)^(n 3+n 4) := by
-  rw [pow_add]
-  by_cases h : 3 ∈ J
-  · rw [feasible_at hf 3 h,pow_zero,pow_zero]
-  rw [shared_pay hw 3 (by decide) h hj]
-theorem pair_formula (hw : OnFace (Head.cap U s r) J 4 w) (hf : feasible J n = true)
-    (hj : 4 ∉ J) (hr : r.val < 2) :
-    ∏ d, (Head.pay U s r J w d.val:ℤ)^n d =
-      512^n 0 * ((pairX U s r J w:ℤ)^(n 1+n 2) * (Head.pay U s r J w 4:ℤ)^(n 3+n 4)) := by
-  have E : (Head.pay U s r J w 0:ℤ)^n 0 = 512^n 0 := by
-    by_cases h : 0 ∈ J
-    · rw [feasible_at hf 0 h,pow_zero,pow_zero]
-    rw [fixed_pay U s hr J w h,Nat.cast_ofNat]
-  let g d := (Head.pay U s r J w d:ℤ)
-  rw [Fin.prod_univ_succ,Fin.prod_univ_succ,Fin.prod_univ_succ,Fin.prod_univ_succ,Fin.prod_univ_one]
-  change g 0 ^ n 0 * (g 1 ^ n 1 * (g 2 ^ n 2 * (g 3 ^ n 3 * g 4 ^ n 4))) = _
-  rw [← mul_assoc (g 1 ^ n 1),← left_pair hw hf,← right_pair hw hf hj,← E]
+proof_archive 1520 "tZTNbptAFIX3foq7q0mRxY+7seplosiLdlWpUuWMxjAwRATQgE3ddVW5q/Yh+g7d91H8JDkzgEmQSbpIWM29nLkczjdQSZErcUepiCpW8ETRVNa0oI/ZFQ8ETa8FD2cBL+gTlaQsWtGcaguiCKJI8DLZpALdjJZUqa2waDEhXM3Ggu+bjVDU5C6O3/9YNxm5dHFW4HUCj5ZmCuZoT597TaOYYsZbyPC0JW320KqavhipXeQ142G4RnOzZwEvRUkSZl06Hg60QvvfXyNPIlbkuGd3r8F4RXgvFy095JtQ+Wmxbp+BTZmIST4e/wbzveH8wVgPsvG5peRKhEzngfxdmm72FIogCZGoxM71pGpJqSSWL4OqASVvcXsO8z9p9RQ9v4Pjj9Cbd4J5T29cBoQ+EM4HCEfg+c+E6z/F7HG2/jDb2z5bnSqLcnW3TflrpDuVCqWa7XhK783xNarj4ReF9tm0Qq3tgg1Pwb5zPdSOJvHcF3LxXxR6DJLvBF3C5rltTmfFwWt2JrqdA2bOidkYNWeMWsMtSr622LQB2TiQ9gdeAURZsTzCUstTUVGMdGDkbIbGdHsYrpJsVqg8ZNss2bFyGwT2C7XyTGgzgeRZLODHoRtqGcX4onXhNoVnCq8pfFPojyrGQdFr0LAQL2sdH3/8JhxIxssyDx7Msmx9p/9x47jKyPQe/CJME2fc9C/Xk3s="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Bound the 64 signed moments
@@ -101,59 +32,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1600000
 set_option exponentiation.threshold 5000
 variable {U : ℕ} {s : Bool} {r : Fin 15} {w : Grid} {J : Finset ℕ}
-theorem bounded_read (hr : r.val < 2)
-    (hw : ∀ i < 4, w i ≤ Head.cap U s r i) :
-    Head.readAt U s r w = ranksBelow U s r w :=
-  (Head.read_rank U s hr w fun i => lt_of_le_of_lt (hw i.val i.isLt)
-    (Head.cap_size U s r i)).symm
-theorem bounded_pay (hr : r.val < 2) (hw : OnFace (Head.cap U s r) J 4 w) (j : ℕ) :
-    Head.pay U s r J w j ≤ 512 := by
-  unfold Head.pay
-  split
-  · exact Nat.zero_le _
-  rw [bounded_read hr]
-  · exact (card_le_univ _).trans (Poly.sizes hr).1.le
-  · intro i hi
-    split
-    · exact (hw i hi).1
-    · exact le_rfl
-def delta1 (U : ℕ) (s : Bool) (r : Fin 15) (w : Grid) :=
-  Poly.delta (Head.cap U s r) 4 (fun v => Head.wgt 1 (Head.readAt U s r v)) w
-theorem delta1_bound (hr : r.val < 2) (hw : OnFace (Head.cap U s r) J 4 w) :
-    |delta1 U s r w| ≤ 2^3790 := by
-  let C := Head.cap U s r
-  let f (b : Fin 24) (u : Grid) := mark b (ranksBelow U s r u)
-  have E : delta1 U s r w = packed (fun b => Poly.delta C 4 (f b) w) := by
-    rw [← delta_packed C 4 f]
-    refine Head.delta_ext C C w 4 (fun _ _ => rfl) (fun i hi => (hw i hi).1) _ _ ?_
-    intro u hu
-    rw [bounded_read hr hu]
-    exact (packed_wgt _).symm
-  rw [E,packed]
-  refine le_trans (abs_sum_le_sum_abs _ _) ?_
-  refine le_trans (sum_le_sum (g:=fun _ => (2:ℤ)^(164*23)*8192) fun i _ => ?_) ?_
-  · rw [abs_mul,abs_pow,abs_of_pos (by decide : (0:ℤ) < 2)]
-    exact mul_le_mul (pow_le_pow_right₀ (by decide) (Nat.mul_le_mul_left 164 (show i.val ≤ 23 by omega)))
-      (delta_bound C i U s hr w) (abs_nonneg _) (by positivity)
-  rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
-  decide +kernel
-theorem face_cap (hr : r.val < 2) (f : Grid → ℤ) {m : ℤ} (hm : 0 ≤ m)
-    (h : ∀ w, OnFace (Head.cap U s r) J 4 w → |f w| ≤ m) :
-    |Poly.face (Head.cap U s r) J 4 f| ≤ 10^4 * m := by
-  classical
-  let C := Head.cap U s r
-  let g (w : Grid) := if OnFace C J 4 w then f w else 0
-  have hc : ∀ i < 4, C i + 1 ≤ 10 := by
-    intro i hi
-    have := small_edge U s hr i hi
-    rwa [Head.edge_eq U s hr i hi] at this
-  rw [face_ext C J 4 f g (fun w hw => (if_pos hw).symm),Poly.face_eq]
-  refine box_bound C hc 4 le_rfl _ _ hm ?_
-  intro w
-  dsimp only [g]
-  split_ifs with h₁ h₂
-  · exact h w h₂
-  all_goals simpa only [abs_zero] using hm
+proof_archive 2287 "nVXdbts2FL7PU5xLMTUE23G71VhWrEG7oSjW3fQqcARaoiQ2lOiJlBV3GdAGRbHdDQP2BnmH3e9R/CQ7h6QUOcE2YAlgSjyHh9/3nR/ZUuhGVLDWbZ2JLGkEzyAqG1hCE2+5gq9gzo4A/6Kyw839Lx9A4uZiAh0+7H+9he/wSJzyDbwFAw1IBkt3wO1TvG9sMHVwCg2vL81zoXQ3bC5P0T8a3BNyccaSrHlb40WnX4Oyic4TJdyvdXikgyhjaV7bgLJHkxj5XgyQWGx2VXVk77Hd8N0DsoHom/olT8VdPB+KwStYQIdO70iMT38ckKVw/sZXCPydU+fxbI4EYb1Dt7bOtcoGX9wxGyUtrn/9CeKKpxa+5zZ+LxqNPCFBQ9PB+UFuymY19o9S3mQkSlvLLSQstqiegegHrXYxSUAqsngWK+GPydo2GgUtpcPdAxiHJGHRjqcODXhLk6ujTOSQCWX5DKK3vQqRwafnWit8JD1fyhpmj/GFtPy2kRnzaXa43OmH0i4gomRvKdnO1hUWZqPKGAppyxh0QzY9mMTJ9D/T6ZN4HWiFwrx2CZxfnHzxdDrkUAkLZ/R2GClYcojWgf18gXe3I/ZQ8eYS1qjP/RZoqXZLvhXwAv0PQWDLbHh6KTIvzprEGYl45lSDNXMsAkZfNvvPv/lYSQhAvvnK20Uua+E5eB9xRbzO8MKQhgT/8S7MOPMbVBO0M6oP5ryeJS6mr6wWynaAcK9y0eSvD4XmcSWU5iR0qD/3YuJN5B2gYvGF0uZrk5i2oqKnBV8JBfMwHnjfeUJULE89M2IxX+4/3bKLaPZkcTw/Ycdfzp5itXiizuNZHxMbgEDRvVWrJrRudOdWHEUbjbesdyh1KjOB+YumLrKrvjFdPEtIcEHmuqNnWhpZlHZ/82EUBAWnOXB3AJccW+EJpsaUup97rjpPMOWgK1FwxvwIxCHoU+ob4gz59MOUefVqXdeiIM3oTiQgrdxKu2NBftIs1bWxEzddaLRMsKTtbiNit4MaT2pDwMSPhI9oBv6PLkVTCzU0Z45tl1CbPGzMPDQH7D//Dk6ynyo3T25/Rm96nDqOVf8BCt+fbvLv7eziXed9A1dDe7u+yf/xYO79Z9OLBRxDNbRTqrgxMuXqP9u/OJx3IPMe6VmAhrLUOCU6EMoImPZ9X6aH31ZK2iOcfR7PqLHvjW93GK2m4gqTkRWiz/Xg0nQczh1aMmPCxh4r4BYxSRMy77LlR4FThBhRS3SATU9dI33Bl53vVzYZNMXIo3Zd66uh/pDcInw83LzA1Lq+8lw6qh0jqw3oWu3gvFj138VE5gY6aUso9zcf6edm/OkrCZXfI/KF5soABeIhEpU6fUtX0BpZF3jv0d8="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Pack all 64 mixed coefficients
@@ -162,53 +41,7 @@ open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1600000
-def tensor (K : ℤ) (f : ℕ → ℕ → ℤ) :=
-  word (K^8) 8 fun j => word K 8 fun i => f i j
-theorem word_nonneg (K : ℤ) (hK : 0 < K) (m : ℕ) (f : ℕ → ℤ)
-    (h : ∀ i < m, 0 ≤ f i ∧ f i < K) :
-    0 ≤ word K m f ∧ word K m f < K^m := by
-  induction m generalizing f with
-  | zero => simp [word]
-  | succ m ih =>
-    rw [word_succ,pow_succ']
-    have A := h 0 (by omega)
-    have B := ih (fun i => f (i+1)) (fun i hi => h (i+1) (by omega))
-    have L := mul_nonneg hK.le B.1
-    have H := mul_le_mul_of_nonneg_left (show word K m (fun i => f (i+1)) + 1 ≤ K^m by omega) hK.le
-    rw [mul_add,mul_one] at H
-    omega
-theorem tensor_add (K : ℤ) (f g : ℕ → ℕ → ℤ) :
-    tensor K f + tensor K g = tensor K (fun i j => f i j + g i j) := by
-  simp only [tensor,word,mul_add,sum_add_distrib]
-def unpack2 (K A x : ℤ) (i j : ℕ) :=
-  read K (read (K^8) (x + tensor K (fun _ _ => A)) j) i - A
-theorem unpack2_eq {K A : ℤ} (hK : 0 < K) (hA : 2*A < K) (f : ℕ → ℕ → ℤ)
-    (h : ∀ i < 8, ∀ j < 8, |f i j| ≤ A) {i j : ℕ} (hi : i < 8) (hj : j < 8) :
-    unpack2 K A (tensor K f) i j = f i j := by
-  have E (j : ℕ) (hj : j < 8) (i : ℕ) (hi : i < 8) :
-      0 ≤ f i j + A ∧ f i j + A < K := by
-    have := abs_le.mp (h i hi j hj)
-    omega
-  rw [unpack2,tensor_add,tensor]
-  rw [read_word (pow_pos hK 8) _ (fun j hj => word_nonneg K hK 8 _ (E j hj)) hj,
-    read_word hK _ (E j hj) hi,add_sub_cancel_right]
-def raiseEight (x : ℕ) :=
-  let p := Nat.mul x x
-  let q := Nat.mul p p
-  Nat.mul (Nat.add 1 x) (Nat.mul (Nat.add 1 p) (Nat.add 1 q))
-theorem raiseEight_eq (x : ℕ) :
-    (raiseEight x : ℤ) = ∑ i ∈ range 8, (x:ℤ)^i := by
-  simp only [raiseEight,Nat.mul_eq,Nat.add_eq,Nat.cast_mul,Nat.cast_add,Nat.cast_one,
-    sum_range_succ,sum_range_zero]
-  ring
-def tower (K x y : ℕ) :=
-  Nat.mul (raiseEight (Nat.mul (Nat.pow K 8) y)) (raiseEight (Nat.mul K x))
-theorem tower_eq (K x y : ℕ) (u : ℤ) :
-    u * (tower K x y:ℤ) = tensor K (fun i j => u*((x:ℤ)^i * (y:ℤ)^j)) := by
-  simp only [tower,Nat.mul_eq,Nat.pow_eq,Nat.cast_mul,raiseEight_eq,Nat.cast_pow,
-    tensor,word,mul_pow,sum_mul_sum]
-  simp only [mul_sum]
-  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
+proof_archive 2252 "dVXNattAEL7nKeZWKVFNnVMwccGFQMClLxBsIUtraVX9RT+1nabQQynpsYW+QaDv5SfpzOxKu3YcfNidn50ZffPNOBJraEXRlDU4c5jA/sezC86ab39h//OPdaJlMj0D2JR1hN7LKxeuYN0VkML0vdLOtUaSZo1HetYmoqxFzna/KItCxHaqhK7v4BrmKOQq74sKnl1MC+hM2qfvGPcacg+f7X89c5r90z8+OcyEnZVRV5WjlXwsEV2XmG8Kqx36yyLqwlaWBdpiUYg6yOSDLGJ03Mg2QY9HeBB1Sd/VyLyCOwq1YH3ThSE+kwkaOXW9UWafLF5VbvjyZsHGJPgiYEaJE6zRWe2gzEUcuMb4gYwYzbGQdOTF2HV7VcLaRGmtGFaQjxQk77Ie8mQ+yjD0aGxcbnuXTPh0lGvtjIp1C06TlBuD2IlqLmDMIBOQQw0q04ADBQ6iyOMEhVhA0MItW9l9oIciIbkeEjF+lYocRHN3jkVdGCGGqRF04elASfSM6XSH7nNHyyLbwZ165tFne33tTZfT6UeyaWu5WpxFODVdUQXh50uqdgbboWKKr0nMw1KLgPBz+FRD42ztWrk8H39Y3gxBxbIkvIXZgIxO5It7+Eq5ONO3o8lJSH95PtPiawP8coyuPL6m6vrIAD1yV2cufB2+hvJJvPITykf6VAmqEz0eVKJj2uIq6DXyPeDMvxtwBqwOAjrSqK2kKg9YY0+tnA3DryQEYEijE6EYrBpk9QjbjF/PA5RCkroWERVd9Vd4ho76utAO1EdfbUAa7KpskPBUna86SWH7ddjP3pxdyONGpcUhST01IkM4dDEOWKBHjGu6lR8GRSgyv5Zx0irq1YFsxA3JxCWbbZlooaLv/RS0I6QvEnOr1fe2uoIK1b3k0IUmbwxbV0lH6sq1pXtcND07TS1EUKscRTWr1GFGptix37y0n/B5EQtinrOdkHEpTw2lieLp4jCZpwvqr2HQtLTHjEDdGwRcPgpymmZOq9azEWm/c5tx7zPObbkR/L+4hd0BzANCdicOYENuANNiR1v7lBtGtWDkVIzgQTan60HTQwbnOFxcFvtNNKAnl1137hhU8Z3yXhL9Ti0+inoML1H8GN6DjhsTunrWSjYblAwEMt3xXBymtbRiG4Qttycsi7iGep2BtRxfNeBfD7fsPw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Transpose the linear face operation
@@ -217,49 +50,7 @@ open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1400000
-theorem face_word (C : Grid) (J : Finset ℕ) (n : ℕ) (K : ℤ)
-    (F : ℕ → Grid → ℤ) :
-    word K 8 (fun i => Poly.face C J n (F i)) =
-      Poly.face C J n fun w => word K 8 (fun i => F i w) := by
-  induction n generalizing F with
-  | zero => rfl
-  | succ n ih =>
-    simp only [Poly.face]
-    by_cases h : n ∈ J
-    · simp only [h,if_true]
-      have E (i : ℕ) := ih (fun j u => F j (Function.update u n i))
-      simp only [word,mul_sum]
-      rw [sum_comm]
-      exact sum_congr rfl fun i _ => E i
-    · simp only [if_neg h]
-      exact ih (fun j u => F j (Function.update u n (C n)))
-theorem face_factor (C : Grid) (J : Finset ℕ) (n : ℕ) (k : ℤ)
-    (F : Grid → ℤ) :
-    k * Poly.face C J n F = Poly.face C J n (fun w => k*F w) := by
-  induction n generalizing F with
-  | zero => rfl
-  | succ n ih =>
-    simp only [Poly.face]
-    split
-    · rw [mul_sum]
-      exact sum_congr rfl fun i _ => ih (fun u => F (Function.update u n i))
-    · exact ih (fun u => F (Function.update u n (C n)))
-def faceCoeff (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (i j : ℕ) :=
-  Poly.face (Head.cap U s r) J 4 fun w =>
-    delta1 U s r w * ((pairX U s r J w:ℤ)^i * (Head.pay U s r J w 4:ℤ)^j)
-theorem face_tensor (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (K : ℕ) :
-    tensor K (faceCoeff U s r J) =
-      Poly.face (Head.cap U s r) J 4 (fun w => delta1 U s r w *
-        (tower K (pairX U s r J w) (Head.pay U s r J w 4):ℤ)) := by
-  simp only [tower_eq,tensor,faceCoeff,face_word]
-theorem face_formula (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (J : Finset ℕ) (n : Shape) (hj : 4 ∉ J) (hf : feasible J n = true) :
-    faceAmount U s r J n =
-      512 ^ n 0 * faceCoeff U s r J (n 1 + n 2) (n 3 + n 4) := by
-  rw [faceAmount_eq,faceCoeff,face_factor]
-  refine face_ext _ _ _ _ _ fun w hw => ?_
-  rw [pair_formula hw hf hj hr, mul_left_comm _ ((512:ℤ)^n 0)]
-  rfl
+proof_archive 1925 "vVTNbtNAEL73Kb6jXaKIlFRCEQFB1YCSCxKqhFS11tZex9s6u2a9rpsCN4TKFYk34B248yh9EmbXP0kTq1QciKVodmbn75tv1iRcab5AzEIelEpH8A4wwmstIh/elMSJkDk3uP3ygxSSFJU0c9JPfwf08yaVHrdfvztfJ1gzRu6CizzDU3hxISEwfo63Kl32bVocYAppYwjfx9jdx5bZ+pXWryMUeaKkVGOcLcldyKgIjVCS3OZccs1ScS3knO6VwiR04xOuuVbWVcepO+dFGNJ1kZDSVZCLRQYl0yWO21JOnOVsGYQs5zkSalri9uYGU2f4/WvdK+mJODC6qL2AhF1yHMITDYZUL+VzbZyjqBo5JxwK6arvF1nEDCeLtMjUUdYyWCR6iyIN8mLRJNEljukYhGrR6vgVCw0qrZxr2zMq7AKb9BCio3wqXvI5krtBHlovkUj6VLNZpxf9GaUfSrCLLYJ1EesCu1tUmWC8za6WPxe7k/9IljxLhWngtcPZmNdfZtPgXaN9Lzcowd0h3efUDCjisRvOgeJxDO+ohT8n6ZVSKYm6GhIG+10TE8SBltA764vrveEs6ocswxFyaJ8GMWz32JUc8dSwQWUm7S48L2NCv681U5QjO+tTYU0uWsaWKyOGlfl8g2iGy9wS7R+6mbW9uALrSDMCtAWpTt/1VHV2vKLeZru1P9HbqJK7NBvt+91t+67vFYnX+OciBfxDryq919bda5/4k421VJpIybrh+riC6zO8xJ50/5KleIa9ejU7d/hdwjJOcmLJMaRH8ptFzEtiOsac5eIs5W4xx7BvZIO3LejlQhXStO3KFuf9wR5O6fyY2LA1Dpt2gEdk3nMlPHHycIWRXb5VeIvQBjTV82QXU/NYSF6hw68MrWLzVaNM3DRfBHVUO7MWRbJRk9R2onuwy57y2LjnmNw9j3qoOEtt+C4XvSl/AA=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. One sweep over a face produces
@@ -269,55 +60,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1600000
 set_option exponentiation.threshold 5000
-def tick (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
-  let f := Head.di U s r 1 x y z l
-  let w := Head.quad x y z l
-  if Nat.beq (f true) (f false) then (0 : ℤ)
-  else Head.signed f * ↑(tower (Nat.pow 2 4096) (pairX U s r J w) (Head.pay U s r J w 4))
-def vault (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) :=
-  let c := Head.cap U s r
-  Head.axis J c 3 fun l => Head.axis J c 2 fun z =>
-    Head.axis J c 1 fun y => Head.axis J c 0 fun x => tick U s r J x y z l
-theorem tick_eq (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (w : Grid) :
-    tick U s r J (w 0) (w 1) (w 2) (w 3) =
-      delta1 U s r w * (tower (2^4096) (pairX U s r J w) (Head.pay U s r J w 4):ℤ) := by
-  simp only [delta1,Head.wgt_eq,Head.diff_eq,← Head.diffN_eq,
-    tick,Head.signed,Nat.beq_eq]
-  split
-  next h => rw [h,sub_self,zero_mul]
-  · rfl
-theorem vault_eq (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) :
-    vault U s r J = tensor (2^4096) (faceCoeff U s r J) := by
-  have E := face_tensor U s r J (2^4096)
-  rw [Nat.cast_pow,Nat.cast_ofNat] at E
-  rw [E]
-  simp only [vault,Head.axis_eq,← tick_eq,Poly.face]
-  rfl
-theorem coeff_cap (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (J : Finset ℕ) (i : ℕ) (hi : i < 8) (j : ℕ) (hj : j < 8) :
-    |faceCoeff U s r J i j| ≤ 2^3940 := by
-  unfold faceCoeff
-  refine le_trans (face_cap hr _ (by positivity : 0 ≤ (2:ℤ)^3790*(512^7*512^7))
-    (J:=J) (U:=U) (s:=s) ?_) (by decide +kernel)
-  intro w hw
-  have B : pairX U s r J w ≤ 512 := by
-    unfold pairX
-    split <;> exact bounded_pay hr hw _
-  rw [abs_mul,abs_of_nonneg (by positivity : (0:ℤ) ≤
-    (pairX U s r J w:ℤ)^i * (Head.pay U s r J w 4:ℤ)^j)]
-  have H (a n : ℕ) (ha : a ≤ 512) (hn : n < 8) : (a:ℤ)^n ≤ 512^7 :=
-    le_trans (pow_le_pow_left₀ (by positivity) (show (a:ℤ) ≤ 512 by exact_mod_cast ha) n)
-      (pow_le_pow_right₀ (by decide) (by omega))
-  exact mul_le_mul (delta1_bound hr hw)
-    (mul_le_mul (H _ _ B hi) (H _ _ (bounded_pay hr hw 4) hj) (by positivity) (by positivity))
-    (by positivity) (by positivity)
-def faceTag (a : ℤ) (x y : ℕ) :=
-  unpack2 (2^4096) (2^3940) a x y
-theorem faceTag_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (J : Finset ℕ) {i j : ℕ} (hi : i < 8) (hj : j < 8) :
-    faceTag (vault U s r J) i j = faceCoeff U s r J i j := by
-  rw [faceTag,vault_eq]
-  exact unpack2_eq (by positivity) (by decide +kernel) _ (coeff_cap U s hr J) hi hj
+proof_archive 2477 "nVbNbts4EL7nKeYoZYXAdtJN4627QBfZDXoIemiAAoUt0BJl0ZFJV6IiO22BoigK9LZ76Bv0HXrvo/hJOkNStGJnF9hcJJLzx/m+mZFSnoEWyTUEVzCEzaevIQQVrp4pVeCyxOWfQkL/EW6e203FtVNcwRpuoWgNh6MDgAKlGS7hgrP0KBVwBRWU0Aen7FQar/KmZmlHKDK4ZPpoyt9AgFcrax7SImNFhSudcwlBz0T8FqI6x2PrpxIzyVOMfQibz/8EWjW8hIB8LVUDAzjpnf2KrpZMlK/cpZ5DgyfGesnW20M4CcODFJG5YXWhHwKNhyLxeSZsaSOgxBywlagwWgLHkNUSYRw93REMjOAWBWiza9U3wvW+Vc8IViQwzLZptRgjhqrkCyOMCeYHMI/0wV+lSDFTc7U7gVDaMzp98xyY53EII6MKkPJCs75Tb5CvlqzB5P+RNKQiIICna3RdicUSlCzW8NpGiIxRM9OYZeTKMctos/n8N/iDSzrxWUSdYopcJaLCmAIsC6HxLflKQ074lg28zqOqnsYVL7LolpcqXtQFKf/4DmW2BdtU0gPRthDbWmzTH4HmslJd0DKW8D8Uz7JWaQtNzm44nNOWlGJn6vlyLlCREqKkE1bpGPsm8huV4XIMTMO50zsf3wXdXDDytdji7MoseqGK9RGFJ7MuNAndOab2uBebt1ts3kOQ0648umEFPMHKMsjsl6fwfnJaCtR9jJv59piWc3ts4X23Bx+azd/B5ss3GEyOz056Hs1aZqpIwRtQPjwTkmPHx7pksrJkmJzwwjEE0zUsVSW0uBF6jaF7xm8wMBU8OT496x0Gj/qDyemheYZtYsMRshhcDUdXhMlwVIXwexwafylPRMrhl2teSl6QgZC6VNgYedNS/gxD7fSSCYxBfDY+H6NoDkyhw5PfngJfsUTDVNUy5WlM/Yf55A3ErgbYtKKCj+itslgqKflsP92gZ1sVY9vEdi5lYRA0Cu5rdCueh+M2rwsIGMgtmwyXrM2MDkgmHb2oax3IVmNyagc0dAjDYo9xZ1+Z3nz8sJMGEZDjl8R58ziikkEpXqg0plbBK4YgQzfsuo5LMcu9Z8uf5VIt+IwZ0i3gCCnZ4AsCO8tiw4FF3xVHV+kCiyxGunMRtptgn7WTEPJ5uJ/X3b1z/99K5vNIRf6SzYgM+0G2vwTd34FaLllyPeiMKdtMIfKFun4IOFf/OiEfMAXeYv9aT+935sB+9/tM7kzZkEYAjODe0eAbiPrA2UftmB97Kh0AJrF7IN3pYuJtOw8pWm7ugdfP5wc/AQ=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Any mask and any legal occupancy
@@ -326,25 +69,7 @@ open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1600000
-def fromVault (V : Finset ℕ → ℤ) (m : Finset ℕ) (n : Shape) :=
-  Head.subs (fun J => if Disjoint J m then if feasible J n then
-    (512:ℤ)^n 0 * faceTag (V J) (Nat.add (n 1) (n 2)) (Nat.add (n 3) (n 4))
-    else 0 else 0) (List.range 4) ∅
-theorem fromVault_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) :
-    fromVault (vault U s r) m n = fastPrice U s r m n := by
-  rw [fromVault,fastPrice,Head.subs_eq _ _ List.nodup_range,
-    Head.subs_eq _ _ List.nodup_range,List.toFinset_range]
-  rw [Terms.size_eq] at hn
-  refine sum_congr rfl fun J hJ => ?_
-  have hj : 4 ∉ J := fun h => (Nat.lt_irrefl 4) (mem_range.mp (mem_powerset.mp hJ h))
-  simp only [union_empty,Nat.add_eq]
-  split
-  · split
-    next hf =>
-      rw [face_formula U s hr J n hj hf,faceTag_eq U s hr J (by omega) (by omega)]
-    · rfl
-  · rfl
+proof_archive 885 "hVLNbhMxEL7nKb7jLopWpLRCighICCFUIYRE20uVrpxkHLta24vtTQmIG0X0itQ36Dtw51HyJIy90dJeQD7Y83n+vm9mRRLSO3MmuiaiOMMUr7UNFLH7dovd959835UozIMPBiwDH5RoqcR0NgLekFhVoVsEFLKzOMbsObTEKx0unbaRAYOoyCZQkgh60RCDNoMcDxRHk4NpqnZh8RiPIMWSTsQ6NXXMBd+JWInVKlWe5PoH5UP0SUYPyzJnoyYQp+kv/nmrQ6y8sGtiF+x+XI+4sPNk/tKv6SOKU+bVMwz8eulcU+KL79ljcvQVhUqWrzaiwTNuou/9X/oUKhlBfyamu7u5w1PWLIfdU36Tr1ME+JKlspixACG+93pJPZzR6QyLLcf6K5wP0ePBczyMIZGp+WTe1q26ts7sx7nw/90yEF3Pqcfm+7on5E2oEh+OnkNEqDRBT1JbQuhMvXR27eFlg34XVF6HFzV7KbEhqEsW5JCncMOfTCl5qeSS58mT0J6zNWlShSHTl69M21utuyLPXSWAM6s88aDZcrbZ4ryz2tmaTBu34/1+pEaTU9voyPfvX8MTsPSJGUgun829trx8tXTedI3I8vPU07Zy50qO96uZxBv+isUWztBalPee85ySy7EWo+HxBw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Exchange the two coordinate pairs,
@@ -353,37 +78,7 @@ open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
-def twoAxes (J : Finset ℕ) (C : Grid) (o : ℕ) (f : ℕ → ℕ → ℤ) :=
-  Head.axis J C (o+1) fun y => Head.axis J C o fun x => f x y
-theorem swapAxis (J : Finset ℕ) (C : Grid) (i j : ℕ) (f : ℕ → ℕ → ℤ) :
-    Head.axis J C i (fun x => Head.axis J C j (f x)) =
-    Head.axis J C j (fun y => Head.axis J C i (fun x => f x y)) := by
-  by_cases a : i ∈ J <;> by_cases b : j ∈ J <;> simp only [Head.axis_eq,a,b,ite_true,ite_false]
-  exact sum_comm
-theorem axis_congr (J : Finset ℕ) (C : Grid) (i : ℕ)
-    {f g : ℕ → ℤ} (h : ∀ x, f x = g x) :
-    Head.axis J C i f = Head.axis J C i g := congrArg _ (funext h)
-theorem swapTwo (J : Finset ℕ) (C : Grid) (i j : ℕ) (f : ℕ → ℕ → ℕ → ℤ) :
-    Head.axis J C i (fun x => twoAxes J C j (f x)) =
-    twoAxes J C j (fun u v => Head.axis J C i (fun x => f x u v)) := by
-  refine Eq.trans (swapAxis J C i (j+1) (fun x v =>
-    Head.axis J C j fun u => f x u v)) ?_
-  exact axis_congr _ _ _ fun v => swapAxis J C i j (fun x u => f x u v)
-theorem swapBlocks (J : Finset ℕ) (C : Grid) (f : ℕ → ℕ → ℕ → ℕ → ℤ) :
-    twoAxes J C 2 (fun z l => twoAxes J C 0 (fun x y => f x y z l)) =
-    twoAxes J C 0 (fun x y => twoAxes J C 2 (f x y)) := by
-  refine Eq.trans (axis_congr J C 3 fun l =>
-    swapTwo J C 2 0 (fun z x y => f x y z l)) ?_
-  exact swapTwo J C 3 0 (fun l x y => Head.axis J C 2 fun z => f x y z l)
-theorem base_mul (J : Finset ℕ) (C : Grid) (i : ℕ) (a : ℤ) (f : ℕ → ℤ) :
-    Head.axis J C i (fun x => a*f x) = a*Head.axis J C i f := by
-  rw [Head.axis_eq,Head.axis_eq]
-  split
-  · rw [mul_sum]
-  · rfl
-theorem block_mul (J : Finset ℕ) (C : Grid) (i : ℕ) (a : ℤ) (f : ℕ → ℕ → ℤ) :
-    twoAxes J C i (fun x y => a*f x y) = a*twoAxes J C i f := by
-  simp only [twoAxes,base_mul]
+proof_archive 1820 "rVRLbtswEN37FLO0UiFIk11ap3CCfpB1d4VBUDJlU9HHEaVaalGgi6LwukBu4Dt036P4JB1SpkzSqu2ihReiOb83781wyiIol/m4ZgKG93ANb3gmWAmbb08eDO/w4m3Bp3jM8dheRu0JNt9/GN+1B9ejAcA7RqfntOYC7uEOw5499yCqMmhgdOMYc2WopSHCTzMo5ywvWApiSRdj6XUQEYf4BEwIyQXF0V8Xti2xzFR7Hox6wuI2rKcRM6HqxJNkQNBglqAhIRXILkWIHDarFYa8fHGzMwRoiA2D4OkC8ixp4ENXhrBHn/qBz0tGyqJi6hDRRLAJ1mA1DUsQVUrCPE07GlVgmGez4hiRLY2q588RzCwy119gOJc3q69Q+6q/EbrUf+I2QrN7N5N0KCTjYgZE0cXqEuaepfn7Zf6vkv+F9Hrse4R3TRhSwcfjwqOTIX3BIp4xeP14XhY0w2nu5nobG8vl2GaQ2XuHri1uFXhFOtENjYn6SXeF1CkW60JWLov+2yQPH44s3WHW99g3ibxsEXyCxGX/QmNrug2Sbr1y2L5ufmf59hQw6JIhV4quRFOvZ7DNdqHx9uAyFDCDrnRQooNsNS+hzWhl6zQI8DkgaZWctq3YjDqt91Q5YfbpmRx33FR6tr+/HXtL5wUy/8h3RywSXuL310/li9AJPkKT7U2U7DqTk/U/Wjs4YNwaDdUiToNq0nbbtWi8tVsXX6swGfwG"
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Reverse the table axes and
@@ -393,59 +88,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option exponentiation.threshold 5000
-def upperX (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y : ℕ) :=
-  raiseEight (Nat.shiftLeft (pairX U s r J (Head.quad x y 0 0)) 32768)
-def lowerY (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
-  let f := Head.di U s r 1 x y z l
-  if Nat.beq (f true) (f false) then (0 : ℤ)
-  else Head.signed f *
-    ↑(raiseEight (Nat.shiftLeft (Head.pay U s r J (Head.quad x y z l) 4) 4096))
-def turned (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) :=
-  let C := Head.cap U s r
-  twoAxes J C 0 fun x y => (upperX U s r J x y:ℤ) * twoAxes J C 2 (lowerY U s r J x y)
-theorem tower_flip (x y : ℕ) :
-    tower (2^4096) y x =
-      raiseEight (Nat.shiftLeft x 32768) * raiseEight (Nat.shiftLeft y 4096) := by
-  simp only [tower,Nat.mul_eq,Nat.pow_eq,Head.shl,← pow_mul]
-  rw [show 4096 * 8 = 32768 by decide,mul_comm x,mul_comm y]
-theorem flipped_entry (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (w : Grid) :
-    delta1 U s r w * (tower (2^4096) (Head.pay U s r J w 4) (pairX U s r J w):ℤ) =
-      (upperX U s r J (w 0) (w 1):ℤ) * lowerY U s r J (w 0) (w 1) (w 2) (w 3) := by
-  simp only [tower_flip,Nat.cast_mul,delta1,Head.wgt_eq,Head.diff_eq,← Head.diffN_eq,
-    upperX,lowerY,Head.signed,Nat.beq_eq]
-  split
-  next h => rw [h,sub_self,zero_mul,mul_zero]
-  · rw [mul_left_comm]
-    rfl
-theorem flip_tensor (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (K : ℕ) :
-    tensor K (fun i j => faceCoeff U s r J j i) =
-      Poly.face (Head.cap U s r) J 4 (fun w => delta1 U s r w *
-        (tower K (Head.pay U s r J w 4) (pairX U s r J w):ℤ)) := by
-  simp only [tower_eq,tensor,faceCoeff,face_word]
-  refine congrArg (Poly.face _ _ _) ?_
-  funext w
-  refine congrArg (word _ _) ?_
-  funext i
-  refine congrArg (word _ _) ?_
-  funext j
-  rw [mul_comm (_^i) (_^j)]
-theorem turned_eq (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) :
-    turned U s r J = tensor (2^4096) (fun i j => faceCoeff U s r J j i) := by
-  have E := flip_tensor U s r J (2^4096)
-  rw [Nat.cast_pow,Nat.cast_ofNat] at E
-  let C := Head.cap U s r
-  let f (x y z l : ℕ) := (upperX U s r J x y:ℤ)*lowerY U s r J x y z l
-  refine Eq.trans ?_ E.symm
-  refine Eq.trans ?_ (Eq.trans (swapBlocks J C f).symm ?_)
-  · simp only [f,turned,block_mul,C]
-  · simp only [twoAxes,Head.axis_eq,flipped_entry,Poly.face]
-    rfl
-theorem turned_entry (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (J : Finset ℕ) {i j : ℕ} (hi : i < 8) (hj : j < 8) :
-    faceTag (turned U s r J) j i = faceCoeff U s r J i j := by
-  rw [faceTag,turned_eq]
-  exact unpack2_eq (by positivity) (by decide +kernel) _
-    (fun a ha b hb => coeff_cap U s hr J b hb a ha) hj hi
+proof_archive 2677 "nVXNjts2EL7vU8xR3AqG10nTdFG3SBZui2wQ9JAALQJHoCXSolcWtSS9shL0VuScHvoGfYfe+yj7JJ0hJfkv3rbGLuQhOZy/7xtOJiSsqkqYnyF6A5dw/9sfDCKL0nOtCxQNit+rEi6+xMWLsLDCtYpraLpLl+MzAMOVFRM1zx1Er7gb2FxJ91JIXFZcoZM3YMHAC4h+FDwb3K54BmRjCEPG4NHoqydP2VmGMRW6FuaXk2N6D8VOXAWeShTBu81UG8cFtMqooiRQxDNxC5EEZ1aCkSB5YVFyuSghGnqjfzJUF7gdrFk1L0WG5s9xG+D+4+/RA2XwVyreHKsEBsPgMf4Pv37CQi3cypCDE2rR537V557yKrjGE1frZ2thMYgrRECuSh/B+FuIWkp0MeL2JeUN5zt3RhC1OG0psjOslTZiCY7OElmoapcovkz+EKLRO58onq5h7A8eItG6pQjGcVypCbWjjGcNmrRqWYEuiwbeeqcxqS9XRSJuvVjpmsSAZV7E9x8/Ae2hypQoXcNbm+vaW0XHT2EcokDrkIlUZSIma6leLmG9EZtpXwgqQSWyRJTONCdxusaNH4zKuuplonD8oi17jVFFe/U85FlNrNrrwpoFWLvK7+OOfofe+wXr8N8DfEuDviP/fXS8+J4Ovuwpt45qHIdcQv3rueuxyJSUtCA8+o1XtOOjDaHGIZ54qxPjto1Rk/CzVaEc/pZi7SAndhOieWxXs8SKQsbvhdE+EIKOFnTr77+8Gm0VSCoP6dT7NbLYATZxorTanATr9V5PBEvX+O5gLypYULSSp+JKCyn7mi9AbSD7SRfNgHRayPv+Zqj5OFiqyc4+Zdr70FHn+v9x5gGIEaGQSdzH7qWk1ibzLSWkKgWkupybZ2YO0SaJhP4YfJegGoZOmNWfu0GmDlXVf1ddtK3d92uUvMOy4nfBNp0bnt6EZsIJr28ANbzeXfnGHcqbVv13sLtS5/xOwISW28zre7G12GbWNxk+ZpuO0xLFKXAHkwdnQ5iYh8P06Gw4PxwF7WRtEZncDpzhpUUYYDKwzXL5+bOoX0S25tXzQqc3Yd5I5q+hEgstukU9GYdCxzPS9/18NT3QaqdXeC74Wlki687zHPdcPGz3jg3Hn/EPG0L8ClFOKzO44wV8g0+jt3fAkg8EvbdENxSKCrVxxkU57S/CInCJwnrNkdO7pGLEEmTWIXu87ZY8xInWQNzzmpIUa546WJUVT29Gnus42SptlVN3yjXMr8Okgy9uBN7ETJOQDXGXIy9hBvmMGJyS/6RjUk5B+CNSYoAp5ersHw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Use the transposed sweep to recover
@@ -454,25 +97,7 @@ open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1600000
-def fromTurn (V : Finset ℕ → ℤ) (m : Finset ℕ) (n : Shape) :=
-  Head.subs (fun J => if Disjoint J m then if feasible J n then
-    (512:ℤ)^n 0 * faceTag (V J) (Nat.add (n 3) (n 4)) (Nat.add (n 1) (n 2))
-    else 0 else 0) (List.range 4) ∅
-theorem fromTurn_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) :
-    fromTurn (turned U s r) m n = fastPrice U s r m n := by
-  rw [fromTurn,fastPrice,Head.subs_eq _ _ List.nodup_range,
-    Head.subs_eq _ _ List.nodup_range,List.toFinset_range]
-  rw [Terms.size_eq] at hn
-  refine sum_congr rfl fun J hJ => ?_
-  have hj : 4 ∉ J := fun h => (Nat.lt_irrefl 4) (mem_range.mp (mem_powerset.mp hJ h))
-  simp only [union_empty,Nat.add_eq]
-  split
-  · split
-    next hf =>
-      rw [face_formula U s hr J n hj hf,turned_entry U s hr J (by omega) (by omega)]
-    · rfl
-  · rfl
+proof_archive 884 "hVLBbhMxEL3nK95xF0UrUlohRQQkhBCqEEIi5VKlKyc7zrpa24vtbQmIG0X0itQ/6D9w51PyJYztkNILaKW153lm3ryZaUhCOqvngzMo3mOKl8p4Cth+vcH22w8+b0sU+t4DA4aBd63oqcR0NgJekWgqPyw9CjkYHGP2FErihfLnVpnAgEZoyURQkvBq2RGDJoEcDxRHk4NpZDszeIgHkGJFc7GORR0z4RsRKtE0kflR4j8s76OThB6UZcpGnSdOkw9+ea18qJwwa+JAbL9fjZjYOtJ79TV9QHHCsrJAz7fn1nYlPrssHpOjLyjaaLnqQnR4wmy59H+1p2ij4dUnYrXb61s85palsLu+B/5TgxN4uJI7ZTBj/T68dWpFGU7odIblhmPdJU7/RI/3juP9EKKWmr+k2thm6OukfZx4/++WgGCzpIwtdrRzctpXUQ5HLyAC2jg/R1IZgh90vbJm7eBkh7wJbVqGZzV7teKC0J5zPw55Btf8yIqiVxtd0jS7UCvH2bo4p0KTzvSV7rPV20tyXFUEOHOb5u0VW9Z0G5wORlmepe7DZrzbjlhodOo7Ffj89XN/BQx9ZAWS6ZO5ay2vXi2t00MnUvd56HFXufJWjvOwajLBbe5ei+UGVtNalH9dFykpE3I3RvvLbw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Three large faces restrict
@@ -482,56 +107,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1400000
 set_option exponentiation.threshold 4096
-def readMoment (c j : ℕ) :=
-  let v := End.field 32 c j
-  let k := Nat.mod v 32
-  let a := Nat.mod (Nat.shiftRight v 5) 32
-  let b := Nat.mod (Nat.shiftRight v 10) 128
-  let x := Nat.shiftRight c (Nat.shiftRight v 17)
-  let raw := Band.bundle 164 5 k (End.field b x)
-  let bias := Band.bundle 164 5 k fun _ => Nat.pow 2 (Nat.sub b 1)
-  ((raw:ℤ)-↑bias) * ↑(Nat.shiftLeft 1 (Nat.mul 164 a))
-def momentsOK (w : ℤ) (c : ℕ) :=
-  (List.range 8).all fun j => decide (readMoment c j = faceTag w j 0)
-def j7 : Finset ℕ := {0,1,2}
-def j14 : Finset ℕ := {1,2,3}
-def j15 : Finset ℕ := {0,1,2,3}
-structure Triple where
-  low : ℕ
-  high : ℕ
-  both : ℕ
-def Triple.OK (v : Triple) (U : ℕ) (s : Bool) (r : Fin 15) :=
-  momentsOK (turned U s r j7) v.low &&
-  momentsOK (turned U s r j14) v.high &&
-  momentsOK (turned U s r j15) v.both
-theorem moments_ok {w : ℤ} {c : ℕ} (h : momentsOK w c = true) (j : ℕ) (hj : j < 8) :
-    readMoment c j = faceTag w j 0 := by
-  rw [momentsOK,List.all_eq_true] at h
-  exact of_decide_eq_true (h j (List.mem_range.mpr hj))
-def Triple.get (v : Triple) (J : Finset ℕ) (j : ℕ) :=
-  if J = j15 then readMoment v.both j
-  else if J = j14 then readMoment v.high j
-  else readMoment v.low j
-def usual (J : Finset ℕ) := J = j15 ∨ J = j14 ∨ J = j7
-theorem two_missing {J : Finset ℕ} (h : usual J) {n : Shape} (hf : feasible J n = true) :
-    n 1 + n 2 = 0 := by
-  have E : 1 ∈ J ∧ 2 ∈ J := by
-    rcases h with rfl|rfl|rfl <;> decide
-  rw [feasible_at hf 1 E.1,feasible_at hf 2 E.2]
-theorem Triple.get_eq (v : Triple) {U : ℕ} {s : Bool} {r : Fin 15} (ok : v.OK U s r = true)
-    (J : Finset ℕ) (h : usual J) (j : ℕ) (hj : j < 8) :
-    v.get J j = faceTag (turned U s r J) j 0 := by
-  simp only [OK,Bool.and_eq_true] at ok
-  rw [get]
-  split
-  next e => subst J; exact moments_ok ok.2 j hj
-  next e =>
-    split
-    next f => subst J; exact moments_ok ok.1.2 j hj
-    next f =>
-      have g : J = j7 := (h.resolve_left e).resolve_left f
-      subst J
-      exact moments_ok ok.1.1 j hj
+proof_archive 2048 "hVXLTttQEN3zFbNCdpta2JCCAukCiS5S2kotrBCyruPr2I4fqa8dB6XsUMW2C/4Aqf2ufElnrq9fBcICuI8zc8/MOWNc7kHGmfs5jXmSgzaFEEawuXvQYTTeAYh4DktcwlniGl7AIxf2LUCUupvT3ReWG3HqInDfUuese67RQviBl38LZj4lHOot1NkONfd0MK0jBV7V4A5m+lzUoa4iMlZSzCnDApwicSMO5vsDGCJ1rS3KgVUd4ARMvBThFQnYMP4gKSzSEiz1duFgCpNSaBq+ONrcPervNr9+UzId3gAuW5Ln3MvBrCLjIpLZma7vuChGLIUQXz+BVkolHnVSpauJdh6I3MhYMuNwpBssiiSvkHi5fBq4HLSOpiTpGDw25RdsBiXu9qqnwkNM+zFIBBaN2anm9d7AHFi31bV58PQebwf79f3whXhCiDwrpnmRcbjIggW2sPR5xqnFaVXXA659VKvZOGlebyh9FWZQI9CAaou9uKx7oaFKcJqmES6zigmYQ9WjThuRRMJduAQBGdasw9IgDru722DmAeEkv1eAQwIS953c52nG4xprp3NYKw1vYa00vAWNqmzzlSjQGLBbVFwzfJpPyxBOUGEYIQGA7ZJS950bBGYlXDXZB9Iq6BCb/7DpjWtgOfgI4ys2zSH17Mox9T2xC5XDYh7b0mVGvMjAD5VDlTAzVL2vzKRnh241UpLAgwmyJttgp5JuPVUD5UeFR4K30INnoFKUBtq7Il1DSbIQBYueUsIm1Rw293+bR5r1YSNiXqZ2HAgRJDNY99MoCasnJjqsE9x999mC042HG48zETho+gkkjbiViuhReIu/LTxvRfPZksMZRprI5R7DNvd/EFKtaxBqO2WCC/ChDLBdmRf9VD9wclzPvrJATcEmvT3Me2aYg/8OLTy0rpuSW2HRDX1t15e1e9f11OGynTosHN0+QgnQ0dVkqLIl76fW6DVwq+2X0mmTnuP7M4gZugMggngBaRLdwBUOAFE18EveG4B0rrqEqa8pZBEFOf5N+CoHTt9R/KALfPVYzUlnpNO5YeF7ftjFS6Z1FnXuvZrHbDN1YuROWWKG3aiMSeVpvpFxkUZLbkf0L4Tr/b2nQtWjavf8y2b18j8="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Generated by scored_cache.py.
@@ -540,12 +116,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 4096
-def cacheF : Triple :=
-  ⟨0x40000000334200000100000020d966ab980c00000655b107fca31000017c8d28bb16f740003ee8fc0df5bfcb000d89ef2b2494a94c01ce6dac50672bb2702b233c4660cf99c3c501cdf1813939170acc96756c8d341b3ad255f4e1f612e626b4d86b0652a4c42253fec00000088b00000400000ef189a2f0c00008033eb13994000569160f3c5a4002c65430bf432c01c2a2870c2fbcc0add50bec70e82c2b41cb7bdfc2f6ce69ebc76d50c61887a73e66e543a62c536b63f81e90e7946338db827191c000005b20000400006a9936a0c00027128c13c40012a2147ce74007701f2372ec03703d8c5438c0f012efdaf79c23f7e32425f7c88a5fb32431e8cd7aa333e4b957d2c6369a8bf4f59bbfb1b506c00003cc00040002e03670c000b3107994003a24c64a4012435b266c060bf6f380c11d8c9685ac11c6caaef2c322bd1d4859736d01a99268c871131f23a266ead8e9c0002880040012c950c002d985840092f2774025c23e2c08b702ecc0f6ab6ddbf489f1dfbf6419ebaa52c2772969a33d2bb30bc2ac8ac001b004006e18c008adf400ab7e40303a6c078ec8c034d68bd85f70bedf2c1b3d2d5460cd5b22dc4b9bc0240807a300019fbf53f78d7f192fc115e510c53a17c09191478e1eda00187f180c12def00c0dfed00c09deb00c067e900c03de700c02164c0c02002c01,
-   0x40000000000000000500000000000000000400000000000000001000000000000000804000000000000200950000000000001fefe4000000000000bebb9000000000000cb6df4000000000175f875f0000000004cfdf454c000000007a140d5df000000027365282fd4000000321a0e10e4b000000880f7575fb640000137453971c247000063090813e2a314000c427bc7313c3790018d46c381a0d950402188ef2b31eb843f0573ff3231d64addfc452bdd98ec00f29a2b892e34bce79f7520a4a51c31c1adc322579d77440f9c1cde589c00000000000000a00000000000000100000000000000080000000000004040000000000155ba00000000001fdf9000000000013128800000000021a3540000000057734e600000001b4dae0300000003ee908798000001f032300d4000003cb7fc820600000f5e01e1dd90000388df0ba78980018da9e3de8f84004629d5e08735200d1acf9785056d01ab31ab298eddb85dac1867c45eadc4e5e9b1f0781254e7d0d685ddea63ae319d1f575ad905c3c3d4c7661c944c0000000000014000000000000400000000000040000000000204000000000e3d4000000001fbe4000000001e8240000000058474000000147867c0000009aa25cc00000201393bc00001834a9c14000047f18532c0001afe4ef9e4000a07f8e509c005f66197c354017a61c4a01a40666e0e00500413439e52c103c572a40af57c3c1e2402a6df3c8396557e85e3ce03f9870189d5d31c27bce26ddc0000000001400000000004000000000040000000010400000004bf400000007de4000000061840000000e3d40000026114c00000d8830c00001fee28c000124c909400028a5358c000b30e81e400362f8754c01503a529c403912c371640ac6e4dccb41707f9bf89c3b1103f5b1bacad00e506930fe6c9aaaf14dc600d92bab71a57110c000000014000000004000000004000000084000001954000001ee4000001364000002374000044bbc00012360c0001e14fc000ccc39400149a36c00418a5e401073bb5c03dd9025406bd9f0e40c9ec3944113ee357c0679fb5fb6971dc74a5b13c2dcf08e9d249b022fcccdc00000140000004000000400000440000874000076400003c400005140006fec00151ac0018b4c0073cf4007b7ac0116ee403db1ac06dfca4052ece3ff43793fbd569bd13a6db7d3c08b7d580ce563a58ad0ab9ec0002800010000200024005a80069000520009400d9801ef0068e01d44010f8036102c55f8f23da0c772c4fd88dea39bddd78f2c7a2764db3ca002f17181823a6f41819e6d01811a6b0180ae6901805a6701802164c1802002c01,
-   0x4000000000000000250000000000000000040000000000000000100000000000000c00400000000000050161000000000000e6bd2400000000000d3fa4100000000000992f494000000000733c4279000000001371d8ecdc0000000366f16d3f7000000070fd9650f5c000000e14ec874521000002de2fbade357400005b8c657854b1700011cfcef2c953e7c0017acfddf813e8b1002fd05add50cb6d840494f3650701b41d90428ce42f87ace3c03e6da9d14c38098158e8e59918572e98ce1eaefe0f6a41e0528ec6c1f3e12cd32c7c9d400000000000004a000000000000001000000000000000800000000000600400000000003562a0000000000e62d9000000000151eb8800000000196af7400000001a9e419200000006d111f430000001c454dd038000005696be047c0000113451e808a0000512cb9eb87d0000f09aa5b52a380042e513eb4535c007c4a5f1b3bd6201638bd54464ea502e0c12e3a5ca68822bd7fc6f4119c3982124cdb2c18da011977d3c7d7497c9849ccda6f644623e9ccbed399c1e40000000000094000000000000400000000000040000000003004000000002394400000000e54240000000219a840000000431914000000622a26400000261d161c00000e766951c00004080d28dc000147117a58400089afeea9b400253aaeaac5c00e6ebc0083fc023dea96ed38408adffc0ec60415b595db2d463eecca7f179f0306c8e9ec7a2654e0290254ec9ed5b3d0816eeb0c4fc3306a0e14000000000940000000000400000000004000000018040000000bd9400000038e640000006a7c4000000ae9f400000b2ae240000347024c0000e450fdc0002d19577c000b6dd6c94003580980b400a2b637e9c02a047fee5c03e9728180408ad5449d9405a807c1a43b510d8fa8433a52caf6d36216a125605c54e14977232848a4e2e024000000094000000004000000004000000c04000003f0400000e024000014dc400001b51400013672400044559c000ccf81c001ad501c005845704010e381740206cbc5c04f3c3ebc023d14603fbb86a9c3e3e46ebe3a25ce7303c79125ca63baee57dac3f94e133ac01614d400001280000010000002000060400029a8000d790001f920003c3400381080120fb004333e008ecdc03570280a6b8d007b6edfe67c3be9751c782552cea439c1f37c684b0612adf41c3e12339fa63e25a4001280001000020030400d8802f90052a003f4001a7fe9aff465fd42bfc5c7ddb4f812df66cbfcfe808ad0b9025c4444ffe8e50241f1accd96002ee718182376f41819b6d0181176b0180ab6901805a66c1802164c1802002c01⟩
-theorem cacheF_ok : cacheF.OK 16 false 0 = true := by
-  decide +kernel
+proof_archive 4961 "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"
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Generated by scored_cache.py.
 namespace Pair54.Row.Live.ScoredOpening.Collect
@@ -553,12 +124,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 4096
-def cacheR : Triple :=
-  ⟨0x10000000000000010040000000000001338d000000000000380004000000000000000010000000000019845f40000000001368bc350000000003afb2b864000000008fe51ec01000000014597c7e42c000000303bccb52fd0000006844344e83140000168297cef114f00002c414e534c096400067e39aead96eaf000bda30518ba541840263ef476267e606102fac53599294374b43cf8251b56ba8432316b236b6e0000036a8dff62bc722bde46e39e70c7f03b398083a400000000000040200000000000668500000000001c000800000000000000400000000021dbaa0000000023de05900000000a6358dc800000025f910f1400000080ea0c126000001d5e5635f90000062aa87d7ec80001e602ddc457c0005828bc4f6bfa0013403cd29524f0033257361452ac80ec95a39beaaf84190ac8e26cd39ba2b2c68aecff3a1af8f51a68b8b9f4d23ea18e0ec79a39e8518de82e6047fa0000000000202000000000445a000000001c0020000000000002000000005953a000000084e0ea0000003a4a3f20000013e2664200000649d1eb6000022fed625a0000b5d910bca0004f1206b29e0014fab48a112006ad9844989e0197b47fb0e220a849dd9f2c8215bfe27220b1a2d5def98266257d2183b115cb51ff4fd96333e71329ad7e078d20000000020400000005b280000003801000000000020000001d0d4000003d38c800002846b90000146128a000097db00c0004f8e90480027b51cf90017f376efe00923a658b40411fc0c27815bc7daec90ccf86df682158e6ffa3f4146edf35a53504ff0eb6b35c4bf0b06e7eb597e2774000000208000003cd000001c020000000040000091e80000db5500006a4d2000277144000d3f5580050fccd001ecbbaa00c69173c0344c23480e87579f0327075621623de443da4c6b9674d8d9d2293ea5d8175a8b5304b346f71448000021000028a0000e0400000080002950002c12000ee84003fc6800f1f3003c1e201135c4042ca780a02e5006f06dff10cc40ab11c704923cec56755bd2f42ee25bb74aeb70d00044006d003840001000f40145004b401d5010ac0129006e3fb7efab53b6d2f0c141bd4c84f48f9b3b0efc08e026420028cf18151eccf4151644d0150f36ac1509788c15050a6c150216481502002c01,
-   0x20000000000000040080000000000002671a0000000000001fc0080000000000000000200000000000663ebe800000000031134a2a000000000890088b4800000000d75a526f600000002082f4fbb88000000867f54a79ee000000a89fa30ea27800001fd560df1536a0000633c760b8247d800086bbf126ecf40200173cc40083f9349802673e140ab253b060418b3777d41b1b9a86d4c6e5e5264e321df4aae58a1e6c13f270e4ebc0cd0d4174adbb1fac7cfa4426671c800000000000100400000000000cd0a00000000000fc01000000000000000800000000087df540000000059f152a000000017961db9000000036e9274b8000000d4d8ef4e4000004f6306ed9e0000096a1c3167f00002cb68ad2a7e8000c33c63cb5f0c00182b5296f3a32006695bf2c749ff00fb411d06cbd718216b89dc8fe3b944f89aed3dbd3105bf9053bf65dd9622db5045abb2d18aec9e51cd5d0f7224000000000080400000000088b4000000000f8040000000000004000000016767400000014a3014000000808d9a4000001b627c6c00000aa94674400005b6f18d1c000104d50dc3c000790faf80d4002d8416e1dac007ff9d8dacc40351a1771c50c0bb6ea7170f4c1a37b0b1de2545b8b2b594103ac01fb9c8259b9d2375f2151e76e826c3521f2e4000000008080000000b6500000001e0200000000004000000755a80000096a45000005561b200001a1f05c000105f86c8000c87681f00034fd5cbe002624797f401328999d98047c62b469030b9d1001e0ec1280accc0ad1b5d932866ad7a51826e05a48d4c629146ee27158a11dd8ce480000008100000079a000000e04000000008000024fd00002160a0000d50640002d2dd80016dfc1000c4feae00257967c014a414a8066d306b00ca1d90208977df8c196eb8497800dd864f66e2ccfd3f70f6c3e5f00174e6aadbbb590000082000051400006080000010000a6a00069f4001b888003c170018ec2008fdfc012423807786d00fcb35fe2a6e409f78b809f7eadbf9c99f0b4fab93a2e9d61b55c94d0f320008400368002100002001b400bc800fd000f6009b4014b8001affdb9f8b9bdeac7e4770596dc28c456cd8e2ef73920fe2c20028f918151ef6f415166ed0150f60ac1509a28c1505346c1502164c1502002c01,
-   0x8000000000000066010000000000001c6e9e0000000000005fe00400000000000118735800000000001fe94750000000002029655de0000000016bff6f29400000000c84be9c6680000002139931e7fb0000001dccb918ca020000010cec940190cc00003488794b51301800020f24bd0a42c270001ca3ffeec970812002e5146d321af232c01f4f7844134ba64880cd700a61f6044aa4fd0517e86aa24ed0f5c985016b39e1b0084e07a675e3d58cd3d244d0eb4b03357a3db49000000000000cc0400000000004bd1b000000000017f00400000000006e91b00000000015285f400000001d6096a70000000200651d04000000199232c1500000067d3e195fc0000092b7f0405900000762b262f30c0002378d3822e170001d637f35dfe6c0029edbe991bd01005d056a2aaeb6ac04cf85716d96129025d4df34bd1ec73d7c766c8873f49edb47518116de11eeaeb8ead97df7f647f1d7bb36c2cbe940000000003302000000001945f000000000bf00800000000562ec00000001bcfaa000000358831f00000059baf6280000065b89bf400002782d42d6000057c25e9710000610c63d518002d5dbf6e8cc002ed553b380e006f75eec1139014761b8f0e6d810a2b0435d5040582d73785ea9ce9284eb9b36addaf44bbdfec9e802a9301cc56197f0132f4f4120000000198200000010d960000000be02000000083560000004753a00000c0696e00001ee328200002f9178a0001c36c41e00062684512000893590e60067824444e00741df75f601e2ffaea2206d0f777475ff86ea281b1f58fb394fd9a64fe3ed95e01958215837a45b5cf0f28b5082fba9ca000001984000016778000017810000017d60000152d40005207780014137500025ffda0021f32ac00ba9a88800fada8301655d0c600dcac25c0938145481d96b3baed6558281e5464e11347bd6235aa7ff19f37a42fa550ed17010a40003310003bec0005c100007ac00093d003805c014aa90021a9402a7e7017c2c3fdf4cb0342e5bec17b2fc7ad83d5d4e2c4072449a908d123be1e73e02a8446a13bd23550066404ff005840032ffcd3fbb6fe6a3f81cfc3dbf14cf987be96afbc2c2ea116a3ba3556d0b4107eece286901972860029231c151ef6f8151644d4150f0cb015094e8c15050a68150216481502002c01⟩
-theorem cacheR_ok : cacheR.OK 16 false 1 = true := by
-  decide +kernel
+proof_archive 5161 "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"
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Generated by scored_cache.py.
 namespace Pair54.Row.Live.ScoredOpening.Collect
@@ -566,12 +132,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 4096
-def cacheS : Triple :=
-  ⟨0x2000000000000001008000000000000200960000000000009000080000000000000000200000000000196dbe80000000001b30a77a00000000077d923f88000000010727d32a20000000371b4fc00e800000021432d23c3a00000105da6064712800001c59916d0c53e000055cc6820dadf18000af2a88d30bedf60011924bf20b82a6e8023ffeafba6c38b120539ce40365c8033a88e3ccbe0e362e5cf1bea76ef366d3af3421184abbc45a108f11bd1d83445cb8e46f00800000000000040400000000000aade000000000048001000000000000000800000000021a354000000003265bfa000000015a6ca710000000464a39b6800000152805145400000157ac69cca00000f5e1d62779000025dcc917ca58000ae38b60fd69c00201f9c6ffc07e004d727143ec6f100ef5d6c39ff6b682c5010347c026d4677e6c447b2e9697f653428ffe7c90395f139199b3e1cf33285fc65812004000000000020400000000071ec0000000048004000000000000400000000584740000000bb0e740000007ce35c400000253e18c400000ff03c9b400001b20fa7340001c282abfd400060dea8117c002a8ab102c8c00b00a620c4ac027bdf76852b40b6f2143523a4272be6488f39477ba82d5b47a23f0b9666acb9208cb1927e58b70a75422c32e0400000000208000000097f00000009002000000000040000001c7a800000561dd00000590fa2000026a0434000170c40280004173c1500061ebfcd2001c7b2feac01335e61e3806919df1cf02397015bc20edb5387a3428ddeca2d2885779ff7445a15446e1a236ee9ead26592c4c2d600800000021000000656000004804000000008000008dd00001323a0000f4d040004b9d88001e5a2d000473b5a004b6cc5400de3e1780744994301615595605dc308741a3a00dc7c344b8e4f0bb08651504adf1163f77f40e6953ee7e10000022000043c0002408000001000028a0003bb40024fc8007a2d001f3ba003a974028c20803c543019c64dff8e21c0519e08017804e542099d7e33f3eafd20cee9a7091c730200024002d8012100002000940056802b5001e200aa400bc7fed0fec55fbccbd9c380864fddd9d8184254e981a567d20face20028f918151ef6f415166ed0150f60ac1509a28c1505346c1502164c1502002c01,
-   0x4000000000000004010000000000000a696c000000000000000010000000000005f3614000000000000000010000000000b99cab2c0000000014bc158150000000013f010432400000003b01ade723000000105216aae3c40000013be919f4a0300000547fbdbf011ac00009a01d4651c7bb000183a55039b6251c00241b83e6bb74c53006b8ba6582d267f240b7629eaf19885fc50d0567252770b8ae4bdb64f987ba4d6292a2cc0b57a2fcbbd18d7303360b4d6c54e423000000000000100800000000003787c00000000000000200000000004bfb500000000000000080000000152b085c0000000377c5bfa000000056380029000000177ebd637800000a09af276e4000011b64fca6fe0000739034d578f00013afcb7da83b80045d36c2e90fcc009d961cf0795ee02bcaa1a2298aa10642542b7c7fd04884fbf0c1cfc5c8b8624840d8e26e8c67b17202421f905d22c640a9453c5d80000000000808000000002505800000000000080000000078d2800000000000080000004d12cd800000127f92a8000002db283480000126210c980000c2785e9880001e972b2a9800131b8f6f258004d38ebcf65801759029e1bb804fe0024e6e982114f2d1e6e485dcfd532aa2285f618bf672915f5819e80109d347ecef05dc92ddd7464399039800000001020000000c578000000000200000017ca80000000002000008ac838000061b27a00002e80048000370bc3e000717b8ac80030e3655e005e709d478045ea43c4e0355e2b75182348c5f12e2b722355408f10f9ba491b8d53ba03917723aa016db5f4e3b1baef80dc5fd96000000208000010760000000080000124a0000000080003c2f60001f32a8000aca5200093471800f24b02004133518064605360356639581373adce0b98b9918a7dec871f7ca503251b4d548531020e85f203fafc98864f8618000021000057e00000040000d280000010005b7e0011774001f3c8008b0f0064d62005cbfc04716b80cbbaefea70a6033bc7c0d4f54754a808d4766f6174ca9e424cc64ec9dbb0004400eb00004003d0000401ff0071400b0ffd4c07e4fdc8c000efdb7b976f05dfbeeacde413f89767f4f2d600652a00287b18151e78f41515f0d0150f0ca81509788815050a6c150216481502002c01,
-   0x1000000000000010004000000000000e6a91000000000000780004000000000000b40e70000000000032fcbe4000000000bc13853b0000000018ca15fce40000000169bba55d90000000573c9a9b8fc0000011c0d48ab7290000008a3ac3ad6334000068a07903c929b000037c4854433971c00103e7a6ec3010430017cb5b7b583f4c6401f8cce88619992930089b4239804fea393f456b623ade600ff8d8edfe098e49829dff92a291bc3e93ab418442f9ae2da71a9196400000000000200100000000001338c4000000000078001000000000008a59c00000000021c3a9000000005580c92c00000008b725cbd00000005c46ce054000001118fd66af000002b0327663b400000fb5f59b78d00008a4358e7523c00030092fdbb203000c1d9590e3ef9c00bd3db0f7354690096a9ae6711216bfe7ce3018498398f9a7a90a08dcc223a109dc7e30edb1f9556dae02710aef2213190cce134c51000000000080080000000066844000000003c0020000000006717000000002c49c80000009b0346c00000187f7972000001702bad900000684de49780001968762c240000d4d2c131a000ad184fef1b00045d6bf19b380212da5e280cc0288be50fcb3201b944c631032fc396586bb87a77d75c357e28e3b79d5fa9cfe9f6794143f82e18709b1cda4a114800000004008000000445880000003c008000000090b80000007134800002298f580000883f4e80000ae112a80004a6007f8001c48f2f6800132c4e4680182bff477800781ecd218098bd4654b80c6e10e4b47f42fe940cd78caa865eb4721fa1d04a485c17cf2527db1bcee94ae3372c7c6cb0800000802000016c8800003c02000001638000042f20003a5b58002d2bb20008f39c800b115be00d6e8148010a545a051af5957fac0600e0e76d0c980bb3a271bd868e29607d37749c277fc0cc7f2a771fb40499bc04ec2e2f20002010007988001e0400008e0003a9004d5180608340117ca019e7f0389167f7227416c00de25d330412077759e225b1295f3b3f9883994e4e2a58c39b99fc6ff100404051100783fff6ffee3fb5efe503f788fd23befb8fb773e8bef7afc56df0d783c32b4add49e88c4f28cca99e1260028cf18151ea2f81515f0d4150eb8b01509248815050a64150216481502002c01⟩
-theorem cacheS_ok : cacheS.OK 16 true 1 = true := by
-  decide +kernel
+proof_archive 5134 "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"
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Generated by scored_cache.py.
 namespace Pair54.Row.Live.ScoredOpening.Collect
@@ -579,12 +140,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 4096
-def cacheW : Triple :=
-  ⟨0x20000000000000030080000000000002cd9e0000000000010000080000000000017d786000000000003336008000000000122db32e000000000df6c4b24800000002025a0058e000000017ea2e465e800000041c66635ce200000187272189b378000016d67284699de000090ffe52e1412f8000c2854d5fdd8b660029b9644949abc12804cff48d85757847a055d55f503540041d859814c06ff8c73fe60487353184f1f8899231cdabea42516d1d751e65df11f1333b218000000000000c0400000000000ef3600000000008000100000000001312d80000000004428040000000021e1a9e0000000265629c900000008ab002dd8000000938ae17e40000029c6de20920000174f3000e9b00001e15fa8e1f1800129745d6d472c00227ee62c4cf2e00b9cc257817e8d01dbe46803b4c6482c6448074061e4c3306cc02e767b75cb8275a9f5ee1de5e3de2e973ca5abd3b75f50f17ca00c00000000006040000000009f7c0000000080004000000001e84c00000000b4c0400000007dad5c000000d2406a4000004ac3bfdc000006ede0bf40000343873bc40002bc91011fc0004bcb26a23c0049aa201fcfc00b663d61be0c061c123ccbdd414aba1829afb425797d398f26c0cde9f3bf77cace250fcc5790ac0445c8b9046e236efb8af300c000000006080000000d4b00000010002000000061ac0000003b40800000393cf000008ef2d200004ff71ac00009d5a5c80007da98490009e72bfd60015b93328c021eb712e58067e7eefe705c80e8197a1714744d364220b60f9d96ceb665a0ba741b4ec84dec329f39261cd4d8d0bfd18000000610000008de000008004000002718000012c100000c52e000178824000a55ab8000c208d00089cbe200820bc7c009dc14f80d2e9caf0135c47861188d535419b981a67bacfe8caba335a6c55c9652bcf2c22329d614d47353000006200005ec00040080000fb000054200022bc0036c480129a30009542007412404f1a9801801b030ca45fda337c1edc4a7b3d300e93e93577ebe8bf65877e66fb9e8e5f9d600064003f8020100066000c400078039900b85ff8640174807dafd565f928bcd3b83308ebca1f381bb20f9ae1b83facfb41a0028f918151ef6f415166ed0150f60ac1509a28c1505346c1502164c1502002c01,
-   0x4000000000001004b0000000000008000400000000000000010000000000196dbe4000000001952b75b00000000242b7ae1400000005b194e7550000000d9327b76240000029062152f290000052323b790f34000095678704626d0002695d921ab996c004a48ca51b84cc100a54f5a62b2f06640a30c47f87010bd114ba1ae39bb17db2cfa99bbc3a333044e8c4a7bd59bf8bfcfa0e0ca6b42bbab0f5998b1057e6ae3956c0000000000556f000000000020004000000000000010000000004346a400000002ca682b000000031ad35340000005f8917e9000000a30cdb754000018966b742d000024c30d79da400031eadb08a5900097fc2a3c061c00d802b781bcc90161799ef10f0040ebedcfcc89c8d1830c6d49b3330c8e6dd705f89f1a642eb106ba8caedd96e65095a8b48e4576946b552bec000000000e3d8000000002001000000000000200000000b08e40000002715fd80000011045c5000000c4b04ca000007685d364000073b2378c80003fdd12fad0001f8484bfda0023e6b32b52c0127b572f9e080afcea16dfe90231950cad5e2190d636dd4aebff8d5a297f9f575b7c3b661ff889a36f1c530970a855d4d2f6c00000004bf80000000801000000000020000001c7a400000434f580000171a4d00000c383f200005086994000417aede8001a33a5c90008d8b6c32007db5e2fdc02d0ea2de4813236ea3f1015b4d531da148406d034bad6cc046755efb772cbfbb2055be02f12b43983de6c000001958000002010000000020000046e400006ef580001e6e50000b4e8a0002e53640022028c800989acd001d54e9a0179088ec054287988191716a8fd46bcf2208fb8f7ab67d7cc57702929cffbb5e75de9062265cac000087800008100000020000a240009f180023fd0008d82000df3400e20280294e900052920302edc03238880df428f409959fe2d30b5e333587f354ba49cb70f7172cc002d80021000020012400678017500421ff13402ba80324fd34a0068bec8a80bd4ed1221448bc28b99ddf695f8f6cba00267f08141d6ee8141576cc140ebeac1409468c14050e6c1402164c1402002c01,
-   0x200000000000000c020000000000019a102000000000006c00020000000000047868e000000000012d0bc2000000000d64a911600000000e3f658f4200000002d8e4183220000001e1d8ffcd96000000fc2b026abea00000b6bac1009d7a0000618e1cc46d126000270ff5b30978de001218188425b6ece007b25ef1d351d88603ce5f77a645204ee05c73e0726a9af52df1282d4d5afb6fb493f43163874f6ed2afba9a8d7d0c05c09490ad4745f7ec80a3aa000000000000602000000000088b020000000001b00020000000000e4e1e000000000311342000000017eba8e60000001364d5d3a000000308dec9d200000172ab6381e00000966efebaea000054a4e7672a20001e991c3a6e1600099f435bf2c8e0030a3d4cf3dfbe00ef7260143f1a6054e99deb2f863e00980b3a47024a5dbea5fb614a64599090238c018731f3507bd0a26d9d21576b1bcccb84ca2000000000060400000000b6408000000036001000000002dc6e00000000f9d84000000a994b5800000d271bd100000330d5342000022829f02c00015b2eb99280012dcb0d7cd0008ebd0d89a60045d33d1d8bc01c86698ea0380c35ed08e083060880ca0904ded70b59dd965b4114996bc76a724ff0ddb5f27b1df35a300f6934a6e2a4e4e94000000018200000079810000006c00800000124fc0000012cc2000024c0d300008cb4f6800067ed264000bf5051e001725da45003dc986608047b20c82c068cce7e8e060e42575f060edec4798804b3eb53a9373488ca4c586c172ddb21571239feb97064bd014df218ad420000003080000510200001b00800001d4e000009c08000772d6000b28b8800306102001b9e558013e6fea014446c68062e7ba60291d607802cac7adfa1fa8617e469a42d817f59937ddbf8b4b4461e3e34a056b42a20c61b2280000620006c08001b0200017780002a2002559802d12a007d58802101e00c362809465200431d7dcf90df463db77d7165fd39bf6c87a36cb1176b75fb6c02bcfcb546492000640240803610012dffe23fef57f8dcfe199fec0bf8667db0100ec5f807c1c6d7fe431a79df97ecc796714ba7cb12b9ee60027fd10151e24f01515c6cc150f0ca415097888150534681502164c1502002c01⟩
-theorem cacheW_ok : cacheW.OK 32 false 1 = true := by
-  decide +kernel
+proof_archive 4997 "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"
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. An unsigned difference with a
 namespace Pair54.Row.Live.ScoredOpening.Collect
@@ -593,54 +149,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
 set_option exponentiation.threshold 4096
-def shiftedOffset (a b u : ℕ) (g : ℤ) := (u : ℤ) = ↑a + g ∧ |g| ≤ (b:ℤ)
-def deltaN (b a n i : ℕ) (f : ℕ → ℕ) :=
-  Nat.sub (Nat.add (f i) b)
-    (if Nat.beq i n then a else force (Nat.add i 1) f)
-theorem restoreD (a b n i : ℕ) (f : ℕ → ℕ) (g : ℕ → ℤ)
-    (h : ∀ j ≤ n, shiftedOffset a b (f j) (g j)) (hi : i ≤ n) :
-    shiftedOffset (2*b) (2*b) (deltaN (2*b) a n i f) (Head.D n i g) := by
-  obtain ⟨hl,hm⟩ := h i hi
-  have E := abs_le.mp hm
-  simp only [shiftedOffset,deltaN,Head.D,Radix.force_eq,Nat.beq_eq,Nat.add_eq,Nat.sub_eq,
-    Nat.cast_mul,Nat.cast_ofNat]
-  split
-  next e =>
-    rw [Nat.cast_sub (show a ≤ f i + 2*b by omega),Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat]
-    exact ⟨by omega,by omega⟩
-  next e =>
-    obtain ⟨hl',hm'⟩ := h (i+1) (by omega)
-    have E' := abs_le.mp hm'
-    rw [Nat.cast_sub (show f (i+1) ≤ f i + 2*b by omega),
-      Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat]
-    exact ⟨by omega,abs_le.mpr ⟨by omega,by omega⟩⟩
-theorem value_cap (n : ℕ) (h : n ≤ 512) :
-    Head.weightN 1 n ≤ 2^3799 := by
-  rw [Head.weightN,Radix.force_eq]
-  split
-  · exact Nat.zero_le _
-  rw [Head.shl,Nat.pow_eq,pow_one,Nat.mul_eq]
-  have E : Poly.score n ≤ 23 := min_le_left _ _
-  refine le_trans (Nat.mul_le_mul h (Nat.pow_le_pow_right (by decide : 0 < 2)
-    (Nat.mul_le_mul_left 164 E))) ?_
-  decide +kernel
-theorem value_cast (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (x y z l : ℕ) (hx : x ≤ Head.cap U s r 0) (hy : y ≤ Head.cap U s r 1)
-    (hz : z ≤ Head.cap U s r 2) (hl : l ≤ Head.cap U s r 3) :
-    shiftedOffset 0 (2^3799) (Head.valueN U s r 1 x y z l) (Head.gridW U s r 1 x y z l) := by
-  have hw : ∀ i < 4, Head.quad x y z l i ≤ Head.cap U s r i := by
-    intro i hi
-    interval_cases i
-    · exact hx
-    · exact hy
-    · exact hz
-    · exact hl
-  have B : Head.readAt U s r (Head.quad x y z l) ≤ 512 := by
-    rw [bounded_read hr hw]
-    exact (card_le_univ _).trans (Poly.sizes hr).1.le
-  have E : Head.valueN U s r 1 x y z l ≤ 2^3799 := value_cap _ B
-  rw [shiftedOffset,← Head.valueN_eq,Nat.cast_zero,zero_add,abs_of_nonneg (by positivity)]
-  exact ⟨rfl,by exact_mod_cast E⟩
+proof_archive 2217 "nVVLb9w2EL77V8zNUi0I3nWSIkbdokZc9OQGAYIeglSgVqMlXS25prjeRxKghyJIbkmBnnMx0OQX9J6fsr8kM5Qoy7LjAgUMa16cxzePLbCEWqrSYfFLWdboIBKQwwIOYfvn3zFEU09dxnB4BNEiMEewff1ewB5MYfvmH3g5fQnbt5cQ5Yes3inIa4GVE6ckAgEaVOewbChy8FcjOTzaATgVLq0XOURMiKJgOxVDHpMOIFKlt8jxnDxpcBI1ucWqRiiNneDVOwWjGMp4h0yMxRlYrB0Rj5q67kykrTVILtvYkqVv/oAzX6JOBnixW/J15t+fxfSRHEM11lSe9zLAePxNHof/ASjPNViVJP4ZRZE+8uzUo5+vyZPJnVAath8+yiqRs+2HT6ySZCQVqaW4QDhhkcjrrMJ0Ngc5I0WtiDK6WsOza6kkTfSkiZY8EYVapR7SDM+TFvNAEr6BpF4x6WtjfiJql80WVdIxpiTyOYeeV8rRV+PKAcLR9/6RXcKzztZ3vpZmSfUzbNR7mi0ChIoGM8OpiK8cUxbJf4QEwJWYOIYpOEgCQZDdSKaP6i7ButvhGqk9mqeoS8ObNyjvDmHevauwsnX1tfL82x6W/7PKLh/7teK5/rAcF6JaYDYRc4h0txc879rneX80DvPr52OJairdKYxa/fi3g28fPuxmkyvv2w2mqT8Ln/9tc+eqNmgNJQ1Z30ctm5LnZsmDxh+j0YsIjdZdGHd4bKp1Wk+oqJDaAac1U5oc01/pIGv8Y6k0AgmdFbpu7gY7JAl9uOMhKkn4Y7kWPwEFTlSBFG0fvoNxex2uv29CjR7cg5OYTsEPHLJ9tvc7Wo3VDexrcv60A78m6tiYKoYXlsifaCpH919RU5izKT3qxV7BGjZQXXVuReTK1+8x5MY+hRos7LN2Tdr1bdpRuHQbstjcZjHm9xyouk17cPuV26eb5ickXDNf8mkICm36QTu1qvj1pjJMl++1XLbHWBEM95ImkfOFKIJ9e3cHCarOC4DSzppwLz2LlhLjTmANjbAbT7ka8OsBvxnwVcj0mBL1WVj696NrE4luJByHTeulyEuQm4UusMj4OVD35bK/8tFE2IJnbqHVBWRx2k5zswdqQ5VIG6ejtML+mtzRhcFCX12GDI7bvbz+w7F9/a7vL/ww+BPFG534teYzxjfJlJk2WuPUb9Lc1MqpC+XWMVfVnTFbVnyqPJ/NTNGsxwmfrC8="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Four biased differences eliminate
@@ -650,46 +159,7 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
 set_option exponentiation.threshold 4096
-def signedN (U : ℕ) (s : Bool) (r : Fin 15) (x y z l : ℕ) :=
-  let c := Head.cap U s r
-  deltaN (2^3803) (2^3802) (c 0) x fun i =>
-    deltaN (2^3802) (2^3801) (c 1) y fun j =>
-    deltaN (2^3801) (2^3800) (c 2) z fun k =>
-    deltaN (2^3800) 0 (c 3) l fun t =>
-      Head.weightN 1 (CDF.read (CDF.grid U s r) i j k t)
-def dampedY (U : ℕ) (s : Bool) (r : Fin 15) (x y z l : ℕ) :=
-  let d := signedN U s r x y z l
-  if Nat.beq d (2^3803) then (0 : ℤ)
-  else ((d:ℤ) - 2^3803) *
-    ↑(raiseEight (Nat.shiftLeft (CDF.read (CDF.grid U s r) x y z l) 4096))
-def dull (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) :=
-  let c := Head.cap U s r
-  twoAxes J c 0 fun x y => (upperX U s r J x y:ℤ) * twoAxes J c 2 (dampedY U s r x y)
-theorem signedN_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (x y z l : ℕ) (hx : x ≤ Head.cap U s r 0) (hy : y ≤ Head.cap U s r 1)
-    (hz : z ≤ Head.cap U s r 2) (hl : l ≤ Head.cap U s r 3) :
-    (signedN U s r x y z l:ℤ) - 2^3803 = Head.diff U s r 1 x y z l := by
-  have E : shiftedOffset (2^3803) (2^3803) (signedN U s r x y z l) (Head.diff U s r 1 x y z l) := by
-    unfold signedN Head.diff
-    refine restoreD (2^3802) (2^3802) _ _ _ _ (fun i hi => ?_) hx
-    refine restoreD (2^3801) (2^3801) _ _ _ _ (fun j hj => ?_) hy
-    refine restoreD (2^3800) (2^3800) _ _ _ _ (fun k hk => ?_) hz
-    refine restoreD 0 (2^3799) _ _ _ _ (fun t ht => ?_) hl
-    exact value_cast U s hr i j k t hi hj hk ht
-  rw [E.1,Nat.cast_pow,Nat.cast_ofNat,add_comm,add_sub_cancel_right]
-theorem damped_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (J : Finset ℕ) (hJ : 4 ∉ J) (w : Grid) (hw : OnFace (Head.cap U s r) J 4 w) :
-    dampedY U s r (w 0) (w 1) (w 2) (w 3) =
-      lowerY U s r J (w 0) (w 1) (w 2) (w 3) := by
-  let f := Head.di U s r 1 (w 0) (w 1) (w 2) (w 3)
-  have E : (signedN U s r (w 0) (w 1) (w 2) (w 3):ℤ) - 2^3803 = Head.signed f := by
-    rw [signedN_eq U s hr _ _ _ _ (hw 0 (by decide)).1 (hw 1 (by decide)).1
-      (hw 2 (by decide)).1 (hw 3 (by decide)).1,← Head.diffN_eq]
-  have H : signedN U s r (w 0) (w 1) (w 2) (w 3) = 2^3803 ↔ f true = f false := by
-    unfold Head.signed at E
-    omega
-  simp only [dampedY,lowerY,Nat.beq_eq,H,E,Head.pay,if_neg hJ]
-  rfl
+proof_archive 2259 "pVXdTtswFL7nKc5lgrIqKeyHamXaTxmqJrhCGkKscmO7TnGTLnFp02l3Exp3m7S9AU/WJ9mx44Q2SxESQirHPt/5js9vKOOQRaOY0RNwzqADqx9/XXAylN4liUQxRfEoiiF4jocF5LAEWeI63R0AyRSEKMIxI7QVkimcQQYpaiiTiiBv+8veK3/PtUIbhRB8FxbAZzFE0D1EbA3dLtGBQeNvbtDjRnRQon2DRuOlQV81ohHkaxi+SBqYKmFQxDBn0UioEwjAef/hqJXiXSGN0ogW0bn47jHyK3eHYgopmUwZPX9KCqlOYVkK4wMsFAERhxOiWkP2FXFVPpVgMTi+obpzEcZkxsBxaEef4RmUwF0T3ermt5OSKGM9HR44mjETEVefGFcPhWrf4cK+f/DCtRHPpHxMuP3ikGGEj2kZNU/eLlgGfdT7pjjaefcQnNl0ytLPNjN9fV1Eubth0wanrEWVQ3cHE5WkbFKmd4BpbHz6t/unfwdH6FPauiYSXmNPmRzWy+eIBYoLWN3e1YLRHe6IHLV5kzawfGKJiGUTQo+A0I5kkxar2ikYGntmswPAZppGnJf+oYqkC8McqQS5ZtBDf6YnGD3lXFetNr1aaPSI91t9uJUTgFnME0mrTq9sjDJlPIoZ/ssUFuxDfRmgMLB/TrE7hF4f8Gbgglg8wBCsrZMNhjGIccWQP8Dgr62YDYYrEFcVw7KRwTemLw8OaqYKhKpMpTFlCxIqwJabsUFIMmUyiY1ot42OFx+MHoVCfDqHi14r8PQka/RgmszvDwlH0SOUDsJkMjFCNhsibRwyOUj1ErisRqOYmqdMRn3SHaFv9mH18xb6eJzj6SNuFa3R8ml8REJmu6ZqbBfHeB/mZXdvDjNy+IYpML9t84sd2bXbWyZzlp5XO2IbvGxGvYZ4tYZoVLXtFsP1IakNwRaL5jEsTAvXdip0Jde2k6161S2YMGyiYY4fsjCizHVbgbkMapc2D1rVbsLv1S691c2v+xHUri/LII/1JnhMjBiVDW918weDUumM4R0HTvTn6L/JX08BUdAzumTCRgSlLJpMIYllDhe29F5RVM9+//CJ3rHX8wzLlORexAcxG4Ho65enXO78Aw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Substitute prechecked moment
@@ -698,37 +168,7 @@ open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
-def feeAt (v : Triple) (V : Finset ℕ → ℤ) (J : Finset ℕ) (n : Shape) :=
-  if J = j15 ∨ J = j14 ∨ J = j7 then v.get J (Nat.add (n 3) (n 4))
-  else faceTag (V J) (Nat.add (n 3) (n 4)) (Nat.add (n 1) (n 2))
-def cached (v : Triple) (U : ℕ) (s : Bool) (r : Fin 15)
-    (m : Finset ℕ) (n : Shape) :=
-  Head.subs (fun J => if Disjoint J m then if feasible J n then
-    (512:ℤ)^n 0 * feeAt v (turned U s r) J n
-    else 0 else 0) (List.range 4) ∅
-theorem feeAt_eq (v : Triple) {U : ℕ} {s : Bool} {r : Fin 15} (ok : v.OK U s r = true)
-    (J : Finset ℕ) (n : Shape) (hn : size n ≤ 7) (hf : feasible J n = true) :
-    feeAt v (turned U s r) J n =
-      faceTag (turned U s r J) (Nat.add (n 3) (n 4)) (Nat.add (n 1) (n 2)) := by
-  rw [feeAt]
-  split
-  next h =>
-    simp only [Nat.add_eq,two_missing h hf]
-    rw [Terms.size_eq] at hn
-    exact v.get_eq ok J h _ (by omega)
-  · rfl
-theorem cached_eq (v : Triple) {U : ℕ} {s : Bool} {r : Fin 15} (hr : r.val < 2)
-    (ok : v.OK U s r = true) (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) :
-    cached v U s r m n = fastPrice U s r m n := by
-  refine Eq.trans ?_ (fromTurn_eq U s hr m n hn)
-  unfold cached fromTurn
-  refine congrArg (fun F => Head.subs F (List.range 4) ∅) ?_
-  funext J
-  split
-  · split
-    next hf => rw [feeAt_eq v ok J n hn hf]
-    · rfl
-  · rfl
+proof_archive 1342 "nVPNbtNAEL73KeZoI2Q1pVGliICKoEIGARIplypEG3vW3mKv092N27TqDRBckXiDHngD7jxKnoQZr/OH0iI4eWY88818882mKEEiHjoIaujBwKhJgSEE78g5Utqig/nH7zD//I2+N/Qj3vhBAU2Bt7mYUFWvvwOgJMTQh9NOF+ZffrT2/so+AJejhjrKCCKG4JVwkUhTBnrQwO2HIcFgYRGkSHAgMh4nDrenbkQ7TXSPAFLilYgkx/QPYsfk+MEtWU+qqiDTeFLQ6XJrgKD8G8vnKNLITscWAjnVzOwRM3+q7GmlNBMrPU/F+xVWjQukoG6Cvke3s9fjnb7XsAv3WhVqCNzUaBr7GCyYkGua9GYfu+2HBnqprIuM0BnSFmi7n3YIuTJYeqARnm0Sv2qJX8PVgjiZK+LXEFQfyKuj1y98bxLLmSm2G7lL9yBnx6pLJILzrzdwwDFJsQ3qLR70GsTb+UK/SYCV/Osp/3gJJBeMZwRozuGk6Tkkx04K5eir8cJBTuI1Ha0qJ1DpYgYnLRSt8b47r0alslbpjFJzOWxyGW6AprQR86a8IQiCasW6EInzJ85C0GJjKh1BMJ5BVWImeKm/foKRxVI2f63/o1vOnolqUcBDouz1ukXMu097m5BerfYt1S1a2cgphXVvjEpwLbpcN0qlEZ6dRY6u1MJjYi9NVQ5ISibJFbkvyTXPPNWyKtJFo0XqCimpdGYOTeYf3BE/uNUjPNryIELqSeWUzSLHa6rT5hfm4gQk4y1PhAesvWw83lL0VrKl8Rs="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Use the single unsigned sweep on
@@ -737,34 +177,7 @@ open ShrincsGolfCandidate.CodeW Finset Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
-theorem axis_face (J : Finset ℕ) (C : Grid) (a : ℕ → ℕ → ℤ)
-    (f : ℕ → ℕ → ℕ → ℕ → ℤ) :
-    twoAxes J C 0 (fun x y => a x y * twoAxes J C 2 (f x y)) =
-      Poly.face C J 4 fun w => a (w 0) (w 1) * f (w 0) (w 1) (w 2) (w 3) := by
-  refine Eq.trans ?_ (Eq.trans (swapBlocks J C (fun x y z l => a x y*f x y z l)).symm ?_)
-  · simp only [block_mul]
-  · simp only [twoAxes,Head.axis_eq,Poly.face]
-    rfl
-theorem dull_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
-    (J : Finset ℕ) (hJ : 4 ∉ J) : dull U s r J = turned U s r J := by
-  let a (x y : ℕ) := (upperX U s r J x y:ℤ)
-  refine Eq.trans (axis_face J (Head.cap U s r) a (dampedY U s r)) ?_
-  refine Eq.trans ?_ (axis_face J (Head.cap U s r) a (lowerY U s r J)).symm
-  exact face_ext _ _ _ _ _ fun w hw => congrArg (a (w 0) (w 1) * ·) (damped_eq U s hr J hJ w hw)
-def compactPrice (v : Triple) (U : ℕ) (s : Bool) (r : Fin 15)
-    (m : Finset ℕ) (n : Shape) :=
-  Head.subs (fun J => if Disjoint J m then if feasible J n then
-    (512:ℤ)^n 0 * feeAt v (dull U s r) J n
-    else 0 else 0) (List.range 4) ∅
-theorem compact_eq (v : Triple) {U : ℕ} {s : Bool} {r : Fin 15} (hr : r.val < 2)
-    (ok : v.OK U s r = true) (m : Finset ℕ) (n : Shape) (hn : size n ≤ 7) :
-    compactPrice v U s r m n = fastPrice U s r m n := by
-  refine Eq.trans ?_ (cached_eq v hr ok m n hn)
-  rw [compactPrice,cached,Head.subs_eq _ _ List.nodup_range,
-    Head.subs_eq _ _ List.nodup_range,List.toFinset_range]
-  refine sum_congr rfl fun J hJ => ?_
-  have hj : 4 ∉ J := fun h => (Nat.lt_irrefl 4) (mem_range.mp (mem_powerset.mp hJ h))
-  simp only [union_empty,feeAt,dull_eq U s hr J hj]
+proof_archive 1681 "jVTbTtwwEH3fr5jHGK0ioKBKqNsK6E3bqiC1SEVoG3k3Dgk4TrCdvYB4a6vyWql/wD/wzqfsl3TGzmZ3gUJBysYnM+M5c45tU1FokQMfZyZK+EBA0IUteJspIyxMv/9hEOwi8E5nMb5yfEUQpj9/L/xesxbgX5A8+PV+NGy5eDsqtsfCQBd2YRWzKwVjmEDnJXD3srIUsU71EWYMOi4dYL+Qk9A1vYshG0AVRj4/GMEqo+cawzrJ0hqf6+75DDvpQH+C5bRIMiXgzVloNVcGXkUQNIvAjHi5I4vBqW+lafUcZNPuSjKDGAvNJM+xBs3l9gZMlpdQKDmBoz5VifJK9u59qsm23wseh04PcdZuKPYcZ53Ilq0liyspMQSCAz92pGTwbacoJIML7VWEtc1LCFJa6XDIJbxA7l6tezqnhGzA9NcVdHEybgM4AAMaWXfAVlqJuAFmk5OYj/Mm7nUb+CWoylLor00wft2qfXJ30sHcel0IHPkBL30mo8oxz0sRH9YIw7H+Q6+nCsliJPThrKdaJawlxnxggRIjMbYQNf/eT6mz1KBQx3pbH9MZWDbX7Q2bNUlyUPmUOOM4KZm1YpFgel7iLvs6oyM2xFF90VkpBXtYvmAuX61WflcthcDnlJeCBo4xjrCp+sbbs0tNZwm8zsxJkSmLQA5oHUVgIrjJ+pIGpRzo99hcW3cqfVN4HvHUCLFtYYjkGiMwynDBQhqBUf4H2/mYGRuiFMcCNhh66Efj05q6s+oi8Yua+CVczIhf/o9vi1MEh+Heh1pJdKauaJCPjShIaWGyc4GMp1fX8Hx2Cy0pM6xr5hjVQUuYGp+jj10YAz5IvQmGZAFslDJS5Ww/gqPFrdo+uN3IRmlkOjdIVcRVGblxtl2XT4c5wBZ+AB7rzfs0VR45C9MVAt4gqfOIO04pHwpIT+bnn3hSVEohwSduQ2mjTGM1SfoGucj9HiHeX25V0unCrQnAyikj1gvXW6WyQkUiL+2k7ZzVnl1g8xNz0mv9BQ=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect
 -- 2026-12-18, Kasimir. Dispatch only the four verified
@@ -773,39 +186,7 @@ open Terms Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 920000
-def pickPrice (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :=
-  if U = 16 ∧ s = false ∧ r = 0 then compactPrice cacheF 16 false 0 m n
-  else if U = 16 ∧ s = false ∧ r = 1 then compactPrice cacheR 16 false 1 m n
-  else if U = 16 ∧ s = true ∧ r = 1 then compactPrice cacheS 16 true 1 m n
-  else if U = 32 ∧ s = false ∧ r = 1 then compactPrice cacheW 32 false 1 m n
-  else fastPrice U s r m n
-theorem pickPrice_eq (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ)
-    (n : Shape) (hn : size n ≤ 7) :
-    pickPrice U s r m n = fastPrice U s r m n := by
-  unfold pickPrice
-  split
-  next h =>
-    obtain ⟨rfl,rfl,rfl⟩ := h
-    exact compact_eq _ (by decide) cacheF_ok m n hn
-  split
-  next h =>
-    obtain ⟨rfl,rfl,rfl⟩ := h
-    exact compact_eq _ (by decide) cacheR_ok m n hn
-  split
-  next h =>
-    obtain ⟨rfl,rfl,rfl⟩ := h
-    exact compact_eq _ (by decide) cacheS_ok m n hn
-  split
-  next h =>
-    obtain ⟨rfl,rfl,rfl⟩ := h
-    exact compact_eq _ (by decide) cacheW_ok m n hn
-  rfl
-def cachedWord (b U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape) :=
-  bundle b 5 24 (End.field 164 (pickPrice U s r m n).toNat)
-theorem cachedWord_eq (b U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (n : Shape)
-    (hn : size n ≤ 7) :
-    cachedWord b U s r m n = scoredWord b U s r m n :=
-  congrArg (fun z : ℤ => bundle b 5 24 (End.field 164 z.toNat)) (pickPrice_eq U s r m n hn)
+proof_archive 1440 "vVRNS8NAEL33V7xjAiJNtRWECgp6FGkpPZZkd2NCk9262UDbswf9AZ69FNS/lV/iZFMbi7V+ewiZ2Z1582bn7XIRYhKz8YWOmYAzwCGK6zsXTkbWiVIJmZrMs1jCa5OTVk4mzDJQ0kI/8ifCxWG3AcQhBujC66C4eUBGZugnmbCeJq8JEwkJptKJz0xVl/ksEmdlThXbRApJWKJ0PgL03gPs1YDedkCj80/g9csUG7oJbq/1VX7DMmcDv9DPlmEDgtN2iyCUFmk9q5G4+sa4qATWRuZEpZPFcwGJ4naBAxqjjapVsWJhW3vDjcaOYEY5uQxVwutEWsomSWzoL8XUIEL3yEKrwPhEsLh/1GGys/yK+6cSKbIRYkpH9XJkZasjOMEMXLCYE+tKLyM1tvUj+ceVev9Wqf9vlYZrlQihwekpsFt8qDSnDPzCaxDkkicCAdpo7cM5lXw3jAWpxOuQu0Fj7q5R575xV4qvKVnJ/5BVdQHeFf2r/oM13WeMyLzdsD0yJS/1sb6EE+YSc0tvQdPa3vx82aj76hjKDmvwSLqNZw=="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
 -- 2026-12-18, Kasimir. Evaluate the opening-plane front
@@ -814,53 +195,7 @@ open Terms Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 920000
-def cachedInitial (b x X D : ℕ) :=
-  census x fun v =>
-    if Nat.beq (v 4) X && Nat.beq (Terms.near v) D then
-      Nat.mul (Nat.mul (Terms.factor v) (Nat.pow 2 (Terms.outer v)))
-        (cachedWord b 16 false 0 ∅ v)
-    else 0
-theorem cachedInitial_eq (b x X D : ℕ) (hx : x ≤ 7) :
-    cachedInitial b x X D = initial b x X D := by
-  refine census_congr _ fun v hv => ?_
-  simp only [cachedWord_eq _ _ _ _ _ v (hv.le.trans hx)]
-def cachedRankPair (x X D y Y H : ℕ) :=
-  Nat.mul (cachedInitial 832 x X D) (cachedInitial (832*24) y Y H)
-theorem cachedRankPair_eq (x X D y Y H : ℕ) (hx : x ≤ 7) (hy : y ≤ 7) :
-    cachedRankPair x X D y Y H = rankPair x X D y Y H := by
-  unfold cachedRankPair rankPair
-  rw [cachedInitial_eq _ _ _ _ hx,cachedInitial_eq _ _ _ _ hy]
-def cachedAmount (U q x y X D Y H z i : ℕ) :=
-  if validShape x y X Y z then
-    if Nat.ble (D+H) i && Nat.ble (i-(D+H)) (q-x-y-z) then
-      Nat.mul (Nat.mul (extra U (q-x-y-z) (i-(D+H))) (Nat.pow 512 (21-(x+y+X+Y))))
-        (cachedRankPair x X D y Y H)
-    else 0
-  else 0
-theorem cachedAmount_eq (U q x y X D Y H z i : ℕ) :
-    cachedAmount U q x y X D Y H z i = amountWord U q x y X D Y H z i := by
-  unfold cachedAmount amountWord
-  split
-  next h =>
-    have E := (validShape_iff _ _ _ _ _).mp h
-    rw [cachedRankPair_eq _ _ _ _ _ _ E.1.2 E.2.1.2]
-  · rfl
-def cachedSnap (U q x y X D Y H Z i : ℕ) :=
-  if Nat.ble Z (q-x-y) then
-    Nat.mul (splitAt U (q-x-y) Z) (cachedAmount U q x y X D Y H Z i)
-  else 0
-def cachedSlice (U q x y A B Z i : ℕ) :=
-  if Nat.ble B y then
-    tally (y-B+1) fun H =>
-      if Nat.ble A x then tally (x-A+1) fun D => cachedSnap U q x y A D B H Z i
-      else 0
-  else 0
-def cachedEarly (U q A B Z i : ℕ) :=
-  tally (q+1) fun x => tally (q-x+1) fun y =>
-    Nat.mul (pairWeight q x y) (cachedSlice U q x y A B Z i)
-theorem cachedEarly_eq (U q x y z i : ℕ) :
-    cachedEarly U q x y z i = earlyWord U q x y z i := by
-  simp only [cachedEarly,cachedSlice,cachedSnap,cachedAmount_eq,earlyWord,sliceWord,snapWord]
+proof_archive 2038 "fVXdbpswFL7PU5yrCi8BLdmvKrEpVSp1N9O0rmrTqUJOYoo1YhIgKfR6k7YH2BvsHXa/R+mT7NhgYyipkBJyfj9/53zOioWwpMuIrT4InnMag7OAAq5gBsfw8P03gWN/ALBkIttl6Ah3Avbgv0MbAA/hI829BduCs4eXBNOOjhrTF5auM08wmsKeYME8YkLlgYpZ77CZeamCQ7rMExWuPJvkDibal+xyJl2E1EUAnAr6ZZKuYAHj1xDSOGPwHB5+/sBIFceUZYDNk5St24cNJMzOeZ2owNcCHn79gTd4fFWkTZHO8IF3LMc+LErMSFnIBatpC5aJuE0hqMmLJH/wPsCwjK83kIi4hK/NSSSowDx7BLT3YublKRUZRAW5GazM0D5T8e0T5Sk4Vf8S5nDWmpwhuH2Ety8mFWTS9TjoejbBYapapEOcbqiY6+nZYc+JSvxZ9pFpoNtVfEj7zJrWnQiTeNUtoFMk73eaSWvCmsqoGB32lTat03WyEzk4F7BFHKVCInHcA2+RiwLY05ivziO6YXXkHKPMpmuFxAyc2fCMYL5WiDRxV1mRp61buKV7T54WCStwC+DCCjclLMW8GqNmJmPXKYbl8Go4Jz2S6WO/pZcDwqmYUdN/ihxrzjWXfdE+UOVU+u0t1zf3umCTKoW0iXmO3wIZgkjfTxHdMziVVZxmTAEPw0ZfxEMFRiq62R17yQPrOfXG3gQ/J/L7BpP+/YU0jK3FORd085iZ68dro1fgup6lNXgzbXWoaW7mTeDaqPUAq9iJNKOzcMV8yRpgUzh5CtQJhhg4OY3xfnJK92Q4JuoKO9P8tpKmWFkm6YTCneqEmbzwLIIaGDPspVDX9brL15zglKayqkztQ1833eqWhWypjW6hzaWGbkje4JwvGb+N8gqUYbiirMNY9zpUqFpqOKCCCr4d5AOTttbu2zv/6L9BlRhZ4EYNpaOOOkem9iiTodUbBsqXm8F/"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
 -- 2026-12-18, Kasimir. Both opening books on each second
@@ -869,38 +204,7 @@ open Terms Finset
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 920000
-def cachedLayer (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :=
-  census x fun X => census y fun Y => census z fun Z =>
-    let v := X+Y+Z
-    if Nat.beq (v 4) p && Nat.beq (v 0) d then
-      Nat.mul (multiplicity i j l v)
-        (Nat.mul (cachedWord 256 U s 1 (bits i j l) X)
-          (cachedWord (256*24) U t 1 (bits i j l) Y))
-    else 0
-theorem cachedLayer_eq (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) (h : x+y+z ≤ 7) :
-    cachedLayer U s t i j l x y z p d = rankLayer U s t i j l x y z p d := by
-  unfold cachedLayer rankLayer
-  refine census_congr _ fun X hX => census_congr _ fun Y hY =>
-    census_congr _ fun Z hZ => ?_
-  simp only [cachedWord_eq 256 U s _ _ X (by omega),
-    cachedWord_eq (256*24) U t _ _ Y (by omega)]
-def cachedSecond (U : ℕ) (s t : Bool) (x y z p d : ℕ) :=
-  both fun i => both fun j => both fun l => cachedLayer U s t i j l x y z p d
-def cachedMix (U x y z p d : ℕ) :=
-  if Nat.ble (x+y+z) 6 then blend U fun s t => cachedSecond U s t x y z p d
-  else mixedWord U x y z p d
-theorem cachedMix_eq (U x y z p d : ℕ) :
-    cachedMix U x y z p d = mixedWord U x y z p d := by
-  simp only [cachedMix,Nat.ble_eq]
-  split
-  next h =>
-    have H : x+y+z ≤ 7 := by omega
-    unfold mixedWord
-    refine congrArg (blend U) (funext fun s => funext fun t => ?_)
-    unfold cachedSecond secondWord
-    exact congrArg both (funext fun i => congrArg both (funext fun j =>
-      congrArg both (funext fun l => cachedLayer_eq U s t i j l x y z p d H)))
-  · rfl
+proof_archive 1498 "lVTBbtNAEL3nK96p8pIKlQqKVCkgOPUAXJBFHFRZjr2ON2zsYG8iO2cufAB/0H/gzqf0S5hde+11GlqhSHE8OzPvzZu3SXiKOIoznnyIGl7C83GN+x+/GLwKCgJrSIq8LwpJoRoNDtgisUnXswkQ87zaVaiR7nLMMXtjI42JBE7kYCILilAdILnCnppgPg2mCxMSKT5F6vmSf4e3x0tGaGdnbuiCEbzKeG7SYY42OwmPvpTYShEL1XTE96xLArw+rx33S1EmuHx1BR8VXsBbClW1VQzzoQyjfI8Knl0SKZ+0OSoKWFvFZcVxMSGGRck3rrihHuD/9PUy+lVPm+kB9z/v8JoUNyDuyvQAttPQYIYyyr89lkGyLxvqtsvTQiajln0pHZc8FTnvFhjGRb4qEXarzpxtj44CZIFd8onjBTLtAbwNKaMSmy2KXDb4OkittbLbCekzJ7EbFBu+iti5I4HNHW1GFwROwe0k6W3+mROR5HgPTzh8WajMEBeadf+2Hr1Jo8VTi3GofBS15nEa0t4DyYmUNgDDlbE9KEQD+AZTA/So3Wgt7ADYWXIj6s7FDuSRTYlRZ9KHpBzRNXF/5LWTzXuHPdgwNTjvpiO8W51CF1fRM+e1Qmatk0V7jpvxFWi7tps1SZ1/ewomaF2rTfeuXJEZWtVoxaSbBmnlI/Gcd9Wakrl9R9pW5tGj8DqK1QBirOD2N3b59/HazolHko5tpRd0+kLfMPMX9Oc3ylRO/gI="
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
 -- 2026-12-18, Kasimir. Both opening score planes can
@@ -910,22 +214,6 @@ open Terms Flow Radix.PairedRows
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 880000
-def cachedSubtotal (U q e : ℕ) (v : Rows) :=
-  walk q fun n i p d => pile v q e n i p d (cachedEarly U q) (cachedMix U)
-theorem cachedSubtotal_eq (U q e : ℕ) (v : Rows) :
-    cachedSubtotal U q e v = batches U q e v := by
-  have E : cachedEarly U q = earlyWord U q := by
-    funext x y z i
-    exact cachedEarly_eq U q x y z i
-  have F : cachedMix U = mixedWord U := by
-    funext x y z p d
-    exact cachedMix_eq U x y z p d
-  exact congrArg₂ (fun A B => walk q fun n i p d => pile v q e n i p d A B) E F
-def cachedTest (U q u y p d e : ℕ) (v : Rows) :=
-  decideBill e (cachedSubtotal U q e v) (Input.tickets p d (End.field 384 u) (End.field 384 y))
-theorem cachedTest_eq (U q u y p d e : ℕ) (v : Rows) :
-    cachedTest U q u y p d e v = pairedTest U q u y p d e v :=
-  congrArg (fun z => decideBill e z (Input.tickets p d (End.field 384 u) (End.field 384 y)))
-    (cachedSubtotal_eq U q e v)
+proof_archive 904 "nVIxbsJAEOz9iil9DU1SREhEAgmkFGmSoJTR4VvghLGNfTY2JcoX8kFekr0zdsAEFKWz92Z2dmdH0RyBDJakXvOZiY0M4U+xAaGPw+eXgF/w10u8zQT6Aw/YynDF7/M8QgSNBAqDRyQ6JBSO11T9uu1YpmEFbimayrMuMRWeWVKc0rqj/kGbGwOwPrrj1uACA8yk4ZesrfS5VDFlKQvCmLt0JmIK2e/3OFXuvyHArkelQYkKO2hXolIG5rSFHdWyfkBOaNIKuUVZZK1LUkeRKxJs2IUI02uJU8gREEeLdJguDvs9fHuKIUb2DH8+DuMFWzLxVHv/N8pMbX3OehZ0NQOKAq1opMOQMf7v92DWU5Tkpmd0sCKT1ZkYR6o31xQq3D3cIxfdSiW6wbBjtaG4OdlJONwu5wQbkETq9Mqj26uxtfZ0Z707W3X3352Em82/jHpjlvcN"
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band

@@ -375,17 +375,17 @@ open ShrincsGolfCandidate.CodeW.Dig.M.Linked (finishCode)
 open ShrincsGolfCandidate.CodeW.Dig.M.Linked.PairedPick (decodeHmsgFields_run)
 def launch : List (BitVec 32) := [0x008000ef,0x14c0006f]
 def start := launch ++ CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-def sRanksNew : List (BitVec 32) := ranksCode.take 7 ++ [0x98dfc06f#32]
+def sRanksNew : List (BitVec 32) := ranksCode.take 7 ++ [0x995fc06f#32]
 theorem sRanksNew_len : sRanksNew.length = 8 := by decide +kernel
 theorem sign_link_new {im : Image} (hu : CodeAt im 0x2558#64 Mid.Unpack.code)
-    (r : CodeAt im 0x5bb0#64 sRanksNew) :
-    CodeAt im (0x4770#64 + 0x1440#64) (ranksCode.take 7) ∧
-    Mid.Unpack.Link im (0x4770#64 + 0x1440#64 + BitVec.ofNat 64 (4 * 7)) := by
+    (r : CodeAt im 0x5ba8#64 sRanksNew) :
+    CodeAt im (0x4770#64 + 0x1438#64) (ranksCode.take 7) ∧
+    Mid.Unpack.Link im (0x4770#64 + 0x1438#64 + BitVec.ofNat 64 (4 * 7)) := by
   have n : sRanksNew.length = 8 := sRanksNew_len
   have a := CodeAt.sub r 0 7 (by rw [n]; decide)
   have b := CodeAt.sub r 7 1 (by rw [n])
-  rw [show (0x5bb0#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x4770#64 + 0x1440#64 from rfl] at a
-  exact ⟨a, 0x98dfc06f#32, 2083212#21, b, rfl, by change CodeAt im 0x2558#64 Mid.Unpack.code; exact hu⟩
+  rw [show (0x5ba8#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x4770#64 + 0x1438#64 from rfl] at a
+  exact ⟨a, 0x995fc06f#32, 2083220#21, b, rfl, by change CodeAt im 0x2558#64 Mid.Unpack.code; exact hu⟩
 def finish : List (BitVec 32) := []
 structure HeadAt (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
@@ -393,11 +393,11 @@ structure HeadAt (im : Image) (pc : Word) : Prop where
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
   body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-  extra : CodeAt im (pc+420+0x1424#64) finishCode
-  ranks : CodeAt im (pc+420+0x1440#64) sRanksNew
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1542)
+  extra : CodeAt im (pc+420+0x141c#64) finishCode
+  ranks : CodeAt im (pc+420+0x1438#64) sRanksNew
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1540)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ (finish ++ rest)))) :
-    HeadAt im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+6916) rest := by
+    HeadAt im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+6908) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -416,7 +416,7 @@ theorem item_read {a : BitVec 256} {g : PairedVerify.Item} {c : Nat}
     exact ⟨ha,congrArg (fun q : PairedVerify.Item × Nat => q.1) (Option.some.inj h)⟩
   next => contradiction
 theorem run (h : p.Fits) (base : pc = 0x45cc#64)
-    (core : CodeAt p.image 0x60d0 Mid.Pack.core) (hc : At p.image pc)
+    (core : CodeAt p.image 0x60c8 Mid.Pack.core) (hc : At p.image pc)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : PairedVerify.Item} {c : Nat} (out : HoutAt s ans) (dec : PairedVerify.read ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :
@@ -751,12 +751,12 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 theorem At.ofHead {im : Image} {pc : Word} (h : HeadAt im pc)
-    (hf : CodeAt im (pc+420+0x1424#64) CodeW.Dig.M.Linked.finishCode)
-    (hr : CodeAt im (pc+420+0x1440#64) Fields.sRanksNew) : At im pc :=
+    (hf : CodeAt im (pc+420+0x141c#64) CodeW.Dig.M.Linked.finishCode)
+    (hr : CodeAt im (pc+420+0x1438#64) Fields.sRanksNew) : At im pc :=
   ⟨h.gate, ⟨h.fields.enter, h.fields.body, hf, hr⟩, h.checks⟩
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1514)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1512)
     (hc : CodeAt im (pc+116) (tail mid rest)) :
-    HeadAt im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+6916) rest := by
+    HeadAt im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+6908) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -2123,10 +2123,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
     apply fr
     simp [SFit.treeFrame,ne,bv_ofNat_toNat_of_lt (by omega : k < 2^64)]; omega
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+7460) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+7452) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+7460) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+7452) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

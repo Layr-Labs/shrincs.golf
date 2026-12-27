@@ -821,8 +821,8 @@ def carry0Words : List (BitVec 32) := [0x02861293#32,0x0185d313#32,0x006282b3#32
 def twinsP2Words : List (BitVec 32) := [
   0x018a3303#32, 0xfff30313#32, 0x00131393#32, 0x006383b3#32, 0x00339393#32, 0x015383b3#32, 0x0003b683#32, 0x0083b703#32,
   0x0103e783#32, 0x0107d813#32, 0x03079793#32, 0x0307d793#32, 0x00da3023#32, 0x00ea3423#32, 0x000a3823#32, 0x006a3c23#32,
-  0x00141413#32, 0x00541393#32, 0x013383b3#32, 0x00f3bc23#32, 0x0303bc23#32, 0x7090306f#32, 0x00100293#32, 0x00540e63#32,
-  0x00147313#32, 0x00031663#32, 0x00140413#32, 0x6f10306f#32, 0x00145413#32, 0xfe5ff06f#32, 0x4a80306f#32]
+  0x00141413#32, 0x00541393#32, 0x013383b3#32, 0x00f3bc23#32, 0x0303bc23#32, 0x7010306f#32, 0x00100293#32, 0x00540e63#32,
+  0x00147313#32, 0x00031663#32, 0x00140413#32, 0x6e90306f#32, 0x00145413#32, 0xfe5ff06f#32, 0x4a80306f#32]
 def bEXTailWords : List (BitVec 32) := [0xfa013d03#32, 0xf9813d83#32, 0x00008067#32]
 def hole1Pre : List (BitVec 32) :=
   Survive.sgCoreHead ++ (Survive.sgCoreTail ++ (twinsP2Words ++ bEXTailWords))
@@ -860,22 +860,22 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 2497
+  words : p.rest.length = 2495
   mlen : p.moved.length = 50
   stored : p.extra.length = 36016
   concrete : p.extra = Mid.Pack.pool
-  tailword : ∃ xs : List (BitVec 32), xs.length = 2497 ∧ p.rest = xs ++ Mid.Pack.core
+  tailword : ∃ xs : List (BitVec 32), xs.length = 2495 ∧ p.rest = xs ++ Mid.Pack.core
 theorem length (hm : p.moved.length = 50) : p.tail.length = 339+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 14 := by fin_cases l <;> rfl
   simp only [tail,Lower.route,Sr.TopE.Select.code_length,batchTail,drivers,List.length_append,List.length_cons,List.length_nil,n,show boot.length = 4 from rfl,show shared.length = 21 from rfl,show filler.length = 1 from rfl,hm]
   omega
 theorem bound (h : p.Fits) :
-    Lower.At p.runtime (fallbackSort Sr.UO.offerPre) True ∧ p.runtime.byteSize = 186256 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
+    Lower.At p.runtime (fallbackSort Sr.UO.offerPre) True ∧ p.runtime.byteSize = 186248 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
   obtain ⟨xs,n,eq⟩ := h.tailword
   let q : Parts := { p with rest := xs }
-  have len : q.tail.length = 2836 := by
+  have len : q.tail.length = 2834 := by
     rw [q.length h.mlen]
-    change 339+xs.length = 2836
+    change 339+xs.length = 2834
     rw [n]
   have te : p.tail = q.tail ++ Mid.Pack.core := by
     simp only [tail,Lower.route,Sr.TopE.Select.code,batchTail,drivers,eq,q,
@@ -951,7 +951,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime 0x3560 True := by
     · exact e1
     · exact e2
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5172 ∧ p.runtime.data.length = 165568 ∧
+    p.runtime.code.length = 5170 ∧ p.runtime.data.length = 165568 ∧
     p.suffix.length = 90944 := by
   have ss : p.suffix.length = 90944 := by
     simp only [suffix,List.length_append,h.stored,Lower.books_length,fTables_length,
@@ -966,24 +966,24 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.stored] at sz
-  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*2497+36016 → k = 5172 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*2495+36016 → k = 5170 by intro k; omega) _ sz
 theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 5172 ∧ p.image.data.length = 1664 := by
+    p.image.code.length = 5170 ∧ p.image.data.length = 1664 := by
   have hr := (p.lengths h).1
   refine ⟨?_, BootPack.signDisk_len⟩
-  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5172 := by
+  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
     simp only [List.length_cons, List.length_drop, hr]
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5172 :=
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5170 :=
     (put_length (by rw [h0]; decide)).trans h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5172 :=
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5170 :=
     (put_length (by rw [h1, hole1Code_len]; decide)).trans h1
-  have h2a : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5172 :=
+  have h2a : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5170 :=
     (put_length (by rw [h2]; decide)).trans h2
-  have h2b : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length = 5172 :=
+  have h2b : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length = 5170 :=
     (put_length (by rw [h2a]; decide)).trans h2a
-  have h3 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length = 5172 :=
+  have h3 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length = 5170 :=
     (put_length (by rw [h2b, hole2Code_len]; decide)).trans h2b
   exact (put_length (by rw [h3, hole3Code_len]; decide)).trans h3
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
@@ -1103,9 +1103,9 @@ theorem codeAt_entry (h : p.Fits) : CodeAt p.image 0x1000#64 [BootPack.signBootE
   exact put_prefix hp3 (i := 1336) (vs := hole3Code) (by decide)
 theorem codeAt_hole1 (h : p.Fits) : CodeAt p.image 0x19dc#64 hole1Code := by
   have hr := (p.lengths h).1
-  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5172 := by
+  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
     simp only [List.length_cons, List.length_drop, hr]
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5172 :=
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5170 :=
     (put_length (by rw [h0]; decide)).trans h0
   refine ⟨by decide, by decide, by decide, ?_⟩
   change hole1Code <+: (patchCode p.runtime.code).drop 631
@@ -1187,13 +1187,13 @@ theorem codeAt_unrankCoreSg (h : p.Fits) : CodeAt p.image 0x1dc0#64 Survive.unra
   rw [haddr] at hw
   have hcore : CodeAt p.runtime 0x1dc0#64 Survive.unrankCore := by rw [p.image_eq]; exact hw
   have hr := (p.lengths h).1
-  have h0l : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5172 := by
+  have h0l : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
     simp only [List.length_cons, List.length_drop, hr]
-  have h1l : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5172 :=
+  have h1l : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5170 :=
     (put_length (by rw [h0l]; decide)).trans h0l
-  have h2l : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5172 :=
+  have h2l : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5170 :=
     (put_length (by rw [h1l, hole1Code_len]; decide)).trans h1l
-  have h2al : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5172 :=
+  have h2al : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5170 :=
     (put_length (by rw [h2l]; decide)).trans h2l
   have c0 : CodeAt p.image 0x1dc0#64 (Survive.unrankCore.take 6) :=
     p.lift_at (by simpa using CodeAt.sub hcore 0 6 (by decide)) (by decide)
@@ -1223,15 +1223,15 @@ theorem codeAt_unrankCoreSg (h : p.Fits) : CodeAt p.image 0x1dc0#64 Survive.unra
   rwa [heq] at aAll
 theorem codeAt_hole2 (h : p.Fits) : CodeAt p.image 0x1f90#64 hole2Code := by
   have hr := (p.lengths h).1
-  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5172 := by
+  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
     simp only [List.length_cons, List.length_drop, hr]
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5172 :=
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5170 :=
     (put_length (by rw [h0]; decide)).trans h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5172 :=
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5170 :=
     (put_length (by rw [h1, hole1Code_len]; decide)).trans h1
-  have h2a : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5172 :=
+  have h2a : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5170 :=
     (put_length (by rw [h2]; decide)).trans h2
-  have h2b : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length = 5172 :=
+  have h2b : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length = 5170 :=
     (put_length (by rw [h2a]; decide)).trans h2a
   refine ⟨by decide, by decide, by decide, ?_⟩
   change hole2Code <+: (patchCode p.runtime.code).drop 996
@@ -1246,17 +1246,17 @@ theorem codeAt_copyWords (h : p.Fits) : CodeAt p.image 0x20d0#64 BootPack.copyWo
   exact r
 theorem codeAt_hole3 (h : p.Fits) : CodeAt p.image 0x24e0#64 hole3Code := by
   have hr := (p.lengths h).1
-  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5172 := by
+  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
     simp only [List.length_cons, List.length_drop, hr]
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5172 :=
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code).length = 5170 :=
     (put_length (by rw [h0]; decide)).trans h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5172 :=
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length = 5170 :=
     (put_length (by rw [h1, hole1Code_len]; decide)).trans h1
-  have h2a : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5172 :=
+  have h2a : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length = 5170 :=
     (put_length (by rw [h2]; decide)).trans h2
-  have h2b : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length = 5172 :=
+  have h2b : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length = 5170 :=
     (put_length (by rw [h2a]; decide)).trans h2a
-  have h3 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length = 5172 :=
+  have h3 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length = 5170 :=
     (put_length (by rw [h2b, hole2Code_len]; decide)).trans h2b
   refine ⟨by decide, by decide, by decide, ?_⟩
   change hole3Code <+: (patchCode p.runtime.code).drop 1336
@@ -1361,8 +1361,8 @@ theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.ima
   ⟨⟨p.lift_at u.loop (by decide), p.lift_at u.reduce (by decide)⟩,
    p.lift_at u.merge (by decide), p.lift_at u.setup (by decide)⟩
 theorem core_at (h : p.Fits) {base core : List (BitVec 32)}
-    (len : base.length = 2497) (eq : p.rest = base ++ core) :
-    CodeAt p.image 0x60d0 core := by
+    (len : base.length = 2495) (eq : p.rest = base ++ core) :
+    CodeAt p.image 0x60c8 core := by
   have full := (p.link h).rest
   rw [eq] at full
   have code := (Fold91.split_code full).2
@@ -1542,7 +1542,7 @@ theorem convert_fold_at : CodeAt p.image 0x156c FoldGen.tabCode := by
   exact Link.convert_fold p.body (p.extra ++ Lower.books)
 theorem convert_foldGlue1_at (h : p.Fits) : CodeAt p.image 0x15dc BootPack.signFoldGlue1Code := by
   have hr := (p.lengths h).1
-  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5172 := by
+  have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
     simp only [List.length_cons, List.length_drop, hr]
   refine ⟨by decide, by decide, by decide, ?_⟩
   change BootPack.signFoldGlue1Code <+: (patchCode p.runtime.code).drop 375

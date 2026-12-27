@@ -19,30 +19,30 @@ set_option maxHeartbeats 1200000
 private def twinsFront : List (BitVec 32) := [
   0x00040937#32, 0x000609b7#32, 0x0589bc23#32, 0x0799bc23#32, 0x00200413#32, 0x00641493#32, 0x012484b3#32, 0x00541a13#32,
   0x013a0a33#32, 0x0184ec83#32, 0x0084ea83#32, 0x0284bb03#32, 0x00300293#32, 0x0e5b6663#32, 0x000a8693#32, 0x00eda537#32,
-  0x00ef25b7#32, 0x00000893#32, 0xb95fd0ef#32, 0x00089c63#32, 0x018a3303#32, 0xfff30313#32, 0x00131393#32, 0x006383b3#32,
+  0x00ef25b7#32, 0x00000893#32, 0xb9dfd0ef#32, 0x00089c63#32, 0x018a3303#32, 0xfff30313#32, 0x00131393#32, 0x006383b3#32,
   0x00339393#32, 0x015383b3#32, 0x0003b683#32, 0x0083b703#32, 0x0103e783#32, 0x0107d813#32, 0x03079793#32, 0x0307d793#32,
   0x00da3023#32, 0x00ea3423#32, 0x000a3823#32, 0x006a3c23#32, 0x00141413#32, 0x00541393#32, 0x013383b3#32, 0x00f3bc23#32,
-  0x0303bc23#32, 0x7090306f#32, 0x00100293#32, 0x00540e63#32, 0x00147313#32, 0x00031663#32, 0x00140413#32, 0x6f10306f#32,
-  0x00145413#32, 0xfe5ff06f#32, 0x4a80306f#32, 0xe1cff06f#32, 0x001c9513#32, 0x01950533#32, 0x00351513#32, 0x01550533#32,
+  0x0303bc23#32, 0x7010306f#32, 0x00100293#32, 0x00540e63#32, 0x00147313#32, 0x00031663#32, 0x00140413#32, 0x6e90306f#32,
+  0x00145413#32, 0xfe5ff06f#32, 0x4a80306f#32, 0xe24ff06f#32, 0x001c9513#32, 0x01950533#32, 0x00351513#32, 0x01550533#32,
   0x000a8593#32, 0x00a40637#32, 0x00a41293#32, 0x00560633#32, 0x04a5f663#32, 0x0005b283#32, 0x0085b303#32, 0x01863383#32,
   0x01858693#32, 0x02060713#32, 0x02a6f463#32, 0x0006b783#32, 0x00579a63#32, 0x0086b783#32, 0x00679663#32, 0x01873783#32,
   0xee778ae3#32, 0x01868693#32, 0x02070713#32, 0xfddff06f#32, 0x01858593#32, 0x02060613#32, 0xfb9ff06f#32, 0x018a3303#32,
   0xfff30313#32, 0x00131e13#32, 0x006e0e33#32, 0x003e1e13#32, 0x015e0e33#32, 0x010e6783#32, 0x0107d813#32, 0x03079793#32,
   0x0307d793#32, 0x000a0513#32]
 private def twinsTail : List (BitVec 32) := [
-  0x006a3c23#32, 0x04080263#32, 0xeedfb06f#32]
+  0x006a3c23#32, 0x04080263#32, 0xef5fb06f#32]
 def twinsCode : List (BitVec 32) := []
 theorem twins_fits : twinsCode.length ≤ 0 := by decide
-private def twinsP1 : List (BitVec 32) := twinsFront.take 20 ++ [0x868fc06f#32]
+private def twinsP1 : List (BitVec 32) := twinsFront.take 20 ++ [0x870fc06f#32]
 private def twinsP2 : List (BitVec 32) := (twinsFront.drop 20).take 31
 private def twinsP3 : List (BitVec 32) := twinsFront.drop 52 ++ (Guard.pickCode ++ twinsTail)
 namespace RvsTwinsImpl
 private abbrev W := BitVec.ofNat 64
 private abbrev pcT (k : Nat) : Word :=
-  if k < 20 then 0x5984#64 + BitVec.ofNat 64 (4 * k)
+  if k < 20 then 0x597c#64 + BitVec.ofNat 64 (4 * k)
   else if k < 51 then 0x1a3c#64 + BitVec.ofNat 64 (4 * (k - 20))
-  else if k = 51 then 0x59e8#64
-  else 0x5aa4#64 + BitVec.ofNat 64 (4 * (k - 52))
+  else if k = 51 then 0x59e0#64
+  else 0x5a9c#64 + BitVec.ofNat 64 (4 * (k - 52))
 private abbrev cutF (i n : Nat) := (twinsFront.drop i).take n
 private abbrev cutT (i n : Nat) := (twinsTail.drop i).take n
 shrincs_block binit    := symRun { noAlias := true } (cutF 0 5)  (pcT 0)  5
@@ -75,32 +75,32 @@ shrincs_block bgrefs   := symRun { noAlias := true } (cutF 85 5) (pcT 85) 5
 shrincs_block bgfin    := symRun { noAlias := true } (cutT 0 2)  (pcT 109) 2
 shrincs_block bgdesc   := symRun { noAlias := true } (cutT 2 1)  (pcT 111) 1
 private structure Code (im : Image) : Prop where
-  front1 : CodeAt im 0x5984 twinsP1
+  front1 : CodeAt im 0x597c twinsP1
   front2 : CodeAt im 0x1a3c twinsP2
-  fail1  : CodeAt im 0x59e8 [0xe1cff06f#32]
-  hop42  : CodeAt im 0x5bd0 [0xec5fb06f#32]
-  front3 : CodeAt im 0x5aa4 (twinsFront.drop 52)
+  fail1  : CodeAt im 0x59e0 [0xe24ff06f#32]
+  hop42  : CodeAt im 0x5bc8 [0xecdfb06f#32]
+  front3 : CodeAt im 0x5a9c (twinsFront.drop 52)
   pick   : CodeAt im (pcT 90) Guard.pickCode
   tail   : CodeAt im (pcT 109) twinsTail
   sort   : CodeAt im 0x3560 CODE_sort
-private theorem code_of {im : Image} (hp : CodeAt im 0x5614 Mid.Sign.prepareCode)
+private theorem code_of {im : Image} (hp : CodeAt im 0x560c Mid.Sign.prepareCode)
     (h2w : CodeAt im 0x1a3c Survive.Starts.Parts.twinsP2Words) (hs : CodeAt im 0x3560 CODE_sort) : Code im := by
-  have h1 : CodeAt im 0x5984 twinsP1 := by
+  have h1 : CodeAt im 0x597c twinsP1 := by
     have sub := CodeAt.sub hp 220 21 (by rw [Mid.Sign.prepare_length]; decide)
     have eq : (Mid.Sign.prepareCode.drop 220).take 21 = twinsP1 := by decide +kernel
     rw [eq] at sub; exact sub
   have h2 : CodeAt im 0x1a3c twinsP2 := by
     have eq : Survive.Starts.Parts.twinsP2Words = twinsP2 := by decide +kernel
     rw [eq] at h2w; exact h2w
-  have hf1 : CodeAt im 0x59e8 [0xe1cff06f#32] := by
+  have hf1 : CodeAt im 0x59e0 [0xe24ff06f#32] := by
     have sub := CodeAt.sub hp 245 1 (by rw [Mid.Sign.prepare_length]; decide)
-    have eq : (Mid.Sign.prepareCode.drop 245).take 1 = [0xe1cff06f#32] := by decide +kernel
+    have eq : (Mid.Sign.prepareCode.drop 245).take 1 = [0xe24ff06f#32] := by decide +kernel
     rw [eq] at sub; exact sub
-  have h42 : CodeAt im 0x5bd0 [0xec5fb06f#32] := by
+  have h42 : CodeAt im 0x5bc8 [0xecdfb06f#32] := by
     have sub := CodeAt.sub hp 367 1 (by rw [Mid.Sign.prepare_length]; decide)
-    have eq : (Mid.Sign.prepareCode.drop 367).take 1 = [0xec5fb06f#32] := by decide +kernel
+    have eq : (Mid.Sign.prepareCode.drop 367).take 1 = [0xecdfb06f#32] := by decide +kernel
     rw [eq] at sub; exact sub
-  have h3 : CodeAt im 0x5aa4 twinsP3 := by
+  have h3 : CodeAt im 0x5a9c twinsP3 := by
     have sub := CodeAt.sub hp 292 60 (by rw [Mid.Sign.prepare_length]; decide)
     have eq : (Mid.Sign.prepareCode.drop 292).take 60 = twinsP3 := by decide +kernel
     rw [eq] at sub; exact sub
@@ -110,7 +110,7 @@ private theorem code_of {im : Image} (hp : CodeAt im 0x5614 Mid.Sign.prepareCode
 private theorem Code.subF1 {im : Image} (hc : Code im) (i n : Nat) (hi : i < 20) (h : i + n ≤ 20) :
     CodeAt im (pcT i) (cutF i n) := by
   have sub := CodeAt.sub hc.front1 i n (by rw [show twinsP1.length = 21 by decide]; omega)
-  have hpc : (0x5984 : Word) + BitVec.ofNat 64 (4 * i) = pcT i := by
+  have hpc : (0x597c : Word) + BitVec.ofNat 64 (4 * i) = pcT i := by
     simp only [pcT, hi, ↓reduceIte]; rfl
   have heq : (twinsP1.drop i).take n = cutF i n := by
     simp only [twinsP1, cutF, List.drop_append, List.take_append]
@@ -132,7 +132,7 @@ private theorem Code.subF2 {im : Image} (hc : Code im) (i n : Nat) (hi1 : 20 ≤
 private theorem Code.subF3 {im : Image} (hc : Code im) (i n : Nat) (hi : 52 ≤ i) (h : i + n ≤ 90) :
     CodeAt im (pcT i) (cutF i n) := by
   have sub := CodeAt.sub hc.front3 (i - 52) n (by rw [show (twinsFront.drop 52).length = 38 by decide]; omega)
-  have hpc : (0x5aa4 : Word) + BitVec.ofNat 64 (4 * (i - 52)) = pcT i := by
+  have hpc : (0x5a9c : Word) + BitVec.ofNat 64 (4 * (i - 52)) = pcT i := by
     simp only [pcT, show ¬ i < 20 by omega, show ¬ i < 51 by omega, show ¬ i = 51 by omega, ↓reduceIte]; rfl
   have heq : ((twinsFront.drop 52).drop (i - 52)).take n = cutF i n := by
     simp only [cutF, List.drop_drop, show 52 + (i - 52) = i by omega]
@@ -145,9 +145,9 @@ private theorem Code.subF {im : Image} (hc : Code im) (i n : Nat)
   · exact hc.subF2 i n h2a h2b h2c
   · exact hc.fail1
   · exact hc.subF3 i n h3a h3b
-private theorem Code.hop20 {im : Image} (hc : Code im) : CodeAt im 0x59d4 [0x868fc06f#32] := by
+private theorem Code.hop20 {im : Image} (hc : Code im) : CodeAt im 0x59cc [0x870fc06f#32] := by
   have sub := CodeAt.sub hc.front1 20 1 (by change 21 ≤ twinsP1.length; decide)
-  have eq : (twinsP1.drop 20).take 1 = [0x868fc06f#32] := by decide +kernel
+  have eq : (twinsP1.drop 20).take 1 = [0x870fc06f#32] := by decide +kernel
   rw [eq] at sub; exact sub
 private theorem Code.subT {im : Image} (hc : Code im) (i n : Nat) (h : i + n ≤ 3) :
     CodeAt im (pcT (109 + i)) (cutT i n) := by
@@ -402,7 +402,7 @@ private theorem bv_shl6 (i : Nat) : W i <<< (6 : Nat) = W (64 * i) := by
   rw [← BitVec.twoPow_mul_eq_shiftLeft, W, BitVec.ofNat_mul]; rfl
 private theorem bv_shl10 (i : Nat) : W i <<< (10 : Nat) = W (1024 * i) := by
   rw [← BitVec.twoPow_mul_eq_shiftLeft, W, BitVec.ofNat_mul]; rfl
-private theorem step_init {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc = 0x5984)
+private theorem step_init {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc = 0x597c)
     {x y : Nat} (xl : s.getReg .x24 = W (x + 1)) (xr : s.getReg .x25 = W (y + 1)) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = pcT 5 ∧ At t 2 ∧ Index t 2 x ∧ Index t 3 y ∧
       MemEqOutside [(0x60040, 0x60080)] s t := by
@@ -487,7 +487,7 @@ private theorem step_usort {im : Image} {s : MachineState} {eb : Nat}
     SymState.regsPreserved rfl s _, fun _ => rfl, rfl, rfl, rfl, ?_, rfl⟩
   simp only [Result.toState_getReg, busort.res, RegFile.get, E.eval, r21]
 private theorem step_utest {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc = pcT 19) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = (if s.getReg .x17 = 0 then 0x59d4 else pcT 51) ∧
+    ∃ t, Steps im s 1 1 t ∧ t.pc = (if s.getReg .x17 = 0 then 0x59cc else pcT 51) ∧
       (∀ r, t.getReg r = s.getReg r) ∧ ∀ p, t.getMem p = s.getMem p := by
   refine ⟨_, symRun_sound butest (hc.subF 19 1 (by decide)) s pc trivial, ?_,
     fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), fun _ => rfl⟩
@@ -498,12 +498,12 @@ private theorem step_fail {im : Image} {s : MachineState} (hc : Code im) (pc : s
   ⟨_, symRun_sound bfail (hc.subF 51 1 (by decide)) s pc trivial, rfl,
     fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), fun _ => rfl⟩
 private theorem step_uindex {im : Image} {s : MachineState} {i j eb : Nat}
-    (hc : Code im) (pc : s.pc = 0x59d4) (hi : i < 1024)
+    (hc : Code im) (pc : s.pc = 0x59cc) (hi : i < 1024)
     (p : s.getReg .x20 = W (cell i)) (b : s.getReg .x21 = W eb) (sel : Index s i j) :
     ∃ t, Steps im s 7 7 t ∧ t.pc = pcT 26 ∧ RegsPreserved [.x6, .x7] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = W j ∧ t.getReg .x7 = W (eb + 24 * j) := by
-  have hfj : fetch im s = some (.base (.JAL .x0 0x1fc068#21)) :=
-    (CodeAt.fetch_at hc.hop20 0 0x868fc06f#32 rfl s (by rw [pc]; rfl)).trans rfl
+  have hfj : fetch im s = some (.base (.JAL .x0 0x1fc070#21)) :=
+    (CodeAt.fetch_at hc.hop20 0 0x870fc06f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have sj : Steps im s 1 1 (s.setPC (pcT 20)) := by
     have rj := Steps.of_j hfj; rw [pc] at rj; exact rj
   let s0 := s.setPC (pcT 20)
@@ -859,11 +859,11 @@ private theorem step_gfin {im : Image} {s : MachineState} {i j ri : Nat}
   have iff0 : (W ri == 0#64) = true ↔ ri = 0 := by
     rw [beq_iff_eq, ← BitVec.toNat_inj, W, BitVec.toNat_ofNat, show (0#64 : Word).toNat = 0 from rfl]; omega
   by_cases hz : ri = 0
-  · have ps4 : s4.pc = 0x5bd0#64 := by
+  · have ps4 : s4.pc = 0x5bc8#64 := by
       simp only [s4, Result.toState_pc, bgfin.res, E.eval, CmpOp.eval, p16]
       rw [if_pos (iff0.mpr hz)]
-    have hfj : fetch im s4 = some (.base (.JAL .x0 0x1fbec4#21)) :=
-      (CodeAt.fetch_at hc.hop42 0 0xec5fb06f#32 rfl s4 (by rw [ps4]; rfl)).trans rfl
+    have hfj : fetch im s4 = some (.base (.JAL .x0 0x1fbecc#21)) :=
+      (CodeAt.fetch_at hc.hop42 0 0xecdfb06f#32 rfl s4 (by rw [ps4]; rfl)).trans rfl
     have st5 : Steps im s4 1 1 (s4.setPC (pcT 42)) := by
       have rj := Steps.of_j hfj; rw [ps4] at rj; exact rj
     exact ⟨s4.setPC (pcT 42), 3, le_rfl, st4.trans st5, by rw [if_pos hz]; rfl, gs4, ms4⟩
@@ -1508,7 +1508,7 @@ private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
         rw [if_neg nd] at res
         simpa [PSt.twins, nd] using res
 end RvsTwinsImpl
-theorem twins_run {im : Image} (hp : CodeAt im 0x5614 Mid.Sign.prepareCode)
+theorem twins_run {im : Image} (hp : CodeAt im 0x560c Mid.Sign.prepareCode)
     (h2w : CodeAt im 0x1a3c Survive.Starts.Parts.twinsP2Words) : TwinsSpec im := by
   intro hsort _ u s a b x y hu hv cand
   have code := RvsTwinsImpl.code_of hp h2w hsort
@@ -1679,7 +1679,7 @@ structure PathsAt (im : Image) : Prop where
   p2a : CodeAt im 0x2fe4 (Survive.Link.cashWords.drop 294)
   p2b : CodeAt im 0x5438 moved2Head
   pop : CodeAt im 0x28dc Fold91.Trace.Compact.wbPaths
-  plp : CodeAt im 0x5488 moved2Tail
+  plp : CodeAt im 0x5480 moved2Tail
 
 theorem pathsAt_of {im : Image} (holes : HoleSites im)
     (hwb : CodeAt im 0x27dc Fold91.Trace.Compact.wbWords)
@@ -1700,7 +1700,7 @@ abbrev pcP (i : Nat) : Word :=
   else if i < 45 then 0x2fe4#64 + w (4 * (i - 36))
   else if i < 57 then 0x543c#64 + w (4 * (i - 45))
   else if i < 76 then 0x28dc#64 + w (4 * (i - 57))
-  else 0x5488#64 + w (4 * (i - 76))
+  else 0x5480#64 + w (4 * (i - 76))
 
 theorem code_putRem {im : Image} (hc : PathsAt im) :
     CodeAt im (pcP 71) Carry.putRem := by
@@ -1720,8 +1720,8 @@ shrincs_block blkEpi   := symRun {} ((moved2Head.drop 11).take 1) 0x5464#64 1
 shrincs_block blkNonce := symRun {} ((Fold91.Trace.Compact.wbPaths.drop 0).take 5) 0x28dc#64 5
 shrincs_block blkSib0  := symRun {} ((Fold91.Trace.Compact.wbPaths.drop 5).take 9) 0x28f0#64 9
 shrincs_block blkPost  := symRun {} ((Fold91.Trace.Compact.wbPaths.drop 16).take 4) 0x291c#64 4
-shrincs_block blkLoop  := symRun {} ((moved2Tail.drop 0).take 12) 0x5488#64 12
-shrincs_block blkRet   := symRun {} ((moved2Tail.drop 12).take 1) 0x54b8#64 1
+shrincs_block blkLoop  := symRun {} ((moved2Tail.drop 0).take 12) 0x5480#64 12
+shrincs_block blkRet   := symRun {} ((moved2Tail.drop 12).take 1) 0x54b0#64 1
 private theorem sh5 : (5#64 : Word).toNat % 64 = 5 := rfl
 private theorem sh1 : (1#64 : Word).toNat % 64 = 1 := rfl
 private theorem bv_xor1 {n : Nat} (hn : n < 2 ^ 16) : w n ^^^ 1#64 = w (n ^^^ 1) := by
@@ -2543,7 +2543,7 @@ private theorem layer3_setup {im : Image} (hc : PathsAt im)
 private theorem epi_run {im : Image} (hc : PathsAt im)
     {s : MachineState} (hp : s.pc = pcP 55) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = 0x27dc#64 ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, symRun_sound blkEpi (CodeAt.sub hc.p2b 11 1 (by rw [moved2Head_length]; decide)) s hp trivial, rfl, fun _ => rfl⟩
+  ⟨_, symRun_sound blkEpi (CodeAt.sub hc.p2b 11 1 (by rw [moved2Head_length])) s hp trivial, rfl, fun _ => rfl⟩
 theorem paths_main {im : Image} (hc : PathsAt im) : PathsSpec im := by
   intro hcarry p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc
   obtain ⟨k0, hk0, hptr0, hwin0⟩ := hret.zero.record
@@ -4241,7 +4241,7 @@ def searchCode : List (BitVec 32) :=
   [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
    0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32,
    0x00028393#32, 0x00030293#32, 0x00038313#32, 0x00128c93#32,
-   0x00130c13#32, 0x1850006f#32]
+   0x00130c13#32, 0x17d0006f#32]
 theorem search_fits : searchCode.length ≤ 17 := by decide
 namespace RvsSearch
 private abbrev hitIdxCode : List (BitVec 32) :=
@@ -4263,23 +4263,23 @@ private theorem searchCode_inc_eq :
 private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x4fc0 searchCode)
     {s : MachineState} (pc : s.pc = 0x4fc0) :
     Steps im s 1 1 (s.setPC 0x5004) := by
-  have hf : fetch im s = some (.base (.JAL .x0 0x000044#21)) :=
+  have hf : fetch im s = some (.base (.JAL .x0 0x44#21)) :=
     (CodeAt.fetch_at hc 0 0x0440006f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have run := Steps.of_j hf
   rw [pc] at run
   exact run
 private theorem win_jump {im : Image} (hc : CodeAt im 0x4fc0 searchCode)
     {s : MachineState} (pc : s.pc = 0x5000) :
-    Steps im s 1 1 (s.setPC 0x5984) := by
-  have hf : fetch im s = some (.base (.JAL .x0 0x000984#21)) :=
-    (CodeAt.fetch_at hc 16 0x1850006f#32 rfl s (by rw [pc]; rfl)).trans rfl
+    Steps im s 1 1 (s.setPC 0x597c) := by
+  have hf : fetch im s = some (.base (.JAL .x0 0x97c#21)) :=
+    (CodeAt.fetch_at hc 16 0x17d0006f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have run := Steps.of_j hf
   rw [pc] at run
   exact run
 private theorem offer_enter {im : Image} (hc : CodeAt im 0x4fc0 searchCode)
     {s : MachineState} (pc : s.pc = 0x4fc4) :
     Steps im s 2 2 ((s.setReg .x3 0x4fcc).setPC rootPC) := by
-  have hf1 : fetch im s = some (.base (.JAL .x0 0x000004#21)) :=
+  have hf1 : fetch im s = some (.base (.JAL .x0 0x4#21)) :=
     (CodeAt.fetch_at hc 1 0x0040006f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have st1 : Steps im s 1 1 (s.setPC 0x4fc8) := by
     have run := Steps.of_j hf1
@@ -4313,7 +4313,7 @@ private theorem hit_exit {im : Image} (hc : CodeAt im 0x4fc0 searchCode) (rd : R
     (ptr : s.getReg .x21 = BitVec.ofNat 64 (B + 24 * y)) (hy : y < 65536)
     (ubase : s.getReg .x27 = BitVec.ofNat 64 UB)
     (fixed : ub s 128 = BitVec.ofNat 64 e) (dest : ub s 136 = BitVec.ofNat 64 (ptU st)) :
-    ∃ t n, n ≤ 16 ∧ Steps im s n (n + 3) t ∧ t.pc = 0x5984 ∧
+    ∃ t n, n ≤ 16 ∧ Steps im s n (n + 3) t ∧ t.pc = 0x597c ∧
       t.getReg .x24 = w ((prU st e y).1 + 1) ∧ t.getReg .x25 = w ((prU st e y).2 + 1) ∧
       RegsPreserved Retry.hitClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have pre : Steps im s 2 2 (s.setPC 0x4fcc) := rd.hit s pc link

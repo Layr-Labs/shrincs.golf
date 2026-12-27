@@ -25,7 +25,7 @@ def ownerCode : List (BitVec 32) := [
   0x00400a13#32, 0x00000993#32, 0x0005c937#32, 0x40090913#32, 0x1240006f#32, 0x00300313#32, 0x5262b823#32, 0x5262bc23#32,
   0x00060493#32, 0x00459913#32, 0x00000993#32, 0x0005ca37#32, 0x400a0a13#32, 0x0040006f#32, 0x01390333#32, 0x1ff37313#32,
   0x00631313#32, 0x00930333#32, 0x00033603#32, 0x00833683#32, 0x01033703#32, 0x02033783#32, 0x02833803#32, 0x03033883#32,
-  0x01099393#32, 0x40038513#32, 0x00040593#32, 0xe40fc0ef#32, 0x08700693#32, 0xdbcfc0ef#32, 0x00aa3023#32, 0x00ba3423#32,
+  0x01099393#32, 0x40038513#32, 0x00040593#32, 0xe48fc0ef#32, 0x08700693#32, 0xdc4fc0ef#32, 0x00aa3023#32, 0x00ba3423#32,
   0x00ca3823#32, 0x020a0a13#32, 0x00198993#32, 0x01000313#32, 0xfa6994e3#32, 0x0040006f#32, 0x0005c4b7#32, 0x40048493#32,
   0x02000a93#32, 0x0040006f#32, 0x000042b7#32, 0x5302b303#32, 0x5002b383#32, 0x5082be03#32, 0x5102be83#32, 0x5382bf03#32,
   0x00c39f93#32, 0x01c31513#32, 0x00af8fb3#32, 0x300f8b93#32, 0x000e3503#32, 0x00331593#32, 0x00b55533#32, 0x0ff57d13#32,
@@ -33,15 +33,15 @@ def ownerCode : List (BitVec 32) := [
   0x406f07b3#32, 0x00fed7b3#32, 0x0017cc13#32, 0x00200a13#32, 0x006a1a33#32, 0x00000b13#32, 0x00000993#32, 0x5182b903#32,
   0x00030a63#32, 0x00038863#32, 0x0005c937#32, 0x20090913#32, 0x0040006f#32, 0x0004b503#32, 0x0084b583#32, 0x0104b603#32,
   0xfffb0293#32, 0x00567633#32, 0x01099313#32, 0x006b86b3#32, 0x00040713#32, 0x00000793#32, 0x000b0893#32, 0x03899c63#32,
-  0x41bd0833#32, 0xa45fc0ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32, 0x01099313#32, 0x006b86b3#32, 0x00040713#32,
-  0x41bd07b3#32, 0x000d8813#32, 0x000b0893#32, 0xa1dfc0ef#32, 0x00c0006f#32, 0x000d0813#32, 0xa11fc0ef#32, 0x00a93023#32,
+  0x41bd0833#32, 0xa4dfc0ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32, 0x01099313#32, 0x006b86b3#32, 0x00040713#32,
+  0x41bd07b3#32, 0x000d8813#32, 0x000b0893#32, 0xa25fc0ef#32, 0x00c0006f#32, 0x000d0813#32, 0xa19fc0ef#32, 0x00a93023#32,
   0x00b93423#32, 0x00c93823#32, 0x015484b3#32, 0x02090913#32, 0x00198993#32, 0xf94990e3#32, 0x2000e2b7#32, 0x30028293#32,
   0xec5b8ce3#32, 0x000042b7#32, 0x5302b303#32, 0x5002b383#32, 0xa60304e3#32, 0xa60382e3#32, 0x0005c4b7#32, 0x20048493#32,
-  0x20048913#32, 0x00000993#32, 0x001a5a13#32, 0x200b8b93#32, 0xf45fe06f#32]
+  0x20048913#32, 0x00000993#32, 0x001a5a13#32, 0x200b8b93#32, 0xf4dfe06f#32]
 theorem owner_fits : ownerCode.length ≤ 189 := by decide
 namespace RvsOwn
 theorem code_length : ownerCode.length = 189 := rfl
-abbrev pcO (i : Nat) : Word := 0x5cb4#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcO (i : Nat) : Word := 0x5cac#64 + BitVec.ofNat 64 (4 * i)
 abbrev oc (i n : Nat) := (ownerCode.drop i).take n
 macro "own_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (oc $i $k) (pcO $i) $k)
@@ -76,33 +76,33 @@ def nlHoleA : List (BitVec 32) := [
   0x00040593#32, 0xd54fd0ef#32, 0x08700693#32, 0xcd0fd0ef#32, 0x00a93023#32, 0x00b93423#32, 0x00c93823#32, 0x0100006f#32]
 def nlHoleB : List (BitVec 32) := [
   0x04048493#32, 0x02090913#32, 0x00198993#32, 0xfb4994e3#32, 0x000042b7#32, 0x5302b303#32, 0xfff30313#32, 0x5262b823#32,
-  0x6f90006f#32]
+  0x6f10006f#32]
 shrincs_block bNL1  := symRun {} (nlHoleA.take 10) 0x4ee8#64 10
 shrincs_block bNL2  := symRun {} ((nlHoleA.drop 10).take 2) 0x4f10#64 2
 shrincs_block bNL3a := symRun {} ((nlHoleA.drop 12).take 4) 0x4f18#64 4
 shrincs_block bNL3b := symRun {} (nlHoleB.take 4) 0x4f34#64 4
 shrincs_block bNL4  := symRun {} ((nlHoleB.drop 4).take 5) 0x4f44#64 5
-def bEXHead : List (BitVec 32) := [0xff813083#32, 0xff013403#32, 0xfe813483#32, 0xdc1fc06f#32]
+def bEXHead : List (BitVec 32) := [0xff813083#32, 0xff013403#32, 0xfe813483#32, 0xdc9fc06f#32]
 def bEXMid : List (BitVec 32) :=
   [0xfe013903#32, 0xfd813983#32, 0xfd013a03#32, 0xfc813a83#32,
    0xfc013b03#32, 0xfb813b83#32, 0xfb013c03#32, 0xfa813c83#32, 0xae0ff06f#32]
 def bEXTail : List (BitVec 32) := [0xfa013d03#32, 0xf9813d83#32, 0x00008067#32]
 structure OwnerExt (im : Image) : Prop where
   chain : CodeAt im 0x295c CODE_run_chain
-  exH : CodeAt im 0x59ec bEXHead
+  exH : CodeAt im 0x59e4 bEXHead
   exM : CodeAt im 0x27b8 bEXMid
   exT : CodeAt im 0x1ab8 bEXTail
   nlA : CodeAt im 0x4ee8 nlHoleA
   nlB : CodeAt im 0x4f34 nlHoleB
-shrincs_block bEXHBlk := symRun {} bEXHead 0x59ec#64 4
+shrincs_block bEXHBlk := symRun {} bEXHead 0x59e4#64 4
 shrincs_block bEXMBlk := symRun {} bEXMid 0x27b8#64 9
 shrincs_block bEXTBlk := symRun {} bEXTail 0x1ab8#64 3
 -- OD+c1: merge at 0x2460, c1 at 0x23e4 (Guard.Blocks); owner[272..303] holds twinsP2
 variable {im : Image} {s t : MachineState}
-theorem code_sub (hc : CodeAt im 0x5cb4 ownerCode) (i k : Nat) (hk : i + k ≤ 189) :
+theorem code_sub (hc : CodeAt im 0x5cac ownerCode) (i k : Nat) (hk : i + k ≤ 189) :
     CodeAt im (pcO i) (oc i k) := CodeAt.sub hc i k hk
 theorem blk {cfg : Config} {i k f : Nat} {r : Result} (hr : symRun cfg (oc i k) (pcO i) f = some r)
-    (hc : CodeAt im 0x5cb4 ownerCode) (hk : i + k ≤ 189) (hpc : s.pc = pcO i) (ho : r.obligs s) :
+    (hc : CodeAt im 0x5cac ownerCode) (hk : i + k ≤ 189) (hpc : s.pc = pcO i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (code_sub hc i k hk) s hpc ho
 def Run (im : Image) (s : MachineState) {α : Type} (p : OracleComp HashSpec α) (K B : Nat)
@@ -423,7 +423,7 @@ theorem InAt.frame {c : CL} (ok : c.Ok) (h : InAt s c) (hm : MemEqOutside c.wr s
   obtain ⟨a, b, d⟩ := h j hj
   refine ⟨(q 0 (by omega)).trans a, (q 8 (by omega)).trans b, ?_⟩
   rw [q 16 (by omega)]; exact d
-theorem cl1_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (ok : c.Ok) {j : Nat} (hj : j < c.n) (hpc : s.pc = pcO 141)
+theorem cl1_run (hc : CodeAt im 0x5cac ownerCode) {c : CL} (ok : c.Ok) {j : Nat} (hj : j < c.n) (hpc : s.pc = pcO 141)
     (rg : c.Regs s j) (hin : InAt s c) :
     ∃ t, Steps im s 11 11 t ∧ t.pc = (if j = c.sib then pcO 152 else pcO 165) ∧ NodeRegs t .x10 .x11 .x12 (c.g j) ∧
       t.getReg .x13 = packHdr0 0 KIND_BGS_GUARD c.r j c.d 0 0 ∧ t.getReg .x14 = W c.w1 ∧ t.getReg .x15 = W 0 ∧
@@ -444,18 +444,18 @@ theorem cl1_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (ok : c.Ok) {j : Nat}
     exact hdr_eq (k := 3) (by decide) (by omega) (by omega) (by omega)
   · ev [bCL1.res, rg.x8]
   · ev [bCL1.res, rg.x22]; rfl
-theorem clf_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (hpc : s.pc = pcO 165) (h26 : s.getReg .x26 = W c.cap) :
+theorem clf_run (hc : CodeAt im 0x5cac ownerCode) {c : CL} (hpc : s.pc = pcO 165) (h26 : s.getReg .x26 = W c.cap) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = 0x295c ∧ t.getReg .x1 &&& ~~~1#64 = pcO 167 ∧ t.getReg .x16 = W c.cap ∧
       Fr [.x1, .x16] [] s t :=
   ⟨bCLF.res.toState s, blk bCLF hc (by decide) hpc trivial, rfl, by ev [bCLF.res]; decide, by ev [bCLF.res, h26], frR rfl rfl _⟩
-theorem cl2_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (ok : c.Ok) (hpc : s.pc = pcO 152)
+theorem cl2_run (hc : CodeAt im 0x5cac ownerCode) {c : CL} (ok : c.Ok) (hpc : s.pc = pcO 152)
     (h26 : s.getReg .x26 = W c.cap) (h27 : s.getReg .x27 = W c.e) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = 0x295c ∧ t.getReg .x1 &&& ~~~1#64 = pcO 154 ∧ t.getReg .x16 = W (c.cap - c.e) ∧
       Fr [.x1, .x16] [] s t := by
   have := ok.e; have := ok.cap
   exact ⟨bCL2.res.toState s, blk bCL2 hc (by decide) hpc trivial, rfl, by ev [bCL2.res]; decide,
     by ev [bCL2.res, h26, h27]; exact bv_ofNat_sub (by omega) (by omega), frR rfl rfl _⟩
-theorem cl3_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (ok : c.Ok) {j : Nat} (hj : j < c.n) (hpc : s.pc = pcO 154)
+theorem cl3_run (hc : CodeAt im 0x5cac ownerCode) {c : CL} (ok : c.Ok) {j : Nat} (hj : j < c.n) (hpc : s.pc = pcO 154)
     (rg : c.Regs s j) {nd : Node} (hn : NodeRegs s .x10 .x11 .x12 nd) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = 0x295c ∧ t.getReg .x1 &&& ~~~1#64 = pcO 164 ∧ NodeRegs t .x10 .x11 .x12 nd ∧
       t.getReg .x13 = packHdr0 0 KIND_BGS_GUARD c.r j c.d 0 0 ∧ t.getReg .x14 = W c.w1 ∧
@@ -479,10 +479,10 @@ theorem cl3_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (ok : c.Ok) {j : Nat}
   · ev [bCL3.res, rg.x26, rg.x27]; exact bv_ofNat_sub (by omega) (by omega)
   · ev [bCL3.res, rg.x27]
   · ev [bCL3.res, rg.x22]; rfl
-theorem cl4_run (hc : CodeAt im 0x5cb4 ownerCode) (hpc : s.pc = pcO 164) :
+theorem cl4_run (hc : CodeAt im 0x5cac ownerCode) (hpc : s.pc = pcO 164) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = pcO 167 ∧ Fr [] [] s t :=
   ⟨bCL4.res.toState s, blk bCL4 hc (by decide) hpc trivial, rfl, frR rfl rfl _⟩
-theorem cls_run (hc : CodeAt im 0x5cb4 ownerCode) {c : CL} (ok : c.Ok) {j : Nat} (hj : j < c.n) (hpc : s.pc = pcO 167)
+theorem cls_run (hc : CodeAt im 0x5cac ownerCode) {c : CL} (ok : c.Ok) {j : Nat} (hj : j < c.n) (hpc : s.pc = pcO 167)
     (rg : c.Regs s j) {nd : Node} (hn : NodeRegs s .x10 .x11 .x12 nd) :
     ∃ t, Steps im s 7 7 t ∧ t.pc = (if j + 1 < c.n then pcO 141 else pcO 174) ∧ c.Regs t (j + 1) ∧
       Nd t (c.out + 32 * j) nd ∧ Fr [.x9, .x18, .x19] [(c.out + 32 * j, c.out + 32 * j + 24)] s t := by
@@ -518,7 +518,7 @@ theorem Arr.push {A n : Nat} {g : Nat → Node} {nd : Node} {rs : List (Nat × N
   · obtain rfl : j = n := by omega
     rw [if_neg hlt, if_pos rfl]; exact hnd
 theorem Sub.refl (rs : List (Nat × Nat)) : Sub rs rs := fun r h => ⟨r, h, le_rfl, le_rfl⟩
-theorem cl_one (hc : CodeAt im 0x5cb4 ownerCode) (hch : CodeAt im 0x295c CODE_run_chain) {c : CL} (ok : c.Ok) {s0 u : MachineState} {j : Nat}
+theorem cl_one (hc : CodeAt im 0x5cac ownerCode) (hch : CodeAt im 0x295c CODE_run_chain) {c : CL} (ok : c.Ok) {s0 u : MachineState} {j : Nat}
     {as : List (Node × Node)} (hj : j < c.n) (hl : as.length = j) (hin : InAt s0 c) (hI : c.Inv s0 j as u) :
     Run im u (ftsChainSaveM c.U c.pos c.r c.ow c.d j c.e (c.g j)) (83 + 21 * c.cap) c.cap
       fun t b => c.Inv s0 (j + 1) (as ++ [b]) t := by
@@ -613,7 +613,7 @@ theorem cl_one (hc : CodeAt im 0x5cb4 ownerCode) (hch : CodeAt im 0x295c CODE_ru
       exact (((hI.edge hlt).frame f1.2 (by omega) (by simp)).frame f2.2 (by omega) (by simp)).frame f3.2 (by omega) (by simp [hbR]; omega)
     obtain ⟨t4, s4, inv4⟩ := hfinish p3 rg3 n3 f13 arr3 ed3
     exact ⟨t4, 7, le_rfl, s4, inv4⟩
-theorem cl_loop (hc : CodeAt im 0x5cb4 ownerCode) (hch : CodeAt im 0x295c CODE_run_chain) {c : CL} (ok : c.Ok) (hn : 0 < c.n) (hpc : s.pc = pcO 141)
+theorem cl_loop (hc : CodeAt im 0x5cac ownerCode) (hch : CodeAt im 0x295c CODE_run_chain) {c : CL} (ok : c.Ok) (hn : 0 < c.n) (hpc : s.pc = pcO 141)
     (rg : c.Regs s 0) (hin : InAt s c) :
     Run im s (seqM (fun j => ftsChainSaveM c.U c.pos c.r c.ow c.d j c.e (c.g j)) c.n 0)
       (c.n * (83 + 21 * c.cap)) (c.n * c.cap) fun t as =>
@@ -635,7 +635,7 @@ theorem bv_and_7 (n : Nat) : BitVec.ofNat 64 n &&& 7#64 = BitVec.ofNat 64 (n % 8
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.and_two_pow_sub_one_eq_mod _ 3,
     Nat.mod_mod_of_dvd _ (show 2 ^ 3 ∣ 2 ^ 64 by decide)]
   exact (Nat.mod_eq_of_lt (by omega)).symm
-theorem ml_one (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {U pos ow src x : Nat} {tops : List (Node × Node)}
+theorem ml_one (hc : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {U pos ow src x : Nat} {tops : List (Node × Node)}
     (hu : U = 16 ∨ U = 32 ∨ U = 64) (how : ow < U) (hx : x < 16)
     (hsrc : src = 0xa0000 ∨ src = 0xa8000) (htlen : tops.length = nOwners U 1) (htops : TopsAt s src tops)
     (hpc : s.pc = pcO 78) (h8 : s.getReg .x8 = W (bgsWord1 pos 0 ow)) (h9 : s.getReg .x9 = W src)
@@ -720,7 +720,7 @@ theorem ml_one (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_has
   · rw [f5.1 _ (by decide), f4.1 _ (by decide), f3.1 _ (by decide), f2.1 _ (by decide), f1.1 _ (by decide)]; exact h18
   · ev [t5, bML3.res, h19_4, bv_ofNat_add]
   · ev [t5, bML3.res, h20_4, bv_ofNat_add]; congr 1
-theorem ml_loop (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {U pos ow src : Nat} {tops : List (Node × Node)}
+theorem ml_loop (hc : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {U pos ow src : Nat} {tops : List (Node × Node)}
     (hu : U = 16 ∨ U = 32 ∨ U = 64) (how : ow < U)
     (hsrc : src = 0xa0000 ∨ src = 0xa8000) (htlen : tops.length = nOwners U 1) (htops : TopsAt s src tops)
     (hpc : s.pc = pcO 78) (h8 : s.getReg .x8 = W (bgsWord1 pos 0 ow)) (h9 : s.getReg .x9 = W src)
@@ -1087,7 +1087,7 @@ def levelCL (gd : Item) (r ow dst d inp st : Nat) (g : Nat → Node) : CL where
   sib := sibOf (decide (ow = gd.owner r)) r d (gd.ch.leaf r)
   slot := slotA (1 + ftsEdgeOff r + d)
   g := g
-theorem level_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow src dst d inp st : Nat} {g : Nat → Node}
+theorem level_run (hc : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow src dst d inp st : Nat} {g : Nat → Node}
     (hr : r < 15) (how : ow < nOwners gd.pos.U r) (hbuf : buffers r src dst)
     (hd : d < roundL r) (hd0 : r = 0 → d = 3)
     (hpc : s.pc = pcO 106) (henv : Env s gd r ow dst d)
@@ -1247,13 +1247,13 @@ theorem level_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_
         ((kp2 .x27 (by decide)).trans t0_27),
         f0.trans ((f1.weaken (by decide) (by simp [Sub])).trans (f2.weaken (by decide) (by simp [Sub])))⟩
       rw [levelOut, if_neg (by omega)]; rfl
-theorem disp_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow dst d : Nat}
+theorem disp_run (hc : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow dst d : Nat}
     (hr : r < 15) (hd : d < roundL r) (hd0' : r = 0 → d = 3) (hpc : s.pc = pcO 174) (henv : Env s gd r ow dst d)
     (h8 : s.getReg .x8 = W (bgsWord1 gd.pos.nat 0 ow))
     (h20 : s.getReg .x20 = W (2 ^ (d + 1)))
     (h23 : s.getReg .x23 = W (0x300 + r * 4096 + d * 2 ^ 28)) :
     if d = 0 ∨ (r = 0 ∧ d = 3) then
-      ∃ t k, k ≤ 8 ∧ Steps im s k k t ∧ t.pc = 0x59ec ∧ Fr allClob [] s t
+      ∃ t k, k ≤ 8 ∧ Steps im s k k t ∧ t.pc = 0x59e4 ∧ Fr allClob [] s t
     else
       ∃ t, Steps im s 15 15 t ∧ t.pc = 0x4ee8 ∧
         t.getReg .x8 = W (bgsWord1 gd.pos.nat 0 ow) ∧ t.getReg .x9 = W 0x5c200 ∧
@@ -1277,7 +1277,7 @@ theorem disp_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_h
   have hs1 : Steps im t0 4 4 (bD1.res.toState t0) := blk bD1 hc (by decide) p0 trivial
   let t1 := bD1.res.toState t0
   have f1 : Fr [.x5, .x6, .x7] [] t0 t1 := frR rfl rfl _
-  have p1 : t1.pc = if d = 0 then 0x59ec else pcO 181 := by
+  have p1 : t1.pc = if d = 0 then 0x59e4 else pcO 181 := by
     ev [t1, bD1.res, show t0.getMem 0x4530#64 = W d from (f0.2 _ (by simp)).trans henv.m_d]
     by_cases h : d = 0
     · subst h; decide
@@ -1293,7 +1293,7 @@ theorem disp_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_h
       have hs2 : Steps im t1 1 1 (bD2.res.toState t1) := blk bD2 hc (by decide) p1 trivial
       let t2 := bD2.res.toState t1
       have f2 : Fr [] [] t1 t2 := frR rfl rfl _
-      have p2 : t2.pc = 0x59ec := by
+      have p2 : t2.pc = 0x59e4 := by
         ev [t2, bD2.res, show t1.getReg .x7 = W r from by ev [t1, bD1.res, show t0.getMem 0x4500#64 = W r from (f0.2 _ (by simp)).trans henv.m_r]]
         subst hr0; decide
       exact ⟨t2, 8, le_rfl, (hs0.trans hs1).trans hs2, p2, f01.trans (f2.weaken (by decide) (by simp [Sub]))⟩
@@ -1334,7 +1334,7 @@ def climbB (U ow r : Nat) : Nat → Nat
       2 ^ (d + 1) * CodeW.capAt U ow r d +
       if d = 0 ∨ (r = 0 ∧ d = 3) then 0
       else 2 ^ d + climbB U ow r d
-theorem climb_run (hc : CodeAt im 0x5cb4 ownerCode) (he : OwnerExt im) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow src dst : Nat}
+theorem climb_run (hc : CodeAt im 0x5cac ownerCode) (he : OwnerExt im) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow src dst : Nat}
     (hr : r < 15) (how : ow < nOwners gd.pos.U r) (hbuf : buffers r src dst) :
     ∀ (k : Nat) (cur : List Node) (s : MachineState) (inp st : Nat),
       0 < k → k ≤ roundL r → (r = 0 → k = 4) →
@@ -1345,7 +1345,7 @@ theorem climb_run (hc : CodeAt im 0x5cb4 ownerCode) (he : OwnerExt im) (hm : Cod
       (∀ j < 2 ^ k, Nd s (inp + st * j) (cur.getD j 0)) →
       Run im s (ftsClimbM gd.pos.U gd.pos.nat r ow (gd.ch.leaf r) (ownerDigits gd r ow) k cur)
         (climbK gd.pos.U ow r k) (climbB gd.pos.U ow r k) fun t res =>
-          t.pc = 0x59ec ∧
+          t.pc = 0x59e4 ∧
           Fr allClob (climbWr (decide (ow = gd.owner r)) r dst ow (k - 1)) s t ∧
           res.1.length = (if r = 0 then 16 else 2) ∧
           Arr t (ownerBase dst r ow) (if r = 0 then 16 else 2) (fun j => res.1.getD j 0) ∧
@@ -1624,9 +1624,9 @@ theorem bgsWord1_eq_add {pos ow : Nat} (hp : pos < 2 ^ 40) (ho : ow < 2 ^ 16) :
   unfold bgsWord1
   rw [Nat.mod_eq_of_lt hp, Nat.mod_eq_of_lt ho]
   congr 1
-theorem entry_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow src dst : Nat}
+theorem entry_run (hc : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) {gd : Item} {r ow src dst : Nat}
     (hr : r < 15) (how : ow < nOwners gd.pos.U r)
-    (hpc : s.pc = 0x5cb4#64) (hsp : s.getReg .x2 = 0xfa0000#64) (hpos : s.getMem 0x10e0#64 = W gd.pos.nat)
+    (hpc : s.pc = 0x5cac#64) (hsp : s.getReg .x2 = 0xfa0000#64) (hpos : s.getMem 0x10e0#64 = W gd.pos.nat)
     (h10 : s.getReg .x10 = W r) (h11 : s.getReg .x11 = W ow) (h12 : s.getReg .x12 = W src)
     (h13 : s.getReg .x13 = (if decide (ow = gd.owner r) then W (gd.ch.leaf r) else -1))
     (h14 : s.getReg .x14 = W (ownerBase dst r ow)) (h15 : s.getReg .x15 = W (Survive.roundCap gd.pos.U ow r)) :
@@ -1673,7 +1673,7 @@ theorem entry_run (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       (rw [hmem_at]; simp [bE0.res, memEval, Addr.eval, E.eval, hsp])
 theorem exit_run (he : OwnerExt im) {s0 u : MachineState}
-    (hpc : u.pc = 0x59ec) (hsp : u.getReg .x2 = 0xfa0000#64) (h1 : s0.getReg .x1 = pc 78)
+    (hpc : u.pc = 0x59e4) (hsp : u.getReg .x2 = 0xfa0000#64) (h1 : s0.getReg .x1 = pc 78)
     (hkeep : RegsPreserved allClob s0 u) (hsav : Saved s0 u) :
     ∃ t, Steps im u 16 16 t ∧ t.pc = pc 78 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = u.getMem a := by
   have hs1 : Steps im u 4 4 (bEXHBlk.res.toState u) :=
@@ -1861,7 +1861,7 @@ def r14CL (gd : Item) (seeds : List Node) (ow : Nat) : CL where
   sib := if decide (ow = gd.owner 14) then gd.ch.leaf 14 else 2 ^ 64 - 1
   slot := slotA 0
   g := fun x => seeds.getD (4 * ow + x) 0
-theorem r14_setup (hc : CodeAt im 0x5cb4 ownerCode) {gd : Item} {seeds : List Node} {ow dst : Nat}
+theorem r14_setup (hc : CodeAt im 0x5cac ownerCode) {gd : Item} {seeds : List Node} {ow dst : Nat}
     (how : ow < nOwners gd.pos.U 14)
     (hro : BookMem s) (hdigs : OwnerDigs s gd 14 ow) (hsd : SeedsAt s seeds)
     (hpc : s.pc = pcO 49) (h5 : s.getReg .x5 = 0x4000#64) (h8 : s.getReg .x8 = W (bgsWord1 gd.pos.nat 0 ow))
@@ -1947,7 +1947,7 @@ theorem r14_setup (hc : CodeAt im 0x5cb4 ownerCode) {gd : Item} {seeds : List No
       by rw [hmem_at]; simp [bR14.res, memEval, Addr.eval, E.eval, h5],
       by rw [hmem_at]; simp [bR14.res, memEval, Addr.eval, E.eval, h5]; rfl⟩
   exact ⟨t1, hs0, by ev [t1, bR14.res]; decide, hok14, hrg14, hin14, henv1, f1⟩
-theorem r14_leaves (hc : CodeAt im 0x5cb4 ownerCode) (hch : CodeAt im 0x295c CODE_run_chain) {gd : Item} {seeds : List Node} {ow dst : Nat}
+theorem r14_leaves (hc : CodeAt im 0x5cac ownerCode) (hch : CodeAt im 0x295c CODE_run_chain) {gd : Item} {seeds : List Node} {ow dst : Nat}
     (how : ow < nOwners gd.pos.U 14)
     (hro : BookMem s) (hdigs : OwnerDigs s gd 14 ow) (hsd : SeedsAt s seeds)
     (hpc : s.pc = pcO 49) (h5 : s.getReg .x5 = 0x4000#64) (h8 : s.getReg .x8 = W (bgsWord1 gd.pos.nat 0 ow))
@@ -2022,11 +2022,11 @@ theorem r14_leaves (hc : CodeAt im 0x5cb4 ownerCode) (hch : CodeAt im 0x295c COD
   · have hnd := (ed2 (by dsimp [r14CL]; simp [decide_eq_true hact, hlf_lt])).frame f34.2 (by unfold slotA; decide) (by simp)
     simp only [decide_eq_true hact, ite_true] at hnd
     exact hnd
-theorem owner_run_aux (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) (he : OwnerExt im)
+theorem owner_run_aux (hc : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) (he : OwnerExt im)
     {s : MachineState} {seed : List Node} {gd : Item} {r src dst ow : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)}
     (henv : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (how : ow < nOwners gd.pos.U r)
-    (hbuf : buffers r src dst) (hpc : s.pc = 0x5cb4#64) (h1 : s.getReg .x1 = pc 78)
+    (hbuf : buffers r src dst) (hpc : s.pc = 0x5cac#64) (h1 : s.getReg .x1 = pc 78)
     (h10 : s.getReg .x10 = W r) (h11 : s.getReg .x11 = W ow) (h12 : s.getReg .x12 = W src)
     (h13 : s.getReg .x13 = (if decide (ow = gd.owner r) then W (gd.ch.leaf r) else -1))
     (h14 : s.getReg .x14 = W (ownerBase dst r ow)) (h15 : s.getReg .x15 = W (Survive.roundCap gd.pos.U ow r))
@@ -2057,7 +2057,7 @@ theorem owner_run_aux (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 C
     · exact ⟨(0x4500, 0x4540), by simp [ownerWr], le_rfl, by omega⟩
     · exact ⟨(0xf9ff98, 0xfa0000), by simp [ownerWr], le_rfl, le_rfl⟩
   have hfinish_climb : ∀ {u : MachineState} {lv : List (Node × Node)} {res : List Node × List Node},
-      u.pc = 0x59ec →
+      u.pc = 0x59e4 →
       Fr allClob (ownerWr (decide (ow = gd.owner r)) r dst ow) s u →
       Saved s u →
       res.1.length = (if r = 0 then 16 else 2) →
@@ -2424,7 +2424,7 @@ theorem owner_run_aux (hc : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 C
         obtain ⟨t6, sEX, hres⟩ := hfinish_climb p5 fall sav5 hl5 arr5 el5 ed5 (fun _ h => absurd h hr14)
         exact Run.steps sEX le_rfl (Run.ret hres)
 end RvsOwn
-theorem owner_run {im : Image} (h : CodeAt im 0x5cb4 ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) (he : RvsOwn.OwnerExt im) : OwnerRun im := by
+theorem owner_run {im : Image} (h : CodeAt im 0x5cac ownerCode) (hm : CodeAt im 0x2460 CODE_hash_merge_m) (hc1 : CodeAt im 0x23e4 CODE_hout_node_c1) (he : RvsOwn.OwnerExt im) : OwnerRun im := by
   intro s seed gd r src dst i tops mg henv hr hi hbuf hpc h1 h10 h11 h12 h13 h14 h15 hdigs
   refine (RvsOwn.owner_run_aux h hm hc1 he henv hr hi hbuf hpc h1 h10 h11 h12 h13 h14 h15 hdigs).conseq le_rfl ?_
   rintro t o c ⟨⟨p, rg, mm, out, digs⟩, hc1, hc2⟩ _

@@ -559,7 +559,7 @@ def parent (l : Fin 3) : Fin 4 := ⟨l.val+1,by omega⟩
 def exit (l : Fin 3) : BitVec 32 := ![0x3240106f#32, 0x2e80106f#32, 0x2ac0106f#32] l
 
 def startCode : List (BitVec 32) := [0x00300293#32, 0x0001a337#32, 0x04533023#32]
-def loopChk : List (BitVec 32) := [0x0402b303#32, 0x240300e3#32]
+def loopChk : List (BitVec 32) := [0x0402b303#32, 0x22030ce3#32]
 def loopDec : List (BitVec 32) :=
   [0xfff30313#32, 0x0462b023#32, 0x00fd81b7#32, 0x94018193#32, 0x00fa0137#32]
 def loopDisp : List (BitVec 32) :=
@@ -578,7 +578,7 @@ def moved1Paths : List (BitVec 32) := [
   0x000202b7#32, 0x405484b3#32, 0x0e8b3903#32, 0x20090913#32, 0x0000b6b7#32, 0x7e068693#32, 0x865fdaef#32, 0x0900006f#32]
 def moved1Slot : List (BitVec 32) := [
   0x0204e303#32, 0x08031e63#32, 0x01c4e303#32, 0x00141413#32, 0x00640433#32, 0x00641493#32, 0x012484b3#32, 0x0184e303#32,
-  0x0004e383#32, 0x20737e63#32, 0x0284b383#32, 0xfc039ae3#32, 0x2300106f#32, 0x0006b603#32, 0x0086b683#32, 0x00073783#32,
+  0x0004e383#32, 0x20737e63#32, 0x0284b383#32, 0xfc039ae3#32, 0x2280106f#32, 0x0006b603#32, 0x0086b683#32, 0x00073783#32,
   0x00873803#32, 0x0104b383#32, 0x01039393#32, 0x60038393#32, 0xffc28293#32, 0x01c29293#32, 0x00538533#32, 0x0e0b3583#32,
   0x0e40006f#32, 0x000022b7#32, 0x80028293#32, 0x00002337#32, 0x93030313#32, 0x00058393#32, 0x0002be03#32, 0x02ae0e33#32,
   0x007e0e33#32, 0x020e1e93#32, 0x020ede93#32, 0x01d2b023#32, 0x020e5393#32, 0x00828293#32, 0xfe62e0e3#32, 0x000f8067#32,
@@ -586,18 +586,18 @@ def moved1Slot : List (BitVec 32) := [
   0x0583ec83#32, 0x0083ee83#32, 0x0483ef03#32, 0x001c1f93#32, 0x018f8fb3#32, 0x003f9f93#32, 0x01fe86b3#32, 0xfe868693#32,
   0x001c9f93#32, 0x019f8fb3#32, 0x003f9f93#32, 0x01ff0733#32, 0xfe870713#32, 0x00068e93#32, 0x000e0463#32, 0x00070e93#32,
   0x014eee83#32, 0x03d4a023#32, 0x00100313#32, 0x12640c63#32, 0x0284b283#32, 0x00300313#32, 0x1662ea63#32, 0xf0629ce3#32,
-  0x1e8010ef#32, 0x03039393#32, 0x0e0b3583#32, 0x007585b3#32, 0x00189893#32, 0x01170733#32, 0x02871713#32, 0x50070513#32,
+  0x1e0010ef#32, 0x03039393#32, 0x0e0b3583#32, 0x007585b3#32, 0x00189893#32, 0x01170733#32, 0x02871713#32, 0x50070513#32,
   0x000d0c93#32, 0x00ab3023#32, 0x00bb3423#32, 0x00cb3823#32, 0x00db3c23#32, 0x02fb3023#32, 0x030b3423#32, 0x020b3823#32,
   0x020b3c23#32, 0xc94fe06f#32, 0x0004b603#32, 0x0084b683#32, 0x0104b703#32, 0x0204b783#32, 0x0284b803#32, 0x0304b883#32,
   0x01099313#32, 0x006b8533#32, 0x00040593#32, 0xd54fd0ef#32, 0x08700693#32, 0xcd0fd0ef#32, 0x00a93023#32, 0x00b93423#32,
   0x00c93823#32, 0x0100006f#32, 0x00f91337#32, 0xe4616ae3#32, 0xb08fe06f#32, 0x04048493#32, 0x02090913#32, 0x00198993#32,
-  0xfb4994e3#32, 0x000042b7#32, 0x5302b303#32, 0xfff30313#32, 0x5262b823#32, 0x6f90006f#32, 0x00000013#32, 0x00001537#32,
+  0xfb4994e3#32, 0x000042b7#32, 0x5302b303#32, 0xfff30313#32, 0x5262b823#32, 0x6f10006f#32, 0x00000013#32, 0x00001537#32,
   0x0e853283#32, 0x00c29293#32, 0x00428293#32, 0x00553023#32, 0x0e053283#32, 0x0092d293#32, 0x00553423#32, 0x00060337#32,
   0x04033283#32, 0x00553823#32, 0x04833283#32, 0x00553c23#32, 0x06033283#32, 0x02553023#32, 0x06833283#32, 0x02553423#32,
   0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x04050613#32, 0x00000073#32, 0x000022b7#32, 0xc4828067#32,
   0x0440006f#32, 0x0040006f#32, 0xf15fc1ef#32, 0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32, 0x080db303#32,
   0x088db383#32, 0x020d8e13#32, 0x01c38863#32, 0x00028393#32, 0x00030293#32, 0x00038313#32, 0x00128c93#32, 0x00130c13#32,
-  0x1850006f#32, 0x00fa0137#32, 0x949ff06f#32, 0x00c0106f#32, 0x0143d393#32, 0x007585b3#32, 0x00008067#32, 0x00000013#32]
+  0x17d0006f#32, 0x00fa0137#32, 0x949ff06f#32, 0x0040106f#32, 0x0143d393#32, 0x007585b3#32, 0x00008067#32, 0x00000013#32]
 theorem moved1Slot_length : moved1Slot.length = 168 := by decide +kernel
 def moved1 : List (BitVec 32) := moved1Slot ++ moved1Paths
 def pad14 : List (BitVec 32) := [
@@ -605,7 +605,7 @@ def pad14 : List (BitVec 32) := [
   0x02028913#32, 0x00690933#32, 0x0000e6b7#32, 0xdb768693#32, 0xfa0fdaef#32, 0xea5fd06f#32]
 def moved2Head : List (BitVec 32) := [
   0xca4fdaef#32, 0x000204b7#32, 0x100b3283#32, 0x1382b313#32, 0x40600333#32, 0x19c37313#32, 0x06428913#32, 0x00690933#32,
-  0x0000d6b7#32, 0x76368693#32, 0xc7cfdaef#32, 0xb78fd06f#32, 0x00000013#32, 0x00000013#32]
+  0x0000d6b7#32, 0x76368693#32, 0xc7cfdaef#32, 0xb78fd06f#32]
 def moved2Tail : List (BitVec 32) := [
   0x00194293#32, 0x00529293#32, 0x005482b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x00a9b023#32, 0x00b9b423#32,
   0x00c9b823#32, 0x02098993#32, 0x00195913#32, 0xfc791ae3#32, 0x000a8067#32]
@@ -614,9 +614,9 @@ theorem moved1Paths_length : moved1Paths.length = 24 := rfl
 theorem moved1_length : moved1.length = 192 := by
   simp only [moved1, List.length_append, moved1Slot_length, moved1Paths_length]
 theorem pad14_length : pad14.length = 14 := rfl
-theorem moved2Head_length : moved2Head.length = 14 := rfl
+theorem moved2Head_length : moved2Head.length = 12 := rfl
 theorem moved2Tail_length : moved2Tail.length = 13 := rfl
-theorem moved2_length : moved2.length = 33 := by
+theorem moved2_length : moved2.length = 31 := by
   simp only [moved2, List.length_append, moved2Head_length, Store.copyCode_length, moved2Tail_length]
 theorem startCode_length : startCode.length = 3 := rfl
 theorem loopCode_length : loopCode.length = 14 := rfl
@@ -626,7 +626,7 @@ def body : List (BitVec 32) :=
   rowCode ++ (moved1 ++ (Winner.helperTail ++ (pad14 ++ (DpBoot.embedded ++
     (Store.shared ++ moved2)))))
 
-theorem body_length : body.length = 661 := by
+theorem body_length : body.length = 659 := by
   simp only [body,List.length_append,rowCode_length,moved1_length,Winner.helperTail_length,pad14_length,
     DpBoot.embedded_length,Store.shared_length,moved2_length]
 
@@ -653,7 +653,7 @@ structure HoleSites (im : Image) : Prop where
   p0 : CodeAt im 0x5020 moved1Paths
   p1 : CodeAt im 0x510c pad14
   p2h : CodeAt im 0x5438 moved2Head
-  p2t : CodeAt im 0x5488 moved2Tail
+  p2t : CodeAt im 0x5480 moved2Tail
 
 structure At (p : Parts) : Prop where
   start : CodeAt p.image 0x4a68 startCode
@@ -708,9 +708,9 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) : At p := by
   have hms : CodeAt p.image 0x4c34 Store.missCode := CodeAt.sub rc 115 6 (by decide)
   have hcr : CodeAt p.image 0x4c4c Carry.sub := CodeAt.sub rc 121 57 (by decide)
   have hhs : CodeAt p.image 0x4d30 Winner.helperSub := CodeAt.sub rc 178 20 (by decide)
-  have hcopy : CodeAt p.image 0x5470 Store.copyCode := by
-    have hcp : (moved2.drop 14).take 6 = Store.copyCode := by rfl
-    have sub := CodeAt.sub mv2 14 6 (by rw [moved2_length]; decide)
+  have hcopy : CodeAt p.image 0x5468 Store.copyCode := by
+    have hcp : (moved2.drop 12).take 6 = Store.copyCode := by rfl
+    have sub := CodeAt.sub mv2 12 6 (by rw [moved2_length]; decide)
     rw [hcp] at sub; exact sub
   have slink : Store.Linked p := by
     refine ⟨⟨hls,hhd,hsg,hhs,htail⟩,hfr,hsr,hwr,hms,sh,hcopy,?_,?_,?_⟩
@@ -723,12 +723,12 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) : At p := by
     have eq : (moved1.drop 168).take 24 = moved1Paths := by decide +kernel
     rw [eq] at sub; exact sub
   have hp2h : CodeAt p.image 0x5438 moved2Head := by
-    have sub := CodeAt.sub mv2 0 14 (by rw [moved2_length]; decide)
-    have eq : (moved2.drop 0).take 14 = moved2Head := rfl
+    have sub := CodeAt.sub mv2 0 12 (by rw [moved2_length]; decide)
+    have eq : (moved2.drop 0).take 12 = moved2Head := rfl
     rw [eq] at sub; simpa using sub
-  have hp2t : CodeAt p.image 0x5488 moved2Tail := by
-    have sub := CodeAt.sub mv2 20 13 (by rw [moved2_length])
-    have eq : (moved2.drop 20).take 13 = moved2Tail := rfl
+  have hp2t : CodeAt p.image 0x5480 moved2Tail := by
+    have sub := CodeAt.sub mv2 18 13 (by rw [moved2_length])
+    have eq : (moved2.drop 18).take 13 = moved2Tail := rfl
     rw [eq] at sub; exact sub
   have hslot : CodeAt p.image 0x4d80 moved1Slot := (split_code mv1).1
   exact ⟨hst,hlp,hcr,slink,⟨hslot,hp0,hp14,hp2h,hp2t⟩⟩
@@ -849,7 +849,7 @@ theorem loop_next (fit : p.Fits) (layout : Layout p) (hc : At p)
 theorem loop_done (hc : At p) (hp : s.pc = 0x4a74) (tag : s.getMem 0x1a040 = w 0)
     (hn : n < 26) (key : s.getReg .x20 = w (Retry.recordAt 0 n))
     (pair : PairAt s (w (Carry.base 0 n)) (htShape 0) q) (dg : Mid.DigMem s gd) :
-    ∃ t k c, k ≤ 40 ∧ c ≤ 52 ∧ Steps p.image s k c t ∧ t.pc = 0x54bc ∧
+    ∃ t k c, k ≤ 40 ∧ c ≤ 52 ∧ Steps p.image s k c t ∧ t.pc = 0x54b4 ∧
       t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 q)).2 ∧
       t.getMem (Carry.slot 0) = s.getReg .x20 ∧
       ∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = s.getMem a := by
@@ -874,7 +874,7 @@ theorem loop_done (hc : At p) (hp : s.pc = 0x4a74) (tag : s.getMem 0x1a040 = w 0
   have s2 := symRun_sound loopChkBlk hchk u1 p1 hobChk
   set u2 := loopChkBlk.res.toState u1 with hu2
   have m2 : ∀ a, u2.getMem a = u1.getMem a := SymState.memEq_of_nil rfl u1 _
-  have p2 : u2.pc = 0x54bc := by
+  have p2 : u2.pc = 0x54b4 := by
     simp only [hu2,Result.toState_pc,loopChkBlk.res,E.eval,CmpOp.eval,u1_5]
     change (if u1.getMem 0x1a040 == 0#64 then _ else _) = _
     rw [u1_tag]; decide
@@ -1063,7 +1063,7 @@ def Finish (p : Parts) : Prop :=
     Done p 2 gd sk msg top x fuel i j cache s u (some (w2,a2,c2)) k2 →
     Done p 1 gd sk msg top x fuel i j c2 u v (some (w1,a1,c1)) k1 →
     Done p 0 gd sk msg top x fuel i j c1 v b (some (w0,a0,c0)) k0 →
-    t.pc = 0x54bc → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
+    t.pc = 0x54b4 → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
     t.getMem (Carry.slot 0) = b.getReg .x20 →
     (∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = b.getMem a) →
     SimRun p.image t (last sk top x i gd c0 w2 w1 w0 a2 a1 a0) left
@@ -1201,7 +1201,7 @@ theorem Held.final (h : Held r gd win active s ptr)
 structure Input (p : Parts) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (c : PrefixCache)
     (w2 w1 w0 : Selected) (a2 a1 a0 : Active) (t : MachineState) : Prop where
-  pc : t.pc = 0x54bc
+  pc : t.pc = 0x54b4
   saved : Resume.Saved p t sk msg top x fuel i j gd.pos
   pending : Resume.Pending t j c
   digest : Mid.DigMem t gd

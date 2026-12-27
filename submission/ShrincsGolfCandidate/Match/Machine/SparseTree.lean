@@ -1080,7 +1080,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1558 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1556 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1107,7 +1107,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 12154 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 12152 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1912,7 +1912,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1558 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1556 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by

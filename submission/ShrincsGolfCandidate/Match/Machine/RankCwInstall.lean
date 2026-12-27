@@ -106,6 +106,7 @@ set_option maxHeartbeats 4000000
 
 variable {im : Image} {s t : MachineState} {i : Nat}
 
+-- LZ06: only the packed signer input moves down one word. The decoded rank layout stays fixed.
 def rodec : List Byte := [
   0xad#8, 0x04#8, 0xa4#8, 0xa4#8, 0xb9#8, 0xda#8, 0x03#8, 0xdf#8, 0x02#8, 0x70#8, 0x84#8, 0xb0#8, 0x15#8, 0x65#8, 0x37#8, 0x73#8,
   0xc4#8, 0x05#8, 0x53#8, 0x73#8, 0x73#8, 0x00#8, 0x6b#8, 0x1a#8, 0x38#8, 0xe1#8, 0x2e#8, 0x7e#8, 0x41#8, 0x5e#8, 0x7c#8, 0x10#8,
@@ -223,16 +224,16 @@ structure Fixed (s : MachineState) (i : Nat) : Prop where
   stop : s.getReg .x31 = W 0xfffdb0
 
 structure Input (s : MachineState) (i j : Nat) : Prop extends Fixed s i where
-  src : s.getReg .x8 = W (0xfffec0 + (start i + j))
+  src : s.getReg .x8 = W (0xfffeb8 + (start i + j))
   val : s.getReg .x5 = acc (start i) j
 
 theorem oneDigit {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 8#64)
-    (ld : DataAt rodecPad 0xfffec8 s) {j : Nat} (r : Input s i j) (hb : start i + j < 301) :
+    (ld : DataAt rodecPad 0xfffec0 s) {j : Nat} (r : Input s i j) (hb : start i + j < 301) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = (if more (start i+j) then pcT + 8#64 else pcT + 28#64) ∧
       Input t i (j+1) ∧ t.getReg .x7 = digit (start i+j) ∧ ∀ q, t.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.LB .x7 .x8 8#12)) :=
     (CodeAt.fetch_at hc 2 0x00840383#32 rfl s hp).trans rfl
-  have a : s.getReg .x8 + signExtend12 8#12 = W (0xfffec8 + (start i+j)) := by
+  have a : s.getReg .x8 + signExtend12 8#12 = W (0xfffec0 + (start i+j)) := by
     rw [r.src, show signExtend12 8#12 = W 8 from rfl, W, W, W, bv_ofNat_add]
     congr 1; omega
   have valid : accessValid (s.getReg .x8 + signExtend12 8#12) 1 = true := by
@@ -244,7 +245,7 @@ theorem oneDigit {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 8#
     refine Steps.step hf ?_ (Steps.refl _)
     rw [classify_sound (m := .load .b .x7 .x8 (signExtend12 8#12)) rfl s]
     rw [a] at valid
-    have hb' := Lz.getByte_of_dataAt (by decide : 0xfffec8 % 8 = 0) ld (start i+j)
+    have hb' := Lz.getByte_of_dataAt (by decide : 0xfffec0 % 8 = 0) ld (start i+j)
       (by rw [hstreamPad]; omega) (by omega)
     simp only [Micro.exec, LoadKind.width, valid, if_true, LoadKind.read, a, hp, hb']
     have hpc' : pcT + 8#64 + 4 = pcT + 12#64 := by bv_omega
@@ -265,7 +266,7 @@ theorem oneDigit {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 8#
     rw [r.val, h7, acc]
 
 theorem readRow {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 8#64)
-    (ld : DataAt rodecPad 0xfffec8 s) (hi : i < 104) (r : Input s i 0) :
+    (ld : DataAt rodecPad 0xfffec0 s) (hi : i < 104) (r : Input s i 0) :
     ∃ t, Steps im s (5*(digits i+1)) (5*(digits i+1)) t ∧ t.pc = pcT + 28#64 ∧
       Input t i (digits i+1) ∧ t.getReg .x7 = lastDigit i ∧ ∀ q, t.getMem q = s.getMem q := by
   obtain ⟨h1, h2, h3, h4⟩ := boundaries i hi
@@ -294,9 +295,9 @@ theorem dispatch {pcT : Word} (hc : CodeAt im pcT vtail21)
     (hp : s.pc = pcT + 28#64) (hi : i < 104) (r : Input s i (digits i+1))
     (h7 : s.getReg .x7 = lastDigit i) (w : WrittenRows s i) :
     ∃ t, Steps im s (dispatchCost i) (dispatchCost i) t ∧ t.pc = pcT + 56#64 ∧ Fixed t i ∧
-      t.getReg .x8 = W (0xfffec0 + start (i+1)) ∧ t.getReg .x28 = row i ∧
+      t.getReg .x8 = W (0xfffeb8 + start (i+1)) ∧ t.getReg .x28 = row i ∧
       ∀ q, t.getMem q = s.getMem q := by
-  have h8 : s.getReg .x8 = W (0xfffec0 + start (i+1)) := by
+  have h8 : s.getReg .x8 = W (0xfffeb8 + start (i+1)) := by
     rw [r.src, ← Nat.add_assoc (start i), (boundaries i hi).1]
   have hcD : CodeAt im (pcT + 28#64) ((vtail21.drop 7).take 2) := CodeAt.sub hc 7 2 (by decide)
   have su := symRun_reloc dispatchV rfl hcD s hp trivial
@@ -355,9 +356,9 @@ theorem dispatch {pcT : Word} (hc : CodeAt im pcT vtail21)
 
 theorem writeRow {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 56#64)
     (hi : i < 104) (r : Fixed s i) (hv : s.getReg .x28 = row i)
-    (w : WrittenRows s i) (h8 : s.getReg .x8 = W (0xfffec0 + start (i+1))) :
+    (w : WrittenRows s i) (h8 : s.getReg .x8 = W (0xfffeb8 + start (i+1))) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = (if i+1 < 104 then pcT + 4#64 else pcT + 68#64) ∧
-      Fixed t (i+1) ∧ t.getReg .x8 = W (0xfffec0 + start (i+1)) ∧ WrittenRows t (i+1) ∧
+      Fixed t (i+1) ∧ t.getReg .x8 = W (0xfffeb8 + start (i+1)) ∧ WrittenRows t (i+1) ∧
       MemEqOutside [(0xfffa70+8*i, 0xfffa70+8*(i+1))] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have hcS : CodeAt im (pcT + 56#64) ((vtail21.drop 14).take 3) := CodeAt.sub hc 14 3 (by decide)
@@ -385,12 +386,12 @@ theorem writeRow {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 56
     · exact (read_away f (by omega) (.inl (by omega))).trans (w j (by omega))
 
 theorem runRows {pcT : Word} (hc : CodeAt im pcT vtail21) (hp : s.pc = pcT + 4#64) (r : Fixed s 0)
-    (src : s.getReg .x8 = W 0xfffec0) (ld : DataAt rodecPad 0xfffec8 s) :
+    (src : s.getReg .x8 = W 0xfffeb8) (ld : DataAt rodecPad 0xfffec0 s) :
     ∃ t, Steps im s 2236 2236 t ∧ t.pc = pcT + 68#64 ∧ t.getReg .x9 = W 0xfffdb0 ∧
       DataAt rows 0xfffa70 t ∧ MemEqOutside [(0xfffa70, 0xfffdb0)] s t := by
   have run : ∀ i ≤ 104, ∃ t, Steps im s (bill i) (bill i) t ∧
       t.pc = (if i < 104 then pcT + 4#64 else pcT + 68#64) ∧ Fixed t i ∧
-      t.getReg .x8 = W (0xfffec0 + start i) ∧ WrittenRows t i ∧
+      t.getReg .x8 = W (0xfffeb8 + start i) ∧ WrittenRows t i ∧
       MemEqOutside [(0xfffa70, 0xfffa70+8*i)] s t := by
     intro i
     induction i with
@@ -486,7 +487,7 @@ theorem vcell : ∀ i < 43, divCells.getD i 0 = vdivCells.getD (vix i) 0 := by d
 theorem divBill_eq : divBill 43 = 273 := by decide +kernel
 
 structure Dregs (s : MachineState) (i : Nat) : Prop where
-  src : s.getReg .x8 = W (0xfffe90 + 4*vix i)
+  src : s.getReg .x8 = W (0xfffe88 + 4*vix i)
   dst : s.getReg .x9 = W (0xfff7c0 + 16*i)
   stop : s.getReg .x10 = W 0xfffa70
   lo : s.getReg .x11 = W 0xfff860
@@ -494,7 +495,7 @@ structure Dregs (s : MachineState) (i : Nat) : Prop where
 
 theorem divNext {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
     (hp : s.pc = if i+1 < 10 then pcM + 48#64 else pcM + 44#64)
-    (hx : s.getReg .x8 = W (0xfffe90 + 4*vix i))
+    (hx : s.getReg .x8 = W (0xfffe88 + 4*vix i))
     (hd : s.getReg .x9 = W (0xfff7c0 + 16*(i+1)))
     (he : s.getReg .x10 = W 0xfffa70) (hl : s.getReg .x11 = W 0xfff860)
     (hh : s.getReg .x12 = W 0xfffa50) :
@@ -502,7 +503,7 @@ theorem divNext {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
       t.pc = (if i+1 < 43 then pcM + 24#64 else pcM + 56#64) ∧ Dregs t (i+1) ∧
       ∀ q, t.getMem q = s.getMem q := by
   have adv : ∀ u : MachineState, u.pc = pcM + 48#64 →
-      u.getReg .x8 = W (0xfffe90 + 4*vix i) →
+      u.getReg .x8 = W (0xfffe88 + 4*vix i) →
       u.getReg .x9 = W (0xfff7c0+16*(i+1)) → u.getReg .x10 = W 0xfffa70 →
       u.getReg .x11 = W 0xfff860 → u.getReg .x12 = W 0xfffa50 →
       vix (i+1) = vix i + 1 →
@@ -556,22 +557,22 @@ def DivRows (s : MachineState) (i : Nat) : Prop :=
 
 theorem divBody {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
     (hp : s.pc = pcM + 24#64) (r : Dregs s i) (w : DivRows s i)
-    (ld : DataAt (serial vdivCells) 0xfffe98 s) :
+    (ld : DataAt (serial vdivCells) 0xfffe90 s) :
     ∃ t, Steps im s (divCost i) (divCost i) t ∧
       t.pc = (if i+1 < 43 then pcM + 24#64 else pcM + 56#64) ∧ Dregs t (i+1) ∧ DivRows t (i+1) ∧
       MemEqOutside [(0xfff7c0+16*i, 0xfff7c0+16*(i+1))] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have hk : vix i < 12 := by unfold vix; split_ifs <;> omega
-  have c := (serial_iff vdivCells (a:=0xfffe98) (by decide)
+  have c := (serial_iff vdivCells (a:=0xfffe90) (by decide)
     (by rw [hvdiv]; decide) (by rw [hvdiv])).mp ld
-  have val : read s (0xfffe98 + 4*vix i) = divCells.getD i 0 := by
+  have val : read s (0xfffe90 + 4*vix i) = divCells.getD i 0 := by
     have idx : vix i < vdivCells.length := by rw [hvdiv]; exact hk
     rw [vcell i hi, c _ idx, List.getD_eq_getElem _ _ idx]
   have hf : fetch im s = some (.base (.LWU .x5 .x8 8#12)) :=
     (CodeAt.fetch_at hc 6 0x00846283#32 rfl s hp).trans rfl
-  have a : s.getReg .x8 + 8#64 = W (0xfffe98+4*vix i) := by
+  have a : s.getReg .x8 + 8#64 = W (0xfffe90+4*vix i) := by
     rw [r.src, show (8#64 : Word) = W 8 from rfl, W, W, W, bv_ofNat_add]; congr 1; omega
-  have hv : accessValid (W (0xfffe98+4*vix i)) 4 = true := by
+  have hv : accessValid (W (0xfffe90+4*vix i)) 4 = true := by
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
   let u := (s.setReg .x5 ((divCells.getD i 0).zeroExtend 64)).setPC (pcM + 28#64)
   have su : Steps im s 1 1 u := by
@@ -627,7 +628,7 @@ theorem divBody {pcM : Word} (hc : CodeAt im pcM vhead18) (hi : i < 43)
     exact w j (by omega)
 
 theorem divRun {pcM : Word} (hc : CodeAt im pcM vhead18) (hp : s.pc = pcM + 24#64) (r : Dregs s 0)
-    (ld : DataAt (serial vdivCells) 0xfffe98 s) :
+    (ld : DataAt (serial vdivCells) 0xfffe90 s) :
     ∃ t, Steps im s 273 273 t ∧ t.pc = pcM + 56#64 ∧ Dregs t 43 ∧ DataAt (part 17) 0xfff7c0 t ∧
       MemEqOutside [(0xfff7c0, 0xfffa70)] s t := by
   have run : ∀ i ≤ 43, ∃ t, Steps im s (divBill i) (divBill i) t ∧
@@ -657,13 +658,13 @@ theorem divRun {pcM : Word} (hc : CodeAt im pcM vhead18) (hp : s.pc = pcM + 24#6
 theorem vinstall_split {pcM pcT : Word} (hM : CodeAt im pcM vhead18)
     (hJ : ∀ u : MachineState, u.pc = pcM + 68#64 → Steps im u 1 1 (u.setPC pcT))
     (hT : CodeAt im pcT vtail21)
-    (hp : s.pc = pcM) (hx8 : s.getReg .x8 = W 0xfffe90) (hx9 : s.getReg .x9 = W 0xfff7b0)
-    (hz7b8 : s.getMem (W 0xfff7b8) = 0#64) (ld : DataAt vpackedPad 0xfffe90 s) :
+    (hp : s.pc = pcM) (hx8 : s.getReg .x8 = W 0xfffe88) (hx9 : s.getReg .x9 = W 0xfff7b0)
+    (hz7b8 : s.getMem (W 0xfff7b8) = 0#64) (ld : DataAt vpackedPad 0xfffe88 s) :
     ∃ t, Steps im s 2743 2743 t ∧ t.pc = pcT + 84#64 ∧ DataAt layout 0xfff7b0 t ∧
       MemEqOutside [(0xfff7b0, 0x1000000)] s t := by
   unfold vpackedPad at ld
-  obtain ⟨l, x⟩ := DpBoot.split_data (b := 0xfffe98) ld (by rw [hlimit]) (by rw [hlimit])
-  obtain ⟨d, m⟩ := DpBoot.split_data (b := 0xfffec8) x (by rw [hvdivs]) (by rw [hvdivs])
+  obtain ⟨l, x⟩ := DpBoot.split_data (b := 0xfffe90) ld (by rw [hlimit]) (by rw [hlimit])
+  obtain ⟨d, m⟩ := DpBoot.split_data (b := 0xfffec0) x (by rw [hvdivs]) (by rw [hvdivs])
   have hcH : CodeAt im pcM (vhead18.take 6) := by
     have h := CodeAt.sub hM 0 6 (by decide)
     rw [show pcM + BitVec.ofNat 64 (4*0) = pcM from BitVec.add_zero pcM] at h; exact h
@@ -759,9 +760,9 @@ theorem vsg_install_split {im : Image} {pcH pcT : Word} {s : MachineState}
     (hcH : CodeAt im pcH vsgHead)
     (hJ : ∀ u : MachineState, u.pc = pcH + 376#64 → Steps im u 1 1 (u.setPC pcT))
     (hcT : CodeAt im pcT vsgTail)
-    (hp : s.pc = pcH) (hsp : s.getReg .x2 = W 0xfffcec)
+    (hp : s.pc = pcH) (hsp : s.getReg .x2 = W 0xfffce4)
     (hzero : ∀ a : Word, a.toNat % 8 = 0 → 0xffcf80 ≤ a.toNat → a.toNat < 0xfff7c0 → s.getMem a = 0#64)
-    (d : DataAt vsgCompactPad 0xfffd20 s) :
+    (d : DataAt vsgCompactPad 0xfffd18 s) :
     ∃ t steps, steps ≤ 26135 ∧ Steps im s steps steps t ∧ t.pc = pcT + 84#64 ∧
       DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70, 0x1000000)] s t := by
@@ -778,18 +779,18 @@ theorem vsg_install_split {im : Image} {pcH pcT : Word} {s : MachineState}
     have hs : (vsgHead.drop 77).take 17 = Tail.vhead18 := by decide +kernel
     rwa [hs] at h
   rw [vsgCompactPad] at d
-  obtain ⟨m, z⟩ := DpBoot.split_data (b := 0xfffd30) d (by rw [masks_len]) (by rw [masks_len])
-  obtain ⟨x, y⟩ := DpBoot.split_data (b := 0xfffe90) z (by rw [CwGen.packet_len]) (by rw [CwGen.packet_len])
+  obtain ⟨m, z⟩ := DpBoot.split_data (b := 0xfffd28) d (by rw [masks_len]) (by rw [masks_len])
+  obtain ⟨x, y⟩ := DpBoot.split_data (b := 0xfffe88) z (by rw [CwGen.packet_len]) (by rw [CwGen.packet_len])
   have e1 := symRun_reloc vsgEntryBlk rfl he s hp trivial
   let p := vsgEntryBlk.res.pc.eval s + (pcH - 0x1000#64)
   let u := vsgEntryBlk.res.st.toState s p
   have up : u.pc = pcH + 4#64 := by change 0x1004#64 + (pcH - 0x1000#64) = _; bv_omega
-  have u8 : u.getReg .x8 = W 0xfffd30 := by
+  have u8 : u.getReg .x8 = W 0xfffd28 := by
     simp only [u, SymState.toState_getReg, vsgEntryBlk.res, RegFile.get, E.eval, BinOp.eval, hsp]; decide
   have um : ∀ q, u.getMem q = s.getMem q := fun _ => rfl
-  have m' : DataAt (part 6) (0xfffd30 - 16) u := fun i hi => (um _).trans (m i hi)
-  have x' : DataAt CwGen.packet 0xfffd30 u := fun i hi => (um _).trans (x i hi)
-  have y' : DataAt Tail.vpackedPad 0xfffe90 u := fun i hi => (um _).trans (y i hi)
+  have m' : DataAt (part 6) (0xfffd28 - 16) u := fun i hi => (um _).trans (m i hi)
+  have x' : DataAt CwGen.packet 0xfffd28 u := fun i hi => (um _).trans (x i hi)
+  have y' : DataAt Tail.vpackedPad 0xfffe88 u := fun i hi => (um _).trans (y i hi)
   have hblank : CwGen.Clean u 0xffcf80 := by
     intro i hi hlo hhi
     unfold RankBoot.read MachineState.getWord32

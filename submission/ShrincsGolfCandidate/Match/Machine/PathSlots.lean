@@ -78,7 +78,7 @@ private def startState (f : Fin 4) (i : Nat) : SymState :=
   ⟨knownRegs (BitVec.ofNat 64 (digitIn f i)) (BitVec.ofNat 64 (pathOff f i - 16384))
     16384#64 (adj1 f) (adj3 f) (adj15 f i), [], []⟩
 private def itemSteps (f : Fin 4) (i : Nat) : Nat :=
-  pathPreLen f i + pathItemLen f i + (21 - pathPadIndex f i) + 41
+  pathPreLen f i + pathItemLen f i + (15 - pathPadIndex f i) + 43
 private def stepsTo (f : Fin 4) (i : Nat) : Nat := ((List.range i).map (itemSteps f)).sum
 private theorem stepsTo_succ (f : Fin 4) (i : Nat) : stepsTo f (i+1) = stepsTo f i + itemSteps f i := by
   simp [stepsTo, List.range_succ]
@@ -110,7 +110,7 @@ private def pathResult (next : Word) (off w idx m : Nat) (rf : RegFile) (n : Nat
               .valid (pathDst 0) 8, .valid (src 2048#64 off 2) 8,
               .valid (src 2048#64 off 1) 8, .valid (src 2048#64 off 0) 8,
               .valid (digit (143+idx)) 8]
-  ⟨⟨rf, out, obs⟩, .c next, .jump, n + 41, n + 53⟩
+  ⟨⟨rf, out, obs⟩, .c next, .jump, n + 43, n + 55⟩
 private def BlockOK (f : Fin 4) (i : Nat) : Prop :=
   ∃ (z a : SymState) (k : Stop) (rf : RegFile),
     symRunAux {} (preCode f i) (slotPC f i) 2 (startState f i) =
@@ -121,7 +121,7 @@ private def BlockOK (f : Fin 4) (i : Nat) : Prop :=
     a.obl = [] ∧
     symRunAux {} (pathPadCode (pathPadIndex f i)) (pathPadPC (pathPadIndex f i)) 64 a =
       some (pathResult (slotPC f (i+1)) (pathOff f i) (pathWidth f i)
-        ((routeDigitIndices f).getD i 0) ((routeMods f).getD i 1) rf (21 - pathPadIndex f i)) ∧
+        ((routeDigitIndices f).getD i 0) ((routeMods f).getD i 1) rf (15 - pathPadIndex f i)) ∧
     regFilePreserved pathClob rf = true ∧
     rf.get .x18 = .bin .add (.reg .x18) (.c 32#64) ∧
     rf.get .x5 = .c (BitVec.ofNat 64 (digitIn f (i+1))) ∧
@@ -212,7 +212,7 @@ private theorem path_step {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : H
   let off := OFF_STREAM + slotOff p i
   let w := slotWidth p i
   let idx := slotIndex p i
-  let r := pathResult (slotPC (route p) (i+1)) off w idx (slotMod p i) rf (21 - pathPadIndex (route p) i)
+  let r := pathResult (slotPC (route p) (i+1)) off w idx (slotMod p i) rf (15 - pathPadIndex (route p) i)
   have hk : idx < N_MERKLE := ((slot_order_spec _ (slot_mod_spec p).1).1 _ hi).1
   have hw : 64 < w ∧ w < 128 := by
     have := slotBits_le p i
@@ -254,7 +254,7 @@ private theorem path_step {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : H
     (sz.toState s (mainPC (route p) i)) at z
   change Steps verifyImage _ (pathItemLen (route p) i) (pathItemLen (route p) i)
     (sa.toState s (pathPadPC (pathPadIndex (route p) i))) at a
-  change Steps verifyImage _ (21 - pathPadIndex (route p) i + 41) (21 - pathPadIndex (route p) i + 53)
+  change Steps verifyImage _ (15 - pathPadIndex (route p) i + 43) (15 - pathPadIndex (route p) i + 55)
     (r.st.toState s (slotPC (route p) (i+1))) at c
   have trace : Steps verifyImage s (itemSteps (route p) i) (itemSteps (route p) i + 12)
       (r.st.toState s (slotPC (route p) (i+1))) :=
@@ -351,7 +351,7 @@ private def blockCheckOne (f : Fin 4) (i : Nat) : Bool :=
       | some r3 =>
         let rf := r3.st.regs
         resEqSameRegsP r3 (pathResult (slotPC f (i+1)) (pathOff f i) (pathWidth f i)
-          ((routeDigitIndices f).getD i 0) ((routeMods f).getD i 1) rf (21 - pathPadIndex f i)) &&
+          ((routeDigitIndices f).getD i 0) ((routeMods f).getD i 1) rf (15 - pathPadIndex f i)) &&
         regFilePreserved pathClob rf &&
         E.beq (rf.get .x18) (.bin .add (.reg .x18) (.c 32#64)) &&
         E.beq (rf.get .x5) (.c (BitVec.ofNat 64 (digitIn f (i+1)))) &&
@@ -398,7 +398,7 @@ private theorem blocks_checked (f : Fin 4) (i : Fin 36) : BlockOK f i.val := by
         rw [hr3]
         exact congrArg some (resEqSameRegsP_eq (r := r3)
           (tgt := pathResult (slotPC f (i.val+1)) (pathOff f i.val) (pathWidth f i.val)
-            ((routeDigitIndices f).getD i.val 0) ((routeMods f).getD i.val 1) r3.st.regs (21 - pathPadIndex f i.val))
+            ((routeDigitIndices f).getD i.val 0) ((routeMods f).getD i.val 1) r3.st.regs (15 - pathPadIndex f i.val))
           rfl h3.1.1.1.1.1.1.1.1)
 private theorem keep_slot {s t : MachineState} {j v m : Nat}
     (h : SlotAt s (mnodeA j) v m) (hj : j < 36)

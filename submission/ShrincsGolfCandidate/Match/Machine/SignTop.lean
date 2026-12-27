@@ -65,7 +65,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 13024 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 13022 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -214,7 +214,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.HeadAt p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+7452) rest ∧
-    p.image.byteSize = 19816 + 4*(children.length+rest.length) := by
+    p.image.byteSize = 19814 + 4*(children.length+rest.length) := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -352,7 +352,7 @@ theorem parts_fit (len : gap.length = 773) (limit : tail.length = 0) :
   · rw [size,limit,extraLen]; decide
   · rw [size,limit]
 theorem parts_size (len : gap.length = 773) (limit : tail.length = 0) :
-    (parts gap tail fOpen).image.byteSize = 22344 := by
+    (parts gap tail fOpen).image.byteSize = 22342 := by
   rw [(parts gap tail fOpen).byteSize (parts_fit len limit), parts_length len, limit]
 theorem parts_batch_full_at (fit : (parts gap tail fOpen).Fits) :
     CodeAt (parts gap tail fOpen).image 0x1c48 (parts gap tail fOpen).batch := by
@@ -1527,7 +1527,7 @@ theorem length (b : Blocks) : b.gap.length = 773 := by
   rw [Walk.length]
 theorem tail_length (b : Blocks) : b.tail.length = 0 := rfl
 theorem limit (b : Blocks) : b.tail.length = 0 := b.tail_length
-theorem size : b.parts.image.byteSize = 22344 :=
+theorem size : b.parts.image.byteSize = 22342 :=
   Signer.parts_size b.length b.limit
 structure Proofs : Prop where
   search : ∀ {im : Image}, CodeAt im 0x4fc0 b.search → SearchSpec im

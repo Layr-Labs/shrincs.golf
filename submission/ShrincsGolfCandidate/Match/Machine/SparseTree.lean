@@ -970,7 +970,7 @@ theorem lengths (h : p.Fits) :
 theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 5170 ∧ p.image.data.length = 1664 := by
+    p.image.code.length = 5170 ∧ p.image.data.length = 1662 := by
   have hr := (p.lengths h).1
   refine ⟨?_, BootPack.signDisk_len⟩
   have h0 : (BootPack.signBootEntry :: p.runtime.code.drop 1).length = 5170 := by
@@ -988,7 +988,7 @@ theorem image_lengths (h : p.Fits) :
   exact (put_length (by rw [h3, hole3Code_len]; decide)).trans h3
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
-theorem byteSize (h : p.Fits) : p.image.byteSize = 12364 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 12362 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2, h.words]
 theorem valid (h : p.Fits) : p.image.Valid ⟨2753⟩ layout69 := by
@@ -1408,7 +1408,7 @@ theorem table_at (h : p.Fits) (d : DataAt p.runtime.data (dataBase p.runtime) s)
   exact Mid.Pack.data_slices a
 open ShrincsGolfCandidate.S2795.Machine.RodInit (dataSt load_ne load_word load_bytes seed_lo seed_hi len_bytes)
 theorem read_initial (above : 0x100000 ≤ dataBase im)
-    (sz : dataBase im+im.data.length = MEMORY_BYTES) (sub : Submission) (sk : SecretKey) (msg : Message)
+    (sz : dataBase im+im.data.length ≤ MEMORY_BYTES) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = im) :
     let s := initialState sub .sign (sk,msg)
     s.pc = 0x1000 ∧ s.getReg .x2 = w (dataBase im) ∧
@@ -1424,7 +1424,7 @@ theorem read_initial (above : 0x100000 ≤ dataBase im)
   have init : initialState sub .sign (sk,msg) = c.setReg .x2 (w base) := by
     simp only [initialState,code,inputBuffers,lay,List.foldl_cons,List.foldl_nil]
     rfl
-  have bound : base+im.data.length = 2^24 := sz
+  have bound : base+im.data.length ≤ 2^24 := sz
   change 0x100000 ≤ base at above
   have keep (q : Word) (hq : q.toNat < 48 ∨ 80 ≤ q.toNat) : c.getMem q = b.getMem q :=
     load_ne b 48 32 _ q (len_bytes msg) (by decide) hq
@@ -1445,9 +1445,9 @@ theorem read_initial (above : 0x100000 ≤ dataBase im)
   · intro i hi
     exact load_bytes b 48 msg rfl (by decide) i (by omega)
 theorem read_initial_zero (_above : 0x100000 ≤ dataBase im)
-    (sz : dataBase im + im.data.length = MEMORY_BYTES) (sub : Submission) (sk : SecretKey)
+    (sz : dataBase im + im.data.length ≤ MEMORY_BYTES) (sub : Submission) (sk : SecretKey)
     (msg : Message) (lay : sub.layout = layout69) (code : sub.image .sign = im)
-    {a : Word} (hlo : 80 ≤ a.toNat) (hhi : a.toNat < dataBase im) :
+    {a : Word} (hlo : 80 ≤ a.toNat) (hhi : a.toNat < dataBase im ∨ dataBase im + im.data.length ≤ a.toNat) :
     (initialState sub .sign (sk, msg)).getMem a = 0#64 := by
   let base := dataBase im
   let x := dataSt base im.data
@@ -1455,11 +1455,11 @@ theorem read_initial_zero (_above : 0x100000 ≤ dataBase im)
   let z := y.writeBytesAsWords (w 48) (bytes msg)
   have init : initialState sub .sign (sk, msg) = z.setReg .x2 (w base) := by
     simp only [initialState, code, inputBuffers, lay, List.foldl_cons, List.foldl_nil]; rfl
-  have bound : base + im.data.length = 2 ^ 24 := sz
+  have bound : base + im.data.length ≤ 2 ^ 24 := sz
   rw [init, MachineState.getMem_setReg]
   rw [load_ne y 48 32 _ a (len_bytes msg) (by decide) (.inr hlo)]
   rw [load_ne x 0 32 _ a (len_bytes sk) (by decide) (.inr (by omega))]
-  rw [load_ne initialMachine base im.data.length im.data a rfl (by omega) (.inl hhi)]
+  rw [load_ne initialMachine base im.data.length im.data a rfl (by omega) hhi]
   rfl
 shrincs_block bootBlock := symRun {} boot 0x39bc#64 4
 theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
@@ -1569,16 +1569,17 @@ theorem scatter_initial (h : p.Fits) (hs2 : CodeAt p.image 0x5144#64 BootPack.s2
       a.getReg .x2 = 0xfa0000 ∧ p.Inputs a sk msg ∧
       MemEqOutside [generated] s a ∧ Lower.Scatter p.image a (S2795.skSeedOf sk) (steps 3+1) := by
   have habove : 0x100000 ≤ dataBase p.image := by rw [p.image_base h]; decide
-  have hsz : dataBase p.image + p.image.data.length = MEMORY_BYTES := by
-    rw [p.image_base h, (p.image_lengths h).2]; rfl
+  have hsz : dataBase p.image + p.image.data.length ≤ MEMORY_BYTES := by
+    rw [p.image_base h, (p.image_lengths h).2]; decide
   obtain ⟨hp, _, d, lo, hi, key, message⟩ :=
     read_initial habove hsz sub sk msg lay code
   let s := initialState sub .sign (sk, msg)
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → a.toNat < BootPack.signDiskBase → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat →
+      (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1662 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
-      (by rw [p.image_base h]; exact hhi)
+      (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
     simp only [List.length_append, Lower.books_length, fTables_length, show offerBytes.length = 32 from rfl]
   obtain ⟨u1, m1, y1, hm1, hy1, hr1, hu1_pc, hu1_sp, hu1_pad, hu1_suf, hu1_rt, hu1_m⟩ :=

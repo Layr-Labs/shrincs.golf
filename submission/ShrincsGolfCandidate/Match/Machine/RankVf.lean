@@ -47,15 +47,15 @@ private theorem clean_after_emitted {s u : MachineState} {dst : Nat} {cs : List 
 private def save (i : Nat) := if i < 5 then 2 else 0
 private def leftCost (i : Nat) := (5 - i) * 2
 
-def vend : List (BitVec 32) := [0x00129293#32, 0x005484b3#32, 0x00840413#32, 0x36a41e63#32, 0x831fe06f#32]
-def vcheck : List (BitVec 32) := [0x002b7293#32, 0xb85ff06f#32]
-shrincs_block bVCheck := symRun {} vcheck 0x2cb0#64 2
-shrincs_block bVPadAdd := symRun {} (vend.take 2) 0x2838#64 2
-shrincs_block bVNext := symRun {} ((vend.drop 2).take 2) 0x2840#64 2
-shrincs_block bVFin := symRun {} (vend.drop 4) 0x2848#64 1
+def vend : List (BitVec 32) := [0x00129293#32, 0x005484b3#32, 0x00840413#32, 0x38a41063#32, 0x9a9fe06f#32]
+def vcheck : List (BitVec 32) := [0x002b7293#32, 0xb81ff06f#32]
+shrincs_block bVCheck := symRun {} vcheck 0x2b58#64 2
+shrincs_block bVPadAdd := symRun {} (vend.take 2) 0x26dc#64 2
+shrincs_block bVNext := symRun {} ((vend.drop 2).take 2) 0x26e4#64 2
+shrincs_block bVFin := symRun {} (vend.drop 4) 0x26ec#64 1
 
-private theorem vtab_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
-    (hchk : CodeAt im 0x2cb0 vcheck) (hend : CodeAt im 0x2838 vend)
+private theorem vtab_run {im : Image} (hc : CodeAt im 0x2a68 vloop60)
+    (hchk : CodeAt im 0x2b58 vcheck) (hend : CodeAt im 0x26dc vend)
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {ti dst : Nat} {bs : BitSt} {s : MachineState}
     (hti : ti < 6) (hav : bs.avail ≤ 64) (hd : dst % 4 = 0)
@@ -63,7 +63,7 @@ private theorem vtab_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
     (hdst : dst + 4 * (runTab (descWords.getD ti 0) bs).1.length ≤ 0xfff7b0)
     (hdesc : DataAt (wordsLE descWords) src s)
     (hwt : DataAt (wordsLE weightWords) (src + 48) s)
-    (blank : Clean s dst) (hpc : s.pc = 0x2bc0)
+    (blank : Clean s dst) (hpc : s.pc = 0x2a68)
     (hx8 : s.getReg .x8 = W (src + 8 * ti))
     (hx9 : s.getReg .x9 = W dst)
     (hx10 : s.getReg .x10 = W (src + 48))
@@ -72,7 +72,7 @@ private theorem vtab_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
     (hx13 : s.getReg .x13 = W bs.avail)
     (hx31 : s.getReg .x31 = 0xffffffffff010000#64) :
     let res := runTab (descWords.getD ti 0) bs
-    ∃ t, Steps im s (res.2.1 - 2 - save ti) (res.2.1 - 2 - save ti) t ∧ t.pc = 0x2840 ∧
+    ∃ t, Steps im s (res.2.1 - 2 - save ti) (res.2.1 - 2 - save ti) t ∧ t.pc = 0x26e4 ∧
       Emitted s t dst res.1 ∧
       t.getReg .x8 = W (src + 8 * ti) ∧
       t.getReg .x9 = W (dst + 4 * res.1.length) ∧
@@ -93,12 +93,12 @@ private theorem vtab_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
   set r0 := runD0 td 0 (d0max + 1) bs
   set padOut := if (td.flags / 2) % 2 = 1 then [0#32] else []
   have hfl : td.flags < 4 := flags_lt4 ti hti
-  have hu4_pc' : u4.pc = 0x2cb0#64 := hu4_pc
+  have hu4_pc' : u4.pc = 0x2b58#64 := hu4_pc
   let u := bVCheck.res.toState u4
   have hs1 : Steps im u4 2 2 u := symRun_sound bVCheck hchk u4 hu4_pc' trivial
   have ur : RegsPreserved [.x5] u4 u := SymState.regsPreserved rfl u4 _
   have um : ∀ q, u.getMem q = u4.getMem q := fun _ => rfl
-  have hu_pc : u.pc = 0x2838#64 := rfl
+  have hu_pc : u.pc = 0x26dc#64 := rfl
   have hu_x5 : u.getReg .x5 = W td.flags &&& 2#64 := by
     simp only [u, Result.toState_getReg, RegFile.get, BinOp.eval, bVCheck.res, E.eval, hu4_x22]
   have hu_x9 : u.getReg .x9 = W (dst + 4 * capOut.length + 4 * r0.1.length) :=
@@ -147,8 +147,8 @@ private theorem vtab_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
     (htrp .x13 (by decide)).trans hu4_x13,
     (htrp .x31 (by decide)).trans hu4_x31⟩
 
-private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
-    (hchk : CodeAt im 0x2cb0 vcheck) (hend : CodeAt im 0x2838 vend)
+private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2a68 vloop60)
+    (hchk : CodeAt im 0x2b58 vcheck) (hend : CodeAt im 0x26dc vend)
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES) :
     ∀ (k ti dst : Nat) (bs : BitSt) (s : MachineState),
       1 ≤ k → ti + k = 6 → bs.avail ≤ 64 → dst % 4 = 0 →
@@ -156,7 +156,7 @@ private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
       dst + 4 * (runTabs (descWords.drop ti) bs).1.length ≤ 0xfff7b0 →
       DataAt (wordsLE descWords) src s →
       DataAt (wordsLE weightWords) (src + 48) s →
-      Clean s dst → s.pc = 0x2bc0 →
+      Clean s dst → s.pc = 0x2a68 →
       s.getReg .x8 = W (src + 8 * ti) →
       s.getReg .x9 = W dst →
       s.getReg .x10 = W (src + 48) →
@@ -165,7 +165,7 @@ private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
       s.getReg .x13 = W bs.avail →
       s.getReg .x31 = 0xffffffffff010000#64 →
       let res := runTabs (descWords.drop ti) bs
-      ∃ t, Steps im s (res.2.1 - leftCost ti) (res.2.1 - leftCost ti) t ∧ t.pc = 0x2848 ∧
+      ∃ t, Steps im s (res.2.1 - leftCost ti) (res.2.1 - leftCost ti) t ∧ t.pc = 0x26ec ∧
         Emitted s t dst res.1 ∧
         t.getReg .x9 = W (dst + 4 * res.1.length) ∧
         t.getReg .x11 = W (src + 48 + 8 * res.2.2.idx) := by
@@ -223,7 +223,7 @@ private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
     cases k with
     | zero =>
       have hdrop_nil : descWords.drop (ti + 1) = [] := List.drop_eq_nil_of_le (by rw [descWords_len]; omega)
-      have hu2_pc : u2.pc = 0x2848#64 := by
+      have hu2_pc : u2.pc = 0x26ec#64 := by
         simp only [u2, p2, SymState.toState_pc, CmpOp.eval, BinOp.eval, bne, bVNext.res, E.eval, hbeq, decide_true]
         rfl
       have hti5 : ti = 5 := by omega
@@ -236,7 +236,7 @@ private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
       · rw [hrest0, List.append_nil]; exact (hu2_rp .x9 (by decide)).trans hu1_x9
       · rw [hrest0]; exact (hu2_rp .x11 (by decide)).trans hu1_x11
     | succ k' =>
-      have hu2_pc : u2.pc = 0x2bc0#64 := by
+      have hu2_pc : u2.pc = 0x2a68#64 := by
         simp only [u2, p2, SymState.toState_pc, CmpOp.eval, BinOp.eval, bne, bVNext.res, E.eval, hbeq,
           decide_eq_false (Nat.succ_ne_zero k'), Bool.not_false, ↓reduceIte]
       have hdesc2 : DataAt (wordsLE descWords) src u2 :=
@@ -279,17 +279,17 @@ private theorem vtabs_run {im : Image} (hc : CodeAt im 0x2bc0 vloop60)
       exact W_congr (by omega)
 
 def vload : List (BitVec 32) := [0xd1a10413#32, 0x00ffd4b7#32, 0xf8048493#32, 0xff043283#32, 0xff843303#32, 0xfe54b823#32, 0xfe64bc23#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32]
-shrincs_block bLoad := symRun {} vload 0x2b94#64 11
+shrincs_block bLoad := symRun {} vload 0x2a3c#64 11
 def coreCode : List (BitVec 32) := vload ++ vloop60 ++ vcheck
 theorem coreCode_len : coreCode.length = 73 := rfl
 
 theorem cw_install_core {im : Image} {s : MachineState}
-    (hc : CodeAt im 0x2b94 coreCode) (hend : CodeAt im 0x2838 vend) (hp : s.pc = 0x2b94)
+    (hc : CodeAt im 0x2a3c coreCode) (hend : CodeAt im 0x26dc vend) (hp : s.pc = 0x2a3c)
     (hx2 : s.getReg .x2 = 0xffffc6#64)
     (blank : Clean s 0xffcf80)
     (hm : DataAt (part 6) 0xfffcd0 s)
     (hpkt : DataAt packet 0xfffce0 s) :
-    ∃ t, Steps im s 23379 23379 t ∧ t.pc = 0x1078 ∧
+    ∃ t, Steps im s 23379 23379 t ∧ t.pc = 0x1094 ∧
       DataAt (part 6) 0xffcf70 t ∧
       DataAt (serial expectedCells) 0xffcf80 t ∧
       MemEqOutside [(0xffcf70, 0xfff7b0)] s t ∧
@@ -301,9 +301,9 @@ theorem cw_install_core {im : Image} {s : MachineState}
   have hsrc_lo : 0xfff7c0 ≤ src := by unfold src; decide
   have hsrc_hi : src + 352 ≤ MEMORY_BYTES := by unfold src; decide
   change DataAt packet src s at hpkt
-  have hcE : CodeAt im 0x2b94 vload := CodeAt.sub hc 0 11 (by decide)
-  have hcLoop : CodeAt im 0x2bc0 vloop60 := CodeAt.sub hc 11 60 (by decide)
-  have hcChk : CodeAt im 0x2cb0 vcheck := CodeAt.sub hc 71 2 (by decide)
+  have hcE : CodeAt im 0x2a3c vload := CodeAt.sub hc 0 11 (by decide)
+  have hcLoop : CodeAt im 0x2a68 vloop60 := CodeAt.sub hc 11 60 (by decide)
+  have hcChk : CodeAt im 0x2b58 vcheck := CodeAt.sub hc 71 2 (by decide)
   have hob : bLoad.res.obligs s := by
     simp only [bLoad.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hx2]
     decide
@@ -369,7 +369,7 @@ theorem cw_install_core {im : Image} {s : MachineState}
       rfl
   let t := bVFin.res.toState u2
   have hs3 : Steps im u2 1 1 t := symRun_sound bVFin (CodeAt.sub hend 4 1 (by decide)) u2 hu2_pc trivial
-  have ht_pc : t.pc = 0x1078 := rfl
+  have ht_pc : t.pc = 0x1094 := rfl
   have ht_mem : ∀ q, t.getMem q = u2.getMem q := fun _ => rfl
   have htot : Steps im s 23379 23379 t := by
     have h := (hs1.trans hsu2).trans hs3
@@ -422,29 +422,29 @@ set_option maxHeartbeats 4000000
 
 variable {im : Image} {s t : MachineState} {i : Nat}
 
-def headH : List (BitVec 32) := [0x0005b283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32, 0x30d0006f#32]
-def patchA : List (BitVec 32) := [0x00058413#32, 0x0a048593#32, 0x29048613#32, 0x2f00006f#32]
-def patchB : List (BitVec 32) := [0x01de0e33#32, 0x4950006f#32]
-def vmidCode : List (BitVec 32) := [0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x00b4e463#32, 0xfec4e6e3#32, 0x00440413#32, 0xfea492e3#32, 0x00300e93#32, 0x038e9e93#32, 0xfa300f13#32, 0x3e90006f#32]
-def vendCode : List (BitVec 32) := [0x01c4b023#32, 0x00848493#32, 0x1ff4eee3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32]
-def vlateCode : List (BitVec 32) := [0x34048f93#32, 0x00000293#32, 0x00840383#32, 0x00140413#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32, 0x05c28e13#32, 0xde7e6063#32, 0x003e1e13#32, 0x009e0e33#32, 0x000e3e03#32, 0xdde39863#32, 0x935fe06f#32]
+def headH : List (BitVec 32) := [0x0005b283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32, 0x24d0006f#32]
+def patchA : List (BitVec 32) := [0x00058413#32, 0x0a048593#32, 0x29048613#32, 0x2dc0006f#32]
+def patchB : List (BitVec 32) := [0x01de0e33#32, 0x4110006f#32]
+def vmidCode : List (BitVec 32) := [0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x00b4e463#32, 0xfec4e6e3#32, 0x00440413#32, 0xfea492e3#32, 0x00300e93#32, 0x038e9e93#32, 0xfa300f13#32, 0x3490006f#32]
+def vendCode : List (BitVec 32) := [0x01c4b023#32, 0x00848493#32, 0x17f4e2e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32]
+def vlateCode : List (BitVec 32) := [0x34048f93#32, 0x00000293#32, 0x00840383#32, 0x00140413#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32, 0x05c28e13#32, 0xe67e6c63#32, 0x003e1e13#32, 0x009e0e33#32, 0x000e3e03#32, 0xe7e39463#32, 0xa51fe06f#32]
 
-shrincs_block limitV := symRun {} ((headH.drop 0).take 6) 0x1078#64 6
-shrincs_block argsV := symRun {} ((patchA.drop 0).take 4) 0x1b98#64 4
-shrincs_block divV := symRun {} ((vmidCode.drop 1).take 4) 0x1e98#64 4
-shrincs_block testV := symRun {} ((vmidCode.drop 5).take 1) 0x1ea8#64 1
-shrincs_block advV := symRun {} ((vmidCode.drop 6).take 2) 0x1eac#64 2
-shrincs_block setupV := symRun {} ((vmidCode.drop 8).take 4) 0x1eb4#64 4
-shrincs_block endV := symRun {} ((vlateCode.drop 0).take 1) 0x2aa8#64 1
-shrincs_block resetV := symRun {} ((vlateCode.drop 1).take 1) 0x2aac#64 1
-shrincs_block digitV := symRun {} ((vlateCode.drop 3).take 4) 0x2ab4#64 4
-shrincs_block dispatchV := symRun {} ((vlateCode.drop 7).take 2) 0x2ac4#64 2
-shrincs_block copyV := symRun {} ((vlateCode.drop 9).take 4) 0x2acc#64 4
-shrincs_block hopV := symRun {} ((vlateCode.drop 13).take 1) 0x2adc#64 1
-shrincs_block incV := symRun {} ((patchB.drop 0).take 2) 0x1410#64 2
-shrincs_block storeV := symRun {} ((vendCode.drop 0).take 3) 0x20a8#64 3
-shrincs_block padV := symRun {} ((vendCode.drop 3).take 1) 0x20b4#64 1
-shrincs_block clearV := symRun {} ((vendCode.drop 4).take 3) 0x20b8#64 3
+shrincs_block limitV := symRun {} ((headH.drop 0).take 6) 0x1094#64 6
+shrincs_block argsV := symRun {} ((patchA.drop 0).take 4) 0x1af4#64 4
+shrincs_block divV := symRun {} ((vmidCode.drop 1).take 4) 0x1de0#64 4
+shrincs_block testV := symRun {} ((vmidCode.drop 5).take 1) 0x1df0#64 1
+shrincs_block advV := symRun {} ((vmidCode.drop 6).take 2) 0x1df4#64 2
+shrincs_block setupV := symRun {} ((vmidCode.drop 8).take 4) 0x1dfc#64 4
+shrincs_block endV := symRun {} ((vlateCode.drop 0).take 1) 0x2950#64 1
+shrincs_block resetV := symRun {} ((vlateCode.drop 1).take 1) 0x2954#64 1
+shrincs_block digitV := symRun {} ((vlateCode.drop 3).take 4) 0x295c#64 4
+shrincs_block dispatchV := symRun {} ((vlateCode.drop 7).take 2) 0x296c#64 2
+shrincs_block copyV := symRun {} ((vlateCode.drop 9).take 4) 0x2974#64 4
+shrincs_block hopV := symRun {} ((vlateCode.drop 13).take 1) 0x2984#64 1
+shrincs_block incV := symRun {} ((patchB.drop 0).take 2) 0x13d4#64 2
+shrincs_block storeV := symRun {} ((vendCode.drop 0).take 3) 0x1fe8#64 3
+shrincs_block padV := symRun {} ((vendCode.drop 3).take 1) 0x1ff4#64 1
+shrincs_block clearV := symRun {} ((vendCode.drop 4).take 3) 0x1ff8#64 3
 
 def vdivCells : List (BitVec 32) := divCells.take 10 ++ (divCells.drop 41).take 2
 def vpacked := limit ++ (serial vdivCells ++ rodec)
@@ -501,9 +501,9 @@ structure Input (s : MachineState) (i j : Nat) : Prop extends Fixed s i where
   src : s.getReg .x8 = W (0xfffe70 + (start i + j))
   val : s.getReg .x5 = acc (start i) j
 
-theorem oneDigit (hc : CodeAt im 0x2aa8 vlateCode) (hp : s.pc = 0x2ab0)
+theorem oneDigit (hc : CodeAt im 0x2950 vlateCode) (hp : s.pc = 0x2958)
     {suf : List Byte} (hsuf : suf.length ≤ 88) (ld : DataAt (rodec ++ suf) 0xfffe78 s) {j : Nat} (r : Input s i j) (hb : start i + j < 301) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = (if more (start i+j) then 0x2ab0 else 0x2ac4) ∧
+    ∃ t, Steps im s 5 5 t ∧ t.pc = (if more (start i+j) then 0x2958 else 0x296c) ∧
       Input t i (j+1) ∧ t.getReg .x7 = digit (start i+j) ∧ ∀ q, t.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.LB .x7 .x8 8#12)) :=
     (CodeAt.fetch_at hc 2 0x00840383#32 rfl s hp).trans rfl
@@ -517,7 +517,7 @@ theorem oneDigit (hc : CodeAt im 0x2aa8 vlateCode) (hp : s.pc = 0x2ab0)
     rw [bv_ofNat_toNat_of_lt (by omega)]
     unfold MEMORY_BYTES
     omega
-  let u := (s.setReg .x7 (digit (start i+j))).setPC 0x2ab4
+  let u := (s.setReg .x7 (digit (start i+j))).setPC 0x295c
   have su : Steps im s 1 1 u := by
     refine Steps.step hf ?_ (Steps.refl _)
     rw [classify_sound (m := .load .b .x7 .x8 (signExtend12 8#12)) rfl s]
@@ -539,12 +539,12 @@ theorem oneDigit (hc : CodeAt im 0x2aa8 vlateCode) (hp : s.pc = 0x2ab0)
   · change (s.getReg .x5 <<< 7) + digit (start i+j) = _
     rw [r.val,acc]
 
-theorem readRow (hc : CodeAt im 0x2aa8 vlateCode) (hp : s.pc = 0x2ab0)
+theorem readRow (hc : CodeAt im 0x2950 vlateCode) (hp : s.pc = 0x2958)
     {suf : List Byte} (hsuf : suf.length ≤ 88) (ld : DataAt (rodec ++ suf) 0xfffe78 s) (hi : i < 104) (r : Input s i 0) :
-    ∃ t, Steps im s (5*(digits i+1)) (5*(digits i+1)) t ∧ t.pc = 0x2ac4 ∧
+    ∃ t, Steps im s (5*(digits i+1)) (5*(digits i+1)) t ∧ t.pc = 0x296c ∧
       Input t i (digits i+1) ∧ t.getReg .x7 = lastDigit i ∧ ∀ q, t.getMem q = s.getMem q := by
   obtain ⟨h1,h2,h3,h4⟩ := boundaries i hi
-  have run : ∀ n ≤ digits i, ∃ t, Steps im s (5*n) (5*n) t ∧ t.pc = 0x2ab0 ∧
+  have run : ∀ n ≤ digits i, ∃ t, Steps im s (5*n) (5*n) t ∧ t.pc = 0x2958 ∧
       Input t i n ∧ ∀ q, t.getMem q = s.getMem q := by
     intro n
     induction n with
@@ -565,18 +565,18 @@ theorem readRow (hc : CodeAt im 0x2aa8 vlateCode) (hp : s.pc = 0x2ab0)
 def WrittenRows (s : MachineState) (i : Nat) : Prop :=
   ∀ j < i, s.getMem (W (0xfffa70 + 8*j)) = row j
 
-theorem dispatch (hc : CodeAt im 0x2aa8 vlateCode) (hb : CodeAt im 0x1410 patchB)
-    (hp : s.pc = 0x2ac4) (hi : i < 104) (r : Input s i (digits i+1))
+theorem dispatch (hc : CodeAt im 0x2950 vlateCode) (hb : CodeAt im 0x13d4 patchB)
+    (hp : s.pc = 0x296c) (hi : i < 104) (r : Input s i (digits i+1))
     (h7 : s.getReg .x7 = lastDigit i) (w : WrittenRows s i) :
-    ∃ t, Steps im s (dispatchCost i) (dispatchCost i) t ∧ t.pc = 0x20a8 ∧ Fixed t i ∧
+    ∃ t, Steps im s (dispatchCost i) (dispatchCost i) t ∧ t.pc = 0x1fe8 ∧ Fixed t i ∧
       t.getReg .x8 = W (0xfffe70 + start (i+1)) ∧ t.getReg .x28 = row i ∧
       ∀ q, t.getMem q = s.getMem q := by
   have h8 : s.getReg .x8 = W (0xfffe70 + start (i+1)) := by
     rw [r.src,← Nat.add_assoc (start i),(boundaries i hi).1]
   let u := dispatchV.res.toState s
   have su := symRun_sound dispatchV (CodeAt.sub hc 7 2 (by decide)) s hp trivial
-  have up : u.pc = if plain i then 0x20a8 else 0x2acc := by
-    change (if BitVec.ult (s.getReg .x5 + 92#64) (s.getReg .x7) then 0x20a8#64 else 0x2acc#64) = _
+  have up : u.pc = if plain i then 0x1fe8 else 0x2974 := by
+    change (if BitVec.ult (s.getReg .x5 + 92#64) (s.getReg .x7) then 0x1fe8#64 else 0x2974#64) = _
     rw [r.val,h7]
     rfl
   have uv : u.getReg .x28 = encoded i := by
@@ -602,8 +602,8 @@ theorem dispatch (hc : CodeAt im 0x2aa8 vlateCode) (hb : CodeAt im 0x1410 patchB
       change u.getMem ((u.getReg .x28 <<< 3) + u.getReg .x9) = _
       rw [a]
       exact w _ lt
-    have vp : v.pc = if bump i then 0x2adc else 0x20a8 := by
-      change (if (s.getReg .x7 != s.getReg .x30) then 0x20a8#64 else 0x2adc#64) = _
+    have vp : v.pc = if bump i then 0x2984 else 0x1fe8 := by
+      change (if (s.getReg .x7 != s.getReg .x30) then 0x1fe8#64 else 0x2984#64) = _
       rw [h7,r.tag]
       simp only [bne, bump, Bool.not_eq_true']
       by_cases b : (lastDigit i == 0xffffffffffffffa3#64) = true
@@ -622,10 +622,10 @@ theorem dispatch (hc : CodeAt im 0x2aa8 vlateCode) (hb : CodeAt im 0x1410 patchB
       rw [if_neg b] at out vp
       exact ⟨v,su.trans step,vp,⟨r.dst,r.inc,r.tag,r.stop⟩,h8,vv.trans out,fun _ => rfl⟩
 
-theorem writeRow (hc : CodeAt im 0x20a8 vendCode) (hp : s.pc = 0x20a8)
+theorem writeRow (hc : CodeAt im 0x1fe8 vendCode) (hp : s.pc = 0x1fe8)
     (hi : i < 104) (r : Fixed s i) (hv : s.getReg .x28 = row i)
     (w : WrittenRows s i) (h8 : s.getReg .x8 = W (0xfffe70 + start (i+1))) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = (if i+1 < 104 then 0x2aac else 0x20b4) ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = (if i+1 < 104 then 0x2954 else 0x1ff4) ∧
       Fixed t (i+1) ∧ t.getReg .x8 = W (0xfffe70 + start (i+1)) ∧ WrittenRows t (i+1) ∧
       MemEqOutside [(0xfffa70+8*i,0xfffa70+8*(i+1))] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
@@ -644,7 +644,7 @@ theorem writeRow (hc : CodeAt im 0x20a8 vendCode) (hp : s.pc = 0x20a8)
     simp only [storeV.res,List.mem_singleton] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
   refine ⟨t,st,?_,⟨dn,r.inc,r.tag,r.stop⟩,h8,?_,f⟩
-  · change (if BitVec.ult (s.getReg .x9 + 8#64) (s.getReg .x31) then 0x2aac#64 else 0x20b4#64) = _
+  · change (if BitVec.ult (s.getReg .x9 + 8#64) (s.getReg .x31) then 0x2954#64 else 0x1ff4#64) = _
     rw [dn,r.stop,BitVec.ult, bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by decide)]
     simp only [decide_eq_true_eq]
     split_ifs <;> first | rfl | omega
@@ -654,13 +654,13 @@ theorem writeRow (hc : CodeAt im 0x20a8 vendCode) (hp : s.pc = 0x20a8)
       simp only [t,Result.toState_getMem,storeV.res,memEval,Addr.eval,E.eval,r.dst,hv,BitVec.add_zero,if_true]
     · exact (read_away f (by omega) (.inl (by omega))).trans (w j (by omega))
 
-theorem runRows (hc : CodeAt im 0x2aa8 vlateCode) (hb : CodeAt im 0x1410 patchB)
-    (he : CodeAt im 0x20a8 vendCode) (hp : s.pc = 0x2aac) (r : Fixed s 0)
+theorem runRows (hc : CodeAt im 0x2950 vlateCode) (hb : CodeAt im 0x13d4 patchB)
+    (he : CodeAt im 0x1fe8 vendCode) (hp : s.pc = 0x2954) (r : Fixed s 0)
     (src : s.getReg .x8 = W 0xfffe70) {suf : List Byte} (hsuf : suf.length ≤ 88) (ld : DataAt (rodec ++ suf) 0xfffe78 s) :
-    ∃ t, Steps im s 2258 2258 t ∧ t.pc = 0x20b4 ∧ t.getReg .x9 = W 0xfffdb0 ∧
+    ∃ t, Steps im s 2258 2258 t ∧ t.pc = 0x1ff4 ∧ t.getReg .x9 = W 0xfffdb0 ∧
       DataAt rows 0xfffa70 t ∧ MemEqOutside [(0xfffa70,0xfffdb0)] s t := by
   have run : ∀ i ≤ 104, ∃ t, Steps im s (bill i) (bill i) t ∧
-      t.pc = (if i < 104 then 0x2aac else 0x20b4) ∧ Fixed t i ∧
+      t.pc = (if i < 104 then 0x2954 else 0x1ff4) ∧ Fixed t i ∧
       t.getReg .x8 = W (0xfffe70 + start i) ∧ WrittenRows t i ∧
       MemEqOutside [(0xfffa70,0xfffa70+8*i)] s t := by
     intro i
@@ -689,13 +689,13 @@ theorem runRows (hc : CodeAt im 0x2aa8 vlateCode) (hb : CodeAt im 0x1410 patchB)
   rw [rows_len] at hj
   exact wt j (by omega)
 
-theorem clearEnd (hc : CodeAt im 0x20a8 vendCode) (hp : s.pc = 0x20b4)
+theorem clearEnd (hc : CodeAt im 0x1fe8 vendCode) (hp : s.pc = 0x1ff4)
     (h9 : s.getReg .x9 = W 0xfffdb0) :
-    ∃ t, Steps im s 223 223 t ∧ t.pc = 0x20c4 ∧ DataAt (List.replicate 592 0) 0xfffdb0 t ∧
+    ∃ t, Steps im s 223 223 t ∧ t.pc = 0x2004 ∧ DataAt (List.replicate 592 0) 0xfffdb0 t ∧
       MemEqOutside [(0xfffdb0,0x1000000)] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have run : ∀ i ≤ 74, ∃ t, Steps im s (1+3*i) (1+3*i) t ∧
-      t.pc = (if i < 74 then 0x20b8 else 0x20c4) ∧
+      t.pc = (if i < 74 then 0x1ff8 else 0x2004) ∧
       t.getReg .x9 = W (0xfffdb0+8*i) ∧ t.getReg .x10 = W 0x1000000 ∧
       (∀ j < i, t.getMem (W (0xfffdb0+8*j)) = 0) ∧
       MemEqOutside [(0xfffdb0,0xfffdb0+8*i)] s t := by
@@ -729,7 +729,7 @@ theorem clearEnd (hc : CodeAt im 0x20a8 vendCode) (hp : s.pc = 0x20b4)
         rw [Nat.mul_succ,← Nat.add_assoc]
         exact su.trans ut
       refine ⟨t,st,?_,dn,u10,?_,merge fu f (by omega) (by omega)⟩
-      · change (if (u.getReg .x9 + 8#64 != u.getReg .x10) then 0x20b8#64 else 0x20c4#64) = _
+      · change (if (u.getReg .x9 + 8#64 != u.getReg .x10) then 0x1ff8#64 else 0x2004#64) = _
         simp only [dn,u10,bne_iff_ne,ne_eq,← BitVec.toNat_inj]
         rw [bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by decide)]
         split_ifs <;> first | rfl | omega
@@ -762,26 +762,26 @@ structure Dregs (s : MachineState) (i : Nat) : Prop where
   lo : s.getReg .x11 = W 0xfff860
   hi : s.getReg .x12 = W 0xfffa50
 
-theorem divNext (hc : CodeAt im 0x1e94 vmidCode) (hi : i < 43)
-    (hp : s.pc = if i+1 < 10 then 0x1eac else 0x1ea8)
+theorem divNext (hc : CodeAt im 0x1ddc vmidCode) (hi : i < 43)
+    (hp : s.pc = if i+1 < 10 then 0x1df4 else 0x1df0)
     (hx : s.getReg .x8 = W (0xfffe40 + 4*vix i))
     (hd : s.getReg .x9 = W (0xfff7c0 + 16*(i+1)))
     (he : s.getReg .x10 = W 0xfffa70) (hl : s.getReg .x11 = W 0xfff860)
     (hh : s.getReg .x12 = W 0xfffa50) :
     ∃ t, Steps im s (divCost i - 5) (divCost i - 5) t ∧
-      t.pc = (if i+1 < 43 then 0x1e94 else 0x1eb4) ∧ Dregs t (i+1) ∧
+      t.pc = (if i+1 < 43 then 0x1ddc else 0x1dfc) ∧ Dregs t (i+1) ∧
       ∀ q, t.getMem q = s.getMem q := by
-  have adv : ∀ u : MachineState, u.pc = 0x1eac →
+  have adv : ∀ u : MachineState, u.pc = 0x1df4 →
       u.getReg .x8 = W (0xfffe40 + 4*vix i) →
       u.getReg .x9 = W (0xfff7c0+16*(i+1)) → u.getReg .x10 = W 0xfffa70 →
       u.getReg .x11 = W 0xfff860 → u.getReg .x12 = W 0xfffa50 →
       vix (i+1) = vix i + 1 →
-      ∃ t, Steps im u 2 2 t ∧ t.pc = (if i+1 < 43 then 0x1e94 else 0x1eb4) ∧
+      ∃ t, Steps im u 2 2 t ∧ t.pc = (if i+1 < 43 then 0x1ddc else 0x1dfc) ∧
         Dregs t (i+1) ∧ ∀ q, t.getMem q = u.getMem q := by
     intro u up u8 u9 u10 u11 u12 shift
     have go := symRun_sound advV (CodeAt.sub hc 6 2 (by decide)) u up trivial
     refine ⟨_,go,?_,⟨?_,u9,u10,u11,u12⟩,fun _ => rfl⟩
-    · change (if u.getReg .x9 != u.getReg .x10 then 0x1e94#64 else 0x1eb4#64) = _
+    · change (if u.getReg .x9 != u.getReg .x10 then 0x1ddc#64 else 0x1dfc#64) = _
       simp only [u9,u10,bne_iff_ne,ne_eq,← BitVec.toNat_inj]
       rw [bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by decide)]
       split_ifs <;> first | rfl | omega
@@ -797,8 +797,8 @@ theorem divNext (hc : CodeAt im 0x1e94 vmidCode) (hi : i < 43)
     rw [if_neg h] at hp
     let u := testV.res.toState s
     have su := symRun_sound testV (CodeAt.sub hc 5 1 (by decide)) s hp trivial
-    have up : u.pc = if i+1 < 41 then 0x1e94 else 0x1eac := by
-      change (if BitVec.ult (s.getReg .x9) (s.getReg .x12) then 0x1e94#64 else 0x1eac#64) = _
+    have up : u.pc = if i+1 < 41 then 0x1ddc else 0x1df4 := by
+      change (if BitVec.ult (s.getReg .x9) (s.getReg .x12) then 0x1ddc#64 else 0x1df4#64) = _
       rw [hd,hh,BitVec.ult,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by decide)]
       simp only [decide_eq_true_eq]
       split_ifs <;> first | rfl | omega
@@ -818,11 +818,11 @@ def DivRows (s : MachineState) (i : Nat) : Prop :=
   ∀ j < i, s.getMem (W (0xfff7c0+16*j)) = (divCells.getD j 0).zeroExtend 64 ∧
     s.getMem (W (0xfff7c0+16*j+8)) = 0
 
-theorem divBody (hc : CodeAt im 0x1e94 vmidCode) (hi : i < 43)
-    (hp : s.pc = 0x1e94) (r : Dregs s i) (w : DivRows s i)
+theorem divBody (hc : CodeAt im 0x1ddc vmidCode) (hi : i < 43)
+    (hp : s.pc = 0x1ddc) (r : Dregs s i) (w : DivRows s i)
     (ld : DataAt (serial vdivCells) 0xfffe48 s) :
     ∃ t, Steps im s (divCost i) (divCost i) t ∧
-      t.pc = (if i+1 < 43 then 0x1e94 else 0x1eb4) ∧ Dregs t (i+1) ∧ DivRows t (i+1) ∧
+      t.pc = (if i+1 < 43 then 0x1ddc else 0x1dfc) ∧ Dregs t (i+1) ∧ DivRows t (i+1) ∧
       MemEqOutside [(0xfff7c0+16*i,0xfff7c0+16*(i+1))] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have hk : vix i < 12 := by unfold vix; split_ifs <;> omega
@@ -837,7 +837,7 @@ theorem divBody (hc : CodeAt im 0x1e94 vmidCode) (hi : i < 43)
     rw [r.src,show (8#64 : Word) = W 8 from rfl,W,W,W,bv_ofNat_add];congr 1;omega
   have hv : accessValid (W (0xfffe48+4*vix i)) 4 = true := by
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
-  let u := (s.setReg .x5 ((divCells.getD i 0).zeroExtend 64)).setPC 0x1e98
+  let u := (s.setReg .x5 ((divCells.getD i 0).zeroExtend 64)).setPC 0x1de0
   have su : Steps im s 1 1 u := by
     refine Steps.step hf ?_ (Steps.refl _)
     simp only [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,
@@ -851,8 +851,8 @@ theorem divBody (hc : CodeAt im 0x1e94 vmidCode) (hi : i < 43)
   have dn : u.getReg .x9 + 16#64 = W (0xfff7c0+16*(i+1)) := by
     rw [u9,Nat.mul_succ,← Nat.add_assoc]
     exact bv_ofNat_add _ 16
-  have vp : v.pc = if i+1 < 10 then 0x1eac else 0x1ea8 := by
-    change (if BitVec.ult (u.getReg .x9 + 16#64) (s.getReg .x11) then 0x1eac#64 else 0x1ea8#64) = _
+  have vp : v.pc = if i+1 < 10 then 0x1df4 else 0x1df0 := by
+    change (if BitVec.ult (u.getReg .x9 + 16#64) (s.getReg .x11) then 0x1df4#64 else 0x1df0#64) = _
     rw [dn,r.lo,BitVec.ult,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by decide)]
     simp only [decide_eq_true_eq]
     split_ifs <;> first | rfl | omega
@@ -889,12 +889,12 @@ theorem divBody (hc : CodeAt im 0x1e94 vmidCode) (hi : i < 43)
   · rw [read_away f (by omega) (.inl (by omega)),read_away f (by omega) (.inl (by omega))]
     exact w j (by omega)
 
-theorem divRun (hc : CodeAt im 0x1e94 vmidCode) (hp : s.pc = 0x1e94) (r : Dregs s 0)
+theorem divRun (hc : CodeAt im 0x1ddc vmidCode) (hp : s.pc = 0x1ddc) (r : Dregs s 0)
     (ld : DataAt (serial vdivCells) 0xfffe48 s) :
-    ∃ t, Steps im s 273 273 t ∧ t.pc = 0x1eb4 ∧ Dregs t 43 ∧ DataAt (part 17) 0xfff7c0 t ∧
+    ∃ t, Steps im s 273 273 t ∧ t.pc = 0x1dfc ∧ Dregs t 43 ∧ DataAt (part 17) 0xfff7c0 t ∧
       MemEqOutside [(0xfff7c0,0xfffa70)] s t := by
   have run : ∀ i ≤ 43, ∃ t, Steps im s (divBill i) (divBill i) t ∧
-      t.pc = (if i < 43 then 0x1e94 else 0x1eb4) ∧ Dregs t i ∧ DivRows t i ∧
+      t.pc = (if i < 43 then 0x1ddc else 0x1dfc) ∧ Dregs t i ∧ DivRows t i ∧
       MemEqOutside [(0xfff7c0,0xfff7c0+16*i)] s t := by
     intro i
     induction i with
@@ -917,12 +917,12 @@ theorem divRun (hc : CodeAt im 0x1e94 vmidCode) (hp : s.pc = 0x1e94) (r : Dregs 
   · rw [show 0xfff7c0+8*j = 0xfff7c0+16*(j/2) by omega]; exact lo
   · rw [show 0xfff7c0+8*j = 0xfff7c0+16*(j/2)+8 by omega]; exact high
 
-theorem vinstall (hM : CodeAt im 0x1e94 vmidCode) (hE : CodeAt im 0x20a8 vendCode)
-    (hLa : CodeAt im 0x2aa8 vlateCode) (hH : CodeAt im 0x1078 headH)
-    (hA : CodeAt im 0x1b98 patchA) (hB : CodeAt im 0x1410 patchB)
-    (hp : s.pc = 0x1078) (hx11 : s.getReg .x11 = W 0xfffe40) (hx9 : s.getReg .x9 = W 0xfff7b0)
+theorem vinstall (hM : CodeAt im 0x1ddc vmidCode) (hE : CodeAt im 0x1fe8 vendCode)
+    (hLa : CodeAt im 0x2950 vlateCode) (hH : CodeAt im 0x1094 headH)
+    (hA : CodeAt im 0x1af4 patchA) (hB : CodeAt im 0x13d4 patchB)
+    (hp : s.pc = 0x1094) (hx11 : s.getReg .x11 = W 0xfffe40) (hx9 : s.getReg .x9 = W 0xfff7b0)
     {suf : List Byte} (hsuf : suf.length ≤ 88) (ld : DataAt (vpacked ++ suf) 0xfffe40 s) :
-    ∃ t, Steps im s 2769 2769 t ∧ t.pc = 0x20c4 ∧ DataAt layout 0xfff7b0 t ∧
+    ∃ t, Steps im s 2769 2769 t ∧ t.pc = 0x2004 ∧ DataAt layout 0xfff7b0 t ∧
       MemEqOutside [(0xfff7b0,0x1000000)] s t := by
   unfold vpacked at ld; simp only [List.append_assoc] at ld
   obtain ⟨l,x⟩ := DpBoot.split_data (b:=0xfffe48) ld (by rw [hlimit]) (by rw [hlimit])
@@ -1008,13 +1008,13 @@ theorem vsgCompact_len : vsgCompact.length = 725 := by
 
 theorem vsgCode_len : vsgCode.length = 73 := CwGen.coreCode_len
 
-theorem vsg_install (hc : CodeAt im pc vsgCode) (hM : CodeAt im 0x1e94 Tail.vmidCode) (hE : CodeAt im 0x20a8 Tail.vendCode)
-    (hEa : CodeAt im 0x2838 Tail.vearlyCode) (hLa : CodeAt im 0x2aa8 Tail.vlateCode) (hH : CodeAt im 0x1078 Tail.headH) (hA : CodeAt im 0x1b98 Tail.patchA)
-    (hB : CodeAt im 0x1410 Tail.patchB) (hpc : pc = 0x2b94) (hp : s.pc = pc)
+theorem vsg_install (hc : CodeAt im pc vsgCode) (hM : CodeAt im 0x1ddc Tail.vmidCode) (hE : CodeAt im 0x1fe8 Tail.vendCode)
+    (hEa : CodeAt im 0x26dc Tail.vearlyCode) (hLa : CodeAt im 0x2950 Tail.vlateCode) (hH : CodeAt im 0x1094 Tail.headH) (hA : CodeAt im 0x1af4 Tail.patchA)
+    (hB : CodeAt im 0x13d4 Tail.patchB) (hpc : pc = 0x2a3c) (hp : s.pc = pc)
     (hx2 : s.getReg .x2 = 0xffffc6#64)
     (blank : RankBoot.CwGen.Clean s 0xffcf80)
     {suf : List Byte} (hsuf : suf.length ≤ 88) (d : DataAt (vsgCompact ++ suf) 0xfffcd0 s) :
-    ∃ t, Steps im s 26148 26148 t ∧ t.pc = 0x20c4 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    ∃ t, Steps im s 26148 26148 t ∧ t.pc = 0x2004 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
   subst pc
   rw [vsgCompact, List.append_assoc, List.append_assoc] at d

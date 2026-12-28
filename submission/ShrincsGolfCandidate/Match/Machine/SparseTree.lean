@@ -894,10 +894,10 @@ theorem put_length {α : Type} {l vs : List α} {i : Nat} (hi : i + vs.length �
     (put l i vs).length = l.length := by unfold put; simp; omega
 
 def packH2 : List (BitVec 32) := [0x000026b7#32, 0x00003e37#32, 0x0a0e0e13#32, 0x05070e93#32, 0x0006b503#32, 0x0086b583#32, 0x0106b303#32, 0x0395d393#32, 0x00731313#32, 0x0063e3b3#32, 0x007eb023#32, 0x00759593#32, 0x0075d593#32, 0x03900613#32, 0x1fd02fef#32, 0x02068693#32, 0x008e8e93#32, 0xfdc6e6e3#32, 0x3800306f#32]
-def packH5 : List (BitVec 32) := [0x000012b7#32, 0x0f02b303#32, 0x1002b383#32, 0x3c033313#32, 0x00134313#32, 0x1383b393#32, 0x0013c393#32, 0x00139393#32, 0x00736333#32, 0xd24ff06f#32]
+def packH5 : List (BitVec 32) := [0x00008413#32, 0x010e3303#32, 0x020e3383#32, 0x3c033313#32, 0x1383b393#32, 0x00139393#32, 0x00736333#32, 0x00334313#32, 0x00068493#32, 0xd24ff06f#32]
 def packH6 : List (BitVec 32) := [0x12800293#32, 0x025302b3#32, 0x00fd6f37#32, 0x005f0f33#32, 0x000f3503#32, 0x008f0f13#32, 0x00050663#32, 0x53402fef#32, 0xff1ff06f#32, 0x5a10006f#32]
 def packSeg4H : List (BitVec 32) := [0x4a068693#32, 0x02400713#32, 0x01000f6f#32, 0x04200713#32, 0x08700f13#32, 0x4340206f#32]
-def packH9 : List (BitVec 32) := [0x00063583#32, 0x00863303#32, 0x02031313#32, 0x0065e5b3#32, 0x03400613#32, 0xb99fffef#32, 0x0107b023#32, 0x00008067#32]
+def packH9 : List (BitVec 32) := [0x00063583#32, 0x00863303#32, 0x02031313#32, 0x0065e5b3#32, 0x03400613#32, 0xb99fffef#32, 0x0107b023#32, 0x00040067#32]
 def packRadLoop : List (BitVec 32) := [0x0006c503#32, 0x00051463#32, 0x26400513#32, 0x00063583#32, 0x1b001fef#32, 0xff860613#32, 0x00168693#32, 0xfff70713#32, 0xfe0710e3#32, 0x000f0067#32]
 def rtAndH9 : List (BitVec 32) := BootPack.rtCode ++ packH9
 theorem rtAndH9_len : rtAndH9.length = 32 := by rw [rtAndH9, List.length_append, BootPack.rtCode_len]; rfl
@@ -949,6 +949,7 @@ structure MovedFits (xs : List (BitVec 32)) : Prop where
   le : xs.length ≤ 51
   size : 26 ≤ xs.length
   last : (xs.drop 19).take 3 = Twins.initReturn
+  disp : (xs.drop 22).take 2 = Sr.TopE.Select.rootDisp
   load : (xs.drop 24).take 2 = Sr.TopE.Select.visitLoad
 
 structure Fits : Prop where
@@ -1071,7 +1072,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1558 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1320 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1098,7 +1099,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 12154 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 11916 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1572,13 +1573,16 @@ theorem lift_retry (h : p.Fits) (u : Sr.UO.Retry.Linked p.runtime True) :
     p.lift_at u.chains (by decide),p.lift_at u.d0 (by decide),p.lift_at u.d8 (by decide),p.lift_at u.mid (by decide),
     p.lift_at u.start (by decide),p.lift_at u.stop (by decide),p.lift_at u.hit (by decide),
     p.lift_at u.again (by decide),p.lift_at u.won (by decide),p.lift_at u.lost (by decide),?_⟩
-  have hit : CodeAt p.image Sr.UO.hitPC [0x5480006f#32] :=
-    p.lift_at (CodeAt.sub (p.old_front h) 90 1 (by decide)) (by decide)
-  have fail : CodeAt p.image Sr.UO.failPC [0x5480006f#32] :=
-    p.lift_at (CodeAt.sub (p.old_front h) 91 1 (by decide)) (by decide)
+  have hit : CodeAt p.image Sr.UO.hitPC [0x5600006f#32] :=
+    p.lift_at (CodeAt.sub (p.old_front h) 84 1 (by decide)) (by decide)
+  have fail : CodeAt p.image Sr.UO.failPC [0x5600006f#32] :=
+    p.lift_at (CodeAt.sub (p.old_front h) 85 1 (by decide)) (by decide)
   intro s
-  exact ⟨fun atHit => Sr.UO.Retry.jump hit 0x548 rfl atHit,
-    fun atFail => Sr.UO.Retry.jump fail 0x548 rfl atFail⟩
+  exact ⟨fun atHit => Sr.UO.Retry.jump hit 0x560 rfl atHit,
+    fun atFail => Sr.UO.Retry.jump fail 0x560 rfl atFail⟩
+
+theorem uOneHole_at (h : p.Fits) : CodeAt p.image 0x197c Sr.UO.uOneHole :=
+  p.lift_at (CodeAt.sub (p.old_front h) 86 6 (by decide)) (by decide)
 
 theorem lift_lower (h : p.Fits) (u : Lower.At p.runtime 0x3500 True) : Lower.At p.image 0x3500 := by
   have f := u.folds
@@ -1617,12 +1621,16 @@ theorem link (h : p.Fits) : p.LinkAt p.image := by
     p.lift_hi u.rest (by decide)⟩
   fin_cases l <;> decide
 
+theorem rootDisp_at (h : p.Fits) : CodeAt p.image 0x38e0 Sr.TopE.Select.rootDisp := by
+  have sub := CodeAt.sub (p.link h).moved 22 2 (by have := h.sites.size; omega)
+  rw [h.sites.disp] at sub; exact sub
+
 theorem visitLoad_at (h : p.Fits) : CodeAt p.image 0x38e8 Sr.TopE.Select.visitLoad := by
   have sub := CodeAt.sub (p.link h).moved 24 2 h.sites.size
   rw [h.sites.load] at sub; exact sub
 
 theorem sel_at (h : p.Fits) : Sr.UO.Retry.Twins.Sel p.image := by
-  obtain ⟨link,ret,fail,_⟩ := Sr.TopE.Select.linkW (base := 0x3428) (p.visitLoad_at h) (p.link h).picker
+  obtain ⟨link,ret,fail,_⟩ := Sr.TopE.Select.linkW (base := 0x3428) (p.rootDisp_at h) (p.visitLoad_at h) (p.link h).picker
   have hinit := CodeAt.sub (p.link h).moved 19 3 (by have := h.sites.size; omega)
   rw [h.sites.last] at hinit
   exact ⟨hinit,link,ret,fail⟩
@@ -1903,19 +1911,19 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1558 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1320 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
     simp only [List.length_append, Lower.books_length, fTables_length, show offerBytes.length = 32 from rfl]
   have hs2 : CodeAt p.image 0x4e68#64 BootPack.s2SlotCode := (Fold91.split_code embeddedAt).1
-  have hlz : CodeAt p.image 0x50a4#64 (Lz.lzLoopCode ++ LzSg.retCode) := by
+  have hlz : CodeAt p.image 0x50a4#64 (Lz.SgC.lzLoopCode ++ LzSg.retCode) := by
     have r := (Fold91.split_code embeddedAt).2
     rw [Fold91.next, DpBoot.s2Slot_length] at r; exact r
   obtain ⟨u1, m1, y1, hm1, hy1, hr1, hu1_pc, hu1_sp, hu1_pad, hu1_suf, hu1_rt, hu1_m⟩ :=
     BootPack.signBoot_core (p.codeAt_entry h) p.convert_fold_at (p.convert_foldGlue1_at h) hs2 hlz
       (p.codeAt_dpRow h) (p.codeAt_copyWords h) (p.codeAt_dpChain h) (p.codeAt_lz1B h) (p.codeAt_buildAllDp h) (p.codeAt_sfg2 h)
-      (p.codeAt_rt h) (p.codeAt_pnExit h) exitAt rbExtAt hpre_len pre_match hp hsp' hd hzero
+      (p.codeAt_rt h) (p.codeAt_pnExit h) exitAt rbExtAt (CodeAt.sub (p.link h).lower.ranksTail 0 9 (by decide)) hpre_len pre_match hp hsp' hd hzero
   have hsuf_eq : (PairedDisk.pool ++ ((Lower.books ++ fTables) ++ offerBytes)) ++ verifyData = p.suffix := by
     rw [Survive.pool_shared, ← h.concrete]
     simp only [Parts.suffix, List.append_assoc]
@@ -1986,7 +1994,7 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 
 theorem driver_of_children (h : p.Fits) (hsp : 0xfa0000 ≤ sp.toNat)
     (children : Sr.TopE.Select.Children p.image 0x3428 sp) : Lower.Driver p.image sp :=
-  Sr.TopE.Select.signer (p.visitLoad_at h) (p.link h).picker (p.leftBody_at h) (p.dispatch_at h) (CodeAt.sub (p.link h).lower.search.body 0 3 (by decide))
+  Sr.TopE.Select.signer (p.rootDisp_at h) (p.visitLoad_at h) (p.link h).picker (p.leftBody_at h) (p.dispatch_at h) (CodeAt.sub (p.link h).lower.search.body 0 3 (by decide))
     (CodeAt.sub (p.link h).lower.search.body 3 3 (by decide)) hsp children
 
 theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)

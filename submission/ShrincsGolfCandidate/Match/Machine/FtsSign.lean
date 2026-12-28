@@ -85,11 +85,11 @@ def nextCode : List (BitVec 32) := [
 def boundsCode : List (BitVec 32) := [
   0x009e0337#32,0x00a403b7#32]
 def turnCode := (Setup.code.drop 8).take 13
-def enterTurn : List (BitVec 32) := [0x0580006f#32]
-def turnBack : List (BitVec 32) := [0x04018193#32, 0xfa9ff06f#32]
+def enterTurn : List (BitVec 32) := [0x058000ef#32]
+def turnBack : List (BitVec 32) := [0x04018193#32, 0x03408067#32]
 def turnPatch := turnCode ++ turnBack
 def levelsCode := loadCode ++ (enterTurn ++ ([0x026505b3#32, 0x02653633#32, 0x40700333#32, 0x007596b3#32, 0x0065d733#32, 0x007617b3#32, 0x00f76733#32, 0x006657b3#32,
-  0x01128333#32, 0x10033503#32, 0x7480006f#32] ++ ([0x00000013#32, 0x00000013#32] ++ nextCode)))
+  0x01128333#32, 0x10033503#32, 0x7480006f#32] ++ ([0x0062d23b#32, 0x14d0206f#32] ++ nextCode)))
 def code := startCode ++ (levelsCode ++ (boundsCode ++ clearCode))
 theorem length : code.length = 52 := rfl
 shrincs_block startB := symRun {} startCode 0x1000#64 14
@@ -262,7 +262,7 @@ theorem inner {s : MachineState} {z : Nat} (hc : CodeAt im pc turnCode) (hp : s.
 termination_by 2^d-z
 decreasing_by omega
 theorem advance (hc : CodeAt im pc levelsCode) (start : pc = 0x2814)
-    (tb : CodeAt im 0x28e4 turnBack) (hp : s.pc = 0x28e4)
+    (tb : CodeAt im 0x28e4 turnBack) (hp : s.pc = 0x28e4) (hra : s.getReg .x1 = 0x285c#64)
     (reg : s.getReg .x3 = W a) (r : s.getReg .x4 = W (n+1)) (h : n+1 < 2^64) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = (if n = 0 then pc+132 else pc) ∧
       t.getReg .x3 = W (a+64) ∧ t.getReg .x4 = W n ∧
@@ -273,7 +273,8 @@ theorem advance (hc : CodeAt im pc levelsCode) (start : pc = 0x2814)
   have x3u : u.getReg .x3 = W (a+64) := by
     change s.getReg .x3 + 64#64 = _; rw [reg]; exact bv_ofNat_add _ _
   have x4u : u.getReg .x4 = W (n+1) := (g1 .x4 (by decide)).trans r
-  have site : u.pc = pc+124 := by rw [start]; rfl
+  have site : u.pc = pc+124 := by
+    simp only [u,Result.toState_pc,turnBackB.res,E.eval,BinOp.eval,hra,start]; decide
   have step := symRun_reloc nextB (by decide) (CodeAt.sub hc 31 2 (by decide)) u site trivial
   let t := nextB.res.st.toState u (nextB.res.pc.eval u + (pc + 124 - 0x1000#64))
   have g2 : RegsPreserved [.x4] u t := SymState.regsPreserved rfl u _
@@ -301,7 +302,7 @@ theorem levels (tp : CodeAt im 0x28b0 turnPatch) (start : pc = 0x2814) (hc : Cod
     (dst : s.getReg .x9 = W (stateAddr (2^d))) (inc : s.getReg .x5 = 1)
     (h : DataAt (records u d n) a s) :
     let cost := 22*n + 13*(2^(u+4)-2^d)
-    ∃ t, Steps im s cost cost t ∧ t.pc = pc+132 ∧ RegsPreserved regs s t ∧
+    ∃ t, Steps im s cost cost t ∧ t.pc = pc+132 ∧ RegsPreserved (.x1 :: regs) s t ∧
       (∀ j, d ≤ j → j < u+4 → ∀ k < 2^j, Row t u j k) ∧ Setup.Frame s t (2^d) (2^(u+4)) := by
   induction n generalizing s a d with
   | zero =>
@@ -323,18 +324,26 @@ theorem levels (tp : CodeAt im 0x28b0 turnPatch) (start : pc = 0x2814) (hc : Cod
     have jh : CodeAt im 0x2858 enterTurn := by
       have h1 := CodeAt.sub hc 17 1 (by decide)
       rw [start] at h1; exact h1
-    have sj : Steps im v 1 1 (v.setPC 0x28b0#64) :=
-      Sr.UO.Retry.jump jh 0x58#21 rfl (pv.trans (by rw [start]; rfl))
+    have sj := symRun_sound gridJump jh v (pv.trans (by rw [start]; rfl)) trivial
+    let v1 := gridJump.res.toState v
+    have gv1 : RegsPreserved [.x1] v v1 := SymState.regsPreserved rfl v _
+    have v1_x1 : v1.getReg .x1 = 0x285c#64 := rfl
     have tc : CodeAt im 0x28b0#64 turnCode := by
       simpa only [BitVec.add_zero] using
         (show CodeAt im (0x28b0#64+0#64) turnCode from CodeAt.sub tp 0 13 (by decide))
-    have init' : CursorAt (v.setPC 0x28b0#64) u d 0 := by cases init; constructor <;> assumption
-    obtain ⟨w,rw',pw,gw,dw,rows,fw⟩ := inner (s := v.setPC 0x28b0#64) tc rfl
+    have init' : CursorAt v1 u d 0 := by
+      obtain ⟨c1,c2,c3,c4,c5,c6,c7,c8,c9,c10⟩ := init
+      exact ⟨(gv1 _ (by decide)).trans c1,(gv1 _ (by decide)).trans c2,(gv1 _ (by decide)).trans c3,
+        (gv1 _ (by decide)).trans c4,(gv1 _ (by decide)).trans c5,(gv1 _ (by decide)).trans c6,
+        (gv1 _ (by decide)).trans c7,(gv1 _ (by decide)).trans c8,(gv1 _ (by decide)).trans c9,
+        (gv1 _ (by decide)).trans c10⟩
+    obtain ⟨w,rw',pw,gw,dw,rows,fw⟩ := inner (s := v1) tc rfl
       (by exact Nat.two_pow_pos _) (next.trans bound) init'
     rw [Nat.sub_zero] at rw'
-    have same (r : Reg) (hr : r ∉ changed) := (gw _ hr).trans (gv _ hr)
+    have same (r : Reg) (hr : r ∉ changed) (hr1 : r ≠ .x1) := (gw r hr).trans ((gv1 r (by simp [hr1])).trans (gv r hr))
     obtain ⟨y,ry,py,ay,ny,gy,my⟩ := advance hc start (CodeAt.sub tp 13 2 (by decide))
-      (pw.trans (by decide)) ((same .x3 (by decide)).trans reg) ((same .x4 (by decide)).trans count) (by omega)
+      (pw.trans (by decide)) ((gw .x1 (by decide)).trans v1_x1)
+      ((same .x3 (by decide) (by decide)).trans reg) ((same .x4 (by decide) (by decide)).trans count) (by omega)
     have keep : Setup.Frame s y (2^d) (2^(d+1)) := by
       intro p hp
       rw [my,fw p hp]; exact mv p
@@ -345,16 +354,14 @@ theorem levels (tp : CodeAt im 0x28b0 turnPatch) (start : pc = 0x2814) (hc : Cod
       exact data j (by rw [records_length]; exact hj)
     obtain ⟨t,rt,pt,gt,out,ft⟩ := ih (by omega : d+1+n = u+4) py (by omega) (by omega)
       (by omega) ay ny ((gy _ (by decide)).trans dw)
-      ((gy _ (by decide)).trans ((same _ (by decide)).trans inc)) rest
+      ((gy _ (by decide)).trans ((same _ (by decide) (by decide)).trans inc)) rest
     dsimp only
     rw [show 22*(n+1)+13*(2^(u+4)-2^d) =
       17+1+13*2^d+4+(22*n+13*(2^(u+4)-2^(d+1))) by omega]
     refine ⟨t,(((rv.trans sj).trans rw').trans ry).trans rt,pt,?_,?_,Setup.Frame.chain keep ft (by omega) next⟩
     · intro r hr
-      have nr := hr
-      simp only [regs,List.mem_cons,not_or] at nr
-      exact (gt r hr).trans ((gy _ (by simp [nr.1,nr.2.1])).trans
-        (same _ (fun h => hr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))))
+      exact (gt r hr).trans ((gy r (by revert hr; cases r <;> decide)).trans
+        (same r (by revert hr; cases r <;> decide) (by revert hr; cases r <;> decide)))
     · intro j jl jh k hk
       by_cases eq : j = d
       · subst j

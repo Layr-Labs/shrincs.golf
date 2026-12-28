@@ -43,15 +43,15 @@ def prepareM (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Nod
   pure (seeds,mg)
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : Item} {r src dst : Nat} {tops : List (Node × Node)},
-    1 ≤ r → r < 15 → buffers r src dst → s.pc = (if r = 14 then 0x41e8 else 0x534c) →
-    (r = 14 → s.getReg .x5 = 0#64) →
+    1 ≤ r → r < 15 → buffers r src dst → s.pc = (if r = 14 then 0x41e8 else 0x4bd8) →
+    (r = 14 → s.getReg .x5 = 0#64) → s.getReg .x7 = 0x1000#64 →
     s.getReg .x20 = 0 → Args s gd r src dst → BookMem s → DigMem s gd →
     SkSeedInMem s seed → (r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt s src tops) →
     SimRun im s (prepareM seed gd r tops) (rowK r) (fun u p c =>
       u.pc = pc 47 ∧ u.getReg .x20 = 0 ∧ OwEnv u p.1 gd r src dst tops p.2 ∧
       MemEqOutside [(0x1000,0x1060),(0xb0000,0xf0000),(0x40000,0x60000),stk s 144] s u ∧
       Cost c (rowK r) (rowB r))
-def rdK (r : Nat) : Nat := nCap r * (ownK r + 42) + 33 + rowK r
+def rdK (r : Nat) : Nat := nCap r * (ownK r + 42) + 34 + rowK r
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
     (if !(x + 18446744073709551615#64).slt 0#64 then Mid.Sign.pc 4 else pc 78) = (if r = 0 then pc 78 else Mid.Sign.pc 4) ∧
       (r ≠ 0 → x + 18446744073709551615#64 = BitVec.ofNat 64 (r - 1)) := by
@@ -75,7 +75,7 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
         MemEqOutside (rdR (eEnd r) (eEnd (r + 1)) (gSlot r) (s.getReg .x2).toNat) s t ∧ os.length = nOwners gd.pos.U r ∧
         (∀ j < nOwners gd.pos.U r, OwnOut t gd r (roundDst r dst) j (os.getD j ([], 0, []))) ∧ (r = 0 → OwnerDigs t gd 0 (gd.owner 0)) ∧ Cost c (rdK r) (nCap r * ownB r + rowB r)) := by
   obtain ⟨hn, hn0⟩ := nOwners_cap gd.pos r
-  obtain ⟨v,k,hk,sv,pv,h5,z,args,mv⟩ := roundPre hc h.pc hr h.dig h.sp h.h8 h.h9 h.h22
+  obtain ⟨v,k,hk,sv,pv,h5,v7,z,args,mv⟩ := roundPre hc h.pc hr h.dig h.sp h.h8 h.h9 h.h22
   have eq : ∀ a, v.getMem a = s.getMem a := congrFun mv
   have hb : buffers r src (roundDst r dst) := by
     have hs : src = 0xa0000 ∨ src = 0xa8000 := by unfold Bufs at hbuf; omega
@@ -102,9 +102,9 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
       exact ⟨pv, z, ⟨rfl, fun h => by omega, vro, vdig, fun h => by omega, args, vtp⟩,
         fun _ _ => rfl, by unfold rowK rowB Cost; decide⟩
     · rw [if_neg hr0] at pv
-      exact hP (by omega) hr hb pv h5 z args vro vdig (seed_frame (frame_of_eq eq) (by simp) h.sd) vtp
+      exact hP (by omega) hr hb pv h5 v7 z args vro vdig (seed_frame (frame_of_eq eq) (by simp) h.sd) vtp
   unfold buildRound
-  refine passBind (SimRun.steps_then sv pass) (m₂ := nOwners gd.pos.U r * (ownK r + 42) + 5) ?_ (by have := Nat.mul_le_mul_right (ownK r + 42) hn; unfold rdK; omega)
+  refine passBind (SimRun.steps_then sv pass) (m₂ := nOwners gd.pos.U r * (ownK r + 42) + 6) ?_ (by have := Nat.mul_le_mul_right (ownK r + 42) hn; unfold rdK; omega)
   rintro u ⟨seeds,mg⟩ c ⟨c0,⟨pu,u20,hu,mpu,cc⟩,_,rfl⟩
   have u2 := hu.args.sp.trans h.sp.symm
   have mu : MemEqOutside [(0x1000,0x1060),(0xb0000,0xf0000),(0x40000,0x60000),stk s 144] s u := by
@@ -114,18 +114,49 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
   have h1 := ownLoop hc hO hr hb m 0 u (by omega) hu pu u20
   rw [← hm,Nat.zero_add] at h1
   have hB := Nat.mul_le_mul_right (ownB r) hn
-  refine SimRun.then_steps_var (M := 5) h1 ?_
+  refine SimRun.then_steps_var (M := 6) h1 ?_
   rintro t os c ⟨pt,rt,mt,hl,ho,fd,hcost⟩ _
   rw [u2] at mt
   have t22 := (rt _ (by decide)).trans hu.args.h22
-  refine ⟨5,5,_,le_rfl,symRun_sound swapRound (hc.sub 73 5 (by decide)) t pt trivial,?_,
-    fun h0 => ?_,(rt .x9 (by decide)).trans hu.args.h9,(rt .x8 (by decide)).trans hu.args.h8,
-    (rt .x18 (by decide)).trans hu.args.h18,(rt .x21 (by decide)).trans hu.args.h21,
-    (rt .x2 (by decide)).trans u2,?_,hl,fun j hj => by have := ho j hj; rw [Nat.zero_add] at this; exact this,fd,?_⟩
-  · simp only [Result.toState_pc, swapRound.res, E.eval, CmpOp.eval, BinOp.eval]
-    exact (bge_val hr t22).1
-  · exact (bge_val hr t22).2 h0
-  · refine fun a ha => (frame_sub mt (fun n hn => ?_) a ha).trans (frame_sub mu (fun n hn => ?_) a ha)
+  have sP := symRun_sound swapPre (hc.sub 73 2 (by decide)) t pt trivial
+  obtain ⟨t1, ht1⟩ : ∃ u, u = swapPre.res.toState t := ⟨_, rfl⟩
+  rw [← ht1] at sP
+  have rP : RegsPreserved [.x5] t t1 := ht1 ▸ SymState.regsPreserved rfl t _
+  have p1 : t1.pc = pc 74 := by rw [ht1]; simp only [Result.toState_pc, swapPre.res, E.eval]; rfl
+  have sR := symRun_sound swapRound (hc.sub 74 4 (by decide)) t1 p1 trivial
+  obtain ⟨t2, ht2⟩ : ∃ u, u = swapRound.res.toState t1 := ⟨_, rfl⟩
+  rw [← ht2] at sR
+  have rR : RegsPreserved [.x8, .x9, .x22] t1 t2 := ht2 ▸ SymState.regsPreserved rfl t1 _
+  have hget1 : ∀ a, t1.getMem a = t.getMem a := fun a => by
+    rw [ht1]; exact SymState.memEq_of_nil (st := swapPre.res.st) rfl t _ a
+  have hget2 : ∀ a, t2.getMem a = t1.getMem a := fun a => by
+    rw [ht2]; exact SymState.memEq_of_nil (st := swapRound.res.st) rfl t1 _ a
+  have hget : ∀ a, t2.getMem a = t.getMem a := fun a => (hget2 a).trans (hget1 a)
+  have t1_22 : t1.getReg .x22 = W r := (rP .x22 (by decide)).trans t22
+  have t1_5 : t1.getReg .x5 = W src := by
+    rw [ht1]; simp only [Result.toState_getReg, swapPre.res, RegFile.get, E.eval]
+    exact (rt .x8 (by decide)).trans hu.args.h8
+  have t1_9 : t1.getReg .x9 = W (roundDst r dst) := (rP .x9 (by decide)).trans ((rt .x9 (by decide)).trans hu.args.h9)
+  have t2_8 : t2.getReg .x8 = W (roundDst r dst) := by
+    rw [ht2]; simp only [Result.toState_getReg, swapRound.res, RegFile.get, E.eval]; exact t1_9
+  have t2_9 : t2.getReg .x9 = W src := by
+    rw [ht2]; simp only [Result.toState_getReg, swapRound.res, RegFile.get, E.eval]; exact t1_5
+  refine ⟨6,6,t2,le_rfl,sP.trans sR,?_,
+    fun h0 => ?_,t2_8,t2_9,
+    (rR .x18 (by decide)).trans ((rP .x18 (by decide)).trans ((rt .x18 (by decide)).trans hu.args.h18)),
+    (rR .x21 (by decide)).trans ((rP .x21 (by decide)).trans ((rt .x21 (by decide)).trans hu.args.h21)),
+    (rR .x2 (by decide)).trans ((rP .x2 (by decide)).trans ((rt .x2 (by decide)).trans u2)),?_,hl,
+    fun j hj => by
+      have h := ho j hj; rw [Nat.zero_add] at h
+      have nfr : ∀ {a x}, NodeAt t a x → NodeAt t2 a x := fun hn => by simp only [NodeAt, hget]; exact hn
+      exact ⟨h.1, fun i hi => ⟨nfr (h.2.1 i hi).1, nfr (h.2.1 i hi).2⟩,
+        fun hi => ⟨fun hr14 => nfr ((h.2.2.1 hi).1 hr14), fun d hd => nfr ((h.2.2.1 hi).2 d hd)⟩, h.2.2.2⟩,
+    fun hr0 d hd => (hget _).trans (fd hr0 d hd),?_⟩
+  · rw [ht2]; simp only [Result.toState_pc, swapRound.res, E.eval, CmpOp.eval, BinOp.eval]
+    exact (bge_val hr t1_22).1
+  · rw [ht2]; simp only [Result.toState_getReg, swapRound.res, RegFile.get, E.eval, BinOp.eval]
+    exact (bge_val hr t1_22).2 h0
+  · refine fun a ha => (hget a).trans ((frame_sub mt (fun n hn => ?_) a ha).trans (frame_sub mu (fun n hn => ?_) a ha))
     · simp only [rdR, List.forall_mem_cons] at hn
       obtain ⟨q1, q1', q2, q3, q4, qd, q5, q6, q7, _⟩ := hn
       rw [eEnd_eq r hr, eEnd_succ r hr, eEnd_eq r hr, ← Nat.add_assoc] at q6
@@ -144,7 +175,7 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
       obtain ⟨q1,q1',_,_,q4,qd,q5,_⟩ := hn
       simp [stk]; omega
   · exact cost_mono (cost_add (cost_add (cost_steps (K := 28) hk) cc)
-      (cost_add hcost (cost_steps (K := 5) le_rfl))) (by have := Nat.mul_le_mul_right (ownK r + 42) hn; unfold rdK; omega) (by omega)
+      (cost_add hcost (cost_steps (K := 6) le_rfl))) (by have := Nat.mul_le_mul_right (ownK r + 42) hn; unfold rdK; omega) (by omega)
 def rK : Nat → Nat
   | 0 => 0
   | r + 1 => rdK r + rK r

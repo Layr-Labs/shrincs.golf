@@ -259,7 +259,7 @@ private def slice (i n : Nat) := (foldWords.drop i).take n
 
 private theorem run_piece {i n : Nat} {r : Result}
     (sym : symRun {} (slice i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 170) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 171) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 
@@ -421,7 +421,7 @@ theorem mask_scan (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds)
     refine ⟨t, st.trans su, pt, ru.trans rt (by decide) (by decide), fun a => (mt a).trans (mu a), t5, t23, ?_⟩
     rw [t22, u22, scanMask]
 
-shrincs_block b96 := symRun { noAlias := true } (sl 93 1) (pcv 93) 60
+shrincs_block b96 := symRun { noAlias := true } (sl 88 1) (pcv 88) 60
 shrincs_block startA := symRun {} (slice 5 12) (foldPC 5) 12
 shrincs_block startOdd := symRun {} (slice 17 5) (foldPC 17) 5
 shrincs_block startCur := symRun {} (slice 22 1) (foldPC 22) 1
@@ -446,7 +446,7 @@ structure Started (l : Fin 4) (t : MachineState) : Prop where
 
 set_option maxHeartbeats 800000 in
 theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
-    (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 93) :
+    (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 88) :
     ∃ t, Steps verifyImage s (initLen l) (initLen l) t ∧
       RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧ Started l t := by
@@ -546,10 +546,10 @@ theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds) 
       exact h ((row91 l).earlier lo j).1
 
 theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
-    (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 93)
+    (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 88)
     {ds : List Nat} (ok : PairedVerify.WotsOK l ds) (dig : WDigs s ds (htL l)) :
     ∃ t, Steps verifyImage s (covLen l) (covLen l) t ∧
-      t.pc = (if PairedVerify.FoldOK l ds then coveredPC l else 0x21c4#64) ∧
+      t.pc = (if PairedVerify.FoldOK l ds then coveredPC l else 0x20f8#64) ∧
       RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x20 = ADDR_WOTS_DIGS ∧ t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧
       t.getReg .x23 = BitVec.ofNat 64 (tabBase l) ∧ t.getReg .x31 = BitVec.ofNat 64 (htW l * 4) := by
@@ -559,7 +559,7 @@ theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {t
     (fun i hi => (mu _).trans (dig i hi)) 9 le_rfl
   have sd := run_piece decision (by decide) v pv trivial
   let w := decision.res.toState v
-  have pw : w.pc = if PairedVerify.FoldOK l ds then coveredPC l else 0x21c4#64 := by
+  have pw : w.pc = if PairedVerify.FoldOK l ds then coveredPC l else 0x20f8#64 := by
     change (if (v.getReg .x22 != v.getReg .x7) = true then _ else _) = _
     rw [show v.getReg .x7 = u.getReg .x7 from rv .x7 (by decide), su0.x7, v22]
     by_cases ok' : PairedVerify.FoldOK l ds

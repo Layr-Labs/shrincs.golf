@@ -384,15 +384,17 @@ def body : List (BitVec 32) := [
   0x00200413#32,0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x4940006f#32,
   0x020d0063#32,0x0184ec83#32,0x000a8693#32,0x00eda537#32,0x00ef25b7#32,0x00000893#32,
   0x090000ef#32,0x08089463#32,0x22c000ef#32,0x00080e63#32,0x00141413#32,0x00541393#32,
-  0x013383b3#32,0x00f3bc23#32,0x0303bc23#32,0xfb1ff06f#32,0x00100293#32,0x04540c63#32,
+  0x013383b3#32,0x00f3bc23#32,0x0303bc23#32,0xfb1ff06f#32,0x00100293#32,0x44540263#32,
   0x00147313#32,0x00031663#32,0x00140413#32,0xf99ff06f#32,0x00145413#32,0xfe5ff06f#32,
   0x00100313#32,0x5262b823#32,0x5262bc23#32,0x00659493#32,0x000503b7#32,0x007484b3#32,
   0x01000a93#32,0x00100b13#32,0x2000ebb7#32,0x300b8b93#32,0x00068c13#32,0x00002cb7#32,
   0x00400a13#32,0x00000993#32,0x2440006f#32,0x00100513#32]
 
+def rootDisp : List (BitVec 32) := [0xc00d5ae3#32, 0xe74ff06f#32]
 def visitLoad : List (BitVec 32) := [0x0084ea83#32, 0xb60d56e3#32]
 
 structure Link (im : Image) (base : Word) : Prop where
+  dispSite : CodeAt im (base+1208) rootDisp
   loadSite : CodeAt im (base+1216) visitLoad
   code : CodeAt im base body
   sort : CodeAt im (base+216) CODE_sort
@@ -417,6 +419,8 @@ shrincs_block bdone := symRun ⟨true⟩ ((body.drop 28).take 2) 0x1000#64 2
 shrincs_block bparity := symRun ⟨true⟩ ((body.drop 30).take 2) 0x1000#64 2
 shrincs_block bright := symRun ⟨true⟩ ((body.drop 32).take 2) 0x1000#64 2
 shrincs_block bup := symRun ⟨true⟩ ((body.drop 34).take 2) 0x1000#64 2
+shrincs_block broot := symRun ⟨true⟩ (rootDisp.take 1) 0x1000#64 1
+shrincs_block brootWin := symRun ⟨true⟩ (rootDisp.drop 1) 0x1000#64 1
 shrincs_block bsuccess := symRun ⟨true⟩ ((body.drop 51).take 1) 0x1000#64 1
 
 variable {im : Image} {base : Word} {s t u : MachineState} {i j eb n : Nat}
@@ -1149,26 +1153,26 @@ structure Installed (im : Image) (base stop : Word) : Prop extends Link im base 
   lb : CodeAt im (base+2932) leftBodyP5
 
 theorem installW {r b : BitVec 32} {tail : List (BitVec 32)}
-    (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) (lb : CodeAt im (base+2932) leftBodyP5)
+    (disp : CodeAt im (base+1208) rootDisp) (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) (lb : CodeAt im (base+2932) leftBodyP5)
     (leave : CodeAt im (base+208) [r] → Exit im (base+208) stop)
     (batch : CodeAt im (base+212) [b] → Exit im (base+212) (base+792)) :
     Installed im base stop ∧ CodeAt im (base+792) tail := by
   obtain ⟨prefixCode,rest⟩ := Survive.Fold91.split_code hc
   have main := CodeAt.sub prefixCode 0 52 (by change _ ≤ 198; decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at main
-  exact ⟨⟨⟨site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
+  exact ⟨⟨⟨disp,site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 159 17 (by change _ ≤ 198; decide)⟩,
     leave (CodeAt.sub prefixCode 52 1 (by change _ ≤ 198; decide)),
     batch (CodeAt.sub prefixCode 53 1 (by change _ ≤ 198; decide)),
     CodeAt.sub prefixCode 126 27 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 153 6 (by change _ ≤ 198; decide),lb⟩,rest⟩
 
-theorem linkW {r b : BitVec 32} {tail : List (BitVec 32)} (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) :
+theorem linkW {r b : BitVec 32} {tail : List (BitVec 32)} (disp : CodeAt im (base+1208) rootDisp) (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) :
     Link im base ∧ CodeAt im (base+208) [r] ∧ CodeAt im (base+212) [b] ∧ CodeAt im (base+792) tail := by
   obtain ⟨prefixCode,rest⟩ := Survive.Fold91.split_code hc
   have main := CodeAt.sub prefixCode 0 52 (by change _ ≤ 198; decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at main
-  exact ⟨⟨site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
+  exact ⟨⟨disp,site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 159 17 (by change _ ≤ 198; decide)⟩,
     CodeAt.sub prefixCode 52 1 (by change _ ≤ 198; decide),CodeAt.sub prefixCode 53 1 (by change _ ≤ 198; decide),rest⟩
 
@@ -1191,9 +1195,9 @@ theorem batch_of_jump (c : CodeAt im (base+212) [0x2440006f#32]) : Exit im (base
     fun r _ => SymState.regsPreserved (clob := []) rfl s _ r (by simp),fun _ => rfl⟩
 
 theorem install {w : BitVec 32} {tail : List (BitVec 32)}
-    (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (code w tail)) (lb : CodeAt im (base+2932) leftBodyP5) (ret : Return base stop w) :
+    (disp : CodeAt im (base+1208) rootDisp) (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (code w tail)) (lb : CodeAt im (base+2932) leftBodyP5) (ret : Return base stop w) :
     Installed im base stop ∧ CodeAt im (base+792) tail :=
-  installW site hc lb (fun c => exit_of_jump c ret) batch_of_jump
+  installW disp site hc lb (fun c => exit_of_jump c ret) batch_of_jump
 
 theorem leave (hc : Installed im base stop) (pc : s.pc = base+208) (hi : 0xfa0000 ≤ (s.getReg .x2).toNat) :
     ∃ t n, n ≤ 4 ∧ Steps im s n n t ∧ t.pc = stop ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a :=
@@ -1270,19 +1274,25 @@ theorem init (hc : Link im base) (pc : s.pc = base+8) {x y : Nat}
   rw [if_neg b,if_neg a]
 
 theorem success (hc : Installed im base stop) (pc : s.pc = base+112) (a : At s 1)
-    (hi : 0xfa0000 ≤ (s.getReg .x2).toNat) :
-    ∃ t n, n ≤ 7 ∧ Steps im s n n t ∧ t.pc = stop ∧ t.getReg .x10 = 1 ∧
+    (flag : s.getReg .x26 = 0 ∨ s.getReg .x26 = 1) (hi : 0xfa0000 ≤ (s.getReg .x2).toNat) :
+    ∃ t n, n ≤ 8 ∧ Steps im s n n t ∧ t.pc = stop ∧ t.getReg .x10 = 1 ∧
       t.getReg .x2 = s.getReg .x2 ∧ ∀ p, t.getMem p = s.getMem p := by
   have p := symRun_reloc bdone rfl (CodeAt.sub hc.code 28 2 (by decide)) s pc trivial
   let v := bdone.res.st.toState s (bdone.res.pc.eval s + ((base+112)-4096#64))
-  have pv : v.pc = base+204 := by
+  have pv : v.pc = base+1208 := by
     simp only [v,SymState.toState_pc,bdone.res,E.eval,CmpOp.eval,a.id]
-    exact bv_reloc_off base 112 4188 204 rfl
-  have q := symRun_reloc bsuccess rfl (CodeAt.sub hc.code 51 1 (by decide)) v pv trivial
-  let x := bsuccess.res.st.toState v (bsuccess.res.pc.eval v + ((base+204)-4096#64))
+    exact bv_reloc_off base 112 5192 1208 rfl
+  have hdp := symRun_reloc broot rfl (by simpa using CodeAt.sub hc.dispSite 0 1 (by decide)) v pv trivial
+  let v2 := broot.res.st.toState v (broot.res.pc.eval v + ((base+1208)-4096#64))
+  have pv2 : v2.pc = base+204 := by
+    have v26 : v.getReg .x26 = s.getReg .x26 := rfl
+    simp only [v2,SymState.toState_pc,broot.res,E.eval,CmpOp.eval,v26]
+    rcases flag with hf | hf <;> rw [hf] <;> exact bv_reloc_off base 1208 3092 204 rfl
+  have q := symRun_reloc bsuccess rfl (CodeAt.sub hc.code 51 1 (by decide)) v2 pv2 trivial
+  let x := bsuccess.res.st.toState v2 (bsuccess.res.pc.eval v2 + ((base+204)-4096#64))
   have px : x.pc = base+208 := bv_reloc_off base 204 4100 208 rfl
   obtain ⟨t,n,le,run,pt,g,m⟩ := leave hc px (show 0xfa0000 ≤ (x.getReg .x2).toNat from hi)
-  exact ⟨t,3+n,by omega,(p.trans q).trans run,pt,(g _ (by simp)).trans rfl,(g _ (by simp)).trans rfl,
+  exact ⟨t,4+n,by omega,((p.trans hdp).trans q).trans run,pt,(g _ (by simp)).trans rfl,(g _ (by simp)).trans rfl,
     fun a => (m a).trans rfl⟩
 
 theorem rooms (shape : htShape 3 = .join m n l r) :
@@ -1318,9 +1328,9 @@ theorem select (hc : Installed im base stop) {a b : PSt} {x y : Nat}
   have kv : Keep d3.top active s v := Keep.heap valid (Top.out_sub mv (by simp))
   have left := check hc.toLink valid sl wl rl (by decide) ix
   have right := check hc.toLink valid sr wr rr (by decide) iy
-  obtain ⟨w,n',cost,run,fr,kw,_,_,out⟩ := pair hc.toLink (i := 1) le_rfl (by decide) left right
+  obtain ⟨w,n',cost,run,fr,kw,w26,_,out⟩ := pair hc.toLink (i := 1) le_rfl (by decide) left right
     pv av xv yv (fv.trans flag) (keep.trans kv)
-  have charge' : n'+12 ≤ fee active l r := by
+  have charge' : n'+13 ≤ fee active l r := by
     cases active <;> simp [budget,fee] at cost ⊢ <;> omega
   have mem : MemEqOutside (ranges d3.top) s w :=
     (Top.out_sub (r₂ := ranges d3.top) mv (by simp [ranges,cell]; decide)).trans fr.mem
@@ -1331,7 +1341,7 @@ theorem select (hc : Installed im base stop) {a b : PSt} {x y : Nat}
       fun p hp => (mt p).trans (mem p hp),?_⟩
     rw [if_pos cond]
     exact ⟨pt,((keep.trans kv).trans kw).trans (Keep.same mt)⟩
-  · obtain ⟨t,n0,le0,go,pt,flag',st,mt⟩ := success hc out.1 out.2.1 hw
+  · obtain ⟨t,n0,le0,go,pt,flag',st,mt⟩ := success hc out.1 out.2.1 (by cases active <;> simp [mode] at w26 <;> simp [w26]) hw
     have stack := st.trans (fr.sp.trans sp)
     refine ⟨t,_,by omega,(pre.trans run).trans go,stack,fun p hp => (mt p).trans (mem p hp),?_⟩
     rw [if_neg cond]
@@ -11153,7 +11163,7 @@ theorem continuation {im : Image} {base stop sp fill : Word} {s : MachineState}
     exact (Amt.steps (k1 := k) run le_rfl le_rfl go).mono (by clear hsp; omega) (fun _ _ _ _ _ res => res)
 
 theorem signer {im : Image} {sp : Word} {tail : List (BitVec 32)}
-    (site : CodeAt im 0x38e8 visitLoad)
+    (disp : CodeAt im 0x38e0 rootDisp) (site : CodeAt im 0x38e8 visitLoad)
     (link : CodeAt im 0x3428 (codeW 0x920ff06f#32 0x910ff06f#32 tail))
     (lb : CodeAt im 0x3f9c leftBodyP5) (dispatch : CodeAt im 0x3ba4 buildDispatch)
     (df : CodeAt im 0x260c dfailCode) (d2 : CodeAt im 0x2618 d2Code) (hsp : 0xfa0000 ≤ sp.toNat)
@@ -11162,7 +11172,7 @@ theorem signer {im : Image} {sp : Word} {tail : List (BitVec 32)}
       htShape 3 = .join m n l r → u.getReg .x2 = sp →
       Continuation im 0x31dc 0x3428 u 0 ys m n l r
         (fun t z => Picked 0x3424 sp t z ∧ MemEqOutside writes u t) := by
-  have hc := (installW (base := 0x3428) site link (stop := 0x3424) (by simpa [show (0x3428:Word)+2932 = 0x3f9c by decide] using lb)
+  have hc := (installW (base := 0x3428) disp site link (stop := 0x3424) (by simpa [show (0x3428:Word)+2932 = 0x3f9c by decide] using lb)
     (fun c => ret_hi c d2) (fun c => fail_hi c df)).1
   exact fun _ _ _ _ _ _ => continuation hc dispatch hsp children
 

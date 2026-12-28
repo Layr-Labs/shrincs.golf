@@ -59,7 +59,7 @@ theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : F
     (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 10808 ∧ cyc ≤ 716 + 34 * htL l + 25 * htV l ∧ Steps verifyImage s k cyc t ∧
-      Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) := by
+      Ret s t WDp.VF10a.unrankClobVf [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) := by
   have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
       (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
   have H2 : 1 < htW l.val ∧ htCut l.val ≤ 11 ∧ htV l.val < 444 := by fin_cases l <;> decide

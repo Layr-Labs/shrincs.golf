@@ -118,45 +118,54 @@ set_option maxHeartbeats 800000
 def slot (l : Fin 4) := w (0x1a048+8*l.val)
 def base (l : Fin 4) (i : Nat) := if l.val = 3 then 0x20000 else Retry.heap l i
 def addr (l : Fin 4) (i lf : Nat) := w (base l i) + w (32 * (lfN l lf ^^^ 1))
-def cHeadA : List (BitVec 32) :=
+def cHead8 : List (BitVec 32) :=
   [0x0001a337#32, 0x04033283#32, 0x00329393#32, 0x00730333#32, 0x05433423#32,
-   0x00001e37#32, 0x007e0e33#32, 0x0e8e3303#32, 0x00300e93#32, 0x07d28463#32]
-def cHeadB : List (BitVec 32) := [0x00100e93#32, 0x03d28863#32]
-def c02A : List (BitVec 32) := [0x00020537#32, 0x00028663#32]
-def c02B : List (BitVec 32) := [0x00008537#32, 0x20050513#32]
-def c02C : List (BitVec 32) :=
-  [0x40aa0533#32, 0x20030313#32, 0x0000be37#32, 0x7e0e0e13#32, 0x000053b7#32, 0x94038393#32, 0x0580006f#32]
-def cL1A : List (BitVec 32) := [0x00018537#32, 0x10050513#32, 0x40aa0533#32, 0x3c000393#32, 0x00737463#32]
-def cL1D : List (BitVec 32) := [0x3e030313#32]
-def cL1B : List (BitVec 32) :=
-  [0x02030313#32, 0x0000ee37#32, 0xdb7e0e13#32, 0x0000a3b7#32, 0x0fe38393#32, 0x0280006f#32]
-def cL3A : List (BitVec 32) := [0x00020537#32, 0x13800393#32, 0x00737463#32]
-def cL3D : List (BitVec 32) := [0x19c30313#32]
-def cL3B : List (BitVec 32) :=
-  [0x06430313#32, 0x0000de37#32, 0x763e0e13#32, 0x0000a3b7#32, 0x30138393#32]
+   0x00001e37#32, 0x007e0e33#32, 0x0e8e3303#32]
+def cCall : List (BitVec 32) := [0x0380076f#32]
 def cTailIdx : List (BitVec 32) :=
   [0x00134313#32, 0x00531313#32, 0x00650533#32, 0x00053683#32, 0x00853703#32]
 def cTailRes : List (BitVec 32) :=
   [0x03c6f6b3#32, 0x03c77733#32, 0x02770733#32, 0x00d70733#32, 0x03c77733#32]
 def cTailEnd : List (BitVec 32) := [0x0001a2b7#32, 0x02e2bc23#32]
+def sDisp1 : List (BitVec 32) := [0x00020537#32, 0x0012fe93#32, 0x020e8663#32]
+def sDisp2 : List (BitVec 32) := [0x05d28863#32]
+def sL3A : List (BitVec 32) := [0x13800393#32, 0x00737463#32]
+def sL3D : List (BitVec 32) := [0x19c30313#32]
+def sL3B : List (BitVec 32) :=
+  [0x06430313#32, 0x0000de37#32, 0x763e0e13#32, 0x0000a3b7#32, 0x30138393#32]
+def sL02A : List (BitVec 32) := [0x00028663#32]
+def sL02B : List (BitVec 32) := [0x00008537#32, 0x20050513#32]
+def sL02C : List (BitVec 32) :=
+  [0x40aa0533#32, 0x20030313#32, 0x0000be37#32, 0x7e0e0e13#32, 0x000053b7#32, 0x94038393#32]
+def sL1A : List (BitVec 32) :=
+  [0x00018537#32, 0x10050513#32, 0x40aa0533#32, 0x3c000393#32, 0x00737463#32]
+def sL1D : List (BitVec 32) := [0x3e030313#32]
+def sL1B : List (BitVec 32) :=
+  [0x02030313#32, 0x0000ee37#32, 0xdb7e0e13#32, 0x0000a3b7#32, 0x0fe38393#32]
+def setup35 : List (BitVec 32) :=
+  sDisp1 ++ (sDisp2 ++ (sL3A ++ (sL3D ++ (sL3B ++ ([0x00070067#32] ++
+    (sL02A ++ (sL02B ++ (sL02C ++ ([0x00070067#32] ++
+      (sL1A ++ (sL1D ++ (sL1B ++ [0x00070067#32]))))))))))))
+theorem setup35_length : setup35.length = 35 := rfl
 def sub : List (BitVec 32) :=
-  cHeadA ++ (cHeadB ++ (c02A ++ (c02B ++ (c02C ++ (cL1A ++ (cL1D ++ (cL1B ++
-    (cL3A ++ (cL3D ++ (cL3B ++ (cTailIdx ++ (cTailRes ++ (cTailEnd ++ [0x00008067#32])))))))))))))
+  cHead8 ++ (cCall ++ (cTailIdx ++ (cTailRes ++ (cTailEnd ++ ([0x00008067#32] ++ setup35)))))
 theorem sub_length : sub.length = 57 := rfl
-shrincs_block cHeadABlk := symRun { noAlias := true } cHeadA 0x4990#64 10
-shrincs_block cHeadBBlk := symRun {} cHeadB 0x49b8#64 2
-shrincs_block c02ABlk := symRun {} c02A 0x49c0#64 2
-shrincs_block c02BBlk := symRun {} c02B 0x49c8#64 2
-shrincs_block c02CBlk := symRun {} c02C 0x49d0#64 7
-shrincs_block cL1ABlk := symRun {} cL1A 0x49ec#64 5
-shrincs_block cL1DBlk := symRun {} cL1D 0x4a00#64 1
-shrincs_block cL1BBlk := symRun {} cL1B 0x4a04#64 6
-shrincs_block cL3ABlk := symRun {} cL3A 0x4a1c#64 3
-shrincs_block cL3DBlk := symRun {} cL3D 0x4a28#64 1
-shrincs_block cL3BBlk := symRun {} cL3B 0x4a2c#64 5
-shrincs_block cTailIdxBlk := symRun {} cTailIdx 0x4a40#64 5
-shrincs_block cTailResBlk := symRun {} cTailRes 0x4a54#64 5
-shrincs_block cTailEndBlk := symRun {} cTailEnd 0x4a68#64 2
+shrincs_block cHead8Blk := symRun { noAlias := true } cHead8 0x4990#64 8
+shrincs_block cCallBlk := symRun {} cCall 0x49b0#64 1
+shrincs_block cTailIdxBlk := symRun {} cTailIdx 0x49b4#64 5
+shrincs_block cTailResBlk := symRun {} cTailRes 0x49c8#64 5
+shrincs_block cTailEndBlk := symRun {} cTailEnd 0x49dc#64 2
+shrincs_block sDisp1Blk := symRun {} sDisp1 0x49e8#64 3
+shrincs_block sDisp2Blk := symRun {} sDisp2 0x49f4#64 1
+shrincs_block sL3ABlk := symRun {} sL3A 0x49f8#64 2
+shrincs_block sL3DBlk := symRun {} sL3D 0x4a00#64 1
+shrincs_block sL3BBlk := symRun {} sL3B 0x4a04#64 5
+shrincs_block sL02ABlk := symRun {} sL02A 0x4a1c#64 1
+shrincs_block sL02BBlk := symRun {} sL02B 0x4a20#64 2
+shrincs_block sL02CBlk := symRun {} sL02C 0x4a28#64 6
+shrincs_block sL1ABlk := symRun {} sL1A 0x4a44#64 5
+shrincs_block sL1DBlk := symRun {} sL1D 0x4a58#64 1
+shrincs_block sL1BBlk := symRun {} sL1B 0x4a5c#64 5
 variable {l : Fin 4} {im : Image} {s t : MachineState} {gd : PairedVerify.Item}
     {i : Nat} {q : VT × VT}
 theorem room (l : Fin 4) {i lf : Nat} (hi : i < 26) (hl : lf < htN l) :
@@ -209,244 +218,334 @@ theorem addr_calc (l : Fin 4) {lf : Nat} (hl : lf < htN l) :
   simp only [w,BitVec.toNat_shiftLeft,BitVec.toNat_xor,bv_ofNat_toNat_of_lt (by omega : lfN l lf < 2^64),
     show (1#64).toNat = 1 from rfl,Nat.shiftLeft_eq,BitVec.toNat_ofNat]
   omega
+private theorem sub_base_eq (l : Fin 4) {i : Nat} (hne : l.val ≠ 3) (hi : i < 26) :
+    w (Retry.recordAt l i) - w (Retry.recordAt l 0 - Retry.heap l 0) = w (base l i) := by
+  have hge : Retry.heap l 0 ≤ Retry.recordAt l 0 ∧ Retry.recordAt l 0 - Retry.heap l 0 ≤ Retry.recordAt l i ∧
+      Retry.recordAt l i - (Retry.recordAt l 0 - Retry.heap l 0) = Retry.heap l i ∧ Retry.recordAt l i < 2^64 := by
+    fin_cases l
+    · simp [Retry.recordAt, Retry.heap, Retry.base, SFit.retry]; omega
+    · simp [Retry.recordAt, Retry.heap, Retry.base, SFit.retry]; omega
+    · simp [Retry.recordAt, Retry.heap, Retry.base, SFit.retry]; omega
+    · exact absurd rfl hne
+  have hb : base l i = Retry.heap l i := by unfold base; rw [if_neg hne]
+  rw [hb, ← hge.2.2.1]
+  apply BitVec.eq_of_toNat_eq
+  simp only [w, BitVec.toNat_sub, bv_ofNat_toNat_of_lt hge.2.2.2,
+    bv_ofNat_toNat_of_lt (by omega : Retry.recordAt l 0 - Retry.heap l 0 < 2^64),
+    bv_ofNat_toNat_of_lt (by omega : Retry.recordAt l i - (Retry.recordAt l 0 - Retry.heap l 0) < 2^64)]
+  omega
+
+private theorem step_jr_a4 {im : Image} {pc : Word} (hc : CodeAt im pc [0x00070067#32])
+    {s : MachineState} (hp : s.pc = pc) :
+    Steps im s 1 1 (s.setPC (s.getReg .x14 &&& ~~~1#64)) := by
+  have fj : fetch im s = some (.base (.JALR .x0 .x14 0#12)) :=
+    (CodeAt.fetch_at hc 0 0x00070067#32 rfl s (hp.trans (BitVec.add_zero _).symm)).trans rfl
+  have heq : s.setPC ((s.getReg .x14 + signExtend12 0#12) &&& ~~~1#64) = s.setPC (s.getReg .x14 &&& ~~~1#64) := by
+    simp [signExtend12]
+  rw [← heq]
+  exact Steps.step fj (by simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]) (Steps.refl _)
+
+theorem setup_run (hc : CodeAt im 0x49e8 setup35) (l : Fin 4) {i lf : Nat} {ret : Word}
+    (hp : s.pc = 0x49e8#64) (h5 : s.getReg .x5 = w l.val) (h6 : s.getReg .x6 = w lf)
+    (hi : i < 26) (hlf : lf < htN l)
+    (h20 : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i))
+    (h14 : s.getReg .x14 &&& ~~~1#64 = ret) :
+    ∃ u k, k ≤ (if l.val = 0 then 11 else 16) ∧ Steps im s k k u ∧ u.pc = ret ∧
+      u.getReg .x10 = w (base l i) ∧ u.getReg .x6 = w (lfN l lf) ∧
+      u.getReg .x28 = w (htCarryT l) ∧ u.getReg .x7 = w (2^64 % htCarryT l) ∧
+      RegsPreserved [.x6,.x7,.x10,.x28,.x29] s u ∧ ∀ a, u.getMem a = s.getMem a := by
+  have hD1 : CodeAt im 0x49e8 sDisp1 := CodeAt.sub hc 0 3 (by decide)
+  have hD2 : CodeAt im 0x49f4 sDisp2 := CodeAt.sub hc 3 1 (by decide)
+  have h3A : CodeAt im 0x49f8 sL3A := CodeAt.sub hc 4 2 (by decide)
+  have h3D : CodeAt im 0x4a00 sL3D := CodeAt.sub hc 6 1 (by decide)
+  have h3B : CodeAt im 0x4a04 sL3B := CodeAt.sub hc 7 5 (by decide)
+  have h3R : CodeAt im 0x4a18 [0x00070067#32] := CodeAt.sub hc 12 1 (by decide)
+  have h02A : CodeAt im 0x4a1c sL02A := CodeAt.sub hc 13 1 (by decide)
+  have h02B : CodeAt im 0x4a20 sL02B := CodeAt.sub hc 14 2 (by decide)
+  have h02C : CodeAt im 0x4a28 sL02C := CodeAt.sub hc 16 6 (by decide)
+  have h02R : CodeAt im 0x4a40 [0x00070067#32] := CodeAt.sub hc 22 1 (by decide)
+  have h1A : CodeAt im 0x4a44 sL1A := CodeAt.sub hc 23 5 (by decide)
+  have h1D : CodeAt im 0x4a58 sL1D := CodeAt.sub hc 28 1 (by decide)
+  have h1B : CodeAt im 0x4a5c sL1B := CodeAt.sub hc 29 5 (by decide)
+  have h1R : CodeAt im 0x4a70 [0x00070067#32] := CodeAt.sub hc 34 1 (by decide)
+  have sD1 := symRun_sound sDisp1Blk hD1 s hp trivial
+  set vD1 := sDisp1Blk.res.toState s with hvD1
+  have rD1 : RegsPreserved [.x10,.x29] s vD1 := SymState.regsPreserved rfl s _
+  have mD1 : ∀ a, vD1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have vD1_5 : vD1.getReg .x5 = w l.val := (rD1 .x5 (by decide)).trans h5
+  have vD1_6 : vD1.getReg .x6 = w lf := (rD1 .x6 (by decide)).trans h6
+  have vD1_10 : vD1.getReg .x10 = 0x20000#64 := rfl
+  have vD1_20 : vD1.getReg .x20 = s.getReg .x20 := rD1 .x20 (by decide)
+  have sub_base' (hne : l.val ≠ 3) :
+      s.getReg .x20 - w (Retry.recordAt l 0 - Retry.heap l 0) = w (base l i) := by
+    rw [h20 hne]; exact sub_base_eq l hne hi
+  fin_cases l
+  · -- l = 0 (3 + 1 + 6 + 1 = 11)
+    have pD1 : vD1.pc = 0x4a1c#64 := by
+      simp only [hvD1,Result.toState_pc,sDisp1Blk.res,E.eval,BinOp.eval,CmpOp.eval,h5]; decide
+    have s02A := symRun_sound sL02ABlk h02A vD1 pD1 trivial
+    set vA := sL02ABlk.res.toState vD1 with hvA
+    have rA : RegsPreserved [] vD1 vA := SymState.regsPreserved rfl vD1 _
+    have mA : ∀ a, vA.getMem a = vD1.getMem a := SymState.memEq_of_nil rfl vD1 _
+    have pA : vA.pc = 0x4a28#64 := by
+      simp only [hvA,Result.toState_pc,sL02ABlk.res,E.eval,CmpOp.eval,vD1_5]; decide
+    have s02C := symRun_sound sL02CBlk h02C vA pA trivial
+    set vC := sL02CBlk.res.toState vA with hvC
+    have rC : RegsPreserved [.x6,.x7,.x10,.x28] vA vC := SymState.regsPreserved rfl vA _
+    have mC : ∀ a, vC.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
+    have sR := step_jr_a4 h02R (s := vC) rfl
+    set u := vC.setPC (vC.getReg .x14 &&& ~~~1#64) with hu
+    have rAll : RegsPreserved [.x6,.x7,.x10,.x28,.x29] s u := fun reg hreg => by
+      change vC.getReg reg = s.getReg reg
+      exact (rC reg (by simp at hreg ⊢; tauto)).trans ((rA reg (by simp)).trans (rD1 reg (by simp at hreg ⊢; tauto)))
+    have vC_14 : vC.getReg .x14 = s.getReg .x14 := rAll .x14 (by decide)
+    have vC_10 : vC.getReg .x10 = w (base 0 i) := by
+      have h20' : vA.getReg .x20 = s.getReg .x20 := (rA .x20 (by simp)).trans vD1_20
+      have h10' : vA.getReg .x10 = 0x20000#64 := (rA .x10 (by simp)).trans vD1_10
+      have hsub0 : (0x20000#64 : Word) = w (Retry.recordAt 0 0 - Retry.heap 0 0) := by decide
+      rw [hvC,Result.toState_getReg]; simp only [sL02CBlk.res,RegFile.get,E.eval,BinOp.eval,h20',h10']
+      rw [hsub0]; exact sub_base' (by decide)
+    have vC_6 : vC.getReg .x6 = w (lfN 0 lf) := by
+      have h6' : vA.getReg .x6 = w lf := (rA .x6 (by simp)).trans vD1_6
+      rw [hvC,Result.toState_getReg]; simp only [sL02CBlk.res,RegFile.get,E.eval,BinOp.eval,h6']
+      exact lfN_eq_02 0 (.inl rfl) hlf
+    have vC_28 : vC.getReg .x28 = w (htCarryT 0) := by
+      simp only [hvC,Result.toState_getReg,sL02CBlk.res,RegFile.get,E.eval]; decide
+    have vC_7 : vC.getReg .x7 = w (2^64 % htCarryT 0) := by
+      simp only [hvC,Result.toState_getReg,sL02CBlk.res,RegFile.get,E.eval]; decide
+    refine ⟨u, 11, by decide, (((sD1.trans s02A).trans s02C).trans sR),
+      by rw [hu]; simp only [MachineState.setPC, vC_14]; exact h14, vC_10, vC_6, vC_28, vC_7,
+      rAll, fun a => (mC a).trans ((mA a).trans (mD1 a))⟩
+  · -- l = 1 (3 + 1 + 5 + {0,1} + 5 + 1 <= 16)
+    have pD1 : vD1.pc = 0x49f4#64 := by
+      simp only [hvD1,Result.toState_pc,sDisp1Blk.res,E.eval,BinOp.eval,CmpOp.eval,h5]; decide
+    have vD1_29 : vD1.getReg .x29 = 1#64 := by
+      simp only [hvD1,Result.toState_getReg,sDisp1Blk.res,RegFile.get,E.eval,BinOp.eval,h5]; decide
+    have sD2 := symRun_sound sDisp2Blk hD2 vD1 pD1 trivial
+    set vD2 := sDisp2Blk.res.toState vD1 with hvD2
+    have rD2 : RegsPreserved [] vD1 vD2 := SymState.regsPreserved rfl vD1 _
+    have mD2 : ∀ a, vD2.getMem a = vD1.getMem a := SymState.memEq_of_nil rfl vD1 _
+    have pD2 : vD2.pc = 0x4a44#64 := by
+      simp only [hvD2,Result.toState_pc,sDisp2Blk.res,E.eval,CmpOp.eval,vD1_5,vD1_29]; decide
+    have s1A := symRun_sound sL1ABlk h1A vD2 pD2 trivial
+    set vA := sL1ABlk.res.toState vD2 with hvA
+    have rA : RegsPreserved [.x7,.x10] vD2 vA := SymState.regsPreserved rfl vD2 _
+    have mA : ∀ a, vA.getMem a = vD2.getMem a := SymState.memEq_of_nil rfl vD2 _
+    have vD2_6 : vD2.getReg .x6 = w lf := (rD2 .x6 (by simp)).trans vD1_6
+    have vD2_20 : vD2.getReg .x20 = s.getReg .x20 := (rD2 .x20 (by simp)).trans vD1_20
+    have vA_6 : vA.getReg .x6 = w lf := (rA .x6 (by decide)).trans vD2_6
+    have vA_10 : vA.getReg .x10 = w (base 1 i) := by
+      have hsub1 : (0x18100#64 : Word) = w (Retry.recordAt 1 0 - Retry.heap 1 0) := by decide
+      have hstep : ∀ st : MachineState, (sL1ABlk.res.toState st).getReg .x10 = st.getReg .x20 - 0x18100#64 := by
+        intro st; simp only [Result.toState_getReg,sL1ABlk.res,RegFile.get,E.eval,BinOp.eval]
+        rw [BitVec.sub_eq_add_neg]; congr 1
+      rw [hvA,hstep,vD2_20,hsub1]; exact sub_base' (by decide)
+    have rSA : RegsPreserved [.x6,.x7,.x10,.x29] s vA := fun reg hreg =>
+      (rA reg (by simp at hreg ⊢; tauto)).trans ((rD2 reg (by simp)).trans (rD1 reg (by simp at hreg ⊢; tauto)))
+    have ult_iff : (w lf).ult 0x3c0#64 = decide (lf < 960) := by
+      have : lf < 992 := hlf
+      simp only [BitVec.ult,w,bv_ofNat_toNat_of_lt (by omega : lf < 2^64),show (0x3c0#64 : Word).toNat = 960 from rfl]
+    have mid1 : ∃ vB kB, kB ≤ 10 ∧ Steps im s kB kB vB ∧ vB.pc = 0x4a5c#64 ∧
+        vB.getReg .x10 = w (base 1 i) ∧
+        vB.getReg .x6 = (if lf < 960 then w lf + 0x3e0#64 else w lf) ∧
+        RegsPreserved [.x6,.x7,.x10,.x29] s vB ∧ ∀ a, vB.getMem a = s.getMem a := by
+      by_cases hlt : lf < 960
+      · have pA : vA.pc = 0x4a58#64 := by
+          simp only [hvA,Result.toState_pc,sL1ABlk.res,E.eval,CmpOp.eval,vD2_6,ult_iff,hlt]; decide
+        have s1D := symRun_sound sL1DBlk h1D vA pA trivial
+        set vB := sL1DBlk.res.toState vA with hvB
+        have rB : RegsPreserved [.x6] vA vB := SymState.regsPreserved rfl vA _
+        have mB : ∀ a, vB.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
+        refine ⟨vB, 10, by decide, ((sD1.trans sD2).trans s1A).trans s1D, rfl,
+          (rB .x10 (by decide)).trans vA_10,
+          by rw [if_pos hlt]; simp only [hvB,Result.toState_getReg,sL1DBlk.res,RegFile.get,E.eval,BinOp.eval,vA_6],
+          rSA.trans rB (by decide) (by decide),
+          fun a => (mB a).trans ((mA a).trans ((mD2 a).trans (mD1 a)))⟩
+      · have pA : vA.pc = 0x4a5c#64 := by
+          simp only [hvA,Result.toState_pc,sL1ABlk.res,E.eval,CmpOp.eval,vD2_6,ult_iff,hlt]; decide
+        refine ⟨vA, 9, by decide, (sD1.trans sD2).trans s1A, pA, vA_10, by rw [if_neg hlt]; exact vA_6,
+          rSA, fun a => (mA a).trans ((mD2 a).trans (mD1 a))⟩
+    obtain ⟨vB,kB,hkB,sB,pB,vB_10,vB_6,rB,mB⟩ := mid1
+    have s1B := symRun_sound sL1BBlk h1B vB pB trivial
+    set vC := sL1BBlk.res.toState vB with hvC
+    have rC : RegsPreserved [.x6,.x7,.x28] vB vC := SymState.regsPreserved rfl vB _
+    have mC : ∀ a, vC.getMem a = vB.getMem a := SymState.memEq_of_nil rfl vB _
+    have sR := step_jr_a4 h1R (s := vC) rfl
+    set u := vC.setPC (vC.getReg .x14 &&& ~~~1#64) with hu
+    have rAll : RegsPreserved [.x6,.x7,.x10,.x28,.x29] s u := fun reg hreg => by
+      change vC.getReg reg = s.getReg reg
+      exact (rC reg (by simp at hreg ⊢; tauto)).trans (rB reg (by simp at hreg ⊢; tauto))
+    have vC_14 : vC.getReg .x14 = s.getReg .x14 := rAll .x14 (by decide)
+    have vC_6 : vC.getReg .x6 = w (lfN 1 lf) := by
+      simp only [hvC,Result.toState_getReg,sL1BBlk.res,RegFile.get,E.eval,BinOp.eval,vB_6]
+      exact lfN_eq_1 hlf
+    have vC_28 : vC.getReg .x28 = w (htCarryT 1) := by
+      simp only [hvC,Result.toState_getReg,sL1BBlk.res,RegFile.get,E.eval]; decide
+    have vC_7 : vC.getReg .x7 = w (2^64 % htCarryT 1) := by
+      simp only [hvC,Result.toState_getReg,sL1BBlk.res,RegFile.get,E.eval]; decide
+    refine ⟨u, kB + 6, by simp; omega, (sB.trans s1B).trans sR,
+      by rw [hu]; simp only [MachineState.setPC, vC_14]; exact h14, (rC .x10 (by decide)).trans vB_10, vC_6, vC_28, vC_7,
+      rAll, fun a => (mC a).trans (mB a)⟩
+  · -- l = 2 (3 + 1 + 2 + 6 + 1 = 13)
+    have pD1 : vD1.pc = 0x4a1c#64 := by
+      simp only [hvD1,Result.toState_pc,sDisp1Blk.res,E.eval,BinOp.eval,CmpOp.eval,h5]; decide
+    have s02A := symRun_sound sL02ABlk h02A vD1 pD1 trivial
+    set vA := sL02ABlk.res.toState vD1 with hvA
+    have rA : RegsPreserved [] vD1 vA := SymState.regsPreserved rfl vD1 _
+    have mA : ∀ a, vA.getMem a = vD1.getMem a := SymState.memEq_of_nil rfl vD1 _
+    have pA : vA.pc = 0x4a20#64 := by
+      simp only [hvA,Result.toState_pc,sL02ABlk.res,E.eval,CmpOp.eval,vD1_5]; decide
+    have s02B := symRun_sound sL02BBlk h02B vA pA trivial
+    set vB := sL02BBlk.res.toState vA with hvB
+    have rB : RegsPreserved [.x10] vA vB := SymState.regsPreserved rfl vA _
+    have mB : ∀ a, vB.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
+    have s02C := symRun_sound sL02CBlk h02C vB rfl trivial
+    set vC := sL02CBlk.res.toState vB with hvC
+    have rC : RegsPreserved [.x6,.x7,.x10,.x28] vB vC := SymState.regsPreserved rfl vB _
+    have mC : ∀ a, vC.getMem a = vB.getMem a := SymState.memEq_of_nil rfl vB _
+    have sR := step_jr_a4 h02R (s := vC) rfl
+    set u := vC.setPC (vC.getReg .x14 &&& ~~~1#64) with hu
+    have rAll : RegsPreserved [.x6,.x7,.x10,.x28,.x29] s u := fun reg hreg => by
+      change vC.getReg reg = s.getReg reg
+      exact (rC reg (by simp at hreg ⊢; tauto)).trans
+        ((rB reg (by simp at hreg ⊢; tauto)).trans ((rA reg (by simp)).trans (rD1 reg (by simp at hreg ⊢; tauto))))
+    have vC_14 : vC.getReg .x14 = s.getReg .x14 := rAll .x14 (by decide)
+    have vC_10 : vC.getReg .x10 = w (base 2 i) := by
+      have h20' : vB.getReg .x20 = s.getReg .x20 := (rB .x20 (by decide)).trans ((rA .x20 (by simp)).trans vD1_20)
+      have h10' : vB.getReg .x10 = 0x8200#64 := rfl
+      have hsub2 : (0x8200#64 : Word) = w (Retry.recordAt 2 0 - Retry.heap 2 0) := by decide
+      rw [hvC,Result.toState_getReg]; simp only [sL02CBlk.res,RegFile.get,E.eval,BinOp.eval,h20',h10']
+      rw [hsub2]; exact sub_base' (by decide)
+    have vC_6 : vC.getReg .x6 = w (lfN 2 lf) := by
+      have h6' : vB.getReg .x6 = w lf := (rB .x6 (by decide)).trans ((rA .x6 (by simp)).trans vD1_6)
+      rw [hvC,Result.toState_getReg]; simp only [sL02CBlk.res,RegFile.get,E.eval,BinOp.eval,h6']
+      exact lfN_eq_02 2 (.inr rfl) hlf
+    have vC_28 : vC.getReg .x28 = w (htCarryT 2) := by
+      simp only [hvC,Result.toState_getReg,sL02CBlk.res,RegFile.get,E.eval]; decide
+    have vC_7 : vC.getReg .x7 = w (2^64 % htCarryT 2) := by
+      simp only [hvC,Result.toState_getReg,sL02CBlk.res,RegFile.get,E.eval]; decide
+    refine ⟨u, 13, by decide, ((((sD1.trans s02A).trans s02B).trans s02C).trans sR),
+      by rw [hu]; simp only [MachineState.setPC, vC_14]; exact h14, vC_10, vC_6, vC_28, vC_7,
+      rAll, fun a => (mC a).trans ((mB a).trans ((mA a).trans (mD1 a)))⟩
+  · -- l = 3 (3 + 1 + 2 + {0,1} + 5 + 1 <= 13)
+    have pD1 : vD1.pc = 0x49f4#64 := by
+      simp only [hvD1,Result.toState_pc,sDisp1Blk.res,E.eval,BinOp.eval,CmpOp.eval,h5]; decide
+    have vD1_29 : vD1.getReg .x29 = 1#64 := by
+      simp only [hvD1,Result.toState_getReg,sDisp1Blk.res,RegFile.get,E.eval,BinOp.eval,h5]; decide
+    have sD2 := symRun_sound sDisp2Blk hD2 vD1 pD1 trivial
+    set vD2 := sDisp2Blk.res.toState vD1 with hvD2
+    have rD2 : RegsPreserved [] vD1 vD2 := SymState.regsPreserved rfl vD1 _
+    have mD2 : ∀ a, vD2.getMem a = vD1.getMem a := SymState.memEq_of_nil rfl vD1 _
+    have pD2 : vD2.pc = 0x49f8#64 := by
+      simp only [hvD2,Result.toState_pc,sDisp2Blk.res,E.eval,CmpOp.eval,vD1_5,vD1_29]; decide
+    have s3A := symRun_sound sL3ABlk h3A vD2 pD2 trivial
+    set vA := sL3ABlk.res.toState vD2 with hvA
+    have rA : RegsPreserved [.x7] vD2 vA := SymState.regsPreserved rfl vD2 _
+    have mA : ∀ a, vA.getMem a = vD2.getMem a := SymState.memEq_of_nil rfl vD2 _
+    have vD2_6 : vD2.getReg .x6 = w lf := (rD2 .x6 (by simp)).trans vD1_6
+    have vA_6 : vA.getReg .x6 = w lf := (rA .x6 (by decide)).trans vD2_6
+    have vA_10 : vA.getReg .x10 = w (base 3 i) := (rA .x10 (by decide)).trans ((rD2 .x10 (by simp)).trans vD1_10)
+    have rSA : RegsPreserved [.x6,.x7,.x10,.x29] s vA := fun reg hreg =>
+      (rA reg (by simp at hreg ⊢; tauto)).trans ((rD2 reg (by simp)).trans (rD1 reg (by simp at hreg ⊢; tauto)))
+    have ult_iff : (w lf).ult 0x138#64 = decide (lf < 312) := by
+      have : lf < 412 := hlf
+      simp only [BitVec.ult,w,bv_ofNat_toNat_of_lt (by omega : lf < 2^64),show (0x138#64 : Word).toNat = 312 from rfl]
+    have mid3 : ∃ vB kB, kB ≤ 7 ∧ Steps im s kB kB vB ∧ vB.pc = 0x4a04#64 ∧
+        vB.getReg .x10 = w (base 3 i) ∧
+        vB.getReg .x6 = (if lf < 312 then w lf + 0x19c#64 else w lf) ∧
+        RegsPreserved [.x6,.x7,.x10,.x29] s vB ∧ ∀ a, vB.getMem a = s.getMem a := by
+      by_cases hlt : lf < 312
+      · have pA : vA.pc = 0x4a00#64 := by
+          simp only [hvA,Result.toState_pc,sL3ABlk.res,E.eval,CmpOp.eval,vD2_6,ult_iff,hlt]; decide
+        have s3D := symRun_sound sL3DBlk h3D vA pA trivial
+        set vB := sL3DBlk.res.toState vA with hvB
+        have rB : RegsPreserved [.x6] vA vB := SymState.regsPreserved rfl vA _
+        have mB : ∀ a, vB.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
+        refine ⟨vB, 7, by decide, ((sD1.trans sD2).trans s3A).trans s3D, rfl,
+          (rB .x10 (by decide)).trans vA_10,
+          by rw [if_pos hlt]; simp only [hvB,Result.toState_getReg,sL3DBlk.res,RegFile.get,E.eval,BinOp.eval,vA_6],
+          rSA.trans rB (by decide) (by decide),
+          fun a => (mB a).trans ((mA a).trans ((mD2 a).trans (mD1 a)))⟩
+      · have pA : vA.pc = 0x4a04#64 := by
+          simp only [hvA,Result.toState_pc,sL3ABlk.res,E.eval,CmpOp.eval,vD2_6,ult_iff,hlt]; decide
+        refine ⟨vA, 6, by decide, (sD1.trans sD2).trans s3A, pA, vA_10, by rw [if_neg hlt]; exact vA_6,
+          rSA, fun a => (mA a).trans ((mD2 a).trans (mD1 a))⟩
+    obtain ⟨vB,kB,hkB,sB,pB,vB_10,vB_6,rB,mB⟩ := mid3
+    have s3B := symRun_sound sL3BBlk h3B vB pB trivial
+    set vC := sL3BBlk.res.toState vB with hvC
+    have rC : RegsPreserved [.x6,.x7,.x28] vB vC := SymState.regsPreserved rfl vB _
+    have mC : ∀ a, vC.getMem a = vB.getMem a := SymState.memEq_of_nil rfl vB _
+    have sR := step_jr_a4 h3R (s := vC) rfl
+    set u := vC.setPC (vC.getReg .x14 &&& ~~~1#64) with hu
+    have rAll : RegsPreserved [.x6,.x7,.x10,.x28,.x29] s u := fun reg hreg => by
+      change vC.getReg reg = s.getReg reg
+      exact (rC reg (by simp at hreg ⊢; tauto)).trans (rB reg (by simp at hreg ⊢; tauto))
+    have vC_14 : vC.getReg .x14 = s.getReg .x14 := rAll .x14 (by decide)
+    have vC_6 : vC.getReg .x6 = w (lfN 3 lf) := by
+      simp only [hvC,Result.toState_getReg,sL3BBlk.res,RegFile.get,E.eval,BinOp.eval,vB_6]
+      exact lfN_eq_3 hlf
+    have vC_28 : vC.getReg .x28 = w (htCarryT 3) := by
+      simp only [hvC,Result.toState_getReg,sL3BBlk.res,RegFile.get,E.eval]; decide
+    have vC_7 : vC.getReg .x7 = w (2^64 % htCarryT 3) := by
+      simp only [hvC,Result.toState_getReg,sL3BBlk.res,RegFile.get,E.eval]; decide
+    refine ⟨u, kB + 6, by simp; omega, (sB.trans s3B).trans sR,
+      by rw [hu]; simp only [MachineState.setPC, vC_14]; exact h14, (rC .x10 (by decide)).trans vB_10, vC_6, vC_28, vC_7,
+      rAll, fun a => (mC a).trans (mB a)⟩
+
 theorem sub_run (hc : CodeAt im 0x4990 sub) (hp : s.pc = 0x4990)
     (tag : s.getMem 0x1a040 = w l.val) (hi : i < 26)
     (key : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i))
     (pair : PairAt s (w (base l i)) (htShape l) q) (dg : Mid.DigMem s gd) :
-    ∃ t k c, k ≤ 37 ∧ c ≤ 49 ∧ Steps im s k c t ∧ t.pc = (s.getReg .x1 &&& ~~~1#64) ∧
+    ∃ t k c, k ≤ (if l.val = 0 then 33 else 38) ∧ c ≤ (if l.val = 0 then 45 else 50) ∧
+      Steps im s k c t ∧ t.pc = (s.getReg .x1 &&& ~~~1#64) ∧
       t.getReg .x5 = 0x1a000#64 ∧
       t.getMem 0x1a038 = w (auth0Strip l (sibling gd.pos l q)).2 ∧
       t.getMem (slot l) = s.getReg .x20 ∧
       ∀ a, a ≠ 0x1a038 → a ≠ slot l → t.getMem a = s.getMem a := by
-  have hHA : CodeAt im 0x4990 cHeadA := CodeAt.sub hc 0 10 (by decide)
-  have hHB : CodeAt im 0x49b8 cHeadB := CodeAt.sub hc 10 2 (by decide)
-  have h02A : CodeAt im 0x49c0 c02A := CodeAt.sub hc 12 2 (by decide)
-  have h02B : CodeAt im 0x49c8 c02B := CodeAt.sub hc 14 2 (by decide)
-  have h02C : CodeAt im 0x49d0 c02C := CodeAt.sub hc 16 7 (by decide)
-  have hL1A : CodeAt im 0x49ec cL1A := CodeAt.sub hc 23 5 (by decide)
-  have hL1D : CodeAt im 0x4a00 cL1D := CodeAt.sub hc 28 1 (by decide)
-  have hL1B : CodeAt im 0x4a04 cL1B := CodeAt.sub hc 29 6 (by decide)
-  have hL3A : CodeAt im 0x4a1c cL3A := CodeAt.sub hc 35 3 (by decide)
-  have hL3D : CodeAt im 0x4a28 cL3D := CodeAt.sub hc 38 1 (by decide)
-  have hL3B : CodeAt im 0x4a2c cL3B := CodeAt.sub hc 39 5 (by decide)
-  have hTI : CodeAt im 0x4a40 cTailIdx := CodeAt.sub hc 44 5 (by decide)
-  have hTR : CodeAt im 0x4a54 cTailRes := CodeAt.sub hc 49 5 (by decide)
-  have hTE : CodeAt im 0x4a68 cTailEnd := CodeAt.sub hc 54 2 (by decide)
-  have hRet : CodeAt im 0x4a70 [0x00008067#32] := CodeAt.sub hc 56 1 (by decide)
+  have hH8 : CodeAt im 0x4990 cHead8 := CodeAt.sub hc 0 8 (by decide)
+  have hCall : CodeAt im 0x49b0 cCall := CodeAt.sub hc 8 1 (by decide)
+  have hTI : CodeAt im 0x49b4 cTailIdx := CodeAt.sub hc 9 5 (by decide)
+  have hTR : CodeAt im 0x49c8 cTailRes := CodeAt.sub hc 14 5 (by decide)
+  have hTE : CodeAt im 0x49dc cTailEnd := CodeAt.sub hc 19 2 (by decide)
+  have hRet : CodeAt im 0x49e4 [0x00008067#32] := CodeAt.sub hc 21 1 (by decide)
+  have hSet : CodeAt im 0x49e8 setup35 := CodeAt.sub hc 22 35 (by decide)
   have tag' : s.getMem 0x1a040#64 = w l.val := tag
   have lf := HtS.leaf_bound gd.pos l.isLt
   have dleaf := dg.leaf l l.isLt
-  have hobA : cHeadABlk.res.obligs s := by
-    simp only [Result.obligs,cHeadABlk.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval,tag']
+  have hobA : cHead8Blk.res.obligs s := by
+    simp only [Result.obligs,cHead8Blk.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval,tag']
     fin_cases l <;> decide
-  have sA := symRun_sound cHeadABlk hHA s hp hobA
-  set vA := cHeadABlk.res.toState s with hvA
-  have rA : RegsPreserved [.x5,.x6,.x7,.x28,.x29] s vA := SymState.regsPreserved rfl s _
+  have sA := symRun_sound cHead8Blk hH8 s hp hobA
+  set vA := cHead8Blk.res.toState s with hvA
+  have rA : RegsPreserved [.x5,.x6,.x7,.x28] s vA := SymState.regsPreserved rfl s _
   have vA_5 : vA.getReg .x5 = w l.val := by
-    simp only [hvA,Result.toState_getReg,cHeadABlk.res,RegFile.get,E.eval,tag']
+    simp only [hvA,Result.toState_getReg,cHead8Blk.res,RegFile.get,E.eval,tag']
   have vA_slot : vA.getMem (slot l) = s.getReg .x20 := by
-    simp only [hvA,Result.toState_getMem,cHeadABlk.res,memEval,Addr.eval,E.eval,BinOp.eval,tag']
+    simp only [hvA,Result.toState_getMem,cHead8Blk.res,memEval,Addr.eval,E.eval,BinOp.eval,tag']
     fin_cases l <;> rfl
   have vA_mem : ∀ a, a ≠ slot l → vA.getMem a = s.getMem a := by
     intro a ha
-    simp only [hvA,Result.toState_getMem,cHeadABlk.res,memEval,Addr.eval,E.eval,BinOp.eval,tag']
+    simp only [hvA,Result.toState_getMem,cHead8Blk.res,memEval,Addr.eval,E.eval,BinOp.eval,tag']
     fin_cases l <;> rw [if_neg (by exact ha)]
   have vA_6 : vA.getReg .x6 = w (gd.pos.leafAt l) := by
-    simp only [hvA,Result.toState_getReg,cHeadABlk.res,RegFile.get,E.eval,BinOp.eval,tag']
-    fin_cases l <;> exact dleaf
-  have vA_1 : vA.getReg .x1 = s.getReg .x1 := rA .x1 (by decide)
-  have vA_20 : vA.getReg .x20 = s.getReg .x20 := rA .x20 (by decide)
-  have sub_base (ne : l.val ≠ 3) : s.getReg .x20 - w (Retry.recordAt l 0 - Retry.heap l 0) =
-      w (base l i) := by
-    rw [key ne,base,if_neg ne,w,w,w]
-    unfold Retry.recordAt Retry.heap Retry.base SFit.retry
-    rw [bv_ofNat_sub (by split_ifs <;> omega) (by omega)]
-    congr 1; split_ifs <;> omega
-  have toTail : ∃ u ku, ku ≤ 24 ∧ Steps im s ku ku u ∧ u.pc = 0x4a40 ∧
-      u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x10 = w (base l i) ∧
-      u.getReg .x6 = w (lfN l (gd.pos.leafAt l)) ∧
-      (u.getReg .x28).toNat = htCarryT l ∧ (u.getReg .x7).toNat = 2^64 % htCarryT l ∧
-      u.getMem (slot l) = s.getReg .x20 ∧ ∀ a, a ≠ slot l → u.getMem a = s.getMem a := by
-    fin_cases l
-    · -- l = 0
-      have pA : vA.pc = 0x49b8 := by simp only [hvA,Result.toState_pc,cHeadABlk.res,E.eval,CmpOp.eval,tag']; decide
-      have sB := symRun_sound cHeadBBlk hHB vA pA trivial
-      set vB := cHeadBBlk.res.toState vA with hvB
-      have rB : RegsPreserved [.x29] vA vB := SymState.regsPreserved rfl vA _
-      have mB : ∀ a, vB.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
-      have pB : vB.pc = 0x49c0 := by simp only [hvB,Result.toState_pc,cHeadBBlk.res,E.eval,CmpOp.eval,vA_5]; decide
-      have s02A := symRun_sound c02ABlk h02A vB pB trivial
-      set vC := c02ABlk.res.toState vB with hvC
-      have rC : RegsPreserved [.x10] vB vC := SymState.regsPreserved rfl vB _
-      have mC : ∀ a, vC.getMem a = vB.getMem a := SymState.memEq_of_nil rfl vB _
-      have pC : vC.pc = 0x49d0 := by
-        simp only [hvC,Result.toState_pc,c02ABlk.res,E.eval,CmpOp.eval,rB .x5 (by decide),vA_5]; decide
-      have s02C := symRun_sound c02CBlk h02C vC pC trivial
-      set u := c02CBlk.res.toState vC with hu
-      have rU : RegsPreserved [.x6,.x7,.x10,.x28] vC u := SymState.regsPreserved rfl vC _
-      have mU : ∀ a, u.getMem a = vC.getMem a := SymState.memEq_of_nil rfl vC _
-      have u10 : u.getReg .x10 = w (base 0 i) := by
-        have h20 : vC.getReg .x20 = s.getReg .x20 := (rC .x20 (by decide)).trans ((rB .x20 (by decide)).trans vA_20)
-        have hsub0 : (0x20000#64 : Word) = w (Retry.recordAt 0 0 - Retry.heap 0 0) := by decide
-        rw [hu,Result.toState_getReg]
-        simp only [c02CBlk.res,RegFile.get,E.eval,BinOp.eval,h20]
-        change s.getReg .x20 - 0x20000#64 = _; rw [hsub0]; exact sub_base (by decide)
-      have u6 : u.getReg .x6 = w (lfN 0 (gd.pos.leafAt 0)) := by
-        have h6 : vC.getReg .x6 = w (gd.pos.leafAt 0) := (rC .x6 (by decide)).trans ((rB .x6 (by decide)).trans vA_6)
-        simp only [hu,Result.toState_getReg,c02CBlk.res,RegFile.get,E.eval,BinOp.eval,h6]
-        exact lfN_eq_02 0 (.inl rfl) lf
-      exact ⟨u,21,by decide,((sA.trans sB).trans s02A).trans s02C,rfl,
-        (rU .x1 (by decide)).trans ((rC .x1 (by decide)).trans ((rB .x1 (by decide)).trans vA_1)),
-        u10,u6,
-        by simp only [hu,Result.toState_getReg,c02CBlk.res,RegFile.get,E.eval]; decide,
-        by simp only [hu,Result.toState_getReg,c02CBlk.res,RegFile.get,E.eval]; decide,
-        (mU _).trans ((mC _).trans ((mB _).trans vA_slot)),
-        fun a ha => (mU a).trans ((mC a).trans ((mB a).trans (vA_mem a ha)))⟩
-    · -- l = 1
-      have pA : vA.pc = 0x49b8 := by simp only [hvA,Result.toState_pc,cHeadABlk.res,E.eval,CmpOp.eval,tag']; decide
-      have sB := symRun_sound cHeadBBlk hHB vA pA trivial
-      set vB := cHeadBBlk.res.toState vA with hvB
-      have rB : RegsPreserved [.x29] vA vB := SymState.regsPreserved rfl vA _
-      have mB : ∀ a, vB.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
-      have pB : vB.pc = 0x49ec := by simp only [hvB,Result.toState_pc,cHeadBBlk.res,E.eval,CmpOp.eval,vA_5]; decide
-      have s1A := symRun_sound cL1ABlk hL1A vB pB trivial
-      set vC := cL1ABlk.res.toState vB with hvC
-      have rC : RegsPreserved [.x7,.x10] vB vC := SymState.regsPreserved rfl vB _
-      have mC : ∀ a, vC.getMem a = vB.getMem a := SymState.memEq_of_nil rfl vB _
-      have vC_6 : vC.getReg .x6 = w (gd.pos.leafAt 1) := (rC .x6 (by decide)).trans ((rB .x6 (by decide)).trans vA_6)
-      have vC_10 : vC.getReg .x10 = w (base 1 i) := by
-        have h20 : vB.getReg .x20 = s.getReg .x20 := (rB .x20 (by decide)).trans vA_20
-        have hsub1 : (0x18100#64 : Word) = w (Retry.recordAt 1 0 - Retry.heap 1 0) := by decide
-        have hstep : ∀ st : MachineState, (cL1ABlk.res.toState st).getReg .x10 = st.getReg .x20 - 0x18100#64 := by
-          intro st; simp only [Result.toState_getReg,cL1ABlk.res,RegFile.get,E.eval,BinOp.eval]
-          rw [BitVec.sub_eq_add_neg]; congr 1
-        rw [hvC,hstep,h20,hsub1]; exact sub_base (by decide)
-      have vC_1 : vC.getReg .x1 = s.getReg .x1 := (rC .x1 (by decide)).trans ((rB .x1 (by decide)).trans vA_1)
-      have ult_iff : (w (gd.pos.leafAt 1)).ult 0x3c0#64 = decide (gd.pos.leafAt 1 < 960) := by
-        have : gd.pos.leafAt 1 < 992 := lf
-        simp only [BitVec.ult,w,bv_ofNat_toNat_of_lt (by omega : gd.pos.leafAt 1 < 2^64),
-          show (0x3c0#64 : Word).toNat = 960 from rfl]
-      have mid1 : ∃ vD kD, kD ≤ 18 ∧ Steps im s kD kD vD ∧ vD.pc = 0x4a04 ∧
-          vD.getReg .x1 = s.getReg .x1 ∧ vD.getReg .x10 = w (base 1 i) ∧
-          vD.getReg .x6 = (if gd.pos.leafAt 1 < 960 then w (gd.pos.leafAt 1) + 0x3e0#64 else w (gd.pos.leafAt 1)) ∧
-          ∀ a, vD.getMem a = vA.getMem a := by
-        by_cases hlt : gd.pos.leafAt 1 < 960
-        · have pC : vC.pc = 0x4a00 := by
-            simp only [hvC,Result.toState_pc,cL1ABlk.res,E.eval,CmpOp.eval,rB .x6 (by decide),vA_6,ult_iff,hlt]; decide
-          have s1D := symRun_sound cL1DBlk hL1D vC pC trivial
-          set vD := cL1DBlk.res.toState vC with hvD
-          have rD : RegsPreserved [.x6] vC vD := SymState.regsPreserved rfl vC _
-          have mD : ∀ a, vD.getMem a = vC.getMem a := SymState.memEq_of_nil rfl vC _
-          refine ⟨vD,18,by decide,((sA.trans sB).trans s1A).trans s1D,rfl,
-            (rD .x1 (by decide)).trans vC_1,(rD .x10 (by decide)).trans vC_10,?_,
-            fun a => (mD a).trans ((mC a).trans (mB a))⟩
-          rw [if_pos hlt]
-          simp only [hvD,Result.toState_getReg,cL1DBlk.res,RegFile.get,E.eval,BinOp.eval,vC_6]
-        · have pC : vC.pc = 0x4a04 := by
-            simp only [hvC,Result.toState_pc,cL1ABlk.res,E.eval,CmpOp.eval,rB .x6 (by decide),vA_6,ult_iff,hlt]; decide
-          refine ⟨vC,17,by decide,(sA.trans sB).trans s1A,pC,vC_1,vC_10,?_,fun a => (mC a).trans (mB a)⟩
-          rw [if_neg hlt]; exact vC_6
-      obtain ⟨vD,kD,hkD,sD,pD,vD_1,vD_10,vD_6,mD⟩ := mid1
-      have s1B := symRun_sound cL1BBlk hL1B vD pD trivial
-      set u := cL1BBlk.res.toState vD with hu
-      have rU : RegsPreserved [.x6,.x7,.x28] vD u := SymState.regsPreserved rfl vD _
-      have mU : ∀ a, u.getMem a = vD.getMem a := SymState.memEq_of_nil rfl vD _
-      have u6 : u.getReg .x6 = w (lfN 1 (gd.pos.leafAt 1)) := by
-        simp only [hu,Result.toState_getReg,cL1BBlk.res,RegFile.get,E.eval,BinOp.eval,vD_6]
-        exact lfN_eq_1 lf
-      exact ⟨u,kD+6,by omega,sD.trans s1B,rfl,(rU .x1 (by decide)).trans vD_1,
-        (rU .x10 (by decide)).trans vD_10,u6,
-        by simp only [hu,Result.toState_getReg,cL1BBlk.res,RegFile.get,E.eval]; decide,
-        by simp only [hu,Result.toState_getReg,cL1BBlk.res,RegFile.get,E.eval]; decide,
-        (mU _).trans ((mD _).trans vA_slot),fun a ha => (mU a).trans ((mD a).trans (vA_mem a ha))⟩
-    · -- l = 2
-      have pA : vA.pc = 0x49b8 := by simp only [hvA,Result.toState_pc,cHeadABlk.res,E.eval,CmpOp.eval,tag']; decide
-      have sB := symRun_sound cHeadBBlk hHB vA pA trivial
-      set vB := cHeadBBlk.res.toState vA with hvB
-      have rB : RegsPreserved [.x29] vA vB := SymState.regsPreserved rfl vA _
-      have mB : ∀ a, vB.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
-      have pB : vB.pc = 0x49c0 := by simp only [hvB,Result.toState_pc,cHeadBBlk.res,E.eval,CmpOp.eval,vA_5]; decide
-      have s02A := symRun_sound c02ABlk h02A vB pB trivial
-      set vC := c02ABlk.res.toState vB with hvC
-      have rC : RegsPreserved [.x10] vB vC := SymState.regsPreserved rfl vB _
-      have mC : ∀ a, vC.getMem a = vB.getMem a := SymState.memEq_of_nil rfl vB _
-      have pC : vC.pc = 0x49c8 := by
-        simp only [hvC,Result.toState_pc,c02ABlk.res,E.eval,CmpOp.eval,rB .x5 (by decide),vA_5]; decide
-      have s02B := symRun_sound c02BBlk h02B vC pC trivial
-      set vD := c02BBlk.res.toState vC with hvD
-      have rD : RegsPreserved [.x10] vC vD := SymState.regsPreserved rfl vC _
-      have mD : ∀ a, vD.getMem a = vC.getMem a := SymState.memEq_of_nil rfl vC _
-      have s02C := symRun_sound c02CBlk h02C vD rfl trivial
-      set u := c02CBlk.res.toState vD with hu
-      have rU : RegsPreserved [.x6,.x7,.x10,.x28] vD u := SymState.regsPreserved rfl vD _
-      have mU : ∀ a, u.getMem a = vD.getMem a := SymState.memEq_of_nil rfl vD _
-      have u10 : u.getReg .x10 = w (base 2 i) := by
-        have h20 : vD.getReg .x20 = s.getReg .x20 :=
-          (rD .x20 (by decide)).trans ((rC .x20 (by decide)).trans ((rB .x20 (by decide)).trans vA_20))
-        have h10 : vD.getReg .x10 = 0x8200#64 := rfl
-        have hsub2 : (0x8200#64 : Word) = w (Retry.recordAt 2 0 - Retry.heap 2 0) := by decide
-        rw [hu,Result.toState_getReg]
-        simp only [c02CBlk.res,RegFile.get,E.eval,BinOp.eval,h20,h10]
-        rw [hsub2]; exact sub_base (by decide)
-      have u6 : u.getReg .x6 = w (lfN 2 (gd.pos.leafAt 2)) := by
-        have h6 : vD.getReg .x6 = w (gd.pos.leafAt 2) :=
-          (rD .x6 (by decide)).trans ((rC .x6 (by decide)).trans ((rB .x6 (by decide)).trans vA_6))
-        simp only [hu,Result.toState_getReg,c02CBlk.res,RegFile.get,E.eval,BinOp.eval,h6]
-        exact lfN_eq_02 2 (.inr rfl) lf
-      exact ⟨u,23,by decide,(((sA.trans sB).trans s02A).trans s02B).trans s02C,rfl,
-        (rU .x1 (by decide)).trans ((rD .x1 (by decide)).trans ((rC .x1 (by decide)).trans ((rB .x1 (by decide)).trans vA_1))),
-        u10,u6,
-        by simp only [hu,Result.toState_getReg,c02CBlk.res,RegFile.get,E.eval]; decide,
-        by simp only [hu,Result.toState_getReg,c02CBlk.res,RegFile.get,E.eval]; decide,
-        (mU _).trans ((mD _).trans ((mC _).trans ((mB _).trans vA_slot))),
-        fun a ha => (mU a).trans ((mD a).trans ((mC a).trans ((mB a).trans (vA_mem a ha))))⟩
-    · -- l = 3
-      have pA : vA.pc = 0x4a1c := by simp only [hvA,Result.toState_pc,cHeadABlk.res,E.eval,CmpOp.eval,tag']; decide
-      have s3A := symRun_sound cL3ABlk hL3A vA pA trivial
-      set vC := cL3ABlk.res.toState vA with hvC
-      have rC : RegsPreserved [.x7,.x10] vA vC := SymState.regsPreserved rfl vA _
-      have mC : ∀ a, vC.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
-      have vC_6 : vC.getReg .x6 = w (gd.pos.leafAt 3) := (rC .x6 (by decide)).trans vA_6
-      have vC_10 : vC.getReg .x10 = w (base 3 i) := rfl
-      have vC_1 : vC.getReg .x1 = s.getReg .x1 := (rC .x1 (by decide)).trans vA_1
-      have ult_iff : (w (gd.pos.leafAt 3)).ult 0x138#64 = decide (gd.pos.leafAt 3 < 312) := by
-        have : gd.pos.leafAt 3 < 412 := lf
-        simp only [BitVec.ult,w,bv_ofNat_toNat_of_lt (by omega : gd.pos.leafAt 3 < 2^64),
-          show (0x138#64 : Word).toNat = 312 from rfl]
-      have mid3 : ∃ vD kD, kD ≤ 14 ∧ Steps im s kD kD vD ∧ vD.pc = 0x4a2c ∧
-          vD.getReg .x1 = s.getReg .x1 ∧ vD.getReg .x10 = w (base 3 i) ∧
-          vD.getReg .x6 = (if gd.pos.leafAt 3 < 312 then w (gd.pos.leafAt 3) + 0x19c#64 else w (gd.pos.leafAt 3)) ∧
-          ∀ a, vD.getMem a = vA.getMem a := by
-        by_cases hlt : gd.pos.leafAt 3 < 312
-        · have pC : vC.pc = 0x4a28 := by
-            simp only [hvC,Result.toState_pc,cL3ABlk.res,E.eval,CmpOp.eval,vA_6,ult_iff,hlt]; decide
-          have s3D := symRun_sound cL3DBlk hL3D vC pC trivial
-          set vD := cL3DBlk.res.toState vC with hvD
-          have rD : RegsPreserved [.x6] vC vD := SymState.regsPreserved rfl vC _
-          have mD : ∀ a, vD.getMem a = vC.getMem a := SymState.memEq_of_nil rfl vC _
-          refine ⟨vD,14,by decide,(sA.trans s3A).trans s3D,rfl,
-            (rD .x1 (by decide)).trans vC_1,(rD .x10 (by decide)).trans vC_10,?_,
-            fun a => (mD a).trans (mC a)⟩
-          rw [if_pos hlt]
-          simp only [hvD,Result.toState_getReg,cL3DBlk.res,RegFile.get,E.eval,BinOp.eval,vC_6]
-        · have pC : vC.pc = 0x4a2c := by
-            simp only [hvC,Result.toState_pc,cL3ABlk.res,E.eval,CmpOp.eval,vA_6,ult_iff,hlt]; decide
-          refine ⟨vC,13,by decide,sA.trans s3A,pC,vC_1,vC_10,?_,mC⟩
-          rw [if_neg hlt]; exact vC_6
-      obtain ⟨vD,kD,hkD,sD,pD,vD_1,vD_10,vD_6,mD⟩ := mid3
-      have s3B := symRun_sound cL3BBlk hL3B vD pD trivial
-      set u := cL3BBlk.res.toState vD with hu
-      have rU : RegsPreserved [.x6,.x7,.x28] vD u := SymState.regsPreserved rfl vD _
-      have mU : ∀ a, u.getMem a = vD.getMem a := SymState.memEq_of_nil rfl vD _
-      have u6 : u.getReg .x6 = w (lfN 3 (gd.pos.leafAt 3)) := by
-        simp only [hu,Result.toState_getReg,cL3BBlk.res,RegFile.get,E.eval,BinOp.eval,vD_6]
-        exact lfN_eq_3 lf
-      exact ⟨u,kD+5,by omega,sD.trans s3B,rfl,(rU .x1 (by decide)).trans vD_1,
-        (rU .x10 (by decide)).trans vD_10,u6,
-        by simp only [hu,Result.toState_getReg,cL3BBlk.res,RegFile.get,E.eval]; decide,
-        by simp only [hu,Result.toState_getReg,cL3BBlk.res,RegFile.get,E.eval]; decide,
-        (mU _).trans ((mD _).trans vA_slot),fun a ha => (mU a).trans ((mD a).trans (vA_mem a ha))⟩
-  obtain ⟨u,ku,hku,su,pu,u1,u10,u6,u28,u7,uslot,umem⟩ := toTail
+    simp only [hvA,Result.toState_getReg,cHead8Blk.res,RegFile.get,E.eval,BinOp.eval,tag']
+    have haddr : w l.val <<< ((3#64 : Word).toNat % 64) + 4328#64 = S2795.Machine.Img.ADDR_POS + w (8 + 8 * l.val) := by
+      fin_cases l <;> decide
+    rw [haddr]; exact dleaf
+  have sC := symRun_sound cCallBlk hCall vA rfl trivial
+  set vC := cCallBlk.res.toState vA with hvC
+  have rC : RegsPreserved [.x14] vA vC := SymState.regsPreserved rfl vA _
+  have mC : ∀ a, vC.getMem a = vA.getMem a := SymState.memEq_of_nil rfl vA _
+  obtain ⟨u,ks,hks,sSet,pu,u10,u6,u28,u7,rSet,mSet⟩ :=
+    setup_run hSet l (s := vC) (i := i) (lf := gd.pos.leafAt l) (ret := 0x49b4#64)
+      rfl ((rC .x5 (by decide)).trans vA_5) ((rC .x6 (by decide)).trans vA_6) hi lf
+      (fun hne => (rC .x20 (by decide)).trans ((rA .x20 (by decide)).trans (key hne)))
+      (by simp only [hvC,Result.toState_getReg,cCallBlk.res,RegFile.get,E.eval]; decide)
+  have u1 : u.getReg .x1 = s.getReg .x1 :=
+    (rSet .x1 (by decide)).trans ((rC .x1 (by decide)).trans (rA .x1 (by decide)))
+  have uslot : u.getMem (slot l) = s.getReg .x20 := (mSet _).trans ((mC _).trans vA_slot)
+  have umem : ∀ a, a ≠ slot l → u.getMem a = s.getMem a := fun a ha => (mSet a).trans ((mC a).trans (vA_mem a ha))
+  have su : Steps im s (9 + ks) (9 + ks) u := (sA.trans sC).trans sSet
   have haddr : u.getReg .x10 + ((u.getReg .x6 ^^^ 1#64) <<< 5) = addr l i (gd.pos.leafAt l) := by
     rw [u10,u6]; exact addr_calc l lf
   have sep := room l hi lf
@@ -480,8 +579,10 @@ theorem sub_run (hc : CodeAt im 0x4990 sub) (hp : s.pc = 0x4990)
   have mR : ∀ a, vR.getMem a = vI.getMem a := SymState.memEq_of_nil rfl vI _
   have cap : 0 < htCarryT l ∧ htCarryT l ≤ 2^20 := by fin_cases l <;> decide
   have vR_14 : vR.getReg .x14 = w (auth0Strip l (sibling gd.pos l q)).2 := by
-    have h28 : (vI.getReg .x28).toNat = htCarryT l := by rw [rI .x28 (by decide)]; exact u28
-    have h7 : (vI.getReg .x7).toNat = 2^64 % htCarryT l := by rw [rI .x7 (by decide)]; exact u7
+    have h28 : (vI.getReg .x28).toNat = htCarryT l := by
+      rw [rI .x28 (by decide), u28, w, bv_ofNat_toNat_of_lt (by omega)]
+    have h7 : (vI.getReg .x7).toNat = 2^64 % htCarryT l := by
+      rw [rI .x7 (by decide), u7, w, bv_ofNat_toNat_of_lt (by have := Nat.mod_lt (2^64) cap.1; omega)]
     have hval : (vR.getReg .x14).toNat = (sibling gd.pos l q).toNat % htCarryT l := by
       simp only [hvR,Result.toState_getReg,cTailResBlk.res,RegFile.get,E.eval,BinOp.eval,vI_13,vI_14]
       rw [← h28]
@@ -496,7 +597,7 @@ theorem sub_run (hc : CodeAt im 0x4990 sub) (hp : s.pc = 0x4990)
     (rE .x1 (by decide)).trans ((rR .x1 (by decide)).trans ((rI .x1 (by decide)).trans u1))
   have sRet := Steps.of_ret hRet 0 rfl vE rfl
   rw [vE_1] at sRet
-  refine ⟨_,ku+5+5+2+1,ku+5+17+2+1,by omega,by omega,
+  refine ⟨_,(9+ks)+5+5+2+1,(9+ks)+5+17+2+1,by split_ifs at hks ⊢ <;> omega,by split_ifs at hks ⊢ <;> omega,
     ((((su.trans sI).trans sR).trans sE).trans sRet),rfl,rfl,vR_14,?_,?_⟩
   · change vE.getMem (slot l) = s.getReg .x20
     have hne : slot l ≠ 0x1a038#64 := by fin_cases l <;> decide
@@ -534,7 +635,7 @@ def rowCode : List (BitVec 32) :=
     (FreshRows.freshCode ++ (FreshRows.searchCode ++ (Store.writeCode ++ (Store.missCode ++
       (Carry.sub ++ Winner.helperSub)))))))))
 def scanRankCode : List (BitVec 32) := [
-  0x00001e37#32, 0x090e0e13#32, 0x050e0f13#32, 0x02870e93#32, 0x01000613#32, 0x000e3503#32, 0x008e3583#32, 0xa74fffef#32,
+  0x00001e37#32, 0x090e0e13#32, 0x050e0f13#32, 0x02870e93#32, 0x01000613#32, 0x000e3503#32, 0x008e3583#32, 0xa60fffef#32,
   0x02900613#32, 0x010e0e13#32, 0x008e8e93#32, 0xffee64e3#32]
 theorem scanRankCode_length : scanRankCode.length = 12 := rfl
 theorem startCode_length : startCode.length = 3 := rfl
@@ -716,7 +817,7 @@ theorem loop_next (fit : p.Fits) (layout : Layout p) (hc : At p)
   have allM : ∀ a, a ≠ 0x1a040 → a ≠ 0x1a038 → a ≠ Carry.slot (parent l) → t.getMem a = s.getMem a := by
     intro a h1 h2 h3
     exact (m6 a).trans ((m5 a).trans ((m3 a h1).trans ((m2 a).trans (m1 a h2 h3))))
-  refine ⟨t,1+kc+2+5+1+11+2+1,1+cc+2+5+1+11+2+1,by omega,by omega,
+  refine ⟨t,1+kc+2+5+1+11+2+1,1+cc+2+5+1+11+2+1,by split_ifs at * <;> omega,by split_ifs at * <;> omega,
     ((((((s0.trans s1).trans s2).trans s3).trans s4).trans s5).trans s6).trans s7,⟨rfl,(r6 .x2 (by decide)).trans (r5 .x2 (by decide))⟩,
     ?_,(r6 .x18 (by decide)).trans u5_18,
     (m6 _).trans ((m5 _).trans u3_tag),
@@ -763,7 +864,7 @@ theorem loop_done (hc : At p) (hp : s.pc = 0x47a8) (tag : s.getMem 0x1a040 = w 0
     simp only [hu2,Result.toState_pc,loopChkBlk.res,E.eval,CmpOp.eval,u1_5]
     change (if u1.getMem 0x1a040 == 0#64 then _ else _) = _
     rw [u1_tag]; decide
-  exact ⟨u2,1+kc+2,1+cc+2,by omega,by omega,(s0.trans s1).trans s2,p2,
+  exact ⟨u2,1+kc+2,1+cc+2,by split_ifs at * <;> omega,by split_ifs at * <;> omega,(s0.trans s1).trans s2,p2,
     (m2 _).trans u1_cr,(m2 _).trans u1_slot,fun a h1 h2 => (m2 a).trans (m1 a h1 h2)⟩
 def budget (l : Fin 3) := 65 + Store.budget l
 def charge (l : Fin 3) := SFit.fresh l + Sr.UO.Retry.Lower.price (Winner.layer l) + 80

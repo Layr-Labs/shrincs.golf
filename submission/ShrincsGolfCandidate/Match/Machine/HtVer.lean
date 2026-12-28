@@ -77,8 +77,8 @@ theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
   simp only [baseHdr, BitVec.or_assoc]
 
 shrincs_block tipStep := symRun { noAlias := true } (CODE_nonce_merge.take 8) VF_PC_nonce_merge 60
-shrincs_block b147 := follow { noAlias := true } (pcv 136) (sl 136 2) SymState.init [(hashPC,hashBody)]
-shrincs_block b153 := symRun { noAlias := true } (sl 139 1) (pcv 139) 60
+shrincs_block b147 := follow { noAlias := true } (pcv 131) (sl 131 2) SymState.init [(hashPC,hashBody)]
+shrincs_block b153 := symRun { noAlias := true } (sl 134 1) (pcv 134) 60
 
 theorem leaf_hdr (l lf m n : Nat) (hm : m < 8) (hn : n < 128) :
     packHdr0 0 KIND_WOTS_LEAF l lf 0 0 m ||| (BitVec.ofNat 64 n <<< 33) =
@@ -94,18 +94,18 @@ theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : N
     (hl : l < 4) (hm : m < 8) (hp : s.pc = VF_PC_nonce_merge) (hr : LR s0 l tree lf s)
     (fr : Fr s0 s) (v10 : s.getReg .x10 = 0x1000#64)
     (v6 : s.getReg .x6 = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 m) :
-    ∃ t, Steps verifyImage s 8 8 t ∧ t.pc = pcv 136 ∧ RegsPreserved lfClob s t ∧
+    ∃ t, Steps verifyImage s 8 8 t ∧ t.pc = pcv 131 ∧ RegsPreserved lfClob s t ∧
       (∀ a, a ≠ 0x1000#64 → t.getMem a = s.getMem a) ∧ t.getReg .x11 = s.getReg .x11 ∧ t.getReg .x10 = 0x1000#64 ∧
       t.getMem 0x1000#64 = packHdr0 0 KIND_WOTS_LEAF l lf 0 (p.non l) m := by
   have hn : p.non l < 128 := by
     unfold ParsedSig.non; rw [dif_pos (by omega)]
     exact (V.enc.2.1 ⟨l, by omega⟩).trans (mNonce_lt l hl)
   have v8 := hr.x8
-  have an : (BitVec.ofNat 64 l <<< 3) + 6688#64 = BitVec.ofNat 64 (0x1a20 + 8*l) := by interval_cases l <;> rfl
-  have gn := (V.get fr (0x1a20 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
+  have an : (BitVec.ofNat 64 l <<< 3) + 16384#64 = BitVec.ofNat 64 (0x4000 + 8*l) := by interval_cases l <;> rfl
+  have gn := (V.get fr (0x4000 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
   have vc : CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
-    have link := CodeAt.sub codeAt_routines 757 8 (by rw [routineWords_length]; decide)
-    rw [show (routineWords.drop 757).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
+    have link := CodeAt.sub codeAt_routines 717 8 (by rw [routineWords_length]; decide)
+    rw [show (routineWords.drop 717).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
     exact link
   have st := symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
@@ -137,16 +137,17 @@ theorem leaf_input {s : MachineState} {l tree lf n a : Nat} {ts : List Node} (hl
     · rw [show a + 8 * (k + 2) = a + 16 + 16 * (k / 2) by omega, x]; simp [h]
     · rw [show a + 8 * (k + 2) = a + 24 + 16 * (k / 2) by omega, y]; simp [h]
 
-theorem leaf_fin {s : MachineState} {l : Nat} {a : BitVec 256} (hpc : s.pc = pcv 139) (hA : HoutAt s a) :
-    ∃ t, Steps verifyImage s 16 19 t ∧ t.pc = pcv 140 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
+theorem leaf_fin {s : MachineState} {l : Nat} {a : BitVec 256} (hpc : s.pc = pcv 134) (h12 : s.getReg .x12 = ADDR_HOUT) (hA : HoutAt s a) :
+    ∃ t, Steps verifyImage s 14 17 t ∧ t.pc = pcv 135 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
       RegsPreserved lfClob s t ∧ MemEqOutside chRng s t := by
   have s1 := stp b153 (by decide) s hpc (by simp [Result.obligs, b153.res, Oblig.all])
   have m1 : ∀ a, (b153.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have r1 : RegsPreserved lfClob s (b153.res.toState s) := SymState.regsPreserved rfl s _
   have p1 : (b153.res.toState s).pc = VF_PC_hout_nodem := rfl
-  have l1 : (b153.res.toState s).getReg .x1 = pcv 140 := rfl
+  have l1 : (b153.res.toState s).getReg .x1 = pcv 135 := rfl
+  have u12 : (b153.res.toState s).getReg .x12 = ADDR_HOUT := h12
   generalize b153.res.toState s = u at *
-  obtain ⟨y, s3, yp, y10, y11, y12, yr, ym⟩ := Survive.houtNodeM_specVf Survive.loadAt codeAt_VF_hout_nodem u p1 a ((m1 _).trans (by simpa using hA 0 (by decide)))
+  obtain ⟨y, s3, yp, y10, y11, y12, yr, ym⟩ := Survive.houtNodeM_specVf Survive.loadAt codeAt_VF_hout_nodem u p1 a u12 ((m1 _).trans (by simpa using hA 0 (by decide)))
     ((m1 _).trans (hA 1 (by decide))) ((m1 _).trans (hA 2 (by decide)))
   exact ⟨y, s1.trans s3, by rw [yp, l1]; decide, ⟨y10,y11,y12⟩, r1.trans yr (fun _ h => h) (by decide), fun x _ => (ym x).trans (m1 x)⟩
 
@@ -162,7 +163,7 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
     (hlo : lf < 1024) (f : Fr s0 s) (lr : LR s0 l tree lf s) (v : S54F.Table)
     (roots : RootsAt l lf ((row91 l).roots v) s) :
     SimRun verifyImage s ((row91 l).leafM (address tree lf) (p.non l) v) 35
-      (fun t nd c => t.pc = pcv 140 ∧ InLeaf l nd ∧ NodeRegs t .x10 .x11 .x12 nd ∧
+      (fun t nd c => t.pc = pcv 135 ∧ InLeaf l nd ∧ NodeRegs t .x10 .x11 .x12 nd ∧
         RegsPreserved lfClob s t ∧ MemEqOutside chRng s t ∧ Cost c 37 1) := by
   let ts := (row91 l).roots v
   have len : ts.length = 3 := rfl
@@ -173,7 +174,7 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
   have idr : ∀ r ∈ lfClob, r ∈ lfClob := fun _ h => h
   have rw' := ru.trans rw idr idr
   have w18 := (rw' .x18 (by decide)).trans lr.x18
-  have sw := follow_run b147 (code_sl 136 2 (by decide)) ⟨hashAt,trivial⟩ w pw (by
+  have sw := follow_run b147 (code_sl 131 2 (by decide)) ⟨hashAt,trivial⟩ w pw (by
     simp [Result.obligs, b147.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, w10]; decide)
   let y := b147.res.toState w
   have ry : RegsPreserved lfClob w y := SymState.regsPreserved rfl w _
@@ -194,7 +195,7 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
         mw _ (ofNat_ne (b := 0x1000) (by omega) (by decide) (by omega)),mu]
     rw [keep _ (by omega) (by omega),keep _ (by omega) (by omega)]
     exact roots.words i hi
-  have yp : y.pc = pcv 138 := rfl
+  have yp : y.pc = pcv 133 := rfl
   have y10 : y.getReg .x10 = 0x1000#64 := w10
   have hq : hashInput y = (row91 l).finish (address tree lf) (p.non l) v := by
     have ht : BitVec.ofNat 64 (address tree lf).tree.val = BitVec.ofNat 64 tree := by
@@ -205,14 +206,14 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
     rw [hl]
     exact leaf_input (a := 0x1000) len (by decide) y10 rfl (by decide)
       ((my _ (by decide)).trans w0) (y1.trans ht.symm) ys
-  have hh := hash_step 138 0x1000 1 _ (by decide) rfl yp rfl y10 rfl
-    (by rw [show y.getReg .x12 = y.getReg .x10 + 64#64 from rfl, y10]; rfl)
+  have y12 : y.getReg .x12 = ADDR_HOUT := by rw [show y.getReg .x12 = y.getReg .x10 + 64#64 from rfl, y10]; rfl
+  have hh := hash_step 133 0x1000 1 _ (by decide) rfl yp rfl y10 rfl y12
     (by decide) (by decide) (by decide) hq rfl
-  have post := SimRun.then_steps_var (M := 16) hh
-    (Q := fun t a c => t.pc = pcv 140 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
-      RegsPreserved lfClob y t ∧ MemEqOutside chRng y t ∧ Cost c 19 1) (by
+  have post := SimRun.then_steps_var (M := 14) hh
+    (Q := fun t a c => t.pc = pcv 135 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
+      RegsPreserved lfClob y t ∧ MemEqOutside chRng y t ∧ Cost c 17 1) (by
     rintro z a c ⟨pz,hz,rz,mz,cz⟩ _
-    obtain ⟨t,sz,pt,nt,rt,mt⟩ := leaf_fin (l := l) pz hz
+    obtain ⟨t,sz,pt,nt,rt,mt⟩ := leaf_fin (l := l) pz ((rz .x12).trans y12) hz
     exact ⟨_,_,_,le_rfl,sz,pt,nt,fun r h => (rt r h).trans (rz r),
       fun x hx => (mt x hx).trans (mz x (fun r hr => hx r (by simp at hr; simp [hr]))),
       costAdd cz (costSteps _ _)⟩)
@@ -222,7 +223,7 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
   exact ⟨pt,inMerkle_merkleNodeOf a,nt,(rw'.trans ry idr idr).trans rt idr idr,frame.trans mt,
     costMono (costAdd (costSteps _ _) ct) (by decide) (by decide)⟩
 
-theorem packed_spec : PackedSpec := @Pk.run_survive_loop
+theorem packed_spec : PackedSpec := @Pk.run_survive_loopVf
 
 def pairIndex (r : S54F.Row) (c : Nat) :=
   if c < r.plain then c/2 else r.m+(c-r.plain)/2
@@ -509,7 +510,7 @@ def backResult (l : Fin 4) (c : Nat) : Result :=
 def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   let j := bodyIndex l c
   let k := storeIndex l c
-  k+16 ≤ 170 ∧
+  k+16 ≤ 171 ∧
   symRun {} (foldPiece j 2) (foldPC j) 2 = some (seqResult hiStep.res (j+2)) ∧
   (foldWords[j+3]? = some 0x0008d503#32 ∧
     symRun {} (foldPiece (j+4) 3) (foldPC (j+4)) 3 = some (seqResult ptrStep.res k)) ∧
@@ -524,7 +525,7 @@ theorem checkedStep (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) : stepCheck
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 170) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 171) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

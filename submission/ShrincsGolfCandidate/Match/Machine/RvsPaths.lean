@@ -49,17 +49,17 @@ theorem code_sub {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im
   · rw [h2,h3];exact CodeAt.sub hc i k (by rw [paths_len];omega)
   · rw [h3,h4];exact CodeAt.sub hpb (i - 15) k h2
 theorem code_putRem {im : Image} (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) :
-    CodeAt im 0x231c Carry.putRem:=by
-  have h:=CodeAt.sub hm 5 2 (by decide)
+    CodeAt im 0x2314 Carry.putRem:=by
+  have h:=CodeAt.sub hm 3 2 (by decide)
   exact h
 macro "pblk " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (cutP $i $k) (pcP $i) $k)
 pblk blkPro      0  15
-pblk blkL0      15   8
-pblk blkL1      23  13
-pblk blkL2      36   9
-pblk blkL3      45  10
-pblk blkEpi     55   2
+pblk blkInit    15   1
+pblk blkLayPre  16   8
+pblk blkLayPost 24   5
+pblk blkLayNext 29   3
+pblk blkEpi     32   1
 pblk blkNonce   57   5
 shrincs_block blkSplit:=symRun {} (pathsCode.drop 15) 0x317c#64 1
 theorem split_at {im : Image} (hc : CodeAt im 0x3140 pathsCode) :
@@ -67,20 +67,20 @@ theorem split_at {im : Image} (hc : CodeAt im 0x3140 pathsCode) :
   have h:=CodeAt.sub hc 15 1 (by decide)
   exact h
 shrincs_block blkSib0:=symRun {} ShrincsGolfCandidate.S2769.Machine.hlpPathHead 0x1d00#64 6
-shrincs_block blkSib0b:=symRun {} (Sr.UO.Retry.pathMidWords.take 5) 0x2308#64 5
-shrincs_block blkPost:=symRun {} ((Sr.UO.Retry.pathMidWords.drop 7).take 3) 0x2324#64 3
-shrincs_block blkJump:=symRun {} (Sr.UO.Retry.pathMidWords.drop 10) 0x2330#64 1
+shrincs_block blkSib0b:=symRun {} (Sr.UO.Retry.pathMidWords.take 3) 0x2308#64 3
+shrincs_block blkPost:=symRun {} ((Sr.UO.Retry.pathMidWords.drop 5).take 4) 0x231c#64 4
+shrincs_block blkJump:=symRun {} ((Sr.UO.Retry.pathMidWords.drop 9).take 1) 0x232c#64 1
 theorem head_code {im : Image} (hh : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) :
     CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead:=hh
 theorem mid_code {im : Image} (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) :
-    CodeAt im 0x2308 (Sr.UO.Retry.pathMidWords.take 5):=by simpa using CodeAt.sub hm 0 5 (by decide)
+    CodeAt im 0x2308 (Sr.UO.Retry.pathMidWords.take 3):=by simpa using CodeAt.sub hm 0 3 (by decide)
 theorem post_code {im : Image} (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) :
-    CodeAt im 0x2324 ((Sr.UO.Retry.pathMidWords.drop 7).take 3):=by
-  have h:=CodeAt.sub hm 7 3 (by decide)
+    CodeAt im 0x231c ((Sr.UO.Retry.pathMidWords.drop 5).take 4):=by
+  have h:=CodeAt.sub hm 5 4 (by decide)
   exact h
 theorem jump_code {im : Image} (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) :
-    CodeAt im 0x2330 (Sr.UO.Retry.pathMidWords.drop 10):=by
-  have h:=CodeAt.sub hm 10 1 (by decide)
+    CodeAt im 0x232c ((Sr.UO.Retry.pathMidWords.drop 9).take 1):=by
+  have h:=CodeAt.sub hm 9 1 (by decide)
   exact h
 shrincs_block blkLoop:=symRun {} (hlpPathLoop.take 12) 0x1a3c#64 12
 shrincs_block blkRet:=symRun {} (hlpPathLoop.drop 12) 0x1a6c#64 1
@@ -275,7 +275,7 @@ private theorem loop_step {im : Image} (hl : CodeAt im 0x1a3c hlpPathLoop)
     (helo : 2 ^ n ≤ e) (hehi : e < 2 ^ (n+1)) (hn : n ≤ 10)
     (hj : j+1 < n) (hslot : slot < 37)
     (hpath : HtS.PathAt s (w heap) e n o)
-    (hp : s.pc=0x1a3c#64) (h7 : s.getReg .x7=1#64) (h9 : s.getReg .x9=w heap)
+    (hp : s.pc=0x1a3c#64) (h6 : s.getReg .x6=32#64) (h7 : s.getReg .x7=1#64) (h9 : s.getReg .x9=w heap)
     (h18 : s.getReg .x18=w (e / 2 ^ (j+1))) (h19 : s.getReg .x19=w (mnodeA slot)) :
     ∃ u,Steps im s 12 12 u /\
       u.pc=(if j+2=n then 0x1a6c#64 else 0x1a3c#64) /\
@@ -358,7 +358,7 @@ private theorem loop_step {im : Image} (hl : CodeAt im 0x1a3c hlpPathLoop)
       unfold mnodeA at hout;omega
   refine ⟨u,hst,hpc,?_,?_,SymState.regsPreserved rfl s _,hnode,hmem⟩
   · simp only [u,Result.toState_getReg,blkLoop.res,RegFile.get,E.eval,BinOp.eval,h18,sh1,hsr]
-  · simp only [u,Result.toState_getReg,blkLoop.res,RegFile.get,E.eval,BinOp.eval,h19,hdst_next]
+  · simp only [u,Result.toState_getReg,blkLoop.res,RegFile.get,E.eval,BinOp.eval,h19,h6,hdst_next]
 private theorem loop_run {im : Image} (hl : CodeAt im 0x1a3c hlpPathLoop)
     {heap e n : Nat} {o : List Node × Nat}
     (hroom : 0x20000 ≤ heap /\ heap % 8=0 /\ heap+32*2 ^ (n+1) ≤ MEMORY_BYTES)
@@ -366,7 +366,7 @@ private theorem loop_run {im : Image} (hl : CodeAt im 0x1a3c hlpPathLoop)
     ∀ (m : Nat) {s : MachineState} {j slot : Nat},
       1 ≤ m -> j+m=n - 1 -> slot+m ≤ 37 ->
       HtS.PathAt s (w heap) e n o ->
-      s.pc=0x1a3c#64 -> s.getReg .x7=1#64 -> s.getReg .x9=w heap ->
+      s.pc=0x1a3c#64 -> s.getReg .x6=32#64 -> s.getReg .x7=1#64 -> s.getReg .x9=w heap ->
       s.getReg .x18=w (e / 2 ^ (j+1)) -> s.getReg .x19=w (mnodeA slot) ->
       ∃ t,Steps im s (12*m) (12*m) t /\
         t.pc=0x1a6c#64 /\
@@ -378,9 +378,9 @@ private theorem loop_run {im : Image} (hl : CodeAt im 0x1a3c hlpPathLoop)
   induction m with
   | zero => intro _ _ _ hm;omega
   | succ m ih =>
-    intro s j slot _ hjm hsm hpath hp h7 h9 h18 h19
+    intro s j slot _ hjm hsm hpath hp h6 h7 h9 h18 h19
     obtain ⟨u,st1,upc,u18,u19,ureg,unode,umem⟩ :=
-      loop_step hl hroom helo hehi hn (by omega) (by omega) hpath hp h7 h9 h18 h19
+      loop_step hl hroom helo hehi hn (by omega) (by omega) hpath hp h6 h7 h9 h18 h19
     cases m with
     | zero =>
       rw [if_pos (by omega)] at upc
@@ -394,7 +394,7 @@ private theorem loop_run {im : Image} (hl : CodeAt im 0x1a3c hlpPathLoop)
           (fun r hr => by rw [List.mem_singleton.1 hr];left;unfold mnodeA;omega) hpath
       obtain ⟨t,st2,tpc,t19,treg,tnodes,tmem⟩ :=
         ih (s:=u) (j:=j+1) (slot:=slot+1) (by omega) (by omega) (by omega)
-          hpath' upc ((ureg .x7 (by decide)).trans h7) ((ureg .x9 (by decide)).trans h9) u18 u19
+          hpath' upc ((ureg .x6 (by decide)).trans h6) ((ureg .x7 (by decide)).trans h7) ((ureg .x9 (by decide)).trans h9) u18 u19
       have hsteps : Steps im s (12*(m'+2)) (12*(m'+2)) t :=
         Steps.of_eq (st1.trans st2) (by omega) (by omega)
       have hmem_all : MemEqOutside [(mnodeA slot,mnodeA (slot+(m'+2)))] s t:=by
@@ -453,6 +453,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
       t.getReg .x20=w (0x1a20+8*(l+1)) /\
       t.getReg .x22=s.getReg .x22 /\
       t.getReg .x23=s.getReg .x23 /\
+      t.getReg .x24=s.getReg .x24 /\
       NonceAt t l o.nonce /\
       W2At t (ADDR_CARRY+w (16*(l+1))) (auth0Strip l (o.path.getD 0 0)).1 /\
       (∀ j < pathLen l (p.leafAt l) - 1,
@@ -538,12 +539,12 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
   have st2:=st2a.trans st2b
   set s2:=blkSib0b.res.toState s2a
   have s2_pc : s2.pc=0x4cb8#64:=rfl
-  have s2b_reg : RegsPreserved [.x1,.x5,.x11,.x12] s2a s2:=SymState.regsPreserved rfl s2a _
+  have s2b_reg : RegsPreserved [.x1,.x11,.x12] s2a s2:=SymState.regsPreserved rfl s2a _
   have s2_reg : RegsPreserved [.x1,.x5,.x10,.x11,.x12,.x20] s1 s2 :=
     s2a_reg.trans s2b_reg (by decide) (by decide)
   have s2_x20 : s2.getReg .x20=w (0x1a20+8*(l+1)):=(s2b_reg .x20 (by decide)).trans s2a_x20
   have s2_mem : ∀ a,s2.getMem a=s1.getMem a:=fun _ => rfl
-  have s2_ra : s2.getReg .x1 &&& ~~~1#64=0x231c#64:=by
+  have s2_ra : s2.getReg .x1 &&& ~~~1#64=0x2314#64:=by
     simp only [s2,Result.toState_getReg,blkSib0b.res,RegFile.get,E.eval];decide
   have s2_node : NodeRegs s2 .x10 .x11 .x12 (o.path.getD 0 0):=by
     have hsib:=hpath1.sib 0 (by omega)
@@ -578,11 +579,11 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
         unfold Carry.remSlot;rw [show ADDR_CARRY=w 0x1090 from rfl,show (8#64 : Word)=w 8 from rfl,
           w,w,bv_ofNat_add,bv_ofNat_add,bv_ofNat_toNat_of_lt (by omega)];omega
       rw [hrem8] at hout;omega
-  have s3_pc' : s3.pc=0x2324#64:=s3_pc.trans (by decide)
+  have s3_pc' : s3.pc=0x231c#64:=s3_pc.trans (by decide)
   have st4:=symRun_sound blkPost (post_code hmid) s3 s3_pc' trivial
   set s4:=blkPost.res.toState s3
-  have s4_pc : s4.pc=0x2330#64:=rfl
-  have s4_reg : RegsPreserved [.x7,.x8,.x18] s3 s4:=SymState.regsPreserved rfl s3 _
+  have s4_pc : s4.pc=0x232c#64:=rfl
+  have s4_reg : RegsPreserved [.x6,.x7,.x8,.x18] s3 s4:=SymState.regsPreserved rfl s3 _
   have s4_mem : ∀ a,s4.getMem a=s3.getMem a:=fun _ => rfl
   have s3_x8 : s3.getReg .x8=Carry.remSlot l :=
     (s3_reg .x8 (by decide)).trans ((s2_reg .x8 (by decide)).trans ((s1_reg .x8 (by decide)).trans h8))
@@ -596,6 +597,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
   have s4_x18 : s4.getReg .x18=w (e / 2 ^ 1):=by
     simp only [s4,Result.toState_getReg,blkPost.res,RegFile.get,E.eval,BinOp.eval,s3_x18,sh1]
     rw [w,bv_shr_ofNat_eq _ 1 (by omega)]
+  have s4_x6 : s4.getReg .x6=32#64:=rfl
   have s4_x7 : s4.getReg .x7=1#64:=rfl
   have hpath4 : HtS.PathAt s4 (w heap) e n (authPath l lf q) :=
     pathAt_frame (fun a ha => (s4_mem a).trans ((s3_mem a ha).trans (s2_mem a)))
@@ -610,6 +612,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
     loop_run hloop hroom_n helo hehi (by omega) (n - 1) (s:=blkJump.res.toState s4) (j:=0) (slot:=slot0)
       (by omega) (by omega) hslot hpathJ
       (by simp only [Result.toState,SymState.toState_pc,blkJump.res,E.eval])
+      ((gJ .x6 (by simp)).trans s4_x6)
       ((gJ .x7 (by simp)).trans s4_x7)
       ((gJ .x9 (by simp)).trans ((s4_reg .x9 (by decide)).trans ((s3_reg .x9 (by decide)).trans ((s2_reg .x9 (by decide)).trans s1_x9))))
       ((gJ .x18 (by simp)).trans s4_x18)
@@ -621,19 +624,22 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
     fun r hr => (s5_reg0 r hr).trans (gJ r (by simp))
   have st6:=symRun_sound blkRet (ret_code hloop) s5 s5_pc trivial
   set t:=blkRet.res.toState s5
-  have keep_callee (r : Reg) (hr : r ∈ [.x20,.x21,.x22,.x23]) :
+  have keep_callee (r : Reg) (hr : r ∈ [.x20,.x21,.x22,.x23,.x24]) :
       s5.getReg r=s2.getReg r:=by
     have c1 : r ∉ [.x5,.x10,.x11,.x12,.x18,.x19]:=by
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
+      rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rw [List.mem_singleton.mp hr];decide
-    have c2 : r ∉ [.x7,.x8,.x18]:=by
+    have c2 : r ∉ [.x6,.x7,.x8,.x18]:=by
+      rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rw [List.mem_singleton.mp hr];decide
     have c3 : r ∉ callerClob:=by
+      rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
       rcases List.mem_cons.mp hr with rfl | hr <;> [decide;skip]
@@ -673,7 +679,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
     have hk0:=hkeep 0 (by decide)
     rw [show w 0=0#64 from rfl,BitVec.add_zero] at hk0
     exact ⟨hk0.trans s3_rem.1,(hkeep 8 (by decide)).trans s3_rem.2⟩
-  refine ⟨t,5+(6+5)+k3+3+1+12*(n - 1)+1,5+(6+5)+c3+3+1+12*(n - 1)+1,
+  refine ⟨t,5+(6+3)+k3+4+1+12*(n - 1)+1,5+(6+3)+c3+4+1+12*(n - 1)+1,
     by omega,by omega,
     Steps.of_eq ((((((st1.trans st2).trans st3).trans st4).trans stJ).trans st5).trans st6)
       (by simp [blkNonce.res,blkSib0.res,blkSib0b.res,blkPost.res,blkJump.res,blkRet.res])
@@ -684,6 +690,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
     (t_reg .x20).trans ((keep_callee .x20 (by decide)).trans s2_x20),
     (t_reg .x22).trans ((keep_callee .x22 (by decide)).trans ((s2_reg .x22 (by decide)).trans (s1_reg .x22 (by decide)))),
     (t_reg .x23).trans ((keep_callee .x23 (by decide)).trans ((s2_reg .x23 (by decide)).trans (s1_reg .x23 (by decide)))),
+    (t_reg .x24).trans ((keep_callee .x24 (by decide)).trans ((s2_reg .x24 (by decide)).trans (s1_reg .x24 (by decide)))),
     t_non,t_rem,fun j hj => ?_,hmem_all⟩
   have hn':=s5_nodes j hj
   rw [Nat.zero_add,← hpath_eq] at hn'
@@ -826,106 +833,90 @@ private theorem pro_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : Co
     interval_cases i <;> simp [t,Result.toState_getMem,blkPro.res,memEval,Addr.eval,E.eval,ADDR_CTRS,w]
   have hj:=symRun_sound blkSplit (split_at hc) t rfl trivial
   exact ⟨blkSplit.res.toState t,hst.trans hj,rfl,rfl,ht19,rfl,rfl,rfl,hctr,hmem⟩
-private theorem layer0_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
-    {s : MachineState} {p : HTPos} {k0 : Nat}
-    (hk0 : k0 < 26) (hp : s.pc=pcP 15)
-    (h22 : s.getReg .x22=0x1000#64) (h23 : s.getReg .x23=0x1a000#64)
-    (hslot : s.getMem (Carry.slot 0)=w (Retry.recordAt 0 k0))
-    (hlf : s.getMem (ADDR_POS+w 8)=w (p.leafAt 0)) :
-    ∃ u,Steps im s 8 8 u /\
-      u.pc=pcP 57 /\ u.getReg .x9=w (Retry.heap 0 k0) /\
-      u.getReg .x13=w (htCarryT 0) /\ u.getReg .x18=w (HtS.lfN 0 (p.leafAt 0)) /\
-      u.getReg .x21=pcP 23 /\
-      RegsPreserved [.x5,.x9,.x13,.x18,.x21] s u /\ ∀ a,u.getMem a=s.getMem a:=by
-  have hob : blkL0.res.obligs s:=by
-    simp only [Result.obligs,blkL0.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h22,h23]
-    decide
-  have hst:=step_blk blkL0 hc hpb (by decide) hp hob
-  set u:=blkL0.res.toState s
-  have hslot' : s.getMem 0x1a048#64=w (Retry.recordAt 0 k0):=hslot
-  have hlf' : s.getMem 0x10e8#64=w (p.leafAt 0):=hlf
-  refine ⟨u,hst,rfl,?_,rfl,?_,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · simp only [u,Result.toState_getReg,blkL0.res,RegFile.get,E.eval,BinOp.eval,h23,
-      show (0x1a000#64 : Word)+72#64=0x1a048#64 from rfl,hslot']
-    exact heap_sub0 hk0
-  · simp only [u,Result.toState_getReg,blkL0.res,RegFile.get,E.eval,BinOp.eval,h22,
-      show (0x1000#64 : Word)+232#64=0x10e8#64 from rfl,hlf']
-    exact lfN_l0 p.lf0.isLt
-private theorem layer1_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
-    {s : MachineState} {p : HTPos} {k1 : Nat}
-    (hk1 : k1 < 26) (hp : s.pc=pcP 23)
-    (h22 : s.getReg .x22=0x1000#64) (h23 : s.getReg .x23=0x1a000#64)
-    (hslot : s.getMem (Carry.slot 1)=w (Retry.recordAt 1 k1))
-    (hlf : s.getMem (ADDR_POS+w 16)=w (p.leafAt 1)) :
-    ∃ u,Steps im s 13 13 u /\
-      u.pc=pcP 57 /\ u.getReg .x9=w (Retry.heap 1 k1) /\
-      u.getReg .x13=w (htCarryT 1) /\ u.getReg .x18=w (HtS.lfN 1 (p.leafAt 1)) /\
-      u.getReg .x21=pcP 36 /\
-      RegsPreserved [.x5,.x6,.x9,.x13,.x18,.x21] s u /\ ∀ a,u.getMem a=s.getMem a:=by
-  have hob : blkL1.res.obligs s:=by
-    simp only [Result.obligs,blkL1.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h22,h23]
-    decide
-  have hst:=step_blk blkL1 hc hpb (by decide) hp hob
-  set u:=blkL1.res.toState s
-  have hslot' : s.getMem 0x1a050#64=w (Retry.recordAt 1 k1):=hslot
-  have hlf' : s.getMem 0x10f0#64=w (p.leafAt 1):=hlf
-  refine ⟨u,hst,rfl,?_,rfl,?_,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · simp only [u,Result.toState_getReg,blkL1.res,RegFile.get,E.eval,BinOp.eval,h23,
-      show (0x1a000#64 : Word)+80#64=0x1a050#64 from rfl,hslot']
-    exact heap_sub1 hk1
-  · simp only [u,Result.toState_getReg,blkL1.res,RegFile.get,E.eval,BinOp.eval,h22,
-      show (0x1000#64 : Word)+240#64=0x10f0#64 from rfl,hlf']
-    exact lfN_l1 p.lf1.isLt
-private theorem layer2_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
-    {s : MachineState} {p : HTPos} {k2 : Nat}
-    (hk2 : k2 < 26) (hp : s.pc=pcP 36)
-    (h22 : s.getReg .x22=0x1000#64) (h23 : s.getReg .x23=0x1a000#64)
-    (hslot : s.getMem (Carry.slot 2)=w (Retry.recordAt 2 k2))
-    (hlf : s.getMem (ADDR_POS+w 24)=w (p.leafAt 2)) :
-    ∃ u,Steps im s 9 9 u /\
-      u.pc=pcP 57 /\ u.getReg .x9=w (Retry.heap 2 k2) /\
-      u.getReg .x13=w (htCarryT 2) /\ u.getReg .x18=w (HtS.lfN 2 (p.leafAt 2)) /\
-      u.getReg .x21=pcP 45 /\
-      RegsPreserved [.x5,.x9,.x13,.x18,.x21] s u /\ ∀ a,u.getMem a=s.getMem a:=by
-  have hob : blkL2.res.obligs s:=by
-    simp only [Result.obligs,blkL2.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h22,h23]
-    decide
-  have hst:=step_blk blkL2 hc hpb (by decide) hp hob
-  set u:=blkL2.res.toState s
-  have hslot' : s.getMem 0x1a058#64=w (Retry.recordAt 2 k2):=hslot
-  have hlf' : s.getMem 0x10f8#64=w (p.leafAt 2):=hlf
-  refine ⟨u,hst,rfl,?_,rfl,?_,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · simp only [u,Result.toState_getReg,blkL2.res,RegFile.get,E.eval,BinOp.eval,h23,
-      show (0x1a000#64 : Word)+88#64=0x1a058#64 from rfl,hslot']
-    exact heap_sub2 hk2
-  · simp only [u,Result.toState_getReg,blkL2.res,RegFile.get,E.eval,BinOp.eval,h22,
-      show (0x1000#64 : Word)+248#64=0x10f8#64 from rfl,hlf']
-    exact lfN_l2 p.lf2.isLt
-private theorem layer3_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
-    {s : MachineState} {p : HTPos}
-    (hp : s.pc=pcP 45) (h22 : s.getReg .x22=0x1000#64)
-    (hlf : s.getMem (ADDR_POS+w 32)=w (p.leafAt 3)) :
-    ∃ u,Steps im s 10 10 u /\
-      u.pc=pcP 57 /\ u.getReg .x9=w 0x20000 /\
-      u.getReg .x13=w (htCarryT 3) /\ u.getReg .x18=w (HtS.lfN 3 (p.leafAt 3)) /\
-      u.getReg .x21=pcP 55 /\
-      RegsPreserved [.x5,.x6,.x9,.x13,.x18,.x21] s u /\ ∀ a,u.getMem a=s.getMem a:=by
-  have hob : blkL3.res.obligs s:=by
-    simp only [Result.obligs,blkL3.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h22]
-    decide
-  have hst:=step_blk blkL3 hc hpb (by decide) hp hob
-  set u:=blkL3.res.toState s
-  have hlf' : s.getMem 0x1100#64=w (p.leafAt 3):=hlf
-  refine ⟨u,hst,rfl,rfl,rfl,?_,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  simp only [u,Result.toState_getReg,blkL3.res,RegFile.get,E.eval,BinOp.eval,h22,
-    show (0x1000#64 : Word)+256#64=0x1100#64 from rfl,hlf']
-  exact lfN_l3 p.lf3.isLt
+private theorem init_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+    {s : MachineState} (hp : s.pc=pcP 15) :
+    ∃ u, Steps im s 1 1 u /\ u.pc=pcP 16 /\ u.getReg .x24=0#64 /\
+      RegsPreserved [.x24] s u /\ ∀ a, u.getMem a=s.getMem a :=
+  ⟨blkInit.res.toState s, step_blk blkInit hc hpb (by decide) hp trivial, rfl, rfl,
+    SymState.regsPreserved rfl s _, fun _ => rfl⟩
+
+private theorem layer_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+    (hSetup : CodeAt im 0x49e8 Carry.setup35) (l : Fin 4)
+    {s : MachineState} {p : HTPos} {k : Nat}
+    (hk : k < 26) (hp : s.pc=pcP 16)
+    (h22 : s.getReg .x22=0x1000#64) (h23 : s.getReg .x23=0x1a000#64) (h24 : s.getReg .x24=w l.val)
+    (hslot : l.val ≠ 3 → s.getMem (Carry.slot l)=w (Retry.recordAt l.val k))
+    (hlf : s.getMem (ADDR_POS+w (8*(l.val+1)))=w (p.leafAt l.val)) :
+    ∃ u n, n ≤ 29 /\ Steps im s n n u /\
+      u.pc=pcP 57 /\ u.getReg .x9=w (Carry.base l k) /\
+      u.getReg .x13=w (htCarryT l.val) /\ u.getReg .x18=w (HtS.lfN l.val (p.leafAt l.val)) /\
+      u.getReg .x20=s.getReg .x20 /\ u.getReg .x21=pcP 29 /\
+      RegsPreserved [.x5,.x6,.x7,.x9,.x10,.x13,.x14,.x18,.x20,.x21,.x25,.x28,.x29] s u /\
+      ∀ a, u.getMem a=s.getMem a := by
+  have hob : blkLayPre.res.obligs s := by
+    simp only [Result.obligs, blkLayPre.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+      h22, h23, h24]
+    fin_cases l <;> decide
+  have st1 := step_blk blkLayPre hc hpb (by decide) hp hob
+  set v1 := blkLayPre.res.toState s
+  have r1 : RegsPreserved [.x5,.x6,.x14,.x20,.x25] s v1 := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, v1.getMem a = s.getMem a := fun _ => rfl
+  have hv1_5 : v1.getReg .x5 = w l.val := by
+    simp only [v1, Result.toState_getReg, blkLayPre.res, RegFile.get, E.eval, h24]
+  have hv1_6 : v1.getReg .x6 = w (p.leafAt l.val) := by
+    simp only [v1, Result.toState_getReg, blkLayPre.res, RegFile.get, E.eval, BinOp.eval, h22, h24]
+    have ha : (0x1000#64 : Word) + (w l.val <<< ((3#64 : Word).toNat % 64)) + 232#64 = ADDR_POS + w (8 * (l.val + 1)) := by
+      fin_cases l <;> decide
+    rw [ha]; exact hlf
+  have hv1_20 : l.val ≠ 3 → v1.getReg .x20 = w (Retry.recordAt l.val k) := by
+    intro hne
+    simp only [v1, Result.toState_getReg, blkLayPre.res, RegFile.get, E.eval, BinOp.eval, h23, h24]
+    have ha : (0x1a000#64 : Word) + (w l.val <<< ((3#64 : Word).toNat % 64)) + 72#64 = Carry.slot l := by
+      fin_cases l <;> first | exact absurd rfl hne | decide
+    rw [ha]; exact hslot hne
+  have hv1_25 : v1.getReg .x25 = s.getReg .x20 := by
+    simp only [v1, Result.toState_getReg, blkLayPre.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]
+  have hv1_14 : v1.getReg .x14 &&& ~~~1#64 = pcP 24 := by
+    simp only [v1, Result.toState_getReg, blkLayPre.res, RegFile.get, E.eval]; decide
+  obtain ⟨v2, ks, hks, st2, pv2, v2_10, v2_6, v2_28, _, r2, m2⟩ :=
+    Carry.setup_run hSetup l rfl hv1_5 hv1_6 hk (HtS.leaf_bound p l.isLt) hv1_20 hv1_14
+  have st3 := step_blk blkLayPost hc hpb (by decide) pv2 trivial
+  set u := blkLayPost.res.toState v2
+  have r3 : RegsPreserved [.x9,.x13,.x18,.x20,.x21] v2 u := SymState.regsPreserved rfl v2 _
+  have m3 : ∀ a, u.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
+  have r12 : RegsPreserved [.x5,.x6,.x7,.x10,.x14,.x20,.x25,.x28,.x29] s v2 :=
+    r1.trans r2 (by decide) (by decide)
+  have rAll : RegsPreserved [.x5,.x6,.x7,.x9,.x10,.x13,.x14,.x18,.x20,.x21,.x25,.x28,.x29] s u :=
+    r12.trans r3 (by decide) (by decide)
+  have hv2_25 : v2.getReg .x25 = s.getReg .x20 := (r2 .x25 (by decide)).trans hv1_25
+  refine ⟨u, 8 + ks + 5, by split_ifs at hks <;> omega, (st1.trans st2).trans st3, rfl, ?_, ?_, ?_, ?_, rfl, rAll, m3⟩
+  · simp only [u, Result.toState_getReg, blkLayPost.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, v2_10]
+  · simp only [u, Result.toState_getReg, blkLayPost.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, v2_28]
+  · simp only [u, Result.toState_getReg, blkLayPost.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, v2_6]
+  · simp only [u, Result.toState_getReg, blkLayPost.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, hv2_25]
+
+private theorem layer_next {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+    (l : Fin 4) {s : MachineState} (hp : s.pc=pcP 29) (h24 : s.getReg .x24=w l.val) :
+    ∃ u, Steps im s 3 3 u /\
+      u.pc=(if l.val + 1 < 4 then pcP 16 else pcP 32) /\
+      u.getReg .x24=w (l.val + 1) /\
+      RegsPreserved [.x5,.x24] s u /\ ∀ a, u.getMem a=s.getMem a := by
+  have st := step_blk blkLayNext hc hpb (by decide) hp trivial
+  set u := blkLayNext.res.toState s
+  refine ⟨u, st, ?_, ?_, SymState.regsPreserved rfl s _, fun _ => rfl⟩
+  · simp only [u, Result.toState_pc, blkLayNext.res, E.eval, BinOp.eval, CmpOp.eval, h24]
+    fin_cases l <;> decide
+  · simp only [u, Result.toState_getReg, blkLayNext.res, RegFile.get, E.eval, BinOp.eval, h24]
+    fin_cases l <;> decide
+
 private theorem epi_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
-    {s : MachineState} (hp : s.pc=pcP 55) :
-    ∃ t,Steps im s 2 2 t /\ t.pc=0x20f8#64 /\ ∀ a,t.getMem a=s.getMem a :=
-  ⟨_,step_blk blkEpi hc hpb (by decide) hp trivial,rfl,fun _ => rfl⟩
+    {s : MachineState} (hp : s.pc=pcP 32) :
+    ∃ t, Steps im s 1 1 t /\ t.pc=0x20f8#64 /\ ∀ a, t.getMem a=s.getMem a :=
+  ⟨_, step_blk blkEpi hc hpb (by decide) hp trivial, rfl, fun _ => rfl⟩
+
 theorem paths_main {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hloop : CodeAt im 0x1a3c hlpPathLoop)
-    (hmid : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) :
+    (hmid : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead)
+    (hSetup : CodeAt im 0x49e8 Carry.setup35) :
     PathsSpec im:=by
   intro hcarry p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc
   obtain ⟨k0,hk0,hptr0,hwin0⟩:=hret.zero.record
@@ -951,98 +942,142 @@ theorem paths_main {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt 
     have hpow : 2 ^ (pathLen l (gd.pos.leafAt l)+1) ≤ 2 ^ (htHeight l+1) :=
       Nat.pow_le_pow_right (by decide) (by omega)
     exact pathAt_frame hm hr.1 (by have:=hr.2.2;omega) hehi (actualWrites_lt_20000 gd.pos) hpa
-  obtain ⟨s0,st0,p0,s0_x8,s0_x19,s0_x20,s0_x22,s0_x23,s0_ctr,m0⟩ :=
+  obtain ⟨s0a,st0a,p0a,s0a_x8,s0a_x19,s0a_x20,s0a_x22,s0a_x23,s0a_ctr,m0a⟩ :=
     pro_run hc hpb hpc hret.digest.uLog
-  obtain ⟨u0,stu0,pu0,u0_x9,u0_x13,u0_x18,u0_x21,ru0,mu0⟩ :=
-    layer0_setup hc hpb hk0 p0 s0_x22 s0_x23
-      ((actualWrites_keep_slot (l:=0) m0).trans hptr0)
+  obtain ⟨s0,st0b,p0,s0_x24,r0b,m0b⟩ := init_run hc hpb p0a
+  have st0 := st0a.trans st0b
+  have m0 : MemEqOutside (actualWrites gd.pos) s s0 := m0a.trans (fun a _ => m0b a)
+  have s0_x8 : s0.getReg .x8 = Carry.remSlot 0 := (r0b .x8 (by decide)).trans s0a_x8
+  have s0_x19 : s0.getReg .x19 = w (mnodeA (laySlot gd.pos 0)) := (r0b .x19 (by decide)).trans s0a_x19
+  have s0_x20 : s0.getReg .x20 = w 0x1a20 := (r0b .x20 (by decide)).trans s0a_x20
+  have s0_x22 : s0.getReg .x22 = 0x1000#64 := (r0b .x22 (by decide)).trans s0a_x22
+  have s0_x23 : s0.getReg .x23 = 0x1a000#64 := (r0b .x23 (by decide)).trans s0a_x23
+  have s0_ctr : ∀ i < 4, s0.getMem (ADDR_CTRS+w (8*i)) = 0#64 := fun i hi => (m0b _).trans (s0a_ctr i hi)
+  -- Layer 0
+  obtain ⟨u0,n0,hn0,stu0,pu0,u0_x9,u0_x13,u0_x18,u0_x20,u0_x21,ru0,mu0⟩ :=
+    layer_setup hc hpb hSetup 0 hk0 p0 s0_x22 s0_x23 s0_x24
+      (fun _ => (actualWrites_keep_slot (l:=0) m0).trans hptr0)
       ((actualWrites_keep_leaf (l:=0) (by decide) m0).trans (hret.digest.leaf 0 (by decide)))
-  obtain ⟨s1,k_0,c_0,hk_0,hc_0,st1,p1,s1_x8,s1_x19,s1_x20,s1_x22,s1_x23,
-      s1_non,s1_rem,s1_path,m1_sub⟩ :=
+  obtain ⟨s1a,k_0,c_0,hk_0,hc_0,st1a,p1a,s1a_x8,s1a_x19,s1a_x20,s1a_x22,s1a_x23,s1a_x24,
+      s1a_non,s1a_rem,s1a_path,m1a_sub⟩ :=
     open_path_run hc hpb hloop hmid hhead hcarry (p:=gd.pos) (l:=0) (slot0:=laySlot gd.pos 0) (o:=L 0)
       (by decide) hroom0 (by omega)
       (frame_pa (by decide) hroom0 (m0.trans (fun a _ => mu0 a)) hpa0) rfl rfl pu0 (by decide)
       ((ru0 .x8 (by decide)).trans s0_x8) u0_x9 u0_x13 u0_x18
-      ((ru0 .x19 (by decide)).trans s0_x19) ((ru0 .x20 (by decide)).trans s0_x20) u0_x21
+      ((ru0 .x19 (by decide)).trans s0_x19) (u0_x20.trans s0_x20) u0_x21
+  obtain ⟨s1,st1b,p1,s1_x24,r1b,m1b⟩ :=
+    layer_next hc hpb 0 p1a (s1a_x24.trans ((ru0 .x24 (by decide)).trans s0_x24))
+  have st1 := st1a.trans st1b
   have m1_full : MemEqOutside (subWrites 0 (laySlot gd.pos 0) (pathLen 0 (gd.pos.leafAt 0) - 1)) s0 s1 :=
-    fun a ha => (m1_sub a ha).trans (mu0 a)
+    fun a ha => (m1b a).trans ((m1a_sub a ha).trans (mu0 a))
   have m01 : MemEqOutside (actualWrites gd.pos) s s1 :=
     m0.trans (m1_full.mono (subWrites_sub_actualWrites gd.pos (by decide)))
-  have s1_ctr:=ctr_keep (by decide) s0_ctr m1_full
-  have s1_pm0 : PathMem s1 gd.pos 0 (L 0):=⟨s1_ctr 0 (by decide),s1_non,s1_rem,s1_path⟩
+  have s1_ctr := ctr_keep (by decide) s0_ctr m1_full
+  have s1_pm0 : PathMem s1 gd.pos 0 (L 0) :=
+    ⟨s1_ctr 0 (by decide), (m1b _).trans s1a_non, ⟨(m1b _).trans s1a_rem.1, (m1b _).trans s1a_rem.2⟩,
+     fun j hj => ⟨(m1b _).trans (s1a_path j hj).1, (m1b _).trans (s1a_path j hj).2.1, (m1b _).trans (s1a_path j hj).2.2⟩⟩
+  have s1_x8 := (r1b .x8 (by decide)).trans s1a_x8
+  have s1_x19 := (r1b .x19 (by decide)).trans s1a_x19
+  have s1_x20 := (r1b .x20 (by decide)).trans s1a_x20
+  have s1_x22 := (r1b .x22 (by decide)).trans (s1a_x22.trans ((ru0 .x22 (by decide)).trans s0_x22))
+  have s1_x23 := (r1b .x23 (by decide)).trans (s1a_x23.trans ((ru0 .x23 (by decide)).trans s0_x23))
   rw [ls1] at s1_x19
-  obtain ⟨u1,stu1,pu1,u1_x9,u1_x13,u1_x18,u1_x21,ru1,mu1⟩ :=
-    layer1_setup hc hpb hk1 p1 (s1_x22.trans ((ru0 .x22 (by decide)).trans s0_x22))
-      (s1_x23.trans ((ru0 .x23 (by decide)).trans s0_x23))
-      ((actualWrites_keep_slot (l:=1) m01).trans hptr1)
+  -- Layer 1
+  obtain ⟨u1,n1,hn1,stu1,pu1,u1_x9,u1_x13,u1_x18,u1_x20,u1_x21,ru1,mu1⟩ :=
+    layer_setup hc hpb hSetup 1 hk1 p1 s1_x22 s1_x23 s1_x24
+      (fun _ => (actualWrites_keep_slot (l:=1) m01).trans hptr1)
       ((actualWrites_keep_leaf (l:=1) (by decide) m01).trans (hret.digest.leaf 1 (by decide)))
-  obtain ⟨s2,k_1,c_1,hk_1,hc_1,st2,p2,s2_x8,s2_x19,s2_x20,s2_x22,s2_x23,
-      s2_non,s2_rem,s2_path,m2_sub⟩ :=
+  obtain ⟨s2a,k_1,c_1,hk_1,hc_1,st2a,p2a,s2a_x8,s2a_x19,s2a_x20,s2a_x22,s2a_x23,s2a_x24,
+      s2a_non,s2a_rem,s2a_path,m2a_sub⟩ :=
     open_path_run hc hpb hloop hmid hhead hcarry (p:=gd.pos) (l:=1) (slot0:=laySlot gd.pos 1) (o:=L 1)
       (by decide) hroom1 (by omega)
       (frame_pa (by decide) hroom1 (m01.trans (fun a _ => mu1 a)) hpa1) rfl rfl pu1 (by decide)
       ((ru1 .x8 (by decide)).trans s1_x8) u1_x9 u1_x13 u1_x18
-      ((ru1 .x19 (by decide)).trans s1_x19) ((ru1 .x20 (by decide)).trans s1_x20) u1_x21
+      ((ru1 .x19 (by decide)).trans s1_x19) (u1_x20.trans s1_x20) u1_x21
+  obtain ⟨s2,st2b,p2,s2_x24,r2b,m2b⟩ :=
+    layer_next hc hpb 1 p2a (s2a_x24.trans ((ru1 .x24 (by decide)).trans s1_x24))
+  have st2 := st2a.trans st2b
   have m2_full : MemEqOutside (subWrites 1 (laySlot gd.pos 1) (pathLen 1 (gd.pos.leafAt 1) - 1)) s1 s2 :=
-    fun a ha => (m2_sub a ha).trans (mu1 a)
+    fun a ha => (m2b a).trans ((m2a_sub a ha).trans (mu1 a))
   have m02 : MemEqOutside (actualWrites gd.pos) s s2 :=
     m01.trans (m2_full.mono (subWrites_sub_actualWrites gd.pos (by decide)))
-  have s2_ctr:=ctr_keep (by decide) s1_ctr m2_full
-  have s2_pm0 : PathMem s2 gd.pos 0 (L 0):=pathMem_keep (by decide) (by decide) m2_full s1_pm0
-  have s2_pm1 : PathMem s2 gd.pos 1 (L 1):=⟨s2_ctr 1 (by decide),s2_non,s2_rem,s2_path⟩
+  have s2_ctr := ctr_keep (by decide) s1_ctr m2_full
+  have s2_pm0 : PathMem s2 gd.pos 0 (L 0) := pathMem_keep (by decide) (by decide) m2_full s1_pm0
+  have s2_pm1 : PathMem s2 gd.pos 1 (L 1) :=
+    ⟨s2_ctr 1 (by decide), (m2b _).trans s2a_non, ⟨(m2b _).trans s2a_rem.1, (m2b _).trans s2a_rem.2⟩,
+     fun j hj => ⟨(m2b _).trans (s2a_path j hj).1, (m2b _).trans (s2a_path j hj).2.1, (m2b _).trans (s2a_path j hj).2.2⟩⟩
+  have s2_x8 := (r2b .x8 (by decide)).trans s2a_x8
+  have s2_x19 := (r2b .x19 (by decide)).trans s2a_x19
+  have s2_x20 := (r2b .x20 (by decide)).trans s2a_x20
+  have s2_x22 := (r2b .x22 (by decide)).trans (s2a_x22.trans ((ru1 .x22 (by decide)).trans s1_x22))
+  have s2_x23 := (r2b .x23 (by decide)).trans (s2a_x23.trans ((ru1 .x23 (by decide)).trans s1_x23))
   rw [ls2] at s2_x19
-  obtain ⟨u2,stu2,pu2,u2_x9,u2_x13,u2_x18,u2_x21,ru2,mu2⟩ :=
-    layer2_setup hc hpb hk2 p2
-      (s2_x22.trans ((ru1 .x22 (by decide)).trans (s1_x22.trans ((ru0 .x22 (by decide)).trans s0_x22))))
-      (s2_x23.trans ((ru1 .x23 (by decide)).trans (s1_x23.trans ((ru0 .x23 (by decide)).trans s0_x23))))
-      ((actualWrites_keep_slot (l:=2) m02).trans hptr2)
+  -- Layer 2
+  obtain ⟨u2,n2,hn2,stu2,pu2,u2_x9,u2_x13,u2_x18,u2_x20,u2_x21,ru2,mu2⟩ :=
+    layer_setup hc hpb hSetup 2 hk2 p2 s2_x22 s2_x23 s2_x24
+      (fun _ => (actualWrites_keep_slot (l:=2) m02).trans hptr2)
       ((actualWrites_keep_leaf (l:=2) (by decide) m02).trans (hret.digest.leaf 2 (by decide)))
-  obtain ⟨s3,k_2,c_2,hk_2,hc_2,st3,p3,s3_x8,s3_x19,s3_x20,s3_x22,_,
-      s3_non,s3_rem,s3_path,m3_sub⟩ :=
+  obtain ⟨s3a,k_2,c_2,hk_2,hc_2,st3a,p3a,s3a_x8,s3a_x19,s3a_x20,s3a_x22,s3a_x23,s3a_x24,
+      s3a_non,s3a_rem,s3a_path,m3a_sub⟩ :=
     open_path_run hc hpb hloop hmid hhead hcarry (p:=gd.pos) (l:=2) (slot0:=laySlot gd.pos 2) (o:=L 2)
       (by decide) hroom2 (by omega)
       (frame_pa (by decide) hroom2 (m02.trans (fun a _ => mu2 a)) hpa2) rfl rfl pu2 (by decide)
       ((ru2 .x8 (by decide)).trans s2_x8) u2_x9 u2_x13 u2_x18
-      ((ru2 .x19 (by decide)).trans s2_x19) ((ru2 .x20 (by decide)).trans s2_x20) u2_x21
+      ((ru2 .x19 (by decide)).trans s2_x19) (u2_x20.trans s2_x20) u2_x21
+  obtain ⟨s3,st3b,p3,s3_x24,r3b,m3b⟩ :=
+    layer_next hc hpb 2 p3a (s3a_x24.trans ((ru2 .x24 (by decide)).trans s2_x24))
+  have st3 := st3a.trans st3b
   have m3_full : MemEqOutside (subWrites 2 (laySlot gd.pos 2) (pathLen 2 (gd.pos.leafAt 2) - 1)) s2 s3 :=
-    fun a ha => (m3_sub a ha).trans (mu2 a)
+    fun a ha => (m3b a).trans ((m3a_sub a ha).trans (mu2 a))
   have m03 : MemEqOutside (actualWrites gd.pos) s s3 :=
     m02.trans (m3_full.mono (subWrites_sub_actualWrites gd.pos (by decide)))
-  have s3_ctr:=ctr_keep (by decide) s2_ctr m3_full
-  have s3_pm0 : PathMem s3 gd.pos 0 (L 0):=pathMem_keep (by decide) (by decide) m3_full s2_pm0
-  have s3_pm1 : PathMem s3 gd.pos 1 (L 1):=pathMem_keep (by decide) (by decide) m3_full s2_pm1
-  have s3_pm2 : PathMem s3 gd.pos 2 (L 2):=⟨s3_ctr 2 (by decide),s3_non,s3_rem,s3_path⟩
+  have s3_ctr := ctr_keep (by decide) s2_ctr m3_full
+  have s3_pm0 : PathMem s3 gd.pos 0 (L 0) := pathMem_keep (by decide) (by decide) m3_full s2_pm0
+  have s3_pm1 : PathMem s3 gd.pos 1 (L 1) := pathMem_keep (by decide) (by decide) m3_full s2_pm1
+  have s3_pm2 : PathMem s3 gd.pos 2 (L 2) :=
+    ⟨s3_ctr 2 (by decide), (m3b _).trans s3a_non, ⟨(m3b _).trans s3a_rem.1, (m3b _).trans s3a_rem.2⟩,
+     fun j hj => ⟨(m3b _).trans (s3a_path j hj).1, (m3b _).trans (s3a_path j hj).2.1, (m3b _).trans (s3a_path j hj).2.2⟩⟩
+  have s3_x8 := (r3b .x8 (by decide)).trans s3a_x8
+  have s3_x19 := (r3b .x19 (by decide)).trans s3a_x19
+  have s3_x20 := (r3b .x20 (by decide)).trans s3a_x20
+  have s3_x22 := (r3b .x22 (by decide)).trans (s3a_x22.trans ((ru2 .x22 (by decide)).trans s2_x22))
+  have s3_x23 := (r3b .x23 (by decide)).trans (s3a_x23.trans ((ru2 .x23 (by decide)).trans s2_x23))
   rw [ls3] at s3_x19
-  obtain ⟨u3,stu3,pu3,u3_x9,u3_x13,u3_x18,u3_x21,ru3,mu3⟩ :=
-    layer3_setup hc hpb p3
-      (s3_x22.trans ((ru2 .x22 (by decide)).trans
-        (s2_x22.trans ((ru1 .x22 (by decide)).trans (s1_x22.trans ((ru0 .x22 (by decide)).trans s0_x22))))))
+  -- Layer 3
+  obtain ⟨u3,n3,hn3,stu3,pu3,u3_x9,u3_x13,u3_x18,u3_x20,u3_x21,ru3,mu3⟩ :=
+    layer_setup hc hpb hSetup 3 (k:=0) (by decide) p3 s3_x22 s3_x23 s3_x24
+      (fun h => absurd rfl h)
       ((actualWrites_keep_leaf (l:=3) (by decide) m03).trans (hret.digest.leaf 3 (by decide)))
-  obtain ⟨s4,k_3,c_3,hk_3,hc_3,st4,p4,_,_,_,_,_,
-      s4_non,s4_rem,s4_path,m4_sub⟩ :=
+  obtain ⟨s4a,k_3,c_3,hk_3,hc_3,st4a,p4a,_,_,_,_,_,s4a_x24,
+      s4a_non,s4a_rem,s4a_path,m4a_sub⟩ :=
     open_path_run hc hpb hloop hmid hhead hcarry (p:=gd.pos) (l:=3) (slot0:=laySlot gd.pos 3) (o:=L 3)
       (by decide) hroom3 (by omega)
       (frame_pa (by decide) hroom3 (m03.trans (fun a _ => mu3 a)) hpa3) rfl rfl pu3 (by decide)
       ((ru3 .x8 (by decide)).trans s3_x8) u3_x9 u3_x13 u3_x18
-      ((ru3 .x19 (by decide)).trans s3_x19) ((ru3 .x20 (by decide)).trans s3_x20) u3_x21
+      ((ru3 .x19 (by decide)).trans s3_x19) (u3_x20.trans s3_x20) u3_x21
+  obtain ⟨s4,st4b,p4,_,_,m4b⟩ :=
+    layer_next hc hpb 3 p4a (s4a_x24.trans ((ru3 .x24 (by decide)).trans s3_x24))
+  have st4 := st4a.trans st4b
   have m4_full : MemEqOutside (subWrites 3 (laySlot gd.pos 3) (pathLen 3 (gd.pos.leafAt 3) - 1)) s3 s4 :=
-    fun a ha => (m4_sub a ha).trans (mu3 a)
+    fun a ha => (m4b a).trans ((m4a_sub a ha).trans (mu3 a))
   have m04 : MemEqOutside (actualWrites gd.pos) s s4 :=
     m03.trans (m4_full.mono (subWrites_sub_actualWrites gd.pos (by decide)))
-  have s4_ctr:=ctr_keep (by decide) s3_ctr m4_full
-  have s4_pm0 : PathMem s4 gd.pos 0 (L 0):=pathMem_keep (by decide) (by decide) m4_full s3_pm0
-  have s4_pm1 : PathMem s4 gd.pos 1 (L 1):=pathMem_keep (by decide) (by decide) m4_full s3_pm1
-  have s4_pm2 : PathMem s4 gd.pos 2 (L 2):=pathMem_keep (by decide) (by decide) m4_full s3_pm2
-  have s4_pm3 : PathMem s4 gd.pos 3 (L 3):=⟨s4_ctr 3 (by decide),s4_non,s4_rem,s4_path⟩
-  obtain ⟨t,st5,pt,mt⟩:=epi_run hc hpb p4
+  have s4_ctr := ctr_keep (by decide) s3_ctr m4_full
+  have s4_pm0 : PathMem s4 gd.pos 0 (L 0) := pathMem_keep (by decide) (by decide) m4_full s3_pm0
+  have s4_pm1 : PathMem s4 gd.pos 1 (L 1) := pathMem_keep (by decide) (by decide) m4_full s3_pm1
+  have s4_pm2 : PathMem s4 gd.pos 2 (L 2) := pathMem_keep (by decide) (by decide) m4_full s3_pm2
+  have s4_pm3 : PathMem s4 gd.pos 3 (L 3) :=
+    ⟨s4_ctr 3 (by decide), (m4b _).trans s4a_non, ⟨(m4b _).trans s4a_rem.1, (m4b _).trans s4a_rem.2⟩,
+     fun j hj => ⟨(m4b _).trans (s4a_path j hj).1, (m4b _).trans (s4a_path j hj).2.1, (m4b _).trans (s4a_path j hj).2.2⟩⟩
+  obtain ⟨t,st5,pt,mt⟩ := epi_run hc hpb p4
   have m_final : MemEqOutside (pathWrites gd.pos) s t :=
     (m04.trans (fun a _ => mt a)).mono (actualWrites_sub_pathWrites gd.pos)
   have lift_pm {l : Nat} (h : PathMem s4 gd.pos l (L l)) : PathMem t gd.pos l (L l) :=
     ⟨(mt _).trans h.ctr,(mt _).trans h.nonce,⟨(mt _).trans h.rem.1,(mt _).trans h.rem.2⟩,
       fun j hj => ⟨(mt _).trans (h.path j hj).1,(mt _).trans (h.path j hj).2.1,
         (mt _).trans (h.path j hj).2.2⟩⟩
-  refine ⟨t,16+8+k_0+13+k_1+9+k_2+10+k_3+2,
-    16+8+c_0+13+c_1+9+c_2+10+c_3+2,by omega,by omega,
+  refine ⟨t,(16+1)+n0+(k_0+3)+n1+(k_1+3)+n2+(k_2+3)+n3+(k_3+3)+1,
+    (16+1)+n0+(c_0+3)+n1+(c_1+3)+n2+(c_2+3)+n3+(c_3+3)+1,by omega,by omega,
     Steps.of_eq (((((((((st0.trans stu0).trans st1).trans stu1).trans st2).trans stu2).trans
       st3).trans stu3).trans st4).trans st5) (by omega) (by omega),
     pt,m_final,fun l hl => ?_⟩
@@ -1053,6 +1088,7 @@ theorem paths_main {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt 
   · exact lift_pm s4_pm3
 end RvsPathsP
 theorem paths_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hl : CodeAt im 0x1a3c hlpPathLoop)
-    (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) (hh : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) : PathsSpec im :=
-  RvsPathsP.paths_main hc hpb hl hm hh
+    (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) (hh : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead)
+    (hSetup : CodeAt im 0x49e8 Carry.setup35) : PathsSpec im :=
+  RvsPathsP.paths_main hc hpb hl hm hh hSetup
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

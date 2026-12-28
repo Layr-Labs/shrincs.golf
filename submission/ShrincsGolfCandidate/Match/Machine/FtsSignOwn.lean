@@ -14,8 +14,9 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1300000
 mid_fts_block bO1 62 5
-mid_fts_block bO2 67 4
-mid_fts_block bO3 68 3
+mid_fts_block bO2a 67 3
+mid_fts_block bO3a 68 2
+mid_fts_block bOCall 69 2
 def ownK (r : Nat) : Nat := if r = 1 then 7187 else if r = 0 then 5087 else 3987
 variable {im : Image}
 theorem shift_nat (a k : Nat) : W a <<< k = W (a * 2 ^ k) := by
@@ -37,7 +38,7 @@ theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
   Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 62) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
-    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 71 ∧
+    (_hi : i < 512) : ∃ t k, k ≤ 10 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 71 ∧
       t.getReg .x10 = BitVec.ofNat 64 r ∧ t.getReg .x11 = BitVec.ofNat 64 i ∧ t.getReg .x12 = BitVec.ofNat 64 src ∧
       t.getReg .x13 = (if decide (i = gd.owner r) then BitVec.ofNat 64 (gd.ch.leaf r) else -1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r i) ∧ t.getReg .x15 = s.getReg .x15 ∧
@@ -67,15 +68,39 @@ theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r
   unfold W at q9 q23
   by_cases c : i = gd.owner r
   · rw [if_pos c] at p1
-    refine ⟨_, 9, le_rfl, s1.trans (symRun_sound bO2 (hc.sub 67 4 (by decide)) t p1 trivial), rfl, rfl, a10, a11, a12, ?_, ?_, r1 .x15 (by decide),
-      r1.trans (SymState.regsPreserved (clob := callerClob) rfl t _) (by decide) (by decide), m1⟩
-    · rw [if_pos (decide_eq_true c)]; exact q19
-    · rw [← hd, ← q9, ← q20, ← q23]; rfl
+    have s2a := symRun_sound bO2a (hc.sub 67 3 (by decide)) t p1 trivial
+    let t2 := bO2a.res.toState t
+    have r2a : RegsPreserved [.x13,.x14] t t2 := SymState.regsPreserved rfl t _
+    have s2b := symRun_sound bOCall (hc.sub 69 2 (by decide)) t2 rfl trivial
+    let t3 := bOCall.res.toState t2
+    have r2b : RegsPreserved [.x1,.x14] t2 t3 := SymState.regsPreserved rfl t2 _
+    have rt3 : RegsPreserved callerClob s t3 :=
+      (r1.trans r2a (by decide) (by decide) : RegsPreserved callerClob s t2).trans r2b (fun _ h => h) (by decide)
+    refine ⟨t3, 10, le_rfl, (s1.trans s2a).trans s2b, rfl, rfl,
+      (r2b .x10 (by decide)).trans ((r2a .x10 (by decide)).trans a10),
+      (r2b .x11 (by decide)).trans ((r2a .x11 (by decide)).trans a11),
+      (r2b .x12 (by decide)).trans ((r2a .x12 (by decide)).trans a12),
+      ?_, ?_, (r2b .x15 (by decide)).trans ((r2a .x15 (by decide)).trans (r1 .x15 (by decide))),
+      rt3, m1⟩
+    · rw [if_pos (decide_eq_true c), r2b .x13 (by decide)]; exact q19
+    · change t2.getReg .x9 + t2.getReg .x14 = _; rw [r2a .x9 (by decide), ← hd, ← q9, ← q20, ← q23]; rfl
   · rw [if_neg c] at p1
-    refine ⟨_, 8, by decide, s1.trans (symRun_sound bO3 (hc.sub 68 3 (by decide)) t p1 trivial), rfl, rfl, a10, a11, a12, ?_, ?_, r1 .x15 (by decide),
-      r1.trans (SymState.regsPreserved (clob := callerClob) rfl t _) (by decide) (by decide), m1⟩
-    · rw [if_neg (by simpa using c)]; exact a13
-    · rw [← hd, ← q9, ← q20, ← q23]; rfl
+    have s2a := symRun_sound bO3a (hc.sub 68 2 (by decide)) t p1 trivial
+    let t2 := bO3a.res.toState t
+    have r2a : RegsPreserved [.x14] t t2 := SymState.regsPreserved rfl t _
+    have s2b := symRun_sound bOCall (hc.sub 69 2 (by decide)) t2 rfl trivial
+    let t3 := bOCall.res.toState t2
+    have r2b : RegsPreserved [.x1,.x14] t2 t3 := SymState.regsPreserved rfl t2 _
+    have rt3 : RegsPreserved callerClob s t3 :=
+      (r1.trans r2a (by decide) (by decide) : RegsPreserved callerClob s t2).trans r2b (fun _ h => h) (by decide)
+    refine ⟨t3, 9, by decide, (s1.trans s2a).trans s2b, rfl, rfl,
+      (r2b .x10 (by decide)).trans ((r2a .x10 (by decide)).trans a10),
+      (r2b .x11 (by decide)).trans ((r2a .x11 (by decide)).trans a11),
+      (r2b .x12 (by decide)).trans ((r2a .x12 (by decide)).trans a12),
+      ?_, ?_, (r2b .x15 (by decide)).trans ((r2a .x15 (by decide)).trans (r1 .x15 (by decide))),
+      rt3, m1⟩
+    · rw [if_neg (by simpa using c), r2b .x13 (by decide), r2a .x13 (by decide)]; exact a13
+    · change t2.getReg .x9 + t2.getReg .x14 = _; rw [r2a .x9 (by decide), ← hd, ← q9, ← q20, ← q23]; rfl
 def OwnOut (t : MachineState) (gd : Item) (r dst i : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r i) o.1 ∧
   (i = gd.owner r → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧

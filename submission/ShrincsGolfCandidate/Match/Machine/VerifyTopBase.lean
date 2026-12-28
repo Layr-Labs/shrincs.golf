@@ -19,7 +19,7 @@ structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   top : W2At s 0x1090#64 p.authTopRem
   carried : ∀ l < 4, W2At s (BitVec.ofNat 64 (0x10a0 + 16*l)) (p.carried l)
   chains : ∀ i < 133, NodeAt s (BitVec.ofNat 64 (slotA i)) (p.chainLike i)
-  nonce : ∀ t < 5, s.getMem (BitVec.ofNat 64 (0x1a20 + 8*t)) = BitVec.ofNat 64 (p.non t)
+  nonce : ∀ t < 5, s.getMem (BitVec.ofNat 64 (0x4000 + 8*t)) = BitVec.ofNat 64 (p.non t)
   zeroCtr : ∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8*l)) = 0
   hi : ∀ j : Fin N_MERKLE, s.getMem (BitVec.ofNat 64 (0x4000 + 8*(143+j.val))) = BitVec.ofNat 64 (p.hi j)
 theorem sigInMem_of_raw {s : MachineState} {sig : Sig} {p : ParsedSig}
@@ -142,7 +142,7 @@ theorem sig_keep {s t : MachineState} {p : ParsedSig} (h : SigInMem s p) (e : Eq
     carried := fun l hl => ⟨(e.at (0x10a0 + 16*l) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.carried l hl).1,
       (e.two (0x10a0 + 16*l) 8 (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.carried l hl).2⟩
     chains := fun i hi => node_keep (h.chains i hi) e (by unfold slotA; omega) ⟨_, m2, by simp only [slotA]; omega, by simp only [slotA]; omega⟩
-    nonce := fun c hc => (e.at (0x1a20 + 8*c) (by omega) ⟨_, m2, by simp only; omega, by simp only; omega⟩).trans (h.nonce c hc)
+    nonce := fun c hc => (e.at (0x4000 + 8*c) (by omega) ⟨(0x4000,0x4598), by decide, by simp only; omega, by simp only; omega⟩).trans (h.nonce c hc)
     zeroCtr := fun l hl => (e.at (0x1070 + 8*l) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.zeroCtr l hl)
     hi := fun j => by
       have hj : j.val < 36 := j.isLt
@@ -173,17 +173,16 @@ theorem dg_keep {s t : MachineState} {gd : PairedVerify.Item} (h : DigMem s gd) 
     owners := fun l hl => (e.two 0x1480 (8 * l) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.owners l hl)
     words := fun l => (e.two 0x1500 (8 * l.val) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.words l) }
 abbrev PV (k : Nat) : Word := entryPC k
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 49)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 43)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
-shrincs_block v2 := follow {} (PV 1) ((entryWords.drop 1).take 18) SymState.init [(hashPC,hashBody)]
-shrincs_block v59 := symRun {} ((entryWords.drop 24).take 1) (PV 24) 4
-shrincs_block v61 := symRun {} ((entryWords.drop 25).take 1) (PV 25) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 26).take 4) (PV 26) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 36).take 1) (PV 36) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 37).take 5) (PV 37) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 42).take 4) (PV 42) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 47).take 2) (PV 47) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 46).take 3) (PV 46) 40
+shrincs_block v2 := follow {} (PV 1) ((entryWords.drop 1).take 17) SymState.init [(hashPC,hashBody)]
+shrincs_block v59 := symRun {} ((entryWords.drop 23).take 1) (PV 23) 4
+shrincs_block v61 := symRun {} ((entryWords.drop 24).take 1) (PV 24) 40
+shrincs_block v78 := symRun {} ((entryWords.drop 25).take 1) (PV 25) 40
+shrincs_block v86 := symRun {} ((entryWords.drop 26).take 4) (PV 26) 40
+shrincs_block v91 := symRun {} ((entryWords.drop 30).take 4) (PV 30) 40
+shrincs_block v94 := symRun {} ((entryWords.drop 35).take 2) (PV 35) 40
+shrincs_block v97 := symRun {} ((entryWords.drop 34).take 3) (PV 34) 40
 end VerifyTopP
 end ShrincsGolfCandidate.S2769.Machine.Survive

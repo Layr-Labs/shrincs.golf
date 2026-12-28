@@ -28,7 +28,7 @@ theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : M
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hdp : WotsTablesAt s ⟨l,hl⟩) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 37 * htL l + 27 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+    ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 34 * htL l + 25 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
     have H : 1 < htW l ∧ htCut l ≤ 11 ∧ htV l < 444 := by interval_cases l <;> decide
     have LH (j : Fin 4) : (11 = 11 ∨ 11 = 10 ∧ htW j.val = 54) ∧ (htW j.val = 43 → htV j.val ≤ 398) ∧
@@ -51,14 +51,14 @@ theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : Ma
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
   obtain ⟨t,k,c,hk,hc,z⟩ := unrankWots_sharp hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hsp ha0 ha1 ha2
-  have up : 708 + 37 * htL l + 27 * htV l ≤ 13500 := by interval_cases l <;> decide
+  have up : 708 + 34 * htL l + 25 * htV l ≤ 13500 := by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
 
 theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : Fin 4) (rk : Nat)
     (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 10808 ∧ cyc ≤ 716 + 37 * htL l + 27 * htV l ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 10808 ∧ cyc ≤ 716 + 34 * htL l + 25 * htV l ∧ Steps verifyImage s k cyc t ∧
       Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) := by
   have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
       (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
@@ -88,7 +88,7 @@ theorem unrankWots_sg_spec {image : Image} (hW : WotsAtSg image 0x1994#64) (s : 
   obtain ⟨t,k,c,hk,hc,z⟩ := WDp.unrank_run_sg hW s (hpc.trans (by decide)) l rk m hl hrk hm hm8 hmlo hmhi hlo
     (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 (LH ⟨l,hl⟩))
     (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 (RH ⟨l,hl⟩)) hsp ha0 ha1 ha2
-  have up : 716 + 37 * htL l + 27 * htV l ≤ 13500 := by interval_cases l <;> decide
+  have up : 716 + 34 * htL l + 25 * htV l ≤ 13500 := by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
 
 end Survive

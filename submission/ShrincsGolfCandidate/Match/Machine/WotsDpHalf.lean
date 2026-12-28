@@ -58,14 +58,14 @@ private def rowD (a w c : Word) : Word :=
   (a + 18446744073709551615#64) * w - (if (0#64).ult c then 1 else 0)
 
 private def rowBytes (d : Word) : Word :=
-  (((d >>> 1) + 1#64) <<< 3) + 1424#64 * (d >>> 9)
+  (((d >>> 1) + 1#64) <<< 3) + ((0#64 - (d >>> 9)) &&& 1424#64)
 
 section
 variable {image : Image} {b : Word} {vf : Bool} (hc : CodeAt image b (halfProgram vf)) (s : MachineState)
 include hc
 
 private theorem uhA_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Steps image s 17 23 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 17) ∧
+    ∃ t, Steps image s 17 20 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 17) ∧
     t.getReg .x11 = s.getReg .x11 - rowBytes (rowD (s.getReg .x14) (s.getReg .x31) (s.getReg .x30)) ∧
     t.getReg .x28 = s.getReg .x11 - rowBytes (rowD (s.getReg .x14) (s.getReg .x31) (s.getReg .x30)) ∧
     t.getReg .x16 = (s.getReg .x16 - rowBytes (rowD (s.getReg .x14) (s.getReg .x31) (s.getReg .x30))) ∧
@@ -422,7 +422,7 @@ theorem digits_run {image : Image} {b : Word} {vf : Bool} (hc : CodeAt image b (
     s.getReg .x10 = BitVec.ofNat 64 r → s.getReg .x11 = BitVec.ofNat 64 (ent w plain (page tbl k) (k + 1) sm) → s.getReg .x13 = BitVec.ofNat 64 p →
     s.getReg .x14 = BitVec.ofNat 64 (k + 1) →
       s.getReg .x16 = BitVec.ofNat 64 (ent w plain (page tbl k) (k+1) 0) →
-    ∃ t j, j ≤ 31 * (k + 1) + 7 * sm ∧ Steps image s j (j + 6*(k+1)) t ∧ t.pc = b + BitVec.ofNat 64 (4 * (if vf then 38 else 41)) ∧
+    ∃ t j, j ≤ 31 * (k + 1) + 7 * sm ∧ Steps image s j (j + 3*(k+1)) t ∧ t.pc = b + BitVec.ofNat 64 (4 * (if vf then 38 else 41)) ∧
       t.getReg .x13 = BitVec.ofNat 64 (p + 8 * (k + 1)) ∧ t.getReg .x30 = 0#64 ∧ RegsPreserved halfClob s t ∧ MemEqOutside [(p, p + 8 * (k + 1))] s t ∧
       ∀ i < k + 1, t.getMem (BitVec.ofNat 64 (p + 8 * i)) = BitVec.ofNat 64 ((digits w plain (k + 1) sm r).getD i 0) := by
   intro k
@@ -432,7 +432,7 @@ theorem digits_run {image : Image} {b : Word} {vf : Bool} (hc : CodeAt image b (
       s.getReg .x14 = BitVec.ofNat 64 (k + 1) →
       s.getReg .x16 = BitVec.ofNat 64 (ent w plain (page tbl k) (k+1) 0) →
       let x := choice w plain k sm r
-      x.1 ≤ sm ∧ x.2 < count w plain k (sm - x.1) ∧ ∃ t j, j ≤ 31 + 7 * x.1 ∧ Steps image s j (j+6) t ∧
+      x.1 ≤ sm ∧ x.2 < count w plain k (sm - x.1) ∧ ∃ t j, j ≤ 31 + 7 * x.1 ∧ Steps image s j (j+3) t ∧
         t.pc = (if k = 0 then b + BitVec.ofNat 64 (4 * (if vf then 38 else 41)) else b + BitVec.ofNat 64 (4 * 0)) ∧ t.getReg .x10 = BitVec.ofNat 64 x.2 ∧
         t.getReg .x11 = BitVec.ofNat 64 (ent w plain (page tbl (k-1)) k (sm - x.1)) ∧ t.getReg .x13 = BitVec.ofNat 64 (p + 8) ∧ t.getReg .x14 = BitVec.ofNat 64 k ∧ t.getReg .x30 = 0#64 ∧
         t.getReg .x16 = BitVec.ofNat 64 (ent w plain (page tbl (k-1)) k 0) ∧
@@ -532,7 +532,7 @@ theorem half_run {image : Image} {b : Word} {vf : Bool} (hc : CodeAt image b (ha
     (hpge : page tbl (k-1) = tbl)
     (h30 : s.getReg .x30 = BitVec.ofNat 64 (slide tbl (k-1)))
     (h31 : s.getReg .x31 = BitVec.ofNat 64 (w-1)) :
-    ∃ t j, j ≤ 31 * k + 7 * sm + 1 ∧ Steps image s j (j+6*k) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t j, j ≤ 31 * k + 7 * sm + 1 ∧ Steps image s j (j+3*k) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x13 = BitVec.ofNat 64 (p + 8 * k) ∧ t.getReg .x30 = 0#64 ∧ RegsPreserved halfClob s t ∧ MemEqOutside [(p, p + 8 * k)] s t ∧
       ∀ i < k, t.getMem (BitVec.ofNat 64 (p + 8 * i)) = BitVec.ofNat 64 ((digits w plain k sm r).getD i 0) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'

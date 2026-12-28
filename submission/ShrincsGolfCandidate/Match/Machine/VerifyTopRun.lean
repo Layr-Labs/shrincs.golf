@@ -77,12 +77,13 @@ structure Fr (pk : PublicKey) (s : MachineState) : Prop where
   ro : RodataAt s
   pk : PkInMem s pk
   pool : Extra s
+  path : DataAt pathDisk 0xf90 s
 
 variable {pk : PublicKey}
 
 theorem Fr.next {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) {ws : List (Nat × Nat)} (hm : MemEqOutside ws s t)
     (d : disj staticR ws = true) (d' : disj ioR ws = true) : Fr pk t :=
-  ⟨h2.trans h.x2, ro_keep h.ro (ro_part (eqOn hm d)), pk_keep h.pk (eqOn hm d'), extra_keep h.pool (eqOn hm d)⟩
+  ⟨h2.trans h.x2, ro_keep h.ro (ro_part (eqOn hm d)), pk_keep h.pk (eqOn hm d'), extra_keep h.pool (eqOn hm d), path_keep h.path (eqOn hm d')⟩
 theorem Fr.same {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) (hm : ∀ a, t.getMem a = s.getMem a) : Fr pk t :=
   h.next h2 (ws := []) (fun a _ => hm a) rfl rfl
 theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (STACK_TOP - n, STACK_TOP) := by
@@ -100,8 +101,8 @@ def HtSpec : Prop :=
     authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → Extra s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s pk authTop →
     StackOK s 512 → (s.getReg .x2).toNat ≤ Mid.bookBase →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
-    SimRun verifyImage s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 102546 (fun t r c =>
-      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 102546 ∧
+    SimRun verifyImage s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 98924 (fun t r c =>
+      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 98924 ∧
       match r with
       | none => t.pc = VF_PC_vf_fail ∨ t.pc = 0x21c4#64
       | some k => Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s 512] ∧
@@ -117,13 +118,13 @@ theorem bad_run (s : MachineState) (hpc : s.pc = VF_PC_vf_fail ∨ s.pc = 0x21c4
 theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 36) (gd : PairedVerify.Item) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x10 .x11 .x12 m.1) (hR : NodeRegs s .x13 .x14 .x15 m.2) :
-    Sim s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 102565 102565 Done := by
-  refine Sim.steps (blk v78 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 102558) (K := 102558) ?_
+    Sim s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 98943 98943 Done := by
+  refine Sim.steps (blk v78 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 98936) (K := 98936) ?_
   set u := v78.res.toState s
   have hm : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
   have fu : Fr pk u := hf.same rfl hm
   have h := HT u gd p pk top m rfl hp hb fu.ro fu.pool (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl) (slots_keep hsl fun _ _ => rfl) (top_keep hat fun _ _ => rfl) (fu.ok (by decide)) fu.hi hL hR
-  refine Sim.bind (n := 102546) (K := 102546) (n' := 12) (K' := 12)
+  refine Sim.bind (n := 98924) (K := 98924) (n' := 12) (K' := 12)
     (P := fun t r => match r with | none => t.pc = VF_PC_vf_fail ∨ t.pc = 0x21c4#64 | some raw => t.pc = PV 37 ∧ Fr pk t ∧ KeyAt t raw)
     (SimRun.conseq h le_rfl ?_) ?_
   · rintro t r c ⟨h4, h5⟩ _
@@ -142,8 +143,8 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 36) (gd : Paire
 theorem ht_jump (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 26) (gd : PairedVerify.Item) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x10 .x11 .x12 m.1) (hR : NodeRegs s .x13 .x14 .x15 m.2) :
-    Sim s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 102572 102572 Done := by
-  refine Sim.steps (blk v62 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 102565) (K := 102565) ?_
+    Sim s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 98950 98950 Done := by
+  refine Sim.steps (blk v62 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 98943) (K := 98943) ?_
   set u := v62.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   exact ht_run HT u rfl gd p top m fu hp (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl)

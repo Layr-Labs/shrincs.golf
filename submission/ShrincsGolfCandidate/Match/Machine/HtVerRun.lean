@@ -263,7 +263,7 @@ private theorem dual_ok {l k : Nat} (hl : l < 4) (hk : k < N_HTX l) :
 
 theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 62) (hA : HoutAt s a)
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
-    ∃ t n cyc, n ≤ 11117 ∧ cyc ≤ (1054 + 37 * htL l + 27 * htV l) ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
+    ∃ t n cyc, n ≤ 11117 ∧ cyc ≤ (1054 + 34 * htL l + 25 * htV l) ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
       | none => BadPC t
       | some (ds, nd) => t.pc = pcv 93 ∧ PairedVerify.WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
@@ -409,7 +409,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   rw [hst] at m6
   refine ⟨t, _, _, ?_, ?_, s15.trans s6, r5.trans r6 hid hid, fun a ha => ?_, p6.trans (by rw [l5]; decide), dual_ok hl hrk, D, ?_⟩
   · change 7 + k2 + 2 + 15 + 2 + 9 + k6 ≤ _; omega
-  · change y6 ≤ 787 + 37 * htL l + 27 * PairedVerify.verifySteps l at hy6
+  · change y6 ≤ 787 + 34 * htL l + 25 * PairedVerify.verifySteps l at hy6
     have he : PairedVerify.verifySteps l ≤ htV l + 5 := by interval_cases l <;> decide
     change 7 + y2 + 2 + b74.res.cycles + 2 + 9 + y6 ≤ _; omega
   · have q1 := ha (0x1260, 0x1310) (by simp)
@@ -1579,7 +1579,7 @@ abbrev lyRng (s0 : MachineState) : List (Nat × Nat) :=
 abbrev hlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (spn s0 - 64, spn s0)]
 
 def lySteps (l : Nat) : Nat := match l with | 0 => 24344 | 1 => 23134 | 2 => 24219 | _ => 23134
-def lyCycs (l : Nat) : Nat := match l with | 0 => 26789 | 1 => 24497 | 2 => 26664 | _ => 24575
+def lyCycs (l : Nat) : Nat := match l with | 0 => 25840 | 1 => 23635 | 2 => 25715 | _ => 23713
 def sumStps : Nat → Nat → Nat
   | 0, l => lySteps l
   | n + 1, l => lySteps l + sumStps n (l + 1)
@@ -1606,10 +1606,10 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : CoveredSpec) (PK : PackedSpec)
   rw [verifyLayerM_eq]
   have h_st : 51 + 11117 + (leafCyc l + 1066) = lySteps l := by
     interval_cases l <;> rfl
-  have h_cy : 50 + (1054 + 37 * htL l + 27 * htV l) + leafCyc l + tailK l = lyCycs l := by
+  have h_cy : 50 + (1054 + 34 * htL l + 25 * htV l) + leafCyc l + tailK l = lyCycs l := by
     interval_cases l <;> rfl
   have h1 := SimRun.then_steps_var (M := 11117) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
-    (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c (50 + (1054 + 37 * htL l + 27 * htV l)) 1 ∧
+    (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c (50 + (1054 + 34 * htL l + 25 * htV l)) 1 ∧
       match headO p l a with
       | none => BadPC t
       | some (ds, nd) => t.pc = pcv 93 ∧ PairedVerify.WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
@@ -1749,15 +1749,15 @@ theorem leave (V : Env s0 gd p authTop) {s : MachineState} (hpc : s.pc = pcv 220
     rw [← hsp.2.2.2]; simp
 
 theorem run_spec (X : CoveredSpec) (PK : PackedSpec) (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
-    SimRun verifyImage s0 (PairedVerify.layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 102546 (fun t r c =>
-      Cost c 102546 (blks 3 0) ∧
+    SimRun verifyImage s0 (PairedVerify.layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 98924 (fun t r c =>
+      Cost c 98924 (blks 3 0) ∧
       match r with
       | none => BadPC t
       | some pk => Ret s0 t allClob (rng s0) ∧ PackedAt t pk) := by
   have hsp := V.spn_spec
-  have hss : sumStps 3 0 = 94831 ∧ sumCycs 3 0 = 102525 := by decide
+  have hss : sumStps 3 0 = 94831 ∧ sumCycs 3 0 = 98903 := by decide
   obtain ⟨u, s1, u1, u2, u3, u4, uP, u5, u6, u7⟩ := entry V hpc hL hR
-  have h := simPre s1 ((layers_spec V X PK 3 0 msg u rfl u7 u1 u2 u3 u4 uP).conseq le_rfl fun _ _ _ a _ => a) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 102541 (blks 3 0) ∧
+  have h := simPre s1 ((layers_spec V X PK 3 0 msg u rfl u7 u1 u2 u3 u4 uP).conseq le_rfl fun _ _ _ a _ => a) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 98919 (blks 3 0) ∧
       match o with
       | none => BadPC t
       | some pk => t.pc = pcv 220 ∧ PackedAt t pk) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by omega) (by decide), h4⟩)

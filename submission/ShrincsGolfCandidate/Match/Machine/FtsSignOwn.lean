@@ -13,9 +13,10 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1300000
-mid_fts_block bO1 69 5
-mid_fts_block bO2 74 4
-mid_fts_block bO3 75 3
+mid_fts_block bO1 62 5
+mid_fts_block bO2 67 4
+mid_fts_block bO3 68 3
+def ownK (r : Nat) : Nat := if r = 1 then 7187 else if r = 0 then 5087 else 3987
 variable {im : Image}
 theorem shift_nat (a k : Nat) : W a <<< k = W (a * 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
@@ -35,17 +36,17 @@ theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
     ownerBase dst r i ≤ ownerBase dst r j :=
   Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
-    (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
-    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 78 ∧
+    (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 62) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
+    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 71 ∧
       t.getReg .x10 = BitVec.ofNat 64 r ∧ t.getReg .x11 = BitVec.ofNat 64 i ∧ t.getReg .x12 = BitVec.ofNat 64 src ∧
       t.getReg .x13 = (if decide (i = gd.owner r) then BitVec.ofNat 64 (gd.ch.leaf r) else -1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r i) ∧ t.getReg .x15 = s.getReg .x15 ∧
       RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hw : gd.owner r < 512 := lt_of_lt_of_le (owner_lt gd hr) ((nOwners_cap gd.pos r).1.trans (by unfold nCap; split_ifs <;> decide))
-  have s1 := symRun_sound bO1 (hc.sub 69 5 (by decide)) s hpc trivial
+  have s1 := symRun_sound bO1 (hc.sub 62 5 (by decide)) s hpc trivial
   have r1 : RegsPreserved [.x10,.x11,.x12,.x13] s (bO1.res.toState s) := SymState.regsPreserved rfl s _
-  have p1 : (bO1.res.toState s).pc = if i = gd.owner r then pc 74 else pc 75 := by
-    change (if s.getReg .x20 != s.getReg .x18 then pc 75 else pc 74) = _
+  have p1 : (bO1.res.toState s).pc = if i = gd.owner r then pc 67 else pc 68 := by
+    change (if s.getReg .x20 != s.getReg .x18 then pc 68 else pc 67) = _
     rw [h20, h.args.h18]
     by_cases c : i = gd.owner r
     · rw [if_pos c, c, if_neg (by simp)]
@@ -66,12 +67,12 @@ theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r
   unfold W at q9 q23
   by_cases c : i = gd.owner r
   · rw [if_pos c] at p1
-    refine ⟨_, 9, le_rfl, s1.trans (symRun_sound bO2 (hc.sub 74 4 (by decide)) t p1 trivial), rfl, rfl, a10, a11, a12, ?_, ?_, r1 .x15 (by decide),
+    refine ⟨_, 9, le_rfl, s1.trans (symRun_sound bO2 (hc.sub 67 4 (by decide)) t p1 trivial), rfl, rfl, a10, a11, a12, ?_, ?_, r1 .x15 (by decide),
       r1.trans (SymState.regsPreserved (clob := callerClob) rfl t _) (by decide) (by decide), m1⟩
     · rw [if_pos (decide_eq_true c)]; exact q19
     · rw [← hd, ← q9, ← q20, ← q23]; rfl
   · rw [if_neg c] at p1
-    refine ⟨_, 8, by decide, s1.trans (symRun_sound bO3 (hc.sub 75 3 (by decide)) t p1 trivial), rfl, rfl, a10, a11, a12, ?_, ?_, r1 .x15 (by decide),
+    refine ⟨_, 8, by decide, s1.trans (symRun_sound bO3 (hc.sub 68 3 (by decide)) t p1 trivial), rfl, rfl, a10, a11, a12, ?_, ?_, r1 .x15 (by decide),
       r1.trans (SymState.regsPreserved (clob := callerClob) rfl t _) (by decide) (by decide), m1⟩
     · rw [if_neg (by simpa using c)]; exact a13
     · rw [← hd, ← q9, ← q20, ← q23]; rfl
@@ -86,23 +87,23 @@ def OwnerRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
     OwEnv s seed gd r src dst tops mg → r < 15 → i < nOwners gd.pos.U r → buffers r src dst →
-    s.pc = 0x4ac4 → s.getReg .x1 = pc 78 →
+    s.pc = 0x4ac4 → s.getReg .x1 = pc 71 →
     s.getReg .x10 = W r → s.getReg .x11 = W i → s.getReg .x12 = W src →
     s.getReg .x13 = (if decide (i = gd.owner r) then W (gd.ch.leaf r) else -1) →
     s.getReg .x14 = W (ownerBase dst r i) → s.getReg .x15 = W (Survive.roundCap gd.pos.U i r) →
     OwnerDigs s gd r i →
-    SimRun im s (buildOwner seed gd r tops mg i) 11000 (fun t o c =>
-      t.pc = pc 78 ∧ RegsPreserved callerClob s t ∧
+    SimRun im s (buildOwner seed gd r tops mg i) (ownK r) (fun t o c =>
+      t.pc = pc 71 ∧ RegsPreserved callerClob s t ∧
       MemEqOutside (owR (decide (i = gd.owner r)) r (ownerBase dst r i)
         (ownerBase dst r (i+1)) (s.getReg .x2).toNat) s t ∧
-      OwnOut t gd r dst i o ∧ OwnerDigs t gd r i ∧ Cost c 11000 (ownB r))
+      OwnOut t gd r dst i o ∧ OwnerDigs t gd r i ∧ Cost c (ownK r) (ownB r))
 theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15)
-    (hbuf : buffers r src dst) (hpc : s.pc = pc 51) (h20 : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) :
-    SimRun im s (buildOwner seed gd r tops mg i) 11029 (fun t o c =>
-      t.pc = (if i + 1 < nOwners gd.pos.U r then pc 51 else pc 80) ∧ t.getReg .x20 = W (i+1) ∧
+    (hbuf : buffers r src dst) (hpc : s.pc = pc 47) (h20 : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) :
+    SimRun im s (buildOwner seed gd r tops mg i) (ownK r + 42) (fun t o c =>
+      t.pc = (if i + 1 < nOwners gd.pos.U r then pc 47 else pc 73) ∧ t.getReg .x20 = W (i+1) ∧
       RegsPreserved (.x20 :: callerClob) s t ∧ MemEqOutside (owR (decide (i = gd.owner r)) r (ownerBase dst r i) (ownerBase dst r (i+1)) (s.getReg .x2).toNat) s t ∧
-      OwnOut t gd r dst i o ∧ (r = 0 → OwnerDigs t gd 0 (gd.owner 0)) ∧ Cost c 11029 (ownB r)) := by
+      OwnOut t gd r dst i o ∧ (r = 0 → OwnerDigs t gd 0 (gd.owner 0)) ∧ Cost c (ownK r + 42) (ownB r)) := by
   have hn : nOwners gd.pos.U r ≤ 512 := (nOwners_cap gd.pos r).1.trans (by unfold nCap; split_ifs <;> decide)
   obtain ⟨v,n,bn,ld,pv,rv,mv,dg,cap⟩ := lookup hc hpc h.args h20 hi hr h.ro
   have lift : ∀ {t}, RegsPreserved callerClob s t → MemEqOutside [(0x1240,0x1260)] s t →
@@ -119,16 +120,16 @@ theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List 
   have mm : MemEqOutside [(0x1240,0x1260)] s u := fun z hz => (mu z).trans (mv z hz)
   have h1 := hO (lift rg mm) hr hi hbuf pu u1 u10 u11 u12 u13 u14
     (u15.trans cap) (fun j hj => (mu _).trans (dg j hj))
-  refine SimRun.conseq (m₁ := n+k+11000+2) (SimRun.then_steps_var (SimRun.steps_then (ld.trans su) h1) ?_)
+  refine SimRun.conseq (m₁ := n+k+(ownK r)+2) (SimRun.then_steps_var (SimRun.steps_then (ld.trans su) h1) ?_)
     (by omega) (fun _ _ _ a _ => a)
   rintro t o c ⟨cost,⟨pt,rt,mt,out,digs,bill⟩,_,rfl⟩ _
   have keep := rg.trans rt (c := callerClob) (by decide) (by decide)
   have t20 := (keep _ (by decide)).trans h20
   have t21 := (keep _ (by decide)).trans h.args.h21
   rw [rg _ (by decide)] at mt
-  refine ⟨2,2,_,le_rfl,symRun_sound returnOwner (hc.sub 78 2 (by decide)) t pt trivial,?_,?_,
+  refine ⟨2,2,_,le_rfl,symRun_sound returnOwner (hc.sub 71 2 (by decide)) t pt trivial,?_,?_,
     keep.trans (SymState.regsPreserved (clob := .x20 :: callerClob) rfl t _) (by decide) (by decide),?_,?_,?_,?_⟩
-  · change (if (t.getReg .x20 + 1#64).ult (t.getReg .x21) then pc 51 else pc 80) = _
+  · change (if (t.getReg .x20 + 1#64).ult (t.getReg .x21) then pc 47 else pc 73) = _
     rw [t20,t21,bv_ofNat_add i 1,Dig.bv_ult_nat (by omega) (by omega)]
     simp only [decide_eq_true_eq]
   · change t.getReg .x20 + 1#64 = _
@@ -139,18 +140,18 @@ theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List 
   · intro eq
     subst r
     exact digs
-  · exact cost_mono (cost_add (cost_add (cost_steps (K := 27) (by omega)) bill)
-      (cost_steps (K := 2) le_rfl)) (by decide) (by omega)
+  · exact cost_mono (cost_add (cost_add (cost_steps (K := 40) (by omega)) bill)
+      (cost_steps (K := 2) le_rfl)) (by omega) (by omega)
 theorem NodeAt.same {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) {a : Word} {nd : Node} (g : NodeAt s a nd) : NodeAt t a nd :=
   ⟨(h _).trans g.1, (h _).trans g.2.1, (h _).trans g.2.2⟩
 theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {r src dst : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (hr : r < 15) (hbuf : buffers r src dst) :
-    ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = pc 51 →
+    ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = pc 47 →
     s.getReg .x20 = BitVec.ofNat 64 i →
-    SimRun im s (seqM (buildOwner seed gd r tops mg) (m + 1) i) ((m + 1) * (11029)) (fun t os c =>
-      t.pc = pc 80 ∧ RegsPreserved (.x20 :: callerClob) s t ∧
+    SimRun im s (seqM (buildOwner seed gd r tops mg) (m + 1) i) ((m + 1) * ((ownK r + 42))) (fun t os c =>
+      t.pc = pc 73 ∧ RegsPreserved (.x20 :: callerClob) s t ∧
       MemEqOutside (owR (decide (i ≤ gd.owner r)) r (ownerBase dst r i) (ownerBase dst r (i + (m + 1))) (s.getReg .x2).toNat) s t ∧ os.length = m + 1 ∧
-      (∀ j < m + 1, OwnOut t gd r dst (i + j) (os.getD j ([], 0, []))) ∧ (r = 0 → OwnerDigs t gd 0 (gd.owner 0)) ∧ Cost c ((m + 1) * 11029) ((m + 1) * ownB r)) := by
+      (∀ j < m + 1, OwnOut t gd r dst (i + j) (os.getD j ([], 0, []))) ∧ (r = 0 → OwnerDigs t gd 0 (gd.owner 0)) ∧ Cost c ((m + 1) * (ownK r + 42)) ((m + 1) * ownB r)) := by
   have hn : nOwners gd.pos.U r ≤ 512 := (nOwners_cap gd.pos r).1.trans (by unfold nCap; split_ifs <;> decide)
   intro m
   induction m with
@@ -178,7 +179,7 @@ theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {
       rw [seqM]; simp only [map_eq_bind_pure_comp]; rfl
     rw [e]
     have h2 := h1.bind (ideal₂ := fun o => (fun os => o :: os) <$> seqM (buildOwner seed gd r tops mg) (m + 1) (i + 1))
-      (m₂ := (m + 1) * (11029)) (fun t o c ht _ => (ih (i + 1) t (by omega)
+      (m₂ := (m + 1) * ((ownK r + 42))) (fun t o c ht _ => (ih (i + 1) t (by omega)
         (h.next hr hbuf (Nat.le_add_right _ _) (owner_room_at (gd := gd) (by omega)) ht.2.2.1 ht.2.2.2.1)
         (ht.1.trans (if_pos (by omega))) ht.2.1).map (fun os => o :: os))
     refine h2.conseq (by rw [Nat.succ_mul (m + 1)]; omega) ?_
@@ -191,7 +192,7 @@ theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {
     rw [g2] at m2
     have hio : i + 1 + (m + 1) = i + (m + 1 + 1) := by omega
     refine ⟨p2, r1.trans r2 (fun _ h => h) (fun _ h => h), ?_, by rw [List.length_cons, l2], fun j hj => ?_,d2,
-      cost_mono (cost_add k1 k2) (by omega) (by rw [Nat.succ_mul (m + 1)]; omega)⟩
+      cost_mono (cost_add k1 k2) (by rw [Nat.succ_mul (m + 1)]; omega) (by rw [Nat.succ_mul (m + 1)]; omega)⟩
     · have wide : ∀ (a : Bool) lo hi, (a = true → i ≤ gd.owner r) → ownerBase dst r i ≤ lo → hi ≤ ownerBase dst r (i + (m + 1 + 1)) → ∀ n : Nat,
           (∀ x ∈ owR (decide (i ≤ gd.owner r)) r (ownerBase dst r i) (ownerBase dst r (i + (m + 1 + 1))) (s.getReg .x2).toNat, n < x.1 ∨ x.2 ≤ n) →
           ∀ x ∈ owR a r lo hi (s.getReg .x2).toNat, n < x.1 ∨ x.2 ≤ n := fun a lo hi ha h1 h2 n hn => by

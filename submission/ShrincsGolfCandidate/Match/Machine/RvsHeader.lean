@@ -5,7 +5,7 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 open ShrincsGolfCandidate.S2795 (Node nodeLo0 nodeLo1 nodeHiBit)
 open Ntt.Pass (w)
 open Starts (Parts)
@@ -13,47 +13,22 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1000000
 namespace RvsHeaderP
 def saltCode : List (BitVec 32):=[
-  0x0001a2b7#32,
-  0x0002b303#32,
-  0x0082b383#32,
-  0x000012b7#32,
-  0x0662b023#32,
-  0x0672b423#32
+  0x0001a2b7#32, 0x0002b303#32, 0x0082b383#32,
+  0x00001937#32, 0x06693023#32, 0x06793423#32
 ]
-def stripCode : List (BitVec 32):=[
-  0x00003337#32,
-  0x52033383#32,
-  0x52833403#32,
-  0x0133d393#32,
-  0x02d41493#32,
-  0x009383b3#32,
-  0x01345413#32,
-  0x000784b7#32,
-  0xa1048493#32,
-  0x02945533#32,
-  0x029475b3#32,
-  0x02059593#32,
-  0x0203d613#32,
-  0x00c585b3#32,
-  0x0295d633#32,
-  0x0295f5b3#32,
-  0x02059593#32,
-  0x02039393#32,
-  0x0203d393#32,
-  0x007585b3#32,
-  0x0295d5b3#32,
-  0x02061613#32,
-  0x00b605b3#32,
-  0x08b2b823#32,
-  0x08a2bc23#32
+def stripPreCode : List (BitVec 32):=[
+  0x00003337#32, 0x52033383#32, 0x52833403#32,
+  0x0133d513#32, 0x02d41493#32, 0x00950533#32,
+  0x01345593#32, 0x00078637#32, 0xa1060613#32
 ]
-def strip0 : List (BitVec 32):=stripCode.take 11
-def strip1 : List (BitVec 32):=(stripCode.drop 11).take 5
-def strip2 : List (BitVec 32):=(stripCode.drop 16).take 9
-shrincs_block saltBlk      :=symRun {} saltCode       0x1000#64 6
-shrincs_block strip0Blk    :=symRun {} strip0         0x1000#64 11
-shrincs_block strip1Blk    :=symRun {} strip1         0x1000#64 5
-shrincs_block strip2Blk    :=symRun {} strip2         0x1000#64 9
+def stripCallCode : List (BitVec 32):=[0x965fd0ef#32]
+def stripPostCode : List (BitVec 32):=[0x08a93823#32, 0x08b93c23#32]
+def stripCode : List (BitVec 32):=stripPreCode ++ stripCallCode ++ stripPostCode
+shrincs_block saltBlk      :=symRun {} saltCode      0x3ff4#64 6
+shrincs_block stripPreBlk  :=symRun {} stripPreCode  0x400c#64 9
+shrincs_block stripCallBlk :=symRun {} stripCallCode 0x4030#64 1
+shrincs_block stripPostBlk :=symRun {} stripPostCode 0x4034#64 2
+
 theorem salt_words_of_spill {s : MachineState} {x : BitVec 256} {fuel i j : Nat} {pos : HTPos}
     (hspill : Resume.Spill s x fuel i j pos) :
     let r:=saltAt (saltSeed x) i
@@ -68,29 +43,31 @@ theorem salt_words_of_spill {s : MachineState} {x : BitVec 256} {fuel i j : Nat}
   constructor <;> apply BitVec.eq_of_toNat_eq <;>
     simp only [BitVec.toNat_setWidth,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,
       SALT_HI,SALT_BITS] <;> omega
-theorem salt_run {im : Image} {pc : Word} (hc : CodeAt im pc saltCode)
-    {s : MachineState} (hpc : s.pc=pc)
+
+theorem salt_run {im : Image} (hc : CodeAt im 0x3ff4#64 saltCode)
+    {s : MachineState} (hpc : s.pc=0x3ff4#64)
     {x : BitVec 256} {fuel i j : Nat} {pos : HTPos} (hspill : Resume.Spill s x fuel i j pos) :
     let r:=saltAt (saltSeed x) i
-    ∃ t,Steps im s 6 6 t /\ t.pc=pc+24#64 /\ t.getReg .x5=0x1000#64 /\
+    ∃ t,Steps im s 6 6 t /\ t.pc=0x400c#64 /\ t.getReg .x18=0x1000#64 /\
       t.getMem ADDR_R97=r.extractLsb' 0 64 /\
       t.getMem (ADDR_R97+8#64)=(r.extractLsb' 64 SALT_HI).setWidth 64 /\
       MemEqOutside [(0x1060,0x1070)] s t:=by
   intro r
   obtain ⟨hw0,hw1⟩:=salt_words_of_spill hspill
-  have hst:=symRun_reloc saltBlk rfl hc s hpc (by
+  have hst:=symRun_sound saltBlk hc s hpc (by
     simp only [Result.obligs,saltBlk.res,Oblig.all,Oblig.holds,Addr.eval,E.eval];try decide)
-  set t:=saltBlk.res.st.toState s (saltBlk.res.pc.eval s+(pc - 0x1000#64))
+  set t:=saltBlk.res.toState s
   have hm : MemEqOutside [(0x1060,0x1070)] s t:=by
     intro a ha
     have hout:=ha (0x1060,0x1070) List.mem_cons_self
-    rw [show t=_ from rfl,SymState.toState_getMem,memEval_eq_of_ne]
+    rw [show t=_ from rfl,Result.toState_getMem,memEval_eq_of_ne]
     intro kv hkv heq
     simp only [saltBlk.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
     rcases hkv with rfl | rfl <;> (subst a;simp [Addr.eval] at hout)
-  refine ⟨t,hst,bv_reloc_pc0 pc 24#64,rfl,?_,?_,hm⟩
-  · simpa [t,SymState.toState_getMem,saltBlk.res,memEval,Addr.eval,E.eval,ADDR_R97] using hw0
-  · simpa [t,SymState.toState_getMem,saltBlk.res,memEval,Addr.eval,E.eval,ADDR_R97] using hw1
+  refine ⟨t,hst,rfl,rfl,?_,?_,hm⟩
+  · simp [t,Result.toState_getMem,saltBlk.res,memEval,Addr.eval,E.eval,ADDR_R97,hw0]; rfl
+  · simp [t,Result.toState_getMem,saltBlk.res,memEval,Addr.eval,E.eval,ADDR_R97,hw1]; rfl
+
 private theorem getLastD_indep {α : Type} (y : α) (ys : List α) (d₁ d₂ : α) :
     (y :: ys).getLastD d₁=(y :: ys).getLastD d₂:=by
   induction ys generalizing y d₁ d₂ with
@@ -221,203 +198,156 @@ private theorem strip_div_math (nd : Node) (hnd : InMerkle nd) :
   · rw [hQ_eq,Nat.add_comm (qHi*2 ^ 64),Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt hlow_lt]
   · rw [hQ_eq,Nat.add_comm (qHi*2 ^ 64),Nat.add_mul_div_right _ _ (by positivity),
       Nat.div_eq_of_lt hlow_lt,Nat.zero_add]
-private theorem bv_shl_toNat' (x : Word) (k : Nat) (hk : k < 64) :
-    (x <<< k).toNat=(x.toNat % 2 ^ (64 - k))*2 ^ k:=by
+private theorem bv_shl_toNat' (a : Word) (k : Nat) (hk : k < 64) :
+    (a <<< k).toNat=(a.toNat*2 ^ k) % 2 ^ 64:=by
   rw [BitVec.toNat_shiftLeft,Nat.shiftLeft_eq]
-  have h64 : (2 : Nat) ^ 64=2 ^ (64 - k)*2 ^ k:=by rw [← pow_add];congr 1;omega
-  rw [h64,Nat.mul_mod_mul_right]
-private theorem bv_shr_toNat' (x : Word) (k : Nat) :
-    (x >>> k).toNat=x.toNat / 2 ^ k:=by
+
+private theorem bv_shr_toNat' (a : Word) (k : Nat) :
+    (a >>> k).toNat=a.toNat / 2 ^ k:=by
   rw [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
-theorem strip_run {im : Image} {pc : Word} (hc : CodeAt im pc stripCode)
-    {s : MachineState} (hpc : s.pc=pc) (hx5 : s.getReg .x5=0x1000#64)
+
+theorem strip_run {im : Image} (hc : CodeAt im 0x400c#64 stripCode)
+    (hdiv : CodeAt im 0x1994#64 CODE_divmod_128_64)
+    {s : MachineState} (hpc : s.pc=0x400c#64) (hx18 : s.getReg .x18=0x1000#64)
     {nd : Node} (hnd : InMerkle nd) (hnode : NodeAt s 0x3520#64 nd) :
-    ∃ t,Steps im s 25 40 t /\ t.pc=pc+100#64 /\
-      W2At t ADDR_CARRY (authTopStrip nd).1 /\
-      MemEqOutside [(0x1090,0x10a0)] s t:=by
+    ∃ t k c, k ≤ 660 /\ c ≤ 666 /\ Steps im s k c t /\ t.pc=0x403c#64 /\
+      W2At t ADDR_CARRY (authTopStrip nd).1 /\ MemEqOutside [(0x1090,0x10a0)] s t:=by
   set lo:=(nodeLo0 nd).toNat
   set hi:=(nodeLo1 nd).toNat
   set xLo:=lo / 2 ^ 19+(hi % 2 ^ 19)*2 ^ 45
   set xHi:=hi / 2 ^ 19
-  set D : Nat:=490000
-  set qHi:=xHi / D
-  set rHi:=xHi % D
-  set v1:=rHi*2 ^ 32+xLo / 2 ^ 32
-  set q1:=v1 / D
-  set r1:=v1 % D
-  set v0:=r1*2 ^ 32+xLo % 2 ^ 32
-  set q0:=v0 / D
-  obtain ⟨hxLo_64,hxHi_64,hv1_64,hv0_64,hqHi_64,hq1_32,hq0_32,hQ_mod,hQ_div⟩ :=
-    strip_div_math nd hnd
-  have hDne : (BitVec.ofNat 64 D : Word) ≠ 0#64:=by decide
-  have hrHi_64 : rHi < 2 ^ 64:=lt_trans (Nat.mod_lt _ (by decide : 0 < D)) (by decide)
-  have hr1_64 : r1 < 2 ^ 64:=lt_trans (Nat.mod_lt _ (by decide : 0 < D)) (by decide)
-  have hq1_64 : q1 < 2 ^ 64:=lt_trans hq1_32 (by decide)
-  have hq0_64 : q0 < 2 ^ 64:=lt_trans hq0_32 (by decide)
-  have hc0 : CodeAt im pc strip0:=by simpa [strip0] using CodeAt.sub hc 0 11 (by decide)
-  have hs0:=symRun_reloc strip0Blk rfl hc0 s hpc (by
-    simp only [Result.obligs,strip0Blk.res,Oblig.all,Oblig.holds,Addr.eval,E.eval];try decide)
-  set u1:=strip0Blk.res.st.toState s (strip0Blk.res.pc.eval s+(pc - 0x1000#64)) with hu1_def
-  have hu1_pc : u1.pc=pc+44#64:=bv_reloc_pc0 pc 44#64
-  have hu1_mem : ∀ a,u1.getMem a=s.getMem a:=SymState.memEq_of_nil rfl s _
-  have hu1_x5 : u1.getReg .x5=0x1000#64 :=
-    (SymState.regsPreserved (clob:=[.x6,.x7,.x8,.x9,.x10,.x11]) rfl s _ .x5 (by decide)).trans hx5
-  have hxLo_bv : (nodeLo0 nd >>> 19)+(nodeLo1 nd <<< 45)=w xLo:=by
+  have h128 : nd.toNat < 2 ^ 128:=lt_of_lt_of_le hnd (by decide)
+  have hlo : lo=nd.toNat % 2 ^ 64:=by simp [lo,nodeLo0,BitVec.extractLsb'_toNat]
+  have hhi : hi=nd.toNat / 2 ^ 64:=by
+    simp only [hi,nodeLo1,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow]
+    exact Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul h128)
+  have hlo_lt : lo < 2 ^ 64:=(nodeLo0 nd).isLt
+  have hhi_lt : hi < 2 ^ 64:=(nodeLo1 nd).isLt
+  have hxLo_lt : xLo < 2 ^ 64:=by
+    have h1 : lo / 2 ^ 19 < 2 ^ 45:=Nat.div_lt_of_lt_mul (lt_of_lt_of_le hlo_lt (by decide))
+    have h2 : hi % 2 ^ 19 < 2 ^ 19:=Nat.mod_lt _ (by decide)
+    have h3 : (hi % 2 ^ 19+1)*2 ^ 45 ≤ 2 ^ 19*2 ^ 45:=Nat.mul_le_mul_right _ h2
+    have h4 : (2 : Nat) ^ 19*2 ^ 45=2 ^ 64:=by decide
+    dsimp only [xLo];linarith
+  have hxHi_lt : xHi < 2 ^ 64:=lt_of_le_of_lt (Nat.div_le_self _ _) hhi_lt
+  have hX : nd.toNat / 2 ^ 19=xLo+xHi*2 ^ 64:=by
+    have hsplit : nd.toNat=2 ^ 19*(xLo+xHi*2 ^ 64)+lo % 2 ^ 19:=by
+      have hdm:=Nat.div_add_mod nd.toNat (2 ^ 64)
+      have hdm_lo:=Nat.div_add_mod lo (2 ^ 19)
+      have hdm_hi:=Nat.div_add_mod hi (2 ^ 19)
+      have hp1 : (2 : Nat) ^ 64=2 ^ 45*2 ^ 19:=by decide
+      dsimp only [xHi,xLo]
+      rw [← hlo,← hhi] at hdm
+      nlinarith
+    rw [hsplit,Nat.mul_add_div (by decide),Nat.div_eq_of_lt (Nat.mod_lt _ (by decide)),Nat.add_zero]
+  have hstrip : (authTopStrip nd).1=(xLo+xHi*2 ^ 64) / 490000:=by
+    unfold authTopStrip; dsimp only; rw [Nat.div_div_eq_div_mul]; rw [← hX]; rfl
+  have hc0 : CodeAt im 0x400c#64 stripPreCode:=by
+    simpa only [show (0x400c#64 : Word)+BitVec.ofNat 64 (4*0)=0x400c#64 from by decide,
+      show (stripCode.drop 0).take 9=stripPreCode from rfl] using CodeAt.sub hc 0 9 (by decide)
+  have hc1 : CodeAt im 0x4030#64 stripCallCode:=by
+    simpa only [show (0x400c#64 : Word)+BitVec.ofNat 64 (4*9)=0x4030#64 from by decide,
+      show (stripCode.drop 9).take 1=stripCallCode from rfl] using CodeAt.sub hc 9 1 (by decide)
+  have hc2 : CodeAt im 0x4034#64 stripPostCode:=by
+    simpa only [show (0x400c#64 : Word)+BitVec.ofNat 64 (4*10)=0x4034#64 from by decide,
+      show (stripCode.drop 10).take 2=stripPostCode from rfl] using CodeAt.sub hc 10 2 (by decide)
+  have hs0:=symRun_sound stripPreBlk hc0 s hpc (by
+    simp only [Result.obligs,stripPreBlk.res,Oblig.all])
+  let u1:=stripPreBlk.res.toState s
+  have hu1_mem : ∀ a, u1.getMem a=s.getMem a:=SymState.memEq_of_nil rfl s _
+  have hu1_reg : RegsPreserved [.x6,.x7,.x8,.x9,.x10,.x11,.x12] s u1:=SymState.regsPreserved rfl s _
+  have hu1_18 : u1.getReg .x18=0x1000#64:=(hu1_reg .x18 (by decide)).trans hx18
+  have hu1_10 : u1.getReg .x10=w xLo:=by
+    simp only [u1,Result.toState_getReg,stripPreBlk.res,RegFile.get,E.eval,BinOp.eval,
+      show s.getMem 0x3520#64=nodeLo0 nd from hnode.1,show s.getMem 0x3528#64=nodeLo1 nd from hnode.2.1]
     apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_add,bv_shr_toNat',bv_shl_toNat' _ 45 (by decide),w,
-      bv_ofNat_toNat_of_lt hxLo_64,Nat.mod_eq_of_lt hxLo_64]
-  have hxHi_bv : nodeLo1 nd >>> 19=w xHi:=by
+    simp only [w,BitVec.toNat_add,show (19#64 : Word).toNat % 64=19 from rfl,
+      show (45#64 : Word).toNat % 64=45 from rfl,bv_shr_toNat',bv_shl_toNat' _ 45 (by decide),
+      bv_ofNat_toNat_of_lt hxLo_lt]
+    have h45 : (hi * 2 ^ 45) % 2 ^ 64 = (hi % 2 ^ 19) * 2 ^ 45 := by
+      have hp : (2 : Nat) ^ 64 = 2 ^ 19 * 2 ^ 45 := by decide
+      rw [hp, Nat.mul_mod_mul_right]
+    rw [h45, Nat.mod_eq_of_lt hxLo_lt]
+  have hu1_11 : u1.getReg .x11=w xHi:=by
+    simp only [u1,Result.toState_getReg,stripPreBlk.res,RegFile.get,E.eval,BinOp.eval,
+      show s.getMem 0x3528#64=nodeLo1 nd from hnode.2.1]
     apply BitVec.eq_of_toNat_eq
-    rw [bv_shr_toNat',w,bv_ofNat_toNat_of_lt hxHi_64]
-  have hu1_x7 : u1.getReg .x7=w xLo:=by
-    have h0:=hnode.1;have h1:=hnode.2.1
-    change s.getMem 0x3520#64=nodeLo0 nd at h0
-    change s.getMem 0x3528#64=nodeLo1 nd at h1
-    simp only [hu1_def,SymState.toState_getReg,strip0Blk.res,RegFile.get,E.eval,BinOp.eval,
-      Addr.eval,h0,h1]
-    exact hxLo_bv
-  have hu1_x9 : u1.getReg .x9=w D:=rfl
-  have hu1_x10 : u1.getReg .x10=w qHi:=by
-    have h1:=hnode.2.1;change s.getMem 0x3528#64=nodeLo1 nd at h1
-    simp only [hu1_def,SymState.toState_getReg,strip0Blk.res,RegFile.get,E.eval,BinOp.eval,
-      Addr.eval,h1]
-    change rv64_divu (nodeLo1 nd >>> 19) (w D)=w qHi
-    rw [hxHi_bv]
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [rv64_divu_toNat _ _ hDne,bv_ofNat_toNat_of_lt hxHi_64,
-      bv_ofNat_toNat_of_lt (by decide : D < 2 ^ 64),bv_ofNat_toNat_of_lt hqHi_64]
-  have hu1_x11 : u1.getReg .x11=w rHi:=by
-    have h1:=hnode.2.1;change s.getMem 0x3528#64=nodeLo1 nd at h1
-    simp only [hu1_def,SymState.toState_getReg,strip0Blk.res,RegFile.get,E.eval,BinOp.eval,
-      Addr.eval,h1]
-    change rv64_remu (nodeLo1 nd >>> 19) (w D)=w rHi
-    rw [hxHi_bv]
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [rv64_remu_toNat _ _ hDne,bv_ofNat_toNat_of_lt hxHi_64,
-      bv_ofNat_toNat_of_lt (by decide : D < 2 ^ 64),bv_ofNat_toNat_of_lt hrHi_64]
-  have hc1 : CodeAt im (pc+44#64) strip1:=by simpa [strip1] using CodeAt.sub hc 11 5 (by decide)
-  have hs1:=symRun_reloc strip1Blk rfl hc1 u1 hu1_pc (by simp [Result.obligs,strip1Blk.res,Oblig.all])
-  set u2:=strip1Blk.res.st.toState u1 (strip1Blk.res.pc.eval u1+((pc+44#64) - 0x1000#64)) with hu2_def
-  have hu2_pc : u2.pc=pc+64#64:=by
-    simp only [hu2_def,SymState.toState_pc,strip1Blk.res,E.eval]
-    exact bv_reloc_off pc 44#64 _ 64#64 rfl
-  have hu2_reg : RegsPreserved [.x11,.x12] u1 u2:=SymState.regsPreserved rfl u1 _
-  have hu2_mem : ∀ a,u2.getMem a=u1.getMem a:=SymState.memEq_of_nil rfl u1 _
-  have hv1_bv : (w rHi <<< 32)+(w xLo >>> 32)=w v1:=by
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [BitVec.toNat_add,bv_shl_toNat' _ 32 (by decide),bv_shr_toNat',
-      bv_ofNat_toNat_of_lt hrHi_64,bv_ofNat_toNat_of_lt hxLo_64,bv_ofNat_toNat_of_lt hv1_64,
-      Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < D)) (by decide)),
-      Nat.mod_eq_of_lt hv1_64]
-  have hu2_x12 : u2.getReg .x12=w q1:=by
-    simp only [hu2_def,SymState.toState_getReg,strip1Blk.res,RegFile.get,E.eval,BinOp.eval,
-      hu1_x7,hu1_x9,hu1_x11]
-    change rv64_divu ((w rHi <<< 32)+(w xLo >>> 32)) (w D)=w q1
-    rw [hv1_bv]
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [rv64_divu_toNat _ _ hDne,bv_ofNat_toNat_of_lt hv1_64,
-      bv_ofNat_toNat_of_lt (by decide : D < 2 ^ 64),bv_ofNat_toNat_of_lt hq1_64]
-  have hu2_x11 : u2.getReg .x11=w r1:=by
-    simp only [hu2_def,SymState.toState_getReg,strip1Blk.res,RegFile.get,E.eval,BinOp.eval,
-      hu1_x7,hu1_x9,hu1_x11]
-    change rv64_remu ((w rHi <<< 32)+(w xLo >>> 32)) (w D)=w r1
-    rw [hv1_bv]
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [rv64_remu_toNat _ _ hDne,bv_ofNat_toNat_of_lt hv1_64,
-      bv_ofNat_toNat_of_lt (by decide : D < 2 ^ 64),bv_ofNat_toNat_of_lt hr1_64]
-  have hu2_x5 : u2.getReg .x5=0x1000#64:=(hu2_reg .x5 (by decide)).trans hu1_x5
-  have hu2_x7 : u2.getReg .x7=w xLo:=(hu2_reg .x7 (by decide)).trans hu1_x7
-  have hu2_x9 : u2.getReg .x9=w D:=(hu2_reg .x9 (by decide)).trans hu1_x9
-  have hu2_x10 : u2.getReg .x10=w qHi:=(hu2_reg .x10 (by decide)).trans hu1_x10
-  have hc2 : CodeAt im (pc+64#64) strip2:=by simpa [strip2] using CodeAt.sub hc 16 9 (by decide)
-  have hs2:=symRun_reloc strip2Blk rfl hc2 u2 hu2_pc (by
-    simp only [Result.obligs,strip2Blk.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hu2_x5];try decide)
-  set u3:=strip2Blk.res.st.toState u2 (strip2Blk.res.pc.eval u2+((pc+64#64) - 0x1000#64)) with hu3_def
-  have hu3_pc : u3.pc=pc+100#64:=by
-    simp only [hu3_def,SymState.toState_pc,strip2Blk.res,E.eval]
-    exact bv_reloc_off pc 64#64 _ 100#64 rfl
-  have hv0_bv : (w r1 <<< 32)+((w xLo <<< 32) >>> 32)=w v0:=by
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [BitVec.toNat_add,bv_shl_toNat' _ 32 (by decide),bv_shr_toNat',bv_shl_toNat' _ 32 (by decide),
-      bv_ofNat_toNat_of_lt hr1_64,bv_ofNat_toNat_of_lt hxLo_64,bv_ofNat_toNat_of_lt hv0_64,
-      Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < D)) (by decide)),
-      Nat.mul_div_cancel _ (by decide),Nat.mod_eq_of_lt hv0_64]
-  have hq0_bv : rv64_divu ((w r1 <<< 32)+((w xLo <<< 32) >>> 32)) (w D)=w q0:=by
-    rw [hv0_bv]
-    apply BitVec.eq_of_toNat_eq
-    simp only [w]
-    rw [rv64_divu_toNat _ _ hDne,bv_ofNat_toNat_of_lt hv0_64,
-      bv_ofNat_toNat_of_lt (by decide : D < 2 ^ 64),bv_ofNat_toNat_of_lt hq0_64]
-  have hQLo_bv : (w q1 <<< 32)+w q0=BitVec.ofNat 64 (authTopStrip nd).1:=by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_add,bv_shl_toNat' _ 32 (by decide),w,w,
-      bv_ofNat_toNat_of_lt hq1_64,bv_ofNat_toNat_of_lt hq0_64,
-      Nat.mod_eq_of_lt hq1_32,BitVec.toNat_ofNat,hQ_mod]
-    have hlow : q1*2 ^ 32+q0 < 2 ^ 64:=by
-      have hq0' : q0 < 2 ^ 32:=hq0_32
-      have h1 : (q1+1)*2 ^ 32 ≤ 2 ^ 32*2 ^ 32:=Nat.mul_le_mul_right _ hq1_32
-      have h2 : (2 : Nat) ^ 32*2 ^ 32=2 ^ 64:=by decide
-      linarith [hq0']
-    exact Nat.mod_eq_of_lt hlow
-  have hW2 : W2At u3 ADDR_CARRY (authTopStrip nd).1:=by
+    simp only [w,show (19#64 : Word).toNat % 64=19 from rfl,bv_shr_toNat',bv_ofNat_toNat_of_lt hxHi_lt]; rfl
+  have hu1_12 : u1.getReg .x12=BitVec.ofNat 64 490000:=by
+    simp only [u1,Result.toState_getReg,stripPreBlk.res,RegFile.get,E.eval]
+  have hs1:=symRun_sound stripCallBlk hc1 u1 rfl trivial
+  let u2:=stripCallBlk.res.toState u1
+  have hu2_mem : ∀ a, u2.getMem a=s.getMem a:=fun a => (SymState.memEq_of_nil rfl u1 _ a).trans (hu1_mem a)
+  have hu2_reg : RegsPreserved [.x1] u1 u2:=SymState.regsPreserved rfl u1 _
+  have hu2_1 : u2.getReg .x1=0x4034#64:=rfl
+  obtain ⟨u3,kd,cd,hkd,hcd,hs2,hu3_pc,hu3_10,hu3_11,-,hu3_reg,hu3_mem⟩ :=
+    divmod128_64_spec hdiv u2 rfl (w xLo) (w xHi) 490000 (by decide) (by decide)
+      ((hu2_reg .x10 (by decide)).trans hu1_10) ((hu2_reg .x11 (by decide)).trans hu1_11)
+      ((hu2_reg .x12 (by decide)).trans hu1_12)
+  rw [hu2_1] at hu3_pc
+  have hu3_pc' : u3.pc=0x4034#64:=hu3_pc.trans (by decide)
+  have hu3_18 : u3.getReg .x18=0x1000#64:=
+    (hu3_reg .x18 (by decide)).trans ((hu2_reg .x18 (by decide)).trans hu1_18)
+  have hV : (w xLo).toNat + (w xHi).toNat * 2 ^ 64 = xLo + xHi * 2 ^ 64 := by
+    simp only [w, bv_ofNat_toNat_of_lt hxLo_lt, bv_ofNat_toNat_of_lt hxHi_lt]
+  rw [hV, ← hstrip] at hu3_10 hu3_11
+  have hu3_10' : u3.getReg .x10 = BitVec.ofNat 64 (authTopStrip nd).1 := by
+    rw [hu3_10]; apply BitVec.eq_of_toNat_eq; simp
+  have hs3:=symRun_sound stripPostBlk hc2 u3 hu3_pc' (by
+    simp only [Result.obligs,stripPostBlk.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hu3_18]; decide)
+  let u4:=stripPostBlk.res.toState u3
+  have hW2 : W2At u4 ADDR_CARRY (authTopStrip nd).1:=by
     constructor
-    · simp only [hu3_def,SymState.toState_getMem,strip2Blk.res,memEval,Addr.eval,E.eval,
-        BinOp.eval,hu2_x5,hu2_x7,hu2_x9,hu2_x11,hu2_x12,ADDR_CARRY]
-      change (if (0x1090#64 : Word)=0x1098#64 then _ else if (0x1090#64 : Word)=0x1090#64 then
-        (w q1 <<< 32)+rv64_divu ((w r1 <<< 32)+((w xLo <<< 32) >>> 32)) (w D) else _)=_
-      rw [if_neg (by decide),if_pos rfl,hq0_bv,hQLo_bv]
-    · simp only [hu3_def,SymState.toState_getMem,strip2Blk.res,memEval,Addr.eval,E.eval,
-        BinOp.eval,hu2_x5,hu2_x10,ADDR_CARRY]
-      change (if (0x1098#64 : Word)=0x1098#64 then w qHi else _)=BitVec.ofNat 64 ((authTopStrip nd).1 / 2 ^ 64)
-      rw [if_pos rfl,hQ_div]
-  have hm : MemEqOutside [(0x1090,0x10a0)] s u3:=by
+    · simp only [u4,Result.toState_getMem,stripPostBlk.res,memEval,Addr.eval,E.eval,
+        BinOp.eval,hu3_18,hu3_10',ADDR_CARRY]
+      change (if (0x1090#64 : Word)=0x1098#64 then _ else if (0x1090#64 : Word)=0x1090#64 then _ else _)=_
+      rw [if_neg (by decide),if_pos rfl]
+    · simp only [u4,Result.toState_getMem,stripPostBlk.res,memEval,Addr.eval,E.eval,
+        BinOp.eval,hu3_18,hu3_11,ADDR_CARRY]
+      change (if (0x1098#64 : Word)=0x1098#64 then _ else _)=_
+      rw [if_pos rfl]
+  have hm : MemEqOutside [(0x1090,0x10a0)] s u4:=by
     intro a ha
     have hout:=ha (0x1090,0x10a0) List.mem_cons_self
-    rw [hu3_def,SymState.toState_getMem,memEval_eq_of_ne]
-    · exact (hu2_mem a).trans (hu1_mem a)
+    rw [show u4=_ from rfl,Result.toState_getMem,memEval_eq_of_ne]
+    · exact (hu3_mem a).trans (hu2_mem a)
     · intro kv hkv heq
-      simp only [strip2Blk.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
+      simp only [stripPostBlk.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
       rcases hkv with rfl | rfl <;>
-        (simp only [Addr.eval,E.eval,hu2_x5] at heq;subst a;revert hout;decide)
-  exact ⟨u3,Steps.of_eq ((hs0.trans hs1).trans hs2)
-    (by simp [strip0Blk.res,strip1Blk.res,strip2Blk.res])
-    (by simp [strip0Blk.res,strip1Blk.res,strip2Blk.res]),hu3_pc,hW2,hm⟩
-def packSetup : List (BitVec 32):=[0x00fa0137,0x3e5000ef]
-def haltPrep : List (BitVec 32):=[0x00100293,0x00000513]
+        (simp only [Addr.eval,E.eval,hu3_18] at heq;subst a;revert hout;decide)
+  exact ⟨u4,9+1+kd+2,9+1+cd+2,by omega,by omega,((hs0.trans hs1).trans hs2).trans hs3,rfl,hW2,hm⟩
+
+def packSetup : List (BitVec 32):=[0x00fa0137#32,0x419000ef#32]
+def haltPrep : List (BitVec 32):=[0x00100293#32,0x00000513#32]
 def code:=saltCode ++ stripCode ++ packSetup ++ haltPrep ++ [0x00000073#32]
-theorem length : code.length=36:=rfl
-shrincs_block setupBlk:=symRun {} packSetup 0x4070#64 2
-shrincs_block haltBlk:=symRun {} haltPrep 0x4078#64 2
+theorem length : code.length=23:=rfl
+shrincs_block setupBlk:=symRun {} packSetup 0x403c#64 2
+shrincs_block haltBlk:=symRun {} haltPrep 0x4044#64 2
 end RvsHeaderP
 def headerCode : List (BitVec 32):=RvsHeaderP.code
-theorem header_fits : headerCode.length ≤ 36:=by decide
+theorem header_fits : headerCode.length ≤ 23:=by decide
 open RvsHeaderP in
-theorem header_run {im : Image} (hc : CodeAt im 0x3ff4 headerCode) : HeaderSpec im:=by
+theorem header_run {im : Image} (hc : CodeAt im 0x3ff4 headerCode)
+    (hdiv : CodeAt im 0x1994 CODE_divmod_128_64) : HeaderSpec im:=by
   intro hfields hpack s gd f os x fuel i j hpc hro hrt hspill hdig hlim hfts hlayers
   have hsalt : CodeAt im 0x3ff4#64 saltCode:=CodeAt.sub hc 0 6 (by decide)
-  have hstrip : CodeAt im 0x400c#64 stripCode:=CodeAt.sub hc 6 25 (by decide)
-  have hsetup : CodeAt im 0x4070#64 RvsHeaderP.packSetup:=CodeAt.sub hc 31 2 (by decide)
-  have hhalt : CodeAt im 0x4078#64 haltPrep:=CodeAt.sub hc 33 2 (by decide)
-  have hecall : CodeAt im 0x4080#64 [0x73#32]:=CodeAt.sub hc 35 1 (by decide)
-  obtain ⟨s1,hs1,hs1_pc,hs1_x5,hs1_r0,hs1_r1,hs1_fr⟩ :=
+  have hstrip : CodeAt im 0x400c#64 stripCode:=CodeAt.sub hc 6 12 (by decide)
+  have hsetup : CodeAt im 0x403c#64 RvsHeaderP.packSetup:=CodeAt.sub hc 18 2 (by decide)
+  have hhalt : CodeAt im 0x4044#64 haltPrep:=CodeAt.sub hc 20 2 (by decide)
+  have hecall : CodeAt im 0x404c#64 [0x73#32]:=CodeAt.sub hc 22 1 (by decide)
+  obtain ⟨s1,hs1,hs1_pc,hs1_x18,hs1_r0,hs1_r1,hs1_fr⟩ :=
     RvsHeaderP.salt_run hsalt hpc hspill
   obtain ⟨htop_node,htop_merkle⟩:=RvsHeaderP.top_slot_of_layers hlim hlayers
   have htop_node1 : NodeAt s1 0x3520#64 ((os 3).path.getLastD 0) :=
     ⟨(hs1_fr _ (by simp)).trans htop_node.1,
      (hs1_fr _ (by simp)).trans htop_node.2.1,
      (hs1_fr _ (by simp)).trans htop_node.2.2⟩
-  obtain ⟨s2,hs2,hs2_pc,hs2_carry,hs2_fr⟩ :=
-    RvsHeaderP.strip_run hstrip hs1_pc hs1_x5 htop_merkle htop_node1
+  obtain ⟨s2,ks2,cs2,hks2,hcs2,hs2,hs2_pc,hs2_carry,hs2_fr⟩ :=
+    RvsHeaderP.strip_run hstrip hdiv hs1_pc hs1_x18 htop_merkle htop_node1
   let s3:=setupBlk.res.toState s2
   have hs3 : Steps im s2 2 2 s3:=symRun_sound setupBlk hsetup s2 hs2_pc trivial
   have hs3_x2 : s3.getReg .x2=0xfa0000#64:=rfl
-  have hs3_x1 : s3.getReg .x1=0x4078#64:=by
+  have hs3_x1 : s3.getReg .x1=0x4044#64:=by
     simp only [s3,Result.toState_getReg,setupBlk.res,RegFile.get,E.eval,BinOp.eval]
     try decide
   have hfr_all : MemEqOutside [(0x1060,0x1070),(0x1090,0x10a0)] s s3 :=
@@ -497,10 +427,10 @@ theorem header_run {im : Image} (hc : CodeAt im 0x3ff4 headerCode) : HeaderSpec 
   obtain ⟨u,kp,cp,hkp,hcp,hpack_steps,hret,hbuf⟩ :=
     hpack.mkSig_run s3 (saltAt (saltSeed x) i) (PairedVerify.old gd) f os rfl
       henc hmerkle hro3 hrt3 hpackmem hdig3 hsp3
-  have pu : u.pc=0x4078#64:=by rw [hret.1,hs3_x1];decide
+  have pu : u.pc=0x4044#64:=by rw [hret.1,hs3_x1];decide
   let t:=haltBlk.res.toState u
   have ut : Steps im u 2 2 t:=symRun_sound haltBlk hhalt u pu trivial
-  exact ⟨t,6+25+2+kp+2,6+40+2+cp+2,by omega,by omega,
+  exact ⟨t,6+ks2+2+kp+2,6+cs2+2+cp+2,by omega,by omega,
     (((hs1.trans hs2).trans hs3).trans hpack_steps).trans ut,
     (hecall.fetch t rfl).trans decode_ecall,rfl,rfl,fun sig hsig => Option.some.inj hsig ▸ hbuf⟩
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

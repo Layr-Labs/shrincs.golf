@@ -1,12 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Link the clipped signer offer and preserve its static table frame.
--- Modified 2026-12-17. Use PiHiker's shared conversion and call sites from PR 1002 and supply the relocated fold code to PR 1008 startup.
--- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 6,760 words (RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) appended) with the 2,400-byte stored segment at 0xfff6a0.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 6,732 words (the loop of PR 996's generator appended) with the 3,024-byte stored segment at 0xfff430.
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, packed data): the signer starts from the packed data segment (5,040 bytes at 0xffec50); sizes, data base and the zero gap below it.
--- Modified 2026-12-16 (Yukon, two unpack passes): the packed data segment is 4,384 bytes at 0xffeee0; sizes, data base and the zero gap from the table base.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.DpLink
 import ShrincsGolfCandidate.Match.Machine.BootPack
@@ -904,8 +895,8 @@ theorem put_length {α : Type} {l vs : List α} {i : Nat} (hi : i + vs.length �
 
 def packH2 : List (BitVec 32) := [0x000026b7#32, 0x00003e37#32, 0x0a0e0e13#32, 0x05070e93#32, 0x0006b503#32, 0x0086b583#32, 0x0106b303#32, 0x0395d393#32, 0x00731313#32, 0x0063e3b3#32, 0x007eb023#32, 0x00759593#32, 0x0075d593#32, 0x03900613#32, 0x1fd02fef#32, 0x02068693#32, 0x008e8e93#32, 0xfdc6e6e3#32, 0x3800306f#32]
 def packH5 : List (BitVec 32) := [0x000012b7#32, 0x0f02b303#32, 0x1002b383#32, 0x3c033313#32, 0x00134313#32, 0x1383b393#32, 0x0013c393#32, 0x00139393#32, 0x00736333#32, 0xd24ff06f#32]
-def packH6 : List (BitVec 32) := [0x12800293#32, 0x025302b3#32, 0x00fd6f37#32, 0x005f0f33#32, 0x000f3503#32, 0x008f0f13#32, 0x00050663#32, 0x54002fef#32, 0xff1ff06f#32, 0x5a10006f#32]
-def packSeg4H : List (BitVec 32) := [0x4a068693#32, 0x02400713#32, 0x01000f6f#32, 0x04200713#32, 0x08700f13#32, 0x2b50306f#32]
+def packH6 : List (BitVec 32) := [0x12800293#32, 0x025302b3#32, 0x00fd6f37#32, 0x005f0f33#32, 0x000f3503#32, 0x008f0f13#32, 0x00050663#32, 0x53402fef#32, 0xff1ff06f#32, 0x5a10006f#32]
+def packSeg4H : List (BitVec 32) := [0x4a068693#32, 0x02400713#32, 0x01000f6f#32, 0x04200713#32, 0x08700f13#32, 0x4340206f#32]
 def packH9 : List (BitVec 32) := [0x00063583#32, 0x00863303#32, 0x02031313#32, 0x0065e5b3#32, 0x03400613#32, 0xb99fffef#32, 0x0107b023#32, 0x00008067#32]
 def packRadLoop : List (BitVec 32) := [0x0006c503#32, 0x00051463#32, 0x26400513#32, 0x00063583#32, 0x1b001fef#32, 0xff860613#32, 0x00168693#32, 0xfff70713#32, 0xfe0710e3#32, 0x000f0067#32]
 def rtAndH9 : List (BitVec 32) := BootPack.rtCode ++ packH9
@@ -965,7 +956,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length % 16 = 0
   limit : 140148 + 4 * p.rest.length + p.extra.length < MAX_PROGRAM_BYTES
-  words : 1826 ≤ p.rest.length
+  words : 1351 ≤ p.rest.length
   stored : p.extra.length = 36016
   concrete : p.extra = Mid.Pack.pool
   sites : MovedFits p.moved
@@ -1080,7 +1071,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1556 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1558 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1107,7 +1098,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 12152 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 12154 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1165,13 +1156,13 @@ theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a bl
     (hi : 0x2608 ≤ a.toNat) : CodeAt p.image a block :=
   p.lift_at h (by simp [holeClear]; omega)
 
-private theorem base_len_ge (h : p.Fits) : 4475 ≤ (BootPack.signBootEntry :: p.runtime.code.drop 1).length := by
+private theorem base_len_ge (h : p.Fits) : 4000 ≤ (BootPack.signBootEntry :: p.runtime.code.drop 1).length := by
   have hr := (p.lengths h).1
   have hw := h.words
   simp only [List.length_cons, List.length_drop, hr]; omega
 
 theorem codeAt_entry (h : p.Fits) : CodeAt p.image 0x1000#64 [BootPack.signBootEntry] := by
-  have h0 : 4475 ≤ (BootPack.signBootEntry :: p.runtime.code.drop 1).length := p.base_len_ge h
+  have h0 : 4000 ≤ (BootPack.signBootEntry :: p.runtime.code.drop 1).length := p.base_len_ge h
   have hp0 : [BootPack.signBootEntry] <+: (BootPack.signBootEntry :: p.runtime.code.drop 1).drop 0 := by
     simp [List.prefix_iff_eq_take]
   have hpLP := put_prefix hp0 (i := 273) (vs := DpBoot.layerParams) (by simp)
@@ -1201,7 +1192,7 @@ theorem codeAt_layerParams (h : p.Fits) : CodeAt p.image 0x1444#64 DpBoot.layerP
 
 theorem convert_foldGlue1_at (h : p.Fits) : CodeAt p.image 0x15dc BootPack.signFoldGlue1Code := by
   have h0 := p.base_len_ge h
-  have hLP : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have hLP : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0
   have hp1 : BootPack.signFoldGlue1Code <+: (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).drop 375 :=
     put_at_idx (by omega)
@@ -1216,9 +1207,9 @@ theorem convert_foldGlue1_at (h : p.Fits) : CodeAt p.image 0x15dc BootPack.signF
 
 theorem codeAt_hole1 (h : p.Fits) : CodeAt p.image 0x19dc#64 hole1Code := by
   have h0 := p.base_len_ge h
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4475 := by
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4000 := by
     rw [put_length (by change 375 + 10 ≤ _; omega)]; exact h1
   have hp2 : hole1Code <+: (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).drop 631 :=
     put_at_idx (by omega)
@@ -1334,13 +1325,13 @@ theorem codeAt_unrankCoreSg (h : p.Fits) : CodeAt p.image 0x1dc0#64 Survive.unra
   rw [haddr] at hw
   have hcore : CodeAt p.runtime 0x1dc0#64 Survive.unrankCore := by rw [p.image_eq]; exact hw
   have h0l := p.base_len_ge h
-  have hLPl : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have hLPl : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0l
-  have h1l : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4475 := by
+  have h1l : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4000 := by
     rw [put_length (by change 375 + 10 ≤ _; omega)]; exact hLPl
-  have h2l : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4475 := by
+  have h2l : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4000 := by
     rw [put_length (by rw [hole1Code_len]; omega)]; exact h1l
-  have h2al : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4475 := by
+  have h2al : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 886 + 1 ≤ _; omega)]; exact h2l
   have hpre : CodeAt p.image 0x1dc0#64 (Survive.unrankCore.take 6) :=
     p.lift_at (CodeAt.sub hcore 0 6 (by decide)) (by decide)
@@ -1374,15 +1365,15 @@ theorem codeAt_unrankCoreSg (h : p.Fits) : CodeAt p.image 0x1dc0#64 Survive.unra
 
 theorem codeAt_hole2 (h : p.Fits) : CodeAt p.image 0x1f90#64 hole2Code := by
   have h0 := p.base_len_ge h
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4475 := by
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4000 := by
     rw [put_length (by change 375 + 10 ≤ _; omega)]; exact h1
-  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4475 := by
+  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4000 := by
     rw [put_length (by rw [hole1Code_len]; omega)]; exact h2
-  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4475 := by
+  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 886 + 1 ≤ _; omega)]; exact h3
-  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4475 := by
+  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 925 + 1 ≤ _; omega)]; exact h4
   have hp3 : hole2Code <+: (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).drop 996 :=
     put_at_idx (by omega)
@@ -1400,17 +1391,17 @@ theorem codeAt_copyWords (h : p.Fits) : CodeAt p.image 0x20d0#64 BootPack.copyWo
 
 theorem codeAt_rtAndH9 (h : p.Fits) : CodeAt p.image 0x2288#64 rtAndH9 := by
   have h0 := p.base_len_ge h
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4475 := by
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4000 := by
     rw [put_length (by change 375 + 10 ≤ _; omega)]; exact h1
-  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4475 := by
+  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4000 := by
     rw [put_length (by rw [hole1Code_len]; omega)]; exact h2
-  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4475 := by
+  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 886 + 1 ≤ _; omega)]; exact h3
-  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4475 := by
+  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 925 + 1 ≤ _; omega)]; exact h4
-  have h6 : (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length ≥ 4475 := by
+  have h6 : (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length ≥ 4000 := by
     rw [put_length (by rw [hole2Code_len]; omega)]; exact h5
   have hpRT : rtAndH9 <+: (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9).drop 1186 :=
     put_at_idx (by omega)
@@ -1428,19 +1419,19 @@ theorem codeAt_packH9 (h : p.Fits) : CodeAt p.image 0x22e8#64 packH9 := by
 
 theorem codeAt_pnExit (h : p.Fits) : CodeAt p.image 0x23e4#64 BootPack.pnExitCode := by
   have h0 := p.base_len_ge h
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4475 := by
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4000 := by
     rw [put_length (by change 375 + 10 ≤ _; omega)]; exact h1
-  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4475 := by
+  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4000 := by
     rw [put_length (by rw [hole1Code_len]; omega)]; exact h2
-  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4475 := by
+  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 886 + 1 ≤ _; omega)]; exact h3
-  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4475 := by
+  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 925 + 1 ≤ _; omega)]; exact h4
-  have h6 : (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length ≥ 4475 := by
+  have h6 : (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length ≥ 4000 := by
     rw [put_length (by rw [hole2Code_len]; omega)]; exact h5
-  have h7 : (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9).length ≥ 4475 := by
+  have h7 : (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9).length ≥ 4000 := by
     rw [put_length (by rw [rtAndH9_len]; omega)]; exact h6
   have hpPN : BootPack.pnExitCode <+: (put (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9) 1273 BootPack.pnExitCode).drop 1273 :=
     put_at_idx (by omega)
@@ -1449,21 +1440,21 @@ theorem codeAt_pnExit (h : p.Fits) : CodeAt p.image 0x23e4#64 BootPack.pnExitCod
 
 theorem codeAt_hole3 (h : p.Fits) : CodeAt p.image 0x24e0#64 hole3Code := by
   have h0 := p.base_len_ge h
-  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4475 := by
+  have h1 : (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams).length ≥ 4000 := by
     rw [put_length (by rw [DpBoot.layerParams_len]; omega)]; exact h0
-  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4475 := by
+  have h2 : (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code).length ≥ 4000 := by
     rw [put_length (by change 375 + 10 ≤ _; omega)]; exact h1
-  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4475 := by
+  have h3 : (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code).length ≥ 4000 := by
     rw [put_length (by rw [hole1Code_len]; omega)]; exact h2
-  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4475 := by
+  have h4 : (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 886 + 1 ≤ _; omega)]; exact h3
-  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4475 := by
+  have h5 : (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]).length ≥ 4000 := by
     rw [put_length (by change 925 + 1 ≤ _; omega)]; exact h4
-  have h6 : (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length ≥ 4475 := by
+  have h6 : (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code).length ≥ 4000 := by
     rw [put_length (by rw [hole2Code_len]; omega)]; exact h5
-  have h7 : (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9).length ≥ 4475 := by
+  have h7 : (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9).length ≥ 4000 := by
     rw [put_length (by rw [rtAndH9_len]; omega)]; exact h6
-  have h8 : (put (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9) 1273 BootPack.pnExitCode).length ≥ 4475 := by
+  have h8 : (put (put (put (put (put (put (put (put (BootPack.signBootEntry :: p.runtime.code.drop 1) 273 DpBoot.layerParams) 375 BootPack.signFoldGlue1Code) 631 hole1Code) 886 [0xc05ff06f#32]) 925 [0xba5ff06f#32]) 996 hole2Code) 1186 rtAndH9) 1273 BootPack.pnExitCode).length ≥ 4000 := by
     rw [put_length (by rw [BootPack.pnExitCode_len]; omega)]; exact h7
   refine ⟨by decide, by decide, ?_, put_at_idx (by change 1336 ≤ _; omega)⟩
   rw [hole3Code_len]; decide
@@ -1894,7 +1885,7 @@ private theorem rtw_routeTab :
     ∀ i < 154, BootPack.rtw i = BitVec.ofNat 64 (routeTab.getD i 0) := by
   decide +kernel
 theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBoot.embedded)
-    (rbExtAt : CodeAt p.image 0x55ec#64 BootPack.rbExtCode)
+    (rbExtAt : BootPack.RbCodeAt p.image)
     (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
@@ -1912,7 +1903,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1556 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1558 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
@@ -1977,7 +1968,7 @@ private theorem keep_frame {frames : List (Nat × Nat)} {a : MachineState}
 
 def cacheSteps := preSteps + (steps 3+1+(12585569+3))
 
-theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : CodeAt p.image 0x55ec#64 BootPack.rbExtCode) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.leavesM (S2795.skSeedOf sk)) cacheSteps fun t ys k =>
@@ -1998,7 +1989,7 @@ theorem driver_of_children (h : p.Fits) (hsp : 0xfa0000 ≤ sp.toNat)
   Sr.TopE.Select.signer (p.visitLoad_at h) (p.link h).picker (p.leftBody_at h) (p.dispatch_at h) (CodeAt.sub (p.link h).lower.search.body 0 3 (by decide))
     (CodeAt.sub (p.link h).lower.search.body 3 3 (by decide)) hsp children
 
-theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : CodeAt p.image 0x55ec#64 BootPack.rbExtCode) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3428 0xfa0000) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (preSteps+(steps 3+1+(12585569+3)+SFit.lists 3))

@@ -14,10 +14,6 @@ open DpBoot (read_away split_data keep_data data_words)
 open FoldGen (Wrote w32 step_lhu step_sw half_of_dataAt dataAt_of_cells pairWords align_toNat)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
-def poolRleCode : List (BitVec 32) := [
-  0x00055283#32, 0x00250513#32, 0x00f2f313#32, 0x0f02f393#32, 0x00439393#32, 0x00736333#32, 0x0082d393#32, 0x00f3fe13#32,
-  0x010e1e13#32, 0x01c36333#32, 0x00c2d393#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32, 0xfcc512e3#32,
-  0x00008067#32]
 def copyWordsCode : List (BitVec 32) := [
   0x00329293#32, 0x005582b3#32, 0x00050393#32, 0x0003b303#32, 0x0065b023#32, 0x00838393#32, 0x00858593#32, 0xfe5598e3#32,
   0x00008067#32]
@@ -42,10 +38,8 @@ def poolRleHws : List Nat := [
   0x5162, 0x7072, 0x7603, 0x5513, 0x4423, 0x4333, 0x4243, 0x4153, 0x6063, 0x6504, 0x4414, 0x4324,
   0x4234, 0x4144, 0x5054, 0x6405, 0x4315, 0x4225, 0x4135, 0x5045, 0x6306, 0x4216, 0x4126, 0x6036,
   0x7207, 0x5117, 0x6027, 0x7108, 0x7018]
-def poolRleBytes : List Byte := FoldGen.descBytes poolRleHws
 def foldDescBytes : List Byte := FoldGen.descBytes (FoldGen.descOdd ++ FoldGen.descEven)
 abbrev vfDiskBase : Nat := 0xfffbf0
-theorem poolRleBytes_len : poolRleBytes.length = 178 := by decide +kernel
 theorem foldDescBytes_len : foldDescBytes.length = 36 := by decide +kernel
 def poolNibBytes : List Byte := [
   0x57#8, 0x44#8, 0x55#8, 0x98#8, 0x66#8, 0x66#8, 0x66#8, 0x78#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x86#8, 0x66#8, 0x76#8, 0xa8#8, 0x56#8, 0x55#8, 0x75#8, 0x6a#8, 0x44#8, 0x44#8, 0x75#8, 0x57#8, 0x44#8, 0x44#8, 0x66#8, 0x44#8, 0x44#8, 0x65#8, 0x44#8, 0x54#8, 0x46#8, 0x64#8, 0x57#8, 0x76#8, 0x07#8]
@@ -181,6 +175,11 @@ private theorem code_slice {im : Image} {pc pc' : Word} {ws sub : List (BitVec 3
 private theorem jal_getReg_ne {s : MachineState} {rd r : Reg} {a b : Word} (h : r ≠ rd) :
     ((s.setReg rd a).setPC b).getReg r = s.getReg r := by
   rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ h.symm]
+private theorem jal_x0_getReg {s : MachineState} {r : Reg} {a b : Word} :
+    ((s.setReg .x0 a).setPC b).getReg r = s.getReg r := by
+  by_cases h : r = .x0
+  · subst h; rfl
+  · exact jal_getReg_ne h
 private theorem jal_getReg_eq {s : MachineState} {rd : Reg} {a b : Word} (h : rd ≠ .x0) :
     ((s.setReg rd a).setPC b).getReg rd = a := by
   rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq h]
@@ -354,269 +353,6 @@ theorem rleExpand_bytes : wordsLE (pairWords (rleExpand poolRleHws)) = PairedDis
   decide +kernel
 theorem rleExpand_len : (rleExpand poolRleHws).length = 512 := by decide +kernel
 theorem rleHws_pos : ∀ h ∈ poolRleHws, 1 ≤ rleCnt h ∧ h < 2 ^ 16 := by decide +kernel
-private abbrev rleDecCode : List (BitVec 32) := (poolRleCode.drop 1).take 10
-private abbrev rleStepCode : List (BitVec 32) := (poolRleCode.drop 12).take 3
-private abbrev rleOuterBr : List (BitVec 32) := (poolRleCode.drop 15).take 1
-shrincs_block rleDecBlock := symRun {} rleDecCode 0x1000#64 10
-shrincs_block rleStepBlock := symRun {} rleStepCode 0x1000#64 3
-shrincs_block rleOuterBlock := symRun {} rleOuterBr 0x1000#64 1
-private theorem rle_word_arith (h : Nat) (hh : h < 2 ^ 16) :
-    (((W h &&& 15#64) ||| ((W h &&& 240#64) <<< ((4#64 : Word).toNat % 64))) |||
-      (((W h >>> ((8#64 : Word).toNat % 64)) &&& 15#64) <<< ((16#64 : Word).toNat % 64))) =
-      W (rleWord h) := by
-  apply BitVec.eq_of_toNat_eq
-  change (((BitVec.ofNat 64 h &&& 15#64) ||| ((BitVec.ofNat 64 h &&& 240#64) <<< 4)) |||
-    (((BitVec.ofNat 64 h >>> 8) &&& 15#64) <<< 16)).toNat = (BitVec.ofNat 64 (rleWord h)).toNat
-  have hd0 : (BitVec.ofNat 64 h &&& 15#64).toNat = h % 16 := by
-    rw [BitVec.toNat_and, bv_ofNat_toNat_of_lt (by omega), show (15#64 : Word).toNat = 2 ^ 4 - 1 by rfl,
-      Nat.and_two_pow_sub_one_eq_mod]
-  have hd1 : ((BitVec.ofNat 64 h &&& 240#64) <<< 4).toNat = 256 * ((h / 16) % 16) := by
-    rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, bv_ofNat_toNat_of_lt (by omega),
-      show (240#64 : Word).toNat = 240 by rfl, Nat.shiftLeft_eq]
-    have hand : h &&& 240 = 16 * ((h / 16) % 16) := by
-      have hdiv : (h &&& 240) / 16 = (h / 16) % 16 := by
-        rw [← Nat.shiftRight_eq_div_pow _ 4, Nat.shiftRight_and_distrib]
-        change (h >>> 4) &&& (2 ^ 4 - 1) = (h / 16) % 16
-        rw [Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow]
-      have hmod : (h &&& 240) % 16 = 0 := by
-        rw [← Nat.and_two_pow_sub_one_eq_mod _ 4, Nat.and_assoc]
-        change h &&& 0 = 0; simp
-      omega
-    rw [hand, Nat.mod_eq_of_lt (by omega)]; ring
-  have hd2 : (((BitVec.ofNat 64 h >>> 8) &&& 15#64) <<< 16).toNat = 65536 * ((h / 256) % 16) := by
-    rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, BitVec.toNat_ushiftRight,
-      bv_ofNat_toNat_of_lt (by omega), show (15#64 : Word).toNat = 2 ^ 4 - 1 by rfl,
-      Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftLeft_eq,
-      Nat.mod_eq_of_lt (by omega)]
-    ring
-  rw [BitVec.toNat_or, BitVec.toNat_or, hd0, hd1, hd2, bv_ofNat_toNat_of_lt (by unfold rleWord; omega)]
-  unfold rleWord
-  have e1 : (h % 16) ||| (256 * ((h / 16) % 16)) = h % 16 + 256 * ((h / 16) % 16) := by
-    rw [show 256 * ((h / 16) % 16) = ((h / 16) % 16) <<< 8 by rw [Nat.shiftLeft_eq]; ring]
-    rw [nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
-  rw [e1, show 65536 * ((h / 256) % 16) = ((h / 256) % 16) <<< 16 by rw [Nat.shiftLeft_eq]; ring,
-    nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
-private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
-    ∀ (cnt dst v : Nat) (s : MachineState), 1 ≤ cnt → cnt < 16 → v < 2 ^ 32 →
-      s.pc = pc + W 44 →
-      s.getReg .x11 = W dst → s.getReg .x6 = W v → s.getReg .x7 = W cnt →
-      dst % 4 = 0 → dst + 4 * cnt ≤ MEMORY_BYTES →
-      ∃ t, Steps im s (4 * cnt) (4 * cnt) t ∧ t.pc = pc + W 60 ∧
-        RegsPreserved [.x7, .x11] s t ∧ t.getReg .x11 = W (dst + 4 * cnt) ∧
-        Wrote s t dst (List.replicate cnt v) := by
-  have hm := mem24
-  intro cnt
-  induction cnt with
-  | zero => intro _ _ _ h; omega
-  | succ k ih =>
-    intro dst v s _ hlt hv hpc h11 h6 h7 hd4 hdz
-    have hfW : fetch im s = some (.base (.SW .x11 .x6 0#12)) := by
-      rw [CodeAt.fetch_at hc 11 0x0065a023#32 rfl s hpc]; rfl
-    have hrW := step_sw hfW (p := dst) (v := v) (by rw [h11]; exact BitVec.add_zero _) h6 hd4 (by omega)
-    let u := (s.setWord32 (W dst) (BitVec.ofNat 32 v)).setPC (s.pc + 4)
-    have hupc : u.pc = pc + W 48 := by show s.pc + 4 = _; rw [hpc, BitVec.add_assoc]; rfl
-    have huw : Wrote s u dst [v] :=
-      (Wrote.one s hd4 (by omega) hv).congr (fun _ => MachineState.getMem_setPC)
-    have hcS : CodeAt im (pc + W 48) rleStepCode := CodeAt.sub hc 12 3 (by decide)
-    let p2 := rleStepBlock.res.pc.eval u + ((pc + W 48) - 0x1000#64)
-    let v1 := rleStepBlock.res.st.toState u p2
-    have hrS : Steps im u 3 3 v1 := symRun_reloc rleStepBlock rfl hcS u hupc trivial
-    have hv1_mem : ∀ q, v1.getMem q = u.getMem q := SymState.memEq_of_nil rfl u p2
-    have hv1_pres : RegsPreserved [.x7, .x11] s v1 := SymState.regsPreserved rfl u p2
-    have hv1_11 : v1.getReg .x11 = W (dst + 4) := by
-      simp only [v1, SymState.toState_getReg, rleStepBlock.res, RegFile.get, E.eval, BinOp.eval, u,
-        MachineState.getReg_setPC, FoldGen.getReg_setWord32, h11]; exact W_add dst 4
-    have hv1_7 : v1.getReg .x7 = W k := by
-      simp only [v1, SymState.toState_getReg, rleStepBlock.res, RegFile.get, E.eval, BinOp.eval, u,
-        MachineState.getReg_setPC, FoldGen.getReg_setWord32, h7]
-      exact W_sub1 (by omega) (by omega)
-    have hv1_pc : v1.pc = if k = 0 then pc + W 60 else pc + W 44 := by
-      dsimp only [v1, SymState.toState_pc, p2]
-      simp only [rleStepBlock.res, E.eval, BinOp.eval, CmpOp.eval, u,
-        MachineState.getReg_setPC, FoldGen.getReg_setWord32, h7]
-      rw [W_sub1 (by omega) (by omega), show k + 1 - 1 = k by omega,
-        show (0#64 : Word) = W 0 from rfl, W_bne_iff (by omega) (by decide)]
-      by_cases hk0 : k = 0
-      · rw [decide_eq_false (by omega), if_neg (by decide), if_pos hk0]
-        simpa only [show 4 * (12 + 3) = 60 from rfl] using rel_pc pc 12 3
-      · rw [decide_eq_true (by omega), if_pos rfl, if_neg hk0]
-        simpa only [show 4 * (12 - 1) = 44 from rfl] using rel_pc_back pc 12 1 (by decide) (by decide)
-    cases k with
-    | zero =>
-      rw [if_pos rfl] at hv1_pc
-      exact ⟨v1, Steps.of_eq (hrW.trans hrS) (by omega) (by omega), hv1_pc, hv1_pres, hv1_11,
-        huw.congr hv1_mem⟩
-    | succ k' =>
-      rw [if_neg (Nat.succ_ne_zero k')] at hv1_pc
-      obtain ⟨t, hrt, htpc, htpres, ht11, htw⟩ :=
-        ih (dst + 4) v v1 (by omega) (by omega) hv hv1_pc hv1_11
-          ((hv1_pres .x6 (by decide)).trans h6) hv1_7 (by omega) (by omega)
-      refine ⟨t, Steps.of_eq ((hrW.trans hrS).trans hrt) (by omega) (by omega), htpc,
-        hv1_pres.trans htpres (fun _ h => h) (fun _ h => h),
-        by rw [ht11]; congr 1; omega, ?_⟩
-      have ha := (huw.congr hv1_mem).append (by simpa only [List.length_singleton, Nat.mul_one] using htw)
-        hd4 (by simp only [List.length_singleton, List.length_replicate]; omega)
-      simpa [List.replicate_succ] using ha
-private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
-    ∀ (hs : List Nat) (src dst : Nat) (s : MachineState), 1 ≤ hs.length →
-      (∀ h ∈ hs, 1 ≤ rleCnt h ∧ h < 2 ^ 16) →
-      s.pc = pc → s.getReg .x10 = W src → s.getReg .x11 = W dst →
-      s.getReg .x12 = W (src + 2 * hs.length) →
-      src % 2 = 0 → src + 2 * hs.length ≤ MEMORY_BYTES →
-      dst % 4 = 0 → dst + 4 * (rleExpand hs).length ≤ MEMORY_BYTES →
-      dst + 4 * (rleExpand hs).length ≤ src - src % 4 →
-      (∀ i < hs.length, (s.getHalfword (W (src + 2 * i))).toNat = hs.getD i 0) →
-      ∃ t, Steps im s (12 * hs.length + 4 * (rleExpand hs).length)
-          (12 * hs.length + 4 * (rleExpand hs).length) t ∧
-        t.pc = pc + W 64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s t ∧
-        Wrote s t dst (rleExpand hs) := by
-  have hm := mem24
-  intro hs
-  induction hs with
-  | nil => intro _ _ _ h; simp at h
-  | cons h rest ih =>
-    intro src dst s _ hall hpc h10 h11 h12 hs2 hsz hd4 hdz hsep hread
-    have ⟨hcnt1, hlt16⟩ := hall h (List.mem_cons_self ..)
-    have hcnt_lt : rleCnt h < 16 := Nat.mod_lt _ (by decide)
-    have hw_lt : rleWord h < 2 ^ 32 := by
-      unfold rleWord; omega
-    have hfL : fetch im s = some (.base (.LHU .x5 .x10 0#12)) := by
-      rw [CodeAt.fetch_at hc 0 0x00055283#32 rfl s (by simpa using hpc)]; rfl
-    have hrL := step_lhu hfL (a := src) (by rw [h10]; exact BitVec.add_zero _) hs2 (by omega)
-    let u1 := (s.setReg .x5 ((s.getHalfword (W src)).zeroExtend 64)).setPC (s.pc + 4)
-    have hu1_pc : u1.pc = pc + W 4 := by show s.pc + 4 = _; rw [hpc]; rfl
-    have hu1_x5 : u1.getReg .x5 = W h := by
-      have hr0 := hread 0 (by simp)
-      rw [Nat.mul_zero, Nat.add_zero, List.getD_cons_zero] at hr0
-      show (s.getHalfword (W src)).zeroExtend 64 = W h
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.zeroExtend, BitVec.toNat_setWidth, hr0, W, bv_ofNat_toNat_of_lt (by omega),
-        Nat.mod_eq_of_lt (by omega)]
-    have hu1_pres : RegsPreserved [.x5] s u1 := fun r hr => by
-      show (s.setReg .x5 _).getReg r = s.getReg r
-      exact MachineState.getReg_setReg_ne _ _ _ _ (by intro e; exact hr (by simp [e]))
-    have hu1_mem : ∀ q, u1.getMem q = s.getMem q := fun _ => rfl
-    have hcD : CodeAt im (pc + W 4) rleDecCode := CodeAt.sub hc 1 10 (by decide)
-    let pD := rleDecBlock.res.pc.eval u1 + ((pc + W 4) - 0x1000#64)
-    let u2 := rleDecBlock.res.st.toState u1 pD
-    have hrD : Steps im u1 10 10 u2 := symRun_reloc rleDecBlock rfl hcD u1 hu1_pc trivial
-    have hu2_pc : u2.pc = pc + W 44 := by
-      dsimp only [u2, SymState.toState_pc, pD, rleDecBlock.res, E.eval]
-      simpa only [show 4 * (1 + 10) = 44 from rfl] using rel_pc pc 1 10
-    have hu2_mem : ∀ q, u2.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u1 pD q).trans (hu1_mem q)
-    have hu2_pres : RegsPreserved [.x5, .x6, .x7, .x10, .x28] s u2 :=
-      hu1_pres.trans (SymState.regsPreserved rfl u1 pD) (fun _ h => by simp at h ⊢; exact Or.inl h) (fun _ h => h)
-    have hu2_10 : u2.getReg .x10 = W (src + 2) := by
-      simp only [u2, SymState.toState_getReg, rleDecBlock.res, RegFile.get, E.eval, BinOp.eval,
-        hu1_pres .x10 (by decide), h10]; exact W_add src 2
-    have hu2_6 : u2.getReg .x6 = W (rleWord h) := by
-      simp only [u2, SymState.toState_getReg, rleDecBlock.res, RegFile.get, E.eval, BinOp.eval, hu1_x5]
-      exact rle_word_arith h hlt16
-    have hu2_7 : u2.getReg .x7 = W (rleCnt h) := by
-      simp only [u2, SymState.toState_getReg, rleDecBlock.res, RegFile.get, E.eval, BinOp.eval, hu1_x5]
-      apply BitVec.eq_of_toNat_eq
-      change (BitVec.ofNat 64 h >>> 12).toNat = (BitVec.ofNat 64 (rleCnt h)).toNat
-      rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega),
-        bv_ofNat_toNat_of_lt (by unfold rleCnt; omega), Nat.shiftRight_eq_div_pow]
-      unfold rleCnt
-      rw [show (2 : Nat) ^ 12 = 4096 by decide, Nat.mod_eq_of_lt (by omega)]
-    have hexp_cons : rleExpand (h :: rest) = List.replicate (rleCnt h) (rleWord h) ++ rleExpand rest := by
-      simp [rleExpand]
-    have hlen_cons : (rleExpand (h :: rest)).length = rleCnt h + (rleExpand rest).length := by
-      rw [hexp_cons, List.length_append, List.length_replicate]
-    obtain ⟨u3, hrI, hu3_pc, hu3_pres, hu3_11, hu3_w⟩ :=
-      rle_inner_run hc (rleCnt h) dst (rleWord h) u2 hcnt1 hcnt_lt hw_lt hu2_pc
-        ((hu2_pres .x11 (by decide)).trans h11) hu2_6 hu2_7 hd4 (by omega)
-    have hcB : CodeAt im (pc + W 60) rleOuterBr := CodeAt.sub hc 15 1 (by decide)
-    let pB := rleOuterBlock.res.pc.eval u3 + ((pc + W 60) - 0x1000#64)
-    let u4 := rleOuterBlock.res.st.toState u3 pB
-    have hrB : Steps im u3 1 1 u4 := symRun_reloc rleOuterBlock rfl hcB u3 hu3_pc trivial
-    have hu4_mem : ∀ q, u4.getMem q = u3.getMem q := SymState.memEq_of_nil rfl u3 pB
-    have hu4_reg : ∀ r, u4.getReg r = u3.getReg r := fun r =>
-      SymState.regsPreserved (clob := []) rfl u3 pB r (by simp)
-    have hu3_10 : u3.getReg .x10 = W (src + 2) := (hu3_pres .x10 (by decide)).trans hu2_10
-    have hu3_12 : u3.getReg .x12 = W (src + 2 * (rest.length + 1)) :=
-      (hu3_pres .x12 (by decide)).trans ((hu2_pres .x12 (by decide)).trans h12)
-    have hu4_w : Wrote s u4 dst (List.replicate (rleCnt h) (rleWord h)) :=
-      ⟨fun g hg => (FoldGen.w32_congr hu4_mem _).trans (hu3_w.cells g hg),
-       fun a ha haz ho => ((FoldGen.w32_congr hu4_mem _).trans (hu3_w.out a ha haz ho)).trans (FoldGen.w32_congr hu2_mem a),
-       fun k hk => ((hu4_mem k).trans (hu3_w.keys k hk)).trans (hu2_mem k)⟩
-    have hu4_pres : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s u4 :=
-      ((hu2_pres.mono (by decide)).trans (hu3_pres.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
-        (fun r _ => hu4_reg r) (fun _ h => h) (fun _ h => h)
-    have hu4_pc : u4.pc = if rest = [] then pc + W 64 else pc := by
-      dsimp only [u4, SymState.toState_pc, pB]
-      simp only [rleOuterBlock.res, E.eval, BinOp.eval, CmpOp.eval, hu3_10, hu3_12]
-      rw [W_bne_iff (by omega) (by simp only [List.length_cons] at hsz; omega)]
-      by_cases hnil : rest = []
-      · rw [decide_eq_false (by subst hnil; simp), if_neg (by decide), if_pos hnil]
-        simpa only [show 4 * (15 + 1) = 64 from rfl] using rel_pc pc 15 1
-      · have hpos : 0 < rest.length := List.length_pos_iff.mpr hnil
-        rw [decide_eq_true (by omega), if_pos rfl, if_neg hnil]
-        simpa only [show 4 * (15 - 15) = 0 from rfl, BitVec.add_zero] using rel_pc_back pc 15 15 (by decide) (by decide)
-    cases rest with
-    | nil =>
-      rw [if_pos rfl] at hu4_pc
-      refine ⟨u4, Steps.of_eq (((hrL.trans hrD).trans hrI).trans hrB)
-        (by simp [rleExpand]; omega) (by simp [rleExpand]; omega),
-        hu4_pc, hu4_pres, by simpa [rleExpand] using hu4_w⟩
-    | cons h2 rest2 =>
-      rw [if_neg (by simp)] at hu4_pc
-      have hread' : ∀ i < (h2 :: rest2).length, (u4.getHalfword (W (src + 2 + 2 * i))).toNat = (h2 :: rest2).getD i 0 := by
-        intro i hi
-        have h0 := hread (i + 1) (by simp only [List.length_cons] at hi ⊢; omega)
-        have hbound : src + 2 + 2 * i + 2 ≤ MEMORY_BYTES := by simp only [List.length_cons] at hsz hi; omega
-        rw [show src + 2 * (i + 1) = src + 2 + 2 * i by omega, List.getD_cons_succ] at h0
-        rw [← h0, FoldGen.half_w32 u4 (by omega) (by omega), FoldGen.half_w32 s (by omega) (by omega)]
-        rw [hu4_w.out _ (by omega) (by omega) (.inr (by
-          rw [List.length_replicate]
-          have : src - src % 4 ≤ src + 2 + 2 * i - (src + 2 + 2 * i) % 4 := by omega
-          omega))]
-      obtain ⟨t, hrt, htpc, htpres, htw⟩ :=
-        ih (src + 2) (dst + 4 * rleCnt h) u4 (by simp)
-          (fun x hx => hall x (List.mem_cons_of_mem _ hx)) hu4_pc
-          (by rw [hu4_reg, hu3_10]) (by rw [hu4_reg, hu3_11])
-          (by rw [hu4_reg, hu3_12]; congr 1; simp; omega)
-          (by omega) (by simp at hsz ⊢; omega) (by omega)
-          (by rw [hlen_cons] at hdz; omega)
-          (by rw [hlen_cons] at hsep; have h4 : src - src % 4 ≤ src + 2 - (src + 2) % 4 := (by omega); omega)
-          hread'
-      refine ⟨t, Steps.of_eq ((((hrL.trans hrD).trans hrI).trans hrB).trans hrt)
-        (by simp only [List.length_cons, hlen_cons]; omega)
-        (by simp only [List.length_cons, hlen_cons]; omega),
-        htpc, hu4_pres.trans htpres (fun _ h => h) (fun _ h => h), ?_⟩
-      rw [hexp_cons]
-      exact hu4_w.append (by simpa only [List.length_replicate] using htw) hd4
-        (by rw [List.length_replicate]; omega)
-abbrev poolRleSteps : Nat := 12 * 89 + 4 * 512 + 1
-theorem poolRle_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode)
-    {src dst : Nat} {s : MachineState} (hp : s.pc = pc)
-    (h10 : s.getReg .x10 = W src) (h11 : s.getReg .x11 = W dst)
-    (h12 : s.getReg .x12 = W (src + 178))
-    (hs2 : src % 2 = 0) (hd8 : dst % 8 = 0)
-    (hsep : dst + 2048 ≤ src - src % 4 ∧ src + 178 ≤ MEMORY_BYTES)
-    (hread : ∀ i < poolRleHws.length, (s.getHalfword (W (src + 2 * i))).toNat = poolRleHws.getD i 0) :
-    ∃ t, Steps im s poolRleSteps poolRleSteps t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28] s t ∧
-      DataAt PairedDisk.dataBytes dst t ∧ MemEqOutside [(dst, dst + 2048)] s t := by
-  have hlen : poolRleHws.length = 89 := rfl
-  obtain ⟨u, hru, hupc, hupres, huw⟩ :=
-    rle_outer_run hc poolRleHws src dst s (by rw [hlen]; decide) rleHws_pos hp h10 h11
-      (by rw [hlen]; exact h12) hs2 (by rw [hlen]; exact hsep.2) (by omega)
-      (by rw [rleExpand_len]; omega) (by rw [rleExpand_len]; exact hsep.1) hread
-  have hfJ : fetch im u = some (.base (.JALR .x0 .x1 0#12)) := by
-    rw [CodeAt.fetch_at hc 16 0x00008067#32 rfl u hupc]; rfl
-  have hrJ := step_jalr0 hfJ
-  have hu1 : u.getReg .x1 = s.getReg .x1 := hupres .x1 (by decide)
-  refine ⟨u.setPC (u.getReg .x1 &&& ~~~1#64),
-    Steps.of_eq (hru.trans hrJ) (by rw [hlen, rleExpand_len]) (by rw [hlen, rleExpand_len]),
-    by rw [hu1]; rfl, hupres, ?_, ?_⟩
-  · rw [← rleExpand_bytes]
-    exact dataAt_of_cells (t := u.setPC _) (fun g hg => huw.cells g hg) hd8
-      (by rw [rleExpand_len]; omega)
-  · intro q hq
-    simp only [List.forall_mem_singleton] at hq
-    exact huw.keys q (by rw [rleExpand_len]; omega)
 def HalfRow (s : MachineState) (w p k src L : Nat) : Prop :=
   ∀ i < L, s.getMem (W (src + 8 * i)) = W (WDp.count w p k i)
 theorem HalfRow.keep {s t : MachineState} {w p k src L a b : Nat}
@@ -1886,9 +1622,9 @@ theorem buildAllDp_run {im : Image}
     (hcCopy : CodeAt im 0x20d0#64 copyWordsCode)
     (hcChain : CodeAt im 0x24f0#64 dpChainCode)
     (hcB : CodeAt im 0x1b50#64 buildAllDpCode)
-    {s : MachineState} (hpc : s.pc = 0x1b50#64) (hsp : s.getReg .x2 = W 0xfffce4) :
+    {s : MachineState} (hpc : s.pc = 0x1b50#64) (hsp : s.getReg .x2 = W 0xfffcec) :
     ∃ t, Steps im s 163340 200399 t ∧ t.pc = 0x4ef0#64 ∧
-      t.getReg .x2 = W 0xfffce4 ∧ t.getReg .x10 = W 0xfffc90 ∧ t.getReg .x11 = W 0xff2568 ∧
+      t.getReg .x2 = W 0xfffcec ∧ t.getReg .x10 = W 0xfffc98 ∧ t.getReg .x11 = W 0xff2568 ∧
       DataAt DpBoot.tables 0xff4a40 t ∧ DataAt PairedDisk.block 0xfea4e0 t ∧
       MemEqOutside [(0xff4a40, 0xffcf70), (0xfea4e0, 0xff2568)] s t := by
   have hm := mem24
@@ -1897,12 +1633,11 @@ theorem buildAllDp_run {im : Image}
   have hpcB4 : pcB.toNat % 4 = 0 := by decide
   have hret_eq : ∀ k, k % 4 = 0 → (pcB + W k) &&& ~~~1#64 = pcB + W k := fun k hk =>
     bv_and_not1_of_mod4 (pc_add_mod4 hpcB4 k hk)
-  -- Step 0: ba0 (4w) + jal dpChain (DP43 rows 0..10)
   have hr0 := symRun_reloc ba0Blk rfl (by simpa [ba0Code] using CodeAt.sub hcB 0 4 (by decide)) s hpc trivial
   let u0 := ba0Blk.res.st.toState s (ba0Blk.res.pc.eval s + (pcB - 0x1000#64))
   have hu0_pc : u0.pc = pcB + W 16 := bv_reloc_pc0 pcB 16
   have hu0_pres : RegsPreserved [.x11, .x12, .x18] s u0 := SymState.regsPreserved rfl s _
-  have hu0_2 : u0.getReg .x2 = W 0xfffce4 := (hu0_pres .x2 (by decide)).trans hsp
+  have hu0_2 : u0.getReg .x2 = W 0xfffcec := (hu0_pres .x2 (by decide)).trans hsp
   have hu0_m : ∀ q, u0.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
   have hf0 : fetch im u0 = some (.base (.JAL .x1 2448#21)) := by
     rw [CodeAt.fetch_at hcB 4 0x191000ef#32 rfl u0 hu0_pc]; rfl
@@ -1916,8 +1651,7 @@ theorem buildAllDp_run {im : Image}
   have hs1_pc' : s1.pc = pcB + W 20 := by
     rw [hs1_pc]; change (u0.pc + 4#64) &&& ~~~1#64 = pcB + W 20
     rw [hu0_pc, BitVec.add_assoc]; exact hret_eq 20 (by decide)
-  have hs1_2 : s1.getReg .x2 = W 0xfffce4 := (hs1_pres .x2 (by decide)).trans hu0_2
-  -- Step 1: ba1 (1w) + jal dpRow (DP43 row 11, S = 399)
+  have hs1_2 : s1.getReg .x2 = W 0xfffcec := (hs1_pres .x2 (by decide)).trans hu0_2
   have hr1a := symRun_reloc ba1Blk rfl (CodeAt.sub hcB 5 1 (by decide)) s1 hs1_pc' trivial
   let u1 := ba1Blk.res.st.toState s1 (ba1Blk.res.pc.eval s1 + ((pcB + W 20) - 0x1000#64))
   have hu1_pc : u1.pc = pcB + W 24 := rel_pc pcB 5 1
@@ -1940,7 +1674,7 @@ theorem buildAllDp_run {im : Image}
   have hs2_pc' : s2.pc = pcB + W 28 := by
     rw [hs2_pc]; change (u1.pc + 4#64) &&& ~~~1#64 = pcB + W 28
     rw [hu1_pc, BitVec.add_assoc]; exact hret_eq 28 (by decide)
-  have hs2_2 : s2.getReg .x2 = W 0xfffce4 := (hs2_pres .x2 (by decide)).trans ((hu1_pres .x2 (by decide)).trans hs1_2)
+  have hs2_2 : s2.getReg .x2 = W 0xfffcec := (hs2_pres .x2 (by decide)).trans ((hu1_pres .x2 (by decide)).trans hs1_2)
   have hs2_m_s : MemEqOutside [(0xff4a40, 0xff7b28)] s s2 :=
     mem_trans_single (fun q hq => (hu1_m q).trans ((hs1_m q hq).trans (hu0_m q))) hs2_m (by decide) (by decide)
   have hs2_dp43 : DataAt (dpBytes 43 0 11) 0xff4a40 s2 :=
@@ -1948,7 +1682,6 @@ theorem buildAllDp_run {im : Image}
       (by interval_cases r <;> decide) (.inl (by interval_cases r <;> decide))) hs2_row
   have hs2_row9 : HalfRow s2 43 9 9 0xff6228 190 :=
     (hs1_rows 9 (by decide)).keep (fun q hq => (hs2_m q hq).trans (hu1_m q)) (by decide) (.inl (by decide))
-  -- Step 2: ba2 (6w) + jal dpRow (DP43_TAIL row 10)
   have hr2a := symRun_reloc ba2Blk rfl (CodeAt.sub hcB 7 6 (by decide)) s2 hs2_pc' trivial
   let u2 := ba2Blk.res.st.toState s2 (ba2Blk.res.pc.eval s2 + ((pcB + W 28) - 0x1000#64))
   have hu2_pc : u2.pc = pcB + W 52 := rel_pc pcB 7 6
@@ -1968,8 +1701,7 @@ theorem buildAllDp_run {im : Image}
   have hs3_pc' : s3.pc = pcB + W 56 := by
     rw [hs3_pc]; change (u2.pc + 4#64) &&& ~~~1#64 = pcB + W 56
     rw [hu2_pc, BitVec.add_assoc]; exact hret_eq 56 (by decide)
-  have hs3_2 : s3.getReg .x2 = W 0xfffce4 := (hs3_pres .x2 (by decide)).trans ((hu2_pres .x2 (by decide)).trans hs2_2)
-  -- Step 3: ba3 (1w) + jal dpRow (DP43_TAIL row 11)
+  have hs3_2 : s3.getReg .x2 = W 0xfffcec := (hs3_pres .x2 (by decide)).trans ((hu2_pres .x2 (by decide)).trans hs2_2)
   have hr3a := symRun_reloc ba3Blk rfl (CodeAt.sub hcB 14 1 (by decide)) s3 hs3_pc' trivial
   let u3 := ba3Blk.res.st.toState s3 (ba3Blk.res.pc.eval s3 + ((pcB + W 56) - 0x1000#64))
   have hu3_pc : u3.pc = pcB + W 60 := rel_pc pcB 14 1
@@ -1991,12 +1723,11 @@ theorem buildAllDp_run {im : Image}
   have hs4_pc' : s4.pc = pcB + W 64 := by
     rw [hs4_pc]; change (u3.pc + 4#64) &&& ~~~1#64 = pcB + W 64
     rw [hu3_pc, BitVec.add_assoc]; exact hret_eq 64 (by decide)
-  have hs4_2 : s4.getReg .x2 = W 0xfffce4 := (hs4_pres .x2 (by decide)).trans ((hu3_pres .x2 (by decide)).trans hs3_2)
+  have hs4_2 : s4.getReg .x2 = W 0xfffcec := (hs4_pres .x2 (by decide)).trans ((hu3_pres .x2 (by decide)).trans hs3_2)
   have hs4_m_s2 : MemEqOutside [(0xff7b28, 0xff8e30)] s2 s4 :=
     mem_trans_single (fun q hq => (hu3_m q).trans ((hs3_m q hq).trans (hu2_m q))) hs4_m (by decide) (by decide)
   have hs4_mid : DataAt DpBoot.middle 0xff7b28 s4 :=
     middle_data (hs3_row.keep (fun q hq => (hs4_m q hq).trans (hu3_m q)) (by decide) (.inl (by decide))) hs4_row
-  -- Step 4: ba4 (2w) + jal dpChain (DP54_CUT1 rows 0..9)
   have hr4a := symRun_reloc ba4Blk rfl (CodeAt.sub hcB 16 2 (by decide)) s4 hs4_pc' trivial
   let u4 := ba4Blk.res.st.toState s4 (ba4Blk.res.pc.eval s4 + ((pcB + W 64) - 0x1000#64))
   have hu4_pc : u4.pc = pcB + W 72 := rel_pc pcB 16 2
@@ -2014,8 +1745,7 @@ theorem buildAllDp_run {im : Image}
   have hs5_pc' : s5.pc = pcB + W 76 := by
     rw [hs5_pc]; change (u4.pc + 4#64) &&& ~~~1#64 = pcB + W 76
     rw [hu4_pc, BitVec.add_assoc]; exact hret_eq 76 (by decide)
-  have hs5_2 : s5.getReg .x2 = W 0xfffce4 := (hs5_pres .x2 (by decide)).trans ((hu4_pres .x2 (by decide)).trans hs4_2)
-  -- Step 5: ba5 (1w) + jal dpRow (DP54_CUT1 row 10)
+  have hs5_2 : s5.getReg .x2 = W 0xfffcec := (hs5_pres .x2 (by decide)).trans ((hu4_pres .x2 (by decide)).trans hs4_2)
   have hr5a := symRun_reloc ba5Blk rfl (CodeAt.sub hcB 19 1 (by decide)) s5 hs5_pc' trivial
   let u5 := ba5Blk.res.st.toState s5 (ba5Blk.res.pc.eval s5 + ((pcB + W 76) - 0x1000#64))
   have hu5_pc : u5.pc = pcB + W 80 := rel_pc pcB 19 1
@@ -2038,8 +1768,7 @@ theorem buildAllDp_run {im : Image}
   have hs6_pc' : s6.pc = pcB + W 84 := by
     rw [hs6_pc]; change (u5.pc + 4#64) &&& ~~~1#64 = pcB + W 84
     rw [hu5_pc, BitVec.add_assoc]; exact hret_eq 84 (by decide)
-  have hs6_2 : s6.getReg .x2 = W 0xfffce4 := (hs6_pres .x2 (by decide)).trans ((hu5_pres .x2 (by decide)).trans hs5_2)
-  -- Step 6: ba6 (1w) + jal dpRow (DP54_CUT1 row 11, W=53!)
+  have hs6_2 : s6.getReg .x2 = W 0xfffcec := (hs6_pres .x2 (by decide)).trans ((hu5_pres .x2 (by decide)).trans hs5_2)
   have hr6a := symRun_reloc ba6Blk rfl (CodeAt.sub hcB 21 1 (by decide)) s6 hs6_pc' trivial
   let u6 := ba6Blk.res.st.toState s6 (ba6Blk.res.pc.eval s6 + ((pcB + W 84) - 0x1000#64))
   have hu6_pc : u6.pc = pcB + W 88 := rel_pc pcB 21 1
@@ -2062,7 +1791,7 @@ theorem buildAllDp_run {im : Image}
   have hs7_pc' : s7.pc = pcB + W 92 := by
     rw [hs7_pc]; change (u6.pc + 4#64) &&& ~~~1#64 = pcB + W 92
     rw [hu6_pc, BitVec.add_assoc]; exact hret_eq 92 (by decide)
-  have hs7_2 : s7.getReg .x2 = W 0xfffce4 := (hs7_pres .x2 (by decide)).trans ((hu6_pres .x2 (by decide)).trans hs6_2)
+  have hs7_2 : s7.getReg .x2 = W 0xfffcec := (hs7_pres .x2 (by decide)).trans ((hu6_pres .x2 (by decide)).trans hs6_2)
   have hs7_m_s4 : MemEqOutside [(0xff8e30, 0xffcf70)] s4 s7 :=
     mem_trans_single (mem_trans_single (fun q hq => (hu5_m q).trans ((hs5_m q hq).trans (hu4_m q)))
       (fun q hq => (hu6_m q).trans (hs6_m q hq)) (by decide) (by decide)) hs7_m (by decide) (by decide)
@@ -2085,7 +1814,6 @@ theorem buildAllDp_run {im : Image}
     exact joinData (joinData h1 h2 (by rw [DpBoot.plain_bytes]) (by rw [DpBoot.plain_bytes])) hs7_dp54
       (by rw [List.length_append, DpBoot.plain_bytes, DpBoot.middle_bytes])
       (by rw [List.length_append, DpBoot.plain_bytes, DpBoot.middle_bytes])
-  -- Step 7: ba7 (3w) + jal dpChain (PD p=0 rows 0..9, W0=53 ALREADY in a2!)
   have hr7a := symRun_reloc ba7Blk rfl (CodeAt.sub hcB 23 3 (by decide)) s7 hs7_pc' trivial
   let u7 := ba7Blk.res.st.toState s7 (ba7Blk.res.pc.eval s7 + ((pcB + W 92) - 0x1000#64))
   have hu7_pc : u7.pc = pcB + W 104 := rel_pc pcB 23 3
@@ -2103,8 +1831,7 @@ theorem buildAllDp_run {im : Image}
   have hs8_pc' : s8.pc = pcB + W 108 := by
     rw [hs8_pc]; change (u7.pc + 4#64) &&& ~~~1#64 = pcB + W 108
     rw [hu7_pc, BitVec.add_assoc]; exact hret_eq 108 (by decide)
-  have hs8_2 : s8.getReg .x2 = W 0xfffce4 := (hs8_pres .x2 (by decide)).trans ((hu7_pres .x2 (by decide)).trans hs7_2)
-  -- Step 8: ba8 (1w) + jal dpRow (PD p=0 row 10: S = 439)
+  have hs8_2 : s8.getReg .x2 = W 0xfffcec := (hs8_pres .x2 (by decide)).trans ((hu7_pres .x2 (by decide)).trans hs7_2)
   have hr8a := symRun_reloc ba8Blk rfl (CodeAt.sub hcB 27 1 (by decide)) s8 hs8_pc' trivial
   let u8 := ba8Blk.res.st.toState s8 (ba8Blk.res.pc.eval s8 + ((pcB + W 108) - 0x1000#64))
   have hu8_pc : u8.pc = pcB + W 112 := rel_pc pcB 27 1
@@ -2127,8 +1854,7 @@ theorem buildAllDp_run {im : Image}
   have hs9_pc' : s9.pc = pcB + W 116 := by
     rw [hs9_pc]; change (u8.pc + 4#64) &&& ~~~1#64 = pcB + W 116
     rw [hu8_pc, BitVec.add_assoc]; exact hret_eq 116 (by decide)
-  have hs9_2 : s9.getReg .x2 = W 0xfffce4 := (hs9_pres .x2 (by decide)).trans ((hu8_pres .x2 (by decide)).trans hs8_2)
-  -- Step 9: ba9 (1w) + jal dpRow (PD p=0 row 11: S = 449)
+  have hs9_2 : s9.getReg .x2 = W 0xfffcec := (hs9_pres .x2 (by decide)).trans ((hu8_pres .x2 (by decide)).trans hs8_2)
   have hr9a := symRun_reloc ba9Blk rfl (CodeAt.sub hcB 29 1 (by decide)) s9 hs9_pc' trivial
   let u9 := ba9Blk.res.st.toState s9 (ba9Blk.res.pc.eval s9 + ((pcB + W 116) - 0x1000#64))
   have hu9_pc : u9.pc = pcB + W 120 := rel_pc pcB 29 1
@@ -2151,7 +1877,7 @@ theorem buildAllDp_run {im : Image}
   have hs10_pc' : s10.pc = pcB + W 124 := by
     rw [hs10_pc]; change (u9.pc + 4#64) &&& ~~~1#64 = pcB + W 124
     rw [hu9_pc, BitVec.add_assoc]; exact hret_eq 124 (by decide)
-  have hs10_2 : s10.getReg .x2 = W 0xfffce4 := (hs10_pres .x2 (by decide)).trans ((hu9_pres .x2 (by decide)).trans hs9_2)
+  have hs10_2 : s10.getReg .x2 = W 0xfffcec := (hs10_pres .x2 (by decide)).trans ((hu9_pres .x2 (by decide)).trans hs9_2)
   have hs10_m_s7 : MemEqOutside [(0xfea4e0, 0xfee580)] s7 s10 :=
     mem_trans_single (mem_trans_single (fun q hq => (hu8_m q).trans ((hs8_m q hq).trans (hu7_m q)))
       (fun q hq => (hu9_m q).trans (hs9_m q hq)) (by decide) (by decide)) hs10_m (by decide) (by decide)
@@ -2161,7 +1887,6 @@ theorem buildAllDp_run {im : Image}
     dataAt_pd_spec0
       (fun r hr => (hs8_rows r hr).keep hs10_m_s8 (by interval_cases r <;> decide) (.inl (by interval_cases r <;> decide)))
       (hs9_row.keep (fun q hq => (hs10_m q hq).trans (hu9_m q)) (by decide) (.inl (by decide))) hs10_row
-  -- Step 10: ba10 (3w) + jal copyWords (copy 961 words from 0xff8e30 to 0xfee580; preserves a2=53!)
   have hr10a := symRun_reloc ba10Blk rfl (CodeAt.sub hcB 31 3 (by decide)) s10 hs10_pc' trivial
   let u10 := ba10Blk.res.st.toState s10 (ba10Blk.res.pc.eval s10 + ((pcB + W 124) - 0x1000#64))
   have hu10_pc : u10.pc = pcB + W 136 := rel_pc pcB 31 3
@@ -2179,7 +1904,7 @@ theorem buildAllDp_run {im : Image}
   have hs11_pc' : s11.pc = pcB + W 140 := by
     rw [hs11_pc]; change (u10.pc + 4#64) &&& ~~~1#64 = pcB + W 140
     rw [hu10_pc, BitVec.add_assoc]; exact hret_eq 140 (by decide)
-  have hs11_2 : s11.getReg .x2 = W 0xfffce4 := (hs11_pres .x2 (by decide)).trans ((hu10_pres .x2 (by decide)).trans hs10_2)
+  have hs11_2 : s11.getReg .x2 = W 0xfffcec := (hs11_pres .x2 (by decide)).trans ((hu10_pres .x2 (by decide)).trans hs10_2)
   have hs11_12 : s11.getReg .x12 = W 53 := (hs11_pres .x12 (by decide)).trans ((hu10_pres .x12 (by decide)).trans hs10_12)
   have hs11_rows : ∀ r ≤ 8, HalfRow s11 54 8 r (0xfee580 + 8 * chainStart 54 r) (chainSpan 54 r) := by
     intro r hr i hi
@@ -2196,7 +1921,6 @@ theorem buildAllDp_run {im : Image}
     exact hs5_rows r (by omega) i hi
   have hs11_spec1a : DataAt (((PairedDisk.spec.drop 12).take 9).flatMap PairedDisk.chunk) 0xfee580 s11 :=
     dataAt_pd_spec1a hs11_rows
-  -- Step 11: ba11 (4w) + jal dpRow (PD p=8 row 9, S=396; a2=53 ALREADY in a2!)
   have hr11a := symRun_reloc ba11Blk rfl (CodeAt.sub hcB 35 4 (by decide)) s11 hs11_pc' trivial
   let u11 := ba11Blk.res.st.toState s11 (ba11Blk.res.pc.eval s11 + ((pcB + W 140) - 0x1000#64))
   have hu11_pc : u11.pc = pcB + W 156 := rel_pc pcB 35 4
@@ -2219,8 +1943,7 @@ theorem buildAllDp_run {im : Image}
   have hs12_pc' : s12.pc = pcB + W 160 := by
     rw [hs12_pc]; change (u11.pc + 4#64) &&& ~~~1#64 = pcB + W 160
     rw [hu11_pc, BitVec.add_assoc]; exact hret_eq 160 (by decide)
-  have hs12_2 : s12.getReg .x2 = W 0xfffce4 := (hs12_pres .x2 (by decide)).trans ((hu11_pres .x2 (by decide)).trans hs11_2)
-  -- Step 12: ba12 (1w) + jal copyWords (copy 239 words from 0xff0388 to 0xff0fe8; preserves a0, a2, a3, a4!)
+  have hs12_2 : s12.getReg .x2 = W 0xfffcec := (hs12_pres .x2 (by decide)).trans ((hu11_pres .x2 (by decide)).trans hs11_2)
   have hr12a := symRun_reloc ba12Blk rfl (CodeAt.sub hcB 40 1 (by decide)) s12 hs12_pc' trivial
   let u12 := ba12Blk.res.st.toState s12 (ba12Blk.res.pc.eval s12 + ((pcB + W 160) - 0x1000#64))
   have hu12_pc : u12.pc = pcB + W 164 := rel_pc pcB 40 1
@@ -2238,14 +1961,13 @@ theorem buildAllDp_run {im : Image}
   have hs13_pc' : s13.pc = pcB + W 168 := by
     rw [hs13_pc]; change (u12.pc + 4#64) &&& ~~~1#64 = pcB + W 168
     rw [hu12_pc, BitVec.add_assoc]; exact hret_eq 168 (by decide)
-  have hs13_2 : s13.getReg .x2 = W 0xfffce4 := (hs13_pres .x2 (by decide)).trans ((hu12_pres .x2 (by decide)).trans hs12_2)
+  have hs13_2 : s13.getReg .x2 = W 0xfffcec := (hs13_pres .x2 (by decide)).trans ((hu12_pres .x2 (by decide)).trans hs12_2)
   have hs13_10 : s13.getReg .x10 = W 0xff0388 := (hs13_pres .x10 (by decide)).trans ((hu12_pres .x10 (by decide)).trans hs12_10)
   have hs13_12 : s13.getReg .x12 = W 53 := (hs13_pres .x12 (by decide)).trans ((hu12_pres .x12 (by decide)).trans hs12_12)
   have hs13_13 : s13.getReg .x13 = W 396 := (hs13_pres .x13 (by decide)).trans ((hu12_pres .x13 (by decide)).trans hs12_13)
   have hs13_14 : s13.getReg .x14 = W 476 := (hs13_pres .x14 (by decide)).trans ((hu12_pres .x14 (by decide)).trans hs12_14)
   have hs13_row9b : HalfRow s13 54 8 9 0xff0fe8 239 := fun i hi =>
     (hs13_cp i hi).trans ((hu12_m _).trans (hs12_row i (by omega)))
-  -- Step 13: ba13 (1w) + jal dpRow (PD p=8 row 10, S=449; a0,a2,a3,a4 preserved!)
   have hr13a := symRun_reloc ba13Blk rfl (CodeAt.sub hcB 42 1 (by decide)) s13 hs13_pc' trivial
   let u13 := ba13Blk.res.st.toState s13 (ba13Blk.res.pc.eval s13 + ((pcB + W 168) - 0x1000#64))
   have hu13_pc : u13.pc = pcB + W 172 := rel_pc pcB 42 1
@@ -2267,14 +1989,13 @@ theorem buildAllDp_run {im : Image}
   have hs14_pc' : s14.pc = pcB + W 176 := by
     rw [hs14_pc]; change (u13.pc + 4#64) &&& ~~~1#64 = pcB + W 176
     rw [hu13_pc, BitVec.add_assoc]; exact hret_eq 176 (by decide)
-  have hs14_2 : s14.getReg .x2 = W 0xfffce4 := (hs14_pres .x2 (by decide)).trans ((hu13_pres .x2 (by decide)).trans hs13_2)
-  -- Step 14: ba14 (1w: addi a0, sp, -84) + jal zero, 0x4ef0 (word 45)
+  have hs14_2 : s14.getReg .x2 = W 0xfffcec := (hs14_pres .x2 (by decide)).trans ((hu13_pres .x2 (by decide)).trans hs13_2)
   have hr14a := symRun_reloc ba14Blk rfl (CodeAt.sub hcB 44 1 (by decide)) s14 hs14_pc' trivial
   let u14 := ba14Blk.res.st.toState s14 (ba14Blk.res.pc.eval s14 + ((pcB + W 176) - 0x1000#64))
   have hu14_pc : u14.pc = pcB + W 180 := rel_pc pcB 44 1
   have hu14_m : ∀ q, u14.getMem q = s14.getMem q := SymState.memEq_of_nil rfl s14 _
   have hu14_pres : RegsPreserved [.x10] s14 u14 := SymState.regsPreserved rfl s14 _
-  have hu14_10 : u14.getReg .x10 = W 0xfffc90 := by
+  have hu14_10 : u14.getReg .x10 = W 0xfffc98 := by
     simp only [u14, SymState.toState_getReg, ba14Blk.res, RegFile.get, E.eval, BinOp.eval, hs14_2]; decide
   have hfRet : fetch im u14 = some (.base (.JAL .x0 13036#21)) := by
     rw [CodeAt.fetch_at hcB 45 0x2ec0306f#32 rfl u14 hu14_pc]; rfl
@@ -2383,11 +2104,11 @@ private theorem descOdd_halves : ∀ i < 9,
 private theorem descEven_halves : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((descAndNibBytes.drop (8 * ((9 + i) / 4))).take 8)) ((9 + i) % 4)).toNat =
       FoldGen.descEven.getD i 0 := by decide +kernel
-private theorem vfDiskNib_slices {s : MachineState} (h : DataAt vfDiskPackedNib 0xfffc70 s) :
-    DataAt PairedDisk.metadata 0xfffc70 s ∧
-    DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xfffc90 s ∧
-    DataAt descAndNibBytes 0xfffcc0 s ∧
-    DataAt RankBoot.vsgCompactPad 0xfffd18 s := by
+private theorem vfDiskNib_slices {s : MachineState} (h : DataAt vfDiskPackedNib 0xfffc78 s) :
+    DataAt PairedDisk.metadata 0xfffc78 s ∧
+    DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xfffc98 s ∧
+    DataAt descAndNibBytes 0xfffcc8 s ∧
+    DataAt RankBoot.vsgCompactPad 0xfffd20 s := by
   have lmeta : PairedDisk.metadata.length = 32 := rfl
   have llit  : PairedDisk.literals.length = 32 := rfl
   have lcon  : PairedDisk.constants.length = 16 := rfl
@@ -2395,9 +2116,9 @@ private theorem vfDiskNib_slices {s : MachineState} (h : DataAt vfDiskPackedNib 
       (descAndNibBytes ++ RankBoot.vsgCompactPad)) := by
     simp only [vfDiskPackedNib, descAndNibBytes, List.append_assoc]
   rw [h1] at h
-  obtain ⟨hmeta, r1⟩ := split_data (b := 0xfffc90) h (by rw [lmeta]) (by rw [lmeta])
-  obtain ⟨hlc, r2⟩ := split_data (b := 0xfffcc0) r1 (by rw [List.length_append, llit, lcon]) (by rw [List.length_append, llit, lcon])
-  obtain ⟨hdr, hsg⟩ := split_data (b := 0xfffd18) r2 (by rw [descAndNibBytes_len]) (by rw [descAndNibBytes_len])
+  obtain ⟨hmeta, r1⟩ := split_data (b := 0xfffc98) h (by rw [lmeta]) (by rw [lmeta])
+  obtain ⟨hlc, r2⟩ := split_data (b := 0xfffcc8) r1 (by rw [List.length_append, llit, lcon]) (by rw [List.length_append, llit, lcon])
+  obtain ⟨hdr, hsg⟩ := split_data (b := 0xfffd20) r2 (by rw [descAndNibBytes_len]) (by rw [descAndNibBytes_len])
   exact ⟨hmeta, hlc, hdr, hsg⟩
 private theorem dataAt_zeros {s : MachineState} {base n : Nat}
     (h8 : n % 8 = 0) (hz : ∀ i, 8 * i < n → s.getMem (W (base + 8 * i)) = 0#64) :
@@ -2466,15 +2187,51 @@ theorem rfCode_len : rfCode.length = 30 := rfl
 def rbInitCode : List (BitVec 32) := [0x00ff32b7#32, 0x97028293#32]
 theorem rbInitCode_len : rbInitCode.length = 2 := rfl
 
+def rbHoleA : List (BitVec 32) := [
+  0x01800813#32, 0x00079663#32, 0x003e9813#32, 0x02880813#32,
+  0x004e8793#32, 0x01e61a63#32, 0xfed2b823#32, 0x00000693#32,
+  0x41d787b3#32, 0x41d787b3#32, 0x030686b3#32, 0x00f71733#32, 0xbd1fd06f#32]
+theorem rbHoleA_len : rbHoleA.length = 13 := rfl
+
+def rbHoleB : List (BitVec 32) := [
+  0x02d2a423#32, 0x02e2a623#32, 0x0382b783#32, 0x02f68833#32,
+  0x01030333#32, 0x02f70833#32, 0x010383b3#32, 0x53c0006f#32]
+theorem rbHoleB_len : rbHoleB.length = 8 := rfl
+
+def rbHoleC : List (BitVec 32) := [
+  0x001f1693#32, 0x00d66863#32, 0x00068f13#32, 0x100006b7#32,
+  0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32,
+  0x0102b803#32, 0x00081463#32, 0x00d2b823#32, 0x1190206f#32]
+theorem rbHoleC_len : rbHoleC.length = 12 := rfl
+
+def rbHoleB1 : List (BitVec 32) := [
+  0x00f60633#32, 0x04028293#32, 0xfffe0e13#32, 0x000e1e63#32,
+  0xff838813#32, 0x004e9893#32, 0x41180833#32, 0x0104b423#32,
+  0xe60e8a63#32, 0x4d40006f#32, 0x0002e683#32, 0xc11fd06f#32]
+theorem rbHoleB1_len : rbHoleB1.length = 12 := rfl
+
+def rbHoleA1 : List (BitVec 32) := [0x0042e703#32, 0x0062a423#32, 0x2440006f#32]
+theorem rbHoleA1_len : rbHoleA1.length = 3 := rfl
+
+def rbHoleA2 : List (BitVec 32) := [0x0072a623#32, 0x40e00833#32, 0x02e87833#32, 0x1350006f#32]
+theorem rbHoleA2_len : rbHoleA2.length = 4 := rfl
+
+def rbHoleF : List (BitVec 32) := [0x0302b023#32, 0x0302b783#32, 0x5950006f#32]
+theorem rbHoleF_len : rbHoleF.length = 3 := rfl
+
+structure RbHolesAt (im : Image) : Prop where
+  holeA  : CodeAt im 0x40e0#64 rbHoleA
+  holeB  : CodeAt im 0x1ce0#64 rbHoleB
+  holeC  : CodeAt im 0x2238#64 rbHoleC
+  holeB1 : CodeAt im 0x4b7c#64 rbHoleB1
+  holeA1 : CodeAt im 0x27b8#64 rbHoleA1
+  holeA2 : CodeAt im 0x2a04#64 rbHoleA2
+  holeF  : CodeAt im 0x3344#64 rbHoleF
+
 def rbCode : List (BitVec 32) := [
-  0x0002b383#32, 0x0182be03#32, 0x00700337#32, 0x00100613#32, 0x0082bf83#32, 0x00100f13#32, 0x00028493#32, 0x02028293#32,
-  0x0282be83#32, 0x0002e683#32, 0x0042e703#32, 0x0062a423#32, 0x0072a623#32, 0x40e00833#32, 0x02e87833#32, 0x0302b023#32,
-  0x0302b783#32, 0x01800813#32, 0x00079663#32, 0x003e9813#32, 0x02880813#32, 0x004e8793#32, 0x01e61a63#32, 0xfed2b823#32,
-  0x00000693#32, 0x41d787b3#32, 0x41d787b3#32, 0x030686b3#32, 0x00f71733#32, 0x02d2a423#32, 0x02e2a623#32, 0x0382b783#32,
-  0x02f68833#32, 0x01030333#32, 0x02f70833#32, 0x010383b3#32, 0x001f1693#32, 0x00d66863#32, 0x00068f13#32, 0x100006b7#32,
-  0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x0102b803#32, 0x00081463#32, 0x00d2b823#32, 0x00f60633#32,
-  0x04028293#32, 0xfffe0e13#32, 0xf40e1ee3#32, 0xff838813#32, 0x004e9893#32, 0x41180833#32, 0x0104b423#32, 0xf20e82e3#32]
-theorem rbCode_len : rbCode.length = 56 := rfl
+  0x0002b383#32, 0x0182be03#32, 0x00700337#32, 0x00100613#32, 0x0082bf83#32,
+  0x00100f13#32, 0x00028493#32, 0x02028293#32, 0x0282be83#32, 0x1710006f#32]
+theorem rbCode_len : rbCode.length = 10 := rfl
 
 def booksSparseNat : Nat := 0x13800000000000000480000000000000000000000000000000000000000000d4000000000000000310000000000000000000000000000000005000000000000006400000000000000480000000000000000000000000000000000000000000d97c0000000000138310000000000000000000000000000000005000000000000009c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d0000000000000032000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d000000000000004e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000008c0000000000000019000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000007900000000000000270000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000079000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000a0000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000da00000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002400000222000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000005dd00000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000001c5c00000000000000010000000000000000000000000000000100000000000000000000000000000000000000000000020400000000000000000008000000000001000000000000000d00000000000000000000000080003200000000000098ec00000000000000020000000000000000480000000000000000000000000000000000000000000d40000000000000002100000000000000000000000000000000080000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000003f000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000490000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000007c000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000fa00000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004800000248000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003ef00000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d3a000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000028140000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000002040000000000000000000000500013e2da000000000000000a000000000000000000000000800022000000000000ad9bc000000000000003c000000000000000480000000000000000000000000000000000000000000d4000000000000000110000000000000000000000000000000003000000000000002000000000000000480000000000000000000000000000000000000000000e4e000000000003c011000000000000000000000000000000000300000000000001e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000090000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000900000000000000f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000051000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000470000000000000078000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004700000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000075000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000d900000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003600000242000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003de00000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000ccd0000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000257f00000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000020400000000000000000000005a000f7534000000000000000e000000000000000000000000900012000000000000b0ef60000000000000020000000000000000480000000000000000000000000000000000000000000d40000000000000000100000000000000000000000000000000080000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000003f0000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000004900000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000079000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000ec00000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000246000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003e800000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d09000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000026df0000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000002040000000000000000000000480014c954000000000000000a000000000000000000000000800002000000000000ad3320
 def booksFullNat : Nat := 0x13800000000000000480000000000000078000000000000000000000000000d4000000000000000310000dad2a0009859c00000000000000005000000000000006400000000000000480000000000000078000000000000000000000000000d97c0000000000138310000dad2a000982ae00000000000000005000000000000009c0000000000000000000000200000027000000000000000000000000000000000000000000000320000dabf200096aea0000000010000000d0000000000000032000000000000000000000020000002700000000000000000000000000000000000000000104e320000dab8e0009634c0000000010000000d000000000000004e00000000000000000000002000001a4000000000000000000000000000000000000000001000320000daaf20008e3540000000010000008c0000000000000019000000000000000000000020000016b000000000000000000000000000000000000000002027320000daac00008bfe1000000001000000790000000000000027000000000000000000000400000016b000000000000000000000000000000000000000002000320000da1000008889400000002000000079000000000000002000000000000000000000020000001e0000000000000000000000000000000000000000003000320000d9d0000084c94000000010000000a00000000000000010000000000000000000000400000028e000000000000000000000000000000000000000004000320000d9900000823b4000000020000000da00000000000000080000000000000000000004800000666000000000000000100000000000000000000000005000320000d96c00007f0840000000240000022200000000000000040000000000000000000010000001197000000000000000000000000000000000000000006000320000d92c00007aa28000000080000005dd00000000000000020000000000000000000020000005514000000000000000000000000000000000000000007000320000d8ec00007000000000010000001c5c0000000000000001000000000000000000400000000000000000000000000000000000000000000000000000000002040098ec00007000000008000000000001000000000000000d00000000000000010000000000dad288000000000098ec000000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000210000b038c000a8af4000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000220000b028c0009ed740000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000220000afa8c000992340000000100000004900000000000000400000000000000000000001000000136000000000000000000000000000000000000000002000220000af68c000944b40000000100000007c00000000000000200000000000000000000002000000271000000000000000000000000000000000000000003000220000af28c0008f694000000020000000fa000000000000001000000000000000000000048000005b4000000000000000100000000000000000000000004000220000aee0c00089b5400000004800000248000000000000000800000000000000000000100000009d5800000000000000000000000000000000000000005000220000ae60c00084ca8000000100000003ef00000000000000040000000000000000000010000002111000000000000000000000000000000000000000006000220000ae20c0007c86400000010000000d3a00000000000000020000000000000000000040000006432000000000000000000000000000000000000000007000220000ada0c000700000000004000000281400000000000000010000000000000000000005000000000000000000000000100000000000000000000000000000020400ad9bc000700000000000500013e2da000000000000000a000000000013e2da0000000000b038b80000000000ad9bc000000000000003c000000000000000480000000000000048000000000000000000000000000d4000000000000000110000b4098000ab2d500000000000000003000000000000002000000000000000480000000000000048000000000000000000000000000e4e000000000003c0110000b4098000ab2450000000000000000300000000000001e00000000000000000000000100000016800000000000000000000000000000000000000000000120000b3eb8000a881500000000100000009000000000000001000000000000000000000001000000168000000000000000000000000000000000000000010f0120000b3ea8000a86ad0000000010000000900000000000000f000000000000000000000001000000ca800000000000000000000000000000000000000001000120000b3db80009c8d500000000100000051000000000000000800000000000000000000001000000b1800000000000000000000000000000000000000002078120000b3db00009c34900000000100000047000000000000007800000000000000000000020000000b1800000000000000000000000000000000000000002000120000b2eb0000970150000000200000004700000000000000400000000000000000000001000000124800000000000000000000000000000000000000003000120000b2ab0000926f5000000010000000750000000000000020000000000000000000000200000021e800000000000000000000000000000000000000004000120000b26b00008e325000000020000000d9000000000000001000000000000000000000036000005a5000000000000000340000000000000000000000005000120000b2350000888d500000003600000242000000000000000800000000000000000000100000009ab000000000000000000000000000000000000000006000120000b1b5000083b7d000000100000003de00000000000000040000000000000000000010000002000800000000000000000000000000000000000000007000120000b17500007bb7b00000010000000ccd00000000000000020000000000000000000040000005dbd800000000000000000000000000000000000000008000120000b0f50000700000000004000000257f00000000000000010000000000000000000005a00000000000000000000000100000000000000000000000000000020400b0ef60007000000000005a000f7534000000000000000e00000000000f75340000000000b409780000000000b0ef600000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000010000afc7a000a7be5000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000020000afb7a0009de650000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000020000af37a00098325000000010000000490000000000000040000000000000000000000100000012e800000000000000000000000000000000000000002000020000aef7a00093785000000010000000790000000000000020000000000000000000000200000024e000000000000000000000000000000000000000003000020000aeb7a0008edc5000000020000000ec000000000000001000000000000000000000040000005af000000000000000000000000000000000000000004000020000ae77a000892d500000004000000246000000000000000800000000000000000000100000009c4000000000000000000000000000000000000000005000020000adf7a000844b5000000100000003e800000000000000040000000000000000000010000002096800000000000000000000000000000000000000006000020000adb7a0007c25b00000010000000d090000000000000002000000000000000000004000000612d800000000000000000000000000000000000000007000020000ad37a00070000000000400000026df00000000000000010000000000000000000004800000000000000000000000100000000000000000000000000000020400ad332000700000000000480014c954000000000000000a000000000014c9540000000000afc7980000000000ad3320
@@ -2527,7 +2284,6 @@ private theorem bshift_mod (M K o : Nat) (h : o + 8 ≤ K) :
 private theorem W_ne {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) (h : x ≠ y) : W x ≠ W y :=
   fun e => h (Lz.W_inj hx hy e)
 
--- === PART 1: R-f (30w @ 0x1ffc..0x2074) ===
 private abbrev rfInitCode  : List (BitVec 32) := rfCode.take 2
 private abbrev rfResetCode : List (BitVec 32) := (rfCode.drop 2).take 4
 private abbrev rfRowCode   : List (BitVec 32) := (rfCode.drop 6).take 23
@@ -2898,33 +2654,38 @@ theorem rf_run {im : Image} (hc : CodeAt im 0x1ff4#64 rfCode) (s : MachineState)
     have h1 := hq _ (List.mem_singleton.mpr rfl)
     exact tmem q (by simp only at h1; omega)
 
--- === PART 2: R-b1 (66w @ 0x55ec..0x56f4) ===
 private abbrev rbLayerCode   : List (BitVec 32) := rbCode.take 9
-private abbrev rbRec1Code    : List (BitVec 32) := (rbCode.drop 13).take 6
-private abbrev rbRec1ZCode   : List (BitVec 32) := (rbCode.drop 19).take 2
-private abbrev rbRecLoChkCode: List (BitVec 32) := (rbCode.drop 21).take 2
-private abbrev rbRecLo1Code  : List (BitVec 32) := (rbCode.drop 23).take 4
-private abbrev rbRecMulCode  : List (BitVec 32) := (rbCode.drop 27).take 2
-private abbrev rbRecUpdCode  : List (BitVec 32) := (rbCode.drop 31).take 7
-private abbrev rbRecD1Code   : List (BitVec 32) := (rbCode.drop 38).take 3
-private abbrev rbRecHvCode   : List (BitVec 32) := (rbCode.drop 41).take 5
-private abbrev rbRecW2ZCode  : List (BitVec 32) := (rbCode.drop 46).take 1
-private abbrev rbRec3Code    : List (BitVec 32) := (rbCode.drop 47).take 4
-private abbrev rbEndCode     : List (BitVec 32) := (rbCode.drop 51).take 5
+private abbrev rbRec1aCode   : List (BitVec 32) := (rbHoleA2.drop 1).take 2
+private abbrev rbRec1bCode   : List (BitVec 32) := rbHoleF.take 2
+private abbrev rbRec1ChkCode : List (BitVec 32) := rbHoleA.take 2
+private abbrev rbRec1ZCode   : List (BitVec 32) := (rbHoleA.drop 2).take 2
+private abbrev rbRecLoChkCode: List (BitVec 32) := (rbHoleA.drop 4).take 2
+private abbrev rbRecLo1Code  : List (BitVec 32) := (rbHoleA.drop 6).take 4
+private abbrev rbRecMulCode  : List (BitVec 32) := (rbHoleA.drop 10).take 2
+private abbrev rbRecUpd1Code : List (BitVec 32) := (rbHoleB.drop 2).take 5
+private abbrev rbRecUpd2Code : List (BitVec 32) := rbHoleC.take 2
+private abbrev rbRecD1Code   : List (BitVec 32) := (rbHoleC.drop 2).take 3
+private abbrev rbRecHvCode   : List (BitVec 32) := (rbHoleC.drop 5).take 5
+private abbrev rbRecW2ZCode  : List (BitVec 32) := (rbHoleC.drop 10).take 1
+private abbrev rbRec3Code    : List (BitVec 32) := rbHoleB1.take 4
+private abbrev rbEndCode     : List (BitVec 32) := (rbHoleB1.drop 4).take 5
 
 shrincs_block rbInitBlk     := symRun {} rbInitCode     0x206c#64 2
-shrincs_block rbLayerBlk    := symRun {} rbLayerCode    0x55ec#64 9
-shrincs_block rbRec1Blk     := symRun {} rbRec1Code     0x5620#64 6
-shrincs_block rbRec1ZBlk    := symRun {} rbRec1ZCode    0x5638#64 2
-shrincs_block rbRecLoChkBlk := symRun {} rbRecLoChkCode 0x5640#64 2
-shrincs_block rbRecLo1Blk   := symRun {} rbRecLo1Code   0x5648#64 4
-shrincs_block rbRecMulBlk   := symRun {} rbRecMulCode   0x5658#64 2
-shrincs_block rbRecUpdBlk   := symRun {} rbRecUpdCode   0x5668#64 7
-shrincs_block rbRecD1Blk    := symRun {} rbRecD1Code    0x5684#64 3
-shrincs_block rbRecHvBlk    := symRun {} rbRecHvCode    0x5690#64 5
-shrincs_block rbRecW2ZBlk   := symRun {} rbRecW2ZCode   0x56a4#64 1
-shrincs_block rbRec3Blk     := symRun {} rbRec3Code     0x56a8#64 4
-shrincs_block rbEndBlk      := symRun {} rbEndCode      0x56b8#64 5
+shrincs_block rbLayerBlk    := symRun {} rbLayerCode    0x4210#64 9
+shrincs_block rbRec1aBlk    := symRun {} rbRec1aCode    0x2a08#64 2
+shrincs_block rbRec1bBlk    := symRun {} rbRec1bCode    0x3344#64 2
+shrincs_block rbRec1ChkBlk  := symRun {} rbRec1ChkCode  0x40e0#64 2
+shrincs_block rbRec1ZBlk    := symRun {} rbRec1ZCode    0x40e8#64 2
+shrincs_block rbRecLoChkBlk := symRun {} rbRecLoChkCode 0x40f0#64 2
+shrincs_block rbRecLo1Blk   := symRun {} rbRecLo1Code   0x40f8#64 4
+shrincs_block rbRecMulBlk   := symRun {} rbRecMulCode   0x4108#64 2
+shrincs_block rbRecUpd1Blk  := symRun {} rbRecUpd1Code  0x1ce8#64 5
+shrincs_block rbRecUpd2Blk  := symRun {} rbRecUpd2Code  0x2238#64 2
+shrincs_block rbRecD1Blk    := symRun {} rbRecD1Code    0x2240#64 3
+shrincs_block rbRecHvBlk    := symRun {} rbRecHvCode    0x224c#64 5
+shrincs_block rbRecW2ZBlk   := symRun {} rbRecW2ZCode   0x2260#64 1
+shrincs_block rbRec3Blk     := symRun {} rbRec3Code     0x4b7c#64 4
+shrincs_block rbEndBlk      := symRun {} rbEndCode      0x4b8c#64 5
 
 structure BBS where
   e : Word
@@ -3323,9 +3084,9 @@ private theorem bLast_c : ∀ i < 47, bLast i = true → ((bStep (bSt i) (bW0 i)
   intro i hi hl
   exact (bSt_props i hi).2.2.2.2.2.2 hl
 
-private theorem rbLayer_run {im : Image} (hc : CodeAt im 0x55ec#64 rbLayerCode) (s : MachineState)
-    (hpc : s.pc = 0x55ec#64) {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h5 : s.getReg .x5 = W h) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x5610#64 ∧ t.getReg .x5 = W (h + 32) ∧ t.getReg .x9 = W h ∧
+private theorem rbLayer_run {im : Image} (hc : CodeAt im 0x4210#64 rbLayerCode) (s : MachineState)
+    (hpc : s.pc = 0x4210#64) {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h5 : s.getReg .x5 = W h) :
+    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x4234#64 ∧ t.getReg .x5 = W (h + 32) ∧ t.getReg .x9 = W h ∧
       t.getReg .x10 = s.getReg .x10 ∧
       regsBBS t = ⟨0x700000#64, s.getMem (W h), 1#64, s.getMem (W (h + 24)), s.getMem (W (h + 72)), 1#64,
         s.getMem (W (h + 8))⟩ ∧
@@ -3353,8 +3114,9 @@ private theorem rbLayer_run {im : Image} (hc : CodeAt im 0x55ec#64 rbLayerCode) 
     SymState.memEq_of_nil rfl s _⟩
 
 set_option maxHeartbeats 2500000 in
-private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9).take 42)) (s : MachineState)
-    (hpc : s.pc = 0x5610#64) {a : Nat} (ha1 : 16 ≤ a) (ha : a + 64 ≤ 2 ^ 24) (ha8 : a % 8 = 0)
+private theorem rbRec_run {im : Image}
+    (hh : RbHolesAt im) (s : MachineState)
+    (hpc : s.pc = 0x4ba4#64) {a : Nat} (ha1 : 16 ≤ a) (ha : a + 64 ≤ 2 ^ 24) (ha8 : a % 8 = 0)
     (h5 : s.getReg .x5 = W a)
     (he32 : (s.getReg .x6).toNat < 2 ^ 32)
     (hes32 : (bEs (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48)))).toNat < 2 ^ 32)
@@ -3363,7 +3125,7 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
     (hc01 : s.getReg .x29 = 0#64 ∨ s.getReg .x29 = 1#64) :
     ∃ t k c, Steps im s k c t ∧ k ≤ 50 ∧ c ≤ 140 ∧
       t.pc = (if (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).cnt = 0#64
-              then 0x56b8#64 else 0x5610#64) ∧
+              then 0x4b8c#64 else 0x4ba4#64) ∧
       t.getReg .x5 = W (a + 64) ∧ t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       regsBBS t = bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56))) ∧
       (∀ idx < 4, t.getMem (W (a + bCellOff idx)) =
@@ -3404,30 +3166,45 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
   have nm16_32 : W (a - 16) ≠ W (a + 32) := W_ne (by omega) (by omega) (by omega)
   have nm16_40 : W (a - 16) ≠ W (a + 40) := W_ne (by omega) (by omega) (by omega)
   have nm16_56 : W (a - 16) ≠ W (a + 56) := W_ne (by omega) (by omega) (by omega)
-  have hcL0  : CodeAt im 0x5610#64 [0x0002e683#32] := code_slice hc 0 1 (by decide) (by decide) (by decide)
-  have hcL1  : CodeAt im 0x5614#64 [0x0042e703#32] := code_slice hc 1 1 (by decide) (by decide) (by decide)
-  have hcSW0 : CodeAt im 0x5618#64 [0x0062a423#32] := code_slice hc 2 1 (by decide) (by decide) (by decide)
-  have hcSW1 : CodeAt im 0x561c#64 [0x0072a623#32] := code_slice hc 3 1 (by decide) (by decide) (by decide)
-  have hc1   : CodeAt im 0x5620#64 rbRec1Code      := code_slice hc 4 6 (by decide) (by decide) (by decide)
-  have hc1Z  : CodeAt im 0x5638#64 rbRec1ZCode     := code_slice hc 10 2 (by decide) (by decide) (by decide)
-  have hcLC  : CodeAt im 0x5640#64 rbRecLoChkCode  := code_slice hc 12 2 (by decide) (by decide) (by decide)
-  have hcL1b : CodeAt im 0x5648#64 rbRecLo1Code    := code_slice hc 14 4 (by decide) (by decide) (by decide)
-  have hcMul : CodeAt im 0x5658#64 rbRecMulCode    := code_slice hc 18 2 (by decide) (by decide) (by decide)
-  have hcSW2 : CodeAt im 0x5660#64 [0x02d2a423#32] := code_slice hc 20 1 (by decide) (by decide) (by decide)
-  have hcSW3 : CodeAt im 0x5664#64 [0x02e2a623#32] := code_slice hc 21 1 (by decide) (by decide) (by decide)
-  have hcUpd : CodeAt im 0x5668#64 rbRecUpdCode    := code_slice hc 22 7 (by decide) (by decide) (by decide)
-  have hcD1  : CodeAt im 0x5684#64 rbRecD1Code     := code_slice hc 29 3 (by decide) (by decide) (by decide)
-  have hcHv  : CodeAt im 0x5690#64 rbRecHvCode     := code_slice hc 32 5 (by decide) (by decide) (by decide)
-  have hcW2Z : CodeAt im 0x56a4#64 rbRecW2ZCode    := code_slice hc 37 1 (by decide) (by decide) (by decide)
-  have hc3   : CodeAt im 0x56a8#64 rbRec3Code      := code_slice hc 38 4 (by decide) (by decide) (by decide)
-  -- Step 1: lwu a3, 0(t0); lwu a4, 4(t0)
+  have hcL0   : CodeAt im 0x4ba4#64 [0x0002e683#32] := code_slice hh.holeB1 10 1 (by decide) (by decide) (by decide)
+  have hcJ0a  : CodeAt im 0x4ba8#64 [0xc11fd06f#32] := code_slice hh.holeB1 11 1 (by decide) (by decide) (by decide)
+  have hcL1   : CodeAt im 0x27b8#64 [0x0042e703#32] := code_slice hh.holeA1 0 1 (by decide) (by decide) (by decide)
+  have hcSW0  : CodeAt im 0x27bc#64 [0x0062a423#32] := code_slice hh.holeA1 1 1 (by decide) (by decide) (by decide)
+  have hcJ0b  : CodeAt im 0x27c0#64 [0x2440006f#32] := code_slice hh.holeA1 2 1 (by decide) (by decide) (by decide)
+  have hcSW1  : CodeAt im 0x2a04#64 [0x0072a623#32] := code_slice hh.holeA2 0 1 (by decide) (by decide) (by decide)
+  have hc1a   : CodeAt im 0x2a08#64 rbRec1aCode     := code_slice hh.holeA2 1 2 (by decide) (by decide) (by decide)
+  have hcJ0c  : CodeAt im 0x2a10#64 [0x1350006f#32] := code_slice hh.holeA2 3 1 (by decide) (by decide) (by decide)
+  have hc1b   : CodeAt im 0x3344#64 rbRec1bCode     := code_slice hh.holeF 0 2 (by decide) (by decide) (by decide)
+  have hcJ1   : CodeAt im 0x334c#64 [0x5950006f#32] := code_slice hh.holeF 2 1 (by decide) (by decide) (by decide)
+  have hc3    : CodeAt im 0x4b7c#64 rbRec3Code      := code_slice hh.holeB1 0 4 (by decide) (by decide) (by decide)
+  have hc1Chk : CodeAt im 0x40e0#64 rbRec1ChkCode     := code_slice hh.holeA 0 2 (by decide) (by decide) (by decide)
+  have hc1Z   : CodeAt im 0x40e8#64 rbRec1ZCode       := code_slice hh.holeA 2 2 (by decide) (by decide) (by decide)
+  have hcLC   : CodeAt im 0x40f0#64 rbRecLoChkCode    := code_slice hh.holeA 4 2 (by decide) (by decide) (by decide)
+  have hcL1b  : CodeAt im 0x40f8#64 rbRecLo1Code      := code_slice hh.holeA 6 4 (by decide) (by decide) (by decide)
+  have hcMul  : CodeAt im 0x4108#64 rbRecMulCode      := code_slice hh.holeA 10 2 (by decide) (by decide) (by decide)
+  have hcJ2   : CodeAt im 0x4110#64 [0xbd1fd06f#32] := code_slice hh.holeA 12 1 (by decide) (by decide) (by decide)
+  have hcSW2 : CodeAt im 0x1ce0#64 [0x02d2a423#32] := code_slice hh.holeB 0 1 (by decide) (by decide) (by decide)
+  have hcSW3 : CodeAt im 0x1ce4#64 [0x02e2a623#32] := code_slice hh.holeB 1 1 (by decide) (by decide) (by decide)
+  have hcU1  : CodeAt im 0x1ce8#64 rbRecUpd1Code   := code_slice hh.holeB 2 5 (by decide) (by decide) (by decide)
+  have hcJ3  : CodeAt im 0x1cfc#64 [0x53c0006f#32] := code_slice hh.holeB 7 1 (by decide) (by decide) (by decide)
+  have hcU2  : CodeAt im 0x2238#64 rbRecUpd2Code   := code_slice hh.holeC 0 2 (by decide) (by decide) (by decide)
+  have hcD1  : CodeAt im 0x2240#64 rbRecD1Code     := code_slice hh.holeC 2 3 (by decide) (by decide) (by decide)
+  have hcHv  : CodeAt im 0x224c#64 rbRecHvCode     := code_slice hh.holeC 5 5 (by decide) (by decide) (by decide)
+  have hcW2Z : CodeAt im 0x2260#64 rbRecW2ZCode    := code_slice hh.holeC 10 1 (by decide) (by decide) (by decide)
+  have hcJ4  : CodeAt im 0x2264#64 [0x1190206f#32] := code_slice hh.holeC 11 1 (by decide) (by decide) (by decide)
   have hfL0 : fetch im s = some (.base (.LWU .x13 .x5 0#12)) := by
     rw [CodeAt.fetch_at hcL0 0 0x0002e683#32 rfl s hpc]; rfl
   have stL0 := step_lwu hfL0 (by
     rw [h5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega)
   let s1 := (s.setReg .x13 ((s.getWord32 (s.getReg .x5 + signExtend12 0#12)).zeroExtend 64)).setPC (s.pc + 4#64)
-  have s1_pc : s1.pc = 0x5614#64 := by change s.pc + 4#64 = _; rw [hpc]; rfl
+  have s1_pc0 : s1.pc = 0x4ba8#64 := by change s.pc + 4#64 = _; rw [hpc]; rfl
+  have hfJ0a : fetch im s1 = some (.base (.JAL .x0 2087952#21)) := by
+    rw [CodeAt.fetch_at hcJ0a 0 0xc11fd06f#32 rfl s1 s1_pc0]; rfl
+  obtain ⟨s1J, stJ0a, s1J_pc, s1J_m, s1J_r⟩ :
+      ∃ x : MachineState, Steps im s1 1 1 x ∧ x.pc = 0x27b8#64 ∧
+        (∀ q, x.getMem q = s1.getMem q) ∧ (∀ r, x.getReg r = s1.getReg r) :=
+    ⟨_, step_jal hfJ0a, jal_pc_eq 0x4ba8#64 s1_pc0 (by decide), fun _ => jal_getMem, fun _ => jal_x0_getReg⟩
   have s1_r : ∀ r, r ≠ .x13 → s1.getReg r = s.getReg r := fun r hr => by
     change (s.setReg .x13 _).getReg r = _; exact MachineState.getReg_setReg_ne s .x13 r _ hr.symm
   have s1_5 : s1.getReg .x5 = W a := (s1_r .x5 (by decide)).trans h5
@@ -3435,64 +3212,99 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
     change (s.setReg .x13 _).getReg .x13 = _
     rw [MachineState.getReg_setReg_eq (by decide), h5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
     unfold MachineState.getWord32; obtain ⟨ha1', ha2'⟩ := align_self ha8 (by omega); rw [ha1', ha2']; exact lwu_lo_eq_bCap _
-  have hfL1 : fetch im s1 = some (.base (.LWU .x14 .x5 4#12)) := by
-    rw [CodeAt.fetch_at hcL1 0 0x0042e703#32 rfl s1 s1_pc]; rfl
+  have hfL1 : fetch im s1J = some (.base (.LWU .x14 .x5 4#12)) := by
+    rw [CodeAt.fetch_at hcL1 0 0x0042e703#32 rfl s1J s1J_pc]; rfl
   have stL1 := step_lwu hfL1 (by
-    rw [s1_5, show signExtend12 4#12 = 4#64 from rfl, e4]
+    rw [s1J_r, s1_5, show signExtend12 4#12 = 4#64 from rfl, e4]
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega)
-  let s2 := (s1.setReg .x14 ((s1.getWord32 (s1.getReg .x5 + signExtend12 4#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
-  have s2_pc : s2.pc = 0x5618#64 := by change s1.pc + 4#64 = _; rw [s1_pc]; rfl
-  have s2_m : ∀ q, s2.getMem q = s.getMem q := fun _ => rfl
+  let s2 := (s1J.setReg .x14 ((s1J.getWord32 (s1J.getReg .x5 + signExtend12 4#12)).zeroExtend 64)).setPC (s1J.pc + 4#64)
+  have s2_pc : s2.pc = 0x27bc#64 := by change s1J.pc + 4#64 = _; rw [s1J_pc]; rfl
+  have s2_m : ∀ q, s2.getMem q = s.getMem q := fun q => s1J_m q
   have s2_r : ∀ r, r ≠ .x13 → r ≠ .x14 → s2.getReg r = s.getReg r := fun r h13 h14 => by
-    change (s1.setReg .x14 _).getReg r = _
-    rw [MachineState.getReg_setReg_ne s1 .x14 r _ h14.symm]; exact s1_r r h13
+    change (s1J.setReg .x14 _).getReg r = _
+    rw [MachineState.getReg_setReg_ne s1J .x14 r _ h14.symm, s1J_r]; exact s1_r r h13
   have s2_13 : s2.getReg .x13 = bCap (s.getMem (W a)) := by
-    dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]; exact s1_13
+    dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), s1J_r]; exact s1_13
   have s2_14 : s2.getReg .x14 = bMd (s.getMem (W a)) := by
-    change (s1.setReg .x14 _).getReg .x14 = _
-    rw [MachineState.getReg_setReg_eq (by decide), s1_5, show signExtend12 4#12 = 4#64 from rfl, e4]
-    unfold MachineState.getWord32; obtain ⟨ha1', ha2'⟩ := align_add4 ha8 (by omega); rw [ha1', ha2']; exact lwu_hi_eq_bMd _
-  -- Step 1b: sw t1, 8(t0); sw t2, 12(t0)
+    change (s1J.setReg .x14 _).getReg .x14 = _
+    rw [MachineState.getReg_setReg_eq (by decide), s1J_r, s1_5, show signExtend12 4#12 = 4#64 from rfl, e4]
+    unfold MachineState.getWord32; obtain ⟨ha1', ha2'⟩ := align_add4 ha8 (by omega)
+    rw [ha1', ha2', s1J_m]; exact lwu_hi_eq_bMd _
   have hfSW0 : fetch im s2 = some (.base (.SW .x5 .x6 8#12)) := by
     rw [CodeAt.fetch_at hcSW0 0 0x0062a423#32 rfl s2 s2_pc]; rfl
   have stSW0 := step_sw hfSW0 (p := a + 8) (v := (s.getReg .x6).toNat)
     (by rw [s2_r .x5 (by decide) (by decide), h5]; exact e8)
     (by rw [s2_r .x6 (by decide) (by decide)]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
   let s2a := (s2.setWord32 (W (a + 8)) (BitVec.ofNat 32 (s.getReg .x6).toNat)).setPC (s2.pc + 4#64)
-  have s2a_pc : s2a.pc = 0x561c#64 := by change s2.pc + 4#64 = _; rw [s2_pc]; rfl
-  have hfSW1 : fetch im s2a = some (.base (.SW .x5 .x7 12#12)) := by
-    rw [CodeAt.fetch_at hcSW1 0 0x0072a623#32 rfl s2a s2a_pc]; rfl
+  have s2a_pc0 : s2a.pc = 0x27c0#64 := by change s2.pc + 4#64 = _; rw [s2_pc]; rfl
+  have hfJ0b : fetch im s2a = some (.base (.JAL .x0 580#21)) := by
+    rw [CodeAt.fetch_at hcJ0b 0 0x2440006f#32 rfl s2a s2a_pc0]; rfl
+  let s2aJ := (s2a.setReg .x0 (s2a.pc + 4#64)).setPC (s2a.pc + signExtend21 580#21)
+  have stJ0b : Steps im s2a 1 1 s2aJ := step_jal hfJ0b
+  have s2aJ_pc : s2aJ.pc = 0x2a04#64 := jal_pc_eq 0x27c0#64 s2a_pc0 (by decide)
+  have s2aJ_r : ∀ r, s2aJ.getReg r = s2.getReg r := fun _ => jal_x0_getReg
+  have hfSW1 : fetch im s2aJ = some (.base (.SW .x5 .x7 12#12)) := by
+    rw [CodeAt.fetch_at hcSW1 0 0x0072a623#32 rfl s2aJ s2aJ_pc]; rfl
   have stSW1 := step_sw hfSW1 (p := a + 12) (v := (s.getReg .x7).toNat)
-    (by rw [show s2a.getReg .x5 = s2.getReg .x5 from rfl, s2_r .x5 (by decide) (by decide), h5]; exact e12)
-    (by rw [show s2a.getReg .x7 = s2.getReg .x7 from rfl, s2_r .x7 (by decide) (by decide)]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
-  let s2b := (s2a.setWord32 (W (a + 12)) (BitVec.ofNat 32 (s.getReg .x7).toNat)).setPC (s2a.pc + 4#64)
-  have s2b_pc : s2b.pc = 0x5620#64 := by change s2a.pc + 4#64 = _; rw [s2a_pc]; rfl
-  have s2b_r : ∀ r, s2b.getReg r = s2.getReg r := fun _ => rfl
+    (by rw [s2aJ_r, s2_r .x5 (by decide) (by decide), h5]; exact e12)
+    (by rw [s2aJ_r, s2_r .x7 (by decide) (by decide)]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
+  let s2b := (s2aJ.setWord32 (W (a + 12)) (BitVec.ofNat 32 (s.getReg .x7).toNat)).setPC (s2aJ.pc + 4#64)
+  have s2b_pc : s2b.pc = 0x2a08#64 := by change s2aJ.pc + 4#64 = _; rw [s2aJ_pc]; rfl
+  have s2b_r : ∀ r, s2b.getReg r = s2.getReg r := fun r => s2aJ_r r
   have s2b_m : ∀ q, s2b.getMem q = if q = W (a + 8) then BinOp.eval .add (BinOp.eval .sll (s.getReg .x7) 32#64) (s.getReg .x6) else s.getMem q := fun q => by
-    change (((s2.setWord32 (W (a + 8)) (BitVec.ofNat 32 (s.getReg .x6).toNat)).setPC _).setWord32 (W (a + 12)) (BitVec.ofNat 32 (s.getReg .x7).toNat)).getMem q = _
-    have hsw : ∀ (m : MachineState) (p1 p2 : Word) (v1 v2 : BitVec 32) (pc1 : Word),
-        (((m.setWord32 p1 v1).setPC pc1).setWord32 p2 v2).getMem q = ((m.setWord32 p1 v1).setWord32 p2 v2).getMem q :=
-      fun _ _ _ _ _ _ => rfl
+    change (((((s2.setWord32 (W (a + 8)) (BitVec.ofNat 32 (s.getReg .x6).toNat)).setPC _).setReg .x0 _).setPC _).setWord32 (W (a + 12)) (BitVec.ofNat 32 (s.getReg .x7).toNat)).getMem q = _
+    have hsw : ∀ (m : MachineState) (p1 p2 : Word) (v1 v2 : BitVec 32) (pc1 pc2 : Word) (ra0 : Word),
+        (((((m.setWord32 p1 v1).setPC pc1).setReg .x0 ra0).setPC pc2).setWord32 p2 v2).getMem q = ((m.setWord32 p1 v1).setWord32 p2 v2).getMem q :=
+      fun _ _ _ _ _ _ _ _ => rfl
     rw [hsw, show a + 12 = (a + 8) + 4 by omega, setWord32_pair_getMem s2 (p := a + 8) (by omega) (by omega) (s.getReg .x6) (s.getReg .x7) he32 q, s2_m]
-  -- Step 2: rbRec1 (6w) + optional rbRec1Z (2w)
-  have hobl1 : rbRec1Blk.res.obligs s2b := by
-    simp only [rbRec1Blk.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, s2b_r, s2_r .x5 (by decide) (by decide), h5, e32, e48]
+  have st1a := symRun_sound rbRec1aBlk hc1a s2b s2b_pc trivial
+  let u1_0 := rbRec1aBlk.res.toState s2b
+  have u1_0_mem : ∀ q, u1_0.getMem q = s2b.getMem q := SymState.memEq_of_nil rfl s2b _
+  have u1_0_r : ∀ r, r ∉ ([.x16] : List Reg) → u1_0.getReg r = s2.getReg r := fun r hr =>
+    (SymState.regsPreserved (clob := [.x16]) rfl s2b _ r hr).trans (s2b_r r)
+  have u1_0_16 : u1_0.getReg .x16 = BinOp.eval .remu (BinOp.eval .sub 0#64 (bMd (s.getMem (W a)))) (bMd (s.getMem (W a))) := by
+    simp only [u1_0, Result.toState_getReg, rbRec1aBlk.res, RegFile.get, E.eval, BinOp.eval, s2b_r, s2_14]
+  have hfJ0c : fetch im u1_0 = some (.base (.JAL .x0 2356#21)) := by
+    rw [CodeAt.fetch_at hcJ0c 0 0x1350006f#32 rfl u1_0 rfl]; rfl
+  obtain ⟨u1_0J, stJ0c, u1_0J_pc, u1_0J_m, u1_0J_r⟩ :
+      ∃ x : MachineState, Steps im u1_0 1 1 x ∧ x.pc = 0x3344#64 ∧
+        (∀ q, x.getMem q = s2b.getMem q) ∧ (∀ r, x.getReg r = u1_0.getReg r) :=
+    ⟨_, step_jal hfJ0c, jal_pc_eq 0x2a10#64 rfl (by decide), fun q => (jal_getMem).trans (u1_0_mem q), fun _ => jal_x0_getReg⟩
+  have hobl1b : rbRec1bBlk.res.obligs u1_0J := by
+    simp only [rbRec1bBlk.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, u1_0J_r, u1_0_r .x5 (by decide), s2_r .x5 (by decide) (by decide), h5, e32, e48]
     exact ⟨v 48 (by omega) rfl, v 32 (by omega) rfl⟩
-  have st1 := symRun_sound rbRec1Blk hc1 s2b s2b_pc hobl1
-  let u1 := rbRec1Blk.res.toState s2b
-  have u1_mem : ∀ q, u1.getMem q =
+  have st1b := symRun_sound rbRec1bBlk hc1b u1_0J u1_0J_pc hobl1b
+  let u1a := rbRec1bBlk.res.toState u1_0J
+  have u1a_mem : ∀ q, u1a.getMem q =
       if q = W (a + 32) then BinOp.eval .remu (BinOp.eval .sub 0#64 (bMd (s.getMem (W a)))) (bMd (s.getMem (W a)))
       else s2b.getMem q := fun q => by
-    rw [show u1 = rbRec1Blk.res.toState s2b from rfl, Result.toState_getMem]
-    simp only [rbRec1Blk.res, memEval, Addr.eval, E.eval, BinOp.eval, s2b_r, s2_r .x5 (by decide) (by decide), s2_14, h5, e32]
+    rw [show u1a = rbRec1bBlk.res.toState u1_0J from rfl, Result.toState_getMem]
+    simp only [rbRec1bBlk.res, memEval, Addr.eval, E.eval, BinOp.eval, u1_0J_r, u1_0_r .x5 (by decide), s2_r .x5 (by decide) (by decide), u1_0_16, h5, e32, u1_0J_m]
+  have u1a_r : ∀ r, r ∉ ([.x15, .x16] : List Reg) → u1a.getReg r = s2.getReg r := fun r hr =>
+    ((SymState.regsPreserved (clob := [.x15]) rfl u1_0J _ r (by intro h; apply hr; simp at h; simp [h])).trans (u1_0J_r r)).trans
+      (u1_0_r r (by intro h; apply hr; simp at h; simp [h]))
+  have u1a_15 : u1a.getReg .x15 = s.getMem (W (a + 48)) := by
+    simp only [u1a, Result.toState_getReg, rbRec1bBlk.res, RegFile.get, E.eval, BinOp.eval, memEval, Addr.eval,
+      UnOp.eval, LoadKind.fromWord, u1_0J_r, u1_0_r .x5 (by decide), s2_r .x5 (by decide) (by decide), h5, e48, e32, n32_48.symm, if_false, u1_0J_m, s2b_m, n8_48.symm]
+  have hfJ1 : fetch im u1a = some (.base (.JAL .x0 3476#21)) := by
+    rw [CodeAt.fetch_at hcJ1 0 0x5950006f#32 rfl u1a rfl]; rfl
+  obtain ⟨u1aJ, stJ1, u1aJ_pc, u1aJ_m, u1aJ_r⟩ :
+      ∃ x : MachineState, Steps im u1a 1 1 x ∧ x.pc = 0x40e0#64 ∧
+        (∀ q, x.getMem q = u1a.getMem q) ∧ (∀ r, x.getReg r = u1a.getReg r) :=
+    ⟨_, step_jal hfJ1, jal_pc_eq 0x334c#64 rfl (by decide), fun _ => jal_getMem, fun _ => jal_x0_getReg⟩
+  have st1chk := symRun_sound rbRec1ChkBlk hc1Chk u1aJ u1aJ_pc trivial
+  let u1 := rbRec1ChkBlk.res.toState u1aJ
+  have u1_mem : ∀ q, u1.getMem q =
+      if q = W (a + 32) then BinOp.eval .remu (BinOp.eval .sub 0#64 (bMd (s.getMem (W a)))) (bMd (s.getMem (W a)))
+      else s2b.getMem q := fun q => ((SymState.memEq_of_nil rfl u1aJ _ q).trans (u1aJ_m q)).trans (u1a_mem q)
   have u1_r : ∀ r, r ∉ ([.x15, .x16] : List Reg) → u1.getReg r = s2.getReg r := fun r hr =>
-    (SymState.regsPreserved (clob := [.x15, .x16]) rfl s2b _ r hr).trans (s2b_r r)
+    ((SymState.regsPreserved (clob := [.x16]) rfl u1aJ _ r (by intro h; apply hr; simp at h; simp [h])).trans (u1aJ_r r)).trans (u1a_r r hr)
   have u1_16 : u1.getReg .x16 = 24#64 := rfl
-  have u1_pc : u1.pc = if s.getMem (W (a + 48)) = 0#64 then 0x5638#64 else 0x5640#64 := by
-    simp only [u1, Result.toState_pc, rbRec1Blk.res, E.eval, CmpOp.eval, BinOp.eval, memEval, Addr.eval,
-      s2b_r, s2_r .x5 (by decide) (by decide), h5, e48, e32, n32_48.symm, if_false, s2b_m, n8_48.symm]
+  have u1_pc : u1.pc = if s.getMem (W (a + 48)) = 0#64 then 0x40e8#64 else 0x40f0#64 := by
+    simp only [u1, Result.toState_pc, rbRec1ChkBlk.res, E.eval, CmpOp.eval, BinOp.eval, u1aJ_r, u1a_15]
     by_cases h48 : s.getMem (W (a + 48)) = 0#64 <;> simp [h48]
-  have hbr1 : ∃ u2 k1 c1, Steps im s2b k1 c1 u2 ∧ k1 ≤ 8 ∧ c1 ≤ 50 ∧ u2.pc = 0x5640#64 ∧
+  have st1 := (((st1a.trans stJ0c).trans st1b).trans stJ1).trans st1chk
+  have hbr1 : ∃ u2 k1 c1, Steps im s2b k1 c1 u2 ∧ k1 ≤ 10 ∧ c1 ≤ 52 ∧ u2.pc = 0x40f0#64 ∧
       (∀ q, u2.getMem q = u1.getMem q) ∧
       (∀ r, r ∉ ([.x15, .x16] : List Reg) → u2.getReg r = s2.getReg r) ∧
       u2.getReg .x16 = BinOp.eval .sub (BinOp.eval .add (BinOp.eval .sll (s.getReg .x29) 3#64) 40#64)
@@ -3501,17 +3313,18 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
     · rw [if_pos h48] at u1_pc
       have st1Z := symRun_sound rbRec1ZBlk hc1Z u1 u1_pc trivial
       let u2 := rbRec1ZBlk.res.toState u1
-      refine ⟨u2, rbRec1Blk.res.steps + rbRec1ZBlk.res.steps, rbRec1Blk.res.cycles + rbRec1ZBlk.res.cycles,
+      refine ⟨u2, rbRec1aBlk.res.steps + 1 + rbRec1bBlk.res.steps + 1 + rbRec1ChkBlk.res.steps + rbRec1ZBlk.res.steps,
+        rbRec1aBlk.res.cycles + 1 + rbRec1bBlk.res.cycles + 1 + rbRec1ChkBlk.res.cycles + rbRec1ZBlk.res.cycles,
         st1.trans st1Z, by decide, by decide, rfl, SymState.memEq_of_nil rfl u1 _,
         fun r hr => (SymState.regsPreserved (clob := [.x16]) rfl u1 _ r (by intro h; apply hr; simp at h; simp [h])).trans (u1_r r hr), ?_⟩
       rw [← bEs_branch, if_pos h48]
       simp only [u2, Result.toState_getReg, rbRec1ZBlk.res, RegFile.get, E.eval, BinOp.eval,
         u1_r .x29 (by decide), s2_r .x29 (by decide) (by decide)]
     · rw [if_neg h48] at u1_pc
-      refine ⟨u1, rbRec1Blk.res.steps, rbRec1Blk.res.cycles, st1, by decide, by decide, u1_pc, fun _ => rfl, u1_r, ?_⟩
+      refine ⟨u1, rbRec1aBlk.res.steps + 1 + rbRec1bBlk.res.steps + 1 + rbRec1ChkBlk.res.steps,
+        rbRec1aBlk.res.cycles + 1 + rbRec1bBlk.res.cycles + 1 + rbRec1ChkBlk.res.cycles, st1, by decide, by decide, u1_pc, fun _ => rfl, u1_r, ?_⟩
       rw [← bEs_branch, if_neg h48, u1_16]
   obtain ⟨u2, k1, c1, st12, hk1, hc1', u2_pc, u2_m, u2_r, u2_16⟩ := hbr1
-  -- Step 3: rbRecLoChk (3w) + optional rbRecLo1 (4w) + rbRecMul (2w)
   have stLC := symRun_sound rbRecLoChkBlk hcLC u2 u2_pc trivial
   let u2a := rbRecLoChkBlk.res.toState u2
   have u2a_m : ∀ q, u2a.getMem q = u1.getMem q := fun q => (SymState.memEq_of_nil rfl u2 _ q).trans (u2_m q)
@@ -3520,7 +3333,7 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
   have u2a_15 : u2a.getReg .x15 = BinOp.eval .add (s.getReg .x29) 4#64 := by
     simp only [u2a, Result.toState_getReg, rbRecLoChkBlk.res, RegFile.get, E.eval, BinOp.eval,
       u2_r .x29 (by decide), s2_r .x29 (by decide) (by decide)]
-  have u2a_pc : u2a.pc = if s.getReg .x12 = 1#64 then 0x5648#64 else 0x5658#64 := by
+  have u2a_pc : u2a.pc = if s.getReg .x12 = 1#64 then 0x40f8#64 else 0x4108#64 := by
     simp only [u2a, Result.toState_pc, rbRecLoChkBlk.res, E.eval, CmpOp.eval,
       u2_r .x12 (by decide), s2_r .x12 (by decide) (by decide),
       u2_r .x30 (by decide), s2_r .x30 (by decide) (by decide)]
@@ -3529,7 +3342,7 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
       simp [h1, heq]
     · have hne : s.getReg .x12 ≠ s.getReg .x30 := fun h => h1 (hlo_p.mp h)
       simp [h1, hne]
-  have hbrLo : ∃ u2b kLo cLo, Steps im u2a kLo cLo u2b ∧ kLo ≤ 4 ∧ cLo ≤ 4 ∧ u2b.pc = 0x5658#64 ∧
+  have hbrLo : ∃ u2b kLo cLo, Steps im u2a kLo cLo u2b ∧ kLo ≤ 4 ∧ cLo ≤ 4 ∧ u2b.pc = 0x4108#64 ∧
       (∀ q, u2b.getMem q = if s.getReg .x12 = 1#64 ∧ q = W (a - 16) then bCap (s.getMem (W a)) else u1.getMem q) ∧
       (∀ r, r ∉ ([.x13, .x15] : List Reg) → u2b.getReg r = u2a.getReg r) ∧
       u2b.getReg .x13 = (if s.getReg .x12 = 1#64 then 0#64 else bCap (s.getMem (W a))) ∧
@@ -3575,21 +3388,26 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
       ((u2a_r r (fun h => hr ((by decide : ∀ x ∈ ([.x15] : List Reg), x ∈ [.x13, .x14, .x15, .x16, .x17]) r h))).trans
       ((u2_r r (fun h => hr ((by decide : ∀ x ∈ ([.x15, .x16] : List Reg), x ∈ [.x13, .x14, .x15, .x16, .x17]) r h))).trans
       (s2_r r (fun h => hr (by simp [h])) (fun h => hr (by simp [h]))))))
-  -- Step 3b: sw a3, 40(t0); sw a4, 44(t0)
-  have hfSW2 : fetch im u2c = some (.base (.SW .x5 .x13 40#12)) := by
-    rw [CodeAt.fetch_at hcSW2 0 0x02d2a423#32 rfl u2c rfl]; rfl
+  have hfJ2 : fetch im u2c = some (.base (.JAL .x0 2087888#21)) := by
+    rw [CodeAt.fetch_at hcJ2 0 0xbd1fd06f#32 rfl u2c rfl]; rfl
+  obtain ⟨u2cJ, stJ2, u2cJ_pc, u2cJ_m, u2cJ_r⟩ :
+      ∃ x : MachineState, Steps im u2c 1 1 x ∧ x.pc = 0x1ce0#64 ∧
+        (∀ q, x.getMem q = u2b.getMem q) ∧ (∀ r, x.getReg r = u2c.getReg r) :=
+    ⟨_, step_jal hfJ2, jal_pc_eq 0x4110#64 rfl (by decide), fun q => (jal_getMem).trans (u2c_m q), fun _ => jal_x0_getReg⟩
+  have hfSW2 : fetch im u2cJ = some (.base (.SW .x5 .x13 40#12)) := by
+    rw [CodeAt.fetch_at hcSW2 0 0x02d2a423#32 rfl u2cJ u2cJ_pc]; rfl
   have stSW2 := step_sw hfSW2 (p := a + 40) (v := (bEs (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48)))).toNat)
-    (by rw [u2c_r_s .x5 (by decide), h5]; exact e40) (by rw [u2c_13]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
-  let u2d := (u2c.setWord32 (W (a + 40)) (BitVec.ofNat 32 (bEs (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48)))).toNat)).setPC (u2c.pc + 4#64)
-  have u2d_pc : u2d.pc = 0x5664#64 := rfl
+    (by rw [u2cJ_r, u2c_r_s .x5 (by decide), h5]; exact e40) (by rw [u2cJ_r, u2c_13]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
+  let u2d := (u2cJ.setWord32 (W (a + 40)) (BitVec.ofNat 32 (bEs (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48)))).toNat)).setPC (u2cJ.pc + 4#64)
+  have u2d_pc : u2d.pc = 0x1ce4#64 := by change u2cJ.pc + 4#64 = _; rw [u2cJ_pc]; rfl
   have hfSW3 : fetch im u2d = some (.base (.SW .x5 .x14 44#12)) := by
     rw [CodeAt.fetch_at hcSW3 0 0x02e2a623#32 rfl u2d u2d_pc]; rfl
   have stSW3 := step_sw hfSW3 (p := a + 44) (v := (bBs (regsBBS s) (s.getMem (W a))).toNat)
-    (by rw [show u2d.getReg .x5 = u2c.getReg .x5 from rfl, u2c_r_s .x5 (by decide), h5]; exact e44)
-    (by rw [show u2d.getReg .x14 = u2c.getReg .x14 from rfl, u2c_14]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
+    (by rw [show u2d.getReg .x5 = u2cJ.getReg .x5 from rfl, u2cJ_r, u2c_r_s .x5 (by decide), h5]; exact e44)
+    (by rw [show u2d.getReg .x14 = u2cJ.getReg .x14 from rfl, u2cJ_r, u2c_14]; exact BitVec.eq_of_toNat_eq (by simp [W])) (by omega) (by omega)
   let u2e := (u2d.setWord32 (W (a + 44)) (BitVec.ofNat 32 (bBs (regsBBS s) (s.getMem (W a))).toNat)).setPC (u2d.pc + 4#64)
-  have u2e_pc : u2e.pc = 0x5668#64 := rfl
-  have u2e_r : ∀ r, u2e.getReg r = u2c.getReg r := fun _ => rfl
+  have u2e_pc : u2e.pc = 0x1ce8#64 := by change u2d.pc + 4#64 = _; rw [u2d_pc]; rfl
+  have u2e_r : ∀ r, u2e.getReg r = u2c.getReg r := fun r => u2cJ_r r
   have u2e_m : ∀ q, u2e.getMem q =
       if q = W (a + 40) then BinOp.eval .add (BinOp.eval .sll (bBs (regsBBS s) (s.getMem (W a))) 32#64)
         (bEs (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))))
@@ -3597,34 +3415,54 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
     have hsw : ∀ (m : MachineState) (p1 p2 : Word) (v1 v2 : BitVec 32) (pc1 : Word),
         (((m.setWord32 p1 v1).setPC pc1).setWord32 p2 v2).getMem q = ((m.setWord32 p1 v1).setWord32 p2 v2).getMem q :=
       fun _ _ _ _ _ _ => rfl
-    change (((u2c.setWord32 _ _).setPC _).setWord32 _ _).getMem q = _
-    rw [hsw, show a + 44 = (a + 40) + 4 by omega, setWord32_pair_getMem u2c (p := a + 40) (by omega) (by omega) _ _ hes32 q, u2c_m]
-  -- Step 4: rbRecUpd (7w) + optional rbRecD1 (3w)
+    change (((u2cJ.setWord32 _ _).setPC _).setWord32 _ _).getMem q = _
+    rw [hsw, show a + 44 = (a + 40) + 4 by omega, setWord32_pair_getMem u2cJ (p := a + 40) (by omega) (by omega) _ _ hes32 q, u2cJ_m]
   have u2e_56 : u2e.getMem (W (a + 56)) = s.getMem (W (a + 56)) := by
     rw [u2e_m, if_neg n40_56.symm, u2b_m, if_neg (by intro h; exact nm16_56 h.2.symm), u1_mem, if_neg n32_56.symm, s2b_m, if_neg n8_56.symm]
-  have hoblU : rbRecUpdBlk.res.obligs u2e := by
-    simp only [rbRecUpdBlk.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, u2e_r, u2c_r_s .x5 (by decide), h5, e56]
+  have hoblU1 : rbRecUpd1Blk.res.obligs u2e := by
+    simp only [rbRecUpd1Blk.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, u2e_r, u2c_r_s .x5 (by decide), h5, e56]
     exact v 56 (by omega) rfl
-  have stUpd := symRun_sound rbRecUpdBlk hcUpd u2e u2e_pc hoblU
-  let u3a := rbRecUpdBlk.res.toState u2e
-  have u3a_m : ∀ q, u3a.getMem q = u2e.getMem q := SymState.memEq_of_nil rfl u2e _
-  have u3a_r : ∀ r, r ∉ ([.x6, .x7, .x13, .x15, .x16] : List Reg) → u3a.getReg r = u2c.getReg r := fun r hr =>
-    (SymState.regsPreserved (clob := [.x6, .x7, .x13, .x15, .x16]) rfl u2e _ r hr).trans (u2e_r r)
-  have u3a_6 : u3a.getReg .x6 = (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).e := by
-    simp only [u3a, Result.toState_getReg, rbRecUpdBlk.res, RegFile.get, E.eval, BinOp.eval,
+  have stUpd1 := symRun_sound rbRecUpd1Blk hcU1 u2e u2e_pc hoblU1
+  let u2f := rbRecUpd1Blk.res.toState u2e
+  have u2f_m : ∀ q, u2f.getMem q = u2e.getMem q := SymState.memEq_of_nil rfl u2e _
+  have u2f_r : ∀ r, r ∉ ([.x6, .x7, .x15, .x16] : List Reg) → u2f.getReg r = u2c.getReg r := fun r hr =>
+    (SymState.regsPreserved (clob := [.x6, .x7, .x15, .x16]) rfl u2e _ r hr).trans (u2e_r r)
+  have u2f_6 : u2f.getReg .x6 = (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).e := by
+    simp only [u2f, Result.toState_getReg, rbRecUpd1Blk.res, RegFile.get, E.eval, BinOp.eval,
       u2e_r, u2c_r_s .x5 (by decide), u2c_r_s .x6 (by decide), u2c_13, h5, e56, u2e_56, bStep, regsBBS]
-  have u3a_7 : u3a.getReg .x7 = (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).b := by
-    simp only [u3a, Result.toState_getReg, rbRecUpdBlk.res, RegFile.get, E.eval, BinOp.eval,
+  have u2f_7 : u2f.getReg .x7 = (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).b := by
+    simp only [u2f, Result.toState_getReg, rbRecUpd1Blk.res, RegFile.get, E.eval, BinOp.eval,
       u2e_r, u2c_r_s .x5 (by decide), u2c_r_s .x7 (by decide), u2c_14, h5, e56, u2e_56, bStep, regsBBS]
-  have u3a_15 : u3a.getReg .x15 = s.getMem (W (a + 56)) := by
-    simp only [u3a, Result.toState_getReg, rbRecUpdBlk.res, RegFile.get, E.eval, BinOp.eval, u2e_r, u2c_r_s .x5 (by decide), h5, e56, u2e_56]
+  have u2f_15 : u2f.getReg .x15 = s.getMem (W (a + 56)) := by
+    simp only [u2f, Result.toState_getReg, rbRecUpd1Blk.res, RegFile.get, E.eval, BinOp.eval, u2e_r, u2c_r_s .x5 (by decide), h5, e56, u2e_56]
+  have hfJ3 : fetch im u2f = some (.base (.JAL .x0 1340#21)) := by
+    rw [CodeAt.fetch_at hcJ3 0 0x53c0006f#32 rfl u2f rfl]; rfl
+  obtain ⟨u2fJ, stJ3, u2fJ_pc, u2fJ_m, u2fJ_r⟩ :
+      ∃ x : MachineState, Steps im u2f 1 1 x ∧ x.pc = 0x2238#64 ∧
+        (∀ q, x.getMem q = u2e.getMem q) ∧ (∀ r, x.getReg r = u2f.getReg r) :=
+    ⟨_, step_jal hfJ3, jal_pc_eq 0x1cfc#64 rfl (by decide), fun q => (jal_getMem).trans (u2f_m q), fun _ => jal_x0_getReg⟩
+  have stUpd2 := symRun_sound rbRecUpd2Blk hcU2 u2fJ u2fJ_pc trivial
+  let u3a := rbRecUpd2Blk.res.toState u2fJ
+  have u3a_m : ∀ q, u3a.getMem q = u2e.getMem q := fun q => (SymState.memEq_of_nil rfl u2fJ _ q).trans (u2fJ_m q)
+  have u3a_r_u2f : ∀ r, r ∉ ([.x13] : List Reg) → u3a.getReg r = u2f.getReg r := fun r hr =>
+    (SymState.regsPreserved (clob := [.x13]) rfl u2fJ _ r hr).trans (u2fJ_r r)
+  have u3a_r : ∀ r, r ∉ ([.x6, .x7, .x13, .x15, .x16] : List Reg) → u3a.getReg r = u2c.getReg r := fun r hr =>
+    (u3a_r_u2f r (fun h => hr ((by decide : ∀ x ∈ ([.x13] : List Reg), x ∈ [.x6, .x7, .x13, .x15, .x16]) r h))).trans
+      (u2f_r r (fun h => hr ((by decide : ∀ x ∈ ([.x6, .x7, .x15, .x16] : List Reg), x ∈ [.x6, .x7, .x13, .x15, .x16]) r h)))
+  have u3a_6 : u3a.getReg .x6 = (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).e :=
+    (u3a_r_u2f .x6 (by decide)).trans u2f_6
+  have u3a_7 : u3a.getReg .x7 = (bStep (regsBBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).b :=
+    (u3a_r_u2f .x7 (by decide)).trans u2f_7
+  have u3a_15 : u3a.getReg .x15 = s.getMem (W (a + 56)) :=
+    (u3a_r_u2f .x15 (by decide)).trans u2f_15
   have u3a_13 : u3a.getReg .x13 = BinOp.eval .sll (s.getReg .x30) 1#64 := by
-    simp only [u3a, Result.toState_getReg, rbRecUpdBlk.res, RegFile.get, E.eval, BinOp.eval, u2e_r, u2c_r_s .x30 (by decide)]
-  have u3a_pc : u3a.pc = if s.getReg .x12 < BinOp.eval .sll (s.getReg .x30) 1#64 then 0x5690#64 else 0x5684#64 := by
-    simp only [u3a, Result.toState_pc, rbRecUpdBlk.res, E.eval, CmpOp.eval, BinOp.eval,
-      u2e_r, u2c_r_s .x12 (by decide), u2c_r_s .x30 (by decide)]
+    simp only [u3a, Result.toState_getReg, rbRecUpd2Blk.res, RegFile.get, E.eval, BinOp.eval,
+      u2fJ_r, u2f_r .x30 (by decide), u2c_r_s .x30 (by decide)]
+  have u3a_pc : u3a.pc = if s.getReg .x12 < BinOp.eval .sll (s.getReg .x30) 1#64 then 0x224c#64 else 0x2240#64 := by
+    simp only [u3a, Result.toState_pc, rbRecUpd2Blk.res, E.eval, CmpOp.eval, BinOp.eval,
+      u2fJ_r, u2f_r .x12 (by decide), u2f_r .x30 (by decide), u2c_r_s .x12 (by decide), u2c_r_s .x30 (by decide)]
     simp [BitVec.ult, BitVec.lt_def]
-  have hbrD : ∃ u3b kD cD, Steps im u3a kD cD u3b ∧ kD ≤ 3 ∧ cD ≤ 3 ∧ u3b.pc = 0x5690#64 ∧
+  have hbrD : ∃ u3b kD cD, Steps im u3a kD cD u3b ∧ kD ≤ 3 ∧ cD ≤ 3 ∧ u3b.pc = 0x224c#64 ∧
       (∀ q, u3b.getMem q = u2e.getMem q) ∧
       (∀ r, r ∉ ([.x13, .x30, .x31] : List Reg) → u3b.getReg r = u3a.getReg r) ∧
       u3b.getReg .x30 = bPn (regsBBS s) ∧ u3b.getReg .x31 = bHn (regsBBS s) := by
@@ -3646,7 +3484,6 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
         simp only [u3b, Result.toState_getReg, rbRecD1Blk.res, RegFile.get, E.eval, BinOp.eval, h31]
         bv_omega
   obtain ⟨u3b, kD, cD, stD, hkD, hcD, u3b_pc, u3b_m, u3b_r, u3b_30, u3b_31⟩ := hbrD
-  -- Step 5: rbRecHv (5w) + optional rbRecW2Z (1w)
   have u3b_5 : u3b.getReg .x5 = W a := (u3b_r .x5 (by decide)).trans ((u3a_r .x5 (by decide)).trans ((u2c_r_s .x5 (by decide)).trans h5))
   have u3b_16m : u3b.getMem (W (a + 16)) = s.getMem (W (a + 16)) := by
     rw [u3b_m, u2e_m, if_neg n40_16.symm, u2b_m, if_neg (by intro h; exact nm16_16 h.2.symm), u1_mem, if_neg n32_16.symm, s2b_m, if_neg n8_16.symm]
@@ -3662,10 +3499,10 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
     simp only [u3, Result.toState_getReg, rbRecHvBlk.res, RegFile.get, E.eval, BinOp.eval,
       (u3b_r .x12 (by decide)).trans ((u3a_r .x12 (by decide)).trans (u2c_r_s .x12 (by decide))),
       u3b_30, u3b_31, bHv, regsBBS]
-  have u3_pc : u3.pc = if s.getMem (W (a + 16)) = 0#64 then 0x56a4#64 else 0x56a8#64 := by
+  have u3_pc : u3.pc = if s.getMem (W (a + 16)) = 0#64 then 0x2260#64 else 0x2264#64 := by
     simp only [u3, Result.toState_pc, rbRecHvBlk.res, E.eval, CmpOp.eval, BinOp.eval, u3b_5, e16, u3b_16m]
     by_cases h16 : s.getMem (W (a + 16)) = 0#64 <;> simp [h16]
-  have hbr2 : ∃ u4 k2 c2, Steps im u3 k2 c2 u4 ∧ k2 ≤ 1 ∧ c2 ≤ 1 ∧ u4.pc = 0x56a8#64 ∧
+  have hbr2 : ∃ u4 k2 c2, Steps im u3 k2 c2 u4 ∧ k2 ≤ 1 ∧ c2 ≤ 1 ∧ u4.pc = 0x2264#64 ∧
       (∀ r, u4.getReg r = u3.getReg r) ∧
       (∀ q, u4.getMem q = if q = W (a + 16) then BinOp.eval .add (BinOp.eval .mul (bHv (regsBBS s)) (BinOp.eval .sltu (s.getMem (W (a + 16))) 1#64)) (s.getMem (W (a + 16))) else u2e.getMem q) := by
     by_cases h16 : s.getMem (W (a + 16)) = 0#64
@@ -3688,10 +3525,15 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
       · subst hq; rw [if_pos rfl, ← bHv_branch, if_neg h16, u3_m, ← u3b_m, u3b_16m]
       · rw [if_neg hq, u3_m]
   obtain ⟨u4, k2, c2, st23, hk2, hc2, u4_pc, u4_r, u4_m⟩ := hbr2
-  -- Step 6: rbRec3 (4w)
-  have st3 := symRun_sound rbRec3Blk hc3 u4 u4_pc trivial
-  let t := rbRec3Blk.res.toState u4
-  have t_m : ∀ q, t.getMem q = u4.getMem q := SymState.memEq_of_nil rfl u4 _
+  have hfJ4 : fetch im u4 = some (.base (.JAL .x0 10520#21)) := by
+    rw [CodeAt.fetch_at hcJ4 0 0x1190206f#32 rfl u4 u4_pc]; rfl
+  obtain ⟨u4J, stJ4, u4J_pc, u4J_m, u4J_r⟩ :
+      ∃ x : MachineState, Steps im u4 1 1 x ∧ x.pc = 0x4b7c#64 ∧
+        (∀ q, x.getMem q = u4.getMem q) ∧ (∀ r, x.getReg r = u3.getReg r) :=
+    ⟨_, step_jal hfJ4, jal_pc_eq 0x2264#64 u4_pc (by decide), fun _ => jal_getMem, fun r => jal_x0_getReg.trans (u4_r r)⟩
+  have st3 := symRun_sound rbRec3Blk hc3 u4J u4J_pc trivial
+  let t := rbRec3Blk.res.toState u4J
+  have t_m : ∀ q, t.getMem q = u4.getMem q := fun q => (SymState.memEq_of_nil rfl u4J _ q).trans (u4J_m q)
   have u3_5  : u3.getReg .x5  = W a := (u3_r .x5  (by decide)).trans u3b_5
   have u3_9  : u3.getReg .x9  = s.getReg .x9  := (u3_r .x9  (by decide)).trans ((u3b_r .x9  (by decide)).trans ((u3a_r .x9  (by decide)).trans (u2c_r_s .x9  (by decide))))
   have u3_10 : u3.getReg .x10 = s.getReg .x10 := (u3_r .x10 (by decide)).trans ((u3b_r .x10 (by decide)).trans ((u3a_r .x10 (by decide)).trans (u2c_r_s .x10 (by decide))))
@@ -3703,14 +3545,14 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
   have u3_29 : u3.getReg .x29 = s.getReg .x29 := (u3_r .x29 (by decide)).trans ((u3b_r .x29 (by decide)).trans ((u3a_r .x29 (by decide)).trans (u2c_r_s .x29 (by decide))))
   have u3_30 : u3.getReg .x30 = bPn (regsBBS s) := (u3_r .x30 (by decide)).trans u3b_30
   have u3_31 : u3.getReg .x31 = bHn (regsBBS s) := (u3_r .x31 (by decide)).trans u3b_31
-  have hchain := (((((((((stL0.trans stL1).trans stSW0).trans stSW1).trans st12).trans stLC).trans stLo).trans stMul).trans stSW2).trans stSW3).trans stUpd |>.trans stD |>.trans stHv |>.trans st23 |>.trans st3
-  refine ⟨t, _, _, hchain, by dsimp only [rbRec1Blk.res, rbRecLoChkBlk.res, rbRecMulBlk.res, rbRecUpdBlk.res, rbRecHvBlk.res, rbRec3Blk.res]; omega, by dsimp only [rbRec1Blk.res, rbRecLoChkBlk.res, rbRecMulBlk.res, rbRecUpdBlk.res, rbRecHvBlk.res, rbRec3Blk.res]; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [t, Result.toState_pc, rbRec3Blk.res, E.eval, CmpOp.eval, BinOp.eval, u4_r, u3_28, bStep, regsBBS]
+  have hchain := ((((((((((stL0.trans stJ0a).trans stL1).trans stSW0).trans stJ0b).trans stSW1).trans st12).trans stLC).trans stLo).trans stMul).trans stJ2).trans stSW2 |>.trans stSW3 |>.trans stUpd1 |>.trans stJ3 |>.trans stUpd2 |>.trans stD |>.trans stHv |>.trans st23 |>.trans stJ4 |>.trans st3
+  refine ⟨t, _, _, hchain, by dsimp only [rbRecLoChkBlk.res, rbRecMulBlk.res, rbRecUpd1Blk.res, rbRecUpd2Blk.res, rbRecHvBlk.res, rbRec3Blk.res]; omega, by dsimp only [rbRecLoChkBlk.res, rbRecMulBlk.res, rbRecUpd1Blk.res, rbRecUpd2Blk.res, rbRecHvBlk.res, rbRec3Blk.res]; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [t, Result.toState_pc, rbRec3Blk.res, E.eval, CmpOp.eval, BinOp.eval, u4J_r, u3_28, bStep, regsBBS]
     by_cases h : s.getReg Reg.x28 + 18446744073709551615#64 = 0#64 <;> simp [h]
-  · simp only [t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, BinOp.eval, u4_r, u3_5]; exact bv_ofNat_add a 64
-  · simp only [t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, u4_r, u3_9]
-  · simp only [t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, u4_r, u3_10]
-  · simp only [regsBBS, t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, BinOp.eval, u4_r,
+  · simp only [t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, BinOp.eval, u4J_r, u3_5]; exact bv_ofNat_add a 64
+  · simp only [t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, u4J_r, u3_9]
+  · simp only [t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, u4J_r, u3_10]
+  · simp only [regsBBS, t, Result.toState_getReg, rbRec3Blk.res, RegFile.get, E.eval, BinOp.eval, u4J_r,
       u3_6, u3_7, u3_12, u3_15, u3_28, u3_29, u3_30, u3_31, bStep, regsBBS]
   · intro c hc'
     match c, hc' with
@@ -3723,10 +3565,10 @@ private theorem rbRec_run {im : Image} (hc : CodeAt im 0x5610#64 ((rbCode.drop 9
   · intro q h8 h32 h40 h16 hm16
     rw [t_m, u4_m, if_neg h16, u2e_m, if_neg h40, u2b_m, if_neg (by intro h; exact hm16 h.1 h.2), u1_mem, if_neg h32, s2b_m, if_neg h8]
 
-private theorem rbEnd_run {im : Image} (hc : CodeAt im 0x56b8#64 rbEndCode) (s : MachineState)
-    (hpc : s.pc = 0x56b8#64) {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h9 : s.getReg .x9 = W h) :
+private theorem rbEnd_run {im : Image} (hc : CodeAt im 0x4b8c#64 rbEndCode) (s : MachineState)
+    (hpc : s.pc = 0x4b8c#64) {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h9 : s.getReg .x9 = W h) :
     ∃ t, Steps im s 5 5 t ∧
-      t.pc = (if s.getReg .x29 = 0#64 then 0x55ec#64 else 0x56cc#64) ∧
+      t.pc = (if s.getReg .x29 = 0#64 then 0x4210#64 else 0x4ba0#64) ∧
       t.getReg .x5 = s.getReg .x5 ∧ t.getReg .x10 = s.getReg .x10 ∧
       ∀ q, t.getMem q = if q = W (h + 8) then
         BinOp.eval .sub (BinOp.eval .add (s.getReg .x7) 18446744073709551608#64) (BinOp.eval .sll (s.getReg .x29) 4#64)
@@ -3745,15 +3587,15 @@ private theorem rbEnd_run {im : Image} (hc : CodeAt im 0x56b8#64 rbEndCode) (s :
   · intro q; rw [Result.toState_getMem]; simp only [rbEndBlk.res, memEval, Addr.eval, E.eval, BinOp.eval, h9, e8]
 
 set_option maxHeartbeats 2500000 in
-private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
-    ∀ n i (s : MachineState), i + n = 47 → 0 < n → s.pc = 0x5610#64 →
+private theorem rb_loop {im : Image} (hc : CodeAt im 0x4210#64 rbCode) (hh : RbHolesAt im) :
+    ∀ n i (s : MachineState), i + n = 47 → 0 < n → s.pc = 0x4ba4#64 →
       s.getReg .x5 = W (bRecA i) → regsBBS s = bSt i → s.getReg .x9 = W (bHdrA (bLay i)) →
       (∀ j, i ≤ j → j < 47 → s.getMem (W (bRecA j)) = bW0 j ∧ s.getMem (W (bRecA j + 48)) = bDs j ∧
         s.getMem (W (bRecA j + 56)) = bN j ∧ s.getMem (W (bRecA j + 16)) = bW2 j) →
       (∀ l < 4, i < bStart l → s.getMem (W (bHdrA l)) = bBaseL.getD l 0 ∧
         s.getMem (W (bHdrA l + 24)) = bCntL.getD l 0 ∧ s.getMem (W (bHdrA l + 72)) = bCL.getD l 0 ∧
         s.getMem (W (bHdrA l + 8)) = bHd0L.getD l 0) →
-      ∃ t k c, Steps im s k c t ∧ k ≤ 65 * n ∧ c ≤ 160 * n ∧ t.pc = 0x56cc#64 ∧
+      ∃ t k c, Steps im s k c t ∧ k ≤ 65 * n ∧ c ≤ 160 * n ∧ t.pc = 0x4ba0#64 ∧
         t.getReg .x10 = s.getReg .x10 ∧
         (∀ q : Word, (∀ j, i ≤ j → j < 47 → ∀ c < 4, q ≠ W (bRecA j + bCellOff c)) →
           (∀ l < 4, bLay i ≤ l → q ≠ W (bHdrA l + 8)) → (∀ l < 4, i ≤ bStart l → q ≠ W (bHdrA l + 16)) →
@@ -3779,9 +3621,8 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
       have h1 := congrArg BBS.lo hg; have h2 := congrArg BBS.p hg
       change s.getReg .x12 = (bSt i).lo at h1; change s.getReg .x30 = (bSt i).p at h2
       rw [h1, h2]; exact hlo_p_iff
-    have hcR : CodeAt im 0x5610#64 ((rbCode.drop 9).take 42) := code_slice hc 9 42 (by decide) (by decide) (by decide)
     obtain ⟨u, ku, cu, su, hku, hcu, upc, u5, u9, u10, ug, ucell, uh16, uframe⟩ :=
-      rbRec_run hcR s hpc (a := bRecA i) (by omega) (by omega) ra8 h5 hs_e (by rw [r0, r48, hg]; exact hes32) hs_lo hs_lo_p hs_c
+      rbRec_run hh s hpc (a := bRecA i) (by omega) (by omega) ra8 h5 hs_e (by rw [r0, r48, hg]; exact hes32) hs_lo hs_lo_p hs_c
     rw [r0, r48, r56, hg] at upc ug
     rw [r0, r48, r16, hg] at ucell
     rw [r0] at uh16
@@ -3807,12 +3648,12 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
     | zero =>
       obtain rfl : i = 46 := by omega
       rw [if_pos (by decide)] at upc
-      have hcE : CodeAt im 0x56b8#64 rbEndCode := code_slice hc 51 5 (by decide) (by decide) (by decide)
+      have hcE : CodeAt im 0x4b8c#64 rbEndCode := code_slice hh.holeB1 4 5 (by decide) (by decide) (by decide)
       have hl3 := bhdr_range 3 (by decide)
       obtain ⟨t, st, tpc, _, t10, tm⟩ := rbEnd_run hcE u upc (by omega) hl3.2.2 u9'
       have hu29 : u.getReg .x29 = (bStep (bSt 46) (bW0 46) (bDs 46) (bN 46)).c := congrArg BBS.c ug
       rw [hu29] at tpc
-      have htpc : t.pc = 0x56cc#64 := by rw [tpc]; decide
+      have htpc : t.pc = 0x4ba0#64 := by rw [tpc]; decide
       have tclr : BinOp.eval .sub (BinOp.eval .add (u.getReg .x7) 18446744073709551608#64) (BinOp.eval .sll (u.getReg .x29) 4#64) = bClr 46 := by
         have h7 : u.getReg .x7 = (bStep (bSt 46) (bW0 46) (bDs 46) (bN 46)).b := congrArg BBS.b ug
         rw [h7, hu29]; rfl
@@ -3831,7 +3672,7 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
     | succ n =>
       have hi1 : i + 1 < 47 := by omega
       have finish : ∀ (v : MachineState) (kv cv : Nat), Steps im s kv cv v → kv ≤ 65 → cv ≤ 160 →
-          v.pc = 0x5610#64 → v.getReg .x5 = W (bRecA (i + 1)) → regsBBS v = bSt (i + 1) →
+          v.pc = 0x4ba4#64 → v.getReg .x5 = W (bRecA (i + 1)) → regsBBS v = bSt (i + 1) →
           v.getReg .x9 = W (bHdrA (bLay (i + 1))) → v.getReg .x10 = s.getReg .x10 →
           bLay i ≤ bLay (i + 1) → (bLast i = false → bLay (i + 1) = bLay i) →
           (∀ q : Word, q ≠ W (bHdrA (bLay i) + 8) → v.getMem q = u.getMem q) →
@@ -3841,7 +3682,7 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
           (∀ l < 4, i + 1 < bStart l → v.getMem (W (bHdrA l)) = bBaseL.getD l 0 ∧
             v.getMem (W (bHdrA l + 24)) = bCntL.getD l 0 ∧ v.getMem (W (bHdrA l + 72)) = bCL.getD l 0 ∧
             v.getMem (W (bHdrA l + 8)) = bHd0L.getD l 0) →
-          ∃ t k c, Steps im s k c t ∧ k ≤ 65 * (n + 2) ∧ c ≤ 160 * (n + 2) ∧ t.pc = 0x56cc#64 ∧
+          ∃ t k c, Steps im s k c t ∧ k ≤ 65 * (n + 2) ∧ c ≤ 160 * (n + 2) ∧ t.pc = 0x4ba0#64 ∧
             t.getReg .x10 = s.getReg .x10 ∧
             (∀ q : Word, (∀ j, i ≤ j → j < 47 → ∀ c < 4, q ≠ W (bRecA j + bCellOff c)) →
               (∀ l < 4, bLay i ≤ l → q ≠ W (bHdrA l + 8)) → (∀ l < 4, i ≤ bStart l → q ≠ W (bHdrA l + 16)) →
@@ -3900,8 +3741,8 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
         obtain ⟨hn1, hn2, hn3, hn4⟩ := brec_hdr i (by omega) hlast
         have hln := blay_hdr i (by omega) hlast
         have hltl := blay_lt_next i (by omega) hlast
-        have hcE : CodeAt im 0x56b8#64 rbEndCode := code_slice hc 51 5 (by decide) (by decide) (by decide)
-        have hcL : CodeAt im 0x55ec#64 rbLayerCode := code_slice hc 0 9 (by decide) (by decide) (by decide)
+        have hcE : CodeAt im 0x4b8c#64 rbEndCode := code_slice hh.holeB1 4 5 (by decide) (by decide) (by decide)
+        have hcL : CodeAt im 0x4210#64 rbLayerCode := code_slice hc 0 9 (by decide) (by decide) (by decide)
         have hli := bhdr_range (bLay i) li4
         obtain ⟨w, sw, wpc, w5, w10, wm⟩ := rbEnd_run hcE u upc (by omega) hli.2.2 u9'
         have hu29 : u.getReg .x29 = 0#64 := by
@@ -3910,7 +3751,19 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
         rw [if_pos hu29] at wpc
         have hrn := bhdr_range (bNextL i) hn3
         have w5' : w.getReg .x5 = W (bHdrA (bNextL i)) := by rw [w5, u5, hn1]
-        obtain ⟨v, sv, vpc, v5, v9, v10, vg, vm⟩ := rbLayer_run hcL w wpc (by omega) hrn.2.2 w5'
+        obtain ⟨v0, sv0, v0pc, v05, v09, v010, v0g, v0m⟩ := rbLayer_run hcL w wpc (by omega) hrn.2.2 w5'
+        have hcJ0 : CodeAt im 0x4234#64 [0x1710006f#32] := code_slice hc 9 1 (by decide) (by decide) (by decide)
+        have hfJ0 : fetch im v0 = some (.base (.JAL .x0 2416#21)) := by
+          rw [CodeAt.fetch_at hcJ0 0 0x1710006f#32 rfl v0 v0pc]; rfl
+        let v := (v0.setReg .x0 (v0.pc + 4#64)).setPC (v0.pc + signExtend21 2416#21)
+        have sv : Steps im w 10 10 v := sv0.trans (step_jal hfJ0)
+        have vpc : v.pc = 0x4ba4#64 := jal_pc_eq 0x4234#64 v0pc (by decide)
+        have v5 : v.getReg .x5 = W (bHdrA (bNextL i) + 32) := (jal_x0_getReg).trans v05
+        have v9 : v.getReg .x9 = W (bHdrA (bNextL i)) := (jal_x0_getReg).trans v09
+        have v10 : v.getReg .x10 = w.getReg .x10 := (jal_x0_getReg).trans v010
+        have vg : regsBBS v = regsBBS v0 := by simp only [regsBBS, v, jal_x0_getReg]
+        rw [v0g] at vg
+        have vm : ∀ q, v.getMem q = w.getMem q := fun q => (jal_getMem).trans (v0m q)
         have wclr : BinOp.eval .sub (BinOp.eval .add (u.getReg .x7) 18446744073709551608#64) (BinOp.eval .sll (u.getReg .x29) 4#64) = bClr i := by
           have h7 : u.getReg .x7 = (bStep (bSt i) (bW0 i) (bDs i) (bN i)).b := congrArg BBS.b ug
           have h29 : u.getReg .x29 = (bStep (bSt i) (bW0 i) (bDs i) (bN i)).c := congrArg BBS.c ug
@@ -3919,7 +3772,7 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
         have hdr_w (o : Nat) (ho : o + 8 ≤ 80) : w.getMem (W (bHdrA (bNextL i) + o)) = s.getMem (W (bHdrA (bNextL i) + o)) := by
           rw [wm, if_neg (bhdr_ne' hn3 li4 (by omega) (by omega) (by decide)), far _ (.inr (by omega)) (by omega)]
         obtain ⟨hb0, hb24, hb72, hb8⟩ := hhdr (bNextL i) hn3 (by omega)
-        refine finish v (ku + 5 + 9) (cu + 5 + 9) ((su.trans sw).trans sv) (by omega) (by omega) vpc
+        refine finish v (ku + 5 + 10) (cu + 5 + 10) ((su.trans sw).trans sv) (by omega) (by omega) vpc
           (by rw [v5, hn2]) ?_ (by rw [v9, hln]) (v10.trans (w10.trans u10)) (by omega) (fun h => by rw [hlast] at h; cases h) ?_ ?_ ?_ ?_
         · have hdr_w0 : w.getMem (W (bHdrA (bNextL i))) = s.getMem (W (bHdrA (bNextL i))) := hdr_w 0 (by decide)
           rw [vg, hdr_w0, hdr_w 24 (by decide), hdr_w 72 (by decide), hdr_w 8 (by decide), hb0, hb24, hb72, hb8]
@@ -3960,21 +3813,33 @@ private theorem rb_loop {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) :
           exact hhdr l hl (by omega)
 
 set_option maxHeartbeats 4000000 in
-theorem rb_run {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) (s : MachineState) (hpc : s.pc = 0x55ec#64)
+theorem rb_run {im : Image} (hc : CodeAt im 0x4210#64 rbCode) (hh : RbHolesAt im) (s : MachineState) (hpc : s.pc = 0x4210#64)
     (h5 : s.getReg .x5 = W 0xff2970)
     {M : Nat} (hb : BytesAt s 0xff2970 54928 M) (hlo : M % 2 ^ (8 * 3136) = booksSparseNat) :
-    ∃ t k c, Steps im s k c t ∧ k ≤ 3070 ∧ c ≤ 7540 ∧ t.pc = 0x56cc#64 ∧
+    ∃ t k c, Steps im s k c t ∧ k ≤ 3070 ∧ c ≤ 7540 ∧ t.pc = 0x4ba0#64 ∧
       t.getReg .x10 = s.getReg .x10 ∧
       BytesAt t 0xff2970 54928 ((M >>> (8 * 3136)) <<< (8 * 3136) + booksFullNat) ∧
       MemEqOutside [(0xff2970, 0xff35b0)] s t := by
   have memw (o : Nat) (ho : o % 8 = 0) (h8 : o + 8 ≤ 3136) :
       s.getMem (W (0xff2970 + o)) = W ((booksSparseNat >>> (8 * o)) % 2 ^ 64) := by
     rw [bword_of_bytes hb (by decide) o ho (by omega) (by decide), bshift_mod M 3136 o h8, hlo]
-  have hcL : CodeAt im 0x55ec#64 rbLayerCode := code_slice hc 0 9 (by decide) (by decide) (by decide)
+  have hcL : CodeAt im 0x4210#64 rbLayerCode := code_slice hc 0 9 (by decide) (by decide) (by decide)
   have u0m : ∀ q, s.getMem q = s.getMem q := fun _ => rfl
   have u0_10 : s.getReg .x10 = s.getReg .x10 := rfl
   have hr0 := bhdr_range 0 (by decide)
-  obtain ⟨u1, s1, u1pc, u15, u19, u1_10, u1g, u1m⟩ := rbLayer_run hcL s hpc (h := bHdrA 0) (by omega) hr0.2.2 h5
+  obtain ⟨u1a, s1a, u1apc, u1a5, u1a9, u1a_10, u1ag, u1am⟩ := rbLayer_run hcL s hpc (h := bHdrA 0) (by omega) hr0.2.2 h5
+  have hcJ0 : CodeAt im 0x4234#64 [0x1710006f#32] := code_slice hc 9 1 (by decide) (by decide) (by decide)
+  have hfJ0 : fetch im u1a = some (.base (.JAL .x0 2416#21)) := by
+    rw [CodeAt.fetch_at hcJ0 0 0x1710006f#32 rfl u1a u1apc]; rfl
+  let u1 := (u1a.setReg .x0 (u1a.pc + 4#64)).setPC (u1a.pc + signExtend21 2416#21)
+  have s1 : Steps im s 10 10 u1 := s1a.trans (step_jal hfJ0)
+  have u1pc : u1.pc = 0x4ba4#64 := jal_pc_eq 0x4234#64 u1apc (by decide)
+  have u15 : u1.getReg .x5 = W (bHdrA 0 + 32) := (jal_x0_getReg).trans u1a5
+  have u19 : u1.getReg .x9 = W (bHdrA 0) := (jal_x0_getReg).trans u1a9
+  have u1_10 : u1.getReg .x10 = s.getReg .x10 := (jal_x0_getReg).trans u1a_10
+  have u1g : regsBBS u1 = regsBBS u1a := by simp only [regsBBS, u1, jal_x0_getReg]
+  rw [u1ag] at u1g
+  have u1m : ∀ q, u1.getMem q = s.getMem q := fun q => (jal_getMem).trans (u1am q)
   have sprec (j : Nat) (hj : j < 47) (o : Nat) (h8 : o % 8 = 0) (ho : o + 8 ≤ 64) :
       s.getMem (W (bRecA j + o)) = W ((booksSparseNat >>> (8 * (bRecOff.getD j 0 + o))) % 2 ^ 64) := by
     have r2 : bRecOff.getD j 0 + 64 ≤ 3136 := by have := (brec_range j hj).2.1; unfold bRecA at this; omega
@@ -4018,7 +3883,7 @@ theorem rb_run {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) (s : MachineState)
     · rw [r 72 (by decide) (by decide)]; exact (bsp_hdr l hl).2.2.1
     · rw [r 8 (by decide) (by decide)]; exact (bsp_hdr l hl).2.2.2
   obtain ⟨t, k, c, s2, hk, hc', tpc, t10, tfr, tcl, th8, th16⟩ :=
-    rb_loop hc 47 0 u1 (by decide) (by decide) u1pc u15 u1g' u19 u1_rows u1_hdr
+    rb_loop hc hh 47 0 u1 (by decide) (by decide) u1pc u15 u1g' u19 u1_rows u1_hdr
   have hbf_lt : booksFullNat < 2 ^ (8 * 3136) := by decide +kernel
   have hlow (i : Nat) (hi : i < 3136) :
       byteOf ((M >>> (8 * 3136)) <<< (8 * 3136) + booksFullNat) i = byteOf booksFullNat i := by
@@ -4049,7 +3914,7 @@ theorem rb_run {im : Image} (hc : CodeAt im 0x55ec#64 rbCode) (s : MachineState)
         (fun l hl _ => W_ne (by omega) (by have := bhdr_range l hl; omega) (by unfold bHdrA; have := hn8 l hl; omega))
         (fun l hl _ => W_ne (by omega) (by have := bhdr_range l hl; omega) (by unfold bHdrA; have := hn16 l hl; omega)),
         u1m, u0m, memw (8 * w) (by omega) (by omega), bkeep_bytes w hw hk0]
-  refine ⟨t, 9 + k, 9 + c, s1.trans s2, by omega, by omega, tpc, t10.trans (u1_10.trans u0_10), ?_, ?_⟩
+  refine ⟨t, 10 + k, 10 + c, s1.trans s2, by omega, by omega, tpc, t10.trans (u1_10.trans u0_10), ?_, ?_⟩
   · intro i hi
     by_cases hlt : i < 3136
     · rw [hlow i hlt, getByte_of_word _ (by decide) i (by omega), word_eq (i / 8) (by omega),
@@ -4492,14 +4357,13 @@ def signLzGlue1PartA : List (BitVec 32) := [
   0x00010513#32, 0x00ff35b7#32, 0x97058593#32, 0x0ec0006f#32]
 def signLzGlue1PartB : List (BitVec 32) := [
   0x00ff4637#32, 0xd7060613#32, 0x3550216f#32, 0xaa1ff06f#32]
--- LZ06: move the 896-byte second expansion down one word. The last literal reads three zero bytes supplied by the loader.
 def signLzGlue2Code : List (BitVec 32) := [
-  0xfc750593#32, 0x38058613#32, 0x0280016f#32]
+  0xfcf50593#32, 0x37e58613#32, 0x0280016f#32]
 def signRtGlueCode : List (BitVec 32) := [
   0x00ff4537#32, 0xc9050513#32, 0x00fd65b7#32, 0x4a058613#32, 0x9f8fd16f#32, 0x02050513#32, 0x00600293#32, 0x834fd0ef#32,
   0xd3cfc06f#32]
 def signFoldGlue1Code : List (BitVec 32) := [
-  0x01000137#32, 0xcc010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32,
+  0x01000137#32, 0xcc810113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32,
   0xf71ff0ef#32, 0x6e10006f#32]
 def signFoldGlue2Code : List (BitVec 32) := [
   0x03500613#32, 0x00600693#32, 0x884ff0ef#32, 0x1e10206f#32]
@@ -4509,8 +4373,8 @@ def signMainCode : List (BitVec 32) := [
 def signExitCode : List (BitVec 32) := [
   0x00fea137#32, 0xcc010113#32, 0x979fc06f#32]
 def s2RvsPrefix25 : List (BitVec 32) := [
-  0x000eb503#32, 0x008eb583#32, 0x0295d313#32, 0x006f3023#32, 0x01759593#32, 0x0175d593#32, 0x02900613#32, 0xe20fffef#32,
-  0x010e8e93#32, 0x008f0f13#32, 0xfdceece3#32, 0xf4cfd06f#32, 0xde860693#32, 0x12068713#32, 0x02000613#32, 0x0006b503#32,
+  0xf78fd06f#32, 0xb29fc0ef#32, 0x00050713#32, 0x00060593#32, 0x0398d513#32, 0x00781293#32, 0x00556533#32, 0x08700613#32,
+  0xb0dfc0ef#32, 0x00078e13#32, 0x00789893#32, 0x8c9ff06f#32, 0xde860693#32, 0x12068713#32, 0x02000613#32, 0x0006b503#32,
   0x0086b303#32, 0x02031313#32, 0x00656533#32, 0x0106b583#32, 0xdecfffef#32, 0x01868693#32, 0xfee6e2e3#32, 0x00068613#32,
   0xc20fd06f#32]
 def s2SlotCode : List (BitVec 32) :=
@@ -4518,34 +4382,31 @@ def s2SlotCode : List (BitVec 32) :=
   signLzGlue2Code ++ signRtGlueCode
 theorem s2SlotCode_len : s2SlotCode.length = 143 := by
   simp only [s2SlotCode, List.length_append, RankBoot.vsgHead_len]; rfl
-def signBootExtCode : List (BitVec 32) :=
-  poolRleCode ++ rfCode ++ rbCode ++ [0x3c40006f#32] ++ RankBoot.vsgTail ++ [0x3a00006f#32] ++ rtCode
-theorem signBootExtCode_len : signBootExtCode.length = 150 := by
-  simp only [signBootExtCode, List.length_append, rfCode_len, rbCode_len, RankBoot.vsgTail_len, rtCode_len]; rfl
 def hole2DpExtCode : List (BitVec 32) :=
-  dpRow25 ++ rfCode ++ rbInitCode ++ [0x5780306f#32] ++ RankBoot.vsgTail ++ [0x3b90206f#32]
+  dpRow25 ++ rfCode ++ rbInitCode ++ [0x19c0206f#32] ++ RankBoot.vsgTail ++ [0x3b90206f#32]
 theorem hole2DpExtCode_len : hole2DpExtCode.length = 80 := by
   simp only [hole2DpExtCode, List.length_append, dpRow25_len, rfCode_len, rbInitCode_len, RankBoot.vsgTail_len]; rfl
-def rbExtCode : List (BitVec 32) :=
-  rbCode ++ [0x9a9ff06f#32]
-theorem rbExtCode_len : rbExtCode.length = 57 := by
-  simp only [rbExtCode, List.length_append, rbCode_len]; rfl
+def rbExtCode : List (BitVec 32) := []
+theorem rbExtCode_len : rbExtCode.length = 0 := rfl
+structure RbCodeAt (im : Image) : Prop where
+  ext   : CodeAt im 0x4210#64 rbCode
+  holes : RbHolesAt im
 def pnExitCode : List (BitVec 32) :=
   sgPoolNibPart1 ++ sgPoolNibPart2 ++ signLzGlue1PartA
 theorem pnExitCode_len : pnExitCode.length = 31 := rfl
-def signDiskNat : Nat := 0xad18440514232d000128a3ac1018003000000009aa0c1c280d092205a80c204004cb4a93012ea4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e9379511fa75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c1f01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c01f03ad84e4569805012284a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b1f03b203cfbaad8408aeac090c2100766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a1f6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c1e0c2210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17d13094c3d49320c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728186b21104924104804924912494410080080091049489251249001100120028924a6891f149224a241448052100a68926244b49a22522494c904c4400b440689551c062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a249249120b052222d249249249a492249b690a052324924db6d249249b370a4924936e3692124904920028900a364929d6892e22001f7e210808080604010206082306010302090507060501020209030607070203001100110c09020304090006081fc24091042517ffff3fd77f0503399607765764465444654444664444577544446a755556a876668618012966786666669855445726381448e63803470f660005000316122247492559e74902580f77000500040dc05994bbf3fba89cca254052ae35c56ae50dc081947ed0000000031807088009c028947c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e11f17cea1b51f2d1b49602e09000803080503005e4e5e518f051b010e19230d25870587878703050924871b878787870f878700003e1c220038d830a028802c40042d38283c243020041f1b0012341038080800082433400c7a740325230e1c16a4032425402e7a54542c644242307a545428644244102442402c7a0225242e3c36a4585452460711224e5a54544c444242505a545448444244404c5a54544a4442424e5c56581c02989b0cb09610489612e0980280ff0280d512000280cd3f000280cd7500405c0240ff0240ff0240ff404c05000200cd150001c0cc0193010240cc00de01c05520000200ff0200eb0156bf20405d0600405c0000c0550420960314014055b00078255e004054014001a7251d00405404005025255701015405e4910631933d1f00000366240360b4403764000320ac97c0014f23383101192e050008259c00405d320040550248964e0040558c00082519000260c540262700805508e0ca0c22a00002a0c9026092da000500c924000002220402a0c8012c9205dd019f2ee14c1c5c0110358f3502a099662467260d0002a09c3200082498ec00020640bc21000640ff0640ed7c0003a0cdfa000220c9042102480103a0cdef000640cd3a0003a0cc28140103a0c9500013e2da040640a422000640959bc00002662503a0b4403601c0970360a40e4e011324c01101192e03003525e000405d1000405504a096f000405551000140c802a093402678008055470002a0cd750002a0cdd90002a0c936000002420402a0cdde0002a0cc0ccd0102a0cc257f0102a0c95a000f75340408250e00282a900012020924b0ef600202019d480037330d400002183508003528013fc33f00020d9740544900b428404f4c2279003429404e20000000ec0408251000013f5040000002460408250800405403e8017329404d4d220d09016726014f0000352226df01082501000143000204021829480014c9540408250a0001290080000203012300ad332003
+def signDiskNat : Nat := 0xad1844000414222da3010127a3ac1018003000000009aa0c1c280d092205a80c204004cb5293012ea4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e9379511fa75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c1f01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c01f03ad84e4569805012284a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b1f03b203cfbaad8408aeac090c2100766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a1f6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c1e0c2210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17d13894c3dc9320c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728186b21104924104804924912494410080080091049489251249001100120028924a6891f149224a241448052100a68926244b49a22522494c904c4400b440689551c062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a249249120b052222d249249249a492249b690a052324924db6d249249b370a4924936e3692124904920028900a364929d6892e22001f7e210808080604010206082306010302090507060501020209030607070203001100110c09020304090006081fc24891042517ffff3fd77f0503419607765764465444654444664444577544446a755556a876668618012966786666669855445726381448e63803470f660005000316122247492559e74902580f77000500040dc06194bbf3fba89cca254052ae35c56ae50dc089947ed0000000031807088009c030947c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e11f17cea1b51f2d1b49602e09000803080503005e4e5e518f051b010e19230d25870587878703050924871b878787870f878700003e1c220038d830a028802c40042d38283c243020041f1b0012341038080800082433400c7a740325230e1c16a4032425402e7a54542c644242307a545428644244102442402c7a0225242e3c36a4585452460711224e5a54544c444242505a545448444244404c5a54544a4442424e5c56581c02989b0cb09610489612e0980280ff0280d512000280cd3f000280cd7500405c0240ff0240ff0240ff404c05000200cd150001c0cc0193010240cc00de01c05520000200ff0200eb0156bf20405d0600405c0000c0550420960314014055b00078255e004054014001a7251d00405404005025255701015405e4910631933d1f00000366240360b4403764000320ac97c0014f23383101192e050008259c00405d320040550248964e0040558c00082519000260c540262700805508e0ca0c22a00002a0c9026092da000500c924000002220402a0c8012c9205dd019f2ee14c1c5c0110358f3502a099662467260d0002a09c3200082498ec00020640bc21000640ff0640ed7c0003a0cdfa000220c9042102480103a0cdef000640cd3a0003a0cc28140103a0c9500013e2da040640a422000640959bc00002662503a0b4403601c0970360a40e4e011324c01101192e03003525e000405d1000405504a096f000405551000140c802a093402678008055470002a0cd750002a0cdd90002a0c936000002420402a0cdde0002a0cc0ccd0102a0cc257f0102a0c95a000f75340408250e00282a900012020924b0ef600202019d480037330d400002183508003528013fc33f00020d9740544900b428404f4c2279003429404e20000000ec0408251000013f5040000002460408250800405403e8017329404d4d220d09016726014f0000352226df01082501000143000204021829480014c9540408250a0001290080000203012300ad332003
 def vfDiskNat : Nat := 0xad184400300000002da3a3a3a3a3a3a3a3a3a3a3ac1018003000000009aa0c1c284000000005a80c20404000000001a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e937951a75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c003ad84e456988484848484a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b03b203cfbaad8408aeac037f0700766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c13cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f00000000000000000000007018710860275117720760364126421663065045413542254315640550544144423443244414650460634153424343334423551376037072516242524342443245226612a081717152615351544155316621a1808270736064506540663080086017610760266116620660356125621563056044613462246314640460536143623363236413650360626152624263326422751286026071616162516341643165219611808051705260435044405530762026381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
 def vfDiskNibNat : Nat := 0xad184400300000002da3a3a3a3a3a3a3a3a3a3a3ac1018003000000009aa0c1c284000000005a80c20404000000001a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e937951a75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c003ad84e456988484848484a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b03b203cfbaad8408aeac037f0700766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c13cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f000000000000000007765764465444654444664444577544446a755556a8766686666666666666666666666666786666669855445726381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
-def signDisk : List Byte := Lz.natBytes 1556 signDiskNat
+def signDisk : List Byte := Lz.natBytes 1558 signDiskNat
 abbrev signDiskBase : Nat := 0xfff9e0
-theorem signDisk_len : signDisk.length = 1556 := Lz.natBytes_length _ _
-theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 1556) := by decide +kernel
+theorem signDisk_len : signDisk.length = 1558 := Lz.natBytes_length _ _
+theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 1558) := by decide +kernel
 def signPreNat : Nat := 0x113d1f000000000013e2da00000000000f7534000000000014c95400000000000002000000000000000000000000000000000000000000000000480000000000a2880000000000009c6cd00000000000000000000000000000000300000000000001000000000000000000000000000000001000000000000000c80000000000a2780000000000009ba4d00000000000000001000000000000000500000000000000800000000000000000000000000000001000000000000002d00000000000a2700000000000009a3cd00000000000000001000000000000001200000000000000400000000000000000000000000000001000000000000031d80000000000a26c0000000000008dc6d00000000000000001000000000000013f000000000000002000000000000000a00000000000001b00000000000000124800000000009f0c0000000000008b7dd000000000000001b0000000000000007500000000000000100000000000000000000000000000020000000000000022b000000000009eec0000000000008952d0000000000000002000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f00000000000001000000000000000000000000000000000000000000000000480000000000a0aa0000000000009492d00000000000000000000000000000000300000000000000800000000000000000000000000000001000000000000000c80000000000a0a2000000000000942ed00000000000000001000000000000000500000000000000400000000000000000000000000000001000000000000003480000000000a09e000000000000935cd0000000000000000100000000000000150000000000000020000000000000000000000000000000100000000000003ef80000000000a09c0000000000008b7dd000000000000000010000000000000193000000000000001000000000000000a00000000000001b0000000000000022b000000000009eec0000000000008952d000000000000001b000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000008000000000000000000000000000000000000000000000004800000000009fbb00000000000091d1d00000000000000000000000000000000300000000000000400000000000000000000000000000001000000000000000f000000000009fb70000000000009195d000000000000000010000000000000006000000000000002000000000000000000000000000000010000000000000048800000000009fb50000000000009104d00000000000000001000000000000001d0000000000000010000000000000000000000000000000100000000000007b2000000000009fb40000000000008952d000000000000000010000000000000314000000000000000800000000000000a00000000000001b00000000000000aeb000000000009edc00000000000083dd5000000000000001b0000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000013800000000000000480000000000000078000000000000000000000000000d4000000000000000310000dad2a0009859c00000000000000005000000000000006400000000000000480000000000000078000000000000000000000000000d97c0000000000138310000dad2a000982ae00000000000000005000000000000009c0000000000000000000000200000027000000000000000000000000000000000000000000000320000dabf200096aea0000000010000000d0000000000000032000000000000000000000020000002700000000000000000000000000000000000000000104e320000dab8e0009634c0000000010000000d000000000000004e00000000000000000000002000001a4000000000000000000000000000000000000000001000320000daaf20008e3540000000010000008c0000000000000019000000000000000000000020000016b000000000000000000000000000000000000000002027320000daac00008bfe1000000001000000790000000000000027000000000000000000000400000016b000000000000000000000000000000000000000002000320000da1000008889400000002000000079000000000000002000000000000000000000020000001e0000000000000000000000000000000000000000003000320000d9d0000084c94000000010000000a00000000000000010000000000000000000000400000028e000000000000000000000000000000000000000004000320000d9900000823b4000000020000000da00000000000000080000000000000000000004800000666000000000000000100000000000000000000000005000320000d96c00007f0840000000240000022200000000000000040000000000000000000010000001197000000000000000000000000000000000000000006000320000d92c00007aa28000000080000005dd00000000000000020000000000000000000020000005514000000000000000000000000000000000000000007000320000d8ec00007000000000010000001c5c0000000000000001000000000000000000400000000000000000000000000000000000000000000000000000000002040098ec00007000000008000000000001000000000000000d00000000000000010000000000dad288000000000098ec000000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000210000b038c000a8af4000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000220000b028c0009ed740000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000220000afa8c000992340000000100000004900000000000000400000000000000000000001000000136000000000000000000000000000000000000000002000220000af68c000944b40000000100000007c00000000000000200000000000000000000002000000271000000000000000000000000000000000000000003000220000af28c0008f694000000020000000fa000000000000001000000000000000000000048000005b4000000000000000100000000000000000000000004000220000aee0c00089b5400000004800000248000000000000000800000000000000000000100000009d5800000000000000000000000000000000000000005000220000ae60c00084ca8000000100000003ef00000000000000040000000000000000000010000002111000000000000000000000000000000000000000006000220000ae20c0007c86400000010000000d3a00000000000000020000000000000000000040000006432000000000000000000000000000000000000000007000220000ada0c000700000000004000000281400000000000000010000000000000000000005000000000000000000000000100000000000000000000000000000020400ad9bc000700000000000500013e2da000000000000000a000000000013e2da0000000000b038b80000000000ad9bc000000000000003c000000000000000480000000000000048000000000000000000000000000d4000000000000000110000b4098000ab2d500000000000000003000000000000002000000000000000480000000000000048000000000000000000000000000e4e000000000003c0110000b4098000ab2450000000000000000300000000000001e00000000000000000000000100000016800000000000000000000000000000000000000000000120000b3eb8000a881500000000100000009000000000000001000000000000000000000001000000168000000000000000000000000000000000000000010f0120000b3ea8000a86ad0000000010000000900000000000000f000000000000000000000001000000ca800000000000000000000000000000000000000001000120000b3db80009c8d500000000100000051000000000000000800000000000000000000001000000b1800000000000000000000000000000000000000002078120000b3db00009c34900000000100000047000000000000007800000000000000000000020000000b1800000000000000000000000000000000000000002000120000b2eb0000970150000000200000004700000000000000400000000000000000000001000000124800000000000000000000000000000000000000003000120000b2ab0000926f5000000010000000750000000000000020000000000000000000000200000021e800000000000000000000000000000000000000004000120000b26b00008e325000000020000000d9000000000000001000000000000000000000036000005a5000000000000000340000000000000000000000005000120000b2350000888d500000003600000242000000000000000800000000000000000000100000009ab000000000000000000000000000000000000000006000120000b1b5000083b7d000000100000003de00000000000000040000000000000000000010000002000800000000000000000000000000000000000000007000120000b17500007bb7b00000010000000ccd00000000000000020000000000000000000040000005dbd800000000000000000000000000000000000000008000120000b0f50000700000000004000000257f00000000000000010000000000000000000005a00000000000000000000000100000000000000000000000000000020400b0ef60007000000000005a000f7534000000000000000e00000000000f75340000000000b409780000000000b0ef600000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000010000afc7a000a7be5000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000020000afb7a0009de650000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000020000af37a00098325000000010000000490000000000000040000000000000000000000100000012e800000000000000000000000000000000000000002000020000aef7a00093785000000010000000790000000000000020000000000000000000000200000024e000000000000000000000000000000000000000003000020000aeb7a0008edc5000000020000000ec000000000000001000000000000000000000040000005af000000000000000000000000000000000000000004000020000ae77a000892d500000004000000246000000000000000800000000000000000000100000009c4000000000000000000000000000000000000000005000020000adf7a000844b5000000100000003e800000000000000040000000000000000000010000002096800000000000000000000000000000000000000006000020000adb7a0007c25b00000010000000d090000000000000002000000000000000000004000000612d800000000000000000000000000000000000000007000020000ad37a00070000000000400000026df00000000000000010000000000000000000004800000000000000000000000100000000000000000000000000000020400ad332000700000000000480014c954000000000000000a000000000014c9540000000000afc7980000000000ad3320
 def signPreSparseNat : Nat := 0x113d1f000000000013e2da00000000000f7534000000000014c9540000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000013f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000000000000075000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000de0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000045e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000d1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000438000000000000255700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000113d1f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000019300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000000000000de0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000045e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000d1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000438000000000000255700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000113d1f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000001d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000031400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b0000000000000045e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000d1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000438000000000000255700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000113d1f000000000000013800000000000000480000000000000000000000000000000000000000000d4000000000000000310000000000000000000000000000000005000000000000006400000000000000480000000000000000000000000000000000000000000d97c0000000000138310000000000000000000000000000000005000000000000009c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d0000000000000032000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d000000000000004e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000008c0000000000000019000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000007900000000000000270000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000079000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000a0000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000da00000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002400000222000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000005dd00000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000001c5c00000000000000010000000000000000000000000000000100000000000000000000000000000000000000000000020400000000000000000008000000000001000000000000000d00000000000000000000000080003200000000000098ec00000000000000020000000000000000480000000000000000000000000000000000000000000d40000000000000002100000000000000000000000000000000080000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000003f000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000490000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000007c000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000fa00000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004800000248000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003ef00000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d3a000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000028140000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000002040000000000000000000000500013e2da000000000000000a000000000000000000000000800022000000000000ad9bc000000000000003c000000000000000480000000000000000000000000000000000000000000d4000000000000000110000000000000000000000000000000003000000000000002000000000000000480000000000000000000000000000000000000000000e4e000000000003c011000000000000000000000000000000000300000000000001e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000090000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000900000000000000f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000051000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000470000000000000078000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004700000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000075000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000d900000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003600000242000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003de00000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000ccd0000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000257f00000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000020400000000000000000000005a000f7534000000000000000e000000000000000000000000900012000000000000b0ef60000000000000020000000000000000480000000000000000000000000000000000000000000d40000000000000000100000000000000000000000000000000080000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000003f0000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000004900000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000079000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000ec00000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000246000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000003e800000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000d09000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000026df0000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000002040000000000000000000000480014c954000000000000000a000000000000000000000000800002000000000000ad3320
 def signMid1Nat : Nat := signS1TargetNat + (signDiskNat <<< (8 * 53360))
 def signMid2Nat : Nat := (signMid1Nat % 2 ^ (8 * 3136)) + (fFullNat <<< (8 * 3136)) + ((signMid1Nat >>> (8 * 4864)) <<< (8 * 4864))
 def signMid3Nat : Nat := (signMid2Nat >>> (8 * 3136)) <<< (8 * 3136) + booksFullNat
-def signEndNat : Nat := signMid3Nat % 2 ^ (8 * 54016) + (vfDiskNibNat <<< (8 * 54016)) + ((signMid3Nat >>> (8 * 54912)) <<< (8 * 54912))
+def signEndNat : Nat := signMid3Nat % 2 ^ (8 * 54024) + (vfDiskNibNat <<< (8 * 54024)) + ((signMid3Nat >>> (8 * 54920)) <<< (8 * 54920))
 theorem signLz1_runR :
     Lz.lzRunER 54928 5120 5120 (signDiskNat <<< (8 * 53360)) 53360 0 = some (signMid1Nat, 54073) := by
   decide +kernel
@@ -4557,9 +4418,9 @@ theorem signMid1_fSparse : (signMid1Nat >>> (8 * 3136)) % 2 ^ (8 * 1728) = fSpar
 theorem signMid2_bSparse : signMid2Nat % 2 ^ (8 * 3136) = booksSparseNat := by
   decide +kernel
 theorem signLz2_run :
-    Lz.lzRunE 54928 54912 54912 signMid3Nat 54073 54016 = some signEndNat := by
+    Lz.lzRunE 54928 54918 54918 signMid3Nat 54073 54024 = some signEndNat := by
   decide +kernel
-theorem signEnd_vfdisk : (signEndNat >>> (8 * 54016)) % 2 ^ (8 * 896) = vfDiskNibNat := by decide +kernel
+theorem signEnd_vfdisk : (signEndNat >>> (8 * 54024)) % 2 ^ (8 * 896) = vfDiskNibNat := by decide +kernel
 theorem vfDiskNib_match : Lz.bytesMatch vfDiskPackedNib vfDiskNibNat 0 = true := by decide +kernel
 theorem signEnd_zero_4a38 :
     Lz.bytesMatch (List.replicate 8 (0#8)) (signEndNat >>> (8 * 8392)) 0 = true := by
@@ -5367,12 +5228,12 @@ theorem signBoot_core {im : Image}
     (hcRTCode : CodeAt im 0x2288#64 rtCode)
     (hcPN : CodeAt im 0x23e4#64 pnExitCode)
     (hcEX : CodeAt im 0x4c84#64 signExitCode)
-    (hcRBExt : CodeAt im 0x55ec#64 rbExtCode)
+    (hcRBExt : RbCodeAt im)
     {pre : List Byte} (hpre_len : pre.length = 4896)
     (hpre_match : Lz.bytesMatch pre signPreNat 0 = true)
     {s : MachineState} (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = W signDiskBase)
     (hdisk : DataAt signDisk signDiskBase s)
-    (hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < signDiskBase ∨ signDiskBase + 1556 ≤ a.toNat) → s.getMem a = 0#64) :
+    (hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < signDiskBase ∨ signDiskBase + 1558 ≤ a.toNat) → s.getMem a = 0#64) :
     ∃ t m y, m ≤ 282000 ∧ y ≤ 325000 ∧ Steps im s m y t ∧
       t.pc = 0x1604#64 ∧ t.getReg .x2 = W 0xfe9cc0 ∧ t.getMem (W 0xfe9cb8) = 0#64 ∧
       DataAt ((PairedDisk.pool ++ pre) ++ verifyData) 0xfe9cc0 t ∧
@@ -5384,11 +5245,11 @@ theorem signBoot_core {im : Image}
   have hcRow : CodeAt im 0x1f90#64 dpRow25 := code_slice hcRowExt 0 25 (by decide) (by decide) (by decide)
   have hcRF : CodeAt im 0x1ff4#64 rfCode := code_slice hcRowExt 25 30 (by decide) (by decide) (by decide)
   have hcRbI : CodeAt im 0x206c#64 rbInitCode := code_slice hcRowExt 55 2 (by decide) (by decide) (by decide)
-  have hcRfJ : CodeAt im 0x2074#64 [0x5780306f#32] := code_slice hcRowExt 57 1 (by decide) (by decide) (by decide)
+  have hcRfJ : CodeAt im 0x2074#64 [0x19c0206f#32] := code_slice hcRowExt 57 1 (by decide) (by decide) (by decide)
   have hcRKT : CodeAt im 0x2078#64 RankBoot.vsgTail := code_slice hcRowExt 58 21 (by decide) (by decide) (by decide)
   have hcRKJ : CodeAt im 0x20cc#64 [0x3b90206f#32] := code_slice hcRowExt 79 1 (by decide) (by decide) (by decide)
-  have hcRB : CodeAt im 0x55ec#64 rbCode := code_slice hcRBExt 0 56 (by decide) (by decide) (by decide)
-  have hcRbJ : CodeAt im 0x56cc#64 [0x9a9ff06f#32] := code_slice hcRBExt 56 1 (by decide) (by decide) (by decide)
+  have hcRB : CodeAt im 0x4210#64 rbCode := hcRBExt.ext
+  have hcRbJ : CodeAt im 0x4ba0#64 [0x4d40006f#32] := code_slice hcRBExt.holes.holeB1 9 1 (by decide) (by decide) (by decide)
   have hcPN1 : CodeAt im 0x23e4#64 sgPoolNibPart1 := code_slice hcPN 0 16 (by decide) (by decide) (by decide)
   have hcPN2 : CodeAt im 0x2424#64 sgPoolNibPart2 := code_slice hcPN 16 11 (by decide) (by decide) (by decide)
   have hcLZ1A : CodeAt im 0x2450#64 signLzGlue1PartA := code_slice hcPN 27 4 (by decide) (by decide) (by decide)
@@ -5423,7 +5284,7 @@ theorem signBoot_core {im : Image}
   let v1 := (u1.setReg .x2 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 11092#21)
   have hdisk_pad : DataAt (Lz.natBytes 1568 signDiskNat) signDiskBase s := by
     have hweq : ∀ i < 195, bytesToWordLE (((Lz.natBytes 1568 signDiskNat).drop (8 * i)).take 8) =
-        bytesToWordLE (((Lz.natBytes 1556 signDiskNat).drop (8 * i)).take 8) := by decide +kernel
+        bytesToWordLE (((Lz.natBytes 1558 signDiskNat).drop (8 * i)).take 8) := by decide +kernel
     have hw195 : bytesToWordLE (((Lz.natBytes 1568 signDiskNat).drop (8 * 195)).take 8) = 0#64 := by decide +kernel
     intro i hi
     have hi196 : i < 196 := by rw [Lz.natBytes_length] at hi; omega
@@ -5457,38 +5318,38 @@ theorem signBoot_core {im : Image}
   have htRfI_m : ∀ q, tRfI.getMem q = tRf.getMem q := SymState.memEq_of_nil rfl tRf _
   have htRfI_10 : tRfI.getReg .x10 = tRf.getReg .x10 := SymState.regsPreserved (clob := [.x5]) rfl tRf _ .x10 (by decide)
   have htRfI_5 : tRfI.getReg .x5 = W 0xff2970 := rfl
-  have hfRfJ : fetch im tRfI = some (.base (.JAL .x0 13688#21)) := by
-    rw [CodeAt.fetch_at hcRfJ 0 0x5780306f#32 rfl tRfI rfl]; rfl
+  have hfRfJ : fetch im tRfI = some (.base (.JAL .x0 8604#21)) := by
+    rw [CodeAt.fetch_at hcRfJ 0 0x19c0206f#32 rfl tRfI rfl]; rfl
   have hjRfJ := step_jal hfRfJ
-  let tRf' := (tRfI.setReg .x0 (tRfI.pc + 4#64)).setPC (tRfI.pc + signExtend21 13688#21)
-  have htRf'_pc : tRf'.pc = 0x55ec#64 := jal_pc_eq 0x2074#64 rfl (by decide)
+  let tRf' := (tRfI.setReg .x0 (tRfI.pc + 4#64)).setPC (tRfI.pc + signExtend21 8604#21)
+  have htRf'_pc : tRf'.pc = 0x4210#64 := jal_pc_eq 0x2074#64 rfl (by decide)
   have htRf'_5 : tRf'.getReg .x5 = W 0xff2970 := (jal_getReg_ne (by decide)).trans htRfI_5
   have htRf_b' : Lz.BytesAt tRf' 0xff2970 54928 signMid2Nat := htRf_b.congr (fun q => (jal_getMem).trans (htRfI_m q))
   obtain ⟨tRb, kRb, cRb, hrRb, hkRb, hcRb, htRb_pc, htRb_10, htRb_b, htRb_m⟩ :=
-    rb_run hcRB tRf' htRf'_pc htRf'_5 htRf_b' signMid2_bSparse
+    rb_run hcRB hcRBExt.holes tRf' htRf'_pc htRf'_5 htRf_b' signMid2_bSparse
   have htRb_10' : tRb.getReg .x10 = W 0xfffca9 := htRb_10.trans ((jal_getReg_ne (by decide)).trans (htRfI_10.trans (htRf_10.trans ((jal_getReg_ne (by decide)).trans hr1_10'))))
   have htRb_b' : Lz.BytesAt tRb 0xff2970 54928 signMid3Nat := htRb_b
-  have hfRbJ : fetch im tRb = some (.base (.JAL .x0 2095528#21)) := by
-    rw [CodeAt.fetch_at hcRbJ 0 0x9a9ff06f#32 rfl tRb htRb_pc]; rfl
+  have hfRbJ : fetch im tRb = some (.base (.JAL .x0 1236#21)) := by
+    rw [CodeAt.fetch_at hcRbJ 0 0x4d40006f#32 rfl tRb htRb_pc]; rfl
   have hjRbJ := step_jal hfRbJ
-  let tRb' := (tRb.setReg .x0 (tRb.pc + 4#64)).setPC (tRb.pc + signExtend21 2095528#21)
-  have htRb'_pc : tRb'.pc = 0x5074#64 := jal_pc_eq 0x56cc#64 htRb_pc (by decide)
+  let tRb' := (tRb.setReg .x0 (tRb.pc + 4#64)).setPC (tRb.pc + signExtend21 1236#21)
+  have htRb'_pc : tRb'.pc = 0x5074#64 := jal_pc_eq 0x4ba0#64 htRb_pc (by decide)
   have htRb'_10 : tRb'.getReg .x10 = W 0xfffca9 := (jal_getReg_ne (by decide)).trans htRb_10'
   let u2 := slz2Blk.res.toState tRb'
   have hrL2p : Steps im tRb' 2 2 u2 := symRun_sound slz2Blk (code_slice hcLZ2 0 2 (by decide) (by decide) (by decide)) tRb' htRb'_pc trivial
   have hu2_m : ∀ q, u2.getMem q = tRb.getMem q := fun q => (SymState.memEq_of_nil rfl tRb' _ q).trans jal_getMem
   have hu2_10 : u2.getReg .x10 = W 0xfffca9 := (SymState.regsPreserved (clob := [.x11, .x12]) rfl tRb' _ .x10 (by decide)).trans htRb'_10
-  have hu2_11 : u2.getReg .x11 = W 0xfffc70 := by
+  have hu2_11 : u2.getReg .x11 = W 0xfffc78 := by
     simp only [u2, Result.toState_getReg, slz2Blk.res, RegFile.get, E.eval, BinOp.eval, htRb'_10]; decide
-  have hu2_12 : u2.getReg .x12 = W 0xfffff0 := by
+  have hu2_12 : u2.getReg .x12 = W 0xfffff6 := by
     simp only [u2, Result.toState_getReg, slz2Blk.res, RegFile.get, E.eval, BinOp.eval, htRb'_10]; decide
   have hfL2 : fetch im u2 = some (.base (.JAL .x2 40#21)) := by
     rw [CodeAt.fetch_at hcLZ2 2 0x0280016f#32 rfl u2 rfl]; rfl
   have hjL2 := step_jal hfL2
   let v2 := (u2.setReg .x2 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 40#21)
   obtain ⟨t2, j2, hj2, hrL2, ht2_pc, ht2_2, _, ht2_b, ht2_m⟩ :=
-    Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 54912) (by decide) (by decide) (by decide)
-      54912 _ 54073 54016 _ v2 (by decide) (by decide) signLz2_run
+    Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 54918) (by decide) (by decide) (by decide)
+      54918 _ 54073 54024 _ v2 (by decide) (by decide) signLz2_run
       (jal_pc_eq 0x507c#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hu2_10)
       (by rw [jal_getReg_ne (by decide)]; exact hu2_11) (by rw [jal_getReg_ne (by decide)]; exact hu2_12)
       (htRb_b'.congr (fun q => (jal_getMem).trans (hu2_m q)))
@@ -5580,8 +5441,8 @@ theorem signBoot_core {im : Image}
     have hm_end : Lz.bytesMatch pre signEndNat 0 = true := by
       rw [← bytesMatch_mod_eq (k := 4896) 0 (by omega), signEnd_pre_eq]; exact hpre_match
     exact hr2_b.dataAt_le (by decide) (by decide) (by decide) (by decide) hpre_len hm_end
-  have hr2_vf : DataAt vfDiskPackedNib 0xfffc70 r2' := by
-    have hsuf := hr2_b.suffix 54016 (by decide)
+  have hr2_vf : DataAt vfDiskPackedNib 0xfffc78 r2' := by
+    have hsuf := hr2_b.suffix 54024 (by decide)
     exact hsuf.dataAt_le (by decide) (by decide) (by decide) (by decide) vfDiskPackedNib_len
       (by rw [← bytesMatch_mod_eq (k := 896) 0 (by rw [vfDiskPackedNib_len]), signEnd_vfdisk]; exact vfDiskNib_match)
   have hr2_z4a38 : r2'.getMem (W 0xff4a38) = 0#64 := by
@@ -5597,13 +5458,13 @@ theorem signBoot_core {im : Image}
     rw [CodeAt.fetch_at hcS3 8 0xf71ff0ef#32 rfl f0 rfl]; rfl
   have hjF1 := step_jal hfF1
   let vF1 := (f0.setReg .x1 (f0.pc + 4#64)).setPC (f0.pc + signExtend21 2097008#21)
-  have hdesc1 : ∀ i < 9, (vF1.getHalfword (W (0xfffcc0 + 2 * i))).toNat = FoldGen.descOdd.getD i 0 := fun i hi => by
-    have h1 : vF1.getHalfword (W (0xfffcc0 + 2 * i)) = r2'.getHalfword (W (0xfffcc0 + 2 * i)) := by
+  have hdesc1 : ∀ i < 9, (vF1.getHalfword (W (0xfffcc8 + 2 * i))).toNat = FoldGen.descOdd.getD i 0 := fun i hi => by
+    have h1 : vF1.getHalfword (W (0xfffcc8 + 2 * i)) = r2'.getHalfword (W (0xfffcc8 + 2 * i)) := by
       unfold MachineState.getHalfword; rw [jal_getMem, hf0_m]
     rw [h1, half_of_dataAt hdr (by decide) (by rw [descAndNibBytes_len]; decide) i (by rw [descAndNibBytes_len]; omega),
       descOdd_halves i hi]
   obtain ⟨sF1, hrF1, hsF1_pc, hsF1_w, hsF1_10, hsF1_2, hsF1_pres⟩ :=
-    FoldGen.tab_run hcFold (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffcc0) (ds := FoldGen.descOdd)
+    FoldGen.tab_run hcFold (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffcc8) (ds := FoldGen.descOdd)
       (by decide) (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide)
       vF1 (jal_pc_eq 0x15fc#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
@@ -5629,11 +5490,11 @@ theorem signBoot_core {im : Image}
     rw [CodeAt.fetch_at hcFG2 2 0x884ff0ef#32 rfl f1 rfl]; rfl
   have hjF2 := step_jal hfF2
   let vF2 := (f1.setReg .x1 (f1.pc + 4#64)).setPC (f1.pc + signExtend21 2093188#21)
-  have hdesc2 : ∀ i < 9, (vF2.getHalfword (W (0xfffcd2 + 2 * i))).toNat = FoldGen.descEven.getD i 0 := fun i hi => by
-    have h2 : vF2.getHalfword (W (0xfffcd2 + 2 * i)) = r2'.getHalfword (W (0xfffcd2 + 2 * i)) := by
+  have hdesc2 : ∀ i < 9, (vF2.getHalfword (W (0xfffcda + 2 * i))).toNat = FoldGen.descEven.getD i 0 := fun i hi => by
+    have h2 : vF2.getHalfword (W (0xfffcda + 2 * i)) = r2'.getHalfword (W (0xfffcda + 2 * i)) := by
       unfold MachineState.getHalfword
       rw [jal_getMem, hf1_m, hsF1_m _ (by simp; rw [align_toNat (by omega)]; omega)]
-    rw [h2, show 0xfffcd2 + 2 * i = 0xfffcc0 + 2 * (9 + i) by omega,
+    rw [h2, show 0xfffcda + 2 * i = 0xfffcc8 + 2 * (9 + i) by omega,
       half_of_dataAt hdr (by decide) (by rw [descAndNibBytes_len]; decide) (9 + i) (by rw [descAndNibBytes_len]; omega),
       descEven_halves i hi]
   have hf1_2 : f1.getReg .x2 = sF1'.getReg .x2 := by
@@ -5641,7 +5502,7 @@ theorem signBoot_core {im : Image}
   have hf1_10 : f1.getReg .x10 = sF1'.getReg .x10 := by
     simp only [f1, SymState.toState_getReg, sfg1Blk.res, RegFile.get, E.eval]; rfl
   obtain ⟨sF, hrF2, hsF_pc, hsF2_w, _, hsF2_2, _⟩ :=
-    FoldGen.tab_run hcFold (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffcd2) (ds := FoldGen.descEven)
+    FoldGen.tab_run hcFold (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffcda) (ds := FoldGen.descEven)
       (by decide) (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide)
       vF2 (jal_pc_eq 0x24e8#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide), hf1_2, jal_getReg_ne (by decide)]; exact hsF1_2)
@@ -5656,7 +5517,7 @@ theorem signBoot_core {im : Image}
   have hjF2J := step_jal hfF2J
   let sF' := (sF.setReg .x0 (sF.pc + 4#64)).setPC (sF.pc + signExtend21 10720#21)
   have hsF'_pc : sF'.pc = 0x4ecc#64 := jal_pc_eq 0x24ec#64 hsF_pc' (by decide)
-  have hsF'_2 : sF'.getReg .x2 = W 0xfffce4 := (jal_getReg_ne (by decide)).trans hsF2_2
+  have hsF'_2 : sF'.getReg .x2 = W 0xfffcec := (jal_getReg_ne (by decide)).trans hsF2_2
   have hsF_m2 : MemEqOutside [(0xff42a0, 0xff4a40)] sF1' sF' := by
     have h := wrote_mem_outside hsF2_w (by decide)
     rw [FoldGen.tabCells_length _ _ _ (by decide)] at h
@@ -5670,43 +5531,40 @@ theorem signBoot_core {im : Image}
     have heven : DataAt (paddedFoldTable (Survive.Fold91.row91 0)) 0xff42a0 sF' :=
       fun i hi => (jal_getMem).trans (fold_even_data hsF2_w ((jal_getMem).trans ((hf1_m _).trans ((hsF1_m _ (by decide)).trans hr2_z4a38))) i hi)
     exact joinData hodd heven (by rw [fold_odd_len]) (by rw [fold_odd_len])
-  -- signMainCode (11w @ 0x4ecc):
-  -- sm0 (4w @ 0x4ecc): a0=sp (0xfffce4), a1=0xfe9cc0, t5=0; then jal sgPoolNib (0x23e4)
   let m0 := sm0Blk.res.toState sF'
   have hrM0 : Steps im sF' 4 4 m0 := symRun_sound sm0Blk (code_slice hcSM 0 4 (by decide) (by decide) (by decide)) sF' hsF'_pc trivial
   have hm0_m : ∀ q, m0.getMem q = sF'.getMem q := SymState.memEq_of_nil rfl sF' _
-  have hm0_2 : m0.getReg .x2 = W 0xfffce4 := (SymState.regsPreserved (clob := [.x10, .x11, .x30]) rfl sF' _ .x2 (by decide)).trans hsF'_2
-  have hm0_10 : m0.getReg .x10 = W 0xfffce4 := by
+  have hm0_2 : m0.getReg .x2 = W 0xfffcec := (SymState.regsPreserved (clob := [.x10, .x11, .x30]) rfl sF' _ .x2 (by decide)).trans hsF'_2
+  have hm0_10 : m0.getReg .x10 = W 0xfffcec := by
     simp only [m0, Result.toState_getReg, sm0Blk.res, RegFile.get, E.eval, BinOp.eval, hsF'_2]
   have hm0_30 : m0.getReg .x30 = W 0 := rfl
   have hfM0 : fetch im m0 = some (.base (.JAL .x1 2086152#21)) := by
     rw [CodeAt.fetch_at hcSM 4 0xd08fd0ef#32 rfl m0 rfl]; rfl
   have hjM0 := step_jal hfM0
   let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 2086152#21)
-  have hnib_bs : ∀ i < 45, vM0.getByte (W (0xfffce4 + i)) = poolNibBytes.getD i 0#8 := fun i hi => by
-    have hm_eq : vM0.getByte (W (0xfffce4 + i)) = r2'.getByte (W (0xfffce4 + i)) := by
+  have hnib_bs : ∀ i < 45, vM0.getByte (W (0xfffcec + i)) = poolNibBytes.getD i 0#8 := fun i hi => by
+    have hm_eq : vM0.getByte (W (0xfffcec + i)) = r2'.getByte (W (0xfffcec + i)) := by
       unfold MachineState.getByte
-      have ha_lo : 0xfffce0 ≤ (alignToDword (W (0xfffce4 + i))).toNat := by
+      have ha_lo : 0xfffce8 ≤ (alignToDword (W (0xfffcec + i))).toNat := by
         rw [align_toNat (by omega)]; omega
       rw [jal_getMem, hm0_m, hsF_m _ (by simp; omega)]
-    rw [hm_eq, show 0xfffce4 + i = 0xfffcc0 + (36 + i) by omega,
+    rw [hm_eq, show 0xfffcec + i = 0xfffcc8 + (36 + i) by omega,
       byte_of_dataAt hdr (by decide) (by rw [descAndNibBytes_len]; decide) (36 + i) (by rw [descAndNibBytes_len]; omega),
       sgPoolNib_bytes i hi]
   obtain ⟨sM1, hrM1, hsM1_pc, hsM1_pres, hsM1_11, hsM1_data, hsM1_m⟩ :=
-    sgPoolNib_run hcPN1 hcPN2 (src := 0xfffce4) (dst := 0xfe9cc0) (s := vM0)
+    sgPoolNib_run hcPN1 hcPN2 (src := 0xfffcec) (dst := 0xfe9cc0) (s := vM0)
       (jal_pc_eq 0x4edc#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hm0_10)
       (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; exact hm0_30)
       (by decide) (by decide) hnib_bs
   have hsM1_pc' : sM1.pc = 0x4ee0#64 := jal_ret_eq hsM1_pc (by decide) 0x4edc#64 rfl (by decide)
-  have hsM1_2 : sM1.getReg .x2 = W 0xfffce4 := (hsM1_pres .x2 (by unfold pnAllClob; decide)).trans ((jal_getReg_ne (by decide)).trans hm0_2)
-  -- sm1 (2w @ 0x4ee0): a0 = sp - 116 (0xfffc70), t0 = 4; jal copyWords -> a1 = 0xfea4e0
+  have hsM1_2 : sM1.getReg .x2 = W 0xfffcec := (hsM1_pres .x2 (by unfold pnAllClob; decide)).trans ((jal_getReg_ne (by decide)).trans hm0_2)
   let m1 := sm1Blk.res.toState sM1
   have hrM1a : Steps im sM1 2 2 m1 := symRun_sound sm1Blk (code_slice hcSM 5 2 (by decide) (by decide) (by decide)) sM1 hsM1_pc' trivial
   have hm1_m : ∀ q, m1.getMem q = sM1.getMem q := SymState.memEq_of_nil rfl sM1 _
-  have hm1_2 : m1.getReg .x2 = W 0xfffce4 := (SymState.regsPreserved (clob := [.x5, .x10]) rfl sM1 _ .x2 (by decide)).trans hsM1_2
-  have hm1_10 : m1.getReg .x10 = W 0xfffc70 := by
+  have hm1_2 : m1.getReg .x2 = W 0xfffcec := (SymState.regsPreserved (clob := [.x5, .x10]) rfl sM1 _ .x2 (by decide)).trans hsM1_2
+  have hm1_10 : m1.getReg .x10 = W 0xfffc78 := by
     simp only [m1, Result.toState_getReg, sm1Blk.res, RegFile.get, E.eval, BinOp.eval, hsM1_2]; decide
   have hm1_11 : m1.getReg .x11 = W 0xfea4c0 := (SymState.regsPreserved (clob := [.x5, .x10]) rfl sM1 _ .x11 (by decide)).trans hsM1_11
   have hfM1 : fetch im m1 = some (.base (.JAL .x1 2085352#21)) := by
@@ -5714,19 +5572,18 @@ theorem signBoot_core {im : Image}
   have hjM1 := step_jal hfM1
   let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 2085352#21)
   obtain ⟨sM2, hrM2, hsM2_pc, hsM2_pres, _, hsM2_cp, hsM2_m⟩ :=
-    copyWords_run hcCopy (src := 0xfffc70) (dst := 0xfea4c0) (n := 4) (s := vM1)
+    copyWords_run hcCopy (src := 0xfffc78) (dst := 0xfea4c0) (n := 4) (s := vM1)
       (jal_pc_eq 0x4ee8#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hm1_10)
       (by rw [jal_getReg_ne (by decide)]; exact hm1_11)
       (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
   have hsM2_pc' : sM2.pc = 0x4eec#64 := jal_ret_eq hsM2_pc (by decide) 0x4ee8#64 rfl (by decide)
-  have hsM2_2 : sM2.getReg .x2 = W 0xfffce4 := (hsM2_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans hm1_2)
+  have hsM2_2 : sM2.getReg .x2 = W 0xfffcec := (hsM2_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans hm1_2)
   have hsM2_meta : DataAt PairedDisk.metadata 0xfea4c0 sM2 :=
     dataAt_copy_eq (s := r2') hmeta rfl (fun i hi =>
       (hsM2_cp i hi).trans ((jal_getMem).trans ((hm1_m _).trans ((hsM1_m _ (by rw [pd_meta_len] at hi; simp; omega)).trans
         ((jal_getMem).trans ((hm0_m _).trans (hsF_m _ (by rw [pd_meta_len] at hi; simp; omega))))))))
-  -- Word 8 (0x4eec): jal zero, 0x1b68 (buildAllDp_run -> exits at 0x4ef0 with sp=0xfffce4, a0=0xfffc90, a1=0xff2568!)
   have hfM2 : fetch im sM2 = some (.base (.JAL .x0 2083940#21)) := by
     rw [CodeAt.fetch_at hcSM 8 0xc65fc06f#32 rfl sM2 hsM2_pc']; rfl
   have hjM2 := step_jal hfM2
@@ -5734,26 +5591,25 @@ theorem signBoot_core {im : Image}
   obtain ⟨sM3, hrM3, hsM3_pc, hsM3_2, hsM3_10, hsM3_11, hsM3_tabs, hsM3_blk, hsM3_m⟩ :=
     buildAllDp_run hcRow hcCopy hcChain hcBuild (s := vM2)
       (jal_pc_eq 0x4eec#64 hsM2_pc' (by decide)) ((jal_getReg_ne (by decide)).trans hsM2_2)
-  -- sm2 (1w @ 0x4ef0): addi t0, zero, 6; then word 10 (0x4ef4): jal copyWords -> falls into 0x4ef8 (vsgHead)!
   let m2 := sm2Blk.res.toState sM3
   have hrM3a : Steps im sM3 1 1 m2 := symRun_sound sm2Blk (code_slice hcSM 9 1 (by decide) (by decide) (by decide)) sM3 hsM3_pc trivial
   have hm2_m : ∀ q, m2.getMem q = sM3.getMem q := SymState.memEq_of_nil rfl sM3 _
-  have hm2_2 : m2.getReg .x2 = W 0xfffce4 := (SymState.regsPreserved (clob := [.x5]) rfl sM3 _ .x2 (by decide)).trans hsM3_2
-  have hm2_10 : m2.getReg .x10 = W 0xfffc90 := (SymState.regsPreserved (clob := [.x5]) rfl sM3 _ .x10 (by decide)).trans hsM3_10
+  have hm2_2 : m2.getReg .x2 = W 0xfffcec := (SymState.regsPreserved (clob := [.x5]) rfl sM3 _ .x2 (by decide)).trans hsM3_2
+  have hm2_10 : m2.getReg .x10 = W 0xfffc98 := (SymState.regsPreserved (clob := [.x5]) rfl sM3 _ .x10 (by decide)).trans hsM3_10
   have hm2_11 : m2.getReg .x11 = W 0xff2568 := (SymState.regsPreserved (clob := [.x5]) rfl sM3 _ .x11 (by decide)).trans hsM3_11
   have hfM3 : fetch im m2 = some (.base (.JAL .x1 2085340#21)) := by
     rw [CodeAt.fetch_at hcSM 10 0x9dcfd0ef#32 rfl m2 rfl]; rfl
   have hjM3 := step_jal hfM3
   let vM3 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 2085340#21)
   obtain ⟨sM4, hrM4, hsM4_pc, hsM4_pres, _, hsM4_cp, hsM4_m⟩ :=
-    copyWords_run hcCopy (src := 0xfffc90) (dst := 0xff2568) (n := 6) (s := vM3)
+    copyWords_run hcCopy (src := 0xfffc98) (dst := 0xff2568) (n := 6) (s := vM3)
       (jal_pc_eq 0x4ef4#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hm2_10)
       (by rw [jal_getReg_ne (by decide)]; exact hm2_11)
       (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
   have hsM4_pc' : sM4.pc = 0x4ef8#64 := jal_ret_eq hsM4_pc (by decide) 0x4ef4#64 rfl (by decide)
-  have hsM4_2 : sM4.getReg .x2 = W 0xfffce4 := (hsM4_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans hm2_2)
+  have hsM4_2 : sM4.getReg .x2 = W 0xfffcec := (hsM4_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans hm2_2)
   have hsM4_m_r2 : MemEqOutside [(0xfe9cc0, 0xff2598), (0xff3c90, 0xffcf70)] r2' sM4 := by
     intro q hq
     have hq1 : q.toNat < 0xfe9cc0 ∨ 0xff2598 ≤ q.toNat := hq (0xfe9cc0, 0xff2598) (by simp)
@@ -5814,7 +5670,7 @@ theorem signBoot_core {im : Image}
   have hsM4_tabs : DataAt DpBoot.tables 0xff4a40 sM4 :=
     keep_data hsM3_tabs (fun a _ hi => (hsM4_m a (by rw [DpBoot.table_bytes] at hi; simp; omega)).trans ((jal_getMem).trans (hm2_m a)))
       (by rw [DpBoot.table_bytes]; decide)
-  have hsM4_sg : DataAt RankBoot.vsgCompactPad 0xfffd18 sM4 :=
+  have hsM4_sg : DataAt RankBoot.vsgCompactPad 0xfffd20 sM4 :=
     keep_data hsg (fun a lo _ => hsM4_m_r2 a (by simp; omega)) (by rw [RankBoot.vsgCompactPad_len]; decide)
   have hsM4_zero : ∀ a : Word, a.toNat % 8 = 0 → 0xffcf80 ≤ a.toNat → a.toNat < 0xfff7c0 → sM4.getMem a = 0#64 := fun a ha8 hlo hhi => by
     rw [hsM4_m_r2 a (by simp; omega)]

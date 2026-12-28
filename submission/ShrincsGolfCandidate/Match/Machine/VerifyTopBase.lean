@@ -94,7 +94,7 @@ theorem EqOn.three {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s 
     t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   rw [bv_ofNat_add]; exact h.two _ _ ha hr
 def roR : List (Nat × Nat) := [(RO_FOLD_ODD, MEMORY_BYTES)]
-def ioR : List (Nat × Nat) := [(32, 80)]
+def ioR : List (Nat × Nat) := [(32, 80), (0xf90, 0xfc0)]
 def sigR : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1a00, 0x30a0), (0x4000, 0x4598)]
 abbrev dgR := digestRange
 def slR : List (Nat × Nat) := [(0x30a0, 0x3520)]
@@ -119,10 +119,14 @@ theorem extra_keep {s t : MachineState} (h : Extra s) (e : EqOn staticR s t) : E
     ⟨_,List.mem_singleton.mpr rfl,by simp only; omega,?_⟩).trans
     (h i (by rw [Mid.Pack.pool_len]; exact hi))
   simp only [Mid.bookBase,MEMORY_BYTES]; omega
+theorem path_keep {s t : MachineState} (h : DataAt pathDisk 0xf90 s) (e : EqOn ioR s t) : DataAt pathDisk 0xf90 t := by
+  intro i hi
+  have hi6 : i < 6 := by rw [pathDisk_length] at hi; omega
+  exact (e.at (0xf90 + 8 * i) (by omega) ⟨(0xf90, 0xfc0), by simp [ioR], by omega, by omega⟩).trans (h i hi)
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩
 theorem msg_keep {s t : MachineState} {m : Message} (h : MsgInMem s m) (e : EqOn ioR s t) : MsgInMem t m := fun i hi =>
-  (e.at (48 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩).trans (h i hi)
+  (e.at (48 + 8 * i) (by omega) ⟨(32, 80), List.mem_cons_self, by omega, by omega⟩).trans (h i hi)
 theorem node_keep {rs : List (Nat × Nat)} {s t : MachineState} {a : Nat} {nd : Node} (h : NodeAt s (BitVec.ofNat 64 a) nd) (e : EqOn rs s t) (ha : a + 24 < 2 ^ 64)
     (hr : ∃ r ∈ rs, r.1 ≤ a ∧ a + 24 ≤ r.2) : NodeAt t (BitVec.ofNat 64 a) nd := by
   obtain ⟨r, hr, h1, h2⟩ := hr

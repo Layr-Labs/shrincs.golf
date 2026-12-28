@@ -1,14 +1,3 @@
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
--- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
--- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
--- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
--- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the chains block is proved at 0x20f8 (`chains_run_at`, `chains_words`).
--- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): the exit jump goes to the header at 0x3dc4.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 /-! # `chainsCode` at `0x20f8` (Yukon R-e: in the lower search's old walk words;idea: RKursatV,submission 9f8877ef): copy active chains (layers 0..2) and reconstruct T3 points
 Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
@@ -29,116 +18,36 @@ open Ntt.Pass (w)
 open Starts (Parts)
 set_option maxRecDepth 8000
 def chainsCode : List (BitVec 32):=[
-  0x00002537#32,
-  0x5e050513#32,
-  0x000285b7#32,
-  0x00001637#32,
-  0x26060613#32,
-  0x00000693#32,
-  0x01500713#32,
-  0x03600793#32,
-  0x00c00813#32,
-  0x0e0000ef#32,
-  0x0001a2b7#32,
-  0x0482b603#32,
-  0x00860613#32,
-  0x00000693#32,
-  0x01600713#32,
-  0x02b00793#32,
-  0x00200813#32,
-  0x0c0000ef#32,
-  0x0001a2b7#32,
-  0x0502b603#32,
-  0x00860613#32,
-  0x00000693#32,
-  0x01500713#32,
-  0x03600793#32,
-  0x00100813#32,
-  0x0a0000ef#32,
-  0x000012b7#32,
-  0x1002b583#32,
-  0x3b200293#32,
-  0x025585b3#32,
-  0x0001a2b7#32,
-  0x0582b603#32,
-  0x00860613#32,
-  0x00000693#32,
-  0x01600713#32,
-  0x001007b7#32,
-  0x006f2837#32,
-  0x78080813#32,
-  0x00063283#32,
-  0x02a00313#32,
-  0x0062b3b3#32,
-  0x407003b3#32,
-  0x40530333#32,
-  0x00737333#32,
-  0x00658333#32,
-  0x00431393#32,
-  0x007783b3#32,
-  0x00635293#32,
-  0x00329293#32,
-  0x005802b3#32,
-  0x0003be03#32,
-  0x0083be83#32,
-  0x0002bf03#32,
-  0x006f5f33#32,
-  0x001f7f13#32,
-  0x01c53023#32,
-  0x01d53423#32,
-  0x01e53823#32,
-  0x02b58593#32,
-  0x02050513#32,
-  0x00860613#32,
-  0x00168693#32,
-  0xfae6e0e3#32,
-  0x000042b7#32,
-  0xff428067#32,
-  0x0106b2b3#32,
-  0x405782b3#32,
-  0xfff28313#32,
-  0x00063383#32,
-  0x0063be33#32,
-  0x41c00e33#32,
-  0x40730333#32,
-  0x01c37333#32,
-  0x00431393#32,
-  0x00331e13#32,
-  0x01c383b3#32,
-  0x007583b3#32,
-  0x0003be03#32,
-  0x0083be83#32,
-  0x0103bf03#32,
-  0x01c53023#32,
-  0x01d53423#32,
-  0x01e53823#32,
-  0x00429393#32,
-  0x00329e13#32,
-  0x01c383b3#32,
-  0x007585b3#32,
-  0x02050513#32,
-  0x00860613#32,
-  0x00168693#32,
-  0xf8e6eee3#32,
-  0x00008067#32
+  0x00002537#32, 0x5e050513#32, 0x000285b7#32, 0x0001a8b7#32, 0x01800f93#32, 0x00001637#32, 0x26060613#32, 0x01500713#32,
+  0x03600793#32, 0x00c00813#32, 0x0b8000ef#32, 0x0488b603#32, 0x01600713#32, 0x02b00793#32, 0x00200813#32, 0x0a0000ef#32,
+  0x0508b603#32, 0x01500713#32, 0x03600793#32, 0x00100813#32, 0x08c000ef#32, 0x000012b7#32, 0x1002b583#32, 0x3b200293#32,
+  0x025585b3#32, 0x0588b603#32, 0x00860613#32, 0x00000693#32, 0x01600713#32, 0x001007b7#32, 0x006f2837#32, 0x78080813#32,
+  0x00063283#32, 0x02a00313#32, 0x40530333#32, 0x00b30333#32, 0x00431393#32, 0x00f383b3#32, 0x00635293#32, 0x00329293#32,
+  0x010282b3#32, 0x0003be03#32, 0x0083be83#32, 0x0002bf03#32, 0x006f5f33#32, 0x001f7f13#32, 0x01c53023#32, 0x01d53423#32,
+  0x01e53823#32, 0x02b58593#32, 0x02050513#32, 0x00860613#32, 0x00168693#32, 0xfae6e6e3#32, 0x6250106f#32, 0x00860613#32,
+  0x00000693#32, 0x0106b2b3#32, 0x405782b3#32, 0xfff28313#32, 0x00063383#32, 0x0063be33#32, 0x41c00e33#32, 0x40730333#32,
+  0x01c37333#32, 0x03f303b3#32, 0x007583b3#32, 0x0003be03#32, 0x0083be83#32, 0x0103bf03#32, 0x01c53023#32, 0x01d53423#32,
+  0x01e53823#32, 0x03f283b3#32, 0x007585b3#32, 0x02050513#32, 0x00860613#32, 0x00168693#32, 0xfae6e6e3#32, 0x00008067#32
 ]
-theorem chains_fits : chainsCode.length ≤ 92:=by decide
+theorem chains_fits : chainsCode.length ≤ 80:=by decide
 namespace RvsChains
 open ShrincsGolfCandidate.S2795 (nodeLo0 nodeLo1 nodeHiBit)
 abbrev pcC (i : Nat) : Word:=0x20f8#64+BitVec.ofNat 64 (4*i)
 abbrev cc (i n : Nat):=(chainsCode.drop i).take n
-shrincs_block bL0    :=symRun {} (cc  0 10) (pcC  0) 10
-shrincs_block bL1    :=symRun {} (cc 10  8) (pcC 10)  8
-shrincs_block bL2    :=symRun {} (cc 18  8) (pcC 18)  8
-shrincs_block bL3Init:=symRun {} (cc 26 12) (pcC 26) 12
-shrincs_block bT3A   :=symRun {} (cc 38 12) (pcC 38) 12
-shrincs_block bT3B   :=symRun {} (cc 50 13) (pcC 50) 13
-shrincs_block bExit  :=symRun {} (cc 63  2) (pcC 63)  2
-shrincs_block bActA  :=symRun {} (cc 65 12) (pcC 65) 12
-shrincs_block bActB  :=symRun {} (cc 77 14) (pcC 77) 14
+shrincs_block bL0     :=symRun {} (cc  0 11) (pcC  0) 11
+shrincs_block bL1     :=symRun {} (cc 11  5) (pcC 11)  5
+shrincs_block bL2     :=symRun {} (cc 16  5) (pcC 16)  5
+shrincs_block bL3Init :=symRun {} (cc 21 11) (pcC 21) 11
+shrincs_block bT3A    :=symRun {} (cc 32  9) (pcC 32)  9
+shrincs_block bT3B    :=symRun {} (cc 41 13) (pcC 41) 13
+shrincs_block bExit   :=symRun {} (cc 54  1) (pcC 54)  1
+shrincs_block bActPre :=symRun {} (cc 55  1) (pcC 55)  1
+shrincs_block bActZero:=symRun {} (cc 56  1) (pcC 56)  1
+shrincs_block bActA   :=symRun {} (cc 57 10) (pcC 57) 10
+shrincs_block bActB   :=symRun {} (cc 67 12) (pcC 67) 12
 private theorem blk {im : Image} {s : MachineState} {cfg : Config} {i k f : Nat} {r : Result}
     (hr : symRun cfg (cc i k) (pcC i) f=some r)
-    (hc : CodeAt im 0x20f8 chainsCode) (hk : i+k ≤ 92) (hpc : s.pc=pcC i) (ho : r.obligs s) :
+    (hc : CodeAt im 0x20f8 chainsCode) (hk : i+k ≤ 80) (hpc : s.pc=pcC i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (CodeAt.sub hc i k hk) s hpc ho
 private theorem valid_ofNat {a : Nat} (h8 : a % 8=0) (hhi : a+8 ≤ MEMORY_BYTES) :
@@ -187,9 +96,17 @@ private theorem shr_ofNat {x k : Nat} (hx : x < 2 ^ 64) :
   rw [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,w,
     bv_ofNat_toNat_of_lt hx,bv_ofNat_toNat_of_lt hq]
 private theorem mul24_bv {x : Nat} (hx : 24*x < 2 ^ 64) :
-    (w x <<< 4)+(w x <<< 3)=w (24*x):=by
-  rw [shl_ofNat (by omega),shl_ofNat (by omega),w,w,w,bv_ofNat_add]
-  congr 1;omega
+    w x * 24#64=w (24*x):=by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_mul,w,bv_ofNat_toNat_of_lt (by omega : x < 2 ^ 64),
+    show (24#64 : Word).toNat=24 from rfl,bv_ofNat_toNat_of_lt hx,Nat.mod_eq_of_lt (by omega : x*24 < 2 ^ 64)]
+  omega
+private theorem sub42_bv {d : Nat} (hd : d < 43) :
+    42#64 - w d=w (42 - d):=by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_sub,w,bv_ofNat_toNat_of_lt (by omega : d < 2 ^ 64),
+    bv_ofNat_toNat_of_lt (by omega : 42 - d < 2 ^ 64),show (42#64 : Word).toNat=42 from rfl]
+  omega
 private theorem div64_mul8_bv {x : Nat} (hx : x < 2 ^ 64) :
     (w x >>> 6) <<< 3=w (8*(x / 64)):=by
   rw [shr_ofNat hx,shl_ofNat (by omega)]
@@ -297,7 +214,7 @@ private theorem recorded_keep_slot {l : Fin 3} {lf : Nat} {a : Active} {s t : Ma
 private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (l : Fin 3) {lf c digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word} {s : MachineState}
     (hclt : c < htL l)
-    (hpc : s.pc=pcC 65)
+    (hpc : s.pc=pcC 57)
     (hr1 : s.getReg .x1=retPC)
     (h10 : s.getReg .x10=w (slotA (1+htChainOff l+c)))
     (h11 : s.getReg .x11=w (SFit.activeBase l+24*Fold91.Trace.offset (Winner.layer l) c))
@@ -306,12 +223,14 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (h14 : s.getReg .x14=w (htL l))
     (h15 : s.getReg .x15=w (htW l))
     (h16 : s.getReg .x16=w (PairedVerify.NewRow.cuts l))
+    (h17 : s.getReg .x17=0x1a000#64)
+    (h31 : s.getReg .x31=24#64)
     (hdigAl : digBase % 8=0)
     (hdigHi : digBase+8*htL l ≤ MEMORY_BYTES)
     (hdigVal : ds.getD c 0 < htW l /\ s.getMem (w (digBase+8*c))=w (ds.getD c 0))
     (hrec : Fold91.Trace.Recorded (Winner.layer l) lf a s) :
-    ∃ t,Steps im s 26 26 t /\
-      t.pc=(if c+1 < htL l then pcC 65 else pcC 91) /\
+    ∃ t,Steps im s 22 28 t /\
+      t.pc=(if c+1 < htL l then pcC 57 else pcC 79) /\
       t.getReg .x1=retPC /\
       t.getReg .x10=w (slotA (1+htChainOff l+(c+1))) /\
       t.getReg .x11=w (SFit.activeBase l+24*Fold91.Trace.offset (Winner.layer l) (c+1)) /\
@@ -320,6 +239,8 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
       t.getReg .x14=w (htL l) /\
       t.getReg .x15=w (htW l) /\
       t.getReg .x16=w (PairedVerify.NewRow.cuts l) /\
+      t.getReg .x17=0x1a000#64 /\
+      t.getReg .x31=24#64 /\
       MemEqOutside [(slotA (1+htChainOff l+c),slotA (1+htChainOff l+(c+1)))] s t /\
       NodeAt t (w (slotA (1+htChainOff l+c)))
         ((a.getD c []).getD (PairedVerify.NewRow.width l c - 1 - ds.getD c 0) 0):=by
@@ -349,21 +270,13 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     exact valid_ofNat (by omega) (by omega)
   have hstA:=blk bActA hc (by decide) hpc hoblA
   set u:=bActA.res.toState s
-  have hu_pc : u.pc=pcC 77:=by
+  have hu_pc : u.pc=pcC 67:=by
     simp only [u,Result.toState,SymState.toState_pc,bActA.res,E.eval];decide
   have hu_mem : ∀ q,u.getMem q=s.getMem q:=fun _ => rfl
   have hu_t0 : u.getReg .x5=w (PairedVerify.NewRow.width l c):=by
     simp only [u,Result.toState,SymState.toState_getReg,bActA.res,RegFile.get,E.eval,
       BinOp.eval,h13,h15,h16]
     exact width_bv (by omega) (by omega) (by omega) (by omega)
-  have hu_t1 : u.getReg .x6=w j:=by
-    have hwEq:=width_bv (W:=htW l) (c:=c) (cut:=PairedVerify.NewRow.cuts l) (by omega) (by omega) (by omega) (by omega)
-    have htopEq : w (PairedVerify.NewRow.width l c)+18446744073709551615#64=w (PairedVerify.NewRow.width l c - 1) :=
-      add_neg1_bv hWpos (by omega)
-    simp only [u,Result.toState,SymState.toState_getReg,bActA.res,RegFile.get,E.eval,
-      BinOp.eval,h12,h13,h15,h16,hdigVal.2]
-    rw [hwEq,← hWval,htopEq]
-    exact satSub_bv (by omega) (by omega)
   have hu_t2 : u.getReg .x7=w src:=by
     have hwEq:=width_bv (W:=htW l) (c:=c) (cut:=PairedVerify.NewRow.cuts l) (by omega) (by omega) (by omega) (by omega)
     have htopEq : w (PairedVerify.NewRow.width l c)+18446744073709551615#64=w (PairedVerify.NewRow.width l c - 1) :=
@@ -371,11 +284,9 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     have hsat : (w (PairedVerify.NewRow.width l c - 1) - w d) &&&
         (0#64 - if BitVec.ult (w d) (w (PairedVerify.NewRow.width l c - 1)) then 1 else 0)=w j :=
       satSub_bv (by omega) (by omega)
-    have h24 : (w j <<< 4)+(w j <<< 3)=w (24*j):=mul24_bv (by omega)
+    have h24 : w j * 24#64=w (24*j):=mul24_bv (by omega)
     simp only [u,Result.toState,SymState.toState_getReg,bActA.res,RegFile.get,E.eval,
-      BinOp.eval,h11,h12,h13,h15,h16,hdigVal.2,
-      show (4#64 : Word).toNat % 64=4 from rfl,
-      show (3#64 : Word).toNat % 64=3 from rfl]
+      BinOp.eval,h11,h12,h13,h15,h16,h31,hdigVal.2]
     rw [hwEq,← hWval,htopEq,hsat,h24,w,w,w,bv_ofNat_add]
     congr 1;unfold src idx;omega
   have hu_r1 : u.getReg .x1=retPC:=hr1
@@ -386,6 +297,8 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   have hu_14 : u.getReg .x14=w (htL l):=h14
   have hu_15 : u.getReg .x15=w (htW l):=h15
   have hu_16 : u.getReg .x16=w (PairedVerify.NewRow.cuts l):=h16
+  have hu_17 : u.getReg .x17=0x1a000#64:=h17
+  have hu_31 : u.getReg .x31=24#64:=h31
   have hoblB : bActB.res.obligs u:=by
     simp only [Result.obligs,bActB.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
       BitVec.add_zero,hu_t2,hu_10,
@@ -439,7 +352,7 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     have hb16 : w (slotA m)+16#64=w (slotA m+16):=bv_ofNat_add _ 16
     simp only [t,Result.toState,SymState.toState_getMem,bActB.res,memEval,Addr.eval,E.eval,
       BitVec.add_zero,hu_10,hb8,hb16,h0,h8,h16,↓reduceIte,hu_mem]
-  have ht_pc : t.pc=if c+1 < htL l then pcC 65 else pcC 91:=by
+  have ht_pc : t.pc=if c+1 < htL l then pcC 57 else pcC 79:=by
     have hc1 : w c+1#64=w (c+1):=bv_ofNat_add c 1
     simp only [t,Result.toState,SymState.toState_pc,bActB.res,E.eval,BinOp.eval,CmpOp.eval,
       hu_13,hu_14,hc1,ult_ofNat (by omega : c+1 < 2 ^ 64) (by omega : htL l < 2 ^ 64)]
@@ -451,11 +364,10 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
       BinOp.eval,hu_10,w,bv_ofNat_add];congr 1
   have ht_11 : t.getReg .x11 =
       w (SFit.activeBase l+24*Fold91.Trace.offset (Winner.layer l) (c+1)):=by
-    have h24 : (w (PairedVerify.NewRow.width l c) <<< 4)+(w (PairedVerify.NewRow.width l c) <<< 3)=w (24*PairedVerify.NewRow.width l c) :=
+    have h24 : w (PairedVerify.NewRow.width l c) * 24#64=w (24*PairedVerify.NewRow.width l c) :=
       mul24_bv (by omega)
     simp only [t,Result.toState,SymState.toState_getReg,bActB.res,RegFile.get,E.eval,
-      BinOp.eval,hu_11,hu_t0,show (4#64 : Word).toNat % 64=4 from rfl,
-      show (3#64 : Word).toNat % 64=3 from rfl,h24,w,bv_ofNat_add]
+      BinOp.eval,hu_11,hu_t0,hu_31,h24,w,bv_ofNat_add]
     congr 1;rw [offset_succ_eq];omega
   have ht_12 : t.getReg .x12=w (digBase+8*(c+1)):=by
     simp only [t,Result.toState,SymState.toState_getReg,bActB.res,RegFile.get,E.eval,
@@ -463,8 +375,8 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   have ht_13 : t.getReg .x13=w (c+1):=by
     simp only [t,Result.toState,SymState.toState_getReg,bActB.res,RegFile.get,E.eval,
       BinOp.eval,hu_13,w,bv_ofNat_add]
-  refine ⟨t,Steps.of_eq (hstA.trans hstB) (by decide) (by decide),ht_pc,hu_r1,
-    ht_10,ht_11,ht_12,ht_13,hu_14,hu_15,hu_16,?_,hnd⟩
+  refine ⟨t,Steps.of_eq (hstA.trans hstB) (by decide) (by decide),ht_pc,
+    hu_r1,ht_10,ht_11,ht_12,ht_13,hu_14,hu_15,hu_16,hu_17,hu_31,?_,hnd⟩
   simpa only [m,Nat.add_assoc] using hfr
 private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (l : Fin 3) {lf digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word}
@@ -473,18 +385,21 @@ private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (hdigDisj : digBase+8*htL l ≤ slotA 47 \/ slotA 133 ≤ digBase)
     (hret : retPC &&& ~~~1#64=retPC) :
     ∀ rem c (s : MachineState),1 ≤ rem -> c+rem=htL l ->
-      s.pc=pcC 65 -> s.getReg .x1=retPC ->
+      s.pc=pcC 57 -> s.getReg .x1=retPC ->
       s.getReg .x10=w (slotA (1+htChainOff l+c)) ->
       s.getReg .x11=w (SFit.activeBase l+24*Fold91.Trace.offset (Winner.layer l) c) ->
       s.getReg .x12=w (digBase+8*c) ->
       s.getReg .x13=w c -> s.getReg .x14=w (htL l) ->
       s.getReg .x15=w (htW l) -> s.getReg .x16=w (PairedVerify.NewRow.cuts l) ->
+      s.getReg .x17=0x1a000#64 -> s.getReg .x31=24#64 ->
       (∀ b < htL l,ds.getD b 0 < htW l /\ s.getMem (w (digBase+8*b))=w (ds.getD b 0)) ->
       Fold91.Trace.Recorded (Winner.layer l) lf a s ->
-      ∃ t,Steps im s (26*rem+1) (26*rem+1) t /\
+      ∃ t,Steps im s (22*rem+1) (28*rem+1) t /\
         t.pc=retPC /\
         t.getReg .x10=w (slotA (1+htChainOff l+htL l)) /\
         t.getReg .x11=w (SFit.activeBase (l.val+1)) /\
+        t.getReg .x17=0x1a000#64 /\
+        t.getReg .x31=24#64 /\
         MemEqOutside [(slotA (1+htChainOff l+c),slotA (1+htChainOff l+htL l))] s t /\
         ∀ b,c ≤ b -> b < htL l -> NodeAt t (w (slotA (1+htChainOff l+b)))
           ((a.getD b []).getD (PairedVerify.NewRow.width l b - 1 - ds.getD b 0) 0):=by
@@ -494,22 +409,24 @@ private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   induction rem with
   | zero => intro _ _ h;omega
   | succ rem ih =>
-    intro c s _ hcr hpc hr1 h10 h11 h12 h13 h14 h15 h16 hdig hrec
-    obtain ⟨u,hst,hupc,hur1,hu10,hu11,hu12,hu13,hu14,hu15,hu16,hufr,hund⟩ :=
-      copyActive_step hc l (by omega) hpc hr1 h10 h11 h12 h13 h14 h15 h16 hdigAl hdigHi
+    intro c s _ hcr hpc hr1 h10 h11 h12 h13 h14 h15 h16 h17 h31 hdig hrec
+    obtain ⟨u,hst,hupc,hur1,hu10,hu11,hu12,hu13,hu14,hu15,hu16,hu17,hu31,hufr,hund⟩ :=
+      copyActive_step hc l (by omega) hpc hr1 h10 h11 h12 h13 h14 h15 h16 h17 h31 hdigAl hdigHi
         (hdig c (by omega)) hrec
     cases rem with
     | zero =>
       have hce : c+1=htL l:=by omega
       rw [if_neg (by omega)] at hupc
-      have hretSt:=Steps.of_ret hc 91 rfl u hupc
+      have hretSt:=Steps.of_ret hc 79 rfl u hupc
       set t:=u.setPC (u.getReg .x1 &&& ~~~1#64)
       have hcnt : Fold91.Trace.offset (Winner.layer l) (htL l)=SFit.activeCount l:=by
         have:=Fold91.Trace.count (Winner.layer l);rwa [hsz] at this
-      refine ⟨t,Steps.of_eq (hst.trans hretSt) (by omega) (by omega),?_,?_,?_,?_,?_⟩
+      refine ⟨t,Steps.of_eq (hst.trans hretSt) (by omega) (by omega),?_,?_,?_,?_,?_,?_,?_⟩
       · change u.getReg .x1 &&& ~~~1#64=retPC;rw [hur1,hret]
       · simp only [t,MachineState.getReg_setPC,hu10,hce]
       · simp only [t,MachineState.getReg_setPC,hu11,hce,hcnt,hroom]
+      · simp only [t,MachineState.getReg_setPC,hu17]
+      · simp only [t,MachineState.getReg_setPC,hu31]
       · rw [← hce];exact hufr
       · intro b hcb hblt
         have hbc : b=c:=by omega
@@ -525,13 +442,13 @@ private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
         rw [w,bv_ofNat_toNat_of_lt hlt64]
         unfold slotA at hdigDisj ⊢;omega
       have hrec':=recorded_keep_slot (by omega) hufr hrec
-      obtain ⟨t,hst2,htpc,ht10,ht11,htfr,htnd⟩ :=
-        ih (c+1) u (by omega) (by omega) hupc hur1 hu10 hu11 hu12 hu13 hu14 hu15 hu16 hdig' hrec'
+      obtain ⟨t,hst2,htpc,ht10,ht11,ht17,ht31,htfr,htnd⟩ :=
+        ih (c+1) u (by omega) (by omega) hupc hur1 hu10 hu11 hu12 hu13 hu14 hu15 hu16 hu17 hu31 hdig' hrec'
       have hfrAll : MemEqOutside
           [(slotA (1+htChainOff l+c),slotA (1+htChainOff l+htL l))] s t :=
         (memEqOutside_grow le_rfl (by unfold slotA;omega) hufr).trans
           (memEqOutside_grow (by unfold slotA;omega) le_rfl htfr)
-      refine ⟨t,Steps.of_eq (hst.trans hst2) (by omega) (by omega),htpc,ht10,ht11,hfrAll,?_⟩
+      refine ⟨t,Steps.of_eq (hst.trans hst2) (by omega) (by omega),htpc,ht10,ht11,ht17,ht31,hfrAll,?_⟩
       intro b hcb hblt
       by_cases hbc : b=c
       · subst hbc
@@ -550,7 +467,7 @@ private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {l
 private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     {lf3 c digBase : Nat} {cache : Sparse.Cache} {ds : List Nat} {s : MachineState}
     (hlf : lf3 < 412) (hclt : c < 22)
-    (hpc : s.pc=pcC 38)
+    (hpc : s.pc=pcC 32)
     (h10 : s.getReg .x10=w (slotA (111+c)))
     (h11 : s.getReg .x11=w (lf3*946+c*43))
     (h12 : s.getReg .x12=w (digBase+8*c))
@@ -562,8 +479,8 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (hdigHi : digBase+8*22 ≤ MEMORY_BYTES)
     (hdigVal : ds.getD c 0 < 43 /\ s.getMem (w (digBase+8*c))=w (ds.getD c 0))
     (hca : Fold91.Trace.TopLoop.CacheAt s cache) :
-    ∃ t,Steps im s 25 25 t /\
-      t.pc=(if c+1 < 22 then pcC 38 else pcC 63) /\
+    ∃ t,Steps im s 22 22 t /\
+      t.pc=(if c+1 < 22 then pcC 32 else pcC 54) /\
       t.getReg .x10=w (slotA (111+(c+1))) /\
       t.getReg .x11=w (lf3*946+(c+1)*43) /\
       t.getReg .x12=w (digBase+8*(c+1)) /\
@@ -578,7 +495,7 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   set j:=42 - d
   have hjlt : j < 43:=by omega
   set idx:=Fold91.Trace.TopLoop.index lf3 c j
-  have hidxEq : lf3*946+c*43+j=idx:=by
+  have hidxEq : j+(lf3*946+c*43)=idx:=by
     unfold idx Fold91.Trace.TopLoop.index;omega
   have hidxLt : idx < SFit.points:=by
     have : SFit.points=389752:=rfl
@@ -604,31 +521,32 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     exact valid_ofNat (by omega) (by omega)
   have hstA:=blk bT3A hc (by decide) hpc hoblA
   set u:=bT3A.res.toState s
-  have hu_pc : u.pc=pcC 50:=by
+  have hu_pc : u.pc=pcC 41:=by
     simp only [u,Result.toState,SymState.toState_pc,bT3A.res,E.eval];decide
   have hu_mem : ∀ q,u.getMem q=s.getMem q:=fun _ => rfl
-  have hsat : (42#64 - w d) &&& (0#64 - if BitVec.ult (w d) 42#64 then 1 else 0)=w j :=
-    satSub_bv (T:=42) (by decide) (by omega)
-  have haddIdx : w (lf3*946+c*43)+w j=w idx:=by
+  have hsub : 42#64 - w d=w j:=sub42_bv hdigVal.1
+  have haddIdx : w j+w (lf3*946+c*43)=w idx:=by
     rw [w,w,w,bv_ofNat_add,hidxEq]
   have hu_t1 : u.getReg .x6=w idx:=by
     simp only [u,Result.toState,SymState.toState_getReg,bT3A.res,RegFile.get,E.eval,
       BinOp.eval,h11,h12,hdigVal.2]
-    rw [hsat,haddIdx]
+    rw [hsub,haddIdx]
   have hu_t2 : u.getReg .x7=w dAddr:=by
     have h16m : w idx <<< 4=w (16*idx):=by
       rw [shl_ofNat (by omega)];congr 1;omega
     simp only [u,Result.toState,SymState.toState_getReg,bT3A.res,RegFile.get,E.eval,
       BinOp.eval,h11,h12,h15,hdigVal.2,
       show (4#64 : Word).toNat % 64=4 from rfl]
-    rw [hsat,haddIdx,h16m,w,w,w,bv_ofNat_add];rfl
+    rw [hsub,haddIdx,h16m,w,w,w,bv_ofNat_add]
+    unfold dAddr Fold91.Trace.dataAddr; congr 1; omega
   have hu_t0 : u.getReg .x5=w bAddr:=by
     have hdm : (w idx >>> 6) <<< 3=w (8*(idx / 64)):=div64_mul8_bv (by omega)
     simp only [u,Result.toState,SymState.toState_getReg,bT3A.res,RegFile.get,E.eval,
       BinOp.eval,h11,h12,h16,hdigVal.2,
       show (6#64 : Word).toNat % 64=6 from rfl,
       show (3#64 : Word).toNat % 64=3 from rfl]
-    rw [hsat,haddIdx,hdm,w,w,w,bv_ofNat_add];rfl
+    rw [hsub,haddIdx,hdm,w,w,w,bv_ofNat_add]
+    unfold bAddr Fold91.Trace.bitAddr; congr 1; omega
   have hu_10 : u.getReg .x10=w (slotA m):=h10
   have hu_11 : u.getReg .x11=w (lf3*946+c*43):=h11
   have hu_12 : u.getReg .x12=w (digBase+8*c):=h12
@@ -684,7 +602,7 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     have hb16 : w (slotA m)+16#64=w (slotA m+16):=bv_ofNat_add _ 16
     simp only [t,Result.toState,SymState.toState_getMem,bT3B.res,memEval,Addr.eval,E.eval,
       BitVec.add_zero,hu_10,hb8,hb16,h0,h8,h16,↓reduceIte,hu_mem]
-  have ht_pc : t.pc=if c+1 < 22 then pcC 38 else pcC 63:=by
+  have ht_pc : t.pc=if c+1 < 22 then pcC 32 else pcC 54:=by
     have hc1 : w c+1#64=w (c+1):=bv_ofNat_add c 1
     simp only [t,Result.toState,SymState.toState_pc,bT3B.res,E.eval,BinOp.eval,CmpOp.eval,
       hu_13,hu_14,hc1,ult_ofNat (by omega : c+1 < 2 ^ 64) (by decide : 22 < 2 ^ 64)]
@@ -713,7 +631,7 @@ private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (hdigHi : digBase+8*22 ≤ MEMORY_BYTES)
     (hdigDisj : slotA 133 ≤ digBase) :
     ∀ rem c (s : MachineState),1 ≤ rem -> c+rem=22 ->
-      s.pc=pcC 38 ->
+      s.pc=pcC 32 ->
       s.getReg .x10=w (slotA (111+c)) ->
       s.getReg .x11=w (lf3*946+c*43) ->
       s.getReg .x12=w (digBase+8*c) ->
@@ -721,8 +639,8 @@ private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
       s.getReg .x15=w 0x100000 -> s.getReg .x16=w SFit.bitmap ->
       (∀ b < 22,ds.getD b 0 < 43 /\ s.getMem (w (digBase+8*b))=w (ds.getD b 0)) ->
       Fold91.Trace.TopLoop.CacheAt s cache ->
-      ∃ t,Steps im s (25*rem) (25*rem) t /\
-        t.pc=pcC 63 /\
+      ∃ t,Steps im s (22*rem) (22*rem) t /\
+        t.pc=pcC 54 /\
         MemEqOutside [(slotA (111+c),slotA 133)] s t /\
         ∀ b,c ≤ b -> b < 22 -> NodeAt t (w (slotA (111+b)))
           (Sparse.read (cache.getD lf3 []) b (42 - ds.getD b 0)):=by
@@ -825,8 +743,7 @@ private theorem chains_getD_top (p : HTPos) (top : Scheme.Top) (ds : List Nat)
   have hw : htWidth 3 b - 1=42:=by unfold htWidth htW htCut;simp
   simp [topLayer,List.getD_eq_getElem?_getD,hb,hw]
 end RvsChains
-/-- Yukon R-e: the chains block is the word list placed in the lower search's old walk words. -/
-theorem chains_words : chainsCode=Sr.UO.Retry.chainsWords:=by decide
+theorem chains_words : chainsCode=Sr.UO.Retry.chainsWords.take 80:=by decide
 theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec im:=by
   open RvsChains in
   intro p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc hwdig hwok
@@ -834,7 +751,10 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
   obtain ⟨k1,hk1,hptr1,hwin1⟩:=hret.one.record
   obtain ⟨k2,hk2,hptr2,hwin2⟩:=hret.two.record
   have hst0a:=blk bL0 hc (by decide) hpc trivial
-  set s0:=bL0.res.toState s
+  set s0a:=bL0.res.toState s
+  have hs0a_pc : s0a.pc=pcC 56:=by simp only [s0a,Result.toState,SymState.toState_pc,bL0.res,E.eval];decide
+  have hst0z:=blk bActZero hc (by decide) hs0a_pc trivial
+  set s0:=bActZero.res.toState s0a
   have hs0_mem : ∀ q,s0.getMem q=s.getMem q:=fun _ => rfl
   have hdig0 : ∀ b < htL 0,ds.getD b 0 < htW 0 /\
       s0.getMem (w (0x1260+8*b))=w (ds.getD b 0):=by
@@ -842,24 +762,32 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
     refine ⟨wotsOK0_lt hwok b hb,?_⟩
     rw [hs0_mem,show w (0x1260+8*b)=ADDR_WOTS_DIGS+w (8*b) from (bv_ofNat_add _ _).symm]
     exact hwdig b hb
-  obtain ⟨s1,hst0b,hs1_pc,hs1_10,hs1_11,hs1_fr,hs1_nd0⟩ :=
-    copyActive_loop hc 0 (digBase:=0x1260) (ds:=ds) (retPC:=pcC 10)
+  obtain ⟨s1,hst0b,hs1_pc,hs1_10,hs1_11,hs1_17,hs1_31,hs1_fr,hs1_nd0⟩ :=
+    copyActive_loop hc 0 (digBase:=0x1260) (ds:=ds) (retPC:=pcC 11)
       (by decide) (by decide) (by unfold slotA;decide) (by decide)
       21 0 s0 (by decide) (by decide)
-      (by simp only [s0,Result.toState,SymState.toState_pc,bL0.res,E.eval];decide)
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval];decide)
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval];decide)
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval];decide)
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval])
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval])
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval];decide)
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval];decide)
-      (by simp only [s0,Result.toState,SymState.toState_getReg,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,Result.toState,SymState.toState_pc,bActZero.res,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval])
+      (by simp only [s0,Result.toState,SymState.toState_getReg,bActZero.res,RegFile.get,E.eval])
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval];decide)
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval])
+      (by simp only [s0,s0a,Result.toState,SymState.toState_getReg,bActZero.res,bL0.res,RegFile.get,E.eval])
       hdig0 (recorded_keep_slot (s:=s) (t:=s0) (lo:=47) (hi:=47) (by decide)
         (fun _ _ => rfl) hret.zero.trace)
   have hfr01 : MemEqOutside [(slotA 47,slotA 68)] s s1:=hs1_fr
-  have hst1a:=blk bL1 hc (by decide) hs1_pc trivial
-  set s1':=bL1.res.toState s1
+  have hst1a:=blk bL1 hc (by decide) hs1_pc (by simp only [Result.obligs,bL1.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hs1_17];decide)
+  set s1a:=bL1.res.toState s1
+  have hs1a_pc : s1a.pc=pcC 55:=by simp only [s1a,Result.toState,SymState.toState_pc,bL1.res,E.eval];decide
+  have hst1p:=blk bActPre hc (by decide) hs1a_pc trivial
+  set s1p:=bActPre.res.toState s1a
+  have hs1p_pc : s1p.pc=pcC 56:=by simp only [s1p,Result.toState,SymState.toState_pc,bActPre.res,E.eval];decide
+  have hst1z:=blk bActZero hc (by decide) hs1p_pc trivial
+  set s1':=bActZero.res.toState s1p
   have hs1'_mem : ∀ q,s1'.getMem q=s1.getMem q:=fun _ => rfl
   have hptr0_s1 : s1.getMem 0x1a048#64=w (Retry.recordAt 0 k0) :=
     (mem_frame_out hfr01 (by decide) (by decide) (by decide) (by unfold slotA;decide)).trans hptr0
@@ -877,25 +805,32 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       (by unfold MEMORY_BYTES at hr0Hi;omega) (Or.inr (by omega))).trans h2
   have hrec1 : Fold91.Trace.Recorded (Winner.layer 1) (gd.pos.leafAt 1) a1 s1' :=
     recorded_keep_slot (by decide) hfr01 hret.one.trace
-  obtain ⟨s2,hst1b,hs2_pc,hs2_10,hs2_11,hs2_fr,hs2_nd1⟩ :=
-    copyActive_loop hc 1 (digBase:=Retry.recordAt 0 k0+8) (ds:=w0.word) (retPC:=pcC 18)
+  obtain ⟨s2,hst1b,hs2_pc,hs2_10,hs2_11,hs2_17,hs2_31,hs2_fr,hs2_nd1⟩ :=
+    copyActive_loop hc 1 (digBase:=Retry.recordAt 0 k0+8) (ds:=w0.word) (retPC:=pcC 16)
       hr0Al hr0Hi (Or.inr hr0Disj) (by decide)
       22 0 s1' (by decide) (by decide)
-      (by simp only [s1',Result.toState,SymState.toState_pc,bL1.res,E.eval];decide)
-      (by simp only [s1',Result.toState,SymState.toState_getReg,bL1.res,RegFile.get,E.eval];decide)
+      (by simp only [s1',Result.toState,SymState.toState_pc,bActZero.res,E.eval];decide)
+      (by simp only [s1',s1p,s1a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL1.res,RegFile.get,E.eval];decide)
       hs1_10 hs1_11
-      (by simp only [s1',Result.toState,SymState.toState_getReg,bL1.res,RegFile.get,E.eval,
-            BinOp.eval,hptr0_s1,w,bv_ofNat_add])
-      (by simp only [s1',Result.toState,SymState.toState_getReg,bL1.res,RegFile.get,E.eval])
-      (by simp only [s1',Result.toState,SymState.toState_getReg,bL1.res,RegFile.get,E.eval];decide)
-      (by simp only [s1',Result.toState,SymState.toState_getReg,bL1.res,RegFile.get,E.eval];decide)
-      (by simp only [s1',Result.toState,SymState.toState_getReg,bL1.res,RegFile.get,E.eval];decide)
+      (by simp only [s1',s1p,s1a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL1.res,RegFile.get,E.eval,
+            BinOp.eval,hs1_17,show (0x1a000#64 : Word)+72#64=0x1a048#64 from rfl,hptr0_s1,w,bv_ofNat_add])
+      (by simp only [s1',Result.toState,SymState.toState_getReg,bActZero.res,RegFile.get,E.eval])
+      (by simp only [s1',s1p,s1a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL1.res,RegFile.get,E.eval];decide)
+      (by simp only [s1',s1p,s1a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL1.res,RegFile.get,E.eval];decide)
+      (by simp only [s1',s1p,s1a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL1.res,RegFile.get,E.eval];decide)
+      hs1_17 hs1_31
       hdig1 hrec1
   have hfr02 : MemEqOutside [(slotA 47,slotA 90)] s s2 :=
     (memEqOutside_grow le_rfl (by unfold slotA;decide) hfr01).trans
       (memEqOutside_grow (by unfold slotA;decide) le_rfl hs2_fr)
-  have hst2a:=blk bL2 hc (by decide) hs2_pc trivial
-  set s2':=bL2.res.toState s2
+  have hst2a:=blk bL2 hc (by decide) hs2_pc (by simp only [Result.obligs,bL2.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hs2_17];decide)
+  set s2a:=bL2.res.toState s2
+  have hs2a_pc : s2a.pc=pcC 55:=by simp only [s2a,Result.toState,SymState.toState_pc,bL2.res,E.eval];decide
+  have hst2p:=blk bActPre hc (by decide) hs2a_pc trivial
+  set s2p:=bActPre.res.toState s2a
+  have hs2p_pc : s2p.pc=pcC 56:=by simp only [s2p,Result.toState,SymState.toState_pc,bActPre.res,E.eval];decide
+  have hst2z:=blk bActZero hc (by decide) hs2p_pc trivial
+  set s2':=bActZero.res.toState s2p
   have hs2'_mem : ∀ q,s2'.getMem q=s2.getMem q:=fun _ => rfl
   have hptr1_s2 : s2.getMem 0x1a050#64=w (Retry.recordAt 1 k1) :=
     (mem_frame_out hfr02 (by decide) (by decide) (by decide) (by unfold slotA;decide)).trans hptr1
@@ -913,24 +848,25 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       (by unfold MEMORY_BYTES at hr1Hi;omega) (Or.inr (by omega))).trans h2
   have hrec2 : Fold91.Trace.Recorded (Winner.layer 2) (gd.pos.leafAt 2) a2 s2' :=
     recorded_keep_slot (by decide) hfr02 hret.two.trace
-  obtain ⟨s3,hst2b,hs3_pc,hs3_10,_,hs3_fr,hs3_nd2⟩ :=
-    copyActive_loop hc 2 (digBase:=Retry.recordAt 1 k1+8) (ds:=w1.word) (retPC:=pcC 26)
+  obtain ⟨s3,hst2b,hs3_pc,hs3_10,_,hs3_17,_,hs3_fr,hs3_nd2⟩ :=
+    copyActive_loop hc 2 (digBase:=Retry.recordAt 1 k1+8) (ds:=w1.word) (retPC:=pcC 21)
       hr1Al hr1Hi (Or.inr hr1Disj) (by decide)
       21 0 s2' (by decide) (by decide)
-      (by simp only [s2',Result.toState,SymState.toState_pc,bL2.res,E.eval];decide)
-      (by simp only [s2',Result.toState,SymState.toState_getReg,bL2.res,RegFile.get,E.eval];decide)
+      (by simp only [s2',Result.toState,SymState.toState_pc,bActZero.res,E.eval];decide)
+      (by simp only [s2',s2p,s2a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL2.res,RegFile.get,E.eval];decide)
       hs2_10 hs2_11
-      (by simp only [s2',Result.toState,SymState.toState_getReg,bL2.res,RegFile.get,E.eval,
-            BinOp.eval,hptr1_s2,w,bv_ofNat_add])
-      (by simp only [s2',Result.toState,SymState.toState_getReg,bL2.res,RegFile.get,E.eval])
-      (by simp only [s2',Result.toState,SymState.toState_getReg,bL2.res,RegFile.get,E.eval];decide)
-      (by simp only [s2',Result.toState,SymState.toState_getReg,bL2.res,RegFile.get,E.eval];decide)
-      (by simp only [s2',Result.toState,SymState.toState_getReg,bL2.res,RegFile.get,E.eval];decide)
+      (by simp only [s2',s2p,s2a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL2.res,RegFile.get,E.eval,
+            BinOp.eval,hs2_17,show (0x1a000#64 : Word)+80#64=0x1a050#64 from rfl,hptr1_s2,w,bv_ofNat_add])
+      (by simp only [s2',Result.toState,SymState.toState_getReg,bActZero.res,RegFile.get,E.eval])
+      (by simp only [s2',s2p,s2a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL2.res,RegFile.get,E.eval];decide)
+      (by simp only [s2',s2p,s2a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL2.res,RegFile.get,E.eval];decide)
+      (by simp only [s2',s2p,s2a,Result.toState,SymState.toState_getReg,bActZero.res,bActPre.res,bL2.res,RegFile.get,E.eval];decide)
+      hs2_17 hs2_31
       hdig2 hrec2
   have hfr03 : MemEqOutside [(slotA 47,slotA 111)] s s3 :=
     (memEqOutside_grow le_rfl (by unfold slotA;decide) hfr02).trans
       (memEqOutside_grow (by unfold slotA;decide) le_rfl hs3_fr)
-  have hst3a:=blk bL3Init hc (by decide) hs3_pc trivial
+  have hst3a:=blk bL3Init hc (by decide) hs3_pc (by simp only [Result.obligs,bL3Init.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hs3_17];decide)
   set s3':=bL3Init.res.toState s3
   have hs3'_mem : ∀ q,s3'.getMem q=s3.getMem q:=fun _ => rfl
   have hlf3 : gd.pos.leafAt 3 < 412:=gd.pos.lf3.isLt
@@ -965,7 +901,7 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       (by simp only [s3',Result.toState,SymState.toState_getReg,bL3Init.res,RegFile.get,E.eval,
             BinOp.eval,hlf3_s3];exact hmul946)
       (by simp only [s3',Result.toState,SymState.toState_getReg,bL3Init.res,RegFile.get,E.eval,
-            BinOp.eval,hptr2_s3,w,bv_ofNat_add];rfl)
+            BinOp.eval,hs3_17,show (0x1a000#64 : Word)+88#64=0x1a058#64 from rfl,hptr2_s3,w,bv_ofNat_add];rfl)
       (by simp only [s3',Result.toState,SymState.toState_getReg,bL3Init.res,RegFile.get,E.eval])
       (by simp only [s3',Result.toState,SymState.toState_getReg,bL3Init.res,RegFile.get,E.eval])
       (by simp only [s3',Result.toState,SymState.toState_getReg,bL3Init.res,RegFile.get,E.eval])
@@ -989,13 +925,13 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
     hfrAll.mono fun q hq r hr => by
       rw [List.mem_singleton.mp hr]
       exact hq _ (List.mem_cons_self ..)
-  have hstepsAll : Steps im s 2257 2260 t :=
+  have hstepsAll : Steps im s 1933 2320 t :=
     Steps.of_eq
-      (((((((hst0a.trans hst0b).trans hst1a).trans hst1b).trans hst2a).trans hst2b).trans
-        hst3a).trans hst3b |>.trans hstEx)
-      (by simp [bL0.res,bL1.res,bL2.res,bL3Init.res,bExit.res])
-      (by simp [bL0.res,bL1.res,bL2.res,bL3Init.res,bExit.res])
-  refine ⟨t,2257,2260,by decide,by decide,hstepsAll,ht_pc,hfrOut,?_⟩
+      ((((((((((hst0a.trans hst0z).trans hst0b).trans hst1a).trans hst1p).trans hst1z).trans
+        hst1b).trans hst2a).trans hst2p).trans hst2z).trans hst2b |>.trans hst3a |>.trans hst3b |>.trans hstEx)
+      (by simp [bL0.res,bL1.res,bL2.res,bL3Init.res,bExit.res,bActPre.res,bActZero.res])
+      (by simp [bL0.res,bL1.res,bL2.res,bL3Init.res,bExit.res,bActPre.res,bActZero.res])
+  refine ⟨t,1933,2320,by decide,by decide,hstepsAll,ht_pc,hfrOut,?_⟩
   intro l hl b hb
   interval_cases l
   · change b < 21 at hb
@@ -1013,10 +949,10 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
     rw [chains_getD_open gd.pos 2 w2 a2 w1.word hb]
     exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) hs4_fr
       (hs3_nd2 b (Nat.zero_le _) hb)
-  · change NodeAt t (w (slotA (111+b))) ((topLayer gd.pos top w2.word).chains.getD b 0)
+  · change b < 22 at hb
+    change NodeAt t (w (slotA (111+b))) ((topLayer gd.pos top w2.word).chains.getD b 0)
     rw [chains_getD_top gd.pos top w2.word hb]
     exact hs4_nd3 b (Nat.zero_le _) hb
-/-- Yukon R-e: the chains at 0x20f8, from the lower search's link (`Retry.Linked.chains`). -/
 theorem chains_run_at {im : Image} (hc : CodeAt im 0x20f8 Sr.UO.Retry.chainsWords) : ChainsSpec im :=
-  chains_run (by rw [chains_words];exact hc)
+  chains_run (by rw [chains_words]; exact CodeAt.sub hc 0 80 (by decide))
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

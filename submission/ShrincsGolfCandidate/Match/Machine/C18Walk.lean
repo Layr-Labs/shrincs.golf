@@ -1,6 +1,3 @@
--- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `sgWalk` words 66..92 are `sgCallP`/`sgPrepW`/`sgCallH`/`sgFreshW`; `sg_hash`/`sg_pkt`, `WalkK.hash`/`pkt`/`fex`; walk budgets +3/+4 (tips 68, ask 80/86).
--- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours)
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18)
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
 
 /-! Yukon C18: the signer's shared walk at 0x31dc in K18's form (KL1 L2's keygen proofs, moved to the signer).
@@ -290,11 +287,11 @@ def sgTr2 : List (BitVec 32) := [0x000030b7#32, 0x38808093#32, 0x2e90006f#32]
 def sgEntry : List (BitVec 32) := [0x5f80006f#32]
 
 def ownerHoleW : List (BitVec 32) := [
-  0x01390333#32,0x1ff37313#32,0x00631313#32,0x00930333#32,0x00033603#32,0x00833683#32,
-  0x01033703#32,0x02033783#32,0x02833803#32,0x03033883#32,0x01099393#32,0x40038513#32,
-  0x00040593#32,0x888ff0ef#32,0x08700693#32,0x544000ef#32,0x00aa3023#32,0x00ba3423#32,
-  0x00ca3823#32,0x020a0a13#32,0x00198993#32,0x01000313#32,0xfa6994e3#32,0x0005c4b7#32,
-  0x40048493#32,0x02000a93#32,0x000042b7#32,0x65c0006f#32]
+  0x000ab603#32,0x008ab683#32,0x010ab703#32,0x020ab783#32,0x028ab803#32,0x030ab883#32,
+  0x01099393#32,0x007b8533#32,0x00040593#32,0x898ff0ef#32,0x08700693#32,0x554000ef#32,
+  0x00a93023#32,0x00b93423#32,0x00c93823#32,0x02090913#32,0x00198993#32,0x000b0067#32,
+  0x200b8b93#32,0xfb5ffb6f#32,0x040a8a93#32,0xff499ce3#32,0x96dff06f#32,0x0005c4b7#32,
+  0x40048493#32,0x02000a93#32,0x6600006f#32,0x00000013#32]
 
 /-- Yukon MG (ours): the walk's packet and hash (words 66-92) and F2's batch-fresh copy are one subroutine `sgS`
 at 0x3e18 (packet with the walk's exit 0x3420, hash, `jalr x0,0(x15)`). Word 66 `jal x15,S` + `j 0x3350` (packet),
@@ -304,7 +301,7 @@ def sgCallH : List (BitVec 32) := [0x335007ef#32,0x0300006f#32]
 def sgPrepW : List (BitVec 32) := [0x0682b503#32,0x00004337#32,0x73130313#32,0x03200393#32,0xfa000893#32,
   0xd5cff0ef#32,0xf40f8813#32,0xfc0f8e93#32,0x0c02b503#32,0x08700313#32,0x03900393#32,0x3710006f#32]
 def sgFreshW : List (BitVec 32) := [0x000c0613#32,0x000c8393#32,0x00080c93#32,0x000d8b13#32,0x000a0313#32,
-  0x001a0a13#32,0x018a8a93#32,0x00008067#32,0x13#32,0x13#32,0x13#32]
+  0x001a0a13#32,0x018a8a93#32,0x00008067#32,0x0302b023#32,0x0302b783#32,0x5950006f#32]
 
 /-- The C18 + P5a signer walk: `walkBody` with the `lhu` pop (word 64), the save head and stub jump (words 102-105),
 the search entry (word 106), and split `indexSubCode`/`pubSubCode` calls + `ownerHoleW` (words 111-141). -/
@@ -772,8 +769,6 @@ theorem ms_core_genW {im : Image} {fill ra : Word} {xp : Nat} {s : MachineState}
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE
 
--- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours)
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18).
 
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -2556,8 +2551,6 @@ end Sr.TopE.Select.Fallback
 
 end ShrincsGolfCandidate.S2769.Machine
 
--- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours)
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18).
 
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

@@ -219,7 +219,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open FieldRun (read_reg wof)
 set_option maxRecDepth 8000
 def prfLoopCode : List (BitVec 32) :=
-  [0x00853023#32, 0x00000073#32, 0x02060613#32, 0x00940433#32, 0xfff98993#32, 0xfe0996e3#32]
+  [0x00e53023#32, 0x00000073#32, 0x02060613#32, 0x00f70733#32, 0xfff68693#32, 0xfe0696e3#32]
 def prfHeader (l : Fin 4) (i : Nat) : Word :=
   BitVec.ofNat 64 (1 + 4096 * l.val + 65536 * i)
 theorem prfHeader_eq (l : Fin 4) {i : Nat} (hi : i < 315) :
@@ -232,15 +232,15 @@ theorem prfHeader_succ (l : Fin 4) (i : Nat) :
   unfold prfHeader
   rw [show (0x10000#64 : Word) = BitVec.ofNat 64 65536 from rfl, bv_ofNat_add]
   exact congrArg (BitVec.ofNat 64) (by omega)
-def prfLoopClob : List Reg := [.x8, .x12, .x19]
+def prfLoopClob : List Reg := [.x12, .x13, .x14]
 structure PrfLoopRegs (s : MachineState) (l : Fin 4) (i count : Nat) : Prop where
   service : s.getReg .x5 = 0#64
   source : s.getReg .x10 = 0x1000#64
   bytes : s.getReg .x11 = 64#64
   dest : s.getReg .x12 = BitVec.ofNat 64 (rawBase + 32 * i)
-  header : s.getReg .x8 = prfHeader l i
-  stride : s.getReg .x9 = 0x10000#64
-  left : s.getReg .x19 = BitVec.ofNat 64 count
+  header : s.getReg .x14 = prfHeader l i
+  stride : s.getReg .x15 = 0x10000#64
+  left : s.getReg .x13 = BitVec.ofNat 64 count
 def prfLoopFrame (start count : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1008), (rawBase + 32 * start, rawBase + 32 * (start + count))]
 def PrfAnswers (s : MachineState) (start : Nat) (as : List (BitVec 256)) : Prop :=
@@ -322,10 +322,10 @@ theorem PrfAnswers.conversion_result {s : MachineState} {as : List (BitVec 256)}
     exact (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).isLt
   · rwa [List.length_ofFn, hlen]
 def prfSetupCode : List (BitVec 32) :=
-  [0x00001537#32, 0x00050513#32, 0x00040637#32, 0x00060613#32, 0x000104b7#32, 0x00048493#32,
-    0x04000593#32, 0x01253423#32, 0x01003303#32, 0x01803383#32, 0x00653823#32, 0x00753c23#32,
+  [0x00040713#32, 0x00090813#32, 0x00098693#32, 0x00001537#32, 0x00040637#32, 0x000107b7#32,
+    0x04000593#32, 0x01053423#32, 0x01003303#32, 0x01803383#32, 0x00653823#32, 0x00753c23#32,
     0x02053023#32, 0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32]
-def prfSetupClob : List Reg := [.x5, .x6, .x7, .x9, .x10, .x11, .x12]
+def prfSetupClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16]
 shrincs_block prfSetupBlock := symRun {} prfSetupCode 0x1000#64 17
 theorem prf_setup {image : Image} {entry : Word} (hc : CodeAt image entry prfSetupCode)
     {l : Fin 4} {tree : Fin (2 ^ 64)} {seed : BitVec 128} (s : MachineState) (hpc : s.pc = entry)
@@ -413,7 +413,7 @@ theorem prf_turn {image : Image} {entry : Word} (hc : CodeAt image entry prfLoop
     simpa only [Addr.eval, E.eval, hr.source, BitVec.add_zero] using ha
   have wh : written.getMem 0x1000#64 = prfHeader l i := by
     have h := read_reg prfStoreBlock.res.st s
-      (prfStoreBlock.res.pc.eval s + (entry - 0x1000#64)) .x10 0#64 (v := .reg .x8) rfl
+      (prfStoreBlock.res.pc.eval s + (entry - 0x1000#64)) .x10 0#64 (v := .reg .x14) rfl
     simpa only [hr.source, BitVec.add_zero, E.eval, hr.header] using h
   have hfetch : fetch image written = some (.base .ECALL) :=
     (CodeAt.fetch_at hc 1 0x00000073#32 rfl written wp).trans decode_ecall

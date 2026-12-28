@@ -580,10 +580,10 @@ structure At (im : Image) (pc : Word) : Prop where
   body : CodeAt im (pc+416) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
   extra : CodeAt im (pc+416+0xffffffffffffe158#64) finishCode
   ranks : CodeAt im (pc+416+0xffffffffffffe174#64) sRanksNew
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 799)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 774)
     (hc : CodeAt im (pc+408) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x432c#64) :
-    At im pc ∧ CodeAt im (pc+696) mid ∧ CodeAt im (pc+3892) rest := by
+    At im pc ∧ CodeAt im (pc+696) mid ∧ CodeAt im (pc+3792) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+408+8) _ at b
@@ -661,8 +661,8 @@ def hit : List (BitVec 32) := [0x1280006f#32]
 def retWord : List (BitVec 32) := [0x00008067#32]
 def scanCode : List (BitVec 32) := test ++ (read ++ (hit ++ retWord))
 def prepHoleSh : List (BitVec 32) := [
-  0x10170713#32, 0x000107b7#32, 0x00e53023#32, 0x00000073#32, 0x00f70733#32, 0x02060613#32,
-  0xfed618e3#32, 0x00040537#32, 0x00050593#32, 0xe21ff06f#32,
+  0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000013b7#32,
+  0x006382b3#32, 0x4002b983#32, 0x4802b903#32, 0x945fe06f#32,
   0x54d58c63#32, 0x0005b023#32, 0x00858593#32, 0xff5ff06f#32]
 def code := first ++ (call1 ++ (second ++ (call2 ++ (skip ++ (scanCode ++ prepHoleSh)))))
 def reject : List (BitVec 32) := [0x001a8a93, 0xfe6a8313, 0xc00312e3]
@@ -976,10 +976,10 @@ structure At (im : Image) (pc : Word) : Prop where
   gate : Gate.At im pc
   fields : Fields.At im pc
   checks : Short.At im pc
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 767)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 742)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x432c#64) :
-    At im pc ∧ CodeAt im (pc+824) mid ∧ CodeAt im (pc+3892) rest := by
+    At im pc ∧ CodeAt im (pc+824) mid ∧ CodeAt im (pc+3792) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+292) _ at b
   rw [BitVec.add_assoc] at b
@@ -2275,10 +2275,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+824) (code ++ body))
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
     (fixed : base = 0x4114) (hC4 : CodeAt p.image 0x42b0 Begin.copy4Plus)
     (hFail : CodeAt p.image (base+536+68) Release.fail)
-    (work : CodeAt p.image (base+1672) trees → CodeAt p.image (base+4428) rest →
+    (work : CodeAt p.image (base+1672) trees → CodeAt p.image (base+4328) rest →
       Trees p (base+536))
     (mid : CodeAt p.image (base+1360) (code ++ trees))
-    (tail : CodeAt p.image (base+4428) rest) : Fresh p (base+536) := by
+    (tail : CodeAt p.image (base+4328) rest) : Fresh p (base+536) := by
   have addr : base+536+824 = base+1360 := BitVec.add_assoc _ 536 824
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

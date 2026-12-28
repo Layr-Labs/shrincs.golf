@@ -1285,7 +1285,7 @@ theorem valid_short {im : Image} (v : im.Valid ⟨2753⟩ layout69) :
   intro p mem
   simp only [layoutBuffers,layout69,List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl <;> exact ⟨by decide,Nat.le_trans (by decide) b⟩
-def uOneHole : List (BitVec 32) := [0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x0350306f#32]
+def uOneHole : List (BitVec 32) := [0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x1550206f#32]
 def offerPre := [0x6ac0006f#32] ++ (CODE_u_const ++ (CODE_u_offer ++
   (Clipped.wordCode ++ ([0x5600006f#32,0x5600006f#32] ++ uOneHole))))
 def offerImage (mid post : List (BitVec 32)) (extra : List Byte) :=

@@ -101,7 +101,9 @@ def miss2 : List (BitVec 32) := [0xd4dff06f#32]
 def missCode : List (BitVec 32) := miss0 ++ (miss1 ++ miss2)
 
 def copyCode : List (BitVec 32) := Release.moveCode ++ [0x00008067#32]
-def shared : List (BitVec 32) := FreshRows.reread ++ [0xfc8ff06f#32]
+def shared : List (BitVec 32) := FreshRows.reread ++ [0xe39fd06f#32]
+def dispCode : List (BitVec 32) := [0x000012b7#32, 0x00550463#32, 0x1890106f#32, 0xcb9fe06f#32]
+shrincs_block dispPreBlk := symRun {} (dispCode.take 2) 0x2f84#64 2
 
 theorem writeCode_length : writeCode.length = 25 := rfl
 theorem missCode_length : missCode.length = 6 := rfl
@@ -561,25 +563,40 @@ theorem failure (fit : p.Fits) (hc : Linked p) (hp : s.pc = 0x2338)
   obtain ⟨v,k,hk,st,pos,mem⟩ := miss_run hc.miss (s := s.setPC 0x4978) rfl tag
   exact ⟨v,1+k,by omega,jump.trans st,pos,mem⟩
 
-theorem yes_run (hc : Linked p)
-    (hp : s.pc = 0x514c) (tag : s.getMem 0x1a040 = w l.val)
+theorem yes_run (fit : p.Fits) (hc : Linked p)
+    (hp : s.pc = 0x514c) (x10 : s.getReg .x10 = 0x4900) (tag : s.getMem 0x1a040 = w l.val)
     (dg : Mid.DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n)
     (a : PairAt s 0x60000 (htShape l) win.pair) (ok : WotsOK (l.val+1) win.word)
     (digitsAt : WDigs s win.word (htL (l.val+1))) :
-    ∃ t k c, k ≤ cost l + 1 ∧ c ≤ cost l + 4 ∧ Steps p.image s k c t ∧ t.pc = 0x47a8 ∧
+    ∃ t k c, k ≤ cost l + 4 ∧ c ≤ cost l + 7 ∧ Steps p.image s k c t ∧ t.pc = 0x47a8 ∧
       t.getReg .x20 = w (recordAt l n) ∧ MemEqOutside (frame l n) s t ∧
       cell t (count l) = w (n+1) ∧ WinAt t l n (htTree l gd.pos.nat) win := by
-  have hj : CodeAt p.image 0x514c [0xfc8ff06f#32] := CodeAt.sub hc.shared 15 1 (by decide)
-  have step := Sr.UO.Retry.jump hj 0x1ff7c8#21 rfl hp
-  rw [show (0x514c : Word) + signExtend21 0x1ff7c8#21 = 0x4914 by decide] at step
-  let v := s.setPC 0x4914
+  have hj : CodeAt p.image 0x514c [0xe39fd06f#32] := CodeAt.sub hc.shared 15 1 (by decide)
+  have step1 := Sr.UO.Retry.jump hj 0x1fde38#21 rfl hp
+  rw [show (0x514c : Word) + signExtend21 0x1fde38#21 = 0x2f84 by decide] at step1
+  let v1 := s.setPC 0x2f84
+  have hdisp : CodeAt p.image 0x2f84 dispCode := CodeAt.sub (p.cash_at fit) 270 4 (by decide)
+  have hpre : CodeAt p.image 0x2f84 (dispCode.take 2) := CodeAt.sub hdisp 0 2 (by decide)
+  have hj2 : CodeAt p.image 0x2f8c [0x1890106f#32] := CodeAt.sub hdisp 2 1 (by decide)
+  have step2 := symRun_sound dispPreBlk hpre v1 rfl trivial
+  set v2 := dispPreBlk.res.toState v1 with hv2
+  have pv2 : v2.pc = 0x2f8c := by
+    simp only [hv2, Result.toState_pc, dispPreBlk.res, E.eval, CmpOp.eval,
+      show v1.getReg .x10 = 0x4900 from x10]; decide
+  have mv2 : ∀ q, v2.getMem q = s.getMem q := SymState.memEq_of_nil rfl v1 _
+  have step3 := Sr.UO.Retry.jump hj2 0x001988#21 rfl pv2
+  rw [show (0x2f8c : Word) + signExtend21 0x001988#21 = 0x4914 by decide] at step3
+  let v := v2.setPC 0x4914
+  have mv : ∀ q, v.getMem q = s.getMem q := mv2
   have pair : PairAt v 0x60000 (htShape l) win.pair :=
-    Release.pair (s := s) (a := 0x60000) (b := 0x60000) (by omega) (fun _ _ => rfl) a
+    Release.pair (s := s) (a := 0x60000) (b := 0x60000) (by omega) (fun _ _ => mv _) a
   obtain ⟨u,kw,cw,hkw,hcw,last,endAt,addr,mem,num,h⟩ := write_run hc.winner.lshift hc.winner.hdr
-    hc.write hc.copy (s := v) rfl tag (Winner.digest_keep dg (fun _ _ _ => rfl)) hn size pair ok digitsAt
-  exact ⟨u,1+kw,1+cw,by omega,by omega,step.trans last,endAt,addr,mem,num,h⟩
+    hc.write hc.copy (s := v) rfl ((mv _).trans tag) (Winner.digest_keep dg (fun _ _ _ => mv _)) hn
+    ((mv _).trans size) pair ok (fun k hk => (mv _).trans (digitsAt k hk))
+  exact ⟨u,4+kw,4+cw,by omega,by omega,((step1.trans step2).trans step3).trans last,endAt,addr,
+    fun q hq => (mem q hq).trans (mv q),num,h⟩
 
-theorem stage_cost (l : Fin 3) : cost l + 4 ≤ 41200 ∧ SFit.hit l + 1 ≤ SFit.fresh l := by
+theorem stage_cost (l : Fin 3) : cost l + 7 ≤ 41200 ∧ SFit.hit l + 1 ≤ SFit.fresh l := by
   fin_cases l <;> decide
 
 theorem tag_keep (mem : MemEqOutside (FreshRows.workFrame l) s t) :
@@ -632,14 +649,14 @@ theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
   | some z =>
     rcases z with ⟨pair,ans⟩
     rw [eq] at out
-    obtain ⟨pos,atPair,digs⟩ := out
+    obtain ⟨pos,x10,atPair,digs⟩ := out
     let win : Selected := ⟨pair,(decodeHWotsTarget (l.val+1) cr ans).getD []⟩
     let n := (wins l cache.wins).length
     have hn : n < 26 := by
       have bound : n ≤ j := r.2 _ le_rfl
       change j ≤ 25 at cap
       omega
-    obtain ⟨u,kw,cw,hkw,hcw,st,pu,addr,mem,num,h⟩ := yes_run (win := win) hc pos ptr q.digest hn
+    obtain ⟨u,kw,cw,hkw,hcw,st,pu,addr,mem,num,h⟩ := yes_run (win := win) fit hc pos x10 ptr q.digest hn
       (r.1.prefixAt.win l l.isLt).2.1 atPair (ok pair ans eq) digs
     obtain ⟨next,lower⟩ := commit r cap rfl mem num h
     obtain ⟨sv',dg',act'⟩ := after_write fit hn mem checkpoint q.digest q.saved

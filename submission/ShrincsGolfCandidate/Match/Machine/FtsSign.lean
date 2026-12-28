@@ -89,7 +89,7 @@ def enterTurn : List (BitVec 32) := [0x058000ef#32]
 def turnBack : List (BitVec 32) := [0x04018193#32, 0x03408067#32]
 def turnPatch := turnCode ++ turnBack
 def levelsCode := loadCode ++ (enterTurn ++ ([0x026505b3#32, 0x02653633#32, 0x40700333#32, 0x007596b3#32, 0x0065d733#32, 0x007617b3#32, 0x00f76733#32, 0x006657b3#32,
-  0x01128333#32, 0x10033503#32, 0x7480006f#32] ++ ([0x0062d23b#32, 0x14d0206f#32] ++ nextCode)))
+  0x01128333#32, 0x10033503#32, 0x7480006f#32] ++ ([0x0062d23b#32, 0x7200006f#32] ++ nextCode)))
 def code := startCode ++ (levelsCode ++ (boundsCode ++ clearCode))
 theorem length : code.length = 52 := rfl
 shrincs_block startB := symRun {} startCode 0x1000#64 14

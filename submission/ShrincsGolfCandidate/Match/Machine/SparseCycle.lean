@@ -940,7 +940,7 @@ theorem reread_run {pc : Word} {q : VT × VT} {U : Sr.UO.Up}
     (ok : Sr.UO.UpOK U) (fix : Sr.UO.OfferFix U s) :
     SimRun im s (hQuery (wireHWots U.y U.tree U.lf 0 q.1.val q.2.val)) 15
       fun t _ c => t.pc = pc+60 ∧ t.getReg .x2 = s.getReg .x2 ∧
-        MemEqOutside readFrame s t ∧ c = ⟨15,144,1,1⟩ := by
+        t.getReg .x10 = 0x4900 ∧ MemEqOutside readFrame s t ∧ c = ⟨15,144,1,1⟩ := by
   obtain ⟨u,st,pos,h5,h10,h11,h12,va,vb,sp,mem⟩ :=
     payload_run (split_code hc).1 hp a
   have fx := fix.placed (t := u) fun x hx => mem x (by
@@ -952,7 +952,7 @@ theorem reread_run {pc : Word} {q : VT × VT} {U : Sr.UO.Up}
     Sr.UO.msg_input u U 0x4920 _ _ ok fx (.inr rfl) h10 h11 vb va
   refine (SimRun.steps_then st (SimRun.of_hash fetch h5 valid input)).conseq le_rfl ?_
   rintro _ ans _ ⟨_,⟨rfl,rfl⟩,_,rfl⟩ _
-  refine ⟨?_,(writeHash_getReg u ans _).trans sp,?_,rfl⟩
+  refine ⟨?_,(writeHash_getReg u ans _).trans sp,(writeHash_getReg u ans _).trans h10,?_,rfl⟩
   · rw [writeHash_pc,pos,BitVec.add_assoc]; rfl
   · intro x hx
     simp only [readFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,
@@ -989,7 +989,8 @@ theorem win_at (fit : p.Fits) : CodeAt p.image 0x26d0 [p.win] := by
 def Exit (l : Fin 3) (cr : Nat) (next : Word) (t : MachineState) :
     Option ((VT × VT) × BitVec 256) → Prop
   | none => t.pc = outPC ∧ t.getReg .x10 = 0
-  | some (pair,ans) => t.pc = next ∧ Machine.PairAt t 0x60000 (htShape l) pair ∧
+  | some (pair,ans) => t.pc = next ∧ t.getReg .x10 = 0x4900 ∧
+      Machine.PairAt t 0x60000 (htShape l) pair ∧
       WDigs t ((decodeHWotsTarget (l.val+1) cr ans).getD []) (htL (l.val+1))
 
 theorem ask_run {y : TreeU} {pc : Word} (fit : p.Fits) (hc : CodeAt p.image pc reread)
@@ -1019,10 +1020,10 @@ theorem ask_run {y : TreeU} {pc : Word} (fit : p.Fits) (hc : CodeAt p.image pc r
       Lower.parent_ok l.isLt (parent_lt l gd.pos) lt
     have work := reread_run hc (show u.pc = pc from target) pair ok (fix.placed (fun _ _ => rfl))
     refine (simMapBind (SimRun.steps_then step work) (fun _ => y)).conseq le_rfl ?_
-    rintro t _ _ ⟨_,⟨_,⟨endAt,sp,mem,rfl⟩,_,rfl⟩,rfl⟩ _
+    rintro t _ _ ⟨_,⟨_,⟨endAt,sp,x10,mem,rfl⟩,_,rfl⟩,rfl⟩ _
     refine ⟨rfl,sp,fun x hx => mem x hx,?_,by decide,by decide,rfl⟩
     rw [eq]
-    refine ⟨endAt,Release.pair (a := 0x60000) (b := 0x60000) (by omega) ?_ pair,?_⟩
+    refine ⟨endAt,x10,Release.pair (a := 0x60000) (b := 0x60000) (by omega) ?_ pair,?_⟩
     · intro k hk
       have max : Release.words l ≤ 8192 := by fin_cases l <;> decide
       apply mem

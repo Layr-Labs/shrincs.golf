@@ -138,8 +138,8 @@ def enter : List (BitVec 32) := [0x02c68a37,0x03da0a13,0x00000a93,0x0f80006f]
 def retWord : List (BitVec 32) := [0x00008067]
 def redFill : List (BitVec 32) := reduction ++ (fillCode ++ retWord)
 def prepHoleS : List (BitVec 32) := [
-  0x02053823#32, 0x02053c23#32, 0x04000593#32, 0x00040637#32, 0x7e060693#32,
-  0x0000e737#32, 0x3300006f#32]
+  0x00048413#32, 0x00028493#32, 0xfffb0b13#32, 0x340b5663#32, 0xd04ff06f#32,
+  0x00000a13#32, 0x9bdfd06f#32]
 def code := rightPrep ++ (leftPrep ++ (enter ++ (redFill ++ (Begin.copy4Plus ++ prepHoleS))))
 shrincs_block rightPrepBlock := symRun {} rightPrep 0x4238#64 12
 shrincs_block leftPrepBlock := symRun {} leftPrep 0x4268#64 4

@@ -624,7 +624,7 @@ set_option maxHeartbeats 800000
 def parent (l : Fin 3) : Fin 4 := ⟨l.val+1,by omega⟩
 def exit (_ : Fin 3) : BitVec 32 := 0x0600106f#32
 def startCode : List (BitVec 32) := [0x00300293#32, 0x0001a337#32, 0x04533023#32]
-def loopChk : List (BitVec 32) := [0x0402b303#32, 0x1c030ce3#32]
+def loopChk : List (BitVec 32) := [0x0402b303#32, 0xe6030ee3#32]
 def loopDec : List (BitVec 32) :=
   [0xfff30313#32, 0x0462b023#32, 0x00fd81b7#32, 0x94018193#32, 0x00fa0137#32]
 def loopDisp : List (BitVec 32) := [0x00429313#32, 0x00620333#32, 0x44430067#32]
@@ -646,8 +646,8 @@ theorem rowCode_length : rowCode.length = 202 := rfl
 def body (moved1 moved2 : List (BitVec 32)) : List (BitVec 32) :=
   rowCode ++ (moved1 ++ (Winner.helperTail ++ (scanRankCode ++ (DpBoot.embedded ++
     (Store.shared ++ moved2)))))
-theorem body_length {moved1 moved2 : List (BitVec 32)} (h1 : moved1.length = 192) (h2 : moved2.length = 14) :
-    (body moved1 moved2).length = 635 := by
+theorem body_length {moved1 moved2 : List (BitVec 32)} (h1 : moved1.length = 192) (h2 : moved2.length = 12) :
+    (body moved1 moved2).length = 633 := by
   simp only [body,List.length_append,rowCode_length,h1,Winner.helperTail_length,scanRankCode_length,
     DpBoot.embedded_length,Store.shared_length,h2]
 shrincs_block startBlk := symRun {} startCode 0x479c#64 3
@@ -670,7 +670,7 @@ structure At (p : Parts) : Prop where
   carry : CodeAt p.image 0x4990 Carry.sub
   linked : Store.Linked p
 theorem scan_and_embedded_at {im : Image} {moved1 moved2 : List (BitVec 32)}
-    (h1 : moved1.length = 192) (_h2 : moved2.length = 14)
+    (h1 : moved1.length = 192) (_h2 : moved2.length = 12)
     (hc : CodeAt im 0x479c (body moved1 moved2)) :
     CodeAt im 0x4e38 scanRankCode ∧ CodeAt im 0x4e68 DpBoot.embedded := by
   obtain ⟨_,r⟩ := split_code hc
@@ -687,7 +687,7 @@ theorem scan_and_embedded_at {im : Image} {moved1 moved2 : List (BitVec 32)}
   change CodeAt im 0x4e68 _ at r
   exact ⟨scan,(split_code r).1⟩
 theorem linked (h : Layout p) {moved1 moved2 : List (BitVec 32)}
-    (h1 : moved1.length = 192) (h2 : moved2.length = 14)
+    (h1 : moved1.length = 192) (h2 : moved2.length = 12)
     (hc : CodeAt p.image 0x479c (body moved1 moved2)) :
     At p ∧ CodeAt p.image 0x4ac4 moved1 ∧ CodeAt p.image 0x5150 moved2 := by
   obtain ⟨rc,r⟩ := split_code hc
@@ -835,7 +835,7 @@ theorem loop_next (fit : p.Fits) (layout : Layout p) (hc : At p)
 theorem loop_done (hc : At p) (hp : s.pc = 0x47a8) (tag : s.getMem 0x1a040 = w 0)
     (hn : n < 26) (key : s.getReg .x20 = w (Retry.recordAt 0 n))
     (pair : PairAt s (w (Carry.base 0 n)) (htShape 0) q) (dg : Mid.DigMem s gd) :
-    ∃ t k c, k ≤ 40 ∧ c ≤ 52 ∧ Steps p.image s k c t ∧ t.pc = 0x5188 ∧
+    ∃ t k c, k ≤ 40 ∧ c ≤ 52 ∧ Steps p.image s k c t ∧ t.pc = 0x462c ∧
       t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 q)).2 ∧
       t.getMem (Carry.slot 0) = s.getReg .x20 ∧
       ∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = s.getMem a := by
@@ -860,7 +860,7 @@ theorem loop_done (hc : At p) (hp : s.pc = 0x47a8) (tag : s.getMem 0x1a040 = w 0
   have s2 := symRun_sound loopChkBlk hchk u1 p1 hobChk
   set u2 := loopChkBlk.res.toState u1 with hu2
   have m2 : ∀ a, u2.getMem a = u1.getMem a := SymState.memEq_of_nil rfl u1 _
-  have p2 : u2.pc = 0x5188 := by
+  have p2 : u2.pc = 0x462c := by
     simp only [hu2,Result.toState_pc,loopChkBlk.res,E.eval,CmpOp.eval,u1_5]
     change (if u1.getMem 0x1a040 == 0#64 then _ else _) = _
     rw [u1_tag]; decide
@@ -1035,7 +1035,7 @@ def Finish (p : Parts) : Prop :=
     Done p 2 gd sk msg top x fuel i j cache s u (some (w2,a2,c2)) k2 →
     Done p 1 gd sk msg top x fuel i j c2 u v (some (w1,a1,c1)) k1 →
     Done p 0 gd sk msg top x fuel i j c1 v b (some (w0,a0,c0)) k0 →
-    t.pc = 0x5188 → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
+    t.pc = 0x462c → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
     t.getMem (Carry.slot 0) = b.getReg .x20 →
     (∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = b.getMem a) →
     SimRun p.image t (last sk top x i gd c0 w2 w1 w0 a2 a1 a0) left
@@ -1161,7 +1161,7 @@ theorem Held.final (h : Held r gd win active s ptr)
 structure Input (p : Parts) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (c : PrefixCache)
     (w2 w1 w0 : Selected) (a2 a1 a0 : Active) (t : MachineState) : Prop where
-  pc : t.pc = 0x5188
+  pc : t.pc = 0x462c
   saved : Resume.Saved p t sk msg top x fuel i j gd.pos
   pending : Resume.Pending t j c
   digest : Mid.DigMem t gd

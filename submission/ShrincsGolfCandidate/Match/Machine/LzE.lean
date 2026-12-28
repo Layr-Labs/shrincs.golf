@@ -172,7 +172,7 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       lzRunE n e f M r w = some Mf →
       s.pc = base → s.getReg .x10 = W (B + r) → s.getReg .x11 = W (B + w) →
       s.getReg .x12 = W (B + e) → BytesAt s B n M →
-      ∃ t k, k ≤ 8 * (e - w) + 6 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
+      ∃ t k, k ≤ 6 * (e - w) + 13 * f ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x11 = W (B + e) ∧ BytesAt t B n Mf ∧ MemEqOutside [(B, B + n)] s t := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl
   intro f
@@ -235,7 +235,7 @@ theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       lzRunER n e f M r w = some (Mf, rf) →
       s.pc = base → s.getReg .x10 = W (B + r) → s.getReg .x11 = W (B + w) →
       s.getReg .x12 = W (B + e) → BytesAt s B n M →
-      ∃ t k, k ≤ 8 * (e - w) + 6 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
+      ∃ t k, k ≤ 6 * (e - w) + 13 * f ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x10 = W (B + rf) ∧ t.getReg .x11 = W (B + e) ∧
         t.getReg .x12 = W (B + e) ∧ BytesAt t B n Mf ∧ MemEqOutside [(B, B + n)] s t := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl

@@ -1428,7 +1428,7 @@ theorem verifyDisk_length : verifyDisk.length = 998 := by
 abbrev diskBase : Nat := 0xfe9cc0
 abbrev vfDiskBase : Nat := 0xfffc10
 
-def verifyImage : Image := ⟨verifyCode, verifyDisk⟩
+def verifyImage : Image := ⟨verifyCode, verifyDisk.take 997⟩
 def vfSub : Submission := ⟨⟨2753⟩, layout69, fun _ => verifyImage⟩
 
 attribute [local irreducible] verifyCode verifyData verifyDisk
@@ -1440,10 +1440,10 @@ private theorem imageSize (code : List (BitVec 32)) (data : List Byte) (c d : Na
 private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
-theorem verify_byteSize : verifyImage.byteSize = 8922 :=
-  imageSize verifyCode verifyDisk 1981 998 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 8921 :=
+  imageSize verifyCode (verifyDisk.take 997) 1981 997 verifyCode_length (by simp [verifyDisk_length])
 theorem dataBase_verify : dataBase verifyImage = vfDiskBase :=
-  imageBase verifyCode verifyDisk 998 verifyDisk_length
+  imageBase verifyCode (verifyDisk.take 997) 997 (by simp [verifyDisk_length])
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = vfDiskBase) :
     LayoutValid layout69 ⟨2753⟩ image := by
   unfold LayoutValid
@@ -1922,7 +1922,7 @@ end Survive
 
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 8922 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 8921 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.vfDiskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

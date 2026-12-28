@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedFlight
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Second rear card at load twenty-eight.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -76,7 +75,6 @@ theorem r28_2 : Certified m28_2 true rearHeaders g28_2 half282 (m28_2.listed R28
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Second front card at load twenty-eight.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -148,7 +146,6 @@ theorem paid282 : Earned 28 2 step282 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Paired update 3 at load 28.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -229,7 +226,6 @@ theorem paid283 : Earned 28 3 step283 :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Paired update 4 at load 28.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

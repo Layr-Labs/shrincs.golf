@@ -1,4 +1,3 @@
--- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.UnsentPrice0
 import ShrincsGolfCandidate.Match.UnsentMixedChecks
 import ShrincsGolfCandidate.Match.UnsentPrice2
@@ -22,7 +21,6 @@ import ShrincsGolf
 import ShrincsGolfCandidate.Match.Machine.SignAll
 set_option debug.skipKernelTC true
 section
--- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
 namespace Next60.Cost.Fraction.Stopped
 set_option maxRecDepth 150000
 set_option Elab.async false
@@ -67,7 +65,6 @@ theorem fp : ∀ i, i < 3 → FPrice i := Fraction.Stopped.prices.2
 end Next60.Cost
 end
 section
--- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 namespace Next60.Cost
 open ShrincsGolf OracleComp Finset
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -652,7 +649,6 @@ theorem V_keygen (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 
 end ShrincsGolfCandidate.S2769.BudU
 end
 section
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 namespace ShrincsGolfCandidate.S2769.Top
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -672,7 +668,6 @@ def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (
 end ShrincsGolfCandidate.S2769.Top
 end
 section
--- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 namespace ShrincsGolfCandidate.S2769.BudU
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
@@ -827,8 +822,6 @@ end Top
 end ShrincsGolfCandidate.S2769
 end
 section
--- Adapted 2026-12-18 by Kasimir from UnsentAgain in Sikloon-btc PR 1008,
--- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR
 namespace ShrincsGolfCandidate.S2769.BudU.PairedAgain
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
@@ -918,8 +911,6 @@ theorem program_correct (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
 end ShrincsGolfCandidate.S2769.BudU.PairedAgain
 end
 section
--- Modified 2026-12-18 by Kasimir for the paired reference program and signing floor.
--- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
 /-! The two program interfaces use the same signature bytes and verification operation.
 Only the indexed search implementation adds rereads. Adapted from ProgramDefs,
 ProgramSearchDefs, SkelTop and UnsentAgain in Sikloon-btc PR 1008. -/
@@ -1124,7 +1115,6 @@ theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) pairedPro
 end ShrincsGolfCandidate.S2769.Top
 end
 section
--- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
 namespace ShrincsGolfCandidate.S2769.SearchP
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Signer
@@ -1218,8 +1208,6 @@ theorem certificateP (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
 end ShrincsGolfCandidate.S2769.SearchP
 end
 section
--- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
--- Based on SkelTop at PR 1008, 95b69c39d6fd, by PiHiker and matejbester.
 namespace ShrincsGolfCandidate.S2769.Top.Paired
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1306,29 +1294,18 @@ theorem submission_completeness {layout : Layout} {image : Program → Riscv.Ima
 end ShrincsGolfCandidate.S2769.Top.Paired
 end
 section
--- Modified 2026-12-18 by Kasimir. Apply the paired completeness proof.
--- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
--- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 6,760 code words and 2,400 data bytes (29,440 bytes); total 47,925 bytes.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 6,732 code words and 3,024 data bytes (29,952 bytes); total 48,437 bytes.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): verifier 2,332 code words and 1,776 data bytes (11,104 bytes); total 49,509 bytes.
--- Modified 2026-12-17 (Yukon, PR 998 keygen on PR 1006): key generator 1,752 words + 373 bytes (PR 998); total 50,821 bytes.
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
--- The 136-word generator from @prasincs PR 978 runs in both images.
--- Modified 2026-12-16 (Yukon, packed data): sizes for the packed key-generator and signer data segments.
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
-abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes : Nat := 3048 + 19726 + 9146
-open Survive Sr.UO.Retry in
-theorem scheduled_extent (src : SignerCode) :
+def SignerCode.bytes : Nat := 31365
+open Survive in
+theorem scheduled_extent :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2448) ∧
-    (src.parts.image.code.length = 4542 ∧ src.parts.image.data.length = 1558) ∧
-    (Survive.verifyImage.code.length = 2049 ∧ Survive.verifyImage.data.length = 950) := by
-  have lens : src.parts.image.code.length = 4542 ∧ src.parts.image.data.length = 1558 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
+    (Survive.signImage.code.length = 2643 ∧
+      Survive.signImage.data.length = 8448) ∧
+    (Survive.verifyImage.code.length = 2085 ∧ Survive.verifyImage.data.length = 957) := by
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
-    lens,
+    by simpa [Survive.signImage, SignVm.vmSignData_len] using Wave2B.signerParts.image_lengths Wave2B.signer_fits,
     by dsimp only [Survive.verifyImage]; exact verifyCode_length,
     by dsimp only [Survive.verifyImage]; exact verifyDisk_length⟩
 theorem scheduled_bytes (sub : Submission) (h : sub.image = Survive.images69) :

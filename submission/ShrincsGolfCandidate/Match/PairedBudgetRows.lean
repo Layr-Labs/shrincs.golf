@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedBudget
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Total the chosen integer prices over all eight windows.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced
 open KeyW Input
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan (readBoth)

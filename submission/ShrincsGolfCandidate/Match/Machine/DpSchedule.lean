@@ -1,14 +1,3 @@
--- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the fold glue (`glueCode`, 11 words) takes 11 of the 14 unused words after the jump at 0x529c; it calls RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) twice.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 61 words of the pair install at 0x5268 are `rankSplit`: the 13 entry words of PR 996's generator, a jump to its loop (appended at 0x7810), 14 unused words, its final word and the unchanged tail unpacker at 0x52dc; the hole keeps its size; the first word at 0x51ac (the slot of the second pass, `LzSg.slotCode`) is `addi a0,a1,474`.
--- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 (Yukon, link P7): packer emit64 helper moved into the dead hole at 0x2440 (continues the hole fills of links P1/P5); base Yukon link P6 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P6): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link P5 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, two unpack passes): the window decoder and its exit jump are removed; the slot at 0x51ac holds the end of the second unpack header and the six words that set the table cursor.
 import ShrincsGolfCandidate.Match.Machine.RankInstall
 import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
 import ShrincsGolfCandidate.Match.Machine.DpCalls

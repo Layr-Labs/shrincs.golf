@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Run-length encoding of the weighted rows.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tape

@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedGrossRootBudget
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Weight the second moment by each observed branch multiplicity.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -46,7 +45,6 @@ theorem total {u : A → ℚ} {k : A → ℕ} {w : A → A → ℚ}
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Move an observed opposite branch to its canonical position.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -93,7 +91,6 @@ theorem right_sum (hr : 2 ≤ r) (rear : Bool) (s : Fin 2) (o : Bits q)
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A charge using only the two equal-order local laws.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -148,7 +145,6 @@ theorem one_step (A : Good P) (B : Good Q) (h : Scales rear F P Q)
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Propagate the conditional upper bound through a full paired block.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -198,7 +194,6 @@ theorem Block.next (L : Block q A T B) (V : Fin (n+1) → ℕ)
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Propagate across either 16-leaf opening using observed branches.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -247,7 +242,6 @@ theorem begin_price (hr : r.val < 14) (d : StartDraw q → Sample q r)
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Conservation of direct visits at roots and either 16-leaf opening.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -295,7 +289,6 @@ theorem roots_hit [NeZero U] (v : Fin q → Fin 64) :
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Apply the weighted inequality to the two opening steps.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -369,7 +362,6 @@ theorem heads_price {f : Bool → Pop → ℚ} (C : ∀ s, clean (f s))
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A weighted root mean for all three owner counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

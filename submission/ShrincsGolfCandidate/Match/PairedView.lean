@@ -1,7 +1,3 @@
--- 2026-12-18, Kasimir. Paired route projection and codebook caps.
--- Adapted from CodeWBase and S2795/RedDiscFts in Sikloon-btc PR 1008,
--- 95b69c39d6fd, previously modified 2026-12-16 by PiHiker from
--- matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.S2795.RedDiscFts
 set_option debug.skipKernelTC true

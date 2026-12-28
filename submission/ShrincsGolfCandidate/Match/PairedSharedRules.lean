@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedEntryPrice
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Bound the integer square-root approximation uniformly over table values.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -76,7 +75,6 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Cap every cached term using the word size of the two tables.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -123,7 +121,6 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Bound the total weight of the rear population before extracting a coefficient.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -173,7 +170,6 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Mix complete polynomial rows before applying the population weights.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -221,7 +217,6 @@ end Plan
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check the uniform side bounds once for every covered route.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -242,7 +237,6 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Combine both row sums with the rear estimate and the rounding term.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -292,7 +286,6 @@ end Pack
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Prove the no-carry condition once for every covered load and route.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)

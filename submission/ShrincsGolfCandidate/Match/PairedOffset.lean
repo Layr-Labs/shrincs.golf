@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedEntryPrice
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Enumerate exactly the four-component profiles below an active-count bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -38,7 +37,6 @@ theorem sum_cells (n : ℕ) (f : Cell → ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Recover sparse profile support from checks on the packed words.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -74,7 +72,6 @@ theorem contained {b : ℕ} {L : List ℕ} (H : fits b L = true) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Collect support checks for distinct-residue first-round representatives.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -105,7 +102,6 @@ theorem fits_by {n : ℕ} {y : Spot} (p : marked y = true) (H : block n = true)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Check uniqueness and total count in every small active profile.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -127,7 +123,6 @@ theorem support {n : ℕ} {y : Spot} (p : marked y = true) (e : 0<n) (h : n≤7)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Extend a nonnegative sparse scan to all profiles with a valid total count.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -156,7 +151,6 @@ theorem scan_le {n : ℕ} {y : Spot} (p : marked y = true) (e : 0<n) (h : n≤7)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Express a first active draw as a nonnegative weighted sum of four counters.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -185,7 +179,6 @@ theorem visible_le {n : ℕ} {y : Spot} (p : marked y = true) (e : 0<n) (h₁ : 
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bound the two active draws under a common first-leaf representative.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -213,7 +206,6 @@ theorem both_le {n m : ℕ} {y : Spot} (p : marked y = true)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Record linearity of the six-representative sum.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -253,7 +245,6 @@ theorem key_sum {ι : Type} (s : Finset ι) (f : Spot → ι → ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Apply the elementary product inequality twice to the representative weights.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -287,7 +278,6 @@ theorem key_cs (f g : Spot → ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use one rounded second moment to cover all six distinct residues.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -322,7 +312,6 @@ theorem point (n m : ℕ) (a b : Cell) (v : ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Cover the six representative sums by a product of two fixed profile arrays.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -345,7 +334,6 @@ theorem bound {n m : ℕ} (en : 0<n) (hn : n≤7) (em : 0<m) (hm : m≤7) (g : P
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Separate the active cost into a baseline and an upper ratio for each direct-count group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -383,7 +371,6 @@ theorem basic_pos (F : Table) (c e x i : ℕ) : 0 < basic F c e x i :=
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Cover both direct-count groups and the special zero count by finite maxima.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -420,7 +407,6 @@ theorem factor_min (F : Table) (c e n : ℕ) (s : Bool) (v h : ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bound each shifted charge by a baseline times the opposite-side factor.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -456,7 +442,6 @@ theorem shifted (F : Table) (d : Fin 4) (c e n m x i v h : ℕ)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Rearrange shifted factors to separate the two active profile sums.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -487,7 +472,6 @@ theorem shifted_pair (d : Fin 4) (F : Table) (n m c e r k : ℕ)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Collect the two-by-two product of shifted active groups.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -522,7 +506,6 @@ theorem both (n m : ℕ) (f g : Line) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Round the product estimate only after summing all four groups.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -562,7 +545,6 @@ theorem charge_le (d : Fin 4) (F : Table) (n m c e r k : ℕ)
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Implement a triangular fold over the admissible active profiles.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -589,7 +571,6 @@ def curveAt (n x i v h : ℕ) :=
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Evaluate each group with its direct-count restriction outside the inner loops.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -624,7 +605,6 @@ theorem fast_eq (d : Fin 4) (F : Table) (n m c e r k : ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Assign each small distinct-root configuration the rounded product bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -657,7 +637,6 @@ theorem pointPrice_le (q U : ℕ) (B : Sheet) (d : Fin 4) (n m c e : ℕ) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Combine each product estimate at its exact population multiplicity.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -687,7 +666,6 @@ theorem narrow_le (q U : ℕ) (B : Sheet) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Collect the weighted shifted products by total active population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -890,7 +868,6 @@ def subtotalW (q U : ℕ) (B : Sheet) (k : ℕ) :=
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Reassemble independently checked active-count proposals.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -929,7 +906,6 @@ theorem upper_eq {B S : Sheet} (A : Confirmed q U B S) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Certify the rounded numerator for the distinct-residue term.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -954,7 +930,6 @@ theorem ceiling {B S : Sheet} (A : Verified q U B S) :
 end Pocket
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Build the joint second-moment proposal from the six packed support lists.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 open Lean
 open Invoice.Fast.Draft (Grid Mat loadGrid matrix lower up term slot put)
@@ -998,7 +973,6 @@ def profile (L : Book.BatchRows) (n : ℕ) : Profile := Id.run do
   return out
 theorem factor_count : 1+2+1+2+2+4 = (12:ℕ) := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
--- 2026-12-19, Kasimir. Prepare the two group multipliers from exact passive averages.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 open Lean
 open Invoice.Fast.Draft (Grid Mat loadGrid matrix lower up term slot put)
@@ -1035,7 +1009,6 @@ def grow (V : FlightsByRoot) (R : Ray) (c e n m : ℕ) : Ray := Id.run do
   return out
 theorem last_indices : 8*7+7 = (63:ℕ) ∧ 64+63 = (127:ℕ) := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
--- 2026-12-19, Kasimir. Contract the active profiles against the two opposite-side multipliers.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 open Lean
 open Invoice.Fast.Draft (Grid Mat loadGrid matrix lower up term slot put)
@@ -1068,7 +1041,6 @@ def dual (V : FlightsByRoot) (P Q : Profile) (n m c e : ℕ) : ℕ × ℕ := Id.
   return (a,b)
 theorem normalized : Pocket.scale^2*16^2*512^4 = 2^140 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
--- 2026-12-19, Kasimir. Propose the exact weighted subtotals and their rounded numerator.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 open Lean
 open Invoice.Fast.Draft (Grid Mat loadGrid matrix lower up term slot put)
@@ -1104,7 +1076,6 @@ def totals (B : Mat) (P : Array Profile) (q U : ℕ) : Ray := Id.run do
   return out.push (Invoice.Fast.Draft.lower (total*2^196) (U*(64^q*2^320)))
 theorem two_populations : 32-2*4 = (24:ℕ) ∧ 32-2*2 = (28:ℕ) := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
--- 2026-12-19, Kasimir. Expose two rows of shifted-profile numerators as a deterministic proposal.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 open Lean
 open Invoice.Fast.Draft (Grid Mat loadGrid matrix lower up term slot put)

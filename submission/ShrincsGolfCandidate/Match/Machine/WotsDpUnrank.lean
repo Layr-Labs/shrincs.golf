@@ -1,23 +1,14 @@
--- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Prove both half calls, register preservation and unchanged public step and cycle bounds. Import the two machine proofs independently. Compose the mirror decoder with the original split and division proofs. Both bounds follow from the sum of emitted digits.
 import ShrincsGolfCandidate.Match.Machine.WotsDpHalf
 import ShrincsGolfCandidate.Match.Machine.WotsDpWord
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 import Mathlib.Data.List.GetD
-
-
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
-
 set_option maxRecDepth 8000
-
 theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
     let x := find (sc (htW l) (11 - htCut l) (htRight l) (htV l)) (htV l + 1) 0 rk
     let R := cntW (htW l) (htRight l) (htV l - x.1)
@@ -46,12 +37,9 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
     rw [← e]; exact find_succ _ _ _ _ hs
   simp only [unrankWots, hx]
   rw [hL, digits, hcut]
-
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
-
 def midClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19]
-
 theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR : BitVec 32} {divJ leftJ rightJ : BitVec 21} {vf : Bool} {halfOff : Word}
     (hdiv : CodeAt image (b + divOff) CODE_divmod_128_64)
     (hc : CodeAt image (b + WOTS_unrank_wots) (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv))
@@ -243,7 +231,6 @@ theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR :
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-
 theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : Survive.WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ Survive.RO_FOLD_ODD)
@@ -257,12 +244,9 @@ theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s :
     (by rw [show ((Survive.unrankCore.set 40 0xeb9ff0ef#32).set 45 0xea5ff0ef#32).set 34 0xb4dff0ef#32 = Survive.unrankCore by decide]; exact hW.unrank_wots)
     hW.unrank_half rfl rfl (by decide) (by decide) rfl (by decide)
     s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hdr hsp ha0 ha1 ha2
-
-
 shrincs_block vfJ45Blk := symRun {} [0x11d0106f#32] 0x1568#64 4
 shrincs_block vfT0Blk := symRun {} (Survive.vfCoreTail.take 2) 0x2e84#64 6
 shrincs_block vfTRetBlk := symRun {} [0xec8fe06f#32] 0x2ea4#64 4
-
 theorem unrank_run_vf {image : Image}
     (hW : Survive.WotsAtVf image (Survive.VF_PC_divmod_128_64 - 60#64))
     (s : MachineState) (hpc : s.pc = 0x14b4#64) (l rk : Nat) (m : Word)
@@ -355,7 +339,6 @@ theorem unrank_run_vf {image : Image}
     ((r7 _ (by decide)).trans j13) ((r7 _ (by decide)).trans j14) b16' (page_high _ (by decide)) b30' b31'
   rw [n1, bv_ret_align hc] at p8
   obtain ⟨t9, s9, p9, u10, u11, u14, u16, r9, m9⟩ := uwH_run hc t8 p8
-  -- Jump to vfCoreTail @ 0x2e84, check x31 != 52 (taken since htW l - 1 in {42, 53}), jal x1, 0x1418
   have hj45c : CodeAt image 0x1568#64 [0x11d0106f#32] := by
     have hs := CodeAt.sub hc 45 1 (by decide)
     have heq : (Survive.unrankCoreVf.drop 45).take 1 = [0x11d0106f#32] := by decide
@@ -465,12 +448,9 @@ theorem unrank_run_vf {image : Image}
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-
-
 shrincs_block sgJ45Blk := symRun {} [0xba5ff06f#32] 0x1e74#64 4
 shrincs_block sgT0Blk := symRun {} (Survive.sgCoreTail.take 2) 0x1a18#64 6
 shrincs_block sgTRetBlk := symRun {} [0x4400006f#32] 0x1a38#64 4
-
 theorem unrank_run_sg {image : Image}
     (hW : Survive.WotsAtSg image 0x1994#64)
     (s : MachineState) (hpc : s.pc = 0x1dc0#64) (l rk : Nat) (m : Word)
@@ -562,7 +542,6 @@ theorem unrank_run_sg {image : Image}
     ((r7 _ (by decide)).trans j13) ((r7 _ (by decide)).trans j14) b16' (page_high _ (by decide)) b30' b31'
   rw [n1, bv_ret_align hc] at p8
   obtain ⟨t9, s9, p9, u10, u11, u14, u16, r9, m9⟩ := uwH_run hc t8 p8
-  -- Jump to vfCoreTail @ 0x2e84, check x31 != 52 (taken since htW l - 1 in {42, 53}), jal x1, 0x1418
   have hj45c : CodeAt image 0x1e74#64 [0xba5ff06f#32] := by
     have hs := CodeAt.sub hc 45 1 (by decide)
     have heq : (Survive.unrankCoreSg.drop 45).take 1 = [0xba5ff06f#32] := by decide
@@ -672,5 +651,4 @@ theorem unrank_run_sg {image : Image}
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-
 end ShrincsGolfCandidate.S2769.Machine.WDp

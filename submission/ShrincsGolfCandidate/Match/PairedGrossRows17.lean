@@ -9,7 +9,6 @@ import ShrincsGolfCandidate.Match.PairedDistant
 import ShrincsGolfCandidate.Match.PairedEntry18
 import ShrincsGolfCandidate.Match.PairedEntry19
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Both endpoints and each price are checked by the kernel.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 macro "paySlice17 " nm:ident book:ident i:num j:num k:num w:num : command =>
   `(theorem $nm : Projection.Fast.Page.Paid $book $i $j $w := by
@@ -19,7 +18,6 @@ macro "creditSlice17 " nm:ident op:ident q:num r:ident t:ident
   `(theorem $nm : Margin.Ledger $q $d ($op $q $r $t $m $n $d) $i $j $w :=
        Margin.Ledger.check (by decide +kernel) (by decide +kernel))
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check all five opening ceilings for load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -36,7 +34,6 @@ theorem h16u16 : Ridge.wide 16 16 Rated.diag16 * 2^196 ≤
 theorem h16u32 : Ridge.wide 16 32 Rated.diag16 * 2^196 ≤
     270109112377393 * (32 * (64^16 * Fixed.two)) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -53,7 +50,6 @@ theorem f16u32 : Ridge.narrow 16 32 Rated.rates16 * 2^196 ≤
   rw [show Pocket.price 16 32 Rated.shifted16 = 878582166847874 by decide +kernel] at E
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Projection.Fast
 set_option Elab.async false
@@ -99,7 +95,6 @@ theorem j16u32 :
   refine Projection.Reflect.close (U:=32) (.inr rfl) (((((((((((block16u32b0.add block16u32b1).add block16u32b2).add block16u32b3).add block16u32b5).add block16u32b9).add block16u32b10).add block16u32b12).add block16u32b15).add block16u32b20).add block16u32b27).add block16u32b36) ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -117,7 +112,6 @@ theorem v16u16 :
     (v16a9b5d3c0h6.add v16a9b5d3c6h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -135,7 +129,6 @@ theorem u16u16 :
     (u16a9b5d3c0h6.add u16a9b5d3c6h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Combine the five opening charges at load 16.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -163,7 +156,6 @@ theorem q16u64 : products 64 16 ≤ (23227268007609231 : ℚ) / 2^196 :=
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Check all five opening ceilings for load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -180,7 +172,6 @@ theorem h17u16 : Ridge.wide 17 16 Rated.diag17 * 2^196 ≤
 theorem h17u32 : Ridge.wide 17 32 Rated.diag17 * 2^196 ≤
     624796644461761 * (32 * (64^17 * Fixed.two)) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -197,7 +188,6 @@ theorem f17u32 : Ridge.narrow 17 32 Rated.rates17 * 2^196 ≤
   rw [show Pocket.price 17 32 Rated.shifted17 = 2138841500897522 by decide +kernel] at E
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Projection.Fast
 set_option Elab.async false
@@ -249,7 +239,6 @@ theorem j17u32 :
   refine Projection.Reflect.close (U:=32) (.inr rfl) ((((((((((((((block17u32b0.add block17u32b1).add block17u32b2).add block17u32b3).add block17u32b4).add block17u32b6).add block17u32b9).add block17u32b10).add block17u32b11).add block17u32b13).add block17u32b18).add block17u32b20).add block17u32b23).add block17u32b29).add block17u32b38) ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -267,7 +256,6 @@ theorem v17u16 :
     (v17a9b5d3c0h6.add v17a9b5d3c6h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -285,7 +273,6 @@ theorem u17u16 :
     (u17a9b5d3c0h6.add u17a9b5d3c6h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Combine the five opening charges at load 17.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -313,7 +300,6 @@ theorem q17u64 : products 64 17 ≤ (51296936668145474 : ℚ) / 2^196 :=
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Check all five opening ceilings for load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -330,7 +316,6 @@ theorem h18u16 : Ridge.wide 18 16 Rated.diag18 * 2^196 ≤
 theorem h18u32 : Ridge.wide 18 32 Rated.diag18 * 2^196 ≤
     1417223743069932 * (32 * (64^18 * Fixed.two)) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -347,7 +332,6 @@ theorem f18u32 : Ridge.narrow 18 32 Rated.rates18 * 2^196 ≤
   rw [show Pocket.price 18 32 Rated.shifted18 = 5062180822502842 by decide +kernel] at E
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Projection.Fast
 set_option Elab.async false
@@ -405,7 +389,6 @@ theorem j18u32 :
   refine Projection.Reflect.close (U:=32) (.inr rfl) (((((((((((((((((block18u32b0.add block18u32b1).add block18u32b2).add block18u32b3).add block18u32b4).add block18u32b5).add block18u32b7).add block18u32b9).add block18u32b10).add block18u32b11).add block18u32b12).add block18u32b14).add block18u32b18).add block18u32b19).add block18u32b21).add block18u32b27).add block18u32b30).add block18u32b38) ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -423,7 +406,6 @@ theorem v18u16 :
     (v18a9b5d3c0h6.add v18a9b5d3c6h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -441,7 +423,6 @@ theorem u18u16 :
     (u18a9b5d3c0h6.add u18a9b5d3c6h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Combine the five opening charges at load 18.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -469,7 +450,6 @@ theorem q18u64 : products 64 18 ≤ (110625643559864968 : ℚ) / 2^196 :=
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Check all five opening ceilings for load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -486,7 +466,6 @@ theorem h19u16 : Ridge.wide 19 16 Rated.diag19 * 2^196 ≤
 theorem h19u32 : Ridge.wide 19 32 Rated.diag19 * 2^196 ≤
     3159301696729053 * (32 * (64^19 * Fixed.two)) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check both shifted opening ceilings for load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -503,7 +482,6 @@ theorem f19u32 : Ridge.narrow 19 32 Rated.rates19 * 2^196 ≤
   rw [show Pocket.price 19 32 Rated.shifted19 = 11668628549440321 by decide +kernel] at E
   exact E
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Certified contribution of direct pairs at load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 open Projection.Fast
 set_option Elab.async false
@@ -567,7 +545,6 @@ theorem j19u32 :
   refine Projection.Reflect.close (U:=32) (.inr rfl) ((((((((((((((((((((block19u32b0.add block19u32b1).add block19u32b2).add block19u32b3).add block19u32b4).add block19u32b5).add block19u32b6).add block19u32b9).add block19u32b10).add block19u32b11).add block19u32b12).add block19u32b13).add block19u32b15).add block19u32b18).add block19u32b19).add block19u32b20).add block19u32b22).add block19u32b27).add block19u32b29).add block19u32b36).add block19u32b45) ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root adjacent credit at load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -589,7 +566,6 @@ theorem v19u16 :
     (((v19a9b5d3c0h4.add v19a9b5d3c4h6).add v19a9b5d3c6h10).add v19a9b5d3c10h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Check distinct-root different-residue credit at load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -611,7 +587,6 @@ theorem u19u16 :
     (((u19a9b5d3c0h4.add u19a9b5d3c4h6).add u19a9b5d3c6h10).add u19a9b5d3c10h12)
   exact M
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Combine the five opening charges at load 19.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

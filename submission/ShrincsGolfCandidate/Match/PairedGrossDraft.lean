@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedGrossAudit
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Propose the two signed natural arrays from address multisets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked.Proposal
 open Pair54.Row.Live.High.Cache.Paired (runs counts)
 set_option Elab.async false
@@ -167,7 +166,6 @@ def sparse (p n : ℕ) : List ℕ := Id.run do
     if x != 0 then out := ((x <<< 12) + i) :: out
     w := w >>> 96
   return out
--- 2026-12-19, Kasimir. Split large proof numerals at 4704-bit intervals.
 open Lean in
 def gridNumeral (x : Nat) : Expr := Id.run do
   let width := 4704

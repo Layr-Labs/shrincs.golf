@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Load an aligned sliding dictionary for the signer.
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.SigWindow

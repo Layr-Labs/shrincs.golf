@@ -1,4 +1,3 @@
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FoldStream

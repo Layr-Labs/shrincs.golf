@@ -1,7 +1,5 @@
--- 2026-12-18, Kasimir. Paired score certificate, PairedLoad09.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q9K1
 open Flow
 open Radix.PairedRows (grids gather)
@@ -28,7 +26,6 @@ theorem finish64 : Radix.PairedRows.terminal 9 64 1 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q9K1
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q9K2
 open Flow
 open Radix.PairedRows (grids gather)
@@ -70,8 +67,6 @@ theorem stamp9_64 : Radix.PairedRows.Checked allTables 64 9 Q9K1.money64 Q9K2.mo
   separate Q9K1.finish64 Q9K2.finish64
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-18, Kasimir. Paired score certificate, PairedLoad10.
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q10K1
 open Flow
 open Radix.PairedRows (grids gather)
@@ -98,7 +93,6 @@ theorem finish64 : Radix.PairedRows.terminal 10 64 1 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q10K1
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q10K2
 open Flow
 open Radix.PairedRows (grids gather)
@@ -140,8 +134,6 @@ theorem stamp10_64 : Radix.PairedRows.Checked allTables 64 10 Q10K1.money64 Q10K
   separate Q10K1.finish64 Q10K2.finish64
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-18, Kasimir. Paired score certificate, PairedLoad11.
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q11K1
 open Flow
 open Radix.PairedRows (grids gather)
@@ -168,7 +160,6 @@ theorem finish64 : Radix.PairedRows.terminal 11 64 1 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q11K1
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q11K2
 open Flow
 open Radix.PairedRows (grids gather)

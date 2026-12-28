@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, two unpack passes): the 1050 table words arrive unpacked, so the prefix step only sets the cursor and the constant scratch row.
 import ShrincsGolfCandidate.Match.Machine.DpSchedule
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot

@@ -6,7 +6,6 @@ import ShrincsGolfCandidate.Match.PairedEntryRates
 import ShrincsGolfCandidate.Match.PairedEntryPrice
 import ShrincsGolfCandidate.Match.PairedOffset
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Full opening comparison at load 7.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Invoice.Fast Plan
 set_option Elab.async false
@@ -137,7 +136,6 @@ theorem q7u64 : products 64 7 ≤ (3169204679238 : ℚ) / 2^196 :=
     Rated.confirmed7 Rated.signed7 i7u64 (y7u64 Computed.batch7)
     h7u32 f7u32 j7u32 (by decide +kernel)
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Root
--- 2026-12-19, Kasimir. Full opening comparison at load 8.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated
 open Invoice.Fast Plan
 set_option Elab.async false

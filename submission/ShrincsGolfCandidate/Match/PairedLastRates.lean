@@ -1,8 +1,5 @@
--- 2026-12-18, Kasimir. Verify every input for the last-leaf branch.
--- (PiHiker from matejbester PR 974). All comparisons are kernel proofs.
 import ShrincsGolfCandidate.Match.PairedLastBook
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. All verified price matrices for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false
@@ -51,7 +48,6 @@ noncomputable def charged1 := keyed1 fees80 fees90
 theorem fees_ready1 : Certified tagScore 1 charged1 :=
   cert_one (issued ready1) agreement80 agreement90
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
--- 2026-12-18, Kasimir. All verified price matrices for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false

@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Dispatch the paired verifier and preserve its static table region.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.Unpack
 import ShrincsGolfCandidate.Match.Machine.Hash

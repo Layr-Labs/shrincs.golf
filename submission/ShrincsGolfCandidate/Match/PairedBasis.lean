@@ -1,7 +1,5 @@
--- 2026-12-18, Kasimir. Paired score certificate, PairedBasis.
 import ShrincsGolfCandidate.Match.PathIntegral
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Only paired calls read the cross coefficients.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow Radix.PairedRows
 noncomputable section
@@ -39,7 +37,6 @@ theorem separate (one : Radix.PairedRows.terminal q U 1 (firstLaw a b) v u)
     (two_only a b aa ab bb q 6).trans two.1,one.2,two.2⟩
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-18, Kasimir. Share the signed 8/9 book with the reverse
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow Radix.PairedRows
 noncomputable section
@@ -71,7 +68,6 @@ theorem square {q n : ℕ} {u v : Rows} {g : Laws}
   exact hu
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-18, Kasimir. Check each order separately, reusing the 8/9
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow Radix.PairedRows
 set_option Elab.async false
@@ -140,7 +136,6 @@ theorem second_step (hs : exchange g) (h : grids q 2 g n = v)
   exact hu
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-18, Kasimir. Propose separate rows for the two or three
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 set_option Elab.async false

@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S54.Sampler

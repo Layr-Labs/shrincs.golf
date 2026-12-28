@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedProposal
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Check each positive first-plane
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 noncomputable section
 set_option Elab.async false

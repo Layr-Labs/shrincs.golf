@@ -1,4 +1,3 @@
--- Added 2026-12-16 (Yukon, link G): startup generator for Ntt.data; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.NttRun
 import ShrincsGolfCandidate.Match.Machine.Defs
 import Mathlib.Data.Nat.Bitwise
@@ -34,6 +33,10 @@ def genPost : List (BitVec 32) := [
   0x01c3f633#32, 0x00030593#32, 0x00028513#32, 0x00008067#32, 0x02b55393#32, 0x01c57533#32,
   0x007585b3#32, 0x02b5d393#32, 0x01c5f5b3#32, 0x00760633#32, 0x00008067#32]
 def genCode (jw : BitVec 32) : List (BitVec 32) := genPre ++ jw :: genPost
+def genPreSplit : List (BitVec 32) :=
+  genPre.take 30 ++ [0x3d8008ef#32, 0x49c000ef#32] ++
+  (genPre.drop 32).take 16 ++ [0x3cc008ef#32, 0x38c008ef#32] ++ genPre.drop 50
+theorem genPreSplit_length : genPreSplit.length = 58 := rfl
 abbrev w (n : Nat) : Word := BitVec.ofNat 64 n
 local notation "R" => (8796093022208 : Nat)
 local notation "R2" => (77371252455336267181195264 : Nat)
@@ -142,7 +145,7 @@ theorem add_bits (a b : Nat) (ha : a < P) (hb : b < P) :
     (by rw [← limbs_dec a]; exact ha) (by rw [← limbs_dec b]; exact hb)
   rwa [← limbs_dec a, ← limbs_dec b] at h
 section Machine
-variable {im : Image} {genPC : Word} {jw : BitVec 32}
+variable {im : Image} {genPC postPC : Word} {jw : BitVec 32}
 theorem genCode_length : (genCode jw).length = 136 := rfl
 theorem pre_at (hc : CodeAt im genPC (genCode jw)) : CodeAt im genPC genPre := by
   have h := CodeAt.sub hc 0 58 (by rw [genCode_length]; decide)
@@ -153,13 +156,111 @@ theorem post_at (hc : CodeAt im genPC (genCode jw)) : CodeAt im (genPC + w 236) 
   CodeAt.sub hc 59 77 (by rw [genCode_length])
 theorem pc_add (g : Word) (a b : Nat) : g + w a + w b = g + w (a + b) := by
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-theorem blk (hc : CodeAt im genPC (genCode jw)) (i len : Nat) (h : i + len ≤ 77) :
+theorem blk (hc : CodeAt im (genPC + w 236) genPost) (i len : Nat) (h : i + len ≤ 77) :
     CodeAt im (genPC + w (236 + 4 * i)) ((genPost.drop i).take len) := by
-  have e := CodeAt.sub (post_at hc) i len (by rw [show genPost.length = 77 from rfl]; exact h)
+  have e := CodeAt.sub hc i len (by rw [show genPost.length = 77 from rfl]; exact h)
   rwa [pc_add] at e
-theorem blkP (hc : CodeAt im genPC (genCode jw)) (i len : Nat) (h : i + len ≤ 58) :
-    CodeAt im (genPC + w (4 * i)) ((genPre.drop i).take len) :=
-  CodeAt.sub (pre_at hc) i len (by rw [show genPre.length = 58 from rfl]; exact h)
+structure SplitAt (im : Image) (genPC postPC : Word) (jw : BitVec 32) : Prop where
+  pre0 : CodeAt im genPC (genPre.take 30)
+  j30 : ∃ op off, CodeAt im (genPC + w 120) [op] ∧
+    decodeInstruction op = some (.base (.JAL .x17 off)) ∧ genPC + w 120 + signExtend21 off = postPC
+  j31 : ∃ op off, CodeAt im (genPC + w 124) [op] ∧
+    decodeInstruction op = some (.base (.JAL .x1 off)) ∧ genPC + w 124 + signExtend21 off = postPC + w 200
+  pre1 : CodeAt im (genPC + w 128) ((genPre.drop 32).take 16)
+  j48 : ∃ op off, CodeAt im (genPC + w 192) [op] ∧
+    decodeInstruction op = some (.base (.JAL .x17 off)) ∧ genPC + w 192 + signExtend21 off = postPC + w 60
+  j49 : ∃ op off, CodeAt im (genPC + w 196) [op] ∧
+    decodeInstruction op = some (.base (.JAL .x17 off)) ∧ genPC + w 196 + signExtend21 off = postPC
+  pre2 : CodeAt im (genPC + w 200) (genPre.drop 50)
+  jwAt : CodeAt im (genPC + w 232) [jw]
+  post : CodeAt im postPC genPost
+theorem SplitAt.post_fake (hc : SplitAt im genPC postPC jw) :
+    CodeAt im ((postPC - w 236) + w 236) genPost := by
+  have h : (postPC - w 236) + w 236 = postPC := by bv_omega
+  rw [h]; exact hc.post
+theorem SplitAt.blkP1 (hc : SplitAt im genPC postPC jw) (i len : Nat) (hi : 32 ≤ i) (h : i + len ≤ 48) :
+    CodeAt im (genPC + w (4 * i)) ((genPre.drop i).take len) := by
+  have e := CodeAt.sub hc.pre1 (i - 32) len (by
+    rw [show ((genPre.drop 32).take 16).length = 16 from rfl]; omega)
+  have hpc : genPC + w 128 + w (4 * (i - 32)) = genPC + w (4 * i) := by
+    rw [pc_add]; congr 1; congr 1; omega
+  have hsl : (((genPre.drop 32).take 16).drop (i - 32)).take len = (genPre.drop i).take len := by
+    rw [List.drop_take, List.drop_drop, List.take_take, show 32 + (i - 32) = i by omega,
+      Nat.min_eq_left (by omega)]
+  rwa [hpc, hsl] at e
+theorem SplitAt.blkP2 (hc : SplitAt im genPC postPC jw) (i len : Nat) (hi : 50 ≤ i) (h : i + len ≤ 58) :
+    CodeAt im (genPC + w (4 * i)) ((genPre.drop i).take len) := by
+  have e := CodeAt.sub hc.pre2 (i - 50) len (by
+    rw [show (genPre.drop 50).length = 8 from rfl]; omega)
+  have hpc : genPC + w 200 + w (4 * (i - 50)) = genPC + w (4 * i) := by
+    rw [pc_add]; congr 1; congr 1; omega
+  have hsl : ((genPre.drop 50).drop (i - 50)).take len = (genPre.drop i).take len := by
+    rw [List.drop_drop, show 50 + (i - 50) = i by omega]
+  rwa [hpc, hsl] at e
+theorem SplitAt.of_contiguous (hc : CodeAt im genPC (genCode jw)) :
+    SplitAt im genPC (genPC + w 236) jw := by
+  have hp := pre_at hc
+  refine ⟨by simpa using CodeAt.sub hp 0 30 (by decide),
+    ⟨0x074008ef#32, 116#21, CodeAt.sub hp 30 1 (by decide), rfl, pc_add genPC 120 116⟩,
+    ⟨0x138000ef#32, 312#21, CodeAt.sub hp 31 1 (by decide), rfl, by
+      change genPC + w 124 + w 312 = genPC + w 236 + w 200; rw [pc_add, pc_add]⟩,
+    CodeAt.sub hp 32 16 (by decide),
+    ⟨0x068008ef#32, 104#21, CodeAt.sub hp 48 1 (by decide), rfl, by
+      change genPC + w 192 + w 104 = genPC + w 236 + w 60; rw [pc_add, pc_add]⟩,
+    ⟨0x028008ef#32, 40#21, CodeAt.sub hp 49 1 (by decide), rfl, pc_add genPC 196 40⟩,
+    by simpa [List.take_of_length_le (show (genPre.drop 50).length ≤ 8 by decide)] using
+      CodeAt.sub hp 50 8 (by decide),
+    CodeAt.sub hc 58 1 (by rw [genCode_length]; decide), post_at hc⟩
+theorem SplitAt.of_split (hpre : CodeAt im 0x1b40#64 (genPreSplit ++ [jw]))
+    (hpost : CodeAt im 0x1f90#64 genPost) : SplitAt im 0x1b40#64 0x1f90#64 jw := by
+  have hlen : (genPreSplit ++ [jw]).length = 59 := by rw [List.length_append, genPreSplit_length]; rfl
+  have hsubPre : ∀ k m, k + m ≤ 58 →
+      ((genPreSplit ++ [jw]).drop k).take m = (genPreSplit.drop k).take m := fun k m hkm => by
+    rw [List.drop_append_of_le_length (by rw [genPreSplit_length]; omega),
+      List.take_append_of_le_length (by rw [List.length_drop, genPreSplit_length]; omega)]
+  refine ⟨by
+      have h := CodeAt.sub hpre 0 30 (by rw [hlen] <;> decide)
+      have e : ((genPreSplit ++ [jw]).drop 0).take 30 = genPre.take 30 :=
+        (hsubPre 0 30 (by decide)).trans (by decide)
+      rw [e] at h; simpa using h,
+    ⟨0x3d8008ef#32, 984#21, by
+      have h := CodeAt.sub hpre 30 1 (by rw [hlen]; decide)
+      have e : ((genPreSplit ++ [jw]).drop 30).take 1 = [0x3d8008ef#32] :=
+        (hsubPre 30 1 (by decide)).trans (by decide)
+      rwa [e] at h, rfl, by decide⟩,
+    ⟨0x49c000ef#32, 1180#21, by
+      have h := CodeAt.sub hpre 31 1 (by rw [hlen]; decide)
+      have e : ((genPreSplit ++ [jw]).drop 31).take 1 = [0x49c000ef#32] :=
+        (hsubPre 31 1 (by decide)).trans (by decide)
+      rwa [e] at h, rfl, by decide⟩,
+    by
+      have h := CodeAt.sub hpre 32 16 (by rw [hlen]; decide)
+      have e : ((genPreSplit ++ [jw]).drop 32).take 16 = (genPre.drop 32).take 16 :=
+        (hsubPre 32 16 (by decide)).trans (by decide)
+      rwa [e] at h,
+    ⟨0x3cc008ef#32, 972#21, by
+      have h := CodeAt.sub hpre 48 1 (by rw [hlen]; decide)
+      have e : ((genPreSplit ++ [jw]).drop 48).take 1 = [0x3cc008ef#32] :=
+        (hsubPre 48 1 (by decide)).trans (by decide)
+      rwa [e] at h, rfl, by decide⟩,
+    ⟨0x38c008ef#32, 908#21, by
+      have h := CodeAt.sub hpre 49 1 (by rw [hlen]; decide)
+      have e : ((genPreSplit ++ [jw]).drop 49).take 1 = [0x38c008ef#32] :=
+        (hsubPre 49 1 (by decide)).trans (by decide)
+      rwa [e] at h, rfl, by decide⟩,
+    by
+      have h := CodeAt.sub hpre 50 8 (by rw [hlen]; decide)
+      have e : ((genPreSplit ++ [jw]).drop 50).take 8 = genPre.drop 50 :=
+        (hsubPre 50 8 (by decide)).trans (by decide)
+      rwa [e] at h,
+    by
+      have h := CodeAt.sub hpre 58 1 (by rw [hlen] <;> decide)
+      have e : ((genPreSplit ++ [jw]).drop 58).take 1 = [jw] := by
+        rw [List.drop_append_of_le_length (by rw [genPreSplit_length] <;> omega),
+          List.drop_eq_nil_of_le (by rw [genPreSplit_length] <;> omega)]
+        rfl
+      rwa [e] at h,
+    hpost⟩
 theorem jal_step {p : Word} {op : BitVec 32} {rd : Reg} {off : BitVec 21} (hc : CodeAt im p [op])
     (dec : decodeInstruction op = some (.base (.JAL rd off))) (s : MachineState) (hp : s.pc = p) :
     Steps im s 1 1 ((s.setReg rd (p + 4#64)).setPC (p + signExtend21 off)) := by
@@ -195,7 +296,7 @@ shrincs_block addTBlock := symRun {} ((genPost.drop 53).take 13) 0x1000#64 13
 shrincs_block addHiBlock := symRun {} ((genPost.drop 66).take 3) 0x1000#64 3
 shrincs_block addKeepBlock := symRun {} ((genPost.drop 70).take 6) 0x1000#64 6
 shrincs_block dblBlock := symRun {} ((genPost.drop 50).take 3) 0x1000#64 3
-theorem add_run (hc : CodeAt im genPC (genCode jw)) {a b : Nat} (ha : a < P) (hb : b < P)
+theorem add_run (hc : CodeAt im (genPC + w 236) genPost) {a b : Nat} (ha : a < P) (hb : b < P)
     (s : MachineState) (hp : s.pc = genPC + w 448) (k : Consts s) (hA : Holds s a)
     (hB : HoldsB s b) (hr : s.getReg .x1 &&& ~~~1#64 = s.getReg .x1) :
     ∃ t n, Steps im s n n t ∧ n ≤ 20 ∧ t.pc = s.getReg .x1 ∧ Holds t ((a + b) % P) ∧
@@ -298,7 +399,7 @@ theorem add_run (hc : CodeAt im genPC (genCode jw)) {a b : Nat} (ha : a < P) (hb
     · intro q
       show v.getMem q = _
       rw [← hv, SymState.memEq_of_nil rfl u _ q, um]
-theorem dbl_run (hc : CodeAt im genPC (genCode jw)) {a : Nat} (ha : a < P)
+theorem dbl_run (hc : CodeAt im (genPC + w 236) genPost) {a : Nat} (ha : a < P)
     (s : MachineState) (hp : s.pc = genPC + w 436) (k : Consts s) (hA : Holds s a)
     (hr : s.getReg .x1 &&& ~~~1#64 = s.getReg .x1) :
     ∃ t n, Steps im s n n t ∧ n ≤ 23 ∧ t.pc = s.getReg .x1 ∧ Holds t ((a + a) % P) ∧
@@ -345,7 +446,7 @@ theorem dec_ne (c : Nat) (h1 : 1 ≤ c) (h2 : c ≤ 2 ^ 63) :
   rw [e, BitVec.add_assoc, show w 1 + 0xffffffffffffffff#64 = 0#64 from rfl, BitVec.add_zero]
 abbrev eqClob : List Reg := [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x22]
 shrincs_block eqBlock := symRun {} ((genPost.drop 5).take 4) 0x1000#64 4
-theorem eq_step (hc : CodeAt im genPC (genCode jw)) {r V c : Nat} (hr : r < P)
+theorem eq_step (hc : CodeAt im (genPC + w 236) genPost) {r V c : Nat} (hr : r < P)
     (s : MachineState) (hp : s.pc = genPC + w 252) (k : Consts s) (hA : Holds s r)
     (h9 : s.getReg .x9 = w c) (c1 : 1 ≤ c) (c64 : c ≤ 64) (h22 : s.getReg .x22 = w V) :
     ∃ t n, Steps im s n n t ∧ n ≤ 28 ∧
@@ -364,7 +465,7 @@ theorem eq_step (hc : CodeAt im genPC (genCode jw)) {r V c : Nat} (hr : r < P)
   have uA : Holds u r := ⟨(ur _ (by decide)).trans hA.1, (ur _ (by decide)).trans hA.2.1,
     (ur _ (by decide)).trans hA.2.2⟩
   obtain ⟨v, n, sv, hn, vp, vA, v16, vr, vm⟩ :=
-    dbl_run hc hr u up (k.keep ur) uA (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (post_at hc) 5; rw [pc_add] at e; rw [ux1]; exact e)
+    dbl_run hc hr u up (k.keep ur) uA (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc 5; rw [pc_add] at e; rw [ux1]; exact e)
   rw [ux1] at vp
   have r2 := symRun_reloc eqBlock rfl (blk hc 5 4 (by decide)) v vp trivial
   generalize ht : eqBlock.res.st.toState v
@@ -410,7 +511,7 @@ theorem dbl_pow (G j x : Nat) :
   constructor
   · rfl
   · omega
-theorem eq_loop (hc : CodeAt im genPC (genCode jw)) (x G : Nat) (hx : x < P) :
+theorem eq_loop (hc : CodeAt im (genPC + w 236) genPost) (x G : Nat) (hx : x < P) :
     ∀ c, 1 ≤ c → ∀ j (s : MachineState), j + c ≤ 64 →
     s.pc = genPC + w 252 → Consts s → Holds s (2 ^ j * x % P) → s.getReg .x9 = w c →
     s.getReg .x22 = w (G * 2 ^ j + 2 ^ j * x / P) →
@@ -468,7 +569,7 @@ abbrev emitClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x22, .x31]
 shrincs_block emitStoreBlock := symRun {} ((genPost.drop 0).take 4) 0x1000#64 4
 shrincs_block emitTailBlock := symRun {} ((genPost.drop 9).take 5) 0x1000#64 5
-theorem emit_run (hc : CodeAt im genPC (genCode jw)) {x ptr : Nat} (hx : x < P)
+theorem emit_run (hc : CodeAt im (genPC + w 236) genPost) {x ptr : Nat} (hx : x < P)
     (h8 : ptr % 8 = 0) (hr : ptr + 32 ≤ 2 ^ 24)
     (s : MachineState) (hp : s.pc = genPC + w 236) (k : Consts s) (hA : Holds s x)
     (h31 : s.getReg .x31 = w ptr) (h17 : s.getReg .x17 &&& ~~~1#64 = s.getReg .x17) :
@@ -591,7 +692,7 @@ theorem XHolds.keep {s t : MachineState} {cl : List Reg} {x : Nat} (h : XHolds s
     (r : RegsPreserved cl s t) (h21 : .x21 ∉ cl := by decide) (h27 : .x27 ∉ cl := by decide)
     (h9 : .x9 ∉ cl := by decide) : XHolds t x :=
   ⟨(r _ h21).trans h.1, (r _ h27).trans h.2.1, (r _ h9).trans h.2.2⟩
-theorem mul_shift (hc : CodeAt im genPC (genCode jw)) {n : Nat} (hn : n < 128)
+theorem mul_shift (hc : CodeAt im (genPC + w 236) genPost) {n : Nat} (hn : n < 128)
     (s : MachineState) (hp : s.pc = genPC + w 408) (h4 : s.getReg .x4 = rh n)
     (h22 : s.getReg .x22 = rl n) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = (if n = 127 then genPC + w 432 else genPC + w 384) ∧
@@ -616,7 +717,7 @@ theorem mul_shift (hc : CodeAt im genPC (genCode jw)) {n : Nat} (hn : n < 128)
   by_cases h : n = 127
   · subst h; exact bv_reloc_off genPC (w 408) 4120#64 _ rfl
   · rw [if_neg h, if_pos (by simpa using h)]; exact bv_reloc_off genPC (w 408) 4072#64 _ rfl
-theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (hn : n < 128)
+theorem mul_step (hc : CodeAt im (genPC + w 236) genPost) {x n : Nat} (hx : x < P) (hn : n < 128)
     (s : MachineState) (hp : s.pc = genPC + w 384) (k : Consts s)
     (hA : Holds s (ROOT / 2 ^ (128 - n) * x % P)) (hX : XHolds s x)
     (h4 : s.getReg .x4 = rh n) (h22 : s.getReg .x22 = rl n) :
@@ -643,7 +744,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
     (ur _ (by decide)).trans hA.2.2⟩
   obtain ⟨v, n1, sv, hn1, vp, vA, -, vr, vm⟩ :=
     dbl_run hc (Nat.mod_lt _ (by decide)) u up (k.keep ur) uA
-      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (post_at hc) 38; rw [pc_add] at e; rw [ux1]; exact e)
+      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc 38; rw [pc_add] at e; rw [ux1]; exact e)
   rw [ux1] at vp
   have uv : RegsPreserved (dblClob ++ [.x1]) s v := ur.trans vr (by decide) (by decide)
   have r1 := symRun_reloc mulTestBlock rfl (blk hc 38 1 (by decide)) v vp trivial
@@ -696,7 +797,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
       (zr _ (by decide)).trans yB.2.2⟩
     obtain ⟨a, n2, sa, hn2, ap, aA, -, ar, am⟩ :=
       add_run hc (Nat.mod_lt _ (by decide)) hx z zp (wk.keep yz) zA zB
-        (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (post_at hc) 43; rw [pc_add] at e; rw [zx1]; exact e)
+        (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc 43; rw [pc_add] at e; rw [zx1]; exact e)
     rw [zx1] at ap
     have za : RegsPreserved ([.x1, .x13, .x14, .x15] ++ addClob) v' a := yz.trans ar (by decide) (by decide)
     obtain ⟨t, st, tp, t4, t22, tr, tm⟩ := mul_shift hc hn a ap
@@ -723,7 +824,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
       exact ⟨(tr _ (by decide)).trans wA.1, (tr _ (by decide)).trans wA.2.1, (tr _ (by decide)).trans wA.2.2⟩
     · intro q
       rw [tm, wm, vm, um]
-theorem mul_loop (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P) :
+theorem mul_loop (hc : CodeAt im (genPC + w 236) genPost) {x : Nat} (hx : x < P) :
     ∀ c, 1 ≤ c → ∀ n (s : MachineState), n + c = 128 →
     s.pc = genPC + w 384 → Consts s → Holds s (ROOT / 2 ^ (128 - n) * x % P) → XHolds s x →
     s.getReg .x4 = rh n → s.getReg .x22 = rl n →
@@ -752,7 +853,7 @@ theorem mul_loop (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P) :
       change m + m2 + mulCost n ≤ mulCost 128
       have : mulCost (n + 1) = mulCost n + 31 + 24 * rbit n := rfl
       omega
-theorem mul_run (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P)
+theorem mul_run (hc : CodeAt im (genPC + w 236) genPost) {x : Nat} (hx : x < P)
     (s : MachineState) (hp : s.pc = genPC + w 296) (k : Consts s) (hA : Holds s x)
     (h17 : s.getReg .x17 &&& ~~~1#64 = s.getReg .x17) :
     ∃ t m, Steps im s m m t ∧ m ≤ 5599 ∧ t.pc = s.getReg .x17 ∧ Holds t (ROOT * x % P) ∧
@@ -812,7 +913,7 @@ def hdr (i : Nat) : Nat := Ntt.headerWords.getD i 0
 abbrev headClob : List Reg :=
   [.x2, .x5, .x6, .x10, .x11, .x12, .x23, .x28, .x29, .x30, .x31]
 shrincs_block headBlock := symRun {} ((genPre.drop 0).take 30) 0x1000#64 30
-theorem head_run (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
+theorem head_run (hc : SplitAt im genPC postPC jw) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (s : MachineState) (hp : s.pc = genPC)
     (sp : s.getReg .x2 = w (b + 74624)) :
     ∃ t, Steps im s 30 33 t ∧ t.pc = genPC + w 120 ∧ t.getReg .x2 = w b ∧
@@ -821,7 +922,9 @@ theorem head_run (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
       ∀ q : Word, (q.toNat < b ∨ b + 56 ≤ q.toNat) → t.getMem q = s.getMem q := by
   have hp' : s.pc = genPC + w (4 * 0) := by
     rw [hp, show w (4 * 0) = 0#64 from rfl, BitVec.add_zero]
-  have r := symRun_reloc headBlock rfl (blkP hc 0 30 (by decide)) s hp' (by
+  have hpre0 : CodeAt im (genPC + w (4 * 0)) ((genPre.drop 0).take 30) := by
+    simpa [List.drop_zero] using hc.pre0
+  have r := symRun_reloc headBlock rfl hpre0 s hp' (by
     simp only [Result.obligs, headBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp]
     repeat rw [w_back b _ (by decide)]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -890,7 +993,7 @@ abbrev twClob : List Reg :=
 shrincs_block twTailBlock := symRun {} ((genPre.drop 32).take 2) 0x1000#64 2
 theorem two_pow_step (i : Nat) : (2 ^ i % P + 2 ^ i % P) % P = 2 ^ (i + 1) % P := by
   rw [← Nat.add_mod, pow_succ, Nat.mul_two]
-theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 0)
+theorem tw_step (hc : SplitAt im genPC postPC jw) {b i c : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hi : i < 713) (hcnt : i + c = 713)
     (s : MachineState) (hp : s.pc = genPC + w 120) (k : Consts s) (hA : Holds s (2 ^ i % P))
     (h31 : s.getReg .x31 = w (b + 56 + 32 * i)) (h23 : s.getReg .x23 = w c) :
@@ -899,10 +1002,12 @@ theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 
       Holds t (2 ^ (i + 1) % P) ∧ t.getReg .x31 = w (b + 56 + 32 * (i + 1)) ∧
       t.getReg .x23 = w (c - 1) ∧ Consts t ∧ RegsPreserved twClob s t ∧
       RecAt t (b + 56 + 32 * i) (2 ^ i % P) ∧ Only s t (b + 56 + 32 * i) := by
-  have r0 := jal_step (op := 0x074008ef#32) (rd := .x17) (off := 116#21) (blkP hc 30 1 (by decide)) rfl s hp
-  generalize hu : (s.setReg .x17 (genPC + w (4 * 30) + 4#64)).setPC
-    (genPC + w (4 * 30) + signExtend21 116#21) = u at r0
-  have up : u.pc = genPC + w 236 := by rw [← hu]; exact pc_add genPC 120 116
+  obtain ⟨op30, off30, hc30, hd30, ht30⟩ := hc.j30
+  have r0 := jal_step hc30 hd30 s hp
+  generalize hu : (s.setReg .x17 (genPC + w 120 + 4#64)).setPC
+    (genPC + w 120 + signExtend21 off30) = u at r0
+  have up : u.pc = (postPC - w 236) + w 236 := by
+    rw [← hu]; change genPC + w 120 + signExtend21 off30 = _; rw [ht30]; bv_omega
   have u17 : u.getReg .x17 = genPC + w 124 := by rw [← hu]; exact pc_add genPC 120 4
   have ur : RegsPreserved [.x17] s u := by
     rw [← hu]; exact (setReg_regsPreserved (by decide) s _).trans (setPC_regsPreserved [.x17] _ _)
@@ -910,26 +1015,29 @@ theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 
   have um : ∀ q, u.getMem q = s.getMem q := by rw [← hu]; intro q; rfl
   have hx : 2 ^ i % P < P := Nat.mod_lt _ (by decide)
   obtain ⟨v, n1, sv, hn1, vp, vA, v31, vk, vr, vrec, vo⟩ :=
-    emit_run hc hx (by omega) (by omega) u up (k.keep ur)
+    emit_run hc.post_fake hx (by omega) (by omega) u up (k.keep ur)
       ⟨(ur _ (by decide)).trans hA.1, (ur _ (by decide)).trans hA.2.1, (ur _ (by decide)).trans hA.2.2⟩
       ((ur _ (by decide)).trans h31)
-      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (pre_at hc) 31; rw [u17]; exact e)
+      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc.pre0 31; rw [u17]; exact e)
   rw [u17] at vp
-  have r1 := jal_step (op := 0x138000ef#32) (rd := .x1) (off := 312#21) (blkP hc 31 1 (by decide)) rfl v vp
-  generalize hy : (v.setReg .x1 (genPC + w (4 * 31) + 4#64)).setPC
-    (genPC + w (4 * 31) + signExtend21 312#21) = y at r1
-  have yp : y.pc = genPC + w 436 := by rw [← hy]; exact pc_add genPC 124 312
+  obtain ⟨op31, off31, hc31, hd31, ht31⟩ := hc.j31
+  have r1 := jal_step hc31 hd31 v vp
+  generalize hy : (v.setReg .x1 (genPC + w 124 + 4#64)).setPC
+    (genPC + w 124 + signExtend21 off31) = y at r1
+  have yp : y.pc = (postPC - w 236) + w 436 := by
+    rw [← hy]; change genPC + w 124 + signExtend21 off31 = _; rw [ht31]
+    change postPC + w 200 = (postPC - w 236) + w 436; bv_omega
   have y1 : y.getReg .x1 = genPC + w 128 := by rw [← hy]; exact pc_add genPC 124 4
   have yr : RegsPreserved [.x1] v y := by
     rw [← hy]; exact (setReg_regsPreserved (by decide) v _).trans (setPC_regsPreserved [.x1] _ _)
       (fun _ h => h) (fun _ h => h)
   have ym : ∀ q, y.getMem q = v.getMem q := by rw [← hy]; intro q; rfl
   obtain ⟨z, n2, sz, hn2, zp, zA, -, zr, zm⟩ :=
-    dbl_run hc hx y yp (vk.keep yr)
+    dbl_run hc.post_fake hx y yp (vk.keep yr)
       ⟨(yr _ (by decide)).trans vA.1, (yr _ (by decide)).trans vA.2.1, (yr _ (by decide)).trans vA.2.2⟩
-      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (pre_at hc) 32; rw [y1]; exact e)
+      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc.pre0 32; rw [y1]; exact e)
   rw [y1] at zp
-  have r2 := symRun_reloc twTailBlock rfl (blkP hc 32 2 (by decide)) z zp trivial
+  have r2 := symRun_reloc twTailBlock rfl (hc.blkP1 32 2 (by decide) (by decide)) z zp trivial
   generalize ht : twTailBlock.res.st.toState z
     (twTailBlock.res.pc.eval z + (genPC + w (4 * 32) - 0x1000#64)) = t at r2
   have r2' : Steps im z 2 2 t := r2
@@ -973,7 +1081,7 @@ theorem RecsAt.add {s t : MachineState} {b : Nat} {D : Nat → Prop} {m0 : Nat}
   · obtain ⟨ne, lt⟩ := hD m hm
     exact (h m hm).keep o (by omega) (by omega)
   · exact hnew
-theorem tw_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
+theorem tw_loop (hc : SplitAt im genPC postPC jw) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) :
     ∀ c, 1 ≤ c → ∀ i (s : MachineState), i + c = 713 →
     s.pc = genPC + w 120 → Consts s → Holds s (2 ^ i % P) → s.getReg .x31 = w (b + 56 + 32 * i) →
@@ -1045,14 +1153,14 @@ abbrev recClob : List Reg :=
     .x27, .x31]
 shrincs_block recTestBlock := symRun {} ((genPre.drop 47).take 1) 0x1000#64 1
 shrincs_block recTailBlock := symRun {} ((genPre.drop 50).take 3) 0x1000#64 3
-theorem rec_pre (hc : CodeAt im genPC (genCode jw)) {v pk th : Nat} (hv : v < P)
+theorem rec_pre (hc : SplitAt im genPC postPC jw) {v pk th : Nat} (hv : v < P)
     (hk : pk < 2 ^ 64) (ht : th < 2 ^ 64)
     (s : MachineState) (hp : s.pc = genPC + w 188) (k : Consts s) (hA : Holds s v)
     (h31 : s.getReg .x31 = w pk) (h8 : s.getReg .x8 = w th) :
     ∃ t n, Steps im s n n t ∧ n ≤ 5601 ∧ t.pc = genPC + w 196 ∧
       Holds t (if th ≤ pk then ROOT * v % P else v) ∧ Consts t ∧ RegsPreserved (mulClob ++ [.x17]) s t ∧
       ∀ q, t.getMem q = s.getMem q := by
-  have r1 := symRun_reloc recTestBlock rfl (blkP hc 47 1 (by decide)) s hp trivial
+  have r1 := symRun_reloc recTestBlock rfl (hc.blkP1 47 1 (by decide) (by decide)) s hp trivial
   generalize hu : recTestBlock.res.st.toState s
     (recTestBlock.res.pc.eval s + (genPC + w (4 * 47) - 0x1000#64)) = u at r1
   have r1' : Steps im s 1 1 u := r1
@@ -1073,25 +1181,28 @@ theorem rec_pre (hc : CodeAt im genPC (genCode jw)) {v pk th : Nat} (hv : v < P)
       fun r _ => ur r (by simp), um⟩
     rw [if_neg (by omega)]; exact uA
   · rw [if_neg (by simpa using hlt)] at up
-    have up' : u.pc = genPC + w (4 * 48) := up.trans (bv_reloc_off genPC (w 188) 4100#64 _ rfl)
-    have r2 := jal_step (op := 0x068008ef#32) (rd := .x17) (off := 104#21) (blkP hc 48 1 (by decide)) rfl u up'
-    generalize hy : (u.setReg .x17 (genPC + w (4 * 48) + 4#64)).setPC
-      (genPC + w (4 * 48) + signExtend21 104#21) = y at r2
-    have yp : y.pc = genPC + w 296 := by rw [← hy]; exact pc_add genPC 192 104
+    have up' : u.pc = genPC + w 192 := up.trans (bv_reloc_off genPC (w 188) 4100#64 _ rfl)
+    obtain ⟨op48, off48, hc48, hd48, ht48⟩ := hc.j48
+    have r2 := jal_step hc48 hd48 u up'
+    generalize hy : (u.setReg .x17 (genPC + w 192 + 4#64)).setPC
+      (genPC + w 192 + signExtend21 off48) = y at r2
+    have yp : y.pc = (postPC - w 236) + w 296 := by
+      rw [← hy]; change genPC + w 192 + signExtend21 off48 = _; rw [ht48]
+      change postPC + w 60 = (postPC - w 236) + w 296; bv_omega
     have y17 : y.getReg .x17 = genPC + w 196 := by rw [← hy]; exact pc_add genPC 192 4
     have yr : RegsPreserved [.x17] u y := by
       rw [← hy]; exact (setReg_regsPreserved (by decide) u _).trans (setPC_regsPreserved [.x17] _ _)
         (fun _ h => h) (fun _ h => h)
     have ym : ∀ q, y.getMem q = u.getMem q := by rw [← hy]; intro q; rfl
     obtain ⟨t, n, st, hn, tp, tA, tk, tr, tm⟩ :=
-      mul_run hc hv y yp ((k.keep ur).keep yr)
+      mul_run hc.post_fake hv y yp ((k.keep ur).keep yr)
         ⟨(yr _ (by decide)).trans uA.1, (yr _ (by decide)).trans uA.2.1, (yr _ (by decide)).trans uA.2.2⟩
-        (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (pre_at hc) 49; rw [y17]; exact e)
+        (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc.pre0 49; rw [y17]; exact e)
     rw [y17] at tp
     refine ⟨t, 1 + (1 + n), r1'.trans (r2.trans st), by omega, tp, by rw [if_pos (by omega)]; exact tA, tk,
       (ur.trans yr (c := mulClob ++ [.x17]) (by decide) (by decide)).trans tr (by decide) (by decide),
       fun q => (tm q).trans ((ym q).trans (um q))⟩
-theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
+theorem rec_post (hc : SplitAt im genPC postPC jw) {v pk c : Nat} (hv : v < P)
     (h8 : pk % 8 = 0) (hr : pk + 32 ≤ 2 ^ 24) (c1 : 1 ≤ c) (c2 : c ≤ 2 ^ 63)
     (s : MachineState) (hp : s.pc = genPC + w 196) (k : Consts s) (hA : Holds s v)
     (h31 : s.getReg .x31 = w pk) (h23 : s.getReg .x23 = w c) :
@@ -1099,22 +1210,24 @@ theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
       t.pc = (if c - 1 = 0 then genPC + w 212 else genPC + w 188) ∧
       Holds t v ∧ t.getReg .x31 = w (pk + 96) ∧ t.getReg .x23 = w (c - 1) ∧ Consts t ∧
       RegsPreserved (emitClob ++ [.x17, .x23]) s t ∧ RecAt t pk v ∧ Only s t pk := by
-  have r0 := jal_step (op := 0x028008ef#32) (rd := .x17) (off := 40#21) (blkP hc 49 1 (by decide)) rfl s hp
-  generalize hu : (s.setReg .x17 (genPC + w (4 * 49) + 4#64)).setPC
-    (genPC + w (4 * 49) + signExtend21 40#21) = u at r0
-  have up : u.pc = genPC + w 236 := by rw [← hu]; exact pc_add genPC 196 40
+  obtain ⟨op49, off49, hc49, hd49, ht49⟩ := hc.j49
+  have r0 := jal_step hc49 hd49 s hp
+  generalize hu : (s.setReg .x17 (genPC + w 196 + 4#64)).setPC
+    (genPC + w 196 + signExtend21 off49) = u at r0
+  have up : u.pc = (postPC - w 236) + w 236 := by
+    rw [← hu]; change genPC + w 196 + signExtend21 off49 = _; rw [ht49]; bv_omega
   have u17 : u.getReg .x17 = genPC + w 200 := by rw [← hu]; exact pc_add genPC 196 4
   have ur : RegsPreserved [.x17] s u := by
     rw [← hu]; exact (setReg_regsPreserved (by decide) s _).trans (setPC_regsPreserved [.x17] _ _)
       (fun _ h => h) (fun _ h => h)
   have um : ∀ q, u.getMem q = s.getMem q := by rw [← hu]; intro q; rfl
   obtain ⟨v', n1, sv, hn1, vp, vA, v31, vk, vr, vrec, vo⟩ :=
-    emit_run hc hv h8 (by omega) u up (k.keep ur)
+    emit_run hc.post_fake hv h8 (by omega) u up (k.keep ur)
       ⟨(ur _ (by decide)).trans hA.1, (ur _ (by decide)).trans hA.2.1, (ur _ (by decide)).trans hA.2.2⟩
       ((ur _ (by decide)).trans h31)
-      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (pre_at hc) 50; rw [u17]; exact e)
+      (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align hc.pre0 50; rw [u17]; exact e)
   rw [u17] at vp
-  have r2 := symRun_reloc recTailBlock rfl (blkP hc 50 3 (by decide)) v' vp trivial
+  have r2 := symRun_reloc recTailBlock rfl (hc.blkP2 50 3 (by decide) (by decide)) v' vp trivial
   generalize ht : recTailBlock.res.st.toState v'
     (recTailBlock.res.pc.eval v' + (genPC + w (4 * 50) - 0x1000#64)) = t at r2
   have r2' : Steps im v' 3 3 t := r2
@@ -1146,7 +1259,7 @@ theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
     rw [if_neg h0, if_pos ne]; exact bv_reloc_off genPC (w 200) 4084#64 _ rfl
 def Dn (j n m : Nat) : Prop :=
   m < 713 ∨ (713 ≤ m ∧ m < 2330 ∧ ((m - 713) % 3 < j ∨ ((m - 713) % 3 = j ∧ (m - 713) / 3 < n)))
-theorem rec_loop (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 0)
+theorem rec_loop (hc : SplitAt im genPC postPC jw) {b j : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hj : j < 3) :
     ∀ c, 1 ≤ c → ∀ n (s : MachineState), n + c = 539 →
     s.pc = genPC + w 188 → Consts s → Holds s (prevV j n) →
@@ -1205,7 +1318,7 @@ def Seeds (s : MachineState) (j : Nat) : Prop :=
 abbrev laneClob : List Reg := recClob ++ [.x8, .x19, .x20, .x24, .x25, .x26]
 shrincs_block laneBlock := symRun {} ((genPre.drop 40).take 7) 0x1000#64 7
 shrincs_block laneTailBlock := symRun {} ((genPre.drop 53).take 5) 0x1000#64 5
-theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 0)
+theorem lane_step (hc : SplitAt im genPC postPC jw) {b j : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hj : j < 3)
     (s : MachineState) (hp : s.pc = genPC + w 160) (k : Consts s)
     (h31 : s.getReg .x31 = w (b + 22872 + 32 * j)) (h20 : s.getReg .x20 = w (b + 22872 + 32 * j))
@@ -1217,7 +1330,7 @@ theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 
       t.getReg .x8 = w (b + 22872 + 1376 * (j + 1)) ∧ t.getReg .x19 = w (3 - (j + 1)) ∧
       Seeds t (j + 1) ∧ HdrAt t b ∧ RecsAt t b (Dn (j + 1) 0) ∧ RegsPreserved laneClob s t ∧
       MemEqOutside [(b, b + 74616)] s t := by
-  have r1 := symRun_reloc laneBlock rfl (blkP hc 40 7 (by decide)) s hp trivial
+  have r1 := symRun_reloc laneBlock rfl (hc.blkP1 40 7 (by decide) (by decide)) s hp trivial
   generalize hu : laneBlock.res.st.toState s
     (laneBlock.res.pc.eval s + (genPC + w (4 * 40) - 0x1000#64)) = u at r1
   have r1' : Steps im s 7 7 u := r1
@@ -1248,7 +1361,7 @@ theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 
         have e := hR m (by unfold Dn at hm ⊢; omega)
         exact ⟨(um _).trans e.1, (um _).trans e.2.1, (um _).trans e.2.2.1, (um _).trans e.2.2.2⟩)
   have uv : RegsPreserved laneClob s v := ur.trans vr (by decide) (by decide)
-  have r2 := symRun_reloc laneTailBlock rfl (blkP hc 53 5 (by decide)) v vp trivial
+  have r2 := symRun_reloc laneTailBlock rfl (hc.blkP2 53 5 (by decide) (by decide)) v vp trivial
   generalize ht : laneTailBlock.res.st.toState v
     (laneTailBlock.res.pc.eval v + (genPC + w (4 * 53) - 0x1000#64)) = t at r2
   have r2' : Steps im v 5 5 t := r2
@@ -1288,7 +1401,7 @@ theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 
       (tr _ (by decide)).trans ((vr _ (by decide)).trans useed.2.2)⟩
   · have e := vR m (by unfold Dn at hm ⊢; omega)
     exact ⟨(tm _).trans e.1, (tm _).trans e.2.1, (tm _).trans e.2.2.1, (tm _).trans e.2.2.2⟩
-theorem lane_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
+theorem lane_loop (hc : SplitAt im genPC postPC jw) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) :
     ∀ c, 1 ≤ c → ∀ j (s : MachineState), j + c = 3 →
     s.pc = genPC + w 160 → Consts s →
@@ -1424,14 +1537,14 @@ theorem data_at {t : MachineState} {b : Nat} (hH : HdrAt t b) (hR : RecsAt t b (
       exact hm
 shrincs_block twSetBlock := symRun {} ((genPre.drop 34).take 6) 0x1000#64 6
 def genSteps : Nat := 13300000
-theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
-    (hc : CodeAt im genPC (genCode jw))
+theorem gen_run_split {im : Image} {genPC postPC exitPC : Word} {jw : BitVec 32} {d : BitVec 21}
+    (hc : SplitAt im genPC postPC jw)
     (hj : decodeInstruction jw = some (.base (.JAL .x0 d)))
-    (ht : genPC + 232#64 + signExtend21 d = 0x13dc#64)
+    (ht : genPC + 232#64 + signExtend21 d = exitPC)
     (b : Nat) (hb : b % 8 = 0) (hr : b + 74624 ≤ MEMORY_BYTES)
     (s : MachineState) (hp : s.pc = genPC) (sp : s.getReg .x2 = BitVec.ofNat 64 (b + 74624)) :
     ∃ t k, Steps im s k (k + 3) t ∧ k ≤ genSteps ∧
-      t.pc = 0x13dc#64 ∧ t.getReg .x2 = BitVec.ofNat 64 b ∧
+      t.pc = exitPC ∧ t.getReg .x2 = BitVec.ofNat 64 b ∧
       t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x18 = s.getReg .x18 ∧
       Survive.DataAt Ntt.data b t ∧ MemEqOutside [(b, b + 74616)] s t := by
   unfold MEMORY_BYTES at hr
@@ -1439,7 +1552,7 @@ theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
   obtain ⟨s2, n2, r2, hn2, p2, x31b, k2, hH2, hR2, rr2, f2⟩ :=
     tw_loop hc hb hr 713 (by decide) 0 s1 (by decide) p1 k1 (by simpa using A1) (by simpa using x31a)
       x23a hH1 (fun m hm => absurd hm (by omega))
-  have r3 := symRun_reloc twSetBlock rfl (blkP hc 34 6 (by decide)) s2 p2 trivial
+  have r3 := symRun_reloc twSetBlock rfl (hc.blkP1 34 6 (by decide) (by decide)) s2 p2 trivial
   generalize h3 : twSetBlock.res.st.toState s2
     (twSetBlock.res.pc.eval s2 + (genPC + w (4 * 34) - 0x1000#64)) = s3 at r3
   have r3' : Steps im s2 6 6 s3 := r3
@@ -1457,8 +1570,7 @@ theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
       (fun m hm => by
         have e := hR2 m (by unfold Dn at hm; omega)
         exact ⟨(m3 _).trans e.1, (m3 _).trans e.2.1, (m3 _).trans e.2.2.1, (m3 _).trans e.2.2.2⟩)
-  have cj : CodeAt im (genPC + w 232) [jw] := CodeAt.sub hc 58 1 (by rw [genCode_length]; decide)
-  have r5 := jal_step cj hj s4 p4
+  have r5 := jal_step hc.jwAt hj s4 p4
   refine ⟨_, 30 + n2 + 6 + n4 + 1, (r1.trans (r2.trans (r3'.trans (r4.trans r5)))).of_eq
     (by omega) (by omega), by unfold genSteps; omega, ?_, ?_, ?_, ?_, data_at hH4 hR4, ?_⟩
   · show genPC + w 232 + signExtend21 d = _
@@ -1477,5 +1589,16 @@ theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
     rw [show (s4.setReg .x0 (genPC + w 232 + 4#64)) = s4 from rfl, f4 q hq, m3, f2 q hq]
     have := hq _ (List.mem_singleton_self _)
     exact f1 q (by simp only at this; omega)
+theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
+    (hc : CodeAt im genPC (genCode jw))
+    (hj : decodeInstruction jw = some (.base (.JAL .x0 d)))
+    (ht : genPC + 232#64 + signExtend21 d = 0x13dc#64)
+    (b : Nat) (hb : b % 8 = 0) (hr : b + 74624 ≤ MEMORY_BYTES)
+    (s : MachineState) (hp : s.pc = genPC) (sp : s.getReg .x2 = BitVec.ofNat 64 (b + 74624)) :
+    ∃ t k, Steps im s k (k + 3) t ∧ k ≤ genSteps ∧
+      t.pc = 0x13dc#64 ∧ t.getReg .x2 = BitVec.ofNat 64 b ∧
+      t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x18 = s.getReg .x18 ∧
+      Survive.DataAt Ntt.data b t ∧ MemEqOutside [(b, b + 74616)] s t :=
+  gen_run_split (SplitAt.of_contiguous hc) hj ht b hb hr s hp sp
 end Machine
 end ShrincsGolfCandidate.S2769.Machine.NttGen

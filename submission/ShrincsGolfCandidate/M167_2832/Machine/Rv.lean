@@ -1,6 +1,5 @@
 import ShrincsGolf
 import Mathlib.Data.BitVec
-import Lean
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

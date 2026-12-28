@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedProjection
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Track positive linear combinations of feasible active offsets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -40,7 +39,6 @@ end Supported
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Preserve supported combinations under bounded scans and sparse lists.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -77,7 +75,6 @@ theorem iter (n : ℕ) {H : ℕ → Measure}
 end Projection.Supported
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Commute the active measure with positive linear maps and finite sums.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -115,7 +112,6 @@ theorem maps_sum (a : Supported k A) {ι : Type} (s : Finset ι) (f : ι → Sig
 end Projection.Supported
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Commute the active measure with a passive binomial sum and coefficient certificates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -147,7 +143,6 @@ theorem paid (a : Supported k A) {j : ℕ} {m v f : Signal}
 end Projection.Supported
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bound the active average and its invoice rounding by a scalar volume.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -179,7 +174,6 @@ theorem total_le (a : Supported k A) (W : ℕ) (l : Bool) (C D f : ℕ) (g : Sig
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Apply the coefficient certificate to an entire active population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -205,7 +199,6 @@ theorem volume_mass (a : Supported k A) (W : ℕ) (l : Bool) (C D f : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Check direct and opposite labels on the profiles for a shared residue.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -238,7 +231,6 @@ theorem checked (n : ℕ) (e : 0<n) (p : n≤7) : rangeCheck n = true := by
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Extract total-count and opposite-count constraints from the support checks.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -266,7 +258,6 @@ theorem same_le {n x u : ℕ} (e : 0<n) (p : n≤7) (h : x≤n) (v : u ∈ row 1
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Define active measures at fixed direct counts and certify the coincident case.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -303,7 +294,6 @@ theorem same_ok {n x y : ℕ} (e : 0<n) (p : n≤7) (h : x≤n) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Check the two active supports jointly before applying a passive word.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -339,7 +329,6 @@ theorem pair_ok (en : 0<n) (pn : n≤7) (hx : x≤n) (em : 0<m) (pm : m≤7) (hy
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Assemble the supported common-residue measure and expose sparse word reads.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -376,7 +365,6 @@ theorem read_words (x : ℕ) (g : First.Cells) (L : List ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Expose first and paired sparse weights as ordinary multiplication.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -411,7 +399,6 @@ theorem symmetric (n : ℕ) (g : First.Cells) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Commute the opposite active count through the first sparse scan.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -444,7 +431,6 @@ theorem close_scan {z : Spot} (p : z ∈ [0,4,8]) (d : Fin 4) (g : First.Joined)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Sum the supported pair contributions before the outer ceiling.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -476,7 +462,6 @@ theorem close_total (d : Fin 4) (g : First.Joined) (n m c e : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Recover the opposite direct count among coincident-label offsets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -509,7 +494,6 @@ theorem same_item {n x : ℕ} (e : 0<n) (p : n≤7) (h : x≤n)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Regroup coincident-label costs by both direct counts and discard infeasible pairs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -546,7 +530,6 @@ theorem same_zero {n x y : ℕ} (e : 0<n) (p : n≤7) (h : x≤n) (j : n < x+y)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use one active measure for coincident roots and both kinds of distinct roots.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -583,7 +566,6 @@ theorem profile_ok (d : Fin 4) (n m x y : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use one integer denominator for both first-leaf multiplicity rules.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -621,7 +603,6 @@ theorem disabled {d : Fin 4} {n m : ℕ} (a : allowed d n m = false)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Restrict the common eight-by-eight sum to the legal direct counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -669,7 +650,6 @@ theorem raw_sum {d : Fin 4} {n m : ℕ} (a : allowed d n m = true)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Reproduce the exact same-label common charge with the shared denominator.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -705,7 +685,6 @@ theorem same_charge {n : ℕ} (a : allowed 0 n 0 = true)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Reproduce both distinct-label charges with the same denominator.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -739,7 +718,6 @@ theorem pair_charge {d : Fin 4} {n m : ℕ} (p : d≠0) (a : allowed d n m = tru
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use the shared charge formula at all active counts including zero.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -779,7 +757,6 @@ theorem side_combine (q U : ℕ) (d : Fin 4) (h : d≠0) (g : First.Joined) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Fold a missing active class and commute the passive First.Parts.split with finite sums.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -817,7 +794,6 @@ theorem split_const (C D f z : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Recover all three weighted terms of the small joint price.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -851,7 +827,6 @@ theorem joint_eq (hu : U=16 ∨ U=32) (q : ℕ) (M : Sheet) (T : Computed.Book) 
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Retain the two active counts while summing all remaining labels.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -888,7 +863,6 @@ theorem fold_sum (q : ℕ) (p : Pop) {ι : Type} (s : Finset ι) (g : ι → Thr
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Commute the radix coefficient certificate through independent population folds.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -925,7 +899,6 @@ theorem paid_fold {q j : ℕ} {p : Pop} {m v g : Three}
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Move the rounding residue outside the passive polynomial.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -966,7 +939,6 @@ theorem raw_eq (d : Fin 4) (g : First.Joined) (n m C D f : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Apply the passive error estimate coefficient by coefficient.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -998,7 +970,6 @@ theorem credit (n m f : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bound an entire passive split with one final common rounding allowance.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1033,7 +1004,6 @@ theorem share_le (n m f : ℕ) (e : n+m+f=q) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Separate direct counts before certifying bulk products.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1068,7 +1038,6 @@ theorem combine_le :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Apply the extraction law to one active pair with its entire passive complement.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1099,7 +1068,6 @@ theorem fold_right (q : ℕ) (p : Pop) (t : ℕ) (g : Three) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Preserve the extracted coefficient over both active counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1125,7 +1093,6 @@ theorem atoms_paid (H : Covers (q+1-x-y) (slab g x y) G) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use reversible terminal tables at the target coefficient.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1151,7 +1118,6 @@ theorem tape_covers (q U : ℕ) (M : Sheet) (T : Computed.Book) (s t : Bool) (x 
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Express the four tag weights as a positive linear functional.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1193,7 +1159,6 @@ theorem blend_ok (U : ℕ) (d : Fin 4) : Positive (blend U d) := by
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Commute positive tag means with integer arithmetic and sums.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1231,7 +1196,6 @@ theorem maps_sum (a : Positive A) {ι : Type} (r : Finset ι) (g : ι → Hue) :
 end Projection.Positive
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Preserve coefficient extraction under nonnegative tag multiplicities.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1265,7 +1229,6 @@ theorem paid (a : Positive A) {j : ℕ} {m v g : Hue}
 end Projection.Positive
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Combine the terminal words within each weighted class.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1297,7 +1260,6 @@ theorem term_paid (q U : ℕ) (M : Sheet) (T : Computed.Book) (d : Fin 4) (x y :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use the blended tape in each class with explicit ceiling allowances.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1330,7 +1292,6 @@ theorem tinted_le (q U : ℕ) (M : Sheet) (T : Computed.Book) (d : Fin 4) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Read a shared digit covering the three joint classes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -1363,7 +1324,6 @@ theorem extracted (q U : ℕ) (M : Sheet) (T : Computed.Book) (x y : ℕ)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Reduce every remaining joint price to sixty-four extracted digits.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

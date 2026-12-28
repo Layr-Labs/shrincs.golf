@@ -1,9 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedCandidates
--- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 import ShrincsGolfCandidate.Match.PairedLastCommon
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
--- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -31,8 +28,6 @@ theorem subtotal_eq (xs : List ℕ) (v : ℕ → ℕ → ℕ) :
       split_ifs <;> omega
     rcases H (x%16) with h|h|h|h <;> norm_num [h] at ih ⊢ <;> omega
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
--- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -63,8 +58,6 @@ theorem collect (q e f : ℕ) (g : Laws) (s : ℕ → Rows) :
   simp only [whole,mixBin,Stripe.dotFast,force_eq]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
--- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -119,8 +112,6 @@ theorem begin2 (hx : Flow.same (column q g (startAt q u 8 8) 8 8) x = true)
   simp only [column,at_cells _ _ _ _ _ _ hb,if_pos h,force_eq,show (2:ℕ) ≠ 1 by decide,if_false]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
--- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -176,8 +167,6 @@ elab "lateChunks " q:num k:num n:num "[" names:ident,* "]" : command => do
 theorem column_part (q : ℕ) (g : Laws) (v : Rows) (e f : ℕ) :
     column q g (waveR q g v e f) e f = part q g v e f := rfl
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
--- original rounding. The dot product is adapted from S54W.Decoded7.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow Radix
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -193,7 +182,6 @@ def firstRows (n : Name) : Elab.Command.CommandElabM Rows := do
     | _ => 0
   return fromList (fromList number) c.value
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
--- 2026-12-19, Kasimir. Restrict proposed passive draws to reachable
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 set_option Elab.async false
@@ -202,7 +190,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 namespace FastProposal
 def restore (n r : ℕ) := Nat.shiftLeft (CandidateRows.read n) (384*r)
--- 2026-12-20, Kasimir. Use the smallest sufficient field width from a
 def lower (w k : Nat) :=
   (2^(384*128)-1) / (2^(768*k)-1) * (2^(w*k)-1)
 def place (w k n : Nat) :=
@@ -316,14 +303,12 @@ elab "lastStrip " q:num k:num b:num table:ident : command => do
 theorem first_two : restore (1 + 2^197) 1 = 2^384 + 2^768 := by decide +kernel
 end FastProposal
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-20, Kasimir. Use the indexed sweep for one order at a time.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
--- 2026-12-20, Kasimir. Reduce each coefficient with a single List.rec,
 namespace Direct
 def dot (xs : List ℕ) (h o : ℕ) (v : ℕ → Rows) :=
   down (mask 79) (List.rec (motive := fun _ => ℕ) 0 (fun x _ rest =>
@@ -403,7 +388,6 @@ theorem checkBoth {q k : ℕ} {g : Laws} {v u : Rows}
   exact h
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
--- 2026-12-20, Kasimir. Evaluate the final component of the mean
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 theorem last_value (q e f : ℕ) (g : Laws) (v : Flow.Rows) :
     Flow.same (part q g v e f) (indexedPart q g v e f) = true :=

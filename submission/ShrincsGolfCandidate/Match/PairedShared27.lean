@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.PairedSharedCuts
 import ShrincsGolfCandidate.Match.PairedLeaf27
 import ShrincsGolfCandidate.Match.PairedQuoted27
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Second distinct-root contribution for load 27.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000
@@ -67,7 +66,6 @@ theorem y27u64 (T : Computed.Book) : group 64 27 2
     (((slice27u64x0.add slice27u64x2).add slice27u64x5).add slice27u64x10) ?_
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
--- 2026-12-19, Kasimir. Second distinct-root contribution for load 28.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
 set_option Elab.async false
 set_option maxHeartbeats 260000000

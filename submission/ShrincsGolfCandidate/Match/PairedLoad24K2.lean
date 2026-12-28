@@ -1,7 +1,5 @@
--- 2026-12-18, Kasimir. Paired score certificate, PairedLoad24.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q24K2
 open Flow
 open Radix.PairedRows (grids gather)

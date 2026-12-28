@@ -1,5 +1,3 @@
--- Modified 2026-12-16 (Yukon, link P2): the 15-word muladd helper is moved from the
--- Base PiHiker PR 984 (3ea77afc) + prasincs PR 986 (b96fc37b).
 import ShrincsGolf
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine

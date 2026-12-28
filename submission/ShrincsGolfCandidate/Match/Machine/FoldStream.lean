@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk starts at 0xfff910, so the decoded fold stream is read at 0xfff630.
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 set_option debug.skipKernelTC true
@@ -16,7 +14,6 @@ def lookup (i : Nat) := cells.getD (55 + key i) 0
 def src := wordsLE cells
 def dst := (dataSections.take 2).flatMap Prod.snd
 theorem src_len : src.length = 1264 := by rw [src,wordsLE_length,cells_len]
--- 2026-12-18, Kasimir. Check the same bytes in four kernel reductions.
 private theorem joinFoldBytes {x y : List Byte} (i : Nat)
     (a : x.take i = y.take i) (b : x.drop i = y.drop i) : x = y := by
   calc

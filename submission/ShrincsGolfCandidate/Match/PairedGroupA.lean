@@ -1,7 +1,5 @@
--- 2026-12-18, Kasimir. Group upper route charges by load.
 import ShrincsGolfCandidate.Match.WinClose
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack
@@ -63,7 +61,6 @@ namespace Q29
 highPaired cert 29 1
 end Q29
 end Pair54.Row.Live.High.Cache.Paired.Direct
--- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack
@@ -75,7 +72,6 @@ namespace Q30
 highPaired cert 30 1
 end Q30
 end Pair54.Row.Live.High.Cache.Paired.Direct
--- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack
@@ -87,7 +83,6 @@ namespace Q31
 highPaired cert 31 1
 end Q31
 end Pair54.Row.Live.High.Cache.Paired.Direct
--- 2026-12-18, Kasimir. Extend the low-load checkpoint argument to
 namespace Pair54.Row.Live.High.Cache.Paired.Direct
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (upper)
 open Flow Pack

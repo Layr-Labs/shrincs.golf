@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Restore the divisors, metadata and zero padding in memory.
 import ShrincsGolfCandidate.Match.Machine.RankBooks
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail

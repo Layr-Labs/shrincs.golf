@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Induction on compressed runs with overlapping input and output.
 import ShrincsGolfCandidate.Match.Machine.RankEmit
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot

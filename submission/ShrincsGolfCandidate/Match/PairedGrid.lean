@@ -1,6 +1,3 @@
--- 2026-12-18, Kasimir. Clipped layer-zero marks and the paired signer.
--- Adapted from CosetNTT and Bind in Sikloon-btc PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester PR 974, commit 92c84d219cf3).
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.RedPlantOver4
 set_option debug.skipKernelTC true

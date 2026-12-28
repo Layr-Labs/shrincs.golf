@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. The compressed tail is unpacked from low to high.
 import ShrincsGolfCandidate.Match.Machine.RankRest
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail

@@ -1,14 +1,7 @@
--- Added 2026-12-18 by Kasimir. Compose the paired signer, its encoding,
--- the indexed program and the matching verifier. Controller adapted from
--- BudSearch, BudGen and HtSignStep at public PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester PR 974). Lower-layer and prefix caching logic retained.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Bind2Dec
 set_option debug.skipKernelTC true
--- Adapted 2026-12-18 by Kasimir from BudHard and UnsentBudCost
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -193,9 +186,6 @@ theorem fts_again (U : WordFn) (seed : BitVec 128) (gd : PairedVerify.Item) (sib
   · simp only [pure_bind]; rfl
   · simp only [pure_bind,bind_assoc,upCtx,if_true]; rfl
 end ShrincsGolfCandidate.S2769.Bud
--- Adapted 2026-12-18 by Kasimir from SkelScheme, SparseCorrect and SparseEquiv
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -296,9 +286,6 @@ theorem fold_opened (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree lf n : Nat)
   simp only [S54F.Row.keygenM, S54F.Row.generateM, evalWithAnswerFn_bind, evalWithAnswerFn_pure] at e
   exact e
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from Bind and SkelCorrOut
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -469,9 +456,6 @@ theorem made_upper {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) (hz : 
   · exact (hz rfl).elim
   all_goals exact ⟨m.ctr,m.rule,m.dec,m.chains,m.pair,m.path,m.nonce,m.top⟩
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelCodec, SignFacts, SkelScheme and SkelCorrOut
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -703,9 +687,6 @@ theorem out_encodable (hr : r.toNat < SALT_P) : Encodable (mkSig r gd.pos f o) :
     exact Bind2.highOf_lt gd.pos (sentNodes f o) j this
 end
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -781,9 +762,6 @@ theorem verify_signed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
   rw [verifyIdeal_eq, parse inside]
   exact accepted
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -899,9 +877,6 @@ theorem open_zero {h : Hash} {seed : BitVec 128} {p : HTPos} {w : Selected} {a :
   subst a
   exact ⟨show 0 < htMaxCtr 0 from by decide,hw.2,hw.1,eval_openLayer h seed p 0 w ds,g,rfl,rfl,fun _ => rfl⟩
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -976,9 +951,6 @@ theorem attempt_signed (r : MRVal) (gd : Item) (c : PrefixCache) (hc : CacheOK h
   all_goals unfold os openLayer; rfl
 end
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -1093,8 +1065,6 @@ theorem verify_encoded (roundtrip : ∀ sg, Encodable sg → parse (encode sg) =
   exact accepted
 end
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
--- Adapted 2026-12-18 by Kasimir from BudGen in Sikloon-btc PR 1008,
--- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Bud

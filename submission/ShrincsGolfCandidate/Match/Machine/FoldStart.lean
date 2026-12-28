@@ -1,18 +1,4 @@
--- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `ownerHoleA2[44]` (0x2a0c) retargeted to `ownerHoleB1` at `0x4b7c` (`0x1700206f#32`).
--- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `ownerHoleA2[33]` (0x29e0) retargeted to `bCLIMB` at `0x3400` (`0x2210006f#32`).
--- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): `wStepCode` (23w at 0x26fc using x30 in `ptrCode30` and returning via `jalr x0, 0(x7)`), `ordLoop` (3w at 0x2758 with shared `ret` at 0x2760), `loop0` (7w at 0x2764), and `loop3` (14w at 0x2780) free 9w at 0x27b8 (`ownerHoleA1`) and 46w at 0x295c (`ownerHoleA2`) inside `Compact.bank` (201w unchanged).
--- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): `wbWords` jump at 0x28ac re-encoded to 0x3894.
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
--- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
--- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
--- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
--- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
--- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
--- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
--- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
--- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 import ShrincsGolfCandidate.Match.Machine.FoldRun
-
 /-! # Shared chain headers for ordinary and recorded leaves
 
 The caller's x8 points at one of five three-instruction dispatch blocks.
@@ -21,7 +7,6 @@ select the plain and absorbing walk routines. The loop preserves the
 outer return in x1. Each walk's link in x4 points back into the loop.
 -/
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -30,35 +15,26 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 namespace Survive.Fold91
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 namespace Trace.Compact
-
 open SFit (activeBase activeCount bitmap cacheEnd points)
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 16384
 variable {image : Image} {base : Word} {l : Fin 4} {c tree lf src dst i j n : Nat}
     {s t u : MachineState} {x : S54F.Sends} {v : S54F.Table}
-
 def saved (l : Fin 4) : Word :=
   if l.val = 3 then 0x2a14 else if l.val = 1 then 0x2954 else 0x2948
 def ordinary (l : Fin 4) : Word :=
   if l.val = 1 then 0x293c else 0x2930
 def anchor (l : Fin 4) (trace : Bool) := if trace then saved l else ordinary l
 def core (_ : Fin 4) : Word := 0x2a20
-
-/-- Yukon P4b / S-FOLD-BANK (ours): all three fold walks share one 23-word step subroutine at 0x26fc;
+/-- Yukon P4b / S-FOLD-BANK: all three fold walks share one 23-word step subroutine at 0x26fc;
 ordinary loop at 0x2758 (ret at 0x2760), traced loop0 at 0x2764, top loop3 at 0x2780. -/
 def target (l : Fin 4) : Word := if isTop l then 0x2780 else 0x2764
 def walkPC (l : Fin 4) (trace : Bool) : Word := if trace then target l else 0x2758
-
-/-- Yukon S-Wa + P4b / S-FOLD-BANK (ours): `ptrCode30` uses dead `x30` instead of `x7` so `x7` serves as the
-subroutine link register for `wStepCode`. -/
 def wGateWord : BitVec 32 := 0x00088a63#32
 def ptrCode30 : List (BitVec 32) := [0xffc88893#32, 0xff853f03#32, 0x01e36333#32]
 def wStepBack : List (BitVec 32) := (backCode true).take 11 ++ [0x00038067#32]
@@ -71,19 +47,16 @@ def loop0 : List (BitVec 32) := wideCode ++ loop0Tail
 def loop3 : List (BitVec 32) := (packCode ++ emitCode) ++ loop3Tail
 def traceLoop (l : Fin 4) : List (BitVec 32) := if isTop l then loop3 else loop0
 def ownerHoleA1 : List (BitVec 32) := [
-  0x000d0813#32, 0x6e8000ef#32, 0x1f80006f#32, 0x5182b903#32, 0x18030a63#32, 0x18038863#32,
-  0x0005c937#32, 0x20090913#32, 0x1840006f#32]
+  0x01240433#32, 0x01243333#32, 0x013484b3#32, 0x006484b3#32, 0xfd343313#32, 0x00134313#32, 0x00648333#32, 0x01b35313#32,
+  0x40600333#32]
 def ownerHoleA2 : List (BitVec 32) := [
-  0x0004b503#32, 0x0084b583#32, 0x0104b603#32, 0xfffb0293#32, 0x00567633#32, 0x01099313#32,
-  0x006b86b3#32, 0x00040713#32, 0x00000793#32, 0x000b0893#32, 0xe3899ae3#32, 0x41bd0833#32,
-  0x518000ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32, 0x01099313#32, 0x006b86b3#32,
-  0x00040713#32, 0x41bd07b3#32, 0x000d8813#32, 0x000b0893#32, 0x4f0000ef#32, 0x00a93023#32,
-  0x00b93423#32, 0x00c93823#32, 0x015484b3#32, 0x02090913#32, 0x00198993#32, 0xf94996e3#32,
-  0x2000e2b7#32, 0x30028293#32, 0x005b9463#32, 0x2210006f#32, 0x000042b7#32, 0x5302b303#32,
-  0x5002b383#32, 0x02030063#32, 0x00038e63#32, 0x0005c4b7#32, 0x20048493#32, 0x20048913#32,
-  0x00000993#32, 0x001a5a13#32, 0x1700206f#32, 0x30c0206f#32]
+  0x0a080863#32, 0x00050e13#32, 0x00058e93#32, 0x00060f13#32, 0x00001537#32, 0x00e53423#32, 0x02053023#32, 0x02053423#32,
+  0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x08700713#32, 0x00079663#32,
+  0x00088463#32, 0x08f00713#32, 0x02179313#32, 0x0066e6b3#32, 0x00100893#32, 0x02189893#32, 0x028f1393#32, 0x0076e333#32,
+  0x00653023#32, 0x01c53823#32, 0x01d53c23#32, 0x00000073#32, 0x00063e03#32, 0x00863e83#32, 0x01063f83#32, 0x02efffb3#32,
+  0x08700713#32, 0x007e9e93#32, 0x007ede93#32, 0x039f9393#32, 0x007eeeb3#32, 0x007fdf13#32, 0x011686b3#32, 0xfff80813#32,
+  0xfa081ce3#32, 0x000e0513#32, 0x000e8593#32, 0x000f0613#32, 0x00008067#32, 0x00000013#32]
 def nopWord : BitVec 32 := 0x00000013#32
-
 /-- Yukon S-La: the 71 words of the rolled chain loop at 0x2a20 (the `jalr x0,0(x1)` after them is the leaf return).
 Word 0 sets `x13 = 0`; the loop head is word 1 (0x2a24). -/
 def loopWords : List (BitVec 32) :=
@@ -97,16 +70,12 @@ def loopWords : List (BitVec 32) :=
    0x01d33e23,0x02af1f13,0xfdc33383,0x007f6f33,0xfde33e23,0x00168693,0xf0dff06f,0x00000013,
    0x00381313,0x00481393,0x00730333,0x00930333,0xe5c33823,0xe5d33c23,0xe7e33023,0x00168693,
    0x01400313,0xee6810e3]
-
 def leafCode (_ : Fin 4) : List (BitVec 32) := loopWords
-
 def jump (rd : Nat) (a : Nat) : BitVec 32 :=
   BitVec.ofNat 32 (0x6f + 128*rd + (a/2%1024)*2^21 + (a/2048%2)*2^20 +
     (a/4096%256)*2^12 + (a/1048576%2)*2^31)
-
 def GoodMode (l : Fin 4) (trace : Bool) := trace = true ∨ l.val < 3
 instance (l : Fin 4) (tr : Bool) : Decidable (GoodMode l tr) := by unfold GoodMode; infer_instance
-
 theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
     (hf : fetch im a = some (.base (.JAL .x4 imm))) :
     Steps im a 1 1 ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
@@ -114,48 +83,43 @@ theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
       some ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
-
 def goWord (a b : Word) := jump 0 ((b-a).toNat%2^21)
 def jumpAt (im : Image) (a b : Word) : Prop := CodeAt im a [goWord a b]
-
 def north (b : Word) (p : Bool) : Word := b + (if p then 4 else 8)
-
 def headerBlock (l : Fin 4) (tr : Bool) :=
   let a := anchor l tr
   [goWord a (core l), goWord (a+4) (walkPC l tr)]
-
 def ret : List (BitVec 32) := [0x00020067#32]
-
-/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x5f78), `Lz.bT`
-(5) and `Lz.rtCode` (20, both from the image end), then 7 nops.  Generated from the expected image by
-mk_swb.py. -/
-def wbWords : List (BitVec 32) :=
-  [0x000012b7,0x1182b203,0xffc20313,0x00135393,0x00639393,0x00931313,0x00ff31b7,0x5b018193,
-   0x006181b3,0x007181b3,0x00420213,0x00100293,0x000404b7,0x04048493,0x0001b683,0x0081b983,
-   0x02099993,0x013686b3,0x0101b703,0x0181b983,0x02099993,0x01370733,0x0201b903,0x0281b983,
-   0x02099993,0x01390933,0x0301b883,0x0381ba03,0x00000793,0xfff20813,0x00000993,0x00d4b023,
-   0x00e4b423,0x00f4b823,0x0004bc23,0x0204b023,0x0304b423,0x0314b823,0x04048493,0x01270733,
-   0x005787b3,0x01380833,0xfffa0a13,0xfc0a18e3,0x04018193,0xfff20213,0xf80210e3,0x009e0337,
-   0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x7e90006f,0x0002b683,0x02069693,0x0206d693,
-   0xfed2b823,0x5cd0206f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
-   0x00d383b3,0x0003d383,0x00c39393,0x00535313,0x00530333,0x01a3131b,0x00736333,0x0065b023,
-   0x00858593,0x00128293,0xfdd296e3,0x00858593,0xfcc590e3,0x00010067,0x00131e13,0x006e0e33,
-   0x003e1e13,0x015e0e33,0x010e6783,0x0107d813,0xd94ff06f]
-
+/-- Wave 2B: `ownerHoleA1 ++ wbWords` (94 words at `0x27b8..0x2930`) holds `Loop.code (29w) ++ Gate.codeVm (65w)`. -/
+def wbWords : List (BitVec 32) := [
+  0x02d37313#32, 0x00640433#32, 0x00643333#32, 0x006484b3#32, 0x02549493#32, 0x0254d493#32,
+  0xfffa0a13#32, 0x000a1863#32,
+  0x00100513#32, 0x00100293#32, 0x00000073#32,
+  0x00300313#32, 0x006b3023#32, 0x008b3423#32, 0x009b3823#32, 0x000b0513#32, 0x04000593#32, 0x040b0613#32, 0x00000293#32, 0x00000073#32,
+  0x05c000ef#32,
+  0xf80504e3#32,
+  0x00361313#32, 0x006d0333#32, 0x00033303#32, 0xf6659ce3#32,
+  0x00665313#32, 0x00331313#32, 0x01730333#32, 0x00033303#32, 0x00c35333#32, 0x00137313#32, 0xf4031ee3#32,
+  0x00961213#32, 0x00d26233#32, 0x00625313#32, 0x00331313#32, 0x01830333#32, 0x00033303#32, 0x00435333#32, 0x00137313#32, 0xf2031ce3#32,
+  0x7740006f#32,
+  0x000012b7#32, 0x04028293#32, 0x00ff2337#32, 0x56830313#32, 0x0082b703#32, 0x01a75713#32, 0x00033383#32,
+  0x08777263#32, 0x0182b803#32, 0x00833383#32, 0x02775e33#32, 0x010e1e13#32, 0x03085e93#32, 0x01de0e33#32,
+  0x01033383#32, 0x067e7263#32, 0x01833383#32, 0x027e75b3#32, 0x0002bf03#32, 0x009f5693#32, 0x1ff6f693#32,
+  0x02700393#32, 0x02775e33#32, 0x08700393#32, 0x027e7e33#32, 0x004e1e13#32, 0x019f5e93#32, 0x00fefe93#32,
+  0x01de0e33#32, 0x61800e93#32, 0x00500393#32, 0x00000613#32, 0x01de6863#32, 0x41de0e33#32, 0x00600393#32,
+  0x13800613#32, 0x027e5e33#32, 0x01c60633#32, 0x00100513#32, 0x00008067#32, 0x00000513#32, 0x00008067#32]
+theorem wbWords_len : wbWords.length = 85 := rfl
 def bank :=
   wStepCode ++ (ordLoop ++ (loop0 ++ (loop3 ++ (ownerHoleA1 ++ (wbWords ++
   (headerBlock 0 false ++ ([nopWord] ++ (headerBlock 1 false ++ ([nopWord] ++
   (headerBlock 0 true ++ ([nopWord] ++ (headerBlock 1 true ++
   (ownerHoleA2 ++ (headerBlock 3 true ++ [nopWord]))))))))))))))
-
 theorem bank_len : bank.length = 201 := by decide +kernel
-
 structure Sites (im : Image) : Prop where
   stepBody : CodeAt im 0x26fc wStepCode
   ordBody : CodeAt im 0x2758 ordLoop
   traceBody : ∀ l : Fin 4, CodeAt im (target l) (traceLoop l)
   entry : ∀ l tr, GoodMode l tr → CodeAt im (anchor l tr) (headerBlock l tr)
-
 theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨st,q⟩ := split_code code
   obtain ⟨ol,q⟩ := split_code q
@@ -172,24 +136,23 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨s1,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨s3,_⟩ := split_code q
-
-  constructor
-  · exact st
-  · exact ol
-  · intro l
-    unfold target traceLoop
-    cases isTop l
-    exacts [l0,l3]
-  · intro l tr mode
-    cases tr
+  refine ⟨st,ol,fun l => ?_,fun l tr h => ?_⟩
+  · fin_cases l
+    · exact l0
+    · exact l0
+    · exact l0
+    · exact l3
+  · cases tr
     · fin_cases l
       · exact o0
       · exact o1
       · exact o0
-      · exact False.elim ((by decide : ¬ GoodMode 3 false) mode)
-    · fin_cases l; exacts [s0,s1,s0,s3]
-
-/-- Yukon S-Wb: the cashed words, bank words 56..140. -/
+      · rcases h with h|h <;> [contradiction; (simp at h)]
+    · fin_cases l
+      · exact s0
+      · exact s1
+      · exact s0
+      · exact s3
 theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
@@ -198,18 +161,18 @@ theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords :=
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨wb,_⟩ := split_code q
   exact wb
-
-/-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A1 at 0x27b8..0x27dc (9w). -/
-theorem ownerA1_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27b8 ownerHoleA1 := by
+theorem ownerHoleA1_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27b8 ownerHoleA1 := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨a1,_⟩ := split_code q
   exact a1
-
-/-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A2 at 0x295c..0x2a14 (46w). -/
-theorem ownerA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c ownerHoleA2 := by
+theorem loopGate_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27b8 (ownerHoleA1 ++ wbWords) := by
+  have hsub := CodeAt.sub code 47 94 (by rw [bank_len]; decide)
+  have heq : (bank.drop 47).take 94 = ownerHoleA1 ++ wbWords := by decide +kernel
+  rw [heq] at hsub; exact hsub
+theorem ownerHoleA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c ownerHoleA2 := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
@@ -225,16 +188,13 @@ theorem ownerA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c owner
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨a2,_⟩ := split_code q
   exact a2
-
-variable {tr : Bool} {tab : Nat}
-
+variable {l : Fin 4} {tr : Bool}
 def JumpOK (a b : Word) :=
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
   (match decodeInstruction (goWord a b) with
     | some (.base (.JAL .x0 v)) => v == imm
     | _ => false) = true ∧ a + signExtend21 imm = b
 instance (a b : Word) : Decidable (JumpOK a b) := by unfold JumpOK; infer_instance
-
 theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     (hp : s.pc = a) : Steps image s 1 1 (s.setPC b) := by
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
@@ -247,18 +207,15 @@ theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     have ho : a + signExtend21 imm = b := ok.2
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp,ho]
   exact Steps.step ((CodeAt.fetch_at code 0 _ rfl s (by simpa using hp)).trans dec) step (Steps.refl _)
-
 theorem enter_mode (mode : GoodMode l tr) (sites : Sites image)
     (hp : s.pc = anchor l tr) : Steps image s 1 1 (s.setPC (core l)) := by
   have all : ∀ (i : Fin 4) (b : Bool), JumpOK (anchor i b) (core i) := by decide +kernel
   have code := CodeAt.sub (sites.entry l tr mode) 0 1 (by simp [headerBlock])
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at code
   exact jump_run (all l tr) code hp
-
 theorem index_sum (c : Nat) (hc : c < 22) : (W c <<< 3)+(W c <<< 4) = W (24*c) := by
   have all : ∀ i : Fin 22, (W i.val <<< 3)+(W i.val <<< 4) = W (24*i.val) := by decide +kernel
   exact all ⟨c,hc⟩
-
 end Trace.Compact
 end Survive.Fold91
 end ShrincsGolfCandidate.S2769.Machine

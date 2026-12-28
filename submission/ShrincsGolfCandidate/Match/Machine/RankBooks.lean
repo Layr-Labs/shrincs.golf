@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Exact computation against the nine original rank sections.
 import ShrincsGolfCandidate.Match.Machine.RankBytes
 import ShrincsGolfCandidate.Match.Machine.RankTape
 set_option debug.skipKernelTC true

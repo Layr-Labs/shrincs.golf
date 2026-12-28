@@ -1,4 +1,3 @@
--- Wave 3B-2b verifier startup (9,753 B): C15+C16 unpacker + RankVf + FoldGenVf on Paired2753.
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.Match.Machine.BootPackVf
 set_option debug.skipKernelTC true
@@ -11,19 +10,15 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 namespace Survive
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
-
 private def stubCut (k n : Nat) : List (BitVec 32) := (stubCode.drop k).take n
-
 private theorem codeAt_stubCut (k n : Nat) (h : k + n ≤ 8) (p : Word)
     (hp : 0x220c#64 + BitVec.ofNat 64 (4 * k) = p) : CodeAt verifyImage p (stubCut k n) := by
   have hc := CodeAt.sub codeAt_stub k n h
   rwa [hp] at hc
-
 shrincs_block stubHead := symRun {} (stubCut 0 2) 0x220c#64 2
 shrincs_block stubBody := symRun {} (stubCut 2 5) 0x2214#64 5
 shrincs_block stubJump := symRun {} (stubCut 7 1) 0x2228#64 1
 shrincs_block shortEntry := symRun {} [0x20c010ef#32] VF_PC_vf_start 1
-
 private theorem stub_body (s : MachineState) (k : Nat) (hk : k < 8)
     (hpc : s.pc = 0x2214#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xfffc40 + 8 * k))
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * k)) (h6 : s.getReg .x6 = 0x1000#64) :
@@ -63,7 +58,6 @@ private theorem stub_body (s : MachineState) (k : Nat) (hk : k < 8)
       omega
   · intro a
     simp only [t, Result.toState_getMem, stubBody.res, memEval, Addr.eval, E.eval, a28, h2]
-
 private theorem stub_loop (s : MachineState) (hpc : s.pc = 0x2214#64)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xfffc40 + 8 * 0))
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * 0)) (h6 : s.getReg .x6 = 0x1000#64) :
@@ -118,11 +112,9 @@ private theorem stub_loop (s : MachineState) (hpc : s.pc = 0x2214#64)
           omega
         rw [if_neg hne]
         exact hl i (by omega)
-
 private theorem tableDisk_words : ∀ i : Fin 8,
     bytesToWordLE ((tableDisk.drop (8 * i.val)).take 8) = opWords.getD i.val 0 := by
   decide +kernel
-
 theorem stub_run (s : MachineState) (hpc : s.pc = 0x220c#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 0xfffc40)
     (hd : DataAt tableDisk 0xfffc40 s) :
     ∃ t, Steps verifyImage s 43 43 t ∧ t.pc = 0x2574#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffc80 ∧
@@ -144,15 +136,11 @@ theorem stub_run (s : MachineState) (hpc : s.pc = 0x220c#64) (h2 : s.getReg .x2 
   change s.getMem _ = _
   rw [hd i (by rw [tableDisk_length]; omega)]
   exact tableDisk_words ⟨i, hi⟩
-
 private theorem disk_eq : verifyDisk = tableDisk ++ BootPackVf.vfDiskPacked2 := by
   apply congrArg (tableDisk ++ ·); decide +kernel
-
-
-
 theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 104621 109751 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 100890 106020 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2753 = sig ∧ RodataAt t ∧
       DataAt PairedDisk.pool 0xfe9cc0 t ∧ TableAt t ∧
@@ -162,7 +150,7 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
   have hs251c : slot251cWords.length = 55 := slot251cWords_length
   have hh : helperWords.length = 144 := helperWords_length
   have hb : bootWords.length = 153 := by decide +kernel
-  have he : extWords.length = 176 := extWords_length
+  have he : extWords.length = 212 := extWords_length
   have hr : routineWords.length = 1025 := routineWords_length
   have hf : foldWords.length = 170 := foldWords_length
   have hent : entryWords.length = 49 := by decide +kernel
@@ -177,70 +165,40 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
     have hpc' : (0x251c#64 : Word) + BitVec.ofNat 64 (4 * 35) = 0x25a8#64 := by decide
     have hslice : (slot251cWords.drop 35).take 17 = BootPackVf.poolNibPart1 := by decide +kernel
     rw [hpc', hslice] at hs; exact hs
-  have hcPNT7 : CodeAt verifyImage 0x2e2c#64 BootPackVf.poolNibTail7 := by
-    have hs := CodeAt.sub codeAt_ext 58 7 (by rw [he]; decide)
-    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 58) = 0x2e2c#64 := by decide
-    have hslice : (extWords.drop 58).take 7 = BootPackVf.poolNibTail7 := by decide +kernel
+  have hcPN2 : CodeAt verifyImage 0x3068#64 BootPackVf.poolNibPart2 := by
+    have hs := CodeAt.sub codeAt_ext 201 11 (by rw [he])
+    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 201) = 0x3068#64 := by decide
+    have hslice : (extWords.drop 201).take 11 = BootPackVf.poolNibPart2 := by decide +kernel
     rw [hpc', hslice] at hs; exact hs
-  have hcPNM4 : CodeAt verifyImage 0x2cb8#64 BootPackVf.poolNibMid4 := by
-    have hs := CodeAt.sub codeAt_boot 118 4 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 118) = 0x2cb8#64 := by decide
-    have hslice : (bootWords.drop 118).take 4 = BootPackVf.poolNibMid4 := by decide +kernel
-    rwa [hpc', hslice] at hs
-  have hcPNE2 : CodeAt verifyImage 0x2ffc#64 BootPackVf.poolNibEnd2 := by
-    have hs := CodeAt.sub codeAt_ext 174 2 (by rw [he])
-    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 174) = 0x2ffc#64 := by decide
-    have hslice : (extWords.drop 174).take 2 = BootPackVf.poolNibEnd2 := by decide +kernel
-    rwa [hpc', hslice] at hs
-  have hcVM : CodeAt verifyImage 0x2b70#64 BootPackVf.vfMainCode2 := by
-    have hs := CodeAt.sub codeAt_boot 36 9 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 36) = 0x2b70#64 := by decide
-    have hslice : (bootWords.drop 36).take 9 = BootPackVf.vfMainCode2 := by decide +kernel
+  have hcVM : CodeAt verifyImage 0x2ae0#64 BootPackVf.vfMainCode2 := by
+    have hs := CodeAt.sub codeAt_boot 0 21 (by rw [hb]; decide)
+    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 0) = 0x2ae0#64 := by decide
+    have hslice : (bootWords.drop 0).take 21 = BootPackVf.vfMainCode2 := by decide +kernel
     rwa [hpc', hslice] at hs
   have hcCopy : CodeAt verifyImage 0x1fa0#64 BootPack.copyWordsCode := by
-    have hs := CodeAt.sub codeAt_routines 951 9 (by rw [hr]; decide)
+    have hs := CodeAt.sub codeAt_routines 951 8 (by rw [hr]; decide)
     have hpc' : VF_PC_routines + BitVec.ofNat 64 (4 * 951) = 0x1fa0#64 := by decide
-    have hslice : (routineWords.drop 951).take 9 = BootPack.copyWordsCode := by decide +kernel
+    have hslice : (routineWords.drop 951).take 8 = BootPack.copyWordsCode := by decide +kernel
     rwa [hpc', hslice] at hs
   have hcRow : CodeAt verifyImage 0x2d44#64 BootPackVf.dpRowVf := by
-    have hs := CodeAt.sub codeAt_ext 0 58 (by rw [he]; decide)
+    have hs := CodeAt.sub codeAt_ext 0 65 (by rw [he]; decide)
     have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x2d44#64 := by decide
-    have hslice : (extWords.drop 0).take 58 = BootPackVf.dpRowVf := by decide +kernel
+    have hslice : (extWords.drop 0).take 65 = BootPackVf.dpRowVf := by decide +kernel
     rwa [hpc', hslice] at hs
-  have hcChain : CodeAt verifyImage 0x2ae0#64 BootPackVf.dpChainCode2 := by
-    have hs := CodeAt.sub codeAt_boot 0 22 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 0) = 0x2ae0#64 := by decide
-    have hslice : (bootWords.drop 0).take 22 = BootPackVf.dpChainCode2 := by decide +kernel
+  have hcChain : CodeAt verifyImage 0x2b34#64 BootPackVf.dpChainCode2 := by
+    have hs := CodeAt.sub codeAt_boot 21 23 (by rw [hb]; decide)
+    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 21) = 0x2b34#64 := by decide
+    have hslice : (bootWords.drop 21).take 23 = BootPackVf.dpChainCode2 := by decide +kernel
     rwa [hpc', hslice] at hs
-  have hcTB : CodeAt verifyImage 0x2b38#64 BootPackVf.buildAllDpTailBlock := by
-    have hs := CodeAt.sub codeAt_boot 22 4 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 22) = 0x2b38#64 := by decide
-    have hslice : (bootWords.drop 22).take 4 = BootPackVf.buildAllDpTailBlock := by decide +kernel
+  have hcB : CodeAt verifyImage 0x300c#64 BootPackVf.buildAllDpCode2 := by
+    have hs := CodeAt.sub codeAt_ext 178 23 (by rw [he]; decide)
+    have hpc' : (0x2d44#64 : Word) + BitVec.ofNat 64 (4 * 178) = 0x300c#64 := by decide
+    have hslice : (extWords.drop 178).take 23 = BootPackVf.buildAllDpCode2 := by decide +kernel
     rwa [hpc', hslice] at hs
-  have hcEnd3 : CodeAt verifyImage 0x2b48#64 BootPackVf.bdpEnd3 := by
-    have hs := CodeAt.sub codeAt_boot 26 3 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 26) = 0x2b48#64 := by decide
-    have hslice : (bootWords.drop 26).take 3 = BootPackVf.bdpEnd3 := by decide +kernel
-    rwa [hpc', hslice] at hs
-  have hcMid : CodeAt verifyImage 0x2b54#64 BootPackVf.buildAllDpMid := by
-    have hs := CodeAt.sub codeAt_boot 29 7 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 29) = 0x2b54#64 := by decide
-    have hslice : (bootWords.drop 29).take 7 = BootPackVf.buildAllDpMid := by decide +kernel
-    rwa [hpc', hslice] at hs
-  have hcH0 : CodeAt verifyImage 0x183c#64 BootPackVf.bdpH0 := by
-    have hs := CodeAt.sub codeAt_routines 478 4 (by rw [hr]; decide)
-    have hpc' : VF_PC_routines + BitVec.ofNat 64 (4 * 478) = 0x183c#64 := by decide
-    have hslice : (routineWords.drop 478).take 4 = BootPackVf.bdpH0 := by decide +kernel
-    rwa [hpc', hslice] at hs
-  have hcH1b : CodeAt verifyImage 0x18c0#64 BootPackVf.bdpH1 := by
-    have hs := CodeAt.sub codeAt_routines 511 4 (by rw [hr]; decide)
-    have hpc' : VF_PC_routines + BitVec.ofNat 64 (4 * 511) = 0x18c0#64 := by decide
-    have hslice : (routineWords.drop 511).take 4 = BootPackVf.bdpH1 := by decide +kernel
-    rwa [hpc', hslice] at hs
-  have hcH2b : CodeAt verifyImage 0x1c2c#64 BootPackVf.bdpH2 := by
-    have hs := CodeAt.sub codeAt_routines 730 4 (by rw [hr]; decide)
-    have hpc' : VF_PC_routines + BitVec.ofNat 64 (4 * 730) = 0x1c2c#64 := by decide
-    have hslice : (routineWords.drop 730).take 4 = BootPackVf.bdpH2 := by decide +kernel
+  have hcH3 : CodeAt verifyImage 0x2b90#64 BootPackVf.buildAllDpH3 := by
+    have hs := CodeAt.sub codeAt_boot 44 4 (by rw [hb]; decide)
+    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 44) = 0x2b90#64 := by decide
+    have hslice : (bootWords.drop 44).take 4 = BootPackVf.buildAllDpH3 := by decide +kernel
     rwa [hpc', hslice] at hs
   have hcH1 : CodeAt verifyImage 0x2764#64 BootPackVf.buildAllDpH1 := by
     have hs := CodeAt.sub codeAt_helpers 91 11 (by rw [hh]; decide)
@@ -262,10 +220,10 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
     have hpc' : (0x25f8#64 : Word) + BitVec.ofNat 64 (4 * 111) = 0x27b4#64 := by decide
     have hslice : (helperWords.drop 111).take 6 = BootPackVf.buildAllDpTail2 := by decide +kernel
     rwa [hpc', hslice] at hs
-  have hcVsg : CodeAt verifyImage 0x2b94#64 RankVf.vsgCode := by
-    have hs := CodeAt.sub codeAt_boot 45 73 (by rw [hb]; decide)
-    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 45) = 0x2b94#64 := by decide
-    have hslice : (bootWords.drop 45).take 73 = RankVf.vsgCode := by decide +kernel
+  have hcVsg : CodeAt verifyImage 0x2ba0#64 RankVf.vsgCode := by
+    have hs := CodeAt.sub codeAt_boot 48 74 (by rw [hb]; decide)
+    have hpc' : VF_PC_boot + BitVec.ofNat 64 (4 * 48) = 0x2ba0#64 := by decide
+    have hslice : (bootWords.drop 48).take 74 = RankVf.vsgCode := by decide +kernel
     rwa [hpc', hslice] at hs
   have hcM : CodeAt verifyImage 0x1e94#64 RankVf.Tail.vmidCode := by
     have hs := CodeAt.sub codeAt_routines 884 12 (by rw [hr]; decide)
@@ -331,7 +289,7 @@ theorem verify_startup (msg : Message) (pk : PublicKey) (sig : BitVec (2753 * 8)
     rw [hm, hu0_m]
     exact hzero a (by omega) (by unfold vfDiskBase; omega)
   obtain ⟨t, hst, htpc, htra, htsp, hro, hpool, hmem⟩ :=
-    BootPackVf.verifyBoot_core2 hcFG hcFT hcPN1 hcPNT7 hcPNM4 hcPNE2 hcVM hcCopy hcRow hcChain hcTB hcEnd3 hcMid hcH0 hcH1b hcH2b hcH1 hcH4 hcH2 hcT hcVsg hcM hcE hcEa hcLa hcH hcA hcB' hcRJ hcEX hu1_pc hu1_2 hu1_dvf hu1_zero
+    BootPackVf.verifyBoot_core2 hcFG hcFT hcPN1 hcPN2 hcVM hcCopy hcRow hcChain hcB hcH3 hcH1 hcH4 hcH2 hcT hcVsg hcM hcE hcEa hcLa hcH hcA hcB' hcRJ hcEX hu1_pc hu1_2 hu1_dvf hu1_zero
   have htab : TableAt t := fun i hi => by
     have hm : t.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) = u1.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) :=
       hmem _ (by simp; omega)

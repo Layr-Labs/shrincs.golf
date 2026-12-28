@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay

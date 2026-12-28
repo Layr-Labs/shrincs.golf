@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT
 set_option debug.skipKernelTC true

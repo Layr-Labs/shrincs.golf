@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedBasis
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Store proposed score coefficients in adjacent
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow
 set_option Elab.async false

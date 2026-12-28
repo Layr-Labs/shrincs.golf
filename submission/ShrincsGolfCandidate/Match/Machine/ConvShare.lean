@@ -1,6 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-17. Use PiHiker's shared conversion from Sikloon-btc PR 1002 and expose the existing fold code to both images.
--- PiHiker, 2026-12-16. One coefficient decoder for all four signer layers.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.TreeField
@@ -118,7 +115,6 @@ theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
   exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]) (by simp only [conversionCycles, hwlen]),
     tp, tr, tc, tf⟩
 end ShrincsGolfCandidate.S2769.Machine.TreeField
--- The PR 998 table generator by RKursatV, as used in Sikloon-btc PR 1008.
 namespace ShrincsGolfCandidate.S2769.Machine.FoldGen
 def tabCode : List (BitVec 32) := [
   0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,

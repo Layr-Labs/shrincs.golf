@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.DpCells
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot

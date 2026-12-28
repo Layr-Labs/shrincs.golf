@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
--- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the 85-word rank generator, its functional model and its basic blocks (RankCwBlocks.lean of PR 996, the packet now from RankCwDigits); adapted to the PR 993 layout.
 import ShrincsGolfCandidate.Match.Machine.RankCwDigits
 import ShrincsGolfCandidate.Match.Machine.RankBytes
 set_option debug.skipKernelTC true

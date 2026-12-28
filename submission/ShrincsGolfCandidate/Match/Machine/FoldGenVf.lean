@@ -7,7 +7,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open Survive FoldGen
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
-
 private theorem mem24 : MEMORY_BYTES = 2 ^ 24 := rfl
 private theorem bv_reloc_off (pc a b c : Word) (h : (a - 0x1000#64) + b = c) :
     a + (pc + b - 0x1000#64) = pc + c := by bv_omega
@@ -35,7 +34,6 @@ abbrev rowACode : List (BitVec 32) := (Survive.tabWordsV.drop 4).take 5
 shrincs_block proBlock := symRun {} proCode 0x1000#64 1
 shrincs_block spBlock := symRun {} spCode 0x1000#64 1
 shrincs_block rowABlock := symRun {} rowACode 0x1000#64 5
-
 namespace Late
 structure RowRegs (s : MachineState) (m w dp ptr k : Nat) : Prop where
   x2 : s.getReg .x2 + 48#64 = W dp
@@ -45,7 +43,6 @@ structure RowRegs (s : MachineState) (m w dp ptr k : Nat) : Prop where
   x14 : s.getReg .x14 = W k
   x30 : s.getReg .x30 = W 32768
   x31 : s.getReg .x31 = W 72
-
 def tabBody : List (BitVec 32) := Survive.tabWordsV.take 24
 abbrev cellACode := (tabBody.drop 9).take 9
 abbrev cellBCode := (tabBody.drop 19).take 3
@@ -53,7 +50,6 @@ abbrev tailCode := (tabBody.drop 22).take 2
 shrincs_block cellABlock := symRun {} cellACode 0x1000#64 9
 shrincs_block cellBBlock := symRun {} cellBCode 0x1000#64 3
 shrincs_block tailBlock := symRun {} tailCode 0x1000#64 2
-
 theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m : Nat} (hm1 : 1 ≤ m) (hm : m < 16) :
     ∀ n e q M ptr (s : MachineState), 1 ≤ n → s.pc = pc + W 36 → CellRegs s m e q M n ptr →
       e < 2 ^ 16 → q < 16 → M < 2 ^ 31 → ptr % 4 = 0 → ptr + 4 * n ≤ MEMORY_BYTES →
@@ -192,7 +188,6 @@ theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m : Nat}
       · have := hw3.append (by simpa using hwt) hp (by simp [cellsFrom_length]; omega)
         simpa [cellsFrom] using this
       · exact hpres3.trans htpres (fun _ h => h) (fun _ h => h)
-
 theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat} (hm1 : 1 ≤ m) (hm : m < 16)
     (hw : 2 ≤ w) {dp ptr k e : Nat} (s : MachineState) (hpc : s.pc = pc + W 4) (r : RowRegs s m w dp ptr k)
     (hk : 1 ≤ k) (hk9 : k ≤ 9) (hd2 : dp % 2 = 0) (hdz : dp + 2 ≤ MEMORY_BYTES)
@@ -321,7 +316,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
     obtain ⟨h2, h5, h6, h7, h10, h14, h28, h29⟩ := hx
     exact hu6_keep x h2 h5 h6 h7 h10 h14 h28 h29
-
 theorem rows_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat} (hm1 : 1 ≤ m) (hm : m < 16)
     (hw : 2 ≤ w) : ∀ (ds : List Nat) (s : MachineState) (dp ptr : Nat),
       1 ≤ ds.length → ds.length ≤ 9 → s.pc = pc + W 4 → RowRegs s m w dp ptr ds.length →
@@ -383,28 +377,21 @@ theorem rows_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat
         have e2 : ptr + 4 * w + 4 * w * rest.length = ptr + 4 * w * (rest.length + 1) := by ring
         rw [← e1, ← e2]; exact rt
       · exact hupres.trans htpres (fun _ h => h) (fun _ h => h)
-
 end Late
-
 /-- Yukon EV (idea: ty-perbole, submission e4c66d28): the verifier's copy of the generator ends at the row loop; the
 final zero store and pointer step go (the caller steps `x10` past the pad cell, which keeps its initial zero). -/
 def tabCodeV : List (BitVec 32) := Survive.tabWordsV
-
 theorem tabCodeV_length : tabCodeV.length = 25 := rfl
-
 theorem tabCodeV_body {im : Image} {pc : Word} (hc : CodeAt im pc tabCodeV) : CodeAt im pc Late.tabBody := by
   have h := CodeAt.sub hc 0 24 (by decide)
   rwa [show (tabCodeV.drop 0).take 24 = Late.tabBody by decide,
     show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at h
-
 theorem rows_length (m w : Nat) (ds : List Nat) (hw : 1 ≤ w) :
     (ds.flatMap (rowCells m w)).length = ds.length * w := by
   rw [List.length_flatMap]
   simp only [rowCells_length m w _ hw, List.map_const', List.sum_replicate, smul_eq_mul]
-
 def tabStepsV (w : Nat) : Nat := 1 + 9 * (10 + 13 * (w - 1)) + 1
 def tabCyclesV (w : Nat) : Nat := 1 + 9 * (10 + 19 * (w - 1)) + 1
-
 theorem tab_runV {im : Image} {pc : Word} (hc : CodeAt im pc tabCodeV) {m w base dp : Nat} {ds : List Nat}
     (hm1 : 1 ≤ m) (hm : m < 16) (hw : 2 ≤ w) (hds : ds.length = 9)
     (hb : base % 4 = 0) (hz : base + 4 * (9 * w) ≤ MEMORY_BYTES) (hdp : dp % 2 = 0)
@@ -457,5 +444,4 @@ theorem tab_runV {im : Image} {pc : Word} (hc : CodeAt im pc tabCodeV) {m w base
   · rw [MachineState.getReg_setPC, r2.x2]
   · intro x hx
     rw [MachineState.getReg_setPC, hu2_pres x hx, hu1_pres x (not_mem_of hx (by simp))]
-
 end ShrincsGolfCandidate.S2769.Machine.FoldGenVf

@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.Match.Machine.Defs
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine

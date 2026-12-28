@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Expand a run without changing the unread suffix.
 import ShrincsGolfCandidate.Match.Machine.RankRun
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot

@@ -1,10 +1,6 @@
--- 2026-12-18, Kasimir. Opening and initial shared-order proofs.
 import ShrincsGolfCandidate.Match.CodeWHighBroad
 set_option debug.skipKernelTC true
 set_option Elab.async false
--- 2026-12-18, Kasimir. Check the three opening tables independently.
--- Adapted from CodeWHighBatch and CodeWHighBroad in PR 1008, originally by PiHiker
--- adapting matejbester PR 974.
 namespace Pair54.Row.Live.High.Cache.Paired.PathBands
 open Flow Pack
 set_option maxHeartbeats 96000000
@@ -211,7 +207,6 @@ theorem checkpoint (good : FitsAt q (lim 12) (middleAt tab) (scalar q 1 6)) (z :
   exact (start_ok f _ hw (show 0+0+0+q ≤ q by omega)).read.symm
 end
 end Pair54.Row.Live.High.Cache.Paired.PathBands
--- 2026-12-18, Kasimir. Apply the split-load endpoint checks to the
 namespace Pair54.Row.Live.High.Cache.Paired.PathBands
 open Flow Pack
 noncomputable section
@@ -251,8 +246,6 @@ theorem price2 (good : full52) :
   · exact (checkpoint good false (U := 64) w1all w0all).le.trans c2wr
 end
 end Pair54.Row.Live.High.Cache.Paired.PathBands
--- 2026-12-18, Kasimir. Store an odd half-row before computing its even predecessor.
--- by PiHiker following matejbester PR 974.
 namespace Pair54.Row.Live.High.Cache.Paired.Relay
 open Flow Pack
 open Up (Table ceilQ)
@@ -433,9 +426,6 @@ theorem readRelay {aa bb : Rows} (hl : l+1 < 14) (base : FitsAt q (lim l) v f)
     (show e ≤ q-(a+b) by omega)
 end
 end Pair54.Row.Live.High.Cache.Paired.Relay
--- 2026-12-18, Kasimir. Check one pair of the high-load route.
--- the split column lemma comes from CodeWHighBatch by PiHiker
--- adapting matejbester PR 974.
 namespace Pair54.Row.Live.High.Cache.Paired.PathPass
 open Flow Pack Relay
 set_option maxHeartbeats 96000000

@@ -1,4 +1,3 @@
--- Modified 2026-12-25: Wave 3B-2b paired 2,753-byte verifier Dig (4-word digestCalls, 27-word topWords, direct fail-jump checkHmsg_vf).
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB

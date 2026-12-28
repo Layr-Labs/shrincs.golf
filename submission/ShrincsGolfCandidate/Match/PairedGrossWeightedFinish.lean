@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.PairedGrossWeightedRoots
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Single-index kernels for sums and ranges of finite checks.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -60,7 +59,6 @@ theorem le_max (hi : i < n) : f i ≤ prefixMax n f := by
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Exact integer binomial averages on the three count axes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -107,7 +105,6 @@ theorem fair_eq (n d : ℕ) (f : ℕ → ℕ) (k : ℕ) :
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use the five already certified local books for both draws.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -171,7 +168,6 @@ theorem rear_rate (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Integer linear charges for the retained counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -233,7 +229,6 @@ theorem bill_front (he : e = 8 ∨ e = 9) (hf : f = 0 ∨ f = 8 ∨ f = 9)
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Apply a checked local price and the free count law above the cutoff.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -278,7 +273,6 @@ theorem two_rate (r : Bool) (s t : Fin 2) (hx : x ≤ a) (H : Covered (a+b) d g 
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Compute weighted local upper values with two passive binomial means.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -330,7 +324,6 @@ theorem piece_cap (r : Bool) (s : Fin 2) (o : Bits q)
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Terminal values from the existing endpoint inequality.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -362,7 +355,6 @@ theorem bounds (q : ℕ) : Begins q (fun i => val two (end2 i)) (fun i => val on
 end Fixed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Tabulate each weighted block, retaining the chosen order on its second draw.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -428,7 +420,6 @@ theorem finite_block (hq : q < 8) (v : Table) :
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A single integer recurrence witnesses the weighted six-block inequality.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -467,7 +458,6 @@ theorem final_stage (hq : q < 8) (U : ℕ) (s : Bool) (a : Marks q) :
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Reuse both opening tables on the weighted single-path upper.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -534,7 +524,6 @@ theorem upper_eq (U q : ℕ) (s : Bool) (v : Table) :
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A scalar gross certificate at loads below eight.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Load each run and the two indexed halfwords.
 import ShrincsGolfCandidate.Match.Machine.RankPairs
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot

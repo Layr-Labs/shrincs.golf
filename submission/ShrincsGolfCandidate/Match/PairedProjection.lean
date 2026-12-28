@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.PairedEntryRates
 import ShrincsGolfCandidate.Match.PairedOffset
 import ShrincsGolfCandidate.Match.PairedEntryProofs
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Separate the joint amount into two profiles and a bounded correction.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -41,7 +40,6 @@ theorem raw_eq (q U : ℕ) (M : Sheet) (T : Computed.Book) (s t : Bool)
   split <;> omega
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
--- 2026-12-19, Kasimir. Evaluate equally spaced coefficients in descending order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -85,7 +83,6 @@ theorem stretch_eq (z : Bool) (k W n : ℕ) (f : ℕ → ℕ) (e : n ≤ W) :
     show n-1-i+(W-n) = W-1-i by omega]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
--- 2026-12-19, Kasimir. Evaluate only the bounded support of the joint correction.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -139,7 +136,6 @@ theorem correction_eq (z : Bool) (W q U : ℕ) (M : Sheet) (T : Computed.Book) (
     rw [hc,zero_mul]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
--- 2026-12-19, Kasimir. Recover a slice of the joint table from one product and a sparse correction.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -170,7 +166,6 @@ theorem slab_eq (z : Bool) (W q U : ℕ) (M : Sheet) (T : Computed.Book) (s t : 
   simp only [← raw_cut q U M T s t x y i,add_mul,sum_add_distrib,Nat.add_sub_cancel]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
--- 2026-12-19, Kasimir. Pack all terminal amounts into one integer or sum their unshifted masses.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -211,7 +206,6 @@ theorem tape_eq (z : Bool) (q U : ℕ) (M : Sheet) (T : Computed.Book) (s t : Bo
   cases z <;> simp [base]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Tape
--- 2026-12-19, Kasimir. Bound a selected radix coefficient by a nonnegative remainder with a known mass.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -246,7 +240,6 @@ theorem zero (j : ℕ) : Paid j 0 0 0 := by
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Preserve the selected coefficient and mass under positive linear combinations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -287,7 +280,6 @@ theorem total {ι : Type} [DecidableEq ι] (s : Finset ι) {m v f : ι → ℕ}
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Handle isolated coefficients and all unselected positions.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -320,7 +312,6 @@ theorem skip (j i z : ℕ) : Paid j z (z*word i) 0 := by
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Shift an encoded entry and select one contributor inside a finite sum.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -360,7 +351,6 @@ theorem select {ι : Type} [DecidableEq ι] (s : Finset ι) (m v : ι → ℕ) {
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Extract the certified coefficient when its total mass fits one digit.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -391,7 +381,6 @@ theorem read_le (H : Paid j M V z) (h : M < radix) : z ≤ read j V := by
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Address the total number of low labels and the two hidden exact counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -425,7 +414,6 @@ def packed (z : Bool) (W : ℕ) (g : Signal) :=
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Bound each legal terminal coefficient by a single packed evaluator.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -455,7 +443,6 @@ theorem packed_at {W i l r : ℕ} (a : i < W) (b : l ≤ i) (c : r ≤ i) (g : S
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Use packed terminal evaluations for arbitrary nonnegative blends of owner labels.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -487,7 +474,6 @@ theorem mul_covers {W : ℕ} (a : ℕ) {f : Signal} {F : Curve} (A : Covers W f 
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Mix the two residual draws before iterating them.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Mix
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -521,7 +507,6 @@ theorem second (l : Bool) (g : Residue.Slots) (c e : ℕ) :
   | succ c ih => rw [first,first,ih,swap]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Mix
--- 2026-12-19, Kasimir. Apply binomial mixing to a table of unrounded counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Mix
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -555,7 +540,6 @@ theorem total (l : Bool) (C D f : ℕ) (g : Residue.Slots) :
     simp only [average,first,second]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Mix
--- 2026-12-19, Kasimir. Allow one rounding unit for each residual population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Mix
 open Mean Pair54.Row Finset
 open Pair54.Flow (force)
@@ -592,7 +576,6 @@ theorem ceiling (l : Bool) (C D f : ℕ) (g : Residue.Slots) :
   exact (Nat.div_mul_le_self _ _).trans (Nat.add_le_add_left (Nat.sub_le _ _) _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Mix
--- 2026-12-19, Kasimir. Encode the passive transfer in the same three coordinates as the terminal costs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -621,7 +604,6 @@ theorem shiftL {W i a b : ℕ} (h : a+b ≤ i) (e : i+1 < W) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Move an encoded query through each passive transition.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -656,7 +638,6 @@ theorem shifted {j u v M V z : ℕ} (E : j+u=v) (A : Paid j M V z) (m : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Combine all four passive moves in one exact radix multiplication.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -688,7 +669,6 @@ def pull (g : Signal) (i a b : ℕ) : Residue.Slots :=
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Apply the packed transition proof to all remaining passive visitors.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -725,7 +705,6 @@ theorem paid_draws (H : Covers W g G) (l : Bool) (C D : ℕ) {i a b : ℕ}
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Shift the passive result by the active low-residue offsets.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)
@@ -756,7 +735,6 @@ theorem kernel_mass (W : ℕ) (l : Bool) (C D f i a b : ℕ) :
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
--- 2026-12-19, Kasimir. Account for the invoice ceiling through the same scaling mass.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
 open Mean Pair54.Row Finset
 open Live (population Pop)

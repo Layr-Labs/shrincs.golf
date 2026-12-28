@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun

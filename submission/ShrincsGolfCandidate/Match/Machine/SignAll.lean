@@ -100,7 +100,7 @@ def submission69 : Submission:=Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen=S54Kg.emuKeygenImage:=rfl
 theorem images69_sign : images69 .sign=signImage:=rfl
 theorem images69_verify : images69 .verify=verifyImage:=rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize=2836:=S54Kg.keygen_byteSize' signImage
+theorem keygen_byteSize : (images69 .keygen).byteSize=2772:=S54Kg.keygen_byteSize' signImage
 theorem sign_byteSize : (images69 .sign).byteSize=18312:=signer.size
 theorem admission69 : submission69.Admission:=signer.admission
 theorem sign_ok : Signer.Simulation images69:=signer.simulation signer_proofs rfl
@@ -120,6 +120,6 @@ theorem sign_halt (h : Hash) (input : Input Red.Sizes69 .sign) :
   signer.sign_halt signer_proofs h input
 theorem verify_byteSize' : (images69 .verify).byteSize=8498:=verify_byteSize
 theorem algorithm_bytes :
-    (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=29646:=by
+    (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=29582:=by
   rw [keygen_byteSize,sign_byteSize,verify_byteSize']
 end ShrincsGolfCandidate.S2769.Machine.Survive

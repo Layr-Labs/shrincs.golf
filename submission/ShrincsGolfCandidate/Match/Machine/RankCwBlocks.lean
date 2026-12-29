@@ -43,10 +43,10 @@ def decodeDesc (w : Nat) : TabDesc :=
     flags := (w / 2 ^ 56) % 256 }
 def packWord (d0 d1 d2 d3 : Nat) : Cell :=
   BitVec.ofNat 32 (d0 + d1 * 2 ^ 8 + d2 * 2 ^ 16 + d3 * 2 ^ 24)
-def nextWt (td : TabDesc) (bs : BitSt) : Nat × Nat × BitSt :=
+def nextWtW (wt : List Nat) (td : TabDesc) (bs : BitSt) : Nat × Nat × BitSt :=
   let (refSteps, idx1, buf1, av1) :=
     if bs.avail < td.bits then
-      (4, bs.idx + 1, BitVec.ofNat 64 (weightWords.getD bs.idx 0), 64)
+      (4, bs.idx + 1, BitVec.ofNat 64 (wt.getD bs.idx 0), 64)
     else
       (1, bs.idx, bs.buf, bs.avail)
   let mask := 2 ^ td.bits - 1
@@ -54,16 +54,16 @@ def nextWt (td : TabDesc) (bs : BitSt) : Nat × Nat × BitSt :=
   let buf2 := buf1 >>> td.bits
   let av2 := av1 - td.bits
   (w, refSteps, ⟨idx1, buf2, av2⟩)
-def runD2 (td : TabDesc) (d0 d1 rem2 d2 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
+def runD2W (wt : List Nat) (td : TabDesc) (d0 d1 rem2 d2 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
   | 0, bs => ([], 0, bs)
   | n + 1, bs =>
-    let (w, refSteps, bs1) := nextWt td bs
+    let (w, refSteps, bs1) := nextWtW wt td bs
     let word := packWord d0 d1 d2 (rem2 - d2)
     let emitOut := List.replicate w word
     let stepCost := refSteps + 5 + 4 * w + 3
-    let (restOut, restSteps, bs2) := runD2 td d0 d1 rem2 (d2 + 1) n bs1
+    let (restOut, restSteps, bs2) := runD2W wt td d0 d1 rem2 (d2 + 1) n bs1
     (emitOut ++ restOut, stepCost + restSteps, bs2)
-def runD1 (td : TabDesc) (d0 rem1 d1 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
+def runD1W (wt : List Nat) (td : TabDesc) (d0 rem1 d1 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
   | 0, bs => ([], 0, bs)
   | n + 1, bs =>
     let rem2 := rem1 - d1
@@ -75,37 +75,49 @@ def runD1 (td : TabDesc) (d0 rem1 d1 : Nat) : Nat → BitSt → List Cell × Nat
       if d2hi < d2lo then
         ([], 1, bs)
       else
-        let (o, s, b) := runD2 td d0 d1 rem2 d2lo (d2hi + 1 - d2lo) bs
+        let (o, s, b) := runD2W wt td d0 d1 rem2 d2lo (d2hi + 1 - d2lo) bs
         (o, 8 + s, b)
-    let (restOut, restSteps, bs2) := runD1 td d0 rem1 (d1 + 1) n bs1
+    let (restOut, restSteps, bs2) := runD1W wt td d0 rem1 (d1 + 1) n bs1
     (d2Out ++ restOut, loCost + hiCost + d2Steps + 2 + restSteps, bs2)
-def runD0 (td : TabDesc) (d0 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
+def runD0W (wt : List Nat) (td : TabDesc) (d0 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
   | 0, bs => ([], 0, bs)
   | n + 1, bs =>
     let rem1 := td.E - d0
     let d1max := min td.c1 rem1
     let initCost := if td.c1 < rem1 then 4 else 5
-    let (d1Out, d1Steps, bs1) := runD1 td d0 rem1 0 (d1max + 1) bs
-    let (restOut, restSteps, bs2) := runD0 td (d0 + 1) n bs1
+    let (d1Out, d1Steps, bs1) := runD1W wt td d0 rem1 0 (d1max + 1) bs
+    let (restOut, restSteps, bs2) := runD0W wt td (d0 + 1) n bs1
     (d1Out ++ restOut, initCost + d1Steps + 2 + restSteps, bs2)
 def capCells (td : TabDesc) : List Cell :=
   [packWord td.c0 td.c1 td.c2 td.c3, 0x05000904#32, 0#32, 0#32]
-def runTab (w : Nat) (bs : BitSt) : List Cell × Nat × BitSt :=
+def runTabW (wt : List Nat) (w : Nat) (bs : BitSt) : List Cell × Nat × BitSt :=
   let td := decodeDesc w
   let capOut := if td.flags % 2 = 1 then capCells td else []
   let capCost := if td.flags % 2 = 1 then 21 else 13
   let d0max := min td.c0 td.E
   let d0InitCost := if td.c0 < td.E then 3 else 4
-  let (d0Out, d0Steps, bs1) := runD0 td 0 (d0max + 1) bs
+  let (d0Out, d0Steps, bs1) := runD0W wt td 0 (d0max + 1) bs
   let padOut := if (td.flags / 2) % 2 = 1 then [0#32] else []
   let padCost := if (td.flags / 2) % 2 = 1 then 4 else 2
   (capOut ++ d0Out ++ padOut, capCost + d0InitCost + d0Steps + padCost + 2, bs1)
-def runTabs : List Nat → BitSt → List Cell × Nat × BitSt
+def runTabsW (wt : List Nat) : List Nat → BitSt → List Cell × Nat × BitSt
   | [], bs => ([], 0, bs)
   | w :: ws, bs =>
-    let (o1, s1, bs1) := runTab w bs
-    let (o2, s2, bs2) := runTabs ws bs1
+    let (o1, s1, bs1) := runTabW wt w bs
+    let (o2, s2, bs2) := runTabsW wt ws bs1
     (o1 ++ o2, s1 + s2, bs2)
+abbrev nextWt := nextWtW weightWords
+abbrev runD2 := runD2W weightWords
+abbrev runD1 := runD1W weightWords
+abbrev runD0 := runD0W weightWords
+abbrev runTab := runTabW weightWords
+abbrev runTabs := runTabsW weightWords
+def pd : List Nat := [0x4000800060808,0x4000900060808]
+def pw : List Nat := [0x7866666698554457,0x6666666666666666,0xa876668666666666,0x577544446a755556,0x5444654444664444,0x776576446]
+def pairPacket := wordsLE pd ++ wordsLE pw
+def pr := runTabsW pw pd ⟨0,0#64,0⟩
+theorem pair_stats : pr.1.length = 512 ∧ pr.2.1 = 4529 ∧ pr.2.2.idx = 6 := by decide +kernel
+theorem paired_data : serial pr.1 = PairedDisk.dataBytes := by decide +kernel
 def allResult : List Cell × Nat × BitSt := runTabs descWords ⟨0, 0#64, 0⟩
 def expectedCells : List Cell := allResult.1
 theorem expected_stats :

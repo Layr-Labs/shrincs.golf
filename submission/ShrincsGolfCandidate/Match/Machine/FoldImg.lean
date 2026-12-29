@@ -112,6 +112,9 @@ theorem sign_section (l : Fin 4) :
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
+theorem loadedVf {s : MachineState} (ro : VfRodataAt s) (l : Fin 4) :
+    DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
+  ro.section (section_mem l) (by fin_cases l <;> decide)
 namespace Trace
 theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} {l : Fin 4}
     (link : CodeAt image entry (before ++ (Compact.leafCode l ++ after))) :

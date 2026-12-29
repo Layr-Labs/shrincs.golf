@@ -642,12 +642,12 @@ theorem startCode_length : startCode.length = 3 := rfl
 theorem loopCode_length : loopCode.length = 12 := rfl
 theorem rowCode_length : rowCode.length = 202 := rfl
 /-- Yukon S5: unified Row/Winner/FreshRows/Store/Carry loop (`rowCode`, 198w at 0x479c) with
-`moved1` (192w at 0x4ac4..0x4dc4) and `moved2` (32w at 0x5148..0x5180). Total length = 649w. -/
+`moved1` (192w at 0x4ac4..0x4dc4) and `moved2` (empty). Total length = 588w. -/
 def body (moved1 moved2 : List (BitVec 32)) : List (BitVec 32) :=
   rowCode ++ (moved1 ++ (Winner.helperTail ++ (scanRankCode ++ (DpBoot.embedded ++
     (Store.shared ++ moved2)))))
-theorem body_length {moved1 moved2 : List (BitVec 32)} (h1 : moved1.length = 192) (h2 : moved2.length = 12) :
-    (body moved1 moved2).length = 631 := by
+theorem body_length {moved1 moved2 : List (BitVec 32)} (h1 : moved1.length = 192) (h2 : moved2.length = 0) :
+    (body moved1 moved2).length = 588 := by
   simp only [body,List.length_append,rowCode_length,h1,Winner.helperTail_length,scanRankCode_length,
     DpBoot.embedded_length,Store.shared_length,h2]
 shrincs_block startBlk := symRun {} startCode 0x479c#64 3
@@ -659,7 +659,7 @@ variable {l : Fin 3} {p : Parts} {s t : MachineState} {gd : PairedVerify.Item}
     {x : BitVec 256} {fuel i j n : Nat} {q : VT × VT}
 structure Layout (p : Parts) : Prop where
   extra : p.extra = Mid.Pack.pool
-  yes : p.win = 0x2390206f
+  yes : p.win = 0x1bd0206f
   no : p.fail = 0x6400206f
   back : p.exit = exit
 theorem data_addr (fit : p.Fits) (_layout : Layout p) : dataBase p.runtime = 0xfd7940 :=
@@ -670,7 +670,7 @@ structure At (p : Parts) : Prop where
   carry : CodeAt p.image 0x4990 Carry.sub
   linked : Store.Linked p
 theorem scan_and_embedded_at {im : Image} {moved1 moved2 : List (BitVec 32)}
-    (h1 : moved1.length = 192) (_h2 : moved2.length = 12)
+    (h1 : moved1.length = 192) (_h2 : moved2.length = 0)
     (hc : CodeAt im 0x479c (body moved1 moved2)) :
     CodeAt im 0x4e38 scanRankCode ∧ CodeAt im 0x4e68 DpBoot.embedded := by
   obtain ⟨_,r⟩ := split_code hc
@@ -687,9 +687,9 @@ theorem scan_and_embedded_at {im : Image} {moved1 moved2 : List (BitVec 32)}
   change CodeAt im 0x4e68 _ at r
   exact ⟨scan,(split_code r).1⟩
 theorem linked (h : Layout p) {moved1 moved2 : List (BitVec 32)}
-    (h1 : moved1.length = 192) (h2 : moved2.length = 12)
+    (h1 : moved1.length = 192) (h2 : moved2.length = 0)
     (hc : CodeAt p.image 0x479c (body moved1 moved2)) :
-    At p ∧ CodeAt p.image 0x4ac4 moved1 ∧ CodeAt p.image 0x5148 moved2 := by
+    At p ∧ CodeAt p.image 0x4ac4 moved1 ∧ CodeAt p.image 0x50cc moved2 := by
   obtain ⟨rc,r⟩ := split_code hc
   rw [Fold91.next,rowCode_length] at r
   change CodeAt p.image 0x4ac4 _ at r
@@ -704,10 +704,10 @@ theorem linked (h : Layout p) {moved1 moved2 : List (BitVec 32)}
   change CodeAt p.image 0x4e68 _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,DpBoot.embedded_length] at r
-  change CodeAt p.image 0x5108 _ at r
+  change CodeAt p.image 0x508c _ at r
   obtain ⟨sh,mv2⟩ := split_code r
   rw [Fold91.next,Store.shared_length] at mv2
-  change CodeAt p.image 0x5148 _ at mv2
+  change CodeAt p.image 0x50cc _ at mv2
   have hst : CodeAt p.image 0x479c startCode := CodeAt.sub rc 0 3 (by decide)
   have hlp : CodeAt p.image 0x47a8 loopCode := CodeAt.sub rc 3 12 (by decide)
   have hls : CodeAt p.image 0x47f0 Winner.loadLShift := CodeAt.sub rc 21 11 (by decide)
@@ -722,7 +722,7 @@ theorem linked (h : Layout p) {moved1 moved2 : List (BitVec 32)}
   have hcopy : CodeAt p.image 0x47d8 Store.copyCode := CodeAt.sub rc 15 6 (by decide)
   have slink : Store.Linked p := by
     refine ⟨⟨hls,hhd,hsg,hhs,htail⟩,hfr,hsr,hwr,hms,sh,hcopy,?_,?_,?_⟩
-    · rw [h.yes]; exact ⟨0x2a38,rfl,by decide⟩
+    · rw [h.yes]; exact ⟨0x29bc,rfl,by decide⟩
     · rw [h.no]; exact ⟨0x2640,rfl,by decide⟩
     · intro k; rw [h.back]
       exact ⟨0x1060,by fin_cases k <;> rfl,by fin_cases k <;> decide⟩

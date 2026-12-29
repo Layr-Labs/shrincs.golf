@@ -188,7 +188,7 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       · cases hrun
       · rename_i M' hcopy
         obtain ⟨u, k1, hk1, hrr, hr', hL1, hL2, st1, hupc, hu7, hu6, hu10, hu11, hu12, hu2, humem⟩ :=
-          head_run hc hBn hhead (hw.trans he) hp h10 h11 hb
+          step hc hBn hhead (hw.trans he) hp h10 h11 hb
         obtain ⟨hsrcL, hwL⟩ := lzCopy_bounds L M src w M' hL1 hcopy
         have hr'n : r' ≤ n := by rcases hr' with h | h <;> omega
         obtain ⟨v, st2, hvpc, hv11, hv10, hv12, hv2, hvb, hvout⟩ :=
@@ -252,7 +252,7 @@ theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       · cases hrun
       · rename_i M' hcopy
         obtain ⟨u, k1, hk1, hrr, hr', hL1, hL2, st1, hupc, hu7, hu6, hu10, hu11, hu12, hu2, humem⟩ :=
-          head_run hc hBn hhead (hw.trans he) hp h10 h11 hb
+          step hc hBn hhead (hw.trans he) hp h10 h11 hb
         obtain ⟨hsrcL, hwL⟩ := lzCopy_bounds L M src w M' hL1 hcopy
         have hr'n : r' ≤ n := by rcases hr' with h | h <;> omega
         obtain ⟨v, st2, hvpc, hv11, hv10, hv12, hv2, hvb, hvout⟩ :=

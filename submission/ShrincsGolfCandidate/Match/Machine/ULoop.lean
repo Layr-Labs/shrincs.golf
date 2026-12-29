@@ -31,7 +31,7 @@ def sgS:List (BitVec 32):=packetCodeS++askCode++ecallCode++reduceCode++[0x78067#
 /-- MG: F2 at pc+220: setup, `jal x15,S; j pc+396`, S (pc+272), 3 prepare words, the save (pc+396), `j` to F2's
 exit (pc-2532), `Lz.bR1`; the exit (`freshExit`, `jalr x0,0(x1)`) is in the walk's freed words. -/
 def batchFreshCode:=freshSetup++[0x8007ef#32,0x800006f#32]++sgS ++
-  [0xfe000893#32,0x9d1fe0ef#32,0x2e00106f#32]++freshAddr++saveCode++[0xc78ff06f#32,0xf89fe06f#32]
+  [0xfe000893#32,0x9d1fe0ef#32,0xd40fd06f#32]++freshAddr++saveCode++[0xc78ff06f#32,0xf89fe06f#32]
 abbrev fExit:=freshExit++[0x8067#32]
 structure FreshBlocks (image:Image) (b:Word):Prop where
   setup:CodeAt image (b+220) freshSetup

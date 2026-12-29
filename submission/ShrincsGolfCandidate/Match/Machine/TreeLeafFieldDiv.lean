@@ -1172,10 +1172,10 @@ theorem packedWords_radix (c : Nat) (hc : c < modulus) :
   congr 1 <;> first | omega | (congr 1 <;> omega)
 theorem CoefficientAt.first_load {image : Image} {entry : Word} (hcode : CodeAt image entry Ntt.code)
     {s : MachineState} {i c : Nat} (h : CoefficientAt s i c)
-    (hpc : s.pc = entry + 108#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
+    (hpc : s.pc = entry + 100#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
     (hcur : s.getReg .x10 = BitVec.ofNat 64 (coefBase + 24 * i))
     (hmask : s.getReg .x3 = BitVec.ofNat 64 (radix - 1)) (hc : c < modulus) :
-    ∃ t, Steps image s 11 11 t ∧ t.pc = entry + 152#64 ∧
+    ∃ t, Steps image s 11 11 t ∧ t.pc = entry + 144#64 ∧
       RegsPreserved [.x12, .x13, .x14, .x15, .x16, .x17] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       ((t.getReg .x15).toNat, (t.getReg .x16).toNat, (t.getReg .x17).toNat) = radixWords c := by
   have access (off : Nat) (ha : off % 8 = 0) (hb : off ≤ 16) :
@@ -1205,7 +1205,7 @@ private theorem first_band (c : Nat) (hc : c < modulus) :
 theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
     (hcode : CodeAt image entry Ntt.code)
     {s : MachineState} {i j c table : Nat} (h : CoefficientAt s i c)
-    (hpc : s.pc = entry + 108#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
+    (hpc : s.pc = entry + 100#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
     (hj : j < 1024) (hc : c < modulus)
     (hcur : s.getReg .x10 = BitVec.ofNat 64 (coefBase + 24 * i))
     (hwork : s.getReg .x9 = BitVec.ofNat 64 (workBase + 24 * j))
@@ -1217,7 +1217,7 @@ theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
        BitVec.ofNat 64 Ntt.biasWords.2.2)) :
     let a := coefBase + 24 * i
     let b := workBase + 24 * j
-    ∃ t, Steps image s 30 30 t ∧ t.pc = entry + 252#64 ∧
+    ∃ t, Steps image s 29 29 t ∧ t.pc = entry + 216#64 ∧
       RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x24] s t ∧
       Ntt.cell t (BitVec.ofNat 64 a) = Ntt.cell t (BitVec.ofNat 64 b) ∧
       radixValue (Ntt.cellLimbs t (BitVec.ofNat 64 b)) = c + 64 * modulus ∧
@@ -1298,7 +1298,7 @@ theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
 theorem CoefficientAt.first_prepare {image : Image} {entry : Word}
     (hcode : CodeAt image entry Ntt.code)
     {s : MachineState} {i j c table : Nat} (h : CoefficientAt s i c)
-    (hpc : s.pc = entry + 108#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
+    (hpc : s.pc = entry + 100#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
     (hj : j < 1024) (hc : c < modulus)
     (hcur : s.getReg .x10 = BitVec.ofNat 64 (coefBase + 24 * i))
     (hwork : s.getReg .x9 = BitVec.ofNat 64 (workBase + 24 * j))
@@ -1310,7 +1310,7 @@ theorem CoefficientAt.first_prepare {image : Image} {entry : Word}
        BitVec.ofNat 64 Ntt.biasWords.2.2)) :
     let a := coefBase + 24 * i
     let b := workBase + 24 * j
-    ∃ t, Steps image s 30 30 t ∧ t.pc = entry + 252#64 ∧
+    ∃ t, Steps image s 29 29 t ∧ t.pc = entry + 216#64 ∧
       RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x24] s t ∧
       Ntt.cell t (BitVec.ofNat 64 a) = Ntt.cell t (BitVec.ofNat 64 b) ∧
       radixValue (Ntt.cellLimbs t (BitVec.ofNat 64 b)) = c + 64 * modulus ∧
@@ -1756,13 +1756,14 @@ structure Fixed (l : Fin 4) (j ro : Nat) (s : MachineState) : Prop where
   coset : s.getReg .x25 = w j
   table : s.getReg .x26 = w (ro + twiddleOffset)
   work : s.getReg .x28 = w 0x48000
+  stride : s.getReg .x27 = w 24
   loaded : Loaded ro s
 theorem Fixed.keep (h : Fixed l j ro s) (r : RegsPreserved clob s t)
     (f : MemEqOutside (frame l) s t) : Fixed l j ro t :=
   ⟨(r _ (by decide)).trans h.mask, (r _ (by decide)).trans h.recip, (r _ (by decide)).trans h.hi,
    (r _ (by decide)).trans h.corr, (r _ (by decide)).trans h.base, (r _ (by decide)).trans h.len,
    (r _ (by decide)).trans h.coset, (r _ (by decide)).trans h.table, (r _ (by decide)).trans h.work,
-   h.loaded.keep f⟩
+   (r _ (by decide)).trans h.stride, h.loaded.keep f⟩
 structure Cursor (l : Fin 4) (ro i : Nat) (s : MachineState) : Prop where
   coeff : s.getReg .x10 = w (coef (min i (D l)))
   matrix : s.getReg .x11 = w (row ro (min i (D l)))
@@ -1833,10 +1834,11 @@ theorem Output.keep {k : Nat} (h : Output a j k s)
     simpa only [Digit, cellLimbs, same.2 hk] using h.2 hk
 theorem emit (hc : CodeAt image entry code) (hi : i < D l)
     (fix : Fixed l j ro s) (cur : Cursor l ro i s) (src : Input a j i s)
-    (pc : s.pc = if j = 0 then entry + 108#64 else entry + 76#64)
-    (left : s.getReg .x9 = w (dst l i)) :
-    ∃ t, Steps image s (if j = 0 then 30 else 110) (if j = 0 then 30 else 167) t ∧
-      t.pc = entry + 252#64 ∧ RegsPreserved innerRegs s t ∧ MemEqOutside (changes l i) s t ∧
+    (pc : s.pc = if j = 0 then entry + 100#64 else entry + 92#64)
+    (left : s.getReg .x9 = w (dst l i))
+    (seed : cell s (s.getReg .x9) = (w biasWords.1,w biasWords.2.1,w biasWords.2.2)) :
+    ∃ t, Steps image s (if j = 0 then 29 else 131) (if j = 0 then 29 else 197) t ∧
+      t.pc = entry + 216#64 ∧ RegsPreserved innerRegs s t ∧ MemEqOutside (changes l i) s t ∧
       Output a j i t ∧ Cursor l ro (i+1) t := by
   have above := fix.loaded.above
   have bound := fix.loaded.bound
@@ -1874,10 +1876,8 @@ theorem emit (hc : CodeAt image entry code) (hi : i < D l)
   · simp only [if_neg hz] at src pc ⊢
     have read := twist_matrix_read s (w (row ro i)) (hi.trans_le d) (fix.loaded.twist i (hi.trans_le d))
     have loose := limb_band_loose (by decide : 0 ≤ 10) src.1
-    have seed := fix.loaded.bias
     rw [← mat] at read
     rw [← right] at loose
-    rw [← fix.base] at seed
     have al := fix.loaded.align
     obtain ⟨t,run,tp,tr,f,same,rv,band,x,y,z⟩ := twist_band_run hc s pc (2^i % modulus)
       fix.base left right mat (by unfold dst ptr; omega) (by unfold coef coefBase; omega)
@@ -1906,54 +1906,69 @@ theorem Output.same (h : Output a j i s) (m : ∀ p, t.getMem p = s.getMem p) :
 theorem word_zero {n : Nat} (hn : n < 2^64) : w n = 0#64 ↔ n = 0 := by
   rw [← BitVec.toNat_inj, bv_ofNat_toNat_of_lt hn]
   rfl
-def price (l : Fin 4) (j i later : Nat) :=
-  if i < D l then 6 + (if j = 0 then 30 else later) else 11
+def price (l : Fin 4) (j i pre later : Nat) :=
+  if i < D l then pre + (if j = 0 then 29 else later) else pre-1
 theorem prepare (hc : CodeAt image entry code) (hi : i < size l) (hj : j < 2^64)
     (fix : Fixed l j ro s) (cur : Cursor l ro i s) (src : Input a j i s)
     (pc : s.pc = entry + 52#64) (idx : s.getReg .x29 = w (rev l i)) :
-    ∃ t, Steps image s (price l j i 110) (price l j i 167) t ∧
-      t.pc = entry + 252#64 ∧ RegsPreserved innerRegs s t ∧ MemEqOutside (changes l i) s t ∧
+    ∃ t, Steps image s (price l j i 10 131) (price l j i 13 197) t ∧
+      t.pc = entry + 216#64 ∧ RegsPreserved innerRegs s t ∧ MemEqOutside (changes l i) s t ∧
       Output a j i t ∧ Cursor l ro (i+1) t := by
-  obtain ⟨u,su,up,ur,um,left⟩ := prep_address hc s pc _ idx fix.work
+  obtain ⟨u,su,up,ur,um,left⟩ := prep_address hc s pc _ idx fix.work fix.stride
   have dn := (dBound l).1
-  rw [cur.remain] at up
-  simp only [word_zero (by omega : D l-i < 2^64), Nat.sub_eq_zero_iff_le] at up
+  have above := fix.loaded.above
+  have bound := fix.loaded.bound
+  have ri := (rev_lt l i).trans_le (Pass.size_bound l)
+  have ub := (ur .x8 (by decide)).trans fix.base
+  obtain ⟨t,ut,tp,tr,eq,tm⟩ := seed_bias hc u 15 rfl up ub left
+    fix.loaded.align (by omega) (by omega)
+    (by unfold MEMORY_BYTES; omega) (Or.inl (by omega))
+  rw [left,ub] at eq
+  simp only [cell, um] at eq
+  have key : cell t (w (dst l i)) = _ := eq.trans fix.loaded.bias
+  obtain ⟨b,tb,bp,br,bm⟩ := prep_pad hc t tp
+  rw [tr _ (by decide), ur _ (by decide), cur.remain] at bp
+  have r : RegsPreserved [.x9,.x12,.x30] s b :=
+    (ur.trans tr (c := [.x9,.x12,.x30]) (by decide) (by decide)).trans br (by decide) (by decide)
+  have m : MemEqOutside [(dst l i,dst l i+24)] s b :=
+    fun p hp => (bm p).trans ((tm p hp).trans (um p))
+  have k : cell b (w (dst l i)) = (w biasWords.1,w biasWords.2.1,w biasWords.2.2) := by
+    simp only [cell,bm]; exact key
+  simp only [word_zero (by omega : D l-i < 2^64), Nat.sub_eq_zero_iff_le] at bp
   by_cases e : i < D l
-  · rw [if_neg (by omega)] at up
-    obtain ⟨v,uv,vp,vr,vm⟩ := prep_coset hc u up
-    rw [ur .x25 (by decide),fix.coset] at vp
+  · rw [if_neg (by omega)] at bp
+    obtain ⟨v,uv,vp,vr,vm⟩ := prep_coset hc b bp
+    rw [r .x25 (by decide),fix.coset] at vp
     simp only [word_zero hj] at vp
-    have r : RegsPreserved [.x9,.x30] s v := ur.trans vr (by decide) (by decide)
-    have m (p : Word) := (vm p).trans (um p)
-    have cv : Cursor l ro i v := ⟨(r _ (by decide)).trans cur.coeff,
-      (r _ (by decide)).trans cur.matrix, (r _ (by decide)).trans cur.remain⟩
-    obtain ⟨t,vt,tp,tr,tm,out,c⟩ := emit hc e (fix.keep (r.mono (by decide)) (fun p _ => m p))
-      cv (src.same m) vp ((vr _ (by decide)).trans left)
+    have rv : RegsPreserved [.x9,.x12,.x30] s v := r.trans vr (by decide) (by decide)
+    have mv : MemEqOutside (changes l i) s v :=
+      fun p hp => (vm p).trans (m p (fun q h => hp q (by obtain rfl := List.mem_singleton.mp h; simp [changes])))
+    have same := src.keep (t := v) (fun _ => by
+      have := Pass.size_bound l
+      rw [show cell v (w (coef i)) = cell b (w (coef i)) by simp only [cell,vm]]
+      apply cell_preserved (by unfold coef coefBase MEMORY_BYTES; omega) m
+      simp [coef,coefBase,dst,ptr]; omega)
+    have lv := (vr .x9 (by decide)).trans ((br .x9 (by decide)).trans ((tr .x9 (by decide)).trans left))
+    have kv : cell v (v.getReg .x9) = (w biasWords.1,w biasWords.2.1,w biasWords.2.2) := by
+      rw [lv]; simp only [cell,vm]; exact k
+    have cv : Cursor l ro i v := ⟨(rv _ (by decide)).trans cur.coeff,
+      (rv _ (by decide)).trans cur.matrix, (rv _ (by decide)).trans cur.remain⟩
+    obtain ⟨z,vz,zp,zr,zm,out,c⟩ := emit hc e (fix.keep (rv.mono (by decide)) (subframe mv))
+      cv same vp lv kv
     simp only [price, if_pos e]
-    exact ⟨t,(su.trans uv).trans vt,tp,r.trans tr (by decide) (by decide),
-      fun p hp => (tm p hp).trans (m p),out,c⟩
-  · rw [if_pos (by omega)] at up
-    have above := fix.loaded.above
-    have bound := fix.loaded.bound
-    have ri := (rev_lt l i).trans_le (Pass.size_bound l)
-    have ub := (ur .x8 (by decide)).trans fix.base
-    obtain ⟨t,ut,tp,tr,eq,tm⟩ := seed_bias hc u 57 (Or.inr rfl) up ub left
-      fix.loaded.align (by omega) (by omega)
-      (by unfold MEMORY_BYTES; omega) (Or.inl (by omega))
-    rw [left,ub] at eq
-    simp only [cell, um] at eq
-    have key : cell t (w (dst l i)) = _ := eq.trans fix.loaded.bias
-    have digit : Digit t (dst l i) (value a j i) := by
-      simp only [Digit, cellLimbs, key, w, value, dif_pos hi, CosetNTT.Clip.twist, dif_neg e]
+    exact ⟨z,(((su.trans ut).trans tb).trans uv).trans vz,zp,rv.trans zr (by decide) (by decide),
+      mv.trans zm,out,c⟩
+  · rw [if_pos (by omega)] at bp
+    have digit : Digit b (dst l i) (value a j i) := by
+      simp only [Digit, cellLimbs, k, w, value, dif_pos hi, CosetNTT.Clip.twist, dif_neg e]
       have h : ((w biasWords.1).toNat,(w biasWords.2.1).toNat,(w biasWords.2.2).toNat) =
           biasWords := by decide
       rw [h, show radixValue biasWords = 64 * modulus from bias_value]
       refine ⟨?_, ?_⟩
       · norm_num [LimbBand, biasWords, radix, high, correction]
       · rw [Nat.cast_mul, ZMod.natCast_self, mul_zero]; rfl
-    have r : RegsPreserved [.x9,.x12,.x30] s t := ur.trans tr (by decide) (by decide)
     simp only [price, changes, if_neg e]
-    refine ⟨t,su.trans ut,tp,r.mono (by decide),fun p hp => (tm p hp).trans (um p),
+    refine ⟨b,(su.trans ut).trans tb,bp,r.mono (by decide),m,
       ⟨digit,fun h => (e h).elim⟩,?_⟩
     have eq1 : min (i+1) (D l) = min i (D l) := by omega
     have eq2 : D l - (i+1) = D l - i := by omega
@@ -1961,9 +1976,9 @@ theorem prepare (hc : CodeAt image entry code) (hi : i < size l) (hj : j < 2^64)
     · rw [r _ (by decide),cur.coeff,eq1]
     · rw [r _ (by decide),cur.matrix,eq1]
     · rw [r _ (by decide),cur.remain,eq2]
-def budget (l : Fin 4) (j later : Nat) : Nat → Nat
+def budget (l : Fin 4) (j pre later : Nat) : Nat → Nat
   | 0 => 0
-  | n+1 => budget l j later n + price l j n later +
+  | n+1 => budget l j pre later n + price l j n pre later +
       (4 * (reverseAdvance (logLength l) (rev l n)).2 + 2)
 theorem rev_zero (m : Nat) : reverseIndex m 0 = 0 := by
   induction m with
@@ -1973,8 +1988,8 @@ theorem loop (hc : CodeAt image entry code) (hj : j < 2^64)
     (fix : Fixed l j ro s) (cur : Cursor l ro 0 s) (src : ∀ i, Input a j i s)
     (pc : s.pc = entry + 52#64) (idx : s.getReg .x29 = 0#64)
     (n : Nat) (hn : n ≤ size l) :
-    ∃ t, Steps image s (budget l j 110 n) (budget l j 167 n) t ∧
-      t.pc = (if n < size l then entry + 52#64 else entry + 276#64) ∧
+    ∃ t, Steps image s (budget l j 10 131 n) (budget l j 13 197 n) t ∧
+      t.pc = (if n < size l then entry + 52#64 else entry + 240#64) ∧
       RegsPreserved clob s t ∧ MemEqOutside (frame l) s t ∧ Cursor l ro n t ∧
       (n < size l → t.getReg .x29 = w (rev l n)) ∧
       (∀ k < n, Output a j k t) ∧ (∀ k, n ≤ k → k < size l → Input a j k t) := by
@@ -2043,7 +2058,7 @@ theorem setup (hc : CodeAt image entry code) (pc : s.pc = entry)
   obtain ⟨u,su,up,ur,um,m,r,h,c⟩ := setup_run hc s pc
     (by simpa only [w, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] using access 0 (by decide) (by decide))
     (access 8 (by decide) (by decide)) (access 16 (by decide) (by decide)) (access 24 (by decide) (by decide))
-  obtain ⟨t,ut,tp,tr,tm,n,d,jr,tb,_,work,idx,mat,x⟩ := cursors_run hc u up
+  obtain ⟨t,ut,tp,tr,tm,n,d,jr,tb,stride,work,idx,mat,x⟩ := cursors_run hc u up
   have mem (p : Word) := (tm p).trans (um p)
   rw [base] at m r h c
   rw [ur _ (by decide),base] at mat
@@ -2052,7 +2067,7 @@ theorem setup (hc : CodeAt image entry code) (pc : s.pc = entry)
       (tr _ (by decide)).trans (h.trans load.highReg), (tr _ (by decide)).trans (c.trans load.corr),
       (tr _ (by decide)).trans ((ur _ (by decide)).trans base),
       n.trans ((ur _ (by decide)).trans len), jr.trans ((ur _ (by decide)).trans coset),
-      tb.trans ((ur _ (by decide)).trans table), work, load.keep (l := l) (fun p _ => mem p)⟩, ?_⟩
+      tb.trans ((ur _ (by decide)).trans table), work, stride, load.keep (l := l) (fun p _ => mem p)⟩, ?_⟩
   constructor
   · simpa only [min_eq_left (Nat.zero_le _),coef,mul_zero,Nat.add_zero] using x
   · simpa only [min_eq_left (Nat.zero_le _),row,mul_zero,Nat.add_zero,w,bv_ofNat_add] using mat
@@ -2124,22 +2139,23 @@ theorem carries_full (m : Nat) : carries m (2^m) + 1 = 2*2^m := by
   induction m with
   | zero => rfl
   | succ m ih => rw [pow_succ', carries_pairs]; omega
-theorem budget_eq (l : Fin 4) (j later n : Nat) :
-    budget l j later n = min n (D l) * (6 + if j = 0 then 30 else later) +
-      (n - D l) * 11 + 4*carries (logLength l) n + 2*n := by
+theorem budget_eq (l : Fin 4) (j pre later n : Nat) :
+    budget l j pre later n = min n (D l) * (pre + if j = 0 then 29 else later) +
+      (n - D l) * (pre-1) + 4*carries (logLength l) n + 2*n := by
   induction n with
   | zero => simp [budget,carries]
   | succ i ih =>
     rw [budget,ih,carries]
     unfold price rev
     by_cases h : i < D l
-    · rw [if_pos h,min_eq_left h.le,min_eq_left h, Nat.succ_mul i]
+    · rw [if_pos h,min_eq_left h.le,min_eq_left h, Nat.succ_mul i, Nat.sub_eq_zero_of_le h.le, Nat.sub_eq_zero_of_le h]
       omega
-    · rw [if_neg h,min_eq_right (by omega : D l ≤ i),min_eq_right (by omega : D l ≤ i+1)]
+    · rw [if_neg h,min_eq_right (by omega : D l ≤ i),min_eq_right (by omega : D l ≤ i+1),
+        show i+1-D l = (i-D l)+1 by omega, Nat.succ_mul (i-D l)]
       omega
-theorem budget_full (l : Fin 4) (j later : Nat) :
-    budget l j later (size l) = D l * (6 + if j = 0 then 30 else later) +
-      (size l - D l) * 11 + (10*size l - 4) := by
+theorem budget_full (l : Fin 4) (j pre later : Nat) :
+    budget l j pre later (size l) = D l * (pre + if j = 0 then 29 else later) +
+      (size l - D l) * (pre-1) + (10*size l - 4) := by
   have eq := carries_full (logLength l)
   rw [← size_eq] at eq
   rw [budget_eq, min_eq_right (dBound l).2]
@@ -2154,9 +2170,9 @@ open Pass (w)
 open CosetNTT.Clip (D)
 open CosetNTT (size)
 def transformSteps (l : Fin 4) (j : Nat) :=
-  13 + Prep.budget l j 110 (size l) + ditSteps l
+  13 + Prep.budget l j 10 131 (size l) + ditSteps l
 def transformCycles (l : Fin 4) (j : Nat) :=
-  13 + Prep.budget l j 167 (size l) + ditCycles l
+  13 + Prep.budget l j 13 197 (size l) + ditCycles l
 abbrev transformRegs : List Reg := [.x3,.x4,.x5,.x6,.x9,.x10,.x11,.x12,.x13,.x14,.x15,
     .x16,.x17,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28,.x29,.x30,.x31]
 /-- One complete invocation of the shared transform. Coset zero consumes
@@ -2201,8 +2217,8 @@ theorem transform_run {image : Image} {entry : Word} (hc : CodeAt image entry co
       (by simp [Pass.slab,Prep.coef,coefBase]; omega)
     simpa only [Prep.Digit,cellLimbs,w,keep] using (done i (hi.trans_le ds)).2 hi
 theorem transform_cycles (l : Fin 4) (j : Nat) :
-    transformCycles l j = if j = 0 then (![347783,774629,347133,348358] : Fin 4 → Nat) l
-      else (![389705,860528,385493,393431] : Fin 4 → Nat) l := by
+    transformCycles l j = if j = 0 then (![418724,935495,417944,419414] : Fin 4 → Nat) l
+      else (![470132,1040831,464984,474686] : Fin 4 → Nat) l := by
   rw [transformCycles, Prep.budget_full]
   by_cases h : j = 0 <;> simp only [h, ↓reduceIte] <;> fin_cases l <;> decide
 end ShrincsGolfCandidate.S2769.Machine.Ntt

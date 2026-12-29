@@ -637,8 +637,8 @@ theorem coset_run (hc : Placed im l) (addr : Keygen.Table ro) (hj : j < cosets l
 
 def elapsed (l : Fin 4) : Nat → Nat
   | 0 => 0
-  | n+1 => elapsed l n + ((if n = 0 then (![347783,774629,347133,348358] : Fin 4 → Nat) l
-      else (![389705,860528,385493,393431] : Fin 4 → Nat) l) + (9*size l+27))
+  | n+1 => elapsed l n + ((if n = 0 then (![418724,935495,417944,419414] : Fin 4 → Nat) l
+      else (![470132,1040831,464984,474686] : Fin 4 → Nat) l) + (9*size l+27))
 
 theorem cosets_run (hc : Placed im l) (addr : Keygen.Table ro)
     (init : State l ro X 0 sp s) (n : Nat) (hn : n ≤ cosets l) :
@@ -714,7 +714,7 @@ private theorem ordinary_bound {k c : Nat} (run : Steps im s k c t) : k ≤ c :=
 def cycles (l : Fin 4) := 7 + (17 + 135*TreeField.prfCalls l) + (afterCost l + 3)
 
 theorem prices (l : Fin 4) :
-    cycles l = (![17019605,55672063,15518924,17317220] : Fin 4 → Nat) l := by
+    cycles l = (![18699086,59619292,17179555,18769611] : Fin 4 → Nat) l := by
   rw [cycles,afterCost,TreeField.conversion_cycles]
   fin_cases l <;> rfl
 
@@ -964,7 +964,7 @@ structure Fits : Prop where
   r4 : (p.rest.drop 1313).take 20 = ShrincsGolfCandidate.S2769.Machine.Survive.Fold91.Trace.SharedInit.whole
   r5 : (p.rest.drop 398).take 22 = Sr.TopE.Select.leftBodyP5
   r6 : (p.rest.drop 66).take 29 = Sr.TopE.Select.Fallback.C18.ownerHoleC
-  r7 : (p.rest.drop 301).take 31 = Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0x2e00106f#32]
+  r7 : (p.rest.drop 301).take 31 = Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0xd40fd06f#32]
   rOut : (p.rest.drop 144).take 5 = Sr.TopE.Select.buildDispatch
 
 theorem length : p.tail.length = 336 + p.rest.length := by
@@ -1072,7 +1072,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1314 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1241 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1099,7 +1099,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 11910 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 11837 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1698,7 +1698,7 @@ theorem init_at (h : p.Fits) : CodeAt p.image
   have r := CodeAt.sub (p.link h).rest 1313 20 (by have := h.words; omega)
   rw [h.r4] at r; exact r
 
-theorem sgS_at (h : p.Fits) : CodeAt p.image 0x3e18 (Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0x2e00106f#32]) := by
+theorem sgS_at (h : p.Fits) : CodeAt p.image 0x3e18 (Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0xd40fd06f#32]) := by
   have r := CodeAt.sub (p.link h).rest 301 31 (by have := h.words; omega)
   rw [h.r7] at r; exact r
 
@@ -1911,15 +1911,13 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1314 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1241 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
     simp only [List.length_append, Lower.books_length, fTables_length, show offerBytes.length = 32 from rfl]
-  have hs2 : CodeAt p.image 0x4e68#64 BootPack.s2SlotCode := (Fold91.split_code embeddedAt).1
-  have hlz : CodeAt p.image 0x50a4#64 (Lz.SgC.lzLoopCode ++ LzSg.retCode) := by
-    have r := (Fold91.split_code embeddedAt).2
-    rw [Fold91.next, DpBoot.s2Slot_length] at r; exact r
+  have hs2 : CodeAt p.image 0x4e68#64 BootPack.s2SlotCode := embeddedAt
+  have hlz : CodeAt p.image 0x23e4#64 (Lz.SgC.lzLoopCode ++ LzSg.retCode) := CodeAt.sub (p.codeAt_pnExit h) 0 25 (by decide)
   obtain ⟨u1, m1, y1, hm1, hy1, hr1, hu1_pc, hu1_sp, hu1_pad, hu1_suf, hu1_rt, hu1_m⟩ :=
     BootPack.signBoot_core (p.codeAt_entry h) p.convert_fold_at (p.convert_foldGlue1_at h) hs2 hlz
       (p.codeAt_dpRow h) (p.codeAt_copyWords h) (p.codeAt_dpChain h) (p.codeAt_lz1B h) (p.codeAt_buildAllDp h) (p.codeAt_sfg2 h)

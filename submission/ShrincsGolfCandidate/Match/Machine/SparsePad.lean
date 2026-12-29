@@ -101,7 +101,7 @@ def miss2 : List (BitVec 32) := [0xd4dff06f#32]
 def missCode : List (BitVec 32) := miss0 ++ (miss1 ++ miss2)
 
 def copyCode : List (BitVec 32) := Release.moveCode ++ [0x00008067#32]
-def shared : List (BitVec 32) := FreshRows.reread ++ [0xe41fd06f#32]
+def shared : List (BitVec 32) := FreshRows.reread ++ [0xebdfd06f#32]
 def dispCode : List (BitVec 32) := [0x000012b7#32, 0x00550463#32, 0x1890106f#32, 0xcb9fe06f#32]
 shrincs_block dispPreBlk := symRun {} (dispCode.take 2) 0x2f84#64 2
 
@@ -485,9 +485,9 @@ structure Linked (p : Parts) : Prop where
   search : CodeAt p.image 0x48ac FreshRows.searchCode
   write : CodeAt p.image 0x4914 writeCode
   miss : CodeAt p.image 0x4978 missCode
-  shared : CodeAt p.image 0x5108 shared
+  shared : CodeAt p.image 0x508c shared
   copy : CodeAt p.image 0x47d8 copyCode
-  winJump : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = 0x5108
+  winJump : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = 0x508c
   failJump : ∃ d, decodeInstruction p.fail = some (.base (.JAL .x0 d)) ∧ 0x2338 + signExtend21 d = 0x4978
   startJump : ∀ l : Fin 3, ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧
     Starts.pc (layer l) 56 + signExtend21 d = 0x484c
@@ -564,16 +564,16 @@ theorem failure (fit : p.Fits) (hc : Linked p) (hp : s.pc = 0x2338)
   exact ⟨v,1+k,by omega,jump.trans st,pos,mem⟩
 
 theorem yes_run (fit : p.Fits) (hc : Linked p)
-    (hp : s.pc = 0x5144) (x10 : s.getReg .x10 = 0x4900) (tag : s.getMem 0x1a040 = w l.val)
+    (hp : s.pc = 0x50c8) (x10 : s.getReg .x10 = 0x4900) (tag : s.getMem 0x1a040 = w l.val)
     (dg : Mid.DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n)
     (a : PairAt s 0x60000 (htShape l) win.pair) (ok : WotsOK (l.val+1) win.word)
     (digitsAt : WDigs s win.word (htL (l.val+1))) :
     ∃ t k c, k ≤ cost l + 4 ∧ c ≤ cost l + 7 ∧ Steps p.image s k c t ∧ t.pc = 0x47a8 ∧
       t.getReg .x20 = w (recordAt l n) ∧ MemEqOutside (frame l n) s t ∧
       cell t (count l) = w (n+1) ∧ WinAt t l n (htTree l gd.pos.nat) win := by
-  have hj : CodeAt p.image 0x5144 [0xe41fd06f#32] := CodeAt.sub hc.shared 15 1 (by decide)
-  have step1 := Sr.UO.Retry.jump hj 0x1fde40#21 rfl hp
-  rw [show (0x5144 : Word) + signExtend21 0x1fde40#21 = 0x2f84 by decide] at step1
+  have hj : CodeAt p.image 0x50c8 [0xebdfd06f#32] := CodeAt.sub hc.shared 15 1 (by decide)
+  have step1 := Sr.UO.Retry.jump hj 0x1fdebc#21 rfl hp
+  rw [show (0x50c8 : Word) + signExtend21 0x1fdebc#21 = 0x2f84 by decide] at step1
   let v1 := s.setPC 0x2f84
   have hdisp : CodeAt p.image 0x2f84 dispCode := CodeAt.sub (p.cash_at fit) 270 4 (by decide)
   have hpre : CodeAt p.image 0x2f84 (dispCode.take 2) := CodeAt.sub hdisp 0 2 (by decide)
@@ -623,7 +623,7 @@ theorem after_write {active : Active} (fit : p.Fits) (hn : n < 26)
 theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
     (fit : p.Fits) (hc : Linked p) (cap : j ≤ REJ_CAP)
     (tag : s.getMem 0x1a040 = w l.val) (sv : Resume.Saved p s sk msg top x fuel i j gd.pos)
-    (a : Ready s j l cache) (q : FreshRows.Queried l gd cr 0x5144 s t y c)
+    (a : Ready s j l cache) (q : FreshRows.Queried l gd cr 0x50c8 s t y c)
     (ok : ∀ pair ans, y.top = some (pair,ans) →
       WotsOK (l.val+1) ((decodeHWotsTarget (l.val+1) cr ans).getD [])) :
     ∃ k cyc u, k ≤ 41200 ∧ Steps p.image t k cyc u ∧
@@ -739,7 +739,7 @@ theorem signTree_run (fit : p.Fits) (hc : Linked p) (cap : j ≤ REJ_CAP)
   | none =>
     obtain ⟨off,jump,target⟩ := hc.winJump
     have lt : 0 < htCarryT (l.val+1) := by fin_cases l <;> decide
-    have read : CodeAt p.image 0x5108 FreshRows.reread := CodeAt.sub hc.shared 0 15 (by decide)
+    have read : CodeAt p.image 0x508c FreshRows.reread := CodeAt.sub hc.shared 0 15 (by decide)
     have call := FreshRows.again_run hc.winner hc.fresh hc.search read off jump target fit d dec dst hp tag sv.inp
       base tr dg a.1.prefixAt hit carry (Nat.mod_lt _ lt)
     rw [miss_eq (l := l) _ _ hit]

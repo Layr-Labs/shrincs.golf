@@ -1,7 +1,3 @@
--- 2026-12-18, Kasimir. Split the paired coverage proofs by load.
--- Modified 2026-12-18 by Kasimir. Removed unused legacy marginal checks.
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
--- 2026-12-18, Kasimir. Added paired finite averages below the existing bounds.
 import ShrincsGolfCandidate.Match.CodeWHighRows
 import ShrincsGolfCandidate.Match.Paired2753
 set_option debug.skipKernelTC true
@@ -544,8 +540,6 @@ theorem high_fit (h : cost U q 1 ≤ n * 2^48) : Fits U q 1 (Loss.units 200 n) :
   Local.fits (d := 48) rfl (.inl rfl) (by rw [← cost_eq (.inl rfl)]; exact h)
 end
 end Pair54.Row.Live.High.Cache.Pack
--- 2026-12-18, Kasimir. Two middle ranks with one shared order per path.
--- Uses CodeWHighRows and Flow, adapted from PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow
 open ShrincsGolfCandidate.CodeW (cwList)
@@ -640,8 +634,6 @@ noncomputable def rearRate (e f a b z i : ℕ) :=
   rateAt (poly true (opposite e) (opposite f) a b z) (denom true f (a+b+z) (a+b)) (a+b) i 0
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Compact proposal for the paired local rows.
--- Adapted from CodeWHighRows and Flow by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow
 set_option Elab.async false
@@ -755,8 +747,6 @@ theorem okA1 : frontOK 8 0 frontA = true := by decide +kernel
 theorem okA2 : rearOK 8 0 rearA = true := by decide +kernel
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Two middle ranks with one shared order per path.
--- Uses CodeWHighPack, adapted from PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 open Up (plus ceilQ)
@@ -810,8 +800,6 @@ abbrev Limits (q k : ℕ) :=
   (pricePair 64 q k ≤ (if k = 1 then (source7 2 q).mean * 2^48 else (source7 2 q).sec * 2^16))
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Intermediate rows for checked paired evaluations.
--- Adapted from CodeWHighPack and Radix7, PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 set_option Elab.async false
@@ -869,7 +857,6 @@ def discounts (k : ℕ) : List (List ℕ) :=
     [1000000, 1000000, 526172, 559599, 590428, 618930, 645326, 669805, 692533, 713655, 733304, 751598, 768644, 784542, 799381, 813243, 826204, 838333, 849692, 860339, 870327, 879705, 888517, 896803, 904602, 911947, 918870, 925400, 931563]]
 def originalLimit (i q k : ℕ) :=
   if k = 1 then (Window.source7 i q).mean * 2^48 else (Window.source7 i q).sec * 2^16
--- 2026-12-18, Kasimir. Keep two extra decimal places in the
 def discountUnit (k : ℕ) := if k = 1 then 10000 else 1000000
 def tight (i q k : ℕ) :=
   originalLimit i q k * (((discounts k).getD i []).getD q (discountUnit k)) / discountUnit k
@@ -882,8 +869,6 @@ theorem finish_saved {q k i : ℕ} {T : Rows}
   rw [h]; exact g
 end
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Propose the intermediate rows of the six paired steps.
--- Adapted from CodeWHighPack and Radix7, PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired.Maker
 open Flow
 set_option Elab.async false
@@ -1017,7 +1002,6 @@ def generate (q k n : ℕ) : Lean.Elab.Command.CommandElabM Unit := do
     v := proposal q k books v
     Split.proofTable (Lean.Name.mkSimple s!"v{d+1}") (v.toList.map Array.toList)
 end Pair54.Row.Live.High.Cache.Paired.Maker
--- 2026-12-18, Kasimir. Six checked cells and three route bounds per load.
 namespace Pair54.Row.Live.High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
@@ -1062,7 +1046,6 @@ checkPaired exampleProof 2 2
 theorem check : Within 2 2 := exampleProof
 end Example
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Check the two equal-order terms separately
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 set_option Elab.async false
@@ -1148,7 +1131,6 @@ elab "checkSplit " result:ident q:num : command => do
   elabCommand (← `(theorem $result:ident : Within $q 2 :=
     of_saved $(h 6) $(r 0) $(r 1) $(r 2)))
 end Pair54.Row.Live.High.Cache.Paired
--- 2026-12-18, Kasimir. Direct checks at the eight smallest loads.
 namespace Pair54.Row.Live.High.Cache.Paired.Small
 set_option Elab.async false
 set_option maxHeartbeats 96000000

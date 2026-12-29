@@ -1,15 +1,3 @@
--- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); PR 998 already shares the sorter, so the sorter change above is superseded.
--- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
--- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
--- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
--- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 import ShrincsGolfCandidate.Match.Machine.NttLoaded
 import ShrincsGolfCandidate.Match.Machine.Rod
 set_option debug.skipKernelTC true
@@ -22,7 +10,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1500000
 def packed (entry back : BitVec 32) (im : Image) (suffix : List Byte) : Image :=
   ⟨entry :: (im.code.drop 1 ++ driver back),suffix⟩
-variable {entry back : BitVec 32} {im : Image} {suffix : List Byte}
+variable {entry back : BitVec 32} {dst : Word} {im : Image} {suffix : List Byte}
 theorem packed_code {pc : Word} {ws : List (BitVec 32)} (h : CodeAt im pc ws)
     (start : 0x1004 ≤ pc.toNat) : CodeAt (packed entry back im suffix) pc ws := by
   obtain ⟨l,al,end',p⟩ := h
@@ -55,14 +43,14 @@ theorem packed_links (n : Nat) (hn : 0 < n) (len : im.code.length = n)
     · rw [body,W,bv_ofNat_toNat_of_lt (by omega)]
     · rw [body,driver_length]
       omega
-structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
+structure Jumps (entry back : BitVec 32) (n : Nat) (dst : Word) : Prop where
   front : ∃ d, decodeInstruction entry = some (.base (.JAL .x0 d)) ∧
     0x1000#64+signExtend21 d = W (4096+4*n)
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
-    W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
-theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 :=
+    W (4096+4*n)+232#64+signExtend21 d = dst
+theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 0x13dc#64 :=
   ⟨⟨6164#21,rfl,rfl⟩,⟨2091744#21,rfl,rfl⟩⟩
-theorem sg_jumps : Jumps 0x0110606f#32 0xae5f906f#32 6660 :=
+theorem sg_jumps : Jumps 0x0110606f#32 0xae5f906f#32 6660 0x13dc#64 :=
   ⟨⟨26640#21,rfl,rfl⟩,⟨2071268#21,rfl,rfl⟩⟩
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
@@ -74,14 +62,14 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev bootSteps := 13300001
 abbrev bootCycles := 13300004
 theorem boot {n a : Nat} {s : MachineState}
-    (jumps : Jumps entry back n) (hn : 0 < n) (len : im.code.length = n)
+    (jumps : Jumps entry back n dst) (hn : 0 < n) (len : im.code.length = n)
     (fit : 4096+4*(n+136) < 2^64)
     (hp : s.pc = 0x1000#64) (hr : s.getReg .x2 = W (a+74624))
     (ha : a%8 = 0) (hb : a+74624+suffix.length ≤ MEMORY_BYTES)
     (pad : s.getMem (W (a+74616)) = 0#64) (ss : DataAt suffix (a+74624) s) :
     ∃ t steps cost, Steps (packed entry back im suffix) s steps cost t ∧
       steps ≤ bootSteps ∧ cost ≤ bootCycles ∧
-      t.pc = 0x13dc ∧ t.getReg .x2 = W a ∧
+      t.pc = dst ∧ t.getReg .x2 = W a ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ suffix) a t ∧
       MemEqOutside [(a,a+74616)] s t := by
   obtain ⟨hf,hc⟩ := packed_links (entry:=entry) (back:=back) (suffix:=suffix) n hn len fit

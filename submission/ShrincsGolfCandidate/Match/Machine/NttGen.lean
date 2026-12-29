@@ -1,4 +1,3 @@
--- Added 2026-12-16 (Yukon, link G): startup generator for Ntt.data; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.NttRun
 import ShrincsGolfCandidate.Match.Machine.Defs
 import Mathlib.Data.Nat.Bitwise
@@ -1424,14 +1423,14 @@ theorem data_at {t : MachineState} {b : Nat} (hH : HdrAt t b) (hR : RecsAt t b (
       exact hm
 shrincs_block twSetBlock := symRun {} ((genPre.drop 34).take 6) 0x1000#64 6
 def genSteps : Nat := 13300000
-theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
+theorem gen_run {im : Image} {genPC dst : Word} {jw : BitVec 32} {d : BitVec 21}
     (hc : CodeAt im genPC (genCode jw))
     (hj : decodeInstruction jw = some (.base (.JAL .x0 d)))
-    (ht : genPC + 232#64 + signExtend21 d = 0x13dc#64)
+    (ht : genPC + 232#64 + signExtend21 d = dst)
     (b : Nat) (hb : b % 8 = 0) (hr : b + 74624 ≤ MEMORY_BYTES)
     (s : MachineState) (hp : s.pc = genPC) (sp : s.getReg .x2 = BitVec.ofNat 64 (b + 74624)) :
     ∃ t k, Steps im s k (k + 3) t ∧ k ≤ genSteps ∧
-      t.pc = 0x13dc#64 ∧ t.getReg .x2 = BitVec.ofNat 64 b ∧
+      t.pc = dst ∧ t.getReg .x2 = BitVec.ofNat 64 b ∧
       t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x18 = s.getReg .x18 ∧
       Survive.DataAt Ntt.data b t ∧ MemEqOutside [(b, b + 74616)] s t := by
   unfold MEMORY_BYTES at hr

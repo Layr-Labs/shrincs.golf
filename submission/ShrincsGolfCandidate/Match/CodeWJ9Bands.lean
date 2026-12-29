@@ -1,7 +1,5 @@
--- Modified 2026-12-18 by Kasimir. Use the actual paired names and moments.
 import ShrincsGolfCandidate.Match.WinClose
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Apply the low, direct and geometric first
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live.High.Cache.Paired
 open Routes.Joint
@@ -64,9 +62,6 @@ theorem routed_price (m : LowPrices) (h : EndPrices) (u : Reach) (hk : k < 3)
   exact routed m h u hk hj (by unfold last at lim; split_ifs at lim <;> omega)
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
--- 2026-12-18, Kasimir. Apply the checked prices to the paired Law.
--- Based on the Short.local_rest and Short.base_le arguments in
--- Sikloon-btc PR 1008, extending PiHiker's update to matejbester PR 974.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live.High.Cache.Paired
 open Input Routes.Joint KeyW

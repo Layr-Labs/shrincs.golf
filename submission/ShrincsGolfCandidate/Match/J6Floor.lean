@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired reference program and signing floor.
 import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.SparseProof
 import ShrincsGolfCandidate.Match.RedPkKFloor

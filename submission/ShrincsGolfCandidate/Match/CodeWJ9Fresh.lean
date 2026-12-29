@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
 import ShrincsGolfCandidate.Match.CodeWFireR1
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.CodeW.Fire.Fixed

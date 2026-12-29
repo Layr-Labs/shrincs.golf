@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 import ShrincsGolfCandidate.Match.J6Floor
 import ShrincsGolfCandidate.Match.RedBillDet1
 set_option debug.skipKernelTC true

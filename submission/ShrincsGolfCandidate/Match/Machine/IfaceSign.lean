@@ -328,16 +328,16 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 abbrev coefPrfEntry:Word:=0x13e0#64
 abbrev bodyEntry:Word:=0x1440#64
 def driver (body:List (BitVec 32)) :=
-  0x640006f#32::(TreeField.prfCode++(0x8067#32::body))
+  TreeField.prfCode++(0x8067#32::body)
 def signImage (body:List (BitVec 32)) (extra:List Byte):Image :=
   signWithNTT Ntt.code (driver body) Ntt.data (extra++fTables)
 variable (body:List (BitVec 32)) (extra:List Byte)
 theorem coefPrf_code:CodeAt (signImage body extra) coefPrfEntry TreeField.prfCode:=by
   refine ⟨by decide,by decide, ?_,⟨0x8067#32::body,rfl⟩⟩
-  rw [show TreeField.prfCode.length=23 by rfl]
+  rw [show TreeField.prfCode.length=20 by rfl]
   decide
 theorem coefPrf_ret :
-    CodeAt (signImage body extra) (coefPrfEntry+92#64) [0x8067#32] :=
+    CodeAt (signImage body extra) (coefPrfEntry+80#64) [0x8067#32] :=
   ⟨by decide,by decide,by decide,⟨body,rfl⟩⟩
 theorem body_code (h:body.length<2^32) :
     CodeAt (signImage body extra) bodyEntry body :=
@@ -354,17 +354,17 @@ theorem linked (he:extra.length≤63776) (ha:extra.length%16=0) :
     Ntt.code_length Ntt.data_length (by omega) (by omega)
   exact ⟨a.1,b.2.1,a.2⟩
 theorem sign_byteSize :
-    (signImage body extra).byteSize=127504+4*body.length+extra.length:=by
+    (signImage body extra).byteSize=127488+4*body.length+extra.length:=by
   have hw:offerBytes.length=32:=by rfl
   change 4*(0x3dc0006f#32::(Ntt.code++driver body)).length +
     (((Ntt.data++List.replicate 8 (0:Byte))++(extra++fTables)) ++
       (offerBytes++verifyData)).length=_
   simp only [driver,List.length_cons,List.length_append,List.length_replicate,
-    Ntt.code_length,Ntt.data_length,show TreeField.prfCode.length=23 by rfl,
+    Ntt.code_length,Ntt.data_length,show TreeField.prfCode.length=20 by rfl,
     fTables_length,hw,verifyData_length]
   omega
 theorem sign_valid (he:extra.length≤63776) (ha:extra.length%16=0)
-    (hb:127504+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
+    (hb:127488+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
     (signImage body extra).Valid ⟨2753⟩ layout69:=by
   refine ⟨by rw [sign_byteSize];exact hb, ?_,by decide⟩
   have h:=(linked body extra he ha).2.2.1
@@ -383,13 +383,13 @@ theorem signFoldGlue1Code_length:signFoldGlue1Code.length=10:=rfl
 def conversionPost (body:List (BitVec 32)) :=
   FoldGen.tabCode++(signFoldGlue1Code++(NttBoot.driver 0xcf1ff06f#32++body))
 def conversions (body:List (BitVec 32)) :=
-  0x3e40006f#32::(TreeField.shortHead 0++(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))))
+  (TreeField.shortHead 0++(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++((TreeField.shortInit.eraseIdx 1)++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))))
 def convertImage (body:List (BitVec 32)) (extra:List Byte) :=
   signImage (conversions body) extra
 variable (body:List (BitVec 32)) (extra:List Byte)
-theorem conversions_length:(conversions body).length=249+body.length:=by
+theorem conversions_length:(conversions body).length=247+body.length:=by
   have headLen (l:Fin 4):(TreeField.shortHead l).length=4:=rfl
-  have initLen:TreeField.shortInit.length=6:=rfl
+  have initLen:(TreeField.shortInit.eraseIdx 1).length=5:=rfl
   have digitsLen:TreeField.conversionDigitCode.length=51:=rfl
   simp only [conversions,conversionPost,List.length_cons,List.length_nil,List.length_append,
     headLen,initLen,digitsLen,NttBoot.driver_length,FoldGen.tabCode_length,signFoldGlue1Code_length,List.length_replicate]
@@ -438,11 +438,11 @@ theorem main_code (h:body.length<2^32) :
     CodeAt (convertImage body extra) mainEntry body :=
   ⟨by decide,by decide,by change 0x1824+4*body.length<2^64;omega,List.prefix_refl _⟩
 theorem convert_byteSize :
-    (convertImage body extra).byteSize=128500+4*body.length+extra.length:=by
+    (convertImage body extra).byteSize=128476+4*body.length+extra.length:=by
   rw [convertImage,sign_byteSize,conversions_length]
   omega
 theorem convert_valid (he:extra.length≤63776) (ha:extra.length%16=0)
-    (hb:128500+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
+    (hb:128476+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
     (convertImage body extra).Valid ⟨2753⟩ layout69:=by
   apply sign_valid _ _ he ha
   rw [conversions_length]

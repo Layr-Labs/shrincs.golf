@@ -47,7 +47,7 @@ shrincs_block bActA   :=symRun {} (cc 57 10) (pcC 57) 10
 shrincs_block bActB   :=symRun {} (cc 67 12) (pcC 67) 12
 private theorem blk {im : Image} {s : MachineState} {cfg : Config} {i k f : Nat} {r : Result}
     (hr : symRun cfg (cc i k) (pcC i) f=some r)
-    (hc : CodeAt im 0x20f8 chainsCode) (hk : i+k ≤ 80) (hpc : s.pc=pcC i) (ho : r.obligs s) :
+    (hc : CodeAt im 0x20bc chainsCode) (hk : i+k ≤ 80) (hpc : s.pc=pcC i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (CodeAt.sub hc i k hk) s hpc ho
 private theorem valid_ofNat {a : Nat} (h8 : a % 8=0) (hhi : a+8 ≤ MEMORY_BYTES) :
@@ -211,7 +211,7 @@ private theorem recorded_keep_slot {l : Fin 3} {lf : Nat} {a : Active} {s t : Ma
   · intro r hr;rw [List.mem_singleton.mp hr]
     rw [show Fold91.Trace.W addr+16#64=w (addr+16) from bv_ofNat_add addr 16]
     simp only [w,slotA,bv_ofNat_toNat_of_lt (by omega : addr+16 < 2 ^ 64)];omega
-private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
+private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20bc chainsCode)
     (l : Fin 3) {lf c digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word} {s : MachineState}
     (hclt : c < htL l)
     (hpc : s.pc=pcC 57)
@@ -378,7 +378,7 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   refine ⟨t,Steps.of_eq (hstA.trans hstB) (by decide) (by decide),ht_pc,
     hu_r1,ht_10,ht_11,ht_12,ht_13,hu_14,hu_15,hu_16,hu_17,hu_31,?_,hnd⟩
   simpa only [m,Nat.add_assoc] using hfr
-private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
+private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20bc chainsCode)
     (l : Fin 3) {lf digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word}
     (hdigAl : digBase % 8=0)
     (hdigHi : digBase+8*htL l ≤ MEMORY_BYTES)
@@ -464,7 +464,7 @@ private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {l
   apply hfr
   intro r hr;rw [List.mem_singleton.mp hr]
   unfold slotA;omega
-private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
+private theorem t3_step {im : Image} (hc : CodeAt im 0x20bc chainsCode)
     {lf3 c digBase : Nat} {cache : Sparse.Cache} {ds : List Nat} {s : MachineState}
     (hlf : lf3 < 412) (hclt : c < 22)
     (hpc : s.pc=pcC 32)
@@ -624,7 +624,7 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   refine ⟨t,Steps.of_eq (hstA.trans hstB) (by decide) (by decide),ht_pc,
     ht_10,ht_11,ht_12,ht_13,hu_14,hu_15,hu_16,?_,hnd⟩
   simpa only [m,Nat.add_assoc] using hfr
-private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
+private theorem t3_loop {im : Image} (hc : CodeAt im 0x20bc chainsCode)
     {lf3 digBase : Nat} {cache : Sparse.Cache} {ds : List Nat}
     (hlf : lf3 < 412)
     (hdigAl : digBase % 8=0)
@@ -744,7 +744,7 @@ private theorem chains_getD_top (p : HTPos) (top : Scheme.Top) (ds : List Nat)
   simp [topLayer,List.getD_eq_getElem?_getD,hb,hw]
 end RvsChains
 theorem chains_words : chainsCode=Sr.UO.Retry.chainsWords.take 80:=by decide
-theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec im:=by
+theorem chains_run {im : Image} (hc : CodeAt im 0x20bc chainsCode) : ChainsSpec im:=by
   open RvsChains in
   intro p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc hwdig hwok
   obtain ⟨k0,hk0,hptr0,hwin0⟩:=hret.zero.record
@@ -909,7 +909,7 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       hdig3 hca3
   have hstEx:=blk bExit hc (by decide) hs4_pc trivial
   set t:=bExit.res.toState s4
-  have ht_pc : t.pc=0x3ff4#64:=by
+  have ht_pc : t.pc=0x3f68#64:=by
     simp only [t,Result.toState,SymState.toState_pc,bExit.res,E.eval]
   have hfr14 : MemEqOutside [(slotA 68,slotA 133)] s1 s4 :=
     (memEqOutside_grow le_rfl (by unfold slotA;decide) hs2_fr).trans
@@ -953,6 +953,6 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
     change NodeAt t (w (slotA (111+b))) ((topLayer gd.pos top w2.word).chains.getD b 0)
     rw [chains_getD_top gd.pos top w2.word hb]
     exact hs4_nd3 b (Nat.zero_le _) hb
-theorem chains_run_at {im : Image} (hc : CodeAt im 0x20f8 Sr.UO.Retry.chainsWords) : ChainsSpec im :=
+theorem chains_run_at {im : Image} (hc : CodeAt im 0x20bc Sr.UO.Retry.chainsWords) : ChainsSpec im :=
   chains_run (by rw [chains_words]; exact CodeAt.sub hc 0 80 (by decide))
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

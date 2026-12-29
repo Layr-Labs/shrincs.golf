@@ -359,9 +359,9 @@ def callArgs : List (BitVec 32) := [0x00060537#32, 0x000205b7#32, 0x00068637#32,
 def jumpClear : List (BitVec 32) := [0x01c0006f#32]
 def prepHoleCache : List (BitVec 32) := [0x005e8eb3#32, 0x060f8f93#32, 0xf24ff0ef#32, 0x000012b7#32, 0x0402b503#32, 0x3b10006f#32]
 def code := gateNew ++ (callArgs ++ (jumpClear ++ (prepHoleCache ++ (setup ++ Sr.Packed.clearCode))))
-shrincs_block gateNewBlk := symRun {} gateNew 0x4114#64 1
-shrincs_block callArgsBlk := symRun {} callArgs 0x4118#64 4
-shrincs_block jumpClearBlk := symRun {} jumpClear 0x4128#64 1
+shrincs_block gateNewBlk := symRun {} gateNew 0x4088#64 1
+shrincs_block callArgsBlk := symRun {} callArgs 0x408c#64 4
+shrincs_block jumpClearBlk := symRun {} jumpClear 0x409c#64 1
 shrincs_block gateBlock := symRun {} gate 0x1000#64 1
 shrincs_block failBlock := symRun {} (fail.take 2) 0x1000#64 2
 shrincs_block argsBlock := symRun {} args 0x1000#64 3
@@ -439,7 +439,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
     (target : 0x3424 + signExtend21 d = entry children) :
-    At p.image (entry children) ∧ CodeAt p.image 0x3964 children ∧
+    At p.image (entry children) ∧ CodeAt p.image 0x38dc children ∧
     CodeAt p.image (entry children+72) tail := by
   have link := p.link h
   have gate := (Sr.UO.Retry.Lower.routed link.lower link.route).1
@@ -452,7 +452,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 11982+4*(children.length+tail.length) := by
+    p.image.byteSize = 11988+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
@@ -515,7 +515,7 @@ def ResultAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message)
   | none => fetch p.image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1
   | some q => t.pc = pc+72 ∧ Ready p t sk msg ⟨q,z.2⟩
 theorem release_run (h : p.Fits) (hc : At p.image pc) (fixed : pc = 0x4114#64)
-    (hFail : CodeAt p.image 0x4370 fail) (hCopy : CodeAt p.image 0x47d8 (moveCode ++ [0x00008067#32]))
+    (hFail : CodeAt p.image 0x42e4 fail) (hCopy : CodeAt p.image 0x4748 (moveCode ++ [0x00008067#32]))
     {z : TreeOut × Sparse.Cache} (picked : Sr.TopE.Picked 0x3424 0xfa0000 s z.1.top)
     (fit : ∀ q, z.1.top = some q → FitPair (htShape 3) q)
     (cache : Fold91.Trace.TopLoop.CacheAt s z.2) (inp : p.Inputs s sk msg) :
@@ -525,13 +525,13 @@ theorem release_run (h : p.Fits) (hc : At p.image pc) (fixed : pc = 0x4114#64)
   obtain ⟨ca, c2⟩ := Fold91.split_code c1
   obtain ⟨jc, c3⟩ := Fold91.split_code c2
   obtain ⟨_, clr⟩ := Fold91.split_code c3
-  change CodeAt p.image 0x4118 callArgs at ca
-  change CodeAt p.image 0x4128 jumpClear at jc
-  change CodeAt p.image 0x4144 (setup ++ Sr.Packed.clearCode) at clr
+  change CodeAt p.image 0x408c callArgs at ca
+  change CodeAt p.image 0x409c jumpClear at jc
+  change CodeAt p.image 0x40b8 (setup ++ Sr.Packed.clearCode) at clr
   obtain ⟨pos,stack,flag⟩ := picked
   have start := hc.enter _ pos
-  let u := gateNewBlk.res.toState (s.setPC 0x4114#64)
-  have runG : Steps p.image (s.setPC 0x4114#64) 1 1 u := symRun_sound gateNewBlk g (s.setPC 0x4114#64) rfl trivial
+  let u := gateNewBlk.res.toState (s.setPC 0x4088#64)
+  have runG : Steps p.image (s.setPC 0x4088#64) 1 1 u := symRun_sound gateNewBlk g (s.setPC 0x4088#64) rfl trivial
   have up : u.pc = (if s.getReg .x10 = 0 then 0x4370#64 else 0x4118#64) := by
     simp only [u, Result.toState_pc, gateNewBlk.res, E.eval, CmpOp.eval, MachineState.setPC]
     change (if s.getReg .x10 == 0#64 then 0x4370#64 else 0x4118#64) = _
@@ -552,19 +552,19 @@ theorem release_run (h : p.Fits) (hc : At p.image pc) (fixed : pc = 0x4114#64)
     rw [if_neg (by rw [one]; decide)] at up
     let v := callArgsBlk.res.toState u
     have runCA : Steps p.image u 4 4 v := symRun_sound callArgsBlk ca u up trivial
-    have hv_pc : v.pc = 0x47d8#64 := rfl
+    have hv_pc : v.pc = 0x4748#64 := rfl
     have hv_ra : v.getReg .x1 = 0x4128#64 := rfl
     have hv_sp : v.getReg .x2 = s.getReg .x2 := sp
     have hv_mem : ∀ a, v.getMem a = s.getMem a := mem
-    have hMove : CodeAt p.image 0x47d8 moveCode := CodeAt.sub hCopy 0 5 (by decide)
-    have hRet : CodeAt p.image 0x47ec [0x00008067#32] := CodeAt.sub hCopy 5 1 (by decide)
+    have hMove : CodeAt p.image 0x4748 moveCode := CodeAt.sub hCopy 0 5 (by decide)
+    have hRet : CodeAt p.image 0x475c [0x00008067#32] := CodeAt.sub hCopy 5 1 (by decide)
     obtain ⟨w1, runM, pw1, regM, memM, cpM⟩ := move_run (s := v) (a := 0x60000) (b := 0x20000) (n := 4096)
       hMove hv_pc (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)
     have hw1_ra : w1.getReg .x1 = 0x4128#64 := (regM .x1 (by decide)).trans hv_ra
     have runRet : Steps p.image w1 1 1 (w1.setPC (w1.getReg .x1 &&& ~~~1#64)) :=
       Steps.of_ret hRet 0 rfl w1 pw1
     let w2 := w1.setPC (w1.getReg .x1 &&& ~~~1#64)
-    have hw2_pc : w2.pc = 0x4128#64 := by simp [w2, hw1_ra, MachineState.setPC]
+    have hw2_pc : w2.pc = 0x409c#64 := by simp [w2, hw1_ra, MachineState.setPC]
     let w3 := jumpClearBlk.res.toState w2
     have runJC : Steps p.image w2 1 1 w3 := symRun_sound jumpClearBlk jc w2 hw2_pc trivial
     obtain ⟨t, runClr, pt, spClr, frClr, empty⟩ := cleared clr (s := w3) rfl
@@ -585,7 +585,7 @@ theorem release_run (h : p.Fits) (hc : At p.image pc) (fixed : pc = 0x4114#64)
       inputs h inp (fun a ha => frAll a (by simp [frame]; omega)),
       heap, cache.keep (fun a ha _ => frAll a (by simp [frame]; omega)), empty⟩
 def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(12585569+3)+SFit.lists 3)+32818
-theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (hc : At p.image pc) (fixed : pc = 0x4114#64) (hFail : CodeAt p.image 0x4370 fail) (hCopy : CodeAt p.image 0x47d8 (moveCode ++ [0x00008067#32])) {sub : Submission}
+theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x4dd8 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4bf4#64 BootPack.signExitCode) (hc : At p.image pc) (fixed : pc = 0x4114#64) (hFail : CodeAt p.image 0x42e4 fail) (hCopy : CodeAt p.image 0x4748 (moveCode ++ [0x00008067#32])) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3428 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (S2795.skSeedOf sk)) budget

@@ -250,8 +250,8 @@ private theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a+24 < 
     have ne' : ∀ i,i ≤ 16 -> b ≠ w (a+i):=fun i hi c => by
       rw [c,bv_ofNat_toNat_of_lt (by omega)] at hb;simp only at hb;omega
     rw [h,if_neg (ne' 16 (by omega)),if_neg (ne' 8 (by omega)),if_neg n0]
-private theorem runIdx {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
-    {s : MachineState} {gd : PairedVerify.Item} (hpc : s.pc=0x1c48#64) (hdig : Mid.DigMem s gd) :
+private theorem runIdx {im : Image} (hc : CodeAt im 0x1c20 fOpenCode)
+    {s : MachineState} {gd : PairedVerify.Item} (hpc : s.pc=0x1c20#64) (hdig : Mid.DigMem s gd) :
     ∃ t,Steps im s 10 10 t /\ t.pc=pcAt 10 /\ t.getReg .x18=w (eighthIdx gd) /\
       ∀ a,t.getMem a=s.getMem a:=by
   have sub:=CodeAt.sub hc 0 10 (by rw [fOpenCode_len];decide)
@@ -283,7 +283,7 @@ private theorem runIdx {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     Nat.mod_eq_of_lt (by rw [bv_ofNat_toNat_of_lt (by omega)];omega)
   rw [hmod,hpow,hsum,hsh3,hshr1,bv_ofNat_add]
   rfl
-private theorem runNonce {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
+private theorem runNonce {im : Image} (hc : CodeAt im 0x1c20 fOpenCode)
     {s : MachineState} {j n : Nat} (hpc : s.pc=pcAt 10) (hj : j < 1024)
     (h18 : s.getReg .x18=w j)
     (hnc : s.getMem (0x60000#64+w (32*j+24))=w n) :
@@ -316,10 +316,10 @@ private theorem runNonce {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
   · unfold NonceAt ADDR_SMALL_DIGS
     change (bNonce.res.toState s).getMem 0x1a40#64=w n
     rw [hmem,if_pos rfl]
-private theorem runCall1 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
+private theorem runCall1 {im : Image} (hc : CodeAt im 0x1c20 fOpenCode)
     {s : MachineState} {j : Nat} (hpc : s.pc=pcAt 16) (hj : j < 1024)
     (h18 : s.getReg .x18=w j) (h21 : s.getReg .x21=0x2000#64) :
-    ∃ t,Steps im s 5 5 t /\ t.pc=0x1a3c#64 /\
+    ∃ t,Steps im s 5 5 t /\ t.pc=0x1a18#64 /\
       t.getReg .x6=0xffffffffffffffe0#64 /\ t.getReg .x7=w (j / 8) /\
       t.getReg .x9=0x70000#64 /\ t.getReg .x18=w j /\
       t.getReg .x19=0x2060#64 /\ t.getReg .x21=pcAt 21 /\
@@ -333,9 +333,9 @@ private theorem runCall1 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       bv_ofNat_toNat_of_lt (by omega),show 3 % 64=3 from rfl,
       Nat.shiftRight_eq_div_pow,bv_ofNat_toNat_of_lt (by omega)]
   · simp only [Result.toState_getReg,bCall1.res,RegFile.get,E.eval,BinOp.eval,h21]; decide
-private theorem runCall2 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
+private theorem runCall2 {im : Image} (hc : CodeAt im 0x1c20 fOpenCode)
     {s : MachineState} {j : Nat} (hpc : s.pc=pcAt 21) (h18 : s.getReg .x18=w j) :
-    ∃ t,Steps im s 6 6 t /\ t.pc=0x1a3c#64 /\
+    ∃ t,Steps im s 6 6 t /\ t.pc=0x1a18#64 /\
       t.getReg .x6=32#64 /\ t.getReg .x7=1#64 /\
       t.getReg .x9=0x60000#64 /\ t.getReg .x18=w j /\
       t.getReg .x19=0x30a0#64 /\ t.getReg .x21=pcAt 27 /\
@@ -343,12 +343,12 @@ private theorem runCall2 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
   have sub:=CodeAt.sub hc 21 6 (by rw [fOpenCode_len];decide)
   have st:=symRun_sound bCall2 sub s hpc trivial
   exact ⟨_,st,rfl,rfl,rfl,rfl,h18,rfl,rfl,fun _ => rfl⟩
-private theorem runHlpStep {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
+private theorem runHlpStep {im : Image} (hloop : CodeAt im 0x1a18 hlpPathLoop)
     {s : MachineState} {base dst stop i : Nat} {stride : Word} {nd : Node}
     (hbase : base = 0x60000 \/ base = 0x70000)
     (hi : i < 1024) (hstop : stop < 1024)
     (hdst8 : dst % 8 = 0) (hdstHi : dst + 32 ≤ MEMORY_BYTES)
-    (hpc : s.pc=0x1a3c#64) (h6 : s.getReg .x6=stride) (h7 : s.getReg .x7=w stop)
+    (hpc : s.pc=0x1a18#64) (h6 : s.getReg .x6=stride) (h7 : s.getReg .x7=w stop)
     (h9 : s.getReg .x9=w base) (h18 : s.getReg .x18=w i) (h19 : s.getReg .x19=w dst)
     (hnd : NodeAt s (w (base+32*(i ^^^ 1))) nd) :
     ∃ t,Steps im s 12 12 t /\
@@ -357,7 +357,7 @@ private theorem runHlpStep {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
       t.getReg .x18=w (i / 2) /\ t.getReg .x19=w dst + stride /\
       t.getReg .x21=s.getReg .x21 /\
       MemEqOutside [(dst,dst+32)] s t /\ NodeAt t (w dst) nd:=by
-  have sub : CodeAt im 0x1a3c (hlpPathLoop.take 12) := by simpa using CodeAt.sub hloop 0 12 (by decide)
+  have sub : CodeAt im 0x1a18 (hlpPathLoop.take 12) := by simpa using CodeAt.sub hloop 0 12 (by decide)
   obtain ⟨hsh,hsr,hxb⟩ := idx_arith i hi
   have hsrc : w base + ((w i ^^^ 1#64) <<< 5) = w (base + 32 * (i ^^^ 1)) := by
     rw [hsh, bv_ofNat_add]
@@ -390,19 +390,19 @@ private theorem runHlpStep {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
   · simp only [t,Result.toState_getReg,bHlpLp.res,RegFile.get,E.eval,BinOp.eval,
       h18,show (1#64 : Word).toNat % 64=1 from rfl,hsr]
   · simp only [t,Result.toState_getReg,bHlpLp.res,RegFile.get,E.eval,BinOp.eval,h19,h6]
-private theorem runHlpRet {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
-    {s : MachineState} {retPC : Word} (hpc : s.pc=0x1a6c#64)
+private theorem runHlpRet {im : Image} (hloop : CodeAt im 0x1a18 hlpPathLoop)
+    {s : MachineState} {retPC : Word} (hpc : s.pc=0x1a48#64)
     (h21 : s.getReg .x21=retPC) (hret : retPC &&& ~~~1#64 = retPC) :
     ∃ t,Steps im s 1 1 t /\ t.pc=retPC /\
       t.getReg .x18=s.getReg .x18 /\ ∀ a,t.getMem a=s.getMem a:=by
-  have sub : CodeAt im 0x1a6c (hlpPathLoop.drop 12) := by simpa [hlpPathLoop] using CodeAt.sub hloop 12 1 (by decide)
+  have sub : CodeAt im 0x1a48 (hlpPathLoop.drop 12) := by simpa [hlpPathLoop] using CodeAt.sub hloop 12 1 (by decide)
   have st := symRun_sound bHlpRt sub s hpc trivial
   refine ⟨_,st,?_,rfl,fun _ => rfl⟩
   simp only [Result.toState_pc,bHlpRt.res,E.eval,BinOp.eval,h21]
   change retPC &&& ~~~1#64 = retPC; exact hret
-private theorem runMid3 {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
+private theorem runMid3 {im : Image} (hloop : CodeAt im 0x1a18 hlpPathLoop)
     {s : MachineState} {j : Nat} {e0 e1 e2 : Node}
-    (hj : j < 1024) (hjge : 8 ≤ j) (hpc : s.pc=0x1a3c#64)
+    (hj : j < 1024) (hjge : 8 ≤ j) (hpc : s.pc=0x1a18#64)
     (h6 : s.getReg .x6=0xffffffffffffffe0#64) (h7 : s.getReg .x7=w (j / 8))
     (h9 : s.getReg .x9=0x70000#64) (h18 : s.getReg .x18=w j)
     (h19 : s.getReg .x19=0x2060#64) (h21 : s.getReg .x21=pcAt 21)
@@ -446,10 +446,10 @@ private theorem runMid3 {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
       (FtsSignP.node_frame f2 (by unfold slotA; decide) (by simp [slotA]) n0_1))
   · exact nodeAt_same mt (FtsSignP.node_frame f3 (by unfold slotA; decide) (by simp [slotA]) n1_2)
   · exact nodeAt_same mt n2_3
-private theorem runPathLoop {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
+private theorem runPathLoop {im : Image} (hloop : CodeAt im 0x1a18 hlpPathLoop)
     {j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (P : Nat → Node) :
     ∀ m k (s : MachineState), k + m + 1 = u →
-      s.pc=0x1a3c#64 → s.getReg .x6=32#64 → s.getReg .x7=1#64 → s.getReg .x9=0x60000#64 →
+      s.pc=0x1a18#64 → s.getReg .x6=32#64 → s.getReg .x7=1#64 → s.getReg .x9=0x60000#64 →
       s.getReg .x18=w (j / 2 ^ k) → s.getReg .x19=w (mnodeA k) → s.getReg .x21=pcAt 27 →
       (∀ d, k ≤ d → d < u → NodeAt s (0x60000#64 + w (32 * (j / 2 ^ d ^^^ 1))) (P d)) →
       ∃ t, Steps im s (12 * (m + 1) + 1) (12 * (m + 1) + 1) t /\ t.pc=pcAt 27 /\
@@ -514,13 +514,13 @@ private theorem runPathLoop {im : Image} (hloop : CodeAt im 0x1a3c hlpPathLoop)
       by_cases hdk : d = k
       · subst hdk; exact FtsSignP.node_frame f2 (by unfold mnodeA; omega) (by simp [mnodeA]; omega) n1
       · exact ht d (by omega) hd2
-private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
+private theorem runExit {im : Image} (hc : CodeAt im 0x1c20 fOpenCode)
     {s : MachineState} (hpc : s.pc=pcAt 27) :
-    ∃ t,Steps im s 1 1 t /\ t.pc=0x3140#64 /\ ∀ a,t.getMem a=s.getMem a:=
+    ∃ t,Steps im s 1 1 t /\ t.pc=0x30dc#64 /\ ∀ a,t.getMem a=s.getMem a:=
   ⟨_,symRun_sound bExit (CodeAt.sub hc 27 1 (by decide)) s hpc trivial,rfl,fun _ => rfl⟩
 end RvsFOpenP
-theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
-    (hloop : CodeAt im 0x1a3c ShrincsGolfCandidate.S2769.Machine.hlpPathLoop) : FOpenSpec im:=by
+theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c20 fOpenCode)
+    (hloop : CodeAt im 0x1a18 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop) : FOpenSpec im:=by
   intro s gd q g es hpc hdig hpair hguard hedges
   set j:=RvsFOpenP.eighthIdx gd
   set f:=openFts (PairedVerify.old gd) q g es

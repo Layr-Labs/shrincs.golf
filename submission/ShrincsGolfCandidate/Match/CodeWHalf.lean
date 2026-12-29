@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWFireF4
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
 set_option debug.skipKernelTC true

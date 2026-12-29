@@ -3,22 +3,18 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
 set_option debug.skipKernelTC true
 /-!
 # EXT-14 · Lazy to eager: `R97.run` as the eager `GTree` game (`DetFMLazyEager.lean`)
-
 EXT-10 §3.4, step 2. The detached R97 game samples lazily: `touch` draws `R₀(m)` and walks the honest
 prefix of `m` at its first touch, `hqFresh` draws one acceptance bit at a never-drawn point, and every
 digest is a fresh `dist` draw. EXT-2's game is eager: `ξ : Msg → (G → Ans 1) × G` drawn from the
 product law `P0` up front. This file proves, for every adversary, that the law of the early-hit count
 of `R97.run` (both streams empty) is the `P0`-average of EXT-2's `Kc` on the per-stream tree `toG`,
 averaged over an iid digest stream `ρ` (`main_rep`).
-
 **Proof.** One induction over the adversary. The lazy state `c` (plus a ghost `g m = R₀(m)` for every
 touched message, which the lazy core forgets) determines the conditional law of `ξ`:
-
 `wAll c g ξ = ∏_m wMsg c g m (ξ m)`,
 * untouched `m`: the prior `|G|⁻¹ · ∏_y ν(a y)`;
 * touched `m`: `[R = g m] · ∏_y wCell`, where `wCell` is the indicator of the cached acceptance bit,
   the indicator "accepted" at the honest point, and `ν` elsewhere.
-
 Every lazy draw is at a never-drawn key, so the conditional weight is a **martingale, pointwise in
 `ξ`**: `wAll c = p·wAll c_acc + (1−p)·wAll c_rej` for a fresh acceptance bit (`wAll_fresh`), and
 `wAll c = E_{R₀, walk}[wAll (touchCore c w)]` for a first touch (`touch_ev`, via `walk_ev`). On the

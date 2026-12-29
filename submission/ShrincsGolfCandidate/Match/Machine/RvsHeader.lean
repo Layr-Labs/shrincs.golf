@@ -24,11 +24,10 @@ def stripPreCode : List (BitVec 32):=[
 def stripCallCode : List (BitVec 32):=[0x965fd0ef#32]
 def stripPostCode : List (BitVec 32):=[0x08a93823#32, 0x08b93c23#32]
 def stripCode : List (BitVec 32):=stripPreCode ++ stripCallCode ++ stripPostCode
-shrincs_block saltBlk      :=symRun {} saltCode      0x3ff4#64 6
-shrincs_block stripPreBlk  :=symRun {} stripPreCode  0x400c#64 9
-shrincs_block stripCallBlk :=symRun {} stripCallCode 0x4030#64 1
-shrincs_block stripPostBlk :=symRun {} stripPostCode 0x4034#64 2
-
+shrincs_block saltBlk      :=symRun {} saltCode      0x3f68#64 6
+shrincs_block stripPreBlk  :=symRun {} stripPreCode  0x3f80#64 9
+shrincs_block stripCallBlk :=symRun {} stripCallCode 0x3fa4#64 1
+shrincs_block stripPostBlk :=symRun {} stripPostCode 0x3fa8#64 2
 theorem salt_words_of_spill {s : MachineState} {x : BitVec 256} {fuel i j : Nat} {pos : HTPos}
     (hspill : Resume.Spill s x fuel i j pos) :
     let r:=saltAt (saltSeed x) i
@@ -43,12 +42,11 @@ theorem salt_words_of_spill {s : MachineState} {x : BitVec 256} {fuel i j : Nat}
   constructor <;> apply BitVec.eq_of_toNat_eq <;>
     simp only [BitVec.toNat_setWidth,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,
       SALT_HI,SALT_BITS] <;> omega
-
-theorem salt_run {im : Image} (hc : CodeAt im 0x3ff4#64 saltCode)
-    {s : MachineState} (hpc : s.pc=0x3ff4#64)
+theorem salt_run {im : Image} (hc : CodeAt im 0x3f68#64 saltCode)
+    {s : MachineState} (hpc : s.pc=0x3f68#64)
     {x : BitVec 256} {fuel i j : Nat} {pos : HTPos} (hspill : Resume.Spill s x fuel i j pos) :
     let r:=saltAt (saltSeed x) i
-    ∃ t,Steps im s 6 6 t /\ t.pc=0x400c#64 /\ t.getReg .x18=0x1000#64 /\
+    ∃ t,Steps im s 6 6 t /\ t.pc=0x3f80#64 /\ t.getReg .x18=0x1000#64 /\
       t.getMem ADDR_R97=r.extractLsb' 0 64 /\
       t.getMem (ADDR_R97+8#64)=(r.extractLsb' 64 SALT_HI).setWidth 64 /\
       MemEqOutside [(0x1060,0x1070)] s t:=by
@@ -67,7 +65,6 @@ theorem salt_run {im : Image} (hc : CodeAt im 0x3ff4#64 saltCode)
   refine ⟨t,hst,rfl,rfl,?_,?_,hm⟩
   · simp [t,Result.toState_getMem,saltBlk.res,memEval,Addr.eval,E.eval,ADDR_R97,hw0]; rfl
   · simp [t,Result.toState_getMem,saltBlk.res,memEval,Addr.eval,E.eval,ADDR_R97,hw1]; rfl
-
 private theorem getLastD_indep {α : Type} (y : α) (ys : List α) (d₁ d₂ : α) :
     (y :: ys).getLastD d₁=(y :: ys).getLastD d₂:=by
   induction ys generalizing y d₁ d₂ with
@@ -201,16 +198,14 @@ private theorem strip_div_math (nd : Node) (hnd : InMerkle nd) :
 private theorem bv_shl_toNat' (a : Word) (k : Nat) (hk : k < 64) :
     (a <<< k).toNat=(a.toNat*2 ^ k) % 2 ^ 64:=by
   rw [BitVec.toNat_shiftLeft,Nat.shiftLeft_eq]
-
 private theorem bv_shr_toNat' (a : Word) (k : Nat) :
     (a >>> k).toNat=a.toNat / 2 ^ k:=by
   rw [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
-
-theorem strip_run {im : Image} (hc : CodeAt im 0x400c#64 stripCode)
-    (hdiv : CodeAt im 0x1994#64 CODE_divmod_128_64)
-    {s : MachineState} (hpc : s.pc=0x400c#64) (hx18 : s.getReg .x18=0x1000#64)
+theorem strip_run {im : Image} (hc : CodeAt im 0x3f80#64 stripCode)
+    (hdiv : CodeAt im 0x1970#64 CODE_divmod_128_64)
+    {s : MachineState} (hpc : s.pc=0x3f80#64) (hx18 : s.getReg .x18=0x1000#64)
     {nd : Node} (hnd : InMerkle nd) (hnode : NodeAt s 0x3520#64 nd) :
-    ∃ t k c, k ≤ 660 /\ c ≤ 666 /\ Steps im s k c t /\ t.pc=0x403c#64 /\
+    ∃ t k c, k ≤ 660 /\ c ≤ 666 /\ Steps im s k c t /\ t.pc=0x3fb0#64 /\
       W2At t ADDR_CARRY (authTopStrip nd).1 /\ MemEqOutside [(0x1090,0x10a0)] s t:=by
   set lo:=(nodeLo0 nd).toNat
   set hi:=(nodeLo1 nd).toNat
@@ -242,13 +237,13 @@ theorem strip_run {im : Image} (hc : CodeAt im 0x400c#64 stripCode)
     rw [hsplit,Nat.mul_add_div (by decide),Nat.div_eq_of_lt (Nat.mod_lt _ (by decide)),Nat.add_zero]
   have hstrip : (authTopStrip nd).1=(xLo+xHi*2 ^ 64) / 490000:=by
     unfold authTopStrip; dsimp only; rw [Nat.div_div_eq_div_mul]; rw [← hX]; rfl
-  have hc0 : CodeAt im 0x400c#64 stripPreCode:=by
+  have hc0 : CodeAt im 0x3f80#64 stripPreCode:=by
     simpa only [show (0x400c#64 : Word)+BitVec.ofNat 64 (4*0)=0x400c#64 from by decide,
       show (stripCode.drop 0).take 9=stripPreCode from rfl] using CodeAt.sub hc 0 9 (by decide)
-  have hc1 : CodeAt im 0x4030#64 stripCallCode:=by
+  have hc1 : CodeAt im 0x3fa4#64 stripCallCode:=by
     simpa only [show (0x400c#64 : Word)+BitVec.ofNat 64 (4*9)=0x4030#64 from by decide,
       show (stripCode.drop 9).take 1=stripCallCode from rfl] using CodeAt.sub hc 9 1 (by decide)
-  have hc2 : CodeAt im 0x4034#64 stripPostCode:=by
+  have hc2 : CodeAt im 0x3fa8#64 stripPostCode:=by
     simpa only [show (0x400c#64 : Word)+BitVec.ofNat 64 (4*10)=0x4034#64 from by decide,
       show (stripCode.drop 10).take 2=stripPostCode from rfl] using CodeAt.sub hc 10 2 (by decide)
   have hs0:=symRun_sound stripPreBlk hc0 s hpc (by
@@ -285,7 +280,7 @@ theorem strip_run {im : Image} (hc : CodeAt im 0x400c#64 stripCode)
       ((hu2_reg .x10 (by decide)).trans hu1_10) ((hu2_reg .x11 (by decide)).trans hu1_11)
       ((hu2_reg .x12 (by decide)).trans hu1_12)
   rw [hu2_1] at hu3_pc
-  have hu3_pc' : u3.pc=0x4034#64:=hu3_pc.trans (by decide)
+  have hu3_pc' : u3.pc=0x3fa8#64:=hu3_pc.trans (by decide)
   have hu3_18 : u3.getReg .x18=0x1000#64:=
     (hu3_reg .x18 (by decide)).trans ((hu2_reg .x18 (by decide)).trans hu1_18)
   have hV : (w xLo).toNat + (w xHi).toNat * 2 ^ 64 = xLo + xHi * 2 ^ 64 := by
@@ -316,25 +311,24 @@ theorem strip_run {im : Image} (hc : CodeAt im 0x400c#64 stripCode)
       rcases hkv with rfl | rfl <;>
         (simp only [Addr.eval,E.eval,hu3_18] at heq;subst a;revert hout;decide)
   exact ⟨u4,9+1+kd+2,9+1+cd+2,by omega,by omega,((hs0.trans hs1).trans hs2).trans hs3,rfl,hW2,hm⟩
-
 def packSetup : List (BitVec 32):=[0x00fa0137#32,0x419000ef#32]
 def haltPrep : List (BitVec 32):=[0x00100293#32,0x00000513#32]
 def code:=saltCode ++ stripCode ++ packSetup ++ haltPrep ++ [0x00000073#32]
 theorem length : code.length=23:=rfl
-shrincs_block setupBlk:=symRun {} packSetup 0x403c#64 2
-shrincs_block haltBlk:=symRun {} haltPrep 0x4044#64 2
+shrincs_block setupBlk:=symRun {} packSetup 0x3fb0#64 2
+shrincs_block haltBlk:=symRun {} haltPrep 0x3fb8#64 2
 end RvsHeaderP
 def headerCode : List (BitVec 32):=RvsHeaderP.code
 theorem header_fits : headerCode.length ≤ 23:=by decide
 open RvsHeaderP in
-theorem header_run {im : Image} (hc : CodeAt im 0x3ff4 headerCode)
-    (hdiv : CodeAt im 0x1994 CODE_divmod_128_64) : HeaderSpec im:=by
+theorem header_run {im : Image} (hc : CodeAt im 0x3f68 headerCode)
+    (hdiv : CodeAt im 0x1970 CODE_divmod_128_64) : HeaderSpec im:=by
   intro hfields hpack s gd f os x fuel i j hpc hro hrt hspill hdig hlim hfts hlayers
-  have hsalt : CodeAt im 0x3ff4#64 saltCode:=CodeAt.sub hc 0 6 (by decide)
-  have hstrip : CodeAt im 0x400c#64 stripCode:=CodeAt.sub hc 6 12 (by decide)
-  have hsetup : CodeAt im 0x403c#64 RvsHeaderP.packSetup:=CodeAt.sub hc 18 2 (by decide)
-  have hhalt : CodeAt im 0x4044#64 haltPrep:=CodeAt.sub hc 20 2 (by decide)
-  have hecall : CodeAt im 0x404c#64 [0x73#32]:=CodeAt.sub hc 22 1 (by decide)
+  have hsalt : CodeAt im 0x3f68#64 saltCode:=CodeAt.sub hc 0 6 (by decide)
+  have hstrip : CodeAt im 0x3f80#64 stripCode:=CodeAt.sub hc 6 12 (by decide)
+  have hsetup : CodeAt im 0x3fb0#64 RvsHeaderP.packSetup:=CodeAt.sub hc 18 2 (by decide)
+  have hhalt : CodeAt im 0x3fb8#64 haltPrep:=CodeAt.sub hc 20 2 (by decide)
+  have hecall : CodeAt im 0x3fc0#64 [0x73#32]:=CodeAt.sub hc 22 1 (by decide)
   obtain ⟨s1,hs1,hs1_pc,hs1_x18,hs1_r0,hs1_r1,hs1_fr⟩ :=
     RvsHeaderP.salt_run hsalt hpc hspill
   obtain ⟨htop_node,htop_merkle⟩:=RvsHeaderP.top_slot_of_layers hlim hlayers
@@ -427,7 +421,7 @@ theorem header_run {im : Image} (hc : CodeAt im 0x3ff4 headerCode)
   obtain ⟨u,kp,cp,hkp,hcp,hpack_steps,hret,hbuf⟩ :=
     hpack.mkSig_run s3 (saltAt (saltSeed x) i) (PairedVerify.old gd) f os rfl
       henc hmerkle hro3 hrt3 hpackmem hdig3 hsp3
-  have pu : u.pc=0x4044#64:=by rw [hret.1,hs3_x1];decide
+  have pu : u.pc=0x3fb8#64:=by rw [hret.1,hs3_x1];decide
   let t:=haltBlk.res.toState u
   have ut : Steps im u 2 2 t:=symRun_sound haltBlk hhalt u pu trivial
   exact ⟨t,6+ks2+2+kp+2,6+cs2+2+cp+2,by omega,by omega,

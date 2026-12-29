@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.SignerRand
 set_option debug.skipKernelTC true

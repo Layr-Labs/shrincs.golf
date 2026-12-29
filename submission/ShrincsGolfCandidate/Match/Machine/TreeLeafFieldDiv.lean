@@ -1625,7 +1625,7 @@ shrincs_block stubSetup3 := symRun {} (conversionStub 3) 0x1000#64 10
 private theorem conversion_stub_setup {image : Image} (l : Fin 4)
     (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
     (s : MachineState) (hs : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val))) :
-    ∃ t, Steps image s 10 10 t ∧ t.pc = 0x14e4 ∧
+    ∃ t, Steps image s 10 10 t ∧ t.pc = 0x14cc ∧
       ConversionRegs t (8 * prfCalls l) 0 (coefficients l) ∧
       RegsPreserved [.x20, .x21, .x22, .x23, .x24, .x25] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -1640,13 +1640,13 @@ private theorem conversion_stub_setup {image : Image} (l : Fin 4)
       ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
 theorem conversion_shared_run {image : Image} (l : Fin 4)
     (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
-    (digits : CodeAt image 0x14e4 conversionDigitCode)
+    (digits : CodeAt image 0x14cc conversionDigitCode)
     (s : MachineState) (hp : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val)))
     (ws : List Nat) (hlen : ws.length = 8 * prfCalls l) (hw : ConversionWords s 0 ws) :
     let visits := conversionVisits (coefficients l) ws.length
     ∃ t, Steps image s (10 + 14 * coefficients l + 37 * visits)
         (10 + 14 * coefficients l + 46 * visits) t ∧
-      t.pc = 0x15b0 ∧ RegsPreserved conversionClob s t ∧
+      t.pc = 0x1598 ∧ RegsPreserved conversionClob s t ∧
       CoefficientsAt t 0 (ShrincsGolfCandidate.S2769.coefsOf (coefficients l) (wordValue ws)) ∧
       MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
   intro visits

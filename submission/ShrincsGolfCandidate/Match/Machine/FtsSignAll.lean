@@ -34,7 +34,7 @@ theorem rdR_out {a b g sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (h1'
   simp only [rdR, List.forall_mem_cons]
   exact ⟨h1, h1', h2, h3, h4, hd, h5, h6, h7, fun _ h => absurd h List.not_mem_nil⟩
 def rowK (r : Nat) : Nat :=
-  if r = 14 then SG_D else if r = 1 then 7500000 else if 2 ≤ r ∧ r < 14 then 3800000 else 17
+  if r = 14 then SG_D else if r = 1 then 7500000 else if 2 ≤ r ∧ r < 14 then 3800000 else 32
 def rowB (r : Nat) : Nat :=
   if r = 14 then D_CALLS else if r = 1 then 8192 else if 2 ≤ r ∧ r < 14 then 4096 else 0
 def prepareM (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Node)) := do
@@ -51,7 +51,7 @@ def RowRun (im : Image) : Prop :=
       u.pc = pc 47 ∧ u.getReg .x20 = 0 ∧ OwEnv u p.1 gd r src dst tops p.2 ∧
       MemEqOutside [(0x1000,0x1060),(0xb0000,0xf0000),(0x40000,0x60000),stk s 144] s u ∧
       Cost c (rowK r) (rowB r))
-def rdK (r : Nat) : Nat := nCap r * (ownK r + 42) + 35 + rowK r
+def rdK (r : Nat) : Nat := nCap r * (ownK r + 42) + 34 + rowK r
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
     (if !(x + 18446744073709551615#64).slt 0#64 then Mid.Sign.pc 4 else pc 78) = (if r = 0 then pc 78 else Mid.Sign.pc 4) ∧
       (r ≠ 0 → x + 18446744073709551615#64 = BitVec.ofNat 64 (r - 1)) := by
@@ -174,7 +174,7 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
     · simp only [rdR, List.forall_mem_cons] at hn
       obtain ⟨q1,q1',_,_,q4,qd,q5,_⟩ := hn
       simp [stk]; omega
-  · exact cost_mono (cost_add (cost_add (cost_steps (K := 29) hk) cc)
+  · exact cost_mono (cost_add (cost_add (cost_steps (K := 28) hk) cc)
       (cost_add hcost (cost_steps (K := 6) le_rfl))) (by have := Nat.mul_le_mul_right (ownK r + 42) hn; unfold rdK; omega) (by omega)
 def rK : Nat → Nat
   | 0 => 0
@@ -312,7 +312,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         rw [← eEnd_eq (r + 1) hr, show 1 + eEnd (r + 1) + (i - (eEnd (r + 1) - 3)) = 4 + i by omega] at this
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
 structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
-  pos : t.pc = 0x37f8
+  pos : t.pc = 0x3774
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)
@@ -327,7 +327,7 @@ structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
 theorem charges : 4 + rK 15 + 1 ≤ 96771332 ∧ rB 15 = 858175 ∧
     96771332 + ORACLE_QUERY_RISCV_CYCLES * 858175 = 208334082 := by decide
 theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
-    {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x462c)
+    {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x50f0)
     (ro : BookMem s) (dig : DigMem s gd) (sd : SkSeedInMem s seed) :
     SimRun im s (signRounds seed gd ROUNDS []) 96771332 fun t o c =>
       Ready s t gd o ∧ c.blocks ≤ 858175 ∧ c.cycles ≤ 208334082 := by

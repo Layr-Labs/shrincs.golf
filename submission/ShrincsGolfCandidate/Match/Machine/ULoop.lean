@@ -31,7 +31,7 @@ def sgS:List (BitVec 32):=packetCodeS++askCode++ecallCode++reduceCode++[0x78067#
 /-- MG: F2 at pc+220: setup, `jal x15,S; j pc+396`, S (pc+272), 3 prepare words, the save (pc+396), `j` to F2's
 exit (pc-2532), `Lz.bR1`; the exit (`freshExit`, `jalr x0,0(x1)`) is in the walk's freed words. -/
 def batchFreshCode:=freshSetup++[0x8007ef#32,0x800006f#32]++sgS ++
-  [0xfe000893#32,0x9d1fe0ef#32,0xd40fd06f#32]++freshAddr++saveCode++[0xc78ff06f#32,0xf89fe06f#32]
+  [0xfe000893#32,0x9d1fe0ef#32,0x2e80106f#32]++freshAddr++saveCode++[0xc78ff06f#32,0xf89fe06f#32]
 abbrev fExit:=freshExit++[0x8067#32]
 structure FreshBlocks (image:Image) (b:Word):Prop where
   setup:CodeAt image (b+220) freshSetup
@@ -1134,7 +1134,7 @@ def batchLookupUseCodeU:List (BitVec 32):=[
   0x6b3023#32,0x8b0b13#32,0xfffd0d13#32,0xfff38393#32,0x139793#32,0x7787b3#32,
   0x379793#32,0xf987b3#32,0x147d383#32,0xfd1ff06f#32]
 def signPost (e:Exits) (rest:List (BitVec 32)) :=
-  [e.main,e.hit,e.fail]++(partnersCode++([e.again]++(batchLookupUseCodeU ++
+  [e.hit,e.fail]++(partnersCode++([e.again]++(batchLookupUseCodeU ++
     ([e.scan]++(batchUseMarkCode++(batchFreshCode++rest))))))
 abbrev scanPC:Word:=0x1f90#64
 abbrev markPC:Word:=0x2004#64
@@ -1143,18 +1143,18 @@ abbrev restPC:Word:=0x20f4#64
 section SignLink
 variable (resume exits:List (BitVec 32)) (e:Exits) (rest:List (BitVec 32)) (extra:List Byte)
 def packedImage:=offerImage (fallbackMid resume exits) (signPost e rest) extra
-theorem post_length:(signPost e rest).length=137+rest.length:=by
+theorem post_length:(signPost e rest).length=136+rest.length:=by
   simp only [signPost,List.length_append,show partnersCode.length=44 from rfl,
     show batchLookupUseCodeU.length=28 from rfl,show batchUseMarkCode.length=8 from rfl,
     show batchFreshCode.length=52 from rfl,List.length_cons,List.length_nil]
   omega
 theorem packed_size (space:resume.length+exits.length=53) :
-    (packedImage resume exits e rest extra).byteSize=130756+4*rest.length+extra.length:=by
+    (packedImage resume exits e rest extra).byteSize=130696+4*rest.length+extra.length:=by
   rw [packedImage,offer_byteSize _ _ _ (fallback_length _ _ space),post_length]
   omega
 theorem packed_valid (space:resume.length+exits.length=53)
     (he:extra.length≤63776) (ha:extra.length%16=0)
-    (hb:130756+4*rest.length+extra.length<MAX_PROGRAM_BYTES) :
+    (hb:130696+4*rest.length+extra.length<MAX_PROGRAM_BYTES) :
     (packedImage resume exits e rest extra).Valid ⟨2753⟩ layout69:=by
   apply offer_valid _ _ _ (fallback_length _ _ space) he ha
   rw [post_length];omega
@@ -1167,7 +1167,7 @@ theorem packed_code (space:resume.length+exits.length=53) (hb:564+rest.length<2^
     CodeAt im (fallbackScan offerPre) batchUsableCode∧CodeAt im (fallbackScan offerPre+60) resume ∧
     CodeAt im (fallbackRoot offerPre resume) batchMatchCodeU ∧
     CodeAt im (fallbackRoot offerPre resume+268) exits:=by
-  have bound:427+(signPost e rest).length<2^32:=by rw [post_length];omega
+  have bound:419+(signPost e rest).length<2^32:=by rw [post_length];omega
   obtain ⟨hc,post⟩:=offer_code _ _ extra (fallback_length _ _ space) bound
   obtain ⟨sort,scan,cont,root,exit,_⟩:=fallback_code offerPre _ extra resume exits space bound
   have len:=post_length e rest

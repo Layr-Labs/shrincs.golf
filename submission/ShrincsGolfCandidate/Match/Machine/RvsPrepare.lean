@@ -18,21 +18,17 @@ def prepScale : List (BitVec 32) := [0x026505b3#32, 0x02653633#32, 0x40700333#32
 def prepScaleEnd : List (BitVec 32) := [0x10833583#32, 0x06500f6f#32, 0x011f8333#32, 0x00033503#32, 0x00833583#32, 0x01033603#32, 0x04d00f6f#32, 0x000eb503#32,
   0x008eb583#32, 0x010eb603#32, 0x03d00f6f#32, 0x55d0106f#32]
 def prepInitB : List (BitVec 32) := [
-  0x0000e737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
-  0x9f0fd0ef#32, 0x00060693#32, 0x00040537#32, 0x00050593#32, 0x2640006f#32]
-def prepRowHead : List (BitVec 32) := [
-  0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0x1c00206f#32]
-def prepSharedPrf : List (BitVec 32) := [
-  0x00001537#32, 0x00040637#32, 0x000107b7#32, 0x04000593#32, 0x01053423#32,
-  0x01003303#32, 0x01803383#32, 0x00653823#32, 0x00753c23#32, 0x02053023#32,
-  0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x00e53023#32,
-  0x00000073#32, 0x02060613#32, 0x00f70733#32, 0xfff68693#32, 0xfe0696e3#32]
-def prepRet : List (BitVec 32) := [0x00008067#32]
-def prepExit : List (BitVec 32) := [0x00000a13#32, 0x9bdfd06f#32]
+  0x00001537#32, 0x0e053383#32, 0x00753423#32, 0x01003383#32, 0x00753823#32, 0x01803383#32, 0x00753c23#32, 0x02053023#32,
+  0x02053423#32, 0x0d80006f#32]
+def prepInitS : List (BitVec 32) := [
+  0x02053823#32, 0x02053c23#32, 0x04000593#32, 0x00040637#32, 0x7e060693#32, 0x0000e737#32, 0x3300006f#32]
 def prepML3Tail : List (BitVec 32) := [
   0x0078d893#32, 0x03961293#32, 0x0058e8b3#32, 0x00765613#32, 0x011fb423#32, 0x00cfb823#32, 0x0ffff293#32, 0x00040337#32,
   0x006282b3#32, 0x00a2b023#32, 0x00e2b423#32, 0x01ee8eb3#32, 0x020f8f93#32, 0x0ffff293#32, 0x9a0290e3#32, 0xda4fe06f#32
 ]
+def prepSeedA : List (BitVec 32) := [
+  0x10170713#32, 0x000107b7#32, 0x00e53023#32, 0x00000073#32, 0x00f70733#32, 0x02060613#32, 0xfed618e3#32, 0x00040537#32,
+  0x00050593#32, 0xe21ff06f#32]
 def prepSeedB : List (BitVec 32) := [
   0x00053703#32, 0x00853783#32, 0xf6173813#32, 0xfff7b893#32, 0x01186833#32, 0x00481813#32, 0x00e5b023#32, 0x00f5b423#32,
   0x010585b3#32, 0x01050513#32, 0xfcd51ce3#32, 0x1b80006f#32]
@@ -47,7 +43,7 @@ def prepHoleS2 : List (BitVec 32) := [
   0x00078e13#32, 0x00789893#32, 0x8c9ff06f#32]
 def prepEmitMask0 : List (BitVec 32) := [
   0xff068593#32, 0x00050637#32, 0x000586b7#32, 0x00040537#32, 0x00053703#32, 0x00853783#32, 0x00e63023#32, 0x00f63423#32,
-  0x01060613#32, 0xf2d60663#32, 0xfc1fd06f#32, 0x3f1802b7#32, 0x003b3313#32, 0xce030e63#32, 0xce8ff06f#32
+  0x01060613#32, 0x5ad60663#32, 0xfc1fd06f#32, 0x3f1802b7#32, 0x003b3313#32, 0xce030e63#32, 0xce8ff06f#32
 ]
 def prepMask1 : List (BitVec 32) := [
   0x1183b383#32, 0xffc38393#32, 0x00038463#32, 0x3fd782b7#32, 0x8c8ff06f#32
@@ -56,13 +52,14 @@ def prepMask2 : List (BitVec 32) := [
   0xfff28293#32, 0x003b1313#32, 0xedcff06f#32
 ]
 def prepMask3 : List (BitVec 32) := [
-  0x0062d23b#32, 0x7200006f#32
+  0x0062d23b#32, 0x1450206f#32
 ]
 def prepareCode : List (BitVec 32) := [
-  0x00100f13#32, 0x036f1f13#32, 0x007a7313#32, 0x003a5393#32, 0x01518e63#32, 0x001f5f13#32, 0x00fa7313#32, 0x0013d393#32,
-  0x200a3293#32, 0x00029463#32, 0x0e038393#32, 0x00cb1e13#32, 0x400e0e13#32, 0x01031313#32, 0x006e6e33#32, 0x03039393#32,
-  0x000012b7#32, 0x0e02be83#32, 0x007eeeb3#32, 0x00600393#32, 0x007a52b3#32, 0x0072f293#32, 0x0032b293#32, 0x00131313#32,
-  0x00536333#32, 0xffd38393#32, 0xfe03d4e3#32, 0x00625333#32, 0x00137313#32, 0xf4030ee3#32, 0x9f9fd06f#32
+  0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0x00100f13#32, 0x036f1f13#32, 0x007a7313#32, 0x003a5393#32, 0x01518e63#32,
+  0x001f5f13#32, 0x00fa7313#32, 0x0013d393#32, 0x200a3293#32, 0x00029463#32, 0x0e038393#32, 0x00cb1e13#32, 0x400e0e13#32,
+  0x01031313#32, 0x006e6e33#32, 0x03039393#32, 0x000012b7#32, 0x0e02be83#32, 0x007eeeb3#32, 0x00600393#32, 0x007a52b3#32,
+  0x0072f293#32, 0x0032b293#32, 0x00131313#32, 0x00536333#32, 0xffd38393#32, 0xfe03d4e3#32, 0x00625333#32, 0x00137313#32,
+  0xee030ce3#32, 0x995fd06f#32
 ]
 def prepTail : List (BitVec 32) := [
   0x000402b7#32, 0xf00f8813#32, 0xf60f8e93#32, 0x0602b503#32, 0x08700313#32, 0x03900393#32, 0xf8000893#32,
@@ -81,7 +78,7 @@ def prepLCall : List (BitVec 32) := [
   0x0302b883#32, 0x000e0513#32, 0x000e8593#32, 0xbddfe06f#32]
 def prepRawLoop : List (BitVec 32) := [
   0xf10fe0ef#32, 0x08700693#32, 0xfd4fe0ef#32, 0x00afb023#32, 0x00bfb423#32, 0x00cfb823#32, 0x01ee8eb3#32, 0x020f8f93#32,
-  0x0ffff293#32, 0xfc029ee3#32, 0x001a0a13#32, 0x983a7263#32
+  0x0ffff293#32, 0xfc029ee3#32, 0x001a0a13#32, 0x063a6463#32, 0x00000a13#32, 0xb3dfc06f#32
 ]
 def prepHolePath : List (BitVec 32) := [
   0x00053703#32, 0x00853783#32, 0x01053803#32, 0x01853883#32, 0x09f70293#32, 0x09f2b313#32, 0x00678eb3#32, 0x010282b3#32,
@@ -91,25 +88,24 @@ def prepHolePath : List (BitVec 32) := [
 def prepHoleCache : List (BitVec 32) := [
   0x005e8eb3#32, 0x060f8f93#32, 0xf24ff0ef#32, 0x000012b7#32, 0x0402b503#32, 0x3b10006f#32
 ]
-theorem prepare_length : prepareCode.length = 31 := rfl
-theorem prepare_fits : prepareCode.length ≤ 31 := prepare_length.le
+theorem prepare_length : prepareCode.length = 34 := rfl
+theorem prepare_fits : prepareCode.length ≤ 34 := prepare_length.le
 namespace RvsPrep
 variable {im : Image}
 abbrev Pa (im : Image) :=
-  (CodeAt im 0x5178 prepareCode ∧ CodeAt im 0x3830 prepAdd ∧ CodeAt im 0x285c prepScale ∧ CodeAt im 0x2fcc prepScaleEnd ∧ CodeAt im 0x41e8 prepInitB ∧ CodeAt im 0x2fac prepRowHead ∧ CodeAt im 0x475c prepML3Tail ∧ CodeAt im 0x13ec prepSharedPrf ∧ CodeAt im 0x4470 prepSeedB ∧ CodeAt im 0x4654 prepSeedPad ∧ CodeAt im 0x4cf0 prepHoleCarry ∧ CodeAt im 0x4e6c prepHoleS2 ∧ CodeAt im 0x2b94 prepHolePath ∧ CodeAt im 0x412c prepHoleCache ∧ CodeAt im 0x143c prepRet ∧ CodeAt im 0x42f8 prepExit) ∧ CodeAt im 0x2460 CODE_hash_merge_m ∧ CodeAt im 0x3924 CODE_hout_node_c1 ∧
-  CodeAt im 0x4d54 prepBodyD ∧ CodeAt im 0x3858 prepLCall ∧ CodeAt im 0x5148 prepRawLoop ∧
-  CodeAt im 0x2d3c prepTail ∧ CodeAt im 0x32ec prepW ∧ CodeAt im 0x3e88 prepH3 ∧ CodeAt im 0x1994 CODE_divmod_128_64 ∧
-  CodeAt im 0x4bac prepEmitMask0 ∧ CodeAt im 0x40cc prepMask1 ∧ CodeAt im 0x31a4 prepMask2 ∧ CodeAt im 0x2888 prepMask3
+  (CodeAt im 0x5140 prepareCode ∧ CodeAt im 0x37ac prepAdd ∧ CodeAt im 0x2810 prepScale ∧ CodeAt im 0x2f68 prepScaleEnd ∧ CodeAt im 0x415c prepInitB ∧ CodeAt im 0x4258 prepInitS ∧ CodeAt im 0x46cc prepML3Tail ∧ CodeAt im 0x459c prepSeedA ∧ CodeAt im 0x43e4 prepSeedB ∧ CodeAt im 0x45c4 prepSeedPad ∧ CodeAt im 0x4c60 prepHoleCarry ∧ CodeAt im 0x4ddc prepHoleS2 ∧ CodeAt im 0x2b34 prepHolePath ∧ CodeAt im 0x40a0 prepHoleCache) ∧ CodeAt im 0x2420 CODE_hash_merge_m ∧ CodeAt im 0x389c CODE_hout_node_c1 ∧
+  CodeAt im 0x4cc4 prepBodyD ∧ CodeAt im 0x37d4 prepLCall ∧ CodeAt im 0x50b8 prepRawLoop ∧
+  CodeAt im 0x2cdc prepTail ∧ CodeAt im 0x3288 prepW ∧ CodeAt im 0x3dfc prepH3 ∧ CodeAt im 0x1970 CODE_divmod_128_64 ∧
+  CodeAt im 0x4b1c prepEmitMask0 ∧ CodeAt im 0x4040 prepMask1 ∧ CodeAt im 0x3140 prepMask2 ∧ CodeAt im 0x283c prepMask3
 abbrev pcP (i : Nat) : Word :=
-  if 584 ≤ i then 0x143c + BitVec.ofNat 64 (4 * (i - 584)) else
-  if 580 ≤ i then 0x2fac + BitVec.ofNat 64 (4 * (i - 580)) else
-  if 560 ≤ i then 0x13ec + BitVec.ofNat 64 (4 * (i - 560)) else
   if 554 ≤ i then 0x412c + BitVec.ofNat 64 (4 * (i - 554)) else
   if 530 ≤ i then 0x2b94 + BitVec.ofNat 64 (4 * (i - 530)) else
   if 511 ≤ i then 0x4e6c + BitVec.ofNat 64 (4 * (i - 511)) else
   if 500 ≤ i then 0x4cf0 + BitVec.ofNat 64 (4 * (i - 500)) else
   if 496 ≤ i then 0x4654 + BitVec.ofNat 64 (4 * (i - 496)) else
+  if 486 ≤ i then 0x462c + BitVec.ofNat 64 (4 * (i - 486)) else
   if 470 ≤ i then 0x475c + BitVec.ofNat 64 (4 * (i - 470)) else
+  if 460 ≤ i then 0x42e4 + BitVec.ofNat 64 (4 * (i - 460)) else
   if 450 ≤ i then 0x41e8 + BitVec.ofNat 64 (4 * (i - 450)) else
   if 420 ≤ i then (if i < 431 then 0x2d3c + BitVec.ofNat 64 (4 * (i - 420)) else if i < 443 then
     0x32ec + BitVec.ofNat 64 (4 * (i - 431)) else 0x3e88 + BitVec.ofNat 64 (4 * (i - 443))) else
@@ -119,23 +115,21 @@ abbrev pcP (i : Nat) : Word :=
     else if i < 58 then 0x31a4 + BitVec.ofNat 64 (4 * (i - 55))
     else if i < 60 then 0x2888 + BitVec.ofNat 64 (4 * (i - 58))
     else if i < 77 then 0x4bd8 + BitVec.ofNat 64 (4 * (i - 73))
-    else if i < 117 then 0x5178 + BitVec.ofNat 64 (4 * (i - 86))
+    else if i < 117 then 0x51d0 + BitVec.ofNat 64 (4 * (i - 83))
     else if i < 258 then 0x285c + BitVec.ofNat 64 (4 * (i - 248))
     else if i < 270 then 0x2fcc + BitVec.ofNat 64 (4 * (i - 258)) else 0x3830 + BitVec.ofNat 64 (4 * (i - 270)))
-  else if i < 381 then 0x5148 + BitVec.ofNat 64 (4 * (i - 369))
-  else if i < 383 then 0x42f8 + BitVec.ofNat 64 (4 * (i - 381))
+  else if i < 383 then 0x5148 + BitVec.ofNat 64 (4 * (i - 369))
   else if i < 395 then 0x3858 + BitVec.ofNat 64 (4 * (i - 383))
   else 0x4d54 + BitVec.ofNat 64 (4 * (i - 395))
 abbrev cutP (i n : Nat) :=
-  if 584 ≤ i then (prepRet.drop (i - 584)).take n else
-  if 580 ≤ i then (prepRowHead.drop (i - 580)).take n else
-  if 560 ≤ i then (prepSharedPrf.drop (i - 560)).take n else
   if 554 ≤ i then (prepHoleCache.drop (i - 554)).take n else
   if 530 ≤ i then (prepHolePath.drop (i - 530)).take n else
   if 511 ≤ i then (prepHoleS2.drop (i - 511)).take n else
   if 500 ≤ i then (prepHoleCarry.drop (i - 500)).take n else
   if 496 ≤ i then (prepSeedPad.drop (i - 496)).take n else
+  if 486 ≤ i then (prepSeedA.drop (i - 486)).take n else
   if 470 ≤ i then (prepML3Tail.drop (i - 470)).take n else
+  if 460 ≤ i then (prepInitS.drop (i - 460)).take n else
   if 450 ≤ i then (prepInitB.drop (i - 450)).take n else
   if 420 ≤ i then (if i < 431 then (prepTail.drop (i - 420)).take n else if i < 443 then
     (prepW.drop (i - 431)).take n else (prepH3.drop (i - 443)).take n) else
@@ -145,11 +139,10 @@ abbrev cutP (i n : Nat) :=
     else if i < 58 then (prepMask2.drop (i - 55)).take n
     else if i < 60 then (prepMask3.drop (i - 58)).take n
     else if i < 77 then (prepEmitMask0.drop (i - 62)).take n
-    else if i < 117 then (prepareCode.drop (i - 86)).take n
+    else if i < 117 then (prepareCode.drop (i - 83)).take n
     else if i < 258 then (prepScale.drop (i - 248)).take n
     else if i < 270 then (prepScaleEnd.drop (i - 258)).take n else (prepAdd.drop (i - 270)).take n)
-  else if i < 381 then (prepRawLoop.drop (i - 369)).take n
-  else if i < 383 then (prepExit.drop (i - 381)).take n
+  else if i < 383 then (prepRawLoop.drop (i - 369)).take n
   else if i < 395 then (prepLCall.drop (i - 383)).take n
   else (prepBodyD.drop (i - 395)).take n
 def paOk (i n : Nat) : Bool :=
@@ -159,90 +152,84 @@ def paOk (i n : Nat) : Bool :=
   (decide (55 ≤ i) && decide (i < 58) && decide (i + n ≤ 58)) ||
   (decide (58 ≤ i) && decide (i < 60) && decide (i + n ≤ 60)) ||
   (decide (73 ≤ i) && decide (i < 77) && decide (i + n ≤ 77)) ||
-  (decide (86 ≤ i) && decide (i < 117) && decide (i + n ≤ 117)) ||
+  (decide (83 ≤ i) && decide (i < 117) && decide (i + n ≤ 117)) ||
   (decide (248 ≤ i) && decide (i < 258) && decide (i + n ≤ 259)) ||
   (decide (258 ≤ i) && decide (i < 270) && decide (i + n ≤ 270)) ||
   (decide (270 ≤ i) && decide (i < 280) && decide (i + n ≤ 280)) ||
-  (decide (369 ≤ i) && decide (i < 381) && decide (i + n ≤ 381)) ||
-  (decide (381 ≤ i) && decide (i < 383) && decide (i + n ≤ 383)) ||
+  (decide (369 ≤ i) && decide (i < 383) && decide (i + n ≤ 383)) ||
   (decide (383 ≤ i) && decide (i < 395) && decide (i + n ≤ 395)) ||
   (decide (395 ≤ i) && decide (i < 409) && decide (i + n ≤ 409)) ||
   (decide (420 ≤ i) && decide (i < 431) && decide (i + n ≤ 431)) ||
   (decide (431 ≤ i) && decide (i < 443) && decide (i + n ≤ 443)) ||
   (decide (443 ≤ i) && decide (i < 446) && decide (i + n ≤ 446)) ||
   (decide (450 ≤ i) && decide (i < 460) && decide (i + n ≤ 460)) ||
+  (decide (460 ≤ i) && decide (i < 467) && decide (i + n ≤ 467)) ||
   (decide (470 ≤ i) && decide (i < 486) && decide (i + n ≤ 486)) ||
+  (decide (486 ≤ i) && decide (i < 496) && decide (i + n ≤ 496)) ||
   (decide (496 ≤ i) && decide (i < 500) && decide (i + n ≤ 500)) ||
   (decide (500 ≤ i) && decide (i < 511) && decide (i + n ≤ 511)) ||
   (decide (511 ≤ i) && decide (i < 522) && decide (i + n ≤ 522)) ||
   (decide (530 ≤ i) && decide (i < 554) && decide (i + n ≤ 554)) ||
-  (decide (554 ≤ i) && decide (i < 560) && decide (i + n ≤ 560)) ||
-  (decide (560 ≤ i) && decide (i < 580) && decide (i + n ≤ 580)) ||
-  (decide (580 ≤ i) && decide (i < 584) && decide (i + n ≤ 584)) ||
-  (decide (584 ≤ i) && decide (i < 585) && decide (i + n ≤ 585))
+  (decide (554 ≤ i) && decide (i < 560) && decide (i + n ≤ 560))
 theorem Pa.sub (h : Pa im) (i n : Nat) (hn : paOk i n = true := by decide) :
     CodeAt im (pcP i) (cutP i n) := by
   unfold paOk at hn
   simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, or_assoc] at hn
-  rcases hn with ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show i < 39 by omega, ite_true, ite_false]
+  rcases hn with ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩ | ⟨⟨h1, h0⟩, h2⟩
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show i < 39 by omega, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.1 (i - 24) n (by change _ ≤ 12; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.2.2.2.2.1 (i - 39) n (by change _ ≤ 15; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.2.2.2.2.2.1 (i - 50) n (by change _ ≤ 5; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.2.2.2.2.2.2.1 (i - 55) n (by change _ ≤ 3; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.2.2.2.2.2.2.2 (i - 58) n (by change _ ≤ 2; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, h0, ite_true, ite_false]
     have hsub := CodeAt.sub h.2.2.2.2.2.2.2.2.2.2.1 (i - 62) n (by change _ ≤ 15; omega)
     have hpc : (0x4bac : Word) + BitVec.ofNat 64 (4 * (i - 62)) = 0x4bd8 + BitVec.ofNat 64 (4 * (i - 73)) := by
       change BitVec.ofNat 64 0x4bac + BitVec.ofNat 64 (4 * (i - 62)) = BitVec.ofNat 64 0x4bd8 + BitVec.ofNat 64 (4 * (i - 73))
       rw [bv_ofNat_add, bv_ofNat_add]; apply congrArg (BitVec.ofNat 64); omega
     rwa [hpc] at hsub
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, h0, ite_true, ite_false]
-    exact CodeAt.sub h.1.1 (i - 86) n (by rw [prepare_length]; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, show ¬ i < 117 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, h0, ite_true, ite_false]
+    exact CodeAt.sub h.1.1 (i - 83) n (by rw [prepare_length]; omega)
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, show ¬ i < 117 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.1 (i - 248) n (by change _ ≤ 11; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, show ¬ i < 117 by omega, show ¬ i < 258 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, show ¬ i < 117 by omega, show ¬ i < 258 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.1 (i - 258) n (by change _ ≤ 12; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, show ¬ i < 117 by omega, show ¬ i < 258 by omega, show ¬ i < 270 by omega, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show i < 280 by omega, show ¬ i < 39 by omega, show ¬ i < 50 by omega, show ¬ i < 55 by omega, show ¬ i < 58 by omega, show ¬ i < 60 by omega, show ¬ i < 77 by omega, show ¬ i < 117 by omega, show ¬ i < 258 by omega, show ¬ i < 270 by omega, ite_true, ite_false]
     exact CodeAt.sub h.1.2.1 (i - 270) n (by change _ ≤ 10; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, h0, ite_true, ite_false]
-    exact CodeAt.sub h.2.2.2.2.2.1 (i - 369) n (by change _ ≤ 12; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, show ¬ i < 381 by omega, h0, ite_true, ite_false]
-    exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (i - 381) n (by change _ ≤ 2; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, show ¬ i < 381 by omega, show ¬ i < 383 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, h0, ite_true, ite_false]
+    exact CodeAt.sub h.2.2.2.2.2.1 (i - 369) n (by change _ ≤ 14; omega)
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, show ¬ i < 383 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.1 (i - 383) n (by change _ ≤ 12; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, show ¬ i < 381 by omega, show ¬ i < 383 by omega, show ¬ i < 395 by omega, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show ¬ 420 ≤ i by omega, show ¬ i < 280 by omega, show ¬ i < 383 by omega, show ¬ i < 395 by omega, ite_false]
     exact CodeAt.sub h.2.2.2.1 (i - 395) n (by change _ ≤ 14; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, h1, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, h1, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.1 (i - 420) n (by change _ ≤ 11; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show 420 ≤ i by omega, show ¬ i < 431 by omega, h0, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show 420 ≤ i by omega, show ¬ i < 431 by omega, h0, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.2.1 (i - 431) n (by change _ ≤ 12; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 450 ≤ i by omega, show 420 ≤ i by omega, show ¬ i < 431 by omega, show ¬ i < 443 by omega, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, show ¬ 450 ≤ i by omega, show 420 ≤ i by omega, show ¬ i < 431 by omega, show ¬ i < 443 by omega, ite_true, ite_false]
     exact CodeAt.sub h.2.2.2.2.2.2.2.2.1 (i - 443) n (by change _ ≤ 3; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 470 ≤ i by omega, h1, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, show ¬ 460 ≤ i by omega, h1, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.1 (i - 450) n (by change _ ≤ 10; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, h1, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, show ¬ 470 ≤ i by omega, h1, ite_true, ite_false]
+    exact CodeAt.sub h.1.2.2.2.2.2.1 (i - 460) n (by change _ ≤ 7; omega)
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, show ¬ 486 ≤ i by omega, h1, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.2.2.1 (i - 470) n (by change _ ≤ 16; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, h1, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, show ¬ 496 ≤ i by omega, h1, ite_true, ite_false]
+    exact CodeAt.sub h.1.2.2.2.2.2.2.2.1 (i - 486) n (by change _ ≤ 10; omega)
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, show ¬ 500 ≤ i by omega, h1, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.1 (i - 496) n (by change _ ≤ 4; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, h1, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, show ¬ 511 ≤ i by omega, h1, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.1 (i - 500) n (by change _ ≤ 11; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, h1, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, show ¬ 530 ≤ i by omega, h1, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.2.1 (i - 511) n (by change _ ≤ 11; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, show ¬ 554 ≤ i by omega, h1, ite_true, ite_false]
+  · simp only [pcP, cutP, show ¬ 554 ≤ i by omega, h1, ite_true, ite_false]
     exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.2.2.1 (i - 530) n (by change _ ≤ 24; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, show ¬ 560 ≤ i by omega, h1, ite_true, ite_false]
-    exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (i - 554) n (by change _ ≤ 6; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, show ¬ 580 ≤ i by omega, h1, ite_true, ite_false]
-    exact CodeAt.sub h.1.2.2.2.2.2.2.2.1 (i - 560) n (by change _ ≤ 20; omega)
-  · simp only [pcP, cutP, show ¬ 584 ≤ i by omega, h1, ite_true, ite_false]
-    exact CodeAt.sub h.1.2.2.2.2.2.1 (i - 580) n (by change _ ≤ 4; omega)
   · simp only [pcP, cutP, h1, ite_true]
-    exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (i - 584) n (by change _ ≤ 1; omega)
+    exact CodeAt.sub h.1.2.2.2.2.2.2.2.2.2.2.2.2.2 (i - 554) n (by change _ ≤ 6; omega)
 macro "pblock " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (cutP $i $k) (pcP $i) $k)
 theorem pblk {cfg : Config} {i k f : Nat} {r : Result} (hr : symRun cfg (cutP i k) (pcP i) f = some r)
@@ -654,12 +641,12 @@ theorem seedRow_length (n : Nat) (ds : List Nat) : (seedRow n ds).length = n := 
   | succ n ih => cases n with
     | zero => rfl
     | succ n => rw [seedRow, List.length_cons, ih]
-pblock bSInitB 450 6
-pblock bSInitPrf 560 14
-pblock bSStore 574 1
-pblock bSBack 576 4
-pblock bSRet 584 1
-pblock bSCmpStart 456 4
+pblock bSInitB 450 10
+pblock bSInitS 460 7
+pblock bSInitC 486 2
+pblock bSStore 488 1
+pblock bSBack 490 3
+pblock bSCmpStart 493 3
 pblock bSCmp 24 11
 pblock bSCmpJump 35 1
 pblock bSPadChk 496 1
@@ -678,13 +665,12 @@ abbrev seedR : List (Nat × Nat) := [(0x1000, 0x1060), (0x40000, 0x60000)]
 def sPtr (i : Nat) : Nat := 0x40000 + 32 * i
 def sHdr (i : Nat) : Word := packHdr0 TAG_PRF 1 14 i 0 0 0
 structure SPrfSt (u : MachineState) (seed : BitVec 128) (pos i : Nat) : Prop where
-  pc : u.pc = pcP (if i < D_CALLS then 574 else 584)
-  x1 : u.getReg .x1 = 0x4200#64
+  pc : u.pc = pcP (if i < D_CALLS then 488 else 493)
   x5 : u.getReg .x5 = 0#64
   x10 : u.getReg .x10 = 0x1000#64
   x11 : u.getReg .x11 = 64#64
   x12 : u.getReg .x12 = W (sPtr i)
-  x13 : u.getReg .x13 = W (D_CALLS - i)
+  x13 : u.getReg .x13 = 0x407e0#64
   x14 : u.getReg .x14 = sHdr i
   x15 : u.getReg .x15 = 0x10000#64
   w1 : u.getMem 0x1008#64 = W pos
@@ -693,52 +679,66 @@ structure SPrfSt (u : MachineState) (seed : BitVec 128) (pos i : Nat) : Prop whe
   pad : u.getMem 0x1020#64 = 0#64 ∧ u.getMem 0x1028#64 = 0#64 ∧
         u.getMem 0x1030#64 = 0#64 ∧ u.getMem 0x1038#64 = 0#64
 theorem sInit_run (hc : Pa im) {s : MachineState} {seed : BitVec 128} {pos : Nat}
-    (hpc : s.pc = pcP 450) (_h5 : s.getReg .x5 = 0#64) (hpos : s.getMem 0x10e0#64 = W pos) (hsk : SkSeedInMem s seed) :
-    ∃ u, Steps im s 20 20 u ∧ SPrfSt u seed pos 0 ∧ PFr callerClob seedR s u := by
+    (hpc : s.pc = pcP 450) (h5 : s.getReg .x5 = 0#64) (hpos : s.getMem 0x10e0#64 = W pos) (hsk : SkSeedInMem s seed) :
+    ∃ u, Steps im s 19 19 u ∧ SPrfSt u seed pos 0 ∧ PFr callerClob seedR s u := by
   have st1 := pblk bSInitB hc (by decide) hpc (by pev [bSInitB.res])
   let u1 := bSInitB.res.toState s
-  have r1 : RegsPreserved [.x1, .x5, .x13, .x14, .x16] s u1 := SymState.regsPreserved rfl s _
-  have hm1 : ∀ x, u1.getMem x = s.getMem x := SymState.memEq_of_nil rfl s _
-  have u1_16 : u1.getReg .x16 = W pos := by pev [u1, bSInitB.res, hpos]
-  have st2 := pblk bSInitPrf hc (by decide) (s := u1) rfl (by pev [bSInitPrf.res])
-  let u := bSInitPrf.res.toState u1
-  have r2 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x15] u1 u := SymState.regsPreserved rfl u1 _
-  have hm2 : ∀ x, u.getMem x = memEval u1 bSInitPrf.res.st.mem x := fun _ => rfl
+  have r1 : RegsPreserved [.x7, .x10] s u1 := SymState.regsPreserved rfl s _
+  have hm1 : ∀ x, u1.getMem x = memEval s bSInitB.res.st.mem x := fun _ => rfl
+  have u1_10 : u1.getReg .x10 = 0x1000#64 := rfl
+  have st2 := pblk bSInitS hc (by decide) (s := u1) rfl (by pev [bSInitS.res, u1_10]; decide)
+  let u2 := bSInitS.res.toState u1
+  have r2 : RegsPreserved [.x11, .x12, .x13, .x14] u1 u2 := SymState.regsPreserved rfl u1 _
+  have hm2 : ∀ x, u2.getMem x = memEval u1 bSInitS.res.st.mem x := fun _ => rfl
+  have st3 := pblk bSInitC hc (by decide) (s := u2) rfl trivial
+  let u := bSInitC.res.toState u2
+  have r3 : RegsPreserved [.x14, .x15] u2 u := SymState.regsPreserved rfl u2 _
+  have hm3 : ∀ x, u.getMem x = u2.getMem x := SymState.memEq_of_nil rfl u2 _
   have rAll : RegsPreserved callerClob s u := by
     intro q hq
-    exact (r2 q (by intro h; simp at h; rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hq (by decide))).trans
-      (r1 q (by intro h; simp at h; rcases h with rfl | rfl | rfl | rfl | rfl <;> exact hq (by decide)))
-  refine ⟨u, st1.trans st2,
-    ⟨rfl, (r2 .x1 (by decide)).trans rfl, rfl, rfl, rfl, rfl,
-      (r2 .x13 (by decide)).trans rfl, (r2 .x14 (by decide)).trans rfl, rfl,
+    exact (r3 q (by intro h; simp at h; rcases h with rfl | rfl <;> exact hq (by decide))).trans
+      ((r2 q (by intro h; simp at h; rcases h with rfl | rfl | rfl | rfl <;> exact hq (by decide))).trans
+        (r1 q (by intro h; simp at h; rcases h with rfl | rfl <;> exact hq (by decide))))
+  have u2_14 : u2.getReg .x14 = 0xe000#64 := rfl
+  refine ⟨u, (st1.trans st2).trans st3,
+    ⟨rfl, (r3 .x5 (by decide)).trans ((r2 .x5 (by decide)).trans ((r1 .x5 (by decide)).trans h5)),
+      (r3 .x10 (by decide)).trans ((r2 .x10 (by decide)).trans u1_10),
+      (r3 .x11 (by decide)).trans rfl, (r3 .x12 (by decide)).trans rfl,
+      (r3 .x13 (by decide)).trans rfl,
+      by pev [u, bSInitC.res, u2_14]; rfl, rfl,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     rAll, fun x hx => ?_⟩
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval, u1_16]
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval, hm1, hsk.1]
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval, hm1, hsk.2]
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval]
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval]
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval]
-  · rw [hm2]; simp [bSInitPrf.res, memEval, Addr.eval, E.eval]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10, hm1, bSInitB.res, hpos]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10, hm1, bSInitB.res, hsk.1]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10, hm1, bSInitB.res, hsk.2]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10, hm1, bSInitB.res]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10, hm1, bSInitB.res]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10]
+  · rw [hm3, hm2]; simp [bSInitS.res, memEval, Addr.eval, E.eval, u1_10]
   · have h0 := hx (0x1000, 0x1060) (by simp [seedR])
-    rw [hm2, ← hm1 x]
+    rw [hm3, hm2]
+    have e2 : memEval u1 bSInitS.res.st.mem x = u1.getMem x :=
+      memEval_eq_of_ne _ _ _ fun kv hkv => by
+        simp only [bSInitS.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+        rcases hkv with rfl | rfl <;> (simp only [Addr.eval, E.eval, u1_10]; rintro rfl; revert h0; decide)
+    rw [e2, hm1]
     exact memEval_eq_of_ne _ _ _ fun kv hkv => by
-      simp only [bSInitPrf.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-      rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [Addr.eval, E.eval]; rintro rfl; revert h0; decide)
+      simp only [bSInitB.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+      rcases hkv with rfl | rfl | rfl | rfl | rfl <;> (simp only [Addr.eval, E.eval]; rintro rfl; revert h0; decide)
 structure SPrfLoop (s : MachineState) (seed : BitVec 128) (pos i : Nat) (xs : List (BitVec 256)) (u : MachineState) : Prop where
   st : SPrfSt u seed pos i
   cells : Cells u 0x40000 (halves xs)
   fr : PFr callerClob seedR s u
 theorem sPrf_turn (hc : Pa im) {s u : MachineState} {seed : BitVec 128} {pos i : Nat} {xs : List (BitVec 256)}
     (hp : pos < 2 ^ 40) (hi : i < D_CALLS) (hlen : xs.length = i) (inv : SPrfLoop s seed pos i xs u) :
-    PRun im u (hQuery (wireBgsPrf pos 14 0 i seed)) 6 1 fun t a => SPrfLoop s seed pos (i + 1) (xs ++ [a]) t := by
+    PRun im u (hQuery (wireBgsPrf pos 14 0 i seed)) 5 1 fun t a => SPrfLoop s seed pos (i + 1) (xs ++ [a]) t := by
   have g := inv.st
   have hpc := g.pc; rw [if_pos hi] at hpc
   have st1 := pblk bSStore hc (by decide) hpc (by pev [bSStore.res, g.x10]; decide)
   let v := bSStore.res.toState u
-  have vp : v.pc = pcP 575 := rfl
+  have vp : v.pc = pcP 489 := rfl
   have vf : fetch im v = some (.base .ECALL) :=
-    (CodeAt.fetch_at hc.1.2.2.2.2.2.2.2.1 15 0x00000073#32 rfl v vp).trans decode_ecall
+    (CodeAt.fetch_at hc.1.2.2.2.2.2.2.2.1 3 0x00000073#32 rfl v vp).trans decode_ecall
   have vm : ∀ x, x ≠ 0x1000#64 → v.getMem x = u.getMem x := fun x hx => by
     simp [v, Result.toState_getMem, bSStore.res, memEval, Addr.eval, E.eval, g.x10, hx, Ne.symm hx]
   have v0 : v.getMem 0x1000#64 = sHdr i := by
@@ -766,10 +766,10 @@ theorem sPrf_turn (hc : Pa im) {s u : MachineState} {seed : BitVec 128} {pos i :
   have hrun : PRun im v (hQuery (wireBgsPrf pos 14 0 i seed)) 1 1 fun z a => z = writeHash v a :=
     (SimRun.of_hash vf g.x5 va hq).conseq le_rfl fun _ _ _ ⟨eq, hcost⟩ _ =>
       ⟨eq, by rw [hcost]; simp only [Cost, wireBgsPrf, wirePrf, mkQuery_blocks]; omega⟩
-  refine PRun.steps st1 le_rfl (PRun.andThen (c := 4) hrun ?_)
+  refine PRun.steps st1 le_rfl (PRun.andThen (c := 3) hrun ?_)
   rintro _ a rfl
   let z := writeHash v a
-  have zp : z.pc = pcP 576 := by rw [show z = _ from rfl, writeHash_pc, vp]; rfl
+  have zp : z.pc = pcP 490 := by rw [show z = _ from rfl, writeHash_pc, vp]; rfl
   have rz : ∀ r, z.getReg r = u.getReg r := fun r =>
     (writeHash_getReg v a r).trans (SymState.regsPreserved (clob := []) rfl u _ r (by simp))
   have st2 := pblk bSBack hc (by decide) zp trivial
@@ -787,18 +787,16 @@ theorem sPrf_turn (hc : Pa im) {s u : MachineState} {seed : BitVec 128} {pos i :
     fun x h1 h2 => tmem x (by rintro rfl; revert h1; decide) (by unfold sPtr; omega)
   have h14 : sHdr i + 0x10000#64 = sHdr (i + 1) := by
     clear * - hi; unfold sHdr D_CALLS at *; revert i; decide +kernel
-  refine ⟨t, 4, le_rfl, st2, ⟨⟨?_, (rz _).trans g.x1, (rz _).trans g.x5, (rz _).trans g.x10, (rz _).trans g.x11, ?_,
-    ?_, ?_, (rz _).trans g.x15,
+  refine ⟨t, 3, le_rfl, st2, ⟨⟨?_, (rz _).trans g.x5, (rz _).trans g.x10, (rz _).trans g.x11, ?_,
+    (rz _).trans g.x13, ?_, (rz _).trans g.x15,
     (buf _ (by decide) (by decide)).trans g.w1, (buf _ (by decide) (by decide)).trans g.w2,
     (buf _ (by decide) (by decide)).trans g.w3,
     ⟨(buf _ (by decide) (by decide)).trans g.pad.1, (buf _ (by decide) (by decide)).trans g.pad.2.1,
      (buf _ (by decide) (by decide)).trans g.pad.2.2.1, (buf _ (by decide) (by decide)).trans g.pad.2.2.2⟩⟩,
     ?_, ?_, ?_⟩⟩
-  · pev [t, bSBack.res, rz, g.x13, bv_ofNat_add, D_CALLS]
+  · pev [t, bSBack.res, rz, g.x12, g.x13, bv_ofNat_add, sPtr, D_CALLS]
     clear * - hi; revert i; decide +kernel
   · pev [t, bSBack.res, rz, g.x12, bv_ofNat_add]; apply congrArg W; unfold sPtr; omega
-  · pev [t, bSBack.res, rz, g.x13, bv_ofNat_add, D_CALLS]
-    clear * - hi; revert i; decide +kernel
   · pev [t, bSBack.res, rz, g.x14, g.x15]; exact h14
   · rw [show halves (xs ++ [a]) = halves xs ++ halves [a] by simp [halves]]
     refine cells_push (inv.cells.frame (by rw [halves_length, hlen]; unfold D_CALLS at hi; omega) fun x h1 h2 =>
@@ -964,7 +962,6 @@ private theorem valP_inj_pre {a b : Pair} (h : valP a = valP b) : a = b := by
   have ha1 := a.1.isLt; have hb1 := b.1.isLt
   unfold valP at h
   exact Prod.ext (BitVec.eq_of_toNat_eq (by omega)) (BitVec.eq_of_toNat_eq (by omega))
-
 private theorem add_carry64 (x y : Word) :
     (x + y).toNat + 2^64 * (if (x + y).ult y then (1#64 : Word) else 0#64).toNat = x.toNat + y.toNat := by
   have hx := x.isLt; have hy := y.isLt
@@ -972,13 +969,11 @@ private theorem add_carry64 (x y : Word) :
   split
   · rw [show (1#64 : Word).toNat = 1 from rfl]; omega
   · rw [show (0#64 : Word).toNat = 0 from rfl]; omega
-
 private theorem add_carry64_nat (x y : Word) :
     (x + y).toNat + 2^64 * (if (x + y).ult y then 1 else 0) = x.toNat + y.toNat := by
   have hx := x.isLt; have hy := y.isLt
   simp only [BitVec.ult, decide_eq_true_eq, BitVec.toNat_add]
   split <;> omega
-
 private theorem sub159_lo (x : Word) :
     (x + 18446744073709551457#64).toNat =
       x.toNat + 2^64 * (if x.ult 159#64 then (1#64 : Word) else 0#64).toNat - 159 := by
@@ -988,7 +983,6 @@ private theorem sub159_lo (x : Word) :
   split
   · rw [show (1#64 : Word).toNat = 1 from rfl]; omega
   · rw [show (0#64 : Word).toNat = 0 from rfl]; omega
-
 private theorem prebias_sum {B p0 p1 q0 q1 a0 c0 a1 lo c1 hi0 hi o1 o2 : Nat}
     (hc0 : a0 + B * c0 = p0 + 159) (ha1 : a1 = p1 + c0)
     (hc1 : lo + B * c1 = a0 + q0)
@@ -1003,13 +997,11 @@ private theorem prebias_sum {B p0 p1 q0 q1 a0 c0 a1 lo c1 hi0 hi o1 o2 : Nat}
     _ = (a0 + B * c0) + B * p1 + (q0 + B * q1) := by ring
     _ = (p0 + 159) + B * p1 + (q0 + B * q1) := by rw [hc0]
     _ = (p0 + B * p1) + (q0 + B * q1) + 159 := by ring
-
 private theorem prebias_ov_mod {lo hi S : Nat}
     (ht : lo + 2^64 * hi + 2^128 = S + 159) (hS : S < 2 * P_D) :
     lo + 2^64 * hi = S % P_D := by
   have hge : P_D ≤ S := by unfold P_D; omega
   rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]; unfold P_D; omega
-
 private theorem prebias_modadd {p q : Pair} (hp : valP p < P_D) (hq : valP q < P_D) :
     let a0 := p.1 + 159#64
     let c0 : Word := if a0.ult 159#64 then 1#64 else 0#64
@@ -1091,7 +1083,6 @@ private theorem prebias_modadd {p q : Pair} (hp : valP p < P_D) (hq : valP q < P
       unfold P_D at this; omega
     have hge2 : 2^128 * 2 ≤ lo.toNat + 2^64 * hi.toNat + 2^128 * (1 + 1) := Nat.le_add_left _ _
     exact Nat.not_lt_of_ge hge2 (htot ▸ h2pd)
-
 theorem sPair_step (hc : Pa im) {s : MachineState} (hpc : s.pc = pcP 530) {a : Nat}
     (h10 : s.getReg .x10 = W a) (ha8 : a % 8 = 0) (ha : a + 32 ≤ 0x1000000)
     (hp : valP (readPair s (W a)) < P_D) (hq : valP (readPair s (W (a + 16))) < P_D) :
@@ -1191,7 +1182,6 @@ theorem sPair_step (hc : Pa im) {s : MachineState} (hpc : s.pc = pcP 530) {a : N
       rw [hv3_5, hv3_29]
       simp only [Bool.eq_false_iff.mpr h1, Bool.eq_false_iff.mpr h2, Bool.or_self, Bool.false_eq_true, ↓reduceIte] at hmath
       exact hmath
-
 theorem sUpdate_loop (hc : Pa im) : ∀ (ps : List Pair) {s : MachineState} {a : Nat} {p q : Pair},
     s.pc = pcP 530 → s.getReg .x10 = W a → s.getReg .x11 = W (a + 16 * (ps.length + 1)) →
     a % 8 = 0 → a + 16 * (ps.length + 2) ≤ 0x1000000 → Cells s a (p :: q :: ps) →
@@ -1231,7 +1221,6 @@ theorem sUpdate_loop (hc : Pa im) : ∀ (ps : List Pair) {s : MachineState} {a :
     · exact (PFr.weaken ⟨urg, hm⟩ (fun _ h => h)
         (by intro r hr'; simp at hr'; subst hr'; exact ⟨(a, a + 16 * ((b :: ps).length + 1)), by simp, le_rfl, by omega⟩)).trans
         (tf.weaken (fun _ h => h) (by intro r hr'; simp at hr'; subst hr'; exact ⟨(a, a + 16 * ((b :: ps).length + 1)), by simp, by omega, by omega⟩))
-
 theorem sEmit_loop (hc : Pa im) : ∀ (n : Nat) {s : MachineState} {a : Nat} {ps : List Pair},
     s.pc = pcP 42 → s.getReg .x11 = 0x407d0#64 → s.getReg .x12 = W a →
     s.getReg .x13 = W (a + 16 * (n + 1)) → a % 8 = 0 → 0x50000 ≤ a → a + 16 * (n + 1) ≤ 0x60000 →
@@ -1332,30 +1321,23 @@ theorem seeds_run (hc : Pa im) {s : MachineState} {seed : BitVec 128} {pos : Nat
       t.pc = pc 47 ∧ SeedsAt t seeds ∧ PFr callerClob seedR s t := by
   obtain ⟨u, st0, ust, fu⟩ := sInit_run hc hpc h5 hpos hsk
   have hlp := PRun.seqFrom (im := im) (s := u) (f := fun i => hQuery (wireBgsPrf pos 14 0 i seed))
-    (n := D_CALLS) (i0 := 0) (K := 6) (B := 1) (SPrfLoop s seed pos)
+    (n := D_CALLS) (i0 := 0) (K := 5) (B := 1) (SPrfLoop s seed pos)
     (fun i xs v _ hi hl inv => sPrf_turn hc hp hi hl inv) ⟨ust, trivial, fu⟩
   unfold ftsSeedsM
-  refine PRun.mono (K := 20 + (D_CALLS * 6 + 6420002)) (B := D_CALLS * 1 + 0)
-    (PRun.steps st0 le_rfl (PRun.bind hlp (K' := 6420002) (B' := 0) ?_))
+  refine PRun.mono (K := 19 + (D_CALLS * 5 + 6420000)) (B := D_CALLS * 1 + 0)
+    (PRun.steps st0 le_rfl (PRun.bind hlp (K' := 6420000) (B' := 0) ?_))
     (by unfold rowK SG_D D_CALLS; decide) (by decide) fun _ _ h => h
   rintro v xs ⟨hlen, inv⟩
   have vp := inv.st.pc; rw [if_neg (by omega)] at vp
-  have stRet := pblk bSRet hc (by decide) vp (by pev [bSRet.res, inv.st.x1])
-  let v1 := bSRet.res.toState v
-  have fv1 : PFr [] [] v v1 := pfrR rfl rfl _
-  have v1p : v1.pc = pcP 456 := by pev [v1, bSRet.res, inv.st.x1]; rfl
-  have st1 := pblk bSCmpStart hc (by decide) v1p trivial
-  let w := bSCmpStart.res.toState v1
-  have fw1 : PFr [.x10, .x11, .x13] [] v1 w := pfrR rfl rfl _
-  have fw : PFr [.x10, .x11, .x13] [] v w := (fv1.weaken (by decide) (by simp [PSub])).trans fw1
-  have hw13 : w.getReg .x13 = 0x407e0#64 := by
-    pev [w, bSCmpStart.res, (fv1.1 .x12 (by simp)).trans inv.st.x12]; rfl
+  have st1 := pblk bSCmpStart hc (by decide) vp trivial
+  let w := bSCmpStart.res.toState v
+  have fw : PFr [.x10, .x11] [] v w := pfrR rfl rfl _
   have hhl : (halves xs).length = 126 := by rw [halves_length, hlen]; rfl
   have hne : halves xs ≠ [] := by intro e; rw [e] at hhl; contradiction
   obtain ⟨y, kc, hkc, st2, yp, ycs, fy⟩ := sCompact_loop hc (halves xs) (s := w) (a := 0x40000) (b := 0x40000) (n := 126)
-    (by rw [if_neg hne]; rfl) rfl rfl hw13 (by decide) (by decide) le_rfl (by rw [hhl]) (by decide)
+    (by rw [if_neg hne]; rfl) rfl rfl ((fw.1 .x13 (by decide)).trans inv.st.x13) (by decide) (by decide) le_rfl (by rw [hhl]) (by decide)
     (inv.cells.frame (by rw [hhl]; decide) fun x _ _ => fw.2 x (by simp))
-  have hy13 : y.getReg .x13 = 0x407e0#64 := (fy.1 .x13 (by decide)).trans hw13
+  have hy13 : y.getReg .x13 = 0x407e0#64 := (fy.1 .x13 (by decide)).trans ((fw.1 .x13 (by decide)).trans inv.st.x13)
   have st3 := pblk bSEmitInit hc (by decide) yp trivial
   let z := bSEmitInit.res.toState y
   have fz : PFr callerClob [] y z := pfrR rfl rfl _
@@ -1374,8 +1356,8 @@ theorem seeds_run (hc : Pa im) {s : MachineState} {seed : BitVec 128} {pos : Nat
       ((fq.weaken (fun _ h => h) (by
         intro r hr'; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
         rcases hr' with rfl | rfl <;> exact ⟨(0x40000, 0x60000), by simp [seedR], by decide, by decide⟩)).trans ft)
-  have hstep := (((stRet.trans st1).trans st2).trans st3).trans st4
-  change Steps im v (1 + 4 + kc + 3 + ke) (1 + 4 + kc + 3 + ke) t at hstep
+  have hstep := ((st1.trans st2).trans st3).trans st4
+  change Steps im v (3 + kc + 3 + ke) (3 + kc + 3 + ke) t at hstep
   refine (PRun.steps hstep le_rfl (PRun.ret (a := seedRow 2048 (seedDiffs xs))
     ⟨qp, fun j hj => ?_, hall⟩)).mono (by rw [hhl] at hkc; omega) le_rfl fun _ _ h => h
   have := dNodes qnd (by rw [seedRow_length]; exact hj)
@@ -1627,7 +1609,7 @@ theorem lcall_run (hc : Pa im) {s : MachineState} {R : Word} {src g r lf pos ow 
   have r2 : RegsPreserved [] (bLCall.res.toState s) u := SymState.regsPreserved rfl _ _
   have ru : RegsPreserved lcallClob s u := fun r hr => (r2 r (by simp)).trans (r1 r hr)
   have mu : ∀ a, u.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl _ _ a).trans (SymState.memEq_of_nil rfl s _ a)
-  have hcode : CodeAt im 0x2460 CODE_hash_merge_m := hc.2.1
+  have hcode : CodeAt im 0x2420 CODE_hash_merge_m := hc.2.1
   have hhm := ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs.hashMergeM_spec hcode u rfl KIND_BGS_LEAF r (bgsWord1 pos 0 ow) lf 0 tp.1 tp.2
     (by pev [u, bLHop.res, bLCall.res, h28]) (by pev [u, bLHop.res, bLCall.res, h29])
     (by pev [u, bLHop.res, bLCall.res, h8, h20, hptr]; exact ht1.1)
@@ -1655,7 +1637,7 @@ pblock bRMaskAlt 53 1
 pblock bRMask1J 54 1
 pblock bRMask2 55 3
 pblock bRMask3 58 2
-pblock bRMaskEnd 580 4
+pblock bRMaskEnd 83 3
 pblock bGrp0 86 5
 pblock bGrpR1A 91 5
 pblock bGrpR1B 96 1
@@ -1712,7 +1694,7 @@ theorem rowInit_run (hc : Pa im) {s : MachineState} {gd : Item} {r : Nat}
     (h1 : 1 ≤ r) (h2 : r < 14) (hpc : s.pc = pcP 73) (h7 : s.getReg .x7 = 0x1000#64)
     (h21 : s.getReg .x21 = W (nOwners gd.pos.U r)) (h22 : s.getReg .x22 = W r)
     (hul : s.getMem 0x1118#64 = W gd.pos.uLog) :
-    ∃ u k, k ≤ 19 ∧ Steps im s k k u ∧ u.pc = pcP 86 ∧
+    ∃ u k, k ≤ 18 ∧ Steps im s k k u ∧ u.pc = pcP 86 ∧
       u.getReg .x4 &&& 255#64 = W ((smMasks gd.pos.U).getD r 0) ∧
       u.getReg .x3 = W (smGroups gd.pos.U r) ∧
       u.getReg .x31 = 0xb0000#64 ∧
@@ -1730,7 +1712,7 @@ theorem rowInit_run (hc : Pa im) {s : MachineState} {gd : Item} {r : Nat}
       v.getReg .x5 = (if gd.pos.U ≠ 16 ∧ r < 3 then 0x3fd78000#64 else 0x3f180000#64) →
       v.getReg .x21 = W (nOwners gd.pos.U r) → v.getReg .x22 = W r →
       PFr [.x5, .x6, .x7] [] s v →
-      ∃ u k, k ≤ 19 ∧ Steps im s k k u ∧ u.pc = pcP 86 ∧
+      ∃ u k, k ≤ 18 ∧ Steps im s k k u ∧ u.pc = pcP 86 ∧
         u.getReg .x4 &&& 255#64 = W ((smMasks gd.pos.U).getD r 0) ∧
         u.getReg .x3 = W (smGroups gd.pos.U r) ∧
         u.getReg .x31 = 0xb0000#64 ∧
@@ -1745,7 +1727,7 @@ theorem rowInit_run (hc : Pa im) {s : MachineState} {gd : Item} {r : Nat}
     have st3 := pblk bRMask3 hc (by decide) (show v2.pc = pcP 58 from rfl) trivial
     let v3 := bRMask3.res.toState v2
     have f3 : PFr [.x4] [] v2 v3 := pfrR rfl rfl _
-    have stE := pblk bRMaskEnd hc (by decide) (show v3.pc = pcP 580 from rfl) trivial
+    have stE := pblk bRMaskEnd hc (by decide) (show v3.pc = pcP 83 from rfl) trivial
     let u := bRMaskEnd.res.toState v3
     have fE : PFr [.x3, .x5, .x31] [] v3 u := pfrR rfl rfl _
     have hv2_5 : v2.getReg .x5 = (if gd.pos.U ≠ 16 ∧ r < 3 then 0x3fd78000#64 else 0x3f180000#64) + 18446744073709551615#64 := by
@@ -1759,7 +1741,7 @@ theorem rowInit_run (hc : Pa im) {s : MachineState} {gd : Item} {r : Nat}
       (f3.1 .x21 (by decide)).trans ((f2.1 .x21 (by decide)).trans ((fJ.1 .x21 (by simp)).trans v21))
     have hv3_22 : v3.getReg .x22 = W r :=
       (f3.1 .x22 (by decide)).trans ((f2.1 .x22 (by decide)).trans ((fJ.1 .x22 (by simp)).trans v22))
-    refine ⟨u, k0 + 10, by omega, (((stv.trans stJ).trans st2).trans st3).trans stE, rfl, ?_, ?_, rfl,
+    refine ⟨u, k0 + 9, by omega, (((stv.trans stJ).trans st2).trans st3).trans stE, rfl, ?_, ?_, rfl,
       ((((fv.weaken (by decide) (by simp [PSub])).trans (fJ.weaken (by decide) (by simp [PSub]))).trans
         (f2.weaken (by decide) (by simp [PSub]))).trans (f3.weaken (by decide) (by simp [PSub]))).trans
         (fE.weaken (by decide) (by simp [PSub]))⟩
@@ -2325,7 +2307,7 @@ theorem mlane_body (hc : Pa im) {s : MachineState} {ans : BitVec 256} {pos r g j
     (ru1c r (fun h => hr (by revert h; cases r <;> decide))).trans
       ((ru1b r (fun h => hr (by revert h; cases r <;> decide))).trans
         (ru1a r (fun h => hr (by revert h; cases r <;> decide))))
-  have hu1_pc : u1.pc = 0x1994#64 := rfl
+  have hu1_pc : u1.pc = 0x1970#64 := rfl
   have hu1_1 : u1.getReg .x1 = pcP 512 := rfl
   have hu1_10 : u1.getReg .x10 = lo1 := by
     rw [ru1c .x10 (by decide)]; pev [u1b, bML1b.res, hu1a_5, ha50, ha58, hu1a_mem, hw2, hw3]; rfl
@@ -2350,7 +2332,7 @@ theorem mlane_body (hc : Pa im) {s : MachineState} {ans : BitVec 256} {pos r g j
   let u3 := bML2.res.toState u2
   have ru3 : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x14] u2 u3 := SymState.regsPreserved rfl u2 _
   have hu3_mem : ∀ x, u3.getMem x = u2.getMem x := SymState.memEq_of_nil rfl u2 _
-  have hu3_pc : u3.pc = 0x1994#64 := rfl
+  have hu3_pc : u3.pc = 0x1970#64 := rfl
   have hu3_1 : u3.getReg .x1 = pcP 519 := rfl
   have hu3_10 : u3.getReg .x10 = lo2 := by pev [u3, bML2.res, hu2_16, hu2_17]; rfl
   have hu3_11 : u3.getReg .x11 = r1 := by pev [u3, bML2.res, hu2_12]; rfl
@@ -3085,21 +3067,20 @@ theorem prepare_main (hc : Pa im) : RowRun im := by
       (by unfold rowK; split_ifs <;> omega) (by omega) fun _ _ h => h
 end Entry
 end RvsPrep
-theorem prepare_run {im : Image} (h : CodeAt im 0x5178 prepareCode) (ha : CodeAt im 0x3830 prepAdd)
-    (ho : CodeAt im 0x2460 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m)
-    (hn : CodeAt im 0x3924 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hout_node_c1)
-    (hBD : CodeAt im 0x4d54 prepBodyD)
-    (hLC : CodeAt im 0x3858 prepLCall)
-    (hRL : CodeAt im 0x5148 prepRawLoop) (scale : CodeAt im 0x285c prepScale)
-    (scaleEnd : CodeAt im 0x2fcc prepScaleEnd) (hT : CodeAt im 0x2d3c prepTail) (hW : CodeAt im 0x32ec prepW)
-    (h3 : CodeAt im 0x3e88 prepH3) (hdm : CodeAt im 0x1994 CODE_divmod_128_64)
-    (hIB : CodeAt im 0x41e8 prepInitB) (hRH : CodeAt im 0x2fac prepRowHead)
-    (hMT : CodeAt im 0x475c prepML3Tail) (hSPrf : CodeAt im 0x13ec prepSharedPrf)
-    (hSB : CodeAt im 0x4470 prepSeedB) (hSP : CodeAt im 0x4654 prepSeedPad)
-    (hHC : CodeAt im 0x4cf0 prepHoleCarry) (hHS : CodeAt im 0x4e6c prepHoleS2)
-    (hHP : CodeAt im 0x2b94 prepHolePath) (hHCa : CodeAt im 0x412c prepHoleCache)
-    (hRet : CodeAt im 0x143c prepRet) (hEx : CodeAt im 0x42f8 prepExit)
-    (hEM0 : CodeAt im 0x4bac prepEmitMask0) (hM1 : CodeAt im 0x40cc prepMask1)
-    (hM2 : CodeAt im 0x31a4 prepMask2) (hM3 : CodeAt im 0x2888 prepMask3) : RowRun im :=
-  RvsPrep.prepare_main ⟨⟨h,ha,scale,scaleEnd,hIB,hRH,hMT,hSPrf,hSB,hSP,hHC,hHS,hHP,hHCa,hRet,hEx⟩, ho, hn, hBD, hLC, hRL, hT, hW, h3, hdm, hEM0, hM1, hM2, hM3⟩
+theorem prepare_run {im : Image} (h : CodeAt im 0x5140 prepareCode) (ha : CodeAt im 0x37ac prepAdd)
+    (ho : CodeAt im 0x2420 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m)
+    (hn : CodeAt im 0x389c ShrincsGolfCandidate.S2795.Machine.Img.CODE_hout_node_c1)
+    (hBD : CodeAt im 0x4cc4 prepBodyD)
+    (hLC : CodeAt im 0x37d4 prepLCall)
+    (hRL : CodeAt im 0x50b8 prepRawLoop) (scale : CodeAt im 0x2810 prepScale)
+    (scaleEnd : CodeAt im 0x2f68 prepScaleEnd) (hT : CodeAt im 0x2cdc prepTail) (hW : CodeAt im 0x3288 prepW)
+    (h3 : CodeAt im 0x3dfc prepH3) (hdm : CodeAt im 0x1970 CODE_divmod_128_64)
+    (hIB : CodeAt im 0x415c prepInitB) (hIS : CodeAt im 0x4258 prepInitS)
+    (hMT : CodeAt im 0x46cc prepML3Tail) (hSA : CodeAt im 0x459c prepSeedA)
+    (hSB : CodeAt im 0x43e4 prepSeedB) (hSP : CodeAt im 0x45c4 prepSeedPad)
+    (hHC : CodeAt im 0x4c60 prepHoleCarry) (hHS : CodeAt im 0x4ddc prepHoleS2)
+    (hHP : CodeAt im 0x2b34 prepHolePath) (hHCa : CodeAt im 0x40a0 prepHoleCache)
+    (hEM0 : CodeAt im 0x4b1c prepEmitMask0) (hM1 : CodeAt im 0x4040 prepMask1)
+    (hM2 : CodeAt im 0x3140 prepMask2) (hM3 : CodeAt im 0x283c prepMask3) : RowRun im :=
+  RvsPrep.prepare_main ⟨⟨h,ha,scale,scaleEnd,hIB,hIS,hMT,hSA,hSB,hSP,hHC,hHS,hHP,hHCa⟩, ho, hn, hBD, hLC, hRL, hT, hW, h3, hdm, hEM0, hM1, hM2, hM3⟩
 end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.PairedGrid
 import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SmHistory
@@ -210,7 +209,6 @@ theorem mass_mM (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ
       rw [h]; exact Nat.mul_le_mul_right _ (card_fiber_mod_le (2 ^ 64) HI_A _)
     refine (hc.trans_le (Nat.mul_le_mul h1 h2)).trans (le_of_eq ?_)
     ring
--- Adapted from BudCode.target_iff and card_target.
 theorem paired_target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeU l t u = some v ↔
     hWotsX u < K_HIT_144 * htCarryT l * N_HTX l ∧ hWotsX u / N_HTX l % htCarryT l = t ∧ PairedVerify.unrankWots l (hWotsX u % N_HTX l) = v := by
   rw [Bind2.decodeU_eq]; unfold PairedVerify.decodeHWots

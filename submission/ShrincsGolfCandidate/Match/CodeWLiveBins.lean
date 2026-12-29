@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. The paired score proof uses the
 import ShrincsGolfCandidate.Match.CodeWLiveStages
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables

@@ -422,7 +422,7 @@ shrincs_block wOdd := symRun {} (uwC 14 6) (uwP 14) 60
 shrincs_block wAddr := symRun {} (uwC 20 3) (uwP 20) 60
 shrincs_block wNext := symRun {} (uwC 24 5) (uwP 24) 60
 shrincs_block wH := symRun {} (uwC 29 1) (uwP 29) 60
-theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x25b0#64 ∧
+theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x2570#64 ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps hc 1 4 wB (by decide) s hpc ?_, rfl, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
@@ -624,10 +624,10 @@ set_option maxRecDepth 8192
 variable {image : Image}
 structure Installed (image : Image) : Prop where
   gate : CodeAt image Mid.Clip.pc Mid.Clip.code
-  unrank_wots : CodeAt image 0x1dc0#64 Survive.unrankCoreSg
-  core_head : CodeAt image 0x19dc#64 Survive.sgCoreHead
-  core_tail : CodeAt image 0x1a18#64 Survive.sgCoreTail
-  first : CodeAt image 0x1abc#64 WDp.Dual.Sg.entrySg
+  unrank_wots : CodeAt image 0x1d90#64 Survive.unrankCoreSg
+  core_head : CodeAt image 0x19b8#64 Survive.sgCoreHead
+  core_tail : CodeAt image 0x19f4#64 Survive.sgCoreTail
+  first : CodeAt image 0x1a98#64 WDp.Dual.Sg.entrySg
 theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#64)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
@@ -1285,30 +1285,29 @@ theorem valid_short {im : Image} (v : im.Valid ⟨2753⟩ layout69) :
   intro p mem
   simp only [layoutBuffers,layout69,List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl <;> exact ⟨by decide,Nat.le_trans (by decide) b⟩
-def uOneHole : List (BitVec 32) := [0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x1550206f#32]
-def offerPre := [0x6ac0006f#32] ++ (CODE_u_const ++ (CODE_u_offer ++
-  (Clipped.wordCode ++ ([0x5600006f#32,0x5600006f#32] ++ uOneHole))))
+def uOneHole : List (BitVec 32) := [0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x0350306f#32]
+def offerPre := CODE_u_const ++ (CODE_u_offer ++ (Clipped.wordCode ++ uOneHole))
 def offerImage (mid post : List (BitVec 32)) (extra : List Byte) :=
   convertImage (wotsBody offerPre mid post) extra
 abbrev startPC : Word := 0x1ed0#64
 section Placement
 variable (mid post : List (BitVec 32)) (extra : List Byte)
-theorem offer_length (hm : mid.length = 207) :
-    (wotsBody offerPre mid post).length = 427 + post.length :=
+theorem offer_length (hm : mid.length = 206) :
+    (wotsBody offerPre mid post).length = 419 + post.length :=
   wots_length _ _ _ hm
-theorem offer_byteSize (hm : mid.length = 207) :
-    (offerImage mid post extra).byteSize = 130208 + 4*post.length + extra.length := by
-  rw [offerImage,wots_byteSize _ _ _ _ hm,show offerPre.length = 92 from rfl]
+theorem offer_byteSize (hm : mid.length = 206) :
+    (offerImage mid post extra).byteSize = 130152 + 4*post.length + extra.length := by
+  rw [offerImage,wots_byteSize _ _ _ _ hm,show offerPre.length = 89 from rfl]
   omega
-theorem offer_valid (hm : mid.length = 207)
+theorem offer_valid (hm : mid.length = 206)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 130208 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 130152 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
     (offerImage mid post extra).Valid ⟨2753⟩ layout69 := by
   apply valid_short
   apply convert_valid _ _ he ha
   rw [offer_length _ _ hm]
   omega
-theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
+theorem offer_code (hm : mid.length = 206) (hb : 419 + post.length < 2 ^ 32) :
     (∀ {cl : Prop}, cl → OfferAt (offerImage mid post extra) cl) ∧ CodeAt (offerImage mid post extra) startPC post := by
   have main := main_code (wotsBody offerPre mid post) extra (by rw [offer_length _ _ hm]; exact hb)
   have pre := CodeAt.sub main 0 offerPre.length (by simp [wotsBody])
@@ -1318,11 +1317,11 @@ theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
   · exact CodeAt.sub pre 1 13 (by decide)
   · exact CodeAt.sub pre 14 34 (by decide)
   · exact CodeAt.sub pre 48 36 (by decide)
-  · have postAt := CodeAt.sub main 427 post.length (by rw [offer_length _ _ hm])
-    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCode).length = 427 := by
-      simp only [List.length_append,hm,show offerPre.length = 92 from rfl,
-        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 68 from rfl,
-        show halfCode.length = 42 from rfl]
+  · have postAt := CodeAt.sub main 419 post.length (by rw [offer_length _ _ hm])
+    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCode).length = 419 := by
+      simp only [List.length_append,hm,show offerPre.length = 89 from rfl,
+        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 66 from rfl,
+        show halfCode.length = 40 from rfl]
     rw [wotsBody,← List.append_assoc,← List.append_assoc,← List.append_assoc,← List.append_assoc,
       ← len,List.drop_left,List.take_length,len] at postAt
     simp only [List.append_assoc] at postAt
@@ -1335,7 +1334,7 @@ private theorem offer_jump {image : Image} {p : Word} {w : BitVec 32}
   have hf := (CodeAt.fetch_at atPC 0 w rfl s (hp.trans (BitVec.add_zero p).symm)).trans decode
   have hs := Steps.of_j hf
   rwa [hp] at hs
-theorem offer_jumps (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32)
+theorem offer_jumps (hm : mid.length = 206) (hb : 419 + post.length < 2 ^ 32)
     (s : MachineState) :
     let image := offerImage mid post extra
     (s.pc = 0x1000#64 → Steps image s 4 4 (s.setPC startPC)) ∧
@@ -1377,7 +1376,7 @@ theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
   have b := CodeAt.sub h 7 1 (by rw [n])
   rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
   exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (hu : CodeAt im 0x2558#64 Unpack.code)
+theorem sign_link {im : Image} (hu : CodeAt im 0x2518#64 Unpack.code)
     (r : CodeAt im 0x69f4#64 sRanks) :
     CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
     Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) :=

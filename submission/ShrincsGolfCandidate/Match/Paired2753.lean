@@ -3404,7 +3404,6 @@ private theorem rot_loop (rem : Nat) (hrem : rem ≤ 8) :
           have := congrArg BitVec.toNat hq
           rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this
           omega
-
 theorem rotate_run (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4*19)) :
     ∃ t, Steps image s 44 44 t ∧ t.pc = p + BitVec.ofNat 64 (4*28) ∧ Restore false s t := by
   have hi := symRun_reloc dxRotInits dxRotIniti (entry_sub hc 19 3 (by decide)) s hpc (by
@@ -3531,7 +3530,6 @@ theorem finish_run {image : Image} {p : Word} {c12 c18 : BitVec 32} (hc : CodeAt
   | true =>
     obtain ⟨t,h,p,r⟩ := store_run hc s hpc
     exact ⟨t,4,by decide,h,p,r⟩
-
 open ShrincsGolfCandidate.S54F.Row.SelectorClip (regular)
 def entry27 : List (BitVec 32) := [
   0xff010113#32, 0x00113023#32,
@@ -3886,7 +3884,6 @@ theorem pop27_run (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4*24))
   · intro r hr
     exact MachineState.getReg_setPC.trans (SymState.regsPreserved (st:=dx27Pops.res.st) rfl s _ r hr)
 end
-
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 -- 2026-12-18, Kasimir. Execute the complete clipped HT0 decoder.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual

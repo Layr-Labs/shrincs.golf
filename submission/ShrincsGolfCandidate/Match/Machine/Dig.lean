@@ -56,7 +56,7 @@ theorem checkHmsg_spec (s : MachineState) (hpc : s.pc = VF_PC_check_hmsg)
   rcases hd : CodeW.Paired.decode ans with _ | ⟨p,g,c⟩ <;> rw [hd] at post <;> exact post
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 private def digestCalls : List (BitVec 32) :=
-  [0x1ac000ef#32, 0x00058413#32, 0x23c000ef#32, 0x1f80106f#32]
+  [0x1ac000ef#32, 0x00058413#32, 0x23c000ef#32, 0x1e80106f#32]
 private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 19) digestCalls := by
   have eq : (entryWords.drop 19).take 4 = digestCalls := by decide +kernel
   rw [← eq]
@@ -117,7 +117,7 @@ private abbrev topPC (i : Nat) := VF_PC_top + BitVec.ofNat 64 (4*i)
 private theorem top_code (i n : Nat) (h : i+n ≤ 27) :
     CodeAt verifyImage (topPC i) (topCut i n) := CodeAt.sub codeAt_top i n h
 shrincs_block topCheck := follow {} (topPC 0) (topCut 0 6) SymState.init [(mulPC,mulBody),(topPC 6,topCut 6 7)]
-shrincs_block topBad := symRun {} [0xf91fe06f#32] 0x20f8#64 1
+shrincs_block topBad := symRun {} [0xfa1fe06f#32] 0x20e8#64 1
 shrincs_block topWrite := follow {} (topPC 13) (topCut 13 2) SymState.init [(mulPC,mulBody),(topPC 15,topCut 15 12)]
 theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     (hc : c < PairedVerify.T) (hp : s.pc = VF_PC_top) (hro : RodataAt s)
@@ -126,7 +126,7 @@ theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     ∃ t, Steps verifyImage s 18 27 t ∧ RegsPreserved leafClob s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x5 = 0x1000#64 ∧ t.getReg .x6 = BitVec.ofNat 64 u ∧
       t.getReg .x7 = BitVec.ofNat 64 (u / 2^64) ∧
-      t.pc = if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then topPC 13 else 0x20f8#64 := by
+      t.pc = if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then topPC 13 else 0x20e8#64 := by
   intro u
   let t := topCheck.res.toState s
   have st := follow_run topCheck (top_code 0 6 (by decide)) ⟨mulAt,top_code 6 7 (by decide),trivial⟩ s hp (by
@@ -149,7 +149,7 @@ theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     rw [BitVec.add_comm (b*f), ea, eb, h8]
     exact mul.2.1
   refine ⟨t, st, SymState.regsPreserved rfl _ _, fun _ => rfl, rfl, lo, hi, ?_⟩
-  have pc : t.pc = if (!(t.getReg .x7).ult (s.getMem 0xfff7b0#64)) then 0x20f8#64 else topPC 13 := rfl
+  have pc : t.pc = if (!(t.getReg .x7).ult (s.getMem 0xfff7b0#64)) then 0x20e8#64 else topPC 13 := rfl
   have range : u / 2^64 < topLimitHigh ↔ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
     rw [topSlot_range]; unfold topLimitHigh; omega
   rw [pc, hi, hro.topLimit, Dig.bv_ult_nat (by omega) (by decide)]

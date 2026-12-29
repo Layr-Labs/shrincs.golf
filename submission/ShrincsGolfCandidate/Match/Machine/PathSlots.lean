@@ -159,20 +159,20 @@ private theorem codeAt_pl (k n : Nat) (h : k+n≤64) (p : Word)
     (hp : VF_PC_path_slots+W6 (4*k)=p) : CodeAt verifyImage p (plSlice k n):=by
   have hc:=CodeAt.sub codeAt_pathLoop k n (by rw [pathLoopCode_length]; exact h)
   rwa [hp] at hc
-shrincs_block setupB     :=symRun {} (plSlice 0 18)  0x22bc#64 18
-shrincs_block fetchAddB  :=symRun {} (plSlice 18 1)  0x2304#64 1
-shrincs_block fetchBrB   :=symRun {} (plSlice 20 1)  0x230c#64 1
-shrincs_block condB      :=symRun {} (plSlice 21 3)  0x2310#64 3
-shrincs_block condTakeB  :=symRun {} (plSlice 24 1)  0x231c#64 1
-shrincs_block uncondPreB :=symRun {} (plSlice 25 2)  0x2320#64 2
-shrincs_block uncondPostB:=symRun {} (plSlice 28 4)  0x232c#64 4
-shrincs_block m1B        :=symRun {} (plSlice 32 6)  0x233c#64 6
-shrincs_block mgtB       :=symRun {} (plSlice 38 2)  0x2354#64 2
-shrincs_block mgtZeroB   :=symRun {} (plSlice 40 1)  0x235c#64 1
-shrincs_block coreLoadB  :=follow {} 0x2360#64 (plSlice 41 4) SymState.init [(0x21e0#64,vfFunnel),(0x2370#64,plSlice 45 7)]
-shrincs_block coreMulB   :=follow {} 0x238c#64 (plSlice 52 1) SymState.init [(mulPC,mulBody),(0x2390#64,plSlice 53 7)]
-shrincs_block nextB      :=symRun {} (plSlice 60 2)  0x23ac#64 2
-shrincs_block retB       :=symRun {} (plSlice 62 2)  0x23b4#64 2
+shrincs_block setupB     :=symRun {} (plSlice 0 18)  0x22ac#64 18
+shrincs_block fetchAddB  :=symRun {} (plSlice 18 1)  0x22f4#64 1
+shrincs_block fetchBrB   :=symRun {} (plSlice 20 1)  0x22fc#64 1
+shrincs_block condB      :=symRun {} (plSlice 21 3)  0x2300#64 3
+shrincs_block condTakeB  :=symRun {} (plSlice 24 1)  0x230c#64 1
+shrincs_block uncondPreB :=symRun {} (plSlice 25 2)  0x2310#64 2
+shrincs_block uncondPostB:=symRun {} (plSlice 28 4)  0x231c#64 4
+shrincs_block m1B        :=symRun {} (plSlice 32 6)  0x232c#64 6
+shrincs_block mgtB       :=symRun {} (plSlice 38 2)  0x2344#64 2
+shrincs_block mgtZeroB   :=symRun {} (plSlice 40 1)  0x234c#64 1
+shrincs_block coreLoadB  :=follow {} 0x2350#64 (plSlice 41 4) SymState.init [(0x21d0#64,vfFunnel),(0x2360#64,plSlice 45 7)]
+shrincs_block coreMulB   :=follow {} 0x237c#64 (plSlice 52 1) SymState.init [(mulPC,mulBody),(0x2380#64,plSlice 53 7)]
+shrincs_block nextB      :=symRun {} (plSlice 60 2)  0x239c#64 2
+shrincs_block retB       :=symRun {} (plSlice 62 2)  0x23a4#64 2
 private def loopClob : List Reg :=
   [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x21,.x28]
 private def allPathClob : List Reg :=
@@ -232,14 +232,14 @@ private theorem neg_remu (m : Nat) (h0 : 0<m) (h1 : m<2 ^ 64) :
   rw [hmod,BN (Nat.lt_trans (Nat.mod_lt _ h0) h1)]
 private theorem core_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
     {i : Nat} (hi : i<36)
-    (hpc : s.pc=0x2360#64) (hs : readBuffer s 80 2753=raw) (hd : decodeSig raw=some sg)
+    (hpc : s.pc=0x2350#64) (hs : readBuffer s 80 2753=raw) (hd : decodeSig raw=some sg)
     (h8 : s.getReg .x8=0xc50#64) (h9 : s.getReg .x9=0x4000#64)
     (h18 : s.getReg .x18=cursor i) (hg : PathDigits s sg)
     (h12 : s.getReg .x12=W6 (pathOff (route p) i - 16384))
     (h19 : s.getReg .x19=W6 (slotIndex p i))
     (h14 : s.getReg .x14=W6 (128 - slotWidth p i))
     (h28 : s.getReg .x28=W6 (slotMod p i)) :
-    ∃ t,SV s 40 52 t∧t.pc=0x23ac#64 ∧
+    ∃ t,SV s 40 52 t∧t.pc=0x239c#64 ∧
       RegsPreserved [.x6,.x7,.x10,.x11,.x12,.x13,.x15,.x16,.x18,.x19,.x21] s t ∧
       t.getReg .x18=cursor (i+1) ∧
       t.getReg .x12=W6 (pathOff (route p) (i+1) - 16384) ∧
@@ -372,7 +372,7 @@ private theorem core_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
         NML (show 128 - w<2 ^ 64 by om),
         show (2 ^ 64 - (128 - w)+128) % 2 ^ 64=w by om]
     omega
-  have hu_pc : u.pc = 0x238c#64 := rfl
+  have hu_pc : u.pc = 0x237c#64 := rfl
   clear_value u
   have hud0 : u.getReg .x18+160#64=W6 (mnodeA i):=by
     rw [hu_18,cursor,show (160#64 : Word)=W6 160 from rfl,bv_ofNat_add]; exact congrArg W6 (by unfold mnodeA; om)
@@ -414,7 +414,7 @@ private theorem setup_run (s : MS) (p : HTPos)
     (h1 : s.getMem 0x10f0#64=W6 p.lf1.val)
     (h3 : s.getMem 0x1100#64=W6 p.lf3.val)
     (hpd : DataAt pathDisk 0xf90 s) :
-    ∃ u,SV s 18 18 u∧u.pc=0x2304#64 ∧
+    ∃ u,SV s 18 18 u∧u.pc=0x22f4#64 ∧
       RegsPreserved allPathClob s u∧(∀ a,u.getMem a=s.getMem a) ∧
       u.getReg .x8=0xc50#64∧u.getReg .x9=0x4000#64 ∧
       u.getReg .x18=cursor 0∧u.getReg .x12=W6 (pathOff (route p) 0 - 16384) ∧
@@ -456,9 +456,9 @@ private theorem setup_run (s : MS) (p : HTPos)
     generalize (route p)=f
     fin_cases f <;> decide
 private theorem next_run {s : MS} {t : Nat} (ht : t<38)
-    (hpc : s.pc=0x23ac#64) (h5 : s.getReg .x5=W6 (2 ^ 64 - 38+t)) :
+    (hpc : s.pc=0x239c#64) (h5 : s.getReg .x5=W6 (2 ^ 64 - 38+t)) :
     ∃ u,SV s 2 2 u ∧
-      u.pc=(if t=37 then 0x23b4#64 else 0x2304#64) ∧
+      u.pc=(if t=37 then 0x23a4#64 else 0x22f4#64) ∧
       RegsPreserved [.x5] s u∧(∀ a,u.getMem a=s.getMem a) ∧
       u.getReg .x5=W6 (2 ^ 64 - 38+(t+1)):=by
   let u:=nextB.res.toState s
@@ -477,10 +477,10 @@ private theorem next_run {s : MS} {t : Nat} (ht : t<38)
     rw [BTO,show (0#64 : Word).toNat=0 from rfl] at this
     omega
 private theorem fetch_run {s : MS} {t : Nat} (ht : t<38)
-    (hpc : s.pc=0x2304#64) (hpd : DataAt pathDisk 0xf90 s)
+    (hpc : s.pc=0x22f4#64) (hpd : DataAt pathDisk 0xf90 s)
     (h29 : s.getReg .x29=0xfb6#64) (h5 : s.getReg .x5=W6 (2 ^ 64 - 38+t)) :
     ∃ u1,SV s 3 3 u1 ∧
-      u1.pc=(if (pathDisk.getD t 0#8).toNat<128 then 0x2320#64 else 0x2310#64) ∧
+      u1.pc=(if (pathDisk.getD t 0#8).toNat<128 then 0x2310#64 else 0x2300#64) ∧
       RegsPreserved [.x10] s u1∧(∀ a,u1.getMem a=s.getMem a) ∧
       u1.getReg .x10=(pathDisk.getD t 0#8).signExtend 64:=by
   let s1:=fetchAddB.res.toState s
@@ -492,7 +492,7 @@ private theorem fetch_run {s : MS} {t : Nat} (ht : t<38)
     simp only [s1,RG,fetchAddB.res,RegFile.get,E.eval,BinOp.eval,h29,h5]
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add,BTO]; om
   have hfLb : fetch verifyImage s1=some (.base (.LB .x10 .x10 0#12)):=by
-    have hc:=codeAt_pl 19 1 (by dc) 0x2308#64 (by dc)
+    have hc:=codeAt_pl 19 1 (by dc) 0x22f8#64 (by dc)
     rw [CodeAt.fetch_at hc 0 (pathLoopCode.getD 19 0#32) rfl s1 rfl]; rfl
   have hvLb : accessValid (s1.getReg .x10+signExtend12 0#12) 1=true:=by
     rw [hs1_10,show signExtend12 0#12=0#64 from rfl,BitVec.add_zero]
@@ -509,7 +509,7 @@ private theorem fetch_run {s : MS} {t : Nat} (ht : t<38)
       hs1_10,show signExtend12 0#12=0#64 from rfl,BitVec.add_zero]
     have hpd1 : DataAt pathDisk 0xf90 s1:=fun k hk => (hs1_m _).trans (hpd k hk)
     rw [pathDisk_byte hpd1 (by om)]
-  have hs2_pc : s2.pc=0x230c#64:=rfl
+  have hs2_pc : s2.pc=0x22fc#64:=rfl
   let u1:=fetchBrB.res.toState s2
   have hu1 : SV s2 1 1 u1 :=
     symRun_sound fetchBrB (codeAt_pl 20 1 (by dc) _ (by dc)) s2 hs2_pc trivial
@@ -525,11 +525,11 @@ private theorem fetch_run {s : MS} {t : Nat} (ht : t<38)
   simp only [u1,RP,fetchBrB.res,E.eval,CmpOp.eval,hs2_10,hge_iff]
   by_cases hlt : (pathDisk.getD t 0#8).toNat<128 <;> simp [hlt]
 private theorem uncond_run {v : MS} {eb mi b : Nat}
-    (hv_pc : v.pc=0x2320#64) (hpd : DataAt pathDisk 0xf90 v)
+    (hv_pc : v.pc=0x2310#64) (hpd : DataAt pathDisk 0xf90 v)
     (hv_29 : v.getReg .x29=0xfb6#64) (hv_10 : v.getReg .x10=W6 eb)
     (heb : eb<128) (hmi : mi=eb / 16) (hb : b=eb % 16) (hmi6 : mi<6) (hb10 : b≤10) :
     ∃ v1,SV v 7 7 v1 ∧
-      v1.pc=(if mi=0 then 0x233c#64 else 0x2354#64) ∧
+      v1.pc=(if mi=0 then 0x232c#64 else 0x2344#64) ∧
       RegsPreserved [.x11,.x14,.x28] v v1∧(∀ a,v1.getMem a=v.getMem a) ∧
       v1.getReg .x28=W6 ((pathDisk.getD (38+mi) 0#8).toNat*2 ^ b) ∧
       v1.getReg .x14=W6 (b+8):=by
@@ -548,7 +548,7 @@ private theorem uncond_run {v : MS} {eb mi b : Nat}
     have : v.getReg .x10 >>> ((4#64 : Word).toNat % 64)=W6 mi:=hs1_11
     rw [this,bv_ofNat_add]; congr 1; om
   have hfLbu : fetch verifyImage s1=some (.base (.LBU .x28 .x28 0#12)):=by
-    have hc:=codeAt_pl 27 1 (by dc) 0x2328#64 (by dc)
+    have hc:=codeAt_pl 27 1 (by dc) 0x2318#64 (by dc)
     rw [CodeAt.fetch_at hc 0 (pathLoopCode.getD 27 0#32) rfl s1 rfl]; rfl
   have hvLbu : accessValid (s1.getReg .x28+signExtend12 0#12) 1=true:=by
     rw [hs1_28,show signExtend12 0#12=0#64 from rfl,BitVec.add_zero]
@@ -568,7 +568,7 @@ private theorem uncond_run {v : MS} {eb mi b : Nat}
   have hs2_10 : s2.getReg .x10=W6 eb :=
     (hs2_r .x10 (by dc)).trans ((hs1_r .x10 (by dc)).trans hv_10)
   have hs2_11 : s2.getReg .x11=W6 mi:=(hs2_r .x11 (by dc)).trans hs1_11
-  have hs2_pc : s2.pc=0x232c#64:=rfl
+  have hs2_pc : s2.pc=0x231c#64:=rfl
   let v1:=uncondPostB.res.toState s2
   have hv1 : SV s2 4 4 v1 :=
     symRun_sound uncondPostB (codeAt_pl 28 4 (by dc) _ (by dc)) s2 hs2_pc trivial
@@ -596,7 +596,7 @@ private theorem uncond_run {v : MS} {eb mi b : Nat}
     rw [show (8#64 : Word)=W6 8 from rfl,bv_ofNat_add]
 private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
     {t : Nat} (ht : t<38)
-    (hpc : s.pc=0x2304#64) (hs : readBuffer s 80 2753=raw) (hd : decodeSig raw=some sg)
+    (hpc : s.pc=0x22f4#64) (hs : readBuffer s 80 2753=raw) (hd : decodeSig raw=some sg)
     (hpd : DataAt pathDisk 0xf90 s)
     (h8 : s.getReg .x8=0xc50#64) (h9 : s.getReg .x9=0x4000#64) (hg : PathDigits s sg)
     (h29 : s.getReg .x29=0xfb6#64) (h30 : s.getReg .x30=W6 SKIP_MASK)
@@ -606,7 +606,7 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
     (h19 : s.getReg .x12=W6 (pathOff (route p) (simState (route p) t).1 - 16384))
     (h17 : s.getReg .x17=W6 (simState (route p) t).2) :
     ∃ u,SV s (iterSteps (route p) t) (iterCyc (route p) t) u ∧
-      u.pc=(if t=37 then 0x23b4#64 else 0x2304#64) ∧
+      u.pc=(if t=37 then 0x23a4#64 else 0x22f4#64) ∧
       RegsPreserved loopClob s u ∧
       u.getReg .x5=W6 (2 ^ 64 - 38+(t+1)) ∧
       u.getReg .x18=cursor (simState (route p) (t+1)).1 ∧
@@ -620,13 +620,13 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
       else ∀ a,u.getMem a=s.getMem a):=by
   obtain ⟨u1,hu1,hu1_pc,hu1_r,hu1_m,hu1_10⟩:=fetch_run ht hpc hpd h29 h5
   have run_uncond (v : MS) (hact : slotActive (route p) t=true)
-      (hv_pc : v.pc=0x2320#64) (hv_m : ∀ a,v.getMem a=s.getMem a)
+      (hv_pc : v.pc=0x2310#64) (hv_m : ∀ a,v.getMem a=s.getMem a)
       (hv_r : RegsPreserved [.x10,.x11] s v)
       (hv_10 : v.getReg .x10=W6 (slotEffByte t)) :
       let eb:=slotEffByte t
       let k:=if eb / 16=0 then 7+6+40+2 else if t=0 then 7+3+40+2 else 7+2+40+2
       ∃ u,SV v k (k+12) u ∧
-        u.pc=(if t=37 then 0x23b4#64 else 0x2304#64) ∧
+        u.pc=(if t=37 then 0x23a4#64 else 0x22f4#64) ∧
         RegsPreserved loopClob v u ∧
         u.getReg .x5=W6 (2 ^ 64 - 38+(t+1)) ∧
         u.getReg .x18=cursor (simState (route p) (t+1)).1 ∧
@@ -670,12 +670,12 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
     have hv1_14 : v1.getReg .x14=W6 (128 - slotWidth p i):=by
       rw [hv1_14',hwid_p]; congr 1; om
     have run_after_didx (v2 : MS) (kd : Nat) (hst12 : SV v1 kd kd v2)
-        (hv2_pc : v2.pc=0x2360#64) (hv2_m : ∀ a,v2.getMem a=s.getMem a)
+        (hv2_pc : v2.pc=0x2350#64) (hv2_m : ∀ a,v2.getMem a=s.getMem a)
         (hv2_r : RegsPreserved [.x11,.x19,.x17] v1 v2)
         (hv2_12 : v2.getReg .x19=W6 (slotIndex p i))
         (hv2_17 : v2.getReg .x17=W6 (simState (route p) (t+1)).2) :
         ∃ u,SV v (7+kd+40+2) (7+kd+40+2+12) u ∧
-          u.pc=(if t=37 then 0x23b4#64 else 0x2304#64) ∧
+          u.pc=(if t=37 then 0x23a4#64 else 0x22f4#64) ∧
           RegsPreserved loopClob v u ∧
           u.getReg .x5=W6 (2 ^ 64 - 38+(t+1)) ∧
           u.getReg .x18=cursor (simState (route p) (t+1)).1 ∧
@@ -746,7 +746,7 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
       have hv1_17 : v1.getReg .x17=W6 c:=(hv1_r .x17 (by dc)).trans hv_17
       by_cases ht0 : t=0
       · rw [if_pos ht0]
-        have hv2a_pc : v2a.pc=0x235c#64:=by
+        have hv2a_pc : v2a.pc=0x234c#64:=by
           simp only [v2a,RP,mgtB.res,E.eval,BinOp.eval,CmpOp.eval,hv1_5,ht0]; dc
         let v2:=mgtZeroB.res.toState v2a
         have hv2 : SV v2a 1 1 v2 :=
@@ -767,7 +767,7 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
           by_contra hlt2
           have ht1 : t=1:=by om
           apply hmi0; show slotEffByte t / 16=0; rw [ht1]; rfl
-        have hv2a_pc : v2a.pc=0x2360#64:=by
+        have hv2a_pc : v2a.pc=0x2350#64:=by
           simp only [v2a,RP,mgtB.res,E.eval,BinOp.eval,CmpOp.eval,hv1_5]
           have hadd : W6 (2 ^ 64 - 38+t)+36#64=W6 (t - 2):=by
             apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add,BTO]; om
@@ -819,7 +819,7 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
           !((routeMask f >>> k.val) % 2 == 1):=by dc
       exact this f ⟨(pathDisk.getD t 0#8).toNat % 64,hb64⟩
     by_cases hact : slotActive (route p) t=true
-    · have hu2_pc : u2.pc=0x231c#64:=by
+    · have hu2_pc : u2.pc=0x230c#64:=by
         simp only [u2,RP,condB.res,E.eval,BinOp.eval,CmpOp.eval,hbit,hact]; rfl
       let u3:=condTakeB.res.toState u2
       have hu3 : SV u2 1 1 u3 :=
@@ -839,7 +839,7 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
       · unfold iterCyc iterSteps; simp only [if_neg hlt,if_pos hact]
       · rw [if_pos hact]; exact ⟨hu_sl,hu_out⟩
     · have hactF : slotActive (route p) t=false:=Bool.eq_false_iff.mpr hact
-      have hu2_pc : u2.pc=0x23ac#64:=by
+      have hu2_pc : u2.pc=0x239c#64:=by
         simp only [u2,RP,condB.res,E.eval,BinOp.eval,CmpOp.eval,hbit,hactF]; rfl
       obtain ⟨u,hu,hu_pc,hu_r,hu_m,hu_5⟩ :=
         next_run ht hu2_pc ((hu2_r .x5 (by dc)).trans h5)
@@ -854,7 +854,7 @@ private theorem iter_step {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
       · unfold iterCyc iterSteps; rw [if_neg hlt,hactF]; rfl
       · rw [hactF]; exact fun a => (hu_m a).trans (hu2_m a)
 private theorem loop_run {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
-    (hpc : s.pc=0x2304#64) (hs : readBuffer s 80 2753=raw) (hd : decodeSig raw=some sg)
+    (hpc : s.pc=0x22f4#64) (hs : readBuffer s 80 2753=raw) (hd : decodeSig raw=some sg)
     (hpd : DataAt pathDisk 0xf90 s)
     (h8 : s.getReg .x8=0xc50#64) (h9 : s.getReg .x9=0x4000#64) (hg : PathDigits s sg)
     (h29 : s.getReg .x29=0xfb6#64) (h30 : s.getReg .x30=W6 SKIP_MASK)
@@ -863,7 +863,7 @@ private theorem loop_run {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
     (h18 : s.getReg .x18=cursor 0) (h19 : s.getReg .x12=W6 (pathOff (route p) 0 - 16384))
     (h17 : s.getReg .x17=0#64) :
     ∀ t≤38,∃ u,SV s (simSteps (route p) t) (simCyc (route p) t) u ∧
-      u.pc=(if t=38 then 0x23b4#64 else 0x2304#64) ∧
+      u.pc=(if t=38 then 0x23a4#64 else 0x22f4#64) ∧
       RegsPreserved loopClob s u ∧
       u.getReg .x5=W6 (2 ^ 64 - 38+t) ∧
       u.getReg .x18=cursor (simState (route p) t).1 ∧
@@ -893,7 +893,7 @@ private theorem loop_run {s : MS} {raw : Sig} {sg : ParsedSig} (p : HTPos)
         ((ur .x8 (by dc)).trans h8) ((ur .x9 (by dc)).trans h9) ug
         ((ur .x29 (by dc)).trans h29) ((ur .x30 (by dc)).trans h30)
         ((ur .x31 (by dc)).trans h31) u5 u18 u19 u17
-    have vpc' : v.pc=if t+1=38 then 0x23b4#64 else 0x2304#64:=by
+    have vpc' : v.pc=if t+1=38 then 0x23a4#64 else 0x22f4#64:=by
       rw [vpc]; by_cases h37 : t=37 <;> simp [h37]
     refine ⟨v,hst.trans hst',vpc',ur.trans vr (fun _ h => h) (fun _ h => h),v5,v18,v19,v17,?_,?_⟩
     · by_cases hact : slotActive (route p) t=true

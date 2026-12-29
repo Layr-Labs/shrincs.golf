@@ -45,7 +45,7 @@ shrincs_block bvisitA :=symRun {} ((Sr.TopE.Select.body.drop 7).take 5) 0x3444#6
 shrincs_block bsplitV :=symRun {} (cutF 7 2) (pcT 7) 2
 shrincs_block bvisitB :=symRun { noAlias:=true } (cutF 9 5)  (pcT 9)  5
 shrincs_block busort  :=symRun { noAlias:=true } (cutF 14 5) (pcT 14) 5
-shrincs_block bujump  :=symRun {} twinsJump 0x3918#64 1
+shrincs_block bujump  :=symRun {} twinsJump 0x3894#64 1
 shrincs_block btrEnd  :=symRun {} (twinsTr.take 1) 0x391c#64 1
 shrincs_block btrGuard:=symRun {} (twinsTr.drop 1) 0x3920#64 1
 shrincs_block butest  :=symRun {} (twinsTest.take 1) 0x4dbc#64 1
@@ -63,33 +63,33 @@ shrincs_block bcmp2   :=symRun { noAlias:=true } ((Loop.Row.twinsMoved.drop 35).
 shrincs_block binext  :=symRun { noAlias:=true } ((Loop.Row.twinsMoved.drop 37).take 3) (pcT 73) 3
 shrincs_block bonext  :=symRun { noAlias:=true } ((Loop.Row.twinsBonext.drop 0).take 3) (pcT 76) 3
 shrincs_block bgindex :=symRun { noAlias:=true } ((Loop.Row.twinsBgindex.drop 0).take 1) (pcT 79) 1
-shrincs_block bgholeA :=symRun {} twinsHoleA 0x4db4#64 2
+shrincs_block bgholeA :=symRun {} twinsHoleA 0x4d24#64 2
 shrincs_block bgidx   :=symRun {} (cutB 0 4) (pcB 0) 4
 shrincs_block bgrefs  :=symRun { noAlias:=true } (cutB 4 3) (pcB 4) 3
-shrincs_block bgholeC :=symRun {} twinsHoleC 0x1ec0#64 4
+shrincs_block bgholeC :=symRun {} twinsHoleC 0x1e88#64 4
 shrincs_block bgfin   :=symRun { noAlias:=true } (cutT 0 2)  (pcE 0) 2
 shrincs_block bgdesc  :=symRun { noAlias:=true } (cutT 2 1)  (pcE 2) 1
 shrincs_block bgback  :=symRun {} [0x1bc0106f#32] 0x26cc#64 1
 private structure Code (im : Image) : Prop where
   link : Sr.TopE.Select.Link im 0x3428
-  front : CodeAt im 0x38cc twinsFront
-  jump  : CodeAt im 0x3918 twinsJump
+  front : CodeAt im 0x3848 twinsFront
+  jump  : CodeAt im 0x3894 twinsJump
   tr    : CodeAt im 0x391c twinsTr
   holes : Loop.Row.HolesAt im
-  pick  : CodeAt im 0x2680 Guard.pickCode
-  back  : CodeAt im 0x26cc [0x1bc0106f#32]
-  tail  : CodeAt im 0x3888 twinsTail
-  sort  : CodeAt im 0x3500 CODE_sort
-  holeA : CodeAt im 0x4db4 twinsHoleA
-  holeB : CodeAt im 0x2914 twinsHoleB
-  holeC : CodeAt im 0x1ec0 twinsHoleC
-  unpack : CodeAt im 0x36a4 Sr.TopE.Select.twinsUnpack
-private theorem code_of {im : Image} (hc : CodeAt im 0x38cc twinsCode) (link : Sr.TopE.Select.Link im 0x3428) (hp : CodeAt im 0x2680 pickHole)
-    (hs : CodeAt im 0x3500 CODE_sort) (ht : CodeAt im 0x3888 twinsEnd) (htr : CodeAt im 0x391c twinsTr)
-    (ha : CodeAt im 0x4db4 twinsHoleA)
+  pick  : CodeAt im 0x2634 Guard.pickCode
+  back  : CodeAt im 0x2680 [0x1bc0106f#32]
+  tail  : CodeAt im 0x3804 twinsTail
+  sort  : CodeAt im 0x348c CODE_sort
+  holeA : CodeAt im 0x4d24 twinsHoleA
+  holeB : CodeAt im 0x28c8 twinsHoleB
+  holeC : CodeAt im 0x1e88 twinsHoleC
+  unpack : CodeAt im 0x362c Sr.TopE.Select.twinsUnpack
+private theorem code_of {im : Image} (hc : CodeAt im 0x3848 twinsCode) (link : Sr.TopE.Select.Link im 0x3428) (hp : CodeAt im 0x2634 pickHole)
+    (hs : CodeAt im 0x348c CODE_sort) (ht : CodeAt im 0x3804 twinsEnd) (htr : CodeAt im 0x391c twinsTr)
+    (ha : CodeAt im 0x4d24 twinsHoleA)
     (holes : Loop.Row.HolesAt im)
-    (hb : CodeAt im 0x2914 twinsHoleB) (hcc : CodeAt im 0x1ec0 twinsHoleC)
-    (hup : CodeAt im 0x36a4 Sr.TopE.Select.twinsUnpack) :
+    (hb : CodeAt im 0x28c8 twinsHoleB) (hcc : CodeAt im 0x1e88 twinsHoleC)
+    (hup : CodeAt im 0x362c Sr.TopE.Select.twinsUnpack) :
     Code im:=by
   obtain ⟨f,j⟩:=Fold91.split_code hc
   exact ⟨link,f,j,htr,holes,CodeAt.sub hp 0 19 (by decide),CodeAt.sub hp 19 1 (by decide),ht,hs,ha,hb,hcc,hup⟩
@@ -122,7 +122,7 @@ private structure Frame (u i : Nat) (s t : MachineState) : Prop where
 private def Other (u i : Nat) (s t : MachineState) : Prop :=
   ∀ j,2 ≤ j -> j < 2 ^ (u+4) -> i ≠ j -> Slab u s t j
 private def VisitPC (s : MachineState) : Prop :=
-  s.pc=0x3444
+  s.pc=0x33d4
 private structure Ready (u : Nat) (orig s : MachineState) (i j : Nat) : Prop extends At s i where
   pc   : VisitPC s
   idx  : Index s i j
@@ -347,7 +347,7 @@ private theorem bv_shl6 (i : Nat) : W i <<< (6 : Nat)=W (64*i):=by
   rw [← BitVec.twoPow_mul_eq_shiftLeft,W,BitVec.ofNat_mul];rfl
 private theorem bv_shl10 (i : Nat) : W i <<< (10 : Nat)=W (1024*i):=by
   rw [← BitVec.twoPow_mul_eq_shiftLeft,W,BitVec.ofNat_mul];rfl
-private theorem step_init {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc=0x38cc)
+private theorem step_init {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc=0x3848)
     {x y : Nat} (xl : s.getReg .x24=W (x+1)) (xr : s.getReg .x25=W (y+1)) :
     ∃ t,Steps im s 7 7 t /\ VisitPC t /\ At t 2 /\ Index t 2 x /\ Index t 3 y /\
       MemEqOutside [(0x60040,0x60080)] s t:=by
@@ -423,7 +423,7 @@ private theorem step_visitB {im : Image} {s : MachineState} {i eb n h : Nat}
       show W (stateAddr i)+24#64=W (stateAddr i+24) from ad8 _ 24]
     rw [← cnt,countAt,W];apply BitVec.eq_of_toNat_eq;simp [UnOp.eval,LoadKind.fromWord]
   by_cases hle : h ≤ 2
-  · have pu : u.pc=0x3920#64:=by
+  · have pu : u.pc=0x3898#64:=by
       simp only [u,Result.toState_pc,bvisitB.res,E.eval,BinOp.eval,CmpOp.eval,row,
         show W (stateAddr i)+40#64=W (stateAddr i+40) from ad8 _ 40,ht,if_pos (hlt.mpr hle)]
     have rtr:=symRun_sound btrGuard (CodeAt.sub hc.tr 1 1 (by decide)) u pu trivial
@@ -458,7 +458,7 @@ private theorem step_visit {im : Image} {s : MachineState} {i eb n h : Nat}
     fun p => (m2 p).trans (m1 p)⟩
 private theorem step_usort {im : Image} {s : MachineState} {eb : Nat}
     (hc : Code im) (pc : s.pc=pcT 14) (r21 : s.getReg .x21=W eb) :
-    ∃ t,Steps im s 5 5 t /\ t.pc=0x3500 /\
+    ∃ t,Steps im s 5 5 t /\ t.pc=0x348c /\
       RegsPreserved [.x1,.x10,.x11,.x13,.x17] s t /\ (∀ p,t.getMem p=s.getMem p) /\
       t.getReg .x1=pcT 19 /\ t.getReg .x10=0xeda000 /\ t.getReg .x11=0xef2000 /\
       t.getReg .x13=W eb /\ t.getReg .x17=0:=by
@@ -479,7 +479,7 @@ private theorem step_utest {im : Image} {s : MachineState} (hc : Code im) (pc : 
   have mu (p : Word) : u.getMem p=s.getMem p :=
     (SymState.memEq_of_nil rfl u0 _ p).trans (mu0 p)
   by_cases hz : s.getReg .x17=0
-  · have pu : u.pc=0x4dc0#64:=by
+  · have pu : u.pc=0x4d30#64:=by
       simp [u,Result.toState_pc,butest.res,E.eval,CmpOp.eval,gu0,hz]
     have r2:=symRun_sound bujump2 (CodeAt.sub hc.holes.htwinsTest 1 1 (by decide)) u pu trivial
     let t:=bujump2.res.toState u
@@ -493,7 +493,7 @@ private theorem step_utest {im : Image} {s : MachineState} (hc : Code im) (pc : 
     refine ⟨u,2,by decide,r0.trans r1,?_,gu,mu⟩
     rw [if_neg hz];exact pu
 private theorem step_fail {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc=pcT 51) :
-    ∃ t,Steps im s 1 1 t /\ t.pc=0x3000 /\
+    ∃ t,Steps im s 1 1 t /\ t.pc=0x2f9c /\
       (∀ r,t.getReg r=s.getReg r) /\ ∀ p,t.getMem p=s.getMem p :=
   ⟨_,symRun_sound bfail (CodeAt.sub hc.holes.htwinsMoved 15 1 (by decide)) s pc trivial,rfl,
     fun r => SymState.regsPreserved (clob:=[]) rfl s _ r (by simp),fun _ => rfl⟩
@@ -502,13 +502,13 @@ private theorem step_uunpack {im : Image} {s : MachineState} {i j eb h : Nat}
     (p : s.getReg .x20=W (cell i)) (b : s.getReg .x21=W eb) (sel : Index s i j)
     (al : eb % 8=0) (bound : eb+24*(j+1) ≤ MEMORY_BYTES)
     {e : PEnt} (rec' : EntAt s eb j e) {m : Node} (hh : 3 ≤ h) :
-    ∃ t,Steps im s 19 19 t /\ t.pc=0x3480#64 /\
+    ∃ t,Steps im s 19 19 t /\ t.pc=0x3410#64 /\
       RegsPreserved [.x1,.x6,.x7,.x13,.x14,.x15,.x16] s t /\
       MemEqOutside [(cell i,cell i+32)] s t /\ Written t i j h e.v m /\
       t.getReg .x15=W e.li /\ t.getReg .x16=W e.ri:=by
   have r1:=symRun_sound bujal (CodeAt.sub hc.holes.htwinsCall 0 1 (by decide)) s pc trivial
   let u:=bujal.res.toState s
-  have pu : u.pc=0x36a4:=rfl
+  have pu : u.pc=0x362c:=rfl
   have gu : RegsPreserved [.x1] s u:=SymState.regsPreserved rfl s _
   have ra : u.getReg .x1 &&& ~~~1#64=pcT 21:=by
     rw [show u.getReg .x1=0x4b78#64 from rfl];decide
@@ -525,16 +525,16 @@ private theorem step_uunpack {im : Image} {s : MachineState} {i j eb h : Nat}
     ⟨⟨(mt _).trans wr.1.1,(mt _).trans wr.1.2.1,wr.1.2.2⟩,(mt _).trans wr.2,fun hle => by omega⟩,
     (gt .x15).trans li,(gt .x16).trans ri⟩
 private theorem step_descend {im : Image} {s : MachineState} {i l r : Nat}
-    (hc : Code im) (pc : s.pc=0x3480#64) (a : At s i) (hi : i < 512)
+    (hc : Code im) (pc : s.pc=0x3410#64) (a : At s i) (hi : i < 512)
     (x : s.getReg .x15=W (l+1)) (y : s.getReg .x16=W (r+1)) :
-    ∃ t,Steps im s 6 6 t /\ t.pc=0x3444 /\ At t (2*i) /\
+    ∃ t,Steps im s 6 6 t /\ t.pc=0x33d4 /\ At t (2*i) /\
       MemEqOutside [(cell (2*i)+24,cell (2*i)+32),(cell (2*i+1)+24,cell (2*i+1)+32)] s t /\
       Index t (2*i) l /\ Index t (2*i+1) r:=by
   obtain ⟨t,run,pt,at',_,t26,m,il,ir⟩ :=
     Sr.TopE.Select.descend hc.link (base := 0x3428) (by rw [pc]; rfl) ⟨a.id,a.table,a.heap⟩ (by omega) x y
   exact ⟨t,run,pt.trans (by decide),⟨at'.id,at'.table,at'.heap,t26.trans a.neg⟩,m,il,ir⟩
 private theorem step_back {im : Image} {s : MachineState} {i b : Nat}
-    (hc : Code im) (pc : s.pc=0x3498#64) (hb : b < 2)
+    (hc : Code im) (pc : s.pc=0x3428#64) (hb : b < 2)
     (lo : 1 ≤ i) (hi : i < 512) (a : At s (2*i+b)) :
     ∃ t,Steps im s 6 6 t /\ t.pc=(if b=0 then 0x3444 else 0x3498#64) /\
       At t (if b=0 then 2*i+1 else i) /\ ∀ p,t.getMem p=s.getMem p:=by
@@ -542,27 +542,27 @@ private theorem step_back {im : Image} {s : MachineState} {i b : Nat}
     Sr.TopE.Select.back hc.link (base := 0x3428) (by rw [pc]; rfl) hb lo (by omega) ⟨a.id,a.table,a.heap⟩
   refine ⟨t,run,?_,⟨at'.id,at'.table,at'.heap,t26.trans a.neg⟩,m⟩
   rw [pt]; split_ifs <;> rfl
-private theorem step_win {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc=0x3498#64)
+private theorem step_win {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc=0x3428#64)
     (a : At s 1) :
-    ∃ t,Steps im s 4 4 t /\ t.pc=0x2f58 /\ ∀ p,t.getMem p=s.getMem p:=by
+    ∃ t,Steps im s 4 4 t /\ t.pc=0x2ef4 /\ ∀ p,t.getMem p=s.getMem p:=by
   have p := symRun_reloc Sr.TopE.Select.bdone rfl (CodeAt.sub hc.link.code 28 2 (by decide)) s
-    (show s.pc = 0x3428+112 by rw [pc]; rfl) trivial
+    (show s.pc = 0x33b8+112 by rw [pc]; rfl) trivial
   let v := Sr.TopE.Select.bdone.res.st.toState s
     (Sr.TopE.Select.bdone.res.pc.eval s + ((0x3428+112)-4096#64))
-  have pv : v.pc = 0x3428+1208 := by
+  have pv : v.pc = 0x33b8+1208 := by
     simp only [v,SymState.toState_pc,Sr.TopE.Select.bdone.res,E.eval,CmpOp.eval,a.id]
     exact bv_reloc_off 0x3428 112 5192 1208 rfl
   have h1 := symRun_reloc Sr.TopE.Select.broot rfl (by simpa using CodeAt.sub hc.link.dispSite 0 1 (by decide)) v pv trivial
   let v2 := Sr.TopE.Select.broot.res.st.toState v
     (Sr.TopE.Select.broot.res.pc.eval v + ((0x3428+1208)-4096#64))
-  have pv2 : v2.pc = 0x3428+1212 := by
+  have pv2 : v2.pc = 0x33b8+1212 := by
     have v26 : v.getReg .x26 = 0xffffffffffffffff#64 := a.neg
     simp only [v2,SymState.toState_pc,Sr.TopE.Select.broot.res,E.eval,CmpOp.eval,v26]
     exact bv_reloc_off 0x3428 1208 4100 1212 rfl
   have h2 := symRun_reloc Sr.TopE.Select.brootWin rfl (by have h := CodeAt.sub hc.link.dispSite 1 1 (by decide); simpa [TopE.Select.rootDisp] using h) v2 pv2 trivial
   let t := Sr.TopE.Select.brootWin.res.st.toState v2
     (Sr.TopE.Select.brootWin.res.pc.eval v2 + ((0x3428+1212)-4096#64))
-  have pt : t.pc = 0x2f58#64 := by
+  have pt : t.pc = 0x2ef4#64 := by
     simp only [t,SymState.toState_pc,Sr.TopE.Select.brootWin.res,E.eval]
     decide
   exact ⟨t,(p.trans h1).trans h2,pt,fun _ => rfl⟩
@@ -735,7 +735,7 @@ private theorem step_grefs {im : Image} {s : MachineState} {i j eb : Nat} {e : P
     (hc : Code im) (pc : s.pc=pcB 4) (al : eb % 8=0) (bound : eb+24*(j+1) ≤ MEMORY_BYTES)
     (p20 : s.getReg .x20=W (cell i)) (p28 : s.getReg .x28=W (eb+24*j))
     (rec' : EntAt s eb j e) :
-    ∃ t,Steps im s 7 7 t /\ t.pc=0x2680 /\ RegsPreserved [.x10,.x15,.x16] s t /\
+    ∃ t,Steps im s 7 7 t /\ t.pc=0x2634 /\ RegsPreserved [.x10,.x15,.x16] s t /\
       (∀ m,t.getMem m=s.getMem m) /\ t.getReg .x10=W (cell i) /\
       t.getReg .x15=W e.li /\ t.getReg .x16=W e.ri:=by
   have hm : MEMORY_BYTES=2 ^ 24:=rfl
@@ -837,7 +837,7 @@ private theorem guard_inner_step {im : Image} {eb i : Nat} {es : List PEnt} {tip
     ∃ t k,k ≤ 10 /\ Steps im s k k t /\
       RegsPreserved [.x13,.x14,.x15] s t /\ (∀ a,t.getMem a=s.getMem a) /\
       if (es.getD p default).v=(es.getD q default).v
-      then t.pc=0x3000
+      then t.pc=0x2f9c
       else t.pc=pcT 66 /\ t.getReg .x13=W (eb+24*(q+1)) /\
         t.getReg .x14=W (Guard.slot i (q+1)):=by
   have hm : MEMORY_BYTES=2 ^ 24:=rfl
@@ -853,7 +853,7 @@ private theorem guard_inner_step {im : Image} {eb i : Nat} {es : List PEnt} {tip
       ∃ t k,k ≤ 10 /\ Steps im s k k t /\
         RegsPreserved [.x13,.x14,.x15] s t /\ (∀ a,t.getMem a=s.getMem a) /\
         if (es.getD p default).v=(es.getD q default).v
-        then t.pc=0x3000
+        then t.pc=0x2f9c
         else t.pc=pcT 66 /\ t.getReg .x13=W (eb+24*(q+1)) /\
           t.getReg .x14=W (Guard.slot i (q+1)):=by
     intro u c0 hc0 ru pu gu mu ur13 ur14 hne
@@ -918,7 +918,7 @@ private theorem guard_inner {im : Image} {eb i : Nat} {es : List PEnt} {tip : Bo
       ∃ t k,k ≤ 10*d+1 /\ Steps im s k k t /\
         RegsPreserved [.x13,.x14,.x15] s t /\ (∀ a,t.getMem a=s.getMem a) /\
         if ∃ r,q ≤ r /\ r < es.length /\ (es.getD p default).v=(es.getD r default).v
-        then t.pc=0x3000 else t.pc=pcT 76:=by
+        then t.pc=0x2f9c else t.pc=pcT 76:=by
   intro d
   induction d with
   | zero =>
@@ -969,7 +969,7 @@ private theorem guard_outer {im : Image} {eb i : Nat} {es : List PEnt} {tip : Bo
       ∃ t k,k ≤ (10*es.length+11)*d+1 /\ Steps im s k k t /\
         RegsPreserved [.x5,.x6,.x7,.x11,.x12,.x13,.x14,.x15] s t /\ (∀ a,t.getMem a=s.getMem a) /\
         if ∃ a b,p ≤ a /\ a < b /\ b < es.length /\ (es.getD a default).v=(es.getD b default).v
-        then t.pc=0x3000 else t.pc=pcT 79:=by
+        then t.pc=0x2f9c else t.pc=pcT 79:=by
   intro d
   induction d with
   | zero =>
@@ -1036,7 +1036,7 @@ private theorem step_guard_twins {im : Image} {s : MachineState} {eb i : Nat}
     ∃ t k,k ≤ 10601 /\ Steps im s k k t /\
       RegsPreserved [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15] s t /\
       (∀ a,t.getMem a=s.getMem a) /\
-      if (es.map PEnt.v).Nodup then t.pc=pcT 79 else t.pc=0x3000:=by
+      if (es.map PEnt.v).Nodup then t.pc=pcT 79 else t.pc=0x2f9c:=by
   classical
   obtain ⟨s1,stS,ps1,gs1,ms1,s1r10,s1r11,s1r12⟩:=step_gsetup hc pc r8 r21 r25
   obtain ⟨t,k,hk,rt,gt,mt,out⟩ :=
@@ -1166,7 +1166,7 @@ private theorem row_step {im : Image} {orig s : MachineState} {u i j : Nat}
     let e:=es.getD j default
     ∃ t k,k ≤ SFit.sortCost ((plan u).capacity i)+10655 /\ Steps im s k k t /\
       (Frame u i s t /\ Other u i s t) /\
-      if (es.map PEnt.v).Nodup then RowExit t i j h e (record tip j e) else t.pc=0x3000:=by
+      if (es.map PEnt.v).Nodup then RowExit t i j h e (record tip j e) else t.pc=0x2f9c:=by
   classical
   intro h e
   have bound:=(Guard.Grid.width hu hv).1
@@ -1301,8 +1301,8 @@ private def Check (im : Image) (u : Nat) (orig : MachineState) (tr : Tr) (i : Na
     (st : PSt) (j : Nat) : Prop :=
   ∀ s,Ready u orig s i j ->
     ∃ t k,k ≤ price tr /\ Steps im s k k t /\ Frame u i s t /\
-      if st.twins then t.pc=0x3000 else
-        t.pc=0x3498#64 /\ At t i /\ Placed t (st.pick j) (u+3 - i.log2) i
+      if st.twins then t.pc=0x2f9c else
+        t.pc=0x3428#64 /\ At t i /\ Placed t (st.pick j) (u+3 - i.log2) i
 private theorem pair_step {im : Image} {orig s : MachineState} {u i x y : Nat}
     {tl tr : Tr} {l r : PSt}
     (hc : Code im) (hu : 4 ≤ u) (hv : u ≤ 6) (il : 1 ≤ i) (ih : 2*i+1 < 2 ^ (u+4))
@@ -1311,8 +1311,8 @@ private theorem pair_step {im : Image} {orig s : MachineState} {u i x y : Nat}
     (desc : Eqr orig s 0x40000 0x50000) (aux : Eqr orig s 0xa40000 0xb40000)
     (slab : ∀ k,2 ≤ k -> k < 2 ^ (u+4) -> Sub i k -> i ≠ k -> Slab u orig s k) :
     ∃ t k,k ≤ price tl+price tr+12 /\ Steps im s k k t /\ Frame u i s t /\ Slot s t i /\
-      if l.twins || r.twins then t.pc=0x3000 else
-        t.pc=0x3498#64 /\ At t i /\
+      if l.twins || r.twins then t.pc=0x2f9c else
+        t.pc=0x3428#64 /\ At t i /\
         Placed t (l.pick x) (u+3 - (2*i).log2) (2*i) /\
         Placed t (r.pick y) (u+3 - (2*i+1).log2) (2*i+1):=by
   have bound:=(Guard.Grid.width hu hv).1
@@ -1352,7 +1352,7 @@ private theorem pair_step {im : Image} {orig s : MachineState} {u i x y : Nat}
   · rw [eqL,if_pos rfl] at out1
     simpa only [Bool.true_or,if_true] using
       (show ∃ t k,k ≤ price tl+price tr+12 /\ Steps im s k k t /\ Frame u i s t /\ Slot s t i /\
-        t.pc=0x3000 from ⟨v,n1,by omega,rn1,fn1.up (e:=0) (by decide),sn,out1⟩)
+        t.pc=0x2f9c from ⟨v,n1,by omega,rn1,fn1.up (e:=0) (by decide),sn,out1⟩)
 private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
     {tr : Tr} {st : PSt}
     (hc : Code im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descriptors u orig)
@@ -1442,11 +1442,11 @@ private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
         rw [if_neg nd] at res
         simpa [PSt.twins,nd] using res
 end RvsTwinsImpl
-theorem twins_run {im : Image} (hc : CodeAt im 0x38cc twinsCode) (link : Sr.TopE.Select.Link im 0x3428) (hp : CodeAt im 0x2680 pickHole)
-    (ht : CodeAt im 0x3888 twinsEnd) (htr : CodeAt im 0x391c twinsTr) (ha : CodeAt im 0x4db4 twinsHoleA)
+theorem twins_run {im : Image} (hc : CodeAt im 0x3848 twinsCode) (link : Sr.TopE.Select.Link im 0x3428) (hp : CodeAt im 0x2634 pickHole)
+    (ht : CodeAt im 0x3804 twinsEnd) (htr : CodeAt im 0x391c twinsTr) (ha : CodeAt im 0x4d24 twinsHoleA)
     (holes : Loop.Row.HolesAt im)
-    (hb : CodeAt im 0x2914 twinsHoleB) (hcc : CodeAt im 0x1ec0 twinsHoleC)
-    (hup : CodeAt im 0x36a4 Sr.TopE.Select.twinsUnpack) : TwinsSpec im:=by
+    (hb : CodeAt im 0x28c8 twinsHoleB) (hcc : CodeAt im 0x1e88 twinsHoleC)
+    (hup : CodeAt im 0x362c Sr.TopE.Select.twinsUnpack) : TwinsSpec im:=by
   intro hsort u s a b x y hu hv cand
   have code:=RvsTwinsImpl.code_of hc link hp hsort ht htr ha holes hb hcc hup
   obtain ⟨m,n,l,r,eq,sl,sr,evl,evr,idxl,idxr⟩:=cand.rows

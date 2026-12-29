@@ -6,18 +6,13 @@ import ShrincsGolfCandidate.Match.Machine.WotsDpHalf
 import ShrincsGolfCandidate.Match.Machine.WotsDpWord
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 import Mathlib.Data.List.GetD
-
-
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
-
 set_option maxRecDepth 8000
-
 theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
     let x := find (sc (htW l) (11 - htCut l) (htRight l) (htV l)) (htV l + 1) 0 rk
     let R := cntW (htW l) (htRight l) (htV l - x.1)
@@ -46,12 +41,9 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
     rw [← e]; exact find_succ _ _ _ _ hs
   simp only [unrankWots, hx]
   rw [hL, digits, hcut]
-
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
-
 def midClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19]
-
 theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR : BitVec 32} {divJ leftJ rightJ : BitVec 21} {vf : Bool} {halfOff : Word}
     (hdiv : CodeAt image (b + divOff) CODE_divmod_128_64)
     (hc : CodeAt image (b + WOTS_unrank_wots) (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv))
@@ -243,7 +235,6 @@ theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR :
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-
 theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : Survive.WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ Survive.RO_FOLD_ODD)
@@ -257,18 +248,14 @@ theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s :
     (by rw [show ((Survive.unrankCore.set 40 0xeb9ff0ef#32).set 45 0xea5ff0ef#32).set 34 0xb4dff0ef#32 = Survive.unrankCore by decide]; exact hW.unrank_wots)
     hW.unrank_half rfl rfl (by decide) (by decide) rfl (by decide)
     s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hdr hsp ha0 ha1 ha2
-
-
-shrincs_block vfJ40Blk := symRun {} [0x79c0106f#32] 0x1544#64 4
-shrincs_block vfT0Blk := symRun {} (Survive.vfCoreTail.take 2) 0x2ce0#64 6
-shrincs_block vfTRetBlk := symRun {} (Survive.vfCoreTail.drop 7) 0x2cfc#64 6
-
+shrincs_block vfJ40Blk := symRun {} [0x78c0106f#32] 0x1544#64 4
+shrincs_block vfT0Blk := symRun {} (Survive.vfCoreTail.take 2) 0x2cd0#64 6
+shrincs_block vfTRetBlk := symRun {} (Survive.vfCoreTail.drop 7) 0x2cec#64 6
 private def midClobVf : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x22, .x23, .x24, .x25, .x28, .x29, .x30, .x31]
-
 theorem unrank_run_vf {image : Image}
     (hW : Survive.WotsAtVf image (Survive.VF_PC_divmod_128_64 - 60#64))
-    (s : MachineState) (hpc : s.pc = 0x14a4#64) (l rk : Nat) (m : Word)
+    (s : MachineState) (hpc : s.pc = 0x148c#64) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : Survive.WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (_hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (_hlo : (s.getReg .x2).toNat ≤ Survive.RO_FOLD_ODD)
     (hdp : Table s (Survive.wotsLeftBase ⟨l,hl⟩) (htW l) (11 - htCut l) 11 (htV l))
@@ -279,7 +266,7 @@ theorem unrank_run_vf {image : Image}
       WDigs t (unrankWots l rk) (htL l) := by
   have hdiv : CodeAt image 0x10ac#64 CODE_divmod_128_64 := by
     simpa only [show (Survive.VF_PC_divmod_128_64 - 60#64) + 60#64 = 0x10ac#64 from by decide] using hW.divmod_128_64
-  have hc : CodeAt image 0x14a4#64 Survive.unrankCoreVf := by
+  have hc : CodeAt image 0x148c#64 Survive.unrankCoreVf := by
     simpa only [show (Survive.VF_PC_divmod_128_64 - 60#64) + 0x434#64 = 0x14a4#64 from by decide] using hW.unrank_wots
   have hh : CodeAt image 0x13dc#64 (halfProgram true) := by
     simpa only [halfProgram, ite_true, show (Survive.VF_PC_divmod_128_64 - 60#64) + 0x36c#64 = 0x13dc#64 from by decide] using hW.unrank_half
@@ -342,16 +329,16 @@ theorem unrank_run_vf {image : Image}
     ((r7 _ (by decide)).trans j13) ((r7 _ (by decide)).trans j14) b16' (page_high _ (by decide)) b30' b31'
   rw [n1, bv_ret_align hc] at p8
   obtain ⟨t9, s9, p9, u10, u11, u14, u16, r9, m9⟩ := VF10a.uwH_run hc t8 p8
-  have hj40c : CodeAt image 0x1544#64 [0x79c0106f#32] := by
+  have hj40c : CodeAt image 0x152c#64 [0x78c0106f#32] := by
     have hs := CodeAt.sub hc 40 1 (by decide)
-    have heq : (Survive.unrankCoreVf.drop 40).take 1 = [0x79c0106f#32] := by decide
+    have heq : (Survive.unrankCoreVf.drop 40).take 1 = [0x78c0106f#32] := by decide
     rwa [heq, show (0x14a4#64 : Word) + BitVec.ofNat 64 (4 * 40) = 0x1544#64 from by decide] at hs
   have st10a := symRun_sound vfJ40Blk hj40c t9 (p9.trans (by decide)) (by simp [Result.obligs, vfJ40Blk.res, Oblig.all])
   obtain ⟨t10a, ht10a⟩ : ∃ u, u = vfJ40Blk.res.toState t9 := ⟨_, rfl⟩
   rw [← ht10a] at st10a
   have r10a : RegsPreserved [] t9 t10a := ht10a ▸ SymState.regsPreserved rfl t9 _
   have m10a : ∀ a, t10a.getMem a = t9.getMem a := fun a => by rw [ht10a]; exact SymState.memEq_of_nil (st := vfJ40Blk.res.st) rfl t9 _ a
-  have p10a : t10a.pc = 0x2ce0#64 := by rw [ht10a]; rfl
+  have p10a : t10a.pc = 0x2c70#64 := by rw [ht10a]; rfl
   have st10b := symRun_sound vfT0Blk (by simpa using CodeAt.sub htail 0 2 (by decide)) t10a p10a
     (by simp [Result.obligs, vfT0Blk.res, Oblig.all])
   obtain ⟨t10b, ht10b⟩ : ∃ u, u = vfT0Blk.res.toState t10a := ⟨_, rfl⟩
@@ -363,12 +350,12 @@ theorem unrank_run_vf {image : Image}
   have hWne : (BitVec.ofNat 64 (htW l - 1) + 18446744073709551564#64 != 0#64) = true := by
     have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl <;> decide
-  have p10b : t10b.pc = 0x2cfc#64 := by
+  have p10b : t10b.pc = 0x2c8c#64 := by
     rw [ht10b]; simp only [Result.toState_pc, vfT0Blk.res, E.eval, CmpOp.eval, BinOp.eval, t10a_31, hWne]; decide
-  have hcTR : CodeAt image 0x2cfc#64 (Survive.vfCoreTail.drop 7) := by
+  have hcTR : CodeAt image 0x2c8c#64 (Survive.vfCoreTail.drop 7) := by
     have hs := CodeAt.sub htail 7 2 (by decide)
     rwa [show (Survive.vfCoreTail.drop 7).take 2 = Survive.vfCoreTail.drop 7 from by decide,
-      show (0x2ce0#64 : Word) + BitVec.ofNat 64 (4 * 7) = 0x2cfc#64 from by decide] at hs
+      show (0x2cd0#64 : Word) + BitVec.ofNat 64 (4 * 7) = 0x2cec#64 from by decide] at hs
   have st10c := symRun_sound vfTRetBlk hcTR t10b p10b (by simp [Result.obligs, vfTRetBlk.res, Oblig.all])
   obtain ⟨t10, ht10⟩ : ∃ u, u = vfTRetBlk.res.toState t10b := ⟨_, rfl⟩
   rw [← ht10] at st10c
@@ -439,15 +426,12 @@ theorem unrank_run_vf {image : Image}
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-
-
 shrincs_block sgJ45Blk := symRun {} [0xba5ff06f#32] 0x1e74#64 4
 shrincs_block sgT0Blk := symRun {} (Survive.sgCoreTail.take 2) 0x1a18#64 6
 shrincs_block sgTRetBlk := symRun {} [0x4400006f#32] 0x1a38#64 4
-
 theorem unrank_run_sg {image : Image}
     (hW : Survive.WotsAtSg image 0x1994#64)
-    (s : MachineState) (hpc : s.pc = 0x1dc0#64) (l rk : Nat) (m : Word)
+    (s : MachineState) (hpc : s.pc = 0x1d90#64) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : Survive.WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ Survive.RO_FOLD_ODD)
     (hdp : Table s (Survive.wotsLeftBase ⟨l,hl⟩) (htW l) (11 - htCut l) 11 (htV l))
@@ -455,10 +439,10 @@ theorem unrank_run_sg {image : Image}
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 10808 ∧ cyc ≤ 716 + 34 * htL l + 25 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
-  have hdiv : CodeAt image 0x1994#64 CODE_divmod_128_64 := hW.divmod_128_64
-  have hc : CodeAt image 0x1dc0#64 Survive.unrankCoreSg := by
+  have hdiv : CodeAt image 0x1970#64 CODE_divmod_128_64 := hW.divmod_128_64
+  have hc : CodeAt image 0x1d90#64 Survive.unrankCoreSg := by
     simpa only [show (0x1994#64 : Word) + WOTS_unrank_wots = 0x1dc0#64 from by decide] using hW.unrank_wots
-  have hh : CodeAt image 0x1d18#64 (halfProgram false) := by
+  have hh : CodeAt image 0x1cf0#64 (halfProgram false) := by
     simpa only [halfProgram, Bool.false_eq_true, ite_false, show (0x1994#64 : Word) + 0x384#64 = 0x1d18#64 from by decide] using hW.unrank_half
   have hhead := hW.core_head
   have htail := hW.core_tail
@@ -536,8 +520,8 @@ theorem unrank_run_sg {image : Image}
     ((r7 _ (by decide)).trans j13) ((r7 _ (by decide)).trans j14) b16' (page_high _ (by decide)) b30' b31'
   rw [n1, bv_ret_align hc] at p8
   obtain ⟨t9, s9, p9, u10, u11, u14, u16, r9, m9⟩ := uwH_run hc t8 p8
-  -- Jump to vfCoreTail @ 0x2e84, check x31 != 52 (taken since htW l - 1 in {42, 53}), jal x1, 0x1418
-  have hj45c : CodeAt image 0x1e74#64 [0xba5ff06f#32] := by
+  -- Jump to sgCoreTail @ 0x1a18, check x31 != 52 (taken since htW l - 1 in {42, 53}), jal x1, 0x1e78
+  have hj45c : CodeAt image 0x1e3c#64 [0xba5ff06f#32] := by
     have hs := CodeAt.sub hc 45 1 (by decide)
     have heq : (Survive.unrankCoreSg.drop 45).take 1 = [0xba5ff06f#32] := by decide
     rwa [heq, show (0x1dc0#64 : Word) + BitVec.ofNat 64 (4 * 45) = 0x1e74#64 from by decide] at hs
@@ -555,7 +539,7 @@ theorem unrank_run_sg {image : Image}
   have hWne : (BitVec.ofNat 64 (htW l - 1) + 18446744073709551564#64 != 0#64) = true := by
     have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl <;> decide
-  have p10b : t10b.pc = 0x1a34#64 := by
+  have p10b : t10b.pc = 0x1a10#64 := by
     simp only [t10b, Result.toState_pc, sgT0Blk.res, E.eval, CmpOp.eval, BinOp.eval, t10a_31, hWne]; decide
   obtain ⟨t10, st10c, p10, v1, r10c, m10c⟩ := call_run htail 7 (w := 0x2e4000ef#32) (by decide) rfl t10b (p10b.trans (by decide))
   have st10a' : Steps image t9 1 1 t10a := st10a
@@ -596,8 +580,8 @@ theorem unrank_run_sg {image : Image}
     ((r10 _ (by decide)).trans ((r9 _ (by decide)).trans o13)) ((r10 _ (by decide)).trans (u14.trans k18))
     o16' (page_plain nr _) o30' o31'
   simp only [digits, Nat.sub_self, unrankCut] at dg11
-  have p11' : t11.pc = 0x1a38#64 := p11.trans (by rw [v1]; decide)
-  have hretc : CodeAt image 0x1a38#64 [0x4400006f#32] := by
+  have p11' : t11.pc = 0x1a14#64 := p11.trans (by rw [v1]; decide)
+  have hretc : CodeAt image 0x1a14#64 [0x4400006f#32] := by
     have hs := CodeAt.sub htail 8 1 (by decide)
     have heq : (Survive.sgCoreTail.drop 8).take 1 = [0x4400006f#32] := by decide
     rwa [heq, show (0x1a18#64 : Word) + BitVec.ofNat 64 (4 * 8) = 0x1a38#64 from by decide] at hs
@@ -606,7 +590,7 @@ theorem unrank_run_sg {image : Image}
   let t11r := sgTRetBlk.res.toState t11
   have r11r : RegsPreserved [] t11 t11r := SymState.regsPreserved rfl t11 _
   have m11r : ∀ a, t11r.getMem a = t11.getMem a := SymState.memEq_of_nil rfl t11 _
-  have p11r : t11r.pc = 0x1dc0#64 + BitVec.ofNat 64 (4 * 46) := by
+  have p11r : t11r.pc = 0x1d90#64 + BitVec.ofNat 64 (4 * 46) := by
     change (0x1e78#64 : Word) = _; decide
   have M11 : ∀ a : Word, a.toNat < 0x1260 ∨ 0x1260 + 8 * htL l ≤ a.toNat → t11r.getMem a = t0.getMem a := fun a ha => by
     rw [m11r, m11 a (fun q hq => by rw [List.mem_singleton.1 hq]; simp only; omega), M10 a (by omega)]
@@ -646,5 +630,4 @@ theorem unrank_run_sg {image : Image}
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left,
         show 0x1260 + 8 * (11 + j) = 0x1260 + 8 * 11 + 8 * j by omega]
       exact dg11 j (by omega)
-
 end ShrincsGolfCandidate.S2769.Machine.WDp

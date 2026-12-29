@@ -153,8 +153,36 @@ theorem Steps.of_jr {im : Image} {s : MachineState} {rs1 : Reg}
       some (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
-
 namespace SgC
+def lzEndCodeSg : List (BitVec 32) := [0xfac592e3#32]
+shrincs_block lzEndBlockSg := symRun {} lzEndCodeSg 0x1000#64 1
+theorem end_run_sg {im : Image} {base : Word} (hc : CodeAt im (base + W (4 * 23)) lzEndCodeSg)
+    (s : MachineState) (hp : s.pc = base + W (4 * 23)) {a b : Nat}
+    (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
+    (h11 : s.getReg .x11 = W a) (h12 : s.getReg .x12 = W b) :
+    ∃ u, Steps im s 1 1 u ∧ u.pc = (if a = b then base + W (4 * 24) else base) ∧
+      u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W a ∧ u.getReg .x12 = W b ∧
+      u.getReg .x2 = s.getReg .x2 ∧ (∀ a, u.getMem a = s.getMem a) := by
+  refine ⟨_, symRun_reloc lzEndBlockSg (by decide) hc s hp
+    (by simp [Result.obligs, lzEndBlockSg.res, Oblig.all]), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [SymState.toState_pc]
+    have hev : lzEndBlockSg.res.pc.eval s =
+        if (W a != W b) = true then 4004#64 else 4100#64 := by
+      simp only [lzEndBlockSg.res, E.eval, CmpOp.eval, h11, h12]
+    rw [hev]
+    by_cases h : a = b
+    · subst h
+      rw [if_pos rfl, if_neg (by simp)]
+      exact bv_reloc_off base (W (4 * 23)) 4100#64 (W (4 * 24)) (by decide)
+    · have hne : (W a != W b) = true := by
+        rw [bne_iff_ne]; exact fun e => h (W_inj ha hb e)
+      rw [if_neg h, if_pos hne]
+      exact (bv_reloc_off base (W (4 * 23)) 4004#64 0#64 (by decide)).trans (BitVec.add_zero _)
+  · simp only [SymState.toState_getReg, lzEndBlockSg.res, RegFile.get, E.eval]
+  · simp only [SymState.toState_getReg, lzEndBlockSg.res, RegFile.get, E.eval, h11]
+  · simp only [SymState.toState_getReg, lzEndBlockSg.res, RegFile.get, E.eval, h12]
+  · simp only [SymState.toState_getReg, lzEndBlockSg.res, RegFile.get, E.eval]
+  · exact SymState.memEq_of_nil rfl s _
 def lzRunE (n e : Nat) : Nat → Nat → Nat → Nat → Option Nat
   | 0, _, _, _ => none
   | f + 1, M, r, w =>
@@ -165,7 +193,6 @@ def lzRunE (n e : Nat) : Nat → Nat → Nat → Nat → Option Nat
       | none => none
       | some M' =>
         if w + L = e then some M' else if w + L < e then lzRunE n e f M' r' (w + L) else none
-
 theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n e : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES) (he : e ≤ n) :
     ∀ (f M r w Mf : Nat) (s : MachineState), w ≤ e → r ≤ n →
@@ -196,7 +223,7 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
             hu7 hu11 hu6 (hb.congr humem)
         rw [pc_add] at hvpc
         obtain ⟨x, st3, hxpc, hx10, hx11, hx12, hx2, hxmem⟩ :=
-          end_run (CodeAt.sub hc 23 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
+          end_run_sg (CodeAt.sub hc 23 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
             (by omega) (by omega) hv11 (hv12.trans (hu12.trans h12))
         have hxb : BytesAt x B n M' := hvb.congr hxmem
         have hxout : MemEqOutside [(B, B + n)] s x := fun a ha =>
@@ -217,7 +244,6 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
             exact ⟨t, k1 + 6 * L + 1 + k2, by omega, ((st1.trans st2).trans st3).trans st4, htpc,
               ht2.trans hx2', ht11, htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
           · cases hrun
-
 def lzRunER (n e : Nat) : Nat → Nat → Nat → Nat → Option (Nat × Nat)
   | 0, _, _, _ => none
   | f + 1, M, r, w =>
@@ -228,7 +254,6 @@ def lzRunER (n e : Nat) : Nat → Nat → Nat → Nat → Option (Nat × Nat)
       | none => none
       | some M' =>
         if w + L = e then some (M', r') else if w + L < e then lzRunER n e f M' r' (w + L) else none
-
 theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n e : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES) (he : e ≤ n) :
     ∀ (f M r w Mf rf : Nat) (s : MachineState), w ≤ e → r ≤ n →
@@ -260,7 +285,7 @@ theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
             hu7 hu11 hu6 (hb.congr humem)
         rw [pc_add] at hvpc
         obtain ⟨x, st3, hxpc, hx10, hx11, hx12, hx2, hxmem⟩ :=
-          end_run (CodeAt.sub hc 23 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
+          end_run_sg (CodeAt.sub hc 23 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
             (by omega) (by omega) hv11 (hv12.trans (hu12.trans h12))
         have hxb : BytesAt x B n M' := hvb.congr hxmem
         have hxout : MemEqOutside [(B, B + n)] s x := fun a ha =>
@@ -283,5 +308,4 @@ theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
               ht2.trans hx2', ht10, ht11, ht12, htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
           · cases hrun
 end SgC
-
 end ShrincsGolfCandidate.S2769.Machine.Lz

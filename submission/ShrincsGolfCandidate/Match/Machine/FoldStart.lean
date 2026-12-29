@@ -12,16 +12,13 @@
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 import ShrincsGolfCandidate.Match.Machine.FoldRun
-
 /-! # Shared chain headers for ordinary and recorded leaves
-
 The caller's x8 points at one of five three-instruction dispatch blocks.
 The first jump enters the one chain loop at 0x2a20 (Yukon S-La). The next two
 select the plain and absorbing walk routines. The loop preserves the
 outer return in x1. Each walk's link in x4 points back into the loop.
 -/
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -30,33 +27,26 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 namespace Survive.Fold91
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 namespace Trace.Compact
-
 open SFit (activeBase activeCount bitmap cacheEnd points)
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 16384
 variable {image : Image} {base : Word} {l : Fin 4} {c tree lf src dst i j n : Nat}
     {s t u : MachineState} {x : S54F.Sends} {v : S54F.Table}
-
 def saved (l : Fin 4) : Word :=
   if l.val = 3 then 0x2a14 else if l.val = 1 then 0x2954 else 0x2948
 def ordinary (l : Fin 4) : Word :=
   if l.val = 1 then 0x293c else 0x2930
 def anchor (l : Fin 4) (trace : Bool) := if trace then saved l else ordinary l
 def core (_ : Fin 4) : Word := 0x2a20
-
 /-- Yukon P4b / S-FOLD-BANK (ours): all three fold walks share one 23-word step subroutine at 0x26fc;
 ordinary loop at 0x2758 (ret at 0x2760), traced loop0 at 0x2764, top loop3 at 0x2780. -/
 def target (l : Fin 4) : Word := if isTop l then 0x2780 else 0x2764
 def walkPC (l : Fin 4) (trace : Bool) : Word := if trace then target l else 0x2758
-
 /-- Yukon S-Wa + P4b / S-FOLD-BANK (ours): `ptrCode30` uses dead `x30` instead of `x7` so `x7` serves as the
 subroutine link register for `wStepCode`. -/
 def wGateWord : BitVec 32 := 0x00088a63#32
@@ -83,7 +73,6 @@ def ownerHoleA2 : List (BitVec 32) := [
   0x200a8a93#32, 0x200a8913#32, 0x00000993#32, 0x001a5a13#32, 0x1f10006f#32, 0x31c0206f#32,
   0x0072a623#32, 0x40e00833#32, 0x02e87833#32, 0x1350006f#32]
 def nopWord : BitVec 32 := 0x00000013#32
-
 /-- Yukon S-La: the 71 words of the rolled chain loop at 0x2a20 (the `jalr x0,0(x1)` after them is the leaf return).
 Word 0 sets `x13 = 0`; the loop head is word 1 (0x2a24). -/
 def loopWords : List (BitVec 32) :=
@@ -94,19 +83,15 @@ def loopWords : List (BitVec 32) :=
    0x00000893,0x00440267,0x01c6d693,0x01f6f693,0x00447393,0x0023d393,0x40768833,0x01200313,
    0x06685063,0x00d6b313,0x00134313,0x00737333,0x00668833,0x02400313,0x02680333,0x01630333,
    0x00187813,0x00081c63,0x03c33423,0x03d33823,0x029f1f13,0x01e33023,0x01c0006f,0x01c33a23,
-   0x01d33e23,0x02af1f13,0xfdc33383,0x007f6f33,0xfde33e23,0x00168693,0xf0dff06f,0x00000013,
+   0x01d33e23,0x02af1f13,0xfdc33383,0x007f6f33,0xfde33e23,0x00168693,0xf0dff06f,
    0x00381313,0x00481393,0x00730333,0x00930333,0xe5c33823,0xe5d33c23,0xe7e33023,0x00168693,
    0x01400313,0xee6810e3]
-
 def leafCode (_ : Fin 4) : List (BitVec 32) := loopWords
-
 def jump (rd : Nat) (a : Nat) : BitVec 32 :=
   BitVec.ofNat 32 (0x6f + 128*rd + (a/2%1024)*2^21 + (a/2048%2)*2^20 +
     (a/4096%256)*2^12 + (a/1048576%2)*2^31)
-
 def GoodMode (l : Fin 4) (trace : Bool) := trace = true ∨ l.val < 3
 instance (l : Fin 4) (tr : Bool) : Decidable (GoodMode l tr) := by unfold GoodMode; infer_instance
-
 theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
     (hf : fetch im a = some (.base (.JAL .x4 imm))) :
     Steps im a 1 1 ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
@@ -114,18 +99,13 @@ theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
       some ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
-
 def goWord (a b : Word) := jump 0 ((b-a).toNat%2^21)
 def jumpAt (im : Image) (a b : Word) : Prop := CodeAt im a [goWord a b]
-
 def north (b : Word) (p : Bool) : Word := b + (if p then 4 else 8)
-
 def headerBlock (l : Fin 4) (tr : Bool) :=
   let a := anchor l tr
   [goWord a (core l), goWord (a+4) (walkPC l tr)]
-
 def ret : List (BitVec 32) := [0x00020067#32]
-
 /-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x5f78), `Lz.bT`
 (5) and `Lz.rtCode` (20, both from the image end), then 7 nops.  Generated from the expected image by
 mk_swb.py. -/
@@ -141,22 +121,18 @@ def wbWords : List (BitVec 32) :=
    0x00d383b3,0x0003d383,0x00c39393,0x00535313,0x00530333,0x01a3131b,0x00736333,0x0065b023,
    0x00858593,0x00128293,0xfdd296e3,0x00858593,0xfcc590e3,0x00010067,0x00131e13,0x006e0e33,
    0x003e1e13,0x015e0e33,0x010e6783,0x0107d813,0xd94ff06f]
-
 def bank :=
   wStepCode ++ (ordLoop ++ (loop0 ++ (loop3 ++ (ownerHoleA1 ++ (wbWords ++
   (headerBlock 0 false ++ ([nopWord] ++ (headerBlock 1 false ++ ([nopWord] ++
   (headerBlock 0 true ++ ([nopWord] ++ (headerBlock 1 true ++
   (ownerHoleA2 ++ (headerBlock 3 true ++ [nopWord]))))))))))))))
-
 theorem bank_len : bank.length = 201 := by decide +kernel
-
 structure Sites (im : Image) : Prop where
-  stepBody : CodeAt im 0x26fc wStepCode
-  ordBody : CodeAt im 0x2758 ordLoop
+  stepBody : CodeAt im 0x26b0 wStepCode
+  ordBody : CodeAt im 0x270c ordLoop
   traceBody : ∀ l : Fin 4, CodeAt im (target l) (traceLoop l)
   entry : ∀ l tr, GoodMode l tr → CodeAt im (anchor l tr) (headerBlock l tr)
-
-theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
+theorem sites (code : CodeAt image 0x26b0 bank) : Sites image := by
   obtain ⟨st,q⟩ := split_code code
   obtain ⟨ol,q⟩ := split_code q
   obtain ⟨l0,q⟩ := split_code q
@@ -172,7 +148,6 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨s1,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨s3,_⟩ := split_code q
-
   constructor
   · exact st
   · exact ol
@@ -188,9 +163,8 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
       · exact o0
       · exact False.elim ((by decide : ¬ GoodMode 3 false) mode)
     · fin_cases l; exacts [s0,s1,s0,s3]
-
 /-- Yukon S-Wb: the cashed words, bank words 56..140. -/
-theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords := by
+theorem wb_at (code : CodeAt image 0x26b0 bank) : CodeAt image 0x2790 wbWords := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
@@ -198,18 +172,16 @@ theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords :=
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨wb,_⟩ := split_code q
   exact wb
-
 /-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A1 at 0x27b8..0x27dc (9w). -/
-theorem ownerA1_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27b8 ownerHoleA1 := by
+theorem ownerA1_at (code : CodeAt image 0x26b0 bank) : CodeAt image 0x276c ownerHoleA1 := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨a1,_⟩ := split_code q
   exact a1
-
 /-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A2 at 0x295c..0x2a14 (46w). -/
-theorem ownerA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c ownerHoleA2 := by
+theorem ownerA2_at (code : CodeAt image 0x26b0 bank) : CodeAt image 0x2904 ownerHoleA2 := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
@@ -225,16 +197,13 @@ theorem ownerA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c owner
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨a2,_⟩ := split_code q
   exact a2
-
 variable {tr : Bool} {tab : Nat}
-
 def JumpOK (a b : Word) :=
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
   (match decodeInstruction (goWord a b) with
     | some (.base (.JAL .x0 v)) => v == imm
     | _ => false) = true ∧ a + signExtend21 imm = b
 instance (a b : Word) : Decidable (JumpOK a b) := by unfold JumpOK; infer_instance
-
 theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     (hp : s.pc = a) : Steps image s 1 1 (s.setPC b) := by
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
@@ -247,18 +216,15 @@ theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     have ho : a + signExtend21 imm = b := ok.2
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp,ho]
   exact Steps.step ((CodeAt.fetch_at code 0 _ rfl s (by simpa using hp)).trans dec) step (Steps.refl _)
-
 theorem enter_mode (mode : GoodMode l tr) (sites : Sites image)
     (hp : s.pc = anchor l tr) : Steps image s 1 1 (s.setPC (core l)) := by
   have all : ∀ (i : Fin 4) (b : Bool), JumpOK (anchor i b) (core i) := by decide +kernel
   have code := CodeAt.sub (sites.entry l tr mode) 0 1 (by simp [headerBlock])
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at code
   exact jump_run (all l tr) code hp
-
 theorem index_sum (c : Nat) (hc : c < 22) : (W c <<< 3)+(W c <<< 4) = W (24*c) := by
   have all : ∀ i : Fin 22, (W i.val <<< 3)+(W i.val <<< 4) = W (24*i.val) := by decide +kernel
   exact all ⟨c,hc⟩
-
 end Trace.Compact
 end Survive.Fold91
 end ShrincsGolfCandidate.S2769.Machine

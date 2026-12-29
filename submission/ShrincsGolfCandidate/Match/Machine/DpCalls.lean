@@ -28,7 +28,7 @@ theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x5168 ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x50d8 ∧
       (t.getReg .x1 &&& ~~~1#64) = addr a (3*(i+1)) ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = W (dpSpan w p (k+1)) ∧
       t.getReg .x11 = W (scratch k) ∧
@@ -203,10 +203,10 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
 def rowUsed : List Reg := [.x3,.x8,.x11,.x12,.x13,.x14,.x15,.x16,.x17]
 def emitUsed : List Reg := [.x3,.x8,.x9,.x12,.x13,.x14,.x15,.x16,.x17]
 theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x5168) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x50d8) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 4448 4448 t ∧ t.pc = 0x5184 ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 4448 4448 t ∧ t.pc = 0x50f4 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x11 = W (scratch (k+1)) ∧
       RegsPreserved rowUsed s t ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
@@ -219,7 +219,7 @@ theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
   have u3 : u.getReg .x3 = 0x5184 := rfl
   have hu : CellRow u w p k := fun i hi => h i hi
   have pu : Pad u := fun k hk j h1 h2 => pad k hk j h1 h2
-  obtain ⟨v,uv,vp,vr,vw,vm⟩ := build_row hc.scan (rfl : u.pc = 0x513c) ur hu pu hw lim hk
+  obtain ⟨v,uv,vp,vr,vw,vm⟩ := build_row hc.scan (rfl : u.pc = 0x50ac) ur hu pu hw lim hk
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
   have rpr : RegsPreserved rowUsed v (exitScanBlock.res.toState v) :=
     SymState.regsPreserved rfl v _
@@ -232,7 +232,7 @@ theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
   rw [vr .x3 (by decide),u3]
   rfl
 theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x5188) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
+    (hp : s.pc = 0x50f8) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (lo : 8 ≤ a)
     (aa : a%8=0) (ad : d%8=0)
     (na : a+8*n ≤ MEMORY_BYTES) (nd : d+8*n ≤ MEMORY_BYTES)
@@ -260,10 +260,10 @@ theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
       rw [ha,e]
   have upr : RegsPreserved emitUsed s u := SymState.regsPreserved rfl s _
   have u3 : u.getReg .x3 = 0x519c := rfl
-  obtain ⟨v,uv,vp,vr,vd,va,vw,vm⟩ := copy_run hc.scan (rfl : u.pc = 0x513c) ur pos lo aa ad na nd sep
+  obtain ⟨v,uv,vp,vr,vd,va,vw,vm⟩ := copy_run hc.scan (rfl : u.pc = 0x50ac) ur pos lo aa ad na nd sep
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
   have x3 := (vr .x3 (by decide)).trans u3
-  have p : (exitScanBlock.res.toState v).pc = 0x519c := by
+  have p : (exitScanBlock.res.toState v).pc = 0x510c := by
     change v.getReg .x3 &&& ~~~1#64 = _
     rw [x3]
     rfl
@@ -282,7 +282,7 @@ theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
   · exact fun i hi => vw i hi
   · exact fun q hq => vm q hq
 theorem emit_regs (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x5184) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x50f4) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :
@@ -353,7 +353,7 @@ theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 
     rfl
   have bl := Steps.of_jal_ra ((CodeAt.fetch_at hc 1 z rfl b rfl).trans dz)
   let l := (b.setReg .x1 (b.pc + 4#64)).setPC (b.pc + signExtend21 g)
-  have lp : l.pc = 0x5168 := sg
+  have lp : l.pc = 0x50d8 := sg
   have l12 : l.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
     change s.getReg .x11 + signExtend12 e = _
     rw [r,se,hwd,← BitVec.sub_eq_add_neg]
@@ -631,7 +631,7 @@ theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec
     rfl
   have bl := Steps.of_jal_ra ((CodeAt.fetch_at hc 1 z rfl b rfl).trans dz)
   let l := (b.setReg .x1 (b.pc + 4#64)).setPC (b.pc + signExtend21 g)
-  have lp : l.pc = 0x5168 := sg
+  have lp : l.pc = 0x50d8 := sg
   have l12 : l.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
     change s.getReg .x11 + signExtend12 e = _
     rw [r,se,hwd,← BitVec.sub_eq_add_neg]

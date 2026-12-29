@@ -67,15 +67,10 @@ abbrev W := BitVec.ofNat 64
 def ownerShift (r : Nat) := if r = 0 then 9 else 6
 def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def splitAtOwner (U r : Nat) := if r = 1 ∧ U = 16 then 96 else 0
-def ctrlEntry : List (BitVec 32) := [
-  0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32,
-  0x000013b7#32, 0x006382b3#32, 0x4002b983#32, 0x4802b903#32, 0x945fe06f#32
-]
-def ctrlReadTail : List (BitVec 32) := [
-  0x5002bc03#32, 0x00000a13#32, 0x20000a93#32, 0x00600b93#32, 0x00000d93#32, 0x4110006f#32
-]
-def ctrlSwap : List (BitVec 32) := [
-  0x00048413#32, 0x00028493#32, 0xfffb0b13#32, 0x340b5663#32, 0xd04ff06f#32
+def controller : List (BitVec 32) := [
+  0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000013b7#32, 0x006382b3#32, 0x4002b983#32,
+  0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32, 0x00600b93#32, 0x00000d93#32, 0xa01fe06f#32,
+  0x00048413#32, 0x00028493#32, 0xfffb0b13#32, 0xfc0b54e3#32, 0xe2cfe06f#32
 ]
 def ctrlRankHead : List (BitVec 32) := [
   0x000c8793#32, 0x000d0293#32, 0x01ba7663#32, 0x800c8293#32, 0xff028793#32,
@@ -87,7 +82,7 @@ def ctrlLoopOwn : List (BitVec 32) := [
   0x00098693#32, 0x017a1733#32, 0x8f9fe06f#32
 ]
 def ctrlCallRet : List (BitVec 32) := [
-  0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x1550206f#32
+  0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x02d0306f#32
 ]
 def ctrlH3 : List (BitVec 32) := [
   0x01000cb7#32, 0xd38c8c93#32, 0x006c8cb3#32, 0x00ffdd37#32, 0x002b3293#32, 0xa8028863#32, 0x1183b303#32, 0xa60b1263#32,
@@ -97,50 +92,53 @@ def ctrlH2 : List (BitVec 32) := [
   0xffc30313#32, 0x790d0d13#32, 0x00031a63#32, 0x10000a93#32, 0x06000d93#32, 0x00ffed37#32, 0x7b0d0d13#32, 0xff0d0c93#32,
   0x5810106f#32, 0xff2b0293#32, 0x00029663#32, 0x380d0d13#32, 0x3800106f#32, 0x00fead37#32, 0xcc0d0d13#32, 0x5650106f#32
 ]
-abbrev At (im : Image) := CodeAt im 0x462c ctrlEntry ∧ CodeAt im 0x2f94 ctrlReadTail ∧ CodeAt im 0x42e4 ctrlSwap ∧
-  CodeAt im 0x3bb8 ctrlH3 ∧ CodeAt im 0x2e38 ctrlH2 ∧
-  CodeAt im 0x1cb8 ctrlRankHead ∧ CodeAt im 0x3054 ctrlLoopOwn ∧ CodeAt im 0x197c ctrlCallRet
+theorem controller_length : controller.length = 20 := rfl
+abbrev At (im : Image) := CodeAt im 0x50f0 controller ∧ CodeAt im 0x3b30 ctrlH3 ∧ CodeAt im 0x2dd8 ctrlH2 ∧
+  CodeAt im 0x1c90 ctrlRankHead ∧ CodeAt im 0x2ff0 ctrlLoopOwn ∧ CodeAt im 0x1958 ctrlCallRet
 abbrev pc (i : Nat) : Word :=
-  if i < 10 then 0x462c + W (4 * i)
+  if i < 15 then 0x5180 + W (4 * i)
   else if i < 52 then 0x1cb8 + W (4 * (i - 47))
   else if i < 57 then 0x1ccc + W (4 * (i - 53))
   else if i < 69 then 0x3054 + W (4 * (i - 57))
   else if i < 74 then 0x197c + W (4 * (i - 69))
-  else 0x42e4 + W (4 * (i - 74))
+  else 0x51bc + W (4 * (i - 74))
 abbrev cut (i n : Nat) :=
-  if i < 10 then (ctrlEntry.drop i).take n
+  if i < 15 then (controller.drop i).take n
   else if i < 52 then (ctrlRankHead.drop (i - 47)).take n
   else if i < 57 then (ctrlRankHead.drop (i - 48)).take n
   else if i < 69 then (ctrlLoopOwn.drop (i - 57)).take n
   else if i < 74 then (ctrlCallRet.drop (i - 69)).take n
-  else (ctrlSwap.drop (i - 74)).take n
+  else (controller.drop (i - 59)).take n
 variable {im : Image} {s t : MachineState} {gd : Item} {r i src dst : Nat}
 theorem At.sub (h : At im) (i n : Nat)
-    (hn : (i < 10 ∧ i + n ≤ 10) ∨ (47 ≤ i ∧ i < 52 ∧ i + n ≤ 52) ∨ (53 ≤ i ∧ i < 57 ∧ i + n ≤ 58) ∨
+    (hn : (i < 15 ∧ i + n ≤ 15) ∨ (47 ≤ i ∧ i < 52 ∧ i + n ≤ 52) ∨ (53 ≤ i ∧ i < 57 ∧ i + n ≤ 58) ∨
       (57 ≤ i ∧ i < 69 ∧ i + n ≤ 70) ∨ (69 ≤ i ∧ i < 74 ∧ i + n ≤ 75) ∨ (74 ≤ i ∧ i + n ≤ 79)) :
     CodeAt im (pc i) (cut i n) := by
   rcases hn with ⟨hi, h1⟩ | ⟨h0, hi, h1⟩ | ⟨h0, hi, h1⟩ | ⟨h0, hi, h1⟩ | ⟨h0, hi, h1⟩ | ⟨h0, h1⟩
   · simp only [pc, cut, hi, ite_true]
-    exact CodeAt.sub h.1 i n (by change _ ≤ 10; omega)
-  · simp only [pc, cut, show ¬ i < 10 by omega, hi, ite_true, ite_false]
-    exact CodeAt.sub h.2.2.2.2.2.1 (i - 47) n (by change _ ≤ 10; omega)
-  · simp only [pc, cut, show ¬ i < 10 by omega, show ¬ i < 52 by omega, hi, ite_true, ite_false]
-    have hsub := CodeAt.sub h.2.2.2.2.2.1 (i - 48) n (by change _ ≤ 10; omega)
+    exact CodeAt.sub h.1 i n (by rw [controller_length]; omega)
+  · simp only [pc, cut, show ¬ i < 15 by omega, hi, ite_true, ite_false]
+    exact CodeAt.sub h.2.2.2.1 (i - 47) n (by change _ ≤ 10; omega)
+  · simp only [pc, cut, show ¬ i < 15 by omega, show ¬ i < 52 by omega, hi, ite_true, ite_false]
+    have hsub := CodeAt.sub h.2.2.2.1 (i - 48) n (by change _ ≤ 10; omega)
     have hpc : (0x1cb8 : Word) + BitVec.ofNat 64 (4 * (i - 48)) = 0x1ccc + W (4 * (i - 53)) := by
       change BitVec.ofNat 64 0x1cb8 + BitVec.ofNat 64 (4 * (i - 48)) = BitVec.ofNat 64 0x1ccc + BitVec.ofNat 64 (4 * (i - 53))
       rw [bv_ofNat_add, bv_ofNat_add]; apply congrArg (BitVec.ofNat 64); omega
     rwa [hpc] at hsub
-  · simp only [pc, cut, show ¬ i < 10 by omega, show ¬ i < 52 by omega, show ¬ i < 57 by omega, hi, ite_true, ite_false]
-    exact CodeAt.sub h.2.2.2.2.2.2.1 (i - 57) n (by change _ ≤ 13; omega)
-  · simp only [pc, cut, show ¬ i < 10 by omega, show ¬ i < 52 by omega, show ¬ i < 57 by omega, show ¬ i < 69 by omega, hi, ite_true, ite_false]
-    exact CodeAt.sub h.2.2.2.2.2.2.2 (i - 69) n (by change _ ≤ 6; omega)
-  · simp only [pc, cut, show ¬ i < 10 by omega, show ¬ i < 52 by omega, show ¬ i < 57 by omega, show ¬ i < 69 by omega, show ¬ i < 74 by omega, ite_false]
-    exact CodeAt.sub h.2.2.1 (i - 74) n (by change _ ≤ 5; omega)
+  · simp only [pc, cut, show ¬ i < 15 by omega, show ¬ i < 52 by omega, show ¬ i < 57 by omega, hi, ite_true, ite_false]
+    exact CodeAt.sub h.2.2.2.2.1 (i - 57) n (by change _ ≤ 13; omega)
+  · simp only [pc, cut, show ¬ i < 15 by omega, show ¬ i < 52 by omega, show ¬ i < 57 by omega, show ¬ i < 69 by omega, hi, ite_true, ite_false]
+    exact CodeAt.sub h.2.2.2.2.2 (i - 69) n (by change _ ≤ 6; omega)
+  · simp only [pc, cut, show ¬ i < 15 by omega, show ¬ i < 52 by omega, show ¬ i < 57 by omega, show ¬ i < 69 by omega, show ¬ i < 74 by omega, ite_false]
+    have hsub := CodeAt.sub h.1 (i - 59) n (by rw [controller_length]; omega)
+    have hpc : (0x5180 : Word) + BitVec.ofNat 64 (4 * (i - 59)) = 0x51bc + W (4 * (i - 74)) := by
+      change BitVec.ofNat 64 0x5180 + BitVec.ofNat 64 (4 * (i - 59)) = BitVec.ofNat 64 0x51bc + BitVec.ofNat 64 (4 * (i - 74))
+      rw [bv_ofNat_add, bv_ofNat_add]; apply congrArg (BitVec.ofNat 64); omega
+    rwa [hpc] at hsub
 macro "mid_fts_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (cut $i $k) (pc $i) $k)
 mid_fts_block initial 0 4
-shrincs_block readRoundA := symRun {} ((ctrlEntry.drop 4).take 6) 0x463c#64 6
-shrincs_block readRoundATail := symRun {} ctrlReadTail 0x2f94#64 6
+shrincs_block readRoundA := symRun {} ((controller.drop 4).take 11) 0x5190#64 11
 shrincs_block readRoundB := symRun {} (ctrlH3.take 6) 0x3bb8#64 6
 shrincs_block dispReadU := symRun {} ((ctrlH3.drop 6).take 2) 0x3bd0#64 2
 shrincs_block dispR0 := symRun {} (ctrlH3.drop 8) 0x3bd8#64 6
@@ -176,13 +174,13 @@ theorem Args.keep (a : Args s gd r src dst) (h : RegsPreserved (.x20 :: callerCl
   constructor
   all_goals rw [h _ (by decide)]
   exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24,a.h25,a.h26,a.h27]
-theorem start_run (hc : At im) (hp : s.pc = 0x462c) :
+theorem start_run (hc : At im) (hp : s.pc = 0x50f0) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc 4 ∧ t.getReg .x2 = 0xfa0000 ∧
       t.getReg .x8 = 0xa0000 ∧ t.getReg .x9 = 0xa8000 ∧ t.getReg .x22 = 14 ∧ t.mem = s.mem :=
   ⟨_,symRun_sound initial (hc.sub 0 4 (by decide)) s hp trivial,rfl,rfl,rfl,rfl,rfl,rfl⟩
 theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
     (h22 : s.getReg .x22 = W r) (dg : DigMem s gd) :
-    ∃ t, Steps im s 18 18 t ∧ t.pc = (if 1 < r then 0x2e5c#64 else 0x3bd0#64) ∧
+    ∃ t, Steps im s 17 17 t ∧ t.pc = (if 1 < r then 0x2e5c#64 else 0x3bd0#64) ∧
       t.getReg .x5 = (if r < 2 then 1#64 else 0#64) ∧
       t.getReg .x7 = 0x1000#64 ∧
       t.getReg .x18 = W (gd.owner r) ∧ t.getReg .x19 = W (gd.ch.leaf r) ∧
@@ -197,59 +195,45 @@ theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
       accessValid (W (8*r) + W k) 8 = true := by
     rw [bv_ofNat_add]
     exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
-  have hA : CodeAt im 0x463c ((ctrlEntry.drop 4).take 6) := CodeAt.sub hc.1 4 6 (by decide)
-  have hAT : CodeAt im 0x2f94 ctrlReadTail := hc.2.1
-  have hB : CodeAt im 0x3bb8 (ctrlH3.take 6) := CodeAt.sub hc.2.2.2.1 0 6 (by decide)
+  have hA : CodeAt im 0x5100 ((controller.drop 4).take 11) := CodeAt.sub hc.1 4 11 (by decide)
+  have hB : CodeAt im 0x3b30 (ctrlH3.take 6) := CodeAt.sub hc.2.1 0 6 (by decide)
   have hobA : readRoundA.res.obligs s := by
     simp only [Result.obligs,readRoundA.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval,shift,
       BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod]
-    exact ⟨valid 5248 (by decide) (by decide),valid 5120 (by decide) (by decide)⟩
+    exact ⟨valid 5376 (by decide) (by decide),valid 5248 (by decide) (by decide),valid 5120 (by decide) (by decide)⟩
   have sA := symRun_sound readRoundA hA s hp hobA
-  let v0 := readRoundA.res.toState s
-  have rA0 : RegsPreserved [.x5,.x6,.x7,.x18,.x19] s v0 := SymState.regsPreserved rfl s _
-  have v0_5 : v0.getReg .x5 = W (8*r) + W 0x1000 := by
-    simp only [v0,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
-      BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,shift]
-  have hobAT : readRoundATail.res.obligs v0 := by
-    simp only [Result.obligs,readRoundATail.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval,v0_5,
-      BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,BitVec.add_assoc]
-    simpa only [show W 0x1000 + W 0x500 = W 5376 by decide] using valid 5376 (by decide) (by decide)
-  have sAT := symRun_sound readRoundATail hAT v0 rfl hobAT
-  let v := readRoundATail.res.toState v0
-  have rAT : RegsPreserved [.x20,.x21,.x23,.x24,.x27] v0 v := SymState.regsPreserved rfl v0 _
-  have rA : RegsPreserved [.x5,.x6,.x7,.x18,.x19,.x20,.x21,.x23,.x24,.x27] s v := rA0.trans rAT (by decide) (by decide)
+  let v := readRoundA.res.toState s
+  have rA : RegsPreserved [.x5,.x6,.x7,.x18,.x19,.x20,.x21,.x23,.x24,.x27] s v := SymState.regsPreserved rfl s _
   have sB := symRun_sound readRoundB hB v rfl trivial
   let t := readRoundB.res.toState v
   have rB : RegsPreserved [.x5,.x25,.x26] v t := SymState.regsPreserved rfl v _
   have v22 : v.getReg .x22 = W r := (rA .x22 (by decide)).trans h22
-  have v6 : v.getReg .x6 = W (8*r) := (rAT .x6 (by decide)).trans (by
-    simp only [v0,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
-      BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,shift])
-  refine ⟨t, (sA.trans sAT).trans sB, ?_, ?_, (rB .x7 (by decide)).trans ((rAT .x7 (by decide)).trans rfl),
-    (rB .x18 (by decide)).trans ((rAT .x18 (by decide)).trans ?_),
-    (rB .x19 (by decide)).trans ((rAT .x19 (by decide)).trans ?_),
-    (rB .x24 (by decide)).trans ?_,
+  have v6 : v.getReg .x6 = W (8*r) := by
+    simp only [v,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
+      BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,shift]
+  refine ⟨t, sA.trans sB, ?_, ?_, (rB .x7 (by decide)).trans rfl,
+    (rB .x18 (by decide)).trans ?_, (rB .x19 (by decide)).trans ?_, (rB .x24 (by decide)).trans ?_,
     (rB .x20 (by decide)).trans rfl, (rB .x21 (by decide)).trans rfl, (rB .x23 (by decide)).trans rfl,
     ?_, rfl, (rB .x27 (by decide)).trans rfl, rA.trans rB (by decide) (by decide), rfl⟩
   · simp only [t,Result.toState_pc,readRoundB.res,E.eval,BinOp.eval,CmpOp.eval,v22]
     interval_cases r <;> rfl
   · simp only [t,Result.toState_getReg,readRoundB.res,RegFile.get,E.eval,BinOp.eval,CmpOp.eval,v22]
     interval_cases r <;> rfl
-  · simp only [v0,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
+  · simp only [v,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
       BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,shift]
     rw [BitVec.add_comm]; exact dg.owners r hr
-  · simp only [v0,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
+  · simp only [v,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
       BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,shift]
     rw [BitVec.add_comm]; exact dg.leaves r hr
-  · simp only [v,Result.toState_getReg,readRoundATail.res,RegFile.get,E.eval,BinOp.eval,v0_5,
-      BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,BitVec.add_assoc]
-    rw [show W 0x1000 + W 0x500 = W 5376 by decide, BitVec.add_comm]; exact dg.words ⟨r,hr⟩
+  · simp only [v,Result.toState_getReg,readRoundA.res,RegFile.get,E.eval,BinOp.eval,
+      BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod,shift]
+    rw [BitVec.add_comm]; exact dg.words ⟨r,hr⟩
   · simp only [t,Result.toState_getReg,readRoundB.res,RegFile.get,E.eval,BinOp.eval,v6]
     rw [BitVec.add_comm]; exact bv_ofNat_add RO_F_ROUNDS (8*r)
 theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd)
     (sp : s.getReg .x2 = 0xfa0000) (a : s.getReg .x8 = W src) (b : s.getReg .x9 = W dst)
     (h22 : s.getReg .x22 = W r) :
-    ∃ t k, k ≤ 29 ∧ Steps im s k k t ∧
+    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧
       t.pc = (if r = 0 then pc 47 else if r = 14 then 0x41e8 else 0x4bd8) ∧
       (r = 14 → t.getReg .x5 = 0#64) ∧
       t.getReg .x7 = 0x1000#64 ∧
@@ -259,16 +243,16 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
   have v8 := (regs _ (by decide)).trans a
   have v9 := (regs _ (by decide)).trans b
   have vr := (regs _ (by decide)).trans h22
-  have hRU : CodeAt im 0x3bd0 ((ctrlH3.drop 6).take 2) := CodeAt.sub hc.2.2.2.1 6 2 (by decide)
-  have hR0 : CodeAt im 0x3bd8 (ctrlH3.drop 8) := by
-    have h := CodeAt.sub hc.2.2.2.1 8 6 (by decide); rwa [show (ctrlH3.drop 8).take 6 = ctrlH3.drop 8 by decide] at h
-  have hOH : CodeAt im 0x2e38 (ctrlH2.take 3) := CodeAt.sub hc.2.2.2.2.1 0 3 (by decide)
-  have hOU : CodeAt im 0x2e44 ((ctrlH2.drop 3).take 4) := CodeAt.sub hc.2.2.2.2.1 3 4 (by decide)
-  have hOT : CodeAt im 0x2e54 ((ctrlH2.drop 7).take 2) := CodeAt.sub hc.2.2.2.2.1 7 2 (by decide)
-  have hLH : CodeAt im 0x2e5c ((ctrlH2.drop 9).take 2) := CodeAt.sub hc.2.2.2.2.1 9 2 (by decide)
-  have hL14 : CodeAt im 0x2e64 ((ctrlH2.drop 11).take 2) := CodeAt.sub hc.2.2.2.2.1 11 2 (by decide)
-  have hLM : CodeAt im 0x2e6c (ctrlH2.drop 13) := by
-    have h := CodeAt.sub hc.2.2.2.2.1 13 3 (by decide); rwa [show (ctrlH2.drop 13).take 3 = ctrlH2.drop 13 by decide] at h
+  have hRU : CodeAt im 0x3b48 ((ctrlH3.drop 6).take 2) := CodeAt.sub hc.2.1 6 2 (by decide)
+  have hR0 : CodeAt im 0x3b50 (ctrlH3.drop 8) := by
+    have h := CodeAt.sub hc.2.1 8 6 (by decide); rwa [show (ctrlH3.drop 8).take 6 = ctrlH3.drop 8 by decide] at h
+  have hOH : CodeAt im 0x2dd8 (ctrlH2.take 3) := CodeAt.sub hc.2.2.1 0 3 (by decide)
+  have hOU : CodeAt im 0x2de4 ((ctrlH2.drop 3).take 4) := CodeAt.sub hc.2.2.1 3 4 (by decide)
+  have hOT : CodeAt im 0x2df4 ((ctrlH2.drop 7).take 2) := CodeAt.sub hc.2.2.1 7 2 (by decide)
+  have hLH : CodeAt im 0x2dfc ((ctrlH2.drop 9).take 2) := CodeAt.sub hc.2.2.1 9 2 (by decide)
+  have hL14 : CodeAt im 0x2e04 ((ctrlH2.drop 11).take 2) := CodeAt.sub hc.2.2.1 11 2 (by decide)
+  have hLM : CodeAt im 0x2e0c (ctrlH2.drop 13) := by
+    have h := CodeAt.sub hc.2.2.1 13 3 (by decide); rwa [show (ctrlH2.drop 13).take 3 = ctrlH2.drop 13 by decide] at h
   by_cases late : 1 < r
   · rw [if_pos late] at pos
     have test := symRun_sound lateHead hLH v pos trivial
@@ -292,7 +276,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
       have hw26 : w.getReg .x26 = W 0xffd380 := by
         simp only [w, Result.toState_getReg, late14.res, RegFile.get, E.eval, BinOp.eval, (ru .x26 (by decide)).trans v26]; rfl
       have rvw : RegsPreserved [.x5,.x26] v w := ru.trans rw14 (by decide) (by decide)
-      refine ⟨w,22,by decide,(run.trans test).trans s14,
+      refine ⟨w,21,by decide,(run.trans test).trans s14,
         by rw [if_neg (by omega), if_pos h]; rfl,
         fun _ => (rw14 .x5 (by decide)).trans hu5,
         (rvw .x7 (by decide)).trans v7,
@@ -308,7 +292,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
       let w := lateMid.res.toState u
       have rwM : RegsPreserved [.x26] u w := SymState.regsPreserved rfl u _
       have rvw : RegsPreserved [.x5,.x26] v w := ru.trans rwM (by decide) (by decide)
-      refine ⟨w,23,by decide,(run.trans test).trans sM,
+      refine ⟨w,22,by decide,(run.trans test).trans sM,
         by rw [if_neg (by omega), if_neg h]; rfl,fun e => absurd e h,
         (rvw .x7 (by decide)).trans v7,
         (rvw .x20 (by decide)).trans zero,
@@ -336,7 +320,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
     have rw0 : RegsPreserved [.x9,.x21,.x23,.x26] u w := SymState.regsPreserved rfl u _
     have u5 : u.getReg .x5 = 1#64 := (ru .x5 (by decide)).trans v5
     have rvw : RegsPreserved [.x6,.x9,.x21,.x23,.x26] v w := ru.trans rw0 (by decide) (by decide)
-    refine ⟨w,26,by decide,(run.trans test).trans s0,
+    refine ⟨w,25,by decide,(run.trans test).trans s0,
       rfl,fun e => by omega,
       (rvw .x7 (by decide)).trans v7,
       (rvw .x20 (by decide)).trans zero,
@@ -372,7 +356,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
     have hw25 : w.getReg .x25 = W 0xffe7a0 := by
       simp only [w, Result.toState_getReg, oneTail.res, RegFile.get, E.eval, BinOp.eval, hz26]; rfl
     have hU : gd.pos.U = 16 := by rw [HTPos.U, h]; rfl
-    refine ⟨w,29,by decide,(((run.trans test).trans sOH).trans sOU).trans sOT,
+    refine ⟨w,28,by decide,(((run.trans test).trans sOH).trans sOU).trans sOT,
       rfl,fun e => by omega,
       (rvw .x7 (by decide)).trans v7,
       (rvw .x20 (by decide)).trans zero,
@@ -399,7 +383,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
     have hrc : roundCap gd.pos.U 96 1 = 0xffd780 := by rcases hU32 with e|e <;> rw [e] <;> decide
     have hpt : ptr gd.pos.U 96 1 = 0xffd790 := by rcases hU32 with e|e <;> rw [e] <;> decide
     have hsp : splitAtOwner gd.pos.U 1 = 0 := by rcases hU32 with e|e <;> rw [e] <;> decide
-    refine ⟨w,25,by decide,((run.trans test).trans sOH).trans sOT,
+    refine ⟨w,24,by decide,((run.trans test).trans sOH).trans sOT,
       rfl,fun e => by omega,
       (rvw .x7 (by decide)).trans v7,
       (rvw .x20 (by decide)).trans zero,
@@ -496,7 +480,7 @@ theorem load_save_run (hc : At im) (hp : s.pc = pc 53) (hr : r < 15)
         w.getMem (W (0x1240 + 8 * j)) = digit j ∧
         ∀ q < j, w.getMem (W (0x1240 + 8 * q)) = v.getMem (W (0x1240 + 8 * q)) := by
     have hf : fetch im v = some (.base (.LBU .x28 .x5 0#12)) :=
-      (CodeAt.fetch_at hc.2.2.2.2.2.2.1 0 _ rfl v (vpc.trans (by decide))).trans rfl
+      (CodeAt.fetch_at hc.2.2.2.2.1 0 _ rfl v (vpc.trans (by decide))).trans rfl
     have hlbu := Steps.of_lbu hf (by rw [v5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]; exact ok j hj)
     have hbyte : v.getByte (W (p + j)) = s.getByte (W (p + j)) := by
       simp only [MachineState.getByte]

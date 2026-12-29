@@ -4528,26 +4528,26 @@ theorem stage5_run {im : Image} {base : Word}
 end RvsPackP
 def packCode : List (BitVec 32) := RvsPackP.packCodeImpl
 structure PackHolesAt (im : Image) : Prop where
-  h1 : CodeAt im 0x4078#64 RvsPackP.packH1
-  h2 : CodeAt im 0x1a70#64 RvsPackP.seg1
-  h3 : CodeAt im 0x4c58#64 RvsPackP.seg0
-  h4 : CodeAt im 0x4e38#64 RvsPackP.seg2_A
-  h2b : CodeAt im 0x4e68#64 RvsPackP.seg2_B
-  h5 : CodeAt im 0x25e0#64 RvsPackP.seg3_disp
-  h6 : CodeAt im 0x1b28#64 RvsPackP.seg3_body
-  h7 : CodeAt im 0x28ec#64 RvsPackP.seg4_zero_blk
-  h4h : CodeAt im 0x1c08#64 RvsPackP.seg4_head
-  h4e : CodeAt im 0x2660#64 RvsPackP.seg4_end3
-  h8 : CodeAt im 0x44a4#64 RvsPackP.packH8
-  h5a : CodeAt im 0x4e98#64 RvsPackP.seg5_head
-  h9 : CodeAt im 0x22e8#64 RvsPackP.seg5_tail
-  hRad : CodeAt im 0x1c20#64 RvsPackP.radLoopCode
+  h1 : CodeAt im 0x3fec#64 RvsPackP.packH1
+  h2 : CodeAt im 0x1a4c#64 RvsPackP.seg1
+  h3 : CodeAt im 0x4bc8#64 RvsPackP.seg0
+  h4 : CodeAt im 0x4da8#64 RvsPackP.seg2_A
+  h2b : CodeAt im 0x4dd8#64 RvsPackP.seg2_B
+  h5 : CodeAt im 0x259c#64 RvsPackP.seg3_disp
+  h6 : CodeAt im 0x1b04#64 RvsPackP.seg3_body
+  h7 : CodeAt im 0x28a0#64 RvsPackP.seg4_zero_blk
+  h4h : CodeAt im 0x1be0#64 RvsPackP.seg4_head
+  h4e : CodeAt im 0x261c#64 RvsPackP.seg4_end3
+  h8 : CodeAt im 0x4414#64 RvsPackP.packH8
+  h5a : CodeAt im 0x4e08#64 RvsPackP.seg5_head
+  h9 : CodeAt im 0x22ac#64 RvsPackP.seg5_tail
+  hRad : CodeAt im 0x1bf8#64 RvsPackP.radLoopCode
 theorem pack_run {im : Image}
-    (h : CodeAt im 0x4050#64 packCode)
+    (h : CodeAt im 0x3fc4#64 packCode)
     (hh : PackHolesAt im)
-    (hmul : CodeAt im 0x2de0#64 hlpMuladd)
-    (hvar : CodeAt im 0x1e94#64 hlpEmitVar)
-    (hdiv : CodeAt im 0x1994#64 CODE_divmod_128_64) : LeafSpec im 0x4c58#64 := by
+    (hmul : CodeAt im 0x2d80#64 hlpMuladd)
+    (hvar : CodeAt im 0x1e5c#64 hlpEmitVar)
+    (hdiv : CodeAt im 0x1970#64 CODE_divmod_128_64) : LeafSpec im 0x4c58#64 := by
   intro s p nds gd hpc henc hnds hpf _hro hroute hpm hdig hsp
   have hsp_lo : 0xf9ff10 ≤ (s.getReg .x2).toNat := by have := hsp.2.1; omega
   have hsp_hi : (s.getReg .x2).toNat ≤ 0xfa0000 := hsp.2.2

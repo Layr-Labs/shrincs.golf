@@ -756,22 +756,22 @@ theorem kgDesc_halves : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((kgDesc.drop (8 * ((3 + i) / 4))).take 8)) ((3 + i) % 4)).toNat = descOdd.getD i 0 := by
   decide
 abbrev kgG2Code : List (BitVec 32) := kgGenCode.take 5
-shrincs_block kgG2Block := symRun {} kgG2Code 0x2aac#64 5
+shrincs_block kgG2Block := symRun {} kgG2Code 0x2a50#64 5
 def resetCode : List (BitVec 32) := (kgGenCode.drop 6).take 2
-shrincs_block resetBlock := symRun {} resetCode 0x2ac4#64 2
-theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2aac#64 kgGenCode) (s : MachineState)
-    (hpc : s.pc = 0x2aac#64) (hx2 : s.getReg .x2 = W 0xffffee)
+shrincs_block resetBlock := symRun {} resetCode 0x2a68#64 2
+theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2a50#64 kgGenCode) (s : MachineState)
+    (hpc : s.pc = 0x2a50#64) (hx2 : s.getReg .x2 = W 0xffffee)
     (hx11 : s.getReg .x11 = W 0xfff9f0) (hD : DataAt kgDesc 0xffffe8 s) :
-    ∃ t, Steps im s 5394 7662 t ∧ t.pc = 0x2814#64 ∧ t.getReg .x2 = W 0xfff690 ∧
+    ∃ t, Steps im s 5394 7662 t ∧ t.pc = 0x27c8#64 ∧ t.getReg .x2 = W 0xfff690 ∧
       (∀ j < 108, t.getMem (W (0xfff690 + 8 * j)) = s.getMem (W (0xfff690 + 8 * j))) ∧
       DataAt (paddedFoldTable (row91 3)) 0xfff9f0 t ∧
       (∀ k : Word, k.toNat < 0xfff690 ∨ 0x1000000 ≤ k.toNat → t.getMem k = s.getMem k) := by
   have hmem := mem24
-  have hcT : CodeAt im 0x2acc#64 tabCode := CodeAt.sub hc 8 28 (by decide)
-  have hc3 : CodeAt im 0x2aac#64 kgG2Code := CodeAt.sub hc 0 5 (by decide)
+  have hcT : CodeAt im 0x2a70#64 tabCode := CodeAt.sub hc 8 28 (by decide)
+  have hc3 : CodeAt im 0x2a50#64 kgG2Code := CodeAt.sub hc 0 5 (by decide)
   let u3 := kgG2Block.res.toState s
   have hr3 : Steps im s 5 5 u3 := symRun_sound kgG2Block hc3 s hpc trivial
-  have hu3_pc : u3.pc = 0x2ac0#64 := rfl
+  have hu3_pc : u3.pc = 0x2a64#64 := rfl
   have hu3_2 : u3.getReg .x2 = W 0xffffee := hx2
   have hu3_mem : ∀ a, u3.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hu3_10 : u3.getReg .x10 = W 0xfff9f0 := by
@@ -785,7 +785,7 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2aac#64 kgGenCode) (s : Machin
     rw [CodeAt.fetch_at hc 5 0x00c000ef#32 rfl u3 (by rw [hu3_pc]; rfl)]; rfl
   have hj1 := BootNtt.Steps.of_jal_reg hf1
   let u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 12#21)
-  have hu4_pc : u4.pc = 0x2acc#64 := by show u3.pc + signExtend21 12#21 = _; rw [hu3_pc]; rfl
+  have hu4_pc : u4.pc = 0x2a70#64 := by show u3.pc + signExtend21 12#21 = _; rw [hu3_pc]; rfl
   have hu4_reg : ∀ x, x ≠ .x1 → u4.getReg x = u3.getReg x := fun x hx => by
     simp only [u4, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hx)
   have hu4_ra : u4.getReg .x1 = 0x2ac4#64 := by
@@ -806,8 +806,8 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2aac#64 kgGenCode) (s : Machin
       (by rw [hu4_reg .x10 (by decide), hu3_10])
       ((hu4_reg .x12 (by decide)).trans hu3_12) ((hu4_reg .x13 (by decide)).trans hu3_13)
       ((hu4_reg .x30 (by decide)).trans hu3_30) ((hu4_reg .x31 (by decide)).trans hu3_31) hdesc
-  have hu5_pc' : u5.pc = 0x2ac4#64 := by rw [hu5_pc, hu4_ra]; rfl
-  have hdr : CodeAt im 0x2ac4#64 resetCode := CodeAt.sub hc 6 2 (by decide)
+  have hu5_pc' : u5.pc = 0x2a68#64 := by rw [hu5_pc, hu4_ra]; rfl
+  have hdr : CodeAt im 0x2a68#64 resetCode := CodeAt.sub hc 6 2 (by decide)
   have hj2 := symRun_sound resetBlock hdr u5 hu5_pc' trivial
   let v := resetBlock.res.toState u5
   have u5_11 : u5.getReg .x11 = W 0xfff9f0 :=

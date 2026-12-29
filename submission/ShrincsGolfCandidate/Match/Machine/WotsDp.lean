@@ -5,10 +5,7 @@
 -- Use the shared table predicate. Check the storage shape of the four layers.
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.Machine.WotsDpUnrank
-
-
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -16,13 +13,10 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
-
 namespace Survive
-
 def WotsTablesAt (s : MachineState) (l : Fin 4) : Prop :=
   DpStored (dpBytes (htW l) (htCut l) 11) (wotsLeftBase l) s ∧
   DpStored (dpBytes (htW l) 0 (htRight l)) (wotsRightBase l) s
-
 theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
@@ -42,7 +36,6 @@ theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : M
     exact WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo
       (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 HL)
       (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 HR) hsp ha0 ha1 ha2
-
 theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
@@ -53,7 +46,6 @@ theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : Ma
   obtain ⟨t,k,c,hk,hc,z⟩ := unrankWots_sharp hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hsp ha0 ha1 ha2
   have up : 708 + 34 * htL l + 25 * htV l ≤ 13500 := by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
-
 theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : Fin 4) (rk : Nat)
     (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
@@ -70,8 +62,7 @@ theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : F
   exact WDp.unrank_run_vf wotsAt_VF s (hpc.trans (by decide)) l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1 (hlo.trans H.2.1) H.2.2 hlo
     (WDp.table_of_bytes (hro.wotsTables l).1 H2.1 H2.2.1 H2.2.2 HL)
     (WDp.table_of_bytes (hro.wotsTables l).2 H2.1 (Nat.zero_le _) H2.2.2 HR) hsp ha0 ha1 ha2
-
-theorem unrankWots_sg_spec {image : Image} (hW : WotsAtSg image 0x1994#64) (s : MachineState) (hpc : s.pc = 0x1994#64 + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrankWots_sg_spec {image : Image} (hW : WotsAtSg image 0x1994#64) (s : MachineState) (hpc : s.pc = 0x1970#64 + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hdp : WotsTablesAt s ⟨l,hl⟩) (hsp : StackOK s 48)
@@ -90,6 +81,5 @@ theorem unrankWots_sg_spec {image : Image} (hW : WotsAtSg image 0x1994#64) (s : 
     (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 (RH ⟨l,hl⟩)) hsp ha0 ha1 ha2
   have up : 716 + 34 * htL l + 25 * htV l ≤ 13500 := by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
-
 end Survive
 end ShrincsGolfCandidate.S2769.Machine

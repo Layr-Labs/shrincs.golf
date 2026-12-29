@@ -6,16 +6,13 @@ import ShrincsGolfCandidate.S2795.RedBillMass
 set_option debug.skipKernelTC true
 /-!
 # Task R4D: Packed Public Key (`pk = pk_sum + 5 * pk_hash`) and Abstract 3-Call Root Chain Weight (`PkChain.lean`)
-
 Provides the abstract J8 security lemma (`pkWeight_step`, `chainAdv_goodW`, `chainAdv_survival`,
 and the abstract product composition with any other `GoodW` weight such as `J8.repWeight` or
 `SmWeight.mergeWeight`) for a root site computed by a 3-call chain whose target lives in
 `PK_MOD = ⌊2^128 / 5⌋ = (2^128 - 1) / 5` values (or the RV64-minimal `51 * 2^120` variant),
 together with the machine-checked codec and packing algebra for `pk = pk_sum + 5 * pk_hash`.
-
 Packing and round-trip proofs are in SkelParams and SkelCodec. The numerical definitions
 shared with RedPkESite live here so the transcript bound can be used independently of the plant.
-
 ## Structure
 1. **R5 public-key packing & codec algebra**: `PK_R = 5`, `PK_MOD = 2^128 / 5`, `pkSumOf`,
    `pkHashOf`, `pkPack`, `pkUnpackSum`, `pkUnpackHash`, `AUTH_TOP_HI_R5 = 524`, `authTopStripR5`,

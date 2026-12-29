@@ -1,3 +1,225 @@
+/-
+Keygen graft attribution and statement of changes (Apache-2.0 section 4):
+This file is copied from the promoted leader submission 627137ff-807d-4a1f-a616-15da2dc0653e
+(hashsmasher420, S2753 A28314 C550600) in Layr-Labs/shrincs.golf at commit
+b7bf74b899a95b1c96d1b608235d0dd3d4a3d0bc, via ground/lane-rebase-tree. Changes made
+in this candidate: grafted unchanged (below this header) into the fix9/fix10 tree;
+keygen size literals in SignAll/SkelSolution/claim set to KG2688 (148 words + 2096
+data bytes) and total A29190 with signer-124 and verify-16. No trademark use.
+Yukon dependency declaration: the 19 pending dependencies of 627137ff must be
+declared on any submission reusing this material (not declared by this package).
+Third-party notices retained from upstream:
+# Dependencies and reuse
+
+The Lean project uses [VCVio](https://github.com/Verified-zkEVM/VCVio) for probabilistic oracle computations and [riscv-zkvm](https://github.com/Verified-zkEVM/riscv-zkvm) for RISC-V register, arithmetic, memory, and decoding definitions. Their versions and transitive dependencies are pinned in `lake-manifest.json`; their licenses remain in the dependency repositories.
+
+The RISC-V model adds its own memory checks, the missing RV64 word operations, syscall decoding, and hash pricing on top of the imported decoder and instruction semantics. The imported executable decoder is not formally related to the upstream Sail decoder; the regression tests do not establish full ISA conformance.
+
+The [SPHINCS proof](https://github.com/leanEthereum/leanMultisig/tree/main/formal/sphincs) was first modified for sig.golf and has since been further modified for this project.
+
+Apache License 2.0 full text:
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "{}"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright {yyyy} {name of copyright owner}
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+-/
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -142,7 +364,7 @@ theorem splitTrace {s cfg w ws pc f σ i m}
  simp only [Trace,hd,hc] at h
  simp only [Guard,hc]
  cases e:watch m <;> simp_all only [e,Bool.false_eq_true,↓reduceIte,true_and]
-def HG (s:MachineState) := s.pc ≠ 0x1e4c#64 ∧ (s.pc=0x1fdc#64 → s.getReg .x12=0x1040#64)
+def HG (s:MachineState) := s.pc ≠ 0x1e84#64 ∧ (s.pc=0x1fdc#64 → s.getReg .x12=0x1040#64)
 inductive SafeSteps (image:Image):MachineState -> Nat -> Nat -> MachineState -> Prop where
  | refl (s:MachineState):SafeSteps image s 0 0 s
  | step {s t u:MachineState} {i:Instruction} {k c:Nat}
@@ -159,15 +381,15 @@ theorem SafeSteps.trans {image:Image} {s t u:MachineState} {k₁ c₁ k₂ c₂:
  | refl => simpa using h₂
  | @step s t u i k c hf hs hsafe hg _ ih =>
   exact SafeSteps.of_eq (SafeSteps.step hf hs hsafe hg (ih h₂)) (by om) (by om)
-theorem SafeSteps.execute {image : Image} {s t : MachineState} {k c : Nat}
-    (h : SafeSteps image s k c t) (fuel : Nat) :
-    Riscv.execute image (fuel + k) s =
-      (fun r => r.charge c 0) <$> Riscv.execute image fuel t := by
-  induction h with
-  | refl => simp
-  | @step s t u i k c hf hs _ _ _ ih =>
-      rw [← Nat.add_assoc, execute_ordinary _ hf hs, ih, Functor.map_map]
-      simp [Nat.add_comm]
+theorem SafeSteps.toSteps {image:Image} {s t:MachineState} {k c:Nat}
+    (h:SafeSteps image s k c t):Steps image s k c t:=by
+ induction h with
+ | refl s => exact .refl s
+ | step hf hs _ _ _ ih => exact .step hf hs ih
+theorem SafeSteps.execute {image:Image} {s t:MachineState} {k c:Nat}
+    (h:SafeSteps image s k c t) (fuel:Nat) :
+    Riscv.execute image (fuel + k) s = (fun r => r.charge c 0) <$> Riscv.execute image fuel t :=
+ h.toSteps.execute fuel
 theorem SafeSteps.of_ret {image:Image} {base:Word} {code:List (BitVec 32)}
     (hcode:CodeAt image base code) (idx:Nat) (hw:code[idx]?=some 0x8067#32)
     (s:MachineState) (hpc:s.pc=base+W64 (4*idx)) :
@@ -189,13 +411,11 @@ end ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 def Oblig.holdsSafe (s:MachineState):Oblig -> Prop
- | .pin .. => False
  | .valid a w => safeAccessValid (a.eval s) w=true
  | .align8 b => (b.eval s).toNat % 8=0
  | .ne a b => a.eval s ≠ b.eval s
 theorem Oblig.holdsSafe_toHolds {s:MachineState} {o:Oblig} (h:o.holdsSafe s):o.holds s:=by
  cases o with
- | pin _ _ _ _ _ => exact False.elim h
  | valid a w => exact safeAccessValid_accessValid h
  | align8 _ => exact h
  | ne _ _ => exact h
@@ -338,7 +558,7 @@ theorem symMicro_safe {cfg:Config} {pc:Word} {σ σ':SymState} {m:Micro} {ctl:Op
  | _ => trivial
 theorem symRunAux_safe_sound (cfg:Config) (image:Image) (s:MachineState) :
     ∀ (code:List (BitVec 32)) (pc:Word) (fuel:Nat) (σ:SymState) (r:Result),
-     rawRunAux cfg code pc fuel σ=some r ->
+     symRunAux cfg code pc fuel σ=some r ->
      symRunConstSafe cfg code pc fuel σ=true ->
      Trace s cfg code pc fuel σ -> CodeAt image pc code ->
      (∀ o ∈ r.st.obl,o.holdsSafe s) ->
@@ -348,16 +568,16 @@ theorem symRunAux_safe_sound (cfg:Config) (image:Image) (s:MachineState) :
  induction code with
  | nil =>
   intro pc fuel σ r h _ _ _ _
-  cases fuel <;> simp only [rawRunAux,Option.some.injEq] at h <;> subst h <;>
+  cases fuel <;> simp only [symRunAux,Option.some.injEq] at h <;> subst h <;>
    exact ⟨SafeSteps.refl _,List.Subset.refl _,by simp⟩
  | cons w ws ih =>
   intro pc fuel σ r h hcs ht hcode hobl
   cases fuel with
   | zero =>
-   simp only [rawRunAux,Option.some.injEq] at h;subst h
+   simp only [symRunAux,Option.some.injEq] at h;subst h
    exact ⟨SafeSteps.refl _,List.Subset.refl _,by simp⟩
   | succ f =>
-   simp only [rawRunAux] at h
+   simp only [symRunAux] at h
    simp only [symRunConstSafe] at hcs
    split at h
    · cases h
@@ -403,7 +623,7 @@ theorem symRunAux_safe_sound (cfg:Config) (image:Image) (s:MachineState) :
              rw [classify_sound hcl,hexec];rfl
            · intro hst;cases m <;> cases hst
 theorem symRun_safe_sound {cfg:Config} {image:Image} {code:List (BitVec 32)} {pc:Word}
-    {fuel:Nat} {r:Result} (hrun:rawRun cfg code pc fuel=some r)
+    {fuel:Nat} {r:Result} (hrun:symRun cfg code pc fuel=some r)
     (hcode:CodeAt image pc code) (s:MachineState) (hpc:s.pc=pc) (hobl:r.obligsSafe s)
     (hcs:symRunConstSafe cfg code pc fuel SymState.init=true:=by dc)
     (ht:Trace s cfg code pc fuel SymState.init:=by exact True.intro) :
@@ -411,12 +631,8 @@ theorem symRun_safe_sound {cfg:Config} {image:Image} {code:List (BitVec 32)} {pc
  have:=(symRunAux_safe_sound cfg image s code pc fuel _ r hrun hcs ht hcode
   ((Oblig.allSafe_iff s _).mp hobl)).1
  rwa [← hpc,SymState.init_toState] at this
-def rawIndependent (code : List (BitVec 32)) : Bool :=
-  code.all fun w => match decodeInstruction w with
-    | some i => pcIndep i
-    | none => false
 theorem SafeSteps.relocate {image:Image} {sub:List (BitVec 32)} {pc:Word}
-    (hcode:CodeAt image pc sub) (hindep:rawIndependent sub=true)
+    (hcode:CodeAt image pc sub) (hindep:allPcIndep sub=true)
     {s t:MachineState} {k cyc:Nat}
     (h:SafeSteps ⟨sub,[]⟩ s k cyc t) :
     SafeSteps image (s.setPC (s.pc+(pc - 0x1000#64))) k cyc (t.setPC (t.pc+(pc - 0x1000#64))):=by
@@ -455,8 +671,8 @@ theorem SafeSteps.relocate {image:Image} {sub:List (BitVec 32)} {pc:Word}
    exact SafeSteps.step hf' (ordinaryStep_reloc (pc - 0x1000#64) hind hs) (SafeInstr_setPC hsafe) (guardPC hg) ih
 theorem symRun_safe_reloc {cfg:Config} {image:Image} {sub:List (BitVec 32)} {pc:Word}
     {fuel:Nat} {r:Result}
-    (hrun:rawRun cfg sub 0x1000#64 fuel=some r)
-    (hindep:rawIndependent sub=true)
+    (hrun:symRun cfg sub 0x1000#64 fuel=some r)
+    (hindep:allPcIndep sub=true)
     (hcode:CodeAt image pc sub)
     (s:MachineState) (hpc:s.pc=pc) (hobl:r.obligsSafe s)
     (hcs:symRunConstSafe cfg sub 0x1000#64 fuel SymState.init=true:=by dc)
@@ -716,14 +932,14 @@ def CODE_boot_fg:List (BitVec 32):=[
  0x6e8eb3#32,0x1d52023#32,0x450513#32,0xfff38393#32,0xfc0396e3#32,0xfff70713#32,0xfa0712e3#32,0x52023#32
 ]
 def CODE_boot_ms_row:List (BitVec 32):=[
- 0xd6610393#32,0x19c00293#32,0x53b023#32,0x500293#32,0x53b423#32,0x11b7#32,0x3000413#32,0x190fb7#32,
- 0x5b8e37#32,0x2216683#32,0x1019093#32,0x10eb7#32,0x100593#32,0x100f13#32,0x4038393#32,0x900493#32,
- 0x15303#32,0x210113#32,0x63b823#32,0x2830333#32,0x63b423#32,0xb31333#32,0x406f82b3#32,0x53b023#32,
- 0x6f8fb3#32,0x1015503#32,0xaf12b3#32,0x855313#32,0xfd130313#32,0x263b423#32,0x931463#32,0x2428293#32,
- 0x53bc23#32,0xb30533#32,0xaf1533#32,0x40ae02b3#32,0x253b023#32,0x1e58663#32,0xe0293#32,0xae0e33#32,
- 0x253bc23#32,0xae0e33#32,0xbe92b3#32,0x405682b3#32,0x253b823#32,0x401686b3#32,0x158593#32,0xf6b4fee3#32,
- 0xdc038113#32,0x29c0006f#32,0x2980006f#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,
- 0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32
+ 0xd6610393#32,0x19c00293#32,0x53b023#32,0x500293#32,0x53b423#32,0x4038393#32,0x11b7#32,0x3000413#32,
+ 0x190fb7#32,0x5b8e37#32,0x700036b7#32,0x20068693#32,0x100000b7#32,0x10eb7#32,0x100593#32,0xa00493#32,
+ 0x100f13#32,0x15303#32,0x210113#32,0x63b823#32,0x2830333#32,0x63b423#32,0xb31333#32,0x406f82b3#32,
+ 0x53b023#32,0x6f8fb3#32,0x1015503#32,0x1f57293#32,0x328313#32,0x263b423#32,0x5f12b3#32,0x555793#32,
+ 0x78663#32,0x24f1293#32,0x2428293#32,0x53bc23#32,0xb30533#32,0xaf1533#32,0x40ae02b3#32,0x253b023#32,
+ 0x1e58663#32,0xe0293#32,0xae0e33#32,0x253bc23#32,0xae0e33#32,0xbe92b3#32,0x405682b3#32,0x253b823#32,
+ 0x401686b3#32,0x4038393#32,0x158593#32,0xf695ece3#32,0xd8038113#32,0x28c0006f#32,0xbe92b3#32,0x405682b3#32,
+ 0x253b823#32,0x401686b3#32,0x4038393#32,0x158593#32,0xf695ece3#32,0xd8038113#32,0x2680006f#32
 ]
 def CODE_mulmod43:List (BitVec 32):=[
  0x2d502b3#32,0x2d53333#32,0x2d583b3#32,0x2d5be33#32,0x2d60f33#32,0x1ee0e33#32,0xe282b3#32,0xe2bf33#32,
@@ -743,10 +959,10 @@ def CODE_mulmod129:List (BitVec 32):=[
  0xe85ff0ef#32,0x2813083#32,0x3010113#32,0x8067#32
 ]
 def CODE_addmod129:List (BitVec 32):=[
- 0x100693#32,0xe71ff06f#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,
- 0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,
- 0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,
- 0x8067#32,0x8067#32,0x8067#32,0x8067#32
+ 0xe50533#32,0xe532b3#32,0xf585b3#32,0xf5b333#32,0x5585b3#32,0x55b2b3#32,0x530333#32,0x1060633#32,
+ 0x660633#32,0xffe002b7#32,0x128293#32,0x700313#32,0x3931313#32,0xfff30313#32,0x5533b3#32,0x40550e33#32,
+ 0x40658f33#32,0x65b733#32,0x7f37b3#32,0x407f0f33#32,0xf763b3#32,0x100713#32,0x770733#32,0xe66863#32,
+ 0xe0513#32,0xf0593#32,0x40e60633#32,0x8067#32
 ]
 def CODE_submod129:List (BitVec 32):=[
  0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,
@@ -755,8 +971,8 @@ def CODE_submod129:List (BitVec 32):=[
  0x8067#32,0x8067#32
 ]
 def CODE_ht_tree:List (BitVec 32):=[
- 0x3337#32,0x130313#32,0x1b423#32,0x1003383#32,0x71b823#32,0x1803383#32,0x71bc23#32,0x54b7#32,
- 0x4937#32,0x4c048493#32,0x90613#32,0x103b7#32,0x293#32,0x4000593#32,0x18513#32,0x61b023#32,
+ 0x3337#32,0x130313#32,0x1b423#32,0x1003383#32,0x71b823#32,0x1803383#32,0x71bc23#32,0x4937#32,
+ 0x54b7#32,0x4c048493#32,0x90613#32,0x18513#32,0x4000593#32,0x293#32,0x103b7#32,0x61b023#32,
  0x73#32,0x730333#32,0x2060613#32,0xfe9668e3#32,0x69b7#32,0x9a37#32,0x920a0a13#32,0x513#32,
  0x593#32,0x613#32,0x100693#32,0x2069693#32,0x793#32,0x813#32,0xffc48a93#32,0xae703#32,
  0xd1dff0ef#32,0x11aa023#32,0xffca8a93#32,0xff2af8e3#32,0xa9b023#32,0xb9b423#32,0xc9b823#32,0x2098993#32,
@@ -779,8 +995,8 @@ def CODE_ht_tree:List (BitVec 32):=[
  0xe21ff06f#32,0xe1dff06f#32,0xe19ff06f#32,0xe15ff06f#32,0xe11ff06f#32,0xe0dff06f#32,0xe09ff06f#32,0xe05ff06f#32,
  0xe01ff06f#32,0xdfdff06f#32,0xdf9ff06f#32,0xdf5ff06f#32,0xdf1ff06f#32,0xdedff06f#32,0xde9ff06f#32,0xde5ff06f#32,
  0xde1ff06f#32,0xdddff06f#32,0xdd9ff06f#32,0xdd5ff06f#32,0xdd1ff06f#32,0xdcdff06f#32,0xdc9ff06f#32,0xdc5ff06f#32,
- 0xdc1ff06f#32,0xdbdff06f#32,0xb93#32,0x10cb7#32,0x3ab7#32,0x6e01b023#32,0x6e01b423#32,0x10b9293#32,
- 0xd93#32,0xc13#32,0x5aeab3#32,0xcb503#32,0x8cb583#32,0x10cb603#32,0x18c8c93#32,0x1cd9693#32,
+ 0xdc1ff06f#32,0xdbdff06f#32,0xb93#32,0x10cb7#32,0xc13#32,0x6e01b023#32,0x6e01b423#32,0xd93#32,
+ 0x3ab7#32,0x10b9293#32,0x5aeab3#32,0xcb503#32,0x8cb583#32,0x10cb603#32,0x18c8c93#32,0x1cd9693#32,
  0x156e6b3#32,0x74000ef#32,0x4d9293#32,0x518333#32,0x60a33823#32,0x60b33c23#32,0x1b612b3#32,0x5c6c33#32,
  0x1d8d93#32,0x1600293#32,0xfc5de2e3#32,0x13c5c13#32,0x73018513#32,0x100a8313#32,0x28c1393#32,0x736333#32,
  0x7b9593#32,0x70637#32,0xc585b3#32,0x465b023#32,0x3058613#32,0x1053283#32,0x55b823#32,0x850513#32,
@@ -837,16 +1053,16 @@ def CODE_ms_search:List (BitVec 32):=[
  0xfff28593#32,0x6b9bc23#32,0xfffd8313#32,0x469bc23#32,0x1655d83#32,0xfa028ee3#32,0xc75ff06f#32
 ]
 def CODE_kg_finish:List (BitVec 32):=[
- 0x409b603#32,0x489b683#32,0x609b783#32,0x689b803#32,0x400537#32,0x1950513#32,0x951513#32,0x250000ef#32,
- 0x1053703#32,0x3587833#32,0x1375713#32,0x137d793#32,0x356f6b3#32,0xf70733#32,0x10686b3#32,0x169693#32,
- 0xd70733#32,0x11d393#32,0x53303#32,0x3577a33#32,0x730333#32,0x653023#32,0x63383#32,0x753823#32,
+ 0x409b603#32,0x489b683#32,0x609b783#32,0x689b803#32,0x40002537#32,0x90050513#32,0x151513#32,0x250000ef#32,
+ 0x1053703#32,0x1375713#32,0x137d793#32,0x356f6b3#32,0x3587833#32,0xf70733#32,0x10686b3#32,0x169693#32,
+ 0xd70733#32,0x3577a33#32,0x53303#32,0x11d393#32,0x730333#32,0x653023#32,0x63383#32,0x753823#32,
  0x863383#32,0x753c23#32,0x1063383#32,0x2753023#32,0x1863383#32,0x2753423#32,0x73#32,0x1b59393#32,
  0x730333#32,0x653023#32,0x63383#32,0x753823#32,0x863383#32,0x753c23#32,0x1063383#32,0x2753023#32,
- 0x1863383#32,0x2753423#32,0x73#32,0x1400393#32,0x33f313#32,0x331313#32,0xc30333#32,0x33303#32,
- 0x1430333#32,0x1433a33#32,0x5a0a33#32,0x5a32b3#32,0x6282b3#32,0xfff38393#32,0xfc039ce3#32,0x5a7333#32,
- 0x130313#32,0x31663#32,0xa13#32,0x293#32,0x3403023#32,0x2503423#32,0x100293#32,0x513#32,
- 0x73#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,
- 0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32,0x8067#32
+ 0x1863383#32,0x2753423#32,0x73#32,0x63683#32,0x863703#32,0x1063803#32,0x1863883#32,0x10686b3#32,
+ 0x106b333#32,0x1170733#32,0x11737b3#32,0x670733#32,0x673333#32,0x6787b3#32,0x35787b3#32,0x356b333#32,
+ 0x35686b3#32,0x35733b3#32,0x3570733#32,0x7787b3#32,0x670733#32,0x673333#32,0x6787b3#32,0x14787b3#32,
+ 0xf686b3#32,0xf6b333#32,0x670733#32,0x673333#32,0x6686b3#32,0xe6f333#32,0x130313#32,0x31663#32,
+ 0x693#32,0x713#32,0x2d03023#32,0x2e03423#32,0x100293#32,0x513#32,0x73#32
 ]
 def CODE_ms_fix_cap:List (BitVec 32):=[
  0xd00293#32,0x1747463#32,0x104b283#32,0x8067#32
@@ -926,8 +1142,8 @@ def s54KgCode:List (BitVec 32) :=
 def s54KgData:List Byte:=[
  0#8,0#8,2#8,0#8,4#8,0#8,5#8,0#8,119#8,15#8,88#8,2#8,73#8,231#8,89#8,37#8,
  73#8,71#8,92#8,28#8,221#8,5#8,34#8,2#8,218#8,0#8,160#8,0#8,121#8,0#8,140#8,0#8,
- 13#8,0#8,5#8,0#8,19#8,69#8,8#8,58#8,7#8,57#8,36#8,56#8,5#8,55#8,4#8,54#8,
- 5#8,55#8,0#8,50#8,0#8,50#8,0#8,112#8,170#8,104#8,166#8,223#8,241#8,129#8,245#8,210#8,
+ 13#8,0#8,5#8,0#8,19#8,0#8,8#8,0#8,7#8,0#8,38#8,0#8,5#8,0#8,4#8,0#8,
+ 5#8,0#8,0#8,0#8,0#8,0#8,0#8,0#8,170#8,104#8,166#8,223#8,241#8,129#8,245#8,210#8,
  96#8,123#8,148#8,161#8,202#8,68#8,202#8,57#8
 ]
 def s54KgImage:Image:=⟨s54KgCode,s54KgData⟩
@@ -1078,501 +1294,508 @@ namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 def vmKgCode:List (BitVec 32):=[
- 0xf80437#32,0x7c16483#32,0x9e10913#32,0x12947c63#32,0x10513#32,0x100000ef#32,0x15968c03#32,0x40c5263#32,
- 0xfc7513#32,0xd8000ef#32,0x359593#32,0x30c7393#32,0x1f39393#32,0x40c7313#32,0xd31333#32,0x63e3b3#32,
- 0x40b402b3#32,0xff82b303#32,0x730333#32,0x643023#32,0x840413#32,0xfffc8c93#32,0xfe0c94e3#32,0x740006f#32,
- 0x1940023#32,0x20c7293#32,0x28663#32,0xa4000ef#32,0xe400a3#32,0x3ec1293#32,0x2c663#32,0x28663#32,
- 0x90000ef#32,0xe40123#32,0x40c7293#32,0x28663#32,0x80000ef#32,0xe401a3#32,0x1cc7c13#32,0x20c0863#32,
- 0x8610513#32,0x70000ef#32,0xcda63#32,0x41900533#32,0x4c000ef#32,0x1959533#32,0x41955cb3#32,0x20c31337#32,
- 0x18352b3#32,0x5c9533#32,0xa42223#32,0x840413#32,0xf3dffaef#32,0xa1863#32,0x94983#32,0x190913#32,
- 0x800a13#32,0x19f293#32,0x19d993#32,0xfffa0a13#32,0x159593#32,0x55e5b3#32,0xe0067#32,0x593#32,
- 0xfd5ffe6f#32,0xfff50513#32,0xfe051ce3#32,0x8067#32,0x7f10513#32,0x593#32,0xee950693#32,0xfb9ffe6f#32,
- 0x54303#32,0x6686b3#32,0x406585b3#32,0x150513#32,0xfed5e6e3#32,0xb686b3#32,0x11f68c83#32,0x369713#32,
- 0x8067#32,0xf7e437#32,0x924bc23#32,0x13023#32,0x810113#32,0xff216ce3#32,0x1937#32,0x191293#32,
- 0x5402b3#32,0x2c303#32,0x12ce03#32,0x22ce83#32,0x32cf03#32,0x42af83#32,0x1d48eb3#32,0xeb503#32,
- 0x137293#32,0xf8593#32,0x29663#32,0x1e48f33#32,0xf3583#32,0x490913#32,0x1f503b3#32,0x6a82b3#32,
- 0xd028067#32,0x90513#32,0x2937#32,0x1f90933#32,0xfa0e06e3#32,0x1c48e33#32,0xae3023#32,0xfa1ff06f#32,
- 0xb50533#32,0xfedff06f#32,0xfeb512e3#32,0xfeb560e3#32,0x40b50533#32,0xfddff06f#32,0x3b503#32,0xb51533#32,
- 0xfd1ff06f#32,0x3e503#32,0xb55533#32,0xfc5ff06f#32,0x3d503#32,0xb56533#32,0xfb9ff06f#32,0xfab578e3#32,
- 0xfab506e3#32,0xb57533#32,0xfa9ff06f#32,0xc04b283#32,0xe84b603#32,0x73#32,0x2b53533#32,0xf95ff06f#32,
- 0x2b55533#32,0xf8dff06f#32,0x2b57533#32,0xf85ff06f#32,0xb3b023#32,0xb3a023#32,0xb53533#32,0xf75ff06f#32,
- 0xffe3f913#32,0x2b50533#32,0xf69ff06f#32
+ 0xf80437#32,0xa816483#32,0xac10913#32,0x12947e63#32,0x10513#32,0x104000ef#32,0x10868c03#32,0x40c5463#32,
+ 0xfc7513#32,0xdc000ef#32,0x359593#32,0x30c7393#32,0x1f39393#32,0x40c7313#32,0x1931333#32,0x63e3b3#32,
+ 0xdcfcb3#32,0x40b402b3#32,0xff82b303#32,0x730333#32,0x643023#32,0x840413#32,0xfffc8c93#32,0xfe0c94e3#32,
+ 0x740006f#32,0x1940023#32,0x20c7293#32,0x28663#32,0xa4000ef#32,0xe400a3#32,0x3ec1293#32,0x2c663#32,
+ 0x28663#32,0x90000ef#32,0xe40123#32,0x40c7293#32,0x28663#32,0x80000ef#32,0xe401a3#32,0x1cc7c13#32,
+ 0x20c0863#32,0x4f10513#32,0x70000ef#32,0xcda63#32,0x41900533#32,0x4c000ef#32,0x1959533#32,0x41955cb3#32,
+ 0x2030c337#32,0x18352b3#32,0x5c9533#32,0xa42223#32,0x840413#32,0xf39ffaef#32,0xa1863#32,0x94983#32,
+ 0x190913#32,0x800a13#32,0x19f293#32,0x19d993#32,0xfffa0a13#32,0x159593#32,0x55e5b3#32,0xe0067#32,
+ 0x593#32,0xfd5ffe6f#32,0xfff50513#32,0xfe051ce3#32,0x8067#32,0x4710513#32,0x593#32,0xf6150693#32,
+ 0xfb9ffe6f#32,0x54303#32,0x6686b3#32,0x406585b3#32,0x150513#32,0xfed5e6e3#32,0xb686b3#32,0xa768c83#32,
+ 0x369713#32,0x8067#32,0xf7e437#32,0x924bc23#32,0x13023#32,0x810113#32,0xff216ce3#32,0x1937#32,
+ 0x191293#32,0x5402b3#32,0x2c303#32,0x12ce03#32,0x22ce83#32,0x32cf03#32,0x42af83#32,0x1d48eb3#32,
+ 0xeb503#32,0x137293#32,0xf8593#32,0x29663#32,0x1e48f33#32,0xf3583#32,0x490913#32,0x1f503b3#32,
+ 0x6a82b3#32,0xd028067#32,0x90513#32,0x2937#32,0x1f90933#32,0xfa0e06e3#32,0x1c48e33#32,0xae3023#32,
+ 0xfa1ff06f#32,0xb50533#32,0xfedff06f#32,0xfeb512e3#32,0xfeb560e3#32,0x40b50533#32,0xfddff06f#32,0x3b503#32,
+ 0xb51533#32,0xfd1ff06f#32,0x3e503#32,0xb55533#32,0xfc5ff06f#32,0x3d503#32,0xb56533#32,0xfb9ff06f#32,
+ 0xfab578e3#32,0xfab506e3#32,0xb57533#32,0xfa9ff06f#32,0xc04b283#32,0xe84b603#32,0x73#32,0x2b53533#32,
+ 0xf95ff06f#32,0x2b55533#32,0xf8dff06f#32,0x2b57533#32,0xf85ff06f#32,0xb3b023#32,0xb3a023#32,0xb53533#32,
+ 0xf75ff06f#32,0xffe3f913#32,0x2b50533#32,0xf69ff06f#32
 ]
 def vmKgData:List Byte:=[
- 0#8,0#8,1#8,0#8,14#8,19#8,12#8,12#8,1#8,28#8,1#8,29#8,29#8,52#8,57#8,8#8,
- 29#8,52#8,29#8,29#8,1#8,140#8,2#8,57#8,29#8,2#8,3#8,40#8,1#8,140#8,69#8,28#8,
- 29#8,88#8,29#8,36#8,1#8,0#8,92#8,80#8,1#8,160#8,3#8,76#8,148#8,144#8,29#8,36#8,
- 69#8,44#8,56#8,132#8,97#8,64#8,26#8,156#8,1#8,2#8,11#8,108#8,104#8,6#8,116#8,96#8,
- 92#8,124#8,135#8,98#8,137#8,36#8,33#8,33#8,37#8,28#8,32#8,49#8,38#8,50#8,209#8,81#8,
- 137#8,38#8,49#8,134#8,133#8,93#8,195#8,65#8,38#8,97#8,52#8,93#8,37#8,29#8,209#8,60#8,
- 29#8,98#8,167#8,97#8,137#8,37#8,97#8,65#8,40#8,93#8,37#8,97#8,97#8,98#8,37#8,37#8,
- 129#8,1#8,147#8,146#8,132#8,129#8,65#8,145#8,97#8,97#8,81#8,97#8,208#8,37#8,248#8,0#8,
- 1#8,1#8,3#8,9#8,5#8,10#8,0#8,1#8,2#8,4#8,7#8,2#8,0#8,0#8,249#8,1#8,
- 247#8,3#8,2#8,4#8,255#8,245#8,7#8,8#8,5#8,6#8,15#8,16#8,32#8,244#8,173#8,149#8,
- 51#8,39#8,96#8,3#8,21#8,43#8,192#8,219#8,185#8,88#8,54#8,9#8,214#8,64#8,238#8,245#8,
- 107#8,246#8,151#8,71#8,171#8,214#8,170#8,37#8,210#8,29#8,235#8,224#8,62#8,116#8,220#8,163#8,
- 216#8,208#8,3#8,93#8,66#8,60#8,130#8,91#8,171#8,110#8,204#8,88#8,118#8,54#8,114#8,16#8,
- 246#8,163#8,1#8,188#8,245#8,62#8,56#8,39#8,219#8,250#8,208#8,88#8,128#8,218#8,151#8,223#8,
- 168#8,25#8,99#8,48#8,167#8,42#8,48#8,246#8,27#8,219#8,75#8,204#8,49#8,156#8,18#8,204#8,
- 182#8,255#8,218#8,241#8,28#8,63#8,68#8,210#8,174#8,119#8,154#8,98#8,33#8,150#8,229#8,202#8,
- 218#8,161#8,8#8,69#8,185#8,225#8,2#8,254#8,38#8,226#8,74#8,18#8,40#8,36#8,105#8,69#8,
- 220#8,200#8,170#8,181#8,172#8,40#8,134#8,162#8,125#8,86#8,147#8,5#8,201#8,138#8,38#8,10#8,
- 192#8,175#8,234#8,172#8,196#8,191#8,200#8,226#8,234#8,164#8,179#8,162#8,0#8,132#8,165#8,252#8,
- 10#8,191#8,142#8,97#8,240#8,118#8,45#8,232#8,185#8,226#8,29#8,202#8,202#8,50#8,224#8,3#8,
- 54#8,101#8,255#8,241#8,236#8,72#8,254#8,68#8,228#8,109#8,164#8,76#8,98#8,16#8,173#8,67#8,
- 210#8,34#8,158#8,154#8,129#8,31#8,24#8,160#8,78#8,198#8,118#8,136#8,177#8,1#8,132#8,170#8,
- 76#8,204#8,75#8,12#8,156#8,75#8,10#8,134#8,133#8,255#8,175#8,196#8,61#8,33#8,89#8,80#8,
- 175#8,206#8,34#8,174#8,131#8,92#8,87#8,82#8,200#8,0#8,39#8,104#8,36#8,84#8,166#8,78#8,
- 19#8,177#8,57#8,129#8,57#8,241#8,89#8,122#8,190#8,106#8,112#8,50#8,205#8,179#8,40#8,187#8,
- 20#8,249#8,232#8,244#8,250#8,176#8,133#8,194#8,154#8,171#8,138#8,143#8,70#8,224#8,214#8,64#8,
- 69#8,165#8,94#8,168#8,75#8,47#8,139#8,12#8,125#8,235#8,37#8,111#8,208#8,36#8,66#8,181#8,
- 100#8,244#8,210#8,155#8,222#8,167#8,199#8,136#8,62#8,174#8,73#8,70#8,13#8,104#8,78#8,249#8,
- 114#8,190#8,5#8,223#8,147#8,240#8,226#8,121#8,38#8,151#8,202#8,216#8,143#8,245#8,0#8,95#8,
- 129#8,174#8,156#8,215#8,12#8,130#8,242#8,236#8,23#8,47#8,90#8,133#8,149#8,194#8,85#8,101#8,
- 168#8,25#8,46#8,242#8,221#8,150#8,221#8,206#8,74#8,27#8,150#8,193#8,211#8,60#8,153#8,52#8,
- 105#8,212#8,197#8,253#8,170#8,46#8,125#8,121#8,16#8,153#8,75#8,85#8,164#8,198#8,187#8,181#8,
- 211#8,118#8,144#8,233#8,189#8,59#8,137#8,246#8,40#8,4#8,249#8,36#8,127#8,145#8,126#8,223#8,
- 27#8,159#8,231#8,234#8,13#8,205#8,99#8,95#8,165#8,187#8,62#8,121#8,87#8,230#8,163#8,145#8,
- 179#8,42#8,236#8,206#8,174#8,253#8,156#8,76#8,129#8,160#8,197#8,68#8,211#8,27#8,56#8,244#8,
- 147#8,29#8,67#8,0#8,12#8,221#8,26#8,79#8,221#8,245#8,180#8,79#8,241#8,243#8,158#8,127#8,
- 190#8,26#8,223#8,58#8,215#8,156#8,24#8,137#8,179#8,39#8,3#8,177#8,78#8,207#8,155#8,30#8,
- 35#8,67#8,197#8,231#8,228#8,150#8,127#8,103#8,209#8,217#8,205#8,60#8,185#8,55#8,30#8,29#8,
- 1#8,179#8,138#8,105#8,120#8,90#8,32#8,242#8,230#8,188#8,7#8,159#8,201#8,30#8,125#8,56#8,
- 24#8,42#8,90#8,159#8,244#8,78#8,199#8,183#8,68#8,184#8,170#8,237#8,188#8,65#8,190#8,246#8,
- 23#8,195#8,44#8,47#8,68#8,76#8,207#8,115#8,51#8,228#8,88#8,112#8,150#8,241#8,154#8,30#8,
- 163#8,103#8,146#8,85#8,132#8,43#8,224#8,54#8,52#8,186#8,161#8,181#8,108#8,216#8,37#8,6#8,
- 180#8,98#8,193#8,225#8,162#8,13#8,114#8,154#8,46#8,59#8,75#8,207#8,215#8,151#8,8#8,197#8,
- 162#8,83#8,178#8,207#8,147#8,79#8,226#8,4#8,215#8,74#8,241#8,99#8,148#8,50#8,184#8,210#8,
- 37#8,57#8,87#8,225#8,240#8,182#8,187#8,232#8,193#8,98#8,135#8,186#8,50#8,181#8,139#8,6#8,
- 28#8,6#8,216#8,66#8,160#8,61#8,139#8,67#8,29#8,67#8,231#8,176#8,1#8,222#8,55#8,214#8,
- 166#8,186#8,12#8,136#8,128#8,167#8,126#8,193#8,2#8,220#8,97#8,255#8,151#8,190#8,129#8,101#8,
- 45#8,213#8,100#8,64#8,62#8,35#8,168#8,169#8,95#8,136#8,90#8,202#8,225#8,136#8,151#8,190#8,
- 65#8,100#8,77#8,15#8,235#8,145#8,24#8,202#8,10#8,51#8,230#8,54#8,20#8,176#8,253#8,189#8,
- 238#8,233#8,188#8,28#8,32#8,233#8,251#8,161#8,113#8,176#8,226#8,204#8,176#8,154#8,205#8,16#8,
- 104#8,14#8,103#8,37#8,134#8,146#8,54#8,222#8,130#8,247#8,196#8,149#8,217#8,129#8,42#8,70#8,
- 75#8,211#8,181#8,88#8,182#8,112#8,249#8,9#8,216#8,176#8,206#8,150#8,123#8,183#8,102#8,141#8,
- 143#8,57#8,189#8,71#8,114#8,139#8,70#8,229#8,10#8,222#8,114#8,68#8,19#8,137#8,150#8,60#8,
- 20#8,238#8,202#8,73#8,159#8,117#8,159#8,210#8,133#8,115#8,233#8,94#8,107#8,146#8,241#8,161#8,
- 174#8,134#8,131#8,69#8,244#8,198#8,37#8,186#8,150#8,175#8,146#8,30#8,133#8,29#8,251#8,194#8,
- 56#8,189#8,183#8,184#8,45#8,239#8,242#8,191#8,233#8,244#8,129#8,136#8,104#8,218#8,63#8,165#8,
- 142#8,164#8,237#8,166#8,127#8,16#8,179#8,119#8,237#8,118#8,167#8,226#8,69#8,221#8,4#8,159#8,
- 161#8,199#8,192#8,49#8,234#8,122#8,32#8,37#8,77#8,164#8,225#8,214#8,82#8,156#8,166#8,98#8,
- 129#8,12#8,253#8,53#8,106#8,42#8,22#8,173#8,178#8,155#8,119#8,12#8,83#8,161#8,50#8,21#8,
- 158#8,118#8,246#8,169#8,88#8,182#8,98#8,27#8,222#8,2#8,29#8,222#8,113#8,177#8,102#8,191#8,
- 60#8,183#8,95#8,38#8,63#8,129#8,148#8,255#8,169#8,96#8,30#8,128#8,111#8,155#8,164#8,223#8,
- 84#8,52#8,231#8,154#8,174#8,3#8,82#8,198#8,230#8,118#8,42#8,222#8,9#8,28#8,225#8,109#8,
- 68#8,108#8,166#8,47#8,177#8,44#8,146#8,121#8,21#8,105#8,20#8,168#8,217#8,181#8,219#8,145#8,
- 180#8,3#8,212#8,58#8,8#8,120#8,236#8,205#8,32#8,225#8,151#8,89#8,69#8,115#8,22#8,202#8,
- 38#8,192#8,70#8,188#8,107#8,183#8,128#8,7#8,44#8,197#8,103#8,135#8,178#8,155#8,247#8,200#8,
- 78#8,192#8,66#8,159#8,58#8,9#8,178#8,126#8,86#8,122#8,58#8,137#8,182#8,47#8,158#8,147#8,
- 143#8,50#8,215#8,220#8,161#8,222#8,77#8,96#8,161#8,62#8,0#8,5#8,117#8,200#8,8#8,31#8,
- 99#8,200#8,56#8,187#8,193#8,188#8,19#8,16#8,47#8,83#8,66#8,111#8,70#8,220#8,188#8,152#8,
- 22#8,86#8,10#8,93#8,82#8,172#8,118#8,76#8,208#8,82#8,76#8,49#8,197#8,24#8,50#8,197#8,
- 16#8,178#8,76#8,23#8,39#8,45#8,131#8,24#8,82#8,103#8,16#8,81#8,81#8,29#8,42#8,16#8,
- 95#8,148#8,185#8,207#8,141#8,249#8,37#8,25#8,32#8,219#8,52#8,232#8,36#8,53#8,131#8,36#8,
- 205#8,14#8,202#8,102#8,22#8,46#8,245#8,253#8,153#8,95#8,38#8,8#8,83#8,149#8,172#8,146#8,
- 91#8,239#8,138#8,43#8,130#8,146#8,166#8,169#8,120#8,203#8,243#8,164#8,205#8,39#8,22#8,102#8,
- 154#8,10#8,236#8,94#8,103#8,159#8,118#8,239#8,211#8,14#8,68#8,199#8,95#8,198#8,23#8,104#8,
- 142#8,173#8,49#8,64#8,44#8,2#8,142#8,176#8,61#8,161#8,133#8,3#8,112#8,198#8,14#8,112#8,
- 179#8,193#8,66#8,254#8,239#8,9#8,24#8,16#8,251#8,176#8,46#8,61#8,222#8,226#8,10#8,135#8,
- 63#8,73#8,68#8,235#8,131#8,36#8,4#8,23#8,3#8,48#8,247#8,4#8,52#8,224#8,123#8,70#8,
- 31#8,70#8,77#8,133#8,228#8,74#8,66#8,188#8,12#8,182#8,210#8,158#8,65#8,100#8,149#8,192#8,
- 86#8,49#8,209#8,6#8,53#8,216#8,127#8,79#8,50#8,107#8,247#8,167#8,65#8,83#8,164#8,169#8,
- 42#8,100#8,226#8,243#8,135#8,154#8,102#8,85#8,215#8,254#8,97#8,124#8,197#8,147#8,5#8,163#8,
- 15#8,186#8,121#8,172#8,125#8,163#8,61#8,204#8,88#8,147#8,48#8,164#8,34#8,118#8,244#8,58#8,
- 193#8,151#8,117#8,12#8,167#8,128#8,12#8,97#8,115#8,134#8,117#8,113#8,46#8,49#8,195#8,133#8,
- 48#8,38#8,228#8,61#8,64#8,27#8,224#8,57#8,237#8,91#8,113#8,7#8,219#8,54#8,205#8,114#8,
- 85#8,154#8,170#8,110#8,178#8,139#8,0#8,67#8,231#8,134#8,27#8,51#8,50#8,210#8,159#8,79#8,
- 72#8,89#8,47#8,48#8,180#8,177#8,250#8,5#8,151#8,27#8,193#8,136#8,29#8,109#8,104#8,169#8,
- 107#8,96#8,168#8,59#8,120#8,102#8,216#8,41#8,199#8,49#8,233#8,189#8,60#8,179#8,189#8,193#8,
- 120#8,39#8,76#8,192#8,2#8,51#8,1#8,228#8,84#8,216#8,25#8,243#8,188#8,239#8,247#8,218#8,
- 32#8,211#8,81#8,247#8,124#8,71#8,141#8,228#8,61#8,201#8,34#8,89#8,23#8,93#8,18#8,230#8,
- 25#8,86#8,185#8,132#8,165#8,224#8,150#8,223#8,105#8,81#8,105#8,1#8,251#8,163#8,153#8,67#8,
- 121#8,152#8,135#8,148#8,69#8,163#8,36#8,33#8,149#8,60#8,100#8,101#8,146#8,57#8,144#8,33#8,
- 8#8,161#8,193#8,185#8,254#8,42#8,99#8,165#8,65#8,169#8,179#8,38#8,212#8,92#8,161#8,178#8,
- 81#8,213#8,14#8,106#8,14#8,62#8,128#8,238#8,234#8,218#8,95#8,134#8,149#8,175#8,69#8,111#8,
- 179#8,131#8,150#8,242#8,175#8,214#8,119#8,49#8,255#8,196#8,134#8,1#8,221#8,209#8,134#8,113#8,
- 223#8,132#8,41#8,192#8,88#8,1#8,187#8,238#8,205#8,88#8,247#8,6#8,78#8,24#8,128#8,24#8,
- 150#8,54#8,104#8,66#8,171#8,201#8,8#8,16#8,227#8,11#8,36#8,181#8,188#8,101#8,220#8,176#8,
- 22#8,60#8,177#8,228#8,198#8,55#8,8#8,185#8,9#8,252#8,117#8,15#8,71#8,185#8,177#8,156#8,
- 216#8,194#8,147#8,106#8,207#8,176#8,14#8,18#8,184#8,153#8,114#8,92#8,117#8,211#8,189#8,17#8,
- 96#8,12#8,1#8,116#8,13#8,245#8,123#8,243#8,156#8,221#8,127#8,51#8,124#8,73#8,77#8,132#8,
- 113#8,235#8,238#8,48#8,2#8,244#8,136#8,240#8,228#8,197#8,237#8,146#8,88#8,53#8,75#8,134#8,
- 112#8,44#8,129#8,54#8,232#8,171#8,139#8,112#8,165#8,28#8,133#8,107#8,171#8,145#8,134#8,94#8,
- 206#8,75#8,246#8,239#8,240#8,71#8,179#8,21#8,62#8,10#8,88#8,218#8,169#8,170#8,79#8,160#8,
- 51#8,156#8,198#8,137#8,46#8,80#8,66#8,11#8,200#8,222#8,168#8,167#8,172#8,29#8,109#8,14#8,
- 202#8,35#8,19#8,201#8,222#8,212#8,55#8,236#8,11#8,220#8,77#8,179#8,27#8,35#8,23#8,89#8,
- 64#8,25#8,41#8,210#8,160#8,72#8,237#8,106#8,25#8,169#8,211#8,100#8,215#8,81#8,109#8,22#8,
- 216#8,60#8,238#8,1#8,82#8,66#8,16#8,252#8,87#8,26#8,21#8,162#8,245#8,118#8,106#8,233#8,
- 29#8,104#8,243#8,174#8,105#8,99#8,80#8,172#8,77#8,191#8,198#8,36#8,51#8,230#8,105#8,162#8,
- 156#8,104#8,52#8,163#8,34#8,187#8,28#8,14#8,21#8,136#8,15#8,243#8,213#8,249#8,68#8,166#8,
- 141#8,78#8,47#8,152#8,226#8,204#8,70#8,120#8,41#8,174#8,73#8,227#8,53#8,91#8,50#8,110#8,
- 106#8,94#8,73#8,132#8,224#8,15#8,154#8,61#8,36#8,250#8,41#8,6#8,221#8,249#8,0#8,221#8,
- 177#8,79#8,161#8,46#8,242#8,40#8,148#8,235#8,156#8,117#8,222#8,47#8,178#8,162#8,218#8,186#8,
- 59#8,165#8,178#8,218#8,6#8,4#8,110#8,83#8,177#8,189#8,216#8,21#8,54#8,25#8,112#8,5#8,
- 143#8,196#8,147#8,18#8,151#8,162#8,169#8,129#8,54#8,117#8,117#8,102#8,74#8,12#8,67#8,23#8,
- 14#8,81#8,244#8,240#8,92#8,40#8,115#8,206#8,202#8,60#8,223#8,59#8,43#8,115#8,99#8,232#8,
- 205#8,24#8,134#8,174#8,44#8,5#8,80#8,41#8,197#8,14#8,89#8,192#8,61#8,58#8,198#8,208#8,
- 245#8,0#8,13#8,4#8,4#8,89#8,12#8,228#8,90#8,223#8,77#8,161#8,101#8,50#8,26#8,200#8,
- 1#8,113#8,217#8,30#8,65#8,9#8,157#8,136#8,147#8,215#8,113#8,198#8,135#8,99#8,130#8,139#8,
- 195#8,168#8,111#8,58#8,152#8,245#8,207#8,140#8,85#8,180#8,61#8,109#8,215#8,211#8,52#8,75#8,
- 61#8,173#8,175#8,240#8,232#8,41#8,54#8,160#8,187#8,99#8,23#8,217#8,219#8,38#8,253#8,3#8,
- 79#8,252#8,63#8,2#8,95#8,204#8,158#8,121#8,0#8,0#8,2#8,0#8,4#8,0#8,5#8,0#8,
+ 0#8,0#8,1#8,1#8,12#8,17#8,12#8,20#8,1#8,28#8,1#8,29#8,29#8,52#8,57#8,8#8,
+ 29#8,52#8,29#8,29#8,29#8,140#8,2#8,57#8,21#8,2#8,5#8,40#8,69#8,148#8,140#8,28#8,
+ 88#8,29#8,36#8,29#8,0#8,92#8,80#8,69#8,13#8,76#8,3#8,160#8,1#8,160#8,3#8,36#8,
+ 44#8,56#8,132#8,97#8,5#8,26#8,11#8,156#8,5#8,2#8,1#8,116#8,132#8,6#8,44#8,96#8,
+ 92#8,144#8,104#8,108#8,64#8,80#8,124#8,0#8,1#8,1#8,3#8,10#8,1#8,13#8,2#8,0#8,
+ 1#8,2#8,4#8,6#8,3#8,2#8,0#8,249#8,1#8,246#8,2#8,3#8,4#8,255#8,5#8,6#8,
+ 7#8,8#8,16#8,15#8,9#8,245#8,64#8,242#8,236#8,135#8,98#8,137#8,36#8,33#8,33#8,37#8,
+ 28#8,32#8,53#8,44#8,54#8,38#8,85#8,137#8,38#8,209#8,134#8,209#8,93#8,38#8,97#8,65#8,
+ 97#8,93#8,37#8,29#8,53#8,60#8,29#8,98#8,37#8,197#8,37#8,137#8,97#8,167#8,98#8,133#8,
+ 93#8,97#8,97#8,98#8,37#8,134#8,129#8,132#8,1#8,225#8,146#8,147#8,97#8,97#8,145#8,98#8,
+ 97#8,85#8,65#8,65#8,129#8,53#8,97#8,97#8,208#8,37#8,248#8,0#8,206#8,202#8,155#8,39#8,
+ 224#8,11#8,21#8,111#8,203#8,245#8,61#8,230#8,250#8,240#8,244#8,108#8,244#8,109#8,225#8,27#8,
+ 95#8,86#8,131#8,149#8,243#8,244#8,110#8,58#8,196#8,88#8,38#8,174#8,209#8,66#8,232#8,6#8,
+ 93#8,10#8,110#8,34#8,110#8,165#8,186#8,208#8,99#8,113#8,118#8,228#8,32#8,252#8,203#8,0#8,
+ 62#8,140#8,62#8,12#8,78#8,33#8,245#8,33#8,177#8,0#8,181#8,183#8,239#8,91#8,51#8,142#8,
+ 205#8,105#8,12#8,174#8,145#8,245#8,182#8,221#8,67#8,60#8,97#8,112#8,203#8,38#8,56#8,255#8,
+ 161#8,29#8,142#8,191#8,3#8,0#8,143#8,153#8,207#8,221#8,254#8,8#8,0#8,224#8,250#8,225#8,
+ 33#8,254#8,6#8,197#8,155#8,242#8,50#8,154#8,226#8,160#8,4#8,194#8,69#8,138#8,51#8,75#8,
+ 160#8,210#8,210#8,30#8,177#8,87#8,246#8,133#8,140#8,86#8,198#8,133#8,70#8,165#8,49#8,43#8,
+ 20#8,13#8,73#8,0#8,73#8,52#8,178#8,37#8,10#8,96#8,103#8,57#8,123#8,242#8,103#8,52#8,
+ 9#8,57#8,57#8,209#8,180#8,0#8,132#8,253#8,76#8,38#8,26#8,243#8,61#8,223#8,160#8,70#8,
+ 176#8,140#8,55#8,221#8,241#8,107#8,190#8,65#8,155#8,162#8,163#8,184#8,37#8,180#8,201#8,220#8,
+ 45#8,207#8,47#8,211#8,51#8,146#8,47#8,17#8,249#8,144#8,50#8,69#8,130#8,186#8,214#8,18#8,
+ 105#8,146#8,168#8,17#8,68#8,180#8,161#8,93#8,43#8,54#8,33#8,226#8,80#8,206#8,90#8,41#8,
+ 112#8,46#8,46#8,142#8,9#8,255#8,159#8,206#8,107#8,114#8,20#8,19#8,234#8,217#8,153#8,228#8,
+ 171#8,198#8,215#8,89#8,73#8,169#8,112#8,82#8,8#8,203#8,154#8,160#8,74#8,139#8,18#8,115#8,
+ 2#8,227#8,120#8,5#8,16#8,232#8,109#8,113#8,106#8,10#8,96#8,85#8,224#8,228#8,90#8,39#8,
+ 81#8,97#8,74#8,120#8,49#8,97#8,210#8,195#8,205#8,127#8,121#8,197#8,47#8,163#8,249#8,122#8,
+ 38#8,179#8,190#8,21#8,80#8,227#8,151#8,172#8,22#8,234#8,53#8,94#8,22#8,57#8,250#8,220#8,
+ 21#8,27#8,154#8,202#8,66#8,181#8,100#8,140#8,204#8,54#8,199#8,116#8,123#8,163#8,207#8,179#8,
+ 210#8,140#8,218#8,232#8,72#8,209#8,23#8,59#8,196#8,145#8,164#8,127#8,11#8,133#8,71#8,57#8,
+ 123#8,191#8,5#8,192#8,31#8,251#8,239#8,124#8,40#8,9#8,41#8,138#8,141#8,70#8,66#8,146#8,
+ 16#8,165#8,3#8,41#8,135#8,3#8,232#8,23#8,66#8,20#8,229#8,160#8,14#8,204#8,185#8,248#8,
+ 58#8,231#8,80#8,173#8,80#8,61#8,51#8,248#8,46#8,83#8,92#8,194#8,161#8,76#8,74#8,228#8,
+ 69#8,240#8,158#8,132#8,252#8,29#8,71#8,66#8,19#8,31#8,85#8,150#8,26#8,241#8,65#8,20#8,
+ 179#8,238#8,82#8,142#8,49#8,54#8,76#8,134#8,72#8,23#8,225#8,15#8,30#8,159#8,193#8,233#8,
+ 52#8,143#8,245#8,237#8,65#8,75#8,62#8,85#8,153#8,26#8,111#8,55#8,166#8,235#8,143#8,239#8,
+ 158#8,196#8,120#8,34#8,4#8,131#8,52#8,35#8,72#8,232#8,247#8,214#8,248#8,252#8,202#8,26#8,
+ 154#8,95#8,54#8,131#8,241#8,233#8,236#8,194#8,187#8,25#8,158#8,201#8,248#8,81#8,229#8,232#8,
+ 236#8,220#8,103#8,230#8,138#8,27#8,199#8,97#8,68#8,199#8,23#8,56#8,204#8,115#8,60#8,213#8,
+ 143#8,163#8,203#8,149#8,167#8,105#8,230#8,18#8,158#8,18#8,214#8,143#8,95#8,172#8,235#8,250#8,
+ 9#8,93#8,38#8,222#8,196#8,121#8,227#8,35#8,151#8,21#8,10#8,211#8,237#8,205#8,80#8,249#8,
+ 49#8,110#8,199#8,239#8,71#8,118#8,227#8,101#8,60#8,133#8,95#8,215#8,17#8,1#8,187#8,190#8,
+ 70#8,163#8,96#8,4#8,162#8,184#8,186#8,104#8,33#8,46#8,41#8,156#8,250#8,112#8,98#8,56#8,
+ 213#8,183#8,20#8,63#8,76#8,113#8,243#8,152#8,21#8,31#8,213#8,236#8,60#8,195#8,108#8,71#8,
+ 42#8,149#8,243#8,119#8,17#8,210#8,103#8,161#8,224#8,103#8,42#8,54#8,156#8,191#8,131#8,203#8,
+ 116#8,123#8,123#8,166#8,216#8,69#8,60#8,34#8,110#8,134#8,50#8,23#8,180#8,151#8,69#8,216#8,
+ 226#8,64#8,43#8,55#8,28#8,170#8,5#8,121#8,244#8,135#8,57#8,27#8,117#8,65#8,160#8,88#8,
+ 40#8,22#8,161#8,40#8,203#8,133#8,113#8,32#8,34#8,162#8,61#8,138#8,105#8,195#8,35#8,18#8,
+ 225#8,93#8,30#8,149#8,136#8,119#8,40#8,98#8,7#8,203#8,2#8,117#8,109#8,212#8,86#8,58#8,
+ 224#8,112#8,192#8,150#8,2#8,237#8,73#8,76#8,145#8,31#8,80#8,121#8,204#8,0#8,187#8,207#8,
+ 94#8,233#8,203#8,129#8,8#8,248#8,152#8,31#8,176#8,0#8,247#8,152#8,255#8,213#8,88#8,96#8,
+ 121#8,11#8,189#8,56#8,144#8,79#8,8#8,234#8,152#8,31#8,136#8,28#8,229#8,241#8,136#8,171#8,
+ 177#8,32#8,242#8,166#8,27#8,27#8,153#8,26#8,202#8,6#8,179#8,150#8,205#8,80#8,196#8,198#8,
+ 219#8,106#8,132#8,207#8,229#8,121#8,66#8,235#8,67#8,227#8,16#8,196#8,153#8,99#8,106#8,14#8,
+ 200#8,169#8,188#8,60#8,43#8,9#8,45#8,35#8,209#8,92#8,244#8,16#8,35#8,241#8,19#8,42#8,
+ 3#8,139#8,62#8,166#8,199#8,230#8,217#8,132#8,43#8,11#8,216#8,44#8,206#8,172#8,216#8,184#8,
+ 90#8,16#8,31#8,251#8,241#8,158#8,14#8,20#8,203#8,103#8,44#8,159#8,163#8,241#8,79#8,244#8,
+ 22#8,25#8,150#8,72#8,182#8,84#8,40#8,92#8,71#8,78#8,251#8,170#8,250#8,82#8,62#8,112#8,
+ 46#8,221#8,171#8,177#8,232#8,48#8,230#8,106#8,56#8,177#8,16#8,222#8,68#8,116#8,161#8,193#8,
+ 10#8,139#8,231#8,215#8,127#8,217#8,241#8,59#8,12#8,247#8,51#8,10#8,242#8,250#8,44#8,172#8,
+ 222#8,87#8,185#8,139#8,69#8,64#8,116#8,236#8,151#8,210#8,83#8,209#8,70#8,219#8,47#8,200#8,
+ 217#8,187#8,118#8,189#8,83#8,241#8,69#8,221#8,4#8,159#8,165#8,231#8,192#8,180#8,234#8,186#8,
+ 65#8,74#8,155#8,168#8,225#8,159#8,91#8,115#8,154#8,138#8,9#8,228#8,232#8,179#8,81#8,83#8,
+ 49#8,209#8,58#8,186#8,121#8,195#8,48#8,21#8,42#8,83#8,226#8,25#8,102#8,159#8,138#8,201#8,
+ 214#8,108#8,227#8,79#8,160#8,227#8,47#8,46#8,214#8,252#8,63#8,78#8,237#8,63#8,210#8,127#8,
+ 129#8,4#8,62#8,113#8,145#8,147#8,169#8,96#8,30#8,128#8,31#8,154#8,148#8,95#8,85#8,54#8,
+ 231#8,58#8,62#8,191#8,144#8,110#8,217#8,169#8,248#8,78#8,224#8,136#8,159#8,21#8,185#8,51#8,
+ 221#8,201#8,114#8,82#8,184#8,97#8,101#8,34#8,53#8,186#8,118#8,157#8,138#8,54#8,129#8,218#8,
+ 200#8,78#8,68#8,185#8,49#8,131#8,132#8,95#8,110#8,149#8,205#8,89#8,104#8,51#8,1#8,54#8,
+ 226#8,93#8,187#8,38#8,60#8,96#8,105#8,62#8,91#8,146#8,221#8,188#8,101#8,126#8,2#8,22#8,
+ 251#8,148#8,147#8,101#8,48#8,167#8,70#8,39#8,47#8,133#8,147#8,202#8,211#8,228#8,163#8,141#8,
+ 235#8,209#8,161#8,222#8,77#8,96#8,161#8,62#8,0#8,5#8,117#8,200#8,16#8,176#8,134#8,172#8,
+ 51#8,90#8,220#8,58#8,1#8,113#8,53#8,37#8,244#8,102#8,36#8,204#8,203#8,105#8,25#8,164#8,
+ 216#8,37#8,205#8,106#8,203#8,4#8,45#8,205#8,20#8,83#8,140#8,33#8,211#8,12#8,33#8,203#8,
+ 117#8,41#8,28#8,22#8,35#8,85#8,146#8,104#8,168#8,30#8,149#8,136#8,47#8,202#8,194#8,231#8,
+ 142#8,121#8,111#8,45#8,3#8,164#8,43#8,214#8,73#8,105#8,38#8,21#8,205#8,14#8,202#8,27#8,
+ 95#8,95#8,58#8,10#8,185#8,32#8,151#8,154#8,178#8,26#8,121#8,240#8,174#8,185#8,34#8,168#8,
+ 104#8,154#8,138#8,111#8,249#8,61#8,211#8,230#8,51#8,22#8,110#8,154#8,10#8,236#8,94#8,231#8,
+ 62#8,37#8,223#8,103#8,28#8,136#8,142#8,183#8,172#8,63#8,65#8,11#8,108#8,31#8,3#8,36#8,
+ 32#8,224#8,136#8,241#8,11#8,45#8,126#8,1#8,103#8,237#8,11#8,110#8,54#8,88#8,200#8,127#8,
+ 158#8,0#8,3#8,98#8,31#8,214#8,149#8,199#8,89#8,92#8,241#8,235#8,71#8,17#8,233#8,220#8,
+ 146#8,16#8,46#8,7#8,96#8,110#8,8#8,104#8,192#8,247#8,140#8,62#8,140#8,154#8,10#8,201#8,
+ 61#8,9#8,241#8,53#8,193#8,86#8,217#8,41#8,73#8,214#8,8#8,108#8,53#8,19#8,99#8,80#8,
+ 131#8,253#8,121#8,34#8,242#8,118#8,115#8,54#8,104#8,154#8,52#8,83#8,133#8,140#8,113#8,163#8,
+ 27#8,154#8,102#8,170#8,107#8,239#8,180#8,254#8,204#8,95#8,61#8,51#8,168#8,219#8,245#8,28#8,
+ 23#8,218#8,122#8,76#8,108#8,100#8,183#8,244#8,58#8,193#8,151#8,119#8,12#8,46#8,44#8,3#8,
+ 132#8,237#8,203#8,162#8,139#8,215#8,150#8,51#8,124#8,8#8,99#8,34#8,111#8,0#8,218#8,0#8,
+ 207#8,41#8,13#8,205#8,29#8,236#8,208#8,52#8,227#8,85#8,89#8,170#8,170#8,201#8,63#8,121#8,
+ 112#8,116#8,162#8,121#8,99#8,78#8,36#8,244#8,231#8,51#8,164#8,188#8,151#8,24#8,218#8,88#8,
+ 125#8,12#8,39#8,29#8,201#8,201#8,45#8,237#8,62#8,232#8,204#8,53#8,48#8,204#8,29#8,60#8,
+ 51#8,236#8,180#8,199#8,177#8,233#8,183#8,11#8,118#8,255#8,192#8,20#8,156#8,254#8,2#8,0#8,
+ 228#8,229#8,9#8,82#8,105#8,42#8,236#8,236#8,242#8,96#8,35#8,170#8,13#8,249#8,85#8,249#8,
+ 246#8,106#8,199#8,141#8,214#8,70#8,29#8,8#8,90#8,186#8,174#8,155#8,148#8,175#8,236#8,33#8,
+ 64#8,27#8,151#8,180#8,20#8,221#8,226#8,45#8,43#8,202#8,42#8,221#8,183#8,244#8,100#8,73#8,
+ 42#8,20#8,218#8,230#8,170#8,213#8,212#8,58#8,86#8,103#8,55#8,114#8,213#8,114#8,81#8,214#8,
+ 33#8,223#8,94#8,116#8,107#8,59#8,110#8,237#8,197#8,110#8,126#8,240#8,27#8,101#8,59#8,10#8,
+ 90#8,153#8,88#8,181#8,88#8,57#8,218#8,26#8,250#8,192#8,60#8,160#8,129#8,48#8,102#8,60#8,
+ 86#8,171#8,12#8,198#8,198#8,33#8,102#8,187#8,186#8,246#8,150#8,229#8,25#8,15#8,197#8,140#8,
+ 217#8,65#8,43#8,57#8,130#8,74#8,8#8,86#8,230#8,8#8,228#8,192#8,130#8,174#8,232#8,128#8,
+ 93#8,135#8,104#8,0#8,32#8,86#8,192#8,238#8,247#8,86#8,207#8,123#8,1#8,39#8,4#8,136#8,
+ 229#8,169#8,3#8,77#8,234#8,217#8,102#8,4#8,136#8,245#8,231#8,195#8,44#8,239#8,12#8,183#8,
+ 60#8,55#8,97#8,172#8,36#8,25#8,135#8,184#8,83#8,64#8,225#8,15#8,41#8,126#8,203#8,149#8,
+ 201#8,10#8,114#8,71#8,65#8,209#8,142#8,213#8,115#8,146#8,192#8,205#8,150#8,239#8,213#8,119#8,
+ 84#8,35#8,48#8,82#8,191#8,174#8,161#8,94#8,205#8,231#8,164#8,90#8,236#8,127#8,235#8,33#8,
+ 43#8,223#8,202#8,38#8,194#8,197#8,212#8,184#8,109#8,15#8,35#8,192#8,142#8,108#8,153#8,94#8,
+ 149#8,83#8,118#8,197#8,86#8,33#8,28#8,75#8,96#8,12#8,250#8,230#8,161#8,248#8,72#8,145#8,
+ 137#8,143#8,93#8,25#8,3#8,187#8,124#8,44#8,183#8,127#8,98#8,182#8,193#8,51#8,17#8,139#8,
+ 48#8,213#8,244#8,9#8,119#8,142#8,179#8,56#8,137#8,139#8,214#8,54#8,100#8,3#8,200#8,94#8,
+ 86#8,191#8,168#8,125#8,105#8,226#8,186#8,134#8,192#8,246#8,70#8,223#8,97#8,119#8,224#8,46#8,
+ 54#8,187#8,21#8,1#8,23#8,232#8,9#8,69#8,22#8,20#8,41#8,86#8,65#8,233#8,156#8,132#8,
+ 172#8,232#8,44#8,217#8,57#8,85#8,155#8,5#8,118#8,29#8,115#8,113#8,3#8,144#8,82#8,146#8,
+ 240#8,15#8,41#8,53#8,200#8,97#8,157#8,82#8,75#8,108#8,164#8,96#8,119#8,224#8,60#8,118#8,
+ 131#8,11#8,43#8,230#8,214#8,15#8,141#8,97#8,45#8,103#8,25#8,81#8,65#8,96#8,216#8,144#8,
+ 125#8,78#8,143#8,74#8,156#8,15#8,223#8,187#8,219#8,66#8,102#8,188#8,197#8,119#8,137#8,36#8,
+ 16#8,60#8,165#8,73#8,194#8,212#8,38#8,143#8,54#8,251#8,18#8,110#8,237#8,177#8,140#8,8#8,
+ 113#8,134#8,37#8,145#8,35#8,201#8,78#8,151#8,206#8,160#8,59#8,94#8,75#8,218#8,96#8,155#8,
+ 75#8,155#8,117#8,154#8,54#8,159#8,102#8,43#8,154#8,60#8,124#8,146#8,142#8,38#8,119#8,8#8,
+ 124#8,86#8,153#8,15#8,118#8,165#8,139#8,1#8,20#8,34#8,150#8,88#8,164#8,91#8,154#8,166#8,
+ 1#8,90#8,239#8,157#8,75#8,106#8,9#8,67#8,23#8,14#8,81#8,246#8,40#8,248#8,144#8,84#8,
+ 7#8,247#8,100#8,226#8,249#8,212#8,73#8,198#8,141#8,163#8,103#8,47#8,90#8,177#8,43#8,214#8,
+ 8#8,160#8,53#8,210#8,236#8,144#8,5#8,188#8,192#8,198#8,88#8,186#8,110#8,64#8,3#8,137#8,
+ 128#8,80#8,136#8,0#8,200#8,125#8,125#8,59#8,133#8,149#8,201#8,105#8,32#8,7#8,36#8,100#8,
+ 27#8,4#8,37#8,118#8,50#8,153#8,188#8,31#8,231#8,124#8,252#8,78#8,112#8,201#8,48#8,230#8,
+ 155#8,13#8,230#8,29#8,129#8,221#8,207#8,98#8,237#8,89#8,187#8,94#8,77#8,51#8,234#8,213#8,
+ 250#8,30#8,126#8,65#8,78#8,236#8,164#8,1#8,219#8,157#8,116#8,81#8,189#8,13#8,234#8,23#8,
+ 120#8,146#8,255#8,25#8,240#8,49#8,200#8,61#8,0#8,0#8,2#8,0#8,4#8,0#8,5#8,0#8,
  119#8,15#8,88#8,2#8,73#8,231#8,89#8,37#8,73#8,71#8,92#8,28#8,221#8,5#8,34#8,2#8,
- 218#8,0#8,160#8,0#8,121#8,0#8,140#8,0#8,13#8,0#8,5#8,0#8,19#8,69#8,8#8,58#8,
- 7#8,57#8,36#8,56#8,5#8,55#8,4#8,54#8,5#8,55#8,0#8,50#8,0#8,50#8,0#8,112#8,
+ 218#8,0#8,160#8,0#8,121#8,0#8,140#8,0#8,13#8,0#8,5#8,0#8,19#8,0#8,8#8,0#8,
+ 7#8,0#8,38#8,0#8,5#8,0#8,4#8,0#8,5#8,0#8,0#8,0#8,0#8,0#8,0#8,0#8,
  170#8,104#8,166#8,223#8,241#8,129#8,245#8,210#8,96#8,123#8,148#8,161#8,202#8,68#8,202#8,57#8
 ]
 def emuKeygenImage:Image:=⟨vmKgCode,vmKgData⟩
-theorem emuKeygen_byteSize:emuKeygenImage.byteSize=2556:=by decide +kernel
-theorem emuKeygen_codeLen:vmKgCode.length=147:=by decide +kernel
-theorem emuKeygen_dataLen:vmKgData.length=1968:=by decide +kernel
-theorem vmKgData_aligned:vmKgData.length % 16=0:=by decide +kernel
-theorem emuKeygen_dataBase:dataBase emuKeygenImage=0xfff850:=by decide +kernel
+theorem emuKeygen_byteSize:emuKeygenImage.byteSize=2688:=by decide +kernel
+theorem emuKeygen_codeLen:vmKgCode.length=148:=by decide +kernel
+theorem emuKeygen_dataLen:vmKgData.length=2096:=by decide +kernel
+theorem emuKeygen_dataBase:dataBase emuKeygenImage=0xfff7d0:=by decide +kernel
 theorem vmKgData_tail (s:MachineState) :
-    s.writeBytesAsWords 0xffffb8#64 (vmKgData.drop 1896) =
+    s.writeBytesAsWords 0xffffb8#64 (vmKgData.drop 2024) =
      s.writeBytesAsWords 0xffffb8#64 s54KgData:=by
- have h:vmKgData.drop 1896=s54KgData:=by decide +kernel
+ have h:vmKgData.drop 2024=s54KgData:=by decide +kernel
  rw [h]
 abbrev PV (i:Nat):Word:=0x1000#64+W64 (4*i)
 abbrev PC_BOOT_LOOP:Word:=PV 3
-abbrev PC_LZ_CP:Word:=PV 16
-abbrev PC_BOOT_LIT:Word:=PV 24
-abbrev PC_L_RS1_CHK:Word:=PV 31
-abbrev PC_L_RS1_ST:Word:=PV 33
-abbrev PC_L_RS2:Word:=PV 34
-abbrev PC_L_IMM:Word:=PV 38
-abbrev PC_L_SCALE:Word:=PV 47
-abbrev PC_L_NEXT:Word:=PV 51
-abbrev PC_READ_BIT:Word:=PV 53
-abbrev PC_RBIT_OK:Word:=PV 57
-abbrev PC_READ_BITS:Word:=PV 63
-abbrev PC_RB_LP:Word:=PV 64
-abbrev PC_HUFF_REG:Word:=PV 68
-abbrev PC_HUFF_DEC:Word:=PV 69
-abbrev PC_HD_LP:Word:=PV 71
-abbrev PC_HD_HIT:Word:=PV 77
-abbrev PC_BOOT_DONE:Word:=PV 81
-abbrev PC_ZERO_BLOB:Word:=PV 83
-abbrev PC_VM_FETCH:Word:=PV 87
-abbrev PC_DECODE_LINK:Word:=PV 53
-abbrev PC_HANDLERS_BASE:Word:=PV 105
-abbrev PC_VM_BR_TAKEN:Word:=PV 107
-abbrev PC_VM_WB:Word:=PV 108
+abbrev PC_LZ_CP:Word:=PV 17
+abbrev PC_BOOT_LIT:Word:=PV 25
+abbrev PC_L_RS1_CHK:Word:=PV 32
+abbrev PC_L_RS1_ST:Word:=PV 34
+abbrev PC_L_RS2:Word:=PV 35
+abbrev PC_L_IMM:Word:=PV 39
+abbrev PC_L_SCALE:Word:=PV 48
+abbrev PC_L_NEXT:Word:=PV 52
+abbrev PC_READ_BIT:Word:=PV 54
+abbrev PC_RBIT_OK:Word:=PV 58
+abbrev PC_READ_BITS:Word:=PV 64
+abbrev PC_RB_LP:Word:=PV 65
+abbrev PC_HUFF_REG:Word:=PV 69
+abbrev PC_HUFF_DEC:Word:=PV 70
+abbrev PC_HD_LP:Word:=PV 72
+abbrev PC_HD_HIT:Word:=PV 78
+abbrev PC_BOOT_DONE:Word:=PV 82
+abbrev PC_ZERO_BLOB:Word:=PV 84
+abbrev PC_VM_FETCH:Word:=PV 88
+abbrev PC_DECODE_LINK:Word:=PV 54
+abbrev PC_HANDLERS_BASE:Word:=PV 106
+abbrev PC_VM_BR_TAKEN:Word:=PV 108
+abbrev PC_VM_WB:Word:=PV 109
 abbrev MAX_HLEN:Nat:=8
-abbrev VM_DATA_BASE:Nat:=0xfff850
+abbrev VM_DATA_BASE:Nat:=0xfff7d0
 abbrev OFF_T_TAG:Nat:=0
-abbrev OFF_T_REG:Nat:=127
-abbrev OFF_T_IMM:Nat:=134
-abbrev OFF_TAG_INFO:Nat:=66
-abbrev OFF_BS:Nat:=158
+abbrev OFF_T_REG:Nat:=71
+abbrev OFF_T_IMM:Nat:=79
+abbrev OFF_TAG_INFO:Nat:=105
+abbrev OFF_BS:Nat:=172
 abbrev N_UOPS:Nat:=1210
-abbrev KG_BLOB_PAD:Nat:=1896
-abbrev KG_BLOB_DWORDS:Nat:=237
+abbrev KG_BLOB_PAD:Nat:=2024
+abbrev KG_BLOB_DWORDS:Nat:=253
 def s54KgUops64:List (BitVec 64):=[
- 70368744230941#64,18446736377141841949#64,180388632605#64,30064834589#64,
- 140737488363549#64,309237706781#64,38654707741#64,10012748#64,
- 8599935005#64,13631632#64,17193553949#64,52776558182429#64,
- 6322204456989#64,1628189#64,57373#64,4175487108#64,
- 4309704733#64,64437665889#64,3770728476#64,64437149793#64,
- 17193027653#64,3760242744#64,3224909904#64,3773874336#64,
- 952156188#64,3234857104#64,17193553949#64,18446744069428795421#64,
- 18446743833205538852#64,18446744069415110685#64,18446743661393215524#64,13631632#64,
- 18446741213271357469#64,1769526575133#64,3237478540#64,21474885661#64,
- 37597216908#64,17592186064925#64,206158485533#64,7036874417825821#64,
- 25754960369029149#64,146038855744#64,68724772921#64,281474976718877#64,
- 4295024669#64,4295028765#64,274894223389#64,38654707741#64,
- 10012748#64,8599935005#64,72091173004#64,3369648288#64,
- 37597216908#64,3770730552#64,3370696748#64,3237478540#64,
- 3370706972#64,68729489484#64,3371221048#64,34372896837#64,
- 18446743871859247133#64,175170388108#64,17327194148#64,154631454749#64,
- 106316693644#64,3771254812#64,3371221048#64,3222325292#64,
- 140810649740#64,38400950364#64,1099805#64,3222278172#64,
- 243889864844#64,3222278172#64,3760242744#64,3222849580#64,
- 209530126476#64,3491239980#64,4309704733#64,18446743493352620120#64,
- 18446741599824705565#64,2851858284552#64,2851858284552#64,2851858284552#64,
- 2851858284552#64,2851858284552#64,2851858284552#64,2851858284552#64,
- 2851858284552#64,2851858284552#64,2851858284552#64,2851858284552#64,
- 2851858284552#64,2851858284552#64,2851858284552#64,3639658656#64,
- 3639662708#64,3773874336#64,4041269364#64,4041742496#64,
- 417390620#64,684247068#64,684255380#64,3906525212#64,
- 3636467740#64,3222847636#64,3770728476#64,806885404#64,
- 806936724#64,3770728476#64,952156188#64,30077413433#64,
- 244814766149#64,3773360208#64,579820634141#64,3236440188#64,
- 3236489348#64,90196983865#64,683726892#64,3369654300#64,
- 3369650324#64,3773349932#64,244825776185#64,417390620#64,
- 3370180636#64,3370174612#64,30080034885#64,3370706972#64,
- 206173634652#64,9007199254790173#64,18446744069427216413#64,3636467740#64,
- 3222847636#64,3770728476#64,244825768005#64,30064822301#64,
- 71953809444#64,4297599005#64,1628189#64,57373#64,
- 59421#64,6815900#64,18446743867567437853#64,175036170380#64,
- 3640131724#64,38134087820#64,72628043916#64,90196983865#64,
- 90206945349#64,106316693644#64,184686225477#64,90197508153#64,
- 3223857232#64,90196983865#64,90206945349#64,140676432012#64,
- 94492487749#64,180401782841#64,3237015632#64,10269#64,
- 12317#64,14365#64,18446728113611106304#64,4295028765#64,
- 184699383865#64,10269#64,12317#64,14365#64,
- 18446728113611106304#64,14166045#64,14692381#64,15218717#64,
- 16308276#64,34376048692#64,68735789108#64,137455267892#64,
- 18446728113611106304#64,4295028765#64,184699383865#64,10269#64,
- 12317#64,14365#64,18446728113611106304#64,14166045#64,
- 14692381#64,15218717#64,16308276#64,34376048692#64,
- 68735789108#64,103095529524#64,18446728113611106304#64,171815006260#64,
- 206174746653#64,15728796#64,4295028765#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,18446742338542764040#64,
- 52776558184477#64,4308125725#64,34364981388#64,68719525940#64,
- 71945945228#64,103079264308#64,106305683596#64,87960930271261#64,
- 70368744185885#64,5222692816925#64,2156573#64,281474976763933#64,
- 49181#64,274877964317#64,5298205#64,3360686220#64,
- 3772252264#64,3502819356#64,137454217245#64,18446743987959627816#64,
- 105553116319773#64,158329674403869#64,18446736514568183837#64,55325#64,
+ 70368744230941#64,18446736377141841949#64,180388636701#64,30064773149#64,
+ 140737488359453#64,309237706781#64,38654765085#64,10012748#64,
+ 8599935005#64,13631632#64,17193553949#64,52776558188573#64,
+ 6322206070813#64,2627613#64,57373#64,148955268#64,
+ 4309704733#64,64437665889#64,3235962908#64,64439246945#64,
+ 17193027653#64,3759194168#64,3235436624#64,3773874336#64,
+ 3636510748#64,3234857104#64,17193553949#64,18446744069416163357#64,
+ 18446743833192955940#64,18446744069429848093#64,18446743661407895588#64,13631632#64,
+ 18446741213271347229#64,1769526575133#64,3234857100#64,21474887709#64,
+ 37728813196#64,274891591709#64,17592186073117#64,206158489629#64,
+ 7036874417776669#64,25754960369080349#64,8070503308806111261#64,2199035899933#64,
+ 1152921504606871581#64,281474976714781#64,4295024669#64,42949707805#64,
+ 4294969373#64,10012748#64,8599935005#64,72088551564#64,
+ 3905472672#64,37728813196#64,3771254840#64,3358113836#64,
+ 3234857100#64,3358074908#64,68729489484#64,133157142625#64,
+ 12897548317#64,175973073036#64,3221798968#64,21487994949#64,
+ 34372845660#64,154619396153#64,154631454749#64,106314072204#64,
+ 4175478812#64,3221798968#64,3235432492#64,140808028300#64,
+ 34508636252#64,14207005#64,3235436572#64,243887243404#64,
+ 3235436572#64,3759194168#64,3237003308#64,209393287308#64,
+ 1626402860#64,274891591709#64,4309704733#64,18446743474710511656#64,
+ 18446741324944152605#64,2783138807816#64,3759194168#64,3237003308#64,
+ 209393287308#64,1626402860#64,274891591709#64,4309704733#64,
+ 18446743474710511656#64,18446741324944152605#64,2628519985160#64,4040698016#64,
+ 4040695924#64,3773874336#64,4041269364#64,4041795744#64,
+ 3907051548#64,3358074908#64,3358115988#64,550029340#64,
+ 3234383900#64,3234381972#64,3770728476#64,818470940#64,
+ 820037780#64,3368075292#64,952156188#64,30077409337#64,
+ 244827867205#64,3369654352#64,579820634141#64,3235389564#64,
+ 3235440772#64,90196459577#64,549509164#64,685299740#64,
+ 685293716#64,3370698796#64,244826294329#64,3370180636#64,
+ 3235962908#64,3235954836#64,30080034885#64,3236489244#64,
+ 206173634652#64,9007199254790173#64,18446744069427216413#64,3235444764#64,
+ 3237527700#64,3770728476#64,244825768005#64,30064822301#64,
+ 71953809444#64,4297072669#64,16308253#64,57373#64,
+ 59421#64,6291612#64,18446743867561121821#64,175029878924#64,
+ 3633840268#64,38127796364#64,72621752460#64,90196983865#64,
+ 90206945349#64,106310402188#64,184686225477#64,90197508153#64,
+ 3223857232#64,90196983865#64,90206945349#64,140670140556#64,
+ 94492475461#64,180401795129#64,3237015632#64,51229#64,
+ 12317#64,14365#64,18446728113611104256#64,4295028765#64,
+ 184699383865#64,51229#64,12317#64,14365#64,
+ 18446728113611104256#64,14207005#64,14692381#64,15218717#64,
+ 10016820#64,34369757236#64,68729497652#64,137448976436#64,
+ 18446728113611104256#64,4295028765#64,184699383865#64,51229#64,
+ 12317#64,14365#64,18446728113611104256#64,14207005#64,
+ 14692381#64,15218717#64,10016820#64,34369757236#64,
+ 68729497652#64,103089238068#64,18446728113611104256#64,171808716852#64,
+ 206168430621#64,16253084#64,685299740#64,685293716#64,
+ 820043804#64,820037780#64,3235962908#64,3235954836#64,
+ 3368075292#64,954787868#64,3236489244#64,18437736874454859805#64,
+ 4307560477#64,30064822301#64,244826294329#64,18446744069427742749#64,
+ 685293716#64,685307948#64,3370184748#64,3370174612#64,
+ 3236962452#64,3237003308#64,3357548624#64,4295018525#64,
+ 550029340#64,54910255144#64,16308253#64,12640285#64,
+ 3370706988#64,6291612#64,6291612#64,6291612#64,
+ 6291612#64,6291612#64,6291612#64,6291612#64,
+ 6291612#64,6291612#64,6291612#64,6291612#64,
+ 6291612#64,6291612#64,6291612#64,6291612#64,
+ 6291612#64,6291612#64,6291612#64,6291612#64,
+ 6291612#64,6291612#64,6291612#64,6291612#64,
+ 6291612#64,6291612#64,6291612#64,6291612#64,
+ 52776558182429#64,4307560477#64,34367078540#64,68719525940#64,
+ 71948042380#64,103079266356#64,106441998476#64,70368744198173#64,
+ 87960930271261#64,5222692816925#64,5302301#64,7395357#64,
+ 274877964317#64,49181#64,281474976761885#64,678428812#64,
+ 3772252264#64,3358074908#64,137454217245#64,18446743987959627816#64,
+ 105553116272669#64,158329674403869#64,18446736514568163357#64,55325#64,
  57373#64,59421#64,4295028765#64,137454743609#64,
- 12317#64,14365#64,18446744056530210845#64,1058880#64,
- 18446728113611106304#64,672137360#64,18446744056530735133#64,18446743988348125272#64,
- 3637510284#64,38131466380#64,72625422476#64,137452638237#64,
- 18446743766096150568#64,105553116301341#64,158329674403869#64,18446736514568183837#64,
- 281474976763933#64,1213860837113885#64,1924157954077#64,28701#64,
- 2199023271965#64,4295016477#64,1891633208#64,4125#64,
- 8221#64,4302336029#64,6309917#64,55325#64,
- 57373#64,59421#64,534557#64,1060893#64,
- 2148381#64,18446728921064980480#64,18446743936275335197#64,4728884#64,
- 34364469300#64,68724209716#64,18446729814418155520#64,18446743903127732264#64,
- 3637510284#64,38131466380#64,72625422476#64,103092899869#64,
- 2080254197848#64,579613#64,1105949#64,2156573#64,
- 3023673239604#64,3058032980020#64,51229#64,18446728921064980480#64,
- 14157853#64,14684189#64,15212573#64,18446744069418795037#64,
- 18446743541137801252#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,18446743420874522632#64,
- 18446743420874522632#64,18446743420874522632#64,14365#64,281474976718877#64,
- 52776558182429#64,7559147683980#64,7593507422348#64,68723177529#64,
- 10269#64,12317#64,3229120592#64,2154548#64,
- 34361894964#64,68721635380#64,103081320477#64,120261711929#64,
- 2014845008#64,18446734830939957248#64,17182539833#64,1354809372#64,
- 6669425705100#64,6703919661196#64,684245048#64,3224383568#64,
- 4297599005#64,94489329693#64,18446743802055491624#64,81607575621#64,
- 7902745126941#64,1099519510557#64,171811850297#64,1221118032#64,
- 30068490297#64,1970324837029917#64,3235436572#64,278247506060#64,
- 206172635165#64,68734732340#64,72089075852#64,34375002141#64,
- 34373949469#64,18446743991045586984#64,4298651677#64,1769526575133#64,
- 18446743372559810600#64,1477468749832#64,120260708421#64,55834624029#64,
- 776328445992#64,106313547812#64,5298205#64,52776558182429#64,
- 6597082398749#64,3149853#64,30064773149#64,257698037768#64,
- 73014493213#64,106313547812#64,893358495773#64,52776558182429#64,
- 8761745915933#64,55837724741#64,8589936669#64,120259084296#64,
- 81604427805#64,364145279012#64,1168236402717#64,70368744226845#64,
- 18446735861744713757#64,73017593925#64,4294969373#64,12886003809#64,
- 176107343929#64,3502243980#64,6665803452468#64,175300935820#64,
- 6700163190836#64,209660674188#64,6734522929204#64,244020412556#64,
- 6768882667572#64,278380150924#64,8590987333#64,137453164573#64,
+ 12317#64,14365#64,18446744056530259997#64,13682752#64,
+ 18446728113611104256#64,550502544#64,18446744056543367197#64,18446743989166014552#64,
+ 3625451660#64,38119407756#64,72613363852#64,137440532509#64,
+ 18446743764741914664#64,105553116303389#64,158329674403869#64,18446736514568163357#64,
+ 281474976716829#64,1213860837113885#64,1924157964317#64,30749#64,
+ 2199023271965#64,4295016477#64,2025871416#64,2077#64,
+ 20509#64,4302862365#64,1101853#64,55325#64,
+ 57373#64,59421#64,5777437#64,536605#64,
+ 5294109#64,18446728921064980480#64,18446743936284282909#64,13641780#64,
+ 34373382196#64,68733122612#64,18446729814418153472#64,18446743905409957928#64,
+ 3625451660#64,38119407756#64,72613363852#64,103080794141#64,
+ 2080913227864#64,5822493#64,581661#64,5302301#64,
+ 3023666948148#64,3058026688564#64,51229#64,18446728921064980480#64,
+ 14178333#64,14682141#64,15224861#64,18446744069418795037#64,
+ 18446743541137801252#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,18446731566764785664#64,
+ 18446731566764785664#64,18446731566764785664#64,63517#64,281474976718877#64,
+ 10269#64,7559149781132#64,7593509519500#64,12317#64,
+ 52776558182429#64,68735780921#64,3234353232#64,2152500#64,
+ 34361892916#64,68721633332#64,103081320477#64,120262279225#64,
+ 1354774608#64,18446734830939955200#64,17183064121#64,1891680284#64,
+ 6669425705100#64,6703919661196#64,818462776#64,3223857232#64,
+ 4298125341#64,94489329693#64,18446743802056015912#64,81607010373#64,
+ 7902747219997#64,1099516921885#64,171801362489#64,3234383952#64,
+ 30081073209#64,1970324837031965#64,3770728476#64,278245933196#64,
+ 206171064349#64,68733689908#64,72490156172#64,34373949469#64,
+ 34372370461#64,18446743991178231848#64,4311283741#64,1769526575133#64,
+ 18446743372572393512#64,1477468749832#64,120262805573#64,55834624029#64,
+ 776328445992#64,106313547812#64,7401501#64,52776558182429#64,
+ 6597082398749#64,2627613#64,30064773149#64,257698037768#64,
+ 73014493213#64,106313547812#64,893360599069#64,52776558182429#64,
+ 8761745915933#64,55837202501#64,8589936669#64,120259084296#64,
+ 81604427805#64,364145279012#64,1168238506013#64,70368744226845#64,
+ 18446735861744713757#64,73017071685#64,4294969373#64,12886528097#64,
+ 176107343929#64,3502243980#64,6665805025332#64,175300935820#64,
+ 6700164763700#64,209660674188#64,6734524502068#64,244020412556#64,
+ 6768884240436#64,278380150924#64,8591513669#64,137454743581#64,
  309250277405#64,18446744069415110685#64,18446743798832168996#64,18446744017888135197#64,
- 738734424093#64,3368079520#64,70368744226845#64,18446737098695295005#64,
- 3234910236#64,17179869192#64,53277#64,14682141#64,
- 15208477#64,15779869#64,180388642845#64,49181#64,
- 274877964317#64,274883209245#64,579820646429#64,115978831929#64,
- 5298205#64,34373369948#64,13686860#64,18446744056543367197#64,
- 18446744039363987508#64,171811850297#64,1221118032#64,415811664#64,
- 3369599116#64,68867850380#64,103361806476#64,3772252264#64,
- 15206452#64,34374946868#64,68734732340#64,4039690372#64,
- 30065823801#64,30065823813#64,244826298425#64,3624931408#64,
- 30077929541#64,2283280412#64,18446744069418795037#64,18446743661396885540#64,
- 579613#64,1105949#64,13158429#64,6815900#64,
- 16263197#64,18446743455250530333#64,103079251997#64,1407374883586077#64,
- 2644020#64,34362384436#64,4300775493#64,4785074604115997#64,
- 4294969373#64,137447870493#64,103079215112#64,21475409977#64,
- 3230142492#64,1056820#64,259174957144#64,18446742458801911808#64,
+ 738734424093#64,3368075424#64,70368744228893#64,18446737098695821341#64,
+ 3234383900#64,17179869192#64,51229#64,14157853#64,
+ 14684189#64,15210525#64,180388642845#64,49181#64,
+ 274877964317#64,274885306397#64,579820646429#64,115978850361#64,
+ 7395357#64,34372845660#64,13162572#64,18446744056542840861#64,
+ 18446744039364005940#64,171800270905#64,412127312#64,948998224#64,
+ 2430075020#64,68867850380#64,103361806476#64,3772252264#64,
+ 15206452#64,34374946868#64,68734687284#64,4028110980#64,
+ 30065823801#64,30065823813#64,244814764089#64,3624931408#64,
+ 30066350149#64,3493345308#64,18446744069418795037#64,18446743661396885540#64,
+ 579613#64,1105949#64,1624093#64,6291612#64,
+ 9992221#64,18446743455244261405#64,103079241757#64,1407374883594269#64,
+ 7886900#64,34367627316#64,4300769349#64,4785074604101661#64,
+ 4294969373#64,137444200477#64,103079215112#64,21475409977#64,
+ 3226472476#64,1056820#64,259174957144#64,18446742458801911808#64,
  1068375212120#64,103080312884#64,103091798052#64,34360838196#64,
- 4308123745#64,4295493689#64,3221751836#64,274880538653#64,
+ 4308123745#64,4295493689#64,3221751836#64,274885802013#64,
  18446743833191383048#64,2216203188224#64,4295016477#64,140660703324#64,
  2388001880064#64,34359738376#64,826246430808#64,18446743317795371008#64,
- 18446743953450530816#64,18446744069416689693#64,2662879787008#64,18446743747292037128#64,
- 381320953996#64,519162560652#64,8589936669#64,8589973533#64,
- 36910399524#64,4304967737#64,274880538653#64,21475409977#64,
- 3230142492#64,1056820#64,876173391872#64,532588527652#64,
- 4295493661#64,4300789817#64,18446743888355393576#64,618479495197#64,
- 8589936669#64,8589973533#64,36910399524#64,4304967737#64,
- 274880538653#64,18446742853938903040#64,21475409977#64,2160115740#64,
- 103091849268#64,2429079712#64,4040216604#64,13690932#64,
- 34373431348#64,3904897164#64,38398853260#64,68732059788#64,
- 104556134488#64,25770377273#64,2160115740#64,68733163596#64,
- 106715676812#64,77323096140#64,244020412556#64,4295493661#64,
- 4300789817#64,18446743665017094184#64,3435973836808#64,618479495197#64,
- 4294969373#64,53016526936#64,4295493689#64,274880538653#64,
- 18446744004990074888#64,21475409977#64,3230142492#64,1056820#64,
- 53152317528#64,18446743317795371008#64,18446743953450530816#64,18446744004990074888#64,
- 34897657996#64,5348024557553693#64,28701#64,1892155532#64,
- 34372896797#64,4302336029#64,18446744005534285864#64,2010044694536#64,
- 21475409977#64,3230142492#64,1056820#64,18446742458801911808#64,
+ 18446743953450526720#64,18446744069416689693#64,2662879787008#64,18446743747292037128#64,
+ 381323051148#64,519164657804#64,8589936669#64,8589979677#64,
+ 37313052708#64,4306546745#64,274885802013#64,21475409977#64,
+ 1354809372#64,12591156#64,876173391872#64,532588527652#64,
+ 4295493661#64,4300789817#64,18446743888355393576#64,618485282845#64,
+ 8589936669#64,8589979677#64,37313052708#64,4306546745#64,
+ 274885802013#64,18446742853938903040#64,21475409977#64,2696986652#64,
+ 103091849268#64,1757991072#64,4040216604#64,13641780#64,
+ 34373382196#64,683671692#64,35177627788#64,68732059788#64,
+ 104556134488#64,25770377273#64,2696986652#64,68733159500#64,
+ 106447241356#64,77323096140#64,244020412556#64,4295493661#64,
+ 4300789817#64,18446743665017094184#64,3435973836808#64,618485282845#64,
+ 4294969373#64,53016526936#64,4295493689#64,274885802013#64,
+ 18446744004990074888#64,21475409977#64,3226472476#64,1056820#64,
+ 53152317528#64,18446743317795371008#64,18446743953450526720#64,18446744004990074888#64,
+ 34897657996#64,5348024557553693#64,16413#64,1086849164#64,
+ 34372896797#64,4299178013#64,18446744005531140136#64,2010044694536#64,
+ 21475409977#64,3226472476#64,1056820#64,18446742458801911808#64,
  449899921496#64,103080312884#64,343609966628#64,34360838196#64,
- 25770377273#64,2294333468#64,34372374580#64,171811330100#64,
- 3637559324#64,295292108888#64,4308082757#64,4308123745#64,
+ 25770377273#64,1354809372#64,34372374580#64,171811330100#64,
+ 3503865884#64,295292108888#64,4308082757#64,4308123745#64,
  17192452188#64,14209053#64,55031365672#64,4308125725#64,
  37716230284#64,18446743695752429576#64,4295493689#64,3221751836#64,
- 274880538653#64,2662879787008#64,18446743609853083656#64,2216203188224#64,
- 2388001880064#64,18446743953450530816#64,18446743541133606920#64,34897657996#64,
- 25770377273#64,2294333468#64,12601396#64,4925812092485661#64,
- 12889671737#64,3234383900#64,12583052#64,34372370461#64,
- 18446744025537970216#64,18446742853938903040#64,2152477#64,2418065568#64,
- 3237015580#64,4925812092485661#64,6509108836493341#64,12887050297#64,
- 3370706972#64,171812847708#64,18446743970646126621#64,18446744039365077021#64,
- 68735223884#64,12889671737#64,3234383900#64,13160500#64,
- 3504865420#64,3636985996#64,18446744069428795421#64,18446743884730990600#64,
- 28701#64,4295540793#64,18446742768039557120#64,12601408#64,
+ 274885802013#64,2662879787008#64,18446743609853083656#64,2216203188224#64,
+ 2388001880064#64,18446743953450526720#64,18446743541133606920#64,34897657996#64,
+ 25770377273#64,1354809372#64,12634164#64,4925812092485661#64,
+ 12898060345#64,3234383900#64,12583052#64,34372370461#64,
+ 18446744025537970216#64,18446742853938903040#64,2152477#64,1746976928#64,
+ 3237007388#64,4925812092485661#64,6509108836497437#64,12887050297#64,
+ 3371759644#64,171812847708#64,18446743970644021277#64,18446744039366129693#64,
+ 68733159500#64,12898060345#64,3234383900#64,13117492#64,
+ 687341708#64,3636985996#64,18446744069428795421#64,18446743884730990600#64,
+ 16413#64,4295540793#64,18446742768039557120#64,12601408#64,
  893357916252#64,4295020573#64,463856531456#64,18446744069419354141#64,
- 18446742939838199808#64,55325#64,4295540793#64,19876806744#64,
- 377959798836#64,13680669#64,18446742527521388544#64,4295540793#64,
- 4307599389#64,18446742768039557120#64,817938460#64,12632128#64,
- 484261757068#64,481040584756#64,446690230364#64,18446742458801911808#64,
- 415545426012#64,18446744069419354141#64,18446744069428273181#64,68734212153#64,
- 3369654352#64,553383886988#64,12899631161#64,5136918325024797#64,
- 3636510748#64,12589108#64,18446742939838199808#64,94504009804#64,
- 484261757068#64,18446744069416206365#64,68721049636#64,18446743128816809984#64,
- 549760061492#64,18446743953450530816#64,18446744069416730653#64,5348024557553693#64,
- 12892295225#64,3502819356#64,3234332812#64,4302336029#64,
+ 18446742939838244864#64,55325#64,4295540793#64,19474153560#64,
+ 377965041716#64,13680669#64,18446742527521388544#64,4295540793#64,
+ 4307599389#64,18446742768039557120#64,415285276#64,12632128#64,
+ 484267524236#64,481046351924#64,446690230364#64,18446742458801911808#64,
+ 415542280284#64,18446744069419354141#64,18446744069428273181#64,68734212153#64,
+ 3369654352#64,553389654156#64,12899631161#64,5136918325024797#64,
+ 3636510748#64,12589108#64,18446742939838244864#64,94504009804#64,
+ 484267524236#64,18446744069416206365#64,68721049636#64,18446743128816809984#64,
+ 549765828660#64,18446743953450526720#64,18446744069416730653#64,5348024557553693#64,
+ 12889149497#64,3502819356#64,3234332812#64,4299178013#64,
  18446743592673214472#64,53277#64,463856531456#64,18446742458801911808#64,
- 71948042332#64,18446744069419354141#64,18446742939838199808#64,94502930508#64,
+ 71944896604#64,18446744069419354141#64,18446742939838244864#64,94502930508#64,
  18446743163176484872#64,876173391872#64,18446742853938903040#64,55325#64,
- 57373#64,4295542881#64,68732584028#64,54224486488#64,
- 103081891892#64,103081885760#64,18446744069427224605#64,171801339956#64,
- 1745403960#64,240520796212#64,415285276#64,12899633209#64,
+ 51229#64,4295540833#64,68732059740#64,53821833304#64,
+ 103087134772#64,103087130688#64,18446744069427742749#64,171806566452#64,
+ 671662136#64,240526045236#64,817938460#64,12898060345#64,
  3234383900#64,12583052#64,34372370461#64,18446744025404276824#64,
- 206158434333#64,5348024557559837#64,12892295225#64,3504359452#64,
- 138661593176#64,14688308#64,34374475805#64,2418065568#64,
- 4039163932#64,94501912652#64,18446743953463050276#64,85899360256#64,
- 18446743919090728968#64,4295542881#64,4295493661#64,18446741135965028444#64,
- 18446744069415110685#64,4295493701#64,18446743798834276381#64,4295016477#64,
- 18446741379691839524#64,8589983773#64,18446742768039557120#64,12601408#64,
- 309242363996#64,18446744069419354141#64,18446742939838199808#64,13680692#64,
- 377959798836#64,18446744069428795421#64,3636510816#64,12897497145#64,
- 12884951069#64,18446742768039557120#64,817938460#64,12632128#64,
- 18446744069427224605#64,519162560652#64,18446744069419354141#64,381320953996#64,
- 94502930508#64,18446743764484489308#64,18446740156699377672#64,274886354996#64,
- 309246095412#64,412325261364#64,446685001780#64,18014398509531165#64,
- 107386814493#64,38667337785#64,18446743764471969792#64,68733685812#64,
- 1614297220#64,81618063429#64,81607575621#64,1626402948#64,
- 3502819356#64,955314204#64,4310757433#64,3371233308#64,
- 4300261445#64,14209076#64,1626402948#64,3502819356#64,
+ 206158434333#64,5348024557559837#64,12889149497#64,3771760668#64,
+ 139601117272#64,14688308#64,34374475805#64,1746976928#64,
+ 4039163932#64,94501912652#64,18446743953463050276#64,85899405312#64,
+ 18446743919090728968#64,4295540833#64,4295493661#64,18446741135964504156#64,
+ 18446744069415110685#64,4295493701#64,18446743798839539741#64,4295016477#64,
+ 18446741376616890404#64,8589983773#64,18446742768039557120#64,12601408#64,
+ 309242363996#64,18446744069419354141#64,18446742939838244864#64,13680692#64,
+ 377965041716#64,18446744069428795421#64,3235387488#64,12886480953#64,
+ 12884951069#64,18446742768039557120#64,415285276#64,12632128#64,
+ 18446744069427224605#64,519164657804#64,18446744069419354141#64,381323051148#64,
+ 94502930508#64,18446743764484489308#64,18446740156699377672#64,274888452148#64,
+ 309248192564#64,412327358516#64,446687098932#64,4611721202799527965#64,
+ 18446736377141315613#64,4308125753#64,18446743764471969792#64,68733642804#64,
+ 81607010373#64,81607536709#64,1626392708#64,1614336132#64,
+ 807938076#64,3502819356#64,4308125753#64,3358074908#64,
+ 1613244548#64,14207028#64,4302360645#64,3502819356#64,
  3369599116#64,15257652#64,72223293580#64,34374996020#64,
  106583031948#64,68734734388#64,140942770316#64,103094472756#64,
  175302508684#64,3772252264#64,115978850361#64,3502819356#64,
  3369599116#64,15257652#64,72223293580#64,34374996020#64,
  106583031948#64,68734734388#64,140942770316#64,103094472756#64,
- 175302508684#64,3772252264#64,85899401245#64,12899111009#64,
- 12898584633#64,3370698780#64,13158452#64,3371223068#64,
- 4039700628#64,3237015580#64,3237003412#64,3368075292#64,
- 18446744069428795421#64,18446743884745146404#64,3237005408#64,4308125725#64,
- 34372845604#64,61469#64,49181#64,141465485452#64,
- 175019917452#64,4295016477#64,55325#64,3772252264#64,
- 3772252264#64,3772252264#64,3772252264#64,3772252264#64,
- 3772252264#64,3772252264#64,3772252264#64,3772252264#64,
- 3772252264#64,3772252264#64,3772252264#64,3772252264#64,
- 3772252264#64,3772252264#64,55834624029#64,19864748120#64,
- 68722147380#64,16253084#64,12317#64,188992716892#64,
- 137453160505#64,137452111941#64,137453162565#64,12595252#64,
- 34372370484#64,3368075396#64,3234906272#64,3358601348#64,
- 817938460#64,3368075396#64,12897497145#64,16253084#64,
- 446679275572#64,515398703156#64,3636510776#64,415285276#64,
- 16253084#64,34362409012#64,146849952#64,2672692#64,
- 3368087580#64,16253084#64,309240322100#64,4295540793#64,
- 3636523168#64,274880577588#64,3237015580#64,2429079712#64,
- 4040216604#64,3767582880#64,4039163932#64,3636518940#64,
- 3670172#64,519561019532#64,13690932#64,34373431348#64,
- 14692404#64,34374432820#64,68720052281#64,206161100852#64,
- 3368075292#64,18446743764471969792#64,515400333364#64,257698037768#64,
- 18446741874686834717#64,2199023304733#64,20401619032#64,18446743644213360669#64,
- 30068490297#64,1970324837029917#64,3235436572#64,274892068916#64,
- 141736069177#64,415811664#64,3369599116#64,49181#64,
- 274877964317#64,274883209245#64,3772252264#64,579820646429#64,
- 15259700#64,34375000116#64,68734732340#64,4039690372#64,
- 34374467641#64,34372370501#64,240531333177#64,3235962960#64,
- 53277#64,16253084#64,3226468492#64,72617033868#64,
- 107110989964#64,138249502860#64,172743458956#64,49181#64,
- 5298205#64,274877964317#64,274883209245#64,3772252264#64,
- 16253084#64,34362409012#64,146849952#64,2672692#64,
- 3368087580#64,2418065568#64,4039163932#64,3636461708#64,
+ 175302508684#64,3772252264#64,15259700#64,34374991924#64,
+ 68734732340#64,103094472756#64,3369601052#64,3356018836#64,
+ 3502299164#64,3503878292#64,3369654300#64,3369650324#64,
+ 3371233308#64,1626402976#64,140560500#64,140558496#64,
+ 3630223476#64,1624823968#64,3505451036#64,3369654300#64,
+ 3369650324#64,3371233308#64,4029163548#64,683720732#64,
+ 683722900#64,3369654300#64,3369650324#64,3368079388#64,
+ 3637559392#64,4307599389#64,34372321316#64,53277#64,
+ 55325#64,140928614540#64,175422570636#64,4295016477#64,
+ 55325#64,3772252264#64,55834624029#64,19462094936#64,
+ 68727390260#64,16253084#64,6173#64,188992716892#64,
+ 137453160505#64,137452111941#64,137453162565#64,12589108#64,
+ 34372370484#64,3368075396#64,3502293152#64,3357022340#64,
+ 3222804508#64,3357022340#64,12886480953#64,16253084#64,
+ 446684518452#64,515403991092#64,3636510776#64,3368075292#64,
+ 16253084#64,34367651892#64,146849952#64,7915572#64,
+ 3368087580#64,16253084#64,309245564980#64,4295540793#64,
+ 3636514976#64,274885820468#64,3502293020#64,1757991072#64,
+ 3234910236#64,1759568032#64,3235962908#64,3638616092#64,
+ 15204508#64,519566786700#64,13690932#64,34373431348#64,
+ 14692404#64,34374432820#64,68720050233#64,206166345780#64,
+ 3234383900#64,18446743764471969792#64,515406100532#64,257698037768#64,
+ 18446741874686871581#64,2199023304733#64,20401619032#64,18446743644213397533#64,
+ 30077929529#64,1970324837031965#64,3370178588#64,274892113972#64,
+ 141736071225#64,3369128016#64,3503816844#64,49181#64,
+ 274877964317#64,274885306397#64,3772252264#64,579820646429#64,
+ 15259700#64,34374991924#64,68734732340#64,4039690372#64,
+ 34372370489#64,34372370501#64,240531333177#64,3235962960#64,
+ 53277#64,16253084#64,3362783372#64,72619131020#64,
+ 107113087116#64,138251600012#64,172745556108#64,49181#64,
+ 7395357#64,274877964317#64,274885306397#64,3772252264#64,
+ 16253084#64,34367651892#64,146849952#64,7915572#64,
+ 3368087580#64,1746976928#64,4039163932#64,3636461708#64,
  38130417804#64,72221720716#64,4297072669#64,537919628#64,
- 16253084#64,2418065568#64,4039163932#64,18446742527521388544#64,
- 171801339956#64,1745403960#64,415285276#64,817938460#64,
- 4297072669#64,17192505373#64,13682752#64,550502544#64,
- 34372845604#64,549453968#64,3670172#64,18446744069427744797#64,
- 2429599904#64,4039163932#64,270583864#64,68732112948#64,
- 3502819408#64,72087502988#64,3670172#64,519561019532#64,
- 18446742853938903040#64,515400333364#64,4925812092485661#64,12889671737#64,
- 3234383900#64,18446744039362971700#64,5136918325024797#64,3489667116#64,
- 223351406684#64,18446744069427744797#64,2429599904#64,4039163932#64,
- 77322043468#64,12897534009#64,3636510748#64,415811680#64,
- 3368026252#64,6509108836493341#64,12898584633#64,3370698780#64,
- 13158452#64,18446743833191383048#64,16253084#64,519561019532#64,
- 18446742853938903040#64,515400333364#64,49181#64,5735052650536989#64,
- 24980904183130141#64,12887007289#64,1185413070940#64,14729245#64,
- 3760244764#64,4039114892#64,103095005213#64,34372370461#64,
- 18446744008358101032#64,34359793693#64,653386055768#64,53277#64,
- 3637559324#64,17729323048#64,2146333#64,3636512796#64,
- 17729847336#64,2148381#64,3504359452#64,3504877596#64,
- 13160477#64,3370678300#64,3770728476#64,12609565#64,
- 3370137628#64,4722740#64,12589108#64,190728110168#64,
- 121211191384#64,1099828#64,1634356#64,72759115816#64,
- 106450386980#64,34360838196#64,34361372724#64,54910779432#64,
- 271581324#64,34364475421#64,34359738376#64,405799052#64,
- 34372370461#64,34362896413#64,18446743766488317992#64,18446743524504240168#64,
- 14731293#64,15261725#64,13166621#64,4309178425#64,
- 18446743403694653448#64,49181#64,3760244764#64,18446744039362975773#64,
- 4295020573#64,206172115001#64,295696334936#64,14684212#64,
- 34374424628#64,34374475805#64,1099828#64,1634356#64,
- 18446743957490106404#64,34360838196#64,34361372724#64,18446743905950498852#64,
- 4295016477#64,68720576564#64,3502819408#64,72075968652#64,
- 68721100852#64,3502819408#64,72076492940#64,18446743764471906312#64,
+ 15204508#64,1746976928#64,4039163932#64,18446742527521388544#64,
+ 171806566452#64,671662136#64,3224424476#64,416337948#64,
+ 4297072669#64,17193551901#64,13156416#64,549978256#64,
+ 34372321316#64,550502544#64,15204508#64,18446744069427220509#64,
+ 1758511264#64,4039163932#64,270585912#64,68732110900#64,
+ 3369128016#64,72221720716#64,15204508#64,519566786700#64,
+ 18446742853938903040#64,515406100532#64,4925812092485661#64,12889671737#64,
+ 3368075292#64,18446744039362447412#64,5136918325024797#64,3489720364#64,
+ 223351406684#64,18446744069427744797#64,1758511264#64,4039163932#64,
+ 77322043468#64,12897534009#64,3636510748#64,3905472608#64,
+ 3368026252#64,6509108836483101#64,12898586681#64,3502293020#64,
+ 12634164#64,18446743833191383048#64,16253084#64,519566786700#64,
+ 18446742853938903040#64,515406100532#64,49181#64,5735052650536989#64,
+ 24980904183080989#64,12887050297#64,1185424080988#64,14729245#64,
+ 3370178588#64,4039114892#64,103095005213#64,34372370461#64,
+ 18446744008626536488#64,34359750685#64,656193618008#64,55325#64,
+ 819511324#64,20547895336#64,13156381#64,3224424476#64,
+ 20548943912#64,13160477#64,3772311580#64,685305884#64,
+ 13686813#64,3492296732#64,3770728476#64,12601373#64,
+ 3771760668#64,15210548#64,12587060#64,190201725016#64,
+ 122419150936#64,1626164#64,1056820#64,69269979176#64,
+ 106570973220#64,34361364532#64,34360795188#64,55031365672#64,
+ 418381964#64,34375002141#64,34359738376#64,284164236#64,
+ 34372370461#64,34375528477#64,18446743765427159080#64,18446743527323336744#64,
+ 14729245#64,2678813#64,12593181#64,4298125369#64,
+ 18446743403694653448#64,49181#64,3370178588#64,18446744039364024349#64,
+ 4295018525#64,206171547705#64,295696334936#64,14684212#64,
+ 34374424628#64,34374475805#64,1099828#64,1626164#64,
+ 18446743956819542052#64,34360838196#64,34361364532#64,18446743905413627940#64,
+ 4295016477#64,68720576564#64,684247120#64,72075968652#64,
+ 68721100852#64,684247120#64,72076492940#64,18446743764471906312#64,
  16253084#64,68720576564#64,103080316980#64,18446744069428273181#64,
- 34360836148#64,4307599457#64,51552190500#64,13166621#64,
- 14731293#64,15261725#64,16253084#64,588280496268#64,
- 68734212153#64,3369654352#64,553383886988#64,18446742939838199808#64,
+ 34360836148#64,4307599457#64,51552190500#64,13156381#64,
+ 14731293#64,12640285#64,16253084#64,588286263436#64,
+ 68734212153#64,3369654352#64,553389654156#64,18446742939838244864#64,
  34360836148#64,4307599457#64,14731293#64,17192452132#64,
  13682717#64,85912502348#64,106301489292#64,18446743128816809984#64,
- 549760061492#64,584119810100#64,16253084#64,588280496268#64,
- 481577402508#64,18446742853938903040#64,55325#64,19864748120#64,
- 103081891892#64,137438957597#64,137441581108#64,85899360256#64,
- 4295542881#64,4295540765#64,17192976476#64,18446744069415157789#64,
- 171801368628#64,3636510776#64,415285276#64,817938460#64,
- 12632128#64,481040584756#64,4295493701#64,18446743798834276381#64,
- 21475364921#64,2282754076#64,34360838196#64,4308125725#64,
+ 549765828660#64,584125577268#64,16253084#64,588286263436#64,
+ 481583169676#64,18446742853938903040#64,55325#64,19462094936#64,
+ 103087134772#64,137438957597#64,137446830132#64,85899405312#64,
+ 4295540833#64,4295542813#64,17192452188#64,18446744069415159837#64,
+ 171806611508#64,3637035064#64,817938460#64,415285276#64,
+ 12632128#64,481046351924#64,4295493701#64,18446743798839539741#64,
+ 21475364921#64,1343229980#64,34360838196#64,4308125725#64,
  37716230284#64,72210186380#64,106301489292#64,1056820#64,
- 584119810100#64,16253084#64
+ 584125577268#64,16253084#64
 ]
 structure BitSt where
  pos:Nat
@@ -1635,20 +1858,20 @@ def vmImmediate (tImm:List Byte) (st:BitSt):Option (Word × BitSt):=do
    some (sextNat raw w,st'')
  else
   some ((BitVec.ofNat 8 sym).signExtend 64,st')
-def lzLen (op _tag:Nat):Nat :=
- ((BitVec.ofNat 8 op).signExtend 64).toNat
-def lzBias (tag fl:Nat):Word :=
+def lzLen (op tag:Nat):Nat :=
+ ((BitVec.ofNat 8 op).signExtend 64 &&& W64 (VM_DATA_BASE - 159+tag)).toNat
+def lzBias (op fl:Nat):Word :=
  let f:=(BitVec.ofNat 8 fl).signExtend 64
  ((f &&& 48#64) <<< ((31#64:Word).toNat % 64)) |||
- ((f &&& 64#64) <<< ((W64 (VM_DATA_BASE - 279+tag)).toNat % 64))
+ ((f &&& 64#64) <<< (((BitVec.ofNat 8 op).signExtend 64).toNat % 64))
 def lzCopyAux (bias:Word) (dist:Nat):Nat -> List Word -> Option (List Word)
  | 0,acc => some acc
  | k+1,acc => do
   let w ← acc[dist - 1]?
   lzCopyAux bias dist k ((w+bias) :: acc)
 def immShiftAmt (fl:Nat):Nat :=
- (0x20c31000 >>> (fl &&& 28)) % 64
-def regOffset (ord:Nat):Word:=W64 (VM_DATA_BASE - 279+OFF_T_REG+ord) <<< 3
+ (0x2030c000 >>> (fl &&& 28)) % 64
+def regOffset (ord:Nat):Word:=W64 (VM_DATA_BASE - 159+OFF_T_REG+ord) <<< 3
 def vmRegDecode (t:List Byte) (st:BitSt):Option (Nat × BitSt):=do
  let (idx,st') ← huffDecMode true t st
  return ((regOffset idx).truncate 8 |>.toNat,st')
@@ -1669,7 +1892,7 @@ def vmDecodeAux (tTag tReg tImm tagInfo:List Byte) :
    else do
     let (d0,st2) ← readBits db st1
     let dist:=d0+1
-    let acc' ← lzCopyAux (lzBias tag fl) dist ln acc
+    let acc' ← lzCopyAux (lzBias op fl) dist ln acc
     vmDecodeAux tTag tReg tImm tagInfo fuel (rem+1 - ln) st2 acc'
   else
    let (rd8,st2) ← if fl &&& 32 != 0 then vmRegDecode tReg st1 else some (0,st1)
@@ -1688,17 +1911,50 @@ def vmDecodeAux (tTag tReg tImm tagInfo:List Byte) :
 def vmTTag:List Byte:=(vmKgData.drop OFF_T_TAG).take MAX_HLEN
 def vmTReg:List Byte:=(vmKgData.drop OFF_T_REG).take MAX_HLEN
 def vmTImm:List Byte:=(vmKgData.drop OFF_T_IMM).take 26
-def vmTagInfo:List Byte:=(List.range 58).flatMap fun i =>
+def vmTagInfo:List Byte:=(List.range 63).flatMap fun i =>
  [vmKgData.getD (8+i) 0#8,vmKgData.getD (OFF_TAG_INFO+i) 0#8]
-theorem tagColumnLength:vmTagInfo.length=116:=by decide +kernel
-theorem tagColumns:∀ i:Fin 58,
+theorem tagColumnLength:vmTagInfo.length=126:=by decide +kernel
+theorem tagColumns:∀ i:Fin 63,
     vmTagInfo[2*i.val]?=vmKgData[8+i.val]? /\
     vmTagInfo[2*i.val+1]?=vmKgData[OFF_TAG_INFO+i.val]?:=by decide +kernel
 def vmDecodeKg:Option (List Word) :=
  vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo N_UOPS N_UOPS
   ⟨OFF_BS,vmKgData.drop OFF_BS,0,0⟩ []
-set_option maxHeartbeats 0 in
-theorem vmDecodeKg_eq:vmDecodeKg=some s54KgUops64:=by decide +kernel
+private theorem kgDecodePart0 (fuel:Nat) :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo (fuel+140) 1210 ⟨172,vmKgData.drop 172,0,0⟩ [] =
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel 1063 ⟨450,vmKgData.drop 450,11,4⟩ (s54KgUops64.take 147).reverse:=by
+ exact (Eq.refl _)
+private theorem kgDecodePart1 (fuel:Nat) :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo (fuel+140) 1063 ⟨450,vmKgData.drop 450,11,4⟩ (s54KgUops64.take 147).reverse =
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel 768 ⟨709,vmKgData.drop 709,38,7⟩ (s54KgUops64.take 442).reverse:=by
+ exact (Eq.refl _)
+private theorem kgDecodePart2 (fuel:Nat) :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo (fuel+140) 768 ⟨709,vmKgData.drop 709,38,7⟩ (s54KgUops64.take 442).reverse =
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel 623 ⟨996,vmKgData.drop 996,0,0⟩ (s54KgUops64.take 587).reverse:=by
+ exact (Eq.refl _)
+private theorem kgDecodePart3 (fuel:Nat) :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo (fuel+140) 623 ⟨996,vmKgData.drop 996,0,0⟩ (s54KgUops64.take 587).reverse =
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel 468 ⟨1269,vmKgData.drop 1269,0,3⟩ (s54KgUops64.take 742).reverse:=by
+ exact (Eq.refl _)
+private theorem kgDecodePart4 (fuel:Nat) :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo (fuel+140) 468 ⟨1269,vmKgData.drop 1269,0,3⟩ (s54KgUops64.take 742).reverse =
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel 306 ⟨1535,vmKgData.drop 1535,20,6⟩ (s54KgUops64.take 904).reverse:=by
+ exact (Eq.refl _)
+private theorem kgDecodePart5 (fuel:Nat) :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo (fuel+140) 306 ⟨1535,vmKgData.drop 1535,20,6⟩ (s54KgUops64.take 904).reverse =
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel 149 ⟨1785,vmKgData.drop 1785,3,3⟩ (s54KgUops64.take 1061).reverse:=by
+ exact (Eq.refl _)
+private theorem kgDecodeLast :
+    vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo 370 149 ⟨1785,vmKgData.drop 1785,3,3⟩ (s54KgUops64.take 1061).reverse=some s54KgUops64:=by decide +kernel
+theorem vmDecodeKg_eq:vmDecodeKg=some s54KgUops64 :=
+ (kgDecodePart0 1070).trans <|
+ (kgDecodePart1 930).trans <|
+ (kgDecodePart2 790).trans <|
+ (kgDecodePart3 650).trans <|
+ (kgDecodePart4 510).trans <|
+ (kgDecodePart5 370).trans <|
+
+ kgDecodeLast
 def uopOp (u:BitVec 64):Nat:=(u.extractLsb' 0 8).toNat
 def uopBase (u:BitVec 64):Nat:=uopOp u - uopOp u % 2
 def uopUseImm (u:BitVec 64):Bool:=decide (uopOp u % 2=1)
@@ -2351,10 +2607,10 @@ theorem runs_sim
    fun _ _ _ ⟨t,z,p⟩ hc =>
     ⟨t,z,hp _ _ _ p hc⟩
 
-def jt:Nat:=0x11200200401000040029002049420000010000000000000000001000000000800200000800080000000000800010010102080202080000202010002004080040001081028800024809010002000000000110080800080000000200000081000000000000000000000000000000000044100008080800000000000000000000000000000200000000000000001010000400000008081
-def roots:List Nat:=[0x27300000000000,0x3fe190a1f7fa3dea7300000000007,0x3fe1903c287dfe8f7ad6f27c66730000000000f,0x3fd1f84408bc3e709bd7dea9cd9a0000000002e,0xff47e11022f0f9c8849bd7f39c61ea9cd9a00000000040,0xff47e11022f0f9cde22126f5fc65ea9cd9a00000000048,0x5912270548926da6b211ef79cdee2b239ea9fd8d0004d85188d,0x522da6b211ef79cdee2b239ea9fd8d0005205188d,0x5912270548926da6b211ef79cdee2b239ea9fd8d0004d85488d,0x522da6b211ef79cdee2b239ea9fd8d0005205488d,0x5912270548926da6b211ef79cdee2b239ea9fd8d0004d85888d,0x522da6b211ef79cdee2b239ea9fd8d0005205888d,0x5912270548926da6b211ef79cdee2b239ea9fd8d0004d85b88d,0x522da6b211ef79cdee2b239ea9fd8d0005205b88d,0x5912270548926da6b211ef79cdee2b239ea9fd8d0004d85f88d,0x522da6b211ef79cdee2b239ea9fd8d0005205f88d,0x242b31ba8110539cc6f7bbde737b885ea9fd8d0000008c88d,0x5912270548926da6b211ef79cdee2b239ea9fd8d0000009d88d,0x813bde737b8875ace7187aa7f00000000107,0xb31ba812217aa7f0000000010f,0x242b31ba810e731bdeef79cdee217aa7f00000000117,0x2da6b2118ac8e7aa7f00000000128,0x164489c1522da6b2118ac8e7aa7f0000000012e,0x164489c152249b69ac847bde737b8ac8e7aa7f00000000132,0x591c77aa7f000000001bc,0x2855912671e4f7aa7f000000001c3,0x16471fb8e6f7d7aa7f000000001dd,0x621043ba1564499c793fc3efb9ddf358c65ea9fd8d000000e51ff,0x2855912671e4ff0fbee777cc65ea9fd8d000000e520f,0x2855912671e4f46bc3efb9ddf1ea9fd8d000000e5217,0x7910821a1564499c793d1a3a0bef0fbde7351c61ea9fd8d000000e5220,0x1e442086855912671e4f468e82fbc3ef79cdef51c61ea9fd8d000000e5224,0x5912275151932cb6c212894817aa680000000024d,0x164489d45464cb2db084bbae737b894817aa680000000025c,0x29375151932cb6c212894817aa6800000000264,0x29375151932cb6c212894817aa6800000000267,0x932cb6c2127aa680000000026f,0xa4e4cb2db084a25205ea00000000272,0xa4e4cb2db084a25205ea00000000275,0xa4e4cb2db084a25205ea00000000287,0x75151932cb6c2127aa680000000028b,0x75151932cb6c212894817aa680000000028d,0x5912275151932cb6c212894817aa6800000000294,0x2ae591d45464cb2db084a25207197aa680000000029b,0x1d45464cb2db084b9c894817aa68000000002a0,0x489d45464cb2db084b9cd92252075ace3197aa68000000002b2,0x164489d45464cb2db084b9c894817aa68000000002bf,0x164489d45464cb2db084b9c89481ce3197aa68000000002c6,0x3f81f564489d45464cb2db084b9c89481cfb1b7aa68000000002d1,0x289ab964489d45464cb2db084b9c894817aa68000000002e0,0x3fba26ae5912275151932cb6c212e737a894817aa68000000002e9,0x289ab964489d45464cb2db084b9c894817aa68000000002f1,0xa26ae5912275151932cb6c212e7225207387aa6800000000307,0x289ab964489d45464cb2db084b9c894817aa680000000030d,0xab96475151932cb6c212894817aa6800000000315,0xfeeae75151932cb6c212f7a252075c7aa680000000031f,0xfeeae75151932cb6c21230fde89481ce7187aa6800000000325,0xfedd45464cb2db0848c328bdeea79c894817aa680000000032c,0xfedd45464cb2db0848c328bdeea79c894817aa6800000000334,0xa264cb2db084b9c894817aa6800000000340,0x24c6c1ea00000000353,0x2deef79cd6f180000000037f,0xb7bbde73180000000038f,0x5912275151932cb6c21289481c61ea9a19f000001263a5,0x164489d45464cb2db084b9c89481c61ea9a19f000001523a5,0xa26ae5912275151932cb6c212e72252075ac61ea9a19f0000017a3a5,0x289ab964489d45464cb2db084b9c89481c61ea9a19f000001883a5,0x66a26ae5912275151932cb6c212e72252075f7aa6800000175bb3,0xfec6675151932cb6c21230ca2f7ba9e736489481d7dea9a187000cd2043b3,0x6675151932cb6c21230ca2f7b6489481d7dea9a1874bf292043b3,0x199d45464cb2db0848c328bdee736489481d7dea9a187575292043b3,0x5912275151932cb6c212d9e25205ea9a19f0000012e3d8,0x5912275151932cb6c212d9e25205ea9a19f0000014b3d8,0xfee89ab964489d45464cb2db0848a3f7b9c89481c65ea9a19f00000171c24,0xfee89ab964489d45464cb2db0848a3f7b9c89481c65ea9a19f00000187c24,0xa4dd45464cb2db084bdee939ddf22520739c61ea9a19f00000135c3d,0xab9d45464cb2db084bdee939ddf22520739c61ea9a19f0000018b43d,0xa4dd45464cb2db0848bbe939ddf225205ea9a19f00000135c42,0xab9d45464cb2db0848bbe939ddf225205ea9a19f0000018b442,0x29375151932cb6c2122efa4e777c89481c69ea9a19f00000135c44,0x2ae75151932cb6c2122efa4e777c89481c69ea9a19f0000018b444,0xa4dd45464cb2db0848d82efa4e777c89481c69ea9a19f00000135c47,0xab9d45464cb2db0848d82efa4e777c89481c69ea9a19f0000018b447,0x29375151932cb6c2123e4d82efa4e777c89481c69ea9a19f00000135c4a,0x2ae75151932cb6c2123e4d82efa4e777c89481c69ea9a19f0000018b44a,0x26a4dd45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f00000135c51,0x26ab9d45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f0000018b451,0x10826a4dd45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f00000135c5c,0x10826ab9d45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f0000018b45c,0x18c26a4dd45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f00000135c5f,0x18c26ab9d45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f0000018b45f,0x26a4dd45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f00000135c61,0x26ab9d45464cb2db0848e7334bbf3fa4e777c89481d6329c69ea9a19f0000018b461,0xfea9375151932cb6c212463bbdf225205ea9a19f00000135c6e,0x3faab9d45464cb2db084bbbdf225205ea9a19f0000018b46e,0x29375151932cb6c21246225205ea9a19f00000135c80,0xab9d45464cb2db084a25205ea9a19f0000018b480,0x164489d45464cb2db084b9cde625205ea9a19f0000012b48a,0x164489d45464cb2db084b9cde625205ea9a19f0000015e48a,0x164489d45464cb2db084b9cdea25207397aa680000012cc95,0x164489d45464cb2db084b9cdea25207397aa680000015ec95,0x3fb75151932cb6c212f7b64894817aa680000012fca1,0xfedd45464cb2db084bdee7364894817aa680000015d4a1,0x199d45464cb2db0848c3894817aa680000012fca4,0x6675151932cb6c21230f9c894817aa680000015d4a4,0x6675151932cb6c21230e25207187aa680000012fca8,0x199d45464cb2db0848c3e7225207187aa680000015d4a8]
-def packed:Nat:=0x806708813083000c3c83005c3c23007c3823006c342300130313008c3303006b0c3300541313fc04849300145413070133830002e28301e282b300f282b3006292b30284b303fff40293000304630014029300147313d89ff0ef0204b783020007130184bf830174746300000f93c71ff0ef06a1382308113423000080670881308308013603cc9ff0ef006c3c23014353030005031300029463000583130012f293008c3283cbdff0ef0861302300656333010593130811342300008067000305930005851300050313000298630012f293008c3283fff58593018c3583010c350300008067fbdff06f005f382301f2e2b3010f3283005eb82301f2e2b3010eb28300100893fc629ee3008f3303008eb283fe6294e3000f3303000eb2830085051300853f0300053e8304c57463030f9f9300100f93ff86061300c5063300000893f69ff06f00171713000285930005851300050293f8c2e2e3fade6ee3008e0e130083839301ee302300c0006f0083031301de3023011fe863008f3f83008eb88301f89e6301f8ea63000f3f83000eb8830303f06302f378630003bf0300033e83010508330003879300f503b3010586b30008029300558e33005503330006081300c8646300e788330006079300c7e46300e287b30000029308c77e6300800713fe62eae3008282930186869300d2b02300c503330005029310060c63003c96130058c5b7001465370000089307813083e15ff0ef06113c2300008067fcdff06f0002b283006282b300331313001722b701de302300e2feb301cf8e33003e1e130123de03007683b3032303b3fff2831302028c6340e0073300124fb7ff82b283006282b3003d9313001182b707813083e75ff0ef06113c230000806701c2b82300ae6e330102be0300e51533005682b3032e02b3fffe0e130000806700a32023000e166300a2a0230002ee03004302930015051301e3033300f30333006413330284b303e7dff3ef005682b3032502b300008067019c3023001c8c9300c2b82300b2b42300a2b023005682b3032c82b3006286b30004b303028282b30084b2830000806700000073040186130400059300018513000002930301b42302f1b02300d1bc2300c1b82300a1b02300008067000006130065e5b3038313130085d593008595930273733301063303008635830006350308700393000000730401861304000593000002930065302300b36333021c95930405330300b50533000705b700751513f9c4051300b4746320000593e00405130400006f07813083074000ef005505330304b283010415130085b8030005b783008536830005360306113c230000806701c585b300be85b3032585b300ae853303250533006e8eb30404b30303ce8eb300141e930484be0300008067006286b30004b303028282b30084b28300008067007282b3006e12b30784b3830684b30300038067003f1f1303df7f33006f0f3303df7f3303c3033303d373330082b3030002bf03020fde13020ede93020f9e93020f886300000f13000080670104b2830174746300d00293000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700000073000005130010029302503423034030230000029300000a130003166300130313005a7333fc039ce3fff38393006282b3005a32b3005a0a3301433a33014303330003330300c30333003313130033f31301400393000000730275342301863383027530230106338300753c23008633830075382300063383006530230073033301b59393000000730275342301863383027530230106338300753c23008633830075382300063383006530230073033303577a33000533030011d39300d7073300169693010686b300f707330356f6b30137d793013757130358783301053703250000ef0095151301950513004005370689b8030609b7830489b6830409b603c75ff06ffa028ee301655d830469bc23fffd831306b9bc23fff285930002e28301e282b31ac000ef00300e13003f1f1301ff7f33ffff8f930584bf8300053f031f0000effffd8513040d86630002ed831d8000ef00200e13d85418e300100293fc04849300145413fff40413d4028ce30014041300147293fe1ff06f348000effe0294e30162d283005682b3032502b3008585930005b50302c5f26300c58633003d1613001305b703000713fe537ce3008282930002b023006283330033931300f282b30384b783006412b30284b303fff383930184e3830184bf8301747863000e0a6300147e130000039300000f9328c000ef478000eff31ff06f01655d832b0000effffd8513005d0a6324c000ef434000ef00000713f95ff06f001d0d130062b023007282b3003d1393001302b7fffc83133d0000ef08013603318000ef00029a63fff28313066138230165d303300000ef0002b283005302b30012433700359293086130230065633301059313fff38593fffd8513065d02632bc000ef0603866307013383065138230002e28301e282b331c000ef001e0e1300141e132f0003ef000502930584bf830172f4630014129300000f93368000effffd85134e4000ef001007130c0d8a630002ed83358000ef00141e1300000d13fd9ff06ffff28293005e302301df3023000e3e8301cf8e33003e1e1301035e03ff8f0f13fe83031302028663007f0f33003c939300172f3700118fb700668333032c8333000c82933c0000effe536ce30083031300033023005302b300329293001183370002b283005b02b300641293019c3423f89ff06f4f0000ef73c000ef718000eff99ff06f788000ef040484930064043300141413fadff06f005c34230012829300756863000e0393000304630012f3130012d51305d2f46301c38eb302833e0300833383006b033300641313008c328304039a63018c3383065cf6633fc000ef000c3c83005b0c33005412931d80006fff9d6ae3001d0d130082829301a2b02300000d13001302b7019c3423ff5ff06f58c000ef4fc000ef015cf863000c3c83005b0c3300541293ff5ff06f04048493001414130144786300100413090104933240006ffa5462e3001a1293001404130262bc23012e53030062bc23010e5303005982b30064129301447e63000fb82300ffb42300efb023008e3783000e370301c68e3303238e33018fb38300598fb300541293510000ef04048493001d9d9301b4166300200d930020041309010493fc546ce3001a12930014041308089063724000ef0002bc83005b02b30054129304048493001d9d9301b4166300200d930020041306b9bc2304a9bc23fb9ff06f0f5000effffc8513674000ef5e4000ef0d5cf26300c0006f0cd000ef02640263001003130b1000effcdff06f0404849300540433001414130012f293008c328300039e63018c33830e5cfe6355c000ef05447063000c3c83005b0c330054129301c0006f020b0c130010041300110b37001a5b930084ba830004ba03000509b701800913f70101130001049300008067000f0613000e8593000e0513fa0812e3fff80813007686b3007f5f13006eeeb3039f1313007ede93007e9e9302ef7f3301063f0300863e8300063e030000007301d53c2301c538230065302300d3633301f36333028f1f93ff853303ffc888930008d503000886630001851301b593930870071304018613040005930000029302a0081300060f1300058e9300050e13000008930080006f005888b39a888893000048b7027282b30ac00393ff328293fc0e92e3fffe8e9304838393020e0e13002f5f1305f3b023628e3f8303f3bc23620e3f8303f3b823618e3f8303f3b423610e3f8301f3b023029f9f93003f7f9300100e93011c5f1388838393000043b711018e1304729c63013003930200006f00200e9300dc5f137f838393000033b70d018e1300729e63011003930400006f00700e93000c0f1360038393000033b700018e1300729e630a72ec6300d0039301c6d29315c0006ff65be0e319c00293001b8b93fec5e8e300858593008505130055b82301053283030586130465b02300c585b300070637007b959300736333028c1393100a831373018513013c5c13fc5de2e301600293001d8d93005c6c3301b612b360b33c2360a3382300518333004d9293074000ef0156e6b301cd9693018c8c93010cb603008cb583000cb503005aeab300000c1300000d93010b92936e01b4236e01b02300003ab700010cb700000b93dbdff06fdc1ff06fdc5ff06fdc9ff06fdcdff06fdd1ff06fdd5ff06fdd9ff06fdddff06fde1ff06fde5ff06fde9ff06fdedff06fdf1ff06fdf5ff06fdf9ff06fdfdff06fe01ff06fe05ff06fe09ff06fe0dff06fe11ff06fe15ff06fe19ff06fe1dff06fe21ff06fe25ff06fe29ff06fe2dff06fe31ff06fe35ff06fe39ff06fe3dff06fe41ff06fe45ff06fe49ff06fe4dff06fe51ff06fe55ff06fe59ff06fe5dff06fe61ff06fe65ff06fe69ff06fe6dff06fe71ff06fe75ff06fe79ff06fe7dff06fe81ff06fe85ff06fe89ff06fe8dff06fe91ff06fe95ff06fe99ff06fe9dff06fea1ff06fea5ff06fea9ff06feadff06feb1ff06feb5ff06feb9ff06febdff06fec1ff06fec5ff06fec9ff06fecdff06fed1ff06fed5ff06fed9ff06feddff06fee1ff06fee5ff06fee9ff06feedff06fef1ff06fef5ff06fef9ff06fefdff06ff01ff06ff05ff06ff09ff06ff0dff06ff11ff06ff15ff06ff19ff06ff1dff06ff21ff06ff25ff06ff29ff06ff2dff06ff31ff06ff35ff06ff39ff06ff3dff06ff41ff06ff45ff06ff49ff06ff4dff06ff51ff06ff55ff06ff59ff06ff5dff06ff61ff06ff65ff06ff69ff06ff6dff06ff80b14e3fffb0b1300060c9300058c1300050b93d1dff0ef000008132c8137832c013703000c8613000c0593000b85131e9a7463018a0a1300ca382300ba342300aa3023fd596ee3e21ff0ef010ab803008ab783000ab703fe0a8a93d65ff0ef000c8813000c0793000b871300000613000005930000051300098a930014041300000c9300000c13008b9bb300100b9320000b13000004131c048493000454b700010a3792098993000099b700006937fb49eee30209899300c9b82300b9b42300a9b023ff2af8e3ffca8a93011aa023d1dff0ef000ae703ffc48a9300000813000007930206969300100693000006130000059300000513920a0a1300009a37000069b7fe9668e30206061300730333000000730061b023000185130400059300000293000103b7000906134c04849300004937000054b70071bc23018033830071b823010033830001b423001303130000333700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067e71ff06f00100693000080670301011302813083e85ff0ef01813683010136030081358300013503000608130005879300050713ea5ff0ef00000813000007930000071302b6969300100693ebdff0ef02013683010136030081358300013503000608130005879300050713eddff0ef00000813000007930000071302b6969300100693ef5ff0ef0000081300000793000007130066e6b302a813130167d693025130230152d293015292930062e2b30157931302b7529300513c230152d2930157129300c1382300b1342300a1302302113423fd010113000080670000061300000593000285130018889301e31a6300700f13039353130065833301e2b33301e502b3ffff0f1300200f3702060a6300560633007e56130055b2b3005585b3007305b303939393407e03b3005532b300a28533411505330158951303ee7e3303ee58b308700f13007e6e3303935393007e1e13010e0e3301ee0e3300f33f3300f3033301ee0e3300733f330073033301e3033300e2bf3300e282b301ee0e3302d60f3302d5be3302d583b302d5333302d502b30000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080672980006f29c0006fdc038113f6b4fee300158593401686b30253b823405682b300be92b300ae0e330253bc2300ae0e33000e029301e586630253b02340ae02b300af153300b305330053bc2302428293009314630263b423fd1303130085531300af12b301015503006f8fb30053b023406f82b300b313330063b423028303330063b8230021011300015303009004930403839300100f130010059300010eb70101909302216683005b8e3700190fb703000413000011b70053b423005002930053b02319c00293d661039300052023fa0712e3fff70713fc0396e3fff383930045051301d52023006e8eb303fe0eb301d3633301cf1eb30042d29300fe7e1301de0e3300f2fe93001e0e1302de7e3300000e13000603935c03031300003337004505130005202300210113000152830090071304800f9300008f370070069302a006139005051300004537
-def alloc:Nat:=0xf80670888bf83000eb403005ebc23007eb823006eb42300130313008eb303009e8eb3005e1e93fc070713001e5e130708b3830002e28300f282b301e282b300a292b302873503fffe029300030463001e0293001e7313d89ff86f02073f0302000e930187350301be746300000513c71fffef0688b82309f8b423000f80670888bf830808b383cc9fffef005ebc23014352830003831300029463000583130012f293008eb283cbdff86f08a8b023006565330105951309f8b423000f8067000605930005831300030613000298630012f293008eb283fff38593018eb383010eb303000f8067fbdff06f006f382300736333010f3303006eb82300736333010eb30300100293fcd31ee3008f3683008eb303fed314e3000f3683000eb303008585930085bf030005be8304a5f4630303939300100393ff83051300b4033300000293f69ff06f00151513000306130006059300058313f883e2e3fa37eee3008787930082829301e7b02300c0006f008c0c1301d7b0230066e863008f3683008eb30300669e6300d36a63000f3683000eb3030302f063033c78630002bf03000c3e83006588330002899300b282b3006601b300030393007607b300758c33000403130083646300a28333000402930082e46300a382b30000039308857e6300800513fe62eae3008282930186869300d2b02300b403330005829310040c63003414130058c637001465b7000002930788bf83e15fffef07f8bc23000f8067fcdff06f000333030066033300339313001726370062b02301e3733300a282b3003292930122d28300d282b3035382b3fff3039302030c6340700f3300124537ff83330300530333003c1313001182b70788bf83e75fffef07f8bc23000800670062b823007363330102b38301d4133300d282b3035382b3fff30393000800670082a023000316630083a0230003e303004283930014041300f282b301e282b3013e12b302873983e7dfffef00d282b3035402b3000f8067008eb023001404130072b82300b2b42300a2b02300d282b3035402b3006286b30007330303c282b300873283000f806700000073040b061304000593000b051300000293030b342302fb302300db3c2300cb3823005b3023000f8067000003930055e5b3038315930082d2930085929302d373330106330300863583000635030870069300000073040b061304000593000002930065302301e363330214131304053f03005505330007053700781293f9ce0813005e746320000293e00e08130400006f0788bf8307400fef006282b303073283010e13130085b8030005b7830083b6830003b60307f8bc230008006700a285b300d282b302ba82b300d383b3035303b3005686b30407328302a286b3001e129304873503000f8067006286b30007330303c282b300873283000f806701e282b300a292b307873f0306873503000f8067003297930262f2b300f282b30267f7b3025382b30262f2b30082b2830002b7830205539302035313020513130205086300000793000f80670107328301be746300d0029300000073000000730000007300000073000000730000007300000073000000730000007300000073000000730000007300000073000000730000007300000513001002930250342302d03023000002930000069300031663001303130056f333fc051ce3fff50513006282b30056b2b3005686b300d336b3006683330003330300660333003393130035739301400513000000730275342301863383027530230106338300753c23008633830075382300063383006530230073033301b59393000000730275342301863383027530230106338300753c2300863383007538230006338300653023007303330216f6b300053383001b5313006686b300169693010686b3007303330216f6b30137d3130133d393021878330105338325000fef0092929301928293004002b706893803060937830489368304093603c75ff06ffa028ee30163dc0304693c23fffc031306b93c23fff285930002e28300f282b31ac00fef003002930032979300a2f2b3fff50513058735030003b2831f00086ffffc0313040c06630002ec031d800fef00200293d85e18e300100293fc070713001e5e13fffe0e13d4030ce3001e0e13001e7313fe1ff06f3480086ffe0294e30162d28300d282b3035402b3008585930005b4030385f26300758c33003b9393001305b703000e93fe537ce3008282930002b023005303330035931301e282b303873f03013e12b302873983fff28593018762830187350301be786300030a63001e7313000005930000051328c00fef47800feff31ff06f0163dc032b00086ffffc0313005b8a6324c00fef43400fef00000393f95ff06f001b8b930053302300730333003b939300130337fff402933d000fef0808b38331800fef000f1a63ffff02930658b8230165d2833000086f0002bf0300a282b3001245370035929308a8b0230065653301059513fff38593fffc0313065b82632bc00fef060386630708b3830658b8230002e28300f282b331c00fef00128293001e12932f000fef000382930587350301b2f463001e1293000005133680086ffffc03134e400fef001003930c0c0a630002ec0335800fef001e129300000b93fd9ff06ffff5051300a33023007630230003338300530333003c13130106dc03ff860613fe86869302050663006606330034131300172637001182b7005686b3035402b3000405133c000feffe62ece3008282930002b02300530333003c1313001182b70002bc03009282b3006e1293008eb423f89ff06f4f000fef73c00fef71800feff99ff06f78800fef04070713005e0e33001e1e13fadff06f006eb4230013031300746863000503930002846300137293001354130453746300a382b30282b5030082b383009282b3006e1293008eb30304029a63018eb283065476633fc00fef000eb40300548eb3005e12931d80006ffe8beae3001b8b93008303130173302300000b9300130337008eb423ff5ff06f58c00fef4fc00fef00147863000eb40300548eb3005e1293ff5ff06f04070713001e1e13019e786300100e13090887133240006ffaae62e3001c9513001e0e130272bc230123d38300a2bc230103d503012282b3006e1293019e7e630002b82300d2b42300c2b0230083b6830003b60300d383b3035303b30182b303012282b3005e129351000fef0407071300111113002e16630020011300200e1309088713fcae6ce3001c9513001e0e130802906372400fef000eb40300548eb3005e12930407071300111113002e16630020011300200e1306b93c2304693c23fb9ff06f0f500feffff4041367400fef5e400fef0c14726300c0006f0cd00fef025e0263001002930b100feffcdff06f04070713005e0e33001e1e1300137293008eb30300029e63018eb2830e547e6355c00fef059e7063000eb40300548eb3005e129301c0006f02048e9300100e13001104b7001cdd930087308300073c830005093701800a93f70f8893000f87130009806700030313000e8593000e0513fa0892e3fff88893009f0f330073531300aeeeb303931513007ede93007e9e9302d373330106330300863e8300063e030000007301d53c2301c538230065302301e363330183633302831313ff853c03ffc383930003d50300038663000b051301b5949308700693040b0613040005930000029302a008930006831300060e9300058e13000003930080006f005383b39a828293000042b7026283b30ac00293ff330313fc0e12e3fffe0e130482829302050513002ede930472b023628533830272bc23620533830272b823618533830272b423610533830072b02302939393003ef39300100e130117de9388828293000042b7110b051304629c63013002930200006f00200e1300d7de937f828293000032b70d0b051300531e63011002930400006f00700e1300078e9360028293000032b7000b051300531e630a536c6300d0029301cf531315c0006ff65860e319c0029300180813fe5568e3008505130086061300653823010633030305029304653023005505330007053700781293018363330283131310018c13730b06130137d313fc5762e301600293001707130057e7b300e312b360b2bc2360a2b823016282b300471293074009ef003f6f3301c71f13018404130104368300843603000435830051e1b30000079300000713010811936e0b34236e0b3023000032b70001043700000813f6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff6dff06ff80894e3fff888930006041300058e9300050e13d1dff2ef000003132c8fb7832c0fb70300040613000e8593000e05131f93f4630183839300c3b82300b3b42300a3b023fd84eee3e21ff9ef010c3803008c3783000c3703fe0c0c13d65ff2ef00040313000e8793000e071300000613000005930000051300008c13001b8b930000041300000e9301729e33001002932000089300000b931c028c93000452b7000103b7920e809300009eb7000064b7fa13eee30203839300c3b82300b3b42300a3b023fe8ef8e3ffce8e9300eea023d1dff9ef000ee703ffce0e9300000813000007930206969300100693000006130000059300000513920e809300009eb7000063b7ffc668e3020606130073033300000073006b3023000b05130400059300000293000103b7000406134c028e1300004437000052b7005b3c2301803283005b382301003283000b34230013031300003337e71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06fe71ff06f0010069300068067030f8f93028fb683e85ff9ef018fb683010fb603008fb583000fb503000608130005879300050713ea5ff9ef00000813000007930000071302b6969300100693ebdff9ef020fb683010fb603008fb583000fb503000608130005879300050713eddff9ef00000813000007930000071302b6969300100693ef5ff9ef0000081300000793000007130056e6b302a312930167d693025fb0230152d29301571293005767330157929302b75713005fbc230152d2930157129300cfb82300bfb42300afb023025fb423fd0f8f93000980670000061300000593000f05130017071300531a63007003130392d29300b282b3005f32b300a28f33fff28293002002b702060a6300660633007656130065b333006585b301e585b30392959340b602b3006533330065053340e285330157129302567633025657330870029300b66633039f559300729613010282b300b282b300ff35b300ff0f3300b282b3005f32b300a28f3300c5053300e3363300e3033301e585b302d60f3302d5b5b302b682b302a6b53302a6833329c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006f29c0006fdc0f8f93f6be7ee300158593407f0f33026fb823405f033300b412b3005e8eb3026fbc23005e8eb3000e831300d58663026fb023405e8333006692b300b30333005fbc230242829301c31463026fb423fd13031300835313006692b30101530300660633005fb023406602b300b29333005fb423026502b3006fb823002101130001530300900e13040f8f93001006930010059300010437010b139302216f03005b8eb7001906370300051300001b37005fb42300500293005fb02319c00293d6610f930003a023fa0e12e3fffe0e13fc0516e3fff50513004383930053a023010282b302b682b30058683300b412b30043531300f2f59300b282b300f372930015859303f5f5b300000593000f05135c028813000032b7004383930003a023002101130001530300900e13048006930000843700700f9302a00f1390038393000043b7
+def jt:Nat:=0x11200200401000040029002049420000010000000000000000001000000000800202000000000000000000800010010102080202080000202010002004080040001081028800024809010002000000000110080800080000000200000081000000000000000000000000000000000044100008080800000000020000000000000000000200000000000000008080002000000008081
+def roots:List Nat:=[0x27300000000000,0x3fe188bdf07a5dea7300000000007,0x3fe1883c2f7c1e977ad0f3bc66730000000000f,0xf94611083bf7b9c8c49dd69ee9cd8c00000000031,0xf94611083bf7b9c8c49dd6b3fc61ee9cd8c00000000043,0xf94611083bf7b9cde2312775ac65ee9cd8c0000000004b,0x25ab09a38290439cc6f7bbde737b885ee9cd8c0000008c88d,0x5a92172d4896ac368a12ef79cdee3023dee9cd8c0004d85188d,0x5a92172d4896ac368a12ef79cdee3023dee9cd8c0004d85488d,0x5a92172d4896ac368a12ef79cdee3023dee9cd8c0004d85888d,0x5a92172d4896ac368a12ef79cdee3023dee9cd8c0004d85b88d,0x5a92172d4896ac368a12ef79cdee3023dee9cd8c0004d85f88d,0x522c368a12ef79cdee3023dee9cd8c0005205188d,0x522c368a12ef79cdee3023dee9cd8c0005205488d,0x522c368a12ef79cdee3023dee9cd8c0005205888d,0x522c368a12ef79cdee3023dee9cd8c0005205b88d,0x522c368a12ef79cdee3023dee9cd8c0005205f88d,0x5a92172d4896ac368a12ef79cdee3023dee9cd8c0000009d8dd,0x82bbde737b88759c97187ba7300000000107,0xb09a382a217ba730000000010f,0x25ab09a3828e731bdeef79cdee217ba7300000000117,0x2c368a128c08f7ba7300000000128,0x16a485cb522c368a128c08f7ba730000000012e,0x16a485cb5225ab0da284bbde737b8c08f7ba7300000000132,0x591df7ba73000000001bc,0x2865912577e4a7ba73000000001c3,0x16477fb9e637b7ba73000000001dd,0x631043ea1964495df92bc7ef79cdef58c65ee9cd8c000000e51ff,0x2865912577e4af1fbde737bc65ee9cd8c000000e520f,0x2865912577e4a467c7ef79cdedee9cd8c000000e5217,0x6310821a1964495df929193a0bef1fbde735ac61ee9cd8c000000e5220,0x18c42086865912577e4a464e82fbc7ef79cdef5ac61ee9cd8c000000e5224,0x591227454a932cb6d20d8bc817ba730000000024d,0x164489d152a4cb2db4837bae737b8bc817ba730000000025c,0x2967454a932cb6d20d8bc817ba7300000000264,0x2967454a932cb6d20d8bc817ba7300000000267,0x932cb6d20d7ba730000000026f,0xa5a4cb2db48362f205ee00000000272,0xa5a4cb2db48362f205ee00000000275,0xa5a4cb2db48362f205ee00000000287,0x7454a932cb6d20d7ba730000000028b,0x7454a932cb6d20d8bc817ba730000000028d,0x591227454a932cb6d20d8bc817ba7300000000294,0x2a8591d152a4cb2db48362f207197ba730000000029b,0x1d152a4cb2db48379c8bc817ba73000000002a0,0x489d152a4cb2db48379cd922f2075ace3197ba73000000002b2,0x164489d152a4cb2db48379c8bc817ba73000000002bf,0x164489d152a4cb2db48379c8bc81ce3197ba73000000002c6,0x3f81fd64489d152a4cb2db48379c8bc81ceb1b7ba73000000002d1,0x289aa164489d152a4cb2db48379c8bc817ba73000000002e0,0x3fba26a8591227454a932cb6d20de737a8bc817ba73000000002e9,0x289aa164489d152a4cb2db48379c8bc817ba73000000002f1,0xa26a8591227454a932cb6d20de722f207387ba7300000000307,0x289aa164489d152a4cb2db48379c8bc817ba730000000030d,0xaa1647454a932cb6d20d8bc817ba7300000000315,0xfeea87454a932cb6d20df7a2f207597ba730000000031f,0xfeea87454a932cb6d20d31bde8bc81ce7187ba7300000000325,0xfedd152a4cb2db4834c628bdeec39c8bc817ba730000000032c,0xfedd152a4cb2db4834c628bdeec39c8bc817ba7300000000334,0xa264cb2db48379c8bc817ba7300000000340,0x24c6d1ee00000000353,0x2efdaef79c0000000039d,0x591227454a932cb6d20d8bc81c61ee9cd9f000001263a5,0x164489d152a4cb2db48379c8bc81c61ee9cd9f000001523a5,0xa26a8591227454a932cb6d20de722f2075ac61ee9cd9f0000017a3a5,0x289aa164489d152a4cb2db48379c8bc81c61ee9cd9f000001883a5,0x637454a932cb6d20d318a2f7b648bc81d7dee9cd9d4bf292043b3,0x18dd152a4cb2db4834c628bdee73648bc81d7dee9cd9d575292043b3,0x63a26a8591227454a932cb6d20de722f2075f7ba7300000175bb3,0xfec637454a932cb6d20d318a2f7bb0e73648bc81d7dee9cd9d000cd2043b3,0x591227454a932cb6d20dde62f205ee9cd9f0000012e3d8,0x591227454a932cb6d20dde62f205ee9cd9f0000014b3d8,0xfee89aa164489d152a4cb2db4834bdf7b9c8bc81c65ee9cd9f00000171c24,0xfee89aa164489d152a4cb2db4834bdf7b9c8bc81c65ee9cd9f00000187c24,0xa59d152a4cb2db4837deee785df22f2073bc61ee9cd9f00000135c3d,0xaa1d152a4cb2db4837deee785df22f2073bc61ee9cd9f0000018b43d,0xa59d152a4cb2db4834a6ee785df22f205ee9cd9f00000135c42,0xaa1d152a4cb2db4834a6ee785df22f205ee9cd9f0000018b442,0x2967454a932cb6d20d29bb9e177c8bc81c6dee9cd9f00000135c44,0x2a87454a932cb6d20d29bb9e177c8bc81c6dee9cd9f0000018b444,0xa59d152a4cb2db4834d829bb9e177c8bc81c6dee9cd9f00000135c47,0xaa1d152a4cb2db4834d829bb9e177c8bc81c6dee9cd9f0000018b447,0x2967454a932cb6d20d3e8d829bb9e177c8bc81c6dee9cd9f00000135c4a,0x2a87454a932cb6d20d3e8d829bb9e177c8bc81c6dee9cd9f0000018b44a,0x3ea59d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f00000135c51,0x3eaa1d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f0000018b451,0x10c3ea59d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f00000135c5c,0x10c3eaa1d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f0000018b45c,0x1883ea59d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f00000135c5f,0x1883eaa1d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f0000018b45f,0x3ea59d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f00000135c61,0x3eaa1d152a4cb2db4834f0324a6f1fb9e177c8bc81d633dc6dee9cd9f0000018b461,0xf96967454a932cb6d20d463bbdf22f205ee9cd9f00000135c6e,0x3e5aa1d152a4cb2db4837bbdf22f205ee9cd9f0000018b46e,0x2967454a932cb6d20d4622f205ee9cd9f00000135c80,0xaa1d152a4cb2db48362f205ee9cd9f0000018b480,0x164489d152a4cb2db48379cde62f205ee9cd9f0000012b48a,0x164489d152a4cb2db48379cde62f205ee9cd9f0000015e48a,0x164489d152a4cb2db48379cdea2f207397ba730000012cc95,0x164489d152a4cb2db48379cdea2f207397ba730000015ec95,0x3fb7454a932cb6d20df7b648bc817ba730000012fca1,0xfedd152a4cb2db4837dee73648bc817ba730000015d4a1,0x18dd152a4cb2db4834c68bc817ba730000012fca4,0x637454a932cb6d20d31b9c8bc817ba730000015d4a4,0x637454a932cb6d20d31a2f207197ba730000012fca8,0x18dd152a4cb2db4834c6e722f207197ba730000015d4a8]
+def packed:Nat:=0x806708813083000c3c83005c3c23007c3823006c342300130313008c3303006b0c3300541313fc04849300145413070133830002e28301e282b300f282b3006292b30284b303fff40293000304630014029300147313d89ff0ef0204b783020007130184bf830174746300000f93c71ff0ef06a1382308113423000080670881308308013603cc9ff0ef006c3c23014353030005031300029463000583130012f293008c3283cbdff0ef0861302300656333010593130811342300008067000305930005851300050313000298630012f293008c3283fff58593018c3583010c350300008067fbdff06f005f382301f2e2b3010f3283005eb82301f2e2b3010eb28300100893fc629ee3008f3303008eb283fe6294e3000f3303000eb2830085051300853f0300053e8304c57463030f9f9300100f93ff86061300c5063300000893f69ff06f00171713000285930005851300050293f8c2e2e3fade6ee3008e0e130083839301ee302300c0006f0083031301de3023011fe863008f3f83008eb88301f89e6301f8ea63000f3f83000eb8830303f06302f378630003bf0300033e83010508330003879300f503b3010586b30008029300558e33005503330006081300c8646300e788330006079300c7e46300e287b30000029308c77e6300800713fe62eae3008282930186869300d2b02300c503330005029310060c63003c96130058c5b7001465370000089307813083e15ff0ef06113c2300008067fcdff06f0002b283006282b300331313001722b701de302300e2feb301cf8e33003e1e130123de03007683b3032303b3fff2831302028c6340e0073300124fb7ff82b283006282b3003d9313001182b707813083e75ff0ef06113c230000806701c2b82300ae6e330102be0300e51533005682b3032e02b3fffe0e130000806700a32023000e166300a2a0230002ee03004302930015051301e3033300f30333006413330284b303e7dff3ef005682b3032502b300008067019c3023001c8c9300c2b82300b2b42300a2b023005682b3032c82b3006286b30004b303028282b30084b2830000806700000073040186130400059300018513000002930301b42302f1b02300d1bc2300c1b82300a1b02300008067000006130065e5b3038313130085d593008595930273733301063303008635830006350308700393000000730401861304000593000002930065302300b36333021c95930405330300b50533000705b700751513f9c4051300b4746320000593e00405130400006f07813083074000ef005505330304b283010415130085b8030005b783008536830005360306113c230000806701c585b300be85b3032585b300ae853303250533006e8eb30404b30303ce8eb300141e930484be0300008067006286b30004b303028282b30084b28300008067007282b3006e12b30784b3830684b30300038067003f1f1303df7f33006f0f3303df7f3303c3033303d373330082b3030002bf03020fde13020ede93020f9e93020f886300000f13000080670104b2830174746300d0029300000073000005130010029302e0342302d030230000071300000693000316630013031300e6f333006686b3006733330067073300f6b33300f686b3014787b3006787b30067333300670733007787b303570733035733b3035686b30356b333035787b3006787b30067333300670733011737b3011707330106b333010686b301863883010638030086370300063683000000730275342301863383027530230106338300753c23008633830075382300063383006530230073033301b59393000000730275342301863383027530230106338300753c2300863383007538230006338300653023007303330011d3930005330303577a3300d7073300169693010686b300f70733035878330356f6b30137d7930137571301053703250000ef0015151390050513400025370689b8030609b7830489b6830409b603c75ff06ffa028ee301655d830469bc23fffd831306b9bc23fff285930002e28301e282b31ac000ef00300e13003f1f1301ff7f33ffff8f930584bf8300053f031f0000effffd8513040d86630002ed831d8000ef00200e13d85418e300100293fc04849300145413fff40413d4028ce30014041300147293fe1ff06f348000effe0294e30162d283005682b3032502b3008585930005b50302c5f26300c58633003d1613001305b703000713fe537ce3008282930002b023006283330033931300f282b30384b783006412b30284b303fff383930184e3830184bf8301747863000e0a6300147e130000039300000f9328c000ef478000eff31ff06f01655d832b0000effffd8513005d0a6324c000ef434000ef00000713f95ff06f001d0d130062b023007282b3003d1393001302b7fffc83133d0000ef08013603318000ef00029a63fff28313066138230165d303300000ef0002b283005302b30012433700359293086130230065633301059313fff38593fffd8513065d02632bc000ef0603866307013383065138230002e28301e282b331c000ef001e0e1300141e132f0003ef000502930584bf830172f4630014129300000f93368000effffd85134e4000ef001007130c0d8a630002ed83358000ef00141e1300000d13fd9ff06ffff28293005e302301df3023000e3e8301cf8e33003e1e1301035e03ff8f0f13fe83031302028663007f0f33003c939300172f3700118fb700668333032c8333000c82933c0000effe536ce30083031300033023005302b300329293001183370002b283005b02b300641293019c3423f89ff06f4f0000ef73c000ef718000eff99ff06f788000ef040484930064043300141413fadff06f005c34230012829300756863000e0393000304630012f3130012d51305d2f46301c38eb302833e0300833383006b033300641313008c328304039a63018c3383065cf6633fc000ef000c3c83005b0c33005412931d80006fff9d6ae3001d0d130082829301a2b02300000d13001302b7019c3423ff5ff06f58c000ef4fc000ef015cf863000c3c83005b0c3300541293ff5ff06f04048493001414130144786300100413090104933240006ffa5462e3001a1293001404130262bc23012e53030062bc23010e5303005982b30064129301447e63000fb82300ffb42300efb023008e3783000e370301c68e3303238e33018fb38300598fb300541293510000ef04048493001d9d9301b4166300200d930020041309010493fc546ce3001a12930014041308089063724000ef0002bc83005b02b30054129304048493001d9d9301b4166300200d930020041306b9bc2304a9bc23fb9ff06f0f5000effffc8513674000ef5e4000ef0d5cf26300c0006f0cd000ef02640263001003130b1000effcdff06f0404849300540433001414130012f293008c328300039e63018c33830e5cfe6355c000ef05447063000c3c83005b0c330054129301c0006f020b0c130010041300110b37001a5b930084ba830004ba03000509b701800913f70101130001049300008067000f0613000e8593000e0513fa0812e3fff80813007686b3007f5f13006eeeb3039f1313007ede93007e9e9302ef7f3301063f0300863e8300063e030000007301d53c2301c538230065302300d3633301f36333028f1f93ff853303ffc888930008d503000886630001851301b593930870071304018613040005930000029302a0081300060f1300058e9300050e13000008930080006f005888b39a888893000048b7027282b30ac00393ff328293fc0e92e3fffe8e9304838393020e0e13002f5f1305f3b023628e3f8303f3bc23620e3f8303f3b823618e3f8303f3b423610e3f8301f3b023029f9f93003f7f9300100e93011c5f1388838393000043b711018e1304729c63013003930200006f00200e9300dc5f137f838393000033b70d018e1300729e63011003930400006f00700e93000c0f1360038393000033b700018e1300729e630a72ec6300d0039301c6d29315c0006ff65be0e319c00293001b8b93fec5e8e300858593008505130055b82301053283030586130465b02300c585b300070637007b959300736333028c1393100a831373018513013c5c13fc5de2e301600293001d8d93005c6c3301b612b360b33c2360a3382300518333004d9293074000ef0156e6b301cd9693018c8c93010cb603008cb583000cb503005aeab3010b929300003ab700000d936e01b4236e01b02300000c1300010cb700000b93dbdff06fdc1ff06fdc5ff06fdc9ff06fdcdff06fdd1ff06fdd5ff06fdd9ff06fdddff06fde1ff06fde5ff06fde9ff06fdedff06fdf1ff06fdf5ff06fdf9ff06fdfdff06fe01ff06fe05ff06fe09ff06fe0dff06fe11ff06fe15ff06fe19ff06fe1dff06fe21ff06fe25ff06fe29ff06fe2dff06fe31ff06fe35ff06fe39ff06fe3dff06fe41ff06fe45ff06fe49ff06fe4dff06fe51ff06fe55ff06fe59ff06fe5dff06fe61ff06fe65ff06fe69ff06fe6dff06fe71ff06fe75ff06fe79ff06fe7dff06fe81ff06fe85ff06fe89ff06fe8dff06fe91ff06fe95ff06fe99ff06fe9dff06fea1ff06fea5ff06fea9ff06feadff06feb1ff06feb5ff06feb9ff06febdff06fec1ff06fec5ff06fec9ff06fecdff06fed1ff06fed5ff06fed9ff06feddff06fee1ff06fee5ff06fee9ff06feedff06fef1ff06fef5ff06fef9ff06fefdff06ff01ff06ff05ff06ff09ff06ff0dff06ff11ff06ff15ff06ff19ff06ff1dff06ff21ff06ff25ff06ff29ff06ff2dff06ff31ff06ff35ff06ff39ff06ff3dff06ff41ff06ff45ff06ff49ff06ff4dff06ff51ff06ff55ff06ff59ff06ff5dff06ff61ff06ff65ff06ff69ff06ff6dff06ff80b14e3fffb0b1300060c9300058c1300050b93d1dff0ef000008132c8137832c013703000c8613000c0593000b85131e9a7463018a0a1300ca382300ba342300aa3023fd596ee3e21ff0ef010ab803008ab783000ab703fe0a8a93d65ff0ef000c8813000c0793000b871300000613000005930000051300098a930014041300000c9300000c13008b9bb300100b9320000b13000004131c048493000454b700010a3792098993000099b700006937fb49eee30209899300c9b82300b9b42300a9b023ff2af8e3ffca8a93011aa023d1dff0ef000ae703ffc48a9300000813000007930206969300100693000006130000059300000513920a0a1300009a37000069b7fe9668e30206061300730333000000730061b023000103b7000002930400059300018513000906134c048493000054b7000049370071bc23018033830071b823010033830001b423001303130000333700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806740e60633000f0593000e051300e66863007707330010071300f763b3407f0f33007f37b30065b73340658f3340550e33005533b3fff30313039313130070031300128293ffe002b70066063301060633005303330055b2b3005585b300f5b33300f585b300e532b300e50533000080670301011302813083e85ff0ef01813683010136030081358300013503000608130005879300050713ea5ff0ef00000813000007930000071302b6969300100693ebdff0ef02013683010136030081358300013503000608130005879300050713eddff0ef00000813000007930000071302b6969300100693ef5ff0ef0000081300000793000007130066e6b302a813130167d693025130230152d293015292930062e2b30157931302b7529300513c230152d2930157129300c1382300b1342300a1302302113423fd010113000080670000061300000593000285130018889301e31a6300700f13039353130065833301e2b33301e502b3ffff0f1300200f3702060a6300560633007e56130055b2b3005585b3007305b303939393407e03b3005532b300a28533411505330158951303ee7e3303ee58b308700f13007e6e3303935393007e1e13010e0e3301ee0e3300f33f3300f3033301ee0e3300733f330073033301e3033300e2bf3300e282b301ee0e3302d60f3302d5be3302d583b302d5333302d502b32680006fd8038113f695ece30015859304038393401686b30253b823405682b300be92b328c0006fd8038113f695ece30015859304038393401686b30253b823405682b300be92b300ae0e330253bc2300ae0e33000e029301e586630253b02340ae02b300af153300b305330053bc2302428293024f12930007866300555793005f12b30263b4230032831301f5729301015503006f8fb30053b023406f82b300b313330063b423028303330063b823002101130001530300100f1300a004930010059300010eb7100000b720068693700036b7005b8e3700190fb703000413000011b7040383930053b423005002930053b02319c00293d661039300052023fa0712e3fff70713fc0396e3fff383930045051301d52023006e8eb303fe0eb301d3633301cf1eb30042d29300fe7e1301de0e3300f2fe93001e0e1302de7e3300000e13000603935c03031300003337004505130005202300210113000152830090071304800f9300008f370070069302a006139005051300004537
+def alloc:Nat:=0xf806708813f83000eb403005ebc23007eb823006eb42300130313008eb303016e8eb3005e1e93fc018193001e5e13070133830002e28301e282b300f282b300a312b30281b503fffe031300028463001e0313001e7293d89ff66f0201b78302000e930181b503009e746300000513c71fffef0681382309f13423000f806708813f8308013383cc9fffef005ebc23014352830003831300029463000583130012f293008eb283cbdff66f08a13023006565330105951309f13423000f8067000285930005831300030293000298630012f293008eb283fff38593018eb383010eb303000f8067fbdff06f006f382300e36333010f3303006eb82300e36333010eb30300100293fc731ee3008f3383008eb303fe6394e3000f3383000eb303008585930085bf030005be8304a5f4630303171300100313ff8505130065853300000293f69ff06f00179793000287130007059300058293f86562e3fb06eee3008686930082829301d6b02300c0006f0086061301e6b02300746863008eb403008f338300741e630083ea63000eb403000f33830322f063038678630002be8300063f0300b3893300028c1300b282b3007708330003851300e506b300b50633000303930063e463005783b3000302930062e46300f502b3000005130867fe6300800793fea2eae3008282930186869300d2b023006585330005829310030c63003413130058c737001465b70000029307813f83e15fffef07f13c23000f8067fcdff06f0002b303007282b300339393001722b70062b02300c3733300a282b3003292930122d28300d282b3033382b3fff3039302030c634070063300124537ff82b303006282b3003c1313001182b707813f83e75fffef07f13c23000600670072b8230063e3b30102b30301d413b300d282b3033382b3fff28393000600670083a023000296630083202300036283004383130014041301e383b3005783b300ee12b30281b703e7dfffef00d282b3033402b300060067008eb023001404130072b82300b2b42300a2b02300d282b3033402b3006286b30001b30303c282b30081b283000f806700000073040b861304000593000b851300000293030bb42302fbb02300dbbc2300cbb823006bb023000f8067000003930055e5b3038315930082d2930082929302d373330106330300863283000635030870069300000073040b86130400059300000293007530230063e3b3021413930405330300658533000705b700731313f9ce0313005e746320000293e00e03130400006f07813f8307400fef005303330301b303010e12930085b8030005b7830083b6830003b60307f13c230006006700a585b3005585b3033585b3005383b3033303b3007282b30401b28302a283b3001e12930481b503000f8067006286b30001b30303c282b30081b283000f8067006282b300a292b30781b3030681b503000f8067003f1f13026f7f33005f0f33026f7f33027282b30262f2b30082b2830002bf030205539302035313020513130205086300000f13000f80670101b283009e746300d0029300000073000005130010029302a03423027030230000051300000393000296630012829300a3f2b3006283b3006533330065053300e2b33300e282b300d70733006686b30065333300650533007686b30215053302a0b3b303c082b303c0b333021686b3006686b30065333300650533007536b300728533006e333300650e3301863383010633030086328300063503000000730275342301863383027530230106338300753c23008633830075382300063383006530230073033301b59393000000730275342301863383027530230106338300753c230086338300753823000633830065302300730333001bd393000533030217773300670733001313130073033300f70733021873b30216f3330137d793013757130105370325000fef001313139003031340002337068db803060db783048db683040db603c75ff06ffa028ee30163dc03046dbc23fffc031306bdbc23fff285930002e28301e282b31ac00fef00300293003f1f1300557f33fff505130581b5030003b2831f00066ffffc0313040c06630002ec031d800fef00200293d9c298e300100293fc018193001e5e13fffe0e13d4028ce3001e0e13001e7293fe1ff06f3480066ffe0294e30162d28300d282b3033402b3008585930005b4030325f26300b3893300389393001305b703000e93fe537ce3008282930002b023005303330033131300f282b30381b78300ee12b30281b703fff303130181e3030181b503009e786300028a63001e7293000003130000051328c00fef47800feff31ff06f0163dc032b00066ffffc031300588a6324c00fef43400fef00000393f95ff06f0018889300533023007303330038939300130337fff402933d00066f0801338331800fef000f1a63ffff0293065138230165d2833000066f0002bf0300a282b3001245370035929308a130230065653301059513fff38593fffc0313065882632bc00fef0603866307013383065138230002e28301e282b331c00fef00128293001e12932f000fef000382930581b5030092f463001e1293000005133680066ffffc03134e400fef001003930c0c0a630002ec0335800fef001e129300000893fd9ff06ffff5051300a3302300efb0230003370300530333003313130103d303ff8f8f93fe83839302050663006f8fb30034131300172fb7001182b7005683b3033402b3000405133c000feffe62ece3008282930002b0230053033300331313001182b70002b303016282b3006e1293008eb423f89ff06f4f00066f73c00fef71800feff99ff06f78800fef04018193005e0e33001e1e13fadff06f006eb42300130313007468630005039300028463001372930013541304537463007502b30282b5030082b383016282b3006e1293008eb30304029a63018eb283065476633fc00fef000eb403005b0eb3005e12931d80006ffe88eae30018889300830313011330230000089300130337008eb423ff5ff06f58c0066f4fc00fef00147863000eb403005b0eb3005e1293ff5ff06f04018193001e1e13019e786300100e13090101933240006ffaae62e3001c9513001e0e130272bc230123d3830062bc230103d30301b282b3006e1293019e7e630002b82300f2b42300e2b0230083b7830003b70300d383b3033303b30182b30301b282b3005e129351000fef04018193001a1a13014e166300200a1300200e1309010193fcae6ce3001c9513001e0e130802906372400fef0002b403016282b3005e129304018193001a1a13014e166300200a1300200e1306bdbc23046dbc23fb9ff06f0f500feffff404136740066f5e400fef0c14726300c0006f0cd00fef025e0263001002930b100feffcdff06f04018193005e0e33001e1e1300137293008eb30300029e63018eb2830e547e6355c00fef059e7063000eb403005b0eb3005e129301c0006f020b0e9300100e1300110b37001cd4930081b0830001bc8300050db701800993f70101130001019300008067000f0313000e8593000e0513fa0892e3fff8889300780833007f5f1300aeeeb3039f1513007ede93007e9e9302df7f3301063f0300863e8300063e030000007301d53c2301c5382301553023010aeab301eaeab3028f1f13ff853a83ffc303130003550300030663000b851301b5939308700693040b8613040005930000029302a0089300060f1300058e9300050e13000003130080006f005303339a83031300004337026282b30ac00293ff330313fc0e12e3fffe0e130482829302068693002f5f130472b0236286b3830272bc236206b3830272b8236186b3830272b4236106b3830072b02302939393003f739300100e1301175f1388828293000042b7110b869304629c63013002930200006f00200e1300d75f137f828293000032b70d0b869300531e63011002930400006f00700e1300070f1360028293000032b7000b869300531e630a536c6300d0029301c8531315c0006ff65fe0e319c00293001f8f93fe62e8e3008282930085051300b2b82301053583030283130462b02300b282b3000705b7007f92930053633302871293100b0313730b851301375713fc57e2e301600293001787930057673300f312b360b2bc2360a2b823017282b300479293074000ef0162e83301c792930184041301043603008435830004350300536b33010f9313000032b7000007936e0bb4236e0bb023000007130001043700000f93dbdff06fdc1ff06fdc5ff06fdc9ff06fdcdff06fdd1ff06fdd5ff06fdd9ff06fdddff06fde1ff06fde5ff06fde9ff06fdedff06fdf1ff06fdf5ff06fdf9ff06fdfdff06fe01ff06fe05ff06fe09ff06fe0dff06fe11ff06fe15ff06fe19ff06fe1dff06fe21ff06fe25ff06fe29ff06fe2dff06fe31ff06fe35ff06fe39ff06fe3dff06fe41ff06fe45ff06fe49ff06fe4dff06fe51ff06fe55ff06fe59ff06fe5dff06fe61ff06fe65ff06fe69ff06fe6dff06fe71ff06fe75ff06fe79ff06fe7dff06fe81ff06fe85ff06fe89ff06fe8dff06fe91ff06fe95ff06fe99ff06fe9dff06fea1ff06fea5ff06fea9ff06feadff06feb1ff06feb5ff06feb9ff06febdff06fec1ff06fec5ff06fec9ff06fecdff06fed1ff06fed5ff06fed9ff06feddff06fee1ff06fee5ff06fee9ff06feedff06fef1ff06fef5ff06fef9ff06fefdff06ff01ff06ff05ff06ff09ff06ff0dff06ff11ff06ff15ff06ff19ff06ff1dff06ff21ff06ff25ff06ff29ff06ff2dff06ff31ff06ff35ff06ff39ff06ff3dff06ff41ff06ff45ff06ff49ff06ff4dff06ff51ff06ff55ff06ff59ff06ff5dff06ff61ff06ff65ff06ff69ff06ff6dff06ff80894e3fff8889300060b1300058e1300050c93d1dff2ef000003132c8137832c013703000b0613000e0593000c85131f2f7463018f0f1300cf382300bf342300af3023fc7aeee3e21ff0ef0103b8030083b7830003b703fe038393d65ff2ef000b0313000e0793000c8713000006130000059300000513000e83930011819300000b1300000e1300329cb30010029320000893000001931c028913000452b700010f37920e8e9300009eb700006ab7fbdf6ee3020f0f1300cf382300bf342300af3023ff63f8e3ffc383930083a023d1dff0ef0003e303ffce039300000813000007930206969300100693000006130000059300000513920e8e9300009eb700006f37ffc668e302060613006707330000007300ebb023000103370000029304000593000b8513000b06134c028e13000052b700004b37006bbc2301803303005bb82301003283000bb42300128713000032b70000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080670000806700008067000080674066063300028593000f851300666863008303330010031300646433405682b30056b4330065b333406586b340e50fb300e532b3fff30313039313130070031300128713ffe002b70056063301060633006282b30055b2b3005585b300f5b33300f585b300e532b300e50533000f80670301011302813f83e85ff0ef01813683010136030081358300013503000608130005879300050313ea5ff0ef00000813000007930000031302b6969300100693ebdff0ef02013683010136030081358300013503000608130005879300050313eddff0ef00000813000007930000031302b6969300100693ef5ff0ef0000081300000793000003130056e6b302a316930167d293025130230152d29301571293005767330157929302b7571300513c230152d2930157129300c1382300b1342300a1302302513423fd010113000080670000061300000593000f85130014041300531a63007003130392d29300b282b3005fb2b300550fb3fff28293002002b702060a6300560633007656130055b2b3005585b3006585b3039313134066033300e532b300e505334082853301541293025576330255543308700293006565330395d31300729513010282b3006282b300f5b33300f305b300b282b3005332b30053033300830333006733330067073300c585b302d6063302d5b5b302b682b302d5343302d507332680006fd8038113f695ece30015859304038393401686b30253b823405682b300be92b328c0006fd8038113f695ece30015859304038393401686b30253b823405682b300be92b3005505330263bc23005505330005031301c586630263b02340550333005e12b301f582b30053bc2302428293024e12930003066300535313005e12b303f3b42300328f9301f3729301015303006707330053b023406702b300b313330063b42302c303330063b823002101130001530300100e1300a004930010059300010eb7100000b720028693700032b7005b8537001907370300061300001bb7040383930063b423005003130053b02319c00293d66103930003a023fa0612e3fff60613fc0f16e3ffff0f13004383930053a02300a282b302b682b30055653300be92b30043531300f5f593005585b300f372930015859303c5f5b30000059300070f135c05051300003537004383930003a0230021011300015303009006130480069300008eb700700e1302a0071390038393000043b7
 def reg:Nat → Reg
  | 0 => .x0
  | 1 => .x28
@@ -2402,7 +2658,7 @@ def chk (next:Nat → Map → Bool) (k:Nat) (l:Map) :=
    if isEcall a then
     isEcall b &&
     abi l && (fs k).all (okHash (loc k)) &&
-    (i == 915 || (loc (k+1) == loc k+4 && fs (k+1) == fs k && next (k+1) l))
+    (i == 929 || (loc (k+1) == loc k+4 && fs (k+1) == fs k && next (k+1) l))
    else match classify a,classify b with
     | some m,some u => !watch u && instructionCycles a == instructionCycles b &&
       pairOK l (fun t => stepOK k (fun j => next j t) m) m u
@@ -2664,10 +2920,10 @@ theorem HostMatches.readBuffer_eq {uops h g} (hm:HostMatches uops h g)
   rcases hs with h1 | ⟨h1,_⟩ <;> (simp only [VM_LO,VM_HI] at *;om)
  rw [hm.getByte_eq hsa]
 theorem codeAt_vmKg:CodeAt emuKeygenImage 0x1000#64 vmKgCode :=
- ⟨by dc,by dc,by rw [emuKeygen_codeLen];dc,List.prefix_rfl⟩
+ ⟨by dc,by dc,by dc,List.prefix_rfl⟩
 theorem vmBlk {cfg:Config} {k len fuel:Nat} {r:Result}
     (hrun:symRun cfg ((vmKgCode.drop k).take len) (PV k) fuel=some r)
-    (h:k+len ≤ 147)
+    (h:k+len ≤ 148)
     (s:MachineState) (hpc:s.pc=PV k) (ho:r.obligs s) :
     Steps emuKeygenImage s r.steps r.cycles (r.toState s) :=
  symRun_sound hrun (CodeAt.sub codeAt_vmKg k len h) s hpc ho
@@ -2675,36 +2931,19 @@ theorem vm_fetch_word (k:Nat) (w:BitVec 32) (hw:vmKgCode[k]?=some w)
     (s:MachineState) (hpc:s.pc=PV k) :
     fetch emuKeygenImage s=decodeInstruction w :=
  CodeAt.fetch_at codeAt_vmKg k w hw s hpc
-
-private def Cold : Micro → Prop
- | .load _ rd _ _ => rd = .x10
- | _ => True
-private theorem coldObs {i : Instruction} {m : Micro} (s : MachineState)
-    (hc : classify i = some m) (cold : Cold m) : SixOK i s := by
-  cases i with
-  | base b =>
-    cases b <;> first | exact True.intro | skip
-    simp only [classify,Option.some.injEq] at hc
-    subst m
-    unfold Cold at cold
-    simp only at cold
-    subst_vars
-    exact True.intro
-  | word _ _ _ _ => exact True.intro
-  | sraiw _ _ _ => exact True.intro
 private theorem Steps.of_micro {image:Image} {s t:MachineState} {i:Instruction} {m:Micro}
-    (hf:fetch image s=some i) (hc:classify i=some m) (he:m.exec s=some t) (cold : Cold m := by first | rfl | exact True.intro) :
+    (hf:fetch image s=some i) (hc:classify i=some m) (he:m.exec s=some t) :
     Steps image s 1 (instructionCycles i) t :=
- Steps.step hf ((classify_sound hc s).trans he) (Steps.refl t) (coldObs s hc cold)
-shrincs_block b_fetch_head:=symRun {} ((vmKgCode.drop 87).take 12) (PV 87) 20
-shrincs_block b_fetch_rs2 :=symRun {} ((vmKgCode.drop 99).take 2)  (PV 99) 10
-shrincs_block b_vm_disp   :=symRun {} ((vmKgCode.drop 101).take 4)  (PV 101) 10
-shrincs_block b_h_jal     :=symRun {} ((vmKgCode.drop 105).take 3)  (PV 105) 10
-shrincs_block b_br_taken  :=symRun {} ((vmKgCode.drop 107).take 2)  (PV 107) 10
-shrincs_block b_wb_chk    :=symRun {} ((vmKgCode.drop 108).take 1)  (PV 108) 10
-shrincs_block b_wb_st     :=symRun {} ((vmKgCode.drop 109).take 3)  (PV 109) 10
-shrincs_block b_h_jalr    :=symRun {} ((vmKgCode.drop 144).take 3)  (PV 144) 10
-shrincs_block b_h_ecall_ld:=symRun {} ((vmKgCode.drop 131).take 2)  (PV 131) 10
+ Steps.step hf ((classify_sound hc s).trans he) (Steps.refl t)
+shrincs_block b_fetch_head:=symRun {} ((vmKgCode.drop 88).take 12) (PV 88) 20
+shrincs_block b_fetch_rs2 :=symRun {} ((vmKgCode.drop 100).take 2)  (PV 100) 10
+shrincs_block b_vm_disp   :=symRun {} ((vmKgCode.drop 102).take 4)  (PV 102) 10
+shrincs_block b_h_jal     :=symRun {} ((vmKgCode.drop 106).take 3)  (PV 106) 10
+shrincs_block b_br_taken  :=symRun {} ((vmKgCode.drop 108).take 2)  (PV 108) 10
+shrincs_block b_wb_chk    :=symRun {} ((vmKgCode.drop 109).take 1)  (PV 109) 10
+shrincs_block b_wb_st     :=symRun {} ((vmKgCode.drop 110).take 3)  (PV 110) 10
+shrincs_block b_h_jalr    :=symRun {} ((vmKgCode.drop 145).take 3)  (PV 145) 10
+shrincs_block b_h_ecall_ld:=symRun {} ((vmKgCode.drop 132).take 2)  (PV 132) 10
 private theorem setReg_x10_setPC_getReg_eq (s:MachineState) (v p:Word) :
     ((s.setReg .x10 v).setPC p).getReg .x10=v:=by
  rw [MGR,MachineState.getReg_setReg_eq (by dc)]
@@ -2885,14 +3124,14 @@ theorem step_fetch_disp {h g:MachineState} {idx:Nat} {u:Word} {rd rs1 rs2:Reg}
   change h.getMem (h.getReg .x9+(extractByte (h.getMem (h.getReg .x8+(h.getReg .x18 <<< ((1#64:Word).toNat % 64)))) 2).zeroExtend 64)=_
   rw [hm.s0H,hm.s1H,hm.s2H,hptr,huop_mem,h_b2,hm.regsH rs1]
  have h1_a1:h1.getReg .x11=uopImm u:=h1_t6
- have h1_pc_eq:h1.pc=if uopUseImm u then PV 101 else PV 99:=by
+ have h1_pc_eq:h1.pc=if uopUseImm u then PV 102 else PV 100:=by
   simp only [h1,Result.toState_pc,b_fetch_head.res,E.eval,BinOp.eval,CmpOp.eval,
    UnOp.eval,LoadKind.fromWord,Addr.eval,hm.s0H,hm.s2H,hptr,huop_mem,h_b0]
   rw [byte_and_1_ne_zero (uopOp u) (u.extractLsb' 0 8).isLt]
   unfold uopUseImm;split <;> dc
  have hreach_disp :
      ∃ h2 k2,k2 ≤ 14 /\ Steps emuKeygenImage h k2 k2 h2 /\
-     h2.pc=PV 101 /\
+     h2.pc=PV 102 /\
      h2.getReg .x8 =0xf7e000#64 /\
      h2.getReg .x9 =VM_REGS /\
      h2.getReg .x18=g.pc /\
@@ -2966,7 +3205,7 @@ theorem step_vm_wb {h h0 g:MachineState} {rd:Reg} {val newpc:Word}
     have hrlt:vmSlot rd < 32:=vmSlot_lt rd
     have hrpos:vmSlot rd ≠ 0:=by intro h0;apply hrd0;cases rd <;> simp_all [vmSlot]
     intro h;have ht:=congrArg BitVec.toNat h;simp at ht;om
-   have h1_pc:h1.pc=PV 109:=by
+   have h1_pc:h1.pc=PV 110:=by
     simp only [h1,Result.toState_pc,b_wb_chk.res,E.eval,CmpOp.eval,ht3,
      beq_iff_eq,hne0,↓reduceIte];dc
    have h1_s1:h1.getReg .x9=VM_REGS:=hs1
@@ -3153,8 +3392,8 @@ def storeHandlerOk (k:Nat) (sk:StoreKind):Bool :=
  | _,_ => false
 theorem alu_dispatch_ok :
     ∀ b < 164,∀ op,uopBinOp b=some op ->
-     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (105+b / 4) /\
-     ∃ cyc ≤ 5,aluHandlerOk (105+b / 4) op cyc=true:=by
+     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (106+b / 4) /\
+     ∃ cyc ≤ 5,aluHandlerOk (106+b / 4) op cyc=true:=by
  intro b hb op hop
  have hb_cases:b=28 \/ b=44 \/ b=56 \/ b=68 \/ b=80 \/ b=96 \/ b=148 \/
      b=160 \/ b=116 \/ b=124 \/ b=132:=by
@@ -3174,8 +3413,8 @@ theorem alu_dispatch_ok :
  · exact ⟨4,by dc,by decide⟩
 theorem load_dispatch_ok :
     ∀ b,52 ≤ b -> b < 80 -> ∀ lk,uopLoadKind b=some lk ->
-     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (105+b / 4) /\
-     loadHandlerOk (105+b / 4) lk=true:=by
+     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (106+b / 4) /\
+     loadHandlerOk (106+b / 4) lk=true:=by
  intro b hlo hhi lk hlk
  have hb_cases:b=52 \/ b=64 \/ b=76:=by
   unfold uopLoadKind at hlk;split at hlk <;> simp_all
@@ -3296,8 +3535,8 @@ private theorem kg_wb_store {k:Nat} {sk:StoreKind} {op:BinOp}
  · exact (h3_mem a).trans ((setReg_setPC_getMem _ _ _ _ _).trans (hmem1 a))
 theorem store_dispatch_ok :
     ∀ b,140 ≤ b -> b < 148 -> ∀ sk:StoreKind,uopStoreKind b=some sk ->
-     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (105+b / 4) /\
-     ∃ cyc ≤ 5,KgStoreRun (105+b / 4) sk cyc:=by
+     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (106+b / 4) /\
+     ∃ cyc ≤ 5,KgStoreRun (106+b / 4) sk cyc:=by
  intro b h1 h2 sk hsk
  interval_cases b <;> simp only [uopStoreKind,Option.some.injEq,reduceCtorEq] at hsk <;> subst hsk
  · exact ⟨by dc,5,by dc,kg_prepend_store (by dc)
@@ -3379,8 +3618,8 @@ private theorem branchPair {k:Nat} {op next:CmpOp} {a:BinOp} (first:firstTest k 
  exact ⟨3,_,by dc,st1.trans (step_alu_op last h1_pc)⟩
 theorem branch_dispatch_ok :
     ∀ b,36 ≤ b -> b < 96 -> ∀ op,uopCmpOp b=some op ->
-     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (105+b / 4) /\
-     BranchRun (105+b / 4) op:=by
+     ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (106+b / 4) /\
+     BranchRun (106+b / 4) op:=by
  intro b hlo hhi op hop
  have hb_cases:b=88 \/ b=92 \/ b=36 \/ b=40:=by
   unfold uopCmpOp at hop;split at hop <;> simp_all
@@ -3495,7 +3734,7 @@ theorem emu_ordinary_step {h g g':MachineState} {i:Instruction}
      rw [hu,himm] at hd_a1;simp only [↓reduceIte] at hd_a1
      rw [getReg_x0_eq_zero] at hd_a0
      rw [hb0] at hd_pc
-     have hd_pc':hd.pc=PV 112:=hd_pc.trans (by dc)
+     have hd_pc':hd.pc=PV 113:=hd_pc.trans (by dc)
      have sta:=step_alu_op (op:=.add) (cyc:=1) (by dc) hd_pc'
      rw [hd_a0,hd_a1] at sta
      have hv_eq:BinOp.eval .add 0#64 v=BinOp.eval .add v 0#64:=by
@@ -3579,7 +3818,7 @@ theorem emu_ordinary_step {h g g':MachineState} {i:Instruction}
     rw [hnu] at hd_a1;simp only [Bool.false_eq_true,↓reduceIte] at hd_a1
     rw [himm] at hd_t2
     obtain ⟨hdisp,ks,hks,hst_ok⟩:=store_dispatch_ok (uopBase u) hbrng.1 hbrng.2 sk hbsk
-    have hd_pc':hd.pc=PV (105+uopBase u / 4):=hd_pc.trans hdisp
+    have hd_pc':hd.pc=PV (106+uopBase u / 4):=hd_pc.trans hdisp
     have hv_hd:accessValid (hd.getReg .x7) sk.width=true:=by rw [hd_t2];exact hv
     obtain ⟨hf',st_s,hf_pc,hf_reg,hf_mem⟩:=hst_ok hd hd_pc' hv_hd hd_t3
     have hmem_write:∀ a:Word,hf'.getMem a=(sk.write hd (g.getReg rs1+off) (g.getReg rs2)).getMem a:=fun a => by
@@ -3692,7 +3931,7 @@ theorem emu_ordinary_step {h g g':MachineState} {i:Instruction}
       rw [hrel] at hmf
       exact ⟨hf',kd+2,kd+2,by om,by om,std.trans stt,hmf⟩
     rw [hb48] at hd_pc
-    have hd_pc':hd.pc=PV 105:=hd_pc.trans (by dc)
+    have hd_pc':hd.pc=PV 106:=hd_pc.trans (by dc)
     have stj:=vmBlk b_h_jal (by dc) hd hd_pc' trivial
     set hj:=b_h_jal.res.toState hd
     have hj_s2:hj.getReg .x18=g.pc+off:=by
@@ -3716,7 +3955,7 @@ theorem emu_ordinary_step {h g g':MachineState} {i:Instruction}
             hd_t2,_,_,hd_t3,_,hd_mem⟩ :=
      step_fetch_disp (rs2:=.x0) hm ⟨hgpc.1,hgpc.2,rfl⟩ hidx hu_at hrd hrs1 hrs2
     rw [hb51] at hd_pc
-    have hd_pc':hd.pc=PV 144:=hd_pc.trans (by dc)
+    have hd_pc':hd.pc=PV 145:=hd_pc.trans (by dc)
     have stj:=vmBlk b_h_jalr (by dc) hd hd_pc' trivial
     set hj:=b_h_jalr.res.toState hd
     have hj_s2:hj.getReg .x18=(g.getReg rs+off) &&& ~~~1#64:=by
@@ -3730,7 +3969,7 @@ theorem emu_ecall_pre {h g:MachineState}
     (hf:fetch allocatedImage g=some (.base .ECALL)) :
     ∃ h' k,k ≤ 20 /\ Steps emuKeygenImage h k k h' /\
      fetch emuKeygenImage h'=some (.base .ECALL) /\
-     h'.pc=PV 133 /\
+     h'.pc=PV 134 /\
      h'.getReg .x8 =0xf7e000#64 /\
      h'.getReg .x9 =VM_REGS /\
      h'.getReg .x18=g.pc+4#64 /\
@@ -3769,14 +4008,14 @@ theorem emu_ecall_pre {h g:MachineState}
   rw [him] at hd_a1
   simp only [Bool.false_eq_true,↓reduceIte] at hd_a1
   rw [hbase] at hd_pc
-  have hd_pc':hd.pc=PV 131:=hd_pc.trans (by dc)
+  have hd_pc':hd.pc=PV 132:=hd_pc.trans (by dc)
   have hobl:b_h_ecall_ld.res.obligs hd:=by
    simp only [Result.obligs,b_h_ecall_ld.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hd_s1]
    exact ⟨reg_ptr_valid .x12,reg_ptr_valid .x5⟩
   have ste:=vmBlk b_h_ecall_ld (by dc) hd hd_pc' hobl
   set he:=b_h_ecall_ld.res.toState hd
   have hfe:fetch emuKeygenImage he=some (.base .ECALL):=by
-   rw [vm_fetch_word 133 0x73#32 (by dc) he rfl];rfl
+   rw [vm_fetch_word 134 0x73#32 (by dc) he rfl];rfl
   refine ⟨he,kd+2,by om,std.trans ste,hfe,rfl,
    hd_s0,hd_s1,hd_s2,hd_s4,hd_t3,?_,?_,?_,?_,hd_mem⟩
   · change hd.getMem (hd.getReg .x9+192#64)=_;rw [hd_s1,hd_mem];exact hm.regsH .x5
@@ -3785,7 +4024,7 @@ theorem emu_ecall_pre {h g:MachineState}
   · change hd.getMem (hd.getReg .x9+232#64)=_;rw [hd_s1,hd_mem];exact hm.regsH .x12
 theorem emu_hash_post {h h0 g:MachineState} (ans:BitVec 256)
     (hm:HostMatches s54KgUops64 h0 g)
-    (hpc:h.pc=PV 133)
+    (hpc:h.pc=PV 134)
     (hs0:h.getReg .x8 =0xf7e000#64)
     (hs1:h.getReg .x9 =VM_REGS)
     (hs2:h.getReg .x18=g.pc+4#64)
@@ -3797,9 +4036,9 @@ theorem emu_hash_post {h h0 g:MachineState} (ans:BitVec 256)
     (hsafe:SafeHash g) :
     ∃ h',Steps emuKeygenImage (writeHash h ans) 3 6 h' /\
      HostMatches s54KgUops64 h' (writeHash g ans):=by
- have hpc':(writeHash h ans).pc=PV 134:=by
-  change h.pc+4#64=PV 134;rw [hpc];dc
- have st_mul:=step_alu_op (op:=.mulhu) (k:=134) (cyc:=4) (by dc) hpc'
+ have hpc':(writeHash h ans).pc=PV 135:=by
+  change h.pc+4#64=PV 135;rw [hpc];dc
+ have st_mul:=step_alu_op (op:=.mulhu) (k:=135) (cyc:=4) (by dc) hpc'
  set h1:=((writeHash h ans).setReg .x10
   (BinOp.eval .mulhu ((writeHash h ans).getReg .x10) ((writeHash h ans).getReg .x11))).setPC PC_VM_WB
  have h1_t3:h1.getReg .x28=0#64 :=
@@ -3939,7 +4178,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
-private theorem vmKgData_len:vmKgData.length=1968:=emuKeygen_dataLen
+private theorem vmKgData_len:vmKgData.length=2096:=emuKeygen_dataLen
 def emuKgInit (sk:SecretKey):MachineState :=
  ((initialMachine.writeBytesAsWords (W64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
   (W64 0) (bytes sk)).setReg .x2 (W64 (dataBase emuKeygenImage))
@@ -3948,44 +4187,44 @@ shrincs_block b_bl_chk      :=symRun {} ((vmKgCode.drop 3).take 1)    (PV 3)   1
 shrincs_block b_bl_tag      :=symRun {} ((vmKgCode.drop 4).take 2)    (PV 4)   10
 shrincs_block b_bl_lz_chk   :=symRun {} ((vmKgCode.drop 7).take 1)   (PV 7)  10
 shrincs_block b_lz_dist_call:=symRun {} ((vmKgCode.drop 8).take 2)   (PV 8)  10
-shrincs_block b_lz_ptr_bias :=symRun {} ((vmKgCode.drop 10).take 6)  (PV 10)  20
-shrincs_block b_lz_cp       :=symRun {} ((vmKgCode.drop 16).take 7)   (PV 16)  15
-shrincs_block b_lz_end      :=symRun {} ((vmKgCode.drop 23).take 1)   (PV 23)  10
-shrincs_block b_link        :=symRun {} ((vmKgCode.drop 52).take 1)   (PV 52) 10
-shrincs_block b_lit_op      :=symRun {} ((vmKgCode.drop 24).take 3)   (PV 24)  10
-shrincs_block b_lit_rd_call :=symRun {} ((vmKgCode.drop 27).take 1)   (PV 27)  10
-shrincs_block b_lit_rd_st   :=symRun {} ((vmKgCode.drop 28).take 3)   (PV 28)  10
-shrincs_block b_lit_skip:=symRun {} ((vmKgCode.drop 29).take 2) (PV 29) 10
-shrincs_block b_lit_rs1_b1  :=symRun {} ((vmKgCode.drop 31).take 1)   (PV 31)  10
-shrincs_block b_lit_rs1_call:=symRun {} ((vmKgCode.drop 32).take 1)   (PV 32)  10
-shrincs_block b_lit_rs1_st  :=symRun {} ((vmKgCode.drop 33).take 1)   (PV 33)  10
-shrincs_block b_lit_rs2_chk :=symRun {} ((vmKgCode.drop 34).take 2)   (PV 34)  10
-shrincs_block b_lit_rs2_call:=symRun {} ((vmKgCode.drop 36).take 1)   (PV 36)  10
-shrincs_block b_lit_rs2_st  :=symRun {} ((vmKgCode.drop 37).take 1)   (PV 37)  10
-shrincs_block b_lit_imm_chk0:=symRun {} ((vmKgCode.drop 38).take 2)   (PV 38)  10
-shrincs_block b_lit_imm_call:=symRun {} ((vmKgCode.drop 40).take 2)   (PV 40)  10
-shrincs_block b_lit_imm_chk :=symRun {} ((vmKgCode.drop 42).take 1)   (PV 42)  10
-shrincs_block b_lit_imm_rb  :=symRun {} ((vmKgCode.drop 43).take 2)   (PV 43)  10
-shrincs_block b_lit_imm_sext:=symRun {} ((vmKgCode.drop 45).take 2)   (PV 45)  10
-shrincs_block b_lit_scale   :=symRun {} ((vmKgCode.drop 47).take 3)   (PV 47)  15
-shrincs_block b_lit_imm_st  :=symRun {} ((vmKgCode.drop 50).take 1)   (PV 50)  10
-shrincs_block b_lit_next    :=symRun {} ((vmKgCode.drop 51).take 2)   (PV 51)  10
-shrincs_block b_rbit_chk    :=symRun {} ((vmKgCode.drop 53).take 1)   (PV 53)  10
-shrincs_block b_rbit_refill :=symRun {} ((vmKgCode.drop 55).take 2)   (PV 55)  10
-shrincs_block b_rbit_ok     :=symRun {} ((vmKgCode.drop 57).take 6)   (PV 57)  12
-shrincs_block b_rb_init     :=symRun {} ((vmKgCode.drop 63).take 1)   (PV 63)  10
-shrincs_block b_rb_call     :=symRun {} ((vmKgCode.drop 64).take 1)   (PV 64)  10
-shrincs_block b_rb_step     :=symRun {} ((vmKgCode.drop 65).take 2)   (PV 65)  10
-shrincs_block b_rb_ret      :=symRun {} ((vmKgCode.drop 67).take 1)   (PV 67)  10
-shrincs_block b_huff_reg    :=symRun {} ((vmKgCode.drop 68).take 1)   (PV 68)  10
-shrincs_block b_hd_init     :=symRun {} ((vmKgCode.drop 69).take 2)   (PV 69)  10
-shrincs_block b_hd_call     :=symRun {} ((vmKgCode.drop 71).take 1)   (PV 71)  10
-shrincs_block b_hd_cmp      :=symRun {} ((vmKgCode.drop 73).take 4)   (PV 73)  10
-shrincs_block b_hd_hit      :=symRun {} ((vmKgCode.drop 77).take 1)   (PV 77)  10
-shrincs_block b_hd_ret      :=symRun {} ((vmKgCode.drop 79).take 2)   (PV 79)  10
-shrincs_block b_boot_done   :=symRun {} ((vmKgCode.drop 81).take 2)   (PV 81)  15
-shrincs_block b_zero_blob   :=symRun {} ((vmKgCode.drop 83).take 3)   (PV 83)  10
-shrincs_block b_boot_fin    :=symRun {} ((vmKgCode.drop 86).take 1)  (PV 86) 10
+shrincs_block b_lz_ptr_bias :=symRun {} ((vmKgCode.drop 10).take 7)  (PV 10)  20
+shrincs_block b_lz_cp       :=symRun {} ((vmKgCode.drop 17).take 7)   (PV 17)  15
+shrincs_block b_lz_end      :=symRun {} ((vmKgCode.drop 24).take 1)   (PV 24)  10
+shrincs_block b_link        :=symRun {} ((vmKgCode.drop 53).take 1)   (PV 53) 10
+shrincs_block b_lit_op      :=symRun {} ((vmKgCode.drop 25).take 3)   (PV 25)  10
+shrincs_block b_lit_rd_call :=symRun {} ((vmKgCode.drop 28).take 1)   (PV 28)  10
+shrincs_block b_lit_rd_st   :=symRun {} ((vmKgCode.drop 29).take 3)   (PV 29)  10
+shrincs_block b_lit_skip:=symRun {} ((vmKgCode.drop 30).take 2) (PV 30) 10
+shrincs_block b_lit_rs1_b1  :=symRun {} ((vmKgCode.drop 32).take 1)   (PV 32)  10
+shrincs_block b_lit_rs1_call:=symRun {} ((vmKgCode.drop 33).take 1)   (PV 33)  10
+shrincs_block b_lit_rs1_st  :=symRun {} ((vmKgCode.drop 34).take 1)   (PV 34)  10
+shrincs_block b_lit_rs2_chk :=symRun {} ((vmKgCode.drop 35).take 2)   (PV 35)  10
+shrincs_block b_lit_rs2_call:=symRun {} ((vmKgCode.drop 37).take 1)   (PV 37)  10
+shrincs_block b_lit_rs2_st  :=symRun {} ((vmKgCode.drop 38).take 1)   (PV 38)  10
+shrincs_block b_lit_imm_chk0:=symRun {} ((vmKgCode.drop 39).take 2)   (PV 39)  10
+shrincs_block b_lit_imm_call:=symRun {} ((vmKgCode.drop 41).take 2)   (PV 41)  10
+shrincs_block b_lit_imm_chk :=symRun {} ((vmKgCode.drop 43).take 1)   (PV 43)  10
+shrincs_block b_lit_imm_rb  :=symRun {} ((vmKgCode.drop 44).take 2)   (PV 44)  10
+shrincs_block b_lit_imm_sext:=symRun {} ((vmKgCode.drop 46).take 2)   (PV 46)  10
+shrincs_block b_lit_scale   :=symRun {} ((vmKgCode.drop 48).take 3)   (PV 48)  15
+shrincs_block b_lit_imm_st  :=symRun {} ((vmKgCode.drop 51).take 1)   (PV 51)  10
+shrincs_block b_lit_next    :=symRun {} ((vmKgCode.drop 52).take 2)   (PV 52)  10
+shrincs_block b_rbit_chk    :=symRun {} ((vmKgCode.drop 54).take 1)   (PV 54)  10
+shrincs_block b_rbit_refill :=symRun {} ((vmKgCode.drop 56).take 2)   (PV 56)  10
+shrincs_block b_rbit_ok     :=symRun {} ((vmKgCode.drop 58).take 6)   (PV 58)  12
+shrincs_block b_rb_init     :=symRun {} ((vmKgCode.drop 64).take 1)   (PV 64)  10
+shrincs_block b_rb_call     :=symRun {} ((vmKgCode.drop 65).take 1)   (PV 65)  10
+shrincs_block b_rb_step     :=symRun {} ((vmKgCode.drop 66).take 2)   (PV 66)  10
+shrincs_block b_rb_ret      :=symRun {} ((vmKgCode.drop 68).take 1)   (PV 68)  10
+shrincs_block b_huff_reg    :=symRun {} ((vmKgCode.drop 69).take 1)   (PV 69)  10
+shrincs_block b_hd_init     :=symRun {} ((vmKgCode.drop 70).take 2)   (PV 70)  10
+shrincs_block b_hd_call     :=symRun {} ((vmKgCode.drop 72).take 1)   (PV 72)  10
+shrincs_block b_hd_cmp      :=symRun {} ((vmKgCode.drop 74).take 4)   (PV 74)  10
+shrincs_block b_hd_hit      :=symRun {} ((vmKgCode.drop 78).take 1)   (PV 78)  10
+shrincs_block b_hd_ret      :=symRun {} ((vmKgCode.drop 80).take 2)   (PV 80)  10
+shrincs_block b_boot_done   :=symRun {} ((vmKgCode.drop 82).take 2)   (PV 82)  15
+shrincs_block b_zero_blob   :=symRun {} ((vmKgCode.drop 84).take 3)   (PV 84)  10
+shrincs_block b_boot_fin    :=symRun {} ((vmKgCode.drop 87).take 1)  (PV 87) 10
 theorem Steps_of_lbu {image:Image} {s:MachineState} {rd rs1:Reg} {off:BitVec 12}
     (hf:fetch image s=some (.base (.LBU rd rs1 off)))
     (hv:accessValid (s.getReg rs1+signExtend12 off) 1=true) :
@@ -4023,7 +4262,7 @@ private theorem signExtend_byte_eq_ofNat (b:Byte) (h:(b.toNat &&& 128)=0) :
     b.signExtend 64=W64 b.toNat:=by
  revert b h;dc
 private theorem imm_scale_shift_eq (b:Byte) :
-    ((0x20c31000#64 >>> ((W64 (b.toNat &&& 28)).toNat % 64)).toNat % 64) =
+    ((0x2030c000#64 >>> ((W64 (b.toNat &&& 28)).toNat % 64)).toNat % 64) =
      immShiftAmt b.toNat:=by
  revert b;dc
 private theorem byte_and_14 (b:Byte) :
@@ -4228,7 +4467,7 @@ theorem uops_slot_ne_outside (idx:Nat) (hi:idx < N_UOPS) {a:Word}
 theorem uops_slot_ne_blob (idx:Nat) (hi:idx < N_UOPS) (k:Nat) (hk:k < vmKgData.length) :
     alignToDword (W64 (VM_DATA_BASE+k)) ≠ VM_UOPS+W64 (8*idx):=by
  intro h
- have hlen:vmKgData.length=1968:=vmKgData_len
+ have hlen:vmKgData.length=2096:=vmKgData_len
  have h1:=alignToDword_toNat (W64 (VM_DATA_BASE+k))
  have h2:=congrArg BitVec.toNat h
  simp only [VM_DATA_BASE,VM_UOPS,N_UOPS,BVA,BVO] at h1 h2 hi
@@ -4329,19 +4568,19 @@ theorem step_read_bit {h:MachineState} {st st':BitSt} {bit:Nat} {retpc:Word}
       | zero => cases l <;> rfl
       | succ n ih => cases l with | nil => rfl | cons _ t => exact ih t
      rw [hdrop] at htl;exact htl.symm
-    have h1_pc:h1.pc=PV 54:=by
+    have h1_pc:h1.pc=PV 55:=by
      simp only [h1,Result.toState_pc,b_rbit_chk.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [hbs.s4,hrem0];dc
     have hf_lbu:fetch emuKeygenImage h1=some (.base (.LBU .x19 .x18 0#12)):=by
-     rw [vm_fetch_word 54 0x94983#32 (by dc) h1 h1_pc];rfl
+     rw [vm_fetch_word 55 0x94983#32 (by dc) h1 h1_pc];rfl
     have h1_s2:h1.getReg .x18=W64 (VM_DATA_BASE+st.pos):=hbs.s2
     have hv_lbu:accessValid (h1.getReg .x18+signExtend12 0#12) 1=true:=by
      rw [h1_s2,show signExtend12 0#12=0#64 from rfl,BVZ]
      exact blob_addr_valid st.pos hpos_lt
     have st_lbu:=Steps_of_lbu hf_lbu hv_lbu
     set h2:=(h1.setReg .x19 ((h1.getByte (h1.getReg .x18+signExtend12 0#12)).zeroExtend 64)).setPC (h1.pc+4#64)
-    have h2_pc:h2.pc=PV 55:=by
-     change h1.pc+4#64=PV 55;rw [h1_pc];dc
+    have h2_pc:h2.pc=PV 56:=by
+     change h1.pc+4#64=PV 56;rw [h1_pc];dc
     have h2_s3:h2.getReg .x19=W64 b.toNat:=by
      have hg:h2.getReg .x19=(h1.getByte (h1.getReg .x18+signExtend12 0#12)).zeroExtend 64:=by
       simp [h2,MGR,MachineState.getReg_setReg_eq]
@@ -4446,7 +4685,7 @@ theorem step_read_bits_aux :
      h.getReg .x10=W64 k ->
      h.getReg .x11=W64 acc ->
      ∃ h' steps,steps ≤ 13*k /\ Steps emuKeygenImage h steps steps h' /\
-      h'.pc=PV 67 /\
+      h'.pc=PV 68 /\
       h'.getReg .x11=W64 val /\
       h'.getReg .x1=h.getReg .x1 /\
       val < (acc+1)*2 ^ k /\
@@ -4468,7 +4707,7 @@ theorem step_read_bits_aux :
     { posLe:=hbs.posLe,bsEq:=hbs.bsEq,bufLt:=hbs.bufLt,remLe:=hbs.remLe,
       s2:=hbs.s2,s3:=hbs.s3,s4:=hbs.s4 }
    obtain ⟨h2,krb,hkrb,st_rb,h2_pc,_,h2_a1_raw,hbit,h2_bs,h2_pres,h2_mem⟩ :=
-    step_read_bit (retpc:=PV 65) (hblob.of_mem_eq (h':=h1) (fun _ => rfl)) h1_bs hrb rfl rfl (by dc)
+    step_read_bit (retpc:=PV 66) (hblob.of_mem_eq (h':=h1) (fun _ => rfl)) h1_bs hrb rfl rfl (by dc)
    have hacc_lt:acc*2+bit < 2 ^ 64:=by
     have hpow:2 ^ (64 - (k+1))*2 ≤ 2 ^ 64:=by
      have:64 - (k+1)+1 ≤ 64:=by om
@@ -4508,7 +4747,7 @@ theorem step_read_bits_aux :
    · subst hk0
      simp only [readBitsAux,Option.some.injEq,Prod.mk.injEq] at hcall
      obtain ⟨rfl,rfl⟩:=hcall
-     have h3_pc:h3.pc=PV 67:=by
+     have h3_pc:h3.pc=PV 68:=by
       simp only [h3,Result.toState_pc,b_rb_step.res,E.eval,BinOp.eval,CmpOp.eval]
       simp only [show h2.getReg .x10+0xffffffffffffffff#64=0#64 from h3_a0];dc
      exact ⟨h3,1+krb+2,by om,
@@ -4589,13 +4828,13 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
      h.pc=PC_HD_LP ->
      h.getReg .x10=W64 (VM_DATA_BASE+tblOff+step) ->
      h.getReg .x11=W64 code ->
-     h.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+idx) ->
+     h.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+idx) ->
      h.getReg .x1=retpc ->
      (retpc &&& 0xfffffffffffffffe#64)=retpc ->
      ∃ h' steps,steps ≤ 17*cnts.length+6 /\ Steps emuKeygenImage h steps steps h' /\
       h'.pc=retpc /\
-      (if ordOnly then h'.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+sym) /\
-          h'.getReg .x14=W64 (VM_DATA_BASE - 279+tblOff+sym) <<< 3 ∧ (∀ b:Byte,vmKgData[tblOff+8+sym]?=some b -> h'.getReg .x25=b.signExtend 64)
+      (if ordOnly then h'.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+sym) /\
+          h'.getReg .x14=W64 (VM_DATA_BASE - 159+tblOff+sym) <<< 3 ∧ (∀ b:Byte,vmKgData[tblOff+8+sym]?=some b -> h'.getReg .x25=b.signExtend 64)
        else h'.getReg .x25=(BitVec.ofNat 8 sym).signExtend 64) /\
       sym < 256 /\
       BitStAt h' st' /\ BootRegsPreserved h h' .x21 /\ (∀ a,h'.getMem a=h.getMem a):=by
@@ -4618,7 +4857,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
     { posLe:=hbs.posLe,bsEq:=hbs.bsEq,bufLt:=hbs.bufLt,remLe:=hbs.remLe,
       s2:=hbs.s2,s3:=hbs.s3,s4:=hbs.s4 }
    obtain ⟨h2,krb,hkrb,st_rb,h2_pc,_,h2_a1_raw,hbit,h2_bs,h2_pres,h2_mem⟩ :=
-    step_read_bit (retpc:=PV 72) (hblob.of_mem_eq (h':=h1) (fun _ => rfl)) h1_bs hrb rfl rfl (by dc)
+    step_read_bit (retpc:=PV 73) (hblob.of_mem_eq (h':=h1) (fun _ => rfl)) h1_bs hrb rfl rfl (by dc)
    have levels_le:huffLevels ordOnly ≤ MAX_HLEN:=by cases ordOnly <;> dc
    have hstep_lt:step < MAX_HLEN:=by simp only [List.length_cons] at hlen;om
    have hcode_lt:code*2+bit < 2 ^ (step+1):=by rw [Nat.pow_succ];om
@@ -4632,7 +4871,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
     exact append_bit_nat hbit hcode_64
    have h2_a0:h2.getReg .x10=W64 (VM_DATA_BASE+tblOff+step) :=
     (h2_pres .x10 (by dc) (by dc) (by dc) (by dc) (by dc)).trans ha0
-   have h2_a3:h2.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+idx) :=
+   have h2_a3:h2.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+idx) :=
     (h2_pres .x13 (by dc) (by dc) (by dc) (by dc) (by dc)).trans ha3
    have h2_ra:h2.getReg .x1=retpc :=
     (h2_pres .x1 (by dc) (by dc) (by dc) (by dc) (by dc)).trans hra
@@ -4643,14 +4882,14 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
      if_pos (show step < huffLevels ordOnly by simp only [List.length_cons] at hlen;om),List.getElem?_eq_getElem hpos_lt,Option.some.injEq] at h0
     exact h0
    have hf_lbu:fetch emuKeygenImage h2=some (.base (.LBU .x6 .x10 0#12)):=by
-    rw [vm_fetch_word 72 0x54303#32 (by dc) h2 h2_pc];rfl
+    rw [vm_fetch_word 73 0x54303#32 (by dc) h2 h2_pc];rfl
    have hv_lbu:accessValid (h2.getReg .x10+signExtend12 0#12) 1=true:=by
     rw [h2_a0,show signExtend12 0#12=0#64 from rfl,BVZ]
     have heq:VM_DATA_BASE+tblOff+step=VM_DATA_BASE+(tblOff+step):=by om
     rw [heq];exact blob_addr_valid _ hpos_lt
    have st_lbu:=Steps_of_lbu hf_lbu hv_lbu
    set h3:=(h2.setReg .x6 ((h2.getByte (h2.getReg .x10+signExtend12 0#12)).zeroExtend 64)).setPC (h2.pc+4#64)
-   have h3_pc:h3.pc=PV 73:=by change h2.pc+4#64=PV 73;rw [h2_pc];dc
+   have h3_pc:h3.pc=PV 74:=by change h2.pc+4#64=PV 74;rw [h2_pc];dc
    have h3_t1:h3.getReg .x6=W64 cb.toNat:=by
     have hg:h3.getReg .x6=(h2.getByte (h2.getReg .x10+signExtend12 0#12)).zeroExtend 64:=by
      simp [h3,MGR,MachineState.getReg_setReg_eq]
@@ -4665,7 +4904,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
     simpa [h3,MachineState.setPC,MachineState.setReg,MachineState.getReg] using h2_a0
    have h3_a1:h3.getReg .x11=W64 (code*2+bit):=by
     simpa [h3,MachineState.setPC,MachineState.setReg,MachineState.getReg] using h2_a1
-   have h3_a3:h3.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+idx):=by
+   have h3_a3:h3.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+idx):=by
     simpa [h3,MachineState.setPC,MachineState.setReg,MachineState.getReg] using h2_a3
    have h3_ra:h3.getReg .x1=retpc:=by
     simpa [h3,MachineState.setPC,MachineState.setReg,MachineState.getReg] using h2_ra
@@ -4681,7 +4920,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
    have hcb_lt:cb.toNat < 256:=cb.isLt
    have hult_eq :
        BitVec.ult (W64 (code*2+bit) - W64 cb.toNat)
-        (W64 (VM_DATA_BASE - 279+tblOff+idx)+W64 cb.toNat) =
+        (W64 (VM_DATA_BASE - 159+tblOff+idx)+W64 cb.toNat) =
        decide (¬ code*2+bit < cb.toNat):=by
     have h9:2 ^ (step+1) ≤ 512:=Nat.pow_le_pow_right (by decide:0 < 2) (show step+1 ≤ 9 by unfold MAX_HLEN at hstep_lt;om)
     rw [vmKgData_len] at htbl_end
@@ -4699,7 +4938,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
      simp only [h3_a1,h3_t1,h3_a3,hult_eq,decide_eq_false (not_not.mpr hhit)];dc
     have st_hit:=vmBlk b_hd_hit (by dc) h4 h4_pc trivial
     set h5:=b_hd_hit.res.toState h4
-    have h5_a3:h5.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+(idx+(code*2+bit))):=by
+    have h5_a3:h5.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+(idx+(code*2+bit))):=by
      change (h3.getReg .x13+h3.getReg .x6)+(h3.getReg .x11 - h3.getReg .x6)=_
      have cancel:∀ a b c:Word,a+c+(b - c)=a+b:=by
       intro a b c
@@ -4708,26 +4947,26 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
      rw [h3_a3,h3_a1];apply BVE
      simp only [BVA,BVO,VM_DATA_BASE]
      rw [vmKgData_len] at htbl_end;om
-    have h5_pc:h5.pc=PV 78:=rfl
-    have hf_lb:fetch emuKeygenImage h5=some (.base (.LB .x25 .x13 287#12)):=by
-     rw [vm_fetch_word 78 0x11f68c83#32 (by dc) h5 h5_pc];rfl
+    have h5_pc:h5.pc=PV 79:=rfl
+    have hf_lb:fetch emuKeygenImage h5=some (.base (.LB .x25 .x13 167#12)):=by
+     rw [vm_fetch_word 79 0xa768c83#32 (by dc) h5 h5_pc];rfl
     cases ordOnly with
     | true =>
      simp only [↓reduceIte,Option.some.injEq,Prod.mk.injEq] at hcall
      obtain ⟨rfl,rfl⟩:=hcall
      have hsym_pos_lt:tblOff+8+(idx+(code*2+bit)) < vmKgData.length:=by
       have:=hord_valid rfl;om
-     have haddr_sym:h5.getReg .x13+signExtend12 287#12 =
+     have haddr_sym:h5.getReg .x13+signExtend12 167#12 =
          W64 (VM_DATA_BASE+(tblOff+8+(idx+(code*2+bit)))):=by
-      rw [h5_a3,show signExtend12 287#12=287#64 from by dc]
+      rw [h5_a3,show signExtend12 167#12=167#64 from by dc]
       apply BVE
       simp only [BVA,BVO,VM_DATA_BASE,MAX_HLEN]
       rw [vmKgData_len] at hsym_pos_lt;om
-     have hv_lb:accessValid (h5.getReg .x13+signExtend12 287#12) 1=true:=by
+     have hv_lb:accessValid (h5.getReg .x13+signExtend12 167#12) 1=true:=by
       rw [haddr_sym];exact blob_addr_valid _ hsym_pos_lt
      have st_lb:=Steps.of_lb hf_lb hv_lb
-     set h6:=(h5.setReg .x25 ((h5.getByte (h5.getReg .x13+signExtend12 287#12)).signExtend 64)).setPC (h5.pc+4#64)
-     have h6_pc:h6.pc=PV 79:=by change h5.pc+4#64=PV 79;rw [h5_pc];dc
+     set h6:=(h5.setReg .x25 ((h5.getByte (h5.getReg .x13+signExtend12 167#12)).signExtend 64)).setPC (h5.pc+4#64)
+     have h6_pc:h6.pc=PV 80:=by change h5.pc+4#64=PV 80;rw [h5_pc];dc
      have st_ret:=vmBlk b_hd_ret (by dc) h6 h6_pc trivial
      set h7:=b_hd_ret.res.toState h6
      refine ⟨h7,1+krb+1+4+1+1+2,by simp only [List.length_cons];om,
@@ -4744,14 +4983,14 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
         simpa [h6,MachineState.setPC,MachineState.setReg,MachineState.getReg] using h5_ra
        rw [h6_ra];exact hret
      · simp only [↓reduceIte]
-       have h6_a3:h6.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+(idx+(code*2+bit))):=by
+       have h6_a3:h6.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+(idx+(code*2+bit))):=by
         simpa [h6,MachineState.setPC,MachineState.setReg,MachineState.getReg] using h5_a3
        refine ⟨h6_a3,?_,?_⟩
        · change h6.getReg .x13 <<< (3:Nat)=_
          rw [h6_a3]
        · intro b hb
          change h6.getReg .x25=_
-         have hg:h6.getReg .x25=(h5.getByte (h5.getReg .x13+signExtend12 287#12)).signExtend 64:=by
+         have hg:h6.getReg .x25=(h5.getByte (h5.getReg .x13+signExtend12 167#12)).signExtend 64:=by
           simp [h6,MGR,MachineState.getReg_setReg_eq]
          have he:vmKgData[tblOff+8+(idx+(code*2+bit))]'hsym_pos_lt=b:=(List.getElem?_eq_some_iff.mp hb).2
          rw [hg,haddr_sym,(hblob.of_mem_eq (h':=h5) h2_mem) _ hsym_pos_lt,he]
@@ -4774,19 +5013,19 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
        have heq_idx:tblOff+(8+(idx+(code*2+bit))) =
            tblOff+8+(idx+(code*2+bit)):=by om
        simpa [heq_idx] using this.symm
-      have haddr_sym:h5.getReg .x13+signExtend12 287#12 =
+      have haddr_sym:h5.getReg .x13+signExtend12 167#12 =
           W64 (VM_DATA_BASE+(tblOff+8+(idx+(code*2+bit)))):=by
-       rw [h5_a3,show signExtend12 287#12=287#64 from by dc]
+       rw [h5_a3,show signExtend12 167#12=167#64 from by dc]
        apply BVE
        simp only [BVA,BVO,VM_DATA_BASE,MAX_HLEN]
        rw [vmKgData_len] at hsym_pos_lt;om
-      have hv_lb:accessValid (h5.getReg .x13+signExtend12 287#12) 1=true:=by
+      have hv_lb:accessValid (h5.getReg .x13+signExtend12 167#12) 1=true:=by
        rw [haddr_sym];exact blob_addr_valid _ hsym_pos_lt
       have st_lb:=Steps.of_lb hf_lb hv_lb
-      set h6:=(h5.setReg .x25 ((h5.getByte (h5.getReg .x13+signExtend12 287#12)).signExtend 64)).setPC (h5.pc+4#64)
-      have h6_pc:h6.pc=PV 79:=by change h5.pc+4#64=PV 79;rw [h5_pc];dc
+      set h6:=(h5.setReg .x25 ((h5.getByte (h5.getReg .x13+signExtend12 167#12)).signExtend 64)).setPC (h5.pc+4#64)
+      have h6_pc:h6.pc=PV 80:=by change h5.pc+4#64=PV 80;rw [h5_pc];dc
       have h6_a0:h6.getReg .x25=(BitVec.ofNat 8 sb.toNat).signExtend 64:=by
-       have hg:h6.getReg .x25=(h5.getByte (h5.getReg .x13+signExtend12 287#12)).signExtend 64:=by
+       have hg:h6.getReg .x25=(h5.getByte (h5.getReg .x13+signExtend12 167#12)).signExtend 64:=by
         simp [h6,MGR,MachineState.getReg_setReg_eq]
        rw [hg,haddr_sym]
        have hgetb:h5.getByte (W64 (VM_DATA_BASE+(tblOff+8+(idx+(code*2+bit)))))=sb:=by
@@ -4811,7 +5050,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
         exact h6_a0
    ·
     simp only [hhit,↓reduceIte] at hcall
-    have h4_pc:h4.pc=PV 71:=by
+    have h4_pc:h4.pc=PV 72:=by
      simp only [h4,Result.toState_pc,b_hd_cmp.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [h3_a1,h3_t1,h3_a3,hult_eq,decide_eq_true hhit];dc
     let h5:=h4
@@ -4824,7 +5063,7 @@ theorem step_huff_dec_aux (ordOnly:Bool) (tblOff tblLen:Nat)
      have hsub_lt:code*2+bit - cb.toNat < 2 ^ 64:=by om
      rw [NML hsub_lt]
      om
-    have h5_a3:h5.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+(idx+cb.toNat)):=by
+    have h5_a3:h5.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+(idx+cb.toNat)):=by
      change h3.getReg .x13+h3.getReg .x6=_
      rw [h3_a3,h3_t1];apply BVE
      simp only [BVA,BVO,VM_DATA_BASE]
@@ -4868,8 +5107,8 @@ theorem step_huff_dec (ordOnly:Bool) (tblOff tblLen:Nat)
     (hret:(retpc &&& 0xfffffffffffffffe#64)=retpc) :
     ∃ h' steps,steps ≤ 165 /\ Steps emuKeygenImage h steps steps h' /\
      h'.pc=retpc /\
-     (if ordOnly then h'.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+sym) /\
-           h'.getReg .x14=W64 (VM_DATA_BASE - 279+tblOff+sym) <<< 3 ∧ (∀ b:Byte,vmKgData[tblOff+8+sym]?=some b -> h'.getReg .x25=b.signExtend 64)
+     (if ordOnly then h'.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+sym) /\
+           h'.getReg .x14=W64 (VM_DATA_BASE - 159+tblOff+sym) <<< 3 ∧ (∀ b:Byte,vmKgData[tblOff+8+sym]?=some b -> h'.getReg .x25=b.signExtend 64)
       else h'.getReg .x25=(BitVec.ofNat 8 sym).signExtend 64) /\
      sym < 256 /\
      BitStAt h' st' /\ BootRegsPreserved h h' .x21 /\ (∀ a,h'.getMem a=h.getMem a):=by
@@ -4888,8 +5127,8 @@ theorem step_huff_dec (ordOnly:Bool) (tblOff tblLen:Nat)
     s2:=hbs.s2,s3:=hbs.s3,s4:=hbs.s4 }
  have h1_a0:h1.getReg .x10=W64 (VM_DATA_BASE+tblOff+0):=by
   change h.getReg .x10=_;rw [ha0];simp
- have h1_a3:h1.getReg .x13=W64 (VM_DATA_BASE - 279+tblOff+0):=by
-  change h.getReg .x10+0xfffffffffffffee9#64=_
+ have h1_a3:h1.getReg .x13=W64 (VM_DATA_BASE - 159+tblOff+0):=by
+  change h.getReg .x10+0xffffffffffffff61#64=_
   rw [ha0]
   apply BVE
   simp only [BVA,BVO,VM_DATA_BASE]
@@ -4968,7 +5207,7 @@ private theorem step_lz_cp {h0:MachineState} (bias:Word) (dist:Nat) (hd_pos:0 < 
      h.getReg .x7 =bias ->
      h.getReg .x25=W64 len ->
      ∃ h',Steps emuKeygenImage h (7*len) (7*len) h' /\
-      h'.pc=PV 23 /\
+      h'.pc=PV 24 /\
       BootInv h' h0 acc' st /\
       acc'.length=acc.length+len:=by
  intro len
@@ -5041,7 +5280,7 @@ private theorem step_lz_cp {h0:MachineState} (bias:Word) (dist:Nat) (hd_pos:0 < 
   · subst hlen0
     simp only [lzCopyAux,Option.some.injEq] at hlz
     subst hlz
-    have h1_pc:h1.pc=PV 23:=by
+    have h1_pc:h1.pc=PV 24:=by
      simp only [h1,Result.toState_pc,b_lz_cp.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [show h.getReg .x25+0xffffffffffffffff#64=0#64 from h1_s9];dc
     exact ⟨h1,Steps.of_eq st1 (by dsimp only [b_lz_cp.res]) (by dsimp only [b_lz_cp.res]),
@@ -5063,14 +5302,14 @@ private theorem boot_slot_valid (idx:Nat) (hi:idx < N_UOPS) :
     (VM_UOPS+W64 (8*idx)).toNat % 8=0 :=
  uop_ptr_valid idx hi
 private theorem step_boot_imm {hl6:MachineState} {flB:Byte} {idx:Nat} {st4 st5:BitSt} {imm0:Word}
-    (hl6_pc:hl6.pc=PV 40) (hl6_blob:BlobAt hl6) (hl6_bs:BitStAt hl6 st4)
+    (hl6_pc:hl6.pc=PV 41) (hl6_blob:BlobAt hl6) (hl6_bs:BitStAt hl6 st4)
     (hl6_s8:hl6.getReg .x24=W64 (flB.toNat &&& 28))
     (hl6_sp:hl6.getReg .x2=W64 VM_DATA_BASE)
     (hl6_s0:hl6.getReg .x8=VM_UOPS+W64 (8*idx))
     (hl6_s1:hl6.getReg .x9=VM_UOPS+W64 (8*N_UOPS))
     (himm_call:vmImmediate vmTImm st4=some (imm0,st5)) :
     ∃ h66 k66,k66 ≤ 460 /\ Steps emuKeygenImage hl6 k66 k66 h66 /\
-     h66.pc=PV 50 /\ h66.getReg .x10=imm0 <<< immShiftAmt flB.toNat /\
+     h66.pc=PV 51 /\ h66.getReg .x10=imm0 <<< immShiftAmt flB.toNat /\
      h66.getReg .x2=W64 VM_DATA_BASE /\
      h66.getReg .x8=VM_UOPS+W64 (8*idx) /\
      h66.getReg .x9=VM_UOPS+W64 (8*N_UOPS) /\
@@ -5092,7 +5331,7 @@ private theorem step_boot_imm {hl6:MachineState} {flB:Byte} {idx:Nat} {st4 st5:B
      s2:=hl6_bs.s2,s3:=hl6_bs.s3,s4:=hl6_bs.s4 }
   obtain ⟨him2,kimd,hkimd,st_imd,him2_pc,him2_a0,hsym_lt,him2_bs,him2_boot,him2_mem⟩ :=
    step_huff_dec false OFF_T_IMM 26 (by rw [vmKgData_len];dc) (by dc)
-    sumBytes_tImm (by intro h;cases h) (retpc:=PV 42) (hl6_blob.of_mem_eq (h':=him1) (fun _ => rfl)) him1_bs him rfl him1_a0 rfl (by dc)
+    sumBytes_tImm (by intro h;cases h) (retpc:=PV 43) (hl6_blob.of_mem_eq (h':=him1) (fun _ => rfl)) him1_bs him rfl him1_a0 rfl (by dc)
   simp only [Bool.false_eq_true,↓reduceIte] at him2_a0
   have st_chk:=vmBlk b_lit_imm_chk (by dc) him2 him2_pc trivial
   set him3:=b_lit_imm_chk.res.toState him2
@@ -5121,7 +5360,7 @@ private theorem step_boot_imm {hl6:MachineState} {flB:Byte} {idx:Nat} {st4 st5:B
         rw [hrb] at himm_call
         simp only [Bind.bind,Option.bind_some,Option.some.injEq,Prod.mk.injEq] at himm_call
         obtain ⟨rfl,rfl⟩:=himm_call
-        have him3_pc:him3.pc=PV 43:=by
+        have him3_pc:him3.pc=PV 44:=by
          simp only [him3,Result.toState_pc,b_lit_imm_chk.res,E.eval,BinOp.eval,CmpOp.eval]
          have hnlt:¬ sym < 128:=by om
          simp only [him2_a0,signExtend_byte_bge_zero_lt128 symB,hsymB_toNat,decide_eq_false hnlt];dc
@@ -5141,7 +5380,7 @@ private theorem step_boot_imm {hl6:MachineState} {flB:Byte} {idx:Nat} {st4 st5:B
          { posLe:=him2_bs.posLe,bsEq:=him2_bs.bsEq,bufLt:=him2_bs.bufLt,remLe:=him2_bs.remLe,
            s2:=him2_bs.s2,s3:=him2_bs.s3,s4:=him2_bs.s4 }
         obtain ⟨him5,krb,hkrb,st_irb,him5_pc,him5_a0,_,him5_bs,him5_boot,_,him5_mem⟩ :=
-         step_read_bits (retpc:=PV 45) hw_pos (by om) (hl6_blob.of_mem_eq (h':=him4) him2_mem) him4_bs hrb rfl him4_a0 rfl (by dc)
+         step_read_bits (retpc:=PV 46) hw_pos (by om) (hl6_blob.of_mem_eq (h':=him4) him2_mem) him4_bs hrb rfl him4_a0 rfl (by dc)
         have st_sext:=vmBlk b_lit_imm_sext (by dc) him5 him5_pc trivial
         set him6:=b_lit_imm_sext.res.toState him5
         have him6_a0:him6.getReg .x25=sextNat raw (256 - sym):=by
@@ -5182,7 +5421,7 @@ private theorem step_boot_imm {hl6:MachineState} {flB:Byte} {idx:Nat} {st4 st5:B
   set h66:=b_lit_scale.res.toState hsc
   have h66_a0:h66.getReg .x10=imm0 <<< immShiftAmt flB.toNat:=by
    change hsc.getReg .x25 <<<
-    ((0x20c31000#64 >>> ((hsc.getReg .x24).toNat % 64)).toNat % 64)=_
+    ((0x2030c000#64 >>> ((hsc.getReg .x24).toNat % 64)).toNat % 64)=_
    rw [hsc_a0,hsc_s8,imm_scale_shift_eq flB]
   exact ⟨h66,ksc+3,by om,
    Steps.of_eq (st_sc.trans st_scale) (by dsimp only [b_lit_scale.res]) (by dsimp only [b_lit_scale.res]),
@@ -5190,7 +5429,7 @@ private theorem step_boot_imm {hl6:MachineState} {flB:Byte} {idx:Nat} {st4 st5:B
    { posLe:=hsc_bs.posLe,bsEq:=hsc_bs.bsEq,bufLt:=hsc_bs.bufLt,remLe:=hsc_bs.remLe,
      s2:=hsc_bs.s2,s3:=hsc_bs.s3,s4:=hsc_bs.s4 },
    hsc_mem⟩
-private theorem literal_flags:∀ i:Fin 58,
+private theorem literal_flags:∀ i:Fin 63,
     let f:=(vmTagInfo.getD (2*i.val+1) 0#8).toNat
     f &&& 128=0 -> f &&& 32=0 -> f &&& 2=0:=by decide +kernel
 private theorem shcopy (b:Byte) :
@@ -5259,7 +5498,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
   by_cases hf1:(flB.toNat &&& 32) ≠ 0
   · have hf1b:(flB.toNat &&& 32 != 0)=true:=bne_iff_ne.mpr hf1
     simp only [hf1b,↓reduceIte,Bool.true_and] at hrd_call hrs1_call
-    have hl0_pc:hl0.pc=PV 27:=by
+    have hl0_pc:hl0.pc=PV 28:=by
      simp only [hl0,Result.toState_pc,b_lit_op.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [h7_s8,byte_flag_eq0 flB.toNat flB.isLt 32 (by dc),decide_eq_false hf1];dc
     have st_rdc:=vmBlk b_lit_rd_call (by dc) hl0 hl0_pc trivial
@@ -5268,7 +5507,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
      { posLe:=h7_inv.bs.posLe,bsEq:=h7_inv.bs.bsEq,bufLt:=h7_inv.bs.bufLt,remLe:=h7_inv.bs.remLe,
        s2:=h7_inv.bs.s2,s3:=h7_inv.bs.s3,s4:=h7_inv.bs.s4 }
     obtain ⟨hr2,krd,hkrd,st_rd,hr2_pc,hr2_a0,hrd_lt,hr2_bs,hr2_boot,hr2_mem⟩ :=
-     step_huff_reg (retpc:=PV 28) (hl0_blob.of_mem_eq (h':=hr1) (fun _ => rfl)) hr1_bs hrd_call rfl h7_inv.sp rfl (by dc)
+     step_huff_reg (retpc:=PV 29) (hl0_blob.of_mem_eq (h':=hr1) (fun _ => rfl)) hr1_bs hrd_call rfl h7_inv.sp rfl (by dc)
     have hobl_rdst:b_lit_rd_st.res.obligs hr2:=by
      simp only [Result.obligs,b_lit_rd_st.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
       hr2_boot.2.1.trans h7_inv.s0]
@@ -5355,7 +5594,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
       by_cases hf2:(flB.toNat &&& 1) ≠ 0
       · have hf2b:(flB.toNat &&& 1 != 0)=true:=bne_iff_ne.mpr hf2
         simp only [hf2b,↓reduceIte] at hrs1_call
-        have hr4_pc:hr4.pc=PV 32:=by
+        have hr4_pc:hr4.pc=PV 33:=by
          simp only [hr4,Result.toState_pc,b_lit_rs1_b1.res,E.eval,BinOp.eval,CmpOp.eval]
          simp only [htest,shzero flB hf4,decide_eq_false hf2];dc
         have st_r1c:=vmBlk b_lit_rs1_call (by dc) hr4 hr4_pc trivial
@@ -5364,7 +5603,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
          { posLe:=hr3_bs.posLe,bsEq:=hr3_bs.bsEq,bufLt:=hr3_bs.bufLt,remLe:=hr3_bs.remLe,
            s2:=hr3_bs.s2,s3:=hr3_bs.s3,s4:=hr3_bs.s4 }
         obtain ⟨hr6,kr1,hkr1,st_r1,hr6_pc,hr6_a0,hrs1_lt,hr6_bs,hr6_boot,hr6_mem⟩ :=
-         step_huff_reg (retpc:=PV 33) (hr3_blob.of_mem_eq (h':=hr5) (fun _ => rfl)) hr5_bs hrs1_call rfl hr3_sp rfl (by dc)
+         step_huff_reg (retpc:=PV 34) (hr3_blob.of_mem_eq (h':=hr5) (fun _ => rfl)) hr5_bs hrs1_call rfl hr3_sp rfl (by dc)
         have hr6_a0_t8:(hr6.getReg .x14).truncate 8=(W64 rs1_8).truncate 8:=hr6_a0
         obtain ⟨hl3,st_rs1st,hl3_pc,hl3_s8,hl3_sp,hl3_s0,hl3_s1,hl3_bs,hl3_mem⟩ :=
          hdo_rs1_st hr6_pc hr6_a0_t8 (hr6_boot.2.2.2.2.1.trans hr3_s8) (hr6_boot.1.trans hr3_sp)
@@ -5397,7 +5636,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
     have hf1b:(flB.toNat &&& 32 != 0)=false:=by simp [hf1_0]
     simp only [hf1b,Bool.false_eq_true,↓reduceIte,Bool.false_and,Option.some.injEq,Prod.mk.injEq] at hrd_call hrs1_call
     obtain ⟨rfl,rfl⟩:=hrd_call
-    have hl0_pc:hl0.pc=PV 29:=by
+    have hl0_pc:hl0.pc=PV 30:=by
      simp only [hl0,Result.toState_pc,b_lit_op.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [h7_s8,byte_flag_eq0 flB.toNat flB.isLt 32 (by dc),decide_eq_true hf1_0];dc
     have hnoop1:replaceByte w0 1 ((W64 0).truncate 8)=w0:=by
@@ -5418,7 +5657,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
     by_cases hf2:(flB.toNat &&& 1) ≠ 0
     · have hf2b:(flB.toNat &&& 1 != 0)=true:=bne_iff_ne.mpr hf2
       simp only [hf2b,↓reduceIte] at hrs1_call
-      have hr4_pc:hr4.pc=PV 32:=by
+      have hr4_pc:hr4.pc=PV 33:=by
        simp only [hr4,Result.toState_pc,b_lit_rs1_b1.res,E.eval,BinOp.eval,CmpOp.eval]
        have h0_s8:hl0.getReg .x24=W64 flB.toNat:=h7_s8
        simp only [htest,shzero flB hf4,decide_eq_false hf2];dc
@@ -5428,7 +5667,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
        { posLe:=h7_inv.bs.posLe,bsEq:=h7_inv.bs.bsEq,bufLt:=h7_inv.bs.bufLt,remLe:=h7_inv.bs.remLe,
          s2:=h7_inv.bs.s2,s3:=h7_inv.bs.s3,s4:=h7_inv.bs.s4 }
       obtain ⟨hr6,kr1,hkr1,st_r1,hr6_pc,hr6_a0,hrs1_lt,hr6_bs,hr6_boot,hr6_mem⟩ :=
-       step_huff_reg (retpc:=PV 33) (hl0_blob.of_mem_eq (h':=hr5) (fun _ => rfl)) hr5_bs hrs1_call rfl h7_inv.sp rfl (by dc)
+       step_huff_reg (retpc:=PV 34) (hl0_blob.of_mem_eq (h':=hr5) (fun _ => rfl)) hr5_bs hrs1_call rfl h7_inv.sp rfl (by dc)
       have hr6_a0_t8:(hr6.getReg .x14).truncate 8=(W64 rs1_8).truncate 8:=hr6_a0
       have hobl:b_lit_rs1_st.res.obligs hr6:=by
        simp only [Result.obligs,b_lit_rs1_st.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
@@ -5488,7 +5727,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
   by_cases hf8:(flB.toNat &&& 64) ≠ 0
   · have hf8b:(flB.toNat &&& 64 != 0)=true:=bne_iff_ne.mpr hf8
     simp only [hf8b,↓reduceIte] at hrs2_call
-    have hl4_pc:hl4.pc=PV 36:=by
+    have hl4_pc:hl4.pc=PV 37:=by
      simp only [hl4,Result.toState_pc,b_lit_rs2_chk.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [hl3_s8,byte_flag_eq0 flB.toNat flB.isLt 64 (by dc),decide_eq_false hf8];dc
     have st_r2c:=vmBlk b_lit_rs2_call (by dc) hl4 hl4_pc trivial
@@ -5497,7 +5736,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
      { posLe:=hl3_bs.posLe,bsEq:=hl3_bs.bsEq,bufLt:=hl3_bs.bufLt,remLe:=hl3_bs.remLe,
        s2:=hl3_bs.s2,s3:=hl3_bs.s3,s4:=hl3_bs.s4 }
     obtain ⟨hr2,kr2,hkr2,st_r2,hr2_pc,hr2_a0,hrs2_lt,hr2_bs,hr2_boot,hr2_mem⟩ :=
-     step_huff_reg (retpc:=PV 37) (hl4_blob.of_mem_eq (h':=hr1) (fun _ => rfl)) hr1_bs hrs2_call rfl hl3_sp rfl (by dc)
+     step_huff_reg (retpc:=PV 38) (hl4_blob.of_mem_eq (h':=hr1) (fun _ => rfl)) hr1_bs hrs2_call rfl hl3_sp rfl (by dc)
     have hr2_a0_t8:(hr2.getReg .x14).truncate 8=(W64 rs2_8).truncate 8:=hr2_a0
     have hobl:b_lit_rs2_st.res.obligs hr2:=by
      simp only [Result.obligs,b_lit_rs2_st.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
@@ -5578,7 +5817,7 @@ private theorem step_boot_lit {h0 h7:MachineState} {acc:List Word} {st1 st2 st3 
      rw [himv] at himm_call
      simp only [Bind.bind,Option.bind_some,Option.some.injEq,Prod.mk.injEq] at himm_call
      obtain ⟨rfl,rfl⟩:=himm_call
-     have hl6_pc:hl6.pc=PV 40:=by
+     have hl6_pc:hl6.pc=PV 41:=by
       simp only [hl6,Result.toState_pc,b_lit_imm_chk0.res,E.eval,BinOp.eval,CmpOp.eval]
       simp only [hl5_s8,byte_flag_14_eq0 flB,decide_eq_false hf16];dc
      have hl6_bs:BitStAt hl6 st4 :=
@@ -5741,7 +5980,7 @@ private theorem step_boot_loop {h0:MachineState} :
         step_huff_dec true OFF_T_TAG MAX_HLEN (by rw [vmKgData_len];dc) (by dc)
          sumBytes_tTag (by intro _;rw [vmKgData_len];dc)
          (retpc:=PV 6) (hinv.blob.of_mem_eq (h':=h2) (fun _ => rfl)) h2_bs htag rfl h2_a0 rfl (by dc)
-       have tidlt:tid < 58:=by
+       have tidlt:tid < 63:=by
         have:=(List.getElem?_eq_some_iff.mp hflB).1
         rw [tagColumnLength] at this
         om
@@ -5749,26 +5988,26 @@ private theorem step_boot_loop {h0:MachineState} :
        change vmTagInfo[2*tid+1]?=vmKgData[OFF_TAG_INFO+tid]? at colFl
        let h5:=h3
        have h5_pc:h5.pc=PV 6:=h3_pc
-       have h5_t0:h5.getReg .x13=W64 (VM_DATA_BASE - 279+tid):=h3_tid.1
+       have h5_t0:h5.getReg .x13=W64 (VM_DATA_BASE - 159+tid):=h3_tid.1
        have h5_s9:h5.getReg .x25=opB.signExtend 64:=h3_tid.2.2 opB (colOp.symm.trans hopB)
        have hfl_pos:OFF_TAG_INFO+tid < vmKgData.length:=by
         rw [vmKgData_len];unfold OFF_TAG_INFO;om
        have hflB_eq:flB=vmKgData[OFF_TAG_INFO+tid]'hfl_pos :=
         ((List.getElem?_eq_some_iff.mp (colFl.symm.trans hflB)).2).symm
-       have hf_lb_fl:fetch emuKeygenImage h5=some (.base (.LB .x24 .x13 345#12)):=by
-        rw [vm_fetch_word 6 0x15968c03#32 (by dc) h5 h5_pc];rfl
-       have h5_fl_addr:h5.getReg .x13+signExtend12 345#12=W64 (VM_DATA_BASE+(OFF_TAG_INFO+tid)):=by
-        rw [h5_t0,show signExtend12 345#12=345#64 from by dc]
+       have hf_lb_fl:fetch emuKeygenImage h5=some (.base (.LB .x24 .x13 264#12)):=by
+        rw [vm_fetch_word 6 0x10868c03#32 (by dc) h5 h5_pc];rfl
+       have h5_fl_addr:h5.getReg .x13+signExtend12 264#12=W64 (VM_DATA_BASE+(OFF_TAG_INFO+tid)):=by
+        rw [h5_t0,show signExtend12 264#12=264#64 from by dc]
         apply BVE
         simp only [BVA,BVO,VM_DATA_BASE,OFF_TAG_INFO]
         om
-       have hv_lb_fl:accessValid (h5.getReg .x13+signExtend12 345#12) 1=true:=by
+       have hv_lb_fl:accessValid (h5.getReg .x13+signExtend12 264#12) 1=true:=by
         rw [h5_fl_addr];exact blob_addr_valid _ hfl_pos
        have st_fl:=Steps.of_lb hf_lb_fl hv_lb_fl
-       set h6:=(h5.setReg .x24 ((h5.getByte (h5.getReg .x13+signExtend12 345#12)).signExtend 64)).setPC (h5.pc+4#64)
+       set h6:=(h5.setReg .x24 ((h5.getByte (h5.getReg .x13+signExtend12 264#12)).signExtend 64)).setPC (h5.pc+4#64)
        have h6_pc:h6.pc=PV 7:=by change h5.pc+4#64=PV 7;rw [h5_pc];dc
        have h6_s8:h6.getReg .x24=flB.signExtend 64:=by
-        have hg:h6.getReg .x24=(h5.getByte (h5.getReg .x13+signExtend12 345#12)).signExtend 64:=by
+        have hg:h6.getReg .x24=(h5.getByte (h5.getReg .x13+signExtend12 264#12)).signExtend 64:=by
          simp [h6,MGR,MachineState.getReg_setReg_eq]
         rw [hg,h5_fl_addr]
         have hgetb:h5.getByte (W64 (VM_DATA_BASE+(OFF_TAG_INFO+tid)))=flB:=by
@@ -5811,11 +6050,11 @@ private theorem step_boot_loop {h0:MachineState} :
            | some prb =>
             rcases prb with ⟨d0,st2⟩
             rw [hrb] at hdec;simp only [Bind.bind,Option.bind_some] at hdec
-            cases hlzc:lzCopyAux (lzBias tid flB.toNat) (d0+1) (lzLen opB.toNat tid) acc with
+            cases hlzc:lzCopyAux (lzBias opB.toNat flB.toNat) (d0+1) (lzLen opB.toNat tid) acc with
             | none => rw [hlzc] at hdec;cases hdec
             | some acc' =>
              rw [hlzc] at hdec;simp only [Bind.bind,Option.bind_some] at hdec
-             have ⟨hd_le,hacc'_len⟩:=lzCopyAux_dist_le (lzBias tid flB.toNat) (d0+1) (lzLen opB.toNat tid) acc acc' hln_pos hlzc
+             have ⟨hd_le,hacc'_len⟩:=lzCopyAux_dist_le (lzBias opB.toNat flB.toNat) (d0+1) (lzLen opB.toNat tid) acc acc' hln_pos hlzc
              have h7_pc:h7.pc=PV 8:=by
               simp only [h7,Result.toState_pc,b_bl_lz_chk.res,E.eval,BinOp.eval,CmpOp.eval]
               simp only [h6_s8,signExtend_byte_bge_zero flB,decide_eq_false hlz];dc
@@ -5843,15 +6082,15 @@ private theorem step_boot_loop {h0:MachineState} :
                BVO,Nat.shiftLeft_eq] at hacc_lt hd_le ⊢
               have:d0 < 2 ^ 16:=lt_of_lt_of_le hd0_lt (Nat.pow_le_pow_right (by dc) (by om))
               om
-             have hp_t2:hp.getReg .x7=lzBias tid flB.toNat:=by
+             have hp_t2:hp.getReg .x7=lzBias opB.toNat flB.toNat:=by
               change ((hrbS.getReg .x24 &&& 48#64) <<< ((31#64:Word).toNat % 64)) |||
-               ((hrbS.getReg .x24 &&& 64#64) <<< ((hrbS.getReg .x13).toNat % 64))=_
-              rw [hrb_a3.trans h5_t0,hrb_boot.2.2.2.2.1.trans h6_s8]
+               ((hrbS.getReg .x24 &&& 64#64) <<< ((hrbS.getReg .x25).toNat % 64))=_
+              rw [hrb_boot.2.2.2.2.2.trans h6_s9,hrb_boot.2.2.2.2.1.trans h6_s8]
               unfold lzBias
               simp only [BitVec.ofNat_toNat, BitVec.setWidth_eq]
              have hp_s9:hp.getReg .x25=W64 (lzLen opB.toNat tid):=by
-              change hrbS.getReg .x25=_
-              rw [hrb_boot.2.2.2.2.2.trans h6_s9]
+              change hrbS.getReg .x25 &&& hrbS.getReg .x13=_
+              rw [hrb_boot.2.2.2.2.2.trans h6_s9,hrb_a3.trans h5_t0]
               unfold lzLen;simp only [BitVec.ofNat_toNat, BitVec.setWidth_eq]
              have hp_inv:BootInv hp h0 acc st2 :=
               { lenLe:=h7_inv.lenLe,sp:=hrb_boot.1.trans h7_inv.sp,
@@ -5863,7 +6102,7 @@ private theorem step_boot_loop {h0:MachineState} :
                 zeroTail:=fun i hge hilt => (hrb_mem _).trans (h7_inv.zeroTail i hge hilt),
                 outM:=fun a ha => (hrb_mem a).trans (h7_inv.outM a ha) }
              obtain ⟨hcp,st_cp,hcp_pc,hcp_inv,_⟩ :=
-              step_lz_cp (lzBias tid flB.toNat) (d0+1) (by om) (lzLen opB.toNat tid) hln_pos
+              step_lz_cp (lzBias opB.toNat flB.toNat) (d0+1) (by om) (lzLen opB.toNat tid) hln_pos
                hd_le (by om) hlzc hp_inv rfl hp_t0 hp_t2 hp_s9
              have st_end:=vmBlk b_lz_end (by dc) hcp hcp_pc trivial
              set hback:=b_lz_end.res.toState hcp
@@ -5876,12 +6115,12 @@ private theorem step_boot_loop {h0:MachineState} :
                 blob:=hcp_inv.blob,uops:=hcp_inv.uops,zeroTail:=hcp_inv.zeroTail,outM:=hcp_inv.outM }
              obtain ⟨hf',ktail,stf,hktail,st_tail,hf'_pc,hf'_link,hf'_inv,hout_len⟩ :=
               ih (rem+1 - (lzLen opB.toNat tid)) (by om) fuel (by om) hdec h8_inv rfl (fun _ => rfl)
-             have st_lz_all:Steps emuKeygenImage h7 (2+krb+6+7*(lzLen opB.toNat tid)+2)
-                 (2+krb+6+7*(lzLen opB.toNat tid)+2) h8 :=
+             have st_lz_all:Steps emuKeygenImage h7 (2+krb+7+7*(lzLen opB.toNat tid)+2)
+                 (2+krb+7+7*(lzLen opB.toNat tid)+2) h8 :=
               Steps.of_eq (((((st_dc.trans st_rb).trans st_ptr).trans st_cp).trans st_end).trans st_link)
                (by dsimp only [b_lz_dist_call.res,b_lz_ptr_bias.res,b_lz_end.res,b_link.res])
                (by dsimp only [b_lz_dist_call.res,b_lz_ptr_bias.res,b_lz_end.res,b_link.res])
-             exact ⟨hf',(1+2+ktag+1+1)+(2+krb+6+7*(lzLen opB.toNat tid)+2)+ktail,stf,
+             exact ⟨hf',(1+2+ktag+1+1)+(2+krb+7+7*(lzLen opB.toNat tid)+2)+ktail,stf,
               by om,(st_pre.trans st_lz_all).trans st_tail,hf'_pc,hf'_link,hf'_inv,hout_len⟩
        · have hlz_0:(flB.toNat &&& 128)=0:=by om
          have hlzb:((flB.toNat &&& 128) != 0)=false:=by simp [hlz_0]
@@ -6019,7 +6258,7 @@ theorem step_zero_blob :
      h.getReg .x2=W64 (VM_DATA_BASE+8*k) ->
      h.getReg .x18=0xffffb8#64 ->
      ∃ h',Steps emuKeygenImage h (3*n) (3*n) h' /\
-      h'.pc=PV 86 /\
+      h'.pc=PV 87 /\
       (∀ r:Reg,r ≠ .x2 -> h'.getReg r=h.getReg r) /\
       (∀ a:Word,h'.getMem a =
        if ∃ j < n,a=W64 (VM_DATA_BASE+8*(k+j)) then 0#64 else h.getMem a):=by
@@ -6051,8 +6290,8 @@ theorem step_zero_blob :
    cases r <;> first | exact absurd rfl hr | rfl
   by_cases hn0:n=0
   · rw [hn0] at hk ⊢
-    have hk_last:k=236:=by unfold KG_BLOB_DWORDS at hk;om
-    have h1_pc:h1.pc=PV 86:=by
+    have hk_last:k=252:=by unfold KG_BLOB_DWORDS at hk;om
+    have h1_pc:h1.pc=PV 87:=by
      simp only [h1,Result.toState_pc,b_zero_blob.res,E.eval,BinOp.eval,CmpOp.eval]
      simp only [show h.getReg .x2+8#64=W64 (VM_DATA_BASE+8*(k+1)) from h1_sp,
          hk_last,ht0];dc
@@ -6262,9 +6501,9 @@ theorem boot_unpack (sk:SecretKey) :
  have hobl0:b_boot_init.res.obligs h0:=by
   simp only [Result.obligs,b_boot_init.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h0_sp]
   dc
- have htab:h0.getMem (W64 VM_DATA_BASE+120#64)=0xf825d061516161#64:=by
+ have htab:h0.getMem (W64 VM_DATA_BASE+168#64)=0x279bcace00f825d0#64:=by
   change ((initialMachine.writeBytesAsWords (W64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
-   (W64 0) (bytes sk)).getMem (W64 VM_DATA_BASE+120#64)=_
+   (W64 0) (bytes sk)).getMem (W64 VM_DATA_BASE+168#64)=_
   rw [emuKeygen_dataBase]
   rw [writeBytesAsWords_mem_only 4 _ (W64 0) (bytes sk) _ (by simp [bytes]) (fun i hi => by
    intro heq;have hto:=congrArg BitVec.toNat heq
@@ -6341,10 +6580,10 @@ theorem boot_unpack (sk:SecretKey) :
      rw [h5_mem,h4_mem]
      have hnotz:¬ ∃ j < KG_BLOB_DWORDS,VM_UOPS+W64 (8*idx)=W64 (VM_DATA_BASE+8*(0+j)):=by
       rintro ⟨j,hj,heq⟩;have hto:=congrArg BitVec.toNat heq
-      have hlen:s54KgUops64.length=N_UOPS:=(by decide +kernel)
+      have hlen:s54KgUops64.length=N_UOPS:=kgUops_len
       simp only [VM_UOPS,VM_DATA_BASE,N_UOPS,KG_BLOB_DWORDS,BVA,BVO] at hto hlen hj ⊢;om
      rw [if_neg hnotz,h3_mem]
-     have hlt:idx < 1210:=by have:s54KgUops64.length=N_UOPS:=(by decide +kernel);unfold N_UOPS at this;om
+     have hlt:idx < 1210:=by have:s54KgUops64.length=N_UOPS:=kgUops_len;unfold N_UOPS at this;om
      have hne_sp:VM_UOPS+W64 (8*idx) ≠ 0xf82668#64:=by
       intro heq;have hto:=congrArg BitVec.toNat heq;simp only [VM_UOPS,BVA,BVO] at hto;om
      rw [if_neg hne_sp]
@@ -6626,13 +6865,6 @@ theorem safeStep_lhu {im:Image} {s:MachineState} {rd rs:Reg} {off:BitVec 12}
   rw [BVN (by om)]
   exact hsafe
  exact SafeSteps.step hf step hs trivial (SafeSteps.refl _)
-shrincs_block cellABlockRaw := rawRun {} cellACode 0x1000#64 10
-shrincs_block spBlockRaw := rawRun {} spCode 0x1000#64 1
-shrincs_block proBlockRaw := rawRun {} proCode 0x1000#64 1
-shrincs_block cellBBlockRaw := rawRun {} cellBCode 0x1000#64 3
-shrincs_block rowABlockRaw := rawRun {} rowACode 0x1000#64 5
-shrincs_block tailBlockRaw := rawRun {} tailCode 0x1000#64 2
-
 theorem safeStep_sw {im:Image} {s:MachineState} {rs1 rs2:Reg} {off:BitVec 12}
     (hf:fetch im s=some (.base (.SW rs1 rs2 off))) {p v:Nat}
     (addr:s.getReg rs1+signExtend12 off=W64 p) (val:s.getReg rs2=W64 v)
@@ -6652,7 +6884,7 @@ theorem safeStep_sw {im:Image} {s:MachineState} {rs1 rs2:Reg} {off:BitVec 12}
   exact hsafe
  exact SafeSteps.step hf step hs hg (SafeSteps.refl _)
 private abbrev fgProCode:=CODE_boot_fg.take 6
-shrincs_block fgProBlock:=rawRun {} fgProCode 0x1000#64 8
+shrincs_block fgProBlock:=symRun {} fgProCode 0x1000#64 8
 private theorem codeAt_tab26:CodeAt s54KgImage 0x1018#64 (tabCode.take 26):=by
  have h:CODE_boot_fg.drop 6=tabCode.take 26:=by dc
  rw [← h]
@@ -6675,7 +6907,7 @@ private theorem fg_cell_loop {im:Image} {pc:Word} (hc:CodeAt im pc (tabCode.take
    have heq:((tabCode.take 26).drop 9).take 10=cellACode:=by dc
    rwa [heq] at hc'
   let u1:=cellABlock.res.st.toState s (cellABlock.res.pc.eval s+((pc+W 36) - 0x1000#64))
-  have hrA:SafeSteps im s 10 16 u1:=symRun_safe_reloc (cellABlockRaw.trans (show some cellABlockRaw.res = some cellABlock.res from rfl)) (by dc) hcA s hpc trivial
+  have hrA:SafeSteps im s 10 16 u1:=symRun_safe_reloc cellABlock (by dc) hcA s hpc trivial
   have hu1_pc:u1.pc=pc+W 76:=by
    simp only [u1,SPC,cellABlock.res,E.eval]
    exact bv_reloc_off pc _ _ _ rfl
@@ -6752,7 +6984,7 @@ private theorem fg_cell_loop {im:Image} {pc:Word} (hc:CodeAt im pc (tabCode.take
    have heq:((tabCode.take 26).drop 20).take 3=cellBCode:=by dc
    rwa [heq] at hc'
   let u3:=cellBBlock.res.st.toState u2 (cellBBlock.res.pc.eval u2+((pc+W 80) - 0x1000#64))
-  have hrB:SafeSteps im u2 3 3 u3:=symRun_safe_reloc (cellBBlockRaw.trans (show some cellBBlockRaw.res = some cellBBlock.res from rfl)) (by dc) hcB u2 hu2_pc trivial
+  have hrB:SafeSteps im u2 3 3 u3:=symRun_safe_reloc cellBBlock (by dc) hcB u2 hu2_pc trivial
   have hu3_pres:RegsPreserved [.x7,.x10] u2 u3:=SymState.regsPreserved rfl u2 _
   have hu3_mem:∀ a,u3.getMem a=u2.getMem a:=SymState.memEq_of_nil rfl u2 _
   have hu2_reg:∀ r,u2.getReg r=u1.getReg r:=fun _ => rfl
@@ -6836,7 +7068,7 @@ private theorem fg_row_run {im:Image} {pc:Word} (hc:CodeAt im pc (tabCode.take 2
   have heq:((tabCode.take 26).drop 2).take 1=spCode:=by dc
   rwa [heq] at hc'
  let u2:=spBlock.res.st.toState u1 (spBlock.res.pc.eval u1+((pc+W 8) - 0x1000#64))
- have hrS:SafeSteps im u1 1 1 u2:=symRun_safe_reloc (spBlockRaw.trans (show some spBlockRaw.res = some spBlock.res from rfl)) (by dc) hcS u1 hu1_pc trivial
+ have hrS:SafeSteps im u1 1 1 u2:=symRun_safe_reloc spBlock (by dc) hcS u1 hu1_pc trivial
  have hu2_pc:u2.pc=pc+W 12:=by
   simp only [u2,SPC,spBlock.res,E.eval];exact bv_reloc_off pc _ _ _ rfl
  have hu2_pres:RegsPreserved [.x2] u1 u2:=SymState.regsPreserved rfl u1 _
@@ -6865,7 +7097,7 @@ private theorem fg_row_run {im:Image} {pc:Word} (hc:CodeAt im pc (tabCode.take 2
   have heq:((tabCode.take 26).drop 4).take 5=rowACode:=by dc
   rwa [heq] at hc'
  let u4:=rowABlock.res.st.toState u3 (rowABlock.res.pc.eval u3+((pc+W 16) - 0x1000#64))
- have hrA:SafeSteps im u3 5 5 u4:=symRun_safe_reloc (rowABlockRaw.trans (show some rowABlockRaw.res = some rowABlock.res from rfl)) (by dc) hcA u3 hu3_pc trivial
+ have hrA:SafeSteps im u3 5 5 u4:=symRun_safe_reloc rowABlock (by dc) hcA u3 hu3_pc trivial
  have hu4_pc:u4.pc=pc+W 36:=by
   simp only [u4,SPC,rowABlock.res,E.eval];exact bv_reloc_off pc _ _ _ rfl
  have hu4_pres:RegsPreserved [.x6,.x7,.x10,.x28] u3 u4:=SymState.regsPreserved rfl u3 _
@@ -6900,7 +7132,7 @@ private theorem fg_row_run {im:Image} {pc:Word} (hc:CodeAt im pc (tabCode.take 2
   have heq:((tabCode.take 26).drop 23).take 2=tailCode:=by dc
   rwa [heq] at hc'
  let u6:=tailBlock.res.st.toState u5 (tailBlock.res.pc.eval u5+((pc+W 92) - 0x1000#64))
- have hrT:SafeSteps im u5 2 2 u6:=symRun_safe_reloc (tailBlockRaw.trans (show some tailBlockRaw.res = some tailBlock.res from rfl)) (by dc) hcT u5 hu5_pc trivial
+ have hrT:SafeSteps im u5 2 2 u6:=symRun_safe_reloc tailBlock (by dc) hcT u5 hu5_pc trivial
  have hu6_pres:RegsPreserved [.x14] u5 u6:=SymState.regsPreserved rfl u5 _
  have hu6_mem:∀ a,u6.getMem a=u5.getMem a:=SymState.memEq_of_nil rfl u5 _
  have hu5_keep:∀ x,x ≠ .x2 -> x ≠ .x5 -> x ≠ .x6 -> x ≠ .x7 -> x ≠ .x10 -> x ≠ .x28 -> x ≠ .x29 ->
@@ -7024,7 +7256,7 @@ theorem fg_boot_run (s:MachineState) (hpc:s.pc=0x1000#64) (hx2:s.getReg .x2=0xff
   rwa [heq] at hc'
  let u1:=proBlock.res.st.toState u0 (proBlock.res.pc.eval u0+((0x1018#64+W 0) - 0x1000#64))
  have hrP:SafeSteps s54KgImage u0 1 1 u1 :=
-  symRun_safe_reloc (proBlockRaw.trans (show some proBlockRaw.res = some proBlock.res from rfl)) (by dc) hcP u0 (by rw [hu0_pc];rfl) trivial
+  symRun_safe_reloc proBlock (by dc) hcP u0 (by rw [hu0_pc];rfl) trivial
  have hu1_pc:u1.pc=0x1018#64+W 4:=by
   simp only [u1,SPC,proBlock.res,E.eval];exact bv_reloc_off 0x1018#64 _ _ _ rfl
  have hu1_pres:RegsPreserved [.x14] u0 u1:=SymState.regsPreserved rfl u0 _
@@ -7112,7 +7344,7 @@ def walkSafe (code:List (BitVec 32)) (p:Word):Nat -> Nat -> SymState -> Option R
  | 0,_,_ => none
  | fuel+1,i,st =>
   if i < code.length then
-   match rawRunAux {} (code.drop i) (stepPC p i) 128 st with
+   match symRunAux {} (code.drop i) (stepPC p i) 128 st with
    | some r =>
     if r.st.obl.isEmpty && symRunConstSafe {} (code.drop i) (stepPC p i) 128 st then
      match r.pc with
@@ -7168,8 +7400,8 @@ theorem walkSafe_sound {img:Image} {code:List (BitVec 32)} {p:Word}
   rw [he] at steps
   exact steps.trans h
 def seedVals:List Word :=
- [0x22205dd1c5c4749#64,0x8c007900a000da#64,0x3a0845130005000d#64,
-  0x3604370538243907#64,0x7000320032003705#64]
+ [0x22205dd1c5c4749#64,0x8c007900a000da#64,0x800130005000d#64,
+  0x4000500260007#64,0x5#64]
 def DataRegion (s:MachineState):Prop :=
  (∀ k < 5,s.getMem (W64 (0xffffc8+8*k))=seedVals.getD k 0) /\
  (∀ a:Word,0xfffd30 ≤ a.toNat -> a.toNat < 0xffffb8 -> s.getMem a=0#64)
@@ -7177,9 +7409,9 @@ def seed:SymState :=
  ⟨RegFile.init.set .x2 (.c 0xffffca#64),
   [(⟨none,0xffffc8#64⟩,.c 0x22205dd1c5c4749#64),
    (⟨none,0xffffd0#64⟩,.c 0x8c007900a000da#64),
-   (⟨none,0xffffd8#64⟩,.c 0x3a0845130005000d#64),
-   (⟨none,0xffffe0#64⟩,.c 0x3604370538243907#64),
-   (⟨none,0xffffe8#64⟩,.c 0x7000320032003705#64)],[]⟩
+   (⟨none,0xffffd8#64⟩,.c 0x800130005000d#64),
+   (⟨none,0xffffe0#64⟩,.c 0x4000500260007#64),
+   (⟨none,0xffffe8#64⟩,.c 0x5#64)],[]⟩
 theorem seed_eq (s:MachineState) (hpc:s.pc=S54_PC_boot_ms_row)
     (hsp:s.getReg .x2=0xffffca#64) (h:DataRegion s) :
     seed.toState s S54_PC_boot_ms_row=s:=by
@@ -7190,9 +7422,9 @@ theorem seed_eq (s:MachineState) (hpc:s.pc=S54_PC_boot_ms_row)
    change memEval s seed.mem a=s.getMem a
    change (if a=0xffffc8#64 then 0x22205dd1c5c4749#64 else
     if a=0xffffd0#64 then 0x8c007900a000da#64 else
-    if a=0xffffd8#64 then 0x3a0845130005000d#64 else
-    if a=0xffffe0#64 then 0x3604370538243907#64 else
-    if a=0xffffe8#64 then 0x7000320032003705#64 else s.getMem a)=_
+    if a=0xffffd8#64 then 0x800130005000d#64 else
+    if a=0xffffe0#64 then 0x4000500260007#64 else
+    if a=0xffffe8#64 then 0x5#64 else s.getMem a)=_
    split
    · subst a;exact (h.1 0 (by dc)).symm
    · split
@@ -7275,8 +7507,8 @@ end S54Dec
 theorem s54KgData_words:∀ i < 9,
     bytesToWordLE ((s54KgData.drop (8*i)).take 8) =
      ([0x5000400020000#64,0x2559e74902580f77#64,0x22205dd1c5c4749#64,
-      0x8c007900a000da#64,0x3a0845130005000d#64,0x3604370538243907#64,
-      0x7000320032003705#64,
+      0x8c007900a000da#64,0x800130005000d#64,0x4000500260007#64,
+      0x5#64,
       0xd2f581f1dfa668aa#64,0x39ca44caa1947b60#64]:List Word).getD i 0:=by decide +kernel
 theorem s54Kg_desc_halves:∀ i < 9,
     ((initialMachine.writeBytesAsWords 0xffffb8#64 s54KgData).getHalfword (W (0xffffb8+2*i))).toNat =
@@ -7394,32 +7626,32 @@ theorem SortBody.piece {image:Image} {b:Word} (hc:SortBody image b) (i n:Nat)
  · exact CodeAt.sub h0 i n h.1
  · rw [h.2.2]
    exact CodeAt.sub h0 i n h.2.1
-shrincs_block bA:=rawRun {} (ss 0 2) 0x1000#64 9
-shrincs_block bB:=rawRun {} (ss 2 2) 0x1000#64 2
-shrincs_block bF:=rawRun {} (ss 4 4) 0x1000#64 9
-shrincs_block bG:=rawRun {} (ss 8 1) 0x1000#64 1
-shrincs_block bP:=rawRun {} (ss 9 1) 0x1000#64 9
-shrincs_block bP2:=rawRun {} (ss 10 1) 0x1000#64 1
-shrincs_block bR1:=rawRun {} (ss 11 2) 0x1000#64 9
-shrincs_block bR2:=rawRun {} (ss 13 1) 0x1000#64 1
-shrincs_block bR3:=rawRun {} (ss 14 2) 0x1000#64 9
-shrincs_block bR4:=rawRun {} (ss 16 1) 0x1000#64 1
-shrincs_block bR5:=rawRun {} (ss 17 7) 0x1000#64 7
-shrincs_block bS1:=rawRun {} (ss 24 3) 0x1000#64 9
-shrincs_block bS2:=rawRun {} (ss 27 1) 0x1000#64 9
-shrincs_block bS3:=rawRun {} (ss 28 3) 0x1000#64 9
-shrincs_block bS4:=rawRun {} (ss 31 1) 0x1000#64 9
-shrincs_block bS5:=rawRun {} (ss 32 3) 0x1000#64 9
-shrincs_block bL:=rawRun {} (ss 35 3) 0x1000#64 3
-shrincs_block bQ:=rawRun {} (ss 40 2) 0x1000#64 9
-shrincs_block bRt:=rawRun {} (ss 38 4) 0x1000#64 9
-shrincs_block bE:=rawRun {} (ss 42 1) 0x1000#64 9
-shrincs_block bW:=rawRun {} (ss 43 5) 0x1000#64 5
-shrincs_block bT0:=rawRun {} (ss 48 5) 0x1000#64 5
-shrincs_block bT1:=rawRun {} (ss 53 1) 0x1000#64 9
-shrincs_block bT2:=rawRun {} (ss 54 6) 0x1000#64 9
-shrincs_block bT3:=rawRun {} (ss 60 3) 0x1000#64 9
-shrincs_block bT4:=rawRun { noAlias:=true } (ss 63 8) 0x1000#64 8
+shrincs_block bA:=symRun {} (ss 0 2) 0x1000#64 9
+shrincs_block bB:=symRun {} (ss 2 2) 0x1000#64 2
+shrincs_block bF:=symRun {} (ss 4 4) 0x1000#64 9
+shrincs_block bG:=symRun {} (ss 8 1) 0x1000#64 1
+shrincs_block bP:=symRun {} (ss 9 1) 0x1000#64 9
+shrincs_block bP2:=symRun {} (ss 10 1) 0x1000#64 1
+shrincs_block bR1:=symRun {} (ss 11 2) 0x1000#64 9
+shrincs_block bR2:=symRun {} (ss 13 1) 0x1000#64 1
+shrincs_block bR3:=symRun {} (ss 14 2) 0x1000#64 9
+shrincs_block bR4:=symRun {} (ss 16 1) 0x1000#64 1
+shrincs_block bR5:=symRun {} (ss 17 7) 0x1000#64 7
+shrincs_block bS1:=symRun {} (ss 24 3) 0x1000#64 9
+shrincs_block bS2:=symRun {} (ss 27 1) 0x1000#64 9
+shrincs_block bS3:=symRun {} (ss 28 3) 0x1000#64 9
+shrincs_block bS4:=symRun {} (ss 31 1) 0x1000#64 9
+shrincs_block bS5:=symRun {} (ss 32 3) 0x1000#64 9
+shrincs_block bL:=symRun {} (ss 35 3) 0x1000#64 3
+shrincs_block bQ:=symRun {} (ss 40 2) 0x1000#64 9
+shrincs_block bRt:=symRun {} (ss 38 4) 0x1000#64 9
+shrincs_block bE:=symRun {} (ss 42 1) 0x1000#64 9
+shrincs_block bW:=symRun {} (ss 43 5) 0x1000#64 5
+shrincs_block bT0:=symRun {} (ss 48 5) 0x1000#64 5
+shrincs_block bT1:=symRun {} (ss 53 1) 0x1000#64 9
+shrincs_block bT2:=symRun {} (ss 54 6) 0x1000#64 9
+shrincs_block bT3:=symRun {} (ss 60 3) 0x1000#64 9
+shrincs_block bT4:=symRun { noAlias:=true } (ss 63 8) 0x1000#64 8
 variable {image:Image} {b:Word}
 structure Stp (image:Image) (b:Word) (n p:Nat) (cl:List Reg) (s t:MachineState):Prop where
  run:SafeSteps image s n n t
@@ -8576,7 +8808,7 @@ theorem TipStaged128.frame {s t:MachineState} {nds:List (List Node)}
  obtain ⟨h0,h1⟩:=hnds j hj
  exact ⟨(keep _ (by om) (by om) (by om)).trans h0,
   (keep _ (by om) (by om) (by om)).trans h1⟩
-shrincs_block s54HnmSym:=rawRun {} (CODE_hout_nodem.take 10) S54_PC_hout_nodem 16
+shrincs_block s54HnmSym:=symRun {} (CODE_hout_nodem.take 10) S54_PC_hout_nodem 16
 theorem s54_hout_nodem_safe (s:MachineState) (hpc:s.pc=S54_PC_hout_nodem)
     (ans:BitVec 256) (ha2:s.getReg .x12=ADDR_HOUT)
     (hm0:s.getMem ADDR_HOUT=ans.extractLsb' 0 64)
@@ -8649,7 +8881,7 @@ theorem tRd0 (s:MachineState) (n:Nat) (h:VM_HI ≤ (s.getReg .x2).toNat) (h1:(s.
  repeat' first | exact True.intro | apply And.intro
  all_goals change VM_HI ≤ (s.getReg .x2+136#64).toNat;rw [BitVec.toNat_add];simp only [BitVec.toNat_ofNat];unfold MEMORY_BYTES at *;omega
 end
-shrincs_block s54HmmSym:=rawRun { noAlias:=true } (CODE_hash_merge_m.take 9) S54_PC_hash_merge_m 12
+shrincs_block s54HmmSym:=symRun { noAlias:=true } (CODE_hash_merge_m.take 9) S54_PC_hash_merge_m 12
 theorem s54_hash_merge_m_safe (s:MachineState) (hpc:s.pc=S54_PC_hash_merge_m)
     (kind layer idx1 idx2 step:Nat) (l r:Node)
     (hgp:s.getReg .x3=0x1000#64)
@@ -8781,9 +9013,9 @@ theorem s54_hash_merge_m_safe (s:MachineState) (hpc:s.pc=S54_PC_hash_merge_m)
  refine ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13,?_⟩
  simp [ExecCost.add,s54HmmSym.res]
  om
-shrincs_block s54HtipA:=rawRun {} (CODE_ms_htip.take 3) S54_PC_ms_htip 6
-shrincs_block s54HtipB:=rawRun {} ((CODE_ms_htip.drop 3).take 1) (S54_PC_ms_htip+12#64) 4
-shrincs_block s54HtipC:=rawRun { noAlias:=true } ((CODE_ms_htip.drop 4).take 10) (S54_PC_ms_htip+16#64) 16
+shrincs_block s54HtipA:=symRun {} (CODE_ms_htip.take 3) S54_PC_ms_htip 6
+shrincs_block s54HtipB:=symRun {} ((CODE_ms_htip.drop 3).take 1) (S54_PC_ms_htip+12#64) 4
+shrincs_block s54HtipC:=symRun { noAlias:=true } ((CODE_ms_htip.drop 4).take 10) (S54_PC_ms_htip+16#64) 16
 theorem s54_ms_htip_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_htip)
     (nds:List (List Node)) (i n:Nat)
     (hlo:412 ≤ i) (hhi:i < 824) (hn:n < 128)
@@ -9002,8 +9234,8 @@ theorem s54_ms_htip_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_htip)
  rintro t ans c ⟨c2,⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11⟩,_,rfl⟩ _
  refine ⟨h1,h2,h3,h4,h5,h6,h7,?_,?_,?_,?_⟩ <;>
   (simp [ExecCost.add,s54HtipC.res] at *;try om)
-shrincs_block s54FixCapA:=rawRun {} (CODE_ms_fix_cap.take 2) S54_PC_ms_fix_cap 4
-shrincs_block s54FixCapB:=rawRun {} ((CODE_ms_fix_cap.drop 2).take 1) (S54_PC_ms_fix_cap+8#64) 4
+shrincs_block s54FixCapA:=symRun {} (CODE_ms_fix_cap.take 2) S54_PC_ms_fix_cap 4
+shrincs_block s54FixCapB:=symRun {} ((CODE_ms_fix_cap.drop 2).take 1) (S54_PC_ms_fix_cap+8#64) 4
 theorem s54_ms_fix_cap_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_fix_cap)
     (i:Nat) (hi:i < 2 ^ 64)
     (hs0:s.getReg .x8=W64 i) (hs7:s.getReg .x23=206#64)
@@ -9047,8 +9279,8 @@ theorem s54_ms_fix_cap_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_fix_cap)
    · rw [if_neg hlt];rfl
    · intro r hr;rw [MGR];exact rA r hr
    · intro a;rw [MGM];exact mA a
-shrincs_block s54ResA:=rawRun {} (CODE_ms_res.take 2) S54_PC_ms_res 4
-shrincs_block s54ResB:=rawRun {} ((CODE_ms_res.drop 2).take 11) (S54_PC_ms_res+8#64) 24
+shrincs_block s54ResA:=symRun {} (CODE_ms_res.take 2) S54_PC_ms_res 4
+shrincs_block s54ResB:=symRun {} ((CODE_ms_res.drop 2).take 11) (S54_PC_ms_res+8#64) 24
 private theorem mod_mul_hi64 (lo hi m k:Nat) (hm:0 < m) (hk:k=2 ^ 64 % m) :
     (lo % m+(hi % m)*k) % m=(lo+hi*2 ^ 64) % m:=by
  rw [hk,Nat.add_mod (lo % m),Nat.mod_mod,Nat.mul_mod (hi % m),Nat.mod_mod,
@@ -9171,7 +9403,7 @@ theorem s54_ms_res_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_res)
     by rw [MGR];exact hres_eq,
     fun r hr => (MGR ..).trans ((rB r hr).trans (rA r (by simp at hr ⊢;tauto))),
     fun a => (MGM ..).trans ((SymState.memEq_of_nil rfl u _ a).trans (mA a))⟩
-shrincs_block s54UbHeadSym:=rawRun {} (CODE_ms_ub_head.take 4) S54_PC_ms_ub_head 6
+shrincs_block s54UbHeadSym:=symRun {} (CODE_ms_ub_head.take 4) S54_PC_ms_ub_head 6
 theorem s54_ms_ub_head_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_ub_head)
     (hok104:safeAccessValid (s.getReg .x9+104#64) 8=true)
     (hok120:safeAccessValid (s.getReg .x9+120#64) 8=true) :
@@ -9196,7 +9428,7 @@ theorem s54_ms_ub_head_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_ub_head)
        show signExtend12 104#12=104#64 from rfl,show signExtend12 120#12=120#64 from rfl],
   fun r hr => (MGR ..).trans (r1 r hr),
   fun a => (MGM ..).trans (SymState.memEq_of_nil rfl s _ a)⟩
-shrincs_block s54BaseSym:=rawRun {} (CODE_ms_base.take 4) S54_PC_ms_base 6
+shrincs_block s54BaseSym:=symRun {} (CODE_ms_base.take 4) S54_PC_ms_base 6
 theorem s54_ms_base_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_base)
     (hok0:safeAccessValid (s.getReg .x9) 8=true)
     (hok8:safeAccessValid (s.getReg .x9+8#64) 8=true) :
@@ -9216,7 +9448,7 @@ theorem s54_ms_base_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_base)
   by change u.getReg .x1 &&& ~~~1#64=_;rw [r1 .x1 (by dc)],
   rfl,fun r hr => (MGR ..).trans (r1 r hr),
   fun a => (MGM ..).trans (SymState.memEq_of_nil rfl s _ a)⟩
-shrincs_block s54KidsSym:=rawRun {} (CODE_ms_kids.take 10) S54_PC_ms_kids 12
+shrincs_block s54KidsSym:=symRun {} (CODE_ms_kids.take 10) S54_PC_ms_kids 12
 theorem s54_ms_kids_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_kids)
     (hs2:s.getReg .x18=24#64)
     (hok64:safeAccessValid (s.getReg .x9+64#64) 8=true)
@@ -9246,8 +9478,8 @@ theorem s54_ms_kids_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_kids)
        s54KidsSym.res,RegFile.get,E.eval,BinOp.eval,hs2,show (1#64:Word).toNat % 64=1 from rfl],
   fun r hr => (MGR ..).trans (r1 r hr),
   fun a => (MGM ..).trans (SymState.memEq_of_nil rfl s _ a)⟩
-shrincs_block s54HjPre:=rawRun { noAlias:=true } (CODE_ms_hjoin.take 8) S54_PC_ms_hjoin 12
-shrincs_block s54HjPost:=rawRun {} ((CODE_ms_hjoin.drop 9).take 1) (S54_PC_ms_hjoin+36#64) 4
+shrincs_block s54HjPre:=symRun { noAlias:=true } (CODE_ms_hjoin.take 8) S54_PC_ms_hjoin 12
+shrincs_block s54HjPost:=symRun {} ((CODE_ms_hjoin.drop 9).take 1) (S54_PC_ms_hjoin+36#64) 4
 theorem s54_ms_hjoin_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_hjoin)
     (kind layer idx1 idx2 step:Nat) (l r:Node)
     (hgp:s.getReg .x3=0x1000#64)
@@ -9362,7 +9594,7 @@ theorem s54_ms_hjoin_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_hjoin)
    refine ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,?_⟩
    simp [ExecCost.add,s54HjPre.res,h10]
    om
-shrincs_block s54AppSym:=rawRun { noAlias:=true } (CODE_ms_append.take 11) S54_PC_ms_append 16
+shrincs_block s54AppSym:=symRun { noAlias:=true } (CODE_ms_append.take 11) S54_PC_ms_append 16
 theorem s54_ms_append_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_append)
     (eb sa n:Nat) (h18:s.getReg .x18=24#64)
     (heb:s.getMem (s.getReg .x9+8#64)*s.getReg .x8+s.getMem (s.getReg .x9)=W64 eb)
@@ -9445,10 +9677,10 @@ theorem s54_ms_append_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_append)
    · rintro rfl;rw [← BitVec.ofNat_add,BVN (by om)] at ha1;om
    · rintro rfl;rw [← BitVec.ofNat_add,BVN (by om)] at ha1;om
    · rintro rfl;rw [BVN (by om)] at ha1;om
-shrincs_block s54Lk0:=rawRun {} (CODE_ms_link.take 2) S54_PC_ms_link 4
-shrincs_block s54Lk1:=rawRun { noAlias:=true } ((CODE_ms_link.drop 3).take 9) (S54_PC_ms_link+12#64) 14
-shrincs_block s54Lk2:=rawRun {} ((CODE_ms_link.drop 12).take 1) (S54_PC_ms_link+48#64) 4
-shrincs_block s54Lk3:=rawRun {} ((CODE_ms_link.drop 14).take 7) (S54_PC_ms_link+56#64) 12
+shrincs_block s54Lk0:=symRun {} (CODE_ms_link.take 2) S54_PC_ms_link 4
+shrincs_block s54Lk1:=symRun { noAlias:=true } ((CODE_ms_link.drop 3).take 9) (S54_PC_ms_link+12#64) 14
+shrincs_block s54Lk2:=symRun {} ((CODE_ms_link.drop 12).take 1) (S54_PC_ms_link+48#64) 4
+shrincs_block s54Lk3:=symRun {} ((CODE_ms_link.drop 14).take 7) (S54_PC_ms_link+56#64) 12
 private theorem alignToDword_add4 {a:Nat} (ha:a % 8=0) (hlt:a+8 < 2 ^ 64) :
     alignToDword (W64 a+4#64)=W64 a:=by
  apply BVE
@@ -9688,10 +9920,10 @@ theorem s54_ms_link_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_link)
       ← BitVec.ofNat_add]
      rw [if_neg (by rintro rfl;rw [BVN (by om)] at haE;om),u3_mem,
       if_neg (by rintro rfl;rw [BVN (by om)] at haB;om)]
-shrincs_block s54MkPre0:=rawRun {} (CODE_ms_mark.take 1) S54_PC_ms_mark 4
-shrincs_block s54MkPre1:=rawRun {} ((CODE_ms_mark.drop 2).take 7) (S54_PC_ms_mark+8#64) 12
-shrincs_block s54MkChk:=rawRun {} ((CODE_ms_mark.drop 9).take 1) (S54_PC_ms_mark+36#64) 4
-shrincs_block s54MkBody:=rawRun { noAlias:=true } ((CODE_ms_mark.drop 10).take 13) (S54_PC_ms_mark+40#64) 20
+shrincs_block s54MkPre0:=symRun {} (CODE_ms_mark.take 1) S54_PC_ms_mark 4
+shrincs_block s54MkPre1:=symRun {} ((CODE_ms_mark.drop 2).take 7) (S54_PC_ms_mark+8#64) 12
+shrincs_block s54MkChk:=symRun {} ((CODE_ms_mark.drop 9).take 1) (S54_PC_ms_mark+36#64) 4
+shrincs_block s54MkBody:=symRun { noAlias:=true } ((CODE_ms_mark.drop 10).take 13) (S54_PC_ms_mark+40#64) 20
 def MarkChain (s:MachineState) (eb:Nat):List Nat -> Prop
  | [] => True
  | e :: rest =>
@@ -9995,8 +10227,8 @@ theorem s54_ms_mark_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_mark)
     rw [BVN (by om),BVN (by om)] at htn
     exact hne e he (by om)),
     m2,m1,if_neg (hne_sp_lo _ (by om))]
-shrincs_block s54Tw0:=rawRun {} (CODE_ms_twins.take 1) S54_PC_ms_twins 4
-shrincs_block s54Tw1:=rawRun {} ((CODE_ms_twins.drop 2).take 4) (S54_PC_ms_twins+8#64) 8
+shrincs_block s54Tw0:=symRun {} (CODE_ms_twins.take 1) S54_PC_ms_twins 4
+shrincs_block s54Tw1:=symRun {} ((CODE_ms_twins.drop 2).take 4) (S54_PC_ms_twins+8#64) 8
 theorem s54_ms_twins_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_twins)
     (eb m:Nat) (hm:m ≤ 22528)
     (hsp:safeAccessValid (s.getReg .x2+120#64) 8=true)
@@ -10106,8 +10338,8 @@ theorem s54_ms_twins_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_twins)
    rintro rfl
    have hsp0:=ha ((s.getReg .x2+120#64).toNat,(s.getReg .x2+120#64).toNat+8) (by simp)
    dsimp only at hsp0;om
-shrincs_block s54PrA:=rawRun {} (CODE_ms_pair.take 6) S54_PC_ms_pair 10
-shrincs_block s54PrB:=rawRun {} ((CODE_ms_pair.drop 6).take 3) (S54_PC_ms_pair+24#64) 6
+shrincs_block s54PrA:=symRun {} (CODE_ms_pair.take 6) S54_PC_ms_pair 10
+shrincs_block s54PrB:=symRun {} ((CODE_ms_pair.drop 6).take 3) (S54_PC_ms_pair+24#64) 6
 theorem s54_ms_pair_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_pair)
     (hok8:safeAccessValid (s.getReg .x24+8#64) 8=true)
     (hok16:safeAccessValid (s.getReg .x24+16#64) 8=true)
@@ -10152,11 +10384,11 @@ theorem s54_ms_pair_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_pair)
     ⟨by rw [if_neg hodd];rfl,by rw [if_neg hodd];rfl⟩,
     fun r hr => (MGR ..).trans ((r2 r (by simp at hr ⊢;tauto)).trans (r1 r (by simp at hr ⊢;tauto))),
     fun a => (MGM ..).trans ((SymState.memEq_of_nil rfl u _ a).trans (m1 a))⟩
-shrincs_block s54Np0:=rawRun { noAlias:=true } (CODE_ms_next_pair.take 4) S54_PC_ms_next_pair 6
-shrincs_block s54Np1:=rawRun {} ((CODE_ms_next_pair.drop 5).take 4) (S54_PC_ms_next_pair+20#64) 6
-shrincs_block s54Np2:=rawRun {} ((CODE_ms_next_pair.drop 9).take 1) (S54_PC_ms_next_pair+36#64) 4
-shrincs_block s54Np3:=rawRun {} ((CODE_ms_next_pair.drop 10).take 2) (S54_PC_ms_next_pair+40#64) 4
-shrincs_block s54Np4:=rawRun {} ((CODE_ms_next_pair.drop 13).take 2) (S54_PC_ms_next_pair+52#64) 4
+shrincs_block s54Np0:=symRun { noAlias:=true } (CODE_ms_next_pair.take 4) S54_PC_ms_next_pair 6
+shrincs_block s54Np1:=symRun {} ((CODE_ms_next_pair.drop 5).take 4) (S54_PC_ms_next_pair+20#64) 6
+shrincs_block s54Np2:=symRun {} ((CODE_ms_next_pair.drop 9).take 1) (S54_PC_ms_next_pair+36#64) 4
+shrincs_block s54Np3:=symRun {} ((CODE_ms_next_pair.drop 10).take 2) (S54_PC_ms_next_pair+40#64) 4
+shrincs_block s54Np4:=symRun {} ((CODE_ms_next_pair.drop 13).take 2) (S54_PC_ms_next_pair+52#64) 4
 theorem s54_ms_next_pair_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_next_pair)
     (kind layer idx1 idx2 step:Nat) (l r:Node) (p0 p1 ebL ebR:Nat)
     (hgp:s.getReg .x3=0x1000#64) (hs2:s.getReg .x18=24#64)
@@ -10492,14 +10724,14 @@ theorem s54_ms_next_pair_safe (s:MachineState) (hpc:s.pc=S54_PC_ms_next_pair)
  · rintro t ans c ⟨c2,⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,rfl⟩,_,rfl⟩ _
    refine ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,?_,?_,?_,?_⟩ <;>
     simp [ExecCost.add,s54Np0.res,s54Np3.res] <;> try om
-shrincs_block s54Rd0:=rawRun { noAlias:=true } (CODE_ms_read.take 2) S54_PC_ms_read 4
-shrincs_block s54Rd1:=rawRun {} ((CODE_ms_read.drop 3).take 2) (S54_PC_ms_read+12#64) 4
-shrincs_block s54Rd2:=rawRun {} ((CODE_ms_read.drop 5).take 1) (S54_PC_ms_read+20#64) 4
-shrincs_block s54Rd3:=rawRun {} ((CODE_ms_read.drop 6).take 2) (S54_PC_ms_read+24#64) 4
-shrincs_block s54Rd4:=rawRun {} ((CODE_ms_read.drop 9).take 3) (S54_PC_ms_read+36#64) 6
-shrincs_block s54Rd5:=rawRun {} ((CODE_ms_read.drop 12).take 1) (S54_PC_ms_read+48#64) 4
-shrincs_block s54Rd6a:=rawRun {} ((CODE_ms_read.drop 13).take 5) (S54_PC_ms_read+52#64) 8
-shrincs_block s54Rd6b:=rawRun { noAlias:=true } ((CODE_ms_read.drop 18).take 12) (S54_PC_ms_read+72#64) 16
+shrincs_block s54Rd0:=symRun { noAlias:=true } (CODE_ms_read.take 2) S54_PC_ms_read 4
+shrincs_block s54Rd1:=symRun {} ((CODE_ms_read.drop 3).take 2) (S54_PC_ms_read+12#64) 4
+shrincs_block s54Rd2:=symRun {} ((CODE_ms_read.drop 5).take 1) (S54_PC_ms_read+20#64) 4
+shrincs_block s54Rd3:=symRun {} ((CODE_ms_read.drop 6).take 2) (S54_PC_ms_read+24#64) 4
+shrincs_block s54Rd4:=symRun {} ((CODE_ms_read.drop 9).take 3) (S54_PC_ms_read+36#64) 6
+shrincs_block s54Rd5:=symRun {} ((CODE_ms_read.drop 12).take 1) (S54_PC_ms_read+48#64) 4
+shrincs_block s54Rd6a:=symRun {} ((CODE_ms_read.drop 13).take 5) (S54_PC_ms_read+52#64) 8
+shrincs_block s54Rd6b:=symRun { noAlias:=true } ((CODE_ms_read.drop 18).take 12) (S54_PC_ms_read+72#64) 16
 theorem sib_no_xor (c:Nat) :
     (if c % 2=0 then c+1 else c - 1)=c ^^^ 1:=by
  apply Nat.eq_of_testBit_eq;intro k
@@ -11059,10 +11291,10 @@ private theorem mm_mid_recomb (t1 r:Word) (hr:r.toNat < 135) :
   rw [ha]
  rw [h3];om
 def s54Mm43Clob:List Reg:=[.x5,.x6,.x7,.x10,.x11,.x12,.x17,.x28,.x30]
-shrincs_block s54Mm43A:=rawRun {} (CODE_mulmod43.take 16) S54_PC_mulmod43 20
-shrincs_block s54Mm43B:=rawRun {} ((CODE_mulmod43.drop 16).take 18) (S54_PC_mulmod43+64#64) 24
-shrincs_block s54Mm43C:=rawRun {} ((CODE_mulmod43.drop 34).take 8) (S54_PC_mulmod43+136#64) 12
-shrincs_block s54Mm43D:=rawRun {} ((CODE_mulmod43.drop 42).take 4) (S54_PC_mulmod43+168#64) 8
+shrincs_block s54Mm43A:=symRun {} (CODE_mulmod43.take 16) S54_PC_mulmod43 20
+shrincs_block s54Mm43B:=symRun {} ((CODE_mulmod43.drop 16).take 18) (S54_PC_mulmod43+64#64) 24
+shrincs_block s54Mm43C:=symRun {} ((CODE_mulmod43.drop 34).take 8) (S54_PC_mulmod43+136#64) 12
+shrincs_block s54Mm43D:=symRun {} ((CODE_mulmod43.drop 42).take 4) (S54_PC_mulmod43+168#64) 8
 private theorem s54_mm43A_val (a b c x d e f:Word)
     (hc:c.toNat ≤ 1) (hf:f.toNat ≤ 1) (hx:x.toNat ≤ 2 ^ 43) (s:MachineState)
     (h10:s.getReg .x10=a) (h11:s.getReg .x11=b) (h12:s.getReg .x12=c)
@@ -11433,12 +11665,12 @@ theorem s54_mulmod43_safe (s:MachineState) (hpc:s.pc=S54_PC_mulmod43)
 def s54Mm129Clob:List Reg :=
  [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x30]
 private abbrev KMM129 (k:Nat):Word:=S54_PC_mulmod129+W64 (4*k)
-shrincs_block s54Mm129A:=rawRun {} (CODE_mulmod129.take 20) (KMM129 0) 24
-shrincs_block s54Mm129B:=rawRun {} ((CODE_mulmod129.drop 21).take 5) (KMM129 21) 8
-shrincs_block s54Mm129C:=rawRun {} ((CODE_mulmod129.drop 27).take 7) (KMM129 27) 10
-shrincs_block s54Mm129D:=rawRun {} ((CODE_mulmod129.drop 35).take 5) (KMM129 35) 8
-shrincs_block s54Mm129E:=rawRun {} ((CODE_mulmod129.drop 41).take 7) (KMM129 41) 10
-shrincs_block s54Mm129F:=rawRun {} ((CODE_mulmod129.drop 49).take 2) (KMM129 49) 4
+shrincs_block s54Mm129A:=symRun {} (CODE_mulmod129.take 20) (KMM129 0) 24
+shrincs_block s54Mm129B:=symRun {} ((CODE_mulmod129.drop 21).take 5) (KMM129 21) 8
+shrincs_block s54Mm129C:=symRun {} ((CODE_mulmod129.drop 27).take 7) (KMM129 27) 10
+shrincs_block s54Mm129D:=symRun {} ((CODE_mulmod129.drop 35).take 5) (KMM129 35) 8
+shrincs_block s54Mm129E:=symRun {} ((CODE_mulmod129.drop 41).take 7) (KMM129 41) 10
+shrincs_block s54Mm129F:=symRun {} ((CODE_mulmod129.drop 49).take 2) (KMM129 49) 4
 private theorem limbs43_of_lt {b:Nat} (hb:b < 2 ^ 129) :
     let b0:=b % 2 ^ 43
     let b1:=b / 2 ^ 43 % 2 ^ 43
@@ -11783,24 +12015,225 @@ theorem s54_mulmod129_safe (s:MachineState) (hpc:s.pc=S54_PC_mulmod129)
         r1 r (by intro hm;rcases (by simpa using hm:r=.x2 \/ r ∈ [.x5,.x6,.x13,.x14,.x15,.x16]) with rfl | hm';exact hr2 rfl;exact not_mem_sub (by dc) hr hm')
  · intro addr ha
    rw [MGM,mF,mm5,mc5,mE,mm4,mc4,mD,mm3,mc3,mC,mm2,mc2,mB,mm1,mc1,hm1_out addr ha]
-def s54AmClob:List Reg:=[.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x17,.x28,.x30]
-shrincs_block s54AmA:=rawRun {} (CODE_addmod129.take 2) S54_PC_addmod129 4
+def s54AmClob:List Reg:=[.x5,.x6,.x7,.x10,.x11,.x12,.x14,.x15,.x28,.x30]
+shrincs_block s54AmA:=symRun {} (CODE_addmod129.take 24) S54_PC_addmod129 28
+shrincs_block s54AmB:=symRun {} ((CODE_addmod129.drop 24).take 3) (S54_PC_addmod129+96#64) 6
+private theorem sub_2limbs_id (x0 x1 y0 y1:Word) :
+    let c0:Word:=if BitVec.ult x0 y0=true then (1:Word) else 0
+    let b1:=if x1.toNat < y1.toNat then 1 else 0
+    let b2:=if (x1 - y1).toNat < c0.toNat then 1 else 0
+    (x0 - y0).toNat+(x1 - y1 - c0).toNat*2 ^ 64+(y0.toNat+y1.toNat*2 ^ 64) =
+     x0.toNat+x1.toNat*2 ^ 64+(b1+b2)*2 ^ 128 /\
+    ((if BitVec.ult x1 y1=true then (1:Word) else 0) |||
+     (if BitVec.ult (x1 - y1) c0=true then (1:Word) else 0)).toNat=b1+b2 /\
+    b1+b2 ≤ 1:=by
+ have hc0:=sltu_64 x0 y0
+ have hc1:=sltu_64 x1 y1
+ have hc2:=sltu_64 (x1 - y1) (if BitVec.ult x0 y0=true then (1:Word) else 0)
+ have hs0:=bv_sub_borrow x0 y0
+ have hs1:=bv_sub_borrow x1 y1
+ have hs2:=bv_sub_borrow (x1 - y1) (if BitVec.ult x0 y0=true then (1:Word) else 0)
+ have hx1:=x1.isLt;have hy1:=y1.isLt
+ have hnb:¬ (x1.toNat < y1.toNat /\ (x1 - y1).toNat < (if BitVec.ult x0 y0=true then (1:Word) else 0).toNat):=by
+  rintro ⟨h1,h2⟩
+  have:(x1 - y1).toNat=2 ^ 64+x1.toNat - y1.toNat:=by rw [BitVec.toNat_sub];om
+  rw [hc0] at h2;split at h2 <;> om
+ have hor:((if BitVec.ult x1 y1=true then (1:Word) else 0) |||
+     (if BitVec.ult (x1 - y1) (if BitVec.ult x0 y0=true then (1:Word) else 0)=true then (1:Word) else 0)).toNat =
+     (if x1.toNat < y1.toNat then 1 else 0) +
+     (if (x1 - y1).toNat < (if BitVec.ult x0 y0=true then (1:Word) else 0).toNat then 1 else 0):=by
+  rw [BitVec.toNat_or,hc1,hc2]
+  by_cases h1:x1.toNat < y1.toNat <;> by_cases h2:(x1 - y1).toNat < (if BitVec.ult x0 y0=true then (1:Word) else 0).toNat
+  · exact absurd ⟨h1,h2⟩ hnb
+  · rw [if_pos h1,if_neg h2];dc
+  · rw [if_neg h1,if_pos h2];dc
+  · rw [if_neg h1,if_neg h2];dc
+ refine ⟨?_,hor,?_⟩
+ · linarith
+ · by_cases h1:x1.toNat < y1.toNat <;>
+    by_cases h2:(x1 - y1).toNat < (if BitVec.ult x0 y0=true then (1:Word) else 0).toNat
+   · exact absurd ⟨h1,h2⟩ hnb
+   · rw [if_pos h1,if_neg h2]
+   · rw [if_neg h1,if_pos h2]
+   · rw [if_neg h1,if_neg h2];dc
+private theorem s54_amA_val (a0W a1W a2W b0W b1W b2W:Word) (a b:Nat)
+    (ha:a < P_F) (hb:b < P_F)
+    (hsum_a:a0W.toNat+a1W.toNat*2 ^ 64+a2W.toNat*2 ^ 128=a)
+    (hsum_b:b0W.toNat+b1W.toNat*2 ^ 64+b2W.toNat*2 ^ 128=b)
+    (_ha2L:a2W.toNat ≤ 1) (_hb2L:b2W.toNat ≤ 1)
+    (s:MachineState)
+    (h10:s.getReg .x10=a0W) (h11:s.getReg .x11=a1W) (h12:s.getReg .x12=a2W)
+    (h14:s.getReg .x14=b0W) (h15:s.getReg .x15=b1W) (h16:s.getReg .x16=b2W) :
+    let u:=s54AmA.res.toState s
+    (u.getReg .x10).toNat+(u.getReg .x11).toNat*2 ^ 64+(u.getReg .x12).toNat*2 ^ 128=a+b /\
+    (u.getReg .x12).toNat ≤ 2 /\
+    (P_F ≤ a+b -> (u.getReg .x28).toNat+(u.getReg .x30).toNat*2 ^ 64 +
+     ((u.getReg .x12).toNat - (u.getReg .x14).toNat)*2 ^ 128=a+b - P_F) /\
+    (u.getReg .x14).toNat ≤ 2 /\
+    ((u.getReg .x12).toNat < (u.getReg .x14).toNat <-> a+b < P_F):=by
+ have hP:P_F=135*2 ^ 121 - 2 ^ 21+1:=rfl
+ set s0:=a0W+b0W
+ set c0W:Word:=if BitVec.ult s0 b0W=true then (1:Word) else 0
+ set s1:=a1W+b1W+c0W
+ set c1W:Word:=if BitVec.ult (a1W+b1W) b1W=true then (1:Word) else 0
+ set c2W:Word:=if BitVec.ult s1 c0W=true then (1:Word) else 0
+ set s2:=a2W+b2W+(c1W+c2W)
+ have hc0:=sltu_64 s0 b0W
+ have hc1:=sltu_64 (a1W+b1W) b1W
+ have hc2:=sltu_64 s1 c0W
+ have hc0L:c0W.toNat ≤ 1:=by rw [hc0];split <;> om
+ have hc1L:c1W.toNat ≤ 1:=by rw [hc1];split <;> om
+ have hc2L:c2W.toNat ≤ 1:=by rw [hc2];split <;> om
+ have h1:=bv_add_carry a0W b0W
+ have h2a:=bv_add_carry a1W b1W
+ have h2b:=bv_add_carry (a1W+b1W) c0W
+ have hs2_eq:s2.toNat=a2W.toNat+b2W.toNat+c1W.toNat+c2W.toNat:=by
+  have h12:(a2W+b2W).toNat=a2W.toNat+b2W.toNat:=by
+   rw [BVA,NML (by om)]
+  have hc12:(c1W+c2W).toNat=c1W.toNat+c2W.toNat:=by
+   rw [BVA,NML (by om)]
+  dsimp only [s2]
+  rw [BVA,h12,hc12,NML (by om)];om
+ have hsum:s0.toNat+s1.toNat*2 ^ 64+s2.toNat*2 ^ 128=a+b:=by
+  have h1':s0.toNat+c0W.toNat*2 ^ 64=a0W.toNat+b0W.toNat:=by rw [hc0];exact h1
+  have h2b':s1.toNat+c2W.toNat*2 ^ 64=(a1W+b1W).toNat+c0W.toNat:=by rw [hc2];exact h2b
+  have h2a':(a1W+b1W).toNat+c1W.toNat*2 ^ 64=a1W.toNat+b1W.toNat:=by rw [hc1];exact h2a
+  linarith
+ have hs0L:=s0.isLt;have hs1L:=s1.isLt
+ have hs2L:s2.toNat ≤ 2:=by
+  have hP2:2*P_F ≤ 3*2 ^ 128:=by dc
+  have hab:a+b < 3*2 ^ 128:=by linarith
+  by_contra hgt
+  have:3 ≤ s2.toNat:=Nat.succ_le_of_lt (Nat.lt_of_not_ge hgt)
+  linarith
+ set t0:Word:=18446744073707454465#64
+ set t1:Word:=1008806316530991103#64
+ have ht0_val:t0.toNat=P_F % 2 ^ 64:=by dc
+ have ht1_val:t1.toNat=P_F / 2 ^ 64 % 2 ^ 64:=by dc
+ have hP_parts:P_F=(P_F % 2 ^ 64)+(P_F / 2 ^ 64 % 2 ^ 64)*2 ^ 64+1*2 ^ 128:=by dc
+ obtain ⟨hsub_eq,hor_eq,hor_le⟩:=sub_2limbs_id s0 s1 t0 t1
+ set bor14:Word:=((if BitVec.ult s1 t1=true then (1:Word) else 0) |||
+  (if BitVec.ult (s1 - t1) (if BitVec.ult s0 t0=true then (1:Word) else 0)=true then (1:Word) else 0))+1#64
+ have hbor14:bor14.toNat=1+(if s1.toNat < t1.toNat then 1 else 0) +
+     (if (s1 - t1).toNat < (if BitVec.ult s0 t0=true then (1:Word) else 0).toNat then 1 else 0):=by
+  dsimp only [bor14]
+  rw [BVA,hor_eq,show (1#64:Word).toNat=1 from rfl,NML (by linarith)]
+  ring
+ have hbor_le:bor14.toNat ≤ 2:=by linarith
+ have hsub_tot:(s0 - t0).toNat+(s1 - t1 - if BitVec.ult s0 t0=true then (1:Word) else 0).toNat*2 ^ 64 +
+     P_F+s2.toNat*2 ^ 128=a+b+bor14.toNat*2 ^ 128:=by
+  linarith
+ have hsub_lo_lt:(s0 - t0).toNat+(s1 - t1 - if BitVec.ult s0 t0=true then (1:Word) else 0).toNat*2 ^ 64 < 2 ^ 128:=by
+  have:=(s0 - t0).isLt
+  have:=(s1 - t1 - if BitVec.ult s0 t0=true then (1:Word) else 0).isLt
+  linarith
+ have hneg0:∀ x:Word,x+2097151#64=x - t0:=fun x => by
+  rw [BitVec.sub_eq_add_neg,show (-t0:Word)=2097151#64 by dc]
+ have hneg1:∀ x:Word,x+17437937757178560513#64=x - t1:=fun x => by
+  rw [BitVec.sub_eq_add_neg,show (-t1:Word)=17437937757178560513#64 by dc]
+ simp only [Result.toState,SGR,s54AmA.res,RegFile.get,E.eval,BinOp.eval,
+  h10,h11,h12,h14,h15,h16,hneg0,hneg1]
+ refine ⟨hsum,hs2L,?_,hbor_le,?_⟩
+ · intro hgeP
+   change (s0 - t0).toNat+(s1 - t1 - if BitVec.ult s0 t0=true then (1:Word) else 0).toNat*2 ^ 64 +
+       (s2.toNat - bor14.toNat)*2 ^ 128=a+b - P_F
+   have hle:bor14.toNat ≤ s2.toNat:=by
+    by_contra hlt;have:s2.toNat+1 ≤ bor14.toNat:=Nat.succ_le_of_lt (Nat.lt_of_not_ge hlt);linarith
+   have:(s2.toNat - bor14.toNat)*2 ^ 128+bor14.toNat*2 ^ 128=s2.toNat*2 ^ 128:=by
+    rw [← Nat.right_distrib,Nat.sub_add_cancel hle]
+   have hsub:a+b - P_F+P_F=a+b:=Nat.sub_add_cancel hgeP
+   linarith
+ · change s2.toNat < bor14.toNat <-> a+b < P_F
+   constructor <;> intro h
+   · have:s2.toNat+1 ≤ bor14.toNat:=Nat.succ_le_of_lt h
+     linarith
+   · by_contra hge
+     have:bor14.toNat ≤ s2.toNat:=Nat.le_of_not_lt hge
+     linarith
 theorem s54_addmod129_safe (s:MachineState) (hpc:s.pc=S54_PC_addmod129)
     (a b:Nat) (ha:a < P_F) (hb:b < P_F)
     (hA:NatRegs s .x10 .x11 .x12 a) (hB:NatRegs s .x14 .x15 .x16 b) :
-    ∃ t k cyc,k ≤ 49 /\ cyc ≤ 77 /\ SafeSteps s54KgImage s k cyc t /\
+    ∃ t k cyc,k ≤ 28 /\ cyc ≤ 28 /\ SafeSteps s54KgImage s k cyc t /\
      t.pc=s.getReg .x1 &&& ~~~1#64 /\
      NatRegs t .x10 .x11 .x12 ((a+b) % P_F) /\
      RegsPreserved s54AmClob s t /\ (∀ addr,t.getMem addr=s.getMem addr):=by
- have run:=symRun_safe_sound s54AmA
-  (by have h:=CodeAt.sub codeAt_addmod129 0 2 (by dc);rwa [BVZ] at h) s hpc trivial
- have save:RegsPreserved [.x13] s (s54AmA.res.toState s):=SymState.regsPreserved rfl s _
- have mem:∀ a,(s54AmA.res.toState s).getMem a=s.getMem a:=SymState.memEq_of_nil rfl s _
- obtain ⟨t,k,c,hk,hc,steps,pc,val,_,regs,mt⟩:=
-  s54_mulmod43_safe (s54AmA.res.toState s) rfl a 1 b ha (by dc) hb hA rfl hB
- rw [Nat.mul_one] at val
- exact ⟨t,_,_,by change 2+k ≤ 49;om,by change 2+c ≤ 77;om,run.trans steps,pc,val,
-  save.trans regs (by dc) (by dc),fun x => (mt x).trans (mem x)⟩
+ have hP:P_F=135*2 ^ 121 - 2 ^ 21+1:=rfl
+ have ha0:(s.getReg .x10).toNat=a % 2 ^ 64:=by rw [hA.1,BVO]
+ have ha1:(s.getReg .x11).toNat=a / 2 ^ 64 % 2 ^ 64:=by rw [hA.2.1,BVO]
+ have ha2:(s.getReg .x12).toNat=a / 2 ^ 128:=by rw [hA.2.2,BVN (by om)]
+ have hb0:(s.getReg .x14).toNat=b % 2 ^ 64:=by rw [hB.1,BVO]
+ have hb1:(s.getReg .x15).toNat=b / 2 ^ 64 % 2 ^ 64:=by rw [hB.2.1,BVO]
+ have hb2:(s.getReg .x16).toNat=b / 2 ^ 128:=by rw [hB.2.2,BVN (by om)]
+ have hsum_a:(s.getReg .x10).toNat+(s.getReg .x11).toNat*2 ^ 64+(s.getReg .x12).toNat*2 ^ 128=a:=by
+  rw [ha0,ha1,ha2];om
+ have hsum_b:(s.getReg .x14).toNat+(s.getReg .x15).toNat*2 ^ 64+(s.getReg .x16).toNat*2 ^ 128=b:=by
+  rw [hb0,hb1,hb2];om
+ have ha2L:(s.getReg .x12).toNat ≤ 1:=by rw [ha2];om
+ have hb2L:(s.getReg .x16).toNat ≤ 1:=by rw [hb2];om
+ have hA_run:=symRun_safe_sound s54AmA
+  (by have h:=CodeAt.sub codeAt_addmod129 0 24 (by decide +kernel);rwa [BVZ] at h)
+  s hpc trivial
+ have rA:RegsPreserved s54AmClob s (s54AmA.res.toState s):=SymState.regsPreserved rfl s _
+ have mA:∀ addr,(s54AmA.res.toState s).getMem addr=s.getMem addr:=SymState.memEq_of_nil rfl s _
+ have pu_pc:(s54AmA.res.toState s).pc =
+     if BitVec.ult ((s54AmA.res.toState s).getReg .x12) ((s54AmA.res.toState s).getReg .x14)=true
+     then S54_PC_addmod129+W64 (4*27) else S54_PC_addmod129+96#64:=by
+  simp only [Result.toState,SPC,SGR,s54AmA.res,RegFile.get,E.eval,BinOp.eval,CmpOp.eval]
+  rfl
+ obtain ⟨hsum,hu12_le,hu_eq,hu_14,hu_iff⟩ :
+     ((s54AmA.res.toState s).getReg .x10).toNat+((s54AmA.res.toState s).getReg .x11).toNat*2 ^ 64+((s54AmA.res.toState s).getReg .x12).toNat*2 ^ 128=a+b /\
+     ((s54AmA.res.toState s).getReg .x12).toNat ≤ 2 /\
+     (P_F ≤ a+b -> ((s54AmA.res.toState s).getReg .x28).toNat+((s54AmA.res.toState s).getReg .x30).toNat*2 ^ 64 +
+      (((s54AmA.res.toState s).getReg .x12).toNat - ((s54AmA.res.toState s).getReg .x14).toNat)*2 ^ 128=a+b - P_F) /\
+     ((s54AmA.res.toState s).getReg .x14).toNat ≤ 2 /\
+     (((s54AmA.res.toState s).getReg .x12).toNat < ((s54AmA.res.toState s).getReg .x14).toNat <-> a+b < P_F) :=
+  s54_amA_val (s.getReg .x10) (s.getReg .x11) (s.getReg .x12) (s.getReg .x14) (s.getReg .x15) (s.getReg .x16)
+   a b ha hb hsum_a hsum_b ha2L hb2L s rfl rfl rfl rfl rfl rfl
+ generalize s54AmA.res.toState s=u at hA_run rA mA pu_pc hsum hu12_le hu_eq hu_14 hu_iff
+ have hu10:=(u.getReg .x10).isLt;have hu11:=(u.getReg .x11).isLt
+ by_cases hlt:a+b < P_F
+ · have hult:BitVec.ult (u.getReg .x12) (u.getReg .x14)=true:=by
+    simp [BitVec.ult];exact hu_iff.mpr hlt
+   have pu:u.pc=S54_PC_addmod129+W64 (4*27):=by rw [pu_pc,hult];rfl
+   have hret:=SafeSteps.of_ret codeAt_addmod129 27 rfl u pu
+   have hmod:(a+b) % P_F=a+b:=NML hlt
+   refine ⟨_,24+1,25,by om,?_,(hA_run.trans hret),
+    by change u.getReg .x1 &&& ~~~1#64=_;rw [rA .x1 (by dc)],
+    ?_,fun r hr => (MGR ..).trans (rA r hr),
+    fun addr => (MGM ..).trans (mA addr)⟩
+   · exact (by decide:s54AmA.res.cycles+1 ≤ 28)
+   · rw [hmod,← hsum]
+     refine ⟨BVE (by rw [MGR,BVO];om),
+      BVE (by rw [MGR,BVO];om),
+      BVE (by rw [MGR,BVO];om)⟩
+ · have hge:P_F ≤ a+b:=by om
+   have hult:BitVec.ult (u.getReg .x12) (u.getReg .x14)=false :=
+    Bool.eq_false_iff.mpr fun h => hlt (hu_iff.mp (by simpa [BitVec.ult] using h))
+   have hle_14:(u.getReg .x14).toNat ≤ (u.getReg .x12).toNat :=
+    Nat.not_lt.mp fun h => hlt (hu_iff.mp h)
+   have pu:u.pc=S54_PC_addmod129+96#64:=by rw [pu_pc,hult];rfl
+   have hB_run:=symRun_safe_sound s54AmB (CodeAt.sub codeAt_addmod129 24 3 (by decide +kernel)) u pu trivial
+   have rB:RegsPreserved [.x10,.x11,.x12] u (s54AmB.res.toState u):=SymState.regsPreserved rfl u _
+   have mB:∀ addr,(s54AmB.res.toState u).getMem addr=u.getMem addr:=SymState.memEq_of_nil rfl u _
+   have pv_pc:(s54AmB.res.toState u).pc=S54_PC_addmod129+W64 (4*27):=rfl
+   have hv_10:(s54AmB.res.toState u).getReg .x10=u.getReg .x28:=rfl
+   have hv_11:(s54AmB.res.toState u).getReg .x11=u.getReg .x30:=rfl
+   have hv_12:((s54AmB.res.toState u).getReg .x12).toNat=(u.getReg .x12).toNat - (u.getReg .x14).toNat:=by
+    simp only [Result.toState,SGR,s54AmB.res,RegFile.get,E.eval,BinOp.eval]
+    rw [BitVec.toNat_sub];om
+   generalize s54AmB.res.toState u=v at hB_run rB mB pv_pc hv_10 hv_11 hv_12
+   have hret:=SafeSteps.of_ret codeAt_addmod129 27 rfl v pv_pc
+   have hmod:(a+b) % P_F=a+b - P_F:=by rw [Nat.mod_eq_sub_mod hge];exact NML (by om)
+   have hu28:=(u.getReg .x28).isLt;have hu30:=(u.getReg .x30).isLt
+   refine ⟨_,24+3+1,_,by om,?_,((hA_run.trans hB_run).trans hret),
+    by change v.getReg .x1 &&& ~~~1#64=_;rw [rB .x1 (by dc),rA .x1 (by dc)],
+    ?_,fun r hr => (MGR ..).trans ((rB r (not_mem_sub (by dc) hr)).trans (rA r hr)),
+    fun addr => (MGM ..).trans ((mB addr).trans (mA addr))⟩
+   · exact (by decide:s54AmA.res.cycles+s54AmB.res.cycles+1 ≤ 28)
+   · rw [hmod,← hu_eq hge]
+     refine ⟨BVE (by rw [MGR,hv_10,BVO];om),
+      BVE (by rw [MGR,hv_11,BVO];om),
+      BVE (by rw [MGR,hv_12,BVO];om)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
@@ -13092,7 +13525,7 @@ theorem row_ok {nds:List (List Node)} {i k:Nat} (h1:1 ≤ i) (hi:i < 824) (hk:k 
  · unfold Tab.row;simp only [s54T,KG_SP69];om
  · unfold Tab.row;simp only [s54T,KG_SP69,VM_HI];om
  · unfold Tab.row;simp only [s54T,KG_SP69,MEMORY_BYTES];om
-shrincs_block m1a:=rawRun {} ((CODE_ms_search.drop 11).take 4) 0x1000#64 9
+shrincs_block m1a:=symRun {} ((CODE_ms_search.drop 11).take 4) 0x1000#64 9
 theorem ask_blk {nds:List (List Node)} (hpc:s.pc=ad MB 11) (hE:SEnv nds s) {i n:Nat}
     (h1:1 ≤ i) (hi:i < 824) (hA:AtN (s54T nds) s i)
     (hn:s.getMem (W64 (Tab.sa i))=W64 n) :
@@ -13197,10 +13630,10 @@ open ShrincsGolfCandidate.S2769.Machine.Sr ShrincsGolfCandidate.S2769.Machine.S5
 open ShrincsGolfCandidate.S2769.Top
 set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
-shrincs_block wD0:=rawRun {} ((CODE_ms_search.drop 81).take 1) 0x1000#64 1
-shrincs_block wD1:=rawRun {} ((CODE_ms_search.drop 82).take 3) 0x1000#64 3
-shrincs_block wU:=rawRun {} ((CODE_ms_search.drop 249).take 3) 0x1000#64 3
-shrincs_block wU2:=rawRun {} ((CODE_ms_search.drop 252).take 5) 0x1000#64 5
+shrincs_block wD0:=symRun {} ((CODE_ms_search.drop 81).take 1) 0x1000#64 1
+shrincs_block wD1:=symRun {} ((CODE_ms_search.drop 82).take 3) 0x1000#64 3
+shrincs_block wU:=symRun {} ((CODE_ms_search.drop 249).take 3) 0x1000#64 3
+shrincs_block wU2:=symRun {} ((CODE_ms_search.drop 252).take 5) 0x1000#64 5
 structure SMv (nds:List (List Node)) (n p j:Nat) (s t:MachineState):Prop where
  run:SafeSteps s54KgImage s n n t
  pc:t.pc=ad MB p
@@ -13838,15 +14271,15 @@ theorem link_m {s:MachineState} (hpc:s.pc=S54_PC_ms_link) {i j f eb B m k sh:Nat
       exact or_fld hf (by om) z0
     · rw [if_neg (fun e => c (Option.some.inj e)),Nat.add_zero];unfold Sr.lw
       rw [keep _ (by om) (by om) (by om)]
-shrincs_block tA:=rawRun {} ((CODE_ms_search.drop 219).take 4) 0x1000#64 4
-shrincs_block tB:=rawRun {} ((CODE_ms_search.drop 223).take 1) 0x1000#64 1
-shrincs_block tC:=rawRun {} ((CODE_ms_search.drop 224).take 3) 0x1000#64 3
-shrincs_block tD:=rawRun {} ((CODE_ms_search.drop 227).take 6) 0x1000#64 6
-shrincs_block tZ:=rawRun {} ((CODE_ms_search.drop 233).take 3) 0x1000#64 3
-shrincs_block tE:=rawRun {} ((CODE_ms_search.drop 236).take 4) 0x1000#64 4
-shrincs_block tF:=rawRun {} ((CODE_ms_search.drop 240).take 1) 0x1000#64 1
-shrincs_block tG:=rawRun {} ((CODE_ms_search.drop 241).take 6) 0x1000#64 6
-shrincs_block tH:=rawRun {} ((CODE_ms_search.drop 248).take 1) 0x1000#64 1
+shrincs_block tA:=symRun {} ((CODE_ms_search.drop 219).take 4) 0x1000#64 4
+shrincs_block tB:=symRun {} ((CODE_ms_search.drop 223).take 1) 0x1000#64 1
+shrincs_block tC:=symRun {} ((CODE_ms_search.drop 224).take 3) 0x1000#64 3
+shrincs_block tD:=symRun {} ((CODE_ms_search.drop 227).take 6) 0x1000#64 6
+shrincs_block tZ:=symRun {} ((CODE_ms_search.drop 233).take 3) 0x1000#64 3
+shrincs_block tE:=symRun {} ((CODE_ms_search.drop 236).take 4) 0x1000#64 4
+shrincs_block tF:=symRun {} ((CODE_ms_search.drop 240).take 1) 0x1000#64 1
+shrincs_block tG:=symRun {} ((CODE_ms_search.drop 241).take 6) 0x1000#64 6
+shrincs_block tH:=symRun {} ((CODE_ms_search.drop 248).take 1) 0x1000#64 1
 abbrev BOK (a:Word):Prop:=safeAccessValid a 8=true
 theorem qA (s:MachineState) (hpc:s.pc=ad MB 219) :
     ∃ t,SafeSteps s54KgImage s 4 4 t /\ t.pc=ad MB (if s.getReg .x8 &&& 1#64=0#64 then 227 else 223) /\
@@ -14442,12 +14875,12 @@ theorem tail_spec54 {nds:List (List Node)} {i rd nF:Nat} {es:List PEnt} {out:Lis
      exact (hN.bk x (by rw [hbt];exact hx)).1
    · exact Chain.congr (fun k hk => f32T k (lt_of_lt_of_le (List.mem_range.mp (List.mem_of_mem_filter hk)) (h1.trans h2)))
       (hN.bk x hx).2
-shrincs_block nP:=rawRun {} ((CODE_ms_search.drop 85).take 3) 0x1000#64 3
-shrincs_block nL:=rawRun {} ((CODE_ms_search.drop 88).take 1) 0x1000#64 1
-shrincs_block nJ:=rawRun {} ((CODE_ms_search.drop 91).take 1) 0x1000#64 1
-shrincs_block nS:=rawRun {} ((CODE_ms_search.drop 92).take 3) 0x1000#64 3
-shrincs_block nW:=rawRun {} ((CODE_ms_search.drop 95).take 4) 0x1000#64 4
-shrincs_block nX:=rawRun {} ((CODE_ms_search.drop 99).take 1) 0x1000#64 1
+shrincs_block nP:=symRun {} ((CODE_ms_search.drop 85).take 3) 0x1000#64 3
+shrincs_block nL:=symRun {} ((CODE_ms_search.drop 88).take 1) 0x1000#64 1
+shrincs_block nJ:=symRun {} ((CODE_ms_search.drop 91).take 1) 0x1000#64 1
+shrincs_block nS:=symRun {} ((CODE_ms_search.drop 92).take 3) 0x1000#64 3
+shrincs_block nW:=symRun {} ((CODE_ms_search.drop 95).take 4) 0x1000#64 4
+shrincs_block nX:=symRun {} ((CODE_ms_search.drop 99).take 1) 0x1000#64 1
 theorem pN (s:MachineState) (hpc:s.pc=ad MB 85) (hv:BOK (s.getReg .x22+s.getReg .x8 <<< 5)) :
     ∃ t,SafeSteps s54KgImage s 3 3 t /\ t.pc=ad MB 88 /\ t.getReg .x24=s.getReg .x22+s.getReg .x8 <<< 5 /\
      t.getReg .x25=s.getMem (s.getReg .x22+s.getReg .x8 <<< 5) /\ RegsPreserved [.x5,.x24,.x25] s t /\
@@ -14904,14 +15337,14 @@ theorem LzInv.trans {nds:List (List Node)} {i:Nat} {s t u:MachineState} (h:LzInv
 theorem lz_rowT {nds:List (List Node)} {s:MachineState} (h:SEnv nds s) {i k:Nat} (h1:1 ≤ i) (hi:i < 824) (hk:k < 8) (hk6:k ≠ 6) :
     s.getMem (W64 ((s54T nds).row i+8*k))=(s54T nds).w i.log2 k:=by
  rw [rowW54 h h1 hi hk,w_ne6 nds hk6]
-shrincs_block lzC:=rawRun {} ((CODE_ms_search.drop 16).take 1) 0x1000#64 1
-shrincs_block lzL:=rawRun {} ((CODE_ms_search.drop 17).take 2) 0x1000#64 2
-shrincs_block lzD:=rawRun {} ((CODE_ms_search.drop 19).take 6) 0x1000#64 6
-shrincs_block lzP:=rawRun {} ((CODE_ms_search.drop 26).take 2) 0x1000#64 2
-shrincs_block lzJ:=rawRun {} ((CODE_ms_search.drop 29).take 1) 0x1000#64 1
-shrincs_block lzT:=rawRun {} ((CODE_ms_search.drop 30).take 1) 0x1000#64 1
-shrincs_block lzA:=rawRun {} ((CODE_ms_search.drop 33).take 1) 0x1000#64 1
-shrincs_block lzK:=rawRun {} ((CODE_ms_search.drop 35).take 1) 0x1000#64 1
+shrincs_block lzC:=symRun {} ((CODE_ms_search.drop 16).take 1) 0x1000#64 1
+shrincs_block lzL:=symRun {} ((CODE_ms_search.drop 17).take 2) 0x1000#64 2
+shrincs_block lzD:=symRun {} ((CODE_ms_search.drop 19).take 6) 0x1000#64 6
+shrincs_block lzP:=symRun {} ((CODE_ms_search.drop 26).take 2) 0x1000#64 2
+shrincs_block lzJ:=symRun {} ((CODE_ms_search.drop 29).take 1) 0x1000#64 1
+shrincs_block lzT:=symRun {} ((CODE_ms_search.drop 30).take 1) 0x1000#64 1
+shrincs_block lzA:=symRun {} ((CODE_ms_search.drop 33).take 1) 0x1000#64 1
+shrincs_block lzK:=symRun {} ((CODE_ms_search.drop 35).take 1) 0x1000#64 1
 structure LzBlk (n p:Nat) (cl:List Reg) (s t:MachineState):Prop where
  run:SafeSteps s54KgImage s n n t
  pc:t.pc=ad MB p
@@ -16473,12 +16906,12 @@ theorem Sp.keep {n c p:Nat} {cl:List Reg} {s t:MachineState} (h:Sp n c p cl s t)
 abbrev OK (a:Word):Prop:=ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe.safeAccessValid a 8=true
 theorem shN (k:Nat) (h:k < 64:=by dc):((W64 k:Word).toNat % 64)=k:=by
  rw [BVO];om
-shrincs_block kPA:=rawRun {} (mS 51 3) 0x1000#64 3
-shrincs_block kPH:=rawRun {} (mS 54 1) 0x1000#64 9
-shrincs_block kPI:=rawRun {} (mS 55 2) 0x1000#64 2
-shrincs_block kPR:=rawRun {} (mS 58 11) 0x1000#64 19
-shrincs_block kPK:=rawRun { noAlias:=true } (mS 69 6) 0x1000#64 6
-shrincs_block kPE:=rawRun {} (mS 75 3) 0x1000#64 9
+shrincs_block kPA:=symRun {} (mS 51 3) 0x1000#64 3
+shrincs_block kPH:=symRun {} (mS 54 1) 0x1000#64 9
+shrincs_block kPI:=symRun {} (mS 55 2) 0x1000#64 2
+shrincs_block kPR:=symRun {} (mS 58 11) 0x1000#64 19
+shrincs_block kPK:=symRun { noAlias:=true } (mS 69 6) 0x1000#64 6
+shrincs_block kPE:=symRun {} (mS 75 3) 0x1000#64 9
 theorem pA (s:MachineState) (hpc:s.pc=ad MB 51) :
     ∃ t,Sp 3 3 54 [.x8,.x9,.x27] s t /\ t.getReg .x9=s.getReg .x2+144#64 /\
      t.getReg .x8=2#64 /\ t.getReg .x27=2#64 /\ ∀ a,t.getMem a=s.getMem a:=by
@@ -16851,13 +17284,13 @@ theorem pickS {nds:List (List Node)} {x1 x2:Nat} {e2 e3:PEnt} {s:MachineState} (
  obtain ⟨a3,a4⟩:=I'.r3 (by dc)
  refine ⟨w,3+n+1,3+c+1,by om,(H.run.trans R).trans Rw,pw,fun r hr => (rw' r).trans (I'.regs r hr),
   fun a h1 h2 => (mw _).trans (I'.mem a h1 h2),(mw _).trans a1,(mw _).trans a2,(mw _).trans a3,(mw _).trans a4⟩
-shrincs_block kTS:=rawRun {} (mS 36 2) 0x1000#64 2
-shrincs_block kTA:=rawRun {} (mS 38 2) 0x1000#64 2
-shrincs_block kTH:=rawRun {} (mS 40 1) 0x1000#64 9
-shrincs_block kTI:=rawRun {} (mS 41 2) 0x1000#64 2
-shrincs_block kTL:=rawRun {} (mS 43 3) 0x1000#64 3
-shrincs_block kTB:=rawRun {} (mS 47 1) 0x1000#64 9
-shrincs_block kTE:=rawRun {} (mS 48 3) 0x1000#64 9
+shrincs_block kTS:=symRun {} (mS 36 2) 0x1000#64 2
+shrincs_block kTA:=symRun {} (mS 38 2) 0x1000#64 2
+shrincs_block kTH:=symRun {} (mS 40 1) 0x1000#64 9
+shrincs_block kTI:=symRun {} (mS 41 2) 0x1000#64 2
+shrincs_block kTL:=symRun {} (mS 43 3) 0x1000#64 3
+shrincs_block kTB:=symRun {} (mS 47 1) 0x1000#64 9
+shrincs_block kTE:=symRun {} (mS 48 3) 0x1000#64 9
 theorem tS (s:MachineState) (hpc:s.pc=ad MB 36) (h0:OK (s.getReg .x19+88#64)) (h1:OK (s.getReg .x19+120#64)) :
     ∃ t,Sp 2 2 38 [] s t /\ ∀ a,t.getMem a=if a=s.getReg .x19+120#64 then s.getReg .x11
      else if a=s.getReg .x19+88#64 then s.getReg .x10 else s.getMem a:=by
@@ -17211,7 +17644,7 @@ theorem tw_loop {nds:List (List Node)} {c:Ctx} {β n k0:Nat} {tl tr:Tr} {st:PSt}
       · exact nd' j l j2
     · exact .inr ⟨pw,lw,fr.trans fw (fun _ h => .inl h) (fun _ h => h),x⟩
   · exact ⟨v,ns,cs,by unfold twB;rw [← cc_eq];om,R,G,E',.inr ⟨pv,la',fr,i,es,i2,he,nd⟩⟩
-shrincs_block kEN:=rawRun {} (mS 0 11) 0x1000#64 11
+shrincs_block kEN:=symRun {} (mS 0 11) 0x1000#64 11
 theorem enS (s:MachineState) (hpc:s.pc=ad MB 0) (h0:OK (s.getReg .x2)) (h1:OK (s.getReg .x2+8#64)) :
     ∃ t,Sp 11 11 17 [.x2,.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24] s t /\
      t.getReg .x2=s.getReg .x2+0xffffffffffffff70#64 /\ t.getReg .x9=s.getReg .x2 /\
@@ -17223,10 +17656,10 @@ theorem enS (s:MachineState) (hpc:s.pc=ad MB 0) (h0:OK (s.getReg .x2)) (h1:OK (s
      exact ⟨h1,h0⟩),?_,SymState.regsPreserved rfl s _⟩,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,SymState.memEq_of_nil rfl s _⟩
  · rw [SPC];dsimp only [kEN.res,E.eval];exact bv_reloc_off _ _ _ _ rfl
  all_goals simp only [SGR,kEN.res,RegFile.get,E.eval,BinOp.eval,BVZ,memEval,Addr.eval,shN 1]
-shrincs_block kG1:=rawRun {} (mS 79 3) 0x1000#64 9
-shrincs_block kG2:=rawRun {} (mS 82 3) 0x1000#64 9
-shrincs_block kU1:=rawRun {} (mS 249 3) 0x1000#64 9
-shrincs_block kU2:=rawRun {} (mS 252 5) 0x1000#64 9
+shrincs_block kG1:=symRun {} (mS 79 3) 0x1000#64 9
+shrincs_block kG2:=symRun {} (mS 82 3) 0x1000#64 9
+shrincs_block kU1:=symRun {} (mS 249 3) 0x1000#64 9
+shrincs_block kU2:=symRun {} (mS 252 5) 0x1000#64 9
 theorem gS1 (s:MachineState) (hpc:s.pc=ad MB 79) :
     ∃ t,Sp 3 3 (if ¬ (1#64:Word).toNat < (s.getReg .x20).toNat then 85 else 82) [.x8,.x9] s t /\ t.getReg .x8=1#64 /\
      t.getReg .x9=s.getReg .x2+144#64 /\ ∀ a,t.getMem a=s.getMem a:=by
@@ -17254,12 +17687,12 @@ theorem uS2 (s:MachineState) (hpc:s.pc=ad MB 252) :
  · rw [SPC];dsimp only [kU2.res,E.eval,CmpOp.eval,BinOp.eval]
    exact pcF (by rw [shN 1];exact cN _ _) rfl rfl
  all_goals simp only [SGR,kU2.res,RegFile.get,E.eval,BinOp.eval,BVZ,shN 1]
-shrincs_block kR1:=rawRun {} (mS 257 1) 0x1000#64 1
-shrincs_block kR2:=rawRun {} (mS 259 1) 0x1000#64 1
-shrincs_block kR3:=rawRun {} (mS 260 1) 0x1000#64 9
-shrincs_block kR4:=rawRun {} (mS 261 1) 0x1000#64 1
-shrincs_block kR5:=rawRun {} (mS 263 6) 0x1000#64 6
-shrincs_block kR6:=rawRun { noAlias:=true } (mS 270 8) 0x1000#64 9
+shrincs_block kR1:=symRun {} (mS 257 1) 0x1000#64 1
+shrincs_block kR2:=symRun {} (mS 259 1) 0x1000#64 1
+shrincs_block kR3:=symRun {} (mS 260 1) 0x1000#64 9
+shrincs_block kR4:=symRun {} (mS 261 1) 0x1000#64 1
+shrincs_block kR5:=symRun {} (mS 263 6) 0x1000#64 6
+shrincs_block kR6:=symRun { noAlias:=true } (mS 270 8) 0x1000#64 9
 theorem wu_lo {a b:Nat} (ha:a < 2 ^ 32) (hb:b < 2 ^ 32) :
     (UnOp.ld LoadKind.wu 0).eval (W64 (a+2 ^ 32*b))=W64 a:=by
  show (extractWord32 _ (0 / 4)).zeroExtend 64=_
@@ -18310,17 +18743,17 @@ theorem jm_read {nds:List (List Node)} {s:MachineState} (hpc:s.pc=S54_PC_ms_read
    exact keepA a (by om) (by om) (by rw [hs];om) (by om) (fun hz => by
     om)
  · exact fun k hk => S.2.2.1 48 (Or.inr rfl) (by dc) k hk
-shrincs_block jB0:=rawRun {} ((CODE_ms_search.drop 100).take 3) 0x1000#64 3
-shrincs_block jB4:=rawRun {} ((CODE_ms_search.drop 104).take 1) 0x1000#64 1
-shrincs_block jB5:=rawRun {} ((CODE_ms_search.drop 105).take 2) 0x1000#64 2
-shrincs_block jB7:=rawRun {} ((CODE_ms_search.drop 107).take 7) 0x1000#64 7
-shrincs_block jB14:=rawRun {} ((CODE_ms_search.drop 114).take 3) 0x1000#64 3
-shrincs_block jB17:=rawRun {} ((CODE_ms_search.drop 117).take 1) 0x1000#64 1
-shrincs_block jB18:=rawRun {} ((CODE_ms_search.drop 118).take 1) 0x1000#64 1
-shrincs_block jB19:=rawRun {} ((CODE_ms_search.drop 119).take 3) 0x1000#64 3
-shrincs_block jB22:=rawRun {} ((CODE_ms_search.drop 122).take 3) 0x1000#64 3
-shrincs_block jB26:=rawRun {} ((CODE_ms_search.drop 126).take 1) 0x1000#64 1
-shrincs_block jB30:=rawRun {} ((CODE_ms_search.drop 130).take 1) 0x1000#64 1
+shrincs_block jB0:=symRun {} ((CODE_ms_search.drop 100).take 3) 0x1000#64 3
+shrincs_block jB4:=symRun {} ((CODE_ms_search.drop 104).take 1) 0x1000#64 1
+shrincs_block jB5:=symRun {} ((CODE_ms_search.drop 105).take 2) 0x1000#64 2
+shrincs_block jB7:=symRun {} ((CODE_ms_search.drop 107).take 7) 0x1000#64 7
+shrincs_block jB14:=symRun {} ((CODE_ms_search.drop 114).take 3) 0x1000#64 3
+shrincs_block jB17:=symRun {} ((CODE_ms_search.drop 117).take 1) 0x1000#64 1
+shrincs_block jB18:=symRun {} ((CODE_ms_search.drop 118).take 1) 0x1000#64 1
+shrincs_block jB19:=symRun {} ((CODE_ms_search.drop 119).take 3) 0x1000#64 3
+shrincs_block jB22:=symRun {} ((CODE_ms_search.drop 122).take 3) 0x1000#64 3
+shrincs_block jB26:=symRun {} ((CODE_ms_search.drop 126).take 1) 0x1000#64 1
+shrincs_block jB30:=symRun {} ((CODE_ms_search.drop 130).take 1) 0x1000#64 1
 theorem jm_b0 (s:MachineState) (hpc:s.pc=ad MB 100) {A:Nat}
     (e5:s.getReg .x22+s.getReg .x8 <<< ((5#64:Word).toNat % 64)=W64 A)
     (ok:safeAccessValid (W64 A) 8=true) :
@@ -19362,35 +19795,35 @@ theorem jm_loop {nds:List (List Node)} {c:Ctx} (plain:Signer.Plain c) {i rd nl n
    · rw [if_neg hs]
      obtain ⟨t,k',hk,run,J⟩:=jm_exit_mid h1 hi h hpc (by om) (by om)
      exact (AmtS.steps (k1:=30) (K:=0) run (by om) (AmtS.pure ⟨J,rfl⟩)).mono (by om) fun _ _ _ _ _ h => h
-shrincs_block uA0:=rawRun {} ((CODE_ms_search.drop 131).take 1) 0x1000#64 1
-shrincs_block uA:=rawRun {} ((CODE_ms_search.drop 132).take 6) 0x1000#64 6
-shrincs_block uZ:=rawRun {} ((CODE_ms_search.drop 138).take 3) 0x1000#64 3
-shrincs_block uC:=rawRun {} ((CODE_ms_search.drop 142).take 7) 0x1000#64 7
-shrincs_block uE1:=rawRun {} ((CODE_ms_search.drop 163).take 1) 0x1000#64 1
-shrincs_block uL:=rawRun {} ((CODE_ms_search.drop 150).take 10) 0x1000#64 10
-shrincs_block uD:=rawRun {} ((CODE_ms_search.drop 160).take 2) 0x1000#64 2
-shrincs_block uE:=rawRun {} ((CODE_ms_search.drop 163).take 2) 0x1000#64 2
-shrincs_block uLb:=rawRun {} ((CODE_ms_search.drop 149).take 1) 0x1000#64 1
-shrincs_block uE4:=rawRun {} ((CODE_ms_search.drop 164).take 1) 0x1000#64 1
-shrincs_block uF:=rawRun {} ((CODE_ms_search.drop 165).take 1) 0x1000#64 1
-shrincs_block uG:=rawRun {} ((CODE_ms_search.drop 167).take 1) 0x1000#64 1
-shrincs_block uH:=rawRun {} ((CODE_ms_search.drop 169).take 3) 0x1000#64 3
-shrincs_block uH2:=rawRun {} ((CODE_ms_search.drop 172).take 1) 0x1000#64 1
-shrincs_block uI:=rawRun {} ((CODE_ms_search.drop 173).take 1) 0x1000#64 1
-shrincs_block uJ:=rawRun {} ((CODE_ms_search.drop 175).take 2) 0x1000#64 2
-shrincs_block uK:=rawRun {} ((CODE_ms_search.drop 178).take 3) 0x1000#64 3
-shrincs_block uY:=rawRun {} ((CODE_ms_search.drop 181).take 2) 0x1000#64 2
-shrincs_block uY2:=rawRun {} ((CODE_ms_search.drop 184).take 1) 0x1000#64 1
-shrincs_block uM:=rawRun {} ((CODE_ms_search.drop 185).take 5) 0x1000#64 5
-shrincs_block uM2:=rawRun {} ((CODE_ms_search.drop 190).take 4) 0x1000#64 4
-shrincs_block uN:=rawRun {} ((CODE_ms_search.drop 195).take 4) 0x1000#64 4
-shrincs_block uP:=rawRun {} ((CODE_ms_search.drop 200).take 1) 0x1000#64 1
-shrincs_block uQ:=rawRun {} ((CODE_ms_search.drop 202).take 1) 0x1000#64 1
-shrincs_block uR:=rawRun {} ((CODE_ms_search.drop 203).take 6) 0x1000#64 6
-shrincs_block uS:=rawRun {} ((CODE_ms_search.drop 209).take 1) 0x1000#64 1
-shrincs_block uT:=rawRun {} ((CODE_ms_search.drop 212).take 1) 0x1000#64 1
-shrincs_block uU:=rawRun {} ((CODE_ms_search.drop 213).take 1) 0x1000#64 1
-shrincs_block uV:=rawRun {} ((CODE_ms_search.drop 215).take 2) 0x1000#64 2
+shrincs_block uA0:=symRun {} ((CODE_ms_search.drop 131).take 1) 0x1000#64 1
+shrincs_block uA:=symRun {} ((CODE_ms_search.drop 132).take 6) 0x1000#64 6
+shrincs_block uZ:=symRun {} ((CODE_ms_search.drop 138).take 3) 0x1000#64 3
+shrincs_block uC:=symRun {} ((CODE_ms_search.drop 142).take 7) 0x1000#64 7
+shrincs_block uE1:=symRun {} ((CODE_ms_search.drop 163).take 1) 0x1000#64 1
+shrincs_block uL:=symRun {} ((CODE_ms_search.drop 150).take 10) 0x1000#64 10
+shrincs_block uD:=symRun {} ((CODE_ms_search.drop 160).take 2) 0x1000#64 2
+shrincs_block uE:=symRun {} ((CODE_ms_search.drop 163).take 2) 0x1000#64 2
+shrincs_block uLb:=symRun {} ((CODE_ms_search.drop 149).take 1) 0x1000#64 1
+shrincs_block uE4:=symRun {} ((CODE_ms_search.drop 164).take 1) 0x1000#64 1
+shrincs_block uF:=symRun {} ((CODE_ms_search.drop 165).take 1) 0x1000#64 1
+shrincs_block uG:=symRun {} ((CODE_ms_search.drop 167).take 1) 0x1000#64 1
+shrincs_block uH:=symRun {} ((CODE_ms_search.drop 169).take 3) 0x1000#64 3
+shrincs_block uH2:=symRun {} ((CODE_ms_search.drop 172).take 1) 0x1000#64 1
+shrincs_block uI:=symRun {} ((CODE_ms_search.drop 173).take 1) 0x1000#64 1
+shrincs_block uJ:=symRun {} ((CODE_ms_search.drop 175).take 2) 0x1000#64 2
+shrincs_block uK:=symRun {} ((CODE_ms_search.drop 178).take 3) 0x1000#64 3
+shrincs_block uY:=symRun {} ((CODE_ms_search.drop 181).take 2) 0x1000#64 2
+shrincs_block uY2:=symRun {} ((CODE_ms_search.drop 184).take 1) 0x1000#64 1
+shrincs_block uM:=symRun {} ((CODE_ms_search.drop 185).take 5) 0x1000#64 5
+shrincs_block uM2:=symRun {} ((CODE_ms_search.drop 190).take 4) 0x1000#64 4
+shrincs_block uN:=symRun {} ((CODE_ms_search.drop 195).take 4) 0x1000#64 4
+shrincs_block uP:=symRun {} ((CODE_ms_search.drop 200).take 1) 0x1000#64 1
+shrincs_block uQ:=symRun {} ((CODE_ms_search.drop 202).take 1) 0x1000#64 1
+shrincs_block uR:=symRun {} ((CODE_ms_search.drop 203).take 6) 0x1000#64 6
+shrincs_block uS:=symRun {} ((CODE_ms_search.drop 209).take 1) 0x1000#64 1
+shrincs_block uT:=symRun {} ((CODE_ms_search.drop 212).take 1) 0x1000#64 1
+shrincs_block uU:=symRun {} ((CODE_ms_search.drop 213).take 1) 0x1000#64 1
+shrincs_block uV:=symRun {} ((CODE_ms_search.drop 215).take 2) 0x1000#64 2
 theorem ju_bA0 (s:MachineState) (hpc:s.pc=ad MB 131) (hv:safeAccessValid (s.getReg .x24+8#64) 8=true) :
     ∃ t,SafeSteps s54KgImage s 1 1 t /\ t.pc=ad MB 132 /\ RegsPreserved [] s t /\
      ∀ a,t.getMem a=if a=s.getReg .x24+8#64 then s.getReg .x25 else s.getMem a:=by
@@ -21169,9 +21602,9 @@ private theorem wordValue32_flatMap_ansWords32 (as:List (BitVec 256)) :
  | cons a as ih =>
   rw [List.flatMap_cons,wordValue32_append,wordValue32_ansWords32,ansWords32_len,ih,
    joinAns,show (2 ^ 32:Nat) ^ 8=2 ^ 256 by dc]
-shrincs_block htPrfInit:=rawRun { noAlias:=true } (CODE_ht_tree.take 15) (HT 0) 20
-shrincs_block htPrfPre :=rawRun {} ((CODE_ht_tree.drop 15).take 1) (HT 15) 4
-shrincs_block htPrfPost:=rawRun {} ((CODE_ht_tree.drop 17).take 3) (HT 17) 8
+shrincs_block htPrfInit:=symRun { noAlias:=true } (CODE_ht_tree.take 15) (HT 0) 20
+shrincs_block htPrfPre :=symRun {} ((CODE_ht_tree.drop 15).take 1) (HT 15) 4
+shrincs_block htPrfPost:=symRun {} ((CODE_ht_tree.drop 17).take 3) (HT 17) 8
 private theorem ht_prf_hdr_eq (i:Nat) (hi:i < 166) :
     W64 (0x3001+i*0x10000)=packHdr0 TAG_PRF 0 3 i 0 0 0:=by
  unfold packHdr0 TAG_PRF
@@ -21391,10 +21824,10 @@ theorem s54_ht_prf_safe (s:MachineState) (seed:BitVec 128)
  refine ⟨hpc',hx2',hx3',hx18',hx9',hlen',hws',hm8',hz',hout',?_⟩
  simp only [Cost,ExecCost.add,show htPrfInit.res.cycles=15 from rfl,Nat.zero_add] at hcost' ⊢
  om
-shrincs_block htCoefInit:=rawRun {} ((CODE_ht_tree.drop 20).take 3) (HT 20) 6
-shrincs_block htCoefPre :=rawRun {} ((CODE_ht_tree.drop 23).take 8) (HT 23) 12
-shrincs_block htCoefStep:=rawRun {} ((CODE_ht_tree.drop 34).take 2) (HT 34) 6
-shrincs_block htCoefPost:=rawRun {} ((CODE_ht_tree.drop 36).take 5) (HT 36) 10
+shrincs_block htCoefInit:=symRun {} ((CODE_ht_tree.drop 20).take 3) (HT 20) 6
+shrincs_block htCoefPre :=symRun {} ((CODE_ht_tree.drop 23).take 8) (HT 23) 12
+shrincs_block htCoefStep:=symRun {} ((CODE_ht_tree.drop 34).take 2) (HT 34) 6
+shrincs_block htCoefPost:=symRun {} ((CODE_ht_tree.drop 36).take 5) (HT 36) 10
 private theorem setWord32_getWord32_self (s:MachineState) (a:Nat) (v:Nat)
     (ha:a % 4=0) (hlt:a+4 ≤ MEMORY_BYTES) (hv:v < 2 ^ 32) :
     ((s.setWord32 (W64 a) (BitVec.ofNat 32 v)).getWord32 (W64 a)).toNat=v:=by
@@ -22014,16 +22447,16 @@ private theorem dit_eq_polyAt (co:List Nat) (hlen:co.length=329) (c j:Nat) (hj:j
   rw [hpt,mul_pow,← pow_mul]
   ring
  rw [← hcast,ZMod.val_natCast,NML (show polyAt _ _ < P from polyAt_lt _ _)]
-shrincs_block hInit    :=rawRun {} ((CODE_ht_tree.drop 41).take 7) (HT 41) 10
-shrincs_block hCoset   :=rawRun {} ((CODE_ht_tree.drop 48).take 6) (HT 48) 10
-shrincs_block hPtInit  :=rawRun {} ((CODE_ht_tree.drop 54).take 4) (HT 54) 8
-shrincs_block hLoopA   :=rawRun {} ((CODE_ht_tree.drop 58).take 3) (HT 58) 6
-shrincs_block hLoopB   :=rawRun {} ((CODE_ht_tree.drop 62).take 4) (HT 62) 8
-shrincs_block hLoopCmp :=rawRun {} ((CODE_ht_tree.drop 67).take 1) (HT 67) 4
-shrincs_block hStore   :=rawRun {} ((CODE_ht_tree.drop 68).take 5) (HT 68) 8
-shrincs_block hStepA   :=rawRun {} ((CODE_ht_tree.drop 73).take 6) (HT 73) 10
-shrincs_block hStepB1  :=rawRun {} ((CODE_ht_tree.drop 80).take 5) (HT 80) 8
-shrincs_block hStepB2  :=rawRun {} ((CODE_ht_tree.drop 85).take 1) (HT 85) 4
+shrincs_block hInit    :=symRun {} ((CODE_ht_tree.drop 41).take 7) (HT 41) 10
+shrincs_block hCoset   :=symRun {} ((CODE_ht_tree.drop 48).take 6) (HT 48) 10
+shrincs_block hPtInit  :=symRun {} ((CODE_ht_tree.drop 54).take 4) (HT 54) 8
+shrincs_block hLoopA   :=symRun {} ((CODE_ht_tree.drop 58).take 3) (HT 58) 6
+shrincs_block hLoopB   :=symRun {} ((CODE_ht_tree.drop 62).take 4) (HT 62) 8
+shrincs_block hLoopCmp :=symRun {} ((CODE_ht_tree.drop 67).take 1) (HT 67) 4
+shrincs_block hStore   :=symRun {} ((CODE_ht_tree.drop 68).take 5) (HT 68) 8
+shrincs_block hStepA   :=symRun {} ((CODE_ht_tree.drop 73).take 6) (HT 73) 10
+shrincs_block hStepB1  :=symRun {} ((CODE_ht_tree.drop 80).take 5) (HT 80) 8
+shrincs_block hStepB2  :=symRun {} ((CODE_ht_tree.drop 85).take 1) (HT 85) 4
 private theorem h_bv_sub32 (i:Nat) :
     W64 (0x6000+32*(i+1))+18446744073709551584#64=W64 (0x6000+32*i):=by
  have h1:W64 (0x6000+32*(i+1))=W64 (0x6000+32*i)+32#64:=by
@@ -22066,7 +22499,7 @@ private theorem horner_inner (co:List Nat) (hlen:co.length=329) (x:Nat) (hx:x < 
      NatRegs s .x10 .x11 .x12 (polyAt x (co.drop k)) ->
      NatRegs s .x23 .x24 .x25 x ->
      (∀ i < 329,NatAt s (0x6000+32*i) (co.getD i 0)) ->
-     ∃ t st cy,st ≤ 349*k /\ cy ≤ 517*k /\ SafeSteps s54KgImage s st cy t /\
+     ∃ t st cy,st ≤ 328*k /\ cy ≤ 468*k /\ SafeSteps s54KgImage s st cy t /\
       t.pc=HT 68 /\
       NatRegs t .x10 .x11 .x12 (polyAt x co) /\
       RegsPreserved (.x1 :: .x21 :: (s54Mm129Clob ++ s54AmClob)) s t /\
@@ -22077,7 +22510,7 @@ private theorem horner_inner (co:List Nat) (hlen:co.length=329) (x:Nat) (hx:x < 
  | succ k' ih =>
   intro hle _ s hpc hx2 hx18 hx21 hacc hxR hco
   have hk_lt:k' < 329:=by om
-  have hLA:=symRun_safe_sound hLoopA (CodeAt.sub codeAt_ht_tree 58 3 (by decide +kernel)) s hpc trivial
+  have hLA:=symRun_safe_sound hLoopA (CodeAt.sub codeAt_ht_tree 58 3 (by dc)) s hpc trivial
   have hu1_pc:(hLoopA.res.toState s).pc=HT 61:=rfl
   have hu1_B:NatRegs (hLoopA.res.toState s) .x14 .x15 .x16 x:=
    ⟨by simp only [Result.toState,SGR,hLoopA.res,RegFile.get,E.eval,BinOp.eval,BVZ];exact hxR.1,
@@ -22086,7 +22519,7 @@ private theorem horner_inner (co:List Nat) (hlen:co.length=329) (x:Nat) (hx:x < 
   have ru1:RegsPreserved [.x14,.x15,.x16] s (hLoopA.res.toState s):=SymState.regsPreserved rfl s _
   have mu1:∀ a,(hLoopA.res.toState s).getMem a=s.getMem a:=SymState.memEq_of_nil rfl s _
   generalize hLoopA.res.toState s=u1 at hLA hu1_pc hu1_B ru1 mu1
-  obtain ⟨u2,hc1,hu2_pc,_,hu2_ra,ru2,mu2⟩:=s54_call_safe (CodeAt.sub codeAt_ht_tree 61 1 (by decide +kernel))
+  obtain ⟨u2,hc1,hu2_pc,_,hu2_ra,ru2,mu2⟩:=s54_call_safe (CodeAt.sub codeAt_ht_tree 61 1 (by dc))
    (tgt:=S54_PC_mulmod129) (off:=BitVec.ofInt 21 (-668)) rfl (by dc) u1 hu1_pc
   have hu2_x2:u2.getReg .x2=0xfffd30#64:=(ru2 .x2 (by dc)).trans ((ru1 .x2 (by dc)).trans hx2)
   obtain ⟨u3,km,cym,hkm,hcym,hmul,hu3_pc,hu3_A,ru3,mu3⟩:=s54_mulmod129_safe u2 hu2_pc 0xfffd30 _ _ hu2_x2
@@ -22102,7 +22535,7 @@ private theorem horner_inner (co:List Nat) (hlen:co.length=329) (x:Nat) (hx:x < 
    (hco k' hk_lt).of_memEq fun m hm =>
     (mu3 _ (by intro r hr;rcases (by simpa using hr:r=(0xfffd00,0xfffd30)) with rfl;rw [BVN (by om)];om)).trans <|
     (mu2 _).trans (mu1 _)
-  have hLB:=symRun_safe_sound hLoopB (CodeAt.sub codeAt_ht_tree 62 4 (by decide +kernel)) u3 hu3_pc' (by
+  have hLB:=symRun_safe_sound hLoopB (CodeAt.sub codeAt_ht_tree 62 4 (by dc)) u3 hu3_pc' (by
    simp only [Result.obligsSafe,hLoopB.res,Oblig.allSafe,Oblig.holdsSafe,Addr.eval,E.eval,BinOp.eval,
     hu3_x21,h_bv_sub32,h_bv_sub24,h_bv_sub16,bv_add8,bv_add16,BVZ]
    exact ⟨ok_lo (by om) (by unfold VM_LO;om),ok_lo (by om) (by unfold VM_LO;om),ok_lo (by om) (by unfold VM_LO;om)⟩)
@@ -22116,7 +22549,7 @@ private theorem horner_inner (co:List Nat) (hlen:co.length=329) (x:Nat) (hx:x < 
   have ru4:RegsPreserved [.x14,.x15,.x16,.x21] u3 (hLoopB.res.toState u3):=SymState.regsPreserved rfl u3 _
   have mu4:∀ a,(hLoopB.res.toState u3).getMem a=u3.getMem a:=SymState.memEq_of_nil rfl u3 _
   generalize hLoopB.res.toState u3=u4 at hLB hu4_pc hu4_x21 hu4_B ru4 mu4
-  obtain ⟨u5,hc2,hu5_pc,_,hu5_ra,ru5,mu5⟩:=s54_call_safe (CodeAt.sub codeAt_ht_tree 66 1 (by decide +kernel))
+  obtain ⟨u5,hc2,hu5_pc,_,hu5_ra,ru5,mu5⟩:=s54_call_safe (CodeAt.sub codeAt_ht_tree 66 1 (by dc))
    (tgt:=S54_PC_addmod129) (off:=BitVec.ofInt 21 (-480)) rfl (by dc) u4 hu4_pc
   obtain ⟨u6,ka,cya,hka,hcya,hadd,hu6_pc,hu6_A,ru6,mu6⟩:=s54_addmod129_safe u5 hu5_pc _ _
    (Nat.mod_lt _ (by dc)) hco_k.1
@@ -22131,7 +22564,7 @@ private theorem horner_inner (co:List Nat) (hlen:co.length=329) (x:Nat) (hx:x < 
     ((ru3 .x18 (by dc)).trans ((ru2 .x18 (by dc)).trans ((ru1 .x18 (by dc)).trans hx18)))))
   have hu6_x21:u6.getReg .x21=W64 (0x6000+32*k'):=
    (ru6 .x21 (by dc)).trans ((ru5 .x21 (by dc)).trans hu4_x21)
-  have hLC:=symRun_safe_sound hLoopCmp (CodeAt.sub codeAt_ht_tree 67 1 (by decide +kernel)) u6 hu6_pc' trivial
+  have hLC:=symRun_safe_sound hLoopCmp (CodeAt.sub codeAt_ht_tree 67 1 (by dc)) u6 hu6_pc' trivial
   have ru7:RegsPreserved [] u6 (hLoopCmp.res.toState u6):=SymState.regsPreserved rfl u6 _
   have mu7:∀ a,(hLoopCmp.res.toState u6).getMem a=u6.getMem a:=SymState.memEq_of_nil rfl u6 _
   have hstep1:SafeSteps s54KgImage s (hLoopA.res.steps+1+km+hLoopB.res.steps+1+ka+hLoopCmp.res.steps)
@@ -22179,7 +22612,7 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
      s.getMem 0xfffff0#64=W64 (htRoot 3 % 2 ^ 64) ->
      s.getMem 0xfffff8#64=W64 (htRoot 3 / 2 ^ 64) ->
      (∀ i < 329,NatAt s (0x6000+32*i) (co.getD i 0)) ->
-     ∃ t st cy,st ≤ 115200*rem /\ cy ≤ 170600*rem /\ SafeSteps s54KgImage s st cy t /\
+     ∃ t st cy,st ≤ 108230*rem /\ cy ≤ 154430*rem /\ SafeSteps s54KgImage s st cy t /\
       t.pc=HT 194 /\ t.getReg .x2=0xfffd30#64 /\ t.getReg .x3=0x1000#64 /\
       (∀ k,idx ≤ k -> k < 9064 -> NatAt t (0x10000+24*k) (polyAt (2 ^ (k / 512)*htRoot 3 ^ (k % 512) % P_F) co)) /\
       MemEqOutside [(0x10000+24*idx,0x451c0),(0xfffd00,0xfffd30)] s t:=by
@@ -22191,7 +22624,7 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
   have hidx_lt:idx < 9064:=by om
   have hc_lt:idx / 512 < 18:=by om
   have hj_lt:idx % 512 < 512:=Nat.mod_lt _ (by dc)
-  have hPI:=symRun_safe_sound hPtInit (CodeAt.sub codeAt_ht_tree 54 4 (by decide +kernel)) s hpc trivial
+  have hPI:=symRun_safe_sound hPtInit (CodeAt.sub codeAt_ht_tree 54 4 (by dc)) s hpc trivial
   have hu1_pc:(hPtInit.res.toState s).pc=HT 58:=rfl
   have hu1_x21:(hPtInit.res.toState s).getReg .x21=W64 (0x6000+32*329):=by
    simp only [Result.toState,SGR,hPtInit.res,RegFile.get,E.eval,BinOp.eval,hx19,BVZ]
@@ -22208,7 +22641,7 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
    (fun i hi => (hco i hi).of_memEq fun _ _ => mu1 _)
   have hu2_x9:u2.getReg .x9=0x451c0#64:=(ru2 .x9 (by dc)).trans ((ru1 .x9 (by dc)).trans hx9)
   have hu2_x20:u2.getReg .x20=W64 (0x10000+24*idx):=(ru2 .x20 (by dc)).trans ((ru1 .x20 (by dc)).trans hx20)
-  have hST:=symRun_safe_sound hStore (CodeAt.sub codeAt_ht_tree 68 5 (by decide +kernel)) u2 hu2_pc (by
+  have hST:=symRun_safe_sound hStore (CodeAt.sub codeAt_ht_tree 68 5 (by dc)) u2 hu2_pc (by
    simp only [Result.obligsSafe,hStore.res,Oblig.allSafe,Oblig.holdsSafe,Addr.eval,E.eval,BinOp.eval,
     hu2_x20,bv_add8,bv_add16,BVZ]
    exact ⟨ok_lo (by om) (by unfold VM_LO;om),ok_lo (by om) (by unfold VM_LO;om),ok_lo (by om) (by unfold VM_LO;om)⟩)
@@ -22274,7 +22707,7 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
      (hmem03 0xfffff0#64 (by intro r hr;rcases (by simpa using hr:r=(0x10000+24*idx,0x10000+24*(idx+1)) \/ r=(0xfffd00,0xfffd30)) with rfl | rfl <;> (right;change _ ≤ 0xfffff0;om))).trans hr0
     have hu3_r1:u3.getMem 0xfffff8#64=W64 (htRoot 3 / 2 ^ 64):=
      (hmem03 0xfffff8#64 (by intro r hr;rcases (by simpa using hr:r=(0x10000+24*idx,0x10000+24*(idx+1)) \/ r=(0xfffd00,0xfffd30)) with rfl | rfl <;> (right;change _ ≤ 0xfffff8;om))).trans hr1
-    have hSA:=symRun_safe_sound hStepA (CodeAt.sub codeAt_ht_tree 73 6 (by decide +kernel)) u3 hpc3 (by
+    have hSA:=symRun_safe_sound hStepA (CodeAt.sub codeAt_ht_tree 73 6 (by dc)) u3 hpc3 (by
      simp only [Result.obligsSafe,hStepA.res,Oblig.allSafe,Oblig.holdsSafe,Addr.eval,E.eval,BinOp.eval,hu3_x2];dc)
     have hu4_pc:(hStepA.res.toState u3).pc=HT 79:=rfl
     have hu4_A:NatRegs (hStepA.res.toState u3) .x10 .x11 .x12 (2 ^ (idx / 512)*htRoot 3 ^ (idx % 512) % P_F):=
@@ -22288,7 +22721,7 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
     have ru4:RegsPreserved [.x10,.x11,.x12,.x14,.x15,.x16] u3 (hStepA.res.toState u3):=SymState.regsPreserved rfl u3 _
     have mu4:∀ a,(hStepA.res.toState u3).getMem a=u3.getMem a:=SymState.memEq_of_nil rfl u3 _
     generalize hStepA.res.toState u3=u4 at hSA hu4_pc hu4_A hu4_B ru4 mu4
-    obtain ⟨u5,hc3,hu5_pc,_,hu5_ra,ru5,mu5⟩:=s54_call_safe (CodeAt.sub codeAt_ht_tree 79 1 (by decide +kernel))
+    obtain ⟨u5,hc3,hu5_pc,_,hu5_ra,ru5,mu5⟩:=s54_call_safe (CodeAt.sub codeAt_ht_tree 79 1 (by dc))
      (tgt:=S54_PC_mulmod129) (off:=BitVec.ofInt 21 (-740)) rfl (by dc) u4 hu4_pc
     obtain ⟨u6,km2,cym2,hkm2,hcym2,hmul2,hu6_pc,hu6_A,ru6,mu6⟩:=s54_mulmod129_safe u5 hu5_pc 0xfffd30 _ _
      ((ru5 .x2 (by dc)).trans ((ru4 .x2 (by dc)).trans hu3_x2))
@@ -22299,7 +22732,7 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
     rw [pt_mul_root] at hu6_A
     have hu6_x22:u6.getReg .x22=W64 (512 - idx % 512):=
      (ru6 .x22 (by dc)).trans ((ru5 .x22 (by dc)).trans ((ru4 .x22 (by dc)).trans hu3_x22))
-    have hSB1:=symRun_safe_sound hStepB1 (CodeAt.sub codeAt_ht_tree 80 5 (by decide +kernel)) u6 hu6_pc' trivial
+    have hSB1:=symRun_safe_sound hStepB1 (CodeAt.sub codeAt_ht_tree 80 5 (by dc)) u6 hu6_pc' trivial
     have hu7_x22:(hStepB1.res.toState u6).getReg .x22=W64 (511 - idx % 512):=by
      simp only [Result.toState,SGR,hStepB1.res,RegFile.get,E.eval,BinOp.eval,hu6_x22]
      rw [show 512 - idx % 512=(511 - idx % 512)+1 by om,h_bv_sub1]
@@ -22339,12 +22772,12 @@ private theorem horner_points (co:List Nat) (hlen:co.length=329) :
       have hpc7:(hStepB1.res.toState u6).pc=HT 85:=by
        simp only [Result.toState,SPC,hStepB1.res,E.eval,CmpOp.eval,BinOp.eval,hu6_x22,hlast];dc
       generalize hStepB1.res.toState u6=u7 at hstep07 hmem07 hu7_at hu7_x2 hu7_x3 hu7_x8 hu7_x9 hu7_x18 hu7_x19 hu7_x20 hpc7
-      have hSB2:=symRun_safe_sound hStepB2 (CodeAt.sub codeAt_ht_tree 85 1 (by decide +kernel)) u7 hpc7 trivial
+      have hSB2:=symRun_safe_sound hStepB2 (CodeAt.sub codeAt_ht_tree 85 1 (by dc)) u7 hpc7 trivial
       have hu8_pc:(hStepB2.res.toState u7).pc=HT 48:=rfl
       have ru8:RegsPreserved [] u7 (hStepB2.res.toState u7):=SymState.regsPreserved rfl u7 _
       have mu8:∀ a,(hStepB2.res.toState u7).getMem a=u7.getMem a:=SymState.memEq_of_nil rfl u7 _
       generalize hStepB2.res.toState u7=u8 at hSB2 hu8_pc ru8 mu8
-      have hCO:=symRun_safe_sound hCoset (CodeAt.sub codeAt_ht_tree 48 6 (by decide +kernel)) u8 hu8_pc trivial
+      have hCO:=symRun_safe_sound hCoset (CodeAt.sub codeAt_ht_tree 48 6 (by dc)) u8 hu8_pc trivial
       have hu9_pc:(hCoset.res.toState u8).pc=HT 54:=rfl
       have hu9_x8:(hCoset.res.toState u8).getReg .x8=W64 ((idx+1) / 512+1):=by
        simp only [Result.toState,SGR,hCoset.res,RegFile.get,E.eval,BinOp.eval,(ru8 .x8 (by dc)).trans hu7_x8,hdiv1]
@@ -22427,12 +22860,12 @@ theorem s54_ht_ntt_safe (s:MachineState) (co:List Nat) (hlen:co.length=329)
     (hr0:s.getMem 0xfffff0#64=W64 (htRoot 3 % 2 ^ 64))
     (hr1:s.getMem 0xfffff8#64=W64 (htRoot 3 / 2 ^ 64))
     (hco:∀ i < 329,NatAt s (0x6000+32*i) (co.getD i 0)) :
-    ∃ t steps cyc,steps ≤ 1045000000 /\ cyc ≤ 1547000000 /\
+    ∃ t steps cyc,steps ≤ 981000000 /\ cyc ≤ 1400000000 /\
      SafeSteps s54KgImage s steps cyc t /\
      t.pc=HT 194 /\ t.getReg .x2=0xfffd30#64 /\ t.getReg .x3=0x1000#64 /\
      (∀ lf < 412,∀ ch < 22,NodeAt t (W64 (0x10000+24*(22*lf+ch))) (startOf 3 co lf ch)) /\
      MemEqOutside [(0x6000,0x8920),(0x9000,0xd000),(0x10000,0x451c0),(0xfffcb8,0xfffd30)] s t:=by
- have hI:=symRun_safe_sound hInit (CodeAt.sub codeAt_ht_tree 41 7 (by decide +kernel)) s hpc trivial
+ have hI:=symRun_safe_sound hInit (CodeAt.sub codeAt_ht_tree 41 7 (by dc)) s hpc trivial
  have hu0_pc:(hInit.res.toState s).pc=HT 48:=rfl
  have hu0_x8:(hInit.res.toState s).getReg .x8=0#64:=rfl
  have hu0_x9:(hInit.res.toState s).getReg .x9=0x451c0#64:=rfl
@@ -22442,7 +22875,7 @@ theorem s54_ht_ntt_safe (s:MachineState) (co:List Nat) (hlen:co.length=329)
  have ru0:RegsPreserved [.x8,.x9,.x18,.x19,.x20] s (hInit.res.toState s):=SymState.regsPreserved rfl s _
  have mu0:∀ a,(hInit.res.toState s).getMem a=s.getMem a:=SymState.memEq_of_nil rfl s _
  generalize hInit.res.toState s=u0 at hI hu0_pc hu0_x8 hu0_x9 hu0_x18 hu0_x19 hu0_x20 ru0 mu0
- have hC:=symRun_safe_sound hCoset (CodeAt.sub codeAt_ht_tree 48 6 (by decide +kernel)) u0 hu0_pc trivial
+ have hC:=symRun_safe_sound hCoset (CodeAt.sub codeAt_ht_tree 48 6 (by dc)) u0 hu0_pc trivial
  have hu1_pc:(hCoset.res.toState u0).pc=HT 54:=rfl
  have hu1_x8:(hCoset.res.toState u0).getReg .x8=W64 (0 / 512+1):=by
   simp only [Result.toState,SGR,hCoset.res,RegFile.get,E.eval,BinOp.eval,hu0_x8];rfl
@@ -22471,27 +22904,27 @@ theorem s54_ht_ntt_safe (s:MachineState) (co:List Nat) (hlen:co.length=329)
  · have ha3:=ha (0x10000,0x451c0) (by simp)
    have ha4:=ha (0xfffcb8,0xfffd30) (by simp)
    exact (hmt a (by intro r hr;rcases (by simpa using hr:r=(0x10000+24*0,0x451c0) \/ r=(0xfffd00,0xfffd30)) with rfl | rfl;simpa using ha3;om)).trans ((mu1 a).trans (mu0 a))
-shrincs_block rfcDisp0    :=rawRun {} ((CODE_run_fold_chain.drop  0).take  3) (RFC  0)  6
-shrincs_block rfcDisp13   :=rawRun {} ((CODE_run_fold_chain.drop  3).take  1) (RFC  3)  4
-shrincs_block rfcSet13    :=rawRun {} ((CODE_run_fold_chain.drop  4).take  6) (RFC  4) 10
-shrincs_block rfcDisp17   :=rawRun {} ((CODE_run_fold_chain.drop 10).take  2) (RFC 10)  4
-shrincs_block rfcSet17    :=rawRun {} ((CODE_run_fold_chain.drop 12).take  6) (RFC 12) 10
-shrincs_block rfcDisp19   :=rawRun {} ((CODE_run_fold_chain.drop 18).take  2) (RFC 18)  4
-shrincs_block rfcSet19    :=rawRun {} ((CODE_run_fold_chain.drop 20).take  5) (RFC 20) 10
-shrincs_block rfcPairHi   :=rawRun {} ((CODE_run_fold_chain.drop 25).take  3) (RFC 25)  6
-shrincs_block rfcPairW0   :=rawRun {} ((CODE_run_fold_chain.drop 28).take  2) (RFC 28)  4
-shrincs_block rfcPairW1   :=rawRun {} ((CODE_run_fold_chain.drop 30).take  2) (RFC 30)  4
-shrincs_block rfcPairW2   :=rawRun {} ((CODE_run_fold_chain.drop 32).take  2) (RFC 32)  4
-shrincs_block rfcPairW3   :=rawRun {} ((CODE_run_fold_chain.drop 34).take  2) (RFC 34)  4
-shrincs_block rfcPairNxt  :=rawRun {} ((CODE_run_fold_chain.drop 36).take  5) (RFC 36)  8
-shrincs_block rfcPtrHi    :=rawRun {} ((CODE_run_fold_chain.drop 41).take  7) (RFC 41) 10
-shrincs_block rfcPtrLo    :=rawRun {} ((CODE_run_fold_chain.drop 48).take  1) (RFC 48)  4
-shrincs_block rfcLoopInit :=rawRun {} ((CODE_run_fold_chain.drop 49).take  9) (RFC 49) 12
-shrincs_block rfcStepPre  :=rawRun {} ((CODE_run_fold_chain.drop 58).take  2) (RFC 58)  4
-shrincs_block rfcDec17    :=rawRun {} ((CODE_run_fold_chain.drop 61).take  1) (RFC 61)  4
-shrincs_block rfcStepStore:=rawRun {} ((CODE_run_fold_chain.drop 62).take  7) (RFC 62) 10
-shrincs_block rfcStepPost :=rawRun {} ((CODE_run_fold_chain.drop 70).take 12) (RFC 70) 16
-shrincs_block rfcRet      :=rawRun {} ((CODE_run_fold_chain.drop 82).take  3) (RFC 82)  6
+shrincs_block rfcDisp0    :=symRun {} ((CODE_run_fold_chain.drop  0).take  3) (RFC  0)  6
+shrincs_block rfcDisp13   :=symRun {} ((CODE_run_fold_chain.drop  3).take  1) (RFC  3)  4
+shrincs_block rfcSet13    :=symRun {} ((CODE_run_fold_chain.drop  4).take  6) (RFC  4) 10
+shrincs_block rfcDisp17   :=symRun {} ((CODE_run_fold_chain.drop 10).take  2) (RFC 10)  4
+shrincs_block rfcSet17    :=symRun {} ((CODE_run_fold_chain.drop 12).take  6) (RFC 12) 10
+shrincs_block rfcDisp19   :=symRun {} ((CODE_run_fold_chain.drop 18).take  2) (RFC 18)  4
+shrincs_block rfcSet19    :=symRun {} ((CODE_run_fold_chain.drop 20).take  5) (RFC 20) 10
+shrincs_block rfcPairHi   :=symRun {} ((CODE_run_fold_chain.drop 25).take  3) (RFC 25)  6
+shrincs_block rfcPairW0   :=symRun {} ((CODE_run_fold_chain.drop 28).take  2) (RFC 28)  4
+shrincs_block rfcPairW1   :=symRun {} ((CODE_run_fold_chain.drop 30).take  2) (RFC 30)  4
+shrincs_block rfcPairW2   :=symRun {} ((CODE_run_fold_chain.drop 32).take  2) (RFC 32)  4
+shrincs_block rfcPairW3   :=symRun {} ((CODE_run_fold_chain.drop 34).take  2) (RFC 34)  4
+shrincs_block rfcPairNxt  :=symRun {} ((CODE_run_fold_chain.drop 36).take  5) (RFC 36)  8
+shrincs_block rfcPtrHi    :=symRun {} ((CODE_run_fold_chain.drop 41).take  7) (RFC 41) 10
+shrincs_block rfcPtrLo    :=symRun {} ((CODE_run_fold_chain.drop 48).take  1) (RFC 48)  4
+shrincs_block rfcLoopInit :=symRun {} ((CODE_run_fold_chain.drop 49).take  9) (RFC 49) 12
+shrincs_block rfcStepPre  :=symRun {} ((CODE_run_fold_chain.drop 58).take  2) (RFC 58)  4
+shrincs_block rfcDec17    :=symRun {} ((CODE_run_fold_chain.drop 61).take  1) (RFC 61)  4
+shrincs_block rfcStepStore:=symRun {} ((CODE_run_fold_chain.drop 62).take  7) (RFC 62) 10
+shrincs_block rfcStepPost :=symRun {} ((CODE_run_fold_chain.drop 70).take 12) (RFC 70) 16
+shrincs_block rfcRet      :=symRun {} ((CODE_run_fold_chain.drop 82).take  3) (RFC 82)  6
 private def hiBitsOf (v:S54F.Table):Nat -> Nat
  | 0 => 0
  | c+1 => hiBitsOf v c ||| (nodeHiBit (v c 42) <<< c)
@@ -23802,13 +24235,13 @@ private theorem s54_run_fold_chain_safe (lf c:Nat) (hlf:lf < 412) (hc:c < 22)
   fun a ha => (hm3 a ha).trans (hm0 a fun r hr => ha r (by simp [show r=(0x3600,0x38d0) by simpa using hr])),?_⟩
  simp only [Cost,ExecCost.add,Nat.zero_add,Nat.add_zero,show rfcLoopInit.res.cycles=9 from rfl] at hcost3 ⊢
  om
-shrincs_block htLfInit:=rawRun {} ((CODE_ht_tree.drop 194).take  2) (HT 194)  6
-shrincs_block htLfPre :=rawRun {} ((CODE_ht_tree.drop 196).take  7) (HT 196) 10
-shrincs_block htChPre :=rawRun {} ((CODE_ht_tree.drop 203).take  6) (HT 203) 10
-shrincs_block htChPost:=rawRun {} ((CODE_ht_tree.drop 210).take  9) (HT 210) 14
-shrincs_block htLfHdr :=rawRun {} ((CODE_ht_tree.drop 219).take 10) (HT 219) 14
-shrincs_block htLfCp  :=rawRun {} ((CODE_ht_tree.drop 229).take  5) (HT 229)  8
-shrincs_block htLfNxt :=rawRun {} ((CODE_ht_tree.drop 234).take  3) (HT 234)  6
+shrincs_block htLfInit:=symRun {} ((CODE_ht_tree.drop 194).take  2) (HT 194)  6
+shrincs_block htLfPre :=symRun {} ((CODE_ht_tree.drop 196).take  7) (HT 196) 10
+shrincs_block htChPre :=symRun {} ((CODE_ht_tree.drop 203).take  6) (HT 203) 10
+shrincs_block htChPost:=symRun {} ((CODE_ht_tree.drop 210).take  9) (HT 210) 14
+shrincs_block htLfHdr :=symRun {} ((CODE_ht_tree.drop 219).take 10) (HT 219) 14
+shrincs_block htLfCp  :=symRun {} ((CODE_ht_tree.drop 229).take  5) (HT 229)  8
+shrincs_block htLfNxt :=symRun {} ((CODE_ht_tree.drop 234).take  3) (HT 234)  6
 private theorem s54_ht_copy6 (src0 dst0:Nat) (hsrc8:src0 % 8=0) (hdst8:dst0 % 8=0)
     (hsrc_hi:src0+64 ≤ 0x4000) (hdst_lo:0x70000 ≤ dst0) (hdst_hi:dst0+64 ≤ 0x7ce00) :
     ∀ (k:Nat) (s:MachineState),k < 6 ->
@@ -24558,7 +24991,7 @@ theorem s54_ht_tree_safe (sk:SecretKey) (s:MachineState)
     (hroot1:s.getMem 0xfffff8#64=W64 (htRoot 3 / 2 ^ 64))
     (hzlo:∀ a:Word,32 ≤ a.toNat -> a.toNat < 0x3900 -> s.getMem a=0#64)
     (hzhi:∀ a:Word,0x3f10 ≤ a.toNat -> a.toNat < 0xfffd30 -> s.getMem a=0#64) :
-    SafeSimRun s54KgImage s (htLeavesM (skSeedOf sk) 3 0 none) 1080000000
+    SafeSimRun s54KgImage s (htLeavesM (skSeedOf sk) 3 0 none) 1015000000
      (fun u lv k =>
       u.pc=S54_PC_ms_search /\
       u.getReg .x2=0xfffd30#64 /\
@@ -24569,14 +25002,14 @@ theorem s54_ht_tree_safe (sk:SecretKey) (s:MachineState)
       u.getMem 0x1030#64=0#64 /\ u.getMem 0x1038#64=0#64 /\
       (∀ a:Word,0x50000 ≤ a.toNat -> a.toNat < 0x70000 -> u.getMem a=0#64) /\
       (∀ a:Word,0x7ce00 ≤ a.toNat -> a.toNat < 0xfffcb8 -> u.getMem a=0#64) /\
-      Cost k 1595000000 380854):=by
+      Cost k 1448000000 380854):=by
  have hmb:=mem_bytes_val_ht
  unfold htLeavesM coefsM
  simp only [htCalls,htCoefs,htN,bind_assoc,pure_bind]
  have h1:=s54_ht_prf_safe s (skSeedOf sk) hpc hx2 hx3 hseed (fun k hk =>
   hzlo (W64 (0x1020+8*k)) (by rw [BVN (by om)];om)
    (by rw [BVN (by om)];om))
- refine (SafeSimRun.bind_flat (m₂:=1079999000) h1 fun u1 as c1
+ refine (SafeSimRun.bind_flat (m₂:=1014999000) h1 fun u1 as c1
      ⟨hu1_pc,hu1_x2,hu1_x3,hu1_x18,hu1_x9,hlen1,hws1,hm8_1,hz1020_1,hm1,hcost1⟩ _ => ?_).conseq
   (by dc) (fun _ _ _ h _ => h)
  obtain ⟨u2,st2,cy2,hst2,hcy2,hsteps2,hu2_pc,hu2_x2,hu2_x3,hco2,hm2⟩ :=
@@ -24662,114 +25095,41 @@ open ShrincsGolfCandidate.S2769.Machine.Pk (carry carry_eq sum_halves mul_halves
 set_option maxRecDepth 65536
 set_option linter.unusedSimpArgs false
 private abbrev KFN (k:Nat):Word:=S54_PC_kg_finish+W64 (4*k)
-shrincs_block s54FnPre:=rawRun {} (CODE_kg_finish.take 7) (KFN 0) 10
-shrincs_block s54FnRep1:=rawRun { noAlias:=true } ((CODE_kg_finish.drop 8).take 22) (KFN 8) 32
-shrincs_block s54FnRep2:=rawRun { noAlias:=true } ((CODE_kg_finish.drop 31).take 11) (KFN 31) 16
-shrincs_block fStart:=rawRun {} ((CODE_kg_finish.drop 43).take 1) (KFN 43) 2
-shrincs_block fBody:=rawRun {} ((CODE_kg_finish.drop 44).take 11) (KFN 44) 14
-shrincs_block s54FnFold:=rawRun {} ((CODE_kg_finish.drop 55).take 3) (KFN 55) 5
-private def limb (z:BitVec 256) (i:Nat):Word:=z.extractLsb' (64*(i%4)) 64
-private def part (n:Nat) (l h:Word):Nat:=
- if n%2=0 then l.toNat+2^64*h.toNat else h.toNat+2^64*l.toNat
-private def total (z:BitVec 256):Nat → Nat
- | 0 => 0
- | n+1 => total z n + part (n+1) (limb z (n+1)) 0
-private theorem rotateStep (n:Nat) (w l h:Word) :
- ∃ q,part n (carry w l+h) (carry (carry w l) h+(w+l)) + (2^128-1)*q =
-  part (n+1) l h+part (n+1) w 0 := by
- have a:=carry_eq w l
- have b:=carry_eq (carry w l) h
- have := w.isLt
- have := l.isLt
- have := h.isLt
- have := (w+l).isLt
- have e:(carry (carry w l) h+(w+l)).toNat=(carry (carry w l) h).toNat+(w+l).toNat:=by
-  rw [BVA,NML (by om)]
- unfold part
- by_cases p:n%2=0
- · refine ⟨(carry w l).toNat,?_⟩
-   rw [if_pos p,if_neg (by om),if_neg (by om),show (0:Word).toNat=0 from rfl];om
- · refine ⟨(carry (carry w l) h).toNat,?_⟩
-   rw [if_neg p,if_pos (by om),if_pos (by om),show (0:Word).toNat=0 from rfl];om
-private theorem foldLoop (z:BitVec 256) :
- ∀ n:Nat,0<n → n≤20 → ∀ s:MachineState,s.pc=KFN 44 →
-  s.getReg .x7=W64 n → s.getReg .x12=ADDR_HOUT →
-  (∀ i:Nat,s.getMem (ADDR_HOUT+W64 (8*(i%4)))=limb z i) →
-  ∃ t q,SafeSteps s54KgImage s (11*n) (11*n) t ∧ t.pc=KFN 55 ∧
-   (t.getReg .x20).toNat+2^64*(t.getReg .x5).toNat+(2^128-1)*q =
-   part n (s.getReg .x20) (s.getReg .x5)+total z n := by
- intro n
- induction n with
- | zero => intros;om
- | succ n ih =>
-  intro _ hn s pc ctr addr mem
-  have av:∀ j:Fin 20,
-    ((W64 (j.val+1) &&& 3#64) <<< 3) + ADDR_HOUT=ADDR_HOUT+W64 (8*((j.val+1)%4)) ∧
-    safeAccessValid (ADDR_HOUT+W64 (8*((j.val+1)%4))) 8=true ∧
-    W64 (j.val+1)+0xffffffffffffffff#64=W64 j.val ∧
-    (if W64 j.val != 0#64 then KFN 44 else KFN 55)=(if j.val=0 then KFN 55 else KFN 44):=by decide +kernel
-  obtain ⟨ha,hv,hd,hp⟩:=av ⟨n,by om⟩
-  have st:=symRun_safe_sound fBody (CodeAt.sub codeAt_kg_finish 44 11 (by dc)) s pc (by
-   simp only [Result.obligsSafe,fBody.res,Oblig.allSafe,Oblig.holdsSafe,Addr.eval,E.eval,BinOp.eval,
-    ctr,addr,BVZ,show (3#64:Word).toNat%64=3 from rfl]
-   rw [ha];exact hv)
-  let u:=fBody.res.toState s
-  have cp:u.getReg .x7=W64 n:=by
-   simp only [u,Result.toState,SGR,fBody.res,RegFile.get,E.eval,BinOp.eval,ctr];exact hd
-  have pp:u.pc=if n=0 then KFN 55 else KFN 44:=by
-   simp only [u,Result.toState,SPC,fBody.res,E.eval,BinOp.eval,CmpOp.eval,ctr]
-   rw [hd];exact hp
-  obtain ⟨q,hq⟩:∃ q,part n (u.getReg .x20) (u.getReg .x5)+(2^128-1)*q=
-   part (n+1) (s.getReg .x20) (s.getReg .x5)+part (n+1) (limb z (n+1)) 0:=by
-    simp only [u,Result.toState,SGR,fBody.res,RegFile.get,E.eval,Addr.eval,BinOp.eval,
-      ctr,addr,BVZ,show (3#64:Word).toNat%64=3 from rfl]
-    rw [ha,mem]
-    exact rotateStep _ _ _ _
-  rw [total]
-  by_cases e:n=0
-  · subst n
-    rw [if_pos rfl] at pp
-    simp only [show total z 0=0 from rfl,zero_add]
-    exact ⟨u,q,st,pp,hq⟩
-  · rw [if_neg e] at pp
-    obtain ⟨t,r,run,pt,val⟩:=ih (by om) (by om) u pp cp addr mem
-    refine ⟨t,r+q,SafeSteps.of_eq (st.trans run) ?_ ?_,pt,?_⟩
-    · change 11+11*n=11*(n+1);om
-    · change 11+11*n=11*(n+1);om
-    · om
-private theorem total_eq (z:BitVec 256) :
- total z 20 = 5*(z.toNat % 2^128+z.toNat / 2^128) := by
- have h : total z 20 = 5*((limb z 0).toNat+2^64*(limb z 1).toNat+
-   (limb z 2).toNat+2^64*(limb z 3).toNat) := by
-  simp only [total,part,limb,Nat.reduceMod,Nat.reduceMul,Nat.reduceAdd,
-    show (0:Word).toNat=0 from rfl,↓reduceIte,Nat.one_ne_zero]
-  om
- rw [h]
- simp only [limb,Nat.reduceMod,Nat.reduceMul,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow]
- have:=z.isLt
- om
-shrincs_block s54FnZero:=rawRun {} ((CODE_kg_finish.drop 58).take 2) (KFN 58) 4
-shrincs_block s54FnOut:=rawRun { noAlias:=true } ((CODE_kg_finish.drop 60).take 4) (KFN 60) 8
+shrincs_block s54FnPre:=symRun {} (CODE_kg_finish.take 7) (KFN 0) 10
+shrincs_block s54FnRep1:=symRun { noAlias:=true } ((CODE_kg_finish.drop 8).take 22) (KFN 8) 32
+shrincs_block s54FnRep2:=symRun { noAlias:=true } ((CODE_kg_finish.drop 31).take 11) (KFN 31) 16
+shrincs_block s54FnFold:=symRun {} ((CODE_kg_finish.drop 43).take 29) (KFN 43) 40
+shrincs_block s54FnZero:=symRun {} ((CODE_kg_finish.drop 72).take 2) (KFN 72) 4
+shrincs_block s54FnOut:=symRun { noAlias:=true } ((CODE_kg_finish.drop 74).take 4) (KFN 74) 8
 private theorem s54_fused_pk_math (p:Node × Node) (z:BitVec 256)
-    (l' h':Word) (q:Nat)
-    (hs:l'.toNat+2^64*h'.toNat+(2^128-1)*q =
-     (W64 (pkSumOf p.1 p.2)).toNat+total z 20) :
+    (l h k:Word) (hs:l.toNat+2 ^ 64*h.toNat+2 ^ 128*k.toNat=5*(z.toNat % 2 ^ 128+z.toNat / 2 ^ 128)) :
     let s4:=W64 (pkSumOf p.1 p.2)
+    let k':=k+s4
+    let l':=l+k'+carry h (carry l k')
+    let h':=h+carry l k'
     (if (l' &&& h')+1#64=0#64 then (0#64,0#64) else (l',h')) =
      ((pkRootOf p z).extractLsb' 0 64,(pkRootOf p z).extractLsb' 64 64):=by
- intro s4
- change l'.toNat+2^64*h'.toNat+(2^128-1)*q = s4.toNat+total z 20 at hs
- rw [total_eq] at hs
- have hl:=l'.isLt
- have hh:=h'.isLt
+ intro s4 k' l' h'
  have hz:=z.isLt
  have hsum_lt:pkSumOf p.1 p.2 < 5:=pkSumOf_lt p.1 p.2
  have hs4_nat:s4.toNat=pkSumOf p.1 p.2:=BVN (hsum_lt.trans (by dc))
+ have hl:=l.isLt;have hh:=h.isLt
+ have hk_le:k.toNat ≤ 9:=by om
+ have hk'_nat:k'.toNat=k.toNat+s4.toNat:=by
+  rw [BVA,NML (by om)]
+ have cA:=carry_eq l k'
+ have cB:=carry_eq h (carry l k')
+ have hl':l'.toNat=((l+k').toNat+(carry h (carry l k')).toNat) % 2 ^ 64:=BVA _ _
  have hPK:PK_MOD=68056473384187692692674921486353642291:=by dc
  have hpk_val:(pkRootOf p z).toNat=s4.toNat+5*(z.toNat % 68056473384187692692674921486353642291):=by
   rw [hs4_nat,pkRootOf,pkPack_toNat,NML hsum_lt,NML (pkHashOf_lt z),← hPK];rfl
  have hkey:l'.toNat+2 ^ 64*h'.toNat=(pkRootOf p z).toNat \/
      (l'.toNat+2 ^ 64*h'.toNat=2 ^ 128 - 1 /\ (pkRootOf p z).toNat=0):=by
+  have hh':h'.toNat=(h+carry l k').toNat:=rfl
+  obtain ⟨c,hc1,hRN⟩:∃ c,c ≤ 1 /\ l'.toNat+2 ^ 64*h'.toNat+(2 ^ 128 - 1)*c =
+      l.toNat+2 ^ 64*h.toNat+k'.toNat:=⟨(carry h (carry l k')).toNat,cB.2,by omega⟩
+  have hN:l.toNat+2 ^ 64*h.toNat+k'.toNat+(2 ^ 128 - 1)*k.toNat =
+      5*(z.toNat % 2 ^ 128+z.toNat / 2 ^ 128)+s4.toNat:=by om
   have hS:5*z.toNat=5*(z.toNat % 2 ^ 128+z.toNat / 2 ^ 128)+5*(2 ^ 128 - 1)*(z.toNat / 2 ^ 128):=by
    have:=Nat.div_add_mod z.toNat (2 ^ 128);om
   have hQ:5*z.toNat=(2 ^ 128 - 1)*(z.toNat / 68056473384187692692674921486353642291) +
@@ -24778,13 +25138,13 @@ private theorem s54_fused_pk_math (p:Node × Node) (z:BitVec 256)
   have hRle:l'.toNat+2 ^ 64*h'.toNat ≤ 2 ^ 128 - 1:=by om
   have hpk_lt:(pkRootOf p z).toNat < 2 ^ 128 - 1:=by
    have:=Nat.mod_lt z.toNat (show 0 < 68056473384187692692674921486353642291 by dc);om
-  have hEq:l'.toNat+2 ^ 64*h'.toNat+(2 ^ 128 - 1)*(q+5*(z.toNat / 2 ^ 128)) =
+  have hEq:l'.toNat+2 ^ 64*h'.toNat+(2 ^ 128 - 1)*(c+k.toNat+5*(z.toNat / 2 ^ 128)) =
       (2 ^ 128 - 1)*(z.toNat / 68056473384187692692674921486353642291)+(pkRootOf p z).toNat:=by
-   rw [hpk_val,Nat.mul_add];om
-  clear_value s4
+   rw [hpk_val,Nat.mul_add,Nat.mul_add];om
+  clear_value s4 k' l' h'
   generalize l'.toNat+2 ^ 64*h'.toNat=R at hEq hRle ⊢
   generalize (pkRootOf p z).toNat=pk at hEq hpk_lt ⊢
-  generalize q+5*(z.toNat / 2 ^ 128)=X at hEq
+  generalize c+k.toNat+5*(z.toNat / 2 ^ 128)=X at hEq
   generalize z.toNat / 68056473384187692692674921486353642291=Q at hEq
   clear*- hEq hRle hpk_lt
   om
@@ -24799,6 +25159,7 @@ private theorem s54_fused_pk_math (p:Node × Node) (z:BitVec 256)
    have:=l'.isLt;have:=h'.isLt
    ext1 <;> apply BVE <;>
     simp only [BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,← hR] <;> om
+private theorem carry_fold (x y:Word):(if (x+y).ult y then (1:Word) else 0)=carry x y:=rfl
 set_option maxHeartbeats 4000000 in
 theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node × Node)
     (hgp:s.getReg .x3=0x1000#64) (hs3:s.getReg .x19=0x50000#64) (hs5:s.getReg .x21=5#64)
@@ -24806,10 +25167,10 @@ theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node 
     (hm40:s.getMem 0x50040#64=nodeLo0 p.1) (hm48:s.getMem 0x50048#64=nodeLo1 p.1)
     (hm60:s.getMem 0x50060#64=nodeLo0 p.2) (hm68:s.getMem 0x50068#64=nodeLo1 p.2)
     (hh1:nodeHiBit p.1=0) (hh2:nodeHiBit p.2=0) :
-    SafeSimRun s54KgImage s (pkChainM p) 360 (fun t pk c =>
+    SafeSimRun s54KgImage s (pkChainM p) 100 (fun t pk c =>
      fetch s54KgImage t=some (.base .ECALL) /\
      t.getReg .x5=1#64 /\ t.getReg .x10=0#64 /\ readBuffer t 32 16=pk /\
-     Cost c 380 3):=by
+     Cost c 140 3):=by
  have hPre:=symRun_safe_sound s54FnPre
   (by have h:=CodeAt.sub codeAt_kg_finish 0 7 (by decide +kernel);rwa [BVZ] at h)
   s hpc (by
@@ -24843,7 +25204,7 @@ theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node 
   ((rc .x15 (by dc)).trans u1_15)
   ((rc .x16 (by dc)).trans u1_16)
  unfold pkChainM wireHN
- refine SafeSimRun.steps_run (m:=11+341) (hPre.trans st_c) (SafeSimRun.bind_flat hM ?_) (by simp [s54FnPre.res] <;> om)
+ refine SafeSimRun.steps_run (m:=11+81) (hPre.trans st_c) (SafeSimRun.bind_flat hM ?_) (by simp [s54FnPre.res] <;> om)
  rintro w0 a0 c0 ⟨pw0,w0_5,w0_10,w0_11,w0_12,wh0,wri0,w0_hdr,wz8,wz48,wz56,rw0,_,rfl⟩ _
  have pw0':w0.pc=KFN 8:=by rw [pw0,ra2_a];dc
  have w0_gp:w0.getReg .x3=0x1000#64:=(rw0 .x3 (by dc)).trans ((rc .x3 (by dc)).trans ((r1 .x3 (by dc)).trans hgp))
@@ -24895,7 +25256,7 @@ theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node 
  have hq1:hashInput w1=wireHRep 3 0 0 8 0 a0:=by
   unfold wireHRep wireRep
   exact hashInput_eq_mkQuery w1 0x1000#64 1 le_rfl _ w1_10 w1_11 (by dc) (by dc) hw1m
- refine SafeSimRun.steps_run (m:=1+318) hR1 (SafeSimRun.bind_flat
+ refine SafeSimRun.steps_run (m:=1+58) hR1 (SafeSimRun.bind_flat
   (SafeSimRun.of_hash hf1 w1_5 hva1 hsh1 hq1 ⟨by change S54_PC_kg_finish+W64 (4*30) ≠ _;dc,fun _ => w1_12⟩) ?_) (by simp [s54FnRep1.res] <;> om)
  rintro _ a1 _ ⟨rfl,rfl⟩ _
  set v1:=writeHash w1 a1 with hv1
@@ -24949,7 +25310,7 @@ theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node 
  have hq2:hashInput w2=wireHRep 3 0 0 8 1 a1:=by
   unfold wireHRep wireRep
   exact hashInput_eq_mkQuery w2 0x1000#64 1 le_rfl _ w2_10 w2_11 (by dc) (by dc) hw2m
- refine SafeSimRun.steps_run (m:=1+306) hR2 (SafeSimRun.bind_flat
+ refine SafeSimRun.steps_run (m:=1+46) hR2 (SafeSimRun.bind_flat
   (SafeSimRun.of_hash hf2 w2_5 hva2 hsh2 hq2 ⟨by change S54_PC_kg_finish+W64 (4*42) ≠ _;dc,fun _ => w2_12⟩) ?_) (by simp [s54FnRep2.res] <;> om)
  rintro _ a2 _ ⟨rfl,rfl⟩ _
  set v2:=writeHash w2 a2 with hv2
@@ -24961,55 +25322,51 @@ theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node 
  have hv2w:=writeHash_getMem_words w2 a2
  rw [w2_12] at hv2w
  obtain ⟨hA0,hA1,hA2,hA3⟩:=hv2w
- have hv2:∀ i:Nat,v2.getMem (ADDR_HOUT+W64 (8*(i%4)))=limb a2 i:=by
-  intro i
-  unfold limb
-  have h:=Nat.mod_lt i (show 0<4 by dc)
-  generalize i%4=j at h ⊢
-  interval_cases j
-  · exact hA0
-  · exact hA1
-  · exact hA2
-  · exact hA3
- have hStart:=symRun_safe_sound fStart (CodeAt.sub codeAt_kg_finish 43 1 (by dc)) v2 hwp2 trivial
- obtain ⟨u,q,run,pc,val⟩:=foldLoop a2 20 (by dc) le_rfl (fStart.res.toState v2) rfl rfl v2_12 hv2
- have h5:v2.getReg .x5=0#64:=(writeHash_getReg ..).trans w2_5
- change (u.getReg .x20).toNat+2^64*(u.getReg .x5).toNat+(2^128-1)*q =
-  (v2.getReg .x20).toNat+2^64*(v2.getReg .x5).toNat+total a2 20 at val
- rw [h5,v2_20,BitVec.toNat_zero,Nat.mul_zero,Nat.add_zero] at val
- have chk:=symRun_safe_sound s54FnFold (CodeAt.sub codeAt_kg_finish 55 3 (by dc)) u pc trivial
- have hF:SafeSteps s54KgImage v2 224 224 (s54FnFold.res.toState u):=(hStart.trans run).trans chk
- set w3:=s54FnFold.res.toState u
- have heq_regs:(if (w3.getReg .x20 &&& w3.getReg .x5)+1#64=0#64 then (0#64,0#64)
-     else (w3.getReg .x20,w3.getReg .x5)) =
+ have hF:=symRun_safe_sound s54FnFold (CodeAt.sub codeAt_kg_finish 43 29 (by decide +kernel)) v2 hwp2 (by
+  simp only [Result.obligsSafe,s54FnFold.res,Oblig.allSafe,Oblig.holdsSafe,Addr.eval,E.eval,
+   v2_12,BVZ];dc)
+ set w3:=s54FnFold.res.toState v2 with hw3
+ have hsum:=sum_halves a2
+ have hmul:=mul_halves _ _ _ _ hsum (by have:=a2.isLt;om)
+ have hfused:=s54_fused_pk_math p a2 _ _ _ hmul
+ have heq_regs:(if (w3.getReg .x13 &&& w3.getReg .x14)+1#64=0#64 then (0#64,0#64)
+     else (w3.getReg .x13,w3.getReg .x14)) =
      ((pkRootOf p a2).extractLsb' 0 64,(pkRootOf p a2).extractLsb' 64 64):=by
-  exact s54_fused_pk_math p a2 _ _ q val
- have w3_t1:w3.getReg .x6=(w3.getReg .x20 &&& w3.getReg .x5)+1#64:=rfl
- have pw3e:w3.pc=if (w3.getReg .x6 != 0#64) then KFN 60 else KFN 58:=rfl
+  simp only [hw3,Result.toState,SGR,s54FnFold.res,RegFile.get,E.eval,BinOp.eval,
+   v2_12,v2_20,v2_21,BVZ]
+  have hB0:v2.getMem ADDR_HOUT=a2.extractLsb' 0 64:=hA0
+  have hB1:v2.getMem (ADDR_HOUT+8#64)=a2.extractLsb' 64 64:=hA1
+  have hB2:v2.getMem (ADDR_HOUT+16#64)=a2.extractLsb' 128 64:=hA2
+  have hB3:v2.getMem (ADDR_HOUT+24#64)=a2.extractLsb' 192 64:=hA3
+  rw [hB0,hB1,hB2,hB3]
+  simp only [carry_fold]
+  exact hfused
+ have w3_t1:w3.getReg .x6=(w3.getReg .x13 &&& w3.getReg .x14)+1#64:=rfl
+ have pw3e:w3.pc=if (w3.getReg .x6 != 0#64) then KFN 74 else KFN 72:=rfl
  obtain ⟨w4,k4,c4,hk4,hc4,st4,pw4,w4_13,w4_14⟩ :
-     ∃ w4 k4 c4,k4 ≤ 2 /\ c4 ≤ 2 /\ SafeSteps s54KgImage w3 k4 c4 w4 /\ w4.pc=KFN 60 /\
-      w4.getReg .x20=(pkRootOf p a2).extractLsb' 0 64 /\
-      w4.getReg .x5=(pkRootOf p a2).extractLsb' 64 64:=by
-  by_cases hmax:(w3.getReg .x20 &&& w3.getReg .x5)+1#64=0#64
+     ∃ w4 k4 c4,k4 ≤ 2 /\ c4 ≤ 2 /\ SafeSteps s54KgImage w3 k4 c4 w4 /\ w4.pc=KFN 74 /\
+      w4.getReg .x13=(pkRootOf p a2).extractLsb' 0 64 /\
+      w4.getReg .x14=(pkRootOf p a2).extractLsb' 64 64:=by
+  by_cases hmax:(w3.getReg .x13 &&& w3.getReg .x14)+1#64=0#64
   · rw [if_pos hmax] at heq_regs
     have h6:w3.getReg .x6=0#64:=w3_t1.trans hmax
-    have pw3:w3.pc=KFN 58:=by rw [pw3e,h6];rfl
-    have hZ:=symRun_safe_sound s54FnZero (CodeAt.sub codeAt_kg_finish 58 2 (by decide +kernel)) w3 pw3
+    have pw3:w3.pc=KFN 72:=by rw [pw3e,h6];rfl
+    have hZ:=symRun_safe_sound s54FnZero (CodeAt.sub codeAt_kg_finish 72 2 (by decide +kernel)) w3 pw3
      (by simp [Result.obligsSafe,s54FnZero.res,Oblig.allSafe])
     exact ⟨_,_,_,by dc,by dc,hZ,rfl,
      by rw [← (Prod.mk.inj heq_regs).1];rfl,by rw [← (Prod.mk.inj heq_regs).2];rfl⟩
   · rw [if_neg hmax] at heq_regs
     have h6:w3.getReg .x6 ≠ 0#64:=by rw [w3_t1];exact hmax
-    have pw3:w3.pc=KFN 60:=by rw [pw3e,if_pos (bne_iff_ne.mpr h6)]
+    have pw3:w3.pc=KFN 74:=by rw [pw3e,if_pos (bne_iff_ne.mpr h6)]
     exact ⟨w3,0,0,le_of_lt (by dc),le_of_lt (by dc),SafeSteps.refl _,pw3,
      congrArg Prod.fst heq_regs,congrArg Prod.snd heq_regs⟩
- have hOut:=symRun_safe_sound s54FnOut (CodeAt.sub codeAt_kg_finish 60 4 (by decide +kernel)) w4 pw4 (by
+ have hOut:=symRun_safe_sound s54FnOut (CodeAt.sub codeAt_kg_finish 74 4 (by decide +kernel)) w4 pw4 (by
   simp only [Result.obligsSafe,s54FnOut.res,Oblig.allSafe,Oblig.holdsSafe,Addr.eval,E.eval] <;> dc)
  set z:=s54FnOut.res.toState w4 with hz
  refine (SafeSimRun.of_steps_val (pkRootOf p a2) ((hF.trans st4).trans hOut)).conseq
-  (by simp only [s54FnOut.res] <;> om) ?_
+  (by simp only [s54FnFold.res,s54FnOut.res] <;> om) ?_
  rintro t pk c ⟨rfl,rfl,rfl⟩ _
- refine ⟨(CodeAt.fetch_at codeAt_kg_finish 64 0x73#32 rfl z rfl).trans decode_ecall,
+ refine ⟨(CodeAt.fetch_at codeAt_kg_finish 78 0x73#32 rfl z rfl).trans decode_ecall,
   rfl,rfl,KeygenTopP.read_pk z (pkRootOf p a2) ?_ ?_,?_⟩
  · simp (config:={ decide:=true }) only [hz,Result.toState,SGM,s54FnOut.res,memEval,
     Addr.eval,E.eval,BinOp.eval,BVZ,w4_13,w4_14,↓reduceIte]
@@ -25019,8 +25376,9 @@ theorem s54_kg_finish_safe (s:MachineState) (hpc:s.pc=S54_PC_kg_finish) (p:Node 
    have e1:s54FnPre.res.steps=7 /\ s54FnPre.res.cycles=7:=by dc
    have e2:s54FnRep1.res.steps=22 /\ s54FnRep1.res.cycles=31:=by dc
    have e3:s54FnRep2.res.steps=11 /\ s54FnRep2.res.cycles=11:=by dc
+   have e4:s54FnFold.res.steps=29 /\ s54FnFold.res.cycles=44:=by dc
    have e5:s54FnOut.res.steps=4 /\ s54FnOut.res.cycles=4:=by dc
-   simp only [Cost,ExecCost.add,hb,e1.1,e1.2,e2.1,e2.2,e3.1,e3.2,e5.1,e5.2]
+   simp only [Cost,ExecCost.add,hb,e1.1,e1.2,e2.1,e2.2,e3.1,e3.2,e4.1,e4.2,e5.1,e5.2]
    om
 def S54FinishSpec:Prop :=
  ∀ (s:MachineState) (p:Node × Node),
@@ -25030,9 +25388,9 @@ def S54FinishSpec:Prop :=
   s.getMem 0x50040#64=nodeLo0 p.1 -> s.getMem 0x50048#64=nodeLo1 p.1 ->
   s.getMem 0x50060#64=nodeLo0 p.2 -> s.getMem 0x50068#64=nodeLo1 p.2 ->
   nodeHiBit p.1=0 -> nodeHiBit p.2=0 ->
-  SafeSimRun s54KgImage s (pkChainM p) 360 (fun t pk c =>
+  SafeSimRun s54KgImage s (pkChainM p) 100 (fun t pk c =>
    fetch s54KgImage t=some (.base .ECALL) /\ t.getReg .x5=1#64 /\ t.getReg .x10=0#64 /\
-   readBuffer t 32 16=pk /\ Cost c 380 3)
+   readBuffer t 32 16=pk /\ Cost c 140 3)
 theorem s54_finish_spec:S54FinishSpec :=
  fun s p hpc hgp hs3 hs5 hz8 hz48 hz56 h40 h48 h60 h68 hh1 hh2 =>
   s54_kg_finish_safe s hpc p hgp hs3 hs5 hz8 hz48 hz56 h40 h48 h60 h68 hh1 hh2
@@ -25048,7 +25406,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.Top
 abbrev KG_SR_STEPS:Nat:=1000000000
 abbrev KG_SR_BL:Nat:=2000000
-def KG_STEPS:Nat:=(5390+S54Dec.msTrace.res.steps)+1080000000+KG_SR_STEPS+360
+def KG_STEPS:Nat:=(5390+S54Dec.msTrace.res.steps)+1015000000+KG_SR_STEPS+100
 def KG_BL:Nat:=380854+KG_SR_BL+3
 def S54MsSpec2:Prop :=
  ∀ (seed:BitVec 128) (lv:List (List Node) × Active) (s:MachineState),
@@ -25076,18 +25434,18 @@ theorem s54_all_run_safe_of_search (hMS:S54MsSpec2) (hF:S54FinishSpec) (sk:Secre
      readBuffer t 32 16=pk /\ c.blocks ≤ KG_BL):=by
  obtain ⟨u0,hs0,hpc0,hsp0,hgp0,_,hseed0,htab0,hro0,hr0,hr1,hzlo,hzhi⟩:=s54Kg_start sk
  have hTree0:=s54_ht_tree_safe sk u0 hpc0 hsp0 hgp0 hseed0 htab0 hro0 hr0 hr1 hzlo hzhi
- have hTree:SafeSimRun s54KgImage u0 (htLeavesM (skSeedOf sk) 3 0 none) 1080000000
+ have hTree:SafeSimRun s54KgImage u0 (htLeavesM (skSeedOf sk) 3 0 none) 1015000000
      (fun u lv k =>
       (u.pc=S54_PC_ms_search /\ u.getReg .x2=0xfffd30#64 /\ u.getReg .x3=0x1000#64 /\
       S54MsTabAt u 0xfffd30#64 /\ TipStaged128 u lv.1 /\ u.getMem 0x1008#64=0#64 /\
       u.getMem 0x1030#64=0#64 /\ u.getMem 0x1038#64=0#64 /\
       (∀ a:Word,0x50000 ≤ a.toNat -> a.toNat < 0x70000 -> u.getMem a=0#64) /\
       (∀ a:Word,0x7ce00 ≤ a.toNat -> a.toNat < 0xfffcb8 -> u.getMem a=0#64) /\
-      Cost k 1595000000 380854) /\ Out (htLeavesM (skSeedOf sk) 3 0 none) lv) :=
+      Cost k 1448000000 380854) /\ Out (htLeavesM (skSeedOf sk) 3 0 none) lv) :=
   SafeSimRun0.conseq hTree0 le_rfl fun _ _ _ h _ => ⟨h,h.2⟩
  unfold keygenIdealS htTreeS
  simp only [bind_assoc,pure_bind]
- refine SafeSimRun.steps_run (m:=1080000000+(KG_SR_STEPS+360)) hs0 ?_ (by unfold KG_STEPS;om)
+ refine SafeSimRun.steps_run (m:=1015000000+(KG_SR_STEPS+100)) hs0 ?_ (by unfold KG_STEPS;om)
  refine SafeSimRun.bind_flat hTree ?_
  rintro u1 lv c1 ⟨⟨p1,sp1,gp1,tab1,stg1,z1,z30,z38,za,zb,hc1⟩,hout⟩ _
  have hSearch:=hMS (skSeedOf sk) lv u1 hout p1 sp1 gp1 tab1 stg1 z1 z30 z38 za zb
@@ -25107,10 +25465,10 @@ def images69' (sg:Image):Program -> Image
  | .keygen => emuKeygenImage
  | .sign => sg
  | .verify => Survive.verifyImage
-theorem keygen_byteSize' (sg:Image):(images69' sg .keygen).byteSize=2556:=emuKeygen_byteSize
+theorem keygen_byteSize' (sg:Image):(images69' sg .keygen).byteSize=2688:=emuKeygen_byteSize
 theorem keygen_extent' :
-    emuKeygenImage.code.length=147 /\ emuKeygenImage.data.length=1968 /\
-    dataBase emuKeygenImage=0xfff850 :=
+    emuKeygenImage.code.length=148 /\ emuKeygenImage.data.length=2096 /\
+    dataBase emuKeygenImage=0xfff7d0 :=
  ⟨emuKeygen_codeLen,emuKeygen_dataLen,emuKeygen_dataBase⟩
 theorem keygen_valid':emuKeygenImage.Valid Red.Sizes69 layout69 :=
  ⟨emuKeygen_byteSize.trans_lt (by dc),by unfold LayoutValid;rw [emuKeygen_dataBase];decide⟩

@@ -243,11 +243,11 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2
       (by simp) (by decide), fun n h1 h2 h3 => (m3 _).trans (z2 n h1 h2 h3)⟩
   rw [m3, m2 a (by intro r hr; exact ha r (by simp_all)), m1 a (by intro r hr; exact ha r (by simp_all))]
 theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
-    (hF8 : F % 8 = 0) (hFhi : F + 128 ≤ MEMORY_BYTES) (safe : distant (T.ht_leaf + 0x184#64) lfX.length = true) :
+    (hF8 : F % 8 = 0) (hFhi : F + 128 ≤ MEMORY_BYTES) :
     ∃ t, Steps image s 12 12 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: leafSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧ ∀ p ∈ leafSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) := by
   unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_away lfXSym rfl (piece (off' := 0x184#64) hT.ht_leaf_s5 0 11 (by decide) rfl) safe s hpc (by
+  have st1 := symRun_reloc lfXSym rfl (piece (off' := 0x184#64) hT.ht_leaf_s5 0 11 (by decide) rfl) s hpc (by
     simp only [Result.obligs, lfXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp]
     oblw)
   have pc1 := bv_reloc_off T.ht_leaf 0x184#64 (lfXSym.res.pc.eval s) 0x1b0#64 (by simp [lfXSym.res, E.eval])

@@ -1,7 +1,3 @@
--- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `batchFreshCode` is `jal x15,S; j`, `sgS`, `prepH3`, the save, `j` to the exit (`fExit`, in the walk's words at pc-2532) and `Lz.bR1`; `fresh_run` 58; x15 in `freshClob`/`workClob`.
--- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.UOne
 import ShrincsGolfCandidate.Match.Machine.SrChain
@@ -31,7 +27,7 @@ def sgS:List (BitVec 32):=packetCodeS++askCode++ecallCode++reduceCode++[0x78067#
 /-- MG: F2 at pc+220: setup, `jal x15,S; j pc+396`, S (pc+272), 3 prepare words, the save (pc+396), `j` to F2's
 exit (pc-2532), `Lz.bR1`; the exit (`freshExit`, `jalr x0,0(x1)`) is in the walk's freed words. -/
 def batchFreshCode:=freshSetup++[0x8007ef#32,0x800006f#32]++sgS ++
-  [0xfe000893#32,0x9d1fe0ef#32,0xd40fd06f#32]++freshAddr++saveCode++[0xc78ff06f#32,0xf89fe06f#32]
+  [0xfe000893#32,0x9d1fe0ef#32,0x2e80106f#32]++freshAddr++saveCode++[0xc78ff06f#32,0xf89fe06f#32]
 abbrev fExit:=freshExit++[0x8067#32]
 structure FreshBlocks (image:Image) (b:Word):Prop where
   setup:CodeAt image (b+220) freshSetup
@@ -488,11 +484,11 @@ def partnersCode:List (BitVec 32):=[
   0x10d8f13#32,0x20d8f93#32,0xc8413#32,0xfe838c93#32,0xfffc0393#32,0x1c0006f#32,
   0x20d8f13#32,0x10d8f93#32,0xc0413#32,0xfffc8393#32,0xfe830c93#32,0x884e303#32,
   0x139513#32,0x750533#32,0x351513#32,0x650533#32,0x53283#32,0x853303#32,
-  0x5f3023#32,0x6f3423#32,0x87db023#32,0x9fdb423#32,0x70dbd03#32,0x8d9ff0ef#32,
-  0x141393#32,0x8383b3#32,0x339393#32,0x1938ab3#32,0x14ad403#32,0x8f5ff0ef#32,
-  0xa00d06e3#32,0xfe0412e3#32,0x7adb823#32,0x100413#32,0x404b7#32,0x4048493#32,
+  0x5f3023#32,0x6f3423#32,0x87db023#32,0x9fdb423#32,0x70dbd03#32,0x8f9ff0ef#32,
+  0x141393#32,0x8383b3#32,0x339393#32,0x1938ab3#32,0x14ad403#32,0x915ff0ef#32,
+  0xf60d06e3#32,0xfe0412e3#32,0x7adb823#32,0x100413#32,0x404b7#32,0x4048493#32,
   0x204b023#32,0x8700b93#32]
-abbrev rootPC:Word:=startPC+12
+abbrev rootPC:Word:=startPC+8
 abbrev u1P (i:Nat):Word:=rootPC+BitVec.ofNat 64 (4*i)
 abbrev u1C (i n:Nat):=(partnersCode.drop i).take n
 def test (ok:List Nat→Bool) (l cr:Nat):Judge :=
@@ -665,7 +661,7 @@ theorem loop_run (hc:PartnersAt im) (g:GP U F pt EB N) {c:Ctx} {k:Nat} {l r:PSt}
     have ocu:OC U pt u:=⟨(k1 _ (by decide)).trans oc.t0,(k1 _ (by decide)).trans oc.a0,(k1 _ (by decide)).trans oc.a1,(k1 _ (by decide)).trans oc.a2,(k1 _ (by decide)).trans oc.a3,
       (k1 _ (by decide)).trans oc.a4,(k1 _ (by decide)).trans oc.a5,(k1 _ (by decide)).trans oc.a6,(k1 _ (by decide)).trans oc.a7,(k1 _ (by decide)).trans oc.s1,
       (k1 _ (by decide)).trans oc.s7,(k1 _ (by decide)).trans oc.s11⟩
-    have one:=oneSpec_of hc.1 u U F pt (EB+24*x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2 (u1.trans (by decide))
+    have one:=oneSpec_of hc.1 u U F pt (EB+24*x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
       (by rw [u1];decide) u21 (by omega) (by omega) (by omega) ⟨(mu _).trans (h.vs x x1).1,(mu _).trans (h.vs x x1).2.1,(h.vs x x1).2.2⟩ ⟨(mu _).trans h.fx.1,(mu _).trans h.fx.2.1,h.fx.2.2⟩
       ((k1 _ (by decide)).trans h.n) (by omega) ((mu _).trans h.j) hj
     have hc1:cW1=13800:=rfl
@@ -1134,49 +1130,49 @@ def batchLookupUseCodeU:List (BitVec 32):=[
   0x6b3023#32,0x8b0b13#32,0xfffd0d13#32,0xfff38393#32,0x139793#32,0x7787b3#32,
   0x379793#32,0xf987b3#32,0x147d383#32,0xfd1ff06f#32]
 def signPost (e:Exits) (rest:List (BitVec 32)) :=
-  [e.main,e.hit,e.fail]++(partnersCode++([e.again]++(batchLookupUseCodeU ++
+  [e.hit,e.fail]++(partnersCode++([e.again]++(batchLookupUseCodeU ++
     ([e.scan]++(batchUseMarkCode++(batchFreshCode++rest))))))
-abbrev scanPC:Word:=0x1f90#64
-abbrev markPC:Word:=0x2004#64
-abbrev freshPC:Word:=0x2024#64
-abbrev restPC:Word:=0x20f4#64
+abbrev scanPC:Word:=0x1f54#64
+abbrev markPC:Word:=0x1fc8#64
+abbrev freshPC:Word:=0x1fe8#64
+abbrev restPC:Word:=0x20b8#64
 section SignLink
 variable (resume exits:List (BitVec 32)) (e:Exits) (rest:List (BitVec 32)) (extra:List Byte)
 def packedImage:=offerImage (fallbackMid resume exits) (signPost e rest) extra
-theorem post_length:(signPost e rest).length=137+rest.length:=by
+theorem post_length:(signPost e rest).length=136+rest.length:=by
   simp only [signPost,List.length_append,show partnersCode.length=44 from rfl,
     show batchLookupUseCodeU.length=28 from rfl,show batchUseMarkCode.length=8 from rfl,
     show batchFreshCode.length=52 from rfl,List.length_cons,List.length_nil]
   omega
 theorem packed_size (space:resume.length+exits.length=53) :
-    (packedImage resume exits e rest extra).byteSize=130756+4*rest.length+extra.length:=by
+    (packedImage resume exits e rest extra).byteSize=130696+4*rest.length+extra.length:=by
   rw [packedImage,offer_byteSize _ _ _ (fallback_length _ _ space),post_length]
   omega
 theorem packed_valid (space:resume.length+exits.length=53)
     (he:extra.length≤63776) (ha:extra.length%16=0)
-    (hb:130756+4*rest.length+extra.length<MAX_PROGRAM_BYTES) :
+    (hb:130696+4*rest.length+extra.length<MAX_PROGRAM_BYTES) :
     (packedImage resume exits e rest extra).Valid ⟨2753⟩ layout69:=by
   apply offer_valid _ _ _ (fallback_length _ _ space) he ha
   rw [post_length];omega
 theorem packed_code (space:resume.length+exits.length=53) (hb:564+rest.length<2^32) :
     let im:=packedImage resume exits e rest extra
-    (∀ {cl:Prop},cl→PartnersAt im cl)∧CodeAt im startPC [e.main,e.hit,e.fail]∧CodeAt im (u1P 44) [e.again] ∧
+    (∀ {cl:Prop},cl→PartnersAt im cl)∧CodeAt im startPC [e.hit,e.fail]∧CodeAt im (u1P 44) [e.again] ∧
     CodeAt im scanPC batchLookupUseCodeU∧CodeAt im (scanPC+112) [e.scan] ∧
     CodeAt im markPC batchUseMarkCode∧CodeAt im freshPC batchFreshCode ∧
     CodeAt im restPC rest∧CodeAt im (fallbackSort offerPre) CODE_sort ∧
     CodeAt im (fallbackScan offerPre) batchUsableCode∧CodeAt im (fallbackScan offerPre+60) resume ∧
     CodeAt im (fallbackRoot offerPre resume) batchMatchCodeU ∧
     CodeAt im (fallbackRoot offerPre resume+268) exits:=by
-  have bound:427+(signPost e rest).length<2^32:=by rw [post_length];omega
+  have bound:419+(signPost e rest).length<2^32:=by rw [post_length];omega
   obtain ⟨hc,post⟩:=offer_code _ _ extra (fallback_length _ _ space) bound
   obtain ⟨sort,scan,cont,root,exit,_⟩:=fallback_code offerPre _ extra resume exits space bound
   have len:=post_length e rest
-  refine ⟨fun hcl=>⟨hc hcl,CodeAt.sub post 3 44 (by omega)⟩,CodeAt.sub post 0 3 (by omega),
-    CodeAt.sub post 47 1 (by omega),CodeAt.sub post 48 28 (by omega),
-    CodeAt.sub post 76 1 (by omega),CodeAt.sub post 77 8 (by omega),
-    CodeAt.sub post 85 52 (by omega),?_,sort,scan,cont,root,exit⟩
-  have r:=CodeAt.sub post 137 rest.length (by omega)
-  have cut:(signPost e rest).drop 137=rest:=by rfl
+  refine ⟨fun hcl=>⟨hc hcl,CodeAt.sub post 2 44 (by omega)⟩,CodeAt.sub post 0 2 (by omega),
+    CodeAt.sub post 46 1 (by omega),CodeAt.sub post 47 28 (by omega),
+    CodeAt.sub post 75 1 (by omega),CodeAt.sub post 76 8 (by omega),
+    CodeAt.sub post 84 52 (by omega),?_,sort,scan,cont,root,exit⟩
+  have r:=CodeAt.sub post 136 rest.length (by omega)
+  have cut:(signPost e rest).drop 136=rest:=by rfl
   rw [cut,List.take_length] at r
   exact r
 end SignLink

@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.J8Sec
 import ShrincsGolfCandidate.S54W.Marginal9
 import ShrincsGolfCandidate.Match.CodeWCovHalf

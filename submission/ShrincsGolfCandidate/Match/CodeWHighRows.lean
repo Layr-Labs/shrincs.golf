@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Removed unused legacy marginal checks.
 import ShrincsGolfCandidate.Match.CodeWHighLocal
 set_option debug.skipKernelTC true
 namespace Pair54.Row.Live.High.Cache

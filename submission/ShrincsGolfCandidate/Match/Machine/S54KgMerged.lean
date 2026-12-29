@@ -21360,7 +21360,6 @@ private theorem reverseIndex_lt : ∀ k n,reverseIndex k n < 2 ^ k
   have:=reverseIndex_lt k (n / 2)
   have hm : n % 2=0 \/ n % 2=1:=by om
   rcases hm with hm | hm <;> rw [hm] <;> om
-private theorem reverseIndex_9_invol : ∀ n < 512,reverseIndex 9 (reverseIndex 9 n)=n:=by dc
 private theorem htRoot3_lt_2_128 : htRoot 3 < 2 ^ 128:=by dc
 private theorem htRoot3_lt_P : htRoot 3 < P_F:=by dc
 private theorem htRoot3_pow512 : (htRoot 3 : ZMod P) ^ 512=1:=by

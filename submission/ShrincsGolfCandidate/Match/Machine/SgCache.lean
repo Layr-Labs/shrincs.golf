@@ -452,7 +452,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 11988+4*(children.length+tail.length) := by
+    p.image.byteSize = 11982+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)

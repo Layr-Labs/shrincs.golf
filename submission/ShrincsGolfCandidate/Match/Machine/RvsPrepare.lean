@@ -21,7 +21,7 @@ def prepInitB : List (BitVec 32) := [
   0x0000e737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
   0x9f0fd0ef#32, 0x00060693#32, 0x00040537#32, 0x00050593#32, 0x2640006f#32]
 def prepRowHead : List (BitVec 32) := [
-  0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0x1c80206f#32]
+  0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0x1c00206f#32]
 def prepSharedPrf : List (BitVec 32) := [
   0x00001537#32, 0x00040637#32, 0x000107b7#32, 0x04000593#32, 0x01053423#32,
   0x01003303#32, 0x01803383#32, 0x00653823#32, 0x00753c23#32, 0x02053023#32,
@@ -62,14 +62,14 @@ def prepareCode : List (BitVec 32) := [
   0x00100f13#32, 0x036f1f13#32, 0x007a7313#32, 0x003a5393#32, 0x01518e63#32, 0x001f5f13#32, 0x00fa7313#32, 0x0013d393#32,
   0x200a3293#32, 0x00029463#32, 0x0e038393#32, 0x00cb1e13#32, 0x400e0e13#32, 0x01031313#32, 0x006e6e33#32, 0x03039393#32,
   0x000012b7#32, 0x0e02be83#32, 0x007eeeb3#32, 0x00600393#32, 0x007a52b3#32, 0x0072f293#32, 0x0032b293#32, 0x00131313#32,
-  0x00536333#32, 0xffd38393#32, 0xfe03d4e3#32, 0x00625333#32, 0x00137313#32, 0xf4030ee3#32, 0x9f1fd06f#32
+  0x00536333#32, 0xffd38393#32, 0xfe03d4e3#32, 0x00625333#32, 0x00137313#32, 0xf4030ee3#32, 0x9f9fd06f#32
 ]
 def prepTail : List (BitVec 32) := [
   0x000402b7#32, 0xf00f8813#32, 0xf60f8e93#32, 0x0602b503#32, 0x08700313#32, 0x03900393#32, 0xf8000893#32,
   0xb05ff0ef#32, 0xf20f8813#32, 0xf60f8e93#32, 0x5880006f#32]
 def prepW : List (BitVec 32) := [0x0682b503#32,0x00004337#32,0x73130313#32,0x03200393#32,0xfa000893#32,
   0xd5cff0ef#32,0xf40f8813#32,0xfc0f8e93#32,0x0c02b503#32,0x08700313#32,0x03900393#32,0x3710006f#32]
-def prepH3 : List (BitVec 32) := [0xfe000893#32,0x9d1fe0ef#32,0x2e80106f#32]
+def prepH3 : List (BitVec 32) := [0xfe000893#32,0x9d1fe0ef#32,0x2e00106f#32]
 def prepAdd : List (BitVec 32) := [
   0x00c787b3#32, 0x00a686b3#32, 0x00a6b333#32, 0x00b70733#32, 0x00b733b3#32, 0x00670733#32, 0x00673333#32, 0x007787b3#32,
   0x006787b3#32, 0x000f0067#32]
@@ -80,8 +80,8 @@ def prepLCall : List (BitVec 32) := [
   0x1ffa7293#32, 0x00629293#32, 0x005402b3#32, 0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32,
   0x0302b883#32, 0x000e0513#32, 0x000e8593#32, 0xbddfe06f#32]
 def prepRawLoop : List (BitVec 32) := [
-  0xf08fe0ef#32, 0x08700693#32, 0xfccfe0ef#32, 0x00afb023#32, 0x00bfb423#32, 0x00cfb823#32, 0x01ee8eb3#32, 0x020f8f93#32,
-  0x0ffff293#32, 0xfc029ee3#32, 0x001a0a13#32, 0x963a7e63#32
+  0xf10fe0ef#32, 0x08700693#32, 0xfd4fe0ef#32, 0x00afb023#32, 0x00bfb423#32, 0x00cfb823#32, 0x01ee8eb3#32, 0x020f8f93#32,
+  0x0ffff293#32, 0xfc029ee3#32, 0x001a0a13#32, 0x983a7263#32
 ]
 def prepHolePath : List (BitVec 32) := [
   0x00053703#32, 0x00853783#32, 0x01053803#32, 0x01853883#32, 0x09f70293#32, 0x09f2b313#32, 0x00678eb3#32, 0x010282b3#32,
@@ -96,8 +96,8 @@ theorem prepare_fits : prepareCode.length ≤ 31 := prepare_length.le
 namespace RvsPrep
 variable {im : Image}
 abbrev Pa (im : Image) :=
-  (CodeAt im 0x5180 prepareCode ∧ CodeAt im 0x3830 prepAdd ∧ CodeAt im 0x285c prepScale ∧ CodeAt im 0x2fcc prepScaleEnd ∧ CodeAt im 0x41e8 prepInitB ∧ CodeAt im 0x2fac prepRowHead ∧ CodeAt im 0x475c prepML3Tail ∧ CodeAt im 0x13ec prepSharedPrf ∧ CodeAt im 0x4470 prepSeedB ∧ CodeAt im 0x4654 prepSeedPad ∧ CodeAt im 0x4cf0 prepHoleCarry ∧ CodeAt im 0x4e6c prepHoleS2 ∧ CodeAt im 0x2b94 prepHolePath ∧ CodeAt im 0x412c prepHoleCache ∧ CodeAt im 0x143c prepRet ∧ CodeAt im 0x42f8 prepExit) ∧ CodeAt im 0x2460 CODE_hash_merge_m ∧ CodeAt im 0x3924 CODE_hout_node_c1 ∧
-  CodeAt im 0x4d54 prepBodyD ∧ CodeAt im 0x3858 prepLCall ∧ CodeAt im 0x5150 prepRawLoop ∧
+  (CodeAt im 0x5178 prepareCode ∧ CodeAt im 0x3830 prepAdd ∧ CodeAt im 0x285c prepScale ∧ CodeAt im 0x2fcc prepScaleEnd ∧ CodeAt im 0x41e8 prepInitB ∧ CodeAt im 0x2fac prepRowHead ∧ CodeAt im 0x475c prepML3Tail ∧ CodeAt im 0x13ec prepSharedPrf ∧ CodeAt im 0x4470 prepSeedB ∧ CodeAt im 0x4654 prepSeedPad ∧ CodeAt im 0x4cf0 prepHoleCarry ∧ CodeAt im 0x4e6c prepHoleS2 ∧ CodeAt im 0x2b94 prepHolePath ∧ CodeAt im 0x412c prepHoleCache ∧ CodeAt im 0x143c prepRet ∧ CodeAt im 0x42f8 prepExit) ∧ CodeAt im 0x2460 CODE_hash_merge_m ∧ CodeAt im 0x3924 CODE_hout_node_c1 ∧
+  CodeAt im 0x4d54 prepBodyD ∧ CodeAt im 0x3858 prepLCall ∧ CodeAt im 0x5148 prepRawLoop ∧
   CodeAt im 0x2d3c prepTail ∧ CodeAt im 0x32ec prepW ∧ CodeAt im 0x3e88 prepH3 ∧ CodeAt im 0x1994 CODE_divmod_128_64 ∧
   CodeAt im 0x4bac prepEmitMask0 ∧ CodeAt im 0x40cc prepMask1 ∧ CodeAt im 0x31a4 prepMask2 ∧ CodeAt im 0x2888 prepMask3
 abbrev pcP (i : Nat) : Word :=
@@ -119,10 +119,10 @@ abbrev pcP (i : Nat) : Word :=
     else if i < 58 then 0x31a4 + BitVec.ofNat 64 (4 * (i - 55))
     else if i < 60 then 0x2888 + BitVec.ofNat 64 (4 * (i - 58))
     else if i < 77 then 0x4bd8 + BitVec.ofNat 64 (4 * (i - 73))
-    else if i < 117 then 0x5180 + BitVec.ofNat 64 (4 * (i - 86))
+    else if i < 117 then 0x5178 + BitVec.ofNat 64 (4 * (i - 86))
     else if i < 258 then 0x285c + BitVec.ofNat 64 (4 * (i - 248))
     else if i < 270 then 0x2fcc + BitVec.ofNat 64 (4 * (i - 258)) else 0x3830 + BitVec.ofNat 64 (4 * (i - 270)))
-  else if i < 381 then 0x5150 + BitVec.ofNat 64 (4 * (i - 369))
+  else if i < 381 then 0x5148 + BitVec.ofNat 64 (4 * (i - 369))
   else if i < 383 then 0x42f8 + BitVec.ofNat 64 (4 * (i - 381))
   else if i < 395 then 0x3858 + BitVec.ofNat 64 (4 * (i - 383))
   else 0x4d54 + BitVec.ofNat 64 (4 * (i - 395))
@@ -3085,12 +3085,12 @@ theorem prepare_main (hc : Pa im) : RowRun im := by
       (by unfold rowK; split_ifs <;> omega) (by omega) fun _ _ h => h
 end Entry
 end RvsPrep
-theorem prepare_run {im : Image} (h : CodeAt im 0x5180 prepareCode) (ha : CodeAt im 0x3830 prepAdd)
+theorem prepare_run {im : Image} (h : CodeAt im 0x5178 prepareCode) (ha : CodeAt im 0x3830 prepAdd)
     (ho : CodeAt im 0x2460 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m)
     (hn : CodeAt im 0x3924 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hout_node_c1)
     (hBD : CodeAt im 0x4d54 prepBodyD)
     (hLC : CodeAt im 0x3858 prepLCall)
-    (hRL : CodeAt im 0x5150 prepRawLoop) (scale : CodeAt im 0x285c prepScale)
+    (hRL : CodeAt im 0x5148 prepRawLoop) (scale : CodeAt im 0x285c prepScale)
     (scaleEnd : CodeAt im 0x2fcc prepScaleEnd) (hT : CodeAt im 0x2d3c prepTail) (hW : CodeAt im 0x32ec prepW)
     (h3 : CodeAt im 0x3e88 prepH3) (hdm : CodeAt im 0x1994 CODE_divmod_128_64)
     (hIB : CodeAt im 0x41e8 prepInitB) (hRH : CodeAt im 0x2fac prepRowHead)

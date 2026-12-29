@@ -16,7 +16,7 @@ def rear := 0xcf1ff06f#32
 abbrev s2Slot : List (BitVec 32) := BootPack.s2SlotCode
 theorem s2Slot_length : s2Slot.length = 143 := BootPack.s2SlotCode_len
 def embedded := s2Slot ++ (Lz.SgC.lzLoopCode ++ LzSg.retCode)
-theorem embedded_length : embedded.length = 170 := by
+theorem embedded_length : embedded.length = 168 := by
   rw [embedded, List.length_append, s2Slot_length]; rfl
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299

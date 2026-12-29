@@ -15,7 +15,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 29546 := by
+    (submission.image .verify).byteSize = 29532 := by
   dsimp only [submission, Machine.Survive.submission69, Top.sub69]
   exact Machine.Survive.algorithm_bytes
 

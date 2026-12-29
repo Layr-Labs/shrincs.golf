@@ -964,7 +964,7 @@ structure Fits : Prop where
   r4 : (p.rest.drop 1313).take 20 = ShrincsGolfCandidate.S2769.Machine.Survive.Fold91.Trace.SharedInit.whole
   r5 : (p.rest.drop 398).take 22 = Sr.TopE.Select.leftBodyP5
   r6 : (p.rest.drop 66).take 29 = Sr.TopE.Select.Fallback.C18.ownerHoleC
-  r7 : (p.rest.drop 301).take 31 = Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0x2e80106f#32]
+  r7 : (p.rest.drop 301).take 31 = Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0x2e00106f#32]
   rOut : (p.rest.drop 144).take 5 = Sr.TopE.Select.buildDispatch
 
 theorem length : p.tail.length = 336 + p.rest.length := by
@@ -1072,7 +1072,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1320 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1314 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1099,7 +1099,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 11916 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 11910 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1698,7 +1698,7 @@ theorem init_at (h : p.Fits) : CodeAt p.image
   have r := CodeAt.sub (p.link h).rest 1313 20 (by have := h.words; omega)
   rw [h.r4] at r; exact r
 
-theorem sgS_at (h : p.Fits) : CodeAt p.image 0x3e18 (Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0x2e80106f#32]) := by
+theorem sgS_at (h : p.Fits) : CodeAt p.image 0x3e18 (Sr.Packed.sgS ++ [0xfe000893#32,0x9d1fe0ef#32,0x2e00106f#32]) := by
   have r := CodeAt.sub (p.link h).rest 301 31 (by have := h.words; omega)
   rw [h.r7] at r; exact r
 
@@ -1911,7 +1911,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1320 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1314 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by

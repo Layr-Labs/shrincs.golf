@@ -12,10 +12,10 @@ open Ntt.Pass (w)
 open Starts (Parts)
 def rereadCode : List (BitVec 32):=[
   0x00001537#32, 0x0e853283#32, 0x00c29293#32, 0x00428293#32, 0x00553023#32,
-  0x0e053283#32, 0x0092d293#32, 0x00553423#32, 0x02053823#32, 0x02053c23#32, 0x1980206f#32,
+  0x0e053283#32, 0x0092d293#32, 0x00553423#32, 0x02053823#32, 0x02053c23#32, 0x1900206f#32,
   0x000012b7#32, 0x00550463#32, 0x1890106f#32, 0xcb9fe06f#32,
   0x5002bc03#32, 0x00000a13#32, 0x20000a93#32, 0x00600b93#32, 0x00000d93#32, 0x4110006f#32,
-  0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0x1c80206f#32
+  0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0x1c00206f#32
 ]
 theorem reread_fits : rereadCode.length ≤ 25:=by decide
 namespace RvsRead
@@ -25,8 +25,8 @@ private def post1Code : List (BitVec 32):=(Loop.Store.shared.drop 15).take 1
 private def post2Code : List (BitVec 32):=(rereadCode.drop 11).take 2
 private def post3Code : List (BitVec 32):=(rereadCode.drop 14).take 1
 shrincs_block pre1Block:=symRun {} pre1Code 0x2f58#64 11
-shrincs_block pre2Block:=symRun { noAlias := true } pre2Code 0x5118#64 12
-shrincs_block post1Block:=symRun {} post1Code 0x514c#64 1
+shrincs_block pre2Block:=symRun { noAlias := true } pre2Code 0x5110#64 12
+shrincs_block post1Block:=symRun {} post1Code 0x5144#64 1
 shrincs_block post2Block:=symRun {} post2Code 0x2f84#64 2
 shrincs_block post3Block:=symRun {} post3Code 0x2f90#64 1
 private theorem post1MemNil : post1Block.res.st.mem=[]:=rfl
@@ -69,7 +69,7 @@ private theorem pairF_roots {s : MachineState} {gd : PairedVerify.Item} {q : VT 
   exact ⟨hmk.1,hmk.2,h1,h2⟩
 private theorem pre1_eval (s : MachineState) :
     let u0:=pre1Block.res.toState s
-    u0.pc=0x5118#64 /\
+    u0.pc=0x5110#64 /\
     u0.getReg .x10=0x1000#64 /\
     u0.getMem 0x1000#64=(s.getMem 0x10e8#64 <<< 12)+4#64 /\
     u0.getMem 0x1008#64=s.getMem 0x10e0#64 >>> 9 /\
@@ -83,7 +83,7 @@ private theorem pre1_eval (s : MachineState) :
     repeat (first | rw [if_true] | rw [if_neg (by decide)])
 private theorem pre2_eval (u0 : MachineState) (h10 : u0.getReg .x10=0x1000#64) :
     let u:=pre2Block.res.toState u0
-    u.pc=0x5148#64 /\
+    u.pc=0x5140#64 /\
     u.getReg .x5=0#64 /\
     u.getReg .x10=0x1000#64 /\
     u.getReg .x11=64#64 /\
@@ -105,9 +105,9 @@ private theorem add_8_eq :
     (0x60040#64 : Word)+8#64=0x60048#64 /\
     (0x60060#64 : Word)+8#64=0x60068#64 /\
     (0x10e0#64 : Word)+8#64=0x10e8#64 /\
-    (0x5110 : Word)+BitVec.ofNat 64 (4*14)=0x5148#64 /\
-    (0x5110 : Word)+BitVec.ofNat 64 (4*15)=0x514c#64 /\
-    (0x5148#64 : Word)+4#64=0x514c#64:=by
+    (0x5108 : Word)+BitVec.ofNat 64 (4*14)=0x5140#64 /\
+    (0x5108 : Word)+BitVec.ofNat 64 (4*15)=0x5144#64 /\
+    (0x5140#64 : Word)+4#64=0x5144#64:=by
   decide
 private theorem hbuf_addrs :
     (0x1000#64 : Word)+BitVec.ofNat 64 (8*0)=0x1000#64 /\
@@ -121,7 +121,7 @@ private theorem hbuf_addrs :
   decide
 end RvsRead
 theorem reread_run {im : Image} (hc : CodeAt im 0x2f58 rereadCode)
-    (hs : CodeAt im 0x5110 Loop.Store.shared) : ReadSpec im:=by
+    (hs : CodeAt im 0x5108 Loop.Store.shared) : ReadSpec im:=by
   open RvsRead ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
     ShrincsGolfCandidate.S2795.Scheme in
   intro s gd q g es ds hpc hdig hpair
@@ -162,7 +162,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x2f58 rereadCode)
     simp only [pre1Block.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl <;>
       rintro rfl <;> simp [Addr.eval] at out
-  have hsub_pre2 : CodeAt im 0x5118#64 pre2Code:=by
+  have hsub_pre2 : CodeAt im 0x5110#64 pre2Code:=by
     simpa [pre2Code] using CodeAt.sub hs 2 12 (by decide)
   have hpre2 : Steps im u0 12 12 (pre2Block.res.toState u0) :=
     symRun_sound pre2Block hsub_pre2 u0 hu0pc (by
@@ -227,7 +227,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x2f58 rereadCode)
     unfold wireHWots
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash:=SimRun.of_hash hfetch hu5 hvalid hq
-  have hsub_post1 : CodeAt im 0x514c#64 post1Code:=by
+  have hsub_post1 : CodeAt im 0x5144#64 post1Code:=by
     have h:=CodeAt.sub hs 15 1 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h
     simpa [post1Code] using h
@@ -243,7 +243,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x2f58 rereadCode)
       MemEqOutside [(0x1040,0x1060)] u t)
     (fun v ans _ hv _ => by
       obtain ⟨rfl,_⟩:=hv
-      have hvpc : (writeHash u ans).pc=0x514c#64:=by
+      have hvpc : (writeHash u ans).pc=0x5144#64:=by
         rw [writeHash_pc,hupc,add_8_eq.2.2.2.2.2]
       have hpost1 : Steps im (writeHash u ans) 1 1 (post1Block.res.toState (writeHash u ans)) :=
         symRun_sound post1Block hsub_post1 (writeHash u ans) hvpc

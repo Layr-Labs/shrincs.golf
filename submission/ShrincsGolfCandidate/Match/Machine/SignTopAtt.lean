@@ -580,10 +580,10 @@ structure At (im : Image) (pc : Word) : Prop where
   body : CodeAt im (pc+416) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
   extra : CodeAt im (pc+416+0xffffffffffffe158#64) finishCode
   ranks : CodeAt im (pc+416+0xffffffffffffe174#64) sRanksNew
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 774)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 772)
     (hc : CodeAt im (pc+408) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x432c#64) :
-    At im pc ∧ CodeAt im (pc+696) mid ∧ CodeAt im (pc+3792) rest := by
+    At im pc ∧ CodeAt im (pc+696) mid ∧ CodeAt im (pc+3784) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+408+8) _ at b
@@ -976,10 +976,10 @@ structure At (im : Image) (pc : Word) : Prop where
   gate : Gate.At im pc
   fields : Fields.At im pc
   checks : Short.At im pc
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 742)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 740)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x432c#64) :
-    At im pc ∧ CodeAt im (pc+824) mid ∧ CodeAt im (pc+3792) rest := by
+    At im pc ∧ CodeAt im (pc+824) mid ∧ CodeAt im (pc+3784) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+292) _ at b
   rw [BitVec.add_assoc] at b
@@ -2275,10 +2275,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+824) (code ++ body))
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
     (fixed : base = 0x4114) (hC4 : CodeAt p.image 0x42b0 Begin.copy4Plus)
     (hFail : CodeAt p.image (base+536+68) Release.fail)
-    (work : CodeAt p.image (base+1672) trees → CodeAt p.image (base+4328) rest →
+    (work : CodeAt p.image (base+1672) trees → CodeAt p.image (base+4320) rest →
       Trees p (base+536))
     (mid : CodeAt p.image (base+1360) (code ++ trees))
-    (tail : CodeAt p.image (base+4328) rest) : Fresh p (base+536) := by
+    (tail : CodeAt p.image (base+4320) rest) : Fresh p (base+536) := by
   have addr : base+536+824 = base+1360 := BitVec.add_assoc _ 536 824
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

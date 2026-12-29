@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. The paired score proof uses the
 import ShrincsGolfCandidate.Match.CodeWLiveAxis
 set_option debug.skipKernelTC true
 namespace Pair54.Row.Live.Radix

@@ -281,7 +281,6 @@ private theorem inner_sub {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 
     simp only [sl, List.drop_take, List.drop_drop, List.take_take]
     rw [show 38 + (i - 38) = i by omega, min_eq_left (by omega)]
   rwa [hpc, hsl] at h1
-
 private theorem inner_fetch {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 38)) (sl 38 40))
     {s : MachineState} (i : Nat) (hi : i < 78) (hpc : s.pc = pc + W (4 * i))
     (hlo : 38 ≤ i := by decide) :
@@ -292,7 +291,6 @@ private theorem inner_fetch {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 
     rw [List.drop_eq_getElem_cons (by rw [code_len]; omega)]; rfl
   rw [heq] at hsub
   exact (CodeAt.fetch_at hsub 0 _ rfl s (by simpa [BitVec.add_zero] using hpc))
-
 private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 38)) (sl 38 40)) :
     ∀ (w dst : Nat) (cell : Cell) (s : MachineState),
       1 ≤ w → w < 2 ^ 32 → dst % 4 = 0 → dst + 4 * w ≤ MEMORY_BYTES →
@@ -1992,28 +1990,20 @@ theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}
     change W (0xffcf80 + 4 * expectedCells.length) = W 0xfff7b0
     rw [hstats.1]
   exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
-
 /-! ## Wave 5I: Shared relocatable 60-word `vloop60` and 76-word `coreCode76` -/
-
 def Clean (s : MachineState) (d : Nat) :=
   ∀ i, i % 4 = 0 → d ≤ i → i + 4 ≤ 0xfff7b0 → RankBoot.read s i = 0#32
-
 private theorem desc_order60 : ∀ i < 6,
     (decodeDesc (descWords.getD i 0)).c0 < (decodeDesc (descWords.getD i 0)).E := by decide +kernel
-
 private theorem flags_lt4 : ∀ i < 6,
     (decodeDesc (descWords.getD i 0)).flags < 4 := by decide +kernel
-
 private theorem pad5_zero :
     ((decodeDesc (descWords.getD 5 0)).flags / 2) % 2 = 0 := by decide +kernel
-
 def vloop60 : List (BitVec 32) := [0x00044d03#32, 0x00144783#32, 0x00244803#32, 0x00344883#32, 0x00444903#32, 0x00544983#32, 0x00644a03#32, 0x00744b03#32, 0x00100293#32, 0x01429ab3#32, 0xfffa8a93#32, 0x001b7293#32, 0x00028e63#32, 0x00046283#32, 0x0054a023#32, 0x050012b7#32, 0x90428293#32, 0x0054a223#32, 0x01048493#32, 0x00000b93#32, 0x41790e33#32, 0x00078d93#32, 0x01c7c463#32, 0x000e0d93#32, 0x00000c13#32, 0x418e0eb3#32, 0x411e8cb3#32, 0x000cd463#32, 0x00000c93#32, 0x00080393#32, 0x01d84463#32, 0x000e8393#32, 0x0793c063#32, 0x008c1293#32, 0x005bef33#32, 0x010c9293#32, 0x005f6f33#32, 0x419e82b3#32, 0x01829293#32, 0x005f6f33#32, 0x0146d863#32, 0x0005b603#32, 0x00858593#32, 0x04000693#32, 0x015672b3#32, 0x013282b3#32, 0x01465633#32, 0x414686b3#32, 0x00028a63#32, 0x01e4a023#32, 0x00448493#32, 0xfff28293#32, 0xfe029ae3#32, 0x01ff0f33#32, 0x001c8c93#32, 0xfd93d2e3#32, 0x001c0c13#32, 0xf98dd0e3#32, 0x001b8b93#32, 0xf77d52e3#32]
 theorem vloop60_len : vloop60.length = 60 := rfl
-
 def dInit60 : List (BitVec 32) := [0x00000b93#32]
 shrincs_block bVI60 := symRun {} dInit60 0x1000#64 1
 shrincs_block bVM60 := symRun {} ((vloop60.drop 8).take 5) 0x1000#64 5
-
 private theorem vloop60_fetch {im : Image} {pcL : Word} (hc : CodeAt im pcL vloop60)
     {s : MachineState} (i : Nat) (hi : i < 31) (hpc : s.pc = (pcL - W (4 * 13)) + W (4 * i))
     (hlo : 14 ≤ i := by decide) (hn : i ≠ 25 := by decide) :
@@ -2025,7 +2015,6 @@ private theorem vloop60_fetch {im : Image} {pcL : Word} (hc : CodeAt im pcL vloo
   have h1 : (pcL - W (4 * 13)) + W (4 * i) = pcL + BitVec.ofNat 64 (4 * (i - 13)) := by
     simp only [W]; bv_omega
   exact h1
-
 theorem vprefix60 {im : Image} {pcL : Word} (hc : CodeAt im pcL vloop60)
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {ti dst : Nat} {bs : BitSt} {s : MachineState}
@@ -2338,7 +2327,6 @@ theorem vprefix60 {im : Image} {pcL : Word} (hc : CodeAt im pcL vloop60)
     (hu4_rp .x31 (by decide)).trans ((hu3_s .x31 (by decide)).trans hx31)
   exact ⟨u4, (hsu2.trans hsu3).trans hsu4, hu4_pc', he24, hu4_x9, hu4_x11, hu4_x12, hu4_x13,
     hu4_x8, hu4_x10, hu4_x31, hu4_x22⟩
-
 def vloadSg : List (BitVec 32) := [
   0x00ffd4b7#32, 0xf8048493#32, 0xff043283#32, 0xff843303#32, 0xfe54b823#32,
   0xfe64bc23#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32]
@@ -2346,21 +2334,17 @@ def vfootSg : List (BitVec 32) := [
   0x002b7293#32, 0x00129293#32, 0x005484b3#32, 0x00840413#32, 0xf0a410e3#32]
 def coreCode76 : List (BitVec 32) := vloadSg ++ vloop60 ++ vfootSg ++ [0x00058413#32]
 theorem coreCode76_len : coreCode76.length = 76 := rfl
-
 shrincs_block bLoadSg := symRun {} vloadSg 0x1000#64 10
 shrincs_block bFootSg := symRun {} vfootSg 0x1000#64 5
-
 private theorem flags_pad_add (f : Nat) (hf : f < 4) :
     ((W f &&& 2#64) <<< ((1#64).toNat % 64)) = W (if (f / 2) % 2 = 1 then 4 else 0) := by
   rcases (by omega : f = 0 ∨ f = 1 ∨ f = 2 ∨ f = 3) with rfl | rfl | rfl | rfl <;> decide
-
 private theorem clean_after_emitted {s t : MachineState} {dst : Nat} {out : List Cell}
     (he : Emitted s t dst out) (blank : Clean s dst) : Clean t (dst + 4 * out.length) := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl
   intro i hi hlo hhi
   rw [he.2.slot i hi (by omega) (Or.inr hlo)]
   exact blank i hi (by omega) hhi
-
 private theorem tabs_run76 {im : Image} {pcL : Word}
     (hcL : CodeAt im pcL vloop60) (hcF : CodeAt im (pcL + 240#64) vfootSg)
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES) :
@@ -2536,7 +2520,6 @@ private theorem tabs_run76 {im : Image} {pcL : Word}
       hev.append hte_rest hd (by have hm : MEMORY_BYTES = 2 ^ 24 := rfl; omega), ?_, htx11⟩
     change t.getReg .x9 = W (dst + 4 * rt.1.length + 4 * rest.1.length) at htx9
     rw [htx9, List.length_append]; exact W_congr (by omega)
-
 theorem cw_install_core76 {im : Image} {pc : Word} {s : MachineState} {src : Nat}
     (hc : CodeAt im pc coreCode76) (hp : s.pc = pc)
     (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7c0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
@@ -2683,5 +2666,4 @@ theorem cw_install_core76 {im : Image} {pc : Word} {s : MachineState} {src : Nat
   have hle_tot : 10 + st2 + 1 ≤ 23389 := by
     rw [hdrop0] at hst2_le; change st2 ≤ allResult.2.1 at hst2_le; omega
   exact ⟨t, 10 + st2 + 1, hle_tot, (hs1.trans hs2).trans hs3, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen

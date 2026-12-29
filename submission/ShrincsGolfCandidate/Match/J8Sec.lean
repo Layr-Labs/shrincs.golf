@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 import ShrincsGolfCandidate.Match.RedMain
 import ShrincsGolfCandidate.Match.J8Bill
 set_option debug.skipKernelTC true

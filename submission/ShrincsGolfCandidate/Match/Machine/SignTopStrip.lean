@@ -138,21 +138,21 @@ def enter : List (BitVec 32) := [0x02c68a37,0x03da0a13,0x00000a93,0x0f80006f]
 def retWord : List (BitVec 32) := [0x00008067]
 def redFill : List (BitVec 32) := reduction ++ (fillCode ++ retWord)
 def prepHoleS : List (BitVec 32) := [
-  0x00048413#32, 0x00028493#32, 0xfffb0b13#32, 0x340b5663#32, 0xd04ff06f#32,
-  0x00000a13#32, 0x9bdfd06f#32]
+  0x02053823#32, 0x02053c23#32, 0x04000593#32, 0x00040637#32, 0x7e060693#32,
+  0x0000e737#32, 0x3300006f#32]
 def code := rightPrep ++ (leftPrep ++ (enter ++ (redFill ++ (Begin.copy4Plus ++ prepHoleS))))
-shrincs_block rightPrepBlock := symRun {} rightPrep 0x4238#64 12
-shrincs_block leftPrepBlock := symRun {} leftPrep 0x4268#64 4
-shrincs_block enterBlock := symRun {} enter 0x4278#64 4
-shrincs_block redBlock := symRun {} reduction 0x4288#64 6
-shrincs_block retBlock := symRun {} retWord 0x42ac#64 1
+shrincs_block rightPrepBlock := symRun {} rightPrep 0x41ac#64 12
+shrincs_block leftPrepBlock := symRun {} leftPrep 0x41dc#64 4
+shrincs_block enterBlock := symRun {} enter 0x41ec#64 4
+shrincs_block redBlock := symRun {} reduction 0x41fc#64 6
+shrincs_block retBlock := symRun {} retWord 0x4220#64 1
 abbrev cl := [Reg.x1,.x5,.x6,.x7,.x10,.x12,.x13,.x14,.x28]
 theorem root {v : VT} {tr : Tr} {i : Nat} (h : Fit tr v) (atV : VTAt s 0x20000 v i) :
     InMerkle v.val ∧ NodeAt s (0x20000+w (32*i)) v.val := by
   cases v <;> cases tr <;> simp only [Fit] at h <;> first | contradiction | exact ⟨h.1,atV.1⟩
-private theorem redFill_run (hc : CodeAt im 0x4288 redFill) (n : Nat) (hn : 0 < n)
+private theorem redFill_run (hc : CodeAt im 0x41fc redFill) (n : Nat) (hn : 0 < n)
     (a z : Nat) (ha : a % 8 = 0) (hz : z ≤ MEMORY_BYTES) (len : a+8*n = z)
-    {nd : Node} (hnd : InMerkle nd) (s : MachineState) (hp : s.pc = 0x4288#64)
+    {nd : Node} (hnd : InMerkle nd) (s : MachineState) (hp : s.pc = 0x41fc#64)
     (ret : Word) (h1 : s.getReg .x1 = ret)
     (h5 : s.getReg .x5 = nodeLo0 nd) (h28 : s.getReg .x28 = nodeLo1 nd)
     (h6 : s.getReg .x6 = BitVec.ofNat 64 a) (h7 : s.getReg .x7 = BitVec.ofNat 64 z)
@@ -201,7 +201,7 @@ theorem run (h : p.Fits) (fixed : pc = 0x4238) (hc : CodeAt p.image pc code) (hp
   have ru1 : RegsPreserved cl s u1 := SymState.regsPreserved rfl s _
   obtain ⟨u2, s2, p2, u2_6, ru2, arrR, mu2⟩ := redFill_run cRF 256 (by decide) 0x19000 0x19800
     (by decide) (by decide) rfl hr u1 rfl 0x4268#64 rfl mr.1 mr.2.1 rfl rfl rfl rfl rfl
-  have p2' : u2.pc = 0x4268#64 := p2.trans (by decide)
+  have p2' : u2.pc = 0x41dc#64 := p2.trans (by decide)
   have u2_10 : u2.getReg .x10 = 0x20000#64 := (ru2 .x10 (by decide)).trans rfl
   have u2_7 : u2.getReg .x7 = 0x19800#64 := (ru2 .x7 (by decide)).trans rfl
   have u2_12 : u2.getReg .x12 = 0x77a10#64 := (ru2 .x12 (by decide)).trans rfl
@@ -225,7 +225,7 @@ theorem run (h : p.Fits) (fixed : pc = 0x4238) (hc : CodeAt p.image pc code) (hp
     (by decide) (by decide) rfl hl u3 rfl 0x4278#64 rfl u3_5 u3_28
     ((ru3 .x6 (by decide)).trans u2_6) u3_7
     ((ru3 .x12 (by decide)).trans u2_12) ((ru3 .x13 (by decide)).trans u2_13) ((ru3 .x14 (by decide)).trans u2_14)
-  have p4' : u4.pc = 0x4278#64 := p4.trans (by decide)
+  have p4' : u4.pc = 0x41ec#64 := p4.trans (by decide)
   let t := enterBlock.res.toState u4
   have s5 : Steps p.image u4 4 4 t := symRun_sound enterBlock cE u4 p4' trivial
   have rt : RegsPreserved [.x20,.x21] u4 t := SymState.regsPreserved rfl u4 _

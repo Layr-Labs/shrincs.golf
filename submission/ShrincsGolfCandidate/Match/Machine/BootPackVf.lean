@@ -10,7 +10,6 @@ open NttBoot Survive WDp BootPack
 open DpBoot (read_away split_data keep_data data_words)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
-
 def vfFoldGlueCode2 : List (BitVec 32) := [0x32210113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x4b0000ef#32, 0x00450513#32, 0x03500613#32, 0x00600693#32, 0x4a0000ef#32, 0xb80ff06f#32]
 def vfMainCode2 : List (BitVec 32) := [0xcc8ff0ef#32, 0xfdf10513#32, 0x00fea5b7#32, 0xcc058593#32, 0x00000f13#32, 0xa25ff0ef#32, 0xcba10513#32, 0x00400293#32, 0xca8ff0ef#32]
 def vfExitCode2 : List (BitVec 32) := [0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0x9b5ff06f#32]
@@ -20,13 +19,12 @@ def bdpH0 : List (BitVec 32) := [0x00850593#32, 0x02b00613#32, 0x00800913#32, 0x
 def bdpH1 : List (BitVec 32) := [0x134010ef#32, 0x18f00793#32, 0x388010ef#32, 0x3280006f#32]
 def bdpH2 : List (BitVec 32) := [0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x65d0006f#32]
 def bdpEnd3 : List (BitVec 32) := [0x0be00693#32, 0x17a00713#32, 0x0d200793#32]
-def buildAllDpTailBlock : List (BitVec 32) := [0x00ff9537#32, 0xe3050513#32, 0x3c100293#32, 0x9c9fe06f#32]
+def buildAllDpTailBlock : List (BitVec 32) := [0x00ff9537#32, 0xe3050513#32, 0x3c100293#32, 0x9d9fe06f#32]
 def buildAllDpMid : List (BitVec 32) := [0x1e8000ef#32, 0x18f00793#32, 0x1e0000ef#32, 0x03600613#32, 0x00700913#32, 0xf79ff0ef#32, 0xbf9ff06f#32]
 def buildAllDpH1 : List (BitVec 32) := [0x1bc00793#32, 0x5d4000ef#32, 0x03500613#32, 0x5cc000ef#32, 0x00fea5b7#32, 0x4e058593#32, 0x00700913#32, 0x360000ef#32, 0x1b700793#32, 0x5b4000ef#32, 0xe61ff06f#32]
 def buildAllDpH4 : List (BitVec 32) := [0x1c100793#32, 0x74c000ef#32, 0x5440006f#32]
-def buildAllDpH2 : List (BitVec 32) := [0x32d000ef#32, 0x95858513#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0x01d010ef#32, 0x0ef00293#32, 0x2880106f#32]
+def buildAllDpH2 : List (BitVec 32) := [0x31d000ef#32, 0x95858513#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0x00d010ef#32, 0x0ef00293#32, 0x2780106f#32]
 def buildAllDpTail2 : List (BitVec 32) := [0x889ff0ef#32, 0x1c100793#32, 0x584000ef#32, 0xcda10513#32, 0x00600293#32, 0x3ac0006f#32]
-
 def poolNibBytes : List Byte := [
   0x57#8, 0x44#8, 0x55#8, 0x98#8, 0x66#8, 0x66#8, 0x66#8, 0x78#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x66#8, 0x86#8, 0x66#8, 0x76#8, 0xa8#8, 0x56#8, 0x55#8, 0x75#8, 0x6a#8, 0x44#8, 0x44#8, 0x75#8, 0x57#8, 0x44#8, 0x44#8, 0x66#8, 0x44#8, 0x44#8, 0x65#8, 0x44#8, 0x54#8, 0x46#8, 0x64#8, 0x57#8, 0x76#8, 0x07#8]
 theorem poolNibBytes_len : poolNibBytes.length = 45 := rfl
@@ -37,20 +35,15 @@ def poolNibEnd2 : List (BitVec 32) := [0x09d70e63#32, 0x00008067#32]
 def tailBytes2 : List Byte := poolNibBytes ++ foldDescBytes
 theorem tailBytes2_len : tailBytes2.length = 81 := by
   rw [tailBytes2, List.length_append, poolNibBytes_len, foldDescBytes_len]
-
 def vsgAndTail2 : List Byte := RankVf.vsgCompact ++ tailBytes2
 theorem vsgAndTail2_len : vsgAndTail2.length = 806 := by
   rw [vsgAndTail2, List.length_append, RankVf.vsgCompact_len, tailBytes2_len]
-
 def vfDiskPacked2 : List Byte :=
   PairedDisk.metadata ++ PairedDisk.literals ++ PairedDisk.constants ++ vsgAndTail2
-
 theorem vfDiskPacked2_len : vfDiskPacked2.length = 886 := by
   rw [vfDiskPacked2, List.length_append, List.length_append, List.length_append,
     vsgAndTail2_len]; rfl
-
 theorem vfDisk_match2 : Lz.bytesMatch vfDiskPacked2 Survive.vfDiskNat 0 = true := by decide +kernel
-
 private theorem mem24 : MEMORY_BYTES = 2 ^ 24 := rfl
 private theorem W_add (a b : Nat) : W a + W b = W (a + b) := (BitVec.ofNat_add a b).symm
 private theorem W_sub {a b : Nat} (h : b ≤ a) : W a - W b = W (a - b) := by
@@ -207,7 +200,6 @@ private theorem pc_add_mod4 {pc : Word} (hpc : pc.toNat % 4 = 0) (k : Nat) (hk :
     (pc + W k).toNat % 4 = 0 := by
   rw [BitVec.toNat_add, W, BitVec.toNat_ofNat]
   omega
-
 private theorem count_r0 (w p : Nat) : WDp.count w p 0 0 = 1 := by
   simp [WDp.count, cntCut, S2795.cntW]
 private theorem count_r1 {w p x : Nat} (hw : 1 < w) (hx : x < widthAt w p 0) :
@@ -241,7 +233,6 @@ private theorem dp_step_sub {w p k x : Nat} (hx : widthAt w p k ≤ x + 1) :
   have h := WDp.count_step w p k x
   rw [dc, if_pos hx] at h
   rw [W_add, ← h, W, W, BitVec.ofNat_add, BitVec.add_sub_cancel]
-
 private abbrev dpVfInitCode    : List (BitVec 32) := dpRowVf.take 6
 private abbrev dpVfP1Code      : List (BitVec 32) := (dpRowVf.drop 6).take 6
 private abbrev dpVfM2Code      : List (BitVec 32) := (dpRowVf.drop 12).take 3
@@ -262,7 +253,6 @@ shrincs_block dpVfFlipChkBlk := symRun {} dpVfFlipChkCode 0x1000#64 1
 shrincs_block dpVfFlipBlk    := symRun {} dpVfFlipCode    0x1000#64 2
 shrincs_block dpVfP34BodyBlk := symRun {} dpVfP34BodyCode 0x1000#64 9
 shrincs_block dpVfRetBlk     := symRun {} dpVfRetCode     0x1000#64 4
-
 private def dpVfBodyClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x16, .x17, .x28, .x29, .x30, .x31]
 def dpVfP2Cost (n : Nat) : Nat := 9 * n
 def dpRowVfCost (W L S : Nat) : Nat :=
@@ -270,7 +260,6 @@ def dpRowVfCost (W L S : Nat) : Nat :=
   let c2 := 3 + dpVfP2Cost n2 + 1
   let c34 := if S ≤ L then 0 else 7 + 10 * (S - L) + (if W + L < S then 2 else 0)
   6 + 6 * W + c2 + c34 + 5
-
 private theorem dpVf_p1_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 24) dpVfP1Code)
     {w p k src dst L : Nat} (hw : 1 < w) (hW : widthAt w p k ≤ L) :
     ∀ (rem x : Nat) (s : MachineState), 1 ≤ rem → x + rem = widthAt w p k →
@@ -359,7 +348,6 @@ private theorem dpVf_p1_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 24
       cases i with
       | zero => rw [Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show x + 1 + j = x + (j + 1) by omega] using htw j (by omega)
-
 private theorem dpVf_p2_loop {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
     {w p k src dst L : Nat} (hw : 1 < w) :
     ∀ (rem x : Nat) (s : MachineState), 1 ≤ rem → widthAt w p k ≤ x → x + rem = L →
@@ -458,7 +446,6 @@ private theorem dpVf_p2_loop {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf
       cases i with
       | zero => rw [Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show x + 1 + j = x + (j + 1) by omega] using htw j (by omega)
-
 private theorem dpVf_p3_loop {im : Image} {pc : Word}
     (hcChk : CodeAt im (pc + W 128) dpVfFlipChkCode)
     (hcBody : CodeAt im (pc + W 140) dpVfP34BodyCode)
@@ -495,7 +482,6 @@ private theorem dpVf_p3_loop {im : Image} {pc : Word}
     have hWw1 : 1 ≤ widthAt w p k := by unfold widthAt; split <;> omega
     have hx_lt_WL : x < widthAt w p k + L := by unfold m3 at hxr; omega
     have hx_le_D : x ≤ dpDegree w p k := by unfold m3 at hxr; omega
-    -- Step 1: FlipChk at pc + 196 -> jumps to pc + 212 since x < W + L
     let pC := dpVfFlipChkBlk.res.pc.eval s + ((pc + W 128) - 0x1000#64)
     let u0 := dpVfFlipChkBlk.res.st.toState s pC
     have hrC : Steps im s 1 1 u0 := symRun_reloc dpVfFlipChkBlk rfl hcChk s hpc trivial
@@ -506,7 +492,6 @@ private theorem dpVf_p3_loop {im : Image} {pc : Word}
       simpa only [show 4 * (32 + 3) = 140 from rfl] using rel_pc pc 32 3
     have hu0_reg : ∀ reg, u0.getReg reg = s.getReg reg := fun reg => SymState.regsPreserved (clob := []) rfl s pC reg (by simp)
     have hu0_mem : ∀ q, u0.getMem q = s.getMem q := SymState.memEq_of_nil rfl s pC
-    -- Step 2: Body at pc + 212
     let pB := dpVfP34BodyBlk.res.pc.eval u0 + ((pc + W 140) - 0x1000#64)
     let u := dpVfP34BodyBlk.res.st.toState u0 pB
     have hu0_5 : u0.getReg .x5 = W (src + 8 * (dpDegree w p k - x)) := (hu0_reg .x5).trans h5
@@ -591,7 +576,6 @@ private theorem dpVf_p3_loop {im : Image} {pc : Word}
       cases i with
       | zero => rw [Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show x + 1 + j = x + (j + 1) by omega] using htw j (by omega)
-
 private theorem dpVf_p4_loop {im : Image} {pc : Word}
     (hcChk : CodeAt im (pc + W 128) dpVfFlipChkCode)
     (hcBody : CodeAt im (pc + W 140) dpVfP34BodyCode)
@@ -622,7 +606,6 @@ private theorem dpVf_p4_loop {im : Image} {pc : Word}
   | succ r ih =>
     intro x s _ hxWL hxr hpc h5 h6 h11 h7 h17 h28 h31 hhr hs8 hd8 hsz hdz hsep
     have hWw1 : 1 ≤ widthAt w p k := by unfold widthAt; split <;> omega
-    -- Step 1: FlipChk at pc + 196 -> jumps to pc + 212 since x > W + L
     let pC := dpVfFlipChkBlk.res.pc.eval s + ((pc + W 128) - 0x1000#64)
     let u0 := dpVfFlipChkBlk.res.st.toState s pC
     have hrC : Steps im s 1 1 u0 := symRun_reloc dpVfFlipChkBlk rfl hcChk s hpc trivial
@@ -633,7 +616,6 @@ private theorem dpVf_p4_loop {im : Image} {pc : Word}
       simpa only [show 4 * (32 + 3) = 140 from rfl] using rel_pc pc 32 3
     have hu0_reg : ∀ reg, u0.getReg reg = s.getReg reg := fun reg => SymState.regsPreserved (clob := []) rfl s pC reg (by simp)
     have hu0_mem : ∀ q, u0.getMem q = s.getMem q := SymState.memEq_of_nil rfl s pC
-    -- Step 2: Body at pc + 212
     let pB := dpVfP34BodyBlk.res.pc.eval u0 + ((pc + W 140) - 0x1000#64)
     let u := dpVfP34BodyBlk.res.st.toState u0 pB
     have hu0_5 : u0.getReg .x5 = W (src + 8 * (dpDegree w p k - x)) := (hu0_reg .x5).trans h5
@@ -712,7 +694,6 @@ private theorem dpVf_p4_loop {im : Image} {pc : Word}
       cases i with
       | zero => rw [Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show x + 1 + j = x + (j + 1) by omega] using htw j (by omega)
-
 private theorem dpRowVf_finish {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
     {w p k dst S : Nat} {s v : MachineState} {st_c : Nat}
     (hw : 1 < w) (hD_lt : dpDegree w p k + widthAt w p k < 2 ^ 64)
@@ -757,7 +738,6 @@ private theorem dpRowVf_finish {im : Image} {pc : Word} (hc : CodeAt im pc dpRow
     hw1_10, (hw1_pres .x11 (by decide)).trans hv11, (hw1_pres .x12 (by decide)).trans hv12,
     hw1_13, hw1_14, (hw1_pres .x15 (by decide)).trans hv15,
     fun i hi => (hw1_mem _).trans (hvhr i hi), fun q hq => (hw1_mem q).trans (hvmem q hq)⟩
-
 theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
     {w p k src dst L S : Nat} {s : MachineState}
     (hw : 1 < w) (hl : dpDegree w p k < 2 * L)
@@ -782,7 +762,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
   set Ww := widthAt w p k
   set D := dpDegree w p k
   have hWw1 : 1 ≤ Ww := by unfold Ww widthAt; split <;> omega
-  -- Init (6w)
   have hcI : CodeAt im pc dpVfInitCode := by simpa [dpVfInitCode] using CodeAt.sub hc 0 6 (by decide)
   let pI := dpVfInitBlk.res.pc.eval s + (pc - 0x1000#64)
   let u1 := dpVfInitBlk.res.st.toState s pI
@@ -802,7 +781,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
   have hu1_28 : u1.getReg .x28 = W (dst + 8 * Ww) := by
     simp only [u1, SymState.toState_getReg, dpVfInitBlk.res, RegFile.get, E.eval, BinOp.eval, h11, h12]
     rw [W_shl3 (by omega), W_add]
-  -- Phase 1 loop (6 * Ww)
   obtain ⟨u2, hrP1, hu2_pc, hu2_p1, hu2_5, hu2_11, hu2_7, hu2_w1, hu2_m1⟩ :=
     dpVf_p1_loop (CodeAt.sub hc 6 6 (by decide)) hw hWL Ww 0 u1 hWw1 (Nat.zero_add Ww) hu1_pc
       hu1_5 (by simpa using (hu1_p0 .x11 (by decide)).trans h11) (by rw [if_pos rfl]; exact hu1_7)
@@ -814,7 +792,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
   have hu2_17 : u2.getReg .x17 = W (8 * Ww) := (hu2_p1 .x17 (by decide)).trans hu1_17
   have hu2_hr : HalfRow u2 w p k src L := hhr.keep hu2_m hsz (by omega)
   have hu2_13 : u2.getReg .x13 = W L := (hu2_pres .x13 (by decide)).trans h13
-  -- Phase 2 setup (4w): x28 = dst + 8*L, x31 = dst + 8*L - 8, bgeu x11, x31 -> pc + 120
   have hcM2 : CodeAt im (pc + W 48) dpVfM2Code := CodeAt.sub hc 12 3 (by decide)
   let pM2 := dpVfM2Blk.res.pc.eval u2 + ((pc + W 48) - 0x1000#64)
   let u4 := dpVfM2Blk.res.st.toState u2 pM2
@@ -840,7 +817,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
       simpa only [show 4 * (12 + 12) = 96 from rfl] using rel_pc pc 12 12
     · rw [decide_eq_false (by omega), if_neg (by decide), if_neg h0]
       simpa only [show 4 * (12 + 3) = 60 from rfl] using rel_pc pc 12 3
-  -- Phase 2 middle-exit loop
   have hhr_u4 : HalfRow u4 w p k src L := fun i hi => (hu4_mem _).trans (hu2_hr i hi)
   obtain ⟨u7, hrP2, hu7_pc, hu7_pres, hu7_6, hu7_11, hu7_7, hu7_w2, hu7_m2⟩ :
       ∃ u7, Steps im u4 (dpVfP2Cost n2) (dpVfP2Cost n2) u7 ∧ u7.pc = pc + W 96 ∧
@@ -875,7 +851,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
   have hst7 : Steps im s (6 + 6 * Ww + 3 + dpVfP2Cost n2)
       (6 + 6 * Ww + 3 + dpVfP2Cost n2) u7 :=
     Steps.of_eq (((hrI.trans hrP1).trans hrM2).trans hrP2) (by omega) (by omega)
-  -- End check (1w): bgeu x13, x15 -> pc + 248 if S ≤ L, else pc + 160
   have hcEC : CodeAt im (pc + W 96) dpVfEndChkCode := CodeAt.sub hc 24 1 (by decide)
   let pEC := dpVfEndChkBlk.res.pc.eval u7 + ((pc + W 96) - 0x1000#64)
   let u8 := dpVfEndChkBlk.res.st.toState u7 pEC
@@ -981,7 +956,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
       have hm3W : m3 = Ww + L := Nat.min_eq_right (by omega)
       have hu10_28 : u10.getReg .x28 = W (dst + 8 * S) := (hu10_p3 .x28 (by decide)).trans hu9_28
       have hu10_31 : u10.getReg .x31 = W (dst + 8 * (Ww + L)) := (hu10_p3 .x31 (by decide)).trans hu9_31
-      -- FlipChk at x = Ww + L -> fall through to pc + 188
       let pFC := dpVfFlipChkBlk.res.pc.eval u10 + ((pc + W 128) - 0x1000#64)
       let u11 := dpVfFlipChkBlk.res.st.toState u10 pFC
       have hrFC : Steps im u10 1 1 u11 := symRun_reloc dpVfFlipChkBlk rfl (CodeAt.sub hc 32 1 (by decide)) u10 hu10_pc trivial
@@ -992,7 +966,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
         simpa only [show 4 * (32 + 1) = 132 from rfl] using rel_pc pc 32 1
       have hu11_reg : ∀ r, u11.getReg r = u10.getReg r := fun r => SymState.regsPreserved (clob := []) rfl u10 pFC r (by simp)
       have hu11_mem : ∀ q, u11.getMem q = u10.getMem q := SymState.memEq_of_nil rfl u10 pFC
-      -- Flip (2w) at pc + 188 -> pc + 196
       let pFl := dpVfFlipBlk.res.pc.eval u11 + ((pc + W 132) - 0x1000#64)
       let u12 := dpVfFlipBlk.res.st.toState u11 pFl
       have hrFl : Steps im u11 2 2 u12 := symRun_reloc dpVfFlipBlk rfl (CodeAt.sub hc 33 2 (by decide)) u11 hu11_pc trivial
@@ -1014,7 +987,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
       have hu12_28 : u12.getReg .x28 = W (dst + 8 * S) := (hu12_p .x28 (by decide)).trans ((hu11_reg .x28).trans hu10_28)
       have hu12_hr : HalfRow u12 w p k src L :=
         hhr.keep (by rw [hm3W] at hu10_mem_s; exact fun q hq => (hu12_mem q).trans (hu10_mem_s q hq)) hsz (by omega)
-      -- First Phase 4 body step at x = Ww + L
       let pB0 := dpVfP34BodyBlk.res.pc.eval u12 + ((pc + W 140) - 0x1000#64)
       let u13 := dpVfP34BodyBlk.res.st.toState u12 pB0
       have hrB0 : Steps im u12 9 9 u13 := symRun_reloc dpVfP34BodyBlk rfl (CodeAt.sub hc 35 9 (by decide)) u12 hu12_pc (by
@@ -1112,7 +1084,6 @@ theorem dpRowVf_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowVf)
         by_cases hiW : i < Ww + L + 1
         · exact (read_away hu14_m4 (by omega) (.inl (by omega))).trans (hu13_hr_out i hiW)
         · simpa only [show Ww + L + 1 + (i - (Ww + L + 1)) = i by omega] using hu14_w4 (i - (Ww + L + 1)) (by omega)
-
 private theorem chainSpan_ge2 (W n : Nat) (hn : 2 ≤ n) :
     chainSpan W n = (n * (W - 1)) / 2 + 1 := by
   match n with
@@ -1265,13 +1236,12 @@ private theorem ch_ramp_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 36
       cases i with
       | zero => rw [Nat.mul_zero, Nat.add_zero, Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show dst + 8 + 8 * j = dst + 8 * (j + 1) by omega, show v + 1 + j = v + (j + 1) by omega] using htw j (by omega)
-
 theorem dpChain2_run {im : Image}
-    (hcR : CodeAt im 0x2be4#64 dpRowVf) (hcC : CodeAt im 0x2988#64 dpChainCode2)
+    (hcR : CodeAt im 0x2bd4#64 dpRowVf) (hcC : CodeAt im 0x2978#64 dpChainCode2)
     {w p W0 cnt dst : Nat} {s : MachineState}
     (hw : 1 < w) (hW0 : 4 ≤ W0) (hW_le : W0 ≤ 54) (hcnt : 1 ≤ cnt)
     (hconst : ∀ j < 2 + cnt, widthAt w p j = W0)
-    (hpc : s.pc = 0x2988#64)
+    (hpc : s.pc = 0x2978#64)
     (h11 : s.getReg .x11 = W dst) (h12 : s.getReg .x12 = W W0) (h18 : s.getReg .x18 = W cnt)
     (hd8 : dst % 8 = 0) (hdz : dst + 8 * chainStart W0 (3 + cnt) ≤ MEMORY_BYTES) :
     ∃ t, Steps im s (dpChainCost W0 cnt) (dpChainCost W0 cnt) t ∧
@@ -1284,7 +1254,7 @@ theorem dpChain2_run {im : Image}
       (∀ r ≤ 2 + cnt, HalfRow t w p r (dst + 8 * chainStart W0 r) (chainSpan W0 r)) ∧
       MemEqOutside [(dst, dst + 8 * chainStart W0 (3 + cnt))] s t := by
   have hm := mem24
-  set pcC : Word := 0x2988#64
+  set pcC : Word := 0x2978#64
   have hdeg : ∀ r ≤ 2 + cnt, dpDegree w p r = r * (W0 - 1) := by
     intro r hr
     induction r with
@@ -1461,8 +1431,8 @@ theorem dpChain2_run {im : Image}
         rw [CodeAt.fetch_at hcC 18 0x214000ef#32 rfl w1 hw1_pc]; rfl
       have hrCall := step_jal hfCall
       let w2 := (w1.setReg .x1 (w1.pc + 4#64)).setPC (w1.pc + signExtend21 532#21)
-      have hw2_pc : w2.pc = 0x2be4#64 := by
-        change w1.pc + signExtend21 532#21 = 0x2be4#64
+      have hw2_pc : w2.pc = 0x2bd4#64 := by
+        change w1.pc + signExtend21 532#21 = 0x2bd4#64
         rw [hw1_pc]; decide
       have hw2_ra : w2.getReg .x1 = pcC + W 76 := by
         rw [jal_getReg_eq (by decide), hw1_pc, BitVec.add_assoc]; rfl
@@ -1601,7 +1571,6 @@ theorem dpChain2_run {im : Image}
     hu5_pres_s.trans (hu6_pres.mono (by decide)) (fun _ h => h) (fun _ h => h),
     hu6_10, hu6_11, hu6_12, hu6_13, hu6_14, hu6_rows,
     mem_trans_single hu5_m hu6_m (by omega) (by have := hmono 3 (3 + cnt) (by omega); omega)⟩
-
 private theorem mem_trans_two {s u t : MachineState} {a1 b1 a2 b2 : Nat}
     (h1 : MemEqOutside [(a1, b1)] s u) (h2 : MemEqOutside [(a2, b2)] u t) :
     MemEqOutside [(a1, b1), (a2, b2)] s t := by
@@ -1807,44 +1776,41 @@ private theorem dpPack_54_data {t : MachineState}
   · rcases (show r = 10 ∨ r = 11 by omega) with rfl | rfl
     · exact h10
     · exact h11
-
 private theorem step_j {im : Image} {s : MachineState} {imm : BitVec 21} {dst : Word}
     (hf : fetch im s = some (.base (.JAL .x0 imm))) (hd : s.pc + signExtend21 imm = dst) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = dst ∧ (∀ r, t.getReg r = s.getReg r) ∧ (∀ q, t.getMem q = s.getMem q) :=
   ⟨_, step_jal hf, by change s.pc + signExtend21 imm = dst; exact hd,
     fun r => if h0 : r = .x0 then by subst h0; rfl else jal_getReg_ne h0, fun _ => jal_getMem⟩
-
 theorem buildAllDp2_run {im : Image}
-    (hcCopy : CodeAt im 0x1ee0#64 copyWordsCode)
-    (hcRow : CodeAt im 0x2be4#64 dpRowVf)
-    (hcChain : CodeAt im 0x2988#64 dpChainCode2)
-    (hcTB : CodeAt im 0x29e0#64 buildAllDpTailBlock)
-    (hcEnd3 : CodeAt im 0x29f0#64 bdpEnd3)
-    (hcMid : CodeAt im 0x29fc#64 buildAllDpMid)
-    (hcH0 : CodeAt im 0x17cc#64 bdpH0)
-    (hcH1b : CodeAt im 0x1854#64 bdpH1)
-    (hcH2b : CodeAt im 0x1b88#64 bdpH2)
-    (hcH1 : CodeAt im 0x260c#64 buildAllDpH1)
-    (hcH4 : CodeAt im 0x2494#64 buildAllDpH4)
+    (hcCopy : CodeAt im 0x1ed0#64 copyWordsCode)
+    (hcRow : CodeAt im 0x2bd4#64 dpRowVf)
+    (hcChain : CodeAt im 0x2978#64 dpChainCode2)
+    (hcTB : CodeAt im 0x29d0#64 buildAllDpTailBlock)
+    (hcEnd3 : CodeAt im 0x29e0#64 bdpEnd3)
+    (hcMid : CodeAt im 0x29ec#64 buildAllDpMid)
+    (hcH0 : CodeAt im 0x17bc#64 bdpH0)
+    (hcH1b : CodeAt im 0x1844#64 bdpH1)
+    (hcH2b : CodeAt im 0x1b78#64 bdpH2)
+    (hcH1 : CodeAt im 0x25fc#64 buildAllDpH1)
+    (hcH4 : CodeAt im 0x2484#64 buildAllDpH4)
     (hcH2 : CodeAt im 0x13b4#64 buildAllDpH2)
-    (hcT : CodeAt im 0x2658#64 buildAllDpTail2)
-    {s : MachineState} (hpc : s.pc = 0x17cc#64) (h2 : s.getReg .x2 = W 0xffffc6) (h10 : s.getReg .x10 = W 0xff4a38) :
-    ∃ t, Steps im s 67284 67284 t ∧ t.pc = 0x2a18#64 ∧
+    (hcT : CodeAt im 0x2648#64 buildAllDpTail2)
+    {s : MachineState} (hpc : s.pc = 0x17bc#64) (h2 : s.getReg .x2 = W 0xffffc6) (h10 : s.getReg .x10 = W 0xff4a38) :
+    ∃ t, Steps im s 67284 67284 t ∧ t.pc = 0x2a08#64 ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x10 = W 0xfffca0 ∧
       t.getReg .x11 = W 0xff2568 ∧ t.getReg .x5 = W 6 ∧
       DataAt DpBoot.tables 0xff4a40 t ∧ DataAt PairedDisk.block 0xfea4e0 t ∧
       MemEqOutside [(0xff4a40, 0xffcf70), (0xfea4e0, 0xff2568)] s t := by
   have hm := mem24
-  set pcH0 : Word := 0x17cc#64
-  set pcH1b : Word := 0x1854#64
-  set pcH2b : Word := 0x1b88#64
-  set pcEnd3 : Word := 0x29f0#64
-  set pcTB : Word := 0x29e0#64
-  set pcMid : Word := 0x29fc#64
-  set pcH1 : Word := 0x260c#64
-  set pcH4 : Word := 0x2494#64
+  set pcH0 : Word := 0x17bc#64
+  set pcH1b : Word := 0x1844#64
+  set pcH2b : Word := 0x1b78#64
+  set pcEnd3 : Word := 0x29e0#64
+  set pcTB : Word := 0x29d0#64
+  set pcMid : Word := 0x29ec#64
+  set pcH1 : Word := 0x25fc#64
+  set pcH4 : Word := 0x2484#64
   set pcH2 : Word := 0x13b4#64
-  -- Step 0: ba0 (3w @ H0[0..3)) + j H1b @ H0[3] + jal dpChain @ H1b[0] (DP43 rows 0..10)
   have hr0 := symRun_reloc ba0Blk rfl (by simpa [ba0Code] using CodeAt.sub hcH0 0 3 (by decide)) s hpc trivial
   let u0a := ba0Blk.res.st.toState s (ba0Blk.res.pc.eval s + (pcH0 - 0x1000#64))
   have hu0a_pc : u0a.pc = pcH0 + W 12 := bv_reloc_pc0 pcH0 12
@@ -1864,14 +1830,13 @@ theorem buildAllDp2_run {im : Image}
   obtain ⟨s1, hr1, hs1_pc, hs1_pres, hs1_10, hs1_11, hs1_12, hs1_13, hs1_14, hs1_rows, hs1_m⟩ :=
     dpChain2_run hcRow hcChain (w := 43) (p := 11) (W0 := 43) (cnt := 8) (dst := 0xff4a40) (s := v0)
       (by decide) (by decide) (by decide) (by decide) (fun j hj => by unfold widthAt; rw [if_pos (by omega)])
-      (by change u0.pc + signExtend21 4404#21 = 0x2988#64; rw [hu0_pc]; decide)
+      (by change u0.pc + signExtend21 4404#21 = 0x2978#64; rw [hu0_pc]; decide)
       ((jal_getReg_ne (by decide)).trans ((hu0_r .x11).trans hu0a_11))
       ((jal_getReg_ne (by decide)).trans ((hu0_r .x12).trans rfl))
       ((jal_getReg_ne (by decide)).trans ((hu0_r .x18).trans rfl)) (by decide) (by decide)
   have hs1_pc' : s1.pc = pcH1b + W 4 := jal_ret_eq hs1_pc (by decide) pcH1b hu0_pc (by decide)
   have hs1_2 : s1.getReg .x2 = s.getReg .x2 :=
     (hs1_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans (hu0_pres .x2 (by decide)))
-  -- Step 1: ba1 (1w @ H1b[1]) + jal dpRow @ H1b[2] (DP43 row 11, S = 399) + j H2b @ H1b[3]
   have hr1a := symRun_reloc ba1Blk rfl (CodeAt.sub hcH1b 1 1 (by decide)) s1 hs1_pc' trivial
   let u1 := ba1Blk.res.st.toState s1 (ba1Blk.res.pc.eval s1 + ((pcH1b + W 4) - 0x1000#64))
   have hu1_pc : u1.pc = pcH1b + W 8 := rel_pc pcH1b 1 1
@@ -1885,7 +1850,7 @@ theorem buildAllDp2_run {im : Image}
     dpRowVf_run hcRow (w := 43) (p := 11) (k := 10) (src := 0xff4a40 + 8 * chainStart 43 10)
       (dst := 0xff4a40 + 8 * 1166) (L := 211) (S := 399) (s := v1)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u1.pc + signExtend21 5000#21 = 0x2be4#64; rw [hu1_pc]; decide)
+      (by change u1.pc + signExtend21 5000#21 = 0x2bd4#64; rw [hu1_pc]; decide)
       ((hu1_pres .x10 (by decide)).trans hs1_10)
       ((hu1_pres .x11 (by decide)).trans hs1_11)
       ((hu1_pres .x12 (by decide)).trans hs1_12)
@@ -1910,7 +1875,6 @@ theorem buildAllDp2_run {im : Image}
       (fun i hi => (hs2_m' _).trans (hs2a_row i hi))
   have hs2_row9 : HalfRow s2 43 9 9 0xff6228 190 :=
     (hs1_rows 9 (by decide)).keep (fun q hq => (hs2_m' q).trans ((hs2a_m q hq).trans (hu1_m q))) (by decide) (.inl (by decide))
-  -- Step 2: ba2a (3w @ H2b[0..3)) + j pcEnd3 @ H2b[3] + ba2b (3w @ pcEnd3 -> falls into pcMid) + jal dpRow (DP43_TAIL row 10)
   have hr2a := symRun_reloc ba2aBlk rfl (by simpa [ba2aCode] using CodeAt.sub hcH2b 0 3 (by decide)) s2 hs2_pc' trivial
   let u2a := ba2aBlk.res.st.toState s2 (ba2aBlk.res.pc.eval s2 + (pcH2b - 0x1000#64))
   have hu2a_pc : u2a.pc = pcH2b + W 12 := bv_reloc_pc0 pcH2b 12
@@ -1935,7 +1899,7 @@ theorem buildAllDp2_run {im : Image}
   obtain ⟨s3, hr3, hs3_pc, hs3_pres, hs3_10, hs3_11, hs3_12, hs3_13, hs3_14, _, hs3_row, hs3_m⟩ :=
     dpRowVf_run hcRow (w := 43) (p := 9) (k := 9) (src := 0xff6228) (dst := 0xff7b28) (L := 190) (S := 210) (s := v2)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u2.pc + signExtend21 488#21 = 0x2be4#64; rw [hu2_pc]; decide)
+      (by change u2.pc + signExtend21 488#21 = 0x2bd4#64; rw [hu2_pc]; decide)
       ((jal_getReg_ne (by decide)).trans ((hu2_p2b .x10 (by decide)).trans ((hu2b_r .x10).trans rfl)))
       ((jal_getReg_ne (by decide)).trans ((hu2_pres .x11 (by decide)).trans hs2_11))
       ((jal_getReg_ne (by decide)).trans ((hu2_p2b .x12 (by decide)).trans ((hu2b_r .x12).trans rfl)))
@@ -1947,7 +1911,6 @@ theorem buildAllDp2_run {im : Image}
   have hs3_pc' : s3.pc = pcMid + W 4 := jal_ret_eq hs3_pc (by decide) pcMid hu2_pc (by decide)
   have hs3_2 : s3.getReg .x2 = s.getReg .x2 :=
     (hs3_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu2_pres .x2 (by decide)).trans hs2_2))
-  -- Step 3: ba3 (1w @ pcMid[1]) + jal dpRow (DP43_TAIL row 11)
   have hr3a := symRun_reloc ba3Blk rfl (CodeAt.sub hcMid 1 1 (by decide)) s3 hs3_pc' trivial
   let u3 := ba3Blk.res.st.toState s3 (ba3Blk.res.pc.eval s3 + ((pcMid + W 4) - 0x1000#64))
   have hu3_pc : u3.pc = pcMid + W 8 := rel_pc pcMid 1 1
@@ -1960,7 +1923,7 @@ theorem buildAllDp2_run {im : Image}
   obtain ⟨s4, hr4, hs4_pc, hs4_pres, _, hs4_11, _, _, _, _, hs4_row, hs4_m⟩ :=
     dpRowVf_run hcRow (w := 43) (p := 9) (k := 10) (src := 0xff7b28) (dst := 0xff81b8) (L := 210) (S := 399) (s := v3)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u3.pc + signExtend21 480#21 = 0x2be4#64; rw [hu3_pc]; decide)
+      (by change u3.pc + signExtend21 480#21 = 0x2bd4#64; rw [hu3_pc]; decide)
       ((hu3_pres .x10 (by decide)).trans hs3_10)
       ((hu3_pres .x11 (by decide)).trans hs3_11)
       ((hu3_pres .x12 (by decide)).trans hs3_12)
@@ -1975,7 +1938,6 @@ theorem buildAllDp2_run {im : Image}
     mem_trans_single (fun q hq => (hu3_m q).trans ((hs3_m q hq).trans (hu2_m q))) hs4_m (by decide) (by decide)
   have hs4_mid : DataAt DpBoot.middle 0xff7b28 s4 :=
     middle_data (hs3_row.keep (fun q hq => (hs4_m q hq).trans (hu3_m q)) (by decide) (.inl (by decide))) hs4_row
-  -- Step 4: ba4 (2w @ pcMid[3..5)) + jal dpChain (DP54_CUT1 rows 0..9)
   have hr4a := symRun_reloc ba4Blk rfl (CodeAt.sub hcMid 3 2 (by decide)) s4 hs4_pc' trivial
   let u4 := ba4Blk.res.st.toState s4 (ba4Blk.res.pc.eval s4 + ((pcMid + W 12) - 0x1000#64))
   have hu4_pc : u4.pc = pcMid + W 20 := rel_pc pcMid 3 2
@@ -1988,16 +1950,14 @@ theorem buildAllDp2_run {im : Image}
   obtain ⟨s5, hr5, hs5_pc, hs5_pres, hs5_10, hs5_11, hs5_12, hs5_13, hs5_14, hs5_rows, hs5_m⟩ :=
     dpChain2_run hcRow hcChain (w := 54) (p := 10) (W0 := 54) (cnt := 7) (dst := 0xff8e30) (s := v4)
       (by decide) (by decide) (by decide) (by decide) (fun j hj => by unfold widthAt; rw [if_pos (by omega)])
-      (by change u4.pc + signExtend21 2097016#21 = 0x2988#64; rw [hu4_pc]; decide)
+      (by change u4.pc + signExtend21 2097016#21 = 0x2978#64; rw [hu4_pc]; decide)
       ((hu4_pres .x11 (by decide)).trans hs4_11) rfl rfl (by decide) (by decide)
   have hs5_pc' : s5.pc = pcMid + W 24 := jal_ret_eq hs5_pc (by decide) (pcMid + W 20) hu4_pc (by decide)
   have hs5_2 : s5.getReg .x2 = s.getReg .x2 :=
     (hs5_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu4_pres .x2 (by decide)).trans hs4_2))
-  -- Bridge pcMid[6] @ 0x2b6c -> H1 @ 0x260c
   obtain ⟨s5j, hj4j, hs5j_pc, hs5j_r, hs5j_m⟩ := step_j (imm := 2096120#21) (dst := pcH1)
     (by rw [CodeAt.fetch_at hcMid 6 0xbf9ff06f#32 rfl s5 hs5_pc']; rfl)
     (by rw [hs5_pc']; decide)
-  -- Step 5: ba5 (1w @ H1[0]) + jal dpRow (DP54_CUT1 row 10)
   have hr5a := symRun_reloc ba5Blk rfl (by simpa [ba5Code] using CodeAt.sub hcH1 0 1 (by decide)) s5j hs5j_pc trivial
   let u5 := ba5Blk.res.st.toState s5j (ba5Blk.res.pc.eval s5j + (pcH1 - 0x1000#64))
   have hu5_pc : u5.pc = pcH1 + W 4 := bv_reloc_pc0 pcH1 4
@@ -2011,7 +1971,7 @@ theorem buildAllDp2_run {im : Image}
     dpRowVf_run hcRow (w := 54) (p := 10) (k := 9) (src := 0xff8e30 + 8 * 961)
       (dst := 0xff8e30 + 8 * 1200) (L := 239) (S := 444) (s := v5)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u5.pc + signExtend21 1492#21 = 0x2be4#64; rw [hu5_pc]; decide)
+      (by change u5.pc + signExtend21 1492#21 = 0x2bd4#64; rw [hu5_pc]; decide)
       ((hu5_pres .x10 (by decide)).trans hs5_10)
       ((hu5_pres .x11 (by decide)).trans hs5_11)
       ((hu5_pres .x12 (by decide)).trans hs5_12)
@@ -2022,7 +1982,6 @@ theorem buildAllDp2_run {im : Image}
   have hs6_pc' : s6.pc = pcH1 + W 8 := jal_ret_eq hs6_pc (by decide) (pcH1 + W 4) hu5_pc (by decide)
   have hs6_2 : s6.getReg .x2 = s.getReg .x2 :=
     (hs6_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu5_pres .x2 (by decide)).trans hs5_2))
-  -- Step 6: ba6 (1w @ H1[2]) + jal dpRow (DP54_CUT1 row 11)
   have hr6a := symRun_reloc ba6Blk rfl (CodeAt.sub hcH1 2 1 (by decide)) s6 hs6_pc' trivial
   let u6 := ba6Blk.res.st.toState s6 (ba6Blk.res.pc.eval s6 + ((pcH1 + W 8) - 0x1000#64))
   have hu6_pc : u6.pc = pcH1 + W 12 := rel_pc pcH1 2 1
@@ -2036,7 +1995,7 @@ theorem buildAllDp2_run {im : Image}
     dpRowVf_run hcRow (w := 54) (p := 10) (k := 10) (src := 0xff8e30 + 8 * 1200)
       (dst := 0xff8e30 + 8 * 1644) (L := 444) (S := 444) (s := v6)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u6.pc + signExtend21 1484#21 = 0x2be4#64; rw [hu6_pc]; decide)
+      (by change u6.pc + signExtend21 1484#21 = 0x2bd4#64; rw [hu6_pc]; decide)
       ((hu6_pres .x10 (by decide)).trans hs6_10)
       ((hu6_pres .x11 (by decide)).trans hs6_11)
       rfl ((hu6_pres .x13 (by decide)).trans hs6_13)
@@ -2071,7 +2030,6 @@ theorem buildAllDp2_run {im : Image}
       (by rw [List.length_append, DpBoot.plain_bytes, DpBoot.middle_bytes])
   have hs7_dp54_r8 : ∀ r ≤ 8, HalfRow s7 54 10 r (0xff8e30 + 8 * chainStart 54 r) (chainSpan 54 r) :=
     fun r hr => (hs5_rows r (by omega)).keep hs7_m_s5 (by interval_cases r <;> decide) (.inl (by interval_cases r <;> decide))
-  -- Step 7: ba7 (3w @ H1[4..7)) + jal dpChain (PD p=0 rows 0..9)
   have hr7a := symRun_reloc ba7Blk rfl (CodeAt.sub hcH1 4 3 (by decide)) s7 hs7_pc' trivial
   let u7 := ba7Blk.res.st.toState s7 (ba7Blk.res.pc.eval s7 + ((pcH1 + W 16) - 0x1000#64))
   have hu7_pc : u7.pc = pcH1 + W 28 := rel_pc pcH1 4 3
@@ -2084,12 +2042,11 @@ theorem buildAllDp2_run {im : Image}
   obtain ⟨s8, hr8, hs8_pc, hs8_pres, hs8_10, hs8_11, hs8_12, hs8_13, hs8_14, hs8_rows, hs8_m⟩ :=
     dpChain2_run hcRow hcChain (w := 54) (p := 0) (W0 := 53) (cnt := 7) (dst := 0xfea4e0) (s := v7)
       (by decide) (by decide) (by decide) (by decide) (fun j _ => by unfold widthAt; rfl)
-      (by change u7.pc + signExtend21 864#21 = 0x2988#64; rw [hu7_pc]; decide)
+      (by change u7.pc + signExtend21 864#21 = 0x2978#64; rw [hu7_pc]; decide)
       rfl ((hu7_pres .x12 (by decide)).trans hs7_12) rfl (by decide) (by decide)
   have hs8_pc' : s8.pc = pcH1 + W 32 := jal_ret_eq hs8_pc (by decide) (pcH1 + W 28) hu7_pc (by decide)
   have hs8_2 : s8.getReg .x2 = s.getReg .x2 :=
     (hs8_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu7_pres .x2 (by decide)).trans hs7_2))
-  -- Step 8: ba8 (1w @ H1[8]) + jal dpRow (PD p=0 row 10: S = 439)
   have hr8a := symRun_reloc ba8Blk rfl (CodeAt.sub hcH1 8 1 (by decide)) s8 hs8_pc' trivial
   let u8 := ba8Blk.res.st.toState s8 (ba8Blk.res.pc.eval s8 + ((pcH1 + W 32) - 0x1000#64))
   have hu8_pc : u8.pc = pcH1 + W 36 := rel_pc pcH1 8 1
@@ -2103,7 +2060,7 @@ theorem buildAllDp2_run {im : Image}
     dpRowVf_run hcRow (w := 54) (p := 0) (k := 9) (src := 0xfea4e0 + 8 * 945)
       (dst := 0xfea4e0 + 8 * 1180) (L := 235) (S := 439) (s := v8)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u8.pc + signExtend21 1460#21 = 0x2be4#64; rw [hu8_pc]; decide)
+      (by change u8.pc + signExtend21 1460#21 = 0x2bd4#64; rw [hu8_pc]; decide)
       ((hu8_pres .x10 (by decide)).trans hs8_10)
       ((hu8_pres .x11 (by decide)).trans hs8_11)
       ((hu8_pres .x12 (by decide)).trans hs8_12)
@@ -2114,11 +2071,9 @@ theorem buildAllDp2_run {im : Image}
   have hs9_pc' : s9.pc = pcH1 + W 40 := jal_ret_eq hs9_pc (by decide) (pcH1 + W 36) hu8_pc (by decide)
   have hs9_2 : s9.getReg .x2 = s.getReg .x2 :=
     (hs9_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu8_pres .x2 (by decide)).trans hs8_2))
-  -- Bridge H1[10] @ 0x278c -> H4 @ 0x2494
   obtain ⟨s9j, hj8j, hs9j_pc, hs9j_r, hs9j_m⟩ := step_j (imm := 2096736#21) (dst := pcH4)
     (by rw [CodeAt.fetch_at hcH1 10 0xe61ff06f#32 rfl s9 hs9_pc']; rfl)
     (by rw [hs9_pc']; decide)
-  -- Step 9: ba9 (1w @ H4[0]) + jal dpRow (PD p=0 row 11: S = 449)
   have hr9a := symRun_reloc ba9Blk rfl (by simpa [ba9Code] using CodeAt.sub hcH4 0 1 (by decide)) s9j hs9j_pc trivial
   let u9 := ba9Blk.res.st.toState s9j (ba9Blk.res.pc.eval s9j + (pcH4 - 0x1000#64))
   have hu9_pc : u9.pc = pcH4 + W 4 := bv_reloc_pc0 pcH4 4
@@ -2132,7 +2087,7 @@ theorem buildAllDp2_run {im : Image}
     dpRowVf_run hcRow (w := 54) (p := 0) (k := 10) (src := 0xfea4e0 + 8 * 1180)
       (dst := 0xfea4e0 + 8 * 1619) (L := 439) (S := 449) (s := v9)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u9.pc + signExtend21 1868#21 = 0x2be4#64; rw [hu9_pc]; decide)
+      (by change u9.pc + signExtend21 1868#21 = 0x2bd4#64; rw [hu9_pc]; decide)
       ((hu9_pres .x10 (by decide)).trans hs9_10)
       ((hu9_pres .x11 (by decide)).trans hs9_11)
       ((hu9_pres .x12 (by decide)).trans hs9_12)
@@ -2152,28 +2107,26 @@ theorem buildAllDp2_run {im : Image}
     dataAt_pd_spec0
       (fun r hr => (hs8_rows r hr).keep hs10_m_s8 (by interval_cases r <;> decide) (.inl (by interval_cases r <;> decide)))
       (hs9_row.keep (fun q hq => (hs10_m q hq).trans (hu9_m q)) (by decide) (.inl (by decide))) hs10_row
-  -- Bridge H4[2] @ 0x25f4 -> pcTB @ 0x29e0
   obtain ⟨s10j, hj9j, hs10j_pc, hs10j_r, hs10j_m⟩ := step_j (imm := 1348#21) (dst := pcTB)
     (by rw [CodeAt.fetch_at hcH4 2 0x5440006f#32 rfl s10 hs10_pc']; rfl)
     (by rw [hs10_pc']; decide)
-  -- Step 10: ba10 (3w @ pcTB[0..3)) + j pcH2 @ pcTB[3] + jal copyWords @ H2[0] (copy 961 words 0xff8e30 -> 0xfee580)
   have hr10a := symRun_reloc ba10Blk rfl (by simpa [ba10Code] using CodeAt.sub hcTB 0 3 (by decide)) s10j hs10j_pc trivial
   let u10a := ba10Blk.res.st.toState s10j (ba10Blk.res.pc.eval s10j + (pcTB - 0x1000#64))
   have hu10a_pc : u10a.pc = pcTB + W 12 := bv_reloc_pc0 pcTB 12
   have hu10a_m : ∀ q, u10a.getMem q = s10.getMem q := fun q => (SymState.memEq_of_nil rfl s10j _ q).trans (hs10j_m q)
   have hu10a_pres : RegsPreserved [.x5, .x10] s10 u10a := fun r hr => (SymState.regsPreserved rfl s10j _ r hr).trans (hs10j_r r)
-  obtain ⟨u10, hj10j, hu10_pc, hu10_r, hu10_m'⟩ := step_j (imm := 2091464#21) (dst := pcH2)
-    (by rw [CodeAt.fetch_at hcTB 3 0x9c9fe06f#32 rfl u10a hu10a_pc]; rfl)
+  obtain ⟨u10, hj10j, hu10_pc, hu10_r, hu10_m'⟩ := step_j (imm := 2091480#21) (dst := pcH2)
+    (by rw [CodeAt.fetch_at hcTB 3 0x9d9fe06f#32 rfl u10a hu10a_pc]; rfl)
     (by rw [hu10a_pc]; decide)
   have hu10_m : ∀ q, u10.getMem q = s10.getMem q := fun q => (hu10_m' q).trans (hu10a_m q)
   have hu10_pres : RegsPreserved [.x5, .x10] s10 u10 := fun r hr => (hu10_r r).trans (hu10a_pres r hr)
-  have hf10 : fetch im u10 = some (.base (.JAL .x1 2860#21)) := by
-    rw [CodeAt.fetch_at hcH2 0 0x32d000ef#32 rfl u10 hu10_pc]; rfl
+  have hf10 : fetch im u10 = some (.base (.JAL .x1 2844#21)) := by
+    rw [CodeAt.fetch_at hcH2 0 0x31d000ef#32 rfl u10 hu10_pc]; rfl
   have hj10 := step_jal hf10
-  let v10 := (u10.setReg .x1 (u10.pc + 4#64)).setPC (u10.pc + signExtend21 2860#21)
+  let v10 := (u10.setReg .x1 (u10.pc + 4#64)).setPC (u10.pc + signExtend21 2844#21)
   obtain ⟨s11, hr11, hs11_pc, hs11_pres, hs11_11, hs11_cp, hs11_m⟩ :=
     copyWords_run hcCopy (src := 0xff8e30) (dst := 0xfee580) (n := 961) (s := v10)
-      (by change u10.pc + signExtend21 2860#21 = 0x1ee0#64; rw [hu10_pc]; decide)
+      (by change u10.pc + signExtend21 2844#21 = 0x1ed0#64; rw [hu10_pc]; decide)
       ((jal_getReg_ne (by decide)).trans ((hu10_r .x10).trans rfl))
       ((jal_getReg_ne (by decide)).trans ((hu10_pres .x11 (by decide)).trans hs10_11))
       ((jal_getReg_ne (by decide)).trans ((hu10_r .x5).trans rfl)) (by decide)
@@ -2195,7 +2148,6 @@ theorem buildAllDp2_run {im : Image}
     exact hs7_dp54_r8 r hr i hi
   have hs11_spec1a : DataAt (((PairedDisk.spec.drop 12).take 9).flatMap PairedDisk.chunk) 0xfee580 s11 :=
     dataAt_pd_spec1a hs11_p8_rows
-  -- Step 11: ba11 (4w @ H2[1..5)) + jal dpRow @ H2[5] (PD p=8 row 9, S=396; a2=53 preserved by copyWords!)
   have hr11a := symRun_reloc ba11Blk rfl (CodeAt.sub hcH2 1 4 (by decide)) s11 hs11_pc' trivial
   let u11 := ba11Blk.res.st.toState s11 (ba11Blk.res.pc.eval s11 + ((pcH2 + W 4) - 0x1000#64))
   have hu11_pc : u11.pc = pcH2 + W 20 := rel_pc pcH2 1 4
@@ -2203,14 +2155,14 @@ theorem buildAllDp2_run {im : Image}
   have hu11_pres : RegsPreserved [.x10, .x13, .x14, .x15] s11 u11 := SymState.regsPreserved rfl s11 _
   have hu11_10 : u11.getReg .x10 = W 0xfefce0 := by
     simp only [u11, SymState.toState_getReg, ba11Blk.res, RegFile.get, E.eval, BinOp.eval, hs11_11]; decide
-  have hf11 : fetch im u11 = some (.base (.JAL .x1 6172#21)) := by
-    rw [CodeAt.fetch_at hcH2 5 0x01d010ef#32 rfl u11 hu11_pc]; rfl
+  have hf11 : fetch im u11 = some (.base (.JAL .x1 6156#21)) := by
+    rw [CodeAt.fetch_at hcH2 5 0x00d010ef#32 rfl u11 hu11_pc]; rfl
   have hj11 := step_jal hf11
-  let v11 := (u11.setReg .x1 (u11.pc + 4#64)).setPC (u11.pc + signExtend21 6172#21)
+  let v11 := (u11.setReg .x1 (u11.pc + 4#64)).setPC (u11.pc + signExtend21 6156#21)
   obtain ⟨s12, hr12, hs12_pc, hs12_pres, hs12_10, hs12_11, hs12_12, hs12_13, hs12_14, _, hs12_row, hs12_m⟩ :=
     dpRowVf_run hcRow (w := 54) (p := 8) (k := 8) (src := 0xfefce0) (dst := 0xff0388) (L := 213) (S := 396) (s := v11)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u11.pc + signExtend21 6172#21 = 0x2be4#64; rw [hu11_pc]; decide)
+      (by change u11.pc + signExtend21 6156#21 = 0x2bd4#64; rw [hu11_pc]; decide)
       hu11_10 ((hu11_pres .x11 (by decide)).trans hs11_11)
       ((hu11_pres .x12 (by decide)).trans hs11_12) rfl rfl rfl
       (fun i hi => (hu11_m _).trans (hs11_p8_rows 8 le_rfl i hi))
@@ -2218,18 +2170,17 @@ theorem buildAllDp2_run {im : Image}
   have hs12_pc' : s12.pc = pcH2 + W 24 := jal_ret_eq hs12_pc (by decide) (pcH2 + W 20) hu11_pc (by decide)
   have hs12_2 : s12.getReg .x2 = s.getReg .x2 :=
     (hs12_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu11_pres .x2 (by decide)).trans hs11_2))
-  -- Step 12: ba12 (1w @ H2[6]: t0=239) + j 0x2658 + jal copyWords (preserves a0=0xff0388 and a2=53!)
   have hr12a := symRun_reloc ba12Blk rfl (CodeAt.sub hcH2 6 1 (by decide)) s12 hs12_pc' trivial
   let u12a := ba12Blk.res.st.toState s12 (ba12Blk.res.pc.eval s12 + ((pcH2 + W 24) - 0x1000#64))
   have hu12a_pc : u12a.pc = pcH2 + W 28 := rel_pc pcH2 6 1
   have hu12a_m : ∀ q, u12a.getMem q = s12.getMem q := SymState.memEq_of_nil rfl s12 _
   have hu12a_pres : RegsPreserved [.x5] s12 u12a := SymState.regsPreserved rfl s12 _
-  have hf12j : fetch im u12a = some (.base (.JAL .x0 4744#21)) := by
-    rw [CodeAt.fetch_at hcH2 7 0x2880106f#32 rfl u12a hu12a_pc]; rfl
+  have hf12j : fetch im u12a = some (.base (.JAL .x0 4728#21)) := by
+    rw [CodeAt.fetch_at hcH2 7 0x2780106f#32 rfl u12a hu12a_pc]; rfl
   have hj12j := step_jal hf12j
-  let u12 := (u12a.setReg .x0 (u12a.pc + 4#64)).setPC (u12a.pc + signExtend21 4744#21)
-  have hu12_pc : u12.pc = 0x2658#64 := by
-    change u12a.pc + signExtend21 4744#21 = 0x2658#64; rw [hu12a_pc]; decide
+  let u12 := (u12a.setReg .x0 (u12a.pc + 4#64)).setPC (u12a.pc + signExtend21 4728#21)
+  have hu12_pc : u12.pc = 0x2648#64 := by
+    change u12a.pc + signExtend21 4728#21 = 0x2648#64; rw [hu12a_pc]; decide
   have hu12_m : ∀ q, u12.getMem q = s12.getMem q := fun q => jal_getMem.trans (hu12a_m q)
   have hu12_pres : RegsPreserved [.x5] s12 u12 := fun r hr => by
     by_cases h0 : r = .x0
@@ -2243,12 +2194,12 @@ theorem buildAllDp2_run {im : Image}
   let v12 := (u12.setReg .x1 (u12.pc + 4#64)).setPC (u12.pc + signExtend21 2095240#21)
   obtain ⟨s13, hr13, hs13_pc, hs13_pres, hs13_11, hs13_cp, hs13_m⟩ :=
     copyWords_run hcCopy (src := 0xff0388) (dst := 0xff0fe8) (n := 239) (s := v12)
-      (by change u12.pc + signExtend21 2095240#21 = 0x1ee0#64; rw [hu12_pc]; decide)
+      (by change u12.pc + signExtend21 2095240#21 = 0x1ed0#64; rw [hu12_pc]; decide)
       ((jal_getReg_ne (by decide)).trans ((hu12_pres .x10 (by decide)).trans hs12_10))
       ((jal_getReg_ne (by decide)).trans ((hu12_pres .x11 (by decide)).trans hs12_11))
       ((jal_getReg_ne (by decide)).trans hu12_5) (by decide)
       (by decide) (by decide) (by decide) (by decide) (.inl (by decide))
-  have hs13_pc' : s13.pc = 0x2658#64 + W 4 :=
+  have hs13_pc' : s13.pc = 0x2648#64 + W 4 :=
     by rw [hs13_pc, jal_getReg_eq (by decide), hu12_pc]; decide
   have hs13_2 : s13.getReg .x2 = s.getReg .x2 :=
     (hs13_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu12_pres .x2 (by decide)).trans hs12_2))
@@ -2262,10 +2213,9 @@ theorem buildAllDp2_run {im : Image}
     (hs13_pres .x14 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu12_pres .x14 (by decide)).trans hs12_14))
   have hs13_row9b : HalfRow s13 54 8 9 0xff0fe8 239 := fun i hi =>
     (hs13_cp i hi).trans (jal_getMem.trans ((hu12_m _).trans (hs12_row i (by omega))))
-  -- Step 13: ba13 (1w @ 0x27b8: a5=449) + jal dpRow @ 0x27bc (PD p=8 row 10, S=449)
   have hr13a := symRun_reloc ba13Blk rfl (CodeAt.sub hcT 1 1 (by decide)) s13 hs13_pc' trivial
-  let u13 := ba13Blk.res.st.toState s13 (ba13Blk.res.pc.eval s13 + ((0x2658#64 + W 4) - 0x1000#64))
-  have hu13_pc : u13.pc = 0x2658#64 + W 8 := rel_pc 0x2658#64 1 1
+  let u13 := ba13Blk.res.st.toState s13 (ba13Blk.res.pc.eval s13 + ((0x2648#64 + W 4) - 0x1000#64))
+  have hu13_pc : u13.pc = 0x2648#64 + W 8 := rel_pc 0x2648#64 1 1
   have hu13_m : ∀ q, u13.getMem q = s13.getMem q := SymState.memEq_of_nil rfl s13 _
   have hu13_pres : RegsPreserved [.x15] s13 u13 := SymState.regsPreserved rfl s13 _
   have hu13_15 : u13.getReg .x15 = W 449 := rfl
@@ -2276,7 +2226,7 @@ theorem buildAllDp2_run {im : Image}
   obtain ⟨s14, hr14, hs14_pc, hs14_pres, _, hs14_11, _, _, _, _, hs14_row, hs14_m⟩ :=
     dpRowVf_run hcRow (w := 54) (p := 8) (k := 9) (src := 0xff0388) (dst := 0xff1760) (L := 396) (S := 449) (s := v13)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change u13.pc + signExtend21 1412#21 = 0x2be4#64; rw [hu13_pc]; decide)
+      (by change u13.pc + signExtend21 1412#21 = 0x2bd4#64; rw [hu13_pc]; decide)
       ((jal_getReg_ne (by decide)).trans ((hu13_pres .x10 (by decide)).trans hs13_10))
       ((jal_getReg_ne (by decide)).trans ((hu13_pres .x11 (by decide)).trans hs13_11))
       ((jal_getReg_ne (by decide)).trans ((hu13_pres .x12 (by decide)).trans hs13_12))
@@ -2285,20 +2235,19 @@ theorem buildAllDp2_run {im : Image}
       ((jal_getReg_ne (by decide)).trans hu13_15)
       (fun i hi => jal_getMem.trans ((hu13_m _).trans ((read_away hs13_m (by omega) (.inl (by omega))).trans (jal_getMem.trans ((hu12_m _).trans (hs12_row i hi))))))
       (by decide) (by decide) (by decide) (by decide) (.inl (by decide))
-  have hs14_pc' : s14.pc = 0x2658#64 + W 12 :=
+  have hs14_pc' : s14.pc = 0x2648#64 + W 12 :=
     by rw [hs14_pc, jal_getReg_eq (by decide), hu13_pc]; decide
   have hs14_2 : s14.getReg .x2 = s.getReg .x2 :=
     (hs14_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans ((hu13_pres .x2 (by decide)).trans hs13_2))
-  -- Step 14: ba14 (2w @ 0x27c0: a0=sp-806, t0=6) + j 0x2a18 (word 5 of tail -> vfMainCode2!)
   have hr14a := symRun_reloc ba14Blk rfl (CodeAt.sub hcT 3 2 (by decide)) s14 hs14_pc' trivial
-  let u14 := ba14Blk.res.st.toState s14 (ba14Blk.res.pc.eval s14 + ((0x2658#64 + W 12) - 0x1000#64))
-  have hu14_pc : u14.pc = 0x2658#64 + W 20 := rel_pc 0x2658#64 3 2
+  let u14 := ba14Blk.res.st.toState s14 (ba14Blk.res.pc.eval s14 + ((0x2648#64 + W 12) - 0x1000#64))
+  have hu14_pc : u14.pc = 0x2648#64 + W 20 := rel_pc 0x2648#64 3 2
   have hu14_m : ∀ q, u14.getMem q = s14.getMem q := SymState.memEq_of_nil rfl s14 _
   have hu14_pres : RegsPreserved [.x5, .x10] s14 u14 := SymState.regsPreserved rfl s14 _
   have hu14_10 : u14.getReg .x10 = W 0xfffca0 := by
     simp only [u14, SymState.toState_getReg, ba14Blk.res, RegFile.get, E.eval, BinOp.eval, hs14_2, h2]; decide
   have hu14_5 : u14.getReg .x5 = W 6 := rfl
-  obtain ⟨t, hrRet, ht_pc, ht_r, ht_m⟩ := step_j (imm := 940#21) (dst := 0x2a18#64)
+  obtain ⟨t, hrRet, ht_pc, ht_r, ht_m⟩ := step_j (imm := 940#21) (dst := 0x2a08#64)
     (by rw [CodeAt.fetch_at hcT 5 0x3ac0006f#32 rfl u14 hu14_pc]; rfl)
     (by rw [hu14_pc]; decide)
   have hs13_m' : MemEqOutside [(0xff0fe8, 0xff0fe8 + 8 * 239)] s12 s13 :=
@@ -2364,10 +2313,7 @@ theorem buildAllDp2_run {im : Image}
     (ht_r .x11).trans ((hu14_pres .x11 (by decide)).trans hs14_11),
     (ht_r .x5).trans hu14_5,
     ht_tables, ht_block, mem_trans_two hs7_m_s hm_pd⟩
-
 /-! ### 7. Shared `foldGlue` + `vfMain` + `verifyBoot_core` -/
-
-
 private theorem fold_bytes_eq :
     DpBoot.folds = paddedFoldTable (Survive.Fold91.row91 1) ++ paddedFoldTable (Survive.Fold91.row91 0) := by
   have h0 : dataSections.getD 0 (0, []) = (RO_FOLD_ODD, paddedFoldTable (Survive.Fold91.row91 1)) :=
@@ -2378,14 +2324,12 @@ private theorem fold_bytes_eq :
   have ht : dataSections.take 2 = [dataSections.getD 0 (0, []), dataSections.getD 1 (0, [])] := rfl
   rw [ht, h0, h1]
   simp
-
 private theorem descOdd_halves2 : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((vsgAndTail2.drop (8 * ((385 + i) / 4))).take 8)) ((385 + i) % 4)).toNat =
       FoldGen.descOdd.getD i 0 := by decide +kernel
 private theorem descEven_halves2 : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((vsgAndTail2.drop (8 * ((394 + i) / 4))).take 8)) ((394 + i) % 4)).toNat =
       FoldGen.descEven.getD i 0 := by decide +kernel
-
 private def nibA (S c : Nat) : Nat → Nat → Nat → Nat × Nat × Nat × List Nat
   | 0, ptr, buf => (ptr, buf, 0, [])
   | k + 1, ptr, buf =>
@@ -2404,7 +2348,6 @@ private def nibA (S c : Nat) : Nat → Nat → Nat → Nat × Nat × Nat × List
       match nibA S c k ptr buf with
       | (p', b', s', o') =>
         (p', b', 3 + 2 + s', o')
-
 private def nibC (S : Nat) : Nat → Nat → Nat → Nat × Nat × Nat × List Nat
   | 0, ptr, buf => (ptr, buf, 0, [])
   | k + 1, ptr, buf =>
@@ -2414,7 +2357,6 @@ private def nibC (S : Nat) : Nat → Nat → Nat → Nat × Nat × Nat × List N
       match nibC S k p1 b1 with
       | (p', b', s', o') =>
         (p', b', 1 + s1 + 2 + s', o1 ++ o')
-
 private def nibAOk (S c : Nat) : Nat → Nat → Nat → Bool
   | 0, ptr, buf => decide (ptr ≤ 45 ∧ buf < 256)
   | k + 1, ptr, buf =>
@@ -2427,7 +2369,6 @@ private def nibAOk (S c : Nat) : Nat → Nat → Nat → Bool
         decide (1 ≤ buf % 16 ∧ buf < 256) && nibAOk S c k ptr (buf / 16)
     else
       nibAOk S c k ptr buf
-
 private def nibCOk (S : Nat) : Nat → Nat → Nat → Bool
   | 0, ptr, buf => decide (ptr ≤ 45 ∧ buf < 256)
   | k + 1, ptr, buf =>
@@ -2435,7 +2376,6 @@ private def nibCOk (S : Nat) : Nat → Nat → Nat → Bool
     match nibA S c 7 ptr buf with
     | (p1, b1, _, _) =>
       nibAOk S c 7 ptr buf && nibCOk S k p1 b1
-
 private def nibO_8_0 : List Nat := [393728,393728,393728,393728,393728,393728,393728,328448,328448,328448,328448,328448,263168,263168,263168,263168,197888,197888,197888,197888,132608,132608,132608,132608,132608,67328,67328,67328,67328,67328,2048,2048,2048,2048,2048,2048,2048,2048]
 private theorem nibA_8_0 : nibA 8 0 7 0 0 = (4, 9, 251, nibO_8_0) := by decide +kernel
 private theorem nibAOk_8_0 : nibAOk 8 0 7 0 0 = true := by decide +kernel
@@ -2502,7 +2442,6 @@ private theorem nib_out_all :
     (nibO_8_0 ++ nibO_8_1 ++ nibO_8_2 ++ nibO_8_3 ++ nibO_8_4 ++ nibO_8_5 ++ nibO_8_6 ++ nibO_8_7 ++ nibO_8_8) ++
     (nibO_9_0 ++ nibO_9_1 ++ nibO_9_2 ++ nibO_9_3 ++ nibO_9_4 ++ nibO_9_5 ++ nibO_9_6 ++ nibO_9_7 ++ nibO_9_8) =
     rleExpand poolRleHws := by decide +kernel
-
 private theorem nib_spec_eq :
     let r1 := nibC 8 9 0 0
     let r2 := nibC 9 9 r1.1 r1.2.1
@@ -2512,7 +2451,6 @@ private theorem nib_spec_eq :
   dsimp only
   rw [nibC_8_eq, nibC_9_eq]
   exact ⟨by simpa only [List.append_assoc] using nib_out_all, rfl, nibCOk_8_eq, nibCOk_9_eq⟩
-
 private theorem nibA_succ_valid {S c m ptr buf : Nat} (h : m + c ≤ S ∧ S - c - m < 9) :
     nibA S c (m + 1) ptr buf =
       let ptr1 := if buf = 0 then ptr + 1 else ptr
@@ -2524,34 +2462,29 @@ private theorem nibA_succ_valid {S c m ptr buf : Nat} (h : m + c ≤ S ∧ S - c
   conv_lhs => unfold nibA
   rw [if_pos h]
   by_cases hb : buf = 0 <;> simp [hb]
-
 private theorem nibA_succ_invalid {S c m ptr buf : Nat} (h : ¬(m + c ≤ S ∧ S - c - m < 9)) :
     nibA S c (m + 1) ptr buf =
       let r := nibA S c m ptr buf
       (r.1, r.2.1, 3 + 2 + r.2.2.1, r.2.2.2) := by
   conv_lhs => unfold nibA
   rw [if_neg h]
-
 private theorem nibC_succ (S m ptr buf : Nat) :
     nibC S (m + 1) ptr buf =
       let r1 := nibA S (8 - m) 7 ptr buf
       let r2 := nibC S m r1.1 r1.2.1
       (r2.1, r2.2.1, 1 + r1.2.2.1 + 2 + r2.2.2.1, r1.2.2.2 ++ r2.2.2.2) := by
   conv_lhs => unfold nibC
-
 private theorem nibCOk_succ (S m ptr buf : Nat) :
     nibCOk S (m + 1) ptr buf =
       (nibAOk S (8 - m) 7 ptr buf &&
        nibCOk S m (nibA S (8 - m) 7 ptr buf).1 (nibA S (8 - m) 7 ptr buf).2.1) := by
   conv_lhs => unfold nibCOk
-
 private theorem wrote_congr_src {s s' t : MachineState} {base : Nat} {cs : List Nat}
     (w : FoldGen.Wrote s t base cs) (hm : ∀ q, s.getMem q = s'.getMem q) :
     FoldGen.Wrote s' t base cs :=
   ⟨w.cells,
    fun a ha haz ho => (w.out a ha haz ho).trans (FoldGen.w32_congr hm a),
    fun q hq => (w.keys q hq).trans (hm q)⟩
-
 private theorem nib_val_arith (a b c : Nat) (ha : a < 7) (hb : b < 9) (hc : c < 9) :
     ((W a <<< ((16#64 : Word).toNat % 64)) ||| (W b <<< ((8#64 : Word).toNat % 64))) ||| W c =
       W (a * 65536 + b * 256 + c) := by
@@ -2572,7 +2505,6 @@ private theorem nib_val_arith (a b c : Nat) (ha : a < 7) (hb : b < 9) (hc : c < 
     have : (a * 256 + b) * 2^8 = a * 65536 + b * 256 := by omega
     rw [← this]; omega
   rw [h1', h2']
-
 private theorem byte_of_dataAt {bs : List Byte} {base : Nat} {s : MachineState}
     (h : DataAt bs base s) (hb8 : base % 8 = 0) (hbnd : base + bs.length ≤ MEMORY_BYTES)
     (i : Nat) (hi : i < bs.length) :
@@ -2591,7 +2523,6 @@ private theorem byte_of_dataAt {bs : List Byte} {base : Nat} {s : MachineState}
     omega
   unfold MachineState.getByte
   rw [hal, hmod, h (i / 8) (by omega)]
-
 private def poolNibByteOk (i : Nat) : Bool :=
   extractByte (bytesToWordLE ((vsgAndTail2.drop (8 * ((725 + i) / 8))).take 8)) ((725 + i) % 8) ==
     poolNibBytes.getD i 0#8
@@ -2601,7 +2532,6 @@ private theorem poolNib_bytes2 : ∀ i < 45,
       poolNibBytes.getD i 0#8 := fun i hi => by
   have h := List.all_eq_true.mp poolNibByteOk_all i (List.mem_range.mpr hi)
   exact beq_iff_eq.mp h
-
 private abbrev pnInitCode   : List (BitVec 32) := poolNibPart1.take 2
 private abbrev pnSLoopCode  : List (BitVec 32) := (poolNibPart1.drop 2).take 1
 private abbrev pnCLoopCode  : List (BitVec 32) := (poolNibPart1.drop 3).take 1
@@ -2613,24 +2543,23 @@ private abbrev pnANextCode  : List (BitVec 32) := (poolNibTail7.drop 4).take 2
 private abbrev pnCNextCode  : List (BitVec 32) := poolNibMid4.take 2
 private abbrev pnSNext1Code : List (BitVec 32) := poolNibMid4.drop 2
 private abbrev pnSNext2Code : List (BitVec 32) := poolNibEnd2.take 1
-shrincs_block pnInitB    := symRun {} pnInitCode   0x2450#64 2
-shrincs_block pnSLoopB   := symRun {} pnSLoopCode  0x2458#64 1
-shrincs_block pnCLoopB   := symRun {} pnCLoopCode  0x245c#64 1
-shrincs_block pnAChkB    := symRun {} pnAChkCode   0x2460#64 3
-shrincs_block pnValB     := symRun {} pnValCode    0x246c#64 5
-shrincs_block pnPopB     := symRun {} pnPopCode    0x2488#64 3
-shrincs_block pnInStepB  := symRun {} pnInStepCode 0x2cc8#64 3
-shrincs_block pnANextB   := symRun {} pnANextCode  0x2cd4#64 2
-shrincs_block pnCNextB   := symRun {} pnCNextCode  0x2b60#64 2
-shrincs_block pnSNext1B  := symRun {} pnSNext1Code 0x2b68#64 2
-shrincs_block pnSNext2B  := symRun {} pnSNext2Code 0x23bc#64 1
-
-private theorem pn_inner_run {im : Image} (hc2 : CodeAt im 0x2cc4#64 poolNibTail7) :
+shrincs_block pnInitB    := symRun {} pnInitCode   0x2440#64 2
+shrincs_block pnSLoopB   := symRun {} pnSLoopCode  0x2448#64 1
+shrincs_block pnCLoopB   := symRun {} pnCLoopCode  0x244c#64 1
+shrincs_block pnAChkB    := symRun {} pnAChkCode   0x2450#64 3
+shrincs_block pnValB     := symRun {} pnValCode    0x245c#64 5
+shrincs_block pnPopB     := symRun {} pnPopCode    0x2478#64 3
+shrincs_block pnInStepB  := symRun {} pnInStepCode 0x2cb8#64 3
+shrincs_block pnANextB   := symRun {} pnANextCode  0x2cc4#64 2
+shrincs_block pnCNextB   := symRun {} pnCNextCode  0x2b50#64 2
+shrincs_block pnSNext1B  := symRun {} pnSNext1Code 0x2b58#64 2
+shrincs_block pnSNext2B  := symRun {} pnSNext2Code 0x23ac#64 1
+private theorem pn_inner_run {im : Image} (hc2 : CodeAt im 0x2cb4#64 poolNibTail7) :
     ∀ (cnt dst v : Nat) (s : MachineState), 1 ≤ cnt → cnt < 16 → v < 2 ^ 32 →
-      s.pc = 0x2cc4#64 →
+      s.pc = 0x2cb4#64 →
       s.getReg .x11 = W dst → s.getReg .x6 = W v → s.getReg .x7 = W cnt →
       dst % 4 = 0 → dst + 4 * cnt ≤ MEMORY_BYTES →
-      ∃ t, Steps im s (4 * cnt) (4 * cnt) t ∧ t.pc = 0x2cd4#64 ∧
+      ∃ t, Steps im s (4 * cnt) (4 * cnt) t ∧ t.pc = 0x2cc4#64 ∧
         RegsPreserved [.x7, .x11] s t ∧ t.getReg .x11 = W (dst + 4 * cnt) ∧
         FoldGen.Wrote s t dst (List.replicate cnt v) := by
   have hm := mem24
@@ -2643,10 +2572,10 @@ private theorem pn_inner_run {im : Image} (hc2 : CodeAt im 0x2cc4#64 poolNibTail
       rw [CodeAt.fetch_at hc2 0 0x0065a023#32 rfl s hpc]; rfl
     have hrW := FoldGen.step_sw hfW (p := dst) (v := v) (by rw [h11]; exact BitVec.add_zero _) h6 hd4 (by omega)
     let u := (s.setWord32 (W dst) (BitVec.ofNat 32 v)).setPC (s.pc + 4)
-    have hupc : u.pc = 0x2cc8#64 := by show s.pc + 4 = _; rw [hpc]; rfl
+    have hupc : u.pc = 0x2cb8#64 := by show s.pc + 4 = _; rw [hpc]; rfl
     have huw : FoldGen.Wrote s u dst [v] :=
       (FoldGen.Wrote.one s hd4 (by omega) hv).congr (fun _ => MachineState.getMem_setPC)
-    have hcS : CodeAt im 0x2cc8#64 pnInStepCode :=
+    have hcS : CodeAt im 0x2cb8#64 pnInStepCode :=
       code_slice hc2 1 3 (by decide) (by decide) (by decide)
     let v1 := pnInStepB.res.toState u
     have hrS : Steps im u 3 3 v1 := symRun_sound pnInStepB hcS u hupc trivial
@@ -2659,7 +2588,7 @@ private theorem pn_inner_run {im : Image} (hc2 : CodeAt im 0x2cc4#64 poolNibTail
       simp only [v1, Result.toState_getReg, pnInStepB.res, RegFile.get, E.eval, BinOp.eval, u,
         MachineState.getReg_setPC, FoldGen.getReg_setWord32, h7]
       exact W_sub1 (by omega) (by omega)
-    have hv1_pc : v1.pc = if k = 0 then 0x2cd4#64 else 0x2cc4#64 := by
+    have hv1_pc : v1.pc = if k = 0 then 0x2cc4#64 else 0x2cb4#64 := by
       dsimp only [v1, Result.toState_pc]
       simp only [pnInStepB.res, E.eval, BinOp.eval, CmpOp.eval, u,
         MachineState.getReg_setPC, FoldGen.getReg_setWord32, h7]
@@ -2682,24 +2611,22 @@ private theorem pn_inner_run {im : Image} (hc2 : CodeAt im 0x2cc4#64 poolNibTail
         by rw [ht11]; exact congrArg W (by omega), ?_⟩
       have htw' : FoldGen.Wrote v1 t (dst + 4 * [v].length) (List.replicate (k' + 1) v) := htw
       exact (huw.congr hv1_mem).append htw' hd4 (by simp [List.length_replicate]; omega)
-
 private def pnAClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x17, .x28, .x30]
 private def pnCClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x15, .x17, .x28, .x30]
 private def pnAllClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x14, .x15, .x17, .x28, .x29, .x30]
-
-private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) (hc2 : CodeAt im 0x2cc4#64 poolNibTail7)
+private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2440#64 poolNibPart1) (hc2 : CodeAt im 0x2cb4#64 poolNibTail7)
     (src : Nat) (hsrc_hi : src + 45 ≤ MEMORY_BYTES) :
     ∀ (S c k ptr buf dst : Nat) (s : MachineState),
       S ≤ 9 → c < 9 → k ≤ 7 → 1 ≤ k →
       nibAOk S c k ptr buf = true →
-      s.pc = 0x2460#64 →
+      s.pc = 0x2450#64 →
       s.getReg .x14 = W S → s.getReg .x29 = W 9 → s.getReg .x15 = W c →
       s.getReg .x17 = W (k - 1) → s.getReg .x10 = W (src + ptr) →
       s.getReg .x30 = W buf → s.getReg .x11 = W dst →
       dst % 4 = 0 → dst + 4 * (nibA S c k ptr buf).2.2.2.length ≤ src - src % 8 →
       (∀ i < 45, s.getByte (W (src + i)) = poolNibBytes.getD i 0#8) →
       let r := nibA S c k ptr buf
-      ∃ t, Steps im s r.2.2.1 r.2.2.1 t ∧ t.pc = 0x2cdc#64 ∧
+      ∃ t, Steps im s r.2.2.1 r.2.2.1 t ∧ t.pc = 0x2ccc#64 ∧
         RegsPreserved pnAClob s t ∧
         t.getReg .x10 = W (src + r.1) ∧ t.getReg .x30 = W r.2.1 ∧
         t.getReg .x11 = W (dst + 4 * r.2.2.2.length) ∧
@@ -2711,8 +2638,8 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
   | succ m ih =>
     intro ptr buf dst s hS hc hml _ hok hpc h14 h29 h15 h17 h10 h30 h11 hd4 hsep hread
     have h17' : s.getReg .x17 = W m := by simpa using h17
-    have hcAChk : CodeAt im 0x2460#64 pnAChkCode := code_slice hc1 4 3 (by decide) (by decide) (by decide)
-    have hcANext : CodeAt im 0x2cd4#64 pnANextCode := code_slice hc2 4 2 (by decide) (by decide) (by decide)
+    have hcAChk : CodeAt im 0x2450#64 pnAChkCode := code_slice hc1 4 3 (by decide) (by decide) (by decide)
+    have hcANext : CodeAt im 0x2cc4#64 pnANextCode := code_slice hc2 4 2 (by decide) (by decide) (by decide)
     let u1 := pnAChkB.res.toState s
     have hr1 : Steps im s 3 3 u1 := symRun_sound pnAChkB hcAChk s hpc trivial
     have hu1_m : ∀ q, u1.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
@@ -2730,11 +2657,11 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
       rw [hok_eq] at hok
       have h28_nat : u1.getReg .x28 = W (S - c - m) := by
         rw [h28_eval, W_sub (by omega), W_sub (by omega)]
-      have hu1_pc : u1.pc = 0x246c#64 := by
+      have hu1_pc : u1.pc = 0x245c#64 := by
         dsimp only [u1, Result.toState_pc]
         simp only [pnAChkB.res, E.eval, BinOp.eval, CmpOp.eval, h14, h15, h17', h29]
         rw [W_sub (by omega), W_sub (by omega), W_ult_iff (by omega) (by decide), decide_eq_true (by omega)]; rfl
-      have hcVal : CodeAt im 0x246c#64 pnValCode := code_slice hc1 7 5 (by decide) (by decide) (by decide)
+      have hcVal : CodeAt im 0x245c#64 pnValCode := code_slice hc1 7 5 (by decide) (by decide) (by decide)
       let u2 := pnValB.res.toState u1
       have hr2 : Steps im u1 5 5 u2 := symRun_sound pnValB hcVal u1 hu1_pc trivial
       have hu2_m : ∀ q, u2.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u1 _ q).trans (hu1_m q)
@@ -2750,7 +2677,7 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
       set buf1 := if buf = 0 then (poolNibBytes.getD ptr 0#8).toNat else buf
       set lc   := if buf = 0 then 2 else 0
       have hbuf_step :
-          ∃ u3, Steps im u2 lc lc u3 ∧ u3.pc = 0x2488#64 ∧
+          ∃ u3, Steps im u2 lc lc u3 ∧ u3.pc = 0x2478#64 ∧
             RegsPreserved [.x5, .x6, .x10, .x28, .x30] s u3 ∧
             u3.getReg .x6 = W (m * 65536 + (S - c - m) * 256 + c) ∧
             u3.getReg .x10 = W (src + ptr1) ∧ u3.getReg .x30 = W buf1 ∧
@@ -2759,7 +2686,7 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
         · simp only [ptr1, buf1, lc, if_pos hbuf0] at hok ⊢
           rw [Bool.and_eq_true, decide_eq_true_eq] at hok
           obtain ⟨⟨hptr_lt, hcnt_pos, hb1_lt⟩, hok_next⟩ := hok
-          have hu2_pc : u2.pc = 0x2480#64 := by
+          have hu2_pc : u2.pc = 0x2470#64 := by
             dsimp only [u2, Result.toState_pc]
             simp only [pnValB.res, E.eval, CmpOp.eval, (hu1_p .x30 (by decide)).trans h30, hbuf0]
             rfl
@@ -2771,7 +2698,7 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
               unfold W; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega) (by omega)
           have hrL := Steps.of_lbu hfL hvL
           let u2a := (u2.setReg .x30 ((u2.getByte (u2.getReg .x10 + signExtend12 0#12)).zeroExtend 64)).setPC (u2.pc + 4#64)
-          have hu2a_pc : u2a.pc = 0x2484#64 := by show u2.pc + 4#64 = _; rw [hu2_pc]; rfl
+          have hu2a_pc : u2a.pc = 0x2474#64 := by show u2.pc + 4#64 = _; rw [hu2_pc]; rfl
           have hu2a_30 : u2a.getReg .x30 = W (poolNibBytes.getD ptr 0#8).toNat := by
             simp only [u2a, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide : Reg.x30 ≠ .x0),
               hu2_10, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
@@ -2811,13 +2738,13 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
         · simp only [ptr1, buf1, lc, if_neg hbuf0] at hok ⊢
           rw [Bool.and_eq_true, decide_eq_true_eq] at hok
           obtain ⟨⟨hcnt_pos, hbuf_lt⟩, hok_next⟩ := hok
-          have hu2_pc : u2.pc = 0x2488#64 := by
+          have hu2_pc : u2.pc = 0x2478#64 := by
             dsimp only [u2, Result.toState_pc]
             simp only [pnValB.res, E.eval, CmpOp.eval, (hu1_p .x30 (by decide)).trans h30]
             rw [show (0#64 : Word) = W 0 from rfl, W_bne_iff (by omega) (by decide), decide_eq_true hbuf0]; rfl
           exact ⟨u2, Steps.refl u2, hu2_pc, hu2_p.mono (by decide), hu2_6, hu2_10, hu2_30, hu2_m, hcnt_pos, hbuf_lt, hok_next⟩
       obtain ⟨u3, hr3, hu3_pc, hu3_p, hu3_6, hu3_10, hu3_30, hu3_m, hcnt_pos, hbuf1_lt, hok_next⟩ := hbuf_step
-      have hcPop : CodeAt im 0x2488#64 pnPopCode := code_slice hc1 14 3 (by decide) (by decide) (by decide)
+      have hcPop : CodeAt im 0x2478#64 pnPopCode := code_slice hc1 14 3 (by decide) (by decide) (by decide)
       let u4 := pnPopB.res.toState u3
       have hr4 : Steps im u3 3 3 u4 := symRun_sound pnPopB hcPop u3 hu3_pc trivial
       have hu4_m : ∀ q, u4.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u3 _ q).trans (hu3_m q)
@@ -2869,13 +2796,13 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
         Steps.of_eq (((((hr1.trans hr2).trans hr3).trans hr4).trans hr5).trans hr6) (by omega) (by omega)
       cases m with
       | zero =>
-        have hu6_pc : u6.pc = 0x2cdc#64 := by
+        have hu6_pc : u6.pc = 0x2ccc#64 := by
           dsimp only [u6, Result.toState_pc]
           simp only [pnANextB.res, E.eval, BinOp.eval, CmpOp.eval, hu6_17_raw]; rfl
         simp only [nibA, Nat.add_zero, List.append_nil, List.length_replicate]
         exact ⟨u6, hst_one, hu6_pc, hu6_pres, hu6_10, hu6_30, hu6_11, hu6_w⟩
       | succ m' =>
-        have hu6_pc : u6.pc = 0x2460#64 := by
+        have hu6_pc : u6.pc = 0x2450#64 := by
           dsimp only [u6, Result.toState_pc]
           simp only [pnANextB.res, E.eval, BinOp.eval, CmpOp.eval, hu6_17_raw]
           rw [W_sub1 (by omega) (by omega), show m' + 1 - 1 = m' by omega,
@@ -2902,7 +2829,7 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
           exact hu6_w.append htw' hd4 (by rw [List.length_replicate]; omega)
     · have hok_eq : nibAOk S c (m + 1) ptr buf = nibAOk S c m ptr buf := by simp only [nibAOk, if_neg hvalid]
       rw [hok_eq] at hok
-      have hu1_pc : u1.pc = 0x2cd4#64 := by
+      have hu1_pc : u1.pc = 0x2cc4#64 := by
         dsimp only [u1, Result.toState_pc]
         simp only [pnAChkB.res, E.eval, BinOp.eval, CmpOp.eval, h14, h15, h17', h29]
         by_cases hle : m + c ≤ S
@@ -2925,7 +2852,7 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
       have hu1_17 : u1.getReg .x17 = W m := (hu1_p .x17 (by decide)).trans h17'
       cases m with
       | zero =>
-        have hu2_pc : u2.pc = 0x2cdc#64 := by
+        have hu2_pc : u2.pc = 0x2ccc#64 := by
           dsimp only [u2, Result.toState_pc]
           simp only [pnANextB.res, E.eval, BinOp.eval, CmpOp.eval, hu1_17]; rfl
         simp only [nibA, Nat.add_zero, List.length_nil, Nat.mul_zero]
@@ -2933,7 +2860,7 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
           (hu2_ps .x10 (by decide)).trans h10, (hu2_ps .x30 (by decide)).trans h30,
           (hu2_ps .x11 (by decide)).trans h11, (FoldGen.Wrote.nil s dst).congr hu2_m⟩
       | succ m' =>
-        have hu2_pc : u2.pc = 0x2460#64 := by
+        have hu2_pc : u2.pc = 0x2450#64 := by
           dsimp only [u2, Result.toState_pc]
           simp only [pnANextB.res, E.eval, BinOp.eval, CmpOp.eval, hu1_17]
           rw [W_sub1 (by omega) (by omega), show m' + 1 - 1 = m' by omega,
@@ -2952,20 +2879,19 @@ private theorem pn_a_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1) 
             ((hu2_ps .x11 (by decide)).trans h11) hd4 hsep hread2
         exact ⟨t, Steps.of_eq ((hr1.trans hr2).trans hrt) (by omega) (by omega), htpc,
           hu2_pres.trans htp (fun _ h => h) (fun _ h => h), ht10, ht30, ht11, wrote_congr_src htw hu2_m⟩
-
-private theorem pn_c_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
-    (hcT7 : CodeAt im 0x2cc4#64 poolNibTail7) (hcM4 : CodeAt im 0x2b60#64 poolNibMid4)
+private theorem pn_c_loop {im : Image} (hc1 : CodeAt im 0x2440#64 poolNibPart1)
+    (hcT7 : CodeAt im 0x2cb4#64 poolNibTail7) (hcM4 : CodeAt im 0x2b50#64 poolNibMid4)
     (src : Nat) (hsrc_hi : src + 45 ≤ MEMORY_BYTES) :
     ∀ (S k ptr buf dst : Nat) (s : MachineState),
       S ≤ 9 → k ≤ 9 → 1 ≤ k →
       nibCOk S k ptr buf = true →
-      s.pc = 0x245c#64 →
+      s.pc = 0x244c#64 →
       s.getReg .x14 = W S → s.getReg .x29 = W 9 → s.getReg .x15 = W (9 - k) →
       s.getReg .x10 = W (src + ptr) → s.getReg .x30 = W buf → s.getReg .x11 = W dst →
       dst % 4 = 0 → dst + 4 * (nibC S k ptr buf).2.2.2.length ≤ src - src % 8 →
       (∀ i < 45, s.getByte (W (src + i)) = poolNibBytes.getD i 0#8) →
       let r := nibC S k ptr buf
-      ∃ t, Steps im s (r.2.2.1 + k) (r.2.2.1 + k) t ∧ t.pc = 0x2b68#64 ∧
+      ∃ t, Steps im s (r.2.2.1 + k) (r.2.2.1 + k) t ∧ t.pc = 0x2b58#64 ∧
         RegsPreserved pnCClob s t ∧
         t.getReg .x10 = W (src + r.1) ∧ t.getReg .x30 = W r.2.1 ∧
         t.getReg .x11 = W (dst + 4 * r.2.2.2.length) ∧
@@ -2980,8 +2906,8 @@ private theorem pn_c_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
     rw [nibC_succ] at hsep ⊢
     dsimp only at hsep ⊢
     obtain ⟨hokA, hokNext⟩ := hok
-    have hcCL : CodeAt im 0x245c#64 pnCLoopCode := code_slice hc1 3 1 (by decide) (by decide) (by decide)
-    have hcCN : CodeAt im 0x2b60#64 pnCNextCode := code_slice hcM4 0 2 (by decide) (by decide) (by decide)
+    have hcCL : CodeAt im 0x244c#64 pnCLoopCode := code_slice hc1 3 1 (by decide) (by decide) (by decide)
+    have hcCN : CodeAt im 0x2b50#64 pnCNextCode := code_slice hcM4 0 2 (by decide) (by decide) (by decide)
     let u1 := pnCLoopB.res.toState s
     have hr1 : Steps im s 1 1 u1 := symRun_sound pnCLoopB hcCL s hpc trivial
     have hu1_m : ∀ q, u1.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
@@ -2996,7 +2922,7 @@ private theorem pn_c_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
         ((hu1_p .x10 (by decide)).trans h10) ((hu1_p .x30 (by decide)).trans h30)
         ((hu1_p .x11 (by decide)).trans h11) hd4 (by omega) hread1
     generalize hA : nibA S (8 - m) 7 ptr buf = rA at hokNext hsep hr2 hu2_10 hu2_30 hu2_11 hu2_w ⊢
-    obtain ⟨u2j, hr2j, hu2j_pc, hu2j_r, hu2j_m⟩ := step_j (imm := 2096772#21) (dst := 0x2b60#64)
+    obtain ⟨u2j, hr2j, hu2j_pc, hu2j_r, hu2j_m⟩ := step_j (imm := 2096772#21) (dst := 0x2b50#64)
       (by rw [CodeAt.fetch_at hcT7 6 0xe85ff06f#32 rfl u2 hu2_pc]; rfl)
       (by rw [hu2_pc]; decide)
     have hu2_pres : RegsPreserved pnAClob s u2j :=
@@ -3018,14 +2944,14 @@ private theorem pn_c_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
       (SymState.regsPreserved (clob := [.x15]) rfl u2j _ .x11 (by decide)).trans ((hu2j_r .x11).trans hu2_11)
     cases m with
     | zero =>
-      have hu3_pc : u3.pc = 0x2b68#64 := by
+      have hu3_pc : u3.pc = 0x2b58#64 := by
         dsimp only [u3, Result.toState_pc]
         simp only [pnCNextB.res, E.eval, BinOp.eval, CmpOp.eval, hu2_15, hu2_29]; rfl
       simp only [nibC, Nat.add_zero, List.append_nil]
       exact ⟨u3, Steps.of_eq (((hr1.trans hr2).trans hr2j).trans hr3) (by omega) (by omega),
         hu3_pc, hu3_pres, hu3_10, hu3_30, hu3_11, hu3_w⟩
     | succ m' =>
-      have hu3_pc : u3.pc = 0x245c#64 := by
+      have hu3_pc : u3.pc = 0x244c#64 := by
         dsimp only [u3, Result.toState_pc]
         simp only [pnCNextB.res, E.eval, BinOp.eval, CmpOp.eval, hu2_15, hu2_29]
         rw [show (1#64 : Word) = W 1 from rfl, W_add, W_bne_iff (by omega) (by decide), decide_eq_true (by omega)]; rfl
@@ -3044,11 +2970,10 @@ private theorem pn_c_loop {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
       refine ⟨t, Steps.of_eq ((((hr1.trans hr2).trans hr2j).trans hr3).trans hrt) (by omega) (by omega),
         htpc, hu3_pres.trans htp (fun _ h => h) (fun _ h => h), ht10, ht30, ?_, hu3_w.append htw hd4 (by omega)⟩
       rw [List.length_append, ht11]; exact congrArg W (by omega)
-
-theorem poolNib_run {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
-    (hcT7 : CodeAt im 0x2cc4#64 poolNibTail7) (hcM4 : CodeAt im 0x2b60#64 poolNibMid4)
-    (hcE2 : CodeAt im 0x23bc#64 poolNibEnd2)
-    {src dst : Nat} {s : MachineState} (hp : s.pc = 0x2450#64)
+theorem poolNib_run {im : Image} (hc1 : CodeAt im 0x2440#64 poolNibPart1)
+    (hcT7 : CodeAt im 0x2cb4#64 poolNibTail7) (hcM4 : CodeAt im 0x2b50#64 poolNibMid4)
+    (hcE2 : CodeAt im 0x23ac#64 poolNibEnd2)
+    {src dst : Nat} {s : MachineState} (hp : s.pc = 0x2440#64)
     (h10 : s.getReg .x10 = W src) (h11 : s.getReg .x11 = W dst) (h30 : s.getReg .x30 = 0#64)
     (hd8 : dst % 8 = 0)
     (hsep : dst + 2048 ≤ src - src % 8 ∧ src + 45 ≤ MEMORY_BYTES)
@@ -3088,7 +3013,7 @@ theorem poolNib_run {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
   have hr3b : Steps im u3a 1 1 u3 := symRun_sound pnSNext2B (code_slice (sub := pnSNext2Code) hcE2 0 1 (by decide) (by decide) (by decide)) u3a rfl trivial
   have hr3 : Steps im u2 3 3 u3 := hr3a.trans hr3b
   have hu3_m : ∀ q, u3.getMem q = u2.getMem q := fun q => (SymState.memEq_of_nil rfl u3a _ q).trans (SymState.memEq_of_nil rfl u2 _ q)
-  have hu3_pc : u3.pc = 0x2458#64 := by
+  have hu3_pc : u3.pc = 0x2448#64 := by
     dsimp only [u3, Result.toState_pc]; simp only [pnSNext2B.res, E.eval, BinOp.eval, CmpOp.eval, hu3a_14, hu3a_29]; rfl
   have hu3_14 : u3.getReg .x14 = W 9 := (SymState.regsPreserved (clob := []) rfl u3a _ .x14 (by decide)).trans hu3a_14
   have hu3_29 : u3.getReg .x29 = W 9 := (SymState.regsPreserved (clob := []) rfl u3a _ .x29 (by decide)).trans hu3a_29
@@ -3130,7 +3055,7 @@ theorem poolNib_run {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
   have hr6b : Steps im u6a 1 1 u6 := symRun_sound pnSNext2B (code_slice (sub := pnSNext2Code) hcE2 0 1 (by decide) (by decide) (by decide)) u6a rfl trivial
   have hr6 : Steps im u5 3 3 u6 := hr6a.trans hr6b
   have hu6_m : ∀ q, u6.getMem q = u5.getMem q := fun q => (SymState.memEq_of_nil rfl u6a _ q).trans (SymState.memEq_of_nil rfl u5 _ q)
-  have hu6_pc : u6.pc = 0x23c0#64 := by
+  have hu6_pc : u6.pc = 0x23b0#64 := by
     dsimp only [u6, Result.toState_pc]; simp only [pnSNext2B.res, E.eval, BinOp.eval, CmpOp.eval, hu6a_14, hu6a_29]; rfl
   have hu6_p5 : RegsPreserved [.x14] u5 u6 :=
     (SymState.regsPreserved (clob := [.x14]) rfl u5 _).trans (SymState.regsPreserved (clob := []) rfl u6a _) (fun _ h => h) (by decide)
@@ -3152,7 +3077,6 @@ theorem poolNib_run {im : Image} (hc1 : CodeAt im 0x2450#64 poolNibPart1)
   · intro q hq
     simp only [List.forall_mem_singleton] at hq
     exact hu6_w.keys q (by rw [rleExpand_len]; omega)
-
 private theorem vfDisk_slices2 {s : MachineState} (h : DataAt vfDiskPacked2 0xfffc80 s) :
     DataAt PairedDisk.metadata 0xfffc80 s ∧
     DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xfffca0 s ∧
@@ -3167,7 +3091,6 @@ private theorem vfDisk_slices2 {s : MachineState} (h : DataAt vfDiskPacked2 0xff
   obtain ⟨hmeta, r1⟩ := DpBoot.split_data (b := 0xfffca0) h (by rw [lmeta]) (by rw [lmeta])
   obtain ⟨hlc, hsg⟩ := DpBoot.split_data (b := 0xfffcd0) r1 (by rw [List.length_append, llit, lcon]) (by rw [List.length_append, llit, lcon])
   exact ⟨hmeta, hlc, hsg⟩
-
 private theorem dataAt_zeros {s : MachineState} {base n : Nat}
     (h8 : n % 8 = 0) (hz : ∀ i, 8 * i < n → s.getMem (W (base + 8 * i)) = 0#64) :
     DataAt (List.replicate n (0#8)) base s := by
@@ -3177,27 +3100,23 @@ private theorem dataAt_zeros {s : MachineState} {base n : Nat}
     rw [List.drop_replicate, List.take_replicate, Nat.min_eq_left (by omega)]
   rw [htake, show bytesToWordLE (List.replicate 8 (0#8)) = 0#64 from rfl]
   exact hz i hi
-
 private theorem dataAt_copy_eq {s t : MachineState} {xs : List Byte} {src dst : Nat}
     (hsrc : DataAt xs src s) (h8 : xs.length % 8 = 0)
     (hcp : ∀ i < xs.length / 8, t.getMem (W (dst + 8 * i)) = s.getMem (W (src + 8 * i))) :
     DataAt xs dst t := by
   intro i hi
   exact (hcp i (by omega)).trans (hsrc i hi)
-
 private theorem wrote_mem_outside {s t : MachineState} {base : Nat} {cs : List Nat}
     (hw : FoldGen.Wrote s t base cs) (hb8 : base % 8 = 0) :
     MemEqOutside [(base, base + 8 * ((4 * cs.length + 7) / 8))] s t := by
   intro q hq
   simp only [List.forall_mem_singleton] at hq
   exact hw.keys q (by rcases hq with h | h <;> [exact Or.inl (by omega); exact Or.inr (by omega)])
-
 private theorem fold_odd_len : (paddedFoldTable (Survive.Fold91.row91 1)).length = 1552 := by
   rw [← FoldGen.tabWords_odd1, FoldGen.wordsLE_length', FoldGen.pairWords_length,
     FoldGen.tabCells_length _ _ _ (by decide)]; rfl
 private theorem pd_meta_len : PairedDisk.metadata.length = 32 := rfl
 private theorem pd_lc_len : (PairedDisk.literals ++ PairedDisk.constants).length = 48 := rfl
-
 private theorem fold_odd_dataV {s t : MachineState}
     (hw : FoldGen.Wrote s t 0xff3c90 (FoldGen.descOdd.flatMap (FoldGen.rowCells 7 43)))
     (hz : s.getMem (W 0xff4298) = 0#64) :
@@ -3226,7 +3145,6 @@ private theorem fold_odd_dataV {s t : MachineState}
     have ha : alignToDword (W 0xff429c) = W 0xff4298 := by decide
     change (extractWord32 (s.getMem (alignToDword (W 0xff429c))) _).toNat = 0
     rw [ha, hz]; rfl
-
 private theorem fold_even_dataV {s t : MachineState}
     (hw : FoldGen.Wrote s t 0xff42a0 (FoldGen.descEven.flatMap (FoldGen.rowCells 6 54)))
     (hz : s.getMem (W 0xff4a38) = 0#64) :
@@ -3273,52 +3191,50 @@ private theorem fold_even_dataV {s t : MachineState}
       have ha : alignToDword (W 0xff4a3c) = W 0xff4a38 := by decide
       change (extractWord32 (s.getMem (alignToDword (W 0xff4a3c))) _).toNat = 0
       rw [ha, hz]; rfl
-
 private abbrev fg0Code2 : List (BitVec 32) := vfFoldGlueCode2.take 7
 private abbrev fg1Code2 : List (BitVec 32) := (vfFoldGlueCode2.drop 8).take 3
 private abbrev vm1Code2 : List (BitVec 32) := (vfMainCode2.drop 1).take 4
 private abbrev vm2Code2 : List (BitVec 32) := (vfMainCode2.drop 6).take 2
-shrincs_block fg0Blk2    := symRun {} fg0Code2    0x241c#64 7
-shrincs_block fg1Blk2    := symRun {} fg1Code2    0x243c#64 3
-shrincs_block vm1Blk2    := symRun {} vm1Code2    0x2a1c#64 4
-shrincs_block vm2Blk2    := symRun {} vm2Code2    0x2a30#64 2
-shrincs_block vfExitBlk2 := symRun {} vfExitCode2 0x2648#64 4
-
+shrincs_block fg0Blk2    := symRun {} fg0Code2    0x240c#64 7
+shrincs_block fg1Blk2    := symRun {} fg1Code2    0x242c#64 3
+shrincs_block vm1Blk2    := symRun {} vm1Code2    0x2a0c#64 4
+shrincs_block vm2Blk2    := symRun {} vm2Code2    0x2a20#64 2
+shrincs_block vfExitBlk2 := symRun {} vfExitCode2 0x2638#64 4
 theorem verifyBoot_core2 {im : Image}
-    (hcFG : CodeAt im 0x241c#64 vfFoldGlueCode2)
-    (hcFT : CodeAt im 0x28e8#64 FoldGenVf.tabCodeV)
-    (hcPN1 : CodeAt im 0x2450#64 poolNibPart1)
-    (hcPNT7 : CodeAt im 0x2cc4#64 poolNibTail7)
-    (hcPNM4 : CodeAt im 0x2b60#64 poolNibMid4)
-    (hcPNE2 : CodeAt im 0x23bc#64 poolNibEnd2)
-    (hcVM : CodeAt im 0x2a18#64 vfMainCode2)
-    (hcCopy : CodeAt im 0x1ee0#64 copyWordsCode)
-    (hcRow : CodeAt im 0x2be4#64 dpRowVf)
-    (hcChain : CodeAt im 0x2988#64 dpChainCode2)
-    (hcTB : CodeAt im 0x29e0#64 buildAllDpTailBlock)
-    (hcEnd3 : CodeAt im 0x29f0#64 bdpEnd3)
-    (hcMid : CodeAt im 0x29fc#64 buildAllDpMid)
-    (hcH0 : CodeAt im 0x17cc#64 bdpH0)
-    (hcH1b : CodeAt im 0x1854#64 bdpH1)
-    (hcH2b : CodeAt im 0x1b88#64 bdpH2)
-    (hcH1 : CodeAt im 0x260c#64 buildAllDpH1)
-    (hcH4 : CodeAt im 0x2494#64 buildAllDpH4)
+    (hcFG : CodeAt im 0x240c#64 vfFoldGlueCode2)
+    (hcFT : CodeAt im 0x28d8#64 FoldGenVf.tabCodeV)
+    (hcPN1 : CodeAt im 0x2440#64 poolNibPart1)
+    (hcPNT7 : CodeAt im 0x2cb4#64 poolNibTail7)
+    (hcPNM4 : CodeAt im 0x2b50#64 poolNibMid4)
+    (hcPNE2 : CodeAt im 0x23ac#64 poolNibEnd2)
+    (hcVM : CodeAt im 0x2a08#64 vfMainCode2)
+    (hcCopy : CodeAt im 0x1ed0#64 copyWordsCode)
+    (hcRow : CodeAt im 0x2bd4#64 dpRowVf)
+    (hcChain : CodeAt im 0x2978#64 dpChainCode2)
+    (hcTB : CodeAt im 0x29d0#64 buildAllDpTailBlock)
+    (hcEnd3 : CodeAt im 0x29e0#64 bdpEnd3)
+    (hcMid : CodeAt im 0x29ec#64 buildAllDpMid)
+    (hcH0 : CodeAt im 0x17bc#64 bdpH0)
+    (hcH1b : CodeAt im 0x1844#64 bdpH1)
+    (hcH2b : CodeAt im 0x1b78#64 bdpH2)
+    (hcH1 : CodeAt im 0x25fc#64 buildAllDpH1)
+    (hcH4 : CodeAt im 0x2484#64 buildAllDpH4)
     (hcH2 : CodeAt im 0x13b4#64 buildAllDpH2)
-    (hcT : CodeAt im 0x2658#64 buildAllDpTail2)
-    (hcVsg : CodeAt im 0x2a3c#64 RankVf.vsgCode)
-    (hcM : CodeAt im 0x1ddc#64 RankVf.Tail.vmidCode)
-    (hcE : CodeAt im 0x1fe8#64 RankVf.Tail.vendCode)
-    (hcEa : CodeAt im 0x26dc#64 RankVf.Tail.vearlyCode)
-    (hcLa : CodeAt im 0x2950#64 RankVf.Tail.vlateCode)
+    (hcT : CodeAt im 0x2648#64 buildAllDpTail2)
+    (hcVsg : CodeAt im 0x2a2c#64 RankVf.vsgCode)
+    (hcM : CodeAt im 0x1dcc#64 RankVf.Tail.vmidCode)
+    (hcE : CodeAt im 0x1fd8#64 RankVf.Tail.vendCode)
+    (hcEa : CodeAt im 0x26cc#64 RankVf.Tail.vearlyCode)
+    (hcLa : CodeAt im 0x2940#64 RankVf.Tail.vlateCode)
     (hcH : CodeAt im 0x1094#64 RankVf.Tail.headH)
-    (hcA : CodeAt im 0x1af4#64 RankVf.Tail.patchA)
+    (hcA : CodeAt im 0x1ae4#64 RankVf.Tail.patchA)
     (hcB' : CodeAt im 0x13d4#64 RankVf.Tail.patchB)
-    (hcRJ : CodeAt im 0x2004#64 [0x6440006f#32])
-    (hcEX : CodeAt im 0x2648#64 vfExitCode2)
-    {s : MachineState} (hpc : s.pc = 0x241c#64) (hsp : s.getReg .x2 = W 0xfffc80)
+    (hcRJ : CodeAt im 0x1ff4#64 [0x6440006f#32])
+    (hcEX : CodeAt im 0x2638#64 vfExitCode2)
+    {s : MachineState} (hpc : s.pc = 0x240c#64) (hsp : s.getReg .x2 = W 0xfffc80)
     (hdisk : DataAt vfDiskPacked2 0xfffc80 s)
     (hzero : ∀ a : Word, 0xfe9cc0 ≤ a.toNat → a.toNat < 0xfffc10 → s.getMem a = 0#64) :
-    ∃ t, Steps im s 108531 111096 t ∧ t.pc = 0x2008#64 ∧
+    ∃ t, Steps im s 108531 111096 t ∧ t.pc = 0x1ff8#64 ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = W 0xfa0000 ∧
       DataAt verifyData 0xff3c90 t ∧ DataAt PairedDisk.pool 0xfe9cc0 t ∧
       MemEqOutside [(0xfe9cc0, 0x1000000)] s t := by
@@ -3327,7 +3243,6 @@ theorem verifyBoot_core2 {im : Image}
   let u0 := s
   have hu0_m : ∀ q, u0.getMem q = s.getMem q := fun _ => rfl
   have hu0_2 : u0.getReg .x2 = W 0xfffc80 := hsp
-  -- Phase 1: FoldGenVf (odd @ 0xff3c90, even @ 0xff42a0)
   have hrFG0 := symRun_sound fg0Blk2 (code_slice hcFG 0 7 (by decide) (by decide) (by decide)) u0 hpc trivial
   let u1 := fg0Blk2.res.toState u0
   have hu1_m : ∀ q, u1.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u0 _ q).trans (hu0_m q)
@@ -3346,12 +3261,12 @@ theorem verifyBoot_core2 {im : Image}
   obtain ⟨sF1, hrF1, hsF1_pc, hsF1_w, hsF1_10, hsF1_2, hsF1_pres⟩ :=
     FoldGenVf.tab_runV hcFT (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xffffd2) (ds := FoldGen.descOdd)
       (by decide) (by decide) (by decide) rfl FoldGenVf.odd_ok (by decide) (by decide) (by decide) (by decide) (by decide)
-      v1 (jal_pc_eq 0x2438#64 rfl (by decide))
+      v1 (jal_pc_eq 0x2428#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hu1_2)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) hdesc1
-  have hsF1_pc' : sF1.pc = 0x243c#64 := jal_ret_eq hsF1_pc (by decide) 0x2438#64 rfl (by decide)
+  have hsF1_pc' : sF1.pc = 0x242c#64 := jal_ret_eq hsF1_pc (by decide) 0x2428#64 rfl (by decide)
   have hsF1_m : MemEqOutside [(0xff3c90, 0xff42a0)] s sF1 := by
     have h := wrote_mem_outside hsF1_w (by decide)
     rw [FoldGenVf.rows_length 7 43 _ (by decide), show FoldGen.descOdd.length = 9 from rfl] at h
@@ -3377,14 +3292,14 @@ theorem verifyBoot_core2 {im : Image}
   obtain ⟨sF2, hrF2, hsF2_pc, hsF2_w, hsF2_10, hsF2_2, _⟩ :=
     FoldGenVf.tab_runV hcFT (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xffffe4) (ds := FoldGen.descEven)
       (by decide) (by decide) (by decide) rfl FoldGenVf.even_ok (by decide) (by decide) (by decide) (by decide) (by decide)
-      v2 (jal_pc_eq 0x2448#64 rfl (by decide))
+      v2 (jal_pc_eq 0x2438#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hsF1_2)
       (by rw [jal_getReg_ne (by decide)]; exact hu2_10)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; exact (hsF1_pres .x30 (by decide)).trans (by rw [jal_getReg_ne (by decide)]; rfl))
       (by rw [jal_getReg_ne (by decide)]; exact (hsF1_pres .x31 (by decide)).trans (by rw [jal_getReg_ne (by decide)]; rfl))
       hdesc2
-  have hsF2_pc' : sF2.pc = 0x244c#64 := jal_ret_eq hsF2_pc (by decide) 0x2448#64 rfl (by decide)
+  have hsF2_pc' : sF2.pc = 0x243c#64 := jal_ret_eq hsF2_pc (by decide) 0x2438#64 rfl (by decide)
   have hsF2_sp : sF2.getReg .x2 = W 0xffffc6 := by
     have : sF2.getReg .x2 + 48#64 = W 0xfffff6 := hsF2_2
     bv_omega
@@ -3392,7 +3307,7 @@ theorem verifyBoot_core2 {im : Image}
     rw [CodeAt.fetch_at hcFG 12 0xb80ff06f#32 rfl sF2 hsF2_pc']; rfl
   have hjFJ := step_jal hfFJ
   let sF := (sF2.setReg .x0 (sF2.pc + 4#64)).setPC (sF2.pc + signExtend21 2093952#21)
-  have hsF_pc : sF.pc = 0x17cc#64 := jal_pc_eq 0x244c#64 hsF2_pc' (by decide)
+  have hsF_pc : sF.pc = 0x17bc#64 := jal_pc_eq 0x243c#64 hsF2_pc' (by decide)
   have hsF_sp : sF.getReg .x2 = W 0xffffc6 := (jal_getReg_ne (by decide)).trans hsF2_sp
   have hsF_10 : sF.getReg .x10 = W 0xff4a38 := (jal_getReg_ne (by decide)).trans hsF2_10
   have hsF_m2 : MemEqOutside [(0xff42a0, 0xff4a40)] sF1 sF := by
@@ -3409,30 +3324,27 @@ theorem verifyBoot_core2 {im : Image}
     have heven : DataAt (paddedFoldTable (Survive.Fold91.row91 0)) 0xff42a0 sF :=
       fun i hi => (jal_getMem).trans (hsF2_even i hi)
     exact joinData hodd heven (by rw [fold_odd_len]) (by rw [fold_odd_len])
-  -- Phase 2: buildAllDp2_run (0x17cc -> 0x2a18, sp=0xffffc6, a0=0xfffca0, a1=0xff2568, t0=6!)
   obtain ⟨sDP, hrDP, hsDP_pc, hsDP_sp', hsDP_10, hsDP_11, hsDP_5, hsDP_tabs, hsDP_blk, hsDP_m⟩ :=
     buildAllDp2_run hcCopy hcRow hcChain hcTB hcEnd3 hcMid hcH0 hcH1b hcH2b hcH1 hcH4 hcH2 hcT (s := sF) hsF_pc hsF_sp hsF_10
   have hsDP_sp : sDP.getReg .x2 = W 0xffffc6 := hsDP_sp'.trans hsF_sp
-  -- Phase 3a: jal copyWords @ 0x2a18 -> 0xff2568 (a0=0xfffca0, a1=0xff2568, t0=6 already set!)
   have hfM0 : fetch im sDP = some (.base (.JAL .x1 2094280#21)) := by
     rw [CodeAt.fetch_at hcVM 0 0xcc8ff0ef#32 rfl sDP hsDP_pc]; rfl
   have hjM0 := step_jal hfM0
   let vM0 := (sDP.setReg .x1 (sDP.pc + 4#64)).setPC (sDP.pc + signExtend21 2094280#21)
   obtain ⟨sM1, hrM1, hsM1_pc, hsM1_pres, _, hsM1_cp, hsM1_m⟩ :=
     copyWords_run hcCopy (src := 0xfffca0) (dst := 0xff2568) (n := 6) (s := vM0)
-      (jal_pc_eq 0x2a18#64 hsDP_pc (by decide))
+      (jal_pc_eq 0x2a08#64 hsDP_pc (by decide))
       ((jal_getReg_ne (by decide)).trans hsDP_10)
       ((jal_getReg_ne (by decide)).trans hsDP_11)
       ((jal_getReg_ne (by decide)).trans hsDP_5)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
-  have hsM1_pc' : sM1.pc = 0x2a1c#64 := jal_ret_eq hsM1_pc (by decide) 0x2a18#64 hsDP_pc (by decide)
+  have hsM1_pc' : sM1.pc = 0x2a0c#64 := jal_ret_eq hsM1_pc (by decide) 0x2a08#64 hsDP_pc (by decide)
   have hsM1_sp : sM1.getReg .x2 = W 0xffffc6 :=
     (hsM1_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans hsDP_sp)
   have hsM1_lc : DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xff2568 sM1 :=
     dataAt_copy_eq (s := s) hlc rfl (fun i hi =>
       (hsM1_cp i hi).trans ((jal_getMem).trans
         ((hsDP_m _ (by rw [pd_lc_len] at hi; simp; omega)).trans (hsF_m _ (by rw [pd_lc_len] at hi; simp; omega)))))
-  -- Phase 3b: vm1 (4w @ 0x2a1c: a0=0xffffa5, a1=0xfe9cc0, t5=0) + jal poolNib (exits with a1=0xfea4c0!)
   have hrM1a := symRun_sound vm1Blk2 (code_slice hcVM 1 4 (by decide) (by decide) (by decide)) sM1 hsM1_pc' trivial
   let m1 := vm1Blk2.res.toState sM1
   have hm1_m : ∀ q, m1.getMem q = sM1.getMem q := SymState.memEq_of_nil rfl sM1 _
@@ -3455,15 +3367,14 @@ theorem verifyBoot_core2 {im : Image}
       poolNib_bytes2 i hi]
   obtain ⟨sM2, hrM2, hsM2_pc, hsM2_pres, hsM2_11, hsM2_data, hsM2_m⟩ :=
     poolNib_run hcPN1 hcPNT7 hcPNM4 hcPNE2 (src := 0xffffa5) (dst := 0xfe9cc0) (s := vM1)
-      (jal_pc_eq 0x2a2c#64 rfl (by decide))
+      (jal_pc_eq 0x2a1c#64 rfl (by decide))
       ((jal_getReg_ne (by decide)).trans hm1_10)
       (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) hnib_bs
-  have hsM2_pc' : sM2.pc = 0x2a30#64 := jal_ret_eq hsM2_pc (by decide) 0x2a2c#64 rfl (by decide)
+  have hsM2_pc' : sM2.pc = 0x2a20#64 := jal_ret_eq hsM2_pc (by decide) 0x2a1c#64 rfl (by decide)
   have hsM2_sp : sM2.getReg .x2 = W 0xffffc6 :=
     (hsM2_pres .x2 (by unfold pnAllClob; decide)).trans ((jal_getReg_ne (by decide)).trans hm1_sp)
-  -- Phase 3c: vm2 (2w @ 0x2a30: a0=0xfffc80, t0=4) + jal copyWords -> 0xfea4c0 (falls straight into 0x2a3c vsgCode!)
   have hrM2a := symRun_sound vm2Blk2 (code_slice hcVM 6 2 (by decide) (by decide) (by decide)) sM2 hsM2_pc' trivial
   let m2 := vm2Blk2.res.toState sM2
   have hm2_m : ∀ q, m2.getMem q = sM2.getMem q := SymState.memEq_of_nil rfl sM2 _
@@ -3477,12 +3388,12 @@ theorem verifyBoot_core2 {im : Image}
   let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 2094248#21)
   obtain ⟨sM3, hrM3, hsM3_pc, hsM3_pres, _, hsM3_cp, hsM3_m⟩ :=
     copyWords_run hcCopy (src := 0xfffc80) (dst := 0xfea4c0) (n := 4) (s := vM2)
-      (jal_pc_eq 0x2a38#64 rfl (by decide))
+      (jal_pc_eq 0x2a28#64 rfl (by decide))
       ((jal_getReg_ne (by decide)).trans hm2_10)
       ((jal_getReg_ne (by decide)).trans hm2_11)
       (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
-  have hsM3_pc' : sM3.pc = 0x2a3c#64 := jal_ret_eq hsM3_pc (by decide) 0x2a38#64 rfl (by decide)
+  have hsM3_pc' : sM3.pc = 0x2a2c#64 := jal_ret_eq hsM3_pc (by decide) 0x2a28#64 rfl (by decide)
   have hsM3_sp : sM3.getReg .x2 = W 0xffffc6 :=
     (hsM3_pres .x2 (by decide)).trans ((jal_getReg_ne (by decide)).trans hm2_sp)
   have hsM3_meta : DataAt PairedDisk.metadata 0xfea4c0 sM3 :=
@@ -3560,7 +3471,7 @@ theorem verifyBoot_core2 {im : Image}
     rw [CodeAt.fetch_at hcRJ 0 0x6440006f#32 rfl sR hsR_pc]; rfl
   have hjRJ := step_jal hfRJ
   let sR' := (sR.setReg .x0 (sR.pc + 4#64)).setPC (sR.pc + signExtend21 1604#21)
-  have hsR'_pc : sR'.pc = 0x2648#64 := jal_pc_eq 0x2004#64 hsR_pc (by decide)
+  have hsR'_pc : sR'.pc = 0x2638#64 := jal_pc_eq 0x1ff4#64 hsR_pc (by decide)
   have hrEX := symRun_sound vfExitBlk2 hcEX sR' hsR'_pc trivial
   let t := vfExitBlk2.res.toState sR'
   have ht_m : ∀ q, t.getMem q = sR.getMem q := fun q => (SymState.memEq_of_nil rfl sR' _ q).trans jal_getMem
@@ -3593,5 +3504,4 @@ theorem verifyBoot_core2 {im : Image}
       (by rw [FoldGenVf.odd_hits, FoldGenVf.even_hits]; unfold FoldGenVf.tabStepsV; decide)
       (by rw [FoldGenVf.odd_hits, FoldGenVf.even_hits]; unfold FoldGenVf.tabCyclesV; decide)
   exact ⟨t, hsteps, rfl, rfl, rfl, ht_ro, ht_pool, ht_m_s⟩
-
 end ShrincsGolfCandidate.S2769.Machine.BootPackVf

@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWJ9Cost
 import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import ShrincsGolfCandidate.Match.CodeWFireNum

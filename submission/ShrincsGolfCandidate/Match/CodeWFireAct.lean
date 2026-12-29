@@ -1,10 +1,7 @@
--- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
 import ShrincsGolfCandidate.Match.PairedView
 import Mathlib.Data.Nat.Bitwise
 import Mathlib.Tactic.IntervalCases
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Keep leaves, 15 ranks and 6 order bits separate
--- from Sikloon-btc PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.PairedVerify (midRank edgeRank weight pickMid books)
 set_option maxRecDepth 8192

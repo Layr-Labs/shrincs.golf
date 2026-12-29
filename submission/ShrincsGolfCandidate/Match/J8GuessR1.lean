@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Cover the paired owner caps within the same total replay charge.
--- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
 import ShrincsGolfCandidate.S2795.Closing
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.SmRun
@@ -256,7 +254,6 @@ theorem openView : ViewLaws openAns where
   carry h := PkG.l3CarryOf_seen h
   answer hc h := PkG.openAns_seen hc h
 variable {ans : Opening}
--- 2026-12-18, Kasimir. Apply the class tower before unfolding the
 private theorem class_tower (S : Plant → Prop) (hS : ∃ w, S w)
     (Al : Plant → Prop) (R : Plant → Plant → Prop)
     (rr : ∀ a, R a a)

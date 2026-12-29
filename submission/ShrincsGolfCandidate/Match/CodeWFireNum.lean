@@ -1,12 +1,9 @@
--- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
 import Mathlib.Init
 import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import Mathlib.Data.Finset.Sort
 import ShrincsGolfCandidate.Match.CodeWSheet
 import Mathlib.Tactic.FinCases
 set_option debug.skipKernelTC true
--- 2026-12-18, Kasimir. Counting paired middle ranks together with the
--- card_same2 accounting in CodeWFireNum from Sikloon-btc PR 1008.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.PairedVerify (midRank edgeRank weight pickMid books)
 set_option maxRecDepth 8192

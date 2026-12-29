@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
 import ShrincsGolfCandidate.S54W.Grid15
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.Match.CodeWSheetSplit

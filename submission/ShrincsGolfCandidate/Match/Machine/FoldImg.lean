@@ -112,16 +112,13 @@ theorem sign_section (l : Fin 4) :
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
-theorem loadedVf {s : MachineState} (ro : VfRodataAt s) (l : Fin 4) :
-    DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
-  ro.section (section_mem l) (by fin_cases l <;> decide)
 namespace Trace
 theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} {l : Fin 4}
     (link : CodeAt image entry (before ++ (Compact.leafCode l ++ after))) :
     CodeAt image (next entry before) (Compact.leafCode l) :=
   (split_code (split_code link).2).1
 theorem leaf_length (l : Fin 4) :
-    (Compact.leafCode l).length = 74 := by
+    (Compact.leafCode l).length = 73 := by
   fin_cases l <;> decide +kernel
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
     Compact.price l (first l lf) (row91 l).size =
@@ -179,9 +176,7 @@ theorem leaf_return {l : Fin 4} {tree lf src dst : Nat} (sp : Space src dst) (hl
   · exact ⟨m.regs,m.mem,by simpa [Cursor] using m.cursor,
       fun a ha y h => by simpa [Point,acc,lowAt,NodeAt] using m.keep a ha y h,m.le⟩
   · exact ⟨r.len,r.size,fun c hc j hj => by simpa [Point,acc,lowAt,NodeAt] using r.point c hc j hj⟩
-
 namespace SharedInit
-
 def head : List (BitVec 32) :=
   [0x00003b37#32,0x600b0b13#32,0x04000593#32,0x01b59c93#32,0x00001d37#32,0x040d0613#32,
    0x08700d93#32,0x00000293#32,0x012d3423#32,0x020d3023#32,0x020d3423#32,0x020d3823#32,
@@ -191,13 +186,10 @@ def tail : List (BitVec 32) := [0x1e0b3423#32,0x1e0b3823#32]
 def code := head ++ (body ++ tail)
 def whole := code ++ [0x00008067#32]
 def initPC : Word := 0x4de8#64
-
 theorem code_length : code.length = 19 := rfl
-
 shrincs_block headStep := symRun {} head 0x1000#64 14
 shrincs_block bodyStep := symRun {} body 0x1000#64 3
 shrincs_block tailStep := symRun {} tail 0x1000#64 2
-
 structure Out (s t : MachineState) : Prop where
   regs : RegsPreserved [.x5,.x6,.x11,.x12,.x22,.x25,.x26,.x27] s t
   x5 : t.getReg .x5 = 0
@@ -212,16 +204,13 @@ structure Out (s t : MachineState) : Prop where
   zeros : ∀ i < 4, t.getMem (BitVec.ofNat 64 (0x1020+8*i)) = 0#64
   trees : ∀ i < 10, t.getMem (BitVec.ofNat 64 (pairA i+16)) = s.getReg .x18
   pad : lowAt t (pairA 6+56) 0
-
 private theorem pairW_ne {i j : Nat} (hi : i ≤ 9) (hj : j ≤ 9) (h : i ≠ j) :
     BitVec.ofNat 64 (pairA i + 16) ≠ BitVec.ofNat 64 (pairA j + 16) :=
   Fold91.ofNat_ne (by unfold pairA; omega) (by unfold pairA; omega) (by unfold pairA; omega)
-
 private theorem bv_down (F n m k : Nat) (h : n + m = 2 ^ 64 + k) :
     (BitVec.ofNat 64 (F + n) + BitVec.ofNat 64 m : Word) = BitVec.ofNat 64 (F + k) := by
   apply BitVec.eq_of_toNat_eq
   rw [← BitVec.ofNat_add, Nat.add_assoc, h, Nat.add_left_comm, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.add_mod_left]
-
 private theorem body_step {im : Image} {pc : Word} {s : MachineState} {k : Nat}
     (hc : CodeAt im pc body) (hk : k ≤ 9) (hp : s.pc = pc)
     (h22 : s.getReg .x22 = 0x3600#64) (h6 : s.getReg .x6 = BitVec.ofNat 64 (pairA (k+1))) :
@@ -253,7 +242,6 @@ private theorem body_step {im : Image} {pc : Word} {s : MachineState} {k : Nat}
   · simp only [SymState.toState_getMem, bodyStep.res, memEval, Addr.eval, E.eval, aS, if_true]
   · intro a ha
     simp only [SymState.toState_getMem, bodyStep.res, memEval, Addr.eval, E.eval, aS, if_neg ha]
-
 private theorem body_loop {im : Image} {pc : Word} (hc : CodeAt im pc body) :
     ∀ k, k ≤ 9 → ∀ {s : MachineState}, s.pc = pc → s.getReg .x22 = 0x3600#64 →
     s.getReg .x6 = BitVec.ofNat 64 (pairA (k+1)) →
@@ -284,7 +272,6 @@ private theorem body_loop {im : Image} {pc : Word} (hc : CodeAt im pc body) :
       · exact (um i (by omega)).trans t18
     · intro a ha
       rw [uo a (fun j hj => ha j (by omega)), tf a (ha (k+1) le_rfl)]
-
 private theorem head_frame (s : MachineState) (pc : Word) :
     MemEqOutside chRng s (headStep.res.st.toState s pc) := by
   apply SymState.memEqOutside
@@ -299,7 +286,6 @@ private theorem head_frame (s : MachineState) (pc : Word) :
   simp only [headStep.res,List.mem_cons,List.not_mem_nil,or_false] at hk
   repeat' rcases hk with rfl | hk
   all_goals simp only [Addr.eval]; decide
-
 private theorem tail_mem {v : MachineState} {q : Word} (h22 : v.getReg .x22 = 0x3600#64) (a : Word)
     (h1 : a ≠ BitVec.ofNat 64 (pairA 6 + 56)) (h2 : a ≠ BitVec.ofNat 64 (pairA 6 + 56 + 8)) :
     (tailStep.res.st.toState v q).getMem a = v.getMem a := by
@@ -307,7 +293,6 @@ private theorem tail_mem {v : MachineState} {q : Word} (h22 : v.getReg .x22 = 0x
   have e2 : v.getReg .x22 + 496#64 = BitVec.ofNat 64 (pairA 6 + 56 + 8) := by rw [h22]; rfl
   simp only [SymState.toState_getMem, tailStep.res, memEval, Addr.eval, E.eval, e1, e2,
     if_neg h1, if_neg h2]
-
 private theorem tail_pad {v : MachineState} {q : Word} (h22 : v.getReg .x22 = 0x3600#64) :
     lowAt (tailStep.res.st.toState v q) (pairA 6 + 56) 0 := by
   have e1 : v.getReg .x22 + 488#64 = BitVec.ofNat 64 (pairA 6 + 56) := by rw [h22]; rfl
@@ -316,7 +301,6 @@ private theorem tail_pad {v : MachineState} {q : Word} (h22 : v.getReg .x22 = 0x
   constructor <;>
   simp only [SymState.toState_getMem, tailStep.res, memEval, Addr.eval, E.eval, e1, e2, ne,
     Ne.symm ne, if_true, if_false] <;> rfl
-
 set_option maxHeartbeats 1600000 in
 theorem run {im : Image} {pc : Word} {s : MachineState} (hc : CodeAt im pc code) (hp : s.pc = pc) :
     ∃ t, Steps im s 46 46 t ∧ t.pc = pc+76 ∧ Out s t := by
@@ -369,7 +353,6 @@ theorem run {im : Image} {pc : Word} {s : MachineState} (hc : CodeAt im pc code)
   · intro i hi
     rw [tail_mem v22 _ (Fold91.ofNat_ne (by unfold pairA; omega) (by decide) (by unfold pairA; omega))
       (Fold91.ofNat_ne (by unfold pairA; omega) (by decide) (by unfold pairA; omega)), vm i (by omega), x18]
-
 /-- Yukon R3B: the init's buffers, for any later state whose memory agrees with the init's result. -/
 theorem Out.buffers {l : Fin 4} {tree : Nat} {s t u : MachineState} (o : Out s t)
     (tr : s.getReg .x18 = BitVec.ofNat 64 tree)
@@ -382,12 +365,9 @@ theorem Out.buffers {l : Fin 4} {tree : Nat} {s t u : MachineState} (o : Out s t
   intro i _ p
   rw [pad6 i p]
   exact ⟨(mem _).trans o.pad.1,(mem _).trans o.pad.2⟩
-
 end SharedInit
-
 namespace TopLoop
-
-/-- Yukon R3B (ours): the set-up calls the shared init (`SharedInit`, x18 = 0 there), then loads x18 = 0x3008. -/
+/-- Yukon R3B (ours): the set-up calls the shared init (`SharedInit`, x18 = 0 there), then loads x18 = 0x2fa4. -/
 def setupA : List (BitVec 32) :=
   [0x00003437#32,0xa1440413#32,0x00000993#32,0x19c00a13#32,0x000d44b7#32,0x00050ab7#32,
    0x00ff4bb7#32,0xc90b8b93#32,0x00100fb7#32,0x006f2737#32,0x78070713#32,0x00000793#32,
@@ -399,25 +379,22 @@ def setup : List (BitVec 32) := setupA ++ ([callWord] ++ setupB)
 def header := [0x01099c13#32,0x00003337#32,0x01836c33#32]
 def advance := [0x04848493#32,0x210a8a93#32,0x00198993#32,0xff4992e3#32]
 def code := setup ++ (header ++ ([0x000400e7#32] ++ (advance ++ [0x000900e7#32])))
-
 structure Sites (im : Image) : Prop where
   bank : Compact.Sites im
-  body : CodeAt im 0x2a20 (Compact.leafCode 3)
-  back : CodeAt im (next 0x2a20 (Compact.leafCode 3)) [0x00008067#32]
-  flush : CodeAt im 0x3008 flushCode
-  done : CodeAt im 0x300c [0x00008067#32]
-
+  body : CodeAt im 0x29c4 (Compact.leafCode 3)
+  back : CodeAt im (next 0x29c4 (Compact.leafCode 3)) [0x00008067#32]
+  flush : CodeAt im 0x2fa4 flushCode
+  done : CodeAt im 0x2fa8 [0x00008067#32]
 def src (i : Nat) := 0x50000+528*i
 def dst (i : Nat) := 0xd4000+72*i
 def rows (i : Nat) := (dst i,dst 412) :: slab 3 :: chRng
 def Starts (co : List Nat) (s : MachineState) : Prop :=
   ∀ i < 412, ∀ c < 22, NodeAt s (W (src i+24*c)) (startOf 3 co i c)
 def resume (base : Word) (i : Nat) := if i = 412 then base+96 else base+64
-
 structure State (co : List Nat) (base : Word) (i : Nat) (s : MachineState) : Prop where
   pc : s.pc = resume base i
-  x8 : s.getReg .x8 = 0x2a14
-  x18 : s.getReg .x18 = 0x3008
+  x8 : s.getReg .x8 = 0x29bc
+  x18 : s.getReg .x18 = 0x2fa4
   x19 : s.getReg .x19 = W i
   x20 : s.getReg .x20 = W 412
   x5 : s.getReg .x5 = 0
@@ -433,12 +410,10 @@ structure State (co : List Nat) (base : Word) (i : Nat) (s : MachineState) : Pro
   cur : Cursor 3 (i*946) s
   input : Starts co s
   buf : Buffers 3 0 0 (fun _ _ => 0) s
-
 shrincs_block initStep := symRun {} setupA 0x1000#64 13
 shrincs_block fixStep := symRun {} setupB 0x1000#64 2
 shrincs_block hdrStep := symRun {} header 0x1000#64 3
 shrincs_block nextStep := symRun {} advance 0x1000#64 4
-
 variable {i : Nat}
 theorem Starts.keep (h : Starts co s)
     (m : ∀ a : Word, 0x50000 ≤ a.toNat → a.toNat < 0xd4000 → t.getMem a = s.getMem a) :
@@ -448,7 +423,6 @@ theorem Starts.keep (h : Starts co s)
   intro a ha hb
   unfold src at ha hb
   exact m a (by omega) (by omega)
-
 set_option maxHeartbeats 1600000 in
 theorem init_run (hc : CodeAt image base setup) (init : CodeAt image SharedInit.initPC SharedInit.whole)
     (place : base = 0x30c0#64) (pc : s.pc = base)
@@ -520,7 +494,6 @@ theorem init_run (hc : CodeAt image base setup) (init : CodeAt image SharedInit.
   · exact start.keep fun a ha hb => m a (by simp [chRng]; omega)
   · exact o.buffers x18 (table_keep_high ro (fun q _ => mU q)) (by decide)
       (fun j pad => by change j < 7 ∧ 13 ≤ 2*j+1 at pad; omega) mT
-
 private theorem call_run {r : Reg} {op : BitVec 32} {addr : Word}
     (hc : CodeAt image base [op]) (pc : s.pc = base)
     (decode : decodeInstruction op = some (.base (.JALR .x1 r 0)))
@@ -541,7 +514,6 @@ private theorem call_run {r : Reg} {op : BitVec 32} {addr : Word}
     omega
   · intro j hj
     cases j <;> first | rfl | contradiction
-
 private theorem next_run (hc : CodeAt image (base+80) advance) (pc : s.pc = base+80)
     (idx : s.getReg .x19 = W i) (limit : s.getReg .x20 = W 412) (hi : i < 412) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = resume base (i+1) ∧
@@ -558,19 +530,16 @@ private theorem next_run (hc : CodeAt image (base+80) advance) (pc : s.pc = base
   split
   · exact bv_reloc_off base 80 4112 96 rfl
   · exact bv_reloc_off base 80 4080 64 rfl
-
 private theorem point_same {rs : List Reg} (reg : RegsPreserved rs s t) (h15 : Reg.x15 ∉ rs)
     (mem : ∀ a, t.getMem a = s.getMem a) {j : Nat} {y : Node} (p : Point 3 i j s y) :
     Point 3 i j t y := by
   simp only [Point,show isTop 3 = true by decide,if_true,lowAt,acc,mem,reg _ h15]
   exact p
-
 private theorem cursor_same {rs : List Reg} (reg : RegsPreserved rs s t)
     (h14 : Reg.x14 ∉ rs) (h15 : Reg.x15 ∉ rs) (h31 : Reg.x31 ∉ rs) (h : Cursor 3 i s) :
     Cursor 3 i t := by
   simp only [Cursor,reg _ h14,reg _ h15,reg _ h31]
   exact h
-
 private theorem buf_same (b : Buffers 3 0 0 (fun _ _ => 0) s)
     (mem : ∀ a, t.getMem a = s.getMem a) : Buffers 3 0 0 (fun _ _ => 0) t := by
   refine Buffers.init (table_keep_high b.ro fun a _ => mem a) ((mem _).trans b.treeWord)
@@ -580,11 +549,9 @@ private theorem buf_same (b : Buffers 3 0 0 (fun _ _ => 0) s)
   have low := (b.pairs j hj).snd (.inl pad)
   rw [S54F.Row.pair,if_pos pad] at low
   exact ⟨(mem _).trans low.1,(mem _).trans low.2⟩
-
 private abbrev regs := [.x1,.x6,.x24] ++ Compact.clob
-
 theorem enter (hc : CodeAt image base code) (hi : i < 412) (h : State co base i s) :
-    ∃ u, Steps image s 4 4 u ∧ u.pc = 0x2a14 ∧ u.getReg .x1 &&& ~~~1#64 = base+80 ∧
+    ∃ u, Steps image s 4 4 u ∧ u.pc = 0x29bc ∧ u.getReg .x1 &&& ~~~1#64 = base+80 ∧
       RegsPreserved [.x1,.x6,.x24] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       GenAt 3 0 i (src i) (dst i) (startOf 3 co i) 0 (fun _ _ => 0) u ∧ Cursor 3 (i*946) u := by
   obtain ⟨a,b⟩ := split_code (split_code hc).2
@@ -600,7 +567,7 @@ theorem enter (hc : CodeAt image base code) (hi : i < 412) (h : State co base i 
     change CodeAt image (base+64+12) _ at link
     rw [BitVec.add_assoc] at link
     exact link
-  obtain ⟨u,vu,up,ra,ur,um⟩ := call_run link vp rfl (show v.getReg .x8 = 0x2a14 from h.x8) rfl
+  obtain ⟨u,vu,up,ra,ur,um⟩ := call_run link vp rfl (show v.getReg .x8 = 0x29bc from h.x8) rfl
   have r : RegsPreserved [.x1,.x6,.x24] s u :=
     (show RegsPreserved [.x6,.x24] s v from SymState.regsPreserved rfl s p).trans ur (by decide) (by decide)
   have m : ∀ a, u.getMem a = s.getMem a := fun a => (um a).trans (SymState.memEq_of_nil rfl s p a)
@@ -614,14 +581,10 @@ theorem enter (hc : CodeAt image base code) (hi : i < 412) (h : State co base i 
     (r _ (by decide)).trans h.x26,(r _ (by decide)).trans h.x27⟩
   rw [ur .x24 (by decide),← show s.getReg .x19 = BitVec.ofNat 64 i from h.x19]
   rfl
-
 abbrev Leaf := List Node × Active
-
 def Roots (i : Nat) (s : MachineState) (xs : List Node) : Prop :=
   xs.length = 3 ∧ ∀ j < 3, NodeAt s (W (dst i+24*j)) (xs.getD j 0)
-
 def index (i c j : Nat) := (i*22+c)*43+j
-
 structure ResultAt (co : List Nat) (base : Word) (i : Nat) (s t : MachineState) (y : Leaf) : Prop where
   state : State co base (i+1) t
   sp : t.getReg .x2 = s.getReg .x2
@@ -629,16 +592,14 @@ structure ResultAt (co : List Nat) (base : Word) (i : Nat) (s t : MachineState) 
   roots : Roots i t y.1
   keep : ∀ a < i*946, ∀ z, Point 3 (i*946) a s z → Point 3 ((i+1)*946) a t z
   save : ∀ c < 22, ∀ j < 43, Point 3 ((i+1)*946) (index i c j) t (Sparse.read y.2 c j)
-
 def unitCost (i : Nat) :=
   (ExecCost.mk 4 4 0 0).add (((Compact.price 3 (first 3 i) (row91 3).size).add ⟨1,1,0,0⟩).add ⟨4,4,0,0⟩)
-
 theorem turn (sites : Sites image) (hc : CodeAt image base code) (hi : i < 412) (h : State co base i s) :
     SimRun image s (Sparse.leafM i co) (unitCost i).steps fun t y k =>
       ResultAt co base i s t y ∧ k = unitCost i := by
   obtain ⟨u,su,pu,ra,ru,mu,g,cur⟩ := enter hc hi h
   have sp : Space (src i) (dst i) := by unfold src dst; constructor <;> omega
-  have run := leaf_return (l := 3) (lf := i) (base := 0x2a14) sp hi sites.bank rfl sites.body sites.back pu ((ru .x8 (by decide)).trans h.x8) g cur
+  have run := leaf_return (l := 3) (lf := i) (base := 0x29bc) sp hi sites.bank rfl sites.body sites.back pu ((ru .x8 (by decide)).trans h.x8) g cur
   have link : CodeAt image (base+80) advance := by
     have link := (split_code (split_code (split_code (split_code hc).2).2).2).1
     change CodeAt image (base+64+12+4) _ at link
@@ -685,10 +646,8 @@ theorem turn (sites : Sites image) (hc : CodeAt image base code) (hi : i < 412) 
   refine (SimRun.steps_then su step).conseq le_rfl ?_
   rintro t y k ⟨k',⟨out,rfl⟩,_,rfl⟩ _
   exact ⟨out,rfl⟩
-
 def Complete (i : Nat) (t : MachineState) (y : Leaf) : Prop :=
   Roots i t y.1 ∧ ∀ c < 22, ∀ j < 43, Cached t (index i c j) (Sparse.read y.2 c j)
-
 structure Finished (base : Word) (i n : Nat) (s t : MachineState) (ys : List Leaf) : Prop where
   pc : t.pc = base + 100
   sp : t.getReg .x2 = s.getReg .x2
@@ -697,7 +656,6 @@ structure Finished (base : Word) (i n : Nat) (s t : MachineState) (ys : List Lea
   pad : ∀ b ≥ 56, (t.getMem (W (cacheEnd-8))).getLsbD b = false
   len : ys.length = n
   get : ∀ j < n, Complete (i+j) t (ys.getD j ([],[]))
-
 theorem finish (sites : Sites image) (hc : CodeAt image base code) (h : State co base 412 s) :
     ∃ t, Steps image s 3 3 t ∧ Finished base 412 0 s t [] := by
   have link : CodeAt image (base+96) [0x000900e7#32] := by
@@ -708,7 +666,7 @@ theorem finish (sites : Sites image) (hc : CodeAt image base code) (h : State co
   obtain ⟨u,su,pu,ra,ru,mu⟩ := call_run link h.pc rfl h.x18 rfl
   have cur : Cursor 3 points u := cursor_same ru (by decide) (by decide) (by decide) h.cur
   obtain ⟨v,uv,pv,rv,mv,keep,pad⟩ := flush_run sites.flush pu cur
-  have step := Steps.of_ret sites.done 0 rfl v (by simpa using (show v.pc = 0x300c from pv))
+  have step := Steps.of_ret sites.done 0 rfl v (by simpa using (show v.pc = 0x2fa8 from pv))
   refine ⟨_,(su.trans uv).trans step,?_,(rv .x2 (by decide)).trans (ru .x2 (by decide)),?_,?_,pad,rfl,by simp⟩
   · change v.getReg .x1 &&& ~~~1#64 = _
     rw [rv .x1 (by decide),ra,BitVec.add_assoc]; rfl
@@ -722,7 +680,6 @@ theorem finish (sites : Sites image) (hc : CodeAt image base code) (h : State co
   · intro a ha z p
     have cp := keep a ha z (point_same ru (by decide) mu p)
     exact ⟨cp.1,cp.2⟩
-
 theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
     (tail : Finished base (i+1) n t u ys) (hi : i < 412) (head : ResultAt co base i s t y) :
     Finished base i (n+1) s u (y::ys) := by
@@ -754,11 +711,9 @@ theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
         exact tail.keep _ (by unfold index; omega) _ (head.save c hc j hj)
     · rw [List.getD_cons_succ,show i+(j+1) = i+1+j by omega]
       exact tail.get j (by omega)
-
 def costToEnd (i n : Nat) : ExecCost :=
   let d := Compact.putCostW 3 points - Compact.putCostW 3 (i*946)
   ⟨21989*n+d+3,144080*n+d+3,924*n,924*n⟩
-
 theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
     costToEnd i (n+1) = (unitCost i).add (costToEnd (i+1) n) := by
   have a := Compact.putW_mono 3 (show i*946 ≤ (i+1)*946 by omega)
@@ -770,7 +725,6 @@ theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
   simp only [costToEnd,show (3 : Nat) ≠ 0 by decide,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,ExecCost.add,ExecCost.mk.injEq]
   omega
-
 theorem loop (sites : Sites image) (hc : CodeAt image base code) (n : Nat)
     (hi : i+n = 412) (h : State co base i s) :
     SimRun image s (seqM (fun j => Sparse.leafM j co) n i) (costToEnd i n).steps fun t ys k =>
@@ -790,14 +744,11 @@ theorem loop (sites : Sites image) (hc : CodeAt image base code) (n : Nat)
         (fun ys => y :: ys))).conseq le_rfl ?_
     rintro u _ k ⟨t,y,k1,k2,⟨head,rfl⟩,_,⟨ys,⟨tail,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨tail.cons lt head,rfl⟩
-
 def CacheAt (t : MachineState) (cache : Sparse.Cache) : Prop :=
   cache.length = 412 ∧ ∀ i < 412, ∀ c < 22, ∀ j < 43,
     Cached t (index i c j) (Sparse.read (cache.getD i []) c j)
-
 def EndsAt (t : MachineState) (ends : List (List Node)) : Prop :=
   ends.length = 412 ∧ ∀ i < 412, Roots i t (ends.getD i [])
-
 theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
     EndsAt t (ys.map Prod.fst) ∧ CacheAt t (ys.map Prod.snd) := by
   have item (i : Nat) (hi : i < 412) : Complete i t (ys[i]'(by rw [h.len]; exact hi)) := by
@@ -809,7 +760,6 @@ theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
   · refine ⟨by rw [List.length_map,h.len],fun i hi => ?_⟩
     rw [List.getD_eq_getElem _ _ (by rw [List.length_map,h.len]; exact hi),List.getElem_map]
     exact (item i hi).2
-
 theorem run (sites : Sites image) (init : CodeAt image SharedInit.initPC SharedInit.whole)
     (hc : CodeAt image base code) (place : base = 0x30c0#64) (pc : s.pc = base)
     (start : Starts co s) (ro : DataAt (paddedFoldTable (row91 3)) (tabBase 3) s) :
@@ -824,7 +774,6 @@ theorem run (sites : Sites image) (init : CodeAt image SharedInit.initPC SharedI
   exact ⟨h.pc,h.sp.trans sp,(m.mono (fun _ ha _ hr => ha _
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))).trans h.mem,
     h.results.1,h.results.2,h.pad,by decide⟩
-
 theorem CacheAt.keep {cache : Sparse.Cache} (h : CacheAt s cache)
     (fr : ∀ a : Word, 0x100000 ≤ a.toNat → a.toNat < cacheEnd → t.getMem a = s.getMem a) :
     CacheAt t cache := by
@@ -843,7 +792,6 @@ theorem CacheAt.keep {cache : Sparse.Cache} (h : CacheAt s cache)
     eq (dataAddr k+8) (by unfold dataAddr; omega) (by unfold dataAddr; omega),
     eq (bitAddr k) (by unfold bitAddr; omega) (by unfold bitAddr; omega)]
   exact h.2 lf hl c hc j hj
-
 theorem CacheAt.opening {cache : Sparse.Cache} (h : CacheAt s cache) (hi : i < 412)
     (ds : List Nat) {c : Nat} (hc : c < 22) :
     let j := 42 - ds.getD c 0
@@ -864,9 +812,7 @@ theorem CacheAt.opening {cache : Sparse.Cache} (h : CacheAt s cache) (hi : i < 4
   rintro (_|n) hn
   · cases e : a.getLsbD b <;> simp [W,e]
   · split <;> simp [W,hn]
-
 end TopLoop
-
 end Trace
 end Fold91
 end Survive

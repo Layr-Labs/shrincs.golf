@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Removed obsolete unpaired
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
 set_option debug.skipKernelTC true
 namespace Pair54.Row.Live.High

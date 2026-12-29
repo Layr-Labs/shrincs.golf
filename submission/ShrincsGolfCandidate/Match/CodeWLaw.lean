@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.DetFMSalt
 import ShrincsGolfCandidate.Match.CodeWCen
 import ShrincsGolfCandidate.Match.CodeWFireNum
@@ -193,7 +192,6 @@ set_option maxRecDepth 100000
 theorem cT_nonneg (q : Nat) : 0 ≤ cT q := by unfold cT; positivity
 end ShrincsGolfCandidate.CodeW.Cross
 end
--- 2026-12-18, Kasimir. A bound for the diagonal and pair terms when
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1800000
@@ -319,7 +317,6 @@ theorem clips (ht : 0 ≤ t) (f : ι → ℚ) (hf : ∀ i, 0 ≤ f i) (s : Finse
     unfold cross at b
     linarith only [b,ih]
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. Apply the common threshold to both coordinates
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
@@ -370,9 +367,6 @@ theorem cell_bound (ht : 0 ≤ t) (s : Finset ι) (p f g : ι → ℚ)
     exact (min_le_left _ _).trans (mul_le_mul (min_le_left _ _) (min_le_right _ _)
       (le_min ht (hg i hi)) ht)
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. Apply the centred quadratic estimate from
--- Adapted from CodeWJ9Load and WinClose in Sikloon-btc PR 1008 and
--- PiHiker's 2026-12-16 changes to matejbester PR 974.
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open OracleComp OracleComp.EvalDist
 open scoped ENNReal
@@ -428,7 +422,6 @@ theorem centred {α : Type} (mx : ProbComp α) {a c m e v b r : ℝ}
     f l _ split m1 j t1).trans (ENNReal.ofReal_le_ofReal ?_)
   linarith only [bound]
 end ShrincsGolfCandidate.CodeW.PathClip
--- 2026-12-18, Kasimir. Clipping the coverage of the sum over paths.
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Paired (Selection)
 open Finset

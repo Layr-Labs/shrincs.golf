@@ -1,13 +1,7 @@
--- 2026-12-18, Kasimir. Split the paired coverage proofs by load.
--- 2026-12-18, Kasimir. Added paired finite averages for this table.
 import ShrincsGolfCandidate.Match.PairedRange9
 import ShrincsGolfCandidate.Match.PairedRange13
 import ShrincsGolfCandidate.Match.PairedRange16
 set_option debug.skipKernelTC true
--- based on entry 451bbe68 (PR 1071).
--- 2026-12-18, Kasimir. Removed the independent high-load decisions.
--- 2026-12-18, Kasimir. Check all five order patterns for the two moments.
--- Uses CodeWHighRows and CodeWHighPack by PiHiker and matejbester (#974).
 namespace Pair54.Row.Live.High.Cache.Paired
 open Flow Pack
 set_option Elab.async false

@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-18 by Kasimir. Check the layer-zero offer, including its refusal branch.
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.UOffer
@@ -215,12 +213,12 @@ theorem div_sub {N R : Nat} (h : N ≤ R) (hR : R < 2 ^ 128) :
 set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
-abbrev constPC : Word := 0x1828#64
-abbrev offerPC : Word := 0x185c#64
-abbrev wordPC : Word := 0x18e4#64
-abbrev divPC : Word := 0x1994#64
-abbrev hitPC : Word := wordPC + 144
-abbrev failPC : Word := wordPC + 148
+abbrev constPC : Word := 0x180c#64
+abbrev offerPC : Word := 0x1840#64
+abbrev wordPC : Word := 0x18c8#64
+abbrev divPC : Word := 0x1970#64
+abbrev hitPC : Word := 0x1e98#64
+abbrev failPC : Word := 0x1e9c#64
 abbrev uoP (i : Nat) : Word := offerPC + BitVec.ofNat 64 (4 * i)
 abbrev uoC (i n : Nat) : List (BitVec 32) := (CODE_u_offer.drop i).take n
 abbrev uwP (i : Nat) : Word := wordPC + BitVec.ofNat 64 (4 * i)
@@ -383,8 +381,6 @@ theorem decodeU (l tgt : Nat) (ans : BitVec 256) : decodeHWotsTarget l tgt ans =
   · simp only [if_pos ((Nat.div_lt_iff_lt_mul hN).mp h), h, true_and]
   · simp only [if_neg (fun h' => h ((Nat.div_lt_iff_lt_mul hN).mpr h')), h, false_and, if_false]
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO
--- 2026-12-18, Kasimir. Adapted from the UOne blocks of PiHiker
--- in PR 1008, 95b69c39d6fd, originating in matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Clipped
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -399,15 +395,15 @@ open ShrincsGolfCandidate.S54F.Row.SelectorClip (r goodLimit)
 set_option maxHeartbeats 1300000
 set_option linter.unusedSimpArgs false
 def wordCode : List (BitVec 32) := [
-  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x4bd000ef#32,
+  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x499000ef#32,
   0x068db283#32, 0x0802f313#32, 0x00001537#32, 0x00ff45b7#32, 0x00031a63#32,
   0x2a058593#32, 0x0d800613#32, 0x1ff00693#32, 0x0140006f#32,
   0x00850513#32, 0xc9058593#32, 0x0ac00613#32, 0x3ff00693#32,
   0x00900713#32, 0x00000793#32,
   0x2c053e03#32, 0x002e1e13#32, 0x00be0e33#32, 0x002e5303#32,
   0x0067e7b3#32, 0x00850513#32, 0x00c585b3#32, 0xfff70713#32, 0xfe0710e3#32,
-  0x00d78e63#32,
-  0x078db283#32, 0x00028c63#32, 0xfff28293#32, 0x065dbc23#32, 0x08813083#32, 0xeb9ff06f#32]
+  0x54d78e63#32,
+  0x078db283#32, 0x54028c63#32, 0xfff28293#32, 0x065dbc23#32, 0x08813083#32, 0xeb9ff06f#32]
 structure OfferAt (im : Image) : Prop where
   word : CodeAt im wordPC wordCode
 variable {im : Image}
@@ -422,7 +418,7 @@ shrincs_block wOdd := symRun {} (uwC 14 6) (uwP 14) 60
 shrincs_block wAddr := symRun {} (uwC 20 3) (uwP 20) 60
 shrincs_block wNext := symRun {} (uwC 24 5) (uwP 24) 60
 shrincs_block wH := symRun {} (uwC 29 1) (uwP 29) 60
-theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x25b0#64 ∧
+theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x2570#64 ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps hc 1 4 wB (by decide) s hpc ?_, rfl, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
@@ -610,8 +606,6 @@ theorem mask_run (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 5)
   simp only [Result.toState_pc,wH.res,E.eval,CmpOp.eval,gv.acc,gv.target,beq_iff_eq,e]
   split <;> rfl
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Clipped
--- 2026-12-18, Kasimir. Dispatch, decode and test the HT0 signer word.
--- The other layers retain the ordinary WotsDp entry from PR 1008,
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Clipped
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -624,11 +618,12 @@ set_option maxRecDepth 8192
 variable {image : Image}
 structure Installed (image : Image) : Prop where
   gate : CodeAt image Mid.Clip.pc Mid.Clip.code
-  unrank_wots : CodeAt image 0x1dc0#64 Survive.unrankCoreSg
-  core_head : CodeAt image 0x19dc#64 Survive.sgCoreHead
-  core_tail : CodeAt image 0x1a18#64 Survive.sgCoreTail
-  first : CodeAt image 0x1abc#64 WDp.Dual.Sg.entrySg
-theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#64)
+  unrank_wots : CodeAt image 0x1d90#64 Survive.unrankCoreSg
+  half_sg : CodeAt image 0x1cf0#64 (WDp.halfProgram false)
+  core_head : CodeAt image 0x19b8#64 Survive.sgCoreHead
+  core_tail : CodeAt image 0x19f4#64 Survive.sgCoreTail
+  first : CodeAt image 0x1a98#64 WDp.Dual.Sg.entrySg
+theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x1970#64)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
     (i : Nat) (hi : i < N_HTX 0)
@@ -646,7 +641,7 @@ theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x
   obtain ⟨ha,hb⟩ := WDp.Dual.split_loaded (a := WDp.Dual.metadata) (b := WDp.Dual.block)
     dat (by rw [WDp.Dual.metadata_len])
   rw [WDp.Dual.metadata_len] at hb
-  have hSg : WDp.Dual.Sg.SgAt image := ⟨hu.divmod_128_64, hc.unrank_wots, by simpa [show (0x1994#64 : Word) + 0x384#64 = 0x1d18#64 by decide] using hu.unrank_half, hc.core_head, hc.core_tail⟩
+  have hSg : WDp.Dual.Sg.SgAt image := ⟨hu.divmod_128_64, hc.unrank_wots, hc.half_sg, hc.core_head, hc.core_tail⟩
   obtain ⟨v,n,c,hn,hc',f,⟨q,y,g⟩,d⟩ := WDp.Dual.Sg.sg_decoded hSg hc.first u p i hi
     st (by rw [sp]; exact hlo) ha hb ((r _ (by decide)).trans h11) ((r _ (by decide)).trans h12)
   have st' : stk u 64 = stk s 64 := by unfold stk; rw [sp]
@@ -671,7 +666,7 @@ theorem next_mask (ho : OfferAt image) (s : MachineState)
   · have no : ¬ HT0.pass i := fun h => cut h.1
     rw [if_neg cut] at hp
     exact ⟨s,0,by decide,Steps.refl _,by rw [if_neg no]; exact hp,fun _ _ => rfl,fun _ => rfl⟩
-theorem accept_run (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#64) (ho : OfferAt image)
+theorem accept_run (hc : Installed image) (hu : Survive.WotsHalves image 0x1970#64) (ho : OfferAt image)
     (s : MachineState) (hp : s.pc = Mid.Clip.pc) (h1 : s.getReg .x1 = uwP 5)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
     (i : Nat) (hi : i < N_HTX 0)
@@ -691,9 +686,6 @@ theorem accept_run (hc : Installed image) (hu : Survive.WotsHalves image 0x1994#
   exact ⟨v,_,_,by omega,by omega,e.trans f,q,fun x h => (y x h).trans (r x h),
     fun x h => (g x).trans (m x h),fun j hj => (g _).trans (d j hj)⟩
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Clipped
--- 2026-12-18, Kasimir. One contract for all four signing catalogues.
--- Mask loop proof adapted from UOne by PiHiker, PR 1008,
--- 95b69c39d6fd, originating in matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Clipped
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -791,7 +783,7 @@ theorem decode_all (hc : Installed im) (hu : Survive.WotsHalves im divPC) (ho : 
     have lo : (u.getReg .x2).toNat ≤ RO_FOLD_ODD := by rw [sp]; exact hlo.trans (by decide)
     have ro : Survive.RodataAt u := fun j hj => (mu _).trans (hr j hj)
     have hWsg : Survive.WotsAtSg im divPC := ⟨hu.divmod_128_64, hc.unrank_wots, hu.unrank_half, hc.core_head, hc.core_tail⟩
-    obtain ⟨v,k,c,hk,hl,f,⟨q,y,g⟩,d⟩ := unrankWots_sg_spec hWsg u pu l.val i _ l.isLt hi
+    obtain ⟨v,k,c,hk,hl,f,⟨q,y,g⟩,d⟩ := unrankWots_sg_spec hWsg hc.half_sg u pu l.val i _ l.isLt hi
       (ro.wotsMeta l) H.1 (lo.trans H.2.1) H.2.2 lo (ro.wotsTables l) st
       ((ru _ (by decide)).trans hx) ((ru _ (by decide)).trans h11) ((ru _ (by decide)).trans h12)
     have m : MemEqOutside [(0x1260,0x1260+8*htL l),stk s 64] s v := by
@@ -808,9 +800,6 @@ theorem decode_all (hc : Installed im) (hu : Survive.WotsHalves im divPC) (ho : 
       fun x h => ((r' x h).trans (y x h)).trans (ru.mono (c₂ := callerClob) (by decide) x h),
       fun x h => (g' x).trans (m x h),fun j hj => (g' _).trans (d j hj)⟩
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Clipped
--- 2026-12-18, Kasimir. One complete offer with HT0 rank clipping.
--- Adapted from UOne and UOffer by PiHiker in PR 1008, 95b69c39d6fd,
--- originating in matejbester PR 974. The original Barrett estimate,
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -1285,44 +1274,43 @@ theorem valid_short {im : Image} (v : im.Valid ⟨2753⟩ layout69) :
   intro p mem
   simp only [layoutBuffers,layout69,List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl <;> exact ⟨by decide,Nat.le_trans (by decide) b⟩
-def uOneHole : List (BitVec 32) := [0x00e48733#32, 0x144030ef#32, 0x001a0a13#32, 0x335a6863#32, 0x00040293#32, 0x1550206f#32]
-def offerPre := [0x6ac0006f#32] ++ (CODE_u_const ++ (CODE_u_offer ++
-  (Clipped.wordCode ++ ([0x5600006f#32,0x5600006f#32] ++ uOneHole))))
+def uOneHole : List (BitVec 32) := [0x00e48733#32, 0x0d8030ef#32, 0x001a0a13#32, 0x335a6663#32, 0x00040293#32, 0x7c00306f#32]
+def offerPre := CODE_u_const ++ (CODE_u_offer ++ (Clipped.wordCode ++ uOneHole))
 def offerImage (mid post : List (BitVec 32)) (extra : List Byte) :=
   convertImage (wotsBody offerPre mid post) extra
-abbrev startPC : Word := 0x1ed0#64
+abbrev startPC : Word := 0x1e98#64
 section Placement
 variable (mid post : List (BitVec 32)) (extra : List Byte)
-theorem offer_length (hm : mid.length = 207) :
-    (wotsBody offerPre mid post).length = 427 + post.length :=
+theorem offer_length (hm : mid.length = 206) :
+    (wotsBody offerPre mid post).length = 419 + post.length :=
   wots_length _ _ _ hm
-theorem offer_byteSize (hm : mid.length = 207) :
-    (offerImage mid post extra).byteSize = 130208 + 4*post.length + extra.length := by
-  rw [offerImage,wots_byteSize _ _ _ _ hm,show offerPre.length = 92 from rfl]
+theorem offer_byteSize (hm : mid.length = 206) :
+    (offerImage mid post extra).byteSize = 130152 + 4*post.length + extra.length := by
+  rw [offerImage,wots_byteSize _ _ _ _ hm,show offerPre.length = 89 from rfl]
   omega
-theorem offer_valid (hm : mid.length = 207)
+theorem offer_valid (hm : mid.length = 206)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 130208 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 130152 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
     (offerImage mid post extra).Valid ⟨2753⟩ layout69 := by
   apply valid_short
   apply convert_valid _ _ he ha
   rw [offer_length _ _ hm]
   omega
-theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
+theorem offer_code (hm : mid.length = 206) (hb : 419 + post.length < 2 ^ 32) :
     (∀ {cl : Prop}, cl → OfferAt (offerImage mid post extra) cl) ∧ CodeAt (offerImage mid post extra) startPC post := by
   have main := main_code (wotsBody offerPre mid post) extra (by rw [offer_length _ _ hm]; exact hb)
   have pre := CodeAt.sub main 0 offerPre.length (by simp [wotsBody])
   rw [List.drop_zero,wotsBody,List.take_left] at pre
   let hw := wots_code offerPre mid post extra hm hb
   refine ⟨fun cl => ⟨?_,?_,?_,cl,⟨hw.divmod_128_64,hw.unrank_half⟩⟩,?_⟩
-  · exact CodeAt.sub pre 1 13 (by decide)
-  · exact CodeAt.sub pre 14 34 (by decide)
-  · exact CodeAt.sub pre 48 36 (by decide)
-  · have postAt := CodeAt.sub main 427 post.length (by rw [offer_length _ _ hm])
-    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCode).length = 427 := by
-      simp only [List.length_append,hm,show offerPre.length = 92 from rfl,
-        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 68 from rfl,
-        show halfCode.length = 42 from rfl]
+  · exact CodeAt.sub pre 0 13 (by decide)
+  · exact CodeAt.sub pre 13 34 (by decide)
+  · exact CodeAt.sub pre 47 36 (by decide)
+  · have postAt := CodeAt.sub main 419 post.length (by rw [offer_length _ _ hm])
+    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCode).length = 419 := by
+      simp only [List.length_append,hm,show offerPre.length = 89 from rfl,
+        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 66 from rfl,
+        show halfCode.length = 40 from rfl]
     rw [wotsBody,← List.append_assoc,← List.append_assoc,← List.append_assoc,← List.append_assoc,
       ← len,List.drop_left,List.take_length,len] at postAt
     simp only [List.append_assoc] at postAt
@@ -1335,21 +1323,47 @@ private theorem offer_jump {image : Image} {p : Word} {w : BitVec 32}
   have hf := (CodeAt.fetch_at atPC 0 w rfl s (hp.trans (BitVec.add_zero p).symm)).trans decode
   have hs := Steps.of_j hf
   rwa [hp] at hs
-theorem offer_jumps (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32)
+private theorem offer_jump_ra {image : Image} {p : Word} {w : BitVec 32}
+    (atPC : CodeAt image p [w]) (d : BitVec 21)
+    (decode : decodeInstruction w = some (.base (.JAL .x1 d)))
+    (s : MachineState) (hp : s.pc = p) :
+    Steps image s 1 1 ((s.setReg .x1 (p + 4#64)).setPC (p + signExtend21 d)) := by
+  have hf := (CodeAt.fetch_at atPC 0 w rfl s (hp.trans (BitVec.add_zero p).symm)).trans decode
+  have hs := Steps.of_jal_ra hf
+  rwa [hp] at hs
+/-- Entry/exit ground truth for `offerImage` (the runtime/convert image, before
+`patchCode`/`applyRelink`). The former statement claimed a 4-step entry chain
+0x1000 -> coefPrfEntry -> bodyEntry -> mainEntry -> startPC and 1-step
+hit/fail jumps to startPC+4/+8. None of those jal words exist in this image:
+at coefPrfEntry is prfCode[0] (lui), at bodyEntry is shortHead 0[0] (lui), at
+mainEntry is offerPre[0] = CODE_u_const[0] (load 0x068db303, not the
+0x6ac0006f/0x6c40006f jal to startPC), and offerPre[84]/[85] are
+uOneHole[1]/[2] (jal x1 to 0x4a34 / addi), not 0x5600006f at hitPC/failPC.
+Only the first entry jal is real. Installed-image variants (relink index
+599 etc.) are in lane-entryflow.md; consumers needing hit/fail exits must
+not use a 1-step jump premise. -/
+theorem offer_jumps (hm : mid.length = 206) (hb : 419 + post.length < 2 ^ 32)
     (s : MachineState) :
     let image := offerImage mid post extra
-    (s.pc = 0x1000#64 → Steps image s 4 4 (s.setPC startPC)) ∧
-    (s.pc = hitPC → Steps image s 1 1 (s.setPC (startPC+4))) ∧
-    (s.pc = failPC → Steps image s 1 1 (s.setPC (startPC+8))) := by
+    (s.pc = 0x1000#64 → Steps image s 1 1 (s.setPC coefPrfEntry)) ∧
+    (s.pc = mainEntry + 336 →
+      Steps image s 1 1 ((s.setReg .x1 (mainEntry + 340)).setPC 0x4a34#64)) ∧
+    CodeAt image mainEntry [0x068db303#32] ∧
+    CodeAt image (mainEntry + 340) [0x001a0a13#32] := by
   let image := offerImage mid post extra
   have main := main_code (wotsBody offerPre mid post) extra (by rw [offer_length _ _ hm]; exact hb)
   have p := CodeAt.sub main 0 offerPre.length (by simp [wotsBody])
   rw [List.drop_zero,wotsBody,List.take_left] at p
-  have go : CodeAt image mainEntry [0x6ac0006f#32] := CodeAt.sub p 0 1 (by decide)
-  have hit : CodeAt image hitPC [0x5600006f#32] := CodeAt.sub p 84 1 (by decide)
-  have fail : CodeAt image failPC [0x5600006f#32] := CodeAt.sub p 85 1 (by decide)
-  exact ⟨fun hp => (main_run _ extra s hp).trans (offer_jump go 0x6ac rfl _ rfl),
-    offer_jump hit 0x560 rfl s,offer_jump fail 0x560 rfl s⟩
+  have entry : CodeAt image 0x1000#64 [0x3dc0006f#32] :=
+    ⟨by decide, by decide, by decide,
+      ⟨Ntt.code ++ driver (conversions (wotsBody offerPre mid post)), rfl⟩⟩
+  have go : CodeAt image mainEntry [0x068db303#32] := CodeAt.sub p 0 1 (by decide)
+  have hit : CodeAt image (mainEntry + 336) [0x0d8030ef#32] :=
+    CodeAt.sub p 84 1 (by decide)
+  have fail : CodeAt image (mainEntry + 340) [0x001a0a13#32] :=
+    CodeAt.sub p 85 1 (by decide)
+  exact ⟨fun hp => offer_jump entry 0x3dc rfl s hp,
+    fun hp => offer_jump_ra hit 0x30d8 rfl s hp, go, fail⟩
 end Placement
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO
 -- 2026-12-18, Kasimir. Reach both decoder extensions at their actual
@@ -1377,7 +1391,7 @@ theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
   have b := CodeAt.sub h 7 1 (by rw [n])
   rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
   exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (hu : CodeAt im 0x2558#64 Unpack.code)
+theorem sign_link {im : Image} (hu : CodeAt im 0x2518#64 Unpack.code)
     (r : CodeAt im 0x69f4#64 sRanks) :
     CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
     Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) :=

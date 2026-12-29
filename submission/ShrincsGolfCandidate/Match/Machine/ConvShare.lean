@@ -1,6 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-17. Use PiHiker's shared conversion from Sikloon-btc PR 1002 and expose the existing fold code to both images.
--- PiHiker, 2026-12-16. One coefficient decoder for all four signer layers.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.TreeField
@@ -15,7 +12,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open FieldRun (read_reg wof)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
-abbrev sharedEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 16*l.val)
+abbrev sharedEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1430 + 16*l.val)
 def shortHead (l : Fin 4) : List (BitVec 32) :=
   [![0x00041ab7#32, 0x00042ab7#32, 0x00041ab7#32, 0x00041ab7#32] l,
    ![0x340a8a93#32, 0x760a8a93#32, 0x1a0a8a93#32, 0x4c0a8a93#32] l,
@@ -23,15 +20,15 @@ def shortHead (l : Fin 4) : List (BitVec 32) :=
    ![0x0340006f#32, 0x0240006f#32, 0x0140006f#32, 0x0040006f#32] l]
 def shortInit : List (BitVec 32) :=
   [0x00040a37#32,0x000a0a13#32,0x00044b37#32,0x00200c37#32,0xfffc0c13#32,0x08700c93#32]
-shrincs_block fixedInit := symRun {} shortInit 0x1484#64 6
-shrincs_block cfgHead0 := symRun {} (shortHead 0) 0x1444#64 4
-shrincs_block cfgHead1 := symRun {} (shortHead 1) 0x1454#64 4
-shrincs_block cfgHead2 := symRun {} (shortHead 2) 0x1464#64 4
-shrincs_block cfgHead3 := symRun {} (shortHead 3) 0x1474#64 4
+shrincs_block fixedInit := symRun {} (shortInit.eraseIdx 1) 0x1470#64 5
+shrincs_block cfgHead0 := symRun {} (shortHead 0) 0x1430#64 4
+shrincs_block cfgHead1 := symRun {} (shortHead 1) 0x1440#64 4
+shrincs_block cfgHead2 := symRun {} (shortHead 2) 0x1450#64 4
+shrincs_block cfgHead3 := symRun {} (shortHead 3) 0x1460#64 4
 private theorem short_setup {image : Image} (l : Fin 4)
-    (hc : CodeAt image (sharedEntry l) (shortHead l)) (hm : CodeAt image 0x1484 shortInit)
+    (hc : CodeAt image (sharedEntry l) (shortHead l)) (hm : CodeAt image 0x1470 (shortInit.eraseIdx 1))
     (s : MachineState) (hs : s.pc = sharedEntry l) :
-    ∃ t, Steps image s 10 10 t ∧ t.pc = 0x149c ∧
+    ∃ t, Steps image s 9 9 t ∧ t.pc = 0x1484 ∧
       ConversionRegs t (8 * prfCalls l) 0 (coefficients l) ∧
       RegsPreserved [.x20,.x21,.x22,.x23,.x24,.x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   fin_cases l
@@ -67,13 +64,13 @@ private theorem shortWordLt {s : MachineState} {i : Nat} {ws : List Nat}
   exact (s.getWord32 _).isLt
 private theorem short_run {image : Image} (l : Fin 4)
     (hc : CodeAt image (sharedEntry l) (shortHead l))
-    (hm : CodeAt image 0x1484 shortInit) (digits : CodeAt image 0x149c conversionDigitCode)
+    (hm : CodeAt image 0x1470 (shortInit.eraseIdx 1)) (digits : CodeAt image 0x1484 conversionDigitCode)
     (s : MachineState) (hp : s.pc = sharedEntry l)
     (ws : List Nat) (hlen : ws.length = 8 * prfCalls l) (hw : ConversionWords s 0 ws) :
     let visits := conversionVisits (coefficients l) ws.length
-    ∃ t, Steps image s (10 + 14 * coefficients l + 37 * visits)
-        (10 + 14 * coefficients l + 46 * visits) t ∧
-      t.pc = 0x1568 ∧ RegsPreserved conversionClob s t ∧
+    ∃ t, Steps image s (9 + 14 * coefficients l + 37 * visits)
+        (9 + 14 * coefficients l + 46 * visits) t ∧
+      t.pc = 0x1550 ∧ RegsPreserved conversionClob s t ∧
       CoefficientsAt t 0 (ShrincsGolfCandidate.S2769.coefsOf (coefficients l) (wordValue ws)) ∧
       MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
   intro visits
@@ -98,10 +95,10 @@ private theorem short_run {image : Image} (l : Fin 4)
     simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, ← hn] using ha
 theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
     {as : List (BitVec 256)} (l : Fin 4) (hc : CodeAt image (sharedEntry l) (shortHead l))
-    (hm : CodeAt image 0x1484 shortInit) (digits : CodeAt image 0x149c conversionDigitCode)
+    (hm : CodeAt image 0x1470 (shortInit.eraseIdx 1)) (digits : CodeAt image 0x1484 conversionDigitCode)
     (hpc : s.pc = sharedEntry l) (ha : PrfAnswers s 0 as) (hlen : as.length = prfCalls l) :
-    ∃ t, Steps image s (conversionSteps l) (conversionCycles l) t ∧
-      t.pc = 0x1568 ∧ RegsPreserved conversionClob s t ∧
+    ∃ t, Steps image s (conversionSteps l - 1) (conversionCycles l - 1) t ∧
+      t.pc = 0x1550 ∧ RegsPreserved conversionClob s t ∧
       CoefficientsAt t 0 (coefsOf (PairedVerify.NewRow.count l) (ShrincsGolfCandidate.S2795.joinAns as)) ∧
       MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
   let ws := List.ofFn fun i : Fin (8 * as.length) => conversionWord s i
@@ -115,10 +112,9 @@ theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
     ha.conversion_input (hlen ▸ (by fin_cases l <;> decide : prfCalls l ≤ 315))
   have hcoef : coefficients l = PairedVerify.NewRow.count l := by fin_cases l <;> decide
   rw [hnum, hcoef] at tc
-  exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]) (by simp only [conversionCycles, hwlen]),
+  exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]; omega) (by simp only [conversionCycles, hwlen]; omega),
     tp, tr, tc, tf⟩
 end ShrincsGolfCandidate.S2769.Machine.TreeField
--- The PR 998 table generator by RKursatV, as used in Sikloon-btc PR 1008.
 namespace ShrincsGolfCandidate.S2769.Machine.FoldGen
 def tabCode : List (BitVec 32) := [
   0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,

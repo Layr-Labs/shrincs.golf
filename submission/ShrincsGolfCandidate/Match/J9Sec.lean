@@ -1,4 +1,3 @@
--- 2026-12-19, Kasimir. Apply every measured opening and final price.
 import ShrincsGolfCandidate.Match.PairedAssembly
 import ShrincsGolfCandidate.Match.PairedOpeningPaid
 import ShrincsGolfCandidate.Match.PairedFinalPaid
@@ -10,12 +9,10 @@ import ShrincsGolfCandidate.Match.PairedGrossRows23
 import ShrincsGolfCandidate.Match.PairedGrossRows25
 import ShrincsGolfCandidate.Match.PairedGrossRows27
 import ShrincsGolfCandidate.Match.PairedRepeatRates
--- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 import ShrincsGolfCandidate.Match.CodeWJ9Prices
 import ShrincsGolfCandidate.Match.PathIntegral
 import ShrincsGolfCandidate.Match.SkelSolution
 set_option debug.skipKernelTC true
--- 2026-12-19, Kasimir. Dispatch all remaining gross bounds.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced
 open ShrincsGolfCandidate.CodeW.Paired.Line
 open Pair54.Row Pair54.Row.Live
@@ -170,10 +167,9 @@ theorem secure_of_tables (g : UpperRows) :
   apply ideal_secure_j9_of_signed
   exact assemble measured end_ok g opening_paid final_paid
 theorem certificate_of_tables (g : UpperRows) :
-    ShrincsGolf.Certificate S2769.Machine.Survive.VfReloc.compactSubmission 550600 :=
+    ShrincsGolf.Certificate S2769.Machine.Survive.submission69 550600 :=
   S2769.Draft.certificate_of_open (secure_of_tables g)
 end ShrincsGolfCandidate.J9
--- 2026-12-19, Kasimir. Supply the verified prices to the security theorem.
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer
 open Stride91.Price.Batch.Repriced

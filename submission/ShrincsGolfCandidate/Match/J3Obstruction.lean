@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.SmRun
 import ShrincsGolfCandidate.S2795.RedProjRun
 import ShrincsGolfCandidate.Match.RedBillDet2

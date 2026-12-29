@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 import ShrincsGolfCandidate.Match.CodeWJ9Back
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Grid

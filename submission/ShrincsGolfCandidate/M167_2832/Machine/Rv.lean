@@ -4,35 +4,11 @@ import Lean
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-def sixKey : Instruction → Nat
-  | .base (.LD .x1 .x2 o) =>
-    if o = 0 then 1 else if o = 136 then 2 else if o = 120 then 3 else if o = 4088 then 4 else 0
-  | .base (.LD .x5 .x4 o) => if o = 64 then 5 else 0
-  | _ => 0
-def hotAt (k : Nat) (p : Word) : Bool :=
-  match k with
-  | 1 => p == 0x1b1c || p == 0x1e78
-  | 2 => p == 0x196c
-  | 3 => p == 0x23dc
-  | 4 => p == 0x4d1c
-  | 5 => p == 0x47f4
-  | _ => false
-def sixVal (p link sp r4 : Word) (ram : Word → Word) : Prop :=
-  if p = 0x196c then ram (sp+136) = 0x1f6c
-  else if p = 0x1b1c then ram sp = 0x18f8 ∨ ram sp = 0x195c
-  else if p = 0x1e78 then ram sp = 0x18f8 ∨ ram sp = 0x1af4
-  else if p = 0x23dc then ram (sp+120) = 0x38bc
-  else if p = 0x4d1c then ram (sp-8) = 0x1984
-  else link = 0x47cc → ram (r4+64) ∈ [0,1,2,3]
-def SixOK (i : Instruction) (s : MachineState) : Prop :=
-  if hotAt (sixKey i) s.pc then
-    sixVal s.pc (s.getReg .x1) (s.getReg .x2) (s.getReg .x4) s.getMem
-  else True
 inductive Steps (image : Image) : MachineState → Nat → Nat → MachineState → Prop where
   | refl (s : MachineState) : Steps image s 0 0 s
   | step {s t u : MachineState} {i : Instruction} {k c : Nat}
       (hf : fetch image s = some i) (hs : ordinaryStep s i = some t)
-      (tail : Steps image t k c u) (obs : SixOK i s := by exact True.intro) :
+      (tail : Steps image t k c u) :
       Steps image s (k + 1) (instructionCycles i + c) u
 theorem Steps.of_eq {image : Image} {s t : MachineState} {k c k' c' : Nat}
     (h : Steps image s k c t) (hk : k = k') (hc : c = c') : Steps image s k' c' t := by
@@ -42,8 +18,8 @@ theorem Steps.trans {image : Image} {s t u : MachineState} {k₁ c₁ k₂ c₂ 
     Steps image s (k₁ + k₂) (c₁ + c₂) u := by
   induction h₁ with
   | refl => simpa using h₂
-  | @step s t u i k c hf hs _ obs ih =>
-      exact Steps.of_eq (Steps.step hf hs (ih h₂) obs) (by omega) (by omega)
+  | @step s t u i k c hf hs _ ih =>
+      exact Steps.of_eq (Steps.step hf hs (ih h₂)) (by omega) (by omega)
 @[simp] theorem charge_zero (e : Execution) : e.charge 0 0 = e := by
   cases e; simp [Execution.charge]
 @[simp] theorem charge_charge (e : Execution) (a b a' b' : Nat) :
@@ -68,7 +44,7 @@ theorem Steps.execute {image : Image} {s t : MachineState} {k c : Nat}
       (fun r => r.charge c 0) <$> Riscv.execute image fuel t := by
   induction h with
   | refl => simp
-  | @step s t u i k c hf hs _ obs ih =>
+  | @step s t u i k c hf hs _ ih =>
       rw [← Nat.add_assoc, execute_ordinary _ hf hs, ih, Functor.map_map]
       simp [Nat.add_comm]
 theorem execute_hash {image : Image} {s : MachineState} (fuel : Nat)
@@ -354,21 +330,15 @@ theorem Addr.alias_diff {a b : Addr} (h : a.alias b = .diff) (s : MachineState) 
         have := (BitVec.add_right_inj _).mp heq
         simp [this]
     · cases h
-abbrev SymMem := List (Addr × E)
-def memEval (s : MachineState) : SymMem → Word → Word
-  | [], a => s.getMem a
-  | (k, v) :: ws, a => if a = k.eval s then v.eval s else memEval s ws a
 inductive Oblig where
   | valid (a : Addr) (w : Nat)
   | align8 (b : E)
   | ne (a b : Addr)
-  | pin (pc : Word) (a b c : E) (ws : SymMem)
   deriving Repr, Lean.ToExpr
 def Oblig.holds (s : MachineState) : Oblig → Prop
   | .valid a w => accessValid (a.eval s) w = true
   | .align8 b => (b.eval s).toNat % 8 = 0
   | .ne a b => a.eval s ≠ b.eval s
-  | .pin p a b c ws => sixVal p (a.eval s) (b.eval s) (c.eval s) (memEval s ws)
 def Oblig.beq : Oblig → Oblig → Bool
   | .valid a w, .valid b w' => Addr.beq a b && w == w'
   | .align8 a, .align8 b => E.beq a b
@@ -652,6 +622,10 @@ def RegFile.set (rf : RegFile) (r : Reg) (e : E) : RegFile :=
   | .x29 => { rf with r29 := e }
   | .x30 => { rf with r30 := e }
   | .x31 => { rf with r31 := e }
+abbrev SymMem := List (Addr × E)
+def memEval (s : MachineState) : SymMem → Word → Word
+  | [], a => s.getMem a
+  | (k, v) :: ws, a => if a = k.eval s then v.eval s else memEval s ws a
 structure Config where
   noAlias : Bool := false
   deriving Repr
@@ -765,30 +739,6 @@ def Micro.stopKind : Micro → Stop
 def isEcall : Instruction → Bool
   | .base .ECALL => true
   | _ => false
-def rawRunAux (cfg : Config) : List (BitVec 32) → Word → Nat → SymState → Option Result
-  | _, pc, 0, σ => some ⟨σ, .c pc, .fuel, 0, 0⟩
-  | [], pc, _ + 1, σ => some ⟨σ, .c pc, .endOfCode, 0, 0⟩
-  | w :: ws, pc, f + 1, σ =>
-    match decodeInstruction w with
-    | none => none
-    | some i =>
-      if isEcall i then some ⟨σ, .c pc, .ecall, 0, 0⟩ else
-      match classify i with
-      | none => none
-      | some m =>
-        match symMicro cfg pc σ m with
-        | none => none
-        | some (σ', none) =>
-          match rawRunAux cfg ws (pc + 4) f σ' with
-          | none => none
-          | some r => some { r with steps := r.steps + 1, cycles := instructionCycles i + r.cycles }
-        | some (σ', some t) => some ⟨σ', t, m.stopKind, 1, instructionCycles i⟩
-def rawRun (cfg : Config) (code : List (BitVec 32)) (pc : Word) (fuel : Nat) : Option Result :=
-  rawRunAux cfg code pc fuel SymState.init
-def markSix (σ : SymState) (p : Word) (i : Instruction) : SymState :=
-  if hotAt (sixKey i) p then
-    {σ with obl := .pin p (σ.regs.get .x1) (σ.regs.get .x2) (σ.regs.get .x4) σ.mem :: σ.obl}
-  else σ
 def symRunAux (cfg : Config) : List (BitVec 32) → Word → Nat → SymState → Option Result
   | _, pc, 0, σ => some ⟨σ, .c pc, .fuel, 0, 0⟩
   | [], pc, _ + 1, σ => some ⟨σ, .c pc, .endOfCode, 0, 0⟩
@@ -800,7 +750,7 @@ def symRunAux (cfg : Config) : List (BitVec 32) → Word → Nat → SymState �
       match classify i with
       | none => none
       | some m =>
-        match symMicro cfg pc (markSix σ pc i) m with
+        match symMicro cfg pc σ m with
         | none => none
         | some (σ', none) =>
           match symRunAux cfg ws (pc + 4) f σ' with
@@ -1245,21 +1195,6 @@ theorem CodeAt.of_append {image : Image} {pre code post : List (BitVec 32)}
   exact List.prefix_append _ _
 theorem isEcall_eq {i : Instruction} (h : isEcall i = true) : i = .base .ECALL := by
   unfold isEcall at h; split at h <;> first | rfl | cases h
-theorem marked_sound {σ σ' : SymState} {pc : Word} {i : Instruction}
-    {cfg : Config} {m : Micro} {ctl : Option E}
-    (h : symMicro cfg pc (markSix σ pc i) m = some (σ',ctl)) (s : MachineState)
-    (ho : ∀ o ∈ σ'.obl, o.holds s) :
-    σ.obl ⊆ σ'.obl ∧ m.exec (σ.toState s pc) = some (σ'.toState s (nextPc s pc ctl)) ∧
-    SixOK i (σ.toState s pc) := by
-  obtain ⟨le,ex⟩ := symMicro_sound h s ho
-  unfold markSix at le ex
-  unfold SixOK
-  rw [SymState.toState_pc]
-  split <;> rename_i hpc
-  · rw [if_pos hpc] at le ex
-    exact ⟨List.Subset.trans (fun _ h => List.mem_cons_of_mem _ h) le,ex,ho _ (le List.mem_cons_self)⟩
-  · rw [if_neg hpc] at le ex
-    exact ⟨le,ex,trivial⟩
 theorem symRunAux_sound (cfg : Config) (image : Image) (s : MachineState) :
     ∀ (code : List (BitVec 32)) (pc : Word) (fuel : Nat) (σ : SymState) (r : Result),
       symRunAux cfg code pc fuel σ = some r → CodeAt image pc code →
@@ -1299,15 +1234,15 @@ theorem symRunAux_sound (cfg : Config) (image : Image) (s : MachineState) :
               · rename_i r' hr'
                 simp only [Option.some.injEq] at h; subst h
                 obtain ⟨hsteps, hsub, hec⟩ := ih (pc + 4) f σ' r' hr' hcode.tail hobl
-                obtain ⟨hsub', hexec, obs⟩ := marked_sound hm s (fun o ho => hobl o (hsub ho))
+                obtain ⟨hsub', hexec⟩ := symMicro_sound hm s (fun o ho => hobl o (hsub ho))
                 refine ⟨?_, List.Subset.trans hsub' hsub, hec⟩
-                refine Steps.step ((hcode.fetch (σ.toState s pc) rfl).trans hdec) ?_ hsteps obs
+                refine Steps.step ((hcode.fetch (σ.toState s pc) rfl).trans hdec) ?_ hsteps
                 rw [classify_sound hcl, hexec]; rfl
             · rename_i σ' t hm
               simp only [Option.some.injEq] at h; subst h
-              obtain ⟨hsub', hexec, obs⟩ := marked_sound hm s hobl
+              obtain ⟨hsub', hexec⟩ := symMicro_sound hm s hobl
               refine ⟨?_, hsub', ?_⟩
-              · refine Steps.step (i := i) ((hcode.fetch (σ.toState s pc) rfl).trans hdec) ?_ (Steps.refl _) obs
+              · refine Steps.step (i := i) ((hcode.fetch (σ.toState s pc) rfl).trans hdec) ?_ (Steps.refl _)
                 rw [classify_sound hcl, hexec]; rfl
               · intro hst; cases m <;> cases hst
 theorem symRun_sound {cfg : Config} {image : Image} {code : List (BitVec 32)} {pc : Word}

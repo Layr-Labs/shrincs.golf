@@ -12,11 +12,12 @@ open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 def entry := BootPack.signBootEntry
-def rear := 0xcf1ff06f#32
+def rear := 0x1f80206f#32
 abbrev s2Slot : List (BitVec 32) := BootPack.s2SlotCode
-theorem s2Slot_length : s2Slot.length = 137 := BootPack.s2SlotCode_len
-def embedded := s2Slot
-theorem embedded_length : embedded.length = 137 := s2Slot_length
+theorem s2Slot_length : s2Slot.length = 143 := BootPack.s2SlotCode_len
+def embedded := s2Slot ++ (Lz.SgC.lzLoopCode ++ LzSg.retCode)
+theorem embedded_length : embedded.length = 168 := by
+  rw [embedded, List.length_append, s2Slot_length]; rfl
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299
 def layerParams : List (BitVec 32) :=

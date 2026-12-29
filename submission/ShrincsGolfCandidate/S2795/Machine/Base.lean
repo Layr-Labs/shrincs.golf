@@ -134,8 +134,21 @@ theorem execute_halt {image : Image} {s : MachineState} (fuel : Nat)
       pure { exit := if s.getReg .x10 = 0 then .success else .failure,
              state := s, cycles := 1, compressions := 0 } := by
   simp [Riscv.execute, hf, ht0]
+inductive SixTrace (im : Image) : MachineState → (MachineState → Prop) → Prop where
+  | done {s} {P : MachineState → Prop} : P s → SixTrace im s P
+  | ord {s t i P} : fetch im s = some i → ordinaryStep s i = some t →
+      SixOK i s → SixTrace im t P → SixTrace im s P
+  | hash {s P} : fetch im s = some (.base .ECALL) → s.getReg .x5 = 0#64 →
+      hashArgumentsValid s = true → (∀ a, SixTrace im (writeHash s a) P) → SixTrace im s P
+theorem traceSteps {im s t k c P} (h : Steps im s k c t) (z : SixTrace im t P) :
+    SixTrace im s P := by
+  induction h with
+  | refl => exact z
+  | step f o _ g ih => exact .ord f o g (ih z)
 def SimRun0 (image : Image) (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α)
     (maxSteps : Nat) (Post : MachineState → α → ExecCost → Prop) : Prop :=
+  (∀ Q : MachineState → Prop,
+    (∀ t a c, Post t a c → c.steps ≤ maxSteps → SixTrace image t Q) → SixTrace image s Q) ∧
   ∀ (fuel : Nat), maxSteps ≤ fuel →
     ∀ {β : Type} (cont : α → OracleComp HashSpec β) (R : Execution → β → Nat → Nat → Prop),
       (∀ t a c, Post t a c → c.steps ≤ maxSteps →
@@ -149,14 +162,16 @@ theorem SimRun0.conseq {image : Image} {s : MachineState} {α : Type}
     (h : SimRun0 image s ideal m₁ P₁) (hm : m₁ ≤ m₂)
     (himp : ∀ t a c, P₁ t a c → c.steps ≤ m₁ → P₂ t a c) :
     SimRun0 image s ideal m₂ P₂ := by
-  intro fuel hfuel β cont R hcont
-  apply h fuel (Nat.le_trans hm hfuel) cont R
+  refine ⟨fun Q z => h.1 Q fun t a c e l => z t a c (himp t a c e l) (l.trans hm),?_⟩
+  intro  fuel hfuel β cont R hcont
+  apply h.2 fuel (Nat.le_trans hm hfuel) cont R
   intro t a c hp hst
   exact hcont t a c (himp t a c hp hst) (Nat.le_trans hst hm)
 theorem SimRun0.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
     (h : Steps image s k cyc t) :
     SimRun0 image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := by
-  intro fuel hfuel β cont R hcont
+  refine ⟨fun Q z => traceSteps h (z t () ⟨k,cyc,0,0⟩ ⟨rfl,rfl⟩ le_rfl),?_⟩
+  intro  fuel hfuel β cont R hcont
   have hfk : fuel - k + k = fuel := Nat.sub_add_cancel hfuel
   rw [← hfk, h.execute (fuel - k), pure_bind]
   apply ExecSim.map_left (fun r => r.charge cyc 0)
@@ -165,7 +180,8 @@ theorem SimRun0.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
 theorem SimRun0.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :
     SimRun0 image s (pure val) k (fun t' a c => t' = t ∧ a = val ∧ c = ⟨k, cyc, 0, 0⟩) := by
-  intro fuel hfuel β cont R hcont
+  refine ⟨fun Q z => traceSteps h (z t val ⟨k,cyc,0,0⟩ ⟨rfl,rfl,rfl⟩ le_rfl),?_⟩
+  intro  fuel hfuel β cont R hcont
   have hfk : fuel - k + k = fuel := Nat.sub_add_cancel hfuel
   rw [← hfk, h.execute (fuel - k), pure_bind]
   apply ExecSim.map_left (fun r => r.charge cyc 0)
@@ -176,7 +192,8 @@ theorem SimRun0.of_hash {image : Image} {s : MachineState} {q : Query}
     (hv : hashArgumentsValid s = true) (hq : hashInput s = q) :
     SimRun0 image s (hQuery q) 1
       (fun t a c => t = writeHash s a ∧ c = ⟨1, ORACLE_QUERY_RISCV_CYCLES * q.blocks, q.blocks, 1⟩) := by
-  intro fuel hfuel β cont R hcont
+  refine ⟨fun Q z => .hash hf ht0 hv fun a => z _ a ⟨1,_,_,1⟩ ⟨rfl,rfl⟩ le_rfl,?_⟩
+  intro  fuel hfuel β cont R hcont
   have hfk : fuel - 1 + 1 = fuel := Nat.sub_add_cancel hfuel
   rw [← hfk, execute_hash (fuel - 1) hf ht0 hv, hq]
   apply ExecSim.query_bind
@@ -195,11 +212,13 @@ theorem SimRun0.bind {image : Image} {s : MachineState} {α β : Type}
     SimRun0 image s (ideal₁ >>= ideal₂) (m₁ + m₂)
       (fun u b c => ∃ t a c₁ c₂, P₁ t a c₁ ∧ c₁.steps ≤ m₁ ∧
         P₂ t a c₁ u b c₂ ∧ c₂.steps ≤ m₂ ∧ c = c₁.add c₂) := by
-  intro fuel hfuel γ cont R hcont
+  refine ⟨fun Q z => h₁.1 Q fun t a c p l => (h₂ t a c p l).1 Q fun u b d q j =>
+      z u b (c.add d) ⟨t,a,c,d,p,l,q,j,rfl⟩ (Nat.add_le_add l j),?_⟩
+  intro  fuel hfuel γ cont R hcont
   rw [bind_assoc]
-  apply h₁ fuel (by omega) (fun a => ideal₂ a >>= cont) R
+  apply h₁.2 fuel (by omega) (fun a => ideal₂ a >>= cont) R
   intro t a c₁ hp₁ hst₁
-  apply h₂ t a c₁ hp₁ hst₁ (fuel - c₁.steps) (by omega) cont
+  apply (h₂ t a c₁ hp₁ hst₁).2 (fuel - c₁.steps) (by omega) cont
     (fun e b tailBlks tailCalls =>
       R (e.charge c₁.cycles c₁.blocks) b (c₁.blocks + tailBlks) (c₁.calls + tailCalls))
   intro u b c₂ hp₂ hst₂
@@ -215,11 +234,13 @@ theorem SimRun0.steps_then {image : Image} {s t : MachineState} {k cyc : Nat}
     (hs : Steps image s k cyc t) (hr : SimRun0 image t ideal m P) :
     SimRun0 image s ideal (k + m)
       (fun u a c => ∃ c', P u a c' ∧ c'.steps ≤ m ∧ c = (ExecCost.mk k cyc 0 0).add c') := by
-  intro fuel hfuel β cont R hcont
+  refine ⟨fun Q z => traceSteps hs (hr.1 Q fun u a c p l =>
+      z u a ((ExecCost.mk k cyc 0 0).add c) ⟨c,p,l,rfl⟩ (Nat.add_le_add le_rfl l)),?_⟩
+  intro  fuel hfuel β cont R hcont
   have hfk : (fuel - k) + k = fuel := by omega
   rw [← hfk, hs.execute (fuel - k)]
   apply ExecSim.map_left (fun r => r.charge cyc 0)
-  apply hr (fuel - k) (by omega) cont (fun e b blks calls => R (e.charge cyc 0) b blks calls)
+  apply hr.2 (fuel - k) (by omega) cont (fun e b blks calls => R (e.charge cyc 0) b blks calls)
   intro u a c' hp' hst'
   have hc := hcont u a ((ExecCost.mk k cyc 0 0).add c') ⟨c', hp', hst', rfl⟩
     (by simp [ExecCost.add]; omega)
@@ -235,8 +256,10 @@ theorem SimRun0.then_steps {image : Image} {s : MachineState}
     (hs : ∀ t a c, P t a c → c.steps ≤ m → Steps image t k cyc (f t)) :
     SimRun0 image s ideal (m + k)
       (fun u a c => ∃ t c', P t a c' ∧ c'.steps ≤ m ∧ u = f t ∧ c = c'.add ⟨k, cyc, 0, 0⟩) := by
-  intro fuel hfuel β cont R hcont
-  apply hr fuel (by omega) cont R
+  refine ⟨fun Q z => hr.1 Q fun t a c p l => traceSteps (hs t a c p l)
+      (z _ a (c.add ⟨k,cyc,0,0⟩) ⟨t,c,p,l,rfl,rfl⟩ (Nat.add_le_add l le_rfl)),?_⟩
+  intro  fuel hfuel β cont R hcont
+  apply hr.2 fuel (by omega) cont R
   intro t a c₁ hp₁ hst₁
   have hst := hs t a c₁ hp₁ hst₁
   have hfk : (fuel - c₁.steps) - k + k = fuel - c₁.steps := by omega
@@ -255,8 +278,11 @@ theorem SimRun0.then_steps_var {image : Image} {s : MachineState} {α : Type}
     (hs : ∀ t a c, P t a c → c.steps ≤ m →
       ∃ k cyc u, k ≤ M ∧ Steps image t k cyc u ∧ Q u a (c.add ⟨k, cyc, 0, 0⟩)) :
     SimRun0 image s ideal (m + M) Q := by
-  intro fuel hfuel β cont R hcont
-  apply hr fuel (by omega) cont R
+  refine ⟨fun Q z => hr.1 Q fun t a c p l => by
+      obtain ⟨k,b,u,hk,e,q⟩ := hs t a c p l
+      exact traceSteps e (z u a (c.add ⟨k,b,0,0⟩) q (Nat.add_le_add l hk)),?_⟩
+  intro  fuel hfuel β cont R hcont
+  apply hr.2 fuel (by omega) cont R
   intro t a c₁ hp₁ hst₁
   obtain ⟨k, cyc, u, hk, hst, hq⟩ := hs t a c₁ hp₁ hst₁
   have hfk : (fuel - c₁.steps) - k + k = fuel - c₁.steps := by omega
@@ -272,9 +298,10 @@ theorem SimRun0.map {image : Image} {s : MachineState} {α β : Type}
     {P : MachineState → α → ExecCost → Prop}
     (f : α → β) (h : SimRun0 image s ideal m P) :
     SimRun0 image s (f <$> ideal) m (fun t b c => ∃ a, P t a c ∧ b = f a) := by
-  intro fuel hfuel γ cont R hcont
+  refine ⟨fun Q z => h.1 Q fun t a c p l => z t (f a) c ⟨a,p,rfl⟩ l,?_⟩
+  intro  fuel hfuel γ cont R hcont
   rw [map_eq_bind_pure_comp, bind_assoc]
-  apply h fuel hfuel (fun a => cont (f a)) R
+  apply h.2 fuel hfuel (fun a => cont (f a)) R
   intro t a c hp hst
   exact hcont t (f a) c ⟨a, hp, rfl⟩ hst
 theorem SimRun0.halt {image : Image} {s : MachineState} {α : Type}
@@ -291,7 +318,7 @@ theorem SimRun0.halt {image : Image} {s : MachineState} {α : Type}
     ExecSim R (Riscv.execute image fuel s) ideal := by
   have hb : ideal >>= pure = ideal := bind_pure ideal
   rw [← hb]
-  apply hrun fuel (by omega) pure R
+  apply hrun.2 fuel (by omega) pure R
   intro t a c hp hst
   obtain ⟨hf, ht0, hr⟩ := hhalt t a c hp hst
   have hfk : (fuel - c.steps - 1) + 1 = fuel - c.steps := by omega
@@ -391,6 +418,10 @@ theorem SimRun.map {image : Image} {s : MachineState} {α β : Type}
     (f : α → β) (h : SimRun image s ideal m P) :
     SimRun image s (f <$> ideal) m (fun t b c => ∃ a, P t a c ∧ b = f a) := (SimRun0.map f h).conseq le_rfl fun _ _ _ ⟨a, hp, hb⟩ _ => ⟨⟨a, hp.1, hb⟩, by
     rw [map_eq_bind_pure_comp]; exact hp.2.bind (hb ▸ Out.pure _)⟩
+theorem SimRun.toSixTrace {image s α} {ideal : OracleComp HashSpec α} {m P}
+    (h : SimRun image s ideal m P) {Q : MachineState → Prop}
+    (z : ∀ t a c, P t a c → c.steps ≤ m → SixTrace image t Q) : SixTrace image s Q :=
+  h.1 Q fun t a c p l => z t a c p.1 l
 theorem SimRun.halt {image : Image} {s : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m fuel : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -457,7 +488,7 @@ def pcIndep : Instruction → Bool
   | _ => true
 def allPcIndep (code : List (BitVec 32)) : Bool :=
   code.all fun w => match decodeInstruction w with
-    | some i => pcIndep i
+    | some i => pcIndep i && sixKey i == 0
     | none => false
 private theorem setPC_setReg (s : MachineState) (r : Reg) (v pc : Word) :
     (s.setPC pc).setReg r v = (s.setReg r v).setPC pc := by cases r <;> rfl
@@ -528,7 +559,7 @@ theorem Steps.relocate {code : List (BitVec 32)} {image : Image} {base : Word}
       (t.setPC (t.pc + (base - 0x1000#64))) := by
   induction h with
   | refl u => exact Steps.refl _
-  | @step u v w i k c hf hs _ ih =>
+  | @step u v w i k c hf hs _ _ ih =>
     unfold Riscv.fetch at hf
     split_ifs at hf with hpc
     cases hget : code[(u.pc.toNat - 0x1000) / 4]? with
@@ -536,9 +567,10 @@ theorem Steps.relocate {code : List (BitVec 32)} {image : Image} {base : Word}
     | some word =>
       rw [hget] at hf; dsimp only at hf
       have hmem : word ∈ code := List.mem_of_getElem? hget
-      have hind : pcIndep i = true := by
+      have good : pcIndep i = true ∧ sixKey i = 0 := by
         have hall := List.all_eq_true.mp hindep word hmem
         simpa [hf] using hall
+      have hind := good.1
       set idx := (u.pc.toNat - 0x1000) / 4
       have hupc : u.pc.toNat = 0x1000 + 4 * idx := by omega
       have hidx_lt : idx < code.length := by
@@ -558,7 +590,7 @@ theorem Steps.relocate {code : List (BitVec 32)} {image : Image} {base : Word}
         rw [heq]
       have hf' : fetch image (u.setPC (u.pc + (base - 0x1000#64))) = some i := by
         rw [CodeAt.fetch_at hcode idx word hget _ hpc_eq, hf]
-      exact Steps.step hf' (ordinaryStep_reloc (base - 0x1000#64) hind hs) ih
+      exact Steps.step hf' (ordinaryStep_reloc (base - 0x1000#64) hind hs) ih (by rw [SixOK,good.2];exact True.intro)
 theorem E.eval_setPC (s : MachineState) (pc : Word) (e : E) :
     e.eval (s.setPC pc) = e.eval s := by
   induction e with
@@ -580,7 +612,7 @@ theorem memEval_setPC (s : MachineState) (pc : Word) (ws : SymMem) (a : Word) :
   | cons p ws ih => rcases p with ⟨k, v⟩; simp [memEval, Addr.eval_setPC, E.eval_setPC, ih]
 theorem Oblig.holds_setPC (s : MachineState) (pc : Word) (o : Oblig) :
     o.holds (s.setPC pc) ↔ o.holds s := by
-  cases o <;> simp [Oblig.holds, Addr.eval_setPC, E.eval_setPC]
+  cases o <;> simp [Oblig.holds, Addr.eval_setPC, E.eval_setPC, show ∀ ws, memEval (s.setPC pc) ws = memEval s ws from fun ws => funext (memEval_setPC s pc ws)]
 theorem Oblig.all_setPC (s : MachineState) (pc : Word) (os : List Oblig) :
     Oblig.all (s.setPC pc) os ↔ Oblig.all s os := by
   simp [Oblig.all_iff, Oblig.holds_setPC]
@@ -677,6 +709,198 @@ theorem Steps.of_sb {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : Bi
       some ((s.setByte (s.getReg rs1 + signExtend12 off) ((s.getReg rs2).truncate 8)).setPC (s.pc + 4#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
+
+shrincs_block all30 := symRun {} [0x13083#32,0x813403#32,0x1013483#32,0x1813903#32,0x2013983#32,0x3010113#32] 0x1000#64 30
+shrincs_block end30 := symRun {} [0x813403#32,0x1013483#32,0x1813903#32,0x2013983#32,0x3010113#32] 0x1000#64 10
+theorem pin30 (s0 : MachineState) {image : Image} {pc : Word} {r : Result}
+    (hrun : symRun {} [0x13083#32,0x813403#32,0x1013483#32,0x1813903#32,0x2013983#32,0x3010113#32] 0x1000#64 30 = some r)
+    (obs : SixOK (.base (.LD .x1 .x2 0)) s0)
+    (hcode : CodeAt image pc [0x13083#32,0x813403#32,0x1013483#32,0x1813903#32,0x2013983#32,0x3010113#32])
+    (hpc : s0.pc = pc) (hobl : r.obligs s0) :
+    Steps image s0 r.steps r.cycles (r.st.toState s0 (r.pc.eval s0 + (pc - 0x1000#64))) := by
+  have er := Option.some.inj (hrun.symm.trans all30)
+  subst r
+  simp only [Result.obligs,all30.res,Oblig.all] at hobl
+  let u := (s0.setReg .x1 (s0.getMem (s0.getReg .x2 + 0))).setPC (pc + 4)
+  have hf : fetch image s0 = some (.base (.LD .x1 .x2 0)) :=
+    (CodeAt.fetch_at hcode 0 0x13083 rfl s0 (by rw [hpc];simp)).trans rfl
+  have hs : ordinaryStep s0 (.base (.LD .x1 .x2 0)) = some u := by
+    have ok : accessValid (s0.getReg .x2 + 0) 8 = true := hobl.2.2.2.2
+    rw [classify_sound (m:=.load .d .x1 .x2 0) (i:=.base (.LD .x1 .x2 0)) rfl]
+    simp only [Micro.exec,show LoadKind.width .d = 8 by rfl,ok,if_true,hpc]
+    rfl
+  have ho : end30.res.obligs u := by
+    exact ⟨hobl.1,hobl.2.1,hobl.2.2.1,hobl.2.2.2.1⟩
+  have ht := symRun_reloc (cfg := {}) (sub := [0x813403#32,0x1013483#32,0x1813903#32,0x2013983#32,0x3010113#32]) (fuel:=10) end30 rfl (CodeAt.tail hcode) u rfl ho
+  have step := Steps.step hf hs ht obs
+  have ep : 4116#64 + (pc+4-4096) = 4120#64 + (pc-4096) := by
+    rw [show 4120#64 = 4116#64 + 4 by rfl]
+    simp only [BitVec.sub_eq_add_neg]
+    ac_rfl
+  change Steps image s0 _ _ (end30.res.st.toState u (4116#64 + (pc+4-4096))) at step
+  rw [ep] at step
+  convert step using 1 <;> try rfl
+  apply MachineState.ext' <;> try rfl
+  funext x; cases x <;> try rfl
+  change s0.getMem (s0.getReg .x2) = s0.getMem (s0.getReg .x2 + 0)
+  exact congrArg s0.getMem (BitVec.add_zero _).symm
+
+shrincs_block all20 := symRun {} [0x13083#32,0x1010113#32] 0x1000#64 20
+shrincs_block end20 := symRun {} [0x1010113#32] 0x1000#64 10
+theorem pin20 (s0 : MachineState) {image : Image} {pc : Word} {r : Result}
+    (hrun : symRun {} [0x13083#32,0x1010113#32] 0x1000#64 20 = some r)
+    (obs : SixOK (.base (.LD .x1 .x2 0)) s0)
+    (hcode : CodeAt image pc [0x13083#32,0x1010113#32])
+    (hpc : s0.pc = pc) (hobl : r.obligs s0) :
+    Steps image s0 r.steps r.cycles (r.st.toState s0 (r.pc.eval s0 + (pc - 0x1000#64))) := by
+  have er := Option.some.inj (hrun.symm.trans all20)
+  subst r
+  simp only [Result.obligs,all20.res,Oblig.all] at hobl
+  let u := (s0.setReg .x1 (s0.getMem (s0.getReg .x2 + 0))).setPC (pc + 4)
+  have hf : fetch image s0 = some (.base (.LD .x1 .x2 0)) :=
+    (CodeAt.fetch_at hcode 0 0x13083 rfl s0 (by rw [hpc];simp)).trans rfl
+  have hs : ordinaryStep s0 (.base (.LD .x1 .x2 0)) = some u := by
+    have ok : accessValid (s0.getReg .x2 + 0) 8 = true := hobl
+    rw [classify_sound (m:=.load .d .x1 .x2 0) (i:=.base (.LD .x1 .x2 0)) rfl]
+    simp only [Micro.exec,show LoadKind.width .d = 8 by rfl,ok,if_true,hpc]
+    rfl
+  have ho : end20.res.obligs u := by
+    exact True.intro
+  have ht := symRun_reloc (cfg := {}) (sub := [0x1010113#32]) (fuel:=10) end20 rfl (CodeAt.tail hcode) u rfl ho
+  have step := Steps.step hf hs ht obs
+  have ep : 4100#64 + (pc+4-4096) = 4104#64 + (pc-4096) := by
+    rw [show 4104#64 = 4100#64 + 4 by rfl]
+    simp only [BitVec.sub_eq_add_neg]
+    ac_rfl
+  change Steps image s0 _ _ (end20.res.st.toState u (4100#64 + (pc+4-4096))) at step
+  rw [ep] at step
+  convert step using 1 <;> try rfl
+  apply MachineState.ext' <;> try rfl
+  funext x; cases x <;> try rfl
+  change s0.getMem (s0.getReg .x2) = s0.getMem (s0.getReg .x2 + 0)
+  exact congrArg s0.getMem (BitVec.add_zero _).symm
+
+shrincs_block all40 := symRun {} [0x13083#32,0x1010113#32] 0x1000#64 40
+shrincs_block end40 := symRun {} [0x1010113#32] 0x1000#64 10
+theorem pin40 (s0 : MachineState) {image : Image} {pc : Word} {r : Result}
+    (hrun : symRun {} [0x13083#32,0x1010113#32] 0x1000#64 40 = some r)
+    (obs : SixOK (.base (.LD .x1 .x2 0)) s0)
+    (hcode : CodeAt image pc [0x13083#32,0x1010113#32])
+    (hpc : s0.pc = pc) (hobl : r.obligs s0) :
+    Steps image s0 r.steps r.cycles (r.st.toState s0 (r.pc.eval s0 + (pc - 0x1000#64))) := by
+  have er := Option.some.inj (hrun.symm.trans all40)
+  subst r
+  simp only [Result.obligs,all40.res,Oblig.all] at hobl
+  let u := (s0.setReg .x1 (s0.getMem (s0.getReg .x2 + 0))).setPC (pc + 4)
+  have hf : fetch image s0 = some (.base (.LD .x1 .x2 0)) :=
+    (CodeAt.fetch_at hcode 0 0x13083 rfl s0 (by rw [hpc];simp)).trans rfl
+  have hs : ordinaryStep s0 (.base (.LD .x1 .x2 0)) = some u := by
+    have ok : accessValid (s0.getReg .x2 + 0) 8 = true := hobl
+    rw [classify_sound (m:=.load .d .x1 .x2 0) (i:=.base (.LD .x1 .x2 0)) rfl]
+    simp only [Micro.exec,show LoadKind.width .d = 8 by rfl,ok,if_true,hpc]
+    rfl
+  have ho : end40.res.obligs u := by
+    exact True.intro
+  have ht := symRun_reloc (cfg := {}) (sub := [0x1010113#32]) (fuel:=10) end40 rfl (CodeAt.tail hcode) u rfl ho
+  have step := Steps.step hf hs ht obs
+  have ep : 4100#64 + (pc+4-4096) = 4104#64 + (pc-4096) := by
+    rw [show 4104#64 = 4100#64 + 4 by rfl]
+    simp only [BitVec.sub_eq_add_neg]
+    ac_rfl
+  change Steps image s0 _ _ (end40.res.st.toState u (4100#64 + (pc+4-4096))) at step
+  rw [ep] at step
+  convert step using 1 <;> try rfl
+  apply MachineState.ext' <;> try rfl
+  funext x; cases x <;> try rfl
+  change s0.getMem (s0.getReg .x2) = s0.getMem (s0.getReg .x2 + 0)
+  exact congrArg s0.getMem (BitVec.add_zero _).symm
+
+def simplePc (code : List (BitVec 32)) : Bool :=
+  code.all fun w => match decodeInstruction w with
+    | some i => pcIndep i
+    | none => false
+
+def distant (b : Word) (n : Nat) : Bool :=
+  (List.range n).all fun j =>
+    let p := b + BitVec.ofNat 64 (4*j)
+    !(hotAt 1 p || hotAt 2 p || hotAt 3 p || hotAt 4 p || hotAt 5 p)
+theorem absent {b : Word} {n j : Nat} (ok : distant b n = true) (lt : j < n) (k : Nat) :
+    hotAt k (b + BitVec.ofNat 64 (4*j)) = false := by
+  have z := List.all_eq_true.mp ok j (List.mem_range.mpr lt)
+  simp only [Bool.not_eq_true',Bool.or_eq_false_iff] at z
+  match k with
+  | 1 => exact z.1.1.1.1
+  | 2 => exact z.1.1.1.2
+  | 3 => exact z.1.1.2
+
+  | 4 => exact z.1.2
+  | 5 => exact z.2
+  | 0 | _+6 => rfl
+theorem Steps.away {code : List (BitVec 32)} {image : Image} {base : Word}
+    (hcode : CodeAt image base code) (hindep : simplePc code = true) (safe : distant base code.length = true)
+    {s t : MachineState} {k c : Nat}
+    (h : Steps ⟨code, []⟩ s k c t) :
+    Steps image (s.setPC (s.pc + (base - 0x1000#64))) k c
+      (t.setPC (t.pc + (base - 0x1000#64))) := by
+  induction h with
+  | refl u => exact Steps.refl _
+  | @step u v w i k c hf hs _ _ ih =>
+    unfold Riscv.fetch at hf
+    split_ifs at hf with hpc
+    cases hget : code[(u.pc.toNat - 0x1000) / 4]? with
+    | none => rw [hget] at hf; cases hf
+    | some word =>
+      rw [hget] at hf; dsimp only at hf
+      have hmem : word ∈ code := List.mem_of_getElem? hget
+      have hind : pcIndep i = true := by
+        have hall := List.all_eq_true.mp hindep word hmem
+        simpa [hf] using hall
+      set idx := (u.pc.toNat - 0x1000) / 4
+      have hupc : u.pc.toNat = 0x1000 + 4 * idx := by omega
+      have hidx_lt : idx < code.length := by
+        by_contra hge
+        rw [List.getElem?_eq_none (Nat.not_lt.mp hge)] at hget; cases hget
+      have hpc_eq : u.pc + (base - 0x1000#64) = base + BitVec.ofNat 64 (4 * idx) := by
+        have hb1 := hcode.1; have hb3 := hcode.2.2.1
+        have hsub_toNat : (base - 0x1000#64).toNat = base.toNat - 0x1000 := by
+          rw [BitVec.toNat_sub]
+          have h1000 : (0x1000#64).toNat = 0x1000 := rfl
+          have hblt := base.isLt; rw [h1000]; omega
+        have h4i : 4 * idx < 2 ^ 64 := by omega
+        apply BitVec.eq_of_toNat_eq
+        rw [BitVec.toNat_add, hsub_toNat, hupc, BitVec.toNat_add, BitVec.toNat_ofNat,
+          Nat.mod_eq_of_lt h4i]
+        have heq : 0x1000 + 4 * idx + (base.toNat - 0x1000) = base.toNat + 4 * idx := by omega
+        rw [heq]
+      have hf' : fetch image (u.setPC (u.pc + (base - 0x1000#64))) = some i := by
+        rw [CodeAt.fetch_at hcode idx word hget _ hpc_eq, hf]
+      exact Steps.step hf' (ordinaryStep_reloc (base - 0x1000#64) hind hs) ih (by
+        unfold SixOK
+        rw [pc_setPC,hpc_eq,absent safe hidx_lt]
+        exact True.intro)
+theorem symRun_away {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc : Word}
+    {fuel : Nat} {r : Result}
+    (hrun : symRun cfg sub 0x1000#64 fuel = some r)
+    (hindep : simplePc sub = true)
+    (hcode : CodeAt image pc sub) (safe : distant pc sub.length = true)
+    (s : MachineState) (hpc : s.pc = pc) (hobl : r.obligs s) :
+    Steps image s r.steps r.cycles (r.st.toState s (r.pc.eval s + (pc - 0x1000#64))) := by
+  have hbound : 0x1000 + 4 * sub.length < 2 ^ 64 := by
+    have := hcode.1; have := hcode.2.2.1; omega
+  have hsteps := symRun_sound hrun (CodeAt.self sub hbound) (s.setPC 0x1000#64) rfl
+    ((Oblig.all_setPC s 0x1000#64 r.st.obl).mpr hobl)
+  have hrel := Steps.away hcode hindep safe hsteps
+  have hstart : (s.setPC 0x1000#64).setPC ((s.setPC 0x1000#64).pc + (pc - 0x1000#64)) = s := by
+    change s.setPC (0x1000#64 + (pc - 0x1000#64)) = s
+    rw [show (0x1000#64 + (pc - 0x1000#64)) = pc by rw [BitVec.add_comm, BitVec.sub_add_cancel], ← hpc]
+    cases s; rfl
+  have hend : (r.toState (s.setPC 0x1000#64)).setPC
+      ((r.toState (s.setPC 0x1000#64)).pc + (pc - 0x1000#64)) =
+      r.st.toState s (r.pc.eval s + (pc - 0x1000#64)) := by
+    simp only [Result.toState, SymState.toState_setPC, SymState.toState_pc, E.eval_setPC,
+      SymState.toState_setPC_base]
+  rw [hstart, hend] at hrel
+  exact hrel
 theorem nat_lor_eq_add_of_shift {a b k : Nat} (ha : a < 2 ^ k) :
     (a ||| (b <<< k)) = a + b * 2 ^ k := by
   rw [Nat.shiftLeft_eq]

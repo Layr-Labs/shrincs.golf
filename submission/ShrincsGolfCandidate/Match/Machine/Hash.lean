@@ -916,17 +916,17 @@ theorem runChain_spec {image:Image} {base:Word}
     have hstSetup:=symRun_reloc rcSymSetup rcIndepSetup hsubSetup u0 hu0pc hoblSetup
     exact hst0.trans hstSetup
 namespace Survive
-def runCode:List (BitVec 32):=[0x0a080063#32, 0x00050e13#32, 0x00058e93#32, 0x00060f13#32, 0x00001537#32, 0x00e53423#32, 0x02053023#32, 0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x005013ef#32, 0x08700713#32, 0x00079663#32, 0x00088463#32, 0x08f00713#32, 0x02179313#32, 0x0066e6b3#32, 0x01b59893#32, 0x028f1393#32, 0x0076e333#32, 0x00653023#32, 0x01c53823#32, 0x01d53c23#32, 0x00000073#32, 0x00063e03#32, 0x00863e83#32, 0x01063f83#32, 0x02efffb3#32, 0x08700713#32, 0x007e9e93#32, 0x007ede93#32, 0x039f9393#32, 0x007eeeb3#32, 0x007fdf13#32, 0x011686b3#32, 0xfff80813#32, 0xfa081ce3#32, 0x000e0513#32, 0x000e8593#32, 0x000f0613#32, 0x00008067#32]
-private def rcBlkInitW0Vf:List (BitVec 32):=(runCode.drop 15).take 3
+def runCode:List (BitVec 32):=[0x08080663#32, 0x00050e13#32, 0x00058e93#32, 0x00060f13#32, 0x00e1b423#32, 0xdc9ff3ef#32, 0x08700713#32, 0x00079663#32, 0x00088463#32, 0x08f00713#32, 0x02179313#32, 0x0066e6b3#32, 0x01b59893#32, 0x028f1393#32, 0x0076e333#32, 0x00653023#32, 0x01c53823#32, 0x01d53c23#32, 0x00000073#32, 0x00063e03#32, 0x00863e83#32, 0x01063f83#32, 0x02efffb3#32, 0x08700713#32, 0x007e9e93#32, 0x007ede93#32, 0x039f9393#32, 0x007eeeb3#32, 0x007fdf13#32, 0x011686b3#32, 0xfff80813#32, 0xfa081ce3#32, 0x000e0513#32, 0x000e8593#32, 0x000f0613#32, 0x00008067#32]
+private def rcBlkInitW0Vf:List (BitVec 32):=(runCode.drop 10).take 3
 shrincs_block rcSymInitW0Vf:=symRun {} rcBlkInitW0Vf 0x1000#64 8
 private theorem rcIndepInitW0Vf:allPcIndep rcBlkInitW0Vf = true:=rfl
 private theorem rcPresInitW0Vf:regFilePreserved runChainClob rcSymInitW0Vf.res.st.regs = true:=rfl
 private theorem rcMemNilInitW0Vf:rcSymInitW0Vf.res.st.mem = []:=rfl
 shrincs_block front:=symRun {} (runCode.take 1) VF_PC_run_chain 1
-shrincs_block body:=follow {} (VF_PC_run_chain + 4#64) ((runCode.drop 1).take 10)
-  SymState.init [(hashPC,hashBody),(VF_PC_run_chain + 44#64,(runCode.drop 11).take 2)]
-theorem runChainVf {image:Image} (hh:CodeAt image hashPC hashBody)
-    (hcode:CodeAt image VF_PC_run_chain runCode) (s:MachineState) (hpc:s.pc = VF_PC_run_chain)
+shrincs_block body:=follow {} (VF_PC_run_chain + 4#64) ((runCode.drop 1).take 5)
+  SymState.init [(clear8PC,clear8Body),(VF_PC_run_chain + 24#64,(runCode.drop 6).take 2)]
+theorem runChainVf {image:Image} (hh:CodeAt image clear8PC clear8Body)
+    (hcode:CodeAt image VF_PC_run_chain runCode) (s:MachineState) (hpc:s.pc = VF_PC_run_chain) (x3:s.getReg .x3 = 0x1000#64)
     (kind layer idx1 idx2 word1 start steps:Nat) (useStep1:Bool) (nd:Node)
     (hbound:start + steps < 128)
     (ha0:s.getReg .x10 = nodeLo0 nd)
@@ -950,38 +950,38 @@ theorem runChainVf {image:Image} (hh:CodeAt image hashPC hashBody)
         c.cycles ≤ 28 + (21 + ORACLE_QUERY_RISCV_CYCLES) * steps ∧
         c.blocks = steps ∧
         c.calls = steps):=by
-  let base:=VF_PC_run_chain - 16#64
+  let base:=VF_PC_run_chain - 36#64
   have htest:CodeAt image (base + BitVec.ofNat 64 (4 * 17)) ((CODE_run_chain.drop 16).take 1):=by
-    have h:=CodeAt.sub hcode 13 1 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 13) = base + BitVec.ofNat 64 (4 * 17) from by decide,
-      show (runCode.drop 13).take 1 = (CODE_run_chain.drop 16).take 1 from by decide] at h
+    have h:=CodeAt.sub hcode 8 1 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 8) = base + BitVec.ofNat 64 (4 * 17) from by decide,
+      show (runCode.drop 8).take 1 = (CODE_run_chain.drop 16).take 1 from by decide] at h
   have hset:CodeAt image (base + BitVec.ofNat 64 (4 * 18)) ((CODE_run_chain.drop 17).take 1):=by
-    have h:=CodeAt.sub hcode 14 1 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 14) = base + BitVec.ofNat 64 (4 * 18) from by decide,
-      show (runCode.drop 14).take 1 = (CODE_run_chain.drop 17).take 1 from by decide] at h
+    have h:=CodeAt.sub hcode 9 1 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 9) = base + BitVec.ofNat 64 (4 * 18) from by decide,
+      show (runCode.drop 9).take 1 = (CODE_run_chain.drop 17).take 1 from by decide] at h
   have hinit:CodeAt image (base + BitVec.ofNat 64 (4 * 19)) rcBlkInitW0Vf:=by
-    have h:=CodeAt.sub hcode 15 3 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 15) = base + BitVec.ofNat 64 (4 * 19) from by decide] at h
+    have h:=CodeAt.sub hcode 10 3 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 10) = base + BitVec.ofNat 64 (4 * 19) from by decide] at h
   have hpre:CodeAt image (base + BitVec.ofNat 64 (4 * 22)) ((CODE_run_chain.drop 22).take 5):=by
-    have h:=CodeAt.sub hcode 18 5 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 18) = base + BitVec.ofNat 64 (4 * 22) from by decide,
-      show (runCode.drop 18).take 5 = (CODE_run_chain.drop 22).take 5 from by decide] at h
+    have h:=CodeAt.sub hcode 13 5 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 13) = base + BitVec.ofNat 64 (4 * 22) from by decide,
+      show (runCode.drop 13).take 5 = (CODE_run_chain.drop 22).take 5 from by decide] at h
   have hecall:CodeAt image (base + BitVec.ofNat 64 (4 * 27)) ((CODE_run_chain.drop 27).take 1):=by
-    have h:=CodeAt.sub hcode 23 1 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 23) = base + BitVec.ofNat 64 (4 * 27) from by decide,
-      show (runCode.drop 23).take 1 = (CODE_run_chain.drop 27).take 1 from by decide] at h
+    have h:=CodeAt.sub hcode 18 1 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 18) = base + BitVec.ofNat 64 (4 * 27) from by decide,
+      show (runCode.drop 18).take 1 = (CODE_run_chain.drop 27).take 1 from by decide] at h
   have hpost:CodeAt image (base + BitVec.ofNat 64 (4 * 28)) ((CODE_run_chain.drop 28).take 13):=by
-    have h:=CodeAt.sub hcode 24 13 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 24) = base + BitVec.ofNat 64 (4 * 28) from by decide,
-      show (runCode.drop 24).take 13 = (CODE_run_chain.drop 28).take 13 from by decide] at h
+    have h:=CodeAt.sub hcode 19 13 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 19) = base + BitVec.ofNat 64 (4 * 28) from by decide,
+      show (runCode.drop 19).take 13 = (CODE_run_chain.drop 28).take 13 from by decide] at h
   have hfin:CodeAt image (base + BitVec.ofNat 64 (4 * 41)) ((CODE_run_chain.drop 41).take 3):=by
-    have h:=CodeAt.sub hcode 37 3 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 37) = base + BitVec.ofNat 64 (4 * 41) from by decide,
-      show (runCode.drop 37).take 3 = (CODE_run_chain.drop 41).take 3 from by decide] at h
+    have h:=CodeAt.sub hcode 32 3 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 32) = base + BitVec.ofNat 64 (4 * 41) from by decide,
+      show (runCode.drop 32).take 3 = (CODE_run_chain.drop 41).take 3 from by decide] at h
   have hret:CodeAt image (base + BitVec.ofNat 64 (4 * 44)) ((CODE_run_chain.drop 44).take 1):=by
-    have h:=CodeAt.sub hcode 40 1 (by decide)
-    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 40) = base + BitVec.ofNat 64 (4 * 44) from by decide,
-      show (runCode.drop 40).take 1 = (CODE_run_chain.drop 44).take 1 from by decide] at h
+    have h:=CodeAt.sub hcode 35 1 (by decide)
+    rwa [show VF_PC_run_chain + BitVec.ofNat 64 (4 * 35) = base + BitVec.ofNat 64 (4 * 44) from by decide,
+      show (runCode.drop 35).take 1 = (CODE_run_chain.drop 44).take 1 from by decide] at h
   have st0:=symRun_sound front (CodeAt.sub hcode 0 1 (by decide)) s hpc trivial
   obtain ⟨a, ha⟩ : ∃ u, u = front.res.toState s:=⟨_, rfl⟩
   rw [← ha] at st0
@@ -1007,8 +1007,9 @@ theorem runChainVf {image:Image} (hh:CodeAt image hashPC hashBody)
       rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this
     have a_pc:a.pc = VF_PC_run_chain + 4#64:=by
       rw [ha]; simp only [Result.toState_pc, front.res, E.eval, CmpOp.eval, ha6, beq_iff_eq, if_neg hne0]; rfl
-    have st1:=follow_run body (CodeAt.sub hcode 1 10 (by decide))
-      ⟨hh, CodeAt.sub hcode 11 2 (by decide), trivial⟩ a a_pc (by simp [Result.obligs, body.res, Oblig.all])
+    have a3:a.getReg .x3 = 0x1000#64:=(ra .x3 (by simp)).trans x3
+    have st1:=follow_run body (CodeAt.sub hcode 1 5 (by decide))
+      ⟨hh, CodeAt.sub hcode 6 2 (by decide), trivial⟩ a a_pc (by simp [Result.obligs, body.res, Oblig.all,Oblig.holds,Addr.eval,E.eval,a3] <;> decide)
     obtain ⟨u1, hu1⟩ : ∃ u, u = body.res.toState a:=⟨_, rfl⟩
     rw [← hu1] at st1
     have hregs1a:RegsPreserved runChainClob a u1:=hu1 ▸ SymState.regsPreserved rfl a _
@@ -1020,7 +1021,7 @@ theorem runChainVf {image:Image} (hh:CodeAt image hashPC hashBody)
       have h0:=hq (0x1000, 0x1060) (by simp [hashBufRange])
       simp only [body.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
       rcases hkv with rfl | rfl | rfl | rfl | rfl <;>
-        (intro heq; have:=congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
+        (intro heq; have:=congrArg BitVec.toNat heq; simp [Addr.eval,E.eval,a3] at this; omega)
     have hmem1:MemEqOutside hashBufRange s u1:=fun q hq => (hmem1a q hq).trans (ma q)
     have a_reg : ∀ r, a.getReg r = s.getReg r:=fun r => ra r (by simp)
     have hreach19 : ∃ u2:MachineState, ∃ k19 cyc19:Nat,
@@ -1095,11 +1096,11 @@ theorem runChainVf {image:Image} (hh:CodeAt image hashPC hashBody)
       (by simp (disch:=decide) [hu3, rcSymInitW0Vf.res, RegFile.get, E.eval, hu2_of_u1, hu1, Result.toState_getReg, body.res, a_reg, ha0])
       (by simp (disch:=decide) [hu3, rcSymInitW0Vf.res, RegFile.get, E.eval, hu2_of_u1, hu1, Result.toState_getReg, body.res, a_reg, ha1])
       (by simp (disch:=decide) [hu3, rcSymInitW0Vf.res, RegFile.get, E.eval, hu2_of_u1, hu1, Result.toState_getReg, body.res, a_reg, ha2])
-      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, a_reg, ha4, ADDR_HBUF])
-      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, ADDR_HBUF])
-      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, ADDR_HBUF])
-      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, ADDR_HBUF])
-      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, ADDR_HBUF])
+      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, a3, x3, a_reg, ha4, ADDR_HBUF])
+      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, a3, x3, ADDR_HBUF])
+      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, a3, x3, ADDR_HBUF])
+      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, a3, x3, ADDR_HBUF])
+      (by rw [hmem3, hu2_mem, hu1]; simp (disch:=decide) [Result.toState_getMem, body.res, memEval, Addr.eval, E.eval, a3, x3, ADDR_HBUF])
     have hpreStep:=(st0.trans st1).trans (hst19.trans hstInitW0)
     have hsubFin:CodeAt image (base + BitVec.ofNat 64 (4 * 41)) rcBlkFin:=by simpa [rcBlkFin] using hfin
     have hcomb:=(SimRun.steps_then hpreStep hloop).then_steps
@@ -1138,7 +1139,7 @@ theorem runChainVf {image:Image} (hh:CodeAt image hashPC hashBody)
     · simp [ExecCost.add, front.res, body.res, rcSymInitW0Vf.res, rcSymFin.res]; omega
     · simp [ExecCost.add]
     · simp [ExecCost.add]
-def c1Code:List (BitVec 32):=[0x7d001eef#32, 0x02d37333#32, 0x00759593#32, 0x0075d593#32, 0x03931393#32, 0x0075e5b3#32, 0x00735613#32, 0x00008067#32]
+def c1Code:List (BitVec 32):=[0xb54ffeef#32, 0x02d37333#32, 0x00759593#32, 0x0075d593#32, 0x03931393#32, 0x0075e5b3#32, 0x00735613#32, 0x00008067#32]
 shrincs_block c1Start:=follow {} VF_PC_hout_node_c1 (c1Code.take 1)
   SymState.init [(loadPC,loadBody),(VF_PC_hout_node_c1 + 4#64,(c1Code.drop 1).take 6)]
 theorem houtNodeChain_specVf {image:Image} (hh:CodeAt image loadPC loadBody)
@@ -1169,7 +1170,7 @@ theorem houtNodeChain_specVf {image:Image} (hh:CodeAt image loadPC loadBody)
   · change (rv64_remu (s.getMem (s.getReg .x12 + 16#64)) (s.getReg .x13)) >>> 7 = _
     rw [h12, hm16, ha3]; exact hp2.symm
   · exact (show RegsPreserved (.x29 :: houtNodeC1Clob) s u from SymState.regsPreserved rfl s _)
-def mdCode:List (BitVec 32):=[0x08700393#32, 0x7ac01eef#32, 0x02737333#32, 0x00859593#32, 0x0085d593#32, 0x03831313#32, 0x0065e5b3#32, 0x00000613#32, 0x00008067#32]
+def mdCode:List (BitVec 32):=[0x08700393#32, 0xb30ffeef#32, 0x02737333#32, 0x00859593#32, 0x0085d593#32, 0x03831313#32, 0x0065e5b3#32, 0x00000613#32, 0x00008067#32]
 shrincs_block mdStart:=follow {} VF_PC_hout_nodem (mdCode.take 2)
   SymState.init [(loadPC,loadBody),(VF_PC_hout_nodem + 8#64,(mdCode.drop 2).take 6)]
 theorem houtNodeM_specVf {image:Image} (hh:CodeAt image loadPC loadBody)

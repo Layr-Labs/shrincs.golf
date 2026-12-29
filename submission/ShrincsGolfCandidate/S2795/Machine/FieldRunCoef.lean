@@ -18,7 +18,7 @@ shrincs_block cfSymE := symRun {} cfE 0x1000#64 30
 private theorem cfIndA1 : allPcIndep cfA1 = true := rfl
 private theorem cfIndA2 : allPcIndep cfA2 = true := rfl
 private theorem cfIndA3 : allPcIndep cfA3 = true := rfl
-private theorem cfIndE : allPcIndep cfE = true := rfl
+private theorem cfIndE : simplePc cfE = true := rfl
 theorem read_abs (st : SymState) (s : MachineState) (pc : Word) (off : Word) {v : E} (h : readMem {} ⟨none, off⟩ st.mem = some (v, [])) :
     (st.toState s pc).getMem off = v.eval s := by
   rw [SymState.toState_getMem]; exact readMem_sound h s (by simp)
@@ -115,14 +115,14 @@ theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s :
     simp only at h1 h2
     simp only [cfSymA3.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, h14] <;> lane_ne
-theorem cf_exit {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s0 s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 70)) (hsp : StackOK s0 80)
+theorem cf_exit {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (s0 s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 70)) (hsp : StackOK s0 80) (safe : distant (p + BitVec.ofNat 64 (4 * 70)) cfE.length = true)
     (h2 : s.getReg .x2 = s0.getReg .x2 + 18446744073709551536#64) (hS : Saved s0 s) :
     ∃ t, Steps image s 10 10 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2, .x9, .x18, .x19, .x20, .x21, .x22, .x23] s t ∧
       (∀ r ∈ [Reg.x1, .x2, .x9, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s0.getReg r) ∧ ∀ m, t.getMem m = s.getMem m := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by decide
   obtain ⟨hs1, hs2, hs3⟩ := hsp
   obtain ⟨w1, w9, w18, w19, w20, w21, w22, w23⟩ := hS
-  have s1 := symRun_reloc cfSymE cfIndE (CodeAt.sub hc 70 9 (by decide)) s hpc (by
+  have s1 := symRun_away cfSymE cfIndE (CodeAt.sub hc 70 9 (by decide)) safe s hpc (by
     simp only [Result.obligs, cfSymE.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h2]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> lane_acc)
   generalize hq1 : cfSymE.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 70) - 0x1000#64) = q1 at *
@@ -160,7 +160,7 @@ theorem coefs_run {image : Image} {b p : Word} (hM : CodeAt image b CODE_mulmod)
     (s : MachineState) (hpc : s.pc = p) (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l)
     (hdst : dst = ADDR_COEF_A ∨ dst = ADDR_COEF_B) (hsp : StackOK s 80) (hseed : SkSeedInMem s seed)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 g)
-    (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htN l)) (ha4 : s.getReg .x14 = dst) :
+    (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htN l)) (ha4 : s.getReg .x14 = dst) (safe : distant (p + BitVec.ofNat 64 (4 * 70)) cfE.length = true) :
     SimRun image s (coefsM seed l tree g) 32000 (fun t cs c =>
       Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x40a0), (dst.toNat, dst.toNat + 296), stk s 80] ∧
       CoefAt t dst cs ∧ cs.length = grpCoefs l g ∧ Cost c 32000 5) := by
@@ -199,7 +199,7 @@ theorem coefs_run {image : Image} {b p : Word} (hM : CodeAt image b CODE_mulmod)
       t3 p3 (by rw [g9]; congr 1; omega) ((r3 _ (by decide)).trans f18) (by rw [r3 _ (by decide), f19]; exact hA'.symm) ((r3 _ (by decide)).trans f20) hX hL
     have w4 : Saved s t4 := (w2.frame hsp m3' (by simp)).frame hsp m4 (by
       simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro r (rfl | rfl) <;> simp only <;> omega)
-    obtain ⟨t5, s5, p5, r5, v5, m5⟩ := cf_exit hc s t4 p4 hsp (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), e2]) w4
+    obtain ⟨t5, s5, p5, r5, v5, m5⟩ := cf_exit hc s t4 p4 hsp safe (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), e2]) w4
     have hst := s4.trans s5
     refine ⟨_, _, t5, ?_, hst, ⟨p5, ?_, ?_⟩, ?_, coefsOf_length _ _, ?_, ?_⟩
     · interval_cases m <;> decide

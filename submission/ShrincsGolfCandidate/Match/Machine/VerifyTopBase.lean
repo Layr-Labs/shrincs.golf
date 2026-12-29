@@ -169,16 +169,14 @@ theorem dg_keep {s t:MachineState} {gd:PairedVerify.Item} (h:DigMem s gd) (e:EqO
     owners:=fun l hl => (e.two 0x1480 (8 * l) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.owners l hl)
     words:=fun l => (e.two 0x1500 (8 * l.val) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.words l) }
 abbrev PV (k:Nat):Word:=entryPC k
-def front:=[0x1f0010ef#32, 0x00001537#32, 0x00300293#32, 0x00553023#32, 0x00850593#32, 0x06050513#32, 0x00200293#32, 0x1b0010ef#32, 0x03000513#32, 0x00400293#32, 0x1a4010ef#32, 0x00001537#32, 0x02053c23#32, 0x159013ef#32, 0x00000073#32, 0x2ec000ef#32, 0x00058413#32, 0x378000ef#32, 0x0901b303#32, 0x0981b383#32, 0x00018e37#32, 0xed0e0e13#32, 0x145017ef#32, 0x00830333#32, 0x00833e33#32, 0x01c383b3#32, 0x36000593#32, 0x02059593#32, 0x04b3fe63#32, 0x00280e37#32, 0x125017ef#32, 0x00003537#32, 0x52653023#32, 0x52753423#32, 0x02003583#32, 0x02803603#32, 0x00500693#32, 0x02d5f5b3#32, 0x02d67633#32, 0x00c585b3#32, 0x02d5f5b3#32, 0x52b53823#32, 0x60c010ef#32, 0x680000ef#32, 0x0401b303#32, 0x02003383#32, 0x00731a63#32, 0x0481b303#32, 0x02803383#32, 0x40730533#32, 0x00050463#32, 0x00100513#32, 0x00100293#32, 0x00000073#32]
-theorem frontAt:CodeAt verifyImage VF_PC_vf_start front:=vfCut 0 54 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-theorem blk {k len fuel:Nat} {r:Result} (hrun:symRun {} ((front.drop k).take len) (PV k) fuel = some r) (h:k + len ≤ 54)
+def front:=verifyCode.take 994
+theorem frontAt:CodeAt verifyImage VF_PC_vf_start front:=vfCut 0 994 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
+theorem blk {k len fuel:Nat} {r:Result} (hrun:symRun {} ((front.drop k).take len) (PV k) fuel = some r) (h:k + len ≤ 994)
     (s:MachineState) (hpc:s.pc = PV k) (ho:r.obligs s):Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub frontAt k len h) s hpc ho
-shrincs_block v59:=symRun {} ((front.drop 42).take 1) (PV 42) 4
-shrincs_block v61:=symRun {} ((front.drop 43).take 1) (PV 43) 40
-shrincs_block v86:=symRun {} ((front.drop 44).take 3) (PV 44) 40
-shrincs_block v91:=symRun {} ((front.drop 47).take 4) (PV 47) 40
-shrincs_block v94:=symRun {} ((front.drop 52).take 2) (PV 52) 40
-shrincs_block v97:=symRun {} ((front.drop 51).take 3) (PV 51) 40
+shrincs_block v86:=symRun {} ((front.drop 984).take 3) (PV 984) 40
+shrincs_block v91:=symRun {} ((front.drop 987).take 4) (PV 987) 40
+shrincs_block v94:=symRun {} ((front.drop 992).take 2) (PV 992) 40
+shrincs_block v97:=symRun {} ((front.drop 991).take 3) (PV 991) 40
 end VerifyTopP
 end ShrincsGolfCandidate.S2769.Machine.Survive

@@ -498,7 +498,7 @@ theorem read5 (hc : SrShared image b) {s : MachineState} {F S B : Word} (hpc : s
   rw [← zs] at v5 v6 v7 v8 n1 n2 n3
   rw [← zb] at v2
   refine ⟨_, pre.trans (Row.pathOf (n := 18) (cl := [.x1,.x5,.x6,.x7,.x8,.x9,.x24,.x25])
-    ⟨symRun_reloc rd5 rfl (CodeAt.sub hc.read 11 18 (by decide)) z hz.pc (by
+    ⟨symRun_away rd5 rfl (CodeAt.sub hc.read 11 18 (by decide)) (by rcases hc.site with hb|hb <;> rw [hb] <;> rfl) z hz.pc (by
       simp only [Result.obligs, rd5.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨n1, n2, n3, v4, v5, v8, v7, v6, v3, v2⟩),
     by rw [SymState.toState_pc]; dsimp only [rd5.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl, SymState.regsPreserved rfl z _⟩) _, zm _, rfl, rfl, rfl, zm _, fun a => ?_⟩
   simp only [SymState.toState_getMem, rd5.res, memEval, Addr.eval, E.eval, BinOp.eval, show (1#64 : Word).toNat % 64 = 1 from rfl, show (5#64 : Word).toNat % 64 = 5 from rfl,

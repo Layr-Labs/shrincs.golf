@@ -77,7 +77,7 @@ shrincs_block paSymD := symRun {} paD 0x1000#64 30
 private theorem paIndA : allPcIndep paA = true := rfl
 private theorem paIndB : allPcIndep paB = true := rfl
 private theorem paIndC : allPcIndep paC = true := rfl
-private theorem paIndD : allPcIndep paD = true := rfl
+private theorem paIndD : simplePc paD = true := rfl
 theorem getD_mem {cs : List Nat} {i : Nat} (hi : i < cs.length) : cs.getD i 0 ∈ cs := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi
 theorem polyAt_drop (x : Nat) (cs : List Nat) (i : Nat) (hi : i < cs.length) :
@@ -157,7 +157,7 @@ theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
 theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
     (s : MachineState) (hpc : s.pc = p)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : CBuf a) (hcs : CoefAt s a cs)
-    (hsp : StackOK s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) :
+    (hsp : StackOK s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) (safe : distant (p + BitVec.ofNat 64 (4 * 16)) paD.length = true) :
     ∃ t k cyc, k ≤ 1420 ∧ cyc ≤ 2020 ∧ Steps image s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (legacyPolyAt x cs)) ∧
       Ret s t callerClob [stk s 32] := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by decide
@@ -199,7 +199,7 @@ theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (h
   obtain ⟨t2, s2, p2, r2, m2, v2⟩ := pa_loop hm hc hp x a cs hx hA.1 hA.2.1 hA.2.2.2 hlen hcs.lt (cs.length - 1) (by omega) t1 p1 (v1.1.trans hcs.last) v1.2.1 v1.2.2.1
     (by rw [List.drop_eq_nil_of_le (by omega)]; exact v1.2.2.2.1) hN
   have e2 := (r2 .x2 (by decide)).trans v1.2.2.2.2
-  have s3 := symRun_reloc paSymD paIndD (CodeAt.sub hc 16 4 (by decide)) t2 p2 (by
+  have s3 := symRun_away paSymD paIndD (CodeAt.sub hc 16 4 (by decide)) safe t2 p2 (by
     simp only [Result.obligs, paSymD.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e2, and_true]
     refine ⟨?_, ?_, ?_⟩ <;> lane_acc)
   generalize hq3 : paSymD.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 16) - 0x1000#64) = q3 at *

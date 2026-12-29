@@ -122,6 +122,26 @@ theorem verify_fold (msg:Message) (pk:PublicKey) (sig:Bytes 2753) :
     initialState vfSub .verify (msg, pk, sig) = loadedVerify vfDiskBase verifyDisk msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
+theorem sig_tail_zero (msg:Message) (pk:PublicKey) (sig:Bytes 2753) :
+    let s:=initialState vfSub .verify (msg, pk, sig)
+    (∀ i:Nat, 8 ≤ i → i < 64 → (s.getMem 2832#64).getLsbD i = false):=by
+  rw [verify_fold]
+  intro s i lo hi
+  have hz (m:MachineState) :
+      ((m.writeBytesAsWords 80#64 (bytes sig)).getMem 2832#64).getLsbD i = false:=by
+    have hw:=RodInit.load_word (bytes sig) 344 80 m (by rw [RodInit.len_bytes]; decide)
+      (by rw [RodInit.len_bytes]; decide)
+    let bs:=((bytes sig).drop (8 * 344)).take 8
+    have hl:bs.length = 1:=by unfold bs; rw [List.length_take, List.length_drop, RodInit.len_bytes]; decide
+    have he:=congrArg (fun x:Byte => x.getLsbD (i % 8))
+      (extractByte_bytesToWordLE bs (i / 8) (by omega))
+    rw [extractByte_getLsbD, decide_eq_true (by omega), Bool.true_and,
+      show i / 8 * 8 + i % 8 = i by omega, List.getElem?_eq_none (by omega)] at he
+    change (m.writeBytesAsWords 80#64 (bytes sig)).getMem 2832#64 = bytesToWordLE bs at hw
+    rw [hw]
+    simpa using he
+  unfold s loadedVerify
+  exact hz _
 private theorem loaded_spec (data:List Byte) (hlen:data.length = 945)
     (msg:Message) (pk:PublicKey) (sig:Bytes 2753) :
     let s:=loadedVerify vfDiskBase data msg pk sig

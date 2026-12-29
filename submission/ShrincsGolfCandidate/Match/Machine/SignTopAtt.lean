@@ -1075,7 +1075,11 @@ theorem loadLShift_run (hc : CodeAt im 0x47f0 loadLShift) (hp : s.pc = 0x47f0)
       RegsPreserved [.x4,.x5,.x6,.x7,.x18] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨hb, hr⟩ := Fold91.split_code hc
   change CodeAt im 0x4818 [0x00008067#32] at hr
-  have st1 := symRun_sound lshiftBlk hb s hp (by simp only [Result.obligs,lshiftBlk.res,Oblig.all])
+  have st1 := symRun_sound lshiftBlk hb s hp (by
+    change s.getReg .x1 = 0x47cc → s.getMem 0x1a040 ∈ [0,1,2,3]
+    intro _
+    rw [tag]
+    rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 by omega) with h|h|h <;> rw [h] <;> decide)
   set u := lshiftBlk.res.toState s with hu
   have st2 := Steps.of_ret hr 0 rfl u (by rw [hu, Result.toState_pc]; rfl)
   have r1 : RegsPreserved [.x4,.x5,.x6,.x7,.x18] s u := SymState.regsPreserved rfl s _

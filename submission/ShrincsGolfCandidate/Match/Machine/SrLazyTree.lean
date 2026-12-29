@@ -45,7 +45,7 @@ theorem ofN {x k : Nat} : BitVec.ofNat 64 x + BitVec.ofNat 64 k = BitVec.ofNat 6
 
 def hCl : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
-theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 656)) (c2 : CallAt image (ad b (p + 1)) (ad b 643))
+theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (safe : distant (ad b (p+2)) 1 = true) (c1 : CallAt image (ad b p) (ad b 656)) (c2 : CallAt image (ad b (p + 1)) (ad b 643))
     (hc : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 2)) (s : MachineState) (hpc : s.pc = ad b p) {ra : Word} (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F)
     (hra : s.getMem (BitVec.ofNat 64 (T.F + 120)) = ra) {q : Node → Node → Query} {x y : Node} (hq : IsAsk q (s.getReg .x10) (s.getReg .x11))
     (hx : s.getReg .x12 = nodeLo0 x ∧ s.getReg .x13 = nodeLo1 x ∧ s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit x))
@@ -73,7 +73,7 @@ theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt 
   have hc1 : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 1) := by
     have := CodeAt.sub hc 0 1 (by decide)
     rwa [Nat.mul_zero, BitVec.add_zero, List.drop_zero, List.take_take] at this
-  have a5 := symRun_reloc hR rfl hc1 t4 (by rw [p4, r3]; exact adad b (p + 1) 1) (by
+  have a5 := symRun_away hR rfl hc1 safe t4 (by rw [p4, r3]; exact adad b (p + 1) 1) (by
     simp only [Result.obligs, hR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp4, e120]
     exact accessValid_of_align8 (by omega) (by omega))
   generalize hz : hR.res.pc.eval t4 + (ad b (p + 2) - 0x1000#64) = z at a5

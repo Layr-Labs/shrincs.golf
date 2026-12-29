@@ -67,6 +67,7 @@ unsafe def addrToExprShared (a : Addr) : ShareM Expr := do
 unsafe def obligToExprShared : Oblig → ShareM Expr
   | .valid a w => return mkApp2 (mkConst ``Oblig.valid) (← addrToExprShared a) (toExpr w)
   | .align8 b => return mkApp (mkConst ``Oblig.align8) (← eToExprShared b)
+  | o@(.pin ..) => return toExpr o
   | .ne a b => return mkApp2 (mkConst ``Oblig.ne) (← addrToExprShared a) (← addrToExprShared b)
 def listLit (ty : Expr) (xs : List Expr) : Expr :=
   xs.foldr (fun x acc => mkApp3 (mkConst ``List.cons [0]) ty x acc)

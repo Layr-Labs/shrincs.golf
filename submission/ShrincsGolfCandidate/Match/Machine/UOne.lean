@@ -648,7 +648,7 @@ theorem dispatch_decode (hc : Installed image) (hu : Survive.WotsHalves image 0x
   rw [WDp.Dual.metadata_len] at hb
   have hSg : WDp.Dual.Sg.SgAt image := ⟨hu.divmod_128_64, hc.unrank_wots, by simpa [show (0x1994#64 : Word) + 0x384#64 = 0x1d18#64 by decide] using hu.unrank_half, hc.core_head, hc.core_tail⟩
   obtain ⟨v,n,c,hn,hc',f,⟨q,y,g⟩,d⟩ := WDp.Dual.Sg.sg_decoded hSg hc.first u p i hi
-    st (by rw [sp]; exact hlo) ha hb ((r _ (by decide)).trans h11) ((r _ (by decide)).trans h12)
+    st (by rw [sp]; exact hlo) ha hb ((r _ (by decide)).trans h11) ((r _ (by decide)).trans h12) (by rw [x]; split <;> first | exact .inl rfl | exact .inr rfl)
   have st' : stk u 64 = stk s 64 := by unfold stk; rw [sp]
   rw [st'] at g
   refine ⟨v,_,_,by omega,by omega,e.trans f,?_,r.trans y (by decide) (by decide),
@@ -793,7 +793,7 @@ theorem decode_all (hc : Installed im) (hu : Survive.WotsHalves im divPC) (ho : 
     have hWsg : Survive.WotsAtSg im divPC := ⟨hu.divmod_128_64, hc.unrank_wots, hu.unrank_half, hc.core_head, hc.core_tail⟩
     obtain ⟨v,k,c,hk,hl,f,⟨q,y,g⟩,d⟩ := unrankWots_sg_spec hWsg u pu l.val i _ l.isLt hi
       (ro.wotsMeta l) H.1 (lo.trans H.2.1) H.2.2 lo (ro.wotsTables l) st
-      ((ru _ (by decide)).trans hx) ((ru _ (by decide)).trans h11) ((ru _ (by decide)).trans h12)
+      ((ru _ (by decide)).trans hx) ((ru _ (by decide)).trans h11) ((ru _ (by decide)).trans h12) ((ru _ (by decide)).trans h1)
     have m : MemEqOutside [(0x1260,0x1260+8*htL l),stk s 64] s v := by
       intro a ha
       refine (g _ ?_).trans (mu a)
@@ -1039,11 +1039,16 @@ theorem wJ_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 32) (j : N
   refine ⟨_, uw_steps hc 32 2 wJ (by decide) s hpc ?_, by simp only [Result.toState_pc, wJ.res, E.eval]; decide, SymState.regsPreserved rfl s _, fun a => ?_⟩
   · simp only [Result.obligs, wJ.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
   · rw [← ofN_dec (n := j), ← h5, ← ubA, ← h27]; rfl
-theorem wK_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 34) (F : Nat) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : F + 144 ≤ 2 ^ 24) :
+theorem wK_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 34) (F : Nat) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : F + 144 ≤ 2 ^ 24) (pin : s.getMem (BitVec.ofNat 64 (F+136)) = 0x1f6c) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = constPC ∧ t.getReg .x1 = s.getMem (BitVec.ofNat 64 (F + 136)) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e : BitVec.ofNat 64 F + 136#64 = BitVec.ofNat 64 (F + 136) := (BitVec.ofNat_add ..).symm
   refine ⟨_, uw_steps hc 34 2 wK (by decide) s hpc ?_, by simp only [Result.toState_pc, wK.res, E.eval] <;> decide, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-  · simp only [Result.obligs, wK.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h2, e, av (n := F + 136) (by omega) (by omega), and_true]
+  · refine ⟨?_,?_⟩
+    · change accessValid (s.getReg .x2 + 136#64) 8 = true
+      rw [h2,e]
+      exact av (by omega) (by omega)
+    · change s.getMem (s.getReg .x2 + 136#64) = 0x1f6c
+      rw [h2,e,pin]
   · simp only [Result.toState_getReg, wK.res, RegFile.get, E.eval, BinOp.eval, h2, e]
 theorem const_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = constPC) (U : Up) (pt : Nat) (hU : UpOK U) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (fx : OfferFix U s) (hp : ub s 136 = BitVec.ofNat 64 pt) :
     ∃ t, Steps im s 13 13 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ OC U pt t ∧ RegsPreserved ucClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -1070,7 +1075,7 @@ theorem const_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = constPC) (U
 theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : Up) (F pt rk j : Nat) (hU : UpOK U) (fx : OfferFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : MS_TAB_END + 64 ≤ F) (hF2 : F + 144 ≤ WDp.Dual.metaBase) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 rk) (h29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) (h136 : ub s 136 = BitVec.ofNat 64 pt) (h120 : ub s 120 = BitVec.ofNat 64 j) (hj : j < 2 ^ 32)
-    (h9 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)) :
+    (h9 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)) (pinRa : s.getReg .x1 = 0x1f6c) :
     ∃ t k c, k ≤ 13792 ∧ c ≤ 13792 ∧ Steps im s k c t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (offR64 F pt) s t ∧
       if Clipped.admitWord U.y (Clipped.word U.y rk) = true then t.pc = hitPC ∧ WDigs t (Clipped.word U.y rk) (htL U.y) ∧ ∀ y, UB ≤ y → y < UB + 64 → t.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y)
       else if j = 0 then t.pc = failPC else t.pc = s.getReg .x1 &&& ~~~1#64 ∧ OC U pt t ∧ ub t 120 = BitVec.ofNat 64 (j - 1) := by
@@ -1140,6 +1145,7 @@ theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : 
     simp only [offR64, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
     rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at hx; omega
   obtain ⟨n, sn, pn, n1, rn, mn⟩ := wK_run hc l pl F ((rsl _ (by decide)).trans h2) h8 (by omega)
+    (by rw [ml, if_neg (ofN_ne (by omega) (by omega) (by omega)), mi, keep _ (by omega) (by omega) (by omega), ma, if_pos rfl, pinRa])
   have n1' : n.getReg .x1 = s.getReg .x1 := by
     rw [n1, ml, if_neg (ofN_ne (by omega) (by omega) (by omega)), mi, keep _ (by omega) (by omega) (by omega), ma, if_pos rfl]
   have rsn : RegsPreserved callerClob s n := fun r hr => (rn.mono (c₂ := callerClob) (by decide) r hr).trans (rsl r hr)
@@ -1174,7 +1180,7 @@ theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK
   · exact key v w hv hw
 def OneSpec91 (image : Image) (uo hit fail : Word) : Prop :=
   ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → OfferFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
-    s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 64 ≤ F → F + 144 ≤ WDp.Dual.metaBase → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
+    s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 64 ≤ F → F + 144 ≤ WDp.Dual.metaBase → s.getReg .x1 = 0x1f6c → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
     s.getReg .x21 = BitVec.ofNat 64 e → e % 8 = 0 → 0x110000 ≤ e → e + 24 ≤ MS_TAB_END → Val s e w → Val s (fixA pt) v →
     s.getReg .x26 = BitVec.ofNat 64 (n + 1) → n < 2 ^ 32 → ub s 120 = BitVec.ofNat 64 j → j < 2 ^ 32 →
     Amt image s (hQuery (msgQ U pt v w)) (48 + cW1) fun t a κ m => m = 1 ∧ RegsPreserved offClob s t ∧ MemEqOutside (offR64 F pt) s t ∧
@@ -1184,7 +1190,7 @@ def OneSpec91 (image : Image) (uo hit fail : Word) : Prop :=
         else if j = 0 then t.pc = fail
         else t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
 theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
-  intro s U F pt e n j v w hpc hU fx oc hp h136 h2 h8 hF hF2 h1 h21 he8 he1 he2 hw hv h26 hn h120 hj
+  intro s U F pt e n j v w hpc hU fx oc hp h136 h2 h8 hF hF2 pinRa h1 h21 he8 he1 he2 hw hv h26 hn h120 hj
   have hB : UB = 0x4900 := rfl
   have hE := tabE; have hy := hU.y; have hmm := hU.m
   have hc1 : cW1 = 13800 := rfl
@@ -1240,7 +1246,7 @@ theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
   · rw [if_pos hit] at pt'
     obtain ⟨x, kx, cx, hkx, hcx, sx, rx, mx, Hx⟩ := word_run hc t pt' U F pt (hWotsX a % N_HTX U.y) j hU (fx.frame hU hp hF hF2 mst) hp ((rst _ (by decide)).trans h2) h8 hF hF2
       ((rst _ (by decide)).trans oc.s11) (Nat.mod_lt _ hN) (by rw [rt _ (by decide), d28]; apply BitVec.eq_of_toNat_eq; simp) (by rw [rt _ (by decide), d29])
-      ((kt' (UB + 136) (by omega) (by omega)).trans h136) t120 hj ((rst _ (by decide)).trans oc.s1) ((rst _ (by decide)).trans oc.s7)
+      ((kt' (UB + 136) (by omega) (by omega)).trans h136) t120 hj ((rst _ (by decide)).trans oc.s1) ((rst _ (by decide)).trans oc.s7) ((rst _ (by decide)).trans pinRa)
     refine ⟨x, _, _, 48 + cW1, S.trans sx, by omega, by omega, le_rfl, rfl, fun r hr => ?_, fun y hy => (mx y hy).trans (mst y hy), ?_⟩
     · rw [rx.mono (c₂ := offClob) (by decide) r hr, rst.mono (c₂ := offClob) (by decide) r hr]
     have x26 : x.getReg .x26 = BitVec.ofNat 64 n := (rx _ (by decide)).trans t26

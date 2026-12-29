@@ -172,7 +172,7 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       lzRunE n e f M r w = some Mf →
       s.pc = base → s.getReg .x10 = W (B + r) → s.getReg .x11 = W (B + w) →
       s.getReg .x12 = W (B + e) → BytesAt s B n M →
-      ∃ t k, k ≤ 8 * (e - w) + 6 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 24) ∧
+      ∃ t k, k ≤ 9 * (e - w) + 5 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x11 = W (B + e) ∧ BytesAt t B n Mf ∧ MemEqOutside [(B, B + n)] s t := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl
   intro f
@@ -192,11 +192,11 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         obtain ⟨hsrcL, hwL⟩ := lzCopy_bounds L M src w M' hL1 hcopy
         have hr'n : r' ≤ n := by rcases hr' with h | h <;> omega
         obtain ⟨v, st2, hvpc, hv11, hv10, hv12, hv2, hvb, hvout⟩ :=
-          copy_run (CodeAt.sub hc 17 6 (by decide)) hB hBn L M src w M' u hL1 hL2 hcopy hupc
+          copy_run (CodeAt.sub hc 19 6 (by decide)) hB hBn L M src w M' u hL1 hL2 hcopy hupc
             hu7 hu11 hu6 (hb.congr humem)
         rw [pc_add] at hvpc
         obtain ⟨x, st3, hxpc, hx10, hx11, hx12, hx2, hxmem⟩ :=
-          end_run (CodeAt.sub hc 23 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
+          end_run (CodeAt.sub hc 25 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
             (by omega) (by omega) hv11 (hv12.trans (hu12.trans h12))
         have hxb : BytesAt x B n M' := hvb.congr hxmem
         have hxout : MemEqOutside [(B, B + n)] s x := fun a ha =>
@@ -235,7 +235,7 @@ theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       lzRunER n e f M r w = some (Mf, rf) →
       s.pc = base → s.getReg .x10 = W (B + r) → s.getReg .x11 = W (B + w) →
       s.getReg .x12 = W (B + e) → BytesAt s B n M →
-      ∃ t k, k ≤ 8 * (e - w) + 6 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 24) ∧
+      ∃ t k, k ≤ 9 * (e - w) + 5 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x10 = W (B + rf) ∧ t.getReg .x11 = W (B + e) ∧
         t.getReg .x12 = W (B + e) ∧ BytesAt t B n Mf ∧ MemEqOutside [(B, B + n)] s t := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -256,11 +256,11 @@ theorem loop_runER {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         obtain ⟨hsrcL, hwL⟩ := lzCopy_bounds L M src w M' hL1 hcopy
         have hr'n : r' ≤ n := by rcases hr' with h | h <;> omega
         obtain ⟨v, st2, hvpc, hv11, hv10, hv12, hv2, hvb, hvout⟩ :=
-          copy_run (CodeAt.sub hc 17 6 (by decide)) hB hBn L M src w M' u hL1 hL2 hcopy hupc
+          copy_run (CodeAt.sub hc 19 6 (by decide)) hB hBn L M src w M' u hL1 hL2 hcopy hupc
             hu7 hu11 hu6 (hb.congr humem)
         rw [pc_add] at hvpc
         obtain ⟨x, st3, hxpc, hx10, hx11, hx12, hx2, hxmem⟩ :=
-          end_run (CodeAt.sub hc 23 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
+          end_run (CodeAt.sub hc 25 1 (by decide)) v hvpc (a := B + (w + L)) (b := B + e)
             (by omega) (by omega) hv11 (hv12.trans (hu12.trans h12))
         have hxb : BytesAt x B n M' := hvb.congr hxmem
         have hxout : MemEqOutside [(B, B + n)] s x := fun a ha =>

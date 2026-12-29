@@ -343,7 +343,7 @@ def Stack (F : Nat) := F%8 = 0 ∧ 0xf80000 ≤ F ∧ F+144 ≤ 0xfa0000
 variable {F : Nat} {ra : Word}
 
 theorem leave (hc : At im) (ht : Stack F) (live : Live g st 0 s x) {mid : Node} (hm : NodeAt s (W g.p) mid)
-    (sp : s.getReg .x2 = W F) (save : s.getMem (W (F+120)) = ra) :
+    (sp : s.getReg .x2 = W F) (save : s.getMem (W (F+120)) = ra) (target : ra = 0x38bc) :
     ∃ t, Steps im s 5 5 t ∧ Returned g ra t x mid ∧ Frame g.p s t := by
   have branch := symRun_sound doneC (CodeAt.sub hc.loop 6 1 (by decide)) s live.pc trivial
   let v := doneC.res.toState s
@@ -358,7 +358,10 @@ theorem leave (hc : At im) (ht : Stack F) (live : Live g st 0 s x) {mid : Node} 
     simp only [Result.obligs,exitC.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,v2,vp,W,ad8]
     repeat' apply And.intro
     all_goals first | exact ok (by omega) (by unfold MEMORY_BYTES at *; omega)
-                    | exact ne' (by unfold MEMORY_BYTES at *; omega) (by unfold MEMORY_BYTES at *; omega) (by omega))
+                    | exact ne' (by unfold MEMORY_BYTES at *; omega) (by unfold MEMORY_BYTES at *; omega) (by omega)
+                    | (change (if BitVec.ofNat 64 F + 120 = v.getReg .x15 + 24#64 then v.getReg .x12 else v.getMem (BitVec.ofNat 64 F + 120)) = 0x38bc
+                       rw [show BitVec.ofNat 64 F + 120 = W (F+120) from (BitVec.ofNat_add ..).symm,vp,show W g.p + 24#64 = W (g.p+24) from (BitVec.ofNat_add ..).symm,if_neg (ne' (by unfold MEMORY_BYTES at *; omega) (by unfold MEMORY_BYTES at *; omega) (by omega))]
+                       exact save.trans target))
   let t := exitC.res.toState v
   have mem : ∀ i, t.getMem i = if i = W (g.p+24) then W (nodeHiBit x) else s.getMem i := by
     intro i
@@ -397,7 +400,7 @@ theorem Frame.save (ht : Stack F) (h : Frame g.p s t) (sav : s.getMem (W (F+120)
 
 theorem guardRun (hc : At im) (ht : Stack F) (pc : s.pc = 0x2378#64) (args : Args g 0 (cap 0 g.d) s)
     (out : Answer s a) (sp : s.getReg .x2 = W F) (save : s.getMem (W (F+120)) = ra)
-    (e : g.e ≤ cap 0 g.d) (h : cap 0 g.d < 128) :
+    (e : g.e ≤ cap 0 g.d) (h : cap 0 g.d < 128) (target : ra = 0x38bc) :
     Amt im s (ftsChainSaveM 16 g.pos 0 g.ow g.d g.idx g.e (chainNodeOf a)) (26+37*cap 0 g.d)
       fun t y _ m => m = cap 0 g.d ∧ Returned g ra t y.1 y.2 ∧ Frame g.p s t := by
   obtain ⟨u,k,hk,z,L,F,_⟩ := reduceRun hc pc args h out
@@ -406,7 +409,7 @@ theorem guardRun (hc : At im) (ht : Stack F) (pc : s.pc = 0x2378#64) (args : Arg
   refine Amt.bind (both hc L e h) (by omega) ?_
   rintro v y j m hj ⟨rfl,L',F',hm⟩
   have f := F.trans F'
-  obtain ⟨t,z',ret,last⟩ := leave hc ht L' hm ((f.regs _ (by decide)).trans sp) (f.save ht save)
+  obtain ⟨t,z',ret,last⟩ := leave hc ht L' hm ((f.regs _ (by decide)).trans sp) (f.save ht save) target
   exact (Amt.steps (k1 := 5) (K := 0) z' le_rfl le_rfl (Amt.pure ⟨rfl,ret,f.trans last⟩)).mono
     (by omega) (fun _ _ _ _ _ h => h)
 
@@ -520,7 +523,7 @@ def guardM (g : Param) (nonce : Nat) (x y : Node) := do
 
 theorem mergeRun (hc : Blocks im) (ht : Stack F) (h : Merge g i j nonce s x y)
     (sp : s.getReg .x2 = W F) (save : s.getMem (W (F+120)) = ra)
-    (hs : g.p = slot i j) (depth : g.d < 3) (digit : g.e ≤ cap 0 g.d) :
+    (hs : g.p = slot i j) (depth : g.d < 3) (digit : g.e ≤ cap 0 g.d) (target : ra = 0x38bc) :
     Amt im s (guardM g nonce x y) (58 + 37*cap 0 g.d)
       fun t v _ m => m = 1 + cap 0 g.d ∧ Returned g ra t v.1 v.2 ∧ Frame g.p s t := by
   unfold guardM
@@ -531,7 +534,7 @@ theorem mergeRun (hc : Blocks im) (ht : Stack F) (h : Merge g i j nonce s x y)
   have small : cap 0 g.d < 128 := by
     rcases (show g.d = 0 ∨ g.d = 1 ∨ g.d = 2 by omega) with hd|hd|hd <;> rw [hd] <;> decide
   have body := guardRun hc.toAt ht pu args out ((fr.regs _ (by decide)).trans sp)
-    (fr.save ht save) digit small
+    (fr.save ht save) digit small target
   refine (Amt.steps (k1 := 12) (K := 26+37*cap 0 g.d) z le_rfl le_rfl
     (body.mono le_rfl ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
   rintro u y _ _ _ ⟨rfl,ret,fr'⟩

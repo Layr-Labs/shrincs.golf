@@ -4460,27 +4460,26 @@ structure RbCodeAt (im : Image) : Prop where
   holes : RbHolesAt im
 def pnExitCode : List (BitVec 32) :=
   Lz.SgC.lzLoopCode ++ LzSg.retCode ++
-  [0xfbd702e3#32, 0x00008067#32] ++
   signLzGlue1PartA
 
 theorem pnExitCode_len :
     pnExitCode.length = 31 := rfl
-def signDiskNat : Nat := 0xad1844c554132dc001a6a3ac10180030c54909aa0c1c28c48905a80c204040c5010001c101aca4b9105e080b1a72c72301f47d05891d0c1633b90c04a5743b606e413e937951a75d275d2c347d3fb173647fe1899e385cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c003ad84e45698f54103a58484dab9b790adc4767dca0d565b7f2aa451e407dc037eca336204983e7f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b03b203cfbaad8408aeacee4c00766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05cfe8c906ae85e3fc3940233229962fd14e5069967cb03f5a4ad13cc376100042bdfd7e89f60c085489f7a02bfe43c0b9321099093d6172124084908439213515154649084e1087084254249828041744004044114a22a8aaa208d44048022cc4001f6010820008f040010c5d8a0024ce7924ebcfc9249264ffb32b2cd2dc935ffe4e4ce49ac9a2fabd9379359347e2f155eb9d19262c923922e7ff3f3393ffecc9926a4f3d7df92724e49dfa2f55ee6e4d64d8be0ae2a2bafa39c8b262cff917fbf7b3df5dfbdeaff7bd745b6ef175d168a88aaeaebc5c714d91d51b8c9192cb7e490ff927fe4bffcbffeffd5ff557fd55ff5519ff544455f9f24dccd11f44045e20b2400e90801080604c2884806c088050706050100030903060707cb08021100110cc4040405c138a3844417c01e3fd77f0080c41facb0864210e421087084212a428843014926022f1ffffffd1fc1124212dc4809c045040304060808c2011226381448e63803470f66c912329247492559e74902580f77000500040002cf92bbf3fba89cca254052ae35c56ae5cd4105017ed0c2480318070880c44105147c6f00c3173ffff9398dc4040388c1080fe001ff17c404ff25600000bb0913e117cea1b51f2d1b49602ed265b99ff89f14c954c29c12c08b9f1cd09e1aae050115010193c51ade20c118aa919ef49e1d01031401b0045e01400d1d0438255750113d1fd30c7b0964c03597c0013831059cc60332c0224e018c1901792720792010a01020da08240222048005dd02011c5cda11270c0d803298ecc4143021c071a57c2020fa1048c55d9e429fefc0719f3ac005281401c23d5013e2da0a8022ad9bc0c90b419f0820480e4e03c0110301e0c903100109f00151c51047782047c32f75c02fd910360242c46fdec02f0ccdc105257fc16f5a0f75340e9012b0ef6002480d40cd3f293f8010494010792020ec10400246080103e804010d09d50526df0102044814c9540a8002ad3320ce83831cab1ab614a89840c0420838c104a637c0463806c16ba80305c06a9f836bb225a41017010a06c46e7171bf42a80341a0b89e3b06c02e3901c003af2fba070916c212110735c203a504083403c304a63304c10727010c02c306080d02070101c5000803080503005e4e5e518f051b01cd99854d0305c04403c089441bc001030f8787c2003e1c220038d830a028802c40042d38283c243020041b0012341038080800dd24b0140c7a74c265140e1c16a4c36464352ec0482c64c11130c0492864c15424bf402c7ac265542e3c36a458545246c7914ec0484cc05150c04948c00944404c5a54544a4442424e5c5658cd
+def signDiskNat : Nat := 0xad641844f4002d018ca3ac6210180030c909aa610c1c28e905a8610c204040a100010192a4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e937951a7815d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b583697712183140263b019d213d4319a4872f0384cfbac0c003ad84e456987dc1a3a58484dab9b790adc4767d6bad565b7f2aa451e407dc037e07006204983e7f1c0b1b061c5201e84c4768017c26ab0039687f831e6b253901d9183d231aa6db3b03b203cfbaad8408aeac76cc00766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b007373835305c473376515b0847002df03dab9a4a404ad09e01600050fe0785cecf06ae8625e3ff40233229962fd14e5069967cb03f5a4ad13cc376100042bdf75a40360e54885a10002bfe43c0b9321099093d6172124084908439213515154649084e108708425424982808241744004044114a22a8aaa208d44048022cc714001a1a820008f61040010d886024ce7924ebcfc9249264ffb32b24e49c935ffe4e4ce49ac9a2fabd9379359347e2f155eb983d19262c923922e7ff3f3393ffecc9926a4f3d7df92724e49dfa2f55ee6e4d64d8be0ae832a2bafa39c8b262c917fbf7b3df5dfbdeaff7bd745b6ef175d168a88aaeaebc5c77f14bd51b8c9192cb7e490ff927fe4bffcbffeffd5ff557fd55ff5519ff544455f9f24dccd11f4834045e2610b2400a8a1080604e8c806e8050706050100030903060707a8021100110ca404053889e4c417be3fd77f008064bfacb0864210e421087084212a428843014926022f1ffffffd1fc17a124212c809e8a8a300060808c10026381448e63803470f6666d203f247492559e74902580f7766000500040002f2bbf3fba89cca254052ae35c56ae56ee100017ed062c8031807088061e100147c6f62a1003ffff9398d64a4038861a80fe001ff6317a4ff25600000bb0913e117cea1b56d1f2d1b49602e2585b985f88514c96154fc12bc3fbcd0841a9405011501019361bade6120189003f4851d01031401b061045e01400d1d0438255750113d1faca640a964480d97c0013831059c6aa332010d4e018c1901792720792010a01020da08240222048005dd7502011c5cb10204ac0d803298ec64718621718b7c2020fa64104802484285ef6171853aa5281442855013e2da0a8022ad9bc068ab4185a820480e4e03c0110301e065a3100109f0610151b0477820474010752020d96910360242be03de04010ccd65a5257f612f855a0f75340e9012b0ef676002480d4001b1013f8010494010792020ec10400246080103e87104010d09a526df0102044814c9540a8002ad6c3320e3e31c911a9c148ef840c20838048c37c638066b8f01056a85e36b98258a1017010a062e8708719f4294a341860808160106010111070103952f9f01070916b2110735038b04083403048c3304a727010c02a6080d0207010100000803080503005e4e5e518f61051b01f9e5cda305c403e9c41ba1a30f878700003e1c220038d830a028806e2c40042d38283c243020041b00123410380808002497400c7a746225870e1c16a4612489402ec82ca84230c9286461d4249f2488402c7a6125882e3c36a46158545246f14ec84cd150c948a944404c5a54544a4442424e5c5658
 def vfDiskNibNat : Nat := 0xad184400300000002da3a3a3a3a3a3a3a3a3a3a3ac1018003000000009aa0c1c284000000005a80c20404000000001a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4b9105e080b1a727f7f01f47d05891d0c1633b90c04a5743b606e413e937951a75d275d2c347d3fb173647f7f0784845cdc02d45d7d0790015b223c4d101c4c01f3601004460e28b5697712183140263b019d213d4319a4872f0384cfbac0c003ad84e456988484848484a58484dab9b790adc4767d0700565b7f2aa451e407dc037e07006204983e7f1c0b1b061c5201e84c4768017c26ab0039687f1e6b253901d9183d231aa6db3b03b203cfbaad8408aeac037f0700766c7f35844c98b4037f07ba357a55210a522b2e01ca107c5e417e2ee1381a6b0073735305c473376515b0847002df03dab9a4a404ad09e01600050fe05c13cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000080000000000002bfe43c0b9321099093d6172124084908439213515154649084e1087084254249828041744004044114a22a8aaa208d44048022cc40010000008020008f04001000800000024ce7924ebcfc9249264ffb32b24e49c935ffe4e4ce49ac9a2fabd9379359347e2f155eb9d19262c923922e7ff3f3393ffecc9926a4f3d7df92724e49dfa2f55ee6e4d64d8be0ae2a2bafa39c8b262c917fbf7b3df5dfbdeaff7bd745b6ef175d168a88aaeaebc5c714444551b8c9192cb7e490ff927fe4bffcbffeffd5ff557fd55ff5519ff544455f9f24dccd11f44045e20b2400000308080806040100030905070606010003090507060501000309030607070004021100110c0900040509000608080000ffff3f17ffff3f17ffff3fd77f00800000acb0864210e421087084212a428843014926022f1ffffffd1fc1124212000006090006080800000608000608080000000026381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
-def signDisk : List Byte := Lz.natBytes 1241 signDiskNat
-abbrev signDiskBase : Nat := 0xfffb20
-theorem signDisk_len : signDisk.length = 1241 := Lz.natBytes_length _ _
-theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 1241) := by decide +kernel
+def signDisk : List Byte := Lz.natBytes 1222 signDiskNat
+abbrev signDiskBase : Nat := 0xfffb30
+theorem signDisk_len : signDisk.length = 1222 := Lz.natBytes_length _ _
+theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 1222) := by decide +kernel
 def signS1SparseNat : Nat := 0x113d1f13e2da0f753414c954030105011201013f01b07520de20045e01400d1d0438255750113d1f030105011501019301b0de20045e01400d1d0438255750113d1f030106011d01031401b0045e01400d1d0438255750113d1f0138480d40310564480d97c0013831059c010d32010d4e018c1901792720792010a01020da08240222048005dd02011c5c0101020408010d803298ec02480d40210801013f80104940107c2020fa10480248080103ef04010d3a020428140102045013e2da0a8022ad9bc003c0480d40110320480e4e03c0110301e00109100109f001510801477820474010752020d910360242080103de04010ccd0204257f0102045a0f75340e9012b0ef6002480d40010801013f8010494010792020ec10400246080103e804010d09020426df0102044814c9540a8002ad3320010106010106010106010140380838083807013701083808380701370107013701070138060101403808380838070137010838070137010701370107013806010140380838083807013701070137010701370107013806010107010816010811080816010105010111083404083404083404083404083404083404083404083403010834030108330401081017010a06080d020701080916010811073504083404083404083404083403010833040108330401083304010827010c020101080d0207010107010816010811080816010601011107013404083404083404083404083404083404083404083403010833040108330401083304010827010c020101080d02070101070916010811073504083404083404083404083403010833040108330401083304010827010c020101080d0207010100000803080503005e4e5e518f051b011b878787878787870f8787878705878787038787870f8787871b878787870f878700003e1c220038d830a028802c40042d38283c243020041b00123410380808005452464442402e7a54542c644242307a5454286442400c7a74544a4442420e1c16a4a4585452464442402e7a54542c644242307a545428644244402c7a54544a4442422e3c36a458545246444244404e5a54544c444242505a5454484442402c7a54544a4442422e3c36a458545246444244404e5a54544c444242505a545448444244404c5a54544a4442424e5c5658
 def signPreNat : Nat := booksFullNat + (fFullNat <<< 25088) + (offer5 <<< 38912)
 def signS1TargetNat : Nat := booksSparseNat + (fSparseNat <<< 25088) + (offer5 <<< 38912) + ((signS1SparseNat % 2^1792) <<< 39168)
-def signMid0Nat : Nat := (signS1SparseNat <<< (8 * 4896)) + (signDiskNat <<< (8 * 53680))
-def signMid1Nat : Nat := signS1TargetNat + ((signS1SparseNat >>> (8 * 224)) <<< (8 * 5120)) + (signDiskNat <<< (8 * 53680))
+def signMid0Nat : Nat := (signS1SparseNat <<< (8 * 4896)) + (signDiskNat <<< (8 * 53696))
+def signMid1Nat : Nat := signS1TargetNat + ((signS1SparseNat >>> (8 * 224)) <<< (8 * 5120)) + (signDiskNat <<< (8 * 53696))
 def signMid2Nat : Nat := (signMid1Nat % 2 ^ (8 * 3136)) + (fFullNat <<< (8 * 3136)) + ((signMid1Nat >>> (8 * 4864)) <<< (8 * 4864))
 def signMid3Nat : Nat := (signMid2Nat >>> (8 * 3136)) <<< (8 * 3136) + booksFullNat
 def signEndNat : Nat := signMid3Nat % 2 ^ (8 * 54104) + (vfDiskNibNat <<< (8 * 54104)) + ((signMid3Nat >>> (8 * 54920)) <<< (8 * 54920))
 theorem signLz1_runR :
-    Lz.SgC.lzRunER 54928 5740 5740 (signDiskNat <<< (8 * 53680)) 53680 4896 = some (signMid0Nat, 54181) := by
+    Lz.SgC.lzRunER 54928 5740 5740 (signDiskNat <<< (8 * 53696)) 53696 4896 = some (signMid0Nat, 54181) := by
   decide +kernel
 def scatterRun : Nat → Nat → Nat → Nat → Option Nat
   | 0, M, _, _ => some M
@@ -4517,8 +4516,8 @@ private theorem bytesMatch_mod_eq {bs : List Byte} {M k : Nat} :
     intro off h
     simp only [Lz.bytesMatch, List.length_cons] at h ⊢
     rw [byteOf_mod_lt (by omega), ih (off + 1) (by omega)]
-private theorem signLz_ret {im : Image} (hc : CodeAt im 0x2444#64 LzSg.retCode) (s : MachineState)
-    (hp : s.pc = 0x23e4#64 + W (4 * 24)) {a : Word} (h2 : s.getReg .x2 = a)
+private theorem signLz_ret {im : Image} (hc : CodeAt im 0x244c#64 LzSg.retCode) (s : MachineState)
+    (hp : s.pc = 0x23e4#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
     (ha : a &&& ~~~1#64 = a) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = a ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = s.getReg .x11 ∧ t.getReg .x12 = s.getReg .x12 ∧ ∀ q, t.getMem q = s.getMem q := by
@@ -5588,15 +5587,15 @@ theorem signBoot_core {im : Image}
     (hpre_match : Lz.bytesMatch pre signPreNat 0 = true)
     {s : MachineState} (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = W signDiskBase)
     (hdisk : DataAt signDisk signDiskBase s)
-    (hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < signDiskBase ∨ signDiskBase + 1241 ≤ a.toNat) → s.getMem a = 0#64) :
+    (hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < signDiskBase ∨ signDiskBase + 1222 ≤ a.toNat) → s.getMem a = 0#64) :
     ∃ t m y, m ≤ 282000 ∧ y ≤ 325000 ∧ Steps im s m y t ∧
       t.pc = 0x1604#64 ∧ t.getReg .x2 = W 0xfe9cc0 ∧ t.getMem (W 0xfe9cb8) = 0#64 ∧
       DataAt ((PairedDisk.pool ++ pre) ++ verifyData) 0xfe9cc0 t ∧
       (∀ i < 154, t.getMem (W (0xfd6000 + 8 * i)) = rtw i) ∧
       MemEqOutside [(0xfd6000, 0x1000000)] s t := by
   have hm := mem24
-  have hcLoop : CodeAt im 0x23e4#64 Lz.SgC.lzLoopCode := code_slice hcLz 0 24 (by decide) (by decide) (by decide)
-  have hcRet : CodeAt im 0x2444#64 LzSg.retCode := code_slice hcLz 24 1 (by decide) (by decide) (by decide)
+  have hcLoop : CodeAt im 0x23e4#64 Lz.SgC.lzLoopCode := code_slice hcLz 0 26 (by decide) (by decide) (by decide)
+  have hcRet : CodeAt im 0x244c#64 LzSg.retCode := code_slice hcLz 26 1 (by decide) (by decide) (by decide)
   have hcRow : CodeAt im 0x1f90#64 dpRow25 := code_slice hcRowExt 0 25 (by decide) (by decide) (by decide)
   have hcRF : CodeAt im 0x1ff4#64 rfCode := code_slice hcRowExt 25 30 (by decide) (by decide) (by decide)
   have hcRbI : CodeAt im 0x206c#64 rbInitCode := code_slice hcRowExt 55 2 (by decide) (by decide) (by decide)
@@ -5652,7 +5651,7 @@ theorem signBoot_core {im : Image}
   let u1a := slz1aBlk.res.toState u0
   have hrL1a : Steps im u0 3 3 u1a := symRun_sound slz1aBlk (code_slice hcLZ1A 0 3 (by decide) (by decide) (by decide)) u0 rfl trivial
   have hu1a_m : ∀ q, u1a.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u0 _ q).trans (hu0_m q)
-  have hu1a_10 : u1a.getReg .x10 = W 0xfffb20 := by
+  have hu1a_10 : u1a.getReg .x10 = W 0xfffb30 := by
     simp only [u1a, Result.toState_getReg, slz1aBlk.res, RegFile.get, E.eval, BinOp.eval, hu0_2]
   have hu1a_11 : u1a.getReg .x11 = W 0xff3c90 := rfl
   have hfL1a : fetch im u1a = some (.base (.JAL .x0 236#21)) := by
@@ -5663,38 +5662,20 @@ theorem signBoot_core {im : Image}
   let u1 := slz1bBlk.res.toState u1b
   have hrL1b : Steps im u1b 2 2 u1 := symRun_sound slz1bBlk (code_slice hcLZ1B 0 2 (by decide) (by decide) (by decide)) u1b hu1b_pc trivial
   have hu1_m : ∀ q, u1.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u1b _ q).trans ((jal_getMem).trans (hu1a_m q))
-  have hu1_10 : u1.getReg .x10 = W 0xfffb20 := (SymState.regsPreserved (clob := [.x12]) rfl u1b _ .x10 (by decide)).trans ((jal_getReg_ne (by decide)).trans hu1a_10)
+  have hu1_10 : u1.getReg .x10 = W 0xfffb30 := (SymState.regsPreserved (clob := [.x12]) rfl u1b _ .x10 (by decide)).trans ((jal_getReg_ne (by decide)).trans hu1a_10)
   have hu1_11 : u1.getReg .x11 = W 0xff3c90 := (SymState.regsPreserved (clob := [.x12]) rfl u1b _ .x11 (by decide)).trans ((jal_getReg_ne (by decide)).trans hu1a_11)
   have hfL1 : fetch im u1 = some (.base (.JAL .x2 2096788#21)) := by
     rw [CodeAt.fetch_at hcLZ1B 2 0xe95ff16f#32 rfl u1 rfl]; rfl
   have hjL1 := step_jal hfL1
   let v1 := (u1.setReg .x2 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 2096788#21)
-  have hdisk_pad :
-      DataAt (Lz.natBytes 1248 signDiskNat)
-        signDiskBase s := by
-    have hweq :
-        ∀ i < 156,
-          bytesToWordLE
-            (((Lz.natBytes 1248 signDiskNat).drop
-              (8 * i)).take 8) =
-          bytesToWordLE
-            (((Lz.natBytes 1241 signDiskNat).drop
-              (8 * i)).take 8) := by
-      decide +kernel
-    intro i hi
-    have hi156 : i < 156 := by
-      rw [Lz.natBytes_length] at hi
-      omega
-    rw [hweq i hi156]
-    exact hdisk i (by rw [signDisk_len]; omega)
-  have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 53680)) :=
-    Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 53680) (c := 1248) (N := signDiskNat)
-      (by decide) (by decide) (by decide) (lt_trans signDiskNat_lt (Nat.pow_lt_pow_right (by decide) (by decide)))
-      (fun i hi => (jal_getMem).trans ((hu1_m _).trans (hdisk_pad i hi)))
-      (fun a lo hi hor => (jal_getMem).trans ((hu1_m a).trans (hzero a (by omega) (Or.inl (by rcases hor with h | h <;> [exact h; omega])))))
+  have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 53696)) :=
+    Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 53696) (c := 1222) (N := signDiskNat)
+      (by decide) (by decide) (by decide) signDiskNat_lt
+      (fun i hi => (jal_getMem).trans ((hu1_m _).trans (hdisk i hi)))
+      (fun a lo hi hor => (jal_getMem).trans ((hu1_m a).trans (hzero a (by omega) hor)))
   obtain ⟨t1, j1, hj1, hrL1, ht1_pc, ht1_2, ht1_10, ht1_11, ht1_12, ht1_b, ht1_m⟩ :=
     Lz.SgC.loop_runER hcLoop (B := 0xff2970) (n := 54928) (e := 5740) (by decide) (by decide) (by decide)
-      5740 _ 53680 4896 _ _ v1 (by decide) (by decide) signLz1_runR
+      5740 _ 53696 4896 _ _ v1 (by decide) (by decide) signLz1_runR
       (jal_pc_eq 0x2550#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hu1_10)
       (by rw [jal_getReg_ne (by decide)]; exact hu1_11) (by rw [jal_getReg_ne (by decide)]; rfl) hb0
   obtain ⟨r1, hrR1, hr1_pc, hr1_10, hr1_11, hr1_12, hr1_m⟩ := signLz_ret hcRet t1 ht1_pc (a := 0x2554#64)

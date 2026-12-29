@@ -14,7 +14,7 @@ set_option maxRecDepth 8192
 abbrev DigMem:=Mid.DigMem
 theorem codeAt_decodeHmsgFields :
     CodeAt verifyImage VF_PC_decode_hmsg_fields CodeW.Dig.M.CODE_decode_hmsg_fields_vf:=by
-  exact vfCut 239 71 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
+  exact vfCut 48 71 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem item_read {a:BitVec 256} {g:PairedVerify.Item} {c:Nat}
     (h:PairedVerify.read a = some (g,c)) :
     ∃ ha:CodeW.Paired.allowed a, Mid.item a ha = g:=by
@@ -23,17 +23,17 @@ theorem item_read {a:BitVec 256} {g:PairedVerify.Item} {c:Nat}
   next ha =>
     exact ⟨ha,congrArg (fun q:PairedVerify.Item × Nat => q.1) (Option.some.inj h)⟩
   next => contradiction
-theorem decodeHmsgFields_spec (s:MachineState) (hpc:s.pc = VF_PC_decode_hmsg_fields) (x3:s.getReg .x3 = 0x1000#64)
+theorem decodeHmsgFields_spec (s:MachineState) (hpc:s.pc = VF_PC_decode_hmsg_fields + 12#64) (live:(s.getReg .x14=s.getMem 0x1040#64 ∧ s.getReg .x15=s.getMem 0x1048#64 ∧ s.getReg .x30=s.getMem 0x1048#64 >>> 26)) (x3:s.getReg .x3 = 0x1000#64)
     (h5:s.getReg .x5 = 0x1040#64)
     (ans:BitVec 256) (gd:PairedVerify.Item) (carry:Nat) (hout:HoutAt s ans)
     (hgd:PairedVerify.read ans = some (gd, carry))
     (ha2:s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val)
     (ha3:s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
     ∃ t k cyc, k ≤ 342 ∧ cyc ≤ 354 ∧ Steps verifyImage s k cyc t ∧
-      Ret s t leafClob digestRange ∧ DigMem t gd:=by
+      (t.pc=VF_PC_decode_hmsg_fields + 392#64 ∧ RegsPreserved leafClob s t ∧ MemEqOutside digestRange s t) ∧ DigMem t gd:=by
   obtain ⟨ha,rfl⟩:=item_read hgd
   exact CodeW.Dig.M.PairedPick.decodeHmsgFields_vf_run codeAt_decodeHmsgFields
-    codeAt_ranks s hpc x3 h5 ans ha hout rank_jump ha2 ha3
+    codeAt_ranks s hpc live x3 h5 ans ha hout rank_jump ha2 ha3
 theorem carry_lt {a:BitVec 256} {gd:PairedVerify.Item} {carry:Nat}
     (h:PairedVerify.read a = some (gd, carry)):carry < PairedVerify.T :=
   PairedVerify.read_bound h
@@ -42,9 +42,9 @@ theorem checkHmsg_spec (s:MachineState) (hpc:s.pc = VF_PC_check_hmsg)
     (ans:BitVec 256) (hro:Mid.Gate.ConstAt s) (hout:HoutAt s ans) :
     ∃ t k cyc, k ≤ 37 ∧ cyc ≤ 52 ∧ Steps verifyImage s k cyc t ∧
       match PairedVerify.read ans with
-      | none => t.pc = VF_PC_vf_fail ∧ RegsPreserved leafClob s t ∧ ∀ m, t.getMem m = s.getMem m
-      | some (gd, carry) => Ret s t leafClob [] ∧ t.getReg .x5 = 0x1040#64 ∧
-          t.getReg .x11 = BitVec.ofNat 64 carry ∧
+      | none => t.pc = VF_PC_vf_fail ∧ RegsPreserved allClob s t ∧ ∀ m, t.getMem m = s.getMem m
+      | some (gd, carry) => (t.pc=0x103c#64 + BitVec.ofNat 64 (4 * 36) ∧ RegsPreserved allClob s t ∧ ∀ m,t.getMem m=s.getMem m) ∧ (t.getReg .x14=s.getMem 0x1040#64 ∧ t.getReg .x15=s.getMem 0x1048#64 ∧ t.getReg .x30=s.getMem 0x1048#64 >>> 26) ∧ t.getReg .x5 = 0x1040#64 ∧
+          t.getReg .x8 = BitVec.ofNat 64 carry ∧
           t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val:=by
   obtain ⟨t, k, cyc, hk, hc, st, post⟩ :=
     Mid.Gate.checkHmsg_vf_run codeAt_checkHmsg s hpc h12 ans hro hout
@@ -52,12 +52,6 @@ theorem checkHmsg_spec (s:MachineState) (hpc:s.pc = VF_PC_check_hmsg)
   unfold PairedVerify.read
   rcases hd:CodeW.Paired.decode ans with _ | ⟨p,g,c⟩ <;> rw [hd] at post <;> exact post
 abbrev entryPC (i:Nat):=VF_PC_vf_start + BitVec.ofNat 64 (4*i)
-private def digestCalls:List (BitVec 32) :=
-  [0x2ec000ef#32, 0x00058413#32, 0x378000ef#32]
-private theorem codeAt_digestCalls:CodeAt verifyImage (entryPC 15) digestCalls:=by
-  exact vfCut 15 3 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-shrincs_block callGate:=symRun {} (digestCalls.take 1) (entryPC 15) 1
-shrincs_block callFields:=symRun {} ((digestCalls.drop 1).take 2) (entryPC 16) 2
 theorem digest_spec (s:MachineState) (a:BitVec 256) (hp:s.pc = entryPC 15) (bs:VfBases s)
     (h12:s.getReg .x12 = 0x1040#64)
     (hro:Mid.Gate.ConstAt s) (hout:HoutAt s a) :
@@ -67,36 +61,15 @@ theorem digest_spec (s:MachineState) (a:BitVec 256) (hp:s.pc = entryPC 15) (bs:V
       | none => t.pc = VF_PC_vf_fail
       | some (gd, carry) => t.pc = VF_PC_top ∧ DigMem t gd ∧ carry < PairedVerify.T ∧
           t.getReg .x8 = BitVec.ofNat 64 carry:=by
-  have st:=symRun_sound callGate (CodeAt.sub codeAt_digestCalls 0 1 (by decide)) s hp trivial
-  have rs:RegsPreserved allClob s (callGate.res.toState s):=SymState.regsPreserved rfl s _
-  obtain ⟨x, i, c, hi, hc, sx, gate⟩ :=
-    checkHmsg_spec (callGate.res.toState s) rfl h12 a hro hout
-  have pre:Steps verifyImage s (1+i) (1+c) x:=st.trans sx
+  obtain ⟨x,i,c,hi,hc,sx,gate⟩:=checkHmsg_spec s hp h12 a hro hout
   rcases hd:PairedVerify.read a with _ | ⟨gd,carry⟩ <;> rw [hd] at gate
-  · obtain ⟨px, rx, mx⟩:=gate
-    exact ⟨_, _, _, by omega, by omega, pre, rs.trans rx (c:=allClob) (fun _ h => h) (by decide), fun m _ => mx m, px⟩
-  obtain ⟨⟨px, rx, mx⟩, hx5, hcarry, h3, h2⟩:=gate
-  have pb:x.pc = entryPC 16:=px.trans (by change entryPC 16 &&& ~~~1#64 = _; decide)
-  have rb:RegsPreserved allClob s x:=rs.trans rx (c:=allClob) (fun _ h => h) (by decide)
-  have mb : ∀ m, x.getMem m = s.getMem m:=fun m => mx m (by simp)
-  let y:=callFields.res.toState x
-  have sy:Steps verifyImage x 2 2 y :=
-    symRun_sound callFields (CodeAt.sub codeAt_digestCalls 1 2 (by decide)) _ pb trivial
-  have ry:RegsPreserved allClob x y:=SymState.regsPreserved rfl _ _
-  have hy5:y.getReg .x5 = 0x1040#64:=hx5
-  have hy:HoutAt y a:=fun j hj => (mb _).trans (hout j hj)
-  obtain ⟨z, j, d, hj, hd', sz, ⟨pz, rz, mz⟩, dg⟩:=decodeHmsgFields_spec y rfl ((bs.steps pre).steps sy).1 hy5 a gd carry hy hd h3 h2
-  have pz':z.pc = entryPC 18:=pz.trans (by change entryPC 18 &&& ~~~1#64 = _; decide)
-  have sj:=Steps.refl (image:=verifyImage) z
-  have rj:=RegsPreserved.refl [] z
-  have rsy:=rb.trans ry (c:=allClob) (fun _ h => h) (fun _ h => h)
-  refine ⟨_, _, _, ?_, ?_, ((pre.trans sy).trans sz).trans sj,
-    (rsy.trans rz (c:=allClob) (fun _ h => h) (by decide)).trans rj (fun _ h => h) (by decide),
-    fun m h => (mz m h).trans (mb m), pz', ?_, carry_lt hd, ?_⟩
-  · omega
-  · omega
-  · exact ⟨dg.pos, dg.leaf, dg.own0, dg.uLog, dg.leaves, dg.owners, dg.words⟩
-  · exact (rj _ (by decide)).trans ((rz _ (by decide)).trans hcarry)
+  · obtain ⟨px,rx,mx⟩:=gate
+    exact ⟨_,_,_,by omega,by omega,sx,rx,fun m _ => mx m,px⟩
+  obtain ⟨⟨px,rx,mx⟩,live,hx5,hcarry,h3,h2⟩:=gate
+  obtain ⟨z,j,d,hj,hd',sz,⟨pz,rz,mz⟩,dg⟩:=decodeHmsgFields_spec x px ⟨live.1.trans (mx _).symm, live.2.1.trans (mx _).symm, (by rw [mx]; exact live.2.2)⟩ (bs.steps sx).1 hx5 a gd carry
+    (fun j hj => (mx _).trans (hout j hj)) hd h3 h2
+  exact ⟨_,_,_,by omega,by omega,sx.trans sz,rx.trans rz (fun _ h => h) (by decide),
+    fun m h => (mz m h).trans (mx m),pz,dg,carry_lt hd,(rz _ (by decide)).trans hcarry⟩
 structure TopSlot (s:MachineState) (pk:PublicKey) (u:Nat):Prop where
   base:W2At s 0x3520#64 (u * (PK_R * 2 ^ mBit 3 1))
   residue:s.getMem 0x3530#64 = BitVec.ofNat 64 (pkUnpackSum pk)
@@ -160,8 +133,8 @@ private theorem pkResidue (s:MachineState) (pk:PublicKey) (hk:PkInMem s pk) :
 theorem top_write (s:MachineState) (pk:PublicKey) (u:Nat)
     (hp:s.pc = topPC 11) (h5:s.getReg .x3 = 0x1000#64) (hk:PkInMem s pk) (hl:s.getReg .x6 = BitVec.ofNat 64 u)
     (hh:s.getReg .x7 = BitVec.ofNat 64 (u / 2^64)) :
-    ∃ t, Steps verifyImage s 18 36 t ∧ t.pc = entryPC 42 ∧ RegsPreserved leafClob s t ∧
-      MemEqOutside [(0x3520,0x3538)] s t ∧ TopSlot t pk u ∧ t.getReg .x3 = 0x1000#64:=by
+    ∃ t, Steps verifyImage s 18 36 t ∧ t.pc = VF_PC_path_slots ∧ RegsPreserved allClob s t ∧
+      MemEqOutside [(0x3520,0x3538)] s t ∧ TopSlot t pk u ∧ t.getReg .x18 = 0x3000#64:=by
   let t:=topWrite.res.toState s
   have st:=follow_run topWrite (top_code 11 2 (by decide)) ⟨mulAt,top_code 13 11 (by decide),trivial⟩ s hp (by
     simp only [Result.obligs, topWrite.res, Oblig.all])
@@ -177,25 +150,25 @@ theorem top_write (s:MachineState) (pk:PublicKey) (u:Nat)
   · change s.getReg .x7 * 2621440#64 + rv64_mulhu (s.getReg .x6) 2621440#64 = _
     rw [hl, hh]; exact prod.2
   · exact pkResidue s pk hk
-  · exact (show s.getReg .x3 = 0x1000#64 from h5)
+  · rfl
 theorem top_spec (s:MachineState) (pk:PublicKey) (r c:Nat)
     (hr:r < AUTH_TOP_HI * 2^80) (hc:c < PairedVerify.T) (hp:s.pc = VF_PC_top) (bs:VfBases s)
     (hro:VfRodataAt s) (hk:PkInMem s pk)
     (hw:W2At s 0x1090#64 r) (h8:s.getReg .x8 = BitVec.ofNat 64 c) :
     ∃ t k cyc, k ≤ 37 ∧ cyc ≤ 64 ∧ Steps verifyImage s k cyc t ∧
-      RegsPreserved leafClob s t ∧ MemEqOutside [(0x3520,0x3538)] s t ∧
+      RegsPreserved allClob s t ∧ MemEqOutside [(0x3520,0x3538)] s t ∧
       match PairedVerify.authTopJoin r c with
       | none => t.pc = VF_PC_vf_fail
-      | some u => t.pc = entryPC 42 ∧ TopSlot t pk u ∧ t.getReg .x3 = 0x1000#64 ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX:=by
+      | some u => t.pc = VF_PC_path_slots ∧ TopSlot t pk u ∧ t.getReg .x18 = 0x3000#64 ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX:=by
   obtain ⟨x, st, rx, mx, x5, lo, hi, pc⟩:=top_check s r c hr hc hp bs hro hw h8
   by_cases h:(r * PairedVerify.T + c) * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX
   · rw [if_pos h] at pc
     rw [show PairedVerify.authTopJoin r c = some (r * PairedVerify.T + c) from if_pos h]
     obtain ⟨t, sy, pt, rt, mt, slot, t5⟩:=top_write x pk _ pc x5
       ⟨(mx _).trans hk.1, (mx _).trans hk.2⟩ lo hi
-    exact ⟨t, _, _, by decide, by decide, st.trans sy, rx.trans rt (fun _ h => h) (fun _ h => h),
+    exact ⟨t, _, _, by decide, by decide, st.trans sy, rx.trans rt (by decide) (fun _ h => h),
       fun m hm => (mt m hm).trans (mx m), pt, slot, t5, h⟩
   · rw [if_neg h] at pc
     rw [show PairedVerify.authTopJoin r c = none from if_neg h]
-    exact ⟨x,16,25,by decide,by decide,st,rx,fun m _ => mx m,pc⟩
+    exact ⟨x,16,25,by decide,by decide,st,rx.trans (fun _ _ => rfl) (by decide) (fun _ h => h),fun m _ => mx m,pc⟩
 end ShrincsGolfCandidate.S2769.Machine.Survive

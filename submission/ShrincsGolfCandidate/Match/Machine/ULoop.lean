@@ -665,7 +665,7 @@ theorem loop_run (hc:PartnersAt im) (g:GP U F pt EB N) {c:Ctx} {k:Nat} {l r:PSt}
     have ocu:OC U pt u:=⟨(k1 _ (by decide)).trans oc.t0,(k1 _ (by decide)).trans oc.a0,(k1 _ (by decide)).trans oc.a1,(k1 _ (by decide)).trans oc.a2,(k1 _ (by decide)).trans oc.a3,
       (k1 _ (by decide)).trans oc.a4,(k1 _ (by decide)).trans oc.a5,(k1 _ (by decide)).trans oc.a6,(k1 _ (by decide)).trans oc.a7,(k1 _ (by decide)).trans oc.s1,
       (k1 _ (by decide)).trans oc.s7,(k1 _ (by decide)).trans oc.s11⟩
-    have one:=oneSpec_of hc.1 u U F pt (EB+24*x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
+    have one:=oneSpec_of hc.1 u U F pt (EB+24*x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2 (u1.trans (by decide))
       (by rw [u1];decide) u21 (by omega) (by omega) (by omega) ⟨(mu _).trans (h.vs x x1).1,(mu _).trans (h.vs x x1).2.1,(h.vs x x1).2.2⟩ ⟨(mu _).trans h.fx.1,(mu _).trans h.fx.2.1,h.fx.2.2⟩
       ((k1 _ (by decide)).trans h.n) (by omega) ((mu _).trans h.j) hj
     have hc1:cW1=13800:=rfl

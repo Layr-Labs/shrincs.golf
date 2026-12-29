@@ -20,7 +20,7 @@ theorem unrankWots_sharp {image:Image} {b:Word} (hW:WotsAt image b) (s:MachineSt
     (hl:l < 4) (hrk:rk < N_HTX l) (hm:WotsMetaAt s m ⟨l,hl⟩) (hm8:m.toNat % 8 = 0) (hmlo:(s.getReg .x2).toNat ≤ m.toNat)
     (hmhi:m.toNat + 128 ≤ MEMORY_BYTES) (hlo:(s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hdp:WotsTablesAt s ⟨l,hl⟩) (hsp:StackOK s 48)
-    (ha0:s.getReg .x10 = m) (ha1:s.getReg .x11 = BitVec.ofNat 64 rk) (ha2:s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    (ha0:s.getReg .x10 = m) (ha1:s.getReg .x11 = BitVec.ofNat 64 rk) (ha2:s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) (cold : hotAt 1 (b + 0x42c#64 + BitVec.ofNat 64 (4 * 46)) = false) :
     ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 34 * htL l + 25 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l):=by
     have H:1 < htW l ∧ htCut l ≤ 11 ∧ htV l < 444:=by interval_cases l <;> decide
@@ -34,15 +34,15 @@ theorem unrankWots_sharp {image:Image} {b:Word} (hW:WotsAt image b) (s:MachineSt
     have HR:=RH ⟨l,hl⟩
     exact WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo
       (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 HL)
-      (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 HR) hsp ha0 ha1 ha2
+      (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 HR) hsp ha0 ha1 ha2 cold
 theorem unrankWots_spec {image:Image} {b:Word} (hW:WotsAt image b) (s:MachineState) (hpc:s.pc = b + WOTS_unrank_wots) (l rk:Nat) (m:Word)
     (hl:l < 4) (hrk:rk < N_HTX l) (hm:WotsMetaAt s m ⟨l,hl⟩) (hm8:m.toNat % 8 = 0) (hmlo:(s.getReg .x2).toNat ≤ m.toNat)
     (hmhi:m.toNat + 128 ≤ MEMORY_BYTES) (hlo:(s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hdp:WotsTablesAt s ⟨l,hl⟩) (hsp:StackOK s 48)
-    (ha0:s.getReg .x10 = m) (ha1:s.getReg .x11 = BitVec.ofNat 64 rk) (ha2:s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    (ha0:s.getReg .x10 = m) (ha1:s.getReg .x11 = BitVec.ofNat 64 rk) (ha2:s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) (cold : hotAt 1 (b + 0x42c#64 + BitVec.ofNat 64 (4 * 46)) = false) :
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l):=by
-  obtain ⟨t,k,c,hk,hc,z⟩:=unrankWots_sharp hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hsp ha0 ha1 ha2
+  obtain ⟨t,k,c,hk,hc,z⟩:=unrankWots_sharp hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hsp ha0 ha1 ha2 cold
   have up:708 + 34 * htL l + 25 * htV l ≤ 13500:=by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
 theorem verify_unrank (s:MachineState) (hpc:s.pc = VF_PC_unrank_wots) (x3:s.getReg .x3 = 0x1000#64) (l:Fin 4) (rk:Nat)
@@ -65,7 +65,7 @@ theorem unrankWots_sg_spec {image:Image} (hW:WotsAtSg image 0x1994#64) (s:Machin
     (hl:l < 4) (hrk:rk < N_HTX l) (hm:WotsMetaAt s m ⟨l,hl⟩) (hm8:m.toNat % 8 = 0) (hmlo:(s.getReg .x2).toNat ≤ m.toNat)
     (hmhi:m.toNat + 128 ≤ MEMORY_BYTES) (hlo:(s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hdp:WotsTablesAt s ⟨l,hl⟩) (hsp:StackOK s 48)
-    (ha0:s.getReg .x10 = m) (ha1:s.getReg .x11 = BitVec.ofNat 64 rk) (ha2:s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    (ha0:s.getReg .x10 = m) (ha1:s.getReg .x11 = BitVec.ofNat 64 rk) (ha2:s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) (link : s.getReg .x1 = 0x18f8) :
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l):=by
   have H:1 < htW l ∧ htCut l ≤ 11 ∧ htV l < 444:=by interval_cases l <;> decide
@@ -77,7 +77,7 @@ theorem unrankWots_sg_spec {image:Image} (hW:WotsAtSg image 0x1994#64) (s:Machin
     fin_cases j <;> decide
   obtain ⟨t,k,c,hk,hc,z⟩:=WDp.unrank_run_sg hW s (hpc.trans (by decide)) l rk m hl hrk hm hm8 hmlo hmhi hlo
     (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 (LH ⟨l,hl⟩))
-    (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 (RH ⟨l,hl⟩)) hsp ha0 ha1 ha2
+    (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 (RH ⟨l,hl⟩)) hsp ha0 ha1 ha2 link
   have up:716 + 34 * htL l + 25 * htV l ≤ 13500:=by interval_cases l <;> decide
   exact ⟨t,k,c,by omega,hc.trans up,z⟩
 end Survive

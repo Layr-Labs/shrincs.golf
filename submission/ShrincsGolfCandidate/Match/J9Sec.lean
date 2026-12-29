@@ -170,7 +170,7 @@ theorem secure_of_tables (g : UpperRows) :
   apply ideal_secure_j9_of_signed
   exact assemble measured end_ok g opening_paid final_paid
 theorem certificate_of_tables (g : UpperRows) :
-    ShrincsGolf.Certificate S2769.Machine.Survive.submission69 550600 :=
+    ShrincsGolf.Certificate S2769.Machine.Survive.VfReloc.compactSubmission 550600 :=
   S2769.Draft.certificate_of_open (secure_of_tables g)
 end ShrincsGolfCandidate.J9
 -- 2026-12-19, Kasimir. Supply the verified prices to the security theorem.

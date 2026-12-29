@@ -54,10 +54,11 @@ theorem simRun_ghost {image : Image} {s : MachineState} {α γ : Type} (g0 : γ)
       · exact h1
       · exact h2.choose_spec
       · exact absurd (ex a ha) h2, fun a g h => if_pos h⟩
+  refine ⟨fun Q z => h.1 Q fun t a c hp l => z t (a,f a g0) c ⟨hp.1,hf1 a g0 hp.2⟩ l,?_⟩
   intro fuel hf _ cont R hc
   rw [← PathInv.congr (f := fun b => cont (b.1, f b.1 b.2)) ((Out.all y).mono fun b hb => by rw [hf2 b.1 b.2 hb])]
   exact execSim_ghost g0 (fun b => cont (b.1, f b.1 b.2)) y R _ fun g =>
-    h fuel hf (fun a => cont (a, f a g)) R fun t a c hp hs => hc t (a, f a g) c ⟨hp.1, hf1 a g hp.2⟩ hs
+    h.2 fuel hf (fun a => cont (a, f a g)) R fun t a c hp hs => hc t (a, f a g) c ⟨hp.1, hf1 a g hp.2⟩ hs
 theorem cost_add {a b : ExecCost} {K K' B B' : Nat} (h : Cost a K B) (h' : Cost b K' B') : Cost (a.add b) (K + K') (B + B') := by
   unfold Cost ExecCost.add at *; constructor <;> simp only [Nat.mul_add] <;> omega
 theorem cost_mono {a : ExecCost} {K K' B B' : Nat} (h : Cost a K B) (hK : K ≤ K') (hB : B ≤ B') : Cost a K' B' :=

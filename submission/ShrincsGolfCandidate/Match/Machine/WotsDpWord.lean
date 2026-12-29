@@ -32,7 +32,6 @@ private theorem uwDi:allPcIndep uwD = true:=rfl
 private theorem uwFi:allPcIndep uwF = true:=rfl
 private theorem uwGi:allPcIndep uwG = true:=rfl
 private theorem uwHi:allPcIndep uwH = true:=rfl
-private theorem uwRi:allPcIndep uwR = true:=rfl
 private abbrev uwQTail:List (BitVec 32):=(Survive.unrankCore.drop 7).take 10
 shrincs_block sgJ6Blk:=symRun {} [0xc05ff06f#32] 0x1dd8#64 4
 shrincs_block sgH0Blk:=symRun {} (Survive.sgCoreHead.take 2) 0x19dc#64 6
@@ -303,13 +302,13 @@ theorem uwH_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 41)) : ∃ t, Steps image s
     RegsPreserved [.x10, .x11, .x14, .x16] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
   have h:=symRun_reloc uwHs uwHi (core_sub hc 41 4 (by decide)) s hpc (by simp [Result.obligs, uwHs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwHs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-theorem uwR_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 46)) {S:Nat} (hS:S % 8 = 0) (hS':S + 48 ≤ MEMORY_BYTES) (h2:s.getReg .x2 = BitVec.ofNat 64 S) :
+theorem uwR_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 46)) {S:Nat} (hS:S % 8 = 0) (hS':S + 48 ≤ MEMORY_BYTES) (h2:s.getReg .x2 = BitVec.ofNat 64 S) (obs : SixOK (.base (.LD .x1 .x2 0)) s) :
     ∃ t, Steps image s 7 7 t ∧ t.pc = s.getMem (BitVec.ofNat 64 S) &&& ~~~1#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (S + 48) ∧
       t.getReg .x8 = s.getMem (BitVec.ofNat 64 (S + 8)) ∧ t.getReg .x9 = s.getMem (BitVec.ofNat 64 (S + 16)) ∧
       t.getReg .x18 = s.getMem (BitVec.ofNat 64 (S + 24)) ∧ t.getReg .x19 = s.getMem (BitVec.ofNat 64 (S + 32)) ∧
       RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
   have e : ∀ j, s.getReg .x2 + BitVec.ofNat 64 j = BitVec.ofNat 64 (S + j):=fun j => by rw [h2, ofNat_add]
-  have h:=symRun_reloc uwRs uwRi (core_sub hc 46 6 (by decide)) s hpc (by
+  have h:=pin30 s uwRs obs (core_sub hc 46 6 (by decide)) hpc (by
     simp only [Result.obligs, uwRs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
     exact ⟨by rw [e]; exact valid8 (by omega) (by omega), by rw [e]; exact valid8 (by omega) (by omega), by rw [e]; exact valid8 (by omega) (by omega),
       by rw [e]; exact valid8 (by omega) (by omega), by rw [e]; exact valid8 (by omega) (by omega)⟩)
@@ -383,22 +382,19 @@ private abbrev uwSel:List (BitVec 32):=(Survive.unrankCoreVf.drop 1).take 2
 private def uwQ:List (BitVec 32):=(Survive.unrankCoreVf.drop 3).take 11
 private def uwA:List (BitVec 32):=(Survive.unrankCoreVf.drop 14).take 7
 private def uwD:List (BitVec 32):=(Survive.unrankCoreVf.drop 21).take 5
-private def uwF:List (BitVec 32):=(Survive.unrankCoreVf.drop 26).take 3
-private def uwG:List (BitVec 32):=(Survive.unrankCoreVf.drop 30).take 4
-private def uwH:List (BitVec 32):=(Survive.unrankCoreVf.drop 35).take 4
+private def uwG:List (BitVec 32):=(Survive.unrankCoreVf.drop 38).take 3
+private def uwH:List (BitVec 32):=(Survive.unrankCoreVf.drop 42).take 4
 shrincs_block uwPs:=symRun {} uwP 0x1000#64 4
-shrincs_block uwSels:=symRun {} uwSel 0x1580#64 6
+shrincs_block uwSels:=symRun {} uwSel 0x1564#64 6
 shrincs_block uwQs:=symRun {} uwQ 0x1000#64 20
 shrincs_block uwAs:=symRun {} uwA 0x1000#64 20
 shrincs_block uwDs:=symRun {} uwD 0x1000#64 20
-shrincs_block uwFs:=symRun {} uwF 0x1000#64 10
 shrincs_block uwGs:=symRun {} uwG 0x1000#64 10
 shrincs_block uwHs:=symRun {} uwH 0x1000#64 10
 private theorem uwPi:allPcIndep uwP = true:=rfl
 private theorem uwQi:allPcIndep uwQ = true:=rfl
 private theorem uwAi:allPcIndep uwA = true:=rfl
 private theorem uwDi:allPcIndep uwD = true:=rfl
-private theorem uwFi:allPcIndep uwF = true:=rfl
 private theorem uwGi:allPcIndep uwG = true:=rfl
 private theorem uwHi:allPcIndep uwH = true:=rfl
 section
@@ -412,7 +408,7 @@ theorem uwP_run (hpc:s.pc = b) :
     rwa [show b + BitVec.ofNat 64 (4 * 0) = b from BitVec.add_zero b] at h
   have h:=symRun_reloc uwPs uwPi hsub s hpc (by simp [Result.obligs, uwPs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_eq b _ _ rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-theorem uwQ_run_vf (hb:b = 0x157c#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 1))
+theorem uwQ_run_vf (hb:b = 0x1560#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 1))
     {l:Fin 4} {m:Word} (hm:Survive.WotsMetaAt s m l) (hm8:m.toNat % 8 = 0)
     (hmhi:m.toNat + 128 ≤ MEMORY_BYTES) (h10:s.getReg .x10 = m) :
     ∃ t, Steps image s 13 13 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 14) ∧
@@ -430,8 +426,8 @@ theorem uwQ_run_vf (hb:b = 0x157c#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 1))
     unfold MEMORY_BYTES at hmhi
     have:(m + BitVec.ofNat 64 j).toNat = m.toNat + j:=by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     exact accessValid_of_nat _ 8 (by rw [this]; unfold MEMORY_BYTES; omega) (by rw [this]; omega)
-  have hsel:CodeAt image 0x1580#64 uwSel:=by
-    simpa only [show (0x157c#64:Word) + BitVec.ofNat 64 (4 * 1) = 0x1580#64 from by decide] using
+  have hsel:CodeAt image 0x1564#64 uwSel:=by
+    simpa only [show (0x1560#64:Word) + BitVec.ofNat 64 (4 * 1) = 0x1564#64 from by decide] using
       CodeAt.sub hc 1 2 (by decide)
   have st1:=symRun_sound uwSels hsel s (hpc.trans (by decide)) (by simp [Result.obligs, uwSels.res, Oblig.all])
   obtain ⟨u1, hu1⟩ : ∃ u, u = uwSels.res.toState s:=⟨_, rfl⟩
@@ -442,14 +438,14 @@ theorem uwQ_run_vf (hb:b = 0x157c#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 1))
     apply BitVec.eq_of_toNat_eq
     have:m.toNat < 2 ^ 24:=by unfold MEMORY_BYTES at hmhi; omega
     simp [BitVec.toNat_ushiftRight]; omega
-  have p1:u1.pc = (0x157c#64:Word) + BitVec.ofNat 64 (4 * 3):=by
+  have p1:u1.pc = (0x1560#64:Word) + BitVec.ofNat 64 (4 * 3):=by
     rw [hu1]; simp only [Result.toState_pc, uwSels.res, E.eval, CmpOp.eval, BinOp.eval, h10]
     rw [show (32#64:Word).toNat % 64 = 32 from rfl, hsh]; decide
   have u1_10:u1.getReg .x10 = m:=(r1 .x10 (by decide)).trans h10
   have st2:=symRun_reloc uwQs uwQi (CodeAt.sub hc 3 11 (by decide)) u1 p1 (by
     simp only [Result.obligs, uwQs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u1_10]
     exact ⟨v 120 (by decide) (by decide), v 24 (by decide) (by decide), v 96 (by decide) (by decide)⟩)
-  obtain ⟨u2, hu2⟩ : ∃ u, u = uwQs.res.st.toState u1 (uwQs.res.pc.eval u1 + ((0x157c#64 + BitVec.ofNat 64 (4 * 3)) - 0x1000#64)):=⟨_, rfl⟩
+  obtain ⟨u2, hu2⟩ : ∃ u, u = uwQs.res.st.toState u1 (uwQs.res.pc.eval u1 + ((0x1560#64 + BitVec.ofNat 64 (4 * 3)) - 0x1000#64)):=⟨_, rfl⟩
   rw [← hu2] at st2
   have r2:RegsPreserved [.x16, .x17, .x22, .x23, .x24, .x30, .x31] u1 u2:=hu2 ▸ SymState.regsPreserved rfl u1 _
   have m2a : ∀ a, u2.getMem a = u1.getMem a:=fun a => by
@@ -457,8 +453,8 @@ theorem uwQ_run_vf (hb:b = 0x157c#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 1))
   have m2 : ∀ a, u2.getMem a = s.getMem a:=fun a => (m2a a).trans (m1 a)
   have r12:RegsPreserved [.x5, .x16, .x17, .x22, .x23, .x24, .x30, .x31] s u2 :=
     r1.trans r2 (by decide) (by decide)
-  have p2:u2.pc = (0x157c#64:Word) + BitVec.ofNat 64 (4 * 14):=by
-    rw [hu2]; exact bv_reloc_off 0x157c#64 _ _ _ (by simp [uwQs.res, E.eval])
+  have p2:u2.pc = (0x1560#64:Word) + BitVec.ofNat 64 (4 * 14):=by
+    rw [hu2]; exact bv_reloc_off 0x1560#64 _ _ _ (by simp [uwQs.res, E.eval])
   refine ⟨u2, st1.trans st2, p2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, r12, m2⟩ <;>
     (rw [hu2]; simp only [SymState.toState_getReg, uwQs.res, RegFile.get, E.eval, BinOp.eval,
       u1_10, m1, g1, g2, g3, g4]; clear st1 st2 g1 g2 g3 g4; fin_cases l <;> decide)
@@ -533,20 +529,15 @@ theorem uwD_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 21)) {r P:Nat} (hP:P ≤ r)
   · simp only [SymState.toState_getReg, uwDs.res, RegFile.get, E.eval, BinOp.eval, h12, h29]
     rw [sub_add_eq_sub_sub]
     exact hs.2
-theorem uwF_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 26)) : ∃ t, Steps image s 3 3 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 29) ∧
-    t.getReg .x10 = s.getReg .x11 ∧ t.getReg .x11 = s.getReg .x12 ∧ t.getReg .x12 = s.getReg .x15 ∧
-    RegsPreserved [.x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
-  have h:=symRun_reloc uwFs uwFi (CodeAt.sub hc 26 3 (by decide)) s hpc (by simp [Result.obligs, uwFs.res, Oblig.all])
-  exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwFs.res, E.eval]), rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-theorem uwG_run (x3:s.getReg .x3 = 0x1000#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 30)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 34) ∧
-    t.getReg .x25 = s.getReg .x12 ∧ t.getReg .x11 = s.getReg .x22 ∧ t.getReg .x13 = BitVec.ofNat 64 0x1260 ∧ t.getReg .x14 = BitVec.ofNat 64 11 ∧
+theorem uwG_run (x3:s.getReg .x3 = 0x1000#64) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 38)) : ∃ t, Steps image s 3 3 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 41) ∧
+    t.getReg .x25 = s.getReg .x25 ∧ t.getReg .x11 = s.getReg .x22 ∧ t.getReg .x13 = BitVec.ofNat 64 0x1260 ∧ t.getReg .x14 = BitVec.ofNat 64 11 ∧
     RegsPreserved [.x11, .x13, .x14, .x25] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
-  have h:=symRun_reloc uwGs uwGi (CodeAt.sub hc 30 4 (by decide)) s hpc (by simp [Result.obligs, uwGs.res, Oblig.all])
+  have h:=symRun_reloc uwGs uwGi (CodeAt.sub hc 38 3 (by decide)) s hpc (by simp [Result.obligs, uwGs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwGs.res, E.eval]), rfl, rfl, (by change s.getReg .x3 + 608#64 = _; rw [x3]; rfl), rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-theorem uwH_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 35)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 39) ∧
+theorem uwH_run (hpc:s.pc = b + BitVec.ofNat 64 (4 * 42)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 46) ∧
     t.getReg .x10 = s.getReg .x25 ∧ t.getReg .x11 = s.getReg .x23 ∧ t.getReg .x14 = s.getReg .x24 ∧ t.getReg .x16 = s.getReg .x17 ∧
     RegsPreserved [.x10, .x11, .x14, .x16] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
-  have h:=symRun_reloc uwHs uwHi (CodeAt.sub hc 35 4 (by decide)) s hpc (by simp [Result.obligs, uwHs.res, Oblig.all])
+  have h:=symRun_reloc uwHs uwHi (CodeAt.sub hc 42 4 (by decide)) s hpc (by simp [Result.obligs, uwHs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwHs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 end
 theorem split_run {image:Image} {b:Word} (hc:CodeAt image b Survive.unrankCoreVf)

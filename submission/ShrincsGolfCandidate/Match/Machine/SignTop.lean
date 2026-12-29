@@ -115,7 +115,9 @@ def signHalt (im : Image) (spent : Nat) (e : Execution) (o : Option Sig) (blocks
 def Simulation (imgs : Program -> Image) : Prop :=
   ∀ sk msg,ExecSim (signHalt (imgs .sign) 0)
     (execute (imgs .sign) CYCLE_LIMIT (initialState (Top.sub69 layout69 imgs) .sign (sk,msg)))
-    (Bud.pairedIdeal searchP (Bud.againU fullUP) sk msg)
+    (Bud.pairedIdeal searchP (Bud.againU fullUP) sk msg) ∧
+    SixTrace (imgs .sign) (initialState (Top.sub69 layout69 imgs) .sign (sk,msg))
+      (fun t => fetch (imgs .sign) t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64)
 def AfterRelease (p : Parts) (pc : BitVec 64) : Prop :=
   ∀ (sk : SecretKey) (msg : Message) (t : RiscvZkvm.Rv64.MachineState)
       (z : TreeOut × Sparse.Cache) (stepsUsed : Nat),
@@ -136,7 +138,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base /\ CodeAt p.image 0x3964 children /\
     CodeAt p.image (base+72) Begin.code /\ CodeAt p.image (base+292) Strip.code /\
     CodeAt p.image (base+492) (island ++ Loop.code) /\ CodeAt p.image (base+652) tail /\
-    p.image.byteSize=12489+4*(children.length+tail.length):=by
+    p.image.byteSize=12470+4*(children.length+tail.length):=by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ ((island ++ Loop.code) ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩:=Fold91.split_code b
@@ -164,7 +166,7 @@ theorem Simulation.cycles_le {imgs : Program -> Image} (run : Simulation imgs)
     (evalWithAnswerFn hash ((Top.sub69 layout69 imgs).run .sign input)).cycles ≤ cycleBound:=by
   obtain ⟨sk,msg⟩:=input
   refine le_of_eq_of_le (eval_run_cycles (Top.sub69 layout69 imgs) .sign (sk,msg) hash) ?_
-  have cost:=((run sk msg).eval hash).1.2.2
+  have cost:=((run sk msg).1.eval hash).1.2.2
   rwa [Nat.zero_add] at cost
 def PairedSignerOk (imgs : Program -> Image) : Prop :=
   ∀ (h : Hash) (input : Input Red.Sizes69 .sign),
@@ -179,7 +181,7 @@ theorem Simulation.ok {imgs : Program -> Image} (run : Simulation imgs) :
     Survive.Signer.PairedSignerOk imgs:=by
   rintro hash ⟨sk,msg⟩
   let sub:=Top.sub69 layout69 imgs
-  have sim:=run sk msg
+  have sim:=(run sk msg).1
   obtain ⟨out,blocks,_⟩:=(sim.eval hash).1
   exact ⟨(eval_run_output sub .sign (sk,msg) hash).trans out,
     (eval_run_compressions sub .sign (sk,msg) hash).trans blocks,
@@ -243,7 +245,7 @@ theorem simulate (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt :
       (execute p.image CYCLE_LIMIT (initialState sub .sign (sk,msg)))
       (Bud.pairedIdeal searchP (Bud.againU fullUP) sk msg):=by
     have fuel:=room.1
-    refine tree CYCLE_LIMIT (by omega) (signRest sk msg) (signHalt p.image 0) ?_
+    refine tree.2 CYCLE_LIMIT (by omega) (signRest sk msg) (signHalt p.image 0) ?_
     rintro t z c ⟨⟨post,_,bound⟩,out⟩ used
     unfold Release.ResultAt at post
     cases top : z.1.top with
@@ -264,8 +266,22 @@ theorem simulate (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt :
       rintro e o b n ⟨⟨output,blocks,cost⟩,done⟩
       exact ⟨⟨output,congrArg (c.blocks+·) blocks,
         by rw [Nat.zero_add];exact (Nat.add_le_add_right bound _).trans cost⟩,done⟩
-  rw [← image] at sim
-  exact sim
+  have live : SixTrace p.image (initialState sub .sign (sk,msg))
+      (fun t => fetch p.image t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64) := by
+    apply tree.1
+    rintro t z c ⟨⟨post,_,bound⟩,out⟩ used
+    unfold Release.ResultAt at post
+    cases top : z.1.top with
+    | none =>
+      rw [top] at post
+      exact .done ⟨post.1,post.2.1⟩
+    | some q =>
+      rw [top] at post
+      apply (finish_run h init hc setup miss attempt fixed sk msg t z q top (Loop.Range.cache_range out) post.1 post.2).toSixTrace
+      rintro u o c ⟨⟨halt,service,status,out⟩,cap⟩ _
+      exact .done ⟨halt,service⟩
+  rw [← image] at sim live
+  exact ⟨sim,live⟩
 theorem sign_ok (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4c84 BootPack.signExitCode) (hCopy : CodeAt p.image 0x47d8 (Release.moveCode ++ [0x00008067#32])) {imgs : Program -> Image} (image : imgs .sign=p.image)
     (release : At p.image base) (runs : Sr.TopE.Select.Runs p.image 0x3428 0x3964 0xfa0000) :
     PairedSignerOk imgs:=by
@@ -280,7 +296,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code /\ CodeAt p.image (base+292) Strip.code /\
     CodeAt p.image (base+492) (island ++ Loop.code) /\ Loop.At p.image (base+536) /\
     CodeAt p.image (base+1360) mid /\ CodeAt p.image (base+4024) rest /\
-    p.image.byteSize=15861+4*(children.length+rest.length):=by
+    p.image.byteSize=15842+4*(children.length+rest.length):=by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children+536+116=Release.entry children+652 :=
@@ -461,7 +477,7 @@ theorem parts_fit (len : gap.length=0) (limit : tail.length ≤ 400) (hm : Parts
   change 140148+4*(1498+tail.length)+Mid.Pack.pool.length < MAX_PROGRAM_BYTES
   rw [Mid.Pack.pool_len];unfold MAX_PROGRAM_BYTES;omega
 theorem parts_size (len : gap.length=0) (limit : tail.length ≤ 400) (hm : Parts.MovedFits moved) :
-    (parts gap tail fOpen moved).image.byteSize=17829+4*tail.length:=by
+    (parts gap tail fOpen moved).image.byteSize=17810+4*tail.length:=by
   rw [Parts.byteSize _ (parts_fit len limit hm),parts_length len]
   omega
 theorem header_at (fit : (parts gap tail fOpen moved).Fits) :
@@ -1699,7 +1715,7 @@ theorem tail_length : b.tail.length=0:=by
   rw [tail,BootPack.rbExtCode_len]
 theorem limit : b.tail.length ≤ 400:=by
   rw [b.tail_length];decide
-theorem size : b.parts.image.byteSize=17829:=by
+theorem size : b.parts.image.byteSize=17810:=by
   rw [parts,Signer.parts_size b.length b.limit b.moved_fits,b.tail_length]
 structure Proofs : Prop where
   search : ∀ {im : Image},CodeAt im 0x2fbc b.search -> CodeAt im 0x2340 Sr.UO.Retry.hitCode -> SearchSpec im

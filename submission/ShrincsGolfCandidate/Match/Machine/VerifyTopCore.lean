@@ -36,17 +36,17 @@ theorem writes {st:SymState} {ws:List (Nat × Nat)} (s:MachineState) (pc:Word)
     rw [he] at this
     simp only [Addr.eval] at this
     omega
-theorem bgs_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (s:MachineState) (hpc:s.pc = PV 43) (gd:PairedVerify.Item) (p:ParsedSig) (top:Nat) (bs:VfBases s) (hf:Fr pk s)
+theorem bgs_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (s:MachineState) (hpc:s.pc = PV 230) (gd:PairedVerify.Item) (p:ParsedSig) (top:Nat) (bs:VfBases s) (hf:Fr pk s)
     (hp:Encodable p) (hsig:SigInMem s p) (hgd:DigMem s gd) (hb:top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl:SlotsInMem s gd.pos p) (hat:TopSlot s pk top) :
     Sim s (PairedVerify.verifyM PairedVerify.books gd p >>= fun m => PairedVerify.layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 122876 122876 Done:=by
-  refine Sim.steps (blk v61 (by decide) s hpc trivial) 1 (by decide) (by decide) (n:=122875) (K:=122875) ?_
-  set u:=v61.res.toState s
+  refine Sim.mono (n:=122875) (K:=122875) ?_ (by decide) (by decide)
+  let u:=s
   have fu:Fr pk u:=hf.same rfl fun _ => rfl
   have su:SigInMem u p:=sig_keep hsig fun _ _ => rfl
   have du:DigMem u gd:=dg_keep hgd fun _ _ => rfl
   have lu:SlotsInMem u gd.pos p:=slots_keep hsl fun _ _ => rfl
   have au:TopSlot u pk top:=top_keep hat fun _ _ => rfl
-  have h:=BG u rfl gd p (show VfBases u from bs) fu.ro fu.pool su du lu hp (fu.ok (by decide)) fu.hi
+  have h:=BG u hpc gd p (show VfBases u from bs) fu.ro fu.pool su du lu hp (fu.ok (by decide)) fu.hi
   refine Sim.bind (n:=23917) (K:=23917) (n':=98958) (K':=98958)
     (P:=fun t r => Handoff gd u t r)
     (SimRun.conseq h le_rfl ?_) ?_
@@ -55,7 +55,7 @@ theorem bgs_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (s:MachineState) (hpc:s.pc
   · intro t r hand
     have hh:=HT u t gd p pk top r hand (show VfBases u from bs) hp hb fu.ro fu.pool su du lu au (fu.ok (by decide)) fu.hi
     refine Sim.bind (n:=98932) (K:=98932) (n':=26) (K':=26)
-      (P:=fun v o => match o with | none => v.pc = VF_PC_vf_fail ∨ v.pc = 0x257c#64 | some raw => v.pc = PV 44 ∧ Fr pk v ∧ VfBases v ∧ KeyAt v raw)
+      (P:=fun v o => match o with | none => v.pc = VF_PC_vf_fail ∨ v.pc = 0x252c#64 | some raw => v.pc = PV 984 ∧ Fr pk v ∧ VfBases v ∧ KeyAt v raw)
       (SimRun.conseq hh le_rfl ?_) ?_
     · rintro v o c ⟨cost, post⟩ _
       refine ⟨?_, cost⟩
@@ -64,7 +64,7 @@ theorem bgs_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (s:MachineState) (hpc:s.pc
       | some k =>
         obtain ⟨⟨hp', hr, hm⟩, hk⟩:=post
         rw [fu.stk] at hm
-        exact ⟨rpc 44 hp' rfl (by decide), fu.next (hr .x2 (by decide)) hm (by decide) (by decide), (show VfBases u from bs).keep hr, hk⟩
+        exact ⟨hp', fu.next (hr .x2 (by decide)) hm (by decide) (by decide), (show VfBases u from bs).keep hr, hk⟩
     · intro v o post
       cases o with
       | none => exact (bad_run v post).mono (by decide) (by decide)
@@ -84,27 +84,23 @@ theorem Raw.keep {s t:MachineState} {p:ParsedSig} (h:Raw s p) {ws:List (Nat × N
     (hlo : ∀ r ∈ ws, 2834 ≤ r.1):Raw t p:=by
   obtain ⟨sig, h1, h2⟩:=h.ex
   exact ⟨sig, (keep_sig hm hal hlo).trans h1, h2⟩
-theorem slots_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (s:MachineState) (hpc:s.pc = PV 42) (gd:PairedVerify.Item) (p:ParsedSig) (top:Nat) (bs:VfBases s) (hf:Fr pk s) (hr:Raw s p)
+theorem slots_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (s:MachineState) (hpc:s.pc = VF_PC_path_slots) (h18:s.getReg .x18=0x3000#64) (gd:PairedVerify.Item) (p:ParsedSig) (top:Nat) (bs:VfBases s) (hf:Fr pk s) (hr:Raw s p)
     (hp:Encodable p) (hsig:SigInMem s p) (hgd:DigMem s gd) (hb:top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX)
     (hat:TopSlot s pk top) :
     Sim s (if !padOK gd.pos p then pure false else PairedVerify.verifyM PairedVerify.books gd p >>= fun m => PairedVerify.layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 125428 125428 Done:=by
-  refine Sim.steps (blk v59 (by decide) s hpc trivial) 1 (by decide) (by decide) (n:=125427) (K:=125427) ?_
-  set u:=v59.res.toState s
-  have fu:Fr pk u:=hf.same rfl fun _ => rfl
-  have su:SigInMem u p:=sig_keep hsig fun _ _ => rfl
-  have du:DigMem u gd:=dg_keep hgd fun _ _ => rfl
-  have au:TopSlot u pk top:=top_keep hat fun _ _ => rfl
-  obtain ⟨sig, r1, r2⟩:=hr.ex
-  have rawu:readBuffer u 80 2753 = sig :=
-    (keep_sig (s:=s) (t:=u) (ranges:=[]) (fun _ _ => rfl) (by decide) (by decide)).trans r1
-  obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, _, sl⟩ :=
-    PS u sig p gd.pos rfl (show VfBases u from bs) rawu r2 (du.leaf 1 (by decide)) (du.leaf 3 (by decide)) su.hi fu.path
+  let u:=s
+  have fu:=hf
+  have su:=hsig
+  have du:=hgd
+  have au:=hat
+  obtain ⟨sig,r1,r2⟩:=hr.ex
+  obtain ⟨t,k,c,hk,hc,hst,⟨h1,h2,h3⟩,sl⟩:=PS s sig p gd.pos hpc h18 bs r1 r2 (du.leaf 1 (by decide)) (du.leaf 3 (by decide)) su.hi fu.path
   refine (Sim.steps hst 2551 hk hc (n:=122876) (K:=122876) ?_).mono (by decide) (by decide)
   have hpad:padOK gd.pos p = true:=by
     rw [padOK, (stream_route gd.pos).2]
     exact decide_eq_true p.stream.isLt
   rw [if_neg (by simp [hpad])]
-  exact bgs_run_of_bgs BG HT _ (rpc 43 h1 rfl (by decide)) gd p top ((show VfBases u from bs).steps hst) ((fu.next (h2 .x2 (by decide)) h3 (by decide) (by decide)).same rfl fun _ => rfl) hp
+  exact bgs_run_of_bgs BG HT _ h1 gd p top ((show VfBases u from bs).steps hst) ((fu.next (h2 .x2 (by decide)) h3 (by decide) (by decide)).same rfl fun _ => rfl) hp
     (sig_keep su (eqOn h3 (by decide))) (dg_keep du (eqOn h3 (by decide))) hb
     sl (top_keep au (eqOn h3 (by decide)))
 theorem join_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec)
@@ -122,8 +118,8 @@ theorem join_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec)
     exact (fail_run _ post).mono (by decide) (by decide)
   | some top =>
     rw [hd] at post
-    obtain ⟨pc, slot, _, hb⟩:=post
-    exact slots_run_of_bgs BG HT PS t pc gd p top (bs.steps hst) (hf.next (regs .x2 (by decide)) hm (by decide) (by decide))
+    obtain ⟨pc, slot, h18, hb⟩:=post
+    exact slots_run_of_bgs BG HT PS t pc h18 gd p top (bs.steps hst) (hf.next (regs .x2 (by decide)) hm (by decide) (by decide))
       (hr.keep hm (by decide) (by decide)) hp (sig_keep hsig (eqOn hm (by decide)))
       (dg_keep hgd (eqOn hm (by decide))) hb slot
 def afterDecode (pk:PublicKey) (p:ParsedSig) (d:Option (PairedVerify.Item × Nat)):OracleComp HashSpec Bool :=
@@ -149,10 +145,10 @@ theorem dig_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec)
     obtain ⟨pc, dg, hc, h8⟩:=post
     exact join_run_of_bgs BG HT PS t pc gd p carry hc (bs.steps hst) (hf.next (regs .x2 (by decide)) hm (by decide) (by decide))
       (hr.keep hm (by decide) (by decide)) hp (sig_keep hsig (eqOn hm (by decide))) dg h8
-theorem hash_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (s:MachineState) (hpc:s.pc = PV 1) (p:ParsedSig) (msg:Message) (bs:VfBases s) (hf:Fr pk s) (hmsg:MsgInMem s msg)
+theorem hash_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (s:MachineState) (hpc:s.pc = PV 4) (p:ParsedSig) (msg:Message) (bs:VfBases s) (hf:Fr pk s) (hmsg:MsgInMem s msg)
     (hraw:Raw s p) (hp:Encodable p) (hsig:SigInMem s p) :
     Sim s (hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p) 125967 125966 Done:=by
-  refine Sim.steps (entry53_run s hpc) 57 (by decide) (by decide) (n:=125910) (K:=125909) ?_
+  refine Sim.steps (entry53_run s hpc bs.1) 57 (by decide) (by decide) (n:=125910) (K:=125909) ?_
   have hw:MemEqOutside [(0x1000, 0x1040)] s (entry53.res.toState s):=writes s _ (by decide)
   set u:=entry53.res.toState s with hu
   have hq:hashInput u = wireHMsg (widen p.r) msg:=by
@@ -175,7 +171,7 @@ theorem hash_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (s:Ma
       exact hw b (by simp only [List.mem_singleton, forall_eq]; omega)
     have hg : ∀ r, (writeHash u a).getReg r = u.getReg r:=fun r => writeHash_regsPreserved [] u a r (by simp)
     obtain ⟨w0, w1, w2, w3⟩:=writeHash_getMem_words u a
-    refine dig_run_of_bgs BG HT PS _ rfl p a ((hg .x12).trans h12) (bs.thenSteps (entry53_run s hpc) a) (hf.next (hg .x2) hm (by decide) (by decide)) (fun i hi => ?_) (hraw.keep hm (by decide) (by decide)) hp (sig_keep hsig (eqOn hm (by decide)))
+    refine dig_run_of_bgs BG HT PS _ rfl p a ((hg .x12).trans h12) (bs.thenSteps (entry53_run s hpc bs.1) a) (hf.next (hg .x2) hm (by decide) (by decide)) (fun i hi => ?_) (hraw.keep hm (by decide) (by decide)) hp (sig_keep hsig (eqOn hm (by decide)))
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
     exacts [w0, w1, w2, w3]
 theorem parsed_eq (msg:Message) (p:ParsedSig):PairedVerify.verifyParsedM pk msg p = hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p:=by
@@ -190,11 +186,11 @@ theorem parsed_eq (msg:Message) (p:ParsedSig):PairedVerify.verifyParsedM pk msg 
     generalize padOK = pad, PairedVerify.verifyM PairedVerify.books = fts, PairedVerify.layersM = layers, pkUnpackSum pk = pkSum
     as_aux_lemma => rfl
 theorem all_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (msg:Message) (sig:Sig):Sim (initialState vfSub .verify (msg, pk, sig)) (PairedVerify.verifyIdeal pk msg sig) 255693 255692 Done:=by
-  obtain ⟨s, st, pc, ra, sp, x3, hpk, hmsg, hsig, ro, pool, hpath, tab, zero⟩:=verify_startup msg pk sig
+  obtain ⟨s, st, pc, ra, sp, x3, hpk, hmsg, hsig, ro, pool, hpath, tab, hz, zero⟩:=verify_startup msg pk sig
   refine Sim.steps st 110970 (by decide) (by decide) (n:=144723) (K:=144722) ?_
   rw [pool_shared] at pool
   have hf:Fr pk s:=⟨sp, ro, hpk, pool, hpath⟩
-  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩:=unpack_spec s sig pc x3 ro tab hsig
+  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩:=unpack_spec s sig pc x3 ro tab hsig hz
   refine Sim.steps hst 18708 hk hc (n:=126015) (K:=126014) ?_
   rw [PairedVerify.verifyIdeal_eq]
   cases hd:decodeSig sig with
@@ -204,7 +200,7 @@ theorem all_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (msg:M
   | some p =>
     rw [hd] at g4
     obtain ⟨g1, bs, ds, hs, raw⟩:=g4
-    have p1:t.pc = PV 1:=rpc 1 g1 ra (by decide)
+    have p1:t.pc = PV 4:=rpc 4 g1 ra (by decide)
     simp only
     rw [parsed_eq]
     have hr:Raw s p:=⟨sig, hsig, hd⟩

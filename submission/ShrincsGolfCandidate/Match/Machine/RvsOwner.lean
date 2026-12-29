@@ -397,11 +397,15 @@ theorem run_ghost {X α : Type} [Inhabited X] {image : Image} {s : MachineState}
       · exact h1
       · exact h2.choose_spec
       · exact absurd (ex a ha) h2, fun a y h => if_pos h⟩
+  refine ⟨?_,?_⟩
+  · intro Q z
+    rw [← hI] at z
+    exact h.1 Q fun t a c hp l => z t (a,f a default) c ⟨hp.1,hf1 a default hp.2⟩ l
   intro fuel hfuel β cont R hcont
   rw [← hI] at hcont ⊢
   rw [← PathInv.congr (f := fun b => cont (b.1, f b.1 b.2)) ((Out.all I).mono fun b hb => by rw [hf2 b.1 b.2 hb]), hI]
   have := sim_ghost p (fun x y => g x >>= fun a => cont (a, f a y)) R (Riscv.execute image fuel s) fun y => by
-    have := h fuel hfuel (fun a => cont (a, f a y)) R fun t a c hp hc => hcont t (a, f a y) c ⟨hp.1, hf1 a y hp.2⟩ hc
+    have := h.2 fuel hfuel (fun a => cont (a, f a y)) R fun t a c hp hc => hcont t (a, f a y) c ⟨hp.1, hf1 a y hp.2⟩ hc
     simpa only [bind_assoc] using this
   simpa only [bind_assoc, pure_bind] using this
 theorem chain_full {U pos r ow d j e : Nat} {nd : Node} {K B : Nat} {P : MachineState → Node → Prop}
@@ -1900,7 +1904,13 @@ theorem exit_run (hex : CodeAt im 0x4d1c ownerEx) {s0 u : MachineState}
     (hkeep : RegsPreserved allClob s0 u) (hsav : Saved s0 u) :
     ∃ t, Steps im u 14 14 t ∧ t.pc = pc 71 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = u.getMem a := by
   have hs1 : Steps im u 14 14 (bEX.res.toState u) := symRun_sound bEX hex u hpc (by
-    ev [bEX.res, hsp]; decide)
+    simp only [Result.obligs,bEX.res,Oblig.all]
+    refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    rotate_left 13
+    · change u.getMem (u.getReg .x2 - 8) = 0x1984
+      rw [hsp]
+      exact hsav.m1.trans (h1.trans (by decide))
+    all_goals simp only [Oblig.holds,Addr.eval,E.eval,hsp]; decide)
   let t := bEX.res.toState u
   have hex_keep : RegsPreserved [.x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] u t :=
     SymState.regsPreserved rfl u _

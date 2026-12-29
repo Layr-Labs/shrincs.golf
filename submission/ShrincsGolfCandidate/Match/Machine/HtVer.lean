@@ -61,7 +61,7 @@ theorem leaf_nonce (V:Env s0 gd p authTop) {s:MachineState} {l tree lf m:Nat}
   have an:(BitVec.ofNat 64 l <<< 3) + 16384#64 = BitVec.ofNat 64 (0x4000 + 8*l):=by interval_cases l <;> rfl
   have gn:=(V.get fr (0x4000 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
   have vc:CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 7):=by
-    exact vfCut 883 7 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
+    exact vfCut 862 7 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
   have st:=symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
     exact ⟨by decide, ofNat_valid (by omega) (by omega)⟩)

@@ -15,8 +15,8 @@ def Done (t:MachineState) (ok:Bool):Prop :=
 theorem ecall_at (k:Nat) (h:front[k]? = some 0x00000073#32) (t:MachineState) (hpc:t.pc = PV k) :
     fetch verifyImage t = some (.base .ECALL):=by
   rw [CodeAt.fetch_at frontAt k _ h t hpc, decode_ecall]
-theorem fail_run (s:MachineState) (hpc:s.pc = PV 51):Sim s (pure false) 2 2 Done :=
-  Sim.steps (blk v97 (by decide) s hpc trivial) 2 (by decide) (by decide) (Sim.pure ⟨ecall_at 53 rfl _ rfl, rfl, rfl⟩)
+theorem fail_run (s:MachineState) (hpc:s.pc = PV 991):Sim s (pure false) 2 2 Done :=
+  Sim.steps (blk v97 (by decide) s hpc trivial) 2 (by decide) (by decide) (Sim.pure ⟨ecall_at 993 rfl _ rfl, rfl, rfl⟩)
 theorem beq_two {k pk:PublicKey}:(k == pk) =
     (decide (k.extractLsb' 0 64 = pk.extractLsb' 0 64) && decide (k.extractLsb' 64 64 = pk.extractLsb' 64 64)):=by
   rw [Bool.eq_iff_iff]
@@ -31,12 +31,12 @@ theorem beq_two {k pk:PublicKey}:(k == pk) =
     · have:=congrArg (fun x => x.getLsbD (i - 64)) h2
       simpa [hi, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega] using this
 def KeyAt (s:MachineState) (k:PublicKey):Prop:=s.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ s.getMem 0x1048#64 = k.extractLsb' 64 64
-theorem cmp_run (s:MachineState) (hpc:s.pc = PV 44) (bs:VfBases s) (raw:PublicKey) (pk:PublicKey) (hh:KeyAt s raw) (hk:PkInMem s pk) :
+theorem cmp_run (s:MachineState) (hpc:s.pc = PV 984) (bs:VfBases s) (raw:PublicKey) (pk:PublicKey) (hh:KeyAt s raw) (hk:PkInMem s pk) :
     Sim s (pure (raw == pk)) 11 11 Done:=by
   have e0:s.getMem 4160#64 = raw.extractLsb' 0 64:=hh.1
   have e1:s.getMem 4168#64 = raw.extractLsb' 64 64:=hh.2
-  have p1:(v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then PV 51 else PV 47:=by
-    change (if (s.getMem (s.getReg .x3 + 64#64) != s.getMem 32#64) then PV 51 else PV 47) = _
+  have p1:(v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then PV 991 else PV 987:=by
+    change (if (s.getMem (s.getReg .x3 + 64#64) != s.getMem 32#64) then PV 991 else PV 987) = _
     rw [bs.1]; rfl
   rw [e0, hk.1] at p1
   rw [beq_two]
@@ -47,12 +47,12 @@ theorem cmp_run (s:MachineState) (hpc:s.pc = PV 44) (bs:VfBases s) (raw:PublicKe
     have d10:u.getReg .x10 = s.getMem 4168#64 - s.getMem 40#64:=by
       change s.getMem (s.getReg .x3 + 72#64) - s.getMem 40#64 = _
       rw [bs.1]; rfl
-    have p2:u.pc = if (u.getReg .x10 == 0#64) then PV 52 else PV 51:=rfl
+    have p2:u.pc = if (u.getReg .x10 == 0#64) then PV 992 else PV 991:=rfl
     rw [d10, e1, hk.2] at p2
     refine Sim.steps (blk v91 (by decide) _ p1 (by change accessValid (s.getReg .x3 + 72#64) 8 = true; rw [bs.1]; decide)) 4 (by decide) (by decide) (n:=2) (K:=2) ?_
     by_cases h1:raw.extractLsb' 64 64 = pk.extractLsb' 64 64
     · rw [if_pos (by simp [h1])] at p2
-      refine (Sim.steps (blk v94 (by decide) _ p2 trivial) 1 (by decide) (by decide) (Sim.pure ⟨ecall_at 53 rfl _ rfl, rfl, ?_⟩)).mono (by decide) (by decide)
+      refine (Sim.steps (blk v94 (by decide) _ p2 trivial) 1 (by decide) (by decide) (Sim.pure ⟨ecall_at 993 rfl _ rfl, rfl, ?_⟩)).mono (by decide) (by decide)
       rw [decide_eq_true h0, decide_eq_true h1]
       change u.getReg .x10 = _
       rw [d10, e1, hk.2, h1, BitVec.sub_self]; rfl
@@ -91,7 +91,7 @@ def Handoff (gd:PairedVerify.Item) (s0 s:MachineState) (m:Node × Node):Prop :=
   let sp:=BitVec.ofNat 64 ((s0.getReg .x2).toNat - 160)
   s.pc = VF_PC_ht_verify ∧
   s.getReg .x2 = sp ∧
-  s.getMem sp = s0.getReg .x1 ∧
+  s.getMem sp = s0.getMem sp ∧
   RegsPreserved (.x2 :: allClob) s0 s ∧
   MemEqOutside [(0x1000, 0x1060), stk s0 160] s0 s ∧
   NodeRegs s .x12 .x13 .x14 m.1 ∧
@@ -104,11 +104,11 @@ def HtSpec:Prop :=
     SimRun verifyImage s (PairedVerify.layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 98932 (fun t r c =>
       c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 98932 ∧
       match r with
-      | none => t.pc = VF_PC_vf_fail ∨ t.pc = 0x257c#64
-      | some k => Ret s0 t allClob [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s0 512] ∧
+      | none => t.pc = VF_PC_vf_fail ∨ t.pc = 0x252c#64
+      | some k => (t.pc = 0x1f60#64 ∧ RegsPreserved allClob s0 t ∧ MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s0 512] s0 t) ∧
           t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
-shrincs_block htBad:=symRun {} [0xb51fe06f#32] 0x257c#64 1
-theorem bad_run (s:MachineState) (hpc:s.pc = VF_PC_vf_fail ∨ s.pc = 0x257c#64):Sim s (pure false) 3 3 Done:=by
+shrincs_block htBad:=symRun {} [0xa51ff06f#32] 0x252c#64 1
+theorem bad_run (s:MachineState) (hpc:s.pc = VF_PC_vf_fail ∨ s.pc = 0x252c#64):Sim s (pure false) 3 3 Done:=by
   rcases hpc with h | h
   · exact (fail_run s h).mono (by decide) (by decide)
   · exact Sim.steps (symRun_sound htBad codeAt_suffixReject s h trivial) 1 (by decide) (by decide) (fail_run _ rfl)

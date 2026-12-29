@@ -18,7 +18,7 @@ import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolf
-import ShrincsGolfCandidate.Match.Machine.SignAll
+import ShrincsGolfCandidate.Match.Machine.VfReloc
 set_option debug.skipKernelTC true
 section
 namespace Next60.Cost.Fraction.Stopped
@@ -1297,36 +1297,35 @@ section
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes:Nat := 2688 + 17829 + 7797
+def SignerCode.bytes:Nat := 2556 + Survive.relocatedSignBytes + 6677
 open Survive Sr.UO.Retry in
 theorem scheduled_extent (src:SignerCode) :
-    (S54Kg.emuKeygenImage.code.length = 148 ∧
-      S54Kg.emuKeygenImage.data.length = 2096) ∧
-    (src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1241) ∧
-    (Survive.verifyImage.code.length = 1713 ∧ Survive.verifyImage.data.length = 945) := by
-  have lens:src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1241 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
+    (S54Kg.emuKeygenImage.code.length = 147 ∧
+      S54Kg.emuKeygenImage.data.length = 1968) ∧
+    (src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1222) ∧
+    (Survive.verifyImage.code.length = 1560 ∧ Survive.verifyImage.data.length = 945) := by
+  have lens:src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1222 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     lens,
     by dsimp only [Survive.verifyImage]; exact verifyCode_length,
     by dsimp only [Survive.verifyImage]; exact verifyDisk_length⟩
-theorem scheduled_bytes (sub:Submission) (h:sub.image = Survive.images69) :
+theorem scheduled_bytes (sub:Submission) (h:sub.image = Survive.VfReloc.compactImages) :
     (sub.image .keygen).byteSize + (sub.image .sign).byteSize +
       (sub.image .verify).byteSize = SignerCode.bytes := by
-  rw [h]
-  exact Survive.algorithm_bytes
+  rw [h]; exact Survive.VfReloc.algorithm_bytes
 set_option maxRecDepth 8000 in
-theorem paired_programs:∀ p, Top.PairedProgOkP layout69 Survive.images69 p := by
+theorem paired_programs:∀ p, Top.PairedProgOkP layout69 Survive.VfReloc.compactImages p := by
   intro p
   cases p with
-  | keygen => exact Survive.programs_ok .keygen
-  | sign => exact Survive.programs_ok .sign
-  | verify => exact Survive.programs_ok .verify
+  | keygen => exact S54Kg.keygen_ok Survive.SgReloc.compactSignImage
+  | sign => exact Survive.SgReloc.compact_ok
+  | verify => exact Survive.VfReloc.compact_verify_ok
 theorem certificate_of_open
     (ideal_secure_j9:ShrincsGolfCandidate.S2795.Transfer.IdealSecure
       (sizes := Red.Sizes69) Red.pairedProgram) :
-    ShrincsGolf.Certificate Survive.submission69 550600 :=
-  SearchP.certificateP ideal_secure_j9 Survive.admission69 paired_programs
+    ShrincsGolf.Certificate Survive.VfReloc.compactSubmission 550600 :=
+  SearchP.certificateP ideal_secure_j9 Survive.VfReloc.compact_admission paired_programs
     (fun h => Top.Paired.submission_completeness h)
-    (verify_cycles_shared rfl) (by decide)
+    Survive.VfReloc.compact_verify_cycles (by decide)
 end ShrincsGolfCandidate.S2769.Draft
 end

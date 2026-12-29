@@ -214,7 +214,7 @@ theorem Sim.bind {s:MachineState} {α β:Type} {i:OracleComp HashSpec α} {j:α 
     ⟨hq, by simp only [Cost, ExecCost.add, Nat.mul_add] at *; constructor <;> omega⟩
 theorem blk (off n:Nat) {pc:Word} {cfg:Config} {fuel:Nat} {r:Result}
     (h:symRun cfg (Survive.cutBgs off n) pc fuel = some r) (hp:pc = Survive.pcBgs off)
-    (hl:Survive.ixBgs off + Survive.lenBgs off n ≤ 1713)
+    (hl:Survive.ixBgs off + Survive.lenBgs off n ≤ 1710)
     (s:MachineState) (hpc:s.pc = pc) (ho:r.obligs s):Steps Survive.verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact Survive.atBgs off n hl) s hpc ho
 theorem resRegs {clob:List Reg} {r:Result} (h:regFilePreserved clob r.st.regs = true) (s:MachineState):RegsPreserved clob s (r.toState s) :=

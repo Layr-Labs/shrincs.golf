@@ -118,8 +118,8 @@ theorem sign_halt (h:Hash) (input:Input Red.Sizes69 .sign) :
     let out:=evalWithAnswerFn h (Bud.pairedIdeal searchP (Bud.againU fullUP) input.1 input.2)
     Loop.Done signImage e.state out /\ e.exit=(if out.isSome then .success else .failure) :=
   signer.sign_halt signer_proofs h input
-theorem verify_byteSize':(images69 .verify).byteSize=7797:=verify_byteSize
+theorem verify_byteSize':(images69 .verify).byteSize=7785:=verify_byteSize
 theorem algorithm_bytes :
-    (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=28314:=by
+    (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=28302:=by
   rw [keygen_byteSize,sign_byteSize,verify_byteSize']
 end ShrincsGolfCandidate.S2769.Machine.Survive

@@ -142,7 +142,7 @@ private theorem disk_eq:verifyDisk = pathDisk ++ (tableDisk ++ BootPackVf.vfDisk
   apply congrArg (pathDisk ++ ·); apply congrArg (tableDisk ++ ·); decide +kernel
 theorem verify_startup (msg:Message) (pk:PublicKey) (sig:BitVec (2753 * 8)) :
     let s:=initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 108374 110939 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 107022 109587 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       t.getReg .x3 = 0x1000#64 ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2753 = sig ∧ VfRodataAt t ∧
@@ -159,7 +159,7 @@ theorem verify_startup (msg:Message) (pk:PublicKey) (sig:BitVec (2753 * 8)) :
   have hcCopy:CodeAt verifyImage 0x21cc#64 BootPack.copyWordsCode :=
     vfCut 1139 9 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
   have hcRow:CodeAt verifyImage 0x2a00#64 BootPackVf.dpRowVf :=
-    vfCut 1664 49 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
+    vfCut 1664 46 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
   have hcChain:CodeAt verifyImage 0x2934#64 BootPackVf.dpChainCode2 :=
     vfCut 1613 22 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
   have hcTB:CodeAt verifyImage 0x22b4#64 BootPackVf.buildAllDpTailBlock :=

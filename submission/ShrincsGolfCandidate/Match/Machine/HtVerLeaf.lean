@@ -46,7 +46,7 @@ abbrev pcv:=pcHt
 /-- HTV: reject exits (fail block, fail jump). -/
 def BadPC (t:MachineState):Prop:=t.pc = 0x10cc#64 ∨ t.pc = 0x257c#64
 abbrev code_sl:=atHt
-theorem stp {r:Result} {i n:Nat} (hr:symRun { noAlias:=true } (sl i n) (pcv i) 60 = some r) (h:ixHt i + lenHt i n ≤ 1713) (s:MachineState)
+theorem stp {r:Result} {i n:Nat} (hr:symRun { noAlias:=true } (sl i n) (pcv i) 60 = some r) (h:ixHt i + lenHt i n ≤ 1710) (s:MachineState)
     (hpc:s.pc = pcv i) (ho:r.obligs s):Steps verifyImage s r.steps r.cycles (r.toState s):=symRun_sound hr (code_sl i n h) s hpc ho
 theorem simPre {image:Image} {s t:MachineState} {k cyc m:Nat} {α:Type} {ideal:OracleComp HashSpec α} {P Q:MachineState → α → ExecCost → Prop}
     (hs:Steps image s k cyc t) (hr:SimRun image t ideal m P) (h : ∀ u a c, P u a c → Q u a ((ExecCost.mk k cyc 0 0).add c)) :
@@ -199,10 +199,10 @@ open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 variable {s0:MachineState} {gd:PairedVerify.Item} {p:ParsedSig} {authTop:Nat}
-theorem ecall_fetch (i:Nat) (_hi:ixHt i + lenHt i 1 ≤ 1713 ∧ pcv i + 4#64 = pcv (i+1)) (hw:(sl i 1)[0]? = some 0x00000073#32) (s:MachineState) (hpc:s.pc = pcv i) :
+theorem ecall_fetch (i:Nat) (_hi:ixHt i + lenHt i 1 ≤ 1710 ∧ pcv i + 4#64 = pcv (i+1)) (hw:(sl i 1)[0]? = some 0x00000073#32) (s:MachineState) (hpc:s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL):=by
   rw [CodeAt.fetch_at (code_sl i 1 _hi.1) 0 0x00000073#32 hw s (by simpa using hpc),decode_ecall]
-theorem hash_step {s:MachineState} (i src b:Nat) (q:Query) (hi:ixHt i + lenHt i 1 ≤ 1713 ∧ pcv i + 4#64 = pcv (i+1)) (hw:(sl i 1)[0]? = some 0x00000073#32) (hpc:s.pc = pcv i)
+theorem hash_step {s:MachineState} (i src b:Nat) (q:Query) (hi:ixHt i + lenHt i 1 ≤ 1710 ∧ pcv i + 4#64 = pcv (i+1)) (hw:(sl i 1)[0]? = some 0x00000073#32) (hpc:s.pc = pcv i)
     (h5:s.getReg .x5 = 0#64) (h10:s.getReg .x10 = BitVec.ofNat 64 src) (h11:s.getReg .x11 = BitVec.ofNat 64 (64 * b)) (h12:s.getReg .x12 = ADDR_HOUT)
     (hb:1 ≤ b) (h8:src % 8 = 0) (hr:src + 64 * b ≤ 0x1000000) (hq:hashInput s = q) (hqb:q.blocks = b) :
     SimRun verifyImage s (hQuery q) 1 (fun t a c => t.pc = pcv (i + 1) ∧ HoutAt t a ∧ (∀ r, t.getReg r = s.getReg r) ∧ MemEqOutside [(0x1000, 0x1060)] s t ∧

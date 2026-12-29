@@ -807,9 +807,9 @@ private def slot251cHex:List (List (BitVec 32)):=[hx32% "00090313000983930180006
 def slot251cWords:List (BitVec 32):=slot251cHex.flatten
 theorem slot251cWords_length:slot251cWords.length = 38:=by
   simp only [slot251cWords, slot251cHex, List.length_flatten]; decide
-private def extHex:List (List (BitVec 32)):=[hx32% "000588130005029300050313000003930036189301158e330002be8301d383b30075b0230082829300858593ffc596e3",hx32% "00369e1301c80e3303c584630002be8300033f0301d383b341e383b30075b023008282930083031300858593ffc590e3",hx32% "04f6f86340d702b300329293005502b301158fb300379e1301c80e330080051301f5966301128333ff8005130002be83",hx32% "00033f0301d383b341e383b30075b023ff82829300a3033300858593fdc59ae3000805130007869300c70733fff70713",hx32% "00008067"]
+private def extHex:List (List (BitVec 32)):=[hx32% "000588130005029300050313000003930036189301158e330002be8301d383b30075b0230082829300858593ffc596e3",hx32% "00369e1301c80e3300800f1300800f9303c586630002be8301d383b300033e8341d383b30075b02301e282b301f30333",hx32% "00858593ffc590e3020f466340d702b300329293005502b30037951300a80533ff800f1301158e33faae6ee300050e13",hx32% "fbc59ae300a5886301128333ff800f93fedff06f000805130007869300c70733fff7071300008067"]
 def extWords:List (BitVec 32):=extHex.flatten
-theorem extWords_length:extWords.length = 49:=by
+theorem extWords_length:extWords.length = 46:=by
   simp only [extWords, extHex, List.length_flatten]; decide
 def verifyCode:List (BitVec 32) :=
   entryHex.flatten ++
@@ -823,7 +823,7 @@ def verifyCode:List (BitVec 32) :=
   bootHex.flatten ++
   extHex.flatten
 set_option maxRecDepth 8192 in
-theorem verifyCode_length:verifyCode.length = 1713:=by
+theorem verifyCode_length:verifyCode.length = 1710:=by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length,
     List.length_append, List.length_flatten, entryHex, topHex, oldRoutinesHex,
     slot251cHex, helpersHex, foldHex, bootHex, extHex]; decide
@@ -1145,8 +1145,8 @@ private theorem imageSize (code:List (BitVec 32)) (data:List Byte) (c d:Nat)
 private theorem imageBase (code:List (BitVec 32)) (data:List Byte) (d:Nat)
     (hd:data.length = d):dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16):=by
   exact congrArg (fun bytes:Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
-theorem verify_byteSize:verifyImage.byteSize = 7797 :=
-  imageSize verifyCode verifyDisk 1713 945 verifyCode_length verifyDisk_length
+theorem verify_byteSize:verifyImage.byteSize = 7785 :=
+  imageSize verifyCode verifyDisk 1710 945 verifyCode_length verifyDisk_length
 theorem dataBase_verify:dataBase verifyImage = vfDiskBase :=
   imageBase verifyCode verifyDisk 945 verifyDisk_length
 private theorem verifyLayoutValid (image:Image) (base:dataBase image = vfDiskBase) :
@@ -1197,7 +1197,7 @@ theorem codeAt_tabBank:CodeAt verifyImage 0x28cc#64 tabBank :=
 theorem codeAt_boot:CodeAt verifyImage 0x2934#64 bootWords :=
   vfCut 1613 51 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_ext:CodeAt verifyImage 0x2a00#64 extWords :=
-  vfCut 1664 49 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
+  vfCut 1664 46 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 def foldWords:=(verifyCode.drop 752).take 181
 theorem foldWords_length:foldWords.length = 181:=by rw [foldWords, List.length_take, List.length_drop, verifyCode_length]; decide
 theorem codeAt_fold:CodeAt verifyImage 0x1bc0#64 foldWords :=
@@ -1544,41 +1544,41 @@ def ixBgs (i:Nat):Nat:=if i < 3 then 459 + i else if i < 6 then 458 + i else if 
 def lenBgs (i n:Nat):Nat:=n - (([2, 5, 11, 52, 148, 161, 189, 190, 191, 195, 196]:List Nat).filter fun j => decide (i ≤ j ∧ j < i+n)).length
 def pcBgs (i:Nat):=0x1000#64 + BitVec.ofNat 64 (4*ixBgs i)
 def cutBgs (i n:Nat):=(verifyCode.drop (ixBgs i)).take (lenBgs i n)
-theorem atBgs (i n:Nat) (h:ixBgs i + lenBgs i n ≤ 1713) :
+theorem atBgs (i n:Nat) (h:ixBgs i + lenBgs i n ≤ 1710) :
     CodeAt verifyImage (pcBgs i) (cutBgs i n) :=
   vfCut (ixBgs i) (lenBgs i n) (by rw [verifyCode_length]; exact h) rfl
 def ixSm (i:Nat):Nat:=if i < 48 then 1041 + i else if i < 49 then 1040 + i else if i < 50 then 1039 + i else if i < 51 then 1038 + i else if i < 52 then 1037 + i else if i < 103 then 1036 + i else if i < 107 then 405 + i else 404 + i
 def lenSm (i n:Nat):Nat:=n - (([47, 48, 49, 50, 51, 106]:List Nat).filter fun j => decide (i ≤ j ∧ j < i+n)).length
 def pcSm (i:Nat):=0x1000#64 + BitVec.ofNat 64 (4*ixSm i)
 def cutSm (i n:Nat):=(verifyCode.drop (ixSm i)).take (lenSm i n)
-theorem atSm (i n:Nat) (h:ixSm i + lenSm i n ≤ 1713) :
+theorem atSm (i n:Nat) (h:ixSm i + lenSm i n ≤ 1710) :
     CodeAt verifyImage (pcSm i) (cutSm i n) :=
   vfCut (ixSm i) (lenSm i n) (by rw [verifyCode_length]; exact h) rfl
 def ixHt (i:Nat):Nat:=if i < 8 then 683 + i else if i < 9 then 682 + i else if i < 10 then 681 + i else if i < 11 then 680 + i else if i < 12 then 679 + i else if i < 15 then 678 + i else if i < 19 then 677 + i else if i < 67 then 676 + i else if i < 73 then 675 + i else if i < 74 then 674 + i else if i < 75 then 673 + i else if i < 84 then 672 + i else if i < 87 then 674 + i else if i < 129 then 49 + i else if i < 147 then 761 + i else if i < 152 then 760 + i else if i < 154 then 1162 + i else if i < 156 then 1161 + i else if i < 187 then 756 + i else if i < 189 then 821 + i else if i < 193 then 984 + i else if i < 208 then 817 + i else 797 + i
 def lenHt (i n:Nat):Nat:=n - (([7, 8, 9, 10, 11, 14, 18, 66, 72, 73, 74, 83, 86, 146, 153, 155, 186, 192]:List Nat).filter fun j => decide (i ≤ j ∧ j < i+n)).length
 def pcHt (i:Nat):=0x1000#64 + BitVec.ofNat 64 (4*ixHt i)
 def cutHt (i n:Nat):=(verifyCode.drop (ixHt i)).take (lenHt i n)
-theorem atHt (i n:Nat) (h:ixHt i + lenHt i n ≤ 1713) :
+theorem atHt (i n:Nat) (h:ixHt i + lenHt i n ≤ 1710) :
     CodeAt verifyImage (pcHt i) (cutHt i n) :=
   vfCut (ixHt i) (lenHt i n) (by rw [verifyCode_length]; exact h) rfl
 def ixNonce (i:Nat):Nat:=if i < 8 then 883 + i else 1017 + i
 def lenNonce (i n:Nat):Nat:=n - (([7]:List Nat).filter fun j => decide (i ≤ j ∧ j < i+n)).length
 def pcNonce (i:Nat):=0x1000#64 + BitVec.ofNat 64 (4*ixNonce i)
 def cutNonce (i n:Nat):=(verifyCode.drop (ixNonce i)).take (lenNonce i n)
-theorem atNonce (i n:Nat) (h:ixNonce i + lenNonce i n ≤ 1713) :
+theorem atNonce (i n:Nat) (h:ixNonce i + lenNonce i n ≤ 1710) :
     CodeAt verifyImage (pcNonce i) (cutNonce i n) :=
   vfCut (ixNonce i) (lenNonce i n) (by rw [verifyCode_length]; exact h) rfl
 def ixMask (i:Nat):Nat:=if i < 2 then 178 + i else if i < 11 then 177 + i else 176 + i
 def lenMask (i n:Nat):Nat:=n - (([1, 10]:List Nat).filter fun j => decide (i ≤ j ∧ j < i+n)).length
 def pcMask (i:Nat):=0x1000#64 + BitVec.ofNat 64 (4*ixMask i)
 def cutMask (i n:Nat):=(verifyCode.drop (ixMask i)).take (lenMask i n)
-theorem atMask (i n:Nat) (h:ixMask i + lenMask i n ≤ 1713) :
+theorem atMask (i n:Nat) (h:ixMask i + lenMask i n ≤ 1710) :
     CodeAt verifyImage (pcMask i) (cutMask i n) :=
   vfCut (ixMask i) (lenMask i n) (by rw [verifyCode_length]; exact h) rfl
 end Survive
 abbrev verifyImage:=Survive.verifyImage
 abbrev vfSub:=Survive.vfSub
-theorem verify_byteSize:verifyImage.byteSize = 7797:=Survive.verify_byteSize
+theorem verify_byteSize:verifyImage.byteSize = 7785:=Survive.verify_byteSize
 theorem dataBase_verify:dataBase verifyImage = Survive.vfDiskBase:=Survive.dataBase_verify
 theorem verify_valid:verifyImage.Valid vfSub.sizes layout69:=Survive.verify_valid
 end ShrincsGolfCandidate.S2769.Machine

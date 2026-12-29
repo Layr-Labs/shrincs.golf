@@ -116,7 +116,7 @@ variable {gd:PairedVerify.Item} {p:ParsedSig} {e:Env gd p}
 abbrev scut:=Survive.cutSm
 theorem sblk (off n:Nat) {pc:Word} {cfg:Config} {fuel:Nat} {r:Result}
     (h:symRun cfg (Survive.cutSm off n) pc fuel = some r) (hp:pc = Survive.pcSm off)
-    (hl:Survive.ixSm off + Survive.lenSm off n ≤ 1713)
+    (hl:Survive.ixSm off + Survive.lenSm off n ≤ 1710)
     (s:MachineState) (hpc:s.pc = pc) (ho:r.obligs s):Steps Survive.verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact Survive.atSm off n hl) s hpc ho
 def abc (s:MachineState):Trio:=⟨s.getReg .x10, s.getReg .x11, s.getReg .x12⟩
@@ -343,7 +343,7 @@ shrincs_block ma7:=symRun {} (scut 15 1) 0x2080#64 40
 abbrev qcut:=Survive.cutNonce
 theorem qblk (off n:Nat) {pc:Word} {cfg:Config} {fuel:Nat} {r:Result}
     (h:symRun cfg (Survive.cutNonce off n) pc fuel = some r) (hp:pc = Survive.pcNonce off)
-    (hl:Survive.ixNonce off + Survive.lenNonce off n ≤ 1713)
+    (hl:Survive.ixNonce off + Survive.lenNonce off n ≤ 1710)
     (s:MachineState) (hpc:s.pc = pc) (ho:r.obligs s):Steps Survive.verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact Survive.atNonce off n hl) s hpc ho
 shrincs_block special:=symRun {} (qcut 8 2) 0x2004#64 40
@@ -529,7 +529,7 @@ theorem mask_addr_fold (r:Word) :
 abbrev route:=Survive.cutMask
 theorem route_block (off n:Nat) {pc:Word} {cfg:Config} {fuel:Nat} {r:Result}
     (h:symRun cfg (Survive.cutMask off n) pc fuel = some r) (hp:pc = Survive.pcMask off)
-    (hl:Survive.ixMask off + Survive.lenMask off n ≤ 1713)
+    (hl:Survive.ixMask off + Survive.lenMask off n ≤ 1710)
     (s:MachineState) (hpc:s.pc = pc) (ho:r.obligs s):Steps Survive.verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact Survive.atMask off n hl) s hpc ho
 shrincs_block mz:=symRun {} (route 0 1) 0x12c8#64 40

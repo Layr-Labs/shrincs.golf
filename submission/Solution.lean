@@ -10,7 +10,7 @@ theorem layout_offsets:submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 28314 := by
+    (submission.image .verify).byteSize = 28311 := by
   dsimp only [submission, Machine.Survive.submission69, Top.sub69]
   exact Machine.Survive.algorithm_bytes
 theorem certificate:ShrincsGolf.Certificate submission 550600 :=

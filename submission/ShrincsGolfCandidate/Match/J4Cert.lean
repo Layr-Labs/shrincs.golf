@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 import ShrincsGolfCandidate.Match.J3Bill
 import ShrincsGolfCandidate.Match.J8GuessR1
 set_option debug.skipKernelTC true

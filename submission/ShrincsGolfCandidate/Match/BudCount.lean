@@ -1,4 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.CodeWDigBud

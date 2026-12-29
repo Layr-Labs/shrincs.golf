@@ -1,7 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-17. Adapt PiHiker's conversion layout from PR 1002 for the PR 1008 fold generator at 0x156c. Keep the NTT driver at 0x1604.
--- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 import ShrincsGolfCandidate.Match.Machine.ConvShare
 import ShrincsGolfCandidate.Match.Machine.NttDispatch
 import ShrincsGolfCandidate.Match.Machine.StrideRun
@@ -303,12 +299,12 @@ theorem tr_prices:trBl 0=sgTreeBlocks 0 95426∧trBl 1=sgTreeBlocks 1 99874 ∧
     ite_true,e0,e1,e2,e3,true_and]
 def SG_ONCE:Nat:=SFit.once
 def SG_TRY:Nat:=SFit.attempt
-theorem sg_prices:SG_OFFERS=4808321∧SG_D=8329072∧SG_ONCE=273371356 ∧
-    SG_TRY=1997043907∧REJ_CAP+1=26∧M_FTS=46563389:=by
+theorem sg_prices:SG_OFFERS=4808321∧SG_D=8329072∧SG_ONCE=271918965 ∧
+    SG_TRY=1989756566∧REJ_CAP+1=26∧M_FTS=46563389:=by
   repeat' constructor <;> decide
 namespace SFit
 theorem sg_room :
-    once+(REJ_CAP+1)*attempt+M_FTS*trial+4882116548=CYCLE_LIMIT ∧
+    once+(REJ_CAP+1)*attempt+M_FTS*trial+5073039805=CYCLE_LIMIT ∧
     once+(REJ_CAP+1)*attempt+M_FTS*trial<CYCLE_LIMIT :=
   ⟨envelope,sg_sum (n:=REJ_CAP+1) (m:=M_FTS) le_rfl (by decide)
     le_rfl le_rfl le_rfl⟩
@@ -317,31 +313,31 @@ end SFit
 theorem sg_sum:SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial<CYCLE_LIMIT :=
   SFit.sg_room.2
 theorem sg_room :
-    SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial+4882116548=CYCLE_LIMIT ∧
-    SG_ONCE+(REJ_CAP+1)*(SG_TRY+39*SG_OFFERS)+M_FTS*SFit.trial<CYCLE_LIMIT ∧
-    CYCLE_LIMIT≤SG_ONCE+(REJ_CAP+1)*(SG_TRY+40*SG_OFFERS)+M_FTS*SFit.trial :=
+    SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial+5073039805=CYCLE_LIMIT ∧
+    SG_ONCE+(REJ_CAP+1)*(SG_TRY+40*SG_OFFERS)+M_FTS*SFit.trial<CYCLE_LIMIT ∧
+    CYCLE_LIMIT≤SG_ONCE+(REJ_CAP+1)*(SG_TRY+41*SG_OFFERS)+M_FTS*SFit.trial :=
   ⟨SFit.sg_room.1,by decide,by decide⟩
 end ShrincsGolfCandidate.S2769.Machine
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-abbrev coefPrfEntry:Word:=0x13e0#64
-abbrev bodyEntry:Word:=0x1440#64
+abbrev coefPrfEntry:Word:=0x13dc#64
+abbrev bodyEntry:Word:=0x1430#64
 def driver (body:List (BitVec 32)) :=
-  0x640006f#32::(TreeField.prfCode++(0x8067#32::body))
+  TreeField.prfCode++(0x8067#32::body)
 def signImage (body:List (BitVec 32)) (extra:List Byte):Image :=
   signWithNTT Ntt.code (driver body) Ntt.data (extra++fTables)
 variable (body:List (BitVec 32)) (extra:List Byte)
 theorem coefPrf_code:CodeAt (signImage body extra) coefPrfEntry TreeField.prfCode:=by
   refine ⟨by decide,by decide, ?_,⟨0x8067#32::body,rfl⟩⟩
-  rw [show TreeField.prfCode.length=23 by rfl]
+  rw [show TreeField.prfCode.length=20 by rfl]
   decide
 theorem coefPrf_ret :
-    CodeAt (signImage body extra) (coefPrfEntry+92#64) [0x8067#32] :=
+    CodeAt (signImage body extra) (coefPrfEntry+80#64) [0x8067#32] :=
   ⟨by decide,by decide,by decide,⟨body,rfl⟩⟩
 theorem body_code (h:body.length<2^32) :
     CodeAt (signImage body extra) bodyEntry body :=
-  ⟨by decide,by decide,by change 0x1440+4*body.length<2^64;omega,List.prefix_refl _⟩
+  ⟨by decide,by decide,by have he:bodyEntry.toNat=0x1430:=rfl;show bodyEntry.toNat+4*body.length<2^64;omega,List.prefix_refl _⟩
 theorem linked (he:extra.length≤63776) (ha:extra.length%16=0) :
     let im:=signImage body extra
     CodeAt im 0x1004#64 Ntt.code∧im.data.take Ntt.data.length=Ntt.data ∧
@@ -354,17 +350,17 @@ theorem linked (he:extra.length≤63776) (ha:extra.length%16=0) :
     Ntt.code_length Ntt.data_length (by omega) (by omega)
   exact ⟨a.1,b.2.1,a.2⟩
 theorem sign_byteSize :
-    (signImage body extra).byteSize=127504+4*body.length+extra.length:=by
+    (signImage body extra).byteSize=127488+4*body.length+extra.length:=by
   have hw:offerBytes.length=32:=by rfl
   change 4*(0x3dc0006f#32::(Ntt.code++driver body)).length +
     (((Ntt.data++List.replicate 8 (0:Byte))++(extra++fTables)) ++
       (offerBytes++verifyData)).length=_
   simp only [driver,List.length_cons,List.length_append,List.length_replicate,
-    Ntt.code_length,Ntt.data_length,show TreeField.prfCode.length=23 by rfl,
+    Ntt.code_length,Ntt.data_length,show TreeField.prfCode.length=20 by rfl,
     fTables_length,hw,verifyData_length]
   omega
 theorem sign_valid (he:extra.length≤63776) (ha:extra.length%16=0)
-    (hb:127504+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
+    (hb:127488+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
     (signImage body extra).Valid ⟨2753⟩ layout69:=by
   refine ⟨by rw [sign_byteSize];exact hb, ?_,by decide⟩
   have h:=(linked body extra he ha).2.2.1
@@ -376,20 +372,20 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 abbrev coefConvertEntry (l:Fin 4):=TreeField.sharedEntry l
-abbrev mainEntry:Word:=0x1824#64
+abbrev mainEntry:Word:=0x180c#64
 def signFoldGlue1Code:List (BitVec 32):=[
   0x1000137#32,0xc4010113#32,0x8f37#32,0x4800f93#32,0x2a00613#32,0x700693#32,0xff4537#32,0xc9050513#32,0xf71ff0ef#32,0x4890006f#32]
 theorem signFoldGlue1Code_length:signFoldGlue1Code.length=10:=rfl
 def conversionPost (body:List (BitVec 32)) :=
-  FoldGen.tabCode++(signFoldGlue1Code++(NttBoot.driver 0xcf1ff06f#32++body))
+  FoldGen.tabCode++(signFoldGlue1Code++(NttBoot.driver 0x1f80206f#32++body))
 def conversions (body:List (BitVec 32)) :=
-  0x3e40006f#32::(TreeField.shortHead 0++(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))))
+  (TreeField.shortHead 0++(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++((TreeField.shortInit.eraseIdx 1)++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))))
 def convertImage (body:List (BitVec 32)) (extra:List Byte) :=
   signImage (conversions body) extra
 variable (body:List (BitVec 32)) (extra:List Byte)
-theorem conversions_length:(conversions body).length=249+body.length:=by
+theorem conversions_length:(conversions body).length=247+body.length:=by
   have headLen (l:Fin 4):(TreeField.shortHead l).length=4:=rfl
-  have initLen:TreeField.shortInit.length=6:=rfl
+  have initLen:(TreeField.shortInit.eraseIdx 1).length=5:=rfl
   have digitsLen:TreeField.conversionDigitCode.length=51:=rfl
   simp only [conversions,conversionPost,List.length_cons,List.length_nil,List.length_append,
     headLen,initLen,digitsLen,NttBoot.driver_length,FoldGen.tabCode_length,signFoldGlue1Code_length,List.length_replicate]
@@ -399,50 +395,50 @@ set_option maxHeartbeats 2000000 in
 theorem coefConvert_code (l:Fin 4) :
     CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.shortHead l):=by
   fin_cases l
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))),rfl⟩⟩
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 2++(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body))))),rfl⟩⟩
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))),rfl⟩⟩
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++((TreeField.shortInit.eraseIdx 1)++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 2++(TreeField.shortHead 3++((TreeField.shortInit.eraseIdx 1)++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body))))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 3++((TreeField.shortInit.eraseIdx 1)++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨((TreeField.shortInit.eraseIdx 1)++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body))),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem coefConvert_init :
-    CodeAt (convertImage body extra) 0x1484 (TreeField.shortInit) :=
+    CodeAt (convertImage body extra) 0x1470 (TreeField.shortInit.eraseIdx 1) :=
   ⟨by decide,by decide,by decide,⟨(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem coefConvert_digits :
-    CodeAt (convertImage body extra) 0x149c (TreeField.conversionDigitCode) :=
+    CodeAt (convertImage body extra) 0x1484 (TreeField.conversionDigitCode) :=
   ⟨by decide,by decide,by decide,⟨([0x8067#32]++conversionPost body),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem coefConvert_ret :
-    CodeAt (convertImage body extra) 0x1568 [0x8067#32] :=
+    CodeAt (convertImage body extra) 0x1550 [0x8067#32] :=
   ⟨by decide,by decide,by decide,⟨conversionPost body,rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_fold :
-    CodeAt (convertImage body extra) 0x156c FoldGen.tabCode :=
-  ⟨by decide,by decide,by decide,⟨(signFoldGlue1Code++(NttBoot.driver 0xcf1ff06f#32++body)),rfl⟩⟩
+    CodeAt (convertImage body extra) 0x1554 FoldGen.tabCode :=
+  ⟨by decide,by decide,by decide,⟨(signFoldGlue1Code++(NttBoot.driver 0x1f80206f#32++body)),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_foldGlue1 :
-    CodeAt (convertImage body extra) 0x15dc signFoldGlue1Code :=
-  ⟨by decide,by decide,by decide,⟨(NttBoot.driver 0xcf1ff06f#32++body),rfl⟩⟩
+    CodeAt (convertImage body extra) 0x15c4 signFoldGlue1Code :=
+  ⟨by decide,by decide,by decide,⟨(NttBoot.driver 0x1f80206f#32++body),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_driver :
-    CodeAt (convertImage body extra) 0x1604 (NttBoot.driver 0xcf1ff06f#32) :=
+    CodeAt (convertImage body extra) 0x15ec (NttBoot.driver 0x1f80206f#32) :=
   ⟨by decide,by decide,by decide,⟨body,rfl⟩⟩
 set_option maxRecDepth 4096 in
 theorem main_code (h:body.length<2^32) :
     CodeAt (convertImage body extra) mainEntry body :=
-  ⟨by decide,by decide,by change 0x1824+4*body.length<2^64;omega,List.prefix_refl _⟩
+  ⟨by decide,by decide,by change 0x180c+4*body.length<2^64;omega,List.prefix_refl _⟩
 theorem convert_byteSize :
-    (convertImage body extra).byteSize=128500+4*body.length+extra.length:=by
+    (convertImage body extra).byteSize=128476+4*body.length+extra.length:=by
   rw [convertImage,sign_byteSize,conversions_length]
   omega
 theorem convert_valid (he:extra.length≤63776) (ha:extra.length%16=0)
-    (hb:128500+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
+    (hb:128476+4*body.length+extra.length<MAX_PROGRAM_BYTES) :
     (convertImage body extra).Valid ⟨2753⟩ layout69:=by
   apply sign_valid _ _ he ha
   rw [conversions_length]
@@ -457,17 +453,10 @@ private theorem skip {im:Image} {pc:Word} {w:BitVec 32}
   have hs:=Steps.of_j hf
   rwa [hp] at hs
 theorem main_run (s:MachineState) (hp:s.pc=0x1000#64) :
-    Steps (convertImage body extra) s 3 3 (s.setPC mainEntry):=by
+    Steps (convertImage body extra) s 1 1 (s.setPC coefPrfEntry):=by
   have h0:CodeAt (convertImage body extra) 0x1000#64 [0x3dc0006f#32] :=
     ⟨by decide,by decide,by decide,⟨Ntt.code++driver (conversions body),rfl⟩⟩
-  have h1:CodeAt (convertImage body extra) 0x13dc#64 [0x640006f#32] :=
-    ⟨by decide,by decide,by decide,⟨TreeField.prfCode++(0x8067#32::conversions body),rfl⟩⟩
-  have h2:CodeAt (convertImage body extra) bodyEntry [0x3e40006f#32] :=
-    ⟨by decide,by decide,by decide,⟨(conversions body).tail,rfl⟩⟩
-  have a:=skip h0 0x3dc#21 rfl s hp
-  have b:=skip h1 100#21 rfl (s.setPC 0x13dc#64) rfl
-  have c:=skip h2 996#21 rfl (s.setPC bodyEntry) rfl
-  exact (a.trans b).trans c
+  exact skip h0 0x3dc#21 rfl s hp
 end ShrincsGolfCandidate.S2769.Machine.Survive.Link
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64

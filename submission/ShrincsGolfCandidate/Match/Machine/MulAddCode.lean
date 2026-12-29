@@ -1,5 +1,3 @@
--- Modified 2026-12-16 (Yukon, link P2): the 15-word muladd helper is moved from the
--- Base PiHiker PR 984 (3ea77afc) + prasincs PR 986 (b96fc37b).
 import ShrincsGolf
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -21,7 +19,7 @@ def hlpPathLoop : List (BitVec 32) := [
   0x00a9b023#32, 0x00b9b423#32, 0x00c9b823#32, 0x006989b3#32, 0x00195913#32, 0xfc791ae3#32,
   0x000a8067#32]
 def hlpPathHead : List (BitVec 32) := [
-  0x008a0a13#32, 0x00194293#32, 0x00529293#32, 0x005482b3#32, 0x0002b503#32, 0x5f40006f#32]
+  0x008a0a13#32, 0x00194293#32, 0x00529293#32, 0x005482b3#32, 0x0002b503#32, 0x5e00006f#32]
 def hlpPathBody : List (BitVec 32) := [
   0x00000c13#32, 0x003c1293#32, 0x005b0333#32, 0x0e833303#32, 0x005b82b3#32, 0x000a0c93#32, 0x0482ba03#32, 0x000c0293#32,
   0x67d0176f#32, 0x000c8a13#32, 0x00050493#32, 0x00030913#32, 0x000e0693#32, 0x07400aef#32, 0x001c0c13#32, 0x00400293#32,

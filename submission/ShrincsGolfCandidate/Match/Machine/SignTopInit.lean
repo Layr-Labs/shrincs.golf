@@ -20,8 +20,8 @@ def copy4Plus : List (BitVec 32) := [
 shrincs_block c4PreBlock := symRun {} (copy4Plus.take 6) 0x42b0#64 6
 shrincs_block c4LoopBlock := symRun {} ((copy4Plus.drop 6).take 5) 0x42c8#64 5
 shrincs_block c4PostBlock := symRun {} (copy4Plus.drop 11) 0x42dc#64 2
-theorem copy4Plus_run {im : Image} (hc : CodeAt im 0x42b0 copy4Plus) {s : MachineState} {ret : Word}
-    (hp : s.pc = 0x42b0#64) (h22 : s.getReg .x22 = 0x1000#64) (h1 : s.getReg .x1 = ret) :
+theorem copy4Plus_run {im : Image} (hc : CodeAt im 0x4224 copy4Plus) {s : MachineState} {ret : Word}
+    (hp : s.pc = 0x4224#64) (h22 : s.getReg .x22 = 0x1000#64) (h1 : s.getReg .x1 = ret) :
     ∃ t, Steps im s 28 28 t ∧ t.pc = (ret &&& ~~~1#64) ∧
       t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧
       t.getReg .x23 = 0x10000#64 ∧ t.getReg .x24 = 0x10040#64 ∧
@@ -31,9 +31,9 @@ theorem copy4Plus_run {im : Image} (hc : CodeAt im 0x42b0 copy4Plus) {s : Machin
       t.getMem 0x1038#64 = 0#64 ∧
       RegsPreserved [.x5, .x6, .x10, .x23, .x24, .x25, .x26] s t ∧
       MemEqOutside [(0x1018, 0x1040)] s t := by
-  have cPre : CodeAt im 0x42b0 (copy4Plus.take 6) := CodeAt.sub hc 0 6 (by decide)
-  have cLoop : CodeAt im 0x42c8 ((copy4Plus.drop 6).take 5) := CodeAt.sub hc 6 5 (by decide)
-  have cPost : CodeAt im 0x42dc (copy4Plus.drop 11) := by
+  have cPre : CodeAt im 0x4224 (copy4Plus.take 6) := CodeAt.sub hc 0 6 (by decide)
+  have cLoop : CodeAt im 0x423c ((copy4Plus.drop 6).take 5) := CodeAt.sub hc 6 5 (by decide)
+  have cPost : CodeAt im 0x4250 (copy4Plus.drop 11) := by
     have h := CodeAt.sub hc 11 2 (by decide)
     rwa [show (copy4Plus.drop 11).take 2 = copy4Plus.drop 11 by decide] at h
   let u0 := c4PreBlock.res.toState s
@@ -41,7 +41,7 @@ theorem copy4Plus_run {im : Image} (hc : CodeAt im 0x42b0 copy4Plus) {s : Machin
   have r0 : RegsPreserved [.x5, .x23, .x24, .x25, .x26] s u0 := SymState.regsPreserved rfl s _
   have m0 : ∀ a, u0.getMem a = s.getMem a := fun _ => rfl
   have step (k : Nat) (hk : k = 24 ∨ k = 16 ∨ k = 8 ∨ k = 0) (v : MachineState)
-      (vp : v.pc = 0x42c8#64) (v5 : v.getReg .x5 = BitVec.ofNat 64 (k + 8))
+      (vp : v.pc = 0x423c#64) (v5 : v.getReg .x5 = BitVec.ofNat 64 (k + 8))
       (v22 : v.getReg .x22 = 0x1000#64) :
       let w := c4LoopBlock.res.toState v
       Steps im v 5 5 w ∧ w.pc = (if k = 0 then 0x42dc#64 else 0x42c8#64) ∧
@@ -128,8 +128,8 @@ def packet : List (BitVec 32) := [
   0x00001b37#32,0x00200313#32,0x006b3023#32,0x00003303#32,0x006b3423#32,
   0x00803303#32,0x006b3823#32,0x138000ef#32,0x04000593#32,0x040b0613#32]
 def prepHoleB : List (BitVec 32) := [
-  0x0000e737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
-  0x9f0fd0ef#32, 0x00060693#32, 0x00040537#32, 0x00050593#32, 0x2640006f#32]
+  0x00001537#32, 0x0e053383#32, 0x00753423#32, 0x01003383#32, 0x00753823#32,
+  0x01803383#32, 0x00753c23#32, 0x02053023#32, 0x02053423#32, 0x0d80006f#32]
 section
 open ShrincsGolfCandidate.S54
 /-- Both callers finish the same reduction. Only x7 carries the link. -/
@@ -143,7 +143,7 @@ def samplerCore : List (BitVec 32) := [
   0x02549493#32, 0x0254d493#32, 0x02530333#32, 0x00640433#32, 0x00643333#32, 0x006484b3#32,
   0x00540333#32, 0x00533333#32, 0x00648333#32, 0x01b35313#32, 0x02530333#32, 0x1380006f#32]
 def samplerCode12 := samplerCore ++ (prepHoleB ++ ShrincsGolfCandidate.S2769.Machine.BootPack.rbCode)
-shrincs_block reduceBlock := symRun {} reduce45 0x4300#64 13
+shrincs_block reduceBlock := symRun {} reduce45 0x4274#64 13
 shrincs_block hiPreBlock := symRun {} (samplerCore.take 4) 0x4188#64 4
 shrincs_block hiPostBlock := symRun {} ((samplerCore.drop 4).take 7) 0x4198#64 7
 shrincs_block stepHalfBlock := symRun {} (samplerCore.drop 11) 0x41b4#64 13
@@ -199,9 +199,9 @@ private theorem corr_mul_eq (x y : Word) (k : Nat) (hk : k = 45 ∨ k = 46)
     · left; exact BitVec.eq_of_toNat_eq h
     · right; exact BitVec.eq_of_toNat_eq h
   rcases hq01 with hq0 | hq0 <;> rw [hq0] <;> rcases hk with rfl | rfl <;> rfl
-private theorem half_step_run {im : Image} (cStep : CodeAt im 0x41b4 (samplerCore.drop 11))
-    (cTail : CodeAt im 0x431c (reduce45.drop 7)) {s : MachineState} {a b ret : Word} {k : Nat}
-    (hk : k = 45 ∨ k = 46) (hp : s.pc = 0x41b4#64)
+private theorem half_step_run {im : Image} (cStep : CodeAt im 0x4128 (samplerCore.drop 11))
+    (cTail : CodeAt im 0x4290 (reduce45.drop 7)) {s : MachineState} {a b ret : Word} {k : Nat}
+    (hk : k = 45 ∨ k = 46) (hp : s.pc = 0x4128#64)
     (h5 : s.getReg .x5 = BitVec.ofNat 64 k) (h7 : s.getReg .x7 = ret)
     (h8 : s.getReg .x8 = a) (h9 : s.getReg .x9 = b) :
     ∃ t, Steps im s 19 25 t ∧ t.pc = (ret &&& ~~~1#64) ∧
@@ -241,17 +241,17 @@ private theorem half_step_run {im : Image} (cStep : CodeAt im 0x41b4 (samplerCor
     rfl
   · exact (SymState.regsPreserved (clob := [.x6, .x8, .x9]) rfl s _).trans
       (SymState.regsPreserved (clob := [.x6, .x8, .x9]) rfl u _) (fun _ h => h) (fun _ h => h)
-theorem sampler_run12 {im : Image} (shared : CodeAt im 0x4300 reduce45) (code : CodeAt im 0x4188 samplerCode12)
-    (s : MachineState) (hp : s.pc = 0x4188) (x : BitVec 256) (hx : Reply12 s x) :
-    ∃ t, Steps im s 49 61 t ∧ t.pc = 0x4238 ∧ Holds t (seedOf x) 0 ∧
+theorem sampler_run12 {im : Image} (shared : CodeAt im 0x4274 reduce45) (code : CodeAt im 0x40fc samplerCode12)
+    (s : MachineState) (hp : s.pc = 0x40fc) (x : BitVec 256) (hx : Reply12 s x) :
+    ∃ t, Steps im s 49 61 t ∧ t.pc = 0x41ac ∧ Holds t (seedOf x) 0 ∧
       RegsPreserved [.x5,.x6,.x7,.x8,.x9,.x18,.x19] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have cCore : CodeAt im 0x4188 samplerCore := (Fold91.split_code code).1
-  have cPre : CodeAt im 0x4188 (samplerCore.take 4) := CodeAt.sub cCore 0 4 (by decide)
-  have cPost : CodeAt im 0x4198 ((samplerCore.drop 4).take 7) := CodeAt.sub cCore 4 7 (by decide)
-  have cStep : CodeAt im 0x41b4 (samplerCore.drop 11) := by
+  have cCore : CodeAt im 0x40fc samplerCore := (Fold91.split_code code).1
+  have cPre : CodeAt im 0x40fc (samplerCore.take 4) := CodeAt.sub cCore 0 4 (by decide)
+  have cPost : CodeAt im 0x410c ((samplerCore.drop 4).take 7) := CodeAt.sub cCore 4 7 (by decide)
+  have cStep : CodeAt im 0x4128 (samplerCore.drop 11) := by
     have := CodeAt.sub cCore 11 13 (by decide)
     rwa [show (samplerCore.drop 11).take 13 = samplerCore.drop 11 by decide] at this
-  have cTail : CodeAt im 0x431c (reduce45.drop 7) := by
+  have cTail : CodeAt im 0x4290 (reduce45.drop 7) := by
     have := CodeAt.sub shared 7 6 (by decide)
     rwa [show (reduce45.drop 7).take 6 = reduce45.drop 7 by decide] at this
   have ho1 : hiPreBlock.res.obligs s := by
@@ -264,7 +264,7 @@ theorem sampler_run12 {im : Image} (shared : CodeAt im 0x4300 reduce45) (code : 
     rfl rfl rfl
     (by simp only [u1, Result.toState_getReg, hiPreBlock.res, RegFile.get, E.eval, BinOp.eval]; rfl)
     (by simp only [u1, Result.toState_getReg, hiPreBlock.res, RegFile.get, E.eval, BinOp.eval]; rfl)
-  have pu2' : u2.pc = 0x4198#64 := pu2.trans (by decide)
+  have pu2' : u2.pc = 0x410c#64 := pu2.trans (by decide)
   have u2_12 : u2.getReg .x12 = 0x1040#64 := (ku2 _ (by decide)).trans ((ku1 _ (by decide)).trans hx.ptr)
   have u2_7 : u2.getReg .x7 = 0x4198#64 := (ku2 _ (by decide)).trans rfl
   have ho2 : hiPostBlock.res.obligs u2 := by
@@ -321,13 +321,13 @@ structure Prepared (s : MachineState) (sk : SecretKey) (msg : Message) : Prop wh
   x26 : s.getReg .x26 = 0x19000
   query : hashInput s = wirePrfMsg (skPrfOf sk) msg
   msgAt : Suffix s msg
-theorem prepare (hC4 : CodeAt im 0x42b0 copy4Plus) (fixed : pc = 0x415c)
+theorem prepare (hC4 : CodeAt im 0x4224 copy4Plus) (fixed : pc = 0x415c)
     (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk msg) :
     ∃ t, Steps im s 38 38 t ∧ t.pc = pc+40 ∧ Prepared t sk msg ∧
       t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside privateFrame s t := by
   subst pc
-  have cPre : CodeAt im 0x415c (packet.take 8) := CodeAt.sub hc 0 8 (by decide)
-  have cPost : CodeAt im 0x417c (packet.drop 8) := by
+  have cPre : CodeAt im 0x40d0 (packet.take 8) := CodeAt.sub hc 0 8 (by decide)
+  have cPost : CodeAt im 0x40f0 (packet.drop 8) := by
     have h := CodeAt.sub hc 8 2 (by decide)
     rwa [show (packet.drop 8).take 2 = packet.drop 8 by decide] at h
   let u1 := packetPreBlock.res.toState s
@@ -339,7 +339,7 @@ theorem prepare (hC4 : CodeAt im 0x42b0 copy4Plus) (fixed : pc = 0x415c)
     rcases hkv with rfl | rfl | rfl <;> rintro rfl <;> simp [Addr.eval] at out
   obtain ⟨u2, s2, p2, u2_5, u2_10, u2_23, u2_24, u2_25, u2_26, m18, m20, m28, m30, m38, r2, fr2⟩ :=
     copy4Plus_run hC4 (s := u1) (ret := 0x417c#64) rfl rfl rfl
-  have p2' : u2.pc = 0x417c#64 := p2.trans (by decide)
+  have p2' : u2.pc = 0x40f0#64 := p2.trans (by decide)
   let t := packetPostBlock.res.toState u2
   have s3 : Steps im u2 2 2 t := symRun_sound packetPostBlock cPost u2 p2' trivial
   have r3 : RegsPreserved [.x11, .x12] u2 t := SymState.regsPreserved rfl u2 _
@@ -379,7 +379,7 @@ theorem prepare (hC4 : CodeAt im 0x42b0 copy4Plus) (fixed : pc = 0x415c)
   · intro a ha
     have out := ha _ (List.mem_singleton.2 rfl)
     exact (mt a).trans ((fr2 a (by simp; omega)).trans (fr1 a (by simp; omega)))
-theorem sample (shared : CodeAt im 0x4300 reduce45) (fixed : pc = 0x4184) (hc : CodeAt im pc (ask ++ samplerCode12)) (hp : s.pc = pc)
+theorem sample (shared : CodeAt im 0x4274 reduce45) (fixed : pc = 0x4184) (hc : CodeAt im pc (ask ++ samplerCode12)) (hp : s.pc = pc)
     (pre : Prepared s sk msg) :
     SimRun im s (hQuery (wirePrfMsg (skPrfOf sk) msg)) 50 fun t x c =>
       t.pc = pc+180 ∧ Holds t (seedOf x) 0 ∧ Suffix t msg ∧
@@ -426,7 +426,7 @@ structure First (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
   x24 : s.getReg .x24 = 0x10040
   x25 : s.getReg .x25 = 0x18100
   x26 : s.getReg .x26 = 0x19000
-theorem salt0_run (shared : CodeAt p.image 0x4300 reduce45) (hC4 : CodeAt p.image 0x42b0 copy4Plus)
+theorem salt0_run (shared : CodeAt p.image 0x4120 reduce45) (hC4 : CodeAt p.image 0x40d0 copy4Plus)
     (fixed : pc = 0x415c) (h : p.Fits) (hc : CodeAt p.image pc code)
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (hQuery (wirePrfMsg (skPrfOf sk) msg)) 88 fun t x c =>
@@ -443,9 +443,9 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
     (target : 0x3424 + signExtend21 d = Release.entry children) :
     let base := Release.entry children
-    Release.At p.image base ∧ CodeAt p.image 0x3964 children ∧
+    Release.At p.image base ∧ CodeAt p.image 0x37b4 children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+292) tail ∧
-    p.image.byteSize = 12129 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 12208 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩
@@ -454,7 +454,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     exact last
   · rw [Release.size h children (code ++ tail) rest,List.length_append,show code.length = 55 from rfl]
     omega
-theorem first_run (shared : CodeAt p.image 0x4300 reduce45) (hC4 : CodeAt p.image 0x42b0 copy4Plus)
+theorem first_run (shared : CodeAt p.image 0x4120 reduce45) (hC4 : CodeAt p.image 0x40d0 copy4Plus)
     (fixed : pc = 0x415c) (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (do

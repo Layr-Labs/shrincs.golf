@@ -21,16 +21,16 @@ theorem joinData {xs ys : List Byte} {t : MachineState} {a b : Nat}
     rw [show b+8*(i-xs.length/8) = a+8*i by omega,
       show 8*(i-xs.length/8) = 8*i-xs.length by omega] at rhs
     exact rhs
-theorem install {image : Image} {pc : Word} {exit : BitVec 32}
+theorem install {image : Image} {pc dst : Word} {exit : BitVec 32}
     {s : MachineState} {a : Nat} {suffix : List Byte}
     (hc : CodeAt image pc (driver exit))
     (jump : ∃ off, decodeInstruction exit = some (.base (.JAL .x0 off)) ∧
-      pc+232#64+signExtend21 off = 0x13dc#64)
+      pc+232#64+signExtend21 off = dst)
     (hp : s.pc = pc)
     (hr : s.getReg .x2 = W (a+74624)) (ha : a%8 = 0) (hb : a+74624+suffix.length ≤ MEMORY_BYTES)
     (pad : s.getMem (W (a+74616)) = 0#64) (ss : DataAt suffix (a+74624) s) :
     ∃ t steps cost, Steps image s steps cost t ∧ steps ≤ 13300000 ∧ cost ≤ 13300003 ∧
-      t.pc = 0x13dc ∧ t.getReg .x2 = W a ∧
+      t.pc = dst ∧ t.getReg .x2 = W a ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ suffix) a t ∧
       MemEqOutside [(a,a+74616)] s t := by
   obtain ⟨off,dec,ret⟩ := jump

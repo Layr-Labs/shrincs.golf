@@ -14,61 +14,61 @@ set_option Elab.async false
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 def searchCode : List (BitVec 32) :=
-  [0x0440006f#32,0x0040006f#32,0xf19fe1ef#32,0xb78ff06f#32,0x10833583#32,0x06500f6f#32,0x011f8333#32,0x00033503#32,
-  0x00833583#32,0x01033603#32,0x04d00f6f#32,0x000eb503#32,0x008eb583#32,0x010eb603#32,0x03d00f6f#32,0x55d0106f#32,
-  0x0d10006f#32]
+  [0x0440006f#32,0x0040006f#32,0xf41fe1ef#32,0xb9cff06f#32,0x10833583#32,0x04500f6f#32,0x011f8333#32,0x00033503#32,
+  0x00833583#32,0x01033603#32,0x02d00f6f#32,0x000eb503#32,0x008eb583#32,0x010eb603#32,0x01d00f6f#32,0x5310106f#32,
+  0x0b10006f#32]
 theorem search_fits : searchCode.length ≤ 17:=by decide
 namespace RvsSearch
-private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
-    {s : MachineState} (pc : s.pc=0x2fbc) :
-    Steps im s 1 1 (s.setPC 0x3000):=by
+private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x2f58 searchCode)
+    {s : MachineState} (pc : s.pc=0x2f58) :
+    Steps im s 1 1 (s.setPC 0x2f9c):=by
   have hf : fetch im s=some (.base (.JAL .x0 0x000044#21)) :=
     (CodeAt.fetch_at hc 0 0x0440006f#32 rfl s (by rw [pc];rfl)).trans rfl
   have run:=Steps.of_j hf
   rw [pc] at run
   exact run
-private theorem win_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
-    {s : MachineState} (pc : s.pc=0x2ffc) :
-    Steps im s 1 1 (s.setPC 0x38cc):=by
-  have hf : fetch im s=some (.base (.JAL .x0 0x0008d0#21)) :=
-    (CodeAt.fetch_at hc 16 0x0d10006f#32 rfl s (by rw [pc];rfl)).trans rfl
+private theorem win_jump {im : Image} (hc : CodeAt im 0x2f58 searchCode)
+    {s : MachineState} (pc : s.pc=0x2f98) :
+    Steps im s 1 1 (s.setPC 0x3848):=by
+  have hf : fetch im s=some (.base (.JAL .x0 0x8b0#21)) :=
+    (CodeAt.fetch_at hc 16 0x0b10006f#32 rfl s (by rw [pc];rfl)).trans rfl
   have run:=Steps.of_j hf
   rw [pc] at run
   exact run
-private theorem offer_enter {im : Image} (hc : CodeAt im 0x2fbc searchCode)
-    {s : MachineState} (pc : s.pc=0x2fc0) :
-    Steps im s 2 2 ((s.setReg .x3 0x2fc8).setPC rootPC):=by
+private theorem offer_enter {im : Image} (hc : CodeAt im 0x2f58 searchCode)
+    {s : MachineState} (pc : s.pc=0x2f5c) :
+    Steps im s 2 2 ((s.setReg .x3 0x2f64).setPC rootPC):=by
   have hf1 : fetch im s=some (.base (.JAL .x0 0x000004#21)) :=
     (CodeAt.fetch_at hc 1 0x0040006f#32 rfl s (by rw [pc];rfl)).trans rfl
-  have st1 : Steps im s 1 1 (s.setPC 0x2fc4):=by
+  have st1 : Steps im s 1 1 (s.setPC 0x2f60):=by
     have run:=Steps.of_j hf1
     rw [pc] at run
     exact run
-  let u:=s.setPC 0x2fc4
-  have hpcu : u.pc=0x2fc4:=rfl
-  have hf2 : fetch im u=some (.base (.JAL .x3 0x1fef18#21)) :=
-    (CodeAt.fetch_at hc 2 0xf19fe1ef#32 rfl u hpcu).trans rfl
-  have hs2 : ordinaryStep u (.base (.JAL .x3 0x1fef18#21)) =
-      some ((s.setReg .x3 0x2fc8).setPC rootPC):=by
+  let u:=s.setPC 0x2f60
+  have hpcu : u.pc=0x2f60:=rfl
+  have hf2 : fetch im u=some (.base (.JAL .x3 0x1fef40#21)) :=
+    (CodeAt.fetch_at hc 2 0xf41fe1ef#32 rfl u hpcu).trans rfl
+  have hs2 : ordinaryStep u (.base (.JAL .x3 0x1fef40#21)) =
+      some ((s.setReg .x3 0x2f64).setPC rootPC):=by
     simp only [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,hpcu]
     rfl
   exact st1.trans (Steps.step hf2 hs2 (Steps.refl _))
-private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
-    {s : MachineState} (pc : s.pc=hitPC) (link : s.getReg .x3=0x2fc8) {B st e y : Nat}
+private theorem hit_exit {im : Image} (hc : CodeAt im 0x2f58 searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
+    {s : MachineState} (pc : s.pc=hitPC) (link : s.getReg .x3=0x2f64) {B st e y : Nat}
     (base : s.getReg .x25+24#64=BitVec.ofNat 64 B)
     (ptr : s.getReg .x21=BitVec.ofNat 64 (B+24*y)) (hy : y < 65536)
     (ubase : s.getReg .x27=BitVec.ofNat 64 UB)
     (fixed : ub s 128=BitVec.ofNat 64 e) (dest : ub s 136=BitVec.ofNat 64 (ptU st)) :
-    ∃ t n,n ≤ 16 /\ Steps im s n (n+3) t /\ t.pc=0x38cc /\
+    ∃ t n,n ≤ 16 /\ Steps im s n (n+3) t /\ t.pc=0x3848 /\
       t.getReg .x24=w ((prU st e y).1+1) /\ t.getReg .x25=w ((prU st e y).2+1) /\
       RegsPreserved Retry.hitClob s t /\ ∀ a,t.getMem a=s.getMem a:=by
-  have pre : Steps im s 2 2 (s.setPC 0x2fc8):=rd.hit s pc link
-  have call : CodeAt im 0x2fc8 [0xb78ff06f#32]:=CodeAt.sub hc 3 1 (by decide)
-  have step:=Retry.jump call 0x1ff378#21 rfl (s:=s.setPC 0x2fc8) rfl
-  have enter : Steps im s 3 3 (s.setPC Retry.pickPC):=pre.trans step
+  have pre : Steps im s 1 1 (s.setPC 0x2f64):=rd.hit s pc link
+  have call : CodeAt im 0x2f64 [0xb9cff06f#32]:=CodeAt.sub hc 3 1 (by decide)
+  have step:=Retry.jump call 0x1ff39c#21 rfl (s:=s.setPC 0x2f64) rfl
+  have enter : Steps im s 2 2 (s.setPC Retry.pickPC):=pre.trans step
   obtain ⟨t,run,last,xl,xr,g,m⟩:=Retry.hit_shared (ret:=0x2ffc) shared enter
     (by rw [link];decide) base ptr hy ubase fixed dest
-  exact ⟨_,14,by decide,run.trans (win_jump hc last),rfl,xl,xr,g,m⟩
+  exact ⟨_,13,by decide,run.trans (win_jump hc last),rfl,xl,xr,g,m⟩
 private theorem frame_writes {s t : MachineState} (h : Route.Frame s t) :
     MemEqOutside searchWrites s t:=by
   intro a ha
@@ -175,10 +175,10 @@ private def TryPost (u m n₀ : Nat) (l r : Tr) (cr : Nat) (s : MachineState) (n
     (t : MachineState) (z : Answer) (_cost blocks : Nat) : Prop :=
   MemEqOutside searchWrites s t /\
   blocks+Route.amount ftsWeight (u+3) h ≤ (Tr.join m n₀ l r).lazyHard ftsWeight (u+3)+n /\
-  ((t.pc=0x3000 /\ z=none) \/ ∃ a b x y ans,
+  ((t.pc=0x2f9c /\ z=none) \/ ∃ a b x y ans,
     Candidate u t a b x y /\ z=chosen a b x y ans /\
     WDigs t ((HT0.checked cr ans).getD []) (htL 0))
-private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
+private theorem try_run {im : Image} (hc : CodeAt im 0x2f58 searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
     (hw : Walk.At im) (hr : Route.At im) (hb : Guard.Blocks im)
     {gd : PairedVerify.Item} {o : Mid.Sign.OwnerOut} {cr m n₀ : Nat} {l r : Tr}
     (eq : ftsShape gd.pos.uLog=.join m n₀ l r)
@@ -186,7 +186,7 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
     (hcr : cr < htCarryT 0) :
     ∀ (f : Nat) {s : MachineState} {n j : Nat} {h : HalfP},
       Walk.Env s gd.pos.uLog gd.pos.nat o.1 (PairedVerify.digits PairedVerify.books gd 0) ->
-      s.pc=0x2d7c -> Here s 1 ->
+      s.pc=0x2d1c -> Here s 1 ->
       Route.Live gd.pos.uLog m n₀ l r 1 [] s h -> h.q=[] ->
       OfferFix (parentF gd cr) s ->
       ub s 112=w n -> ub s 120=w j ->
@@ -244,12 +244,12 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
       dsimp only at remStep
       have step_enter:=offer_enter hc wait.pc
       have upOk:=upOK_parentF gd hcr
-      have offRun:=wait.offers rd.code 0x2fc8 env₁ rfl upOk fix₁ off₁ sk₁ nz hn hj
-      change Amt im ((u₁.setReg .x3 0x2fc8).setPC rootPC)
+      have offRun:=wait.offers rd.code 0x2f64 env₁ rfl upOk fix₁ off₁ sk₁ nz hn hj
+      change Amt im ((u₁.setReg .x3 0x2f64).setPC rootPC)
         (offP ctx (PairedVerify.choose0 cr) (u+3) b.l b.r b.q n j)
         (43+58*b.q.length+13800*(j+1))
         (RootPost (parentF gd cr) 0xf90000 ((plan u).entry (2+b.s % 2)) n j b
-          ((u₁.setReg .x3 0x2fc8).setPC rootPC)) at offRun
+          ((u₁.setReg .x3 0x2f64).setPC rootPC)) at offRun
       have qshort:=wait.short
       have hrem_bound : fee₁ ≤ Route.remaining (u+2) l h.l+Route.remaining (u+2) r h.r+35 :=
         by omega
@@ -258,7 +258,7 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
         (by unfold tryBudget;omega) (fun _ _ _ _ _ g => g)
       refine Amt.bind offRun (by unfold tryBudget;omega) ?_
       rintro t₁ y κ m₁ hκ ⟨regs,mem₁,ml,H⟩
-      have link : t₁.getReg .x3=0x2fc8:=regs .x3 (by decide)
+      have link : t₁.getReg .x3=0x2f64:=regs .x3 (by decide)
       have mem_u1 : MemEqOutside (rootRange 0xf90000) u₁ t₁:=mem₁
       have w2 : MemEqOutside searchWrites s t₁:=w1.trans (root_writes mem_u1)
       have blkB : blocks₁+Route.amount ftsWeight (u+3) h ≤
@@ -266,8 +266,8 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
         simpa using Route.RootResult.blocks post₁
       rcases y with (_ | ⟨p,ans⟩) | ⟨n',j'⟩
       · obtain ⟨pc₁,bill⟩:=H
-        have stLost : Steps im t₁ 3 3 (t₁.setPC 0x3000) :=
-          (rd.lost t₁ pc₁ link).trans (exhaust_jump hc (s:=t₁.setPC 0x2fbc) rfl)
+        have stLost : Steps im t₁ 2 2 (t₁.setPC 0x2f9c) :=
+          (rd.lost t₁ pc₁ link).trans (exhaust_jump hc (s:=t₁.setPC 0x2f58) rfl)
         refine (Amt.steps (k1:=3) (K:=0) stLost le_rfl le_rfl (Amt.pure ?_)).mono
           (by unfold tryBudget;omega) (fun _ _ _ _ _ g => g)
         exact ⟨w2,by omega,Or.inl ⟨rfl,rfl⟩⟩
@@ -300,9 +300,9 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
           (by unfold tryBudget;omega) (fun _ _ _ _ _ g => g)
         exact ⟨w3,by omega,Or.inr ⟨b.l,b.r,p.1,p.2,ans,cand,rfl,digs₂⟩⟩
       · obtain ⟨pc₁,v8,v9,v23,vq,vn,vj,n1,n2,_,j2,bill⟩:=H
-        have stMore : Steps im t₁ 1 1 (t₁.setPC 0x2d7c) :=
+        have stMore : Steps im t₁ 1 1 (t₁.setPC 0x2d1c) :=
           rd.more t₁ pc₁ link
-        let t₂:=t₁.setPC 0x2d7c
+        let t₂:=t₁.setPC 0x2d1c
         have regs_ch : RegsPreserved Retry.changed u₁ t₂:=by
           intro r hr
           refine (regs r (fun hr' => hr (by simp [Retry.changed,hr']))).trans ?_
@@ -331,7 +331,7 @@ private theorem fts_shape_spec {u : Nat} (hu : 4 ≤ u) (hv : u ≤ 6) :
   · exact ⟨mMod 4 1,_,_,rfl,rfl,rfl,by decide⟩
   · exact ⟨mMod 4 1,_,_,rfl,rfl,rfl,by decide⟩
 end RvsSearch
-theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) : SearchSpec im:=by
+theorem search_run {im : Image} (hc : CodeAt im 0x2f58 searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) : SearchSpec im:=by
   intro rd hw hr hb gd o s cr ready hcr fix hcnt hskip
   have env:=ready.env
   obtain ⟨m,l,r,eq,lcap,rcap,hbud⟩:=RvsSearch.fts_shape_spec env.lo env.hi

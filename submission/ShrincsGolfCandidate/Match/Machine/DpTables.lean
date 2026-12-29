@@ -22,10 +22,10 @@ theorem tail_start : middle = chunks 43 9 9 2 := by
     rw [dpPack_length,widths_length]
     rfl
   rw [middle,d,chunks_pack,← l,List.drop_left]
-theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x51d0)
+theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x5140)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff4a40+8))
     (uc : CellRow u 43 11 0) (uz : Pad u) :
-    ∃ t, Steps im u 64712 64712 t ∧ t.pc = 0x51f4 ∧ RowGrp 43 11 0 11 (0xff4a40+8) u t := by
+    ∃ t, Steps im u 64712 64712 t ∧ t.pc = 0x5164 ∧ RowGrp 43 11 0 11 (0xff4a40+8) u t := by
   have sv := symRun_sound setABlock h.setA u up trivial
   obtain ⟨hd0,hd1,hd2,hd3,hd4⟩ := loopA_head
   obtain ⟨t,vt,tp,t11,g1⟩ := loopK_all (s:=setABlock.res.toState u) h.engine h.loopA hd0 hd1 hd2
@@ -41,24 +41,24 @@ theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x51d0)
   have n2 : setABlock.res.steps = 2 := rfl
   have c2 : setABlock.res.cycles = 2 := rfl
   rw [n2,c2] at sv
-  have xp' : x.pc = 0x51f4 := by rw [xp]; decide
+  have xp' : x.pc = 0x5164 := by rw [xp]; decide
   have e11 : 9+1+1 = 11 := rfl
   rw [e11] at all
   have all' : RowGrp 43 11 0 11 (0xff4a40+8) u x := all
   exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) plain_cycles plain_cycles,xp',all'⟩
-theorem plain_run (h : Schedule im) (hp : s.pc = 0x51c8)
+theorem plain_run (h : Schedule im) (hp : s.pc = 0x5138)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : CellRow s 43 11 0) (pad : Pad s) :
-    ∃ t, Steps im s 64733 64733 t ∧ t.pc = 0x51f4 ∧ t.getReg .x9 = W 0xff7b28 ∧ Pad t ∧
+    ∃ t, Steps im s 64733 64733 t ∧ t.pc = 0x5164 ∧ t.getReg .x9 = W 0xff7b28 ∧ Pad t ∧
       CellRow t 43 9 9 ∧ DataAt (dpBytes 43 0 11) 0xff4a40 t ∧ Work 0xff4a40 0xff7b28 s t := by
   have su := symRun_sound seedABlock h.seedA s hp trivial
   obtain ⟨t,ut,tp,t9,tz,tr,td,tm⟩ := table_body (s:=seedABlock.res.toState s) (G:=64712)
-    h.engine rfl (by rw [show (seedABlock.res.toState s).getReg .x1 = 0x51d0#64 from rfl];rfl) ha hd rfl z pad (by decide) (by decide) (by decide)
+    h.engine rfl (by rw [show (seedABlock.res.toState s).getReg .x1 = 0x5140#64 from rfl];rfl) ha hd rfl z pad (by decide) (by decide) (by decide)
     (by decide) (by decide) plain_length (fun _ up u11 u9 uc uz => plain_body h up u11 u9 uc uz)
   exact ⟨t,su.trans ut,tp,t9,tz,tr,td,tm⟩
-theorem middle_run (h : Schedule im) (hp : s.pc = 0x51f4)
+theorem middle_run (h : Schedule im) (hp : s.pc = 0x5164)
     (hd : s.getReg .x9 = W 0xff7b28) (z : CellRow s 43 9 9) (pad : Pad s) :
-    ∃ t, Steps im s 15012 15012 t ∧ t.pc = 0x5214 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
+    ∃ t, Steps im s 15012 15012 t ∧ t.pc = 0x5184 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
       DataAt middle 0xff7b28 t ∧ Work 0xff7b28 0xff8e30 s t := by
   have su := symRun_sound resumeBBlock h.resumeB s hp trivial
   obtain ⟨t,ut,tp,_,t9,_,tz,td,tm⟩ := rows (s:=resumeBBlock.res.toState s)
@@ -72,10 +72,10 @@ theorem middle_run (h : Schedule im) (hp : s.pc = 0x51f4)
   apply tm
   simp [scratch] at hx ⊢
   omega
-theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x5224)
+theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x5194)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
     (uc : CellRow u 54 10 0) (uz : Pad u) :
-    ∃ t, Steps im u 69952 69952 t ∧ t.pc = 0x5260 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
+    ∃ t, Steps im u 69954 69954 t ∧ t.pc = 0x51d8 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
   have sv := symRun_sound setCBlock h.setC u up trivial
   obtain ⟨hd0,hd1,hd2,hd3,hd4⟩ := loopC_head
   obtain ⟨t,vt,tp,t11,g1⟩ := loop_all (s:=setCBlock.res.toState u) h.engine h.loopC hd0 hd1 hd2
@@ -91,20 +91,44 @@ theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x5224)
   have n4 : setCBlock.res.steps = 4 := rfl
   have c4 : setCBlock.res.cycles = 4 := rfl
   rw [n4,c4] at sv
-  have xp' : x.pc = 0x5260 := by rw [xp]; decide
+  have xp' : x.pc = 0x51d0 := by rw [xp]; decide
   have e11 : 8+1+2 = 11 := rfl
   rw [e11] at all
   have all' : RowGrp 54 10 0 11 (0xff8e30+8) u x := all
-  exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) broad_cycles broad_cycles,xp',all'⟩
-theorem broad_run (h : Schedule im) (hp : s.pc = 0x5214) (hd : s.getReg .x9 = W 0xff8e30)
+  have hp := symRun_sound padBlock h.pad x xp' trivial
+  have np : padBlock.res.steps = 2 := rfl
+  have cp : padBlock.res.cycles = 2 := rfl
+  rw [np,cp] at hp
+  obtain ⟨x9,xc,xz,xd,xm⟩ := all'
+  have hm : ∀ a, (padBlock.res.toState x).getMem a = x.getMem a :=
+    SymState.memEq_of_nil rfl x _
+  have h9 : (padBlock.res.toState x).getReg .x9 =
+      W (0xff8e30+8+(chunks 54 10 0 11).length) :=
+    (SymState.regsPreserved (clob := []) rfl x _ .x9 (by simp)).trans x9
+  refine ⟨padBlock.res.toState x,
+    Steps.of_eq (((sv.trans vt).trans tx).trans hp) (by rw [broad_cycles])
+      (by rw [broad_cycles]), rfl, h9, ?_, ?_, ?_, ?_⟩
+  · intro j hj hj' i hi
+    rw [hm]
+    exact xc j hj hj' i hi
+  · intro k hk j hj hj'
+    rw [hm]
+    exact xz k hk j hj hj'
+  · intro i hi
+    rw [hm]
+    exact xd i hi
+  · intro a ha
+    rw [hm]
+    exact xm a ha
+theorem broad_run (h : Schedule im) (hp : s.pc = 0x5184) (hd : s.getReg .x9 = W 0xff8e30)
     (z : CellRow s 54 10 0) (pad : Pad s) :
-    ∃ t, Steps im s 69975 69975 t ∧ t.pc = 0x5260 ∧ t.getReg .x9 = W 0xffcf70 ∧
+    ∃ t, Steps im s 69977 69977 t ∧ t.pc = 0x51d8 ∧ t.getReg .x9 = W 0xffcf70 ∧
       DataAt (dpBytes 54 1 11) 0xff8e30 t ∧ Work 0xff8e30 0xffcf70 s t := by
   have sb := symRun_sound resumeCBlock h.resumeC s hp trivial
   let b := resumeCBlock.res.toState s
   have bu := symRun_sound seedCBlock h.seedC b rfl trivial
-  obtain ⟨t,ut,tp,t9,_,_,td,tm⟩ := table_body (s:=seedCBlock.res.toState b) (G:=69952)
-    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x5224#64 from rfl];rfl) rfl hd rfl z pad (by decide) (by decide) (by decide)
+  obtain ⟨t,ut,tp,t9,_,_,td,tm⟩ := table_body (s:=seedCBlock.res.toState b) (G:=69954)
+    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x5194#64 from rfl];rfl) rfl hd rfl z pad (by decide) (by decide) (by decide)
     (by decide) (by decide) broad_length (fun _ up u11 u9 uc uz => broad_body h up u11 u9 uc uz)
   exact ⟨t,(sb.trans bu).trans ut,tp,t9,td,tm⟩
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

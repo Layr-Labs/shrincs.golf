@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.PairedCard
 set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option exponentiation.threshold 4096
--- 2026-12-19, Kasimir. Read the paired terminal weights into a deterministic proposal seed.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -108,7 +107,6 @@ elab "initialPriceGrid " n:ident : command => do
 initialPriceGrid lastProposal
 theorem terminal_grid : lastProposal.length = 2 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Direct indexing and assembly of a proposed compact price matrix.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -161,7 +159,6 @@ end Grid
 def emptyRows := matrix 16 185
 theorem last_key : serial true 28 0 0 = 184 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Read the paired one-owner laws and normalized active headers for proposals.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -216,7 +213,6 @@ def assess (r : Bool) (i : ℕ) (f : ℕ → ℕ) :=
   if r then f i else lower (f 0+f 1) 2
 theorem first_unit : slot 1 1 0 = 2 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Assemble packed active-law quotations and background prices without duplicate high states.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -262,7 +258,6 @@ def sweep (M : Grid) (n c d : ℕ) : Mat := Id.run do
   return out
 theorem packed_at : atIndex 28 28 < 65 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Propose full, off-diagonal, and shared prices for one population slice.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -307,7 +302,6 @@ def paid (M : Grid) (L : Laws) (n c d : ℕ) (rows : Mat) : Mat := Id.run do
   return out
 theorem share_limit : pairSlot 4 2 2 2 2 < 126 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Accumulate the one-sided linear and squared envelopes in Pascal order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -373,7 +367,6 @@ def secondary (M : Grid) (p m n c d : ℕ) (R : Mat) : Mat := Id.run do
   return out
 theorem upper_index : atIndex 8 8 < 65 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Assemble the first directed price plate and normalize the distant rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -418,7 +411,6 @@ elab "initialCard " n:ident q:num : command => do
   post n.getId (advance M L 1 1)
 theorem final_index : serial false 28 0 0 = 64 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Evaluate the shared-residue joint prices before splitting the payment.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -471,7 +463,6 @@ def meetings (M : Grid) (L : Laws) (s t n m c d : ℕ) : Mat := Id.run do
   return out
 theorem maximal_index : atIndex 8 8 = 44 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Split the joint payment, taking the maximum over the opposite profiles.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -511,7 +502,6 @@ elab "produceCard " src:ident dst:ident q:num r:num init:num p:num m:num : comma
   post dst.getId (withCredits M L N)
 theorem final_share : shareIndex 7 7 = 27 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. One check suffices for the front average across both orders.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -545,7 +535,6 @@ theorem verifyFront {M : Card} {V W : Sheet} {D : Gradient}
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. One packed Pascal update when adjacent digits cannot carry.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -585,7 +574,6 @@ theorem pascal_digit (v i : ℕ)
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The packed polynomial product gives the exact urn sum in each window.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -640,7 +628,6 @@ end
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Check digit bounds once and use a shifted polynomial product for the inner mean.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -686,7 +673,6 @@ theorem compact_eq (m v i d : ℕ) : compact m v i d = average (atBand v) d i :=
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use weighted binomial sums and ignore anonymous order counts beyond the cutoff.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -738,7 +724,6 @@ theorem opposite_eq (r : Bool) (n : ℕ) {f g : Amount} (h : uniformHigh f) (k :
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Packed averages of quoted and distant prices agree with both nested means.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -797,7 +782,6 @@ theorem insideBill_eq (s : Fin 2) (c d : ℕ) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. After compression, anonymous prices ignore the order split of a large group.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -831,7 +815,6 @@ theorem uniform_bill (s : Fin 2) (c d : ℕ) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Evaluate both common quotes with compact background sums.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -879,7 +862,6 @@ theorem flat_eq (i j : Fin 2) (f : Bool) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. An inverse scan rule to share the terminal table across all loads.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -932,7 +914,6 @@ theorem rowRead {t : Prefix → ℕ → Bool} (h : rowScan t = true)
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Verify both signs in each scan to reuse the expensive cross terms.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -960,7 +941,6 @@ theorem costs_ok (e : N.q = M.q) (h : M.costs N V i j = true) (f : Bool) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Check shared-group quotes from the same packed background means.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1001,7 +981,6 @@ theorem parallel_ok (h : M.parallel N V i j = true) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Split large kernel reductions into smaller intervals of active sizes.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1043,7 +1022,6 @@ theorem scanned_parts (h : part q r t 0 (q+1) = true) : scan q r t = true := by
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use packed one-sided shifts and weighted shared values for each joint profile.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1089,7 +1067,6 @@ theorem passage_eq (n m c d : ℕ) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use compressed corridor payments in the joint-profile scan.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1130,7 +1107,6 @@ theorem paidPairs_eq : M.paidPairs N i j = N.allPairs M.source i j := by
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Allow an independent certificate for the reserve terms of each card.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1181,7 +1157,6 @@ theorem certified_next (a : Earned q n A)
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The error in each integer Newton step satisfies a quadratic bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1233,7 +1208,6 @@ theorem improve_upper {n x y k : ℕ} (a : n < (x+1)*(x+1)) (h : 0 < x)
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Nine Newton steps give a one-unit interval throughout the price range.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1292,7 +1266,6 @@ theorem guess_bounds {n x : ℕ} (a : x*x ≤ n) (b : n < (x+1)*(x+1)) (h : 0 < 
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A checked one-unit upper estimate for the guarded integer square root.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1331,7 +1304,6 @@ theorem root_upper (n : ℕ) (u : n ≤ band*band) :
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Control an average of joint integer square roots by the two ordinary averages.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1399,7 +1371,6 @@ theorem average_cs (f g h : ℕ → ℕ) (H : ∀ i, (f i-1)*(f i-1) ≤ g i*h i
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Apply Cauchy after the far-background average and use packed shared prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1455,7 +1426,6 @@ theorem capMean_ok (d i : ℕ) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Bound shared populations using the exact small-group bids or the averaged square roots.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1505,7 +1475,6 @@ end Card
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Both conditional pricing operators preserve the capped joint estimate.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1546,7 +1515,6 @@ end Card
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Transfer successful mixed tests back to the full shared-residue rules.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1606,7 +1574,6 @@ theorem mixed_ok (h : M.testMixed N i j = true) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Produce independent bids from the certified inner Cauchy envelope.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -1682,7 +1649,6 @@ elab "produceMixed " src:ident dst:ident q:num r:num p:num m:num : command => do
   post dst.getId (withAverages M L N)
 theorem first_square : up 4 = 2 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Use the constant terminal row directly as both reserve estimates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1718,7 +1684,6 @@ theorem first_reserve (a : M.start = true) (h : M.testRise s = true) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The reserve transform also loses dependence on large anonymous order counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1771,7 +1736,6 @@ end Card
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Compress the scalar tests for all profiles after the reserve scan.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1807,7 +1771,6 @@ theorem costFar_eq (N : Card) (i : Fin 2) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Assemble compact scan proofs for either direction of a pair.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1859,7 +1822,6 @@ theorem certifyRear (a : ∀ s, M.testRise s = true → Reserve M.q D (M.arm s) 
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Represent each scalar reserve row by certified linear and squared windows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1925,7 +1887,6 @@ end Envelope
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Transfer squared reserve checks from packed price rows to arbitrary admissible shifts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -1968,7 +1929,6 @@ theorem Correct.square (h : A.Correct D) (j e d : ℕ) (a : j+e ≤ d) (b : d �
 end Invoice.Fast.Envelope
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Tie every reserve check to its canonical compact row.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2017,7 +1977,6 @@ theorem rowValues (a : M.start = false) (k : Prefix) (z d : ℕ) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. An audited reserve row supplies both scalar estimates of a full card.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2060,7 +2019,6 @@ theorem audited (a : M.start = false) (h : M.audit W s D = true)
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Produce the compact scalar envelopes and all squared shift rows for auditing.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -2085,7 +2043,6 @@ elab "produceReserve " src:ident dst:ident q:num r:num p:num m:num : command => 
   laneEmit dst.getId (val.toList.map Array.toList)
 theorem final_axis : 4+2*8+1 < (22:ℕ) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Use a single scalar audit before either target order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2103,7 +2060,6 @@ theorem auditFront (h : (front q T).audit W 0 D = true)
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Check the low and high active sides of a joint scan separately.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2142,7 +2098,6 @@ theorem mixed_halves (a : M.mixedFirst N i j = true) (b : M.mixedLast N i j = tr
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Share reserve preparation and packed binomial means during proposal creation.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -2179,7 +2134,6 @@ def complete (M : Grid) (B : Array Grid) (L : Laws) (N : Grid) : Grid := Id.run 
           let d := M.q-n-m-c
           rows := flexBid (B[d]?.getD M) L { N with q := n+m+c } n m c rows
   return { N with rows }
--- 2026-12-19, Kasimir. Store trailing zero limbs as shifts in the auxiliary
 def putReserve := laneEmit
 elab "nextCard " src:ident reserve:ident dst:ident q:num r:num p:num m:num : command => do
   let name := (← getCurrNamespace) ++ src.getId
@@ -2192,7 +2146,6 @@ elab "nextCard " src:ident reserve:ident dst:ident q:num r:num p:num m:num : com
   post dst.getId (complete M B L N)
 theorem low_bit : 192+192 = (384:ℕ) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. A rounded ratio bound propagates through a binomial draw and the reserve discount.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2245,7 +2198,6 @@ theorem scale_drop (D : Gradient) {a b n z : ℕ} (k : ℕ)
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Detect scalar rows on which a bounded set of shifts suffices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2295,7 +2247,6 @@ theorem late_shift {j d : ℕ} (a : A.cut ≤ j) (b : j ≤ d) :
 end Invoice.Fast.Envelope
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Propagate a discounted shift through the full row after checking its ratio.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2343,7 +2294,6 @@ theorem correct_slim (h : ∀ d ≤ A.m, A.slim D d = true) : A.Correct D := by
 end Invoice.Fast.Envelope
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use the short scan whenever the row itself certifies the ratio bound.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2373,7 +2323,6 @@ theorem short_reserve (a : M.start = false) (h : M.shortAudit W s D = true)
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Split the exact terminal-corridor check at large loads.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2402,7 +2351,6 @@ theorem exact_halves (a : M.exactFirst N i j = true) (b : M.exactLast N i j = tr
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Control anonymous off-diagonal entries by the corresponding full prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2448,7 +2396,6 @@ end Card
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use the full diagonal estimate for every anonymous common charge.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2497,7 +2444,6 @@ theorem rapid_ok (e : N.q = M.q) (d : ∀ s t, M.dominates s t = true)
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Produce anonymous full quotes using only their conditional single-owner prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -2537,7 +2483,6 @@ elab "lightCard " src:ident reserve:ident dst:ident q:num r:num p:num m:num : co
   post dst.getId (complete M B L N)
 theorem high_index : key false 0 0 9 = 45 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. The first common quote is independent of the two outer counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2577,7 +2522,6 @@ theorem start_score {q : ℕ} (e : q ≤ 28) (h : testStart V W i j f = true) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use one terminal scalar quote and one monotonicity check at every load.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2623,7 +2567,6 @@ theorem start_rise {q : ℕ} (e : q ≤ 28) (h : (firstCard 28 W).testRise i = t
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The shared terminal group completes the single-load certificate.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2666,7 +2609,6 @@ theorem all_initial (h : ∀ i j f, testStart V W i j f = true)
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. One checked terminal plate covers every requested load.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2690,7 +2632,6 @@ theorem initial_done {q : ℕ} (e : q ≤ 28) : Card.initial q rearHeaders boot 
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. First pair at load twenty-eight.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2748,7 +2689,6 @@ theorem paid281 : Earned 28 1 step281 := by
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Add one unseen visitor and project away its irrelevant terminal labels.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2782,7 +2722,6 @@ theorem finish_eq (U : ℕ) (s : Bool) (a : Marks q) (w : Fin q → Stop)
 end Pad
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The extra visitor stays inactive during the two draws of the terminal pair.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2821,7 +2760,6 @@ theorem next_one (r : ℕ) (u : Fin 4) (x : Fin 8) (y : Atom) (h : 1 < u) :
 end Pad
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The single-pair expectation is unchanged by a new outer-class visitor.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2855,7 +2793,6 @@ theorem one (U : ℕ) (s t : Bool) (R : Fin 1 → ℕ) (a b : Marks q) (same : P
 end Pad
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. The irrelevant extra visitor changes none of the active or nearby population indices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2894,7 +2831,6 @@ theorem extendedNear (f : Cross) (a b : Marks q) (o : Bits q) :
 end Pad
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Transfer a terminal layer to any lower load, retaining the same compact prices.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2941,7 +2877,6 @@ theorem lesser_far (o : Bits q) (a : Marks q) (e : q ≤ t) :
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Use the already verified load-28 first pair for the remaining loads.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -2979,7 +2914,6 @@ theorem first_at (q : ℕ) (e : q ≤ 28) : Earned q 1 step281 :=
 end Invoice.Fast.Card
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Share all four ordered full and excluded comparisons within a single scan.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3015,7 +2949,6 @@ end Card
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Track anonymous order averages with explicit integer rounding losses.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3065,7 +2998,6 @@ theorem lower (a : ℕ) {u v : Point} {w k δ : ℕ} (p : 0 < k)
 end Invoice.Fast.Ribbon
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Propagate anonymous aggregate bounds through two passive binomial averages.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3098,7 +3030,6 @@ theorem average_charge (n : ℕ)
 end Invoice.Fast.Ribbon
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Route the inner order mean outside both passive draws.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3134,7 +3065,6 @@ theorem settle (a w δ : ℕ) (u : PairFn Amount)
 end Invoice.Fast.Ribbon
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. A scalar certificate for a high-group order average.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3176,7 +3106,6 @@ theorem coin_ok (h : check M G = true) (a c d : ℕ) (e : a+c+d ≤ M.q) :
 end Invoice.Fast.Ribbon
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Charge the excluded and full anonymous columns from a single order summary.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3215,7 +3144,6 @@ theorem summary_ok (h : check M G = true) (n c d : ℕ) (e : n+c+d ≤ M.q) :
 end Invoice.Fast.Ribbon
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Apply the scalar aggregate to a front card.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3255,7 +3183,6 @@ theorem bill_ok (e : N.q = M.q) (r : N.r = false) (d : ∀ s t, M.dominates s t 
 end Invoice.Fast.Ribbon
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Split a single active-size check along the remaining passive population.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -3296,7 +3223,6 @@ theorem strip_join (p : n ≤ 8) (A : strip q r t n 0 i = true)
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
--- 2026-12-19, Kasimir. Propose scalar order summaries, then emit the usual compact front price array.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 set_option maxHeartbeats 28000000
 set_option maxRecDepth 30000
@@ -3340,7 +3266,6 @@ elab "ribbonCard " src:ident reserve:ident scalarGrid:ident dst:ident q:num p:nu
   post dst.getId (complete M B L N)
 theorem scalarCostCheck : key false 0 0 28 = 64 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
--- 2026-12-19, Kasimir. Expand interval cuts as separate kernel decisions.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section

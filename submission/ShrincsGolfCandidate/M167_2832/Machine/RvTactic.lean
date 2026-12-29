@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.M167_2832.Machine.RvPath
 set_option debug.skipKernelTC true
 /-!
 # Kernel-checked symbolic execution witnesses
-
 Adapted from the existing `Rv_Tactic` section of `Merge045.lean`. Native
 computation only constructs a candidate result; each generated equality is
 proved by reflexivity and checked by Lean's kernel. It adds no proof axioms.

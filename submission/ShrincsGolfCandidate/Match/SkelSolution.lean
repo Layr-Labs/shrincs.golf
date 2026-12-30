@@ -1297,7 +1297,7 @@ section
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes:Nat := 2556 + Survive.relocatedSignBytes + 6677
+def SignerCode.bytes:Nat := 2556 + 15450 + 6677
 open Survive Sr.UO.Retry in
 theorem scheduled_extent (src:SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 147 ∧

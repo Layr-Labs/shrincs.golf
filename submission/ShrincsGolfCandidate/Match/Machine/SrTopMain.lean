@@ -200,7 +200,7 @@ private theorem steps_bound {n cost : Nat} {t : MachineState} (run : Steps im s 
     n ≤ cost := by
   induction run with
   | refl => exact le_rfl
-  | @step _ _ _ i _ _ _ _ _ _ ih =>
+  | @step _ _ _ i _ _ _ _ _ ih =>
     have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
     omega
 

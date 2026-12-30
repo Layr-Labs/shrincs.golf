@@ -27,7 +27,7 @@ def pathRun (cfg : Config) (image : Image) (stop : Word) :
       match classify instruction with
       | none => none
       | some micro =>
-        match symMicro cfg pc (markSix state pc instruction) micro with
+        match symMicro cfg pc state micro with
         | none => none
         | some (state', control) =>
           match literalNext pc control with
@@ -85,9 +85,10 @@ theorem pathRun_sound (cfg : Config) (image : Image) (stop : Word) (s : MachineS
                     simp only [Option.some.injEq] at h
                     subst result
                     obtain ⟨hsteps, hsub, hecall⟩ := ih _ _ _ ht hobligations
-                    obtain ⟨hsub', hstep, obs⟩ := marked_sound hs s
+                    obtain ⟨hsub', hstep⟩ := symMicro_sound hs s
                       (fun obligation hmem => hobligations obligation (hsub hmem))
                     refine ⟨?_, List.Subset.trans hsub' hsub, hecall⟩
-                    refine Steps.step (i := instruction) (fetch_toState image state s pc |>.trans hf) ?_ hsteps obs
+                    apply Steps.step (i := instruction) (fetch_toState image state s pc |>.trans hf)
                     · rw [classify_sound hm, hstep, literalNext_sound hn]
+                    · exact hsteps
 end ShrincsGolfCandidate.M167_2832.Machine.Rv

@@ -1058,7 +1058,7 @@ theorem generate (hc : At im) (blocks : Blocks im) (pc : s.pc = 0x2c40)
   intro g
   obtain ⟨v,run,merge,gv,mv⟩ := call_run hc pc h20 here hi hj inp args hd hz hn
   have act := mergeRun blocks (F := 0xf90000) (ra := 0x38bc) (by unfold Stack; decide)
-    merge ((gv _ (by decide)).trans inp.sp) ((mv _).trans inp.ret) rfl hd inp.small rfl
+    merge ((gv _ (by decide)).trans inp.sp) ((mv _).trans inp.ret) rfl hd inp.small
   refine Amt.steps (k1 := 24) (K := 58 + 37*cap 0 d + 4) run le_rfl le_rfl
     (Amt.bind act (Nat.le_add_right _ _) ?_)
   rintro w val k m hk ⟨hm,ret,fr⟩

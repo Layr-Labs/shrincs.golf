@@ -707,7 +707,7 @@ theorem convert_cosets (hc : Placed im l) (addr : Keygen.Table ro)
 private theorem ordinary_bound {k c : Nat} (run : Steps im s k c t) : k ≤ c := by
   induction run with
   | refl => exact le_rfl
-  | @step _ _ _ i _ _ _ _ _ _ ih =>
+  | @step _ _ _ i _ _ _ _ _ ih =>
     have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
     omega
 
@@ -1072,7 +1072,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1222 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1241 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1099,7 +1099,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 11818 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 11837 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1911,13 +1911,13 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1222 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1241 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
     simp only [List.length_append, Lower.books_length, fTables_length, show offerBytes.length = 32 from rfl]
   have hs2 : CodeAt p.image 0x4e68#64 BootPack.s2SlotCode := embeddedAt
-  have hlz : CodeAt p.image 0x23e4#64 (Lz.SgC.lzLoopCode ++ LzSg.retCode) := CodeAt.sub (p.codeAt_pnExit h) 0 27 (by decide)
+  have hlz : CodeAt p.image 0x23e4#64 (Lz.SgC.lzLoopCode ++ LzSg.retCode) := CodeAt.sub (p.codeAt_pnExit h) 0 25 (by decide)
   obtain ⟨u1, m1, y1, hm1, hy1, hr1, hu1_pc, hu1_sp, hu1_pad, hu1_suf, hu1_rt, hu1_m⟩ :=
     BootPack.signBoot_core (p.codeAt_entry h) p.convert_fold_at (p.convert_foldGlue1_at h) hs2 hlz
       (p.codeAt_dpRow h) (p.codeAt_copyWords h) (p.codeAt_dpChain h) (p.codeAt_lz1B h) (p.codeAt_buildAllDp h) (p.codeAt_sfg2 h)

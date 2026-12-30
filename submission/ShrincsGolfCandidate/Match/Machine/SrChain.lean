@@ -242,19 +242,11 @@ theorem Amt.steps {n cyc k1 : Nat} {i : OracleComp HashSpec α} {K : Nat} {Q : M
 theorem Amt.bind {i : OracleComp HashSpec α} {j : α → OracleComp HashSpec β} {K M : Nat} {P : MachineState → α → Nat → Nat → Prop}
     {Q : MachineState → β → Nat → Nat → Prop} (h : Amt image s i K P) (hK : K ≤ M)
     (h' : ∀ t a k m, k ≤ K → P t a k m → Amt image t (j a) (M - k) fun u b k' m' => Q u b (k + k') (m + m')) : Amt image s (i >>= j) M Q := by
-  refine ⟨?_,?_⟩
-  · intro Q hcont
-    apply h.1 Q
-    rintro t a c₁ ⟨⟨k, k0, k1, k2, hp⟩, o₁⟩ hst₁
-    apply (h' t a k _ k0 hp).1 Q
-    rintro u b c₂ ⟨⟨k', l0, l1, l2, hq⟩, o₂⟩ hst₂
-    exact hcont u b (c₁.add c₂) ⟨⟨k + k', by omega, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add, Nat.mul_add]; omega, hq⟩, o₁.bind o₂⟩
-      (by simp only [ExecCost.add]; omega)
   intro fuel hfuel γ cont R hcont
   rw [bind_assoc]
-  apply h.2 fuel (hK.trans hfuel) (fun a => j a >>= cont) R
+  apply h fuel (hK.trans hfuel) (fun a => j a >>= cont) R
   rintro t a c₁ ⟨⟨k, k0, k1, k2, hp⟩, o₁⟩ hst₁
-  apply (h' t a k _ k0 hp).2 (fuel - c₁.steps) (by omega) cont
+  apply h' t a k _ k0 hp (fuel - c₁.steps) (by omega) cont
     (fun e b tb tc => R (e.charge c₁.cycles c₁.blocks) b (c₁.blocks + tb) (c₁.calls + tc))
   rintro u b c₂ ⟨⟨k', l0, l1, l2, hq⟩, o₂⟩ hst₂
   have hc := hcont u b (c₁.add c₂) ⟨⟨k + k', by omega, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add, Nat.mul_add]; omega, hq⟩, o₁.bind o₂⟩

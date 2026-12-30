@@ -11065,7 +11065,7 @@ private theorem steps_boundP5 {im : Image} {s t : MachineState} {n cost : Nat}
     (run : Steps im s n cost t) : n ≤ cost := by
   induction run with
   | refl => exact le_rfl
-  | @step _ _ _ i _ _ _ _ _ _ ih =>
+  | @step _ _ _ i _ _ _ _ _ ih =>
     have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
     omega
 

@@ -743,7 +743,7 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
   have l2 : s2.getMem (s2.getReg .x2 + 120#64) = s.getReg .x1 := by rw [k2 _ (by decide), e.sp]; exact (congrArg s2.getMem (ad8 T.F 120)).trans (by rw [m2, m1, m0, if_pos rfl])
   have a5 : s2.getReg .x27 <<< 3 + 0x117ff8#64 = BitVec.ofNat 64 (aHL + 8 * x) := by
     rw [k2 _ (by decide), r27, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (0x117ff8#64 : Word) = BitVec.ofNat 64 0x117ff8 from rfl, ad8]; congr 1; omega
-  have r3 := symRun_away mk1 rfl (CodeAt.sub hc.mark 2 7 (by decide)) (by rcases hc.site with hb|hb <;> rw [hb] <;> rfl) s2 q2
+  have r3 := symRun_reloc mk1 rfl (CodeAt.sub hc.mark 2 7 (by decide)) s2 q2
     (by
       simp only [Result.obligs, mk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evL _ 3 (by decide)]; rw [a5, k2 .x2 (by decide), e.sp]
       exact ⟨ok (by omega) (by omega), (ad8 T.F 120).symm ▸ ok (by omega) (by omega)⟩)

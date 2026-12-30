@@ -245,7 +245,7 @@ private def FieldRegs (s:MachineState) (f:Nat):Prop :=
   s.getReg .x29 = fldMask f ∧
   s.getReg .x31 = BitVec.ofNat 64 (fldStride f)
 shrincs_block fldBodyBlock:=follow {} (fieldsPC 104) (wireFieldBody.take 1) SymState.init
-  [(0x25f4#64, vfFunnel), (fieldsPC 105, wireFieldBody.drop 1)]
+  [(0x2644#64, vfFunnel), (fieldsPC 105, wireFieldBody.drop 1)]
 private theorem fld_shift_facts : ∀ f:Fin 138,
     (BitVec.ofNat 64 (fldOff f.val)).toNat % 64 = fldOff f.val % 64 ∧
     (BitVec.ofNat 64 (fldOff f.val) ^^^ 63#64).toNat % 64 = 63 - fldOff f.val % 64 ∧
@@ -553,13 +553,13 @@ private theorem fstored_w2 {s:MachineState} {f v:Nat} (hf:133 ≤ f) (h:FStored 
   · simpa using h 1 (by rw [hw]; omega)
 private theorem unpack_good (s:MachineState) (raw:Sig) (p:ParsedSig)
     (hpc:s.pc = VF_PC_unpack_sig) (x3:s.getReg .x3 = 0x1000#64) (hro:VfRodataAt s) (htab:TableAt s) (hraw:readBuffer s 80 2753 = raw)
-    (hz:(∀ i:Nat, 8 ≤ i → i < 64 → (s.getMem 2832#64).getLsbD i = false)) (hp:decodeSig raw = some p) :
-    ∃ t, Steps verifyImage s 12755 18701 t ∧ RegsPreserved (.x4 :: allClob) s t ∧
+    (hp:decodeSig raw = some p) :
+    ∃ t, Steps verifyImage s 12759 18705 t ∧ RegsPreserved (.x4 :: allClob) s t ∧
       MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ VfBases t ∧
       ∃ ds, decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
         RawSigAt t (rawFields raw ds):=by
   obtain ⟨u, ds, st, pu, ru, ra, h8, h9, h18, h20, mu, hr, dec, salt, digs, nonce⟩ :=
-    unpack_before_chains s raw p hpc x3 hraw hro htab hz hp
+    unpack_before_chains s raw p hpc x3 hraw hro htab hp
   obtain ⟨len, valid⟩:=(valid_iff_getD _ _).mp (encode_of_decodeChecked dec).2
   rw [smallRad_length] at len
   have du:DigitsAt u ds:=by
@@ -688,7 +688,7 @@ private theorem unpack_good (s:MachineState) (raw:Sig) (p:ParsedSig)
       rfl
     rw [this]; exact R3 .x1 (by decide)
   have e6:=fld_ret w5 (by rw [p5]; rfl) (u.getReg .x1 &&& ~~~1#64) (by rw [x30])
-  have ST:Steps verifyImage s 12755 18701 (w5.setPC (u.getReg .x1 &&& ~~~1#64)) :=
+  have ST:Steps verifyImage s 12759 18705 (w5.setPC (u.getReg .x1 &&& ~~~1#64)) :=
     ((((((((((((st.trans c1).trans e1).trans sv).trans e2).trans c2).trans e3).trans s3).trans e4).trans
       c3).trans e5).trans s5).trans e6).of_eq rfl rfl
   have mT5 : ∀ a:Word, (a.toNat < 0x10a0 ∨ 0x10e8 ≤ a.toNat) →
@@ -748,7 +748,7 @@ private theorem unpack_good (s:MachineState) (raw:Sig) (p:ParsedSig)
     rw [k1, k2] at CQ
     exact CQ
 theorem unpack_spec:UnpackSpec:=by
-  intro s raw hpc x3 hro htab hraw hz
+  intro s raw hpc x3 hro htab hraw
   cases e:decodeSig raw with
   | none =>
     by_cases hs:(raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
@@ -759,17 +759,17 @@ theorem unpack_spec:UnpackSpec:=by
         rw [if_pos hs, decodeChecked, if_pos h] at e
         cases e
       obtain ⟨u, st, pu, ru, _, _, _, _, hb, mu, _, hl, _⟩ :=
-        unpack_suffix_prefix s raw hpc x3 hraw hro htab hz hs
+        unpack_suffix_prefix s raw hpc x3 hraw hro htab hs
       obtain ⟨t, st', pt, rt, mt⟩ :=
         suffix_check_wire u (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat (BitVec.isLt _) pu hb hl
       rw [if_neg bad] at st' pt
-      exact ⟨t, 8594, 14540, by decide, by decide, st.trans st',
+      exact ⟨t, 8598, 14544, by decide, by decide, st.trans st',
         ru.trans rt (fun _ h => h) (by decide),
         (unpack_frame mu (by decide)).trans (fun a _ => mt a), pt⟩
     · obtain ⟨_, t, st, pt, rt, mt⟩:=unpack_salt_reject s raw hpc x3 hraw (Nat.le_of_not_gt hs)
       exact ⟨t, 15, 15, by decide, by decide, st, rt, unpack_frame mt (by decide), pt⟩
   | some p =>
     obtain ⟨t, st, rt, mt, pt, post⟩ :=
-      unpack_good s raw p hpc x3 hro htab hraw hz e
-    exact ⟨t, 12755, 18701, by decide, by decide, st, rt, mt, pt, post⟩
+      unpack_good s raw p hpc x3 hro htab hraw e
+    exact ⟨t, 12759, 18705, by decide, by decide, st, rt, mt, pt, post⟩
 end ShrincsGolfCandidate.S2769.Machine.Survive

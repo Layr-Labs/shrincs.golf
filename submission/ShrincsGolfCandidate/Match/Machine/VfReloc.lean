@@ -1873,10 +1873,10 @@ theorem compact_admission : compactSubmission.Admission := by
  | keygen => exact Machine.S54Kg.keygen_valid'
  | sign => exact h.2 .sign
  | verify => exact ⟨size.trans_lt (by decide),(h.2 .verify).2⟩
-theorem add {k s v : Nat} (x : k=2488) (y : s=14750) (z : v=6637) : k+s+v=23875 :=
+theorem add {k s v : Nat} (x : k=2488) (y : s=14757) (z : v=6637) : k+s+v=23882 :=
  congrArg₂ Nat.add (congrArg₂ Nat.add x y) z
 theorem algorithm_bytes :
  (compactImages .keygen).byteSize + (compactImages .sign).byteSize +
- (compactImages .verify).byteSize = 23875 :=
+ (compactImages .verify).byteSize = 23882 :=
   add (Machine.S54Kg.keygen_byteSize' SgReloc.compactSignImage) SgReloc.compact_size size
 end ShrincsGolfCandidate.S2769.Machine.Survive.VfReloc

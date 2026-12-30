@@ -187,7 +187,7 @@ theorem parsed_eq (msg:Message) (p:ParsedSig):PairedVerify.verifyParsedM pk msg 
     as_aux_lemma => rfl
 theorem all_run_of_bgs (BG:BgsVerifySpec) (HT:HtSpec) (PS:PairedPathSpec) (msg:Message) (sig:Sig):Sim (initialState vfSub .verify (msg, pk, sig)) (PairedVerify.verifyIdeal pk msg sig) 255693 255692 Done:=by
   obtain ⟨s, st, pc, ra, sp, x3, hpk, hmsg, hsig, ro, pool, hpath, tab, hz, zero⟩:=verify_startup msg pk sig
-  refine Sim.steps st 110970 (by decide) (by decide) (n:=144723) (K:=144722) ?_
+  refine Sim.steps st 109611 (by decide) (by decide) (n:=144723) (K:=144722) ?_
   rw [pool_shared] at pool
   have hf:Fr pk s:=⟨sp, ro, hpk, pool, hpath⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩:=unpack_spec s sig pc x3 ro tab hsig hz

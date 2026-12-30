@@ -142,7 +142,7 @@ private theorem disk_eq:verifyDisk = pathDisk ++ (tableDisk ++ BootPackVf.vfDisk
   apply congrArg (pathDisk ++ ·); apply congrArg (tableDisk ++ ·); decide +kernel
 theorem verify_startup (msg:Message) (pk:PublicKey) (sig:BitVec (2753 * 8)) :
     let s:=initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 108342 110907 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 106983 109548 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1010#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       t.getReg .x3 = 0x1000#64 ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2753 = sig ∧ VfRodataAt t ∧

@@ -13,18 +13,18 @@ set_option maxHeartbeats 4000000
 def vfFoldGlueCode2:List (BitVec 32):=[0x2f010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xf3dff0ef#32, 0x00450513#32, 0x03500613#32, 0x00600693#32, 0xf2dff0ef#32]
 def vfMainCode2:List (BitVec 32):=[0xee1ff0ef#32, 0xd3c10413#32, 0x00fea4b7#32, 0xcc048493#32, 0x01040513#32, 0x01040593#32, 0x0280006f#32, 0x00048593#32, 0xcec10513#32, 0x00400293#32, 0xeb9ff0ef#32]
 def vfExitCode2:List (BitVec 32):=[0x01018093#32, 0x00fa0137#32]
-def dpRowVf:List (BitVec 32):=[0x00058813#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32, 0x00050313#32, 0x00000393#32, 0x00361893#32, 0x01158e33#32, 0x00053e83#32, 0x01d383b3#32, 0x0075b023#32, 0x00850513#32, 0x00858593#32, 0xffc596e3#32, 0x00369e13#32, 0x01c80e33#32, 0x03c58463#32, 0x00053e83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0x00850513#32, 0x00830313#32, 0x00858593#32, 0xffc590e3#32, 0x04f6f263#32, 0x01158fb3#32, 0x00379e13#32, 0x01c80e33#32, 0x00800513#32, 0x01f59663#32, 0x01128333#32, 0xff800513#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00a30333#32, 0x00858593#32, 0xfdc59ae3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32]
-def dpChainCode2:List (BitVec 32):=[0x00360293#32, 0x0012d293#32, 0x00100a13#32, 0x0145b023#32, 0x00858593#32, 0xfff28293#32, 0xfe029ae3#32, 0x00058513#32, 0x0145b023#32, 0x00858593#32, 0x001a0a13#32, 0xff467ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x014707b3#32, 0x0017d793#32, 0x7a1000ef#32, 0xfff90913#32, 0xfe0918e3#32, 0x00098067#32]
-def bdpH0:List (BitVec 32):=[0x00850593#32, 0x02b00613#32, 0x00800913#32]
-def bdpH1:List (BitVec 32):=[0xdb0ff9ef#32, 0x18f00793#32, 0x58c000ef#32]
-def bdpH2:List (BitVec 32):=[0x96828513#32, 0x02a00613#32]
-def bdpEnd3:List (BitVec 32):=[0x0be00693#32, 0x17a00713#32, 0x0d200793#32]
+def dpRowVf:List (BitVec 32):=[0x00058813#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32, 0xff850313#32, 0x00000393#32, 0x00361893#32, 0x01158e33#32, 0x00053e83#32, 0x01d383b3#32, 0x0075b023#32, 0x00850513#32, 0x00858593#32, 0xfebe76e3#32, 0x00369e13#32, 0x01c80e33#32, 0x00379693#32, 0x00d806b3#32, 0x00800f93#32, 0x00800213#32, 0x02be6463#32, 0x00053e83#32, 0x00833f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0x01f50533#32, 0x00430333#32, 0x00858593#32, 0xfebe70e3#32, 0x02b6e663#32, 0x000fce63#32, 0x00828513#32, 0xff800f93#32, 0x01158e33#32, 0xfcde64e3#32, 0x00068e13#32, 0xfc1ff06f#32, 0x01150333#32, 0xff800213#32, 0xff1ff06f#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0x00008067#32]
+def dpChainCode2:List (BitVec 32):=[0x00260693#32, 0x0016d293#32, 0x00100a13#32, 0x0145b023#32, 0x00858593#32, 0xfff28293#32, 0xfe02dae3#32, 0x00058513#32, 0x0145b023#32, 0x00858593#32, 0x001a0a13#32, 0xfeda6ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x014707b3#32, 0x0017d793#32, 0x7a1000ef#32, 0xfff90913#32, 0xfe0918e3#32, 0x00098067#32]
+def bdpH0:List (BitVec 32):=[0x00850593#32, 0x02a00613#32, 0x00800913#32]
+def bdpH1:List (BitVec 32):=[0xdb0ff9ef#32, 0x18e00793#32, 0x58c000ef#32]
+def bdpH2:List (BitVec 32):=[0x81830513#32, 0x02900613#32]
+def bdpEnd3:List (BitVec 32):=[0x0bd00693#32, 0x17800713#32, 0x0d100793#32]
 def buildAllDpTailBlock:List (BitVec 32):=[0x00ff9537#32, 0xe3050513#32, 0x3c100293#32]
-def buildAllDpMid:List (BitVec 32):=[0x574000ef#32, 0x18f00793#32, 0x56c000ef#32, 0x03600613#32, 0x00700913#32, 0xd7cff9ef#32]
-def buildAllDpH1:List (BitVec 32):=[0x1bc00793#32, 0x558000ef#32, 0x03500613#32, 0x550000ef#32, 0x00fea5b7#32, 0x4e058593#32, 0x00700913#32, 0xd5cff9ef#32, 0x1b700793#32, 0x538000ef#32]
-def buildAllDpH4:List (BitVec 32):=[0x1c100793#32, 0x530000ef#32]
-def buildAllDpH2:List (BitVec 32):=[0xf11ff0ef#32, 0x95858513#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0x50c000ef#32, 0x0ef00293#32]
-def buildAllDpTail2:List (BitVec 32):=[0xef5ff0ef#32, 0x1c100793#32, 0x4fc000ef#32, 0xd0c10513#32, 0x00600293#32]
+def buildAllDpMid:List (BitVec 32):=[0x574000ef#32, 0x18e00793#32, 0x56c000ef#32, 0x03500613#32, 0x00700913#32, 0xd7cff9ef#32]
+def buildAllDpH1:List (BitVec 32):=[0x1bb00793#32, 0x558000ef#32, 0x03400613#32, 0x550000ef#32, 0x00fea5b7#32, 0x4e058593#32, 0x00700913#32, 0xd5cff9ef#32, 0x1b600793#32, 0x538000ef#32]
+def buildAllDpH4:List (BitVec 32):=[0x1c000793#32, 0x530000ef#32]
+def buildAllDpH2:List (BitVec 32):=[0xf11ff0ef#32, 0x95858513#32, 0x0d400693#32, 0x1a600713#32, 0x18b00793#32, 0x50c000ef#32, 0x0ef00293#32]
+def buildAllDpTail2:List (BitVec 32):=[0xef5ff0ef#32, 0x1c000793#32, 0x4fc000ef#32, 0xd0c10513#32, 0x00600293#32]
 def tailBytes2:List Byte:=[0#8] ++ foldDescBytes ++ (RankBoot.masks.drop 1).take 13
 theorem tailBytes2_len:tailBytes2.length = 50:=by decide +kernel
 def vsgAndTail2:List Byte:=RankBoot.CwGen.pairPacket ++ (RankVf.vsgCompact ++ tailBytes2)
@@ -250,9 +250,9 @@ private def dpVfBodyClob:List Reg:=[.x5, .x6, .x7, .x10, .x11, .x16, .x17, .x28,
 def dpVfP2Cost (n:Nat):Nat:=9 * n
 def dpRowVfCost (W L S:Nat):Nat :=
   let n2:=L - W
-  let c2:=3 + dpVfP2Cost n2 + 1
-  let c34:=if S ≤ L then 0 else 4 + 10 * (S - L) + (if W + L < S then 2 else 0)
-  8 + 6 * W + c2 + c34 + 5
+  let c2:=7 + dpVfP2Cost n2 + 1
+  let c34:=if S ≤ L then 0 else 6 + 9 * (S - L) + (if W + L < S then 7 else 2)
+  8 + 6 * W + c2 + c34 + 4
 private theorem dpVf_p1_loop {im:Image} {pc:Word} (hc:CodeAt im (pc + W 32) dpVfP1Code)
     {w p k src dst L:Nat} (hw:1 < w) (hW:widthAt w p k ≤ L) :
     ∀ (rem x:Nat) (s:MachineState), 1 ≤ rem → x + rem = widthAt w p k →
@@ -1789,7 +1789,7 @@ theorem buildAllDp2_run {im:Image}
     (hcH2:CodeAt im 0x2280#64 buildAllDpH2)
     (hcT:CodeAt im 0x229c#64 buildAllDpTail2)
     {s:MachineState} (hpc:s.pc = 0x2200#64) (h2:s.getReg .x2 = W 0xffffc4) (h10:s.getReg .x10 = W 0xff4a38) :
-    ∃ t, Steps im s 67243 67243 t ∧ t.pc = 0x22b0#64 ∧
+    ∃ t, Steps im s 65884 65884 t ∧ t.pc = 0x22b0#64 ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x10 = W 0xfffcd0 ∧
       t.getReg .x11 = W 0xff2568 ∧ t.getReg .x5 = W 6 ∧
       DataAt DpBoot.tables 0xff4a40 t ∧ DataAt PairedDisk.block 0xfea4e0 t ∧
@@ -2278,7 +2278,7 @@ theorem buildAllDp2_run {im:Image}
       (by rw [List.length_append, List.length_append, hlen0, hlen1a, hlen9a])
     exact joinData j3 h10 (by rw [List.length_append, List.length_append, List.length_append, hlen0, hlen1a, hlen9a, hlen9b])
       (by rw [List.length_append, List.length_append, List.length_append, hlen0, hlen1a, hlen9a, hlen9b])
-  have hsteps:Steps im s 67243 67243 t:=by
+  have hsteps:Steps im s 65884 65884 t:=by
     have hchain:=hr0 |>.trans hj0j |>.trans hj0 |>.trans hr1 |>.trans hr1a |>.trans hj1 |>.trans hr2 |>.trans hj1j
       |>.trans hr2a |>.trans hj2j |>.trans hr2b |>.trans hj2 |>.trans hr3 |>.trans hr3a |>.trans hj3 |>.trans hr4
       |>.trans hr4a |>.trans hj4 |>.trans hr5 |>.trans hj4j |>.trans hr5a |>.trans hj5 |>.trans hr6
@@ -2463,7 +2463,7 @@ theorem verifyBoot_core2 {im:Image} (safe:im.code.all (Survive.safeRegWord .x3 0
     (x3:s.getReg .x3 = 0x1000#64)
     (hdisk:DataAt vfDiskPacked2 0xfffcb0 s)
     (hzero : ∀ a:Word, 0xfe9cc0 ≤ a.toNat → a.toNat < 0xfffc40 → s.getMem a = 0#64) :
-    ∃ t, Steps im s 108269 110834 t ∧ t.pc = 0x2450#64 ∧
+    ∃ t, Steps im s 106910 109475 t ∧ t.pc = 0x2450#64 ∧
       t.getReg .x1 = 0x1010#64 ∧ t.getReg .x2 = W 0xfa0000 ∧
       VfRodataAt t ∧ DataAt PairedDisk.pool 0xfe9cc0 t ∧
       MemEqOutside [(0xfe9cc0, 0x1000000)] s t:=by
@@ -2730,7 +2730,7 @@ theorem verifyBoot_core2 {im:Image} (safe:im.code.all (Survive.safeRegWord .x3 0
     change sR.getReg .x3 + 16#64 = _
     rw [Survive.stepReg safe pre x3]
     rfl
-  have hsteps:Steps im s 108269 110834 t:=by
+  have hsteps:Steps im s 106910 109475 t:=by
     have hchain:=pre.trans hrEX
     exact Steps.of_eq hchain
       (by rw [FoldGenVf.odd_hits, FoldGenVf.even_hits]; unfold FoldGenVf.tabStepsV; decide)

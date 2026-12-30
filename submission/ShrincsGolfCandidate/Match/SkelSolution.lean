@@ -1297,15 +1297,15 @@ section
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes:Nat := 2488 + Survive.relocatedSignBytes + 6637
+def SignerCode.bytes:Nat := 2556 + Survive.relocatedSignBytes + 6669
 open Survive Sr.UO.Retry in
 theorem scheduled_extent (src:SignerCode) :
-    (Machine.S54Kg.emuKeygenImage.code.length = 130 ∧
-      Machine.S54Kg.emuKeygenImage.data.length = 1968) ∧
+    (S54Kg.emuKeygenImage.code.length = 147 ∧
+      S54Kg.emuKeygenImage.data.length = 1968) ∧
     (src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1222) ∧
-    (Survive.verifyImage.code.length = 1560 ∧ Survive.verifyImage.data.length = 945) := by
+    (Survive.verifyImage.code.length = 1557 ∧ Survive.verifyImage.data.length = 945) := by
   have lens:src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1222 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
-  exact ⟨⟨Machine.S54Kg.keygen_extent'.1, Machine.S54Kg.keygen_extent'.2.1⟩,
+  exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     lens,
     by dsimp only [Survive.verifyImage]; exact verifyCode_length,
     by dsimp only [Survive.verifyImage]; exact verifyDisk_length⟩
@@ -1317,7 +1317,7 @@ set_option maxRecDepth 8000 in
 theorem paired_programs:∀ p, Top.PairedProgOkP layout69 Survive.VfReloc.compactImages p := by
   intro p
   cases p with
-  | keygen => exact Machine.S54Kg.keygen_ok Survive.SgReloc.compactSignImage
+  | keygen => exact S54Kg.keygen_ok Survive.SgReloc.compactSignImage
   | sign => exact Survive.SgReloc.compact_ok
   | verify => exact Survive.VfReloc.compact_verify_ok
 theorem certificate_of_open

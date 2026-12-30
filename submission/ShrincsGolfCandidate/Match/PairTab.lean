@@ -328,9 +328,10 @@ elab "Chain.lits% " k:num : term => do
   let ty := mkApp (mkConst ``List [Level.zero]) (mkApp (mkConst ``List [Level.zero]) (mkConst ``Nat))
   let v ← unsafe evalExpr (List (List ℕ)) ty e
   return toExpr v
-def Z1 : List (List ℕ) := Chain.lits% 1
-def Z2 : List (List ℕ) := Chain.lits% 2
-def Z3 : List (List ℕ) := Chain.lits% 3
+-- Proof witnesses only: retain the literals for kernel reduction, not native code generation.
+noncomputable def Z1 : List (List ℕ) := Chain.lits% 1
+noncomputable def Z2 : List (List ℕ) := Chain.lits% 2
+noncomputable def Z3 : List (List ℕ) := Chain.lits% 3
 theorem test_cons (b Z : ℕ) (l : List ℕ) (ls : List (List ℕ)) :
     Fast.test 46 80 (2^360+1) 57640 b Z (l :: ls) =
       (Fast.verifyRows 46 80 (2^360+1) 57640 (b+1)

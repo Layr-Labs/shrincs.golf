@@ -1287,7 +1287,7 @@ def pathHeadWords : List (BitVec 32) := [
 /-- Yukon R-s2 (idea: Yukon K5; layout survey: unit W): the signer's rank extraction words 9..20
 (`ranksCode.drop 9`), at 0x3180. -/
 def ranksTailWords : List (BitVec 32) := [
-  0xeca58593#32, 0x00ff32b7#32, 0xeca5c303#32, 0x006282b3#32,
+  0xec658593#32, 0x00ff32b7#32, 0xec65c303#32, 0x006282b3#32,
   0x0005c303#32, 0x96628823#32, 0x00158593#32, 0xfec596e3#32,
   0xe55fe06f#32, 0xfff28293#32, 0x003b1313#32, 0xedcff06f#32]
 

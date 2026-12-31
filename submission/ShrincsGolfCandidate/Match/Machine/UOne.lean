@@ -1372,20 +1372,4 @@ set_option maxRecDepth 8192
 def paddedRanks (jump : BitVec 32) := ranksCode.take 7 ++ [jump]
 def sRanks := paddedRanks 0xb49fb06f#32
 def vRanks := paddedRanks 0x4180006f#32
-theorem rank_lengths : sRanks.length = 8 ∧ vRanks.length = 8 := by decide +kernel
-theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
-    (h : CodeAt im p (paddedRanks w)) (hcode : CodeAt im q Unpack.code)
-    (dec : decodeInstruction w = some (.base (.JAL .x0 d)))
-    (e : p + 28 + signExtend21 d = q) :
-    CodeAt im p (ranksCode.take 7) ∧ Unpack.Link im (p+28) := by
-  have n : (paddedRanks w).length = 8 := rfl
-  have a := CodeAt.sub h 0 7 (by rw [n];decide)
-  have b := CodeAt.sub h 7 1 (by rw [n])
-  rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
-  exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (hu : CodeAt im 0x2558#64 Unpack.code)
-    (r : CodeAt im 0x69f4#64 sRanks) :
-    CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
-    Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) :=
-  call_gate (d := 2079560#21) (w := 0xb49fb06f#32) r hu rfl rfl
 end ShrincsGolfCandidate.S2769.Machine.Mid.Pack

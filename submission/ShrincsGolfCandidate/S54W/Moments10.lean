@@ -15,12 +15,6 @@ theorem single (k : Nat) (s : Bool) (v : Visitors U q) (p : Pth U) :
   refine Eq.trans ?_ (pi_mean (A := fun r => Fin q → Slot r)
     (fun r b => frac s v p r b ^ k))
   exact umean_congr fun w => by rw [factor, prod_pow]
-theorem paired (s t : Bool) (v : Visitors U q) (p z : Pth U) :
-    umean (Ranks q) (fun w => cov s (v,w) p * cov t (v,w) z) =
-    ∏ r, joint s t v p z r := by
-  refine Eq.trans ?_ (pi_mean (A := fun r => Fin q → Slot r)
-    (fun r b => frac s v p r b * frac t v z r b))
-  exact umean_congr fun w => by rw [factor, factor, prod_mul_distrib]
 def marginal (U q k : Nat) :=
   umean (Visitors U q) fun v => umean (Pth U) fun p =>
     (3*(∏ r, moment k true v p r) + 5*(∏ r, moment k false v p r))/8
@@ -43,39 +37,8 @@ def paths (K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ) :=
   umean (Visitors U q) fun v => umean (Pth U) fun p =>
     ∑ z : Pth U, if z = p then 0 else ∏ r, K v p z r
 def exactLaw (v : Visitors U q) (p z : Pth U) := joint (lane p) (lane z) v p z
-theorem raw_eq :
-    off (U := U) (q := q) (fun H p z => X H p * X H z) =
-      paths (exactLaw (U := U) (q := q)) := by
-  unfold off
-  rw [umean_prod]
-  apply umean_congr
-  intro v
-  rw [commute]
-  apply umean_congr
-  intro p
-  rw [umean_sum univ (fun z w => if z = p then 0 else X (v,w) p * X (v,w) z)]
-  apply sum_congr rfl
-  intro z _
-  by_cases e : z = p
-  · simp only [if_pos e]
-    unfold umean
-    simp
-  · simp only [if_neg e]
-    exact paired (lane p) (lane z) v p z
 def Upper (K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ) :=
   ∀ v p z r s t, (own p 1 = own z 1 → s = t) → joint s t v p z r ≤ K v p z r
-theorem raw_upper {K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ} {B : ℚ}
-    (hk : Upper K) (hb : paths K ≤ B) : PairLe U q B := by
-  unfold PairLe
-  rw [raw_eq]
-  refine le_trans (umean_mono fun v => umean_mono fun p => sum_le_sum fun z _ => ?_) hb
-  by_cases e : z = p
-  · simp [e]
-  simp only [if_neg e]
-  have h (s : Bool) (y : Pth U) (r : Fin 15) (b : Fin q → Slot r) :
-      0 ≤ frac s v y r b := umean_nonneg fun _ => by split <;> norm_num
-  exact prod_le_prod (fun r _ => umean_nonneg fun b =>
-    mul_nonneg (h _ _ _ b) (h _ _ _ b)) (fun r _ => hk v p z r _ _ fun eq => same_lane z p eq)
 theorem child_inj {r o x y : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r)
     (hy : y < 2 ^ roundL r) (e : child r o x = child r o y) : x = y := by
   unfold child roundL at *

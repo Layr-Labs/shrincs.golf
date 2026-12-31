@@ -158,10 +158,6 @@ def RunChainBase (tab : Nat) (image : Image) (base : Word) (l : Fin 4) (c : Nat)
 abbrev RunChain (image : Image) (base : Word) (l : Fin 4) := RunChainBase (tabBase l) image base l
 def runs (l : Fin 4) (tree lf : Nat) (d : S54F.Digits) (x : S54F.Sends) :=
   (row91 l).runM (address tree lf) d x (row91 l).size
-theorem verify_eq (l : Fin 4) (tree lf nonce : Nat) (ds : List Nat) (x : S54F.Sends) :
-    PairedVerify.foldLeafM l tree lf nonce ds x =
-      (runs l tree lf (fun c => ds.getD c 0) x >>= (row91 l).leafM (address tree lf) nonce) := by
-  rw [PairedVerify.foldLeafM, row91_eq]; rfl
 theorem generate_eq (l : Fin 4) (tree lf : Nat) (co : List Nat) (save : Bool) :
     PairedVerify.NewRow.htLeafM l tree lf co save =
       (runs l tree lf (row91 l).top (startOf l co lf) >>= fun v =>

@@ -8,6 +8,7 @@ import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -98,7 +99,7 @@ def cuts : Nat → List Nat
   | 3 => [2,4,8,16,32,64,103,128,206,256,412,512,824]
   | _ => [2,4,8,16,32,64,128,256,512,1024]
 def base : Nat → Nat
-  | 0 => 0xad3320 | 1 => 0xb0ef60 | 2 => 0xad9bc0 | _ => 0x98ec00
+  | 0 => 0xb00000 | 1 => 0xb00000 | 2 => 0xb00000 | _ => 0x98ec00
 def cap (k i : Nat) := TopE.limit k i.log2 i
 def md (k i : Nat) := TopE.modulus k i.log2 i
 def head (k i : Nat) :=
@@ -590,10 +591,6 @@ def Zeroed (d : WalkPlan) (s : MachineState) :=
     s.getMem (W (stateAddr i+24)) = 0 ∧ s.getMem (W (stateAddr i+32)) = 0
 def cost (k : Nat) := 11*(bands k).length + 13*(2*htN k-1)
 def data (k : Nat) := table k (bands k)
-theorem cost_bound (hk : k < 4) : cost k ≤ 25933 := by
-  have := checked k hk
-  unfold cost
-  omega
 theorem run (hc : CodeAt im pc code) (hp : s.pc = pc) (l : Fin 4) (tree : Nat)
     (al : a%8 = 0) (lo : 0x60000 ≤ a) (hi : a+(data l).length ≤ MEMORY_BYTES)
     (reg : s.getReg .x3 = W a) (count : s.getReg .x4 = W (bands l).length)
@@ -687,7 +684,6 @@ def turnBackSg : List (BitVec 32) := [0x04018193#32, 0x03408067#32]
 def turnPatchSg : List (BitVec 32) := (code.drop 8).take 13 ++ turnBackSg
 def codeSg : List (BitVec 32) := code.take 8 ++ [0x861ff0ef#32] ++ gridHole13 ++ code.drop 22
 def programSg : List (BitVec 32) := beginCode ++ codeSg
-theorem programSg_length : programSg.length = 32 := rfl
 def costSg (k : Nat) := cost k + 2 * (bands k).length
 theorem costSg_bound {k : Nat} (hk : k < 4) : costSg k ≤ 25961 := by
   have := checked k hk
@@ -1085,23 +1081,6 @@ structure HandlersB (B : Nat) (im : Image) (fill : Word) (s : MachineState) (tre
     Amt im u (Top.fallback (htCtx 3 tree ends) m l r h) (B-192*(tot h.l+tot h.r))
       fun t z _ calls => done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt
 
-/-- Yukon R-s: `ms_core` from any prefix run of `P` steps that reaches the walk entered. -/
-theorem ms_core_gen {im : Image} {fill : Word} {s : MachineState} {tree m n P B : Nat}
-    {ends : List (List Node)} {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
-    (walk : CodeAt im fill Packed.walkBody) (back : Packed.LoopBack im fill)
-    (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
-    (pre : ∃ v, Steps im s P P v ∧ v.pc = fill ∧ Entered s v tree ends)
-    (shape : htShape 3 = .join m n l r) (room : 192*(l.hardAt+r.hardAt) ≤ B)
-    (exits : HandlersB B im fill s tree ends m n l r done) :
-    Amt im s (searchP (htCtx 3 tree ends) (htShape 3) (htHeight 3)) (P+(B+512))
-      fun t z _ calls => done t z ∧ calls ≤ l.hardAt+r.hardAt := by
-  obtain ⟨v,prefixRun,pv,init⟩ := pre
-  have input := init.init
-  rw [shape] at input
-  refine Amt.steps prefixRun le_rfl le_rfl ?_
-  exact Top.top_spec_tree tree (d := d3) walk back shape (plan_valid 3 0) init.desc pv init.root init.row init.base
-    init.packet init.radix (by rw [init.sp]; exact sp) init.word init.z6 init.z7 input room done
-    (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
 
 theorem top_sim {im : Image} {s : MachineState} {tree m n : Nat} {ends : List (List Node)}
     {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}

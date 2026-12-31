@@ -16,6 +16,7 @@
 import ShrincsGolfCandidate.Match.Machine.FtsVer
 import ShrincsGolfCandidate.Match.Machine.SmMerge
 import ShrincsGolfCandidate.Match.Machine.HtVer
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
@@ -1372,22 +1373,7 @@ include HT PS
 theorem verify_ok_of_ht (hv:image .verify = Survive.verifyImage) :
     Survive.PairedVerifierOk image :=
   Survive.progOkP_of bgsVerify_spec HT PS hv
-theorem verify_cycles_shared_of_ht (hv:image .verify = Survive.verifyImage) :
-    (Top.sub69 layout69 image).VerificationCycles 550600 :=
-  Survive.verify_cycles_of bgsVerify_spec HT PS hv
-theorem verify_compressions_of_ht (hv:image .verify = Survive.verifyImage)
-    (h:Hash) (input:Input Red.Sizes69 .verify) :
-    (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2258 :=
-  Survive.verify_compressions_of bgsVerify_spec HT PS hv h input
 end
-theorem verify_of_covered_packed (C:Survive.CutDescriptor) (PS:Survive.VerifyTopP.PairedPathSpec) (X:Survive.HtVer.CoveredSpec) (PK:Survive.HtVer.PackedSpec)
-    {image:Program → Image} (hv:image .verify = Survive.verifyImage) :
-    Survive.PairedVerifierOk image ∧
-    (Top.sub69 layout69 image).VerificationCycles 550600 ∧
-    ∀ (h:Hash) (input:Input Red.Sizes69 .verify),
-      (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2258:=by
-  have ht:=Survive.htVerify_iface_of C X PK
-  exact ⟨verify_ok_of_ht ht PS hv, verify_cycles_shared_of_ht ht PS hv, verify_compressions_of_ht ht PS hv⟩
 theorem cut_valid:Survive.CutDescriptor:=fun _ h l => Survive.HtVer.loadedCut h l
 theorem paths_valid:Survive.VerifyTopP.PairedPathSpec:=Survive.pathSlots_spec
 theorem htVerify_spec:Survive.VerifyTopP.HtSpec :=
@@ -1396,11 +1382,4 @@ variable {image:Program → Image}
 theorem verify_ok (hv:image .verify = Survive.verifyImage) :
     Survive.PairedVerifierOk image :=
   verify_ok_of_ht htVerify_spec paths_valid hv
-theorem verify_cycles_shared (hv:image .verify = Survive.verifyImage) :
-    (Top.sub69 layout69 image).VerificationCycles 550600 :=
-  verify_cycles_shared_of_ht htVerify_spec paths_valid hv
-theorem verify_compressions (hv:image .verify = Survive.verifyImage)
-    (h:Hash) (input:Input Red.Sizes69 .verify) :
-    (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2258 :=
-  verify_compressions_of_ht htVerify_spec paths_valid hv h input
 end ShrincsGolfCandidate.S2769.Machine

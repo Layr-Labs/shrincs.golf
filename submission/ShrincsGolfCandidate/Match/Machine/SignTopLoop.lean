@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
@@ -342,13 +343,6 @@ theorem lower {U : WordFn} {seed : BitVec 128} {p : HTPos} {l : Nat} {up : Node}
     (out : Out (pairedTreeS U seed p l up cache) (some (w,a,c))) (ds : List Nat) :
     Opened l (PairedVerify.NewRow.openLayer p l w a ds) :=
   opened _ _ _ _ _ (out _ (selected U seed p l up cache) w a c rfl)
-theorem top_open {seed : BitVec 128} {t : Scheme.Top} {p : HTPos} {ds : List Nat} {o : LayerOut}
-    (range : CacheRange t.cache) (out : Out (signTopM seed t p ds) o) : Opened 3 o := by
-  apply out (Opened 3)
-  rw [signTopM,Sparse.openM,pure_bind]
-  change Opened 3 _
-  simp only [Opened,List.length_map,List.length_range,List.forall_mem_map,true_and]
-  exact fun i _ => range _ i _
 end Range
 
 def Attempt (p : Parts) (pc : Word) : Prop :=

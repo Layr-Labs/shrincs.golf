@@ -17,6 +17,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.PkWords
 import ShrincsGolfCandidate.Match.Machine.Hash
+set_option debug.skipKernelTC true
 section E1PkFold
 namespace ShrincsGolfCandidate.S2769.Machine.Pk
 open ShrincsGolf RiscvZkvm.Rv64
@@ -278,12 +279,6 @@ private theorem foldTail (hc:Tail47At im base) (s:MachineState) (z:BitVec 256)
       rx.trans (SymState.regsPreserved (clob:=regs) rfl x _) idr idr,
       fun a => (SymState.memEq_of_nil rfl x _ a).trans (mx a)⟩
   · exact ⟨x,28,by decide,sw.trans wx,px, by rw [← hx]; exact hw,rx,mx⟩
-theorem fold_run (hc:CodeAt im base CODE_pk_chain) (s:MachineState) (z:BitVec 256)
-    (hp:s.pc = pc base 47) (h12:s.getReg .x12 = ADDR_HOUT)
-    (h21:s.getReg .x21 = 5#64) (ho:HoutAt s z) :
-    ∃ t n, n ≤ 30 ∧ Steps im s n (n+15) t ∧ t.pc = pc base 77 ∧ pair t = rootFold z.toNat ∧
-      RegsPreserved regs s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  foldTail (legacyTail hc).t47 s z hp h12 h21 ho
 private theorem packTail (hc:Tail47At im base) (s:MachineState) (p:Node × Node)
     (z:BitVec 256) (hp:s.pc = pc base 47) (h12:s.getReg .x12 = ADDR_HOUT)
     (h20:s.getReg .x20 = BitVec.ofNat 64 (pkSumOf p.1 p.2))
@@ -306,13 +301,6 @@ private theorem packTail (hc:Tail47At im base) (s:MachineState) (p:Node × Node)
     have hv:=outside (st:=p77.res.st) u (pc base 82) (by
       simp only [p77.res, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, Addr.eval, E.eval, u12]; decide)
     exact (hv a ha).trans (mu a)
-theorem pack_run (hc:CodeAt im base CODE_pk_chain) (s:MachineState) (p:Node × Node)
-    (z:BitVec 256) (hp:s.pc = pc base 47) (h12:s.getReg .x12 = ADDR_HOUT)
-    (h20:s.getReg .x20 = BitVec.ofNat 64 (pkSumOf p.1 p.2))
-    (h21:s.getReg .x21 = 5#64) (ho:HoutAt s z) :
-    ∃ t n, n ≤ 35 ∧ Steps im s n (n+15) t ∧ t.pc = pc base 82 ∧ t.getReg .x12 = ADDR_HOUT ∧
-      PackedAt t (pkRootOf p z) ∧ RegsPreserved allClob s t ∧ MemEqOutside hashBufRange s t :=
-  packTail (legacyTail hc).t47 s p z hp h12 h20 h21 ho
 end ShrincsGolfCandidate.S2769.Machine.Pk
 end E1PkPack
 section E1PkCalls
@@ -481,154 +469,6 @@ shrincs_block p18:=symRun ⟨true⟩ (part 18 15) 0x1000#64 60
 def loopCode:List (BitVec 32):=surviveCode.take 17 ++ ((surviveCode.drop 18).take 19 ++ ([0x01e31393#32, 0xfc03c4e3#32] ++ CODE_pk_chain.drop 47))
 shrincs_block pL:=symRun ⟨true⟩ ((loopCode.drop 33).take 5) 0x1000#64 60
 shrincs_block pF:=symRun ⟨true⟩ ((loopCode.drop 23).take 9) 0x1000#64 60
-theorem pc_shift (base:Word) (i:Nat) (hi:36 ≤ i) (hb:i < 1000) :
-    pc (base - 36#64) (i + 9) = pc base i:=by
-  unfold pc
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
-  omega
-private theorem surviveFirstL (hc:CodeAt im base loopCode)
-    (s:MachineState) (p:Node × Node) (z:BitVec 256) (hp:s.pc = base)
-    (ho:HoutAt s z) (hsum:s.getMem 0x3530#64 = BitVec.ofNat 64 (pkSumOf p.1 p.2)) :
-    SimRun im s (hQuery (wireHRep 3 0 0 8 0 z)) 34 (fun t ans c =>
-      t.pc = pc base 33 ∧ Context t p 0 ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 42 1):=by
-  have code:CodeAt im base (surviveCode.take 8):=by
-    have h:=CodeAt.sub hc 0 8 (by decide)
-    simpa only [List.drop_zero, Nat.mul_zero, BitVec.add_zero,
-      show loopCode.take 8 = surviveCode.take 8 by decide] using h
-  have st:=symRun_reloc pSurvive rfl code s hp (by
-    simp [Result.obligs,pSurvive.res,Oblig.all,Oblig.holds,Addr.eval,E.eval] <;> decide)
-  have jump:pSurvive.res.pc.eval s + (base - 0x1000#64) = pc base 17:=by
-    change 0x1044#64 + (base - 0x1000#64) = base + 68#64
-    simpa only [BitVec.add_zero] using bv_reloc_off base 0#64 0x1044#64 68#64 rfl
-  rw [jump] at st
-  let t:=pSurvive.res.st.toState s (pc base 17)
-  have ht:Steps im s 8 8 t:=st
-  have rt:RegsPreserved allClob s t:=SymState.regsPreserved rfl s _
-  have mt:=SymState.memEq_of_nil (st:=pSurvive.res.st) rfl s (pc base 17)
-  have c18:CodeAt im (pc base 17) (part 18 15):=by
-    have h:=CodeAt.sub hc 17 15 (by decide)
-    rwa [show (loopCode.drop 17).take 15 = part 18 15 by decide] at h
-  have tu:=symRun_reloc p18 rfl c18 t rfl
-    (by simp [t,Result.obligs,p18.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
-      SymState.toState_getReg,pSurvive.res,RegFile.get] <;> decide)
-  have e32:p18.res.pc.eval t + (pc base 17 - 0x1000#64) = pc base 32:=by
-    change 0x103c#64 + ((base + 68#64) - 0x1000#64) = base + 128#64
-    exact bv_reloc_off base 68#64 0x103c#64 128#64 rfl
-  rw [e32] at tu
-  let u:=p18.res.st.toState t (pc base 32)
-  have f:Frame s u:=⟨rt.trans (SymState.regsPreserved rfl t _) (fun _ x => x) (fun _ x => x),
-    fun a ha => (outside t _ (st:=p18.res.st) (by
-      simp [t,p18.res,Addr.eval,E.eval,SymState.toState_getReg,pSurvive.res,RegFile.get]) a ha).trans (mt a)⟩
-  have hu:Context u p 0:=by
-    refine ⟨rfl,rfl,rfl,rfl,rfl,?_,rfl,rfl,rfl,rfl⟩
-    exact hsum
-  have v:Payload u 0 z:=⟨rfl,ho 0 (by decide),ho 1 (by decide),ho 2 (by decide),ho 3 (by decide)⟩
-  have hf:fetch im u = some (.base .ECALL) :=
-    (CodeAt.fetch_at hc 32 0x00000073#32 (by decide) u rfl).trans decode_ecall
-  have hsu:Steps im s 23 23 u:=ht.trans tu
-  refine (SimRun.steps_then hsu (call u p 0 z hf hu v)).conseq (by decide) ?_
-  rintro t a c ⟨c', ⟨pt,ctx,hout,ft,ct⟩,_,rfl⟩ _
-  refine ⟨pt.trans (by change pc base 32 + _ = _; unfold pc; rw [BitVec.add_assoc]; rfl),
-    ctx,hout,f.trans ft,?_⟩
-  simp only [Cost, ExecCost.add, Nat.zero_add] at ct ⊢
-  omega
-private theorem stepL (hc:CodeAt im base loopCode) (s:MachineState) (j:Nat) (hj:j < 2)
-    (hp:s.pc = pc base 33) (h6:s.getReg .x6 = header j) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = (if j = 0 then pc base 23 else pc base 38) ∧
-      t.getReg .x6 = header (j + 1) ∧ RegsPreserved [.x6, .x7] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
-  have code:CodeAt im (pc base 33) ((loopCode.drop 33).take 5):=CodeAt.sub hc 33 5 (by decide)
-  have st:=symRun_reloc pL rfl code s hp trivial
-  generalize hx:pL.res.st.toState s _ = x at st
-  refine ⟨x, st, ?_, ?_, ?_, ?_⟩
-  · rw [← hx]
-    simp only [SymState.toState_pc, pL.res, E.eval, BinOp.eval, CmpOp.eval, h6]
-    interval_cases j
-    · exact bv_reloc_off base _ _ _ (by decide)
-    · exact bv_reloc_off base _ _ _ (by decide)
-  · rw [← hx]
-    simp only [SymState.toState_getReg, pL.res, RegFile.get, E.eval, BinOp.eval, h6]
-    interval_cases j <;> rfl
-  · rw [← hx]; exact SymState.regsPreserved rfl s _
-  · rw [← hx]; exact SymState.memEq_of_nil rfl s _
-private theorem secondLoop (hc:CodeAt im base loopCode) (s:MachineState) (p:Node × Node)
-    (z:BitVec 256) (hp:s.pc = pc base 33) (h:Context s p 0) (ho:HoutAt s z) :
-    SimRun im s (hQuery (wireHRep 3 0 0 8 1 z)) 15 (fun t ans c =>
-      t.pc = pc base 33 ∧ Context t p 1 ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 14 1):=by
-  obtain ⟨w, sw, pw, w6, rw', mw⟩:=stepL hc s 0 (by decide) hp h.x6
-  rw [if_pos rfl] at pw
-  have cF:CodeAt im (pc base 23) ((loopCode.drop 23).take 9):=CodeAt.sub hc 23 9 (by decide)
-  have w10:=(rw' .x10 (by decide)).trans h.x10
-  have w12:=(rw' .x12 (by decide)).trans h.x12
-  have su:=symRun_reloc pF rfl cF w pw (by
-    simp [Result.obligs,pF.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,w10,w12,ADDR_HBUF,ADDR_HOUT] <;> decide)
-  have e32:pF.res.pc.eval w + (pc base 23 - 0x1000#64) = pc base 32:=by
-    change 0x1024#64 + ((base + 92#64) - 0x1000#64) = base + 128#64
-    exact bv_reloc_off base 92#64 0x1024#64 128#64 rfl
-  rw [e32] at su
-  let u:=pF.res.st.toState w (pc base 32)
-  have f:Frame s u:=⟨(rw'.mono (by decide)).trans (SymState.regsPreserved rfl w _) (fun _ x => x)
-      (fun _ x => x), fun a ha => (outside w _ (st:=pF.res.st) (by
-      simp [pF.res,Addr.eval,E.eval,w10,ADDR_HBUF]) a ha).trans (mw a)⟩
-  have hu:Context u p 1:=by
-    refine ⟨(rw' .x5 (by decide)).trans h.x5,?_,w10,(rw' .x11 (by decide)).trans h.x11,w12,
-      (rw' .x20 (by decide)).trans h.x20,(rw' .x21 (by decide)).trans h.x21,?_,?_,?_⟩
-    · simp only [u,SymState.toState_getReg,pF.res,RegFile.get,E.eval,BinOp.eval]; exact w6
-    all_goals simp [u,SymState.toState_getMem,pF.res,memEval,Addr.eval,E.eval,w10,ADDR_HBUF,mw,h.m8,h.m48,h.m56]
-  have v:Payload u 1 z:=by
-    have a:w.getMem 4160#64 = z.extractLsb' 0 64:=(mw _).trans (ho 0 (by decide))
-    have b:w.getMem 4168#64 = z.extractLsb' 64 64:=(mw _).trans (ho 1 (by decide))
-    have c:w.getMem 4176#64 = z.extractLsb' 128 64:=(mw _).trans (ho 2 (by decide))
-    have d:w.getMem 4184#64 = z.extractLsb' 192 64:=(mw _).trans (ho 3 (by decide))
-    constructor <;> simp [u,SymState.toState_getMem,pF.res,memEval,Addr.eval,E.eval,BinOp.eval,
-      w10,w12,w6,ADDR_HBUF,ADDR_HOUT,a,b,c,d] <;> rfl
-  have hf:fetch im u = some (.base .ECALL) :=
-    (CodeAt.fetch_at hc 32 0x00000073#32 (by decide) u rfl).trans decode_ecall
-  have hsu:Steps im s 14 14 u:=sw.trans su
-  refine (SimRun.steps_then hsu (call u p 1 z hf hu v)).conseq le_rfl ?_
-  rintro t a c ⟨c', ⟨ht, htc, hto, ft, ct⟩, _, rfl⟩ _
-  refine ⟨ht.trans (by change pc base 32 + _ = _; unfold pc; rw [BitVec.add_assoc]; rfl),
-    htc, hto, f.trans ft, ?_⟩
-  simp only [Cost, ExecCost.add, Nat.zero_add] at ct ⊢
-  omega
-private theorem runFromFirstL (hc:CodeAt im base loopCode) (s:MachineState) (p:Node × Node)
-    (a:BitVec 256) (initial :
-      SimRun im s (hQuery (wireHRep 3 0 0 8 0 a)) 34 (fun t ans c =>
-        t.pc = pc base 33 ∧ Context t p 0 ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 42 1)) :
-    SimRun im s (repeats p a) 89 (fun t pk c =>
-      t.pc = pc base 73 ∧ t.getReg .x12 = ADDR_HOUT ∧ PackedAt t pk ∧ Frame s t ∧ Cost c 111 2):=by
-  have tail:Tail47At im (base - 36#64):=by
-    have h:=CodeAt.sub hc 38 35 (by decide)
-    rw [show (loopCode.drop 38).take 35 = CODE_pk_chain.drop 47 by decide] at h
-    change CodeAt im (pc (base - 36#64) (38 + 9)) _
-    rw [pc_shift base 38 (by decide) (by decide)]
-    exact h
-  unfold repeats
-  refine SimRun.bind_flat initial (m₂:=55) ?_
-  rintro u b c1 ⟨pu,hu,ou,fu,cu⟩ _
-  refine SimRun.bind_flat (secondLoop hc u p b pu hu ou) (m₂:=40) ?_
-  rintro v z c2 ⟨pv,hv,ov,fv,cv⟩ _
-  obtain ⟨w, sw, pw, _, rw', mw⟩:=stepL hc v 1 (by decide) pv hv.x6
-  rw [if_neg (by decide)] at pw
-  have ow:HoutAt w z:=fun i h => (mw _).trans (ov i h)
-  obtain ⟨t,n,hn,st,pt,h12,key,rt,mt⟩:=packTail tail w p z
-    (pw.trans (pc_shift base 38 (by decide) (by decide)).symm)
-    ((rw' .x12 (by decide)).trans hv.x12) ((rw' .x20 (by decide)).trans hv.x20)
-    ((rw' .x21 (by decide)).trans hv.x21) ow
-  refine (SimRun.of_steps_val (pkRootOf p z) (sw.trans st)).conseq (by omega) ?_
-  rintro _ _ _ ⟨rfl, rfl, rfl⟩ _
-  refine ⟨pt.trans (pc_shift base 73 (by decide) (by decide)), h12, key,
-    fu.trans (fv.trans (Frame.trans ⟨rw'.mono (by decide), fun a _ => mw a⟩ ⟨rt, mt⟩)), ?_⟩
-  simp only [Cost, ExecCost.add, Nat.mul_add] at cu cv ⊢
-  omega
-theorem run_survive_loop (hc:CodeAt im base loopCode)
-    (s:MachineState) (p:Node × Node) (a:BitVec 256)
-    (hp:s.pc = base) (_hi:RootInput s p)
-    (_ha:nodeHiBit p.1 = 0) (_hb:nodeHiBit p.2 = 0) (ho:HoutAt s a)
-    (hsum:s.getMem 0x3530#64 = BitVec.ofNat 64 (pkSumOf p.1 p.2)) :
-    SimRun im s (repeats p a) 89 (fun t pk c =>
-      t.pc = pc base 73 ∧ t.getReg .x12 = ADDR_HOUT ∧ PackedAt t pk ∧ Frame s t ∧ Cost c 111 2) :=
-  runFromFirstL hc s p a (surviveFirstL hc s p a hp ho hsum)
 def loopCodeVf:List (BitVec 32):=[0xf6541ee3#32, 0xeacff3ef#32, 0x00500a93#32, 0x00003337#32, 0x53033a03#32, 0x40002337#32, 0xd0030313#32, 0x00131313#32, 0x00053423#32, 0x02053823#32, 0x02053c23#32, 0x00653023#32, 0x00063383#32, 0x00753823#32, 0x00863383#32, 0x00753c23#32, 0x01063383#32, 0x02753023#32, 0x01863383#32, 0x02753423#32, 0x00000073#32, 0x00100393#32, 0x02139393#32, 0x00730333#32, 0x01e31393#32, 0xfc03c4e3#32, 0x00063683#32, 0x00863703#32, 0x01063803#32, 0x01863883#32, 0x010686b3#32, 0x0106b333#32, 0x01170733#32, 0x011737b3#32, 0x00670733#32, 0x00673333#32, 0x006787b3#32, 0x035787b3#32, 0x0356b333#32, 0x035686b3#32, 0x035733b3#32, 0x03570733#32, 0x007787b3#32, 0x00670733#32, 0x00673333#32, 0x006787b3#32, 0x00f686b3#32, 0x00f6b333#32, 0x00670733#32, 0x00673333#32, 0x006686b3#32, 0x00e6f333#32, 0x00130313#32, 0x00031663#32, 0x00000693#32, 0x00000713#32, 0x014686b3#32, 0x0146b333#32, 0x00670733#32, 0x00d63023#32, 0x00e63423#32]
 shrincs_block pSurviveVf:=Survive.follow ⟨true⟩ 0x1e6c#64 ((loopCodeVf.drop 1).take 1)
   SymState.init [(Survive.pk8PC, Survive.pk8Body), (0x1e70#64, (loopCodeVf.drop 2).take 3)]

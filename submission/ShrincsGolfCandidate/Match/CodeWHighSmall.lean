@@ -513,15 +513,5 @@ def Good (i q k : ℕ) :=
   price (owners i) q k ≤
     if k = 1 then (Window.source7 i q).mean * 2^48 else (Window.source7 i q).sec * 2^16
 instance (i q k : ℕ) : Decidable (Good i q k) := by unfold Good; infer_instance
-theorem ceilings_of (hi : i < 3) (hq : q ≤ 7) (h1 : Good i q 1) (h2 : Good i q 2) :
-    marginal (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    marginal (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec := by
-  have shift {b n d x : ℕ} (e : b+d=248) (h : x ≤ n*2^d) :
-      units x ≤ Loss.units b n := by
-    rw [units,Loss.units,← e,pow_add]
-    refine le_trans (div_le_div_of_nonneg_right (Nat.cast_le.mpr h) (by positivity)) ?_
-    rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_div_mul_right _ _ (by positivity)]
-  exact ⟨(marginal_price (PWK.owner_route hi) (.inl rfl) hq).trans (shift (d := 48) rfl h1),
-    (marginal_price (PWK.owner_route hi) (.inr rfl) hq).trans (shift (d := 16) rfl h2)⟩
 end
 end Pair54.Row.Live.High.Up

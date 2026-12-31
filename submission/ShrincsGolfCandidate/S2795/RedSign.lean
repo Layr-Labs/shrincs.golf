@@ -4,26 +4,6 @@ import Mathlib.Data.List.GetD
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2795.Red
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
-theorem searchV_first {β : Type} {dec : BitVec 256 → Option β} {ok : β → Bool} {f : Nat → BitVec 256} {c : Nat} {v : β} : ∀ {fuel ctr k},
-    searchV dec ok f fuel ctr k = some (c, v) → ∀ j, ctr ≤ j → j < c → ∀ u, dec (f j) = some u → ok u = false
-  | 0, _, _, h => by cases h
-  | fuel + 1, ctr, k, h => by
-    intro j h1 h2 u hu
-    unfold searchV at h
-    rcases hd : dec (f ctr) with _ | w
-    · rw [hd] at h
-      rcases Nat.eq_or_lt_of_le h1 with rfl | h1
-      · rw [hd] at hu; cases hu
-      · exact searchV_first h j h1 h2 u hu
-    · rw [hd] at h
-      dsimp only at h
-      split_ifs at h with hw
-      · have := congrArg Prod.fst (Option.some.inj h); dsimp only at this; omega
-      · rcases Nat.eq_or_lt_of_le h1 with rfl | h1
-        · rw [hd] at hu; rw [← Option.some.inj hu]; simpa using hw
-        · rcases k with _ | k
-          · cases h
-          · exact searchV_first h j h1 h2 u hu
 theorem decodeHWots_ok {l : Nat} (hl : l < 4) {a : BitVec 256} {x : List Nat × Nat} (h : decodeHWots l a = some x) : WotsOK l x.1 := by
   simp only [decodeHWots] at h
   split_ifs at h
@@ -262,17 +242,6 @@ omit ha in
 def TrialBad (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) : Prop :=
   ∀ gd, trialDigest h v r0 msg i = some gd → routeWords h v gd.pos = none
 omit ha in
-theorem trialOk_or_bad (r0 : RVal) (msg : Message) (i : Nat) : (∃ sig, TrialOk h v r0 msg i sig) ∨ TrialBad h v r0 msg i := by
-  rcases hd : trialDigest h v r0 msg i with _ | gd
-  · exact .inr fun gd e => by rw [hd] at e; cases e
-  · rcases hx : routeWords h v gd.pos with _ | x
-    · exact .inr fun gd' e => by rw [hd] at e; rw [← Option.some.inj e]; exact hx
-    · exact .inl ⟨_, gd, x, hd, hx, rfl⟩
-omit ha in
-theorem trialOk_not_bad {r0 : RVal} {msg : Message} {i : Nat} {sig : Sig} (a : TrialOk h v r0 msg i sig) : ¬ TrialBad h v r0 msg i := by
-  obtain ⟨gd, x, hd, hx, -⟩ := a
-  intro b; rw [b gd hd] at hx; cases hx
-omit ha in
 structure BadOk (h : Hash) (v : CircuitVals) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
   three : ∀ p : HTPos, p.lf3.val ∈ bad3 → leafWord h v (wotsLeafAt 3 p) = none
   two : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → leafWord h v (wotsLeafAt 2 p) = none
@@ -380,18 +349,5 @@ theorem eval_signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : S
     hQuery (wirePrfMsg (skPrfOf sk) msg) >>= fun a => signLoopM (skSeedOf sk) msg t.1 (rOfAns a) fuel 0 0 [] [] := rfl
   rw [hs, evalWithAnswerFn_bind, ht, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
   rfl
-theorem eval_signWithFuel_res (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
-    LoopRes h v (saltOf h sk msg) msg 0 fuel 0 (evalWithAnswerFn h (signWithFuel fuel sk msg)) := by
-  rw [eval_signWithFuel ha fuel sk msg hst]
-  exact eval_signLoopM ha (skSeedOf sk) msg (saltOf h sk msg) hst fuel 0 0 [] [] ⟨fun _ hp => (nomatch hp), fun _ hp => (nomatch hp)⟩
-theorem eval_signIdeal (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
-    LoopRes h v (saltOf h sk msg) msg 0 M_FTS 0 (evalWithAnswerFn h (signIdeal sk msg)) := by
-  unfold signIdeal; exact eval_signWithFuel_res ha M_FTS sk msg hst
 end
-theorem signIdeal_circuit (h : Hash) (sk : SecretKey) (msg : Message) {sig : Sig} (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) :
-    ∃ i < M_FTS, TrialOk h (honestVals h (skSeedOf sk)) (saltOf h sk msg) msg i sig ∧
-      ∀ j < i, TrialBad h (honestVals h (skSeedOf sk)) (saltOf h sk msg) msg j := by
-  have e := eval_signIdeal (circuitOf_agrees h _ _) sk msg (starts_honestVals h (skSeedOf sk))
-  obtain ⟨i, -, h2, h3, h4⟩ := e.ofSome sig hs
-  exact ⟨i, by omega, h3, fun j hj => h4 j (Nat.zero_le _) hj⟩
 end ShrincsGolfCandidate.S2795.Red

@@ -25,32 +25,32 @@ namespace Next60.Cost.Fraction.Stopped
 set_option maxRecDepth 150000
 set_option Elab.async false
 set_option maxHeartbeats 3000000
-theorem shape0:tr 0 = .join 72 1362260 Price0.x7.shape Price0.x7.shape := rfl
+theorem shape0:tr 0 = .join 72 1310720 Price0.x7.shape Price0.x7.shape := rfl
 theorem price0:HTList 0 :=
   ht_paid (l:=0) (by decide) shape0 (by decide) (by decide) rfl
     Price0.bound7.tb Price0.bound7.tb Price0.bound7.len Price0.bound7.len
     Price0.bound7.bd Price0.bound7.bd Price0.tilted_price
-theorem shape1:tr 1 = .join 90 1013044 Price1.x13.shape Price1.x12.shape := rfl
+theorem shape1:tr 1 = .join 90 1012992 Price1.x13.shape Price1.x12.shape := rfl
 theorem price1:HTList 1 :=
   ht_paid (l:=1) (by decide) shape1 (by decide) (by decide) rfl
     Price1.bound13.tb Price1.bound12.tb Price1.bound13.len Price1.bound12.len
     Price1.bound13.bd Price1.bound12.bd Price1.tilted_price
-theorem shape2:tr 2 = .join 80 1303258 Price2.x7.shape Price2.x7.shape := rfl
+theorem shape2:tr 2 = .join 80 1303296 Price2.x7.shape Price2.x7.shape := rfl
 theorem price2:HTList 2 :=
   ht_paid (l:=2) (by decide) shape2 (by decide) (by decide) rfl
     Price2.bound7.tb Price2.bound7.tb Price2.bound7.len Price2.bound7.len
     Price2.bound7.bd Price2.bound7.bd Price2.tilted_price
-theorem shape4:tr 4 = .join 80 1129759 Price4.x3.shape Price4.x3.shape := rfl
+theorem shape4:tr 4 = .join 80 1126400 Price4.x3.shape Price4.x3.shape := rfl
 theorem price4:FPrice 0 :=
   f_paid (s:=0) (by decide) shape4 (by decide) (by decide) rfl
     Price4.bound3.tb Price4.bound3.tb Price4.bound3.len Price4.bound3.len
     Price4.bound3.bd Price4.bound3.bd Price4.tilted_price
-theorem shape5:tr 5 = .join 80 1129759 Price5.x4.shape Price5.x4.shape := rfl
+theorem shape5:tr 5 = .join 80 1126400 Price5.x4.shape Price5.x4.shape := rfl
 theorem price5:FPrice 1 :=
   f_paid (s:=1) (by decide) shape5 (by decide) (by decide) rfl
     Price5.bound4.tb Price5.bound4.tb Price5.bound4.len Price5.bound4.len
     Price5.bound4.bd Price5.bound4.bd Price5.tilted_price
-theorem shape6:tr 6 = .join 80 1129759 Price6.x5.shape Price6.x5.shape := rfl
+theorem shape6:tr 6 = .join 80 1126400 Price6.x5.shape Price6.x5.shape := rfl
 theorem price6:FPrice 2 :=
   f_paid (s:=2) (by decide) shape6 (by decide) (by decide) rfl
     Price6.bound5.tb Price6.bound5.tb Price6.bound5.len Price6.bound5.len
@@ -547,15 +547,6 @@ theorem V_second {U:WordFn} {c:Ctx} (h1:Bud.One c) (A:Judge) (t:Tr) (k:Nat) (ch:
   · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
-theorem V_secondAsk {c:Ctx} (h1:Bud.One c) (A:Judge) (t:Tr) (k:Nat) (ch:RCache) :
-    V zSign (askU fullU c A t k) ch ≤ V zSign (fullU c A t k) ch * zSign := by
-  refine V_bind_le zSign _ _ ch zSign fun x _ => ?_
-  obtain ⟨o, c'⟩ := x
-  rcases o with _ | q
-  · dsimp only; rw [V_pure]; exact one_le_zSign
-  · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
-    rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
-    exact (h1 ..).le
 structure Reader {β:Type} (P:Ctx → Judge → Tr → Nat → OracleComp HashSpec β) (U:WordFn):Prop where
   good:∀ h c A t k, WFt t → Gd h c t k 0 →
     compBlocks h (P c A t k) ≤ compBlocks h (fullU c A t k)
@@ -564,11 +555,6 @@ structure Reader {β:Type} (P:Ctx → Judge → Tr → Nat → OracleComp HashSp
   only:∀ {R:Query → Prop} {c:Ctx}, (∀ k i n a b, R (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries R (c.finish k i a)) → ∀ A t k, OnlyQueries R (P c A t k)
   read:∀ c, Bud.One c → ∀ A t k ch, V zSign (U c A t k) ch ≤ V zSign (P c A t k) ch * zSign
-theorem ideal_reader:Reader fullU (askU fullU) where
-  good _ _ _ _ _ _ _ := le_rfl
-  cap h c A t k w ho hw _ := full_bound h c w ho hw A k t
-  only := only_full
-  read _ h := V_secondAsk h
 theorem again_reader {U:WordFn} (hu:ProgU U):Reader U (againU U) :=
   ⟨hu.good,hu.cap,hu.only,fun _ h => V_second h⟩
 theorem tables60_of {S:SearchFn} {U:WordFn} {β:Type}
@@ -607,45 +593,17 @@ theorem V_sign_again60 {S:SearchFn} {U:WordFn} (hL:LinkS S) (hS:Like S) (hU:Prog
   V_sign_again_of_tables hL hU (tables60_of (prices_of top_sign ht fp) hS (again_reader hU))
     fresh_laws sk msg
 end
-theorem sign_prices:Prices :=
-  prices_of Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp
 theorem V_sign_again60_closed {S:SearchFn} {U:WordFn} (hL:LinkS S) (hS:Like S) (hU:ProgU U)
     (sk:SecretKey) (msg:Message):V zSign (pairedIdeal S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_again60 Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp hL hS hU sk msg
-theorem V_sign60 (sk:SecretKey) (msg:Message):V zSign (PairedVerify.NewRow.signEncoded encodeSig sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_of_tables (tables60_of sign_prices like_searchM ideal_reader) fresh_laws sk msg
-theorem V_signS60 {S:SearchFn} {U:WordFn}
-    (hL:LinkS S) (hS:Like S) (hU:ProgU U) (sk:SecretKey) (msg:Message) :
-    V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16 := by
-  have r:Reader U U :=
-    ⟨hU.good,hU.cap,hU.only,fun _ _ _ _ _ _ => le_mul_of_one_le_right' one_le_zSign⟩
-  have capU:WordCap U := fun h c A t k w ho hw ht =>
-    (hU.cap h c A t k w ho hw ht).trans (Nat.le_succ _)
-  have failure:SameFailure U := by
-    intro h c A t k ht
-    rw [hU.same h c A t k ht]
-    exact same_ask h c A t k ht
-  exact V_signIdealS60_le ⟨tables60_of sign_prices hS r, fresh_laws, hL, hU.only, capU, failure⟩ sk msg
 theorem V_keygenS60 {S:SearchFn} (hS:Like S) (sk:SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
   TopCost.keygen hS sk
-theorem V_keygen60 (sk:SecretKey):V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 := by
-  rw [← keygenIdealS_searchM]
-  exact V_keygenS60 like_searchM sk
 end ShrincsGolfCandidate.S2769.BudU60
 namespace ShrincsGolfCandidate.S2769.BudU
 open ShrincsGolf ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
-theorem V_signS {S:SearchFn} {U:WordFn} (hL:LinkS S) (hS:Like S) (hU:ProgU U)
-    (sk:SecretKey) (msg:Message):V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_signS60 hL hS hU sk msg
-theorem V_sign (sk:SecretKey) (msg:Message):V zSign (PairedVerify.NewRow.signEncoded encodeSig sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_sign60 sk msg
-theorem V_keygenS {S:SearchFn} (hS:Like S) (sk:SecretKey) :
-    V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := BudU60.V_keygenS60 hS sk
-theorem V_keygen (sk:SecretKey):V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_keygen60 sk
 end ShrincsGolfCandidate.S2769.BudU
 end
 section
@@ -686,10 +644,6 @@ theorem link_again {U:WordFn} (hU:ProgU U) (h:Hash) (c:Ctx) (A:Judge)
 theorem again_len (h:Hash) (c:Ctx) (A:Judge) (t:Tr) (k:Nat) (ht:0 < t.cap) :
     (asked h (askU fullU c A t k)).length ≤ (asked h (againU fullUP c A t k)).length :=
   (againU_refines h c A t k ht).2.1
-theorem V_sign_again
-    {S:SearchFn} (hL:LinkS S) (hS:Signer.Like S) (sk:SecretKey) (msg:Message) :
-    V zSign (pairedIdeal S (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_sign_again60_closed hL hS Prog.prog_fullUP sk msg
 namespace Again
 def Dom (h:Hash) {α:Type} (p q:OracleComp HashSpec α):Prop :=
   evalWithAnswerFn h p = evalWithAnswerFn h q ∧ calls h q ≤ calls h p
@@ -799,25 +753,9 @@ open ShrincsGolf OracleComp OracleSpec Scheme Bud ShrincsGolfCandidate.S2769.Top
 open Red (Sizes69 idealProgram)
 open ShrincsGolfCandidate.S2795.Transfer (calls_map)
 namespace BudU.Again
-theorem program (h:Hash) (p:Program) (i:Input Sizes69 p) :
-    Dom h (idealProgramS searchP (againU fullUP) p i) (idealProgram p i) := by
-  cases p with
-  | keygen =>
-    have d := keygen h i
-    change Dom h (some <$> keygenIdealS searchP i) (some <$> keygenIdeal i)
-    exact ⟨by rw [evalWithAnswerFn_map, evalWithAnswerFn_map, d.1],
-      by rw [calls_map, calls_map]; exact d.2⟩
-  | sign => exact sign h i.1 i.2
-  | verify => exact Dom.refl
 end BudU.Again
 namespace Top
 variable {layout:Layout} {image:Program → Riscv.Image}
-theorem outputRefinesP (ok:∀ p, ProgOkP layout image p):OutputRefines layout image :=
-  fun h p i => (ok p h i).1.trans (BudU.Again.program h p i).1
-theorem callsDomP (ok:∀ p, ProgOkP layout image p):CallsDom layout image := by
-  intro h p i
-  rw [(ok p h i).2.2.1]
-  exact (BudU.Again.program h p i).2
 end Top
 end ShrincsGolfCandidate.S2769
 end
@@ -893,21 +831,10 @@ theorem sign (sk:SecretKey) (msg:Message) :
   split
   · exact Dom.refl
   exact Dom.bind Dom.refl fun _ => loop h _ _ _ _ _ _ _ _
-theorem accepted (roundtrip:∀ sg, PairedVerify.NewRow.Encodable sg → decodeSig (encodeSig sg) = some sg)
-    (sk:SecretKey) (msg:Message) (sig:Sig)
-    (hs:evalWithAnswerFn h (pairedIdeal searchP (againU fullUP) sk msg) = some sig) :
-    evalWithAnswerFn h (PairedVerify.verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
-  rw [(sign h sk msg).1] at hs
-  rw [PairedVerify.verifyIdeal_eq]
-  exact PairedVerify.NewRow.verify_encoded encodeSig decodeSig roundtrip h sk msg sig hs
 end ShrincsGolfCandidate.S2769.BudU.PairedAgain
 namespace ShrincsGolfCandidate.S2769.BudU.PairedAgain
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
-theorem program_correct (h:Hash) (sk:SecretKey) (msg:Message) (sig:Sig)
-    (hs:evalWithAnswerFn h (pairedIdeal searchP (againU fullUP) sk msg) = some sig) :
-    evalWithAnswerFn h (PairedVerify.verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true :=
-  accepted h PairedVerify.NewRow.wire_roundtrip sk msg sig hs
 end ShrincsGolfCandidate.S2769.BudU.PairedAgain
 end
 section
@@ -1266,7 +1193,7 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout:Layout} {image:Pro
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 theorem signer_total (sk:SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
+    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 129)⁻¹ := by
   let _:Finite Site := Red.PkACD.finite_site
   let _:Fintype Site := Fintype.ofFinite _
   exact CapU.signerCap_exact (simulates CapU.listLaws) sk
@@ -1298,21 +1225,6 @@ namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 def SignerCode.bytes:Nat := 2436 + Survive.relocatedSignBytes + 6565
-open Survive Sr.UO.Retry in
-theorem scheduled_extent (src:SignerCode) :
-    (Machine.S54Kg.emuKeygenImage.code.length = 117 ∧
-      Machine.S54Kg.emuKeygenImage.data.length = 1968) ∧
-    (src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1206) ∧
-    (Survive.verifyImage.code.length = 1560 ∧ Survive.verifyImage.data.length = 945) := by
-  have lens:src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1206 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
-  exact ⟨⟨Machine.S54Kg.keygen_extent'.1, Machine.S54Kg.keygen_extent'.2.1⟩,
-    lens,
-    by dsimp only [Survive.verifyImage]; exact verifyCode_length,
-    by dsimp only [Survive.verifyImage]; exact verifyDisk_length⟩
-theorem scheduled_bytes (sub:Submission) (h:sub.image = Survive.VfReloc.compactImages) :
-    (sub.image .keygen).byteSize + (sub.image .sign).byteSize +
-      (sub.image .verify).byteSize = SignerCode.bytes := by
-  rw [h]; exact Survive.VfReloc.algorithm_bytes
 set_option maxRecDepth 8000 in
 theorem paired_programs:∀ p, Top.PairedProgOkP layout69 Survive.VfReloc.compactImages p := by
   intro p

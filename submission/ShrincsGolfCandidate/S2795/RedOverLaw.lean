@@ -33,17 +33,6 @@ noncomputable instance : SampleableType CtrTab := have := finite_wotsLeaf; have 
 noncomputable instance : SampleableType StartTab := have := finite_guardSeed; have := finite_bitVec128; finSampler _
 instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, by decide⟩, fun _ => 0, fun _ => 0⟩⟩
 noncomputable instance : SampleableType Plant := finSampler _
-theorem table_planted (D : Finset Query) (sk : SecretKey) (f : (D → BitVec 256) → ℝ≥0∞) :
-    expectedValue ($ᵗ HTab) (fun t => expectedValue (tableDraw D) fun g => f fun q => planted sk t (extend D ∅ g) q.val) =
-      expectedValue (tableDraw D) f := by
-  let _ : SampleableType (D → BitVec 256) := tableSampler D
-  refine Eq.trans ?_ (((plan sk).restrict (· ∈ D)).plant_law f)
-  have e : ∀ (t : HTab) (g : D → BitVec 256), (fun q : D => planted sk t (extend D ∅ g) q.val) = ((plan sk).restrict (· ∈ D)).plant t g := fun t g => by
-    funext q
-    have hg : (fun d : D => extend D ∅ g d.1) = g := by funext d; simp [extend, d.2]
-    rw [planted, ← (plan sk).restrict_plant (· ∈ D), hg]
-  simp only [e]
-  rfl
 section
 attribute [local irreducible] footprint
 theorem simulateQ_fixed_congr {α : Type} {h1 h2 : Hash} (p : OracleComp World α) (hag : ∀ q ∈ footprint p, h1 q = h2 q) :
@@ -80,20 +69,6 @@ theorem footprint_lift_subset {α β : Type} (p : ProbComp α) (k : α → Oracl
     exact ih x hx
 theorem extend_self (D : Finset Query) (h : Hash) {q : Query} (hq : q ∈ D) : extend D ∅ (fun q : D => h q.val) q = h q := by simp [extend, hq]
 end
-theorem shared_planted {α : Type} (p : SecretKey → OracleComp World α) (D : Finset Query) (hD : ∀ sk, footprint (p sk) ⊆ D) (E : α → Prop) :
-    Pr[E | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= p)).run' ∅] =
-      Pr[E | do
-        let sk ← $ᵗ SecretKey
-        let t ← $ᵗ HTab
-        let g ← tableDraw D
-        simulateQ (fixed (planted sk t (extend D ∅ g))) (p sk)] := by
-  rw [← probEvent_evalSPMF, shared_eager _ D (footprint_lift_subset _ _ hD), probEvent_evalSPMF]
-  simp only [simulateQ_fixed_lift, probEvent_bind_eq_expectedValue]
-  rw [Gen.ev_swap]
-  congr 1; funext sk
-  rw [← table_planted D sk]
-  congr 1; funext t; congr 1; funext g
-  rw [simulateQ_fixed_congr (p sk) fun q hq => extend_self D (planted sk t (extend D ∅ g)) (hD sk hq)]
 def guardHalves : (GuardCall → BitVec 256) ≃ (GuardSeed → BitVec 128) where
   toFun a g := (a (g.pos, g.owner, ⟨g.leaf.val / 2, by omega⟩)).extractLsb' (128 * (g.leaf.val % 2)) 128
   invFun s c := BitVec.ofNat 256 ((s ⟨c.1, c.2.1, ⟨2 * c.2.2.val + 1, by omega⟩⟩).toNat * 2 ^ 128 + (s ⟨c.1, c.2.1, ⟨2 * c.2.2.val, by omega⟩⟩).toNat)
@@ -124,7 +99,6 @@ def guardHalves : (GuardCall → BitVec 256) ≃ (GuardSeed → BitVec 128) wher
       generalize BitVec.toNat (s ⟨p, o, x⟩) = n at *
       omega
 theorem prfPlant_eq (pa : PrfTab) : prfPlant pa = (guardHalves.prodCongr (Equiv.refl CoefTab)) (prfCoefs pa) := rfl
-theorem near_prfPlant : Gen.Near prfPlant BIAS := near_prfCoefs.map_equiv (guardHalves.prodCongr (Equiv.refl CoefTab))
 theorem joinAns_surj (m X : Nat) (hX : X < 2 ^ (256 * m)) : ∃ a : Fin m → BitVec 256, joinAns (List.ofFn a) = X := by
   have := finite_bitVec256
   have hf : Function.Injective fun a : Fin m → BitVec 256 => (⟨joinAns (List.ofFn a), by simpa using joinAns_lt (List.ofFn a)⟩ : Fin (2 ^ (256 * m))) :=
@@ -154,9 +128,6 @@ theorem prfPlant_surj : Function.Surjective prfPlant := fun x => by
 noncomputable def prfGiven (w : Plant) : ProbComp PrfTab :=
   have := finite_prfCall; have := finite_bitVec256
   Gen.fib prfPlant_surj (w.gs, w.co)
-theorem prfGiven_spec {w : Plant} {pa : PrfTab} (h : pa ∈ support (prfGiven w)) : prfPlant pa = (w.gs, w.co) :=
-  have := finite_prfCall; have := finite_bitVec256
-  Gen.fib_spec prfPlant_surj h
 def tabOf (pa : PrfTab) (av mv : SiteTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .prf c => pa c
   | .msg m => pm m
@@ -164,9 +135,6 @@ def tabOf (pa : PrfTab) (av mv : SiteTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .last s => av s
   | .wots w c => raw w c
 abbrev Plant.tab (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : HTab := tabOf pa w.av w.mv pm raw
-theorem Plant.tab_vals {w : Plant} {pa : PrfTab} (h : pa ∈ support (prfGiven w)) (pm : MsgTab) (raw : CtrTab) : (w.tab pa pm raw).vals = w.vals := by
-  change valsOf (prfPlant pa) w.av w.mv = _
-  rw [prfGiven_spec h]; rfl
 def splitTab : HTab ≃ PrfTab × SiteTab × SiteTab × MsgTab × CtrTab where
   toFun t := (fun c => t (.prf c), fun s => t (.last s), fun s => t (.mid s), fun m => t (.msg m), fun w c => t (.wots w c))
   invFun x := tabOf x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
@@ -177,42 +145,6 @@ def splitPlant : Plant ≃ SecretKey × StartTab × SiteTab × SiteTab where
   invFun x := ⟨x.1, x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
-theorem ev_tab (f : HTab → ℝ≥0∞) : expectedValue ($ᵗ HTab) f = expectedValue ($ᵗ PrfTab) fun pa => expectedValue ($ᵗ SiteTab) fun av =>
-    expectedValue ($ᵗ SiteTab) fun mv => expectedValue ($ᵗ MsgTab) fun pm => expectedValue ($ᵗ CtrTab) fun raw => f (tabOf pa av mv pm raw) := by
-  rw [← Gen.ev_equiv splitTab.symm, Gen.ev_prod]
-  simp only [Gen.ev_prod]
-  rfl
-theorem ev_plant (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = expectedValue ($ᵗ SecretKey) fun sk => expectedValue ($ᵗ StartTab) fun x =>
-    expectedValue ($ᵗ SiteTab) fun av => expectedValue ($ᵗ SiteTab) fun mv => f ⟨sk, x.1, x.2, av, mv⟩ := by
-  rw [← Gen.ev_equiv splitPlant.symm, Gen.ev_prod]
-  simp only [Gen.ev_prod (A := StartTab), Gen.ev_prod (A := SiteTab)]
-  rfl
-theorem tab_le_plant (f : SecretKey → HTab → ℝ≥0∞) :
-    expectedValue ($ᵗ SecretKey) (fun sk => expectedValue ($ᵗ HTab) (f sk)) ≤
-      BIAS * expectedValue ($ᵗ Plant) fun w => expectedValue (prfGiven w) fun pa => expectedValue ($ᵗ MsgTab) fun pm =>
-        expectedValue ($ᵗ CtrTab) fun raw => f w.key (w.tab pa pm raw) := by
-  have := finite_prfCall; have := finite_bitVec256
-  have hc : ∀ g : SecretKey → ℝ≥0∞, BIAS * expectedValue ($ᵗ SecretKey) g = expectedValue ($ᵗ SecretKey) fun x => BIAS * g x := fun g => by
-    simp only [expectedValue_def, ← ENNReal.tsum_mul_left]; exact tsum_congr fun x => mul_left_comm _ _ _
-  rw [ev_plant, hc]
-  refine expectedValue_mono _ fun sk => ?_
-  rw [ev_tab]
-  refine (near_prfPlant.lift_le prfPlant_surj _).trans (le_of_eq ?_)
-  congr 1; congr 1; funext x
-  rw [Gen.ev_swap]; congr 1; funext av
-  rw [Gen.ev_swap]; rfl
-theorem real_le_planted {α : Type} (p : SecretKey → OracleComp World α) (D : Finset Query) (hD : ∀ sk, footprint (p sk) ⊆ D) (E : α → Prop) :
-    Pr[E | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= p)).run' ∅] ≤
-      BIAS * Pr[E | do
-        let w ← $ᵗ Plant
-        let pa ← prfGiven w
-        let pm ← $ᵗ MsgTab
-        let raw ← $ᵗ CtrTab
-        let g ← tableDraw D
-        simulateQ (fixed (planted w.key (w.tab pa pm raw) (extend D ∅ g))) (p w.key)] := by
-  rw [shared_planted p D hD E]
-  simp only [probEvent_bind_eq_expectedValue]
-  exact tab_le_plant fun sk t => expectedValue (tableDraw D) fun g => Pr[E | simulateQ (fixed (planted sk t (extend D ∅ g))) (p sk)]
 def gameSk {sizes : Sizes} (programs : Programs sizes) (adv : Adversary sizes) (sk : SecretKey) : OracleComp World Bool := do
   let some pk ← liftM (programs .keygen sk) | return false
   let (final, log) ← interact programs sk adv pk
@@ -227,48 +159,4 @@ theorem count_lift {α β : Type} (p : ProbComp α) (k : α → OracleComp World
     change ((liftM (World.query (.inl coin)) : OracleComp World _) >>= fun x => count ((liftM (f x) : OracleComp World α) >>= k) (n + 0)) =
       (liftM (World.query (.inl coin)) : OracleComp World _) >>= fun x => (liftM (f x) : OracleComp World α) >>= fun x => count (k x) n
     simp only [Nat.add_zero, ih]
-theorem experiment_le_planted {sizes : Sizes} (programs : Programs sizes) (adv : Adversary sizes) (D : Finset Query)
-    (hD : ∀ sk, footprint (count (gameSk programs adv sk) 0) ⊆ D) (E : Bool × Nat → Prop) :
-    Pr[E | experiment programs adv] ≤ BIAS * Pr[E | do
-      let w ← $ᵗ Plant
-      let pa ← prfGiven w
-      let pm ← $ᵗ MsgTab
-      let raw ← $ᵗ CtrTab
-      let g ← tableDraw D
-      simulateQ (fixed (planted w.key (w.tab pa pm raw) (extend D ∅ g))) (count (gameSk programs adv w.key) 0)] := by
-  have e : experiment programs adv = (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk => count (gameSk programs adv sk) 0)).run' ∅ := by
-    rw [← count_lift]; exact (shared_count_eq_counted (game programs adv) ∅).symm
-  rw [e]
-  exact real_le_planted (fun sk => count (gameSk programs adv sk) 0) D hD E
-theorem planted_key_free {sk sk' : SecretKey} {t t' : HTab} (base : Hash) (hv : t.vals = t'.vals) (hr : t.raw = t'.raw) {q : Query}
-    (h1 : ∀ c, q ≠ prfQuery (skSeedOf sk) c ∧ q ≠ prfQuery (skSeedOf sk') c)
-    (h2 : ∀ m, q ≠ wirePrfMsg (skPrfOf sk) m ∧ q ≠ wirePrfMsg (skPrfOf sk') m) : planted sk t base q = planted sk' t' base q := by
-  have ha : ∀ s, t (.last s) = t' (.last s) := fun s => congrFun (congrArg CircuitVals.av hv) s
-  have hm : ∀ s, t (.mid s) = t' (.mid s) := fun s => congrFun (congrArg CircuitVals.mv hv) (s, 0)
-  have hw : ∀ w c, t (.wots w c) = t' (.wots w c) := fun w c => by
-    have := congrFun (congrFun hr w) c.val
-    have e : ctrN c.val = c := Fin.ext (Nat.mod_eq_of_lt c.isLt)
-    unfold HTab.raw at this; rwa [e] at this
-  have hl : ∀ k, keyLoc sk t k = some q ↔ keyLoc sk' t' k = some q := fun k => by
-    cases k with
-    | prf c => exact ⟨fun h => absurd (Option.some.inj h).symm (h1 c).1, fun h => absurd (Option.some.inj h).symm (h1 c).2⟩
-    | msg m => exact ⟨fun h => absurd (Option.some.inj h).symm (h2 m).1, fun h => absurd (Option.some.inj h).symm (h2 m).2⟩
-    | mid s => dsimp only [keyLoc]; rw [hv]
-    | last s => dsimp only [keyLoc]; rw [hv, hm]
-    | wots w c => dsimp only [keyLoc]; rw [hv, hr]
-  by_cases hx : ∃ k, keyLoc sk t k = some q
-  · obtain ⟨k, hk⟩ := hx
-    rw [planted_key sk t base hk, planted_key sk' t' base ((hl k).1 hk)]
-    cases k with
-    | prf c => exact absurd (Option.some.inj hk).symm (h1 c).1
-    | msg m => exact absurd (Option.some.inj hk).symm (h2 m).1
-    | mid s => exact hm s
-    | last s => exact ha s
-    | wots w c => dsimp only [keyEnc]; rw [hv, hw]
-  · rw [planted_other sk t base fun k hk => hx ⟨k, hk⟩, planted_other sk' t' base fun k hk => hx ⟨k, (hl k).2 hk⟩]
-theorem plant_rem (sd : List GoodDigest) (sw : Words) (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
-    expectedValue ($ᵗ Plant) (fun w0 => expectedValue (rem sd sw w0) (f w0)) = expectedValue ($ᵗ Plant) fun w => f w w := by
-  obtain ⟨a⟩ : Nonempty Plant := inferInstance
-  rw [← Gen.ev_unif_true ⟨a, trivial⟩, ← Gen.ev_unif_true ⟨a, trivial⟩]
-  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun a b h => funext fun c => propext ⟨h.trans, h.symm.trans⟩) (fun _ _ _ _ => trivial) f hf
 end ShrincsGolfCandidate.S2795.Red

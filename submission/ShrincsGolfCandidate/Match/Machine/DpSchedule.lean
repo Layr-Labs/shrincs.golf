@@ -123,7 +123,6 @@ def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0x5740206f#32 ::
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
   rankSplit ++ handoffCode
-theorem synth_length : synthCode.length = 137 := by rfl
 structure Schedule (im : Image) : Prop where
   engine : Engine im
   prepare : CodeAt im 0x51ac prepareCode
@@ -144,24 +143,4 @@ structure Schedule (im : Image) : Prop where
   rankFin : CodeAt im 0x52d8 (RankBoot.CwGen.sl 84 1)
   rankTail : CodeAt im 0x52dc RankBoot.Tail.code
   handoff : CodeAt im 0x535c handoffCode
-theorem schedule {im : Image} (hc : CodeAt im 0x5144 synthCode) : Schedule im :=
-  ⟨engine (CodeAt.sub hc 0 26 (by decide)),
-   CodeAt.sub hc 26 9 (by decide),
-   CodeAt.sub hc 35 2 (by decide),
-   CodeAt.sub hc 37 2 (by decide),
-   CodeAt.sub hc 39 4 (by decide),
-   CodeAt.sub hc 43 3 (by decide),
-   CodeAt.sub hc 46 2 (by decide),
-   CodeAt.sub hc 48 6 (by decide),
-   CodeAt.sub hc 54 2 (by decide),
-   CodeAt.sub hc 56 2 (by decide),
-   CodeAt.sub hc 58 4 (by decide),
-   CodeAt.sub hc 62 5 (by decide),
-   CodeAt.sub hc 67 6 (by decide),
-   CodeAt.sub hc 73 13 (by decide),
-   CodeAt.sub hc 86 1 (by decide),
-   CodeAt.sub hc 87 11 (by decide),
-   CodeAt.sub hc 101 1 (by decide),
-   CodeAt.sub hc 102 32 (by decide),
-   CodeAt.sub hc 134 3 (by decide)⟩
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

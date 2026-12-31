@@ -441,14 +441,4 @@ def images95 : Program → Image
   | .sign => signImage
   | .verify => verifyImage
 def submission : Submission := sub95 layout95 images95
-theorem keygen_byteSize : keygenImage.byteSize = 2256 := by decide +kernel
-theorem sign_byteSize : signImage.byteSize = 9020 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 6356 := by decide +kernel
-theorem algorithm_bytes : (submission.image .keygen).byteSize + (submission.image .sign).byteSize + (submission.image .verify).byteSize = 17632 := by
-  decide +kernel
-theorem dataBase_keygen : dataBase keygenImage = 0xffff80 := by decide +kernel
-theorem dataBase_sign : dataBase signImage = 0xfffb20 := by decide +kernel
-theorem dataBase_verify : dataBase verifyImage = 0xfffb20 := by decide +kernel
-set_option maxRecDepth 8000 in
-theorem admission : (sub95 layout95 images95).Admission := by decide +kernel
 end ShrincsGolfCandidate.S2795.Machine.Img

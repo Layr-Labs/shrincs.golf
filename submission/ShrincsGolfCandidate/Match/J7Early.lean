@@ -58,15 +58,6 @@ theorem cap_ratio_le_w (Q N k : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) {X : ℚ}
     _ = Real.exp (X * w - (N + 1 : ℕ) * (w / (1 + w))) := by rw [Real.exp_sub]
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr; push_cast; exact hnum'
-theorem tail_cap_le_w {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q N k : ℕ} {q : ℝ≥0∞} {X : ℚ}
-    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
-    (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
-    Pr[fun x => N < K x | mx] ≤ ofQ (1 / 2 ^ 367) := by
-  refine ((tail_le_of_FM h (ENNReal.ofReal (1 / 2 ^ k)) ENNReal.ofReal_ne_top N).trans
-    (cap_ratio_le_w Q N k q hq hX hQq hnum)).trans ?_
-  unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
-theorem ofQ_add_le {x y : ℝ≥0∞} {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : x ≤ ofQ a) (hy : y ≤ ofQ b) : x + y ≤ ofQ (a + b) := by
-  rw [ofQ_add ha hb]; exact add_le_add hx hy
 def LqN (n : ℕ) (y : ℚ) : ℚ :=
   ((∑ m ∈ Finset.range n, y ^ m / (m.factorial : ℚ)) + y ^ n * (n + 1) / ((n.factorial : ℚ) * n))⁻¹
 theorem LqN_le {n : ℕ} (hn : 0 < n) {y : ℚ} (h0 : 0 ≤ y) (h1 : y ≤ 1) : ((LqN n y : ℚ) : ℝ) ≤ Real.exp (-(y : ℝ)) := by
@@ -90,29 +81,6 @@ theorem cov_mono {G D : Type} (P : Prm G D) (covered : List D → D → Prop)
   by_cases h : covered l1 g
   · rw [ind_of h, ind_of (hmono l1 l2 g hsub h)]
   · rw [ind_of_not h]; exact bot_le
-theorem cov2Hyp_mono {G D : Type} [DecidableEq G] (P : Prm G D) (covered : List D → D → Prop)
-    (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
-    {L N1 N2 : ℕ} (hN : N1 ≤ N2) {m : ℝ≥0∞}
-    (hC2 : Cov2Hyp P covered L N2 m) :
-    Cov2Hyp P covered L N1 m := by
-  unfold Cov2Hyp at hC2 ⊢
-  have hlen : L + N2 = (L + N1) + (N2 - N1) := by omega
-  rw [hlen, ← ev_cat P (L + N1) (N2 - N1) (fun t => cov P covered t ^ 2)] at hC2
-  refine le_trans ?_ hC2
-  refine expectedValue_mono _ fun t1 => ?_
-  rw [← ev_const (sampleList P.dist (N2 - N1)) (cov P covered t1 ^ 2)]
-  refine expectedValue_mono _ fun t2 => ?_
-  exact pow_le_pow_left' (cov_mono P covered hmono fun y hy => List.mem_append_left t2 hy) 2
-theorem cov2Hyp_one {G D : Type} (P : Prm G D) (covered : List D → D → Prop) (L N : ℕ) :
-    Cov2Hyp P covered L N 1 := by
-  unfold Cov2Hyp
-  have h1 : ∀ t : List D, cov P covered t ^ 2 ≤ (1 : ℝ≥0∞) := fun t => by
-    have hc : cov P covered t ≤ 1 := by
-      unfold cov
-      exact (expectedValue_mono _ fun _ => ind_le_one _).trans_eq (ev_const _ 1)
-    calc cov P covered t ^ 2 ≤ (1 : ℝ≥0∞) ^ 2 := pow_le_pow_left' hc 2
-      _ = 1 := one_pow 2
-  exact (expectedValue_mono _ h1).trans_eq (ev_const _ 1)
 def secondNum : ℕ → ℕ
   | 1024 | 611382492 => 129
   | 2056437386 => 132
@@ -126,50 +94,14 @@ def m2Cap (cap : ℕ) : ℚ :=
   if cap ≤ EARLY_CAPM then Match2769.m2C else 1
 def m2Cap92 (cap : ℕ) : ℚ :=
   if cap ≤ EARLY_CAPM then secondNum cap / 100 / 2^168 else 1
-theorem m2Cap92_nonneg (cap : ℕ) : 0 ≤ m2Cap92 cap := by
-  unfold m2Cap92
-  split <;> positivity
-theorem m2Cap92_le (cap : ℕ) : m2Cap92 cap ≤ m2Cap cap := by
-  have hn : secondNum cap ≤ Match2769.MN := by
-    unfold secondNum
-    split <;> decide
-  unfold m2Cap92 m2Cap Match2769.m2C
-  split <;> first | exact le_rfl | gcongr
-theorem full_cap : m2Cap92 EARLY_CAPM = 589 / 100 / 2^168 := by decide +kernel
 def Moment (cap : ℕ) (weight : ℕ) (factor : ℝ≥0∞) : Prop :=
   ∀ {S : Finset HTPos} {P : J4.Params}, PkJ.DigestLaw S P → weight ≤ wgt S →
     Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (factor * ofQ (m2Cap92 cap))
 structure Moments (cap : ℕ) : Prop where
   strong : Moment cap Match2769.Zm 1
   weak : Moment cap Match2769.Zw 5
-theorem Moments.mono {a b : ℕ} (h : Moments b) (hab : a ≤ b)
-    (hm : m2Cap92 b ≤ m2Cap92 a) : Moments a := by
-  have step {M k} (p : Moment b M k) : Moment a M k := by
-    intro S P hp hs
-    exact (cov2Hyp_mono P J3.rowCovered J3.rowCovered_mono hab (p hp hs)).trans
-      (mul_le_mul' le_rfl (ofQ_mono hm))
-  exact ⟨step h.strong, step h.weak⟩
-theorem Moments.fallback (full : Moments EARLY_CAPM) {cap : ℕ}
-    (h : secondNum cap = Match2769.MN) : Moments cap := by
-  by_cases hc : cap ≤ EARLY_CAPM
-  · apply full.mono hc
-    rw [full_cap, m2Cap92, if_pos hc, h]
-    exact le_rfl
-  · have step {M : ℕ} {k : ℝ≥0∞} (hk : 1 ≤ k) : Moment cap M k := by
-      intro S P _ _
-      rw [m2Cap92, if_neg hc, show ofQ 1 = 1 by simp [ofQ], mul_one]
-      exact (cov2Hyp_one P J3.rowCovered ShrincsGolf.LIFETIME cap).trans hk
-    exact ⟨step le_rfl, step (by norm_num)⟩
 section
 variable {cap : ℕ} (moments : Moments cap)
 include moments
-theorem strong_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
-    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zm ≤ wgt S) :
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (ofQ (m2Cap92 cap)) := by
-  simpa only [one_mul] using moments.strong hp hs
-theorem weak_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
-    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zw ≤ wgt S) :
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (5 * ofQ (m2Cap92 cap)) :=
-  moments.weak hp hs
 end
 end ShrincsGolfCandidate.J7

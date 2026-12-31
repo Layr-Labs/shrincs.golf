@@ -244,8 +244,6 @@ def lateRun (q k : ℕ) (w : Array Fees) : Lean.Elab.Command.CommandElabM Unit :
 elab "lateWaves " q:num k:num "[" names:ident,* "]" : command => do
   let nums ← names.getElems.mapM fun i => loadNumbers i.getId
   lateRun q.getNat k.getNat nums
-theorem ignored (w : Fees) (x n d : ℕ) (h : 6 < n+d) : candidateCell w x n d = 0 := by
-  rw [candidateCell,if_neg (fun r => h.not_ge r.2.2)]
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Guest rows for all three separations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear

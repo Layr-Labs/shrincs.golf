@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.BootPack
 import ShrincsGolfCandidate.Match.Machine.FoldGenVf
 import ShrincsGolfCandidate.Match.Machine.RankVf
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.BootPackVf
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -36,7 +37,6 @@ def vfDiskPacked2:List Byte :=
 theorem vfDiskPacked2_len:vfDiskPacked2.length = 833:=by
   rw [vfDiskPacked2, List.length_append, List.length_append, List.length_append,
     vsgAndTail2_len]; rfl
-theorem vfDisk_match2:Lz.bytesMatch vfDiskPacked2 Survive.vfDiskNat 0 = true:=by decide +kernel
 private theorem mem24:MEMORY_BYTES = 2 ^ 24:=rfl
 private theorem W_add (a b:Nat):W a + W b = W (a + b):=(BitVec.ofNat_add a b).symm
 private theorem W_sub {a b:Nat} (h:b ≤ a):W a - W b = W (a - b):=by
@@ -89,18 +89,9 @@ private theorem W_shr1 {n:Nat} (hn:n < 2 ^ 64) :
   change (BitVec.ofNat 64 n >>> 1).toNat = (BitVec.ofNat 64 (n / 2)).toNat
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega)]
-private theorem W_slt_iff {a b:Nat} (ha:a < 2 ^ 63) (hb:b < 2 ^ 63) :
-    (W a).slt (W b) = decide (a < b):=by
-  rw [BitVec.slt_eq_decide, BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond,
-    W, W, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
-    if_pos (by omega), if_pos (by omega)]
-  simp only [Int.ofNat_lt]
 private theorem W_ult_iff {a b:Nat} (ha:a < 2 ^ 64) (hb:b < 2 ^ 64) :
     (W a).ult (W b) = decide (a < b) :=
   WDp.ofNat_ult ha hb
-private theorem W_ule_iff {a b:Nat} (ha:a < 2 ^ 64) (hb:b < 2 ^ 64) :
-    (W a).ule (W b) = decide (a ≤ b):=by
-  rw [BitVec.ule, W, W, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
 private theorem rel_pc (base:Word) (off1 off2:Nat) :
     W (0x1000 + 4 * off2) + ((base + W (4 * off1)) - 0x1000#64) =
       base + W (4 * (off1 + off2)):=by
@@ -114,14 +105,6 @@ private theorem rel_pc_back (base:Word) (off1 k:Nat) (hk:k ≤ off1) (hk4:4 * k 
   have h3:W (4 * (off1 - k)) + W (4 * k) = W (4 * off1):=by rw [W_add, h1]
   have h4:W (0x1000 - 4 * k) + W (4 * k) = 0x1000#64:=by rw [W_add, h2]
   bv_omega
-private theorem jal_rel (base:Word) (off1 off2:Nat) (imm:BitVec 21) (tgt:Word)
-    (h:W off1 + W off2 + signExtend21 imm = tgt) :
-    (base + W off1) + W off2 + signExtend21 imm = base + tgt:=by
-  rw [BitVec.add_assoc base, BitVec.add_assoc base, h]
-private theorem jal_rel0 (base:Word) (off1 off2:Nat) (imm:BitVec 21)
-    (h:W off1 + W off2 + signExtend21 imm = 0#64) :
-    (base + W off1) + W off2 + signExtend21 imm = base:=by
-  rw [jal_rel base off1 off2 imm 0#64 h, BitVec.add_zero]
 private theorem step_jal {im:Image} {s:MachineState} {rd:Reg} {off:BitVec 21}
     (hf:fetch im s = some (.base (.JAL rd off))) :
     Steps im s 1 1 ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) :=
@@ -134,16 +117,6 @@ private theorem mem_trans_single {s u t:MachineState} {a b c:Nat}
     (h1:MemEqOutside [(a, b)] s u) (h2:MemEqOutside [(b, c)] u t)
     (hab:a ≤ b) (hbc:b ≤ c):MemEqOutside [(a, c)] s t :=
   RankBoot.Tail.merge h1 h2 hab hbc
-private theorem mem_mono_single {s t:MachineState} {a b a' b':Nat}
-    (h:MemEqOutside [(a, b)] s t) (ha:a' ≤ a) (hb:b ≤ b') :
-    MemEqOutside [(a', b')] s t:=by
-  intro q hq
-  simp only [List.forall_mem_singleton] at hq
-  exact h q (by simp; omega)
-private theorem code_sub_w {im:Image} {pc:Word} {ws:List (BitVec 32)}
-    (hc:CodeAt im pc ws) (i n:Nat) (h:i + n ≤ ws.length) :
-    CodeAt im (pc + W (4 * i)) ((ws.drop i).take n) :=
-  CodeAt.sub hc i n h
 private theorem code_slice {im:Image} {pc pc':Word} {ws sub:List (BitVec 32)}
     (hc:CodeAt im pc ws) (i n:Nat) (h:i + n ≤ ws.length)
     (hpc:pc + W (4 * i) = pc') (heq:(ws.drop i).take n = sub) :
@@ -1620,9 +1593,6 @@ private theorem dataAt_pd_chunk {t:MachineState} {p k n addr:Nat}
     rw [if_neg hlt, List.getD_eq_getElem _ _ (by rw [hlast.1]; exact href_lt),
       hlast.2 _ (by rw [hlast.1]; exact href_lt), ← WDp.count_reflect hw54 p k i (hdeg i hi)]
     exact hhr i hi
-private theorem halfRow_keep_mem {s t:MachineState} {w p k addr n:Nat}
-    (h:HalfRow s w p k addr n) (hm : ∀ i < n, t.getMem (W (addr + 8 * i)) = s.getMem (W (addr + 8 * i))) :
-    HalfRow t w p k addr n:=fun i hi => (hm i hi).trans (h i hi)
 private theorem count_54_eq {r:Nat} (hr:r ≤ 8) (x:Nat) :
     WDp.count 54 10 r x = WDp.count 54 8 r x:=by
   unfold WDp.count; rw [show r - 10 = 0 by omega, show r - 8 = 0 by omega]

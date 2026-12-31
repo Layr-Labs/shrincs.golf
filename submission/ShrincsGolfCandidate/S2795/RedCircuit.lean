@@ -9,7 +9,6 @@ theorem shallow_le (l lf : Nat) : shallow l lf ≤ 1 := by unfold shallow; split
 theorem posULog_ge (pos : Nat) : 4 ≤ posULog pos := Nat.le_add_right _ _
 theorem posULog_le (pos : Nat) : posULog pos ≤ 6 := by
   have := shallow_le 1 (htLeaf 1 pos); have := shallow_le 3 (htLeaf 3 pos); unfold posULog; omega
-theorem posU_ge (pos : Nat) : 16 ≤ posU pos := Nat.pow_le_pow_right (n := 2) (by decide) (posULog_ge pos)
 theorem posU_le (pos : Nat) : posU pos ≤ 64 := Nat.pow_le_pow_right (n := 2) (by decide) (posULog_le pos)
 theorem posULog_nat (p : HTPos) : posULog p.nat = p.uLog := by
   unfold posULog; rw [htLeaf_nat p 1 (by decide), htLeaf_nat p 3 (by decide)]; rfl
@@ -34,7 +33,6 @@ theorem cap_pos {r d : Nat} (hr : r < 15) (hd : d < roundL r) : 0 < cap r d := (
 theorem cap_le {r d : Nat} (hr : r < 15) (hd : d < roundL r) : cap r d ≤ 14 := (cap_bounds r hr d hd).2
 theorem cap_guard : cap 14 2 = 19 := by decide
 theorem htHeight_cases (l : Nat) : htHeight l = 9 ∨ htHeight l = 10 := by unfold htHeight; split <;> simp
-theorem htL_pos (l : Nat) : 0 < htL l := by unfold htL; split <;> decide
 theorem htL_le (l : Nat) : htL l ≤ 22 := by unfold htL; split <;> decide
 theorem htW_bounds (l : Nat) : 43 ≤ htW l ∧ htW l ≤ 55 := by unfold htW; split <;> decide
 theorem htTreeBits_le (l : Nat) : htTreeBits l ≤ 28 := by unfold htTreeBits; split <;> decide
@@ -67,7 +65,6 @@ theorem htTree_succ_leaf {l : Nat} (hl : l < 3) (pos : Nat) :
   rw [pow_add, ← Nat.div_div_eq_div_mul, Nat.mul_comm]; exact Nat.div_add_mod _ _
 def htCalls (l k : Nat) : Nat := if k = 0 then htDeep l / 2 else 2 ^ (htHeight l - 1 - k)
 def htWidth (l k : Nat) : Nat := if k = 0 then htDeep l else 2 ^ (htHeight l - k)
-theorem htWidth_zero (l : Nat) : htWidth l 0 = htDeep l := rfl
 theorem htWidth_one (l : Nat) : htWidth l 1 = htDeep l / 2 + (htN l - htDeep l) := by rw [htDeep_full]; rfl
 theorem htWidth_eq {l k : Nat} (hk : k < htHeight l) : htWidth l k = 2 * htCalls l k := by
   unfold htWidth htCalls
@@ -97,12 +94,10 @@ theorem xor_one_eq (i : Nat) : i ^^^ 1 = if i % 2 = 0 then i + 1 else i - 1 := b
 theorem xor_one_lt {i n : Nat} (h : i < 2 * n) : i ^^^ 1 < 2 * n := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_div (i : Nat) : (i ^^^ 1) / 2 = i / 2 := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_ne (i : Nat) : i ^^^ 1 ≠ i := by rw [xor_one_eq]; split_ifs <;> omega
-theorem xor_one_xor (i : Nat) : i ^^^ 1 ^^^ 1 = i := by rw [Nat.xor_assoc]; simp
 abbrev PosN : Type := Fin (2 ^ 37)
 abbrev TreeN (l : Nat) : Type := Fin (2 ^ htTreeBits l)
 abbrev OwnerN (pos r : Nat) : Type := Fin (nOwners (posU pos) r)
 def posFin (p : HTPos) : PosN := ⟨p.nat, p.nat_lt⟩
-theorem posFin_inj {p q : HTPos} (h : posFin p = posFin q) : p = q := HTPos.nat_inj (congrArg Fin.val h)
 structure WotsLeaf where
   l : Fin 4
   tree : TreeN l.val
@@ -278,8 +273,6 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with rfl | rfl <;> exact key _ _ _ _
 def IsInput (s t : Site) : Prop := .inr s ∈ parents t
-theorem isInput_wf : WellFounded IsInput :=
-  Subrelation.wf (fun h => labelDepth_parent_lt _ h) (InvImage.wf (fun s : Site => labelDepth (.inr s)) Nat.lt_wfRel.wf)
 def siteRed : Site → BitVec 256 → Node
   | .bgsGuard _ _ _ step => if step.val = 0 then step1NodeOf else chainNodeOf
   | .bgsMerge .. | .bgsEdge .. | .htF .. => chainNodeOf
@@ -310,8 +303,6 @@ theorem queryTag_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : queryTag (
 theorem htNodeExtra_le (l k : Nat) : htNodeExtra l k ≤ 1 := by unfold htNodeExtra; split_ifs <;> decide
 theorem siteExtra_le (s : Site) : siteExtra s ≤ 1 := by
   cases s <;> first | exact htNodeExtra_le _ _ | exact Nat.zero_le _
-theorem siteRed_of_extra {s : Site} (h : 0 < siteExtra s) : siteRed s = merkleNodeOf (siteExtra s) := by
-  cases s <;> first | rfl | exact absurd h (lt_irrefl 0)
 theorem siteRed_guard (pos ow lf st a) : siteRed (.bgsGuard pos ow lf st) a = ftsRed 14 2 st.val a := by
   unfold siteRed ftsRed; by_cases h : st.val = 0 <;> simp [h]
 theorem siteRed_edge (pos r ow d idx st a) : siteRed (.bgsEdge pos r ow d idx st) a = ftsRed r.val d.val st.val a := by
@@ -340,9 +331,7 @@ def labelNode (v : CircuitVals) : Label → Node
 def canonicalQuery (v : CircuitVals) (s : Site) : Query := siteQuery s ((parents s).map (labelNode v))
 def topRootSite : Site := .htH 3 ⟨0, by decide⟩ ⟨8, by decide⟩ ⟨0, by decide⟩
 def topChild (b : Fin 2) : Site := htNode 3 ⟨0, by decide⟩ 8 b.val (by decide) (lt_of_lt_of_eq b.isLt (by decide))
-theorem parents_topRootSite : parents topRootSite = [.inr (topChild 0), .inr (topChild 1)] := rfl
 @[simp] theorem siteExtra_topRootSite : siteExtra topRootSite = 0 := rfl
-theorem ne_topRootSite_of_extra {s : Site} (h : 0 < siteExtra s) : s ≠ topRootSite := by rintro rfl; simp at h
 def msgChild (w : WotsLeaf) (b : Fin 2) : Site :=
   if h0 : w.l.val = 0 then
     have hp : w.below < 2 ^ 37 := lt_of_lt_of_eq w.below_lt (by rw [h0]; rfl)
@@ -372,12 +361,6 @@ theorem auth0CarryOf_lt (v : CircuitVals) (w : WotsLeaf) : auth0CarryOf v w < ht
 theorem l3CarryOf_lt (v : CircuitVals) (lf3 : Nat) : l3CarryOf v lf3 < HMSG_T := Nat.mod_lt _ (by decide)
 def matchesSite (v : CircuitVals) (s : Site) (x : BitVec 256) : Prop :=
   if s = topRootSite then pkRootOf x = pkRootOf (v.av topRootSite) else siteRed s x = siteRed s (v.av s)
-theorem matchesSite_self (v : CircuitVals) (s : Site) : matchesSite v s (v.av s) := by
-  unfold matchesSite; split_ifs with hs
-  · rw [hs]
-  · rfl
-theorem matchesSite_of_red {v : CircuitVals} {s : Site} {x : BitVec 256} (hne : s ≠ topRootSite)
-    (h : siteRed s x = labelNode v (.inr s)) : matchesSite v s x := by unfold matchesSite; rw [if_neg hne]; exact h
 private theorem siteRed_mod_two (s : Site) (x : BitVec 256) : (siteRed s x).toNat % 2 = x.toNat % 2 := by
   have hs : (step1NodeOf x).toNat % 2 = x.toNat % 2 := by rw [step1NodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
   have hc : (chainNodeOf x).toNat % 2 = x.toNat % 2 := by rw [chainNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega

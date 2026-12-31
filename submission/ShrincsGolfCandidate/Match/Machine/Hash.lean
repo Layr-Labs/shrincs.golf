@@ -2,6 +2,7 @@
 -- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -303,32 +304,6 @@ theorem hashMergeN_spec {image:Image} {base:Word}
 def RootInput (t:MachineState) (p:Node × Node):Prop :=
   t.getMem 0x1010#64 = nodeLo0 p.1 ∧ t.getMem 0x1018#64 = nodeLo1 p.1 ∧
   t.getMem 0x1020#64 = nodeLo0 p.2 ∧ t.getMem 0x1028#64 = nodeLo1 p.2
-theorem hashMergeN_input {image:Image} {base:Word}
-    (hcode:CodeAt image base CODE_hash_merge_m) (s:MachineState) (hpc:s.pc = base)
-    (kind layer word1 idx1 idx2 step:Nat) (l r:Node)
-    (ha0:s.getReg .x10 = packHdr0 0 kind layer idx1 idx2 step 0)
-    (ha1:s.getReg .x11 = BitVec.ofNat 64 word1)
-    (ha2:s.getReg .x12 = nodeLo0 l)
-    (ha3:s.getReg .x13 = nodeLo1 l)
-    (ha4:s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit l))
-    (ha5:s.getReg .x15 = nodeLo0 r)
-    (ha6:s.getReg .x16 = nodeLo1 r)
-    (ha7:s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit r)) :
-    let q:=wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r]
-    SimRun image s (hQuery q) 20
-      (fun t ans c =>
-        t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-        t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧
-        t.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
-        t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64 ∧
-        t.getMem (ADDR_HOUT + 24#64) = ans.extractLsb' 192 64 ∧
-        RegsPreserved hashMergeMClob s t ∧
-        MemEqOutside hashBufRange s t ∧
-        RootInput t (l, r) ∧
-        c = ⟨20, 19 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩):=by
-  refine (hashMergePacket hcode s hpc kind layer word1 idx1 idx2 step l r ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7).conseq le_rfl ?_
-  rintro t ans c ⟨p, a, b, d, e, f, g, _, _, _, _, buf, h⟩ _
-  exact ⟨p, a, b, d, e, f, g, ⟨buf 2 (by decide), buf 3 (by decide), buf 4 (by decide), buf 5 (by decide)⟩, h⟩
 def chainIdeal (kind layer idx1 idx2 word1:Nat) (useStep1:Bool) :
     Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd

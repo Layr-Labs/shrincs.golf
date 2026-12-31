@@ -10,7 +10,6 @@ theorem gmp {α β : Type} (f : α → β) (d : α) (d' : β) {l : List α} {i :
   rw [get_eq, get_eq, mp_eq, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem h]; rfl
 theorem tab_len {α : Type} (n : ℕ) (f : ℕ → α) : (tab n f).length = n := by rw [tab_map]; simp
 theorem qT_len (q : ℕ) (K : P512K.T3) (w : List ℕ) : (qT q K w).length = q + 1 := by unfold qT; rw [fL_eq]; exact tab_len _ _
-theorem dv_le {a b e : ℕ} {v : ℚ} (h : v * 2 ^ a ≤ b) (e1 : a = e) : v ≤ b / 2 ^ e := by subst e1; rwa [le_div_iff₀ (by positivity)]
 theorem fE {q m g : ℕ} {f : PD0.FamL} (hb : bd2 m f.E = true) : ∀ y y', y + y' ≤ q → 0 ≤ (famQ f g).E y y' ∧ (famQ f g).E y y' * 2 ^ (2 * g) ≤ get 0 (get [] f.E y) y' ∧ get 0 (get [] f.E y) y' ≤ m := fun y y' _ =>
   ⟨by unfold famQ; positivity, le_of_eq (div_mul_cancel₀ _ (by positivity)), bd2_ok hb _ _⟩
 theorem fF2_ok {q g : ℕ} {f : PD0.FamL} {K1 P : P512K.T3} {K : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K a b x) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → K a b x ≤ rd3 K1 a b x / 2 ^ 40) (hq : q ≤ 28)
@@ -59,16 +58,6 @@ theorem pw_ge {q n d k : ℕ} {v : ℚ} (hd : 0 < d) (hv : v = n / d) (hk : k �
   rw [get_tab _ _ (Nat.lt_succ_of_le hk), le_div_iff₀ (by positivity)]
   refine cl_ge (by nrm; positivity) (le_of_eq ?_)
   nrm; rw [hv, div_pow]; push_cast; field_simp; norm_num
-theorem fU_ok (f : PD0.FamL) (g : ℕ) : (famQ f g).u ≤ (fU f : ℚ) / 2 ^ 19 ∧ (famQ f g).v ≤ 1229 / 1024 * ((fU f : ℚ) / 2 ^ 19) := by
-  have e : fU f = max (7 * f.e0 + f.e1) (cl ((7 * f.e0 + f.be) * 1024) 1229) := mx_eq _ _
-  have a : ((7 * f.e0 + f.e1 : ℕ) : ℚ) ≤ fU f := by rw [e]; exact_mod_cast le_max_left _ _
-  have b : ((cl ((7 * f.e0 + f.be) * 1024) 1229 : ℕ) : ℚ) ≤ fU f := by rw [e]; exact_mod_cast le_max_right _ _
-  have c := cl_le (n := (7 * f.e0 + f.be) * 1024) (d := 1229) (by norm_num)
-  push_cast at a c
-  unfold Fam.u Fam.v famQ
-  constructor
-  · dsimp only; rw [show (7 * ((f.e0 : ℚ) / 2 ^ 16) + f.e1 / 2 ^ 16) / 8 = (7 * f.e0 + f.e1) / 2 ^ 19 by ring]; exact dv2 _ a
-  · dsimp only; have := c.trans b; rw [div_le_iff₀ (by norm_num)] at this; linarith
 theorem mul3 {a b c A B C : ℚ} (ha : a ≤ A) (hb : b ≤ B) (hc : c ≤ C) (a0 : 0 ≤ a) (b0 : 0 ≤ b) (c0 : 0 ≤ c) : a * b * c ≤ A * B * C :=
   mul_le_mul (mul_le_mul ha hb b0 (a0.trans ha)) hc c0 (mul_nonneg (a0.trans ha) (b0.trans hb))
 end P512K

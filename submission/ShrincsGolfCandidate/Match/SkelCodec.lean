@@ -33,7 +33,6 @@ def HTPos.U (p : HTPos) : Nat := 2 ^ p.uLog
 def lw (l lf : Nat) : Nat := if htDeep l ≤ lf then 6 else 5
 def lwTot (l : Nat) : Nat := 5 * htDeep l + 6 * (htN l - htDeep l)
 def pickLeaf (l v : Nat) : Nat := if v < 5 * htDeep l then v / 5 else htDeep l + (v - 5 * htDeep l) / 6
-theorem lwTot_eq : lwTot 1 = 2 ^ 7 * 39 ∧ lwTot 3 = 2 ^ 4 * 135 := by decide
 theorem pickLeaf_lt {l v : Nat} (hv : v < lwTot l) (h : htDeep l < htN l) : pickLeaf l v < htN l := by
   unfold lwTot at hv; unfold pickLeaf; split_ifs <;> omega
 def HTPos.slot (p : HTPos) : Nat := lw 1 p.lf1.val * lw 3 p.lf3.val
@@ -47,10 +46,6 @@ instance : Inhabited GoodDigest := ⟨⟨default, default⟩⟩
 def GoodDigest.owner (g : GoodDigest) (r : Nat) : Nat := CodeW.owner g.pos.U g.ch r
 section
 open ShrincsGolfCandidate.CodeW.Dig (p60 ok60)
-theorem p60_nums : p60.N1 = htN 1 ∧ p60.D1 = htDeep 1 ∧ p60.N3 = htN 3 ∧ p60.D3 = htDeep 3 ∧ p60.T = HMSG_T ∧ p60.R1 = HMSG_R1 ∧ p60.R2 = HMSG_R2 ∧
-    p60.R3 = HMSG_R3 ∧ p60.BASE = HMSG_BASE ∧ p60.Q1 = HMSG_Q1 ∧ p60.Q2 = HMSG_Q2 ∧ p60.Q3 = HMSG_Q3 ∧ p60.K = HMSG_K ∧ p60.MULT = HMSG_MULT ∧
-    p60.Z = Z_POS ∧ p60.Z1 = lwTot 1 ∧ p60.Z3 = lwTot 3 := by
-  decide +kernel
 def posOf (x : CodeW.Dig.Pos p60) : HTPos := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
 def posTo (x : HTPos) : CodeW.Dig.Pos p60 := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
 def posEquiv60 : HTPos ≃ CodeW.Dig.Pos p60 where
@@ -58,8 +53,6 @@ def posEquiv60 : HTPos ≃ CodeW.Dig.Pos p60 where
   invFun := posOf
   left_inv _ := rfl
   right_inv _ := rfl
-theorem slot_posOf (x : CodeW.Dig.Pos p60) : (posOf x).slot = x.slot := rfl
-theorem slot_posTo (x : HTPos) : (posTo x).slot = x.slot := rfl
 def goodOf (g : CodeW.Dig.Good p60) : GoodDigest := ⟨posOf g.pos, g.ch⟩
 def goodEquiv60 : GoodDigest ≃ CodeW.Dig.Good p60 where
   toFun g := ⟨posTo g.pos, g.ch⟩
@@ -77,31 +70,6 @@ def decodeHMsgTarget (target : Nat → Nat) (a : BitVec 256) : Option GoodDigest
   match decodeHMsg a with
   | some (gd, c) => if c = target gd.pos.lf3.val then some gd else none
   | none => none
-theorem decodeHMsg_eq (a : BitVec 256) : decodeHMsg a = (CodeW.Dig.dec ok60 a).map fun x => (goodOf x.1, x.2) := by
-  unfold decodeHMsg CodeW.Dig.dec
-  by_cases h : dgOK a
-  · rw [if_pos h, if_pos (show CodeW.Dig.ok p60 a from h)]; rfl
-  · rw [if_neg h, if_neg (show ¬ CodeW.Dig.ok p60 a from h)]; rfl
-theorem decodeHMsgTarget_eq (target : Nat → Nat) (a : BitVec 256) : decodeHMsgTarget target a = (CodeW.Dig.decT ok60 target a).map goodOf := by
-  unfold decodeHMsgTarget CodeW.Dig.decT
-  rw [decodeHMsg_eq]
-  rcases CodeW.Dig.dec ok60 a with _ | ⟨g, c⟩
-  · rfl
-  · show (if c = target g.pos.lf3.val then some (goodOf g) else none) = Option.map goodOf (if c = target g.pos.lf3.val then some g else none)
-    split_ifs <;> rfl
-theorem decodeHMsg_some {a : BitVec 256} {gd : GoodDigest} {t : Nat} : decodeHMsg a = some (gd, t) ↔ CodeW.Dig.dec ok60 a = some (goodEquiv60 gd, t) := by
-  rw [decodeHMsg_eq]
-  constructor
-  · intro h
-    obtain ⟨⟨g, c⟩, h1, h2⟩ := Option.map_eq_some_iff.1 h
-    simp only [Prod.mk.injEq] at h2
-    obtain ⟨rfl, rfl⟩ := h2
-    rw [h1]; rfl
-  · intro h; rw [h]; rfl
-theorem card_decodeHMsg (gd : GoodDigest) {t : Nat} (ht : t < HMSG_T) :
-    (Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some (gd, t)).card = gd.pos.slot * HMSG_MULT := by
-  rw [Finset.filter_congr fun a _ => decodeHMsg_some, CodeW.Dig.card_dec ok60 (goodEquiv60 gd) ht]
-  exact congrArg (gd.pos.slot * ·) p60_nums.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 end
 def cntCut (w : Nat) : Nat → Nat → Nat → Nat
   | 0, k, s => cntW w k s
@@ -189,7 +157,6 @@ def laySlot (p : HTPos) : Nat → Nat
 def slotBits (p : HTPos) : List Nat :=
   (List.range p.uLog).map (ftsBits p.uLog) ++ (List.range 4).flatMap fun l => (List.range (layLen p l)).map fun j => layBits l (p.leafAt l) (j + 1)
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
-theorem fts_sent : ∀ u ∈ [(4, 463), (5, 578), (6, 693)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 theorem stream_route (p : HTPos) :
     (slotBits p).length = N_MERKLE ∧ slotOff p N_MERKLE = STREAM_BITS := by
   have h0 : shallow 0 p.lf0.val = 0 := if_neg (Nat.not_le.mpr p.lf0.isLt)
@@ -239,19 +206,6 @@ def routePos (f : Nat) : HTPos :=
 def routeMods (f : Fin 4) := slotMods (routePos f)
 def routeDigitIndices (f : Fin 4) := slotOrder f.val
 def routeBits (f : Fin 4) := slotBits (routePos f)
-theorem routeMods_length (f : Fin 4) : (routeMods f).length = 36 :=
-  (slot_mod_spec (routePos f)).2.1
-theorem routeDigitIndices_length (f : Fin 4) : (routeDigitIndices f).length = 36 := by
-  fin_cases f <;> decide
-theorem routeBits_sum (f : Fin 4) :
-    ((routeBits f).map (fun b => 120 - b)).sum = 4136 := by
-  fin_cases f <;> decide +kernel
-theorem routeBits_exact (f : Fin 4) (j : Nat) (hj : j < 36) :
-    let m := (routeMods f).getD j 1
-    let b := (routeBits f).getD j 0
-    m / 2^b % 2 = 1 ∧ m / 2^b * 2^b = m := by
-  revert j
-  fin_cases f <;> decide +kernel
 theorem route_layout (p : HTPos) :
     let f : Fin 4 := ⟨p.flags, (slot_mod_spec p).1⟩
     slotMods p = routeMods f ∧ slotBits p = routeBits f := by
@@ -287,31 +241,6 @@ def authTopJoin (rem carry : Nat) : Option Nat :=
 def topJoin (pkSum u : Nat) (cur : Node) : Node :=
   let r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
   BitVec.ofNat 129 ((u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
-theorem carried_fit_r5 :
-    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (AUTH_TOP_HI * 2 ^ 80) := by
-  decide +kernel
-theorem carried_fit_r5_minimal :
-    578 ≤ AUTH_TOP_HI ∧
-    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (578 * 2 ^ 80) ∧
-    ¬ (MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * ((578 - 1) * 2 ^ 80)) := by
-  decide +kernel
-theorem authTopJoinR5_fwd {x : Node} (hx : InMerkle x) :
-    authTopJoin (authTopStrip x).1 (authTopStrip x).2 =
-      some (x.toNat / 2 ^ mBit 3 1 / PK_R) := by
-  unfold authTopJoin authTopStrip
-  dsimp only
-  rw [Nat.div_add_mod']
-  have h1 : x.toNat / 2 ^ mBit 3 1 / PK_R * PK_R ≤ x.toNat / 2 ^ mBit 3 1 :=
-    Nat.div_mul_le_self _ _
-  have h2 : x.toNat / 2 ^ mBit 3 1 * 2 ^ mBit 3 1 ≤ x.toNat :=
-    Nat.div_mul_le_self _ _
-  have hlt : x.toNat / 2 ^ mBit 3 1 / PK_R * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
-    calc x.toNat / 2 ^ mBit 3 1 / PK_R * (PK_R * 2 ^ mBit 3 1)
-        = (x.toNat / 2 ^ mBit 3 1 / PK_R * PK_R) * 2 ^ mBit 3 1 := by rw [Nat.mul_assoc]
-      _ ≤ x.toNat / 2 ^ mBit 3 1 * 2 ^ mBit 3 1 := Nat.mul_le_mul_right _ h1
-      _ ≤ x.toNat := h2
-      _ < MERKLE_RADIX := hx
-  rw [if_pos hlt]
 theorem topJoinR5_fwd {x cur : Node} (ha : cur.toNat % 2 ^ mBit 3 1 = x.toNat % 2 ^ mBit 3 1)
     {pkSum : Nat} (hsum : pkSum % PK_R = pkSumOf cur x) :
     topJoin pkSum (x.toNat / 2 ^ mBit 3 1 / PK_R) cur = x := by

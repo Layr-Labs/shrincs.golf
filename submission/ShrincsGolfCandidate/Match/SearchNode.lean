@@ -285,13 +285,5 @@ theorem node_le' [Nonempty V] (res : V → R) (hb : Bal res) (U I J : Finset γ)
         (pr_or _ _).trans (add_le_add_left (pr_or _ _) _)
     _ ≤ _ := add_le_add (add_le_add b1 (b2.trans (mul_le_mul_of_nonneg_right cU p0)))
         (b3.trans (mul_le_mul_of_nonneg_right cQ (by positivity)))
-theorem node_le [Nonempty V] (res : V → R) (hb : Bal res) (U I J : Finset γ) (hd : Disjoint I J)
-    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) :
-    pr (fun h => cntU res U I J h < T) ≤ pT R n n T
-      + (M : ℝ) ^ 2 * (pT R (n - 2) (n - 2) T / Fintype.card V)
-      + (M : ℝ) ^ 4 * (1 / (Fintype.card V : ℝ) ^ 2) := by
-  have : Nonempty R := ⟨res (Classical.arbitrary V)⟩
-  exact node_le' res hb U I J hd hI hJ hn hm hM _ (pT_anti le_rfl (by omega) T)
-    (pT_anti (by omega) (by omega) T) (pT_anti (by omega) le_rfl T)
 end node
 end ShrincsGolfCandidate.Match

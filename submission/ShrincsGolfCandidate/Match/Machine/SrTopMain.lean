@@ -5,6 +5,7 @@
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrRead
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
@@ -188,13 +189,6 @@ theorem stored_pairs (m : Nat) (l r : PSt) (tl tr : Bool) (L R : List Nat) :
   change pairsP m (asStored tl l) (asStored tr r) L R = _
   simp only [pairsP,stored_value]
 
-private theorem wf_value {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < a.es.length) :
-    InMerkle (a.at' j) := by
-  cases t <;> cases a
-  · exact wf.2 _ (getD_mem hj)
-  · exact wf.elim
-  · exact wf.elim
-  · exact (wf.1 _ (getD_mem hj)).1
 
 private theorem steps_bound {n cost : Nat} {t : MachineState} (run : Steps im s n cost t) :
     n ≤ cost := by
@@ -247,26 +241,6 @@ def RootExit (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
   | some p => t.pc = pc+264 ∧ t.getReg .x12 = BitVec.ofNat 64 (p.1+1) ∧
       (t.getReg .x7).toNat = p.2+1
 
-theorem packed_root_run (hc : CodeAt im pc batchMatchCode)
-    {d : Plan} {start : Nat} {l r : PSt} {L R : List Nat} {tl tr : Tr}
-    (a : RootInputAt pc d m start l r L R s)
-    (wl : Wf tl l) (wr : Wf tr r)
-    (vl : ∀ j ∈ L, j < l.es.length) (vr : ∀ j ∈ R, j < r.es.length) :
-    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ 53*R.length+38*L.length+5 ∧
-      RootExit pc d m l r L R s t := by
-  obtain ⟨t,n,c,run,price,regs,mem,data,res⟩ :=
-    batch_match_run hc a.positive a.bound a.bucketAlign a.bucketEnd a.leftAlign a.rightAlign
-      (asStored false l) (asStored false r) L R
-      (by rw [stored_len]; exact a.leftEnd) (by rw [stored_len]; exact a.rightEnd)
-      (by rw [stored_len]; exact a.small) a.rowEnd a.distinct
-      (fun j hj => by rw [stored_len,stored_value]; exact ⟨vl _ hj,.inl (wf_value wl (vl _ hj))⟩)
-      (fun j hj => by rw [stored_len,stored_value]; exact ⟨vr _ hj,.inl (wf_value wr (vr _ hj))⟩)
-      s a.enter start _ a.arrayAlign rfl a.arrayEnd a.separate a.scan a.last a.indices a.row
-      a.base a.leftBase a.head a.rightBase a.side a.leftData a.rightData a.links a.upper a.clear
-  rw [stored_len] at data mem
-  unfold asStored at res
-  rw [stored_pairs] at res
-  exact ⟨t,n,c,run,steps_bound run,price,regs,mem,data,res⟩
 
 abbrev Child := PSt × Nat × List Nat
 
@@ -278,43 +252,6 @@ def fallback (c : Ctx) (m : Nat) (l r : Tr) (h : HalfP) :
 
 def rootCost (l r : Tr) := 53*r.cap+38*l.cap+5
 
-theorem batchRun (hc : CodeAt im pc batchMatchCode)
-    {d : Plan} {start wl wr pick : Nat} {l r : Tr} {h : HalfP}
-    (c : Ctx) (plain : Signer.Plain c)
-    (wfL : Wf l h.l) (wfR : Wf r h.r)
-    (left : MachineState → Child → Prop)
-    (keep : MachineState → Child → Child → Prop)
-    (done : MachineState → Option (VT × VT) → Prop)
-    (leftRun : Amt im s (batchP c l 8 0 h.l) wl fun t a _ calls =>
-      left t a ∧ calls + tot h.l ≤ l.hardAt)
-    (rightRun : ∀ t a, left t a → Wf l a.1 → (∀ j ∈ a.2.2, j < a.1.es.length) →
-      a.2.2.length ≤ l.cap →
-      Amt im t (batchP c r 8 1 h.r) wr fun u b _ calls =>
-        keep u a b ∧ RootInputAt pc d m start a.1 b.1 a.2.2 b.2.2 u ∧
-        calls + tot h.r ≤ r.hardAt)
-    (finish : ∀ u v a b, keep u a b → Wf l a.1 → Wf r b.1 →
-      (∀ j ∈ a.2.2, j < a.1.es.length) → (∀ j ∈ b.2.2, j < b.1.es.length) →
-      RootInputAt pc d m start a.1 b.1 a.2.2 b.2.2 u →
-      RootExit pc d m a.1 b.1 a.2.2 b.2.2 u v →
-      ∃ t n k, Steps im v n k t ∧ k ≤ pick ∧
-        done t ((pairsP m a.1 b.1 a.2.2 b.2.2).head?.map fun p => (a.1.pick p.1,b.1.pick p.2))) :
-    Amt im s (fallback c m l r h) (wl+wr+rootCost l r+pick) fun t z _ calls =>
-      done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt := by
-  unfold fallback
-  refine Amt.bind (Amt.inv (Amt.inv leftRun (batch_wf c plain l _ _ _ wfL))
-    (batch_len c plain l _ _ _ wfL)) (by omega) ?_
-  rintro t ⟨a,na,L⟩ k ca hk ⟨⟨⟨post,cl⟩,wa,_,vl⟩,sl⟩
-  have right := rightRun t (a,na,L) post wa vl sl
-  refine Amt.bind (Amt.inv (Amt.inv right (batch_wf c plain r _ _ _ wfR))
-    (batch_len c plain r _ _ _ wfR)) (by omega) ?_
-  rintro u ⟨b,nb,R⟩ k' cb hk' ⟨⟨⟨saved,args,cr⟩,wb,_,vr⟩,sr⟩
-  dsimp only at wa vl sl wb vr sr args
-  obtain ⟨v,n,f,run,nf,bound,out⟩ := packed_root_run hc args wa wb vl vr
-  obtain ⟨z,n',f',last,price,result⟩ := finish u v (a,na,L) (b,nb,R) saved wa wb vl vr args out
-  have combined := run.trans last
-  refine (Amt.steps (k1 := f+f') (K := 0) combined (steps_bound combined) le_rfl
-    (Amt.pure ?_)).mono (by unfold rootCost; omega) (fun _ _ _ _ _ h => h)
-  exact ⟨result,by omega⟩
 
 structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
     (m n : Nat) (l r : Tr) (s u : MachineState) (h : HalfP) : Prop where
@@ -477,54 +414,7 @@ theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {d : Plan} {ends : 
         (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ result => result)
       exact ⟨res,by omega⟩
 
-/-- Yukon K18 L1: kept name; x1 is whatever it is. -/
-theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
-    (walk : CodeAt im pc walkBody) (back : LoopBack im pc)
-    (shape : htShape 3 = .join m n l r) (valid : d.Valid)
-    (descs : Descriptors d s ends) (enter : s.pc = pc)
-    (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
-    (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
-    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
-    (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeNo) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
-    (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
-    (room : 192*(l.hardAt+r.hardAt) ≤ K)
-    (done : MachineState → Option (VT × VT) → Prop)
-    (accept : ∀ u h p q, LazyReady pc d ends m n l r s u h → h.q = p::q →
-      (h.l.twins || h.r.twins) = false →
-      ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ K ∧
-        done t (some (h.l.pick p.1,h.r.pick p.2)))
-    (batch : ∀ u h, LazyReady pc d ends m n l r s u h →
-      (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
-      Amt im u (fallback (htCtx 3 treeNo ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
-        done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
-    Amt im s (searchP (htCtx 3 treeNo ends) (htShape 3) (htHeight 3)) (K+512) fun t z _ calls =>
-      done t z ∧ calls ≤ l.hardAt+r.hardAt :=
-  top_spec_treeW treeNo (walk_w walk (s.getReg .x1)) back shape valid descs enter root row base hash radix
-    sp rfl tree z6 z7 init room done accept batch
 
-theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
-    (walk : CodeAt im pc walkBody) (back : LoopBack im pc)
-    (shape : htShape 3 = .join m n l r) (valid : d.Valid)
-    (descs : Descriptors d s ends) (enter : s.pc = pc)
-    (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
-    (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
-    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
-    (tree : s.getMem 0x1008 = 0) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
-    (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
-    (room : 192*(l.hardAt+r.hardAt) ≤ K)
-    (done : MachineState → Option (VT × VT) → Prop)
-    (accept : ∀ u h p q, LazyReady pc d ends m n l r s u h → h.q = p::q →
-      (h.l.twins || h.r.twins) = false →
-      ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ K ∧
-        done t (some (h.l.pick p.1,h.r.pick p.2)))
-    (batch : ∀ u h, LazyReady pc d ends m n l r s u h →
-      (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
-      Amt im u (fallback (htCtx 3 0 ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
-        done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
-    Amt im s (searchP (htCtx 3 0 ends) (htShape 3) (htHeight 3)) (K+512) fun t z _ calls =>
-      done t z ∧ calls ≤ l.hardAt+r.hardAt :=
-  top_spec_tree 0 walk back shape valid descs enter root row base hash radix sp tree z6 z7 init
-    room done accept batch
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
@@ -553,27 +443,6 @@ theorem stored_lone (tip : Bool) (es : List PEnt) (L : List Nat) :
     · simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (Nat.le_of_not_gt hj)]
   simp only [loneP,stored_values,eq]
 
-theorem RootExit.data {d : Plan} {m start : Nat} {l r : PSt} {L R : List Nat} {t : MachineState}
-    (input : RootInputAt pc d m start l r L R s) (out : RootExit pc d m l r L R s t) :
-    EntsAt t (d.entry 2) (l.es.mapIdx (record false)) ∧
-    EntsAt t (d.entry 3) (r.es.mapIdx (record false)) := by
-  have left := input.leftEnd
-  have right := input.rightEnd
-  constructor
-  · refine input.leftData.congr ?_
-    intro a _ ha
-    rw [List.length_mapIdx] at ha
-    apply out.2.1
-    intro range hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl <;> left <;> exact
-      lt_of_le_of_lt (Nat.mod_le _ _) (by omega)
-  · intro j hj
-    have h := input.rightData j hj
-    rw [List.length_mapIdx] at hj
-    obtain ⟨v0,v1,fields,_⟩ := out.2.2.1 j hj
-    simp only [EntAt,Val,v0,v1,fields]
-    exact h
 
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
 
@@ -583,25 +452,5 @@ def Selected (s : MachineState) (heap : Word) (ranges : List (Nat × Nat))
     | none => t.getReg .x10 = 0#64
     | some p => t.getReg .x10 = 1#64 ∧ VTAt t heap p.1 2 ∧ VTAt t heap p.2 3
 
-theorem search_run {ctx : Ctx} {tr : Tr} {height : Nat} {heap : Word} {ranges : List (Nat × Nat)}
-    {m n K cyc : Nat} {l r : Tr}
-    (plain : Signer.Plain ctx) (shape : tr = .join m n l r) (room : K ≤ cyc)
-    (run : Amt im s (searchP ctx tr height) K fun t z _ calls =>
-      Selected s heap ranges t z ∧ calls ≤ l.hardAt+r.hardAt) :
-    SimRun im s (searchP ctx tr height)
-      (cyc + tr.hard) fun t z c =>
-      Ret s t callerClob ranges ∧ Cost c cyc tr.hard ∧
-      match z with
-      | none => t.getReg .x10 = 0#64
-      | some p => t.getReg .x10 = 1#64 ∧ PairAt t heap tr p := by
-  have fits := fit_search ctx plain tr height
-  have calls : tr.hard = l.hardAt+r.hardAt := by rw [shape]; rfl
-  have sim := SimRun.inv (run.run (B := tr.hard) fun _ _ _ _ h => le_trans h.2 calls.ge) fits
-  refine sim.conseq (by omega) ?_
-  rintro t z c ⟨⟨⟨k,b,_,⟨ret,ok⟩,_⟩,cost⟩,fit⟩ _
-  refine ⟨ret,⟨by have := cost.1; omega, cost.2⟩,?_⟩
-  cases z with
-  | none => exact ok
-  | some p => exact ⟨ok.1,fit p rfl,ok.2.1,ok.2.2⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

@@ -165,14 +165,4 @@ theorem unrankWots_bij {l : Nat} (hl : l < 4) : Set.BijOn (unrankWots l) (Set.Ii
 theorem unrankWots_ok {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) : WotsOK l (unrankWots l r) := (unrankWots_bij hl).1 hr
 theorem unrankWots_inj {l r r' : Nat} (hl : l < 4) (hr : r < N_HTX l) (hr' : r' < N_HTX l) (h : unrankWots l r = unrankWots l r') : r = r' :=
   (unrankWots_bij hl).2.1 hr hr' h
-theorem wots_antichain {l : Nat} {u v : List Nat} (hu : WotsOK l u) (hv : WotsOK l v) (h : List.Forall₂ (· ≤ ·) u v) : u = v := by
-  have hs : u.sum = v.sum := hu.2.2.trans hv.2.2.symm
-  clear hu hv
-  induction h with
-  | nil => rfl
-  | @cons a b s t hab hst ih =>
-    have := List.Forall₂.sum_le_sum hst
-    simp only [List.sum_cons] at hs
-    obtain rfl : a = b := by omega
-    rw [ih (by omega)]
 end ShrincsGolfCandidate.S2795

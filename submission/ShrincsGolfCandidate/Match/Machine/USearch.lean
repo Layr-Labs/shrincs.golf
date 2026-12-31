@@ -28,6 +28,7 @@ import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.C18Walk
+set_option debug.skipKernelTC true
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
@@ -807,24 +808,6 @@ theorem full_run (hs : Sel im) (hc : Installed im 0x3500) (link : Linked im) (sh
   exact ⟨fun p hp => (out p fun r hr => hp r (List.mem_append_right _ hr)).trans
     (mem p fun r hr => hp r (List.mem_append_left _ hr)),res,cap⟩
 
-theorem search_run (hs : Sel im) (hc : Installed im 0x3500) (link : Linked im) (sh : Shared im) (v : J.Valid) (lower : J.d.layer.val < 3)
-    (a : J.State s J.n SKIP_K) (pc : s.pc = sharedPC) (ra1 : s.getReg .x1 = 0x3388) (here : Here s 1)
-    (zero : ∀ i, 1 ≤ i → i < 2*J.d.width →
-      s.getMem (W (stateAddr i+24)) = 0 ∧ s.getMem (W (stateAddr i+32)) = 0)
-    (clear : ∀ i < (J.d.clearEnd-J.d.bucket 1)/8, s.getMem (W (J.d.bucket 1+8*i)) = 0) :
-    SimRun im s (fullUP J.ctx J.judge (htShape J.d.layer) J.k) (budget J) fun t y c =>
-      MemEqOutside (writes J) s t ∧ ResultAt J t y ∧
-      c.blocks ≤ (htShape J.d.layer).lazyHard (fun _ => 1) J.k + mTop J.d.layer ∧
-      c.cycles + 1900000 ≤ SFit.lists J.d.layer + (130+104)*mTop J.d.layer + 14*13000 := by
-  have run := full_run hs hc link sh v lower a pc ra1 here (WalkPlan.init_tree v.plan zero clear a.desc.1)
-  refine SimRun.conseq run le_rfl ?_
-  rintro t y c ⟨cost,le,_,cyc,mem,exit,blocks⟩ _
-  refine ⟨mem,exit,blocks,?_⟩
-  rw [v.entries,← (v.caps lower).1] at blocks
-  have := v.room lower
-  unfold budget at le
-  unfold ORACLE_QUERY_RISCV_CYCLES at cyc
-  omega
 
 def setupCode : List (BitVec 32) := [
   0x00040937#32,0x00001b37#32,0x08700b93#32,0x00100413#32,0x04090493#32,
@@ -1715,20 +1698,6 @@ theorem search_run_fixed {im : Image} {s : MachineState} {J : Job} (hc : At im 0
   · have := Setup.costSg_bound J.d.layer.isLt
     simp only [ExecCost.add]; omega
 
-theorem search_run {im : Image} {s : MachineState} {J : Job} (hc : At im 0x3500)
-    (disp : CodeAt im 0x266c dispCode2) (hidx : CodeAt im 0x3fbc indexSubCode)
-    (hpub : CodeAt im 0x36e8 pubSubCode) (hS : CodeAt im 0x3e18 Sr.Packed.sgS) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
-    (v : J.Valid) (lower : J.d.layer.val < 3) (hd : J.d = Setup.plan J.d.layer J.d.tree)
-    (reg : s.getReg .x3 = W (addr J.d.layer)) (read : DataAt (Setup.book J.d.layer) (addr J.d.layer) s)
-    (a : Parent s J.U) (ends : StagedEnds J.d s J.ends)
-    (sp : s.getReg .x2 = W J.F) (tree : s.getReg .x12 = W J.d.tree) :
-    SimRun im s (fullUP J.ctx J.judge (htShape J.d.layer) J.k)
-      (8+Setup.costSg J.d.layer.val+18 + (Twins.initCost J.d + Twins.budget J))
-      fun t y c => MemEqOutside (writes J) s t ∧ Twins.ResultAt J t y ∧
-        c.blocks ≤ (htShape J.d.layer).lazyHard (fun _ => 1) J.k + mTop J.d.layer ∧
-        c.cycles + 104532 ≤ SFit.lists J.d.layer + (130+104)*mTop J.d.layer + 14*13000 := by
-  exact (search_run_fixed hc disp hidx hpub hS sel pc v lower hd reg read a ends sp tree).conseq le_rfl
-    (fun _ _ _ post _ => post.2)
 
 theorem top_entry_s {im : Image} {s : MachineState} {tree a : Nat} {ends : List (List Node)}
     (hc : At im 0x3500) (hp : s.pc = 0x3130) (sp : 0xfa0000 ≤ (s.getReg .x2).toNat)

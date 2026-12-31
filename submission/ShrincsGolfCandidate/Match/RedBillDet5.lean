@@ -14,15 +14,6 @@ include hpa
 theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : planted w.key (w.tab pa pm raw) base q = a :=
   PkG.open_ans hpa pm raw base h
 end
-theorem openAns_seen {sd : List PairedVerify.Item} {sw : Words} {a b : Plant} (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : CtrTab) (q : Query) :
-    openAns b raw sd sw q = openAns a raw sd sw q :=
-  PkG.openAns_seen hc h raw q
-theorem sigOf_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : PairedVerify.Item} (hg : g ∈ sd)
-    (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g :=
-  PkG.sigOf_seen raw h hg hW r
-theorem words_seen {sd : List PairedVerify.Item} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (f : WotsLeaf) :
-    (wordsOf b.vals b.sr raw f).isSome = (wordsOf a.vals a.sr raw f).isSome ∧ ((sw f).isSome → SignedConsistent sd sw → wordsOf b.vals b.sr raw f = wordsOf a.vals a.sr raw f) :=
-  PkG.words_seen raw h f
 abbrev Extraction (w : Plant) (raw : CtrTab) (pa : PrfTab) (pm : MsgTab) (base : Hash)
     (sigs : List Signed) (checks : List Check) (msg : Message) (sig : Sig) : Prop :=
     let h := planted w.key (w.tab pa pm raw) base

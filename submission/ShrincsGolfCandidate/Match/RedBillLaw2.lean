@@ -54,9 +54,6 @@ noncomputable def rem (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) : 
 variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 theorem pub_sub (hc : SignedConsistent sd sw) (w : WotsLeaf) : Pub sd sw w.sub ↔ (sw w).isSome :=
   @ShrincsGolfCandidate.S2769.Red.PkE.pub_sub sd sw hc w
-theorem low_hidden (_hc : SignedConsistent sd sw) {t : STree} (ht : ¬ Pub sd sw t) {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) :
-    ¬ Disclosed sd sw u.1 ∧ ¬ Disclosed sd sw u.2 :=
-  @ShrincsGolfCandidate.S2769.Red.PkE.low_hidden sd sw t ht k i u hu
 theorem low_half (p : PosN) (o : OwnerN p.val 0)
     (h : ¬ (CodeW.View.EdgeK (posU p.val) (hist sd p.val) 0 o.val 0 0 (cap 0 0) ↔
       CodeW.View.EdgeK (posU p.val) (hist sd p.val) 0 o.val 0 1 (cap 0 0))) : halfEvent sd :=

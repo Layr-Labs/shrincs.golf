@@ -10,319 +10,20 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
-theorem half_math (r w : Nat) : (r * 2 ^ 64 + w) % legacyFieldModulus = ((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) % legacyFieldModulus ∧
-    (r * 2 ^ 64 + w) / legacyFieldModulus = (r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus * 2 ^ 32 + ((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) / legacyFieldModulus := by
-  have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
-  have e : r * 2 ^ 64 + w = (r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32 + legacyFieldModulus * ((r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus * 2 ^ 32) := by
-    have h1 := Nat.div_add_mod (r * 2 ^ 32 + w / 2 ^ 32) legacyFieldModulus
-    have h2 := Nat.div_add_mod w (2 ^ 32)
-    generalize (r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus = a at *
-    generalize (r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus = c at *
-    rw [← Nat.mul_assoc]
-    generalize legacyFieldModulus * a = d at *
-    omega
-  constructor
-  · conv_lhs => rw [e, Nat.add_mul_mod_self_left]
-  · conv_lhs => rw [e, Nat.add_mul_div_left _ _ hP, Nat.add_comm]
-theorem half_lt {r c : Nat} (hr : r < legacyFieldModulus) (hc : c < 2 ^ 32) : (r * 2 ^ 32 + c) / legacyFieldModulus < 2 ^ 32 :=
-  Nat.div_lt_of_lt_mul (by simp only [legacyFieldModulus] at *; omega)
-theorem limb_math (Y : Nat) : (Y / 2 ^ 64 % legacyFieldModulus * 2 ^ 64 + Y % 2 ^ 64) % legacyFieldModulus = Y % legacyFieldModulus ∧
-    BitVec.ofNat 64 ((Y / 2 ^ 64 % legacyFieldModulus * 2 ^ 64 + Y % 2 ^ 64) / legacyFieldModulus) = BitVec.ofNat 64 (Y / legacyFieldModulus) := by
-  have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
-  have e : Y = Y / 2 ^ 64 % legacyFieldModulus * 2 ^ 64 + Y % 2 ^ 64 + legacyFieldModulus * (Y / 2 ^ 64 / legacyFieldModulus * 2 ^ 64) := by
-    have h1 := Nat.div_add_mod (Y / 2 ^ 64) legacyFieldModulus
-    generalize Y / 2 ^ 64 / legacyFieldModulus = a at *
-    generalize Y / 2 ^ 64 % legacyFieldModulus = c at *
-    rw [← Nat.mul_assoc]
-    generalize legacyFieldModulus * a = d at *
-    omega
-  constructor
-  · conv_rhs => rw [e, Nat.add_mul_mod_self_left]
-  · conv_rhs => rw [e, Nat.add_mul_div_left _ _ hP]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.add_mul_mod_self_right]
 private def cfL1 : List (BitVec 32) := (CODE_coefs.drop 54).take 2
 private def cfL2 : List (BitVec 32) := (CODE_coefs.drop 57).take 3
 private def cfL3 : List (BitVec 32) := (CODE_coefs.drop 61).take 4
 shrincs_block cfSymL1 := symRun {} cfL1 0x1000#64 30
 shrincs_block cfSymL2 := symRun {} cfL2 0x1000#64 30
 shrincs_block cfSymL3 := symRun {} cfL3 0x1000#64 30
-private theorem cfInd1 : allPcIndep cfL1 = true := rfl
-private theorem cfInd2 : allPcIndep cfL2 = true := rfl
-private theorem cfInd3 : allPcIndep cfL3 = true := rfl
 def limbClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x14, .x17, .x21, .x22, .x23, .x28, .x29, .x30, .x31]
-theorem or32 (A B : Nat) (a1 : A < 2 ^ 32) (a2 : B < 2 ^ 32) : BitVec.ofNat 64 A <<< 32 ||| BitVec.ofNat 64 B = BitVec.ofNat 64 (A * 2 ^ 32 + B) := by
-  have h1 := nat_lor_eq_add_of_shift (b := A) a2
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_or, bv_shl_ofNat_toNat A 32 (by decide) (by omega), wof, wof, Nat.mod_eq_of_lt (by omega : B < _), Nat.mod_eq_of_lt (by omega), Nat.add_comm, ← h1,
-    Nat.shiftLeft_eq, Nat.or_comm]
-theorem small_regs {s : MachineState} {a b c : Reg} {x : Nat} (hx : x < 2 ^ 32) (ha : s.getReg a = BitVec.ofNat 64 x) (hb : s.getReg b = 0#64)
-    (hc : s.getReg c = 0#64) : NatRegs s a b c x := by
-  refine ⟨ha, ?_, ?_⟩
-  · rw [hb, Nat.div_eq_of_lt (by omega)]
-  · rw [hc, Nat.div_eq_of_lt (by omega)]
 theorem small_lt {c : Nat} (h : c < 2 ^ 32) : c < legacyFieldModulus := lt_trans h (by norm_num [legacyFieldModulus])
-theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
-    (r w j : Nat) (hr : r < legacyFieldModulus) (hw : w < 2 ^ 64) (hj : j < 52) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 54))
-    (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j)) (h18 : s.getReg .x18 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
-    (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64) (hA : NatRegs s .x10 .x11 .x12 r)
-    (hn : s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 w) :
-    ∃ t, Steps image s 111 159 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if j = 0 then 65 else 54) ∧ RegsPreserved limbClob s t ∧
-      t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 ((r * 2 ^ 64 + w) / legacyFieldModulus) ∧
-      (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧ (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i)) ∧
-      NatRegs t .x10 .x11 .x12 ((r * 2 ^ 64 + w) % legacyFieldModulus) := by
-  have hAd : accessValid (BitVec.ofNat 64 (0x4000 + 8 * j)) 8 = true := accessValid_of_align8 (by omega) (by simp only [MEMORY_BYTES]; omega)
-  have hhi : w / 2 ^ 32 < 2 ^ 32 := by omega
-  have hlo : w % 2 ^ 32 < 2 ^ 32 := by omega
-  have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
-  have s1 := symRun_reloc cfSymL1 cfInd1 (CodeAt.sub hc 54 2 (by decide)) s hpc (by
-    simp only [Result.obligs, cfSymL1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h21, BitVec.add_zero]; exact hAd)
-  generalize hq1 : cfSymL1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 54) - 0x1000#64) = q1 at *
-  have r1 : RegsPreserved [.x14, .x22] s (cfSymL1.res.st.toState s q1) := SymState.regsPreserved rfl s _
-  have m1 := SymState.memEq_of_nil (st := cfSymL1.res.st) rfl s q1
-  have v1 : (cfSymL1.res.st.toState s q1).getReg .x22 = BitVec.ofNat 64 w ∧ (cfSymL1.res.st.toState s q1).getReg .x14 = BitVec.ofNat 64 (w / 2 ^ 32) := by
-    simp only [SymState.toState_getReg, cfSymL1.res, RegFile.get, E.eval, BinOp.eval, h21, hn, true_and]
-    exact bv_shr_ofNat_eq w 32 hw
-  have p1 : (cfSymL1.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 56) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [cfSymL1.res, E.eval]))
-  generalize cfSymL1.res.st.toState s q1 = t1 at *
-  have hf := (CodeAt.fetch_at hc 56 _ rfl t1 p1).trans (show _ = some (.base (.JAL .x1 _)) from rfl)
-  obtain ⟨t2, s2, p2, r2, m2, v2, u2⟩ := mmCall hm hf (by rw [p1, hp, BitVec.add_assoc, BitVec.add_assoc]; exact (BitVec.add_zero b))
-    (by rw [p1, BitVec.add_assoc]; exact ret_align hc.2.1 57) r (2 ^ 32) (w / 2 ^ 32) hr le_rfl (small_lt hhi) (fun _ => hhi)
-    ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩ ((r1 _ (by decide)).trans h13)
-    (small_regs hhi v1.2 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
-  rw [p1, BitVec.add_assoc] at p2
-  have s3 := symRun_reloc cfSymL2 cfInd2 (CodeAt.sub hc 57 3 (by decide)) t2 p2 (by simp [Result.obligs, cfSymL2.res, Oblig.all])
-  generalize hq3 : cfSymL2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 57) - 0x1000#64) = q3 at *
-  have r3 : RegsPreserved [.x14, .x23] t2 (cfSymL2.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
-  have m3 := SymState.memEq_of_nil (st := cfSymL2.res.st) rfl t2 q3
-  have v3 : (cfSymL2.res.st.toState t2 q3).getReg .x23 = BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus) <<< 32 ∧
-      (cfSymL2.res.st.toState t2 q3).getReg .x14 = BitVec.ofNat 64 (w % 2 ^ 32) := by
-    simp only [SymState.toState_getReg, cfSymL2.res, RegFile.get, E.eval, BinOp.eval, u2, (r2 .x22 (by decide)).trans v1.1]
-    refine ⟨rfl, BitVec.eq_of_toNat_eq ((bv_shl_shr_toNat _ 32 (by decide)).trans ?_)⟩
-    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
-  have p3 : (cfSymL2.res.st.toState t2 q3).pc = p + BitVec.ofNat 64 (4 * 60) := hq3.symm.trans (bv_reloc_off p _ _ _ (by simp [cfSymL2.res, E.eval]))
-  generalize cfSymL2.res.st.toState t2 q3 = t3 at *
-  have hf := (CodeAt.fetch_at hc 60 _ rfl t3 p3).trans (show _ = some (.base (.JAL .x1 _)) from rfl)
-  have r13 : RegsPreserved limbClob s t3 := (r1.trans r2 (c := limbClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)
-  obtain ⟨t4, s4, p4, r4, m4, v4, u4⟩ := mmCall hm hf (by rw [p3, hp, BitVec.add_assoc, BitVec.add_assoc]; exact (BitVec.add_zero b))
-    (by rw [p3, BitVec.add_assoc]; exact ret_align hc.2.1 61) _ (2 ^ 32) (w % 2 ^ 32) (Nat.mod_lt _ hP) le_rfl (small_lt hlo) (fun _ => hlo)
-    ⟨(r3 _ (by decide)).trans v2.1, (r3 _ (by decide)).trans v2.2.1, (r3 _ (by decide)).trans v2.2.2⟩ ((r13 _ (by decide)).trans h13)
-    (small_regs hlo v3.2 ((r13 _ (by decide)).trans h15) ((r13 _ (by decide)).trans h16))
-  rw [p3, BitVec.add_assoc] at p4
-  have r14 : RegsPreserved limbClob s t4 := r13.trans r4 (fun _ h => h) (by decide)
-  have e21 : t4.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) := by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), r1 _ (by decide), h21]
-  have e18 := (r14 .x18 (by decide)).trans h18
-  have e23 := (r4 .x23 (by decide)).trans v3.1
-  rw [← (half_math r w).1] at v4
-  have hq : BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus) <<< 32 ||| BitVec.ofNat 64 (((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) / legacyFieldModulus) =
-      BitVec.ofNat 64 ((r * 2 ^ 64 + w) / legacyFieldModulus) := by
-    rw [(half_math r w).2]; exact or32 _ _ (half_lt hr hhi) (half_lt (Nat.mod_lt _ hP) hlo)
-  have s5 := symRun_reloc cfSymL3 cfInd3 (CodeAt.sub hc 61 4 (by decide)) t4 p4 (by
-    simp only [Result.obligs, cfSymL3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e21, BitVec.add_zero]; exact hAd)
-  have eg : (BitVec.ofNat 64 (0x4000 + 8 * j) + 18446744073709551608#64).toNat = 0x4000 + 8 * j - 8 := by
-    simp only [wadd, wof]; omega
-  refine ⟨_, ((((s1.trans s2).trans s3).trans s4).trans s5).of_eq rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [SymState.toState_pc, cfSymL3.res, E.eval, BinOp.eval, CmpOp.eval, e21, e18, bv_uge_eq, eg, decide_eq_true_eq]
-    rw [show (0x4000#64 : Word).toNat = 0x4000 from rfl]
-    by_cases h0 : j = 0
-    · rw [if_pos h0, if_neg (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
-    · rw [if_neg h0, if_pos (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
-  · exact r14.trans (SymState.regsPreserved (clob := [.x21, .x23]) rfl t4 _) (fun _ h => h) (by decide)
-  · rw [← hq, ← e23, ← u4, ← e21, SymState.toState_getMem]
-    simp only [cfSymL3.res, memEval, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, if_true]
-  · intro m hm
-    rw [SymState.toState_getMem, memEval_eq_of_ne, m4, m3, m2, m1]
-    intro kv hkv
-    simp only [cfSymL3.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    subst hkv
-    simpa only [Addr.eval, E.eval, e21, BitVec.add_zero] using hm
-  · rintro i rfl
-    simp only [SymState.toState_getReg, cfSymL3.res, RegFile.get, E.eval, BinOp.eval, e21]
-    apply BitVec.eq_of_toNat_eq
-    rw [eg, wof]; omega
-  · exact v4
 def Lims (s : MachineState) (n X : Nat) : Prop := ∀ j < n, s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (X / 2 ^ (64 * j))
-theorem adr_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : BitVec.ofNat 64 a ≠ BitVec.ofNat 64 b := fun e => h (by
-  have := congrArg BitVec.toNat e; rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this)
-theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
-    (n X : Nat) (hn : n ≤ 52) : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
-      s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
-      s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % legacyFieldModulus) → Lims s (j + 1) X →
-      ∃ t, Steps image s (111 * (j + 1)) (159 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 65) ∧ RegsPreserved limbClob s t ∧
-        Lims t (j + 1) (X / legacyFieldModulus) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % legacyFieldModulus) := by
-  have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
-  have key : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
-      s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
-      s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % legacyFieldModulus) → Lims s (j + 1) X →
-      ∃ t, Steps image s 111 159 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if j = 0 then 65 else 54) ∧ RegsPreserved limbClob s t ∧
-        t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (X / legacyFieldModulus / 2 ^ (64 * j)) ∧
-        (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧ (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i)) ∧
-        NatRegs t .x10 .x11 .x12 (X / 2 ^ (64 * j) % legacyFieldModulus) := by
-    intro j hj s hpc h21 h18 h13 h15 h16 hA hL
-    have hY : X / 2 ^ (64 * (j + 1)) = X / 2 ^ (64 * j) / 2 ^ 64 := by rw [Nat.div_div_eq_div_mul, ← pow_add]; rfl
-    have hY2 : X / legacyFieldModulus / 2 ^ (64 * j) = X / 2 ^ (64 * j) / legacyFieldModulus := by rw [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul, Nat.mul_comm]
-    have hl := hL j (by omega)
-    rw [hY] at hA
-    rw [hY2]
-    generalize X / 2 ^ (64 * j) = Y at *
-    have hw : BitVec.ofNat 64 Y = BitVec.ofNat 64 (Y % 2 ^ 64) := BitVec.eq_of_toNat_eq (by simp only [wof]; omega)
-    obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ := cf_limb hm hc hp _ _ j (Nat.mod_lt _ hP) (Nat.mod_lt _ (by decide)) (by omega) s hpc h21 h18 h13 h15 h16 hA (hl.trans hw)
-    rw [(limb_math Y).1] at vt
-    rw [(limb_math Y).2] at l1
-    exact ⟨t, st, pt, rt, l1, l2, e, vt⟩
-  intro j
-  induction j with
-  | zero =>
-    intro hj s hpc h21 h18 h13 h15 h16 hA hL
-    obtain ⟨t, st, pt, rt, l1, l2, -, vt⟩ := key 0 hj s hpc h21 h18 h13 h15 h16 hA hL
-    refine ⟨t, st, pt, rt, fun i hi => ?_, fun m hm => l2 m ?_, by simpa using vt⟩
-    · obtain rfl : i = 0 := by omega
-      exact l1
-    · rintro rfl
-      have := hm _ (List.mem_singleton_self _); rw [bv_ofNat_toNat_of_lt (by omega)] at this; omega
-  | succ j ih =>
-    intro hj s hpc h21 h18 h13 h15 h16 hA hL
-    obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ := key (j + 1) hj s hpc h21 h18 h13 h15 h16 hA hL
-    obtain ⟨u, su, pu, ru, lu, mu, vu⟩ := ih (by omega) t pt (e j rfl) ((rt _ (by decide)).trans h18) ((rt _ (by decide)).trans h13)
-      ((rt _ (by decide)).trans h15) ((rt _ (by decide)).trans h16) vt
-      (fun i hi => by rw [l2 _ (adr_ne (by omega) (by omega) (by omega))]; exact hL i (by omega))
-    refine ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun i hi => ?_, fun m hm => ?_, vu⟩
-    · by_cases h : i = j + 1
-      · subst h
-        rw [mu, l1]
-        intro r hr; rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt (by omega)]; right; simp only; omega
-      · exact lu i (by omega)
-    · have h0 := hm _ (List.mem_singleton_self _)
-      rw [mu, l2]
-      · rintro rfl
-        rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
-      · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
 private def cfD1 : List (BitVec 32) := (CODE_coefs.drop 46).take 8
 private def cfD2 : List (BitVec 32) := (CODE_coefs.drop 65).take 5
 shrincs_block cfSymD1 := symRun {} cfD1 0x1000#64 30
 shrincs_block cfSymD2 := symRun {} cfD2 0x1000#64 30
-private theorem cfIndD1 : allPcIndep cfD1 = true := rfl
-private theorem cfIndD2 : allPcIndep cfD2 = true := rfl
 def digClob : List Reg := .x19 :: .x13 :: .x15 :: .x16 :: limbClob
-theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
-    (n X A N k : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) (hk : k < N)
-    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 46)) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1))) (h18 : s.getReg .x18 = 0x4000#64)
-    (h19 : s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k)) (h20 : s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N)) (hX : X < 2 ^ (64 * n)) (hL : Lims s n X) :
-    ∃ t, Steps image s (111 * n + 13) (159 * n + 13) t ∧ t.pc = p + BitVec.ofNat 64 (4 * if k + 1 = N then 70 else 46) ∧ RegsPreserved digClob s t ∧
-      t.getReg .x19 = BitVec.ofNat 64 (A + 32 * (k + 1)) ∧ Lims t n (X / legacyFieldModulus) ∧ NodeAt t (BitVec.ofNat 64 (A + 32 * k)) (BitVec.ofNat 129 (X % legacyFieldModulus)) ∧
-      MemEqOutside [(0x4000, 0x41a0), (A + 32 * k, A + 32 * (k + 1))] s t := by
-  have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
-  have s1 := symRun_reloc cfSymD1 cfIndD1 (CodeAt.sub hc 46 8 (by decide)) s hpc (by simp [Result.obligs, cfSymD1.res, Oblig.all])
-  generalize hq1 : cfSymD1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 46) - 0x1000#64) = q1 at *
-  have r1 : RegsPreserved digClob s (cfSymD1.res.st.toState s q1) := SymState.regsPreserved rfl s _
-  have m1 := SymState.memEq_of_nil (st := cfSymD1.res.st) rfl s q1
-  have v1 : (cfSymD1.res.st.toState s q1).getReg .x21 = s.getReg .x9 ∧ (cfSymD1.res.st.toState s q1).getReg .x13 = BitVec.ofNat 64 (2 ^ 32) ∧
-      (cfSymD1.res.st.toState s q1).getReg .x15 = 0#64 ∧ (cfSymD1.res.st.toState s q1).getReg .x16 = 0#64 ∧
-      NatRegs (cfSymD1.res.st.toState s q1) .x10 .x11 .x12 0 := by
-    simp only [NatRegs, SymState.toState_getReg, cfSymD1.res, RegFile.get, E.eval, BinOp.eval, Nat.zero_div, and_self, true_and]
-    try decide
-  have p1 : (cfSymD1.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 54) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [cfSymD1.res, E.eval]))
-  have k1 : (cfSymD1.res.st.toState s q1).getReg .x19 = s.getReg .x19 := rfl
-  generalize cfSymD1.res.st.toState s q1 = t1 at *
-  obtain ⟨t2, s2, p2, r2, l2, m2, v2⟩ := cf_limbs hm hc hp n X hn (n - 1) (by omega) t1 p1 (v1.1.trans h9) ((r1 _ (by decide)).trans h18) v1.2.1 v1.2.2.1 v1.2.2.2.1
-    (by rw [Nat.sub_add_cancel hn0, Nat.div_eq_of_lt hX]; exact v1.2.2.2.2) (by rw [Nat.sub_add_cancel hn0]; intro j hj; rw [m1]; exact hL j hj)
-  rw [Nat.sub_add_cancel hn0] at s2 l2 m2
-  have e19 : t2.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) := by rw [r2 _ (by decide), k1, h19]
-  have e20 : t2.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) := by rw [r2 _ (by decide), r1 _ (by decide), h20]
-  have s3 := symRun_reloc cfSymD2 cfIndD2 (CodeAt.sub hc 65 5 (by decide)) t2 p2 (by
-    simp only [Result.obligs, cfSymD2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e19]
-    have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
-    refine ⟨?_, ?_, ?_⟩ <;> lane_acc)
-  have eg : BitVec.ofNat 64 (A + 32 * k) + 32#64 = BitVec.ofNat 64 (A + 32 * (k + 1)) := bv_ofNat_add _ 32
-  have hmem : ∀ q3 m, (∀ i < 3, m ≠ BitVec.ofNat 64 (A + 32 * k + 8 * i)) → (cfSymD2.res.st.toState t2 q3).getMem m = t2.getMem m := by
-    intro q3 m hm
-    rw [SymState.toState_getMem, memEval_eq_of_ne]
-    intro kv hkv
-    simp only [cfSymD2.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, e19]
-    · have := hm 2 (by omega); rwa [← bv_ofNat_add] at this
-    · have := hm 1 (by omega); rwa [← bv_ofNat_add] at this
-    · have := hm 0 (by omega); rwa [← bv_ofNat_add] at this
-  refine ⟨_, ((s1.trans s2).trans s3).of_eq (by simp only [cfSymD1.res, cfSymD2.res]; omega) (by simp only [cfSymD1.res, cfSymD2.res]; omega), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [SymState.toState_pc, cfSymD2.res, E.eval, BinOp.eval, CmpOp.eval, e19, e20, eg, bv_ult_eq, decide_eq_true_eq]
-    rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
-    by_cases h0 : k + 1 = N
-    · rw [if_pos h0, if_neg (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
-    · rw [if_neg h0, if_pos (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
-  · exact (r1.trans r2 (fun _ h => h) (by decide)).trans (SymState.regsPreserved (clob := [.x19]) rfl t2 _) (fun _ h => h) (by decide)
-  · simp only [SymState.toState_getReg, cfSymD2.res, RegFile.get, E.eval, BinOp.eval, e19, eg]
-  · intro j hj
-    rw [hmem _ _ fun i hi => adr_ne (by omega) (by omega) (by omega)]; exact l2 j hj
-  · rw [nodeAt_nat (Nat.mod_lt _ hP), ← e19]
-    have a0 := read_reg cfSymD2.res.st t2 (cfSymD2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 65) - 0x1000#64)) .x19 0#64 (v := .reg .x10) rfl
-    rw [BitVec.add_zero] at a0
-    exact ⟨a0.trans v2.1, (read_reg _ t2 _ .x19 _ (v := .reg .x11) rfl).trans v2.2.1, (read_reg _ t2 _ .x19 _ (v := .reg .x12) rfl).trans v2.2.2⟩
-  · intro m hm
-    have h1 := hm _ (List.mem_cons_self ..)
-    have h2 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-    simp only at h1 h2
-    rw [hmem, m2, m1]
-    · intro r hr; rw [List.mem_singleton.1 hr]; simp only; omega
-    · rintro i hi rfl
-      rw [bv_ofNat_toNat_of_lt (by omega)] at h2; omega
-theorem coefsOf_length : ∀ n X, (legacyCoefsOf n X).length = n
-  | 0, _ => rfl
-  | n + 1, X => by rw [legacyCoefsOf, List.length_cons, coefsOf_length n]
-theorem coefsOf_getD : ∀ n X i, i < n → (legacyCoefsOf n X).getD i 0 = X / legacyFieldModulus ^ i % legacyFieldModulus
-  | n + 1, X, 0, _ => by simp [legacyCoefsOf]
-  | n + 1, X, i + 1, h => by
-    rw [legacyCoefsOf, List.getD_cons_succ, coefsOf_getD n _ i (by omega), Nat.div_div_eq_div_mul, ← pow_succ']
-theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
-    (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) :
-    ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 46) → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
-      s.getReg .x18 = 0x4000#64 → s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) → s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) → X < 2 ^ (64 * n) → Lims s n X →
-      ∃ t, Steps image s ((111 * n + 13) * (d + 1)) ((159 * n + 13) * (d + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 70) ∧ RegsPreserved digClob s t ∧
-        (∀ i < d + 1, NodeAt t (BitVec.ofNat 64 (A + 32 * (k + i))) (BitVec.ofNat 129 (X / legacyFieldModulus ^ i % legacyFieldModulus))) ∧
-        MemEqOutside [(0x4000, 0x41a0), (A + 32 * k, A + 32 * N)] s t := by
-  intro d
-  induction d with
-  | zero =>
-    intro k X hk s hpc h9 h18 h19 h20 hX hL
-    obtain ⟨t, st, pt, rt, -, -, nt, mt⟩ := cf_dig hm hc hp n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
-    rw [if_pos (by omega)] at pt
-    refine ⟨t, st.of_eq (by omega) (by omega), pt, rt, fun i hi => ?_, ?_⟩
-    · obtain rfl : i = 0 := by omega
-      simpa using nt
-    · rw [show N = k + 1 by omega]; exact mt
-  | succ d ih =>
-    intro k X hk s hpc h9 h18 h19 h20 hX hL
-    obtain ⟨t, st, pt, rt, et, lt, nt, mt⟩ := cf_dig hm hc hp n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
-    rw [if_neg (by omega)] at pt
-    obtain ⟨u, su, pu, ru, nu, mu⟩ := ih (k + 1) (X / legacyFieldModulus) (by omega) t pt ((rt _ (by decide)).trans h9) ((rt _ (by decide)).trans h18) et
-      ((rt _ (by decide)).trans h20) (lt_of_le_of_lt (Nat.div_le_self _ _) hX) lt
-    refine ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun i hi => ?_, fun m hm => ?_⟩
-    · cases i with
-      | zero =>
-        have hf : ∀ j < 3, u.getMem (BitVec.ofNat 64 (A + 32 * k + 8 * j)) = t.getMem (BitVec.ofNat 64 (A + 32 * k + 8 * j)) := fun j hj => mu _ fun r hr => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rw [bv_ofNat_toNat_of_lt (by omega)]
-          rcases hr with rfl | rfl <;> simp only <;> omega
-        obtain ⟨n0, n1, n2⟩ := nt
-        rw [show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add] at n1
-        rw [show (16#64 : Word) = BitVec.ofNat 64 16 from rfl, bv_ofNat_add] at n2
-        rw [pow_zero, Nat.div_one]
-        refine ⟨(hf 0 (by omega)).trans n0, ?_, ?_⟩
-        · rw [show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]; exact (hf 1 (by omega)).trans n1
-        · rw [show (16#64 : Word) = BitVec.ofNat 64 16 from rfl, bv_ofNat_add]; exact (hf 2 (by omega)).trans n2
-      | succ i =>
-        have h := nu i (by omega)
-        rw [Nat.div_div_eq_div_mul, ← pow_succ', show k + 1 + i = k + (i + 1) by omega] at h
-        exact h
-    · have h1 := hm _ (List.mem_cons_self ..)
-      have h2 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-      simp only at h1 h2
-      rw [mu, mt] <;> · intro r hr
-                        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-                        rcases hr with rfl | rfl <;> simp only <;> omega
 end ShrincsGolfCandidate.S2769.Machine.FieldRun
 namespace ShrincsGolfCandidate.S2769.Machine.TreeField
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -427,10 +128,6 @@ theorem coefsOf_divWords (n : Nat) (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 3
       (divWords ws).2 :: ShrincsGolfCandidate.S2769.coefsOf n (wordValue (divWords ws).1) := by
   rw [ShrincsGolfCandidate.S2769.coefsOf, (divWords_spec ws hw).2.2.1, (divWords_spec ws hw).2.2.2]
   rfl
-theorem conversion_width (l : Fin 4) {i : Nat} (hi : i < coefficients l) :
-    4 ≤ 8 * prfCalls l - 4 * i := by
-  have h : 4 * coefficients l ≤ 8 * prfCalls l := by fin_cases l <;> decide
-  omega
 def conversionCoefficients : Nat → List Nat → List Nat
   | 0, _ => []
   | n + 1, ws =>
@@ -1295,32 +992,6 @@ theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
   · rw [xt, v10, hcur]
   · rw [yt, vr .x11 (by decide), ur .x11 (by decide)]
   · rw [zt, vr .x24 (by decide), ur .x24 (by decide)]
-theorem CoefficientAt.first_prepare {image : Image} {entry : Word}
-    (hcode : CodeAt image entry Ntt.code)
-    {s : MachineState} {i j c table : Nat} (h : CoefficientAt s i c)
-    (hpc : s.pc = entry + 100#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
-    (hj : j < 1024) (hc : c < modulus)
-    (hcur : s.getReg .x10 = BitVec.ofNat 64 (coefBase + 24 * i))
-    (hwork : s.getReg .x9 = BitVec.ofNat 64 (workBase + 24 * j))
-    (hmask : s.getReg .x3 = BitVec.ofNat 64 (radix - 1))
-    (htable : s.getReg .x8 = BitVec.ofNat 64 table) (hta : table % 8 = 0)
-    (htb : table + 56 ≤ MEMORY_BYTES) (htwork : workBase + 24 * (j + 1) ≤ table + 32)
-    (hbias : Ntt.cell s (BitVec.ofNat 64 (table + 32)) =
-      (BitVec.ofNat 64 Ntt.biasWords.1, BitVec.ofNat 64 Ntt.biasWords.2.1,
-       BitVec.ofNat 64 Ntt.biasWords.2.2)) :
-    let a := coefBase + 24 * i
-    let b := workBase + 24 * j
-    ∃ t, Steps image s 29 29 t ∧ t.pc = entry + 216#64 ∧
-      RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x24] s t ∧
-      Ntt.cell t (BitVec.ofNat 64 a) = Ntt.cell t (BitVec.ofNat 64 b) ∧
-      radixValue (Ntt.cellLimbs t (BitVec.ofNat 64 b)) = c + 64 * modulus ∧
-      (Ntt.cellLimbs t (BitVec.ofNat 64 b)).1 < 128 * radix ∧
-      (Ntt.cellLimbs t (BitVec.ofNat 64 b)).2.1 < 128 * radix ∧
-      (Ntt.cellLimbs t (BitVec.ofNat 64 b)).2.2 < 128 * radix ∧
-      MemEqOutside [(a, a + 24), (b, b + 24)] s t := by
-  obtain ⟨t,run,pc,r,copy,value,lo,mid,hi,f,_⟩ :=
-    h.first_prepare_band hcode hpc hcoef hj hc hcur hwork hmask htable hta htb htwork hbias
-  exact ⟨t,run,pc,r,copy,value,lo,mid,hi,f⟩
 private theorem conversion_next {image : Image} {entry : Word} (hc : CodeAt image entry conversionDigitCode)
     (s : MachineState) (hp : s.pc = entry + 188#64) {width digit left : Nat}
     (hr : ConversionRegs s width digit (left + 1)) (hw : 4 ≤ width) (hl : left < 2 ^ 64) :
@@ -1616,59 +1287,10 @@ def conversionStub (l : Fin 4) : List (BitVec 32) :=
    ![0x13200b93#32, 0x27300b93#32, 0x11800b93#32, 0x14900b93#32] l,
    0x00200c37#32, 0xfffc0c13#32, 0x08700c93#32,
    ![0x07c0006f#32, 0x0540006f#32, 0x02c0006f#32, 0x0040006f#32] l]
-theorem conversion_stub_length (l : Fin 4) : (conversionStub l).length = 10 := rfl
-theorem conversion_digit_length : conversionDigitCode.length = 51 := rfl
 shrincs_block stubSetup0 := symRun {} (conversionStub 0) 0x1000#64 10
 shrincs_block stubSetup1 := symRun {} (conversionStub 1) 0x1000#64 10
 shrincs_block stubSetup2 := symRun {} (conversionStub 2) 0x1000#64 10
 shrincs_block stubSetup3 := symRun {} (conversionStub 3) 0x1000#64 10
-private theorem conversion_stub_setup {image : Image} (l : Fin 4)
-    (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
-    (s : MachineState) (hs : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val))) :
-    ∃ t, Steps image s 10 10 t ∧ t.pc = 0x14e4 ∧
-      ConversionRegs t (8 * prfCalls l) 0 (coefficients l) ∧
-      RegsPreserved [.x20, .x21, .x22, .x23, .x24, .x25] s t ∧
-      ∀ a, t.getMem a = s.getMem a := by
-  fin_cases l
-  · exact ⟨_,symRun_reloc stubSetup0 rfl hc s hs trivial,rfl,
-      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
-  · exact ⟨_,symRun_reloc stubSetup1 rfl hc s hs trivial,rfl,
-      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
-  · exact ⟨_,symRun_reloc stubSetup2 rfl hc s hs trivial,rfl,
-      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
-  · exact ⟨_,symRun_reloc stubSetup3 rfl hc s hs trivial,rfl,
-      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
-theorem conversion_shared_run {image : Image} (l : Fin 4)
-    (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
-    (digits : CodeAt image 0x14e4 conversionDigitCode)
-    (s : MachineState) (hp : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val)))
-    (ws : List Nat) (hlen : ws.length = 8 * prfCalls l) (hw : ConversionWords s 0 ws) :
-    let visits := conversionVisits (coefficients l) ws.length
-    ∃ t, Steps image s (10 + 14 * coefficients l + 37 * visits)
-        (10 + 14 * coefficients l + 46 * visits) t ∧
-      t.pc = 0x15b0 ∧ RegsPreserved conversionClob s t ∧
-      CoefficientsAt t 0 (ShrincsGolfCandidate.S2769.coefsOf (coefficients l) (wordValue ws)) ∧
-      MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
-  intro visits
-  obtain ⟨u, su, up, ur, urg, um⟩ := conversion_stub_setup l hc s hp
-  have hpos : 0 < coefficients l := by fin_cases l <;> decide
-  obtain ⟨n, hn⟩ : ∃ n, coefficients l = n + 1 := ⟨coefficients l - 1, by omega⟩
-  have hraw : ws.length ≤ (coefBase - rawBase) / 4 := by rw [hlen]; fin_cases l <;> decide
-  have hwidth : 4 * (n + 1) ≤ ws.length := by rw [← hn, hlen]; fin_cases l <;> decide
-  have hcoef : coefBase + 24 * (0 + (n + 1)) ≤ workBase := by rw [← hn]; fin_cases l <;> decide
-  have uw : ConversionWords u 0 ws := by
-    intro j hj
-    simpa only [conversionWord, MachineState.getWord32, um] using hw j hj
-  rw [← hlen, hn] at ur
-  obtain ⟨t, ut, tp, tr, tc, tf⟩ := conversion_digits digits u up ws 0 n hraw hwidth hcoef ur uw
-  rw [conversionCoefficients_eq _ _ (conversionWords_lt uw) hwidth, ← hn] at tc
-  refine ⟨t, (su.trans ut).of_eq ?_ ?_, tp,
-    urg.trans tr (by intro r; cases r <;> decide) (by intro r; cases r <;> decide), tc, ?_⟩
-  · rw [← hn]; unfold visits; omega
-  · rw [← hn]; unfold visits; omega
-  · intro a ha
-    rw [tf, um]
-    simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, ← hn] using ha
 end ShrincsGolfCandidate.S2769.Machine.TreeField
 namespace ShrincsGolfCandidate.S2769.Machine.Ntt.Prep
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -2113,11 +1735,6 @@ theorem initial {l : Fin 4} {s : MachineState} (a : CosetNTT.Clip.Coef l)
   rw [if_pos rfl]
   have bound : i < (List.ofFn fun i => (a i).val).length := by simpa
   simpa only [zero_add,List.getD_eq_getElem _ _ bound,List.getElem_ofFn] using h i bound
-theorem converted {l : Fin 4} {s : MachineState} (X : Nat)
-    (h : CoefficientsAt s 0 (coefsOf (D l) X)) :
-    ∀ i, Input (l := l) (S2795.Red.Gen.digits CosetNTT.P (D l) X) 0 i s := by
-  rw [CosetNTT.coefsOf_eq] at h
-  exact initial _ h
 def carries (m : Nat) : Nat → Nat
   | 0 => 0
   | n+1 => carries m n + (reverseAdvance m (reverseIndex m n)).2

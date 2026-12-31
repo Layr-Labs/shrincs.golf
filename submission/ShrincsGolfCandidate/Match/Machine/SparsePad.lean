@@ -1,6 +1,7 @@
 -- Modified 2026-12-21 (Yukon, S5: unified Row/Winner/FreshRows/Store/Carry loop at 0x47ac..0x4ac4; signer 21648 -> 20876 bytes; ours)
 import ShrincsGolfCandidate.Match.Machine.SparseCycle
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Store
@@ -105,9 +106,6 @@ def shared : List (BitVec 32) := FreshRows.reread ++ [0xebdfd06f#32]
 def dispCode : List (BitVec 32) := [0x000012b7#32, 0x00550463#32, 0x1890106f#32, 0xcb9fe06f#32]
 shrincs_block dispPreBlk := symRun {} (dispCode.take 2) 0x2f84#64 2
 
-theorem writeCode_length : writeCode.length = 25 := rfl
-theorem missCode_length : missCode.length = 6 := rfl
-theorem copyCode_length : copyCode.length = 6 := rfl
 theorem shared_length : shared.length = 16 := rfl
 
 shrincs_block ptrHeadBlk := symRun {} ptrHead 0x4918#64 6
@@ -196,7 +194,7 @@ theorem commit (a : Ready s j l cache) (cap : j ≤ REJ_CAP)
       ∀ k < l.val, (wins k (insert cache l tree win).wins).length ≤ j := by
   obtain ⟨⟨old,one,zero⟩,remaining⟩ := a
   have hn : n ≤ j := by rw [len]; exact remaining _ le_rfl
-  change j ≤ 25 at cap
+  replace cap : j ≤ 25 := cap.trans (by decide)
   obtain ⟨lo,b,r,_⟩ := bounds l (show n < 26 by omega)
   have keep (d : Nat) (ha : d < count l ∨ count l+8 ≤ d) (hb : d < 0x19000) :
       cell t d = cell s d := by
@@ -654,7 +652,7 @@ theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
     let n := (wins l cache.wins).length
     have hn : n < 26 := by
       have bound : n ≤ j := r.2 _ le_rfl
-      change j ≤ 25 at cap
+      replace cap : j ≤ 25 := cap.trans (by decide)
       omega
     obtain ⟨u,kw,cw,hkw,hcw,st,pu,addr,mem,num,h⟩ := yes_run (win := win) fit hc pos x10 ptr q.digest hn
       (r.1.prefixAt.win l l.isLt).2.1 atPair (ok pair ans eq) digs

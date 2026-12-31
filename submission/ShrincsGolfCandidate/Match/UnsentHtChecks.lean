@@ -24,48 +24,14 @@ def Rising (e : Envelope) (i j : ℕ) := ∀ t, i ≤ t → t < j → e.eval t �
 theorem part {e : Envelope} {i j : ℕ}
     (h : segment e.eval (later e.eval) (j-i) i = true) : Rising e i j :=
   fun t a b => segment_ok h t a (by omega)
-theorem splice {e : Envelope} {i j k : ℕ} (a : Rising e i j) (b : Rising e j k) : Rising e i k :=
-  fun t h g => if u : t < j then a t h u else b t (le_of_not_gt u) g
 theorem Envelope.major {e : Envelope} {n : ℕ} (a : S ≤ e.eval 1) (h : Rising e 1 n) :
     Major n (row e.eval n) e.eval := major_row a h
 variable {l E R s k q a q' a' : ℕ} {p : ℕ → ℕ}
-theorem extend (rest : Paid l E p R (s+k) q' a') (hs : 2 ≤ s) (hk : s+k ≤ E+1)
-    (ok : priceBlock (survU l) (dense p k s) s q a = (q', a')) : Paid l E p R s q a :=
-  Paid.step hs hk ok rest
 open ShrincsGolfCandidate.Match (Shp)
 open ShrincsGolfCandidate.S2769.BudU (zr)
 open ShrincsGolfCandidate.S2769 (MERKLE_RADIX)
 def HalfHT (x : Shp) (e : Envelope) := HTBound zr x (row e.eval x.cap)
 def HalfF (x : Shp) (k : ℕ) (e : Envelope) := FBound zr x k (row e.eval x.cap)
-private theorem row_len (e : Envelope) (n : ℕ) : n < (row e.eval n).length := by
-  rw [(row_ok _ _).2.1]
-  exact Nat.lt_succ_self _
-theorem ht_root {i b n C : ℕ} {x y : Shp} {e d : Envelope}
-    (hi : i < 3) (eq : tr i = .join b n x y) (hb : b = (expRow (i+1)).b)
-    (hp : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : 0 < C) (he : 2*C < 32767)
-    (hx : x.cap = C) (hy : y.cap = C) (ha : Major C (row e.eval C) e.eval)
-    (hz : Major C (row d.eval C) d.eval)
-    (paid : Paid (i+1) (2*C) (point rate e.eval d.eval) (rootN i) 2 S 0)
-    (left : HalfHT x e) (right : HalfHT y d) : HTList i := by
-  subst C b
-  unfold HalfHT at left right
-  rw [hy] at right
-  exact ht_paid hi eq hp hd hy.symm (row_ok _ _).1 (row_ok _ _).1
-    (row_len _ _) (row_len _ _) left right
-    (Paid.root (by omega) hc he (row_ok _ _).1.1 (row_ok _ _).1.1
-      (row_len _ _) (row_len _ _) ha hz paid)
-theorem f_root {s b n C : ℕ} {x : Shp} {e : Envelope}
-    (hs : s < 3) (eq : tr (4+s) = .join b n x x) (hb : b = (expRow 0).b)
-    (hp : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : 0 < C) (he : 2*C < 32767)
-    (hx : x.cap = C) (ha : Major C (row e.eval C) e.eval)
-    (paid : Paid 0 (2*C) (point rate e.eval e.eval) (rootN (4+s)) 2 S 0)
-    (left : HalfF x (4+s+2) e) : FPrice s := by
-  subst C b
-  unfold HalfF at left
-  exact f_paid hs eq hp hd rfl (row_ok _ _).1 (row_ok _ _).1
-    (row_len _ _) (row_len _ _) left left
-    (Paid.root (by decide) hc he (row_ok _ _).1.1 (row_ok _ _).1.1
-      (row_len _ _) (row_len _ _) ha ha paid)
 def boundaries (b : ℕ) : Hull → Bool
   | .ray .. => true
   | .fork cut l r => boundaries b l && boundaries b r &&

@@ -14,11 +14,6 @@ def low (c : Cell) : Cell := (c.zeroExtend 64 &&& 0xfffffff#64).truncate 32
 def excess (c : Cell) : Nat := (c.zeroExtend 64 >>> 28).toNat
 def expand (c : Cell) := List.replicate (excess c + 1) (low c)
 def flat (xs : List Cell) := xs.flatMap expand
-theorem small (c : Cell) : excess c < 16 := by
-  have := c.isLt
-  unfold excess
-  rw [BitVec.toNat_ushiftRight,BitVec.zeroExtend,BitVec.toNat_setWidth]
-  omega
 structure Cursor (s : MachineState) (a e d : Nat) : Prop where
   src : s.getReg .x8 = W (a+256)
   stop : s.getReg .x27 = W (e+256)

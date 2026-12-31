@@ -57,7 +57,6 @@ theorem hs_dep (S : Finset I) (P : Finset A) : Dep S (hs S P) := fun r r' h => b
 theorem hs_le (S : Finset I) (P : Finset A) (r : I → A) : hs S P r ≤ S.card := card_filter_le _ _
 theorem hs_union {S T : Finset I} (h : Disjoint S T) (P : Finset A) (r : I → A) : hs (S ∪ T) P r = hs S P r + hs T P r := by
   unfold hs; rw [filter_union, card_union_of_disjoint (disjoint_filter_filter h)]
-theorem hs_mono {S T : Finset I} (h : S ⊆ T) (P : Finset A) (r : I → A) : hs S P r ≤ hs T P r := card_le_card (filter_subset_filter _ h)
 theorem hs_leaf {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (r : I → A) : hs S (P ∪ Q) r = hs S P r + hs S Q r := by
   unfold hs
   rw [← card_union_of_disjoint]
@@ -77,22 +76,6 @@ theorem hs_insert {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I �
   congr 1
   by_cases h : a ∈ P <;> simp [hs, filter_singleton, h]
 def w3 (P Q : Finset A) (x y z : ℚ) (a : A) : ℚ := if a ∈ P then x else if a ∈ Q then y else z
-theorem w3_prod {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (x y z : ℚ) (r : I → A) :
-    ∏ i ∈ S, w3 P Q x y z (r i) = x ^ hs S P r * y ^ hs S Q r * z ^ (S.card - hs S P r - hs S Q r) := by
-  induction S using Finset.induction_on with
-  | empty => simp [hs]
-  | insert i S hi ih =>
-    have e := fun P : Finset A => hs_insert hi P r (r i)
-    simp only [update_eq_self] at e
-    have b := hs_le S (P ∪ Q) r
-    rw [hs_leaf h] at b
-    rw [prod_insert hi, ih, e, e, card_insert_of_notMem hi]
-    by_cases h1 : r i ∈ P
-    · have h2 : r i ∉ Q := disjoint_left.mp h h1
-      rw [if_pos h1, if_neg h2, w3, if_pos h1, show S.card + 1 - (hs S P r + 1) - (hs S Q r + 0) = S.card - hs S P r - hs S Q r by omega]; ring
-    · by_cases h2 : r i ∈ Q
-      · rw [if_neg h1, if_pos h2, w3, if_neg h1, if_pos h2, show S.card + 1 - (hs S P r + 0) - (hs S Q r + 1) = S.card - hs S P r - hs S Q r by omega]; ring
-      · rw [if_neg h1, if_neg h2, w3, if_neg h1, if_neg h2, show S.card + 1 - (hs S P r + 0) - (hs S Q r + 0) = S.card - hs S P r - hs S Q r + 1 by omega]; ring
 def bin (n : ℕ) (β γ : ℚ) (F : ℕ → ℚ) : ℚ := ∑ i ∈ range (n + 1), (n.choose i : ℚ) * (β ^ i * γ ^ (n - i) * F i)
 def tri (n : ℕ) (α β γ : ℚ) (F : ℕ → ℕ → ℚ) : ℚ := ∑ j ∈ range (n + 1), (n.choose j : ℚ) * (α ^ j * bin (n - j) β γ (F j))
 theorem bin_succ (n : ℕ) (β γ : ℚ) (F : ℕ → ℚ) : bin (n + 1) β γ F = β * bin n β γ (fun i => F (i + 1)) + γ * bin n β γ F := by

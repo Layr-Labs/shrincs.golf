@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SgCache
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Begin
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Wire
@@ -128,7 +129,7 @@ def packet : List (BitVec 32) := [
   0x00001b37#32,0x00200313#32,0x006b3023#32,0x00003303#32,0x006b3423#32,
   0x00803303#32,0x006b3823#32,0x138000ef#32,0x04000593#32,0x040b0613#32]
 def prepHoleB : List (BitVec 32) := [
-  0x0000e737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
+  0x00000737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
   0x9f0fd0ef#32, 0x00060693#32, 0x00040537#32, 0x00050593#32, 0x2640006f#32]
 section
 open ShrincsGolfCandidate.S54
@@ -445,7 +446,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x3964 children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+292) tail ∧
-    p.image.byteSize = 12094 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 12084 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

@@ -87,24 +87,5 @@ def RealLeDet (ε : ℝ≥0∞) : Prop := ∀ (adv : Adversary Sizes95) (Q : Nat
   Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤ BIAS * Pr[fun x => DetWin x.1 x.2.1 x.2.2 | detExp Q adv] + ε
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) {α β : Type} (rem srem : Nat) (st : DetSt)
-theorem detRun_pure (a : α) : detRun w pm raw (pure a) rem srem st = pure (some (a, rem, srem), st) := rfl
-theorem detRun_coin (c : unifSpec.Domain) (k : unifSpec.Range c → OracleComp (World + SigningSpec Sizes95) α) :
-    detRun w pm raw ((liftM ((World + SigningSpec Sizes95).query (.inl (.inl c))) : OracleComp (World + SigningSpec Sizes95) _) >>= k) rem srem st =
-      (liftM (World.query (.inl c)) : OracleComp World _) >>= fun x => detRun w pm raw (k x) rem srem st := rfl
-theorem detRun_hash_zero (q : Query) (k : BitVec 256 → OracleComp (World + SigningSpec Sizes95) α) :
-    detRun w pm raw ((liftM ((World + SigningSpec Sizes95).query (.inl (.inr q))) : OracleComp (World + SigningSpec Sizes95) _) >>= k) 0 srem st =
-      pure (none, st) := rfl
-theorem detRun_hash (q : Query) (k : BitVec 256 → OracleComp (World + SigningSpec Sizes95) α) :
-    detRun w pm raw ((liftM ((World + SigningSpec Sizes95).query (.inl (.inr q))) : OracleComp (World + SigningSpec Sizes95) _) >>= k) (rem + 1) srem st =
-      detCall w raw st q >>= fun p => detRun w pm raw (k p.1) rem srem p.2 := rfl
-theorem detRun_sign (m : Message) (k : Option Sig → OracleComp (World + SigningSpec Sizes95) α) :
-    detRun w pm raw ((liftM ((World + SigningSpec Sizes95).query (.inr m)) : OracleComp (World + SigningSpec Sizes95) _) >>= k) (rem + 1) (srem + 1) st =
-      detSign w pm raw st m >>= fun p => detRun w pm raw (k p.1) rem srem p.2 := rfl
-theorem detRun_sign_stop (m : Message) (k : Option Sig → OracleComp (World + SigningSpec Sizes95) α) (h : rem = 0 ∨ srem = 0) :
-    detRun w pm raw ((liftM ((World + SigningSpec Sizes95).query (.inr m)) : OracleComp (World + SigningSpec Sizes95) _) >>= k) rem srem st =
-      pure (none, st) := by
-  rcases h with rfl | rfl
-  · rfl
-  · cases rem <;> rfl
 end
 end ShrincsGolfCandidate.S2795.Red

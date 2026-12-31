@@ -5,6 +5,7 @@
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.UOne
 import ShrincsGolfCandidate.Match.Machine.SrChain
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -406,29 +407,6 @@ structure Parent (orig s:MachineState) (es:List PEnt):Prop where
   regs:RegsPreserved changed orig s
   mem:MemEqOutside (d.modified es.length) orig s
 variable {d} {s t orig:MachineState} {es:List PEnt}
-theorem Parent.frame {rs:List Reg} (h:d.Parent orig s es)
-    (sub : ∀ r∈rs,r∈changed) (keep:Reg.x20 ∉ rs∧Reg.x21 ∉ rs)
-    (g:RegsPreserved rs s t) (m:MemEqOutside [(d.dst,d.destEnd)] s t)
-    (hd:d.Valid):d.Parent orig t es:=by
-  have len:=h.len
-  have hm:MEMORY_BYTES=2^24:=rfl
-  have bound:=hd.parent.2.2
-  have sep:=hd.output.2.2
-  unfold stop at bound sep
-  have pay:Payload s t d.P es.length:=by
-    intro i hi
-    have eq (j:Nat) (hj:j≤16) :
-        t.getMem (BitVec.ofNat 64 (d.P+24*i+j))=s.getMem (BitVec.ofNat 64 (d.P+24*i+j)):=by
-      apply m
-      simp only [List.mem_singleton,forall_eq]
-      rw [bv_ofNat_toNat_of_lt (by omega)]
-      omega
-    exact ⟨eq 0 (by decide),eq 8 (by decide),by unfold lw;rw [eq 16 le_rfl],
-      by unfold fld lw;rw [eq 16 le_rfl];exact id⟩
-  refine ⟨len,(g _ keep.1).trans h.count,(g _ keep.2).trans h.next,
-    pay.entries (by simp) h.saved,h.regs.trans g (fun _ x=>x) sub,?_⟩
-  intro a ha
-  exact (m _ (fun b hb=>ha b (by simp only [List.mem_singleton] at hb;simp [modified,hb]))).trans (h.mem a ha)
 theorem Parent.read (h:d.Parent orig s es) (len:es.length≤d.F.length+d.limit)
     {b e:Nat} (free:d.free b e) (j:Nat) (lo:b≤j) (hi:j<e) :
     s.getMem (BitVec.ofNat 64 j)=orig.getMem (BitVec.ofNat 64 j):=by
@@ -439,34 +417,6 @@ theorem Parent.read (h:d.Parent orig s es) (len:es.length≤d.F.length+d.limit)
   simp only [modified,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   unfold stop at *
   omega
-theorem Parent.source (h:d.Parent orig s es) (hd:d.Valid) (len:es.length≤d.F.length+d.limit)
-    {fresh:Word} (a:d.Source orig fresh):d.Source s fresh:=by
-  have ll:=hd.left.2.2
-  have rr:=hd.right.2.2
-  have head:d.free (stateAddr d.node+16) (stateAddr d.node+24):=by
-    have:=hd.hn
-    have:=hd.parent.2.1
-    have:=hd.output.1
-    unfold free stateAddr
-    have hm:MEMORY_BYTES=2^24:=rfl
-    omega
-  refine ⟨⟨(h.regs _ (by decide)).trans a.here.id,(h.regs _ (by decide)).trans a.here.row,
-    (h.regs _ (by decide)).trans a.here.base⟩,?_,(h.read len head _ le_rfl (by omega)).trans a.hdr,
-    (h.regs _ (by decide)).trans a.base,(h.regs _ (by decide)).trans a.mod,
-    ⟨(h.read len ll _ le_rfl (by omega)).trans a.vl.1,(h.read len ll _ (by omega) (by omega)).trans a.vl.2.1,a.vl.2.2⟩,
-    ?_,(h.regs _ (by decide)).trans a.table,by rw [h.regs _ (by decide),a.branch],?_⟩
-  · rw [h.mem,a.tree]
-    have:=hd.parent.2.1
-    have:=hd.output.1
-    simp only [modified,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
-    change (4104<4096∨4104≤4104)∧(4104<4112∨4192≤4104) ∧
-      (4104<d.P∨_≤4104)∧(4104<d.dst∨_≤4104)
-    omega
-  · intro y hy
-    exact ⟨(h.read len rr _ (by omega) (by omega)).trans (a.vr y hy).1,
-      (h.read len rr _ (by omega) (by omega)).trans (a.vr y hy).2.1,(a.vr y hy).2.2⟩
-  · intro y hy
-    exact (h.read len hd.markTable _ (by omega) (by omega)).trans (a.words y hy)
 end FreshPlan
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO

@@ -270,17 +270,5 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → Paired
     exact if_pos hcar.symm
   · obtain ⟨ds, e, _⟩ := (ho l hl).word
     rw [e]; rfl
-theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → PairedVerify.WotsOK l ds) {log : List (Message × MRVal × PairedVerify.Item)}
-    (hlog : ∀ x ∈ log, PairedVerify.target (carryOf v) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) {msg : Message} {sig : Sig}
-    (hver : evalWithAnswerFn h (PairedVerify.verifyIdeal v.pk msg sig) = true) (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
-    Strike h v sd sw sc (· ∈ asked h (PairedVerify.verifyIdeal v.pk msg sig)) ∨
-    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (PairedVerify.verifyIdeal v.pk msg sig) ∧ PairedVerify.target (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
-      CodeW.View.Route.covered g.pos.U (signedAt sd g.pos) g.c ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
-  refine (verify_extract hv hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
-  obtain ⟨e1, e2⟩ := wireHMsg_inj he
-  replace e1 := widen_inj e1
-  have e3 := hlog x hx
-  rw [e1, e2, hd] at e3
-  rw [e, e1, e2, Option.some.inj e3]
 end
 end ShrincsGolfCandidate.S2769.Bind2

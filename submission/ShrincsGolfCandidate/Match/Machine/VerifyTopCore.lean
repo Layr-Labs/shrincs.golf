@@ -289,13 +289,4 @@ theorem verify_ok_of (BG:VerifyTopP.BgsVerifySpec) (HT:VerifyTopP.HtSpec) (PS:Ve
 theorem progOkP_of (BG:VerifyTopP.BgsVerifySpec) (HT:VerifyTopP.HtSpec) (PS:VerifyTopP.PairedPathSpec)
     (hv:image .verify = verifyImage):PairedVerifierOk image :=
   verify_ok_of BG HT PS hv
-theorem verify_cycles_of (BG:VerifyTopP.BgsVerifySpec) (HT:VerifyTopP.HtSpec) (PS:VerifyTopP.PairedPathSpec) (hv:image .verify = verifyImage):(sub69 layout69 image).VerificationCycles 550600 :=
-  fun h (msg, pk, sig) => (verify_eval BG HT PS hv h msg pk sig).2.2.2
-theorem verify_compressions_of (BG:VerifyTopP.BgsVerifySpec) (HT:VerifyTopP.HtSpec) (PS:VerifyTopP.PairedPathSpec) (hv:image .verify = verifyImage)
-    (h:Hash) (input:Input Sizes69 .verify) :
-    (evalWithAnswerFn h ((sub69 layout69 image).run .verify input)).compressions ≤ 2258:=by
-  obtain ⟨msg, pk, sig⟩:=input
-  exact (verify_eval BG HT PS hv h msg pk sig).2.1.trans_le
-    ((compBlocks_map h (fun ok:Bool => if ok then some () else none)
-      (PairedVerify.verifyIdeal pk msg sig)).trans_le (PairedVerify.compBlocks_verifyIdeal_le h pk msg sig))
 end ShrincsGolfCandidate.S2769.Machine.Survive

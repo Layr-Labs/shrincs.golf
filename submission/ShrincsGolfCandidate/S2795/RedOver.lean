@@ -24,7 +24,6 @@ def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctr
 abbrev dec0 (l : Nat) : BitVec 256 → Option (List Nat) := decodeHWotsTarget l 0
 def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (dec0 l) (skipOK l) f c 0 SKIP_K
 def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (dec0 l) (skipOK l) f (htMaxCtr l) 0 SKIP_K
-theorem htMaxCtr_le24 : ∀ l < 4, htMaxCtr l ≤ 2 ^ 24 := by decide
 open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .prf c => some (prfQuery (skSeedOf sk) c)
@@ -145,95 +144,5 @@ noncomputable def plan (sk : SecretKey) : Gen.Plan HKey Query (BitVec 256) where
 noncomputable def planted (sk : SecretKey) (t : HTab) (base : Hash) : Hash := (plan sk).plant t base
 section
 variable (sk : SecretKey) (t : HTab) (base : Hash)
-theorem planted_key {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : planted sk t base q = keyEnc t k (t k) := (plan sk).plant_some h base
-theorem planted_other {q : Query} (h : ∀ k, keyLoc sk t k ≠ some q) : planted sk t base q = base q := (plan sk).plant_none h base
-theorem planted_prf (c : PrfCall) : planted sk t base (prfQuery (skSeedOf sk) c) = t (.prf c) := planted_key sk t base (k := .prf c) rfl
-theorem planted_msg (m : Message) : planted sk t base (wirePrfMsg (skPrfOf sk) m) = t (.msg m) := planted_key sk t base (k := .msg m) rfl
-theorem callAns_extra {s : Site} (h : siteExtra s ≠ 0) : callAns t.vals s 0 = t (.mid s) := if_neg (Ne.symm h)
-theorem planted_site : SiteAgrees (planted sk t base) t.vals where
-  site s := by
-    by_cases h : siteExtra s = 0
-    · rw [planted_key sk t base (k := .last s) (by dsimp only [keyLoc]; rw [if_pos h]), callAns_zero_of_single _ h]; rfl
-    · rw [planted_key sk t base (k := .mid s) (by dsimp only [keyLoc]; rw [if_neg h]), callAns_extra t h]; rfl
-  rep s i hi := by
-    have h1 := siteExtra_le s
-    have h : siteExtra s ≠ 0 := by omega
-    obtain rfl : i = 0 := by omega
-    have e : callAns t.vals s (0 + 1) = t (.last s) := by unfold callAns; rw [if_pos (by omega)]; rfl
-    rw [callAns_extra t h, planted_key sk t base (k := .last s) (by dsimp only [keyLoc]; rw [if_neg h]), e]; rfl
-theorem planted_wots {w : WotsLeaf} {c : Nat} (h : Reads w.l.val (t.raw w) c) :
-    planted sk t base (wotsQuery w c (msgPair t.vals w).1 (msgPair t.vals w).2) = shiftAns w.l (auth0CarryOf t.vals w) (t.raw w c) := by
-  have hc : c % 2 ^ 24 = c := Nat.mod_eq_of_lt (lt_of_lt_of_le h.1 (htMaxCtr_le24 _ w.l.isLt))
-  refine planted_key sk t base (k := .wots w (ctrN c)) ?_
-  dsimp only [keyLoc]
-  rw [show (ctrN c).val = c from hc, if_pos h]
-theorem planted_wots_other {w : WotsLeaf} {c : Nat} {lt rt : Node} (hc : c < 2 ^ 24) (h : ¬ ((lt, rt) = msgPair t.vals w ∧ Reads w.l.val (t.raw w) c)) :
-    planted sk t base (wotsQuery w c lt rt) = base (wotsQuery w c lt rt) := by
-  refine planted_other sk t base fun k hk => ?_
-  have ht := (queryTag_keyLoc hk).symm.trans (queryTag_wotsQuery _ _ _ _)
-  cases k <;> first | (dsimp only [keyTag] at ht; exact absurd ht (by decide)) | skip
-  case wots w' c' =>
-    dsimp only [keyLoc] at hk; split_ifs at hk with hr
-    obtain ⟨rfl, rfl, h1, h2⟩ := wotsQuery_inj c'.isLt hc (Option.some.inj hk)
-    exact h ⟨Prod.ext h1.symm h2.symm, hr⟩
-theorem planted_frame {q : Query} {s : Site} {xs : List Node} (hf : frame q = some (s, xs)) (h : xs ≠ (parents s).map (labelNode t.vals)) :
-    planted sk t base q = base q := by
-  obtain ⟨rfl, hl⟩ := siteQuery_of_frame hf
-  refine planted_other sk t base fun k hk => ?_
-  have ht := (queryTag_keyLoc hk).symm.trans (queryTag_siteQuery _ _)
-  have key : ∀ s', canonicalQuery t.vals s' ≠ siteQuery s xs := fun s' e => by
-    obtain ⟨rfl, e'⟩ := siteQuery_inj (by simp) (hl.trans (parents_length _)) e
-    exact h e'.symm
-  cases k <;> first | (dsimp only [keyTag] at ht; exact absurd ht (by decide)) | skip
-  case mid s' => dsimp only [keyLoc] at hk; split_ifs at hk; exact key s' (Option.some.inj hk)
-  case last s' =>
-    dsimp only [keyLoc] at hk; split_ifs at hk
-    exacts [key s' (Option.some.inj hk), siteQuery_ne_siteRepQuery _ _ _ _ _ (Option.some.inj hk).symm]
-theorem planted_rep {q : Query} {s : Site} {i : Nat} {x : BitVec 256} (hf : repFrame q = some (s, i, x)) (h : x ≠ callAns t.vals s i) :
-    planted sk t base q = base q := by
-  obtain ⟨rfl, hi⟩ := siteRepQuery_of_repFrame hf
-  have h1 := siteExtra_le s
-  obtain rfl : i = 0 := by omega
-  rw [callAns_extra t (by omega)] at h
-  refine planted_other sk t base fun k hk => ?_
-  have ht := (queryTag_keyLoc hk).symm.trans (queryTag_siteRepQuery _ _ _)
-  cases k <;> first | (dsimp only [keyTag] at ht; exact absurd ht (by decide)) | skip
-  case mid s' => dsimp only [keyLoc] at hk; split_ifs at hk; exact siteQuery_ne_siteRepQuery _ _ _ _ _ (Option.some.inj hk)
-  case last s' =>
-    dsimp only [keyLoc] at hk; split_ifs at hk with h2
-    · exact siteQuery_ne_siteRepQuery _ _ _ _ _ (Option.some.inj hk)
-    · obtain ⟨rfl, -, e⟩ := siteRepQuery_inj (Nat.pos_of_ne_zero h2) hi (Option.some.inj hk)
-      exact h e.symm
-theorem planted_fresh {q : Query} (h1 : frame q = none) (h2 : repFrame q = none) (h3 : prfFrame (skSeedOf sk) q = none)
-    (h4 : ∀ m, q ≠ wirePrfMsg (skPrfOf sk) m) (h5 : wotsFrame q = none) : planted sk t base q = base q := by
-  refine planted_other sk t base fun k hk => ?_
-  have key : ∀ s, canonicalQuery t.vals s ≠ q := fun s e => by rw [← e, frame_canonicalQuery] at h1; cases h1
-  cases k with
-  | prf c => cases hk; rw [prfFrame_prfQuery] at h3; cases h3
-  | msg m => cases hk; exact h4 m rfl
-  | mid s => dsimp only [keyLoc] at hk; split_ifs at hk; exact key s (Option.some.inj hk)
-  | last s =>
-    dsimp only [keyLoc] at hk; split_ifs at hk with h
-    · exact key s (Option.some.inj hk)
-    · cases hk; rw [repFrame_siteRepQuery _ _ _ (Nat.pos_of_ne_zero h)] at h2; cases h2
-  | wots w c => dsimp only [keyLoc] at hk; split_ifs at hk; cases hk; rw [wotsFrame_wotsQuery] at h5; cases h5
-theorem planted_hMsg (r : RVal) (m : Message) : planted sk t base (wireHMsg r m) = base (wireHMsg r m) := by
-  refine planted_other sk t base fun k hk => ?_
-  have ht := (queryTag_keyLoc hk).symm.trans (queryTag_wireHMsg _ _)
-  cases k <;> (dsimp only [keyTag] at ht; exact absurd ht (by decide))
-theorem planted_prfCoefs : (fun c => planted sk t base (prfQuery (skSeedOf sk) c)) = fun c => t (.prf c) := funext (planted_prf sk t base)
-theorem planted_treeStarts (l : Fin 4) (tree : TreeN l.val) : TreeStarts (planted sk t base) (skSeedOf sk) t.vals l tree := fun lf ci => by
-  rw [prfStarts_eq, planted_prfCoefs]; rfl
-theorem planted_guardStarts (pos : PosN) : GuardStarts (planted sk t base) (skSeedOf sk) t.vals pos := fun o x =>
-  (congrArg (fun a : BitVec 256 => a.extractLsb' (128 * (x.val % 2)) 128) (planted_prf sk t base (.guard pos o ⟨x.val / 2, by omega⟩))).symm
-theorem eval_keygen_planted : evalWithAnswerFn (planted sk t base) (keygenIdeal sk) = pkRootOf (t (.last topRootSite)) :=
-  eval_keygenIdeal (planted_site sk t base) sk (planted_treeStarts sk t base 3 _)
-theorem eval_search_planted (w : WotsLeaf) : evalWithAnswerFn (planted sk t base)
-    (searchSkipM (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (msgPair t.vals w).1 (msgPair t.vals w).2)
-      (decodeHWotsTarget w.l.val (auth0CarryOf t.vals w)) (skipOK w.l.val) (htMaxCtr w.l.val) 0 SKIP_K) = searchRaw w.l.val (t.raw w) := by
-  rw [eval_searchSkipM]
-  refine searchV_congr fun n hn hr => ?_
-  rw [Nat.zero_add]
-  exact (congrArg _ (planted_wots sk t base (w := w) ⟨hn, hr⟩)).trans (decode_shiftAns w.l (auth0CarryOf_lt _ _) _)
 end
 end ShrincsGolfCandidate.S2795.Red

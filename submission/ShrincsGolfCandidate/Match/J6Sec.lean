@@ -249,21 +249,5 @@ theorem security_below_two_keygen (adv : Adversary Sizes69) (Q : Nat)
       (Q : ℝ≥0∞) / 2 ^ 127 := by
   rw [experiment_eq_noSignAdv adv Q h2]
   exact security_noSignAdv ans view guesses small real_le_det adv Q h1 h2
-theorem ideal_secure_j6_of_windows (windows : ∀ (adv : Adversary Sizes69) (Q : Nat),
-    Q_MIN ≤ Q → Q ≤ 2^127 →
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤ (Q : ℝ≥0∞) / 2^127) :
-    IdealSecure (sizes := Sizes69) pairedProgram := by
-  intro adv Q _
-  by_cases h1 : Q < Q_KEYGEN
-  · rw [security_below_keygen_of pairedProgram Q_KEYGEN calls_idealProgram_keygen_ge adv Q h1]
-    exact bot_le
-  by_cases h2 : Q < Q_MIN
-  · exact security_below_two_keygen ans view guesses small real_le_det adv Q (Nat.le_of_not_lt h1) h2
-  by_cases h3 : Q ≤ 2 ^ 127
-  · exact windows adv Q (Nat.le_of_not_lt h2) h3
-  · refine probEvent_le_one.trans ?_
-    rw [show SECURITY_BITS = 127 from rfl,
-      ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by simp)), one_mul]
-    exact_mod_cast (Nat.lt_of_not_le h3).le
 end
 end ShrincsGolfCandidate.J6

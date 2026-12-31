@@ -40,9 +40,6 @@ theorem eval_tree (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) :
       ⟨evalWithAnswerFn h (searchM (htCtx l tree (nodesL h seed l tree)) (htShape l) (htHeight l))⟩ := by
   rw [htTreeM, evalWithAnswerFn_bind, eval_leaves h seed hl tree none (by simp),
     evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-theorem eval_openLayer (seed : BitVec 128) (p : HTPos) (l : Nat) (w : Selected) (ds : List Nat) :
-    (openLayer p l w (activeAt h seed l (htTree l p.nat) (p.leafAt l)) ds).chains =
-      opened h seed l (htTree l p.nat) ds (p.leafAt l) := active_open h seed l _ _ ds
 theorem eval_signTopM (seed : BitVec 128) (pair : VT × VT)
     (p : HTPos) (hlf : p.leafAt 3 < htN 3) (ds : List Nat) :
     evalWithAnswerFn h (signTopM seed ⟨pair, cache3 h seed⟩ p ds) =

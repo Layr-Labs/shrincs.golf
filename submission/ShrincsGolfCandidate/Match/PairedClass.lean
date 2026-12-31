@@ -22,12 +22,6 @@ inductive Supported (k : ℕ) : Measure → Prop where
   | scale {A} (u : ℕ) (a : Supported k A) : Supported k (fun g => u*A g)
 namespace Supported
 variable {k : ℕ} {A : Measure}
-theorem extend (a : Supported k A) {m : ℕ} (h : k≤m) : Supported m A := by
-  induction a with
-  | empty => exact empty
-  | unit x y => exact unit x (y.trans h)
-  | add _ _ u v => exact add u v
-  | scale t _ u => exact scale t u
 theorem mono (a : Supported k A) {f g : Signal}
     (h : ∀ i l r, l+r ≤ i → i≤k → f i l r ≤ g i l r) :
     A f ≤ A g := by

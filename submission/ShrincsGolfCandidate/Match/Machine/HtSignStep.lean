@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SparsePad
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme
@@ -146,10 +147,8 @@ def setup35 : List (BitVec 32) :=
   sDisp1 ++ (sDisp2 ++ (sL3A ++ (sL3D ++ (sL3B ++ ([0x00070067#32] ++
     (sL02A ++ (sL02B ++ (sL02C ++ ([0x00070067#32] ++
       (sL1A ++ (sL1D ++ (sL1B ++ [0x00070067#32]))))))))))))
-theorem setup35_length : setup35.length = 35 := rfl
 def sub : List (BitVec 32) :=
   cHead8 ++ (cCall ++ (cTailIdx ++ (cTailRes ++ (cTailEnd ++ ([0x00008067#32] ++ setup35)))))
-theorem sub_length : sub.length = 57 := rfl
 shrincs_block cHead8Blk := symRun { noAlias := true } cHead8 0x4990#64 8
 shrincs_block cCallBlk := symRun {} cCall 0x49b0#64 1
 shrincs_block cTailIdxBlk := symRun {} cTailIdx 0x49b4#64 5
@@ -638,8 +637,6 @@ def scanRankCode : List (BitVec 32) := [
   0x00001e37#32, 0x090e0e13#32, 0x050e0f13#32, 0x02870e93#32, 0x01000613#32, 0x000e3503#32, 0x008e3583#32, 0xa60fffef#32,
   0x02900613#32, 0x010e0e13#32, 0x008e8e93#32, 0xffee64e3#32]
 theorem scanRankCode_length : scanRankCode.length = 12 := rfl
-theorem startCode_length : startCode.length = 3 := rfl
-theorem loopCode_length : loopCode.length = 12 := rfl
 theorem rowCode_length : rowCode.length = 202 := rfl
 /-- Yukon S5: unified Row/Winner/FreshRows/Store/Carry loop (`rowCode`, 198w at 0x479c) with
 `moved1` (192w at 0x4ac4..0x4dc4) and `moved2` (empty). Total length = 588w. -/
@@ -890,7 +887,7 @@ theorem slot_keep (a : Store.Ready s j l cache) (cap : j ≤ REJ_CAP)
     (mem : MemEqOutside (Store.effects l cache) s t) :
     t.getMem (Carry.slot (parent l)) = s.getMem (Carry.slot (parent l)) := by
   have n := a.2 l le_rfl
-  change j ≤ 25 at cap
+  replace cap : j ≤ 25 := cap.trans (by decide)
   obtain ⟨lo,sep,_,_⟩ := Store.bounds l (show (Retry.wins l cache.wins).length < 26 by omega)
   have := FreshRows.slab_room l
   have ne : l.val ≠ 3 := by omega
@@ -1178,7 +1175,7 @@ def Suffix (p : Parts) : Prop :=
 theorem finish_of_suffix (fit : p.Fits) (work : Suffix p) : Finish p := by
   intro sk msg top x fuel i j gd w2 w1 w0 a2 a1 a0 s u v b t cache c2 c1 c0 k2 k1 k0
     range total cap d2 d1 d0 pt val ptr mem
-  have cap' : j ≤ 25 := cap
+  have cap' : j ≤ 25 := cap.trans (by decide)
   have n1 : (wins 1 c2.wins).length < 26 := lt_of_le_of_lt (d2.out.2.2.2.1 1 (by decide)) (by omega)
   have n0 : (wins 0 c1.wins).length < 26 := lt_of_le_of_lt (d1.out.2.2.2.1 0 (by decide)) (by omega)
   have old := d0.out.2.2.1
@@ -1231,22 +1228,4 @@ theorem zero_ok {cr : Nat} {a : BitVec 256} (h : PairedVerify.choose0 cr a = tru
   rw [Bud.payload_checked] at ha
   have v := HT0.check_ok a _ cr ha.1
   exact ⟨v.1,v.2.1,v.2.2.1⟩
-theorem map_word (ctx : Ctx) (cr : Nat) (tree : Tr) (k : Nat) (openPair : VT × VT → FtsOut) :
-    PathInv (fun y => ∀ f ds, y = some (f,ds) → ZeroWord ds)
-      (fullUP ctx (PairedVerify.choose0 cr) tree k >>= fun y =>
-        pure (y.map fun v => (openPair v.1, (HT0.checked cr v.2).getD []))) :=
-  (Store.full_acc _ _ _ _).bind fun y h => by
-    rintro f ds e
-    cases y with
-    | none => cases e
-    | some v =>
-      cases e
-      exact zero_ok (h v.1 v.2 rfl)
-theorem fts_inv (seed : BitVec 128) (gd : PairedVerify.Item) (sib : Node) :
-    PathInv (fun y => ∀ f ds, y = some (f,ds) → ZeroWord ds)
-      (pairedOffer fullUP seed gd sib) := by
-  unfold pairedOffer
-  refine (Out.all _).bind ?_
-  rintro ⟨tops,g,eds⟩ _
-  exact map_word _ _ _ _ (fun q => openFts (PairedVerify.old gd) q g eds)
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row

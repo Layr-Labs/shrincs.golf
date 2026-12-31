@@ -21,11 +21,6 @@ theorem xor_one (x : Nat) : x ^^^ 1 = if x % 2 = 0 then x + 1 else x - 1 := by
   rcases Nat.mod_two_eq_zero_or_one x with h | h
   · rw [if_pos h]; exact Nat.xor_one_of_even (Nat.even_iff.2 h)
   · rw [if_neg (by omega)]; exact Nat.xor_one_of_odd (Nat.odd_iff.2 h)
-theorem sibLeaf {l lf : Nat} (hl : l < 4) (h : lf < htN l) : lf ^^^ 1 < htN l ∧ leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1) = lf ^^^ 1 := by
-  have e : htDeep l % 4 = 0 ∧ htN l % 2 = 0 ∧ htDeep l ≤ htN l := by interval_cases l <;> decide
-  unfold leafAtIdx shallow leafIdx
-  rw [xor_one lf]
-  split_ifs <;> first | omega | (exfalso; assumption) | (rw [xor_one]; split_ifs <;> omega)
 theorem sub_zero (p : HTPos) : (wotsLeafAt 0 p).sub = .fts (posFin p) := by
   exact (dif_pos rfl).trans (congrArg STree.fts (Fin.ext (PkE.below_zero p)))
 theorem sub_succ (p : HTPos) {l : Nat} (hl : l < 3) : (wotsLeafAt ⟨l + 1, by omega⟩ p).sub = .ht ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree := by

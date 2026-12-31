@@ -9,10 +9,8 @@ open ShrincsGolfCandidate.S2795 (KIND_BGS_GUARD KIND_BGS_LEAF KIND_F_HT KIND_WOT
 open ShrincsGolfCandidate.S2795.Wire (wireCircuit wireF wireWotsLeaf wireBgsGuard wireBgsMerge wireBgsNode bgsWord1 bgsWord1_lt bgsWord1_inj wireCircuit_inj)
 open ShrincsGolfCandidate.S2795.Red (toNat_extract putT putT_lt putT_putT putT_mod putT_digit Addr wireCircuit_addr)
 private theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> decide
-private theorem cap_le : ∀ {r : Nat}, r < 15 → ∀ {d : Nat}, d < roundL r → cap r d ≤ 12 := by decide
 theorem htN_le (l : Nat) : htN l ≤ 992 := by unfold htN; split <;> decide
 theorem htL_le (l : Nat) : htL l ≤ 22 := by unfold htL; split <;> decide
-theorem htW_le (l : Nat) : htW l ≤ 55 := by unfold htW; split <;> decide
 theorem htTreeBits_le (l : Nat) : htTreeBits l ≤ 28 := by unfold htTreeBits; split <;> decide
 theorem tree_lt (l : Nat) (t : TreeN l) : t.val < 2 ^ 64 :=
   lt_of_lt_of_le t.isLt (Nat.pow_le_pow_right (by decide) ((htTreeBits_le l).trans (by decide)))

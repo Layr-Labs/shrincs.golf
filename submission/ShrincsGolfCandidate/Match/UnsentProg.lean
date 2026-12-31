@@ -678,14 +678,6 @@ theorem fullUP_eq : ∀ t k,0<t.cap→evalWithAnswerFn h (fullUP c A t k)=(evalW
 theorem fullUP_prefix : ∀ t k,0<t.cap→asked h (fullU c A t k) <+: asked h (fullUP c A t k)
   | .tip _,_,_=>List.prefix_refl _
   | .join b n tl tr,k,hn=>(full_same h c A b n tl tr k hn).pref
-theorem fullUP_mem (t:Tr) (k:Nat) (ht:0<t.cap) : ∀ q∈asked h (fullU c A t k),q∈asked h (fullUP c A t k) :=
-  fun _ hq=>(fullUP_prefix h c A t k ht).subset hq
-theorem fullUP_len : ∀ t k,0<t.cap→NoTwin h c t k→(asked h (fullUP c A t k)).length=(asked h (fullU c A t k)).length
-  | .tip _,_,_,_=>rfl
-  | .join b n tl tr,k,hn,w=>(full_same h c A b n tl tr k hn).len w
-theorem fullUP_clean {t:Tr} {k:Nat} (ht:0<t.cap) (w:NoTwin h c t k) :
-    asked h (fullUP c A t k)=asked h (fullU c A t k) :=
-  ((fullUP_prefix h c A t k ht).eq_of_length (fullUP_len h c A t k ht w).symm).symm
 theorem fullUP_good : ∀ t k,WFt t→Gd h c t k 0→asked h (fullUP c A t k)=asked h (fullU c A t k)
   | .tip _,_,_,_=>rfl
   | .join b n tl tr,k,w,g=>(full_same h c A b n tl tr k w.1).good w g

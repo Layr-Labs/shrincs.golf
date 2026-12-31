@@ -143,8 +143,6 @@ lemma urM_ok (b s : ℕ) : prM b 1 s ≤ (ur (bins b) (Ky Nat.add s) : ℕ) / W 
     have : y ^ n * W * W ≤ ((R / W + 1 : ℕ) : ℝ) * W := by
       rw [mul_assoc, ← SW]; linarith
     exact le_of_mul_le_mul_right this w
-lemma ur_ok (b s : ℕ) : pr2 b 1 s ≤ (ur (2 ^ b) (Ky Nat.add s) : ℕ) / W := by
-  simpa only [prM_pow, show bins (2^b) = 2^b from if_neg (by positivity)] using urM_ok (2^b) s
 noncomputable def rtM (z b C : ℕ) (A B : List ℕ) (R : ℕ) : Bool :=
   Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
     (fun G => Nat.ble (run (ur (bins b)) (lastG G 0) (thin 400 G 2 2) W 0) (R * W)) (grid Nat.add z C A B)
@@ -166,11 +164,6 @@ lemma rtM_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z
   exact run_ok (cost_mono hz hA.1 hB.1 h1 h2) (prM_anti b 1) (fun s _ => urM_ok b s) (lastG_ok 0 hg (Or.inr (by omega)))
     (fun s t h => by rw [Kadd, Kadd] at h; exact h.le) _ 0 0 W 0 (thin_ok K1 400 2 le_rfl (by rw [Kadd]; omega) hg)
     (by rw [Kadd]) (Nat.zero_le _) (by rw [div_self w.ne']; exact prM_le _ _ _)
-lemma rt_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (hA : Tb A) (hB : Tb B)
-    (h : rt zn b C A B R = true) : (C < A.length ∧ C < B.length) ∧ rhs (2 * C) b (cost z A B) 1 ≤ R / S := by
-  have he : bins (2^b) = 2^b := if_neg (by positivity)
-  have hm : rtM zn (2^b) C A B R = true := by simpa only [rtM, rt, he] using h
-  simpa only [rhsM, prM_pow, rhs] using rtM_ok hz hzn hA hB hm
 abbrev Rl := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
 def kind (L : List Rl) : Shp → Option ℕ
   | tip r => if r ≤ 512 then some 0 else none

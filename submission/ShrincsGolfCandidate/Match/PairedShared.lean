@@ -103,13 +103,6 @@ def fused (v : Rows) (q n i p d : ℕ) :=
       liftRow (i-h) 8 fun r => liftRow (q-n-i+d) 7 fun s =>
         force (Nat.add r s) fun t => expand (atH v p h t)
     else 0
-theorem fused_eq (v : Rows) (q n i p d : ℕ) : fused v q n i p d = rolled v q n i p d := by
-  refine congrArg (liftRow i 7) ?_
-  funext h
-  simp only [middleAt,directRow,Radix.force_eq,Nat.sub_eq,Nat.add_eq,Nat.blt_eq]
-  split
-  · rfl
-  · simp only [liftRow,tally_eq,Nat.mul_eq,mul_zero,sum_const_zero]
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 -- 2026-12-18, Kasimir. The exact suffix grid has sufficient
@@ -434,7 +427,6 @@ elab "proposeBlocks " name:ident : command => do
   letI : P512G.Rl Nat := ⟨mkConst ``Nat, blockNumeral⟩
   Split.proofTable name.getId (frontBlocks entriesF)
 proposeBlocks blockGrid
-theorem source_count : blockGrid.length = 360 := by decide +kernel
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 -- 2026-12-18, Kasimir. Propose the two-axis coefficients
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
@@ -594,7 +586,6 @@ namespace Pilot
 def r (i : ℕ) := (i+1)*7
 def s : ℕ := 7
 markerSum issued r s [1,2,3]
-theorem example_sum : Covered r s 3 6 := issued
 end Pilot
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 -- 2026-12-18, Kasimir. The same lower-bound argument

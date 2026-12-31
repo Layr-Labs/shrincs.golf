@@ -560,9 +560,6 @@ theorem blk_of {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : b �
   unfold blk agr
   rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     simp only [Nat.zero_div, Nat.sub_zero, Nat.zero_add, Nat.reduceAdd, Nat.reduceSub, Nat.reducePow] <;> omega
-theorem of_blk {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : blk 4 d x) : b ≤ x ∧ x < 2 * b := by
-  have h1 := blk_lt h; have h2 := blk_ge h
-  rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Nat.sub_zero, Nat.zero_add, Nat.reduceAdd, Nat.reduceSub, Nat.reducePow] at h1 h2 <;> omega
 def half0 (b : Nat) (f : Selection) : Prop := View.owner (2 ^ 6) f 0 = 0 ∧ b ≤ f.leaf 0 ∧ f.leaf 0 < 2 * b
 theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Selection ≤ 64 * (16 / b) * gc (half0 b) := by
   have hl : ∀ f : Selection, f.leaf 0 < 16 := fun f => (dig4 1 f (r := 0) (by omega)).2.2
@@ -1168,20 +1165,6 @@ open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fres
 open Finset
 open scoped Classical
 variable {ι : Type*} {j : Nat} {t : Selection}
-theorem at_act (s : Selection) {S : Set Selection} {K K' : Nat → Nat → Prop} {r : Nat} (hr : r < 14) (hK : ∀ o, K (r + 1) o → K' (r + 1) (View.owner (2 ^ j) s (r + 1) ^^^ o))
-    (h : View.coveredAt (2 ^ j) S K t r) : View.coveredAt (2 ^ j) (act s '' S) K' (act s t) r := by
-  intro d hd
-  rcases h d hd with ⟨c, hc, h1, h2⟩ | h
-  · exact .inl ⟨act s c, ⟨c, hc, rfl⟩, by rw [owner_act _ _ _ (by omega), owner_act _ _ _ (by omega), h1], (meets_act s t c r d).mpr h2⟩
-  · refine .inr fun x hx a b => ?_
-    rw [owner_act _ _ _ (by omega), child_act s (by omega) _ x hx]
-    rw [leaf_act, ← xor_self_cancel (s.leaf r) x, agr_xor] at a b
-    exact hK _ (h _ (Nat.xor_lt_two_pow (leaf_lt s r) hx) a b)
-theorem covered_act (s : Selection) {S : Set Selection} (h : View.covered (2 ^ j) S t) : View.covered (2 ^ j) (act s '' S) (act s t) :=
-  ⟨fun r hr => at_act s hr (fun _ => known_act s (by omega)) (h.1 r hr), last_act s h.2⟩
-theorem coveredD_act (s : Selection) {S : Set Selection} (h : View.coveredD (2 ^ j) S t) : View.coveredD (2 ^ j) (act s '' S) (act s t) :=
-  ⟨fun r hr => ⟨at_act s hr (fun _ => opened_act s (by omega)) (h.1 r hr).1, by
-    rw [owner_act _ _ _ (by omega), owner_act _ _ _ (by omega)]; exact (h.1 r hr).2.imp (opened_act s (by omega)) (opened_act s (by omega))⟩, last_act s h.2⟩
 theorem zt_self (t : Selection) : Zt (act t t) := ⟨Fin.ext (Nat.xor_self _), fun r => by rw [act_l]; exact Fin.ext (Nat.xor_self _)⟩
 theorem pb_shift {q : Nat} (s : Selection) (P : (Fin q → Selection) → Prop) : pb (fun H => P fun i => act s (H i)) ≤ pb P := by
   refine div_le_div_of_nonneg_right ?_ (by positivity)
@@ -1227,8 +1210,6 @@ theorem Pr.pos {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ b0 ∧
 theorem c0_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) (j : Nat) : 0 ≤ c0 j q b0 b1 := by
   have := P.pos.1; have := P.pos.2.1; have := priceT_nonneg j q 8; have := priceT_nonneg j q 4
   unfold c0; positivity
-theorem cB_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ cB b2 := by
-  have := P.pos.2.2.1; unfold cB; positivity
 theorem c2_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ c2 q b := by
   have := P.pos.2.2.2; unfold c2; positivity
 theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht : Zt t) (P : Pr q b0 b1 b2 b) :

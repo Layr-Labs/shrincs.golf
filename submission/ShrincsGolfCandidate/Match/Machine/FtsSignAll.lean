@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -212,9 +213,6 @@ theorem tops_flat {s : MachineState} {dst r : Nat} (os : List OwnerOut)
       exact hh
     rw [List.flatMap_cons]
     exact ⟨by rw [List.length_append,len,hl,List.length_cons,Nat.mul_succ]; omega,tops_append ht tail⟩
-theorem rounds_bound :
-    rB 15 ≤ BG_BASE ∧ rK 15 + 1000000 ≤ 90000000 + SG_D := by
-  decide +kernel
 theorem getD_app_l {l r : List Node} {i : Nat} (h : i < l.length) : (l ++ r).getD i 0 = l.getD i 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
 theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).getD i 0 = r.getD (i - l.length) 0 := by

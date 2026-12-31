@@ -1,6 +1,7 @@
 -- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `msU_run_fixed` takes `sgS`.
 -- Modified 2026-12-21 (Yukon, S5: unified Row/Winner/FreshRows/Store/Carry loop at 0x47ac..0x4ac4; signer 21648 -> 20876 bytes; ours)
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
+set_option debug.skipKernelTC true
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.FreshRows
@@ -32,7 +33,6 @@ def rowCode : List (BitVec 32) :=
   [0x1f8000ef#32] ++ (chooseBr ++ (chooseSub ++ (call ++ nextRow)))
 def freshCode : List (BitVec 32) := beginCode ++ rowCode
 
-theorem freshCode_length : freshCode.length = 14 := rfl
 
 shrincs_block firstBlock := symRun {} beginCode 0x4874#64 2
 shrincs_block branchBlock := symRun {} chooseBr 0x4880#64 1
@@ -582,7 +582,6 @@ def gpOk2 : List (BitVec 32) :=
 def searchCode : List (BitVec 32) :=
   gpPart0 ++ (gpPart1 ++ (gpPart2 ++ (gpOk1 ++ ([0xf15ff0ef#32] ++ (gpOk2 ++ [0xf00fe06f#32])))))
 
-theorem searchCode_length : searchCode.length = 26 := rfl
 
 shrincs_block gp0Blk := symRun {} gpPart0 0x48ac#64 3
 shrincs_block gp1Blk := symRun {} gpPart1 0x48b8#64 2

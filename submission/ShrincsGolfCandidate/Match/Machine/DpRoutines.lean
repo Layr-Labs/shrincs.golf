@@ -27,12 +27,7 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x518c takeRowCode
   copy : CodeAt im 0x5190 setCopyCode
   done : CodeAt im 0x51a4 copyExitCode
-theorem runtime_length : runtimeCode.length = 26 := by rfl
 variable {im : Image}
-theorem engine (hc : CodeAt im 0x5144 runtimeCode) : Engine im :=
-  ⟨CodeAt.sub hc 0 10 (by decide),CodeAt.sub hc 10 1 (by decide),
-   CodeAt.sub hc 11 7 (by decide),CodeAt.sub hc 18 1 (by decide),
-   CodeAt.sub hc 19 5 (by decide),CodeAt.sub hc 24 2 (by decide)⟩
 theorem negEight {a : Nat} (lo : 8 ≤ a) :
     W a + 0xfffffffffffffff8#64 = W (a-8) := by
   have eq : W a = W (a-8) + 8#64 := by

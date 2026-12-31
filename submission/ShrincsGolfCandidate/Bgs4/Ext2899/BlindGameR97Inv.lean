@@ -373,50 +373,6 @@ theorem inv_otherStep (P : Prm G D) {base0 early0 : List D} {srem : Nat} {s : St
   simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hs'
   obtain ⟨b, _, rfl⟩ := hs'
   exact ⟨⟨h.core.hsd, h.core.hmst, h.core.hrev⟩, h.hbase, h.hsrem, h.hrest, h.hval⟩
-theorem run_inv (P : Prm G D) (base0 early0 : List D) :
-    ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D), Inv base0 early0 srem s →
-      ∀ s' ∈ support (run P adv rem srem s), ∃ srem', Inv base0 early0 srem' s' := by
-  intro adv
-  induction adv with
-  | done =>
-    intro rem srem s h s' hs'
-    simp only [run, support_pure, Set.mem_singleton_iff] at hs'
-    subst hs'; exact ⟨srem, h⟩
-  | hq r m k ih =>
-    intro rem srem s h s' hs'
-    cases rem with
-    | zero =>
-      simp only [run, support_pure, Set.mem_singleton_iff] at hs'
-      subst hs'; exact ⟨srem, h⟩
-    | succ rem =>
-      simp only [run, mem_support_bind_iff] at hs'
-      obtain ⟨p, hp, hs'⟩ := hs'
-      exact ih p.1 rem srem p.2 (inv_hqStep P r m h p hp) s' hs'
-  | sign m k ih =>
-    intro rem srem s h s' hs'
-    cases rem with
-    | zero =>
-      simp only [run, support_pure, Set.mem_singleton_iff] at hs'
-      subst hs'; exact ⟨srem, h⟩
-    | succ rem =>
-      cases srem with
-      | zero =>
-        simp only [run, support_pure, Set.mem_singleton_iff] at hs'
-        subst hs'; exact ⟨0, h⟩
-      | succ srem =>
-        simp only [run, mem_support_bind_iff] at hs'
-        obtain ⟨p, hp, hs'⟩ := hs'
-        exact ih p.1 rem srem p.2 (inv_signStep P m h p hp) s' hs'
-  | other k ih =>
-    intro rem srem s h s' hs'
-    cases rem with
-    | zero =>
-      simp only [run, support_pure, Set.mem_singleton_iff] at hs'
-      subst hs'; exact ⟨srem, h⟩
-    | succ rem =>
-      simp only [run, mem_support_bind_iff] at hs'
-      obtain ⟨s1, hs1, hs'⟩ := hs'
-      exact ih rem srem s1 (inv_otherStep P h s1 hs1) s' hs'
 def Xk (covered : List D → D → Prop) (base0 early0 : List D) (k : Nat) : Prop :=
   ∃ g, early0[k]? = some g ∧ covered ((base0 ++ early0).eraseIdx (base0.length + k)) g
 private theorem mem_eraseIdx_of_getElem? {α : Type} {l : List α} {i j : Nat} {a : α}

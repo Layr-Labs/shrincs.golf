@@ -18,8 +18,6 @@ open ShrincsGolfCandidate.S2795.Sheet (FS slot ZR)
 open Match2769 (tree npos Z Z1 Z3 acc)
 open scoped BigOperators ENNReal
 def hit (l : Nat) : ℚ := (K_HIT_144 * N_SKIP l : Nat) / 2 ^ 144
-theorem hit_nn (l : Nat) : 0 ≤ hit l := by unfold hit; positivity
-theorem hit_le {l : Nat} (hl : l < 4) : hit l ≤ 1 := by revert l; decide +kernel
 theorem pr_good {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
     Pr[fun u => ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (hit l) := by
   classical
@@ -27,12 +25,6 @@ theorem pr_good {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
   have h := qE_div (K_HIT_144 * N_SKIP l) (b := 2 ^ 144) (by positivity)
   simp only [Nat.cast_pow, Nat.cast_ofNat] at h
   exact h.symm
-theorem pr_miss {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
-    Pr[fun u => ¬ ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (1 - hit l) := by
-  classical
-  rw [ShrincsGolfCandidate.S2795.Budgets.probEvent_not_uniform, pr_good hl ht]
-  refine (ENNReal.eq_sub_of_add_eq (by unfold qE; exact ENNReal.ofReal_ne_top) ?_).symm
-  rw [← qE_add (sub_nonneg.mpr (hit_le hl)) (hit_nn l), sub_add_cancel, qE_one]
 theorem accU_iff (l t : Nat) (u : BitVec 256) : accU (skipOK l) l t u = true ↔ ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true := by
   change Option.any _ _ = true ↔ _; rw [Option.any_eq_true]
 def SearchCostS {β : Type} (S : Ctx → Tr → Nat → OracleComp HashSpec β) (z : ℝ≥0∞) (c : Ctx) (t : Tr) (k x : Nat) : Prop :=
@@ -48,16 +40,9 @@ theorem asked_only {α : Type} {P : Query → Prop} (h : Hash) (p : OracleComp H
 structure LinkS (S : SearchFn) : Prop where
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries P (c.finish k i a)) → ∀ t k, OnlyQueries P (S c t k)
-theorem link_searchM : LinkS searchM := ⟨only_search⟩
 def OwnU (U : WordFn) : Prop :=
   ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries P (c.finish k i a)) → ∀ A t k, OnlyQueries P (U c A t k)
-theorem own_ask : OwnU (askU fullU) := by
-  intro P c hc hf A t k
-  refine onlyQueries_bind (only_full hc hf A t k) fun o => ?_
-  cases o
-  · exact onlyQueries_pure _ _
-  · exact onlyQueries_bind ((onlyQueries_hQuery _ _).mpr (hc ..)) fun _ => onlyQueries_pure _ _
 theorem own_again {U : WordFn} (hu : ProgU U) : OwnU (againU U) := by
   intro P c hc hf A t k
   refine onlyQueries_bind (hu.only hc hf A t k) fun o => ?_

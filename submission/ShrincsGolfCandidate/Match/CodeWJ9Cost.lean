@@ -71,8 +71,6 @@ theorem diag_le (d : Input) (hy : y < 3)
   rw [← s3_eq,← s3_eq]
   exact Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left
     (mul_le_mul_of_nonneg_left (sum_le d hy e k) (by positivity)) (sh_nonneg _ _)
-theorem fees_eq (k j : ℕ) : fees k j = (num k j : ℚ) / ((2^200 : ℕ) : ℚ) := by
-  unfold fees Pair54.Loss.units; push_cast; rfl
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Grid
 -- 2026-12-18, Kasimir. Apply the actual paired load cap to each tape.

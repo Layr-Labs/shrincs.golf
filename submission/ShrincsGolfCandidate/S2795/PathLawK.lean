@@ -11,7 +11,6 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open P512 (dt tk ones)
 open P512S (rl rl_congr at3 cdv le_cdv slot slot_pack pack_slot sc8 sum_cdv)
 theorem cdv_lt {W sh v : ℕ} (h : v + (2 ^ sh - 1) < 2 ^ W) : cdv v sh < 2 ^ W := lt_of_le_of_lt (Nat.div_le_self _ _) h
-theorem cdv0 (sh : ℕ) : cdv 0 sh = 0 := by unfold cdv; rw [zero_add]; exact Nat.div_eq_of_lt (Nat.sub_lt (by positivity) one_pos)
 theorem spl_eq {W q n sh : ℕ} (hW : 0 < W) (hs : sh ≤ W) (hn : n ≤ q + 1) {f : ℕ → ℕ} (hf : ∀ j < 16 * n, f j + (2 ^ sh - 1) < 2 ^ W) :
     spl (W * 16) (2 ^ (W * 16) - 1) (ones W (16 * (q + 1)) * (2 ^ sh - 1)) sh (ones W (16 * (q + 1)) * (2 ^ (W - sh) - 1)) n (pack W (16 * n) f) = rl n fun e => pkD W 16 fun d => cdv (f (16 * e + (15 - d))) sh := by
   obtain ⟨r, hr⟩ : ∃ r, q + 1 = n + r := ⟨q + 1 - n, by omega⟩

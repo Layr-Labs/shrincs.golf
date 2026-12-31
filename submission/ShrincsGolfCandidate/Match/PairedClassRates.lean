@@ -830,9 +830,6 @@ theorem term_flip (q U : ℕ) (M : Sheet) (T : Computed.Book) (d : Fin 4) (x y :
       term q U M T d y x := by
   simp only [term,actual_turn]
   exact blend_flip U d (fun s t => actual q U d (box q U M T s t) y x)
-theorem dust_flip (q U : ℕ) (d : Fin 4) (x y : ℕ) :
-    dust q U d y x = dust q U d x y := by
-  rw [dust,dust,atoms_turn q U d x y]
 end Projection.Reflect
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening

@@ -189,5 +189,4 @@ elab "activeGrids " pos:ident neg:ident net:ident d:num y:num r:num s:num t:num 
     Pair54.Split.proofTable pos.getId pair.1
     Pair54.Split.proofTable neg.getId pair.2
     Pair54.Split.proofTable net.getId (List.zipWith sparse pair.1 pair.2)
-theorem slot_initial : slot false 1 1 0 = 8 := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked.Proposal

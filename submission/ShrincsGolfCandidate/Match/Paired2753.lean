@@ -67,17 +67,7 @@ theorem pack_parse {f : Fields} (h : accept f) : pack (parse f) = f := by
 theorem rejected {f : Fields} (h : ¬ accept f) : ¬ ∃ p, bounded p ∧ pack p = f := by
   rintro ⟨p,hp,rfl⟩
   exact h (pack_accept hp)
-theorem multiplicity : 2 * 135592 = 271184 ∧
-    2^38 / (39*135*255) = 204739 ∧
-    204739 * 65536 / 98000 ≥ 135592 ∧
-    2^99 * 1342575 * (2^48 * 2^48) * 64 * 271184 =
-      2^18 * 4992 * 2160 * (2^70 * 255 * 2^102) * 271184 := by
-  decide +kernel
 def acc : ℚ := ((2^201 * 1342575 * 271184 : Nat) : ℚ) / 2^256
-theorem acceptance : 0 < acc ∧ 98000 * acc ≤ 1 ∧ acc ≤ 1 / 2^16 ∧
-    340 ≤ 46563389 * (13/16) * acc := by decide +kernel
-theorem top_room : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤
-    98000 * (612 * 2 ^ 80) := by decide +kernel
 end ShrincsGolfCandidate.S2769.SelectorGate
 -- 2026-12-18, Kasimir. 2,753-byte layout, independent of book weights.
 -- Adapted from CodeWBase (PiHiker from matejbester #974, at 95b69c39d6fd).
@@ -133,10 +123,6 @@ def extractMid (p : Parts) (leaves : Fin 6 → Fin 8 × Fin 8) (j : Fin 6) : Mid
   (Fin.ofNat 2 (p.selectors / 2^j.val),
     ((leaves j).1, Fin.ofNat 256 (p.first / 256^j.val)),
     ((leaves j).2, Fin.ofNat 256 (p.second / 256^j.val)))
-theorem extract_roundtrip {p : Parts} (hp : bounded p) (leaves : Fin 6 → Fin 8 × Fin 8) :
-    accept (pack p) ∧ extractMid (parse (pack p)) leaves = extractMid p leaves := by
-  exact ⟨ShrincsGolfCandidate.S2769.SelectorGate.pack_accept hp,
-    by rw [ShrincsGolfCandidate.S2769.SelectorGate.parse_pack hp]⟩
 def rawLeaf (c : Selection) (r : Nat) : Nat :=
   if r = 0 then c.first.1.val else if r = 1 then c.second.1.val else
   if h : r < 14 then
@@ -179,14 +165,9 @@ abbrev Data (I : Type) := Family I Atom
 abbrev State (I : Type) := I → Fin 4
 def advance (r : Nat) (k : State I) (a : Data I) : State I :=
   fun i => nt r (k i) a.1.1.val (a.2 i).1.val
-theorem advance_mono (r : Nat) (k k' : State I) (a : Data I) (h : k ≤ k') :
-    advance r k a ≤ advance r k' a := fun i => nt_mono r (h i) _ _
 def both (r : Nat) (k : State I) (d : Family I Mid) : State I :=
   let v := laneE I d
   advance (r+1) (advance r k v.2.1) v.2.2
-theorem both_mono (r : Nat) (k k' : State I) (d : Family I Mid) (h : k ≤ k') :
-    both r k d ≤ both r k' d :=
-  advance_mono _ _ _ _ (advance_mono _ _ _ _ h)
 theorem next_pair {U : Nat} (hU : U = 16 ∨ U = 32 ∨ U = 64)
     (t : Selection) (H : I → Selection) (j : Fin 6) :
     (fun i => cls U (start j + 2) (path t) (path (H i))) =
@@ -202,12 +183,6 @@ abbrev Test (I : Type) := Bool → Orders I → State I → Data I → Prop
 def paired (C : Test I) (r : Nat) (k : State I) (d : Family I Mid) : Prop :=
   let v := laneE I d
   C false v.1 k v.2.1 ∧ C true v.1 (advance r k v.2.1) v.2.2
-theorem paired_mono {C : Test I}
-    (hc : ∀ b o k k' a, k ≤ k' → C b o k' a → C b o k a)
-    (r : Nat) (k k' : State I) (d : Family I Mid) (h : k ≤ k') :
-    paired C r k' d → paired C r k d := by
-  intro hd
-  exact ⟨hc _ _ _ _ _ h hd.1, hc _ _ _ _ _ (advance_mono _ _ _ _ h) hd.2⟩
 section
 attribute [local instance 10] Classical.propDecidable
 variable [Fintype I] [DecidableEq I]
@@ -234,11 +209,6 @@ theorem conditional_step (C : Test I) (r : Nat) (F : State I → ℚ) (k : State
       intro y
       simp only [paired, Equiv.apply_symm_apply, h, false_and, if_false]
     rw [umean_congr hz, umean_const]
-theorem good_step {C : Test I}
-    (hc : ∀ b o k k' a, k ≤ k' → C b o k' a → C b o k a)
-    (r : Nat) {F : State I → ℚ} (hF : Good F) :
-    Good (Stp (paired C r) (both r) F) :=
-  hF.stp (paired_mono hc r) (both_mono r)
 end
 end ShrincsGolfCandidate.CodeW.Paired
 -- 2026-12-18, Kasimir. 2,753-byte shared-order middle products.
@@ -285,14 +255,6 @@ theorem mean_run (F : State I → ℚ) : ∀ n (C : Fin n → Test I)
       exact mean_run F n _ _ _
     · simp only [if_neg h]
       exact umean_const _ _
-theorem value_good {F : State I → ℚ} (h : Good F) :
-    ∀ n (C : Fin n → Test I) (R : Fin n → Nat),
-      (∀ j b o k k' a, k ≤ k' → C j b o k' a → C j b o k a) →
-      Good (value F n C R)
-  | 0, _, _, _ => h
-  | n+1, C, R, hc => by
-    rw [value_step]
-    exact good_step (hc 0) _ (value_good h n _ _ fun j => hc j.succ)
 abbrev Ends (I : Type) := Family I (Fin 64) × Family I Start × Family I Start × Family I Stop
 def orderE (I : Type) : Family I Selection ≃ Ends I × (Fin 6 → Family I Mid) :=
   (Paired.sortE I).trans
@@ -300,17 +262,6 @@ def orderE (I : Type) : Family I Selection ≃ Ends I × (Fin 6 → Family I Mid
       invFun := fun p => (p.1.1,p.1.2.1,p.1.2.2.1,p.2,p.1.2.2.2)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-theorem six_pairs (F : Ends I → State I → ℚ)
-    (C : Ends I → Fin 6 → Test I) (K : Ends I → State I) :
-    umean (Family I Selection) (fun d =>
-      let p := orderE I d
-      run (F p.1) 6 (C p.1) start p.2 (K p.1)) =
-    umean (Ends I) (fun e => value (F e) 6 (C e) start (K e)) := by
-  rw [← umean_equiv (orderE I).symm, umean_prod]
-  apply umean_congr
-  intro e
-  simp only [Equiv.apply_symm_apply]
-  exact mean_run _ _ _ _ _
 end ShrincsGolfCandidate.CodeW.Paired
 -- 2026-12-18, Kasimir. 2,753-byte middle choices and their gate.
 namespace ShrincsGolfCandidate.CodeW.Paired
@@ -350,11 +301,6 @@ noncomputable def seqE (b : Nat) [NeZero b] := Equiv.ofBijective _ (chunks_bijec
 noncomputable def interleave : Leaves × Chunks ≃ (Fin 6 → Mid) :=
   (Equiv.prodCongr (Equiv.refl Leaves) (Equiv.prodCongr (seqE 2)
     (Equiv.prodCongr (seqE 256) (seqE 256)))).trans channelsE
-theorem interleave_apply (l : Leaves) (x : Chunks) (j : Fin 6) :
-    interleave (l,x) j =
-    (Fin.ofNat 2 (x.1.val / 2^j.val),
-      ((l j).1, Fin.ofNat 256 (x.2.1.val / 256^j.val)),
-      ((l j).2, Fin.ofNat 256 (x.2.2.val / 256^j.val))) := rfl
 abbrev Other := Fin 1342575 × Fin 98000 × Fin 2 × Fin 135592
 def combine (x : Chunks) (f : Other) : Parts :=
   ⟨f.1.val,x.2.1.val,x.2.2.val,x.1.val,f.2.1.val,f.2.2.1.val,f.2.2.2.val⟩
@@ -380,12 +326,6 @@ noncomputable def middleE :
   ((Equiv.prodCongr (Equiv.refl Leaves) gateE).trans
     (Equiv.prodAssoc Leaves Chunks Other).symm).trans
     (Equiv.prodCongr interleave (Equiv.refl Other))
-theorem middleE_apply (l : Leaves) (f : Fields) (h : accept f) :
-    (middleE (l, ⟨f,h⟩)).1 = extractMid (parse f) l := rfl
-theorem middleE_onto (w : Fin 6 → Mid) (o : Other) :
-    ∃! x, middleE x = (w,o) :=
-  ⟨middleE.symm (w,o), middleE.apply_symm_apply _, fun y hy =>
-    middleE.injective (hy.trans (middleE.apply_symm_apply _).symm)⟩
 end ShrincsGolfCandidate.CodeW.Paired
 -- 2026-12-18, Kasimir. 2,753-byte accepted digest factorization.
 namespace ShrincsGolfCandidate.CodeW.Paired
@@ -451,10 +391,6 @@ abbrev Accepted := Fin (2^99) × {f : Fields // accept f}
 noncomputable def digestE : Accepted ≃ Slots × Selection × Remain :=
   ((Equiv.prodCongr rawE (gateE.trans (Equiv.prodCongr (Equiv.refl _) extraE))).trans
     arrange).trans (Equiv.prodCongr slotE (Equiv.prodCongr choicesE (Equiv.refl _)))
-theorem digest_onto (p : Slots) (c : Selection) (r : Remain) :
-    ∃! a, digestE a = (p,c,r) :=
-  ⟨digestE.symm (p,c,r), digestE.apply_symm_apply _, fun a h =>
-    digestE.injective (h.trans (digestE.apply_symm_apply _).symm)⟩
 theorem multiplicity : Fintype.card (Fin 2 × Fin 135592) = 271184 ∧
     Fintype.card Slots = 2^18 * 4992 * 2160 ∧
     Fintype.card Remain = 98000 * 271184 := by
@@ -510,10 +446,6 @@ def admitE : {a : BitVec 256 // allowed a} ≃ Accepted where
     exact Prod.ext e1 (Subtype.ext e2)
 abbrev Result := Slots × Selection × Remain
 noncomputable def decoded : {a : BitVec 256 // allowed a} ≃ Result := admitE.trans digestE
-theorem rejected_input (a : BitVec 256) (h : ¬ allowed a) :
-    ¬ ∃ x, (decoded.symm x).val = a := by
-  rintro ⟨x,rfl⟩
-  exact h (decoded.symm x).property
 abbrev Free := Fin 2 × Fin 135592
 abbrev Pick := Slots × Selection × Free
 def insertCarry (target : Slots → Fin 98000) (x : Pick) : Result :=
@@ -545,12 +477,6 @@ noncomputable def targetE (target : Slots → Fin 98000) :
   right_inv x := congrArg (fun y : Result => (y.1,y.2.1,y.2.2.2))
     (decoded.apply_symm_apply (insertCarry target x))
 open scoped Classical
-theorem count_target (target : Slots → Fin 98000) :
-    Fintype.card {a : BitVec 256 // correct target a} =
-      2^18 * 4992 * 2160 * (2^70 * 255 * 2^102) * 271184 := by
-  rw [Fintype.card_congr (targetE target)]
-  simp only [Pick, Fintype.card_prod, card_selection, multiplicity.2.1, Free, Fintype.card_fin]
-  decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired
 -- 2026-12-18, Kasimir. 2,753-byte accepted digest multiplicity.
 namespace ShrincsGolfCandidate.CodeW.Paired
@@ -802,13 +728,6 @@ theorem verify_cost (h : Hash) (B : Books) (gd : Item) (p : ParsedSig) :
   have hr := maskRounds_le gd.pos.U (pathFlags gd.pos.U gd.ch)
   unfold ROUNDS Item.owner at *
   omega
-theorem whole_cost (h : Hash) (B : Books) (gd : Item) (p : ParsedSig) :
-    1 + compBlocks h (verifyM B gd p) + (lyCost 0 + 5 + lyCost 1 +
-      lyCost 2 + lyCost 3 - gd.pos.sh) ≤ 2258 := by
-  have hf := verify_cost h B gd p
-  have hs : gd.pos.sh ≤ 2 := by unfold HTPos.sh shallow; split_ifs <;> omega
-  have ht := layers_total
-  omega
 end ShrincsGolfCandidate.S2769.PairedVerify
 -- 2026-12-18, Kasimir. 2,753-byte executable, direct forward decoder.
 namespace ShrincsGolfCandidate.CodeW.Paired
@@ -844,29 +763,7 @@ def decodeTarget (target : Nat → Nat) (a : BitVec 256) : Option PairedVerify.I
   match decode a with
   | none => none
   | some (p,c,t) => if t.val = target p.lf3.val then some ⟨p,c⟩ else none
-theorem target_eq (target : Nat → Nat) (p : HTPos) (c : Selection) (a : BitVec 256)
-    (t : Fin 98000) (ht : target p.lf3.val = t.val) :
-    decodeTarget target a = some ⟨p,c⟩ ↔ dec a = some (p,c,t) := by
-  rw [decodeTarget, decode_eq]
-  rcases dec a with _|⟨p',c',t'⟩
-  · simp
-  by_cases h : t'.val = target p'.lf3.val
-  · simp only [if_pos h, Option.some.injEq, PairedVerify.Item.mk.injEq, Prod.mk.injEq]
-    constructor
-    · rintro ⟨rfl,rfl⟩
-      exact ⟨rfl,rfl,Fin.ext (h.trans ht)⟩
-    · exact fun ⟨e,f,_⟩ => ⟨e,f⟩
-  · simp only [if_neg h, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, false_iff]
-    rintro ⟨rfl,rfl,rfl⟩
-    exact h ht.symm
 open scoped Classical
-theorem target_count (target : Nat → Nat) (p : HTPos) (c : Selection)
-    (ht : target p.lf3.val < 98000) :
-    (Finset.univ.filter fun a => decodeTarget target a = some ⟨p,c⟩).card =
-      p.slot * 271184 := by
-  rw [← count_exact p c ⟨_,ht⟩]
-  apply congrArg Finset.card
-  exact Finset.filter_congr (fun a _ => target_eq target p c a ⟨_,ht⟩ rfl)
 end ShrincsGolfCandidate.CodeW.Paired
 -- 2026-12-18, Kasimir. Original 8/9 ordered middle distributions.
 -- Lexicographic enumeration and rank repetition follow PiHiker's
@@ -880,8 +777,6 @@ def wt9 : List Nat :=
   [6,6,6,7,8,10,6,5,5,5,5,7,10,6,4,4,4,4,5,7,7,5,4,4,4,4,6,6,4,4,4,4,5,6,4,4,4,5,6,4,4,6,7,5,6,7,7]
 def expand (e : Nat) (ws : List Nat) :=
   ((cwList [8,8,6] e).zip ws).flatMap fun p => List.replicate p.2 p.1
-theorem lengths : wt8.length = 42 ∧ wt9.length = 47 ∧ wt8.sum = 256 ∧ wt9.sum = 256 ∧
-    (cwList [8,8,6] 8).length = 42 ∧ (cwList [8,8,6] 9).length = 47 := by decide +kernel
 theorem book8 : BookOK [8,8,6] 8 256 (expand 8 wt8) := by decide +kernel
 theorem book9 : BookOK [8,8,6] 9 256 (expand 9 wt9) := by decide +kernel
 def books : Books where
@@ -892,31 +787,7 @@ def cell (v : List Nat) : BitVec 32 :=
   BitVec.ofNat 32 (v.getD 0 0 + v.getD 1 0 * 256 + v.getD 2 0 * 65536)
 def unpack (c : BitVec 32) : List Nat :=
   [c.toNat % 256,c.toNat / 256 % 256,c.toNat / 65536 % 256]
-theorem cell_ok : ∀ e ∈ [8,9], ∀ v ∈ books.table e, unpack (cell v) = v := by
-  decide +kernel
 def entries (e : Nat) := (books.table e).map cell
-theorem packed_len : (entries 8).length = 256 ∧ (entries 9).length = 256 := by
-  simp only [entries,List.length_map]
-  exact ⟨books.eight.1,books.nine.1⟩
-theorem packed_spec (e : Nat) (he : e ∈ [8,9]) (k : Fin 256) :
-    unpack ((entries e).getD k.val 0) = (books.table e).getD k.val [] := by
-  have hn : (books.table e).length = 256 := by
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl
-    · exact books.eight.1
-    · exact books.nine.1
-  have hk := k.isLt.trans_eq hn.symm
-  have hp : k.val < (entries e).length := by simpa only [entries,List.length_map] using hk
-  unfold entries at hp ⊢
-  rw [List.getD_eq_getElem _ _ hp,List.getD_eq_getElem _ _ hk]
-  rw [List.getElem_map]
-  exact cell_ok e he _ (List.getElem_mem hk)
-theorem packed_dispatch (g : Item) (r : Nat) (h : 2 ≤ r ∧ r < 14) :
-    unpack ((entries (weight g.c r)).getD (midRank g.c r).val 0) = digits books g r := by
-  rw [digits,if_pos h]
-  apply packed_spec
-  simp only [weight,if_pos h, CodeW.Paired.energy, List.mem_cons, List.not_mem_nil, or_false]
-  split <;> omega
 end ShrincsGolfCandidate.S2769.PairedVerify
 -- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
 -- Adapted from SkelScheme, SkelCorrFts and SkelCorrHt at 95b69c39d6fd
@@ -1298,9 +1169,6 @@ theorem cost_sign (h : Hash) (seed : BitVec 128) (gd : Item) : ∀ n ≤ 15, ∀
     omega
 theorem cost_allRounds (h : Hash) (seed : BitVec 128) (gd : Item) :
     compBlocks h (signRounds seed gd ROUNDS []) = rdC gd.pos.sh := cost_sign h seed gd 15 le_rfl []
-theorem same_cost (h : Hash) (seed : BitVec 128) (gd : Item) :
-    compBlocks h (signRounds seed gd ROUNDS []) = Next60.FS gd.pos.U :=
-  (cost_allRounds h seed gd).trans (fts_nums gd.pos.sh (BudU.sh_lt _))
 theorem plain_sign (seed : BitVec 128) (gd : Item) : ∀ n ≤ 15, ∀ tops, OnlyQueries Plain (signRounds seed gd n tops)
   | 0, _, _ => trivial
   | n + 1, hn, _ => by
@@ -1402,25 +1270,6 @@ theorem thresholds : regular ≤ goodLimit ∧ goodLimit ≤ N_HTX 0 ∧ N_HTX 0
     N_HTX 0 - goodLimit = 9969309296579640265118134616 ∧
     (N_HTX 0 - N_SKIP 0) * 10^7 ≤ Match2769.q 0 * N_HTX 0 ∧
     2^150 * (N_HTX 0 - N_SKIP 0)^14 < N_HTX 0^14 := by decide +kernel
-theorem cuts_exist :
-    ∃ remove skip : Finset r.Vec, remove ⊆ skip ∧ skip ⊆ lastBlock ∧
-      (r.totalWords \ remove).card = N_HTX 0 ∧ (r.goodWords \ skip).card = N_SKIP 0 ∧
-      r.goodWords \ skip ⊆ r.totalWords \ remove := by
-  obtain ⟨skip,hs,cs⟩ := exists_subset_card_eq
-    (show raw - goodLimit ≤ lastBlock.card by rw [block_card]; decide)
-  obtain ⟨remove,hr,cr⟩ := exists_subset_card_eq
-    (show raw - N_HTX 0 ≤ skip.card by rw [cs]; decide)
-  have gs := hs.trans block_passes
-  have tr := (hr.trans gs).trans good_subset
-  refine ⟨remove,skip,hr,hs,?_,?_,?_⟩
-  · rw [card_sdiff_of_subset tr,raw_count,cr]; decide
-  · rw [card_sdiff_of_subset gs,pass_count,cs]; decide
-  · intro w hw
-    obtain ⟨hw,hn⟩ := mem_sdiff.mp hw
-    exact mem_sdiff.mpr ⟨good_subset hw, fun hh => hn (hr hh)⟩
-theorem calls : 21 * (54 - 1) - 12 = 1101 ∧
-    htN 0 * 1101 + 154 + 5625 = htN 0 * (21 * (54 - 1) - 1) + 147 ∧
-    P_F ^ 306 * 2 ^ 126 ≤ 2 ^ (256 * 154) := by decide +kernel
 end ShrincsGolfCandidate.S54F.Row.SelectorClip
 -- 2026-12-18, Kasimir. 2,753-byte HT0 ranking, two shortened halves.
 -- Adapted from BudCode.splitCut_bij at 95b69c39d6fd (PiHiker from matejbester #974).
@@ -1872,19 +1721,6 @@ theorem count_accept (t : Nat) (ht : t < htCarryT 0) :
   have he : ((range (N_HTX 0)).filter pass).card = N_SKIP 0 := count_skip
   rw [← he, ← card_low_carry (Bud.carry_room 0 (by decide)) ht pass]
   exact congrArg Finset.card (filter_congr (fun a _ => accept_iff a t))
-theorem count_offered (t : Nat) (ht : t < htCarryT 0) :
-    (univ.filter fun a => (offer t a).isSome).card =
-      K_HIT_144 * N_HTX 0 * 2^112 := by
-  have he := card_low_carry (Bud.carry_room 0 (by decide)) ht (fun _ => True)
-  rw [filter_true,card_range] at he
-  refine Eq.trans ?_ he
-  apply congrArg Finset.card
-  refine filter_congr fun a _ => ?_
-  change (offer t a).isSome = true ↔ inRange a ∧ carry a = t ∧ True
-  unfold offer
-  split_ifs with h
-  · simp [h.1,h.2]
-  · simp [h]
 end ShrincsGolfCandidate.S2769.HT0
 -- 2026-12-18, Kasimir. 2,753-byte few-time offer and HT0 acceptance.
 -- Adapted from SkelScheme.ftsOfferM and SkelCorrect.offer_good at
@@ -3125,7 +2961,6 @@ def entry : List (BitVec 32) := [
   0x00013083#32, 0x01010113#32,
   0x00008067#32]
 def entryWith (c12 c18 : BitVec 32) : List (BitVec 32) := (entry.set 12 c12).set 18 c18
-theorem entryWith_default : entryWith 0xee9ff0ef#32 0xed1ff0ef#32 = entry := by decide
 private theorem entry_sub {image : Image} {p : Word} {c12 c18 : BitVec 32}
     (hc : CodeAt image p (entryWith c12 c18)) (i n : Nat)
     (h : i + n ≤ 12 ∨ (13 ≤ i ∧ i + n ≤ 18) ∨ (19 ≤ i ∧ i + n ≤ 31)) :
@@ -3292,19 +3127,6 @@ def Restore (u : Bool) (s t : MachineState) : Prop :=
   MemEqOutside [(0x1260,0x1308)] s t ∧
   ∀ c < 21, t.getMem (BitVec.ofNat 64 (0x1260+8*c)) =
     if HT0.fixed u c then 53#64 else s.getMem (BitVec.ofNat 64 (0x1260+8*pull u c))
-theorem restored (i : Nat) (hi : i < N_HTX 0) {s t : MachineState}
-    (h : Restore (tailRank i) s t)
-    (hd : WDigs s (result (tailRank i) (localRank i)) (11 + HT0.len (tailRank i))) :
-    WDigs t (HT0.digits i) 21 := by
-  intro c hc
-  rw [digit _ _ hi hc, show (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*c) : Word) =
-    BitVec.ofNat 64 (0x1260+8*c) from ofNat_add _ _, h.2.2 _ hc]
-  split_ifs with hfix
-  · rfl
-  · have a := hd _ ((pull_ok _ _ hc).2.1 (Bool.eq_false_iff.mpr hfix))
-    rw [show (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*pull (tailRank i) c) : Word) =
-      BitVec.ofNat 64 (0x1260+8*pull (tailRank i) c) from ofNat_add _ _] at a
-    exact a
 section
 variable {image : Image} {p : Word} {c12 c18 : BitVec 32} (hc : CodeAt image p (entryWith c12 c18))
 include hc
@@ -3506,29 +3328,6 @@ theorem select_run {image : Image} {p : Word} {c12 c18 : BitVec 32} (hc : CodeAt
       adjust_run hc q pq i hi hu (hm.keep mq) q5 q6 q7 q11 q12
     exact ⟨t,10,by decide,hq.trans ht,pt,t10,t11,t12,
       rq.trans rt (by decide) (by decide),fun a => (mt a).trans (mq a)⟩
-theorem invoke {image : Image} {b : Word} (hc : CodeAt image (entryPC b) entry)
-    (u : Bool) (s : MachineState) (hpc : s.pc = entryPC b + BitVec.ofNat 64 (4 * callIndex u)) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = b + WOTS_unrank_wots ∧
-      t.getReg .x1 = entryPC b + BitVec.ofNat 64 (4 * (callIndex u + 1)) ∧
-      RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  cases u with
-  | false =>
-    obtain ⟨t,h,p,a,r,m⟩ := call_run hc 18 (w := 0xed1ff0ef#32) rfl rfl s hpc
-    exact ⟨t,h,p.trans (addr_eq b 0x514#64 _ _ _ (by decide)),a,r,m⟩
-  | true =>
-    obtain ⟨t,h,p,a,r,m⟩ := call_run hc 12 (w := 0xee9ff0ef#32) rfl rfl s hpc
-    exact ⟨t,h,p.trans (addr_eq b 0x514#64 _ _ _ (by decide)),a,r,m⟩
-theorem finish_run {image : Image} {p : Word} {c12 c18 : BitVec 32} (hc : CodeAt image p (entryWith c12 c18))
-    (u : Bool) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * (callIndex u + 1))) :
-    ∃ t k, k ≤ 44 ∧ Steps image s k k t ∧ t.pc = p + BitVec.ofNat 64 (4 * 28) ∧
-    Restore u s t := by
-  cases u with
-  | false =>
-    obtain ⟨t,h,p,r⟩ := rotate_run hc s hpc
-    exact ⟨t,44,by decide,h,p,r⟩
-  | true =>
-    obtain ⟨t,h,p,r⟩ := store_run hc s hpc
-    exact ⟨t,4,by decide,h,p,r⟩
 
 open ShrincsGolfCandidate.S54F.Row.SelectorClip (regular)
 def entry27 : List (BitVec 32) := [
@@ -3893,78 +3692,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1000000
-theorem decoded {image : Image} {b : Word}
-    (hW : At image b) (hc : CodeAt image (entryPC b) entry)
-    (s : MachineState) (hpc : s.pc = entryPC b)
-    (i : Nat) (hi : i < N_HTX 0)
-    (hsp : StackOK s 64) (hlo : (s.getReg .x2).toNat ≤ metaBase)
-    (hmeta : Survive.DataAt metadata metaBase s) (hdata : Survive.DataAt block base s)
-    (h11 : s.getReg .x11 = low i) (h12 : s.getReg .x12 = high i) (cold : hotAt 1 (b + 0x42c#64 + BitVec.ofNat 64 (4 * 51)) = false) (cold2 : hotAt 1 (entryPC b + BitVec.ofNat 64 (4*28)) = false) :
-    ∃ t k cyc, k ≤ 10860 ∧ cyc ≤ 13649 ∧ Steps image s k cyc t ∧
-      Ret s t callerClob [(0x1260,0x1308), stk s 64] ∧ WDigs t (HT0.digits i) 21 := by
-  have hcW : CodeAt image (entryPC b) (entryWith 0xee9ff0ef#32 0xed1ff0ef#32) := by rwa [entryWith_default]
-  obtain ⟨s0,S,hS,e0,p0,a2,r0,m0,saved⟩ := push_run hcW s hpc hsp
-  obtain ⟨halign,hs,hm⟩ := hsp
-  have keep (d : List Byte) (z : Nat) (hz : metaBase ≤ z) (hd : z + d.length ≤ 2^24)
-      (loaded : Survive.DataAt d z s) : Survive.DataAt d z s0 := by
-    intro j hj
-    rw [m0 _ (fun q hq => by
-      rw [List.mem_singleton.1 hq,bv_ofNat_toNat_of_lt (by omega)]
-      simp only; omega)]
-    exact loaded _ hj
-  have hparams := meta_ok (keep _ _ le_rfl (by rw [metadata_len]; decide) hmeta)
-  have blk := keep _ _ (by decide : metaBase ≤ base) (by rw [block_len]; decide) hdata
-  obtain ⟨s1,k1,hk1,e1,p1,t10,t11,t12,r1,m1⟩ := select_run hcW s0 p0 i hi hparams
-    ((r0 _ (by decide)).trans h11) ((r0 _ (by decide)).trans h12)
-  obtain ⟨s2,e2,p2,u1,r2,m2⟩ := invoke hc _ s1 p1
-  have u2 : s2.getReg .x2 = BitVec.ofNat 64 S := by
-    rw [r2 .x2 (by decide), r1 .x2 (by decide), a2]
-  have sp2 : (s2.getReg .x2).toNat = S := by
-    rw [u2,bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hm; omega)]
-  have ds : Survive.DataAt block base s2 := by
-    intro j hj
-    rw [m2,m1]
-    exact blk j hj
-  obtain ⟨s3,k3,c3,hk3,hc3,e3,⟨p3,r3,m3⟩,hd3⟩ := unrank_run hW s2 p2 (tailRank i)
-    (localRank i) (local_valid i hi) (by exact le_trans (show (s2.getReg .x2).toNat ≤ metaBase by omega) (by decide))
-    (table_of_bytes ds _) (table_of_bytes ds _)
-    (by unfold StackOK; rw [sp2]; omega)
-    ((r2 _ (by decide)).trans t10) ((r2 _ (by decide)).trans t11) ((r2 _ (by decide)).trans t12) cold
-  rw [u1, bv_ret_align hc] at p3
-  obtain ⟨s4,k4,hk4,e4,p4,h4⟩ := finish_run hcW (tailRank i) s3 p3
-  have hd4 := restored i hi h4 hd3
-  obtain ⟨r4,m4,-⟩ := h4
-  have h2 : s4.getReg .x2 = BitVec.ofNat 64 S := by
-    rw [r4 .x2 (by decide), r3 .x2 (by decide), u2]
-  obtain ⟨s5,e5,p5,v2,r5,m5⟩ := pop_run hcW s4 p4 S h2 (by omega) (by omega) (by unfold SixOK; rw [p4]; rw [show sixKey (.base (.LD .x1 .x2 0)) = 1 by rfl,cold2]; exact True.intro)
-  have hg := (dims (tailRank i)).2.2.2.2
-  have frame (a : Word) (ha : a.toNat < 0x1260 ∨ 0x1308 ≤ a.toNat)
-      (hb : a.toNat < S-48 ∨ S ≤ a.toNat) :
-      s4.getMem a = s0.getMem a := by
-    rw [m4 _ (fun q hq => by rw [List.mem_singleton.1 hq]; exact ha),
-        m3 _ (fun q hq => by
-          rcases List.mem_cons.1 hq with rfl|hq
-          · simp only; omega
-          · rw [List.mem_singleton.1 hq]; simp only [stk,sp2]; exact hb),m2,m1]
-  refine ⟨s5,_,_,?_,?_,((((e0.trans e1).trans e2).trans e3).trans e4).trans e5,
-      ⟨?_,fun a ha => ?_,fun a ha => ?_⟩,fun j hj => ?_⟩
-  · omega
-  · omega
-  · rw [p5,frame _ (by rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hm; omega)]; omega)
-      (by rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hm; omega)]; omega),saved]
-  · by_cases h : a = .x2
-    · rw [h,v2,← hS]
-      exact BitVec.eq_of_toNat_eq (bv_ofNat_toNat_of_lt (s.getReg .x2).isLt)
-    have n : a ≠ .x1 := by rintro rfl; exact ha (by decide)
-    have na : a ∉ [.x5,.x6,.x7] := fun e => ha ((show ∀ r ∈ [Reg.x5,.x6,.x7], r ∈ callerClob by decide) a e)
-    have nb : a ∉ preClob := fun e => ha ((show ∀ r ∈ preClob, r ∈ callerClob by decide) a e)
-    rw [r5 a (by simp [h,n]),r4 a na,r3 a ha,r2 a (by simp [n]), r1 a nb,r0 a (by simp [h])]
-  · have out := ha _ List.mem_cons_self
-    have st := ha (stk s 64) (by simp)
-    simp only [stk,hS] at st
-    rw [m5,frame _ out (by omega),m0 _ (fun q hq => by
-      rw [List.mem_singleton.1 hq]; simp only; omega)]
-  · rw [m5]; exact hd4 j hj
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 -- 2026-12-18, Kasimir. Concrete layer-zero decoder image and memory slices.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
@@ -3981,23 +3708,6 @@ theorem lengths : routines.length = 356 ∧ tables.length = 32936 ∧
     metaBase + tables.length = 0xff2568 := by
   rw [tables,List.length_append,metadata_len,block_len]
   decide +kernel
-theorem linked {image : Image} {b : Word} (h : CodeAt image b routines) :
-    At image b ∧ CodeAt image (entryPC b) entry := by
-  have slice (i n : Nat) (hn : i+n ≤ 356) :=
-    CodeAt.sub h i n (by rw [lengths.1]; exact hn)
-  refine ⟨⟨?_,?_,?_⟩,?_⟩
-  · have e := slice 0 18 (by decide)
-    rwa [show (routines.drop 0).take 18 = CODE_divmod_128_64 by decide +kernel,
-      show b + BitVec.ofNat 64 (4*0) = b from BitVec.add_zero b] at e
-  · have e := slice 267 58 (by decide)
-    rw [show (routines.drop 267).take 58 = core by decide +kernel] at e
-    exact e
-  · have e := slice 225 42 (by decide)
-    rw [show (routines.drop 225).take 42 = halfCode by decide +kernel] at e
-    exact e
-  · have e := slice 325 31 (by decide)
-    rw [show (routines.drop 325).take 31 = entry by decide +kernel] at e
-    exact e
 theorem split_loaded {a b : List Byte} {s : MachineState} {z : Nat}
     (h : DataAt (a ++ b) z s) (ha : a.length % 8 = 0) :
     DataAt a z s ∧ DataAt b (z+a.length) s := by
@@ -4012,18 +3722,6 @@ theorem split_loaded {a b : List Byte} {s : MachineState} {z : Nat}
       show 8*(a.length/8+j)-a.length = 8*j by omega,
       show z+8*(a.length/8+j) = z+a.length+8*j by omega] at e
     exact e
-theorem decode {image : Image} {b : Word} (h : CodeAt image b routines)
-    (s : MachineState) (hpc : s.pc = entryPC b)
-    (i : Nat) (hi : i < N_HTX 0)
-    (hsp : StackOK s 64) (hlo : (s.getReg .x2).toNat ≤ metaBase)
-    (hd : DataAt tables metaBase s)
-    (h11 : s.getReg .x11 = low i) (h12 : s.getReg .x12 = high i) (cold : hotAt 1 (b + 0x42c#64 + BitVec.ofNat 64 (4 * 51)) = false) (cold2 : hotAt 1 (entryPC b + BitVec.ofNat 64 (4*28)) = false) :
-    ∃ t k cyc, k ≤ 10860 ∧ cyc ≤ 13649 ∧ Steps image s k cyc t ∧
-      Ret s t callerClob [(0x1260,0x1308), stk s 64] ∧ WDigs t (HT0.digits i) 21 := by
-  obtain ⟨hw,hc⟩ := linked h
-  obtain ⟨ha,hb⟩ := split_loaded (a := metadata) (b := block) hd (by rw [metadata_len])
-  rw [metadata_len] at hb
-  exact decoded hw hc s hpc i hi hsp hlo ha hb h11 h12 cold cold2
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 -- 2026-12-18, Kasimir. Paired digest in the signer's target convention
 -- and the verifier's carry convention. Based on the SkelCodec interface
@@ -4041,9 +3739,6 @@ def itemEquiv : Item ≃ HTPos × Selection where
   left_inv _ := rfl
   right_inv _ := rfl
 instance : Fintype Item := Fintype.ofEquiv _ itemEquiv.symm
-theorem item_count :
-    Fintype.card Item = Fintype.card HTPos * (2^70 * 255 * 2^102) := by
-  rw [Fintype.card_congr itemEquiv,Fintype.card_prod,card_selection]
 abbrev T : Nat := 98000
 abbrev mult : Nat := 271184
 def read (a : BitVec 256) : Option (Item × Nat) :=
@@ -4052,10 +3747,6 @@ def target (f : Nat → Nat) (a : BitVec 256) : Option Item :=
   match read a with
   | none => none
   | some (gd,t) => if t = f gd.pos.lf3.val then some gd else none
-theorem target_eq (f : Nat → Nat) (a : BitVec 256) :
-    target f a = CodeW.Paired.decodeTarget f a := by
-  unfold target read CodeW.Paired.decodeTarget
-  rcases CodeW.Paired.decode a with _|⟨p,c,t⟩ <;> rfl
 theorem read_spec (g : Item) (t : Fin T) (a : BitVec 256) :
     read a = some (g,t.val) ↔ CodeW.Paired.dec a = some (g.pos,g.c,t) := by
   rw [read,CodeW.Paired.decode_eq]
@@ -4095,9 +3786,6 @@ theorem card_target (g : Item) (f : Nat → Nat) (ht : f g.pos.lf3.val < T) :
   rw [← card_read g ht]
   apply congrArg Finset.card
   exact filter_congr (fun a _ => target_spec f a g)
-theorem carry_unique {a : BitVec 256} {x y : Item} {c d : Nat}
-    (h : read a = some (x,c)) (e : read a = some (y,d)) : x = y ∧ c = d :=
-  Prod.mk.inj (Option.some.inj (h.symm.trans e))
 end ShrincsGolfCandidate.S2769.PairedVerify
 -- 2026-12-18, Kasimir. Compare the direct HT0 judge with the word-based
 -- specification of SkelScheme.accU at PR 1008, 95b69c39d6fd.
@@ -4125,14 +3813,6 @@ def checked (t : Nat) (a : BitVec 256) : Option (List Nat) :=
   match check a with
   | none => none
   | some (ds,c) => if c = t then some ds else none
-theorem checked_iff (t : Nat) (a : BitVec 256) (ds : List Nat) :
-    checked t a = some ds ↔ check a = some (ds,t) := by
-  unfold checked
-  rcases check a with _|⟨v,c⟩
-  · simp
-  by_cases e : c = t
-  · simp [e]
-  · simp [e]
 theorem checked_eq (t : Nat) (a : BitVec 256) :
     checked t a = if inRange a ∧ carry a = t then some (digits (rank a)) else none := by
   unfold checked check
@@ -4163,10 +3843,6 @@ theorem good_eq (t : Nat) (a : BitVec 256) :
   rcases offer t a with _|⟨ds,b⟩
   · simp
   · cases b <;> simp
-theorem exclusive (t : Nat) (a : BitVec 256) :
-    ¬ ((choose0 t).ok a = true ∧ (choose0 t).bad a = true) := by
-  rw [good_eq,PairedVerify.skip0]
-  exact fun h => h.2.2.2 h.1.2.2
 theorem good_count (t : Nat) (ht : t < htCarryT 0) :
     (univ.filter fun a => (choose0 t).ok a = true).card =
       K_HIT_144 * N_SKIP 0 * 2^112 := by
@@ -4204,152 +3880,10 @@ structure Emitted (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat)
   path : o.path = (authPath l (p.leafAt l) q).1
   nonce : o.nonce = (authPath l (p.leafAt l) q).2
   top : l ≠ 3 → o.top = nodesOf q
-theorem emit_of_made {h : Hash} {seed : BitVec 128} {p : HTPos}
-    {l : Nat} {msg : Node × Node} {o : LayerOut} {ds : List Nat} {q : VT × VT}
-    (m : Made h seed p l msg o ds q) : Emitted h seed p l o q := by
-  refine ⟨m.ctr, by rw [m.chains,opened,List.length_map,List.length_range],?_,
-    m.pair,m.path,m.nonce,m.top⟩
-  intro x hx
-  rw [m.chains] at hx
-  obtain ⟨c,-,rfl⟩ := List.mem_map.mp hx
-  exact cval_in h seed _ _ _ _ _
 section
 variable {h : Hash} {seed : BitVec 128} {gd : Item} (r : MRVal) {f : FtsOut} {q : VT × VT} (hf : FMade h seed gd f q) {o : Nat → LayerOut} {w : Nat → VT × VT} (hm : ∀ l < 4, Emitted h seed gd.pos l (o l) (w l))
 include hm
-theorem path_len {l : Nat} (hl : l < 4) : (o l).path.length = lvls l (gd.pos.leafAt l) + 2 := by
-  rw [(hm l hl).path]; exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).1
-theorem path_in {l : Nat} (hl : l < 4) : ∀ x ∈ (o l).path, InMerkle x := by
-  intro x hx
-  rw [(hm l hl).path] at hx
-  exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.2.1 x hx
-theorem path_head_in {l : Nat} (hl : l < 4) : InLeaf l ((o l).path.getD 0 0) := by
-  exact inLeaf_of_single rfl (getD_in (by decide) (path_in hm hl) _)
-theorem blk_len {l : Nat} (hl : l < 4) : (blk o l).length = layLen gd.pos l := by
-  have e := path_len hm hl
-  unfold blk layLen
-  rw [lvls_len]
-  split_ifs with h3
-  · subst h3; rw [List.length_dropLast, List.length_drop, e]; omega
-  · rw [List.length_drop, e]; omega
-theorem blk_getD {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen gd.pos l) : (blk o l).getD j 0 = (o l).path.getD (j + 1) 0 := by
-  have e := blk_len hm hl
-  have e2 : (blk o l).getD j 0 = ((o l).path.drop 1).getD j 0 := by
-    unfold blk at e ⊢
-    split_ifs at e ⊢ with h3
-    · subst h3
-      rw [List.getD_eq_getElem _ _ (by omega), List.getElem_dropLast, List.getD_eq_getElem]
-    · rfl
-  rw [e2]; simp [List.getD_eq_getElem?_getD]
 include hf
-theorem sent_lay {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen gd.pos l) : (sentNodes f o).getD (laySlot gd.pos l + j) 0 = (o l).path.getD (j + 1) 0 := by
-  rw [sent_eq, block_getD 0 _ (blk o) (laySlot gd.pos) (layLen gd.pos) (fpath_spec h hf).1 (fun _ _ => rfl) (fun l hl => blk_len hm hl) hl hj, blk_getD hm hl hj]
-omit hm in
-theorem sent_fts {j : Nat} (hj : j < gd.pos.uLog) : (sentNodes f o).getD j 0 = f.path.getD j 0 := by
-  rw [sent_eq]; simp only [List.append_assoc]
-  exact List.getD_append _ _ _ _ (by rw [(fpath_spec h hf).1]; exact hj)
-omit hf in
-theorem top_last : (o 3).path.getLastD 0 = (o 3).path.getD (lvls 3 (gd.pos.leafAt 3) + 1) 0 := by
-  have e := path_len hm (l := 3) (by decide)
-  rw [List.getLastD_eq_getLast?, List.getLast?_eq_getElem?, e, List.getD_eq_getElem?_getD]; rfl
-omit hf in
-theorem top_in : InMerkle ((o 3).path.getLastD 0) := by
-  rw [top_last hm]; exact getD_in (by decide) (path_in hm (by decide)) _
-omit hm in
-theorem edges_len : f.edges.length = 46 := by
-  obtain ⟨a,b,c,_,_,_,he⟩ := (fpath_spec h hf).2.2.2.1
-  rw [he, List.length_append, rounds_length h seed gd 15 le_rfl]; rfl
-theorem chain_lay {l : Nat} (hl : l < 4) {c : Nat} (hc : c < htL l) : (mkSig r gd.pos f o).chainLike (1 + htChainOff l + c) = (o l).chains.getD c 0 := by
-  have hoff : ∀ l < 4, htChainOff l + htL l ≤ N_CHAINS := by decide
-  have hn : htChainOff l + c < N_CHAINS := lt_of_lt_of_le (Nat.add_lt_add_left hc _) (hoff l hl)
-  have hlen : ∀ l < 4, (o l).chains.length = htL l := fun l hl => (hm l hl).length
-  have e := block_getD 0 f.edges (fun l => (o l).chains) htChainOff htL (edges_len hf) (fun _ _ => rfl) hlen hl hc
-  unfold ParsedSig.chainLike
-  rw [if_neg (by omega), dif_pos (by omega)]
-  unfold mkSig
-  dsimp only
-  rw [show 1 + htChainOff l + c - 1 = htChainOff l + c by omega]
-  exact e
-theorem sib_lay {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen gd.pos l) (cur : Node) (ha : agree (layMod l (gd.pos.leafAt l) (j + 1)) cur ((o l).path.getD (j + 1) 0) = true) :
-    sibAt gd.pos (mkSig r gd.pos f o) (laySlot gd.pos l + j) cur = (o l).path.getD (j + 1) 0 := by
-  rw [← slotMod_lay gd.pos hl hj, ← sent_lay hf hm hl hj] at ha
-  rw [← sent_lay hf hm hl hj]
-  exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (slot_lt _ hl hj) cur ha
-theorem out_sent (pkSum : Nat) {l : Nat} (hl : l < 4) : Sent gd.pos (mkSig r gd.pos f o) pkSum (((o 3).path.getLastD 0).toNat / 2 ^ mBit 3 1 / PK_R) l (o l) where
-  ctr := by rw [dif_pos hl]; rfl
-  non := by
-    unfold ParsedSig.non; rw [dif_pos (by omega)]
-    exact if_pos hl
-  rem := by unfold ParsedSig.carried; rw [dif_pos hl]; rfl
-  chain := fun c hc => chain_lay r hf hm hl hc
-  sib := fun j hj cur ha hsum => by
-    unfold sibOf
-    split_ifs with h3
-    · obtain ⟨rfl, rfl⟩ := h3
-      have hb : layMod 3 (gd.pos.leafAt 3) (lvls 3 (gd.pos.leafAt 3) + 1) = mMod 3 1 := by
-        have e1 := lvls_len 3 (gd.pos.leafAt 3)
-        have e2 : pathLen 3 (gd.pos.leafAt 3) = lvls 3 (gd.pos.leafAt 3) + 2 := by omega
-        have e3 : 8 ≤ pathLen 3 (gd.pos.leafAt 3) := by have := Bind2.shallow_lt 3 (gd.pos.leafAt 3); unfold pathLen; rw [show htHeight 3 = 9 from rfl]; omega
-        unfold layMod; rw [if_neg (by omega), if_neg (by omega)]; congr 1; omega
-      rw [hb] at ha
-      rw [top_last hm]; exact topJoin_fwd ha (hsum rfl rfl)
-    · have hlt : j < layLen gd.pos l := by
-        unfold layLen; rw [lvls_len]; split_ifs <;> omega
-      exact sib_lay r hf hm hl hlt cur ha
-omit hm in
-theorem out_fts : evalWithAnswerFn h (verifyM books gd (mkSig r gd.pos f o)) = f.top := by
-  refine (fpath_spec h hf).2.2.2.2 _ ?_ rfl (fun i hi => ?_) (fun j hj cur ha => ?_)
-  · unfold ParsedSig.non; rw [dif_pos (by decide)]; rfl
-  · have hn : i < N_CHAINS := hi.trans (by decide)
-    unfold ParsedSig.chainLike
-    rw [if_neg (by omega), dif_pos (by omega)]
-    unfold mkSig
-    dsimp only
-    rw [Nat.add_sub_cancel_left]
-    simp only [List.append_assoc]
-    exact List.getD_append _ _ _ _ (by rw [edges_len hf]; exact hi)
-  · rw [← slotMod_fts _ hj, ← sent_fts (o := o) hf hj] at ha
-    rw [← sent_fts (o := o) hf hj]
-    exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (fts_lt _ hj) cur ha
-theorem out_encodable (hr : r.toNat < SALT_P) : Encodable (mkSig r gd.pos f o) := by
-  have hR := rounds_in h seed gd 15 le_rfl []
-  refine ⟨fun l => (hm l.val l.isLt).ctr, fun t => ?_, authTop_rem (top_in hm), fun l => ?_, ?_, fun i => ?_, fun j => ?_, hr⟩
-  · change (if t.val < 4 then (o t.val).nonce else f.nonce) < _
-    split_ifs with ht
-    · rw [(hm _ ht).nonce]; exact (path_fwd h ht (leafAt_lt _ _ ht) (hm _ ht).pair).2.1
-    · rw [show t.val = 4 by omega]; exact (fpath_spec h hf).2.1
-  · exact auth0_rem l.isLt (path_head_in hm l.isLt)
-  · change InStep1 f.guard; rw [hf.guard]; exact hR.1
-  · refine getD_in zero_chain (fun x hx => ?_) _
-    have hc : ∀ l < 4, ∀ x ∈ (o l).chains, InChain x := fun l hl => (hm l hl).inside
-    simp only [List.mem_append] at hx
-    rcases hx with (((hx | hx) | hx) | hx) | hx
-    · obtain ⟨a,b,c,ha,hb,hc,he⟩ := (fpath_spec h hf).2.2.2.1
-      rw [he] at hx
-      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with (rfl | rfl | rfl) | hx
-      · exact ha
-      · exact hb
-      · exact hc
-      · exact hR.2 x hx
-    · exact hc 0 (by decide) x hx
-    · exact hc 1 (by decide) x hx
-    · exact hc 2 (by decide) x hx
-    · exact hc 3 (by decide) x hx
-  · have hb : ∀ l < 4, ∀ x ∈ blk o l, InMerkle x := fun l hl x hx => by
-      unfold blk at hx
-      split_ifs at hx with h3
-      · exact path_in hm (l := 3) (by decide) x (List.mem_of_mem_drop (List.mem_of_mem_dropLast hx))
-      · exact path_in hm hl x (List.mem_of_mem_drop hx)
-    have : InMerkle ((sentNodes f o).getD (slotBack gd.pos j.val) 0) := getD_in (by decide) (fun x hx => by
-      rw [sent_eq] at hx
-      simp only [List.mem_append] at hx
-      rcases hx with (((hx | hx) | hx) | hx) | hx
-      · exact (fpath_spec h hf).2.2.1 x hx
-      · exact hb 0 (by decide) x hx
-      · exact hb 1 (by decide) x hx
-      · exact hb 2 (by decide) x hx
-      · exact hb 3 (by decide) x hx) _
-    exact Bind2.highOf_lt gd.pos (sentNodes f o) j this
 end
 end ShrincsGolfCandidate.S2769.PairedVerify
 -- 2026-12-18, Kasimir. Apply the uniform offer and refusal bounds
@@ -4398,10 +3932,6 @@ noncomputable def refused (t n : Nat) : ℝ≥0∞ :=
 theorem refused_eq {t : Nat} (ht : t < htCarryT 0) (n : Nat) :
     refused t n = CapU.refused 0 t n := by
   rw [refused,CapU.refused,pr_skip ht,CapU.pr_skip (by decide : 0 < 4) ht]
-theorem refused_le {t : Nat} (ht : t < htCarryT 0) :
-    refused t (Match2769.CR 0 + 100) ≤ qE (1 / 2^76) := by
-  rw [refused_eq ht]
-  exact CapU.refused_le (by decide) ht
 private theorem hit_arith (B : Nat) :
     ((B * 2^112 : Nat) : ℝ) / ((2^256 : Nat) : ℝ) =
       (((B : ℚ) / 2^144 : ℚ) : ℝ) := by
@@ -4644,7 +4174,6 @@ private theorem allowance_four (p : HTPos) : allowance p 3 0 + p.sh ≤ 1731 := 
       (lyCost 3 - shallow 3 (p.leafAt 3)))) +
     (shallow 1 (p.leafAt 1) + shallow 3 (p.leafAt 3)) ≤ 1731
   omega
-theorem verify_compression_allowance : 5024 * 2258 ≤ 4121 * 2753 := by decide
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
     compBlocks h (verifyIdeal pk msg sig) ≤ 2258 := by
   rw [verifyIdeal_eq]
@@ -4695,8 +4224,6 @@ theorem decode_spec {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} {c :
   rw [decodeHWots_tail z] at e
   simp only [WotsOK, row, if_neg z]
   exact Bind.decode_spec hl e
-theorem decodeHWots_ok {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} {c : Nat}
-    (e : decodeHWots l a = some (ds,c)) : WotsOK l ds := (decode_spec hl e).1
 theorem digit_lt {l : Nat} (hl : l < 4) {ds : List Nat} (hd : WotsOK l ds)
     {b : Nat} (hb : b < htL l) : ds.getD b 0 < htW l :=
   (hd.2.1 b ((row_size hl).symm ▸ hb)).trans_le (row_width hl b)

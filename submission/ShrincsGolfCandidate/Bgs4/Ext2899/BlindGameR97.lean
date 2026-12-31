@@ -89,11 +89,6 @@ theorem run_stream_law (P : Prm G D) :
       rw [swap3]
       apply evalSPMF_bind_congr'; intro b
       exact ih rem srem _ nb ne
-theorem detGame_eq_blind (P : Prm G D) (adv : Adv G Msg D) (Q L N : Nat) :
-    𝒮[detGame P adv Q L] =
-      𝒮[sampleList P.dist L >>= fun b => sampleList P.dist N >>= fun e =>
-          run P adv Q L (initSt b e) >>= fun s => pure s.core] :=
-  (run_stream_law P adv Q L emptyCore L N).symm
 noncomputable def ind (p : Prop) : ℝ≥0∞ := by classical exact if p then 1 else 0
 theorem ind_le_one (p : Prop) : ind p ≤ 1 := by
   classical
@@ -186,37 +181,6 @@ theorem hqLookup_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm 
     split_ifs
     · simp only [expectedValue_pure, HqPre.core]; exact hp
     · exact hqFresh_phi_le covered C P r m c
-theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (r : G) (m : Msg)
-    (s : St G Msg D) :
-    expectedValue (hqStep P r m s) (fun p => phi covered C p.2.core) ≤
-      phi covered C s.core + Ycov P covered C := by
-  unfold hqStep hqPre
-  rw [expectedValue_bind, expectedValue_bind]
-  have hfin : ∀ pre : HqPre G Msg D,
-      expectedValue (match pre with
-        | .fin a c => pure (a, (⟨c, s.bRest, s.eRest⟩ : St G Msg D))
-        | .early x c => popOr P.dist s.eRest >>= fun p =>
-            pure (some p.1, (⟨earlyUpd m x p.1 c, s.bRest, p.2⟩ : St G Msg D)))
-        (fun p => phi covered C p.2.core) ≤ phi covered C pre.core := by
-    intro pre
-    cases pre with
-    | fin a c => simp [HqPre.core]
-    | early x c =>
-      simp only [expectedValue_bind, expectedValue_pure, phi_earlyUpd, HqPre.core]
-      exact expectedValue_le_of_le _ fun _ => le_rfl
-  calc expectedValue (touch P m s.core) (fun c1 => expectedValue (hqLookup P r m c1) (fun pre =>
-          expectedValue (match pre with
-            | .fin a c => pure (a, (⟨c, s.bRest, s.eRest⟩ : St G Msg D))
-            | .early x c => popOr P.dist s.eRest >>= fun p =>
-                pure (some p.1, (⟨earlyUpd m x p.1 c, s.bRest, p.2⟩ : St G Msg D)))
-            (fun p => phi covered C p.2.core)))
-      ≤ expectedValue (touch P m s.core) (fun c1 => phi covered C c1 + Ycov P covered C) := by
-        apply expectedValue_mono; intro c1
-        exact (expectedValue_mono _ hfin).trans (hqLookup_phi_le covered C P r m c1)
-    _ ≤ phi covered C s.core + Ycov P covered C := by
-        apply expectedValue_le_of_support
-        intro c1 hc1
-        rw [phi_touch covered C P m s.core c1 hc1]
 def SgPre.core : SgPre G Msg D → Core G Msg D
   | .fin _ c => c
   | .fresh _ c => c
@@ -247,96 +211,4 @@ theorem signStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm 
     apply expectedValue_le_of_le
     intro _
     rw [this, phi_touch covered C P m s.core c1 hc1]
-theorem otherStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (cc : ℝ≥0∞)
-    (hoth : expectedValue P.oth (fun b => ind (b = true)) ≤ cc) (s : St G Msg D) :
-    expectedValue (otherStep P s) (fun s' => phi covered C s'.core) ≤ phi covered C s.core + cc := by
-  unfold otherStep
-  rw [expectedValue_bind]
-  have hpt : ∀ b : Bool, expectedValue (pure (⟨{ s.core with otherBad := s.core.otherBad || b },
-      s.bRest, s.eRest⟩ : St G Msg D) : ProbComp (St G Msg D)) (fun s' => phi covered C s'.core) ≤
-      phi covered C s.core + ind (b = true) := by
-    intro b
-    simp only [expectedValue_pure, phi]
-    cases hb : s.core.otherBad <;> cases b <;>
-      simp [ind_of, ind_of_not, add_comm, add_assoc, le_refl] <;>
-      first | exact le_self_add | exact le_add_right le_rfl | skip
-  calc expectedValue P.oth (fun b => expectedValue (pure (⟨{ s.core with otherBad := s.core.otherBad || b },
-          s.bRest, s.eRest⟩ : St G Msg D) : ProbComp (St G Msg D)) (fun s' => phi covered C s'.core))
-      ≤ expectedValue P.oth (fun b => phi covered C s.core + ind (b = true)) := expectedValue_mono _ hpt
-    _ = expectedValue P.oth (fun _ => phi covered C s.core) + expectedValue P.oth (fun b => ind (b = true)) :=
-        expectedValue_add _ _ _
-    _ ≤ phi covered C s.core + cc := add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) hoth
-private theorem natsucc_mul (rem : Nat) (M : ℝ≥0∞) :
-    ((rem + 1 : Nat) : ℝ≥0∞) * M = (rem : ℝ≥0∞) * M + M := by
-  push_cast; ring
-theorem run_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (cc : ℝ≥0∞)
-    (hoth : expectedValue P.oth (fun b => ind (b = true)) ≤ cc) :
-    ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D),
-      expectedValue (run P adv rem srem s) (fun s' => phi covered C s'.core) ≤
-        phi covered C s.core + (rem : ℝ≥0∞) * max cc (Ycov P covered C) := by
-  intro adv
-  induction adv with
-  | done => intro rem srem s; simp only [run, expectedValue_pure]; exact le_self_add
-  | hq r m k ih =>
-    intro rem srem s
-    cases rem with
-    | zero => simp only [run, expectedValue_pure]; exact le_self_add
-    | succ rem =>
-      simp only [run]
-      rw [expectedValue_bind]
-      calc expectedValue (hqStep P r m s) (fun p => expectedValue (run P (k p.1) rem srem p.2)
-              (fun s' => phi covered C s'.core))
-          ≤ expectedValue (hqStep P r m s) (fun p => phi covered C p.2.core +
-              (rem : ℝ≥0∞) * max cc (Ycov P covered C)) :=
-            expectedValue_mono _ fun p => ih p.1 rem srem p.2
-        _ = expectedValue (hqStep P r m s) (fun p => phi covered C p.2.core) +
-              expectedValue (hqStep P r m s) (fun _ => (rem : ℝ≥0∞) * max cc (Ycov P covered C)) :=
-            expectedValue_add _ _ _
-        _ ≤ (phi covered C s.core + Ycov P covered C) + (rem : ℝ≥0∞) * max cc (Ycov P covered C) :=
-            add_le_add (hqStep_phi_le covered C P r m s) (expectedValue_le_of_le _ fun _ => le_rfl)
-        _ ≤ phi covered C s.core + ((rem + 1 : Nat) : ℝ≥0∞) * max cc (Ycov P covered C) := by
-            rw [natsucc_mul, add_assoc]
-            exact add_le_add le_rfl (by rw [add_comm]; exact add_le_add le_rfl (le_max_right _ _))
-  | sign m k ih =>
-    intro rem srem s
-    cases rem with
-    | zero => simp only [run, expectedValue_pure]; exact le_self_add
-    | succ rem =>
-      cases srem with
-      | zero => simp only [run, expectedValue_pure]; exact le_self_add
-      | succ srem =>
-        simp only [run]
-        rw [expectedValue_bind]
-        calc expectedValue (signStep P m s) (fun p => expectedValue (run P (k p.1) rem srem p.2)
-                (fun s' => phi covered C s'.core))
-            ≤ expectedValue (signStep P m s) (fun p => phi covered C p.2.core +
-                (rem : ℝ≥0∞) * max cc (Ycov P covered C)) :=
-              expectedValue_mono _ fun p => ih p.1 rem srem p.2
-          _ = expectedValue (signStep P m s) (fun p => phi covered C p.2.core) +
-                expectedValue (signStep P m s) (fun _ => (rem : ℝ≥0∞) * max cc (Ycov P covered C)) :=
-              expectedValue_add _ _ _
-          _ ≤ phi covered C s.core + (rem : ℝ≥0∞) * max cc (Ycov P covered C) :=
-              add_le_add (signStep_phi_le covered C P m s) (expectedValue_le_of_le _ fun _ => le_rfl)
-          _ ≤ phi covered C s.core + ((rem + 1 : Nat) : ℝ≥0∞) * max cc (Ycov P covered C) := by
-              rw [natsucc_mul]; exact add_le_add le_rfl le_self_add
-  | other k ih =>
-    intro rem srem s
-    cases rem with
-    | zero => simp only [run, expectedValue_pure]; exact le_self_add
-    | succ rem =>
-      simp only [run]
-      rw [expectedValue_bind]
-      calc expectedValue (otherStep P s) (fun s1 => expectedValue (run P k rem srem s1)
-              (fun s' => phi covered C s'.core))
-          ≤ expectedValue (otherStep P s) (fun s1 => phi covered C s1.core +
-              (rem : ℝ≥0∞) * max cc (Ycov P covered C)) :=
-            expectedValue_mono _ fun s1 => ih rem srem s1
-        _ = expectedValue (otherStep P s) (fun s1 => phi covered C s1.core) +
-              expectedValue (otherStep P s) (fun _ => (rem : ℝ≥0∞) * max cc (Ycov P covered C)) :=
-            expectedValue_add _ _ _
-        _ ≤ (phi covered C s.core + cc) + (rem : ℝ≥0∞) * max cc (Ycov P covered C) :=
-            add_le_add (otherStep_phi_le covered C P cc hoth s) (expectedValue_le_of_le _ fun _ => le_rfl)
-        _ ≤ phi covered C s.core + ((rem + 1 : Nat) : ℝ≥0∞) * max cc (Ycov P covered C) := by
-            rw [natsucc_mul, add_assoc]
-            exact add_le_add le_rfl (by rw [add_comm]; exact add_le_add le_rfl (le_max_left _ _))
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97

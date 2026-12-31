@@ -228,13 +228,6 @@ theorem of_bound {b C n : ℕ} {z : ℝ} {A B : List ℕ} (a : Tb A) (d : Tb B)
       (Nat.cast_le.mpr (dom _ (by omega) (by omega))) S_pos.le)
 open ShrincsGolfCandidate.Match (pr pT cnt)
 open ShrincsGolfCandidate.Match.Pair (Column)
-theorem cdf_row {b C n zn : ℕ} {z : ℝ} {A B : List ℕ}
-    (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
-    (hc : 0 < C) (ha : C < A.length) (hd : C < B.length)
-    {xs : ℕ → List ℕ} (hx : ∀ T, 0 < T → T ≤ n → Column (bins b) T 2 (xs T)) :
-    Bounds b C n z A B (row (fun T => cdfM (bins b) (grid Nat.mul zn C A B) T (xs T)) n) :=
-  of_bound a d fun T ht hT => cdfM_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
-    (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd) ht (hx T ht hT)
 lemma allPairs_ok (T s : ℕ) :
     prM 1 T s ≤ (allPairs T (Ky Nat.mul s) : ℝ) / W := by
   unfold allPairs
@@ -262,22 +255,6 @@ theorem zeroRow_ok {C n zn : ℕ} {z : ℝ} {A B : List ℕ}
     Bounds 1 C n z A B (zeroRow zn C n A B) :=
   of_bound a d fun _ _ _ => zero_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
     (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd)
-theorem covers_ok {A B : List ℕ} (h : covers A B = true) :
-    A.length ≤ B.length ∧ ∀ j < A.length, A.getD j 0 ≤ B.getD j 0 := by
-  induction A generalizing B with
-  | nil => simp
-  | cons a t ih =>
-    cases B with
-    | nil => contradiction
-    | cons b u =>
-      change (Nat.ble a b && covers t u) = true at h
-      obtain ⟨le,tail⟩ := Bool.and_eq_true_iff.mp h
-      obtain ⟨len,step⟩ := ih tail
-      refine ⟨Nat.succ_le_succ len, ?_⟩
-      rintro (_|j) hj
-      · exact Nat.le_of_ble_eq_true le
-      · rw [List.getD_cons_succ,List.getD_cons_succ]
-        exact step j (Nat.lt_of_succ_lt_succ hj)
 theorem segment_ok {f g : ℕ → ℕ} {n i : ℕ} (h : segment f g n i = true) :
     ∀ j, i ≤ j → j < i+n → f j ≤ g j := by
   induction n generalizing i with
@@ -371,30 +348,5 @@ def halfRow (u : ℕ) := zeroRow (pwU rate 4 7) (mQuarterCap u) (mHalfCap u)
   (quarterRow u) (quarterRow u)
 def ownerRow (u : ℕ) := zeroRow (pwU rate 4 5) (mHalfCap u) (mCap 4 (u+2))
   (halfRow u) (halfRow u)
-theorem owner_bd {z : ℝ} (hz : 1 ≤ z) (hu : z * S ≤ rate) (u : ℕ) :
-    Tb (ownerRow u) ∧ mCap 4 (u+2) < (ownerRow u).length ∧
-      FBound z (shp (ownerShape u)) 3 (ownerRow u) := by
-  have t : 3 < t0.length := by rw [t0,List.length_replicate]; decide
-  have qp : 0 < mQuarterCap u := by unfold mQuarterCap; split <;> decide
-  have hp : 0 < mHalfCap u := by unfold mHalfCap; split <;> decide
-  have e : FBound z (.tip 3) 0 t0 := by
-    unfold FBound
-    rw [draws, pow_zero]
-    exact tip_bound _ _ _ _ _ _ (by decide)
-  have q : Bounds 1 3 (mQuarterCap u) (z ^ ftsWeight 0) t0 t0 (quarterRow u) :=
-    zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 9 (by decide))
-      t0_tb t0_tb (by decide) t t
-  have quarter : FBound z (double 1 (mQuarterCap u) (.tip 3)) 1 (quarterRow u) :=
-    q.weighted hz t0_tb t0_tb t t rfl rfl (by decide) (one_dvd _) e e
-  have h : Bounds 1 (mQuarterCap u) (mHalfCap u) (z ^ ftsWeight 1) (quarterRow u) (quarterRow u) (halfRow u) :=
-    zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 7 (by decide))
-      q.1 q.1 qp q.2.1 q.2.1
-  have half : FBound z (double 1 (mHalfCap u) (double 1 (mQuarterCap u) (.tip 3))) 2 (halfRow u) :=
-    h.weighted hz q.1 q.1 q.2.1 q.2.1 rfl rfl (by decide) (one_dvd _) quarter quarter
-  have own : Bounds 1 (mHalfCap u) (mCap 4 (u+2)) (z ^ ftsWeight 2)
-      (halfRow u) (halfRow u) (ownerRow u) :=
-    zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 5 (by decide))
-      h.1 h.1 hp h.2.1 h.2.1
-  exact ⟨own.1, own.2.1, own.weighted hz h.1 h.1 h.2.1 h.2.1 rfl rfl (by decide) (one_dvd _) half half⟩
 end
 end Next60.Cost.Fraction

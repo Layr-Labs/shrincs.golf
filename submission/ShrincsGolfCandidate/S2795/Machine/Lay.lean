@@ -204,20 +204,6 @@ abbrev LB_uw_found : Nat := 32
 abbrev LB_vf_fail : Nat := 87
 private def Placed (im : Image) (xs : List (BitVec 32)) (n : Nat) : Prop :=
   xs <+: im.code ∧ xs.length = n
-private theorem peel {im : Image} {xs ys : List (BitVec 32)} {n : Nat}
-    (h : Placed im (xs ++ ys) n) (pc : BitVec 64) (i k : Nat)
-    (hlen : ys.length = k) (ht : i + k = n)
-    (hp : pc.toNat = 0x1000 + 4 * i) (hb : 0x1000 + 4 * n < 2 ^ 64) :
-    Placed im xs i ∧ CodeAt im pc ys := by
-  obtain ⟨hpref, he⟩ := h
-  rw [List.length_append, hlen] at he
-  have hi := Nat.add_right_cancel (he.trans ht.symm)
-  refine ⟨⟨(List.prefix_append _ _).trans hpref, hi⟩, ?_⟩
-  obtain ⟨tail, ht'⟩ := hpref
-  exact CodeAt.of_append ht'.symm pc (by rw [hi, hp]) (by rw [hi, hlen, ht]; exact hb)
-private theorem startBlock {im : Image} {xs : List (BitVec 32)} {n : Nat}
-    (h : Placed im xs n) (hb : 0x1000 + 4 * n < 2 ^ 64) : CodeAt im 0x1000#64 xs :=
-  ⟨by decide, by decide, by rw [h.2]; exact hb, h.1⟩
 abbrev KG_PC_kg_start : BitVec 64 := 0x1000#64
 abbrev KG_PC_hout_node_c1 : BitVec 64 := 0x1070#64
 abbrev KG_PC_hout_nodem : BitVec 64 := 0x10a0#64
@@ -230,59 +216,6 @@ abbrev KG_PC_poly_at : BitVec 64 := 0x1434#64
 abbrev KG_PC_ht_leaf : BitVec 64 := 0x1488#64
 abbrev KG_PC_ht_tree : BitVec 64 := 0x163c#64
 abbrev KG_PC_leaf_pos : BitVec 64 := 0x1834#64
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private theorem keygenLayout :
-    CodeAt keygenImage KG_PC_kg_start CODE_kg_start ∧
-    CodeAt keygenImage KG_PC_hout_node_c1 CODE_hout_node_c1 ∧
-    CodeAt keygenImage KG_PC_hout_nodem CODE_hout_nodem ∧
-    CodeAt keygenImage KG_PC_hash_merge_m CODE_hash_merge_m ∧
-    CodeAt keygenImage KG_PC_run_chain CODE_run_chain ∧
-    CodeAt keygenImage KG_PC_rep_nodem CODE_rep_nodem ∧
-    CodeAt keygenImage KG_PC_mulmod CODE_mulmod ∧
-    CodeAt keygenImage KG_PC_coefs CODE_coefs ∧
-    CodeAt keygenImage KG_PC_poly_at CODE_poly_at ∧
-    CodeAt keygenImage KG_PC_ht_leaf CODE_KG_ht_leaf ∧
-    CodeAt keygenImage KG_PC_ht_tree CODE_KG_ht_tree ∧
-    CodeAt keygenImage KG_PC_leaf_pos CODE_leaf_pos := by
-  have whole : Placed keygenImage (CODE_kg_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_rep_nodem ++ CODE_mulmod ++ CODE_coefs ++ CODE_poly_at ++ CODE_KG_ht_leaf ++ CODE_KG_ht_tree ++ CODE_leaf_pos) 532 :=
-    ⟨List.prefix_refl _, by simp only [List.length_append]; rfl⟩
-  have p11 := peel whole KG_PC_leaf_pos 525 7 rfl rfl rfl (by decide)
-  have p10 := peel p11.1 KG_PC_ht_tree 399 126 rfl rfl rfl (by decide)
-  have p9 := peel p10.1 KG_PC_ht_leaf 290 109 rfl rfl rfl (by decide)
-  have p8 := peel p9.1 KG_PC_poly_at 269 21 rfl rfl rfl (by decide)
-  have p7 := peel p8.1 KG_PC_coefs 189 80 rfl rfl rfl (by decide)
-  have p6 := peel p7.1 KG_PC_mulmod 139 50 rfl rfl rfl (by decide)
-  have p5 := peel p6.1 KG_PC_rep_nodem 118 21 rfl rfl rfl (by decide)
-  have p4 := peel p5.1 KG_PC_run_chain 73 45 rfl rfl rfl (by decide)
-  have p3 := peel p4.1 KG_PC_hash_merge_m 53 20 rfl rfl rfl (by decide)
-  have p2 := peel p3.1 KG_PC_hout_nodem 40 13 rfl rfl rfl (by decide)
-  have p1 := peel p2.1 KG_PC_hout_node_c1 28 12 rfl rfl rfl (by decide)
-  exact ⟨startBlock p1.1 (by decide), p1.2, p2.2, p3.2, p4.2, p5.2, p6.2, p7.2, p8.2, p9.2, p10.2, p11.2⟩
-theorem codeAt_KG_kg_start : CodeAt keygenImage KG_PC_kg_start CODE_kg_start :=
-  keygenLayout.1
-theorem codeAt_KG_hout_node_c1 : CodeAt keygenImage KG_PC_hout_node_c1 CODE_hout_node_c1 :=
-  keygenLayout.2.1
-theorem codeAt_KG_hout_nodem : CodeAt keygenImage KG_PC_hout_nodem CODE_hout_nodem :=
-  keygenLayout.2.2.1
-theorem codeAt_KG_hash_merge_m : CodeAt keygenImage KG_PC_hash_merge_m CODE_hash_merge_m :=
-  keygenLayout.2.2.2.1
-theorem codeAt_KG_run_chain : CodeAt keygenImage KG_PC_run_chain CODE_run_chain :=
-  keygenLayout.2.2.2.2.1
-theorem codeAt_KG_rep_nodem : CodeAt keygenImage KG_PC_rep_nodem CODE_rep_nodem :=
-  keygenLayout.2.2.2.2.2.1
-theorem codeAt_KG_mulmod : CodeAt keygenImage KG_PC_mulmod CODE_mulmod :=
-  keygenLayout.2.2.2.2.2.2.1
-theorem codeAt_KG_coefs : CodeAt keygenImage KG_PC_coefs CODE_coefs :=
-  keygenLayout.2.2.2.2.2.2.2.1
-theorem codeAt_KG_poly_at : CodeAt keygenImage KG_PC_poly_at CODE_poly_at :=
-  keygenLayout.2.2.2.2.2.2.2.2.1
-theorem codeAt_KG_ht_leaf : CodeAt keygenImage KG_PC_ht_leaf CODE_KG_ht_leaf :=
-  keygenLayout.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_KG_ht_tree : CodeAt keygenImage KG_PC_ht_tree CODE_KG_ht_tree :=
-  keygenLayout.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_KG_leaf_pos : CodeAt keygenImage KG_PC_leaf_pos CODE_leaf_pos :=
-  keygenLayout.2.2.2.2.2.2.2.2.2.2.2
 abbrev SG_PC_sg_start : BitVec 64 := 0x1000#64
 abbrev SG_PC_hout_node_c1 : BitVec 64 := 0x12f0#64
 abbrev SG_PC_hout_nodem : BitVec 64 := 0x1320#64
@@ -312,127 +245,6 @@ abbrev SG_PC_ht_open3 : BitVec 64 := 0x270c#64
 abbrev SG_PC_ht_sign : BitVec 64 := 0x27c0#64
 abbrev SG_PC_hs_coefs : BitVec 64 := 0x2b34#64
 abbrev SG_PC_pack_sig : BitVec 64 := 0x2b50#64
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private theorem signLayout :
-    CodeAt signImage SG_PC_sg_start CODE_sg_start ∧
-    CodeAt signImage SG_PC_hout_node_c1 CODE_hout_node_c1 ∧
-    CodeAt signImage SG_PC_hout_nodem CODE_hout_nodem ∧
-    CodeAt signImage SG_PC_hash_merge_m CODE_hash_merge_m ∧
-    CodeAt signImage SG_PC_run_chain CODE_run_chain ∧
-    CodeAt signImage SG_PC_rep_nodem CODE_rep_nodem ∧
-    CodeAt signImage SG_PC_mulmod CODE_mulmod ∧
-    CodeAt signImage SG_PC_coefs CODE_coefs ∧
-    CodeAt signImage SG_PC_poly_at CODE_poly_at ∧
-    CodeAt signImage SG_PC_leaf_pos CODE_leaf_pos ∧
-    CodeAt signImage SG_PC_ht_leaf CODE_SG_ht_leaf ∧
-    CodeAt signImage SG_PC_ht_tree CODE_SG_ht_tree ∧
-    CodeAt signImage SG_PC_divmod_144_nhtx CODE_divmod_144_nhtx ∧
-    CodeAt signImage SG_PC_divmod_128_64 CODE_divmod_128_64 ∧
-    CodeAt signImage SG_PC_unrank_cw CODE_unrank_cw ∧
-    CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg ∧
-    CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields ∧
-    CodeAt signImage SG_PC_build_dp0_only CODE_build_dp0_only ∧
-    CodeAt signImage SG_PC_unrank_wots CODE_unrank_wots ∧
-    CodeAt signImage SG_PC_unrank_half CODE_unrank_half ∧
-    CodeAt signImage SG_PC_store_le_bytes CODE_store_le_bytes ∧
-    CodeAt signImage SG_PC_muladd_limbs32 CODE_muladd_limbs32 ∧
-    CodeAt signImage SG_PC_bgs_build_owner CODE_bgs_build_owner ∧
-    CodeAt signImage SG_PC_bgs_sign CODE_bgs_sign ∧
-    CodeAt signImage SG_PC_restore CODE_restore ∧
-    CodeAt signImage SG_PC_ht_open3 CODE_ht_open3 ∧
-    CodeAt signImage SG_PC_ht_sign CODE_ht_sign ∧
-    CodeAt signImage SG_PC_hs_coefs CODE_hs_coefs ∧
-    CodeAt signImage SG_PC_pack_sig CODE_pack_sig := by
-  have whole : Placed signImage (CODE_sg_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_rep_nodem ++ CODE_mulmod ++ CODE_coefs ++ CODE_poly_at ++ CODE_leaf_pos ++ CODE_SG_ht_leaf ++ CODE_SG_ht_tree ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_store_le_bytes ++ CODE_muladd_limbs32 ++ CODE_bgs_build_owner ++ CODE_bgs_sign ++ CODE_restore ++ CODE_ht_open3 ++ CODE_ht_sign ++ CODE_hs_coefs ++ CODE_pack_sig) 1945 :=
-    ⟨List.prefix_refl _, by simp only [List.length_append]; rfl⟩
-  have p28 := peel whole SG_PC_pack_sig 1748 197 rfl rfl rfl (by decide)
-  have p27 := peel p28.1 SG_PC_hs_coefs 1741 7 rfl rfl rfl (by decide)
-  have p26 := peel p27.1 SG_PC_ht_sign 1520 221 rfl rfl rfl (by decide)
-  have p25 := peel p26.1 SG_PC_ht_open3 1475 45 rfl rfl rfl (by decide)
-  have p24 := peel p25.1 SG_PC_restore 1460 15 rfl rfl rfl (by decide)
-  have p23 := peel p24.1 SG_PC_bgs_sign 1346 114 rfl rfl rfl (by decide)
-  have p22 := peel p23.1 SG_PC_bgs_build_owner 1073 273 rfl rfl rfl (by decide)
-  have p21 := peel p22.1 SG_PC_muladd_limbs32 1058 15 rfl rfl rfl (by decide)
-  have p20 := peel p21.1 SG_PC_store_le_bytes 1052 6 rfl rfl rfl (by decide)
-  have p19 := peel p20.1 SG_PC_unrank_half 1037 15 rfl rfl rfl (by decide)
-  have p18 := peel p19.1 SG_PC_unrank_wots 984 53 rfl rfl rfl (by decide)
-  have p17 := peel p18.1 SG_PC_build_dp0_only 937 47 rfl rfl rfl (by decide)
-  have p16 := peel p17.1 SG_PC_decode_hmsg_fields 817 120 rfl rfl rfl (by decide)
-  have p15 := peel p16.1 SG_PC_check_hmsg 767 50 rfl rfl rfl (by decide)
-  have p14 := peel p15.1 SG_PC_unrank_cw 735 32 rfl rfl rfl (by decide)
-  have p13 := peel p14.1 SG_PC_divmod_128_64 717 18 rfl rfl rfl (by decide)
-  have p12 := peel p13.1 SG_PC_divmod_144_nhtx 692 25 rfl rfl rfl (by decide)
-  have p11 := peel p12.1 SG_PC_ht_tree 566 126 rfl rfl rfl (by decide)
-  have p10 := peel p11.1 SG_PC_ht_leaf 457 109 rfl rfl rfl (by decide)
-  have p9 := peel p10.1 SG_PC_leaf_pos 450 7 rfl rfl rfl (by decide)
-  have p8 := peel p9.1 SG_PC_poly_at 429 21 rfl rfl rfl (by decide)
-  have p7 := peel p8.1 SG_PC_coefs 349 80 rfl rfl rfl (by decide)
-  have p6 := peel p7.1 SG_PC_mulmod 299 50 rfl rfl rfl (by decide)
-  have p5 := peel p6.1 SG_PC_rep_nodem 278 21 rfl rfl rfl (by decide)
-  have p4 := peel p5.1 SG_PC_run_chain 233 45 rfl rfl rfl (by decide)
-  have p3 := peel p4.1 SG_PC_hash_merge_m 213 20 rfl rfl rfl (by decide)
-  have p2 := peel p3.1 SG_PC_hout_nodem 200 13 rfl rfl rfl (by decide)
-  have p1 := peel p2.1 SG_PC_hout_node_c1 188 12 rfl rfl rfl (by decide)
-  exact ⟨startBlock p1.1 (by decide), p1.2, p2.2, p3.2, p4.2, p5.2, p6.2, p7.2, p8.2, p9.2, p10.2, p11.2, p12.2, p13.2, p14.2, p15.2, p16.2, p17.2, p18.2, p19.2, p20.2, p21.2, p22.2, p23.2, p24.2, p25.2, p26.2, p27.2, p28.2⟩
-theorem codeAt_SG_sg_start : CodeAt signImage SG_PC_sg_start CODE_sg_start :=
-  signLayout.1
-theorem codeAt_SG_hout_node_c1 : CodeAt signImage SG_PC_hout_node_c1 CODE_hout_node_c1 :=
-  signLayout.2.1
-theorem codeAt_SG_hout_nodem : CodeAt signImage SG_PC_hout_nodem CODE_hout_nodem :=
-  signLayout.2.2.1
-theorem codeAt_SG_hash_merge_m : CodeAt signImage SG_PC_hash_merge_m CODE_hash_merge_m :=
-  signLayout.2.2.2.1
-theorem codeAt_SG_run_chain : CodeAt signImage SG_PC_run_chain CODE_run_chain :=
-  signLayout.2.2.2.2.1
-theorem codeAt_SG_rep_nodem : CodeAt signImage SG_PC_rep_nodem CODE_rep_nodem :=
-  signLayout.2.2.2.2.2.1
-theorem codeAt_SG_mulmod : CodeAt signImage SG_PC_mulmod CODE_mulmod :=
-  signLayout.2.2.2.2.2.2.1
-theorem codeAt_SG_coefs : CodeAt signImage SG_PC_coefs CODE_coefs :=
-  signLayout.2.2.2.2.2.2.2.1
-theorem codeAt_SG_poly_at : CodeAt signImage SG_PC_poly_at CODE_poly_at :=
-  signLayout.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_leaf_pos : CodeAt signImage SG_PC_leaf_pos CODE_leaf_pos :=
-  signLayout.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_ht_leaf : CodeAt signImage SG_PC_ht_leaf CODE_SG_ht_leaf :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_ht_tree : CodeAt signImage SG_PC_ht_tree CODE_SG_ht_tree :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_divmod_144_nhtx : CodeAt signImage SG_PC_divmod_144_nhtx CODE_divmod_144_nhtx :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_divmod_128_64 : CodeAt signImage SG_PC_divmod_128_64 CODE_divmod_128_64 :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_unrank_cw : CodeAt signImage SG_PC_unrank_cw CODE_unrank_cw :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_build_dp0_only : CodeAt signImage SG_PC_build_dp0_only CODE_build_dp0_only :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_unrank_wots : CodeAt signImage SG_PC_unrank_wots CODE_unrank_wots :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_unrank_half : CodeAt signImage SG_PC_unrank_half CODE_unrank_half :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_store_le_bytes : CodeAt signImage SG_PC_store_le_bytes CODE_store_le_bytes :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_muladd_limbs32 : CodeAt signImage SG_PC_muladd_limbs32 CODE_muladd_limbs32 :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_bgs_build_owner : CodeAt signImage SG_PC_bgs_build_owner CODE_bgs_build_owner :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_bgs_sign : CodeAt signImage SG_PC_bgs_sign CODE_bgs_sign :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_restore : CodeAt signImage SG_PC_restore CODE_restore :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_ht_open3 : CodeAt signImage SG_PC_ht_open3 CODE_ht_open3 :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_ht_sign : CodeAt signImage SG_PC_ht_sign CODE_ht_sign :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_hs_coefs : CodeAt signImage SG_PC_hs_coefs CODE_hs_coefs :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_SG_pack_sig : CodeAt signImage SG_PC_pack_sig CODE_pack_sig :=
-  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 abbrev VF_PC_vf_start : BitVec 64 := 0x1000#64
 abbrev VF_PC_hout_node_c1 : BitVec 64 := 0x1168#64
 abbrev VF_PC_hout_nodem : BitVec 64 := 0x1198#64
@@ -454,95 +266,6 @@ abbrev VF_PC_divmod_limbs32 : BitVec 64 := 0x19b8#64
 abbrev VF_PC_unpack_sig : BitVec 64 := 0x19f8#64
 abbrev VF_PC_bgs_verify : BitVec 64 := 0x1cbc#64
 abbrev VF_PC_ht_verify : BitVec 64 := 0x2048#64
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private theorem verifyLayout :
-    CodeAt verifyImage VF_PC_vf_start CODE_vf_start ∧
-    CodeAt verifyImage VF_PC_hout_node_c1 CODE_hout_node_c1 ∧
-    CodeAt verifyImage VF_PC_hout_nodem CODE_hout_nodem ∧
-    CodeAt verifyImage VF_PC_hash_merge_m CODE_hash_merge_m ∧
-    CodeAt verifyImage VF_PC_run_chain CODE_run_chain ∧
-    CodeAt verifyImage VF_PC_rep_nodem CODE_rep_nodem ∧
-    CodeAt verifyImage VF_PC_leaf_pos CODE_leaf_pos ∧
-    CodeAt verifyImage VF_PC_divmod_144_nhtx CODE_divmod_144_nhtx ∧
-    CodeAt verifyImage VF_PC_divmod_128_64 CODE_divmod_128_64 ∧
-    CodeAt verifyImage VF_PC_unrank_cw CODE_unrank_cw ∧
-    CodeAt verifyImage VF_PC_check_hmsg CODE_check_hmsg ∧
-    CodeAt verifyImage VF_PC_decode_hmsg_fields CODE_decode_hmsg_fields ∧
-    CodeAt verifyImage VF_PC_build_dp0_only CODE_build_dp0_only ∧
-    CodeAt verifyImage VF_PC_unrank_wots CODE_unrank_wots ∧
-    CodeAt verifyImage VF_PC_unrank_half CODE_unrank_half ∧
-    CodeAt verifyImage VF_PC_load_le_bytes CODE_load_le_bytes ∧
-    CodeAt verifyImage VF_PC_load_le_15 CODE_load_le_15 ∧
-    CodeAt verifyImage VF_PC_divmod_limbs32 CODE_divmod_limbs32 ∧
-    CodeAt verifyImage VF_PC_unpack_sig CODE_unpack_sig ∧
-    CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify ∧
-    CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
-  have whole : Placed verifyImage (CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_rep_nodem ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify) 1279 :=
-    ⟨List.prefix_refl _, by simp only [List.length_append]; rfl⟩
-  have p20 := peel whole VF_PC_ht_verify 1042 237 rfl rfl rfl (by decide)
-  have p19 := peel p20.1 VF_PC_bgs_verify 815 227 rfl rfl rfl (by decide)
-  have p18 := peel p19.1 VF_PC_unpack_sig 638 177 rfl rfl rfl (by decide)
-  have p17 := peel p18.1 VF_PC_divmod_limbs32 622 16 rfl rfl rfl (by decide)
-  have p16 := peel p17.1 VF_PC_load_le_15 579 43 rfl rfl rfl (by decide)
-  have p15 := peel p16.1 VF_PC_load_le_bytes 568 11 rfl rfl rfl (by decide)
-  have p14 := peel p15.1 VF_PC_unrank_half 553 15 rfl rfl rfl (by decide)
-  have p13 := peel p14.1 VF_PC_unrank_wots 500 53 rfl rfl rfl (by decide)
-  have p12 := peel p13.1 VF_PC_build_dp0_only 453 47 rfl rfl rfl (by decide)
-  have p11 := peel p12.1 VF_PC_decode_hmsg_fields 333 120 rfl rfl rfl (by decide)
-  have p10 := peel p11.1 VF_PC_check_hmsg 283 50 rfl rfl rfl (by decide)
-  have p9 := peel p10.1 VF_PC_unrank_cw 251 32 rfl rfl rfl (by decide)
-  have p8 := peel p9.1 VF_PC_divmod_128_64 233 18 rfl rfl rfl (by decide)
-  have p7 := peel p8.1 VF_PC_divmod_144_nhtx 208 25 rfl rfl rfl (by decide)
-  have p6 := peel p7.1 VF_PC_leaf_pos 201 7 rfl rfl rfl (by decide)
-  have p5 := peel p6.1 VF_PC_rep_nodem 180 21 rfl rfl rfl (by decide)
-  have p4 := peel p5.1 VF_PC_run_chain 135 45 rfl rfl rfl (by decide)
-  have p3 := peel p4.1 VF_PC_hash_merge_m 115 20 rfl rfl rfl (by decide)
-  have p2 := peel p3.1 VF_PC_hout_nodem 102 13 rfl rfl rfl (by decide)
-  have p1 := peel p2.1 VF_PC_hout_node_c1 90 12 rfl rfl rfl (by decide)
-  exact ⟨startBlock p1.1 (by decide), p1.2, p2.2, p3.2, p4.2, p5.2, p6.2, p7.2, p8.2, p9.2, p10.2, p11.2, p12.2, p13.2, p14.2, p15.2, p16.2, p17.2, p18.2, p19.2, p20.2⟩
-theorem codeAt_VF_vf_start : CodeAt verifyImage VF_PC_vf_start CODE_vf_start :=
-  verifyLayout.1
-theorem codeAt_VF_hout_node_c1 : CodeAt verifyImage VF_PC_hout_node_c1 CODE_hout_node_c1 :=
-  verifyLayout.2.1
-theorem codeAt_VF_hout_nodem : CodeAt verifyImage VF_PC_hout_nodem CODE_hout_nodem :=
-  verifyLayout.2.2.1
-theorem codeAt_VF_hash_merge_m : CodeAt verifyImage VF_PC_hash_merge_m CODE_hash_merge_m :=
-  verifyLayout.2.2.2.1
-theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain :=
-  verifyLayout.2.2.2.2.1
-theorem codeAt_VF_rep_nodem : CodeAt verifyImage VF_PC_rep_nodem CODE_rep_nodem :=
-  verifyLayout.2.2.2.2.2.1
-theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos CODE_leaf_pos :=
-  verifyLayout.2.2.2.2.2.2.1
-theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx CODE_divmod_144_nhtx :=
-  verifyLayout.2.2.2.2.2.2.2.1
-theorem codeAt_VF_divmod_128_64 : CodeAt verifyImage VF_PC_divmod_128_64 CODE_divmod_128_64 :=
-  verifyLayout.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_unrank_cw : CodeAt verifyImage VF_PC_unrank_cw CODE_unrank_cw :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_check_hmsg : CodeAt verifyImage VF_PC_check_hmsg CODE_check_hmsg :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_decode_hmsg_fields : CodeAt verifyImage VF_PC_decode_hmsg_fields CODE_decode_hmsg_fields :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_build_dp0_only : CodeAt verifyImage VF_PC_build_dp0_only CODE_build_dp0_only :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_unrank_wots : CodeAt verifyImage VF_PC_unrank_wots CODE_unrank_wots :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_unrank_half : CodeAt verifyImage VF_PC_unrank_half CODE_unrank_half :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_load_le_bytes : CodeAt verifyImage VF_PC_load_le_bytes CODE_load_le_bytes :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_load_le_15 : CodeAt verifyImage VF_PC_load_le_15 CODE_load_le_15 :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_divmod_limbs32 : CodeAt verifyImage VF_PC_divmod_limbs32 CODE_divmod_limbs32 :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_unpack_sig : CodeAt verifyImage VF_PC_unpack_sig CODE_unpack_sig :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify :=
-  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 abbrev CORE_hout_nodem : BitVec 64 := 0x30#64
 abbrev CORE_hash_merge_m : BitVec 64 := 0x64#64
 abbrev CORE_run_chain : BitVec 64 := 0xb4#64
@@ -553,25 +276,18 @@ structure CoreAt (image : Image) (b : BitVec 64) : Prop where
   hash_merge_m : CodeAt image (b + CORE_hash_merge_m) CODE_hash_merge_m
   run_chain : CodeAt image (b + CORE_run_chain) CODE_run_chain
   rep_nodem : CodeAt image (b + CORE_rep_nodem) CODE_rep_nodem
-theorem coreAt_KG : CoreAt keygenImage KG_PC_hout_node_c1 := ⟨codeAt_KG_hout_node_c1, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m, codeAt_KG_run_chain, codeAt_KG_rep_nodem⟩
-theorem coreAt_SG : CoreAt signImage SG_PC_hout_node_c1 := ⟨codeAt_SG_hout_node_c1, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain, codeAt_SG_rep_nodem⟩
-theorem coreAt_VF : CoreAt verifyImage VF_PC_hout_node_c1 := ⟨codeAt_VF_hout_node_c1, codeAt_VF_hout_nodem, codeAt_VF_hash_merge_m, codeAt_VF_run_chain, codeAt_VF_rep_nodem⟩
 abbrev FIELD_coefs : BitVec 64 := 0xc8#64
 abbrev FIELD_poly_at : BitVec 64 := 0x208#64
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   mulmod : CodeAt image b CODE_mulmod
   coefs : CodeAt image (b + FIELD_coefs) CODE_coefs
   poly_at : CodeAt image (b + FIELD_poly_at) CODE_poly_at
-theorem fieldAt_KG : FieldAt keygenImage KG_PC_mulmod := ⟨codeAt_KG_mulmod, codeAt_KG_coefs, codeAt_KG_poly_at⟩
-theorem fieldAt_SG : FieldAt signImage SG_PC_mulmod := ⟨codeAt_SG_mulmod, codeAt_SG_coefs, codeAt_SG_poly_at⟩
 abbrev WOTS_unrank_wots : BitVec 64 := 0x42c#64
 abbrev WOTS_unrank_half : BitVec 64 := 0x500#64
 structure WotsAt (image : Image) (b : BitVec 64) : Prop where
   divmod_128_64 : CodeAt image b CODE_divmod_128_64
   unrank_wots : CodeAt image (b + WOTS_unrank_wots) CODE_unrank_wots
   unrank_half : CodeAt image (b + WOTS_unrank_half) CODE_unrank_half
-theorem wotsAt_SG : WotsAt signImage SG_PC_divmod_128_64 := ⟨codeAt_SG_divmod_128_64, codeAt_SG_unrank_wots, codeAt_SG_unrank_half⟩
-theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := ⟨codeAt_VF_divmod_128_64, codeAt_VF_unrank_wots, codeAt_VF_unrank_half⟩
 def CallAt (image : Image) (pc target : BitVec 64) : Prop :=
   ∃ w off, CodeAt image pc [w] ∧ decodeInstruction w = some (.base (.JAL .x1 off)) ∧ pc + RiscvZkvm.Rv64.signExtend21 off = target
 structure TreeEnt where
@@ -622,19 +338,6 @@ def CODE_ht_tree_s6 : List (BitVec 32) := [
   0x017c82b3#32, 0x00529293#32, 0x005902b3#32, 0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32, 0x001b8b93#32, 0xf98be4e3#32, 0x001cdc93#32, 0x000c8c13#32,
   0x001b0b13#32, 0x00100293#32, 0xf65c98e3#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x03013a83#32,
   0x03813b03#32, 0x04013b83#32, 0x04813c03#32, 0x05013c83#32, 0x07010113#32, 0x00008067#32]
-theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt.piece {image : Image} {base : BitVec 64} {code : List (BitVec 32)}
-    (h : CodeAt image base code) (idx len : Nat) (hlen : idx + len ≤ code.length) :
-    CodeAt image (base + BitVec.ofNat 64 (4 * idx)) ((code.drop idx).take len) := by
-  obtain ⟨h1, h2, h3, h4⟩ := h
-  have hl : ((code.drop idx).take len).length = len := by simp [List.length_take, List.length_drop]; omega
-  have hpc : (base + BitVec.ofNat 64 (4 * idx)).toNat = base.toNat + 4 * idx := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 4 * idx < 2 ^ 64)]
-    exact Nat.mod_eq_of_lt (by omega)
-  refine ⟨by omega, by omega, by rw [hl]; omega, ?_⟩
-  rw [hpc, show (base.toNat + 4 * idx - 0x1000) / 4 = (base.toNat - 0x1000) / 4 + idx by omega, ← List.drop_drop]
-  obtain ⟨tail, ht⟩ := h4
-  rw [← ht, List.drop_append_of_le_length (by omega)]
-  exact (List.take_prefix len (code.drop idx)).trans (List.prefix_append _ _)
 structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   core : CoreAt image E.core
   field : FieldAt image E.field
@@ -664,107 +367,5 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   ht_tree_c5 : CallAt image (E.ht_tree + 0x18c#64) (E.core + CORE_hout_nodem)  -- hout_nodem
   ht_tree_s6 : CodeAt image (E.ht_tree + 0x190#64) CODE_ht_tree_s6
 def entKG : TreeEnt := ⟨KG_PC_hout_node_c1, KG_PC_mulmod, KG_PC_leaf_pos, KG_PC_ht_leaf, KG_PC_ht_tree⟩
-theorem treeAt_KG : TreeAt keygenImage entKG := ⟨coreAt_KG, fieldAt_KG, codeAt_KG_leaf_pos,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 0 33 (by decide +kernel)
-    exact h),
-  ⟨0xf29ff0ef#32, _, codeAt_KG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 34 18 (by decide +kernel)
-    exact h),
-  ⟨0xbcdff0ef#32, _, codeAt_KG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 53 10 (by decide +kernel)
-    exact h),
-  ⟨0xba1ff0ef#32, _, codeAt_KG_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 64 5 (by decide +kernel)
-    exact h),
-  ⟨0xb89ff0ef#32, _, codeAt_KG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 70 26 (by decide +kernel)
-    exact h),
-  ⟨0xa99ff0ef#32, _, codeAt_KG_ht_leaf.piece 96 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 97 12 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_KG_ht_tree.piece 0 31 (by decide +kernel)
-    exact h),
-  ⟨0xc3dff0ef#32, _, codeAt_KG_ht_tree.piece 31 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 32 17 (by decide +kernel)
-    exact h),
-  ⟨0xd89ff0ef#32, _, codeAt_KG_ht_tree.piece 49 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 50 5 (by decide +kernel)
-    exact h),
-  ⟨0x11c000ef#32, _, codeAt_KG_ht_tree.piece 55 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 56 38 (by decide +kernel)
-    exact h),
-  ⟨0x921ff0ef#32, _, codeAt_KG_ht_tree.piece 94 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 95 2 (by decide +kernel)
-    exact h),
-  ⟨0xa19ff0ef#32, _, codeAt_KG_ht_tree.piece 97 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 98 1 (by decide +kernel)
-    exact h),
-  ⟨0x8d9ff0ef#32, _, codeAt_KG_ht_tree.piece 99 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 100 26 (by decide +kernel)
-    exact h)⟩
 def entSG : TreeEnt := ⟨SG_PC_hout_node_c1, SG_PC_mulmod, SG_PC_leaf_pos, SG_PC_ht_leaf, SG_PC_ht_tree⟩
-theorem treeAt_SG : TreeAt signImage entSG := ⟨coreAt_SG, fieldAt_SG, codeAt_SG_leaf_pos,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 0 33 (by decide +kernel)
-    exact h),
-  ⟨0xf0dff0ef#32, _, codeAt_SG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 34 18 (by decide +kernel)
-    exact h),
-  ⟨0xbb1ff0ef#32, _, codeAt_SG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 53 10 (by decide +kernel)
-    exact h),
-  ⟨0xb85ff0ef#32, _, codeAt_SG_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 64 5 (by decide +kernel)
-    exact h),
-  ⟨0xb6dff0ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 70 26 (by decide +kernel)
-    exact h),
-  ⟨0xa7dff0ef#32, _, codeAt_SG_ht_leaf.piece 96 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 97 12 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_SG_ht_tree.piece 0 31 (by decide +kernel)
-    exact h),
-  ⟨0xc21ff0ef#32, _, codeAt_SG_ht_tree.piece 31 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 32 17 (by decide +kernel)
-    exact h),
-  ⟨0xd89ff0ef#32, _, codeAt_SG_ht_tree.piece 49 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 50 5 (by decide +kernel)
-    exact h),
-  ⟨0xd55ff0ef#32, _, codeAt_SG_ht_tree.piece 55 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 56 38 (by decide +kernel)
-    exact h),
-  ⟨0x905ff0ef#32, _, codeAt_SG_ht_tree.piece 94 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 95 2 (by decide +kernel)
-    exact h),
-  ⟨0x9fdff0ef#32, _, codeAt_SG_ht_tree.piece 97 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 98 1 (by decide +kernel)
-    exact h),
-  ⟨0x8bdff0ef#32, _, codeAt_SG_ht_tree.piece 99 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 100 26 (by decide +kernel)
-    exact h)⟩
 end ShrincsGolfCandidate.S2795.Machine.Img

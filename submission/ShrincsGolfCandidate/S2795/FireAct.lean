@@ -23,7 +23,6 @@ theorem act_act (s c : Choice) : act s (act s c) = c := by
 theorem act_inj (s : Choice) : Function.Injective (act s) := fun a b h => by rw [← act_act s a, h, act_act]
 theorem leaf_act (s c : Choice) (r : Nat) : (act s c).leaf r = s.leaf r ^^^ c.leaf r := by
   unfold Choice.leaf; split_ifs <;> simp [act, fx_val]
-theorem digit_act (s c : Choice) (r d : Nat) : (act s c).digit r d = c.digit r d := rfl
 theorem leaf_lt (c : Choice) (r : Nat) : c.leaf r < 2 ^ roundL r := by
   unfold Choice.leaf; split_ifs with h
   · exact (c.lf ⟨r, h⟩).2
@@ -48,12 +47,6 @@ theorem owner_act {j : Nat} (s c : Choice) : ∀ r ≤ 15, owner (2 ^ j) (act s 
   | r + 1, h => by
     rw [owner_succ _ _ h, owner_succ _ _ h, owner_succ _ _ h, owner_act s c r (by omega), leaf_act,
       child_xor _ _ _ _ _ (leaf_lt _ _) (leaf_lt _ _)]
-theorem owner_lt (U : Nat) (c : Choice) {r : Nat} (h : 0 < r) : owner U c r < 512 := by
-  cases r with
-  | zero => omega
-  | succ r => unfold owner; split_ifs
-              · exact Nat.mod_lt _ (by decide)
-              · decide
 def mk (R e : Nat) : Choice where
   u := Fin.ofNat 64 (if R = 1 then e / 16 else if R = 2 then e / 256 else 0)
   lf r := Fin.ofNat _ (if r.val + 1 = R then e % 2 ^ roundL r else if r.val + 2 = R then e / 2 ^ roundL (r + 1)
@@ -72,9 +65,6 @@ theorem step4 (U : Nat) (c : Choice) {r : Nat} (h : r < 2) :
 theorem dig3 (U : Nat) (c : Choice) {r : Nat} (h : 2 ≤ r) (h' : r < 14) :
     owner U c (r + 1) / 8 = owner U c r % 64 ∧ owner U c (r + 1) % 8 = c.leaf r ∧ c.leaf r < 8 := by
   have := step3 U c h h'; omega
-theorem dig4 (U : Nat) (c : Choice) {r : Nat} (h : r < 2) :
-    owner U c (r + 1) / 16 = owner U c r % 32 ∧ owner U c (r + 1) % 16 = c.leaf r ∧ c.leaf r < 16 := by
-  have := step4 U c h; omega
 theorem mk_early {U : Nat} (R e : Nat) : ∀ r, r + 3 ≤ R → R ≤ 14 → owner U (mk R e) r = 0
   | 0, h, h' => by
     have : (mk R e).u = 0 := by simp [mk, show R ≠ 1 by omega, show R ≠ 2 by omega]
@@ -106,21 +96,6 @@ theorem mk_hi {U R e : Nat} (he : e < 512) (h : 4 ≤ R) (h' : R ≤ 14) :
   refine ⟨fun r hr => mk_early _ _ r hr h', e1, ?_, ?_⟩
   · show owner U (mk (k + 3) e) (k + 2) = _; rw [s1]; omega
   · rw [s2]; omega
-theorem mk_late {U R e : Nat} (h : 2 ≤ R) (h0 : owner U (mk R e) R = e) :
-    (R + 1 ≤ 14 → owner U (mk R e) (R + 1) = e % 64 * 8) ∧ (R + 2 ≤ 14 → owner U (mk R e) (R + 2) = e % 8 * 64) ∧
-    ∀ j, R + 3 + j ≤ 14 → owner U (mk R e) (R + 3 + j) = 0 := by
-  have l (r : Nat) (h1 : R ≤ r) (h2 : r < 15) : (mk R e).leaf r = 0 := by
-    rw [mk_leaf _ _ _ h2, if_neg (by omega), if_neg (by omega), if_neg (by omega), Nat.zero_mod]
-  have a1 : R + 1 ≤ 14 → owner U (mk R e) (R + 1) = e % 64 * 8 := fun h1 => by
-    rw [(step3 U _ h (by omega)).1, h0, l _ le_rfl (by omega)]; omega
-  have a2 : R + 2 ≤ 14 → owner U (mk R e) (R + 2) = e % 8 * 64 := fun h1 => by
-    rw [(step3 U _ (r := R + 1) (by omega) (by omega)).1, a1 (by omega), l _ (by omega) (by omega)]; omega
-  refine ⟨a1, a2, fun j => ?_⟩
-  induction j with
-  | zero => intro h1; rw [Nat.add_zero, (step3 U _ (r := R + 2) (by omega) (by omega)).1, a2 (by omega), l _ (by omega) (by omega)]; omega
-  | succ j ih =>
-    intro h1
-    rw [show R + 3 + (j + 1) = (R + 3 + j) + 1 by omega, (step3 U _ (r := R + 3 + j) (by omega) (by omega)).1, ih (by omega), l _ (by omega) (by omega)]
 theorem mk_three {U e : Nat} (he : e < 512) : owner U (mk 3 e) 0 = 0 ∧ owner U (mk 3 e) 1 = e / 128 ∧ owner U (mk 3 e) 2 = e / 8 ∧ owner U (mk 3 e) 3 = e := by
   have h0 := mk_early (U := U) 3 e 0 (by omega) (by omega)
   have l0 : (mk 3 e).leaf 0 = e / 128 % 16 := mk_leaf 3 e 0 (by omega)
@@ -132,35 +107,4 @@ theorem mk_three {U e : Nat} (he : e < 512) : owner U (mk 3 e) 0 = 0 ∧ owner U
   simp only [Nat.zero_add, Nat.reduceAdd] at s0 s1 s2
   rw [h0, l0] at s0; rw [s0, l1] at s1; rw [s1, l2] at s2
   exact ⟨h0, by omega, by omega, by omega⟩
-theorem mk_two {U e : Nat} (he : e < 512) (hU : 2 ≤ U) : owner U (mk 2 e) 0 = e / 256 ∧ owner U (mk 2 e) 1 = e / 16 ∧ owner U (mk 2 e) 2 = e := by
-  have h0 : owner U (mk 2 e) 0 = e / 256 := by
-    show (e / 256) % 64 % U = _
-    rw [Nat.mod_eq_of_lt (by omega : e / 256 < 64), Nat.mod_eq_of_lt (by omega)]
-  have l0 : (mk 2 e).leaf 0 = e / 16 % 16 := mk_leaf 2 e 0 (by omega)
-  have l1 : (mk 2 e).leaf 1 = e % 16 % 16 := mk_leaf 2 e 1 (by omega)
-  have s0 := (step4 U (mk 2 e) (r := 0) (by omega)).1
-  have s1 := (step4 U (mk 2 e) (r := 1) (by omega)).1
-  simp only [Nat.zero_add, Nat.reduceAdd] at s0 s1
-  rw [h0, l0] at s0; rw [s0, l1] at s1
-  exact ⟨h0, by omega, by omega⟩
-theorem mk_one {U e : Nat} (he : e < 1024) (hU : e / 16 < U) : owner U (mk 1 e) 0 = e / 16 ∧ owner U (mk 1 e) 1 = e % 512 ∧
-    owner U (mk 1 e) 2 = e % 32 * 16 ∧ owner U (mk 1 e) 3 = e % 4 * 128 ∧ ∀ j, 4 + j ≤ 14 → owner U (mk 1 e) (4 + j) = 0 := by
-  have h0 : owner U (mk 1 e) 0 = e / 16 := by
-    show (e / 16) % 64 % U = _
-    rw [Nat.mod_eq_of_lt (by omega : e / 16 < 64), Nat.mod_eq_of_lt hU]
-  have l0 : (mk 1 e).leaf 0 = e % 16 % 16 := mk_leaf 1 e 0 (by omega)
-  have l (r : Nat) (h1 : 1 ≤ r) (h2 : r < 15) : (mk 1 e).leaf r = 0 := by
-    rw [mk_leaf _ _ _ h2, if_neg (by omega), if_neg (by omega), if_neg (by omega), Nat.zero_mod]
-  have s0 := (step4 U (mk 1 e) (r := 0) (by omega)).1
-  have s1 := (step4 U (mk 1 e) (r := 1) (by omega)).1
-  have s2 := (step3 U (mk 1 e) (r := 2) (by omega) (by omega)).1
-  have s3 := (step3 U (mk 1 e) (r := 3) (by omega) (by omega)).1
-  simp only [Nat.zero_add, Nat.reduceAdd] at s0 s1 s2 s3
-  rw [h0, l0] at s0; rw [s0, l 1 (by omega) (by omega)] at s1; rw [s1, l 2 (by omega) (by omega)] at s2; rw [s2, l 3 (by omega) (by omega)] at s3
-  refine ⟨h0, by omega, by omega, by omega, fun j => ?_⟩
-  induction j with
-  | zero => intro _; show owner U (mk 1 e) 4 = 0; omega
-  | succ j ih =>
-    intro h1
-    rw [show 4 + (j + 1) = (4 + j) + 1 by omega, (step3 U _ (r := 4 + j) (by omega) (by omega)).1, ih (by omega), l _ (by omega) (by omega)]
 end ShrincsGolfCandidate.S2795.Fire

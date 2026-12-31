@@ -21,11 +21,6 @@ def samples (hu : Route U) (q : Nat) :
   invFun H i := ((projectPath hu).symm (H.1.1 i,H.2 i),fun r => H.1.2 r i)
   left_inv f := by funext i; simp
   right_inv H := by simp
-theorem sampler (hu : Route U) (f : Draw U q → ℚ) :
-    umean (Fin q → Pth 64 × Tape) (fun d => f (samples hu q d).1) =
-    umean (Draw U q) f := by
-  have : Nonempty (Fin (64/U)) := ⟨⟨0, by rcases hu with rfl|rfl|rfl <;> decide⟩⟩
-  exact (umean_equiv (samples hu q) (fun x => f x.1)).trans (umean_prod_fst f)
 def move (hu : Route U) (k : Fin 8) : Pth U ≃ Pth U where
   toFun p := (⟨shift U k.val p.1.val, Nat.mod_lt _ (by rcases hu with rfl|rfl|rfl <;> decide)⟩,p.2)
   invFun p := (⟨(p.1.val + U - 2*k.val) % U, Nat.mod_lt _ (by rcases hu with rfl|rfl|rfl <;> decide)⟩,p.2)
@@ -75,9 +70,6 @@ theorem lf_bound (r : Nat) (hr : r < 14) : lf p r < 2 ^ roundL r := by
   unfold lf
   rw [dif_pos hr]
   exact (p.2 ⟨r,hr⟩).isLt
-omit hu in
-theorem same_lane (e : own h 1 = own p 1) : lane h = lane p := by
-  rw [← lane_eq h 0, ← lane_eq p 0, e]
 theorem direct_move (H : Draw U q) (s : Bool) (r : Fin 15) (a : Slot r) :
     direct s (sweep hu k q H).1 (move hu k p) r ((sweep hu k q H).2 r) a ↔
     direct s H.1 p r (H.2 r) a := by

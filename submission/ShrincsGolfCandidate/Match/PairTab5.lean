@@ -44,110 +44,6 @@ def State (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B
   (∀ n < N, ∀ j < N, (e n j * n.factorial * j.factorial : ZMod (B ^ K)) = zz q b n j) ∧
   Z = ∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
 variable {N K B Y q} {s u : ℕ}
-lemma seed_state (hB : 0 < B) (hd : B ∣ q) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7)
-    (hu : u * (N - 1).factorial % B ^ K = 1) :
-    State N K B Y q 0 (seed N K q B Y u) := by
-  refine ⟨fun n j => q ^ (n * j) % B ^ K * inv N K B u n * inv N K B u j % B ^ K,
-    fun n j => Nat.mod_lt _ (by positivity), fun n hn j hj => ?_, ?_⟩
-  · have h1 := inv_mul hu hn
-    have h2 := inv_mul hu hj
-    rw [ZMod.natCast_mod, zz]
-    push_cast
-    rw [ZMod.natCast_mod, Nat.cast_pow]
-    linear_combination (q : ZMod (B ^ K)) ^ (n * j) * (inv N K B u j * j.factorial) * h1
-      + (q : ZMod (B ^ K)) ^ (n * j) * h2
-  · simp only [seed, bld_eq _ _ 7 N _ hN hN7, zero_add]
-    refine sum_congr rfl fun n _ => congrArg (· * _) (sum_congr rfl fun j _ => ?_)
-    cases e : Nat.blt (n * j) K with
-    | true => rfl
-    | false =>
-      have hk : K ≤ n * j := by
-        by_contra! h
-        have : Nat.blt (n * j) K = true := Nat.ble_eq_true_of_le h
-        simp [e] at this
-      have hz := Nat.mod_eq_zero_of_dvd ((pow_dvd_pow_of_dvd hd K).trans (pow_dvd_pow q hk))
-      simp [hz]
-lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K = 1)
-    (hY : N ^ 4 * (B ^ K * B ^ K) < Y) {b Z : ℕ} (h : State N K B Y q b Z) :
-    State N K B Y q (b + 1) (next N K B s Y Z) := by
-  obtain ⟨e, he, hz, rfl⟩ := h
-  have hP : 0 < B ^ K := by positivity
-  set c : ℕ → ℕ → ℕ := fun n j => ∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = n then
-    (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0) else 0 with hc
-  have hcY : ∀ n j, c n j < Y := by
-    intro n j
-    refine lt_of_le_of_lt ?_ hY
-    have h1 : ∀ a a', (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0)
-        ≤ N * (N * (B ^ K * B ^ K)) := by
-      intro a a'
-      refine (sum_le_card_nsmul _ _ (N * (B ^ K * B ^ K)) fun i _ => ?_).trans (by simp)
-      refine (sum_le_card_nsmul _ _ (B ^ K * B ^ K) fun i' _ => ?_).trans (by simp)
-      split_ifs
-      · exact Nat.mul_le_mul (he _ _).le (he _ _).le
-      · exact Nat.zero_le _
-    refine (sum_le_card_nsmul _ _ (N * (N * (N * (B ^ K * B ^ K)))) fun a _ => ?_).trans
-      (le_of_eq (by simp; ring))
-    refine (sum_le_card_nsmul _ _ (N * (N * (B ^ K * B ^ K))) fun a' _ => ?_).trans (by simp)
-    split_ifs
-    · exact h1 a a'
-    · exact Nat.zero_le _
-  have hsq : (∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
-      * (∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
-      = ∑ n ∈ range (2 * N), (∑ j ∈ range (2 * N), c n j * Y ^ j) * (Y ^ (2 * N)) ^ n := by
-    rw [mul_dig]
-    refine sum_congr rfl fun n _ => ?_
-    congr 1
-    simp only [hc, sum_mul]
-    rw [sum_comm (s := range (2 * N))]
-    refine sum_congr rfl fun a _ => ?_
-    rw [sum_comm (s := range (2 * N))]
-    refine sum_congr rfl fun a' _ => ?_
-    split_ifs
-    · rw [← sum_mul, mul_dig]
-    · simp
-  refine ⟨fun n j => c n j % B ^ K, fun n j => Nat.mod_lt _ hP, fun n hn j hj => ?_, ?_⟩
-  · -- binomial weights
-    have key : ∀ (m : ℕ) (_ : m < N) (F : ℕ → ℕ → ZMod (B ^ K)),
-        (∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = m then F a a' else 0)
-          = ∑ a ∈ range (m + 1), F a (m - a) := by
-      intro m hm F
-      rw [← sum_subset (range_subset_range.2 (show m + 1 ≤ N by omega))]
-      · refine sum_congr rfl fun a ha => ?_
-        rw [mem_range] at ha
-        rw [sum_eq_single (m - a) (fun k _ hk => if_neg (by omega))
-          (fun h => absurd (mem_range.2 (by omega)) h), if_pos (by omega)]
-      · intro a _ ha
-        rw [mem_range] at ha
-        exact sum_eq_zero fun a' _ => if_neg (by omega)
-    have un : ∀ m < N, IsUnit (m.factorial : ZMod (B ^ K)) := fun m hm =>
-      IsUnit.of_mul_eq_one _ ((mul_comm _ _).trans (inv_mul hu hm))
-    rw [ZMod.natCast_mod, hc]
-    push_cast
-    rw [key n hn fun a a' => ∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then (e a i * e a' i' : ZMod (B ^ K)) else 0]
-    simp only [key j hj, zz, sum_mul, Nat.cast_sum]
-    refine sum_congr rfl fun a ha => sum_congr rfl fun i hi => ?_
-    rw [mem_range] at ha hi
-    have h1 := hz a (by omega) i (by omega)
-    have h2 := hz (n - a) (by omega) (j - i) (by omega)
-    have h3 : (n.choose a * a.factorial * (n - a).factorial : ZMod (B ^ K)) = n.factorial := by
-      exact_mod_cast congrArg (Nat.cast (R := ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : a ≤ n))
-    have h4 : (j.choose i * i.factorial * (j - i).factorial : ZMod (B ^ K)) = j.factorial := by
-      exact_mod_cast congrArg (Nat.cast (R := ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : i ≤ j))
-    push_cast
-    rw [← h1, ← h2, ← h3, ← h4]
-    ring
-  · have hX : 0 < Y ^ (2 * N) := pow_pos ((Nat.zero_le _).trans_lt (hcY 0 0)) _
-    unfold next
-    have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
-    rw [red_eq hs' _ 7 N _ hN hN7, lowD_eq hs', hsq]
-    refine sum_congr rfl fun n hn => ?_
-    rw [mem_range] at hn
-    rw [dig_low _ _ _ _ hn, dig_sum (Y ^ (2 * N)) (2 * N) (fun n => ∑ j ∈ range (2 * N), c n j * Y ^ j)
-      (fun n => sum_lt Y (c n) (hcY n) _) n (by omega), red_eq hs _ 7 N _ hN hN7]
-    congr 1
-    refine sum_congr rfl fun j hj => ?_
-    rw [mem_range] at hj
-    rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
 lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : State N K B Y q b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K = zz q b n j % B ^ K := by
@@ -160,63 +56,11 @@ lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
     dig_sum Y N (e n) (heY n) j hj]
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
-lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
-    (h : State N K B Y q b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
-    ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
-      * j.factorial % B ^ K = zz q b n j % B ^ K := by
-  have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
-  have hP : 0 < B ^ K := by positivity
-  have hY0 : 0 < Y := hP.trans_le hY
-  rw [← h.read hs hY hN hN7 hn hj]
-  simp only [digs_eq hs' 7 N _ hN hN7]
-  rw [List.getD_eq_getElem _ _ (by simpa using hn), List.getD_eq_getElem _ _ (by simpa using hn)]
-  simp only [List.getElem_map, List.getElem_range]
-  have hc : ∀ r j, r / Y ^ j % Y % B ^ K < Y := fun r j => (Nat.mod_lt _ hP).trans_le hY
-  conv_rhs =>
-    rw [next, red_eq hs' _ 7 N _ hN hN7]
-    simp only [red_eq hs _ 7 N _ hN hN7]
-  generalize lowD (Y ^ (2 * N)) N (Z * Z) = S
-  rw [dig_sum (Y ^ (2 * N)) N
-      (fun n => ∑ j ∈ range N, (S / (Y ^ (2 * N)) ^ n % Y ^ (2 * N)) / Y ^ j % Y % B ^ K * Y ^ j)
-      (fun n => (sum_lt Y _ (hc _) N).trans_le (Nat.pow_le_pow_right hY0 (by omega))) n hn,
-    dig_sum Y N _ (hc _) j hj]
-  simp [Nat.mul_mod]
 end
 section
 variable {N K q s p u : ℕ} {ws : List ℕ}
 def Residue (K q p : ℕ) (ws : List ℕ) : Prop :=
   ∀ i (hi : i < ws.length), zz q 5 ((i + 1) / 2) (i / 2) ≡ ws[i] [MOD p ^ K]
-lemma agree_read {Y : ℕ} {d : List ℕ} :
-    ∀ (l : List ℕ) (t : ℕ), agree K p Y d t l = true → ∀ i (hi : i < l.length),
-    (d.getD ((t + i + 1) / 2) 0 / Y ^ ((t + i) / 2) % Y) * ((t + i + 1) / 2).factorial *
-      ((t + i) / 2).factorial % p ^ K = l[i] % p ^ K
-  | [], _, _, _, hi => by simp at hi
-  | r :: l, t, h, i, hi => by
-    rw [agree, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact Nat.eq_of_beq_eq_true h.1
-    | succ i =>
-      have := agree_read l (t + 1) h.2 i (by simpa using hi)
-      simpa [add_assoc, add_comm 1 i] using this
-lemma test_sound (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hl : ws.length < 2 * N)
-    (h : test N K q s p u ws = true) : Residue K q p ws := by
-  simp only [test, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨hb, hd⟩, hu⟩, hy⟩, ha⟩ := h
-  have hb : 0 < p := Nat.le_of_ble_eq_true hb
-  have hd := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
-  have hu := Nat.eq_of_beq_eq_true hu
-  have hy : N ^ 4 * (p ^ K * p ^ K) < 2 ^ s := Nat.le_of_ble_eq_true hy
-  have hy' : p ^ K ≤ 2 ^ s := by
-    have hh : 1 * (1 * p ^ K) ≤ N ^ 4 * (p ^ K * p ^ K) :=
-      Nat.mul_le_mul (show 0 < N ^ 4 by positivity) (Nat.mul_le_mul_right _ (show 0 < p ^ K by positivity))
-    omega
-  have step {b Z : ℕ} (h : State N K p (2 ^ s) q b Z) := next_state rfl hb hN hN7 hu hy h
-  have z0 := seed_state (Y := 2 ^ s) hb hd hN hN7 hu
-  have z5 := step (step (step (step (step z0))))
-  intro i hi
-  have e := agree_read ws 0 ha i hi
-  rw [zero_add, read_sq rfl hb hy' hN hN7 z5 (by omega) (by omega)] at e
-  exact e
 lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
     (hb : Residue K q b ws) : Residue K q (a * b) ws := by
   intro i hi
@@ -253,15 +97,6 @@ def audit (K q : ℕ) (ws tab : List ℕ) (t : ℕ) : ℕ → Bool
   | n + 1 => Nat.blt (32 ^ t) q &&
     rounded q (32 ^ t) K (ws.getD t 0 % q ^ K) 0 (tab.getD t 0) &&
     audit K q ws tab (t + 1) n
-lemma audit_at (K q : ℕ) (ws tab : List ℕ) : ∀ t n, audit K q ws tab t n = true →
-    ∀ i, t ≤ i → i < t + n → 32 ^ i < q ∧
-      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true
-  | _, 0, _, _, _, _ => by omega
-  | t, n + 1, h, i, hi, hi' => by
-    rw [audit, Bool.and_eq_true, Bool.and_eq_true] at h
-    rcases hi.eq_or_lt with rfl | ht
-    · exact ⟨Nat.le_of_ble_eq_true h.1.1, h.1.2⟩
-    · exact audit_at K q ws tab (t + 1) n h.2 i ht (by omega)
 lemma audited {K q : ℕ} {ws tab : List ℕ} (h : Residue K q q ws) (hl : tab.length ≤ ws.length)
     (ha : ∀ i < tab.length, 32 ^ i < q ∧
       rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true)
@@ -368,18 +203,6 @@ def reduced (p : Grid) : Tree → ℕ × Bool
         short p.b p.size x.1 y.1 else fold p.b p.size (x.1*y.1)
     (round (2^p.b) p.size p.f p.f z, x.2 && y.2 &&
       Nat.beq (Nat.land (Nat.shiftRight z (p.f+p.f)) (mask (2^p.b) p.size (p.b-(p.f+p.f)))) 0)
-theorem reduced_eq (p : Grid) (a : Tree) : p.reduced a = p.power a := by
-  induction a with
-  | one => rfl
-  | add a b ha hb =>
-    simp only [reduced, power, ha, hb, short_eq, Bool.cond_self]
-    rfl
-theorem reduced_ok {p : Grid} {a : Tree} {c K n h : ℕ} {rows : List ℕ}
-    (ok : (let v := p.reduced a
-           v.2 && p.checks c v.1 K (n+h) n (sides p.L c (n+h)) rows h) = true) :
-    p.block a c K n h rows = true := by
-  rw [reduced_eq] at ok
-  exact certified ok
 end Cyclic.Grid
 namespace GF
 open Cyclic
@@ -412,7 +235,6 @@ def g512x0 : List ℕ := [
   padded 72 0 1 4003081270 0x280000008700000922400060dc60096ff8f,
   padded 72 0 1 3956401312 0x200000041000000ef00000e1840009c7e000ccc62b,
   padded 72 0 1 3902629515 0x60000006a000001a9800016378000fb7f601152ded]
-theorem ok512x0 : Triangle.block 7 512 127 72 0 [[1]] g512x0 7 = true := by decide +kernel
 def g512x7 : List ℕ := [
   padded 72 3072 1 3849589150 0xe000000a4000002bc00002180800179e700167b63d,
   padded 72 3072 1 3789854519 0x400000018000000fe0000048a00003359400235cf601d21133,
@@ -453,9 +275,6 @@ def g512x7 : List ℕ := [
   padded 72 3072 1 1206138396 (h6% "IAAAAIAAAAFAAAADNAAACQYAABr+AABTNoABACXAAvUsQAgUVVAToHxAKMRKQEV/bPZc4adH"),
   padded 72 3072 1 1146433873 (h6% "QAAAALAAAAGwAAAEWAAADDQAACQwAABtzAABSjRAA7QXgAnJA4AW7qW4Lej1KEt7Kcphfyli")]
 def p512x7 : Grid := ⟨128, 55, 34, 75, 8, 14, 512, 10500, 10000⟩
-theorem ok512x7 : p512x7.block v512 512 72 7 19 g512x7 = true := by
-  apply Grid.verify_ok 8
-  decide +kernel
 def g512x26 : List ℕ := [
   padded 72 1024 1 1089687576 (h6% "YAAAAPAAAAJAAAAF3AAAEGIAADAXAACPfAABpYWABJgNQAvAIBAamWAQM2Y0vFGfmcZmDhhr"),
   padded 72 1024 1 1033732647 (h6% "QAAAAIAAAAFAAAADEAAAB+gAABYOAABABQAAu58AAhnmgAWxXgAOF2ZQHs6oMDl2tfRYJ8ziarjrfA"),
@@ -510,9 +329,6 @@ def g512x26 : List ℕ := [
   padded 72 1024 1 24383068 (h6% "AgAAAAQAAAAHAAAADAAAABSwAAAj2AAAPggAAGpeAACzMQABJjyAAdNcAALI6OAEDRjABZUVsAc85wwIxZhcCd8w0Qo/17YJwT4wCHXCp0am7WC0ukXLEwn/nFXHnVag9xWksQ"),
   padded 72 1024 1 22038090 (h6% "AgAAAAMAAAAFgAAACUAAAA/gAAAbMAAALuAAAFB0AACIhAAA4zYAAXANgAJABsADYPFgBNWxUAaMtOAIWICwCfA/gAr9gxoLNu8WCn6mz4j0peum77BIpN0Az/sXQRHly2lWmvfPrtc")]
 def p512x26 : Grid := ⟨129, 55, 50, 75, 8, 36, 512, 11443, 10000⟩
-theorem ok512x26 : p512x26.block v512 512 72 26 26 g512x26 = true := by
-  apply Grid.verify_ok 8
-  decide +kernel
 def g512x52 : List ℕ := [
   padded 72 2048 1 19918856 (h6% "AgAAAAQAAAAHgAAADEAAABTgAAAjsAAAPQgAAGfUAACuVAABHp0AAcn/gALCUwAEFC1ABb4KEAemWIAJlRrQCzdkkAwxMRIMO2Dmi0J3Bsl1TsKHOA0ylP7iJ/sj8G9Zzvnc1Ph7Cp8"),
   padded 72 2048 1 17968647 (h6% "AgAAAAYAAAAJgAAAEEAAABugAAAu0AAAT3gAAIYAAADehAABaUUAAjlagANhDwAE6tvgBs97UAjr2DAK/EtEDKOffA2BS8MNUn1ujBBSmYn5/o0ngUNAhSCDGzswSvEx0mHdhvkbutM"),
@@ -569,9 +385,6 @@ def g512x52 : List ℕ := [
   padded 72 2048 1 27157 (h6% "gAAAAMAAAAEgAAABgAAAAfgAAAKgAAADeAAABIsAAAXkgAAHi8AACYNAAAvGsAAOR8gAEOygABOO4gAV/ZcAGAFwABljsQAZ9tPAGZ9FkBhaH1AWP9LsE4GW2hBhtVkNKGXXihfrI0di5sYlJwtRs2ziJpIrzJORUFtSLMLb+pVsf4/dOmHhzF6QVk4PrmJ15/C4Jyv9r0lB/7vgFv/6uB0"),
   padded 72 2048 1 23317 (h6% "gAAAAQAAAAGAAAAB8AAAApgAAANsAAAEggAABd4AAAeOAAAJmIAAC/5AAA62QAARq5AAFLukABe2ZgAaYQUAHHvmAB3LLAAeIK+AHWVUQBufXGgY862UFaEY7BH2U7YOROB7itQcpUfXkEolaoERs5EVgNI9uIUJWHxvFMY18D9tveWXusrpGt6urrSPtejtt/JHFKP98Y+p/8QqLP/7afM")]
 def p512x52 : Grid := ⟨129, 55, 59, 75, 8, 62, 512, 12666, 10000⟩
-theorem ok512x52 : p512x52.block v512 512 72 52 27 g512x52 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g512x79 : List ℕ := [
   padded 72 3072 1 20021 (h6% "AQAAAAGAAAAB4AAAApAAAANoAAAEeAAABdYAAAeMAAAJpYAADCgAAA8P4AASTuAAFceIABlM/AAco84AH4ZjACGsrwAi1oPAItbKACGdMXAfO7ZgG+YIOBfqSugTpIB3D2+BkIuXKoHITvJSRa6pkZO1MiriT19WxWBkUa7Jbc1Ibuu+pbstQQ2eyr4GD7zIMYfzruEr/iyZZf/LdVL//ASA"),
   padded 72 3072 1 17158 (h6% "AQAAAAGAAAABwAAAAoAAAANgAAAEcAAABdQAAAeOAAAJtAAADE+AAA9iwAAS5aAAFsHgABrPkAAe1VgAIorKACWehAAnwB0AKKxJwCg5QOAmYGhwI0KN4B8k5GgaZtEcFXKOWxCsPWwMY3FZCMpmRGX0QaTD2ZrHImDyB3loKezizI2VlnANHhM7ily8HuT6xu/DIOon9PcU+/5hyzX/0fMm//yMYw"),
@@ -640,9 +453,6 @@ def g512x79 : List ℕ := [
   padded 72 3072 1 9 (h6% "EAAAACAAAAAgAAAAJgAAACsAAAAugAAAMsAAADaAAAA6MAAAPWgAAEAsAABCSgAAQ6QAAEQdAABDokAAQiqgAD+5gAA8XvgAODeUADNqqAAuJ5YAKKJsgCMP7YAdobWgGILOMBPVHEAPr+L0DB9x3gkl51IGvM2WhNdBf0NkStqiURb3cYrZOhEALydkof68zGPavPA8BhwVIzVfuRQrzVMrTOJtVjMxLptWZaH9xDZhiOviOw95kEFTvgyag19xPtlP2bG/Z/ZnDqv9xK/x/4WRoP/oBQh/+7/eP/9Tld//5/Pv//0bJ///tQv///nN////kP////Q"),
   padded 72 3072 1 9 (h6% "IAAAACAAAAAoAAAALAAAADIAAAA4AAAAPQAAAEHAAABGYAAASqAAAE5QAABRVAAAU3wAAFShAABUpYAAU3dAAFES4ABNg6AASOQQAENdYAA9JGYANnYWAC+S8oAoulbAIiXrwBwF7PAWfo74EabHaA2IdioKIcPRB2di1QVHTRdDq5Z3Ynz83KGk+Mw5DzC6XKpOEhpoSNABPktApaRTLeyUsnhYq4mRPnZNSkmLYRYRGchfNFDtattHehkIP745eR1ffw4aj92qPRf3dsfT/gfV2f+Uzpj/6yuJf/xWT7//bJpf/+ua7//9kKf//8Fj///61f///6D////0")]
 def p512x79 : Grid := ⟨130, 55, 71, 75, 8, 92, 512, 14241, 10000⟩
-theorem ok512x79 : p512x79.block v512 512 72 79 33 g512x79 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g512x112 : List ℕ := [
   padded 72 2048 1 9 (h6% "IAAAADAAAAA4AAAAPAAAAEIAAABJAAAATwAAAFUAAABagAAAX2AAAGOQAABmxAAAaNAAAGmMAABo2oAAZqyAAGMFwABd/OAAV7rYAFB4nABIe8oAQBFnADeIWAAvK64AJz1/QB/y6+AZcaXQE88niA8RhXoLMZAACB3XawW+FGnD9n5+gqqygbG/7hC5HomReLK6PlRsu/eDQI3F3iVtJoaVNiUI68RfSJZmWv+Ta0LfIcxL1Bju2gNnepfPbD5isoXfi6G6b+E/54f4afSL/kNojf+iNaT/7erKf/zYXz//ggwf/+61r//986f//8uz///7tf///67////0"),
   padded 72 2048 1 10 (h6% "IAAAAEAAAABIAAAAUAAAAFgAAABfAAAAZwAAAG3AAAB0QAAAeeAAAH5wAACBsAAAg24AAIN5AACBtwAAfiEAAHjF4ABxy+AAaW54AF/7AABVy3wAS0AQAEC4FoA2i2+ALQTNYCRdmtAcu9MIFjHgVBDAS/wMWNJPCOJMDYY81xFERbl3YtqdjKHb8FnhLlcr/LtSsuZxPCbQQtGyZSaFShxVt8z7S/3C/yZ+mc4rdQQ0HdAGg2rwM9o3ew4uVT6I2gUflyumL+SCiSf5RTcD/nipCf+uFlL/8FS1f/1JrT//lJIf//FeT//+R7f//9Rj///8af///7j////0"),
@@ -711,9 +521,6 @@ def g512x112 : List ℕ := [
   padded 72 2048 7 107 (h6% "flQAAG6EgABfqQAAUeYgAEVU4AA6BAgAL/ioACcu0AAfmsoAGSpuABPGqkAPVRbAC7l44AjXI8gGkiSQBNAvOgN5SbECeDWzgbqgaoExIS8AzxKzIIpSFuBa7q0kOtOfGCVyoyUXdOGMjnUoz0jE6JjlPB/lcxOGnPnHsuIhA73EtpHmACtQznMNLCh8+lfTyrcstMN/ZrPZTLOASLOx0B6kpO6FFy95ywn/vdvtjp9ImfqvxIrkx+1ZxeP6WVMh/lkn+P+I+vt/38tzP/ejbN/9685P/4GS1//jXtv/+dXJ//69nP//waJ///SPP//9/N///6VP///t9///+xv///4l////JP///5Q"),
   padded 72 2048 8 111 (h6% "Ti2AAEQDgAA6imAAMdWgACnx8AAi5TQAHK9EABdKfAASrKIADsfQwAuLfqAI5YCgBsL7eAURNyQDvk1GArms6AH0c00BYZytQPYSJ6Com5sAcbzqmEuF6LwxW2YMH764AxQXtRKMg9Ejx6vWuuSgwosyv5ID+Zte9Jjs4qMqhmV6TEspC9ypdNF+VpFV/0wiZ8vGczfUq2SJYIHEjAmu6dWvL3f0GBa9KL79Hwaazu+tCON35UMCU/epzGX9fS0c/0U+aX/LwFG/8fKxH/xfs4//Gpy3/8nW6//zz0n//WQI//94V3//5eQ///s6H///KI///9lX///36////aX///8O////jw")]
 def p512x112 : Grid := ⟨131, 55, 80, 84, 8, 125, 512, 16200, 10000⟩
-theorem ok512x112 : p512x112.block v512 512 72 112 33 g512x112 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g512x145 : List ℕ := [
   padded 72 4096 7 114 (h6% "wPcAAKbygACO48AAePNgAGU4IABTuFAARGrQADc5pgAsBBUAIqFHgBri+8AUmAlgD46xYAuWk1AIgjjsBigybgRjxjwDFT9ygiHqhwFz0vXA+VUJ4KSVrfhq7588RGIawCsJqekaqGzIkEB4RUnAsj0lwxAUo1ovzUnr1X6FFccGgpquDNdU+XeLLhXlRNix7bdNFhBjRt1Iw9uRbQjJ1wDkgPEzcFp6zg/fvjqO9R9qCOFPz/P6V/EbseP7ipNx/rZgJP+kVgd/538TP/m3C1/+dNOP/6NCt//rQIv/+5XZ//8bxP//1Ep///gHP//+lp///72v///xV///+2v///4Z////GP///40"),
   padded 72 4096 8 118 (h6% "ducAAGZMgABXEIAASUcQADz4gAAyIwAAKLt8ACCvJQAZ5SeAFEBWgA+g5eAL5f5ACO8fyAadRSwE079CA3jInwJ11igBt61RgS5LXUDMqgDQiG2DwFmHMdg51QmKJMVkPxcDIcIOLOhoiJhuqoUhj1lzBB6HEb8Esfj+/SU6j16zDE9/yV0rgGGXV4HFSAyN5+lmoftNq3hQcSnMrEpS7RNajXk1Bi+9oQnynzJA/i+8WgyX6nQ98/lckzX+BjiU/27Q0H/X3pS/9VZM3/1IF4//Vh03/9hfS//3MAX//iLO//+gKn//7bq///ysn///aC///+NX///5Q////cH///8I////iQ"),
@@ -772,9 +579,6 @@ def g512x145 : List ℕ := [
   padded 72 4096 17 549 (h6% "AsAGNIHFumlhIQtRQLX//2hxREoARau8QipbQSQZc7JLjx4QowjgT7mFJwsrovUbG0mtxlc48VRWmIYV5lFJvP+qqCbGPxWoCr9Lk2TQpiKMxYs5wyk9rvsxVN9tN4xzH+6ROv/j3p4XzLKvSUcgd7zsgYPn3SM1933xPP0QViB/AjIhv6w0it/k95Vv93vtB/1h2eP/NyCp/8VVGv/vURx/+2Jgv/7CJ1//rOtv/+rmp//6yjv//r7J//+z8P//7fJ///uHP//+w9///5gP///W9///7aP///c1///7rv///do"),
   padded 72 4096 17 564 (h6% "AwdbhUHxNLMBOywecMV6XMh6TYbQSt5Pxi1NJAcbGFXokAUiLgldP0xlaYPSkxfllOG/rvaY+mSmSIqYLUVL8T6lqTW52lYn0TOLzoyr5j1tmctFvnMdtDgxVuGsAbp0EWMDO2NB9R4/2JOvWROJl8MFsXPqKomp+Fd5Fv1eyIh/HdMGP7W0Ct/oJwzv+IaTF/22zzv/UXx5/81KTP/xpyd//Az1P/7xYx//uZqv/+4zl//7nvP//vKF///AEP//8Kt///wbv//+4N///5zP///XV///7Wv///cJ///7kv///cs")]
 def p512x145 : Grid := ⟨131, 55, 88, 100, 8, 160, 512, 18573, 10000⟩
-theorem ok512x145 : p512x145.block v512 512 72 145 28 g512x145 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g512x173 : List ℕ := [
   padded 72 2048 17 579 (h6% "A1QTTkIfsnpBVvNq0NXWu3iDzJccUEyTmjBcSRocysR2kPJlAsncyWsFrPo/IzsAYwHRphJlA27HHI8QslpOHXnLKj9H0xakUnMsB9uQ5ldRBNNRN7qVuTT0nOPMHYN09KQcO8A+yh5lG2EPZ7Eq58ihyHvsRaGV+R1PXP2lual/Nqs5P74yQR/q/CUv+XJZN/4Bgyv/aIjV/9Q1yP/zrFR//J+ov/8ZyN//xGSv//D+R//8Udv//x3F///KIP//8ul///yUP//+99///6BP///Xd///7SP///bR///7dP///bw"),
   padded 72 2048 16 594 (h6% "B03ESwSjLvTC6S7vQc5kZQEboboYq/0fsGcZq0w9GjjdI83YgZS+8agL42hXRr0dBpPHenNqGPcU4ScHx4igh9VBVokazy48OUdYfy+TLOCy1ba4fzaLe/LBwcuid1LrlsYDeC852D0P1T9e6omIj5ugZ0fcaXoL86P1ofvMSxD+mjTZf4ulHr/bBzRf9Idpz/yG9Lf++YyD/7SBsf/q2wD/+jy+f/54+T//mzif/+a6z//50ff//oQr//+lCf//6Yb///ntf//+FD///0Wf//+ur///2Zf//+07///2rf//+1r///2t"),
@@ -823,9 +627,6 @@ def g512x173 : List ℕ := [
   padded 72 2048 27 1736 (h6% "Ci5PHcVvu8ua4fjN9YS3jBbLeN/1aeJuHbbNgC4cOSsk7ngjeGdjS0zbwjDgvef2jiz2yW0WfIVMV760tLmfhq2Iz9RFrxfwfltz+peGEf4lRlD/YAVbf8sI/T/ux3Bf+oDQL/5HM1f/eIj7/9cq+f/z7f7//IAJf/8A/z//uKIf/+xIz//6lNf//n8T//+RYf//3d7///RHf//7dD///gqf//8YL///kFf//8kb///kwf//8mr///k3"),
   padded 72 2048 25 1776 (h6% "KcXv/NY+ViGrw3B4Ni5OHqM6WJrVrRxb+t2qrd5x9YUtOlUnG92+Oo7PHRLwx6ggm6PedsaB82PmmPtUj3B+TCUSP2OZep/IyM7P7NQRR/l0n2v9ze9V/0a/hv/ECXt/7PIWP/oOyd/+Lo/P/3RPl//W4LP/9B9B//yhYv//Dxt//710v//tpJ//+tpv//59l///hPP//9QV///uXP//+DV///xXv//+OZ///x/P//+Ql///yGv//+Q9///yHv//+Q8")]
 def p512x173 : Grid := ⟨127, 53, 86, 122, 8, 184, 512, 20399, 10000⟩
-theorem ok512x173 : p512x173.block v512 512 72 173 23 g512x173 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g512x196 : List ℕ := [
   padded 72 3072 27 1819 (h6% "CrNIPbWunzq6/0s1vZIxRybRk0AwbJuc4Tf/9w/cvdhvjrCyhWd7B5njy/6oMevyn1j4YUpyfSWxjT7yumPfnkD3T90UV6fzueMz+8HZ8f6O4Pr/hLdnf9eMO7/y9u2f++BJz/64OEf/nCWD/+Iomf/3QCj//Xtnf/9JrT//zSqf//HyD//8Ggf//uSD//+q3f//4/D///WZf//7rr///g0f//8S7///jEf//8a7///jff//8cb///jk"),
   padded 72 3072 25 1861 (h6% "K8++jBcz2+UMNVSVFmJhGfNRz2wtt4coxOI4+9Zz6+J6uyo4mV4XMX6vQaKHJ7bpiRvkWIpN9bEVTPw3P1B+oeIaP4N4Kd/UbG3P8QDpN/rtHDv+UBzh/3LrPv/SvWN/8b61P/uX7p/+qdWP/5orx//iQwP/93ix//2YEP//VHB//9B4P//yt5///Cpv//7RF///mHv//9gp///u+v//+Cx///w+P//+KB///xYP//+LZ///xcv//+Lp///xdP//+Lo"),
@@ -854,9 +655,6 @@ def g512x196 : List ℕ := [
   padded 72 3072 31 3134 (h6% "7jDcHXjmPdW9NCSBnumfGs+VIeCX14K0C/DdO1H6azrs/fh23H9FwMk/vjGWH+kW6I/4JIR3/VicK/8eEcX/tgrO/+gsZn/4ckk//aTA3/9Gxe//x/yn/+9Lg//7EsX//o5I//+TSX//32+///XVX//8mQ///sCH//9+0///x03//+Wk///zUH//+ca///zqn//+du///zvX//+eA///zwX//+eC///zwQ"),
   padded 72 3072 32 3203 (h6% "d87BVDy/JM0euVPJr4F6wwfPoKh77b+BJfk0hbL9gT8xfxizDL+tbXOf4vJhz/Xtbnf8j1z7/tfN/f+d6VD/4AYlf/W9mj/8wrQf/v5I7/+xJqf/6Dqr//jtKf/96k7//2M9f//Rmr//8eqf//uBD//+cvf//2lT///BOf//49j///K7f//5kT///NTf//5tT///N0f//5vL///N7f//5vj///N8")]
 def p512x196 : Grid := ⟨127, 53, 80, 138, 8, 204, 512, 22056, 10000⟩
-theorem ok512x196 : p512x196.block v512 512 72 196 13 g512x196 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g512x209 : List ℕ := [
   padded 72 3072 33 3275 (h6% "PDx+Wx6C5Ofvax4Od8aSEqvqIeFR98hZXPz0Ei5+4sjiP5kl19/bb2aP8zAtp/uTpkP+fuPN/38CmP/VdeB/8jCAv/uWPR/+nK0P/5H91//edPP/9eqB//0BJv//Hfd//71jP//sHd//+d2v//399///SNv//7gp///hPP//8fB///lMv//8ux///mJv//8yZ///mXP//8zJ///maP//8zQ"),
   padded 72 3072 34 3347 (h6% "HkYZ9s9R6IhHvENLm+X6JXn2Iavg/E6M8H6i6t+/gN7Nn9JYeY/v1kMH+lw8E/4Pnx3/V+LS/8fs6H/tlWW/+gunX/4a2e//aAGX/9EdI//xv/n/+7oK//67bX//oDs//+Ojn//3cS///U8X//8YG///qpn//91q///w0n//+PM///yb3//+Vk///y0n//+XC///y6H//+XW///y7A"),
@@ -885,9 +683,6 @@ def g512x209 : List ℕ := [
   padded 72 3072 40 5458 (h6% "f19QSD/GPbof64Df7/jSFUf9hKz7/ydMZf+3E2j/58pBf/gSFT/9b/ef/y6yz/++BLf/62lL//mfDf/+BwL//2K9f//OAz//73pf//oz7//9zlf//xnL//+a4f//0Tr//+mff//1Ez//+prf//1Rr//+qef//1U7//+qrf//1Vj//+qt"),
   padded 72 3072 40 5571 (h6% "f3HTBr/NGIif7gHJL/m46gf91qSb/0P9ef/A+Vj/6yegf/kyib/9zxsf/02Xz//H5If/7oQj//qUwf/+UZj//3jwf//UeL//8U5f//qzT//97uf//yEr//+cEf//0SD//+lif//057//+oHf//1Eb//+oxf//1G7//+o6f//1Hj//+o8")]
 def p512x209 : Grid := ⟨127, 53, 81, 151, 8, 218, 512, 23296, 10000⟩
-theorem ok512x209 : p512x209.block v512 512 72 209 13 g512x209 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x0 : List ℕ := [
   padded 70 0 70 4294967296 0x0,
   padded 70 0 1 4287013653 0x0,
@@ -903,7 +698,6 @@ def g540x0 : List ℕ := [
   padded 70 0 1 4017729386 0x200000006d000007b2400052bde00880ac6,
   padded 70 0 1 3973296412 0x200000034000000c080000bd5c00085bd600b890b4,
   padded 70 0 1 3922079159 0x6000000550000015680001295c000d70b400f9f0ff]
-theorem ok540x0 : Triangle.block 7 540 128 70 0 [[1]] g540x0 7 = true := by decide +kernel
 def g540x7 : List ℕ := [
   padded 70 3072 1 3871522642 0xa000000830000023280001beec001434ba014483b8,
   padded 70 3072 1 3814541947 0x12000000cb000003a400002aacc001e456e01a4afb9,
@@ -944,9 +738,6 @@ def g540x7 : List ℕ := [
   padded 70 3072 1 1288224141 (h6% "IAAAAFAAAADIAAACCAAABdAAABHIAAA4d4AAtFyAAixJYAY3z9AP3MxgIqFRxD4B1rBW0ZpA"),
   padded 70 3072 1 1227679260 (h6% "IAAAAHAAAAEQAAACwAAAB9YAABfNAABKfYAA6K7AArmLYAeLYKASkeO4JxKsAEN1z9pbQZzw")]
 def p540x7 : Grid := ⟨128, 55, 34, 75, 8, 14, 540, 10474, 10000⟩
-theorem ok540x7 : p540x7.block v540 540 70 7 19 g540x7 = true := by
-  apply Grid.verify_ok 8
-  decide +kernel
 def g540x26 : List ℕ := [
   padded 70 1024 1 1169982483 (h6% "QAAAAJAAAAFoAAADsAAACn4AAB+WAABhV4ABKUwAA2KQQAkTjdAVlMs4K9PBMEkSrr5fppSO"),
   padded 70 1024 1 1112937467 (h6% "QAAAAMAAAAHgAAAE9AAADhgAACoCAAB/TwABe8iABDOagArn3QAZC9PIMRgByE8O2ZJkKYrf"),
@@ -1001,9 +792,6 @@ def g540x26 : List ℕ := [
   padded 70 1024 1 31847459 (h6% "AQAAAAGAAAADAAAABWAAAAlgAAAQsAAAHbgAADSsAABcDgAAnU2AAQSwQAGfvgACeUzQA5LWqATcY8QGLrX8B00lQAfzYXKH7Yy3RzDKgKXlnAsUWor4yuQY+3G8W0+69Nni3g"),
   padded 70 1024 1 28934512 (h6% "AQAAAAKAAAAEAAAABwAAAAxgAAAV0AAAJpQAAEO2AAB0/wAAxVeAAUJjQAH6RmAC9sZQBDW/KAWg0zwHCKvuCClyAwi75IkIj7K6h6Nl/6Yq8rPEfXV6ivIndInAmjlU9bUw7w")]
 def p540x26 : Grid := ⟨129, 55, 50, 75, 8, 36, 540, 11363, 10000⟩
-theorem ok540x26 : p540x26.block v540 540 70 26 26 g540x26 = true := by
-  apply Grid.verify_ok 8
-  decide +kernel
 def g540x52 : List ℕ := [
   padded 70 2048 1 26288247 (h6% "AgAAAAMAAAAFQAAACUAAABAwAAAcaAAAMdQAAFaeAACT8wAA9lEAAYyuQAJlfSADiM3ABO/0KAZ9PJwH+KpWCRdsGgmQXAIJODhSiBg5XKZwRfTEn7Neav+tNB3EnAA09oA/rQ"),
   padded 70 2048 1 23840219 (h6% "AgAAAAQAAAAHAAAADEAAABUwAAAlAAAAQGQAAG7KAAC6/QABMy+AAeeUQALmgEAENX8wBcg+IAd4logJBUTKChzD9Qp1RZmJ6lY3iJFacua2yYfkwd67AwzqeG3IdW8e9z+rYA"),
@@ -1060,9 +848,6 @@ def g540x52 : List ℕ := [
   padded 70 2048 1 50171 (h6% "QAAAAEAAAABwAAAAmAAAANAAAAEeAAABgwAAAgcAAAKxAAADhiAABIpQAAW9YAAHGfwACJPoAAoXTAALiQQADMi6wA20wgAOL0vADiQZgA2NQVgMdZ8uCvf2DAk6o28HaNE8harj+eQgIG5i2w8CaeErHcEtWw5Cs/BcH2bGDfA4beNgnfr1r4+IFVoX6IUda/xG2lH/jUq6//avzw"),
   padded 70 2048 1 43411 (h6% "QAAAAGAAAACQAAAAyAAAARQAAAF0AAAB9QAAApuAAANvgAAEdoAABbNAAAcj0AAIv6QACnYOAAwtyQANxfUADxkUgBAB36AQYWLwECUugA9MBeAN55dMDBpiDQoR/waH/xpaRg0tgCRcF10S/QJ2sfLm1ck1138et6EYTGg3wXo47oKL3iIjNU+SUsgn6sEUa/yq8Ln/mnkO//fZbQ")]
 def p540x52 : Grid := ⟨129, 55, 59, 75, 8, 62, 540, 12512, 10000⟩
-theorem ok540x52 : p540x52.block v540 540 70 52 27 g540x52 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x79 : List ℕ := [
   padded 70 3072 1 37562 (h6% "QAAAAIAAAADAAAABCAAAAWgAAAHkAAAChgAAA1eAAARewAAFoWAAByEQAAjZEAAKvKwADLXYAA6k/AAQYtuAEcSVABKhk0AS2owwEmAUUBE2/8APeRvuDVGfOAr14pOInB/aBnKR/ySZKqkjHybEagSCSVE+KT24uzOWRWmZH565Z+icXkanSs+bv7P37MkGE/0EzPn/pilI//jeGQ"),
   padded 70 3072 1 32443 (h6% "gAAAAMAAAAEAAAABWAAAAdQAAAJ0AAADQQAABEeAAAWOAAAHGQAACOhgAArz0AANKWAAD2xcABGV4AATd6EAFOEygBWnKqAVqv1AFOHFiBNYE9ARMVmyDqKfzQvpjGgJQegIBtxF0sTYCVGTQdqYShYuJBlGZ+euvrKJdGrunzw528T+3mkSTE+khePX7qcUc/1WaG3/sKVy//nFFQ"),
@@ -1131,9 +916,6 @@ def g540x79 : List ℕ := [
   padded 70 3072 1 6 (h6% "BAAAAAYAAAAIAAAACQAAAApAAAALgAAADLAAAA3oAAAPFAAAEDIAABE0AAASDgAAErOAABMaAAATORAAEwroABKNsAARw7wAELOwAA9oKoAN7wrADFhewAq1GxAJFb4YB4kOPAYbF/wE1IezA7psIgLOXlHCDvzUAXieeLEGHL+wsZhMIHUgbRpLMBysLvxflhyX1ApQ9FuCKc3rs4WJLN9TDoEtradTnnbg4pHtdZtClTy1YyEfBCQ+j7lKtWftdLcz+3wWBf78i6r/ysMaf/YdBz/+W9Of/8KbD//4Q1f//y6L///uGf///tD////u"),
   padded 70 3072 1 6 (h6% "CAAAAAgAAAAKAAAADAAAAA2AAAAO4AAAEGAAABHQAAATPAAAFIoAABWvAAAWnIAAF0PAABeZwAAXlVAAFzGYABZuiAAVUTgAE+PMABI03IAQVm7ADlyKgAxboRAKZvUACI8ygAbhYv4FZlYkBCKIAYMWeWmCP2AkAZgLYnEZ1wQIvYzc/Hwcj3BPHd4iMRwnbh2x/NcRgJ/LihCZyxWnbSmDG5LMcaywoNzi+GqZdl9Vnrz5MLrfGiJqD7/0cKfvVQqr+/kXsf8aacT/0ULyf/djmj/+lPNf/8tgL//5a8f//09L///xAf///wD////w")]
 def p540x79 : Grid := ⟨130, 55, 71, 75, 8, 92, 540, 13982, 10000⟩
-theorem ok540x79 : p540x79.block v540 540 70 79 33 g540x79 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x112 : List ℕ := [
   padded 70 2048 1 7 (h6% "CAAAAAgAAAAMAAAADgAAAA+AAAARgAAAE0AAABUQAAAW0AAAGHgAABn6AAAbQAAAHDsAABzaQAAdEYAAHNewABwpkAAbCZwAGYC2ABedfgAVc4GAExm8gBCo0KAOORUAC+C+QAmyVvwHu7MuBgV1SASTJbeDY8hSgnLLVKG5JBlBLm5jKMnq3+iDRcB8Uxu8bzM/syYey47U0gtYqGpR9RvlxNAOwygn122xzsUW5PFN/XcXIkq9ODBMXy5jpW/GCZ1H8Qe1E/xpO13/NPlg/9b9z3/4gQk//sZzn//S6O//+mhX//9q8///83H///8q////8Q"),
   padded 70 2048 1 7 (h6% "CAAAAAwAAAAQAAAAEgAAABSAAAAWwAAAGOAAABsQAAAdKAAAHxgAACDQAAAiNQAAIzSAACO9QAAjwgAAIzqAACImGAAgixwAHndeABv/TgAZPI6AFkwJgBNLsKAQWCzgDYrKOAr319wIrajqBrRGcgUNyS8DtzqkQqnOC+HcPE2RRBJQ8NbMkdSKqi4iVzE43DVq6FAf5oZOUpWD9kqSeZQF4ZBvezRbYYG2ugWW5tJNdHfEslO9cygX30EuuS/LodaH8pQF4/zOl7H/TMZs/9wU9H/5fHC//vGtn//Zbu//+0En//+Cg///9X3///9M////8g"),
@@ -1202,9 +984,6 @@ def g540x112 : List ℕ := [
   padded 70 2048 6 70 (h6% "JjAAACIsAAAeP8AAGnqAABbpiAATl5AAEIyYAA3N1wALXcWACTxQQAdnI8AF2gyQBI9n+AOAl/QCpnM2AfmqtwFzHzIBDCPFgL6spWCFas+wW9b2yD4uv1QpZ9sOGxx8qxF0SR6LDFmUxuA5MsQ1Ip7CiC06KX+jVqzfZU+sgAe97Ug//qWoK32d1gTpDIvoz28WXJTtc1wONKHBimdY6NaiKHemudA9FDAzHwJgxI+svvUH5ZbRU/fqhcn9nd6W/1MMTX/Q9AG/876QH/zzFw//Rr1H/9Y4k//3Ed3//jJE//+oJX//8Eg///1Y3///kY///+03///78////rH///9u////uQ"),
   padded 70 2048 7 73 (h6% "F6HAABUH4AASgyAAEBz4AA3c+AALySAACeWgAAg034AGt49ABWzVYARSg1ADZVtIAqFZNAIB/JIBgo08AR5XvIDQ3jNAlfzRoGoBw3BJuZAwMnGrRCHzVwAWeRxoDqD6mYldJWkF5Mato6XJz6I4U8ORVDOPMMhVhiJ0FlAlQjiBH6U0ZqOUmXiiSz+G78YP7jVTOldncbMl7w7i4VRedULw5LwmrcEeqTiVT4xrrNfaSFWD9BsQAfxhkNL+8IIAf7OBmL/rUX+f+qUzD/6s5Gf/sAsj/+4UNf/8MVT//zxTf//a+z//+Wif//7jz///0Xf///fT///+Hf///1j///+1")]
 def p540x112 : Grid := ⟨131, 55, 80, 84, 8, 125, 540, 15800, 10000⟩
-theorem ok540x112 : p540x112.block v540 540 70 112 33 g540x112 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x145 : List ℕ := [
   padded 70 4096 7 75 (h6% "HSsAABnQYAAWmLAAE46YABC66AAOJA4AC842AAm7QoAH6v9ABltc4AUIxCAD7m/QAwbM5AJL1hwBt2dAAUODdoDqjEBAp2hGoHWaq1BRTJQQN0tt4CT+vuYYWFm2D8GCr4oHJ4EGRsLdo90AKsJWufihZIwBHNDpg5x4enP+RGl44CZFHIRVGooOy3r0MUYqh6JzRegMDbgHTyLk4JsGdg2mtrx0eFfexhYLT5bD7ifd2+sL9UwLqfzDT6j/Dpq4f7xlGD/t1Pof+1MY7/7ZtXf/uwhD//Ciwf/8wW7//1o+f//g0L//+njf//8R7///2Jf///jT///+Nf///1j///+z"),
   padded 70 4096 6 77 (h6% "R+eAAD9JAAA3FiAAL2ggAChSWAAh4kAAHB9YABcLhAASo48ADt/kgAu1dUAJFqjwBvRO0AU+gIwD5Wg6Atnh1wIN8+6BdR+IQQSKLeCzB61weQpiSFCBVtg0qzKaIeQCVRVyqyGNWX+KSCwlFkTr3ZiS6mvU8bMxoJT5yXJMjTM4q06nFe4rM0u312om/myIu7yGoiA6e3lonh3NjjUc7Zpya3l6+Za9wf39H0CwOu/CS/6X7MVQu/o4Ay3+U3ai/4i04H/gIpA/99l5X/4CFi//iTon/+Wzc//6et3//uei///Lin//9r0///5xH///vQ////M3///8k////q3///9i////sg"),
@@ -1263,9 +1042,6 @@ def g540x145 : List ℕ := [
   padded 70 4096 15 359 (h6% "AeU+LoE/5iZA0F0GQIYTdahVOgSENYPS4iExRhMUVgxyDE65tMdbr2HEWJfd0olMfLl2dEkQ1XGAJnhIGnhDB9OcJPP2NBQpDTjK474bZdOXloMW/YENn/xUMtkYz/BwgstoOfG2tZ2tMfmPIDJ8R615E6PiMibB9Xcw3vxbu7p+xQWEP5gQwl/eh6wv9X04l/zInYP/CrC5/7jndP/r+Sd/+oWiv/6L15//oEMP/+gj9//6PWP//qap//+xKv//7jh///vov//++d///7Jv///jp///88P///o5///9LP///pg"),
   padded 70 4096 14 368 (h6% "BDGRtILAL77ByF35ASQzAtC40vI4c3zjFEdJRp4rd80hGi8vOQ+VNjCJKatCJVLvEpMOrUq5vE2WwPljIKiKc4uTTAzdwilZOq5WQzfYC+A+xEZHxvuLS2Zw+bcnYTrjIS3XdMPc+7u1uJReZL0xL2kVPbfJw5yL7Oy4/flwSRD9y1P4f0acfb/Emewf7XD2T/pZkzf+U0Sr/4RhHf/dWwb/9pJjf/2Ctj//XN5f/9eJr//2Rff//bq7//97Yf//4e7///j2f//+LL///25f///IT///51f///Q7///6Nf///R7///6P")]
 def p540x145 : Grid := ⟨131, 55, 88, 100, 8, 160, 540, 17987, 10000⟩
-theorem ok540x145 : p540x145.block v540 540 70 145 28 g540x145 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x173 : List ℕ := [
   padded 70 2048 15 378 (h6% "AlCLTsGCuQ3g+WF58J7ifAhkAie8PjBj9iY0QKUXL7PqDecUmEg8hMmk0leD4soe3UGYYMR05uOJBIEYOE9HZxI+pxUOZlUtlNOrXedSpgvEb9MwUH2VqyxhzN3wRnRykAjPOsuSKt4Fmj7vQ0gCR7sVCcPnWn0h91/M6v0MNBF/AzCOP61qUh/lrEkv99DcV/2FYQv/RNkh/8pPiv/xB69/+/JWv/7vYx//uo7v/+7bB//75TP//wtZ///IKP//8z9///zzP///LR///7rP///kd///84P///n9///9CP///oU"),
   padded 70 2048 15 388 (h6% "Ao0XRQGoHGDBECKrwKyHyZhsEdDsQuEBrCjj/CkYs3e+jr45+4ix8+eFEWI1MutlJBmppBo877B/MIWAetRJke9kqCDwhVWsgUrLmOaKtiapRas8VUbVsG/ZVOAyWtlzguF+Oy9tA54txgQPUxXRt8Eo4LvpowiN+DZCEP1Y/kF/HgJ7P7aMCd/os7uP+MtLl/3UEZP/XOLt/9Fxvv/zFbp//IVJP/8XKF//xPmv//F+R//8ijv//zI5///Q8v//9SV///1Wv///P5///72v///kl///81P///nZ///89P///ns"),
@@ -1314,9 +1090,6 @@ def g540x173 : List ℕ := [
   padded 70 2048 24 1134 (h6% "EbFqxWmZLwQlKmHhgsI6VmF2a5VSxSOJrGcgN3q1nyidG7n/0Y5DnEDHTf9HC7m4WrnkqOcm9YZRRXwMbt4+iHs333bdrC/OwUP37p4fa/n4uFX98lRo/1A4BX/GUYO/7W8SX/okDK/+MBXX/3NwW//WS03/8+Kk//yOHX//CnE//7z4X//uAu//+zmH//662///p0n//+Yy///3o3///OY///6y3///Z8///7b3///cI///7jX///cg///7kQ"),
   padded 70 2048 22 1160 (h6% "SPHkLSdzF2EVKwXoK0YE1TX2FcR7IY6y3aJdCm7ZFi/zcAqVpbmLRardbLy67vzM3EebmC372bHibfGc/xL6rrw1fhEQ3z9PDXPfwdGWb+qH2sf4uEZr/ZOS2f81UyL/vw67f+uY47/5t8yf/hrm7/9wsxf/1o2D//RDLf/8vmT//x0bf//DMT//79Rf//uq7//+zEf//6Pj///g9f//9Aj///rWf//9mb///tbf//9tj///tzf//9uz///t3f//9u7///t3")]
 def p540x173 : Grid := ⟨127, 53, 84, 120, 8, 184, 540, 19659, 10000⟩
-theorem ok540x173 : p540x173.block v540 540 70 173 23 g540x173 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x196 : List ℕ := [
   padded 70 5120 24 1188 (h6% "EsYBgUofR5mFanKlIuBiMsmEZucsy4Xh0Gn++Os25FI73Eed0q6AS8l3Z5PUW8RS8iHo+0BA90GCbHy645q+y/Eq35B8HK/YToPH8hzqo/s5+13+Y3Y0/3dHyH/TiYo/8dERn/uQYC/+o+V3/5d2K//hQMX/9yT4//2AiH//TzY//9AAX//zJO///JI3//8Si///vMn//+s2///4tn///Ra///62H///ZI///7RX///am///7WH///a2///7Ww"),
   padded 70 5120 25 1216 (h6% "Cac8/SUwd8tKxMmX1Xd2HFzFi7DzZ0boZjWskWIbviuMrkSor6dOHhADuaHRUeSQ1jr1doG+fAOxsT6EGBRfdM2IL83VCefuOL2b+c6/Gf3hgeb/Sa1Hf8PYjD/shk+f+dC07/4TA0f/aY4z/9ME2f/y08D//DjGf/7wOD//tRtf/+u1T//6kEf//osb//+Z4f//4mb///aFf//8ir///pJf//9ar///sTf//9lz///s5f//9nr///s/"),
@@ -1345,9 +1118,6 @@ def g540x196 : List ℕ := [
   padded 70 5120 29 2047 (h6% "5GziV3TK+ys7gGy1njen+I9NhBTXux8wq+XIFBH2KKzO/FvQhX6sFdM/heOIX9TLta/w8xP3+tboe/5CR+X/bBMi/8+47X/wgpY/+x2DH/58fy//igLX/9yx4//1nNX//P2w//8jrX//wW8//+4tX//60K///mq3//950///zqX//+vO///3A3//+8Y///3zH//+/U///393//+/6///3/3///AA///4AA"),
   padded 70 5120 28 2092 (h6% "Acy8iDDrPwoSd7Pe3Ly5mupeuWgKz4J50gfQagor7jZEHflyAxj9nqwyfyYEVb+zMp7f5VuNr/bnOif88ZtL/v1uVf+r91T/5SZ1f/eRZD/9Zcyf/zXyL//Dwxf/7lVr//rk/f/+inr//5W5f//hhT//9wFf//0vz///CZf//6Ij///Ycf//7gr///d1f//71L///fBf//75j///fQf//76T///fTf//76b///fT")]
 def p540x196 : Grid := ⟨125, 52, 78, 135, 8, 203, 540, 21092, 10000⟩
-theorem ok540x196 : p540x196.block v540 540 70 196 13 g540x196 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 def g540x209 : List ℕ := [
   padded 70 5120 30 2139 (h6% "dBoG/TszqB6eFtb0Dz+yF3e1Y5N743CLdfU3iCb7/FXxfobg/L93n1ofz2oT7+7z/Ef6HHbr/f9rlf9UgqT/x4/yf+28BD/6MCgf/i6oz/9w9Tf/1MhD//MpLf/8Puj//urJf/+wyD//6WMf//l1D//+CSf//15j///Gyf//6XT///Y+f//7fr///dYf//7wb///eWf//7zz///eif//70j///ek"),
   padded 70 5120 31 2186 (h6% "OnxJNB3I7TPvHxFb56fsusPd9zKh8wZWkPsfAkp+MO87P1bFG1/DDh7P6mDOd/hx/9v9ZrJ1/x68Vv+081R/52d5v/gSqh/9fPQv/zeyV//Cq9v/7Yo1//qIyP/+Z/V//4p5v//eY1//9lwv//0t5///IsP//7bB///lJv//9RN///spP//9u5///ucP//91p///u1P//93F///u6P//93U"),
@@ -1376,8 +1146,5 @@ def g540x209 : List ℕ := [
   padded 70 5120 37 3565 (h6% "/WOZLn8Kxhy/pzXM3+BHya/00nWH/B2A2/6rNqn/jOGO/9msD3/zbLS/++80X/60bW//l+OX/9/DI//2JN3//QSi//8afn//uu0//+rvX//5Xo///ctX//808///sDH//93u///wgH//+KW///xsn//+PK///x/X//+QS///yDn//+Qi///yEg"),
   padded 70 5120 37 3639 (h6% "/ak4CH8lLa4/sRUSn+PrGo/2JKgn/JaBE/7V26X/m66y/967AH/1IFg//H9v3/7jaQ//pvFH/+SBI//3nLn//Xbu//88mX//xOa//+3JH//6KY///gHH//9Cy///s13//958///wgX//+JO///xe3//+NI///xuH//+OC///xxn//+OQ///xyA")]
 def p540x209 : Grid := ⟨125, 52, 80, 142, 8, 219, 540, 22379, 10000⟩
-theorem ok540x209 : p540x209.block v540 540 70 209 13 g540x209 = true := by
-  apply Grid.verify_ok 32
-  decide +kernel
 end GF
 end ShrincsGolfCandidate.Match.Pair

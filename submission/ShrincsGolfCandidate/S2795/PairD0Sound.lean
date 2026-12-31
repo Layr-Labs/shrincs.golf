@@ -14,7 +14,6 @@ noncomputable def k1Q (KT : List (List (List ℕ))) (a b x : ℕ) : ℚ := ∑ y
 noncomputable def famQ (f : FamL) (g : ℕ) : Fam :=
   ⟨fun x y => ((nth 0 (nth [] f.E x) y : ℕ) : ℚ) / 2 ^ (2 * g), (f.be : ℚ) / 2 ^ 16, (f.e1 : ℚ) / 2 ^ 16, (f.e0 : ℚ) / 2 ^ 16⟩
 theorem tabQ_eq (V : List (List (List ℕ))) (e : ℕ) : tabQ V e = tabN V e := rfl
-theorem kdQ_eq (KT : List (List (List ℕ))) : kdQ KT = kdN KT := rfl
 theorem k1Q_eq (KT : List (List (List ℕ))) : k1Q KT = k1N KT := rfl
 theorem famQ_eq (f : FamL) (g : ℕ) : famQ f g = famN f g := rfl
 theorem d0_up {I : Type} [Fintype I] [DecidableEq I] {q : ℕ} (hI : Fintype.card I = q) {Φ : (I → Owner) → Owner → Owner → ℚ}

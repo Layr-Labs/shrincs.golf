@@ -132,7 +132,6 @@ def rate (d : Input) (y k j : ℕ) : ℚ :=
   slk y * max (d.endpoint 0 k j) (d.endpoint y k j)
 theorem rate_nn (d : Input) (y k j : ℕ) : 0 ≤ d.rate y k j :=
   mul_nonneg (zero_le_one.trans (slk_one y)) (le_max_of_le_left (by unfold endpoint; positivity))
-theorem rate_weak (d : Input) (k j : ℕ) : d.rate 2 k j = d.weight k j := rfl
 theorem rate_le (hc : d.Checked) {k j V : Nat} (hk : k < 3) (hy : y < 3)
     (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) :
     (d.len.choose j : ℝ) * ((Sheet.slot k : ℝ) / V) ^ j * (1 - (Sheet.slot k : ℝ) / V) ^ (d.len - j) ≤
@@ -208,15 +207,6 @@ theorem ev_all (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos �
   refine (Finset.sum_le_sum fun p _ => mul_le_mul' le_rfl (h p)).trans ((sum_class hy hS fun k => ofQ (X k)).trans (le_of_eq ?_))
   rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (hX k (Finset.mem_range.mp hk))]
   exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
-theorem ev_diag (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List S2769.PairedVerify.Item → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
-    (h : ∀ p, expectedValue (tape P d.w.cap) (f p) ≤ ofQ (X p.sh)) :
-    ∑ p, rr S p ^ 2 * expectedValue (tape P d.w.cap) (f p) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * (Sheet.slot k / Sheet.Y y * X k)) := by
-  have e : ∀ p, rr S p ^ 2 * expectedValue (tape P d.w.cap) (f p) ≤ rr S p * ofQ (Sheet.slot p.sh / Sheet.Y y * X p.sh) := fun p => by
-    rw [sq, mul_assoc, qmul (by positivity)]
-    exact mul_le_mul' le_rfl (mul_le_mul' (rr_le hy hS p) (h p))
-  refine (Finset.sum_le_sum fun p _ => e p).trans ((sum_class hy hS fun k => ofQ (Sheet.slot k / Sheet.Y y * X k)).trans (le_of_eq ?_))
-  rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (mul_nonneg (by positivity) (hX k (Finset.mem_range.mp hk)))]
-  exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
 noncomputable def overflow (S : Finset HTPos) (t : List S2769.PairedVerify.Item) : ℝ≥0∞ :=
   ∑ p, rr S p * if 129 ≤ (chs p t).length then 1 else 0
 theorem ev_overflow (d : Input) (hP : ReferenceKey S P) (hy : y < 3)
@@ -249,9 +239,6 @@ theorem total_eq (U : ℕ) (H : Set Selection) : total U H = covDir U H + gap U 
   by_cases h : coveredD U H t
   · simp [h, covered_of_direct h]
   · by_cases h' : covered U H t <;> simp [h, h']
-theorem total_nn (U : ℕ) (H : Set Selection) : 0 ≤ total U H := by
-  rw [total_eq]; exact add_nonneg (direct_nn _ _) (gap_nn _ _)
-theorem total_one (U : ℕ) (H : Set Selection) : total U H ≤ 1 := umean_le_one_of_ind _
 theorem total_nil (U : ℕ) : total U (lst []) = 0 := by
   rw [show lst [] = ∅ by ext; simp]
   simp only [total, if_neg not_covered_empty]
@@ -307,12 +294,6 @@ theorem Local.ev (h : Local K f B) (hc : d.Checked) (hP : ReferenceKey S P)
   d.ev_all hy hS _ _ (fun _ hk => ticket_nn (h.nnB hk)) fun p =>
     loads hc hP hy hS p _ (h.nn _ (sh_lt p)) (h.nil _ (sh_lt p)) hK (h.cut _ (sh_lt p))
       _ (h.bound _ (sh_lt p))
-theorem Local.ev_diag (h : Local K f B) (hc : d.Checked) (hP : ReferenceKey S P)
-    (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (hK : K ≤ 128) :
-    d.diagCost S P f ≤ ofQ (d.diag y K B) :=
-  d.ev_diag hy hS _ _ (fun _ hk => ticket_nn (h.nnB hk)) fun p =>
-    loads hc hP hy hS p _ (h.nn _ (sh_lt p)) (h.nil _ (sh_lt p)) hK (h.cut _ (sh_lt p))
-      _ (h.bound _ (sh_lt p))
 theorem acc_pos : 0 < Sheet.acc := by decide +kernel
 def MeanGrid (B : Rates) : Prop :=
   ∀ k < 3, ∀ q, 1 ≤ q → q ≤ 128 →
@@ -331,6 +312,5 @@ theorem others (hc : d.Checked) {S : Finset HTPos} {y : Nat} (hy : y < 3) (hS : 
       _ = gam * rr S p + gam * oth (rr S) p := by rw [← mul_add, h1, mul_one]
       _ ≤ _ := add_le_add h2 le_rfl
   exact (ENNReal.add_le_add_iff_left (qtop _)).mp h3
-theorem inflation : (1 + 1 / 10 ^ 9 : ℚ) ^ (2 * 128) ≤ 1 + 1 / 10 ^ 6 := by decide +kernel
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Input

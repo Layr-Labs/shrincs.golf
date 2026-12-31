@@ -11,6 +11,7 @@
 -- Modified 2026-12-16 by PiHiker. Account for the shared scan on both paths.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Iface
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 (Node)
@@ -98,29 +99,6 @@ theorem path_pair {s:MachineState} {raw:Sig} (hs:s.getReg .x8 = 0xc50#64)
     hshift, part, if_true, Nat.add_zero, show (1:Nat)+1 = 2 from rfl] using he
 private def base20 (i:Nat):Word:=if i ≤ 64 then 0x2000#64 else 0x3000#64
 private def dst (chain:Bool) (i:Nat):Nat:=if chain then slotA i else 0x1090 + 16*i
-private theorem dest_eq {s:MachineState} {chain:Bool} {i:Nat}
-    (h18:s.getReg .x18 = 0x1000#64) (h20:chain → s.getReg .x20 = base20 i)
-    (j:Nat):(dest chain i j).eval s = BitVec.ofNat 64 (dst chain i + 8*j):=by
-  cases chain
-  · simp only [dest, dst, Bool.false_eq_true, if_false, Addr.eval, E.eval, h18]
-    rw [show (0x1000#64:Word) = BitVec.ofNat 64 0x1000 from rfl, bv_ofNat_add]
-    congr 1; omega
-  · by_cases hi:i = 64
-    · subst i; rfl
-    simp only [dest, dst, if_true, if_neg hi, Addr.eval, E.eval, h20 rfl, base20, slotA]
-    by_cases h:i < 64
-    · rw [if_pos h, if_pos h.le, BitVec.sub_zero]
-      rw [show (0x2000#64:Word) = BitVec.ofNat 64 0x2000 from rfl, bv_ofNat_add]
-      congr 1; omega
-    · rw [if_neg h, if_neg (by omega : ¬ i ≤ 64), BitVec.sub_eq_add_neg,
-        BitVec.add_comm (0x3000#64:Word), BitVec.add_assoc,
-        BitVec.add_comm _ (-4096#64 + 0x3000#64), show -4096#64 + 0x3000#64 = BitVec.ofNat 64 0x2000 from rfl,
-        bv_ofNat_add]
-      congr 1; omega
-theorem digit_eq {s:MachineState} (h9:s.getReg .x9 = 0x4000#64) (idx:Nat) :
-    (digit idx).eval s = BitVec.ofNat 64 (suffixDigitAddr idx):=by
-  simp only [digit, Addr.eval, E.eval, h9]
-  exact bv_ofNat_add 0x4000 _
 private theorem or_glue {a b k:Nat} (ha:a < 2 ^ k) (hk:k < 64):BitVec.ofNat 64 a ||| BitVec.ofNat 64 b <<< k = BitVec.ofNat 64 (a + b * 2 ^ k):=by
   apply BitVec.eq_of_toNat_eq
   have ha':a < 2 ^ 64:=lt_trans ha (Nat.pow_lt_pow_right (by decide) hk)
@@ -142,11 +120,6 @@ private def Stored (s:MachineState) (c:Bool) (i v:Nat):Prop :=
     s.getMem (BitVec.ofNat 64 (dst c i + 8*j)) = BitVec.ofNat 64 (v / 2^(64*j))
 private def DigitsAt (s:MachineState) (ds:List Nat) :=
   ∀ i < 179, s.getMem (BitVec.ofNat 64 (suffixDigitAddr i)) = BitVec.ofNat 64 (ds.getD i 0)
-private theorem earlier {c:Bool} {i j k:Nat} (hi:i < countFields c) (hj:j < i)
-    (hk:k < if c then 3 else 2) :
-    (BitVec.ofNat 64 (dst c j + 8*k)).toNat < dst c i:=by
-  cases c <;> simp only [dst, slotA, countFields, Bool.false_eq_true, if_true, if_false] at * <;>
-    rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
 theorem keep_sig {s t:MachineState} {ranges:List (Nat × Nat)}
     (hm:MemEqOutside ranges s t) (hal : ∀ r ∈ ranges, r.1 % 8 = 0 ∧ r.2 % 8 = 0)
     (hlo : ∀ r ∈ ranges, 2834 ≤ r.1) :

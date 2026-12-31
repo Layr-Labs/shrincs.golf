@@ -9,8 +9,6 @@ open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range)
 open ShrincsGolfCandidate.S2769.Fold (row)
 variable (h : Hash)
 open ShrincsGolfCandidate.S2795.Scheme (seqM)
-theorem eval_seq7 {α : Type} (f : Nat → OracleComp HashSpec α) (n a : Nat) : evalWithAnswerFn h (seqM f n a) = (List.range n).map fun j => evalWithAnswerFn h (f (a + j)) := by
-  rw [S2795.Scheme.eval_seqM, List.range'_eq_map_range, List.map_map]; rfl
 def coef (seed : BitVec 128) (l tree : Nat) : List Nat := evalWithAnswerFn h (coefsM seed l tree)
 def cval (seed : BitVec 128) (l tree lf : Nat) : S54F.Table :=
   let r := row l

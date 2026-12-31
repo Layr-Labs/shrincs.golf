@@ -38,9 +38,6 @@ private theorem size_split (s : List (Nat × List Byte)) :
 theorem folds_len : folds.length = 3504 := by
   rw [folds,size_split,List.map_take,dataSections_layout]
   rfl
-theorem tail_len : fixedTail.length = 12432 := by
-  rw [fixedTail,size_split,List.map_drop,dataSections_layout]
-  rfl
 theorem plain_bytes : (dpBytes 43 0 11).length = 12520 := by
   rw [dpBytes,dpPack_length,List.length_append,List.length_replicate,List.length_replicate]
   rfl

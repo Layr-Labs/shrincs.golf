@@ -267,31 +267,6 @@ theorem first_hit (r : ℕ) (k : Fin 4) (x y : Fin 16) :
   have e : y.val ≠ x.val := mt Fin.ext h
   simp only [nt,h,e,if_false,and_false]
   split <;> decide
-theorem hits (a : Marks q) (r : ℕ) (v : Fin q → Paired.Start) :
-    ∑ x : Fin 16, population (fun i => nt r (a i) x.val (v i).1.val) 0 =
-      population a 0 + population a 1 := by
-  rw [← active_size]
-  simp only [population_of,Gross.total,card_filter,active,first_hit]
-  rw [sum_comm]
-  refine sum_congr rfl fun i _ => ?_
-  by_cases h : a i ≤ 1 <;> simp [h]
-theorem hits0 (a : Marks q) (v : Fin q → Paired.Start) :
-    ∑ x, population (nextState 0 a (draw0 (x,v))) 0 =
-      population a 0 + population a 1 := hits a 0 v
-theorem hits1 (a : Marks q) (v : Fin q → Paired.Start) :
-    ∑ x, population (nextState 1 a (draw1 (x,v))) 0 =
-      population a 0 + population a 1 := hits a 1 v
-theorem roots_hit [NeZero U] (v : Fin q → Fin 64) :
-    ∑ x : Fin U, population (beginAt x v) 0 = q := by
-  have E (w : Fin 64) (x : Fin U) :
-      clsN 0 (w.val % U) x.val = 0 ↔ Fin.ofNat U w.val = x := by
-    conv_rhs => rw [← Fin.val_inj]
-    change clsN 0 (w.val % U) x.val = 0 ↔ w.val % U = x.val
-    unfold clsN
-    split_ifs <;> simp_all
-  simp only [population_of,Gross.total,card_filter,beginAt,E]
-  rw [sum_comm]
-  simp
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -312,12 +287,6 @@ theorem leaves_sq (U : ℕ) (s t : Bool) (a b : Marks q) :
   rw [← leaves_eq, ← leaves_eq, ← leaves_eq]
   simp only [ticket,false_and,if_false]
   exact avg_cs _ _
-theorem heads_sq (U : ℕ) (s t : Bool) (a b : Marks q) :
-    heads U s t a b False ^ 2 ≤
-      heads U s s a a False * heads U t t b b False := by
-  rw [← heads_eq, ← heads_eq, ← heads_eq]
-  simp only [ticket,false_and,if_false]
-  exact avg_cs _ _
 theorem leaves_nn (U : ℕ) (s t : Bool) (a b : Marks q) :
     0 ≤ leaves U s t a b False := by
   unfold leaves avg
@@ -325,47 +294,6 @@ theorem leaves_nn (U : ℕ) (s t : Bool) (a b : Marks q) :
   simp only [false_and,pow_one]
   exact mul_nonneg (mul_nonneg (Live.portion_bounds _ _ _ _).1
     (Live.portion_bounds _ _ _ _).1) (walk_nn _ _ _ _ _ _ _)
-theorem heads_nn (U : ℕ) (s t : Bool) (a b : Marks q) :
-    0 ≤ heads U s t a b False := by
-  unfold heads avg
-  refine umean_nonneg fun v => umean_nonneg fun x => sum_nonneg fun y _ => ?_
-  simp only [false_and,pow_one]
-  exact mul_nonneg (mul_nonneg (Live.portion_bounds _ _ _ _).1
-    (Live.portion_bounds _ _ _ _).1) (leaves_nn _ _ _ _ _)
-theorem drop (U : ℕ) (v : Fin q → Fin 64) (x y : Fin U) :
-    heads U (tag x.val) (tag y.val) (beginAt x v) (beginAt y v) (y = x) ≤
-    heads U (tag x.val) (tag y.val) (beginAt x v) (beginAt y v) False := by
-  by_cases h : y = x
-  · subst y
-    rw [← heads_eq,← heads_eq]
-    refine umean_mono fun w => umean_mono fun i => sum_le_sum fun j _ => ?_
-    have E (f : Faces → ℚ) : ticket (x = x ∧ j = i) (f i) (f j) ≤
-        ticket (False ∧ j = i) (f i) (f j) := by
-      simp only [ticket,false_and,if_false,true_and]
-      by_cases H : j = i
-      · rw [if_pos H,H]
-        exact mul_self_nonneg _
-      rw [if_neg H]
-    exact E (facePrice U (tag x.val) (beginAt x v) w)
-  rw [show (y = x) = False by simp [h]]
-theorem leaves_price {f : Pop → ℚ} (C : clean f)
-    (H : ∀ s (a : Marks q), walk U s s 6 start a a False ≤ f (population a))
-    (s : Bool) (a : Marks q) :
-    leaves U s s a a False ≤ opening U s 1 f (population a) := by
-  simp only [leaves,false_and]
-  exact begin_price (by decide : (1 : Fin 15).val < 14) draw1 sample1_eq a (hits1 a)
-    (F := fun u v => walk U s s 6 start u v False) C
-    (fun u v => cap_product (walk_cs _ _ _ _ u v) (walk_nn _ _ _ _ _ _ _)
-      (walk_nn _ _ _ _ _ _ _) (H s u) (H s v))
-theorem heads_price {f : Bool → Pop → ℚ} (C : ∀ s, clean (f s))
-    (H : ∀ s (a : Marks q), leaves U s s a a False ≤ f s (population a))
-    (s : Bool) (a : Marks q) :
-    heads U s s a a False ≤ opening U s 0 (f s) (population a) := by
-  simp only [heads,false_and]
-  exact begin_price (by decide : (0 : Fin 15).val < 14) draw0 sample0_eq a (hits0 a)
-    (F := fun u v => leaves U s s u v False) (C s)
-    (fun u v => cap_product (leaves_sq _ _ _ u v) (leaves_nn _ _ _ _ _)
-      (leaves_nn _ _ _ _ _) (H s u) (H s v))
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -382,34 +310,6 @@ open Pair54.Row.Live (population Pop seed)
 variable {q U : ℕ}
 def rootCost (U q : ℕ) (f : Bool → Pop → ℚ) :=
   (q:ℚ) * ((3 * seed U (per (f true)) q 0 + 5 * seed U (per (f false)) q 0) / 8)
-theorem one_root [NeZero U] (hu : Pair54.Lane.Route U) (x : Fin U) (g : Pop → ℚ) :
-    umean (Fin q → Fin 64) (fun v => g (population (beginAt x v))) = seed U g q 0 := by
-  refine (iid (marginal hu x) q (fun a => g (population a))).trans ?_
-  simpa only [Live.startMean,zero_add] using Live.seed_eq hu g q 0
-theorem root_price [NeZero U] (hu : Pair54.Lane.Route U)
-    {f : Bool → Pop → ℚ} (C : ∀ s, clean (f s))
-    (H : ∀ s (a : Marks q), heads U s s a a False ≤ f s (population a)) :
-    products U q ≤ rootCost U q f := by
-  rw [products_eq hu, roots, rootCost,← Live.lane_mean hu,← umean_mul_left]
-  refine le_trans (b :=
-    umean (Fin q → Fin 64) (fun v => umean (Fin U) fun x =>
-      (q:ℚ) * per (f (tag x.val)) (population (beginAt x v)))) ?_ ?_
-  · refine umean_mono fun v => ?_
-    let u (x : Fin U) := f (tag x.val) (population (beginAt x v))
-    let k (x : Fin U) := population (beginAt x v) 0
-    rw [umean,umean]
-    refine div_le_div_of_nonneg_right ?_ (by positivity)
-    refine (sum_le_sum fun x _ => sum_le_sum fun y _ => drop U v x y).trans ?_
-    rw [show (q:ℚ) = ((∑ x, k x : ℕ) : ℚ) from congrArg Nat.cast (roots_hit v).symm]
-    exact total (k := k) (u := u) (fun x => (C _).1 _)
-      (fun x h => (C _).2 _ h)
-      (fun x y => cap_product (heads_sq _ _ _ _ _) (heads_nn _ _ _ _ _) (heads_nn _ _ _ _ _)
-        (H _ _) (H _ _))
-  · rw [commute]
-    refine umean_mono fun x => ?_
-    rw [umean_mul_left, one_root hu]
-    unfold tag
-    by_cases h : x.val / 2 % 8 < 3 <;> simp [h]
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

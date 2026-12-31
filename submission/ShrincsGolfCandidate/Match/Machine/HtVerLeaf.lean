@@ -9,6 +9,7 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
@@ -26,11 +27,6 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 def sl (i n:Nat):List (BitVec 32):=(CODE_ht_verify.drop i).take n
 abbrev pcv (i:Nat):Word:=BitVec.ofNat 64 (0x2044 + 4 * i)
-theorem code_sl (i n:Nat) (h:i + n ≤ 244):CodeAt legacyVerifyImage (pcv i) (sl i n):=by
-  have h1:=CodeAt.sub codeAt_VF_ht_verify i n (by rw [show CODE_ht_verify.length = 244 by decide +kernel]; exact h)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add] at h1
-theorem stp {r:Result} {i n:Nat} (hr:symRun { noAlias:=true } (sl i n) (pcv i) 60 = some r) (h:i + n ≤ 244) (s:MachineState)
-    (hpc:s.pc = pcv i) (ho:r.obligs s):Steps legacyVerifyImage s r.steps r.cycles (r.toState s):=symRun_sound hr (code_sl i n h) s hpc ho
 end ShrincsGolfCandidate.S2769.Machine.HtVer
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

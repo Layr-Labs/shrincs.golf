@@ -949,13 +949,6 @@ theorem inv_step {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ
   · exact fun p t => (M2 Ψ h.mO p t).trans (dom_le dO _ (lqI hI p t))
   · exact m2R_sound hQ hq L.sq L.lJ lS lR t2 fit d1 d2 d3 r2 hI h.dY h.mV
   · exact m1R_sound hQ hq L.kt L.lD sY mY cY oY cP cK cs (ne rD) u1 u2 u3 hI h.dY h.m2
-theorem inv_r {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2 : List (List ℕ)} (L : Loc Q q KT TS SQ TJ K2) (hI : Fintype.card I = q)
-    {S : ℕ → St} {P : ℕ → Par} {Φ : ℕ → (I → Owner) → Owner → Owner → ℚ} {Ψ : ℕ → (I → Owner) → Owner → ℚ} {r : ℕ}
-    (eΦ : Φ r = pairRound (Φ (r + 1))) (eΨ : Ψ r = ownRound (Φ (r + 1)) (Ψ (r + 1))) (h : P512S.Inv q KT S Φ Ψ (r + 1)) (c : Chk q KT TS SQ TJ K2 (S (r + 1)) (S r) (P r)) :
-    P512S.Inv q KT S Φ Ψ r := by
-  unfold P512S.Inv
-  rw [eΦ, eΨ]
-  exact inv_step hQ h28 L c hI h
 end PWS
 end
 section

@@ -244,11 +244,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q20u16 : products 16 20 ≤ (4550197494424169055 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid206 Rated.verified20 Computed.valid20 Rated.checked20
-    Rated.confirmed20 Rated.signed20 i20u16 (y20u16 Computed.batch20)
-    h20u16 f20u16 j20u16 v20u16 u20u16 (by decide +kernel)
 theorem q20u32 : products 32 20 ≤ (569919007349236542 : ℚ) / 2^196 :=
   Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
     Invoice.Fast.paid206 Rated.verified20 Computed.valid20 Rated.checked20
@@ -512,11 +507,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q21u16 : products 16 21 ≤ (9434497587958288343 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid216 Rated.verified21 Computed.valid21 Rated.checked21
-    Rated.confirmed21 Rated.signed21 i21u16 (y21u16 Computed.batch21)
-    h21u16 f21u16 j21u16 v21u16 u21u16 (by decide +kernel)
 theorem q21u32 : products 32 21 ≤ (1162634095871640140 : ℚ) / 2^196 :=
   Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
     Invoice.Fast.paid216 Rated.verified21 Computed.valid21 Rated.checked21
@@ -780,11 +770,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q22u16 : products 16 22 ≤ (19229704465202125320 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid226 Rated.verified22 Computed.valid22 Rated.checked22
-    Rated.confirmed22 Rated.signed22 i22u16 (y22u16 Computed.batch22)
-    h22u16 f22u16 j22u16 v22u16 u22u16 (by decide +kernel)
 theorem q22u32 : products 32 22 ≤ (2334687739670912714 : ℚ) / 2^196 :=
   Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
     Invoice.Fast.paid226 Rated.verified22 Computed.valid22 Rated.checked22

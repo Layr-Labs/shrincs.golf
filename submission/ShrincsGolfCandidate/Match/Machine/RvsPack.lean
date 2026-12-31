@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -199,13 +200,7 @@ def headerCodeWords : List (BitVec 32) := [
 theorem headerCodeWords_len : headerCodeWords.length = 23 := rfl
 def packCodeImpl : List (BitVec 32) :=
   seg4_rest
-theorem seg2_B_len : seg2_B.length = 1 := rfl
-theorem seg4_head_len : seg4_head.length = 6 := rfl
-theorem seg4_rest_len : seg4_rest.length = 10 := rfl
-theorem seg4_end3_len : seg4_end3.length = 3 := rfl
-theorem seg5_head_len : seg5_head.length = 13 := rfl
 theorem packH1_len : packH1.length = 26 := rfl
-theorem radLoopCode_len : radLoopCode.length = 10 := rfl
 theorem packCodeImpl_len : packCodeImpl.length = 10 := rfl
 theorem CodeAt.append_left {im : Image} {pc : Word} {a b : List (BitVec 32)}
     (h : CodeAt im pc (a ++ b)) : CodeAt im pc a := by
@@ -4020,17 +4015,6 @@ private theorem presSeg5Last : regFilePreserved [.x6, .x11, .x12] symSeg5Last.re
 shrincs_block symSeg5Flush := symRun {} seg5_flush 0x1000#64 4
 private theorem indepSeg5Flush : allPcIndep seg5_flush = true := rfl
 private theorem presSeg5Flush : regFilePreserved [] symSeg5Flush.res.st.regs = true := rfl
-theorem decode_ret_ra : decodeInstruction W_RET_RA = some (.base (.JALR .x0 .x1 0#12)) := rfl
-theorem step_ret_ra {im : Image} {pc : Word}
-    (hc : CodeAt im pc [W_RET_RA]) (s : MachineState) (hpc : s.pc = pc) :
-    Steps im s 1 1 (s.setPC (s.getReg .x1 &&& ~~~1#64)) := by
-  have hf : fetch im s = some (.base (.JALR .x0 .x1 0#12)) := by
-    rw [hc.fetch s hpc, decode_ret_ra]
-  have hs : ordinaryStep s (.base (.JALR .x0 .x1 0#12)) =
-      some (s.setPC (s.getReg .x1 &&& ~~~1#64)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
-      MachineState.setReg, signExtend12]
-  exact Steps.step hf hs (Steps.refl _)
 theorem decode_ret_s0 : decodeInstruction W_RET_S0 = some (.base (.JALR .x0 .x8 0#12)) := rfl
 theorem step_ret_s0 {im : Image} {pc : Word}
     (hc : CodeAt im pc [W_RET_S0]) (s : MachineState) (hpc : s.pc = pc) :

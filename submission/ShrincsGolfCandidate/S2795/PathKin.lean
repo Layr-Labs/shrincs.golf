@@ -15,8 +15,6 @@ structure KOK (W q : ℕ) (m : ℕ → ℕ) (K : List (List (List (List ℕ)))) 
   sh : KSh q m K fun s c x e => pkD W 16 (w s c x e)
   mass : ∀ s ≤ q, ∀ c < m s, ∑ x ∈ range (s + 1), ∑ e ∈ range (s - x + 1), ∑ d ∈ range 16, w s c x e d ≤ 16 ^ s * 2 ^ 33
   top : ∀ s c x e d, 15 < d → w s c x e d = 0
-theorem pack_addF (W n : ℕ) (f g : ℕ → ℕ) : pack W n f + pack W n g = pack W n fun j => f j + g j := by
-  unfold pack; rw [← sum_add_distrib]; exact sum_congr rfl fun _ _ => by ring
 theorem pack_sumF (W n k : ℕ) (f : ℕ → ℕ → ℕ) : ∑ a ∈ range k, pack W n (f a) = pack W n fun j => ∑ a ∈ range k, f a j := by
   unfold pack; rw [sum_comm]; exact sum_congr rfl fun _ _ => by rw [sum_mul]
 theorem pack_mulF (W n c : ℕ) (f : ℕ → ℕ) : pack W n f * c = pack W n fun j => f j * c := by

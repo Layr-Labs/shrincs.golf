@@ -10,7 +10,6 @@ namespace ShrincsGolfCandidate.M167_2832.SplitPack
 open Finset
 def pack (W n : ℕ) (f : ℕ → ℕ) : ℕ := ∑ i ∈ range n, f i * (2 ^ W) ^ i
 variable {W : ℕ}
-theorem pack_zero (f : ℕ → ℕ) : pack W 0 f = 0 := rfl
 theorem pack_succ (n : ℕ) (f : ℕ → ℕ) : pack W (n + 1) f = f 0 + 2 ^ W * pack W n fun i => f (i + 1) := by
   unfold pack
   rw [sum_range_succ', mul_sum, add_comm]
@@ -86,35 +85,4 @@ theorem pack_sum {J : Type*} (S : Finset J) (n : ℕ) (f : J → ℕ → ℕ) :
   unfold pack; simp_rw [sum_mul]; exact sum_comm
 def cv (D n : ℕ) (w v : ℕ → ℕ) (i : ℕ) : ℕ :=
   ∑ b ∈ range (D + 1), w b * if D ≤ i + b ∧ i + b < D + n then v (i + b - D) else 0
-theorem cv_mid {D n l : ℕ} (h : l + D < n) (w v : ℕ → ℕ) : cv D n w v (D + l) = ∑ b ∈ range (D + 1), w b * v (l + b) := by
-  refine sum_congr rfl fun b hb => ?_
-  rw [mem_range] at hb
-  rw [if_pos (by omega)]
-  congr 2; omega
-theorem cv_le (D n : ℕ) (w v : ℕ → ℕ) {B : ℕ} (h : ∀ i, v i ≤ B) (i : ℕ) :
-    cv D n w v i ≤ (∑ b ∈ range (D + 1), w b) * B := by
-  unfold cv
-  rw [sum_mul]
-  exact sum_le_sum fun b _ => Nat.mul_le_mul_left _ (by split_ifs; exacts [h _, Nat.zero_le _])
-theorem conv (D n : ℕ) (w v : ℕ → ℕ) :
-    (∑ b ∈ range (D + 1), w b * (2 ^ W) ^ (D - b)) * pack W n v = pack W (D + n) (cv D n w v) := by
-  unfold pack cv
-  simp_rw [sum_mul]
-  rw [sum_comm]
-  refine sum_congr rfl fun b hb => ?_
-  have hbD : b ≤ D := by rw [mem_range] at hb; omega
-  rw [mul_sum]
-  symm
-  rw [← sum_filter_add_sum_filter_not (range (D + n)) fun i => D ≤ i + b ∧ i + b < D + n]
-  rw [add_eq_left.mpr (sum_eq_zero fun i hi => by rw [if_neg (mem_filter.mp hi).2]; simp)]
-  refine sum_nbij' (fun i => i + b - D) (fun k => k + D - b) ?_ ?_ ?_ ?_ ?_
-  · intro i hi; simp only [mem_filter, mem_range] at hi ⊢; omega
-  · intro k hk; simp only [mem_filter, mem_range] at hk ⊢; omega
-  · intro i hi; simp only [mem_filter, mem_range] at hi; omega
-  · intro k hk; simp only [mem_range] at hk; omega
-  · intro i hi
-    simp only [mem_filter, mem_range] at hi
-    rw [if_pos hi.2]
-    have : (2 ^ W) ^ i = (2 ^ W) ^ (D - b) * (2 ^ W) ^ (i + b - D) := by rw [← pow_add]; congr 1; omega
-    rw [this]; ring
 end ShrincsGolfCandidate.M167_2832.SplitPack

@@ -352,7 +352,5 @@ theorem verified : ∀ k ≤ 2, Radix.FourBooks k := by
   interval_cases k
   exacts [power0,power1,power2]
 open Local11 Window
-theorem fits {i q : ℕ} (hi : i < 3) (lo : 2 ≤ q) (up : q ≤ 28) : Radix.Fits q i :=
-  Radix.all_fits verified hi lo up
 end
 end Pair54.Row.Live.Head.Strip

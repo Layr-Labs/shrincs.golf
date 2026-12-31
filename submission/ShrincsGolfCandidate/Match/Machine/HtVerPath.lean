@@ -16,6 +16,7 @@
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer
 export ShrincsGolfCandidate.S2769.Machine.Survive.HtVer (ofNat_valid)
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

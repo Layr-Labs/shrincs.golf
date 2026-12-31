@@ -197,11 +197,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q23u16 : products 16 23 ≤ (38516126097087918227 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid236 Rated.verified23 Computed.valid23 Rated.checked23
-    Rated.confirmed23 Rated.signed23 i23u16 (y23u16 Computed.batch23)
-    h23u16 f23u16 j23u16 v23u16 u23u16 (by decide +kernel)
 theorem q23u32 : products 32 23 ≤ (4607410606728806319 : ℚ) / 2^196 :=
   Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
     Invoice.Fast.paid236 Rated.verified23 Computed.valid23 Rated.checked23
@@ -397,11 +392,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q24u16 : products 16 24 ≤ (76063246986432644249 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid246 Rated.verified24 Computed.valid24 Rated.checked24
-    Rated.confirmed24 Rated.signed24 i24u16 (y24u16 Computed.batch24)
-    h24u16 f24u16 j24u16 v24u16 u24u16 (by decide +kernel)
 theorem q24u32 : products 32 24 ≤ (8996341576446811008 : ℚ) / 2^196 :=
   Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
     Invoice.Fast.paid246 Rated.verified24 Computed.valid24 Rated.checked24

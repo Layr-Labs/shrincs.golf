@@ -12,7 +12,6 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 2500000
 def code := headCode ++ divsCode ++ toMetaCode ++ copyCode ++ toGapCode ++ clearCode ++
   toRoundCode ++ copyCode ++ toZerosCode ++ clearCode
-theorem code_len : code.length = 32 := rfl
 structure Here (im : Image) (pc : Word) : Prop where
   first : CodeAt im pc headCode
   expand : CodeAt im (pc+20) divsCode

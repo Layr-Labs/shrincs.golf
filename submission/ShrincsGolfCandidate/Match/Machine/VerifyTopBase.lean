@@ -89,10 +89,6 @@ theorem EqOn.at {rs:List (Nat × Nat)} {s t:MachineState} (h:EqOn rs s t) (a:Nat
 theorem EqOn.two {rs:List (Nat × Nat)} {s t:MachineState} (h:EqOn rs s t) (b k:Nat) (ha:b + k < 2 ^ 64) (hr : ∃ r ∈ rs, r.1 ≤ b + k ∧ b + k < r.2) :
     t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k):=by
   rw [bv_ofNat_add]; exact h.at _ ha hr
-theorem EqOn.three {rs:List (Nat × Nat)} {s t:MachineState} (h:EqOn rs s t) (b k j:Nat) (ha:b + k + j < 2 ^ 64)
-    (hr : ∃ r ∈ rs, r.1 ≤ b + k + j ∧ b + k + j < r.2) :
-    t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j):=by
-  rw [bv_ofNat_add]; exact h.two _ _ ha hr
 def roR:List (Nat × Nat):=[(RO_FOLD_ODD, MEMORY_BYTES)]
 def ioR:List (Nat × Nat):=[(32, 80), (0xf90, 0xfc0)]
 def sigR:List (Nat × Nat):=[(0x1060, 0x10e0), (0x1a00, 0x30a0), (0x4000, 0x4598)]

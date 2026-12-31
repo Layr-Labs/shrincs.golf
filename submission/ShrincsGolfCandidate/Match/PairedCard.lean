@@ -365,10 +365,6 @@ theorem MiddleCert.complete (C : MiddleCert q Z) (U : ℕ) :
     exact C.begins.price U R
   rw [← C.final]
   exact stacked C.rows C.back E 6 start (fun i => by unfold start; omega) C.layers
-theorem MiddleCert.diagonal (C : MiddleCert q Z) (U : ℕ) (s t : Bool)
-    (a : Marks q) (same : Prop) :
-    walk U s t 6 start a a same ≤ cost (Z.both same) true (fun _ => 0) a :=
-  (C.complete U s t).both _ _ _
 theorem MiddleCert.group (C : MiddleCert q Z) (U : ℕ) (s t : Bool)
     {a b : Marks q} (h : relation 1 a b) :
     walk U s t 6 start a b False ≤ sharedPrice Z.group true (fun _ => 0) a b :=
@@ -413,7 +409,6 @@ def certify : MiddleCert q (center q B).offer where
   initial := start_offer
   layers n _ := (pair_rules q B (gradient n) _ (series_smooth q B n)).layer
   final := rfl
-theorem certified (U : ℕ) : standing q U start (center q B).offer := (certify q B).complete U
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -781,14 +776,6 @@ theorem final_square (q : ℕ) (i : Fin 2) (k : Prefix) (z c : ℕ) :
     quoteOne true i k.first k.size z v * quoteOne true i k.first k.size z v +
     6 * (finalRate i k z * finalRate i k z) + finalRate i k z * finalRate i k z
   omega
-theorem final_double (q : ℕ) (i j : Fin 2) (k l : Prefix) (z w c d : ℕ) :
-    8 * (finalRate i k z * finalRate j l w) ≤
-      initialFar q i k z c * initialFar q j l w d := by
-  apply sq_le
-  calc
-    _ = (8*(finalRate i k z * finalRate i k z)) *
-          (8*(finalRate j l w * finalRate j l w)) := by ring
-    _ ≤ _ := (Nat.mul_le_mul (final_square q i k z c) (final_square q j l w d)).trans_eq (by ring)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -808,31 +795,8 @@ def prime (i j : Fin 2) : Menu :=
   { update q true (B true) (fun _ _ => beginning) Gradient.unit initialSides i j with
     left := arm i
     right := arm j }
-theorem prime_smooth (i j : Fin 2) : Smooth (prime q B i j) :=
-  ⟨rises _,rises _⟩
-theorem prime_near (i j : Fin 2) :
-    NearRules q true (fun _ _ => beginning) i j (prime q B i j)
-      (prime q B i i) (prime q B j j) := by
-  intro k l z w c _ _
-  right
-  simp only [nearRow,panel,if_true,first_corridor]
-  exact (quote_product true i j k l z w 8 (fun u => end1 u.size)
-    (fun u => end1 u.size)).trans (final_double q i j k l z w _ _)
-theorem prime_rules (i j : Fin 2) :
-    Rules q true (B true) (fun _ _ => beginning) i j (prime q B i j)
-      (prime q B i i) (prime q B j j) := by
-  have H := update_rules q true (B true) _ Gradient.unit _ i j (initial_directions q)
-  exact ⟨H.same,H.group,prime_near q B i j,H.far⟩
-theorem prime_dir : Directions q Gradient.unit (prime q B)
-    (measures Gradient.unit (prime q B)) :=
-  ⟨fun _ _ => prepare_ok q _ _ (rises _),fun _ _ => prepare_ok q _ _ (rises _)⟩
 def launch := update q false (B false) (prime q B) Gradient.unit
   (measures Gradient.unit (prime q B)) 0 0
-theorem launch_round : Round q B beginning (prime q B) (launch q B) where
-  good := start_smooth
-  odd := prime_smooth q B
-  checked := prime_rules q B
-  next := update_rules _ _ _ _ _ _ 0 0 (prime_dir q B)
 end Invoice
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2871,7 +2835,6 @@ elab "headerStrip " n:ident r:num : command => do
       for t in [:2] do
         out := out.push (← bank r.getNat axis s t)
   Pair54.Split.proofTable n.getId out.toList
-theorem row_initial : firstSlot 1 1 0 = 2 := by decide +kernel
 end Proposal
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked.Strip
 -- 2026-12-19, Kasimir. Check the transposed active-law headers for the front direction.

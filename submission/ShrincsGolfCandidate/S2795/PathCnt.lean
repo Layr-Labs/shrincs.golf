@@ -42,8 +42,6 @@ theorem bxS_sum {ι : Type} (S : Finset ι) (f : ι → ℕ → ℕ → ℕ → 
   unfold bxS
   simp only [sum_comm (s := range _) (t := S)]
 theorem bxS_mul (c : ℤ) (f : ℕ → ℕ → ℕ → ℕ → ℤ) : bxS cp (fun a b d e => f a b d e * c) = bxS cp f * c := by unfold bxS; simp only [sum_mul]
-theorem bxS_congr {f g : ℕ → ℕ → ℕ → ℕ → ℤ} (h : ∀ a < cp 0 + 2, ∀ b < cp 1 + 2, ∀ c < cp 2 + 2, ∀ d < cp 3 + 2, f a b c d = g a b c d) : bxS cp f = bxS cp g :=
-  sum_congr rfl fun a ha => sum_congr rfl fun b hb => sum_congr rfl fun c hc => sum_congr rfl fun d hd => h a (mem_range.mp ha) b (mem_range.mp hb) c (mem_range.mp hc) d (mem_range.mp hd)
 def flv (cp : Fin 4 → ℕ) (a b c d : ℕ) : Finset (Fin 4) := univ.filter fun j => ![a, b, c, d] j ≤ cp j
 def Sb4 (S : ℕ) : Finset (Fin 4) := univ.filter fun j => S.testBit j
 noncomputable def OZ (mo : ℕ) (G : ℤ → ℤ) (V : ℤ) (v w S : ℕ) : ℤ := (((v + w).choose v : ℕ) : ℤ) *

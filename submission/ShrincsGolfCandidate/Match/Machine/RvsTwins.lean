@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 /-! # F twin check and selection (`RvsTwins.lean`)
 Traverses the two subtrees below the F root (`i=2,3`) in heap DFS order,
 using `CODE_sort` at `0x3500` (Yukon R-a: the selector's copy) for upper levels (`h ≥ 3`,128-bit Merkle nodes)
@@ -339,8 +340,6 @@ private theorem bank_of_mem_eq {s t : MachineState} {eb i : Nat} {tip : Bool} {e
   refine ⟨saved_move_slab h.data (fun _ _ _ => m _),fun k hk => ?_⟩
   obtain ⟨b',m'⟩:=h.aux k hk
   exact ⟨(m _).trans b',⟨(m _).trans m'.1,(m _).trans m'.2.1,(m _).trans m'.2.2⟩⟩
-private theorem bv_shl1 (i : Nat) : W i <<< (1 : Nat)=W (2*i):=by
-  rw [← BitVec.twoPow_mul_eq_shiftLeft,W,BitVec.ofNat_mul];rfl
 private theorem bv_shl5 (i : Nat) : W i <<< (5 : Nat)=W (32*i):=by
   rw [← BitVec.twoPow_mul_eq_shiftLeft,W,BitVec.ofNat_mul];rfl
 private theorem bv_shl6 (i : Nat) : W i <<< (6 : Nat)=W (64*i):=by

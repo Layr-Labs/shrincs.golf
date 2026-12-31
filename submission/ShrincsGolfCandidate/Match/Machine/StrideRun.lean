@@ -132,45 +132,6 @@ structure Answer (s : MachineState) (x : BitVec 256) : Prop where
   w3 : s.getMem 0x1058#64 = x.extractLsb' 192 64
 structure Reply (s : MachineState) (x : BitVec 256) : Prop extends Answer s x where
   ptr : s.getReg .x10 = 0x1040#64
-private theorem seed_eq (x : BitVec 256) (a b c d : Word)
-    (lo : value a b = x.toNat % 2^128) (hi : value c d = x.toNat / 2^128) :
-    let r := half a b 45
-    let u := half c d 46
-    value r.1 r.2 = (lineG (seedOf x) 0).val ∧
-    value (u.1+1) (u.2+carry u.1 1) = (seedOf x).2.val.val := by
-  intro r u
-  constructor
-  · rw [half_eq _ _ _ (Or.inl rfl), lo]
-    simp only [lineG, seedOf, Nat.cast_zero, zero_mul, add_zero, ZMod.val_natCast]; rfl
-  · have hh : value u.1 u.2 = (x.toNat / 2^128) % (modulus - 1) := by
-      rw [half_eq _ _ _ (Or.inr rfl), hi]; rfl
-    have hc := carry_eq u.1 1
-    change _ = (ShrincsGolfCandidate.S54.step (x.toNat / 2^128)).val.val
-    rw [step_val, ← hh]
-    have hn := Nat.mod_lt (x.toNat / 2^128) (show 0 < modulus - 1 by decide)
-    unfold value modulus at *
-    rw [BitVec.toNat_add u.2]
-    simp only [BitVec.reduceToNat] at hc
-    omega
-theorem sampler_run {im : Image} {pc : Word} (code : CodeAt im pc samplerCode)
-    (s : MachineState) (hp : s.pc = pc) (x : BitVec 256) (hx : Reply s x) :
-    ∃ t, Steps im s 45 51 t ∧ t.pc = pc + 180 ∧ Holds t (seedOf x) 0 ∧
-      RegsPreserved [.x6,.x7,.x8,.x9,.x18,.x19] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have ho : samplerBlock.res.obligs s := by
-    simp only [Result.obligs, samplerBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx.ptr]
-    decide
-  refine ⟨_, symRun_reloc samplerBlock (by decide) code s hp ho,
-    bv_reloc_pc0 pc 180, ?_, SymState.regsPreserved rfl s _, fun _ => rfl⟩
-  apply seed_eq x (s.getMem (s.getReg .x10)) (s.getMem (s.getReg .x10 + 8))
-    (s.getMem (s.getReg .x10 + 16)) (s.getMem (s.getReg .x10 + 24))
-  · rw [hx.ptr, hx.w0, show 0x1040#64 + 8 = 0x1048#64 by rfl, hx.w1]
-    simp only [value, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-    omega
-  · rw [hx.ptr, show 0x1040#64 + 16 = 0x1050#64 by rfl,
-      show 0x1040#64 + 24 = 0x1058#64 by rfl, hx.w2, hx.w3]
-    have := x.isLt
-    simp only [value, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-    omega
 theorem salt_eq (x : BitVec 256) (i : Nat) :
     (saltAt (saltSeed x) i).toNat = (lineG (seedOf x) i).val := by
   let z := saltSeed x
@@ -205,17 +166,6 @@ theorem Holds.words {s : MachineState} {x : BitVec 256} {i : Nat} (hs : Holds s 
   constructor <;> apply BitVec.eq_of_toNat_eq <;>
     simp only [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow,
       SALT_HI, SALT_BITS] <;> omega
-theorem salt_unique (x : BitVec 256) :
-    Set.InjOn (saltAt (saltSeed x)) (Set.Iio M_FTS) := by
-  intro i hi j hj eq
-  have he := congrArg BitVec.toNat eq
-  rw [salt_eq, salt_eq] at he
-  have hz : (i : Salt) = (j : Salt) := mul_right_cancel₀ (seedOf x).2.ne_zero
-    (add_left_cancel (show lineG (seedOf x) i = lineG (seedOf x) j from ZMod.val_injective _ he))
-  have hi' : i < modulus := lt_trans hi (show M_FTS < modulus by decide)
-  have hj' : j < modulus := lt_trans hj (show M_FTS < modulus by decide)
-  have hv := congrArg ZMod.val hz
-  rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hi', Nat.mod_eq_of_lt hj'] at hv
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 def trialCode : List (BitVec 32) := [
@@ -294,17 +244,6 @@ def points : Nat := htN 3 * htL 3 * htW 3
 def bitmap : Nat := 0x100000 + 16 * points
 def cacheEnd : Nat := bitmap + 8 * ((points + 63) / 64)
 def retry (i : Nat) := 0xb80000 + i * 0x21000
-theorem staging_room :
-    0x20000 + 412 * 64 ≤ activeBase 0 ∧
-    activeBase 0 + 24 * (12 * 53 + 9 * 54) = activeBase 1 ∧
-    activeBase 1 + 24 * (2 * 42 + 20 * 43) = activeBase 2 ∧
-    activeBase 2 + 24 * (53 + 20 * 54) = activeBase 3 ∧
-    activeBase 3 + 4096 ≤ 0x3c000 ∧ 0x3c000 + 22 * 24 ≤ 0x40000 ∧
-    0x40000 + 315 * 32 ≤ 0x44000 ∧ 0x44000 + 627 * 24 ≤ 0x48000 ∧
-    0x48000 + 1024 * 24 ≤ 0x50000 ∧ 0x50000 + 1024 * 22 * 24 = 0xd4000 ∧
-    0xd4000 + 992 * 72 ≤ 0x100000 ∧
-    0x40000 + 2 * 992 * 64 ≤ 0x60000 ∧ 0x60000 + 2 * 992 * 32 ≤ 0xd4000 := by
-  repeat' constructor <;> decide
 theorem cache_room (i : Nat) (hi : i < points) :
     0x100000 + 16*i + 16 ≤ bitmap ∧
     bitmap + 8*(i/64) + 8 ≤ cacheEnd ∧ cacheEnd = 0x6fe5d0 ∧ cacheEnd ≤ 0x700000 := by
@@ -316,34 +255,6 @@ theorem active_room (l : Nat) (hl : l < 3) :
     activeBase l + 24 * activeCount l = activeBase (l+1) ∧
     activeBase l % 8 = 0 ∧ activeBase (l+1) ≤ 0x3acf0 := by
   rcases (show l = 0 ∨ l = 1 ∨ l = 2 by omega) with rfl | rfl | rfl <;> decide
-theorem raw_room {l i : Nat} (hl : l < 4) (hi : i < (if l = 0 then 154 else htCalls l)) :
-    0x40000 + 32*i + 32 ≤ 0x44000 ∧ (0x40000 + 32*i) % 8 = 0 ∧
-    1 + 4096*l + 65536*i < 2^32 := by
-  have hm : (if l = 0 then 154 else htCalls l) ≤ 315 := by
-    rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  omega
-theorem header_unique {l i l' i' : Nat} (hl : l < 4) (hl' : l' < 4)
-    (e : 1 + 4096*l + 65536*i = 1 + 4096*l' + 65536*i') : l = l' ∧ i = i' := by
-  omega
-theorem phase_room :
-    0x700000 + 7000736 + 32768 ≤ 0xeda000 ∧
-    0x700000 + 4595200 + 32768 ≤ retry 0 ∧ retry 26 = 0xeda000 ∧
-    0xeda000 + 2 * 0x20000 + 2 * 7260 * 16 ≤ 0xf80000 ∧
-    0xf80000 + 320 ≤ 0xfa0000 ∧ 0xfa0000 ≤ 0xfa2660 := by
-  repeat' constructor <;> decide
-theorem ntt_sp (sp : Nat) (h : sp = 0xfa0000 ∨ sp = 0xfa0000 - 128) :
-    0xf80000 + 16 ≤ sp ∧ sp ≤ 0xfa0000 ∧ sp % 16 = 0 ∧ 0xf9fec0 + 16 ≤ sp := by
-  omega
-theorem data_room (im : Image) (h : im.data.length ≤ 383392) :
-    0xfa2660 ≤ dataBase im := by
-  unfold dataBase MEMORY_BYTES
-  omega
-theorem retry_room {i j : Nat} (h : i < j) (hj : j ≤ 26) :
-    retry i % 8 = 0 ∧ retry i + 512 * 64 ≤ retry i + 0x8000 ∧
-    retry i + 0x8000 + 992 * 64 ≤ retry i + 0x18000 ∧
-    retry i + 0x18000 + 512 * 64 + 4096 ≤ retry j ∧ retry j ≤ 0xeda000 := by
-  unfold retry
-  omega
 def fresh : Nat → Nat
   | 0 => 19866 + 7982140 + 8190039 + 87723859 + 512 * 512 + 1000000 + 1679481
   | 1 => 42547 + 36580444 + 19048849 + 140982018 + 512 * 992 + 1600000 + 3947229
@@ -374,18 +285,4 @@ def few := max (232499940 + 38553852) (max (241584120 + 42211388) (242772984 + 5
 def attempt := layer 2 + layer 1 + layer 0 + few + offers * (130 + 104) + 4 * 14 * 13000 + 3000000
 def fuel := M_FTS
 def trial := 250
-theorem sg_prices : once = 273371356 ∧ offers = 4808321 ∧
-    attempt = 1997043907 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
-  repeat' constructor <;> decide
-theorem envelope : once + 26 * attempt + fuel * trial + 4882116548 = CYCLE_LIMIT := by
-  rw [sg_prices.1, sg_prices.2.2.1]
-  decide
-theorem sg_sum {startup tries trials n m : Nat}
-    (hs : startup ≤ once) (hn : n ≤ 26) (hm : m ≤ fuel)
-    (ht : tries ≤ n * attempt) (hd : trials ≤ m * trial) :
-    startup + tries + trials < CYCLE_LIMIT := by
-  have ht' := ht.trans (Nat.mul_le_mul_right attempt hn)
-  have hd' := hd.trans (Nat.mul_le_mul_right trial hm)
-  have := envelope
-  omega
 end ShrincsGolfCandidate.S2769.Machine.SFit

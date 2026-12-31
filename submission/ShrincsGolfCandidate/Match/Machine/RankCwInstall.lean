@@ -25,36 +25,10 @@ def sgCompact := masks ++ (CwGen.packet ++ Tail.packed)
 def sgCode := CwGen.code ++ Tail.code
 theorem sgCompact_len : sgCompact.length = 1248 := by
   rw [sgCompact,List.length_append,List.length_append,masks_len,CwGen.packet_len,Tail.len]
-theorem sgCode_len : sgCode.length = 117 := by
-  rw [sgCode,List.length_append,CwGen.code_len,Tail.code_len]
 /-- The generated cells are PiHiker's rank stream (both are the nine rank sections). -/
 theorem cw_ranks : serial CwGen.expectedCells = ranks := by
   rw [CwGen.expected_serial_eq,ranks_parts]
   rfl
-theorem sg_install (hc : CodeAt im pc sgCode) (hp : s.pc = pc)
-    (d : DataAt sgCompact 0xfffb20 s) :
-    ∃ t, Steps im s 24367 24367 t ∧ t.pc = pc+468 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
-      MemEqOutside [(0xffcf70,0x1000000)] s t := by
-  have hcw : CodeAt im pc CwGen.code := by
-    have h := CodeAt.sub hc 0 85 (by rw [sgCode_len]; decide)
-    rw [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
-    exact h
-  have htail : CodeAt im (pc+340) Tail.code := CodeAt.sub hc 85 32 (by rw [sgCode_len])
-  rw [sgCompact] at d
-  obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffb30) d (by rw [masks_len]) (by rw [masks_len])
-  obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffc90) z (by rw [CwGen.packet_len])
-    (by rw [CwGen.packet_len])
-  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install hcw hp m x
-  change DataAt masks 0xffcf70 t at tm
-  rw [cw_ranks] at td
-  have ty := Tail.keep y ft (by rw [Tail.len];decide) (by right;decide)
-  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install htail tp tx8 tx9 ty
-  have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
-  have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])
-  rw [orig,show rest=Tail.layout from Tail.output_eq]
-  have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
-  exact ⟨v,st.trans tv,vp.trans (BitVec.add_assoc _ _ _),
-    joinData vm vxy (by rw [masks_len]) (by rw [masks_len]),Tail.merge ft vf (by decide) (by decide)⟩
 private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
     (hp : s.pc + signExtend21 d = p) :
@@ -153,7 +127,6 @@ def vtail21 : List (BitVec 32) := [
   0x00848493#32, 0xfdf4e2e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32,
   0xfea49ce3#32]
 
-theorem vhead18_len : vhead18.length = 17 := rfl
 theorem vtail21_len : vtail21.length = 21 := rfl
 
 shrincs_block headV     := symRun {} (vhead18.take 6) 0x1000#64 6
@@ -207,9 +180,6 @@ theorem values : ∀ i < 104,
 
 theorem bill_eq : bill 104 = 2236 := by decide +kernel
 
-private theorem reloc_const (pc a b c : Word) (h : a - 0x1000#64 + b = c) :
-    a + (pc + b - 0x1000#64) = pc + c := by
-  subst h; bv_omega
 
 private theorem rodecPad_get (p : Nat) (hp : p < 301) :
     rodecPad[p]?.getD 0 = rodec[p]?.getD 0 := by
@@ -745,77 +715,11 @@ def vsgEntry : List (BitVec 32) := [0x04410413#32]
 def vsgHead : List (BitVec 32) := vsgEntry ++ (CwGen.coreCode76 ++ Tail.vhead18)
 abbrev vsgTail : List (BitVec 32) := Tail.vtail21
 
-theorem vsgCompactPad_len : vsgCompactPad.length = 728 := by
-  rw [vsgCompactPad, List.length_append, List.length_append, masks_len, CwGen.packet_len, Tail.vlenPad]
 
-theorem vsgHead_len : vsgHead.length = 94 := by
-  rw [vsgHead, List.length_append, List.length_append, CwGen.coreCode76_len, Tail.vhead18_len]; rfl
 
 theorem vsgTail_len : vsgTail.length = 21 := Tail.vtail21_len
 
 shrincs_block vsgEntryBlk := symRun {} vsgEntry 0x1000#64 1
 
-theorem vsg_install_split {im : Image} {pcH pcT : Word} {s : MachineState}
-    (hcH : CodeAt im pcH vsgHead)
-    (hJ : ∀ u : MachineState, u.pc = pcH + 376#64 → Steps im u 1 1 (u.setPC pcT))
-    (hcT : CodeAt im pcT vsgTail)
-    (hp : s.pc = pcH) (hsp : s.getReg .x2 = W 0xfffcec)
-    (hzero : ∀ a : Word, a.toNat % 8 = 0 → 0xffcf80 ≤ a.toNat → a.toNat < 0xfff7c0 → s.getMem a = 0#64)
-    (d : DataAt vsgCompactPad 0xfffd20 s) :
-    ∃ t steps, steps ≤ 26135 ∧ Steps im s steps steps t ∧ t.pc = pcT + 84#64 ∧
-      DataAt DpBoot.fixedTail 0xffcf70 t ∧
-      MemEqOutside [(0xffcf70, 0x1000000)] s t := by
-  have he : CodeAt im pcH vsgEntry := by
-    have h := CodeAt.sub hcH 0 1 (by rw [vsgHead_len]; decide)
-    rw [show pcH + BitVec.ofNat 64 (4 * 0) = pcH from BitVec.add_zero pcH] at h
-    exact h
-  have hcore : CodeAt im (pcH + 4#64) CwGen.coreCode76 := by
-    have h := CodeAt.sub hcH 1 76 (by rw [vsgHead_len]; decide)
-    have hs : (vsgHead.drop 1).take 76 = CwGen.coreCode76 := by decide +kernel
-    rwa [hs] at h
-  have hmid : CodeAt im (pcH + 308#64) Tail.vhead18 := by
-    have h := CodeAt.sub hcH 77 17 (by rw [vsgHead_len])
-    have hs : (vsgHead.drop 77).take 17 = Tail.vhead18 := by decide +kernel
-    rwa [hs] at h
-  rw [vsgCompactPad] at d
-  obtain ⟨m, z⟩ := DpBoot.split_data (b := 0xfffd30) d (by rw [masks_len]) (by rw [masks_len])
-  obtain ⟨x, y⟩ := DpBoot.split_data (b := 0xfffe90) z (by rw [CwGen.packet_len]) (by rw [CwGen.packet_len])
-  have e1 := symRun_reloc vsgEntryBlk rfl he s hp trivial
-  let p := vsgEntryBlk.res.pc.eval s + (pcH - 0x1000#64)
-  let u := vsgEntryBlk.res.st.toState s p
-  have up : u.pc = pcH + 4#64 := by change 0x1004#64 + (pcH - 0x1000#64) = _; bv_omega
-  have u8 : u.getReg .x8 = W 0xfffd30 := by
-    simp only [u, SymState.toState_getReg, vsgEntryBlk.res, RegFile.get, E.eval, BinOp.eval, hsp]; decide
-  have um : ∀ q, u.getMem q = s.getMem q := fun _ => rfl
-  have m' : DataAt (part 6) (0xfffd30 - 16) u := fun i hi => (um _).trans (m i hi)
-  have x' : DataAt CwGen.packet 0xfffd30 u := fun i hi => (um _).trans (x i hi)
-  have y' : DataAt Tail.vpackedPad 0xfffe90 u := fun i hi => (um _).trans (y i hi)
-  have hblank : CwGen.Clean u 0xffcf80 := by
-    intro i hi hlo hhi
-    unfold RankBoot.read MachineState.getWord32
-    rw [um]
-    have ha : (alignToDword (W i)).toNat = i - i % 8 := by
-      have := alignToDword_toNat (W i)
-      rw [bv_ofNat_toNat_of_lt (show i < 2 ^ 64 by omega)] at this; exact this
-    have hz := hzero (alignToDword (W i)) (by omega) (by omega) (by omega)
-    rw [hz]; simp [extractWord32]
-  obtain ⟨t, st_c, hst_le, st, tp, tm, td, ft, tx8, tx9⟩ :=
-    CwGen.cw_install_core76 hcore up (by decide) (by decide) (by decide) u8 hblank m' x'
-  change DataAt masks 0xffcf70 t at tm
-  rw [cw_ranks] at td
-  have tp' : t.pc = pcH + 308#64 := by rw [tp]; bv_omega
-  have ty := Tail.keep y' ft (by rw [Tail.vlenPad]; decide) (by right; decide)
-  have hJ' : ∀ w : MachineState, w.pc = (pcH + 308#64) + 68#64 → Steps im w 1 1 (w.setPC pcT) := by
-    intro w hw; exact hJ w (by rw [hw]; bv_omega)
-  have htz7b8 : t.getMem (W 0xfff7b8) = 0#64 :=
-    (ft (W 0xfff7b8) (by decide)).trans ((um _).trans (hzero (W 0xfff7b8) (by decide) (by decide) (by decide)))
-  obtain ⟨v, tv, vp, vr, vf⟩ := Tail.vinstall_split hmid hJ' hcT tp' tx8 tx9 htz7b8 ty
-  have vm := Tail.keep tm vf (by rw [masks_len]; decide) (by left; rw [masks_len]; decide)
-  have vd := Tail.keep td vf (by rw [ranks_len]; decide) (by left; rw [ranks_len])
-  rw [orig, show rest = Tail.layout from Tail.output_eq]
-  have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
-  refine ⟨v, 1 + st_c + 2743, by omega, (e1.trans st).trans tv, vp,
-    joinData vm vxy (by rw [masks_len]) (by rw [masks_len]), ?_⟩
-  exact fun q hq => (Tail.merge ft vf (by decide) (by decide) q hq).trans (um q)
 
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

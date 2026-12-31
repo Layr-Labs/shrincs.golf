@@ -61,19 +61,6 @@ structure Begins (q : ℕ) (d x : ℕ → ℚ) : Prop where
   first : ∀ i ≤ q, finishRate 1 i ≤ x i
   second : ∀ i ≤ q, finishRate 2 i ≤ d i
 variable {q : ℕ} {d x : ℕ → ℚ}
-theorem Begins.proper (H : Begins q d x) : Proper (startOffer d x) := by
-  constructor
-  · intro same k i j
-    rw [Offer.both]
-    by_cases h : same
-    · rw [if_pos h]
-      exact le_rfl
-    rw [if_neg h]
-    exact H.dpos k.size
-  · exact fun k _ _ => H.xpos k.size
-  · exact fun k _ _ => H.xpos k.size
-  · exact fun _ _ _ _ _ _ _ => le_rfl
-  · exact fun _ _ _ _ _ _ _ => le_rfl
 theorem Begins.price (H : Begins q d x) (U : ℕ) (R : Fin 0 → ℕ) :
     standing q U R (startOffer d x) := by
   intro s t
@@ -113,7 +100,6 @@ def crop (d n : ℕ) := Nat.div (Nat.add n (Nat.sub d 1)) d
 def one : ℕ := 2^160
 def two : ℕ := 2^320
 variable {d n i j k : ℕ}
-theorem one_pos : 0 < one := by decide
 theorem two_pos : 0 < two := by decide
 theorem one_sq : one * one = two := by decide
 theorem nn (d n : ℕ) : 0 ≤ val d n := by unfold val; positivity
@@ -195,13 +181,6 @@ theorem accumulation (l : List Atom) (f : Numbers) (s n : ℕ) (p u : Pop) :
     simp only [Fixed.val,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_succ]
     ring
 variable {U q s : ℕ}
-theorem bill [NeZero U] (hu : Pair54.Lane.Route U) (d : Fin 4)
-    (hd : d ≠ 1 ∨ U = 64) (i j : Bool) (f : Numbers)
-    (h : ∀ a b : Marks q, relation d a b → heads U i j a b (d = 0) ≤
-      Fixed.val s (fetch f (population a) (population b))) :
-    canonical U q d i j ≤ Fixed.val (64^q*s)
-      (accumulate (pairs U d) f q 0 0 0 0 0 0) :=
-  (canon_le hu d hd i j h).trans_eq (accumulation _ _ _ _ _ _)
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -281,24 +260,6 @@ theorem collected (hu : Pair54.Lane.Route U) (s : ℕ) (f : Weights) :
   · rw [roots64]
     norm_num [Fixed.val,collect,collect64]
     ring
-theorem reach [NeZero U] (hu : Pair54.Lane.Route U) (F : Model)
-    (H : ∀ d i j, valid U d i j → ∀ a b : Marks q, relation d a b →
-      heads U i j a b (d = 0) ≤ Fixed.val s (fetch (F d i j) (population a) (population b))) :
-    products U q ≤ Fixed.val (U*(64^q*s)) (collect U (run U q F)) := by
-  rw [canonical_eq hu, ← collected hu]
-  refine umean_mono fun x => sum_le_sum fun y _ => ?_
-  have h := admissible hu x y
-  exact bill hu _ h.1 _ _ _ (H _ _ _ h)
-theorem final [NeZero U] (hu : Pair54.Lane.Route U) (F : Model)
-    (H : ∀ d i j, valid U d i j → ∀ a b : Marks q, relation d a b →
-      heads U i j a b (d = 0) ≤ Fixed.val s (fetch (F d i j) (population a) (population b)))
-    {w : ℕ} (h : collect U (run U q F) * 2^196 ≤ w * (U*(64^q*s))) (hs : 0 < s) :
-    products U q ≤ (w : ℚ) / 2^196 := by
-  refine (reach hu F H).trans ?_
-  have hU := NeZero.pos U
-  apply (div_le_div_iff₀ (by positivity : 0 < ((U*(64^q*s) : ℕ) : ℚ))
-    (by norm_num : (0:ℚ) < 2^196)).mpr
-  exact_mod_cast h
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

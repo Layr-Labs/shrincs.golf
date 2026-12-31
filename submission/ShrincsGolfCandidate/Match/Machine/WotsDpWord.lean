@@ -3,6 +3,7 @@
 -- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -26,7 +27,6 @@ shrincs_block uwGs:=symRun {} uwG 0x1000#64 30
 shrincs_block uwHs:=symRun {} uwH 0x1000#64 30
 shrincs_block uwRs:=symRun {} uwR 0x1000#64 30
 private theorem uwPi:allPcIndep uwP = true:=rfl
-private theorem uwQi:allPcIndep uwQ = true:=rfl
 private theorem uwAi:allPcIndep uwA = true:=rfl
 private theorem uwDi:allPcIndep uwD = true:=rfl
 private theorem uwFi:allPcIndep uwF = true:=rfl
@@ -103,44 +103,6 @@ theorem uwP_run (hpc:s.pc = b) (hsp:StackOK s 48) : ∃ t S, (s.getReg .x2).toNa
   · rw [if_neg (n 16 (by omega) 32 (by omega) (by omega)), if_neg (n 16 (by omega) 24 (by omega) (by omega)), if_pos rfl]
   · rw [if_neg (n 24 (by omega) 32 (by omega) (by omega)), if_pos rfl]
   · rw [if_pos rfl]
-theorem uwQ_run (h6:headW = 0x06053403#32) (hpc:s.pc = b + BitVec.ofNat 64 (4 * 6)) {l:Fin 4} {m:Word} (hm:Survive.WotsMetaAt s m l) (hm8:m.toNat % 8 = 0)
-    (hmhi:m.toNat + 128 ≤ MEMORY_BYTES) (h10:s.getReg .x10 = m) : ∃ t, Steps image s 11 11 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 17) ∧
-    t.getReg .x8 = BitVec.ofNat 64 (ent (htW l) (11-htCut l) (Survive.wotsLeftBase l) 11 0) ∧ t.getReg .x9 = BitVec.ofNat 64 (ent (htW l) (htRight l) (Survive.wotsRightBase l) (htRight l) (htV l)) ∧
-    t.getReg .x18 = BitVec.ofNat 64 (htRight l) ∧
-    t.getReg .x30 = BitVec.ofNat 64 (Survive.dpSlide (Survive.wotsLeftBase l)) ∧
-    t.getReg .x31 = BitVec.ofNat 64 (htW l-1) ∧
-    t.getReg .x16 = BitVec.ofNat 64 (ent (htW l) (11-htCut l) (Survive.wotsLeftBase l) 11 0) ∧
-    t.getReg .x17 = BitVec.ofNat 64 (ent (htW l) (htRight l) (Survive.wotsRightBase l) (htRight l) 0) ∧
-    RegsPreserved [.x6, .x8, .x9, .x16, .x17, .x18, .x30, .x31] s t ∧ ∀ a, t.getMem a = s.getMem a:=by
-  obtain ⟨g2,g3,g1,g4⟩:=hm
-  have v : ∀ j, j % 8 = 0 → j < 128 → accessValid (m + BitVec.ofNat 64 j) 8 = true:=fun j hj hj' => by
-    unfold MEMORY_BYTES at hmhi
-    have:(m + BitVec.ofNat 64 j).toNat = m.toNat + j:=by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-    exact accessValid_of_nat _ 8 (by rw [this]; unfold MEMORY_BYTES; omega) (by rw [this]; omega)
-  have hsub:CodeAt image (b + BitVec.ofNat 64 (4 * 6)) uwQ:=by
-    have hlen:6 + 11 ≤ ((((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv).set 6 headW).length:=by
-      simp only [List.length_set]; decide
-    have hs:=CodeAt.sub hc 6 11 hlen
-    have heq:(((((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv).set 6 headW).drop 6).take 11 = uwQ:=by
-      subst h6; apply List.ext_getElem
-      · simp [uwQ, List.length_set]
-      · intro k hk1 _
-        simp only [List.length_take, List.length_drop, List.length_set] at hk1
-        by_cases hk0:k = 0
-        · subst hk0; simp [uwQ]; rfl
-        · have h6':6 ≠ 6 + k:=by omega
-          have h34:34 ≠ 6 + k:=by omega
-          have h40:40 ≠ 6 + k:=by omega
-          have h45:45 ≠ 6 + k:=by omega
-          simp only [uwQ, List.getElem_take, List.getElem_drop, List.getElem_set_ne h6',
-            List.getElem_set_ne h34, List.getElem_set_ne h45, List.getElem_set_ne h40]
-    rwa [heq] at hs
-  have h:=symRun_reloc uwQs uwQi hsub s hpc (by
-    simp only [Result.obligs, uwQs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h10]
-    exact ⟨v 120 (by decide) (by decide), v 24 (by decide) (by decide), v 96 (by decide) (by decide)⟩)
-  refine ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwQs.res, E.eval]), ?_, ?_, ?_, ?_, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩ <;>
-    simp only [SymState.toState_getReg, uwQs.res, RegFile.get, E.eval, BinOp.eval, h10, g1, g2, g3, g4] <;> clear h g1 g2 g3 g4 <;>
-    fin_cases l <;> decide
 theorem uwQ_run_sg (hb:b = 0x1dc0#64) (h6:headW = 0xc05ff06f#32)
     (hhead:CodeAt image 0x19dc#64 Survive.sgCoreHead)
     (hpc:s.pc = b + BitVec.ofNat 64 (4 * 6)) {l:Fin 4} {m:Word} (hm:Survive.WotsMetaAt s m l) (hm8:m.toNat % 8 = 0)

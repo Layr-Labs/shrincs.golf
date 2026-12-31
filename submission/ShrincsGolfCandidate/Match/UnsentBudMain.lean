@@ -68,9 +68,6 @@ theorem H.join (a : H l) (d : H r) (ok : Check l r n e)
     rfl he.symm hb hm a.bd d.bd⟩
 def owner (u : ℕ) : Input :=
   ⟨ShrincsGolfCandidate.S2769.Signer.shp (ShrincsGolfCandidate.S2769.ownerShape u),ownerRow u⟩
-theorem F.owner_ok (u : ℕ) : F (owner u) 3 := by
-  obtain ⟨t,h,b⟩ := owner_bd zr_one zS_rate.1 u
-  exact ⟨⟨t,h⟩,b⟩
 theorem F.join (a : F l (k+3)) (ok : Check l l n e) (hc : 0 < l.shape.cap)
     (hb : 0 < e.b) (hm : e.b ∣ MERKLE_RADIX) : F (l.join l n e) (k+4) := by
   have h := ok.bounds a.toGood a.toGood hc rfl
@@ -88,25 +85,10 @@ def columnCost (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (i : ℕ) :=
 def Batch (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (a b : ℕ) :=
   ∀ i, a ≤ i → i < b → columnCost g e xs i ≤ e.head i
 variable {g : Pl} {xs : ℕ → List ℕ} {a b c : ℕ}
-theorem Batch.chunk (ok : segment (columnCost g e xs) e.head (b-a) a = true) :
-    Batch g e xs a b := fun i h u => segment_ok ok i h (by omega)
-theorem Batch.combine (l : Batch g e xs a b) (r : Batch g e xs b c) :
-    Batch g e xs a c :=
-  fun i h u => if q : i < b then l i h q else r i (le_of_not_gt q) u
-theorem Batch.prefix (ok : Batch g e xs 1 (e.k+1))
-    (col : ∀ i, 0 < i → Column (bins e.b) i 2 (xs i)) : Prefix g e :=
-  fun i h u => ⟨xs i, col i h, ok i h (Nat.lt_succ_of_le u)⟩
 def col128 (i : ℕ) := Triangle.extra 290 i gf128
 def col256 (i : ℕ) := Triangle.extra 173 i gf256
-theorem col128_ok (i : ℕ) (h : 0 < i) : Column 128 i 2 (col128 i) :=
-  gf128_ok.extra_ok gf128_len h
 theorem col256_ok (i : ℕ) (h : 0 < i) : Column 256 i 2 (col256 i) :=
   gf256_ok.extra_ok gf256_len h
-theorem legacy_prefix {g : Pl} {f : Envelope}
-    (h : segment (fun T => cdfM (bins f.b) g T []) f.head f.k 1 = true) :
-    Prefix g f := by
-  intro i hi hu
-  exact ⟨[], Column.nil, segment_ok h i hi (by omega)⟩
 namespace Bundle
 structure Span where
   low : ℕ
@@ -608,37 +590,6 @@ theorem source {K : ℕ} (h : k ≤ K) (col : ∀ i, 0 < i → Column c i 2 (Tri
 def extend (k n x : ℕ) (rs : List ℕ) :=
   rs ++ List.replicate (2*n - 2 - rs.length) (copies R k * W) ++ [copies R k * x]
 def Tail (c k n x : ℕ) := ShrincsGolfCandidate.Match.pT (Fin c) n n k ≤ (x : ℝ) / 2^32
-theorem witness {T mn zn f e : ℕ} (hk : k = T+1)
-    (ok : ShrincsGolfCandidate.Match.Num.scaledCheck c n T mn zn f e = true)
-    (hx : 1023 * 2^32 ≤ x * 2^(e+10)) : Tail c k n x := by
-  subst k
-  refine (ShrincsGolfCandidate.Match.Num.scaledCheck_sound _ _ _ _ _ _ _ ok).trans ?_
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  exact_mod_cast hx
-theorem Columns.extend (a : Columns c k rs) (h : Tail c k n x) (hc : 0 < c) (hx : x < R)
-    (hlen : rs.length + 2 ≤ 2*n) : Columns c k (Quick.extend k n x rs) := by
-  intro t ht hk
-  have eq (y : ℕ) (hy : y < R) : read (copies R k*y) t = y := by
-    rw [read, copies_digit hy, if_pos (by omega)]
-  simp only [Quick.extend, List.map_append, List.map_replicate, List.map_cons, List.map_nil,
-    eq W (by decide), eq x hx]
-  apply Column.append
-  · apply (a t ht hk).append
-    intro i hi
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some,
-      List.getElem_replicate]
-    let _ : NeZero c := ⟨hc.ne'⟩
-    exact le_trans (ShrincsGolfCandidate.Match.pr_le_one _) (by norm_num [W])
-  · rw [List.length_append, List.length_map, List.length_replicate,
-      show 2 + (rs.length + (2*n-2-rs.length)) = 2*n by omega]
-    intro i hi
-    simp only [List.length_cons, List.length_nil] at hi
-    have : i = 0 := by omega
-    subst i
-    simp only [List.getD_cons_zero, Nat.add_zero]
-    rw [show (2*n+1)/2=n by omega, show 2*n/2=n by omega]
-    refine le_trans ?_ h
-    exact ShrincsGolfCandidate.Match.pr_mono fun _ H => Nat.lt_of_lt_of_le H hk
 end Quick
 def first : Hull → Hull
   | .fork _ h _ => h

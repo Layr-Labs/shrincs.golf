@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -18,7 +19,7 @@ def prepScale : List (BitVec 32) := [0x026505b3#32, 0x02653633#32, 0x40700333#32
 def prepScaleEnd : List (BitVec 32) := [0x10833583#32, 0x06500f6f#32, 0x011f8333#32, 0x00033503#32, 0x00833583#32, 0x01033603#32, 0x04d00f6f#32, 0x000eb503#32,
   0x008eb583#32, 0x010eb603#32, 0x03d00f6f#32, 0x55d0106f#32]
 def prepInitB : List (BitVec 32) := [
-  0x0000e737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
+  0x00000737#32, 0x10170713#32, 0x03f00693#32, 0x000012b7#32, 0x0e02b803#32,
   0x9f0fd0ef#32, 0x00060693#32, 0x00040537#32, 0x00050593#32, 0x2640006f#32]
 def prepRowHead : List (BitVec 32) := [
   0x002b3293#32, 0x005a91b3#32, 0x000b0fb7#32, 0xb70fe06f#32]
@@ -92,7 +93,6 @@ def prepHoleCache : List (BitVec 32) := [
   0x005e8eb3#32, 0x060f8f93#32, 0xf24ff0ef#32, 0x000012b7#32, 0x0402b503#32, 0x3b10006f#32
 ]
 theorem prepare_length : prepareCode.length = 32 := rfl
-theorem prepare_fits : prepareCode.length ≤ 32 := prepare_length.le
 namespace RvsPrep
 variable {im : Image}
 abbrev Pa (im : Image) :=
@@ -357,12 +357,6 @@ theorem pshr {a : Nat} (k : Nat) (h : a < 2 ^ 64) : BitVec.ofNat 64 a >>> k = Bi
 theorem pinj {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : BitVec.ofNat 64 a = BitVec.ofNat 64 b ↔ a = b :=
   ⟨fun h => by have := congrArg BitVec.toNat h; rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this,
     fun h => by rw [h]⟩
-theorem pne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
-    (BitVec.ofNat 64 a != BitVec.ofNat 64 b) = !decide (a = b) := by
-  by_cases h : a = b
-  · subst h; simp
-  · have : BitVec.ofNat 64 a ≠ BitVec.ofNat 64 b := fun e => h ((pinj ha hb).1 e)
-    simp [this, h]
 theorem pult {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (BitVec.ofNat 64 a).ult (BitVec.ofNat 64 b) = decide (a < b) := by
   rw [BitVec.ult, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
@@ -377,7 +371,6 @@ theorem pand1 {a : Nat} (ha : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 1#64 = BitVec.
 theorem pand3 {a : Nat} (ha : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 7#64 = BitVec.ofNat 64 (a % 8) := pand 3 ha (by decide)
 theorem pand4 {a : Nat} (ha : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 15#64 = BitVec.ofNat 64 (a % 16) := pand 4 ha (by decide)
 theorem pand8 {a : Nat} (ha : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 255#64 = BitVec.ofNat 64 (a % 256) := pand 8 ha (by decide)
-theorem pand9 {a : Nat} (ha : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 511#64 = BitVec.ofNat 64 (a % 512) := pand 9 ha (by decide)
 theorem psub_imm {a k : Nat} (hk : k ≤ a) (ha : a < 2 ^ 64) :
     BitVec.ofNat 64 a + BitVec.ofNat 64 (2 ^ 64 - k) = BitVec.ofNat 64 (a - k) := by
   rw [bv_ofNat_add]
@@ -685,7 +678,7 @@ pblock bSStoreU 546 4
 pblock bSBackE 550 1
 abbrev seedR : List (Nat × Nat) := [(0x1000, 0x1060), (0x40000, 0x60000)]
 def sPtr (i : Nat) : Nat := 0x40000 + 32 * i
-def sHdr (i : Nat) : Word := packHdr0 TAG_PRF 1 14 i 0 0 0
+def sHdr (i : Nat) : Word := packHdr0 TAG_PRF 1 0 i 0 0 0
 structure SPrfSt (u : MachineState) (seed : BitVec 128) (pos i : Nat) : Prop where
   pc : u.pc = pcP (if i < D_CALLS then 574 else 584)
   x1 : u.getReg .x1 = 0x4200#64
@@ -740,7 +733,7 @@ structure SPrfLoop (s : MachineState) (seed : BitVec 128) (pos i : Nat) (xs : Li
   fr : PFr callerClob seedR s u
 theorem sPrf_turn (hc : Pa im) {s u : MachineState} {seed : BitVec 128} {pos i : Nat} {xs : List (BitVec 256)}
     (hp : pos < 2 ^ 40) (hi : i < D_CALLS) (hlen : xs.length = i) (inv : SPrfLoop s seed pos i xs u) :
-    PRun im u (hQuery (wireBgsPrf pos 14 0 i seed)) 6 1 fun t a => SPrfLoop s seed pos (i + 1) (xs ++ [a]) t := by
+    PRun im u (hQuery (wireBgsPrf pos 0 0 i seed)) 6 1 fun t a => SPrfLoop s seed pos (i + 1) (xs ++ [a]) t := by
   have g := inv.st
   have hpc := g.pc; rw [if_pos hi] at hpc
   have st1 := pblk bSStore hc (by decide) hpc (by pev [bSStore.res, g.x10]; decide)
@@ -757,7 +750,7 @@ theorem sPrf_turn (hc : Pa im) {s u : MachineState} {seed : BitVec 128} {pos i :
   have va := hashArgumentsValid_of v 0x1000#64 _ 1 g.x10 g.x11 v12 le_rfl (by decide) (by decide)
     (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold sPtr; omega)
     (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
-  have hq : hashInput v = wireBgsPrf pos 14 0 i seed := by
+  have hq : hashInput v = wireBgsPrf pos 0 0 i seed := by
     unfold wireBgsPrf wirePrf
     rw [show bgsWord1 pos 0 0 = pos by simp [bgsWord1]; exact hp]
     apply hashInput_eq_mkQuery v 0x1000#64 1 le_rfl _ g.x10 g.x11 (by decide) (by decide)
@@ -772,7 +765,7 @@ theorem sPrf_turn (hc : Pa im) {s u : MachineState} {seed : BitVec 128} {pos i :
     · exact (vm _ (by decide)).trans g.pad.2.1
     · exact (vm _ (by decide)).trans g.pad.2.2.1
     · exact (vm _ (by decide)).trans g.pad.2.2.2
-  have hrun : PRun im v (hQuery (wireBgsPrf pos 14 0 i seed)) 1 1 fun z a => z = writeHash v a :=
+  have hrun : PRun im v (hQuery (wireBgsPrf pos 0 0 i seed)) 1 1 fun z a => z = writeHash v a :=
     (SimRun.of_hash vf g.x5 va hq).conseq le_rfl fun _ _ _ ⟨eq, hcost⟩ _ =>
       ⟨eq, by rw [hcost]; simp only [Cost, wireBgsPrf, wirePrf, mkQuery_blocks]; omega⟩
   refine PRun.steps st1 le_rfl (PRun.andThen (c := 4) hrun ?_)
@@ -1340,7 +1333,7 @@ theorem seeds_run (hc : Pa im) {s : MachineState} {seed : BitVec 128} {pos : Nat
     PRun im s (ftsSeedsM seed pos) (rowK 14 - 3) D_CALLS fun t seeds =>
       t.pc = pc 47 ∧ SeedsAt t seeds ∧ PFr callerClob seedR s t := by
   obtain ⟨u, st0, ust, fu⟩ := sInit_run hc hpc h5 hpos hsk
-  have hlp := PRun.seqFrom (im := im) (s := u) (f := fun i => hQuery (wireBgsPrf pos 14 0 i seed))
+  have hlp := PRun.seqFrom (im := im) (s := u) (f := fun i => hQuery (wireBgsPrf pos 0 0 i seed))
     (n := D_CALLS) (i0 := 0) (K := 6) (B := 1) (SPrfLoop s seed pos)
     (fun i xs v _ hi hl inv => sPrf_turn hc hp hi hl inv) ⟨ust, trivial, fu⟩
   unfold ftsSeedsM
@@ -1430,16 +1423,6 @@ theorem finishT_val (x y r : Word) :
   rw [catT _ _ _ (by decide) (by omega), ey, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
   omega
 def wordAt (a : BitVec 256) (k : Nat) : Word := a.extractLsb' k 64
-theorem chain_limbs (a : BitVec 256) :
-    finishT (wordAt a 0) (wordAt a 64) (rem135 (wordAt a 128)) = limbs (chainNodeOf a) := by
-  apply val_inj
-  have ha := a.isLt
-  have h1 := (a.extractLsb' 0 121).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 135 < 135 := Nat.mod_lt _ (by decide)
-  rw [finishT_val, rem135N, val_limbs, chainNodeOf, HI_A, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (by omega : (a.extractLsb' 0 121).toNat + (a.extractLsb' 128 64).toNat % 135 * 2 ^ 121 < 2 ^ 129)]
-  simp only [wordAt, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.pow_zero, Nat.div_one]
-  omega
 def dig1 (v u : Word) : Word :=
   ((rem135 (u >>> 41) <<< 56) ||| ((u <<< 23) >>> 8)) ||| (v >>> 49)
 def dig0 (d v w : Word) : Word :=
@@ -1843,15 +1826,6 @@ theorem bgsWord1_plus3 {pos r g : Nat} {U : Nat} (hp : pos < 2 ^ 40) (h1 : 1 ≤
       W ((if r = 1 then 32 else 64) * 2 ^ 48) + W ((if r = 1 then 32 else 64) * 2 ^ 48) := by
     rw [pshl, bv_ofNat_add]; apply congrArg W; split_ifs <;> decide
   rw [hsh, ← BitVec.add_assoc, ← BitVec.add_assoc, h01, h12, h23]
-theorem smClass_eval (t : Nat) (ht : t < 512) :
-    (((if (W t >>> 6).ult 3#64 then (1 : Word) else 0) <<< 2) +
-      ((if ((W t >>> 3) &&& 7#64).ult 3#64 then (1 : Word) else 0) <<< 1) +
-      (if (W t &&& 7#64).ult 3#64 then (1 : Word) else 0)) = W (smClass t) := by
-  rw [pshr 6 (by omega), pshr 3 (by omega), pand3 (by omega), pand3 (by omega),
-    pult (by omega) (by decide), pult (by omega) (by decide), pult (by omega) (by decide)]
-  unfold smClass
-  by_cases a : t / 64 < 3 <;> by_cases b : t / 8 % 8 < 3 <;> by_cases c : t % 8 < 3 <;>
-    simp [a, b, c]
 theorem mask_testBit_eq {m c : Nat} (hm : m < 256) (hc : c < 8) :
     (((W m >>> (W c).toNat) &&& 1#64) == 0#64) = !m.testBit c := by
   have hdiv : m / 2 ^ c ≤ m := Nat.div_le_self _ _

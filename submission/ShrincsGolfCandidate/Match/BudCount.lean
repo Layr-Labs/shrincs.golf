@@ -19,13 +19,8 @@ theorem unrankWots_sum {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) :
     (unrankWots l r).length = htL l ∧ (unrankWots l r).sum = htV l := by
   have hw := (wots_cut hl _).1 (unrankWots_ok hl hr)
   exact ⟨hw.1, hw.2.2⟩
-theorem cost_htChain (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h (htChainM l tree lf ch st n nd) = n
-  | 0, _, _ => rfl
-  | n + 1, st, nd => by
-    rw [htChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireF, cost_htChain h l tree lf ch n]; omega
 theorem foldA_add (l : Nat) : Fold.foldA l + 3 = htL l := by unfold Fold.foldA htL; split <;> omega
 theorem blocks_wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : (Scheme.Fold.wireFold l tree lf c st x t).blocks = 1 := mkQuery_blocks 1 (by decide) _
-theorem blocks_wireFoldLeaf (l tree lf nonce : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeaf l tree lf nonce es).blocks = 1 := mkQuery_blocks 1 (by decide) _
 theorem cost_foldChain (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, compBlocks h (Scheme.Fold.foldChainM l tree lf ch es st n nd) = n
   | 0, _, _ => rfl
   | n + 1, st, nd => by
@@ -34,12 +29,6 @@ theorem cost_ftsChain (h : Hash) (pos r ow d idx : Nat) : ∀ n st nd, compBlock
   | 0, _, _ => rfl
   | n + 1, st, nd => by
     rw [ftsChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsGuard, cost_ftsChain h pos r ow d idx n]; omega
-theorem cost_coefs (h : Hash) (seed : BitVec 128) (l tree : Nat) :
-    compBlocks h (coefsM seed l tree) = htCalls l := by
-  simp only [coefsM, compBlocks_bind, compBlocks_seqM, compBlocks_pure, compBlocks_hQuery,
-    wireHtCall, blocks_wirePrfHt, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one, Nat.add_zero]
-theorem keygen_leaves : htCalls 3 + htN 3 * (htL 3 * (htW 3 - 1)) = KEYGEN_LEAVES := by
-  exact Nat.add_comm _ _
 theorem cost_ftsNode (h : Hash) (pos r ow d idx nonce : Nat) (a b : Node) : compBlocks h (ftsNodeM pos r ow d idx nonce a b) = 1 := by
   rw [ftsNodeM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery]
   split <;> rfl
@@ -56,24 +45,9 @@ theorem cost_ftsClimb (h : Hash) (U pos r ow nonce : Nat) (ds : List Nat) (eds :
       rw [if_pos rfl, compBlocks_pure, Finset.sum_range_zero]; omega
     · rw [if_neg c, compBlocks_bind, cost_ftsNode, cost_ftsClimb h U pos r ow nonce ds eds d]
       omega
-private theorem digitsAt_mem (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) :
-    c.digitsAt U r ∈ wordsAt U (owner U c r) r := by
-  rw [CodeW.Choice.digitsAt, dif_pos hr, CodeW.digitsAt]
-  have hi := (c.wd ⟨r, hr⟩).isLt.trans_eq (wordsAt_ok U (owner U c r) r hr).1.symm
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-  exact List.getElem_mem hi
 def rdCost (U ow r : Nat) : Nat :=
   (∑ d ∈ Finset.range (roundL r), capAt U ow r d) + roundE r + (roundL r - 1) +
     if r = 14 then 0 else 1
-private theorem capsAt_length (U ow r : Nat) (hr : r < 15) :
-    (capsAt U ow r).length = roundL r + if r = 14 then 1 else 0 := by
-  unfold capsAt
-  by_cases h : r = 1
-  · subst r
-    simp only [if_true, show 1 ≠ 14 by decide, if_false]
-    split_ifs <;> rfl
-  · rw [if_neg h]
-    interval_cases r <;> rfl
 open ShrincsGolfCandidate.CodeW.Mean (owner_succ leaf_lt)
 private theorem lane_lt (U : Nat) (c : Choice) {r : Nat} (hr : 0 < r) :
     smLane (owner U c r) < 8 := by
@@ -135,25 +109,6 @@ private theorem extra_block (U : Nat) (c : Choice) (r : Nat)
     show r + i < 14 by omega, smLaneAt, show r + i ≠ 1 by omega, if_false, false_or, true_and]
   rw [ahead_path U c (by omega) (by omega) (by omega), Bool.and_comm]
   interval_cases i <;> rfl
-private theorem extra_off {r : Nat} (hr : r < 1 ∨ 14 ≤ r) (ow lf : Nat) :
-    smExtra r ow lf = false := by
-  have h : smMasked r (child r ow lf) = false := by
-    apply Bool.eq_false_iff.mpr
-    intro h
-    have := smMasked_round h
-    omega
-  simp only [smExtra, h, Bool.false_and]
-theorem smExtra_path (U : Nat) (c : Choice) :
-    ((List.range 15).filter fun r => smExtra r (owner U c r) (c.leaf r)).length ≤ 7 := by
-  rw [show List.range 15 = [0, 1] ++ (List.range 4).map (2 + ·) ++
-      (List.range 4).map (6 + ·) ++ (List.range 4).map (10 + ·) ++ [14] from rfl]
-  simp only [List.filter_append, List.length_append, List.filter_cons, List.filter_nil,
-    extra_off (r := 0) (by decide),
-    extra_off (r := 14) (by decide), Bool.false_eq_true, if_false, List.length_nil]
-  have b0 := extra_block U c 2 (by decide) (by decide) (by decide)
-  have b1 := extra_block U c 6 (by decide) (by decide) (by decide)
-  have b2 := extra_block U c 10 (by decide) (by decide) (by decide)
-  split <;> simp only [List.length_cons, List.length_nil] <;> omega
 private theorem extraAt_off (U r ow lf : Nat) (hr : r = 0 ∨ r = 14) :
     smExtraAt U r ow lf = false := by
   rcases hr with rfl | rfl <;> simp [smExtraAt, smMaskedAt, smMasks]
@@ -213,28 +168,6 @@ theorem cost_ftsVerifyMerge (h : Hash) (U pos r ow lf : Nat) (t : Node × Node) 
   by_cases e : smExtraAt U r ow lf <;>
     simp only [ftsVerifyMergeM, e, Bool.false_eq_true, ↓reduceIte, compBlocks_bind, compBlocks_hQuery,
       blocks_wireBgsMerge, compBlocks_pure, Nat.add_zero]
-theorem cost_ftsRounds (h : Hash) (gd : GoodDigest) (p : ParsedSig) : ∀ n t, n ≤ 15 →
-    compBlocks h (ftsVerifyRoundsM gd p n t) = (∑ r ∈ Finset.range n, rdCost gd.pos.U (gd.owner r) r) +
-      ((List.range n).filter fun r => smExtraAt gd.pos.U r (gd.owner r) (gd.ch.leaf r)).length
-  | 0, _, _ => rfl
-  | r + 1, t, hn => by
-    have hr : r < 15 := by omega
-    have hw := (wordsAt_ok gd.pos.U (gd.owner r) r hr).2 _ (digitsAt_mem gd.pos.U gd.ch hr)
-    have hs := sum_getD _ _ (hw.1.trans (capsAt_length gd.pos.U (gd.owner r) r hr))
-    rw [hw.2.1] at hs
-    rw [ftsVerifyRoundsM, Finset.sum_range_succ, filter_step, rdCost]
-    by_cases c : r = 14
-    · subst c
-      rw [if_pos rfl, Finset.sum_range_succ] at hs
-      simp only [if_true, compBlocks_bind, cost_ftsChain, cost_ftsClimb,
-        extraAt_off gd.pos.U 14 _ _ (Or.inr rfl), Bool.false_eq_true, if_false]
-      rw [cost_ftsRounds h gd p 14 _ (by omega), Finset.sum_add_distrib]
-      change _ + (gd.ch.digitsAt gd.pos.U 14).getD 2 0 = _ at hs
-      omega
-    · rw [if_neg c, Nat.add_zero] at hs
-      simp only [if_neg c, compBlocks_bind, cost_ftsVerifyMerge, cost_ftsClimb]
-      rw [cost_ftsRounds h gd p r _ (by omega), Finset.sum_add_distrib, hs]
-      omega
 private theorem rdCost_ne_one (U ow r : Nat) (hr : r ≠ 1) :
     rdCost U ow r = rdCost 16 0 r := by
   simp only [rdCost, capAt, capsAt, if_neg hr]
@@ -262,12 +195,6 @@ theorem rounds_total (U : Nat) (c : Choice) :
   simp only [Finset.sum_ite_eq', Finset.mem_range, show 1 < 15 by decide,
     if_true, rdCost_one, pathFlags, smLaneAt, decide_eq_false_iff_not]
   split <;> rfl
-theorem cost_ftsRounds_full (h : Hash) (gd : GoodDigest) (p : ParsedSig) (t : Node × Node) :
-    compBlocks h (ftsVerifyRoundsM gd p ROUNDS t) =
-      (if gd.pos.U = 16 ∧ pathFlags gd.pos.U gd.ch 1 = false then 522 else 521) +
-      maskExtras gd.pos.U (pathFlags gd.pos.U gd.ch) := by
-  rw [cost_ftsRounds h gd p ROUNDS t (by decide)]
-  exact congrArg₂ (· + ·) (rounds_total gd.pos.U gd.ch) (smExtraAt_path gd.pos.U gd.ch)
 theorem decodeHWots_sum {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} {c : Nat} (e : decodeHWots l a = some (ds, c)) :
     ds.length = htL l ∧ ds.sum = htV l := by
   simp only [decodeHWots] at e
@@ -284,14 +211,6 @@ theorem climb_cost (h : Hash) {ask : Nat → Nat → Node → Node → Query} (h
     omega
 theorem blocks_HN (l tree i k n : Nat) (a b : Node) : (wireHN l tree i k n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 theorem blocks_rootN (pos ow n : Nat) (a b : Node) : (wireRootN pos ow n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
-theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (ftsVerifyM gd p) ≤ 532 + gd.pos.sh := by
-  rw [ftsVerifyM]
-  simp only [compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_rootN,
-    climb_cost h (fun k i a b => blocks_wireBgsMerkle _ k i a b)]
-  rw [cost_ftsRounds_full, HTPos.uLog]
-  have hr := maskRounds_le gd.pos.U (pathFlags gd.pos.U gd.ch)
-  omega
 theorem cost_pkChainM (h : Hash) (p : Node × Node) : compBlocks h (pkChainM p) = 3 := by
   simp only [pkChainM, compBlocks_bind, compBlocks_hQuery, blocks_HN, blocks_wireHRep, compBlocks_pure]
 private theorem fold_walk_cost (h : Hash) (r : S54F.Row) (a : S54F.Address)
@@ -374,65 +293,6 @@ private def verifyBody (decoded : Option ParsedSig) (query : RVal → Message �
               | some (m3, _) => match ← lay gd.pos sg ps authTop 3 m3 with
                 | none => pure false
                 | some (_, pk') => pure (pk' == pk)
-private theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
-    verifyIdeal pk msg sig =
-    verifyBody (decodeSig sig) wireHMsg msg decodeHMsg authTopJoin padOK ftsVerifyM
-      (pkUnpackSum pk) verifyLayerM pk := by
-  unfold verifyIdeal verifyBody
-  generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join
-  as_aux_lemma => rfl
-private theorem compBlocks_verifyBody_le (h : Hash) (decoded : Option ParsedSig) (query : RVal → Message → Query) (msg : Message)
-    (digest : BitVec 256 → Option (GoodDigest × Nat)) (join : Nat → Nat → Option Nat)
-    (pad : HTPos → ParsedSig → Bool)
-    (fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node))
-    (ps : Nat) (lay : HTPos → ParsedSig → Nat → Nat → Nat → Node × Node →
-      OracleComp HashSpec (Option ((Node × Node) × PublicKey))) (pk : PublicKey)
-    (hquery : ∀ r m, (query r m).blocks = 1)
-    (hfts : ∀ gd sg, compBlocks h (fts gd sg) ≤ 532 + gd.pos.sh)
-    (hlay : ∀ p sg t {l : Nat}, l < 4 → ∀ m,
-      compBlocks h (lay p sg ps t l m) + shallow l (p.leafAt l) ≤ lyCost l) :
-    compBlocks h (verifyBody decoded query msg digest join pad fts ps lay pk) ≤ UNPAIRED_COMPS := by
-  have T := layers_total
-  unfold verifyBody
-  rcases decoded with _ | sg
-  · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_bind, compBlocks_hQuery, hquery, UNPAIRED_COMPS]
-  generalize evalWithAnswerFn h (hQuery _) = a
-  rcases digest a with _ | ⟨gd, carry⟩
-  · simp only [compBlocks_pure]; omega
-  dsimp only
-  rcases join sg.authTopRem carry with _ | authTop
-  · simp only [compBlocks_pure]; omega
-  dsimp only
-  by_cases hpad : (!pad gd.pos sg) = true
-  · rw [if_pos hpad]; simp only [compBlocks_pure]; omega
-  rw [if_neg hpad]
-  simp only [compBlocks_bind]
-  have hf := hfts gd sg
-  have c0 := fun m => hlay gd.pos sg authTop (l := 0) (by decide) m
-  have c1 := fun m => hlay gd.pos sg authTop (l := 1) (by decide) m
-  have c2 := fun m => hlay gd.pos sg authTop (l := 2) (by decide) m
-  have c3 := fun m => hlay gd.pos sg authTop (l := 3) (by decide) m
-  have d1 := c1 0
-  have d3 := c3 0
-  have hsh : gd.pos.sh = shallow 1 (gd.pos.leafAt 1) + shallow 3 (gd.pos.leafAt 3) := rfl
-  generalize evalWithAnswerFn h (fts gd sg) = m0
-  replace c0 := c0 m0
-  rcases evalWithAnswerFn h (lay gd.pos sg ps authTop 0 m0) with _ | ⟨m1, _⟩
-  · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_bind]
-  replace c1 := c1 m1
-  rcases evalWithAnswerFn h (lay gd.pos sg ps authTop 1 m1) with _ | ⟨m2, _⟩
-  · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_bind]
-  replace c2 := c2 m2
-  rcases evalWithAnswerFn h (lay gd.pos sg ps authTop 2 m2) with _ | ⟨m3, _⟩
-  · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_bind]
-  replace c3 := c3 m3
-  rcases evalWithAnswerFn h (lay gd.pos sg ps authTop 3 m3) with _ | ⟨_, raw⟩
-  · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_pure]; omega
 theorem verify_route (p : HTPos) (f : Nat → Bool) :
     1 + ((if p.U = 16 ∧ f 1 = false then 522 else 521) + maskExtras p.U f) +
       p.uLog + (lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 - p.sh) ≤ UNPAIRED_COMPS := by
@@ -442,9 +302,4 @@ theorem verify_route (p : HTPos) (f : Nat → Bool) :
   split_ifs <;> decide
 theorem verify_compression_allowance : 5024 * VERIFY_COMPS ≤ 4121 * S_BYTES := by
   simpa only [Nat.mul_comm 5024] using verify_comps_le_limit
-theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
-    compBlocks h (verifyIdeal pk msg sig) ≤ UNPAIRED_COMPS := by
-  rw [verifyBody_eq]
-  exact compBlocks_verifyBody_le h _ _ _ _ _ _ _ _ _ _ blocks_wireHMsg (cost_ftsVerify h)
-    (fun p sg t => cost_layer h p sg (pkUnpackSum pk) t)
 end ShrincsGolfCandidate.S2769.Bud

@@ -41,10 +41,6 @@ theorem wireHMsg_of_hMsgFrameM {q : Query} {r : Salt} {m : Message} (h : hMsgFra
   rw [n] at h
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
   rw [wireHMsg_of_hMsgFrame e, widen_of_narrow n]
-theorem hMsgFrame_of_hMsgFrameM {q : Query} {a : Salt × Message} (h : hMsgFrameM q = some a) : hMsgFrame q = some (widen a.1, a.2) := by
-  rw [wireHMsg_of_hMsgFrameM (r := a.1) (m := a.2) h, hMsgFrame_wireHMsg]
-theorem queryTag_of_hMsgFrameM {q : Query} {a : Salt × Message} (h : hMsgFrameM q = some a) : ShrincsGolfCandidate.S2795.Wire.queryTag q = TAG_H_MSG :=
-  ShrincsGolfCandidate.S2795.Red.queryTag_of_hMsgFrame (hMsgFrame_of_hMsgFrameM h)
 theorem line_injective (z : Seed) :
     Set.InjOn (lineG z) (Set.Iio (2^26 : ℕ)) := by
   intro i hi j hj he
@@ -237,8 +233,6 @@ theorem toG_sign (all : List Msg) (m : Msg) (k : Option (G × D) → Adv G Msg D
           | g :: ρ' => toG all (k (some (x, g))) rem srem (Function.update mem (x, m) (some g)) ρ'
           | [] => signAll all) := by
   simp only [toG]
-theorem toG_other (all : List Msg) (k : Adv G Msg D) (rem srem : Nat) (mem : G × Msg → Option D)
-    (ρ : List D) : toG all (.other k) (rem + 1) srem mem ρ = toG all k rem srem mem ρ := rfl
 theorem toG_done (all : List Msg) (rem srem : Nat) (mem : G × Msg → Option D) (ρ : List D) :
     toG all (.done : Adv G Msg D) rem srem mem ρ = signAll all := rfl
 theorem toG_hq_zero (all : List Msg) (r : G) (m : Msg) (k : Option D → Adv G Msg D) (srem : Nat)

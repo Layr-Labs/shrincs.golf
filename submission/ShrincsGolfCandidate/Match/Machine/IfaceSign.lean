@@ -30,10 +30,6 @@ def MsTabAt (s:MachineState) (a:Word) (k:Nat):Prop :=
   ∀ i<msCount k,s.getMem (a+BitVec.ofNat 64 (8*i))=msWords.getD (msOffset k+i) 0
 def MsTabs (s:MachineState):Prop :=
   ∀ k<7,MsTabAt s (BitVec.ofNat 64 (RO_MS+8*msOffset k)) k
-theorem ms_room:(∀ k<7,msOffset k+msCount k≤560 ∧
-    8*((if k<4 then htHeight k else k+2)+1)≤msCount k) ∧
-    (∀ k<7, ∀ j<k,msOffset k+msCount k≤msOffset j ∨
-      msOffset j+msCount j≤msOffset k):=by decide+kernel
 def Fit:Tr→VT→Prop
   | .tip r, .low v n _=>InMerkle v∧n<r
   | .join _ _ a b, .up v x y _=>InMerkle v∧Fit a x∧Fit b y
@@ -66,20 +62,7 @@ structure TopTreeAt (s:MachineState) (t3:Scheme.Top):Prop where
 def tip0 (k:Nat):Nat:=if k<4 then htN k else 4*2^k
 def MsHeaders:Prop := ∀ k<7,msWords.getD (msOffset k) 0=BitVec.ofNat 64 (tip0 k) ∧
   msWords.getD (msOffset k+3) 0=(if k=3 then 0#64 else 1#64)
-theorem headers:MsHeaders:=by unfold MsHeaders;decide+kernel
-theorem tip0_tab (k:Nat) (hk:k<7) :
-    msWords.getD (msOffset k) 0=BitVec.ofNat 64 (tip0 k):=(headers k hk).1
-theorem flag_tab (k:Nat) (hk:k<7) :
-    msWords.getD (msOffset k+3) 0=(if k=3 then 0#64 else 1#64):=(headers k hk).2
 abbrev RETRY_END:Nat:=0x610000
-theorem staging_room :
-    (∀ l<4,0x70000+96*htN l≤0x87400∧64*tip0 l≤0x10000) ∧
-    64*tip0 3≤0x8000 ∧
-    (∀ l<3,activeBase l+32*htL l*htW l=activeBase (l+1)) ∧
-    activeBase 3≤0x640000∧RETRY_END+16*126≤0x611000 ∧
-    0x611000+16*2048≤activeBase 0∧0x640000+32*27392≤0x730000 ∧
-    (∀ u<7,4≤u→64*tip0 u≤0x10000) ∧
-    0x800000+(REJ_CAP+1)*0x21000≤0xde0000:=by decide+kernel
 def msCyc:Nat→Nat | 0=>37041144 | 1=>38446361 | 2=>37724995 | 3=>68491631 | _=>28617537
 def PC:Nat:=100
 inductive MsCase:Ctx→Tr→Nat→Nat→Nat→Prop
@@ -108,9 +91,6 @@ structure UBAt (s:MachineState) (l tr lf cr:Nat) (m:Word):Prop where
   offers:s.getMem (ubA 112)=BitVec.ofNat 64 (mTop l)
   refused:s.getMem (ubA 120)=BitVec.ofNat 64 SKIP_K
   state:s.getMem (ubA 144)=0#64
-theorem offers_tab :
-    (∀ l<3,Survive.signOffers.getD l 0=mTop l) ∧
-    Survive.signOffers.getD 3 0=mTop 4:=by decide
 structure UpAt (s:MachineState) (l:Nat) (m:Word):Prop where
   row:MetaAt s m (l+1)
   al:m.toNat%8=0
@@ -228,13 +208,6 @@ def SG_D:Nat:=32*(2047*125)+64*2048+10000
 def BG_BASE:Nat:=896540-40*64-3072-(1024-D_CALLS)
 def BG_BL:Nat:=BG_BASE+103506+mTop 4
 def BG_OWN:Nat:=90000000+SG_D+3072*100+fOwn
-theorem bg_bl (u:Nat) (lo:4≤u) (hi:u≤6):BG_BASE+fCost u≤BG_BL:=by
-  obtain ⟨-, -, -, -, e4,e5,e6⟩:=hard_vals
-  unfold BG_BL fCost
-  rcases (show u=4∨u=5∨u=6 by omega) with rfl | rfl | rfl
-  · rw [show 4+3=7 from rfl,e4];decide+kernel
-  · rw [show 5+3=8 from rfl,e5];decide+kernel
-  · rw [show 6+3=9 from rfl,e6];decide+kernel
 def BgsSpec:Prop :=
   ∀ (s:MachineState) (seed:BitVec 128) (gd:GoodDigest) (sib:Node) (m:Word),s.pc=SG_PC_bgs_sign→RodataAt s→MsTabs s→DigestInMem s gd→SkSeedInMem s seed →
     UBFAt s (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 sib).2 m→Up0At s m→StackMS s 272→(s.getReg .x2).toNat≤RO_MS →
@@ -276,16 +249,6 @@ def PackSpec (image:Image) (entry:Word):Prop :=
     ∃ t k cyc,k≤80000∧cyc≤80000∧Steps image s k cyc t ∧
       Ret s t callerClob [(80,80+S_BYTES),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] ∧
       readBuffer t 80 S_BYTES=encodeSig p
-theorem PackSpec.mkSig_run {image:Image} {entry:Word} (h:PackSpec image entry)
-    (s:MachineState) (r:MRVal) (gd:GoodDigest) (f:FtsOut) (o:Nat→LayerOut)
-    (pc:s.pc=entry) (ok:Encodable (mkSig r gd.pos f o))
-    (valid : ∀ x∈sentNodes f o,InMerkle x) (ro:Survive.RodataAt s)
-    (mem:PackMem s (mkSig r gd.pos f o) (sentNodes f o))
-    (dig:DigestInMem s gd) (sp:SFit.stack s 80) :
-    ∃ t k cyc,k≤80000∧cyc≤80000∧Steps image s k cyc t ∧
-      Ret s t callerClob [(80,2833),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] ∧
-      readBuffer t 80 2753=encodeSig (mkSig r gd.pos f o) :=
-  h s _ _ gd pc ok valid (packFields_mkSig r gd f o) ro mem dig sp
 def PackP.PackSpec:Prop :=
   ∀ (s:MachineState) (p:ParsedSig) (nds:List Node) (gd:GoodDigest),s.pc=SG_PC_pack_sig→Encodable p→(∀ x∈nds,InMerkle x) →
     (∀ j:Fin N_MERKLE,p.hi j=(nds.getD j.val 0).toNat/2^120)→p.stream=streamOf gd.pos nds→RodataAt s→PackMem s p nds→DigestInMem s gd →
@@ -295,32 +258,10 @@ def PackP.PackSpec:Prop :=
 def SG_OFFERS:Nat:=mTop 2+mTop 1+mTop 0+mTop 4
 def sgTreeBlocks (l hard:Nat):Nat :=
   nGrps l*(12*(htL l*(htW l-1)+1)+13)+hard
-theorem tr_prices:trBl 0=sgTreeBlocks 0 95426∧trBl 1=sgTreeBlocks 1 99874 ∧
-    trBl 2=sgTreeBlocks 2 96968∧trBl 3=sgTreeBlocks 3 111744:=by
-  obtain ⟨e0,e1,e2,e3, -⟩:=hard_vals
-  simp only [trBl,sgTreeBlocks,if_neg (by decide : ¬ 0=(3:Nat)),
-    if_neg (by decide : ¬ 1=(3:Nat)),if_neg (by decide : ¬ 2=(3:Nat)),
-    ite_true,e0,e1,e2,e3,true_and]
 def SG_ONCE:Nat:=SFit.once
 def SG_TRY:Nat:=SFit.attempt
-theorem sg_prices:SG_OFFERS=4808321∧SG_D=8329072∧SG_ONCE=273371356 ∧
-    SG_TRY=1997043907∧REJ_CAP+1=26∧M_FTS=46563389:=by
-  repeat' constructor <;> decide
 namespace SFit
-theorem sg_room :
-    once+(REJ_CAP+1)*attempt+M_FTS*trial+4882116548=CYCLE_LIMIT ∧
-    once+(REJ_CAP+1)*attempt+M_FTS*trial<CYCLE_LIMIT :=
-  ⟨envelope,sg_sum (n:=REJ_CAP+1) (m:=M_FTS) le_rfl (by decide)
-    le_rfl le_rfl le_rfl⟩
-theorem offers_table:Survive.signOffers=[mTop 0,mTop 1,mTop 2,mTop 4]:=rfl
 end SFit
-theorem sg_sum:SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial<CYCLE_LIMIT :=
-  SFit.sg_room.2
-theorem sg_room :
-    SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial+4882116548=CYCLE_LIMIT ∧
-    SG_ONCE+(REJ_CAP+1)*(SG_TRY+39*SG_OFFERS)+M_FTS*SFit.trial<CYCLE_LIMIT ∧
-    CYCLE_LIMIT≤SG_ONCE+(REJ_CAP+1)*(SG_TRY+40*SG_OFFERS)+M_FTS*SFit.trial :=
-  ⟨SFit.sg_room.1,by decide,by decide⟩
 end ShrincsGolfCandidate.S2769.Machine
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -339,9 +280,6 @@ theorem coefPrf_code:CodeAt (signImage body extra) coefPrfEntry TreeField.prfCod
 theorem coefPrf_ret :
     CodeAt (signImage body extra) (coefPrfEntry+92#64) [0x8067#32] :=
   ⟨by decide,by decide,by decide,⟨body,rfl⟩⟩
-theorem body_code (h:body.length<2^32) :
-    CodeAt (signImage body extra) bodyEntry body :=
-  ⟨by decide,by decide,by change 0x1440+4*body.length<2^64;omega,List.prefix_refl _⟩
 theorem linked (he:extra.length≤63776) (ha:extra.length%16=0) :
     let im:=signImage body extra
     CodeAt im 0x1004#64 Ntt.code∧im.data.take Ntt.data.length=Ntt.data ∧
@@ -396,15 +334,6 @@ theorem conversions_length:(conversions body).length=249+body.length:=by
   omega
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-theorem coefConvert_code (l:Fin 4) :
-    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.shortHead l):=by
-  fin_cases l
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 1++(TreeField.shortHead 2++(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))))),rfl⟩⟩
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 2++(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body))))),rfl⟩⟩
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 3++(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)))),rfl⟩⟩
-  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortInit++(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body))),rfl⟩⟩
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 theorem coefConvert_init :
     CodeAt (convertImage body extra) 0x1484 (TreeField.shortInit) :=
   ⟨by decide,by decide,by decide,⟨(TreeField.conversionDigitCode++([0x8067#32]++conversionPost body)),rfl⟩⟩
@@ -423,11 +352,6 @@ set_option maxHeartbeats 2000000 in
 theorem convert_fold :
     CodeAt (convertImage body extra) 0x156c FoldGen.tabCode :=
   ⟨by decide,by decide,by decide,⟨(signFoldGlue1Code++(NttBoot.driver 0xcf1ff06f#32++body)),rfl⟩⟩
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-theorem convert_foldGlue1 :
-    CodeAt (convertImage body extra) 0x15dc signFoldGlue1Code :=
-  ⟨by decide,by decide,by decide,⟨(NttBoot.driver 0xcf1ff06f#32++body),rfl⟩⟩
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem convert_driver :

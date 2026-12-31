@@ -388,11 +388,7 @@ theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) 
     omega
   · unfold nOwners; rw [if_neg (by omega), if_neg (by omega)]; exact h512
 theorem roundL_pos (r : Nat) : 0 < roundL r := by unfold roundL; split_ifs <;> decide
-theorem cap_bounds : ∀ r < 15, ∀ d < roundL r, 0 < cap r d ∧ cap r d ≤ 14 := by decide
-theorem cap_pos {r d : Nat} (hr : r < 15) (hd : d < roundL r) : 0 < cap r d := (cap_bounds r hr d hd).1
-theorem cap_le {r d : Nat} (hr : r < 15) (hd : d < roundL r) : cap r d ≤ 14 := (cap_bounds r hr d hd).2
 theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> decide
-theorem cap_guard : cap 14 2 = 17 := by decide
 theorem digitAt_le (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
     c.digitAt U r d ≤ capAt U (owner U c r) r d := by
   have book := wordsAt_ok U (owner U c r) r hr
@@ -406,13 +402,6 @@ theorem digitAt_le (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
   by_cases hd : d < w.length
   · simpa only [capAt, List.getD_eq_getElem?_getD] using hw.2.2 d hd
   · rw [List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
-theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).getD d 0 ≤ cap r d := by
-  have hk : (c.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (c.wd ⟨r, hr⟩).isLt
-  have e : c.digits r = (words r)[(c.wd ⟨r, hr⟩).val] := by
-    unfold Choice.digits; rw [dif_pos hr]; unfold digitsOf; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl
-  by_cases hd : d < (c.digits r).length
-  · rw [e] at hd ⊢; exact (words_spec r hr _ (List.getElem_mem hk)).2.2 d hd
-  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
 theorem choice_leaf_lt (c : Choice) {r : Nat} (hr : r < 15) : c.leaf r < 2 ^ roundL r := by
   unfold Choice.leaf; rw [dif_pos hr]; exact (c.lf ⟨r, hr⟩).isLt
 theorem owner_lt_nOwners {U : Nat} (hU : 0 < U) (c : Choice) : ∀ r < 15, owner U c r < nOwners U r

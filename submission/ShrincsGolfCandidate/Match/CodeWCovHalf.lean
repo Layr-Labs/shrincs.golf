@@ -201,8 +201,6 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
 export Match2769 (hb)
-theorem halfBad_le (S : Finset HTPos) (P : Prm Salt S2769.PairedVerify.Item) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[HalfBad | tape P] ≤ ofQ hb := Half.halfBad_le_proof S P.dist hP.dist hM
-theorem rootBad_le (S : Finset HTPos) (P : Prm Salt S2769.PairedVerify.Item) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[RootBad | tape P] ≤ ofQ (1 / 2 ^ 40) := Half.rootBad_le_proof S P.dist hP.dist hM
 end ShrincsGolfCandidate.KeyW.Security
 namespace ShrincsGolfCandidate.J4
 theorem halfFacts : HalfFacts where

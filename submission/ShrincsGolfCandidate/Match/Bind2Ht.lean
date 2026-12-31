@@ -136,27 +136,6 @@ inductive Strike (h : Hash) (v : Vals) (sd : List PairedVerify.Item) (sw : SWord
       (bad : ¬ TopOk v sd p 0 o t)
   | top (p : HTPos) (k i : Nat) (a b : Node) (hk : k + 1 < p.uLog) (hi : i < 2 ^ (p.uLog - 1 - k)) (hq : Q (wireBgsMerkle p.nat k i a b))
       (hit : merkleNodeOf (h (wireBgsMerkle p.nat k i a b)) = v.tr p.nat (k + 1) i) (bad : ¬ (a = v.tr p.nat k (2 * i) ∧ b = v.tr p.nat k (2 * i + 1)))
-theorem low_call {l l' n n' : Nat} {p p' : HTPos} {a b a' b' : Node} (hl : l < 4) (hl' : l' < 4) (hn : n < 128) (hn' : n' < 128)
-    (e : wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) n a b =
-      wireHN l' (htTree l' p'.nat) (leafIdx l' (p'.leafAt l') / 2) (shallow l' (p'.leafAt l')) n' a' b') :
-    l = l' ∧ htTree l p.nat = htTree l' p'.nat ∧ leafIdx l (p.leafAt l) / 2 = leafIdx l' (p'.leafAt l') / 2 ∧
-      shallow l (p.leafAt l) = shallow l' (p'.leafAt l') ∧ n = n' ∧ a = a' ∧ b = b' := by
-  have ht : ∀ l (p : HTPos), htTree l p.nat < 2 ^ 64 := fun l p => by
-    have h0 : p.lf0.val < 512 := p.lf0.isLt
-    have h1 : p.lf1.val < 1024 := lt_of_lt_of_le p.lf1.isLt (by decide)
-    have h2 : p.lf2.val < 512 := p.lf2.isLt
-    have h3 : p.lf3.val < 512 := lt_of_lt_of_le p.lf3.isLt (by decide)
-    refine (Nat.div_le_self _ _).trans_lt ?_
-    show p.lf0.val + p.lf1.val * 2 ^ 9 + p.lf2.val * 2 ^ 19 + p.lf3.val * 2 ^ 28 < 2 ^ 64
-    omega
-  have hi : ∀ l < 4, ∀ p : HTPos, leafIdx l (p.leafAt l) / 2 < 4096 := fun l hl p => by
-    have h1 := leafAt_lt p l hl
-    have h2 : htN l ≤ 1024 ∧ htDeep l ≤ 1024 := by interval_cases l <;> decide
-    unfold leafIdx; split_ifs <;> omega
-  have hs : ∀ l lf, shallow l lf < 32 := fun l lf => by unfold shallow; split_ifs <;> decide
-  obtain ⟨-, -, e1, e2, e3, e4, e5, e6⟩ := wireCircuit_inj (b1 := 1) (b2 := 1) (ns1 := [a, b]) (ns2 := [a', b']) (k1 := KIND_H_HT) (k2 := KIND_H_HT) (by decide) (by decide) (by omega) (by omega) (ht l p) (ht l' p') (hi l hl p) (hi l' hl' p')
-    (hs _ _) (hs _ _) hn hn' rfl (show 2 ≤ 24 by omega) (show 2 + 2 * 2 ≤ 8 * 1 by omega) e
-  exact ⟨e1, e2, e3, e4, e5, (List.cons.inj e6).1, (List.cons.inj (List.cons.inj e6).2).1⟩
 theorem climb_back2 {h : Hash} {Q : Query → Prop} {ask : Nat → Nat → Node → Node → Query} {f : Nat → Nat → Node} (sib : Nat → Node → Node) :
     ∀ n k idx cur, (∀ j < n, ∀ a b, Q (ask (k + j) (idx / 2 ^ (j + 1)) a b) → merkleNodeOf (h (ask (k + j) (idx / 2 ^ (j + 1)) a b)) =
       f (k + j + 1) (idx / 2 ^ (j + 1)) → a = f (k + j) (2 * (idx / 2 ^ (j + 1))) ∧ b = f (k + j) (2 * (idx / 2 ^ (j + 1)) + 1)) →
@@ -198,24 +177,6 @@ theorem row_strike {l : Fin 4} {p : HTPos} {ds : List Nat} (hs : htWord sw l p =
     rintro ⟨eq,er,_⟩
     apply bad
     rw [Row.finish,Row.finish,eq,er]
-theorem binding {l : Fin 4} {p : HTPos} {ds : List Nat} {n : Nat}
-    {d : S54F.Digits} {send seed : S54F.Sends}
-    (hs : htWord sw l p = some ds)
-    (had : (pairedRow l).Admissible (fun i => ds.getD i 0))
-    (hn : htNonce v l p < mNonce l)
-    (ht : htTable v l p =
-      (evalWithAnswerFn h ((pairedRow l).generateM (htAddr l p) (htNonce v l p) seed)).2)
-    (hz : htEnd v l p = evalWithAnswerFn h ((pairedRow l).keygenM (htAddr l p) (htNonce v l p) seed))
-    (hw : Within h Q ((pairedRow l).verifyM (htAddr l p) n d send))
-    (hit : evalWithAnswerFn h ((pairedRow l).verifyM (htAddr l p) n d send) = some (htEnd v l p))
-    (fresh : ¬ (n = htNonce v l p ∧ ∀ c < (pairedRow l).size, d c = ds.getD c 0 ∧
-      send c = (pairedRow l).reveal (htTable v l p) (fun i => ds.getD i 0) c)) :
-    Strike h v sd sw sc Q := by
-  apply row_strike hs hw
-  rw [ht, hz]
-  rw [hz] at hit
-  rw [ht] at fresh
-  exact Row.binding had hn hit fresh
 theorem leaf_back (hn : ¬ Strike h v sd sw sc Q)
     (hv : ∀ l tree lf ds, sw l tree lf = some ds → PairedVerify.WotsOK l ds)
     (l : Fin 4) (p : HTPos) {ds : List Nat} (hds : PairedVerify.WotsOK l ds) (hr : PairedVerify.FoldOK l ds)
@@ -393,10 +354,6 @@ variable {l : Fin 4} {c st : Nat}
 def chainSite (p : HTPos) (hc : c < (pairedRow l).size) (hs : st < (pairedRow l).top c) :
     Red.Site := .htF l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf
       ⟨c,by rw [(pairedRow l).shape.2.1] at hc; exact hc⟩ ⟨st,by rw [row_top] at hs; exact hs⟩
-theorem chain_addr (p : HTPos) (hc : c < (pairedRow l).size) (hs : st < (pairedRow l).top c) :
-    (pairedRow l).site (htAddr l p) c st = siteAddr (chainSite p hc hs) := by
-  rw [Row.site,(htAddr_spec l p).1,(htAddr_spec l p).2]
-  rfl
 def chainInputs (r : Row) (w : Table) (c st : Nat) (x : Node) : List Node :=
   let i := r.ix c st
   if c < r.plain then [x]

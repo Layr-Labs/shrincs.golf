@@ -32,35 +32,6 @@ def Cn (L o l : ℕ) (p lf : I → ℕ) (dv : I → ℕ → ℕ) (dk : ℕ → �
   (∀ d < L, (∃ i, p i = o ∧ ShrincsGolfCandidate.CodeW.agr L d l (lf i) ∧ (¬ ShrincsGolfCandidate.CodeW.agr L (d + 1) l (lf i) ∨ dk d ≤ dv i d)) ∨
     ∀ x < 2 ^ L, ShrincsGolfCandidate.CodeW.agr L d l x → ¬ ShrincsGolfCandidate.CodeW.agr L (d + 1) l x → ∃ i, (p i * 2 ^ L + lf i) % 512 = (o * 2 ^ L + x) % 512) ∧
   ((∃ i, p i = o) ∨ ∃ i, (p i * 2 ^ L + lf i) % 512 = (o * 2 ^ L + l) % 512)
-theorem cn8 (p : I → ℕ) (o : ℕ) (hp : ∀ i, p i < 512) (ho : o < 512) (l : Leaf) (r : I → Leaf) (v : I → Wd) (w : Wd) (dv : I → ℕ → ℕ) (dk : ℕ → ℕ) (h1 : ∀ i (j : Fin 3), dig (v i) j = dv i j) (h2 : ∀ j : Fin 3, dig w j = dk j) :
-    covZ (ownM (fun i => ownT (p i)) (ownT o)) l (fun i => r i.val) (fun i => v i.val.val) w ↔ Cn 3 o l p (fun i => (r i).val) dv dk := by
-  have g : ∀ a, (ownT a).2 = (ownT o).2 ↔ a % 64 = o % 64 := fun a => by unfold ownT; simp only [Prod.mk.injEq, Fin.mk.injEq]; omega
-  have op : ∀ x : Leaf, (∃ i : clG (fun i => ownT (p i)) (ownT o), r i.val = x) ↔ ∃ i, (p i * 2 ^ 3 + (r i).val) % 512 = (o * 2 ^ 3 + x.val) % 512 := fun x => by
-    constructor
-    · rintro ⟨⟨i, hi⟩, rfl⟩
-      have := (g _).mp (mem_filter.mp hi).2
-      exact ⟨i, by dsimp only; omega⟩
-    · rintro ⟨i, hi⟩
-      have a := (r i).isLt; have b := x.isLt
-      exact ⟨⟨i, mem_filter.mpr ⟨mem_univ _, (g _).mpr (by omega)⟩⟩, Fin.ext (by dsimp only; omega)⟩
-  have ow : ∀ P : I → Prop, (∃ i : ownM (fun i => ownT (p i)) (ownT o), P i.val.val) ↔ ∃ i, p i = o ∧ P i := fun P => by
-    constructor
-    · rintro ⟨⟨⟨i, hi⟩, hm⟩, h⟩; exact ⟨i, (ownT_inj (hp i) ho).mp (mem_filter.mp hm).2, h⟩
-    · rintro ⟨i, e, h⟩; exact ⟨⟨⟨i, mem_filter.mpr ⟨mem_univ _, by beta_reduce; rw [e]⟩⟩, mem_filter.mpr ⟨mem_univ _, by beta_reduce; rw [e]⟩⟩, h⟩
-  unfold covZ Cn
-  refine and_congr ⟨fun h d hd => ?_, fun h j => ?_⟩ (or_congr ?_ (op l))
-  · refine (h ⟨d, hd⟩).imp (fun a => ?_) fun a x hx e1 e2 => (op ⟨x, hx⟩).mp (a ⟨x, hx⟩ e1 e2)
-    obtain ⟨i, e, a1, a2⟩ := (ow fun i => agree d l (r i) ∧ (¬ agree (d + 1) l (r i) ∨ dig w ⟨d, hd⟩ ≤ dig (v i) ⟨d, hd⟩)).mp a
-    refine ⟨i, e, a1, a2.imp id fun a => ?_⟩
-    rwa [h1, h2] at a
-  · refine (h j.val j.isLt).imp (fun a => ?_) fun a x e1 e2 => (op x).mpr (a x.val x.isLt e1 e2)
-    obtain ⟨i, e, a1, a2⟩ := a
-    refine (ow fun i => agree j l (r i) ∧ (¬ agree (j + 1) l (r i) ∨ dig w j ≤ dig (v i) j)).mpr ⟨i, e, a1, a2.imp id fun a => ?_⟩
-    rwa [h1, h2]
-  · have := ow fun _ => True
-    simp only [and_true] at this
-    rw [← this]
-    exact ⟨fun ⟨i, hi⟩ => ⟨⟨i, hi⟩, trivial⟩, fun ⟨i, _⟩ => ⟨i.val, i.2⟩⟩
 end
 end PWF
 end
@@ -110,42 +81,6 @@ noncomputable def pairSum (n g k : ℕ) (cL : (I → Owner) → Owner → Λ →
   pairRound0 (n := n) g (pairRound1 (midV cL k)) (ownRound1 (midV cL k) (midX cL k))
 noncomputable def cov0 {k : ℕ} (cL : (I → Owner) → Owner → Λ → ℚ) (p : I → Own0 n g) (r : I → L16) (v : I → Wd0) (h : (I → L16) × (I → Wd1) × TpM I Λ k) (t : Pth0 n g k) : ℚ :=
   frc0 p t.1 t.2.1 r v * ext frc1 nx1 (cM cL k) (fun i => nx0 (p i) (r i)) (nx0 t.1 t.2.1) t.2.2 h
-theorem pairSum_paths (k : ℕ) (cL : (I → Owner) → Owner → Λ → ℚ) : pairSum n g k cL =
-    umean (I → Own0 n g) fun p => umean (I → L16) fun r => umean (I → Wd0) fun v => umean ((I → L16) × (I → Wd1) × TpM I Λ k) fun h =>
-      umean (Pth0 n g k) fun t => ∑ t', if t' = t then 0 else cov0 cL p r v h t * cov0 cL p r v h t' := by
-  have eV : pairRound1 (n := n) (midV cL k) = pairF (ext frc1 nx1 (cM cL k)) := by
-    funext p t t'; rw [pairF_ext, midV_eq]; rfl
-  have eX : ownRound1 (n := n) (midV cL k) (midX cL k) = ownF (ext frc1 nx1 (cM cL k)) := by
-    funext p t; rw [ownF_ext, midV_eq, midX_eq]
-    unfold ownRound1 pairRound1
-    refine umean_congr fun r => umean_congr fun v => umean_congr fun l => sum_congr rfl fun m _ => ?_
-    have : nx1 t l = nx1 t m ↔ m = l := by rw [nx_eq]; simp [eq_comm]
-    simp only [this]
-  unfold pairSum pairRound0
-  rw [eV, eX]
-  refine umean_congr fun p => umean_congr fun r => umean_congr fun v => ?_
-  have sw := swapAll (A := Own0 n g × L16) (S := L16 × PtM k) (Ω := (I → L16) × (I → Wd1) × TpM I Λ k) fun z z' s s' h =>
-    if (z', s') = (z, s) then 0 else frc0 p z.1 z.2 r v * ext frc1 nx1 (cM cL k) (fun i => nx0 (p i) (r i)) (nx0 z.1 z.2) s h *
-      (frc0 p z'.1 z'.2 r v * ext frc1 nx1 (cM cL k) (fun i => nx0 (p i) (r i)) (nx0 z'.1 z'.2) s' h)
-  refine Eq.trans ?_ (sw.trans (umean_congr fun h => ?_))
-  · refine Eq.trans ?_ (umean_prod _).symm
-    refine umean_congr fun t => umean_congr fun l => ?_
-    refine Eq.trans ?_ (Fintype.sum_prod_type _).symm
-    refine sum_congr rfl fun t' _ => sum_congr rfl fun m _ => ?_
-    by_cases e : t' = t ∧ m = l
-    · obtain ⟨rfl, rfl⟩ := e
-      simp only [and_self, if_true, ownF, Prod.mk.injEq, true_and, ← umean_mul_left, mul_sum]
-      refine umean_congr fun h => umean_congr fun s => sum_congr rfl fun s' _ => ?_
-      split_ifs <;> ring
-    · rw [if_neg e]
-      simp only [pairF, Prod.mk.injEq, e, false_and, if_false, ← umean_mul_left, mul_sum]
-      exact umean_congr fun h => umean_congr fun s => sum_congr rfl fun s' _ => by ring
-  · rw [← umean_equiv (Equiv.prodAssoc (Own0 n g) L16 (L16 × PtM k))]
-    refine umean_congr fun z => ?_
-    rw [← Equiv.sum_comp (Equiv.prodAssoc (Own0 n g) L16 (L16 × PtM k))]
-    refine sum_congr rfl fun z' _ => ?_
-    simp only [(Equiv.prodAssoc (Own0 n g) L16 (L16 × PtM k)).injective.eq_iff]
-    rfl
 end PWS
 end
 section
@@ -155,12 +90,6 @@ set_option linter.unusedSectionVars false
 open Finset
 open Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
-theorem pair_load (h2 : 2 ≤ go) (hg : 1 ≤ g) {q k : ℕ} (hI : Fintype.card I = q) {Λ : Type} [Fintype Λ] (cL : (I → Owner) → Owner → Λ → ℚ) {X : R1T} (hX : X.Ok q) {L : R0T} (hL : L.Ok q X)
-    (hV : Val1 (n := go * 2) q X (pairRound1 (midV cL k)) (ownRound1 (midV cL k) (midX cL k))) :
-    (ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → Own0 (go * 2) g) fun p => ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → L16) fun r =>
-      ShrincsGolfCandidate.M167_2832.OccFirewall.umean (I → Wd0) fun v => ShrincsGolfCandidate.M167_2832.OccFirewall.umean ((I → L16) × (I → Wd1) × TpM I Λ k) fun h =>
-      ShrincsGolfCandidate.M167_2832.OccFirewall.umean (Pth0 (go * 2) g k) fun t => ∑ t', if t' = t then 0 else cov0 cL p r v h t * cov0 cL p r v h t') ≤ r0B q go g X L :=
-  (pairSum_paths k cL).symm.trans_le (r0_bound h2 hg hI hX hL hV)
 end PWS
 end
 section
@@ -169,27 +98,6 @@ open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_
 open P512S hiding APg Bd ChkL DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LW LW_ex LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq OO OO_sum PL PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le TpM UU W4 W4_open W4p WL WL_eq Wd ZT base_ok cA cC cM card_wd cks_spec cksq_spec cnt count count2 countQ countT countW cov0 cov0T covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep full_lt gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gl_sum gps_sum gpt_wd gr gt21 gt_eq instNonemptyWd instTape instTpM inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok leaf2 load lv m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mean_prod mean_two midV midV_eq midX midX_eq mom mom_split mom_succ mq_eq nG nG_eq nQ nu_gpt okS okS_lv one oq_eq ot_eq own2 ownRound ownRound_self ownT own_cls own_fac own_leaf own_sum pairRound pairSum pairSum_paths pair_load pb_eq pbn pk pk_eq pk_slot pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sl7 sliceR_sound sp_eq step_ok sum_ind tS_eq tabC tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tsA_spec tsQ tsQ_ok ts_ok tw tw_mob tw_sum two_moments ug_eq wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zTs zTs_eq zd zd_eq zpD_eq zp_eq
 open PWS
 variable {I : Type} [Fintype I] [DecidableEq I]
-theorem mid_valP : ∀ k, valP (I := I) lastP lastO k = (midV cL k, midX cL k)
-  | 0 => rfl
-  | k + 1 => by rw [valP, mid_valP k]; rfl
-theorem mid2_iff {q : ℕ} {S : St} (h : Mid2 q S) (hI : Fintype.card I = q) : InvP q PDW.KT S (I := I) (midV cL 12) (midX cL 12) := by
-  have := h I hI
-  rwa [mid_valP] at this
-theorem in2_of {q : ℕ} {κ : ℚ} (hI : Fintype.card I = q) {S : St} {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ} (h : InvP q PDW.KT S Φ Ψ) {W X : Tab} {u : Fam → ℚ}
-    (w : ∀ a b h, a + b + h ≤ q → tabQ S.W S.eW a b h ≤ W a b h) (x : ∀ a b h, a + b + h ≤ q → tabQ S.X S.eG a b h ≤ X a b h)
-    (yW : YOk q W) (yX : YOk q X) (cW : HClo q κ W) (cX : HClo q κ X) (e : 0 < S.f1.e0 ∧ 0 < S.f2.e0 ∧ 0 < S.n1.e0 ∧ 0 < S.n2.e0)
-    (hu : ∀ f ∈ [famQ S.f1 S.g1, famQ S.f2 S.g2], f.u ≤ u f ∧ f.v ≤ κ * u f) :
-    In2 q κ (k1Q PDW.KT) W X [famQ S.f1 S.g1, famQ S.f2 S.g2] u [famQ S.n1 S.h1, famQ S.n2 S.h2] Φ where
-  k0 := fun a b x => k1N_nn _ a b x
-  hf := by simpa using ⟨famN_ok q _ e.1, famN_ok q _ e.2.1⟩
-  hg := by simpa using ⟨famN_ok q _ e.2.2.1, famN_ok q _ e.2.2.2⟩
-  hu := hu
-  yW := yW
-  yX := yX
-  cW := cW
-  cX := cX
-  d := d0_up hI (fun a b h => tabN_nn _ _ a b h) (fun a b h => tabN_nn _ _ a b h) w x h.dM
-  m := h.m1
 end PWL
 end
 section
@@ -211,7 +119,6 @@ set_option exponentiation.threshold 1000000
 open Lean in
 open Lean in
 noncomputable def K1r : T3 := klit% rK PDW.KT
-theorem K1r_eq : rK PDW.KT = K1r := e3_eq _ _ (by decide +kernel)
 end PWK
 end
 section
@@ -228,22 +135,6 @@ open P512G hiding an_eq ch cond_ble cut e8 ev g2 pk pwL sI uP
 open PWG
 open scoped Nat
 set_option exponentiation.threshold 100000
-theorem d1_ok {q : ℕ} {S : St} {L : Lc} {c : Ck} (hq : q ≤ 28) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → k1Q PDW.KT a b x ≤ rd3 L.K1 a b x / 2 ^ 40) (h : DOk q S L c) {D : Dt1} (h1 : D.u1 = (fU S.f1 : ℚ) / 2 ^ 19) (h2 : D.u2 = (fU S.f2 : ℚ) / 2 ^ 19) {s x z H : ℕ} (hx : x + z ≤ s) (hs : s + H ≤ q) :
-    d1V (k1Q PDW.KT) (tabQ c.W S.eW) (tabQ c.G S.eG) [F1 S, F2 S] (D.u S) s x z H (q - s - H) ≤ (dv q S c s H (x, z) : ℚ) / 2 ^ eDq S := by
-  obtain ⟨u1, u2⟩ := u_eq D S h1 h2
-  have pB : 2 ^ 64 * 8 ^ 28 * 16 ^ 28 < 2 ^ 272 := by norm_num
-  have B : ∀ {T b : P512K.T3} (e : ℕ), stB 272 1 14 16 q T b = true → bd3 (2 ^ 64) T = true → ∀ y ≤ s, b16 (14 / 16) (tabQ T e) y H (q - s - H) ≤ (g3 b y (q - s - H) H : ℚ) / 2 ^ e := fun e a b y hy =>
-    (stB_ok a b hq (by norm_num) (by norm_num) (by norm_num) (by norm_num) pB (by omega)).1
-  have n : ∀ (T : P512K.T3) (e y : ℕ), 0 ≤ b16 (14 / 16) (tabQ T e) y H (q - s - H) := fun T e y => b16_nn (by norm_num) _ _ _ _ _
-  unfold d1V dv
-  rw [List.map_cons, List.map_cons, List.map_nil, List.sum_cons, List.sum_cons, List.sum_nil, u1, u2, add_zero]
-  have e : ∀ a b c d k : ℚ, (a + b + c + d) / k = a / k + b / k + c / k + d / k := by intros; ring
-  rw [Nat.cast_add, Nat.cast_add, Nat.cast_add, e, ← add_assoc]
-  refine add_le_add (add_le_add (add_le_add ?_ ?_) ?_) ?_
-  · exact pr_ok (B S.eW h.bW h.W x (by omega)) (B S.eW h.bW h.W z (by omega)) (n _ _ _) (n _ _ _) rfl rfl
-  · exact pr_ok (B S.eG h.bG h.G x (by omega)) (B S.eG h.bG h.G z (by omega)) (n _ _ _) (n _ _ _) rfl rfl
-  · exact fam_ok (k1_nn _) hK hq h.F1 hx hs
-  · exact fam_ok (k1_nn _) hK hq h.F2 hx hs
 end PWK
 end
 section
@@ -258,11 +149,5 @@ open P512V
 open P512G hiding an_eq ch cond_ble cut e8 ev g2 pk pwL sI uP
 open PWG
 set_option exponentiation.threshold 100000
-theorem dm_eq (D : Dt1) (S : St) (T T8 : ℕ → ℕ → ℚ) (s H O : ℕ) : PWP.Dt1.m D S T T8 s H O = sT s T (fun x z => d1V (k1Q PDW.KT) D.W D.G [F1 S, F2 S] (D.u S) s x z H O) + sT s T8 (fun x z => m81 (G1 S) x z H O) + sT s T8 (fun x z => m81 (G2 S) x z H O) := by
-  unfold Dt1.m dmV sT
-  rw [← sum_add_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun x _ => ?_
-  rw [← sum_add_distrib, ← sum_add_distrib]
-  exact sum_congr rfl fun z _ => by rw [List.map_cons, List.map_cons, List.map_nil, List.sum_cons, List.sum_cons, List.sum_nil]; ring
 end PWK
 end

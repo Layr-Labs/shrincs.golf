@@ -36,10 +36,6 @@ abbrev SWords : Type := Nat → Nat → Nat → Option (List Nat)
 abbrev SCtrs : Type := Nat → Nat → Nat → Nat
 def Kn (sw : SWords) (l tree lf c st : Nat) : Prop := ∃ ds, sw l tree lf = some ds ∧ htWidth l c - 1 - ds.getD c 0 ≤ st
 section
-theorem row_width (l : Fin 4) (c : Nat) :
-    (S54F.package91 l).width c = htWidth l c := by fin_cases l <;> rfl
-theorem row_top (l : Fin 4) (c : Nat) :
-    (S54F.package91 l).top c = htWidth l c - 1 := by rw [S54F.Row.top, row_width]
 theorem list_eq {xs ys : List Nat} {n : Nat} (hx : xs.length = n) (hy : ys.length = n)
     (h : ∀ i < n, xs.getD i 0 = ys.getD i 0) : xs = ys := by
   apply List.ext_getElem (hx.trans hy.symm)
@@ -274,20 +270,4 @@ theorem signer_selected (t : Fin (2^64)) (h : Hash) (a : Raw l) (s : Search l) (
   refine ⟨w,by rw [selected,ok]; exact hw,?_⟩
   erw [read t h a i (key p)]
   exact (signer_code s.cr (a i (key p))).2.2 w hw
-theorem signer_two_visits (t : Fin (2^64)) (h : Hash) (a : Raw l) (s : Leaf l → Search l)
-    (pad : Sheet l) (post : Post l) (co : Coef l) (i j : Leaf l) (p : Pair)
-    (ok : signerSearch t (install t h a) (s i) i = some p)
-    (fail : signerSearch t (install t h a) (s j) j = none) :
-    ∃ w : HTWord l,
-      decodeHWotsTarget l (s i).cr (install t h a (wireHWots l t i 0 p.1.val p.2.val)) =
-        some (List.ofFn w.val) ∧
-      let y : Response l := some (w, opening post co i w)
-      let log := run (engines t h s) (coded (decode (signerRank l)) a,pad) post co
-        (revisit i j) (fun _ => none)
-      log = [(⟨i,true,true⟩,y),(⟨j,true,false⟩,none),(⟨i,true,false⟩,y),(⟨i,true,true⟩,y)] ∧
-      known log = Finset.univ.filter (fun q : Pos l => q.1 = i ∧ depth w q.2 = 0) ∧
-      (known log).card < D l := by
-  obtain ⟨w,hw,eq⟩ := signer_selected t h a (s i) i p ok
-  rw [signer_winner] at fail
-  exact ⟨w,eq,two_visits (engines t h s) (coded (decode (signerRank l)) a,pad) post co i j w hw fail⟩
 end ShrincsGolfCandidate.S2769.CosetNTT

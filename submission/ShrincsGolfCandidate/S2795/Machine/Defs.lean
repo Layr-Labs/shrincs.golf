@@ -76,30 +76,6 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
       let m0 ← ftsVerifyM gd sg
       let o ← layersM gd.pos sg authTop 3 0 m0
       pure (match o with | none => false | some raw => pkRootOf raw == pk)
-theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
-    verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
-  unfold verifyIdeal
-  cases decodeSig sig with
-  | none => rfl
-  | some sg =>
-    simp only [verifyParsedM]
-    refine bind_congr fun a => ?_
-    rcases decodeHMsg a with _ | ⟨gd, carry⟩
-    · rfl
-    simp only
-    cases authTopJoin sg.authTopRem carry with
-    | none => rfl
-    | some authTop =>
-      refine bind_congr fun m0 => ?_
-      simp only [layersM, bind_assoc]
-      refine bind_congr fun x0 => ?_
-      rcases x0 with _ | ⟨m1, r1⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x1 => ?_
-      rcases x1 with _ | ⟨m2, r2⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x2 => ?_
-      rcases x2 with _ | ⟨m3, r3⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x3 => ?_
-      rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
 def signLayersM (seed : BitVec 128) (lv3 : List (List Node)) (p : HTPos) : Nat → Nat → Node × Node → OracleComp HashSpec (Nat ⊕ List LayerOut)
   | 0, _, _ => pure (.inr [])
   | n + 1, l, msg => do
@@ -109,24 +85,6 @@ def signLayersM (seed : BitVec 128) (lv3 : List (List Node)) (p : HTPos) : Nat �
       match ← signLayersM seed lv3 p n (l + 1) o.top with
       | .inl k => pure (.inl k)
       | .inr os => pure (.inr (o :: os))
-theorem signAttemptM_eq (seed : BitVec 128) (lv3 : List (List Node)) (r : RVal) (gd : GoodDigest) :
-    signAttemptM seed lv3 r gd = (do
-      let (m0, guard, eds, fpath) ← ftsSignM seed gd
-      match ← signLayersM seed lv3 gd.pos 4 0 m0 with
-      | .inl l => pure (.inl l)
-      | .inr os => pure (.inr (encodeSig (mkSig r (topSib lv3 gd.pos.lf3.val) guard (fun l => os.getD l (os.getD 3 ⟨0, 0, [], [], (0, 0)⟩)) eds fpath)))) := by
-  unfold signAttemptM
-  refine bind_congr fun x => ?_
-  obtain ⟨m0, guard, eds, fpath⟩ := x
-  simp only [signLayersM, bind_assoc]
-  refine bind_congr fun x0 => ?_
-  cases x0 <;> simp only [pure_bind, bind_assoc]
-  refine bind_congr fun x1 => ?_
-  cases x1 <;> simp only [pure_bind, bind_assoc]
-  refine bind_congr fun x2 => ?_
-  cases x2 <;> simp only [pure_bind, bind_assoc]
-  refine bind_congr fun x3 => ?_
-  cases x3 <;> simp only [pure_bind] <;> rfl
 structure LayerInMem (s : MachineState) (p : HTPos) (l : Nat) (o : LayerOut) : Prop where
   ctr : s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l)) = BitVec.ofNat 64 o.ctr
   rem : W2At s (ADDR_CARRY + BitVec.ofNat 64 (16 * (l + 1))) o.a0Rem

@@ -486,13 +486,6 @@ theorem frame_sum (a b : Marks q) (w : Fin q → Leaf) :
   · funext c
     simp only [Finset.sum_apply,unitAt,population,card_filter]
     rfl
-theorem draw_frame (a b : Marks q) (f : Frame → ℚ) :
-    applyPrice f (∏ i, Live.ScoredOpening.Collect.step (a i) (b i)) / (16:ℚ)^q =
-      umean (Fin q → Leaf) (fun w => f (frame a b w)) := by
-  unfold Live.ScoredOpening.Collect.step
-  rw [Fintype.prod_sum (κ := fun _ : Fin q => Leaf)]
-  simp only [frame_sum,map_sum,apply_point,umean]
-  simp [Leaf]
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1579,9 +1572,6 @@ theorem loopCalc (n : ℕ) {u : ℕ → Calculation}
   | zero => exact ⟨[],by simp [Ranked.Fits],fun _ => rfl⟩
   | succ n ih =>
     exact joinSum (ih (fun i l => h i (by omega))) (h n (by omega))
-theorem boolCalc {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
-    Represents (fun f => u false f + u true f) :=
-  joinSum (h false) (h true)
 end Matched
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1952,16 +1942,6 @@ theorem cached_income (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
     cachedWord 0 U s r m v = income U s r m v := by
   rw [Band.cachedWord_eq _ _ _ _ _ _ e,Band.scoredWord_eq _ _ _ hr _ _ e]
   simp only [Band.poly,pow_zero,one_pow,one_mul,feeN,income]
-theorem wide_income (U : ℕ) (s : Bool) (hu : U ≠ 16) (r : Fin 15)
-    (m : Finset ℕ) (v : Shape) :
-    income U s r m v = income 32 false r m v := by
-  have HC : Live.Head.cap U s r = Live.Head.cap 32 false r := by
-    funext j
-    simp only [Live.Head.cap,CDF.size,if_neg hu,if_neg (by decide : (32:ℕ) ≠ 16)]
-  have E : packedPrice U s r m v = packedPrice 32 false r m v := by
-    simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,if_neg hu,
-      if_neg (by decide : (32:ℕ) ≠ 16)]
-  simp only [income,fast_eq,E]
 theorem census_scan (n : ℕ) (g : Shape → ℕ) : census n g = scan5 n g := by
   simp only [Band.census_eq,enumerateN,scan5,Up.plus_eq]
 def rates (U : ℕ) (s t : Bool) (x y z : ℕ) : Calculation := fun f =>

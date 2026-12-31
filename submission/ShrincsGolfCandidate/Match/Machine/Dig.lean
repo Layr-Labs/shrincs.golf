@@ -73,11 +73,6 @@ theorem digest_spec (s:MachineState) (a:BitVec 256) (hp:s.pc = entryPC 15) (bs:V
 structure TopSlot (s:MachineState) (pk:PublicKey) (u:Nat):Prop where
   base:W2At s 0x3520#64 (u * (PK_R * 2 ^ mBit 3 1))
   residue:s.getMem 0x3530#64 = BitVec.ofNat 64 (pkUnpackSum pk)
-theorem RodataAt.topLimit {s:MachineState} (h:RodataAt s) :
-    s.getMem 0xfff7b0#64 = BitVec.ofNat 64 topLimitHigh:=by
-  have link:(RO_TOP_LIMIT, wordsLE [topLimitHigh, 0]) ∈ dataSections :=
-    List.mem_of_getElem? (i:=16) rfl
-  exact (h.section link 0 (by decide)).trans (by decide +kernel)
 private def topCut (i n:Nat):=(topWords.drop i).take n
 private abbrev topPC (i:Nat):=VF_PC_top + BitVec.ofNat 64 (4*i)
 private theorem top_code (i n:Nat) (h:i+n ≤ 24) :

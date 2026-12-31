@@ -136,10 +136,6 @@ private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
 private theorem compBlocks_idealProgram_keygen (h : Hash) (sk : SecretKey) :
     compBlocks h (idealProgram .keygen sk) = KEYGEN_COMPS :=
   (compBlocks_map h some (keygenIdeal sk)).trans (compBlocks_keygenIdeal h sk)
-private theorem compBlocks_idealProgram_verify_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
-    compBlocks h (idealProgram .verify (msg, pk, sig)) ≤ VERIFY_COMPS :=
-  (compBlocks_map h (fun ok : Bool => if ok then some () else none) (verifyIdeal pk msg sig)).trans_le
-    (compBlocks_verifyIdeal_le h pk msg sig)
 private theorem evalWithAnswerFn_honest_keygen_comp {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h ((sub95 layout image).honest sk msg)).compressions .keygen = KEYGEN_COMPS := by
@@ -211,12 +207,4 @@ theorem submission_compressionBudgets {layout : Layout} {image : Program → Ris
     rw [expectedValue_withRandomOracle_congr _ _ heq]
     rw [expectedValue_countBlocks_eq_V zSign (signIdeal sk msg)]
     exact V_signIdeal_le sk msg
-theorem submission_verificationCompressionLimit {layout : Layout} {image : Program → Riscv.Image}
-    (hcomp : CompRefines layout image) : (sub95 layout image).VerificationCompressionLimit := by
-  intro h input
-  rw [hcomp h .verify input]
-  rcases input with ⟨msg, pk, sig⟩
-  refine le_trans (Nat.mul_le_mul_left _ (compBlocks_idealProgram_verify_le h msg pk sig)) ?_
-  change 5024 * VERIFY_COMPS ≤ 4121 * S_BYTES
-  decide
 end ShrincsGolfCandidate.S2795.Budgets

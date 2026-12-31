@@ -456,32 +456,6 @@ set_option maxRecDepth 8192
 set_option exponentiation.threshold 2048
 def openingTest (U q u y p d e : ℕ) (g : GridLaw) (v : Flow.Rows) :=
   due U q g v e p d (End.field 384 u) (End.field 384 y)
-theorem openingTest_eq (U q u y p d e : ℕ) (g : GridLaw) (v : Flow.Rows)
-    (hu : U ≤ 32) (hq : q ≤ 28) (hv : v = grids q 2 g 6) :
-    openingTest U q u y p d e g v =
-      amount256 U q g p d (marginal u) (marginal y) e := by
-  rw [openingTest,due_eq U q g v e p d _ _ hu hq hv]
-  have H (w : ℕ) : (fun i : Fin 79 => End.field 384 w i.val) = Radix.PairedRows.marginal w := by
-    funext i
-    exact End.field_eq 384 w i.val
-  rw [H,H]
-theorem open16 {q d : ℕ} (u y p e : ℕ) (g : GridLaw) (v : Flow.Rows)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (hd : 0 < d)
-    (valid : Valid g) (hv : v = grids q 2 g 6)
-    (paid : (getBill 0 q).merged * (8*unit24 16 q) ≤ weighted16 (openingTest 16 q u y p d e g v)) :
-    Bill.scaled (getBill 0 q).merged ≤
-      keptBill (U:=16) (q:=q) (nominal p d (marginal u) (marginal y)) := by
-  rw [openingTest_eq 16 q u y p d e g v (by decide) hq hv] at paid
-  exact entry16 _ _ _ _ _ _ lq hq valid hd _ e paid
-theorem open32 {q d : ℕ} (u y p e : ℕ) (g : GridLaw) (v : Flow.Rows)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (hd : 0 < d)
-    (valid : Valid g) (hv : v = grids q 2 g 6)
-    (paid : (getBill 1 q).merged * unit24 32 q ≤
-      15*openingTest 32 q u y p d e g v false false) :
-    Bill.scaled (getBill 1 q).merged ≤
-      keptBill (U:=32) (q:=q) (nominal p d (marginal u) (marginal y)) := by
-  rw [openingTest_eq 32 q u y p d e g v (by decide) hq hv] at paid
-  exact entry32 _ _ _ _ _ _ lq hq valid hd _ e paid
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch
 -- 2026-12-18, Kasimir. Symmetry of the first histogram
@@ -492,7 +466,6 @@ set_option Elab.async false
 set_option maxHeartbeats 2400000
 attribute [local instance 10] Classical.propDecidable
 def reflect (c : Core) : Core := (c.2.1,c.1,c.2.2.1,c.2.2.2)
-theorem reflect_twice (c : Core) : reflect (reflect c) = c := rfl
 theorem incoming_reflect (c : Core) : incoming (reflect c) = incoming c := by
   simp only [incoming,reflect,add_comm c.2.1 c.1]
 theorem triangle (q : ℕ) (f : ℕ → ℕ → ℕ) :
@@ -647,7 +620,6 @@ set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 def transposeKey (k : Key) : Key := ⟨reflect k.1,k.2⟩
-theorem twice (k : Key) : transposeKey (transposeKey k) = k := rfl
 theorem transpose_mem (q L : ℕ) {k : Key} (h : k ∈ allKeys q L) :
     transposeKey k ∈ allKeys q L := by
   obtain ⟨x,i,j⟩ := k
@@ -1492,22 +1464,5 @@ set_option Elab.async false
 set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 2048
-theorem batchOpen16 {q d : ℕ} (u y p e : ℕ) (g : GridLaw) (v : Flow.Rows)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (hd : 0 < d)
-    (valid : Valid g) (hv : v = grids q 2 g 6)
-    (paid : (getBill 0 q).merged * (8*unit24 16 q) ≤ pairedTest 16 q u y p d e v) :
-    Bill.scaled (getBill 0 q).merged ≤
-      keptBill (U:=16) (q:=q) (nominal p d (marginal u) (marginal y)) := by
-  rw [pairedTest_eq 16 q u y p d e v g (by decide) hq hv] at paid
-  exact ordered16 _ _ _ _ _ _ lq hq valid hd _ e paid
-theorem batchOpen32 {q d : ℕ} (u y p e : ℕ) (g : GridLaw) (v : Flow.Rows)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (hd : 0 < d)
-    (valid : Valid g) (hv : v = grids q 2 g 6)
-    (paid : (getBill 1 q).merged * unit24 32 q ≤
-      pairedTest 32 q u y p d e v) :
-    Bill.scaled (getBill 1 q).merged ≤
-      keptBill (U:=32) (q:=q) (nominal p d (marginal u) (marginal y)) := by
-  rw [pairedTest_eq 32 q u y p d e v g (by decide) hq hv] at paid
-  exact ordered32 _ _ _ _ _ _ lq hq valid hd _ e paid
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch

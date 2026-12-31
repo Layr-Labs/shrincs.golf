@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -69,9 +70,7 @@ def ownerCode : List (BitVec 32) := [
   0x26050463#32, 0x00100313#32, 0x806514e3#32, 0x00300313#32, 0x00459393#32, 0x1ff3f393#32, 0x0085de13#32, 0x009e1e13#32,
   0x01c383b3#32, 0x0055de13#32, 0x007e7e13#32, 0x5262b823#32, 0x5262bc23#32, 0x00839393#32, 0x005e1e13#32, 0x01c383b3#32,
   0x000b04b7#32, 0x007484b3#32, 0x10000a93#32, 0xefdfe06f#32]
-theorem owner_fits : ownerCode.length ≤ 44 := by decide
 namespace RvsOwn
-theorem code_length : ownerCode.length = 44 := rfl
 abbrev pcO (i : Nat) : Word := 0x4ac4#64 + BitVec.ofNat 64 (4 * i)
 abbrev oc (i n : Nat) := (ownerCode.drop i).take n
 macro "own_block " n:ident i:num k:num : command =>

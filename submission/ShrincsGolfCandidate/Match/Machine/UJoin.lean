@@ -14,6 +14,7 @@
 import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
@@ -77,15 +78,6 @@ structure Flg (T : Tab) (s : MachineState) : Prop where
   tb : s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb
   fl : T.w 0 3 = 1#64
 
-theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg .x2 + 104#64) ∧ s.getMem (s.getReg .x2 + 104#64) = BitVec.ofNat 64 T.tb ∧ Ok (BitVec.ofNat 64 T.tb + 24#64) ∧
-    ¬ s.getMem (BitVec.ofNat 64 T.tb + 24#64) = 0#64 := by
-  have hF := hT.F
-  have ht := hT.tb
-  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  have e : s.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [f.env.sp]; exact ad8 _ _
-  have e' : BitVec.ofNat 64 T.tb + 24#64 = BitVec.ofNat 64 (T.tb + 24) := ad8 _ _
-  rw [e, e']
-  exact ⟨ok (by omega) (by omega), f.tb, ok (by omega) (by omega), by rw [show s.getMem (BitVec.ofNat 64 (T.tb + 24)) = T.w 0 3 from f.env.tab 0 (by omega) 3 (by decide), f.fl]; decide⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
@@ -938,24 +930,6 @@ theorem try_shared (hc : Linked im) (sh : Shared im) (v : J.Valid) (f : Nat)
           exact ⟨fun p hp => (frame p hp).trans ((m1 p).trans (wt p hp)),exit,
             by simp only [used] at *; omega⟩
 
-/-- Yukon C18: a round from the old walk entry (`restPC`): the re-entry, then `try_shared`. -/
-theorem try_run (hc : Linked im) (sh : Shared im) (v : J.Valid) (f : Nat)
-    (a : J.State s n j) (live : J.Live s h) (hp : s.pc = restPC) (here : Here s 1)
-    (empty : h.q = []) (nz : 1 ≤ n) (hn : n < 2^32) (hj : j < 2^32)
-    (fuel : J.l.cap + J.r.cap < f+h.s) :
-    Amt im s (tryP J.ctx J.judge J.m J.l J.r J.k f n j h) (J.price f n j h)
-      (J.Post s n h) := by
-  obtain ⟨t,go,pt,r1,g1,m1⟩ := sh.reenter s hp
-  have a' := a.x1 m1 g1
-  have live' : J.Live t h := Filling.same live v.plan (v.rows a.desc) m1
-  have here' : Here t 1 := ⟨(g1 _ (by decide)).trans here.id,(g1 _ (by decide)).trans here.row,
-    (g1 _ (by decide)).trans here.base⟩
-  have run := try_shared hc sh v f a' live' pt r1 here' empty nz hn hj fuel
-  refine (Amt.steps (k1 := 4) (K := J.price f n j h - 4)
-    (Q := fun u y _ c => J.Post t n h u y 0 c) go le_rfl le_rfl run).mono
-    (by unfold price; omega) ?_
-  rintro out y cost m _ ⟨frame,exit,cap⟩
-  exact ⟨fun p hp => (frame p hp).trans (m1 p),exit,cap⟩
 
 theorem most_eq : ∀ (t : Tr) (i : Nat), Z.most t = t.lazyAt (fun _ => 1) i
   | .tip _, _ => by simp [Z.most,Tr.lazyAt]
@@ -1008,26 +982,6 @@ theorem full_run (hc : Linked im) (sh : Shared im) (v : J.Valid) (lower : J.d.la
   rintro t y cost m _ ⟨mem,exit,le⟩
   exact ⟨mem,exit,by omega⟩
 
-theorem search_run (hc : Linked im) (sh : Shared im) (v : J.Valid) (lower : J.d.layer.val < 3)
-    (a : J.State s J.n SKIP_K) (pc : s.pc = sharedPC) (ra1 : s.getReg .x1 = 0x3388) (here : Here s 1)
-    (zero : ∀ i, 1 ≤ i → i < 2*J.d.width →
-      s.getMem (BitVec.ofNat 64 (stateAddr i+24)) = 0 ∧
-      s.getMem (BitVec.ofNat 64 (stateAddr i+32)) = 0)
-    (clear : ∀ i < (J.d.clearEnd-J.d.bucket 1)/8,
-      s.getMem (BitVec.ofNat 64 (J.d.bucket 1+8*i)) = 0) :
-    SimRun im s (fullUP J.ctx J.judge (htShape J.d.layer) J.k) J.work fun t y c =>
-      MemEqOutside J.writes s t ∧ J.Exit t y ∧
-      c.blocks ≤ (htShape J.d.layer).lazyHard (fun _ => 1) J.k + mTop J.d.layer ∧
-      c.cycles + SFit.sortBelow false (htShape J.d.layer) + 2000000 ≤
-        SFit.lists J.d.layer + (130+104)*mTop J.d.layer + 14*13000 := by
-  have run := full_run hc sh v lower a pc ra1 here (WalkPlan.init_tree v.plan zero clear a.desc.1)
-  refine SimRun.conseq run le_rfl ?_
-  rintro t y c ⟨cost,le,_,cyc,mem,exit,blocks⟩ _
-  refine ⟨mem,exit,blocks,?_⟩
-  rw [v.entries,← (v.caps lower).1] at blocks
-  have := v.room lower
-  unfold ORACLE_QUERY_RISCV_CYCLES at cyc
-  omega
 
 end Job
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry

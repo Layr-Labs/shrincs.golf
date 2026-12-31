@@ -26,29 +26,12 @@ def metaRow (l:Nat):List Nat :=
 theorem roWords_meta : ∀ l < 4, ∀ i < 16, roWords.getD (16 * l + i) 0 = BitVec.ofNat 64 ((metaRow l).getD i 0):=by decide +kernel
 theorem MetaAt.get {s:MachineState} {m:Word} {l i:Nat} (h:MetaAt s m l) (hl:l < 4) (hi:i < 16) :
     s.getMem (m + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 ((metaRow l).getD i 0):=(h i hi).trans (roWords_meta l hl i hi)
-theorem RodataAt.meta {s:MachineState} (h:RodataAt s) {l:Nat} (hl:l < 4):MetaAt s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l:=fun i hi => by
-  rw [← h (16 * l + i) (by omega), ← BitVec.ofNat_add]
-  congr 2; omega
-theorem roWords_hmsg:(roWords.drop 64).take 8 =
-    [0x3fff066ed17a0, 0x3fffb3b071422385, 0x14538a9e6f, 0xfa0eec0efa01,
-      0x830a, 0x19c913c4, 0x1a642, 0x7fff6760e284470a].map (BitVec.ofNat 64):=by decide +kernel
-theorem roWords_head:(roWords.drop 72).take 17 =
-    [1, 1, 1, 1, 8, 3, 8, 5, 5, 524, 89, 82, 89, 82, 32, 1, 143].map (BitVec.ofNat 64):=by decide +kernel
 def routeRow (p:HTPos):Nat:=shallow 1 p.lf1.val + 2 * shallow 3 p.lf3.val
 private def builtSlotRows:List (List Nat):=[
   [8, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8],
   [8, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8],
   [8, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8],
   [8, 4, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8]]
-theorem roBytes_slots : ∀ a < 2, ∀ b < 2,
-    (roBytes.drop (RO_SB - RODATA_LO + 36 * (a + 2 * b))).take 36 =
-      (builtSlotRows.getD (a + 2 * b) []).map (BitVec.ofNat 8):=by decide +kernel
-theorem r0_len:r0Bytes.length = 256:=by decide +kernel
-theorem r1_len:r1Bytes.length = 256:=by decide +kernel
-theorem r14_len:r14Bytes.length = 256:=by decide +kernel
-theorem mt_len:mtBytes.length = 256:=by decide +kernel
-theorem ro_len:roBytes.length = 1424:=by decide +kernel
-theorem ro_words : ∀ i < 178, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0:=by decide +kernel
 theorem drop_take_left {a b:List Byte} {k:Nat} (h:k + 8 ≤ a.length) :
     ((a ++ b).drop k).take 8 = (a.drop k).take 8:=by
   rw [List.drop_append_of_le_length (by omega), List.take_append_of_le_length (by rw [List.length_drop]; omega)]
@@ -57,57 +40,12 @@ theorem drop_take_right {a b:List Byte} {k:Nat} (h:a.length ≤ k) :
   have hk:k = a.length + (k - a.length):=by omega
   conv_lhs => rw [hk]
   rw [List.drop_length_add_append]
-theorem vfRaw_len:vfRawData.length = 6928:=by
-  unfold vfRawData; simp only [List.length_append, List.length_replicate, r0_len, r1_len, r14_len, mt_len, ro_len]
 def VfTabsAt (s:MachineState):Prop :=
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = bytesToWordLE ((r0Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * i)) = bytesToWordLE ((r1Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = bytesToWordLE ((mtBytes.drop (8 * i)).take 8)) ∧
   RodataAt s
-theorem VfTabsAt.of_getMem_eq {s t:MachineState} (h:VfTabsAt s) (heq : ∀ a:Word, RO_R0 ≤ a.toNat → t.getMem a = s.getMem a):VfTabsAt t:=by
-  have hR:RODATA_LO = 0xfffa70:=rfl
-  have h0:RO_R0 = 0xffe4f0:=rfl
-  refine ⟨fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi)⟩
-theorem vf_data_tabs:VfTabsAt (RodInit.dataSt RO_R0 vfRawData):=by
-  have h0:RO_R0 = 0xffe4f0:=rfl
-  have hR:RODATA_LO = 0xfffa70:=rfl
-  have hlen:=vfRaw_len
-  have hraw:vfRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (List.replicate 4480 0#8 ++ (mtBytes ++ roBytes)))):=by
-    unfold vfRawData; simp only [List.append_assoc]
-  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
-  · have hw:=RodInit.load_word vfRawData i RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [h0] at hw
-    rw [hw, hraw, drop_take_left (by rw [r0_len]; omega)]
-  · have hw:=RodInit.load_word vfRawData (32 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (32 + i) = 0xffe5f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      show 8 * (32 + i) - 256 = 8 * i by omega, drop_take_left (by rw [r1_len]; omega)]
-  · have hw:=RodInit.load_word vfRawData (64 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (64 + i) = 0xffe6f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      show 8 * (64 + i) - 256 - 256 = 8 * i by omega, drop_take_left (by rw [r14_len]; omega)]
-  · have hw:=RodInit.load_word vfRawData (656 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (656 + i) = 0xfff970 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      show 8 * (656 + i) - 256 - 256 - 256 - 4480 = 8 * i by omega, drop_take_left (by rw [mt_len]; omega)]
-  · have hw:=RodInit.load_word vfRawData (688 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (688 + i) = RODATA_LO + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      drop_take_right (by rw [mt_len]; omega), mt_len,
-      show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
-    exact ro_words i hi
 namespace Survive
 private def loadedVerify (base:Nat) (data:List Byte) (msg:Message) (pk:PublicKey)
     (sig:Bytes 2753):MachineState :=
@@ -472,10 +410,6 @@ theorem VfRodataAt.keep {s t:MachineState} (h:VfRodataAt s)
    (e 0xffffe0#64 (by decide) (by decide)).trans h.mask0,
    (e 0xffffe8#64 (by decide) (by decide)).trans h.mask1,
    (e 0xfffff0#64 (by decide) (by decide)).trans h.mask2⟩
-theorem VfRodataAt.frame {s t:MachineState} {rs:List (Nat × Nat)} (h:VfRodataAt s)
-    (hm:MemEqOutside rs s t) (below : ∀ r ∈ rs, r.2 ≤ RO_FOLD_ODD) :
-    VfRodataAt t :=
-  h.keep fun a ha _ => hm a fun r hr => .inr ((below r hr).trans ha)
 theorem VfRodataAt.section {s:MachineState} {addr:Nat} {bs:List Byte} (h:VfRodataAt s)
     (mem:(addr,bs) ∈ dataSections) (lt:addr < RO_TOP_LIMIT ∧ addr ≠ RO_F_MASKS_WIDE) :
     DataAt bs addr s:=by

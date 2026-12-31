@@ -208,11 +208,6 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 4096
 namespace Root
 open Opening Opening.First.Parts
-theorem q27u16 : products 16 27 ≤ (539932583014767028986 : ℚ) / 2^196 :=
-  Opening.First.Parts.finish_both (U:=16) (V:=16) (.inl rfl) (.inl rfl) (.inl rfl)
-    Invoice.Fast.paid276 Rated.verified27 Computed.valid27 Rated.checked27
-    Rated.confirmed27 Rated.signed27 i27u16 (y27u16 Computed.batch27)
-    h27u16 f27u16 j27u16 v27u16 u27u16 (by decide +kernel)
 theorem q27u32 : products 32 27 ≤ (61341399573947676070 : ℚ) / 2^196 :=
   Opening.First.Parts.finish (U:=32) (V:=32) (.inr (.inl rfl)) (.inr rfl) (.inl rfl)
     Invoice.Fast.paid276 Rated.verified27 Computed.valid27 Rated.checked27

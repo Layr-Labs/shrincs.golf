@@ -35,37 +35,6 @@ theorem total_eq (a b : Nat) (xs : List Nat) (hb : 0 < b) :
     change (credit a b r + total a b rs) * _ * _ =
       ↑(((r % 2^264)*(b*b) - (r >>> 264)*(a*a)) + numer a b rs : Nat)
     rw [add_mul, add_mul, ih, credit_eq a b r hb, Nat.cast_add]
-theorem floor_loss (a b : Nat) (xs : List Nat) (hb : 0 < b) :
-    units 320 (Clip.loss a b xs) ≤ total a b xs := by
-  have d : Clip.loss a b xs * (b*b) ≤ numer a b xs * 2^64 :=
-    Nat.div_mul_le_self _ _
-  have h : (Clip.loss a b xs : ℚ) * (b*b : ℚ) ≤ (numer a b xs : ℚ) * 2^64 := by
-    exact_mod_cast d
-  rw [← total_eq a b xs hb] at h
-  have B : (0 : ℚ) < b := by exact_mod_cast hb
-  unfold units
-  apply (div_le_iff₀ (by positivity)).2
-  apply le_of_mul_le_mul_right _ (show (0 : ℚ) < b*b by positivity)
-  exact h.trans_eq (by ring)
 variable {U q : Nat} [NeZero U]
-theorem split_cell {a b raw f x y bound : Nat} {u v w : List Nat} {h l : ℚ}
-    (check : Clip.pair a b raw f x y bound u v w = true)
-    (mh : umean (Draw q) (fun H => umean (Pth U) fun p =>
-      X H p - min (X H p) ((a : ℚ)/b)) ≤ h)
-    (ml : umean (Draw q) (fun H => umean (Pth U) fun p => min (X H p) ((a : ℚ)/b) ^ 2) ≤ l)
-    (mp : PairLe U q (units 320 raw))
-    (hf : total a b u ≤ off (fork ((a : ℚ)/b) : Cost U q))
-    (he : total a b v ≤ off (early ((a : ℚ)/b) : Cost U q))
-    (hl : total a b w ≤ off (late ((a : ℚ)/b) : Cost U q)) :
-    SplitLe U q h l (units 320 bound) := by
-  simp only [Clip.pair, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at check
-  obtain ⟨⟨⟨⟨hb,rfl⟩,rfl⟩,rfl⟩,rfl⟩ := check
-  have out := split_of_losses (t := (a : ℚ)/b) (by positivity) mh ml mp
-    ((floor_loss a b u hb).trans hf) ((floor_loss a b v hb).trans he)
-    ((floor_loss a b w hb).trans hl)
-  convert out using 1
-  unfold units
-  push_cast
-  ring
 end
 end Pair54.Loss

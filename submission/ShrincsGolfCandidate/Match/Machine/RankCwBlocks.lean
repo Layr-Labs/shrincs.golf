@@ -116,7 +116,6 @@ def pd : List Nat := [0x4000800060808,0x4000900060808]
 def pw : List Nat := [0x7866666698554457,0x6666666666666666,0xa876668666666666,0x577544446a755556,0x5444654444664444,0x776576446]
 def pairPacket := wordsLE pd ++ wordsLE pw
 def pr := runTabsW pw pd ⟨0,0#64,0⟩
-theorem pair_stats : pr.1.length = 512 ∧ pr.2.1 = 4529 ∧ pr.2.2.idx = 6 := by decide +kernel
 theorem paired_data : serial pr.1 = PairedDisk.dataBytes := by decide +kernel
 def allResult : List Cell × Nat × BitSt := runTabs descWords ⟨0, 0#64, 0⟩
 def expectedCells : List Cell := allResult.1

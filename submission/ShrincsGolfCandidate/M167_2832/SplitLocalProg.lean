@@ -247,5 +247,4 @@ theorem fL_eq {α β : Type} {F : α → (α → β) → β} (hF : ∀ a k, F a 
 theorem f1_eq {β : Type} (l : List ℕ) (k : List ℕ → β) : f1 l k = k l := fL_eq fN_eq l k
 theorem f2_eq {β : Type} (l : List (List ℕ)) (k : List (List ℕ) → β) : f2 l k = k l := fL_eq f1_eq l k
 theorem f3_eq {β : Type} (l : List (List (List ℕ))) (k : List (List (List ℕ)) → β) : f3 l k = k l := fL_eq f2_eq l k
-theorem f4_eq {β : Type} (l : A4) (k : A4 → β) : f4 l k = k l := fL_eq f3_eq l k
 end ShrincsGolfCandidate.M167_2832.SplitLocal

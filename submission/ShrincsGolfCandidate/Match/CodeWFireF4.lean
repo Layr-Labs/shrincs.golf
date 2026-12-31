@@ -23,7 +23,6 @@ theorem Zt.owner {t : Selection} (h : Zt t) (U : Nat) : ∀ r ≤ 15, View.owner
 theorem child0 (r x : Nat) (hx : x < 2 ^ roundL r) : child r 0 x = x := by
   have : 2 ^ roundL r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
   unfold child; rw [Nat.zero_mul, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
-theorem known_last (S : Set Selection) (o : Nat) : View.known U S 14 o ↔ View.opened U S 14 o := Iff.rfl
 theorem known_iff (S : Set Selection) {r : Nat} (hr : r < 14) (o : Nat) :
     View.known U S r o ↔ View.opened U S r o ∨ ∀ x < 2 ^ roundL r, View.known U S (r + 1) (child r o x) := by
   unfold View.known
@@ -383,7 +382,6 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Selecti
     _ = dq * cnt P' := by rw [sum_const, nsmul_eq_mul, hc]
 noncomputable def pb {q : Nat} (P : (Fin q → Selection) → Prop) : ℚ := cnt P / (Fintype.card Selection : ℚ) ^ q
 theorem card_pos' : (0 : ℚ) < Fintype.card Selection := by exact_mod_cast Fintype.card_pos
-theorem pb_nonneg {q : Nat} (P : (Fin q → Selection) → Prop) : 0 ≤ pb P := div_nonneg (cnt_nonneg _) (by positivity)
 theorem pb_of_cnt {q : Nat} {P P' : (Fin q → Selection) → Prop} {b : ℚ} (h : cnt P ≤ b * cnt P') : pb P ≤ b * pb P' := by
   unfold pb; rw [← mul_div_assoc]; exact div_le_div_of_nonneg_right h (by positivity)
 theorem pb_mono {q : Nat} {P P' : (Fin q → Selection) → Prop} (h : ∀ H, P H → P' H) : pb P ≤ pb P' :=

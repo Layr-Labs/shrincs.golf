@@ -70,11 +70,4 @@ theorem one {a d e : Nat} {x : Token} (h : Loop im pc) (hp : s.pc = pc)
     exact vd i hi
   · exact ((Frame.unchanged um).link vm (by omega) (by omega)).link
       (Frame.unchanged tm) (by omega) (by omega)
-theorem expand_le (xs : List Token) : xs.length ≤ (plain xs).length := by
-  induction xs with
-  | nil => exact Nat.le_refl _
-  | cons x xs ih =>
-    simp only [plain,List.flatMap_cons,List.length_append,copies,List.length_replicate,
-      List.length_cons] at *
-    omega
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

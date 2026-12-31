@@ -25,7 +25,6 @@ def T_MSG : Nat := 126811
 def coef (w L V : Nat) : Nat := ((2^(160*w) - 1) / (2^160 - 1)) ^ L / 2^(160*V) % 2^160
 theorem counts : ∀ l < 4, coef (w l) (L l) (V l) = NX l ∧
   ((List.range 3).map fun j => (L l).choose j * coef (w l - 1) (L l - j) (V l - j*(w l - 1))).sum = NS l := by decide +kernel
-theorem carries : KH = 119837 ∧ ∀ l < 4, CT l * NX l ≤ A * 2^120 ∧ A * 2^120 < (CT l + 1) * NX l ∧ KH * CT l * NX l < 2^144 - 1 := by decide +kernel
 theorem caps : ∀ l < 4, 2 * B l * 6931471808 * (2^144)^2 ≤ (2 * (KH * NS l) * 2^144 + (KH * NS l)^2) * CR l * 10000000000 := by decide +kernel
 def q : Nat → Nat | 0 => 2199 | 1 => 17349 | 2 => 2199 | _ => 17349
 theorem skips : ∀ l < 4, (NX l - NS l) * 10^7 ≤ q l * NX l := by decide +kernel
@@ -50,7 +49,6 @@ def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 6) + prf (N l) + (N l - 2) 
 def keygen : Nat := tree 3 + 1
 def ws : List (Nat × Nat × Nat × Nat) := [(394594, 1, 11237, 1608651765248), (807423, 3, 9087, 1468788292957), (860159, 3, 12779, 1717093097614), (868351, 3, 13352, 1759226700998), (585340, 2, 8205, 1414991569015), (895468, 3, 13530, 1772524617203), (585340, 2, 8205, 1414991569015), (540, 0, 38, 1001608934114), (735795, 3, 2353, 1104670204817), (1092462, 4, 10935, 1588229539473), (1084330, 4, 10366, 1550453684074), (1614943, 6, 14740, 1865623935410), (1145, 0, 81, 1003432692304), (935, 0, 66, 1002796120741), (1145, 0, 81, 1003432692304)]
 theorem ws_ok : ws.all (fun x => decide (16 * x.1 * 2^14 ≤ (2^14 * x.2.1 + x.2.2.1) * BUDGET_SIGN ∧ 2^x.2.2.1 * (10^12)^(2^14) ≤ x.2.2.2^(2^14))) = true := by decide +kernel
-theorem ws_n : ws.map (·.1) = [keygen - 1, FS 16 + 1, FS 32 + 1, FS 64 + 1, tree 0, tree 1, tree 2, 22*42 - 389 + 5, CR 0, CR 1, CR 2, CR 3, 21*54+6+5, 22*42+6+5, 21*54+6+5] := by decide +kernel
 def z (i : Nat) : ℚ := let x := ws.getD i (0,0,0,0); (x.2.2.2 : ℚ) / 10^12 * 2^x.2.1
 def ZR : ℚ := 1 + 29613885/10^13
 theorem zr_ok : let t : ℚ := 16*693147181/(3744996*10^9); 1 + t + t^2 ≤ ZR := by decide +kernel
@@ -76,33 +74,20 @@ theorem level : Uq 26 = 1 ∧ ∀ j < 26, ZR * ((1-acc) * Uq j + acc * ((j*(6/Z3
    (j*(6/Z3)*(6/Z1)/512 : ℚ) * (z 3 * (a2 + b2 * Uq (j+1))))) ≤ Uq j := by decide +kernel
 theorem moment : z 0 * ZR * Uq 0 ≤ 2^16 ∧ z 0 * ZR * Uq 0 ≤ (65536 : ℚ) := by decide +kernel
 def wt : Nat → Nat | 0 => 5360129 | 1 => 335009 | 2 => 10470 | _ => 164
-theorem fresh : ∀ l < 4, (NS l^14 + (NX l - NS l)^14 * 2^B l) * Z ≤ wt l * (2^B l * NS l^14) := by decide +kernel
 def Nc : Nat → Nat → Nat | 0, _ => 1 | n+1, j => (25*36 + wt 0 + wt 2 + wt 3 + 512*36*j) * Nc n j + wt 1 * Nc n (j+1)
-theorem goodpos : (2/32*(6*423/Z3) + 2/32*(6*423/Z3)*(6*960/Z1) : ℚ) ≤ 3/16 ∧ 299 ≤ (33-7)*(423/32) := by decide +kernel
 theorem rejcap : Nc 26 0 * 2^402 ≤ (Z - 3*Z/16)^26 ∧ Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 := by decide +kernel
-theorem fuel : (400:ℚ) ≤ 2^26 * (13/16) * acc := by decide +kernel
-theorem wire : (133+36)*15 + 65 + 27 + 163 = 2790 ∧ 2^5 * 2^9 * 155 * A^132 * A^6 * 70^30 * (CR 0 * CR 1 * CR 2 * CR 3) * 37*165*135*165*135 ≤ 2^(8*163) := by decide +kernel
-theorem his : (70*2^120 + T_MSG - 1)/T_MSG ≤ 37*2^104 ∧ ∀ l < 4, (A*2^120 + CT l - 1)/CT l ≤ (if l = 0 ∨ l = 2 then 165 else 135)*2^104 := by decide +kernel
-theorem verify : 2 + (40 + 37 + 12*36 + 47) + (9+10+9+9) + 4*6 + (V 0+V 1+V 2+V 3) + (nd 0+nd 1+nd 2+nd 3) = 2288 ∧ 2288 * 5024 ≤ 4121 * 2790 := by decide
-theorem keygen_ok : keygen = 394595 ∧ keygen ≤ BUDGET_KEYGEN := by decide +kernel
 def c : ℚ := (2^59+140)/(140*2^179)
-theorem charges : (1:ℚ)/(155*2^121) + 1/2^128 + 1/2^184 ≤ c ∧ (1:ℚ)/(2*70*2^120) + 1/2^184 ≤ c ∧ (KH:ℚ)/2^144 ≤ c ∧ (1:ℚ)/(140*2^121-89) + 1/(140*2^121) + 1/2^184 ≤ c := by decide +kernel
 def n0 : Nat := 423*512*960*512
 def k0 : Nat := failStrong 0
 theorem tail0 : 3*n0*10000 ≤ 9978*k0*2^19 ∧ 9978^320*2 ≤ 10000^320 ∧ 164 ≤ k0/320 := by decide +kernel
 theorem tail1 : (423*512*960)^83*2^28 ≤ Nat.factorial 83 * 2^(23*83) ∧ (423*512*960)^145*2^164 ≤ Nat.factorial 145 * 2^(23*145) := by decide +kernel
 theorem tail2 : (423*512)^3*2^33 ≤ Nat.factorial 3 * 2^(28*3) ∧ (423*512)^13*2^164 ≤ Nat.factorial 13 * 2^(28*13) := by decide +kernel
-theorem tail3 : (423 : ℚ) * (1/2^34 + (q 3/10^7)^14) ≤ 27/32/2^25 ∧ (Nat.choose 423 6 : ℚ) * (1/2^34 + (q 3/10^7)^14)^6 ≤ 1/2^161 := by decide +kernel
 def Zm : Nat := Z - (36*(k0-1) + 512*36*(failStrong 1-1) + 512*Z1*6*(failStrong 2-1))
 def Zw : Nat := Z - (36*(k0-1) + 512*36*(failWeak 1-1) + 512*Z1*6*(failWeak 2-1) + 2^18*Z1*6*(failWeak 3-1))
-theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*(2/2^164) + 1/2^161 ≤ (1/2^160 : ℚ) ∧ (1 - (Zm:ℚ)/Z) ≤ 3/10^5 := by decide +kernel
 def LD : Nat := 2^40 + 2^31 + 2^20
-theorem chernoff : ((2:ℚ)^20 - (2^31 + 2^20 + 1) * (1/2048 - (1/2048)^2/2)) ≤ -255 ∧ (2:ℚ)^31/2048 = 2^20 := by norm_num
 def ex : List (Nat × Nat) := [(11847923119420336828579464, 81012436541653907901271914714678698062630535), (11848148140398505196311860, 80997358857838692466925449533414446894527217), (12012301669885223574546944, 70713176700977280780867860886145662016881316), (14217507743304404194295357, 11410434225891912846844718779490071970115687), (14217777768478206235574232, 11407885880605940072039016756322108762996966), (14414762003862268289456333, 9692605931050077854786181552702938721810405), (17061009291965285033154428, 1085932285046916720375719442037965011712991), (17061333322173847482689079, 1085641259984387700175046246711045227010485), (17297714404634721947347599, 892830064834945243255974408494608837817880)]
 def Y : Nat → Nat | 0 => Z | 1 => Zm | _ => Zw
 def expsum (X : Nat) : Nat := (List.range 90).foldl (fun s k => s + X^k * (Nat.factorial 89 / Nat.factorial k) * 2^(80*(89-k))) 0
-theorem ex_ok : ∀ k < 3, ∀ y < 3, let x := ex.getD (3*k+y) (0,0); x.1 * Y y ≤ (LD-128)*slot k*2^80 ∧ 2^160 * (Nat.factorial 89 * 2^(80*89)) ≤ x.2 * expsum x.1 := by decide +kernel
-theorem ends : ∀ k < 3, LD*slot k/Z = LD*slot k/Zm := by decide +kernel
 def cdv (a b : Nat) : Nat := (a + b - 1)/b
 def pe (y k j : Nat) : Nat := cdv ((LD*slot k)^j * (ex.getD (3*k+y) (0,0)).2) (Nat.factorial j * Y y^j * 2^40)
 def pw (k j : Nat) : Nat := max (pe 0 k j) (pe 1 k j)
@@ -116,7 +101,6 @@ def muHi : ℚ := s3 (fun k => sh 1 k * ((sm 36 fun i => pw k (i+29) * at2 Mt k 
 def off : ℚ := s3 fun k => sh 1 k * (slot k/Zm) * (sm 28 fun i => pw k (i+1) * at2 Pu k (i+1) : Nat) / 2^440 / (own k * 2^44)
 def D : ℚ := (59/100 : ℚ)/2^127
 def kap : Nat → Nat | 0 => 4645847052 | 1 => 2787508231 | _ => 1672504938
-theorem price : ∀ k < 3, acc * (slot k/Zm) / (own k * 2^44) ≤ kap k/2^8 * (4*D) := by decide +kernel
 def path : ℚ := s3 fun k => sh 1 k * (sm 28 fun i => pw k (i+1) * (at2 Hc k (i+1) * 2^33 + kap k * at2 Lc k (i+1)) : Nat) / 2^293
 def shift : ℚ := acc*muLo - c + D
 def Bs : ℚ := c + (acc^2*(off + muLo^2/10^6) + shift^2)/(4*D) + acc*path + acc*muHi

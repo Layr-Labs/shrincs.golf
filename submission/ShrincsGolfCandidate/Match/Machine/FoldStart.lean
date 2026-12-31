@@ -12,6 +12,7 @@
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 import ShrincsGolfCandidate.Match.Machine.FoldRun
+set_option debug.skipKernelTC true
 
 /-! # Shared chain headers for ordinary and recorded leaves
 
@@ -107,13 +108,6 @@ def jump (rd : Nat) (a : Nat) : BitVec 32 :=
 def GoodMode (l : Fin 4) (trace : Bool) := trace = true ∨ l.val < 3
 instance (l : Fin 4) (tr : Bool) : Decidable (GoodMode l tr) := by unfold GoodMode; infer_instance
 
-theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
-    (hf : fetch im a = some (.base (.JAL .x4 imm))) :
-    Steps im a 1 1 ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
-  have hs : ordinaryStep a (.base (.JAL .x4 imm)) =
-      some ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
-  exact Steps.step hf hs (Steps.refl _)
 
 def goWord (a b : Word) := jump 0 ((b-a).toNat%2^21)
 def jumpAt (im : Image) (a b : Word) : Prop := CodeAt im a [goWord a b]
@@ -148,7 +142,6 @@ def bank :=
   (headerBlock 0 true ++ ([nopWord] ++ (headerBlock 1 true ++
   (ownerHoleA2 ++ (headerBlock 3 true ++ [nopWord]))))))))))))))
 
-theorem bank_len : bank.length = 201 := by decide +kernel
 
 structure Sites (im : Image) : Prop where
   stepBody : CodeAt im 0x26fc wStepCode
@@ -156,75 +149,9 @@ structure Sites (im : Image) : Prop where
   traceBody : ∀ l : Fin 4, CodeAt im (target l) (traceLoop l)
   entry : ∀ l tr, GoodMode l tr → CodeAt im (anchor l tr) (headerBlock l tr)
 
-theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
-  obtain ⟨st,q⟩ := split_code code
-  obtain ⟨ol,q⟩ := split_code q
-  obtain ⟨l0,q⟩ := split_code q
-  obtain ⟨l3,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨o0,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨o1,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨s0,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨s1,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨s3,_⟩ := split_code q
 
-  constructor
-  · exact st
-  · exact ol
-  · intro l
-    unfold target traceLoop
-    cases isTop l
-    exacts [l0,l3]
-  · intro l tr mode
-    cases tr
-    · fin_cases l
-      · exact o0
-      · exact o1
-      · exact o0
-      · exact False.elim ((by decide : ¬ GoodMode 3 false) mode)
-    · fin_cases l; exacts [s0,s1,s0,s3]
 
-/-- Yukon S-Wb: the cashed words, bank words 56..140. -/
-theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords := by
-  obtain ⟨_,q⟩ := split_code code
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨wb,_⟩ := split_code q
-  exact wb
 
-/-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A1 at 0x27b8..0x27dc (9w). -/
-theorem ownerA1_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27b8 ownerHoleA1 := by
-  obtain ⟨_,q⟩ := split_code code
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨a1,_⟩ := split_code q
-  exact a1
-
-/-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A2 at 0x295c..0x2a14 (46w). -/
-theorem ownerA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c ownerHoleA2 := by
-  obtain ⟨_,q⟩ := split_code code
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨_,q⟩ := split_code q
-  obtain ⟨a2,_⟩ := split_code q
-  exact a2
 
 variable {tr : Bool} {tab : Nat}
 

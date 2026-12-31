@@ -322,13 +322,11 @@ def signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) : OracleComp Hash
   signLoopM (skSeedOf sk) msg lv3 (rOfAns a) fuel 0 0 [] []
 def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signWithFuel M_FTS sk msg
 def htChainOff : Nat → Nat | 0 => 46 | l + 1 => htChainOff l + htL l
-theorem htChainOff_four : htChainOff 4 = N_CHAINS := by decide
 def singleLen (p : HTPos) (l : Nat) : Nat := htHeight l - shallow l (p.leafAt l) - 1 - htDbl l
 def singleOff (p : HTPos) : Nat → Nat
   | 0 => p.uLog
   | l + 1 => singleOff p l + singleLen p l
 def dblOff : Nat → Nat | 0 => N_SINGLE | l + 1 => dblOff l + htDbl l
-theorem dblOff_four : dblOff 4 = N_MERKLE + 1 := by decide
 theorem singleOff_four (p : HTPos) : singleOff p 4 = N_SINGLE := by
   have := p.lt
   simp only [singleOff, singleLen, HTPos.uLog, HTPos.sh, HTPos.leafAt, shallow, htHeight, htDeep, htDbl, N_SINGLE]

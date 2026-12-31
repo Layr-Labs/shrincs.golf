@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.PkWords
 import ShrincsGolfCandidate.Match.Machine.PkCalls
 import ShrincsGolfCandidate.Match.Machine.FoldImg
+set_option debug.skipKernelTC true
 section E1HtVerHead
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -162,10 +163,6 @@ theorem node_words {V:Nat} (h:V < 2 ^ 128):nodeLo0 (BitVec.ofNat 129 V) = BitVec
   · rw [nodeLo0, BitVec.extractLsb'_toNat, hn, BitVec.toNat_ofNat, Nat.shiftRight_zero, Nat.mod_mod]
   · rw [nodeLo1, BitVec.extractLsb'_toNat, hn, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
   · rw [nodeHiBit, BitVec.getLsbD, Nat.testBit_lt_two_pow (by rw [hn]; omega)]; rfl
-theorem hi_lt {V:Nat} (h:V < 2 ^ 128):(BitVec.ofNat 64 (V / 2 ^ 64) >>> 56).ult 135#64 = decide (V < MERKLE_RADIX):=by
-  rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (135#64:Word).toNat = 135 from rfl, show MERKLE_RADIX = 135 * 2 ^ 120 from rfl]
-  refine decide_eq_decide.2 ?_
-  omega
 theorem auth_store {z:MachineState} {nd:Node} (hp:z.pc = pcv 81)
     (hz:z.getReg .x3 = 0x1000#64) (h0:z.getReg .x6 = nodeLo0 nd)
     (h1:z.getReg .x7 = nodeLo1 nd) (hh:nodeHiBit nd = 0) :

@@ -166,43 +166,12 @@ theorem seen (hr : b.rt = a.rt)
     hr,h.root,fun _ => congrArg _ (h.pair _),fun _ _ _ => h.pair _,
     fun _ _ _ _ => h.readAt _ _,fun _ _ _ _ => h.records _ _⟩
 end SameSearch
-theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = expectedValue (S2795.Red.Gen.unif (fun _ : Plant => True) ⟨Classical.arbitrary _, trivial⟩) f := by
-  classical
-  have := Fintype.ofFinite Plant
-  simp only [expectedValue_def, S2795.Red.Gen.prob_unif_eq, probOutput_uniformSample, if_true]
-  refine tsum_congr fun w => ?_
-  rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ : Plant => trivial), Nat.card_eq_fintype_card]
-theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
-    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
-  rw [plant_unif, plant_unif]
-  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans h.symm⟩) (fun _ _ _ _ => trivial) f hf
 theorem disclosed_start (c : ChainSeed) :
     Disclosed sd sw (.inl (.inr c)) ↔ ptOf c ∈ signedStarts sw c.grp := by
   classical
   erw [disclosed_iff,signedStarts,Finset.mem_filter,and_iff_right (Finset.mem_univ _)]
   simp only [DiscK, ChainK, Nat.le_zero]
   rfl
-theorem signedStarts_subset (g : Grp) (sheet : CosetNTT.Sheet g.1)
-    (hs : ∀ i ds, sw ⟨g.1,g.2,i⟩ = some ds → ds = PairedGrid.data (sheet i)) :
-    signedStarts sw g ⊆ PairedGrid.exposed sheet := by
-  classical
-  intro p hp
-  obtain ⟨ds,h,e⟩ := (Finset.mem_filter.mp hp).2
-  rw [hs _ _ h] at e
-  apply Finset.mem_filter.mpr
-  refine ⟨Finset.mem_univ _, ?_⟩
-  rw [PairedGrid.depth, S54F.Row.start, Bind2.row_top, ← PairedGrid.word_vec, PairedGrid.data_vec]
-  exact e
-theorem skip_of_sheets
-    (sheets : ∀ g : Grp, CosetNTT.Sheet g.1)
-    (hs : ∀ (g : Grp) i ds, sw ⟨g.1,g.2,i⟩ = some ds → ds = PairedGrid.data (sheets g i))
-    (hc : ∀ g, sheets g ∉ PairedGrid.crowded g.1) : SkipOk sw := by
-  have hw : ∀ i ds, sw i = some ds → PairedVerify.WotsOK i.l.val ds := by
-    rintro ⟨l,t,i⟩ ds h
-    rw [hs ⟨l,t⟩ i ds h]
-    exact PairedGrid.data_ok (sheets ⟨l,t⟩ i)
-  refine ⟨hw, fun g => lt_of_le_of_lt (Finset.card_le_card (signedStarts_subset g _ (hs g))) ?_⟩
-  exact lt_of_not_ge fun h => hc g (Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩)
 def treeAtSlot (l : Fin 4) (i : Fin (CosetNTT.trees l)) : TreeN l :=
   ⟨if l.val = 0 then i.val % 992 + i.val / 992 * 1024 else i.val, by
     have h := i.isLt

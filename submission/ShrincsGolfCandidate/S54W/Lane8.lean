@@ -48,11 +48,6 @@ def rotate (k : Fin 8) : Fin 64 ≃ Fin 64 where
     change shift 64 k.val ((a.val + 64 - 2*k.val) % 64) = a.val
     unfold shift
     omega
-theorem project {U : Nat} (hu : Route U) (k : Fin 8) (a : Fin 64) :
-    (rotate k a).val % U = shift U k.val (a.val % U) := by
-  change shift 64 k.val a.val % U = _
-  unfold shift
-  rcases hu with rfl | rfl | rfl <;> omega
 theorem mixture (synth raw : ℚ) :
     umean (Fin 8) (fun i => if i.val < 3 then synth else raw) =
     (3*synth + 5*raw)/8 := by

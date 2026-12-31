@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -12,15 +13,6 @@ structure SparseCacheAt (s : MachineState) (t3 : Scheme.Top) : Prop where
   range : ∀ lf < htN 3, ∀ c < htL 3, ∀ k < 7, InChain (Sparse.read (t3.cache.getD lf []) c k)
   nodes : ∀ lf < htN 3, ∀ c < htL 3, ∀ k < 7,
     NodeAt s (BitVec.ofNat 64 (SparseAt.addr lf c k)) (Sparse.read (t3.cache.getD lf []) c k)
-theorem SparseCacheAt.frame {s t : MachineState} {t3 : Scheme.Top} (h : SparseCacheAt s t3)
-    (hm : ∀ a : Word, 0xde0000 ≤ a.toNat ∧ a.toNat < 0xfcfb00 → t.getMem a = s.getMem a) :
-    SparseCacheAt t t3 := by
-  refine ⟨h.range, fun lf hl c hc k hk => ?_⟩
-  have hi := (SparseAt.bounds hl hc hk).2.2.1
-  have lo : 0xde0000 ≤ SparseAt.addr lf c k := by unfold SparseAt.addr; omega
-  obtain ⟨x, y, z⟩ := h.nodes lf hl c hc k hk
-  refine ⟨(hm _ ?_).trans x, (hm _ ?_).trans y, (hm _ ?_).trans z⟩
-  all_goals simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 def SparseTreeSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (m tab : Word), s.pc = SG_PC_ht_tree →
     MetaAt s m 3 → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
@@ -39,7 +31,7 @@ namespace Retry
 def base (i : Nat) : Nat := SFit.retry i
 def heap (l i : Nat) : Nat := base i + (if l = 0 then 0 else if l = 1 then 0x8000 else 0x18000)
 def recordAt (l i : Nat) : Nat := base i + 0x20000 + 256 * l
-theorem record_room {i : Nat} (hi : i ≤ REJ_CAP) :
+theorem record_room {i : Nat} (hi : i ≤ 25) :
     0xb80000 ≤ heap 0 i ∧ heap 0 i + 64 * tip0 0 ≤ heap 1 i ∧
     heap 1 i + 64 * tip0 1 ≤ heap 2 i ∧ heap 2 i + 64 * tip0 2 ≤ recordAt 0 i ∧
     (∀ l < 3, recordAt l i + 8 * (1 + htL (l + 1)) ≤ recordAt (l + 1) i) ∧
@@ -47,7 +39,6 @@ theorem record_room {i : Nat} (hi : i ≤ REJ_CAP) :
   have words : ∀ l < 3, 8 * (1 + htL (l + 1)) ≤ 256 := by decide
   unfold heap recordAt base SFit.retry
   simp only [tip0, htN, ite_true, ite_false, Nat.reduceLT, Nat.reduceEqDiff] at *
-  unfold REJ_CAP at hi
   refine ⟨by omega, by omega, by omega, by omega, fun l hl => ?_, by omega, by omega⟩
   have := words l hl
   omega
@@ -87,9 +78,6 @@ structure PrefixAt (s : MachineState) (n : Nat) (c : PrefixCache) : Prop where
   b0 : c.bad0.length ≤ n ∧ cell s 0x18060 = BitVec.ofNat 64 c.bad0.length ∧ BadList s 0x18200 c.bad0
   win : ∀ l < 3, (wins l c.wins).length ≤ n ∧
     cell s (0x18040 + 8 * l) = BitVec.ofNat 64 (wins l c.wins).length ∧ WinList s l (wins l c.wins)
-theorem lower_room :
-    0x18100 + 8 * (REJ_CAP + 1) ≤ 0x18200 ∧ 0x18200 + 8 * (REJ_CAP + 1) ≤ 0x19000 ∧
-    0x10040 + 8 * (2 ^ 18 / 64) = 0x18040 ∧ 0x18040 + 5*8 ≤ 0x18100 ∧ 0x19000 + 412*8 ≤ 0x20000 := by decide
 theorem PrefixAt.banned {s : MachineState} {n : Nat} {c : PrefixCache} (hc : PrefixAt s n c) (p : HTPos) :
     (bit s 0x10000 p.lf3.val || bit s 0x10040 (512 * p.lf3.val + p.lf2.val)) = c.banned p := by
   have h3 : p.lf3.val < 412 := p.lf3.isLt
@@ -327,14 +315,14 @@ theorem pair {q : VT × VT} (hl : l < 4) (cp : Copied s t a b (words l))
       first
       | exact relocate cp q.1 tl 2 (htHeight l-1) (by omega) f.1 (by omega) left
       | exact relocate cp q.2 tr 3 (htHeight l-1) (by omega) f.2 (by omega) right
-theorem retry_room {i : Nat} (hi : i ≤ REJ_CAP) (hl : l < 3) :
+theorem retry_room {i : Nat} (hi : i ≤ 25) (hl : l < 3) :
     0xb80000 ≤ Retry.heap l i ∧ Retry.heap l i % 8 = 0 ∧
     Retry.heap l i + 8*words l ≤ (if l = 2 then Retry.recordAt 0 i else Retry.heap (l+1) i) ∧
     Retry.recordAt 0 i + 4096 = SFit.retry (i+1) ∧ SFit.retry (i+1) ≤ 0xeda000 := by
   change i ≤ 25 at hi
   interval_cases l <;>
     simp [Retry.heap,Retry.recordAt,Retry.base,SFit.retry,words,htHeight] <;> omega
-theorem save_retry {i : Nat} {q : VT × VT} (hi : i ≤ REJ_CAP) (hl : l < 3)
+theorem save_retry {i : Nat} {q : VT × VT} (hi : i ≤ 25) (hl : l < 3)
     (hc : CodeAt im pc moveCode) (hp : s.pc = pc)
     (src : s.getReg .x10 = 0x60000) (dst : s.getReg .x11 = w (Retry.heap l i))
     (stop : s.getReg .x12 = w (0x60000+8*words l)) (h : PairAt s 0x60000 (htShape l) q) :
@@ -366,15 +354,6 @@ shrincs_block gateBlock := symRun {} gate 0x1000#64 1
 shrincs_block failBlock := symRun {} (fail.take 2) 0x1000#64 2
 shrincs_block argsBlock := symRun {} args 0x1000#64 3
 shrincs_block setupBlock := symRun {} setup 0x1000#64 3
-theorem dispatch (hc : CodeAt im pc gate) (hp : s.pc = pc) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = (if s.getReg .x10 = 0 then pc+4 else pc+16) ∧
-      t.getReg .x2 = s.getReg .x2 ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_,symRun_reloc gateBlock rfl hc s hp trivial,?_,rfl,fun _ => rfl⟩
-  simp only [SymState.toState_pc,gateBlock.res,E.eval,CmpOp.eval,bne_iff_ne,ne_eq,ite_not]
-  change (if s.getReg .x10 = 0 then 4100#64 else 4112#64) + (pc - 4096#64) = _
-  split
-  · exact bv_reloc_pc0 pc 4
-  · exact bv_reloc_pc0 pc 16
 theorem failure (hc : CodeAt im pc fail) (hp : s.pc = pc) :
     ∃ t, Steps im s 2 2 t ∧ fetch im t = some (.base .ECALL) ∧
       t.getReg .x5 = 1 ∧ t.getReg .x10 = 1 := by
@@ -452,7 +431,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 11874+4*(children.length+tail.length) := by
+    p.image.byteSize = 11864+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)

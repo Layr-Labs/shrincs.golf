@@ -18,9 +18,6 @@ theorem avg_eq {f g : (Fin q → A) → B → B → ℚ}
 theorem avg_mul (a : ℚ) (f : (Fin q → A) → B → B → ℚ) :
     avg (fun v x y => a * f v x y) = a * avg f := by
   simp only [avg, ← mul_sum, umean_mul_left]
-theorem avg_mono {f g : (Fin q → A) → B → B → ℚ}
-    (h : ∀ v x y, f v x y ≤ g v x y) : avg f ≤ avg g :=
-  umean_mono fun v => umean_mono fun x => sum_le_sum fun y _ => h v x y
 theorem split (e : A × C ≃ X) (d : B × D ≃ Y) (f : (Fin q → X) → Y → Y → ℚ) :
     avg f = avg (fun v x y => avg (fun z i j =>
       f (fun a => e (v a,z a)) (d (x,i)) (d (y,j)))) := by
@@ -40,11 +37,6 @@ theorem peel (same : Prop) (x y r s : ℚ) :
   by_cases h : same
   · simp only [ticket, if_pos h, mul_zero]
   · simp only [ticket, if_neg h, mul_mul_mul_comm x r y s]
-theorem swap (f : (Fin q → A) → B → B → ℚ) :
-    avg (fun v x y => f v y x) = avg f := by
-  refine umean_congr fun v => ?_
-  unfold umean
-  rw [sum_comm]
 theorem avg_reindex (e : A ≃ C) (d : B ≃ D) (f : (Fin q → C) → D → D → ℚ) :
     avg (fun v x y => f (fun i => e (v i)) (d x) (d y)) = avg f := by
   unfold avg
@@ -1654,19 +1646,6 @@ theorem seed_eq (hu : Pair54.Lane.Route U) (x y : Fin U) (d : Fin 4)
     refine umean_congr fun v => ?_
     rw [← ih]
     exact umean_congr fun w => congrArg₂ f (extend p x v w) (extend u y v w)
-theorem canon_le [NeZero U] (hu : Pair54.Lane.Route U) (d : Fin 4)
-    (hd : d ≠ 1 ∨ U = 64) (s t : Bool) {f : Pop → Pop → ℚ}
-    (h : ∀ a b : Marks q, relation d a b → heads U s t a b (d = 0) ≤ f (population a) (population b)) :
-    canonical U q d s t ≤ seed (pairs U d) f q 0 0 := by
-  have E := rootAt_dist hu d hd
-  rw [canonical,← seed_eq hu (0 : Fin U) (rootAt U d) d E]
-  refine umean_mono fun v => ?_
-  rw [zero_add,zero_add]
-  refine h _ _ ?_
-  intro i
-  have D := at_roots 0 (rootAt U d).val ((v i).val % U)
-  rw [E] at D
-  exact D
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1677,49 +1656,9 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2100000
 variable {q : ℕ} {d : Fin 4} {a b c e : Marks q}
-theorem marginal_sum (h : Live.population a = Live.population c) (f : Fin 4 → ℚ) :
-    ∑ i, f (a i) = ∑ i, f (c i) := by
-  obtain ⟨p,hp⟩ := Live.reindex h
-  exact Fintype.sum_equiv p _ _ fun i => congrArg f (hp i).symm
-theorem joint_sum (h : relation d a b) (f : Fin 4 → Fin 4 → ℚ) :
-    ∑ i, f (a i) (b i) = (∑ i, f (a i) (max (a i) d)) +
-      ∑ i, (if b i < d then f d (b i) - f d d else 0) := by
-  rw [← sum_add_distrib]
-  exact sum_congr rfl fun i _ => price_aligned f (h i)
-theorem joint_same (hab : relation d a b) (hce : relation d c e)
-    (ha : Live.population a = Live.population c)
-    (hb : Live.population b = Live.population e) (f : Fin 4 → Fin 4 → ℚ) :
-    ∑ i, f (a i) (b i) = ∑ i, f (c i) (e i) := by
-  rw [joint_sum hab, joint_sum hce]
-  exact congrArg₂ (· + ·) (marginal_sum ha (fun i => f i (max i d)))
-    (marginal_sum hb (fun j => if j < d then f d j - f d d else 0))
-theorem match_labels (hab : relation d a b) (hce : relation d c e)
-    (ha : Live.population a = Live.population c)
-    (hb : Live.population b = Live.population e) :
-    ∃ p : Equiv.Perm (Fin q), (∀ i, c (p i) = a i) ∧ (∀ i, e (p i) = b i) := by
-  let X := fun i => (a i,b i)
-  let Y := fun i => (c i,e i)
-  have length (z : Fin 4 × Fin 4) :
-      Fintype.card {i // X i = z} = Fintype.card {i // Y i = z} := by
-    rw [Fintype.card_subtype, Fintype.card_subtype, card_filter, card_filter]
-    apply Nat.cast_injective (R:=ℚ)
-    simp only [Nat.cast_sum, Nat.cast_ite, Nat.cast_zero, Nat.cast_one, X, Y]
-    exact joint_same hab hce ha hb (fun x y => if (x,y) = z then 1 else 0)
-  let f (z : Fin 4 × Fin 4) := Fintype.equivOfCardEq (length z)
-  let p := (Equiv.sigmaFiberEquiv X).symm.trans
-    ((Equiv.sigmaCongrRight f).trans (Equiv.sigmaFiberEquiv Y))
-  have H (i : Fin q) : Y (p i) = X i := (f (X i) ⟨i,rfl⟩).property
-  exact ⟨p,fun i => congrArg Prod.fst (H i),fun i => congrArg Prod.snd (H i)⟩
 def Symmetric (f : Charge q) : Prop :=
   ∀ (p : Equiv.Perm (Fin q)) (a b : Marks q) (same : Prop),
     f (fun i => a (p i)) (fun i => b (p i)) same = f a b same
-theorem collapse {f : Charge q} (hf : Symmetric f)
-    (hab : relation d a b) (hce : relation d c e)
-    (ha : Live.population a = Live.population c)
-    (hb : Live.population b = Live.population e) (same : Prop) :
-    f a b same = f c e same := by
-  obtain ⟨p,hp,hq⟩ := match_labels hab hce ha hb
-  simpa only [hp,hq] using hf p c e same
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Simultaneous permutations of both targets,
@@ -1736,9 +1675,6 @@ def reorder (p : Equiv.Perm (Fin q)) (A : Type) :=
 theorem mean_shift (p : Equiv.Perm (Fin q)) (f : (Fin q → A) → ℚ) :
     umean (Fin q → A) f = umean (Fin q → A) (fun v => f (fun i => v (p i))) :=
   (umean_equiv (reorder p A) f).symm
-theorem avg_shift (p : Equiv.Perm (Fin q)) (f : (Fin q → A) → B → B → ℚ) :
-    avg f = avg (fun v x y => f (fun i => v (p i)) x y) :=
-  mean_shift p (fun v => umean B fun x => ∑ y, f v x y)
 theorem rate_perm (p : Equiv.Perm (Fin q)) (rear : Bool) (s : Fin 2) (o : Bits q)
     (a : Marks q) (x : Fin 8) (v : Fin q → Atom) :
     rate rear s (fun i => o (p i)) (fun i => a (p i)) x (fun i => v (p i)) =
@@ -1756,61 +1692,6 @@ theorem rate_perm (p : Equiv.Perm (Fin q)) (rear : Bool) (s : Fin 2) (o : Bits q
 def movedBy (p : Equiv.Perm (Fin q)) (f g : Charge q) :=
   ∀ (a b : Marks q) (same : Prop),
     f (fun i => a (p i)) (fun i => b (p i)) same = g a b same
-theorem half_perm {p : Equiv.Perm (Fin q)} {f g : Charge q} (h : movedBy p f g)
-    (rear : Bool) (r : ℕ) (s t : Fin 2) (o : Bits q) :
-    movedBy p (half r rear s t (fun i => o (p i)) f) (half r rear s t o g) := by
-  intro a b same
-  rw [half, half, avg_shift p]
-  refine avg_eq fun v x y => ?_
-  rw [rate_perm,rate_perm]
-  exact congrArg (_ * ·) (h (nextAt r a x v) (nextAt r b y v) _)
-theorem step_perm {f : Charge q} (hf : Symmetric f) (r : ℕ) :
-    Symmetric (step r f) := by
-  intro p a b same
-  rw [step_eq, step_eq, mean_shift p]
-  refine umean_congr fun o => umean_congr fun t => ?_
-  exact half_perm (half_perm (f:=f) (g:=f) (p:=p) (hf p) true (r+1) t.1 t.2 o)
-    false r t.1 t.2 o a b same
-theorem finish_perm (U : ℕ) (s : Bool) (p : Equiv.Perm (Fin q)) (a : Marks q)
-    (v : Fin q → Stop) :
-    finish U s (fun i => a (p i)) (fun i => v (p i)) = finish U s a v := by
-  simp only [finish,pow_one]
-  exact Live.portion_perm U s 14 (κ:=a) (η:=fun i => a (p i)) p.symm
-    (fun i => congrArg a (p.apply_symm_apply i)) (drawLast v)
-theorem walk_perm (U : ℕ) (s t : Bool) :
-    ∀ n (R : Fin n → ℕ), Symmetric (walk (q:=q) U s t n R)
-  | 0, _ => by
-    intro p a b same
-    rw [walk,endCost,endCost,mean_shift p]
-    exact umean_congr fun v => congrArg₂ (ticket same)
-      (finish_perm U s p a v) (finish_perm U t p b v)
-  | n+1, R => by
-    rw [walk]
-    exact step_perm (walk_perm U s t n _) _
-theorem leaf_perm (U : ℕ) (s t : Bool) : Symmetric (leaves (q:=q) U s t) := by
-  intro p a b same
-  rw [leaves,leaves,avg_shift p]
-  refine avg_eq fun v x y => ?_
-  have E (w : Bool) (k : Marks q) (l : Fin 16) :
-      Live.portion U w 1 (fun i => k (p i)) (draw1 (l,fun i => v (p i))) =
-        Live.portion U w 1 k (draw1 (l,v)) :=
-    Live.portion_perm U w 1 (κ:=k) (η:=fun i => k (p i)) p.symm
-      (fun i => congrArg k (p.apply_symm_apply i)) (draw1 (l,v))
-  rw [E,E]
-  exact congrArg (_ * ·) (walk_perm U s t 6 start p
-    (Live.nextState 1 a (draw1 (x,v))) (Live.nextState 1 b (draw1 (y,v))) _)
-theorem head_perm (U : ℕ) (s t : Bool) : Symmetric (heads (q:=q) U s t) := by
-  intro p a b same
-  rw [heads,heads,avg_shift p]
-  refine avg_eq fun v x y => ?_
-  have E (w : Bool) (k : Marks q) (l : Fin 16) :
-      Live.portion U w 0 (fun i => k (p i)) (draw0 (l,fun i => v (p i))) =
-        Live.portion U w 0 k (draw0 (l,v)) :=
-    Live.portion_perm U w 0 (κ:=k) (η:=fun i => k (p i)) p.symm
-      (fun i => congrArg k (p.apply_symm_apply i)) (draw0 (l,v))
-  rw [E,E]
-  exact congrArg (_ * ·) (leaf_perm U s t p
-    (Live.nextState 0 a (draw0 (x,v))) (Live.nextState 0 b (draw0 (y,v))) _)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Project a drawn row onto the number of
@@ -2199,8 +2080,6 @@ def checks (L m : ℕ) :=
     ∀ x z, ∀ j : Fin (L+1),
       (center L m y x).val / 2 ^ (L-j.val) = (center L m y z).val / 2 ^ (L-j.val) ↔
       x.val / 2 ^ (L-j.val) = z.val / 2 ^ (L-j.val)
-theorem checks4 : checks 4 4 := by unfold checks; decide +kernel
-theorem checks8 : checks 4 8 := by unfold checks; decide +kernel
 theorem checks3 : checks 3 8 := by unfold checks; decide +kernel
 def centerE {m : ℕ} (h : checks L m) (y : Branches L) : Equiv.Perm (Branches L) :=
   ⟨center L m y,center L m y,(h y).2.1,(h y).2.1⟩
@@ -2216,16 +2095,6 @@ theorem center_iso {r : ℕ} (h : checks L (ml (r+1))) (y : Branches L) :
     simp only [Fin.val_inj, Equiv.apply_eq_iff_eq,E]
 noncomputable section
 variable {q : ℕ} {A B C : Type} [Fintype A] [Fintype B] [Fintype C]
-theorem turn_group {r : ℕ} (h : checks L (ml (r+1))) (t : A → WordFn) (s : C → WordFn)
-    (v u : Fin q → B → WordFn) (f : Charge q) (a b : Marks q) (same : Prop) :
-    turn r (pay L t v) (pay L s u) f a b same =
-      ∑ y, atTwo r (pay L t v) (pay L s u) f a b same 0 (center L (ml (r+1)) y y) := by
-  rw [turn_zero]
-  refine sum_congr rfl fun y _ => ?_
-  have V := atTwo_eq (center_iso h y) t s v u f a b same 0 y
-  have E : centerE h y 0 = 0 := (h y).1
-  rw [E] at V
-  exact V.symm
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Reduce the seven unequal target leaves to

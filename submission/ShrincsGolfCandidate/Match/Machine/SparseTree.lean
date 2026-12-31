@@ -369,7 +369,7 @@ def block := launch ++ convert ++ resetCode ++ nttArgs ++ scatArgs ++ scatHead +
   TreeT.Scatter.code ++ loopBack ++ restore
 def payload : List (BitVec 32) :=
   [0x01000eb7#32, 0xa70e8e93#32, 0x0001a337#32, 0x03833e03#32, 0x00001337#32, 0x0e033603#32, 0x00965593#32, 0x0e833503#32,
-  0x00c51513#32, 0x00450513#32, 0x00114f37#32, 0xd1ff0f13#32, 0x879ff0ef#32, 0xfb1fe06f#32, 0x00c787b3#32, 0x00a686b3#32,
+  0x00c51513#32, 0x00450513#32, 0x00113f37#32, 0x000f0f13#32, 0x879ff0ef#32, 0xfb1fe06f#32, 0x00c787b3#32, 0x00a686b3#32,
   0x00a6b333#32, 0x00b70733#32, 0x00b733b3#32, 0x00670733#32, 0x00673333#32, 0x007787b3#32, 0x006787b3#32, 0x000f0067#32,
   0x1ffa7293#32, 0x00629293#32, 0x005402b3#32, 0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32,
   0x0302b883#32, 0x000e0513#32, 0x000e8593#32, 0xbddfe06f#32]
@@ -1072,7 +1072,7 @@ theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1206 := by
+    p.image.code.length = 2649 + p.rest.length ∧ p.image.data.length = 1196 := by
   have hr := (p.lengths h).1
   have hw := h.words
   refine ⟨?_, BootPack.signDisk_len⟩
@@ -1099,7 +1099,7 @@ theorem image_lengths (h : p.Fits) :
 theorem image_base (h : p.Fits) : dataBase p.image = BootPack.signDiskBase := by
   unfold dataBase; rw [(p.image_lengths h).2]; decide
 
-theorem byteSize (h : p.Fits) : p.image.byteSize = 11802 + 4 * p.rest.length := by
+theorem byteSize (h : p.Fits) : p.image.byteSize = 11792 + 4 * p.rest.length := by
   unfold Image.byteSize
   rw [(p.image_lengths h).1, (p.image_lengths h).2]
   omega
@@ -1646,15 +1646,7 @@ theorem disp_at (h : p.Fits) : CodeAt p.image 0x266c Sr.Packed.dispCode2 := by
   rw [show (Sr.UO.Retry.Twins.code.drop 24).take 3 = Sr.Packed.dispCode2 by decide] at r
   exact r
 
-theorem finish_at (h : p.Fits) : CodeAt p.image 0x2624 ShrincsGolfCandidate.CodeW.Dig.M.Linked.finishCode := by
-  have r := CodeAt.sub ((p.link h).lower.search.body) 6 7 (by decide)
-  rw [show (Sr.UO.Retry.Twins.code.drop 6).take 7 = ShrincsGolfCandidate.CodeW.Dig.M.Linked.finishCode by decide] at r
-  exact r
 
-theorem sRanksNew_at (h : p.Fits) : CodeAt p.image 0x2640 (ShrincsGolfCandidate.CodeW.Dig.M.ranksCode.take 7 ++ [0xefdff06f#32]) := by
-  have r := CodeAt.sub ((p.link h).lower.search.body) 13 8 (by decide)
-  rw [show (Sr.UO.Retry.Twins.code.drop 13).take 8 = ShrincsGolfCandidate.CodeW.Dig.M.ranksCode.take 7 ++ [0xefdff06f#32] by decide] at r
-  exact r
 
 theorem leftBody_at (h : p.Fits) : CodeAt p.image 0x3f9c Sr.TopE.Select.leftBodyP5 := by
   have r := CodeAt.sub (p.link h).rest 398 22 (by have := h.words; omega)
@@ -1911,7 +1903,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68#64 DpBo
     rw [p.image_base h] at hsp; exact hsp
   have hd : DataAt BootPack.signDisk BootPack.signDiskBase s := by
     rw [p.image_base h] at d; exact d
-  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1206 ≤ a.toNat) → s.getMem a = 0#64 :=
+  have hzero : ∀ a : Word, 0xfd6000 ≤ a.toNat → (a.toNat < BootPack.signDiskBase ∨ BootPack.signDiskBase + 1196 ≤ a.toNat) → s.getMem a = 0#64 :=
     fun a hlo hhi => read_initial_zero habove hsz sub sk msg lay code (by omega)
       (by rw [p.image_base h, (p.image_lengths h).2]; exact hhi)
   have hpre_len : ((Lower.books ++ fTables) ++ offerBytes).length = 4896 := by
@@ -1974,19 +1966,6 @@ private theorem keep_frame {frames : List (Nat × Nat)} {a : MachineState}
 
 def cacheSteps := preSteps + (steps 3+1+(12585569+3))
 
-theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (rbExtAt : BootPack.RbCodeAt p.image) (exitAt : CodeAt p.image 0x4c84#64 BootPack.signExitCode) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
-    (sk : SecretKey) (msg : Message) :
-    let s := initialState sub .sign (sk,msg)
-    SimRun p.image s (Sparse.leavesM (S2795.skSeedOf sk)) cacheSteps fun t ys k =>
-      t.pc = 0x3130 ∧ t.getReg .x2 = 0xfa0000 ∧ t.getReg .x3 = w (Lower.addr 3) ∧
-      t.getReg .x12 = 0 ∧ DataAt (Setup.book 3) (Lower.addr 3) t ∧
-      StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧ Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
-      MemEqOutside (generated :: SFit.treeFrame 3 false) s t ∧ k.blocks ≤ 380854 ∧ k.cycles ≤ preCycles+SFit.fresh 3 := by
-  obtain ⟨a,m,y,sa,hm,hy,stack,_,mem,pre⟩ := p.scatter_initial h embeddedAt rbExtAt exitAt lay code sk msg
-  refine (SimRun.steps_then sa (Lower.leaves_run (p.link h).lower (p.init_at h) pre)).conseq (Nat.add_le_add_right hm _) ?_
-  rintro t ys k ⟨c,⟨pos,reg,tree,book,staged,save,⟨sp,cap,fr⟩,blocks⟩,_,rfl⟩ _
-  exact ⟨pos,sp.trans stack,reg,tree,book,staged,save,keep_frame mem fr,
-    by simpa only [ExecCost.add,Nat.zero_add] using blocks,Nat.add_le_add hy cap⟩
 
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
@@ -2059,18 +2038,5 @@ theorem search_data {im : Image} {s t : MachineState} {d : WalkPlan} {F : Nat}
   simp [Lower.frame,UB,rootRange,Twins.ranges,Twins.cell,stateAddr]
   omega
 
-theorem msU (p : Starts.Parts) (h : p.Fits) : MsUSpec p.image p.runtime := by
-  intro s l tree tr lf cr F ends pos hl _ _ le carry data staged reg word header parent value rowAddr sp al lo hi grid
-  obtain ⟨_,ro,book⟩ := p.data_at h data
-  obtain ⟨_,tables,_,clip⟩ := p.table_at h data
-  have a : Lower.Parent s (Lower.parent l tr lf cr) := ⟨header,parent,value,rowAddr,rfl,ro,tables,clip⟩
-  have run := Lower.msU_run_fixed (p.link h).lower (p.disp_at h) (p.indexSub_at h) (p.pubSub_at h)
-    (Fold91.split_code (p.sgS_at h)).1 (p.sel_at h) pos hl le carry reg (book l) a staged sp al lo
-    (hi.trans (by decide)) hi grid word
-  refine run.conseq le_rfl ?_
-  rintro t y c ⟨_,fr,stack,count,cap,post⟩ _
-  have base : 0xfa0000 ≤ dataBase p.runtime := by
-    rw [p.base_addr h]; decide
-  exact ⟨fr,stack,search_data hi base (p.layout h).2 data fr,count,cap,post⟩
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO
 

@@ -153,14 +153,6 @@ theorem DigestLaw.acc_lt_one {S : Finset HTPos} {P : Prm Salt S2769.PairedVerify
   have ht : P.accProb ≠ ⊤ := by rw [h.acc]; finiteness
   rw [← ENNReal.toReal_lt_toReal ht ENNReal.one_ne_top, ENNReal.toReal_one]
   exact h.acc_le.trans_lt (by norm_num)
-theorem planted_key (w : Plant) (raw : CtrTab) :
-    DigestLaw (rowAlive (failsOf (wordsOf w.vals w.sr raw)))
-      (decPrm (decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw))) :=
-  isKey_decKey (fun _ => Nat.mod_lt _ (by decide)) fun _ => mem_alive
-theorem planted_Ycov_lt_one (w : Plant) (raw : CtrTab) (C : List S2769.PairedVerify.Item) :
-    R97.Ycov (decPrm (decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)))
-      J3.rowCovered C < 1 :=
-  J3.real_Ycov_lt_one (planted_key w raw).acc_lt_one C
 def firstV (D : Nat → Option S2769.PairedVerify.Item) : Nat → Nat → Option (Nat × S2769.PairedVerify.Item)
   | 0, _ => none
   | n + 1, i => match D i with

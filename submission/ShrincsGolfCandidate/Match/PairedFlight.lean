@@ -106,7 +106,6 @@ elab "initialPriceGrid " n:ident : command => do
   let A ← initialGrid
   Pair54.Split.proofTable n.getId (A.toList.map Array.toList)
 initialPriceGrid lastProposal
-theorem terminal_grid : lastProposal.length = 2 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Direct indexing and assembly of a proposed compact price matrix.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -159,7 +158,6 @@ def close (s j a x z c : ℕ) :=
     else up (M.quoted s s a x z c false)
 end Grid
 def emptyRows := matrix 16 185
-theorem last_key : serial true 28 0 0 = 184 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Read the paired one-owner laws and normalized active headers for proposals.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -214,7 +212,6 @@ def panel (r : Bool) (i j : ℕ) (f : ℕ → ℕ → ℕ) :=
   if r then f i j else lower (f 0 0 + f 0 1 + f 1 0 + f 1 1) 4
 def assess (r : Bool) (i : ℕ) (f : ℕ → ℕ) :=
   if r then f i else lower (f 0+f 1) 2
-theorem first_unit : slot 1 1 0 = 2 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Assemble packed active-law quotations and background prices without duplicate high states.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -260,7 +257,6 @@ def sweep (M : Grid) (n c d : ℕ) : Mat := Id.run do
           average c fun i => if M.start then f i 0 else average d (f i)
         out := out.modify axis (fun line => line.set! (atIndex a x) v)
   return out
-theorem packed_at : atIndex 28 28 < 65 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Propose full, off-diagonal, and shared prices for one population slice.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -305,7 +301,6 @@ def paid (M : Grid) (L : Laws) (n c d : ℕ) (rows : Mat) : Mat := Id.run do
                   joined L s t n a x b y pk[2*s+t]! ck[2*s+t]!
                 out := put out (12+2*i+j) atPoint c value
   return out
-theorem share_limit : pairSlot 4 2 2 2 2 < 126 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Accumulate the one-sided linear and squared envelopes in Pascal order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -371,7 +366,6 @@ def secondary (M : Grid) (p m n c d : ℕ) (R : Mat) : Mat := Id.run do
         out := out.modify (s+2) (fun row => row.set! v shifted)
         out := out.modify (s+4) (fun row => row.set! v linked)
   return out
-theorem upper_index : atIndex 8 8 < 65 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Assemble the first directed price plate and normalize the distant rows.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -416,7 +410,6 @@ elab "initialCard " n:ident q:num : command => do
   let M ← initial q.getNat
   let L ← loadLaws true
   post n.getId (advance M L 1 1)
-theorem final_index : serial false 28 0 0 = 64 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Evaluate the shared-residue joint prices before splitting the payment.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -469,7 +462,6 @@ def meetings (M : Grid) (L : Laws) (s t n m c d : ℕ) : Mat := Id.run do
       let price := quick L s a x z fun u p => col[atIndex u p]!
       out := out.modify (atIndex a x) fun row => row.set! (atIndex b y) price
   return out
-theorem maximal_index : atIndex 8 8 = 44 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Split the joint payment, taking the maximum over the opposite profiles.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
@@ -509,7 +501,6 @@ elab "produceCard " src:ident dst:ident q:num r:num init:num p:num m:num : comma
   let M : Grid := ⟨q.getNat,!L.r,init.getNat == 1,false,← loadGrid name⟩
   let N := advance M L p.getNat m.getNat
   post dst.getId (withCredits M L N)
-theorem final_share : shareIndex 7 7 = 27 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. One check suffices for the front average across both orders.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -1680,7 +1671,6 @@ elab "produceMixed " src:ident dst:ident q:num r:num p:num m:num : command => do
   let M : Grid := ⟨q.getNat,!L.r,false,false,← loadGrid name⟩
   let N := advance M L p.getNat m.getNat
   post dst.getId (withAverages M L N)
-theorem first_square : up 4 = 2 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Use the constant terminal row directly as both reserve estimates.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2083,7 +2073,6 @@ elab "produceReserve " src:ident dst:ident q:num r:num p:num m:num : command => 
   let M : Grid := ⟨q.getNat,r.getNat == 1,false,false,← loadGrid name⟩
   let val := ladder M p.getNat m.getNat
   laneEmit dst.getId (val.toList.map Array.toList)
-theorem final_axis : 4+2*8+1 < (22:ℕ) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Use a single scalar audit before either target order.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2190,7 +2179,6 @@ elab "nextCard " src:ident reserve:ident dst:ident q:num r:num p:num m:num : com
   let N := travel M B R L p.getNat m.getNat
   putReserve reserve.getId (R.toList.map Array.toList)
   post dst.getId (complete M B L N)
-theorem low_bit : 192+192 = (384:ℕ) := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. A rounded ratio bound propagates through a binomial draw and the reserve discount.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2535,7 +2523,6 @@ elab "lightCard " src:ident reserve:ident dst:ident q:num r:num p:num m:num : co
   let N := travelLight M B R L p.getNat m.getNat
   putReserve reserve.getId (R.toList.map Array.toList)
   post dst.getId (complete M B L N)
-theorem high_index : key false 0 0 9 = 45 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. The first common quote is independent of the two outer counts.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -3338,7 +3325,6 @@ elab "ribbonCard " src:ident reserve:ident scalarGrid:ident dst:ident q:num p:nu
   putReserve reserve.getId (R.toList.map Array.toList)
   post scalarGrid.getId G
   post dst.getId (complete M B L N)
-theorem scalarCostCheck : key false 0 0 28 = 64 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Invoice.Fast.Draft
 -- 2026-12-19, Kasimir. Expand interval cuts as separate kernel decisions.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -3357,8 +3343,6 @@ macro_rules
 syntax "ranged%[" num,* "]" : term
 macro_rules
   | `(ranged%[$rest:num,*]) => `(scanned_parts (spans%[$rest,*]))
-theorem example_scan : scan 10 false (fun _ _ _ => true) = true :=
-  ranged%[3,5,7,9]
 end Invoice.Fast
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

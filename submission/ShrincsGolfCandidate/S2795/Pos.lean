@@ -5,7 +5,6 @@ import Mathlib.Tactic.IntervalCases
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2795
 abbrev H_TOTAL : Nat := 37
-theorem tree_full : ∀ l < 4, htDeep l % 2 = 0 ∧ htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) := by decide
 def shallow (l lf : Nat) : Nat := if htDeep l ≤ lf then 1 else 0
 def leafIdx (l lf : Nat) : Nat := if htDeep l ≤ lf then htDeep l / 2 + (lf - htDeep l) else lf
 structure HTPos where
@@ -32,13 +31,6 @@ theorem htLeaf_nat (p : HTPos) : ∀ l < 4, htLeaf l p.nat = p.leafAt l := by
   have := p.lt
   intro l hl
   interval_cases l <;> simp only [htLeaf, htBitOffset, htHeight, HTPos.nat, HTPos.leafAt] <;> omega
-theorem HTPos.nat_inj {p q : HTPos} (h : p.nat = q.nat) : p = q := by
-  have e := fun l hl => (htLeaf_nat p l hl).symm.trans ((congrArg _ h).trans (htLeaf_nat q l hl))
-  have e0 := e 0 (by decide); have e1 := e 1 (by decide); have e2 := e 2 (by decide); have e3 := e 3 (by decide)
-  cases p; cases q
-  simp only [HTPos.leafAt] at e0 e1 e2 e3
-  simp only [HTPos.mk.injEq]
-  exact ⟨Fin.ext e0, Fin.ext e1, Fin.ext e2, Fin.ext e3⟩
 def HTPos.sh (p : HTPos) : Nat := shallow 1 p.lf1.val + shallow 3 p.lf3.val
 def HTPos.uLog (p : HTPos) : Nat := 4 + p.sh
 def HTPos.U (p : HTPos) : Nat := 2 ^ p.uLog

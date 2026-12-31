@@ -106,10 +106,6 @@ theorem Plan.restrict_plant (S : D → Prop) (c : K → W) (g : D → W) (d : {d
 end
 section
 variable {A C : Type} {φ : A → C} {K : ℝ≥0∞}
-theorem Near.map_equiv {B : Type} (h : Near φ K) (e : C ≃ B) : Near (fun a => e (φ a)) K := fun b => by
-  have h1 : Nat.card {a // e (φ a) = b} = Nat.card {a // φ a = e.symm b} :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun a => e.eq_symm_apply.symm)
-  rw [h1, ← Nat.card_congr e]; exact h _
 theorem ev_unif_true [SampleableType A] (h : ∃ _ : A, True) (f : A → ℝ≥0∞) : expectedValue (unif (fun _ : A => True) h) f = expectedValue ($ᵗ A) f := by
   have := Fintype.ofFinite A
   rw [expectedValue_def, expectedValue_def]

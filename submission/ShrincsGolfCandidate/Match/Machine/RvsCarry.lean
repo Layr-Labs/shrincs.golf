@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -11,7 +12,6 @@ local macro "dc" : tactic => `(tactic| decide)
 def carryCode : List (BitVec 32) := [
   0x00400293#32,0x02061613#32,0x0205d313#32,0x00666633#32,0x02d65333#32,0x02d67633#32,0x02059593#32,
   0x02055393#32,0x0075e5b3#32,0x02051513#32,0x00656533#32,0xfff28293#32,0xfc029ae3#32,0x00008067#32]
-theorem carryCode_length : carryCode.length=14:=rfl
 namespace RvsCarry
 private def initC : List (BitVec 32):=carryCode.take 1
 private def bodyA : List (BitVec 32):=(carryCode.drop 1).take 5

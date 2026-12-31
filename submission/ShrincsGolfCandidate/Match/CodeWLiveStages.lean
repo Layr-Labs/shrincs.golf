@@ -305,13 +305,6 @@ theorem iterate_ok {law base : Rows} (h : gridCheck n base = true) (t : ℕ) :
   cases t with
   | zero => exact initial_ok h q l
   | succ t => exact step_ok _ _ _ _ _
-theorem iterate_read {a b h : ℕ} {law base : Rows} (t : ℕ)
-    (hq : q ≤ 28) (hb : b < 8) (hj : j < n)
-    (init : gridCheck n base = true) (check : law.all budgetCheck = true) :
-    get (atH (iterate q l n law base (t+1)) a b h) j =
-      if 0 < a ∧ a+b ≤ l ∧ a+b+h ≤ q then
-        update l a b h (q-a-b-h) j law (iterate q l n law base t) else 0 :=
-  step_read hq hb hj (iterate_ok init t) (law_sound check _)
 theorem checkpoint {law base v u : Rows} {t : ℕ}
     (h : iterate q l n law base t = v) (next : same (Stripe.step q l n law v) u = true) :
     iterate q l n law base (t+1) = u := by

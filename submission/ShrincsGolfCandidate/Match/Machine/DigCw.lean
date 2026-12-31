@@ -11,32 +11,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.FieldRun
 set_option maxRecDepth 8000
-theorem rob_lt (a:Nat):rob a < 256:=Nat.mod_lt _ (by decide)
-theorem ro_byte {s:MachineState} (h:RodataAt s) {a:Nat} (ha:a < 1424):(s.getByte (BitVec.ofNat 64 (RODATA_LO + a))).zeroExtend 64 = BitVec.ofNat 64 (rob a):=by
-  have hk:RODATA_LO = 0xfffa70:=rfl
-  have e1:(BitVec.ofNat 64 RODATA_LO).toNat = RODATA_LO:=by rw [wof]; omega
-  have h1:=getByte_aligned_eq s (BitVec.ofNat 64 RODATA_LO) (by omega) (a / 8) (a % 8) (Nat.mod_lt _ (by decide)) (by omega)
-  rw [e1, Nat.div_add_mod, bv_ofNat_add, h _ (by omega)] at h1
-  rw [h1]
-  apply BitVec.eq_of_toNat_eq
-  rw [bv_ofNat_toNat_of_lt (lt_trans (rob_lt a) (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
-    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, rob, Nat.mul_comm (a % 8) 8]
-  omega
-theorem lbu_ro {image:Image} {p:Word} {code:List (BitVec 32)} (hc:CodeAt image p code) (idx:Nat) {w:BitVec 32} (hw:code[idx]? = some w)
-    {rd rs:Reg} {off:BitVec 12} (hd:decodeInstruction w = some (.base (.LBU rd rs off))) (hrd:rd ≠ .x0) (s:MachineState) (hpc:s.pc = p + BitVec.ofNat 64 (4 * idx))
-    (hro:RodataAt s) {a:Nat} (ha:a < 1424) (hA:s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * (idx + 1)) ∧ RegsPreserved [rd] s t ∧ t.getReg rd = BitVec.ofNat 64 (rob a) ∧ ∀ m, t.getMem m = s.getMem m:=by
-  have hk:RODATA_LO = 0xfffa70:=rfl
-  have hMB:MEMORY_BYTES = 2 ^ 24:=rfl
-  have st:=Steps.of_lbu ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
-  rw [hA, ro_byte hro ha] at st
-  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
-  · change s.pc + 4#64 = _
-    rw [hpc, BitVec.add_assoc]; congr 1; exact bv_ofNat_add _ 4
-  · rw [MachineState.getReg_setPC]
-    exact MachineState.getReg_setReg_ne s rd r _ (fun h => hr (by simp [h]))
-  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
-  · simp
 theorem plain_block {image:Image} {p:Word} {code sub:List (BitVec 32)} {res:Result} {fuel:Nat} (hc:CodeAt image p code) (idx len:Nat) (hs:(code.drop idx).take len = sub)
     (hlen:idx + len ≤ code.length) (hrun:symRun {} sub 0x1000#64 fuel = some res) (hind:allPcIndep sub = true) (hobl:res.st.obl = []) (hmem:res.st.mem = [])
     (s:MachineState) (hpc:s.pc = p + BitVec.ofNat 64 (4 * idx)) :
@@ -217,17 +191,6 @@ theorem size:extension.length = 36016 ∧ extension.length ≤ 60640 ∧
     bookBase + 2048 = WDp.Dual.metaBase ∧ bookBase + extension.length = 0xff2970:=by
   have he:extension.length = 36016:=ext_len _ _ bytes_len WDp.Dual.lengths.2.1
   rw [he]; decide
-private theorem split_data (a b:List Byte) (ha:a.length = 2048) (hb:b.length = 32936)
-    {s:MachineState} (h:DataAt (a ++ b ++ List.replicate 1032 (0#8)) bookBase s) :
-    DataAt a bookBase s ∧ DataAt b WDp.Dual.metaBase s:=by
-  have e:=WDp.Dual.split_loaded (a:=a ++ b)
-    (b:=List.replicate 1032 (0#8)) h (by rw [List.length_append,ha,hb])
-  have d:=WDp.Dual.split_loaded (a:=a) (b:=b) e.1 (by rw [ha])
-  rw [ha, size.2.2.1] at d
-  exact d
-theorem loaded {s:MachineState} (h:DataAt extension bookBase s) :
-    DataAt dataBytes bookBase s ∧ DataAt WDp.Dual.tables WDp.Dual.metaBase s :=
-  split_data _ _ bytes_len WDp.Dual.lengths.2.1 h
 def slot (g:Item) (r:Nat) :=
   (weight g.c r - 8) * 256 + (midRank g.c r).val
 theorem eight_nine (g:Item) (r:Nat) (hr:2 ≤ r ∧ r < 14) :
@@ -279,11 +242,6 @@ theorem byte {s:MachineState} (h:DataAt dataBytes bookBase s) (k j:Nat)
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
-theorem lookup {s:MachineState} (h:DataAt dataBytes bookBase s)
-    (g:Item) (r:Nat) (hr:2 ≤ r ∧ r < 14) (j:Nat) (hj:j < 4) :
-    (s.getByte (BitVec.ofNat 64 (bookBase + (4*slot g r+j)))).zeroExtend 64 =
-      BitVec.ofNat 64 ((digits books g r).getD j 0):=by
-  rw [byte h _ j (slot_lt g r hr) hj,slot_row g r hr]
 end ShrincsGolfCandidate.S2769.Machine.Mid
 -- Modified from Dig, DigCwModel and FtsOwnerSpec from PR 1008, 95b69c39d6fd
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
@@ -345,11 +303,6 @@ theorem index_digits (gd:Item) (r:Nat) :
 structure VfBookMem (s:MachineState):Prop where
   edge:Survive.VfRodataAt s
   mid:DataAt dataBytes bookBase s
-theorem VfBookMem.keep {s t:MachineState} (h:VfBookMem s)
-    (e : ∀ a:Word, bookBase ≤ a.toNat → a.toNat < MEMORY_BYTES → t.getMem a = s.getMem a) :
-    VfBookMem t :=
-  ⟨h.edge.keep fun a ha hb => e a (le_trans (by decide) ha) hb,
-   h.mid.vfKeep le_rfl (by rw [bytes_len]; decide) e⟩
 theorem VfBookMem.load {s:MachineState} (mem:VfBookMem s)
     (U ow r k j:Nat) (hr:r < 15) (hk:k < width r) (hj:j < 4) :
     (s.getByte (BitVec.ofNat 64 (ptr U ow r + (4*k+j)))).zeroExtend 64 =

@@ -7,10 +7,11 @@ set_option debug.skipKernelTC true
 set_option Elab.async false
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf
-export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 nodeHiBit seedNode rOfAns rAt skPrfOf skSeedOf
+export ShrincsGolfCandidate.S2795 (R_BITS RVal Node nodeLo0 nodeLo1 nodeHiBit seedNode rOfAns rAt skPrfOf skSeedOf
   SKIP_K START_MAX WOTS_LEAF_BLOCKS TAG_CIRCUIT TAG_PRF TAG_PRF_MSG TAG_H_MSG TAG_H_WOTS KIND_H_HT KIND_BGS_NODE KIND_BGS_MERKLE LIFETIME EARLY_CAP)
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
-abbrev M_FTS : Nat := 46563389
+abbrev REJ_CAP : Nat := 14
+abbrev M_FTS : Nat := 26898432
 abbrev S_BYTES : Nat := 2753
 def htN : Nat → Nat | 0 => 512 | 1 => 992 | 2 => 512 | _ => 412
 def htDeep : Nat → Nat | 0 => 512 | 1 => 960 | 2 => 512 | _ => 312
@@ -28,7 +29,7 @@ def N_HTX : Nat → Nat | 0 => 3812150893260546133690423634730045 | 1 => 3161529
 def N_SKIP : Nat → Nat | 0 => 3812070238746119456974247406605721 | 1 => 3161451976596358254986818956997538 | 2 => 3812070238746119456974247406605721 | _ => 3254324700117419100135963013866939
 def htCarryT : Nat → Nat | 0 => 47072 | 1 => 56759 | 2 => 47072 | _ => 55139
 def htMaxCtr : Nat → Nat | _ => 1
-def mTop : Nat → Nat | 0 => 1362260 | 1 => 1013044 | 2 => 1303258 | 3 => 1 | _ => 1129759
+def mTop : Nat → Nat | 0 => 1310720 | 1 => 1012992 | 2 => 1303296 | 3 => 1 | _ => 1126400
 def htB : Nat → Nat | 0 => 31 | 1 => 31 | 2 => 31 | _ => 34
 def failStrong : Nat → Nat | 0 => 614408 | 1 => 83 | 2 => 3 | _ => 1
 def failWeak : Nat → Nat | 0 => 614408 | 1 => 146 | 2 => 13 | _ => 6
@@ -59,7 +60,6 @@ def mNonce : Nat → Nat | 0 => 8 | 1 => 3 | 2 => 8 | 3 => 5 | _ => 3
 def mFail : Nat → Nat | 3 => 136 | 4 => htB 0 | t => htB (t + 1)
 def mJoinExp : Nat → Nat | 0 => 46 | 1 => 44 | 2 => 46 | 3 => 143 | _ => 43
 theorem mNonce_lt : ∀ t < 4, mNonce t < 128 := by decide
-theorem mNonce_lt4 : mNonce 4 < 128 := by decide
 def mBit (t d : Nat) : Nat := (mBits t).getD (d - 1) 0
 def mOdd (t d : Nat) : Nat := (mOdds t).getD (d - 1) 1
 def mMod (t d : Nat) : Nat := mOdd t d * 2 ^ mBit t d
@@ -135,14 +135,6 @@ theorem inChain_smValue (h : Nat → BitVec 256) (j : Nat) : InChain (smValue h 
   · exact inChain_mergeNodeOf _
 theorem smFst_snd (j : Nat) : 3 ≤ smFst j ∧ smFst j < 8 ∧ 3 ≤ smSnd j ∧ smSnd j < 8 ∧ smFst j ≠ smSnd j := by
   unfold smFst smSnd; split <;> split <;> simp_all
-theorem smMasked_round {r t : Nat} (h : smMasked r t = true) : 1 ≤ r ∧ r < 14 := by
-  unfold smMasked at h
-  rw [decide_eq_true_eq] at h
-  omega
-theorem smRound1_counts : (List.map (fun u => 3 * smGroups u 1) [16, 32, 64]) =
-    [1536, 3072, 3072] := by decide
-theorem smMasked_counts : (List.range 12).map (fun i => ((List.range 512).filter (smMasked (i + 2))).length) =
-    [350, 440, 512, 512, 350, 440, 512, 512, 350, 440, 512, 512] := by decide +kernel
 theorem smExtra_lanes : ∀ l0 < 8, ∀ l1 < 8, ∀ l2 < 8, ∀ l3 < 8,
     ((List.range 4).filter fun i =>
       decide ([l0, l1, l2, l3].getD i 0 < 3) &&
@@ -163,20 +155,13 @@ def InLeaf (l : Nat) (x : Node) : Prop := x.toNat < LEAF_RADIX l
 abbrev AUTH0_LO : Nat := 105
 def htAuth0HiRadix (l : Nat) : Nat :=
   (LEAF_RADIX l + htCarryT l * 2 ^ AUTH0_LO - 1) / (htCarryT l * 2 ^ AUTH0_LO)
-theorem htAuth0HiRadix_vals : htAuth0HiRadix 0 = 94 ∧ htAuth0HiRadix 1 = 78 ∧
-    htAuth0HiRadix 2 = 94 ∧ htAuth0HiRadix 3 = 81 := by decide +kernel
 instance (l : Nat) (x : Node) : Decidable (InLeaf l x) := inferInstanceAs (Decidable (x.toNat < LEAF_RADIX l))
 def leafNodeOf (_l : Nat) : BitVec 256 → Node := merkleNodeOf
-theorem leafLo_le (l : Nat) : leafLo l ≤ 120 := le_rfl
 theorem leafRadix_eq (l : Nat) : LEAF_RADIX l = HI_A * 2 ^ leafLo l := rfl
 theorem leafRadix_le (l : Nat) : LEAF_RADIX l ≤ MERKLE_RADIX := by unfold LEAF_RADIX leafLo; decide
 theorem InLeaf.inMerkle {l : Nat} {x : Node} (h : InLeaf l x) : InMerkle x := lt_of_lt_of_le h (leafRadix_le l)
 theorem inLeaf_of_single {l : Nat} (_hl : DBL l = false) {x : Node} (h : InMerkle x) : InLeaf l x := by
   unfold InLeaf; exact lt_of_lt_of_le h (by unfold LEAF_RADIX leafLo; decide)
-theorem leafRadix_single {l : Nat} (_hl : DBL l = false) : LEAF_RADIX l = MERKLE_RADIX := by unfold LEAF_RADIX leafLo; decide
-theorem leafNodeOf_single {l : Nat} (_h : DBL l = false) : leafNodeOf l = merkleNodeOf := rfl
-theorem leafLo_single {l : Nat} (_h : DBL l = false) : leafLo l = 120 := rfl
-theorem dblN_single {l : Nat} (_h : DBL l = false) : dblN l = 0 := rfl
 theorem leafNodeOf_toNat (l : Nat) (ans : BitVec 256) :
     (leafNodeOf l ans).toNat = (ans.extractLsb' 0 (leafLo l)).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ leafLo l := by
   have key : ∀ k ≤ 120, (BitVec.ofNat 129 ((ans.extractLsb' 0 k).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ k)).toNat =
@@ -208,31 +193,13 @@ def htRoot (l : Nat) := if l = 1 then 179604897271020696699131516475189915079
 def htPoint (l lf ch : Nat) : Nat :=
   let i := lf * htL l + ch
   2 ^ (i / htSize l) * htRoot l ^ (i % htSize l) % P_F
-theorem htCalls_bound : ∀ l < 4, htCalls l ≤ 315 := by decide
 theorem htCoefs_bias (l : Nat) (hl : l < 4) :
     P_F ^ htCoefs l * 2 ^ 126 ≤ 2 ^ (256 * htCalls l) := by
   interval_cases l <;> decide +kernel
-theorem ht_grid : ∀ l < 4, htN l * htL l ≤ htCosets l * htSize l := by decide
 open S2795.Wire in
 def wireHtCall (l tree i : Nat) (seed : BitVec 128) := wirePrfHt l tree i 0 seed
 section
 open S2795.Wire
-theorem wireHtCall_inj {l k t u i j : Nat} {s z : BitVec 128}
-    (hl : l < 4) (hk : k < 4) (ht : t < 2^64) (hu : u < 2^64)
-    (hi : i < htCalls l) (hj : j < htCalls k)
-    (e : wireHtCall l t i s = wireHtCall k u j z) : l = k ∧ t = u ∧ i = j ∧ s = z := by
-  obtain ⟨_,a,b,c,_,d⟩ := wirePrf_inj (hl.trans (by decide)) (hk.trans (by decide)) ht hu
-    ((hi.trans_le (htCalls_bound l hl)).trans (by decide))
-    ((hj.trans_le (htCalls_bound k hk)).trans (by decide)) (by decide) (by decide) e
-  exact ⟨a,b,c,d⟩
-theorem wireHtCall_ne_fts {l t i j : Nat} (s z : BitVec 128) (pos : Nat)
-    (hl : l < 4) (ht : t < 2^64) (hi : i < htCalls l) (hj : j < 63) :
-    wireHtCall l t i s ≠ wireBgsPrf pos 14 0 j z := by
-  intro e
-  have h := wirePrf_inj (hl.trans (by decide)) (by decide) ht (bgsWord1_lt pos 0 0)
-    ((hi.trans_le (htCalls_bound l hl)).trans (by decide)) (hj.trans (by decide))
-    (by decide) (by decide) e
-  exact Bool.false_ne_true h.1
 theorem wireHtCall_separate (l t i : Nat) (s : BitVec 128) {q : Query}
     (hq : queryTag q = TAG_CIRCUIT ∨ queryTag q = TAG_H_MSG ∨
       queryTag q = TAG_H_WOTS ∨ queryTag q = TAG_PRF_MSG) : wireHtCall l t i s ≠ q := by
@@ -261,7 +228,6 @@ def seedRow : Nat → List Nat → List Node
   | 0, _ => []
   | 1, ds => [seedNode (BitVec.ofNat 128 (ds.headD 0))]
   | n + 2, ds => seedNode (BitVec.ofNat 128 (ds.headD 0)) :: seedRow (n + 1) (diffStep ds)
-theorem seed_saving : 2 * nOwners 64 14 - D_CALLS = 961 := by decide
 abbrev HMSG_R1 : Nat := 26
 abbrev HMSG_R2 : Nat := 9
 abbrev HMSG_R3 : Nat := 0
@@ -273,15 +239,10 @@ abbrev HMSG_Q3 : Nat := 2 ^ 64 / HMSG_MID
 abbrev HMSG_T : Nat := 111237
 abbrev HMSG_K : Nat := HMSG_Q1 * HMSG_Q3 / HMSG_T
 abbrev HMSG_MULT : Nat := HMSG_Q2 * HMSG_K
-theorem hmsg_constants : HMSG_K = 123489 ∧ HMSG_MULT = 16177059 ∧
-    HMSG_Q1 = 204739 ∧ HMSG_Q2 = 131 ∧ HMSG_Q3 = 67093 := by decide
 abbrev N_CHAINS : Nat := 132
 abbrev N_MERKLE : Nat := 36
 abbrev WIRE_T : Nat := 98000
 abbrev WIRE_MULT : Nat := 271184
-theorem paired_constants :
-    (2^38/HMSG_BASE)*(2^64/(256^6))/WIRE_T ≥ 135592 ∧
-    2^55/(64*256^6) = 2 ∧ 2*135592 = WIRE_MULT := by decide
 abbrev STREAM_BITS : Nat := 4136
 abbrev SMALL_BITS : Nat := 1204
 abbrev SALT_BITS : Nat := 91
@@ -385,9 +346,6 @@ abbrev OFF_TOP : Nat := OFF_CHAIN + 121 * (1 + N_CHAINS)
 abbrev OFF_CARRY : Nat := OFF_TOP + 80
 abbrev OFF_STREAM : Nat := OFF_CARRY + 4 * AUTH0_LO
 abbrev OFF_SMALL : Nat := OFF_STREAM + STREAM_BITS
-theorem wire_bits : OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
-theorem wire_bytes : OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧ OFF_STREAM = 16684 ∧ OFF_SMALL = 20820 := by decide
-theorem wire_total : OFF_SMALL + SMALL_BITS = 22024 ∧ 8 * S_BYTES = 22024 := by decide
 def pathRad : List Nat :=
   [5,27,1,27,135,135,135,135,135,135,135,15,135,135,135,135,5,135,
    135,135,3,135,135,135,15,135,135,135,27,135,135,135,135,15,135,135]
@@ -399,13 +357,9 @@ theorem smallRad_length : smallRad.length = 179 := by decide +kernel
 theorem smallRad_prod : smallRad.prod ≤ 2 ^ SMALL_BITS := by decide +kernel
 theorem carried_fit : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (AUTH_TOP_HI * 2 ^ 80) ∧
     ∀ l < 4, LEAF_RADIX l ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ AUTH0_LO) := by decide +kernel
-theorem carry_room_all : ∀ l < 4, 0 < htCarryT l * N_HTX l ∧
-    htCarryT l * N_HTX l ≤ MERKLE_RADIX ∧ MERKLE_RADIX < (htCarryT l + 1) * N_HTX l ∧
-    K_HIT_144 * htCarryT l * N_HTX l < 2 ^ 144 - 1 := by decide +kernel
 abbrev UNPAIRED_COMPS : Nat := 2259
 abbrev VERIFY_COMPS : Nat := 2258
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
-theorem verify_comps_tight : 4121 * S_BYTES < (VERIFY_COMPS + 1) * 5024 := by decide
 abbrev KEYGEN_LEAVES : Nat := htN 3 * (htL 3 * (htW 3 - 1)) + htCalls 3
 namespace Scheme.Fold
 open S2795.Wire (wireCircuit)

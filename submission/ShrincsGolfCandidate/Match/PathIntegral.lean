@@ -363,32 +363,8 @@ theorem paidShift {p d m v e : ℚ} (hp : 0 ≤ p) (hd : 0 ≤ d)
     exact (min_le_left _ _).trans (le_add_of_nonneg_left a)
   rw [min_eq_right j]
   exact min_le_right _ _
-theorem priceDelta {a A b B x y : ℚ}
-    (la : 0 ≤ a) (ua : a ≤ 1) (lb : 0 ≤ B) (ub : B ≤ 1)
-    (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : A ≤ a+x) (hb : B ≤ b+y) :
-    A*B ≤ a*b+x+y := by
-  linarith only [mul_le_mul_of_nonneg_right ha lb,mul_le_mul_of_nonneg_left hb la,
-    mul_le_mul_of_nonneg_right ua hy,mul_le_mul_of_nonneg_left ub hx]
 def shiftFee (d t u : ℚ) := (d^2+t^2)*u^2
-theorem shiftPair {a A b B x y u v t : ℚ}
-    (h : A*B ≤ a*b+x+y) (hu : 0 ≤ u) (hv : 0 ≤ v) (ht : 0 ≤ t) :
-    2*t*(A*B*(u*v)) ≤ 2*t*(a*b*(u*v)) + shiftFee x t u + shiftFee y t v := by
-  unfold shiftFee
-  linarith only [mul_le_mul_of_nonneg_right h (show 0 ≤ 2*t*u*v by positivity),
-    sq_nonneg (x*u-t*v),sq_nonneg (y*v-t*u)]
 variable {ι : Type}
-theorem shiftSum (s : Finset ι) (a A b B x y u v p : ι → ℚ) {t : ℚ} (ht : 0 ≤ t)
-    (hw : ∀ i ∈ s, 0 ≤ p i) (hu : ∀ i ∈ s, 0 ≤ u i) (hv : ∀ i ∈ s, 0 ≤ v i)
-    (h : ∀ i ∈ s, A i * B i ≤ a i * b i + x i + y i)
-    {r : ℚ} (hf : ∑ i ∈ s, p i * shiftFee (x i) t (u i) ≤ r)
-    (hg : ∑ i ∈ s, p i * shiftFee (y i) t (v i) ≤ r) :
-    2*t*(∑ i ∈ s, p i * (A i * B i * (u i * v i))) ≤
-      2*t*(∑ i ∈ s, p i * (a i * b i * (u i * v i))) + r + r := by
-  refine le_trans ?_ (add_le_add (add_le_add le_rfl hf) hg)
-  rw [mul_sum,mul_sum,← sum_add_distrib,← sum_add_distrib]
-  refine sum_le_sum fun i hi => ?_
-  rw [mul_left_comm (2*t) (p i),mul_left_comm (2*t) (p i),← mul_add,← mul_add]
-  exact mul_le_mul_of_nonneg_left (shiftPair (h i hi) (hu i hi) (hv i hi) ht) (hw i hi)
 end ShrincsGolfCandidate.CodeW.PathClip
 -- 2026-12-18, Kasimir. The common clipping threshold also limits
 namespace ShrincsGolfCandidate.CodeW.PathClip
@@ -455,17 +431,6 @@ theorem paidDiff_nn (p d e v : ℕ) : 0 ≤ paidDiff p d e v := by
   split
   · exact le_rfl
   · exact le_min zero_le_one (by positivity)
-theorem chosen_pair (p d m n v w e : ℕ) (hd : 0 < d)
-    {t x y : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    damp t (1-chosen p d (m+e) v) (1-chosen p d (n+e) w) x y ≤
-    paidRate p d m v * paidRate p d n w * (x*y) +
-      t * (paidDiff p d e v * x + paidDiff p d e w * y) := by
-  have H (i j : ℕ) : 0 ≤ paidRate p d i j :=
-    (paidRange (by positivity) (by positivity) (by positivity) (by positivity)).1
-  refine linearShift ht hx hy (paidDiff_nn _ _ _ _) (paidDiff_nn _ _ _ _) (H _ _) (H _ _)
-    ?_ (chosen_shift _ _ _ _ _ hd) (chosen_shift _ _ _ _ _ hd)
-  rw [chosen_paid _ _ _ _ hd]
-  exact H _ _
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Transport a common charged pair table to
 namespace ShrincsGolfCandidate.CodeW.PathClip
@@ -565,12 +530,6 @@ theorem cheaper_terms (hd : 0 < d) (hD : 0 < D)
     terms U q u y P D z T :=
   scale_terms (s:=1) le_rfl ht.1 (by simpa only [one_mul] using ht.2)
     hd hD (by simpa only [one_mul] using h) (by simp) hz
-theorem cheaper_table (hd : 0 < d) (hD : 0 < D)
-    (ht : 0 ≤ T ∧ T ≤ t) (h : (P:ℚ)/D ≤ (p:ℚ)/d)
-    {a b price : ℕ → ℕ}
-    (hz : ∀ i, 5 ≤ i → i ≤ 28 → terms U i (a i) (b i) p d (price i) t) :
-    ∀ i, 5 ≤ i → i ≤ 28 → terms U i (a i) (b i) P D (price i) T :=
-  fun i hl hr => cheaper_terms hd hD ht h (hz i hl hr)
 end Pair54.Row.Live.Radix.PairedRows
 -- 2026-12-18, Kasimir. Apply the full common-table score to the
 -- diagonal and pair budget in the WinClose argument of Sikloon-btc PR
@@ -1100,102 +1059,14 @@ theorem credit_bins (ht : 0 ≤ t) (s : Finset ι) (tag : ι → κ) (p f g : ι
   change moment s p (fun i => cap t (min t (f i)) (min t (g i))) + _ ≤ _
   rw [← regroup s tag p (fun i => cap t (min t (f i)) (min t (g i)))]
   exact h
-theorem common_credit (ht : 0 ≤ t) (s : Finset ι) (tag : ι → κ) (p z : ι → ℚ)
-    (hp : ∀ i ∈ s, 0 ≤ p i) (hz : ∀ i ∈ s, 0 ≤ z i)
-    {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) {m v : κ → ℚ}
-    (hm : ∀ k, moment (s.filter fun i => tag i = k) p z ≤ m k)
-    (hv : ∀ k, v k ≤ moment (s.filter fun i => tag i = k) p (fun i => z i ^ 2)) :
-    paid t s p (fun i => a*z i) (fun i => b*z i) ≤
-      a*b * moment s p (fun i => z i ^ 2) -
-        ∑ k, saving t (a*b*v k) (a*m k) (b*m k) := by
-  have scale (u : Finset ι) (c : ℚ) :
-      moment u p (fun i => c*z i) = c * moment u p z := by
-    unfold moment
-    rw [mul_sum]
-    exact sum_congr rfl fun i _ => by ring
-  have joint (u : Finset ι) :
-      moment u p (fun i => a*z i*(b*z i)) = a*b * moment u p (fun i => z i ^ 2) := by
-    unfold moment
-    rw [mul_sum]
-    exact sum_congr rfl fun i _ => by ring
-  rw [← joint s]
-  apply credit_bins ht s tag p _ _ hp (fun i h => mul_nonneg ha (hz i h))
-    (fun i h => mul_nonneg hb (hz i h))
-  · intro k
-    rw [joint]
-    exact mul_le_mul_of_nonneg_left (hv k) (mul_nonneg ha hb)
-  · intro k
-    rw [scale]
-    exact mul_le_mul_of_nonneg_left (hm k) ha
-  · intro k
-    rw [scale]
-    exact mul_le_mul_of_nonneg_left (hm k) hb
 end ShrincsGolfCandidate.CodeW.PathClip
 -- 2026-12-18, Kasimir. Group two diagonal multipliers by the sum of
 namespace ShrincsGolfCandidate.CodeW.PathClip
 open Finset
 set_option maxHeartbeats 1300000
 variable {ι κ : Type} {t : ℚ}
-theorem shift_price (a w : ℕ → ℚ) (h : ∀ i j, a i * a j ≤ w ((i + j) / 2))
-    (p i j : ℕ) : a (p + i) * a (p + j) ≤ w (p + (i + j) / 2) := by
-  rw [show p + (i + j) / 2 = ((p+i)+(p+j))/2 by omega]
-  exact h _ _
-theorem damp_joint {x y a b w : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a*b ≤ w) :
-    damp t a b x y ≤ w*(x*y) := by
-  unfold damp cap
-  refine (min_le_left _ _).trans ?_
-  refine (mul_le_mul (min_le_right t (a*x)) (min_le_right t (b*y))
-    (le_min ht (mul_nonneg hb hy)) (mul_nonneg ha hx)).trans ?_
-  rw [mul_mul_mul_comm]
-  exact mul_le_mul_of_nonneg_right h (mul_nonneg hx hy)
 def debit (t : ℚ) (s : Finset ι) (p f g a b : ι → ℚ) :=
   moment s p (fun i => damp t (a i) (b i) (f i) (g i))
-theorem debit_cell (ht : 0 ≤ t) (s : Finset ι) (p f g a b : ι → ℚ)
-    (hp : ∀ i ∈ s, 0 ≤ p i) (hf : ∀ i ∈ s, 0 ≤ f i) (hg : ∀ i ∈ s, 0 ≤ g i)
-    (ha : ∀ i ∈ s, 0 ≤ a i ∧ a i ≤ 1) (hb : ∀ i ∈ s, 0 ≤ b i ∧ b i ≤ 1)
-    {w j x y : ℚ} (hw : w ≤ 1) (ab : ∀ i ∈ s, a i * b i ≤ w)
-    (hj : j ≤ moment s p (fun i => f i * g i))
-    (hx : moment s p f ≤ x) (hy : moment s p g ≤ y) :
-    debit t s p f g a b + max (saving t j x y) ((1-w)*j) ≤
-      moment s p (fun i => f i * g i) := by
-  rw [add_comm,← le_sub_iff_add_le]
-  refine max_le ?_ ?_
-  · rw [le_sub_iff_add_le,add_comm]
-    refine (add_le_add ?_ le_rfl).trans (credit_cell ht s p f g hp hf hg hj hx hy)
-    exact sum_le_sum fun i hi => mul_le_mul_of_nonneg_left
-      (damp_mono ht (hf i hi) (hg i hi) (hb i hi).1 (ha i hi).2 (hb i hi).2) (hp i hi)
-  have e : debit t s p f g a b ≤ w * moment s p (fun i => f i * g i) := by
-    unfold debit moment
-    rw [mul_sum]
-    refine sum_le_sum fun i hi => ?_
-    rw [mul_left_comm w]
-    exact mul_le_mul_of_nonneg_left (damp_joint ht (hf i hi) (hg i hi)
-      (ha i hi).1 (hb i hi).1 (ab i hi)) (hp i hi)
-  linarith only [e,mul_le_mul_of_nonneg_left hj (sub_nonneg.mpr hw)]
-theorem debit_bins [Fintype κ] [DecidableEq κ] (ht : 0 ≤ t) (s : Finset ι)
-    (tag : ι → κ) (p f g a b : ι → ℚ)
-    (hp : ∀ i ∈ s, 0 ≤ p i) (hf : ∀ i ∈ s, 0 ≤ f i) (hg : ∀ i ∈ s, 0 ≤ g i)
-    (ha : ∀ i ∈ s, 0 ≤ a i ∧ a i ≤ 1) (hb : ∀ i ∈ s, 0 ≤ b i ∧ b i ≤ 1)
-    {w j x y : κ → ℚ} (hw : ∀ k, w k ≤ 1) (ab : ∀ i ∈ s, a i * b i ≤ w (tag i))
-    (hj : ∀ k, j k ≤ moment (s.filter fun i => tag i = k) p (fun i => f i * g i))
-    (hx : ∀ k, moment (s.filter fun i => tag i = k) p f ≤ x k)
-    (hy : ∀ k, moment (s.filter fun i => tag i = k) p g ≤ y k) :
-    debit t s p f g a b + ∑ k, max (saving t (j k) (x k) (y k)) ((1-w k)*j k) ≤
-      moment s p (fun i => f i * g i) := by
-  have h := sum_le_sum (s := univ) (fun k _ =>
-    debit_cell ht (s.filter fun i => tag i = k) p f g a b
-      (fun i hi => hp i (mem_filter.mp hi).1)
-      (fun i hi => hf i (mem_filter.mp hi).1)
-      (fun i hi => hg i (mem_filter.mp hi).1)
-      (fun i hi => ha i (mem_filter.mp hi).1)
-      (fun i hi => hb i (mem_filter.mp hi).1)
-      (hw k) (fun i hi => by
-        obtain ⟨hm,rfl⟩ := mem_filter.mp hi
-        exact ab i hm) (hj k) (hx k) (hy k))
-  unfold debit at h
-  rw [sum_add_distrib,regroup s tag,regroup s tag] at h
-  exact h
 end ShrincsGolfCandidate.CodeW.PathClip
 -- 2026-12-18, Kasimir. Conditional rank products for the paired
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
@@ -1785,7 +1656,6 @@ theorem small_classes :
     [members 16 0,members 16 1,members 16 2,members 16 3,members 16 4] =
       [40,30,30,12,0] := by decide +kernel
 theorem middle_classes : members 32 0 = 480 := by decide +kernel
-theorem large_classes : members 64 0 = 1920 ∧ members 64 4 = 64 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Decide the joint law of the second opening
 namespace ShrincsGolfCandidate.CodeW.Paired.Line
@@ -1801,19 +1671,6 @@ theorem owner_match (h : sameFaces p z) :
   change (p.1.val*16 + lf p 0)%512 = (z.1.val*16 + lf z 0)%512 ↔ _
   rw [E]
   omega
-theorem twin_labels (e : p.1.val % 32 = z.1.val % 32) :
-    lane p = lane z := by
-  unfold lane
-  have eq : p.1.val / 2 % 8 = z.1.val / 2 % 8 := by omega
-  rw [eq]
-theorem twin_mass (h : sameFaces p z) (e : p.1.val % 32 = z.1.val % 32)
-    (v : Visitors U q) : bx v p = bx v z := by
-  have E : Live.state v p 1 = Live.state v z 1 := by
-    unfold Live.state
-    rw [(owner_match h).mpr e]
-  funext y
-  unfold bx testB
-  rw [E,h.2,twin_labels e]
 theorem other_fee (a : Fin 80 → ℚ) (v : Visitors U q) (s : Option ℕ)
     (h : sameFaces p z) (e : rootClass p.1 z.1 ≠ 4) :
     secondFee a v p z s =
@@ -1825,16 +1682,6 @@ theorem other_fee (a : Fin 80 → ℚ) (v : Visitors U q) (s : Option ℕ)
     unfold rootClass
     rw [if_pos ((owner_match h).mp g)]
   exact split_b v X (earlyFee a v p s) (earlyFee a v z s)
-theorem twin_fee (a : Fin 80 → ℚ) (v : Visitors U q) (s : Option ℕ)
-    (h : sameFaces p z) (e : rootClass p.1 z.1 = 4) :
-    secondFee a v p z s =
-      umean (OpenRanks q) (fun y => earlyFee a v p s (bx v p y) *
-        earlyFee a v z s (bx v p y)) := by
-  have E : p.1.val % 32 = z.1.val % 32 := by
-    unfold rootClass at e
-    split_ifs at e <;> first | assumption | omega
-  unfold secondFee joinPrice
-  rw [← twin_mass h E]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. An opening score of at least 79 can
@@ -2126,22 +1973,6 @@ theorem cut_identity [NeZero U] (hu : Pair54.Lane.Route U) (q : ℕ) (t : ℚ) :
   by_cases e : z = p
   · simp [e,umean]
   · simp only [if_neg e,tapeCell]
-theorem cut_credit [NeZero U] (hu : Pair54.Lane.Route U)
-    (credit : Visitors U q → Pth U → Pth U → ℚ)
-    (h : ∀ v p z, z ≠ p → tapeCell t v p z + credit v p z ≤ price v p z) :
-    cutPairs U q t + tally credit ≤ products U q := by
-  rw [cut_identity hu]
-  unfold tally products
-  rw [← umean_add]
-  refine umean_mono fun v => ?_
-  rw [← umean_add]
-  refine umean_mono fun p => ?_
-  rw [← sum_add_distrib]
-  refine sum_le_sum fun z _ => ?_
-  by_cases e : z = p
-  · simp [e]
-  · simp only [if_neg e]
-    exact h v p z e
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Apply the actual two multipliers to
@@ -2181,24 +2012,6 @@ theorem outside_tape (m r : Fin 79 → ℕ) :
   rw [if_neg h,remainingFee,← umean_mul_left]
   refine umean_congr fun w => ?_
   rw [conditionalFee,restTariff,if_neg h] <;> rfl
-theorem outside_credit {κ : Type} [Fintype κ] [DecidableEq κ]
-    (hd : 0 < d) (ht : 0 ≤ t) (m r : Fin 79 → ℕ)
-    (v : Visitors U q) (i j : Pth U) (code : TapeP q → κ)
-    {w z x y : κ → ℚ} (hw : ∀ k, w k ≤ 1) (ab : ∀ a,
-      remainingRate n d e c m r v i a * remainingRate n d e c m r v j a ≤ w (code a))
-    (hz : ∀ k, z k ≤ bucket code k (fun a => Xp v i a * Xp v j a))
-    (hx : ∀ k, bucket code k (Xp v i) ≤ x k) (hy : ∀ k, bucket code k (Xp v j) ≤ y k) :
-    remainingFee n d e c m r t v i j +
-      ∑ k, max (saving t (z k) (x k) (y k)) ((1-w k)*z k) ≤ price v i j := by
-  have E := debit_bins ht univ code (scoreWeight (TapeP q)) (Xp v i) (Xp v j)
-    (remainingRate n d e c m r v i) (remainingRate n d e c m r v j)
-    (fun _ _ => by unfold scoreWeight; positivity) (fun a _ => xp_nn v i a)
-    (fun a _ => xp_nn v j a) (fun a _ => remaining_ok n e c hd m r v i a)
-    (fun a _ => remaining_ok n e c hd m r v j a) hw (fun a _ => ab a) hz hx hy
-  unfold debit at E
-  rw [uniform_moment,uniform_moment] at E
-  rw [← price_eq]
-  exact E
 theorem outside_le (f g : Visitors U q → Pth U → Pth U → ℚ)
     (h : ∀ v i j, j ≠ i → matchFaces i j = 0 → f v i j + g v i j ≤ price v i j) :
     outsideBill f + outsideBill g ≤ outsideBill (U:=U) (q:=q) price := by
@@ -2709,17 +2522,6 @@ theorem Rows.bound (a : Rows U q earlier) (ht : 0 ≤ t) :
   unfold PathClip.moment
   exact sum_le_sum_of_subset_of_nonneg a.inside fun s _ _ =>
     mul_nonneg (P s) (diff_nn ht (L s) (R s))
-theorem lower_bill (ht : 0 ≤ t) (f : Rows U q false) (p : Rows U q true) :
-    f.total t + p.total t ≤ outsideBill (U:=U) (q:=q) (credit t) := by
-  rw [bill]
-  exact add_le_add (f.bound ht) (p.bound ht)
-theorem final_only (ht : 0 ≤ t) (f : Rows U q false) :
-    f.total t ≤ outsideBill (U:=U) (q:=q) (credit t) := by
-  rw [bill]
-  refine (f.bound ht).trans (le_add_of_nonneg_right ?_)
-  apply sum_nonneg
-  intro s _
-  exact mul_nonneg (by unfold prob scoreWeight; positivity) (diff_nn ht (xp_nn _ _ _) (xp_nn _ _ _))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. The first twelve rounds have identical
@@ -2746,42 +2548,10 @@ theorem same_state (v : Visitors U q) (i : Pth U) (a : Leaves)
     Live.state v (replaceLast i a) r = Live.state v i r := by
   unfold Live.state
   rw [owner_eq i a hr]
-theorem same_mx (v : Visitors U q) (i : Pth U) (a : Leaves)
-    (j : Fin 6) (hj : j ≠ 5) : mx v (replaceLast i a) j = mx v i j := by
-  have E := same_state v i a (r:=start j) (by unfold start; omega)
-  funext x
-  unfold mx testM
-  rw [E]
-  simp only [replaceLast,Equiv.apply_symm_apply,Function.update_of_ne hj]
 def shared (v : Visitors U q) (i : Pth U) (w : TapeP q) :=
   ax v i w.1 * (bx v i w.2.1 * ∏ j ∈ univ.erase (5 : Fin 6), mx v i j (w.2.2.1 j))
 def finalFactor (v : Visitors U q) (i : Pth U) (w : TapeP q) :=
   mx v i 5 (w.2.2.1 5) * zx v i w.2.2.2
-theorem shared_eq (v : Visitors U q) (i : Pth U) (a : Leaves) (w : TapeP q) :
-    shared v (replaceLast i a) w = shared v i w := by
-  have A : ax v (replaceLast i a) = ax v i := by
-    funext x
-    unfold ax testA
-    rw [same_state v i a (r:=0) (by decide)]
-    simp only [replaceLast,Equiv.apply_symm_apply] <;> rfl
-  have B : bx v (replaceLast i a) = bx v i := by
-    funext x
-    unfold bx testB
-    rw [same_state v i a (r:=1) (by decide)]
-    simp only [replaceLast,Equiv.apply_symm_apply] <;> rfl
-  rw [shared,shared,A,B]
-  congr 2
-  exact prod_congr rfl fun j hj => congrFun (same_mx v i a j (mem_erase.mp hj).1) _
-theorem factor (v : Visitors U q) (i : Pth U) (w : TapeP q) :
-    Xp v i w = shared v i w * finalFactor v i w := by
-  change ax v i w.1 * (bx v i w.2.1 * ((∏ j, mx v i j (w.2.2.1 j)) * zx v i w.2.2.2)) = _
-  rw [← mul_prod_erase _ (fun j => mx v i j (w.2.2.1 j)) (mem_univ (5 : Fin 6)),shared,finalFactor]
-  ring
-theorem shared_product (v : Visitors U q) (i : Pth U) (a : Leaves) (w : TapeP q) :
-    Xp v i w * Xp v (replaceLast i a) w =
-      shared v i w ^ 2 * (finalFactor v i w * finalFactor v (replaceLast i a) w) := by
-  rw [factor,factor,shared_eq]
-  ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Use a single denominator for the granted
@@ -2820,12 +2590,6 @@ theorem Rows.refund (a : Rows U q earlier) (hd : 0 < d) (ht : t ≤ (n:ℚ)/d) :
   refine H.trans ?_
   rw [Nat.cast_sum,sum_div,sum_mul]
   exact sum_le_sum fun k _ => single hd ht
-theorem saved_bill (f : Rows U q false) (p : Rows U q true)
-    (hd : 0 < d) (ht : 0 ≤ t) (h : t ≤ (n:ℚ)/d) :
-    (↑(units n d f.err f.first f.second + units n d p.err p.first p.second) : ℚ)/2^196 ≤
-      outsideBill (U:=U) (q:=q) (credit t) := by
-  rw [Nat.cast_add,add_div]
-  exact (add_le_add (f.refund hd h) (p.refund hd h)).trans (lower_bill ht f p)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Other credits restricted to different
@@ -2864,13 +2628,6 @@ theorem joined_sum (g : Rate U q) (t : ℚ) :
   rw [← sum_add_distrib]
   refine sum_congr rfl fun j _ => ?_
   by_cases h : j = i <;> simp only [plus,h,if_true,if_false,mul_add,add_zero]
-theorem joined_lower (f : Rows U q false) (p : Rows U q true)
-    (hd : 0 < d) (ht : 0 ≤ t) (h : t ≤ (n:ℚ)/d)
-    (g : Rate U q) (z : ℕ) (hg : (z:ℚ)/2^196 ≤ outsideBill g) :
-    (↑(units n d f.err f.first f.second + units n d p.err p.first p.second + z) : ℚ)/2^196 ≤
-      outsideBill (plus t g) := by
-  rw [joined_sum,Nat.cast_add,add_div]
-  exact add_le_add (saved_bill f p hd ht h) hg
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late
 -- 2026-12-18, Kasimir. Bound the exact correction on the

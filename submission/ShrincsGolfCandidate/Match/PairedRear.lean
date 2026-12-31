@@ -27,8 +27,6 @@ theorem alter_view (v : Visitors U q) (i : Pth U) (a : Leaves) (w : TapeP q) :
   rw [Late.same_state v i a (by decide)]
   simp only [replaceLast,Equiv.apply_symm_apply]
   rfl
-theorem view_tail (v : Visitors U q) (i : Pth U) (w : TapeP q) :
-    ((view v i w).2.2.2.2.1 5).1 = tail i := rfl
 theorem at_position (h : m*U = 64) (a : Fin q → Fin m) (d : DrawP U q) (i : Pth U) :
     info (position (hist h a d) i) = view d.1 i d.2 := by
   have E : beginAt i.1 (fun j => (hist h a d j).u) = Live.state d.1 i 0 :=
@@ -1308,9 +1306,6 @@ theorem valid (g : ℕ → ℕ) (k i : ℕ) (j : Fin 79) :
   · subst k
     exact ignore_second _ _ _ _ _ _ _ _ _ _
   · rw [if_neg hk]
-theorem formula (g : ℕ → ℕ) (U k : ℕ) (j : Fin 79) (s : Bool) :
-    (finalRule q g).endValid U k s j (fun i => rateBill k (rate g k i j)) :=
-  price_final U k s (fun i => valid g k i j)
 theorem zero {a b d : ℕ} (h : ¬(0 < a+b ∧ a+b+d ≤ 6)) (g : ℕ → ℕ)
     (k e f i : ℕ) (j : Fin 79) (D : Fin 24) : amount g k e f i j D a b d = 0 := by
   unfold amount
@@ -4660,9 +4655,6 @@ theorem rays_eq (m : Bool) (x y : Cube) (d : ℕ) : rays m x y d = direct m x y 
 def whole (e f d s t a b : ℕ) :=
   weightedSum (compactBook e s) fun x =>
     weightedSum (compactBook f t) fun y => rays false x y d ^ a * rays true x y d ^ b
-theorem whole_eq (e f d s t a b : ℕ) :
-    whole e f d s t a b = price (compressed e f d s t) a b := by
-  simp only [whole,rays_eq,price,compressed,compress_ok,combineCosts_ok,combineCubes]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Project the masked ranks into numerals
@@ -4692,10 +4684,6 @@ def fused (e f d s t a b : ℕ) :=
   fastAdd (compactBook e s) fun x =>
     fastAdd (compactBook f t) fun y =>
       Nat.mul (Nat.pow (rays false x y d) a) (Nat.pow (rays true x y d) b)
-theorem fused_eq (e f d s t a b : ℕ) :
-    fused e f d s t a b = price (compressed e f d s t) a b := by
-  rw [← whole_eq]
-  simp only [fused,fast_add,whole] <;> rfl
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Only the two children nearest each target
@@ -5229,33 +5217,6 @@ set_option maxRecDepth 8192
 variable {U q n d k : ℕ} [NeZero U] {g : Laws}
 def runTable (q k : ℕ) (g : Laws) :=
   advanceRows q k g (bank (sparse allMixed k))
-theorem final_readout (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (hk : k = 1 ∨ k = 2) (heads : Heads U k) (valid : Rules k g)
-    {X : ℕ} (h : PairedRows.gather q U k (runTable q k g 6) = X) :
-    Replay.column U q k (runTable q k g) = fun j => 64 * get X j.val := by
-  have C := sparse_cert k
-  have W := Replay.completed C (finish_grid hq (bank_good C) valid)
-  have G : GridOk 79 (runTable q k g 6) := by
-    rw [runTable,show 6=4+2 by rfl,advanceRows]
-    exact packed_ok _ _ _ _
-  funext j
-  rw [← h]
-  exact congrArg (fun x => 64*x) (Replay.read_row (fun i => finalRule i tagScore)
-    hu lq hq (finalInvariant q tagScore) hk heads W G j)
-theorem final_slot (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (one : Heads U 1) (two : Heads U 2) (valid : Rules 1 g ∧ Rules 2 g)
-    {t : ℚ} (ht : 0 ≤ t) (hd : 0 < d) (hp : t ≤ (n:ℚ)/d)
-    {X Y z : ℕ} (h : PairedRows.gather q U 1 (runTable q 1 g 6) = X)
-    (h' : PairedRows.gather q U 2 (runTable q 2 g 6) = Y)
-    (ok : z ≤ receipt n d X Y) :
-    (z:ℚ)/2^196 ≤ PathClip.moment (scope U q false) prob (net t) := by
-  refine Replay.final_bound hu lq hq one two (sparse_cert 1) (sparse_cert 2)
-    (finish_grid hq (bank_good (sparse_cert 1)) valid.1)
-    (finish_grid hq (bank_good (sparse_cert 2)) valid.2) ht hd hp ?_
-  change z ≤ Replay.lateUnits U q n d (runTable q 1 g) (runTable q 2 g)
-  rw [Replay.lateUnits,final_readout hu lq hq (.inl rfl) one valid.1 h,
-    final_readout hu lq hq (.inr rfl) two valid.2 h']
-  exact ok
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Dispatch all three paired price computations
@@ -5587,16 +5548,6 @@ def total (r : EndRule q true) (k : ℕ) (j : Fin 79) (i : ℕ)
     (x : State (Fin q)) (p : Phase q) :=
   let v := (expose₂ (Fin q)).symm p
   ∑ l : Leaves, earned r k j i x v.1 l v.2
-theorem total_eq (r : EndRule q true) (U k : ℕ) (s : Bool)
-    (j : Fin 79) (i : ℕ) (x : State (Fin q)) :
-    r.average U k s j i x = umean (Phase q) (total r k j i x) := by
-  rw [EndRule.average]
-  conv_rhs => rw [← umean_equiv (expose₂ (Fin q)),umean_prod]
-  apply umean_congr
-  intro z
-  rw [draw_mean]
-  refine umean_congr fun t => ?_
-  simp only [total,Equiv.symm_apply_apply]
 def nextX (x : State (Fin q)) (v : Roll q) (l : Fin 8) :=
   advance 12 x ((l,v.2),v.1.2)
 def counts (x : State (Fin q)) (u v : Roll q) (l : Leaves) : Numbers :=
@@ -5746,11 +5697,6 @@ theorem side_local (active : Bool) (x : State (Fin q)) (P : Prop)
   · rw [hits,hits,hit_eq h]
   · rw [gate_iff h]
   · rfl
-theorem multiply (k : ℕ) (s : Bool) (p q : Prop) (i j : ℕ) :
-    combine k s (due p i) (due q j) =
-      (if decide (k = 1) && s then 1 else due p i) *
-      (if decide (k = 1) && !s then 1 else due q j) := by
-  by_cases hk : k = 1 <;> cases s <;> simp [combine,orient,hk]
 def portion (active : Bool) (x : State (Fin q)) (P : Prop)
     (o : Orders (Fin q)) (u : Atom) (n : ℕ) :=
   umean (Fin q → Atom) (side active x P o u n)
@@ -5964,34 +5910,9 @@ def interchange {A B C : Type} : ((A × B) × C) × B ≃ ((A × B) × C) × B w
   invFun p := (((p.1.1.1,p.2),p.1.2),p.1.1.2)
   left_inv _ := rfl
   right_inv _ := rfl
-theorem pin_average (f : Roll q → ℚ) :
-    (umean (Roll q) fun v => umean (Fin q → Atom) fun w => f (pin v w)) =
-      umean (Roll q) f := by
-  have E := umean_equiv (interchange (A:=Atom) (B:=Fin q → Atom) (C:=Fin 256))
-    (fun p => f p.1)
-  conv_lhs at E => rw [umean_prod]
-  conv_rhs at E => rw [umean_prod]
-  simp only [umean_const] at E
-  exact E
 def instant (g : Numbers → ℕ × Bool) (k : ℕ) (j : Fin 79) (i : ℕ)
     (x : State (Fin q)) (p : Phase q) :=
   ∑ l : Leaves, fixed g k j i x p.1 p.2.1 p.2.2 l
-theorem summed (g : Numbers → ℕ × Bool) (U k : ℕ) (s : Bool)
-    (j : Fin 79) (i : ℕ) (x : State (Fin q)) :
-    (earlierRule q g).average U k s j i x = umean (Phase q) (instant g k j i x) := by
-  conv_lhs => rw [total_eq,umean_prod]
-  conv_rhs => rw [umean_prod]
-  refine umean_congr fun o => ?_
-  conv_lhs => rw [umean_prod]
-  conv_rhs => rw [umean_prod]
-  refine umean_congr fun u => ?_
-  rw [← pin_average]
-  refine umean_congr fun v => ?_
-  change (umean (Fin q → Atom) fun w =>
-    ∑ l : Leaves, drawPay g k j i x o u (pin v w) l) =
-      ∑ l : Leaves, fixed g k j i x o u v l
-  rw [umean_sum]
-  exact sum_congr rfl fun l _ => fixed_average g k j i x o u v l
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Prior
 -- 2026-12-18, Kasimir. The opposite child removes one side of
@@ -6309,7 +6230,6 @@ abbrev ReadBank := List (List ℕ)
 def item (v : ReadBank) (s t : ℕ) := (v.getD s []).getD t 0
 noncomputable def testLine (v : ReadBank) (e f d s : ℕ) :=
   scan (edgeCount d) fun t => Nat.beq (bladeBank (e,f) d s t) (item v s t)
-theorem edge_cases : edgeCount 1 = 4 ∧ edgeCount 2 = 8 ∧ edgeCount 4 = 8 := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Apply the symbolic scan before specializing
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -6641,8 +6561,6 @@ def pathWeights (l : ℕ) : Array (Array (Array ℕ)) := Id.run do
   return rows
 def selectPower (x a b : ℕ) :=
   ((x >>> (3840*(a+7*b))) % 2^3840) / multi (b,a)
-theorem power_at (x a b : ℕ) :
-    selectPower x a b = inspectPower x a b := by rfl
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 -- 2026-12-18, Kasimir. Coalesce identical price pairs before
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
@@ -6722,6 +6640,4 @@ def makeFees (k e f : ℕ) : List (List (List (List ℕ))) := Id.run do
         offerRow k a b d (row a b d ls L) (row a b d rs R)
 elab "lateFees " name:ident k:num e:num f:num : command =>
   Split.proofTable name.getId (makeFees k.getNat e.getNat f.getNat)
-theorem markers : tagScore 1 = 22 ∧ tagScore 2 = 9 ∧ tagScore 3 = 6 ∧
-    tagScore 4 = 4 ∧ tagScore 5 = 3 := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear

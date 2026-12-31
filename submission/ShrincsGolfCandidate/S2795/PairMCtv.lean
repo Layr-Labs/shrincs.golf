@@ -15,8 +15,6 @@ theorem mrg_comm (K1 : ℕ → ℕ → ℕ → ℚ) (f : Fam) (a b a' b' : ℕ) 
   refine sum_congr rfl fun y _ => sum_congr rfl fun x _ => ?_
   simp only [symF]
   rw [max_comm, add_comm (a + b - x)]; ring
-theorem cMg_symF {K1 : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K1 a b x) {f : Fam} (e0 : 0 ≤ f.e0) (u0 : 0 ≤ f.u) (x z H : ℕ) : cMg K1 f x z H ≤ cMg K1 (symF f) x z H :=
-  sum_le_sum fun j _ => sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (mrg_symF k0 e0 _ _ _ _) (by positivity)
 theorem cMg_comm (K1 : ℕ → ℕ → ℕ → ℚ) (f : Fam) (x z H : ℕ) : cMg K1 (symF f) x z H = cMg K1 (symF f) z x H := by
   have e : ∀ x z, cMg K1 (symF f) x z H = ∑ j ∈ range (H + 1), ∑ k ∈ range (H + 1), if j + k ≤ H then
       ((H.choose j * (H - j).choose k : ℕ) : ℚ) * (6 * (symF f).u) ^ (H - j - k) / 8 ^ H * mrg K1 (symF f) x j z k else 0 := fun x z => by

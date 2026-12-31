@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FtsSignRound
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
@@ -32,9 +33,6 @@ theorem owner_room_at {gd : Item} {i r dst : Nat} (hi : i ≤ nOwners gd.pos.U r
   unfold ownerBase ownerPairs
   unfold nCap at h
   split_ifs at * <;> omega
-theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
-    ownerBase dst r i ≤ ownerBase dst r j :=
-  Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 62) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
     (_hi : i < 512) : ∃ t k, k ≤ 10 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 71 ∧

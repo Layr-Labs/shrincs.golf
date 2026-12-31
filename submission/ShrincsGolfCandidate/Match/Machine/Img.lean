@@ -443,152 +443,39 @@ abbrev LB_rf_done:Nat:=78
 abbrev LB_fo_loop:Nat:=7
 abbrev LB_fo_ret:Nat:=12
 abbrev VF_PC_vf_start:BitVec 64:=0x1000#64
-theorem codeAt_VF_vf_start:CodeAt legacyVerifyImage VF_PC_vf_start CODE_vf_start:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 0).take 100 = CODE_vf_start:=by decide +kernel
-  exact h ▸ List.take_prefix 100 (legacyVerifyImage.code.drop 0)
 abbrev VF_PC_hout_node_c1:BitVec 64:=0x1190#64
-theorem codeAt_VF_hout_node_c1:CodeAt legacyVerifyImage VF_PC_hout_node_c1 CODE_hout_node_c1:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 100).take 12 = CODE_hout_node_c1:=by decide +kernel
-  exact h ▸ List.take_prefix 12 (legacyVerifyImage.code.drop 100)
 abbrev VF_PC_hout_nodem:BitVec 64:=0x11c0#64
-theorem codeAt_VF_hout_nodem:CodeAt legacyVerifyImage VF_PC_hout_nodem CODE_hout_nodem:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 112).take 13 = CODE_hout_nodem:=by decide +kernel
-  exact h ▸ List.take_prefix 13 (legacyVerifyImage.code.drop 112)
 abbrev VF_PC_hash_merge_m:BitVec 64:=0x11f4#64
-theorem codeAt_VF_hash_merge_m:CodeAt legacyVerifyImage VF_PC_hash_merge_m CODE_hash_merge_m:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 125).take 20 = CODE_hash_merge_m:=by decide +kernel
-  exact h ▸ List.take_prefix 20 (legacyVerifyImage.code.drop 125)
 abbrev VF_PC_run_chain:BitVec 64:=0x1244#64
-theorem codeAt_VF_run_chain:CodeAt legacyVerifyImage VF_PC_run_chain CODE_run_chain:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 145).take 45 = CODE_run_chain:=by decide +kernel
-  exact h ▸ List.take_prefix 45 (legacyVerifyImage.code.drop 145)
 abbrev VF_PC_leaf_pos:BitVec 64:=0x12f8#64
-theorem codeAt_VF_leaf_pos:CodeAt legacyVerifyImage VF_PC_leaf_pos CODE_leaf_pos:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 190).take 7 = CODE_leaf_pos:=by decide +kernel
-  exact h ▸ List.take_prefix 7 (legacyVerifyImage.code.drop 190)
 abbrev VF_PC_divmod_144_nhtx:BitVec 64:=0x1314#64
-theorem codeAt_VF_divmod_144_nhtx:CodeAt legacyVerifyImage VF_PC_divmod_144_nhtx CODE_divmod_144_nhtx:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 197).take 25 = CODE_divmod_144_nhtx:=by decide +kernel
-  exact h ▸ List.take_prefix 25 (legacyVerifyImage.code.drop 197)
 abbrev VF_PC_divmod_128_64:BitVec 64:=0x1378#64
-theorem codeAt_VF_divmod_128_64:CodeAt legacyVerifyImage VF_PC_divmod_128_64 CODE_divmod_128_64:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 222).take 18 = CODE_divmod_128_64:=by decide +kernel
-  exact h ▸ List.take_prefix 18 (legacyVerifyImage.code.drop 222)
 abbrev VF_PC_unrank_cw:BitVec 64:=0x13c0#64
-theorem codeAt_VF_unrank_cw:CodeAt legacyVerifyImage VF_PC_unrank_cw CODE_unrank_cw:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 240).take 32 = CODE_unrank_cw:=by decide +kernel
-  exact h ▸ List.take_prefix 32 (legacyVerifyImage.code.drop 240)
 abbrev VF_PC_check_hmsg:BitVec 64:=0x1440#64
-theorem codeAt_VF_check_hmsg:CodeAt legacyVerifyImage VF_PC_check_hmsg CODE_check_hmsg:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 272).take 51 = CODE_check_hmsg:=by decide +kernel
-  exact h ▸ List.take_prefix 51 (legacyVerifyImage.code.drop 272)
 abbrev VF_PC_decode_hmsg_fields:BitVec 64:=0x150c#64
-theorem codeAt_VF_decode_hmsg_fields:CodeAt legacyVerifyImage VF_PC_decode_hmsg_fields CODE_decode_hmsg_fields:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 323).take 119 = CODE_decode_hmsg_fields:=by decide +kernel
-  exact h ▸ List.take_prefix 119 (legacyVerifyImage.code.drop 323)
 abbrev VF_PC_build_dp0_only:BitVec 64:=0x16e8#64
-theorem codeAt_VF_build_dp0_only:CodeAt legacyVerifyImage VF_PC_build_dp0_only CODE_build_dp0_only:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 442).take 47 = CODE_build_dp0_only:=by decide +kernel
-  exact h ▸ List.take_prefix 47 (legacyVerifyImage.code.drop 442)
 abbrev VF_PC_unrank_wots:BitVec 64:=0x17a4#64
-theorem codeAt_VF_unrank_wots:CodeAt legacyVerifyImage VF_PC_unrank_wots CODE_unrank_wots:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 489).take 53 = CODE_unrank_wots:=by decide +kernel
-  exact h ▸ List.take_prefix 53 (legacyVerifyImage.code.drop 489)
 abbrev VF_PC_unrank_half:BitVec 64:=0x1878#64
-theorem codeAt_VF_unrank_half:CodeAt legacyVerifyImage VF_PC_unrank_half CODE_unrank_half:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 542).take 15 = CODE_unrank_half:=by decide +kernel
-  exact h ▸ List.take_prefix 15 (legacyVerifyImage.code.drop 542)
 abbrev VF_PC_load_le_bytes:BitVec 64:=0x18b4#64
-theorem codeAt_VF_load_le_bytes:CodeAt legacyVerifyImage VF_PC_load_le_bytes CODE_load_le_bytes:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 557).take 11 = CODE_load_le_bytes:=by decide +kernel
-  exact h ▸ List.take_prefix 11 (legacyVerifyImage.code.drop 557)
 abbrev VF_PC_load_le_15:BitVec 64:=0x18e0#64
-theorem codeAt_VF_load_le_15:CodeAt legacyVerifyImage VF_PC_load_le_15 CODE_load_le_15:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 568).take 43 = CODE_load_le_15:=by decide +kernel
-  exact h ▸ List.take_prefix 43 (legacyVerifyImage.code.drop 568)
 abbrev VF_PC_divmod_limbs32:BitVec 64:=0x198c#64
-theorem codeAt_VF_divmod_limbs32:CodeAt legacyVerifyImage VF_PC_divmod_limbs32 CODE_divmod_limbs32:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 611).take 16 = CODE_divmod_limbs32:=by decide +kernel
-  exact h ▸ List.take_prefix 16 (legacyVerifyImage.code.drop 611)
 abbrev VF_PC_unpack_sig:BitVec 64:=0x19cc#64
-theorem codeAt_VF_unpack_sig:CodeAt legacyVerifyImage VF_PC_unpack_sig CODE_unpack_sig:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 627).take 173 = CODE_unpack_sig:=by decide +kernel
-  exact h ▸ List.take_prefix 173 (legacyVerifyImage.code.drop 627)
 abbrev VF_PC_bgs_verify:BitVec 64:=0x1c80#64
-theorem codeAt_VF_bgs_verify:CodeAt legacyVerifyImage VF_PC_bgs_verify CODE_bgs_verify:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 800).take 241 = CODE_bgs_verify:=by decide +kernel
-  exact h ▸ List.take_prefix 241 (legacyVerifyImage.code.drop 800)
 abbrev VF_PC_ht_verify:BitVec 64:=0x2044#64
-theorem codeAt_VF_ht_verify:CodeAt legacyVerifyImage VF_PC_ht_verify CODE_ht_verify:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1041).take 244 = CODE_ht_verify:=by decide +kernel
-  exact h ▸ List.take_prefix 244 (legacyVerifyImage.code.drop 1041)
 abbrev VF_PC_path_slots:BitVec 64:=0x2414#64
-theorem codeAt_VF_path_slots:CodeAt legacyVerifyImage VF_PC_path_slots CODE_path_slots:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1285).take 58 = CODE_path_slots:=by decide +kernel
-  exact h ▸ List.take_prefix 58 (legacyVerifyImage.code.drop 1285)
 abbrev VF_PC_fold_buf:BitVec 64:=0x24fc#64
-theorem codeAt_VF_fold_buf:CodeAt legacyVerifyImage VF_PC_fold_buf CODE_fold_buf:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1343).take 7 = CODE_fold_buf:=by decide +kernel
-  exact h ▸ List.take_prefix 7 (legacyVerifyImage.code.drop 1343)
 abbrev VF_PC_run_fold:BitVec 64:=0x2518#64
-theorem codeAt_VF_run_fold:CodeAt legacyVerifyImage VF_PC_run_fold CODE_run_fold:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1350).take 79 = CODE_run_fold:=by decide +kernel
-  exact h ▸ List.take_prefix 79 (legacyVerifyImage.code.drop 1350)
 abbrev VF_PC_fold_go:BitVec 64:=0x2654#64
-theorem codeAt_VF_fold_go:CodeAt legacyVerifyImage VF_PC_fold_go CODE_fold_go:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1429).take 1 = CODE_fold_go:=by decide +kernel
-  exact h ▸ List.take_prefix 1 (legacyVerifyImage.code.drop 1429)
 abbrev VF_PC_fold_ok:BitVec 64:=0x2690#64
-theorem codeAt_VF_fold_ok:CodeAt legacyVerifyImage VF_PC_fold_ok CODE_fold_ok:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1444).take 27 = CODE_fold_ok:=by decide +kernel
-  exact h ▸ List.take_prefix 27 (legacyVerifyImage.code.drop 1444)
 abbrev VF_PC_spare_bit:BitVec 64:=0x2678#64
-theorem codeAt_VF_spare_bit:CodeAt legacyVerifyImage VF_PC_spare_bit CODE_spare_bit:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1438).take 6 = CODE_spare_bit:=by decide +kernel
-  exact h ▸ List.take_prefix 6 (legacyVerifyImage.code.drop 1438)
 abbrev VF_PC_nonce_merge:BitVec 64:=0x26fc#64
-theorem codeAt_VF_nonce_merge:CodeAt legacyVerifyImage VF_PC_nonce_merge CODE_nonce_merge:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1471).take 39 = CODE_nonce_merge:=by decide +kernel
-  exact h ▸ List.take_prefix 39 (legacyVerifyImage.code.drop 1471)
 abbrev VF_PC_sm:BitVec 64:=0x2798#64
-theorem codeAt_VF_sm:CodeAt legacyVerifyImage VF_PC_sm CODE_sm:=by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h:(legacyVerifyImage.code.drop 1510).take 178 = CODE_sm:=by decide +kernel
-  exact h ▸ List.take_prefix 178 (legacyVerifyImage.code.drop 1510)
 abbrev WOTS_unrank_wots:BitVec 64:=0x42c#64
 abbrev WOTS_unrank_half:BitVec 64:=0x500#64
 structure WotsAt (image:Image) (b:BitVec 64):Prop where
   divmod_128_64:CodeAt image b CODE_divmod_128_64
   unrank_wots:CodeAt image (b + WOTS_unrank_wots) CODE_unrank_wots
   unrank_half:CodeAt image (b + WOTS_unrank_half) CODE_unrank_half
-theorem wotsAt_VF:WotsAt legacyVerifyImage VF_PC_divmod_128_64:=⟨codeAt_VF_divmod_128_64, codeAt_VF_unrank_wots, codeAt_VF_unrank_half⟩
 namespace VFold
 /-- The two nine-halfword fold descriptors from PR 1008 followed by twelve bytes
 to keep the rank packet at its original aligned address. -/
@@ -597,7 +484,6 @@ def payload:List Byte:=[
   0x49#8, 0xe7#8, 0x59#8, 0x25#8, 0x49#8, 0x47#8, 0x00#8, 0x00#8, 0x02#8, 0x00#8, 0x03#8, 0x00#8,
   0x05#8, 0x00#8, 0x66#8, 0x0f#8, 0x47#8, 0x03#8, 0x38#8, 0xe6#8, 0x48#8, 0x14#8, 0x38#8, 0x26#8,
   0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8]
-theorem payload_length:payload.length = 48:=rfl
 end VFold
 namespace Survive
 abbrev VF_PC_vf_start:BitVec 64:=0x1000#64
@@ -716,7 +602,6 @@ def interpCode:List (BitVec 32):=[0x0007e283#32, 0xffc78793#32, 0x0fc00e6f#32, 0
 def stubCode:List (BitVec 32):=[0x000011b7#32, 0xf9018e13#32, 0x00013383#32, 0x007e3023#32, 0x00810113#32, 0x008e0e13#32, 0xfe3e18e3#32]
 def suffixBlock:List (BitVec 32) :=
   suffixHeadCode ++ (suffixLoopCode ++ (suffixTailCode ++ (suffixCheckWords ++ interpCode)))
-theorem suffixBlock_length:suffixBlock.length = 47:=rfl
 def suffixDigitStart (i:Nat):Nat:=((suffixGroups.take i).map List.length).sum
 def suffixInLoop (i:Nat):Bool:=decide (2 ≤ i) && decide (i < 34)
 def suffixRadixOp (r:Nat):Nat:=if r = 612 then 2 else r
@@ -808,8 +693,6 @@ theorem slot251cWords_length:slot251cWords.length = 35:=by
   simp only [slot251cWords, slot251cHex, List.length_flatten]; decide
 private def extHex:List (List (BitVec 32)):=[hx32% "0005881340d702b300329293005502b300050313000003930036189301158e3300053e8301d383b30075b02300850513", hx32% "00858593ffc596e300369e1301c80e3303c5846300053e8300033f0301d383b341e383b30075b0230085051300830313", hx32% "00858593ffc590e304f6f26301158fb300379e1301c80e330080051301f5966301128333ff8005130002be8300033f03", hx32% "01d383b341e383b30075b023ff82829300a3033300858593fdc59ae3000805130007869300c70733fff7071300008067"]
 def extWords:List (BitVec 32):=extHex.flatten
-theorem extWords_length:extWords.length = 48:=by
-  simp only [extWords, extHex, List.length_flatten]; decide
 private def bridgeHex:List (List (BitVec 32)):=[hx32% "0018939300e3e3b302839393007563b30071b02300b1b42300c1b82300d1bc2302f1b0230301b423e85fe3ef00000073", hx32% "00008067b54ffeef02d37333007595930075d593039313930075e5b3007356130000806708700393b30ffeef02737333", hx32% "008595930085d593038313130065e5b30000061300008067"]
 private def incBank:List (List (BitVec 32)):=[]
 def verifyCode:List (BitVec 32) :=
@@ -1167,33 +1050,18 @@ theorem vfCut (i n:Nat) {a:List (BitVec 32)}
     CodeAt verifyImage (0x1000#64 + BitVec.ofNat 64 (4*i)) a :=
   e ▸ CodeAt.sub vfWhole i n h
 def entryWords:=entryHex.flatten
-theorem entryWords_length:entryWords.length = 146:=by simp only [entryWords, List.length_flatten, entryHex]; decide
 def routineWords:=oldRoutinesHex.flatten
-theorem routineWords_length:routineWords.length = 1070:=by simp only [routineWords, List.length_flatten, oldRoutinesHex]; decide
 def topWords:=topHex.flatten
-theorem topWords_length:topWords.length = 24:=by simp only [topWords, List.length_flatten, topHex]; decide
 def helperWords:=helpersHex.flatten
-theorem helperWords_length:helperWords.length = 14:=by simp only [helperWords, List.length_flatten, helpersHex]; decide
 def tabBank:=foldHex.flatten
-theorem tabBank_length:tabBank.length = 26:=by simp only [tabBank, List.length_flatten, foldHex]; decide
-theorem codeAt_entryWords:CodeAt verifyImage 0x1000#64 entryWords :=
-  vfCut 0 146 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_top:CodeAt verifyImage 0x1248#64 topWords :=
   vfCut 146 24 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-theorem codeAt_routines:CodeAt verifyImage 0x1398#64 routineWords :=
-  vfCut 230 1070 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_unpack:CodeAt verifyImage 0x2450#64 CODE_unpack :=
   vfCut 1300 133 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_pathDeep:CodeAt verifyImage 0x12a8#64 CODE_pathDeep :=
   vfCut 170 60 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_slot251c:CodeAt verifyImage 0x26dc#64 slot251cWords :=
   vfCut 1463 35 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-theorem codeAt_helpers:CodeAt verifyImage 0x2768#64 helperWords :=
-  vfCut 1498 14 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-theorem codeAt_tabBank:CodeAt verifyImage 0x2128#64 tabBank :=
-  vfCut 1098 26 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-theorem codeAt_ext:CodeAt verifyImage 0x27a0#64 extWords :=
-  vfCut 1512 48 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 def foldWords:=(verifyCode.drop 731).take 181
 theorem foldWords_length:foldWords.length = 181:=by rw [foldWords, List.length_take, List.length_drop, verifyCode_length]; decide
 theorem codeAt_fold:CodeAt verifyImage 0x1b6c#64 foldWords :=
@@ -1203,8 +1071,6 @@ theorem codeAt_entry:CodeAt verifyImage 0x1000#64 [0x1b4010ef#32] :=
   vfCut 0 1 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_suffixCut:CodeAt verifyImage 0x2488#64 suffixCutCode :=
   vfCut 1314 12 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
-theorem codeAt_suffixBlock:CodeAt verifyImage 0x24b8#64 suffixBlock :=
-  vfCut 1326 47 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_suffixHead:CodeAt verifyImage 0x24b8#64 suffixHeadCode :=
   vfCut 1326 5 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 theorem codeAt_suffixLoop:CodeAt verifyImage 0x24cc#64 suffixLoopCode :=
@@ -1260,8 +1126,6 @@ structure WotsAt (image:Image) (b:BitVec 64):Prop where
   unrank_wots:CodeAt image (b + WOTS_unrank_wots) unrankCore
   unrank_half:CodeAt image (b + 0x384#64) halfCode
 def tabWordsV:List (BitVec 32):=[0x00900713#32, 0x02015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32, 0x00000e13#32, 0x00de6463#32, 0x40de0e33#32, 0x001e0e13#32, 0x005e0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32, 0x01d36333#32, 0x03fe0eb3#32, 0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32, 0xfa0712e3#32, 0x00008067#32]
-theorem codeAt_tab:CodeAt verifyImage 0x2128#64 tabWordsV :=
-  vfCut 1098 26 (by rw [verifyCode_length] <;> decide) (by decide +kernel)
 def halfCodeVf:List (BitVec 32):=[0xfff70293#32, 0x03f282b3#32, 0x01e03333#32, 0x406282b3#32, 0x0092d313#32, 0x40600333#32, 0x59037313#32, 0x0012d393#32, 0x00138393#32, 0x00339393#32, 0x006383b3#32, 0x40780833#32, 0x407585b3#32, 0x00058e13#32, 0x00329293#32, 0x00580633#32, 0x010607b3#32, 0x00b67663#32, 0xff858593#32, 0xff9ff06f#32, 0x40b782b3#32, 0x00b2fc63#32, 0x0002b283#32, 0x00556c63#32, 0x40550533#32, 0xff858593#32, 0xfe9ff06f#32, 0x0005b283#32, 0xfe5578e3#32, 0x40be0333#32, 0x00335313#32, 0x0066b023#32, 0x00868693#32, 0xfff70713#32, 0x41e585b3#32, 0x41e80833#32, 0x00000f13#32, 0xf60716e3#32, 0x00008067#32]
 def vfCoreHead:List (BitVec 32):=[0x00fedb37#32, 0x778b0b13#32, 0x000b0813#32, 0x00000f13#32, 0x03400f93#32, 0x00050b9b#32, 0x00851893#32, 0x0288d893#32, 0x03855c13#32, 0x009c0c13#32, 0x0440006f#32]
 def vfCoreTail:List (BitVec 32):=[0xfccf8293#32, 0x00029a63#32, 0xff7c0f13#32, 0x9a868f93#32, 0x03ff0f33#32, 0x03500f93#32, 0x000d0093#32]
@@ -1787,7 +1651,4 @@ theorem atMask (i n:Nat) (h:ixMask i + lenMask i n ≤ 1560) :
 end Survive
 abbrev verifyImage:=Survive.verifyImage
 abbrev vfSub:=Survive.vfSub
-theorem verify_byteSize:verifyImage.byteSize = 7185:=Survive.verify_byteSize
-theorem dataBase_verify:dataBase verifyImage = Survive.vfDiskBase:=Survive.dataBase_verify
-theorem verify_valid:verifyImage.Valid vfSub.sizes layout69:=Survive.verify_valid
 end ShrincsGolfCandidate.S2769.Machine

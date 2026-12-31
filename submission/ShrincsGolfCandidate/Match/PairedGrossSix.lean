@@ -53,47 +53,9 @@ def both (u v : Table) : Numbers :=
 def squares (f : Bool → Table) : Model :=
   fun _ i j => both (f i) (f j)
 def one (s : ℕ) (u : Table) (p : Pop) := Fixed.val s (u (p 0) (p 1) (p 2))
-theorem diagonal_le {q : ℕ} (U : ℕ) (s : Bool) (a : Marks q) :
-    heads U s s a a True ≤ heads U s s a a False := by
-  rw [← heads_eq,← heads_eq]
-  refine umean_mono fun w => umean_mono fun i => sum_le_sum fun j _ => ?_
-  have E (f : Faces → ℚ) : ticket (True ∧ j = i) (f i) (f j) ≤
-      ticket (False ∧ j = i) (f i) (f j) := by
-    simp only [ticket,false_and,if_false,true_and]
-    by_cases H : j = i
-    · rw [if_pos H,H]
-      exact mul_self_nonneg _
-    rw [if_neg H]
-  exact E (facePrice U s a w)
 variable {U q s : ℕ}
-theorem square_bound {f : Bool → Table}
-    (H : ∀ i (a : Marks q), heads U i i a a False ≤ one s (f i) (population a))
-    (d : Fin 4) (i j : Bool) (hd : valid U d i j) (a b : Marks q) (h : relation d a b) :
-    heads U i j a b (d = 0) ≤
-      Fixed.val s (fetch (squares f d i j) (population a) (population b)) := by
-  have E : heads U i j a b (d = 0) ≤ heads U i j a b False := by
-    by_cases hd0 : d = 0
-    · subst d
-      have hb := equal h
-      have hj := hd.2 (by decide)
-      subst b j
-      rw [show ((0:Fin 4) = 0) = True by simp]
-      exact diagonal_le _ _ _
-    rw [show (d = 0) = False by simp [hd0]]
-  refine E.trans (Fixed.root_price _ ?_)
-  have K := Weighted.heads_sq U i j a b
-  have B := cap_product K (Weighted.heads_nn _ _ _ _ _) (Weighted.heads_nn _ _ _ _ _)
-    (H i a) (H j b)
-  rw [one,one,Fixed.mul] at B
-  exact B
 noncomputable def held (U q : ℕ) (s : Bool) : Table := fun a b c =>
   if a = 0 then 0 else Weighted.arriveAt U q s a b c
-theorem weighted [NeZero U] (hu : Pair54.Lane.Route U) (hq : q < 8)
-    {w : ℕ} (h : collect U (run U q (squares (held U q))) * 2^196 ≤
-      w * (U*(64^q*Weighted.scale))) :
-    products U q ≤ (w : ℚ) / 2^196 :=
-  final hu _ (square_bound (f := held U q) (s := Weighted.scale)
-    (fun t a => Weighted.face_upper hq U t a)) h (by decide)
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -107,15 +69,6 @@ set_option maxHeartbeats 2400000
 attribute [local instance 10] Classical.propDecidable
 namespace Root
 set_option maxRecDepth 30000
-theorem q5u16 : products 16 5 ≤ (259466033183911 : ℚ) / 2^196 :=
-  weighted (by unfold Pair54.Lane.Route; decide : Pair54.Lane.Route 16) (by decide)
-    (by decide +kernel)
-theorem q5u32 : products 32 5 ≤ (55255288018432 : ℚ) / 2^196 :=
-  weighted (by unfold Pair54.Lane.Route; decide : Pair54.Lane.Route 32) (by decide)
-    (by decide +kernel)
-theorem q5u64 : products 64 5 ≤ (14784739014540 : ℚ) / 2^196 :=
-  weighted (by unfold Pair54.Lane.Route; decide : Pair54.Lane.Route 64) (by decide)
-    (by decide +kernel)
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -129,15 +82,6 @@ set_option maxHeartbeats 2400000
 attribute [local instance 10] Classical.propDecidable
 namespace Root
 set_option maxRecDepth 30000
-theorem q6u16 : products 16 6 ≤ (1548660434433700 : ℚ) / 2^196 :=
-  weighted (by unfold Pair54.Lane.Route; decide : Pair54.Lane.Route 16) (by decide)
-    (by decide +kernel)
-theorem q6u32 : products 32 6 ≤ (306015034511466 : ℚ) / 2^196 :=
-  weighted (by unfold Pair54.Lane.Route; decide : Pair54.Lane.Route 32) (by decide)
-    (by decide +kernel)
-theorem q6u64 : products 64 6 ≤ (81544063655328 : ℚ) / 2^196 :=
-  weighted (by unfold Pair54.Lane.Route; decide : Pair54.Lane.Route 64) (by decide)
-    (by decide +kernel)
 end Root
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

@@ -72,7 +72,6 @@ abbrev TreeAt (image : Image) (E : TreeEnt) : Prop := TreeLayout image E E.run_f
 abbrev coefBufA : BitVec 64 := 0x5c00#64
 abbrev coefBufB : BitVec 64 := 0x6000#64
 abbrev CBuf (b : Word) : Prop := b = coefBufA ∨ b = coefBufB ∨ b = 0x6400#64
-theorem cbuf {b : Word} (h : b = coefBufA ∨ b = coefBufB) : CBuf b := h.imp_right Or.inl
 abbrev legacyFieldModulus : Nat := 135 * 2 ^ 121 - 7
 def legacyGrpLeaves (l g : Nat) : Nat := min 12 (htN l - 12 * g)
 def legacyGrpCalls (l g : Nat) : Nat := legacyGrpLeaves l g + 1
@@ -93,8 +92,4 @@ structure CoefAt (s : MachineState) (a : Word) (cs : List Nat) : Prop where
   lt : ∀ x ∈ cs, x < legacyFieldModulus
   mem : ∀ i < cs.length, S2795.Machine.MemPreds.NodeAt s (a + BitVec.ofNat 64 (32 * i)) (BitVec.ofNat 129 (cs.getD i 0))
   last : s.getMem (a + 800#64) = a + BitVec.ofNat 64 (32 * (cs.length - 1))
-theorem polyAt_lt (x : Nat) (cs : List Nat) : legacyPolyAt x cs < legacyFieldModulus := by
-  cases cs with
-  | nil => exact (by norm_num [legacyFieldModulus] : 0 < legacyFieldModulus)
-  | cons c cs => exact Nat.mod_lt _ (by norm_num [legacyFieldModulus])
 end ShrincsGolfCandidate.S2769.Machine

@@ -159,15 +159,6 @@ theorem SafeSteps.trans {image:Image} {s t u:MachineState} {k₁ c₁ k₂ c₂:
  | refl => simpa using h₂
  | @step s t u i k c hf hs hsafe hg _ ih =>
   exact SafeSteps.of_eq (SafeSteps.step hf hs hsafe hg (ih h₂)) (by om) (by om)
-theorem SafeSteps.execute {image : Image} {s t : MachineState} {k c : Nat}
-    (h : SafeSteps image s k c t) (fuel : Nat) :
-    Riscv.execute image (fuel + k) s =
-      (fun r => r.charge c 0) <$> Riscv.execute image fuel t := by
-  induction h with
-  | refl => simp
-  | @step s t u i k c hf hs _ _ _ ih =>
-      rw [← Nat.add_assoc, execute_ordinary _ hf hs, ih, Functor.map_map]
-      simp [Nat.add_comm]
 theorem SafeSteps.of_ret {image:Image} {base:Word} {code:List (BitVec 32)}
     (hcode:CodeAt image base code) (idx:Nat) (hw:code[idx]?=some 0x8067#32)
     (s:MachineState) (hpc:s.pc=base+W64 (4*idx)) :
@@ -595,15 +586,6 @@ theorem SafeSimRun0.then_steps_var {image:Image} {s:MachineState}
  rw [bind_pure] at hb
  exact hb.conseq le_rfl (fun u a c ⟨_,a',c₁,c₂,_,_,⟨ha',hq⟩,_,hc⟩ _ =>
   hc ▸ ha' ▸ hq)
-theorem SafeSimRun0.then_steps {image:Image} {s:MachineState}
-    {α:Type} {ideal:OracleComp HashSpec α} {m k cyc:Nat}
-    {P:MachineState -> α -> ExecCost -> Prop}
-    {f:MachineState -> MachineState}
-    (hr:SafeSimRun0 image s ideal m P)
-    (hs:∀ t a c,P t a c -> c.steps ≤ m -> SafeSteps image t k cyc (f t)) :
-    SafeSimRun0 image s ideal (m+k)
-     (fun u a c => ∃ t c',P t a c' /\ c'.steps ≤ m /\ u=f t /\ c=c'.add ⟨k,cyc,0,0⟩) :=
- hr.then_steps_var (M:=k) (fun t a c hp hst => ⟨k,cyc,f t,le_rfl,hs t a c hp hst,⟨t,c,hp,hst,rfl,rfl⟩⟩)
 theorem SafeSimRun0.map {image:Image} {s:MachineState} {α β:Type}
     {ideal:OracleComp HashSpec α} {m:Nat}
     {P:MachineState -> α -> ExecCost -> Prop}
@@ -656,15 +638,6 @@ theorem SafeSimRun.then_steps_var {image:Image} {s:MachineState}
  SafeSimRun0.then_steps_var hr fun t a c ⟨hp,ho⟩ hst =>
   let ⟨k,cyc,u,hk,hs',hq⟩:=hs t a c hp hst
   ⟨k,cyc,u,hk,hs',hq,ho⟩
-theorem SafeSimRun.then_steps {image:Image} {s:MachineState}
-    {α:Type} {ideal:OracleComp HashSpec α} {m k cyc:Nat}
-    {P:MachineState -> α -> ExecCost -> Prop} {f:MachineState -> MachineState}
-    (hr:SafeSimRun image s ideal m P)
-    (hs:∀ t a c,P t a c -> c.steps ≤ m -> SafeSteps image t k cyc (f t)) :
-    SafeSimRun image s ideal (m+k)
-     (fun u a c => ∃ t c',P t a c' /\ c'.steps ≤ m /\ u=f t /\ c=c'.add ⟨k,cyc,0,0⟩) :=
- (SafeSimRun0.then_steps hr fun t a c hp hst => hs t a c hp.1 hst).conseq le_rfl
-  fun _ _ _ ⟨t,c',⟨hp,ho⟩,h1,h2,h3⟩ _ => ⟨⟨t,c',hp,h1,h2,h3⟩,ho⟩
 theorem SafeSimRun.bind {image:Image} {s:MachineState} {α β:Type}
     {ideal₁:OracleComp HashSpec α} {ideal₂:α -> OracleComp HashSpec β}
     {m₁ m₂:Nat}
@@ -931,7 +904,6 @@ def s54KgData:List Byte:=[
  96#8,123#8,148#8,161#8,202#8,68#8,202#8,57#8
 ]
 def s54KgImage:Image:=⟨s54KgCode,s54KgData⟩
-theorem s54Kg_codeLen:s54KgCode.length=1210:=by decide +kernel
 theorem s54Kg_dataLen:s54KgData.length=72:=by decide +kernel
 abbrev S54_PC_boot_fg:BitVec 64:=0x1000#64
 theorem codeAt_boot_fg:CodeAt s54KgImage S54_PC_boot_fg CODE_boot_fg:=by
@@ -959,10 +931,6 @@ theorem codeAt_addmod129:CodeAt s54KgImage S54_PC_addmod129 CODE_addmod129:=by
  have h:(s54KgImage.code.drop 194).take 28=CODE_addmod129:=by decide +kernel
  exact h ▸ List.take_prefix 28 (s54KgImage.code.drop 194)
 abbrev S54_PC_submod129:BitVec 64:=0x1378#64
-theorem codeAt_submod129:CodeAt s54KgImage S54_PC_submod129 CODE_submod129:=by
- refine ⟨by dc,by dc,by decide +kernel,?_⟩
- have h:(s54KgImage.code.drop 222).take 26=CODE_submod129:=by decide +kernel
- exact h ▸ List.take_prefix 26 (s54KgImage.code.drop 222)
 abbrev S54_PC_ht_tree:BitVec 64:=0x13e0#64
 theorem codeAt_ht_tree:CodeAt s54KgImage S54_PC_ht_tree CODE_ht_tree:=by
  refine ⟨by dc,by dc,by decide +kernel,?_⟩
@@ -1088,7 +1056,6 @@ def emuKeygenImage:Image:=⟨vmKgCode,vmKgData⟩
 theorem emuKeygen_byteSize:emuKeygenImage.byteSize=2436:=by decide +kernel
 theorem emuKeygen_codeLen:vmKgCode.length=117:=by decide +kernel
 theorem emuKeygen_dataLen:vmKgData.length=1968:=by decide +kernel
-theorem vmKgData_aligned:vmKgData.length % 16=0:=by decide +kernel
 theorem emuKeygen_dataBase:dataBase emuKeygenImage=0xfff850:=by decide +kernel
 theorem vmKgData_tail (s:MachineState) :
     s.writeBytesAsWords 0xffffb8#64 (vmKgData.drop 1896) =
@@ -2367,10 +2334,6 @@ theorem reg_align_ne_reg {r r':Reg} (hne:r' ≠ r) :
  apply hne
  have heq:vmSlot r'=vmSlot r:=by om
  exact vmSlot_inj heq
-private theorem byte_and_1_ne_zero (n:Nat) (hn:n < 256) :
-    ((W64 n &&& 1#64) != 0#64)=decide (n % 2=1):=by
- have:n < 256:=hn
- interval_cases n <;> dc
 private theorem pc_add_op_and_not1 (n:Nat) (hn:n < 256) :
     ((PC_HANDLERS_BASE+W64 n) &&& 0xfffffffffffffffe#64) =
      ((PC_HANDLERS_BASE+W64 (n - n % 2)) &&& ~~~1#64):=by
@@ -2644,11 +2607,6 @@ theorem step_alu_op {k cyc:Nat} {op:BinOp} {h:MachineState}
   change h.pc+4#64=PV (k+1);rw [hpc];apply BVE
   simp only [PV,BVA,BVO];om
  exact st1.trans (step_j_at hwj hdj h1_pc htgt)
-private theorem kg_load_rhs_zero {h g:MachineState} {u:Word}
-    (hnu:uopUseImm u=false)
-    (ha:h.getReg .x11=(if uopUseImm u then uopImm u else g.getReg .x0)) :
-    h.getReg .x11=0#64:=by
- simpa only [hnu,Bool.false_eq_true,↓reduceIte,getReg_x0_eq_zero] using ha
 private def kgLoadTail:LoadKind -> BinOp
  | .d => .sll
  | .wu => .sub
@@ -3060,31 +3018,6 @@ private theorem branchAlu {k:Nat} {op:CmpOp} {n c:Nat} (first:firstTest k op=tru
  intro h hp _
  obtain ⟨v,t⟩:=last h hp
  exact ⟨n,c,v,by om,by om,t⟩
-private theorem branchPair {k:Nat} {op next:CmpOp} {n c:Nat} (first:firstTest k op=true)
-    (second:firstTest (k+1) next=true) (last:∀ h:MachineState,h.pc=PV (k+2) → ∃ v,Steps emuKeygenImage h n c ((h.setReg .x10 v).setPC PC_VM_WB)) (hnn:n≤6) (hcc:c≤6)
-    (miss:∀ a b:Word,op.eval a b ≠ true -> next.eval a b ≠ true):BranchRun k op:=by
- apply branchFirst first
- intro h hpc hcond
- have hn:=miss _ _ hcond
- unfold firstTest at second
- split at second;case h_2 => cases second
- rename_i wb hwb
- split at second;case h_2 => cases second
- rename_i ib hdb
- split at second;case h_2 => cases second
- rename_i op' off hcb
- simp only [Bool.and_eq_true,beq_iff_eq] at second
- obtain ⟨⟨rfl,hcyc⟩,_⟩:=second
- have hfb:fetch emuKeygenImage h=some ib:=by rw [vm_fetch_word (k+1) wb hwb h hpc,hdb]
- have hmb:(Micro.branch op' .x10 .x11 off).exec h=some (h.setPC (h.pc+4#64)):=by
-  simp only [Micro.exec,if_neg hn];rfl
- have st1:=Steps.of_micro hfb hcb hmb
- rw [hcyc] at st1
- have h1_pc:(h.setPC (h.pc+4#64)).pc=PV (k+2):=by
-  change h.pc+4#64=PV (k+2);rw [hpc];apply BVE
-  simp only [PV,BVA,BVO];om
- obtain ⟨v,t⟩:=last _ h1_pc
- exact ⟨1+n,1+c,v,by om,by om,st1.trans t⟩
 theorem branch_dispatch_ok :
     ∀ b,92 ≤ b -> b < 156 -> ∀ op,uopCmpOp b=some op ->
      ((PC_HANDLERS_BASE+W64 b) &&& ~~~1#64)=PV (22+b / 4) /\
@@ -3746,9 +3679,6 @@ theorem Steps.of_lb {image:Image} {s:MachineState} {rd rs1:Reg} {off:BitVec 12}
   rw [classify_sound (m:=.load .b rd rs1 (signExtend12 off)) rfl s]
   simp [Micro.exec,hv,LoadKind.read,LoadKind.width]
  exact Steps.step hf hs (Steps.refl _)
-private theorem signExtend_byte_bge_zero (b:Byte) :
-    (!BitVec.slt (b.signExtend 64) 0#64)=decide ((b.toNat &&& 128)=0):=by
- revert b;dc
 private theorem signExtend_byte_bge_zero_lt128 (b:Byte) :
     (!BitVec.slt (b.signExtend 64) 0#64)=decide (b.toNat < 128):=by
  revert b;dc
@@ -3756,25 +3686,9 @@ private theorem signExtend_byte_width (b:Byte) (h:128 ≤ b.toNat) :
     0#64 - b.signExtend 64=W64 (256 - b.toNat) /\
     b.signExtend 64=0#64 - W64 (256 - b.toNat):=by
  revert b h;dc
-private theorem signExtend_byte_and_15 (b:Byte) :
-    (b.signExtend 64 ||| 0xfffffffffffffff0#64)=0#64 - W64 (16 - (b.toNat &&& 15)):=by
- revert b;dc
 private theorem signExtend_byte_eq_ofNat (b:Byte) (h:(b.toNat &&& 128)=0) :
     b.signExtend 64=W64 b.toNat:=by
  revert b h;dc
-private theorem imm_scale_shift_eq (b:Byte) :
-    ((0x20c31000#64 >>> ((W64 (b.toNat &&& 28)).toNat % 64)).toNat % 64) =
-     immShiftAmt b.toNat:=by
- revert b;dc
-private theorem byte_and_14 (b:Byte) :
-    (W64 b.toNat &&& 28#64)=W64 (b.toNat &&& 28):=by
- revert b;dc
-private theorem byte_flag_14_eq0 (b:Byte) :
-    ((W64 b.toNat &&& 28#64) == 0#64)=decide (b.toNat &&& 28=0):=by
- revert b;dc
-private theorem sub_zero_neg_mod64 (w:Nat) (hw:0 < w) (hw2:w < 21) :
-    ((0#64 - W64 w).toNat % 64)=(64 - w) % 64:=by
- interval_cases w <;> dc
 theorem blob_addr_valid (k:Nat) (hk:k < vmKgData.length) :
     accessValid (W64 (VM_DATA_BASE+k)) 1=true:=by
  rw [vmKgData_len] at hk
@@ -3904,18 +3818,6 @@ theorem replace_bytes_word_eq_packUop (w:Word) (op rd8 rs1_8 rs2_8:Nat)
        · simp [h8,h16,h24,h32,show i - 32 < 32 by om,show i - 32 < 64 by om,
           b_hi op h0 i (by om),b_hi rd8 h1 (i - 8) (by om),b_hi rs1_8 h2 (i - 16) (by om),
           b_hi rs2_8 h3 (i - 24) (by om)]
-private theorem bv_succ_add_neg1 (k:Nat) :
-    W64 (k+1)+0xffffffffffffffff#64=W64 k:=by
- rw [show (0xffffffffffffffff#64:Word)=-1#64 from by dc,
-     BitVec.ofNat_add,BitVec.add_assoc,
-     show W64 1+(-1#64)=0#64 from by dc,BVZ]
-private theorem bv_ofNat_bne_zero {k:Nat} (hk0:k ≠ 0) (hklt:k < 2 ^ 64) :
-    (W64 k != 0#64)=true:=by
- rw [bne_iff_ne]
- intro heq
- have h:=congrArg BitVec.toNat heq
- rw [BVO,NML hklt] at h
- exact hk0 h
 private theorem byte_and_1 :
     ∀ n < 2^32,(W64 n &&& 1#64)=W64 (n % 2):=by
  intro n hn
@@ -3923,19 +3825,6 @@ private theorem byte_and_1 :
  simp only [BitVec.toNat_and,BVO]
  rw [NML (by om:n < 2 ^ 64),show (1:Nat) % 2 ^ 64=1 from rfl,
      Nat.and_one_is_mod,NML (by om:n % 2 < 2 ^ 64)]
-private theorem byte_flag_eq0 :
-    ∀ n < 256,∀ mask ∈ [1,2,4,8,16,32,64,96,128],
-     ((W64 n &&& W64 mask) == 0#64)=decide ((n &&& mask)=0):=by
- intro n hn mask hm
- have hmlt:mask < 256:=by simp at hm;om
- have hto:(W64 n &&& W64 mask).toNat=n &&& mask:=by
-  simp only [BitVec.toNat_and,BVO]
-  rw [NML (by om:n < 2 ^ 64),NML (by om:mask < 2 ^ 64)]
- by_cases h:(n &&& mask)=0
- · rw [decide_eq_true h,beq_iff_eq]
-   apply BVE;rw [hto,h];rfl
- · rw [decide_eq_false h,beq_eq_false_iff_ne]
-   intro heq;exact h (hto.symm.trans (congrArg BitVec.toNat heq))
 private theorem append_bit_nat {acc bit:Nat} (hbit:bit < 2) (hacc:acc*2+bit < 2 ^ 64) :
     ((W64 acc <<< 1) ||| W64 bit)=W64 (acc*2+bit):=by
  apply BVE
@@ -6138,11 +6027,6 @@ def s54MsWords:List Word:=[
 ]
 def S54MsTabAt (s:MachineState) (tb:Word):Prop :=
  ∀ i < 80,s.getMem (tb+W64 (8*i))=s54MsWords.getD i 0
-theorem S54MsTabAt.of_memEqOutside {ranges:List (Nat × Nat)} {s t:MachineState} {tb:Word}
-    (hm:MemEqOutside ranges s t) (h:S54MsTabAt s tb)
-    (hdisj:∀ i < 80,∀ r ∈ ranges,(tb+W64 (8*i)).toNat < r.1 \/ r.2 ≤ (tb+W64 (8*i)).toNat) :
-    S54MsTabAt t tb:=fun i hi =>
- (hm _ (hdisj i hi)).trans (h i hi)
 private theorem mem24:MEMORY_BYTES=2 ^ 24:=rfl
 theorem safeStep_lhu {im:Image} {s:MachineState} {rd rs:Reg} {off:BitVec 12}
     (hf:fetch im s=some (.base (.LHU rd rs off))) {a:Nat}
@@ -7210,7 +7094,6 @@ theorem arr_append {s:MachineState}:∀ {l r:List Nat} {a:Nat},Arr s a (l ++ r) 
  | [],r,a => by simp [Arr.nil]
  | x :: l,r,a => by
      rw [List.cons_append,arr_cons,arr_cons,arr_append,and_assoc,List.length_cons,show a+8+8*l.length=a+8*(l.length+1) by ring]
-theorem Arr.same {s t:MachineState} {a:Nat} {l:List Nat} (h:Arr s a l) (hm:∀ a,t.getMem a=s.getMem a):Arr t a l:=fun i hi => (hm _).trans (h i hi)
 theorem Arr.out {s t:MachineState} {a x y:Nat} {l:List Nat} (h:Arr s a l) (hm:MemEqOutside [(x,y)] s t) (hb:a+8*l.length ≤ MEMORY_BYTES)
     (hd:a+8*l.length ≤ x \/ y ≤ a):Arr t a l:=fun i hi => by
  rw [hm _ (fun r hr => by rw [List.mem_singleton.mp hr,tn (by om)];dsimp only;om)];exact h i hi
@@ -10567,11 +10450,6 @@ private theorem bv_add_carry_left (x y:Word) :
 private theorem not_mem_sub {l1 l2:List Reg} (h:∀ r ∈ l1,r ∈ l2) {r:Reg} (hr:r ∉ l2) :
     r ∉ l1 :=
  fun hm => hr (h r hm)
-private theorem bv_sub_borrow (x y:Word) :
-    (x - y).toNat+y.toNat =
-     x.toNat+(if x.toNat < y.toNat then 1 else 0)*2 ^ 64:=by
- have hx:=x.isLt;have hy:=y.isLt
- rw [BitVec.toNat_sub];split <;> om
 private theorem mod64_7:(7#64:Word).toNat % 64=7:=rfl
 private theorem mod64_21:(21#64:Word).toNat % 64=21:=rfl
 private theorem mod64_22:(22#64:Word).toNat % 64=22:=rfl
@@ -11899,11 +11777,6 @@ theorem S54Same.mono {T:Tab} {A B:Nat -> Prop} {s t:MachineState}
 theorem S54Same.of_eq {T:Tab} {A:Nat -> Prop} {s t:MachineState}
     (h:∀ a,t.getMem a=s.getMem a):S54Same T A s t :=
  fun _ _ _ _ => h _
-theorem S54Same.own {nds:List (List Node)} {A:Nat -> Prop} {s t:MachineState}
-    (h:S54Same (s54T nds) A s t) {j:Nat} (hj:j < 824) {a:Nat}
-    (ho:S54Own (s54T nds) j a) (hA:¬ A a) :
-    t.getMem (W64 a)=s.getMem (W64 a) :=
- h a (s54Own_scr nds hj ho).2 (s54Own_scr nds hj ho).1 hA
 theorem S54Keep.trans {T:Tab} {s t u:MachineState} (h:S54Keep T s t) (h':S54Keep T t u) :
     S54Keep T s u :=
  ⟨h.1.trans h'.1 (fun _ x => x) (fun _ x => x),fun a ha => (h'.2 a ha).trans (h.2 a ha)⟩
@@ -12104,19 +11977,6 @@ private theorem s54_sub_kid {i j:Nat} (h:Sub i j) (hlt:i < j):Sub (2*i) j \/ Sub
   rcases Nat.mod_two_eq_zero_or_one (j / 2 ^ k) with h0 | h1
   · left;exact ⟨k,by omega⟩
   · right;exact ⟨k,by omega⟩
-theorem S54AtE.nd' {T:Tab} {c:Ctx} :
-    ∀ {t:Tr} {i k x j:Nat} {st:PSt} {es:List PEnt},
-     Fits T c t i k x -> Wf t st -> S54AtE st i j es -> i ≤ j /\ j < 2*T.tip0 /\ Sub i j
- | .tip _,_,_,_,j,.tip _,_,hF,_,⟨rfl,_⟩ => ⟨le_rfl,hF.2.1,Sub.reflZ _⟩
- | .join ..,i,_,_,j,.join _ l r _ _,_,hF,hwf,h => by
-  rcases h with ⟨rfl,_⟩ | hl | hr
-  · exact ⟨le_rfl,by have:=hF.2.1;om,Sub.reflZ _⟩
-  · obtain ⟨a,b,c⟩:=S54AtE.nd' hF.2.2.2.2.2.1 hwf.2.2.1 hl
-    exact ⟨by om,b,Sub.upZ (e:=0) (by om) c⟩
-  · obtain ⟨a,b,c⟩:=S54AtE.nd' hF.2.2.2.2.2.2 hwf.2.2.2 hr
-    exact ⟨by om,b,Sub.upZ (e:=1) (by om) c⟩
- | .tip _,_,_,_,_,.join ..,_,_,hwf,_ => hwf.elim
- | .join ..,_,_,_,_,.tip _,_,_,hwf,_ => hwf.elim
 theorem S54AtE.ex {T:Tab} {c:Ctx} {s:MachineState} :
     ∀ {t:Tr} {i rd k x j:Nat} {st:PSt},
      Fits T c t i k x -> S54LazyAt T s t i rd st -> Sub i j -> j < 2*T.tip0 -> ∃ es,S54AtE st i j es
@@ -12453,19 +12313,6 @@ theorem S54Sel.ex {T:Tab} {c:Ctx} :
       exact ⟨y,e,.inr ⟨hx0,.inr hs⟩⟩
  | .tip _,_,_,_,_,_,.join ..,_,hwf,_,_,_ => hwf.elim
  | .join ..,_,_,_,_,_,.tip _,_,hwf,_,_,_ => hwf.elim
-theorem S54Sel.up:∀ {st:PSt} {i x0 j y:Nat} {e:PEnt},
-    1 ≤ i -> S54Sel st i x0 j y e ->
-    (j=i /\ y=x0) \/ ∃ y0 e0,S54Sel st i x0 (j / 2) y0 e0 /\ y=if j % 2=0 then e0.li else e0.ri
- | .tip es,i,x0,j,y,e,_,h => .inl ⟨h.1,h.2.1⟩
- | .join es l r _ _,i,x0,j,y,e,hi,h => by
-  rcases h with ⟨rfl,rfl,_⟩ | ⟨hx0,hl | hr⟩
-  · exact .inl ⟨rfl,rfl⟩
-  · rcases S54Sel.up (by om) hl with ⟨rfl,rfl⟩ | ⟨y0,e0,h1,h2⟩
-    · exact .inr ⟨x0,es.getD x0 default,.inl ⟨by om,rfl,hx0,rfl⟩,by simp⟩
-    · exact .inr ⟨y0,e0,.inr ⟨hx0,.inl h1⟩,h2⟩
-  · rcases S54Sel.up (by om) hr with ⟨rfl,rfl⟩ | ⟨y0,e0,h1,h2⟩
-    · exact .inr ⟨x0,es.getD x0 default,.inl ⟨by om,rfl,hx0,rfl⟩,by simp⟩
-    · exact .inr ⟨y0,e0,.inr ⟨hx0,.inr h1⟩,h2⟩
 structure S54PSrc (T:Tab) (c:Ctx) (tl tr:Tr) (k:Nat) (l r:PSt) (x1 x2:Nat)
     (s:MachineState):Prop where
  fl:Fits T c tl 2 k 0
@@ -16444,8 +16291,6 @@ def Fr (A:Nat -> Prop) (s u:MachineState):Prop:=∀ a,a < 2 ^ 64 -> ¬ A a -> gw
 theorem Fr.trans {A B C:Nat -> Prop} {s t u:MachineState} (h:Fr A s t) (h':Fr B t u) (hA:∀ a,A a -> C a)
     (hB:∀ a,B a -> C a):Fr C s u:=fun a ha hc => (h' a ha fun b => hc (hB a b)).trans (h a ha fun b => hc (hA a b))
 theorem Fr.of_eq {A:Nat -> Prop} {s u:MachineState} (h:∀ a,u.getMem a=s.getMem a):Fr A s u:=fun a _ _ => h _
-theorem Fr.mono {A B:Nat -> Prop} {s u:MachineState} (h:Fr A s u) (hA:∀ a,A a -> B a):Fr B s u :=
- fun a ha hb => h a ha fun x => hb (hA a x)
 def OwnZ (a:Nat):Prop:=(0x110000 ≤ a /\ a < 0x116700) \/ a % 8=0 /\ ((0x190000 ≤ a /\ a < S54_ENT_HI) \/ (S54_TAB_LO ≤ a /\ a < S54_TAB_HI))
 def EnvZ (a:Nat):Prop:=(0x1000 ≤ a /\ a < 0x1040) \/ (0x70000 ≤ a /\ a < 0x7ce00) \/ (0xfffd30 ≤ a /\ a < 0xffffb8)
 theorem SEnv.fr {nds:List (List Node)} {A:Nat -> Prop} {s u:MachineState} (h:SEnv nds s)
@@ -21470,89 +21315,11 @@ theorem s54_ht_coefs_safe (s:MachineState) (ws:List Nat)
   (hrt .x3 (by dc)).trans ((ru0 .x3 (by dc)).trans hx3),
   fun i hi => by simpa using hnat i hi,
   fun a ha => (hmt a ha).trans (mu0 a)⟩
-private theorem reverseIndex_lt:∀ k n,reverseIndex k n < 2 ^ k
- | 0,_ => by simp [reverseIndex]
- | k+1,n => by
-  rw [reverseIndex,pow_succ']
-  have:=reverseIndex_lt k (n / 2)
-  have hm:n % 2=0 \/ n % 2=1:=by om
-  rcases hm with hm | hm <;> rw [hm] <;> om
-private theorem reverseIndex_9_invol:∀ n < 512,reverseIndex 9 (reverseIndex 9 n)=n:=by dc
-private theorem htRoot3_lt_2_128:htRoot 3 < 2 ^ 128:=by dc
 private theorem htRoot3_lt_P:htRoot 3 < P_F:=by dc
-private theorem htRoot3_pow512:(htRoot 3:ZMod P) ^ 512=1:=by
- have h:=root_order 3
- change orderOf (htRoot 3:ZMod P)=512 at h
- rw [← h];exact pow_orderOf_eq_one _
-private theorem htRoot3_pow256:(htRoot 3:ZMod P) ^ 256=-1:=by
- have h512:=htRoot3_pow512
- have hsq:((htRoot 3:ZMod P) ^ 256) ^ 2=1:=by rw [← pow_mul];exact h512
- have hne:(htRoot 3:ZMod P) ^ 256 ≠ 1:=by
-  intro h1
-  have hord:=root_order 3
-  change orderOf (htRoot 3:ZMod P)=512 at hord
-  have hdvd:512 ∣ 256:=hord ▸ orderOf_dvd_of_pow_eq_one h1
-  om
- rcases sq_eq_one_iff.mp hsq with h1 | hm1
- · exact absurd h1 hne
- · exact hm1
-private theorem zmod_sub_eq_mod {a b:Nat} (_ha:a < P_F) (hb:b < P_F) :
-    (((a+P_F - b) % P_F:Nat):ZMod P)=(a:ZMod P) - (b:ZMod P):=by
- have h1:(((a+P_F - b) % P_F:Nat):ZMod P)=((a+P_F - b:Nat):ZMod P):=by
-  exact ZMod.natCast_mod _ P
- rw [h1]
- have h2:a+P_F - b+b=a+P_F:=by om
- have h3:=congrArg (Nat.cast (R:=ZMod P)) h2
- simp only [Nat.cast_add,show (P_F:ZMod P)=0 from ZMod.natCast_self P,add_zero] at h3
- exact eq_sub_of_add_eq h3
-private theorem zmod_mul_eq_mod (a b:Nat) :
-    (((a*b) % P_F:Nat):ZMod P)=(a:ZMod P)*(b:ZMod P):=by
- rw [show (((a*b) % P_F:Nat):ZMod P)=((a*b:Nat):ZMod P) from ZMod.natCast_mod _ P,Nat.cast_mul]
-private theorem zmod_add_eq_mod (a b:Nat) :
-    (((a+b) % P_F:Nat):ZMod P)=(a:ZMod P)+(b:ZMod P):=by
- rw [show (((a+b) % P_F:Nat):ZMod P)=((a+b:Nat):ZMod P) from ZMod.natCast_mod _ P,Nat.cast_add]
 private theorem polyAt_lt (x:Nat) (cs:List Nat):polyAt x cs < P_F:=by
  cases cs with
  | nil => exact (by decide:0 < P_F)
  | cons c cs => exact Nat.mod_lt _ (by decide:0 < P_F)
-private theorem polyAt_cast (x:Nat) (cs:List Nat) :
-    (polyAt x cs:ZMod P)=∑ k ∈ Finset.range cs.length,(cs.getD k 0:ZMod P)*(x:ZMod P) ^ k:=by
- induction cs with
- | nil => simp [polyAt]
- | cons c cs ih =>
-  simp only [polyAt,List.length_cons]
-  rw [show (((c+x*polyAt x cs) % P_F:Nat):ZMod P)=((c+x*polyAt x cs:Nat):ZMod P) from ZMod.natCast_mod _ P,
-   Nat.cast_add,Nat.cast_mul,ih,Finset.sum_range_succ',Finset.mul_sum]
-  simp only [pow_zero,mul_one,List.getD_cons_zero,List.getD_cons_succ]
-  rw [add_comm]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [pow_succ'];ring
-private theorem dit_eq_polyAt (co:List Nat) (hlen:co.length=329) (c j:Nat) (hj:j < 512) :
-    let a:Nat -> ZMod P:=fun k => if k < 329 then (co.getD k 0:ZMod P)*((2:ZMod P) ^ c) ^ k else 0
-    (dit 9 (htRoot 3:ZMod P) a j).val=polyAt (2 ^ c*htRoot 3 ^ j % P_F) co:=by
- intro a
- have hdit:=dit_eq_transform 9 (htRoot 3:ZMod P) (by dc) htRoot3_pow512 htRoot3_pow256 a ⟨j,hj⟩
- have hcast:(polyAt (2 ^ c*htRoot 3 ^ j % P_F) co:ZMod P)=dit 9 (htRoot 3:ZMod P) a j:=by
-  rw [polyAt_cast,hlen,hdit]
-  rw [Fin.sum_univ_eq_sum_range (f:=fun k => (htRoot 3:ZMod P) ^ (j*k)*a k)]
-  have hsplit : ∑ k ∈ Finset.range 512,(htRoot 3:ZMod P) ^ (j*k)*a k =
-      ∑ k ∈ Finset.range 329,(htRoot 3:ZMod P) ^ (j*k)*a k:=by
-   have hsub:Finset.range 329 ⊆ Finset.range 512:=Finset.range_mono (by dc)
-   rw [← Finset.sum_subset hsub]
-   intro k _ hk
-   simp only [Finset.mem_range,not_lt] at hk
-   simp [a,Nat.not_lt.mpr hk]
-  rw [show (2 ^ 9:Nat)=512 from rfl,hsplit]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hk':k < 329:=Finset.mem_range.mp hk
-  simp only [a,hk',↓reduceIte]
-  have hpt:((2 ^ c*htRoot 3 ^ j % P_F:Nat):ZMod P)=(2:ZMod P) ^ c*(htRoot 3:ZMod P) ^ j:=by
-   rw [show (((2 ^ c*htRoot 3 ^ j % P_F:Nat):ZMod P))=((2 ^ c*htRoot 3 ^ j:Nat):ZMod P) from ZMod.natCast_mod _ P]
-   push_cast;rfl
-  rw [hpt,mul_pow,← pow_mul]
-  ring
- rw [← hcast,ZMod.val_natCast,NML (show polyAt _ _ < P from polyAt_lt _ _)]
 shrincs_block hInit    :=rawRun {} ((CODE_ht_tree.drop 41).take 7) (HT 41) 10
 shrincs_block hCoset   :=rawRun {} ((CODE_ht_tree.drop 48).take 6) (HT 48) 10
 shrincs_block hPtInit  :=rawRun {} ((CODE_ht_tree.drop 54).take 4) (HT 54) 8
@@ -24664,10 +24431,6 @@ def imagesK (sg:Image):Program -> Image
  | .sign => sg
  | .verify => Survive.verifyImage
 theorem keygen_byteSize' (sg:Image):(imagesK sg .keygen).byteSize=2436:=emuKeygen_byteSize
-theorem keygen_extent' :
-    emuKeygenImage.code.length=117 /\ emuKeygenImage.data.length=1968 /\
-    dataBase emuKeygenImage=0xfff850 :=
- ⟨emuKeygen_codeLen,emuKeygen_dataLen,emuKeygen_dataBase⟩
 theorem keygen_valid':emuKeygenImage.Valid Red.Sizes69 layout69 :=
  ⟨emuKeygen_byteSize.trans_lt (by dc),by unfold LayoutValid;rw [emuKeygen_dataBase];decide⟩
 
@@ -24715,12 +24478,5 @@ namespace ShrincsGolfCandidate.S2769.Draft.S54Kg
 open ShrincsGolf Riscv ShrincsGolfCandidate.S2769.Machine.S54Kg
 abbrev emuKeygenImage := stageK
 abbrev keygen_ok := stageOk
-set_option maxRecDepth 512 in
-theorem keygen_extent' :
-    stageK.code.length=147 ∧ stageK.data.length=1968 ∧ dataBase stageK=0xfff850 := by
- have d:stageK.data.length=1968:=emuKeygen_dataLen
- have b:=stageSize
- unfold Image.byteSize at b
- exact ⟨by omega,d,stageDataBase⟩
 end ShrincsGolfCandidate.S2769.Draft.S54Kg
 end

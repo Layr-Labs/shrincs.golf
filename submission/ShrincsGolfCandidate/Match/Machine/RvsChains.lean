@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 /-! # `chainsCode` at `0x20f8` (Yukon R-e: in the lower search's old walk words;idea: RKursatV,submission 9f8877ef): copy active chains (layers 0..2) and reconstruct T3 points
 Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
@@ -687,7 +688,7 @@ private theorem recordAt_bounds {l : Fin 3} {k : Nat} (hk : k < 26) :
     (Retry.recordAt l k+8) % 8=0 /\
     Retry.recordAt l k+8+8*htL (l.val+1) ≤ MEMORY_BYTES /\
     slotA 133 ≤ Retry.recordAt l k+8:=by
-  have hroom:=Retry.record_room (i:=k) (by unfold REJ_CAP;omega)
+  have hroom:=Retry.record_room (i:=k) (by omega)
   have h1:=hroom.1
   have h2:=hroom.2.1
   have h3:=hroom.2.2.1

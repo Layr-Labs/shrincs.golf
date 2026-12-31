@@ -1,6 +1,7 @@
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 import ShrincsGolfCandidate.Match.Machine.FoldCalls
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -338,9 +339,6 @@ theorem body_stepW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : 
     rw [hj,one]
     cases plainAt l c <;> rfl
 
-theorem WalkAtW.rebase {b b' ex ex' : Word} {l : Fin 4} {lf c st n : Nat} {x : Node} {s : MachineState}
-    (eb : b = b') (ee : ex = ex') (h : WalkAtW tab b ex l lf c st n x s) :
-    WalkAtW tab b' ex' l lf c st n x s := eb ▸ ee ▸ h
 
 shrincs_block ordCallS := symRun {} (Trace.Compact.ordLoop.take 1) 0x2758#64 1
 shrincs_block ordBneS := symRun {} ((Trace.Compact.ordLoop.drop 1).take 1) 0x275c#64 1

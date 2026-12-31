@@ -925,9 +925,6 @@ set_option exponentiation.threshold 2048
 def earned (U q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ) (s t : Bool) :=
   (book U q g s t).net 1792 (2^64) 6 q (Band.ticket (2^64) p d m v)
 def denom (U q : ℕ) := scale U q * 2^128
-theorem denom_pos (U q : ℕ) (h : 0 < U) : 0 < (denom U q : ℚ) := by
-  unfold denom scale
-  positivity
 theorem earned_le (U q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ) (s t : Bool)
     (hu : U ≤ 32) (hq : q ≤ 28) (hd : 0 < d) :
     (earned U q g p d m v s t : ℚ) / (denom U q * (2:ℚ)^196) ≤
@@ -964,13 +961,6 @@ theorem weighted16_le (F : Bool → Bool → ℕ) (f : Bool → Bool → ℚ) (w
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   apply le_of_mul_le_mul_left _ hw
   linarith only [E,J,L,M]
-theorem price16_cert (q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) (hd : 0 < d) (z : ℕ)
-    (e : z * (8*denom 16 q) ≤ weighted16 (earned 16 q g p d m v)) :
-    (z:ℚ)/2^196 ≤ keptBill (U:=16) (q:=q) (nominal p d m v) := by
-  refine le_trans ?_ (opening_small _ (nominal_range _ _ _ _) lq hq valid)
-  exact weighted16_le _ (fun s t => total 16 q g s t (nominal p d m v)) _ _
-    (denom_pos _ _ (by decide)) (fun s t => earned_le 16 q g p d m v s t (by decide) hq hd) e
 theorem weighted32_le (F : ℕ) (f : ℚ) (w z : ℕ) (hw : 0 < (w:ℚ))
     (h : (F:ℚ) / (w*(2:ℚ)^196) ≤ f) (e : z * w ≤ 15*F) :
     (z:ℚ)/2^196 ≤ 15*f := by
@@ -979,13 +969,6 @@ theorem weighted32_le (F : ℕ) (f : ℚ) (w z : ℕ) (hw : 0 < (w:ℚ))
   rw [div_le_iff₀ (by positivity)]
   apply le_of_mul_le_mul_left _ hw
   linarith only [E,H]
-theorem price32_cert (q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) (hd : 0 < d) (z : ℕ)
-    (e : z * denom 32 q ≤ 15*earned 32 q g p d m v false false) :
-    (z:ℚ)/2^196 ≤ keptBill (U:=32) (q:=q) (nominal p d m v) := by
-  refine le_trans ?_ (opening_medium _ (nominal_range _ _ _ _) lq hq valid)
-  exact weighted32_le _ _ _ _ (denom_pos 32 q (by decide))
-    (earned_le 32 q g p d m v false false (by decide) hq hd) e
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Executable shifts for the
@@ -1034,11 +1017,6 @@ theorem rebate_eq (b n : ℕ) (p : ℕ → ℕ) :
 def invoice (b n : ℕ) (p : ℕ → ℕ) (A B : ℕ → ℕ → ℕ) (C : ℕ → ℕ) :=
   End.field b
     (Nat.mul (track b A) (Nat.mul (track b B) (Nat.mul (shared b C) (rebate b n p)))) target
-theorem invoice_eq (b n : ℕ) (p : ℕ → ℕ) (A B : ℕ → ℕ → ℕ) (C : ℕ → ℕ) :
-    invoice b n p A B C =
-      debit b n (fun i => p i.val) (fun v => A v.1.val v.2.val)
-        (fun v => B v.1.val v.2.val) (fun i => C i.val) := by
-  simp only [invoice,Nat.mul_eq,track_eq,shared_eq,rebate_eq,debit]
 end Pair54.Row.Live.ScoredOpening.Collect.Band
 -- 2026-12-18, Kasimir. A single packed tariff product
 -- charges the entire finite set of retained opening credits.
@@ -1093,19 +1071,6 @@ set_option Elab.async false
 set_option maxHeartbeats 2400000
 set_option exponentiation.threshold 2048
 def maxBill : ℕ := (24*24*2^807)*((24*24*2^242)*((79*2^552)*(15625*(2^64*2^64))))
-theorem one_bill (U q : ℕ) (g : GridLaw) (s t : Bool) (L : ℕ)
-    (hu : U ≤ 32) (hq : q ≤ 28) (c : Core) (hc : c ∈ Histograms.keys q L)
-    (i j : ℕ) (hij : i+j ≤ incoming c) :
-    sizeBill (2^64) ((book U q g s t).A c) ((book U q g s t).right c i j)
-      ((book U q g s t).below c i j) ≤ maxBill := by
-  have E := (mem_filter.mp (mem_filter.mp hc).1).2
-  have H : incoming c ≤ 7 := E.2.2.1
-  have G : incoming c + c.2.2.2 ≤ q := E.2.2.2
-  have A := size_cap _ (fun b => firstAll_cap U q c b hu hq)
-  have B := size_cap _ (fun b => rear_cap U s t c.1 c.2.1 c.2.2.1 i j H b)
-  have C := size_cap _ (fun b => tail_cap q g (incoming c) c.2.2.2 i j b hq (by omega) hij)
-  simp only [Fintype.card_prod,Fintype.card_fin] at A B C
-  exact Nat.mul_le_mul A (Nat.mul_le_mul B (Nat.mul_le_mul_right _ C))
 theorem number_keys (q L : ℕ) (hq : q ≤ 28) :
     (Histograms.keys q L).card ≤ 8*(8*(8*29)) := by
   unfold Histograms.keys indexSet
@@ -1121,15 +1086,6 @@ theorem eight (m N : ℕ) (hm : m ≤ 7) {f : ℕ → ℕ} (h : ∀ i ≤ m, f i
 def loadTotal (h : Histograms) (n q L : ℕ) :=
   ∑ c ∈ Histograms.keys q L, ∑ i ∈ range (incoming c+1), ∑ j ∈ range (incoming c-i+1),
     sizeBill n (h.A c) (h.right c i j) (h.below c i j)
-theorem fit (U q : ℕ) (g : GridLaw) (s t : Bool) (L : ℕ) (hu : U ≤ 32) (hq : q ≤ 28) :
-    loadTotal (book U q g s t) (2^64) q L < 2^1792 := by
-  refine lt_of_le_of_lt (sum_le_sum (g:=fun _ => 8*(8*maxBill)) ?_) ?_
-  · intro c hc
-    have H : incoming c ≤ 7 := (mem_filter.mp (mem_filter.mp hc).1).2.2.2.1
-    refine eight _ _ H fun i hi => eight _ _ (by omega) fun j hj => ?_
-    exact one_bill U q g s t L hu hq c hc i j (by omega)
-  · rw [sum_const,smul_eq_mul]
-    exact lt_of_le_of_lt (Nat.mul_le_mul_right _ (number_keys q L hq)) (by decide +kernel)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Apply the tariff once per load.
@@ -1164,11 +1120,6 @@ def settle (U q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ) (s t : B
   End.field 1792
     (openingWord (Terms.book U q g s t) 1792 q 6 * mirror 1792 (2^64) (ticket (2^64) p d m v))
     target
-theorem settle_eq (U q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ) (s t : Bool)
-    (hu : U ≤ 32) (hq : q ≤ 28) (hd : 0 < d) :
-    settle U q g p d m v s t = earned U q g p d m v s t :=
-  combined_net (Terms.book U q g s t) 1792 q 6 (2^64) (ticket (2^64) p d m v)
-    (fun i => (ticket_ok (2^64) p d m v (by decide) hd i).2) (fit U q g s t 6 hu hq)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
 -- 2026-12-18, Kasimir. Balanced packing for long coefficient
@@ -1393,20 +1344,6 @@ set_option exponentiation.threshold 2048
 theorem unit24_pos (U q : ℕ) (h : 0 < U) : 0 < (unit24 U q : ℚ) := by
   unfold unit24 scale
   positivity
-theorem entry16 (q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) (hd : 0 < d) (z e : ℕ)
-    (h : z * (8*unit24 16 q) ≤ weighted16 (amount256 16 q g p d m v e)) :
-    (z:ℚ)/2^196 ≤ keptBill (U:=16) (q:=q) (nominal p d m v) := by
-  refine le_trans ?_ (opening_small _ (nominal_range _ _ _ _) lq hq valid)
-  exact weighted16_le _ (fun s t => total 16 q g s t (nominal p d m v)) _ _
-    (unit24_pos _ _ (by decide)) (fun s t => amount256_le 16 q g p d m v e s t (by decide) hq hd) h
-theorem entry32 (q : ℕ) (g : GridLaw) (p d : ℕ) (m v : Fin 79 → ℕ)
-    (lq : 2 ≤ q) (hq : q ≤ 28) (valid : Valid g) (hd : 0 < d) (z e : ℕ)
-    (h : z * unit24 32 q ≤ 15*amount256 32 q g p d m v e false false) :
-    (z:ℚ)/2^196 ≤ keptBill (U:=32) (q:=q) (nominal p d m v) := by
-  refine le_trans ?_ (opening_medium _ (nominal_range _ _ _ _) lq hq valid)
-  exact weighted32_le _ _ _ _ (unit24_pos 32 q (by decide))
-    (amount256_le 32 q g p d m v e false false (by decide) hq hd) h
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Terms
 -- 2026-12-18, Kasimir. Balanced packing for executable

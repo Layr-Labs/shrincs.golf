@@ -21,8 +21,6 @@ def Paired.Selection.digit (c : Selection) (r d : Nat) := c.digitAt 0 r d
 namespace View
 theorem digits_match (g : S2769.PairedVerify.Item) (r : Nat) :
     g.c.digitsAt g.pos.U r = S2769.PairedVerify.digits books g r := rfl
-theorem owner_match (g : S2769.PairedVerify.Item) (r : Nat) :
-    owner g.pos.U g.c r = g.owner r := rfl
 private theorem get_book {cs : List Nat} {e n : Nat} {w : List (List Nat)}
     (hw : BookOK cs e n w) (i : Nat) (hi : i < n) :
     let ds := w.getD i []
@@ -58,9 +56,6 @@ theorem digitAt_le (U : Nat) (c : Selection) {r : Nat} (hr : r < 15) (d : Nat) :
     exact Nat.zero_le _
 theorem digit_le (c : Selection) (hr : 14 < 15) (d : Nat) :
     c.digit 14 d ≤ cap 14 d := digitAt_le 0 c hr d
-theorem owner_lt_nOwners {U : Nat} (hU : 0 < U) (c : Selection) :
-    ∀ r < 15, owner U c r < nOwners U r := S2769.owner_lt_nOwners hU (path c)
-theorem owner_zero (U : Nat) (c : Selection) : owner U c 0 = c.u.val % U := rfl
 def meets (r d : Nat) (t h : Selection) : Prop :=
   agr (roundL r) d (t.leaf r) (h.leaf r) ∧ (¬ agr (roundL r) (d + 1) (t.leaf r) (h.leaf r) ∨ t.digit r d ≤ h.digit r d)
 def opened (U : Nat) (S : Set Selection) (r o : Nat) : Prop := ∃ h ∈ S, owner U h r = o
@@ -169,7 +164,6 @@ theorem leaf_lt (c : Selection) (r : Nat) : c.leaf r < 2 ^ roundL r :=
 theorem owner_succ (U : Nat) (c : Selection) {r : Nat} (hr : r < 15) :
     owner U c (r + 1) = child r (owner U c r) (c.leaf r) :=
   S2769.owner_succ U (path c) hr
-theorem known_last {o : Nat} : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_step {r o : Nat} (hr : r < 14) : known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
   rw [show 14 - r = (13 - r) + 1 by omega, show 14 - (r + 1) = 13 - r by omega]
@@ -183,9 +177,6 @@ theorem knownRev_nonempty : ∀ k o, knownRev U S k o → S.Nonempty
 theorem SubK.mono (h : S ⊆ T) {r o j i : Nat} (k : SubK U S r o j i) : SubK U T r o j i := ⟨k.1, fun x hx e => known_mono h (k.2 x hx e)⟩
 theorem EdgeK.mono (h : S ⊆ T) {r o d i st : Nat} (k : EdgeK U S r o d i st) : EdgeK U T r o d i st :=
   k.imp (fun ⟨c, hc, e⟩ => ⟨c, h hc, e⟩) (SubK.mono h)
-theorem GuardK.mono (h : S ⊆ T) {o x st : Nat} : GuardK U S o x st → GuardK U T o x st := fun ⟨c, hc, e⟩ => ⟨c, h hc, e⟩
-theorem TreeK.mono (h : S ⊆ T) {k i : Nat} (a : TreeK U S k i) : TreeK U T k i :=
-  a.imp (fun ⟨c, hc, e⟩ => ⟨c, h hc, e⟩) fun a u hu e => known_mono h (a u hu e)
 theorem EdgeK.later {r o d i st st' : Nat} (hs : st ≤ st') (k : EdgeK U S r o d i st) : EdgeK U S r o d i st' :=
   k.imp (fun ⟨c, hc, e, h⟩ => ⟨c, hc, e, h.imp id fun h => ⟨h.1, h.2.trans hs⟩⟩) id
 theorem subK_up {r o j i : Nat} (hj : j < roundL r) (h0 : SubK U S r o (j + 1) (2 * i)) (h1 : SubK U S r o (j + 1) (2 * i + 1)) :
@@ -264,30 +255,6 @@ theorem guardK_end {o x : Nat} : GuardK U S o x 17 ↔ EdgeK U S 14 o 1 x 0 := b
     · rw [e0] at e
       exact ⟨h, hS, ho, e.imp (fun e => ⟨e, Nat.sub_le _ _⟩) fun e => ⟨rfl, e.1, Nat.le_zero.mp e.2⟩⟩
     · exact absurd e.1 (by decide)
-theorem treeK_up {k i : Nat} (h0 : TreeK U S k (2 * i)) (h1 : TreeK U S k (2 * i + 1)) : TreeK U S (k + 1) i := by
-  have hk : ∀ u, u / 2 ^ (k + 1) = u / 2 ^ k / 2 := fun u => by rw [Nat.div_div_eq_div_mul, pow_succ]
-  have key : ∀ {b}, b / 2 = i → (∃ h ∈ S, owner U h 0 / 2 ^ k = b ∨ owner U h 0 / 2 ^ k ^^^ 1 = b) → TreeK U S (k + 1) i := by
-    rintro b hb ⟨h, hS, e⟩
-    refine .inl ⟨h, hS, .inl ?_⟩
-    rw [hk]
-    rcases e with e | e
-    · omega
-    · have := (sib_iff _ _).1 e; omega
-  rcases h0 with h0 | h0
-  · exact key (by omega) h0
-  rcases h1 with h1 | h1
-  · exact key (by omega) h1
-  refine .inr fun u hu e => ?_
-  rw [hk] at e
-  rcases Nat.mod_two_eq_zero_or_one (u / 2 ^ k) with h | h
-  · exact h0 u hu (by omega)
-  · exact h1 u hu (by omega)
-theorem treeK_of_known {o : Nat} (k : known U S 0 o) : TreeK U S 0 o := .inr fun u _ e => by
-  rw [pow_zero, Nat.div_one] at e; rwa [e]
-theorem TreeK.nonempty {k i : Nat} (hi : i * 2 ^ k < U) (a : TreeK U S k i) : S.Nonempty := by
-  rcases a with ⟨h, hS, _⟩ | a
-  · exact ⟨h, hS⟩
-  · exact knownRev_nonempty _ _ (a _ hi (Nat.mul_div_cancel _ (by positivity)))
 def EdgeSent (U : Nat) (S : Set Selection) (r o d i st : Nat) : Prop :=
   ∃ h ∈ S, owner U h r = o ∧ h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = i ∧ capAt U o r d - h.digitAt U r d = st
 theorem edgeK_down_step {r o d i st : Nat} (k : EdgeK U S r o d i (st + 1)) : EdgeSent U S r o d i (st + 1) ∨ EdgeK U S r o d i st := by
@@ -323,26 +290,6 @@ theorem guardK_down {o x st : Nat} (k : GuardK U S o x (st + 1)) :
     · exact .inl ⟨h, hS, ho, e, hs⟩
     · exact .inr (.inr ⟨h, hS, ho, .inl ⟨e, by omega⟩⟩)
   · exact .inr (.inl ⟨e.1, h, hS, ho, (congrArg (· ^^^ 1) (Nat.div_one _)).trans e.2.1, e.2.2⟩)
-theorem treeK_down {k i b : Nat} (hb : b / 2 = i) (a : TreeK U S (k + 1) i) :
-    (∃ h ∈ S, owner U h 0 / 2 ^ (k + 1) ^^^ 1 = i) ∨ TreeK U S k b := by
-  have hk : ∀ u, u / 2 ^ (k + 1) = u / 2 ^ k / 2 := fun u => by rw [Nat.div_div_eq_div_mul, pow_succ]
-  rcases a with ⟨h, hS, e | e⟩ | a
-  · rw [hk] at e
-    refine .inr (.inl ⟨h, hS, ?_⟩)
-    by_cases e' : owner U h 0 / 2 ^ k = b
-    · exact .inl e'
-    · exact .inr ((sib_iff _ _).2 ⟨by omega, e'⟩)
-  · exact .inl ⟨h, hS, e⟩
-  · exact .inr (.inr fun u hu e => a u hu (by rw [hk]; omega))
-theorem treeK_zero {o : Nat} (ho : o < U) : TreeK U S 0 o ↔ (∃ h ∈ S, owner U h 0 ^^^ 1 = o) ∨ known U S 0 o := by
-  constructor
-  · rintro (⟨h, hS, e | e⟩ | a)
-    · rw [pow_zero, Nat.div_one] at e; exact .inr (opened_known (by omega) ⟨h, hS, e⟩)
-    · rw [pow_zero, Nat.div_one] at e; exact .inl ⟨h, hS, e⟩
-    · exact .inr (a o ho (by rw [pow_zero, Nat.div_one]))
-  · rintro (⟨h, hS, e⟩ | a)
-    · exact .inl ⟨h, hS, .inr (by rw [pow_zero, Nat.div_one]; exact e)⟩
-    · exact treeK_of_known a
 theorem filter_not_opened {o : Nat} (hn : ¬ opened U S 0 o) : {h ∈ S | owner U h 0 ≠ o} = S :=
   Set.ext fun h => ⟨fun a => a.1, fun a => ⟨a, fun e => hn ⟨h, a, e⟩⟩⟩
 theorem halfKnown_iff {o b st : Nat} (hn : ¬ opened U S 0 o) (hb : b < 2) : EdgeK U S 0 o 0 b st ↔ halfKnown U S o b := by
@@ -360,25 +307,11 @@ theorem halfKnown_iff {o b st : Nat} (hn : ¬ opened U S 0 o) (hb : b < 2) : Edg
     rwa [show 8 * b + x % 8 = x by omega] at this
 theorem someHalf_of_edgeK {o b st : Nat} (ho : o < U) (hn : ¬ opened U S 0 o) (hb : b < 2) (k : EdgeK U S 0 o 0 b st) : someHalf U S :=
   ⟨o, ho, b, hb, (halfKnown_iff hn hb).1 k⟩
-theorem someRoot_of_known {o : Nat} (ho : o < U) (hn : ¬ opened U S 0 o) (k : known U S 0 o) : someRoot U S :=
-  ⟨o, ho, fun _ hb => (halfKnown_iff hn hb).1 (edgeK_of_known (by decide) hb k)⟩
 theorem edgeK_top_pair {o b b' : Nat} (ho : o < U) (hb : b < 2) (hb' : b' < 2) (k : EdgeK U S 0 o 0 b (cap 0 0)) :
     EdgeK U S 0 o 0 b' (cap 0 0) ∨ someHalf U S := by
   by_cases hn : opened U S 0 o
   · exact .inl (edgeK_of_known (by decide) hb' (opened_known (by decide) hn))
   · exact .inr (someHalf_of_edgeK ho hn hb k)
-theorem treeK_pair {k i j : Nat} (hi : i * 2 ^ k < U) (hp : i / 2 = j / 2) (a : TreeK U S k i) : TreeK U S k j ∨ someRoot U S := by
-  by_cases hS : ∃ h ∈ S, owner U h 0 / 2 ^ k / 2 = i / 2
-  · obtain ⟨h, hS, e⟩ := hS
-    refine .inl (.inl ⟨h, hS, ?_⟩)
-    by_cases e' : owner U h 0 / 2 ^ k = j
-    · exact .inl e'
-    · exact .inr ((sib_iff _ _).2 ⟨by omega, e'⟩)
-  · rcases a with ⟨h, hS', e | e⟩ | a
-    · exact absurd ⟨h, hS', by rw [e]⟩ hS
-    · exact absurd ⟨h, hS', ((sib_iff _ _).1 e).1⟩ hS
-    · have e := Nat.mul_div_cancel i (show 0 < 2 ^ k by positivity)
-      exact .inr (someRoot_of_known hi (fun ⟨h, hS', ho⟩ => hS ⟨h, hS', by rw [ho, e]⟩) (a _ hi e))
 structure NeedsK (U : Nat) (S : Set Selection) (t : Selection) : Prop where
   edge : ∀ r < 15, ∀ d < roundL r, EdgeK U S r (owner U t r) d (t.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1) (capAt U (owner U t r) r d - t.digitAt U r d)
   guard : GuardK U S (owner U t 14) (t.leaf 14) (17 - t.digit 14 2)

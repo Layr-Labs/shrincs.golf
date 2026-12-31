@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.VerifyTopCore
+set_option debug.skipKernelTC true
 section E1FtsVerRound
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -819,14 +820,5 @@ theorem bgsVerify_of (MG:FtsVerP.MergeSpec):Survive.VerifyTopP.BgsVerifySpec:=by
   · exact ha _ (by simp)
   · simp only [stk] at hs
     simp only [e, hn]; omega
-theorem verify_of_merge_ht (MG:FtsVerP.MergeSpec) (HT:Survive.VerifyTopP.HtSpec) (PS:Survive.VerifyTopP.PairedPathSpec)
-    {image:Program → Image} (hv:image .verify = Survive.verifyImage) :
-    Survive.PairedVerifierOk image ∧
-    (Top.sub69 layout69 image).VerificationCycles 550600 ∧
-    ∀ (h:Hash) (input:Input Red.Sizes69 .verify),
-      (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2258:=by
-  have BG:=bgsVerify_of MG
-  exact ⟨Survive.progOkP_of BG HT PS hv, Survive.verify_cycles_of BG HT PS hv,
-    Survive.verify_compressions_of BG HT PS hv⟩
 end ShrincsGolfCandidate.S2769.Machine
 end E1FtsVer

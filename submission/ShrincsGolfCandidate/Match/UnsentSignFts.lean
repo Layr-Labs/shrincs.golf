@@ -12,25 +12,6 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery Within)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire (wireBgsMerge)
-theorem asked_group_shared (h : Hash) (g : MergeGroup) (tp : Node × Node) :
-    asked h (ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp) =
-      ([3, 4, 5, 6, 7] : List (Fin 8)).map fun j => siteQuery (g.site j) [tp.1, tp.2] := by
-  rw [ftsGroupM, if_pos g.masked, asked_bind, asked_pure, List.append_nil]
-  rfl
-theorem lazy_group_lane (cache : HashSpec.QueryCache) (g : MergeGroup) (j : Fin 8) (tp : Node × Node) :
-    let run : OracleComp HashSpec (Node × Node) := do
-      let row ← ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp
-      let x ← ftsVerifyMergeM (posU g.pos.val) g.pos.val g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf tp
-      pure (row.getD j.val 0, x)
-    Pr[fun v => v.1.1 = v.1.2 | (simulateQ HashSpec.randomOracle run).run cache] = 1 := by
-  intro run
-  refine (probEvent_eq_one_simulateQ_randomOracle_run_iff run cache
-    (fun z => z.1 = z.2)).2 fun h _ => ?_
-  simp only [run, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-  have e := Corr.group_lane h (U := posU g.pos.val) (pos := g.pos.val) tp g.round g.r.isLt
-    (lt_of_lt_of_le (g.owner_lt j) (nOwners_posU_le _ _)) g.leaf_lt
-  rw [g.group_eq, show smLaneAt g.r.val (smOwnerAt g.r.val g.t.val j.val) = j.val from g.lane_site j] at e
-  exact e
 end ShrincsGolfCandidate.S2769.Red
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
@@ -187,7 +168,7 @@ theorem seeds (sk : SecretKey) (t : HTab) (base : Hash) (pos : PosN) :
   rw [ftsSeedsM, evalWithAnswerFn_bind, eval_seqM_range, evalWithAnswerFn_pure]
   let a : GuardDraws := fun p i => t (.prf (.guard p i))
   have he : ((List.range D_CALLS).map fun i =>
-      evalWithAnswerFn (planted sk t base) (hQuery (wireBgsPrf pos.val 14 0 i (skSeedOf sk)))) =
+      evalWithAnswerFn (planted sk t base) (hQuery (wireBgsPrf pos.val 0 0 i (skSeedOf sk)))) =
       List.ofFn (a pos) := by
     rw [← map_finRange, List.ofFn_eq_map]
     refine List.map_congr_left fun j _ => ?_

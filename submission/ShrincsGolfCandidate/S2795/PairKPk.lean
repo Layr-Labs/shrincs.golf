@@ -19,13 +19,9 @@ theorem pv_lt {B n : ℕ} {f : ℕ → ℕ} (h : ∀ i < n, f i < B) : pv B n f 
     have a := ih fun i hi => h i (by omega)
     have b : (f n + 1) * B ^ n ≤ B * B ^ n := Nat.mul_le_mul_right _ (h n (by omega))
     rw [e, pow_succ']; nlinarith
-theorem pv_mod {B m : ℕ} (k : ℕ) {f : ℕ → ℕ} (h : ∀ i < m, f i < B) : pv B (m + k) f % B ^ m = pv B m f := by
-  rw [pv_split, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (pv_lt h)]
 theorem pv_div {B m : ℕ} (k : ℕ) {f : ℕ → ℕ} (h : ∀ i < m, f i < B) : pv B (m + k) f / B ^ m = pv B k fun i => f (m + i) := by
   have := pv_lt h
   rw [pv_split, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt this, zero_add]
-theorem pv_top {B n : ℕ} {f : ℕ → ℕ} (h : ∀ i < n, f i < B) : pv B (n + 1) f / B ^ n = f n := by
-  rw [pv_div 1 h]; simp [pv]
 theorem pv_slot {B n k : ℕ} {f : ℕ → ℕ} (hk : k < n) (h : ∀ i < n, f i < B) : pv B n f / B ^ k % B = f k := by
   obtain ⟨j, rfl⟩ : ∃ j, n = k + (j + 1) := ⟨n - k - 1, by omega⟩
   rw [pv_div (j + 1) fun i hi => h i (by omega), pv_succ, Nat.add_mul_mod_self_left]
@@ -69,18 +65,6 @@ theorem pk_eq (B : ℕ) (l : List ℕ) : pk B l = pv B l.length fun i => l.getD 
   | cons a l ih =>
     rw [List.length_cons, pv_succ]
     exact congrArg (fun z => a + B * z) ih
-theorem rk_eq (B : ℕ) (l : List ℕ) (s : ℕ) : rk B l s = s * B ^ l.length + pk B l.reverse := by
-  induction l generalizing s with
-  | nil => simp [rk, pk]
-  | cons a l ih =>
-    refine (fN_eq _ _).trans ((ih _).trans ?_)
-    rw [pk_eq, pk_eq, List.reverse_cons, List.length_append, List.length_singleton, List.length_reverse, List.length_cons, pv_split]
-    have e : pv B l.length (fun i => (l.reverse ++ [a]).getD i 0) = pv B l.length fun i => l.reverse.getD i 0 := pv_congr fun i hi => by
-      rw [List.getD_append _ _ _ _ (by simpa using hi)]
-    have e2 : (pv B 1 fun i => (l.reverse ++ [a]).getD (l.length + i) 0) = a := by simp [pv, List.getD_eq_getElem?_getD]
-    rw [e, e2]
-    change (s * B + a) * B ^ l.length + _ = _
-    ring
 theorem mem_bd {m : ℕ} {l : List ℕ} (h : ∀ a ∈ l, a ≤ m) (i : ℕ) : l.getD i 0 ≤ m := by
   rw [List.getD_eq_getElem?_getD]
   by_cases hi : i < l.length
@@ -94,42 +78,12 @@ theorem pkn_eq (B n : ℕ) (l : List ℕ) : pkn B n l = pv B n fun i => get 0 l 
     | nil => exact (sum_eq_zero fun i _ => by dsimp only; rw [get_eq]; simp).symm
     | cons a l => rw [pv_succ]; exact congrArg (fun z => a + B * z) (ih l)
 def dt (w n N M : ℕ) : ℕ := sr (md (Nat.mul w (Nat.succ n)) (Nat.mul N M)) (Nat.mul w n)
-theorem dt_eq {α : Type} {w B m m' : ℕ} (hw : B = 2 ^ w) {L : List α} {f g : α → ℕ} (hf : ∀ a ∈ L, f a ≤ m) (hg : ∀ a ∈ L, g a ≤ m') (hB : L.length * (m * m') < B) (hL : L ≠ []) :
-    dt w (L.length - 1) (pk B (L.map f)) (rk B (L.map g) 0) = (L.map fun a => f a * g a).sum := by
-  have l1 : 0 < L.length := List.length_pos_iff.mpr hL
-  obtain ⟨n, hn⟩ : ∃ n, L.length = n + 1 := ⟨L.length - 1, by omega⟩
-  have bf : ∀ i, (L.map f).getD i 0 ≤ m := mem_bd fun a ha => by obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha; exact hf b hb
-  have bg : ∀ i, (L.map g).reverse.getD i 0 ≤ m' := mem_bd fun a ha => by obtain ⟨b, hb, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp ha); exact hg b hb
-  have c : ∀ k < n + 1, cv (fun i => (L.map f).getD i 0) (fun i => (L.map g).reverse.getD i 0) k < B := fun k hk => by
-    refine lt_of_le_of_lt ?_ hB
-    unfold cv
-    refine (sum_le_card_nsmul _ _ (m * m') fun i _ => Nat.mul_le_mul (bf i) (bg _)).trans ?_
-    rw [card_range, smul_eq_mul, hn]; exact Nat.mul_le_mul_right _ (by omega)
-  have d : dt w (L.length - 1) (pk B (L.map f)) (rk B (L.map g) 0) = pk B (L.map f) * rk B (L.map g) 0 % B ^ (L.length - 1 + 1) / B ^ (L.length - 1) := by
-    unfold dt; rw [sr_eq, md_eq, hw, ← pow_mul, ← pow_mul]; rfl
-  rw [d]
-  rw [rk_eq, zero_mul, zero_add, pk_eq, pk_eq, List.length_reverse, List.length_map, List.length_map, hn, Nat.add_sub_cancel, pv_mul c, pv_top fun i hi => c i (by omega)]
-  have e : ∀ (L : List α) (n : ℕ), L.length = n + 1 → ∑ i ∈ range (n + 1), (L.map f).getD i 0 * (L.map g).getD i 0 = (L.map fun a => f a * g a).sum := by
-    intro L n hn
-    rw [← hn]; clear hn
-    induction L with
-    | nil => rfl
-    | cons a L ih => rw [List.length_cons, sum_range_succ', add_comm, List.map_cons (f := fun a => f a * g a), List.sum_cons, ← ih]; rfl
-  rw [← e L n hn]
-  refine sum_congr rfl fun i hi => ?_
-  have hi := mem_range.mp hi
-  congr 1
-  simp only [List.getD_eq_getElem?_getD]
-  rw [List.getElem?_reverse (by rw [List.length_map, hn]; omega), List.length_map, hn]
-  congr 2; omega
 def PP (B q m : ℕ) (s : ℚ) (N : ℕ) (p : PS) : Prop := ∃ f : ℕ → ℕ, N = pv B (q + 1) f ∧ ∀ i ≤ q, f i ≤ m ∧ 0 ≤ PowerSeries.coeff i p ∧ PowerSeries.coeff i p * s ≤ f i
 section
 variable {B q m m' : ℕ} {s s' : ℚ} {N M : ℕ} {p r : PS}
 theorem PP.zero : PP B q 0 s 0 0 := ⟨fun _ => 0, by simp [pv], fun i _ => by simp⟩
 theorem PP.mono (h : PP B q m s N p) (hm : m ≤ m') : PP B q m' s N p := by
   obtain ⟨f, e, h⟩ := h; exact ⟨f, e, fun i hi => ⟨(h i hi).1.trans hm, (h i hi).2⟩⟩
-theorem PP.le (h : PP B q m s N p) (s0 : 0 ≤ s) (hr : ∀ i ≤ q, 0 ≤ PowerSeries.coeff i r ∧ PowerSeries.coeff i r ≤ PowerSeries.coeff i p) : PP B q m s N r := by
-  obtain ⟨f, e, h⟩ := h; exact ⟨f, e, fun i hi => ⟨(h i hi).1, (hr i hi).1, (mul_le_mul_of_nonneg_right (hr i hi).2 s0).trans (h i hi).2.2⟩⟩
 theorem PP.add (h : PP B q m s N p) (h' : PP B q m' s M r) : PP B q (m + m') s (N + M) (p + r) := by
   obtain ⟨f, rfl, h⟩ := h; obtain ⟨g, rfl, h'⟩ := h'
   refine ⟨fun i => f i + g i, by unfold pv; rw [← sum_add_distrib]; exact sum_congr rfl fun i _ => by ring, fun i hi => ?_⟩
@@ -172,10 +126,6 @@ theorem PP.read (h : PP B q m s N p) (hB : m < B) {k : ℕ} (hk : k ≤ q) : Pow
   obtain ⟨f, rfl, h⟩ := h
   rw [pv_slot (by omega) fun i hi => (h i (by omega)).1.trans_lt hB]
   exact (h k hk).2.2
-theorem PP.top (h : PP B q m s N p) (hB : m < B) : PowerSeries.coeff q p * s ≤ (N / B ^ q : ℕ) := by
-  obtain ⟨f, rfl, h⟩ := h
-  rw [pv_top fun i hi => (h i (by omega)).1.trans_lt hB]
-  exact (h q le_rfl).2.2
 theorem PP.tab {f : ℕ → ℕ} (h : ∀ i ≤ q, f i ≤ m ∧ 0 ≤ PowerSeries.coeff i p ∧ PowerSeries.coeff i p * s ≤ f i) : PP B q m s (pk B (tab (q + 1) f)) p := by
   refine ⟨f, ?_, h⟩
   rw [pk_eq, P512G.tab, mp_eq, List.length_map, List.length_range]

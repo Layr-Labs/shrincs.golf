@@ -581,9 +581,6 @@ def run (n : ℕ) (g : ℕ → ℕ → ℕ → ℕ → ℕ) :=
   Fixed.roll (l+1) fun i => force (l-i) fun t =>
   Fixed.roll (t+1) fun v => force (t-v) fun u =>
   Fixed.roll (u+1) (g x i v)
-theorem run_eq (n : ℕ) (g : ℕ → ℕ → ℕ → ℕ → ℕ) :
-    run n g = ∑ a ∈ cells n, g (x a) (i a) (v a) (h a) := by
-  simp only [run,Fixed.roll_eq,Live.Radix.force_eq,cells,tips,Finset.sum_sigma,x,i,v,h]
 def curveAt (n x i v h : ℕ) :=
   curve n ⟨x,i,v,h⟩
 end Pocket
@@ -996,7 +993,6 @@ def profile (L : Book.BatchRows) (n : ℕ) : Profile := Id.run do
         let z := Invoice.Fast.Draft.lower (squares[j]!) 12
         out := out.push ⟨x,j%8,j/8%8,j/64,Invoice.Fast.Draft.up z⟩
   return out
-theorem factor_count : 1+2+1+2+2+4 = (12:ℕ) := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Prepare the two group multipliers from exact passive averages.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1033,7 +1029,6 @@ def grow (V : FlightsByRoot) (R : Ray) (c e n m : ℕ) : Ray := Id.run do
             p := max p (Invoice.Fast.Draft.lower (Pocket.scale * getAt V c e x i v h) (R[8*x+i]!))
           out := out.set! k p
   return out
-theorem last_indices : 8*7+7 = (63:ℕ) ∧ 64+63 = (127:ℕ) := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Contract the active profiles against the two opposite-side multipliers.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1066,7 +1061,6 @@ def dual (V : FlightsByRoot) (P Q : Profile) (n m c e : ℕ) : ℕ × ℕ := Id.
   let W := grow V Z e c m n
   let b := margin (groupSum P R W false) (groupSum Q Z S false) (n+m)
   return (a,b)
-theorem normalized : Pocket.scale^2*16^2*512^4 = 2^140 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Propose the exact weighted subtotals and their rounded numerator.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1102,7 +1096,6 @@ def totals (B : Mat) (P : Array Profile) (q U : ℕ) : Ray := Id.run do
     total := total + binomial q k * z
     out := out.push z
   return out.push (Invoice.Fast.Draft.lower (total*2^196) (U*(64^q*2^320)))
-theorem two_populations : 32-2*4 = (24:ℕ) ∧ 32-2*2 = (28:ℕ) := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Expose two rows of shifted-profile numerators as a deterministic proposal.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1121,5 +1114,4 @@ elab "shiftBook " src:ident dst:ident q:num : command => do
   let a := totals B P q.getNat 16
   let b := totals B P q.getNat 32
   Pair54.Split.proofTable dst.getId [a.toList,b.toList]
-theorem profile_count : (Finset.range 8).card = 8 := Finset.card_range _
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan

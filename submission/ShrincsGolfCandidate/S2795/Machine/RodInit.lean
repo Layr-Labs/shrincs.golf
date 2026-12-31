@@ -43,35 +43,10 @@ theorem load_readBuffer {n : Nat} (s : MachineState) (b : Nat) (v : Bytes n) (h8
   rw [readBuffer_getLsbD _ _ _ _ hi, ← bv_ofNat_add, getByte_writeBytesAsWords_bytes s _ v (by rw [e]; exact h8) (by rw [e]; omega) _ (by omega),
     BitVec.getLsbD_extractLsb']
   simp only [show i % 8 < 8 by omega, decide_true, Bool.true_and, show 8 * (i / 8) + i % 8 = i by omega]
-theorem ro_len : roBytes.length = 1240 := by decide +kernel
-theorem kro_len : kroBytes.length = 128 := by decide +kernel
-theorem ro_words : ∀ i < 155, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
-theorem kro_words : ∀ i < 16, bytesToWordLE ((kroBytes.drop (8 * i)).take 8) = roWords.getD (48 + i) 0 := by decide +kernel
 theorem len_bytes {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
 abbrev dataSt (b : Nat) (bs : List (BitVec 8)) : MachineState := initialMachine.writeBytesAsWords (BitVec.ofNat 64 b) bs
-theorem keygen_fold (sk : SecretKey) : initialState submission .keygen sk =
-    ((dataSt KG_SP kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP) := by
-  have h : initialState submission .keygen sk =
-    ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
-  rw [h, dataBase_keygen]
-theorem sign_fold (sk : SecretKey) (msg : Message) : initialState submission .sign (sk, msg) =
-    (((dataSt RODATA_LO roBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).setReg .x2
-      (BitVec.ofNat 64 RODATA_LO) := by
-  have h : initialState submission .sign (sk, msg) =
-    (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase signImage)) roBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).setReg .x2
-      (BitVec.ofNat 64 (dataBase signImage)) := rfl
-  rw [h, dataBase_sign]
-theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState submission .verify (msg, pk, sig) =
-    ((((dataSt RODATA_LO roBytes).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
-      (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 RODATA_LO) := by
-  have h : initialState submission .verify (msg, pk, sig) =
-    ((((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase verifyImage)) roBytes).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
-      (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (dataBase verifyImage)) := rfl
-  rw [h, dataBase_verify]
 theorem data_zero (b n : Nat) (bs : List (BitVec 8)) (a : Word) (hl : bs.length = n) (hb : b + n + 8 < 2 ^ 64) (h : a.toNat < b) :
     (dataSt b bs).getMem a = 0 := (load_ne _ b n bs a hl hb (.inl h)).trans rfl
-theorem ro_at {i : Nat} (hi : i < 155) : (dataSt RODATA_LO roBytes).getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0 :=
-  (load_word roBytes i RODATA_LO _ (by rw [ro_len]; decide) (by rw [ro_len]; omega)).trans (ro_words i hi)
 theorem seed_lo (sk : SecretKey) : sk.extractLsb' 128 64 = (skSeedOf sk).extractLsb' 0 64 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [skSeedOf, hi, show i < 128 by omega]
 theorem seed_hi (sk : SecretKey) : sk.extractLsb' 192 64 = (skSeedOf sk).extractLsb' 64 64 := by

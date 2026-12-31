@@ -106,8 +106,6 @@ structure NG (ng n2 n3 : ℕ) : Prop where
   a : ∀ t : Fin ng, (univ.filter fun o : Fin ng => o.val % 32 = t.val % 32).card = 1
   b : ∀ t : Fin ng, (univ.filter fun o : Fin ng => o.val % 2 = t.val % 2 ∧ o.val % 32 ≠ t.val % 32).card = n2
   c : 1 + n2 + n3 = ng
-theorem ng16 : NG 16 7 8 := ⟨by norm_num, by norm_num, by decide +kernel, by decide +kernel, rfl⟩
-theorem ng32 : NG 32 15 16 := ⟨by norm_num, by norm_num, by decide +kernel, by decide +kernel, rfl⟩
 variable {I : Type} [Fintype I] [DecidableEq I]
 def MB (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m k ng g : ℕ) (P : ℕ → Prop) (B : ℚ) : Prop := ∀ (tw : Fin ng) (te : Fin g) (l0 l : L16) (π : P512S.Pth k),
   umean (I → Fin ng) (fun w => umean (I → L16) fun r => umean (I → Fin g × Om0) fun z => umean (Th1 I k) fun θ => if P (S0 ls sc w tw te l0 l π r z θ) then X0 L m w tw te l0 l π r z θ else 0) ≤ B

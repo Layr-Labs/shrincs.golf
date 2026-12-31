@@ -130,8 +130,6 @@ theorem u0_le (l y) : u0 l y ≤ 10 := by unfold u0; have := dg_spec y.2; split_
 theorem u1_le (l y) : u1 l y ≤ 13 := by unfold u1; have := dg_spec y.2; split_ifs <;> omega
 theorem u2_le (l y) : u2 l y ≤ 20 := by unfold u2; have := dg_spec y.2; split_ifs <;> omega
 theorem nQ_c0 (a b : ℕ) : nQ a b 0 = 0 := by unfold nQ; simp
-theorem nQ_full : nQ 10 13 20 = 255 := by
-  unfold nQ; rw [sum_congr rfl fun k _ => if_pos (by have := dg_spec k; omega)]; simp
 theorem sum_if {G : Prop} [Decidable G] {a b c : ℕ} {Q : Fin 255 → Prop} [DecidablePred Q] (h : ∀ k, Q k ↔ G ∧ dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c) :
     (∑ k, if Q k then 1 else 0) = if G then nQ a b c else 0 := by
   simp only [h]; by_cases g : G <;> simp [g, nQ]
@@ -1196,35 +1194,10 @@ open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_
 open P512S hiding Bd G_eq K1OK KDOK LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gU gU_dep gU_le gU_nonneg gt_eq instNonemptyWd instTape k1_of_kd k1_sum law8 lawC_spec law_ok load mean_prod mean_two mom mom_split mom_succ nQ okS one own_leaf own_sum pairRound pb_eq pbn pr pr_K1 pr_KD pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg round_law rounds_ok run_sound sT_le same scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open PWS
 open ShrincsGolfCandidate.CodeW (Choice owner coveredLast meets leafSent child roundL roundN)
-theorem ownT_child {r : ℕ} (h2 : 2 ≤ r) (h14 : r < 14) (o : ℕ) (x : Leaf) : ownT (child r o x.val) = shift (ownT o) x := by
-  have e : roundL r = 3 := by unfold roundL; rw [if_neg (by omega), if_pos h14]
-  have := x.isLt
-  unfold ownT child shift; rw [e]; simp only [Prod.mk.injEq, Fin.ext_iff]; omega
-theorem owner_lt (U : ℕ) (c : Choice) : owner U c 14 < 512 := by
-  rw [owner, dif_pos (by omega)]; exact Nat.mod_lt _ (by decide)
 def lst (c : Choice) : SigL := (Fin.cast (by decide) (c.lf 14), Fin.cast (by decide) (c.wd 14))
-theorem lst_leaf (c : Choice) : c.leaf 14 = (lst c).1.val := rfl
-theorem lst_dig (c : Choice) (d : ℕ) : c.digit 14 d = dg (lst c).2 d := rfl
 variable {I : Type}
-theorem covLast_iff (U : ℕ) (H : I → Choice) (t : Choice) :
-    coveredLast U (Set.range H) t ↔ ∀ d < 3, ∃ i, ownT (owner U (H i) 14) = ownT (owner U t 14) ∧ meetL d (lst t) (lst (H i)) := by
-  unfold coveredLast
-  simp only [Set.exists_range_iff, ownT_inj (owner_lt _ _) (owner_lt _ _)]
-  refine forall_congr' fun d => forall_congr' fun _ => exists_congr fun i => and_congr_right fun _ => ?_
-  unfold meets leafSent meetL
-  rw [show roundL 14 = 2 from rfl]
-  simp only [lst_leaf, lst_dig]
 section
 attribute [local instance 10] Classical.propDecidable
-theorem cL_real [Fintype I] (U : ℕ) (H : I → Choice) {o : ℕ} (t : SigL → Choice) (ho : ∀ x, owner U (t x) 14 = o) (hx : ∀ x, lst (t x) = x) :
-    cL (fun i => ownT (owner U (H i) 14)) (ownT o) (fun i => lst (H i)) = ShrincsGolfCandidate.CodeW.umean SigL fun x => if coveredLast U (Set.range H) (t x) then 1 else 0 := by
-  unfold cL
-  simp only [covLast_iff, ho, hx]
-  unfold ShrincsGolfCandidate.M167_2832.OccFirewall.umean ShrincsGolfCandidate.CodeW.umean
-  congr 1
-  refine Finset.sum_congr rfl fun x _ => ?_
-  beta_reduce
-  congr
 end
 end PWL
 end

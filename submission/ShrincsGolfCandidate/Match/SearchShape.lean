@@ -83,18 +83,6 @@ lemma lt_tauH (r : V → V → Bool) (xs ys : List V) (T s : ℕ) :
     have := card_le_card this
     rw [card_range] at this
     exact this
-theorem disc_take (r : V → V → Bool) (xs ys : List V) (T : ℕ)
-    (h : T ≤ (disc r xs ys (xs.length + ys.length)).length) :
-    (disc r xs ys (xs.length + ys.length)).take T = (disc r xs ys (tauH r xs ys T)).take T := by
-  set K := xs.length + ys.length
-  have hle : tauH r xs ys T ≤ K := (card_filter_le _ _).trans (card_range _).le
-  have hT : T ≤ (disc r xs ys (tauH r xs ys T)).length := by
-    by_contra hc
-    rcases lt_or_eq_of_le hle with hk | hk
-    · exact absurd ((lt_tauH r xs ys T _).2 ⟨hk, not_le.1 hc⟩) (lt_irrefl _)
-    · rw [hk] at hc; exact hc h
-  obtain ⟨t, ht⟩ := disc_prefix r xs ys hle
-  rw [← ht, List.take_append_of_le_length hT]
 lemma mem_take_of (l : List V) {i k : ℕ} {x : V} (h : i < k) (hx : l[i]? = some x) : x ∈ l.take k :=
   List.mem_of_getElem? (i := i) (by rw [List.getElem?_take, if_pos h, hx])
 lemma notMem_take_of (l : List V) (hl : l.Nodup) {i : ℕ} {x : V} (hx : l[i]? = some x) : x ∉ l.take i := by

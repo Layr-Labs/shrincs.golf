@@ -17,7 +17,7 @@ inductive PrfCall where
   | ht (l : Fin 4) (tree : TreeN l.val) (c : Fin (PairedVerify.NewRow.calls l.val))
   deriving DecidableEq
 def prfQuery (sk : BitVec 128) : PrfCall → Query
-  | .guard pos j => wireBgsPrf pos.val 14 0 j.val sk
+  | .guard pos j => wireBgsPrf pos.val 0 0 j.val sk
   | .ht l tree c => wireHtCall l.val tree.val c.val sk
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
 section
@@ -33,7 +33,7 @@ theorem pairedCall_inj {l k t u i j : Nat} {s z : BitVec 128}
   exact ⟨a,b,c,d⟩
 theorem pairedCall_ne_fts {l t i j : Nat} (s z : BitVec 128) (pos : Nat)
     (hl : l < 4) (ht : t < 2^64) (hi : i < PairedVerify.NewRow.calls l) (hj : j < 63) :
-    wireHtCall l t i s ≠ wireBgsPrf pos 14 0 j z := by
+    wireHtCall l t i s ≠ wireBgsPrf pos 0 0 j z := by
   intro e
   have h := wirePrf_inj (hl.trans (by decide)) (by decide) ht (bgsWord1_lt pos 0 0)
     ((hi.trans_le (pairedCalls_bound l hl)).trans (by decide)) (hj.trans (by decide))
@@ -69,10 +69,6 @@ theorem prfQuery_injective : Function.Injective
       obtain rfl := Fin.ext ht
       obtain rfl := Fin.ext hc
       exact Prod.ext hk rfl
-theorem prfAny_roundtrip (sk : BitVec 128) (c : PrfCall) :
-    prfAny (prfQuery sk c) = some (sk,c) :=
-  S2795.Red.decodeBy_eq (a := (sk,c)) (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2)
-    (fun _ _ _ _ e => prfQuery_injective e) trivial
 abbrev Fe : Type := Fin P_F
 abbrev Grp : Type := (l : Fin 4) × TreeN l.val
 abbrev CoefTab : Type := (g : Grp) → Fin (PairedVerify.NewRow.count g.1.val) → Fe

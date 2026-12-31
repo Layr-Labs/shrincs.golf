@@ -30,7 +30,5 @@ def hlpPathBody : List (BitVec 32) := [
   0xf6128293#32, 0x406e8eb3#32, 0x00553023#32, 0x01d53423#32, 0x01050513#32, 0xfab51ae3#32, 0x7d50106f#32, 0x001f1293#32,
   0x01e282b3#32, 0x53c0106f#32, 0x00591293#32, 0x005482b3#32, 0x0182b303#32, 0x006a3023#32, 0x8fcff06f#32
 ]
-theorem hlpPathLoop_length : hlpPathLoop.length = 13 := rfl
 theorem hlpPathHead_length : hlpPathHead.length = 6 := rfl
-theorem hlpPathBody_length : hlpPathBody.length = 47 := rfl
 end ShrincsGolfCandidate.S2769.Machine

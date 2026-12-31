@@ -41,7 +41,6 @@ local notation "P" => (358891558861927285684027906275690938369 : Nat)
 local notation "M43" => (8796093022207 : Nat)
 local notation "C21" => (2097151 : Nat)
 local notation "K2" => (4157528342528 : Nat)
-theorem P_eq : TreeField.modulus = P := by decide
 theorem limbs_dec (a : Nat) : a = a % R + R * (a / R % R) + R2 * (a / R2) := by
   have h1 := Nat.div_add_mod a R
   have h2 := Nat.div_add_mod (a / R) R

@@ -954,17 +954,6 @@ theorem weighted (s : World U q → ι) (a : ι → ℚ) (k : ℕ) :
   apply umean_congr
   intro w
   simp [mul_ite]
-theorem score_bound (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
-    (s : World U q → ι) (r : ι → ℚ) (hr : ∀ j, 0 ≤ r j)
-    (u v : ι → ℚ) (d : ∀ j, component s 1 j ≤ u j) (e : ∀ j, component s 2 j ≤ v j) :
-    umean (Fin q → Selection) (fun H => umean (Pth U) fun p =>
-      PathClip.charge t (View.Route.pathCov U (Set.range H) p)) ≤
-    ∑ j, ((1-r j)^2*v j + 2*t*r j*u j) := by
-  refine le_trans (budget U q hu t (fun w => r (s w)) (fun w => hr _)) ?_
-  rw [umean_add,weighted s (fun j => (1-r j)^2) 2,
-    weighted s (fun j => 2*t*r j) 1,← sum_add_distrib]
-  exact sum_le_sum fun j _ => add_le_add (mul_le_mul_of_nonneg_left (e j) (sq_nonneg _))
-    (mul_le_mul_of_nonneg_left (d j) (mul_nonneg (by positivity) (hr j)))
 theorem scored_discount (hu : Pair54.Lane.Route U) {t : ℚ} (ht : 0 ≤ t)
     (s : World U q → ι) (r : ι → ℚ) (hr : ∀ j, 0 ≤ r j) (rr : ∀ j, r j ≤ 1)
     (u v : ι → ℚ) (d : ∀ j, component s 1 j ≤ u j) (e : ∀ j, v j ≤ component s 2 j) :
@@ -2833,15 +2822,6 @@ theorem damp_mono (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (min_le_min le_rfl (mul_le_of_le_one_left hx ua))
     (min_le_min le_rfl (mul_le_of_le_one_left hy ub))
     (le_min ht (mul_nonneg hb hy)) (le_min ht hx)) le_rfl
-theorem damp_pay (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    damp t a b x y ≤ ((a^2 + b^2) / 2) * (x*y) := by
-  have h := mul_nonneg (sq_nonneg (a-b)) (mul_nonneg hx hy)
-  unfold damp cap
-  refine (min_le_left _ _).trans ?_
-  refine (mul_le_mul (min_le_right t (a*x)) (min_le_right t (b*y))
-    (le_min ht (mul_nonneg hb hy)) (mul_nonneg ha hx)).trans ?_
-  linarith only [h]
 theorem damp_total [DecidableEq ι] (ht : 0 ≤ t) (s : Finset ι) (f a : ι → ℚ)
     (hf : ∀ i, 0 ≤ f i) (ha : ∀ i, 0 ≤ a i) (ua : ∀ i, a i ≤ 1) :
     charge t (∑ i ∈ s, f i) ≤
@@ -3206,24 +3186,6 @@ set_option maxRecDepth 8192
 variable {U q : ℕ}
 def allowance (v w : ℕ → Rows) (U q p d : ℕ) :=
   ∑ i : Fin 79, credit p d (digits v U q 1 i.val + Clip.err) (digits w U q 2 i.val)
-theorem credited [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    {v w : ℕ → Rows} (hv : Ended q 1 v) (hw : Ended q 2 w)
-    (h1 : Heads U 1) (h2 : Heads U 2)
-    {t : ℚ} (ht : 0 ≤ t) {p d : ℕ} (hd : 0 < d) (hp : t ≤ (p:ℚ)/d) :
-    umean (Fin q → Selection) (fun H => umean (Pth U) fun y =>
-      PathClip.charge t (View.Route.pathCov U (Set.range H) y)) ≤
-      High.Cache.Paired.pairedMean U q 2 - (↑(allowance v w U q p d) : ℚ)/(2^196 : ℚ) := by
-  have E : (↑(2^196 : ℕ) : ℚ) = 2^196 := by norm_num
-  rw [← E]
-  refine computed hu ht hd hp (by positivity)
-    (fun i => digits v U q 1 i.val + Clip.err)
-    (fun i => digits w U q 2 i.val) ?_ ?_
-  · intro i
-    rw [le_div_iff₀ (by positivity),mul_comm,E,Nat.cast_add]
-    exact (limits hu hv h1 (.inl rfl) lq hq i).2
-  · intro i
-    rw [div_le_iff₀ (by positivity),mul_comm,E]
-    exact (limits hu hw h2 (.inr rfl) lq hq i).1
 end
 end Pair54.Row.Live.Radix.PairedRows
 -- 2026-12-18, Kasimir. Apply the certified Radix result reader from
@@ -3261,23 +3223,6 @@ theorem readout [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (second_ok U k true) (checked k).first hw hy hq).symm
 def returnAt (u v p d : ℕ) :=
   ∑ i : Fin 79, credit p d (get u i.val + Clip.err) (get v i.val)
-theorem measured [NeZero U] (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (first : Rules 1 g) (later : Rules 2 g)
-    (h1 : Heads U 1) (h2 : Heads U 2)
-    (hv : grids q 1 g 6 = v) (hw : grids q 2 g 6 = w)
-    {t : ℚ} (ht : 0 ≤ t) {p d : ℕ} (hd : 0 < d) (hp : t ≤ (p:ℚ)/d) :
-    umean (Fin q → Selection) (fun H => umean (Pth U) fun y =>
-      PathClip.charge t (View.Route.pathCov U (Set.range H) y)) ≤
-      High.Cache.Paired.pairedMean U q 2 -
-      (↑(returnAt (gather q U 1 v) (gather q U 2 w) p d) : ℚ)/(2^196 : ℚ) := by
-  have e : allowance (grids q 1 g) (grids q 2 g) U q p d =
-      returnAt (gather q U 1 v) (gather q U 2 w) p d := by
-    unfold allowance returnAt
-    apply sum_congr rfl
-    intro i _
-    rw [readout hu lq hq (.inl rfl) first h1 hv i,readout hu lq hq (.inr rfl) later h2 hw i]
-  rw [← e]
-  exact credited hu lq hq (ended hq first) (ended hq later) h1 h2 ht hd hp
 end
 end Pair54.Row.Live.Radix.PairedRows
 -- 2026-12-18, Kasimir. Apply the certified Radix result reader from
@@ -3331,11 +3276,6 @@ set_option maxRecDepth 8192
 variable {q k n : ℕ} {u v : Rows} {g : High.Cache.Paired.Face.Laws}
 def cacheSide (q : ℕ) (g : High.Cache.Paired.Face.Laws) (v : Rows) (e f : ℕ) (xs : ℕ → Rows) :=
   High.Cache.scan 8 fun x => Flow.same (side q g v e f x) (xs x)
-theorem side_cached {e f x : ℕ} {xs : ℕ → Rows}
-    (h : cacheSide q g v e f xs = true) (hx : x < 8) :
-    side q g v e f x = xs x := by
-  unfold cacheSide at h
-  exact beq_iff_eq.mp (High.Cache.scanned h hx)
 theorem seed_grid (h : Flow.same (Flow.cells q 7 fun a b _ => atH (book k).base a b 0) v = true) :
     grids q k g 0 = v := by
   rw [grids]
@@ -3457,16 +3397,6 @@ theorem row_scan {m den : ℕ} {g : ℕ → ℕ} {xs : List ℕ}
   have hi := scanned hh (show i < m+1 by omega)
   have ht := scanned hi (show t < m+1-i by omega)
   exact Nat.eq_of_beq_eq_true ht
-theorem fast_ok {r : Bool} {e f a b z : ℕ} {xs : List ℕ}
-    (h : rowFast r e f a b z xs = true) :
-    Coeffs (a+b+z) (rate r e f a b z) xs := by
-  simp only [rowFast,Bool.and_eq_true] at h
-  obtain ⟨⟨good,money⟩,rows⟩ := h
-  refine ⟨good,Radix.budget_sound money,?_⟩
-  intro i t hit d hd
-  have term := row_scan rows hit hd
-  rw [sumsAt,fast_edges] at term
-  exact (integer_eq r e f a b z i t d).trans term
 end
 end Pair54.Row.Live.High.Cache.Paired.Face
 -- 2026-12-18, Kasimir. Project one cached list of signed terms onto
@@ -3550,10 +3480,6 @@ def proposeEdges (rear : Bool) (e f : ℕ) : Rows := Id.run do
     row.reverse.map fun (d,s,l,r) => (d+2^23).toNat + (s <<< 24) + (r <<< 27) + (l <<< 219)
 elab "scoredEdges " label:ident r:num e:num f:num : command => do
   Split.proofTable label.getId (proposeEdges (r.getNat != 0) e.getNat f.getNat)
-theorem terms_ready {r : Bool} {e f : ℕ} {T : Rows}
-    (h : scan 24 (termsOk r e f T) = true) :
-    ∀ d < 24, termsOk r e f T d = true :=
-  fun _ hd => scanned h hd
 end Pair54.Row.Live.High.Cache.Paired.Face
 -- 2026-12-18, Kasimir. Compose the signed sparse coefficients with the
 namespace Pair54.Row.Live.High.Cache.Paired.Face
@@ -3852,19 +3778,6 @@ def direct (q k : ℕ) (g : Laws) (v : Rows) :=
       let val := fun e f => liftDot (g false e f a b a) i o (packedRear q g v e f)
       if k = 1 then mean2 (val 8 0) (val 9 0) else
         mean4 (val 8 8) (val 8 9) (val 9 8) (val 9 9)
-theorem direct_eq (q k : ℕ) (g : Laws) (v : Rows) :
-    direct q k g v = front q k g (rear q g v) := by
-  have E (e f : ℕ) : packedRear q g v e f = fun x => packedRead (rear q g v e f x) :=
-    funext (virtual_eq q g v e f)
-  simp only [direct,E]
-  rfl
-open Radix.PairedRows in
-theorem route {q k n : ℕ} {u v : Rows} {g : Laws}
-    (h : grids q k g n = v)
-    (hu : Flow.same (direct q k g v) u = true) :
-    grids q k g (n+1) = u := by
-  rw [direct_eq] at hu
-  exact go h hu
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Quick
 -- 2026-12-18, Kasimir. Use only the first moment on the smallest loads.
@@ -3954,7 +3867,4 @@ elab "scoredMarks " name:ident "[" fields:num,* "]" : command => do
 def terminal (q U k : ℕ) (g : High.Cache.Paired.Face.Laws) (v : Flow.Rows)
     (z : ℕ) : Prop :=
   grids q k g 6 = v ∧ gather q U k v = z
-theorem reached {q U u y : ℕ} {g : High.Cache.Paired.Face.Laws} {v w : Flow.Rows}
-    (m : terminal q U 1 g v u) (s : terminal q U 2 g w y) :
-    Checked g U q u y := ⟨v,w,m.1,s.1,m.2,s.2⟩
 end Pair54.Row.Live.Radix.PairedRows

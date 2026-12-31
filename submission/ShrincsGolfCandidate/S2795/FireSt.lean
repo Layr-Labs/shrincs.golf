@@ -8,13 +8,6 @@ theorem Zt.leaf {t : Choice} (h : Zt t) (r : Nat) : t.leaf r = 0 := by
   unfold Choice.leaf; split_ifs
   · rw [h.2]; rfl
   · rfl
-theorem Zt.owner {t : Choice} (h : Zt t) (U : Nat) : ∀ r ≤ 15, owner U t r = 0
-  | 0, _ => by rw [owner_zero, h.1]; exact Nat.zero_mod _
-  | r + 1, hr => by rw [owner_succ _ _ hr, h.owner U r (by omega), h.leaf]; simp [child]
-theorem child0 (r x : Nat) (hx : x < 2 ^ roundL r) : child r 0 x = x := by
-  have : 2 ^ roundL r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
-  unfold child; rw [Nat.zero_mul, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
-theorem known_last (S : Set Choice) (o : Nat) : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_iff (S : Set Choice) {r : Nat} (hr : r < 14) (o : Nat) :
     known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
@@ -38,57 +31,6 @@ structure Kp (U : Nat) (t : Choice) (HL Rel : Nat → Nat → Prop) (c c' : Choi
   wd : c'.wd = c.wd
 theorem Kp.refl (HL Rel : Nat → Nat → Prop) (c : Choice) : Kp U t HL Rel c c :=
   ⟨fun _ _ _ _ _ h => h, fun _ _ _ _ _ h h' => ⟨h, h'⟩, id, rfl, rfl⟩
-theorem digit_wd {c c' : Choice} (h : c'.wd = c.wd) (r d : Nat) : c'.digit r d = c.digit r d := by
-  unfold Choice.digit Choice.digits; rw [h]
-theorem meets_congr {c c' : Choice} {r : Nat} (hl : c'.leaf r = c.leaf r) (h : c'.wd = c.wd) (d : Nat) : meets r d t c' ↔ meets r d t c := by
-  unfold meets; rw [hl, digit_wd h]
-theorem known_keep {H H' : ι → Choice} {ρ : Nat} {Rel : Nat → Nat → Prop}
-    (hk : ∀ i r o, 1 ≤ r → r ≤ 14 → Rel r o → owner U (H i) r = o → owner U (H' i) r = o)
-    (hcl : ∀ r, ρ ≤ r → r < 14 → ∀ o, Rel r o → ¬ opened U (Set.range H) r o → known U (Set.range H) r o → ∀ x < 2 ^ roundL r, Rel (r + 1) (child r o x)) :
-    ∀ k r o, r + k = 14 → 1 ≤ r → ρ ≤ r → Rel r o → known U (Set.range H) r o → known U (Set.range H') r o := by
-  have hop : ∀ r o, 1 ≤ r → r ≤ 14 → Rel r o → opened U (Set.range H) r o → opened U (Set.range H') r o := fun r o h1 h2 h3 h => by
-    obtain ⟨i, hi⟩ := op_iff.mp h
-    exact op_iff.mpr ⟨i, hk i r o h1 h2 h3 hi⟩
-  intro k
-  induction k with
-  | zero => intro r o hr h1 _ h2 h; obtain rfl : r = 14 := by omega
-            exact hop _ _ h1 le_rfl h2 h
-  | succ k ih =>
-    intro r o hr h1 hρ h2 h
-    by_cases ho : opened U (Set.range H) r o
-    · exact opened_known (by omega) (hop _ _ h1 (by omega) h2 ho)
-    · have hc := hcl r hρ (by omega) o h2 ho h
-      rcases (known_iff _ (by omega) _).mp h with h | h
-      · exact absurd h ho
-      · exact (known_iff _ (by omega) _).mpr (.inr fun x hx => ih _ _ (by omega) (by omega) (by omega) (hc x hx) (h x hx))
-theorem Cv.keep (ρ : Nat) {pr ao HL HS Rel : Nat → Nat → Prop} {H H' : ι → Choice} (h : Cv U t pr ao (fun _ _ => False) (fun _ _ => False) H)
-    (hk : ∀ i, Kp U t HL Rel (H i) (H' i))
-    (hcl : ∀ r, ρ ≤ r → r < 14 → ∀ o, Rel r o → ¬ opened U (Set.range H) r o → known U (Set.range H) r o → ∀ x < 2 ^ roundL r, Rel (r + 1) (child r o x))
-    (hs : ∀ r < 14, ∀ d < roundL r, ¬ HL r d → ¬ ao r d → ∀ x < 2 ^ roundL r, blk (roundL r) d x → HS r x ∨ (Rel (r + 1) x ∧ (pr r x ∨ ρ ≤ r + 1))) :
-    Cv U t pr ao HL HS H' := by
-  refine ⟨fun r hr d hd => ?_, fun d hd => ?_⟩
-  · by_cases hL : HL r d
-    · exact .inl hL
-    refine .inr ?_
-    rcases h.1 r hr d hd with h1 | ⟨i, h1, h2⟩ | ⟨h1, h2⟩
-    · exact h1.elim
-    · exact .inl ⟨i, (hk i).a r hr d hd hL h1 h2⟩
-    · refine .inr ⟨h1, fun x hx hb => ?_⟩
-      rcases hs r hr d hd hL h1 x hx hb with h3 | ⟨h3, h5⟩
-      · exact .inl h3
-      refine .inr ?_
-      have h4 := (h2 x hx hb).resolve_left id
-      split_ifs with hp
-      · rw [if_pos hp] at h4
-        obtain ⟨i, hi⟩ := op_iff.mp h4
-        exact op_iff.mpr ⟨i, (hk i).rel _ _ (by omega) (by omega) h3 hi⟩
-      · rw [if_neg hp] at h4
-        exact known_keep (fun i => (hk i).rel) hcl (13 - r) _ _ (by omega) (by omega) (h5.resolve_left hp) h3 h4
-  · obtain ⟨i, h1, h2⟩ := h.2 d hd
-    refine ⟨i, (hk i).a14 h1, ?_⟩
-    rw [meets_congr (hk i).l14 (hk i).wd]
-    unfold leafSent at h2 ⊢
-    rwa [(hk i).l14, digit_wd (hk i).wd]
 theorem Cv.fill {n : Nat} {pr ao HL HS pr' ao' : Nat → Nat → Prop} {H : Fin n → Choice} {f : Choice} (h : Cv U t pr ao HL HS H)
     (hpr : ∀ r < 14, ∀ d < roundL r, ¬ HL r d → ∀ x < 2 ^ roundL r, pr' r x → pr r x ∨ HS r x)
     (hao : ∀ r d, ao' r d → ao r d ∨ HL r d)
@@ -121,8 +63,6 @@ theorem Cv.fill {n : Nat} {pr ao HL HS pr' ao' : Nat → Nat → Prop} {H : Fin 
           · exact knownRev_mono hsub _ _ h3
   · obtain ⟨i, h1⟩ := h.2 d hd
     exact ⟨i.succ, by simpa using h1⟩
-theorem blk_zero {L d : Nat} (h : blk L d 0) : False := h.2 rfl
-theorem not_blk_zero {L d x : Nat} (h : blk L d x) : x ≠ 0 := fun e => blk_zero (e ▸ h)
 def pr (c r x : Nat) : Prop := 16 * r + x < c ∧ ¬ (r = 1 ∧ x = 8)
 def ao (e0 e1 r d : Nat) : Prop := r = 0 ∧ d < e0 ∨ r = 1 ∧ d < e1
 def no2 : Nat → Nat → Prop := fun _ _ => False

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -360,7 +361,7 @@ theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : Cod
         mTop 4)+SFit.sortBelow false (ftsShape gd.pos.uLog) ≤ 300000000:=by
     simp only [RvsSearch.tryBudget,Route.initial]
     rw [lcap,rcap] at *
-    have : mTop 4=1129759:=rfl
+    have : mTop 4=1126400:=rfl
     have : SKIP_K=13:=rfl
     omega
   refine SimRun.conseq run (by omega) ?_

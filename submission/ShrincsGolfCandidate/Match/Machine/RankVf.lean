@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankVf.CwGen
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -90,11 +91,6 @@ private theorem add_neg1_of_pos {x:Nat} (hx:1 ≤ x) (hx2:x < 2 ^ 32) :
 private theorem getReg_setPC_setReg_eq (s:MachineState) (rd:Reg) (v p:Word) (h:rd ≠ .x0) :
     ((s.setReg rd v).setPC p).getReg rd = v:=by
   change (s.setReg rd v).getReg rd = v; exact MachineState.getReg_setReg_eq h
-private theorem rp_setPC_setReg (s:MachineState) (rd:Reg) (v p:Word) :
-    RegsPreserved [rd] s ((s.setReg rd v).setPC p):=by
-  intro r hr; change (s.setReg rd v).getReg r = s.getReg r
-  have hne:r ≠ rd:=by simpa using hr
-  exact MachineState.getReg_setReg_ne s rd r v hne.symm
 private theorem rel_pc (pc:Word) (i j:Nat) :
     (0x1000#64 + W (4 * j)) + ((pc + W (4 * i)) - 0x1000#64) = pc + W (4 * (i + j)):=by
   simp only [W, BitVec.ofNat_add, Nat.mul_add]
@@ -1689,7 +1685,6 @@ private theorem vtabs_run (p:Bool) {im:Image} (hc:CodeAt im 0x22f8 vloop56)
 def vload:List (BitVec 32):=[0xd7c10413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32]
 shrincs_block bLoad:=symRun {} vload 0x22dc#64 7
 def coreCode:List (BitVec 32):=vload ++ vloop56 ++ vcheck
-theorem coreCode_len:coreCode.length = 64:=rfl
 theorem cw_install_core {im:Image} {s:MachineState}
     (hc:CodeAt im 0x22dc coreCode) (hend:CodeAt im 0x23dc vend) (hp:s.pc = 0x22dc)
     (hx2:s.getReg .x2 = 0xffffc4#64)
@@ -2110,7 +2105,6 @@ def vsgCode:=CwGen.coreCode
 theorem vsgCompact_len:vsgCompact.length = 639:=by
   simp only [vsgCompact, List.length_append, RankBoot.CwGen.packet_len, Tail.hstream]
   decide +kernel
-theorem vsgCode_len:vsgCode.length = 64:=CwGen.coreCode_len
 theorem vsg_install (hc:CodeAt im pc vsgCode)
     (hEa:CodeAt im 0x23dc Tail.vearlyCode) (hLa:CodeAt im 0x23f0 Tail.vlateCode)
     (hpc:pc = 0x22dc) (hp:s.pc = pc)

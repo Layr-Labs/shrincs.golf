@@ -947,19 +947,6 @@ theorem mix_le (U q k : ℕ) :
     (mul_le_mul_of_nonneg_left (est false) (by norm_num))) (by norm_num)) ?_
   refine le_trans ?_ (Up.ceil_units _ (by decide))
   simp only [Up.units,Nat.cast_ofNat,Nat.cast_add,Nat.cast_mul,mul_div_assoc,add_div,le_refl]
-theorem fits {b n d : ℕ} (e : b+d=248) (hk : k = 1 ∨ k = 2) (h : amount U q k ≤ n*2^d) :
-    Fits U q k (Loss.units b n) := by
-  refine ⟨_,envelope U q hk,(mix_le U q k).trans ?_⟩
-  rw [Up.units,Loss.units,← e,pow_add]
-  refine le_trans (div_le_div_of_nonneg_right (Nat.cast_le.mpr h) (by positivity)) ?_
-  rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_div_mul_right _ _ (by positivity)]
-theorem ceilings_of (hi : i < 3)
-    (h1 : amount (owners i) q 1 ≤ (Window.source7 i q).mean * 2^48)
-    (h2 : amount (owners i) q 2 ≤ (Window.source7 i q).sec * 2^16) :
-    marginal (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    marginal (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
-  ⟨(fits (b := 200) rfl (.inl rfl) h1).bound (PWK.owner_route hi) (.inl rfl),
-   (fits (b := 232) rfl (.inr rfl) h2).bound (PWK.owner_route hi) (.inr rfl)⟩
 end
 end Pair54.Row.Live.High.Local
 namespace Pair54.Row.Live.High.Local
@@ -996,12 +983,5 @@ theorem wide_eq (h : U ≠ 16) (s : Bool) : start U q k s = wide U q k := by
   unfold start wide first
   rw [row_eq (V := 64) (t := false) (.inr ⟨h,by decide⟩),
       row_eq (r := 1) (V := 64) (t := false) (.inr ⟨h,by decide⟩)]
-theorem wide_le {n : ℕ} (h : U ≠ 16) (e : wide U q k ≤ n) : amount U q k ≤ n := by
-  rw [amount,wide_eq h,wide_eq h,ceilQ]
-  omega
-theorem narrow_le {n x y : ℕ} (hx : start 16 q k true ≤ x) (hy : start 16 q k false ≤ y)
-    (e : 3*x+5*y ≤ 8*n) : amount 16 q k ≤ n := by
-  rw [amount,ceilQ]
-  omega
 end
 end Pair54.Row.Live.High.Local

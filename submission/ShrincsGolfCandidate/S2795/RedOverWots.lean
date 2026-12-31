@@ -64,23 +64,6 @@ theorem shiftRaw_shiftRaw (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c 
     rw [e, e]
 def shiftAns : BitVec 256 ≃ BitVec 256 := ⟨shiftRaw l.val c, shiftRaw l.val c, shiftRaw_shiftRaw l c, shiftRaw_shiftRaw l c⟩
 variable {c}
-theorem decode_shiftAns (hc : c < htCarryT l.val) (y : BitVec 256) :
-    decodeHWotsTarget l.val c (shiftAns l c y) = decodeHWotsTarget l.val 0 y := by
-  obtain ⟨h1, h2, h3⟩ := nums l
-  change decodeHWotsTarget l.val c (shiftRaw l.val c y) = _
-  unfold decodeHWotsTarget decodeHWots
-  dsimp only
-  by_cases h : hWotsX y < K_HIT_144 * htCarryT l.val * N_HTX l.val
-  · obtain ⟨e1, -⟩ := shiftRaw_fields l c y h
-    rw [e1, if_pos ((putT_lt h1 h2 (swapC_lt l.val c) _ _).2 h), if_pos h]
-    dsimp only
-    rw [putT_mod h1, putT_digit h1 h2 (swapC_lt l.val c)]
-    have e : swapC l.val c (hWotsX y / N_HTX l.val % htCarryT l.val) = c ↔ hWotsX y / N_HTX l.val % htCarryT l.val = 0 := by
-      unfold swapC; rw [if_pos hc]
-      exact ⟨fun h => by rw [← Equiv.swap_apply_left 0 c] at h; exact (Equiv.swap 0 c).injective h, fun h => by rw [h, Equiv.swap_apply_left]⟩
-    simp only [e]
-  · have e : shiftRaw l.val c y = y := if_neg h
-    rw [e, if_neg h]
 end
 section
 variable {β : Type} (dec : BitVec 256 → Option β) (ok : β → Bool) (f : Nat → BitVec 256)
@@ -127,24 +110,6 @@ theorem readsFrom_congr {f' : Nat → BitVec 256} : ∀ {n ctr k}, (∀ j, j < c
     rcases dec (f' ctr) with _ | v
     · exact ih k
     · simp only [ih]
-theorem searchV_congr {dec' : BitVec 256 → Option β} {f' : Nat → BitVec 256} : ∀ {fuel ctr k},
-    (∀ n < fuel, ReadsFrom dec ok f n ctr k → dec' (f' (ctr + n)) = dec (f (ctr + n))) → searchV dec' ok f' fuel ctr k = searchV dec ok f fuel ctr k
-  | 0, _, _, _ => rfl
-  | fuel + 1, ctr, k, h => by
-    unfold searchV
-    have h0 := h 0 (by omega) trivial
-    rw [Nat.add_zero] at h0
-    rw [h0]
-    have hs : ∀ n < fuel, ReadsFrom dec ok f (n + 1) ctr k → dec' (f' (ctr + 1 + n)) = dec (f (ctr + 1 + n)) := fun n hn hr => by
-      have := h (n + 1) (by omega) hr; rwa [Nat.add_right_comm ctr 1 n]
-    rcases hd : dec (f ctr) with _ | v
-    · exact searchV_congr fun n hn hr => hs n hn ((readsFrom_none hd).2 hr)
-    · dsimp only
-      split_ifs with hv
-      · rfl
-      · rcases k with _ | k
-        · rfl
-        · exact searchV_congr fun n hn hr => hs n hn ((readsFrom_some hd).2 ⟨by simpa using hv, k, rfl, hr⟩)
 theorem searchV_some {c : Nat} {v : β} : ∀ {fuel ctr k}, searchV dec ok f fuel ctr k = some (c, v) →
     ∃ n < fuel, c = ctr + n ∧ ReadsFrom dec ok f n ctr k ∧ dec (f c) = some v ∧ ok v = true ∧ ∀ m, n < m → ¬ ReadsFrom dec ok f m ctr k
   | 0, _, _, h => by cases h

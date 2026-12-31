@@ -8,8 +8,6 @@ local notation "cE" => PkE.circuitCharge
 open S2795.Red (prfMsgFrame)
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open scoped ENNReal
-theorem guess_indep_ans (w : Plant) (sd : List PairedVerify.Item) (sw : Words) (q : Query) (y y' : BitVec 256) :
-    J3.Guess w (sd, sw, q, y) ↔ J3.Guess w (sd, sw, q, y') := Iff.rfl
 theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   have e : cE / 2 = fr (2 ^ 59 + 135) (135 * 2 ^ 180) := by
     rw [PkE.cE_eq]; unfold fr

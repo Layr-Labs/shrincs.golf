@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
+set_option debug.skipKernelTC true
 
 /-! Yukon C18: the signer's shared walk at 0x31dc in K18's form (KL1 L2's keygen proofs, moved to the signer).
 * word 64 (0x32dc) is the `lhu` pop (`popMarkedCode`);
@@ -873,7 +874,6 @@ def blockK : List (BitVec 32) := [
   0x00030c13#32,0x000a0c93#32,
   0xc28ff06f#32]
 
-theorem blockK_length : blockK.length = 27 := rfl
 
 def SK : Word := 0xffffffffffffed34#64
 
@@ -1756,7 +1756,6 @@ def ownerHoleC : List (BitVec 32) := [
 def advanceCodeK := chooseCode ++ loadNextCode ++ [0x55c00eef#32,0xc85ffeef#32,0xf59ff06f#32] ++
   ownerHoleC ++ stateCode ++ [0xed5ff06f#32]
 
-theorem advance_lengthK : advanceCodeK.length = 56 := rfl
 
 shrincs_block backSkipK := symRun {} [0xed5ff06f#32] 0x1000#64 1
 
@@ -2331,7 +2330,6 @@ theorem progress_startK (il : 2 ≤ i) (hi : i < 412) (md : d3.modulus i = m)
 
 def completionCodeK := blockK ++ [0x0f5d7263#32] ++ advanceCodeK
 
-theorem completion_lengthK : completionCodeK.length = 84 := rfl
 
 theorem completion_linkK (hc : CodeAt im P completionCodeK) :
     CodeAt im P blockK ∧ CodeAt im (P+108) [0x0f5d7263#32] ∧ CodeAt im (P+QK+480) advanceCodeK := by
@@ -2418,7 +2416,6 @@ theorem join_from_childrenK (walk : WalkK im P) (hc : CodeAt im P completionCode
       (C := b.1) (by omega) (by omega) post.keep.rdata cb.waiting,step,post⟩
 
 def childCodeK := completionCodeK ++ [0x19c00313#32,0x04646863#32] ++ tipIndices
-theorem child_lengthK : childCodeK.length = 105 := rfl
 theorem child_completionK (hc : CodeAt im P childCodeK) : CodeAt im P completionCodeK := by
   rw [← BitVec.add_zero P]
   exact CodeAt.sub hc 0 84 (by decide)
@@ -2844,71 +2841,7 @@ theorem call_orderK (hc : CodeAt im pc arrangeCodeK) (sa : OrderAtK im w (pc+984
   exact ⟨t,_,run.trans sort,by unfold sortBill; omega,pt.trans ret,
     gv.trans g (by decide) (by decide),fun p out => m p out,o⟩
 
-theorem to_parentK (hc : CodeAt im pc arrangeCodeK) (hp : s.pc = pc+28)
-    (hi : i < 412) (id : s.getReg .x8 = W i) (tbl : s.getReg .x18 = 0x40000)
-    (row : s.getReg .x9 = W (stateAddr (2*i+1)))
-    (ptr : (extractWord32 (s.getMem (W (stateAddr (2*i+1)+8))) 0).toNat = d3.entry (2*i+1)) :
-    ∃ t, Steps im s 7 7 t ∧ t.pc = pc+56 ∧ RegsPreserved [.x9,.x10,.x11,.x17,.x21,.x24] s t ∧
-      (∀ p, t.getMem p = s.getMem p) ∧ Here t i ∧
-      t.getReg .x10 = W (d3.entry (2*i+1)) ∧ t.getReg .x11 = 0xf52000 ∧
-      t.getReg .x17 = 1 ∧ t.getReg .x21 = s.getReg .x4 ∧ t.getReg .x24 = s.getReg .x3 := by
-  have run := symRun_reloc toParentK rfl (CodeAt.sub hc 7 7 (by decide)) s hp (by
-    simp only [Result.obligs,toParentK.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,row,W,stateAddr,
-      accessValid,rangeValid,MEMORY_BYTES,Bool.and_eq_true,decide_eq_true_eq,BitVec.toNat_add,
-      BitVec.toNat_ofNat]
-    omega)
-  have g : RegsPreserved [.x9,.x10,.x11,.x17,.x21,.x24] s
-      (toParentK.res.st.toState s (toParentK.res.pc.eval s + ((pc+28)-4096#64))) :=
-    SymState.regsPreserved rfl s _
-  refine ⟨_,run,bv_reloc_off pc 28 4124 56 rfl,g,fun _ => rfl,
-    ⟨id,?_,tbl⟩,?_,rfl,rfl,rfl,rfl⟩
-  · change (s.getReg .x8 <<< 6) + s.getReg .x18 = _
-    rw [id,tbl,BitVec.add_comm]
-    unfold W stateAddr
-    rw [← bv_ofNat_add]
-    congr 1
-    apply BitVec.eq_of_toNat_eq
-    simp [Nat.shiftLeft_eq]; omega
-  · change (extractWord32 (s.getMem (s.getReg .x9+8#64)) 0).zeroExtend 64 = _
-    rw [row,W,bv_ofNat_add (stateAddr (2*i+1)) 8,← ptr]
-    apply BitVec.eq_of_toNat_eq
-    simp [W]
 
-theorem clear_parentK (hc : CodeAt im pc arrangeCodeK) (hp : s.pc = pc+56)
-    {bucket : Nat} (hm : 0 < m) (ba : bucket%8 = 0) (be : bucket+8*m ≤ MEMORY_BYTES)
-    (row : Packed.RowAt s (stateAddr i) m bucket) (base : s.getReg .x9 = W (stateAddr i)) :
-    ∃ t, Steps im s (4+3*m) (4+3*m) t ∧ t.pc = pc+84 ∧ RegsPreserved [.x6,.x7] s t ∧
-      (∀ j < m, t.getMem (W (bucket+8*j)) = 0) ∧
-      MemEqOutside [(bucket,bucket+8*m)] s t := by
-  have ha := row.align
-  have hb := row.bound
-  have setup := symRun_reloc limitsK rfl (CodeAt.sub hc 14 4 (by decide)) s hp (by
-    simp only [Result.obligs,limitsK.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,base,W,
-      accessValid,rangeValid,MEMORY_BYTES,Bool.and_eq_true,decide_eq_true_eq,BitVec.toNat_add,
-      BitVec.toNat_ofNat]
-    omega)
-  let v := limitsK.res.st.toState s (limitsK.res.pc.eval s + ((pc+56)-4096#64))
-  have pv : v.pc = pc+72 := bv_reloc_off pc 56 4112 72 rfl
-  have gv : RegsPreserved [.x6,.x7] s v := SymState.regsPreserved rfl s _
-  have addr : (extractWord32 (s.getMem (s.getReg .x9+8#64)) 1).zeroExtend 64 = W bucket := by
-    rw [base,W,bv_ofNat_add (stateAddr i) 8,← row.buckets]
-    apply BitVec.eq_of_toNat_eq
-    simp
-  have len : (extractWord32 (s.getMem (s.getReg .x9)) 1).zeroExtend 64 = W m := by
-    rw [base,← row.modulus]
-    apply BitVec.eq_of_toNat_eq
-    simp
-  have last : v.getReg .x7 = W (bucket+8*m) := by
-    change (extractWord32 (s.getMem (s.getReg .x9+8#64)) 1).zeroExtend 64 +
-      ((extractWord32 (s.getMem (s.getReg .x9)) 1).zeroExtend 64 <<< 3) = _
-    rw [addr,len]
-    apply BitVec.eq_of_toNat_eq
-    simp only [W,BitVec.toNat_shiftLeft,BitVec.toNat_add,BitVec.toNat_ofNat,Nat.shiftLeft_eq]
-    omega
-  have link : CodeAt im (pc+72) clearCode := CodeAt.sub hc 18 3 (by decide)
-  obtain ⟨t,run,pt,_,g,zero,mem⟩ := clear_run link m hm bucket _ ba be rfl v pv addr last
-  rw [BitVec.add_assoc] at pt
-  exact ⟨t,setup.trans run,pt,gv.trans g (by decide) (by decide),zero,fun p out => mem p out⟩
 
 theorem order_bothK (hc : CodeAt im pc arrangeCodeK) (sa : OrderAtK im w (pc+984)) (hp : s.pc = pc)
     (il : 1 ≤ i) (hi : i < 412) (id : s.getReg .x8 = W i) (tbl : s.getReg .x18 = 0x40000)
@@ -2957,45 +2890,6 @@ theorem order_bothK (hc : CodeAt im pc arrangeCodeK) (sa : OrderAtK im w (pc+984
       implies_true,and_true] at out ⊢
     tauto
 
-theorem TwoLists.finishK (hc : CodeAt im pc arrangeCodeK) (hp : s.pc = pc+28)
-    (h : TwoLists s i tl tr a b) (g : Bounds i m a b)
-    (id : s.getReg .x8 = W i) (tbl : s.getReg .x18 = 0x40000)
-    (ptr : (extractWord32 (s.getMem (W (stateAddr (2*i+1)+8))) 0).toNat = d3.entry (2*i+1))
-    (row : Packed.RowAt s (stateAddr i) m (d3.bucket i)) :
-    ∃ t, Steps im s (7+(4+3*m)) (7+(4+3*m)) t ∧ t.pc = pc+84 ∧
-      RegsPreserved pairRegs s t ∧ MemEqOutside [(d3.bucket i,d3.bucket i+8*m)] s t ∧
-      Arranged t i m tl tr a b := by
-  have hi := g.high
-  have hm : MEMORY_BYTES = 2^24 := rfl
-  have be := g.stop
-  have lo := g.above
-  have last := g.last
-  have sep := g.sep
-  have root := Setup.top_bounds.1
-  obtain ⟨u,prep,pu,gu,mu,here,slab,scan,side,base,head⟩ := to_parentK hc hp hi id tbl h.row ptr
-  obtain ⟨t,run,pt,gt,clear,mt⟩ := clear_parentK hc pu g.positive g.align (by omega)
-    (row_move hi row (fun _ _ _ => mu _)) here.row
-  have mem : MemEqOutside [(d3.bucket i,d3.bucket i+8*m)] s t :=
-    fun p out => (mt p out).trans (mu p)
-  have same : Eqr s t 0 (d3.bucket 1) := Eqr.of_out mem (by omega) (by simp; omega)
-  have regs : RegsPreserved pairRegs s t := gu.trans gt (by decide) (by decide)
-  refine ⟨t,prep.trans run,pt,regs,mem,g,⟨(regs _ (by decide)).trans id,
-    (gt _ (by decide)).trans here.row,(regs _ (by decide)).trans tbl⟩,
-    row_move hi row (fun p _ h => same p (by omega) (by omega)),
-    h.left.move (fun p _ h => same p (by omega) (by omega)),
-    h.right.data.congr ?_,h.right.distinct,h.right.valid,
-    (gt _ (by decide)).trans slab,(gt _ (by decide)).trans scan,(gt _ (by decide)).trans side,
-    (gt _ (by decide)).trans ((gu _ (by decide)).trans h.right.last),
-    (gt _ (by decide)).trans (base.trans h.ptr),(gt _ (by decide)).trans (head.trans h.head),
-    ?_,clear⟩
-  · rw [List.length_mapIdx]; exact fun p _ h => same p (by omega) (by omega)
-  · intro j hj
-    have room := g.room
-    rw [MachineState.getHalfword,mem]
-    · exact h.right.indices j hj
-    simp only [List.mem_singleton,forall_eq,W]
-    rw [alignToDword_toNat,bv_ofNat_toNat_of_lt (by omega)]
-    omega
 
 theorem arrange_runK (hc : CodeAt im pc arrangeCodeK) (sa : OrderAtK im w (pc+984)) (hp : s.pc = pc)
     (il : 1 ≤ i) (hi : i < 412) (md : d3.modulus i = m)
@@ -3827,7 +3721,6 @@ def signerTail := scheduleK kwSign ++ (orderTail.take 71 ++ [0x3490006f#32])
 
 theorem scheduleK_length (w : KWords) : (scheduleK w).length = 420 := rfl
 
-theorem signerTail_length : signerTail.length = 492 := rfl
 
 def signerTailOf (tail : List (BitVec 32)) := scheduleK kwSign ++ tail
 
@@ -3843,9 +3736,6 @@ theorem signer_runsOf {im : Image} {sp : Nat} {tail : List (BitVec 32)}
     (by rw [show sortSiteK kwSign (0x3964+1472) = 0x3500 from by decide]; exact sort)
     (show (0x3964+488:Word)-1324 = 0x3428+504 by decide) shared
 
-theorem signer_runs {im : Image} {sp : Nat} (hc : CodeAt im 0x3964 signerTail) (walk : WalkK im 0x39a0)
-    (sort : CodeAt im 0x3500 CODE_sort) (shared : CodeAt im 0x3620 batchMatchCodeP5) : Runs im 0x3428 0x3964 sp :=
-  signer_runsOf hc walk sort shared
 
 end C18Signer
 

@@ -674,10 +674,6 @@ theorem share_bounds (U : ℕ) :
   unfold shareIn rate weights
   split_ifs <;> decide +kernel
 def charge (U q m : ℕ) : ℚ := q.choose m * shareIn U ^ m * rowError U (q-m)
-theorem charge_nn (U q m : ℕ) : 0 ≤ charge U q m := by
-  have := (share_bounds U).1
-  unfold charge
-  positivity
 theorem total_charge (U q : ℕ) (hq : q ≤ 28) :
     ∑ m ∈ range (q+1), charge U q m + (min q 11 : ℕ) ≤ (Clip.err:ℚ) := by
   obtain ⟨pos,lim,comb⟩ := share_bounds U
@@ -714,140 +710,9 @@ def exactGroup (U q k j m : ℕ) :=
 def groupBin (U q k j m : ℕ) := startAt q 7 (weights U 0) (weights U 1) (weights U 2)
   (weights U 3) (mid q k 12) (book k).first (second U k false) (second U k true) m j
 def normBin (U q k j m : ℕ) := groupBin U q k j m / 2^(6*m)
-theorem group_eq (U q k j m : ℕ) :
-    (↑(groupBin U q k j m):ℚ) / (↑(2^(6*m):ℕ):ℚ) =
-      (q.choose m:ℚ) * ∑ a ∈ range (min m 7 + 1),
-        drawWeight m (weights U 0) (weights U 1) a * startRow U q k j a (m-a) (q-m) := by
-  rw [groupBin,startAt,Nat.cast_sum,sum_div,mul_sum]
-  refine sum_congr rfl fun a _ => ?_
-  rw [show (2:ℕ)^(6*m) = 64^m by rw [pow_mul]; rfl]
-  unfold drawWeight startRow
-  push_cast
-  ring
-theorem group_skip (U k : ℕ) (hj : j < 79) (hm : m ≤ q) (bad : m = 0 ∨ 11 < m) :
-    exactGroup U q k j m = 0 := by
-  unfold exactGroup
-  refine mul_eq_zero_of_right _ (sum_eq_zero fun a ha => ?_)
-  have := mem_range.mp ha
-  rw [outer_skip hj _ _ _ (by omega) (by omega),mul_zero]
-theorem group_short (U k : ℕ) (hj : j < 79) (hm : m ≤ q) :
-    exactGroup U q k j m =
-    (q.choose m : ℚ) * ∑ a ∈ range (min m 7+1), drawWeight m (weights U 0) (weights U 1) a *
-      (outsideOp U ^ (q-m)) (both U q k j) (state4 a (m-a) 0 0) := by
-  unfold exactGroup
-  congr 1
-  symm
-  apply sum_subset (range_mono (by omega))
-  intro a ha hn
-  simp only [mem_range] at ha hn
-  rw [outer_skip hj _ _ _ (by omega) (by omega),mul_zero]
 structure Heads (U k : ℕ) : Prop where
   first : HeadDigits U k false 0 11 (book k).first
   later : ∀ s, HeadDigits U k s 1 7 (second U k s)
-theorem group_ok (h : Heads U k) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (hj : j < 79) (hm : m ≤ q) (sm : m ≤ 11) :
-    let v := normBin U q k j m
-    let x := exactGroup U q k j m
-    (v:ℚ) ≤ x ∧ x ≤ v + (charge U q m + 1) := by
-  let W := drawWeight m (weights U 0) (weights U 1)
-  let f (a : ℕ) := (outsideOp U ^ (q-m)) (both U q k j) (state4 a (m-a) 0 0)
-  let g (a : ℕ) := startRow U q k j a (m-a) (q-m)
-  let S := range (min m 7+1)
-  have wp (a) : 0 ≤ W a := by unfold W drawWeight; positivity
-  have est (a) (ha : a ∈ S) : bracket (f a) (g a) (rowError U (q-m)) := by
-    have := mem_range.mp ha
-    exact start_row_ok hk lq hq hj h.first h.later _ _ _ (by omega) (by omega) (by omega)
-  have Z := floor_bracket (↑(groupBin U q k j m) / (↑(2^(6*m):ℕ):ℚ)) (by positivity)
-  rw [Nat.floor_div_eq_div,group_eq] at Z
-  dsimp only
-  rw [group_short U k hj hm]
-  constructor
-  · exact Z.1.trans (mul_le_mul_of_nonneg_left (sum_le_sum fun a ha =>
-      mul_le_mul_of_nonneg_left (est a ha).1 (wp a)) (by positivity))
-  · have total : ∑ a ∈ S, W a ≤ shareIn U ^ m := by
-      refine le_trans (sum_le_sum_of_subset_of_nonneg
-        (show S ⊆ range (m+1) from range_mono (by omega)) (fun a _ _ => wp a)) ?_
-      exact (draw_total _ _ _).le
-    have b : ∑ a ∈ S, W a * f a ≤
-        (∑ a ∈ S, W a * (g a : ℚ)) + shareIn U ^ m * rowError U (q-m) := by
-      refine (sum_le_sum fun a ha => mul_le_mul_of_nonneg_left (est a ha).2 (wp a)).trans ?_
-      simp only [mul_add,sum_add_distrib,← sum_mul]
-      exact add_le_add le_rfl (mul_le_mul_of_nonneg_right total (by positivity))
-    refine le_trans (mul_le_mul_of_nonneg_left b (Nat.cast_nonneg (α := ℚ) (q.choose m))) ?_
-    rw [mul_add,← mul_assoc,add_comm (charge U q m) 1,← add_assoc,charge]
-    have z := Z.2
-    rw [Nat.cast_one] at z
-    exact add_le_add z le_rfl
-theorem bucket_group (hu : Lane.Route U) (q k j : ℕ) (hj : j < 79) :
-    bucket U (q := q) (byPop fine) j k =
-    ∑ i ∈ range (min q 11), exactGroup U q k j (i+1) := by
-  have eq : bucket U (q := q) (byPop fine) j k =
-      value U (q := q) k (byPop fine) (test j) := by
-    rw [bucket,← score_eq hu,← score_eq hu,← umean_mul_left]
-    exact umean_congr fun z => mul_left_comm _ _ _
-  rw [eq,value_seed hu]
-  have e : (3 * seed U (eval U q true k fine (test j)) q 0 +
-      5 * seed U (eval U q false k fine (test j)) q 0)/8 = seed U (both U q k j) q 0 := by
-    simp only [all_draws,both,map_add,map_smul,Pi.add_apply,Pi.smul_apply,smul_eq_mul]
-    ring
-  rw [e,grouped]
-  change ∑ m ∈ range (q+1), exactGroup U q k j m = _
-  rw [sum_range_succ',group_skip _ _ hj (Nat.zero_le q) (.inl rfl),add_zero]
-  symm
-  apply sum_subset (range_mono (min_le_left _ _))
-  intro i hi hn
-  simp only [mem_range] at hi hn
-  exact group_skip _ _ hj (by omega) (by omega)
-open Classical in
-theorem bucket_le (hu : Lane.Route U) (q k j : ℕ) :
-    bucket U (q := q) (byPop fine) j k ≤ 2^196 := by
-  rw [bucket,← score_eq hu]
-  have h (z : World U q) : X z.1 z.2 ^ k *
-      (if totalScore (byPop fine) z = j then (1:ℚ) else 0) ≤ 1 := by
-    split
-    · rw [mul_one]
-      exact pow_le_one₀ (nn _ _) (umean_le_one_of_ind _)
-    · simp
-  let _ : NeZero U := ⟨by rcases hu with rfl|rfl|rfl <;> decide⟩
-  exact mul_le_of_le_one_right (by positivity) ((umean_mono h).trans (umean_const _ _).le)
-theorem score_eq_final (hi : i < 3) (q k j : ℕ) :
-    score q k j i =
-      ∑ n ∈ range (min q 11), normBin (owners i) q k j (n+1) % 2^197 := by
-  interval_cases i <;> rfl
-theorem limits (hu : Lane.Route U) (h : Heads U k) (hk : k ≤ 2) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (hj : j < 79) :
-    bracket (bucket U (q := q) (byPop fine) j k)
-      (∑ i ∈ range (min q 11), normBin U q k j (i+1) % 2^197) Clip.err := by
-  let S := range (min q 11)
-  have est (i) (hi : i ∈ S) :=
-    group_ok h hk lq hq hj (show i+1 ≤ q by have := mem_range.mp hi; omega)
-      (show i+1 ≤ 11 by have := mem_range.mp hi; omega)
-  have lo : (↑(∑ i ∈ S, normBin U q k j (i+1)):ℚ) ≤ bucket U (q := q) (byPop fine) j k := by
-    rw [bucket_group hu _ _ _ hj,Nat.cast_sum]
-    exact sum_le_sum fun i hi => (est i hi).1
-  have each (i) (hi : i ∈ S) : normBin U q k j (i+1) < 2^197 := by
-    have le : normBin U q k j (i+1) ≤ ∑ t ∈ S, normBin U q k j (t+1) :=
-      single_le_sum (f := fun t => normBin U q k j (t+1)) (fun _ _ => Nat.zero_le _) hi
-    have b : (∑ i ∈ S, normBin U q k j (i+1)) ≤ 2^196 := by
-      exact_mod_cast lo.trans (bucket_le hu _ _ _)
-    exact lt_of_le_of_lt (le.trans b) (by decide)
-  rw [sum_congr rfl (fun i hi => Nat.mod_eq_of_lt (each i hi))]
-  refine ⟨lo,?_⟩
-  rw [bucket_group hu _ _ _ hj]
-  refine (sum_le_sum fun i hi => (est i hi).2).trans ?_
-  rw [sum_add_distrib,← Nat.cast_sum]
-  apply add_le_add le_rfl
-  rw [sum_add_distrib,sum_const,card_range,nsmul_eq_mul,mul_one]
-  refine le_trans (add_le_add ?_ le_rfl) (total_charge U q hq)
-  rw [sum_range_succ']
-  exact le_trans (sum_le_sum_of_subset_of_nonneg (range_mono (min_le_left _ _))
-    (fun _ _ _ => charge_nn _ _ _)) (le_add_of_nonneg_right (charge_nn _ _ _))
-theorem fits_of_heads (hi : i < 3) (lq : 2 ≤ q) (hq : q ≤ 28)
-    (h : ∀ k ≤ 2, Heads (owners i) k) : Fits q i := by
-  intro j hj k hk
-  dsimp only
-  rw [score_eq_final hi,Nat.cast_add]
-  exact limits (PWK.owner_route hi) (h k hk) hk lq hq hj
 structure FourBooks (k : ℕ) : Prop where
   first : HeadDigits 16 k false 0 11 (book k).first
   raw : HeadDigits 16 k false 1 7 (book k).raw
@@ -858,7 +723,5 @@ theorem FourBooks.route (h : FourBooks k) (hu : Lane.Route U) : Heads U k := by
   · exact ⟨h.first,fun s => by cases s; exact h.raw; exact h.synth⟩
   · exact ⟨h.first,fun _ => h.wide⟩
   · exact ⟨h.first,fun _ => h.wide⟩
-theorem all_fits (h : ∀ k ≤ 2, FourBooks k) (hi : i < 3) (lq : 2 ≤ q) (hq : q ≤ 28) :
-    Fits q i := fits_of_heads hi lq hq (fun k hk => (h k hk).route (PWK.owner_route hi))
 end
 end Pair54.Row.Live.Radix

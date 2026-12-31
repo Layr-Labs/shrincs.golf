@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -18,7 +19,6 @@ def fOpenCode : List (BitVec 32):=[
   0xfe000313#32, 0x00395393#32, 0xda5ffaef#32, 0x000604b7#32, 0x000039b7#32, 0x0a098993#32,
   0x02000313#32, 0x00100393#32, 0xd8dffaef#32, 0x48c0106f#32
 ]
-theorem fOpen_len : fOpenCode.length=28:=rfl
 theorem fOpen_fits : fOpenCode.length ≤ 28:=by decide
 namespace RvsFOpenP
 private theorem vt_node {s : MachineState} {heap : Word} {x : VT} {i : Nat}

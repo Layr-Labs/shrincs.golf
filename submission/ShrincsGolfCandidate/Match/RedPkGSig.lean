@@ -64,9 +64,6 @@ theorem l3CarryOf_seen : l3CarryOf b.vals b.sr = l3CarryOf a.vals a.sr := by
   rw [pairA_none up_top,pairA_none up_top] at ht
   unfold l3CarryOf
   rw [ht]
-theorem ftsOut_seen {g : PairedVerify.Item} (hg : g ∈ sd) : ftsOut b g = ftsOut a g := h.ftsOut_eq hg
-theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (_hp : Pub sd sw (.ht f.l f.tree))
-    (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := h.layerOut_eq hx
 end
 theorem words_at {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant}
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b)

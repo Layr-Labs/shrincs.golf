@@ -32,10 +32,6 @@ abbrev Tape := (r : Fin 15) → Slot r
 abbrev Visitors (U q : Nat) := Fin q → Pth U
 abbrev Ranks (q : Nat) := (r : Fin 15) → Fin q → Slot r
 abbrev Draw (U q : Nat) := Visitors U q × Ranks q
-theorem tape_size : Fintype.card Tape = 4 * 512^2 * 255^13 := by
-  simp only [Tape, Slot, Fintype.card_pi, Fintype.card_prod, Fintype.card_fin,
-    Fin.prod_univ_succ, Finset.univ_eq_empty, prod_empty]
-  decide +kernel
 variable {U q : Nat}
 def lf (p : Pth U) (r : Nat) :=
   if h : r < 14 then (p.2 ⟨r,h⟩).val else 0
@@ -43,9 +39,6 @@ def own (p : Pth U) : Nat → Nat
   | 0 => p.1.val
   | r+1 => child r (own p r) (lf p r)
 def lane (p : Pth U) := decide (p.1.val / 2 % 8 < 3)
-theorem lane_eq (p : Pth U) (x : Nat) :
-    ShrincsGolfCandidate.S2769.smExtra 1 (own p 1) x = lane p :=
-  Lane.extra _ _ _ (p.2 0).isLt
 def digit (U : Nat) (s : Bool) (r : Fin 15) (a : Slot r) (d : Nat) :=
   ((book U s r.val).getD a.2.val []).getD d 0
 def leaf (p : Pth U) (r : Fin 15) (a : Slot r) :=
@@ -73,8 +66,6 @@ def frac (s : Bool) (v : Visitors U q) (p : Pth U) (r : Fin 15) (b : Fin q → S
 def cov (s : Bool) (H : Draw U q) (p : Pth U) :=
   umean Tape fun a => if ∀ r, direct s H.1 p r (H.2 r) (a r) then (1 : ℚ) else 0
 def X (H : Draw U q) (p : Pth U) := cov (lane p) H p
-theorem nn (H : Draw U q) (p : Pth U) : 0 ≤ X H p :=
-  umean_nonneg fun _ => by split <;> norm_num
 theorem pi_mean {I : Type} [Fintype I] [DecidableEq I] {A : I → Type}
     [∀ i, Fintype (A i)] (f : ∀ i, A i → ℚ) :
     umean (∀ i, A i) (fun x => ∏ i, f i (x i)) = ∏ i, umean (A i) (f i) := by

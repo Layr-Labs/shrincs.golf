@@ -138,13 +138,6 @@ theorem unsent_row_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
   have h := law_le (i := l) (by omega) (by omega) (if_pos hl) hc
   rw [search, if_pos (show l < 4 by omega)] at h
   exact hLaw.trans h
-theorem unsent_fts_row_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
-    (hLaw : OfferLaw 0 cr c (ftsShape u) (u+3) ch) :
-    Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK 0) 0 cr) (ftsShape u) (u+3)) ch] ≤
-      qE (freshFail u + skip 0) := by
-  have h := law_le h7 (by omega) (if_neg (by omega : ¬u < 3)) hc
-  rw [search, if_neg (by omega : ¬u < 4)] at h
-  exact hLaw.trans h
 theorem unsent_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
     (hLaw : OfferLaw (l+1) cr c (htShape l) (htHeight l) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK (l+1)) (l+1) cr) (htShape l) (htHeight l)) ch] ≤ pF (l+1) := by
@@ -152,12 +145,5 @@ theorem unsent_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
   have h := (Match2769.Offers.retry_room l (by omega) (by omega)).2
   rw [layer, if_pos hl] at h
   exact (unsent_row_le hl hc hLaw).trans (qE_mono (add_le_add h le_rfl))
-theorem unsent_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
-    (hLaw : OfferLaw 0 cr c (ftsShape u) (u+3) ch) :
-    Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK 0) 0 cr) (ftsShape u) (u+3)) ch] ≤ pF 0 := by
-  rw [pF_eq]
-  have h := (Match2769.Offers.retry_room u h7 (by omega)).2
-  rw [layer, if_neg (by omega : ¬u < 3)] at h
-  exact (unsent_fts_row_le h4 h7 hc hLaw).trans (qE_mono (add_le_add h le_rfl))
 end
 end ShrincsGolfCandidate.S2769.CapU

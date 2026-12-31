@@ -13,13 +13,4 @@ end ShrincsGolfCandidate.S54
 namespace ShrincsGolfCandidate.J7
 open S2769 S2769.Red
 open Bgs4.Ext2899.R97
-theorem moment_of_reference {cap weight factor}
-    (h : ∀ {S : Finset HTPos} {P : J4.Params}, KeyW.Security.IsKey S P → weight ≤ wgt S →
-      Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap
-        (factor * S2795.Security.ofQ (m2Cap92 cap))) : Moment cap weight factor := by
-  intro S P hp hs
-  let R : J4.Params := { P with line := SaltCore.lineG, r0Dist := SaltCore.r0Dist }
-  have hk : KeyW.Security.IsKey S R :=
-    ⟨fun _ _ => rfl, SaltCore.probOutput_r0Dist, hp.acc, hp.dist⟩
-  exact h (P := R) hk hs
 end ShrincsGolfCandidate.J7

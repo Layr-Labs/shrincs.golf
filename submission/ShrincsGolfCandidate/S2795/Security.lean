@@ -43,8 +43,6 @@ structure TableFacts : Prop where
 def FireFact : Prop := ∀ (S : Finset HTPos) (P : Prm Salt GoodDigest), IsKey S P → Sheet.Zw ≤ wgt S →
   ofQ Sheet.acc * expectedValue (tape P) (fun t => Pr[fun g => covL t g ∧ ¬ covDL t g | P.dist]) ≤ ofQ Sheet.fire
 def hb : ℚ := (Sheet.npos 2 * 128 : Nat) * ((Sheet.LD * 36 : Nat) / (Sheet.Zm * 1024 : ℚ)) ^ 8 + 1 / 2 ^ 19
-theorem halfBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[HalfBad | tape P] ≤ ofQ hb := Half.halfBad_le_proof S P.dist hP.dist hM
-theorem rootBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[RootBad | tape P] ≤ ofQ (1 / 2 ^ 40) := Half.rootBad_le_proof S P.dist hP.dist hM
 noncomputable def halfCost (P : Prm Salt GoodDigest) : ℝ≥0∞ := cE * (Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P])
 def leafOf (l : Fin 4) (p : HTPos) : Fin 4 × Nat := (l, p.nat / 2 ^ htBitOffset l.val)
 open Classical in
@@ -52,12 +50,4 @@ noncomputable def alive (fails : Set (Fin 4 × Nat)) : Finset HTPos := Finset.un
 def pLeaf (l : Nat) : ℚ := 1 / 2 ^ Sheet.B l + (Sheet.q l / 10 ^ 7) ^ 14
 def FailLaw {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) : Prop :=
   ∀ F : Finset (Fin 4 × Nat), Pr[fun e => ∀ x ∈ F, x ∈ fails e | σ] ≤ ∏ x ∈ F, ofQ (pLeaf x.1.val)
-theorem alive_tail {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (h : FailLaw σ fails) :
-    Pr[fun e => wgt (alive (fails e)) < Sheet.Zm | σ] ≤ ofQ (1 / 2 ^ 24) ∧
-    Pr[fun e => wgt (alive (fails e)) < Sheet.Zw | σ] ≤ ofQ (1 / 2 ^ 160) := Tail.core σ fails h
-theorem sheet_params : Sheet.Z = Z_POS ∧ Sheet.LD = LIFETIME + EARLY_CAP ∧ Sheet.T_MSG = HMSG_T ∧ Sheet.K_MSG = HMSG_K ∧ Sheet.Q2 = HMSG_Q2 ∧
-    Sheet.keygen = KEYGEN_COMPS ∧ Sheet.KH = K_HIT_144 ∧
-    ∀ l < 4, Sheet.N l = htN l ∧ Sheet.L l = htL l ∧ Sheet.w l = htW l ∧ Sheet.V l = htV l ∧ Sheet.NX l = N_HTX l ∧ Sheet.CT l = htCarryT l ∧
-      Sheet.CR l = htMaxCtr l := by decide +kernel
-theorem sheet_acc : Sheet.acc = (Z_POS * (2 ^ 52 * 173 * 167 * 47 ^ 12 * 143) * HMSG_MULT : Nat) / 2 ^ 256 := by decide +kernel
 end ShrincsGolfCandidate.S2795.Security

@@ -91,14 +91,6 @@ theorem probEvent_uniform_lowBits_le (k m : Nat) (hkm : k + m = 256) (g : Nat) (
   refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right _ hc)).trans ?_
   apply fr_le_fr (by positivity) (by positivity)
   rw [← hkm, pow_add, one_mul, Nat.mul_comm]
-theorem probEvent_uniform_eq256_le (g : BitVec 256) :
-    Pr[fun x : BitVec 256 => x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ 256) := by
-  apply probEvent_uniform_lowBits_le 256 0 rfl g.toNat
-  intro x hx; subst hx; exact Nat.mod_eq_of_lt x.isLt
-theorem probEvent_uniform_pkRootOf_le (g : BitVec 128) :
-    Pr[fun x : BitVec 256 => pkRootOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ 128) := by
-  apply probEvent_uniform_lowBits_le 128 128 rfl g.toNat
-  intro x hx; subst hx; rw [pkRootOf, toNat_extract]; simp
 theorem probEvent_uniform_skSeed_le (g : BitVec 128) :
     Pr[fun x : BitVec 256 => skSeedOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ 128) := by
   refine (probEvent_uniform_toNat_le 256 (fun n => True ∧ n / 2 ^ 128 = g.toNat) _ ?_).trans ?_
@@ -166,16 +158,6 @@ theorem frac_red_fields (A k : Nat) (x : BitVec 256) (g : Node)
   constructor
   · rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
   · rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
-theorem mass_step1 (g : Node) : Pr[fun x : BitVec 256 => step1NodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 STEP1_RADIX + fr 1 (2 ^ 185) := by
-  apply frac_mass_le HI_1 (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
-  intro x hx; subst hx; exact frac_red_fields HI_1 121 x _ (step1NodeOf_toNat x)
-theorem mass_chain (g : Node) : Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
-  apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
-  intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (chainNodeOf_toNat x)
-theorem mass_merkle (e : Nat) (g : Node) :
-    Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256)] ≤ fr 1 (MERKLE_RADIX e) + fr 1 (2 ^ 184) := by
-  apply frac_mass_le (mHi e) (mHi_pos e) ((mHi_le e).trans (by decide)) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
-  intro x hx; subst hx; exact frac_red_fields (mHi e) 120 x _ (merkleNodeOf_toNat e x)
 theorem mass_seed (g : Node) : Pr[fun x : BitVec 128 => seedNode x = g | ($ᵗ BitVec 128)] ≤ fr 1 (2 ^ 128) := by
   rw [Gen.prob_uniform]
   have h1 : Nat.card {u // seedNode u = g} ≤ 1 := by

@@ -1356,19 +1356,6 @@ def covered (U : ℕ) (s t : Bool) (a b : Marks q) (f g : Area) (h : Area) :=
     (single U s (population a 0) (population a 1) i j *
       single U t (population b 0) (population b 1) j i) *
         (f i j * g j i)^2 ≤ h i j ^ 2
-theorem cover_eight (p : active a = active b) {f g h : Area}
-    (H : covered U s t a b f g h) :
-    cross true 8 f g U s t a b ≤ triangle (population a 0 + population a 1) h := by
-  rw [at_eight p]
-  exact sum_le_sum fun i hi => sum_le_sum fun j hj => by
-    have e : i+j ≤ population a 0 + population a 1 := by
-      have := mem_range.mp hi
-      have := mem_range.mp hj
-      omega
-    obtain ⟨A,B⟩ := H i j e
-    apply le_of_sq_le_sq _ A
-    rw [mul_pow]
-    exact (mul_le_mul_of_nonneg_right (jointly_sq p i j e) (sq_nonneg _)).trans B
 theorem zone_split (r : Bool) (f : Spot → ℚ) :
     ∑ y, f y = f 0 + ((∑ y ∈ zone r true, f y) + ∑ y ∈ zone r false, f y) := by
   have E : zone r true ∪ zone r false = univ.erase 0 := by
@@ -1650,17 +1637,6 @@ abbrev Keys (R : Shape) := Σ j : Fin 5, Fin (R j)
 abbrev Picks (R : Shape) := ∀ i : Keys R, ↥(slot i.1)
 def tally (r : Bool) (y : Spot) {R : Shape} (v : Picks R) : Pop :=
   ∑ i, quad r y (v i).val
-theorem keys_size (R : Shape) : Fintype.card (Keys R) = size R := by
-  simp [Keys,size,Fintype.card_sigma]
-theorem picks_size (R : Shape) : Fintype.card (Picks R) ≤ 16^(size R) := by
-  let f (v : Picks R) : Keys R → Spot := fun i => (v i).val
-  have E : Function.Injective f := by
-    intro v w h
-    funext i
-    exact Subtype.ext (congrFun h i)
-  apply (Fintype.card_le_of_injective f E).trans_eq
-  rw [Fintype.card_fun,keys_size]
-  rfl
 theorem tally_le (r : Bool) (y : Spot) {R : Shape} (v : Picks R) (j : Fin 4) :
     tally r y v j ≤ size R := by
   rw [tally,Finset.sum_apply]

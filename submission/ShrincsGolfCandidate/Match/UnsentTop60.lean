@@ -332,12 +332,6 @@ theorem sparse_eq (c k : ℕ) (rs : List ℕ) (l : Pl) {T : ℕ} (ht : T ≤ k) 
   unfold rounded cost column upperCost Pair.Triangle.extra
   rw [Nat.ble_eq_true_of_le ht, cond_true, columns_eq]
   rfl
-theorem liftInterval {g : ℕ → ℕ} {a b k c : ℕ} {rs : List ℕ} {l : Pl}
-    (h : b ≤ k+1) (checked : Interval (rounded (cost true (bins c) (column rs) l)) g a b) :
-    Interval (upperCost c k rs l) g a b := by
-  intro i hi hu
-  rw [← sparse_eq _ _ _ _ (by omega : i ≤ k)]
-  exact checked i hi hu
 end Packed
 namespace RangeCost
 open Mart Finset

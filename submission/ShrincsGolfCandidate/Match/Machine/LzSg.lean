@@ -124,12 +124,10 @@ def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xe25ff06f#32]
 def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1d80016f#32]
 def retCode : List (BitVec 32) := [0x00010067#32]
 def stage : List (BitVec 32) := s1Code ++ (s2Code ++ (Lz.lzLoopCode ++ retCode))
-theorem stage_length : stage.length = 36 := rfl
 shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
 shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
 shrincs_block slotBlock := symRun {} slotCode 0x51ac#64 3
 def data : List Byte := Lz.natBytes 2400 Lz.sgNat
-theorem data_length : data.length = 2400 := Lz.natBytes_length _ _
 abbrev stageSteps : Nat := 61982
 private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : MachineState)
     (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)

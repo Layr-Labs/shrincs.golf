@@ -40,10 +40,6 @@ theorem opened_known {U : Nat} {S : Set Choice} {r o : Nat} (hr : r ≤ 14) (h :
   · exact h
   · rw [show 14 - r = (13 - r) + 1 by omega]
     exact .inl (by rwa [show 13 - (13 - r) = r by omega])
-theorem covered_of_direct {U : Nat} {S : Set Choice} {t : Choice} (c : coveredD U S t) : covered U S t :=
-  ⟨fun r hr d hd => (((c.1 r hr).1 d hd)).imp id fun a x hx h1 h2 => opened_known (by omega) (a x hx h1 h2), c.2⟩
-theorem not_covered_empty {U : Nat} {t : Choice} : ¬ covered U ∅ t := fun c => by
-  obtain ⟨_, h, _⟩ := c.2 0 (by decide); exact h
 def halfKnown (U : Nat) (S : Set Choice) (o b : Nat) : Prop :=
   ∀ x < 8, known U {h ∈ S | owner U h 0 ≠ o} 1 (child 0 o (8 * b + x))
 def someHalf (U : Nat) (S : Set Choice) : Prop := ∃ o < U, ∃ b < 2, halfKnown U S o b

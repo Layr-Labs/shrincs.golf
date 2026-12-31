@@ -45,20 +45,6 @@ theorem ev_play_stop (A : SAdv) (n : ℕ) (h : A = .done ∨ n = 0) (F : Bool ×
   rcases h with rfl | rfl
   · rw [play, expectedValue_pure]
   · cases A <;> rw [play, expectedValue_pure]
-theorem price_le (gs h : ℝ≥0∞) : ∀ (A : SAdv), Good gs h A → ∀ n : ℕ, expectedValue (play A n) (fun r => r.2) ≤ gs * n := by
-  intro A
-  induction A with
-  | done => intro _ n; rw [ev_play_stop _ n (.inl rfl)]; exact bot_le
-  | node μ hit g k ih =>
-    intro hA n
-    cases n with
-    | zero => rw [ev_play_stop _ 0 (.inr rfl)]; exact bot_le
-    | succ n =>
-      rw [ev_play_node]
-      refine ev_le_const _ fun b => ?_
-      rw [expectedValue_add, Bgs4.Ext2899.R97.ev_const]
-      calc g + expectedValue (play (k b) n) (fun r => r.2) ≤ gs + gs * n := add_le_add hA.1 (ih b (hA.2.2 b) n)
-        _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) := by push_cast; ring
 theorem key_step {g gs h o q s : ℝ≥0∞} (hg : g ≤ gs) (hgo : g + o ≤ gs + h) (hq : 1 ≤ q + o) (hh : h ≠ ⊤) (hs : s ≤ 1) :
     g + s * (1 - h) ≤ gs + q * s := by
   have hq' : 1 - o ≤ q := tsub_le_iff_right.2 hq
@@ -74,58 +60,6 @@ theorem key_step {g gs h o q s : ℝ≥0∞} (hg : g ≤ gs) (hgo : g + o ≤ gs
       _ ≤ g + (q * s + (o - h)) := add_le_add le_rfl (add_le_add (by rw [mul_comm]) (mul_le_of_le_one_left (by simp) hs))
       _ = (g + (o - h)) + q * s := by ring
       _ ≤ gs + q * s := add_le_add e2 le_rfl
-theorem lemmaS (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (hh : h ≠ ⊤) :
-    ∀ (A : SAdv), Good gs h A → ∀ n : ℕ, expectedValue (play A n) J + (1 - h) ^ n ≤ gs * n + 1 := by
-  have hs1 : ∀ n : ℕ, (1 - h) ^ n ≤ 1 := fun n => pow_le_one₀ (by simp) tsub_le_self
-  intro A
-  induction A with
-  | done =>
-    intro _ n; rw [ev_play_stop _ n (.inl rfl)]
-    simp only [J, Bool.false_eq_true, ↓reduceIte, add_zero, zero_add]
-    exact (hs1 n).trans le_add_self
-  | node μ hit g k ih =>
-    intro hA n
-    obtain ⟨hg, ⟨o, ho, hgo⟩, hk⟩ := hA
-    cases n with
-    | zero =>
-      rw [ev_play_stop _ 0 (.inr rfl)]
-      simp [J]
-    | succ n =>
-      set s := (1 - h) ^ n
-      set q := expectedValue μ fun b => if hit b then (0 : ℝ≥0∞) else 1
-      have hq : 1 ≤ q + o := by rw [← pr_split μ hit]; exact add_le_add le_rfl ho
-      have hb : ∀ b, expectedValue (play (k b) n) (fun r => J (hit b || r.1, g + r.2)) + (if hit b then 0 else 1) * s ≤
-          g + (gs * n + 1) := by
-        intro b
-        cases hb : hit b with
-        | true =>
-          have e : (fun r : Bool × ℝ≥0∞ => J (true || r.1, g + r.2)) = fun r => (1 + g) + r.2 := by
-            funext r; simp only [J, Bool.true_or, ↓reduceIte]; ring
-          simp only [e, ↓reduceIte, zero_mul, add_zero]
-          rw [expectedValue_add, Bgs4.Ext2899.R97.ev_const]
-          calc 1 + g + expectedValue (play (k b) n) (fun r => r.2) ≤ 1 + g + gs * n := add_le_add le_rfl (price_le gs h (k b) (hk b) n)
-            _ = g + (gs * n + 1) := by ring
-        | false =>
-          have e : (fun r : Bool × ℝ≥0∞ => J (false || r.1, g + r.2)) = fun r => J r + g := by
-            funext r; simp only [J, Bool.false_or]; ring
-          simp only [e, Bool.false_eq_true, ↓reduceIte, one_mul]
-          rw [expectedValue_add, Bgs4.Ext2899.R97.ev_const]
-          calc expectedValue (play (k b) n) J + g + s = (expectedValue (play (k b) n) J + s) + g := by ring
-            _ ≤ (gs * n + 1) + g := add_le_add (ih b (hk b) n) le_rfl
-            _ = g + (gs * n + 1) := by ring
-      have hA1 : expectedValue (play (.node μ hit g k) (n + 1)) J + q * s ≤ g + (gs * n + 1) := by
-        rw [ev_play_node, ← expectedValue_mul_const, ← expectedValue_add]
-        exact ev_le_const _ hb
-      have hK := key_step hg hgo hq hh (hs1 n)
-      have hgt : g ≠ ⊤ := ne_top_of_le_ne_top hgs hg
-      rw [pow_succ]
-      refine ENNReal.le_of_add_le_add_right hgt ?_
-      calc expectedValue (play (.node μ hit g k) (n + 1)) J + s * (1 - h) + g
-          = expectedValue (play (.node μ hit g k) (n + 1)) J + (g + s * (1 - h)) := by ring
-        _ ≤ expectedValue (play (.node μ hit g k) (n + 1)) J + (gs + q * s) := add_le_add le_rfl hK
-        _ = (expectedValue (play (.node μ hit g k) (n + 1)) J + q * s) + gs := by ring
-        _ ≤ g + (gs * n + 1) + gs := add_le_add hA1 le_rfl
-        _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) + 1 + g := by push_cast; ring
 theorem unionS (M : ℝ≥0∞) : ∀ (A : SAdv), GoodU M A → ∀ n : ℕ, expectedValue (play A n) J ≤ M * n := by
   intro A
   induction A with

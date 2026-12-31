@@ -15,32 +15,6 @@ def signRun (D : Nat → Option GoodDigest) (W : CWords) : Nat → Nat → Nat �
         | .inl l => if rej + 1 > REJ_CAP then none
           else signRun D W fuel (trial + 1) (rej + 1) (if l = 3 then gd.pos.lf3.val :: bad3 else bad3)
             (if l = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: bad2 else bad2)
-theorem signRun_some {D : Nat → Option GoodDigest} {W : CWords} {y : Nat × GoodDigest × (Fin 4 → Nat × List Nat)} : ∀ {fuel trial rej bad3 bad2},
-    signRun D W fuel trial rej bad3 bad2 = some y → trial ≤ y.1 ∧ y.1 < trial + fuel ∧ D y.1 = some y.2.1 ∧ ∀ l, W (wotsLeafAt l y.2.1.pos) = some (y.2.2 l)
-  | 0, _, _, _, _, h => by cases h
-  | fuel + 1, trial, rej, bad3, bad2, h => by
-    have next : ∀ {rej' b3 b2}, signRun D W fuel (trial + 1) rej' b3 b2 = some y →
-        trial ≤ y.1 ∧ y.1 < trial + (fuel + 1) ∧ D y.1 = some y.2.1 ∧ ∀ l, W (wotsLeafAt l y.2.1.pos) = some (y.2.2 l) := fun h => by
-      obtain ⟨a, b, c⟩ := signRun_some h; exact ⟨by omega, by omega, c⟩
-    rw [signRun] at h
-    rcases hd : D trial with _ | gd
-    · rw [hd] at h; exact next h
-    rw [hd] at h
-    dsimp only at h
-    by_cases hc : (bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
-    · rw [if_pos hc] at h; exact next h
-    rw [if_neg hc] at h
-    rcases attemptV_spec W gd.pos with ⟨x, e, hx⟩ | ⟨l, e, -⟩
-    · rw [e] at h
-      obtain rfl := Option.some.inj h
-      exact ⟨le_rfl, by dsimp only; omega, hd, hx⟩
-    · rw [e] at h
-      dsimp only at h
-      by_cases hcap : rej + 1 > REJ_CAP
-      · rw [if_pos hcap] at h; cases h
-      · rw [if_neg hcap] at h; exact next h
-theorem signRun_congr {D D' : Nat → Option GoodDigest} {W W' : CWords} (hD : ∀ i, D i = D' i) (hW : ∀ w, W w = W' w) : signRun D W = signRun D' W' := by
-  rw [funext hD, funext hW]
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha

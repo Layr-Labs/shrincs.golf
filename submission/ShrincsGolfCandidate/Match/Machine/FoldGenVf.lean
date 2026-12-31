@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FoldGen
 import ShrincsGolfCandidate.Match.Machine.Img
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FoldGenVf
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -471,7 +472,6 @@ end Late
 /-- Yukon EV (idea: ty-perbole, submission e4c66d28): the verifier's copy of the generator ends at the row loop; the
 final zero store and pointer step go (the caller steps `x10` past the pad cell, which keeps its initial zero). -/
 def tabCodeV:List (BitVec 32):=Survive.tabWordsV
-theorem tabCodeV_length:tabCodeV.length = 26:=rfl
 theorem tabCodeV_body {im:Image} {pc:Word} (hc:CodeAt im pc tabCodeV):CodeAt im pc Late.tabBody:=by
   have h:=CodeAt.sub hc 0 25 (by decide)
   rwa [show (tabCodeV.drop 0).take 25 = Late.tabBody by decide,

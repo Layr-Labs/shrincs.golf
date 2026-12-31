@@ -62,16 +62,6 @@ def Tree : ∀ s : Shp, Orc N V s → Inp N s → Prop
   | .join b _ l r, o, x => ∃ i ∈ A.I l o.1.1, ∃ j ∈ A.I r o.2.1,
     Uniq (A.U l o.1.1) (fun x => π (o.1.2 x)) i ∧ Uniq (A.U r o.2.1) (fun x => π (o.2.2 x)) j ∧
     res b (π (o.1.2 i)) = res b (π (o.2.2 j)) ∧ x = (π (o.1.2 i), π (o.2.2 j)) ∧ Tree l o.1.1 i ∧ Tree r o.2.1 j
-lemma tree_of_mem : ∀ (s : Shp) (o : Orc N V s), ∀ x ∈ A.I s o, Tree A s o x
-  | .tip _, _, _, _ => trivial
-  | .join b n l r, o, x, hx => by
-    obtain ⟨p, hp, rfl⟩ := mem_image.1 (A.mem b n l r o hx)
-    simp only [mem_filter, mem_product] at hp
-    exact ⟨p.1, hp.1.1, p.2, hp.1.2, hp.2.1, hp.2.2.1, hp.2.2.2, rfl, tree_of_mem l _ _ hp.1.1,
-      tree_of_mem r _ _ hp.1.2⟩
-theorem Fulln.tree {s : Shp} {o : Orc N V s} (h : Fulln A s o) (hs : 0 < s.cap) : ∃ x, Tree A s o x := by
-  obtain ⟨x, hx⟩ := card_pos.1 (hs.trans_le (Fulln.card A h))
-  exact ⟨x, tree_of_mem A s o x hx⟩
 def BalAt (π : V → N) (res : ∀ b, N → Fin (bins b)) : Shp → Prop
   | .tip _ => True
   | .join b _ l r => Bal (fun v => res b (π v)) ∧ BalAt π res l ∧ BalAt π res r

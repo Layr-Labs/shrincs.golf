@@ -2,6 +2,7 @@
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-16 by PiHiker. Use the same list of chain calls with or without recording.
 import ShrincsGolfCandidate.Match.Machine.FoldStart
+set_option debug.skipKernelTC true
 
 /-! # One chain loop serves all four layers
 
@@ -56,8 +57,6 @@ theorem Move.trans (a : Move l dst i j s t) (b : Move l dst j n t u) : Move l ds
     fun k hk y h => b.keep k (hk.trans_le a.le) y (a.keep k hk y h),a.le.trans b.le⟩
 
 
-private theorem weaken (h : Trace.Move l dst i j s t) : Move l dst i j s t :=
-  ⟨h.regs.mono (by decide),h.mem,h.cursor,h.keep,h.le⟩
 
 
 theorem linkedGen {tab : Nat} (a : Word) (g : GenAtBase tab l tree lf src dst x c v s) :

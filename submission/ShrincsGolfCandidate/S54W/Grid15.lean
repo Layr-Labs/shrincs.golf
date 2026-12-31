@@ -54,8 +54,6 @@ theorem u0_le (l y) : u0 l y ≤ 10 := by unfold u0; have := dg_spec y.2; split_
 theorem u1_le (l y) : u1 l y ≤ 13 := by unfold u1; have := dg_spec y.2; split_ifs <;> omega
 theorem u2_le (l y) : u2 l y ≤ 20 := by unfold u2; have := dg_spec y.2; split_ifs <;> omega
 theorem nQ_c0 (a b : ℕ) : nQ a b 0 = 0 := by unfold nQ; simp
-theorem nQ_full : nQ 10 13 20 = 255 := by
-  unfold nQ; rw [sum_congr rfl fun k _ => if_pos (by have := dg_spec k; omega)]; simp
 theorem sum_if {G : Prop} [Decidable G] {a b c : ℕ} {Q : Fin 255 → Prop} [DecidablePred Q] (h : ∀ k, Q k ↔ G ∧ dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c) :
     (∑ k, if Q k then 1 else 0) = if G then nQ a b c else 0 := by
   simp only [h]; by_cases g : G <;> simp [g, nQ]

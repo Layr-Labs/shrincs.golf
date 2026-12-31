@@ -303,14 +303,6 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
   rw [he, div_le_div_iff₀ (Nat.cast_pos.mpr hb) (Nat.cast_pos.mpr (by decide))] at h
   exact_mod_cast h
 attribute [local irreducible] SmGrid.given
-open Classical in
-theorem group_joint (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (g : MergeGroup)
-    (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (A : SmGrid.Raw → (Fin 8 → Node) → Prop) :
-    Pr[fun w => A (groupRaw g w) (fun j => labelNode w.vals (.inr (g.site j))) | rem sd sw w0] =
-      fr ((groupGiven sd sw w0 g).filter fun r =>
-        A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val)).card (groupGiven sd sw w0 g).card := by
-  simp_rw [group_value]
-  exact group_law sd sw w0 g closed (fun r => A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val))
 theorem group_hidden (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inr (g.site i)) = x | rem sd sw w0] ≤ nC := by

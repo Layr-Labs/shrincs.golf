@@ -145,84 +145,6 @@ theorem Fit.nodup : ∀ {t : Tr} {k i : Nat} {L : Lt}, AskInjAt c t k i → Fits
         omega
   | .tip _, _, _, .join .., _, _, e => e.elim
   | .join .., _, _, .tip _, _, _, e => e.elim
-theorem Alone.twin : ∀ {t : Tr} {k i : Nat} {L : Lt} {v : VT}, AskInjAt c t k i → Fits t k → Fit h c t k i L → Alone h c t k i L v →
-    ∀ {j i' n n' : Nat} {a a' b b' : Node}, At t k i j i' n → At t k i j i' n' → c.ask j i' n a b ∈ L.qs c k i → c.ask j i' n' a' b' ∈ L.qs c k i →
-      (finishAt h c j i' (c.ask j i' n a b)).1 = (dnAt v (k - j) i').val → (finishAt h c j i' (c.ask j i' n' a' b')).1 = (dnAt v (k - j) i').val →
-      n = n' ∧ c.ask j i' n a b = c.ask j i' n' a' b'
-  | .tip r, k, i, .tip l, .low v n0 _, hi, _, hL, e, j, i', n, n', a, a', b, b', g, g', q, q', w, w' => by
-    have g0 := g
-    obtain ⟨rfl, rfl, _⟩ := g
-    obtain ⟨m, hm, e1⟩ := List.mem_map.1 q
-    obtain ⟨m', hm', e1'⟩ := List.mem_map.1 q'
-    rw [Nat.sub_self] at w w'
-    rw [← e1] at w
-    rw [← e1'] at w'
-    have u := e.2.2.2 m hm w
-    have u' := e.2.2.2 m' hm' w'
-    subst u u'
-    obtain ⟨_, _, rfl, _⟩ := hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, hL.2.2 _ hm⟩ g0 e1
-    obtain ⟨_, _, rfl, _⟩ := hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, hL.2.2 _ hm⟩ g' e1'
-    exact ⟨rfl, e1.symm.trans e1'⟩
-  | .join b0 n0 tl tr, k, i, .join J La Lb, .up v x y _, hi, hf, hL, e, j, i', n, n', a, a', b, b', g, g', q, q', w, w' => by
-    have h0 := hf.1
-    have inJ : ∀ {n a b}, At (.join b0 n0 tl tr) k i k i n → c.ask k i n a b ∈ (Lt.join J La Lb).qs c k i → n = 0 ∧ (a, b) ∈ J := by
-      intro n a b g q
-      rcases List.mem_append.1 q with q | q
-      · obtain ⟨p, hp, e⟩ := List.mem_map.1 q
-        obtain ⟨_, _, rfl, hpair⟩ := hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) g e
-        obtain ⟨rfl, rfl⟩ := hpair (.inl ⟨rfl, rfl⟩)
-        exact ⟨rfl, hp⟩
-      · exfalso
-        rcases List.mem_append.1 q with q | q
-        · obtain ⟨j, i1, n1, a, b, g1, e'⟩ := hL.2.2.2.1.at _ _ _ q
-          have := (hi _ _ _ _ _ _ _ _ _ _ g (.inr (.inl g1)) e').1
-          have := (g1.anc hf.2.1).1
-          omega
-        · obtain ⟨j, i1, n1, a, b, g1, e'⟩ := hL.2.2.2.2.at _ _ _ q
-          have := (hi _ _ _ _ _ _ _ _ _ _ g (.inr (.inr g1)) e').1
-          have := (g1.anc hf.2.2).1
-          omega
-    by_cases hj : j = k
-    · subst hj
-      have hii : i' = i := by have := (g.anc hf).2; simpa using this
-      subst hii
-      obtain ⟨rfl, m⟩ := inJ g q
-      obtain ⟨rfl, m'⟩ := inJ g' q'
-      rw [Nat.sub_self] at w w'
-      have u := e.2.2.2.1 _ m w
-      have u' := e.2.2.2.1 _ m' w'
-      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 (u.trans u'.symm)
-      exact ⟨rfl, rfl⟩
-    · have hjk : j < k := lt_of_le_of_ne (g.anc hf).1 hj
-      have hd : k - j = (k - 1 - j) + 1 := by omega
-      have up : ∀ {n}, At (.join b0 n0 tl tr) k i j i' n → At tl (k - 1) (2 * i) j i' n ∨ At tr (k - 1) (2 * i + 1) j i' n := fun g => g.resolve_left fun g => hj g.1
-      have down : ∀ {n a b}, At (.join b0 n0 tl tr) k i j i' n → c.ask j i' n a b ∈ (Lt.join J La Lb).qs c k i →
-          (At tl (k - 1) (2 * i) j i' n ∧ c.ask j i' n a b ∈ La.qs c (k - 1) (2 * i)) ∨ (At tr (k - 1) (2 * i + 1) j i' n ∧ c.ask j i' n a b ∈ Lb.qs c (k - 1) (2 * i + 1)) := by
-        intro n a b g q
-        rcases List.mem_append.1 q with q | q
-        · obtain ⟨p, hp, e⟩ := List.mem_map.1 q
-          exact absurd (hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) g e).1.symm hj
-        · rcases List.mem_append.1 q with q | q
-          · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := hL.2.2.2.1.at _ _ _ q
-            obtain ⟨rfl, rfl, rfl, _⟩ := hi _ _ _ _ _ _ _ _ _ _ g (.inr (.inl g1)) e'
-            exact .inl ⟨g1, q⟩
-          · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := hL.2.2.2.2.at _ _ _ q
-            obtain ⟨rfl, rfl, rfl, _⟩ := hi _ _ _ _ _ _ _ _ _ _ g (.inr (.inr g1)) e'
-            exact .inr ⟨g1, q⟩
-      rw [hd, dnAt] at w w'
-      rcases down g q with ⟨g1, q1⟩ | ⟨g1, q1⟩ <;> rcases down g' q' with ⟨g2, q2⟩ | ⟨g2, q2⟩
-      · have s := (g1.anc hf.2.1).2
-        rw [if_neg (by rw [s]; omega)] at w w'
-        exact Alone.twin hi.left hf.2.1 hL.2.2.2.1 e.2.2.2.2.1 g1 g2 q1 q2 w w'
-      · have := (g1.anc hf.2.1).2; have := (g2.anc hf.2.2).2; omega
-      · have := (g1.anc hf.2.2).2; have := (g2.anc hf.2.1).2; omega
-      · have s := (g1.anc hf.2.2).2
-        rw [if_pos (by rw [s]; omega)] at w w'
-        exact Alone.twin hi.right hf.2.2 hL.2.2.2.2 e.2.2.2.2.2 g1 g2 q1 q2 w w'
-  | .tip _, _, _, .tip _, .up .., _, _, _, e, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => e.elim
-  | .join .., _, _, .join .., .low .., _, _, _, e, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => e.elim
-  | .tip _, _, _, .join .., _, _, _, hL, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => hL.elim
-  | .join .., _, _, .tip _, _, _, _, hL, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => hL.elim
 theorem search2_log (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
     (asked h (searchM c (.join b n tl tr) k)).Perm (La.qs c (k - 1) 0 ++ Lb.qs c (k - 1) 1) ∧ Fit h c tl (k - 1) 0 La ∧ Fit h c tr (k - 1) 1 Lb ∧
     ∀ p, evalWithAnswerFn h (searchM c (.join b n tl tr) k) = some p → agree b p.1.val p.2.val = true ∧ Alone h c tl (k - 1) 0 La p.1 ∧ Alone h c tr (k - 1) 1 Lb p.2 := by
@@ -250,35 +172,5 @@ theorem search2_nodup (plain : Plain c) (t : Tr) (k : Nat) (hc : AskInjAt c t k 
   | join b n tl tr =>
     obtain ⟨_, _, h1, f1, f2, _⟩ := search2_log h c plain b n tl tr k
     exact h1.nodup_iff.2 (List.nodup_append'.2 ⟨f1.nodup _ _ hc.left ht.2.1, f2.nodup _ _ hc.right ht.2.2, kids_disjoint h c hc ht f1 f2⟩)
-theorem search2_twin (plain : Plain c) (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) (p : VT × VT) (e : evalWithAnswerFn h (searchM c t k) = some p)
-    (j i n n' : Nat) (a a' b b' : Node) (hj : j < k) (hn : At t k 0 j i n) (hn' : At t k 0 j i n')
-    (h1 : c.ask j i n a b ∈ asked h (searchM c t k)) (h2 : c.ask j i n' a' b' ∈ asked h (searchM c t k))
-    (e1 : merkleNodeOf (h (c.ask j i n a b)) = (dnAt (if i / 2 ^ (k - 1 - j) % 2 = 1 then p.2 else p.1) (k - 1 - j) i).val)
-    (e2 : merkleNodeOf (h (c.ask j i n' a' b')) = (dnAt (if i / 2 ^ (k - 1 - j) % 2 = 1 then p.2 else p.1) (k - 1 - j) i).val) :
-    n = n' ∧ c.ask j i n a b = c.ask j i n' a' b' := by
-  cases t with
-  | tip r => cases e
-  | join b0 n0 tl tr =>
-    obtain ⟨La, Lb, q, f1, f2, g⟩ := search2_log h c plain b0 n0 tl tr k
-    obtain ⟨_, g1, g2⟩ := g p e
-    have down : ∀ {n a b}, At (.join b0 n0 tl tr) k 0 j i n → c.ask j i n a b ∈ asked h (searchM c (.join b0 n0 tl tr) k) →
-        (At tl (k - 1) 0 j i n ∧ c.ask j i n a b ∈ La.qs c (k - 1) 0) ∨ (At tr (k - 1) 1 j i n ∧ c.ask j i n a b ∈ Lb.qs c (k - 1) 1) := by
-      intro n a b g m
-      rcases List.mem_append.1 (q.mem_iff.1 m) with m | m
-      · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := f1.at _ _ _ m
-        obtain ⟨rfl, rfl, rfl, _⟩ := hc _ _ _ _ _ _ _ _ _ _ g (.inr (.inl g1)) e'
-        exact .inl ⟨g1, m⟩
-      · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := f2.at _ _ _ m
-        obtain ⟨rfl, rfl, rfl, _⟩ := hc _ _ _ _ _ _ _ _ _ _ g (.inr (.inr g1)) e'
-        exact .inr ⟨g1, m⟩
-    have v1 := (congrArg Prod.fst (finish_plain h c plain j i (c.ask j i n a b))).trans e1
-    have v2 := (congrArg Prod.fst (finish_plain h c plain j i (c.ask j i n' a' b'))).trans e2
-    rcases down hn h1 with ⟨t1, q1⟩ | ⟨t1, q1⟩ <;> rcases down hn' h2 with ⟨t2, q2⟩ | ⟨t2, q2⟩
-    · rw [if_neg (by rw [(t1.anc ht.2.1).2]; omega)] at v1 v2
-      exact Alone.twin h c hc.left ht.2.1 f1 g1 t1 t2 q1 q2 v1 v2
-    · have := (t1.anc ht.2.1).2; have := (t2.anc ht.2.2).2; omega
-    · have := (t1.anc ht.2.2).2; have := (t2.anc ht.2.1).2; omega
-    · rw [if_pos (by rw [(t1.anc ht.2.2).2])] at v1 v2
-      exact Alone.twin h c hc.right ht.2.2 f2 g2 t1 t2 q1 q2 v1 v2
 end
 end ShrincsGolfCandidate.S2769.Signer

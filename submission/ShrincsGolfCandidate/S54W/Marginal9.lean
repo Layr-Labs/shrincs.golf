@@ -181,29 +181,5 @@ theorem uniform_eq (x : ι → ℚ) : avg (uniform ι) x = 2^196 * umean ι x :=
 def Inputs (x : ι → ℚ) (s : Source) : Prop :=
   umean ι x ≤ units 200 s.mean ∧ umean ι (sq x) ≤ units 232 s.sec ∧
   Bins x s.bins (uniform ι)
-theorem marginals {x : ι → ℚ} {s : Source} {a b h l : Nat}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Inputs x s) :
-    umean ι (hi (a/b) x) ≤ units 200 s.mean ∧
-    umean ι (hi (a/b) x) ≤ units 196 (tot a b s.bins).h +
-      units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-    umean ι (lo (a/b) x) ≤ units 196 (tot a b s.bins).l +
-      units 232 (s.sec - (tot a b s.bins).v * 2^36) := by
-  obtain ⟨hm,hv,bins⟩ := f
-  simp only [clip, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨hk,ha⟩,hb⟩,hs⟩,_⟩,_⟩ := hc
-  obtain ⟨eh,el⟩ := fold ha hb hx bins hk
-  rw [uniform_eq, uniform_eq] at eh el
-  have A : (0 : ℚ) < a := by exact_mod_cast ha
-  have B : (0 : ℚ) < b := by exact_mod_cast hb
-  refine ⟨le_trans (umean_mono fun i =>
-    sub_le_self _ (le_min (hx i) (div_pos A B).le)) hm, ?_⟩
-  unfold units at hv ⊢
-  change (tot a b s.bins).v * 2^36 ≤ s.sec at hs
-  rw [Nat.cast_sub hs, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  constructor
-  · rw [← sub_le_iff_le_add', le_div_iff₀ (by positivity)]
-    linarith only [eh, mul_le_mul_of_nonneg_left hv B.le]
-  · linarith only [el,hv]
 end
 end Pair54.Marginal

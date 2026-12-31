@@ -165,19 +165,6 @@ set_option exponentiation.threshold 100000
 noncomputable section
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Matrix)
 variable {q k : ℕ} {u : Store} {A : Matrix} {g : Laws}
-theorem strip_row {f : ℕ → ℕ → ℕ → ℕ} (hq : q ≤ 28) :
-    strip q (Flow.cells 28 7 f) = Flow.cells q 7 f := by
-  unfold strip
-  apply agree
-  intro a b h hb H
-  rw [at_cells _ _ _ _ _ _ hb,if_pos (show 0<a ∧ a+b≤7 ∧ a+b+h≤28 by omega)]
-theorem prefix28 (valid : Rules k g) (V : Verified k A u) (hq : q ≤ 28)
-    {v w : Rows} (h : advanceRows 28 k g u 1 = v) (hw : Flow.same (strip q v) w = true) :
-    advanceRows q k g u 1 = w := by
-  suffices advanceRows q k g u 1 = strip q v by exact this.trans (beq_iff_eq.mp hw)
-  rw [← h,common_low valid V hq,common_low valid V (by decide : 28 ≤ 28)]
-  unfold lowStep
-  rw [strip_row (by decide : 28 ≤ 28)]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last

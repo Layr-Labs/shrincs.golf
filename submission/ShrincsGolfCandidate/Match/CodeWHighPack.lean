@@ -494,20 +494,6 @@ theorem layers_ok (hk : k = 1 ∨ k = 2) (hd : d ≤ 12) :
       rcases hk with rfl|rfl
       exacts [bound_mid1,bound_mid2]
     exact step_ok (by decide : (2 : Fin 15).val ≤ 2) bd (by omega : d < 14) (ih (by omega))
-theorem full_ok (hk : k = 1 ∨ k = 2) (U q : ℕ) (z : Bool) :
-    FitsAt q (lim 14) (full U q k z) (top U q k z) := by
-  have one : bounded 1 (grid U k z) = true := by
-    unfold grid
-    split
-    · cases z <;> rcases hk with rfl|rfl
-      exacts [bound_raw1,bound_raw2,bound_syn1,bound_syn2]
-    · rcases hk with rfl|rfl
-      exacts [bound_broad1,bound_broad2]
-  have zero : bounded 0 (chooseRow k start1 start2) = true := by
-    rcases hk with rfl|rfl
-    exacts [bound_start1,bound_start2]
-  exact step_ok (by decide : (0 : Fin 15).val ≤ 2) zero (by decide : 13 < 14)
-    (step_ok (by decide : (1 : Fin 15).val ≤ 2) one (by decide : 12 < 14) (layers_ok hk le_rfl))
 theorem start_ok (base : FitsAt q (lim 14) X f) (w : Pop)
     (hw : w 0+w 1+w 2+w 3 = 64) (hj : i+b+j+d ≤ q) :
     Enc (lim 14) (startAt q w X d i b) j (roll w 64 f d i b j) := by
@@ -526,22 +512,6 @@ theorem start_ok (base : FitsAt q (lim 14) X f) (w : Pop)
     have z := g.avg (show j ≤ q-(i+b+(d+1)) by omega) le_rfl (small_lim le_rfl)
     simp only [startAt,roll,Radix.force_eq,Nat.add_eq,Nat.sub_eq,Nat.mul_eq,times_eq,ceilQ,add_assoc] at z ⊢
     exact z
-theorem launch_eq (hk : k = 1 ∨ k = 2) (U q : ℕ) (z : Bool) :
-    launch q (weights U) (full U q k z) = price U q k z := by
-  have hw : weights U 0+weights U 1+weights U 2+weights U 3 = 64 := by
-    unfold weights; split_ifs <;> decide
-  exact (start_ok (full_ok hk U q z) _ hw (show 0+0+0+q ≤ q by omega)).read
-theorem cost_eq (hk : k = 1 ∨ k = 2) (U q : ℕ) :
-    cost U q k = Local.amount U q k := by
-  rw [← fee_eq hk,cost,fee]
-  split
-  · rw [launch_eq hk,launch_eq hk]
-  next h =>
-    have same : full 64 q k false = full U q k false := by
-      simp only [full,grid,if_neg h,if_neg (show (64:ℕ) ≠ 16 by decide)]
-    rw [same,launch_eq hk]
-theorem high_fit (h : cost U q 1 ≤ n * 2^48) : Fits U q 1 (Loss.units 200 n) :=
-  Local.fits (d := 48) rfl (.inl rfl) (by rw [← cost_eq (.inl rfl)]; exact h)
 end
 end Pair54.Row.Live.High.Cache.Pack
 -- 2026-12-18, Kasimir. Two middle ranks with one shared order per path.
@@ -713,11 +683,6 @@ pairedRows frontB rearB 9 0
 pairedRows frontAA rearAA 8 8
 pairedRows frontAB rearAB 8 9
 pairedRows frontBB rearBB 9 9
-theorem shape : frontA.length = 13 ∧ rearA.length = 13 ∧
-    frontB.length = 13 ∧ rearB.length = 13 ∧
-    frontAA.length = 13 ∧ rearAA.length = 13 ∧
-    frontAB.length = 13 ∧ rearAB.length = 13 ∧
-    frontBB.length = 13 ∧ rearBB.length = 13 := by decide +kernel
 noncomputable section
 noncomputable def frontOK (e f : ℕ) (T : Rows) :=
   scan 13 fun m => scan (m+1) fun a => force (m-a) fun z =>
@@ -875,11 +840,6 @@ def tight (i q k : ℕ) :=
   originalLimit i q k * (((discounts k).getD i []).getD q (discountUnit k)) / discountUnit k
 def limitFor (i q k : ℕ) :=
   min (originalLimit i q k) (tight i q k)
-theorem finish_saved {q k i : ℕ} {T : Rows}
-    (h : steps q k 6 = saved q T)
-    (g : finish (owners i) q k (saved q T) ≤ limitFor i q k) :
-    finish (owners i) q k (steps q k 6) ≤ limitFor i q k := by
-  rw [h]; exact g
 end
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Propose the intermediate rows of the six paired steps.

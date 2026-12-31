@@ -74,9 +74,6 @@ theorem machine_game (sub : Submission) (adv : Adversary sub.sizes) :
       dsimp only; congr 1; funext result
       rcases result with ⟨final, log⟩
       cases final <;> rfl
-theorem machine_experiment (sub : Submission) (adv : Adversary sub.sizes) :
-    experiment (machinePrograms sub) adv = sub.securityExperiment adv := by
-  simp only [experiment, Submission.securityExperiment, machine_game]
 def shared : QueryImpl World (StateT (QueryCache HashSpec) ProbComp) :=
   unifFwdImpl HashSpec + HashSpec.randomOracle
 def cut {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
@@ -91,13 +88,6 @@ def cut {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
 @[simp] theorem cut_pure {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
     (value : α) (budget : Nat) :
     cut charge (pure value) budget = pure (some value) := rfl
-theorem cut_query {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
-    (q : spec.Domain) (next : spec.Range q → OracleComp spec α) (budget : Nat) :
-    cut charge ((liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= next) budget =
-      if charge q ≤ budget then
-        (liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= fun answer =>
-          cut charge (next answer) (budget - charge q)
-      else pure none := rfl
 def runWithState {ι α σ : Type} {spec : OracleSpec ι}
     (impl : QueryImpl spec (StateT σ ProbComp)) (charge : spec.Domain → Nat)
     (program : OracleComp spec α) (state : σ) : ProbComp (α × Nat × σ) :=
@@ -218,13 +208,6 @@ theorem shared_eager {α : Type} (program : OracleComp World α) (D : Finset Que
                 simp only [f, hval, extend_update D c g q hq hc v]
               · unfold tableDraw
                 exact @absorb D _ _ (tableSampler D) α ⟨q, hq⟩ f
-theorem shared_ext {α : Type} (p q : OracleComp World α)
-    (heq : ∀ hash, 𝒮[simulateQ (fixed hash) p] = 𝒮[simulateQ (fixed hash) q]) :
-    𝒮[(simulateQ shared p).run' ∅] = 𝒮[(simulateQ shared q).run' ∅] := by
-  classical
-  let D := footprint p ∪ footprint q
-  rw [shared_eager p D Finset.subset_union_left, shared_eager q D Finset.subset_union_right]
-  exact evalSPMF_bind_congr' _ fun g => heq _
 theorem shared_event_le {α β : Type} (p : OracleComp World α) (q : OracleComp World β)
     (ep : α → Prop) (eq : β → Prop)
     (hle : ∀ h, Pr[ep | simulateQ (fixed h) p] ≤ Pr[eq | simulateQ (fixed h) q]) :
@@ -474,71 +457,7 @@ theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
   apply raw_dom h (machinePrograms sub p input) (ideal p input)
   · rw [machinePrograms, evalWithAnswerFn_map]; exact hout h p input
   · rw [machinePrograms, calls_map]; exact hcalls h p input
-theorem submission_security_of_ideal (layout : Layout) (image : Program → Riscv.Image)
-    (hsec : IdealSecure (sizes := Sizes95) idealProgram)
-    (hout : OutputRefines layout image)
-    (hcalls : CallsDom layout image) :
-    (sub95 layout image).Security :=
-  security_of_ideal (sub := sub95 layout image) (ideal := idealProgram) hsec hout hcalls
-theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleComp HashSpec α)
-    (hB : OnlyQueries (fun q => q.blocks ≤ B) oa) :
-    compBlocks h oa ≤ B * calls h oa := by
-  induction oa using OracleComp.inductionOn with
-  | pure a => simp [compBlocks, calls]
-  | query_bind q k ih =>
-    have h1 : q.blocks ≤ B := hB.1
-    have h2 : compBlocks h (k (h q)) ≤ B * calls h (k (h q)) := ih (h q) (hB.2 (h q))
-    change q.blocks + compBlocks h (k (h q)) ≤ B * (1 + calls h (k (h q)))
-    rw [Nat.mul_add, Nat.mul_one]
-    exact Nat.add_le_add h1 h2
 abbrev Le6 {α : Type} (oa : OracleComp HashSpec α) : Prop := OnlyQueries (fun q => q.blocks ≤ 6) oa
-theorem le6_hQuery {q : Query} (hq : q.blocks ≤ 6) : Le6 (hQuery q) := (onlyQueries_hQuery _ q).mpr hq
-theorem le6_seqM {α : Type} {f : Nat → OracleComp HashSpec α} (hf : ∀ j, Le6 (f j)) : ∀ n i, Le6 (seqM f n i)
-  | 0, _ => onlyQueries_pure _ _
-  | n + 1, i => onlyQueries_bind (hf i) fun _ => onlyQueries_bind (le6_seqM hf n (i + 1)) fun _ => onlyQueries_pure _ _
-theorem le6_htNodeHashM (l tree idx k : Nat) (a b : Node) : Le6 (htNodeHashM l tree idx k a b) := by
-  have hs : ∀ n j x, Le6 (repStepsM (wireHRep l tree idx k) n j x) := by
-    intro n; induction n with
-    | zero => intro j x; exact onlyQueries_pure _ _
-    | succ n ih => intro j x; exact onlyQueries_bind (le6_hQuery (by rw [blocks_wireHRep]; omega)) fun _ => ih _ _
-  exact onlyQueries_bind (le6_hQuery (by rw [blocks_wireH]; omega)) fun _ => hs _ _ _
-theorem le6_coefsM (seed : BitVec 128) (l tree g : Nat) : Le6 (coefsM seed l tree g) :=
-  onlyQueries_bind (le6_seqM (fun _ => le6_hQuery (by rw [blocks_wirePrfHt]; omega)) _ _) fun _ => onlyQueries_pure _ _
-theorem le6_htChainM (l tree lf ch : Nat) : ∀ steps st nd, Le6 (htChainM l tree lf ch st steps nd) := by
-  intro steps; induction steps with
-  | zero => intro st nd; exact onlyQueries_pure _ _
-  | succ n ih => intro st nd; exact onlyQueries_bind (le6_hQuery (by rw [blocks_wireF]; omega)) fun _ => ih _ _
-theorem le6_htLeafM (l tree lf : Nat) (coefs ds : List Nat) : Le6 (htLeafM l tree lf coefs ds) :=
-  onlyQueries_bind (le6_seqM (fun _ => onlyQueries_bind (le6_htChainM _ _ _ _ _ _ _) fun _ =>
-      onlyQueries_bind (le6_htChainM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _) _ _) fun _ =>
-    onlyQueries_bind (le6_hQuery (by rw [blocks_wireWotsLeaf])) fun _ => onlyQueries_pure _ _
-theorem le6_htLeavesM (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (ds : List Nat) : Le6 (htLeavesM seed l tree pre ds) := by
-  refine onlyQueries_bind (le6_seqM (fun g => ?_) _ _) fun _ => onlyQueries_pure _ _
-  have hj : ∀ co, Le6 (seqM (fun j => match pre with
-      | some p => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l tree (4 * g + j) co ds
-      | none => htLeafM l tree (4 * g + j) co ds) (grpLeaves l g) 0) := by
-    refine fun co => le6_seqM (fun j => ?_) _ _
-    cases pre with
-    | none => exact le6_htLeafM _ _ _ _ _
-    | some p => dsimp only; split_ifs; exacts [onlyQueries_pure _ _, le6_htLeafM _ _ _ _ _]
-  cases pre with
-  | none => exact onlyQueries_bind (le6_coefsM _ _ _ _) hj
-  | some p => dsimp only; split_ifs; exacts [onlyQueries_bind (onlyQueries_pure _ _) hj, onlyQueries_bind (le6_coefsM _ _ _ _) hj]
-theorem le6_htLevelsM (l tree : Nat) (sh : List Node) : ∀ n k cur, Le6 (htLevelsM l tree sh n k cur) := by
-  intro n; induction n with
-  | zero => intro k cur; exact onlyQueries_pure _ _
-  | succ n ih =>
-    intro k cur
-    exact onlyQueries_bind (le6_seqM (fun _ => onlyQueries_bind (le6_htNodeHashM _ _ _ _ _ _) fun _ => onlyQueries_pure _ _) _ _) fun _ =>
-      onlyQueries_bind (ih _ _) fun _ => onlyQueries_pure _ _
-theorem le6_htTreeM (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (ds : List Nat) : Le6 (htTreeM seed l tree pre ds) :=
-  onlyQueries_bind (le6_htLeavesM _ _ _ _ _) fun _ => onlyQueries_bind (le6_htLevelsM _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
-theorem le6_keygenIdeal (sk : SecretKey) : Le6 (keygenIdeal sk) :=
-  onlyQueries_bind (le6_htTreeM _ _ _ _ _) fun _ => onlyQueries_bind (le6_htNodeHashM _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
-theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) : KEYGEN_COMPS / 6 ≤ calls h (keygenIdeal sk) := by
-  have hle := compBlocks_le_mul_calls h 6 (keygenIdeal sk) (le6_keygenIdeal sk)
-  rw [compBlocks_keygenIdeal] at hle
-  exact Nat.div_le_of_le_mul hle
 theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K : Nat)
     (hkg : ∀ h sk, K ≤ calls h (programs .keygen sk))
     (adv : Adversary sizes) (Q : Nat) (hQ : Q < K) :
@@ -556,9 +475,4 @@ theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K 
   have h1 : K ≤ calls h (programs .keygen sk) := hkg h sk
   have hmono := runFixed_mono_cost h _ (u0 + calls h (programs .keygen sk)) hr1
   omega
-theorem security_below_keygen (adv : Adversary Sizes95) (Q : Nat) (hQ : Q < KEYGEN_COMPS / 6) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
-  security_below_keygen_of idealProgram (KEYGEN_COMPS / 6)
-    (fun h sk => by change KEYGEN_COMPS / 6 ≤ calls h (some <$> keygenIdeal sk); rw [calls_map]; exact calls_keygenIdeal_ge h sk)
-    adv Q hQ
 end ShrincsGolfCandidate.S2795.Transfer

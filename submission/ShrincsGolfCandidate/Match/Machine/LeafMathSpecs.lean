@@ -110,9 +110,7 @@ private theorem dm144IndepSub  : allPcIndep dm144Sub  = true:=rfl
 private theorem dm144IndepDone:allPcIndep dm144Done=true:=rfl
 def divmod144Clob:List Reg:=[.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31]
 private theorem dm144PresPre   : regFilePreserved divmod144Clob dm144PreSym.res.st.regs  = true:=rfl
-private theorem dm144PresB1    : regFilePreserved divmod144Clob dm144B1Sym.res.st.regs   = true:=rfl
 private theorem dm144PresB1All:regFilePreserved []            dm144B1Sym.res.st.regs   = true:=rfl
-private theorem dm144PresB2    : regFilePreserved divmod144Clob dm144B2Sym.res.st.regs   = true:=rfl
 private theorem dm144PresB2All:regFilePreserved []            dm144B2Sym.res.st.regs   = true:=rfl
 private theorem dm144PresSub  : regFilePreserved divmod144Clob dm144SubSym.res.st.regs  = true:=rfl
 private theorem dm144PresDone:regFilePreserved divmod144Clob dm144DoneSym.res.st.regs=true:=rfl
@@ -545,9 +543,7 @@ private theorem dm144IndepB2   : allPcIndep dm144B2   = true:=rfl
 private theorem dm144IndepSub  : allPcIndep dm144Sub  = true:=rfl
 def divmod144Clob:List Reg:=[.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31]
 private theorem dm144PresPre   : regFilePreserved divmod144Clob dm144PreSym.res.st.regs  = true:=rfl
-private theorem dm144PresB1    : regFilePreserved divmod144Clob dm144B1Sym.res.st.regs   = true:=rfl
 private theorem dm144PresB1All:regFilePreserved []            dm144B1Sym.res.st.regs   = true:=rfl
-private theorem dm144PresB2    : regFilePreserved divmod144Clob dm144B2Sym.res.st.regs   = true:=rfl
 private theorem dm144PresB2All:regFilePreserved []            dm144B2Sym.res.st.regs   = true:=rfl
 private theorem dm144PresSub  : regFilePreserved divmod144Clob dm144SubSym.res.st.regs  = true:=rfl
 private theorem dm144MemPre   : dm144PreSym.res.st.mem  = []:=rfl

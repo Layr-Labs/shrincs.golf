@@ -49,8 +49,6 @@ theorem eval_interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injectiv
     eval pt (interp h x hx vals) (x i) = vals i := congrFun ((Equiv.ofBijective _ (wise h x hx)).apply_symm_apply vals) i
 theorem interp_eval (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (a : Fin n → Fin p) :
     interp h x hx (fun i => eval pt a (x i)) = a := (Equiv.ofBijective _ (wise h x hx)).symm_apply_apply a
-theorem eval_eq_interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (a : Fin n → Fin p) (c : ι) :
-    eval pt a c = eval pt (interp h x hx fun i => eval pt a (x i)) c := by rw [interp_eval]
 theorem eval_interp_update_bijective (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (c : ι) (hc : ∀ i, x i ≠ c)
     (i0 : Fin n) (vals : Fin n → Fin p) :
     Function.Bijective fun u : Fin p => eval pt (interp h x hx (Function.update vals i0 u)) c := by
@@ -74,7 +72,4 @@ theorem eval_interp_update_bijective (h : Points p pt) (x : Fin n → ι) (hx : 
   have hu' := eval_interp h x hx (Function.update vals i0 u') i0
   rw [Function.update_self] at hu hu'
   rw [← hu, ← hu', haa]
-theorem starts_uniform [NeZero p] (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) :
-    𝒮[(fun (a : Fin n → Fin p) i => eval pt a (x i)) <$> ($ᵗ (Fin n → Fin p))] = 𝒮[$ᵗ (Fin n → Fin p)] :=
-  evalSPMF_ext fun y => probOutput_map_bijective_uniformSample (Fin n → Fin p) (wise h x hx) y
 end ShrincsGolfCandidate.S2795.Red.Gen

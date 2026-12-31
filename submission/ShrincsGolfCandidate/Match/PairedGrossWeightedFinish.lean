@@ -29,10 +29,6 @@ theorem upper_roll (h : ∀ i < n, g i ≤ val d (f i)) :
     ∑ i ∈ range n, g i ≤ val d (roll n f) := by
   refine (sum_le_sum (fun i hi => h i (mem_range.mp hi))).trans_eq ?_
   simp only [roll_eq,val,Nat.cast_sum,Finset.sum_div]
-theorem same_roll (h : ∀ i < n, g i = val d (f i)) :
-    ∑ i ∈ range n, g i = val d (roll n f) := by
-  refine (sum_congr rfl (fun i hi => h i (mem_range.mp hi))).trans ?_
-  simp only [roll_eq,val,Nat.cast_sum,Finset.sum_div]
 theorem all_true (h : all n p = true) (hi : i < n) : p i = true := by
   induction n with
   | zero => omega
@@ -379,52 +375,6 @@ noncomputable def rear (q : ℕ) (v : Table) (s : Fin 2) : Numbers :=
 noncomputable def front (q : ℕ) (v : Table) : Table := fun a b c =>
   Fixed.crop 2 (piece false 8 q (rear q v 0) a 0 b c + piece false 9 q (rear q v 1) a 0 b c)
 variable {q : ℕ}
-theorem piece_empty (r : Bool) (e q : ℕ) (v : Numbers) (x b c : ℕ)
-    (h : b < 8) : piece r e q v 0 x b c = 0 := by
-  simp only [piece,Fixed.priced,h,true_and,if_true,mul_zero]
-theorem plain (e q : ℕ) (v : Numbers) (a x b c : ℕ) :
-    piece false e q v a x b c = piece false e q v a 0 b c := by
-  simp only [piece,Fixed.priced,Bool.false_eq_true,if_false]
-theorem average_cap (x y : ℕ) :
-    (Fixed.val scale x + Fixed.val scale y) / 2 ≤ Fixed.val scale (Fixed.crop 2 (x+y)) := by
-  rw [← Fixed.add]
-  have E := per_cap 2 (x+y)
-  simpa only [fee,Nat.cast_ofNat] using E
-theorem wrap_good (v : Table) : Good (lookup (wrap v)) where
-  nn := fun _ _ _ => Fixed.nn _ _
-  empty := by
-    intro k i j h
-    simp [lookup,wrap,h,Fixed.zero]
-theorem rear_good (v : Table) (s : Fin 2) : Good (lookup (rear q v s)) where
-  nn := fun _ _ _ => Fixed.nn _ _
-  empty := by
-    intro k i j h
-    simp [lookup,rear,h,Fixed.zero]
-theorem finite_block (hq : q < 8) (v : Table) :
-    Block q (lookup (wrap v)) (fun s => lookup (rear q v s))
-      (lookup (wrap (front q v))) := by
-  refine ⟨wrap_good _, rear_good _, ?_, ?_⟩
-  · intro s o a
-    refine (piece_cap true s o (wrap v) a).trans_eq ?_
-    have H := (valid_here a o).1
-    have B : population a 1 < 8 := by omega
-    simp only [cost,readAt,lookup,rear,Bool.false_eq_true,if_false]
-    split
-    next h => rw [h,piece_empty _ _ _ _ _ _ _ B]
-    rfl
-  · intro o a
-    have E (s : Fin 2) := (piece_cap false s (fun _ => 0) (rear q v s) a).trans_eq
-      (congrArg (Fixed.val scale) (plain _ _ _ _ _ _ _))
-    refine (div_le_div_of_nonneg_right (add_le_add (E 0) (E 1)) (by norm_num)).trans ?_
-    refine (average_cap _ _).trans_eq ?_
-    have H := (valid_here a o).1
-    have B : population a 1 < 8 := by omega
-    simp only [cost,readAt,lookup,wrap,if_true]
-    split
-    next h =>
-      rw [h,piece_empty _ _ _ _ _ _ _ B,piece_empty _ _ _ _ _ _ _ B]
-      rfl
-    rfl
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -447,23 +397,6 @@ theorem clean_read (v : Table) : clean (read v) := by
   refine ⟨fun _ => Fixed.nn _ _, fun p h => ?_⟩
   simp [read,h,Fixed.zero]
 variable {q U : ℕ}
-theorem stage_zero (U : ℕ) (R : Fin 0 → ℕ) : Stands q U R (lookup (wrap (Live.High.Local.last 2))) := by
-  intro s o a
-  have E : relation 0 a a := fun i => Or.inl ⟨rfl,Fin.zero_le _⟩
-  rw [walk,end_eq _ _ _ E,if_false,if_pos rfl]
-  refine (Fixed.last_rate (population a 0) 2 (.inr rfl)).trans_eq ?_
-  simp only [cost,readAt,lookup,wrap,if_true]
-  split
-  next h => rw [h]; rfl
-  rfl
-theorem stages_hold (hq : q < 8) (U : ℕ) :
-    ∀ n (R : Fin n → ℕ), (∀ i, 2 ≤ R i) → Stands q U R (lookup (wrap (stages q n)))
-  | 0,R,_ => stage_zero U R
-  | n+1,R,hr => (finite_block hq (stages q n)).next R
-    (stages_hold hq U n (fun i => R i.succ) (fun i => hr i.succ)) (hr _)
-theorem final_stage (hq : q < 8) (U : ℕ) (s : Bool) (a : Marks q) :
-    walk U s s 6 start a a False ≤ read (stages q 6) (population a) :=
-  stages_hold hq U 6 start (fun i => by unfold start; omega) s (fun _ => 0) a
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -553,38 +486,6 @@ noncomputable def line (U q : ℕ) (s : Bool) :=
 noncomputable def gross (U q : ℕ) :=
   q * (3 * line U q true + 5 * line U q false)
 variable {q U : ℕ}
-theorem face_upper (hq : q < 8) (U : ℕ) (s : Bool) (a : Marks q) :
-    heads U s s a a False ≤ read (arriveAt U q s) (population a) := by
-  let f := fun t => read (lower U q t (stages q 6))
-  have L (t : Bool) (b : Marks q) : leaves U t t b b False ≤ f t (population b) := by
-    unfold f
-    rw [lower_eq]
-    exact (leaves_price (clean_read _) (final_stage hq U) t b).trans
-      (open_read (by decide : (1 : Fin 15).val < 14) hq _ _ (population_load b))
-  rw [arriveAt,upper_eq U q s]
-  exact (heads_price (f := f) (fun _ => clean_read _) L s a).trans
-    (open_read (by decide : (0 : Fin 15).val < 14) hq _ _ (population_load a))
-theorem line_upper (U q : ℕ) (s : Bool) :
-    seed U (per (read (arriveAt U q s))) q 0 ≤ Up.units (line U q s) := by
-  rw [line,Cache.roll_eq]
-  exact (Cache.Paired.seed_le (q := q) (fun p _ => per_read _ p) _ _
-    (by simp [Live.load])).trans (Up.start_ok U _ _ _)
-theorem final [NeZero U] (hu : Pair54.Lane.Route U) (hq : q < 8)
-    {w : ℕ} (h : gross U q ≤ w * 2^55) :
-    products U q ≤ (w : ℚ) / 2^196 := by
-  refine (root_price hu (f := fun s => read (arriveAt U q s))
-    (fun s => clean_read _) (face_upper hq U)).trans ?_
-  unfold rootCost
-  refine (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
-    (add_le_add (mul_le_mul_of_nonneg_left (line_upper U q true) (by norm_num : (0:ℚ) ≤ 3))
-      (mul_le_mul_of_nonneg_left (line_upper U q false) (by norm_num : (0:ℚ) ≤ 5)))
-    (by norm_num : (0:ℚ) ≤ 8)) (by positivity : 0 ≤ (q:ℚ))).trans ?_
-  have E : (gross U q : ℚ) ≤ (w:ℚ)*2^55 := by exact_mod_cast h
-  have P := div_le_div_of_nonneg_right E (by positivity : (0:ℚ) ≤ 2^251)
-  unfold gross at P
-  push_cast at P
-  unfold Up.units
-  linarith only [P]
 end Weighted
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

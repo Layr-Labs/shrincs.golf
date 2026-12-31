@@ -87,10 +87,6 @@ theorem Space.selected {l : Fin 4} {lf : Nat} (hl : lf < htN l) :
     Space 0x3c000 (0xd4000+72*lf) := by
   have h := Space.fresh hl
   exact ⟨by decide,by decide,by decide,h.dstLo,h.dstHi,h.dst8⟩
-theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} {l : Fin 4}
-    (link : CodeAt image entry (before ++ (leafCode l ++ after))) :
-    CodeAt image (next entry before) (leafCode l) :=
-  (split_code (split_code link).2).1
 theorem leaf_length (l : Fin 4) :
     (leafCode l).length = if l.val % 2 = 0 then 681 else 711 := by
   fin_cases l <;> decide +kernel
@@ -106,20 +102,10 @@ theorem section_mem (l : Fin 4) : (tabBase l, paddedFoldTable (row91 l)) ∈ dat
   have eq := foldTable_link l
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht] at eq
   exact (show dataSections[1-l.val%2] = _ from eq) ▸ List.getElem_mem ht
-theorem sign_section (l : Fin 4) :
-    (tabBase l, paddedFoldTable (row91 l)) ∈ signDataSections :=
-  List.mem_cons_of_mem _ (section_mem l)
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
-theorem loadedVf {s : MachineState} (ro : VfRodataAt s) (l : Fin 4) :
-    DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
-  ro.section (section_mem l) (by fin_cases l <;> decide)
 namespace Trace
-theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} {l : Fin 4}
-    (link : CodeAt image entry (before ++ (Compact.leafCode l ++ after))) :
-    CodeAt image (next entry before) (Compact.leafCode l) :=
-  (split_code (split_code link).2).1
 theorem leaf_length (l : Fin 4) :
     (Compact.leafCode l).length = 74 := by
   fin_cases l <;> decide +kernel
@@ -133,17 +119,6 @@ theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
 def topCharge (n : Nat) : ExecCost :=
   let d := Compact.putCostW 3 (946*n)
   ⟨21980*n+d,144071*n+d,924*n,924*n⟩
-theorem top_charge (lf : Nat) :
-    (topCharge lf).add (Compact.price 3 (first 3 lf) (row91 3).size) = topCharge (lf+1) := by
-  have mono := Compact.putW_mono 3 (show lf*946 ≤ lf*946+946 by omega)
-  rw [Compact.price,Compact.bodyPrice,Fold91.leaf_charge,count,show (row91 3).size = 22 from rfl]
-  rw [show first 3 lf = lf*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl]
-  simp only [topCharge,show (3 : Nat) ≠ 0 by decide,show Compact.extraS 3 22 = 3556 from rfl,show Compact.extraC 3 22 = 3679 from rfl,show 3%2 = 1 from rfl,
-    show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,
-    ExecCost.add,ExecCost.mk.injEq,show 946*(lf+1) = lf*946+946 by omega,show 946*lf = lf*946 by omega]
-  omega
-theorem top_complete :
-    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨12581796,62883288,380688,380688⟩ := by decide
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2769.Scheme
@@ -192,7 +167,6 @@ def code := head ++ (body ++ tail)
 def whole := code ++ [0x00008067#32]
 def initPC : Word := 0x4de8#64
 
-theorem code_length : code.length = 19 := rfl
 
 shrincs_block headStep := symRun {} head 0x1000#64 14
 shrincs_block bodyStep := symRun {} body 0x1000#64 3
@@ -844,47 +818,10 @@ theorem CacheAt.keep {cache : Sparse.Cache} (h : CacheAt s cache)
     eq (bitAddr k) (by unfold bitAddr; omega) (by unfold bitAddr; omega)]
   exact h.2 lf hl c hc j hj
 
-theorem CacheAt.opening {cache : Sparse.Cache} (h : CacheAt s cache) (hi : i < 412)
-    (ds : List Nat) {c : Nat} (hc : c < 22) :
-    let j := 42 - ds.getD c 0
-    let x := Sparse.read (cache.getD i []) c (htWidth 3 c - 1 - ds.getD c 0)
-    let k := index i c j
-    lowAt s (dataAddr k) x ∧ ((s.getMem (W (bitAddr k)) >>> (k%64)) &&& 1#64) = W (nodeHiBit x) := by
-  have w : htWidth 3 c = 43 := by simp [htWidth,htCut,htW]
-  rw [w]
-  let j := 42 - ds.getD c 0
-  have p := h.2 i hi c hc j (by unfold j; omega)
-  refine ⟨p.1,?_⟩
-  change (s.getMem (W (bitAddr (index i c j))) >>> (index i c j % 64) &&& 1#64) =
-    W (nodeHiBit (Sparse.read (cache.getD i []) c j))
-  rw [nodeHiBit,← p.2]
-  generalize s.getMem _ = a
-  generalize index i c j % 64 = b
-  apply BitVec.eq_of_getLsbD_eq
-  rintro (_|n) hn
-  · cases e : a.getLsbD b <;> simp [W,e]
-  · split <;> simp [W,hn]
 
 end TopLoop
 
 end Trace
 end Fold91
 end Survive
-private theorem foldAt_KG : FoldAt keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, ⟨_, _, codeAt_KG_fold_go, rfl, by decide⟩, codeAt_KG_run_chain⟩
-theorem foldGo_KG : FoldGo keygenImage KG_PC_run_fold KG_PC_run_chain := foldGo_of foldAt_KG
-theorem runFoldLow_KG : RunFoldLow keygenImage KG_PC_run_fold := runFoldLow_of foldAt_KG
-theorem runFoldHigh_KG : RunFoldHigh keygenImage KG_PC_run_fold := runFoldHigh_of codeAt_KG_run_fold
-theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_fold_buf
-private theorem foldAt_SG : FoldAt signImage SG_PC_run_fold SG_PC_run_chain := ⟨codeAt_SG_run_fold, ⟨_, _, codeAt_SG_fold_go, rfl, by decide⟩, codeAt_SG_run_chain⟩
-theorem foldGo_SG : FoldGo signImage SG_PC_run_fold SG_PC_run_chain := foldGo_of foldAt_SG
-theorem runFoldLow_SG : RunFoldLow signImage SG_PC_run_fold := runFoldLow_of foldAt_SG
-theorem runFoldHigh_SG : RunFoldHigh signImage SG_PC_run_fold := runFoldHigh_of codeAt_SG_run_fold
-theorem foldBuf_SG : FoldBuf signImage SG_PC_fold_buf := foldBuf_of codeAt_SG_fold_buf
-theorem foldOk_SG : FoldOk signImage SG_PC_fold_ok := foldOk_of codeAt_SG_fold_ok
-theorem foldAt_VF : FoldAt legacyVerifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, ⟨_, _, codeAt_VF_fold_go, rfl, by decide⟩, codeAt_VF_run_chain⟩
-theorem foldGo_VF : FoldGo legacyVerifyImage VF_PC_run_fold VF_PC_run_chain := foldGo_of foldAt_VF
-theorem runFoldLow_VF : RunFoldLow legacyVerifyImage VF_PC_run_fold := runFoldLow_of foldAt_VF
-theorem runFoldHigh_VF : RunFoldHigh legacyVerifyImage VF_PC_run_fold := runFoldHigh_of codeAt_VF_run_fold
-theorem foldBuf_VF : FoldBuf legacyVerifyImage VF_PC_fold_buf := foldBuf_of codeAt_VF_fold_buf
-theorem foldOk_VF : FoldOk legacyVerifyImage VF_PC_fold_ok := foldOk_of codeAt_VF_fold_ok
 end ShrincsGolfCandidate.S2769.Machine

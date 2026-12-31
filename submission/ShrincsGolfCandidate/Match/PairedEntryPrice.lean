@@ -31,7 +31,6 @@ noncomputable def level (q : ℕ) (B H : Sheet) (n : ℕ) :=
     claim q B H 16 n c && claim q B H 32 n c
 abbrev Valid (q : ℕ) (B H : Sheet) :=
   Rated.Plan.VerifiedOn (level q B H) 0 (q+1)
-theorem axes : kind 16 0 = 0 ∧ kind 16 2 = 2 ∧ kind 32 0 = 3 ∧ kind 32 2 = 5 := by decide
 end Ridge
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
@@ -280,7 +279,6 @@ def pairCost (C : Mat) (n : ℕ) (l : Bool) (g : ℕ → ℕ → ℕ) : ℕ := I
         let p := if l then 1024*j+3 else 1024*(n-i-j)+12
         total := total+z*Invoice.Fast.Draft.lower (p*(g i j)^2) (1024*i+1)
   return Invoice.Fast.Draft.lower total (2^176)
-theorem terminalMix : fullRate #[] 19 19 0 = 2^100 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Prepare two diagonal averages and one monotone scalar average.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -339,7 +337,6 @@ elab "momentBook " src:ident dst:ident q:num : command => do
   let C ← Invoice.Fast.Draft.loadGrid `Pair54.Row.Live.High.Cache.start2
   let H := ridge B C q.getNat
   Pair54.Split.proofTable dst.getId (H.toList.map Array.toList)
-theorem table_axes : Ridge.kind 32 2 = 5 ∧ Board.slot 28 1 1 = 30 := by decide
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. A weighted sum with two outcomes and a fixed count.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -610,21 +607,6 @@ theorem single (U q : ℕ) (W : Prices) (s t : Bool) (w : Cube)
     (h : ∀ i j l, i+j+l=q → bill U s t (W.shared s t) i j l ≤ w i j l) :
     scale * run U q 2 (meeting U W q s t) ≤ scan w q 0 0 0 :=
   estimate U q W s t w h q 0 0 0 (by omega)
-theorem charge (U q : ℕ) (W : Prices) (w : Bool → Bool → Cube)
-    (h : ∀ s t i j l, i+j+l=q → bill U s t (W.shared s t) i j l ≤ w s t i j l)
-    (b : ℕ) (e : blend U 2 (fun s t => scan (w s t) q 0 0 0) * 2^196 ≤
-        scale * (b * (U * (64^q * Fixed.two)))) :
-    group U q 2 (meeting U W q) * 2^196 ≤ b * (U * (64^q * Fixed.two)) := by
-  apply Nat.le_of_mul_le_mul_left _ (show 0 < scale by decide)
-  refine le_trans ?_ e
-  rw [← Nat.mul_assoc]
-  apply Nat.mul_le_mul_right
-  rw [group,blend_2,blend_2]
-  split
-  · have H (s t : Bool) := single U q W s t (w s t) (h s t)
-    linear_combination 40 * H false false + 30 * H false true + 30 * H true false + 12 * H true true
-  rw [Nat.mul_left_comm]
-  exact Nat.mul_le_mul_left _ (single _ _ _ _ _ _ (h false false))
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -660,11 +642,6 @@ theorem fast_eq (U : ℕ) (s t : Bool) (g : Group) :
   funext i j l
   simp only [fast,bill,short_eq,side,window,Live.Radix.force_eq,Nat.add_eq]
   rfl
-theorem computed (U q : ℕ) (W : Prices) (b : ℕ)
-    (e : blend U 2 (fun s t => scan (fast U s t (W.shared s t)) q 0 0 0) * 2^196 ≤
-        scale * (b * (U * (64^q * Fixed.two)))) :
-    group U q 2 (meeting U W q) * 2^196 ≤ b * (U * (64^q * Fixed.two)) :=
-  charge U q W _ (fun s t i j l _ => le_of_eq (by rw [fast_eq])) b e
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -1009,13 +986,6 @@ theorem quote_eq (q U : ℕ) (Z M : Sheet) (T : Computed.Book) (s t : Bool) :
     simp only [Live.Radix.force_eq,invoice_eq,Matched.matched,Matched.billed,
       if_pos (show 0 < x ∧ 0 < y ∧ x+y+z ≤ 6 by omega)]
   rfl
-theorem priced (U q : ℕ) (Z M : Sheet) (T : Computed.Book) (b : ℕ)
-    (e : blend U 2 (fun s t => scan (fast U s t (quoted q U Z M s t)) q 0 0 0) * 2^196 ≤
-        scale * (b * (U * (64^q * Fixed.two)))) :
-    group U q 2 (meeting U (Rated.listed q U Z M T) q) * 2^196 ≤ b * (U * (64^q * Fixed.two)) := by
-  apply computed
-  simp only [quote_eq]
-  exact e
 end Y
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.First.Parts
@@ -1384,7 +1354,6 @@ elab "commonBook " src:ident dst:ident q:num : command => do
   let M : Grid := ⟨q.getNat,false,false,false,← Invoice.Fast.Draft.loadGrid name⟩
   let C ← Rated.Plan.build M
   Pair54.Split.proofTable dst.getId ((draft M.q C).toList.map Array.toList)
-theorem position_range : pos 6 5 1 < 125 ∧ pos 6 1 5 < 125 := by decide +kernel
 end Plan
 end Y
 end

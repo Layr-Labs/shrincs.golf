@@ -18,10 +18,6 @@ def N : ℕ := T / M
 def K : ℕ := N / B
 def s0 : ℕ := 135 * 2 ^ 57
 def s1 : ℕ := 18225 * 2 ^ 50
-theorem parameters :
-    (s0 : ℚ) = (M : ℚ) / B ∧ (s1 : ℚ) = (M : ℚ) / D ∧
-    N < L ∧ L < (N : ℚ) + 1 ∧ K < D ∧ D < (K : ℚ) + 1 := by
-  decide +kernel
 def X (h : ℕ) := h % M
 def Q (h : ℕ) := h / M
 def A0 (q : ℕ) := (q % B) * s0
@@ -304,16 +300,6 @@ theorem group_count (x w v y z a b c : Node) :
     simp only [and_true, filter_true, card_range] at h
     exact ⟨(Nat.mul_le_mul_right K col.1).trans h.1,
       h.2.trans (Nat.mul_le_mul_right (K+1) col.2)⟩
-theorem group_count_rat (x w v y z a b c : Node) :
-    ((1 - 287 / (100 * B : ℚ)) * (T : ℚ)^3 / (M : ℚ)^5 ≤ N5 x w v y z ∧
-      (N5 x w v y z : ℚ) ≤ (1 + 177 / (100 * B : ℚ)) * (T : ℚ)^3 / (M : ℚ)^5) ∧
-    ((1 - 159 / (100 * B : ℚ)) * (T : ℚ)^2 / (M : ℚ)^3 ≤ N3 a b c ∧
-      (N3 a b c : ℚ) ≤ (1 + 58 / (100 * B : ℚ)) * (T : ℚ)^2 / (M : ℚ)^3) := by
-  have h := group_count x w v y z a b c
-  exact ⟨⟨le_trans (by decide +kernel) (Nat.cast_le.mpr h.1.1),
-    le_trans (Nat.cast_le.mpr h.1.2) (by decide +kernel)⟩,
-    le_trans (by decide +kernel) (Nat.cast_le.mpr h.2.1),
-    le_trans (Nat.cast_le.mpr h.2.2) (by decide +kernel)⟩
 abbrev Raw := Triple × Pair
 abbrev Lane := Fin 8
 abbrev Values := Lane → Node
@@ -362,11 +348,6 @@ theorem count8_bounds (v : Values) : lo8 ≤ N8 v ∧ N8 v ≤ hi8 := by
   rw [count8_eq]
   have h := group_count (v 3) (v 4) (v 5) (v 0) (v 1) (v 6) (v 7) (v 2)
   exact ⟨Nat.mul_le_mul h.1.1 h.2.1, Nat.mul_le_mul h.1.2 h.2.2⟩
-theorem count8_rat (v : Values) :
-    (1 - 446 / (100 * B : ℚ)) * (T : ℚ)^5 / (M : ℚ)^8 ≤ N8 v ∧
-    (N8 v : ℚ) ≤ (1 + 235 / (100 * B : ℚ)) * (T : ℚ)^5 / (M : ℚ)^8 := by
-  exact ⟨le_trans (by decide +kernel) (Nat.cast_le.mpr (count8_bounds v).1),
-    le_trans (Nat.cast_le.mpr (count8_bounds v).2) (by decide +kernel)⟩
 attribute [local irreducible] M
 def compatible (S : Finset Lane) (d : Values) : Finset Values :=
   {v | ∀ i ∈ S, v i = d i}

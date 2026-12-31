@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.Hash
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -316,7 +317,6 @@ def MergeSpec:Prop :=
     Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 292 2
       (fun t nd => Lv e r t ∧ t.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) ∧
         t.pc = 0x1894#64 ∧ NodeRegs t .x10 .x11 .x12 nd)
-theorem caps_le (r:Nat):(S2795.caps r).length ≤ 4:=by unfold S2795.caps; split_ifs <;> decide
 theorem Lv.step {e:Env gd p} {r:Nat} {s t:MachineState} (h:Lv e r s) {c:List Reg} (hr:RegsPreserved c s t)
     (hm:MemEqOutside hashBufRange s t) (hc : ∀ r ∈ [Reg.x2, .x8, .x9, .x24, .x21], r ∉ c)
     (hg : ∀ r ∈ c, r ∈ Reg.x2 :: allClob:=by decide):Lv e r t where

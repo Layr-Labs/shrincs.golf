@@ -145,10 +145,6 @@ open ShrincsGolfCandidate.CodeW.Cen
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-theorem foldl_sum (f : Nat → ℚ) (n : Nat) : (List.range n).foldl (fun s i => s + f i) 0 = ∑ i ∈ Finset.range n, f i := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
 end ShrincsGolfCandidate.CodeW.Fire
 end
 section
@@ -190,7 +186,6 @@ open ShrincsGolfCandidate.CodeW.Cen
 open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-theorem cT_nonneg (q : Nat) : 0 ≤ cT q := by unfold cT; positivity
 end ShrincsGolfCandidate.CodeW.Cross
 end
 -- 2026-12-18, Kasimir. A bound for the diagonal and pair terms when

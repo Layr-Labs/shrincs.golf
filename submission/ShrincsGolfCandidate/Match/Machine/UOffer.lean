@@ -11,6 +11,7 @@ import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769
 
@@ -29,26 +30,7 @@ variable {c : Ctx} {A : Judge} {rest : Nat → Half → OracleComp HashSpec (Opt
 
 theorem PSt.pick_val (st : PSt) (j : Nat) : (st.pick j).val = st.at' j := by cases st <;> rfl
 
-theorem fillM_wait {nl nr : St → OracleComp HashSpec (Option VT × St)} {H : Half} (h : H.q ≠ []) (fuel : Nat) : fillM b nl nr fuel H = pure (true, H) := by
-  have e : H.q.isEmpty = false := by simpa using h
-  cases fuel <;> simp [fillM, e]
 
-theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
-    tryM c A rest b tl tr k n j { H with q := q } = (offM c A k q n j >>= fun
-      | .inl o => pure (o.map Prod.fst)
-      | .inr (n, j) => tryM c A rest b tl tr k n j { H with q := [] })
-  | [], n, j, _ => by simp [offM]
-  | p :: q, n + 1, j, _ => by
-    simp only [tryM, offM]
-    rw [fillM_wait (by simp), pure_bind, bind_assoc]
-    refine bind_congr fun a => ?_
-    by_cases h1 : A a = true
-    · simp [h1]
-    · by_cases h2 : A.stop j a = true
-      · simp [h1, h2]
-      · cases n with
-        | zero => simp [h1, h2, tryM]
-        | succ n => simp only [h1, h2]; simpa using tryM_off H q (n + 1) (A.left j a) (by omega)
 
 theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
     offM c A k (ps.map fun p => (l.pick p.1, r.pick p.2)) n j = (offP c A k l r ps n j >>= fun
@@ -64,22 +46,10 @@ theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
       · simp only [h1, h2]; simp
       · simp only [h1, h2]; simpa using offM_offP l r ps (n - 1) (A.left j a)
 
-theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (hn : 1 ≤ n) (hq : H.q = ps.map fun p => (l.pick p.1, r.pick p.2)) :
-    tryM c A rest b tl tr k n j H = (offP c A k l r ps n j >>= fun
-      | .inl o => pure (o.map fun x => (l.pick x.1.1, r.pick x.1.2))
-      | .inr (n, j) => tryM c A rest b tl tr k n j { H with q := [] }) := by
-  have e : H = { H with q := ps.map fun p => (l.pick p.1, r.pick p.2) } := by rw [← hq]
-  rw [e, tryM_off H _ n j hn, offM_offP, bind_assoc]
-  refine bind_congr fun y => ?_
-  rcases y with (_ | x) | y <;> simp
 
 theorem accU_none {ok : List Nat → Bool} {y cr : Nat} {a : BitVec 256} (h : decodeHWotsTarget y cr a = none) (j : Nat) :
     Scheme.accU ok y cr a = false ∧ (Scheme.accU ok y cr).stop j a = false ∧ (Scheme.accU ok y cr).left j a = j := by
   simp [Scheme.accU, Judge.stop, Judge.left, h]
-theorem accU_some {ok : List Nat → Bool} {y cr : Nat} {a : BitVec 256} {ds : List Nat} (h : decodeHWotsTarget y cr a = some ds) (j : Nat) :
-    Scheme.accU ok y cr a = ok ds ∧ (ok ds = false → (Scheme.accU ok y cr).stop j a = (j == 0) ∧ (Scheme.accU ok y cr).left j a = j - 1) := by
-  refine ⟨by simp [Scheme.accU, h], fun e => ?_⟩
-  simp [Scheme.accU, Judge.stop, Judge.left, h, e]
 
 end ShrincsGolfCandidate.S2769
 

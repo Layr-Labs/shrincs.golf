@@ -37,8 +37,6 @@ theorem cached : steps 28 1 6 = saved 28 v6 :=
   next_saved (next_saved (next_saved (next_saved (next_saved (next_saved
     (start_saved point0) point1) point2) point3) point4) point5) point6
 theorem raw : finish 32 28 1 (saved 28 v6) ≤ limitFor 1 28 1 := by decide +kernel
-theorem check28_1_32 : finish (owners 1) 28 1 (steps 28 1 6) ≤ limitFor 1 28 1 :=
-  finish_saved cached raw
 end Pair54.Row.Live.High.Cache.Paired.Load28M
 -- 2026-12-18, Kasimir. Second moment, all three routes at load 28.
 namespace Pair54.Row.Live.High.Cache.Paired.Load28S
@@ -47,7 +45,6 @@ set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 checkSplit cert 28
-theorem check28_2 : Within 28 2 := cert
 end Pair54.Row.Live.High.Cache.Paired.Load28S
 -- 2026-12-18, Kasimir. Both moments at every positive load through 28.
 namespace Pair54.Row.Live.High.Cache.Paired
@@ -81,17 +78,9 @@ theorem through28 {q : ℕ} (lo : 1 ≤ q) (hi : q ≤ 28) : Within q 1 ∧ With
   · exact range27 (by omega) u27
   obtain rfl : q = 28 := by omega
   exact ⟨Load28M.cert,Load28S.cert⟩
-theorem link7 {i q : ℕ} (hi : i < 3) (lo : 1 ≤ q) (hq : q ≤ 28) :
-    estimate (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    estimate (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
-  estimates hi (through28 lo hq).1 (through28 lo hq).2
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Three routes, twenty-eight positive loads and
 namespace Pair54.Row.Live.High.Cache.Paired
-theorem paired_link7 {i q : ℕ} (hi : i < 3) (lo : 1 ≤ q) (hq : q ≤ 28) :
-    pairedMean (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    pairedMean (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
-  guarantees hi (through28 lo hq).1 (through28 lo hq).2
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Paired first-moment potential for the twelve middle rounds.
 -- Head, terminal and background proofs from the WinClose of PR 1008 (Sikloon-btc).

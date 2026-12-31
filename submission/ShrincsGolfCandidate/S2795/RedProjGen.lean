@@ -206,32 +206,8 @@ attribute [irreducible] unifFiber
 instance : NeZero (2 ^ 97 : ℕ) := ⟨by norm_num⟩
 def toR (z : Salt) : RVal := BitVec.ofNat R_BITS z.val
 def ofR (r : RVal) : Salt := (r.toNat : Salt)
-theorem toR_toNat (z : Salt) : (toR z).toNat = z.val := by
-  unfold toR; rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (ZMod.val_lt z)
-theorem ofR_val (r : RVal) : (ofR r).val = r.toNat := by
-  unfold ofR; rw [ZMod.val_natCast]; exact Nat.mod_eq_of_lt r.isLt
-theorem toR_ofR (r : RVal) : toR (ofR r) = r := BitVec.eq_of_toNat_eq (by rw [toR_toNat, ofR_val])
-theorem ofR_toR (z : Salt) : ofR (toR z) = z := ZMod.val_injective _ (by rw [ofR_val, toR_toNat])
-theorem ofR_injective : Function.Injective ofR := fun a b h => by rw [← toR_ofR a, ← toR_ofR b, h]
 def lineG (r : Salt) (i : ℕ) : Salt := r + (i : Salt)
-theorem ofR_rAt (r : RVal) (i : ℕ) : ofR (rAt r i) = lineG (ofR r) i := by
-  apply ZMod.val_injective
-  rw [ofR_val, lineG, ZMod.val_add, ZMod.val_natCast, rAt, BitVec.toNat_add, ofR_val, BitVec.toNat_ofNat]
 noncomputable def r0Dist : ProbComp Salt := (fun a : BitVec 256 => ofR (rOfAns a)) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-theorem probOutput_r0Dist (z : Salt) : Pr[= z | r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
-  unfold r0Dist
-  rw [probOutput_map]
-  have hpred : (fun a : BitVec 256 => ofR (rOfAns a) = z) = fun a : BitVec 256 => a.toNat % 2 ^ 97 = z.val ∧ True := by
-    funext a
-    have hr : (rOfAns a).toNat = a.toNat % 2 ^ 97 := by unfold rOfAns; rw [toNat_extract, pow_zero, Nat.div_one]
-    refine propext ⟨fun h => ⟨by rw [← hr, ← ofR_val, h], trivial⟩, fun h => ZMod.val_injective _ (by rw [ofR_val, hr, h.1])⟩
-  have hc := card_range_mul_filter (2 ^ 97) (fun x => x = z.val) (fun _ => True) (2 ^ 159)
-  rw [← pow_add, card_true, Finset.filter_eq', if_pos (Finset.mem_range.2 (ZMod.val_lt z)), Finset.card_singleton, one_mul] at hc
-  rw [hpred, probEvent_uniform_toNat 256 (fun n => n % 2 ^ 97 = z.val ∧ True), hc]
-  unfold ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel.fr
-  rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = 2 ^ 97 * ((2 ^ 159 : ℕ) : ℝ≥0∞) by norm_num,
-    ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,
-    ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), mul_one]
 instance : Finite GoodDigest := Finite.of_equiv _ (Half.gdE).symm
 instance finMsg : Finite Message := finite_bitVec256
 instance finR : Finite RVal := Finite.of_injective BitVec.toFin fun _ _ h => BitVec.eq_of_toFin_eq h
@@ -240,26 +216,6 @@ variable (dec : BitVec 256 → Option GoodDigest)
 def accB (a : BitVec 256) : Bool := (dec a).isSome
 noncomputable def decDist : ProbComp GoodDigest := unifFiber (accB dec) true >>= fun a => pure ((dec a).getD default)
 noncomputable def decPrm : Prm Salt GoodDigest := ⟨lineG, M_FTS, r0Dist, accB dec <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256)), decDist dec, pure false⟩
-theorem accDist_decPrm : 𝒮[accDist (decPrm dec)] = 𝒮[dec <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-  rw [map_eq_bind_pure_comp, unif_fiber_split_bind (accB dec)]
-  unfold accDist decPrm
-  dsimp only
-  apply evalSPMF_bind_congr_support; intro b hb
-  rw [support_map] at hb
-  obtain ⟨a0, _, rfl⟩ := hb
-  cases hb0 : accB dec a0
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [evalSPMF_bind_congr_support (unifFiber (accB dec) false) (pure ∘ dec) (fun _ => (pure none : ProbComp (Option GoodDigest))) (fun a ha => ?_)]
-    · exact (R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp) _).symm
-    · have hf : accB dec a = false := mem_support_unifFiber (accB dec) ⟨a0, hb0⟩ ha
-      unfold accB at hf
-      simp only [Function.comp, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at hf ⊢
-      rw [hf]
-  · simp only [↓reduceIte, decDist, bind_assoc]
-    apply evalSPMF_bind_congr_support; intro a ha
-    have hf : accB dec a = true := mem_support_unifFiber (accB dec) ⟨a0, hb0⟩ ha
-    obtain ⟨g, hg⟩ := Option.isSome_iff_exists.mp hf
-    simp only [hg, pure_bind, Function.comp, Option.getD_some]
 abbrev DigTab : Type := Salt × Message → Option GoodDigest
 abbrev FibTab : Type := (RVal × Message) × Option GoodDigest → BitVec 256
 noncomputable def ST : ProbComp DigTab := tab fun _ => accDist (decPrm dec)
@@ -268,82 +224,7 @@ noncomputable def mergeH (g : Hash) (fib : FibTab) (T : DigTab) : Hash := fun q 
   match hMsgFrame q with
   | some (r, m) => fib ((r, m), T (ofR r, m))
   | none => g q
-theorem mergeH_hMsg (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : Message) : mergeH g fib T (wireHMsg r m) = fib ((r, m), T (ofR r, m)) := by
-  unfold mergeH; rw [hMsgFrame_wireHMsg]
-theorem mergeH_other (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (h : hMsgFrame q = none) : mergeH g fib T q = g q := by
-  unfold mergeH; rw [h]
-theorem mergeH_update_N (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (hq : hMsgFrame q = none) (u : BitVec 256) :
-    Function.update (mergeH g fib T) q u = mergeH (Function.update g q u) fib T := by
-  funext x
-  by_cases e : x = q
-  · subst e; rw [Function.update_self, mergeH_other _ _ _ hq, Function.update_self]
-  · rw [Function.update_of_ne e]; unfold mergeH
-    cases hMsgFrame x with
-    | none => dsimp only; rw [Function.update_of_ne e]
-    | some a => rfl
-theorem mergeH_update_H (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : Message) (o : Option GoodDigest) (v : BitVec 256) :
-    Function.update (mergeH g fib T) (wireHMsg r m) v = mergeH g (Function.update fib ((r, m), o) v) (Function.update T (ofR r, m) o) := by
-  funext x
-  by_cases e : x = wireHMsg r m
-  · subst e; rw [Function.update_self, mergeH_hMsg, Function.update_self, Function.update_self]
-  · rw [Function.update_of_ne e]
-    cases hx : hMsgFrame x with
-    | none => rw [mergeH_other _ _ _ hx, mergeH_other _ _ _ hx]
-    | some a =>
-      obtain ⟨r', m'⟩ := a
-      obtain rfl := wireHMsg_of_hMsgFrame hx
-      have hne : (r', m') ≠ (r, m) := fun h => e (by cases h; rfl)
-      have hne2 : (ofR r', m') ≠ (ofR r, m) := fun h => hne (by obtain ⟨a, b⟩ := Prod.mk.inj h; rw [ofR_injective a, b])
-      rw [mergeH_hMsg, mergeH_hMsg, Function.update_of_ne hne2, Function.update_of_ne fun h => hne (congrArg Prod.fst h)]
 noncomputable def SH (D : Finset Query) : ProbComp Hash := tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T => pure (mergeH (extend D ∅ g) fib T)
-theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
-  intro q hqD γ k
-  unfold SH
-  simp only [bind_assoc, pure_bind]
-  cases hmq : hMsgFrame q with
-  | none =>
-    simp only [mergeH_update_N _ _ _ hmq]
-    have h := absorbs_tableDraw D q hqD γ fun h => SF dec >>= fun fib => ST dec >>= fun T => k (mergeH h fib T)
-    simpa only [bind_assoc, pure_bind] using h
-  | some rm =>
-    obtain ⟨r, m⟩ := rm
-    obtain rfl := wireHMsg_of_hMsgFrame hmq
-    rw [unif_fiber_split_bind dec, R97ProbBase.evalSPMF_bind_left (accDist_decPrm dec).symm]
-    trans 𝒮[accDist (decPrm dec) >>= fun o => tableDraw D >>= fun g => unifFiber dec o >>= fun v => SF dec >>= fun fib => ST dec >>= fun T =>
-      k (mergeH (extend D ∅ g) (Function.update fib ((r, m), o) v) (Function.update T (ofR r, m) o))]
-    · apply evalSPMF_bind_congr'; intro o
-      rw [swap2]
-      apply evalSPMF_bind_congr'; intro g
-      apply evalSPMF_bind_congr'; intro v
-      apply evalSPMF_bind_congr'; intro fib
-      apply evalSPMF_bind_congr'; intro T
-      rw [mergeH_update_H _ _ _ _ _ o]
-    trans 𝒮[accDist (decPrm dec) >>= fun o => tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T =>
-      k (mergeH (extend D ∅ g) fib (Function.update T (ofR r, m) o))]
-    · apply evalSPMF_bind_congr'; intro o
-      apply evalSPMF_bind_congr'; intro g
-      exact tab_absorb (fun k : (RVal × Message) × Option GoodDigest => unifFiber dec k.2) ((r, m), o)
-        fun fib => ST dec >>= fun T => k (mergeH (extend D ∅ g) fib (Function.update T (ofR r, m) o))
-    rw [swap2]
-    apply evalSPMF_bind_congr'; intro g
-    rw [swap2]
-    apply evalSPMF_bind_congr'; intro fib
-    exact tab_absorb (fun _ : Salt × Message => accDist (decPrm dec)) (ofR r, m) fun T => k (mergeH (extend D ∅ g) fib T)
-theorem hash_split (D : Finset Query) {γ : Type} (k : Hash → ProbComp γ) (hk : ∀ h h' : Hash, (∀ q ∈ D, h q = h' q) → 𝒮[k h] = 𝒮[k h']) :
-    𝒮[tableDraw D >>= fun g => k (extend D ∅ g)] =
-      𝒮[tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T => k (mergeH (extend D ∅ g) fib T)] := by
-  have h := absorbs_unique (absorbs_tableDraw D) (absorbs_SH dec D) k hk
-  unfold SH at h
-  simpa only [bind_assoc, pure_bind] using h
-theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT : T ∈ support (ST dec)) (r : RVal) (m : Message) :
-    dec (fib ((r, m), T (ofR r, m))) = T (ofR r, m) := by
-  refine mem_support_unifFiber dec ?_ (mem_support_tab hf ((r, m), T (ofR r, m)))
-  have h := mem_support_tab hT (ofR r, m)
-  have h' : T (ofR r, m) ∈ support (dec <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))) := by
-    rw [mem_support_iff, ← probOutput_evalSPMF, ← accDist_decPrm, probOutput_evalSPMF, ← mem_support_iff]; exact h
-  rw [support_map] at h'
-  obtain ⟨a, _, e⟩ := h'
-  exact ⟨a, e⟩
 def r0Of (pm : MsgTab) : Message → Salt := fun m => ofR (rOfAns (pm m))
 noncomputable def SR : ProbComp (Tabs Salt Message GoodDigest) :=
   ($ᵗ MsgTab) >>= fun pm => ST dec >>= fun T => tab (fun _ : Salt × Message => decDist dec) >>= fun Gd => pure ⟨r0Of pm, T, Gd⟩

@@ -109,141 +109,15 @@ theorem lvs_in (seeds : List Node) (hs : ∀ x ∈ seeds, InStep1 x) (pos U r ow
     obtain ⟨j, -, rfl⟩ := List.mem_map.1 hx
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
     exact ⟨inChain_chainNodeOf _, chain_step1 zero_chain⟩
-private theorem rank_le (U ow : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
-    (if t : r < 15 then CodeW.digitsAt U ow r (c.wd ⟨r,t⟩).val else []).getD d 0 ≤
-      CodeW.capAt U ow r d := by
-  have book := CodeW.wordsAt_ok U ow r hr
-  have hk : (c.wd ⟨r, hr⟩).val < (CodeW.wordsAt U ow r).length := by
-    rw [book.1]; exact (c.wd ⟨r,hr⟩).isLt
-  rw [dif_pos hr, CodeW.digitsAt, List.getD_eq_getElem _ _ hk]
-  have hw := book.2 _ (List.getElem_mem hk)
-  by_cases hd : d < (CodeW.wordsAt U ow r)[(c.wd ⟨r,hr⟩).val].length
-  · simpa only [CodeW.capAt, List.getD_eq_getElem?_getD] using hw.2.2 d hd
-  · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
-theorem own_in (seed : BitVec 128) (gd : GoodDigest) {r : Nat} (hr : r < 15) (tops : List (Node × Node)) (ow : Nat) :
-    InStep1 (own h seed gd r tops ow).2.1 ∧ ∀ x ∈ (own h seed gd r tops ow).2.2, InChain x := by
-  have hv := lvs_in h _ (rowSeeds_in h seed gd r) gd.pos.nat gd.pos.U r ow tops (e := (if t : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,t⟩).val else []).getD 2 0) (by rintro rfl; exact rank_le gd.pos.U ow gd.ch hr 2)
-  rw [own, eval_owner]
-  constructor
-  · dsimp only
-    by_cases hi : gd.ch.leaf r < (lvs h (rowSeeds h seed gd r) gd.pos.nat gd.pos.U r ow tops ((if t : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,t⟩).val else []).getD 2 0)).length
-    · rw [List.getD_eq_getElem _ _ hi]; exact (hv _ (List.getElem_mem hi)).2
-    · rw [List.getD_eq_default _ _ (by omega)]; exact chain_step1 zero_chain
-  · refine climb_in h (fun d _ => rank_le gd.pos.U ow gd.ch hr d) (S2769.leaf_lt gd.ch r) (by rintro rfl; decide) _ le_rfl _ fun x hx => ?_
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
-    exact (hv y hy).1
-theorem rounds_in (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops, InStep1 (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.1 ∧
-    ∀ x ∈ (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.2, InChain x
-  | 0, _, _ => ⟨chain_step1 zero_chain, fun _ hx => by cases hx⟩
-  | r + 1, hr, tops => by
-    obtain ⟨i1, i2⟩ := rounds_in seed gd r (by omega) (nextTops h seed gd r tops)
-    obtain ⟨o1, o2⟩ := own_in h seed gd (r := r) (by omega) tops (gd.owner r)
-    rw [rounds_succ h seed gd (by omega)]
-    dsimp only
-    constructor
-    · split_ifs
-      · exact o1
-      · exact i1
-    · intro x hx
-      rcases List.mem_append.1 hx with hx | hx
-      · exact i2 x hx
-      · exact o2 x hx
-theorem nextTops_getD (seed : BitVec 128) (gd : GoodDigest) {r : Nat} (hr : r ≠ 0)
-    (tops : List (Node × Node)) {ow : Nat} (ho : ow < nOwners gd.pos.U r) :
-    (nextTops h seed gd r tops).getD ow 0 =
-      (own h seed gd r tops ow).1.getD 0 0 := by
-  let f := own h seed gd r tops
-  have he (i : Nat) : (f i).1 = [(f i).1.getD 0 0] := by
-    unfold f
-    rw [own, eval_owner]
-    simp only [if_neg hr]
-    rfl
-  have singleton (xs : List Nat) :
-      (xs.map f).flatMap Prod.fst = xs.map (fun i => (f i).1.getD 0 0) := by
-    induction xs with
-    | nil => rfl
-    | cons i xs ih => rw [List.map_cons, List.flatMap_cons, ih, he i]; rfl
-  rw [nextTops, singleton, getD_map_range _ _ ho]
 def verifyLeaf (gd : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) :
     OracleComp HashSpec Node :=
   if r = 14 then ftsChainM gd.pos.nat 14 (gd.owner 14) 2 (gd.ch.leaf r)
       (cap 14 2 - (gd.ch.digitsAt gd.pos.U r).getD 2 0) ((gd.ch.digitsAt gd.pos.U r).getD 2 0) sg.guard
   else ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) t
-theorem verifyRounds_step (gd : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) :
-    ftsVerifyRoundsM gd sg (r + 1) t =
-    (verifyLeaf gd sg r t >>= fun nd =>
-     ftsVerifyClimbM gd.pos.U gd.pos.nat r (gd.owner r) (sg.non 4) (gd.ch.digitsAt gd.pos.U r)
-       (fun d => sg.chainLike (1 + ftsEdgeOff r + d)) (roundL r) (gd.ch.leaf r) nd >>=
-     fun pair => ftsVerifyRoundsM gd sg r pair) := by
-  rw [ftsVerifyRoundsM, verifyLeaf]; dsimp only; split_ifs <;> rfl
 def inputs (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node)) :
     List Node :=
   (lvs h (rowSeeds h seed gd r) gd.pos.nat gd.pos.U r (gd.owner r) tops
     ((gd.ch.digitsAt gd.pos.U r).getD 2 0)).map Prod.fst
-theorem verifyLeaf_eq (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) {r : Nat}
-    (hr : r < 15) (tops : List (Node × Node)) (t : Node × Node)
-    (ht : r + 1 < 15 → t = tops.getD (gd.owner (r+1)) 0)
-    (hg : r = 14 → sg.guard = (own h seed gd r tops (gd.owner r)).2.1) :
-    evalWithAnswerFn h (verifyLeaf gd sg r t) = (inputs h seed gd r tops).getD (gd.ch.leaf r) 0 := by
-  have ho : gd.owner r < nOwners gd.pos.U r := S2769.owner_lt_nOwners (U_pos _) gd.ch r hr
-  have hlf := S2769.leaf_lt gd.ch r
-  have hm (xs : List (Node × Node)) (i : Nat) : (xs.map Prod.fst).getD i 0 = (xs.getD i 0).1 :=
-    List.getD_map (f := Prod.fst) (d := (0 : Node × Node)) ..
-  rw [inputs, hm, verifyLeaf]
-  split_ifs with h14
-  · subst r
-    rw [leaf_guard h _ tops _ hlf, hg rfl, own, eval_owner]; rfl
-  · rw [leaf_merge h _ gd.pos tops _ (by omega) ho hlf, ht (by omega)]
-    have : gd.owner (r + 1) = child r (gd.owner r) (gd.ch.leaf r) := by
-      unfold GoodDigest.owner CodeW.Choice.leaf; rw [CodeW.owner, dif_pos hr, dif_pos hr]
-    rw [this]
-set_option maxHeartbeats 600000 in
-theorem rounds_fwd (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) :
-    ∀ n, 0 < n → n ≤ 15 → ∀ tops t, (n < 15 → t = tops.getD (gd.owner n) 0) →
-    (n = 15 → sg.guard = (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.1) →
-    (∀ i < eOff n - 3, sg.chainLike (1 + (3 + i)) =
-      (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.2.getD i 0) →
-    ∃ base, (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).1 = nextTops h seed gd 0 base ∧
-      (∀ j < 1, sg.chainLike (1 + (3 + j)) = (own h seed gd 0 base (gd.owner 0)).2.2.getD j 0) ∧
-      evalWithAnswerFn h (ftsVerifyRoundsM gd sg n t) =
-        evalWithAnswerFn h (ftsVerifyClimbM gd.pos.U gd.pos.nat 0 (gd.owner 0) (sg.non 4)
-          (gd.ch.digitsAt gd.pos.U 0) (fun d => sg.chainLike (1 + d)) 4 (gd.ch.leaf 0)
-          ((inputs h seed gd 0 base).getD (gd.ch.leaf 0) 0))
-  | 0, hn, _, _, _, _, _, _ => by omega
-  | r + 1, _, hr, tops, t, ht, hg, he => by
-    have hr' : r < 15 := hr
-    have ho : gd.owner r < nOwners gd.pos.U r := S2769.owner_lt_nOwners (U_pos gd.pos) gd.ch r hr'
-    have hlf := S2769.leaf_lt gd.ch r
-    have hL := rounds_length h seed gd r (by omega) (nextTops h seed gd r tops)
-    rw [rounds_succ h seed gd hr'] at hg he ⊢
-    dsimp only at hg he ⊢
-    have hleaf := verifyLeaf_eq h seed gd sg hr' tops t ht (fun h14 => by
-      rw [hg (by omega), if_pos h14])
-    rw [verifyRounds_step, evalWithAnswerFn_bind, hleaf, evalWithAnswerFn_bind]
-    by_cases hz : r = 0
-    · subst r
-      simp only [ftsRoundsM, evalWithAnswerFn_pure, List.nil_append] at he ⊢
-      rw [ftsVerifyRoundsM, evalWithAnswerFn_pure]
-      exact ⟨tops, rfl, fun j hj => he j hj, rfl⟩
-    have hoff : 3 ≤ eOff r := (show ∀ k < 15, k ≠ 0 → 3 ≤ eOff k by decide) r hr' hz
-    rw [edgeOff_succ r hr'] at he
-    have hed : ∀ d < roundL r, sg.chainLike (1 + ftsEdgeOff r + d) =
-        (own h seed gd r tops (gd.owner r)).2.2.getD d 0 := fun d hd => by
-      rw [eOff_eq r hr', show 1 + eOff r + d = 1 + (3 + (eOff r - 3 + d)) by omega,
-        he _ (by omega), List.getD_append_right _ _ _ _ (by rw [hL]; omega), hL, Nat.add_sub_cancel_left]
-    refine rounds_fwd seed gd sg r (by omega) (by omega) (nextTops h seed gd r tops) _ ?_
-      (by intro; omega) (fun i hi => by rw [he i (by omega), List.getD_append _ _ _ _ (by rw [hL]; exact hi)])
-    intro _
-    rw [nextTops_getD h seed gd hz _ ho]
-    obtain ⟨d, hd⟩ : ∃ d, roundL r = d + 1 := ⟨roundL r - 1, by have := roundL_pos r; omega⟩
-    have hc := climb_fwd h (U := gd.pos.U) (pos := gd.pos.nat) (ow := gd.owner r) hz (sg.non 4)
-      (ds := gd.ch.digitsAt gd.pos.U r) (fun j _ => S2769.digitAt_le gd.pos.U gd.ch hr' j) hlf
-      (fun j => sg.chainLike (1 + ftsEdgeOff r + j)) d (by omega) (inputs h seed gd r tops)
-      (fun j hj => by rw [hed j (by omega), own, eval_owner, hd]; rfl)
-    rw [← hd, Nat.sub_self, pow_zero, Nat.div_one] at hc
-    rw [hc, own, eval_owner]
-    dsimp only
-    rw [if_neg hz]; rfl
 theorem flat_eight {α β : Type} (f : α → List β) (z : α) (d : β) (hf : ∀ a, (f a).length = 8)
     (xs : List α) (i j : Nat) (hi : i < xs.length) (hj : j < 8) :
     (xs.flatMap f).getD (8 * i + j) d = (f (xs.getD i z)).getD j d := by
@@ -257,15 +131,6 @@ theorem flat_eight {α β : Type} (f : α → List β) (z : α) (d : β) (hf : �
       rw [List.getD_append_right _ _ _ _ (by rw [hf]; omega), hf,
         show 8 * (i+1) + j - 8 = 8*i+j by omega, List.getD_cons_succ]
       exact ih i (by simpa using hi)
-theorem eighth_at (seed : BitVec 128) (gd : GoodDigest) (base : List (Node × Node))
-    (q : Nat) (hq : q < 8) :
-    (nextTops h seed gd 0 base).getD (8 * gd.owner 0 + q) 0 =
-      (own h seed gd 0 base (gd.owner 0)).1.getD q 0 := by
-  have ho : gd.owner 0 < nOwners gd.pos.U 0 := S2769.owner_lt_nOwners (U_pos _) gd.ch 0 (by decide)
-  have he (i : Nat) : (own h seed gd 0 base i).1.length = 8 := by
-    rw [own, eval_owner]; dsimp only; rw [List.length_map, List.length_range]; rfl
-  rw [nextTops, List.flatMap_map, flat_eight _ 0 0 he _ _ _ (by rw [List.length_range]; exact ho) hq,
-    List.getD_eq_getElem (List.range (nOwners gd.pos.U 0)) _ (by rw [List.length_range]; exact ho), List.getElem_range]
 def guardPair (pos ow d idx : Nat) (ds : List Nat) (cur : List Node) : Node × Node :=
   ((chs h 16 pos 0 ow d (ds.getD d 0) cur (2 * idx)).1,
    (chs h 16 pos 0 ow d (ds.getD d 0) cur (2 * idx + 1)).1)
@@ -307,27 +172,6 @@ theorem eighth_fwd (U pos ow n lf : Nat) (hlf : lf < 16) (ds : List Nat)
   rw [getD_map_range _ _ (by omega), getD_map_range _ _ (by omega),
     ftsNodeM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
   rfl
-theorem verify_eighth (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig)
-    (hg : sg.guard = (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).2.1)
-    (he : ∀ i < 43, sg.chainLike (1 + (3 + i)) =
-      (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).2.2.getD i 0) :
-    evalWithAnswerFn h (ftsVerifyRoundsM gd sg 15 0) =
-    let q := gd.ch.leaf 0 / 2
-    let p := (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).1.getD (8 * gd.owner 0 + q) 0
-    evalWithAnswerFn h (ftsVerifyClimbM 16 gd.pos.nat 0 (gd.owner 0) (sg.non 4)
-      (gd.ch.digits 0) (fun d => sg.chainLike (1+d)) 3 q
-      (chainNodeOf (h (wireEighthN gd.pos.nat (gd.owner 0) q (sg.non 4) p.1 p.2)))) := by
-  obtain ⟨base, hb, hs, hv⟩ := rounds_fwd h seed gd sg 15 (by decide) le_rfl [] 0
-    (by intro; omega) (fun _ => hg) he
-  have hlf : gd.ch.leaf 0 < 16 := S2769.leaf_lt gd.ch 0
-  have hq : gd.ch.leaf 0 / 2 < 8 := by omega
-  rw [hv, hb]
-  dsimp only
-  rw [eighth_at h seed gd base _ hq, own, eval_owner]
-  dsimp only
-  rw [if_pos rfl, getD_map_range _ _ hq]
-  exact eighth_fwd h gd.pos.U _ _ _ _ hlf _ (S2769.digit_le gd.ch (by decide)) _ _ (fun j hj => by
-    rw [hs j hj, own, eval_owner]; rfl)
 def cut : Tr → List Bool → Option (Tr × List Nat)
   | t, [] => some (t, [])
   | .join b _ l r, x :: bs => (cut (if x then r else l) bs).map fun q => (q.1, q.2 ++ [b])
@@ -687,8 +531,6 @@ structure FMade (seed : BitVec 128) (gd : GoodDigest) (f : FtsOut) (q : VT × VT
 theorem FMade.guard {h : Hash} {seed : BitVec 128} {gd : GoodDigest} {f : FtsOut} {q : VT × VT}
     (hm : FMade h seed gd f q) : f.guard = (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).2.1 := by
   rw [hm.opened, openFts]
-theorem FMade.top {h : Hash} {seed : BitVec 128} {gd : GoodDigest} {f : FtsOut} {q : VT × VT}
-    (hm : FMade h seed gd f q) : f.top = nodesOf q := by rw [hm.opened]; rfl
 theorem openFts_fields (gd : GoodDigest) (q : VT × VT) (g : Node) (es : List Node) :
     let bs := route gd.pos.uLog (gd.owner 0) ++ route 3 (gd.ch.leaf 0 / 2)
     let o := openFts gd q g es
@@ -699,47 +541,5 @@ theorem openFts_fields (gd : GoodDigest) (q : VT × VT) (g : Node) (es : List No
   generalize route gd.pos.uLog (gd.owner 0) ++ route 3 (gd.ch.leaf 0 / 2) = bs
   cases bs <;> exact ⟨rfl,rfl,rfl⟩
 attribute [local irreducible] evalWithAnswerFn ftsRoundsM ftsVerifyRoundsM eighthStart
-set_option maxHeartbeats 600000 in
-theorem fpath_spec {seed : BitVec 128} {gd : GoodDigest} {f : FtsOut} {q : VT × VT}
-    (hm : FMade h seed gd f q) :
-    f.path.length = gd.pos.uLog ∧ f.nonce < mNonce 4 ∧ (∀ x ∈ f.path, InMerkle x) ∧
-    (∃ a b c, InChain a ∧ InChain b ∧ InChain c ∧ f.edges = [a,b,c] ++ (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).2.2) ∧
-    ∀ sg : ParsedSig, sg.non 4 = f.nonce → sg.guard = f.guard →
-      (∀ i < 46, sg.chainLike (1 + i) = f.edges.getD i 0) →
-      (∀ j < gd.pos.uLog, ∀ cur, agree (ftsMod gd.pos.uLog j) cur (f.path.getD j 0) = true →
-        sibAt gd.pos sg j cur = f.path.getD j 0) →
-      evalWithAnswerFn h (ftsVerifyM gd sg) = f.top := by
-  have ho : gd.owner 0 < 2 ^ gd.pos.uLog := Nat.mod_lt _ (Nat.two_pow_pos _)
-  have hl : gd.ch.leaf 0 < 16 := S2769.leaf_lt gd.ch 0
-  have hu : 0 < gd.pos.uLog := by unfold HTPos.uLog; omega
-  have hb := cut_fts gd.pos.sh (sh_lt _) (gd.owner 0) ho
-  obtain ⟨w,S,hw,hp,hS,hIn,hup⟩ := owner_path h _ _ _ hu hm.pair hb ho
-  obtain ⟨p1,p2,ys,p3⟩ := hp (route 3 (gd.ch.leaf 0 / 2))
-  obtain ⟨hwlen,hn,a,b,c,hopen,ha,hb,hc,hend⟩ := owner_guards h _ _ _ (q := gd.ch.leaf 0 / 2)
-    (by omega) (S2769.digit_le gd.ch (by decide)) hw
-  have fields := openFts_fields gd q (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).2.1
-    (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).2.2
-  dsimp only at fields
-  have drop3 (xs : List Node) (hx : xs.length = 3) : (xs ++ S).drop 3 = S := by rw [← hx, List.drop_left]
-  rw [← hm.opened, p1, p2, p3, hopen, drop3 _ hwlen] at fields
-  obtain ⟨fp,fn,fe⟩ := fields
-  change f.edges = [a,b,c] ++ _ at fe
-  refine ⟨by rw [fp,hS], by rw [fn]; exact hn, by rw [fp]; exact hIn, ⟨a,b,c,ha,hb,hc,fe⟩, ?_⟩
-  intro sg hnonce hg he hs
-  rw [fe] at he
-  rw [fp] at hs
-  have eq := verify_eighth h seed gd sg (hg.trans hm.guard) (fun i hi => by
-    rw [he _ (by omega), List.getD_append_right _ _ _ _ (by simp), show 3 + i - [a,b,c].length = i by simp])
-  rw [hnonce, fn] at eq
-  have er := hend (fun d => sg.chainLike (1+d)) (he 0 (by decide)) (he 1 (by decide)) (he 2 (by decide))
-  dsimp only at er eq
-  unfold eighthStart at er
-  rw [← eq] at er
-  have hup' := hup (sibAt gd.pos sg) (fun j hj cur hag => by
-    rw [getD_map_range _ _ hj] at hag
-    rw [Nat.zero_add]; exact hs j hj cur hag)
-  rw [ftsVerifyM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
-    show ROUNDS = 15 from rfl, er, evalWithAnswerFn_bind, evalWithAnswerFn_pure, hm.top]
-  exact hup'
 end ShrincsGolfCandidate.S2769.Corr
 end E1SkelCorrRange

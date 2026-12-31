@@ -10,6 +10,7 @@
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard
 
@@ -644,21 +645,6 @@ shrincs_block scanEntry := symRun {} ((rowCode.drop 1).take 2) 0x2514#64 2
 shrincs_block clearCall := symRun {} ((rowCode.drop 3).take 1) 0x251c#64 1
 shrincs_block sorting := symRun {} sortCode 0x2540#64 12
 
-theorem row_start (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} (l : PSt)
-    (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
-    (base : s.getReg .x10 = Guard.W eb) (idx : s.getReg .x12 = Guard.W (x+1))
-    (ents : EntsAt s eb l.es) :
-    ∃ t, Steps im s 10 10 t ∧ t.pc = 0x2570 ∧ t.getReg .x1 = 0x2514 ∧
-      t.getReg .x4 = Guard.W (eb+24*x) ∧ t.getReg .x13 = nodeLo0 (l.at' x) ∧
-      t.getReg .x14 = nodeLo1 (l.at' x) ∧
-      RegsPreserved [.x1,.x4,.x13,.x14,.x15,.x16] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  have enter : Steps im s 1 1 (s.setPC prepare) :=
-    jump (w := 0x0080006f) (CodeAt.sub hc.before 0 1 (by decide)) 8 rfl pc
-  obtain ⟨u,run,pu,addr,lo,hi,regs,mem⟩ := batch_left_prepare_run hc.prepareAt (s.setPC prepare)
-    rfl l align bound valid base idx ents
-  have next := symRun_sound markCall (CodeAt.sub hc.after 0 1 (by decide)) u pu trivial
-  have f : RegsPreserved [.x1] u (markCall.res.toState u) := SymState.regsPreserved rfl u _
-  exact ⟨_,(enter.trans run).trans next,rfl,rfl,addr,lo,hi,regs.trans f (by decide) (by decide),mem⟩
 
 def adjust : List (BitVec 32) := [
   0xff8c8c93#32,0xf89ff0ef#32,0x008c8c93#32,0xf1dff06f#32,

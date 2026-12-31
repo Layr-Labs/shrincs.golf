@@ -29,23 +29,6 @@ theorem rejoin_nn (n e c : ℕ) (hd : 0 < d) (u w : Fin 79 → ℕ)
   have A := remaining_ok n e c hd u w v i a
   have B := remaining_ok n e c hd u w v j a
   exact (mul_le_of_le_one_left B.1 A.2).trans B.2
-theorem rejoin_paid (n e c : ℕ) (hd : 0 < d) (ht : 0 ≤ t) (u w : Fin 79 → ℕ)
-    (v : Visitors U q) (i j : Pth U) (_ : j ≠ i) (_ : matchFaces i j = 0) :
-    remainingFee n d e c u w t v i j + rejoin n d e c u w v i j ≤ price v i j := by
-  rw [← price_eq,joinPrice,remainingFee,rejoin]
-  by_cases h : i.1 = j.1
-  · rw [if_pos h,add_zero]
-    refine umean_mono fun a => ?_
-    have A := remaining_ok n e c hd u w v i a
-    have B := remaining_ok n e c hd u w v j a
-    exact (damp_joint ht (xp_nn v i a) (xp_nn v j a) A.1 B.1
-      ((mul_le_of_le_one_left B.1 A.2).trans B.2)).trans_eq (one_mul _)
-  rw [if_neg h,← umean_add]
-  refine umean_mono fun a => ?_
-  have A := remaining_ok n e c hd u w v i a
-  have B := remaining_ok n e c hd u w v j a
-  refine le_trans (add_le_add (damp_joint ht (xp_nn v i a) (xp_nn v j a) A.1 B.1 le_rfl) le_rfl) ?_
-  exact le_of_eq (by ring)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Both opening rebates can always be
@@ -117,23 +100,6 @@ theorem single_face (x : Fin U) (f : Faces) (g : Pth U → ℚ) :
   rw [← Equiv.sum_comp (takePath U).symm
     (fun j => matchFaces ((takePath U).symm (x,f)) j * g j),Fintype.sum_prod_type]
   simp only [matchFaces,Equiv.apply_symm_apply,ite_mul,zero_mul,sum_ite_eq',mem_univ,if_true]
-theorem root_identity [NeZero U] (hu : Pair54.Lane.Route U) (n d : ℕ)
-    (m r : Fin 79 → ℕ) :
-    matchedBill (U:=U) (q:=q) (mergedProduct n d m r) =
-      umean (Fin U) fun x =>
-        ∑ y : Fin U, (rootPair x y : ℚ) * rootMean q (nominal n d m r) x y := by
-  rw [matched_nominal hu,commute,← umean_equiv (takePath U).symm,umean_prod]
-  refine umean_congr fun x => ?_
-  let a := nominal n d m r
-  let G := fun (y : Fin U) (f : Faces) (v : Visitors U q) =>
-    (rootPair x y : ℚ) * equalFee a v ((takePath U).symm (x,f)) ((takePath U).symm (y,f))
-  simp only [single_face]
-  change umean Faces (fun f => umean (Visitors U q) fun v => ∑ y, G y f v) = _
-  rw [show (fun f => umean (Visitors U q) fun v => ∑ y, G y f v) =
-    (fun f => ∑ y, umean (Visitors U q) (G y f)) from
-    funext fun f => umean_sum univ (fun y v => G y f v)]
-  rw [umean_sum univ (fun y f => umean (Visitors U q) (G y f))]
-  exact sum_congr rfl fun y _ => by simp only [G,rootMean,a,umean_mul_left]
 theorem root_cost (f : ℕ → ℚ) :
     umean (Fin U) (fun x => ∑ y : Fin U, (rootPair x y : ℚ) * f (rootClass x y)) =
     rootCost U f := by
@@ -146,16 +112,6 @@ theorem root_cost (f : ℕ → ℚ) :
   conv_rhs => rw [sum_comm]
   refine sum_congr rfl fun y _ => ?_
   simp [ite_mul,rootClass_bound]
-theorem root_bound [NeZero U] (hu : Pair54.Lane.Route U) (n d : ℕ)
-    (m r : Fin 79 → ℕ) (f : ℕ → ℚ)
-    (h : ∀ x y : Fin U, rootPair x y ≠ 0 →
-      rootMean q (nominal n d m r) x y ≤ f (rootClass x y)) :
-    matchedBill (U:=U) (q:=q) (mergedProduct n d m r) ≤ rootCost U f := by
-  rw [root_identity hu,← root_cost]
-  refine umean_mono fun x => sum_le_sum fun y _ => ?_
-  by_cases e : rootPair x y = 0
-  · simp [e]
-  exact mul_le_mul_of_nonneg_left (h x y e) (by positivity)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Symmetry of the ordered opening fees
@@ -166,21 +122,6 @@ set_option Elab.async false
 set_option maxHeartbeats 1800000
 attribute [local instance 10] Classical.propDecidable
 variable {U q : ℕ}
-theorem equal_reverse {p z : Pth U} (h : sameFaces p z) (v : Visitors U q)
-    (a : Fin 80 → ℚ) : equalFee a v p z = equalFee a v z p := by
-  refine umean_congr fun w => ?_
-  rw [same_label h,same_value h]
-  refine congrArg (· * (tailValue v z w)^2) ?_
-  exact umean_congr fun _ => mul_comm _ _
-theorem root_reverse (q : ℕ) (a : Fin 80 → ℚ) {x y : Fin U} (h : rootPair x y ≠ 0) :
-    rootMean q a x y = rootMean q a y x := by
-  have E : x.val % 2 = y.val % 2 := by
-    unfold rootPair at h
-    split at h
-    next t => exact t.1
-    next => contradiction
-  refine umean_congr fun f => umean_congr fun v => equal_reverse ?_ v a
-  exact ⟨E,by simp only [Equiv.apply_symm_apply]⟩
 theorem total_members (hu : Pair54.Lane.Route U) :
     members U 0 + members U 1 + members U 2 + members U 3 + members U 4 = U*(U/2-1) := by
   have h := all_members U
@@ -207,16 +148,6 @@ theorem price32 (f : ℕ → ℚ) : rootCost 32 f = 15*f 0 := by
   simp only [sum_range_succ,sum_range_zero,zero_add,A,x,y,z,t]
   norm_num
   <;> ring
-theorem price64 (f : ℕ → ℚ) : rootCost 64 f = 30*f 0 + f 4 := by
-  have E := total_members (U:=64) (.inr (.inr rfl))
-  obtain ⟨A,B⟩ := large_classes
-  have x : members 64 1 = 0 := by omega
-  have y : members 64 2 = 0 := by omega
-  have z : members 64 3 = 0 := by omega
-  unfold rootCost
-  simp only [sum_range_succ,sum_range_zero,zero_add,A,B,x,y,z]
-  norm_num
-  <;> ring
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Average the opening discounts against
@@ -230,46 +161,6 @@ variable {U q : ℕ}
 def rootAverage (f : Visitors U q → Pth U → Pth U → ℚ) (x y : Fin U) :=
   umean Faces fun t => umean (Visitors U q) fun v =>
     f v ((takePath U).symm (x,t)) ((takePath U).symm (y,t))
-theorem shared_root {x y : Fin U} (h : rootPair x y ≠ 0) (t : Faces) :
-    sameFaces ((takePath U).symm (x,t)) ((takePath U).symm (y,t)) ∧ x ≠ y := by
-  unfold rootPair at h
-  split at h
-  next e => exact ⟨⟨e.1,by simp only [Equiv.apply_symm_apply]⟩,e.2⟩
-  next => contradiction
-theorem root_net (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
-    (credit : Visitors U q → Pth U → Pth U → ℚ) {x y : Fin U}
-    (h : rootPair x y ≠ 0)
-    (twin : ∀ v i j, sameFaces i j → i.1 ≠ j.1 → rootClass i.1 j.1 = 4 →
-      credit v i j ≤ 0)
-    (main : ∀ v i j, sameFaces i j → i.1 ≠ j.1 → rootClass i.1 j.1 ≠ 4 →
-      equalFee a v i j + credit v i j ≤ price v i j) :
-    rootMean q a x y + rootAverage credit x y ≤
-      rootAverage (U:=U) (q:=q) price x y := by
-  unfold rootMean rootAverage
-  rw [← umean_add]
-  refine umean_mono fun f => ?_
-  rw [← umean_add]
-  refine umean_mono fun v => ?_
-  obtain ⟨s,e⟩ := shared_root h f
-  by_cases k : rootClass x y = 4
-  · have l := twin v _ _ s e k
-    exact (add_le_of_nonpos_right l).trans ((equal_le_full a ha v _ _).trans_eq
-      (equal_gross v s e).symm)
-  exact main v _ _ s e k
-theorem class_net (a : Fin 80 → ℚ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
-    (credit : Visitors U q → Pth U → Pth U → ℚ) (g c : ℕ → ℚ)
-    (twin : ∀ v i j, sameFaces i j → i.1 ≠ j.1 → rootClass i.1 j.1 = 4 →
-      credit v i j ≤ 0)
-    (main : ∀ v i j, sameFaces i j → i.1 ≠ j.1 → rootClass i.1 j.1 ≠ 4 →
-      equalFee a v i j + credit v i j ≤ price v i j)
-    (hup : ∀ x y : Fin U, rootPair x y ≠ 0 →
-      rootAverage (U:=U) (q:=q) price x y ≤ g (rootClass x y))
-    (hlo : ∀ x y : Fin U, rootPair x y ≠ 0 → c (rootClass x y) ≤ rootAverage credit x y)
-    (x y : Fin U) (h : rootPair x y ≠ 0) :
-    rootMean q a x y ≤ (g-c) (rootClass x y) := by
-  rw [Pi.sub_apply,le_sub_iff_add_le]
-  exact (add_le_add le_rfl (hlo x y h)).trans
-    ((root_net a ha credit h twin main).trans (hup x y h))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Sum the kept pair credit by its book

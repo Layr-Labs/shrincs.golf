@@ -186,13 +186,5 @@ theorem guesses_guard (guard : PkF.GuardBound) : J8.GuessLaws := by
   exact PkF.guesses_of_guard guard
 variable (guard : PkF.GuardBound) (replay : Replay openAns adv Q tail)
 include guard replay
-theorem struck_le :
-    Pr[fun x => (Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨
-      SynHit x.1 x.2.2.checks | detExp Q adv] ≤
-    (expectedValue (detExp Q adv) fun x => (x.2.2.checks.map fun ch =>
-      cE + cE * surcharge ch.1).sum) + (charge Q + tail) :=
-  J8.additive_strikes_R1 J8.R1.openView (guesses_guard guard) replay
-theorem strikeExcess_le : strikeExcess adv Q ≤ charge Q + tail :=
-  tsub_le_iff_left.mpr (struck_le guard replay)
 end
 end ShrincsGolfCandidate.S2769.Red

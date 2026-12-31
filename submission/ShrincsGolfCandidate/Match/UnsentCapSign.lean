@@ -104,7 +104,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
     trial + fuel ≤ M_FTS → rej ≤ REJ_CAP → ok c → MemoOk (L.Fail g) S c.bad3 c.bad2 →
     evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel trial rej c) = none →
     (∀ u ∈ (List.range' trial fuel).map (g ∘ L.pm msg), ¬ L.GoodD g u) ∨
-    ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
+    ∃ β : List WotsLeaf, β.length = 15 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
       EB (L.GoodD g) (β.map L.HitW) ((List.range' trial fuel).map (g ∘ L.pm msg))
     := by
   intro fuel
@@ -117,7 +117,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
     have pass : ¬ L.GoodD g (g (L.pm msg trial)) →
         evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel (trial + 1) rej c) = none →
         (¬ L.GoodD g (g (L.pm msg trial)) ∧ ∀ u ∈ (List.range' (trial + 1) fuel).map (g ∘ L.pm msg), ¬ L.GoodD g u) ∨
-        ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
+        ∃ β : List WotsLeaf, β.length = 15 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
           EB (L.GoodD g) (β.map L.HitW) (g (L.pm msg trial) :: (List.range' (trial + 1) fuel).map (g ∘ L.pm msg)) := fun hn e => by
       refine (ih (trial + 1) rej c S (by omega) hr ho M e).imp (fun x => ⟨hn, x⟩) fun ⟨β, h1, h2, h3, h4⟩ => ⟨β, h1, h2, h3, ?_⟩
       rcases β with _ | ⟨b, β⟩

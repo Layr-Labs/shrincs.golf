@@ -65,8 +65,6 @@ theorem PLe.prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {f g : ι → ℝ
       (hf a (mem_insert_self a s)) (PNN.prod s fun i hi => hg i (mem_insert_of_mem hi))
 theorem ple_self_add (P : ℝ[X]) {Q : ℝ[X]} (hQ : PNN Q) : PLe P (P + Q) := fun k => by
   rw [coeff_add]; linarith [hQ k]
-theorem pnn_lin {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : PNN (C a + C b * X) :=
-  (pnn_C ha).add ((pnn_C hb).mul pnn_X)
 theorem ple_lin {a b b' : ℝ} (h : b ≤ b') : PLe (C a + C b * X) (C a + C b' * X) := fun k => by
   simp only [coeff_add, coeff_C_mul_X]
   split_ifs <;> linarith
@@ -95,10 +93,6 @@ theorem coeff_lin_pow (c : ℝ) (Q j : ℕ) : ((1 + C c * X) ^ Q).coeff j = (Q.c
     | succ j =>
       rw [coeff_mul_X, ih, ih, Nat.choose_succ_succ', Nat.cast_add, pow_succ]
       ring
-theorem PLe.eval_le {P R : ℝ[X]} (h : PLe P R) {t : ℝ} (ht : 0 ≤ t) : P.eval t ≤ R.eval t := by
-  set N := max P.natDegree R.natDegree + 1
-  rw [eval_eq_sum_range' (n := N) (by omega) t, eval_eq_sum_range' (n := N) (by omega) t]
-  exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (h i) (pow_nonneg ht i)
 section Weights
 variable {G : Type*} [Fintype G] [DecidableEq G] {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
 def mu (w : G → Ω → ℝ) (a : G → Ω) : ℝ := ∏ x, w x (a x)
@@ -459,39 +453,6 @@ theorem factorial_moment_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hit
   simp only [finsetSum_coeff, coeff_C_mul, coeff_one_add_X_pow, coeff_lin_pow] at h
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg hP.c_nonneg j))
   exact_mod_cast Nat.choose_le_choose j hQ
-theorem tail_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
-    (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
-    ∑ ξ, P0 ν ξ * (if j ≤ earlyHits acc d T hitP t ξ then (1 : ℝ) else 0) ≤ (Q.choose j : ℝ) * c ^ j ∧
-      (Q.choose j : ℝ) * c ^ j ≤ ((Q : ℝ) * c) ^ j / j.factorial := by
-  constructor
-  · refine le_trans (sum_le_sum fun ξ _ => mul_le_mul_of_nonneg_left ?_ (P0_nonneg hν0 ξ))
-      (factorial_moment_le hP hν hν0 hΦ0 t hQ j)
-    split_ifs with hj
-    · exact_mod_cast Nat.choose_pos hj
-    · exact Nat.cast_nonneg _
-  · rw [mul_pow, mul_div_right_comm]
-    exact mul_le_mul_of_nonneg_right (Nat.choose_le_pow_div j Q) (pow_nonneg hP.c_nonneg j)
-theorem mgf_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
-    (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) {Q : ℕ} (hQ : qb t ≤ Q) {z : ℝ}
-    (hz : 1 ≤ z) :
-    ∑ ξ, P0 ν ξ * z ^ earlyHits acc d T hitP t ξ ≤ (1 + (z - 1) * c) ^ Q ∧
-      (1 + (z - 1) * c) ^ Q ≤ Real.exp ((z - 1) * c * Q) := by
-  have hc := hP.c_nonneg
-  have hz1 : 0 ≤ z - 1 := by linarith
-  have h := (domination_init hP hν hν0 hΦ0 t).eval_le hz1
-  simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_add, eval_one, eval_X] at h
-  have hbase : 1 ≤ 1 + (z - 1) * c := by nlinarith
-  constructor
-  · calc ∑ ξ, P0 ν ξ * z ^ earlyHits acc d T hitP t ξ
-          = ∑ ξ, P0 ν ξ * (1 + (z - 1)) ^ earlyHits acc d T hitP t ξ := by
-            refine sum_congr rfl fun ξ _ => ?_; congr 2; ring
-        _ ≤ (1 + c * (z - 1)) ^ qb t := h
-        _ = (1 + (z - 1) * c) ^ qb t := by ring
-        _ ≤ (1 + (z - 1) * c) ^ Q := pow_le_pow_right₀ hbase hQ
-  · calc (1 + (z - 1) * c) ^ Q ≤ Real.exp ((z - 1) * c) ^ Q := by
-          refine pow_le_pow_left₀ (by linarith) ?_ Q
-          linarith [Real.add_one_le_exp ((z - 1) * c)]
-      _ = Real.exp ((z - 1) * c * Q) := by rw [← Real.exp_nat_mul]; ring_nf
 end Game
 abbrev Ans (n : ℕ) := Bool × Fin n
 section Instance
@@ -857,21 +818,6 @@ theorem early_hits_factorial_moment (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (
       (Q.choose j : ℝ) * ((2 - p) * L.card / (n * Fintype.card G)) ^ j :=
   factorial_moment_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
     (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ j
-theorem early_hits_tail (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
-    {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
-    ∑ ξ, P0 (νA p n) ξ * (if j ≤ earlyHitsL d T L t ξ then (1 : ℝ) else 0) ≤
-      ((Q : ℝ) * ((2 - p) * L.card / (n * Fintype.card G))) ^ j / j.factorial := by
-  obtain ⟨h1, h2⟩ := tail_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
-    (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ j
-  exact h1.trans h2
-theorem early_hits_mgf (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
-    {Q : ℕ} (hQ : qb t ≤ Q) {z : ℝ} (hz : 1 ≤ z) :
-    ∑ ξ, P0 (νA p n) ξ * z ^ earlyHitsL d T L t ξ ≤
-      Real.exp ((z - 1) * ((2 - p) * Q * L.card / (Fintype.card G * n))) := by
-  obtain ⟨h1, h2⟩ := mgf_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
-    (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ hz
-  refine (h1.trans h2).trans (le_of_eq ?_)
-  congr 1; field_simp
 theorem Qq_le_design {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (hp0 : 0 < p) (hn : 0 < n) (hG : Fintype.card G = 2 ^ 97)
     (hL : L.card = 1) :
     (Q : ℝ) * ((2 - p) * L.card / (n * Fintype.card G)) ≤ 2 ^ 31 / n := by
@@ -891,27 +837,6 @@ structure AdaptiveEarlyHitBound {Ξ : Type*} [Fintype Ξ] (π : Ξ → ℝ) (K :
   factorial_moment : ∀ j, ∑ ξ, π ξ * ((K ξ).choose j : ℝ) ≤ (Q.choose j : ℝ) * q ^ j
 namespace AdaptiveEarlyHitBound
 variable {Ξ : Type*} [Fintype Ξ] {π : Ξ → ℝ} {K : Ξ → ℕ} {Q : ℕ} {q : ℝ}
-theorem tail_le (h : AdaptiveEarlyHitBound π K Q q) (j : ℕ) :
-    ∑ ξ, π ξ * (if j ≤ K ξ then (1 : ℝ) else 0) ≤ ((Q : ℝ) * q) ^ j / j.factorial := by
-  refine le_trans (sum_le_sum fun ξ _ => mul_le_mul_of_nonneg_left ?_ (h.prob_nonneg ξ))
-    ((h.factorial_moment j).trans ?_)
-  · split_ifs with hj
-    · exact_mod_cast Nat.choose_pos hj
-    · exact Nat.cast_nonneg _
-  · rw [mul_pow, mul_div_right_comm]
-    exact mul_le_mul_of_nonneg_right (Nat.choose_le_pow_div j Q) (pow_nonneg h.q_nonneg j)
-theorem mix {ι : Type*} [Fintype ι] {πs : ι → Ξ → ℝ} (lam : ι → ℝ) (hlam0 : ∀ i, 0 ≤ lam i)
-    (hlam1 : ∑ i, lam i = 1) (h : ∀ i, AdaptiveEarlyHitBound (πs i) K Q q) (hq : 0 ≤ q) :
-    AdaptiveEarlyHitBound (fun ξ => ∑ i, lam i * πs i ξ) K Q q := by
-  refine ⟨fun ξ => sum_nonneg fun i _ => mul_nonneg (hlam0 i) ((h i).prob_nonneg ξ), ?_, hq, fun j => ?_⟩
-  · rw [sum_comm]; simp_rw [← mul_sum, fun i => (h i).prob_sum, mul_one]; exact hlam1
-  · calc ∑ ξ, (∑ i, lam i * πs i ξ) * ((K ξ).choose j : ℝ)
-        = ∑ i, lam i * ∑ ξ, πs i ξ * ((K ξ).choose j : ℝ) := by
-          simp_rw [sum_mul, mul_sum]; rw [sum_comm]; exact sum_congr rfl fun i _ => sum_congr rfl
-            fun ξ _ => by ring
-      _ ≤ ∑ i, lam i * ((Q.choose j : ℝ) * q ^ j) :=
-          sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ((h i).factorial_moment j) (hlam0 i)
-      _ = (Q.choose j : ℝ) * q ^ j := by rw [← sum_mul, hlam1, one_mul]
 end AdaptiveEarlyHitBound
 theorem adaptiveEarlyHitBound_game {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (d : G) (T : ℕ)
     {n : ℕ} (L : Finset (Fin n)) {M : Type*} [Fintype M] [DecidableEq M] {p : ℝ} (hn : 0 < n) (hp0 : 0 < p)

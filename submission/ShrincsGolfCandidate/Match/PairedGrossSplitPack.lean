@@ -428,7 +428,6 @@ theorem combined_fits (rear : Bool) (s t : Fin 2) (l : List Letter)
     (h : ∀ c ∈ l, c.nice) : Fits l.length (combined rear s t l) :=
   gather_fits _ _ _ (fun _ _ => support _ _ _ _ h)
 def meter (n : ℕ) := 256^2 * 512^n
-theorem meter_pos (n : ℕ) : 0 < meter n := by unfold meter; positivity
 theorem combined_eq (rear : Bool) (s t : Fin 2) (y : Fin 8) (l : List Guest)
     {X Y : Finset ℕ} (g : Bonus) (hx : X ⊆ range 3) (hy : Y ⊆ range 3) :
     umean (Fin 256 × Fin 256) (fun z =>

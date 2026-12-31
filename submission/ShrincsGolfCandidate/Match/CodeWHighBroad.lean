@@ -299,18 +299,6 @@ theorem average_le (hk : k = 1 ∨ k = 2) :
     (mul_le_mul_of_nonneg_left (est false) (by norm_num))) (by norm_num)) ?_
   refine le_trans ?_ (Up.ceil_units _ (by decide))
   simp only [units,Nat.cast_ofNat,Nat.cast_add,Nat.cast_mul,mul_div_assoc,add_div,le_refl]
-theorem ceilings (hi : i < 3) (a : Within q 1) (b : Within q 2) :
-    average (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    average (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec := by
-  have shift {b n d x : ℕ} (e : b+d=248) (h : x ≤ n*2^d) :
-      units x ≤ Loss.units b n := by
-    rw [units,Loss.units,← e,pow_add]
-    refine le_trans (div_le_div_of_nonneg_right (Nat.cast_le.mpr h) (by positivity)) ?_
-    rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_div_mul_right _ _ (by positivity)]
-  have hm := (a i hi).trans (min_le_left (originalLimit i q 1) (tight i q 1))
-  have hs := (b i hi).trans (min_le_left (originalLimit i q 2) (tight i q 2))
-  exact ⟨(average_le (.inl rfl)).trans (shift (d := 48) rfl hm),
-    (average_le (.inr rfl)).trans (shift (d := 16) rfl hs)⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Rational interpretation of the packed probabilities.
@@ -513,11 +501,6 @@ theorem estimate_le (hk : k = 1 ∨ k = 2) :
   exact div_le_div_of_nonneg_right (add_le_add
     (mul_le_mul_of_nonneg_left (lane true) (by norm_num))
     (mul_le_mul_of_nonneg_left (lane false) (by norm_num))) (by norm_num)
-theorem estimates (hi : i < 3) (a : Within q 1) (b : Within q 2) :
-    estimate (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    estimate (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
-  ⟨(estimate_le (.inl rfl)).trans (ceilings hi a b).1,
-   (estimate_le (.inr rfl)).trans (ceilings hi a b).2⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Conditional moments with one or two independent
@@ -539,8 +522,6 @@ def expose (I : Type) : Seen I × Target ≃ Family I Mid where
   right_inv _ := rfl
 def seenNext (r : Nat) (k : State I) (z : Seen I) :=
   both r k (joinRank z (0,0,0))
-theorem seenNext_eq (r : Nat) (k : State I) (z : Seen I) (t : Target) :
-    both r k (joinRank z t) = seenNext r k z := rfl
 def expose₂ (I : Type) : Seen I × Target × Target ≃ Orders₂ I × Data₂ I × Data₂ I where
   toFun p :=
     let v := laneE I (joinRank p.1 p.2.1)
@@ -1719,15 +1700,6 @@ def direct (o : I → Fin 2) (back : Bool) (k : State I)
     ∀ j ∈ range 3, shownAt o back k v l j (w j)
 def middle : Test I := fun back o k a =>
   direct o.2 back k a.2 a.1.1 (digitAt (energy o.1 back) a.1.2)
-theorem middle_mono (back : Bool) (o : Orders I) (k k' : State I) (a : Data I)
-    (h : k ≤ k') : middle back o k' a → middle back o k a := by
-  have zero {i} (hi : k' i = 0) : k i = 0 := le_antisymm ((h i).trans hi.le) (Fin.zero_le _)
-  have op (x) : opens k' a.2 x → opens k a.2 x :=
-    fun ⟨i,u,v⟩ => ⟨i,(h i).trans u,v⟩
-  rintro ⟨live,cov⟩
-  refine ⟨live.imp (fun ⟨i,hi⟩ => ⟨i,zero hi⟩) (op _),fun j hj => ?_⟩
-  exact (cov j hj).imp (fun ⟨i,hi,t⟩ => ⟨i,zero hi,t⟩)
-    (fun z x hx hh h' => op x (z x hx hh h'))
 theorem shown_mono (o : I → Fin 2) (back : Bool) (k : State I)
     (v : I → Atom) (l : Fin 8) (j : ℕ) {w u : ℕ} (h : w ≤ u) :
     shownAt o back k v l j u → shownAt o back k v l j w := by
@@ -1962,17 +1934,6 @@ theorem two_events {o : Orders₂ I} {k : State I} {x : Data₂ I} {v : Trial r 
   simp only [joint,middle]
   rw [← direct_max,move_direct,← two_ranks]
   exact direct_labels h (order_range _ _) (.inr (order_range _ _)) _
-theorem two_halves (p : ℕ) (k : State I) (x : Family I Mid)
-    {A B C D E F : ℕ} (u : Trial false A B C) (v : Trial true D E F)
-    (h : Labels (laneE I x).1.2 k
-      (rename (laneE I x).2.1.1.1 I (laneE I x).2.1.2) u)
-    (g : Labels (laneE I x).1.2 (advance p k (laneE I x).2.1)
-      (rename (laneE I x).2.2.1.1 I (laneE I x).2.2.2) v) :
-    paired middle p k x ↔
-      keep (energy (laneE I x).1.1 false) (singleRank (laneE I x).2.1.1.2,u) ∧
-      keep (energy (laneE I x).1.1 true) (singleRank (laneE I x).2.2.1.2,v) :=
-  and_congr (one_event (o := (laneE I x).1) (x := (laneE I x).2.1) h)
-    (one_event (o := (laneE I x).1) (x := (laneE I x).2.2) g)
 end
 end ShrincsGolfCandidate.CodeW.Paired
 -- 2026-12-18, Kasimir. Partition the labelled draws by owner class
@@ -2072,8 +2033,6 @@ def labelEquiv (k : I → Fin 4) (o : I → Fin 2) (r : Bool) :
       right_inv _ := rfl }
   ((splitLabels k o r T).trans
     (((e A).prodCongr (e B)).prodCongr ((e Z).prodCongr (Equiv.refl (Far k → T))))).trans regroup
-theorem labelEquiv_fst (k : I → Fin 4) (o : I → Fin 2) (r : Bool) (x : I → Owner r) :
-    (labelEquiv k o r x).1 = collect k o r x := rfl
 theorem collect_mean [DecidableEq I] (k : I → Fin 4) (o : I → Fin 2) (r : Bool)
     (g : Segment k o r → ℚ) :
     umean (I → Owner r) (fun x => g (collect k o r x)) = umean (Segment k o r) g := by
@@ -2933,10 +2892,6 @@ theorem middle_le (hk : k = 1 ∨ k = 2) (t : State q) :
     middleValue k t ≤ rational q k 6 (population t) := by
   rw [middleValue,moments_eq]
   exact moments_le hk 6 start (fun i => by unfold start; omega) t
-theorem first_direct (t : State q) :
-    middleValue 1 t = umean (Fin 6 → Family (Fin q) Mid)
-      (fun z => ShrincsGolfCandidate.CodeW.Paired.run (terminal 1) 6 (fun _ => middle) start z t) :=
-  six_middle _ _ _
 end
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Both paired moments against the unchanged
@@ -2980,11 +2935,6 @@ theorem paid_limit (hi : i < 3) (hk : k = 1 ∨ k = 2) (d : Within q k) :
     ((average_le hk).trans ?_))
   unfold Up.units
   exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (d i hi)) (by norm_num)
-theorem guarantees (hi : i < 3) (a : Within q 1) (b : Within q 2) :
-    pairedMean (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    pairedMean (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
-  ⟨(pairedMean_le (PWK.owner_route hi) (.inl rfl)).trans (estimates hi a b).1,
-   (pairedMean_le (PWK.owner_route hi) (.inr rfl)).trans (estimates hi a b).2⟩
 end
 end Pair54.Row.Live.High.Cache.Paired
 -- 2026-12-18, Kasimir. Paired moments at loads 19 through 20.
@@ -3619,72 +3569,10 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 attribute [local instance 10] Classical.propDecidable
 variable {U m : ℕ}
-theorem empty_path (U : ℕ) [NeZero U] (s : Fin 0 → Selection) (p : Pth U) :
-    View.Route.pathCov U (Set.range s) p = 0 := by
-  have hn (t : Selection) : ¬View.Route.coveredD U (Set.range s) t := by
-    intro ht
-    obtain ⟨_,⟨i,_⟩,_⟩ := ht.2 0 (by decide)
-    exact Fin.elim0 i
-  simp only [View.Route.pathCov,hn,if_false,umean,sum_const_zero,zero_div]
-theorem empty_pair (U : ℕ) [NeZero U] : View.Route.PairLe U 0 0 := by
-  simp only [View.Route.PairLe,View.avgSig,empty_path,zero_mul,ite_self,umean,sum_const_zero,zero_div,le_refl]
-theorem forced_owner (U : ℕ) (s : Fin 1 → Selection) (t : Selection)
-    (ht : View.Route.coveredD U (Set.range s) t) (r : Nat) (hr : r ≤ 14) :
-    View.owner U (s 0) r = View.owner U t r := by
-  have one {c : Selection} (hc : c ∈ Set.range s) : c = s 0 := by
-    obtain ⟨i,rfl⟩ := hc
-    exact congrArg s (Subsingleton.elim _ _)
-  rcases hr.eq_or_lt with rfl | hr
-  · obtain ⟨c,hc,e,_⟩ := ht.2 0 (by decide)
-    rwa [one hc] at e
-  rcases (ht.1 r hr).2 with ⟨c,hc,e⟩ | ⟨c,hc,e⟩
-  · rwa [one hc] at e
-  rw [one hc,View.owner_succ U t (by omega)] at e
-  rcases (ht.1 r hr).1 0 (lt_trans (by decide) (View.roundL_gt r)) with ⟨d,hd,a,_⟩ | full
-  · rwa [one hd] at a
-  obtain ⟨y,hy,h0,h1,diff⟩ := opposite hr (View.leaf_lt t r)
-  obtain ⟨d,hd,a⟩ := full y hy h0 h1
-  rw [one hd] at a
-  exact (diff (child_inj hr (View.leaf_lt t r) hy (e.symm.trans a))).elim
 theorem face (p : Pth U) (x : View.Ranks) (i : Fin 14) :
     (View.ofPath p x).leaf i.val = (p.2 i).val := by
   have h := (p.2 i).isLt
   fin_cases i <;> first | rfl | exact Nat.mod_eq_of_lt h
-theorem positive_path [NeZero U] (s : Fin 1 → Selection) {p : Pth U}
-    (hp : View.Route.pathCov U (Set.range s) p ≠ 0) :
-    ∃ x, View.Route.coveredD U (Set.range s) (View.ofPath p x) := by
-  by_contra! h
-  apply hp
-  simp [View.Route.pathCov,h,umean]
-theorem forced_path [NeZero U] (h : m * U = 64) (s : Fin 1 → Selection) {p z : Pth U}
-    (hp : View.Route.pathCov U (Set.range s) p ≠ 0)
-    (hz : View.Route.pathCov U (Set.range s) z ≠ 0) : p = z := by
-  obtain ⟨x,hx⟩ := positive_path s hp
-  obtain ⟨y,hy⟩ := positive_path s hz
-  have e (r : Nat) (hr : r ≤ 14) :
-      View.owner U (View.ofPath p x) r = View.owner U (View.ofPath z y) r :=
-    (forced_owner U s _ hx r hr).symm.trans (forced_owner U s _ hy r hr)
-  refine Prod.ext (Fin.ext ?_) (funext fun i => Fin.ext ?_)
-  · exact (small_u h p.1).symm.trans ((e 0 (by decide)).trans (small_u h z.1))
-  have a := e (i.val+1) (by omega)
-  rw [View.owner_succ U (View.ofPath p x) (show i.val < 15 by omega),
-      View.owner_succ U (View.ofPath z y) (show i.val < 15 by omega), e i.val (by omega)] at a
-  exact (face p x i).symm.trans ((child_inj i.isLt (View.leaf_lt _ _) (View.leaf_lt _ _) a).trans
-    (face z y i))
-theorem one_pair_zero [NeZero U] (h : m * U = 64) : View.Route.PairLe U 1 0 := by
-  have hz (s : Fin 1 → Selection) (p z : Pth U) :
-      (if z = p then 0 else View.Route.pathCov U (Set.range s) p *
-        View.Route.pathCov U (Set.range s) z) = 0 := by
-    split
-    · rfl
-    next hn =>
-      by_cases hp : View.Route.pathCov U (Set.range s) p = 0
-      · rw [hp,zero_mul]
-      by_cases hh : View.Route.pathCov U (Set.range s) z = 0
-      · rw [hh,mul_zero]
-      exact (hn (forced_path h s hh hp)).elim
-  unfold View.Route.PairLe View.avgSig umean
-  simp only [hz,sum_const_zero,zero_div,le_refl]
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line
 -- 2026-12-18, Kasimir. Transport a shared visitor sample to complete
@@ -3878,9 +3766,5 @@ theorem pair_identity [NeZero U] (hu : Pair54.Lane.Route U) (q : ℕ) :
   apply from_hist h
   intro a d
   simp only [path_p h hu]
-theorem pairTransport17 [NeZero U] (hu : Pair54.Lane.Route U) {B : ℚ}
-    (h : products U q ≤ B) : View.Route.PairLe U q B := by
-  rw [View.Route.PairLe,pair_identity hu]
-  exact h
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line

@@ -35,8 +35,6 @@ def closeRate (q : ℕ) (Z : Sheet) : Rate :=
   fun x i j => Fixed.val Fixed.one (closePrice q Z x i j)
 theorem positive_far (q : ℕ) (Z : Sheet) : positive (farRate q Z) :=
   fun _ _ _ => Fixed.nn _ _
-theorem positive_close (q : ℕ) (Z : Sheet) : positive (closeRate q Z) :=
-  fun _ _ _ => Fixed.nn _ _
 theorem mono_far {Z : Sheet} (P : Proper (Card.main q Z).offer) : monotone (farRate q Z) :=
   fun x => P.lm ⟨x,0⟩
 theorem far_cover (Z : Sheet) (H : standing q U Paired.start (Card.main q Z).offer)
@@ -1637,12 +1635,6 @@ def bill (q U : ℕ) (s : Bool) (Z : Sheet) (x b c : ℕ) :=
 def price (U : ℕ) (s : Bool) (Z : Sheet) (x b c d : ℕ) := bill (x+b+c+d) U s Z x b c
 def rate (U : ℕ) (s : Bool) (q : ℕ) (Z : Sheet) : Rate :=
   fun x b c => Fixed.val Fixed.one (bill q U s Z x b c)
-theorem positive_rate (U : ℕ) (s : Bool) (q : ℕ) (Z : Sheet) :
-    positive (rate U s q Z) := fun _ _ _ => Fixed.nn _ _
-theorem mono (U : ℕ) (s : Bool) (q : ℕ) (Z : Sheet) :
-    monotone (rate U s q Z) := by
-  intro x b c i j h e
-  exact Fixed.mono _ (hull_mono _ _ h e)
 theorem rate_eq (U : ℕ) (s : Bool) (q : ℕ) (Z : Sheet) (x b c : ℕ) (h : x+b+c ≤ q) :
     rate U s q Z x b c = Fixed.val Fixed.one (price U s Z x b c (q-x-b-c)) := by
   rw [price,show x+b+c+(q-x-b-c)=q by omega]
@@ -1900,10 +1892,6 @@ theorem shared_eq (q : ℕ) (Z : Sheet) (h d : ℕ) :
   rfl
 def paired (q : ℕ) (Z : Sheet) (U : ℕ) (s t : Bool) (x y n m h d : ℕ) :=
   force h fun c => force d fun z => Disjoint.fee (shared q Z c z) U s t x y n m
-theorem paired_eq (q : ℕ) (Z : Sheet) (U : ℕ) (s t : Bool) (x y n m h d : ℕ)
-    (e : x+y+n+m+h+d=q) :
-    paired q Z U s t x y n m h d = Disjoint.price U s t Z x y n m h d := by
-  rw [paired,force_eq,force_eq,shared_eq,Disjoint.price,e]
 end Computed
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
@@ -2287,7 +2275,6 @@ def mean (L : Costs) (u n x : ℕ) (g : ℕ → ℕ → ℕ) : ℕ := Id.run do
       let p := term v (Invoice.Fast.Draft.slot n i j)
       if p > 0 then z := z + p*g i j
   return lower z (2^176)
-theorem data_range : singleSlot 10 0 = 90 ∧ Computed.slot 5 5 3 3 = 224 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
 -- 2026-12-19, Kasimir. Share the seven successive maxima over all admissible occupancies.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
@@ -2320,7 +2307,6 @@ def distances (L : Costs) (h d count : ℕ) : Array Mat :=
 def nearby (L : Costs) (h d count : ℕ) : Array Mat :=
   (Array.range (min 5 count+1)).map fun i =>
     triangular (count-i) fun k t => up (cell (row L.square i h d) k t)
-theorem charges_at_zero : choices 0 (fun _ _ => 1) = #[14] := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
 -- 2026-12-19, Kasimir. Propose all joint charges after integrating the shared and separate cases.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
@@ -2363,7 +2349,6 @@ def both (M : Grid) (L : Costs) : Mat := Id.run do
               let z := mean L left a x (cell inner)
               out := inject out u (Computed.slot a b x n) h z
   return out
-theorem pair_limits : pairTag 16 true true = 3 ∧ pairTag 32 false false = 4 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
 -- 2026-12-19, Kasimir. Tabulate the three separate charges with the same passive distribution.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
@@ -2399,7 +2384,6 @@ def separate (q : ℕ) (L : Costs) : Mat := Id.run do
           let v := up (2 * (e*e + 6*a*a + b*b))
           out := inject out u (singleSlot x (n-x)) c v
   return out
-theorem separate_range : limit 19 = 8 ∧ limit 23 = 9 ∧ limit 28 = 10 := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft
 -- 2026-12-19, Kasimir. Produce the two tables and certify their entries by groups of five.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Computed.Draft

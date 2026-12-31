@@ -91,17 +91,6 @@ def decT (h : p.OK) (tgt : Nat → Nat) (a : BitVec 256) : Option (Good p) :=
   | none => none
 def ansRad (p : Par) : List Nat := [2 ^ 64, 2 ^ p.R1, 2 ^ p.W1, 2 ^ p.R2, 2 ^ p.W2, 2 ^ p.R3, 2 ^ p.W3]
 def rRad (p : Par) : List Nat := [2 ^ 64, 2 ^ p.R1, 2 ^ p.R2, 2 ^ p.R3]
-theorem ansRad_prod (h : p.OK) : (ansRad p).prod = 2 ^ 256 := by
-  obtain ⟨h1, h2, h3, -⟩ := h
-  have e1 := Nat.add_sub_cancel' h1
-  have e2 := Nat.add_sub_cancel' h2
-  have e3 := Nat.add_sub_cancel' h3
-  simp only [ansRad, List.prod_cons, List.prod_nil, Nat.mul_one, ← Nat.pow_add]
-  exact congrArg (2 ^ ·) (by simp only [Par.W1, Par.W2, Par.W3]; omega)
-theorem rRad_prod (h : p.OK) : (rRad p).prod = 2 ^ (18 + p.T1 + p.T3 + 70) := by
-  rw [← h.2.2.2.1]
-  simp only [rRad, List.prod_cons, List.prod_nil, Nat.mul_one, ← Nat.pow_add]
-  exact congrArg (2 ^ ·) (by omega)
 theorem decode_ans (h : p.OK) (a : BitVec 256) : decode (ansRad p) a.toNat = [(a.extractLsb' 0 64).toNat, (a.extractLsb' 64 p.R1).toNat, f1 p a,
     (a.extractLsb' 128 p.R2).toNat, f2 p a, (a.extractLsb' 192 p.R3).toNat, f3 p a] := by
   obtain ⟨h1, h2, h3, -⟩ := h
@@ -113,48 +102,9 @@ def mk (p : Par) (R F1 F2 F3 : Nat) : BitVec 256 := BitVec.ofNat 256 (encode (an
   [R % 2 ^ 64, R / 2 ^ 64 % 2 ^ p.R1, F1, R / 2 ^ 64 / 2 ^ p.R1 % 2 ^ p.R2, F2, R / 2 ^ 64 / 2 ^ p.R1 / 2 ^ p.R2 % 2 ^ p.R3, F3])
 theorem raw_enc (a : BitVec 256) : raw p a = encode (rRad p) [(a.extractLsb' 0 64).toNat, (a.extractLsb' 64 p.R1).toNat, (a.extractLsb' 128 p.R2).toNat, (a.extractLsb' 192 p.R3).toNat] := by
   simp only [raw, rRad, encode, Nat.mul_zero, Nat.add_zero]
-theorem raw_valid (a : BitVec 256) : valid (rRad p) [(a.extractLsb' 0 64).toNat, (a.extractLsb' 64 p.R1).toNat, (a.extractLsb' 128 p.R2).toNat, (a.extractLsb' 192 p.R3).toNat] = true := by
-  simp only [rRad, FracCodec.valid_cons]
-  exact ⟨BitVec.isLt _, BitVec.isLt _, BitVec.isLt _, BitVec.isLt _, rfl⟩
-theorem raw_lt (h : p.OK) (a : BitVec 256) : raw p a < 2 ^ (18 + p.T1 + p.T3 + 70) := by
-  rw [raw_enc, ← rRad_prod h]; exact FracCodec.encode_lt (raw_valid a)
-theorem mk_fields (h : p.OK) (a : BitVec 256) : mk p (raw p a) (f1 p a) (f2 p a) (f3 p a) = a := by
-  have d := FracCodec.decode_encode (raw_valid (p := p) a)
-  rw [← raw_enc] at d
-  simp only [rRad, decode, List.cons.injEq, and_true] at d
-  obtain ⟨d0, d1, d2, d3⟩ := d
-  rw [mk, d0, d1, d2, d3, ← decode_ans h, FracCodec.encode_decode (by rw [ansRad_prod h]; exact a.isLt)]
-  exact BitVec.ofNat_toNat _ _
-theorem fields_mk (h : p.OK) {R F1 F2 F3 : Nat} (hR : R < 2 ^ (18 + p.T1 + p.T3 + 70)) (h1 : F1 < 2 ^ p.W1) (h2 : F2 < 2 ^ p.W2) (h3 : F3 < 2 ^ p.W3) :
-    raw p (mk p R F1 F2 F3) = R ∧ f1 p (mk p R F1 F2 F3) = F1 ∧ f2 p (mk p R F1 F2 F3) = F2 ∧ f3 p (mk p R F1 F2 F3) = F3 := by
-  have hv : valid (ansRad p) [R % 2 ^ 64, R / 2 ^ 64 % 2 ^ p.R1, F1, R / 2 ^ 64 / 2 ^ p.R1 % 2 ^ p.R2, F2, R / 2 ^ 64 / 2 ^ p.R1 / 2 ^ p.R2 % 2 ^ p.R3, F3] = true := by
-    simp only [ansRad, FracCodec.valid_cons]
-    exact ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (Nat.two_pow_pos _), h1, Nat.mod_lt _ (Nat.two_pow_pos _), h2, Nat.mod_lt _ (Nat.two_pow_pos _), h3, rfl⟩
-  have e : (mk p R F1 F2 F3).toNat = encode (ansRad p)
-      [R % 2 ^ 64, R / 2 ^ 64 % 2 ^ p.R1, F1, R / 2 ^ 64 / 2 ^ p.R1 % 2 ^ p.R2, F2, R / 2 ^ 64 / 2 ^ p.R1 / 2 ^ p.R2 % 2 ^ p.R3, F3] := by
-    rw [mk, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-    have := FracCodec.encode_lt hv
-    rwa [ansRad_prod h] at this
-  have d := decode_ans h (mk p R F1 F2 F3)
-  rw [e, FracCodec.decode_encode hv] at d
-  simp only [List.cons.injEq, and_true] at d
-  obtain ⟨d0, d1, d2, d3, d4, d5, d6⟩ := d
-  refine ⟨?_, d2.symm, d4.symm, d6.symm⟩
-  rw [raw_enc, ← d0, ← d1, ← d3, ← d5]
-  exact FracCodec.encode_decode (rs := rRad p) (by rw [rRad_prod h]; exact hR)
 def rawRad (p : Par) : List Nat := [2 ^ 9, 2 ^ 9, 2 ^ p.T1, 2 ^ p.T3, 2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2, 2 ^ 9, 2 ^ 9]
 def f1Rad (p : Par) : List Nat := [p.O1, p.O3, 255]
 def midRad : List Nat := [255, 255, 255, 255, 255, 255]
-theorem prod4 (a b c d : Nat) (l : List Nat) : (a :: b :: c :: d :: l).prod = a * (b * (c * (d * l.prod))) := by simp only [List.prod_cons]
-theorem prod5 (a b c d e : Nat) : [a, b, c, d, e].prod = a * b * c * d * e := by simp only [List.prod_cons, List.prod_nil, mul_one, mul_assoc]
-theorem pow5 (a b c d e n : Nat) (h : a + (b + (c + (d + e))) = n) : 2 ^ a * (2 ^ b * (2 ^ c * (2 ^ d * 2 ^ e))) = 2 ^ n := by rw [← h, pow_add, pow_add, pow_add, pow_add]
-theorem ftsRad_prod : [2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2, 2 ^ 9, 2 ^ 9].prod = 2 ^ 70 := by decide +kernel
-theorem rawRad_prod : (rawRad p).prod = 2 ^ (18 + p.T1 + p.T3 + 70) := by
-  rw [rawRad, prod4, ftsRad_prod]; exact pow5 _ _ _ _ _ _ (by omega)
-theorem f1Rad_prod : (f1Rad p).prod = p.BASE := by simp [f1Rad, Par.BASE, mul_assoc]
-theorem midRad_prod : midRad.prod = Par.MID := by decide +kernel
-theorem BASE_pos (h : p.OK) : 0 < p.BASE := by
-  obtain ⟨-, -, -, -, -, -, -, -, o1, o3, -⟩ := h; simp only [Par.BASE]; positivity
 def rawDig (g : Good p) (x1 x3 : Nat) : List Nat :=
   [g.pos.lf0.val, g.pos.lf2.val, x1 % 2 ^ p.T1, x3 % 2 ^ p.T3, g.ch.u.val, (g.ch.lf 0).val, (g.ch.lf 1).val, (g.ch.lf 2).val, (g.ch.lf 3).val,
    (g.ch.lf 4).val, (g.ch.lf 5).val, (g.ch.lf 6).val, (g.ch.lf 7).val, (g.ch.lf 8).val, (g.ch.lf 9).val, (g.ch.lf 10).val,
@@ -162,38 +112,6 @@ def rawDig (g : Good p) (x1 x3 : Nat) : List Nat :=
 def f1Dig (g : Good p) (x1 x3 : Nat) : List Nat := [x1 / 2 ^ p.T1, x3 / 2 ^ p.T3, (g.ch.wd 14).val]
 def f2Dig (g : Good p) : List Nat := [(g.ch.wd 2).val, (g.ch.wd 3).val, (g.ch.wd 4).val, (g.ch.wd 5).val, (g.ch.wd 6).val, (g.ch.wd 7).val]
 def f3Dig (g : Good p) : List Nat := [(g.ch.wd 8).val, (g.ch.wd 9).val, (g.ch.wd 10).val, (g.ch.wd 11).val, (g.ch.wd 12).val, (g.ch.wd 13).val]
-theorem valid_raw (g : Good p) (x1 x3 : Nat) : valid (rawRad p) (rawDig g x1 x3) = true := by
-  simp only [rawRad, rawDig, FracCodec.valid_cons]
-  exact ⟨g.pos.lf0.isLt, g.pos.lf2.isLt, Nat.mod_lt _ (Nat.two_pow_pos _), Nat.mod_lt _ (Nat.two_pow_pos _), g.ch.u.isLt, (g.ch.lf 0).isLt, (g.ch.lf 1).isLt,
-    (g.ch.lf 2).isLt, (g.ch.lf 3).isLt, (g.ch.lf 4).isLt, (g.ch.lf 5).isLt, (g.ch.lf 6).isLt, (g.ch.lf 7).isLt, (g.ch.lf 8).isLt,
-    (g.ch.lf 9).isLt, (g.ch.lf 10).isLt, (g.ch.lf 11).isLt, (g.ch.lf 12).isLt, (g.ch.lf 13).isLt, (g.ch.lf 14).isLt, (g.ch.wd 0).isLt, (g.ch.wd 1).isLt, rfl⟩
-theorem valid_f1 (h : p.OK) (g : Good p) {x1 x3 : Nat} (h1 : x1 < p.Z1) (h3 : x3 < p.Z3) : valid (f1Rad p) (f1Dig g x1 x3) = true := by
-  simp only [f1Rad, f1Dig, FracCodec.valid_cons]
-  rw [h.2.2.2.2.1] at h1
-  rw [h.2.2.2.2.2.1] at h3
-  exact ⟨Nat.div_lt_of_lt_mul h1, Nat.div_lt_of_lt_mul h3, (g.ch.wd 14).isLt, rfl⟩
-theorem valid_f2 (g : Good p) : valid midRad (f2Dig g) = true := by
-  simp only [midRad, f2Dig, FracCodec.valid_cons]
-  exact ⟨(g.ch.wd 2).isLt, (g.ch.wd 3).isLt, (g.ch.wd 4).isLt, (g.ch.wd 5).isLt, (g.ch.wd 6).isLt, (g.ch.wd 7).isLt, rfl⟩
-theorem valid_f3 (g : Good p) : valid midRad (f3Dig g) = true := by
-  simp only [midRad, f3Dig, FracCodec.valid_cons]
-  exact ⟨(g.ch.wd 8).isLt, (g.ch.wd 9).isLt, (g.ch.wd 10).isLt, (g.ch.wd 11).isLt, (g.ch.wd 12).isLt, (g.ch.wd 13).isLt, rfl⟩
-theorem lf_iff (a : BitVec 256) (c : Choice) : (choice p a).lf = c.lf ↔ ∀ r : Fin 15, fts p a / 2 ^ leafBit r.val % 2 ^ roundL r.val = (c.lf r).val := by
-  rw [funext_iff]; exact forall_congr' fun r => Fin.ext_iff
-theorem wd_iff (a : BitVec 256) (c : Choice) : (choice p a).wd = c.wd ↔ ∀ r : Fin 15, word p a r.val % roundN r.val = (c.wd r).val := by
-  rw [funext_iff]; exact forall_congr' fun r => Fin.ext_iff
-theorem decode_raw_iff (R x1 x3 : Nat) (g : Good p) : decode (rawRad p) R = rawDig g x1 x3 ↔
-    R % 512 = g.pos.lf0.val ∧ R / 2 ^ 9 % 512 = g.pos.lf2.val ∧ R / 2 ^ 18 % 2 ^ p.T1 = x1 % 2 ^ p.T1 ∧ R / 2 ^ (18 + p.T1) % 2 ^ p.T3 = x3 % 2 ^ p.T3 ∧
-      R / 2 ^ (18 + p.T1 + p.T3) % 64 = g.ch.u.val ∧ (∀ r : Fin 15, R / 2 ^ (18 + p.T1 + p.T3) / 2 ^ leafBit r.val % 2 ^ roundL r.val = (g.ch.lf r).val) ∧
-      R / 2 ^ (18 + p.T1 + p.T3) / 2^52 % 512 = (g.ch.wd 0).val ∧ R / 2 ^ (18 + p.T1 + p.T3) / 2^61 % 512 = (g.ch.wd 1).val := by
-  have e2 : R / 2 ^ 9 / 2 ^ 9 = R / 2 ^ 18 := by rw [Nat.div_div_eq_div_mul, ← Nat.pow_add]
-  have e3 : R / 2 ^ 18 / 2 ^ p.T1 = R / 2 ^ (18 + p.T1) := by rw [Nat.div_div_eq_div_mul, ← Nat.pow_add]
-  have e4 : R / 2 ^ (18 + p.T1) / 2 ^ p.T3 = R / 2 ^ (18 + p.T1 + p.T3) := by rw [Nat.div_div_eq_div_mul, ← Nat.pow_add]
-  rw [forall_fin15]
-  simp only [rawRad, rawDig, decode, e2, e3, e4]
-  generalize R / 2 ^ (18 + p.T1 + p.T3) = X
-  simp only [Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.reduceAdd, List.cons.injEq, and_true, and_assoc]
-  exact Iff.rfl
 theorem words_iff (a : BitVec 256) (g : Good p) (x1 x3 : Nat) :
     (decode (f1Rad p) (f1 p a) = f1Dig g x1 x3 ∧ decode midRad (f2 p a) = f2Dig g ∧ decode midRad (f3 p a) = f3Dig g) ↔
       f1 p a % p.O1 = x1 / 2 ^ p.T1 ∧ f1 p a / p.O1 % p.O3 = x3 / 2 ^ p.T3 ∧
@@ -202,50 +120,6 @@ theorem words_iff (a : BitVec 256) (g : Good p) (x1 x3 : Nat) :
   simp only [f1Rad, midRad, f1Dig, f2Dig, f3Dig, decode, Nat.div_div_eq_div_mul, List.cons.injEq, and_true]
   norm_num [word, roundN]
   tauto
-theorem wd_parts (a : BitVec 256) (g : Good p) :
-    (choice p a).wd = g.ch.wd ↔
-    fts p a / 2^52 % 512 = (g.ch.wd 0).val ∧ fts p a / 2^61 % 512 = (g.ch.wd 1).val ∧
-    ∀ r : Fin 15, 2 ≤ r.val → word p a r.val % roundN r = (g.ch.wd r).val := by
-  rw [wd_iff]
-  constructor
-  · intro h; exact ⟨h 0, h 1, fun i _ => h i⟩
-  · rintro ⟨h0,h1,h⟩ i
-    by_cases hi : 2 ≤ i.val
-    · exact h i hi
-    · have : i = 0 ∨ i = 1 := by omega
-      rcases this with rfl | rfl
-      · exact h0
-      · exact h1
-theorem parts {r x y : Nat} (hr : 0 < r) : (x % r + r * y) % r = x % r ∧ (x % r + r * y) / r = y := by
-  rw [Nat.add_mul_mod_self_left, Nat.mod_mod, Nat.add_mul_div_left _ _ hr, Nat.div_eq_of_lt (Nat.mod_lt _ hr), Nat.zero_add]; exact ⟨rfl, rfl⟩
-theorem v1_parts (a : BitVec 256) : raw p a / 2 ^ 18 % 2 ^ p.T1 = v1 p a % 2 ^ p.T1 ∧ f1 p a % p.O1 = v1 p a / 2 ^ p.T1 :=
-  ⟨(parts (Nat.two_pow_pos _)).1.symm, (parts (Nat.two_pow_pos _)).2.symm⟩
-theorem v3_parts (a : BitVec 256) : raw p a / 2 ^ (18 + p.T1) % 2 ^ p.T3 = v3 p a % 2 ^ p.T3 ∧ f1 p a / p.O1 % p.O3 = v3 p a / 2 ^ p.T3 :=
-  ⟨(parts (Nat.two_pow_pos _)).1.symm, (parts (Nat.two_pow_pos _)).2.symm⟩
-theorem dec_iff (h : p.OK) (a : BitVec 256) (g : Good p) (t : Nat) : dec h a = some (g, t) ↔
-    ok p a ∧ gate p a % p.T = t ∧ pick p.D1 (v1 p a) = g.pos.lf1.val ∧ pick p.D3 (v3 p a) = g.pos.lf3.val ∧
-      decode (rawRad p) (raw p a) = rawDig g (v1 p a) (v3 p a) ∧ decode (f1Rad p) (f1 p a) = f1Dig g (v1 p a) (v3 p a) ∧
-      decode midRad (f2 p a) = f2Dig g ∧ decode midRad (f3 p a) = f3Dig g := by
-  have e1 := v1_parts (p := p) a
-  have e3 := v3_parts (p := p) a
-  have hl := lf_iff (p := p) a g.ch
-  unfold fts at hl
-  rw [words_iff, decode_raw_iff, ← hl]
-  have hu : raw p a / 2 ^ (18 + p.T1 + p.T3) % 64 = g.ch.u.val ↔ (choice p a).u = g.ch.u := by rw [Fin.ext_iff]; exact Iff.rfl
-  rw [hu]
-  have hc : choice p a = g.ch ↔ (choice p a).u = g.ch.u ∧ (choice p a).lf = g.ch.lf ∧
-        (choice p a).wd = g.ch.wd := by
-    cases choice p a; cases g.ch; simp only [Choice.mk.injEq]
-  have hp : pos h a = g.pos ↔ raw p a % 512 = g.pos.lf0.val ∧ pick p.D1 (v1 p a) = g.pos.lf1.val ∧ raw p a / 2 ^ 9 % 512 = g.pos.lf2.val ∧
-      pick p.D3 (v3 p a) = g.pos.lf3.val := by
-    unfold pos; cases g.pos; simp only [Pos.mk.injEq, Fin.ext_iff]
-  have hg : (⟨pos h a, choice p a⟩ : Good p) = g ↔ pos h a = g.pos ∧ choice p a = g.ch := by cases g; simp only [Good.mk.injEq]
-  unfold dec
-  by_cases hk : ok p a
-  · rw [if_pos hk, Option.some.injEq, Prod.mk.injEq, hg, hp, hc, wd_parts, fts]
-    simp only [hk, e1, e3, true_and]
-    tauto
-  · rw [if_neg hk]; simp only [hk, false_and, reduceCtorEq]
 theorem card_pick {D N lf : Nat} (h : lf < N) : ((Finset.range (5 * D + 6 * (N - D))).filter fun v => pick D v = lf).card = lw D lf := by
   unfold lw pick
   by_cases hd : D ≤ lf
@@ -267,72 +141,6 @@ def ansOf (g : Good p) (t : Nat) (x : Nat × Nat × Nat × Nat) : BitVec 256 :=
 theorem card_idxSet (g : Good p) : (idxSet g).card = g.pos.slot * p.MULT := by
   rw [idxSet, Finset.card_product, Finset.card_product, Finset.card_product, card_pick g.pos.lf1.isLt, card_pick g.pos.lf3.isLt,
     Finset.card_range, Finset.card_range, ← Nat.mul_assoc, Pos.slot]
-theorem mem_idxSet (g : Good p) (x1 x3 q k : Nat) : (x1, x3, q, k) ∈ idxSet g ↔
-    (x1 < p.Z1 ∧ pick p.D1 x1 = g.pos.lf1.val) ∧ (x3 < p.Z3 ∧ pick p.D3 x3 = g.pos.lf3.val) ∧ q < p.Q2 ∧ k < p.K := by
-  simp only [idxSet, Finset.mem_product, Finset.mem_filter, Finset.mem_range]
-theorem KT_le : p.K * p.T ≤ p.Q1 * p.Q3 := Nat.div_mul_le_self _ _
-theorem ansOf_spec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) {x : Nat × Nat × Nat × Nat} (hx : x ∈ idxSet g) :
-    dec h (ansOf g t x) = some (g, t) ∧ idxOf p (ansOf g t x) = x := by
-  obtain ⟨x1, x3, q2, k⟩ := x
-  obtain ⟨⟨h1, p1⟩, ⟨h3, p3⟩, hq2, hk⟩ := (mem_idxSet _ _ _ _ _).1 hx
-  have Q3p : 0 < p.Q3 := h.2.2.2.2.2.2.2.2.2.2.2
-  have hG : k * p.T + t < p.K * p.T := calc
-    _ < (k + 1) * p.T := by rw [Nat.succ_mul]; exact Nat.add_lt_add_left ht _
-    _ ≤ _ := Nat.mul_le_mul_right _ hk
-  have hq1 : (k * p.T + t) / p.Q3 < p.Q1 := (Nat.div_lt_iff_lt_mul Q3p).2 (lt_of_lt_of_le hG KT_le)
-  have hq3 : (k * p.T + t) % p.Q3 < p.Q3 := Nat.mod_lt _ Q3p
-  have hG' : (k * p.T + t) / p.Q3 * p.Q3 + (k * p.T + t) % p.Q3 = k * p.T + t := Nat.div_add_mod' _ _
-  have hT : (k * p.T + t) / p.T = k ∧ (k * p.T + t) % p.T = t := carry_parts k ht
-  obtain ⟨a1, a2, a3⟩ := field_spec (valid_f1 h g h1 h3) hq1
-  obtain ⟨b1, b2, b3⟩ := field_spec (valid_f2 g) hq2
-  obtain ⟨c1, c2, c3⟩ := field_spec (valid_f3 g) hq3
-  have r1 := FracCodec.encode_lt (valid_raw g x1 x3)
-  have r2 := FracCodec.decode_encode (valid_raw g x1 x3)
-  obtain ⟨e0, e1, e2, e3⟩ : raw p (ansOf g t (x1, x3, q2, k)) = _ ∧ f1 p (ansOf g t (x1, x3, q2, k)) = _ ∧
-      f2 p (ansOf g t (x1, x3, q2, k)) = _ ∧ f3 p (ansOf g t (x1, x3, q2, k)) = _ :=
-    fields_mk h (by rwa [rawRad_prod] at r1) (lt_of_lt_of_le a1 (by rw [f1Rad_prod]; exact Nat.div_mul_le_self _ _))
-      (lt_of_lt_of_le b1 (by rw [midRad_prod]; exact Nat.div_mul_le_self _ _)) (lt_of_lt_of_le c1 (by rw [midRad_prod]; exact Nat.div_mul_le_self _ _))
-  generalize ansOf g t (x1, x3, q2, k) = a at e0 e1 e2 e3 ⊢
-  simp only at e0 e1 e2 e3
-  rw [← e0] at r2
-  rw [← e1] at a1 a2 a3
-  rw [← e2] at b1 b2 b3
-  rw [← e3] at c1 c2 c3
-  rw [f1Rad_prod] at a1 a3
-  rw [midRad_prod] at b1 b3 c1 c3
-  have g1 : gate p a = k * p.T + t := by rw [gate, a3, c3, hG']
-  have w1 := (words_iff a g x1 x3).1 ⟨a2, b2, c2⟩
-  have w2 := (decode_raw_iff _ _ _ _).1 r2
-  have v1e : v1 p a = x1 := by rw [v1, w1.1, w2.2.2.1]; exact Nat.mod_add_div _ _
-  have v3e : v3 p a = x3 := by rw [v3, w1.2.1, w2.2.2.2.1]; exact Nat.mod_add_div _ _
-  rw [dec_iff, idxOf, v1e, v3e, b3, g1, hT.1, hT.2]
-  exact ⟨⟨⟨a1, b1, c1, by rw [g1]; exact hG⟩, rfl, p1, p3, r2, a2, b2, c2⟩, rfl⟩
-theorem ansOf_idx (h : p.OK) {g : Good p} {t : Nat} {a : BitVec 256} (hd : dec h a = some (g, t)) : idxOf p a ∈ idxSet g ∧ ansOf g t (idxOf p a) = a := by
-  unfold idxOf
-  obtain ⟨⟨o1, o2, o3, o4⟩, rfl, p1, p3, d0, d1, d2, d3⟩ := (dec_iff h a g t).1 hd
-  have Q3p : 0 < p.Q3 := h.2.2.2.2.2.2.2.2.2.2.2
-  have Tp : 0 < p.T := h.2.2.2.2.2.2.2.2.2.2.1
-  have hM : 0 < Par.MID := by decide +kernel
-  have hq3 : f3 p a / Par.MID < p.Q3 := (Nat.div_lt_iff_lt_mul hM).2 o3
-  constructor
-  · exact (mem_idxSet _ _ _ _ _).2 ⟨⟨v1_lt h a, p1⟩, ⟨v3_lt h a, p3⟩, (Nat.div_lt_iff_lt_mul hM).2 o2, (Nat.div_lt_iff_lt_mul Tp).2 o4⟩
-  · have e : gate p a / p.T * p.T + gate p a % p.T = gate p a := Nat.div_add_mod' _ _
-    have e1 : gate p a / p.Q3 = f1 p a / p.BASE := by
-      rw [gate, Nat.add_comm, Nat.add_mul_div_right _ _ Q3p, Nat.div_eq_of_lt hq3, Nat.zero_add]
-    have e3 : gate p a % p.Q3 = f3 p a / Par.MID := by
-      rw [gate, Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hq3]
-    have pB : 0 < (f1Rad p).prod := by rw [f1Rad_prod]; exact BASE_pos h
-    have pM : 0 < midRad.prod := by decide +kernel
-    simp only [ansOf]
-    rw [e, e1, e3, ← d0, ← d1, ← d2, ← d3, FracCodec.encode_decode (by rw [rawRad_prod]; exact raw_lt h a), ← f1Rad_prod, ← midRad_prod,
-      encode_decode_mod pB, encode_decode_mod pM, encode_decode_mod pM, mk_fields h]
-theorem card_of_mem (h : p.OK) {g : Good p} {t : Nat} (ht : t < p.T) {s : Finset (BitVec 256)} (hs : ∀ a, a ∈ s ↔ dec h a = some (g, t)) : s.card = (idxSet g).card :=
-  Finset.card_bij' (fun a _ => idxOf p a) (fun x _ => ansOf g t x)
-    (fun a ha => (ansOf_idx h ((hs a).1 ha)).1) (fun _ hx => (hs _).2 (ansOf_spec h g ht hx).1)
-    (fun a ha => (ansOf_idx h ((hs a).1 ha)).2) (fun _ hx => (ansOf_spec h g ht hx).2)
-theorem card_dec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) : (Finset.univ.filter fun a : BitVec 256 => dec h a = some (g, t)).card = g.pos.slot * p.MULT := by
-  rw [card_of_mem h ht fun a => ?_, card_idxSet]
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
 def plain0 : List (List Nat) := cwList [4, 6, 8, 8] 8
 def plain1 : List (List Nat) := cwList [6, 6, 7, 5] 9
 def plain : List (List Nat) := cwList [8, 8, 6] 9

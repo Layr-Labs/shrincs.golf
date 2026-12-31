@@ -52,15 +52,6 @@ def recombine (q : ℕ) (r s t u : Rows) :=
 def column (q : ℕ) (g : Laws) (s : ℕ → Rows) (e f : ℕ) :=
   Flow.cells q 7 fun a b h => force h fun i => force (q-a-b-i) fun o =>
     mixBin (g false e f a b a) i o s
-theorem collect (q e f : ℕ) (g : Laws) (s : ℕ → Rows) :
-    recombine q (chunk q g s e f 0) (chunk q g s e f 1)
-      (chunk q g s e f 2) (chunk q g s e f 3) = column q g s e f := by
-  unfold recombine column
-  apply agree
-  intro a b i hb h
-  simp only [chunk,at_cells _ _ _ _ _ _ hb,if_pos h,force_eq]
-  rw [subtotal_eq]
-  simp only [whole,mixBin,Stripe.dotFast,force_eq]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
@@ -74,49 +65,9 @@ set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 noncomputable section
 variable {q k n e f : ℕ} {u : Store} {s : ℕ → Rows} {v x y z w : Rows} {g : Laws}
-theorem checked_column {r p t a : Rows}
-    (h0 : Flow.same (chunk q g s e f 0) r = true)
-    (h1 : Flow.same (chunk q g s e f 1) p = true)
-    (h2 : Flow.same (chunk q g s e f 2) t = true)
-    (h3 : Flow.same (chunk q g s e f 3) a = true)
-    (hc : Flow.same (recombine q r p t a) w = true) :
-    Flow.same (column q g s e f) w = true := by
-  rw [← collect, show chunk q g s e f 0 = r from beq_iff_eq.mp h0,
-    show chunk q g s e f 1 = p from beq_iff_eq.mp h1,
-    show chunk q g s e f 2 = t from beq_iff_eq.mp h2,
-    show chunk q g s e f 3 = a from beq_iff_eq.mp h3]
-  exact hc
 def join4 (q : ℕ) (x y z v : Rows) :=
   Flow.cells q 7 fun a b h =>
     mean4 (atH x a b h) (atH y a b h) (atH z a b h) (atH v a b h)
-theorem begin1 (hx : Flow.same (column q g (startAt q u 8 0) 8 0) x = true)
-    (hy : Flow.same (column q g (startAt q u 9 0) 9 0) y = true)
-    (hu : Flow.same (join1 q x y) w = true) :
-    advanceRows q 1 g u 1 = w := by
-  apply begin_row
-  suffices waveF q 1 g (startAt q u) = join1 q x y by rwa [this]
-  rw [← show column q g (startAt q u 8 0) 8 0 = x from beq_iff_eq.mp hx,
-      ← show column q g (startAt q u 9 0) 9 0 = y from beq_iff_eq.mp hy]
-  unfold waveF join1
-  apply agree
-  intro a b i hb h
-  simp only [column,at_cells _ _ _ _ _ _ hb,if_pos h,force_eq,if_true]
-theorem begin2 (hx : Flow.same (column q g (startAt q u 8 8) 8 8) x = true)
-    (hy : Flow.same (column q g (startAt q u 8 9) 8 9) y = true)
-    (hz : Flow.same (column q g (startAt q u 9 8) 9 8) z = true)
-    (hv : Flow.same (column q g (startAt q u 9 9) 9 9) v = true)
-    (hu : Flow.same (join4 q x y z v) w = true) :
-    advanceRows q 2 g u 1 = w := by
-  apply begin_row
-  suffices waveF q 2 g (startAt q u) = join4 q x y z v by rwa [this]
-  rw [← show column q g (startAt q u 8 8) 8 8 = x from beq_iff_eq.mp hx,
-      ← show column q g (startAt q u 8 9) 8 9 = y from beq_iff_eq.mp hy,
-      ← show column q g (startAt q u 9 8) 9 8 = z from beq_iff_eq.mp hz,
-      ← show column q g (startAt q u 9 9) 9 9 = v from beq_iff_eq.mp hv]
-  unfold waveF join4
-  apply agree
-  intro a b i hb h
-  simp only [column,at_cells _ _ _ _ _ _ hb,if_pos h,force_eq,show (2:ℕ) ≠ 1 by decide,if_false]
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
@@ -173,8 +124,6 @@ def chunkRun (q k n : ℕ) (w : Array Fees) : Lean.Elab.Command.CommandElabM Uni
 elab "lateChunks " q:num k:num n:num "[" names:ident,* "]" : command => do
   let nums ← names.getElems.mapM fun i => loadNumbers i.getId
   chunkRun q.getNat k.getNat n.getNat nums
-theorem column_part (q : ℕ) (g : Laws) (v : Rows) (e f : ℕ) :
-    column q g (waveR q g v e f) e f = part q g v e f := rfl
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
 -- original rounding. The dot product is adapted from S54W.Decoded7.
@@ -238,8 +187,6 @@ def numeral (x : Nat) : Expr := Id.run do
       return mkApp5 (mkConst ``readThree) (mkRawNatLit w) (mkRawNatLit r)
         (mkRawNatLit a) (mkRawNatLit b) (mkRawNatLit c)
   return mkRawNatLit x
-theorem boundaries : readThree 128 1 7 11 15 =
-    7 * 2^384 + 11 * 2^(384*28) + 15 * 2^(384*55) := by decide +kernel
 open Lean in
 def propose (key : Name) (grid : Rows) : Elab.Command.CommandElabM Unit := do
   let name := (← getCurrNamespace) ++ key
@@ -313,7 +260,6 @@ elab "lastStrip " q:num k:num b:num table:ident : command => do
   if b.getNat > 1 then throwError "expected a full or per-order check"
   let u ← Last.firstRows table.getId
   rounds q.getNat k.getNat 1 6 (Flow.cells q.getNat 7 (atH u)) (b.getNat != 0)
-theorem first_two : restore (1 + 2^197) 1 = 2^384 + 2^768 := by decide +kernel
 end FastProposal
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 -- 2026-12-20, Kasimir. Use the indexed sweep for one order at a time.
@@ -381,11 +327,6 @@ theorem part_indexed (q : ℕ) (g : Laws) (v : Rows) (e f : ℕ) :
   apply congrArg (Flow.cells q 7)
   funext a b h
   simp only [point, indexed_rear, Direct.dot_eq]
-theorem checkPart {q e f : ℕ} {g : Laws} {v u : Rows}
-    (h : Flow.same (indexedPart q g v e f) u = true) :
-    Flow.same (part q g v e f) u = true := by
-  rw [part_indexed]
-  exact h
 def indexedSquare (q : ℕ) (g : Laws) (v : Rows) :=
   Flow.cells q 7 fun a b h =>
     force h fun i => force (q-a-b-i) fun o =>
@@ -405,9 +346,6 @@ end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 -- 2026-12-20, Kasimir. Evaluate the final component of the mean
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
-theorem last_value (q e f : ℕ) (g : Laws) (v : Flow.Rows) :
-    Flow.same (part q g v e f) (indexedPart q g v e f) = true :=
-  beq_iff_eq.mpr (part_indexed q g v e f)
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Flow

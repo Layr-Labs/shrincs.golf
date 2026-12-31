@@ -41,7 +41,7 @@ def ftsGroupM (U pos r g : Nat) (tp : Node × Node) : OracleComp HashSpec (List 
 def ftsMergeRowM (pos U r : Nat) (tops : List (Node × Node)) : OracleComp HashSpec (List (List Node)) :=
   seqM (fun g => ftsGroupM U pos r g (tops.getD (g % 512) 0)) (smGroups U r) 0
 def ftsSeedsM (seed : BitVec 128) (pos : Nat) : OracleComp HashSpec (List Node) := do
-  let xs ← seqM (fun j => hQuery (wireBgsPrf pos 14 0 j seed)) D_CALLS 0
+  let xs ← seqM (fun j => hQuery (wireBgsPrf pos 0 0 j seed)) D_CALLS 0
   pure (seedRow 2048 (seedDiffs xs))
 def ftsLeavesM (U : Nat) (seeds : List Node) (pos r ow : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (e : Nat) :
     OracleComp HashSpec (List (Node × Node)) :=
@@ -366,7 +366,6 @@ def signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) : OracleComp Hash
       signLoopM (skSeedOf sk) msg ⟨p, tc.2⟩ (saltSeed a) fuel 0 0 {}
 def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signWithFuel M_FTS sk msg
 def htChainOff : Nat → Nat | 0 => 46 | l + 1 => htChainOff l + htL l
-theorem htChainOff_four : htChainOff 4 = N_CHAINS := by decide
 def verifyLayerM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (msg : Node × Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) := do
   let tree := htTree l p.nat
   let lf := p.leafAt l

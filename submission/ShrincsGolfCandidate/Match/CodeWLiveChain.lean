@@ -288,54 +288,6 @@ theorem slice_power (hu : Lane.Route U) (score : Score q) (j k : ℕ) :
 def accurate (U : ℕ) (score : Score q) (j row : ℕ) : Prop :=
   ∀ k ≤ 2, let n : ℕ := (row >>> (200*k)) % 2^200
            (n : ℚ) ≤ bucket U score j k ∧ bucket U score j k ≤ ↑(n + Clip.err)
-theorem slice_fits (hu : Lane.Route U) (score : Score q) {j row : ℕ}
-    (h : accurate U score j row) :
-    Marginal.fits (fun z : World U q => X z.1 z.2) (slice score j)
-      (row % 2^200 + Clip.err) ((row >>> 200) % 2^200) ((row >>> 400) % 2^200) := by
-  have B := slice_power hu score j
-  have p := B 0
-  have m := B 1
-  simp only [Marginal.avg,pow_zero,mul_one] at p
-  simp only [pow_one] at m
-  unfold Marginal.fits Marginal.sq
-  rw [p,m,B 2]
-  refine ⟨?_,(h 0 (by decide)).2,(h 1 (by decide)).1,(h 1 (by decide)).2,h 2 le_rfl⟩
-  intro z
-  unfold slice Marginal.uniform
-  split <;> positivity
-theorem bins (hu : Lane.Route U) (score : Score q) (active : ℕ → Bool)
-    (rs : List ℕ)
-    (checks : ∀ j row, rs[j]? = some row → active row → accurate U score j row) :
-    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
-  suffices ∀ (rows : List ℕ) (a : ℕ) (w : World U q → ℚ),
-      (∀ j row, rows[j]? = some row → active row → accurate U score (a+j) row) →
-      (∀ z, 0 ≤ w z) → (∀ z, a ≤ totalScore score z → w z = Marginal.uniform _ z) →
-      Marginal.Bins (fun z => X z.1 z.2) (rows.filter active) w by
-    refine this rs 0 _ (by simpa using checks) (fun z => ?_) (fun _ _ => rfl)
-    unfold Marginal.uniform
-    positivity
-  intro rows
-  induction rows with
-  | nil => exact fun _ _ _ nn _ => nn
-  | cons r rs ih =>
-    intro a w ok nn live
-    have tail (j row) (h : rs[j]? = some row) (e : active row) :
-        accurate U score (a+1+j) row := by
-      rw [show a+1+j = a+(j+1) by omega]
-      exact ok (j+1) row h e
-    rw [List.filter_cons]
-    split
-    next e =>
-      rw [Marginal.Bins]
-      refine ⟨slice score a, slice_fits hu score (ok 0 r rfl e), ih (a+1) _ tail ?_ ?_⟩
-      · intro z
-        unfold slice
-        split
-        next h => rw [live z (le_of_eq h.symm), sub_self]
-        next => simpa using nn z
-      · intro z hz
-        rw [slice, if_neg (by omega), sub_zero,live z (by omega)]
-    next => exact ih (a+1) w tail nn fun z hz => live z (by omega)
 abbrev Pop := Fin 4 → ℕ
 abbrev Rule := Fin 15 → Pop → ℚ → ℕ
 def population {I : Type} [Fintype I] (κ : I → Fin 4) : Pop :=
@@ -690,31 +642,6 @@ theorem logScore_ratio (m n : ℕ) :
 def fine : Rule := fun r p x =>
   if x = 0 ∨ p 0 ≥ 8 ∨ p 0 + p 1 > (if r.val = 0 then 11 else 7) then 79
   else if r.val = 14 then logScore x else min 23 (logScore x)
-theorem readFine {x k j row : ℕ} {rs : List ℕ}
-    (h : Fold.verifyFine x k rs = true) (e : rs[j]? = some row) :
-    j < 79 ∧ (row >>> (200*k)) % 2^200 = Fold.takeBin x j 384 := by
-  change (rs.length == 79 && rs.zipIdx.all fun z =>
-    Fold.takeBin z.1 k 200 == Fold.takeBin x z.2 384) = true at h
-  simp only [Bool.and_eq_true,List.all_eq_true,beq_iff_eq] at h
-  obtain ⟨len,eq⟩ := h
-  have jlt := (List.getElem?_eq_some_iff.mp e).choose
-  refine ⟨len ▸ jlt,?_⟩
-  rw [Nat.mul_comm 200 k]
-  exact eq (row,j) (List.mk_mem_zipIdx_iff_getElem?.mpr e)
-theorem packed_bins (hu : Lane.Route U) (active : ℕ → Bool)
-    (rs : List ℕ) (packed : ℕ → ℕ)
-    (checks : ∀ k ≤ 2, Fold.verifyFine (packed k) k rs = true)
-    (err : ∀ j < 79, ∀ k ≤ 2,
-      let n := Fold.takeBin (packed k) j 384
-      (n : ℚ) ≤ bucket U (q := q) (byPop fine) j k ∧
-        bucket U (q := q) (byPop fine) j k ≤ ↑(n + Clip.err)) :
-    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
-  apply bins hu (byPop fine)
-  intro j row e _ k hk
-  obtain ⟨hj,eq⟩ := readFine (checks k hk) e
-  dsimp only
-  rw [eq]
-  exact err j hj k hk
 open Pair54.Local11 in
 theorem last_portion (U : ℕ) (s : Bool) (κ : State q) (d : Sample q 14) :
     portion U s 14 κ d = finalShare (layer κ 0) d.2.2 := by

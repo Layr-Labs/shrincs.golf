@@ -15,7 +15,6 @@ theorem nth_rl0 (f : ℕ → ℕ) (n i : ℕ) : nth 0 (rl n f) i = if i < n then
   split_ifs with h
   · exact nth_rl 0 f h
   · exact nth_out 0 _ (by simp [rl]; omega)
-theorem rl_zero {α : Type} (f : ℕ → α) : rl 0 f = [] := rfl
 theorem force4_eq (l : List (List (List (List ℕ)))) (k) : force4 l k = k l := forceL_eq force3_eq l k
 theorem c9_eq (n : ℕ) : c9 n = min n 8 + 1 := by unfold c9; rw [cond_ble]; split_ifs <;> omega
 theorem z2_rl (c0 c1 : ℕ) : ∀ (n : ℕ) (f : ℕ → ℕ), z2 c0 c1 (rl (n + 1) f) = rl n fun k => c0 * f k + c1 * f (k + 1)

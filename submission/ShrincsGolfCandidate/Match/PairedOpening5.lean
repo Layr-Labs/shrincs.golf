@@ -912,20 +912,7 @@ set_option Elab.async false
 set_option maxHeartbeats 880000
 def cachedSubtotal (U q e : ℕ) (v : Rows) :=
   walk q fun n i p d => pile v q e n i p d (cachedEarly U q) (cachedMix U)
-theorem cachedSubtotal_eq (U q e : ℕ) (v : Rows) :
-    cachedSubtotal U q e v = batches U q e v := by
-  have E : cachedEarly U q = earlyWord U q := by
-    funext x y z i
-    exact cachedEarly_eq U q x y z i
-  have F : cachedMix U = mixedWord U := by
-    funext x y z p d
-    exact cachedMix_eq U x y z p d
-  exact congrArg₂ (fun A B => walk q fun n i p d => pile v q e n i p d A B) E F
 def cachedTest (U q u y p d e : ℕ) (v : Rows) :=
   decideBill e (cachedSubtotal U q e v) (Input.tickets p d (End.field 384 u) (End.field 384 y))
-theorem cachedTest_eq (U q u y p d e : ℕ) (v : Rows) :
-    cachedTest U q u y p d e v = pairedTest U q u y p d e v :=
-  congrArg (fun z => decideBill e z (Input.tickets p d (End.field 384 u) (End.field 384 y)))
-    (cachedSubtotal_eq U q e v)
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band

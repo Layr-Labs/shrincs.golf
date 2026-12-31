@@ -57,15 +57,9 @@ theorem tree_nums : ∀ l < 4, calls l + htN l * leafBlocks l = tree l := by
   intro l hl
   rw [leafBlocks_eq l hl]
   interval_cases l <;> decide
-theorem savings : tree 0 + 5625 = Match2769.tree 0 ∧ sibC 0 + 4 = BudU.sibC 0 ∧
-    sibC 0 = 1255 ∧ tree 0 = 563866 := by decide +kernel
 theorem cost_leaves (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 4)
     (tr : Nat) (active : Option Nat) : compBlocks h (htLeavesM seed l tr active) = tree l :=
   (cost_htLeaves _ _ _ _ _).trans (tree_nums l hl)
-theorem cost_sib (h : Hash) (seed : BitVec 128) (l tr lf : Nat) (co : List Nat) :
-    compBlocks h (coefsM seed l tr) + compBlocks h (htLeafM l tr lf co true) = sibC l := by
-  rw [coef_blocks, cost_htLeaf, Nat.add_comm]
-  rfl
 theorem pl_coefs (seed : BitVec 128) (l tree : Nat) : OnlyQueries Plain (coefsM seed l tree) :=
   onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
 private theorem pl_walk (r : Row) (a : Address) (v : Table) (c : Nat) :
@@ -770,16 +764,6 @@ theorem verify_parsed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
       (by rw [out_top]; exact authTop_join (top_in he))
       (pad_fwd (out_stream r gd.pos f o)) (out_fts (o := o) r hf) l0 l1 l2 l3]
   exact beq_self_eq_true _
-theorem verify_signed {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
-    (msg : Message) (r : MRVal) (gd : Item) (sg : ParsedSig) (hr : r.toNat < SALT_P)
-    (hd : read (h (wireHMsg (widen r) msg)) =
-      some (gd, (authTopStrip ((authPath 3 gd.pos.lf3.val q3).1.getLastD 0)).2))
-    (hs : Signed h seed q3 gd r sg) (sig : Sig)
-    (parse : Encodable sg → decodeSig sig = some sg) :
-    evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (pkChainM (nodesOf q3))) msg sig) = true := by
-  obtain ⟨inside, accepted⟩ := verify_parsed msg r gd sg hr hd hs
-  rw [verifyIdeal_eq, parse inside]
-  exact accepted
 end ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 -- Adapted 2026-12-18 by Kasimir from SkelScheme and SkelCorrect
 -- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by

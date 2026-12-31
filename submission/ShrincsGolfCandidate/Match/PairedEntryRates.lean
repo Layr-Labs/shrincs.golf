@@ -402,18 +402,6 @@ noncomputable def quick (q U:ℕ) (Z:Sheet):Leaves :=
   ⟨fun s=>First.tabulate (Rounded.shortSelf q Z U s false),
    fun s=>First.tabulate (Rounded.shortSelf q Z U s true),
    First.together q Z U⟩
-theorem quick_ok (Z:Sheet) (H:standing q U Paired.start (Card.main q Z).offer)
-    (P:Proper (Card.main q Z).offer):Covered q U (quick q U Z) where
-  full s a:=by
-    simpa only [quick,First.tabulate_eq,Bool.false_eq_true] using Rounded.shortSelf_ok Z H P s false a
-  off s a:=by
-    simpa only [quick,First.tabulate_eq,eq_self] using Rounded.shortSelf_ok Z H P s true a
-  common s t a b h _:=First.together_ok Z H P s t a b h
-theorem by_sheet (E:Card.Earned q 6 Z) (V:Computed.Valid q Z T) (U:ℕ) :
-    Paid q U (chargeBook q U T (quick q U Z)) :=
-  let H:=Card.final_earned E U
-  let P:=Card.proper (Card.front q Z) E.smooth 0 0
-  chargeBook_ok (quick_ok Z H P) H P V
 end Rated
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
@@ -1267,7 +1255,6 @@ def two (C:Coefficients) (z n x:ℕ) (g:ℕ→ℕ→ℕ):ℕ:=Id.run do
       let f:=fee C z n x i j
       if f>0 then t:=t+f*g i j
   return Invoice.Fast.Draft.lower t (2^176)
-theorem terminal_slot:Invoice.Fast.Draft.slot 12 12 0=90:=by decide+kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Propose both coincident-root menus using externally checkable scalar values.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1322,7 +1309,6 @@ def fill (q:ℕ) (C:Coefficients):Mat:=Id.run do
             out:=Invoice.Fast.Draft.put out z k c (a+two C z n x (passive C.full c d))
             out:=Invoice.Fast.Draft.put out (z+3) k c (a+two C z n x (passive C.off c d))
   return out
-theorem last_positions:index 12 12=90∧index 28 28<107:=by decide+kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Expose a deterministic leaf-charge proposal and partitioned kernel checks.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1408,9 +1394,6 @@ def paid (C:Mat) (n x:ℕ) (g:ℕ→ℕ→ℕ):ℕ:=Id.run do
       let p:=Invoice.Fast.Draft.term v (Invoice.Fast.Draft.slot n i j)
       if p>0 then z:=z+p*g i j
   return Invoice.Fast.Draft.lower z (2^176)
-theorem first_traffic:Pair54.Row.Live.High.hits 0 = ![1,0,3,12]:=by
-  funext i
-  fin_cases i <;> decide+kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Propose five active-count aggregates for the initial charges.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -1462,7 +1445,6 @@ def ready (M:Mat) (q:ℕ):Elab.Command.CommandElabM Mat:=do
       out:=out.push (costs q 64 C false V)
     else out:=out.push (costs q 16 C false V)
   return out.push (costs q 64 C true (prepare q (table M 2)))
-theorem direct_weights:sidesAt 64 6 2=15∧sidesAt 16 6 6=4096:=by decide+kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Check the five proposed sums one active count at a time.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -2136,7 +2118,6 @@ def board (M T:Mat) (q:ℕ):Mat:=Id.run do
           v:=Computed.Draft.inject v (2*u) k c n
           v:=Computed.Draft.inject v (2*u+1) k c (max a (max e f))
   return v
-theorem board_size:Board.slot 28 28 0=812∧Computed.singleSlot 10 0=90:=by decide+kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
 -- 2026-12-19, Kasimir. Build a rate table from the two literal inputs.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan
@@ -2154,6 +2135,4 @@ elab "rateBook " leaves:ident singles:ident dst:ident q:num : command => do
   let F←Invoice.Fast.Draft.loadGrid b
   let S:=board M F q.getNat
   Pair54.Split.proofTable dst.getId (S.toList.map Array.toList)
-theorem axes:Board.axis 16 false=0∧Board.axis 16 true=1 ∧
-    Board.axis 32 false=2∧Board.axis 64 true=3:=by decide+kernel
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening.Rated.Plan

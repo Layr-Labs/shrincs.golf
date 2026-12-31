@@ -211,7 +211,6 @@ set_option Elab.async false
 namespace Cyclic.Grid
 noncomputable def strict {α : Type} (x : ℕ) (f : ℕ → α) : α :=
   Nat.rec (motive := fun _ => α) (f 0) (fun n _ => f n) (Nat.add x 1)
-theorem strict_eq {α : Type} (x : ℕ) (f : ℕ → α) : strict x f = f x := rfl
 end Cyclic.Grid
 namespace Fast
 def pack (s : ℕ) (g : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ

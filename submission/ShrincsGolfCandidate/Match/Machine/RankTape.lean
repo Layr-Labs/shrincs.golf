@@ -182,9 +182,4 @@ def zero : List (BitVec 32) := [
 def entries := mid ++ last ++ wideCap ++ wide ++ synCap ++ syn ++ rawCap ++ raw ++ zero
 def encoded : List Byte := entries.flatMap fun c =>
   (List.range 4).map fun j => extractByte (c.zeroExtend 64) j
-theorem entries_len : entries.length = 808 := by decide +kernel
-theorem encoded_len : encoded.length = 3232 := by
-  simp only [encoded,List.length_flatMap,List.length_map,List.length_range,
-    List.map_const',List.sum_replicate,entries_len]
-  decide
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Tape

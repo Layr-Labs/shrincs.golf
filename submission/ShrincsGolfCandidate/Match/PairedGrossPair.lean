@@ -304,53 +304,6 @@ def apart (r : ℕ) (f : Charge q) (a : Marks q) :=
     if y = x then 0 else
       chance middle r a (x,v) * chance middle r a (y,v) *
       f (seenNext r a (x,v)) (seenNext r a (y,v)) False
-theorem same_split (r : ℕ) (f : Charge q) (a : Marks q) (same : Prop) :
-    step r f a a same =
-      apart r f a + momentStep middle r 2 (fun b => f b b same) a := by
-  rw [step, apart, avg, avg, momentStep]
-  conv_rhs => rhs; rw [umean_prod, commute]
-  rw [← umean_add]
-  refine umean_congr fun v => ?_
-  rw [← umean_add]
-  refine umean_congr fun x => ?_
-  let k := seenNext r a (x,v)
-  let c := chance middle r a (x,v) ^ 2 * f k k same
-  have E : (∑ y : Leaves, if y = x then c else 0) = c := by simp
-  change _ = _ + c
-  rw [← E, ← sum_add_distrib]
-  refine sum_congr rfl fun y _ => ?_
-  by_cases h : y = x
-  · subst y
-    simp only [if_true, and_true, c,k,sq,zero_add]
-  simp only [if_false,h,and_false,add_zero]
-theorem same_le {r : ℕ} (hr : 2 ≤ r) (f : Charge q) (a : Marks q) (same : Prop)
-    (g : Live.Pop → ℚ) (hg : ∀ p, 0 ≤ g p)
-    (h : ∀ b, f b b same ≤ g (Live.population b)) :
-    step r f a a same ≤ apart r f a + pairQ q 2 g (Live.population a) := by
-  rw [same_split]
-  exact add_le_add le_rfl (moment_step_le hr (.inr rfl) hg h a)
-theorem walk_diagonal (U : ℕ) (s t : Bool) :
-    ∀ n (R : Fin n → ℕ) (a : Marks q),
-      walk U s t n R a a False =
-        walk U s t n R a a True + moments 2 (terminal 2) n (fun _ => middle) R a
-  | 0, R, a => by
-    have ha : relation 0 a a := fun i => Or.inl ⟨rfl,Fin.zero_le _⟩
-    rw [walk, end_eq _ _ _ ha, end_eq _ _ _ ha, moments]
-    simp
-  | n+1, R, a => by
-    rw [walk, same_split, same_split, moments, add_assoc]
-    congr 1
-    unfold momentStep
-    rw [← umean_add]
-    refine umean_congr fun z => ?_
-    dsimp only
-    rw [walk_diagonal U s t n, mul_add]
-theorem walk_full_le (U : ℕ) (s t : Bool) (R : Fin n → ℕ)
-    (hR : ∀ i, 2 ≤ R i) (a : Marks q) :
-    walk U s t n R a a False ≤
-      walk U s t n R a a True + rational q 2 n (Live.population a) := by
-  rw [walk_diagonal]
-  exact add_le_add le_rfl (moments_le (.inr rfl) n R hR a)
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 -- 2026-12-18, Kasimir. Cauchy bounds for suffixes with
@@ -578,37 +531,7 @@ set_option maxHeartbeats 120000
 variable {q r : ℕ} {a b : Marks q} {f : Charge q}
 def remainder (r : ℕ) (f : Charge q) (s t : Fin 2) (o : Bits q) :=
   coupled (r+1) true s t o (fun _ => f)
-theorem rear_far (W : Forecast q true) (hr : 2 ≤ r)
-    (ok : Coverage W W (fun _ => f)) (s t : Fin 2) (o : Bits q)
-    (h : relation 3 a b) {u v : ℚ}
-    (hu : W.upper s (count8 o a) (population a) u)
-    (hv : W.upper t (count8 o b) (population b) v) :
-    remainder r f s t o a b False ≤ u*v :=
-  W.separated_cash W ok (by omega : 2 ≤ r+1) s t o h hu hv
 def coverFront (r : ℕ) (f : Charge q) (W : Fin 2 → Forecast q false) :=
   ∀ s t, Coverage (W s) (W t) (remainder r f s t)
-theorem step_far (W : Fin 2 → Forecast q false) (hr : 2 ≤ r)
-    (ok : coverFront r f W) (h : relation 3 a b) {u v : Fin 2 → ℚ}
-    (hu : ∀ s, (W s).upper s (count8 (fun _ => 0) a) (population a) (u s))
-    (hv : ∀ t, (W t).upper t (count8 (fun _ => 0) b) (population b) (v t)) :
-    step r f a b False ≤ umean (Fin 2) u * umean (Fin 2) v := by
-  rw [step_coupled, ← umean_prod_mul]
-  change umean (Fin 2 × Fin 2) (fun p => coupled r false p.1 p.2 (fun _ => 0)
-    (remainder r f p.1 p.2) a b False) ≤ _
-  refine umean_mono fun p => ?_
-  exact (W p.1).separated_cash (W p.2) (ok p.1 p.2) hr p.1 p.2 (fun _ => 0)
-    h (hu p.1) (hv p.2)
-theorem step_limit (W : Fin 2 → Forecast q false) (hr : 2 ≤ r)
-    (ok : coverFront r f W) (h : relation 3 a b) {u v : Fin 2 → ℚ} {m n : ℚ}
-    (hu : ∀ s, (W s).upper s (count8 (fun _ => 0) a) (population a) (u s))
-    (hv : ∀ t, (W t).upper t (count8 (fun _ => 0) b) (population b) (v t))
-    (hm : (u 0 + u 1) / 2 ≤ m) (hn : (v 0 + v 1) / 2 ≤ n) :
-    step r f a b False ≤ m*n := by
-  have E (w : Fin 2 → ℚ) : umean (Fin 2) w = (w 0+w 1)/2 := by
-    rw [umean,Fin.sum_univ_two,Fintype.card_fin,Nat.cast_ofNat]
-  rw [← E] at hm hn
-  have U := umean_nonneg fun s => (hu s).1
-  have V := umean_nonneg fun t => (hv t).1
-  exact (step_far W hr ok h hu hv).trans (mul_le_mul hm hn V (U.trans hm))
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

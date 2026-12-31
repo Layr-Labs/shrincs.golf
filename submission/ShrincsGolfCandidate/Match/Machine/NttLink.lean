@@ -23,20 +23,6 @@ set_option maxHeartbeats 1500000
 def packed (entry back : BitVec 32) (im : Image) (suffix : List Byte) : Image :=
   ⟨entry :: (im.code.drop 1 ++ driver back),suffix⟩
 variable {entry back : BitVec 32} {im : Image} {suffix : List Byte}
-theorem packed_code {pc : Word} {ws : List (BitVec 32)} (h : CodeAt im pc ws)
-    (start : 0x1004 ≤ pc.toNat) : CodeAt (packed entry back im suffix) pc ws := by
-  obtain ⟨l,al,end',p⟩ := h
-  refine ⟨l,al,end',?_⟩
-  let j := (pc.toNat-0x1000)/4
-  have e : (pc.toNat-0x1000)/4 = (j-1)+1 := by unfold j; omega
-  change ws <+: (entry :: (im.code.drop 1 ++ driver back)).drop _
-  rw [e,List.drop_succ_cons,List.drop_append,List.drop_drop,
-    show 1+(j-1) = (pc.toNat-0x1000)/4 by unfold j; omega]
-  exact p.trans (List.prefix_append _ _)
-theorem packed_length (n : Nat) (hn : 0 < n) (len : im.code.length = n) :
-    (packed entry back im suffix).code.length = n+136 := by
-  simp only [packed,List.length_cons,List.length_append,List.length_drop,len,driver_length]
-  omega
 theorem packed_links (n : Nat) (hn : 0 < n) (len : im.code.length = n)
     (fit : 4096+4*(n+136) < 2^64) :
     CodeAt (packed entry back im suffix) 0x1000 [entry] ∧
@@ -60,10 +46,6 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
     0x1000#64+signExtend21 d = W (4096+4*n)
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
     W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
-theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 :=
-  ⟨⟨6164#21,rfl,rfl⟩,⟨2091744#21,rfl,rfl⟩⟩
-theorem sg_jumps : Jumps 0x0110606f#32 0xae5f906f#32 6660 :=
-  ⟨⟨26640#21,rfl,rfl⟩,⟨2071268#21,rfl,rfl⟩⟩
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
     (hp : s.pc + signExtend21 d = p) :

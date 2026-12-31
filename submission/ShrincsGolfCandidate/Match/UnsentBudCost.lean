@@ -22,12 +22,6 @@ theorem tree_nums : ∀ l < 4, htCalls l + htN l * leafBlocks l = tree l := by
 theorem cost_leaves (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 4)
     (tr : Nat) (active : Option Nat) : compBlocks h (htLeavesM seed l tr active) = tree l :=
   (cost_htLeaves _ _ _ _ _).trans (tree_nums l hl)
-theorem cost_sib (h : Hash) (seed : BitVec 128) (l tr lf : Nat) (co : List Nat) :
-    compBlocks h (coefsM seed l tr) + compBlocks h (htLeafM l tr lf co true) ≤ sibC l := by
-  rw [coef_blocks, cost_htLeaf, Nat.add_comm]
-  exact le_rfl
-theorem cost_open (h : Hash) (lf : Nat) (s : Sparse.Slots) (ds : List Nat) :
-    compBlocks h (Sparse.openM lf s ds) ≤ opC := (Sparse.cost_openM h lf s ds).le
 theorem dig_at (U ow : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
     (digitsAt U ow r (c.wd ⟨r,hr⟩).val).getD d 0 ≤ capAt U ow r d := by
   obtain ⟨hn,h⟩ := wordsAt_ok U ow r hr
@@ -143,8 +137,6 @@ theorem cost_rounds (h : Hash) (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤
       cost_rounds h seed gd r (by omega), Finset.sum_range_succ, roundC]
     omega
 def rdC (s : Nat) : Nat := ∑ r ∈ Finset.range 15, roundC (2 ^ (4 + s)) r
-theorem cost_allRounds (h : Hash) (seed : BitVec 128) (gd : GoodDigest) :
-    compBlocks h (ftsRoundsM seed gd ROUNDS []) = rdC gd.pos.sh := cost_rounds h seed gd 15 le_rfl []
 private def charges (s : Nat) : List Nat :=
   [144*2^(4+s), if s = 0 then 49984 else 83106,
    52224 + (if s = 0 then 3046 else 2830), 55000, 54784, 54784,
@@ -321,24 +313,6 @@ theorem pl_owner (U : Nat) (seed : List Node) (pos r : Nat) (tops : List (Node �
     (lf : Nat) (ds : List Nat) (ow : Nat) (hr : r < 15) : OnlyQueries Plain (ftsOwnerM U seed pos r tops mg lf ds ow) :=
   onlyQueries_bind (pl_ftsLeaves _ _ _ _ _ _ _ _) fun _ =>
     onlyQueries_bind (pl_climb _ _ _ _ _ _ hr _ (roundL_le r) (by intro h; subst r; decide) _) fun _ => onlyQueries_pure _ _
-theorem pl_rounds (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops, OnlyQueries Plain (ftsRoundsM seed gd n tops)
-  | 0, _, _ => trivial
-  | n + 1, hn, _ => by
-    rw [ftsRoundsM, branch_seed]
-    refine onlyQueries_bind ?_ fun _ => onlyQueries_bind (pl_ftsMergeRow _ _ _ _) fun _ =>
-      onlyQueries_bind (pl_seq (fun _ => pl_owner _ _ _ _ _ _ _ _ _ hn) _ _) fun _ =>
-        onlyQueries_bind (pl_rounds seed gd n (by omega) _) fun _ => onlyQueries_pure _ _
-    split
-    · exact onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
-    · exact onlyQueries_pure _ _
-theorem not_fq_merge (p pos r ow lf : Nat) (a b : Node) : ¬ FQ p (wireBgsMerge pos r ow lf a b) :=
-  fun h => not_plain_FQ h ((onlyQueries_hQuery _ _).mp pl_merge)
-theorem pl_not_fq {α : Type} {oa : OracleComp HashSpec α} (p : Nat) (h : OnlyQueries Plain oa) :
-    OnlyQueries (fun q => ¬ FQ p q) oa :=
-  onlyQueries_mono (fun _ hq hf => not_plain_FQ hf hq) h
-theorem not_fq_rounds (p : Nat) (seed : BitVec 128) (gd : GoodDigest) (n : Nat) (hn : n ≤ 15) (tops : List (Node × Node)) :
-    OnlyQueries (fun q => ¬ FQ p q) (ftsRoundsM seed gd n tops) :=
-  pl_not_fq p (pl_rounds _ _ _ hn _)
 theorem only_fill {P : Query → Prop} {b : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} (hl : ∀ s, OnlyQueries P (nl s))
     (hr : ∀ s, OnlyQueries P (nr s)) : ∀ fuel H, OnlyQueries P (fillM b nl nr fuel H)
   | 0, _ => trivial

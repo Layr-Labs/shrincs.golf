@@ -16,41 +16,4 @@ noncomputable def pk3b (q w : ℕ) (l : List (List (List ℕ))) : ℕ := pb (Nat
 def Pm (p t z : ℕ) : Prop := if p = 0 then z < t else t ≤ z
 def Ld (μ : Mo2) (q t t' t'' h h' h'' : ℕ) : Prop := ∀ {I : Type} [Fintype I] [DecidableEq I], Fintype.card I = q → MB I ls μ.L scQ (μ.p + 1) 12 16 1 (Pm μ.p t) ((h : ℚ) / 2 ^ μ.E) ∧
   MB I ls μ.L scQ (μ.p + 1) 12 32 1 (Pm μ.p t') ((h' : ℚ) / 2 ^ μ.E) ∧ MB I ls μ.L scQ (μ.p + 1) 12 32 2 (Pm μ.p t'') ((h'' : ℚ) / 2 ^ μ.E)
-theorem c3 {a b c : Bool} (h : bN (cond a (cond b c false) false) = 1) : a = true ∧ b = true ∧ c = true := by
-  have := bN_ok h
-  cases a <;> cases b <;> cases c <;> simp_all
-theorem MB.mono {I : Type} [Fintype I] [DecidableEq I] {ls : ℕ → ℕ} {L : ℕ → ℚ} {sc : ℚ → ℕ} {m k ng g : ℕ} {P : ℕ → Prop} {a b : ℚ} (h : MB I ls L sc m k ng g P a) (hab : a ≤ b) : MB I ls L sc m k ng g P b := fun tw te l0 l π => (h tw te l0 l π).trans hab
-theorem dv {f h ng q E : ℕ} (hn : 0 < ng) (hf : f ≤ h * ng ^ q) : (f : ℚ) / ((ng : ℚ) ^ q * 2 ^ E) ≤ (h : ℚ) / 2 ^ E := by
-  rw [← div_div]
-  refine div_le_div_of_nonneg_right ?_ (by positivity)
-  rw [div_le_iff₀ (by positivity)]; exact_mod_cast hf
-theorem ld1 {μ : Mo2} (H : MOK μ) {q t t' t'' h h' h'' : ℕ} (hq : q ≤ 28) (ht : t ≤ 50 ∧ t' ≤ 50 ∧ t'' ≤ 50) {V P N : List (List (List ℕ))} (hV : At1 μ q V) (hO : O0 (μ.p + 1) μ.W 0 = P ∧ O0 (μ.p + 1) μ.W 1 = N)
-    (c : run0 μ.p μ.W μ.Pw 50 q P N V (cmp μ q t t' t'' h h' h'') = 1) : Ld μ q t t' t'' h h' h'' := by
-  obtain ⟨R, a, b⟩ := r0_ok H hq hV hO
-  rw [b] at c
-  unfold cmp at c
-  rw [force_eq, force_eq] at c
-  intro I _ _ hI
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp H.hp with h0 | h0
-  · rw [show Nat.ble μ.p 0 = true by rw [h0]; rfl, cond_true] at c
-    obtain ⟨c1, c2, c3⟩ := c3 c
-    have hp : ∀ t ≤ 50, ∀ z, Pm μ.p t z → 50 + μ.p - (50 - t) - t ≤ min z 50 ∧ min z 50 < 50 + μ.p - (50 - t) := fun t ht z hz => by unfold Pm at hz; rw [if_pos h0] at hz; omega
-    exact ⟨(a ng16 (Or.inl rfl) (by omega) (hp t ht.1) hI).mono (dv (by norm_num) (Nat.le_of_ble_eq_true c1)), (a ng32 (Or.inl rfl) (by omega) (hp t' ht.2.1) hI).mono (dv (by norm_num) (Nat.le_of_ble_eq_true c2)),
-      (a ng32 (Or.inr rfl) (by omega) (hp t'' ht.2.2) hI).mono (dv (by norm_num) (Nat.le_of_ble_eq_true c3))⟩
-  · rw [show Nat.ble μ.p 0 = false by rw [h0]; rfl, cond_false] at c
-    obtain ⟨c1, c2, c3⟩ := c3 c
-    have hp : ∀ t ≤ 50, ∀ z, Pm μ.p t z → 50 + μ.p - 0 - (51 - t) ≤ min z 50 ∧ min z 50 < 50 + μ.p - 0 := fun t ht z hz => by unfold Pm at hz; rw [if_neg (by omega)] at hz; omega
-    exact ⟨(a ng16 (Or.inl rfl) (by omega) (hp t ht.1) hI).mono (dv (by norm_num) (Nat.le_of_ble_eq_true c1)), (a ng32 (Or.inl rfl) (by omega) (hp t' ht.2.1) hI).mono (dv (by norm_num) (Nat.le_of_ble_eq_true c2)),
-      (a ng32 (Or.inr rfl) (by omega) (hp t'' ht.2.2) hI).mono (dv (by norm_num) (Nat.le_of_ble_eq_true c3))⟩
-theorem ld2 {μ : Mo2} (H : MOK μ) {q t t' t'' h h' h'' : ℕ} (hq : q ≤ 28) (ht : t ≤ 50 ∧ t' ≤ 50 ∧ t'' ≤ 50) {V P N P' N' : List (List (List ℕ))} (hV : At2w μ q V) (hO' : O1 (μ.p + 1) μ.W 0 = P' ∧ O1 (μ.p + 1) μ.W 1 = N') (hO : O0 (μ.p + 1) μ.W 0 = P ∧ O0 (μ.p + 1) μ.W 1 = N)
-    (c : run1 μ.p μ.W μ.Pw 50 q P' N' V (fun V => run0 μ.p μ.W μ.Pw 50 q P N V (cmp μ q t t' t'' h h' h'')) = 1) : Ld μ q t t' t'' h h' h'' := by
-  obtain ⟨V', a, b⟩ := r1_ok H hq hV
-  rw [hO'.1, hO'.2] at b
-  rw [b] at c
-  exact ld1 H hq ht a hO c
-theorem ld0 {μ : Mo2} (H : MOK μ) {q t t' t'' h h' h'' : ℕ} (hq : q ≤ 28) (ht : t ≤ 50 ∧ t' ≤ 50 ∧ t'' ≤ 50) {P N P' N' : List (List (List ℕ))} (hO' : O1 (μ.p + 1) μ.W 0 = P' ∧ O1 (μ.p + 1) μ.W 1 = N') (hO : O0 (μ.p + 1) μ.W 0 = P ∧ O0 (μ.p + 1) μ.W 1 = N)
-    (c : midW μ q 12 (P512.init q μ.T) (fun V => run1 μ.p μ.W μ.Pw 50 q P' N' V fun V => run0 μ.p μ.W μ.Pw 50 q P N V (cmp μ q t t' t'' h h' h'')) = 1) : Ld μ q t t' t'' h h' h'' := by
-  obtain ⟨V, a, b⟩ := midW_ok H hq (j := 0) (n := 12) rfl (at2_0 H)
-  rw [b] at c
-  exact ld2 H hq ht a hO' hO c
 end P512E

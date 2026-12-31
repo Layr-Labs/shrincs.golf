@@ -21,20 +21,6 @@ theorem ofQ_pow_inv (n : Nat) : ofQ (1 / 2 ^ n) = (2 ^ n)⁻¹ := by
   unfold ofQ; rw [Rat.cast_div, Rat.cast_one, one_div, ENNReal.ofReal_inv_of_pos (by positivity)]; congr 1; exact ofQ_pow n
 noncomputable def keyCost (P : Prm Salt GoodDigest) (A : Adv Salt Message GoodDigest) (Q : Nat) : ℝ≥0∞ :=
   r97Cost P covL cE A Q LIFETIME + Q * halfCost P
-theorem r97_le {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
-    {B m : ℚ} (h : MaxFormHyp P covL LIFETIME EARLY_CAP cE (ofQ B) ∧ Cov2Hyp P covL LIFETIME EARLY_CAP (ofQ m)) (hB : 0 ≤ B) (hm : 0 ≤ m) :
-    r97Cost P covL cE A Q LIFETIME ≤
-      ofQ (Q * B + 1 / 2 ^ 367 + (1 / 2 ^ thE Q * (Q * (1 / 2 ^ 96) + Q * (1 / 2 ^ 96) * (Q * (1 / 2 ^ 96))) + 2 ^ thE Q * m)) := by
-  obtain ⟨hFM, hqt, hqle, hQq⟩ := detFMHyp_r97 P hP.line hP.r0 A Q LIFETIME hQ
-  refine (r97Cost_le_r97 P covL covL_mono A Q LIFETIME h.1 hFM hqt hQq h.2 ((2 : ℝ≥0∞) ^ thE Q)⁻¹
-    (ENNReal.inv_ne_zero.mpr (by simp)) (ENNReal.inv_ne_top.mpr (by positivity))).trans ?_
-  have hQ0 : (0 : ℚ) ≤ Q := by positivity
-  rw [ofQ_add (by positivity) (by positivity), ofQ_add (by positivity) (by positivity), ofQ_add (by positivity) (by positivity),
-    ofQ_mul hQ0, ofQ_mul (by positivity), ofQ_add (by positivity) (by positivity), ofQ_mul (by positivity) (Q * (1 / 2 ^ 96)),
-    ofQ_mul hQ0, ofQ_mul (by positivity) m, ofQ_nat, ofQ_pow, ofQ_pow_inv 96, ofQ_pow_inv (thE Q), inv_inv, ← sq]
-  have he : ENNReal.ofReal (Real.exp (-255)) ≤ ofQ (1 / 2 ^ 367) := by
-    unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
-  gcongr
 theorem twoTier_avg {Ω : Type} (σ : ProbComp Ω) (f : Ω → ℝ≥0∞) (card : Ω → Nat) {Ms Mw : Nat} {β k b εs εw : ℝ≥0∞}
     (hs : ∀ ω, Ms ≤ card ω → f ω ≤ β) (hw : ∀ ω, Mw ≤ card ω → f ω ≤ k * β) (hb : ∀ ω, f ω ≤ b)
     (hεs : Pr[fun ω => card ω < Ms | σ] ≤ εs) (hεw : Pr[fun ω => card ω < Mw | σ] ≤ εw) :

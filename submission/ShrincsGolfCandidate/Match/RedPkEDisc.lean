@@ -44,7 +44,6 @@ theorem below_inj {w w' : WotsLeaf} (hl : w.l = w'.l) (h : w.below = w'.below) :
     simpa only [Nat.mul_comm _ (2 ^ htHeight l.val), Nat.mul_add_div hp, Nat.div_eq_of_lt h1, Nat.div_eq_of_lt h2, Nat.add_zero] using this
   have e2 : f.val = f'.val := by rw [e1] at h; omega
   rw [Fin.ext e1, Fin.ext e2]
-theorem htW_le (l : Nat) : htW l ≤ 55 := by unfold htW; split <;> decide
 theorem htL_pos (l : Nat) : 0 < htL l := by unfold htL; split <;> decide
 theorem leaf_pairs : ∀ l < 4, htDeep l % 4 = 0 ∧ htN l % 2 = 0 := by decide
 theorem hist_nat (sd : List PairedVerify.Item) (p : HTPos) : hist sd p.nat = signedAt sd p :=
@@ -289,14 +288,6 @@ theorem unpublished_leaf {l : Fin 4} {tree : TreeN l.val} (ht : ¬ Pub sd sw (.h
   intro hd
   obtain ⟨lf', hs, _⟩ := (disclosed_htLeaf ..).mp hd
   exact ht (.inr ⟨lf',hs⟩)
-theorem hidden_ends {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)}
-    (hu : sw ⟨l,tree,lf⟩ = none) (n : Fin (mNonce l.val)) :
-    ∀ a ∈ parents (.htLeaf l tree lf n), ¬ Disclosed sd sw a := by
-  intro a ha hd
-  obtain ⟨j, _, rfl⟩ := List.mem_map.mp ha
-  have he := (discK_end ..).mp ((disclosed_iff _).mp hd)
-  rw [hu] at he
-  cases he
 theorem inputs_cases {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) :
     ∃ (pos : PosN) (_ : t = .fts pos) (hi : i < 8 * posU pos.val),
       k = 0 ∧ u = STree.eighth pos i hi := by
@@ -361,8 +352,6 @@ theorem point_signed {p : PosN} (h : (guardPoints sd p).Nonempty) :
   obtain ⟨a,ha,-⟩ := hi
   obtain ⟨ha,e⟩ := List.mem_filter.mp ha
   exact ⟨a,ha, by simpa only [Bool.and_eq_true, beq_iff_eq] using e⟩
-theorem points_lt {p : PosN} (h : (reveals sd p).length < 125) :
-    (guardPoints sd p).card < 125 := (points_le sd p).trans_lt h
 end ShrincsGolfCandidate.S2769.Red.PkE
 namespace ShrincsGolfCandidate.S2769.Red
 theorem label_plain (v : CircuitVals) {s : Site} (hp : s.shared = false) :

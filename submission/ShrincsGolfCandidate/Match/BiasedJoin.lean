@@ -119,16 +119,6 @@ theorem short (I J : Finset γ) (h : Disjoint I J) {n m T : ℕ}
       bound * pT (Fin c) n m T := by
   refine pr_cntS_of_pull _ _ _ h hn hm bound fun e he F hF => ?_
   exact conditional hc hd e he F hF (by simpa using hs)
-theorem twin_free (κ : ℝ)
-    (hκ : ∀ y, (#{v : Answer | merkleNodeOf v = y} : ℝ) ≤ κ * Fintype.card Answer)
-    (U I J : Finset γ) (h : Disjoint I J) (hI : I ⊆ U) (hJ : J ⊆ U)
-    {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (hs : n+n ≤ 2^21) (δ : ℝ)
-    (d1 : pT (Fin c) (n - 2) n T ≤ δ) (d2 : pT (Fin c) (n - 1) (n - 1) T ≤ δ)
-    (d3 : pT (Fin c) n (n - 2) T ≤ δ) :
-    pr (fun g : γ → Answer => cntU (residue hc) U I J (fun x => merkleNodeOf (g x)) < T) ≤
-      bound * pT (Fin c) n n T + (M : ℝ)^2 * (κ * (bound * δ)) + (M : ℝ)^4 * κ^2 :=
-  node_raw_of_tail merkleNodeOf κ hκ (residue hc) U I J h hI hJ hn hm hM bound δ
-    (by norm_num [bound]) (fun X Y h _ _ hi hj _ _ => short hc hd X Y h hi hj (by omega)) d1 d2 d3
 end Lists
 inductive Stopped : ℕ → ℝ → ℝ → Prop where
   | stop {n : ℕ} {x : ℝ} (hx : 0 ≤ x) : Stopped n x x
@@ -137,25 +127,5 @@ inductive Stopped : ℕ → ℝ → ℝ → Prop where
       Stopped (n+1) (𝔼 v : Answer, a (residue hc (merkleNodeOf v))) (𝔼 r, b r)
   | mix {n : ℕ} {Ω : Type} [Fintype Ω] (a b : Ω → ℝ)
       (next : ∀ r, Stopped n (a r) (b r)) : Stopped n (𝔼 r, a r) (𝔼 r, b r)
-theorem Stopped.compare_pow {n : ℕ} {x y : ℝ} (h : Stopped n x y) :
-    0 ≤ y ∧ x ≤ factor^n * y := by
-  induction h with
-  | stop hx => exact ⟨hx, le_mul_of_one_le_left hx (one_le_pow₀ one_le)⟩
-  | @draw n c hc hd a b _ ih =>
-    let : Nonempty (Fin c) := ⟨⟨0,hc⟩⟩
-    refine ⟨expect_nonneg fun r _ => (ih r).1, ?_⟩
-    have hu := compare (fun v => residue hc (merkleNodeOf v)) factor (atom hc hd) b
-      (fun r => (ih r).1)
-    rw [pow_succ, mul_assoc]
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left hu (pow_nonneg (zero_le_one.trans one_le) n))
-    rw [mul_expect]
-    exact ex_le_ex fun v => (ih _).2
-  | mix a b _ ih =>
-    refine ⟨expect_nonneg fun r _ => (ih r).1, ?_⟩
-    rw [mul_expect]
-    exact ex_le_ex fun r => (ih r).2
-theorem Stopped.le {n : ℕ} {x y : ℝ} (h : Stopped n x y) (hn : n ≤ 2^21) :
-    x ≤ bound * y :=
-  h.compare_pow.2.trans (mul_le_mul_of_nonneg_right (factor_le n hn) h.compare_pow.1)
 end
 end ShrincsGolfCandidate.S2769.BiasedJoin

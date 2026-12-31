@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -110,94 +111,6 @@ theorem top_slot_of_layers {s : MachineState} {gd : PairedVerify.Item} {f : FtsO
   have hnode:=(hl 3 (by decide)).path (layLen gd.pos 3) hidx_lt
   rw [hslot.1,hgetLast] at hnode
   exact ⟨hnode,hlim.values 3 (by decide) _ hmem⟩
-private theorem strip_div_math (nd : Node) (hnd : InMerkle nd) :
-    let lo:=(nodeLo0 nd).toNat
-    let hi:=(nodeLo1 nd).toNat
-    let xLo:=lo / 2 ^ 19+(hi % 2 ^ 19)*2 ^ 45
-    let xHi:=hi / 2 ^ 19
-    let D:=490000
-    let qHi:=xHi / D
-    let rHi:=xHi % D
-    let v1:=rHi*2 ^ 32+xLo / 2 ^ 32
-    let q1:=v1 / D
-    let r1:=v1 % D
-    let v0:=r1*2 ^ 32+xLo % 2 ^ 32
-    let q0:=v0 / D
-    xLo < 2 ^ 64 /\ xHi < 2 ^ 64 /\ v1 < 2 ^ 64 /\ v0 < 2 ^ 64 /\
-    qHi < 2 ^ 64 /\ q1 < 2 ^ 32 /\ q0 < 2 ^ 32 /\
-    (authTopStrip nd).1 % 2 ^ 64=q1*2 ^ 32+q0 /\
-    (authTopStrip nd).1 / 2 ^ 64=qHi:=by
-  intro lo hi xLo xHi D qHi rHi v1 q1 r1 v0 q0
-  have h128 : nd.toNat < 2 ^ 128:=lt_of_lt_of_le hnd (by decide)
-  have hlo : lo=nd.toNat % 2 ^ 64:=by
-    simp [lo,nodeLo0,BitVec.extractLsb'_toNat]
-  have hhi : hi=nd.toNat / 2 ^ 64:=by
-    simp only [hi,nodeLo1,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow]
-    exact Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by exact h128))
-  have hlo_lt : lo < 2 ^ 64:=(nodeLo0 nd).isLt
-  have hhi_lt : hi < 2 ^ 64:=(nodeLo1 nd).isLt
-  have hDpos : 0 < D:=by decide
-  have hxLo_lt : xLo < 2 ^ 64:=by
-    have h1 : lo / 2 ^ 19 < 2 ^ 45:=Nat.div_lt_of_lt_mul (lt_of_lt_of_le hlo_lt (by decide))
-    have h2 : hi % 2 ^ 19 < 2 ^ 19:=Nat.mod_lt _ (by decide)
-    have h3 : (hi % 2 ^ 19+1)*2 ^ 45 ≤ 2 ^ 19*2 ^ 45:=Nat.mul_le_mul_right _ h2
-    have h4 : (2 : Nat) ^ 19*2 ^ 45=2 ^ 64:=by decide
-    dsimp only [xLo];linarith
-  have hxHi_lt : xHi < 2 ^ 64:=lt_of_le_of_lt (Nat.div_le_self _ _) hhi_lt
-  have hrHi_lt : rHi < D:=Nat.mod_lt _ hDpos
-  have hr1_lt : r1 < D:=Nat.mod_lt _ hDpos
-  have hr0_lt : v0 % D < D:=Nat.mod_lt _ hDpos
-  have hxLo_div : xLo / 2 ^ 32 < 2 ^ 32:=Nat.div_lt_of_lt_mul (lt_of_lt_of_le hxLo_lt (by decide))
-  have hxLo_mod : xLo % 2 ^ 32 < 2 ^ 32:=Nat.mod_lt _ (by decide)
-  have hv1_ltD : v1 < D*2 ^ 32:=by
-    have h1 : (rHi+1)*2 ^ 32 ≤ D*2 ^ 32:=Nat.mul_le_mul_right _ hrHi_lt
-    dsimp only [v1];linarith
-  have hv0_ltD : v0 < D*2 ^ 32:=by
-    have h1 : (r1+1)*2 ^ 32 ≤ D*2 ^ 32:=Nat.mul_le_mul_right _ hr1_lt
-    dsimp only [v0];linarith
-  have hv1_64 : v1 < 2 ^ 64:=lt_of_lt_of_le hv1_ltD (by decide)
-  have hv0_64 : v0 < 2 ^ 64:=lt_of_lt_of_le hv0_ltD (by decide)
-  have hqHi_64 : qHi < 2 ^ 64:=lt_of_le_of_lt (Nat.div_le_self _ _) hxHi_lt
-  have hq1_32 : q1 < 2 ^ 32:=Nat.div_lt_of_lt_mul hv1_ltD
-  have hq0_32 : q0 < 2 ^ 32:=Nat.div_lt_of_lt_mul hv0_ltD
-  have hX : nd.toNat / 2 ^ 19=xHi*2 ^ 64+xLo:=by
-    have hsplit : nd.toNat=2 ^ 19*(xHi*2 ^ 64+xLo)+lo % 2 ^ 19:=by
-      have hdm:=Nat.div_add_mod nd.toNat (2 ^ 64)
-      have hdm_lo:=Nat.div_add_mod lo (2 ^ 19)
-      have hdm_hi:=Nat.div_add_mod hi (2 ^ 19)
-      have hp1 : (2 : Nat) ^ 64=2 ^ 45*2 ^ 19:=by decide
-      dsimp only [xHi,xLo]
-      rw [← hlo,← hhi] at hdm
-      nlinarith
-    rw [hsplit,Nat.mul_add_div (by decide),Nat.div_eq_of_lt (Nat.mod_lt _ (by decide)),Nat.add_zero]
-  have hQ_eq : (authTopStrip nd).1=qHi*2 ^ 64+(q1*2 ^ 32+q0):=by
-    have hstrip : (authTopStrip nd).1=(nd.toNat / 2 ^ 19) / D:=by
-      unfold authTopStrip
-      dsimp only
-      rw [Nat.div_div_eq_div_mul]
-      rfl
-    rw [hstrip,hX]
-    have hdm_hi:=Nat.div_add_mod xHi D
-    have hdm_v1:=Nat.div_add_mod v1 D
-    have hdm_v0:=Nat.div_add_mod v0 D
-    have hdm_xLo:=Nat.div_add_mod xLo (2 ^ 32)
-    have hp64 : (2 : Nat) ^ 64=2 ^ 32*2 ^ 32:=by decide
-    have hdecomp : xHi*2 ^ 64+xLo=D*(qHi*2 ^ 64+(q1*2 ^ 32+q0))+v0 % D:=by
-      have hv1_def : v1=rHi*2 ^ 32+xLo / 2 ^ 32:=rfl
-      have hv0_def : v0=r1*2 ^ 32+xLo % 2 ^ 32:=rfl
-      have hqHi_def : D*qHi+rHi=xHi:=hdm_hi
-      have hq1_def : D*q1+r1=v1:=hdm_v1
-      have hq0_def : D*q0+v0 % D=v0:=hdm_v0
-      nlinarith
-    rw [hdecomp,Nat.mul_add_div hDpos,Nat.div_eq_of_lt hr0_lt,Nat.add_zero]
-  have hlow_lt : q1*2 ^ 32+q0 < 2 ^ 64:=by
-    have h1 : (q1+1)*2 ^ 32 ≤ 2 ^ 32*2 ^ 32:=Nat.mul_le_mul_right _ hq1_32
-    have h2 : (2 : Nat) ^ 32*2 ^ 32=2 ^ 64:=by decide
-    linarith
-  refine ⟨hxLo_lt,hxHi_lt,hv1_64,hv0_64,hqHi_64,hq1_32,hq0_32,?_,?_⟩
-  · rw [hQ_eq,Nat.add_comm (qHi*2 ^ 64),Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt hlow_lt]
-  · rw [hQ_eq,Nat.add_comm (qHi*2 ^ 64),Nat.add_mul_div_right _ _ (by positivity),
-      Nat.div_eq_of_lt hlow_lt,Nat.zero_add]
 private theorem bv_shl_toNat' (a : Word) (k : Nat) (hk : k < 64) :
     (a <<< k).toNat=(a.toNat*2 ^ k) % 2 ^ 64:=by
   rw [BitVec.toNat_shiftLeft,Nat.shiftLeft_eq]

@@ -95,18 +95,4 @@ theorem Source.cons {x : Token} {xs : List Token} (h : Source s a (x::xs)) :
   · intro i hi
     rw [show a+2+2*i=a+2*(i+1) by omega]
     exact h (i+1) (by simp [hi])
-private theorem keep_half (f : Frame d b s t) {i : Nat} (hb : b+8 ≤ i)
-    (hi : i+2 ≤ MEMORY_BYTES) : t.getHalfword (W i) = s.getHalfword (W i) := by
-  have hm : MEMORY_BYTES = 2^24 := rfl
-  unfold MachineState.getHalfword
-  rw [f.mem _ (Or.inr (by rw [alignToDword_toNat,W,bv_ofNat_toNat_of_lt (by omega)];omega))]
-theorem Source.keep {xs : List Token} (h : Source s a xs) (f : Frame d b s t)
-    (hb : b+8 ≤ a) (he : a+2*xs.length ≤ MEMORY_BYTES) : Source t a xs := by
-  intro i hi
-  exact (keep_half f (by omega) (by omega)).trans (h i hi)
-theorem Table.keep (h : Table s e) (f : Frame d b s t)
-    (hb : b+8 ≤ e) (he : e+256 ≤ MEMORY_BYTES) : Table t e := by
-  intro q hq hn
-  rw [keep_half f (by omega) (by omega)]
-  exact h q hq hn
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Pairs

@@ -77,16 +77,6 @@ set_option exponentiation.threshold 4096
 attribute [local instance 10] Classical.propDecidable
 variable {q U : ℕ} {a b : Marks q} {r s t : Bool}
 def mirror (p : Pop) : Pop := ![p 2,p 3,p 0,p 1]
-theorem mirror_twice (p : Pop) : mirror (mirror p) = p := by
-  funext j
-  fin_cases j <;> rfl
-theorem mirror_small {p : Pop} (hp : small p) : small (mirror p) := by
-  intro j
-  fin_cases j
-  · exact hp 2
-  · exact hp 3
-  · exact hp 0
-  exact hp 1
 theorem mirror_position (r : Bool) (a : Marks q) (y : Spot) (v : Row q) :
     listener r y a (whereOn (translate y q v)) = mirror (listener r y a (whereOn v)) := by
   have E := swap_side r (active a) y y v

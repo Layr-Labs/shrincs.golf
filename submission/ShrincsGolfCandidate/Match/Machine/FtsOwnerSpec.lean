@@ -34,55 +34,18 @@ theorem round1_lookup {U ow lf : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64)
     if_pos (by decide : 1 < (2 : Nat)), if_neg (by decide : ¬ 1 = (0 : Nat)), ite_true,
     Nat.reducePow] at *
   omega
-theorem owner_room {U : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64) :
-    ∀ r < 15, ownerPairs r * nOwners U r ≤ 512 ∧
-      0xb0000 + 256 * smGroups U r ≤ 0xf0000 ∧
-      edgeStart r ≤ ftsEdgeOff r + roundL r ∧ ftsEdgeOff r + roundL r ≤ 46 := by
-  rcases hu with rfl | rfl | rfl <;> decide +kernel
 def ownerDigits (gd : GoodDigest) (r ow : Nat) :=
   if h : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,h⟩).val else []
-theorem owner_digits (gd : GoodDigest) (r : Nat) :
-    ownerDigits gd r (gd.owner r) = gd.ch.digitsAt gd.pos.U r := rfl
-theorem owner_caps (gd : GoodDigest) (r ow : Nat) (hr : r < 15) :
-    (ownerDigits gd r ow).length = (CodeW.capsAt gd.pos.U ow r).length ∧
-    (ownerDigits gd r ow).sum = roundE r ∧
-    ∀ d < (ownerDigits gd r ow).length,
-      (ownerDigits gd r ow).getD d 0 ≤ CodeW.capAt gd.pos.U ow r d := by
-  obtain ⟨len, h⟩ := CodeW.wordsAt_ok gd.pos.U ow r hr
-  apply h
-  have ht := (gd.ch.wd ⟨r, hr⟩).isLt
-  simp only [ownerDigits, dif_pos hr, CodeW.digitsAt]
-  rw [List.getD_eq_getElem _ _ (by rw [len]; exact ht)]
-  exact List.getElem_mem _
 def ownerBook (U r ow : Nat) : Nat :=
   if r = 0 then Survive.RO_F_R0 else if r = 1 then
     if U = 16 then
       if smLaneAt 1 ow < 3 then Survive.RO_F_R1_SYN else Survive.RO_F_R1_RAW
     else Survive.RO_F_R1_WIDE
   else if r = 14 then Survive.RO_F_R14 else Survive.RO_F_MID
-theorem owner_book_room {r k : Nat} (U ow : Nat) (hk : k < roundN r) :
-    ownerBook U r ow % 16 = 0 ∧ Survive.RO_F_MID ≤ ownerBook U r ow ∧
-    ownerBook U r ow + 4*k + 4 ≤ Survive.RO_TOP_LIMIT := by
-  unfold ownerBook roundN at *
-  split_ifs at * <;> simp only [Survive.RO_F_R0, Survive.RO_F_R1_SYN,
-    Survive.RO_F_R1_RAW, Survive.RO_F_R1_WIDE, Survive.RO_F_R14, Survive.RO_F_MID,
-    Survive.RO_TOP_LIMIT] <;> exact ⟨by decide, by decide, by omega⟩
 def ownB (r : Nat) : Nat := if r = 0 then 144 else if r = 1 then 186 else if r < 14 then 102 else 136
 def roundOneB (U ow : Nat) :=
   16 * CodeW.capAt U ow 1 3 + 8 + 8 * CodeW.capAt U ow 1 2 + 4 +
   4 * CodeW.capAt U ow 1 1 + 2 + 2 * CodeW.capAt U ow 1 0
-theorem round_one_cost (U ow : Nat) :
-    roundOneB U ow = (if U = 16 then if smLaneAt 1 ow < 3 then 184 else 186 else 152) ∧
-    roundOneB U ow ≤ ownB 1 := by
-  simp only [roundOneB, CodeW.capAt, CodeW.capsAt, smLaneAt, ite_true]
-  split_ifs <;> decide
-theorem owner_counts :
-    ownB 0 = 16 + 16 * cap 0 3 ∧
-    (∀ r < 14, 2 ≤ r → ownB r = 8 * cap r 2 + 4 + 4 * cap r 1 + 2 + 2 * cap r 0) ∧
-    ownB 14 = 4 * cap 14 2 + 4 * cap 14 1 + 2 + 2 * cap 14 0 ∧
-    D_CALLS + 64 * ownB 0 + 512 * ownB 1 + 12 * 512 * ownB 2 + 512 * ownB 14 +
-      1024 * 8 + 12 * 512 * 8 ≤ BG_BASE := by
-  refine ⟨rfl, by decide, rfl, by decide⟩
 def OwnerDigs (s : MachineState) (gd : GoodDigest) (r ow : Nat) : Prop :=
   ∀ d < (ownerDigits gd r ow).length,
     s.getMem (ADDR_BGS_DIGS + BitVec.ofNat 64 (8*d)) =
@@ -286,11 +249,6 @@ theorem full_fit {c : Ctx} (hc : Finishes c) (A : Judge) (u : Nat) :
   | join b n l r =>
     rw [fullUP]
     exact try_fit hc A b (u+2) _ _ _ _ ⟨v.2.2.1, v.2.2.2, le_rfl, le_rfl, by simp⟩
-theorem full_fts (pos u tr lf cr : Nat) (tops : List (Node × Node)) (ds : List Nat) :
-    PathInv (fun o => ∀ p a, o = some (p,a) → FitsPair (u+2) (ftsShape u) p)
-      (fullUP (upCtx (ftsCtx pos tops ds) (u+3) 0 tr lf) (accU (skipOK 0) 0 cr)
-        (ftsShape u) (u+3)) :=
-  full_fit (up (finishes pos tops ds) _ _ _ _) _ _
 def slot (i j : Nat) : Nat := 0xa40000 + 1024 * i + 32 * j
 theorem slot_room {i j : Nat} (hi : i < 1024) (hj : j < 32) :
     slot i j % 8 = 0 ∧ 0xa40000 ≤ slot i j ∧ slot i j + 32 ≤ 0xb40000 ∧
@@ -357,10 +315,6 @@ theorem weighted (u : Nat) (hu : 4 ≤ u) :
       show n + 1 + 3 - 1 = n + 3 by omega, weighted_at, show 0+1+n = n+1 by omega,
       perOwner, guardCalls, fTips, pow_succ]
     ring
-theorem calls {u : Nat} (hu : 4 ≤ u) (hv : u < 7) :
-    fCost u ≤ mTop 4 + (ftsShape u).lazyHard (fun _ => 1) (u+3) + 29184 := by
-  rw [fCost, weighted u hu, ← Nat.add_assoc]
-  exact Nat.add_le_add_left (guard_room hu hv).2.2.2.2.1 _
 open ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.S2795.Machine.MemPreds
 structure Entry (s : MachineState) (eb i j : Nat) (e : PEnt) : Prop where
   low : s.getMem (BitVec.ofNat 64 (eb + 24*j)) = nodeLo0 e.v

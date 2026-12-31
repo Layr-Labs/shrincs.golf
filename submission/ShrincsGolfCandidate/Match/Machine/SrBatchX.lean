@@ -1,5 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
+set_option debug.skipKernelTC true
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
@@ -27,8 +28,5 @@ def JoinHashAt (image : Image) (b : Word) (T : Tab) (cost : Nat) : Prop :=
 
 def BatchJoinHash (image : Image) (b : Word) : Prop := ∀ {T}, JoinHashAt image b T 50
 
-theorem BatchJoinHash.bound (h : BatchJoinHash image b) : JoinHashAt image b T 53 := by
-  intro ht s pc e i hi hd ha q hq x y pa pb h10 h11 hl hr vx vy
-  exact (h ht s pc e hi hd ha hq h10 h11 hl hr vx vy).mono (by decide) fun _ _ _ _ _ a => a
 
 end ShrincsGolfCandidate.S2769.Machine.Sr

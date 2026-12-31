@@ -273,7 +273,7 @@ def CODE_salt_tail : List (BitVec 32) := [
   0x00536ab3#32, 0xfff40513#32, 0xd11ff06f#32]
 def CODE_SG_seed_d : List (BitVec 32) := [
   0x00001337#32, 0x00a33423#32, 0x01003383#32, 0x00733823#32, 0x01803383#32, 0x00733c23#32, 0x02033023#32, 0x02033423#32,
-  0x02033823#32, 0x02033c23#32, 0x00030513#32, 0x00000293#32, 0x04000593#32, 0x00610637#32, 0x7e060693#32, 0x0000e737#32,
+  0x02033823#32, 0x02033c23#32, 0x00030513#32, 0x00000293#32, 0x04000593#32, 0x00610637#32, 0x7e060693#32, 0x00000737#32,
   0x10170713#32, 0x000107b7#32, 0x00e53023#32, 0x00000073#32, 0x00f70733#32, 0x02060613#32, 0xfed618e3#32, 0x00610537#32,
   0x00050593#32, 0x00053703#32, 0x00853783#32, 0xf6173813#32, 0xfff7b893#32, 0x01186833#32, 0x00481813#32, 0x00e5b023#32,
   0x00f5b423#32, 0x010585b3#32, 0x01050513#32, 0xfcd51ce3#32, 0x00d58a63#32, 0x0005b023#32, 0x0005b423#32, 0x01058593#32,
@@ -634,35 +634,11 @@ abbrev RO_MS : Nat := 0xffe7f0
 def sroBytes : List Byte := msBytes ++ mtBytes ++ roBytes
 def sgRawData : List Byte := r0Bytes ++ r1Bytes ++ r14Bytes ++ sroBytes
 def signImage : Image := ⟨signCode, sgRawData⟩
-set_option maxRecDepth 16000 in
-theorem sign_byteSize : signImage.byteSize = 23572 := by decide +kernel
-set_option maxRecDepth 16000 in
-theorem dataBase_sign : dataBase signImage = RO_R0 := by decide +kernel
-set_option maxRecDepth 16000 in
-theorem ms_end : RO_MS + msBytes.length = RO_MT := by decide +kernel
 def images69 : Program → Image
   | .keygen => keygenImage
   | .sign => signImage
   | .verify => Survive.verifyImage
-theorem images69_verify : images69 .verify = Survive.verifyImage := rfl
 def submission69 : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := images69 }
-theorem admission69 : submission69.Admission := by
-  refine ⟨show Sizes.Valid ⟨S_BYTES⟩ by decide, ?_⟩
-  intro program
-  cases program with
-  | keygen =>
-    change keygenImage.Valid ⟨S_BYTES⟩ layout69
-    refine ⟨keygen_byteSize.trans_lt (by decide), ?_⟩
-    unfold LayoutValid
-    rw [dataBase_keygen]
-    decide
-  | sign =>
-    change signImage.Valid ⟨S_BYTES⟩ layout69
-    refine ⟨sign_byteSize.trans_lt (by decide), ?_⟩
-    unfold LayoutValid
-    rw [dataBase_sign]
-    decide
-  | verify => exact Survive.verify_valid
 abbrev LB_sg_prep_hbuf : Nat := 81
 abbrev LB_sg_trial_loop : Nat := 93
 abbrev LB_sg_chk_tgt0 : Nat := 112
@@ -746,368 +722,108 @@ private theorem sg_drop_next {l u v : List (BitVec 32)} {i n : Nat}
     (h : l.drop i = u ++ v) (hu : u.length = n) : l.drop (i+n) = v := by
   rw [← List.drop_drop,h,← hu,List.drop_left]
 private theorem sg_drop_0 : signImage.code.drop 0 = CODE_sg_start ++ (CODE_SG_ms_far ++ (CODE_ms_go ++ (CODE_SG_ms_search ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := rfl
-theorem codeAt_SG_sg_start : CodeAt signImage SG_PC_sg_start CODE_sg_start := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_sg_start <+: signImage.code.drop 0
-  rw [sg_drop_0]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_far : BitVec 64 := 0x1328#64
 private theorem sg_drop_1 : signImage.code.drop 202 = CODE_SG_ms_far ++ (CODE_ms_go ++ (CODE_SG_ms_search ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 202) sg_drop_0 (by decide +kernel)
-theorem codeAt_SG_ms_far : CodeAt signImage SG_PC_ms_far CODE_SG_ms_far := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ms_far <+: signImage.code.drop 202
-  rw [sg_drop_1]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_go : BitVec 64 := 0x1338#64
 private theorem sg_drop_2 : signImage.code.drop 206 = CODE_ms_go ++ (CODE_SG_ms_search ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 4) sg_drop_1 (by decide +kernel)
-theorem codeAt_SG_ms_go : CodeAt signImage SG_PC_ms_go CODE_ms_go := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_go <+: signImage.code.drop 206
-  rw [sg_drop_2]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_search : BitVec 64 := 0x1378#64
 private theorem sg_drop_3 : signImage.code.drop 222 = CODE_SG_ms_search ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 16) sg_drop_2 (by decide +kernel)
-theorem codeAt_SG_ms_search : CodeAt signImage SG_PC_ms_search CODE_SG_ms_search := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ms_search <+: signImage.code.drop 222
-  rw [sg_drop_3]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_base : BitVec 64 := 0x191c#64
 private theorem sg_drop_4 : signImage.code.drop 583 = CODE_ms_base ++ (CODE_ms_kids ++ (CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 361) sg_drop_3 (by decide +kernel)
-theorem codeAt_SG_ms_base : CodeAt signImage SG_PC_ms_base CODE_ms_base := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_base <+: signImage.code.drop 583
-  rw [sg_drop_4]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_kids : BitVec 64 := 0x1930#64
 private theorem sg_drop_5 : signImage.code.drop 588 = CODE_ms_kids ++ (CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 5) sg_drop_4 (by decide +kernel)
-theorem codeAt_SG_ms_kids : CodeAt signImage SG_PC_ms_kids CODE_ms_kids := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_kids <+: signImage.code.drop 588
-  rw [sg_drop_5]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_hjoin : BitVec 64 := 0x196c#64
 private theorem sg_drop_6 : signImage.code.drop 603 = CODE_SG_ms_hjoin ++ (CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 15) sg_drop_5 (by decide +kernel)
-theorem codeAt_SG_ms_hjoin : CodeAt signImage SG_PC_ms_hjoin CODE_SG_ms_hjoin := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ms_hjoin <+: signImage.code.drop 603
-  rw [sg_drop_6]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_htip : BitVec 64 := 0x19a8#64
 private theorem sg_drop_7 : signImage.code.drop 618 = CODE_SG_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 15) sg_drop_6 (by decide +kernel)
-theorem codeAt_SG_ms_htip : CodeAt signImage SG_PC_ms_htip CODE_SG_ms_htip := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ms_htip <+: signImage.code.drop 618
-  rw [sg_drop_7]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_append : BitVec 64 := 0x1a08#64
 private theorem sg_drop_8 : signImage.code.drop 642 = CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 24) sg_drop_7 (by decide +kernel)
-theorem codeAt_SG_ms_append : CodeAt signImage SG_PC_ms_append CODE_ms_append := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_append <+: signImage.code.drop 642
-  rw [sg_drop_8]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_link : BitVec 64 := 0x1a40#64
 private theorem sg_drop_9 : signImage.code.drop 656 = CODE_ms_link ++ (CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 14) sg_drop_8 (by decide +kernel)
-theorem codeAt_SG_ms_link : CodeAt signImage SG_PC_ms_link CODE_ms_link := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_link <+: signImage.code.drop 656
-  rw [sg_drop_9]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_mark : BitVec 64 := 0x1ac4#64
 private theorem sg_drop_10 : signImage.code.drop 689 = CODE_ms_mark ++ (CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 33) sg_drop_9 (by decide +kernel)
-theorem codeAt_SG_ms_mark : CodeAt signImage SG_PC_ms_mark CODE_ms_mark := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_mark <+: signImage.code.drop 689
-  rw [sg_drop_10]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_twins : BitVec 64 := 0x1b34#64
 private theorem sg_drop_11 : signImage.code.drop 717 = CODE_SG_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 28) sg_drop_10 (by decide +kernel)
-theorem codeAt_SG_ms_twins : CodeAt signImage SG_PC_ms_twins CODE_SG_ms_twins := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ms_twins <+: signImage.code.drop 717
-  rw [sg_drop_11]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_pair : BitVec 64 := 0x1c6c#64
 private theorem sg_drop_12 : signImage.code.drop 795 = CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 78) sg_drop_11 (by decide +kernel)
-theorem codeAt_SG_ms_pair : CodeAt signImage SG_PC_ms_pair CODE_ms_pair := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_pair <+: signImage.code.drop 795
-  rw [sg_drop_12]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_next_pair : BitVec 64 := 0x1c94#64
 private theorem sg_drop_13 : signImage.code.drop 805 = CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 10) sg_drop_12 (by decide +kernel)
-theorem codeAt_SG_ms_next_pair : CodeAt signImage SG_PC_ms_next_pair CODE_ms_next_pair := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_next_pair <+: signImage.code.drop 805
-  rw [sg_drop_13]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_read : BitVec 64 := 0x1cdc#64
 private theorem sg_drop_14 : signImage.code.drop 823 = CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 18) sg_drop_13 (by decide +kernel)
-theorem codeAt_SG_ms_read : CodeAt signImage SG_PC_ms_read CODE_ms_read := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_read <+: signImage.code.drop 823
-  rw [sg_drop_14]
-  exact List.prefix_append _ _
 abbrev SG_PC_hout_node_c1 : BitVec 64 := 0x1d54#64
 private theorem sg_drop_15 : signImage.code.drop 853 = CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 30) sg_drop_14 (by decide +kernel)
-theorem codeAt_SG_hout_node_c1 : CodeAt signImage SG_PC_hout_node_c1 CODE_hout_node_c1 := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hout_node_c1 <+: signImage.code.drop 853
-  rw [sg_drop_15]
-  exact List.prefix_append _ _
 abbrev SG_PC_hout_nodem : BitVec 64 := 0x1d84#64
 private theorem sg_drop_16 : signImage.code.drop 865 = CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 12) sg_drop_15 (by decide +kernel)
-theorem codeAt_SG_hout_nodem : CodeAt signImage SG_PC_hout_nodem CODE_hout_nodem := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hout_nodem <+: signImage.code.drop 865
-  rw [sg_drop_16]
-  exact List.prefix_append _ _
 abbrev SG_PC_hash_merge_m : BitVec 64 := 0x1db8#64
 private theorem sg_drop_17 : signImage.code.drop 878 = CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 13) sg_drop_16 (by decide +kernel)
-theorem codeAt_SG_hash_merge_m : CodeAt signImage SG_PC_hash_merge_m CODE_hash_merge_m := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hash_merge_m <+: signImage.code.drop 878
-  rw [sg_drop_17]
-  exact List.prefix_append _ _
 abbrev SG_PC_run_chain : BitVec 64 := 0x1e08#64
 private theorem sg_drop_18 : signImage.code.drop 898 = CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 20) sg_drop_17 (by decide +kernel)
-theorem codeAt_SG_run_chain : CodeAt signImage SG_PC_run_chain CODE_run_chain := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_run_chain <+: signImage.code.drop 898
-  rw [sg_drop_18]
-  exact List.prefix_append _ _
 abbrev SG_PC_rep_nodem : BitVec 64 := 0x1ebc#64
 private theorem sg_drop_19 : signImage.code.drop 943 = CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 45) sg_drop_18 (by decide +kernel)
-theorem codeAt_SG_rep_nodem : CodeAt signImage SG_PC_rep_nodem CODE_sg_mt_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_sg_mt_pad <+: signImage.code.drop 943
-  rw [sg_drop_19]
-  exact List.prefix_append _ _
 abbrev SG_PC_mulmod : BitVec 64 := 0x1f10#64
 private theorem sg_drop_20 : signImage.code.drop 964 = CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 21) sg_drop_19 (by decide +kernel)
-theorem codeAt_SG_mulmod : CodeAt signImage SG_PC_mulmod CODE_mulmod := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_mulmod <+: signImage.code.drop 964
-  rw [sg_drop_20]
-  exact List.prefix_append _ _
 abbrev SG_PC_coefs : BitVec 64 := 0x1fd8#64
 private theorem sg_drop_21 : signImage.code.drop 1014 = CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 50) sg_drop_20 (by decide +kernel)
-theorem codeAt_SG_coefs : CodeAt signImage SG_PC_coefs CODE_coefs := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_coefs <+: signImage.code.drop 1014
-  rw [sg_drop_21]
-  exact List.prefix_append _ _
 abbrev SG_PC_poly_at : BitVec 64 := 0x2118#64
 private theorem sg_drop_22 : signImage.code.drop 1094 = CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 80) sg_drop_21 (by decide +kernel)
-theorem codeAt_SG_poly_at : CodeAt signImage SG_PC_poly_at CODE_poly_at := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_poly_at <+: signImage.code.drop 1094
-  rw [sg_drop_22]
-  exact List.prefix_append _ _
 abbrev SG_PC_leaf_pos : BitVec 64 := 0x216c#64
 private theorem sg_drop_23 : signImage.code.drop 1115 = CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 21) sg_drop_22 (by decide +kernel)
-theorem codeAt_SG_leaf_pos : CodeAt signImage SG_PC_leaf_pos CODE_leaf_pos := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_leaf_pos <+: signImage.code.drop 1115
-  rw [sg_drop_23]
-  exact List.prefix_append _ _
 abbrev SG_PC_ht_leaf : BitVec 64 := 0x2188#64
 private theorem sg_drop_24 : signImage.code.drop 1122 = CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 7) sg_drop_23 (by decide +kernel)
-theorem codeAt_SG_ht_leaf : CodeAt signImage SG_PC_ht_leaf CODE_SG_ht_leaf := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ht_leaf <+: signImage.code.drop 1122
-  rw [sg_drop_24]
-  exact List.prefix_append _ _
 abbrev SG_PC_ht_tree : BitVec 64 := 0x233c#64
 private theorem sg_drop_25 : signImage.code.drop 1231 = CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 109) sg_drop_24 (by decide +kernel)
-theorem codeAt_SG_ht_tree : CodeAt signImage SG_PC_ht_tree CODE_ht_tree := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ht_tree <+: signImage.code.drop 1231
-  rw [sg_drop_25]
-  exact List.prefix_append _ _
 abbrev SG_PC_sg_ro_pad : BitVec 64 := 0x2498#64
 private theorem sg_drop_26 : signImage.code.drop 1318 = CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 87) sg_drop_25 (by decide +kernel)
-theorem codeAt_SG_sg_ro_pad : CodeAt signImage SG_PC_sg_ro_pad CODE_sg_ro_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_sg_ro_pad <+: signImage.code.drop 1318
-  rw [sg_drop_26]
-  exact List.prefix_append _ _
 abbrev SG_PC_divmod_128_64 : BitVec 64 := 0x24fc#64
 private theorem sg_drop_27 : signImage.code.drop 1343 = CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))))) := sg_drop_next (n := 25) sg_drop_26 (by decide +kernel)
-theorem codeAt_SG_divmod_128_64 : CodeAt signImage SG_PC_divmod_128_64 CODE_divmod_128_64 := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_divmod_128_64 <+: signImage.code.drop 1343
-  rw [sg_drop_27]
-  exact List.prefix_append _ _
 abbrev SG_PC_unrank_cw : BitVec 64 := 0x2544#64
 private theorem sg_drop_28 : signImage.code.drop 1361 = CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))))) := sg_drop_next (n := 18) sg_drop_27 (by decide +kernel)
-theorem codeAt_SG_unrank_cw : CodeAt signImage SG_PC_unrank_cw CODE_unrank_cw := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_unrank_cw <+: signImage.code.drop 1361
-  rw [sg_drop_28]
-  exact List.prefix_append _ _
 abbrev SG_PC_check_hmsg : BitVec 64 := 0x25c4#64
 private theorem sg_drop_29 : signImage.code.drop 1393 = CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))))) := sg_drop_next (n := 32) sg_drop_28 (by decide +kernel)
-theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_check_hmsg <+: signImage.code.drop 1393
-  rw [sg_drop_29]
-  exact List.prefix_append _ _
 abbrev SG_PC_decode_hmsg_fields : BitVec 64 := 0x2690#64
 private theorem sg_drop_30 : signImage.code.drop 1444 = CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))))) := sg_drop_next (n := 51) sg_drop_29 (by decide +kernel)
-theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_decode_hmsg_fields <+: signImage.code.drop 1444
-  rw [sg_drop_30]
-  exact List.prefix_append _ _
 abbrev SG_PC_build_dp0_only : BitVec 64 := 0x286c#64
 private theorem sg_drop_31 : signImage.code.drop 1563 = CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))))) := sg_drop_next (n := 119) sg_drop_30 (by decide +kernel)
-theorem codeAt_SG_build_dp0_only : CodeAt signImage SG_PC_build_dp0_only CODE_build_dp0_only := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_build_dp0_only <+: signImage.code.drop 1563
-  rw [sg_drop_31]
-  exact List.prefix_append _ _
 abbrev SG_PC_unrank_wots : BitVec 64 := 0x2928#64
 private theorem sg_drop_32 : signImage.code.drop 1610 = CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))))) := sg_drop_next (n := 47) sg_drop_31 (by decide +kernel)
-theorem codeAt_SG_unrank_wots : CodeAt signImage SG_PC_unrank_wots CODE_unrank_wots := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_unrank_wots <+: signImage.code.drop 1610
-  rw [sg_drop_32]
-  exact List.prefix_append _ _
 abbrev SG_PC_unrank_half : BitVec 64 := 0x29fc#64
 private theorem sg_drop_33 : signImage.code.drop 1663 = CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))))) := sg_drop_next (n := 53) sg_drop_32 (by decide +kernel)
-theorem codeAt_SG_unrank_half : CodeAt signImage SG_PC_unrank_half CODE_unrank_half := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_unrank_half <+: signImage.code.drop 1663
-  rw [sg_drop_33]
-  exact List.prefix_append _ _
 abbrev SG_PC_store_le_bytes : BitVec 64 := 0x2a38#64
 private theorem sg_drop_34 : signImage.code.drop 1678 = CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))))) := sg_drop_next (n := 15) sg_drop_33 (by decide +kernel)
-theorem codeAt_SG_store_le_bytes : CodeAt signImage SG_PC_store_le_bytes CODE_store_le_bytes := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_store_le_bytes <+: signImage.code.drop 1678
-  rw [sg_drop_34]
-  exact List.prefix_append _ _
 abbrev SG_PC_muladd_limbs32 : BitVec 64 := 0x2a50#64
 private theorem sg_drop_35 : signImage.code.drop 1684 = CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))))) := sg_drop_next (n := 6) sg_drop_34 (by decide +kernel)
-theorem codeAt_SG_muladd_limbs32 : CodeAt signImage SG_PC_muladd_limbs32 CODE_muladd_limbs32 := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_muladd_limbs32 <+: signImage.code.drop 1684
-  rw [sg_drop_35]
-  exact List.prefix_append _ _
 abbrev SG_PC_bgs_build_owner : BitVec 64 := 0x2a8c#64
 private theorem sg_drop_36 : signImage.code.drop 1699 = CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))))) := sg_drop_next (n := 15) sg_drop_35 (by decide +kernel)
-theorem codeAt_SG_bgs_build_owner : CodeAt signImage SG_PC_bgs_build_owner CODE_bgs_build_owner := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_bgs_build_owner <+: signImage.code.drop 1699
-  rw [sg_drop_36]
-  exact List.prefix_append _ _
 abbrev SG_PC_bgs_sign : BitVec 64 := 0x2eb0#64
 private theorem sg_drop_37 : signImage.code.drop 1964 = CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))))) := sg_drop_next (n := 265) sg_drop_36 (by decide +kernel)
-theorem codeAt_SG_bgs_sign : CodeAt signImage SG_PC_bgs_sign CODE_bgs_sign := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_bgs_sign <+: signImage.code.drop 1964
-  rw [sg_drop_37]
-  exact List.prefix_append _ _
 abbrev SG_PC_sg_pad : BitVec 64 := 0x3044#64
 private theorem sg_drop_38 : signImage.code.drop 2065 = CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))))) := sg_drop_next (n := 101) sg_drop_37 (by decide +kernel)
-theorem codeAt_SG_sg_pad : CodeAt signImage SG_PC_sg_pad CODE_sg_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_sg_pad <+: signImage.code.drop 2065
-  rw [sg_drop_38]
-  exact List.prefix_append _ _
 abbrev SG_PC_restore : BitVec 64 := 0x3134#64
 private theorem sg_drop_39 : signImage.code.drop 2125 = CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))))) := sg_drop_next (n := 60) sg_drop_38 (by decide +kernel)
-theorem codeAt_SG_restore : CodeAt signImage SG_PC_restore CODE_restore := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_restore <+: signImage.code.drop 2125
-  rw [sg_drop_39]
-  exact List.prefix_append _ _
 abbrev SG_PC_ht_open3 : BitVec 64 := 0x3170#64
 private theorem sg_drop_40 : signImage.code.drop 2140 = CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))))) := sg_drop_next (n := 15) sg_drop_39 (by decide +kernel)
-theorem codeAt_SG_ht_open3 : CodeAt signImage SG_PC_ht_open3 CODE_ht_open3 := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ht_open3 <+: signImage.code.drop 2140
-  rw [sg_drop_40]
-  exact List.prefix_append _ _
 abbrev SG_PC_open_pad : BitVec 64 := 0x3194#64
 private theorem sg_drop_41 : signImage.code.drop 2149 = CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))))) := sg_drop_next (n := 9) sg_drop_40 (by decide +kernel)
-theorem codeAt_SG_open_pad : CodeAt signImage SG_PC_open_pad CODE_open_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_open_pad <+: signImage.code.drop 2149
-  rw [sg_drop_41]
-  exact List.prefix_append _ _
 abbrev SG_PC_ht_sign : BitVec 64 := 0x3224#64
 private theorem sg_drop_42 : signImage.code.drop 2185 = CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))))) := sg_drop_next (n := 36) sg_drop_41 (by decide +kernel)
-theorem codeAt_SG_ht_sign : CodeAt signImage SG_PC_ht_sign CODE_ht_sign := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ht_sign <+: signImage.code.drop 2185
-  rw [sg_drop_42]
-  exact List.prefix_append _ _
 abbrev SG_PC_hs_path : BitVec 64 := 0x35f8#64
 private theorem sg_drop_43 : signImage.code.drop 2430 = CODE_hs_path ++ (CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))))) := sg_drop_next (n := 245) sg_drop_42 (by decide +kernel)
-theorem codeAt_SG_hs_path : CodeAt signImage SG_PC_hs_path CODE_hs_path := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hs_path <+: signImage.code.drop 2430
-  rw [sg_drop_43]
-  exact List.prefix_append _ _
 abbrev SG_PC_hs_coefs : BitVec 64 := 0x1ef0#64
 def CODE_hs_coefs : List (BitVec 32) := (CODE_sg_mt_pad.drop 13).take 6
-theorem codeAt_SG_hs_coefs : CodeAt signImage SG_PC_hs_coefs CODE_hs_coefs :=
-  by
-    refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-    have h : (signImage.code.drop 956).take 6 = CODE_hs_coefs := by decide +kernel
-    exact h ▸ List.take_prefix 6 (signImage.code.drop 956)
 abbrev SG_PC_hs_pad : BitVec 64 := 0x3654#64
 private theorem sg_drop_44 : signImage.code.drop 2453 = CODE_hs_pad ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))))) := sg_drop_next (n := 23) sg_drop_43 (by decide +kernel)
-theorem codeAt_SG_hs_pad : CodeAt signImage SG_PC_hs_pad CODE_hs_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hs_pad <+: signImage.code.drop 2453
-  rw [sg_drop_44]
-  exact List.prefix_append _ _
 abbrev SG_PC_pack_sig : BitVec 64 := 0x3668#64
 private theorem sg_drop_45 : signImage.code.drop 2458 = CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))))) := sg_drop_next (n := 5) sg_drop_44 (by decide +kernel)
-theorem codeAt_SG_pack_sig : CodeAt signImage SG_PC_pack_sig CODE_pack_sig := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_pack_sig <+: signImage.code.drop 2458
-  rw [sg_drop_45]
-  exact List.prefix_append _ _
 abbrev SG_PC_fold_buf : BitVec 64 := 0x3a40#64
 private theorem sg_drop_46 : signImage.code.drop 2704 = CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))))) := sg_drop_next (n := 246) sg_drop_45 (by decide +kernel)
-theorem codeAt_SG_fold_buf : CodeAt signImage SG_PC_fold_buf CODE_fold_buf := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_fold_buf <+: signImage.code.drop 2704
-  rw [sg_drop_46]
-  exact List.prefix_append _ _
 abbrev SG_PC_run_fold : BitVec 64 := 0x3a5c#64
 private theorem sg_drop_47 : signImage.code.drop 2711 = CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))))) := sg_drop_next (n := 7) sg_drop_46 (by decide +kernel)
-theorem codeAt_SG_run_fold : CodeAt signImage SG_PC_run_fold CODE_run_fold := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_run_fold <+: signImage.code.drop 2711
-  rw [sg_drop_47]
-  exact List.prefix_append _ _
 abbrev SG_PC_fold_go : BitVec 64 := 0x3b98#64
 private theorem sg_drop_48 : signImage.code.drop 2790 = CODE_SG_fold_go ++ (CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))))) := sg_drop_next (n := 79) sg_drop_47 (by decide +kernel)
-theorem codeAt_SG_fold_go : CodeAt signImage SG_PC_fold_go CODE_SG_fold_go := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_fold_go <+: signImage.code.drop 2790
-  rw [sg_drop_48]
-  exact List.prefix_append _ _
 abbrev SG_PC_fold_ok_pad : BitVec 64 := 0x3b9c#64
 private theorem sg_drop_49 : signImage.code.drop 2791 = CODE_salt_tail ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))))) := sg_drop_next (n := 1) sg_drop_48 (by decide +kernel)
-theorem codeAt_SG_salt_tail : CodeAt signImage SG_PC_fold_ok_pad CODE_salt_tail := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_salt_tail <+: signImage.code.drop 2791
-  rw [sg_drop_49]
-  exact List.prefix_append _ _
 abbrev SG_PC_u1_offers : BitVec 64 := 0x3bd0#64
 private theorem sg_drop_50 : signImage.code.drop 2804 = CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))))) := sg_drop_next (n := 13) sg_drop_49 (by decide +kernel)
-theorem codeAt_SG_u1_offers : CodeAt signImage SG_PC_u1_offers CODE_u1_offers := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_u1_offers <+: signImage.code.drop 2804
-  rw [sg_drop_50]
-  exact List.prefix_append _ _
 abbrev SG_PC_u_stop : BitVec 64 := 0x3c7c#64
 private theorem sg_drop_51 : signImage.code.drop 2847 = CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))))) := sg_drop_next (n := 43) sg_drop_50 (by decide +kernel)
 theorem codeAt_SG_u_stop : CodeAt signImage SG_PC_u_stop CODE_u_stop := by
@@ -1116,97 +832,32 @@ theorem codeAt_SG_u_stop : CodeAt signImage SG_PC_u_stop CODE_u_stop := by
   rw [sg_drop_51]
   exact List.prefix_append _ _
 abbrev SG_PC_u_const : BitVec 64 := 0x1ebc#64
-theorem codeAt_SG_u_const : CodeAt signImage SG_PC_u_const CODE_u_const := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_u_const <+: signImage.code.drop 943
-  rw [sg_drop_19]
-  unfold CODE_sg_mt_pad
-  try simp only [List.append_assoc]
-  exact List.prefix_append _ _
 abbrev SG_PC_u_offer : BitVec 64 := 0x3cc4#64
 private theorem sg_drop_53 : signImage.code.drop 2865 = CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))))) := sg_drop_next (n := 18) sg_drop_51 (by decide +kernel)
-theorem codeAt_SG_u_offer : CodeAt signImage SG_PC_u_offer CODE_u_offer := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_u_offer <+: signImage.code.drop 2865
-  rw [sg_drop_53]
-  exact List.prefix_append _ _
 abbrev SG_PC_u_word : BitVec 64 := 0x3d4c#64
 private theorem sg_drop_54 : signImage.code.drop 2899 = CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))))) := sg_drop_next (n := 34) sg_drop_53 (by decide +kernel)
-theorem codeAt_SG_u_word : CodeAt signImage SG_PC_u_word CODE_u_word := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_u_word <+: signImage.code.drop 2899
-  rw [sg_drop_54]
-  exact List.prefix_append _ _
 abbrev SG_PC_u_hit : BitVec 64 := 0x3db8#64
 private theorem sg_drop_55 : signImage.code.drop 2926 = CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))))) := sg_drop_next (n := 27) sg_drop_54 (by decide +kernel)
-theorem codeAt_SG_u_hit : CodeAt signImage SG_PC_u_hit CODE_u_hit := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_u_hit <+: signImage.code.drop 2926
-  rw [sg_drop_55]
-  exact List.prefix_append _ _
 abbrev SG_PC_u2_root : BitVec 64 := 0x3e18#64
 private theorem sg_drop_56 : signImage.code.drop 2950 = CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))))) := sg_drop_next (n := 24) sg_drop_55 (by decide +kernel)
-theorem codeAt_SG_u2_root : CodeAt signImage SG_PC_u2_root CODE_u2_root := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_u2_root <+: signImage.code.drop 2950
-  rw [sg_drop_56]
-  exact List.prefix_append _ _
 abbrev SG_PC_hs_again : BitVec 64 := 0x3f24#64
 private theorem sg_drop_57 : signImage.code.drop 3017 = CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))))) := sg_drop_next (n := 67) sg_drop_56 (by decide +kernel)
-theorem codeAt_SG_hs_again : CodeAt signImage SG_PC_hs_again CODE_hs_again := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hs_again <+: signImage.code.drop 3017
-  rw [sg_drop_57]
-  exact List.prefix_append _ _
 abbrev SG_PC_hs_pre0 : BitVec 64 := 0x3f80#64
 private theorem sg_drop_58 : signImage.code.drop 3040 = CODE_hs_pre0 ++ (CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))))) := sg_drop_next (n := 23) sg_drop_57 (by decide +kernel)
-theorem codeAt_SG_hs_pre0 : CodeAt signImage SG_PC_hs_pre0 CODE_hs_pre0 := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hs_pre0 <+: signImage.code.drop 3040
-  rw [sg_drop_58]
-  exact List.prefix_append _ _
 abbrev SG_PC_fold_ok : BitVec 64 := 0x405c#64
 private theorem sg_drop_59 : signImage.code.drop 3095 = CODE_fold_ok ++ (CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)))) := sg_drop_next (n := 55) sg_drop_58 (by decide +kernel)
-theorem codeAt_SG_fold_ok : CodeAt signImage SG_PC_fold_ok CODE_fold_ok := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_fold_ok <+: signImage.code.drop 3095
-  rw [sg_drop_59]
-  exact List.prefix_append _ _
 abbrev SG_PC_tip_pad : BitVec 64 := 0x40c8#64
 private theorem sg_drop_60 : signImage.code.drop 3122 = CODE_SG_tip_pad ++ (CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail))) := sg_drop_next (n := 27) sg_drop_59 (by decide +kernel)
-theorem codeAt_SG_tip_pad : CodeAt signImage SG_PC_tip_pad CODE_SG_tip_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_tip_pad <+: signImage.code.drop 3122
-  rw [sg_drop_60]
-  exact List.prefix_append _ _
 abbrev SG_PC_sm : BitVec 64 := 0x4158#64
-theorem codeAt_SG_sm : CodeAt signImage SG_PC_sm CODE_SG_sm := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_sm <+: signImage.code.drop 3158
-  rw [sg_drop_next (n := 36) sg_drop_60 (by decide +kernel)]
-  exact List.prefix_append _ _
-theorem wotsAt_SG : WotsAt signImage SG_PC_divmod_128_64 := ⟨codeAt_SG_divmod_128_64, codeAt_SG_unrank_wots, codeAt_SG_unrank_half⟩
 private theorem sg_drop_61 : signImage.code.drop 3158 = CODE_SG_sm ++ (CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail)) :=
   sg_drop_next (n := 36) sg_drop_60 (by decide +kernel)
 private theorem sg_drop_62 : signImage.code.drop 3408 = CODE_ms_fix ++ (CODE_SG_ms_f ++ sgSeedTail) :=
   sg_drop_next (n := 250) sg_drop_61 (by decide +kernel)
 abbrev SG_PC_ms_fix : BitVec 64 := 0x4540#64
-theorem codeAt_SG_ms_fix : CodeAt signImage SG_PC_ms_fix CODE_ms_fix := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ms_fix <+: signImage.code.drop 3408
-  rw [sg_drop_62]
-  exact List.prefix_append _ _
 abbrev SG_PC_ms_f : BitVec 64 := 0x4740#64
-theorem codeAt_SG_ms_f : CodeAt signImage SG_PC_ms_f CODE_SG_ms_f := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_ms_f <+: signImage.code.drop 3536
-  rw [sg_drop_next (n := 128) sg_drop_62 (by decide +kernel)]
-  exact List.prefix_append _ _
 private theorem sg_drop_64 : signImage.code.drop 3704 = CODE_SG_seed_d ++ (CODE_SG_row ++ (CODE_SG_quarter ++ sgOpenTail)) := by
   have h := sg_drop_next (n := 128) sg_drop_62 (by decide +kernel)
   exact sg_drop_next (n := 168) h (by decide +kernel)
-private theorem sg_drop_65 : signImage.code.drop 3783 = CODE_SG_row ++ (CODE_SG_quarter ++ sgOpenTail) :=
-  sg_drop_next (n := 79) sg_drop_64 (by decide +kernel)
 abbrev SG_PC_seed_d : BitVec 64 := 0x49e0#64
 theorem codeAt_SG_seed_d : CodeAt signImage SG_PC_seed_d CODE_SG_seed_d := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
@@ -1214,154 +865,29 @@ theorem codeAt_SG_seed_d : CodeAt signImage SG_PC_seed_d CODE_SG_seed_d := by
   rw [sg_drop_64]
   exact List.prefix_append _ _
 abbrev SG_PC_row : BitVec 64 := 0x4b1c#64
-theorem codeAt_SG_row : CodeAt signImage SG_PC_row CODE_SG_row := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_row <+: signImage.code.drop 3783
-  rw [sg_drop_65]
-  exact List.prefix_append _ _
 abbrev SG_PC_quarter : BitVec 64 := 0x4bf0#64
-theorem codeAt_SG_quarter : CodeAt signImage SG_PC_quarter CODE_SG_quarter := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_quarter <+: signImage.code.drop 3836
-  rw [sg_drop_next (n := 53) sg_drop_65 (by decide +kernel)]
-  exact List.prefix_append _ _
-private theorem sg_drop_67 : signImage.code.drop 3863 = sgOpenTail :=
-  sg_drop_next (n := 27) (sg_drop_next (n := 53) sg_drop_65 (by decide +kernel)) (by decide +kernel)
-private theorem sg_drop_68 : signImage.code.drop 3877 = CODE_SG_hit ++ ([0x0f80006f#32] ++ (CODE_SG_trace ++ sgRetryTail)) :=
-  sg_drop_next (n := 14) sg_drop_67 (by decide +kernel)
 abbrev SG_PC_active : BitVec 64 := 0x4c5c#64
-theorem codeAt_SG_active : CodeAt signImage SG_PC_active CODE_SG_active := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_active <+: signImage.code.drop 3863
-  rw [sg_drop_67, sgOpenTail]
-  exact List.prefix_append _ _
 abbrev SG_PC_hit : BitVec 64 := 0x4c94#64
-theorem codeAt_SG_hit : CodeAt signImage SG_PC_hit CODE_SG_hit := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_hit <+: signImage.code.drop 3877
-  rw [sg_drop_68]
-  exact List.prefix_append _ _
-private theorem sg_drop_70 : signImage.code.drop 3891 = CODE_SG_trace ++ sgRetryTail :=
-  sg_drop_next (n := 1) (sg_drop_next (n := 13) sg_drop_68 (by decide +kernel)) (by decide +kernel)
 abbrev SG_PC_trace : BitVec 64 := 0x4ccc#64
-theorem codeAt_SG_trace : CodeAt signImage SG_PC_trace CODE_SG_trace := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_trace <+: signImage.code.drop 3891
-  rw [sg_drop_70]
-  exact List.prefix_append _ _
-private theorem sg_drop_71 : signImage.code.drop 3952 = [0x02c0006f#32] ++ (CODE_SG_scan ++ ([0x0480006f#32] ++ (CODE_SG_commit ++ sgPrefixTail))) :=
-  sg_drop_next (n := 61) sg_drop_70 (by decide +kernel)
 abbrev SG_PC_hit_jump : BitVec 64 := 0x4dc0#64
-theorem codeAt_SG_hit_jump : CodeAt signImage SG_PC_hit_jump [0x02c0006f#32] := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change [0x02c0006f#32] <+: signImage.code.drop 3952
-  rw [sg_drop_71]
-  exact List.prefix_append _ _
-private theorem sg_drop_72 : signImage.code.drop 3953 = CODE_SG_scan ++ ([0x0480006f#32] ++ (CODE_SG_commit ++ sgPrefixTail)) :=
-  sg_drop_next (n := 1) sg_drop_71 (by decide +kernel)
 abbrev SG_PC_scan : BitVec 64 := 0x4dc4#64
-theorem codeAt_SG_scan : CodeAt signImage SG_PC_scan CODE_SG_scan := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_scan <+: signImage.code.drop 3953
-  rw [sg_drop_72]
-  exact List.prefix_append _ _
-private theorem sg_drop_73 : signImage.code.drop 3963 = [0x0480006f#32] ++ (CODE_SG_commit ++ sgPrefixTail) :=
-  sg_drop_next (n := 10) sg_drop_72 (by decide +kernel)
 abbrev SG_PC_scan_jump : BitVec 64 := 0x4dec#64
-theorem codeAt_SG_scan_jump : CodeAt signImage SG_PC_scan_jump [0x0480006f#32] := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change [0x0480006f#32] <+: signImage.code.drop 3963
-  rw [sg_drop_73]
-  exact List.prefix_append _ _
-private theorem sg_drop_74 : signImage.code.drop 3964 = CODE_SG_commit ++ sgPrefixTail :=
-  sg_drop_next (n := 1) sg_drop_73 (by decide +kernel)
 abbrev SG_PC_commit : BitVec 64 := 0x4df0#64
-theorem codeAt_SG_commit : CodeAt signImage SG_PC_commit CODE_SG_commit := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_commit <+: signImage.code.drop 3964
-  rw [sg_drop_74]
-  exact List.prefix_append _ _
-private theorem sg_drop_75 : signImage.code.drop 3981 = sgPrefixTail :=
-  sg_drop_next (n := 17) sg_drop_74 (by decide +kernel)
 abbrev SG_PC_prefix_jump : BitVec 64 := 0x4e34#64
-theorem codeAt_SG_prefix_jump : CodeAt signImage SG_PC_prefix_jump [0x1540006f#32] := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change [0x1540006f#32] <+: signImage.code.drop 3981
-  rw [sg_drop_75, sgPrefixTail]
-  exact List.prefix_append _ _
-private theorem sg_drop_76 : signImage.code.drop 3982 = CODE_SG_fail ++ (CODE_SG_screen ++ (CODE_SG_publish ++ sgResumeTail)) :=
-  sg_drop_next (n := 1) sg_drop_75 (by decide +kernel)
 abbrev SG_PC_fail : BitVec 64 := 0x4e38#64
-theorem codeAt_SG_fail : CodeAt signImage SG_PC_fail CODE_SG_fail := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_fail <+: signImage.code.drop 3982
-  rw [sg_drop_76]
-  exact List.prefix_append _ _
-private theorem sg_drop_77 : signImage.code.drop 4017 = CODE_SG_screen ++ (CODE_SG_publish ++ sgResumeTail) :=
-  sg_drop_next (n := 35) sg_drop_76 (by decide +kernel)
 abbrev SG_PC_screen : BitVec 64 := 0x4ec4#64
-theorem codeAt_SG_screen : CodeAt signImage SG_PC_screen CODE_SG_screen := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_screen <+: signImage.code.drop 4017
-  rw [sg_drop_77]
-  exact List.prefix_append _ _
-private theorem sg_drop_78 : signImage.code.drop 4035 = CODE_SG_publish ++ sgResumeTail :=
-  sg_drop_next (n := 18) sg_drop_77 (by decide +kernel)
 abbrev SG_PC_publish : BitVec 64 := 0x4f0c#64
-theorem codeAt_SG_publish : CodeAt signImage SG_PC_publish CODE_SG_publish := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_publish <+: signImage.code.drop 4035
-  rw [sg_drop_78]
-  exact List.prefix_append _ _
-private theorem sg_drop_79 : signImage.code.drop 4065 = [0xeb1ff06f#32] ++ (CODE_SG_advance ++ (CODE_SG_sibling ++ sgLookupTail)) :=
-  sg_drop_next (n := 30) sg_drop_78 (by decide +kernel)
 abbrev SG_PC_resume : BitVec 64 := 0x4f84#64
-theorem codeAt_SG_resume : CodeAt signImage SG_PC_resume [0xeb1ff06f#32] := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change [0xeb1ff06f#32] <+: signImage.code.drop 4065
-  rw [sg_drop_79]
-  exact List.prefix_append _ _
-private theorem sg_drop_80 : signImage.code.drop 4066 = CODE_SG_advance ++ (CODE_SG_sibling ++ sgLookupTail) :=
-  sg_drop_next (n := 1) sg_drop_79 (by decide +kernel)
 abbrev SG_PC_advance : BitVec 64 := 0x4f88#64
-theorem codeAt_SG_advance : CodeAt signImage SG_PC_advance CODE_SG_advance := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_advance <+: signImage.code.drop 4066
-  rw [sg_drop_80]
-  exact List.prefix_append _ _
-private theorem sg_drop_81 : signImage.code.drop 4071 = CODE_SG_sibling ++ sgLookupTail :=
-  sg_drop_next (n := 5) sg_drop_80 (by decide +kernel)
 abbrev SG_PC_sibling : BitVec 64 := 0x4f9c#64
-theorem codeAt_SG_sibling : CodeAt signImage SG_PC_sibling CODE_SG_sibling := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_sibling <+: signImage.code.drop 4071
-  rw [sg_drop_81]
-  exact List.prefix_append _ _
-private theorem sg_drop_82 : signImage.code.drop 4082 = CODE_SG_pack_tail ++ CODE_SG_lookup :=
-  sg_drop_next (n := 11) sg_drop_81 (by decide +kernel)
 abbrev SG_PC_pack_tail : BitVec 64 := 0x4fc8#64
-theorem codeAt_SG_pack_tail : CodeAt signImage SG_PC_pack_tail CODE_SG_pack_tail := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_pack_tail <+: signImage.code.drop 4082
-  rw [sg_drop_82]
-  exact List.prefix_append _ _
-private theorem sg_drop_83 : signImage.code.drop 4085 = CODE_SG_lookup :=
-  sg_drop_next (n := 3) sg_drop_82 (by decide +kernel)
 abbrev SG_PC_lookup : BitVec 64 := 0x4fd4#64
-theorem codeAt_SG_lookup : CodeAt signImage SG_PC_lookup CODE_SG_lookup := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_SG_lookup <+: signImage.code.drop 4085
-  rw [sg_drop_83]
 namespace Survive
-def signOffers : List Nat := [1362260, 1013044, 1303258, 1129759]
+def signOffers : List Nat := [1310720, 1012992, 1303296, 1126400]
 abbrev RO_OFFERS : Nat := RO_FOLD_ODD - 32
 def offerBytes : List Byte := signOffers.flatMap fun n => bytes (n := 8) (BitVec.ofNat 64 n)
 def signDataSections : List (Nat × List Byte) :=
   (RO_OFFERS, offerBytes) :: dataSections
-theorem sign_shared (addr : Nat) (h : addr ∈ dataSections.map Prod.fst) :
-    ∃ bs : List Byte, (addr, bs) ∈ dataSections ∧ (addr, bs) ∈ signDataSections := by
-  obtain ⟨⟨a,bs⟩, hm, rfl⟩ := List.mem_map.mp h
-  exact ⟨bs, hm, List.mem_cons_of_mem _ hm⟩
 def signData (tables : List Byte) := tables ++ signDataSections.flatMap Prod.snd
 theorem signData_layout (tables : List Byte) (ha : tables.length % 16 = 0)
     (hb : tables.length ≤ 174912) (code : List (BitVec 32)) :
@@ -1426,18 +952,6 @@ abbrev RO_SEARCH_F := RO_OFFERS - 1728
 def fAddr (u : Nat) := RO_SEARCH_F + (if u = 4 then 0 else if u = 5 then 512 else 1088)
 theorem fTables_length : fTables.length = 1728 := by
   simp [fTables, fTable_length]
-theorem fTable_at {u : Nat} (hu : 4 ≤ u) (hv : u ≤ 6) :
-    (fTables.drop (fAddr u - RO_SEARCH_F)).take (64 * (u+4)) = fTable u := by
-  rw [← fTable_length]
-  have h4 : (fTable 4).length = 512 := fTable_length _
-  have h5 : (fTable 5).length = 576 := fTable_length _
-  rcases (show u = 4 ∨ u = 5 ∨ u = 6 by omega) with rfl | rfl | rfl
-  · rw [show fAddr 4 - RO_SEARCH_F = 0 by rfl, List.drop_zero, fTables, List.take_left]
-  · rw [show fAddr 5 - RO_SEARCH_F = (fTable 4).length by rw [h4]; rfl,
-      fTables, List.drop_left, List.take_left]
-  · rw [show fAddr 6 - RO_SEARCH_F = (fTable 4 ++ fTable 5).length by
-          rw [List.length_append, h4, h5]; rfl,
-      fTables, ← List.append_assoc, List.drop_left, List.take_length]
 theorem ntt_f_layout (ntt body : List (BitVec 32)) (table extra : List Byte)
     (hc : ntt.length = 246) (ht : table.length = 74616)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :

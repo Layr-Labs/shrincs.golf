@@ -34,7 +34,6 @@ theorem g4_tb (n0 n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ) (a b
 theorem map_tb4 (g : ℕ → ℕ) (n0 n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ) : mp (mp (mp (mp g))) (tb4 n0 n1 n2 n3 f) = tb4 n0 n1 n2 n3 fun a b c d => g (f a b c d) := by
   simp only [tb4, tb_rl, mp_rl]
 theorem gw_eq (N m B T : ℕ) : gw N m B T = gZ m (sN N) B T := by cases T <;> rfl
-theorem acS_cons (f : List ℕ → ℕ) (e : List ℕ) (l : List (List ℕ)) : acS f (e :: l) = f e + acS f l := rfl
 theorem fo_sum (f : List ℕ → ℕ) (st : ℕ → List (List ℕ) → List (List ℕ)) (H : ℕ → ℕ) (h : ∀ a r, acS f (st a r) = H a + acS f r) (z : List (List ℕ)) : ∀ l : List ℕ, acS f (fo st z l) = (l.map H).sum + acS f z
   | [] => by simp [fo]
   | a :: l => by

@@ -1001,27 +1001,5 @@ theorem mix_error {x y : ℚ} {v w E : ℕ} (a : bracket x v E) (b : bracket y w
   unfold bracket at *
   push_cast at *
   constructor <;> linarith only [a.1,a.2,b.1,b.2,e.1,e.2]
-theorem bucket_error {U : ℕ} (hu : Lane.Route U) (hq : q ≤ 28) (k j : ℕ) (hj : j < 79) :
-    bracket (bucket U (q := q) (byPop fine) j k) (bucketNat U q k j) Clip.err := by
-  have eq : bucket U (q := q) (byPop fine) j k =
-      value U (q := q) k (byPop fine) (test j) := by
-    rw [bucket,← score_eq hu,← score_eq hu,← umean_mul_left]
-    exact umean_congr fun z => mul_left_comm _ _ _
-  rw [eq,value_seed hu]
-  have h := mix_error (lane_error hu true q k j hj) (lane_error hu false q k j hj)
-  have size : cost q 14 + q + 1 ≤ Clip.err := by unfold cost Clip.err; omega
-  exact ⟨h.1,h.2.trans (add_le_add le_rfl (Nat.cast_le.mpr size))⟩
-theorem bins_of_scalar {U : ℕ} (hu : Lane.Route U) (hq : q ≤ 28) (active : ℕ → Bool)
-    (rs : List ℕ) (packed : ℕ → ℕ)
-    (checks : ∀ k ≤ 2, Fold.verifyFine (packed k) k rs = true)
-    (digits : ∀ j < 79, ∀ k ≤ 2, Fold.takeBin (packed k) j 384 = bucketNat U q k j) :
-    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
-  apply packed_bins hu active rs packed checks
-  intro j hj k hk
-  dsimp only
-  rw [digits j hj k hk,Nat.cast_add]
-  exact bucket_error hu hq k j hj
-theorem fine_allowance :
-    13*(78*24*2^20 + 30) + 5 + 5*(78*24*2^20 + 29) + 11 ≤ Clip.err := by decide
 end
 end Pair54.Row.Live

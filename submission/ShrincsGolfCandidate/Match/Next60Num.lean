@@ -22,13 +22,7 @@ def X (i : Nat) := [42963, 47003, 43863, 14319, 31893, 38883, 55173].getD i 0
 def XK : Nat := 14351
 def HB (l : Nat) := Match2769.Offers.hard l
 def FB (s : Nat) := HB (4+s)
-theorem dead_room : ∀ l < 3, mT l * (KH * NS (l+1)) ≤ 24 * 2^144 := by decide +kernel
-theorem room : ∀ l < 3, freshFail l ≤ 1 / 2^B (l+1) :=
-  fun l hl => by simpa [layer, hl] using (Match2769.Offers.retry_room l (by omega) (by omega)).2
-theorem room0 : ∀ s < 3, freshFail (4+s) ≤ 1 / 2^B 0 :=
-  fun s hs => by simpa [layer, show ¬4+s < 3 by omega] using (Match2769.Offers.retry_room (4+s) (by omega) (by omega)).2
 theorem keygen_ok : keygen + XK + 55 = BUDGET_KEYGEN := by decide +kernel
-theorem fuel_exp : 2^483 * 10^340 ≤ 27^340 := by decide +kernel
 def tr (i : Nat) : Shp :=
   if i < 4 then Signer.shp (Scheme.htShape i) else Signer.shp (Scheme.ftsShape i)
 def hardAt : Shp → Nat | .tip r => r | .join _ n l r => 2 * n + hardAt l + hardAt r
@@ -50,20 +44,6 @@ theorem hard_values :
     · exact e
     · exact f
     · exact g
-theorem times : (∀ l < 3, mT l + HB l ≤ 2^21) ∧ ∀ s < 3, mF + FB s ≤ 2^21 := by decide +kernel
-theorem err_list (i : Nat) (hi : i < 7) : errF (1 / 2 ^ 126) (tr i) ≤ (listErr i : ℝ) := by
-  have h := Signer.list_error i hi
-  interval_cases i <;> exact h
-theorem fail_sum : bound * errF (1/2^126) (tr 3) ≤ 1/2^136 ∧
-    (1/2^136 + 1/2^146 : ℝ) ≤ 1/2^128 := ⟨Signer.err_ht3, by norm_num⟩
-theorem list_fail : ∀ l < 3, bound * errF (1/2^126) (tr l) ≤ 1/2^ER l := by
-  intro l hl
-  interval_cases l
-  exacts [Signer.err_ht0, Signer.err_ht1, Signer.err_ht2]
-theorem top_fail : ∀ i < 3, bound * errF (1/2^126) (tr (4+i)) ≤ 1/2^37 := by
-  intro i hi
-  interval_cases i
-  exacts [Signer.err_fts4.trans (by norm_num), Signer.err_fts5.trans (by norm_num), Signer.err_fts6]
 def FS (u : Nat) := if u = 16 then 781497 else if u = 32 then 816707 else 821315
 def opC : Nat := 0
 def sibC (l : Nat) := L l * (w l - 1) - Match2769.cut l + Match2769.nCalls l
@@ -77,8 +57,8 @@ def pw (x n : Nat) : ℚ := powUp x (n.log2+1) n / (2^64 : ℚ)
 def zpow (n : Nat) := pw 18446798701602677395 n
 def kpow (n : Nat) := pw 18447261662779191468 n
 def rootN (i : Nat) := [20946453533620180142, 21198316063518515445, 21001810539649967312, 19243700799126430083, 20270382649128134776, 20694430931004049900, 21717445756260777078, 27564778938841928609].getD i 0
-def reserveN (i : Nat) := [5009877957, 6992525364, 4225977864, 1, 1081840380, 2310983838, 5094331743, 1].getD i 0
-def directN (i : Nat) := [25178756343728349203, 24632069015028921304, 25100562284396867910, 19243700799421777076, 23553826764326794244, 24046563382493288398, 25235288550825727135, 27564778939264985205].getD i 0
+def reserveN (i : Nat) := [4300718271, 6991448656, 4226453450, 1, 1071132364, 2288109804, 5043908232, 1].getD i 0
+def directN (i : Nat) := [25178756343019189517, 24632069015027844596, 25100562284397343496, 19243700799421777076, 23553826764316086228, 24046563382470414364, 25235288550775303624, 27564778939264985205].getD i 0
 def direct (i : Nat) : ℚ := directN i / (2^64 : ℚ)
 def costCap (i : Nat) := HB i + CR (layer i) + 100 + 1
 theorem reserve_ok : ∀ i < 7, i ≠ 3 →
@@ -93,7 +73,6 @@ theorem direct_ok : ∀ i < 7, i ≠ 3 →
   interval_cases i <;> decide +kernel
 theorem top_ok : ∀ i ∈ [3,7], penalty * (rootN i / (2^64 : ℚ)) + 1/2^64 ≤ direct i ∧
     direct i ≤ (if i = 3 then zpow (X 3) else kpow XK) := by decide +kernel
-theorem key_room : kpow (keygen + 50) * direct 7 ≤ 2^16 := by decide +kernel
 def newTree (l : Nat) := if l = 0 then 512 * 1101 + 154 else Match2769.tree l
 def newAcc : ℚ := ((2^201 * 1342575 * 271184 : Nat) : ℚ) / 2^256
 def rows : List Nat :=
@@ -111,13 +90,12 @@ def fFail (s : Nat) := z (8+s) * failRate (4+s)
 def avg (g : Nat → ℚ) := (325*g 0 + 138*g 1 + 5*g 2)/468
 def success (g : ℚ) := stage 2 * stage 1 * stage 0 * g * zT 3
 def failure (f : ℚ) := failC 2 + stage 2 * (failC 1 + stage 1 * (failC 0 + stage 0 * f))
-def k (i : Nat) : ℚ := if i = 0 then 14376850584069635109613/10^18 else 19432015044006/10^18
-def floorA : ℚ := 13804671266367422951984068412/10^24
-def floorB : ℚ := 18498184105446188115/10^24
+def k (i : Nat) : ℚ := if i = 0 then 14376850583655254007826/10^18 else 22822863674522/10^18
+def floorA : ℚ := 13804671265971996648627128696/10^24
+def floorB : ℚ := 21850791548534831452/10^24
 def floorAt (x : ℚ) := floorA + floorB*x
-def U : List Nat := [2033698370326197287, 2036275125258005994, 2038872290183137060, 2041490108561404647, 2044128827740215372, 2046788699032476189, 2049469977796383352, 2052172923517145657, 2054897799890696905, 2057644874909454287, 2060414420950181286, 2063206714864015572, 2066022038068724410, 2068860676643252127, 2071722921424626364, 2074609068107292039, 2077519417344944302, 2080454274854934101, 2083413951525322538, 2086398763524662723, 2089409032414590559, 2092445085265308661, 2095507254774050508, 2098595879386565589, 2101711301696550371, 2104793686456703901, 100000000000000]
+def U : List Nat := [2033708137459985576, 2036284916462586156, 2038882105679501859, 2041499948573547659, 2044138692495184776, 2046798588760429748, 2049479892730644626, 2052182863894261479, 2054907765950496147, 2057654866895107960, 2060424439108264000, 2063216759444568405, 2066032109325245065, 2068870772580198087, 2071664719295566282, 100000000000000]
 def Uq (j : Nat) : ℚ := (U.getD j 0 : ℚ) / 10^14
-theorem masses : ∀ s < 3, npos s * slot s * 468 = [325,138,5].getD s 0 * Z := by decide +kernel
 theorem affine : success (avg fStage) ≤ k 0 ∧ failure (avg fFail) ≤ k 1 := by
   constructor <;> decide +kernel
 theorem floors : ∀ s < 3, floorA ≤ success (fStage s) ∧ floorB ≤ failure (fFail s) := by
@@ -130,13 +108,13 @@ def atLevel (j : Nat) : ℚ :=
   let lo := floorAt v
   signRate * ((1-newAcc)*Uq j + newAcc*(k 0 + k 1*v +
     banned j*(Uq j-lo) + stale j*max 0 (v-lo)))
-theorem level : Uq 26 = 1 ∧ ∀ j < 26,
+theorem level : Uq 15 = 1 ∧ ∀ j < 15,
     floorAt (Uq (j+1)) ≤ Uq j ∧ atLevel j ≤ Uq j := by
   refine ⟨by decide +kernel, ?_⟩
   intro j hj
   interval_cases j <;> decide +kernel
 theorem moment_lt : z 0 * direct 3 * signRate * Uq 0 < 2^16 := by decide +kernel
-theorem signs : (∀ l < 4, 1 ≤ Sr l ∧ 1 ≤ zT l) ∧ (∀ j ≤ 26, 1 ≤ Uq j) ∧
+theorem signs : (∀ l < 4, 1 ≤ Sr l ∧ 1 ≤ zT l) ∧ (∀ j ≤ 15, 1 ≤ Uq j) ∧
     (∀ i < 2, 0 ≤ k i) ∧ (∀ i < 14, 1 ≤ z i) ∧ 0 ≤ signRate := by
   refine ⟨?_, ?_, by decide +kernel, ?_, by decide +kernel⟩
   all_goals intro i hi; interval_cases i <;> decide +kernel

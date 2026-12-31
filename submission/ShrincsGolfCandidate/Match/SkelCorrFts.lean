@@ -212,17 +212,6 @@ private def ftsModsOK (s o : Nat) : Prop := ∀ j < 8,
     bitsOn (ftsShape (4 + s)) (route (4 + s) o ++ route 3 j) =
       some (mNonce 4, 1 :: 1 :: 1 :: (List.range (4 + s)).map (ftsMod (4 + s)))
 private instance (s o : Nat) : Decidable (ftsModsOK s o) := by unfold ftsModsOK; infer_instance
-theorem bits_fts : ∀ s < 3, ∀ o < 2 ^ (4 + s), ∀ q < 8,
-    bitsOn (ftsShape (4 + s)) (route (4 + s) o ++ route 3 q) =
-      some (mNonce 4, 1 :: 1 :: 1 :: (List.range (4 + s)).map (ftsMod (4 + s))) := by
-  intro s hs o ho q hq
-  have e : ∀ b : Fin 4, ∀ i < 16, 16 * b.val + i < 2 ^ (4 + s) →
-      ftsModsOK s (16 * b.val + i) := by
-    interval_cases s <;> intro b <;> fin_cases b <;> decide +kernel
-  have h64 : 2 ^ (4 + s) ≤ 64 := by interval_cases s <;> decide
-  have t := e ⟨o / 16, by omega⟩ (o % 16) (Nat.mod_lt _ (by decide))
-  simp only [Nat.div_add_mod] at t
-  exact t ho q hq
 end ShrincsGolfCandidate.S2769.Corr
 end E1SkelCorrBits
 section E1SkelCorrWire
@@ -239,17 +228,12 @@ theorem auth0_join (l : Nat) {x : Node} (hx : InLeaf l x) : auth0Join l (auth0St
   unfold auth0Join auth0Strip
   dsimp only
   rw [Nat.div_add_mod', if_pos (show x.toNat < LEAF_RADIX l from hx), BitVec.ofNat_toNat, BitVec.setWidth_eq]
-theorem authTop_join {x : Node} (hx : InMerkle x) :
-    authTopJoin (authTopStrip x).1 (authTopStrip x).2 = some (x.toNat / 2 ^ mBit 3 1 / PK_R) :=
-  authTopJoinR5_fwd hx
 theorem topJoin_fwd {x cur : Node} {pkSum : Nat} (ha : agree (mMod 3 1) cur x = true)
     (hs : pkSum % PK_R = pkSumOf cur x) : topJoin pkSum (x.toNat / 2 ^ mBit 3 1 / PK_R) cur = x :=
   topJoinR5_fwd (beq_iff_eq.1 ha) hs
 theorem auth0_rem {l : Nat} (hl : l < 4) {x : Node} (hx : InLeaf l x) : (auth0Strip l x).1 < htAuth0HiRadix l * 2 ^ AUTH0_LO := by
   have h : ∀ l < 4, LEAF_RADIX l ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ AUTH0_LO) := carried_fit.2
   exact Nat.div_lt_of_lt_mul (lt_of_lt_of_le hx (h l hl))
-theorem authTop_rem {x : Node} (hx : InMerkle x) : (authTopStrip x).1 < AUTH_TOP_HI * 2 ^ 80 :=
-  authTopStripR5_rem hx
 end ShrincsGolfCandidate.S2769.Corr
 end E1SkelCorrWire
 section E1SkelCorrFts
@@ -367,7 +351,6 @@ theorem climb_fwd {U pos r ow lf : Nat} (hr : r ≠ 0) (nonce : Nat) {ds : List 
 def eOff (n : Nat) : Nat := min (ftsEdgeOff n) 46
 theorem eOff_eq : ∀ r < 15, ftsEdgeOff r = eOff r := by decide
 theorem edgeOff_succ : ∀ r < 15, eOff (r + 1) = eOff r + roundL r := by decide
-theorem roundL_pos (r : Nat) : 1 ≤ roundL r := by unfold CodeW.roundL; split_ifs <;> decide
 theorem U_pos (p : HTPos) : 0 < p.U := Nat.two_pow_pos _
 theorem group_index {r ow x : Nat} (hr : 1 ≤ r) (hr' : r < 14)
     (ho : ow < 512) (hx : x < 2 ^ roundL r) :
@@ -427,27 +410,6 @@ theorem group_lane {U pos r ow x : Nat} (tp : Node × Node) (hr : 1 ≤ r) (hr' 
     rw [if_neg hm, eval_seqM_range, getD_map_range _ _ hl]
     simp only [he, Bool.false_eq_true, if_false, evalWithAnswerFn_bind,
       evalWithAnswerFn_map, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, hm, ho']
-theorem finish_endpoint (pos : Nat) (tops : List (Node × Node)) (a b : Choice)
-    (k i : Nat) (x : BitVec 256) :
-    (evalWithAnswerFn h ((ftsCtx pos tops (a.digits 0)).finish k i x)).1 =
-    (evalWithAnswerFn h ((ftsCtx pos tops (b.digits 0)).finish k i x)).1 := by
-  match k with
-  | 0 =>
-    exact (save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2) (e := (a.digits 0).getD 2 0)
-      (S2769.digit_le a (r := 0) (by decide) 2) _).trans
-      (save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2) (e := (b.digits 0).getD 2 0)
-        (S2769.digit_le b (r := 0) (by decide) 2) _).symm
-  | 1 =>
-    exact (save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1) (e := (a.digits 0).getD 1 0)
-      (S2769.digit_le a (r := 0) (by decide) 1) _).trans
-      (save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1) (e := (b.digits 0).getD 1 0)
-        (S2769.digit_le b (r := 0) (by decide) 1) _).symm
-  | 2 =>
-    exact (save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0) (e := (a.digits 0).getD 0 0)
-      (S2769.digit_le a (r := 0) (by decide) 0) _).trans
-      (save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0) (e := (b.digits 0).getD 0 0)
-        (S2769.digit_le b (r := 0) (by decide) 0) _).symm
-  | _ + 3 => rfl
 def lvs (seeds : List Node) (pos U r ow : Nat) (tops : List (Node × Node)) (e : Nat) :
     List (Node × Node) := evalWithAnswerFn h (ftsLeavesM U seeds pos r ow tops
       (evalWithAnswerFn h (ftsMergeRowM pos U r tops)) e)
@@ -509,27 +471,5 @@ theorem eighth_stop (U pos ow lf : Nat) (ds : List Nat) (cur : List Node) (hlf :
   rw [ftsClimbM, evalWithAnswerFn_bind, eval_seqM_range]
   simp only [getD_map_range _ _ hi, List.map_map]
   rfl
-theorem own_length (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node)) (ow : Nat) :
-    (own h seed gd r tops ow).2.2.length = roundL r - (if r = 0 then 3 else 0) := by
-  rw [own, eval_owner]
-  dsimp only
-  by_cases hr : r = 0
-  · subst r
-    rw [show roundL 0 = 4 from rfl, eighth_stop h _ _ _ _ _ _ (S2769.leaf_lt gd.ch 0)]
-    rfl
-  · rw [if_neg hr, Nat.sub_zero]
-    exact climb_length h hr _ (S2769.leaf_lt gd.ch r) _ le_rfl _
-theorem rounds_length (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops,
-    (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.2.length = eOff n - 3
-  | 0, _, _ => rfl
-  | r + 1, hr, tops => by
-    rw [rounds_succ h seed gd (by omega), edgeOff_succ r (by omega)]
-    dsimp only
-    rw [List.length_append, rounds_length seed gd r (by omega), own_length]
-    by_cases h0 : r = 0
-    · subst r; rfl
-    · have h2 : ∀ i < 15, i ≠ 0 → 3 ≤ eOff i := by decide
-      have := h2 r hr h0
-      rw [if_neg h0]; omega
 end ShrincsGolfCandidate.S2769.Corr
 end E1SkelCorrFts

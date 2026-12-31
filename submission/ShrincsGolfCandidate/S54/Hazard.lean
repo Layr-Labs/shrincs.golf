@@ -1881,8 +1881,6 @@ def pack (x : Salt) : MRVal := BitVec.ofNat SALT_BITS x.val
 def unpack (r : MRVal) : Salt := (r.toNat : Salt)
 theorem pack_val (x : Salt) : (pack x).toNat = x.val :=
   Nat.mod_eq_of_lt ((salt_fits x).trans_le (by decide))
-theorem unpack_pack (x : Salt) : unpack (pack x) = x := by
-  rw [unpack, pack_val, ZMod.natCast_zmod_val]
 theorem pack_unpack {r : MRVal} (h : r.toNat < modulus) : pack (unpack r) = r := by
   apply BitVec.eq_of_toNat_eq
   rw [pack_val, unpack, ZMod.val_natCast, Nat.mod_eq_of_lt h]

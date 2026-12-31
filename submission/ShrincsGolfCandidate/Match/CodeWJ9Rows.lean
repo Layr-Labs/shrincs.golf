@@ -91,12 +91,6 @@ def inputG : Input := ⟨rowG, [
   (16929094568125628600753713, 1211132859364440311082781413522167723118460),
   (16929419790970207983999926, 1210807086607708953863338562323730343275686),
   (17168818726810079050162136, 993283648775159838156762621653457964764146)], 98, 24⟩
-theorem checkedG : inputG.Checked := by
-  have h := inputG.assemble (a := 8711423163684446597845055439) (b := 47230568634975399764682281632) (c := 3542979692597570148925534108833) (u := 692680531734403429476010) (v := 5813932951530698901178676) (z := 1936257650343121566090331061)
-    (inputG.fire_le 0 _ (by decide +kernel)) (inputG.fire_le 1 _ (by decide +kernel)) (inputG.fire_le 2 _ (by decide +kernel))
-    (inputG.cross_le 0 _ (by decide +kernel)) (inputG.cross_le 1 _ (by decide +kernel)) (inputG.cross_le 2 _ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel)
-  exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, h.1, h.2⟩
 def inputH : Input := ⟨rowH, [
   (11762852750541814797114979, 86918529750974205917902360580486235614995912),
   (11763078725322480411414658, 86902284287614988943937225592402841760575190),
@@ -226,18 +220,6 @@ theorem checkedO : inputO.Checked := by
     (by decide +kernel) (by decide +kernel)
   exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, h.1, h.2⟩
 def inputs := [inputG,inputH,inputI,inputJ,inputK,inputL,inputM,inputN,inputO]
-theorem checked (w : Window) (hw : w ∈ windows) : ∃ d ∈ inputs, d.w = w ∧ d.Checked := by
-  simp only [windows,List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact ⟨inputG,.head _,rfl,checkedG⟩
-  · exact ⟨inputH,.tail _ (.head _),rfl,checkedH⟩
-  · exact ⟨inputI,.tail _ (.tail _ (.head _)),rfl,checkedI⟩
-  · exact ⟨inputJ,.tail _ (.tail _ (.tail _ (.head _))),rfl,checkedJ⟩
-  · exact ⟨inputK,.tail _ (.tail _ (.tail _ (.tail _ (.head _)))),rfl,checkedK⟩
-  · exact ⟨inputL,.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))),rfl,checkedL⟩
-  · exact ⟨inputM,.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))),rfl,checkedM⟩
-  · exact ⟨inputN,.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))),rfl,checkedN⟩
-  · exact ⟨inputO,.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))),rfl,checkedO⟩
 end Price
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 def TopWeak : Prop :=
@@ -249,42 +231,4 @@ def StrongAt (w : Window) : Prop :=
 def SecondAt (w : Window) (m : ℕ) (k : ℝ≥0∞) : Prop :=
   ∀ {S : Finset HTPos} {P : J4.Params}, S54.ReferenceKey S P → m ≤ wgt S →
     Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME w.cap (k * ofQ (J7.m2Cap92 w.cap))
-theorem cap_le_top (w : Window) (hw : w ∈ windows) : w.cap ≤ rowO.cap := by
-  simp only [windows,List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-theorem weak_below (h : TopWeak) (w : Window) (hw : w ∈ windows)
-    {S : Finset HTPos} {P : J4.Params} (hp : S54.ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) :
-    MaxFormHyp P J3.rowCovered ShrincsGolf.LIFETIME w.cap PkE.circuitCharge (ofQ (3 * Match2769.c)) := by
-  have t := h hp hs
-  have le := cap_le_top w hw
-  have len : ShrincsGolf.LIFETIME + rowO.cap = (ShrincsGolf.LIFETIME + w.cap) + (rowO.cap - w.cap) := by omega
-  let mx := fun l => max PkE.circuitCharge (Ycov P J3.rowCovered l)
-  unfold MaxFormHyp at t ⊢
-  rw [len,← ev_cat P _ _ mx] at t
-  refine le_trans ?_ t
-  refine expectedValue_mono _ fun l => ?_
-  rw [← ev_const (sampleList P.dist (rowO.cap - w.cap)) (max PkE.circuitCharge (Ycov P J3.rowCovered l))]
-  refine expectedValue_mono _ fun l' => max_le_max le_rfl ?_
-  unfold Ycov
-  refine expectedValue_mono _ fun b => ?_
-  cases b
-  · exact le_rfl
-  · exact J7.cov_mono P J3.rowCovered J3.rowCovered_mono (fun _ hy => List.mem_append_left l' hy)
-theorem coverage_of_reference
-    (weak : TopWeak)
-    (strong : ∀ d ∈ Price.inputs, d.w ∈ windows → d.Checked → StrongAt d.w)
-    (second : ∀ d ∈ Price.inputs, d.w ∈ windows.tail → d.Checked →
-      SecondAt d.w Match2769.Zm 1 ∧ SecondAt d.w Match2769.Zw 5) : Coverage := by
-  have rest (w : Window) (hw : w ∈ windows.tail) : J7.Moments w.cap := by
-    obtain ⟨d,hd,rfl,h⟩ := Price.checked w (List.mem_of_mem_tail hw)
-    obtain ⟨a,b⟩ := second d hd hw h
-    exact ⟨J7.moment_of_reference a,J7.moment_of_reference b⟩
-  intro w hw
-  obtain ⟨d,hd,rfl,h⟩ := Price.checked w hw
-  refine ⟨⟨strong d hd hw h,fun hp hs => weak_below weak d.w hw hp hs⟩,?_⟩
-  change d.w ∈ rowG :: windows.tail at hw
-  rcases List.mem_cons.mp hw with g|tail
-  · rw [g]
-    exact (rest rowH List.mem_cons_self).mono (by decide) (by decide +kernel)
-  · exact rest d.w tail
 end ShrincsGolfCandidate.J9.Stride91

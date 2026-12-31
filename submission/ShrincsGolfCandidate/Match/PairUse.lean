@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.PairTab5
 set_option debug.skipKernelTC true
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Pair
-theorem tab_len : (tab 2).length = 41 ∧ (tab 3).length = 61 ∧ (tab 4).length = 91 := by decide +kernel
 section
 variable {R : Type*} [Fintype R] [DecidableEq R]
 theorem pair_law {b : ℕ} (hR : Fintype.card R = 2 ^ b) {t : ℕ} (ht : t < (tab b).length) {T : ℕ} (hT : T < thresholds (2 ^ b)) :
@@ -290,200 +289,24 @@ theorem gf256_ok : Triangle.Upper32 256 173 0 242 gf256 := by
 namespace GF
 open Cyclic
 set_option maxRecDepth 8192
-theorem g512x0_ok : Triangle.Upper32 512 72 0 7 g512x0 :=
-  Triangle.first_block (by decide) (by decide) (by decide) (by decide) ok512x0
-theorem g512x7_ok : Triangle.Upper32 512 72 7 19 g512x7 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x7
-theorem g512x26_ok : Triangle.Upper32 512 72 26 26 g512x26 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x26
-theorem g512x52_ok : Triangle.Upper32 512 72 52 27 g512x52 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x52
-theorem g512x79_ok : Triangle.Upper32 512 72 79 33 g512x79 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x79
-theorem g512x112_ok : Triangle.Upper32 512 72 112 33 g512x112 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x112
-theorem g512x145_ok : Triangle.Upper32 512 72 145 28 g512x145 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x145
-theorem g512x173_ok : Triangle.Upper32 512 72 173 23 g512x173 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x173
-theorem g512x196_ok : Triangle.Upper32 512 72 196 13 g512x196 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x196
-theorem g512x209_ok : Triangle.Upper32 512 72 209 13 g512x209 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok512x209
 end GF
 open GF in
 def gf512 :=
   g512x0 ++ g512x7 ++ g512x26 ++ g512x52 ++ g512x79 ++ g512x112 ++ g512x145 ++ g512x173 ++ g512x196 ++ g512x209
-set_option maxRecDepth 8192 in
-theorem gf512_len : gf512.length = 444 := by decide +kernel
-open GF in
-set_option maxRecDepth 8192 in
-theorem gf512_ok : Triangle.Upper32 512 72 0 222 gf512 := by
-  have h209 := g512x209_ok
-  have h196 := g512x196_ok.append h209 (by decide +kernel)
-  have h173 := g512x173_ok.append h196 (by decide +kernel)
-  have h145 := g512x145_ok.append h173 (by decide +kernel)
-  have h112 := g512x112_ok.append h145 (by decide +kernel)
-  have h79 := g512x79_ok.append h112 (by decide +kernel)
-  have h52 := g512x52_ok.append h79 (by decide +kernel)
-  have h26 := g512x26_ok.append h52 (by decide +kernel)
-  have h7 := g512x7_ok.append h26 (by decide +kernel)
-  exact g512x0_ok.append h7 (by decide +kernel)
 namespace GF
 open Cyclic
 set_option maxRecDepth 8192
-theorem g540x0_ok : Triangle.Upper32 540 70 0 7 g540x0 :=
-  Triangle.first_block (by decide) (by decide) (by decide) (by decide) ok540x0
-theorem g540x7_ok : Triangle.Upper32 540 70 7 19 g540x7 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x7
-theorem g540x26_ok : Triangle.Upper32 540 70 26 26 g540x26 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x26
-theorem g540x52_ok : Triangle.Upper32 540 70 52 27 g540x52 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x52
-theorem g540x79_ok : Triangle.Upper32 540 70 79 33 g540x79 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x79
-theorem g540x112_ok : Triangle.Upper32 540 70 112 33 g540x112 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x112
-theorem g540x145_ok : Triangle.Upper32 540 70 145 28 g540x145 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x145
-theorem g540x173_ok : Triangle.Upper32 540 70 173 23 g540x173 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x173
-theorem g540x196_ok : Triangle.Upper32 540 70 196 13 g540x196 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x196
-theorem g540x209_ok : Triangle.Upper32 540 70 209 13 g540x209 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok540x209
 end GF
 open GF in
 def gf540 :=
   g540x0 ++ g540x7 ++ g540x26 ++ g540x52 ++ g540x79 ++ g540x112 ++ g540x145 ++ g540x173 ++ g540x196 ++ g540x209
-set_option maxRecDepth 8192 in
-theorem gf540_len : gf540.length = 444 := by decide +kernel
-open GF in
-set_option maxRecDepth 8192 in
-theorem gf540_ok : Triangle.Upper32 540 70 0 222 gf540 := by
-  have h209 := g540x209_ok
-  have h196 := g540x196_ok.append h209 (by decide +kernel)
-  have h173 := g540x173_ok.append h196 (by decide +kernel)
-  have h145 := g540x145_ok.append h173 (by decide +kernel)
-  have h112 := g540x112_ok.append h145 (by decide +kernel)
-  have h79 := g540x79_ok.append h112 (by decide +kernel)
-  have h52 := g540x52_ok.append h79 (by decide +kernel)
-  have h26 := g540x26_ok.append h52 (by decide +kernel)
-  have h7 := g540x7_ok.append h26 (by decide +kernel)
-  exact g540x0_ok.append h7 (by decide +kernel)
 namespace GF
 open Cyclic
 set_option maxRecDepth 8192
-theorem g216x0_ok : Triangle.Upper32 216 342 0 7 g216x0 :=
-  Triangle.first_block (by decide) (by decide) (by decide) (by decide) ok216x0
-theorem g216x7_ok : Triangle.Upper32 216 342 7 19 g216x7 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x7
-theorem g216x26_ok : Triangle.Upper32 216 342 26 26 g216x26 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x26
-theorem g216x52_ok : Triangle.Upper32 216 342 52 26 g216x52 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x52
-theorem g216x78_ok : Triangle.Upper32 216 342 78 12 g216x78 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x78
-theorem g216x90_ok : Triangle.Upper32 216 342 90 16 g216x90 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x90
-theorem g216x106_ok : Triangle.Upper32 216 342 106 7 g216x106 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x106
-theorem g216x113_ok : Triangle.Upper32 216 342 113 16 g216x113 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x113
-theorem g216x129_ok : Triangle.Upper32 216 342 129 16 g216x129 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x129
-theorem g216x145_ok : Triangle.Upper32 216 342 145 6 g216x145 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x145
-theorem g216x151_ok : Triangle.Upper32 216 342 151 16 g216x151 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x151
-theorem g216x167_ok : Triangle.Upper32 216 342 167 14 g216x167 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x167
-theorem g216x181_ok : Triangle.Upper32 216 342 181 8 g216x181 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x181
-theorem g216x189_ok : Triangle.Upper32 216 342 189 16 g216x189 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x189
-theorem g216x205_ok : Triangle.Upper32 216 342 205 10 g216x205 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x205
-theorem g216x215_ok : Triangle.Upper32 216 342 215 11 g216x215 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x215
-theorem g216x226_ok : Triangle.Upper32 216 342 226 16 g216x226 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x226
-theorem g216x242_ok : Triangle.Upper32 216 342 242 16 g216x242 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x242
-theorem g216x258_ok : Triangle.Upper32 216 342 258 11 g216x258 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x258
-theorem g216x269_ok : Triangle.Upper32 216 342 269 16 g216x269 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x269
-theorem g216x285_ok : Triangle.Upper32 216 342 285 14 g216x285 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok216x285
 end GF
 open GF in
 def gf216 :=
   g216x0 ++ g216x7 ++ g216x26 ++ g216x52 ++ g216x78 ++ g216x90 ++ g216x106 ++ g216x113 ++ g216x129 ++ g216x145 ++ g216x151 ++ g216x167 ++ g216x181 ++ g216x189 ++ g216x205 ++ g216x215 ++ g216x226 ++ g216x242 ++ g216x258 ++ g216x269 ++ g216x285
-set_option maxRecDepth 8192 in
-theorem gf216_len : gf216.length = 598 := by decide +kernel
-open GF in
-set_option maxRecDepth 8192 in
-theorem gf216_ok : Triangle.Upper32 216 342 0 299 gf216 := by
-  have h285 := g216x285_ok
-  have h269 := g216x269_ok.append h285 (by decide +kernel)
-  have h258 := g216x258_ok.append h269 (by decide +kernel)
-  have h242 := g216x242_ok.append h258 (by decide +kernel)
-  have h226 := g216x226_ok.append h242 (by decide +kernel)
-  have h215 := g216x215_ok.append h226 (by decide +kernel)
-  have h205 := g216x205_ok.append h215 (by decide +kernel)
-  have h189 := g216x189_ok.append h205 (by decide +kernel)
-  have h181 := g216x181_ok.append h189 (by decide +kernel)
-  have h167 := g216x167_ok.append h181 (by decide +kernel)
-  have h151 := g216x151_ok.append h167 (by decide +kernel)
-  have h145 := g216x145_ok.append h151 (by decide +kernel)
-  have h129 := g216x129_ok.append h145 (by decide +kernel)
-  have h113 := g216x113_ok.append h129 (by decide +kernel)
-  have h106 := g216x106_ok.append h113 (by decide +kernel)
-  have h90 := g216x90_ok.append h106 (by decide +kernel)
-  have h78 := g216x78_ok.append h90 (by decide +kernel)
-  have h52 := g216x52_ok.append h78 (by decide +kernel)
-  have h26 := g216x26_ok.append h52 (by decide +kernel)
-  have h7 := g216x7_ok.append h26 (by decide +kernel)
-  exact g216x0_ok.append h7 (by decide +kernel)
 namespace GF
 open Cyclic
 set_option maxRecDepth 8192
@@ -538,54 +361,10 @@ theorem gf54_ok : Triangle.Upper32 54 334 0 156 gf54 := by
 namespace GF
 open Cyclic
 set_option maxRecDepth 8192
-theorem g60x0_ok : Triangle.Upper32 60 310 0 7 g60x0 :=
-  Triangle.first_block (by decide) (by decide) (by decide) (by decide) ok60x0
-theorem g60x7_ok : Triangle.Upper32 60 310 7 16 g60x7 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x7
-theorem g60x23_ok : Triangle.Upper32 60 310 23 27 g60x23 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x23
-theorem g60x50_ok : Triangle.Upper32 60 310 50 29 g60x50 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x50
-theorem g60x79_ok : Triangle.Upper32 60 310 79 7 g60x79 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x79
-theorem g60x86_ok : Triangle.Upper32 60 310 86 21 g60x86 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x86
-theorem g60x107_ok : Triangle.Upper32 60 310 107 9 g60x107 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x107
-theorem g60x116_ok : Triangle.Upper32 60 310 116 20 g60x116 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x116
-theorem g60x136_ok : Triangle.Upper32 60 310 136 11 g60x136 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x136
-theorem g60x147_ok : Triangle.Upper32 60 310 147 11 g60x147 :=
-  Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
-    by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok60x147
 end GF
 open GF in
 def gf60 :=
   g60x0 ++ g60x7 ++ g60x23 ++ g60x50 ++ g60x79 ++ g60x86 ++ g60x107 ++ g60x116 ++ g60x136 ++ g60x147
-set_option maxRecDepth 8192 in
-theorem gf60_len : gf60.length = 316 := by decide +kernel
-open GF in
-set_option maxRecDepth 8192 in
-theorem gf60_ok : Triangle.Upper32 60 310 0 158 gf60 := by
-  have h147 := g60x147_ok
-  have h136 := g60x136_ok.append h147 (by decide +kernel)
-  have h116 := g60x116_ok.append h136 (by decide +kernel)
-  have h107 := g60x107_ok.append h116 (by decide +kernel)
-  have h86 := g60x86_ok.append h107 (by decide +kernel)
-  have h79 := g60x79_ok.append h86 (by decide +kernel)
-  have h50 := g60x50_ok.append h79 (by decide +kernel)
-  have h23 := g60x23_ok.append h50 (by decide +kernel)
-  have h7 := g60x7_ok.append h23 (by decide +kernel)
-  exact g60x0_ok.append h7 (by decide +kernel)
 namespace GF
 open Cyclic
 set_option maxRecDepth 8192

@@ -238,9 +238,6 @@ theorem word_succ (j : ℕ) : word (j+1) = radix * word j := by
 def Paid (j M V z : ℕ) : Prop :=
   ∃ k : ℕ, k*word (j+1) + z*word j ≤ V ∧ V ≤ k*word (j+1) + M*word j
 variable {j M V z : ℕ}
-theorem weaken (A : Paid j M V z) {w : ℕ} (e : w≤z) : Paid j M V w := by
-  obtain ⟨k,h,p⟩ := A
-  exact ⟨k,(Nat.add_le_add_left (Nat.mul_le_mul_right _ e) _).trans h,p⟩
 theorem zero (j : ℕ) : Paid j 0 0 0 := by
   exact ⟨0,by simp,by simp⟩
 end Projection
@@ -347,16 +344,6 @@ theorem shiftBy {j i t : ℕ} (e : j+i=t) (A : Paid j M V z) :
     Paid t M (word i * V) z := by
   subst t
   exact shift _ A
-theorem select {ι : Type} [DecidableEq ι] (s : Finset ι) (m v : ι → ℕ) {a : ι} (ha : a ∈ s)
-    (H : Paid j (m a) (v a) z) (J : ∀ b ∈ s, Paid j (m b) (v b) 0) :
-    Paid j (∑ i ∈ s, m i) (∑ i ∈ s, v i) z := by
-  classical
-  have E : z = ∑ i ∈ s, if i=a then z else 0 := by simp [ha]
-  rw [E]
-  refine total _ fun i hi => ?_
-  split
-  next e => subst i; exact H
-  exact J _ hi
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
@@ -477,13 +464,6 @@ theorem covered {G : Curve} {W : ℕ} {u g : Signal}
   intro i l r h e
   rw [E,E,←S i l r h e]
   exact packed_at e (by omega) (by omega) _
-theorem sum_covers {W : ℕ} {f g : Signal} {F G : Curve}
-    (A : Covers W f F) (B : Covers W g G) :
-    Covers W (fun i l r => f i l r + g i l r) (fun z => F z + G z) :=
-  fun i l r h e => plus (A i l r h e) (B i l r h e)
-theorem mul_covers {W : ℕ} (a : ℕ) {f : Signal} {F : Curve} (A : Covers W f F) :
-    Covers W (fun i l r => a * f i l r) (fun z => a * F z) :=
-  fun i l r h e => times a (A i l r h e)
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening
@@ -776,14 +756,6 @@ theorem cost_le (W : ℕ) (l : Bool) (C D f : ℕ) (g : Signal) (i a b : ℕ) :
       fee l C D f g i a b + kernel false W l C D f i a b := by
   rw [kernel_mass]
   exact Mix.ceiling _ _ _ _ _
-theorem rounded {W : ℕ} {g : Signal} {G : Curve} (H : Covers W g G) (l : Bool)
-    (C D f i a b : ℕ) (h : a+b ≤ i) (p : i+f < W) :
-    Paid (target W) (kernel false W l C D f i a b * G false)
-      (kernel true W l C D f i a b * G true)
-      (16^f * cost l C D f g i a b - kernel false W l C D f i a b) := by
-  refine weaken (fee_paid H l C D f i a b h p) ?_
-  have E := cost_le W l C D f g i a b
-  omega
 end Projection
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Opening

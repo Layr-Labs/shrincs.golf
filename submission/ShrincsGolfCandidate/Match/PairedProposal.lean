@@ -96,8 +96,6 @@ elab "proposeFirst " r:ident : command =>
 proposeFirst frontRaw
 noncomputable def proposed (b x p d : Nat) :=
   bundle b 5 24 (End.field 164 (High.Up.fetch (High.Up.fetch frontRaw (8*x+p) []) d 0))
-theorem sampleF : proposed 832 3 2 0 = focus 832 3 2 0 ∧
-    proposed (832*24) 3 1 1 = focus (832*24) 3 1 1 := by decide +kernel
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 -- 2026-12-18, Kasimir. Propose the two second-column
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
@@ -167,8 +165,6 @@ proposeSecond rearW 32
 noncomputable def proposedB (U x y z p d : Nat) :=
   let v := if Nat.beq U 16 then rearR else rearW
   High.Up.fetch (High.Up.fetch v (36*x+6*y+z) []) (7*p+d) 0
-theorem sampleB : proposedB 32 1 2 0 2 0 = quickMix 32 1 2 0 2 0 ∧
-    proposedB 16 1 1 1 1 1 = quickMix 16 1 1 1 1 1 := by decide +kernel
 end Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal
 -- 2026-12-18, Kasimir. Check both orientations of the
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band.Proposal

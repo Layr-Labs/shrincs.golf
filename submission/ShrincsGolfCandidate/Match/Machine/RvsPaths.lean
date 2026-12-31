@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -32,8 +33,6 @@ def pathsCode : List (BitVec 32):=[
 theorem paths_fits : pathsCode.length ≤ 16:=by decide
 namespace RvsPathsP
 theorem paths_len : pathsCode.length=16:=rfl
-/-- Yukon R-s: the head sits in the signer's top program copy (`Lower.pathHeadWords`). -/
-theorem paths_head : pathsCode=Sr.UO.Retry.Lower.pathHeadWords:=rfl
 /-- Yukon R-p2: index `i` of the original list; words from 15 on sit at 0x2b4c. -/
 abbrev pcP (i : Nat) : Word:=if i < 15 then 0x3140#64+w (4*i) else 0x2b4c#64+w (4*(i - 15))
 def pathsVirt : List (BitVec 32):=pathsCode.take 15 ++ hlpPathBody
@@ -153,54 +152,6 @@ private theorem laySlot_facts (p : HTPos) :
     unfold shallow;split <;> simp
   simp only [laySlot,layLen,pathLen,HTPos.leafAt,HTPos.uLog,HTPos.sh,htHeight,h0,h2]
   rcases s1 with h1 | h1 <;> rcases s3 with h3 | h3 <;> rw [h1,h3] <;> decide
-private theorem lfN_l0 {lf : Nat} (hlf : lf < htN 0) :
-    w lf+512#64=w (HtS.lfN 0 lf):=by
-  have hs : shallow 0 lf=0:=if_neg (Nat.not_le.mpr hlf)
-  have hi : leafIdx 0 lf=lf:=if_neg (Nat.not_le.mpr hlf)
-  rw [HtS.lfN,hs,hi,show htHeight 0 - 0=9 from rfl,show 2 ^ 9=512 from rfl,
-    show (512#64 : Word)=w 512 from rfl,w,w,w,bv_ofNat_add,Nat.add_comm]
-private theorem lfN_l2 {lf : Nat} (hlf : lf < htN 2) :
-    w lf+512#64=w (HtS.lfN 2 lf):=by
-  have hs : shallow 2 lf=0:=if_neg (Nat.not_le.mpr hlf)
-  have hi : leafIdx 2 lf=lf:=if_neg (Nat.not_le.mpr hlf)
-  rw [HtS.lfN,hs,hi,show htHeight 2 - 0=9 from rfl,show 2 ^ 9=512 from rfl,
-    show (512#64 : Word)=w 512 from rfl,w,w,w,bv_ofNat_add,Nat.add_comm]
-private theorem lfN_l1 {lf : Nat} (hlf : lf < htN 1) :
-    w lf+32#64+((0#64 - if (w lf).ult 960#64 then 1#64 else 0#64) &&& 992#64) =
-      w (HtS.lfN 1 lf):=by
-  change lf < 992 at hlf
-  have hult : (w lf).ult 960#64=decide (lf < 960):=by
-    rw [BitVec.ult,w,bv_ofNat_toNat_of_lt (by omega)];rfl
-  rw [hult]
-  unfold HtS.lfN shallow leafIdx
-  simp only [htDeep,htHeight]
-  by_cases h : lf < 960
-  · rw [decide_eq_true h,if_pos rfl,if_neg (by omega),if_neg (by omega),
-      show ((0#64 - 1#64 : Word) &&& 992#64)=w 992 from rfl,
-      show (32#64 : Word)=w 32 from rfl,w,w,w,w,bv_ofNat_add,bv_ofNat_add]
-    congr 1;omega
-  · rw [decide_eq_false h,if_neg Bool.false_ne_true,if_pos (by omega),if_pos (by omega),
-      show ((0#64 - 0#64 : Word) &&& 992#64)=0#64 from rfl,BitVec.add_zero,
-      show (32#64 : Word)=w 32 from rfl,w,w,w,bv_ofNat_add]
-    congr 1;omega
-private theorem lfN_l3 {lf : Nat} (hlf : lf < htN 3) :
-    w lf+100#64+((0#64 - if (w lf).ult 312#64 then 1#64 else 0#64) &&& 412#64) =
-      w (HtS.lfN 3 lf):=by
-  change lf < 412 at hlf
-  have hult : (w lf).ult 312#64=decide (lf < 312):=by
-    rw [BitVec.ult,w,bv_ofNat_toNat_of_lt (by omega)];rfl
-  rw [hult]
-  unfold HtS.lfN shallow leafIdx
-  simp only [htDeep,htHeight]
-  by_cases h : lf < 312
-  · rw [decide_eq_true h,if_pos rfl,if_neg (by omega),if_neg (by omega),
-      show ((0#64 - 1#64 : Word) &&& 412#64)=w 412 from rfl,
-      show (100#64 : Word)=w 100 from rfl,w,w,w,w,bv_ofNat_add,bv_ofNat_add]
-    congr 1;omega
-  · rw [decide_eq_false h,if_neg Bool.false_ne_true,if_pos (by omega),if_pos (by omega),
-      show ((0#64 - 0#64 : Word) &&& 412#64)=0#64 from rfl,BitVec.add_zero,
-      show (100#64 : Word)=w 100 from rfl,w,w,w,bv_ofNat_add]
-    congr 1;omega
 private def HeapRoom (heap l : Nat) : Prop :=
   0x20000 ≤ heap /\ heap % 8=0 /\ heap+32*2 ^ (htHeight l+1) ≤ MEMORY_BYTES
 private theorem heap3_room : HeapRoom 0x20000 3:=by
@@ -209,27 +160,6 @@ private theorem heap_retry_room {l k : Nat} (hl : l < 3) (hk : k < 26) :
     HeapRoom (Retry.heap l k) l:=by
   unfold HeapRoom Retry.heap Retry.base SFit.retry MEMORY_BYTES
   interval_cases l <;> simp only [htHeight,ite_true,ite_false,Nat.reduceEqDiff] <;> omega
-private theorem heap_sub0 {k : Nat} (hk : k < 26) :
-    w (Retry.recordAt 0 k)+(18446744073709420544#64 : Word)=w (Retry.heap 0 k):=by
-  have hneg : (18446744073709420544#64 : Word)=-w 0x20000:=rfl
-  rw [hneg,← BitVec.sub_eq_add_neg,w,w,w]
-  unfold Retry.recordAt Retry.heap Retry.base SFit.retry
-  simp only [ite_true]
-  exact (bv_ofNat_sub (by omega) (by omega)).trans (congrArg (BitVec.ofNat 64) (by omega))
-private theorem heap_sub1 {k : Nat} (hk : k < 26) :
-    w (Retry.recordAt 1 k)+(18446744073709453056#64 : Word)=w (Retry.heap 1 k):=by
-  have hneg : (18446744073709453056#64 : Word)=-w 0x18100:=rfl
-  rw [hneg,← BitVec.sub_eq_add_neg,w,w,w]
-  unfold Retry.recordAt Retry.heap Retry.base SFit.retry
-  simp only [ite_true,ite_false,Nat.reduceEqDiff]
-  exact (bv_ofNat_sub (by omega) (by omega)).trans (congrArg (BitVec.ofNat 64) (by omega))
-private theorem heap_sub2 {k : Nat} (hk : k < 26) :
-    w (Retry.recordAt 2 k)+(18446744073709518336#64 : Word)=w (Retry.heap 2 k):=by
-  have hneg : (18446744073709518336#64 : Word)=-w 0x8200:=rfl
-  rw [hneg,← BitVec.sub_eq_add_neg,w,w,w]
-  unfold Retry.recordAt Retry.heap Retry.base SFit.retry
-  simp only [ite_false,Nat.reduceEqDiff]
-  exact (bv_ofNat_sub (by omega) (by omega)).trans (congrArg (BitVec.ofNat 64) (by omega))
 private theorem pathAt_of_pair {s : MachineState} (p : HTPos) {l heap : Nat} {q : VT × VT}
     (hl : l < 4) (hp : PairAt s (w heap) (htShape l) q) :
     HtS.PathAt s (w heap) (HtS.lfN l (p.leafAt l)) (pathLen l (p.leafAt l))

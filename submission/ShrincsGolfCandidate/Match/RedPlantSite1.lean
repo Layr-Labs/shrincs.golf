@@ -275,8 +275,6 @@ def siteAns (h : Hash) (v : CircuitVals) (s : Site) : BitVec 256 :=
 theorem siteAns_of_single (h : Hash) (v : CircuitVals) (s : Site) (hv : s.virtual = false) :
     siteAns h v s = h (canonicalQuery v s) := by
   simp only [siteAns, hv, Bool.false_eq_true, if_false]
-theorem leaf_parents (l : Fin 4) (t : TreeN l.val) (lf : Fin (htN l.val))
-    (i j : Fin (mNonce l.val)) : parents (.htLeaf l t lf i) = parents (.htLeaf l t lf j) := rfl
 def mergeQueries (s : Site) (tp : Node × Node) : List Query :=
   s.readSites.map fun a => siteQuery a [tp.1, tp.2]
 def mergeEval (h : Hash) (s : Site) (tp : Node × Node) : Node :=

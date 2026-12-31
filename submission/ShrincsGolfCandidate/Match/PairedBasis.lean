@@ -147,9 +147,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-theorem combine_orders (x y z : ℕ) :
-    mean4 x y y z = down (mask 79) (x + 2*y + z) 2 := by
-  rw [mean4,show (x+y)+(y+z) = x+2*y+z by omega]
 def separated (q k n : ℕ) : Lean.Elab.Command.CommandElabM Unit := do
   let books := if k = 1 then #[pairData 8 0,pairData 9 0] else
     #[pairData 8 8,pairData 8 9,pairData 9 9]

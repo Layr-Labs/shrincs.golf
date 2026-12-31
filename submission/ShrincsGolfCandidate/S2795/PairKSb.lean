@@ -5,35 +5,8 @@ open P512S Finset PowerSeries
 open P512G hiding cond_ble an_eq
 open scoped Nat
 set_option exponentiation.threshold 100000
-theorem B7e : B7 = 2 ^ 144 := rfl
 theorem B9e : B9 = 2 ^ 640 := rfl
 theorem tab_map {α : Type} (n : ℕ) (f : ℕ → α) : tab n f = (List.range n).map f := by rw [tab, mp_eq]
-theorem dt_tab {w B s m m' : ℕ} {f g : ℕ → ℕ} (hw : B = 2 ^ w) (hf : ∀ x ≤ s, f x ≤ m) (hg : ∀ x ≤ s, g x ≤ m') (hB : (s + 1) * (m * m') < B) : dt w s (pk B (tab (s + 1) f)) (rk B (tab (s + 1) g) 0) = ∑ x ∈ range (s + 1), f x * g x := by
-  have := dt_eq (L := List.range (s + 1)) (f := f) (g := g) (m := m) (m' := m') hw (fun a ha => hf a (by simpa [Nat.lt_succ_iff] using ha)) (fun a ha => hg a (by simpa [Nat.lt_succ_iff] using ha)) (by rwa [List.length_range]) (by simp)
-  rw [List.length_range, Nat.add_sub_cancel] at this
-  rw [tab_map, tab_map, this, sumR]
-theorem ix_eq (s : ℕ) : ix s = (List.range (s + 1)).flatMap fun x => (List.range (s - x + 1)).map fun z => (x, z) := by
-  unfold ix; rw [fm_eq]; congr 1; funext x; rw [mp_eq]; rfl
-theorem ix_mem {s : ℕ} {t : ℕ × ℕ} : t ∈ ix s ↔ t.1 + t.2 ≤ s := by
-  rw [ix_eq]; simp only [List.mem_flatMap, List.mem_map, List.mem_range]
-  constructor
-  · rintro ⟨x, hx, z, hz, rfl⟩; dsimp only; omega
-  · intro h; exact ⟨t.1, by omega, t.2, by omega, rfl⟩
-theorem ix_sum {M : Type*} [AddCommMonoid M] (s : ℕ) (f : ℕ × ℕ → M) : ((ix s).map f).sum = ∑ x ∈ range (s + 1), ∑ z ∈ range (s - x + 1), f (x, z) := by
-  have : ∀ l : List ℕ, ((l.flatMap fun x => (List.range (s - x + 1)).map fun z => (x, z)).map f).sum = (l.map fun x => ∑ z ∈ range (s - x + 1), f (x, z)).sum := by
-    intro l
-    induction l with
-    | nil => rfl
-    | cons a l ih => rw [List.flatMap_cons, List.map_append, List.sum_append, ih, List.map_cons, List.sum_cons, List.map_map, ← sumR]; rfl
-  rw [ix_eq, this, sumR]
-theorem ix_len {s : ℕ} (hs : s ≤ 28) : (ix s).length - 1 = ln s ∧ (ix s).length ≤ 435 ∧ ix s ≠ [] := by
-  have : ∀ s ≤ 28, (ix s).length - 1 = ln s ∧ (ix s).length ≤ 435 ∧ 0 < (ix s).length := by decide +kernel
-  obtain ⟨a, b, c⟩ := this s hs
-  exact ⟨a, b, List.length_pos_iff.mp c⟩
-theorem dt_ix {s m m' : ℕ} {f g : ℕ × ℕ → ℕ} (hs : s ≤ 28) (hf : ∀ t ∈ ix s, f t ≤ m) (hg : ∀ t ∈ ix s, g t ≤ m') (hB : 435 * (m * m') < B7) :
-    dt 144 (ln s) (pk B7 (mp f (ix s))) (rk B7 (mp g (ix s)) 0) = ∑ x ∈ range (s + 1), ∑ z ∈ range (s - x + 1), f (x, z) * g (x, z) := by
-  obtain ⟨a, b, c⟩ := ix_len hs
-  rw [← a, mp_eq, mp_eq, dt_eq B7e hf hg (lt_of_le_of_lt (Nat.mul_le_mul_right _ b) hB) c, ix_sum]
 theorem C_cm (c : ℚ) (p : PS) (n : ℕ) : coeff n (C c * p) = c * coeff n p := coeff_C_mul _ _ _
 noncomputable def sE (q : ℕ) (E : ℕ → ℕ → ℚ) (P P' : ℕ → PS) : PS := ∑ y' ∈ range (q + 1), (∑ y ∈ range (q - y' + 1), C (E y y') * P y) * P' y'
 theorem sE_cm (q : ℕ) (E : ℕ → ℕ → ℚ) (P P' : ℕ → PS) (i : ℕ) : coeff i (sE q E P P') = ∑ j ∈ range (i + 1), ∑ y' ∈ range (q + 1), ∑ y ∈ range (q - y' + 1), E y y' * coeff j (P y) * coeff (i - j) (P' y') := by
@@ -42,9 +15,6 @@ theorem sE_cm (q : ℕ) (E : ℕ → ℕ → ℚ) (P P' : ℕ → PS) (i : ℕ) 
   refine sum_congr rfl fun y' _ => ?_
   rw [cm]
   exact sum_congr rfl fun j _ => by rw [map_sum, sum_mul]; exact sum_congr rfl fun y _ => by rw [C_cm]
-theorem mul_le_cm {a b c : PS} {n : ℕ} (h : ∀ i ≤ n, coeff i a ≤ coeff i b) (hc : ∀ i ≤ n, 0 ≤ coeff i c) : coeff n (a * c) ≤ coeff n (b * c) := by
-  rw [cm, cm]
-  exact sum_le_sum fun i hi => mul_le_mul_of_nonneg_right (h i (by have := mem_range.mp hi; omega)) (hc _ (by omega))
 theorem eS_pp {B q m mE : ℕ} {s t : ℚ} {E : T2} {E' : ℕ → ℕ → ℚ} {N : List ℕ} {P : ℕ → PS} (hN : ∀ y ≤ q, PP B q m s (get 0 N y) (P y)) (s0 : 0 ≤ s) (hE : ∀ y y', y + y' ≤ q → 0 ≤ E' y y' ∧ E' y y' * t ≤ get 0 (get [] E y) y' ∧ get 0 (get [] E y) y' ≤ mE) {y' : ℕ} (hy : y' ≤ q) :
     PP B q ((q + 1) * (mE * m)) (t * s) (get 0 (eS q E N) y') (∑ y ∈ range (q - y' + 1), C (E' y y') * P y) := by
   have e : get 0 (eS q E N) y' = ∑ y ∈ range (q - y' + 1), get 0 (get [] E y) y' * get 0 N y := by
@@ -55,7 +25,6 @@ theorem eS_pp {B q m mE : ℕ} {s t : ℚ} {E : T2} {E' : ℕ → ℕ → ℚ} {
   exact ((hN y (by omega)).smul a s0 b).mono (Nat.mul_le_mul_right _ c)
 theorem mT_eq (q N M : ℕ) : mT (w9 *. Nat.succ q) N M = N * M % B9 ^ (q + 1) := by
   unfold mT; rw [md_eq, B9e, ← pow_mul]; rfl
-theorem tp_eq (q N : ℕ) : tp q N = N / B9 ^ q := by unfold tp; rw [sr_eq, B9e, ← pow_mul]; rfl
 theorem sl_eq (N k : ℕ) : sl N k = N / B9 ^ k % B9 := by unfold sl; rw [md_eq, sr_eq, B9e, ← pow_mul]; rfl
 theorem mS_pp {B q m m' : ℕ} {s s' : ℚ} {N N' : List ℕ} {P P' : ℕ → PS} (hN : ∀ y ≤ q, PP B q m s (get 0 N y) (P y)) (hN' : ∀ y ≤ q, PP B q m' s' (get 0 N' y) (P' y)) (s0' : 0 ≤ s') (hb : B = B9) (hB : (q + 1) * (m * m') < B) :
     PP B q ((q + 1) * ((q + 1) * (m * m'))) (s * s') (mS q (w9 *. Nat.succ q) N N') (∑ y ∈ range (q + 1), P y * P' y) := by
@@ -71,11 +40,6 @@ theorem eL_pp {B q n d m : ℕ} {γ : ℚ} (d0 : 0 < d) (hγ : γ = n / d) (h : 
   rw [ex, coeff_mk, hγ, div_pow]
   refine le_trans (le_of_eq ?_) (cl_le (by nrm; rw [fct_eq]; positivity))
   nrm; rw [fct_eq]; push_cast; have := f0 i; field_simp; norm_num
-theorem gm2 (f : List ℕ → ℕ) (h : f [] = 0) (T : P512K.T3) (x y : ℕ) : get 0 (get [] (mp (fun R => mp f R) T) x) y = f (get [] (get [] T x) y) := by
-  have g : ∀ {α β : Type} (f : α → β) (d : α) (l : List α) (i : ℕ), get (f d) (mp f l) i = f (get d l i) := fun f d l i => by rw [get_eq, get_eq, mp_eq, List.getD_map]
-  have a := g (fun R => mp f R) [] T x
-  change get [] _ x = _ at a
-  rw [a, ← h]; exact g f [] _ y
 noncomputable def qS (q : ℕ) (K : ℕ → ℕ → ℕ → ℚ) (e0 : ℚ) (x y : ℕ) : PS := mk fun j => if x + j ≤ q ∧ y ≤ x + j then K x j y * e0 ^ (x + j - y) / j ! else 0
 theorem qS_le {q : ℕ} {K : ℕ → ℕ → ℕ → ℚ} {f : Fam} {x z i : ℕ} (h : x + z + i ≤ q) : coeff i (g2 1 1 fun j k => mrg K f x j z k) = coeff i (sE q f.E (qS q K f.e0 x) (qS q K f.e0 z)) := by
   rw [g2, coeff_mk, sE_cm]
@@ -149,9 +113,6 @@ theorem qT_pp {q x y m : ℕ} {s : ℚ} {K : P512K.T3} {w : List ℕ} {p : PS} (
     split_ifs with c
     · exact h j c
     · rw [h0 j c]; simp
-theorem wj_ge (b j : ℕ) : ((b : ℚ) / 16) ^ j / j ! * 2 ^ 48 ≤ cl (b ^. j *. 2 ^. 48) (16 ^. j *. fct j) := by
-  refine cl_ge (by nrm; rw [fct_eq]; positivity) (le_of_eq ?_)
-  nrm; rw [fct_eq, div_pow]; push_cast; have := f0 j; field_simp; norm_num
 theorem kE_pp {q e0 : ℕ} {e : ℚ} {K1 : P512K.T3} {K : ℕ → ℕ → ℕ → ℚ} (he : e = e0 / 2 ^ 16) (k0 : ∀ a b x, 0 ≤ K a b x) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → K a b x ≤ rd3 K1 a b x / 2 ^ 40) (hq : q ≤ 28) {P : P512K.T3}
     (hP : P = kE q K1 (tab (Nat.succ q) fun k => cl (e0 ^. k *. 2 ^. 24) (2 ^. (16 *. k)))) (hb : bd3 (2 ^ 80) P = true) {x y : ℕ} (hx : x ≤ q) (hy : y ≤ q) :
     PP B9 q (2 ^ 128) (2 ^ 112) (get 0 (get [] (qT q P (tab (Nat.succ q) fun j => cl (2 ^. 48) (fct j))) x) y) (qS q K e x y) := by

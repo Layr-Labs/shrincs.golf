@@ -1215,22 +1215,6 @@ theorem leaf_run_base (valid : Site tab l) {co : List Nat} (space : Space src ds
   intro i hi
   have endAt := g.outs i (by unfold S54F.Row.size; omega)
   interval_cases i <;> exact endAt
-theorem fold_entry {s : MachineState} (l : Fin 4)
-    (data : DataAt (paddedFoldTable (row91 l)) (tabBase l) s) {i d : Nat}
-    (hi : i < 9) (hd : d < htW l) :
-    let a := tabBase l + tabOffset l i d
-    let r := row91 l
-    (s.getHalfword (BitVec.ofNat 64 a)).zeroExtend 64 = BitVec.ofNat 64 (payload r i d) ∧
-    (s.getHalfword (BitVec.ofNat 64 (a+2))).zeroExtend 64 =
-      BitVec.ofNat 64 (foldPrefixMask r (r.plain+i) d) :=
-  fold_entry_base l (tabBounds l) data hi hd
-theorem lookup_source (l : Fin 4) {c st n : Nat} {s : MachineState}
-    (ro : DataAt (paddedFoldTable (row91 l)) (tabBase l) s) (hc : c < (row91 l).size) (lo : (row91 l).plain ≤ c)
-    (height : st + (n+1) = (row91 l).top c) :
-    accessValid (pointer l c (n+1)) 2 = true ∧
-    (s.getHalfword (pointer l c (n+1))).zeroExtend 64 = BitVec.ofNat 64 (sourceAt (row91 l) c st) ∧
-    pointer l c (n+1) + 18446744073709551612#64 = pointer l c n :=
-  lookup_source_base l (tabBounds l) ro hc lo height
 theorem Buffers.init {l : Fin 4} {tree : Nat} {s : MachineState}
     (ro : DataAt (paddedFoldTable (row91 l)) (tabBase l) s)
     (tw : s.getMem 0x1008#64 = BitVec.ofNat 64 tree)
@@ -1242,16 +1226,6 @@ theorem Buffers.init {l : Fin 4} {tree : Nat} {s : MachineState}
 theorem Buffers.keep {l : Fin 4} {tree c : Nat} {v : S54F.Table} {s t : MachineState}
     (b : Buffers l tree c v s) (h : WalkFrame l c s t) : Buffers l tree c v t :=
   BuffersBase.keep (tabBounds l) b h
-theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54F.Table} {x : Node}
-    (code : LoopAt image base (plainAt l c)) (hlo : lf < 1024) (hc : c < (row91 l).size) (height : st + (n+1) = (row91 l).top c)
-    (b : Buffers l tree c v s) (h : WalkAt base l lf c st (n+1) x s) :
-    SimRun image s (hQuery ((row91 l).query (address tree lf) v c st x)) (stepsPer (plainAt l c))
-      (fun t ans k => WalkAt base l lf c (st+1) n (chainNodeOf ans) t ∧ WalkFrame l c s t ∧
-        k = ⟨stepsPer (plainAt l c),cyclesPer (plainAt l c),1,1⟩) :=
-  walk_step_base l (tabBounds l) code hlo hc height b h
-theorem run_chain (l : Fin 4) (c : Nat)
-    (link : CodeAt image base (loopCode (plainAt l c))) : RunChain image base l c :=
-  run_chain_base l c (tabBounds l) link
 theorem GenAt.restart (h : GenAt l tree lf src dst x c v s) :
     Buffers l tree 0 (fun _ _ => 0) s :=
   GenAtBase.restart h
@@ -1290,17 +1264,6 @@ theorem table_keep_high {l : Fin 4} {s t : MachineState}
     (fr : ∀ a : Word, 0x100000 ≤ a.toNat → t.getMem a = s.getMem a) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) t :=
   table_keep_high_base (tabBounds l) ro fr
-set_option maxHeartbeats 600000 in
-theorem leaf_run_keygen {image : Image} {base : Word} {s : MachineState}
-    {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
-    (link : CodeAt image base (leafCode 3)) (pc : s.pc = base)
-    (h : GenAtBase 0xfff9f0 3 tree lf src dst (startOf 3 co lf) 0 (fun _ _ => 0) s) :
-    SimRun image s (PairedVerify.NewRow.htLeafM 3 tree lf co false) (total 3 (row91 3).size).steps fun t y k =>
-      t.pc = next base (leafCode 3) ∧ y.1.length = 3 ∧ y.2 = [] ∧
-      (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
-      BuffersBase 0xfff9f0 3 tree 0 (fun _ _ => 0) t ∧ RegsPreserved walkRegs s t ∧
-      MemEqOutside (genRange dst) s t ∧ k = total 3 (row91 3).size :=
-  leaf_run_base (tab := 0xfff9f0) (l := 3) (co := co) (by unfold Site; decide) space hlo link pc h
 namespace Trace
 variable {j st n : Nat}
 open SFit (activeBase activeCount bitmap cacheEnd points)

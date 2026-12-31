@@ -150,8 +150,6 @@ def pairs (d : Fin 4) (F G : Table) (n m c e : ℕ) :=
   unitPrice 16 false n 0 fun i j => unitPrice 16 false m 0 fun x k =>
     cost d F c e i j (spare m x k) *
     cost d G (if d=2 then c else e) (if d=2 then e else c) x k (spare n i j)
-theorem unit_eq (U : ℕ) (s : Bool) (x b : ℕ) (g : Amount) :
-    unitPrice U s x b g = unitPrice 16 false x b g := rfl
 theorem pairs_ok (h : relation d a b) (hd : 1 < d) (hdv : divided d a b)
     (ha : population a 1=0) (hb : population b 1=0)
     (H : separate false U s t q 3 (readTable F) (readTable G))

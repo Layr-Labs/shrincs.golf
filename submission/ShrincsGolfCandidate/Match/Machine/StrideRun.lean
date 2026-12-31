@@ -377,11 +377,11 @@ def trial := 250
 theorem sg_prices : once = 273371356 ∧ offers = 4808321 ∧
     attempt = 1997043907 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
   repeat' constructor <;> decide
-theorem envelope : once + 15 * attempt + fuel * trial + 31765838775 = CYCLE_LIMIT := by
+theorem envelope : once + 26 * attempt + fuel * trial + 4882116548 = CYCLE_LIMIT := by
   rw [sg_prices.1, sg_prices.2.2.1]
   decide
 theorem sg_sum {startup tries trials n m : Nat}
-    (hs : startup ≤ once) (hn : n ≤ 15) (hm : m ≤ fuel)
+    (hs : startup ≤ once) (hn : n ≤ 26) (hm : m ≤ fuel)
     (ht : tries ≤ n * attempt) (hd : trials ≤ m * trial) :
     startup + tries + trials < CYCLE_LIMIT := by
   have ht' := ht.trans (Nat.mul_le_mul_right attempt hn)

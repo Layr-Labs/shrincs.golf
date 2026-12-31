@@ -26,7 +26,7 @@ theorem WinList.keep_heap (mem : ∀ a, 0xb80000 ≤ a ∧ a < 0xeda000 → cell
     obtain ⟨key,win⟩ := pair
     obtain ⟨a,b⟩ := h
     rw [List.length_cons] at len
-    have le : xs.length ≤ 25 := by unfold REJ_CAP at len; omega
+    have le : xs.length ≤ 25 := Nat.le_of_succ_le_succ len
     have room (i : Nat) (hi : i ≤ 22) :
         cell t (recordAt l xs.length + 8*i) = cell s (recordAt l xs.length + 8*i) := by
       apply mem
@@ -47,7 +47,7 @@ theorem WinList.keep (mem : Protected s t) {l : Nat} (hl : l < 3)
     {xs : List (Nat × Selected)} (len : xs.length ≤ REJ_CAP+1)
     (h : WinList s l xs) : WinList t l xs := WinList.keep_heap (fun a ha => mem a (.inr ha)) hl len h
 theorem PrefixAt.keep (mem : Protected s t) (h : PrefixAt s j cache) : PrefixAt t j cache := by
-  have cap : j ≤ 26 := h.count.trans (by decide)
+  have cap : j ≤ 26 := h.count
   have bad (a : Nat) (lo : 0x18100 ≤ a) (hi : a ≤ 0x18200)
       (xs : List Nat) (len : xs.length ≤ j) (b : BadList s a xs) : BadList t a xs := by
     induction xs with
@@ -665,7 +665,7 @@ def prepHoleSh : List (BitVec 32) := [
   0x006382b3#32, 0x4002b983#32, 0x4802b903#32, 0x945fe06f#32,
   0x54d58c63#32, 0x0005b023#32, 0x00858593#32, 0xff5ff06f#32]
 def code := first ++ (call1 ++ (second ++ (call2 ++ (skip ++ (scanCode ++ prepHoleSh)))))
-def reject : List (BitVec 32) := [0x001a8a93, 0xff1a8313, 0xc00312e3]
+def reject : List (BitVec 32) := [0x001a8a93, 0xfe6a8313, 0xc00312e3]
 def endFail : List (BitVec 32) := [0xc19ff06f]
 shrincs_block testBlock := symRun {} test 0x1000#64 1
 shrincs_block readBlock := symRun {} read 0x1000#64 5
@@ -811,7 +811,7 @@ theorem one_run (hc : At im pc) (hp : s.pc = pc+696)
     simp only [Result.obligs,firstBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,a.base,a.short]
     decide)
   have size := a.bans.count
-  replace size : j ≤ 26 := size.trans (by decide)
+  change j ≤ 26 at size
   have len := a.bans.b1.1
   have hn : (cell s 0x18058).toNat ≤ 26 := by
     rw [a.bans.b1.2.1,bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -858,7 +858,7 @@ theorem zero_run (hc : At im pc) (hp : t.pc = pc+716)
   have step := symRun_reloc secondBlock rfl hc.more t hp (by
     simp only [Result.obligs,secondBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,short]
     decide)
-  have size : j ≤ 26 := a.bans.count.trans (by decide)
+  have size : j ≤ 26 := a.bans.count
   have len := a.bans.b0.1
   have hn : (cell s 0x18060).toNat ≤ 26 := by
     rw [a.bans.b0.2.1,bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -919,16 +919,16 @@ theorem reject_run (hRej : CodeAt im (pc+1056) reject) (hp : s.pc = pc+1056) (ca
     ∃ t, Steps im s 3 3 t ∧ t.pc = (if j+1 > REJ_CAP then pc+1068 else pc+44) ∧
       t.getReg .x21 = w (j+1) ∧ RegsPreserved [.x6,.x21] s t ∧ ∀ q, t.getMem q = s.getMem q := by
   have inc : s.getReg .x21 + 1#64 = w (j+1) := by rw [x21]; exact bv_ofNat_add _ 1
-  have eq : s.getReg .x21 + 1#64 + 18446744073709551601#64 = 0#64 ↔ j+1 > REJ_CAP := by
-    change j ≤ 14 at cap
+  have eq : s.getReg .x21 + 1#64 + 18446744073709551590#64 = 0#64 ↔ j+1 > REJ_CAP := by
+    change j ≤ 25 at cap
     rw [inc,← BitVec.toNat_inj,BitVec.toNat_add,w,bv_ofNat_toNat_of_lt (by omega)]
-    change (j+1+18446744073709551601) % 2^64 = 0 ↔ j+1 > 14
+    change (j+1+18446744073709551590) % 2^64 = 0 ↔ j+1 > 25
     omega
   refine ⟨_,symRun_reloc rejectBlock rfl hRej s hp trivial,?_,inc,
     SymState.regsPreserved rfl s _,fun _ => rfl⟩
   simp only [SymState.toState_pc,rejectBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,ite_not]
   rw [BitVec.add_assoc] at eq
-  change s.getReg .x21 + 18446744073709551602#64 = 0#64 ↔ _ at eq
+  change s.getReg .x21 + 18446744073709551591#64 = 0#64 ↔ _ at eq
   simp only [eq]
   split
   · exact bv_reloc_off pc 1056 4108 1068 rfl
@@ -1252,7 +1252,7 @@ theorem lookup_run (hls : CodeAt im 0x47f0 loadLShift) (hh : CodeAt im 0x481c lo
   have dg0 : Mid.DigMem u0 gd := ⟨dg.pos, dg.leaf, dg.own0, dg.uLog, dg.leaves, dg.owners, dg.words⟩
   obtain ⟨v,sv,pv,sp,m,_,_,stride,key,lf,len,ptr⟩ := loadHdr_run hls hh p0 tag0 dg0
   rw [t3_0] at pv
-  have cap : j ≤ 26 := a.count.trans (by decide)
+  have cap : j ≤ 26 := a.count
   have wl := a.win l l.isLt
   have hn : (cell s (0x18040+8*l)).toNat ≤ 26 := by
     rw [wl.2.1,bv_ofNat_toNat_of_lt (by omega)]
@@ -1761,7 +1761,7 @@ def set : List (BitVec 32) := [0x006e5313, 0x00331313, 0x01d30333, 0x00033383, 0
 def joinSet : List (BitVec 32) := [0x01c0006f]
 def push : List (BitVec 32) := [0x000f3f83, 0x003f9313, 0x01d30333, 0x01c33023, 0x001f8f93, 0x01ff3023]
 def restore : List (BitVec 32) := [0x0001a1b7, 0x0001b403, 0x0081b483, 0x0101b903, 0x0181b983, 0x0201ba03, 0x0281ba83, 0x00001b37, 0x00fa0137, 0xb69ff0ef]
-def reject : List (BitVec 32) := [0x001a8a93, 0xff1a8313, 0xc00312e3]
+def reject : List (BitVec 32) := [0x001a8a93, 0xfe6a8313, 0xc00312e3]
 def endFail : List (BitVec 32) := [0xc19ff06f]
 def prepHoleR : List (BitVec 32) := [
   0x0078d893#32, 0x03961293#32, 0x0058e8b3#32, 0x00765613#32, 0x011fb423#32, 0x00cfb823#32,
@@ -1968,7 +1968,7 @@ theorem apply_bit (hc : At im pc) (hp : s.pc = pc+956) (h : PrefixAt s (j+1) cac
     unfold base k; split <;> omega
   have keep (d : Nat) (hd : 0x18040 ≤ d ∧ d < 0xeda000) : cell t d = cell s d :=
     fr _ (distinct (by omega) (by omega) (by omega))
-  have cap : j+1 ≤ 26 := h.count.trans (by decide)
+  have cap : j+1 ≤ 26 := h.count
   have h1 := h.b1.1
   have h0 := h.b0.1
   have one := bad_keep (t := t) h.b1.2.2 (fun _ _ => keep _ (by omega))
@@ -2008,7 +2008,7 @@ theorem push0 (hc : At im pc) (hp : s.pc = pc+992) (h : Pending s j cache)
     (len : s.getReg .x30 = w (0x18060)) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = pc+1016 ∧ Change s t ∧
       PrefixAt t (j+1) (cache.mark pos 0) := by
-  have cap : j+1 ≤ 26 := h.prefixAt.count.trans (by decide)
+  have cap : j+1 ≤ 26 := h.prefixAt.count
   have h0 := h.zero
   have h1 := h.one
   have bound := Short.pos_lt pos
@@ -2035,7 +2035,7 @@ theorem push1 (hc : At im pc) (hp : s.pc = pc+992) (h : Pending s j cache)
     (len : s.getReg .x30 = w (0x18058)) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = pc+1016 ∧ Change s t ∧
       PrefixAt t (j+1) (cache.mark pos 1) := by
-  have cap : j+1 ≤ 26 := h.prefixAt.count.trans (by decide)
+  have cap : j+1 ≤ 26 := h.prefixAt.count
   have h0 := h.zero
   have h1 := h.one
   have bound := Short.pos_lt pos
@@ -2164,16 +2164,16 @@ theorem reject_run (hc : At im pc) (hp : s.pc = pc+1056) (cap : j ≤ REJ_CAP)
     ∃ t, Steps im s 3 3 t ∧ t.pc = (if j+1 > REJ_CAP then pc+1068 else pc+44) ∧
       t.getReg .x21 = w (j+1) ∧ RegsPreserved [.x6,.x21] s t ∧ ∀ q, t.getMem q = s.getMem q := by
   have inc : s.getReg .x21 + 1#64 = w (j+1) := by rw [x21]; exact bv_ofNat_add _ 1
-  have eq : s.getReg .x21 + 1#64 + 18446744073709551601#64 = 0#64 ↔ j+1 > REJ_CAP := by
-    change j ≤ 14 at cap
+  have eq : s.getReg .x21 + 1#64 + 18446744073709551590#64 = 0#64 ↔ j+1 > REJ_CAP := by
+    change j ≤ 25 at cap
     rw [inc,← BitVec.toNat_inj,BitVec.toNat_add,w,bv_ofNat_toNat_of_lt (by omega)]
-    change (j+1+18446744073709551601) % 2^64 = 0 ↔ j+1 > 14
+    change (j+1+18446744073709551590) % 2^64 = 0 ↔ j+1 > 25
     omega
   refine ⟨_,symRun_reloc rejectBlock rfl hc.rejectAt s hp trivial,?_,inc,
     SymState.regsPreserved rfl s _,fun _ => rfl⟩
   simp only [SymState.toState_pc,rejectBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,ite_not]
   rw [BitVec.add_assoc] at eq
-  change s.getReg .x21 + 18446744073709551602#64 = 0#64 ↔ _ at eq
+  change s.getReg .x21 + 18446744073709551591#64 = 0#64 ↔ _ at eq
   simp only [eq]
   split
   · exact bv_reloc_off pc 1056 4108 1068 rfl

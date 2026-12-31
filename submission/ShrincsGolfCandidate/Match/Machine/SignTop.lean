@@ -105,7 +105,7 @@ def signRest (sk : SecretKey) (msg : Message) (z : TreeOut × Sparse.Cache) :
   | some pair =>
     let a ← hQuery (wirePrfMsg (skPrfOf sk) msg)
     Bud.pairedLoop searchP (Bud.againU fullUP) (skSeedOf sk) msg ⟨pair,z.2⟩ (saltSeed a) M_FTS 0 0 {}
-def cycleBound : Nat:=37020143225
+def cycleBound : Nat:=63943195366
 def signResult (spent : Nat) (e : Execution) (o : Option Sig) (blocks _calls : Nat) : Prop :=
   (if e.exit=.success then some (readBuffer e.state 80 S_BYTES) else none)=o /\
   e.compressions=blocks /\ spent+e.cycles ≤ cycleBound
@@ -156,7 +156,7 @@ def steps:=88+(1270+Loop.budget M_FTS 0)
 def cycles:=229+1294+Loop.budget M_FTS 0
 theorem cycle_account :
     SFit.layer 3+13707055+(cycles+1)=cycleBound /\
-    cycleBound+31699333511=CYCLE_LIMIT:=by
+    cycleBound+4776281370=CYCLE_LIMIT:=by
   constructor <;> decide
 theorem room : Release.budget+(steps+1) ≤ CYCLE_LIMIT /\
     SFit.layer 3+13707055+(cycles+1) < CYCLE_LIMIT:=by

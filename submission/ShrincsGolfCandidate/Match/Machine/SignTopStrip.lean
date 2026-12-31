@@ -134,7 +134,7 @@ def reduction : List (BitVec 32) := [
 def rightPrep : List (BitVec 32) :=
   args ++ [0x00019337,0x0001a3b7,0x80038393,0x06053283,0x06853e03,0x024000ef]
 def leftPrep : List (BitVec 32) := [0x4e038393,0x04053283,0x04853e03,0x014000ef]
-def enter : List (BitVec 32) := [0x019a7a37,0x000a0a13,0x00000a93,0x0f80006f]
+def enter : List (BitVec 32) := [0x02c68a37,0x03da0a13,0x00000a93,0x0f80006f]
 def retWord : List (BitVec 32) := [0x00008067]
 def redFill : List (BitVec 32) := reduction ++ (fillCode ++ retWord)
 def prepHoleS : List (BitVec 32) := [

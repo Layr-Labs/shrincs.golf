@@ -39,7 +39,7 @@ namespace Retry
 def base (i : Nat) : Nat := SFit.retry i
 def heap (l i : Nat) : Nat := base i + (if l = 0 then 0 else if l = 1 then 0x8000 else 0x18000)
 def recordAt (l i : Nat) : Nat := base i + 0x20000 + 256 * l
-theorem record_room {i : Nat} (hi : i ≤ 25) :
+theorem record_room {i : Nat} (hi : i ≤ REJ_CAP) :
     0xb80000 ≤ heap 0 i ∧ heap 0 i + 64 * tip0 0 ≤ heap 1 i ∧
     heap 1 i + 64 * tip0 1 ≤ heap 2 i ∧ heap 2 i + 64 * tip0 2 ≤ recordAt 0 i ∧
     (∀ l < 3, recordAt l i + 8 * (1 + htL (l + 1)) ≤ recordAt (l + 1) i) ∧
@@ -47,6 +47,7 @@ theorem record_room {i : Nat} (hi : i ≤ 25) :
   have words : ∀ l < 3, 8 * (1 + htL (l + 1)) ≤ 256 := by decide
   unfold heap recordAt base SFit.retry
   simp only [tip0, htN, ite_true, ite_false, Nat.reduceLT, Nat.reduceEqDiff] at *
+  unfold REJ_CAP at hi
   refine ⟨by omega, by omega, by omega, by omega, fun l hl => ?_, by omega, by omega⟩
   have := words l hl
   omega
@@ -326,14 +327,14 @@ theorem pair {q : VT × VT} (hl : l < 4) (cp : Copied s t a b (words l))
       first
       | exact relocate cp q.1 tl 2 (htHeight l-1) (by omega) f.1 (by omega) left
       | exact relocate cp q.2 tr 3 (htHeight l-1) (by omega) f.2 (by omega) right
-theorem retry_room {i : Nat} (hi : i ≤ 25) (hl : l < 3) :
+theorem retry_room {i : Nat} (hi : i ≤ REJ_CAP) (hl : l < 3) :
     0xb80000 ≤ Retry.heap l i ∧ Retry.heap l i % 8 = 0 ∧
     Retry.heap l i + 8*words l ≤ (if l = 2 then Retry.recordAt 0 i else Retry.heap (l+1) i) ∧
     Retry.recordAt 0 i + 4096 = SFit.retry (i+1) ∧ SFit.retry (i+1) ≤ 0xeda000 := by
   change i ≤ 25 at hi
   interval_cases l <;>
     simp [Retry.heap,Retry.recordAt,Retry.base,SFit.retry,words,htHeight] <;> omega
-theorem save_retry {i : Nat} {q : VT × VT} (hi : i ≤ 25) (hl : l < 3)
+theorem save_retry {i : Nat} {q : VT × VT} (hi : i ≤ REJ_CAP) (hl : l < 3)
     (hc : CodeAt im pc moveCode) (hp : s.pc = pc)
     (src : s.getReg .x10 = 0x60000) (dst : s.getReg .x11 = w (Retry.heap l i))
     (stop : s.getReg .x12 = w (0x60000+8*words l)) (h : PairAt s 0x60000 (htShape l) q) :

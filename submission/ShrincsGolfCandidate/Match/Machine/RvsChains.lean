@@ -687,7 +687,7 @@ private theorem recordAt_bounds {l : Fin 3} {k : Nat} (hk : k < 26) :
     (Retry.recordAt l k+8) % 8=0 /\
     Retry.recordAt l k+8+8*htL (l.val+1) ≤ MEMORY_BYTES /\
     slotA 133 ≤ Retry.recordAt l k+8:=by
-  have hroom:=Retry.record_room (i:=k) (by omega)
+  have hroom:=Retry.record_room (i:=k) (by unfold REJ_CAP;omega)
   have h1:=hroom.1
   have h2:=hroom.2.1
   have h3:=hroom.2.2.1

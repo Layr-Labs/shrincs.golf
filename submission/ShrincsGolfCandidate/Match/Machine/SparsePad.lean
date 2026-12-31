@@ -196,7 +196,7 @@ theorem commit (a : Ready s j l cache) (cap : j ≤ REJ_CAP)
       ∀ k < l.val, (wins k (insert cache l tree win).wins).length ≤ j := by
   obtain ⟨⟨old,one,zero⟩,remaining⟩ := a
   have hn : n ≤ j := by rw [len]; exact remaining _ le_rfl
-  replace cap : j ≤ 25 := cap.trans (by decide)
+  change j ≤ 25 at cap
   obtain ⟨lo,b,r,_⟩ := bounds l (show n < 26 by omega)
   have keep (d : Nat) (ha : d < count l ∨ count l+8 ≤ d) (hb : d < 0x19000) :
       cell t d = cell s d := by
@@ -654,7 +654,7 @@ theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
     let n := (wins l cache.wins).length
     have hn : n < 26 := by
       have bound : n ≤ j := r.2 _ le_rfl
-      replace cap : j ≤ 25 := cap.trans (by decide)
+      change j ≤ 25 at cap
       omega
     obtain ⟨u,kw,cw,hkw,hcw,st,pu,addr,mem,num,h⟩ := yes_run (win := win) fit hc pos x10 ptr q.digest hn
       (r.1.prefixAt.win l l.isLt).2.1 atPair (ok pair ans eq) digs

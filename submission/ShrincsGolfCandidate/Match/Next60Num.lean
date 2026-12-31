@@ -55,7 +55,7 @@ theorem err_list (i : Nat) (hi : i < 7) : errF (1 / 2 ^ 126) (tr i) ≤ (listErr
   have h := Signer.list_error i hi
   interval_cases i <;> exact h
 theorem fail_sum : bound * errF (1/2^126) (tr 3) ≤ 1/2^136 ∧
-    (1/2^136 + 1/2^129 : ℝ) ≤ 1/2^128 := ⟨Signer.err_ht3, by norm_num⟩
+    (1/2^136 + 1/2^146 : ℝ) ≤ 1/2^128 := ⟨Signer.err_ht3, by norm_num⟩
 theorem list_fail : ∀ l < 3, bound * errF (1/2^126) (tr l) ≤ 1/2^ER l := by
   intro l hl
   interval_cases l
@@ -115,7 +115,7 @@ def k (i : Nat) : ℚ := if i = 0 then 14376850584069635109613/10^18 else 194320
 def floorA : ℚ := 13804671266367422951984068412/10^24
 def floorB : ℚ := 18498184105446188115/10^24
 def floorAt (x : ℚ) := floorA + floorB*x
-def U : List Nat := [2033698370326197287, 2036275125258005994, 2038872290183137060, 2041490108561404647, 2044128827740215372, 2046788699032476189, 2049469977796383352, 2052172923517145657, 2054897799890696905, 2057644874909454287, 2060414420950181286, 2063206714864015572, 2066022038068724410, 2068860676643252127, 2071722921424626364, 100000000000000]
+def U : List Nat := [2033698370326197287, 2036275125258005994, 2038872290183137060, 2041490108561404647, 2044128827740215372, 2046788699032476189, 2049469977796383352, 2052172923517145657, 2054897799890696905, 2057644874909454287, 2060414420950181286, 2063206714864015572, 2066022038068724410, 2068860676643252127, 2071722921424626364, 2074609068107292039, 2077519417344944302, 2080454274854934101, 2083413951525322538, 2086398763524662723, 2089409032414590559, 2092445085265308661, 2095507254774050508, 2098595879386565589, 2101711301696550371, 2104793686456703901, 100000000000000]
 def Uq (j : Nat) : ℚ := (U.getD j 0 : ℚ) / 10^14
 theorem masses : ∀ s < 3, npos s * slot s * 468 = [325,138,5].getD s 0 * Z := by decide +kernel
 theorem affine : success (avg fStage) ≤ k 0 ∧ failure (avg fFail) ≤ k 1 := by
@@ -130,13 +130,13 @@ def atLevel (j : Nat) : ℚ :=
   let lo := floorAt v
   signRate * ((1-newAcc)*Uq j + newAcc*(k 0 + k 1*v +
     banned j*(Uq j-lo) + stale j*max 0 (v-lo)))
-theorem level : Uq 15 = 1 ∧ ∀ j < 15,
+theorem level : Uq 26 = 1 ∧ ∀ j < 26,
     floorAt (Uq (j+1)) ≤ Uq j ∧ atLevel j ≤ Uq j := by
   refine ⟨by decide +kernel, ?_⟩
   intro j hj
   interval_cases j <;> decide +kernel
 theorem moment_lt : z 0 * direct 3 * signRate * Uq 0 < 2^16 := by decide +kernel
-theorem signs : (∀ l < 4, 1 ≤ Sr l ∧ 1 ≤ zT l) ∧ (∀ j ≤ 15, 1 ≤ Uq j) ∧
+theorem signs : (∀ l < 4, 1 ≤ Sr l ∧ 1 ≤ zT l) ∧ (∀ j ≤ 26, 1 ≤ Uq j) ∧
     (∀ i < 2, 0 ≤ k i) ∧ (∀ i < 14, 1 ≤ z i) ∧ 0 ≤ signRate := by
   refine ⟨?_, ?_, by decide +kernel, ?_, by decide +kernel⟩
   all_goals intro i hi; interval_cases i <;> decide +kernel

@@ -162,7 +162,7 @@ def Simulates (laws : ListLaws) : Prop :=
   ∀ sk : SecretKey, ∃ (X : Type) (_ : Fintype X), Nonempty (Projection sk laws X)
 variable {sk : SecretKey} {laws : ListLaws} {X : Type} [Fintype X] (π : Projection sk laws X)
 theorem caps_le : pr (fun y : X × (Hi → BitVec 256) => π.good y.1 ∧
-    evalWithAnswerFn (π.oracle y.1 y.2) (allSigns sk) = false) ≤ (2 ^ 129)⁻¹ := by
+    evalWithAnswerFn (π.oracle y.1 y.2) (allSigns sk) = false) ≤ (2 ^ 146)⁻¹ := by
   rw [pr_prod]
   refine sum_div_card_le _ _ fun x => ?_
   let L := placesOf (π.values x) (π.target x) (π.lt x) laws
@@ -173,14 +173,14 @@ theorem caps_le : pr (fun y : X × (Hi → BitVec 256) => π.good y.1 ∧
     fun h => hn ⟨m, L.bad_of g _ sk (π.path x g hg) m h⟩
   exact Bool.false_ne_true (hf.symm.trans e)
 omit [Fintype Site] in
-theorem total_le : ((2 : ℝ≥0∞) ^ 136)⁻¹ + (2 ^ 129)⁻¹ ≤ (2 ^ 128)⁻¹ := by
+theorem total_le : ((2 : ℝ≥0∞) ^ 136)⁻¹ + (2 ^ 146)⁻¹ ≤ (2 ^ 128)⁻¹ := by
   have h : ∀ n : Nat, ((2 : ℝ≥0∞) ^ n)⁻¹ = qE (1 / 2 ^ n) := fun n => by
     unfold qE; push_cast
     rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
   rw [h, h, h, ← qE_add (by positivity) (by positivity)]
   exact qE_mono (by norm_num)
 theorem signerCap_exact (sim : Simulates laws) (sk : SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 129)⁻¹ := by
+    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
   obtain ⟨X, inst, ⟨p⟩⟩ := sim sk
   rw [← probEvent_eq_eq_probOutput, p.law]
   have e1 : pr (fun y : X × (Hi → BitVec 256) => ¬ p.good y.1) ≤ (2 ^ 136)⁻¹ :=

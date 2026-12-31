@@ -7,10 +7,11 @@ set_option debug.skipKernelTC true
 set_option Elab.async false
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf
-export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 nodeHiBit seedNode rOfAns rAt skPrfOf skSeedOf
+export ShrincsGolfCandidate.S2795 (R_BITS RVal Node nodeLo0 nodeLo1 nodeHiBit seedNode rOfAns rAt skPrfOf skSeedOf
   SKIP_K START_MAX WOTS_LEAF_BLOCKS TAG_CIRCUIT TAG_PRF TAG_PRF_MSG TAG_H_MSG TAG_H_WOTS KIND_H_HT KIND_BGS_NODE KIND_BGS_MERKLE LIFETIME EARLY_CAP)
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
-abbrev M_FTS : Nat := 46563389
+abbrev REJ_CAP : Nat := 14
+abbrev M_FTS : Nat := 26898432
 abbrev S_BYTES : Nat := 2753
 def htN : Nat → Nat | 0 => 512 | 1 => 992 | 2 => 512 | _ => 412
 def htDeep : Nat → Nat | 0 => 512 | 1 => 960 | 2 => 512 | _ => 312

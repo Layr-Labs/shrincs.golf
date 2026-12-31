@@ -62,7 +62,7 @@ def GoodD (g : α → BitVec 256) : BitVec 256 → Prop := HitS L.t3 (L.Alive g)
 def HitW (w : WotsLeaf) : BitVec 256 → Prop := HitS L.t3 fun p => wotsLeafAt w.l p = w
 def Heavy (g : α → BitVec 256) : Prop := Match2769.Zw ≤ wgt (Finset.univ.filter (L.Alive g))
 def Cap (m : Message) (g : α → BitVec 256) : Prop :=
-  ∃ β : List WotsLeaf, β.length = 26 ∧ Valid ∅ β ∧ (∀ w ∈ β, L.Fail g w) ∧ EB (L.GoodD g) (β.map L.HitW) ((L.mq m).map g)
+  ∃ β : List WotsLeaf, β.length = 15 ∧ Valid ∅ β ∧ (∀ w ∈ β, L.Fail g w) ∧ EB (L.GoodD g) (β.map L.HitW) ((L.mq m).map g)
 def NoGood (m : Message) (g : α → BitVec 256) : Prop := ∀ u ∈ (L.mq m).map g, ¬ L.GoodD g u
 theorem mq_nodup (m : Message) : (L.mq m).Nodup :=
   List.Nodup.map_on (fun x hx y hy h => L.pm_inj (by rw [List.mem_range'_1] at hx; exact lt_of_lt_of_le hx.2 (by decide)) (by rw [List.mem_range'_1] at hy; exact lt_of_lt_of_le hy.2 (by decide)) h)
@@ -137,19 +137,19 @@ theorem seq_le (m : Message) (β : List WotsLeaf) (hβ : Valid ∅ β) :
     · exact (pr_mono (Q := fun _ => False) fun g hg => h hg.1).trans (pr_false.le.trans bot_le)
   · refine (mul_le_mul' (L.fail_law _) le_rfl).trans (le_of_eq ?_)
     rw [prod_div, ← patW_valid β ∅ hβ, Finset.sdiff_empty]; ring
-theorem cap_le (m : Message) : pr (fun g => L.Heavy g ∧ L.Cap m g) ≤ (Match2769.Nc 26 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 26 := by
-  have h1 : pr (fun g => L.Heavy g ∧ L.Cap m g) ≤ pr fun g => ∃ β ∈ pats 26, Valid ∅ β ∧ (∀ w ∈ β.toFinset, L.Fail g w) ∧ L.Heavy g ∧
+theorem cap_le (m : Message) : pr (fun g => L.Heavy g ∧ L.Cap m g) ≤ (Match2769.Nc 15 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 15 := by
+  have h1 : pr (fun g => L.Heavy g ∧ L.Cap m g) ≤ pr fun g => ∃ β ∈ pats 15, Valid ∅ β ∧ (∀ w ∈ β.toFinset, L.Fail g w) ∧ L.Heavy g ∧
       EB (L.GoodD g) (β.map L.HitW) ((L.mq m).map g) := pr_mono fun g ⟨hh, β, hl, hv, hf, he⟩ =>
     ⟨β, hl ▸ mem_pats β, hv, fun w hw => hf w (List.mem_toFinset.1 hw), hh, he⟩
   refine h1.trans ((pr_exists_le _ _).trans ?_)
-  refine (Finset.sum_le_sum (g := fun β => patW ∅ β * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 26) fun β hβ => ?_).trans ?_
+  refine (Finset.sum_le_sum (g := fun β => patW ∅ β * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 15) fun β hβ => ?_).trans ?_
   · by_cases hv : Valid ∅ β
     · have := L.seq_le m β hv
-      rw [length_pats 26 β hβ] at this
+      rw [length_pats 15 β hβ] at this
       exact (pr_mono fun g hg => hg.2).trans this
     · exact (pr_mono (Q := fun _ => False) fun g hg => hv hg.1).trans (pr_false.le.trans bot_le)
   · rw [← Finset.sum_mul]
-    exact mul_le_mul' (patsum_le 26 ∅ (by rw [Finset.card_empty])) le_rfl
+    exact mul_le_mul' (patsum_le 15 ∅ (by rw [Finset.card_empty]; omega)) le_rfl
 theorem noGood_le (m : Message) : pr (fun g => L.Heavy g ∧ L.NoGood m g) ≤ (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS := by
   refine pr_le_ov (fun x => x ∈ L.mq m) _ _ fun g0 => ?_
   simp only [NoGood, L.heavy_ov, L.goodD_ov, L.mq_ov]
@@ -164,55 +164,63 @@ theorem noGood_le (m : Message) : pr (fun g => L.Heavy g ∧ L.NoGood m g) ≤ (
     rw [← e]; exact add_le_add hle le_rfl
   · exact (pr_mono (Q := fun _ => False) fun g hg => h hg.1).trans (pr_false.le.trans bot_le)
 end Places
-theorem cap_num : (Match2769.Nc 26 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 26 ≤ (2 ^ 483)⁻¹ := by
-  have h : Match2769.Nc 26 0 * 2 ^ 483 ≤ Match2769.Zw ^ 26 := Match2769.rejcap.1.trans (Nat.pow_le_pow_left Match2769.rejcap.2 26)
-  have hz : (Match2769.Zw : ℝ≥0∞) ^ 26 ≠ 0 := pow_ne_zero _ (by exact_mod_cast (by decide +kernel : Match2769.Zw ≠ 0))
-  have ht : (Match2769.Zw : ℝ≥0∞) ^ 26 ≠ ⊤ := ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)
-  generalize Match2769.Nc 26 0 = a at h ⊢
+theorem cap_num : (Match2769.Nc 15 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)⁻¹ ^ 15 ≤ (2 ^ 390)⁻¹ := by
+  have h : Match2769.Nc 15 0 * 2 ^ 390 ≤ Match2769.Zw ^ 15 := Match2769.rejcap.1.trans (Nat.pow_le_pow_left Match2769.rejcap.2 15)
+  have hz : (Match2769.Zw : ℝ≥0∞) ^ 15 ≠ 0 := pow_ne_zero _ (by exact_mod_cast (by decide +kernel : Match2769.Zw ≠ 0))
+  have ht : (Match2769.Zw : ℝ≥0∞) ^ 15 ≠ ⊤ := ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)
+  generalize Match2769.Nc 15 0 = a at h ⊢
   generalize Match2769.Zw = z at h hz ht ⊢
-  have h' : (a : ℝ≥0∞) * 2 ^ 483 ≤ (z : ℝ≥0∞) ^ 26 := by exact_mod_cast h
+  have h' : (a : ℝ≥0∞) * 2 ^ 390 ≤ (z : ℝ≥0∞) ^ 15 := by exact_mod_cast h
   rw [← ENNReal.inv_pow, ← div_eq_mul_inv]
   refine ENNReal.div_le_of_le_mul ?_
   rw [mul_comm, ← div_eq_mul_inv]
   exact (ENNReal.le_div_iff_mul_le (Or.inl (pow_ne_zero _ two_ne_zero)) (Or.inl (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))).2 h'
-private theorem fuel_bound {a b : Nat} (hb : 0 < b) (h : 340 * b ≤ M_FTS * a) : (1 - (a : ℝ≥0∞) / b) ^ M_FTS ≤ (2 ^ 483)⁻¹ := by
+private theorem fuel_bound {a b : Nat} (hb : 0 < b) (h : 268 * b ≤ M_FTS * a) : (1 - (a : ℝ≥0∞) / b) ^ M_FTS ≤ (2 ^ 386)⁻¹ := by
   have hb' : (0 : ℝ) < b := by exact_mod_cast hb
   have e : (a : ℝ≥0∞) / b = ENNReal.ofReal ((a : ℝ) / b) := by
     rw [ENNReal.ofReal_div_of_pos hb', ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
-  have hy : 340 ≤ (M_FTS : ℝ) * ((a : ℝ) / b) := by
+  have hy : 268 ≤ (M_FTS : ℝ) * ((a : ℝ) / b) := by
     rw [← mul_div_assoc, le_div_iff₀ hb']; exact_mod_cast h
   generalize (a : ℝ) / b = y at e hy
   rw [e, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by nlinarith)]
   have h1 : ENNReal.ofReal (1 - y) ≤ ENNReal.ofReal (Real.exp (-y)) := ENNReal.ofReal_le_ofReal (by linarith [Real.add_one_le_exp (-y)])
   refine (pow_le_pow_left' h1 _).trans ?_
   rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
-  have h2 : Real.exp ((M_FTS : Nat) * -y) ≤ ((2 : ℝ) ^ 483)⁻¹ := by
-    have : ((2 : ℝ) ^ 483)⁻¹ = Real.exp (-((483 : Nat) * Real.log 2)) := by rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+  have h2 : Real.exp ((M_FTS : Nat) * -y) ≤ ((2 : ℝ) ^ 386)⁻¹ := by
+    have : ((2 : ℝ) ^ 386)⁻¹ = Real.exp (-((386 : Nat) * Real.log 2)) := by rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num)]
     rw [this]
     have hl := Real.log_two_lt_d9
     apply Real.exp_le_exp.2
     norm_num [M_FTS] at hy ⊢; linarith
   refine (ENNReal.ofReal_le_ofReal h2).trans (le_of_eq ?_)
   rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
-theorem fuel_num : (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS ≤ (2 ^ 483)⁻¹ := by
-  have h : 340 * 2 ^ 256 ≤ M_FTS * (Match2769.Zw * (2 ^ 70 * 255 * 2 ^ 102 * PairedVerify.mult)) := by decide +kernel
+theorem fuel_num : (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS ≤ (2 ^ 386)⁻¹ := by
+  have h : 268 * 2 ^ 256 ≤ M_FTS * (Match2769.Zw * (2 ^ 70 * 255 * 2 ^ 102 * PairedVerify.mult)) := by decide +kernel
   have hc : Fintype.card (BitVec 256) = 2 ^ 256 := S2795.Budgets.card_bitVec_any 256
   rw [← card_selection, ← hc] at h
   unfold unitW
   rw [← mul_div_assoc, ← Nat.cast_mul]
   exact fuel_bound (hc ▸ Nat.two_pow_pos 256) h
-theorem table_le {α : Type} [Fintype α] [DecidableEq α] (L : Places α) : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ (2 ^ 146)⁻¹ := by
+set_option exponentiation.threshold 1000 in
+theorem total_num' : ENNReal.ofReal ((1 / 2 ^ 160 : ℚ) : ℝ) + (2 : ℝ≥0∞) ^ 256 * ((2 ^ 390)⁻¹ + (2 ^ 386)⁻¹) ≤ (2 ^ 129)⁻¹ := by
+  have e : ∀ n : Nat, ((2 : ℝ≥0∞) ^ n)⁻¹ = ENNReal.ofReal ((2 ^ n : ℝ)⁻¹) := fun n => by
+    rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  have e2 : (2 : ℝ≥0∞) ^ 256 = ENNReal.ofReal (2 ^ 256) := by rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  rw [e, e, e, e2, ← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  apply ENNReal.ofReal_le_ofReal
+  norm_num
+theorem table_le {α : Type} [Fintype α] [DecidableEq α] (L : Places α) : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ (2 ^ 129)⁻¹ := by
   have h1 : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ pr (fun g => ¬ L.Heavy g) +
       pr fun g => ∃ m ∈ (Finset.univ : Finset Message), (L.Heavy g ∧ L.Cap m g) ∨ (L.Heavy g ∧ L.NoGood m g) := by
     refine (pr_mono fun g ⟨m, hg⟩ => ?_).trans (pr_or_le _ _)
     by_cases hh : L.Heavy g
     · exact .inr ⟨m, Finset.mem_univ _, hg.imp (fun x => ⟨hh, x⟩) fun x => ⟨hh, x⟩⟩
     · exact .inl hh
-  have h2 : ∀ m ∈ (Finset.univ : Finset Message), pr (fun g => (L.Heavy g ∧ L.Cap m g) ∨ (L.Heavy g ∧ L.NoGood m g)) ≤ (2 ^ 483)⁻¹ + (2 ^ 483)⁻¹ :=
+  have h2 : ∀ m ∈ (Finset.univ : Finset Message), pr (fun g => (L.Heavy g ∧ L.Cap m g) ∨ (L.Heavy g ∧ L.NoGood m g)) ≤ (2 ^ 390)⁻¹ + (2 ^ 386)⁻¹ :=
     fun m _ => (pr_or_le _ _).trans (add_le_add ((L.cap_le m).trans cap_num) ((L.noGood_le m).trans fuel_num))
   have hc : ((Finset.univ : Finset Message).card : ℝ≥0∞) = 2 ^ 256 := by
     rw [Finset.card_univ, show Fintype.card Message = 2 ^ 256 from S2795.Budgets.card_bitVec_any 256, Nat.cast_pow, Nat.cast_ofNat]
   refine h1.trans ((add_le_add L.heavy_tail ((pr_exists_le _ _).trans (Finset.sum_le_card_nsmul _ _ _ h2))).trans ?_)
   rw [nsmul_eq_mul, hc]
-  exact total_num
+  exact total_num'
 end ShrincsGolfCandidate.S2769.CapU

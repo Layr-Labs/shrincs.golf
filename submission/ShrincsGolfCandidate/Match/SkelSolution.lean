@@ -1266,7 +1266,7 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout:Layout} {image:Pro
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 theorem signer_total (sk:SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
+    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 129)⁻¹ := by
   let _:Finite Site := Red.PkACD.finite_site
   let _:Fintype Site := Fintype.ofFinite _
   exact CapU.signerCap_exact (simulates CapU.listLaws) sk

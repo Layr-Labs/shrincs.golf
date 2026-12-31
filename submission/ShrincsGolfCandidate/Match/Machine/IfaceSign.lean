@@ -304,11 +304,11 @@ theorem tr_prices:trBl 0=sgTreeBlocks 0 95426∧trBl 1=sgTreeBlocks 1 99874 ∧
 def SG_ONCE:Nat:=SFit.once
 def SG_TRY:Nat:=SFit.attempt
 theorem sg_prices:SG_OFFERS=4808321∧SG_D=8329072∧SG_ONCE=273371356 ∧
-    SG_TRY=1997043907∧REJ_CAP+1=26∧M_FTS=46563389:=by
+    SG_TRY=1997043907∧REJ_CAP+1=15∧M_FTS=26898432:=by
   repeat' constructor <;> decide
 namespace SFit
 theorem sg_room :
-    once+(REJ_CAP+1)*attempt+M_FTS*trial+4882116548=CYCLE_LIMIT ∧
+    once+(REJ_CAP+1)*attempt+M_FTS*trial+31765838775=CYCLE_LIMIT ∧
     once+(REJ_CAP+1)*attempt+M_FTS*trial<CYCLE_LIMIT :=
   ⟨envelope,sg_sum (n:=REJ_CAP+1) (m:=M_FTS) le_rfl (by decide)
     le_rfl le_rfl le_rfl⟩
@@ -317,9 +317,9 @@ end SFit
 theorem sg_sum:SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial<CYCLE_LIMIT :=
   SFit.sg_room.2
 theorem sg_room :
-    SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial+4882116548=CYCLE_LIMIT ∧
-    SG_ONCE+(REJ_CAP+1)*(SG_TRY+39*SG_OFFERS)+M_FTS*SFit.trial<CYCLE_LIMIT ∧
-    CYCLE_LIMIT≤SG_ONCE+(REJ_CAP+1)*(SG_TRY+40*SG_OFFERS)+M_FTS*SFit.trial :=
+    SG_ONCE+(REJ_CAP+1)*SG_TRY+M_FTS*SFit.trial+31765838775=CYCLE_LIMIT ∧
+    SG_ONCE+(REJ_CAP+1)*(SG_TRY+440*SG_OFFERS)+M_FTS*SFit.trial<CYCLE_LIMIT ∧
+    CYCLE_LIMIT≤SG_ONCE+(REJ_CAP+1)*(SG_TRY+441*SG_OFFERS)+M_FTS*SFit.trial :=
   ⟨SFit.sg_room.1,by decide,by decide⟩
 end ShrincsGolfCandidate.S2769.Machine
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link

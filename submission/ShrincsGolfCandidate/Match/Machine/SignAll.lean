@@ -122,5 +122,5 @@ theorem verify_byteSize':(images69 .verify).byteSize=7185:=verify_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=27535:=by
   rw [keygen_byteSize,sign_byteSize,verify_byteSize']
-abbrev relocatedSignBytes : Nat := 4 * 3062 + 2406
+abbrev relocatedSignBytes : Nat := 4 * 3061 + 2406
 end ShrincsGolfCandidate.S2769.Machine.Survive

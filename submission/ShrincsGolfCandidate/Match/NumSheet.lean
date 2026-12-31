@@ -94,6 +94,6 @@ theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*
 theorem fresh : ∀ l < 4, (NS l^14 + (NX l - NS l)^14 * 2^B l) * Z ≤ wt l * (2^B l * NS l^14) ∧ (Z : ℚ) * pL l ≤ wt l := by decide +kernel
 def Nc : Nat → Nat → Nat | 0, _ => 1 | n+1, j => (25*36 + wt 0 + wt 2 + wt 3 + 512*36*j) * Nc n j + wt 1 * Nc n (j+1)
 theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 ∧ 299 ≤ (33-7)*(N 3/32) := by decide +kernel
-theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
+theorem rejcap : Nc 15 0 * 2^390 ≤ (Z - 3*Z/16)^15 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 theorem fuel : (340:ℚ) ≤ 46563389 * (13/16) * acc ∧ 340 * 2^256 ≤ 46563389 * (Zw * (2^70 * 255^13 * (Q2 * K_MSG))) := by decide +kernel
 end Match2769

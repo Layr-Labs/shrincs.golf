@@ -890,7 +890,7 @@ theorem slot_keep (a : Store.Ready s j l cache) (cap : j ≤ REJ_CAP)
     (mem : MemEqOutside (Store.effects l cache) s t) :
     t.getMem (Carry.slot (parent l)) = s.getMem (Carry.slot (parent l)) := by
   have n := a.2 l le_rfl
-  change j ≤ 25 at cap
+  replace cap : j ≤ 25 := cap.trans (by decide)
   obtain ⟨lo,sep,_,_⟩ := Store.bounds l (show (Retry.wins l cache.wins).length < 26 by omega)
   have := FreshRows.slab_room l
   have ne : l.val ≠ 3 := by omega
@@ -1178,7 +1178,7 @@ def Suffix (p : Parts) : Prop :=
 theorem finish_of_suffix (fit : p.Fits) (work : Suffix p) : Finish p := by
   intro sk msg top x fuel i j gd w2 w1 w0 a2 a1 a0 s u v b t cache c2 c1 c0 k2 k1 k0
     range total cap d2 d1 d0 pt val ptr mem
-  have cap' : j ≤ 25 := cap
+  have cap' : j ≤ 25 := cap.trans (by decide)
   have n1 : (wins 1 c2.wins).length < 26 := lt_of_le_of_lt (d2.out.2.2.2.1 1 (by decide)) (by omega)
   have n0 : (wins 0 c1.wins).length < 26 := lt_of_le_of_lt (d1.out.2.2.2.1 0 (by decide)) (by omega)
   have old := d0.out.2.2.1

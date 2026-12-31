@@ -523,6 +523,6 @@ theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (Li
   refine (search2_fail_modular _ (fun _ _ _ => rfl) (ok_ht l hl).2 a1 a2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)
   interval_cases l
   exacts [err_ht0, err_ht1, err_ht2, err_ht3]
-theorem fail_sum : wHt 3 + 1 / 2 ^ 146 ≤ (1 / 2 ^ 128 : ℝ) := by
+theorem fail_sum : wHt 3 + 1 / 2 ^ 129 ≤ (1 / 2 ^ 128 : ℝ) := by
   norm_num [wHt]
 end ShrincsGolfCandidate.S2769.Signer

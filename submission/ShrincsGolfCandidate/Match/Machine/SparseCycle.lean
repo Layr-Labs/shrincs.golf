@@ -1,7 +1,6 @@
 -- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `msU_run_fixed` takes `sgS`.
 -- Modified 2026-12-21 (Yukon, S5: unified Row/Winner/FreshRows/Store/Carry loop at 0x47ac..0x4ac4; signer 21648 -> 20876 bytes; ours)
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
-set_option debug.skipKernelTC true
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.FreshRows

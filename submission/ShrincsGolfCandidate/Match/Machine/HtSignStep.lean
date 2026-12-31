@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.SparsePad
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme

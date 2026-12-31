@@ -1302,9 +1302,9 @@ open Survive Sr.UO.Retry in
 theorem scheduled_extent (src:SignerCode) :
     (Machine.S54Kg.emuKeygenImage.code.length = 117 ∧
       Machine.S54Kg.emuKeygenImage.data.length = 1968) ∧
-    (src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1222) ∧
+    (src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1206) ∧
     (Survive.verifyImage.code.length = 1560 ∧ Survive.verifyImage.data.length = 945) := by
-  have lens:src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1222 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
+  have lens:src.parts.image.code.length = 4147 ∧ src.parts.image.data.length = 1206 := by have := src.size; have hl := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.moved_fits); exact ⟨by rw [hl.1]; dsimp only [Loop.Row.Final.Blocks.parts]; rw [Signer.parts_length src.length, src.tail_length], hl.2⟩
   exact ⟨⟨Machine.S54Kg.keygen_extent'.1, Machine.S54Kg.keygen_extent'.2.1⟩,
     lens,
     by dsimp only [Survive.verifyImage]; exact verifyCode_length,

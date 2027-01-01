@@ -11,7 +11,7 @@ theorem layout_offsets:submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 23425 := by
+    (submission.image .verify).byteSize = 23257 := by
   have h : submission.image = Machine.Survive.VfReloc.compactImages := rfl
   rw [h]
   exact Machine.Survive.VfReloc.algorithm_bytes

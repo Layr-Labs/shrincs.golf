@@ -138,7 +138,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base /\ CodeAt p.image 0x3964 children /\
     CodeAt p.image (base+72) Begin.code /\ CodeAt p.image (base+292) Strip.code /\
     CodeAt p.image (base+492) (island ++ Loop.code) /\ CodeAt p.image (base+652) tail /\
-    p.image.byteSize=12444+4*(children.length+tail.length):=by
+    p.image.byteSize=12428+4*(children.length+tail.length):=by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ ((island ++ Loop.code) ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩:=Fold91.split_code b
@@ -292,7 +292,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code /\ CodeAt p.image (base+292) Strip.code /\
     CodeAt p.image (base+492) (island ++ Loop.code) /\ Loop.At p.image (base+536) /\
     CodeAt p.image (base+1360) mid /\ CodeAt p.image (base+4024) rest /\
-    p.image.byteSize=15816+4*(children.length+rest.length):=by
+    p.image.byteSize=15800+4*(children.length+rest.length):=by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children+536+116=Release.entry children+652 :=
@@ -473,7 +473,7 @@ theorem parts_fit (len : gap.length=0) (limit : tail.length ≤ 400) (hm : Parts
   change 140148+4*(1498+tail.length)+Mid.Pack.pool.length < MAX_PROGRAM_BYTES
   rw [Mid.Pack.pool_len];unfold MAX_PROGRAM_BYTES;omega
 theorem parts_size (len : gap.length=0) (limit : tail.length ≤ 400) (hm : Parts.MovedFits moved) :
-    (parts gap tail fOpen moved).image.byteSize=17784+4*tail.length:=by
+    (parts gap tail fOpen moved).image.byteSize=17768+4*tail.length:=by
   rw [Parts.byteSize _ (parts_fit len limit hm),parts_length len]
   omega
 theorem header_at (fit : (parts gap tail fOpen moved).Fits) :
@@ -1699,7 +1699,7 @@ theorem tail_length : b.tail.length=0:=by
   rw [tail,BootPack.rbExtCode_len]
 theorem limit : b.tail.length ≤ 400:=by
   rw [b.tail_length];decide
-theorem size : b.parts.image.byteSize=17784:=by
+theorem size : b.parts.image.byteSize=17768:=by
   rw [parts,Signer.parts_size b.length b.limit b.moved_fits,b.tail_length]
 structure Proofs : Prop where
   search : ∀ {im : Image},CodeAt im 0x2fbc b.search -> CodeAt im 0x2340 Sr.UO.Retry.hitCode -> SearchSpec im

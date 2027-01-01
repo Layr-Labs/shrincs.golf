@@ -40,7 +40,7 @@ theorem sign_halt (proof:b.Proofs) (h:Hash) (input:ShrincsGolf.Input Red.Sizes69
     Loop.Done (imgs .sign) e.state out /\ e.exit=(if out.isSome then .success else .failure):=by
   obtain ⟨sk,msg⟩:=input
   exact ((b.simulation proof (imgs:=S54Kg.images69' b.parts.image) rfl sk msg).1.eval h).2
-theorem sign_byteSize:(S54Kg.images69' b.parts.image .sign).byteSize=17784 :=
+theorem sign_byteSize:(S54Kg.images69' b.parts.image .sign).byteSize=17768 :=
   b.size
 theorem sign_cycles (proof:b.Proofs) (h:Hash) (input:ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
@@ -102,7 +102,7 @@ theorem images69_keygen:images69 .keygen=S54Kg.emuKeygenImage:=rfl
 theorem images69_sign:images69 .sign=signImage:=rfl
 theorem images69_verify:images69 .verify=verifyImage:=rfl
 theorem keygen_byteSize:(images69 .keygen).byteSize=2556:=S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize:(images69 .sign).byteSize=17784:=signer.size
+theorem sign_byteSize:(images69 .sign).byteSize=17768:=signer.size
 theorem admission69:submission69.Admission:=signer.admission
 theorem sign_ok:Signer.Simulation images69:=signer.simulation signer_proofs rfl
 theorem sign_all:Signer.PairedSignerOk images69:=sign_ok.ok
@@ -121,7 +121,7 @@ theorem sign_halt (h:Hash) (input:Input Red.Sizes69 .sign) :
   signer.sign_halt signer_proofs h input
 theorem verify_byteSize':(images69 .verify).byteSize=7185:=verify_byteSize
 theorem algorithm_bytes :
-    (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=27525:=by
+    (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=27509:=by
   rw [keygen_byteSize,sign_byteSize,verify_byteSize']
-abbrev relocatedSignBytes : Nat := 4 * 3012 + 2396
+abbrev relocatedSignBytes : Nat := 4 * 2989 + 2380
 end ShrincsGolfCandidate.S2769.Machine.Survive

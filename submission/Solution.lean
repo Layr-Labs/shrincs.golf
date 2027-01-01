@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolf
+import ShrincsGolfCandidate.CamusA156.Compact.CompactSubmission
 import ShrincsGolfCandidate.CamusA156.Base.Bounds
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.ChangeKernel
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Late
@@ -14,7 +15,7 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Bands.Band4
 import ShrincsGolfCandidate.CamusA156.Aggregate.Bands.Band5
 import ShrincsGolfCandidate.CamusA156.Aggregate.Bands.Band6
 
--- Frozen images, signature size and layout.
+-- Compact images, signature size and layout.
 section
 
 set_option autoImplicit false
@@ -23,13 +24,12 @@ set_option maxHeartbeats 1200000
 
 namespace ShrincsGolf.Challenge
 open A156 A156.Assembly A156.Images
-open A156.Sign.Close (image machine)
 open A156.G2.ClipBridge A156.G2.ClipBridge.Pop A156.ClipClosed
 open A156.C4Gates A156.G2.Consumer
 
-attribute [local irreducible] A156.Sign.Close.image keygenImage verifyImage
+attribute [local irreducible] A156.Compact.signer A156.Compact.DP.image keygenImage verifyImage
 
-def submission : ShrincsGolf.Submission := candidate image
+def submission : ShrincsGolf.Submission := A156.Compact.proposal
 
 theorem signature_bytes : submission.sizes.signature = 2748 := rfl
 
@@ -37,16 +37,16 @@ theorem layout_offsets : submission.layout =
   { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 private theorem sum_bytes {k s v : Riscv.Image}
-    (a : k.byteSize = 7616) (b : s.byteSize = 948644) (c : v.byteSize = 214156) :
-    k.byteSize + s.byteSize + v.byteSize = 1170416 := by rw [a, b, c]
+    (a : k.byteSize = 7616) (b : s.byteSize = 66828) (c : v.byteSize = 16536) :
+    k.byteSize + s.byteSize + v.byteSize = 90980 := by rw [a, b, c]
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 1170416 :=
+    (submission.image .verify).byteSize = 90980 :=
   @sum_bytes (submission.image .keygen) (submission.image .sign) (submission.image .verify)
     ((congrArg Riscv.Image.byteSize (show submission.image .keygen = keygenImage from rfl)).trans keygenImage_bytes)
-    ((congrArg Riscv.Image.byteSize (show submission.image .sign = image from rfl)).trans A156.Sign.Close.signer_bytes)
-    ((congrArg Riscv.Image.byteSize (show submission.image .verify = verifyImage from rfl)).trans verifyImage_bytes)
+    ((congrArg Riscv.Image.byteSize (show submission.image .sign = A156.Compact.signer from rfl)).trans A156.Compact.sign_size)
+    ((congrArg Riscv.Image.byteSize (show submission.image .verify = A156.Compact.DP.image from rfl)).trans A156.Compact.DP.image_size)
 
 end ShrincsGolf.Challenge
 end
@@ -121,8 +121,8 @@ theorem reduced (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
 
 theorem finish (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
     (w : ExtraBoundAtFullN frozenBooks B1.Y2 Frozen.gw) :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 530708 :=
-  Bounded.install A156.Sign.Close.image A156.Sign.Close.machine (reduced s w)
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547623 :=
+  A156.Compact.result (reduced s w)
 end AggregateRoute
 end
 
@@ -166,8 +166,7 @@ theorem term_le (β : Books) (y : Target) {S : Nat} (lo : Y2 ≤ S) (hi : S ≤ 
     calc
       _ = Z_A150 * Z_A150⁻¹ * (slack * t⁻¹ * s) := by simp only [Rat.mul_assoc, Rat.mul_comm, lc]
       _ = _ := by rw [hz, Rat.one_mul]
-  rw [cancel,← Rat.mul_assoc, Rat.mul_comm _ factor, Rat.mul_assoc factor] <;>
-    exact Rat.le_refl
+  rw [cancel,← Rat.mul_assoc, Rat.mul_comm _ factor, Rat.mul_assoc factor]
 
 theorem slack_le (E : List Position) (nd : E.Nodup) :
     ratSum (E.map fun p => slack / (Y0:Rat) * (slots p : Rat)) ≤ slack := by
@@ -218,7 +217,7 @@ theorem iterate (x : Nat → Rat) (h : ∀ i, x i ≤ 2 * x (i+1)) (q d : Nat) :
     x q ≤ 2^d * x (q+d) := by
   induction d with
   | zero =>
-    rw [Rat.pow_zero,Rat.one_mul,Nat.add_zero] <;> exact Rat.le_refl
+    rw [Rat.pow_zero,Rat.one_mul,Nat.add_zero]
   | succ d ih =>
     rw [Nat.add_succ,Rat.pow_succ,Rat.mul_assoc]
     exact Rat.le_trans ih (Rat.mul_le_mul_of_nonneg_left (h (q+d))
@@ -250,7 +249,7 @@ end
 
 theorem applyStep
     (d1 : (∃ F : ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Family, ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Fits F ∧ ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.Certificates F)) :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 530708 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547623 :=
   by
     obtain ⟨F,hf,h⟩ := d1
     have s : A156.G2.Consumer.ExtraBoundAtFullN A156.C4Gates.frozenBooks A156.G2.Thinning.B1.Y1 A156.Frozen.gs :=
@@ -271,7 +270,7 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000
 
 theorem FrozenAggregate.rootResult :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 530708 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547623 :=
   (FrozenAggregate.Step1899.applyStep (FrozenAggregate.Step1820.applyStep (FrozenAggregate.Step1823.applyStep) (FrozenAggregate.Step1882.applyStep) (FrozenAggregate.Step1883.applyStep) (FrozenAggregate.Step1884.applyStep) (FrozenAggregate.Step1885.applyStep) (FrozenAggregate.Step1897.applyStep) (FrozenAggregate.Step1898.applyStep)))
 
 #print axioms FrozenAggregate.rootResult
@@ -279,7 +278,7 @@ theorem FrozenAggregate.rootResult :
 end
 
 namespace ShrincsGolf.Challenge
-theorem certificate : ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 530708 :=
+theorem certificate : ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547623 :=
   FrozenAggregate.rootResult
 end ShrincsGolf.Challenge
 

@@ -5,7 +5,6 @@ import Mathlib.Data.List.NodupEquivFin
 import Mathlib.Tactic.Ring
 import ShrincsGolfCandidate.S2795.Machine.Defs
 import Mathlib.Data.Nat.Log
-set_option debug.skipKernelTC true
 
 section E1SrSort
 

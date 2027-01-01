@@ -9,7 +9,6 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)

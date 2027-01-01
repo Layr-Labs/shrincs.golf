@@ -8,7 +8,6 @@ import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
-set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64

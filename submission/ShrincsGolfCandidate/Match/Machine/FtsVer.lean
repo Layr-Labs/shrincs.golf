@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.VerifyTopCore
-set_option debug.skipKernelTC true
 section E1FtsVerRound
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

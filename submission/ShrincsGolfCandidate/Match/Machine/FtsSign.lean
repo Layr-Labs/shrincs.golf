@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.C18Walk
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard.Grid
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv

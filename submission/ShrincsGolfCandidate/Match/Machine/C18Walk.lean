@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
-set_option debug.skipKernelTC true
 
 /-! Yukon C18: the signer's shared walk at 0x31dc in K18's form (KL1 L2's keygen proofs, moved to the signer).
 * word 64 (0x32dc) is the `lhu` pop (`popMarkedCode`);

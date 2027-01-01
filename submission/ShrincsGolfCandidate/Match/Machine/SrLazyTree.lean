@@ -5,7 +5,6 @@ import ShrincsGolfCandidate.Match.SignerSearch
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
-set_option debug.skipKernelTC true
 
 section E1SrLazyHash
 

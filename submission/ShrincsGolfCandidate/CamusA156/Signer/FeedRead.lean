@@ -1,5 +1,1842 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Signer.DispatchAll
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 b9ac834c3fc074b280711576d37b03a6938ef17ffbeaee091f83df2751acf45b
-camus_math 70164 "s@x7#mjaYrLo<nL4ng)6bnd@7)oPt?=A!@HU;tCPn+l0x(FxEB<rjcA*@S8WmLbStizQsyCr#,;W(*nQn4t]@ls6K(soW:5_OHo8%u4[B<y^HVdvMD;hjb[dW6hP8ocEQ7Rd!9)cYXdZ7bKuI12Ehn7l08c16p6$;8S8t;GKxY3$&ea2it4z_n.Q_M2UbnM24:BhM!OYLtmgz)o3AF&+pXB5tQl#$:.1+Yv&[jg#3I@@tW>M8Kn,|1+SS?<ow62H,J>f?6u,iU*mO(fxF7OCLH]sV=+5gkx$_b8E6v_(iZJ)A[zyqU?$:Xw#7w>2$!nR>gjhZr31zYTxj)2VK+krXHcVK7J7%mx8HiBoT3N]7$0j>j9a;g_YQ$@ClrGE:f=+(Uo22#etq%Ne$K(F(_:<e$^3jtK_o1F2pl:W)pMD:Er5V4V6nPeHpTSHVCQ2z!xm(,TmlF[?J6d]h,Vm]PNgV>@:lIZt]Uw<UASk*@.SYPqi?VBoP?:kAOj(nDJQ#me^KR3E+ii%Fz=SfYEXwNVfVrYQp8[u,i<9v1*Py=fbXC9j:tg[y(+:xAUt4Y^Js5:<9y0]ie9xhh75D8Zp7j2FpCtUHn(U*pA7kQvn=;!BO_yyUM*joWt7fw;Lt(Bikx,Dt.a,eZsPSJAx1]QwpX#&wrgT<!1Xg0+=]?U[J!edV5(50#ODN!>gMUbA(GWQgTYQea+3fo25!^kw20+^iw]=EPhl?YM%Re=:Bl%o2g|Vi09)12.kd<T<L$rxve8zXCA6?2=!fswW;hb:Q=q8lh+4?kj&!]%>.m*ff.B,7!cuK0[;7UO6oy*5%>G52jG)hg<U,zjvF^lUQGzV1lmAlXhOl[er;0%CU9?AqRF#(^^K7E;PyT(o_rsRz8GG^HO2AuaQVdRopYpAk,o7@q4F,apTat>uKIBe<h,Kr;Ho3E>,!>hwJ*Bm(C4jhMTk+9)uR?j2;7bQ.*qK!W&81v5;2Ev8q)7$pNHO::^L^)nrwf344va$wV&1R32E#XIcTT@R5<rA35Ojg%u6sG*rqjfn?*hF6WS?Uu&uBjuwHAh!OxiM,fy6sp4.ANvvmV=T8Zc*b@$XJ0bMlP#1Q<q]&JHu?h4^y?wx7Z5)*WF$Ly(Z[UM$|0Meh*Om*IzY!qx8gRAt<+ig3SD@?8b>,*,:917He]M+&FjnRNDK9v%<d?2>6>[r7@D[VcUUu=y,o*Hoej[99DfVtP%SQw,a,Du1;ZIgQO|!wgCYUENr8.1iB<#Im8qc*RI+!n+K<>PA+$,yC|n,dF^RKpVMeCi]avBoE*hw7zrJX;1TYj1%::@jzP0iX|vm[!ws>_T*kfKuYJ?3Ggg<:,9rDDZCn6p+g%:oQD_c@(oF?c%2ucJ(d=rGJy8s<bJsr)U[fuNN_)%,N_,]@!rLaD9TvG^e>H^X=B*#0B=9%(yfEq)rlm=LD2fxQU7]4CH5(OG*;fe9A1B4qaAaM[:>Ag_^5Z<_Z[Dl5IFf=o2e.<+L7+9ZGbNQ&)07V*is1p30>Js&YIYFtq&E4GeMkz@W9tm(LxWn1Ls0qVWCZ1XEqtoxCRJ!XSGpoqLDJ&fCq2K?.@+#76!C_9aG+q9L1CC_@Xl]4zhn5G23e5.LNqri<Wf*eW*io.pNJod+jxZ?WW?HQ5dR5AqxGY7f5wlk_7:d3iOoA9|GGwZy1m%0|QOH:Fw?PUTO!^QZkIeX2JNia8ki^Nr]RQuNOU26@O<sDzY+<F31B^@?q+YSJGVqt=P1XCGW|Y&,Ex?+9k%Q@?M70y3[Ptn6:1PZfrwu8%%TxP<:g+3sgD1vmS<Sxg)z6O8i4roR]+dAQjoqGF@Jax?O9T$(|+h0HapMPk,OGAE3qc1J#2k<L+Ym:4>Ubt(*7gj(0dX4>TY2u5U[N5l^c1obH9hDVZR@*q[Xt:9a,CQ:t_AXJXq+#m,*u9eq;]1w]*U1q6IAM3[y#aIEq:!UG*g.uVK+O7m^Gugaa@*l7m@SZYOOQJt#5Z5@#Km<*ZvtUpL3jMWUfpXV!U3lMe4>KN,V&Rk5shehdF]R,j=eHx>0h,+8wcK#<*:b11mk#J0c4xVNc2+aS[<z=JRUV2ZGPBCqJ!e$ly_sc:N.>rh_3Ef?t[&XGJUmpQQXv1H1Ua!=2Wm&lrh];9?Fgl3?!U0N|YAfwwAa@=wfzTP1(D2R]uDi&.XG=#1Rl<_n!5rc_8VkAm#rQ=5f@>mzqI1gQV1GJk*YDQ%B,V+45XY6fThdOBkAu>Qqix7^)hwQz2<SBJjcqi?v;JZRdIL8V)NNHUgaa+(+6xUXTaM*l+Kg4ED674h4|U:hib<BC[%H96.g@N4F$Lg9?Sn8XqeFZhn|FDfN%:Xj>oqj(y*do(b5H$1doC.>(+]8*Do(*Zxu:9_pI6dl<4H;Ag<gFZf3_qCi]2tCUn*2O4F46<+f$5dq,#kjYm,i7y!t%I*Qy.bR=0frgC@z4Fwg*Gf&j]zZ<1Y&h<Wp8_!Q8MkGvwQj<@r_KZwn%vJ]WuXyWkC%C<*jNe[;aBeTULBRVYo#QS=Uf$rd^d9#)O=+,$O&nMuJ4v6cB$>!x&N?<fWfYJ!Rsou_v!shNS9aI^,@T%NYtm[qRT9G!:%mD&KwWaQ^i?wu+=]HoNeBp_SIHg0$S>3+E?EPt0$3#]_]!b812yc(U%<ru0#YN.04KQ(%P%D=^nq%C*D_aX_?FH|JY]h6uEC3py[^|5rW6F:v[dgmvk)nd[gTi>Ttdyz=>KJLqnh(3PKqm8flQ%VSRgXS.%ArKst|HnnC,S5&9rfs#7Hisbk^y&xDBHfu.wBJutDsRWx)2&*ml+e#rHPTpEEb1oOLsRq23xd8jvsc7R4TF7:$,V>%4MoqRfI8A$yZhxuHhoZ6o#0d3B|R85bzU0vT?5FMqeEQFJC0XNamY&4[>MxF#inNlbWfYa6<sXB3Z+E+$5@>NZR*!:APEhIvf&&0.)?hk#jVSOEP%3?n*NBurcrZjG<;&@3w)?J|hKqTTE?ZX[Z^G%lU#2:$%>>[@mk%_q^(()&m9@!$lN.$!e!:LZi<V7(crqlyT3jr%qRSm_uybGw><!?ZF$g+Z)iBEUTAt(SnZrRy>.:o;.O<JK9U,cy<0(MGXo(IlW#rNWGp9.Wuq^tj3JR,i5Q5:o6DLCn+SAg(OtsZDc3S;4=kk$WZ8rRJC_8.jgDOhWUG[8myJ)q!21O=xkyI9bs<:<sm,|&IFU*y(:H3J4NTi5L.T2WE*mOmbfyrf+KYqNXkHvrgJL=W++P*l6SLp*^E]UnY].0=(p6s)sL$@DHcPd(We.XUVg^+S(O>,q1d>lfT[iGV4j.<=KqslL*PZ_dx1jd&cQW#1f|edn%gF*ktM<cu(BJJmyI@OoP5).5gUGw2S>gZo^%!*^Mn?Pj*GxsYC8>glsJWdno4cv6&rVHeH3I;$t,s_F,n@coxF!#f5Q#hOVu6uTyCXyjyQ#LL92+rFqR3)iAh)ieHxQ+Nkop,6rhE2jgvec%Ta=i=WP.j,kT.,39GZfHuyW7ENuT6a(O_a06u4zlx.y+?AZ@=:_J&PLFsmB[*>F7kYFJ=jHc*!K:&5D,Lt^A>P%(74i4.c_mth]AU:L5NwS#ZD6,MlNB>[:s|,9u*H>.S5&DEGdc_h_?Fj4=ud#qy(8Yx1C+1A8YX]:fI&[K^Qb]UH;r[Iymj6S5[gF%iIP6Vss=Lg7aq,EAB3lec^2!Qte*^h=Wc;r]Ss0>r%g_n_@MSnjN$qPBSDkUHT,?C[NBq*|OYHHwCrNR6hVq<;+Lpqxm>o3)S0o]=A(O%?F7JPR=>c]t_Vm:hZ=_FxAjH.r?N42z39+SJ[S#1|UHQs8uU29l>$r|s8$IuBeO#)_#YlKst(>2Mu|(Cz@MS+z4+pjO#>Gc,dzc=>>)fcFL[7M>%HRz_mFM8%0[vB*+x,^E9)zxNvN8W71^M+$<gG+VT|)H4GQa)7J(uJ85l:pN,tS#W=B|&1N@[1c^g8S7N1ezPh*!4M5NsucDI>eM66@.]5X+_,Ve9k;SqLFRE79RwS]QDiZ|8lPd6UiT:1z?G.Dzw?QeM_3HKwQDhP(nAF%@<M78*S:WJ#IX(;_Q=O:dW?9qb]61j#X@$zruIjU2yKns.,M2o$2B&(dEWeWFQlTKC;!;ep2kIDVNiD=RQ&%3Z16x=8RJ.1SSD)vA5U3*7DH@edI]n<5j:&Nu9#k>Sz1&DpW)D)3!S5fn|Y@^5)j).ib^H3)Lfp+!!V#PJ8zEH)DdA#ny[tfxJ@9|bs_F<&qJ+4a[fy(IIJ<2o[mPzhMkdn3M639z4nB<Zj,_#;58cCCkKnL$ca*t06Ea2%G]L8.]fizOiiPNWb4>_WWIDBt$G]j^%L+P+V,@*FSSJ+!ono!MNW]0Al(%<j@xSF0,vZ13,v4H;$z38C%)Yxq|EkS@Y,+@!<mhp>Ih#mFt16.Glp4_0TPWY_;%f+0hYSI>SVUMsDBo,7A=kd?Yo)Wbt4b#CFa8ti4ZP$ey!BGD*PN&$XH0Qb4H2PsjLh=SjSjp+v30Bn1|0K#Zn,;hg7Y(fjrc@Es|HynNY&9H0@1?&,&7a=0DGKi<d49H[jG3lAcDczua:>+u#q&a<g6Y>Pp5JGhh[$<zc3YHsf:yPo[[l9F|gDrN%p]QwVUQNLjRGIQY&XASV2sY[&lCz.*2%S$4SRsKa(Re)Avd]ur5nV![ZN,6&!]7.rPYnS(qn1_WaOcd(p49U!<L>?1@bHz7(s.CatPUJ>pR1OCgR%$0Ng8S$Uj&AJ4*n$b+|P,3^+QPF:xjQa+QX!*lgMt|hrJIt%KcdypYK?lp0l^wj6^T.+Pd))&R:^ErkrhB2aQo=:)s0um3YVBEkK^Y1&fEf9Q*om>s<?LZ;o+38ms9fFU;0(G#(Fox?q*ZQhs]eS2kL,UrBue=xtB5t3<=@59uU+Q>HPKOF%Mx37*)Rqi)jf%upF]HU!c!@>RDv3xTz@M=cKRxetSm?Xvm9Wag.Scg@<@E.WiK5a%sxH=nUa]q|C0*)t6I_f35u1TWbIT=%A,5]1VFG,=0w#jEXYC=@n#Dju.A1MOn:+]qTC#9=xhqF1IliG[Q@J$t^GFD$o37PxA6_liL*WFjeXlrO7%>5wuO7W<G47[_t9;G>Na&DQEza?j@&+gw4IJo]p>3%v=F5ME%S?e%0A!5iZ[kpmVo6<RjdN3hlBZ]7|.(t,Pe;$21r%;6^T_(UVC%K^DO*C9#>w0gnHlnKcv:y)|kF%2.!a<7g*L@LxRrlULdcy^0f+UqOtGFn*7E:c9kb.@Q#Hv,#Qj@.V(LcP+S2j]V|I3!gBacbUVv2(:7@=91+wLHL+l>XvA.EnTfTi5exBNoV^F2!;%IxGKOD#?$S+Ii&|a04y4Q8%@J1@tmm$PA4+S)j41cB*#+_WdBh<L>vP31RHK.aQP0DyUUMKur.kk%*@l)!ol>HC9#K[3vSM_:+vyYD2bvP?PeY#4MJ,0tyCW@;h*1c(!75##nWp6)Xu_;LHq#?M5w%=cBaadIPa+pB4A1&mnSPIo;!S^3>WW<&]Z0cLyP2v7N9xYW?Z+Kl0r]^6[*fgah83+mjgvvslfK(J_BGBAT=A?GI=K5_H1h!2L)Qi1SaUX9gR36U7mrbT;N^0W@#OT4,.k6v.;_t|pf7NgL1BM^b(Ze>UW8jlffT#0(Y>E[;qWt@YcV!HEaiC(h_Q?_$35H$bTQ<C%?2LCI2y8jA!Umkt7AAFTpEStv1#HrPMI)&>IXCuQz$oC&D|%e8xh&7l1^t5YJo%sx)Q$Hc&5%*Y3A>t%!ix*l2kh>hB>UI^2rGEf<]]G)W1QadHBn:2kW*#D_9H?;(LI>h5kPRvy[Qsx*w9cx1UvWRyf#K1zK2^lzdD1eGM0&Sz+I(&rHG!cEhaNuKi.ST+&LaFpZ3]#ZiFv,#x!A__nW)paOI5$KY>!)+47+!+c2:69GKDFRZVS,k5A2Tt[__G97RsBwzll?+X;we$Orr?VkYY0$fK+pqtjJmRD870_^nh#]($UtaBJYDzF*lpmm;Aw0o,^pHn<BFh_6@c_<ADl1gJ21bVmB6q*$Yz5Osg?Zw?MuXI=XQ#nJAb2,Ls]s#O6(@Z>]K2wWp$P;EZpzKGtUsVs86ZFy+mwM%Hj](<I7+DRy1ed;9XpLAi]2))WezyfiVp]7iU_>=QE=SNbb9lXzGfeuBgrDQ.N=!j%HCQq+L(bP=nXKnb+p<#vNOkdy)na+lG4.#|jh)VQNIch@SD[lvFK]>I4.:8(l6PKTw*4az,1Q=jC%r0etDXgFEqTnH8,h:,Dvh6s7.0wR<6$Cv9!vCl;r]>;2dmA:j0J^VkWZ)dix,DvO(GWu(!@4jCaCi7RG2)7:k1aEedH6)1x[dSLjyfg!K:!<HNa^su@Zrrg&D:j_a.e8fbHorehK8xcm6t].<Y2|^%$mXa[(,+*_kH(mJ1Hu:^#kk23P(MFXc8VeI0sB^f[mL>j^=WY#,595+itzMd6$BXFL]EJ<np8YF9!MR0SFqm!w%5q3JKP!;g?LpEh,]ETPbfh|9V]zR%K4r:ol[iki8^14;Hn_KU+k?p[AGyTiG@I>|s>oqf!5Rr)2*1.G]6]1c68w>>ayY.Ujd>#G1|lJMXG:QAom(BQA||*_BKO,9l!ST(D@A%<IS>SGDeKhL6h6DTb7OY@EoC1e9%eyVXIQ;dFU5>rhtaD$T<>&1TSb&GYSe6&l!?LD[g&D6drlUgj96NQsDNp=Pd0dvN%Hc#GrP^kxTkZ*=i0K+@!n&<QHb8M[GFpC&Jwm<jgo4koiv^n[k@@*I00_WQ30XjH>,._:Mm9PdlCl&_swcc,@tzp1H(!|>MK_r&z2t7BCYX@NC|g0v0942H>$:k^*NBQ^&cD=.qdPU[w>!P*IebX5HDetG+FQ(a#CtZmDyUky!WEDX[x[PWOKC#GAQC3L$VU<cs5pPhr$g2kLZzc[AeoTf$V|lu4!<.$RjND(]<o3[pBLGk|CwYkUNk6rZwQlrI!vXJlQiGJq7T?7t;F67v^?EfF(ePqtC,|Fh,sLX;CT=f.ipT,(Hy1;g(s)8U9^VtVe)gBs!ICnBDVy+w0PDb2fLDI_kh,OS*C<$ZoeAHoFIZT@!3%>AFHh1v3O8d(LPP;0sW|(5nlC^4t6;>sZTT_0r!FZyvew16Ww;dLc8kw#z)OlO2!5nqJ?y!p=(q7)X3IA9kQNh|jAMJ>QO(J(F2[+AJ,X0TsL<Lq%Mh>taKMWIf5zrAx2o7LZex^S@_43kD4+>O2ibw,n_+u>ee8C>ZvhKffp@vC)5yinH^Ql^9U.6eoLjJ4e76FmWzHG_k.Z*?F;=Eo|u18Njop9#vf)+:fhKZF#NVZ;bFqcsqo@hxf8a^o=0_x6tfN;xO3L?%saYl<:u;PZDl@!F))>*hI#m2ko:0D)+VL=D(7q+w;&+5s4F%0ly$mt.iFu<nvqhB291v]ao,<q0(IoH!96F1gZ4)P_ctX;uqKTo2+d+cL?0%H&q7yetvksgL@dY0Cr|3wEv4&m][oWHw9:OB@t[c5+iIrt,]q0b*M@vcXccby:Q#ysHUwqQpL]u8ktsFMb;0FwkN;*4rg;yo|<_Dr;1|ql0cD3xq+#NEHP9f;*XDPsSi0*Jj#qB)YUH0U1Nzl2Qb9IXdFA3EVK:m>*ox(iX>+^F7gba3#PaZ5XqoBU1Utl+1<r_h2o$]<nJLW[5x5:ff=|Rqa1H$k:I3+2UV@@(x+AooPE38;XG5$WF*i*H><wn(LG!.6l,VxE1ra%Vd;#^d^c<%_aN_gpe4<8=vpn,>:>KDe)C[Na2XmV1W:UBge.6W38(!I5rJ_+kCGlBbF?J(&rB9J:G9Js;BKl&mLU3n.5$M0^=0rQ$m&|AKn)cg[>+LH.@>*#BfsYb5r?VnaDj2Iq;SU*UeRF32Q[3hNP5UL82Cg^IG)6k0kn>8(Gpzvqa)6,^x]@8al[.w.gL6(9o_@GYitdwpi.HN6tVakSTba%;J]DPmaez5[F06c]wpCmUe*eh1siqlkyWu*4(BKl40(OUIoE,oH4A%qJYO<_k8fr%&x<x2FToj,Z+^vT)U6O3C?[XQ&!_Lk+|QZAh2Te%*o1Zw_Z4[ZMk$X+B%0*.L1g&lv%)S9L=b](#:vQo_W90lUtPQY*QX(<d@yq5>[<S1wV&AClI7l>4Ov9#.dv7XRojNb%@]sj<TxbU*$C+9<>S368gszMu]:Ds+sy_WN56t#?w]v>5age[t[>s2]=IV2w8UiUnf:+|nw2Hf!1IY#k$4mb&l3*9nm^VE!1;Mcac.LVXQ[rx3JCbhaYF*Yn2nu[.%3]P0k=Ws%pa^Uo$7@ZBHPVq$)tBAQxOv&spx53;b3PdKON8G[dNx@?]:BZRCpQZSr6SIZOl>$[7?;5B[9F!Hha|tGU*]n9lAHQ<#mNvcF4s9<k,#naVCb(w3nRUr,zp=AZ_.>IdPku$<7|TmDFiF8=Gy%eeG%IUe1fMPwUHe_DU>=5@?^SjobG,w>u:NN]HXUFzRvcPC?Fs6>k?$,5$gj!$|8>5<VdJ.qL@X+faO8O+2YM?16hSMOiY?Ld08z$3rMkDF<:iGN@8v4ed;hE!m!b)Fli8$qRLPeg,R+>w:?B>>ni#A:i)@No=|%23IF[8)Xhfe;]HO1XpGOTgjkz3IacIXN=C8P+)=;%_kKj4,)FV]bB=Z0ybwP<7r|zixvv@EusblSva>.qLc3^FMlNeS.7T5g1oN^B2)dz%|r|DORvsbm)70M5I&.xHey2MJy8DP)YIGc.yw@GYFlbvB!wNP706CX+OS>#1Gq>^[d1|cm)m9$7+]MGGXHdvWh)J%(Jtj4m9p3R9.3PLa*IXWOI##1^Grp=vulBQ7x$t6y$Xw^OI##1spIek;WF.d&Oo,sZVZt]Es005M|9Asu*Dm>S<hObLF*?i>$y,Qw^]H7u^CC?5CtV4Woy|wPJ7&]gtqX*3)@1@1n*@s>*:9C0^Er_%*sj+[Ns+9lWdSV7Nnh@O3vb$IUD)XC]47lW2KL;Lb,0o0_cr94dFOQ(dFtv73+A9<RyQ]37rWw.5jz.S7yp_!vPVEYhqCXDJ:&iVgC93Z1dbOFCg!PGH|V;h)Yxz@Aa?O<;Gr|+jyjOXF5jB.PZx>Os6*vfOs]^)<jlu1W!.l)K|FwO|8|:5Tm3(rm)DtD|]JA(eyC^p2wPqFwaDx2#LZ:_ou(SiMgILMmXy(bv*P#>8j|$(fJlsaUKv&FUFJehmgPF9hGIF$3?1MX*ZV)LNafFof>w?h3NP(weckW60Te4G[&Iq?g+<k,W|tnju4E[>7;.n?5om+):&=^.c2e,PLhs1$L.?RS:@vi1:g(G&@yC73j!VcOpjSV[eESleoIUIg2fn.L4mHIFRTFJQ4_?cpTgG^NsrkCn6HtK2*mMuitQgw]OqY*^XTmHSx>f.SG6K?Gyh9*_ky)cPVc^Mn9EiAXa4<DbAJ1)]e*wT3M5|2SS.u9p)sFF,Ka@rn2L1Z!jedzeZY?u%TDFdAbBP?>cmIb6r9MmkC:[+Oz,tS1MHOx.x#en5#y+k&C_c!&iIg=j69(A>%oX.B6P#a1e$@CvU,#dnnWxMx54j&*_bJ@(TT<PW<op#hFvCLC*Kqa;aLXsL>TF_f33;Q=X,3ZBz$fDj*7ZsPPF_Vn$nNQmOnDeMXB;Gu:<XlARd.|9N2x^8rDCQKu8@!_!Pb:wo[lxF[H;4.zRb$kThsMGj2d7myxLu>t?Bls:wMS]q$_]:j0yN3a+RIO$W.LRU]_G7q(Z?)??>xcn9ODDQ;_WLR)r&pKuzVPeN^1+[O_yacyaa*v*lx4h46hw>mSt4:1#!:*X.]lm66QpSrnp,X^sBWlUtJ:*X.]lm66u%4>uom,4pbrC8oq*Z#@Ir9o$7j8ZZ@>Z3+G>CG|1c*fC4hM;|e:30..u*k8R6)ulV([7LN0,|+3n,NrEMmY9jRKvW#T<dq=@|oYO=|(LFrf)8yWuxe@xib!x3bKqE9&dY[lY&t:ZmC%hTTZFc#q|Xed#X.qfD0|HFxuA1p6[Wy,,?&tK&nLj]jC4<fgCZm5$:.Qr?Os?OnE[1e&[n[Cj@E8R&X>7T?MbXunMS1[#icB]hJ4,V5WWHv.g=+o6_No2^,kLG|^$^ihkidI;QA*Jl9faLH)=v^umI(H$*M#+Tim@nL)$^kj5o,iKCq01Q2]3I9:M2[)1,??d#M+[9BbN?kC2ZB^lTd;Yf!KHR2?[a6aO|twnVi34h]9NOxy7bC,fdS?!qw:rXM>qbJhhDFrCjTlFt2xpUyr_nWJB^jajmcjci^+VF*w=yb<^ZwPq=2bv[A_E7bg3>e]z_1A)&1FGPB2O(F6C^y>8FjX0|t5XZZ6[5owsu2y(<NZqu#<yucmNNW:J7Go3S,|#mLD!piIC$|)WEDNpZbH]S)_EFwm_|1>?DMY%Q[#BuUgN%.pntscsrhn)oAo;lgY:C%H^4r9+hk2iXn?q6bH[R]iX,rAg^wMI>p=#Ma>UnU(bHIY9EtI7#ER_.=|XIAnw44Q>L6r:otCe1VdVz;W@d;7=,Yfha>Cb&A+pMP]f&rTvI:Ij$)uR|gR^G<L=3^6:X2$]n_h4P_E(,^PUCXUAKQxavlR@8Jtl)uS,59#PUCXUAKQz=0r%%XAfVtCtEh%CE.;_]DLIi<!r7e$.mCy:&#t:bIS?SjW];7@B4uo;tSNx28Q?7RbDl?+J__T21Wa9|6^H1@%eFxn,jk05x<i.:G2nP<gC^@|EFLo>vwK.i4<B(6iYbt>mCuwGRvB:0_rLT28%nVQVZ9jm3FqL26vx]*jF5Ri@T,:o?Z2MIkIj3c4OUL%7pp7hc1n.^S[aAv5[b<aH+;&A&hg<>f$n4(JdAU0L@|[)$w*6,n^6:7q7=GnfI:ODJpv&|Jx+%9:Y$8$EFNebp*:wS#*,>_>NhFl9!cv>=Tq#XnQg$Tc|[^s5dgFCNgBEj$Sw^hojkUXhkTjdPUSq)1a_L:FG<IN&:$!Ki4l52Za:H^7s&5J#7nlN*@R^,)W6Zb,vJc7c]f#xje;v=0BlQ;qjG7)X;QVIiOOVca8Uj;xymlCaXuTiPG4@xQzb9Y:Xs=MfDx+uCYzc66l*Sl<CaO$m*k>WKjR27<a6CYGG|q+,;!yc,nKTP:F(;Z1e1lR$AXTZ#enrB*(,8eb3KU2NKf?e$vnnHvdkw@=^A4%;,0?sb>tmdLpKmt()y(,iPk+X&46hD8E?L6]jszY8.%$fL<jJ.8[yjcAXK*q:2x97sxI=6dC3&jAk^eRf,R9gk<h]^omF(8T)j%8_S|%nk;w_0+S=SGA^Mj<N_VN<tyeeksBSLD[VLrjHq$pyP8(IqOoB&JbqTUe=SpaEX*=rEJ4wX5&IyL$Q?2UYDb<qlgx@.,Dk]xRBc#[s(H0(<SYZq!WwLrCL.BL*T%y&_^)QDThJ+Af,Y64GSNlHQR+^LmmOQg0sK?idd[.E$q.^$[qkauo^(MJ%Q5gVH>76L(5)]6b&)xdDU;<DsbCb#80Rm@,+WDpDu,e78^%r6Fr[G?|:!v&r!X37|4<#Rp[;UXL,R;WDL:(y=NY3C<l;E9m[;UXL,R<e<:.vwm2ig7P@uCo&LksT9NfYj*rR[en2Rc40U%C%LeG]w3%=3KDc|D^uZxN*L>hXo$I)Y3s#iva4R]i0GZw:JxZwXX4xBaDgRYT%K7p+Kw8F7NRD;h.|r0H%[N,n::otFFSrYMK?iZy%+7!^1T@XAI;IJK80LgD0C=+GD>[Q,uo2HDy$6xN>IIkRF8c<6)_pJ1)jIX4TG05nZjXh=?];9n.Ng|fXSFi_z8<JwSEu=o|:r5P9:SoOYOLP>Fzx^uF.^XKO:DIO#09f4JIP9Ij,aG;7UF|jIomw784)P27IABYQACa6n7;S7+QWY,emhKHx.L$Q:UOV2*.qReITRD5X8)7r*aj(dr7aH1jh^%3:c(Ha7A]uhH!i?0aQF?_Fh6yY+zrseDk6DQE];PZ9dO<gx$,njSoqN)Fk<qsHW9@O^=TU*+jBNAAocsLKL!XJy9dFRPQY+d&FY6<[p^pu3PB@XQ_D;l1Zi*(5BCm)A3[,Nfw5&v;]tRz3)y7.,[iKtC1Vx@eFjyO.I^Ap?Rq,Jo@HJ4&3T:8U=ZK4gDB4>r>@#@0PMtLMGAX.v;ZFj0X$.40^$hRZhRZr+?e]rZEw@)a%F>sBHteyC#acR)A4]ajEo6EhLp;v(1mQcw6$Fxrq8pi9^3mSRB:hqA#pV&h8j:?Dn>uAfs1!n(@aAJ@JE9sdK&,7ea%wT.N+|<99p,aV&6XowVo=Z8(dM0ZANdjNLaG<g.Z4G49GCSEu*tD.lXT$>D!&PXa%_I+?1NkuCjp.fH@joB8YQnSc&&?344bGQ|l#O1(IFZY^_3dd(mtp;Wl;+[?i<.0Aeh0iNS2.mC<%=Cad;X3qL)bUn=T(&8wLLNjWgr]m0TrpVgaAvT3ECNj4Q1RXsb%XJ;x!tvtOoxoM7(L+ur58JneX$6Gz%5__P0,BKQfxw)x2B=>7s>jD^ZQ_,vLrkplU,mnT?L=A&?&WiNAV=<N=YI4$]jIAPx%!%u_gT*1%i%w@j5QM|fPSxi^0%w#b8L_*TnD#_!%NFVo8^iU=bNR#yP[Fj85?QX$b>HiNh7vTAFPjD<@)U5#hZPXHOxnB|SX!<ah;,@Avyo$QmW!X8y|nB|SX!@0uEa>9gTe9TzeemoS1ciS=;I=EF%a^9mB^=3ZEj84h?77zLPA2&&I_2eJ(](aTP^8GUnNfBm4d7_.p3id5GnWO3>LX)p=b#tO+NHW(|lquQx6c=XR1H15YXcvgCd2N7Lo.VosM*rE2lSWvY8+u6|Q4A)HxOyYWx4YW$kRZ*>D].Y=6_v.nXiMG;P++tg(JFp&^N&N1:M,_n=[awA]3qFmLCM|NLKt!EB8;ZAo+P1|JpysTZ*]FXs6Ln4d!EZmX@F4hEI9qcIx4WjVm=1_hzqypWGDEOa2nCdILOcdmD.u=iN,tYxQ:5sxqPWW!6h=t:wT79+sSEZVTb#E@t(O0,(?Ga_jiJQnIz;%cg$mp?q)E]SC%t9GB@+<!>]|ESLfi>Px2O*27tl8PUINaBNXVQJ[5U3kJFn,hU0922$+5Exx5Bm][,0q_KW|7K#y)oKDbu&?fkz4gqM@7u7pt%).uT%SUYJLX$fYP5Ci)YC0[<7dj?XU@quFImJI#F@^9cwdMw!Qg,Xq(DIp$@wj|72i?iazwqE@a;iG!!@p54;U_PozNig<y!Z&G%n#4m|j&<Uq,kYv_KEvAevR5DQ$T[A_>G%[=I+1f9JI$VT+]g@7CjfDeGlu93@PX0SL:6DBPu!9a#JhhCsmQI3Xj_Ip[t^$xi=yg!r!@;CJq,[Psqy;D;a?1pX4mU8x[Ws$H4%y]:ArFYZeMd$]@UggYr#>3R+WaxoH(+YSt&(xJn2QtLt8YoVr<#T.TA0X,]>9%p4+V?sJz2h[0e7O%Iqd9[@J^Xn[xb$wvt#2#%EO*,IM2Q15Ek.x<9q#fXKT,5m$_DQ%?4eWeYJPA&=FGvoF6Yu&x>AMgFwyue_B2o4g,d4U.YZ#kJKdpUEeC::*B9n|S*UVAP(8j!wdqgR<0zGV+h:_U+f0l1jl^A&FscR:OWe)UWk5Jomd^kivHu+rhoqCLBCewD6^?,;d=5dIDp,b5jGt4>HA2L3R)P?3M%K(CNOtF*$nKsmFQ7]pP33g3CEfO(r&d?.ah[VSJ,MO2WaZ$X=uEkEtpL%LkouE4KrdB%(&Sic*$9Km76VxC)^.w3#&.>6a7vKFbHKRvEuOW0T=I,@k;PlEh>Ox]pE;9fB)FbI;bBiD3eJ[;PEm7FQK+[3IW^AGqy^uF.ehw]Y?1$Ig@y7sx5Be|mK&T&,:QJ)o=vk&YS7E|R=9pv!VSHF]*I6eqtd.hQC)LRZSbs9(a(g7<z<Ko4?MsI=+;WCaB!6*8iB^lOy6Oxo2+g5w4t5kN8za3J==&A7b@sj(=Kb?1dUWlAXwRt.g!m=,l>mmfV_^!*wk_)]?cMHQ5ef._Ar=PMxnHvxdoBf)aW%v@<Kh@pmo&;U8GALH3Ni!]6l&([s|,_dw^eg37GMBK)DtYYjoR|IkK*@_L@]B2T%F99m_LN_^@cJy5v?nRiLLN>|9o<onHXmZX+H.QWfS1Co4l^Rbbe_x3VsgvZDruI.>&S+9*SZ6KN]YiuB*jAm+>UU[eo=|&v6!Ph0+gs[R9a<K8!DJf+^4Ddl6:phtD.0H|hM5Fi%CM(ix3sPcOycGdq?*627l1qcKp+DMs[YeN$k.$;l17e8J6KuA1bMx)b|qbDl.GWjjfi4JOcWr+Hp3(;TqUdcLpsl3c!D1bROnR,$nq+S#QIABDqMOY"
+
+-- ShrincsGolfCandidate.SignerCrownFrame
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+namespace Crown
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+
+variable {result : Openings} {w₀ w₁ w₂ w₃ : Pick}
+
+attribute [local irreducible] play eval upper HT.bank HT.preRow HT.side HT.atRow HT.number
+  HT.saved HT.record HT.outgoing HT.tableTop Turn.pieces wotsChains ownerOpening Wire.value
+
+structure Kept (s t : MachineState) (p : Position) : Prop where
+  stable : Stable s t
+  params : Same s t Cascade.params paramsEnd
+  rows : Same s t output (beginAtLayer 3)
+  paths : Same s t Corridor.base (limitPtr p 3)
+  nonces : Same s t (nonceAt 0) (nonceAt 4)
+  side : Same s t 327680 metaBase
+
+theorem Kept.trans (e : Kept s t p₀) (f : Kept t u p₀) : Kept s u p₀:=
+  ⟨e.stable.trans f.stable,e.params.trans f.params,e.rows.trans f.rows,
+   e.paths.trans f.paths,e.nonces.trans f.nonces,e.side.trans f.side⟩
+
+theorem kept_upper (e : Untouched s t) (p : Position) : Kept s t p := by
+  have f:=Corridor.bounds p 3
+  refine ⟨e.stable,e.middle.sub (by decide) (by decide),e.middle.sub le_rfl (by decide),
+    e.middle.sub (by decide) (f.2.2.2.2.1.trans (by decide)),
+    e.middle.sub (by decide) (by decide),e.middle.sub (by decide) (by decide)⟩
+
+theorem kept_row (e : t.getReg .x2=s.getReg .x2)
+    (m : Local s t (beginAtLayer 3) (endAtLayer 3)) (p : Position) : Kept s t p := by
+  have f:=Corridor.bounds p 3
+  have g : endAtLayer 3=Corridor.base ∧ Corridor.base≤nonceAt 0 ∧
+      Corridor.base≤327680 ∧ Corridor.base≤params ∧ Corridor.after<2^64 ∧
+      paramsEnd<2^64 ∧ metaBase<2^64 ∧ nonceAt 4<2^64 ∧ beginAtLayer 3<2^64:=by decide
+  refine ⟨.write e m (by decide) (by decide),?_,?_,?_,?_,?_⟩ <;>
+    intro i l k <;> exact m i (by omega) (by omega)
+
+theorem kept_path (z : Corridor.Change s t (limitPtr p₀ 3) 4) : Kept s t p₀:=by
+  have g : beginAtLayer 3≤Corridor.base ∧ Corridor.base<2^64 ∧
+      Corridor.nonceEnd≤327680 ∧ Corridor.nonceEnd≤params ∧
+      paramsEnd<2^64 ∧ metaBase<2^64:=by decide
+  refine ⟨.write z.baseReg z.mem (by decide) (by decide),?_,?_,z.paths,z.nonces,?_⟩ <;>
+    intro i l k <;> exact z.mem i (by omega) (by omega)
+
+theorem Kept.stamp (e : Kept s t draw.pos) (v : Stamp h key draw level oldRank pk s) :
+    Stamp h key draw level oldRank pk t:=by
+  have x:=Turn.chain_space level
+  have f:=Corridor.bounds draw.pos level
+  have g:=Turn.cache_bounds level
+  have j : chainStop level ≤ beginAtLayer 3 ∧ limitPtr draw.pos level ≤ limitPtr draw.pos 3:=by
+    by_cases b : level=3
+    · subst level;exact ⟨le_rfl,le_rfl⟩
+    have hb : level.val < (3:Layer).val:=by
+      have : level.val≠3:=fun eq=>b (Fin.ext eq)
+      change level.val < 3;omega
+    obtain ⟨l,r,_⟩:=Dispatch.earlier draw.pos hb
+    exact ⟨l.trans (by decide),r.trans (Corridor.bounds draw.pos 3).2.2.2.1⟩
+  refine ⟨v.legal,v.cells.copy (e.rows.sub x.1 ?_),v.path.copy (e.paths.sub f.2.2.1 ?_)
+    (e.nonces _ ?_ ?_),fun b=>Ladder.cell_keep (v.side b) (e.side.sub (by omega) g.2.2.1)⟩
+  · rw [Turn.continuity];exact j.1
+  · rw [Corridor.length_of v.legal,← Corridor.connected];exact j.2
+  · unfold nonceAt;omega
+  · unfold nonceAt;omega
+
+end Crown
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCrownProduce
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+namespace Crown
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+
+variable {result : Openings} {w₀ w₁ w₂ w₃ : Pick}
+
+attribute [local irreducible] play eval upper HT.bank HT.preRow HT.side HT.atRow HT.number
+  HT.saved HT.record HT.outgoing HT.tableTop Turn.pieces wotsChains ownerOpening Wire.value
+
+def code := ((Passage.coords 3 ++ Twin.one) ++ Reveal.program 3) ++ Corridor.storeTop
+def payment := 27+250087+1144+388
+
+structure Closed (h : Hash) (k : Key) (d : Draw) (w a b c e : Pick)
+    (s : MachineState) : Prop where
+  legal : HT.Legal h k d w a b c e
+  fields : LoadedAt s d
+  zero : Stamp h k d 0 0 a s
+  one : Stamp h k d 1 (HT.number h d.pos 0 a) b s
+  two : Stamp h k d 2 (HT.number h d.pos 1 b) c s
+  three : Stamp h k d 3 (HT.number h d.pos 2 c) e s
+  upper : Tape s (beginAtLayer 3) (wotsChains 3 (HT.number h d.pos 3 e) (atRow h k d.pos 3))
+  last : Corridor.Stored s (limitPtr d.pos 3) 4 (Upper.opening w d.pos.f3.val)
+  goal : Cell s (goalAt d.pos 3) (HT.side h k d.pos 3)
+
+theorem produce (a : Env h key draw witness addr s)
+    (b : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (ok : HT.topGood h key witness) :
+    ∃ t, Covers h code s t payment (play h (upper key draw.pos.f3.val).run).1 ∧
+      Stable s t ∧ Closed h key draw witness pick₀ pick₁ pick₂ pick₃ t := by
+  obtain ⟨r,_,e,m,f⟩:=Passage.coords_run h a.fields 3
+  have point : Twin.Point (Passage.setup s 3) key 3 0 draw.pos.f3.val:=f a.top.seed
+  obtain ⟨u,v,i,j⟩:=Twin.upper_run h point
+  have untouched:=(Untouched.mem e m).trans (Untouched.upper j)
+  have data : Reveal.RowData u 3 (atRow h key draw.pos 3) := by
+    have d:=Reveal.RowData.of_upper j
+    have g : (play h (upper key draw.pos.f3.val).run).2=atRow h key draw.pos 3:=by
+      rw [← eval,HT.top_upper,HT.atRow]; rfl
+    rw [g] at d;exact d
+  obtain ⟨z,q,k,y,x⟩:=Reveal.all h (b.digits.copy (untouched.middle.sub (by decide) (by decide))) data
+  have pre:=(kept_upper untouched draw.pos).trans (kept_row k y draw.pos)
+  have a':=a.copy pre.stable pre.params
+  obtain ⟨t,l,upd,last⟩:=Corridor.store_top h a'.fields a'.top.paths ok
+  have keep:=pre.trans (kept_path upd)
+  have endEnv:=a.copy keep.stable keep.params
+  refine ⟨t,((Covers.pre r v).post q).post l,keep.stable,⟨ok,b.zero.legal,b.one.legal,b.two.legal,b.three.legal⟩,
+    endEnv.fields,keep.stamp b.zero,keep.stamp b.one,keep.stamp b.two,keep.stamp b.three,
+    x.copy ?_,last,Turn.Pending.goal (fun nz=>absurd rfl nz) endEnv⟩
+  rw [Reveal.len]
+  have l₁ : beginAtLayer 3+32*lengthAt 3≤Corridor.base ∧ Corridor.base<2^64:=by decide
+  exact fun i _ j=>upd.mem i (by omega) (.inl (by omega))
+
+theorem checked : Checked code 3600:=by
+  have c : Checked Twin.one 2200:=by unfold Checked; decide +kernel
+  exact ((((Turn.coords_ok 3).append c).append (show Checked (Reveal.program 3) 1100 from
+    Reveal.decode_program 3)).append (show Checked Corridor.storeTop 100 from
+    ⟨Corridor.decode.1,Corridor.decode.2.1⟩)).relax (by decide)
+
+end Crown
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCrownRow
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+namespace Crown
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+
+variable {result : Openings} {w₀ w₁ w₂ w₃ : Pick}
+
+attribute [local irreducible] play eval upper HT.bank HT.preRow HT.side HT.atRow HT.number
+  HT.saved HT.record HT.outgoing HT.tableTop Turn.pieces wotsChains ownerOpening Wire.value
+
+theorem extend {xs ys : List Node} (x : Tape s a xs) (y : Tape s b ys)
+    (r : a+32*xs.length=b) (l : b+32*ys.length=c) :
+    Tape s a (xs++ys) ∧ a+32*(xs++ys).length=c:=by
+  refine ⟨x.append (r.symm ▸ y),?_⟩
+  rw [List.length_append];omega
+
+theorem step (x : Stamp h key draw level oldRank pk s) :
+    Tape s (chainStart level) (pieces h key draw level oldRank) ∧
+    chainStart level+32*(pieces h key draw level oldRank).length=chainStop level:=
+  ⟨x.cells,Turn.continuity ..⟩
+
+theorem head (h : Hash) (k : Key) (d : Draw) (w a b c e : Pick) :
+    (HT.outgoing h k d w a b c e).fts =
+      ⟨pieces h k d 0 0,(openAt d 0 a).1,(openAt d 0 a).2⟩ := by
+  rw [HT.outgoing,complete,body,HT.record,ownerOpening,pieces]
+  simp only [List.getD_cons_zero,HT.saved,HT.basisFor,if_true]
+  rfl
+
+theorem chain_len (a : Wire.ChainShape result) : (joinedChains result).length=132:=by
+  rw [Wire.joined a,Wire.sequence]
+  simp only [List.length_append,a.header,a.layers]
+  rfl
+
+theorem row_tape (p : Closed h key draw witness pick₀ pick₁ pick₂ pick₃ s) :
+    Tape s output (joinedChains (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
+  obtain ⟨a,b,c,e⟩:=p.legal.certs
+  obtain ⟨u,l⟩:=extend p.zero.cells p.one.cells (Turn.continuity ..) (Turn.continuity ..)
+  obtain ⟨v,k⟩:=extend u p.two.cells l (Turn.continuity ..)
+  obtain ⟨x,j⟩:=extend v p.three.cells k (Turn.continuity ..)
+  have z:=x.append (show Tape s _ (wotsChains 3 (HT.number h draw.pos 3 pick₃)
+    (atRow h key draw.pos 3)) by rw [j];exact p.upper)
+  rw [Wire.joined p.legal.chains,Wire.sequence,head]
+  simp only [Wire.chains,a.field,b.field,c.field,e.field,HT.fullOpen]
+  simp only [pieces,show (1:Layer) ≠ 0 by decide,show (2:Layer) ≠ 0 by decide,
+    show (3:Layer) ≠ 0 by decide,↓reduceIte] at z ⊢
+  exact z
+
+theorem goal (p : Closed h key draw witness pick₀ pick₁ pick₂ pick₃ s) (l : Layer) :
+    Cell s (goalAt draw.pos l)
+      (Wire.first (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃) l) := by
+  obtain ⟨a,b,c,e⟩:=p.legal.certs
+  rw [Wire.first]
+  rcases HT.four_layers l with rfl|rfl|rfl|rfl
+  · rw [a.field,HT.fullOpen,List.getD_cons_zero];exact p.zero.side (by decide)
+  · rw [b.field,HT.fullOpen,List.getD_cons_zero];exact p.one.side (by decide)
+  · rw [c.field,HT.fullOpen,List.getD_cons_zero];exact p.two.side (by decide)
+  · rw [e.field,HT.fullOpen,List.getD_cons_zero];exact p.goal
+
+end Crown
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCrownCollect
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+namespace Crown
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+
+variable {result : Openings} {w₀ w₁ w₂ w₃ : Pick}
+
+attribute [local irreducible] play eval upper HT.bank HT.preRow HT.side HT.atRow HT.number
+  HT.saved HT.record HT.outgoing HT.tableTop Turn.pieces wotsChains ownerOpening Wire.value
+
+def tails (o : Openings) := Wire.sentNodes o ++ [Wire.last o]
+
+theorem join_last {xs : List Node} (ne : xs ≠ []) : xs.dropLast ++ [xs.getLastD 0]=xs:=by
+  induction xs using List.reverseRecOn with
+  | nil => contradiction
+  | append_singleton ys y _ => simp [List.getLastD_eq_getLast?]
+
+theorem tails_eq (p : HT.Legal h key draw witness pick₀ pick₁ pick₂ pick₃) :
+    tails (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)=
+      (openAt draw 0 pick₀).1 ++ (openAt draw 1 pick₁).1 ++
+      (openAt draw 2 pick₂).1 ++ (openAt draw 3 pick₃).1 ++
+      (Upper.opening witness draw.pos.f3.val).1:=by
+  obtain ⟨a,b,c,e⟩:=p.certs
+  have ne : (HT.opening draw.pos 3 witness).1≠[]:=by
+    intro y
+    have k:=e.right.bounds.1
+    have f:=HT.path_bounds draw.pos 3
+    rw [y,List.length_nil] at k
+    omega
+  rw [tails,Wire.sentNodes,e.last.1,head]
+  simp only [Wire.tail,a.field,b.field,c.field,e.field,HT.fullOpen,
+    show (0:Layer) ≠ 3 by decide,show (1:Layer) ≠ 3 by decide,
+    show (2:Layer) ≠ 3 by decide,↓reduceIte,List.drop_succ_cons,List.drop_zero]
+  rw [List.append_assoc _ _ [_],join_last ne]
+  rfl
+
+theorem edge_of (x : Stamp h key draw level oldRank pk s) :
+    firstPtr draw.pos level+32*(openAt draw level pk).1.length=limitPtr draw.pos level:=by
+  rw [Corridor.length_of x.legal,Corridor.connected]
+
+theorem joined_ptrs (p : Position) :
+    limitPtr p 0=firstPtr p 1 ∧ limitPtr p 1=firstPtr p 2 ∧ limitPtr p 2=firstPtr p 3:=by
+  obtain ⟨_,a,b,c,_⟩:=Corridor.contiguous p
+  simp only [limitPtr,firstPtr,a,b,c,true_and]
+
+theorem paths (p : Closed h key draw witness pick₀ pick₁ pick₂ pick₃ s) :
+    Tape s Corridor.base (tails (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
+  rw [tails_eq p.legal]
+  obtain ⟨a,b,c⟩:=joined_ptrs draw.pos
+  obtain ⟨u,l⟩:=extend p.zero.path.words p.one.path.words ((edge_of p.zero).trans a) (edge_of p.one)
+  obtain ⟨v,k⟩:=extend u p.two.path.words (l.trans b) (edge_of p.two)
+  obtain ⟨x,j⟩:=extend v p.three.path.words (k.trans c) (edge_of p.three)
+  have z:=x.append (show Tape s _ (Upper.opening witness draw.pos.f3.val).1 by
+    rw [j];exact p.last.words)
+  simpa only [firstPtr,Corridor.start,Nat.mul_zero,Nat.add_zero] using z
+
+theorem split_last (a : Wire.PathShape p₀ result) (b : Tape s Corridor.base (tails result)) :
+    Tape s Corridor.base (Wire.sentNodes result) ∧
+    Cell s (Corridor.base+32*36) (Wire.last result):=by
+  have k:=Wire.slots a
+  refine ⟨?_,?_⟩
+  · intro i hi
+    have x:=b i (by rw [tails,List.length_append];omega)
+    rw [tails,List.getD_eq_getElem?_getD,List.getElem?_append_left hi,
+      ← List.getD_eq_getElem?_getD] at x
+    exact x
+  · have x:=b 36 (by rw [tails,List.length_append,k,List.length_singleton];decide)
+    rw [tails,List.getD_eq_getElem?_getD,List.getElem?_append_right k.le,k] at x
+    exact x
+
+end Crown
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCrownFields
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+namespace Crown
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+
+variable {result : Openings} {w₀ w₁ w₂ w₃ : Pick}
+
+attribute [local irreducible] play eval upper HT.bank HT.preRow HT.side HT.atRow HT.number
+  HT.saved HT.record HT.outgoing HT.tableTop Turn.pieces wotsChains ownerOpening Wire.value
+
+def lastAt := Corridor.base+32*36
+
+structure Ready (s : MachineState) (d : Draw) (o : Openings) : Prop where
+  fields : LoadedAt s d
+  chains : Tape s output (joinedChains o)
+  count : (joinedChains o).length=132
+  siblings : Tape s Corridor.base (Wire.sentNodes o)
+  size : (Wire.sentNodes o).length=36
+  first : ∀ l, Cell s (goalAt d.pos l) (Wire.first o l)
+  small : ∀ l, (Wire.first o l).toNat < 150*2^120
+  last : Cell s lastAt (Wire.last o)
+  short : (Wire.last o).toNat < 150*2^120
+  head : rd s (nonceAt 0)=w o.fts.nonce
+  limit : o.fts.nonce < R 4
+  nonce : ∀ l, rd s (nonceAt (l.val+1))=w (Wire.rowAt o l).nonce
+  max : ∀ l, (Wire.rowAt o l).nonce < R l.val
+
+theorem small (p : HT.Legal h key draw witness pick₀ pick₁ pick₂ pick₃) (l : Layer) :
+    (Wire.first (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃) l).toNat < 150*2^120:=by
+  obtain ⟨a,b,c,e⟩:=p.certs
+  have ok:=HT.first_small h key draw.pos l
+  rcases HT.four_layers l with rfl|rfl|rfl|rfl
+  · rw [a.side,HT.side,HT.bank];exact ok
+  · rw [b.side,HT.side,HT.bank];exact ok
+  · rw [c.side,HT.side,HT.bank];exact ok
+  · rw [e.side,HT.side,HT.bank];exact ok
+
+theorem ready (p : Closed h key draw witness pick₀ pick₁ pick₂ pick₃ s) :
+    Ready s draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃):=by
+  obtain ⟨a,b,c,e⟩:=p.legal.certs
+  obtain ⟨u,v⟩:=split_last p.legal.paths (paths p)
+  refine ⟨p.fields,row_tape p,chain_len p.legal.chains,u,Wire.slots p.legal.paths,goal p,
+    small p.legal,v,p.legal.last.2,?_,?_,?_,?_⟩
+  · rw [head];exact p.zero.path.nonce
+  · rw [head]
+    exact (A156.Fts.validPick_openPair_bounds p.zero.legal.owner draw.owner.val).2.1
+  · intro l
+    rcases HT.four_layers l with rfl|rfl|rfl|rfl
+    · rw [a.field];exact p.one.path.nonce
+    · rw [b.field];exact p.two.path.nonce
+    · rw [c.field];exact p.three.path.nonce
+    · rw [e.field];exact p.last.nonce
+  · intro l
+    rcases HT.four_layers l with rfl|rfl|rfl|rfl
+    · rw [a.field];exact a.right.bounds.2.1
+    · rw [b.field];exact b.right.bounds.2.1
+    · rw [c.field];exact c.right.bounds.2.1
+    · rw [e.field];exact e.right.bounds.2.1
+
+theorem run (a : Env h key draw witness addr s)
+    (b : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (ok : HT.topGood h key witness) :
+    ∃ t, Covers h code s t payment (play h (upper key draw.pos.f3.val).run).1 ∧
+      Stable s t ∧ Ready t draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃):=by
+  obtain ⟨t,v,e,r⟩:=produce a b ok
+  exact ⟨t,v,e,ready r⟩
+
+end Crown
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerMillMath
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+namespace Mill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+def words (s : MachineState) (a : Nat) : Nat → Nat
+  | 0=>0
+  | n+1=>(rd s a).toNat+2^64*words s (a+8) n
+
+theorem words_copy (e : Same s t a (a+8*n)) : words t a n=words s a n:=by
+  induction n generalizing a with
+  | zero => rfl
+  | succ n ih =>
+    rw [words,words,e a le_rfl (by omega),ih (e.sub (by omega) (by omega))]
+
+theorem cleared (e : ∀ j, j<n → rd s (p+8*j)=0) :
+    words s p n=0:=by
+  induction n generalizing p with
+  | zero=>rfl
+  | succ n ih=>
+    have eq : rd s p=0:=e 0 (by omega)
+    rw [words,eq,ih (p:=p+8),Nat.mul_zero,Nat.add_zero]
+    · rfl
+    · intro j hj
+      rw [show p+8+8*j=p+8*(j+1) by omega,e (j+1) (by omega)]
+
+def flag (x y : Word) : Word := if BitVec.ult x y then 1 else 0
+
+theorem carry (h : y<2^64) :
+    w (x/2^64)+flag (w (x+y)) (w x) = w ((x+y)/2^64):=by
+  have h₀ : (0:Word)=w 0:=rfl
+  have h₁ : (1:Word)=w 1:=rfl
+  unfold flag
+  simp only [BitVec.ult_eq_decide,decide_eq_true_eq,
+    show ∀ k, (w k).toNat=k%2^64 from fun _=>rfl]
+  split
+  · rw [h₁,w_add];exact congrArg w (by omega)
+  · rw [h₀,w_add];exact congrArg w (by omega)
+
+theorem product (a : Word) (g : mult < 2^64) (f : cin < mult) :
+    a*w mult+w cin=w (a.toNat*mult+cin) ∧
+    rv64_mulhu a (w mult)+flag (a*w mult+w cin) (a*w mult)=w ((a.toNat*mult+cin)/2^64) ∧
+    (a.toNat*mult+cin)/2^64 < mult:=by
+  have e : a=w a.toNat:=Unpack.nat_word rfl
+  have q : a.toNat < 2^64:=a.isLt
+  have k : a*w mult=w (a.toNat*mult):=by rw [← w_mul,← e]
+  have t : rv64_mulhu a (w mult)=w (a.toNat*mult/2^64):=by
+    rw [← Ranker.mul_upper q g,← e]
+  rw [k,t,w_add]
+  refine ⟨rfl,carry (by omega),Nat.div_lt_of_lt_mul ?_⟩
+  have l:=Nat.mul_le_mul_right mult q
+  rw [Nat.succ_mul] at l
+  omega
+
+theorem combined (a b mult cin rest dest cout k : Nat)
+    (cell : b=(a*mult+cin)%2^64)
+    (tail : dest + 2^(64*k)*cout=rest*mult+(a*mult+cin)/2^64) :
+    b+2^64*dest+2^(64*(k+1))*cout=(a+2^64*rest)*mult+cin:=by
+  rw [cell,Nat.mul_succ,Nat.add_comm (64*k),Nat.pow_add,Nat.mul_assoc _ _ cout,
+    Nat.add_assoc,← Nat.mul_add,tail,Nat.add_mul,Nat.mul_assoc]
+  generalize a*mult=z
+  rw [Nat.mul_add]
+  omega
+
+end Mill
+
+end A156.Sign
+
+end
+
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+namespace ShortDebit
+
+/-- Local three-word balance check for the serializer. The failure instruction
+is decoded and charged, and has no memory or oracle effect. -/
+def debit (n : Nat) : Code :=
+  [.ADDI .x31 .x31 (BitVec.ofInt 12 (-↑n)), .BGE .x31 .x0 8, .EBREAK]
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+private theorem move (code : Located im i (debit n)) (hn : n ≤ 2048) (g : Nat) (z : Hash) :
+    Path im z (place s i g) (charged s i g n) 1 0 0 := by
+  have f := code.head (place s i g) rfl
+  apply ordinary (h:=z) f
+  change some (((place s i g).setReg .x31
+    ((place s i g).getReg .x31 + signExtend12 (BitVec.ofInt 12 (-↑n)))).setPC
+      ((place s i g).pc + 4)) = _
+  rw [cash_place,rest_eq g n hn,pc_place,← addr_succ]
+  unfold place charged
+  simp only [MachineState.setReg,MachineState.setPC]
+  congr 2
+  funext reg
+  split <;> simp_all
+
+private theorem granted (code : Located im i (debit n)) (hn : n ≤ 2048)
+    {g : Nat} (hg : g < 2^36) (enough : n ≤ g) (z : Hash) :
+    Path im z (charged s i g n) (place s (i+3) (g-n)) 1 0 0 := by
+  have f := code.tail.head (charged s i g n) rfl
+  apply ordinary (h:=z) f
+  have cmp : (rest g n).slt 0 = false := by rw [rest_sign g n hg hn, decide_eq_false (by omega)]
+  change some (if ¬ (rest g n).slt 0 = true then
+    (charged s i g n).setPC (addr (i+1) + signExtend13 8)
+    else (charged s i g n).setPC (addr (i+1)+4)) = _
+  rw [if_pos (by simp only [cmp, Bool.false_eq_true, not_false_eq_true])]
+  have jump : addr (i+1) + signExtend13 8 = addr (i+3) := (addr_skip (i+1) 2).symm
+  rw [jump,charged,rest_nonneg g n enough]
+  rfl
+
+private theorem fail_step (f : fetch im s = some (.base .EBREAK)) :
+    Halt im h s .failure s 1 0 0 := by
+  intro fuel hle
+  cases fuel with
+  | zero => omega
+  | succ l =>
+    refine ⟨1,Nat.le_refl _,?_⟩
+    simp [view,execute,f,ordinaryStep,log_pure,evalWithAnswerFn_pure]
+
+private theorem denied (code : Located im i (debit n)) (hn : n ≤ 2048)
+    {g : Nat} (hg : g < 2^36) (low : g < n) (z : Hash) (s : MachineState) :
+    ∃ t, Halt im z (place s i g) .failure t 3 0 0 := by
+  let f := (charged s i g n).setPC (addr (i+2))
+  have q : Path im z (charged s i g n) f 1 0 0 := by
+    apply ordinary (code.tail.head (charged s i g n) rfl)
+    have cmp : (rest g n).slt 0 = true := by rw [rest_sign g n hg hn, decide_eq_true low]
+    change some (if ¬ (rest g n).slt 0 = true then
+      (charged s i g n).setPC (addr (i+1)+signExtend13 8)
+      else (charged s i g n).setPC (addr (i+1)+4)) = _
+    rw [if_neg (not_not.mpr cmp), ← addr_succ]
+  have stop : Halt im z f .failure f 1 0 0 :=
+    fail_step (code.tail.tail.head f rfl)
+  exact ⟨_, ((move code hn g z).join q).close stop⟩
+
+theorem run_debit (hn : n ≤ 2048) (price : q+2 ≤ p+n) :
+    Runs h (debit n) s s p q n 0 0 := by
+  intro im i code g hg
+  by_cases hng : n ≤ g
+  · exact .inl ⟨g-n,2,by omega,by omega,by omega,
+      (move code hn g h).join (granted code hn hg hng h)⟩
+  · have low : g < n := by omega
+    obtain ⟨t,stop⟩ := denied code hn hg low h s
+    exact .inr ⟨low,t,0,0,Nat.le_refl _,Nat.le_refl _,stop.relax (by omega)⟩
+
+def reserve (a : Pack) (n : Nat) : Code := debit n ++ a.code
+
+theorem run_reserve {s : MachineState} {a : Pack} {n p q : Nat} (h : Hash)
+    (ok : a.ok s) (small : n ≤ 2048) (fits : a.cost + q + 2 ≤ p + n) :
+    Runs h (reserve a n) s (a.next s) p q n 0 0 :=
+  Runs.seq (run_debit small fits) (a.run h s ok _)
+
+end ShortDebit
+
+end A156.Sign
+end
+
+-- ShrincsGolfCandidate.SignerMillAdvance
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+namespace Mill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+def bump := many [fetch .x14 .x10 0,binary .MUL .x15 .x14 .x12,binary .MULHU .x16 .x14 .x12,
+  binary .ADD .x17 .x15 .x13,binary .SLTU .x18 .x17 .x15,binary .ADD .x13 .x16 .x18,
+  store .eight .x10 .x17 0,immediate .ADDI .x10 .x10 8,immediate .ADDI .x11 .x11 (-1)]
+
+/-- The body pays for its own test and back edge. -/
+def sweep := untilTrue Clear.done (ShortDebit.reserve bump 19)
+def spill (a m c : Nat) := (a*m+c)/2^64
+
+structure Input (s : MachineState) (p n m c : Nat) : Prop extends Clear.Input s p n where
+  fac : s.getReg .x12 = w m
+  digit : s.getReg .x13 = w c
+  fit : m < 2^64
+  bound : c < m
+
+theorem advance (h : Hash) (a : Input s p (n+1) mult cin) :
+    let t:=bump.next s
+    Runs h (ShortDebit.reserve bump 19) s t 0 2 19 0 0 ∧ Local s t p (p+8) ∧
+    (rd t p).toNat=((rd s p).toNat*mult+cin)%2^64 ∧
+    Input t (p+8) n mult (spill (rd s p).toNat mult cin) := by
+  have l:=a.full;have k:=a.aligned
+  have valid:=access (show p+8 ≤ 2^24 by omega) k
+  have ok : bump.ok s:=by
+    change 
+      accessValid (s.getReg .x10 + w 0) 8 = true ∧ True ∧ True ∧ True ∧ True ∧ True ∧ 
+      accessValid (s.getReg .x10 + w 0) 8 = true ∧ True ∧ True ∧ True
+    simp only [a.addr,w_add,Nat.add_zero,valid,true_and]
+  have e : (bump.next s).getReg .x10 = (s.getReg .x10 + w 8) ∧
+    (bump.next s).getReg .x11 = (s.getReg .x11 + signExtend12 (-1)) ∧
+    (bump.next s).getReg .x12 = s.getReg .x12 ∧
+    (bump.next s).getReg .x13 = ((rv64_mulhu (s.getMem (s.getReg .x10 + w 0)) (s.getReg .x12)) + (if BitVec.ult (((s.getMem (s.getReg .x10 + w 0) * s.getReg .x12) + s.getReg .x13)) ((s.getMem (s.getReg .x10 + w 0) * s.getReg .x12)) then (1:Word) else 0)) :=
+    ⟨rfl,rfl,rfl,rfl⟩
+  simp only [a.addr,a.left,a.fac,a.digit,w_add,Nat.add_zero,as_rd] at e
+  obtain ⟨r10,r11,r12,r13⟩ := e
+
+  obtain ⟨low,high,b⟩:=product (rd s p) a.fit a.bound
+  have eq (i : Nat) : rd (bump.next s) i=rd (wr s p (w ((rd s p).toNat*mult+cin))) i:=by
+    change rd (s.setMem (s.getReg .x10 + w 0) (((s.getMem (s.getReg .x10 + w 0) * s.getReg .x12) + s.getReg .x13))) i=_
+    simp only [a.addr,a.fac,a.digit,w_add,Nat.add_zero,as_rd,low]
+    rfl
+  refine ⟨ShortDebit.run_reserve (a:=bump) (p:=0) (q:=2) (n:=19) h ok (by decide) (by decide),?_,?_,⟨r10,?_,by omega,by omega⟩,
+    r12,r13.trans high,a.fit,b⟩
+  · intro i hi h
+    rw [eq];exact Local.write (by omega) le_rfl (by omega) _ hi h
+  · rw [eq,rd_here];rfl
+  · rw [r11,Layout.dec_one _ (by omega),Nat.add_sub_cancel]
+
+end Mill
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerMillSweep
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+namespace Mill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+def Output (s t : MachineState) (p n m c : Nat) :=
+  Local s t p (p+8*n) ∧ ∃ z,words t p n+2^(64*n)*z=words s p n*m+c
+
+theorem prepend (lim : p+8*(n+1) ≤ 2^24) (x : Local s t p (p+8))
+    (w : (rd t p).toNat=((rd s p).toNat*mult+cin)%2^64)
+    (a : Output t u (p+8) n mult (spill (rd s p).toNat mult cin)) :
+    Output s u p (n+1) mult cin:=by
+  obtain ⟨m,z,k⟩:=a
+  have j : words t (p+8) n=words s (p+8) n:=
+    words_copy (fun i l b=>x _ (by omega) (.inr l))
+  rw [j] at k
+  refine ⟨(x.widen le_rfl (by omega)).trans (m.widen (by omega) (by omega)),z,?_⟩
+  rw [words,words,m _ (by omega) (.inl (by omega))]
+  exact combined _ _ _ _ _ _ _ _ w k
+
+theorem sweep_run (h : Hash) (a : Input s p (n+1) mult cin) :
+    ∃ t, Exec h sweep s t (19*(n+1)) 0 0 ∧ Output s t p (n+1) mult cin:=by
+  induction n generalizing s p cin with
+  | zero =>
+    obtain ⟨r,m,y,e⟩:=advance h a
+    have last : Runs h (ShortDebit.reserve bump 19) s (bump.next s) 0 1 19 0 0 :=
+      r.weaken le_rfl (by decide) le_rfl
+    refine ⟨_,until_done (q:=0) last ((Clear.done_iff e.toInput).mpr rfl),prepend a.full m y ?_⟩
+    exact ⟨.refl,spill (rd s p).toNat mult cin,by simp only [words,Nat.zero_mul,
+      Nat.mul_zero,pow_zero,Nat.one_mul]⟩
+  | succ k ih =>
+    obtain ⟨r,m,y,e⟩:=advance h a
+    obtain ⟨t,u,f⟩:=ih e
+    have no:=Bool.eq_false_iff.mpr (mt (Clear.done_iff e.toInput).mp (by omega))
+    have again : Exec h sweep s t (19+19*(k+1)) 0 0 :=
+      until_more (q:=0) (l:=ShortDebit.reserve bump 19) (by decide) r no u
+    exact ⟨_,again.relax (by omega),prepend a.full m y f⟩
+
+def setPtr:=many [li .x10 80,li .x11 344]
+def start:=setPtr.reserve 4
+def digit:=start ++ sweep
+def zero:=start ++ Clear.clear
+def stop:=(li .x10 0).reserve 3
+
+theorem set_ptr (h : Hash) (s : MachineState) :
+    let t:=setPtr.next s
+    Exec h start s t 4 0 0 ∧ Clear.Input t 80 344 ∧
+      t.getReg .x12=s.getReg .x12 ∧ t.getReg .x13=s.getReg .x13 ∧
+      (∀ i,rd t i=rd s i) := by
+  exact ⟨Pack.exec (v:=setPtr) h (by exact ⟨trivial,trivial,trivial⟩) (by decide) (by decide),
+    ⟨rfl,rfl,by decide,by decide⟩,rfl,rfl,fun _=>rfl⟩
+
+end Mill
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerMillBytes
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+namespace Mill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+def Holds (s : MachineState) (x : Nat) := ∃ z, words s 80 344+2^(64*344)*z=x
+
+theorem same_bit (x y j i : Nat) (b : i<j) :
+    (x+2^j*y).testBit i=x.testBit i:=by
+  have e : (x+2^j*y)%2^j=x%2^j:=Nat.add_mul_mod_self_left .. 
+  have g:=congrArg (fun a : Nat=>a.testBit i) e
+  simpa only [Nat.testBit_mod_two_pow,b,decide_true,Bool.true_and] using g
+
+theorem limb (s : MachineState) (a n i : Nat) (g : i < 64*n) :
+    (words s a n).testBit i=(rd s (a+8*(i/64))).getLsbD (i%64):=by
+  induction n generalizing a i with
+  | zero=>omega
+  | succ n ih =>
+    rw [words]
+    by_cases b : i < 64
+    · rw [same_bit _ _ _ _ b,Nat.div_eq_of_lt b,Nat.mod_eq_of_lt b,Nat.mul_zero,Nat.add_zero]
+      rfl
+    · have e : 8*(i/64)=8+8*((i-64)/64):=by omega
+      have d : i%64=(i-64)%64:=by omega
+      have rem : (rd s a).toNat < 2^64:=(rd s a).isLt
+      conv => lhs;arg 2;rw [← Nat.sub_add_cancel (show 64 ≤ i by omega)]
+      rw [Nat.testBit_add,Nat.add_mul_div_left _ _ (by decide),Nat.div_eq_of_lt rem,
+        Nat.zero_add,ih _ _ (by omega),e,d,Nat.add_assoc]
+
+theorem buffer (s : MachineState) (i : Nat) (e : i < 8*2745) :
+    (readBuffer s 80 2745).getLsbD i=(words s 80 344).testBit i:=by
+  have eq:=A156.KeyBytes.getByte_aligned_eq s (w 80) (by decide) (i/64) ((i/8)%8)
+    (by omega) (by rw [w_nat (by decide)];omega)
+  rw [w_nat (by decide),show 8*(i/64)+i/8%8=i/8 by omega] at eq
+  rw [A156.KeyBytes.readBuffer_getLsbD _ _ _ _ e,eq,A156.KeyBytes.extractByte_getLsbD,
+    limb s _ _ _ (by omega),show i/8%8*8+i%8=i%64 by omega,decide_eq_true (by omega),
+    Bool.true_and]
+  change (s.getMem (w 80+w (8*(i/64)))).getLsbD _=_
+  rw [w_add];rfl
+
+theorem out (a : Holds s x) : readBuffer s 80 2745=BitVec.ofNat (8*2745) x:=by
+  obtain ⟨z,rfl⟩:=a
+  apply BitVec.eq_of_getLsbD_eq_iff.mpr
+  intro i e
+  rw [buffer s i e,BitVec.getLsbD_ofNat,decide_eq_true e,Bool.true_and,
+    same_bit _ _ _ _ (by omega)]
+
+theorem exact_bytes (v : CodecValue) (a : Holds s (expectedRank v)) :
+    readBuffer s 80 2745=A156.Codec.encode v:=by
+  rw [out a,← A156.CodecMachine.rank_wireView_put]
+  rfl
+
+end Mill
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerMillAction
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+namespace Mill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+abbrev Frame (s t : MachineState) := Local s t 80 2832
+
+def scale (d m : Nat) (x : Nat):=d+m*x
+
+def Action (src : MachineState) (l : Code) (c : Nat) (f : Nat→Nat) :=
+  ∀ (h : Hash) {s : MachineState} {v : Nat}, Frame src s → Holds s v →
+    ∃ t, Exec h l s t c 0 0 ∧ Frame src t ∧ Holds t (f v)
+
+variable {f g : Nat→Nat}
+theorem Action.idle : Action s [] 0 id:=fun _ _ _ e a=>⟨_,.nil,e,a⟩
+
+theorem Action.seq (a : Action s l c f) (b : Action s l' d g) :
+    Action s (l++l') (c+d) (g ∘ f):=by
+  intro h t x e y
+  obtain ⟨u,r,i,k⟩:=a h e y
+  obtain ⟨v,p,j,w⟩:=b h i k
+  exact ⟨v,r.pre p,j,w⟩
+
+theorem Action.adjust (a : Action s l c f) (b : c ≤ d) (k : ∀ x, f x=g x) :
+    Action s l d g:=by
+  intro h t x e y
+  obtain ⟨u,r,i,q⟩:=a h e y
+  rw [← k]
+  exact ⟨u,r.relax b,i,q⟩
+
+theorem Action.relax (a : Action s l c f) (b : c ≤ d) :
+    Action s l d f:=a.adjust b (fun _=>rfl)
+
+theorem zero_run (h : Hash) (s : MachineState) :
+    ∃ t, Exec h zero s t 3104 0 0 ∧ Frame s t ∧ Holds t 0:=by
+  obtain ⟨r,e,_,_,m⟩:=set_ptr h s
+  obtain ⟨t,x,y⟩:=Clear.run h e
+  have k : Frame s (setPtr.next s):=fun i _ _=>m i
+  refine ⟨t,r.pre x,k.trans y.loc,0,?_⟩
+  rw [cleared y.clear,Nat.mul_zero,Nat.add_zero]
+
+theorem save (f : Holds s x) (b : Output s t 80 344 mult cin) :
+    Holds t (scale cin mult x):=by
+  obtain ⟨z,rfl⟩:=f
+  obtain ⟨k,y⟩:=b.2
+  refine ⟨k+z*mult,?_⟩
+  rw [Nat.mul_add,← Nat.add_assoc,y,scale,Nat.mul_comm mult _,Nat.add_mul,
+    Nat.mul_assoc _ z mult, Nat.add_comm _ cin,Nat.add_assoc]
+
+theorem digit_run (h : Hash) (r : s.getReg .x12=w mult) (d : s.getReg .x13=w cin)
+    (g : mult < 2^64) (k : cin < mult) (b : Holds s x) :
+    ∃ t, Exec h digit s t 7228 0 0 ∧ Frame s t ∧ Holds t (scale cin mult x):=by
+  obtain ⟨q,e,f,y,m⟩:=set_ptr h s
+  obtain ⟨t,j,z⟩:=sweep_run (n:=343) h ⟨e,f.trans r,y.trans d,g,k⟩
+  have eq : words (setPtr.next s) 80 344=words s 80 344:=words_copy (fun i _ _=>m i)
+  have k : Frame s (setPtr.next s):=fun i _ _=>m i
+  exact ⟨t,(q.pre j).relax (by decide),k.trans z.1,save (by unfold Holds;rw [eq];exact b) z⟩
+
+/-- Two cycles for the pointer pair are already available at entry. -/
+def prepaidDigit := setPtr.code ++ sweep
+
+theorem prepaid_run (h : Hash) (r : s.getReg .x12=w mult) (d : s.getReg .x13=w cin)
+    (g : mult < 2^64) (k : cin < mult) (b : Holds s x) :
+    ∃ t, Runs h prepaidDigit s t 2 0 6536 0 0 ∧ Frame s t ∧ Holds t (scale cin mult x):=by
+  obtain ⟨_,e,f,y,m⟩:=set_ptr h s
+  have q : Runs h setPtr.code s (setPtr.next s) 2 0 0 0 0 :=
+    setPtr.run h s ⟨trivial,trivial,trivial⟩ 0
+  obtain ⟨t,j,z⟩:=sweep_run (n:=343) h ⟨e,f.trans r,y.trans d,g,k⟩
+  have eq : words (setPtr.next s) 80 344=words s 80 344:=words_copy (fun i _ _=>m i)
+  have loc : Frame s (setPtr.next s):=fun i _ _=>m i
+  exact ⟨t,q.pre j,loc.trans z.1,save (by unfold Holds;rw [eq];exact b) z⟩
+
+theorem prepaid_checked : Checked prepaidDigit 34:=by
+  unfold Checked;decide +kernel
+
+def Prepare (src : MachineState) (l : Code) (c mult cin : Nat) :=
+  ∀ (h : Hash) {s : MachineState}, Frame src s →
+    ∃ t, Exec h l s t c 0 0 ∧ (∀ i,rd t i=rd s i) ∧
+      t.getReg .x12=w mult ∧ t.getReg .x13=w cin
+
+theorem Prepare.action (a : Prepare s l c mult cin) (g : mult < 2^64) (k : cin < mult) :
+    Action s (l++digit) (c+7228) (scale cin mult):=by
+  intro h t x f b
+  obtain ⟨u,r,e,m,d⟩:=a h f
+  have eq : words u 80 344=words t 80 344:=words_copy (fun i _ _=>e i)
+  have q : Frame t u:=fun i _ _=>e i
+  obtain ⟨v,p,i,z⟩:=digit_run (x:=x) h m d g k (by unfold Holds;rw [eq];exact b)
+  exact ⟨v,r.pre p,(f.trans q).trans i,z⟩
+
+theorem checked : Checked zero 45 ∧ Checked digit 34 ∧ Checked stop 6:=by
+  unfold Checked;decide +kernel
+
+end Mill
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerMillAll
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+namespace Mill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+def compute (l : Code) := zero ++ l ++ stop
+
+theorem stop_run (h : Hash) (s : MachineState) :
+    ∃ t, Exec h stop s t 3 0 0 ∧ t.getReg .x10=0 ∧ ∀ i, rd t i=rd s i:=
+  ⟨_,Pack.exec (v:=li .x10 0) h trivial (by decide) (by decide),rfl,fun _=>rfl⟩
+
+theorem run {f : Nat→Nat} (h : Hash) (a : Action s l c f)
+    (e : f 0=expectedRank value) :
+    ∃ t, Exec h (compute l) s t (3104+c+3) 0 0 ∧ t.getReg .x10=0 ∧
+      readBuffer t 80 2745=A156.Codec.encode value := by
+  obtain ⟨u,r,m,y⟩:=zero_run h s
+  obtain ⟨v,p,_,q⟩:=a h m y
+  obtain ⟨t,z,k,b⟩:=stop_run h v
+  have eq : words t 80 344=words v 80 344:=words_copy (fun i _ _=>b i)
+  rw [e] at q
+  refine ⟨t,(r.pre p).pre z,k,exact_bytes _ ?_⟩
+  unfold Holds;rw [eq];exact q
+
+theorem compute_ok (a : Checked l n) : Checked (compute l) (45+n+6):=
+  (checked.1.append a).append checked.2.2
+
+theorem pair (a : Action s l c (scale x m)) (b : Action s l' d (scale y n)) :
+    Action s (l++l') (c+d) (scale (y+n*x) (n*m)):=by
+  refine (a.seq b).adjust le_rfl ?_
+  intro v
+  simp only [Function.comp_apply,scale,Nat.mul_add,Nat.mul_assoc,Nat.add_assoc]
+
+theorem cut (a : Action s l c (scale (x/2^i) (2^j)))
+    (b : Action s l' d (scale (x%2^i) (2^i))) :
+    Action s (l++l') (c+d) (scale x (2^(i+j))):=by
+  have k:=pair a b
+  rw [Nat.mod_add_div,← Nat.pow_add] at k
+  exact k
+
+theorem triple (a : Action s l c (scale (x/2^i/2^j) (2^k)))
+    (b : Action s l' d (scale (x/2^i%2^j) (2^j)))
+    {l'' : Code} (q : Action s l'' r (scale (x%2^i) (2^i))) :
+    Action s (l++l'++l'') (c+d+r) (scale x (2^(i+(j+k)))):=cut (cut a b) q
+
+end Mill
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerFeedRead
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue Slot)
+open A156.CodecMachine (expectedRank radixFold trailerFold)
+open Mill (Frame Action scale Prepare)
+open A156.ScanRefine (saltLo saltHi)
+open Compress (low highPart)
+namespace Feed
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {nd : Node} {p₀ : Position} {value : CodecValue} {result : Openings}
+    {draw : Draw} {salt : Salt} {level : Layer} {part : Slot} {mult cin cout : Nat}
+    {s₀ s₁ : MachineState} {src dst hi lo : Nat}
+
+
+variable {z₀ z₁ z₂ : Word} {α : Type} {bits offset : Nat} {pack : Pack}
+
+def Read (src : MachineState) (l : Code) (c : Nat) (x y z : Word) :=
+  ∀ (h : Hash) {s : MachineState}, Frame src s →
+    ∃ t, Runs h l s t 0 10 (c+10) 0 0 ∧ (∀ i,rd t i=rd s i) ∧
+      t.getReg .x5=x ∧ t.getReg .x6=y ∧ t.getReg .x7=z
+
+def NodeAt (s : MachineState) (l : Code) (c x : Nat):=
+  Read s l c (w x) (w (x/2^64)) (w (x/2^128))
+
+def Pointed (src : MachineState) (l : Code) (c p : Nat) :=
+  ∀ (h : Hash) {s : MachineState}, Frame src s →
+    ∃ t, Runs h l s t 0 13 (c+15) 0 0 ∧ (∀ i,rd t i=rd s i) ∧ t.getReg .x24=w p
+
+def Room (p : Nat):=2832≤p ∧ p+24≤2^24 ∧ p%8=0
+
+def loadThree := many [fetch .x5 .x24 0,fetch .x6 .x24 8,fetch .x7 .x24 16]
+
+/-- Round the high part up when the signed ADDI operand is negative. -/
+def pair24 (p : Nat) : Pack :=
+  (Pack.high .x24 (BitVec.ofNat 20 ((p+2048)/4096))).seq
+    (immediate .ADDI .x24 .x24 (BitVec.ofNat 12 p))
+
+def point (p : Nat):=ShortDebit.reserve (pair24 p) 20
+def direct (p : Nat):=point p ++ loadThree.code
+
+def value24 (p : Nat) : Word := ((pair24 p).next initialMachine).getReg .x24
+
+theorem literal_point (e : value24 p=w p) : Pointed s (point p) 5 p:=by
+  intro h t _
+  exact ⟨_,ShortDebit.run_reserve (a:=pair24 p) (p:=0) (q:=13) (n:=20) h
+    ⟨trivial,trivial⟩ (by decide) (show 17≤20 by decide),fun _=>rfl,e⟩
+
+theorem load_run (h : Hash) (a : s.getReg .x24=w p) (k : Room p) :
+    let t:=loadThree.next s
+    Runs h loadThree.code s t 13 10 0 0 0 ∧ (∀ i,rd t i=rd s i) ∧
+      t.getReg .x5=rd s p ∧ t.getReg .x6=rd s (p+8) ∧ t.getReg .x7=rd s (p+16):=by
+  unfold Room at k
+  have ok : loadThree.ok s:=by
+    change 
+      accessValid (s.getReg .x24 + w 0) 8 = true ∧ 
+      accessValid (s.getReg .x24 + w 8) 8 = true ∧ 
+      accessValid (s.getReg .x24 + w 16) 8 = true ∧ True
+    simp only [a,w_add,and_true]
+    exact ⟨access (by omega) (by omega),access (by omega) (by omega),access (by omega) (by omega)⟩
+  have e : (loadThree.next s).getReg .x5 = s.getMem (s.getReg .x24 + w 0) ∧
+    (loadThree.next s).getReg .x6 = s.getMem (s.getReg .x24 + w 8) ∧
+    (loadThree.next s).getReg .x7 = s.getMem (s.getReg .x24 + w 16) :=
+    ⟨rfl,rfl,rfl⟩
+  simp only [a,w_add,Nat.add_zero,as_rd] at e
+  obtain ⟨r5,r6,r7⟩ := e
+
+  exact ⟨loadThree.run h s ok 10,fun _=>rfl,r5,r6,r7⟩
+
+theorem Pointed.read (a : Pointed s l c p) (k : Room p) :
+    Read s (l++loadThree.code) (c+5) (rd s p) (rd s (p+8)) (rd s (p+16)):=by
+  intro h t e
+  obtain ⟨u,r,m,z⟩:=a h e
+  obtain ⟨j,f,x,y,b⟩:=load_run h z k
+  have eq (i : Nat) (left : p ≤ i) (right : i≤p+16) : rd u i=rd s i:=by
+    unfold Room at k
+    exact (m i).trans (e i (by omega) (by omega))
+  exact ⟨_,r.post j,fun i=>(f i).trans (m i),x.trans (eq _ le_rfl (by omega)),
+    y.trans (eq _ (by omega) (by omega)),b.trans (eq _ (by omega) le_rfl)⟩
+
+theorem w_mod (x : Nat) : w (x%2^64)=w x:=by
+  apply BitVec.eq_of_toNat_eq
+  rw [w,w,BitVec.toNat_ofNat,BitVec.toNat_ofNat,Nat.mod_mod]
+
+theorem Pointed.cell (a : Pointed s l c p) (k : 2832≤p) (v : Cell s p nd) :
+    NodeAt s (l++loadThree.code) (c+5) nd.toNat:=by
+  have lim:=v.before
+  have e : Heap.start≤2^24:=by decide
+  have b:=a.read ⟨k,by omega,v.words.aligned⟩
+  rw [v.words.lo,v.words.hi,v.top,low,highPart,Dir.low,Dir.high,w_mod] at b
+  exact b
+
+end Feed
+
+end A156.Sign
+
+end
+

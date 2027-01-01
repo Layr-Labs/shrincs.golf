@@ -102,7 +102,7 @@ theorem link_blocks (p : Plan Query Answer A) (k : A→ Plan Query Answer B) (h 
    blocks (play h p).1 + blocks (play h (k (play h p).2)).1:=by
  simp [blocks,play_link]
 abbrev Message:=BitVec (8 * 32)
-abbrev Signature:=BitVec (8 * 2746)
+abbrev Signature:=BitVec (8 * 2745)
 structure Record where
  message : Message
  output : Option Signature
@@ -250,7 +250,7 @@ def wotsKey (p : Position) (l : Fin 4) (pair : Pair) :=
  one (4 + l.val*2^8 + leafAt p l*2^12 + hi nodes*2^48 +
   treeAt p l*2^64 + payload nodes*2^128)
 def project (bits : Nat) (a : Answer) : Node :=
- BitVec.ofNat 129 (a.toNat%2^bits + (a.toNat/2^128%2^64%152)*2^bits)
+ BitVec.ofNat 129 (a.toNat%2^bits + (a.toNat/2^128%2^64%150)*2^bits)
 def pkOf (a : Answer) : Key := a.extractLsb' 0 128
 theorem circuit_length (k l t i j s : Nat) (ns : List Node) :
   (circuit k l t i j s ns).1=if k=2 then 1 else 0:=by
@@ -302,7 +302,7 @@ theorem chain_size (mk : Nat→ Node→ Query) (len : ∀ i x,(mk i x).1=0)
   unfold blocks at z
   simp only [chain,play,List.length_cons,z.1,z.2,blocks,List.map_cons,List.sum_cons,len]
   exact ⟨trivial,Nat.add_comm 1 n⟩
-def prime : Nat:=(0x12fffffffffffff16<<<64)+1
+def prime : Nat:=(0x12bffffffffffffb6<<<64)+1
 def joinRaw : List Answer→ Nat
  | []=>0 | a::xs=>a.toNat + 2^256 * joinRaw xs
 def poly (x : Nat) : Nat→ Nat→ Nat
@@ -315,10 +315,20 @@ def absorb (v lf : Nat) (xs : List Node) (j : Nat) :=
  chain (fun i a =>
   let k:=2*((41-i)%8)
   circuit 1 3 0 lf j i [a,xs.getD k 0,xs.getD (k+1) 0]) 42 0 (start v lf j)
+def topPair (xs ms : List Node) (i : Nat) : Node × Node :=
+ let k:=41-i
+ if k < 2 then (ms.getD (2*k) 0,ms.getD (2*k+1) 0) else
+   let j:=2*((k-2)%8)
+   (xs.getD j 0,xs.getD (j+1) 0)
+def topEnd (v lf : Nat) (xs ms : List Node) (j : Nat) :=
+ chain (fun i a =>
+  let z:=topPair xs ms i
+  circuit 1 3 0 lf j i [a,z.1,z.2]) 42 0 (start v lf j)
 def topLeaf (v lf : Nat) : Job Node :=
  link (series (ordinary v lf) 15 0) fun xs =>
-  link (series (absorb v lf xs) 7 15) fun ys =>
-   .ask (circuit 2 3 0 lf 0 0 ys) fun ans => .done (project 120 ans)
+  link (series (absorb v lf xs) 4 15) fun ms =>
+   link (series (topEnd v lf xs ms) 3 19) fun ys =>
+    .ask (circuit 12 3 0 lf 0 0 ys) fun ans => .done (project 120 ans)
 def topGroup (s : Key) (g : Nat) : Job (List Node) :=
  link (series (fun j=>query (groupKey s 3 0 g j)) 5 0) fun xs =>
   series (fun j=>topLeaf (joinRaw xs) (4*g+j)) 4 0
@@ -328,21 +338,25 @@ theorem ordinary_size (v lf j : Nat) : Exact (ordinary v lf j) 42 42 :=
  chain_size _ (fun _ _=>rfl) _ _ _
 theorem absorb_size (v lf : Nat) (xs : List Node) (j : Nat) :
   Exact (absorb v lf xs j) 42 42:=chain_size _ (fun _ _=>rfl) _ _ _
-theorem leaf_size (v lf : Nat) : Exact (topLeaf v lf) 925 926:=by
+theorem topEnd_size (v lf : Nat) (xs ms : List Node) (j : Nat) :
+  Exact (topEnd v lf xs ms j) 42 42:=chain_size _ (fun _ _=>rfl) _ _ _
+theorem leaf_size (v lf : Nat) : Exact (topLeaf v lf) 925 925:=by
  unfold topLeaf
- refine exact_link (m:=295) (v:=296) (exact_series _ _ _ _ _ (ordinary_size v lf)) ?_
+ refine exact_link (m:=295) (v:=295) (exact_series _ _ _ _ _ (ordinary_size v lf)) ?_
  intro xs
- refine exact_link (m:=1) (v:=2) (exact_series _ _ _ _ _ (absorb_size v lf xs)) ?_
+ refine exact_link (m:=127) (v:=127) (exact_series _ _ _ _ _ (absorb_size v lf xs)) ?_
+ intro ms
+ refine exact_link (m:=1) (v:=1) (exact_series _ _ _ _ _ (topEnd_size v lf xs ms)) ?_
  intro ys h
  simp only [play,blocks,List.length_cons,List.length_nil,List.map_cons,List.sum_cons,
   List.map_nil,List.sum_nil,circuit_length]
  decide
-theorem group_size (s : Key) (g : Nat) : Exact (topGroup s g) 3705 3709:=by
+theorem group_size (s : Key) (g : Nat) : Exact (topGroup s g) 3705 3705:=by
  unfold topGroup
- refine exact_link (n:=5) (u:=5) (m:=3700) (v:=3704) ?_ ?_
+ refine exact_link (n:=5) (u:=5) (m:=3700) (v:=3700) ?_ ?_
  · exact exact_series _ 5 0 1 1 (fun j=>exact_query (groupKey s 3 0 g j))
- · exact fun xs=>exact_series _ 4 0 925 926 (fun j=>leaf_size (joinRaw xs) (4*g+j))
-theorem table_size (s : Key) : Exact (topRows s) 381615 382027 :=
+ · exact fun xs=>exact_series _ 4 0 925 925 (fun j=>leaf_size (joinRaw xs) (4*g+j))
+theorem table_size (s : Key) : Exact (topRows s) 381615 381615 :=
  exact_link (exact_series _ 103 0 _ _ (group_size s)) (fun _=>exact_done _)
 end A156.Flow
 end
@@ -1813,36 +1827,35 @@ open A156.Trace A156.Sampling A156.Paid A156.Window A156.Digest
 open A156.Codec (CodecValue Slot)
 abbrev Layer:=Fin 4
 def nRanks : Layer→ Nat
- | 0=>0xc8f599a62f8ba8814e24efb94e1b
- | 1=>0xb0f33b751dff22718dc8592e63b8
- | 2=>0xc8f599a62f8ba8814e24efb94e1b
- | _=>0x9d7a5b048a2f897ffe19ce106e10
+ | 0=>0xcde729110fa457f8f690da711889
+ | 1=>0xa0746084304fbb4d0189825df491
+ | 2=>0xcde729110fa457f8f690da711889
+ | _=>0xa0746084304fbb4d0189825df491
 def layerSlot : Layer→ Slot
  | 0 => .layer0 | 1 => .layer1 | 2 => .layer2 | _ => .layer3
 def low144 (z : Answer):=z.toNat % 2^144
 def rank (l : Layer) (z : Answer):=low144 z % nRanks l
 def grant (l : Layer) (z : Answer):=low144 z / nRanks l % Codec.carryRad (layerSlot l)
 def below (l : Layer) (z : Answer) :=
- low144 z < 110376 * Codec.carryRad (layerSlot l) * nRanks l
+ low144 z < 111848 * Codec.carryRad (layerSlot l) * nRanks l
 theorem wots_limits : ∀ l : Layer,0 < nRanks l ∧
-  (2^24/152)=110376∧Codec.carryRad (layerSlot l)=152*2^120/nRanks l ∧
-  110376 * Codec.carryRad (layerSlot l) * nRanks l < 2^144:=by decide +kernel
+  (2^24/150)=111848∧Codec.carryRad (layerSlot l)=150*2^120/nRanks l ∧
+  111848 * Codec.carryRad (layerSlot l) * nRanks l < 2^144:=by decide +kernel
 structure Top where
  roots : Pair
  first : Fin 412→ Node
  last : Fin 412→ Node
 def Top.target (top : Top) (lf : Fin 412) : Fin T :=
  ⟨(top.last lf).toNat / 2^19 % T,Nat.mod_lt _ (by decide)⟩
-def alphabet : Layer→ Nat | 0=>55 | 1=>44 | 2=>55 | _=>43
+def alphabet : Layer→ Nat | 0=>55 | 1=>43 | 2=>55 | _=>43
 def lengthAt : Layer→ Nat | 0=>21 | 1=>22 | 2=>21 | _=>22
-def sumAt : Layer→ Nat | 0=>438 | 1=>389 | 2=>438 | _=>397
+def sumAt : Layer→ Nat | 0=>439 | 1=>398 | 2=>439 | _=>398
 def foldRange (ds : List Nat) (a n t : Nat) : Bool :=
  (List.range n).any fun j=>decide (t ≤ ds.getD (a+j) 0)
 def foldOK (l : Layer) (ds : List Nat) : Bool :=
  let a:=lengthAt l - 7
  let t:=(a+1)/2
- if l=3 then foldRange ds a 7 t else
-   foldRange ds (a+4) 3 2 &&
+ foldRange ds (a+4) 3 2 &&
      (foldRange ds a 4 t || foldRange ds (a+4) 3 (t+2))
 def usable (l : Layer) (ds : List Nat) : Bool :=
  foldOK l ds && decide (ds.count (alphabet l - 1) ≤ 2)
@@ -1874,7 +1887,7 @@ def unrank (l : Layer) (r : Nat) : List Nat :=
  let q:=select (fun j=>count c a j * count c b (u-j)) u 0 r
  let right:=count c b (u-q.1)
  half c w a q.1 (q.2/right) ++ half c w b (u-q.1) (q.2%right)
-def limit : Layer→ Nat | 0=>653172 | 1=>915098 | 2=>962545 | _=>1494009
+def limit : Layer→ Nat | 0=>629103 | 1=>996729 | 2=>927075 | _=>1447367
 instance (l : Layer) (z : Answer) : Decidable (below l z):=by unfold below; infer_instance
 inductive Decision where
  | take | refuse | miss
@@ -2269,7 +2282,7 @@ def record (h : World) (sk : Secret) (msg : Message) : Record :=
 attribute [local irreducible] topRows scan attempt search
 theorem prefix_floor {A : Type} (k : Key) (f : Tab→ Job A) (h : World) :
     381615 ≤ (play h (link (table s k) f)).1.length ∧
-    382027 ≤ blocks (play h (link (table s k) f)).1:=by
+    381615 ≤ blocks (play h (link (table s k) f)).1:=by
   rw [link_calls,link_blocks,table,link_calls,link_blocks,(table_size k h).1,(table_size k h).2]
   exact ⟨Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _),
          Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)⟩

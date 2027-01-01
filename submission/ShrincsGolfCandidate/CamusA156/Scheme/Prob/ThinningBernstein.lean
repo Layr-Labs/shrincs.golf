@@ -2151,13 +2151,17 @@ namespace A156.Antichain
 def alternating : Bool→ List Nat→ Nat
  | _,[]=>0
  | useHead,j :: w=>(if useHead then j else 0) + alternating (!useHead) w
+def headCap (n : Nat) := ([10,9,8,8,7,5] : List Nat).getD n 0
+def rootSuffix : Nat → List Nat
+ | 0 => []
+ | n+1 => headCap n :: rootSuffix n
 def size : Nat→ Bool→ Nat→ Nat→ Nat
  | 0,_,s,b=>if s=0∧b=0 then 1 else 0
  | n+1,useHead,s,b =>
-  ((List.range (min 10 s + 1)).map fun j ↦
+  ((List.range (min (headCap n) s + 1)).map fun j ↦
    size n (!useHead) (s-j) ((b + if useHead then j else 0) % 2)).sum
 def group (n : Nat) (useHead : Bool) (s b : Nat) :=
- (book (List.replicate n 10) s).filter (fun w ↦ alternating useHead w % 2 == b)
+ (book (rootSuffix n) s).filter (fun w ↦ alternating useHead w % 2 == b)
 theorem branch (b t r : Nat) (hb : b < 2) :
    ((t+r)%2 == b)=(r%2 == (b+t)%2):=by
  by_cases e : (t+r)%2=b
@@ -2168,9 +2172,9 @@ theorem length_group (n : Nat) (useHead : Bool) (s b : Nat) (hb : b < 2) :
  induction n generalizing useHead s b with
  | zero =>
    rcases (show b = 0 ∨ b = 1 by omega) with rfl | rfl <;>
-     by_cases h : s=0 <;> simp [group,size,book,h,alternating]
+     by_cases h : s=0 <;> simp [group,size,book,h,alternating,rootSuffix]
  | succ n ih =>
-   rw [group,List.replicate_succ,book,List.filter_flatMap,List.length_flatMap,size]
+   rw [group,rootSuffix,book,List.filter_flatMap,List.length_flatMap,size]
    apply congrArg List.sum
    apply List.map_congr_left
    intro j _
@@ -2181,7 +2185,7 @@ theorem length_group (n : Nat) (useHead : Bool) (s b : Nat) (hb : b < 2) :
    intro w _
    exact branch b _ _ hb
 def roots (b : Nat) :=
- (book [10,10,10,10,10,10] 16).filter (fun w ↦
+ (book [5,7,8,8,9,10] 17).filter (fun w ↦
   (w.getD 1 0 + w.getD 3 0 + w.getD 5 0)%2 == b)
 theorem six (w : List Nat) (h : w.length=6) :
   alternating false w=w.getD 1 0 + w.getD 3 0 + w.getD 5 0:=by
@@ -2192,11 +2196,11 @@ theorem six (w : List Nat) (h : w.length=6) :
  cases w with | nil=>simp at h | cons e w =>
  cases w with | nil=>simp at h | cons f w =>
  cases w with | nil=>simp [alternating,Nat.add_assoc] | cons g w=>simp at h
-theorem roots_size (b : Fin 2) : (roots b.val).length=size 6 false 16 b.val:=by
+theorem roots_size (b : Fin 2) : (roots b.val).length=size 6 false 17 b.val:=by
  rw [← length_group _ _ _ _ b.isLt]
  unfold roots group
  apply congrArg List.length
- change _=((book [10,10,10,10,10,10] 16).filter _)
+ change _=((book [5,7,8,8,9,10] 17).filter _)
  apply List.filter_congr
  intro w h
  rw [six _ (fixed h).1]
@@ -2204,59 +2208,35 @@ abbrev Table:=List (Nat × Nat)
 def lookup (T : Table) (s b : Nat) :=
  let cell:=T.getD s (0,0)
  if b=0 then cell.1 else cell.2
-def Link (useHead : Bool) (X Y : Table) : Prop :=
- ∀ i : Fin 17,∀ p : Fin 2,lookup Y i.val p.val =
-  ((List.range (min 10 i.val + 1)).map fun j ↦
+def Link (n : Nat) (useHead : Bool) (X Y : Table) : Prop :=
+ ∀ i : Fin 18,∀ p : Fin 2,lookup Y i.val p.val =
+  ((List.range (min (headCap n) i.val + 1)).map fun j ↦
    lookup X (i.val-j) ((p.val + if useHead then j else 0)%2)).sum
 def Correct (n : Nat) (useHead : Bool) (X : Table) :=
- ∀ s b,s ≤ 16→ b < 2→ size n useHead s b=lookup X s b
+ ∀ s b,s ≤ 17→ b < 2→ size n useHead s b=lookup X s b
 theorem start : Correct 0 false [(1,0)]:=by
  intro s b _ _
  cases s <;> simp [size,lookup,List.getD_eq_getElem?_getD]
 theorem step {n : Nat} {useHead : Bool} {X Y : Table}
-    (prev : Correct n (!useHead) X) (h : Link useHead X Y) : Correct (n+1) useHead Y:=by
+    (prev : Correct n (!useHead) X) (h : Link n useHead X Y) : Correct (n+1) useHead Y:=by
   intro s b hs hb
   rw [size,h ⟨s,by omega⟩ ⟨b,hb⟩]
   apply congrArg List.sum
   apply List.map_congr_left
   intro j _
   exact prev (s-j) _ (by omega) (Nat.mod_lt _ (by decide))
-def t1 : Table:=[
- (1,0),(0,1),(1,0),(0,1),(1,0),
- (0,1),(1,0),(0,1),(1,0),(0,1),
- (1,0),(0,0),(0,0),(0,0),(0,0),
- (0,0),(0,0)]
-def t2 : Table:=[
- (1,0),(1,1),(2,1),(2,2),(3,2),
- (3,3),(4,3),(4,4),(5,4),(5,5),
- (6,5),(5,5),(5,4),(4,4),(4,3),
- (3,3),(3,2)]
-def t3 : Table:=[
- (1,0),(1,2),(4,2),(4,6),(9,6),
- (9,12),(16,12),(16,20),(25,20),(25,30),
- (36,30),(35,40),(44,38),(41,46),(48,42),
- (43,48),(48,42)]
-def t4 : Table:=[
- (1,0),(2,2),(6,4),(10,10),(19,16),
- (28,28),(44,40),(60,60),(85,80),(110,110),
- (146,140),(180,180),(223,216),(260,260),(304,296),
- (338,338),(377,368)]
-def t5 : Table:=[
- (1,0),(2,3),(9,6),(16,19),(38,32),
- (60,66),(110,100),(160,170),(255,240),(350,365),
- (511,490),(670,690),(911,884),(1140,1165),(1459,1426),
- (1748,1778),(2127,2088)]
-def t6 : Table:=[
- (1,0),(3,3),(12,9),(28,28),(66,60),
- (126,126),(236,226),(396,396),(651,636),(1001,1001),
- (1512,1491),(2181,2181),(3090,3062),(4221,4221),(5664,5628),
- (7374,7374),(9441,9396)]
-theorem link1 : Link true [(1,0)] t1:=by unfold Link; decide +kernel
-theorem link2 : Link false t1 t2:=by unfold Link; decide +kernel
-theorem link3 : Link true t2 t3:=by unfold Link; decide +kernel
-theorem link4 : Link false t3 t4:=by unfold Link; decide +kernel
-theorem link5 : Link true t4 t5:=by unfold Link; decide +kernel
-theorem link6 : Link false t5 t6:=by unfold Link; decide +kernel
+def t1 : Table:=[(1,0),(0,1),(1,0),(0,1),(1,0),(0,1),(1,0),(0,1),(1,0),(0,1),(1,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0)]
+def t2 : Table:=[(1,0),(1,1),(2,1),(2,2),(3,2),(3,3),(4,3),(4,4),(5,4),(5,5),(5,5),(5,4),(4,4),(4,3),(3,3),(3,2),(2,2),(2,1)]
+def t3 : Table:=[(1,0),(1,2),(4,2),(4,6),(9,6),(9,12),(16,12),(16,20),(25,20),(25,29),(33,29),(33,35),(37,35),(37,37),(37,37),(37,35),(33,35),(33,29)]
+def t4 : Table:=[(1,0),(2,2),(6,4),(10,10),(19,16),(28,28),(44,40),(60,60),(85,80),(109,109),(141,136),(170,169),(203,198),(231,229),(259,254),(280,277),(297,292),(305,301)]
+def t5 : Table:=[(1,0),(2,3),(9,6),(16,19),(38,32),(60,66),(110,100),(160,170),(254,240),(347,361),(496,479),(639,655),(839,821),(1024,1040),(1255,1238),(1458,1472),(1684,1670),(1866,1876)]
+def t6 : Table:=[(1,0),(3,3),(12,9),(28,28),(66,60),(126,126),(235,226),(393,393),(638,627),(969,969),(1427,1416),(2006,2005),(2735,2726),(3599,3596),(4600,4594),(5711,5705),(6899,6896),(8126,8117)]
+theorem link1 : Link 0 true [(1,0)] t1:=by unfold Link; decide +kernel
+theorem link2 : Link 1 false t1 t2:=by unfold Link; decide +kernel
+theorem link3 : Link 2 true t2 t3:=by unfold Link; decide +kernel
+theorem link4 : Link 3 false t3 t4:=by unfold Link; decide +kernel
+theorem link5 : Link 4 true t4 t5:=by unfold Link; decide +kernel
+theorem link6 : Link 5 false t5 t6:=by unfold Link; decide +kernel
 theorem complete : Correct 6 false t6:=by
  have a : Correct 1 true t1:=step start link1
  have b : Correct 2 false t2:=step a link2
@@ -2264,8 +2244,8 @@ theorem complete : Correct 6 false t6:=by
  have d : Correct 4 false t4:=step c link4
  have e : Correct 5 true t5:=step d link5
  exact step e link6
-theorem capacities : size 6 false 16 0=9441∧size 6 false 16 1=9396:=by
- rw [complete 16 0 (by decide) (by decide),complete 16 1 (by decide) (by decide)]
+theorem capacities : size 6 false 17 0=8126∧size 6 false 17 1=8117:=by
+ rw [complete 17 0 (by decide) (by decide),complete 17 1 (by decide) (by decide)]
  decide +kernel
 theorem enough (b : Fin 2) : 8112 ≤ (roots b.val).length:=by
  rw [roots_size]
@@ -2336,7 +2316,7 @@ end
 section
 namespace A156.SheetBonus
 def positive : Rat:=(SheetPopulation.activePart : Rat) / SheetPopulation.base
-def strike : Rat:=128 / 152 + 1 / 2^52
+def strike : Rat:=128 / 150 + 1 / 2^52
 def allocation : Rat:=strike / 2^24
 def maskRate : Rat:=strike / 2^26
 def reserveRate : Rat:=1 / (8755824 * 2^240)

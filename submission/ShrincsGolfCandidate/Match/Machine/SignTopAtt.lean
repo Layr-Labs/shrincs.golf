@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.SignerDecoder
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 import ShrincsGolfCandidate.Match.Machine.Dig
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud

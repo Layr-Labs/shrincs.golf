@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Strip
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv

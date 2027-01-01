@@ -14,7 +14,6 @@
 import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
-set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
 

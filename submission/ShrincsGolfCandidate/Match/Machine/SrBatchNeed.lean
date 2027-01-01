@@ -5,7 +5,6 @@ import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.S2795.Machine.Base
-set_option debug.skipKernelTC true
 
 section E1SrBatch
 

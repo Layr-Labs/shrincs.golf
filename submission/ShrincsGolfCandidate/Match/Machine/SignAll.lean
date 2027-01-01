@@ -10,7 +10,6 @@ import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
 import ShrincsGolfCandidate.Match.Machine.S54KgMerged
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
 open ShrincsGolf OracleComp OracleSpec
 set_option maxRecDepth 8000

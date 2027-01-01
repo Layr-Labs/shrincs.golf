@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
-set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp

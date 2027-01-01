@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.BootPack
 import ShrincsGolfCandidate.Match.Machine.FoldGenVf
 import ShrincsGolfCandidate.Match.Machine.RankVf
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.BootPackVf
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv

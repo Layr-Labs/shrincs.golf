@@ -2,7 +2,6 @@
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-16 by PiHiker. Use the same list of chain calls with or without recording.
 import ShrincsGolfCandidate.Match.Machine.FoldStart
-set_option debug.skipKernelTC true
 
 /-! # One chain loop serves all four layers
 

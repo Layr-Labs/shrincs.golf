@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.SignAll
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.SgReloc
 set_option maxRecDepth 1024
 set_option maxHeartbeats 3000000

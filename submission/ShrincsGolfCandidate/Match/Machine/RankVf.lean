@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
-set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.RankVf.CwGen
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv

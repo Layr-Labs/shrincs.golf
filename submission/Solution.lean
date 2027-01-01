@@ -1,7 +1,6 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 import ShrincsGolfCandidate.Match.J9Sec
-set_option debug.skipKernelTC true
 namespace ShrincsGolf.Challenge
 open ShrincsGolfCandidate.S2769
 def submission:ShrincsGolf.Submission :=
@@ -11,7 +10,7 @@ theorem layout_offsets:submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 23491 := by
+    (submission.image .verify).byteSize = 23475 := by
   have h : submission.image = Machine.Survive.VfReloc.compactImages := rfl
   rw [h]
   exact Machine.Survive.VfReloc.algorithm_bytes

@@ -898,7 +898,7 @@ theorem halfRateWithWeak_nonneg : 0 ≤ halfRateWithWeak:=by
  have h2:=parts_positive.1
  positivity
 theorem paid_after_switch_sheetHalf {Q : ℕ} (h : canHalf Q) :
-    a156Strike * 3377 + charge Q halfRateWithWeak ≤ charge Q Frozen.hit:=by
+    a156Strike * 3374 + charge Q halfRateWithWeak ≤ charge Q Frozen.hit:=by
   obtain ⟨hh,hr,e⟩:=rate_facts
   have hpos_s : (0 : ℚ) ≤ A156.Frozen.strike:=parts_positive.1.le
   have hrem_nn : (0 : ℚ) ≤ rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24:=by
@@ -906,16 +906,16 @@ theorem paid_after_switch_sheetHalf {Q : ℕ} (h : canHalf Q) :
     unfold rootRate
     have h1 : (1903440 : ℚ) * (A156.Frozen.strike / (2 : ℚ) ^ 24) ≤
         (1903440 : ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by
-      have h0 : (0 : ℚ) ≤ (3377 : ℚ) * A156.Frozen.strike:=by positivity
+      have h0 : (0 : ℚ) ≤ (3374 : ℚ) * A156.Frozen.strike:=by positivity
       linarith
     have h2 : A156.Frozen.strike / (2 : ℚ) ^ 24 ≤ A156.Frozen.strike * A156.Frozen.foreignRoot :=
       le_of_mul_le_mul_left h1 (by norm_num)
     linarith
-  have hcost : (3377 : ℚ) * A156.Frozen.strike ≤
+  have hcost : (3374 : ℚ) * A156.Frozen.strike ≤
       (1903440 : ℚ) * (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24):=by
     have hlat:=paid_after_switch_with_weak
     unfold rootRate; linarith
-  have hunits:=fee_units Q 3377 1903440 (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24) hrem_nn h hcost
+  have hunits:=fee_units Q 3374 1903440 (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24) hrem_nn h hcost
   simp only [Nat.cast_ofNat] at hunits
   have hsplit : A156.Frozen.hit=halfRateWithWeak + (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24):=by
     unfold halfRateWithWeak; rw [e]; ring

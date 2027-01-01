@@ -1,66 +1,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Signer.Engine
-import ShrincsGolfCandidate.CamusA156.Signer.Cut
-import ShrincsGolfCandidate.CamusA156.Scheme.Security.Assembly
+import ShrincsGolfCandidate.CamusA156.Signer.Install
 import ShrincsGolfCandidate.CamusA156.Signer.Shapes
 import ShrincsGolfCandidate.CamusText.MathBlocks
-
-set_option autoImplicit false
-set_option maxHeartbeats 1200000
-set_option maxRecDepth 8000
-set_option exponentiation.threshold 2048
-
-namespace A156.Sign
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
-open A156.Yukon (log log_map log_query log_pure log_bind)
-
-open A156.Images A156.Assembly A156.Early.CoinsLift A156.Bounded
-open A156.Frozen (signFull)
-open A156.Trace (play)
-open A156.OracleCost (signBlocks)
-
-attribute [local irreducible] play A156.Frozen.Wire.pack signFull Riscv.execute evalWithAnswerFn
-  log A156.Paid.blocks
-def first (im : Image) (sk : SecretKey) (m : Message) : MachineState :=
-  initialState (candidate im) .sign (sk,m)
-
-theorem first_pc (im : Image) (sk : SecretKey) (m : Message) :
-    (first im sk m).pc = addr 0 := by
-  simp only [first,initialState,inputBuffers,List.foldl_cons,List.foldl_nil,MachineState.pc_setReg,
-    MachineState.pc_writeBytesAsWords]
-  rfl
-
-def result (s : MachineState) := if done s = .success then some (readBuffer s 80 2746) else none
-
-def Actual (im : Image) (sk : SecretKey) (m : Message) (h : Hash) :=
-  view im h (first im sk m) CYCLE_LIMIT
-
-theorem observed (im : Image) (sk : SecretKey) (m : Message) (h : Hash) :
-    let v := Actual im sk m h
-    let r := evalWithAnswerFn h ((candidate im).run .sign (sk,m))
-    r.cycles = v.cycles ∧ r.compressions = v.blocks ∧
-    r.output = (if v.exit = .success then some (readBuffer v.state 80 2746) else none) ∧
-    calls h (machinePrograms (candidate im) .sign (sk,m)) = v.calls := by
-  dsimp only [Actual,first,view,machinePrograms]
-  rw [calls_eq_log_length, log_map]
-  unfold Submission.run
-  rw [log_bind,evalWithAnswerFn_bind]
-  simp only [log_pure,List.append_nil,evalWithAnswerFn_pure]
-  exact ⟨rfl,rfl,rfl,rfl⟩
-
-/-- The remaining obligation on the emitter involves no fuel parameter.
-A full logical path can be proved for every input even if its price is high. -/
-def Implements (im : Image) (body : Code) : Prop :=
-  ∀ sk m h, ∃ t c,
-    Runs h body (first im sk m) t 0 0 c (signBlocks sk m h)
-      (play h (signFull A156.Frozen.Wire.pack sk m)).1.length ∧
-    c ≤ overhead + fuelPrice * signBlocks sk m h ∧
-    result t = (play h (signFull A156.Frozen.Wire.pack sk m)).2
-
-theorem read_eq {s t : MachineState} (hm : s.mem = t.mem) :
-    readBuffer s 80 2746 = readBuffer t 80 2746 := by
-  simp only [readBuffer,MachineState.getByte,MachineState.getMem,hm]
-
-end A156.Sign
-
+-- Reversible math block. Expanded source SHA256 1b6f7456af617f9a6e70948a6c34bea73d15bab3321c65a4bde50534dc74fb27
+camus_math 3874 "]cNE@mKXYrvXQ*yL[EZ;rk<#J@cJ:u$$!Qo&gcBk.SN[a.zWp.<RGjN![x[<sLgg>CSG[LBTXV0T,2G^r&]=lSKL#CS6ts%d56LtH9(P5TU^$qJbr.so92n$%E:&?G@<,#0PdmlhWu.XHVrEOOhRT+D>gR8lo_2Q<qK;N4O8|2^4rA5<;F$RN$Gtd]D0|ERbO6jq!?,J?w^*g<l:ev<<i2G;JoP#1i9D9vwO(Bq&3uwMxLO=F_>K<A*Xtpfzk3bK8wAz;IV5%<+#Sw1K|G]Pah|>b[FCuXX=u5GU#&z[O=k0XKCT7pJdpiLnpb9jIZREVOIJ;1,1z@=u_S&RR14[.(&Bc$NNJ:O=EyZOds0$35<GbhgvVw3I6**YiF1[&Hq<2h;xIiNW32rjd]7H?YA](qqcK&Bv4$Ie&v@x+cfK.ae9$zV7F(0a=C<lPDG]#]<twSZHX4V!sk_Qr*3j1)L5O*kM>4P:U^9:>8VGjcK,;K<XXvmVM$N8:IqMV:rNr!gn<FIgJtg=Pe>ha()FIsW)hi,Bhn9|*J7y];wjomZM@%LlQ[8@j8Yn)?Dv1q.V3NYe)%r%f:Q#m5h2gs6JpYO&1NxTd^V>_)P8t]=f&Es,9rE|*Oj0DlLT:E_:5eH$eTfM?MAk@[=^Y%[tUsqAhh[|PZnb)YNfOU^6t?EQFeArUF#W=ZK?*OK|%CQiJ)sjb%4S<pyDpwW@=<iQSqB=@IxnBmo&pho8OmGYlA!vqYy1B7R#wD#b]KI10on2=;z=b_IpeTPbHr$!3Zshje=b?PzkFZJ2<=hJ20;=Oh_D)*S9D;VxA%!v4a639#|PzR]kliFoKg|LF29.XF^F@XW=w;:CDeC=_[V%m=$<Tm0_bVaXQ2&&@+Hl:1#DAZ@??PHnnIey+@$@2g!^s>*85y5|+oT?w;6P:BQ!ESlP7Jy$omFleEDWW|FOV5eqAJmeMzdOq&:dVa,%1rAY_Ko16Z.>LQ^ntZaN4Bw6X^o|]@JtGpD(t8nuv^y>A[L2<#Yk$F5I!$]AS?^cMigBWFP:F,tvoQG6Ukdx9m1tEA5+rGCT^(3BiHHTXUH[4sDX6ajMqT.=&ChTA4c:I7p<$oHO?.bwa.m?QZnvmp]USdl3AE+7yIoz=aZ19DoG.U$k)I^+0b6TX@tOxR3,<yw[AykwH18$r?&gd[r#CB#+8FuB$JF)lnvNzL3e%kH[V1%1^d$|LFJf(h4g1x!(V(K,sjyaP1wT;DwY#LS+y7ds5YDKIvNLu]I[QT:&nsimIUAz2HKjoKh;OZ7iJ@:8AEYpNOwl+:9tXKrT^]4aEMN@v_#kCA(oNx|Y_.us7I>+2X]X].Ia?tBBP.BX5;;A^AauCRQ8Wh#tenL]_0w<<:Jr3OSH[85;r&te+Lvg,#r+h[|)[vIkGZn?MYZ(ctw?)S@cRu.N,TGiQxg#etq,#r%R%o2^35wQYevVbKpW;lXvI|f6EJN*9jqS2Gjml<@Z!!;W4Xym<%BPz|&|_5w2+AlW15pY7>AEV_Z4|jev&NEJVp5)TbLH5Q+BpKEpYRw2s[Swj[;e8FuBrT)QPlWo3pG&@$F=Dps|CLpZx(0hWN6$pVA8q?a23okD)Mo|(19z3:>aH%o]vr,u*7[Q=.r$%C,oFi8,yET?2z=@VTolp0VN[<P(P.7H.V%k*Xg&fjAh$M<!9knU;ssfT?UwdOsra667XE0WHn2f%8t0>Wm=Cnn,,!g@rIZUMQW#w,*)q;Y,1M[1JtNg$)vil$f>o&r<xcT@m7%vGdZ3p@;_h1%:SXe1YGIQTxaM?3wrE+a2^mW<@J<khglZjQ.,)_@DsZf0&CKBR4:*;5a#0IxHjuIKfqMGlnX%yf.Hr8pCW*hZEK%I,lRu7ZKma%Yys[&8PIGwvnnL>UZm7|lK+Ctb!4l|unJ5yasWhk7jH=Gl0@K@;F|FSl6VQnGm]HZqjxyp(RcxMx]Eo1"

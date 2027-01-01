@@ -42,7 +42,7 @@ theorem mix_mask (site : Nat) (x y : Node) (hs : site < 2053) :
  omega
 variable {s : MachineState} {d : Draw} {x y : Node}
 theorem merge_header (h : DoneB s d x y) :
-  (merged s).getMem (word 0xfcd3f8)=word (hdr 0 11 0 (here d) 0 0 (A156.Flow.hi [x,y])):=by
+  (merged s).getMem (word 0xfce3f8)=word (hdr 0 11 0 (here d) 0 0 (A156.Flow.hi [x,y])):=by
  change mixHead (s.getReg .x16) (s.getReg .x8) (s.getReg .x12)=_
  rw [h.common.site,h.common.left.hi,h.cells.hi]
  exact mix_mask (here d) x y (ringSite_lt _ _)

@@ -63,28 +63,28 @@ theorem ftsRing_exact (d : Draw) (v : CodecValue) (n : Nat) (cur : Node) :
    omega
   simpa only [heq] using hcomb
 theorem ftsSubLayer_exact (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) :
-  Exact (ftsSubLayer d v i cur) (ownerDepth i + rootDigit d i) (ownerDepth i + rootDigit d i):=by
+  Exact (ftsSubLayer d v i cur) (11 + rootDigit d i) (11 + rootDigit d i):=by
  unfold ftsSubLayer
  have h1:=chain_size
   (fun st x=>subChainQ (positionWord d.pos) d.owner.val i (subAct d i) st x)
-  (fun _ _=>circuit_one_len (by decide)) (ownerDepth i) 0 cur
+  (fun _ _=>circuit_one_len (by decide)) 11 0 cur
  have h2 : ∀ actEnd,Exact
    (link (chain (fun st x=>subChainQ (positionWord d.pos) d.owner.val i (subSib d i) st x)
-     (rootDigit d i) (ownerDepth i - rootDigit d i) (chainAt v i))
+     (rootDigit d i) (11 - rootDigit d i) (chainAt v i))
     fun sibEnd => .done (orient (bit d i) actEnd sibEnd))
    (rootDigit d i) (rootDigit d i):=by
   intro actEnd
   have hlink:=exact_link
    (chain_size (fun st x=>subChainQ (positionWord d.pos) d.owner.val i (subSib d i) st x)
     (fun _ _=>circuit_one_len (by decide))
-    (rootDigit d i) (ownerDepth i - rootDigit d i) (chainAt v i))
+    (rootDigit d i) (11 - rootDigit d i) (chainAt v i))
    (fun sibEnd=>exact_done (orient (bit d i) actEnd sibEnd))
   simpa only [Nat.add_zero] using hlink
  exact exact_link h1 h2
 theorem ftsSub_exact (d : Draw) (v : CodecValue) (n : Nat) (hn : 0 < n) (cur : Node) :
    Exact (ftsSub d v n cur)
-     (((List.range n).map ownerDepth).sum + (n - 1) + ((List.range n).map (rootDigit d)).sum)
-     (((List.range n).map ownerDepth).sum + (n - 1) + ((List.range n).map (rootDigit d)).sum):=by
+     (n * 11 + (n - 1) + ((List.range n).map (rootDigit d)).sum)
+     (n * 11 + (n - 1) + ((List.range n).map (rootDigit d)).sum):=by
  induction n generalizing cur with
  | zero=>omega
  | succ n ih =>
@@ -93,8 +93,8 @@ theorem ftsSub_exact (d : Draw) (v : CodecValue) (n : Nat) (hn : 0 < n) (cur : N
    | zero =>
      simp only [ite_true]
      have hcomb:=exact_link (ftsSubLayer_exact d v 0 cur) (fun pr=>exact_done pr)
-     have heq : ownerDepth 0 + rootDigit d 0 + 0 =
-         ((List.range 1).map ownerDepth).sum + (1 - 1) + ((List.range 1).map (rootDigit d)).sum:=by
+     have heq : 11 + rootDigit d 0 + 0 =
+         1 * 11 + (1 - 1) + ((List.range 1).map (rootDigit d)).sum:=by
        simp [List.range_succ]
      simpa only [heq] using hcomb
    | succ n' =>
@@ -103,22 +103,18 @@ theorem ftsSub_exact (d : Draw) (v : CodecValue) (n : Nat) (hn : 0 < n) (cur : N
      have htail : ∀ pr : Pair,Exact
          (link (step121 (subNodeQ (positionWord d.pos) d.owner.val (n' + 1)
              (subPrefix d (n' + 1)) pr.1 pr.2)) (ftsSub d v (n' + 1)))
-         (1 + (((List.range (n' + 1)).map ownerDepth).sum + n' + ((List.range (n' + 1)).map (rootDigit d)).sum))
-         (1 + (((List.range (n' + 1)).map ownerDepth).sum + n' + ((List.range (n' + 1)).map (rootDigit d)).sum)) := by
+         (1 + ((n' + 1) * 11 + n' + ((List.range (n' + 1)).map (rootDigit d)).sum))
+         (1 + ((n' + 1) * 11 + n' + ((List.range (n' + 1)).map (rootDigit d)).sum)) := by
        intro pr
        exact exact_link (step121_exact (circuit_one_len (by decide)))
          (fun nxt=>by simpa only [Nat.add_sub_cancel] using ih (by omega) nxt)
      have hcomb := exact_link (ftsSubLayer_exact d v (n' + 1) cur) htail
-     have heq : (ownerDepth (n' + 1) + rootDigit d (n' + 1)) +
-         (1 + (((List.range (n' + 1)).map ownerDepth).sum + n' + ((List.range (n' + 1)).map (rootDigit d)).sum)) =
-         ((List.range (n' + 1 + 1)).map ownerDepth).sum + (n' + 1 + 1 - 1) +
+     have heq : (11 + rootDigit d (n' + 1)) +
+         (1 + ((n' + 1) * 11 + n' + ((List.range (n' + 1)).map (rootDigit d)).sum)) =
+         (n' + 1 + 1) * 11 + (n' + 1 + 1 - 1) +
            ((List.range (n' + 1 + 1)).map (rootDigit d)).sum := by
        have hrg : ((List.range (n' + 1 + 1)).map (rootDigit d)).sum =
            ((List.range (n' + 1)).map (rootDigit d)).sum + rootDigit d (n' + 1) := by
-         rw [List.range_succ,List.map_append,List.map_singleton,List.sum_append,
-           List.sum_singleton]
-       have ho : ((List.range (n' + 1 + 1)).map ownerDepth).sum =
-           ((List.range (n' + 1)).map ownerDepth).sum + ownerDepth (n' + 1) := by
          rw [List.range_succ,List.map_append,List.map_singleton,List.sum_append,
            List.sum_singleton]
        omega
@@ -136,7 +132,7 @@ theorem ftsClimb_exact (d : Draw) (v : CodecValue) (n k idx : Nat) (cur : Node) 
    (fun nxt=>ih (k + 1) (idx / 2) nxt)
   simpa only [Nat.add_comm 1 n] using hcomb
 theorem fts_exact_cost (d : Draw) (v : CodecValue) :
-  Exact (fts d v) (542 + uLog d.pos) (542 + uLog d.pos):=by
+  Exact (fts d v) (547 + uLog d.pos) (547 + uLog d.pos):=by
  unfold fts
  have hsum:=fts_sibling_steps_sum d
  have hu:=uLog_bounds d.pos
@@ -157,10 +153,9 @@ theorem fts_exact_cost (d : Draw) (v : CodecValue) :
  have heq :
    (termDigit1 d + termDigit2 d + 1) +
     (38 * 9 + ((List.range 38).map (ringDigit d)).sum +
-     (((List.range 6).map ownerDepth).sum + (6 - 1) + ((List.range 6).map (rootDigit d)).sum +
+     (6 * 11 + (6 - 1) + ((List.range 6).map (rootDigit d)).sum +
       (1 + (uLog d.pos - 1 + 0)))) =
-   542 + uLog d.pos:=by
-  rw [show ((List.range 6).map ownerDepth).sum = 61 from by decide]
+   547 + uLog d.pos:=by
   omega
  simpa only [heq] using hall
 theorem reads_chain {ok : Query→ Prop} {mk : Nat→ Node→ Query}
@@ -273,16 +268,6 @@ def coeffs (seed : Key) (l : Layer) (t g : Nat) : CoreJob Nat:=do
  let zs ← many (fun j=>call (groupKey seed l.val t g j) (Detach.group_core ..)) 5 0
  pure (joinRaw zs)
 theorem complete_groups : ∀ l : Layer,(N l.val/4)*4=N l.val:=by decide +kernel
-/-- Lower layers expose four intermediate tips to three final chains.
-The top layer preserves all seven original folds. -/
-def midCount (l : Layer) : Nat := if l = 3 then 7 else 4
-def endCount (l : Layer) : Nat := 7 - midCount l
-def endPair (l : Layer) (es ms : List Node) (i : Nat) : Pair :=
- let k:=alphabet l - 1 - 1 - i
- let a:=lengthAt l - 7
- if k < 2 then (ms.getD (2*k) 0,ms.getD (2*k+1) 0) else
-   let j:=2*((k-2)%((a+1)/2))
-   (es.getD j 0,es.getD (j+1) 0)
 def fullLeaf (l : Layer) (t lf v : Nat) : CoreJob Row:=do
  let a:=lengthAt l - 7
  let w:=alphabet l - 1
@@ -291,14 +276,9 @@ def fullLeaf (l : Layer) (t lf v : Nat) : CoreJob Row:=do
  let es:=ordinary.map History.finish
  let folds ← many (fun j => walk (fun i x =>
    let m:=2*((w-1-i)%((a+1)/2))
-   hash 121 1 l.val t lf j i [x,es.getD m 0,es.getD (m+1) 0]) w 0 (start v lf j)) (midCount l) a
- let ms:=folds.map History.finish
- let ends ← many (fun j => walk (fun i x =>
-   let z:=endPair l es ms i
-   hash 121 1 l.val t lf j i [x,z.1,z.2]) w 0 (start v lf j)) (endCount l) (a+midCount l)
- let nd ← hash 120 (A156.Bills.leafKind l) l.val t lf 0 0
-   (if l=3 then ms else ends.map History.finish)
- pure ⟨nd,ordinary++(folds++ends)⟩
+   hash 121 1 l.val t lf j i [x,es.getD m 0,es.getD (m+1) 0]) w 0 (start v lf j)) 7 a
+ let nd ← hash 120 2 l.val t lf 0 0 (folds.map History.finish)
+ pure ⟨nd,ordinary++folds⟩
 def sibling (seed : Key) (l : Layer) (t lf : Nat) : CoreJob Pre:=do
  let coeff ← coeffs seed l t (lf/4)
  let row ← fullLeaf l t (lf^^^1) coeff
@@ -391,7 +371,7 @@ def ringLevel (p i : Nat) (xs : Nodes) : CoreJob (Nodes × Hist):=do
  pure (zs,paths)
 def subLevel (p o i : Nat) (xs : Nodes) : CoreJob (Nodes × Hist):=do
  let paths ← many (fun j => walk (fun s x => hash 121 4 i (bg p 0 o) j 0 s [x])
-   (A156.Fts.ownerDepth i) 0 (xs.getD j 0)) (2^(i+1)) 0
+   11 0 (xs.getD j 0)) (2^(i+1)) 0
  let ys:=paths.map History.finish
  let zs ← (if i=0 then pure ys else many (fun j => hash 121 5 i (bg p 0 o) j 0 0
    [ys.getD (2*j) 0,ys.getD (2*j+1) 0]) (2^i) 0)
@@ -456,7 +436,7 @@ def takeChain (x : Levels) (i j c d : Nat) :=
 def ftsChains (d : Draw) (f : Forest) :=
  let own:=f.roots.getD d.owner.val default
  let root:=rootWord d
- let first:=(List.range 6).map (fun i=>takeChain own i (rootSibling d i) (A156.Fts.ownerDepth i) (root.getD i 0))
+ let first:=(List.range 6).map (fun i=>takeChain own i (rootSibling d i) 11 (root.getD i 0))
  let next:=(List.range 38).map (fun i=>takeChain f.ring i (ringSibling d i) 8 (ringDigit d i))
  let t:=f.terminal.getD (site d 38) default
  let last:=endWord d
@@ -917,17 +897,17 @@ theorem ownerShape_matched_eq (p : Position) (k d i : Nat)
  simp only [hcond]
  exact hcheck (f1 p) (f3 p) ⟨k,by omega⟩ ⟨d,by omega⟩ hk
 theorem project_lt (bits : Nat) (hb : bits ≤ 121) (a : Answer) :
-  (project bits a).toNat < 152 * 2 ^ bits:=by
+  (project bits a).toNat < 156 * 2 ^ bits:=by
  unfold project
  have h1 : a.toNat % 2 ^ bits < 2 ^ bits:=Nat.mod_lt _ (Nat.pow_pos (by decide))
- have h2 : a.toNat / 2 ^ 128 % 2 ^ 64 % 152 < 152:=Nat.mod_lt _ (by decide)
- have hmul : (a.toNat / 2 ^ 128 % 2 ^ 64 % 152 + 1) * 2 ^ bits ≤ 152 * 2 ^ bits :=
+ have h2 : a.toNat / 2 ^ 128 % 2 ^ 64 % 156 < 156:=Nat.mod_lt _ (by decide)
+ have hmul : (a.toNat / 2 ^ 128 % 2 ^ 64 % 156 + 1) * 2 ^ bits ≤ 156 * 2 ^ bits :=
   Nat.mul_le_mul_right _ h2
  rw [Nat.add_mul,Nat.one_mul] at hmul
  have hpow : 2 ^ bits ≤ 2 ^ 121:=Nat.pow_le_pow_right (by decide) hb
- have hlt129 : 152 * 2 ^ bits < 2 ^ 129:=by
-  have : 152 * 2 ^ bits ≤ 152 * 2 ^ 121:=Nat.mul_le_mul_left 152 hpow
-  exact Nat.lt_of_le_of_lt this (by decide +kernel : 152 * 2 ^ 121 < 2 ^ 129)
+ have hlt129 : 156 * 2 ^ bits < 2 ^ 129:=by
+  have : 156 * 2 ^ bits ≤ 156 * 2 ^ 121:=Nat.mul_le_mul_left 156 hpow
+  exact Nat.lt_of_le_of_lt this (by decide +kernel : 156 * 2 ^ 121 < 2 ^ 129)
  rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
  omega
 theorem eval_hash121 (h : World) (k l t idx arg step : Nat) (ns : List Node) :
@@ -941,7 +921,7 @@ theorem walk_hash121_spec (h : World) (mk : Nat→ Node→ Query)
    hist.finish=evalChain h mk n i init ∧
    hist.values.length=n + 1 ∧
    (∀ m ≤ n,hist.values.getD m 0=evalChain h mk m i init) ∧
-   (init.toNat < 152 * 2 ^ 121→ ∀ m ≤ n,(hist.values.getD m 0).toNat < 152 * 2 ^ 121):=by
+   (init.toNat < 156 * 2 ^ 121→ ∀ m ≤ n,(hist.values.getD m 0).toNat < 156 * 2 ^ 121):=by
  induction n generalizing i init with
  | zero =>
    refine ⟨rfl,rfl,?_,?_⟩
@@ -1169,7 +1149,7 @@ private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
    (hchain : chainAt v i =
      A156.Frozen.opened
        (((A156.Frozen.eval h (A156.Frozen.subLevel (positionWord d.pos) d.owner.val i xs)).2).getD
-         (A156.Frozen.rootSibling d i) default) (A156.Fts.ownerDepth i) (rootDigit d i)) :
+         (A156.Frozen.rootSibling d i) default) 11 (rootDigit d i)) :
    let z:=A156.Frozen.eval h (A156.Frozen.subLevel (positionWord d.pos) d.owner.val i xs)
    let pr:=(play h (ftsSubLayer d v i (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0))).2
    (i=0→ pr=(z.1.getD 0 0,z.1.getD 1 0)) ∧
@@ -1179,7 +1159,7 @@ private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
  have hactLt:=subAct_lt d i
  have hsibLt:=subSib_lt d i
  have hb:=bit_lt_two d i
- have hdig : rootDigit d i ≤ ownerDepth i:=Nat.le_trans (rootDigit_le d i) (ownerDepth_bounds i).1
+ have hdig : rootDigit d i ≤ 11:=Nat.le_trans (rootDigit_le d i) (by decide)
  let pos:=positionWord d.pos
  let own:=d.owner.val
  let p:=subPrefix d i
@@ -1187,7 +1167,7 @@ private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
  let sib:=subSib d i
  let paths := A156.Frozen.eval h
    (A156.Frozen.many (fun j=>A156.Frozen.walk
-     (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) j 0 s [x]) (A156.Fts.ownerDepth i) 0 (xs.getD j 0))
+     (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) j 0 s [x]) 11 0 (xs.getD j 0))
      (2 ^ (i + 1)) 0)
  let ys:=paths.map History.finish
  have hsl : A156.Frozen.eval h (A156.Frozen.subLevel pos own i xs) =
@@ -1201,7 +1181,7 @@ private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
    split <;> rfl
  have hpaths_len : paths.length=2 ^ (i + 1):=eval_many_length h _ (2 ^ (i + 1)) 0
  have hys_get : ∀ j < 2 ^ (i + 1),ys.getD j 0 =
-     evalChain h (fun s x=>subChainQ pos own i j s x) (A156.Fts.ownerDepth i) 0 (xs.getD j 0):=by
+     evalChain h (fun s x=>subChainQ pos own i j s x) 11 0 (xs.getD j 0):=by
    intro j hj
    dsimp only [ys]
    rw [List.getD_eq_getElem?_getD,List.getElem?_map,
@@ -1212,24 +1192,24 @@ private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
    rw [Option.map_some,Option.getD_some,hpj,eval_many_getD h _ (2 ^ (i + 1)) j hj]
    exact (walk_hash121_spec h (fun s x=>subChainQ pos own i j s x)
      (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) j 0 s [x])
-     (fun _ _=>rfl) (A156.Fts.ownerDepth i) 0 (xs.getD j 0)).1
- have hact_end : evalChain h (fun s x=>subChainQ pos own i act s x) (A156.Fts.ownerDepth i) 0
+     (fun _ _=>rfl) 11 0 (xs.getD j 0)).1
+ have hact_end : evalChain h (fun s x=>subChainQ pos own i act s x) 11 0
      (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0)=ys.getD act 0:=by
    rw [← subPrefix_eq_frozen d (i + 1),subPrefix_succ,hys_get act hactLt]
  have hsib_end : evalChain h (fun s x=>subChainQ pos own i sib s x)
-     (rootDigit d i) ((A156.Fts.ownerDepth i) - rootDigit d i) (chainAt v i)=ys.getD sib 0:=by
+     (rootDigit d i) (11 - rootDigit d i) (chainAt v i)=ys.getD sib 0:=by
    rw [hchain,hsl,← subSib_eq_frozen d i]
    have hpj : paths.getD sib default =
        A156.Frozen.eval h (A156.Frozen.walk
          (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) sib 0 s [x])
-         (A156.Fts.ownerDepth i) 0 (xs.getD sib 0)):=eval_many_getD h _ (2 ^ (i + 1)) sib hsibLt default
+         11 0 (xs.getD sib 0)):=eval_many_getD h _ (2 ^ (i + 1)) sib hsibLt default
    rw [hpj,hys_get sib hsibLt]
    have hopen:=evalChain_opened_walk h (fun s x=>subChainQ pos own i sib s x)
      (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) sib 0 s [x])
-     (fun _ _=>rfl) (A156.Fts.ownerDepth i) 0 (rootDigit d i) hdig (xs.getD sib 0)
+     (fun _ _=>rfl) 11 0 (rootDigit d i) hdig (xs.getD sib 0)
    have hfin:=(walk_hash121_spec h (fun s x=>subChainQ pos own i sib s x)
      (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) sib 0 s [x])
-     (fun _ _=>rfl) (A156.Fts.ownerDepth i) 0 (xs.getD sib 0)).1
+     (fun _ _=>rfl) 11 0 (xs.getD sib 0)).1
    simpa only [Nat.zero_add,hfin] using hopen
  have horient : orient (bit d i) (ys.getD act 0) (ys.getD sib 0) =
      (ys.getD (2 * p) 0,ys.getD (2 * p + 1) 0):=by
@@ -1242,9 +1222,9 @@ private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
    unfold ftsSubLayer
    rw [link_result,play_chain_snd]
    change (play h (link (chain (fun st x=>subChainQ pos own i sib st x) (rootDigit d i)
-       ((A156.Fts.ownerDepth i) - rootDigit d i) (chainAt v i)) fun sibEnd =>
+       (11 - rootDigit d i) (chainAt v i)) fun sibEnd =>
      .done (orient (bit d i)
-       (evalChain h (fun st x=>subChainQ pos own i act st x) (A156.Fts.ownerDepth i) 0
+       (evalChain h (fun st x=>subChainQ pos own i act st x) 11 0
          (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0)) sibEnd))).2=_
    rw [hact_end,link_result,play_chain_snd,hsib_end,done_result,horient]
  rw [hpr,hsl]
@@ -1261,7 +1241,7 @@ private theorem honest_ftsSub_aux (h : World) (d : Draw) (v : CodecValue) :
        A156.Frozen.takeChain
          (A156.Frozen.eval h
            (A156.Frozen.collect (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) n xs))
-         i (A156.Frozen.rootSibling d i) (A156.Fts.ownerDepth i) (rootDigit d i))→
+         i (A156.Frozen.rootSibling d i) 11 (rootDigit d i))→
      (play h (ftsSub d v n (xs.getD (A156.Frozen.prefixAt d n) 0))).2 =
        ((A156.Frozen.eval h
            (A156.Frozen.collect (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) n xs)).ends.getD 0 0,
@@ -1314,7 +1294,7 @@ private theorem honest_fts_forest_body (h : World) (seed : Key) (d : Draw) (v : 
    (play h (ftsSub d v 6 v0)).2=(A156.Frozen.ownerPairs f).getD d.owner.val (0,0):=by
  let pos:=positionWord d.pos
  have hlenFirst : ((List.range 6).map fun i =>
-     A156.Frozen.takeChain (os.getD d.owner.val default) i (A156.Frozen.rootSibling d i) (A156.Fts.ownerDepth i)
+     A156.Frozen.takeChain (os.getD d.owner.val default) i (A156.Frozen.rootSibling d i) 11
        ((A156.Frozen.rootWord d).getD i 0)).length=6:=by simp
  have hlenNext : ((List.range 38).map fun i =>
      A156.Frozen.takeChain rs i (A156.Frozen.ringSibling d i) 8
@@ -1469,7 +1449,7 @@ theorem honest_fts_forest (h : World) (seed : Key) (d : Draw) (v : CodecValue)
      exact hchains ⟨i,hi⟩)
 inductive ValidOwnerVT (h : World) (p : Position) (tops : List Pair) :
    Nat→ Nat→ VT→ Prop where
- | low {i n : Nat} (hn : n < 33) :
+ | low {i n : Nat} (hn : n < 28) :
      ValidOwnerVT h p tops 0 i
        (.low (project 120 (h (topOwnerQ (positionWord p) i n
          (tops.getD i (0,0)).1 (tops.getD i (0,0)).2))) n)
@@ -1485,7 +1465,7 @@ structure ValidOwnerPick (h : World) (p : Position) (tops : List Pair) (pick : P
  topAgree : A156.Frozen.agree (Route156.matched (f1 p) (f3 p) (uLog p - 1))
   pick.1.val pick.2.val=true
 theorem validOwnerVT_lt {h : World} {p : Position} {tops : List Pair} {k i : Nat} {t : VT}
-    (ht : ValidOwnerVT h p tops k i t) : t.val.toNat < 152 * 2 ^ 120:=by
+    (ht : ValidOwnerVT h p tops k i t) : t.val.toNat < 156 * 2 ^ 120:=by
   cases ht with
   | low _=>exact project_lt 120 (by decide) _
   | up _ _ _=>exact project_lt 120 (by decide) _
@@ -1502,7 +1482,7 @@ def HonestFtsPack (d : Draw) (f : Forest) (pick : Pick) (v : CodecValue) : Prop 
   (v.stream.extractLsb' off s).toNat = sib.toNat % 2 ^ 120 / 2 ^ b)
 private theorem sibAt_reconstruct_eq (p : Position) (v : CodecValue) {k : Nat}
     (hk : k < 36) (cur sib : Node)
-    (hsibLt : sib.toNat < 152 * 2 ^ 120)
+    (hsibLt : sib.toNat < 156 * 2 ^ 120)
     (hagree : A156.Frozen.agree (Route156.matched (f1 p) (f3 p) k) cur sib=true)
     (hhi : (v.matched ⟨k,hk⟩).val=sib.toNat / 2 ^ 120)
     (hmid : (v.stream.extractLsb'
@@ -1540,7 +1520,7 @@ private theorem sibAt_reconstruct_eq (p : Position) (v : CodecValue) {k : Nat}
       sib.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k=sib.toNat:=by
     rw [Nat.add_assoc]
     exact hfull
-  rw [hsum,Nat.mod_eq_of_lt (Nat.lt_trans hsibLt (by decide +kernel : 152 * 2 ^ 120 < 2 ^ 129))]
+  rw [hsum,Nat.mod_eq_of_lt (Nat.lt_trans hsibLt (by decide +kernel : 156 * 2 ^ 120 < 2 ^ 129))]
 private theorem route_succ (k o : Nat) :
   A156.Frozen.route (k + 1) o=o.testBit k :: A156.Frozen.route k o:=by
  unfold A156.Frozen.route
@@ -1588,8 +1568,8 @@ private theorem vt_path_climb (h : World) (d : Draw) (v : CodecValue) (tops : Li
      let fullIdx:=idx * 2 ^ k + o
      let res:=t.path (A156.Frozen.route k o)
      res.1.length=k ∧
-     res.2 < 33 ∧
-     (∀ j < k,(res.1.getD j 0).toNat < 152 * 2 ^ 120) ∧
+     res.2 < 28 ∧
+     (∀ j < k,(res.1.getD j 0).toNat < 156 * 2 ^ 120) ∧
      ((hku : k ≤ uLog d.pos - 1)→
        (∀ j (hj : j < k),
          let sib:=res.1.getD j 0
@@ -1878,7 +1858,7 @@ section
 namespace A156.Fts
 open A156.Flow A156.Sampling A156.Window
 open A156.Frozen (CoreJob History Terminal Levels Forest)
-theorem node_zero_lt121 : (0 : Node).toNat < 152 * 2 ^ 121:=by
+theorem node_zero_lt121 : (0 : Node).toNat < 156 * 2 ^ 121:=by
  decide +kernel
 private theorem eval_many_getD' {α : Type} [Inhabited α] (h : World) (f : Nat → CoreJob α)
     (n k : Nat) (hk : k < n) (dflt : α) :
@@ -1897,20 +1877,20 @@ private theorem eval_many_getD_eq {α : Type} [Inhabited α] (h : World) (f : Na
   · rw [if_pos hj, eval_many_getD' h f n j hj dflt]
   · have hlen := eval_many_length' h f n 0
     rw [if_neg hj,List.getD_eq_getElem?_getD,List.getElem?_eq_none (by omega),Option.getD_none]
-private theorem nil_getD_lt121 (m : Nat) : (([] : List Node).getD m 0).toNat < 152 * 2 ^ 121:=by
+private theorem nil_getD_lt121 (m : Nat) : (([] : List Node).getD m 0).toNat < 156 * 2 ^ 121:=by
  rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
  exact node_zero_lt121
 theorem walk_all_lt121 (h : World) (mk : Nat→ Node→ Query)
    (step : Nat→ Node→ CoreJob Node)
    (hstep : ∀ s x,A156.Frozen.eval h (step s x)=project 121 (h (mk s x)))
-   (n i : Nat) (init : Node) (hinit : init.toNat < 152 * 2 ^ 121) :
+   (n i : Nat) (init : Node) (hinit : init.toNat < 156 * 2 ^ 121) :
    let hist:=A156.Frozen.eval h (A156.Frozen.walk step n i init)
-   hist.finish.toNat < 152 * 2 ^ 121 ∧
-   (∀ m,(hist.values.getD m 0).toNat < 152 * 2 ^ 121):=by
+   hist.finish.toNat < 156 * 2 ^ 121 ∧
+   (∀ m,(hist.values.getD m 0).toNat < 156 * 2 ^ 121):=by
  have hs:=walk_hash121_spec h mk step hstep n i init
  dsimp only at hs ⊢
  have hvals : ∀ m,((A156.Frozen.eval h (A156.Frozen.walk step n i init)).values.getD m 0).toNat <
-     152 * 2 ^ 121:=by
+     156 * 2 ^ 121:=by
    intro m
    by_cases hm : m ≤ n
    · exact hs.2.2.2 hinit m hm
@@ -1924,8 +1904,8 @@ theorem walk_all_lt121 (h : World) (mk : Nat→ Node→ Query)
  exact ⟨hfin ▸ hvals n,hvals⟩
 theorem privateChain_lt121 (h : World) (seed : Key) (pos j a : Nat) :
   let hist:=A156.Frozen.eval h (A156.Frozen.privateChain seed pos j a)
-  hist.finish.toNat < 152 * 2 ^ 121 ∧
-  (∀ m,(hist.values.getD m 0).toNat < 152 * 2 ^ 121):=by
+  hist.finish.toNat < 156 * 2 ^ 121 ∧
+  (∀ m,(hist.values.getD m 0).toNat < 156 * 2 ^ 121):=by
  unfold A156.Frozen.privateChain
  rw [A156.Frozen.eval_bind]
  exact walk_all_lt121 h (fun i x=>termChainQ pos j a i x)
@@ -1933,9 +1913,9 @@ theorem privateChain_lt121 (h : World) (seed : Key) (pos j a : Nat) :
   (fun _ _=>rfl) 5 0 _ (project_lt 121 (Nat.le_refl _) _)
 theorem bottom_lt121 (h : World) (seed : Key) (pos j : Nat) :
   let t:=A156.Frozen.eval h (A156.Frozen.bottom seed pos j)
-  t.node.toNat < 152 * 2 ^ 121 ∧
-  (∀ m,(t.one.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-  (∀ m,(t.two.values.getD m 0).toNat < 152 * 2 ^ 121):=by
+  t.node.toNat < 156 * 2 ^ 121 ∧
+  (∀ m,(t.one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+  (∀ m,(t.two.values.getD m 0).toNat < 156 * 2 ^ 121):=by
  unfold A156.Frozen.bottom
  rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_bind,
   A156.Frozen.eval_pure,eval_hash121]
@@ -1943,10 +1923,10 @@ theorem bottom_lt121 (h : World) (seed : Key) (pos j : Nat) :
   (privateChain_lt121 h seed pos j 1).2,
   (privateChain_lt121 h seed pos j 2).2⟩
 theorem ringLevel_lt121 (h : World) (pos i : Nat) (xs : List Node)
-   (hxs : ∀ j,(xs.getD j 0).toNat < 152 * 2 ^ 121) :
+   (hxs : ∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121) :
    let z:=A156.Frozen.eval h (A156.Frozen.ringLevel pos i xs)
-   (∀ j,(z.1.getD j 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 152 * 2 ^ 121):=by
+   (∀ j,(z.1.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
  unfold A156.Frozen.ringLevel
  rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
  dsimp only
@@ -1965,23 +1945,23 @@ theorem ringLevel_lt121 (h : World) (pos i : Nat) (xs : List Node)
        (fun _ _=>rfl) 8 0 (xs.getD j 0) (hxs j)).2 m
    · exact nil_getD_lt121 m
 theorem subLevel_lt121 (h : World) (pos o i : Nat) (xs : List Node)
-   (hxs : ∀ j,(xs.getD j 0).toNat < 152 * 2 ^ 121) :
+   (hxs : ∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121) :
    let z:=A156.Frozen.eval h (A156.Frozen.subLevel pos o i xs)
-   (∀ j,(z.1.getD j 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 152 * 2 ^ 121):=by
+   (∀ j,(z.1.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
  have hpaths : ∀ j,
      let p := (A156.Frozen.eval h (A156.Frozen.many (fun j => A156.Frozen.walk
        (fun s x=>A156.Frozen.hash 121 4 i (A156.Frozen.bg pos 0 o) j 0 s [x])
-       (A156.Fts.ownerDepth i) 0 (xs.getD j 0)) (2 ^ (i + 1)) 0)).getD j default
-     p.finish.toNat < 152 * 2 ^ 121 ∧
-     (∀ m,(p.values.getD m 0).toNat < 152 * 2 ^ 121):=by
+       11 0 (xs.getD j 0)) (2 ^ (i + 1)) 0)).getD j default
+     p.finish.toNat < 156 * 2 ^ 121 ∧
+     (∀ m,(p.values.getD m 0).toNat < 156 * 2 ^ 121):=by
    intro j
    dsimp only
    rw [eval_many_getD_eq]
    split
    · exact walk_all_lt121 h (fun s x=>subChainQ pos o i j s x)
        (fun s x=>A156.Frozen.hash 121 4 i (A156.Frozen.bg pos 0 o) j 0 s [x])
-       (fun _ _=>rfl) (A156.Fts.ownerDepth i) 0 (xs.getD j 0) (hxs j)
+       (fun _ _=>rfl) 11 0 (xs.getD j 0) (hxs j)
    · exact ⟨node_zero_lt121,nil_getD_lt121⟩
  unfold A156.Frozen.subLevel
  rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
@@ -1992,7 +1972,7 @@ theorem subLevel_lt121 (h : World) (pos o i : Nat) (xs : List Node)
  · rw [A156.Frozen.eval_pure]
    by_cases hj : j < (A156.Frozen.eval h (A156.Frozen.many (fun j=>A156.Frozen.walk
        (fun s x=>A156.Frozen.hash 121 4 i (A156.Frozen.bg pos 0 o) j 0 s [x])
-       (A156.Fts.ownerDepth i) 0 (xs.getD j 0)) (2 ^ (i + 1)) 0)).length
+       11 0 (xs.getD j 0)) (2 ^ (i + 1)) 0)).length
    · rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hj,
        Option.map_some,Option.getD_some]
      have hp:=(hpaths j).1
@@ -2008,15 +1988,15 @@ theorem subLevel_lt121 (h : World) (pos o i : Nat) (xs : List Node)
    · exact node_zero_lt121
 theorem collect_lt121 (h : World)
    (level : Nat→ List Node→ CoreJob (List Node × List History))
-   (hstep : ∀ i xs,(∀ j,(xs.getD j 0).toNat < 152 * 2 ^ 121)→
+   (hstep : ∀ i xs,(∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121)→
      let z:=A156.Frozen.eval h (level i xs)
-     (∀ j,(z.1.getD j 0).toNat < 152 * 2 ^ 121) ∧
-     (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 152 * 2 ^ 121))
+     (∀ j,(z.1.getD j 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 156 * 2 ^ 121))
    (n : Nat) (xs : List Node)
-   (hxs : ∀ j,(xs.getD j 0).toNat < 152 * 2 ^ 121) :
+   (hxs : ∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121) :
    let r:=A156.Frozen.eval h (A156.Frozen.collect level n xs)
-   (∀ j,(r.ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ i j m,(((r.steps.getD i []).getD j default).values.getD m 0).toNat < 152 * 2 ^ 121):=by
+   (∀ j,(r.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ i j m,(((r.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
  induction n generalizing xs with
  | zero =>
    refine ⟨hxs,fun i j m => ?_⟩
@@ -2025,7 +2005,7 @@ theorem collect_lt121 (h : World)
    have h2 : ([] : List History).getD j default=default:=by
      rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
    change (((([] : List (List History)).getD i []).getD j default).values.getD m 0).toNat <
-     152 * 2 ^ 121
+     156 * 2 ^ 121
    rw [h1,h2]
    exact nil_getD_lt121 m
  | succ n ih =>
@@ -2064,9 +2044,9 @@ theorem collect_lt121 (h : World)
        exact nil_getD_lt121 m
 private theorem forest_bounds_body (h : World) (p : Position)
    (ts : List Terminal) (rs : Levels) (os : List Levels)
-   (hts : ∀ j,(ts.getD j default).node.toNat < 152 * 2 ^ 121 ∧
-     (∀ m,((ts.getD j default).one.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-     (∀ m,((ts.getD j default).two.values.getD m 0).toNat < 152 * 2 ^ 121))
+   (hts : ∀ j,(ts.getD j default).node.toNat < 156 * 2 ^ 121 ∧
+     (∀ m,((ts.getD j default).one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ m,((ts.getD j default).two.values.getD m 0).toNat < 156 * 2 ^ 121))
    (hrs_eq : rs=A156.Frozen.eval h
      (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord p)) 38 (ts.map Terminal.node)))
    (hos_eq : os=A156.Frozen.eval h
@@ -2074,15 +2054,15 @@ private theorem forest_bounds_body (h : World) (p : Position)
        (A156.Frozen.subLevel (positionWord p) o) 6
        ((List.range 64).map fun j=>rs.ends.getD (A156.Frozen.entry o j) 0)) (owners p) 0)) :
    let f : Forest:=⟨ts,rs,os⟩
-   (∀ j,(f.terminal.getD j default).node.toNat < 152 * 2 ^ 121) ∧
-   (∀ j m,((f.terminal.getD j default).one.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ j m,((f.terminal.getD j default).two.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ j,(f.ring.ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ i j m,(((f.ring.steps.getD i []).getD j default).values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ o j,((f.roots.getD o default).ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
+   (∀ j,(f.terminal.getD j default).node.toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).two.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j,(f.ring.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ i j m,(((f.ring.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ o j,((f.roots.getD o default).ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
    (∀ o i j m,((((f.roots.getD o default).steps.getD i []).getD j default).values.getD m 0).toNat <
-     152 * 2 ^ 121):=by
- have hts_nodes : ∀ j,((ts.map Terminal.node).getD j 0).toNat < 152 * 2 ^ 121:=by
+     156 * 2 ^ 121):=by
+ have hts_nodes : ∀ j,((ts.map Terminal.node).getD j 0).toNat < 156 * 2 ^ 121:=by
    intro j
    by_cases hj : j < ts.length
    · rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hj,
@@ -2093,15 +2073,15 @@ private theorem forest_bounds_body (h : World) (p : Position)
    · rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_none (by omega),
        Option.map_none,Option.getD_none]
      exact node_zero_lt121
- have hrs : (∀ j,(rs.ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
-     (∀ i j m,(((rs.steps.getD i []).getD j default).values.getD m 0).toNat < 152 * 2 ^ 121):=by
+ have hrs : (∀ j,(rs.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ i j m,(((rs.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
    rw [hrs_eq]
    exact collect_lt121 h (A156.Frozen.ringLevel (positionWord p))
      (fun i xs hxs=>ringLevel_lt121 h (positionWord p) i xs hxs) 38 _ hts_nodes
  have hos : ∀ o,
-     (∀ j,((os.getD o default).ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
+     (∀ j,((os.getD o default).ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
      (∀ i j m,((((os.getD o default).steps.getD i []).getD j default).values.getD m 0).toNat <
-       152 * 2 ^ 121):=by
+       156 * 2 ^ 121):=by
    intro o
    rw [hos_eq,eval_many_getD_eq]
    split
@@ -2122,21 +2102,21 @@ private theorem forest_bounds_body (h : World) (p : Position)
      have h2 : ([] : List History).getD j default=default:=by
        rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
      change (((([] : List (List History)).getD i []).getD j default).values.getD m 0).toNat <
-       152 * 2 ^ 121
+       156 * 2 ^ 121
      rw [h1,h2]
      exact nil_getD_lt121 m
  exact ⟨fun j=>(hts j).1,fun j m=>(hts j).2.1 m,fun j m=>(hts j).2.2 m,
    hrs.1,hrs.2,fun o=>(hos o).1,fun o=>(hos o).2⟩
 theorem forest_bounds (h : World) (seed : Key) (p : Position) :
    let f:=A156.Frozen.eval h (A156.Frozen.forest seed p)
-   (∀ j,(f.terminal.getD j default).node.toNat < 152 * 2 ^ 121) ∧
-   (∀ j m,((f.terminal.getD j default).one.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ j m,((f.terminal.getD j default).two.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ j,(f.ring.ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ i j m,(((f.ring.steps.getD i []).getD j default).values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-   (∀ o j,((f.roots.getD o default).ends.getD j 0).toNat < 152 * 2 ^ 121) ∧
+   (∀ j,(f.terminal.getD j default).node.toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).two.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j,(f.ring.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ i j m,(((f.ring.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ o j,((f.roots.getD o default).ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
    (∀ o i j m,((((f.roots.getD o default).steps.getD i []).getD j default).values.getD m 0).toNat <
-     152 * 2 ^ 121):=by
+     156 * 2 ^ 121):=by
  have hf : A156.Frozen.eval h (A156.Frozen.forest seed p) =
      ⟨A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed (positionWord p)) 2053 0),
       A156.Frozen.eval h (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord p)) 38
@@ -2151,9 +2131,9 @@ theorem forest_bounds (h : World) (seed : Key) (p : Position) :
    rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
  have hts : ∀ j,
      let t:=(A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed (positionWord p)) 2053 0)).getD j default
-     t.node.toNat < 152 * 2 ^ 121 ∧
-     (∀ m,(t.one.values.getD m 0).toNat < 152 * 2 ^ 121) ∧
-     (∀ m,(t.two.values.getD m 0).toNat < 152 * 2 ^ 121):=by
+     t.node.toNat < 156 * 2 ^ 121 ∧
+     (∀ m,(t.one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ m,(t.two.values.getD m 0).toNat < 156 * 2 ^ 121):=by
    intro j
    dsimp only
    rw [eval_many_getD_eq]
@@ -2165,7 +2145,7 @@ theorem forest_bounds (h : World) (seed : Key) (p : Position) :
  exact forest_bounds_body h p _ _ _ hts rfl rfl
 theorem forest_ftsChains_lt (h : World) (seed : Key) (d : Draw) (i : Nat) :
    ((A156.Frozen.ftsChains d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos))).getD i 0).toNat <
-     152 * 2 ^ 121:=by
+     156 * 2 ^ 121:=by
  have hb:=forest_bounds h seed d.pos
  dsimp only at hb
  generalize A156.Frozen.eval h (A156.Frozen.forest seed d.pos)=f at hb ⊢
@@ -2173,7 +2153,7 @@ theorem forest_ftsChains_lt (h : World) (seed : Key) (d : Draw) (i : Nat) :
  dsimp only
  have hlen1 : ((List.range 6).map (fun k =>
      A156.Frozen.takeChain (f.roots.getD d.owner.val default) k
-       (A156.Frozen.rootSibling d k) (A156.Fts.ownerDepth k) ((A156.Frozen.rootWord d).getD k 0))).length=6:=by
+       (A156.Frozen.rootSibling d k) 11 ((A156.Frozen.rootWord d).getD k 0))).length=6:=by
    simp
  have hlen2 : ((List.range 38).map (fun k =>
      A156.Frozen.takeChain f.ring k

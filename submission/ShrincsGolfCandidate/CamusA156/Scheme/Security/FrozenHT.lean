@@ -98,7 +98,7 @@ theorem active_row (h : World) (seed : Key) (p : Position) (l : Layer) :
  rfl
 theorem first_small (h : World) (seed : Key) (p : Position) (l : Layer) :
   (neighbor l.val (leafAt p l) (eval h (canon seed l (treeAt p l)))).toNat <
-   152*2^120:=by
+   156*2^120:=by
  rw [first_eq,sibling,eval_bind,eval_bind,eval_pure]
  simp only [fullLeaf,eval_bind,eval_pure]
  exact Fts.project_lt 120 (by decide) _
@@ -163,18 +163,18 @@ section
 namespace A156.Fts
 open A156.Flow A156.Sampling A156.Window
 open A156.Frozen (VT Pick Forest Selected)
-private theorem zero_lt120 : (0 : Node).toNat < 152 * 2 ^ 120:=by
+private theorem zero_lt120 : (0 : Node).toNat < 156 * 2 ^ 120:=by
  decide +kernel
 theorem validOwnerVT_path_bounds {h : World} {p : Position} {tops : List Pair}
     {k idx : Nat} {t : VT} (ht : ValidOwnerVT h p tops k idx t) (o : Nat) :
     let res:=t.path (A156.Frozen.route k o)
     res.1.length=k ∧
     res.2 < A156.Frozen.R 4 ∧
-    (∀ j,(res.1.getD j 0).toNat < 152 * 2 ^ 120):=by
+    (∀ j,(res.1.getD j 0).toNat < 156 * 2 ^ 120):=by
   induction ht with
   | @low i n hn =>
     refine ⟨rfl,hn,fun j => ?_⟩
-    change (([] : List Node).getD j 0).toNat < 152 * 2 ^ 120
+    change (([] : List Node).getD j 0).toNat < 156 * 2 ^ 120
     rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
     exact zero_lt120
   | @up k i l r hl hr _ ihl ihr =>
@@ -220,7 +220,7 @@ theorem ownerPick_openPair_bounds {h : World} {p : Position} {tops : List Pair} 
     let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog p) o)
     opening.1.length=uLog p ∧
     opening.2 < A156.Frozen.R 4 ∧
-    (∀ j,(opening.1.getD j 0).toNat < 152 * 2 ^ 120):=by
+    (∀ j,(opening.1.getD j 0).toNat < 156 * 2 ^ 120):=by
   have hu:=uLog_bounds p
   let kTop:=uLog p - 1
   have huEq : uLog p=kTop + 1:=by omega
@@ -270,7 +270,7 @@ theorem validPick_openPair_bounds {h : World} {p : Position} {tops : List Pair} 
     let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog p) o)
     opening.1.length=uLog p ∧
     opening.2 < A156.Frozen.R 4 ∧
-    (∀ j,(opening.1.getD j 0).toNat < 152 * 2 ^ 120) :=
+    (∀ j,(opening.1.getD j 0).toNat < 156 * 2 ^ 120) :=
   ownerPick_openPair_bounds (A156.Frozen.owner_pick ok) o
 theorem owner_opening_bounds {h : World} {d : Draw} {tops : List Pair} {x : Selected}
     (ok : A156.Frozen.ValidPick h (A156.Frozen.ownerCtx (positionWord d.pos) tops)
@@ -279,7 +279,7 @@ theorem owner_opening_bounds {h : World} {d : Draw} {tops : List Pair} {x : Sele
     op.chains.length=46 ∧
     op.siblings.length=uLog d.pos ∧
     op.nonce < A156.Frozen.R 4 ∧
-    (∀ j,(op.siblings.getD j 0).toNat < 152 * 2 ^ 120):=by
+    (∀ j,(op.siblings.getD j 0).toNat < 156 * 2 ^ 120):=by
   have hb:=validPick_openPair_bounds ok d.owner.val
   dsimp only at hb ⊢
   unfold A156.Frozen.ownerOpening
@@ -298,7 +298,7 @@ theorem wire_header_chain (o : Openings) (hlen : o.fts.chains.length=46)
   List.getElem?_append_left (by omega : i < o.fts.chains.length)]
 theorem wire_read_owner_chain (r : Salt) (d : Draw) (o : Openings)
   (hlen : o.fts.chains.length=46) {i : Nat} (hi : i < 46)
-  (bound : (o.fts.chains.getD i 0).toNat < 152 * 2 ^ 121) :
+  (bound : (o.fts.chains.getD i 0).toNat < 156 * 2 ^ 121) :
   chainAt (Frozen.Wire.value r d o) i=o.fts.chains.getD i 0:=by
  have he:=wire_header_chain o hlen hi
  rw [← he] at bound ⊢
@@ -1245,15 +1245,15 @@ namespace A156.Numbers
 open A156.Leaves A156.Sampling A156.Rounds
 def nx (l : Fin 4) : Nat :=
  match l with
- | 0=>0xc8f599a62f8ba8814e24efb94e1b
- | 1=>0xb0f33b751dff22718dc8592e63b8
- | 2=>0xc8f599a62f8ba8814e24efb94e1b
+ | 0=>0xbf4f6025e37674a2ef4b9545d757
+ | 1=>0xa4b6bd71edf2f51fc542f05b3f9a
+ | 2=>0xbf4f6025e37674a2ef4b9545d757
  | _=>0x9d7a5b048a2f897ffe19ce106e10
 def ns (l : Fin 4) : Nat :=
  match l with
- | 0=>0xc8ddbbed8b5e85b79dc51fbef93e
- | 1=>0xb0ace05b91b9884c8ab5f0d9e570
- | 2=>0xc8ddbbed8b5e85b79dc51fbef93e
+ | 0=>0xbf42a8bd256f4c9da595254c8e32
+ | 1=>0xa4846da7140ed433773b796d0280
+ | 2=>0xbf42a8bd256f4c9da595254c8e32
  | _=>0x9d245267f83a624aaf930ce13d7e
 def bits (l : Fin 4) : Nat :=
  match l with
@@ -1266,10 +1266,10 @@ def num (l : Fin 4):=nx l ^ 14 + 2^bits l * (nx l - ns l)^14
 def z : Nat:=2826625351680
 def c : Nat:=6199818
 theorem leaf : ∀ l : Fin 4,0 < den l∧z * num l ≤ price l * den l:=by decide +kernel
-theorem unit_price : unitMass=0x3905c957f382dfaa6fa27431b4fefe80000000000000000000:=by decide +kernel
+theorem unit_price : unitMass=0x3f9fa5c557473c16280e71a343525000000000000000000000:=by decide +kernel
 theorem conservative_slots : 2296633098240 * unitMass ≤ 2^256:=by decide +kernel
 theorem conservative_fuel :
-  2^687*bound (2^1024) (2^256) (2^256-2296633098240*unitMass) 26 ≤ 2^1024:=by decide +kernel
+  2^766*bound (2^1024) (2^256) (2^256-2296633098240*unitMass) 26 ≤ 2^1024:=by decide +kernel
 end A156.Numbers
 end
 section
@@ -1946,15 +1946,15 @@ namespace A156.Offer
 open A156.Flow A156.Frequency A156.Sampling A156.Window A156.Trace A156.Numbers
 open scoped Classical
 def M:=(2:Nat)^144
-def H:=110376
+def H:=107546
 def reject (l : Layer):=nx l - ns l
 def deficit (l : Layer):=M - H * ns l
 def floor (l : Layer) : Nat :=
  match l with
- | 0=>653121 | 1=>915098 | 2=>962494 | _=>1493944
+ | 0=>703973 | 1=>1008500 | 2=>1037433 | _=>1533256
 def least (l : Layer) : Nat :=
  match l with
- | 0=>653121 | 1=>898874 | 2=>962493 | _=>1493944
+ | 0=>703973 | 1=>990704 | 2=>1037433 | _=>1533256
 theorem values : ∀ l : Layer,
   0 < nx l∧0 < ns l∧ns l < nx l∧H*nx l ≤ M ∧
   Usable.weight144 l .miss=M-H*nx l ∧

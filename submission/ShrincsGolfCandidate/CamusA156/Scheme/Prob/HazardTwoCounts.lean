@@ -33,7 +33,7 @@ def nonRoot (q : Query) := ¬isRoot q
 def ordinaryElse (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :=
  if worksAt sx.1 sx.2 then
   (family nonRoot (tape sx.1 A Q sx.2)).length else 0
-def verifyHalf (Q : Nat) : Nat:=if canHalf Q then 1126 else 0
+def verifyHalf (Q : Nat) : Nat:=if canHalf Q then 1125 else 0
 def unspent (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :=
  a156Strike * (ordinaryElse A Q sx : ℝ≥0∞) +
   ifWorking (a156Strike * (verifyHalf Q : ℝ≥0∞)) sx
@@ -47,7 +47,7 @@ theorem family_count (P : Query→ Prop) (qs : List Query) :
  funext q
  by_cases h : P q <;> simp [h]
 theorem verify_plus (Q : Nat) :
-   a156Strike * 2251 + a156Strike * (verifyHalf Q : ℝ≥0∞)=reserveVerify Q:=by
+   a156Strike * 2249 + a156Strike * (verifyHalf Q : ℝ≥0∞)=reserveVerify Q:=by
  by_cases h : canHalf Q
  · rw [verifyHalf,if_pos h,reserveVerify,if_pos h,← mul_add]
    congr 1
@@ -210,7 +210,7 @@ attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
 def halfFee (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : ℕ) : Price :=
  fun q x=>if admissible seed A Q q x∧halfEvent β A Q (seed,x) then a156Strike / 2 else 0
 private theorem family_nonRoot_length_le (seed : Key) (A : Key→ SignAdv) (Q : ℕ) (x : PairWorld) :
-  (family nonRoot (tape seed A Q x)).length ≤ Q + 2251:=by
+  (family nonRoot (tape seed A Q x)).length ≤ Q + 2249:=by
  have h1 : (family nonRoot (tape seed A Q x)).length ≤ (tape seed A Q x).length :=
   List.length_filter_le _ _
  have h2:=tape_budget seed A Q x
@@ -238,22 +238,22 @@ theorem counted_halfFee_le (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : �
    · have hQ8 : 8755824 ≤ Q:=halfEvent_imp_ge_8755824 hh
      have hcan : canHalf Q:=le_trans (by decide : 1903440 ≤ 8755824) hQ8
      have hcnt : (marked (trialCells seed A Q)
-         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length ≤ Q + 2251 :=
+         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length ≤ Q + 2249 :=
        (marked_cap _ _ _ (nodup_dedup _) (family nonRoot (tape seed A Q x))
          (fun _ _ h=>h.1.2)).trans (family_nonRoot_length_le seed A Q x)
      have hcast : ((marked (trialCells seed A Q)
          (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length : ℝ≥0∞) ≤
-         (Q : ℝ≥0∞) + (2251 : ℝ≥0∞):=by exact_mod_cast hcnt
-     have hhalf_v : a156Strike / 2 * (2251 : ℝ≥0∞) ≤ a156Strike * (1126 : ℝ≥0∞):=by
+         (Q : ℝ≥0∞) + (2249 : ℝ≥0∞):=by exact_mod_cast hcnt
+     have hhalf_v : a156Strike / 2 * (2249 : ℝ≥0∞) ≤ a156Strike * (1125 : ℝ≥0∞):=by
        rw [div_eq_mul_inv,mul_assoc]
        refine mul_le_mul' le_rfl ?_
        rw [mul_comm,← div_eq_mul_inv,ENNReal.div_le_iff (by norm_num) (by norm_num)]
        norm_num
      calc a156Strike / 2 * ((marked _ _ x).length : ℝ≥0∞)
-         ≤ a156Strike / 2 * ((Q : ℝ≥0∞) + 2251) := mul_le_mul' le_rfl hcast
-       _=a156Strike / 2 * 2251 + (Q : ℝ≥0∞) * (a156Strike / 2):=by
+         ≤ a156Strike / 2 * ((Q : ℝ≥0∞) + 2249) := mul_le_mul' le_rfl hcast
+       _=a156Strike / 2 * 2249 + (Q : ℝ≥0∞) * (a156Strike / 2):=by
            rw [mul_add,add_comm,mul_comm (a156Strike / 2) (Q : ℝ≥0∞)]
-       _ ≤ a156Strike * 1126 + (Q : ℝ≥0∞) * (a156Strike / 2):=add_le_add hhalf_v le_rfl
+       _ ≤ a156Strike * 1125 + (Q : ℝ≥0∞) * (a156Strike / 2):=add_le_add hhalf_v le_rfl
        _=verifyAt Q (seed,x) + halfExcess β A Q (seed,x):=by
            simp only [verifyAt,ifWorking,verifyHalf,halfExcess,hw,hcan,if_true,ind_of hh,mul_one]
            norm_num
@@ -1362,7 +1362,7 @@ def ratio : ℚ := (CellWeights.scale : ℚ) * (halfRateWithWeak / 2^127)
 def topCount : ℕ := ratio.num.toNat
 def divisor : ℕ := ratio.den
 def unit : ℕ := denominator * divisor * CellWeights.scale
-def slack : ℕ := 38 * 2^291
+def slack : ℕ := 39 * 2^291
 def countFee : ℕ := (2 * halfNum) * answers
 theorem unit_pos : 0 < unit :=
  Nat.mul_pos (Nat.mul_pos denom_pos (Rat.den_pos ratio)) CellWeights.positive

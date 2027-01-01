@@ -1561,19 +1561,19 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Local A156.Cached A156
 attribute [local irreducible] keygenImage scanImage verifyImage Riscv.execute A156.Port.reference A156.Trace.play
 open A156.KeyPrefix
 variable {s t : MachineState} {m : ShrincsGolf.Message} {pk : PublicKey}
-  {sig : Bytes 2746} {r : BitVec 97}
+  {sig : Bytes 2747} {r : BitVec 97}
 theorem digest_match (salt : SaltWords s r) (msg : Data.Stored s 48 m) :
   hashInput (digestState s)=Flow.hashMsg r m:=by
  obtain ⟨_,_,_,_,a,b,_⟩:=digest_regs s
  unfold hashInput
  rw [a,b]
- change (⟨0,readBuffer (digestState s) (word 0xfcc410).toNat (8*8)⟩ : Query) =
+ change (⟨0,readBuffer (digestState s) (word 0xfcd410).toNat (8*8)⟩ : Query) =
   ⟨0,digestBytes r m⟩
- exact Sigma.ext rfl (heq_of_eq (aligned_read (digestState s) (word 0xfcc410)
+ exact Sigma.ext rfl (heq_of_eq (aligned_read (digestState s) (word 0xfcd410)
   8 (digestBytes r m) (by decide) (by decide) (digest_cells salt msg)))
 def afterDigest (s : MachineState) (z : BitVec 256):=writeHash (digestState s) z
 theorem digest_call (h : Hash) (pc : s.pc=0x10b4)
-  (sp : s.getReg .x2=word 0xfcc250)
+  (sp : s.getReg .x2=word 0xfcd250)
   (salt : SaltWords s r) (msg : Data.Stored s 48 m) :
   let q:=Flow.hashMsg r m
   Walk verifyImage h s (afterDigest s (h q)) [(q,h q)] 104 233 1:=by
@@ -1582,16 +1582,16 @@ theorem digest_call (h : Hash) (pc : s.pc=0x10b4)
  have one:=Walk.hash (h:=h) (s:=digestState s) ec h0 (digest_admissible s) (digest_match salt msg)
  exact (Walk.ordinary path).trans one
 structure AnswerWords (s : MachineState) (z : BitVec 256) : Prop where
- w0 : s.getMem (word 0xfcc3f0) = z.extractLsb' 0 64
- w1 : s.getMem (word 0xfcc3f8) = z.extractLsb' 64 64
- w2 : s.getMem (word 0xfcc400) = z.extractLsb' 128 64
- w3 : s.getMem (word 0xfcc408) = z.extractLsb' 192 64
+ w0 : s.getMem (word 0xfcd3f0) = z.extractLsb' 0 64
+ w1 : s.getMem (word 0xfcd3f8) = z.extractLsb' 64 64
+ w2 : s.getMem (word 0xfcd400) = z.extractLsb' 128 64
+ w3 : s.getMem (word 0xfcd408) = z.extractLsb' 192 64
 theorem answer_words (s : MachineState) (z : BitVec 256) :
   AnswerWords (afterDigest s z) z:=by
  obtain ⟨h0,h1,h2,h3⟩:=writeHash_getMem_words (digestState s) z
  exact ⟨h0,h1,h2,h3⟩
 theorem after_protect (s : MachineState) (z : BitVec 256) :
-  Entry.Outside 0xfcc3f0 0xfcc450 s (afterDigest s z):=by
+  Entry.Outside 0xfcd3f0 0xfcd450 s (afterDigest s z):=by
  intro a ha
  have equality : (afterDigest s z).getMem a=(digestState s).getMem a:=by
   apply writeHash_getMem_ne
@@ -1602,13 +1602,13 @@ theorem after_protect (s : MachineState) (z : BitVec 256) :
    exact (by decide : ¬ _) ha
  exact equality.trans (digest_protect s a (by omega))
 structure AnswerFrame (s : MachineState) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2746) (z : BitVec 256) : Prop where
+  (pk : PublicKey) (sig : Bytes 2747) (z : BitVec 256) : Prop where
  pc : s.pc=0x1254
- sp : s.getReg .x2=word 0xfcc250
- s0 : s.getReg .x8=word 0xfcc450
+ sp : s.getReg .x2=word 0xfcd250
+ s0 : s.getReg .x8=word 0xfcd450
  kept : Entry.Kept s m pk sig
  words : AnswerWords s z
-theorem after_frame (x8 : s.getReg .x8=word 0xfcc450) (live : Entry.Kept s m pk sig)
+theorem after_frame (x8 : s.getReg .x8=word 0xfcd450) (live : Entry.Kept s m pk sig)
   (z : BitVec 256) : AnswerFrame (afterDigest s z) m pk sig z :=
  ⟨rfl,rfl,x8,live.keep (after_protect s z) (by decide) (by decide),answer_words s z⟩
 end A156.VerifyWalk
@@ -1814,7 +1814,7 @@ theorem salt_from_wire (wire : Wire v s) : SaltWords s (BitVec.ofFin v.salt):=by
    apply BitVec.eq_of_toNat_eq
    rw [BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow]
    rfl
-theorem wire_keep (wire : Wire v s) (out : Entry.Outside 0xfcc3f0 0xfcc450 s t) :
+theorem wire_keep (wire : Wire v s) (out : Entry.Outside 0xfcd3f0 0xfcd450 s t) :
    Wire v t:=by
  constructor
  · exact (out _ (.inr (by decide))).trans wire.salt0
@@ -1851,7 +1851,7 @@ theorem wire_keep (wire : Wire v s) (out : Entry.Outside 0xfcc3f0 0xfcc450 s t) 
    rw [out]
    · exact wire.quotHi k
    · right; rw [word_toNat (by omega)]; omega
-theorem data_keep (p : WithData v s) (out : Entry.Outside 0xfcc3f0 0xfcc450 s t) :
+theorem data_keep (p : WithData v s) (out : Entry.Outside 0xfcd3f0 0xfcd450 s t) :
   WithData v t:=⟨wire_keep p.1 out,static_frame p.2 out⟩
 theorem decoder_data (d : Decoder) : DecodePath WithData:=by
  intro m pk sig
@@ -1888,7 +1888,7 @@ def afterAccepted (pk : PublicKey) (v : Codec.CodecValue) (h : Hash) (z : BitVec
 def afterReply (pk : PublicKey) (v : Codec.CodecValue) (h : Hash) (z : BitVec 256) : Reply :=
  if Flow.validTop v z then afterAccepted pk v h z else ([],none)
 theorem first_reference (h : Hash) (m : ShrincsGolf.Message) (pk : PublicKey)
-   (sig : Bytes 2746) (v : Codec.CodecValue) (decoded : Codec.decode sig=some v) :
+   (sig : Bytes 2747) (v : Codec.CodecValue) (decoded : Codec.decode sig=some v) :
    let q:=digestQuery m v
    play h (Port.reference (.verify m pk sig)) =
      prepend [(q,h q)] (afterReply pk v h (h q)):=by
@@ -1913,7 +1913,7 @@ theorem consume_answer (post : AfterFirst) : GoodPath WithData:=by
 theorem verified (decoder : Decoder) (post : AfterFirst) : Assembly.VerifySimulation :=
  verified_of_paths decoder (consume_answer post)
 theorem cost (decoder : Decoder) (post : AfterFirst) :
-  (Assembly.candidate scanImage).VerificationCycles 549200 ∧
+  (Assembly.candidate scanImage).VerificationCycles 531484 ∧
   (Assembly.candidate scanImage).VerificationCompressionLimit :=
  scan_cost (verified decoder post)
 end A156.VerifyWalk

@@ -243,7 +243,7 @@ def invoice (passed : Bool) (k s v : Nat) : HonestResult :=
  ⟨passed,fun | .keygen=>k | .sign=>s | .verify=>v⟩
 def result (sk : SecretKey) (m : Message) (h : W) : HonestResult :=
  let hit:=(play h (signFull Frozen.Wire.pack sk m)).2.isSome
- invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2252 else 0)
+ invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2253 else 0)
 def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool) :
     OracleComp HashSpec HonestResult:=do
   let k ← meter g
@@ -256,10 +256,10 @@ def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Boo
 attribute [local irreducible] evalWithAnswerFn
 theorem eval_charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool)
     (h : Hash) (passed : ∀ sig,(play h s).2=some sig→
-      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2252) :
+      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2253) :
     evalWithAnswerFn h (charged g s v) =
       invoice (play h s).2.isSome (blocks (play h g).1) (blocks (play h s).1)
-        (if (play h s).2.isSome then 2252 else 0):=by
+        (if (play h s).2.isSome then 2253 else 0):=by
   rw [charged,evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_bind,eval_meter]
   dsimp only
   cases found : (play h s).2 with
@@ -436,6 +436,32 @@ theorem combined {i : Implementation} (ok : Matches i) :
       (submitted i).VerificationCompressionLimit :=
   ⟨Yukon.complete_of_matches ok,official ok,Yukon.compression_limit ok⟩
 end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.HiddenSeed
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Trace A156.Flow A156.Frozen A156.Sampling A156.Support A156.Frequency
+open A156.Yukon A156.Early.KeyHiding A156.Early.StoppedPrefix
+open A156.Early.LoggedForgery A156.Early.CoinsLift A156.Early.SecurityTransport
+open scoped BigOperators ENNReal Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Port.reference A156.Yukon.oracle A156.Eager.tableDraw A156.Eager.extend
+ loggedGameJob
+def worlds (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :=
+ prodList (loggedWorlds seed z A Q) (Support.words 128)
+theorem positive (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :
+  0 < (worlds z Q A seed).length:=loggedWorlds_prod_nonempty seed z A Q
+def win (z : Window.World) (Q : Nat) (A : Key→ SignAdv) : ℝ≥0∞ :=
+ (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ∑ seed : Key,
+  let W:=worlds z Q A seed
+  (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) / (W.length : ℝ≥0∞)
+def Needed (z : Window.World) : Prop :=
+ ∀ Q : Nat,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+  win z Q A ≤ (Q : ℝ≥0∞) / 2^SECURITY_BITS
+end A156.HiddenSeed
 end
 end
 section
@@ -658,6 +684,254 @@ theorem first_ready (sk : SecretKey) : Ready sk 0 (fstState sk) :=
  ⟨(run _ (start_pc sk) (start_sp sk)).2, rfl, allowed _ 0 (by decide) rfl rfl rfl,
    query _ sk 0 rfl rfl (first_words sk)⟩
 end A156.KeyPrefix
+end
+section
+noncomputable section
+namespace A156.HiddenSeed.Reliability
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Trace A156.Flow A156.Frozen A156.Sampling A156.Support A156.Frequency
+open A156.Yukon A156.Early.Weighted A156.Early.KeyHiding A156.Early.StoppedPrefix
+open A156.Early.LoggedForgery A156.Early.CoinsLift A156.Early.SecurityTransport
+open scoped BigOperators ENNReal Classical
+private theorem play_ask_done {α : Type} (g : Window.World) (q : Query) (f : Answer→ α) :
+    (play g (Plan.ask q fun z=>Plan.done (f z))).2=f (g q):=rfl
+private theorem root_forget_some (v : Matched) (pick : Pick) (h : v.2=some pick) :
+  root (Frozen.forget v)=(projectTop v.1 pick).roots:=by
+ rcases v with ⟨rs,opt⟩
+ dsimp only at h
+ subst h
+ rfl
+private theorem play_generate_eq (sk : Secret) (g : Window.World) :
+  (play g (Frozen.generate sk)).2 =
+   pkOf (g (rootKey (root (Frozen.forget (play g (Frozen.retained (seedOf sk))).2)))):=by
+ unfold Frozen.generate
+ rw [Paid.play_link]
+ exact play_ask_done g _ pkOf
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Flow.table A156.Frozen.signer A156.Frozen.retained A156.Frozen.projectTop
+ A156.Port.reference A156.Yukon.oracle A156.Eager.tableDraw A156.Eager.extend
+ A156.Shared.cells A156.Support.words A156.Support.allTables
+ loggedGameJob
+theorem shared_cells_subset_loggedDomain (seed : Key) (A : Key→ SignAdv) (Q : Nat) (k : Key)
+  {q : Query} (hq : q ∈ Shared.cells Wire.pack (mkSecret seed k) verifier) :
+  q ∈ loggedDomain seed A Q :=
+ Support.part (n:=128) _ k (List.mem_append.mpr (.inl hq))
+theorem loggedWorlds_balanced_shared (seed : Key) (z : Window.World) (A : Key→ SignAdv)
+  (Q : Nat) (k : Key) :
+  ∀ q ∈ Shared.cells Wire.pack (mkSecret seed k) verifier,
+   Balanced (loggedWorlds seed z A Q) q :=
+ fun _ hq=>Support.balanced z (shared_cells_subset_loggedDomain seed A Q k hq)
+theorem supported_not_works (sk : Secret) (z : Window.World) :
+   Eager.supported (Shared.cells Wire.pack sk verifier)
+     (fun g => ¬ Shared.works Wire.pack sk verifier g):=by
+ intro g h hagr
+ have hreq : Support.restrict z (Shared.cells Wire.pack sk verifier) h =
+     Support.restrict z (Shared.cells Wire.pack sk verifier) g:=by
+   funext q
+   unfold Support.restrict
+   by_cases hq : q ∈ Shared.cells Wire.pack sk verifier
+   · rw [if_pos hq,if_pos hq]
+     exact hagr q hq
+   · rw [if_neg hq,if_neg hq]
+ have hw:=Shared.restrict_works Wire.pack sk verifier z h
+ have hg:=Shared.restrict_works Wire.pack sk verifier z g
+ rw [hreq] at hw
+ exact not_congr (hw.symm.trans hg)
+theorem loggedWorlds_not_works_le (seed : Key) (z : Window.World) (A : Key→ SignAdv)
+   (Q : Nat) (k : Key) :
+   let X:=loggedWorlds seed z A Q
+   2 ^ 132 * mass X (fun g => ¬ Shared.works Wire.pack (mkSecret seed k) verifier g) ≤
+     X.length:=by
+ intro X
+ let sk:=mkSecret seed k
+ let S:=Shared.cells Wire.pack sk verifier
+ let P : Window.World→ Prop:=fun g => ¬ Shared.works Wire.pack sk verifier g
+ have hcross : (allTables z S).length * mass X P=X.length * mass (allTables z S) P :=
+   Eager.cross X z S P (loggedWorlds_balanced_shared seed z A Q k) (supported_not_works sk z)
+ have hstrong : 2 ^ 132 * mass (allTables z S) P ≤ (allTables z S).length :=
+   Virtual.frozen_strong sk z
+ have hpos : 0 < (allTables z S).length:=Support.not_empty z S
+ apply Nat.le_of_mul_le_mul_left _ hpos
+ calc (allTables z S).length * (2 ^ 132 * mass X P)
+     = 2 ^ 132 * ((allTables z S).length * mass X P):=by
+       rw [← Nat.mul_assoc,Nat.mul_comm (allTables z S).length (2 ^ 132),Nat.mul_assoc]
+   _=2 ^ 132 * (X.length * mass (allTables z S) P):=by rw [hcross]
+   _=X.length * (2 ^ 132 * mass (allTables z S) P):=by
+       rw [← Nat.mul_assoc,Nat.mul_comm (2 ^ 132) X.length,Nat.mul_assoc]
+   _ ≤ X.length * (allTables z S).length:=Nat.mul_le_mul_left X.length hstrong
+   _=(allTables z S).length * X.length:=Nat.mul_comm _ _
+private theorem nat_mul_wsum {α : Type} (c : Nat) (xs : List α) (f : α → Nat) :
+    c * wsum xs f=wsum xs (fun x=>c * f x):=by
+  induction xs with
+  | nil=>simp [wsum]
+  | cons x xs ih =>
+    change c * (f x + wsum xs f)=c * f x + wsum xs (fun y=>c * f y)
+    rw [Nat.mul_add,ih]
+private theorem wsum_le_const {α : Type} (xs : List α) (f : α → Nat) (B : Nat)
+    (h : ∀ x ∈ xs,f x ≤ B) :
+    wsum xs f ≤ xs.length * B:=by
+  induction xs with
+  | nil=>simp [wsum]
+  | cons x xs ih =>
+    change f x + wsum xs f ≤ (xs.length + 1) * B
+    have hx:=h x List.mem_cons_self
+    have hxs:=ih (fun y hy=>h y (List.mem_cons_of_mem x hy))
+    rw [Nat.add_mul,Nat.one_mul]
+    omega
+theorem worlds_not_works_le (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :
+  let W:=HiddenSeed.worlds z Q A seed
+  2 ^ 132 * mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) ≤
+   W.length:=by
+ intro W
+ let X:=loggedWorlds seed z A Q
+ let K:=Support.words 128
+ change 2 ^ 132 * mass (prodList X K)
+   (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) ≤
+   (prodList X K).length
+ rw [mass_prodList_swap,nat_mul_wsum,prodList_length,Nat.mul_comm X.length K.length]
+ exact wsum_le_const K _ X.length (fun k _=>loggedWorlds_not_works_le seed z A Q k)
+private theorem pair_eq_of_snd {α β : Type} (v : α × β) {b : β} (h : v.2=b) :
+    v=(v.1,b):=by
+  cases v; dsimp only at h; subst h; rfl
+private theorem works_retained_some (sk : Secret) (g : Window.World)
+  (hw : Shared.works Wire.pack sk verifier g) :
+  ∃ pick,(play g (Frozen.retained (seedOf sk))).2.2=some pick:=by
+ cases hopt : (play g (Frozen.retained (seedOf sk))).2.2 with
+ | none =>
+  exfalso
+  obtain ⟨sig,hsig,_⟩:=hw default
+  have hmiss:=Frozen.top_miss Wire.pack sk g default hopt
+  have hnone : (play g (Frozen.signFull Wire.pack sk default)).2=none :=
+   congrArg Prod.snd hmiss
+  rw [hnone] at hsig
+  cases hsig
+ | some pick=>exact ⟨pick,rfl⟩
+private theorem works_not_topError (sk : Secret) (g : Window.World) (pick : Pick)
+  (hpick : (play g (Frozen.retained (seedOf sk))).2.2=some pick) :
+  ¬ Shared.topError Wire.pack sk g:=by
+ intro htop
+ have hteq : (play g (table (Shared.control Wire.pack) (seedOf sk))).2.2 =
+   (Frozen.forget (play g (Frozen.retained (seedOf sk))).2).2 :=
+  congrArg (fun p=>p.2.2) (Frozen.table_eq (Frozen.renderWith Wire.pack default) g (seedOf sk))
+ have hnone : (play g (table (Shared.control Wire.pack) (seedOf sk))).2.2=none:=htop
+ rw [hteq] at hnone
+ unfold Frozen.forget at hnone
+ simp only [hpick,Option.map_some] at hnone
+ cases hnone
+private theorem works_generate_nondefault (sk : Secret) (g : Window.World) (pick : Pick)
+  (hpick : (play g (Frozen.retained (seedOf sk))).2.2=some pick) :
+  (play g (Frozen.generate sk)).2 =
+   pkOf (g (rootKey (projectTop (play g (Frozen.retained (seedOf sk))).2.1 pick).roots)) :=
+ (play_generate_eq sk g).trans
+  (congrArg (fun p=>pkOf (g (rootKey p))) (root_forget_some _ pick hpick))
+theorem works_eliminates_all_failures (sk : Secret) (g : Window.World)
+  (hw : Shared.works Wire.pack sk verifier g) :
+  (∃ pick,(play g (Frozen.retained (seedOf sk))).2.2=some pick) ∧
+  ¬ Shared.topError Wire.pack sk g ∧
+  (∃ rs pick,(play g (Frozen.retained (seedOf sk))).2=(rs,some pick) ∧
+   (play g (Frozen.generate sk)).2=pkOf (g (rootKey (projectTop rs pick).roots))) ∧
+  (∀ m,∃ sig,
+   (play g (Frozen.signFull Wire.pack sk m)).2=some sig ∧
+   (play g (verify verifier (play g (Frozen.generate sk)).2 m sig)).2=true):=by
+ obtain ⟨pick,hpick⟩:=works_retained_some sk g hw
+ exact ⟨⟨pick,hpick⟩,
+  works_not_topError sk g pick hpick,
+  ⟨(play g (Frozen.retained (seedOf sk))).2.1,pick,
+   pair_eq_of_snd _ hpick,
+   works_generate_nondefault sk g pick hpick⟩,
+  hw⟩
+theorem per_seed_not_works_prob_le (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :
+  let W:=HiddenSeed.worlds z Q A seed
+  (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+    (W.length : ℝ≥0∞) ≤
+   (1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞):=by
+ intro W
+ have hWpos : 0 < W.length:=HiddenSeed.positive z Q A seed
+ have hWne : (W.length : ℝ≥0∞) ≠ 0:=Nat.cast_ne_zero.mpr hWpos.ne'
+ have hWfin : (W.length : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+ have h2ne : (2 ^ 132 : ℝ≥0∞) ≠ 0:=by positivity
+ have h2fin : (2 ^ 132 : ℝ≥0∞) ≠ ⊤ := by finiteness
+ rw [ENNReal.div_le_iff hWne hWfin,one_div,mul_comm,
+   ← div_eq_mul_inv,ENNReal.le_div_iff_mul_le (Or.inl h2ne) (Or.inl h2fin),mul_comm]
+ have hnat:=worlds_not_works_le z Q A seed
+ have hcast : ((2 ^ 132 * mass W (fun gk =>
+   ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : Nat) : ℝ≥0∞) ≤
+   (W.length : ℝ≥0∞):=Nat.cast_le.mpr hnat
+ simpa only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat] using hcast
+def goodWin (z : Window.World) (Q : Nat) (A : Key→ SignAdv) : ℝ≥0∞ :=
+ (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ∑ seed : Key,
+  let W:=HiddenSeed.worlds z Q A seed
+  (mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+    Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+   (W.length : ℝ≥0∞)
+theorem win_le_goodWin_add (z : Window.World) (Q : Nat) (A : Key→ SignAdv) :
+   HiddenSeed.win z Q A ≤ goodWin z Q A + (1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞):=by
+ unfold HiddenSeed.win goodWin
+ have hseed : ∀ seed : Key,
+     let W:=HiddenSeed.worlds z Q A seed
+     (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) / (W.length : ℝ≥0∞) ≤
+       (mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+           Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+         (W.length : ℝ≥0∞) + (1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞):=by
+   intro seed W
+   have hsplit : mass W (LoggedWinInBudget seed A Q) ≤
+       mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+         Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) +
+       mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1):=by
+     have hu:=A156.Counts.union (xs:=W)
+       (fun gk=>LoggedWinInBudget seed A Q gk ∧
+         Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1)
+       (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1)
+     refine Nat.le_trans ?_ hu
+     apply List.countP_mono_left
+     intro gk _ hwin
+     simp only [decide_eq_true_eq] at hwin ⊢
+     by_cases hw : Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1
+     · exact .inl ⟨hwin,hw⟩
+     · exact .inr hw
+   have hcast : (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) ≤
+       (mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+         Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) +
+       (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞):=by
+     simpa only [Nat.cast_add] using (Nat.cast_le (α := ℝ≥0∞)).mpr hsplit
+   calc (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) / (W.length : ℝ≥0∞)
+       ≤ ((mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+           Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) +
+         (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞)) /
+         (W.length : ℝ≥0∞):=ENNReal.div_le_div_right hcast _
+     _=(mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+           Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) / (W.length : ℝ≥0∞) +
+         (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+           (W.length : ℝ≥0∞):=ENNReal.add_div
+     _ ≤ _:=add_le_add (le_refl _) (per_seed_not_works_prob_le z Q A seed)
+ have hsum:=Finset.sum_le_sum (s:=(Finset.univ : Finset Key)) (fun seed _=>hseed seed)
+ rw [Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ] at hsum
+ have hcard : Fintype.card Key=2 ^ 128:=by simp [Key]
+ rw [hcard,nsmul_eq_mul] at hsum
+ calc (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ∑ seed : Key,
+       (mass (HiddenSeed.worlds z Q A seed) (LoggedWinInBudget seed A Q) : ℝ≥0∞) /
+         ((HiddenSeed.worlds z Q A seed).length : ℝ≥0∞)
+     ≤ (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ *
+       ((∑ seed : Key,
+           (mass (HiddenSeed.worlds z Q A seed) (fun gk=>LoggedWinInBudget seed A Q gk ∧
+               Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+             ((HiddenSeed.worlds z Q A seed).length : ℝ≥0∞)) +
+         ((2 ^ 128 : Nat) : ℝ≥0∞) * ((1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞))) :=
+       mul_le_mul_of_nonneg_left hsum zero_le
+   _=(((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ *
+         (∑ seed : Key,
+           (mass (HiddenSeed.worlds z Q A seed) (fun gk=>LoggedWinInBudget seed A Q gk ∧
+               Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+             ((HiddenSeed.worlds z Q A seed).length : ℝ≥0∞)) +
+       ((((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ((2 ^ 128 : Nat) : ℝ≥0∞)) *
+         ((1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞)):=by rw [mul_add,mul_assoc]
+   _=_:=by
+       have hnz : ((2 ^ 128 : Nat) : ℝ≥0∞) ≠ 0:=by positivity
+       have hfin : ((2 ^ 128 : Nat) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+       rw [ENNReal.inv_mul_cancel hnz hfin,one_mul]
+end A156.HiddenSeed.Reliability
+end
 end
 section
 set_option Elab.async false
@@ -1311,7 +1585,7 @@ theorem complete {im : Image} (code : im.code=verifyImage.code)
   rw [splitRows,List.mem_append] at hi
   rcases hi with hi|hi
   · exact partialCaps i hi
-  change i ∈ [⟨13668,9,40⟩,⟨13820,16,921⟩,⟨13932,53,42⟩,⟨14356,5,36⟩,
+  change i ∈ [⟨13668,9,40⟩,⟨13820,16,921⟩,⟨13932,69,42⟩,⟨14356,5,36⟩,
     ⟨14500,43,132⟩,⟨14680,12,64⟩] at hi
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
   rcases hi with rfl|rfl|rfl|rfl|rfl|rfl
@@ -1324,9 +1598,9 @@ theorem complete {im : Image} (code : im.code=verifyImage.code)
 theorem verification16 (sub : Submission)
   (code : (sub.image .verify).code=verifyImage.code)
   (caps : ∀ h x,Bounded remaining (visits sub h x))
-  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2252) :
-  sub.VerificationCycles 549200:=by
- refine verification sub code ?_ (fun h x => Nat.le_trans (blocks h x) (by decide))
+  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2253) :
+  sub.VerificationCycles 531484:=by
+ refine verification sub code ?_ blocks
  intro h x
  exact complete code h CYCLE_LIMIT _ (entry_pc sub x) (caps h x)
 end A156.DirectMeter

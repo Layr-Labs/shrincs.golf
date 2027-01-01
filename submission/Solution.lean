@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolf
+import ShrincsGolfCandidate.CamusA156.Signer.CloseSize
 import ShrincsGolfCandidate.CamusA156.Base.Bounds
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.ChangeKernel
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Late
@@ -37,12 +38,12 @@ theorem layout_offsets : submission.layout =
   { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 private theorem sum_bytes {k s v : Riscv.Image}
-    (a : k.byteSize = 7616) (b : s.byteSize = 948644) (c : v.byteSize = 214156) :
-    k.byteSize + s.byteSize + v.byteSize = 1170416 := by rw [a, b, c]
+    (a : k.byteSize = 7616) (b : s.byteSize = 203892) (c : v.byteSize = 214156) :
+    k.byteSize + s.byteSize + v.byteSize = 425664 := by rw [a, b, c]
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 1170416 :=
+    (submission.image .verify).byteSize = 425664 :=
   @sum_bytes (submission.image .keygen) (submission.image .sign) (submission.image .verify)
     ((congrArg Riscv.Image.byteSize (show submission.image .keygen = keygenImage from rfl)).trans keygenImage_bytes)
     ((congrArg Riscv.Image.byteSize (show submission.image .sign = image from rfl)).trans A156.Sign.Close.signer_bytes)

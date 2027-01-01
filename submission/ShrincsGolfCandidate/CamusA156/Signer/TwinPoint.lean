@@ -2,5 +2,526 @@
 import ShrincsGolfCandidate.CamusA156.Signer.BootFrame
 import ShrincsGolfCandidate.CamusA156.Signer.Orchard.Head
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 5d476acc35b912a186a81605fa1bd5e94adfb49b7cb4e11df5be5f7e3cdd2be3
-camus_math 19769 "s:)1Hmj_NYx30yJ+]v$cBY^O*7<5+TCTL1f*=+T(p)qnN9mOo|*c]as,4Mb5a_[00W^v#NduBmgfZK.|qBZ2&7Xv$@&5M|&]fi]sTn(NCqlf87dR?IEuEF]6WNU<gUGnm7uNudF7=%8s>_KW1QN%)s,IEE0q5,7YeGIp_,Pw1MobwFWfQ$mwtejz*jSPp2Y0_SR7Aq@8e=n_Be#cH$In*$E[rk]$u1An.QK<Du%K5R*nmL^s?0&5y<oDS^oME!3).wwoKx=;7]_r<1iZk$Cp3_T7%[97Y0b#apsl*P0h,Wn,W15tr8TZ4YK1^EO6Y5y&MnN.01+=DMdYVTJ1dX5rrwTA::v3kcbY%Fe;G[Exq6$DBnT8Nm9<yG&NO<ea!#@wk7zbZJ(W.@IZtFRObsft1bP^O2UK:c[N63PuEjp1C11zoIfGjuqM,0RIXWL.3;k^)n<N[xZA)@X]xxuWiJ8VV!>dE0MQ.Jv4p13n1^e)*O1T2*J(gCFi$I|6bT[$N<_8zNVIrJTJk#y]@((D>o7IBiERZc.mWJaw:iAsLl$aREe[)xj4Uh<2Q0WFG8KldLNh=fj?t*=VCK]gGZAP,mjo+Sh.!O%<m*kkC$Gx*2<e%b7<OW>yjXKUx<c;X#Zo^B1dAVs)>8S98AE%<uiXeZUCOxHd#A#t^ziIT=RwN27HDTi17#Y#%B+#F+59:x:,!%otr[Ka*lmq,E3tK]|Ed*QW296>hv,dziPF_O0uFC9DI7v*J]m9B:$vZ1s2(l3N=iwqZfS@J:qRf;#Ao@$Yy9EHlaACj%ZQn=uaoxaKmWZ[2,1YGAAqW9N,8M>$h:9],sUto;C.ToN)UX@!RVS1@oNYufdfguFho;L7gdF<WFFZI4o#HLJ?#V.Y9.923&^#2Nptw>EX7LKRx016wYuSi;mP%UBPI&NnQEa[>*Ch$MhwwurL?i&2;ShtmS9]%bfA[**5T_q?^f!2D6GmARriK>A6i5<Lr^FZi<)mu=e5Gi!<)l$C|[|=!3?fj*qBb(Sp_9lcuYf0EXPbrJRc|W&o98N(.FQ%b+J,?s9*B)MX1UW4B;n:b,n]>z[.:fYr&n.I3d|:GA6W!>_$okManInvY<J4tZiKB=fTII;Uo7X7MU|f>L;lK<%PfWli5?L5uNtGv)h<PcMS=%_Rk:$Z?c5(!=l%v|iUMtZa;9(PHUHHDb079X=P77uYoXD(5Z;eK!uBWyQxy<l0wtOwit||WZ_*N2|(=P7ch[75!a107MJ(HcaD2B,k2LPcj^PZiGmt+hs6J4FG<gc@i(:>q4>X:pk;oiZV$sE+7wxpDSjrtU_JAM0WdVt9U7:hRt!34Kkf4M9;?;6W!@UibC>G379!qB2wZEIZ]4qU6FXY%;M8VHE>:RxEY.JT!Io$d3b%1TrBh(^uDLuX;!12s5Ih9I>maCX,G:h!q+LGhUX2oZ9.;|THN4<_c0.lOP>DqWK7TqM16DUt6LrUU#16?v45@FB;LKW8CiO]tx8dz4]|&i|5|MzwPI;Sx=5AJ$X>Se|XMs,#PGDa2#NWJMYsD?xW7h:tWufEEfLFtp[n9+GVx7mEo!$*[.3c.?4;S%yzAV*)G5u,L:j:_y!)+O_iXu05]F9_)^;ff7NzUiX;?,[Ixw*cJ.q2x^]Bnxq=FkgMbmfp%CIJA@BUO[gtLVlLPZkNeiUEZ5!f=Q>WFkL6V@Ym<^DNq6%?O]dd!dshHyU!QZW>U>lv!ngnH!@9Hj#Y=TsN;r^4U],2Ge]kg(0+G<+L?KBA3Vi4coZpHh===k4?El$9pkq;l#|r2db6rzrAi.,$1!VS@NfN)bC)];4b?WwYLl@vy$Z^_+EXFhb,$R$3#b8C6sBAcT6yL$_FL:I#P)Q6u!7R+_=,.qP>VC*eCb6cWQR1^xA>$Fxr@SczeH6RKb(oIJ;b)tsR>,6YR6=5H^()ljexjbVP*P;?;X*Ac.><yvq<M%^s?<AcMfcmmnpE[6(xS7Y]sk2T)N!Gs_ry<153G<EtwHWzci1NF5k8D*g<PUNN^3%UPDC2(p6Ccc8%f33FC2EP3a#<JF+tdTR:EL91?gdif%.555FH]VNZhrPfo%FNeYqCPc,mnysNdUvns!1Ws3)[UxM:=tAx$fnh>hOipyz|DYol0Jjap0|=*<ay;n*ID?Mx2aP@5t][la?%)jl3U0XDpT9n#(t8|>TfVP9Lu_((k7B!S:y=xL!r97h$Z<V8v8%sc!4jtwN,A[vyjBsENQ0oILq%tG14%M%l.wBSeEQdBD[+tRApI9sDyQe:avtf._L#W=HT<2U8FQnDD5ptE6[Ore5pc&ftO=10L3di%Dp<MgNCSC8(b7*:]![mME=@dO8rTlMKHR#(rRj9$JbB1k[1L(CwmJS)72,VDbohNHX.SU#@*Ju;AS()vn8jZ;kn4M4N;A<ru&I5F@B*RP0[xu!w&AAN5yF3R#VGMfH@@i[Y.d0>gNI%druW2rhV2gTt4UyD.eJp%Ol2p2|cV7AB2Q1JbQ)]$xoFFZmySOmie(.06EVq=lOO%U0t3Plg_dJtQ*wRZs7eSdNU6PDRqF(#Nbqy21rm(w5z;^!*gSB|Y2:sv$UmMj>|)q[uQI9y9#^!O:gxy!.7E<=#BtXhxDUIh:TBna28(tV!rD0?u[2)owLofnRkGC1g*B@&hW*qMj1J7w:b)g=ic7I>0vUWJ8|0JcIw[I@WwnDht)L7*yZi_n@x,I$32@8Ej4uqN&.Z65XsElH1w%([KF1Qdr3NG@6bp._nxCJ;c%*0gmz,p[Mh<76,)xf=sy+Tg!H);0?.,CZhJB%4xxd^fA+mwn0GA.D|db|*ksl@aB;#YPrq&45.8K[MY,K8auK,(t49NKZ&tp,8,TEOomLj;qGkJ_OF:kcPgTLso$_)Mz<eU5rq6rJpW&UVyvM[jU9%IJx69xIQxoa&(izo$YVBIq+O4fPGWN3lJ$*ru?PNw1g98FATVel5XIHTNRn,)Cm3Wmp01b(v%ZZv!GqXPCQgGN7Fv[H.%]]s9;L10bh|OK90]0F%*HqUG]08pJZ6u>GBAWrRWkNfFJb0$8j+?Pbzs)#mpMmLnM+Wm(f@_Me?qtJN87^DwV%Bc#Pqo[A@MKSn$&oLDrol3avZary:,CeA!q4%+ucuS>Z[nL32T:qgB5GbMV@^Y^i7v1_?597M6c2wyI1:>VhOWKZJ@FB]XuY@wfg*+pRt^BxVEBNC?U4Qh7S#a#Uva@=JI9At:64BBOO=Z.F&.@#!Zy!f.cqm>M;j!vtaT:CFakIFFB*CFvRuQZyZ#&+O8bKlY$58k!1NP!]&Qk8;|V:@)slLNbn&ZL(6<t60id*1FFNfAoK(0hhTXYx]U#!7<(qNw3Z@y$zl!Q>)qQJSBW&H7eLh5ZO+BeU:cg.=dSh#,,nGgCIKV5mjfnpKW[R_^^s2p+ma[4Z_mk]!M?:IXT?4TPQ.j[Ofd[if.oOH;cUFCc;i=rZn*!*o0z(VjpkD8Q7|v^i[Xfvek96e[71_j_(]VvYuSe^H%2j5TawVpf,3Q]wN&yRoOsqn9P*o3r5_6[k0u*)+D>qu@5:t8UhXn93$x[lxHuM2<bj3W]8Cam2nAXW=B_t&%I*0JEe?DCX?U()$p|FOCJ<l8l_foTVb6hAV$dJ<.S&G2=kjoFy,&yH=yACApKXB?2.+x3aJNvdkH11F?7;9y8w[VC<Mz_O9r8HK:KWq+*l7Mrf#*HcCs+|j)(;>!#3]CG,KSSU!JFln5hLb)#$nUiQg;6IQ)0]]^@N[tyt4OaGrh[M2T<&&L)hkE];K>80#vyWHud4A:yd$.QfDsYvMj,6gy+kot>ymN|U,JfUT,:dcP8|ql(MLIcJ%Sg1.)4LV..2KB:t^dVTR6vMw@^6s|=|?W*oo^5ga2,lhtbMJ#32uh3FSp*yYv4Pdal&Is1&VsZs#@r5w#I[>up[8FJ7)_[jhjoDl^FNA_AgD%fD2uPC[If]n%e7H_y+h>IbDUn4B%ZdK:hlnS2s?qglJ9KjUj.nagdA%tawqZ=n7k5u.oX[U*&Ff1dV@+K,XCy%jRx7==.h:LXaP:sxn:n4I<4ZgES8$HFghfZycxrm_i(Jk1;R@:esBIp6Q.6GBcv(7K7o&h&WT8+WnBt&S8dxp;S:WXI[T7(pZrg;ZnY14.HRf#l%+&dB>>=(+hVQG4bpkYPleRjUy.]UxuHW267Hd9U7$oJQ=Wd:<[kKgP]XjrzYGiX33:[AEU],EX9Y.iNa<|%!IsT9ZVqyW(C<AXXPNSPtkN0mSHpB$7Ym18=33ni0JpA7dRIUb_tECRD=^lTM%r,G<PtGd]EHjg)j+&HMe]).$L+Mj.8m?wos68!B]g?8I%.k=hR@k>sYCHpR(<)4.#LBw^t|(,m?Uxq9BaPm&ggQ9aunH[>R,gQjKNF>7Kf2oGIm=Z|^f?.R]C&71uV]Y;cWc%kHccSfZ|bt+KtqHS<Dww@vfj0(reRVXG^eJUs8O#z3_yYLPg(#EDyJ.!H9UBrHxx^EZT5Oo4#vvNTf?36T+y3BP0UQR^)!P:moAZpO4w:0p,dd.Ny=d|YwkhxhgLR#84AF#vI>[=R#=3$&.<n5_&t!OB$dKq7Ka0V0%^il]L.xjT^4cS*%.s2g,kHXJWmSCc%aeE%,Mc:N8|5Od?N>S4HhYOd0|[#y*1eMg.6d7K5:66dmltwjs;>HB&fgEddWGq?yh2?^jb:Ep9BhdWTZR+7jB4IWuqOiHL27,,c)dHt<%.kC!LQfsYxjw0!Vc>610l>tCq)Dg#8O9di)?[pHSJzPg|BXSKSr?O_tATl,,F1^UH6OXW4B(6p<8bjMr;v3Ko<^MEr)(t)|B*2_W^N?OtJK#Zqc7XP8CVm4JgHozWm&d|zyn;=1Mgi9w]$]P;EXe6+&8i;$1bNa%e<VPKhZm>WKjK)sQ1ZLr6ZwJ8r[Pxl;?Hpr@i6,i@ll#e^=^lcZssFnL&88FRX=3*k6@jQ!_J@xpSOk^enkP@f4SIs7:Gaij2[t%k?[EJ)ELPzlWFk2#S@Sd0TUQwlRS,(pAVkaYA)P;^fM)!F[c0<%*smJ7+e7fpY(TY5up:p5dY[hcviW.9PBAO7:x;%F5&)&OR_9M+CoVWN]OYv=c)T@DMZa_:X25t2<^35g7^g0MAbdpL<H9TD2o|]6FL;CtcJ,$U^i8S5:%D7[F6Sfj9@wL7UFjx6y+7|fQ:enP[9T|5w8G0Crr(T(w%pP,m@5;;blZ2QSU;(QsHJnmLW;9j*AY2c*Wk]RBR)=Y$ov3VvAn$wfH1BY3JrE4c3[+4%XSnFmHOjAVnGy!*.%YWQuA=jl(T3l@ZA9MB?,]$ooS2>G(&*j9@WwV@aTGYG_xo6!S<HFQi?dbYKhjr7GrDO6qUk@dZqOfK%z.YuC!5Jp&:7]]RJI!T%KVx75c^u6B@UnrFZ>!*q8=N=GeY*s=IwV.*Y1]37z&jbn+X.tYGxgzrE*jv>2upL=rbL1GAjCAt,rKn7.dT:2i^j90TGQ)mMDx:P=Njam7DOwrN1ob5C_AP[#KZu_AhFqVuui2bKP;W&iU7)Dc%<Qr11][8dhEniRsoia20Wa*$yhkKogokp+)=I<=^h+;;lrt$RM=2OT%OlH4=c@f0u.:1Iv.CU|9SUjdPt$(NcECO2hm%9UEBZvM[#L+we81wv=kwdNeVjt+]L;7eqerSV&bSxREK2HkN<U.%&y.c!d@F<)yWzIO;Db1IbHjpZqBMk#K$M74]O1VtP9i6Kp0onmISp+(5O@#]+&I4fN*J#^BQ2KWp3&L!)Wrj(Wd[[?,ie!eR6|#?si?OQCd(D..KTBOZqQv3j|IZiY]wgnoR]QG$NK?SG=.Q(u,48jhmbVX2M&P4tMTHmEOA5(^yH&l.X@)KXK%,uVTO;|UpF()BT>.p2%dsqpU#*7+EA:k&&^^Ah9WAcXt[+Wzw;?KD@p_o$bDJ?S<%*l,,aW+t271HLuEDY*9zvtHWg*Kao4dj1b]:#PBqJ7=^4.ykmXChCft97a|+e#m#*8N1<e<JBGJHBu%k54cTh2accD@a)2hO&5PO(jBvPOfNl^_9N@<bpwM%Hm9qMKH;SQXk3Gs<rm:3S6$NpgQ&buXn9ij%oM4^d@dwh]dy?G<Y1TSEpy3Ri#LV0,vKXN;^!(Ek$&jzhi)Ln66^$y[PblxP(w*u[:KAh$YFQfGNJeKUP?#Xk1;t_UNm!@+?srb18+K:UhcvnNDd$lb1Nk9$H!2IHAv*_+$6P%:N?L#,S=%X>|yq,)+.:O_h9FK>D3c+WvZJ(?KauAq2vFy+mZ[*Cn[3jKGUpOv_UhPFAt.z(0[|o*IVY_REL|eTHD2XR5ELaPl)2Y,9i5<@rGA_>Z?(VOy^atD<6]qJ!F#WK$Jx+_|L<]Rx$qK]Ayr1fZm@HV[sZ&(^_[CYyhID<Tw>CSOK+S$(?]x918i*]Y.nu%b]d?9Q@Kms(T##<|9ZBXx3nQ?JW*5mqW]d3%6yP9):!!<a8#gnF4EP3M$%yAZ>pdO6R80=.4yH0=iG8g!Uk]ETN#ggVt3wbZP3bt%3CHHj6F;m6s$Z9FqhSwnVGfwRS!1wKCOE(JlYE]bEFXoQ3VKUV8=RQY(Gppn44,33=0kfTi2L3]KnMp;<mLj3>]b9u.|uDx:5OBKH+fRf16,d1|S![^qLGDU<t5.uPbVfQkov%V|2|_[8Fq_,OK^*9gYRnVMB<^aMEG4V$_!QPC6HU&]L8qx9XolcxG:W|^7^0tFO%!sY8VW@ru8+]!l[Lg_;#y(lKP6xzT4ZJu.$tC_.mg,PNa?w75m=TNrwK#>YQ9mt?JsH(ke:7:(@*jB:sY+gYCB><rNPrHOeaGM+w,KLc9b.lCpxS|ND8n>g>xvF^Tbs8IhNeGUy@gpO7[VWb;I0DrD?,FDp8Tc@mnO2jN+ri3E7;zqAtMNaaB%qAf4l>bKf6hz$Zr_2vJvk=m^1EDl8kR5Ms^A5nZt93owxV.H_Ky!g2XY.5m39@]&liW4"
+set_option linter.all false
+
+-- ShrincsGolfCandidate.SignerBootAttempt
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 110000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Clock.Local.Data (word_read below above raw raw_eq length_bytes)
+open A156.Assembly (candidate)
+open Compress (toHash)
+open Orchard (Static)
+namespace Boot
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+
+variable {sk : SecretKey} {msg : ShrincsGolf.Message} {book rest : List Nat}
+    {buf : List Byte} {v : BitVec 256} {addr : Nat}
+
+open A156.Flow A156.Paid A156.Frozen A156.Trace
+variable {nodes : List Node} {pk : Pick} {j' : Nat}
+
+open Orchard (header headPrice Retained)
+variable {task : Code} {fee : Nat}
+
+def Attempts (addr : Nat) (book : List Nat) (task : Code) (fee : Nat) :=
+  ∀ (h : Hash) (sk : SecretKey) (msg : ShrincsGolf.Message) (nodes : List Node) (pk : Pick),
+    (play h (retained (seedOf sk))).2=(nodes,some pk) →
+    Scan.AttemptSpec h (Frame addr book (seedOf sk) nodes pk)
+      (projectTop nodes pk).target msg task (Scan.tries sk nodes pk) fee
+
+theorem prices : headPrice=286169208 ∧
+    headPrice+(4+Scan.credit 1383559801 0) ≤ overhead := by decide +kernel
+
+theorem prepare {o : Matched} (q : Attempts addr book task fee)
+    (ready : Retained addr book sk msg s o)
+    (ok : (play h (retained (seedOf sk))).2=o) :
+    Scan.Prepared h task fee sk msg s o := by
+  rcases o with ⟨nodes,_|pk⟩
+  · exact ready.outcome
+  · have f : Upper.Restored nodes s (some pk):=ready.outcome
+    obtain ⟨a,b,c⟩:=f
+    exact ⟨a,ready.scan,b,Frame addr book (seedOf sk) nodes pk,⟨Generate.Seed.of_input ready.scan.key,
+      ready.static,ready.leaf,c⟩,q h sk msg nodes pk ok⟩
+
+attribute [local irreducible] play retained topMatch topRows Setup.pages Scan.whole header
+
+theorem prepares (h : Hash) (p : Scan.Input s sk msg)
+    (a : Static s addr (Setup.pages .top++book))
+    (q : Attempts addr book task fee) :
+    Realizes h header s headPrice (play h (retained (seedOf sk)))
+      (Scan.Prepared h task fee sk msg) := by
+  obtain ⟨u,r,d⟩:=Orchard.header_run h p a
+  exact ⟨u,r,prepare q d rfl⟩
+
+theorem implementation
+    (d : im.data=encode (Setup.pages .top++book)) (lo : toHash+64 ≤ dataBase im)
+    (fit : im.data.length ≤ 2^24) (short : task.length ≤ 261600)
+    (q : Attempts (dataBase im) book task fee)
+    (budget : fee≤1383559801) :
+    Scan.Implementation im header task headPrice fee := by
+  refine ⟨short,?_,fun sk msg h=>prepares h (scan _ _ _) (page d lo fit) q⟩
+  apply Nat.le_trans _ prices.2
+  simp only [Scan.credit,Scan.perTry]
+  omega
+
+theorem sum_lengths (a b c d : Nat) (h : a+c<32) (x : b<1800) (y : d<61600) :
+    a+b+c+d<63432:=by omega
+
+theorem head_ok : Emit.valid header=true ∧ header.length<63432 := by
+  have a:=Orchard.code_valid
+  have b:=Upper.code_ok
+  have c : Emit.valid (Orchard.initTop.reserve 6)=true ∧
+      Emit.valid (Orchard.initMatch.reserve 8)=true ∧
+      (Orchard.initTop.reserve 6).length+(Orchard.initMatch.reserve 8).length<32:=by decide +kernel
+  simp only [header,Orchard.makeTop,Emit.valid_append,a.1,b.1,c.1,c.2.1,Bool.and_true,
+    List.length_append,true_and]
+  exact sum_lengths _ _ _ _ c.2.2 a.2 b.2
+
+end Boot
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerBootCode
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Clock.Local.Data (word_read below above raw raw_eq length_bytes)
+open A156.Assembly (candidate)
+open Compress (toHash)
+open Orchard (Static)
+namespace Boot
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+
+variable {sk : SecretKey} {msg : ShrincsGolf.Message} {book rest : List Nat}
+    {buf : List Byte} {v : BitVec 256} {addr : Nat}
+
+open Orchard (header)
+variable {task : Code} {fee : Nat}
+
+def attemptLen (n : Nat) := n+(Scan.save.reserve 18).length+Scan.conclude.length
+def iterationLen (n : Nat) := (Scan.iteration []).length+n
+def startLen (n : Nat) := Scan.kickoff.length+(7+iterationLen n)
+
+def gates (n : Nat) : Bool :=
+  Emit.valid [Scan.selected.code,jump (↑(attemptLen n)+2),jump 1] &&
+  Emit.valid [Scan.finished.code,jump (-((↑(5:Nat):Int)+↑(iterationLen n)+1))] &&
+  Emit.valid [Scan.available.code,jump (↑(startLen n)+2),jump 1]
+
+theorem begin_len (task : Code) :
+    (Scan.start task).length=startLen task.length := by
+  rw [Scan.start,Scan.search,List.length_append,Batch.repeat_length,(Scan.lengths task).2];rfl
+
+theorem scan_valid (valid : Emit.valid task=true) (checks : gates task.length=true) :
+    Emit.valid (Scan.finish task)=true := by
+  simp only [gates,Bool.and_eq_true] at checks
+  obtain ⟨⟨a,b⟩,c⟩:=checks
+  have ai : Emit.valid (Scan.attemptBlock task)=true := by
+    rw [Scan.attemptBlock,Emit.valid_append,Emit.valid_append,Scan.fragments.2.1,valid,
+      Scan.fragments.2.2];rfl
+  have i : Emit.valid (Scan.iteration task)=true := by
+    rw [Scan.iteration,Emit.valid_append,Emit.valid_append,Scan.fragments.1,Scan.decode]
+    simp only [Bool.true_and]
+    apply Batch.split_ok ai (by decide)
+    rw [(Scan.lengths task).1];exact a
+  have p : Emit.valid (Scan.start task)=true := by
+    rw [Scan.start,Emit.valid_append,Scan.valid_kickoff,Bool.true_and]
+    apply Batch.repeat_ok i
+    rw [(Scan.lengths task).2];exact b
+  apply Batch.split_ok p (by decide)
+  rw [begin_len];exact c
+
+def allCode (task : Code) := program (Scan.whole header task)
+
+theorem all_valid (valid : Emit.valid task=true) (checks : gates task.length=true) :
+    Emit.valid (allCode task)=true := by
+  rw [allCode,program,Scan.whole,Emit.valid_append,Emit.valid_append,Emit.valid_append,
+    head_ok.1,scan_valid valid checks]
+  decide +kernel
+
+theorem all_length (task : Code) : (allCode task).length < 64000+task.length := by
+  have b:=head_ok.2
+  have e : Scan.kickoff.length+(Scan.iteration []).length < 500:=by decide +kernel
+  rw [allCode,program,Scan.whole,List.length_append,List.length_append,List.length_append,
+    Scan.finish,Batch.split_length,begin_len,List.length_nil,startLen,iterationLen]
+  have j : enter.length=2 ∧ leave.length=2:=by decide
+  omega
+
+end Boot
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerBootAll
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Clock.Local.Data (word_read below above raw raw_eq length_bytes)
+open A156.Assembly (candidate)
+open Compress (toHash)
+open Orchard (Static)
+namespace Boot
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+
+variable {sk : SecretKey} {msg : ShrincsGolf.Message} {book rest : List Nat}
+    {buf : List Byte} {v : BitVec 256} {addr : Nat}
+
+open Orchard (header headPrice)
+variable {task : Code} {fee : Nat}
+
+def image (task : Code) (book : List Nat) :=
+  Emit.assemble (allCode task) (encode (Setup.pages .top++book))
+
+def baseOf (n : Nat) := 16*((2^24-8*(1233+n))/16)
+
+theorem size (book : List Nat) (task : Code) :
+    (image task book).data.length=8*(1233+book.length) := by
+  rw [image,Emit.assemble,encode_length,List.length_append,Setup.pages_len]
+  rfl
+
+theorem addr_of (book : List Nat) (task : Code) :
+    dataBase (image task book)=baseOf book.length := by
+  rw [dataBase,size];rfl
+
+theorem sizes (a : book.length ≤ 22998)
+    (b : 4*(64000+task.length)+8*(1233+book.length) ≤ 2^20) :
+    toHash+64 ≤ dataBase (image task book) ∧ (image task book).data.length ≤ 2^24 ∧
+    task.length ≤ 261600 ∧ (allCode task).length ≤ 2^18 ∧
+    (image task book).byteSize < MAX_PROGRAM_BYTES := by
+  have c:=(all_length task)
+  have e : (image task book).code.length=(allCode task).length := List.length_map Emit.instruction
+  rw [Image.byteSize,e,addr_of,size,baseOf,MAX_PROGRAM_BYTES,toHash]
+  omega
+
+/-- The task must supply valid code and its relocated branches, and must meet
+the attempt contract for the actual embedded table and the actual cycle fee. -/
+theorem machine (a : book.length ≤ 22998)
+    (b : 4*(64000+task.length)+8*(1233+book.length) ≤ 2^20)
+    (valid : Emit.valid task=true) (checks : gates task.length=true)
+    (cost : fee ≤ 1383559801) (run : Attempts (baseOf book.length) book task fee) :
+    A156.Bounded.Machine (image task book) := by
+  obtain ⟨lo,fit,short,n,sz⟩:=sizes a b
+  rw [← addr_of book task] at run
+  have sim:=implementation (im:=image task book) rfl lo fit short run cost
+  exact sim.machine sz (Emit.faithful (all_valid valid checks) n)
+
+end Boot
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerShuttleStep
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack
+open Layout (fetch)
+open A156.Flow A156.Trace A156.Paid A156.Frozen
+open Compress (Parts)
+namespace Shuttle
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {src dst endAt : Nat} {nd : Node}
+
+structure Input (s : MachineState) (src dst n : Nat) : Prop where
+  fromReg : s.getReg .x22=w src
+  toReg : s.getReg .x23=w dst
+  amount : s.getReg .x24=w n
+  fromLim : src+8*n ≤ 2^24
+  toLim : dst+8*n ≤ 2^24
+  fromAligned : src%8=0
+  toAligned : dst%8=0
+  apart : src+8*n ≤ dst ∨ dst+8*n ≤ src
+
+def transfer := many [fetch .x3 .x22 0,store .eight .x23 .x3 0,immediate .ADDI .x22 .x22 8,
+  immediate .ADDI .x23 .x23 8,immediate .ADDI .x24 .x24 (-1)]
+
+def finished : Cond := ⟨.eq,.x24,.x0,by decide,by decide⟩
+def code := cycle finished (transfer.reserve 7)
+
+theorem transfer_ok (a : Input s src dst (n+1)) : transfer.ok s := by
+  change 
+    accessValid (s.getReg .x22 + w 0) 8 = true ∧ 
+    accessValid (s.getReg .x23 + w 0) 8 = true ∧ True ∧ True ∧ True ∧ True
+  simp only [a.fromReg,a.toReg,w_add,Nat.add_zero,true_and,and_true]
+  have p:=a.fromLim
+  have q:=a.toLim
+  exact ⟨access (by omega) a.fromAligned,access (by omega) a.toAligned⟩
+
+theorem transfer_run (h : Hash) (a : Input s src dst (n+1)) :
+    Exec h (transfer.reserve 7) s (transfer.next s) 7 0 0 :=
+  Pack.exec h (transfer_ok a) (by decide) (by decide)
+
+def Kept (s t : MachineState) :=
+  ∀ j : Reg, j≠.x3 → j.toNat<22 ∨ 24<j.toNat → t.getReg j=s.getReg j
+
+theorem transfer_keeps (s : MachineState) : Kept s (transfer.next s) := by
+  intro j h e;cases j <;> first | exact absurd e (by decide) | exact absurd h (by decide) | rfl
+
+theorem Kept.clobber (a : Kept s t) : Clobber s t 3 24 := by
+  intro i e
+  apply a
+  · rintro rfl;exact absurd e (by decide)
+  · omega
+
+theorem Kept.parts (a : Kept s t) (p : Parts s nd) : Parts t nd :=
+  ⟨(a _ (by decide) (by decide)).trans p.lo,
+    (a _ (by decide) (by decide)).trans p.mid,(a _ (by decide) (by decide)).trans p.hi⟩
+
+theorem transfer_result (a : Input s src dst (n+1)) :
+    let t:=transfer.next s
+    Input t (src+8) (dst+8) n ∧ finished.read t = decide (n=0) ∧
+      Local s t dst (dst+8) ∧ rd t dst=rd s src := by
+  obtain ⟨f,g,m,b,c,u,v,w'⟩:=a
+  have cnt : (transfer.next s).getReg .x24=w n := by
+    change s.getReg .x24 + signExtend12 (-1)=_
+    rw [m,Strip.pred]
+  have mem : ∀ i, rd (transfer.next s) i=rd (wr s dst (rd s src)) i := by
+    intro i
+    change rd (s.setMem (s.getReg .x23 + w 0) (s.getMem (s.getReg .x22 + w 0))) i=_
+    rw [f,g,w_add,w_add,Nat.add_zero,Nat.add_zero];rfl
+  refine ⟨⟨?_,?_,cnt,by omega,by omega,by omega,by omega,by omega⟩,?_,?_,(mem _).trans rd_here⟩
+  · change s.getReg .x22+w 8=_;rw [f,w_add]
+  · change s.getReg .x23+w 8=_;rw [g,w_add]
+  · change ((transfer.next s).getReg .x24 == (0:Word))=_
+    rw [cnt,Field.is_zero (by omega)]
+  · intro i hi l
+    exact (mem _).trans (Local.write (by omega : dst < 2^64) le_rfl (by omega) i hi l)
+
+end Shuttle
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerShuttleLoop
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack
+open Layout (fetch)
+open A156.Flow A156.Trace A156.Paid A156.Frozen
+open Compress (Parts)
+namespace Shuttle
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {src dst endAt : Nat} {nd : Node}
+
+structure Result (s t : MachineState) (src dst n : Nat) : Prop where
+  reg : Kept s t
+  mem : Local s t dst (dst+8*n)
+  endDst : t.getReg .x23=w (dst+8*n)
+  data : ∀ i, i < n → rd t (dst+8*i)=rd s (src+8*i)
+
+theorem prepend (a : Input s src dst (n+1)) (b : Result (transfer.next s) t (src+8) (dst+8) n) :
+    Result s t src dst (n+1) := by
+  obtain ⟨_,_,m,d⟩:=transfer_result a
+  have p:=a.fromLim
+  have q:=a.toLim
+  have apart:=a.apart
+  have e : dst+8*(n+1)=dst+8+8*n := by omega
+  refine ⟨fun j k z=>(b.reg j k z).trans (transfer_keeps s j k z),
+    (m.widen le_rfl (by omega)).trans (b.mem.widen (by omega) e.ge),by rw [e];exact b.endDst,?_⟩
+  intro i h
+  cases i with
+  | zero =>
+    rw [Nat.mul_zero,Nat.add_zero,Nat.add_zero]
+    exact (b.mem _ (by omega) (.inl (by omega))).trans d
+  | succ i =>
+    rw [show dst+8*(i+1)=dst+8+8*i by omega,show src+8*(i+1)=src+8+8*i by omega,b.data i (by omega)]
+    exact m _ (by omega) (by omega)
+
+theorem run (h : Hash) (a : Input s src dst n) (pos : 0<n) :
+    ∃ t, Exec h code s t (11*n) 0 0 ∧ Result s t src dst n := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    induction n generalizing s src dst with
+    | zero =>
+      obtain ⟨q,e,m,d⟩:=transfer_result a
+      have z : finished.read (transfer.next s)=true:=e
+      refine ⟨_,(transfer_run h a).last z,transfer_keeps _,m,q.toReg,?_⟩
+      intro i l
+      rw [show i=0 by omega]
+      exact d
+    | succ n ih =>
+      obtain ⟨q,e,_,_⟩:=transfer_result a
+      have z : finished.read (transfer.next s)=false:=e.trans (decide_eq_false (by omega))
+      obtain ⟨t,r,p⟩:=ih q (by omega)
+      exact ⟨t,(Exec.again (by decide) (transfer_run h a) z r).relax (by omega),prepend a p⟩
+
+theorem Result.coeffs {v : Nat} (r : Result s t src dst 27) (p : Field.Loaded s src v) :
+    Field.Loaded t dst v := by
+  intro i h
+  have q:=p i h
+  have f (j : Nat) (b : j < 3) :
+      rd t (dst+24*i+8*j)=rd s (src+24*i+8*j) := by
+    rw [show dst+24*i+8*j=dst+8*(3*i+j) by omega,
+      show src+24*i+8*j=src+8*(3*i+j) by omega]
+    exact r.data _ (by omega)
+  have l:=f 0 (by decide)
+  simp only [Nat.mul_zero,Nat.add_zero] at l
+  unfold Field.page Field.read3 at q ⊢
+  rw [l,f 1 (by decide),f 2 (by decide)]
+  exact q
+
+end Shuttle
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerTwinPoint
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Orchard (cache nodeAt Cache Chosen)
+namespace Twin
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {level : Layer} {tree lf g v addr cnt fee first last src : Nat}
+    {s₀ : MachineState} {pre : Pre} {rows rest : List Row} {row : Row}
+    {groups : List (List Row)} {nd : Node} {p₀ : Position} {lg : Log}
+
+structure Point (s : MachineState) (key : Key) (level : Layer) (tree lf : Nat) : Prop where
+  seed : Seed s key
+  layer : s.getReg .x25=w level.val
+  treeReg : s.getReg .x26=w tree
+  leaf : s.getReg .x27=w lf
+  lim : lf < N level.val
+
+def assign := many [mv .x20 .x25,mv .x21 .x26,shr .x22 .x27 2,
+  li .x28 348160,li .x30 405504]
+
+theorem assign_run (h : Hash) (s : MachineState) :
+    Exec h (assign.reserve 7) s (assign.next s) 7 0 0 :=
+  Pack.exec h ⟨trivial,trivial,trivial,trivial,trivial,trivial⟩ (by decide) (by decide)
+
+theorem assign_clobber (s : MachineState) : Clobber s (assign.next s) 20 30 := by
+  intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+
+theorem assigned (a : Point s key level tree lf) :
+    let t:=assign.next s
+    Generate.Group t key level tree (lf/4) ∧
+      t.getReg .x25=w level.val ∧ t.getReg .x26=w tree ∧ t.getReg .x27=w lf ∧
+      t.getReg .x28=w pool ∧ t.getReg .x30=w Orchard.keep := by
+  have z:=a.lim.trans_le (Orchard.layer_size level).2.1
+  have e : (assign.next s).getReg .x20 = (s.getReg .x25 + w 0) ∧
+    (assign.next s).getReg .x21 = (s.getReg .x26 + w 0) ∧
+    (assign.next s).getReg .x22 = (s.getReg .x27 >>> (2:Nat)) ∧
+    (assign.next s).getReg .x28 = w 348160 ∧
+    (assign.next s).getReg .x30 = w 405504 :=
+    ⟨rfl,rfl,rfl,rfl,rfl⟩
+  simp only [a.layer,a.treeReg,a.leaf,Orchard.quarter (by omega : lf < 2^64),w_add,Nat.add_zero] at e
+  obtain ⟨r20,r21,r22,r28,r30⟩ := e
+
+  exact ⟨⟨a.seed.copy (fun _ _=>rfl),r20,r21,r22,by omega⟩,a.layer,a.treeReg,a.leaf,r28,r30⟩
+
+def data (level : Layer) (tree lf coeff : Nat) : Data := ⟨level,tree,lf,coeff,pool,Orchard.keep⟩
+
+theorem input (a : Point s key level tree lf) (b : Generate.Built (assign.next s) t v) :
+    Canopy.Input t (data level tree lf v) := by
+  obtain ⟨_,r25,r26,r27,r28,r30⟩:=assigned a
+  have z:=a.lim.trans_le (Orchard.layer_size level).2.1
+  refine ⟨⟨(b.reg _ (by decide)).trans r25,(b.reg _ (by decide)).trans r26,
+    (b.reg _ (by decide)).trans r27,(b.reg _ (by decide)).trans r28,(b.reg _ (by decide)).trans r30⟩,
+    ?_,b.data⟩
+  exact ⟨lt_trans z (by decide : 992<4096),show pool+216≤ordinaryAt by decide,
+    show pool%8=0 by decide,show scratch≤Orchard.keep by decide,
+    show Orchard.keep%8=0 by decide,show Orchard.stop ≤ Heap.start by decide⟩
+
+end Twin
+
+end A156.Sign
+
+end
+

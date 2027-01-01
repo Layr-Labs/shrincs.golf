@@ -1,4 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by zachfeemster-create from Layr-Labs/shrincs.golf 54275dc5.
+-- Counted prefix and ring metadata passes, with adjusted program size proofs.
 import ShrincsGolfCandidate.CamusA156.Signer.SliceAll
 import ShrincsGolfCandidate.CamusA156.Signer.Install
 import ShrincsGolfCandidate.CamusText.MathBlocks
@@ -547,7 +549,7 @@ theorem resolve_ok : Checked resolve 47777:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=130477:=by
+theorem task_length : task.length=128641:=by
   have k : initializeCode.length=185:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -800,10 +802,10 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59773+w₀.length
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=190250:=
+theorem program_length : (Boot.allCode task).length=188414:=
   (code_length task).trans (congrArg (59773+·) task_length)
 
-theorem signer_bytes : image.byteSize=954192:=by
+theorem signer_bytes : image.byteSize=946848:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 

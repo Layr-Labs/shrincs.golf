@@ -990,11 +990,11 @@ private theorem multiTapeMean_b1_clip_ft (β : Books) (y : Target) (E : List Pos
    (hEll : sumFinQ E.length (fun i =>
      MultiExpQ (slotW E) m (fun c =>
        ellDirectCapMean 28 A156.Frozen.margin (α i) (law β y E[i]) (c i)) /
-       (Tail.retained E : Rat) ^ m) ≤ 1803447120 / 2 ^ 34) :
+       (Tail.retained E : Rat) ^ m) ≤ 1749268001 / 2 ^ 34) :
    (multiTapeMean β y E hpos m).run (fun τ =>
      max (A156.Frozen.strike / A156.Frozen.ratio)
        (sumFinQ E.length (fun i => α i * localDirectCap 28 (law β y E[i]) (extractAt i τ)))) ≤
-   A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34:=by
+   A156.Frozen.strike / A156.Frozen.ratio + 1749268001 / 2 ^ 34:=by
  let μ := multiTapeMean β y E hpos m
  let Xp : Fin E.length → (Fin m → Fin E.length × Mark) → Rat :=
    fun i τ => α i * localDirectCap 28 (law β y E[i]) (extractAt i τ)
@@ -1016,7 +1016,7 @@ private theorem multiTapeMean_b1_clip_ft (β : Books) (y : Target) (E : List Pos
      (clippedDirect_append_mono 28 A156.Frozen.margin (hα i) (law β y E[i]))
      (clippedDirect_append_mono 28 A156.Frozen.margin (hα j) (law β y E[j]))
  have hEll' : sumFinQ E.length (fun i => μ.run (fun τ => ell A156.Frozen.margin (Xp i τ))) ≤
-     1803447120 / 2 ^ 34:=by
+     1749268001 / 2 ^ 34:=by
    have hcongr : ∀ i : Fin E.length,
        μ.run (fun τ => ell A156.Frozen.margin (Xp i τ)) =
        MultiExpQ (slotW E) m
@@ -1037,7 +1037,7 @@ private theorem multiTapeMean_paidMax_strong_at
    (hEll : sumFinQ E.length (fun i =>
      MultiExpQ (slotW E) n (fun c =>
        ellDirectCapMean 28 A156.Frozen.margin (a150Weight E[i]) (law β y E[i]) (c i)) /
-       (Tail.retained E : Rat) ^ n) ≤ 1803447120 / 2 ^ 34)
+       (Tail.retained E : Rat) ^ n) ≤ 1749268001 / 2 ^ 34)
    (hHigh : sumFinQ E.length (fun i =>
      a150Weight E[i] *
        (MultiExpQ (slotW E) n (fun c =>
@@ -1052,7 +1052,7 @@ private theorem multiTapeMean_paidMax_strong_at
        (A156.Frozen.ratio *
          ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
            stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
-   A156.Frozen.strike + A156.Frozen.ratio * (1803447120 / 2 ^ 34 + H_s + G_s):=by
+   A156.Frozen.strike + A156.Frozen.ratio * (1749268001 / 2 ^ 34 + H_s + G_s):=by
  let α : Fin E.length→ Rat:=fun i=>a150Weight E[i]
  have hα : ∀ i,0 ≤ α i:=fun i=>a150Weight_nonneg E[i]
  have hrnn : 0 ≤ A156.Frozen.ratio:=Rat.le_of_lt frozen_ratio_pos_ft
@@ -1153,7 +1153,7 @@ theorem multiTapeMean_paidMax_strong
     (A156.Frozen.ratio *
      ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
       stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
-  A156.Frozen.strike + A156.Frozen.ratio * (1803447120 / 2 ^ 34 + H_s + G_s):=by
+  A156.Frozen.strike + A156.Frozen.ratio * (1749268001 / 2 ^ 34 + H_s + G_s):=by
  have hex:=hExtS.extra_le y E nd hS
  rw [← fullN_extra_eq_c4_maskExtraCharge β y E hpos] at hex
  exact multiTapeMean_paidMax_strong_at β y E hpos hm

@@ -1,5 +1,1614 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Signer.FillLimit
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 7ee60cdb66bb1988f4d508c6a2942a8b2253a1eefd584751084aee9efc315e21
-camus_math 72625 "s@x7#pR,ZGLo<m9%|DezD^o52GOK]RFeFXRfvZ:c[|I>5$R_*ATCL![1GM>]_WL?iN4^8!gbXDAvObY?cVN[fdbb=(S:Fy5J0>3rSRdDCifEju;hyYbp,OcUf37wlDjniEfW7y#10c^!jy5jC<8P|X1vsxRJLeG6*N|3_iFKw*,$?HCryc4@XHiEzCYx!lgnvun,31xxRQE4n*KFJ?I#a[Vu.5S?M9.=,Uvn3P09rSGQqgcaPoJ!nY(F,T3>WFAAfKKj;8|4h#<rPTe2BZ*3AaJmII?rR3tbsQ&5+MR42)nn>]]N9L7_xULaEA@&@L6d1yn*]>X1j5qw$Rv&hthyh>#Kh#XE>GKHoKQbQ|WdC^D63&Y_)cVNUf(**T1ETeEw:L_H56WO;K&^GM_q(pkAo%dcmqCE,wl+h!Ba]h?1]%5d_GQqgBTwzZ=+heyvn!MqA(Cw55UiY9j0dPs)mYfb6i53d1o#R,ALxdIBDtC;(*r5r0|wTeWk)5A*puTfvS8??,|cPj6;AY:@cU=8Yz&;c?McQ&IEW4N)hpM|uzd+o6l<Qrx(EY0uJ#mmkQ&Oka*nGst)5?F;b<N=((Qex%_dG<2y*=5C.;DI^#qvV;T.RnJx=^Ks_E2jtF,dJ>H:w*|r#7<ZYm)BQdKj$TC9$)SRo!PY*t729?9nrC@!)2usUqi$ctD*b@$xA231H^n%9F!<hB+;Em#x^DO346|p?!Y(.,4&swd2lGl$D<|jWMg4U)hi=jifiQiw]U,Cd*nc6MbfN67fx9#FcnC.N99h6.QGc@T(SUa%+E)?^U)Vltp05B2N$?(T@ijzbzHOg1Y@zS*S.ml$H0LO&a@x;x#Zyi!B[uFP5pwNitlDRrV8J+(LBiUMQ7Kl$oq)bWd5td$)=3kWBmL07lWaQ8y0nuT3HQIbXE]At3>A.FFl&oduA(!r*=t6OeVAAVf47@6;dkj!.rOr?iai!F89,Lk)pUaLy+.3_MdXH6M|E?>jPM$:?@I,YMG;IXzX*,.v<yLD&gLx4.;@B.K06ef&]x11p#c.^En*17+%^@A>.B:4(lKX5EPKpWP:ptD>.w@U=dfa!cNRvwbphnTVm:^9uhssNRvM*ErAL6;tI$lxT6|fHl:8|?3jT6oq(qViKi0OXaau!K<)h6;#Pyg?<gJwkcb<&*C)7.#Gx*UoeMe=c|[Wg^3S8x#O_LP2=?U2l4OK,DnGw]POC3|MZ[$2#$#^C:F^gwemHrGm:6jb]I1WF4>MBnl4F=O8QK&I^blL7!!^N7bwqq<1a?zN1o0Uv.:,94y(KBohU_9e[Gj++G2V#lY*To_L7dPT]wcXH5l2,s,fR!%Z^HxFfCd(yr9FRq=Ns^,%1gMTx*(Iz%I8t&L2n*H(:r=Xv9(40ELSEI=K(n7+K>;W4elR9tH0sJw.WV&pxQ.*V;)%Rs&2nNYCue[xC%N^0=6iPJm(j3Z+=EjPnE&43Wgl_I:c|sYXmbDRCq;.[QIv#Pk((X@U_P&=9.$.xqQ7PVeUjg]moFGNj1s3Bi@_z_>hSM.4=b@!HO&2%Yem)%fmw;Ykm*JH7YG#KNFL%);Dt^>y4dn,B:4x<jkJAviF_0pD+,a+@EH@^yh49UMwD:ZX:XRRFB8i^k8kJD5tNH).@(58NCL!P$9ngSRdla@z=>WOnXxFtmjB[Wx&m7n!X5pmK0kW&[?RKTu+ws^tL?0A_+K9*OkgeYn_%O0+6l1*as3]9YC2)6&+XIrdqP[dCTM2%C6o8ETtsZke,_P.f[<SbJeD0pqI.)80Z!,_k>44+yVOFOhsbKouL|*D+*6fkMmz%rh)q=9|UzFWB.t*8Ti*OO:aJ>y0RA;WLQKUTrzX!EJ4RCii_MWM?|xTQYPl;NFjF]n|D53^R<XDn_,UWdrVQn+77]&,r45l1Iu*PQuE<*U0O1U4V|aabmne7hdh1kw=(gxF4Ui>.JpyyTFsLw<t?;,1mm;r)QL|6306*zTN$!!ecsB]jZ7wBbJ;DuQq>F.HkSz>;2O5y>!?I%HgFRr=YORtw#zczXgcW=Q=>HLsJx9udLR!+tuhP.vLN=0y:yG2p+_*,i=H:;g2coys@$Qzoo]lR#qThpjxv>EP0Hx%xIh;HJcH#p!Rci(<GM:kXgXyaRug8PC)u$F7Qf$J^oHwF1BG6;hEslYfmHPohhsyz]2o_21dqUXwBiKhjk0h*r?QQ(]YoV0blBA9Xp*l9(+vkniS.*>sg]h=:z%lN!)e+<kl1Rj$0pq6cBEu4m+w?vM5]&:!BhthhNvm+TvvX#t2PMv1+znKU,&Vg!4v7G#(Y,P4C$))OBAHLU8Ejxt6vE52+%.2O^UsM.6pw<mM%gE>2tu2@y3<,hlt3K<SiG0ZaI4f9YZVUSRzOhtQlus0F7efe5bf!^R$7R+I0LkOWWUOjSCuWv7k=%Poi8aog$kxGTj@tn|I5^(i6<$Hs+7:E?PTwv]Pl54h3dT5U,)*M%Tt%M4IYGGy+14dgb|^0Tqq;Q6?Lsw*Qm9?RlRe#27MAV33Z$c,sbT34)?PP|]L;.CyGmxgN1l7yvfX^1_bzw6=krZREVu4^a&8YJgDfwShC=e3Ob;iWuWK6+Sj)^Knj*QzRpxpyzgl*yyA6knssvwJ+.>wLwc,qbCGhZ<N7;^WHz1_s>apE9k@U@ZbB&J8kO!Zyy3?iggL(33]3]S(A7yp6+oNHvu<XMYB7t#0jo<oU>2@=Okhi4Ib$zoFBdk]4vbDC56=pZ0|iaYAq8.p>4AH8ao5xe0GxM1JEznvfO&1lknLRU&|pu[)gA^@fyCz4;UcS<5LgEIqX*bcG?xy<dtC3h2_$:$xA*XGccb8b;5((b<zQhePQICqgiml,|yP8,U1Tb;AxJEX$bJXGXFm3(i=MVaY7WC>Mj0Acf;$EOW2[Nmk)i[q2!ST=mVbXg_N:!K!zZBi5Nzj#=f.lK]asJ%)^fHC@rJTsoN#!rN)OaF*F;HI=P;eR8tQs^uLQLx[FC>L7)Fr%yskk[O3Dyob:w,)X_W*$4hsK,G0h#lRBlfgBs9k*0z6|S1z:6Vv]*3V,qF2B:Xm%b.7#q@7P<=Y.]cw=BI?h1W[]z?_vyq+MV*&Lv)]c@yKqnLGi%k@X>$E,eVVi0#t[&@s^&cQ:8HN=Kwp!r.oL&$B?.B[Be4#;6Ib%Iy8#5Ig;$7j&*6x?)g3$7>Ckj9+!wovK<<xq+<?F4uWHjpz:j(NV;C![6fzMMd#ziy!DnBBoMV.1PmMcsfV05%tPoVx_4!kSM8#I*1wlKe#&Xu0j7*dZG=G[Kt^y9OI.ibO,29HXqLln2@J@YUzzyPbH$pRr:k#xpo1H61&f9Ym]UpY6M50_BUc:uF6]dh!hP7)>3V4Yxy0Bk_*i[l42iH91)3Pz[13Y4[yiA9nxBMXy:&YlIQ|ug.y20*ntrhFNn1kaq:>PHZQ4<RQQbDvLlE=c0HE=+*k#oprc7Ke]3B>SNfxuJ+$VGRc*okIao,E@5UU$a_[l0w#meHkc,9TDc#o1q8aAYvKZ31S=01o>%A%nk8dd8XtWe^tBT|.TdOd[NfT?J(tgFA;*9.9oiuwsSOY:G[uXzB]N3?ox9=N=uvZgd*pZUeu=&Ik#+<KQ^gJ#[@t+q,[,.($TC.@B>3n?V(mmFhQ2%@Uw3K?hH_o(w#x=U:?KiHbW,>(NNuJ_UFSUtPmA;BwRh$IC9@9KT:9$m,4e=r!sN8|:XG;_!go>M(p0HqQbcGiO<x2]?A.|?t5:D%WbI+<=xE&yw?odtveB_|&u2tr[l0ol)9jzD1[B(ue^kDunnR4?O;+%>nugLYcvvDnWatEBxTd+x_(>FSDU16&ivQ6zo*IVbOe:CU<unnE>genUAl!BP.FPAl89T|QRH.|T[.)|?$BCo3z.cQ[L;$<fY9VjvMI3$#i^&!Q3fKW>U6hsIe&.gn;DqUK%Ke&Dxi1GU1wpP*O@)Xz#mkYPB:r+%Js)Mzb(7_hsBWpRUzv?t4tHG;>8W5^D#GM+v%Y9!Ij$Lqi5*)NQbRI.7[p[AU>r)=<M>0YgF0Qi.T:n3w9e6(YE6O6XQ9+gsUew@>C$h20]<jfC*7fxR0Cc0?QMMWIq*YkY:ZhKv5()IKoM<MF39vceYcyf):+P$;j.&i?HKk1k;$wFzk+(3T84kbfUi^4f.Z;6%8L8^&k7XJbw2ZRt4eIe(Z1u29!7<2Y?Rr&*v>>LM@0M83&_Vt[*qbQd17BGL98>p3TcJfvGqw$ajeatXncMNGNDxehpg%|)_e_6WtYP[;Ou7s&z.$<2QsI?m9bcZ0:^]jZuQ;;+T51>_T[Uf]|v4=,|l8u*8c7HND+0&J|G0^nO0<HLW1PzsU1isfU0Fz]:9MTHyY[Xgk8.W_juZNozuTj523!qX#H,L.)G?Ptc2goh=uOi3*mUa@XnoFxcmFZ3fs|D9[eJAKvNOr?)K9S@r(J;ro[,6YXlt$UtUhHJGxWMT01jhDSk]zs5>c##?NabF:,Sf$!F7UfR@*6AH=k3iBIf8^v%0hwXYAD0Qj.qdl9U)5gb<V^prs(L6e$!(*LN|PFTF?;45&6ZI7|0RnE4uDg[MFdy7,UXiFcF^:&d<y>16ntw=k]SSH.z|[HoNkUF#Fj46vs)dn;<)LT4!6rmh@r%4UZKkCO@.o;bn?tB,@=|)Gn>W:&jEc^@lXbZ;62G&F)2Iy4g4]6BRjw*)g!1AbSF5k|U,DeSFsTq@.K<Xu?u0uZzrj+wBfpx3M8^2Ho9_xWi3>$]m9P&jC])whlj_(>T#jq!%7,[0%SBd?279+DvJ3kq3VvEXHuPM%Yjo;BA.i6%y|mE#B$mb<XUowaax<r&qw7?>jocq&[St9lT_G)nOcj)qAUK5oRUN2Y<zB;jp^b]2.X&#Gi(X:C(;&>VfDWQI:0CII6T7Y96iB[9A3lISR*0aTrpuI0Wk&;Gz.GaPX<|RIb&#QNT^:.70V|@;QWIBLLfs^v80T.<o5)0Dj>b#<)j<vclx8SA?^nU.Z)=]9b3j2gI8@!WAk^7K)w5Pl1EMl#D#,7o#oP)S)$Sw|J4nJL6kX#3N,Q]ewPYf^dn!l24)=5I=%RM+rdrXbIaev|VTyeoPFSes@[Bi+dH$FITZq^u423y5e:Lf@m@sny(Jst.I2Jcxj$#B!l^ttAvQdo*xPL&67#BwtnVQAsBRjLQ8m&6j<Jr]*UEHs(iqska+f6v3cQxrMlF+LfPl>kd)6A^HqkV)D+s)[]&J>)|5e#]NHr&G]HG5nUH:9[unsF[bi$&i;:%L.lr|PFlrYKv[@LT8@2Sd+fkYNheM7NF]!%x&A(=@b.,fpqKsk+Bq*)#J)C^r],eTD+tcPMUf%|(R)=76U#0_((oB*<qo](rOZSMx#fJC|I2HWc&xjc_P@arjV59N<VF0=T+|2nI6Bwz!Nd1,aRoM!h]D$x[?,=QS,h%Nx.iH:+NbK[c+[@]qO<Vvl2:wOgg=2p[O$]jWe%rqWK9$!JAJ8?2a;faX]]O=%?0K_UCfase%Vi:r4@6a9]!ebpJ_!97lSxUgBnqzK%[|q=r[X9anADgfVGX<H?XdIdW,!&s4yEOg1|sib)pm#1G4EwsFJ>]RU(_B?$njIl<w3#5xxKrTaYq<eYwKp+y9[U=0heSzSRm@WINTFUwYxx^a_Wz3G1R(9xQdZp]&jbM0OH4iBAwQcSpccfOK2Svw;0Kg(j80s_Gz;Ve_+jgf2<#?2AaH<9;LVWIl,3*QIJ]rBhh&9?b#L9q.^02n9QRQldj=Y.aP2r:#8tbT>f[M_KXA4ba<(in)kOHm3:B4;z1X;nH,oekHsp27QXN*d1ku$4)Dy!E.sZ.LuXrzln.zGHyFTTkt!%Kkfq3?dTOgdlFZ:j?jQewv+Z98rxy^>K35L;MfN9roiuJ.$))*F2MNwruL;scY9bo*aLWc1m:r|w[kx4#AF>b?=SM$lay:q%+yxj;?olOvJr=]tO_y5ow4rOHi9wBEibz&$]qD^Bsqtr,RT)t!C@DKq_kjXupO4U%ppT&DF7,IA9$IHBfY([D$mLX?k2mm:l*cM;Uo^7AGl6s<q]r^_)t#lv^0GvE]Kj|]O|b8Fcdy10>yhL|R,r,72J2mR=vgt1aHp^xgb4mZLW49;VB!WC+K[X<VZGa#?FtEZU![uPq[BjGrWiLG:)Mr!<Vjuk1O0k|sjw01#)&c?[edU4hV74CV%p;:>sJi@W+k!p*[6*=MB3IbSM|3OpA0q35lUhLvt8xhVh^>;mYs6OJspNbJ]4qqm)s&1LP3n!TFU2y19cS$4?JjjBL??d,N7n=T$@_cSpMsX.!_Z:.v]>y6;MV%4Vl8s4cI+;CmC1AWI3.c,!@MCGxi]ssFk)j]O*6oK,FH<Nr^s|[]?v4:+|NO@@cQ+XR+f:[k.<S^e|1wLH&yJoR)USJY|V]oq[*eJnCd(XiRV8ik;>I+!4T5TQ>_grgf9Y)R3#wK4SGb(NyITWs@xJ$K+v$HwMKLkJ@k5v$uzX^O1M!=$tjoq?ziDM,s%WRd01+[Cqv>im^#?6;awX>%y))m@>]:qg1LSWFq%A0YzICSyFlak=g%.W;1J[hz8;0q)3!EHgOUP#,Y=x!bQe^K.h_4+DE:V:?n_Y)cu1UYoaf$Dp:VOirtLpAodz1!6_=Lm;XrY5ssHjUD_N7k:79kIhDGKtqfQ,5B&|Yn0EjnHB3RD7M8?k7:|A1r%7i5X(u6(r%>VK<6(XpZh+rWe?JUOuGlOm6Yix.eZ>xo)h|v^qDktVjMF#qp65&<&$8*!8LPkJwSq?qm^vY?B<HQZ=b8ScioNWWN2iO%fdCgw.l!d])9qe7:Zz7Zidr&M;vjsR4,bG.F3dPV.4)EnFu7Ykaqu!5?E9bUaGUPvNAt^.[6.tlAZLfX%*7=N!!B0Q;Z_*)eD8uxF285O7PKT#5nhKvVc(*%9ynx0D2w0E@;%PhLPWRVIu,]S=7uU:C0k5XoT@mQf)%aj91>p(+wO.3PVb$ZZ]19?_M^7a$nZ@z<]r!VWsOApvp,aUbOEpXiMq0:Bh:IR>au0lFo_?p(h;Ti@Obq01xhB0]pg3qH|eeJGAv7NR<c3)m^r9ZZnp7KD0bggRCQ#4wSwB>wvhR0g61l=XmsD0qFGa<RolwRs>_^ADpS8bT71NwhGT0!u?1M)lKNt6I<xlg>Y,f%L_^_O]%IIwNm8KsaMN^+w27!Z6,#>6(W4$.3A3No,::qhteIZxGE8f78xCq#nm$b&)sa710o8VG)zd4,sh5p+l%tg>!S^rMI&C^3@*=^a5yQXBH]o,HQ2[+fakR*_v7&velDyUWe3C+ir1t(9HX,Xz,Yrxn03@J!QID|%s+d3vquSWum%!=+KSfO,DWBgqEpfHbPFVIk?z[lRX5yN43,HgW5jA]by(8yY,<y;[CrlXC60EO;1@x$vK2X5##^)B@c^>|e5D)0Fi_Es5O4T2bqAF6NvzdWa8uFffqVV$qs|iiEpFZS^![.|5n9t4b[oE41)y.pD:fr?hPbE90]gYR|Tu@Ut1jg)UO=XKG7zc;kcC8ESB*8#2k@[pvYOBVhrj55ECq4(XKFG;B!uzq=[:Y:;<(ID819jjc=kzVm0^PQj0(f2;ts,aooP%pYhwQq45AAZtlL;3h:HZ)C>><lX@ckoLZixMk]2A#9?rz9GkT@S.[ImRM:NhlAo_Bl43&Bj#9<^)%X,ubM(<HrwvU$]eLA[PX*S]&_sSk$2xKROV,FTGm0CjM<B;$T4e(*;+_3T:|wi.0U=0tdc:HvV59cA1E,],*^d$a)B3gfg5p6]N%0#NvF+l)tTi_61]rR)L>PFINQkwQC7=Y%ae2(qNy.Gts4$^CnG1sgfKt2?SMe@J^z>sfZC)V?bpTApxW#!;4yTHkVQV&3C,SVq+twAAgZsoKZ8t)PW8wNYVG*ocSM^!jr!+<JSh8jI&!U_=oruZ7*f]3NNO[u7VtAy2Ab86AT0X*v5s0NcX%epCm)n_,,l&KT;|4|1WUP=+xT&XJv07pa>zQtzC<%cuOJ$@Yf,V?zD#[lrMH<0aRr>v+Ah;i*XEY52t<)JJ.IhpVDP9F>]zQ*t?3q93VMIOsEF7(0hKO:e!EWWsjN3].CG3Su*h<7M[QV4^&q[#OKOa)WOriLm>]+HmAv)Tfl5DZQ2Mnk54L%R8$l]@Sls#:ly+*x|rHk;?X&ZLIsz%ER^,.^2?tN=PHzq>>Igg@b>aq[o_&sP,%wI=*DRI,E#X+uknnp]Vv,=>s+B0QgR2VQO_MAHQSNRulVCIcezp=kumqI5>YBApVqK&_ZTXcy,N^j,_?3]^yV%X1eMgE21yO3:|:5U5kzP(JmJKC;#Ghf|rFgX[T!HHESemqXYk#uo|dKQpso9qBn;0mQ49hL?5*?A4%*YqN#nqo$&*fYVeOQ[wFMKf16IT6>Y6Qo,FzKlxaBww]vB@1IN7e2,pS4jeVnKK8#?tFg@HEc(%i,p[ZGF,Oy^ND*^Qyd4tU!^)KfmARAz<+R>V6&6_V?W3cE:alsnn3#9B7vA|jq9G4lY<[H)3>1?xymQ?fDAJ7E]n:3p;^i5>A8zSB1m=wE<qIeAj?vwqDfmn0MNp7k+baw)g;PuLQ6ymI#nxAQ?OaMHq,S!e6rH]R|kgrXAs:#x+wwGV5V6*,$B+uAxQpGniL(M|zFV0R&awP(JUJGSUQpGniw*FF%bIIkzu:R;!ErP<hiG7,pS00;_vZ3VjQO70wODho+a&!_U;s*ywVc&H^M,w79Ey2nNUV<kMVF*D!U(P=<SPKvi^.nl^QO*$vaJ69&%]aHekuz1)5@N%q_oX@]*5M5ui&4eO7h_&2$ouJmV]:W(C<i&o>GntY_<8y?!jzv=%.9RtX9,_Yr^k;_0n|iw9ieDDr$0f<GE0z4dAbt<&b6bl$,oy=#<i]PY;cJ@lWj!DTBc48!2CU&n9yH[gJt0C]60%fk+,t@h*L#@d<RhirQ)^m#pLEmfu2.pP|auyd7h7%>rq=w[9hqBLL9ynG:V&:9v?nNUhbMUA[fZVwqDTcR1K;,KbZhvmZL;Ef6BK);DAYi:+T!^6]DL57HJ$Y&y,%+QBdp$4vg@q7DgN246=PQeZleMJ%LojaH@*&r,<9C6OpYOI]]>jISi+SGOC#z:%f+tF%EP*nh%&l>#67pOgwz2herpg3jp_x.bu%RUL?ddih[0iiQVxq<<OjdZgyrf8H_iO[8Q1=dsS5W;^S8$Z(.cr7>LKz@6:$^*IO$:>v9h5^6,nBI9q)&cG#VQ43j5wpNq)&:h60<?E0&g_tb,%*wn+<06a%2DuY1BC%W:+qoY$(s68I3:RZk7rql22o<S0q]!z$_vO#sE[+#U:NH2Iv]HgEIVQf9TVaBvkCJR?Gc037s8<vjhIrxxw8&H;6c)0jb_8i63&lLLv@vMb+w&jmUA<rrt^Vu?zmZ$)@3u;#r6fi>gGp.09j%Il@^TU]?Dz83W04f%^__@gjJ5(z$Fmjb.3!3@*Fdyd$Mj;B)GmJ]pko0xo5n#dv&H0Ixd<^D@G#QbrH?M0pOvO195&^M*DTpxudpsf]YGbnrHpowmXBFb$A**9vAW3HbP*0,Z:ASC)TrzGytWT7CFPh@i2r:S#kQ^&&&nw%A3JZRWVIJs.pl3x%Wo?J^jyIQC!j#TRUZ%HR%Mz*>@^V_7lER=&[65jt9PEUOed@N,L[OHAN|@F),;q?.Q5;uVs)YkJN>G>7mtAxYoz*m+A)Jwam3xn?aN:|=wtyZy:A52Q)R#nwYwSvIfYsE2d[$nP=^bVABB6lRuRT$*fYv[Ow]7^I)%kIc$9z;x9Q[),Ni?wiGr(C%[LELZ#[ywnuv(=W7UX>^uF2w+;&u9(!07MGHjo9J;m#iw:7raKjIs[^7R3HH>i^#3oL!#qd*1L@>6$x9c>6a73REmT8Lg^9.vj7)0h#OmgIPrTVDO4EX.w(yeywVrPjI!CZW$0@<Zi)z:r4Kv(VS(c_Yu>>v4;L6xKd<*X7,76D?(vi]Ce<VTP?u:qEYB*(UI[Y9Dpbht#:TT3b:2pG8S9*okM6Z*c[hrk&n1jwX9O&=tpIg_so$Cd=ZjE<PsG@9#k%c6&0E|_[*AmKj5&N[YfS>nngoTk9XWqGK@eLGOs08mK%[<;cJ>AXN|^?N1%8xj5PKVXJpDMKQqA*Qb4FO#$l1oIk4Ap.5_d=1AZ>yb7FbX[U0g!BOqterw=V<Ci2d4&c,MUaZh0w,qhOE_lXF&+keF1Hij6UU[<*W9+Zx4=k;D?Ka*HQd|EBeI>.7Ft|U4q=[.HKgI)>#8fH_|6DdT7^j@+$I[esT8h:ik]hA|^VToRn(p25Xdl_;eY?+E6Q@AWG*AZ43EV0[Lx$Y)u6BppXma#51ES8TSh(JDmj]l1*je(*qkRq;xDo:w6aiJ?C<&N80t_@wSB?eC5xfbW?8h4vePCNQQO2#K^,GpTdls(T)t6*7OVoy<w@#6B7agW_,7Y4^zL=QGgn?(Om8;O:kcfTvd>yi;|2a?E[VomhG!bW:jOf;@+OmU7qsqXSq<C|9&OM]|R&31+bU&cBrA3QyP1c?5>?.EFXo<m]K>6c[n_51j,[yiCPBNZY;]M4Y5B0ej!R5Z8@Z,(Q1_|xT?5%@6cC2u?GHF&V!B:>h%(|R)+*H0EZWtaqzbq:L:g8|&=!]A:O2>ZCTKWc:Nu8jHFy2aa:a5|Pq9CuMj^^sZ8,RS[;3DFlC::Y;^11zbGXSc4xbSSM#Bu;)gq*fc_g9H!#Txe%j[Ysd^:Yv&jBWUmT6p<nuH9>.1V89NZxFbID?WLLyH!1:?pm%&DryI7YK>Scwno5$e]bz]X=@AR=8Ss,.R5QCuo^v!^dO9Arc[y_F(1s2com;^0S;PyK%|4aY#)E7n3:O?F_cGvF!RbEXg9U^003|jIw0CzwdZSEy]v9)K=.LTD9tnin8[&^.mjL.41dk<FS^8HVAYhc+^imX*,3xGnJ+ws1pQWW2R)QM=?)[y,o:$qpdqRv=se=9U@yXnWqdNL]b,3>!sdQI_;[f#ws;%%xSJ8a^:Z*iie!A#nKJ6;7O9nMEJ2A%1wPt4R[y[RC!RjoI@@f@RVkP@CdJ!|%^E4fh$7cP|uF+>u,?:Th)g2+rX6Rxn>)_D_O)SH?5BiI$w!7V2<<3r?&Txb:ryJLa!H9WxJ_j^S#cXO.x$1&deg|3lHU8$#MB%>TG>%tOQY.X@6D#<1tF;&&*O*vt5e8Ev)5yyj@b#ltP&tyuo6O7e#!+Z0$&VOfmD.$OdBIll<V]ohZPxFNG>dUYkCUE!p*S?8F$n6Npc$rPxuwRV,Y8E#hp8JX6[*_=Xp|R<oJvnBe.GZIr;>9S_Jq=fZfEgOY#(O17Ihh^(s+8h]b7znmzk$7+m#Pu3);%gVEBpF#W0e.pah2(+JvX|LYyu*0uBCMv<QvYOLpBOo&RQ)&h5L1fw=4QA.sOdq7zj*sP*_yp<0:#>LM)Cs[ZLlS%:13^@_Umk&$y!#a(;kGW>haVK%#$T2J3;w;jgELuUkH(^Cz%r+dsYm<wkuZzOK[BeZ:mkh0,Vk(7*)4q@0S_AB8!12afig]Bg8OQ<u&hmAxodgDtin@0#NiLuiI3WlXoeYG]|loXmJW)v#i57[=%U1Wq%K0[n4Y?6>aH=I9Y=|#IU!rSri5dBRT7yQdo;lenwfbF1,UPm3AVw,SFLl_^eTe6eBIQ#(6vlfc9k+:GBHII*$;>U@*GH<e?V8YI$B&r[3[m8484!JeOB|jAusO7+=riZjpp,BPbHvs,K5]]1!bB8H1R5dE_P]mu4%O?,Tk2V*5Aq%2>NHo!J]4_7Okn]Aol>X^Wk=I<yPb^:P!(Q$S.FoIGwEWOjJ.tE2GX*,7l?t65H+zc;jxiEp.],w|mqnq2(vxs0rKDhEadG||s<aCu%]0Dws>Q]Ag%k_zG4ACz@RZk]cA$eRAelE5A_M&,!nUwcirm|cg7#vKxCel9a*v$Zx7gAM%oMINCSUkBdmDOMaH:0[x?Ds@^j+OF=oXEZPhAxNZJ.,Xh%[S$QzWr%cWlOqJ8^Eufv?y;GaP+3YhF>1;T]#+KMAm7u6H2H+4!yGj?%gw4Aw+CigK|?ChA4scNO!sO.5uH6BFWGcs.Y,C.]9f&b(Z(v;2xH(r*Z)REK]l)I!>CB*5E%;<t*|XL,i&g%4(D9ldgPw=mofVl=tEcvOr.JKCTQI<sAMx.nF,Gfic@J+NaMY_ocl[ZfvvHy(r.UpAHsuO)[X=96%H%WXH8v)&qpTRR;31l?s&)Rz@(+)m2ua%_lyP,JBzeiM4u[s3UuD$c2^jfmyYgWmSD@ivE3vo&@k(Nkfcta=XkWjb&2FaP@kb38Tai$UQ@%VCGshfB8W,],3[H,ze|7#>IOJ&wb6,ew!5Okcw(VopDl)+]$bMLX!4LW*kwMYS<1iux3hZ3]Rpl5Q#rx!y^9#Eu<MMReMLRz9$MK3;Di:,xi2.8h1z!N9,uhdr*&ohlrRnJPA*X96KZQDx2oy:5M[@^F1y>WG)O8H,FeoGp9;69J?7DW+K3abuc$Mm|j,*ki54noT]qMLna[jawwc7aD.yv+;Oq>*2QI*8_a0BOm1c<@nasQ@kOVnnF)uS<%BuM>Z!YB3Y5K6S=76TMlu0e:rnpD3ZP)%k5u3l0015oaW=#jCvsh2|&Do>]|#^k;!(B.Rt,e>RgmU7|W5pxcmDp7sSl8RFM4kJPHY1KFHJ.Ekh|+S#Am;(W4(he,m;L7vRjm1KE3;sJ$d?6F(O[2)FcHEtdZ;R1@m8F&1:3fYAl;p*^<@w)e+M:KAlC.?=>_Yf[8[NZsDUCx2q^&zy*>_NQy9Zy5Jf:bA*HtNta)r0HlZit+ErNxHbF!4m|c75>+f_!hDjM=1&OkYAr7M,HdUNNG8:%*6!)BJSg*.LKzkG6|Uu4nFY%ijA?2dBkG=&?]kK80cWHs(*@GG=j!&3NWWGBDAY*4yB@QC[odXrK5^zQ1p:66.6bjOT()u5>Kq=;h(Qo;V[Gw,bx7bUXwl::09c)Of649+*i)ODgLb6n2#ee$6Rh<3M*%Cit0M]DgMAK$$4;y%vyJPE$nBXsI[A,LlM>]0MFV%3@N=>eha]*HFCH?TWg5HT$cjW4@GE_;kh]E4EcIDdOdZoU[T4t:TL5cR;DJj93rU3s|t%?OxXl?@eNle%5^a$JRExr$im_In|HvuGwyaJ!$Q&g86(o%.>>5Enl?>9ERF*ZE?|EzEv;b|W&fC&@oU?GU13DjdgBFMsg5Sd6.JNR&h,bXJ_@sf?:@Mbt7wnRW_t7<>?<C&GyPbyp&K9m6)ih|tF=<3A16Pb^2OgToH&w;adu7#BVupMP:qpz^sh.F*Fy%*%W6P4!D*D;[V&^Y%JbZ&F6w%=RlEF<8<B|V9bjx97Rw|L1&UgRET:==#q)i2bYkvY0H8|*%jF%7:YUpG%OEG7XtECh7K7s3SNHQ=n)P9F%nLET#THfp[!Jb$GcTmDI9ya?BPt5X]thWGEc>?F:rct,j0gFT5UbDgJQzE=<LJT,+ffw6+mSEWEZYB2=>oMDlO87<0yr3K*PsZaRbx:0cK[%77rXtrpC#j3.??<pp+FxWUawW*J*@uet(KCXFzv)*_$+!#<M6Vtspuze[<eqz$oPi]!RlDh.k@c(c,pWy?0Ic>GNgvPm8xV5*zHKglx?Xpj!J6y:Rl@0Hp%wfHUG;neMr%k7.1pPEa#u9XVduhV<5IvoFPn)A*SM4[24mHnenQoKDQCwZk3*f75*DoFTxI?E(o6j%L%dDBt@g_n23V)a,kMat5GpK@b4FF&47t=N3fu(4:SF8kCFMkX^*L|pMy<n:ADj<[yb)%C9VjDb0fuVPvZgpuj#2xm;ZexNaL|>]EvJYx(KlgwIMOlCSeM%E2vc6^gbZsQ7NtpN%Wg])yEe|gkgE1UakX!Ui[3%wrCJD<m1>+^&oN6.4:Q7GXN8[?$$.&;>WO]MYqvrrArAvR=),!MV.Rv[EB+)V]9vUe#,DsQy?Yo%atQGG1MF++><krUO(7x!1^^xw(k;Sy6#Fl6m@<Z);cf=X0FrsPMR^CgF!@Bne<!TOsH>bGWuH_ZDUU>kf(n$66>7j4bB?lL8q!e.^2t<$[Y;f8ZPwMo4Q(mY(i)|<Z^HI9.Gkp(,?A?FUS|eUTRnGe>=@.H<Jg@Bc&A1*4qdskN?H0e>B2bB]f]ZS?Hq<xaW*T6a=NuhhwO![XEC;2|fh*Ffe<Yx#P3cn|HvuFI+&i[8JD4UBZJXPc=%([$W^Pq;9R0jw@oo1DP|zqeK#@*uSgP99Sv?xPg)XC4cGh%@zEWifz&Zkby+gXyV:lCv1N$J!r0;Q:5y_#eICtVa0VgP;*+Dc)hGt>Rz:q._4|mokAT,Tsy$3q0Gls;jCpyMDrk=i#h3nJyDNoBC7b%2l@|gUbfyUeByVE&Q_okv1jq%72|xkU[a95tix@dvF6FlPG+j1l4KCRQURt8;<pU95<(jYKeS9EFr^#(6Llr+hlxq%lK|!4(]rq90j==WgJ?LrJnmO7s1(nBeA90k$BSDMpldcHg<1JZ6m<HFfHUQ^ZBV=ckTY32Hdj.nS|mn9h7f5O1rE>,%<@R(NE.Bapi+av<%80IC<G2Se|,SAU!1Rt.qp(W)rDiFk4%8pE:i(>P>(7zgaMe%PGIa_;Yw$zK=&2OaepJmmVL)aRNsteRliNDM$seeEJD!xeacM,5o441(lTUese;591+su>g;:&YIPl$s)*u@A2^=G;O?I3Ug80bzgJ(reAFE|ZMaH^gt:C*&RI(*&85[iBDa[MHU5|M.Yuq8:(&^Gz;7pin]ItB]A#lqrRc2eiBcBG%SK[^8Xar_5QdScQ<W=F$6dBrU2zPvstiftO>oEpfO?:cJ]RyP*3xEs%&WQ?(_s8m5s=3qE1,InfuOQGvPd.yY$;X.ui@ErSLZnFjK0Al8)r9?RkDiBr&8zbM1;CNYNdx.9@q4jHufwrEuENMAG<!RpA!iAH3wJT;lpLmMb[dMlC)z&F+,$:qf)?kW%Os$9$PkiIk@_?PZWmL%0@5bk*Q.WSjY2riZ<98aUd6nMaJa.f<nS2gM9MNs5:0Uwc5)(55wU6eB?[xb_[l<|;G16Xc5)(Y(oC+4dv32pp8Wf9=|UV5>X2&8vcj_*Bd>ermkQ<(;I[0>1gr1!+@S6wDm8:kYWnhX9&e0<^JN*eCHgrDG%ESP,0:6ghvd>DZu3!Tx59H49umFB(XQ._AgRBUvvClW4ZO]I]JoTX07BNKepNn4,H,JU5=w0IEJfvbgxDsY%kt=6ZJb<LuHWhytVW!UN3y<;MUV&v,Llj5b[4g(^Awh^I?PUm@D8BWtK4ge7w,3m@9|_sFxHSn?r.yKbzAG87?KH#0^3Wk&4k;VX](r&sX?r^;=Cpv%<^!&XJ#Z)!HS;>oa,*uwsPX;rWI<%f.xOu^Qqi<M0+KMs(D[npxX4h.V7kQ7sm%;mQ#!0HT.NM]pij]H8&%n_sNC#VQjB6(#b||+$HG!CpPO<:mys8Q>=E4p|55T612gKKiM!lTA!w_F+<U+rz8tSWHye?dQDIMQui==Nh;S=OHnVEO:nBZNwoOp9CDg;.C%Q@:9?)(b$93pbuu9KVnn9C5V:O&0s=Ix+*4B@ZDl=;=<.g80><hTAL7y%p>]Jt&8!p2Pk>7D1hE_E>V?%mq4$?Q%lxpZ5%=%slI8h[m_Y0s:7!wdouC8$E)T#yrrTU!k^|Ix=[#]Z!J.DRf87<4qW9mcP(8@^[thy&2UZjW6=$BV?yLlaUwteGo05mg&fF8o)wjJDusA2Z=DjBq8Cj,yl:H?:0=>sOvOCYqB:#8ZF[d4uR06JqlcN8,tX|8r*p$0Fo9T%Ek9Ca[IBBagN:1t;;%yXGUZeL&H6k)^shwsjI_A4aD9($#Of1ANV+:EgO.ix3LgD_0#x*.p?wk)uTaaF_^DPim?iR|tsa5b*H2t#n3xu;Su[K=FL,1$FAN3FiP*QPOh_dqE;cBy3!xx@%"
+
+-- ShrincsGolfCandidate.SignerFillRun
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+namespace Fill
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem lengths (l : Code) :
+    (step l).length=137+l.length ∧ (loop l).length=144+l.length ∧ (fill l).length=159+l.length := by
+  obtain ⟨a,b,c,d⟩ := fixed
+  simp only [fill,step,loop,call,List.length_append,Batch.repeat_length,Batch.split_length,
+    List.length_nil,a,b,c,d]
+  constructor;omega
+  constructor <;> omega
+
+theorem fill_ok {l : Code} (valid : Emit.valid l=true)
+    (a : Emit.valid [done.code,jump (-(↑(5:Nat)+↑(137+l.length)+1))]=true)
+    (b : Emit.valid [absent.code,jump (↑(144+l.length)+2),jump 1]=true) :
+    Emit.valid (fill l)=true := by
+  obtain ⟨e,x,f,m⟩ := encodes
+  have y : Emit.valid (step l)=true := by
+    simp only [step,call,Emit.valid_append,e,x,f,valid,Bool.and_true]
+  have z : Emit.valid (loop l)=true := by
+    apply Batch.repeat_ok y;rw [(lengths l).1];exact a
+  rw [fill,Emit.valid_append,m]
+  apply Bool.and_eq_true_iff.mpr
+  exact ⟨rfl,Batch.split_ok z rfl (by rw [(lengths l).2.1];exact b)⟩
+
+theorem inspect_run (h : Hash) (fr : s.getReg .x1=w z.base) (a : Waiting layout s e p) :
+    Exec h (inspect.reserve 4) s (inspect.next s) 4 0 0 ∧
+    Clobber s (inspect.next s) 3 30 ∧ Reply (inspect.next s) p true ∧
+    (absent.read (inspect.next s)=true ↔ e.q=[]) := by
+  have r : (inspect.next s).getReg .x10=w p := by
+    change s.getMem (s.getReg .x1+w 128) = _
+    rw [fr,w_add,as_rd,a.count.point]
+  refine ⟨Pack.exec h ?_ (by decide) (by decide),?_,⟨r,rfl⟩,?_⟩
+  · change accessValid (s.getReg .x1+w 128) 8=true ∧ True ∧ True
+    rw [fr,w_add]
+    exact ⟨headerOK (by decide) (by decide),trivial,trivial⟩
+  · intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+  · have := a.lists.lt
+    change ((inspect.next s).getReg .x10 == w 0)=true ↔ _
+    rw [r,beq_iff_eq,w_eq (by omega) (by decide),a.lists.zero]
+
+theorem run (a : Pool layout ctx s stop tl tr k i e p) (fr : s.getReg .x1=w z.base)
+    (cl : closed e=true) (xl : Next h ctx l tl (k-1) (2*i) n)
+    (xr : Next h ctx l tr (k-1) (2*i+1) n) (short : l.length ≤ 261900) :
+    let o := result h ctx b tl tr k i (tl.cap+tr.cap) e
+    ∃ t c j, Covers h (fill l) s t (8+c) o.1 ∧
+      Exit layout ctx s t stop tl tr k i n c e o.2.1 o.2.2 j := by
+  obtain ⟨x,r,q,test⟩ := inspect_run h fr a.waiting
+  have u : Pool layout ctx (inspect.next s) stop tl tr k i e p := a.copy rfl
+  by_cases nil : e.q=[]
+  · have z := a.waiting.lists.zero.mpr nil
+    subst p
+    obtain ⟨t,c,j,g,y⟩ := loop_run u fr cl nil xl xr
+      (by rw [(lengths l).1];omega) (m:=tl.cap+tr.cap) (by omega)
+    refine ⟨t,c,j,(Covers.pre x (Covers.yes (test.mpr nil) (by decide) g)).relax (by omega),
+      r.trans y.regs,⟨fun _ h i f m => y.edit.range _ h i f m,fun _ l e => y.edit.keep _ l e⟩,
+      y.ready,y.grows,y.reply,y.bill,y.found,y.clean⟩
+  · rw [found h ctx b tl tr k i _ nil]
+    have ok := Bool.eq_false_iff.mpr (mt test.mp nil)
+    have gr := x.seq (Exec.no ok (l:=loop l) (by rw [(lengths l).2.1];omega) Exec.nil)
+    refine ⟨_,0,p,Covers.nop gr,r,⟨fun _ _ _ _ _ => rfl,fun _ _ _ => rfl⟩,
+      u,.refl,by rw [cl]; exact q,?_,?_,fun _ => cl⟩
+    · simp [extra]
+    · cases eq : e.q with
+      | nil => contradiction
+      | cons => rfl
+
+end Fill
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerPullCode
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool)
+namespace Pull
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+def read := many [fetch .x3 .x1 8,fetch .x4 .x1 16,fetch .x7 .x1 112,
+  fetch .x8 .x1 120,shl .x9 .x10 3]
+
+
+def fromL := many [mv .x26 .x10,mv .x27 .x8,binary .ADD .x17 .x3 .x9,
+  load .two .x17 .x17 258]
+def fromR := many [mv .x26 .x7,mv .x27 .x10,binary .ADD .x17 .x4 .x9,
+  load .two .x17 .x17 258]
+def even : Cond := ⟨.eq,.x7,.x8,by decide,by decide⟩
+def route := fork even (fromL.reserve 6) (fromR.reserve 6)
+def storeNext := store .eight .x1 .x17 128
+def pop := read.reserve 7 ++ route ++ storeNext.reserve 3
+
+theorem valid : Emit.valid pop = true ∧ pop.length=42 := by decide +kernel
+
+structure Seen (z left right : Block) (s : MachineState) (xs ys : List VT) (p : Nat) : Prop where
+  frame : s.getReg .x1=w z.base
+  lhs : s.getReg .x3=w left.base
+  rhs : s.getReg .x4=w right.base
+  lenL : s.getReg .x7=w xs.length
+  lenR : s.getReg .x8=w ys.length
+  off : s.getReg .x9=w (p*8)
+  head : s.getReg .x10=w p
+
+theorem read_run (h : Hash) (a : Waiting layout s e p) (f : s.getReg .x1=w z.base)
+    (head : s.getReg .x10=w p) :
+    Exec h (read.reserve 7) s (read.next s) 7 0 0 ∧ Clobber s (read.next s) 3 9 ∧
+      Seen z left right (read.next s) e.xs e.ys p := by
+  have ok : read.ok s := by
+    change 
+      accessValid (s.getReg .x1 + w 8) 8 = true ∧ 
+      accessValid (s.getReg .x1 + w 16) 8 = true ∧ 
+      accessValid (s.getReg .x1 + w 112) 8 = true ∧ 
+      accessValid (s.getReg .x1 + w 120) 8 = true ∧ True ∧ True
+    simp only [f,w_add,and_true,true_and]
+    repeat' first | apply And.intro | exact headerOK (by decide) (by decide)
+  have e : (read.next s).getReg .x3 = s.getMem (s.getReg .x1 + w 8) ∧
+    (read.next s).getReg .x4 = s.getMem (s.getReg .x1 + w 16) ∧
+    (read.next s).getReg .x7 = s.getMem (s.getReg .x1 + w 112) ∧
+    (read.next s).getReg .x8 = s.getMem (s.getReg .x1 + w 120) ∧
+    (read.next s).getReg .x9 = (s.getReg .x10 <<< (3:Nat)) :=
+    ⟨rfl,rfl,rfl,rfl,rfl⟩
+  simp only [f,head,w_add,w_shl,as_rd,a.header.lhs,a.header.rhs,a.count.xs,a.count.ys] at e
+  obtain ⟨r3,r4,r7,r8,r9⟩ := e
+  refine ⟨Pack.exec h ok (by decide) (by decide),?_,f,r3,r4,r7,r8,r9,head⟩
+  intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+
+structure Chosen (z left right : Block) (s : MachineState) (j k : Nat) : Prop where
+  frame : s.getReg .x1=w z.base
+  lhs : s.getReg .x3=w left.base
+  rhs : s.getReg .x4=w right.base
+  idL : s.getReg .x26=w j
+  idR : s.getReg .x27=w k
+
+theorem address (d : Before z child) (i : Nat) (o : Bool) :
+    child.base+i*8+258=(d.deck .discovery o).link i := by
+  change child.base+i*8+258 = child.base+256+2+8*i;omega
+
+theorem side (a : Seen z left right s xs' ys' p) (l : xs'.length ≤ left.cap)
+    (r : ys'.length ≤ right.cap) :
+    even.read s = true ↔ xs'.length=ys'.length := by
+  have := left.lim;have := left.enough;have := right.lim;have := right.enough
+  change (s.getReg .x7 == s.getReg .x8)=true ↔ _
+  rw [a.lenL,a.lenR,beq_iff_eq,w_eq (by omega) (by omega)]
+
+theorem route_run (h : Hash) (a : Seen z left right s xs' ys' p)
+    (l : xs'.length ≤ left.cap) (r : ys'.length ≤ right.cap)
+    (u : Lists layout s xs' ys' p (pk::ts)) :
+    ∃ t, Exec h route s t 10 0 0 ∧ Clobber s t 17 27 ∧ t.mem=s.mem ∧
+      Chosen z left right t (frontL xs' ys' p) (frontR xs' ys' p) ∧
+      t.getReg .x17=w (Advance.rest layout s xs' ys' p) := by
+  by_cases eq : xs'.length=ys'.length
+  · have br := (side a l r).mpr eq
+    have track := u.front
+    rw [Advance.Front,if_pos eq] at track
+    have ok : fromL.ok s := by
+      change True ∧ True ∧ True ∧ accessValid (s.getReg .x3+s.getReg .x9+w 258) 2=true ∧ True
+      rw [a.lhs,a.off,w_add,w_add,address layout.left _ false]
+      exact ⟨trivial,trivial,trivial,(Deck.link_ok track.head.2.1).valid,trivial⟩
+    refine ⟨_,Exec.yes br (by decide) (Pack.exec h ok (by decide) (by decide)),?_,rfl,
+      ⟨a.frame,a.lhs,a.rhs,?_,?_⟩,?_⟩
+    · intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+    · rw [frontL,if_pos eq]
+      change s.getReg .x10+0#64 = _
+      rw [BitVec.add_zero,a.head]
+    · rw [frontR,if_pos eq]
+      change s.getReg .x8+0#64 = _
+      rw [BitVec.add_zero,a.lenR]
+    · change (s.getHalfword (s.getReg .x3+s.getReg .x9+w 258)).zeroExtend 64 = _
+      rw [a.lhs,a.off,w_add,w_add,address layout.left _ false,read_half,Advance.rest,if_pos eq];rfl
+  · have br := Bool.eq_false_iff.mpr (mt (side a l r).mp eq)
+    have track := u.front
+    rw [Advance.Front,if_neg eq] at track
+    have ok : fromR.ok s := by
+      change True ∧ True ∧ True ∧ accessValid (s.getReg .x4+s.getReg .x9+w 258) 2=true ∧ True
+      rw [a.rhs,a.off,w_add,w_add,address layout.right _ true]
+      exact ⟨trivial,trivial,trivial,(Deck.link_ok track.head.2.1).valid,trivial⟩
+    refine ⟨_,Exec.no br (by decide) (Pack.exec h ok (by decide) (by decide)),?_,rfl,
+      ⟨a.frame,a.lhs,a.rhs,?_,?_⟩,?_⟩
+    · intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+    · rw [frontL,if_neg eq]
+      change s.getReg .x7+0#64 = _
+      rw [BitVec.add_zero,a.lenL]
+    · rw [frontR,if_neg eq]
+      change s.getReg .x10+0#64 = _
+      rw [BitVec.add_zero,a.head]
+    · change (s.getHalfword (s.getReg .x4+s.getReg .x9+w 258)).zeroExtend 64 = _
+      rw [a.rhs,a.off,w_add,w_add,address layout.right _ true,read_half,Advance.rest,if_neg eq];rfl
+
+end Pull
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerPullSave
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool)
+namespace Pull
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem store_run (h : Hash) (a : Chosen z left right s j k) (c : s.getReg .x17=w n) :
+    Exec h (storeNext.reserve 3) s (storeNext.next s) 3 0 0 ∧
+    Clobber s (storeNext.next s) 3 30 ∧ Local s (storeNext.next s) (z.base+128) (z.base+136) ∧
+    rd (storeNext.next s) (z.base+128)=w n ∧ Chosen z left right (storeNext.next s) j k := by
+  have eq : storeNext.next s = wr s (z.base+128) (w n) := by
+    change s.setMem (s.getReg .x1+w 128) (s.getReg .x17) = _
+    rw [a.frame,c,w_add];rfl
+  have := z.sorted;have := z.native_end
+  refine ⟨Pack.exec h ?_ (by decide) (by decide),fun _ _ => rfl,?_,?_,
+    a.frame,a.lhs,a.rhs,a.idL,a.idR⟩
+  · change accessValid (s.getReg .x1+w 128) 8=true
+    rw [a.frame,w_add];exact headerOK (by decide) (by decide)
+  · rw [eq];exact Local.write (by omega) (le_refl _) (by omega)
+  · rw [eq,rd_here]
+
+theorem write_pool (a : Pool layout ctx s stop tl tr k i e p)
+    (f : Lists layout s e.xs e.ys j ts) (m : Local s t (z.base+128) (z.base+136))
+    (u : rd t (z.base+128)=w j) :
+    Pool layout ctx t stop tl tr k i {e with q:=ts} j := by
+  have := layout.left.before;have := layout.right.before;have := z.sorted
+  have := z.begin;have := left.sorted;have := right.sorted
+  have := a.limits;have : Heap.values < 2^64 := by decide
+  have e₀ : ∀ i, i < 128 → rd t (z.base+i)=rd s (z.base+i) :=
+    fun _ h => m _ (by omega) (by omega)
+  have d := a.waiting;have h := d.header
+  have hdr : Layout.Both z left right t :=
+    ⟨⟨(e₀ 0 (by decide)).trans h.cell,(e₀ _ (by decide)).trans h.slots,
+      (e₀ _ (by decide)).trans h.cap,(e₀ _ (by decide)).trans h.col,
+      (e₀ _ (by decide)).trans h.links,(e₀ _ (by decide)).trans h.heads⟩,
+      (e₀ _ (by decide)).trans h.lhs,(e₀ _ (by decide)).trans h.rhs⟩
+  refine ⟨⟨hdr,(m _ (by omega) (by omega)).trans d.toL,(m _ (by omega) (by omega)).trans d.toR,
+    ⟨(e₀ _ (by decide)).trans d.count.xs,(e₀ _ (by decide)).trans d.count.ys,u⟩,
+    f.keep (.early layout (m.widen (le_refl _) (by omega))),d.viewL,d.viewR⟩,
+    a.leftTree.copy ?_,a.rightTree.copy ?_⟩
+  all_goals
+    exact ⟨fun _ h => m _ (by omega) (by omega),
+      fun _ l r _ => m _ (by omega) (by omega)⟩
+
+theorem pop_run (h : Hash) (a : Pool layout ctx s stop tl tr k i e p)
+    (q : e.q=pk::ts) (fr : s.getReg .x1=w z.base) (id : s.getReg .x10=w p) :
+    let j := frontL e.xs e.ys p
+    let m := frontR e.xs e.ys p
+    ∃ t j', Exec h pop s t 20 0 0 ∧ Clobber s t 3 30 ∧ Edit z s t stop ∧
+      Chosen z left right t j m ∧ Pool layout ctx t stop tl tr k i {e with q:=ts} j' ∧
+      atPos e.xs j pk.1 ∧ atPos e.ys m pk.2 := by
+  obtain ⟨x,r,d⟩ := read_run h a.waiting fr id
+  have f := a.waiting.lists
+  rw [q] at f
+  obtain ⟨l,v,y⟩ := f.pop
+  have f' := f.keep (t:=read.next s) ⟨fun _ _ _ => rfl,fun _ _ _ => rfl,fun _ _ _ => rfl⟩
+  obtain ⟨u,go,reg,mem,c,pt⟩ := route_run h d a.limits.2.2.2.2.2.1 a.limits.2.2.2.2.2.2 f'
+  obtain ⟨store,rr,loc,val,ans⟩ := store_run h c pt
+  have all : Local s (storeNext.next u) (z.base+128) (z.base+136) :=
+    fun _ l r => (loc _ l r).trans (Batch.same mem _)
+  have := z.sorted;have := layout.right.before;have := right.sorted;have := a.limits
+  have := z.native_end
+  exact ⟨_,_,(x.seq go).seq store,
+    ((r.wider (by decide) (by decide)).trans (reg.wider (by decide) (by decide))).trans rr,
+    ⟨.localMem (all.widen (by omega) (by omega)),fun _ l h => all _ (by omega) (by omega)⟩,
+    ans,write_pool a y all val,l,v⟩
+
+end Pull
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerPullArgs
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool)
+namespace Pull
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+def loadPair := many [fetch .x10 .x3 0,fetch .x11 .x4 0,shl .x19 .x26 5,
+  binary .ADD .x10 .x10 .x19,shl .x19 .x27 5,binary .ADD .x11 .x11 .x19,
+  li .x12 0,fetch .x13 .x1 64,fetch .x14 .x1 72,
+  fetch .x22 .x1 0,fetch .x23 .x1 48,fetch .x24 .x1 80,
+  immediate .ADDI .x24 .x24 1,shl .x25 .x27 13,binary .ADD .x25 .x26 .x25]
+
+
+def update := mv .x25 .x24
+def compress := loadPair.reserve 17 ++ Record.generate ++ update.reserve 3
+def record := compress ++ Advance.issue
+def one := pop ++ record
+
+theorem pair_ok (a : Chosen z left right s j m) : loadPair.ok s := by
+  change 
+    accessValid (s.getReg .x3 + w 0) 8 = true ∧ 
+    accessValid (s.getReg .x4 + w 0) 8 = true ∧ True ∧ True ∧ True ∧ True ∧ True ∧ 
+    accessValid (s.getReg .x1 + w 64) 8 = true ∧ 
+    accessValid (s.getReg .x1 + w 72) 8 = true ∧ 
+    accessValid (s.getReg .x1 + w 0) 8 = true ∧ 
+    accessValid (s.getReg .x1 + w 48) 8 = true ∧ 
+    accessValid (s.getReg .x1 + w 80) 8 = true ∧ True ∧ True ∧ True ∧ True
+  simp only [a.frame,a.lhs,a.rhs,w_add,and_true,true_and]
+  repeat' first | apply And.intro | exact headerOK (by decide) (by decide)
+
+structure Source (layout : Fork z left right b) (ctx : Ctx) (s : MachineState)
+    (stop : Nat) (tl tr : Tr) (k i : Nat) (e : Half) (p : Nat) (pk : Pick) (j m : Nat) : Prop where
+  pool : Pool layout ctx s stop tl tr k i e p
+  clean : closed e=true
+  chosen : Chosen z left right s j m
+  atL : atPos e.xs j pk.1
+  atR : atPos e.ys m pk.2
+
+theorem Source.covered (u : Source layout ctx s stop tl tr k i e p pk j m) :
+    Covered (prior e.l) (prior e.r) (nodes pk) := by
+  have a := u.pool.waiting
+  exact ⟨Dir.code_mem.mp (by rw [nodes,a.viewL.id u.atL];exact u.atL.1),
+    Dir.code_mem.mp (by rw [nodes,a.viewR.id u.atR];exact u.atR.1)⟩
+
+theorem load_run (h : Hash) (a : Chosen z left right s j m) :
+    Exec h (loadPair.reserve 17) s (loadPair.next s) 17 0 0 ∧ Clobber s (loadPair.next s) 10 25 := by
+  refine ⟨Pack.exec h (pair_ok a) (by decide) (by decide),?_⟩
+  intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+
+theorem pair_args (u : Source layout ctx s stop tl tr k i e p pk j m)
+    (d : CacheAt z s base tree hist e) :
+    Inputs (loadPair.next s) base tree 0 (ptr left.cells j) (ptr right.cells m) pk.1.val pk.2.val ∧
+    Destination z.lazy (loadPair.next s) ((outputs hist).length+1)
+      (pairID (prior e.l) (prior e.r) (nodes pk)) := by
+  have a := u.chosen
+  have wait := u.pool.waiting
+  obtain ⟨l,r⟩ := Bool.and_eq_true_iff.mp u.clean
+  have x := u.pool.leftTree.at l wait.viewL u.atL
+  have y := u.pool.rightTree.at r wait.viewR u.atR
+  have e : (loadPair.next s).getReg .x10 = (s.getMem (s.getReg .x3 + w 0) + (s.getReg .x26 <<< (5:Nat))) ∧
+    (loadPair.next s).getReg .x11 = (s.getMem (s.getReg .x4 + w 0) + (s.getReg .x27 <<< (5:Nat))) ∧
+    (loadPair.next s).getReg .x19 = (s.getReg .x27 <<< (5:Nat)) ∧
+    (loadPair.next s).getReg .x12 = w 0 ∧
+    (loadPair.next s).getReg .x13 = s.getMem (s.getReg .x1 + w 64) ∧
+    (loadPair.next s).getReg .x14 = s.getMem (s.getReg .x1 + w 72) ∧
+    (loadPair.next s).getReg .x22 = s.getMem (s.getReg .x1 + w 0) ∧
+    (loadPair.next s).getReg .x23 = s.getMem (s.getReg .x1 + w 48) ∧
+    (loadPair.next s).getReg .x24 = (s.getMem (s.getReg .x1 + w 80) + w 1) ∧
+    (loadPair.next s).getReg .x25 = (s.getReg .x26 + (s.getReg .x27 <<< (13:Nat))) :=
+    ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  simp only [a.frame,a.lhs,a.rhs,a.idL,a.idR,w_add,w_shl,Nat.add_zero,as_rd,
+    x.header.cell,y.header.cell,Offer.row_eq,d.stage.head,d.stage.index,d.stage.seen,
+    wait.header.cell,wait.header.links] at e
+  obtain ⟨r10,r11,r19,r12,r13,r14,r22,r23,r24,r25⟩ := e
+  refine ⟨⟨r10,r11,r12,?_,r14,x.item.val.copy (fun _ _ _ => rfl),
+    y.item.val.copy (fun _ _ _ => rfl)⟩,r22,r23,?_,?_⟩
+  · rw [stamp,Compress.hi_none (u.pool.leftTree.low pk.1.val u.covered.1)
+      (u.pool.rightTree.low pk.2.val u.covered.2),Nat.zero_mul,Nat.add_zero];exact r13
+  · rw [Record.outputs_len];exact r24
+  · rw [pairID,nodes,wait.viewL.id u.atL,wait.viewR.id u.atR,r25]
+    congr 1;omega
+
+end Pull
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerPullEdit
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool)
+namespace Pull
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem effect (a : Extended z.lazy s t vs ds v n) : Effect s t z.cells z.heads := by
+  have l : (vs++[v]).length ≤ z.cap := a.catalog.cap
+  rw [List.length_append,List.length_singleton] at l
+  intro j hi away scratch range
+  rcases range with q|q
+  · apply a.edit _ q
+    have := z.enough
+    simp only [Record.Outside,Block.lazy,Arena.row,Arena.line]
+    unfold Block.heads Block.links at *;constructor <;> omega
+  · apply a.over (Tip.under z false) _ _ hi q
+    have : fromHash ≤ toHash := by decide
+    omega
+
+structure Altered (z : Block) (s t : MachineState) : Prop where
+  stable : ∀ p, p < Heap.values → (p < z.cells ∨ z.heads ≤ p) → (p < z.base+80 ∨ z.base+88 ≤ p) → rd t p=rd s p
+  effect : Effect s t (z.base+80) z.heads
+
+theorem Altered.of_write (a : Effect s t z.cells z.heads)
+    (b : Local t u (z.base+80) (z.base+88))
+    : Altered z s u := by
+  have := z.sorted
+  refine ⟨?_,(a.widen (by omega) (le_refl _)).trans (.localMem (b.widen (le_refl _) (by omega)))⟩
+  intro p hp either neq
+  have : Heap.values < 2^64 := by decide
+  rw [b _ (by omega) neq]
+  rcases either with l|r
+  · exact a.before l (by omega)
+  · exact a.after r hp
+
+theorem Altered.parent (x : Altered z s t) (fin : z.endAt ≤ stop)
+    (reg : Clobber s t 3 30) : Returned z s t stop := by
+  have := z.sorted
+  exact ⟨reg,x.effect.widen (le_refl _) (by omega),x.stable _ (by omega) (by omega) (by omega),
+    fun _ l h => x.stable _ (by omega) (by omega) (by omega)⟩
+
+theorem Altered.follows (x : Altered z s t) (a : Before z child) (upper : stop ≤ Heap.values) :
+    Quiet child s t stop := by
+  have := a.before;have := z.sorted;have := z.begin
+  exact ⟨fun _ l => x.stable _ (by omega) (by omega) (by omega),
+    fun _ l h _ => x.stable _ (by omega) (by omega) (by omega)⟩
+
+theorem Altered.pool (x : Altered z s t) (a : Pool layout ctx s stop tl tr k i e p) :
+    Pool layout ctx t stop tl tr k i e p := by
+  have := z.sorted;have := layout.left.before;have := left.sorted
+  have := layout.right.before;have := right.sorted
+  have hd (k : Nat) (l : k < 256) (ne : k < 80 ∨ 88 ≤ k) :=
+    x.stable (z.base+k) (by omega) (by omega) (by omega)
+  have u := a.waiting
+  have h := u.header
+  have hdr : Layout.Both z left right t :=
+    ⟨⟨(hd 0 (by decide) (by decide)).trans h.cell,(hd _ (by decide) (by decide)).trans h.slots,
+      (hd _ (by decide) (by decide)).trans h.cap,(hd _ (by decide) (by decide)).trans h.col,
+      (hd _ (by decide) (by decide)).trans h.links,(hd _ (by decide) (by decide)).trans h.heads⟩,
+      (hd _ (by decide) (by decide)).trans h.lhs,(hd _ (by decide) (by decide)).trans h.rhs⟩
+  have keep : Advance.Still z left right s t := by
+    constructor <;> intro p l h <;> exact x.stable _ (by omega) (by omega) (by omega)
+  exact ⟨⟨hdr,(x.stable _ (by omega) (by omega) (by omega)).trans u.toL,
+    (x.stable _ (by omega) (by omega) (by omega)).trans u.toR,
+    ⟨(hd _ (by decide) (by decide)).trans u.count.xs,(hd _ (by decide) (by decide)).trans u.count.ys,
+      (hd _ (by decide) (by decide)).trans u.count.point⟩,u.lists.keep keep,u.viewL,u.viewR⟩,
+    a.leftTree.copy (x.follows layout.left (by omega)),a.rightTree.copy (x.follows layout.right
+      a.rightTree.limits.2.1)⟩
+
+end Pull
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerPullHash
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool)
+namespace Pull
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+def nextHist (hist : Entries) (pk : Pick) (v : Node) := hist++[(nodes pk,v)]
+
+theorem outputs_next : outputs (nextHist hist pk v)=outputs hist++[v] := by
+  rw [nextHist,outputs,List.map_append];rfl
+
+theorem keys_next : keys ns ms (nextHist hist pk v)=keys ns ms hist++[pairID ns ms (nodes pk)] := by
+  rw [nextHist,keys,List.map_append];rfl
+
+theorem term_valid : Emit.valid one=true := by
+  rw [one,Emit.valid_append,valid.1,record,Emit.valid_append,Advance.valid.1,compress,
+    Emit.valid_append,Emit.valid_append,Record.generate_valid]
+  decide +kernel
+
+theorem compress_run (h : Hash) (port : Port ctx k i base tree false)
+    (u : Source layout ctx s stop tl tr k i e p pk j m)
+    (d : CacheAt z s base tree hist e) (lt : hist.length < z.cap) :
+    let o := play h (atPort ctx k i 0 pk.1.val pk.2.val)
+    let more := nextHist hist pk o.2
+    ∃ t, Covers h compress s t 513 o.1 ∧ Clobber s t 3 30 ∧ Effect s t z.cells z.heads ∧
+      t.getReg .x25=w more.length ∧ (t.getReg .x16 != 0) = (outputs hist).contains o.2 ∧
+      Catalog z.lazy t (outputs more) (keys (prior e.l) (prior e.r) more) := by
+  obtain ⟨x,r⟩ := load_run h u.chosen
+  obtain ⟨a,dest⟩ := pair_args u d
+  have before : Catalog z.lazy (loadPair.next s) (outputs hist)
+      (keys (prior e.l) (prior e.r) hist) := d.records.stable (fun _ _ _ => rfl)
+  have size : (outputs hist).length+1 ≤ z.lazy.cap := by
+    rw [Record.outputs_len];exact lt
+  obtain ⟨v,c,y⟩ := Record.generate_run h port (by decide) (Or.inr rfl) a dest before size
+    (Tip.under z false)
+  have update_run := Pack.exec (v:=update) (s:=v) h (by trivial)
+    (show 3 ≤ 2048 by decide) (by decide)
+  have reg : Clobber (loadPair.next s) v 3 30 := by
+    intro f he
+    apply y.regs _ _ (by omega)
+    rintro rfl
+    change 5 < 3 ∨ 30 < 5 at he;omega
+  have q : Clobber v (update.next v) 3 30 := by
+    intro f he;cases f <;> first | exact absurd he (by decide) | rfl
+  refine ⟨_,(Covers.pre x c).post update_run,((r.wider (by decide) (by decide)).trans reg).trans q,
+    fun _ l r u v => effect y _ l r u v,?_,y.duplicate,?_⟩
+  · change v.getReg .x24+0#64 = _
+    rw [BitVec.add_zero,(y.regs _ (by decide) (by decide)).trans dest.id,
+      Record.outputs_len,nextHist,List.length_append,List.length_singleton]
+  · rw [outputs_next,keys_next]
+    exact y.catalog.stable (fun _ _ _ => rfl)
+
+theorem record_run (h : Hash) (port : Port ctx k i base tree false)
+    (u : Source layout ctx s stop tl tr k i e p pk j m)
+    (d : CacheAt z s base tree hist e) (lt : hist.length < z.cap) :
+    let o := play h (atPort ctx k i 0 pk.1.val pk.2.val)
+    let more := nextHist hist pk o.2
+    let hit := (outputs hist).contains o.2
+    ∃ t, Covers h record s t 524 o.1 ∧ Clobber s t 3 30 ∧ Altered z s t ∧
+      Reply t (if hit then 0 else more.length) (!hit) ∧ CacheAt z t base tree more e := by
+  obtain ⟨v,x,r,y,id,ne,c⟩ := compress_run h port u d lt
+  obtain ⟨t,w,reg,f,k,rep⟩ := Advance.issue_run h ((r _ (by decide)).trans u.chosen.frame) id ne
+  have a := Altered.of_write y f
+  have := z.sorted;have := z.native_end
+  exact ⟨_,x.post w,r.trans (reg.wider (by decide) (by decide)),a,rep,
+    ⟨(a.stable _ (by omega) (by omega) (by omega)).trans d.stage.head,
+      (a.stable _ (by omega) (by omega) (by omega)).trans d.stage.index,k⟩,
+    Advance.lazy_copy c (fun _ l h => f _ (by omega) (by omega)),d.pairs.more u.covered _⟩
+
+end Pull
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerPullOne
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool)
+namespace Pull
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+open Advance (Appears)
+def option (hist : Entries) (pk : Pick) (v : Node) : Option VT :=
+  if (outputs hist).contains v then none else some (.up v pk.1 pk.2)
+
+theorem joined_clean (h : (outputs hist).Nodup) :
+    (Advance.joined hist e).clean=closed e := by
+  simp only [Advance.joined,St.clean,closed,show (hist.map Prod.snd).Nodup from h,
+    decide_true,Bool.true_and]
+
+theorem snoc_clean (h : (outputs hist).Nodup) (c : closed e=true) :
+    (Advance.joined (nextHist hist pk v) e).clean= !(outputs hist).contains v := by
+  have eq := Bool.and_eq_true_iff.mp c
+  change (decide (outputs (nextHist hist pk v)).Nodup && e.l.clean && e.r.clean) = _
+  rw [outputs_next,Advance.clean_snoc h,eq.1,eq.2,Bool.and_true,Bool.and_true]
+
+theorem grows {f : Half} {out : Entries} (a : Fill.Extends e f) (x : hist <+: out) :
+    ∀ z, Appears (Advance.joined hist e) z → Appears (Advance.joined out f) z := by
+  rintro (_|⟨v,l,r⟩) u
+  · cases u
+  · change ((l.val,r.val),v) ∈ hist ∧ l ∈ e.xs ∧ r ∈ e.ys at u
+    exact ⟨x.subset u.1,a.left.subset u.2.1,a.right.subset u.2.2⟩
+
+theorem progress (ex : Fill.Extends h₀ e) (h : (outputs hist).Nodup) (cl : closed e=true)
+    (lx : pk.1 ∈ e.xs) (rx : pk.2 ∈ e.ys) (v : Node) (ts : List Pick) :
+    Rise (Advance.joined hist h₀) (Advance.joined (nextHist hist pk v) {e with q:=ts})
+      (option hist pk v) := by
+  have p : Fill.Extends h₀ {e with q:=ts} := ⟨ex.left,ex.right,ex.pl,ex.pr⟩
+  have h₁ : Appears (Advance.joined (nextHist hist pk v) {e with q:=ts}) (.up v pk.1 pk.2) :=
+    ⟨List.mem_append_right _ List.mem_cons_self,lx,rx⟩
+  exact Advance.clean_compare (st:=Advance.joined hist h₀)
+    (snoc_clean (e:={e with q:=ts}) h cl) outputs_next
+    (grows p (List.prefix_append _ _)) h₁ rfl
+
+theorem one_run (h : Hash) (port : Port ctx k i base tree false)
+    (a : Pool layout ctx s stop tl tr k i e p) (d : CacheAt z s base tree hist e)
+    (lt : hist.length<z.cap) (un : (outputs hist).Nodup) (cl : closed e=true)
+    (q : e.q=pk::ts) (fr : s.getReg .x1=w z.base) (id : s.getReg .x10=w p)
+    (ex : Fill.Extends h₀ e) :
+    let o := play h (atPort ctx k i 0 pk.1.val pk.2.val)
+    let more := nextHist hist pk o.2
+    let e' := {e with q:=ts}
+    let st' := Advance.joined more e'
+    let ret := option hist pk o.2
+    ∃ t j, Covers h one s t 544 o.1 ∧ Returned z s t stop ∧
+      Rise (Advance.joined hist h₀) st' ret ∧ Reply t (ticket (prior st').length ret) st'.clean ∧
+      CacheAt z t base tree more e' ∧ Pool layout ctx t stop tl tr k i e' j := by
+  obtain ⟨v,j,x,r,m,sel,pool,l,r'⟩ := pop_run h a q fr id
+  have staged := m.cache d
+  have c : CacheAt z v base tree hist {e with q:=ts} :=
+    ⟨staged.stage,staged.records,staged.pairs⟩
+  obtain ⟨t,g,regs,u,rep,out⟩ := record_run h port
+    (pk:=pk) ⟨pool,cl,sel,l,r'⟩ c lt
+  have := a.limits;have := layout.right.before;have := right.sorted
+  have t₁ := m.returned r
+  have t₂ := u.parent (stop:=stop) (by omega) regs
+  refine ⟨_,j,Covers.pre x g,⟨r.trans regs,t₁.edit.trans t₂.edit,t₂.parent.trans t₁.parent,
+    fun _ l h => (t₂.lanes _ l h).trans (t₁.lanes _ l h)⟩,
+    progress ex un cl (List.mem_of_getElem? l.2) (List.mem_of_getElem? r'.2) _ _,?_,
+    out,u.pool pool⟩
+  rw [snoc_clean un (show closed {e with q:=ts}=true from cl),option,Advance.ticket_ite]
+  simp only [Advance.joined,prior,List.length_map]
+  exact rep
+
+end Pull
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerLazyCode
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool Next Account weight rate used credit failure)
+namespace Lazy
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+def openNode := many [fetch .x25 .x1 80,fetch .x27 .x1 32]
+def consume := fork Fill.absent [] Pull.one
+def visit (l : Code) := Fill.fill l ++ consume
+def branch (l : Code) := openNode.reserve 4 ++ fork Tip.atEnd (Advance.fail.reserve 4) (visit l)
+
+def program : Nat → Code
+  | 0 => Advance.oneLeaf
+  | d+1 => Batch.choose Advance.oneLeaf (branch (program d))
+
+theorem fixed :
+    Advance.oneLeaf.length=179 ∧ consume.length=204 ∧ (openNode.reserve 4).length=7 ∧
+    (Advance.fail.reserve 4).length=7 ∧ (Batch.test.reserve 3).length=6 := by decide +kernel
+
+theorem lengths (l : Code) :
+    (visit l).length=363+l.length ∧ (branch l).length=385+l.length := by
+  obtain ⟨a,b,c,d,e⟩ := fixed
+  simp only [visit,branch,List.length_append,Batch.split_length,(Fill.lengths l).2.2,b,c,d]
+  constructor <;> omega
+
+theorem length (n : Nat) : (program n).length=179+578*n := by
+  induction n with
+  | zero => exact fixed.1
+  | succ n ih =>
+    rw [program,Batch.choose,List.length_append,Batch.split_length,
+      fixed.1,fixed.2.2.2.2,(lengths _).2,ih]
+    omega
+
+theorem short (hn : n ≤ 8) :
+    (program n).length ≤ 261900 ∧ (branch (program n)).length+1 < 2^18 ∧
+    (visit (program n)).length+1 < 2^18 := by
+  rw [(lengths _).1,(lengths _).2,length]
+  omega
+
+theorem fixed_ok : Emit.valid consume=true ∧ Emit.valid (openNode.reserve 4)=true := by
+  refine ⟨Batch.split_ok rfl Pull.term_valid (by decide +kernel),by decide +kernel⟩
+
+theorem valid_at (n : Nat) (lim : n ≤ 8) : Emit.valid (program n)=true := by
+  induction n with
+  | zero => exact Advance.leaf_valid
+  | succ n ih =>
+    have le : n ≤ 7 := by omega
+    have fy : Emit.valid (Fill.fill (program n)) = true := by
+      apply Fill.fill_ok (ih (by omega)) <;> rw [length] <;> interval_cases n <;> decide +kernel
+    have vis : Emit.valid (visit (program n))=true := by
+      rw [visit,Emit.valid_append,fy,fixed_ok.1];rfl
+    have inner : Emit.valid (branch (program n))=true := by
+      rw [branch,Emit.valid_append,fixed_ok.2,Bool.true_and]
+      apply Batch.split_ok Advance.valid.2 vis
+      rw [(lengths _).1,length,fixed.2.2.2.1]
+      interval_cases n <;> decide +kernel
+    rw [program]
+    apply Batch.choice_ok Advance.leaf_valid inner
+    rw [(lengths _).2,fixed.1,length]
+    interval_cases n <;> decide +kernel
+
+theorem valid : Emit.valid (program 8)=true := valid_at 8 (by decide)
+
+end Lazy
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerLazyCharge
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool Next Account weight rate used credit failure)
+namespace Lazy
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem open_run (h : Hash) (fr : s.getReg .x1 = w z.base) (hdr : Layout.Header z s)
+    (d : CacheAt z s base tree hist e) :
+    Exec h (openNode.reserve 4) s (openNode.next s) 4 0 0 ∧
+      Clobber s (openNode.next s) 3 30 ∧
+      (Tip.atEnd.read (openNode.next s) = true ↔ hist.length=z.cap) := by
+  refine ⟨Pack.exec h ?_ (by decide) (by decide),?_,?_⟩
+  · change accessValid (s.getReg .x1+w 80) 8=true ∧ accessValid (s.getReg .x1+w 32) 8=true ∧ True
+    rw [fr,w_add,w_add]
+    exact ⟨headerOK (by decide) (by decide),headerOK (by decide) (by decide),trivial⟩
+  · intro r e;cases r <;> first | exact absurd e (by decide) | rfl
+  · change (s.getMem (s.getReg .x1+w 80) == s.getMem (s.getReg .x1+w 32))=true ↔ _
+    have := d.bound;have := z.enough;have := z.lim
+    rw [fr,w_add,w_add,as_rd,as_rd,d.stage.seen,hdr.cap,beq_iff_eq,w_eq (by omega) (by omega)]
+
+theorem unused {lg : Log} (a : Covers h l s t c lg) (rep : Reply t 0 ok) :
+    Covers h (l++consume) s t (c+4) lg := by
+  have eq : Fill.absent.read t = true := by
+    change (t.getReg .x10 == w 0)=true;rw [rep.id];exact beq_self_eq_true _
+  exact a.post (Exec.yes eq (by decide +kernel) Exec.nil)
+
+theorem hit {lg : Log} (a : Covers h Pull.one s t c lg) (rep : Reply s p ok)
+    (pos : p ≠ 0) (len : p < 65536) : Covers h consume s t (4+c) lg := by
+  have ne : Fill.absent.read s = false := by
+    change (s.getReg .x10 == w 0)=false
+    rw [rep.id,beq_eq_false_iff_ne];exact mt (w_eq (by omega) (by decide)).mp pos
+  exact Covers.no ne (by decide) a
+
+theorem charge_miss (a : c+Fill.rate*weight e ≤ Fill.rate*weight h₀+Fill.extra n false)
+    (hist : Entries) :
+    Account (n+1) (15+(8+c+4)) (Advance.joined hist e) (Advance.joined hist h₀) none := by
+  simp only [Account,Option.isSome_none,Bool.false_eq_true,if_false,Advance.joined,used,
+    weight,Fill.rate,Fill.extra,Fill.failure] at a ⊢
+  omega
+
+theorem charge_hit (a : c+Fill.rate*weight e ≤ Fill.rate*weight h₀+Fill.extra n true)
+    (hist : Entries) (pk : Pick) (v : Node) (ps : List Pick) (ret : Option VT) :
+    Account (n+1) (15+(8+c+(4+544))) (Advance.joined hist e)
+      (Advance.joined (Pull.nextHist hist pk v) {h₀ with q:=ps}) ret := by
+  simp only [Account,Advance.joined,used,Pull.nextHist,List.length_append,List.length_singleton,
+    weight,Fill.rate,Fill.extra,Fill.failure,credit,if_true] at a ⊢
+  split <;> omega
+
+theorem no_record (ex : Fill.Extends e h₀) (hist : Entries) :
+    Rise (Advance.joined hist e) (Advance.joined hist h₀) none :=
+  ⟨⟨List.prefix_refl _,Pull.grows ex (List.prefix_refl _)⟩,fun _ => rfl⟩
+
+theorem after_fill (r : Fill.Exit layout ctx s t stop tl tr k i n c e ok h₀ p)
+    (smallL : left.length < 8192) (smallR : right.length < 8192)
+    (d : CacheAt z s base tree hist e) : CacheAt z t base tree hist h₀ := by
+  have := left.enough;have := right.enough
+  have := r.ready.leftTree.limits.2.2.2.1;have := r.ready.rightTree.limits.2.2.2.1
+  exact (r.edit.cache d).extend r.grows.pl r.grows.pr (by omega) (by omega)
+
+end Lazy
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerLazyVisit
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool Next Account weight rate used credit failure)
+namespace Lazy
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem visit_run (a : Pool layout ctx s stop tl tr k i e p)
+    (port : Port ctx k i base tree false) (d : CacheAt z s base tree hist e)
+    (width : z.length=3*z.cap) (sl : left.length<8192) (sr : right.length<8192)
+    (fr : s.getReg .x1=w z.base) (cl : closed e=true) (un : (outputs hist).Nodup)
+    (lt : hist.length<z.cap) (xl : Next h ctx l tl (k-1) (2*i) n)
+    (xr : Next h ctx l tr (k-1) (2*i+1) n) (short : l.length≤261900) :
+    let tr₀ := Tr.join b z.cap tl tr
+    let st₀ := Advance.joined hist e
+    let o := play h (nextM ctx tr₀ k i st₀).run
+    ∃ t c, Covers h (visit l) s t c o.1 ∧ Account (n+1) (15+c) st₀ o.2.2 o.2.1 ∧
+      Returned z s t stop ∧ Rise st₀ o.2.2 o.2.1 ∧
+      Reply t (ticket (prior o.2.2).length o.2.1) o.2.2.clean ∧ Live ctx t z stop tr₀ k i o.2.2 := by
+  obtain ⟨u,c,j,r,y⟩ := Fill.run a fr cl xl xr short
+  have f := (y.regs _ (by decide)).trans fr
+  have ed := y.edit.returned y.regs
+  have cache := after_fill y sl sr d
+  dsimp only
+  rw [Advance.joined,nextM,if_pos lt,Record.bind_plays]
+  unfold Fill.result at r y ed cache
+  generalize play h (fillM _ _ _ _ _).run = act at r y cache ⊢
+  rcases act with ⟨lg,flag,kf⟩
+  change Covers h (Fill.fill l) s u (8+c) lg at r
+  change Fill.Exit layout ctx s u stop tl tr k i n c e flag kf j at y
+  have ok := y.found
+  cases lst : kf.q with
+  | nil =>
+    rw [lst] at ok
+    have flagEq : flag=false := ok
+    clear ok;subst flag
+    have atZero := y.ready.waiting.lists.zero.mpr lst
+    subst j
+    simp only [lst,Record.play_pure,List.append_nil]
+    rw [← lst]
+    have rep : Reply u 0 (Advance.joined hist kf).clean := by
+      rw [Pull.joined_clean un];exact y.reply
+    refine ⟨_,_,unused r y.reply,charge_miss y.bill hist,ed,no_record y.grows hist,rep,?_⟩
+    exact .join width sl sr port y.ready.waiting cache y.ready.leftTree y.ready.rightTree
+  | cons pk qs =>
+    rw [lst] at ok
+    have flagEq : flag=true := ok
+    clear ok;subst flag
+    have pos : j ≠ 0 := fun m => by have := y.ready.waiting.lists.zero.mp m;rw [lst] at this;cases this
+    obtain ⟨v,id,x,w,g,rep,out,nxt⟩ :=
+      Pull.one_run h port y.ready cache lt un (y.clean rfl) lst f y.reply.id y.grows
+    have part := r.seq (hit x y.reply pos y.ready.waiting.lists.lt)
+    have ret : Returned z s v stop :=
+      ⟨ed.regs.trans w.regs,ed.edit.trans w.edit,w.parent.trans ed.parent,
+        fun p l h => (w.lanes _ l h).trans (ed.lanes _ l h)⟩
+    simp only [lst,Record.bind_plays,Record.play_pure,List.append_nil]
+    refine ⟨v,_,part,?_,ret,g,rep,?_⟩
+    · exact charge_hit y.bill hist pk (play h (atPort ctx k i 0 pk.1.val pk.2.val)).2 qs _
+    · exact .join width sl sr port nxt.waiting out nxt.leftTree nxt.rightTree
+
+end Lazy
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerLazyJoin
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool Next Account weight rate used credit failure)
+namespace Lazy
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem join_step (a : Pool layout ctx s stop tl tr k i e p)
+    (port : Port ctx k i base tree false) (d : CacheAt z s base tree hist e)
+    (width : z.length=3*z.cap) (sl : left.length<8192) (sr : right.length<8192)
+    (fr : s.getReg .x1=w z.base) (cl : (Advance.joined hist e).clean=true)
+    (xl : Next h ctx (program n) tl (k-1) (2*i) n)
+    (xr : Next h ctx (program n) tr (k-1) (2*i+1) n) (bound : n≤8) :
+    let tr₀ := Tr.join b z.cap tl tr
+    let st₀ := Advance.joined hist e
+    let o := play h (nextM ctx tr₀ k i st₀).run
+    ∃ t c, Covers h (program (n+1)) s t c o.1 ∧ Account (n+1) c st₀ o.2.2 o.2.1 ∧
+      Returned z s t stop ∧ Rise st₀ o.2.2 o.2.1 ∧
+      Reply t (ticket (prior o.2.2).length o.2.1) o.2.2.clean ∧ Live ctx t z stop tr₀ k i o.2.2 := by
+  have hdr := a.waiting.header.toHeader
+  have slots : z.slots≠0 := by rw [layout.buckets];positivity
+  let u := openNode.next (Batch.test.next s)
+  have next : Pool layout ctx u stop tl tr k i e p := a.copy rfl
+  have d₀ : CacheAt z (Batch.test.next s) base tree hist e :=
+    d.copy (fun _ _ => rfl) (fun _ _ _ => rfl)
+  have d₁ : CacheAt z u base tree hist e := d.copy (fun _ _ => rfl) (fun _ _ _ => rfl)
+  obtain ⟨_,r₁,_⟩ := Batch.test_run h hdr fr
+  obtain ⟨o,r₂,test⟩ := open_run h (s:=Batch.test.next s) fr (a.copy (t:=Batch.test.next s)
+    rfl).waiting.header.toHeader d₀
+  have keep : Clobber s u 3 30 := r₁.trans r₂
+  have size : Advance.oneLeaf.length+2 < 2^18 := by rw [fixed.1];decide
+  have small : (Advance.fail.reserve 4).length+2 < 2^18 := by rw [fixed.2.2.2.1];decide
+  rw [program]
+  by_cases lt : hist.length<z.cap
+  · obtain ⟨un,clean⟩ := Advance.clean_join.mp cl
+    obtain ⟨t,c,g,bill,y,res,reply,live⟩ := visit_run next port d₁ width sl sr fr clean un lt
+      xl xr (short bound).1
+    have check := Bool.eq_false_iff.mpr (mt test.mp lt.ne)
+    have run := Batch.guard_join h hdr fr slots size (Covers.pre o (Covers.no check small g))
+    exact ⟨_,15+c,run.relax (by omega),bill,⟨keep.trans y.regs,
+      fun _ l r p q => y.edit _ l r p q,y.parent,fun _ l r => y.lanes _ l r⟩,res,reply,live⟩
+  · have check := test.mpr (by have := d.bound;omega)
+    obtain ⟨run,r,reply⟩ := Advance.fail_run h u
+    have cov := Batch.guard_join h hdr fr slots size (Covers.nop
+      (o.seq (Exec.yes check (short bound).2.2 run)))
+    dsimp only
+    rw [Advance.joined,nextM,if_neg lt,Record.play_pure]
+    have live : Live ctx (Advance.fail.next u) z stop (.join b z.cap tl tr) k i
+        (Advance.joined hist e) := by
+      have w : Live ctx u z stop (.join b z.cap tl tr) k i (Advance.joined hist e) :=
+        .join width sl sr port next.waiting d₁ next.leftTree next.rightTree
+      exact w.copy (Batch.quiet rfl)
+    refine ⟨_,19,cov.relax (by decide),?_,⟨keep.trans (r.wider (by decide) (by decide)),
+      fun _ _ _ _ _ => rfl,rfl,fun _ _ _ => rfl⟩,.same _,?_,live⟩
+    · simp only [Account,Option.isSome_none,Bool.false_eq_true,if_false,Fill.failure];omega
+    · change Reply _ 0 (Advance.joined hist e).clean
+      rw [cl];exact reply
+
+end Lazy
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerLazyAll
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open Queue (atPos Deck Track Loaded Touched bins tagOf which Pass every)
+open Heap (Block Channel Fork Before)
+open Dir (code pairID)
+open Strip (Packed Fits)
+open A156.Sign.Compact (Column)
+open Record (Data get_index ptr)
+open Gather (Page Change Pivot Target Produced Valid pivot mv slice)
+open Discover (Piece Out)
+open Clear (Heads)
+open Layout (fetch fetch_ok fetch_next headerOK as_rd)
+open Dir (Arena Covered Entries keys PairsFit)
+open Record (Cache outputs)
+open Merge (fList cList)
+open Witness (Supports Rep)
+open Join (Effect Stage)
+open Compress (fromHash toHash Port Inputs Words stamp atPort)
+open Record (Destination Extended Catalog Preserved)
+open Advance (Live Quiet CacheAt Waiting closed Reply Rise Display Lists lhs rhs Counters Returned ticket)
+open Offer (add_left add_right Edit)
+open Advance (frontL frontR rest)
+open Fill (Pool Next Account weight rate used credit failure)
+namespace Lazy
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {g : Deck} {col bias shift : Nat} {z : Block}
+  {α : Type} {zs ys : List α} {v : α} {f : α → Nat} {xs ns ms : List Node}
+variable {left right child : Block} {ch : Channel} {o : Bool} {lo hi lo' hi' : Nat}
+    {cs : Nat → List Nat} {gs : Deck} {val : α → Node} {ds : List Nat} {key : Node}
+    {ls rs : List Node} {ls' rs' : List VT} {ps : List Pair}
+variable {rev : Bool} {h₀ : Half} {gL gR : Deck} {child' : Block}
+variable {layout : Fork z left right b} {other : Block} {nt it : Nat}
+variable {vs xs' ys' pre : List VT} {x₀ y₀ : VT} {d : Before z right}
+variable {e : Half}
+variable {base tree : Nat} {v₀ : VT} {ts : List Pick}
+variable {dst : Nat} {qs : List Pair}
+variable {hist out : Entries} {pair : Pair} {pk : Pick} {stop : Nat}
+  {ctx : Ctx} {tip : Bool}
+variable {vs : List Node} {endAt : Nat}
+variable {nl nr v : Node} {g : Arena} {mode : Bool} {xys : List Nat}
+variable {more : List VT} {x₀ : VT} {p' q' : Nat}
+open Witness (lows)
+
+variable {ready dirty ok : Bool} {st st' : St} {tr tl tr' : Tr} {pick : Option VT}
+
+open A156.P2.Hard (prior)
+
+variable {p' q' : Nat} {hs : List Pick} {lSt rSt : St} {dl dr : Before z child}
+
+theorem leaf_charge (a : Account n 532 st st' pick) : Account (n+1) 539 st st' pick := by
+  unfold Account at a ⊢
+  cases e : pick.isSome <;>
+    simp only [e,Bool.false_eq_true,if_false,if_true,Fill.rate,Fill.failure,credit] at a ⊢ <;> omega
+
+theorem leaf_step (h : Hash) (ctx : Ctx) (m k i n : Nat) (bound : n≤8) :
+    Next h ctx (program n) (.tip m) k i n := by
+  intro z stop st s a cl fr
+  cases n with
+  | zero =>
+    obtain ⟨t,r,b,j,g,x,v⟩ := Fill.leaf (m:=0) h s a cl fr
+    exact ⟨_,_,r,b,j,g,x,v⟩
+  | succ n =>
+    have hdr := a.limits.2.2.2.2
+    have slots : z.slots=0 := by cases a with | tip _ _ _ d => exact d.header.low
+    obtain ⟨_,reg,_⟩ := Batch.test_run h hdr fr
+    obtain ⟨t,r,b,j,g,x,v⟩ := Fill.leaf (m:=n) h (Batch.test.next s)
+      (a.copy (Batch.quiet rfl)) cl fr
+    rw [program]
+    exact ⟨_,539,Batch.guard_leaf h hdr fr slots (short (n:=n) (by omega)).2.1 r,leaf_charge b,
+      ⟨reg.trans j.regs,fun _ l h q y => j.edit _ l h q y,j.parent,
+        fun _ l h => j.lanes _ l h⟩,g,x,v⟩
+
+theorem next (h : Hash) (depth : (plan tr).height ≤ n) (bound : n≤8) :
+    Next h ctx (program n) tr k i n := by
+  induction n generalizing tr k i with
+  | zero =>
+    cases tr with
+    | tip => exact leaf_step _ _ _ _ _ _ bound
+    | join => simp only [plan] at depth;omega
+  | succ n ih =>
+    cases tr with
+    | tip => exact leaf_step _ _ _ _ _ _ bound
+    | join b m tl tr =>
+      simp only [plan] at depth
+      intro z stop st s a cl fr
+      cases a with
+      | join width sl sr port wait cache dl dr =>
+        exact join_step ⟨wait,dl,dr⟩ port cache width sl sr fr cl
+          (ih (by omega) (by omega)) (ih (by omega) (by omega)) (by omega)
+
+theorem root_fill (h : Hash) (a : Pool layout ctx s stop tl tr k 0 e p)
+    (cl : closed e=true) (fr : s.getReg .x1=w z.base)
+    (dl : (plan tl).height≤8) (dr : (plan tr).height≤8) :
+    let o := Fill.result h ctx b tl tr k 0 (tl.cap+tr.cap) e
+    ∃ t c j, Covers h (Fill.fill (program 8)) s t (8+c) o.1 ∧
+      Fill.Exit layout ctx s t stop tl tr k 0 8 c e o.2.1 o.2.2 j :=
+  Fill.run a fr cl (next h dl (le_refl _)) (next h dr (le_refl _)) (short (le_refl 8)).1
+
+theorem root_valid : Emit.valid (Fill.fill (program 8))=true := by
+  apply Fill.fill_ok valid <;> rw [length] <;> decide +kernel
+
+theorem root_batch : Emit.valid (Batch.branch (Batch.all 8))=true := by
+  have u : Emit.valid (cycle Batch.done (Batch.all 8++Batch.move))=true := by
+    apply Batch.repeat_ok (by rw [Emit.valid_append,Batch.valid,Batch.move_valid.1];rfl)
+    rw [List.length_append,Batch.length_all,Batch.move_valid.2]
+    decide +kernel
+  rw [Batch.branch,Emit.valid_append,u]
+  decide +kernel
+
+end Lazy
+
+end A156.Sign
+
+end
+

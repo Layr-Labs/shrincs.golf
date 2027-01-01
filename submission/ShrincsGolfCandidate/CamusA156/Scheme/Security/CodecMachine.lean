@@ -85,8 +85,8 @@ def getU64 (src : Nat→ Nat) (bitPos : Nat) : UInt64 :=
  else
   acc
 def initLimbs (src : Nat→ Nat) : List Nat :=
- (List.range 40).map (fun i=>src (646 + i) / 2 ^ 23 + 512 * (src (647 + i) % 2 ^ 23))
- ++ [src 686 / 2 ^ 23]
+ (List.range 40).map (fun i=>src (646 + i) / 2 ^ 18 + 16384 * (src (647 + i) % 2 ^ 18))
+ ++ [src 686 / 2 ^ 18]
 def limbsVal : List Nat→ Nat
  | []=>0
  | d :: ds=>d + base * limbsVal ds
@@ -97,9 +97,9 @@ def divLimbsDesc : List Nat→ Nat × List Nat
   let s:=step remHigh d
   (s % groupRadix,(s / groupRadix) :: qsHigh)
 def unpackFour (r : Nat) : List Nat :=
- let a:=r / 23104
- let lo:=r % 23104
- [lo % 152,lo / 152,a % 152,a / 152]
+ let a:=r / 22500
+ let lo:=r % 22500
+ [lo % 150,lo / 150,a % 150,a / 150]
 def runPassesAux (v : List Nat) (digs : List Nat) : (j : Nat)→ List Nat × List Nat
  | 0=>(v,digs)
  | j + 1 =>
@@ -119,15 +119,15 @@ def decodeFromPasses (src : Nat→ Nat) (vFinal hiDigs : List Nat) : Option Wire
  if v2 ≠ 0∨tr ≥ side then
    none
  else
-   let n0:=tr % 8; let t1:=tr / 8
-   let n1:=t1 % 8; let t2:=t1 / 8
+   let n0:=tr % 9; let t1:=tr / 9
+   let n1:=t1 % 9; let t2:=t1 / 9
    let n2:=t2 % 9; let t3:=t2 / 9
    let n3:=t3 % 12; let t4:=t3 / 12
    let n4:=t4 % 33; let t5:=t4 / 33
-   let qhi0:=t5 % 175; let t6:=t5 / 175
-   let qhi1:=t6 % 201; let t7:=t6 / 201
-   let qhi2:=t7 % 177; let t8:=t7 / 177
-   let qhi3:=t8 % 201; let qhi4:=t8 / 201
+   let qhi0:=t5 % 163; let t6:=t5 / 163
+   let qhi1:=t6 % 206; let t7:=t6 / 206
+   let qhi2:=t7 % 161; let t8:=t7 / 161
+   let qhi3:=t8 % 206; let qhi4:=t8 / 206
    let salt0:=getU64 src 0
    let salt1:=getU64 src 64 &&& mask64 33
    let chain : Fin 132 → NodeABI := fun i =>
@@ -142,7 +142,7 @@ def decodeFromPasses (src : Nat→ Nat) (vFinal hiDigs : List Nat) : Option Wire
      if w.val < 64 then
        getU64 src (16069 + 64 * w.val)
      else if w.val=64 then
-       getU64 src 20165 &&& mask64 30
+       getU64 src 20165 &&& mask64 25
      else
        0
    let matched : Fin 36 → UInt8 := fun i =>
@@ -154,20 +154,20 @@ def decodeFromPasses (src : Nat→ Nat) (vFinal hiDigs : List Nat) : Option Wire
      | 3=>UInt8.ofNat n3
      | _=>UInt8.ofNat n4
    let quotLo : Fin 5 → UInt64 := fun k => match k.val with
-     | 0=>getU64 src 20195
-     | 1=>getU64 src 20279
-     | 2=>getU64 src 20383
-     | 3=>getU64 src 20487
-     | _=>getU64 src 20591
+     | 0=>getU64 src 20190
+     | 1=>getU64 src 20274
+     | 2=>getU64 src 20378
+     | 3=>getU64 src 20482
+     | _=>getU64 src 20586
    let quotHi : Fin 5 → UInt64 := fun k => match k.val with
-     | 0=>(getU64 src 20259 &&& mask64 20) ||| (UInt64.ofNat qhi0 <<< 20)
-     | 1=>(getU64 src 20343 &&& mask64 40) ||| (UInt64.ofNat qhi1 <<< 40)
-     | 2=>(getU64 src 20447 &&& mask64 40) ||| (UInt64.ofNat qhi2 <<< 40)
-     | 3=>(getU64 src 20551 &&& mask64 40) ||| (UInt64.ofNat qhi3 <<< 40)
-     | _=>(getU64 src 20655 &&& mask64 40) ||| (UInt64.ofNat qhi4 <<< 40)
+     | 0=>(getU64 src 20254 &&& mask64 20) ||| (UInt64.ofNat qhi0 <<< 20)
+     | 1=>(getU64 src 20338 &&& mask64 40) ||| (UInt64.ofNat qhi1 <<< 40)
+     | 2=>(getU64 src 20442 &&& mask64 40) ||| (UInt64.ofNat qhi2 <<< 40)
+     | 3=>(getU64 src 20546 &&& mask64 40) ||| (UInt64.ofNat qhi3 <<< 40)
+     | _=>(getU64 src 20650 &&& mask64 40) ||| (UInt64.ofNat qhi4 <<< 40)
    some { salt0,salt1,chain,stream,matched,nonce,quotLo,quotHi }
 def decodeC (xs : List UInt8) : Option WireABI :=
- if xs.length ≠ 2746 then
+ if xs.length ≠ 2745 then
   none
  else
   let src:=srcWord xs
@@ -436,16 +436,16 @@ theorem limbsVal_of_limbs (n k : Nat) :
   simp only [limbsVal,Nat.mul_zero,Nat.add_zero]
   unfold limb
   rw [Nat.pow_succ,Nat.mod_mul]
-theorem initLimbs_spec (xs : List UInt8) (hlen : xs.length=2746) :
+theorem initLimbs_spec (xs : List UInt8) (hlen : xs.length=2745) :
    (initLimbs (srcWord xs)).length=41 ∧
    (∀ d ∈ initLimbs (srcWord xs),d < base) ∧
    limbsVal (initLimbs (srcWord xs))=stage (load xs) 0:=by
  have hload : (load xs).toNat=little xs:=load_value xs hlen
  have hlt : little xs < 2 ^ width:=by
    rw [← hload]; exact (load xs).isLt
- have hstage0 : stage (load xs) 0=little xs / 2 ^ 20695:=by
-   change (load xs).toNat / 2 ^ 20695=_; rw [hload]
- have hmap : initLimbs (srcWord xs)=(List.range 41).map (limb (little xs / 2 ^ 20695)):=by
+ have hstage0 : stage (load xs) 0=little xs / 2 ^ 20690:=by
+   change (load xs).toNat / 2 ^ 20690=_; rw [hload]
+ have hmap : initLimbs (srcWord xs)=(List.range 41).map (limb (little xs / 2 ^ 20690)):=by
    unfold initLimbs
    have h41 : List.range 41=List.range 40 ++ [40]:=List.range_succ
    rw [h41,List.map_append,List.map_singleton]
@@ -463,7 +463,7 @@ theorem initLimbs_spec (xs : List UInt8) (hlen : xs.length=2746) :
    rcases hd with ⟨i,_,rfl⟩
    exact Nat.mod_lt _ (by decide)
  · rw [hmap,hstage0,limbsVal_of_limbs]
-   have hhi : little xs / 2 ^ 20695 < 2 ^ 1273:=by
+   have hhi : little xs / 2 ^ 20690 < 2 ^ 1270:=by
      rw [← hstage0]; exact high_bound (load xs)
    exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hhi (by decide +kernel))
 def divStepsLt62 : List Nat→ Prop
@@ -503,24 +503,24 @@ theorem divLimbsDesc_spec (ds : List Nat) (hds : ∀ d ∈ ds,d < base) :
      rw [hcomm,hdiv.2]
 theorem unpackFour_spec {r : Nat} (hr : r < groupRadix) :
     (unpackFour r).length=4 ∧
-    ∀ m < 4,(unpackFour r).getD m 0=(r / 152 ^ m) % 152:=by
+    ∀ m < 4,(unpackFour r).getD m 0=(r / 150 ^ m) % 150:=by
   unfold unpackFour
-  have hg : groupRadix=152 ^ 4:=factors.2.2.1
+  have hg : groupRadix=150 ^ 4:=factors.2.2.1
   rw [hg] at hr
   refine ⟨rfl,?_⟩
   intro m hm
   match m with
   | 0 =>
-    change r % 23104 % 152=r / 152 ^ 0 % 152
+    change r % 22500 % 150=r / 150 ^ 0 % 150
     omega
   | 1 =>
-    change r % 23104 / 152=r / 152 ^ 1 % 152
+    change r % 22500 / 150=r / 150 ^ 1 % 150
     omega
   | 2 =>
-    change r / 23104 % 152=r / 152 ^ 2 % 152
+    change r / 22500 % 150=r / 150 ^ 2 % 150
     omega
   | 3 =>
-    change r / 23104 / 152=r / 152 ^ 3 % 152
+    change r / 22500 / 150=r / 150 ^ 3 % 150
     omega
   | _ + 4=>omega
 def allPassStepsLt62 (v0 : List Nat) : Nat→ Prop
@@ -530,13 +530,13 @@ def allPassStepsLt62 (v0 : List Nat) : Nat→ Prop
   divStepsLt62 ((runPassesAux v0 [] j).1.take (limbs j))
 theorem limbs_le_41 (j : Nat) (hj : j < 42) : limbs j ≤ 41:=by
  unfold limbs; omega
-theorem runPassesAux_spec (xs : List UInt8) (hlen : xs.length=2746) (j : Nat) (hj : j ≤ 42) :
+theorem runPassesAux_spec (xs : List UInt8) (hlen : xs.length=2745) (j : Nat) (hj : j ≤ 42) :
    (runPassesAux (initLimbs (srcWord xs)) [] j).1.length=41 ∧
    (∀ d ∈ (runPassesAux (initLimbs (srcWord xs)) [] j).1,d < base) ∧
    limbsVal (runPassesAux (initLimbs (srcWord xs)) [] j).1=stage (load xs) j ∧
    (runPassesAux (initLimbs (srcWord xs)) [] j).2.length=4 * j ∧
    (∀ k < 4 * j,(runPassesAux (initLimbs (srcWord xs)) [] j).2.getD k 0 =
-     (stage (load xs) 0 / 152 ^ k) % 152) ∧
+     (stage (load xs) 0 / 150 ^ k) % 150) ∧
    allPassStepsLt62 (initLimbs (srcWord xs)) j:=by
  induction j with
  | zero =>
@@ -576,16 +576,16 @@ theorem runPassesAux_spec (xs : List UInt8) (hlen : xs.length=2746) (j : Nat) (h
    have hrem_stage : (divLimbsDesc (vPrev.take wid)).1=stage (load xs) j % groupRadix:=by
      rw [hrem_val,htake_val,hv_val]
    have hstage_j : stage (load xs) j=stage (load xs) 0 / groupRadix ^ j:=by
-     rw [stage_formula (load xs) j,show stage (load xs) 0=(load xs).toNat / 2 ^ 20695 from rfl,
+     rw [stage_formula (load xs) j,show stage (load xs) 0=(load xs).toNat / 2 ^ 20690 from rfl,
        Nat.div_div_eq_div_mul]
      rfl
-   have hg_eq : groupRadix=152 ^ 4:=factors.2.2.1
+   have hg_eq : groupRadix=150 ^ 4:=factors.2.2.1
    change ((divLimbsDesc (vPrev.take wid)).2 ++ vPrev.drop wid).length=41 ∧
      (∀ d ∈ (divLimbsDesc (vPrev.take wid)).2 ++ vPrev.drop wid,d < base) ∧
      limbsVal ((divLimbsDesc (vPrev.take wid)).2 ++ vPrev.drop wid)=stage (load xs) (j + 1) ∧
      (digsPrev ++ unpackFour (divLimbsDesc (vPrev.take wid)).1).length=4 * (j + 1) ∧
      (∀ k < 4 * (j + 1),(digsPrev ++ unpackFour (divLimbsDesc (vPrev.take wid)).1).getD k 0 =
-       (stage (load xs) 0 / 152 ^ k) % 152) ∧
+       (stage (load xs) 0 / 150 ^ k) % 150) ∧
      (allPassStepsLt62 (initLimbs (srcWord xs)) j∧divStepsLt62 (vPrev.take wid))
    refine ⟨hnext_len,hnext_b,hnext_val,by rw [List.length_append,hd_len,hu_len]; omega,?_,⟨hsteps,hstep62⟩⟩
    intro k hk
@@ -597,14 +597,14 @@ theorem runPassesAux_spec (xs : List UInt8) (hlen : xs.length=2746) (j : Nat) (h
    · have hm : k - 4 * j < 4 := by omega
      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), hd_len',
        ← List.getD_eq_getElem?_getD,hu_eq (k - 4 * j) hm,hrem_stage,hstage_j]
-     have hpow_g : groupRadix ^ j=152 ^ (4 * j):=by rw [hg_eq,← Nat.pow_mul]
-     have hpow_k : 152 ^ k=152 ^ (4 * j) * 152 ^ (k - 4 * j):=by
+     have hpow_g : groupRadix ^ j=150 ^ (4 * j):=by rw [hg_eq,← Nat.pow_mul]
+     have hpow_k : 150 ^ k=150 ^ (4 * j) * 150 ^ (k - 4 * j):=by
        rw [← Nat.pow_add]; congr 1; omega
-     have hdiv_mod : ∀ (x m : Nat),m < 4→ (x % 152 ^ 4 / 152 ^ m) % 152=(x / 152 ^ m) % 152:=by
+     have hdiv_mod : ∀ (x m : Nat),m < 4→ (x % 150 ^ 4 / 150 ^ m) % 150=(x / 150 ^ m) % 150:=by
        intro x m hm'
-       have hsplit : 152 ^ 4=152 ^ m * (152 * 152 ^ (3 - m)):=by
+       have hsplit : 150 ^ 4=150 ^ m * (150 * 150 ^ (3 - m)):=by
          rw [← Nat.pow_succ',← Nat.pow_add]; congr 1; omega
-       have hpos1 : 0 < 152 ^ m:=Nat.pow_pos (by decide)
+       have hpos1 : 0 < 150 ^ m:=Nat.pow_pos (by decide)
        rw [hsplit,Nat.mod_mul,Nat.add_mul_div_left _ _ hpos1,
          Nat.div_eq_of_lt (Nat.mod_lt _ hpos1),Nat.zero_add,
          Nat.mod_mul_right_mod]
@@ -638,18 +638,18 @@ private theorem extract_final_trailer (vF : List Nat) (s42 : Nat)
    | []=>simp at hv_len
    | [_]=>simp at hv_len
  exact ⟨hv2,hv01⟩
-theorem runPasses_final_trailer (xs : List UInt8) (hlen : xs.length=2746) :
+theorem runPasses_final_trailer (xs : List UInt8) (hlen : xs.length=2745) :
   (runPasses (initLimbs (srcWord xs))).1.getD 2 0=0 ∧
   (runPasses (initLimbs (srcWord xs))).1.getD 0 0 +
    base * (runPasses (initLimbs (srcWord xs))).1.getD 1 0=stage (load xs) 42 ∧
   (runPasses (initLimbs (srcWord xs))).2.length=168 ∧
   (∀ k < 168,(runPasses (initLimbs (srcWord xs))).2.getD k 0 =
-   (little xs / (2 ^ 20695 * 152 ^ k)) % 152):=by
+   (little xs / (2 ^ 20690 * 150 ^ k)) % 150):=by
  have hspec:=runPassesAux_spec xs hlen 42 (Nat.le_refl 42)
  obtain ⟨hv2,hv01⟩:=extract_final_trailer _ _ hspec.1 hspec.2.2.1 (last_quotient (load xs))
  refine ⟨hv2,hv01,hspec.2.2.2.1,fun k hk => ?_⟩
  exact (hspec.2.2.2.2.1 k hk).trans (by
-  rw [show stage (load xs) 0=(load xs).toNat / 2 ^ 20695 from rfl,
+  rw [show stage (load xs) 0=(load xs).toNat / 2 ^ 20690 from rfl,
    load_value xs hlen,Nat.div_div_eq_div_mul])
 private theorem decodeFromPasses_none_iff (src : Nat→ Nat) (vFinal hiDigs : List Nat) (s42 : Nat)
    (hv2 : vFinal.getD 2 0=0) (hv01 : vFinal.getD 0 0 + base * vFinal.getD 1 0=s42) :
@@ -662,7 +662,7 @@ private theorem decodeFromPasses_none_iff (src : Nat→ Nat) (vFinal hiDigs : Li
  · rw [if_neg (by omega)]; simp [htr]
 theorem decodeC_none_iff (xs : List UInt8) :
    decodeC xs=none ↔ decodeBytes xs=none:=by
- by_cases hlen : xs.length=2746
+ by_cases hlen : xs.length=2745
  · obtain ⟨hv2,hv01,_,_⟩:=runPasses_final_trailer xs hlen
    unfold decodeC
    rw [if_neg (by omega)]
@@ -711,20 +711,20 @@ theorem radixSum_digit {n r : Nat} (hr : 0 < r) (f : Fin n→ Fin r) (i : Fin n)
       rw [Nat.add_mul_div_left _ _ hr,Nat.div_eq_of_lt (f 0).isLt,Nat.zero_add]
       exact ih (fun t=>f t.succ) j
 def trailerFold (v : CodecValue) : Nat :=
- v.nonces.n0.val + 8 * (
- v.nonces.n1.val + 8 * (
+ v.nonces.n0.val + 9 * (
+ v.nonces.n1.val + 9 * (
  v.nonces.n2.val + 9 * (
  v.nonces.n3.val + 12 * (
  v.nonces.n4.val + 33 * (
- (v.quot .top).hi.val + 175 * (
- (v.quot .layer0).hi.val + 201 * (
- (v.quot .layer1).hi.val + 177 * (
- (v.quot .layer2).hi.val + 201 * (
- (v.quot .layer3).hi.val + 158 * 0)))))))))
+ (v.quot .top).hi.val + 163 * (
+ (v.quot .layer0).hi.val + 206 * (
+ (v.quot .layer1).hi.val + 161 * (
+ (v.quot .layer2).hi.val + 206 * (
+ (v.quot .layer3).hi.val + 161 * 0)))))))))
 def expectedRank (v : CodecValue) : Nat :=
  v.salt.val + 2 ^ 97 * (
  radixFold (fun i=>(v.chain i).lo) (
- v.stream.toNat + 2 ^ 4126 * (
+ v.stream.toNat + 2 ^ 4121 * (
  (v.quot .top).lo.val + 2 ^ 84 * (
  (v.quot .layer0).lo.val + 2 ^ 104 * (
  (v.quot .layer1).lo.val + 2 ^ 104 * (
@@ -737,7 +737,7 @@ theorem rank_wireView_put (v : CodecValue) :
   rank fields (wireView.put v)=expectedRank v:=rfl
 theorem encodeBytes_little (v : CodecValue) :
   little (encodeBytes v)=expectedRank v:=by
- have hlen : (encodeBytes v).length=2746:=length_encodeBytes v
+ have hlen : (encodeBytes v).length=2745:=length_encodeBytes v
  have h1 : little (encodeBytes v)=(load (encodeBytes v)).toNat:=(load_value _ hlen).symm
  rw [h1,encodeBytes,load_emit,encode,write]
  change (BitVec.ofNat width (rank fields (wireView.put v))).toNat=expectedRank v
@@ -747,42 +747,42 @@ def lowPart (v : CodecValue) : Nat :=
  v.salt.val
  + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo)
  + 2 ^ 16069 * v.stream.toNat
- + 2 ^ 20195 * (v.quot .top).lo.val
- + 2 ^ 20279 * (v.quot .layer0).lo.val
- + 2 ^ 20383 * (v.quot .layer1).lo.val
- + 2 ^ 20487 * (v.quot .layer2).lo.val
- + 2 ^ 20591 * (v.quot .layer3).lo.val
+ + 2 ^ 20190 * (v.quot .top).lo.val
+ + 2 ^ 20274 * (v.quot .layer0).lo.val
+ + 2 ^ 20378 * (v.quot .layer1).lo.val
+ + 2 ^ 20482 * (v.quot .layer2).lo.val
+ + 2 ^ 20586 * (v.quot .layer3).lo.val
 def highPart (v : CodecValue) : Nat :=
  radixSum (fun i=>(v.chain i).hi)
- + 152 ^ 132 * radixSum v.matched
- + 152 ^ 168 * trailerFold v
+ + 150 ^ 132 * radixSum v.matched
+ + 150 ^ 168 * trailerFold v
 theorem add_mul_lt {a b p q : Nat} (ha : a < p) (hb : b < q) : a + p * b < p * q:=by
   have hm : p * (b + 1) ≤ p * q:=Nat.mul_le_mul_left p hb
   rw [Nat.mul_succ,Nat.add_comm (p * b) p] at hm
   exact Nat.lt_of_lt_of_le (Nat.add_lt_add_right ha (p * b)) hm
 theorem expectedRank_split (v : CodecValue) :
-  expectedRank v=lowPart v + 2 ^ 20695 * highPart v:=by
+  expectedRank v=lowPart v + 2 ^ 20690 * highPart v:=by
  unfold expectedRank lowPart highPart
  rw [radixFold_eq (fun i=>(v.chain i).lo),
   radixFold_eq (fun i=>(v.chain i).hi),
   radixFold_eq v.matched]
  have hp1 : (2 ^ 121) ^ 132=2 ^ 15972:=by rw [← Nat.pow_mul]
  have hp2 : 2 ^ 97 * 2 ^ 15972=2 ^ 16069:=by rw [← Nat.pow_add]
- have hp3 : 2 ^ 16069 * 2 ^ 4126=2 ^ 20195:=by rw [← Nat.pow_add]
- have hp4 : 2 ^ 20195 * 2 ^ 84=2 ^ 20279:=by rw [← Nat.pow_add]
- have hp5 : 2 ^ 20279 * 2 ^ 104=2 ^ 20383:=by rw [← Nat.pow_add]
- have hp6 : 2 ^ 20383 * 2 ^ 104=2 ^ 20487:=by rw [← Nat.pow_add]
- have hp7 : 2 ^ 20487 * 2 ^ 104=2 ^ 20591:=by rw [← Nat.pow_add]
- have hp8 : 2 ^ 20591 * 2 ^ 104=2 ^ 20695:=by rw [← Nat.pow_add]
- have hp9 : 152 ^ 132 * 152 ^ 36=152 ^ 168:=by rw [← Nat.pow_add]
+ have hp3 : 2 ^ 16069 * 2 ^ 4121=2 ^ 20190:=by rw [← Nat.pow_add]
+ have hp4 : 2 ^ 20190 * 2 ^ 84=2 ^ 20274:=by rw [← Nat.pow_add]
+ have hp5 : 2 ^ 20274 * 2 ^ 104=2 ^ 20378:=by rw [← Nat.pow_add]
+ have hp6 : 2 ^ 20378 * 2 ^ 104=2 ^ 20482:=by rw [← Nat.pow_add]
+ have hp7 : 2 ^ 20482 * 2 ^ 104=2 ^ 20586:=by rw [← Nat.pow_add]
+ have hp8 : 2 ^ 20586 * 2 ^ 104=2 ^ 20690:=by rw [← Nat.pow_add]
+ have hp9 : 150 ^ 132 * 150 ^ 36=150 ^ 168:=by rw [← Nat.pow_add]
  rw [hp1]
  simp only [Nat.mul_add,← Nat.mul_assoc,hp2,hp3,hp4,hp5,hp6,hp7,hp8,hp9,Nat.add_assoc]
-theorem lowPart_lt (v : CodecValue) : lowPart v < 2 ^ 20695:=by
+theorem lowPart_lt (v : CodecValue) : lowPart v < 2 ^ 20690:=by
  unfold lowPart
  have h0 : v.salt.val < 2 ^ 97:=v.salt.isLt
  have h1 : radixSum (fun i=>(v.chain i).lo) < 2 ^ 15972:=by
   simpa [← Nat.pow_mul] using radixSum_lt (fun i=>(v.chain i).lo)
- have h2 : v.stream.toNat < 2 ^ 4126:=v.stream.isLt
+ have h2 : v.stream.toNat < 2 ^ 4121:=v.stream.isLt
  have h3 : (v.quot .top).lo.val < 2 ^ 84:=(v.quot .top).lo.isLt
  have h4 : (v.quot .layer0).lo.val < 2 ^ 104:=(v.quot .layer0).lo.isLt
  have h5 : (v.quot .layer1).lo.val < 2 ^ 104:=(v.quot .layer1).lo.isLt
@@ -790,23 +790,23 @@ theorem lowPart_lt (v : CodecValue) : lowPart v < 2 ^ 20695:=by
  have h7 : (v.quot .layer3).lo.val < 2 ^ 104:=(v.quot .layer3).lo.isLt
  have s1 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) < 2 ^ 16069:=by
   rw [show 2 ^ 16069=2 ^ 97 * 2 ^ 15972 by rw [← Nat.pow_add]]; exact add_mul_lt h0 h1
- have s2 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat < 2 ^ 20195:=by
-  rw [show 2 ^ 20195=2 ^ 16069 * 2 ^ 4126 by rw [← Nat.pow_add]]; exact add_mul_lt s1 h2
+ have s2 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat < 2 ^ 20190:=by
+  rw [show 2 ^ 20190=2 ^ 16069 * 2 ^ 4121 by rw [← Nat.pow_add]]; exact add_mul_lt s1 h2
  have s3 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-   + 2 ^ 20195 * (v.quot .top).lo.val < 2 ^ 20279:=by
-  rw [show 2 ^ 20279=2 ^ 20195 * 2 ^ 84 by rw [← Nat.pow_add]]; exact add_mul_lt s2 h3
+   + 2 ^ 20190 * (v.quot .top).lo.val < 2 ^ 20274:=by
+  rw [show 2 ^ 20274=2 ^ 20190 * 2 ^ 84 by rw [← Nat.pow_add]]; exact add_mul_lt s2 h3
  have s4 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-   + 2 ^ 20195 * (v.quot .top).lo.val + 2 ^ 20279 * (v.quot .layer0).lo.val < 2 ^ 20383:=by
-  rw [show 2 ^ 20383=2 ^ 20279 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt s3 h4
+   + 2 ^ 20190 * (v.quot .top).lo.val + 2 ^ 20274 * (v.quot .layer0).lo.val < 2 ^ 20378:=by
+  rw [show 2 ^ 20378=2 ^ 20274 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt s3 h4
  have s5 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-   + 2 ^ 20195 * (v.quot .top).lo.val + 2 ^ 20279 * (v.quot .layer0).lo.val
-   + 2 ^ 20383 * (v.quot .layer1).lo.val < 2 ^ 20487:=by
-  rw [show 2 ^ 20487=2 ^ 20383 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt s4 h5
+   + 2 ^ 20190 * (v.quot .top).lo.val + 2 ^ 20274 * (v.quot .layer0).lo.val
+   + 2 ^ 20378 * (v.quot .layer1).lo.val < 2 ^ 20482:=by
+  rw [show 2 ^ 20482=2 ^ 20378 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt s4 h5
  have s6 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-   + 2 ^ 20195 * (v.quot .top).lo.val + 2 ^ 20279 * (v.quot .layer0).lo.val
-   + 2 ^ 20383 * (v.quot .layer1).lo.val + 2 ^ 20487 * (v.quot .layer2).lo.val < 2 ^ 20591:=by
-  rw [show 2 ^ 20591=2 ^ 20487 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt s5 h6
- rw [show 2 ^ 20695=2 ^ 20591 * 2 ^ 104 by rw [← Nat.pow_add]]
+   + 2 ^ 20190 * (v.quot .top).lo.val + 2 ^ 20274 * (v.quot .layer0).lo.val
+   + 2 ^ 20378 * (v.quot .layer1).lo.val + 2 ^ 20482 * (v.quot .layer2).lo.val < 2 ^ 20586:=by
+  rw [show 2 ^ 20586=2 ^ 20482 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt s5 h6
+ rw [show 2 ^ 20690=2 ^ 20586 * 2 ^ 104 by rw [← Nat.pow_add]]
  exact add_mul_lt s6 h7
 theorem div_mod_add_mul {a b r : Nat} (ha : a < r) :
     (a + r * b) % r=a∧(a + r * b) / r=b :=
@@ -814,12 +814,12 @@ theorem div_mod_add_mul {a b r : Nat} (ha : a < r) :
    by rw [Nat.add_mul_div_left _ _ (by omega),Nat.div_eq_of_lt ha,Nat.zero_add]⟩
 theorem trailerFold_lt (v : CodecValue) : trailerFold v < side:=by
  unfold trailerFold
- have h9 : (v.quot .layer3).hi.val + 158 * 0 < 158:=by
-  have : (v.quot .layer3).hi.val < 158:=(v.quot .layer3).hi.isLt; omega
- have h8:=add_mul_lt (show (v.quot .layer2).hi.val < 201 from (v.quot .layer2).hi.isLt) h9
- have h7:=add_mul_lt (show (v.quot .layer1).hi.val < 177 from (v.quot .layer1).hi.isLt) h8
- have h6:=add_mul_lt (show (v.quot .layer0).hi.val < 201 from (v.quot .layer0).hi.isLt) h7
- have h5:=add_mul_lt (show (v.quot .top).hi.val < 175 from (v.quot .top).hi.isLt) h6
+ have h9 : (v.quot .layer3).hi.val + 161 * 0 < 161:=by
+  have : (v.quot .layer3).hi.val < 161:=(v.quot .layer3).hi.isLt; omega
+ have h8:=add_mul_lt (show (v.quot .layer2).hi.val < 206 from (v.quot .layer2).hi.isLt) h9
+ have h7:=add_mul_lt (show (v.quot .layer1).hi.val < 161 from (v.quot .layer1).hi.isLt) h8
+ have h6:=add_mul_lt (show (v.quot .layer0).hi.val < 206 from (v.quot .layer0).hi.isLt) h7
+ have h5:=add_mul_lt (show (v.quot .top).hi.val < 163 from (v.quot .top).hi.isLt) h6
  have h4:=add_mul_lt v.nonces.n4.isLt h5
  have h3:=add_mul_lt v.nonces.n3.isLt h4
  have h2:=add_mul_lt v.nonces.n2.isLt h3
@@ -850,15 +850,15 @@ theorem pow_split_idx {r n : Nat} (i : Fin n) :
 theorem expectedRank_fields (v : CodecValue) :
    expectedRank v % 2 ^ 97=v.salt.val ∧
    (∀ i : Fin 132,(expectedRank v / 2 ^ (97 + 121 * i.val)) % 2 ^ 121=(v.chain i).lo.val) ∧
-   (expectedRank v / 2 ^ 16069) % 2 ^ 4126=v.stream.toNat ∧
-   (expectedRank v / 2 ^ 20195) % 2 ^ 84=(v.quot .top).lo.val ∧
-   (expectedRank v / 2 ^ 20279) % 2 ^ 104=(v.quot .layer0).lo.val ∧
-   (expectedRank v / 2 ^ 20383) % 2 ^ 104=(v.quot .layer1).lo.val ∧
-   (expectedRank v / 2 ^ 20487) % 2 ^ 104=(v.quot .layer2).lo.val ∧
-   (expectedRank v / 2 ^ 20591) % 2 ^ 104=(v.quot .layer3).lo.val ∧
-   (∀ i : Fin 132,(expectedRank v / (2 ^ 20695 * 152 ^ i.val)) % 152=(v.chain i).hi.val) ∧
-   (∀ i : Fin 36,(expectedRank v / (2 ^ 20695 * 152 ^ (132 + i.val))) % 152=(v.matched i).val) ∧
-   expectedRank v / (2 ^ 20695 * 152 ^ 168)=trailerFold v:=by
+   (expectedRank v / 2 ^ 16069) % 2 ^ 4121=v.stream.toNat ∧
+   (expectedRank v / 2 ^ 20190) % 2 ^ 84=(v.quot .top).lo.val ∧
+   (expectedRank v / 2 ^ 20274) % 2 ^ 104=(v.quot .layer0).lo.val ∧
+   (expectedRank v / 2 ^ 20378) % 2 ^ 104=(v.quot .layer1).lo.val ∧
+   (expectedRank v / 2 ^ 20482) % 2 ^ 104=(v.quot .layer2).lo.val ∧
+   (expectedRank v / 2 ^ 20586) % 2 ^ 104=(v.quot .layer3).lo.val ∧
+   (∀ i : Fin 132,(expectedRank v / (2 ^ 20690 * 150 ^ i.val)) % 150=(v.chain i).hi.val) ∧
+   (∀ i : Fin 36,(expectedRank v / (2 ^ 20690 * 150 ^ (132 + i.val))) % 150=(v.matched i).val) ∧
+   expectedRank v / (2 ^ 20690 * 150 ^ 168)=trailerFold v:=by
  have hsplit:=expectedRank_split v
  have hlow_lt:=lowPart_lt v
  have h0:=v.salt.isLt
@@ -870,11 +870,11 @@ theorem expectedRank_fields (v : CodecValue) :
  have h5:=(v.quot .layer1).lo.isLt
  have h6:=(v.quot .layer2).lo.isLt
  have h7:=(v.quot .layer3).lo.isLt
- have hhi_chain : radixSum (fun i=>(v.chain i).hi) < 152 ^ 132 :=
+ have hhi_chain : radixSum (fun i=>(v.chain i).hi) < 150 ^ 132 :=
    radixSum_lt (fun i=>(v.chain i).hi)
- have hhi_match : radixSum v.matched < 152 ^ 36 :=
+ have hhi_match : radixSum v.matched < 150 ^ 36 :=
    radixSum_lt v.matched
- have hhigh : expectedRank v / 2 ^ 20695=highPart v:=by
+ have hhigh : expectedRank v / 2 ^ 20690=highPart v:=by
    rw [hsplit,Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),Nat.div_eq_of_lt hlow_lt,Nat.zero_add]
  have hs_salt : expectedRank v % 2 ^ 97=v.salt.val:=by
    unfold expectedRank
@@ -892,115 +892,115 @@ theorem expectedRank_fields (v : CodecValue) :
    exact radixSum_digit (by decide : 0 < 2 ^ 121) (fun j=>(v.chain j).lo) i
  have hpref1 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) < 2 ^ 16069:=by
    rw [show 2 ^ 16069=2 ^ 97 * 2 ^ 15972 by rw [← Nat.pow_add]]; exact add_mul_lt h0 h1
- have hpref2 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat < 2 ^ 20195:=by
-   rw [show 2 ^ 20195=2 ^ 16069 * 2 ^ 4126 by rw [← Nat.pow_add]]; exact add_mul_lt hpref1 h2
+ have hpref2 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat < 2 ^ 20190:=by
+   rw [show 2 ^ 20190=2 ^ 16069 * 2 ^ 4121 by rw [← Nat.pow_add]]; exact add_mul_lt hpref1 h2
  have hpref3 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-     + 2 ^ 20195 * (v.quot .top).lo.val < 2 ^ 20279:=by
-   rw [show 2 ^ 20279=2 ^ 20195 * 2 ^ 84 by rw [← Nat.pow_add]]; exact add_mul_lt hpref2 h3
+     + 2 ^ 20190 * (v.quot .top).lo.val < 2 ^ 20274:=by
+   rw [show 2 ^ 20274=2 ^ 20190 * 2 ^ 84 by rw [← Nat.pow_add]]; exact add_mul_lt hpref2 h3
  have hpref4 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-     + 2 ^ 20195 * (v.quot .top).lo.val + 2 ^ 20279 * (v.quot .layer0).lo.val < 2 ^ 20383:=by
-   rw [show 2 ^ 20383=2 ^ 20279 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt hpref3 h4
+     + 2 ^ 20190 * (v.quot .top).lo.val + 2 ^ 20274 * (v.quot .layer0).lo.val < 2 ^ 20378:=by
+   rw [show 2 ^ 20378=2 ^ 20274 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt hpref3 h4
  have hpref5 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-     + 2 ^ 20195 * (v.quot .top).lo.val + 2 ^ 20279 * (v.quot .layer0).lo.val
-     + 2 ^ 20383 * (v.quot .layer1).lo.val < 2 ^ 20487:=by
-   rw [show 2 ^ 20487=2 ^ 20383 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt hpref4 h5
+     + 2 ^ 20190 * (v.quot .top).lo.val + 2 ^ 20274 * (v.quot .layer0).lo.val
+     + 2 ^ 20378 * (v.quot .layer1).lo.val < 2 ^ 20482:=by
+   rw [show 2 ^ 20482=2 ^ 20378 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt hpref4 h5
  have hpref6 : v.salt.val + 2 ^ 97 * radixSum (fun i=>(v.chain i).lo) + 2 ^ 16069 * v.stream.toNat
-     + 2 ^ 20195 * (v.quot .top).lo.val + 2 ^ 20279 * (v.quot .layer0).lo.val
-     + 2 ^ 20383 * (v.quot .layer1).lo.val + 2 ^ 20487 * (v.quot .layer2).lo.val < 2 ^ 20591:=by
-   rw [show 2 ^ 20591=2 ^ 20487 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt hpref5 h6
+     + 2 ^ 20190 * (v.quot .top).lo.val + 2 ^ 20274 * (v.quot .layer0).lo.val
+     + 2 ^ 20378 * (v.quot .layer1).lo.val + 2 ^ 20482 * (v.quot .layer2).lo.val < 2 ^ 20586:=by
+   rw [show 2 ^ 20586=2 ^ 20482 * 2 ^ 104 by rw [← Nat.pow_add]]; exact add_mul_lt hpref5 h6
  have htail_div (p w a x b : Nat) (ha : a < 2 ^ p) (hx : x < 2 ^ w)
      (heq : expectedRank v=a + 2 ^ p * (x + 2 ^ w * b)) :
      (expectedRank v / 2 ^ p) % 2 ^ w=x:=by
    rw [heq]; exact slice_pow2 ha hx
- have hs_stream : (expectedRank v / 2 ^ 16069) % 2 ^ 4126=v.stream.toNat:=by
+ have hs_stream : (expectedRank v / 2 ^ 16069) % 2 ^ 4121=v.stream.toNat:=by
    let b := (v.quot .top).lo.val + 2 ^ 84 * (v.quot .layer0).lo.val
      + 2 ^ 188 * (v.quot .layer1).lo.val + 2 ^ 292 * (v.quot .layer2).lo.val
      + 2 ^ 396 * (v.quot .layer3).lo.val + 2 ^ 500 * highPart v
-   apply htail_div 16069 4126 _ _ b hpref1 h2
+   apply htail_div 16069 4121 _ _ b hpref1 h2
    rw [hsplit]; unfold lowPart; dsimp only [b]
-   have hp3 : 2 ^ 16069 * 2 ^ 4126=2 ^ 20195:=by rw [← Nat.pow_add]
-   have hp4 : 2 ^ 20195 * 2 ^ 84=2 ^ 20279:=by rw [← Nat.pow_add]
-   have hp5 : 2 ^ 20195 * 2 ^ 188=2 ^ 20383:=by rw [← Nat.pow_add]
-   have hp6 : 2 ^ 20195 * 2 ^ 292=2 ^ 20487:=by rw [← Nat.pow_add]
-   have hp7 : 2 ^ 20195 * 2 ^ 396=2 ^ 20591:=by rw [← Nat.pow_add]
-   have hp8 : 2 ^ 20195 * 2 ^ 500=2 ^ 20695:=by rw [← Nat.pow_add]
+   have hp3 : 2 ^ 16069 * 2 ^ 4121=2 ^ 20190:=by rw [← Nat.pow_add]
+   have hp4 : 2 ^ 20190 * 2 ^ 84=2 ^ 20274:=by rw [← Nat.pow_add]
+   have hp5 : 2 ^ 20190 * 2 ^ 188=2 ^ 20378:=by rw [← Nat.pow_add]
+   have hp6 : 2 ^ 20190 * 2 ^ 292=2 ^ 20482:=by rw [← Nat.pow_add]
+   have hp7 : 2 ^ 20190 * 2 ^ 396=2 ^ 20586:=by rw [← Nat.pow_add]
+   have hp8 : 2 ^ 20190 * 2 ^ 500=2 ^ 20690:=by rw [← Nat.pow_add]
    simp only [Nat.mul_add,← Nat.mul_assoc,hp3,hp4,hp5,hp6,hp7,hp8,Nat.add_assoc]
- have hs_q0 : (expectedRank v / 2 ^ 20195) % 2 ^ 84=(v.quot .top).lo.val:=by
+ have hs_q0 : (expectedRank v / 2 ^ 20190) % 2 ^ 84=(v.quot .top).lo.val:=by
    let b := (v.quot .layer0).lo.val + 2 ^ 104 * (v.quot .layer1).lo.val
      + 2 ^ 208 * (v.quot .layer2).lo.val + 2 ^ 312 * (v.quot .layer3).lo.val
      + 2 ^ 416 * highPart v
-   apply htail_div 20195 84 _ _ b hpref2 h3
+   apply htail_div 20190 84 _ _ b hpref2 h3
    rw [hsplit]; unfold lowPart; dsimp only [b]
-   have hp4 : 2 ^ 20195 * 2 ^ 84=2 ^ 20279:=by rw [← Nat.pow_add]
-   have hp5 : 2 ^ 20279 * 2 ^ 104=2 ^ 20383:=by rw [← Nat.pow_add]
-   have hp6 : 2 ^ 20279 * 2 ^ 208=2 ^ 20487:=by rw [← Nat.pow_add]
-   have hp7 : 2 ^ 20279 * 2 ^ 312=2 ^ 20591:=by rw [← Nat.pow_add]
-   have hp8 : 2 ^ 20279 * 2 ^ 416=2 ^ 20695:=by rw [← Nat.pow_add]
+   have hp4 : 2 ^ 20190 * 2 ^ 84=2 ^ 20274:=by rw [← Nat.pow_add]
+   have hp5 : 2 ^ 20274 * 2 ^ 104=2 ^ 20378:=by rw [← Nat.pow_add]
+   have hp6 : 2 ^ 20274 * 2 ^ 208=2 ^ 20482:=by rw [← Nat.pow_add]
+   have hp7 : 2 ^ 20274 * 2 ^ 312=2 ^ 20586:=by rw [← Nat.pow_add]
+   have hp8 : 2 ^ 20274 * 2 ^ 416=2 ^ 20690:=by rw [← Nat.pow_add]
    simp only [Nat.mul_add,← Nat.mul_assoc,hp4,hp5,hp6,hp7,hp8,Nat.add_assoc]
- have hs_q1 : (expectedRank v / 2 ^ 20279) % 2 ^ 104=(v.quot .layer0).lo.val:=by
+ have hs_q1 : (expectedRank v / 2 ^ 20274) % 2 ^ 104=(v.quot .layer0).lo.val:=by
    let b := (v.quot .layer1).lo.val + 2 ^ 104 * (v.quot .layer2).lo.val
      + 2 ^ 208 * (v.quot .layer3).lo.val + 2 ^ 312 * highPart v
-   apply htail_div 20279 104 _ _ b hpref3 h4
+   apply htail_div 20274 104 _ _ b hpref3 h4
    rw [hsplit]; unfold lowPart; dsimp only [b]
-   have hp5 : 2 ^ 20279 * 2 ^ 104=2 ^ 20383:=by rw [← Nat.pow_add]
-   have hp6 : 2 ^ 20383 * 2 ^ 104=2 ^ 20487:=by rw [← Nat.pow_add]
-   have hp7 : 2 ^ 20383 * 2 ^ 208=2 ^ 20591:=by rw [← Nat.pow_add]
-   have hp8 : 2 ^ 20383 * 2 ^ 312=2 ^ 20695:=by rw [← Nat.pow_add]
+   have hp5 : 2 ^ 20274 * 2 ^ 104=2 ^ 20378:=by rw [← Nat.pow_add]
+   have hp6 : 2 ^ 20378 * 2 ^ 104=2 ^ 20482:=by rw [← Nat.pow_add]
+   have hp7 : 2 ^ 20378 * 2 ^ 208=2 ^ 20586:=by rw [← Nat.pow_add]
+   have hp8 : 2 ^ 20378 * 2 ^ 312=2 ^ 20690:=by rw [← Nat.pow_add]
    simp only [Nat.mul_add,← Nat.mul_assoc,hp5,hp6,hp7,hp8,Nat.add_assoc]
- have hs_q2 : (expectedRank v / 2 ^ 20383) % 2 ^ 104=(v.quot .layer1).lo.val:=by
+ have hs_q2 : (expectedRank v / 2 ^ 20378) % 2 ^ 104=(v.quot .layer1).lo.val:=by
    let b := (v.quot .layer2).lo.val + 2 ^ 104 * (v.quot .layer3).lo.val
      + 2 ^ 208 * highPart v
-   apply htail_div 20383 104 _ _ b hpref4 h5
+   apply htail_div 20378 104 _ _ b hpref4 h5
    rw [hsplit]; unfold lowPart; dsimp only [b]
-   have hp6 : 2 ^ 20383 * 2 ^ 104=2 ^ 20487:=by rw [← Nat.pow_add]
-   have hp7 : 2 ^ 20487 * 2 ^ 104=2 ^ 20591:=by rw [← Nat.pow_add]
-   have hp8 : 2 ^ 20487 * 2 ^ 208=2 ^ 20695:=by rw [← Nat.pow_add]
+   have hp6 : 2 ^ 20378 * 2 ^ 104=2 ^ 20482:=by rw [← Nat.pow_add]
+   have hp7 : 2 ^ 20482 * 2 ^ 104=2 ^ 20586:=by rw [← Nat.pow_add]
+   have hp8 : 2 ^ 20482 * 2 ^ 208=2 ^ 20690:=by rw [← Nat.pow_add]
    simp only [Nat.mul_add,← Nat.mul_assoc,hp6,hp7,hp8,Nat.add_assoc]
- have hs_q3 : (expectedRank v / 2 ^ 20487) % 2 ^ 104=(v.quot .layer2).lo.val:=by
+ have hs_q3 : (expectedRank v / 2 ^ 20482) % 2 ^ 104=(v.quot .layer2).lo.val:=by
    let b:=(v.quot .layer3).lo.val + 2 ^ 104 * highPart v
-   apply htail_div 20487 104 _ _ b hpref5 h6
+   apply htail_div 20482 104 _ _ b hpref5 h6
    rw [hsplit]; unfold lowPart; dsimp only [b]
-   have hp7 : 2 ^ 20487 * 2 ^ 104=2 ^ 20591:=by rw [← Nat.pow_add]
-   have hp8 : 2 ^ 20591 * 2 ^ 104=2 ^ 20695:=by rw [← Nat.pow_add]
+   have hp7 : 2 ^ 20482 * 2 ^ 104=2 ^ 20586:=by rw [← Nat.pow_add]
+   have hp8 : 2 ^ 20586 * 2 ^ 104=2 ^ 20690:=by rw [← Nat.pow_add]
    simp only [Nat.mul_add,← Nat.mul_assoc,hp7,hp8,Nat.add_assoc]
- have hs_q4 : (expectedRank v / 2 ^ 20591) % 2 ^ 104=(v.quot .layer3).lo.val:=by
-   apply htail_div 20591 104 _ _ (highPart v) hpref6 h7
+ have hs_q4 : (expectedRank v / 2 ^ 20586) % 2 ^ 104=(v.quot .layer3).lo.val:=by
+   apply htail_div 20586 104 _ _ (highPart v) hpref6 h7
    rw [hsplit]; unfold lowPart
-   have hp8 : 2 ^ 20591 * 2 ^ 104=2 ^ 20695:=by rw [← Nat.pow_add]
+   have hp8 : 2 ^ 20586 * 2 ^ 104=2 ^ 20690:=by rw [← Nat.pow_add]
    simp only [Nat.mul_add,← Nat.mul_assoc,hp8,Nat.add_assoc]
- have hs_hi_chain : ∀ i : Fin 132,(expectedRank v / (2 ^ 20695 * 152 ^ i.val)) % 152=(v.chain i).hi.val:=by
+ have hs_hi_chain : ∀ i : Fin 132,(expectedRank v / (2 ^ 20690 * 150 ^ i.val)) % 150=(v.chain i).hi.val:=by
    intro i
    rw [← Nat.div_div_eq_div_mul,hhigh]
    unfold highPart
-   have hpow1 : 152 ^ 132=152 ^ i.val * (152 * 152 ^ (132 - 1 - i.val)):=pow_split_idx i
-   have hpow2 : 152 ^ 168=152 ^ 132 * 152 ^ 36:=by rw [← Nat.pow_add]
+   have hpow1 : 150 ^ 132=150 ^ i.val * (150 * 150 ^ (132 - 1 - i.val)):=pow_split_idx i
+   have hpow2 : 150 ^ 168=150 ^ 132 * 150 ^ 36:=by rw [← Nat.pow_add]
    rw [hpow2,Nat.mul_assoc,Nat.add_assoc,← Nat.mul_add,hpow1,Nat.mul_assoc,
      Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),
      Nat.mul_assoc,Nat.add_mul_mod_self_left]
-   exact radixSum_digit (by decide : 0 < 152) (fun j=>(v.chain j).hi) i
- have hs_hi_match : ∀ i : Fin 36,(expectedRank v / (2 ^ 20695 * 152 ^ (132 + i.val))) % 152=(v.matched i).val:=by
+   exact radixSum_digit (by decide : 0 < 150) (fun j=>(v.chain j).hi) i
+ have hs_hi_match : ∀ i : Fin 36,(expectedRank v / (2 ^ 20690 * 150 ^ (132 + i.val))) % 150=(v.matched i).val:=by
    intro i
    rw [← Nat.div_div_eq_div_mul,hhigh,Nat.pow_add,← Nat.div_div_eq_div_mul]
    unfold highPart
-   have hpow2 : 152 ^ 168=152 ^ 132 * 152 ^ 36:=by rw [← Nat.pow_add]
+   have hpow2 : 150 ^ 168=150 ^ 132 * 150 ^ 36:=by rw [← Nat.pow_add]
    rw [hpow2,Nat.mul_assoc,Nat.add_assoc,← Nat.mul_add,
      Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),
      Nat.div_eq_of_lt hhi_chain,Nat.zero_add]
-   have hpow3 : 152 ^ 36=152 ^ i.val * (152 * 152 ^ (36 - 1 - i.val)):=pow_split_idx i
+   have hpow3 : 150 ^ 36=150 ^ i.val * (150 * 150 ^ (36 - 1 - i.val)):=pow_split_idx i
    rw [hpow3, Nat.mul_assoc, Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),
      Nat.mul_assoc,Nat.add_mul_mod_self_left]
-   exact radixSum_digit (by decide : 0 < 152) v.matched i
- have hs_trailer : expectedRank v / (2 ^ 20695 * 152 ^ 168)=trailerFold v:=by
+   exact radixSum_digit (by decide : 0 < 150) v.matched i
+ have hs_trailer : expectedRank v / (2 ^ 20690 * 150 ^ 168)=trailerFold v:=by
    rw [← Nat.div_div_eq_div_mul,hhigh]
    unfold highPart
-   have h168 : radixSum (fun i=>(v.chain i).hi) + 152 ^ 132 * radixSum v.matched < 152 ^ 168:=by
-     rw [show 152 ^ 168=152 ^ 132 * 152 ^ 36 by rw [← Nat.pow_add]]
+   have h168 : radixSum (fun i=>(v.chain i).hi) + 150 ^ 132 * radixSum v.matched < 150 ^ 168:=by
+     rw [show 150 ^ 168=150 ^ 132 * 150 ^ 36 by rw [← Nat.pow_add]]
      exact add_mul_lt hhi_chain hhi_match
    rw [Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),Nat.div_eq_of_lt h168,Nat.zero_add]
  exact ⟨hs_salt,hs_chain_i,hs_stream,hs_q0,hs_q1,hs_q2,hs_q3,hs_q4,
    hs_hi_chain,hs_hi_match,hs_trailer⟩
 private theorem chain_hi_u64_eq (x : UInt64) (lo121 h : Nat)
-   (hlo : lo121 < 2 ^ 121) (hh : h < 152) (hx : x.toNat=lo121 / 2 ^ 64) :
+   (hlo : lo121 < 2 ^ 121) (hh : h < 150) (hx : x.toNat=lo121 / 2 ^ 64) :
    (x ||| ((UInt64.ofNat h &&& 0x7F) <<< 57)) =
      UInt64.ofNat (lo121 / 2 ^ 64 + h % 128 * 2 ^ 57):=by
  apply uint64_ext
@@ -1048,32 +1048,32 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
    (hlit : little xs=expectedRank v)
    (hv2 : vFinal.getD 2 0=0)
    (hv01 : vFinal.getD 0 0 + base * vFinal.getD 1 0=trailerFold v)
-   (hdigs : ∀ k < 168,hiDigs.getD k 0=(expectedRank v / (2 ^ 20695 * 152 ^ k)) % 152) :
+   (hdigs : ∀ k < 168,hiDigs.getD k 0=(expectedRank v / (2 ^ 20690 * 150 ^ k)) % 150) :
    decodeFromPasses (srcWord xs) vFinal hiDigs=some (toWireABI v):=by
  obtain ⟨hs_salt,hs_chain_i,hs_stream,hs_q0,hs_q1,hs_q2,hs_q3,hs_q4,
    hs_hi_chain,hs_hi_match,_⟩:=expectedRank_fields v
  have htr_lt : trailerFold v < side:=trailerFold_lt v
  have hpeel :
-     trailerFold v % 8=v.nonces.n0.val ∧
-     (trailerFold v / 8) % 8=v.nonces.n1.val ∧
-     (trailerFold v / 8 / 8) % 9=v.nonces.n2.val ∧
-     (trailerFold v / 8 / 8 / 9) % 12=v.nonces.n3.val ∧
-     (trailerFold v / 8 / 8 / 9 / 12) % 33=v.nonces.n4.val ∧
-     (trailerFold v / 8 / 8 / 9 / 12 / 33) % 175=(v.quot .top).hi.val ∧
-     (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175) % 201=(v.quot .layer0).hi.val ∧
-     (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 / 201) % 177=(v.quot .layer1).hi.val ∧
-     (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 / 201 / 177) % 201=(v.quot .layer2).hi.val ∧
-     (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 / 201 / 177 / 201)=(v.quot .layer3).hi.val:=by
+     trailerFold v % 9=v.nonces.n0.val ∧
+     (trailerFold v / 9) % 9=v.nonces.n1.val ∧
+     (trailerFold v / 9 / 9) % 9=v.nonces.n2.val ∧
+     (trailerFold v / 9 / 9 / 9) % 12=v.nonces.n3.val ∧
+     (trailerFold v / 9 / 9 / 9 / 12) % 33=v.nonces.n4.val ∧
+     (trailerFold v / 9 / 9 / 9 / 12 / 33) % 163=(v.quot .top).hi.val ∧
+     (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163) % 206=(v.quot .layer0).hi.val ∧
+     (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 / 206) % 161=(v.quot .layer1).hi.val ∧
+     (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 / 206 / 161) % 206=(v.quot .layer2).hi.val ∧
+     (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 / 206 / 161 / 206)=(v.quot .layer3).hi.val:=by
    unfold trailerFold
    obtain ⟨m0,d0⟩:=div_mod_add_mul v.nonces.n0.isLt
    obtain ⟨m1,d1⟩:=div_mod_add_mul v.nonces.n1.isLt
    obtain ⟨m2,d2⟩:=div_mod_add_mul v.nonces.n2.isLt
    obtain ⟨m3,d3⟩:=div_mod_add_mul v.nonces.n3.isLt
    obtain ⟨m4,d4⟩:=div_mod_add_mul v.nonces.n4.isLt
-   obtain ⟨m5,d5⟩:=div_mod_add_mul (show (v.quot .top).hi.val < 175 from (v.quot .top).hi.isLt)
-   obtain ⟨m6,d6⟩:=div_mod_add_mul (show (v.quot .layer0).hi.val < 201 from (v.quot .layer0).hi.isLt)
-   obtain ⟨m7,d7⟩:=div_mod_add_mul (show (v.quot .layer1).hi.val < 177 from (v.quot .layer1).hi.isLt)
-   obtain ⟨m8,d8⟩:=div_mod_add_mul (show (v.quot .layer2).hi.val < 201 from (v.quot .layer2).hi.isLt)
+   obtain ⟨m5,d5⟩:=div_mod_add_mul (show (v.quot .top).hi.val < 163 from (v.quot .top).hi.isLt)
+   obtain ⟨m6,d6⟩:=div_mod_add_mul (show (v.quot .layer0).hi.val < 206 from (v.quot .layer0).hi.isLt)
+   obtain ⟨m7,d7⟩:=div_mod_add_mul (show (v.quot .layer1).hi.val < 161 from (v.quot .layer1).hi.isLt)
+   obtain ⟨m8,d8⟩:=div_mod_add_mul (show (v.quot .layer2).hi.val < 206 from (v.quot .layer2).hi.isLt)
    refine ⟨m0,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
    · rw [d0]; exact m1
    · rw [d0,d1]; exact m2
@@ -1127,9 +1127,9 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
    have hhi_i : hiDigs.getD i.val 0=(v.chain i).hi.val:=by
      rw [hdigs i.val (Nat.lt_trans i.isLt (by decide)),hs_hi_chain i]
    have hci_lo : (v.chain i).lo.val < 2 ^ 121:=(v.chain i).lo.isLt
-   have hci_hi : (v.chain i).hi.val < 152:=(v.chain i).hi.isLt
+   have hci_hi : (v.chain i).hi.val < 150:=(v.chain i).hi.isLt
    have hci_hi_64 : (v.chain i).hi.val < 2 ^ 64 :=
-     Nat.lt_of_lt_of_le (Nat.lt_trans hci_hi (by decide : 152 < 256)) h256_le_64
+     Nat.lt_of_lt_of_le (Nat.lt_trans hci_hi (by decide : 150 < 256)) h256_le_64
    apply nodeABI_ext
    ·
      dsimp only
@@ -1171,11 +1171,11 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
    · by_cases hweq : w.val=64
      · rw [if_neg hw64, if_pos hweq, if_pos (by rw [hweq]; decide), hweq]
        apply uint64_ext
-       have hsub:=subslice_pow2 hs_stream (s:=64 * 64) (k:=30) (by decide)
-       rw [hget_mask 20165 30 (by decide),show (20165 : Nat)=16069 + 64 * 64 by decide,hsub]
-       have hst_lt : v.stream.toNat / 2 ^ (64 * 64) < 2 ^ 30 :=
+       have hsub:=subslice_pow2 hs_stream (s:=64 * 64) (k:=25) (by decide)
+       rw [hget_mask 20165 25 (by decide),show (20165 : Nat)=16069 + 64 * 64 by decide,hsub]
+       have hst_lt : v.stream.toNat / 2 ^ (64 * 64) < 2 ^ 25 :=
          Nat.div_lt_of_lt_mul (by
-           rw [← Nat.pow_add,show 64 * 64 + 30=4126 by decide]
+           rw [← Nat.pow_add,show 64 * 64 + 25=4121 by decide]
            exact v.stream.isLt)
        have hst_64 : v.stream.toNat / 2 ^ (64 * 64) < 2 ^ 64 :=
          Nat.lt_of_lt_of_le hst_lt (Nat.pow_le_pow_right (by decide) (by decide))
@@ -1193,11 +1193,11 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
    funext k
    rcases k with ⟨k,hk⟩
    match k with
-   | 0=>apply uint8_ext; change (UInt8.ofNat (trailerFold v % 8)).toNat=(UInt8.ofNat v.nonces.n0.val).toNat; rw [hpeel.1]
-   | 1=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 8 % 8)).toNat=(UInt8.ofNat v.nonces.n1.val).toNat; rw [hpeel.2.1]
-   | 2=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 8 / 8 % 9)).toNat=(UInt8.ofNat v.nonces.n2.val).toNat; rw [hpeel.2.2.1]
-   | 3=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 8 / 8 / 9 % 12)).toNat=(UInt8.ofNat v.nonces.n3.val).toNat; rw [hpeel.2.2.2.1]
-   | 4=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 8 / 8 / 9 / 12 % 33)).toNat=(UInt8.ofNat v.nonces.n4.val).toNat; rw [hpeel.2.2.2.2.1]
+   | 0=>apply uint8_ext; change (UInt8.ofNat (trailerFold v % 9)).toNat=(UInt8.ofNat v.nonces.n0.val).toNat; rw [hpeel.1]
+   | 1=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 9 % 9)).toNat=(UInt8.ofNat v.nonces.n1.val).toNat; rw [hpeel.2.1]
+   | 2=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 9 / 9 % 9)).toNat=(UInt8.ofNat v.nonces.n2.val).toNat; rw [hpeel.2.2.1]
+   | 3=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 9 / 9 / 9 % 12)).toNat=(UInt8.ofNat v.nonces.n3.val).toNat; rw [hpeel.2.2.2.1]
+   | 4=>apply uint8_ext; change (UInt8.ofNat (trailerFold v / 9 / 9 / 9 / 12 % 33)).toNat=(UInt8.ofNat v.nonces.n4.val).toNat; rw [hpeel.2.2.2.2.1]
    | _ + 5=>omega
  ·
    funext k
@@ -1206,32 +1206,32 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
    | 0 =>
      apply uint64_ext
      have hsub:=subslice_pow2 hs_q0 (s:=0) (k:=64) (by decide)
-     change (getU64 (srcWord xs) 20195).toNat=(UInt64.ofNat ((v.quot .top).lo.val % 2 ^ 64)).toNat
-     rw [hget 20195, show (20195 : Nat) = 20195 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
+     change (getU64 (srcWord xs) 20190).toNat=(UInt64.ofNat ((v.quot .top).lo.val % 2 ^ 64)).toNat
+     rw [hget 20190, show (20190 : Nat) = 20190 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
        uint64_ofNat_toNat (Nat.mod_lt _ h2p64_pos)]
    | 1 =>
      apply uint64_ext
      have hsub:=subslice_pow2 hs_q1 (s:=0) (k:=64) (by decide)
-     change (getU64 (srcWord xs) 20279).toNat=(UInt64.ofNat ((v.quot .layer0).lo.val % 2 ^ 64)).toNat
-     rw [hget 20279, show (20279 : Nat) = 20279 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
+     change (getU64 (srcWord xs) 20274).toNat=(UInt64.ofNat ((v.quot .layer0).lo.val % 2 ^ 64)).toNat
+     rw [hget 20274, show (20274 : Nat) = 20274 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
        uint64_ofNat_toNat (Nat.mod_lt _ h2p64_pos)]
    | 2 =>
      apply uint64_ext
      have hsub:=subslice_pow2 hs_q2 (s:=0) (k:=64) (by decide)
-     change (getU64 (srcWord xs) 20383).toNat=(UInt64.ofNat ((v.quot .layer1).lo.val % 2 ^ 64)).toNat
-     rw [hget 20383, show (20383 : Nat) = 20383 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
+     change (getU64 (srcWord xs) 20378).toNat=(UInt64.ofNat ((v.quot .layer1).lo.val % 2 ^ 64)).toNat
+     rw [hget 20378, show (20378 : Nat) = 20378 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
        uint64_ofNat_toNat (Nat.mod_lt _ h2p64_pos)]
    | 3 =>
      apply uint64_ext
      have hsub:=subslice_pow2 hs_q3 (s:=0) (k:=64) (by decide)
-     change (getU64 (srcWord xs) 20487).toNat=(UInt64.ofNat ((v.quot .layer2).lo.val % 2 ^ 64)).toNat
-     rw [hget 20487, show (20487 : Nat) = 20487 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
+     change (getU64 (srcWord xs) 20482).toNat=(UInt64.ofNat ((v.quot .layer2).lo.val % 2 ^ 64)).toNat
+     rw [hget 20482, show (20482 : Nat) = 20482 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
        uint64_ofNat_toNat (Nat.mod_lt _ h2p64_pos)]
    | 4 =>
      apply uint64_ext
      have hsub:=subslice_pow2 hs_q4 (s:=0) (k:=64) (by decide)
-     change (getU64 (srcWord xs) 20591).toNat=(UInt64.ofNat ((v.quot .layer3).lo.val % 2 ^ 64)).toNat
-     rw [hget 20591, show (20591 : Nat) = 20591 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
+     change (getU64 (srcWord xs) 20586).toNat=(UInt64.ofNat ((v.quot .layer3).lo.val % 2 ^ 64)).toNat
+     rw [hget 20586, show (20586 : Nat) = 20586 + 0 by decide, hsub, Nat.pow_zero, Nat.div_one,
        uint64_ofNat_toNat (Nat.mod_lt _ h2p64_pos)]
    | _ + 5=>omega
  ·
@@ -1243,11 +1243,11 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
      have hlo_lt : (v.quot .top).lo.val / 2 ^ 64 < 2 ^ 20 :=
        Nat.div_lt_of_lt_mul (by rw [← Nat.pow_add]; exact (v.quot .top).lo.isLt)
      have hhi_lt : (v.quot .top).hi.val < 256:=Nat.lt_trans (v.quot .top).hi.isLt (by decide)
-     have hmask : (getU64 (srcWord xs) 20259 &&& mask64 20).toNat=(v.quot .top).lo.val / 2 ^ 64:=by
-       rw [hget_mask 20259 20 (by decide), show (20259 : Nat) = 20195 + 64 by decide,
+     have hmask : (getU64 (srcWord xs) 20254 &&& mask64 20).toNat=(v.quot .top).lo.val / 2 ^ 64:=by
+       rw [hget_mask 20254 20 (by decide), show (20254 : Nat) = 20190 + 64 by decide,
          hsub,Nat.mod_eq_of_lt hlo_lt]
-     change ((getU64 (srcWord xs) 20259 &&& mask64 20) |||
-         (UInt64.ofNat (trailerFold v / 8 / 8 / 9 / 12 / 33 % 175) <<< UInt64.ofNat 20)) =
+     change ((getU64 (srcWord xs) 20254 &&& mask64 20) |||
+         (UInt64.ofNat (trailerFold v / 9 / 9 / 9 / 12 / 33 % 163) <<< UInt64.ofNat 20)) =
        UInt64.ofNat ((v.quot .top).lo.val / 2 ^ 64 + (v.quot .top).hi.val * 2 ^ 20)
      rw [hpeel.2.2.2.2.2.1]
      exact quot_hi_u64_eq _ 20 _ _ (by decide) hlo_lt hhi_lt hmask
@@ -1256,11 +1256,11 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
      have hlo_lt : (v.quot .layer0).lo.val / 2 ^ 64 < 2 ^ 40 :=
        Nat.div_lt_of_lt_mul (by rw [← Nat.pow_add]; exact (v.quot .layer0).lo.isLt)
      have hhi_lt : (v.quot .layer0).hi.val < 256:=Nat.lt_trans (v.quot .layer0).hi.isLt (by decide)
-     have hmask : (getU64 (srcWord xs) 20343 &&& mask64 40).toNat=(v.quot .layer0).lo.val / 2 ^ 64:=by
-       rw [hget_mask 20343 40 (by decide), show (20343 : Nat) = 20279 + 64 by decide,
+     have hmask : (getU64 (srcWord xs) 20338 &&& mask64 40).toNat=(v.quot .layer0).lo.val / 2 ^ 64:=by
+       rw [hget_mask 20338 40 (by decide), show (20338 : Nat) = 20274 + 64 by decide,
          hsub,Nat.mod_eq_of_lt hlo_lt]
-     change ((getU64 (srcWord xs) 20343 &&& mask64 40) |||
-         (UInt64.ofNat (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 % 201) <<< UInt64.ofNat 40)) =
+     change ((getU64 (srcWord xs) 20338 &&& mask64 40) |||
+         (UInt64.ofNat (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 % 206) <<< UInt64.ofNat 40)) =
        UInt64.ofNat ((v.quot .layer0).lo.val / 2 ^ 64 + (v.quot .layer0).hi.val * 2 ^ 40)
      rw [hpeel.2.2.2.2.2.2.1]
      exact quot_hi_u64_eq _ 40 _ _ (by decide) hlo_lt hhi_lt hmask
@@ -1269,11 +1269,11 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
      have hlo_lt : (v.quot .layer1).lo.val / 2 ^ 64 < 2 ^ 40 :=
        Nat.div_lt_of_lt_mul (by rw [← Nat.pow_add]; exact (v.quot .layer1).lo.isLt)
      have hhi_lt : (v.quot .layer1).hi.val < 256:=Nat.lt_trans (v.quot .layer1).hi.isLt (by decide)
-     have hmask : (getU64 (srcWord xs) 20447 &&& mask64 40).toNat=(v.quot .layer1).lo.val / 2 ^ 64:=by
-       rw [hget_mask 20447 40 (by decide), show (20447 : Nat) = 20383 + 64 by decide,
+     have hmask : (getU64 (srcWord xs) 20442 &&& mask64 40).toNat=(v.quot .layer1).lo.val / 2 ^ 64:=by
+       rw [hget_mask 20442 40 (by decide), show (20442 : Nat) = 20378 + 64 by decide,
          hsub,Nat.mod_eq_of_lt hlo_lt]
-     change ((getU64 (srcWord xs) 20447 &&& mask64 40) |||
-         (UInt64.ofNat (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 / 201 % 177) <<< UInt64.ofNat 40)) =
+     change ((getU64 (srcWord xs) 20442 &&& mask64 40) |||
+         (UInt64.ofNat (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 / 206 % 161) <<< UInt64.ofNat 40)) =
        UInt64.ofNat ((v.quot .layer1).lo.val / 2 ^ 64 + (v.quot .layer1).hi.val * 2 ^ 40)
      rw [hpeel.2.2.2.2.2.2.2.1]
      exact quot_hi_u64_eq _ 40 _ _ (by decide) hlo_lt hhi_lt hmask
@@ -1282,11 +1282,11 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
      have hlo_lt : (v.quot .layer2).lo.val / 2 ^ 64 < 2 ^ 40 :=
        Nat.div_lt_of_lt_mul (by rw [← Nat.pow_add]; exact (v.quot .layer2).lo.isLt)
      have hhi_lt : (v.quot .layer2).hi.val < 256:=Nat.lt_trans (v.quot .layer2).hi.isLt (by decide)
-     have hmask : (getU64 (srcWord xs) 20551 &&& mask64 40).toNat=(v.quot .layer2).lo.val / 2 ^ 64:=by
-       rw [hget_mask 20551 40 (by decide), show (20551 : Nat) = 20487 + 64 by decide,
+     have hmask : (getU64 (srcWord xs) 20546 &&& mask64 40).toNat=(v.quot .layer2).lo.val / 2 ^ 64:=by
+       rw [hget_mask 20546 40 (by decide), show (20546 : Nat) = 20482 + 64 by decide,
          hsub,Nat.mod_eq_of_lt hlo_lt]
-     change ((getU64 (srcWord xs) 20551 &&& mask64 40) |||
-         (UInt64.ofNat (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 / 201 / 177 % 201) <<< UInt64.ofNat 40)) =
+     change ((getU64 (srcWord xs) 20546 &&& mask64 40) |||
+         (UInt64.ofNat (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 / 206 / 161 % 206) <<< UInt64.ofNat 40)) =
        UInt64.ofNat ((v.quot .layer2).lo.val / 2 ^ 64 + (v.quot .layer2).hi.val * 2 ^ 40)
      rw [hpeel.2.2.2.2.2.2.2.2.1]
      exact quot_hi_u64_eq _ 40 _ _ (by decide) hlo_lt hhi_lt hmask
@@ -1295,25 +1295,25 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
      have hlo_lt : (v.quot .layer3).lo.val / 2 ^ 64 < 2 ^ 40 :=
        Nat.div_lt_of_lt_mul (by rw [← Nat.pow_add]; exact (v.quot .layer3).lo.isLt)
      have hhi_lt : (v.quot .layer3).hi.val < 256:=Nat.lt_trans (v.quot .layer3).hi.isLt (by decide)
-     have hmask : (getU64 (srcWord xs) 20655 &&& mask64 40).toNat=(v.quot .layer3).lo.val / 2 ^ 64:=by
-       rw [hget_mask 20655 40 (by decide), show (20655 : Nat) = 20591 + 64 by decide,
+     have hmask : (getU64 (srcWord xs) 20650 &&& mask64 40).toNat=(v.quot .layer3).lo.val / 2 ^ 64:=by
+       rw [hget_mask 20650 40 (by decide), show (20650 : Nat) = 20586 + 64 by decide,
          hsub,Nat.mod_eq_of_lt hlo_lt]
-     change ((getU64 (srcWord xs) 20655 &&& mask64 40) |||
-         (UInt64.ofNat (trailerFold v / 8 / 8 / 9 / 12 / 33 / 175 / 201 / 177 / 201) <<< UInt64.ofNat 40)) =
+     change ((getU64 (srcWord xs) 20650 &&& mask64 40) |||
+         (UInt64.ofNat (trailerFold v / 9 / 9 / 9 / 12 / 33 / 163 / 206 / 161 / 206) <<< UInt64.ofNat 40)) =
        UInt64.ofNat ((v.quot .layer3).lo.val / 2 ^ 64 + (v.quot .layer3).hi.val * 2 ^ 40)
      rw [hpeel.2.2.2.2.2.2.2.2.2]
      exact quot_hi_u64_eq _ 40 _ _ (by decide) hlo_lt hhi_lt hmask
    | _ + 5=>omega
 theorem decodeC_encodeBytes (v : CodecValue) :
   decodeC (encodeBytes v)=some (toWireABI v):=by
- have hlen : (encodeBytes v).length=2746:=length_encodeBytes v
+ have hlen : (encodeBytes v).length=2745:=length_encodeBytes v
  have hlit : little (encodeBytes v)=expectedRank v:=encodeBytes_little v
  obtain ⟨hv2,hv01,_,hdigs⟩:=runPasses_final_trailer (encodeBytes v) hlen
  have hstage42 : stage (load (encodeBytes v)) 42=trailerFold v:=by
   rw [stage_formula (load (encodeBytes v)) 42]
-  change (load (encodeBytes v)).toNat / (2 ^ 20695 * groupRadix ^ 42)=trailerFold v
+  change (load (encodeBytes v)).toNat / (2 ^ 20690 * groupRadix ^ 42)=trailerFold v
   rw [load_value _ hlen,hlit,
-   show groupRadix ^ 42=152 ^ 168 by rw [factors.2.2.1,← Nat.pow_mul]]
+   show groupRadix ^ 42=150 ^ 168 by rw [factors.2.2.1,← Nat.pow_mul]]
   exact (expectedRank_fields v).2.2.2.2.2.2.2.2.2.2
  rw [hstage42] at hv01
  unfold decodeC
@@ -1434,7 +1434,7 @@ theorem frozen_prepare_blocks (render : Renderer) (k : Key) (top : Top) (d : Dra
  rcases l with ⟨l,hl⟩
  match l with
  | 0=>change 21 * (55 - 1) + 6=1140; decide
- | 1=>change 22 * (44 - 1) + 6=952; decide
+ | 1=>change 22 * (43 - 1) + 6=930; decide
  | 2=>change 21 * (55 - 1) + 6=1140; decide
  | _ + 3=>omega
 theorem frozen_upper_blocks (seed : Key) (lf : Nat) (h : World) :
@@ -1532,7 +1532,7 @@ theorem frozen_rows_blocks (seed : Key) (v : Fin 3) (t : Nat) (pre : Pre)
  rcases v with ⟨v,hv⟩
  match v with
  | 0=>change 3 * (21 * 54 + 1) + (512 / 4 - 1) * (5 + 4 * (21 * 54 + 1))=580620; decide
- | 1=>change 3 * (22 * 43 + 1) + (992 / 4 - 1) * (5 + 4 * (22 * 43 + 1))=939712; decide
+ | 1=>change 3 * (22 * 42 + 1) + (992 / 4 - 1) * (5 + 4 * (22 * 42 + 1))=917910; decide
  | 2=>change 3 * (21 * 54 + 1) + (512 / 4 - 1) * (5 + 4 * (21 * 54 + 1))=580620; decide
  | _ + 3=>omega
 theorem frozen_privateChain_blocks (seed : Key) (pos j a : Nat) (h : World) :
@@ -1578,12 +1578,12 @@ theorem frozen_subLevel_blocks (pos o i : Nat) (xs : Nodes) (h : World) :
    simp only [Nat.mul_one,Nat.add_zero]
 theorem frozen_forest_blocks (seed : Key) (p : Position) (h : World) :
   blocks (play h (Frozen.forest seed p).run).1 =
-   2053 * (13 + 38 * 9) + owners p * ((62 * 10 + 64 * 11) + 62):=by
+   2053 * (13 + 38 * 9) + owners p * (1222 + 62):=by
  unfold Frozen.forest
  rw [coreJob_bind_blocks,coreJob_bind_blocks,coreJob_bind_blocks,coreJob_pure_blocks,Nat.add_zero]
  rw [many_blocks_const _ 2053 0 13 h fun _ _ _=>frozen_bottom_blocks ..,
    frozen_collect_blocks _ (fun _=>2053 * 9) (fun _ _ _=>frozen_ringLevel_blocks ..),
-   many_blocks_const _ (owners p) 0 ((62 * 10 + 64 * 11) + 62) h fun o _ _=>by
+   many_blocks_const _ (owners p) 0 (1222 + 62) h fun o _ _=>by
     rw [frozen_collect_blocks _ (fun i=>2 ^ (i + 1) * A156.Fts.ownerDepth i + (if i=0 then 0 else 2 ^ i))
      (fun _ _ _=>frozen_subLevel_blocks ..)]
     decide]
@@ -1608,13 +1608,13 @@ theorem frozen_forest_blocks_le_rdC (seed : Key) (p : Position) (h : World) :
  | 0 | 1 | 2=>dsimp only [a156RdC]; decide
  | _ + 3=>omega
 theorem frozen_hard_shapes :
-  Tr.hard (htShape 0)=120484 ∧
-  Tr.hard (htShape 1)=147568 ∧
-  Tr.hard (htShape 2)=117780 ∧
+  Tr.hard (htShape 0)=136148 ∧
+  Tr.hard (htShape 1)=161664 ∧
+  Tr.hard (htShape 2)=124824 ∧
   Tr.hard (htShape 3)=101364 ∧
-  Tr.hard (ownerShape 4)=59256 ∧
-  Tr.hard (ownerShape 5)=64808 ∧
-  Tr.hard (ownerShape 6)=70664:=by
+  Tr.hard (ownerShape 4)=58560 ∧
+  Tr.hard (ownerShape 5)=64080 ∧
+  Tr.hard (ownerShape 6)=69936:=by
  decide
 private theorem reads_many {A : Type} {P : Query→ Prop} (f : Nat→ CoreJob A) (n i : Nat)
     (hf : ∀ j,Reads P (f j).run) : Reads P (many f n i).run :=
@@ -1661,7 +1661,7 @@ theorem frozen_fullLeaf_reads (sk : Secret) (msg : Message) (l : Layer) (t lf v 
      coreJob_bind_reads (reads_many _ _ _ fun _=>reads_walk _ (fun _ _ =>
        reads_hash _ _ _ _ _ _ _ _ (circuit_plain_kind sk msg (.inl (by decide)) ..)) _ _ _) fun _ =>
      coreJob_bind_reads (reads_hash _ _ _ _ _ _ _ _ (circuit_plain_kind sk msg
-       (by unfold Bills.leafKind; split <;> decide) ..))
+       (by unfold Bills.leafKind; decide) ..))
        fun _=>coreJob_pure_reads _
 theorem frozen_sibling_reads (sk : Secret) (msg : Message) (seed : Key) (l : Layer) (t lf : Nat) :
   Reads (flowQueryLayout sk msg).isPlain (sibling seed l t lf).run :=
@@ -1954,7 +1954,7 @@ theorem frozen_fts_search_factor (k : Key) (p : Position) (nd : Node) (x : Mater
    (hx : x.paused=none) :
    search (fun u=>(pull k p 0 u).run) p 0 nd (limit 0) 13 x =
      link (Frozen.forest k p).run fun f=>pausedFtsSearch k p nd f x:=by
- have hlim : limit 0=653171 + 1:=rfl
+ have hlim : limit 0=629102 + 1:=rfl
  rw [hlim,search]
  have hpull : (pull k p 0 x).run =
      link (Frozen.forest k p).run fun f =>
@@ -1989,9 +1989,9 @@ theorem frozen_tree_search_factor (k : Key) (p : Position) (v : Fin 3) (nd : Nod
  have hpos : ∃ n,limit lv=n + 1:=by
    have haux : ∀ w : Fin 3, ∃ n, limit ⟨w.val + 1, by omega⟩ = n + 1 := fun ⟨w, hw⟩ => by
      match w with
-     | 0=>exact ⟨915097,rfl⟩
-     | 1=>exact ⟨962544,rfl⟩
-     | 2=>exact ⟨1494008,rfl⟩
+     | 0=>exact ⟨996728,rfl⟩
+     | 1=>exact ⟨927074,rfl⟩
+     | 2=>exact ⟨1447366,rfl⟩
      | _ + 3=>omega
    exact haux v
  obtain ⟨n,hn⟩:=hpos

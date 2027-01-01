@@ -1362,7 +1362,7 @@ def ratio : ℚ := (CellWeights.scale : ℚ) * (halfRateWithWeak / 2^127)
 def topCount : ℕ := ratio.num.toNat
 def divisor : ℕ := ratio.den
 def unit : ℕ := denominator * divisor * CellWeights.scale
-def slack : ℕ := 38 * 2^291
+def slack : ℕ := 75 * 2^291
 def countFee : ℕ := (2 * halfNum) * answers
 theorem unit_pos : 0 < unit :=
  Nat.mul_pos (Nat.mul_pos denom_pos (Rat.den_pos ratio)) CellWeights.positive

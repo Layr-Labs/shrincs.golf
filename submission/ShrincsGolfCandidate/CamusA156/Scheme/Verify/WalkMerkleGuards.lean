@@ -956,11 +956,25 @@ theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfcc2c0)
  simp only [initialCode.res,List.mem_cons,List.not_mem_nil,or_false] at hp
  rcases hp with rfl
  exact h
-shrincs_block fillACode:=pathRun {} verifyImage 0x216c 13 0x213c ptrInit
-def fillA (s : MachineState):=fillACode.res.toState s
-theorem fillA_steps (pc : s.pc=0x213c) (f : Pointers s) :
-  Steps verifyImage s 12 12 (fillA s) :=
- ptr_steps fillACode pc f (by change Oblig.all s [];trivial)
+shrincs_block fillHead:=pathRun {} verifyImage 0x214c 5 0x213c ptrInit
+def beforeDepth (s : MachineState):=fillHead.res.toState s
+def depthAddr (s : MachineState):=(beforeDepth s).getReg .x25 + (-8#64)
+def afterDepth (s : MachineState):=
+ ((beforeDepth s).setReg .x25 ((s.getByte (depthAddr s)).zeroExtend 64)).setPC 0x2150
+shrincs_block fillACode:=pathRun {} verifyImage 0x216c 8 0x2150 ptrInit
+def fillA (s : MachineState):=fillACode.res.toState (afterDepth s)
+theorem fillA_steps (pc : s.pc=0x213c) (f : Pointers s) (hv : accessValid (depthAddr s) 1=true) :
+  Steps verifyImage s 12 12 (fillA s) :=by
+ have a : Steps verifyImage s 4 4 (beforeDepth s):=
+   ptr_steps fillHead pc f (by change Oblig.all s [];trivial)
+ have b : Steps verifyImage (beforeDepth s) 1 1 (afterDepth s):=by
+   refine A156.LinkedDecode.step_word (pc:=0x214c) (w:=0xff8ccc83) (m:=.load .bu .x25 .x25 (-8#64))
+      rfl (by decide) (by decide) rfl rfl ?_
+   change (if accessValid (depthAddr s) 1 then some (afterDepth s) else none)=_
+   rw [hv];rfl
+ have c : Steps verifyImage (afterDepth s) 7 7 (fillA s):=
+   ptr_steps fillACode rfl ⟨rfl,rfl⟩ (by change Oblig.all s [];trivial)
+ exact (a.trans b).trans c
 theorem fillA_safe (s : MachineState) : Safe s (fillA s):=by
  intro a out
  apply memEval_frame
@@ -1003,18 +1017,19 @@ attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 def pairs : List (Nat × Nat) :=
- (List.range 11).flatMap fun i=>(List.range (min 10 (16-i)+1)).map fun j=>(i,j)
+ (List.range 6).flatMap fun i=>(List.range (min 7 (17-i)+1)).map fun j=>(i,j)
 def emitPair (g : Nat) (p : Nat × Nat) : List (List Nat) :=
- (rootSuff 2 4 (16-p.1-p.2) ((g+p.2)%2)).map (fun w=>p.1 :: p.2 :: w)
+ (rootSuff 2 4 (17-p.1-p.2) ((g+p.2)%2)).map (fun w=>p.1 :: p.2 :: w)
 def countFast (n q : Nat) :=
  let counts := [(1,0),(2,2),(6,4),(10,10),(19,16),(28,28),(44,40),(60,60),(85,80),
-   (110,110),(146,140),(180,180),(223,216),(260,260),(304,296),(338,338),(377,368)]
+   (109,109),(141,136),(170,169),(203,198),(231,229),(259,254),(280,277),
+   (297,292),(305,301)]
  dpCell counts n q
 def lengthPair (g : Nat) (p : Nat × Nat) :=
- countFast (16-p.1-p.2) ((g+p.2)%2)
+ countFast (17-p.1-p.2) ((g+p.2)%2)
 def firstRows (g j : Nat):=((pairs.take j).map (lengthPair g)).sum
 def rowsFrom (g j : Nat):=(pairs.drop j).flatMap (emitPair g)
-def sizeRoot (g : Nat):=if g%2=0 then 9441 else 9396
+def sizeRoot (g : Nat):=if g%2=0 then 8126 else 8117
 def shift (g start : Nat):=640+4*(8112*g+start)
 def jumpBytes (off : Nat):=(fields 8 (verifyImageData.drop (off/512))).drop (off%512)
 def page (g j start len : Nat) : Bool :=
@@ -1050,10 +1065,10 @@ private theorem guardSuff_cons_eq (pos j par : Nat) (ws : List Nat) :
    omega
 private theorem rootSuff_succ (pos rem s par : Nat) :
    rootSuff pos (rem + 1) s par =
-     (List.range (min 10 s + 1)).flatMap fun j =>
+     (List.range (min (rootMax pos) s + 1)).flatMap fun j =>
        (rootSuff (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·):=by
  unfold rootSuff
- simp only [List.replicate_succ,lexWords,List.filter_flatMap,List.filter_map]
+ simp only [rootCaps,lexWords,List.filter_flatMap,List.filter_map]
  congr 1
  funext j
  congr 1
@@ -1064,21 +1079,22 @@ theorem grouped (g : Nat) : rootFullList g=pairs.flatMap (emitPair g):=by
  rw [rootFullList_eq_rootSuff,rootSuff_succ]
  unfold pairs
  rw [List.flatMap_assoc]
- change (List.range 11).flatMap _=_
+ change (List.range 6).flatMap _=_
  congr 1
  funext i
  rw [rootSuff_succ,List.map_flatMap,List.flatMap_map]
+ change (List.range (min 7 (17-i)+1)).flatMap _=_
  congr 1
  funext j
  have hm : ((g + if 0%2=1 then i else 0)%2 + if (0+1)%2=1 then j else 0)%2=(g+j)%2:=by
   rw [if_neg (by decide),if_pos (by decide)];omega
  rw [hm,List.map_map]
  rfl
-theorem count_two : ∀ n : Fin 17,∀ q : Fin 2,countFast n q=rootCount 2 4 n q:=by
+theorem count_two : ∀ n : Fin 18,∀ q : Fin 2,countFast n q=rootCount 2 4 n q:=by
  decide +kernel
 theorem length_pair (g : Nat) (p : Nat × Nat) : (emitPair g p).length=lengthPair g p:=by
  rw [emitPair,List.length_map,rootSuff_length_eq_count _ _ _ _ (by omega)]
- exact (count_two ⟨16-p.1-p.2,by omega⟩ ⟨(g+p.2)%2,by omega⟩).symm
+ exact (count_two ⟨17-p.1-p.2,by omega⟩ ⟨(g+p.2)%2,by omega⟩).symm
 theorem full_size (g : Nat) : (rootFullList g).length=sizeRoot g:=by
  rw [rootFullList_length,sizeRoot]
  rcases (show g % 2=0∨g%2=1 by omega) with e|e
@@ -1214,43 +1230,43 @@ theorem guard_0_512 : page 0 1 512 512=true:=by
  decide +kernel
 theorem guard_0_1024 : page 0 3 1024 512=true:=by
  decide +kernel
-theorem guard_0_1536 : page 0 6 1536 512=true:=by
+theorem guard_0_1536 : page 0 5 1536 512=true:=by
  decide +kernel
 end A156.VerifyWalk.Ranks
 end
 section
 namespace A156.VerifyWalk.Ranks
-theorem guard_0_2048 : page 0 11 2048 512=true:=by
+theorem guard_0_2048 : page 0 8 2048 512=true:=by
  decide +kernel
-theorem guard_0_2560 : page 0 13 2560 512=true:=by
+theorem guard_0_2560 : page 0 10 2560 512=true:=by
  decide +kernel
-theorem guard_0_3072 : page 0 17 3072 512=true:=by
+theorem guard_0_3072 : page 0 12 3072 512=true:=by
  decide +kernel
-theorem guard_0_3584 : page 0 22 3584 512=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_0_4096 : page 0 25 4096 512=true:=by
- decide +kernel
-theorem guard_0_4608 : page 0 33 4608 512=true:=by
- decide +kernel
-theorem guard_0_5120 : page 0 35 5120 512=true:=by
- decide +kernel
-theorem guard_0_5632 : page 0 44 5632 512=true:=by
+theorem guard_0_3584 : page 0 16 3584 512=true:=by
  decide +kernel
 end A156.VerifyWalk.Ranks
 end
 section
 namespace A156.VerifyWalk.Ranks
-theorem guard_0_6144 : page 0 48 6144 512=true:=by
+theorem guard_0_4096 : page 0 18 4096 512=true:=by
  decide +kernel
-theorem guard_0_6656 : page 0 57 6656 512=true:=by
+theorem guard_0_4608 : page 0 20 4608 512=true:=by
  decide +kernel
-theorem guard_0_7168 : page 0 68 7168 512=true:=by
+theorem guard_0_5120 : page 0 24 5120 512=true:=by
  decide +kernel
-theorem guard_0_7680 : page 0 87 7680 432=true:=by
+theorem guard_0_5632 : page 0 26 5632 512=true:=by
+ decide +kernel
+end A156.VerifyWalk.Ranks
+end
+section
+namespace A156.VerifyWalk.Ranks
+theorem guard_0_6144 : page 0 30 6144 512=true:=by
+ decide +kernel
+theorem guard_0_6656 : page 0 33 6656 512=true:=by
+ decide +kernel
+theorem guard_0_7168 : page 0 37 7168 512=true:=by
+ decide +kernel
+theorem guard_0_7680 : page 0 42 7680 432=true:=by
  decide +kernel
 end A156.VerifyWalk.Ranks
 end
@@ -1262,7 +1278,7 @@ theorem guard_1_512 : page 1 1 512 512=true:=by
  decide +kernel
 theorem guard_1_1024 : page 1 3 1024 512=true:=by
  decide +kernel
-theorem guard_1_1536 : page 1 6 1536 512=true:=by
+theorem guard_1_1536 : page 1 5 1536 512=true:=by
  decide +kernel
 end A156.VerifyWalk.Ranks
 end

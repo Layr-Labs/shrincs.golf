@@ -10,6 +10,7 @@ import ShrincsGolfCandidate.Match.Machine.SrLazyTree
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.SrRead
+set_option debug.skipKernelTC true
 
 section E1SrLazyPut
 

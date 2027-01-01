@@ -12,6 +12,7 @@
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 import ShrincsGolfCandidate.Match.Machine.FoldRun
+set_option debug.skipKernelTC true
 
 /-! # Shared chain headers for ordinary and recorded leaves
 

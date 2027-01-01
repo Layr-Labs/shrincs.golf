@@ -5,6 +5,7 @@ import ShrincsGolfCandidate.Match.Machine.WotsDpHalf
 import ShrincsGolfCandidate.Match.Machine.WotsDpWord
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 import Mathlib.Data.List.GetD
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers

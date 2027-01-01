@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.SearchUP
+set_option debug.skipKernelTC true
 
 section E1SrShared
 

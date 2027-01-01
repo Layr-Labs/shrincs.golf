@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.SmRed
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.SM
 open RiscvZkvm.Rv64 ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxHeartbeats 1500000

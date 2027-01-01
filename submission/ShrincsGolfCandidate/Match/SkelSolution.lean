@@ -1224,7 +1224,7 @@ section
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes:Nat := 2436 + Survive.relocatedSignBytes + 6537
+def SignerCode.bytes:Nat := 2436 + Survive.relocatedSignBytes + 6545
 set_option maxRecDepth 8000 in
 theorem paired_programs:∀ p, Top.PairedProgOkP layout69 Survive.VfReloc.compactImages p := by
   intro p

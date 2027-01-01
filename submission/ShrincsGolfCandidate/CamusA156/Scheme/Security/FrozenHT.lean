@@ -6,5 +6,2183 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.C4DigestRate
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.PolySigner
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.UsableFlow
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 ce38aa1c96fc80e25aa1c4848c24f7b6ab5cfb5ce2dbbccc03bc41d7b1c5f4a1
-camus_math 93288 "sGikn+wY7$vr<c^4.*i@=._]U.>3EL>gXh|V_wx3m+A0E:qq3@YYr!]+J1:s<Pf]m=WG?B>L*4oJy$tkRBpz=$l$mrLoNwSgre6<1Zu1pqY)qlsXoa<NC(831ZvB]8Wi:WlH^QWWd%gObUaB_ISQ:LekdCTTRgU:]S<=.GC7NlBwQ8N+Iep^X3A?hiNTPIuC9gJw).+Jlr]ykHtkrNSu53lcpFI1CVSRedS?A1YbYjrWzzyn7]gEfczIeG1[m.8tIz$?&>;vIjRA)a^e+@y_MP|Er33G=)WNN3wdTgjb%zquG#,JLdQu^*FFuqoy;+4Q7BlULMmiSdKmTPlcwa#B?X_hX7Q&Wf66wTjByEelo0(|io_HZ2$u,A,5hw=aNzLztczr?QOk_vL75|<n3F|]X5@tb<;2]lQ]]Cy.wcS8dcjOpyaOyYh.cGN$uSd+3A#rB0VtbPq)0u*CbT@9HDGOsn9K;m5FFiP^*(JzU7o<]vRS5.3Zw;n31&O>0<rxn7ZSt,i#b<8a4I<QdO_!$SUaW]Z9$$_Wg#ThNu<8Z=%[zZQN!|E|nPpUp9#p8h2(SLF9:1#RTa2iXu9X<q&SRtuVg#E!SsE&My$.42p<)vnwO)=j4YPNKf$G)nj$D^@9U%p#hrVZ>9xiVaR#=S:1S40N0JN[yhUzvQloc%#IRY]AqGAts4fYtxw[1p.8#z2siD)ms,:*yPh)tLd#.;HR>K+IA%%B01@w$EQ2VSsTs&0In1h(AU4KkaV+,eG7QjUt<wi0AkC;3_Dh=bnCKdj)k>Y4a&gxoePhST8SuycN]SqwCRFZsk16;*nqaO!A:t_9a_s$ap1oUo?N,1I4UVK#%;w$=J$Vy.IwZpHnawA4SK,s4.x7qaKUio8j^pp19M9=iP#N39IWF#sYZT1%_gN6wOsmNAI]Sw:N:GxKy]3&lo3T8c5e+Q=PJD6^F<G[uU_>J&GgrU@.Vu):>5,SQX;g52yTgZ|=isKz^3=@ZiBRsb,L.!@fn]LT5KMl1_B15Xv:N0D!r8Y7SmPJzUJ;zrTo5mXYj97[5bJR)@y[yF[Wh3g0@gDzG;lP|jp%%?Xk(iwq^p)e|6b0eBI%Gv)yGnf@JMa0y,.oh)+$yrZEcPGsP[1!G*7C3An7voSqqC!UZ!kz)<K,>@uk<2)W9b?IyE7LMDX*RUy0cekjUje+7q6L0fdtdnz(1%K;%^bMNNLzu*^i!3I(<1!QoeoVdofU|.TA!JaVdEWPIoz+*comRY$6!X?;Mg(i9sU<[#+^f_A?C*9N_hbAE2K@zAN&v9Fe+XQhvU$!8N,Y&NREZEaENw@Wh:|o^xa4pE[oadM@qxeS<sI[PxP^WspJs]278)0p[)A=.LKyCDMD>VS.KVlv4*)P=0>9c&*Vul(:ysvfaHqJSjQ4Pdn|I4xpu<b)cO#qu]?!JrhK+J*T%3:;T5eH[c*G@$+!IivhIjt!N_#cWMeI5aXubOR.ai[L9egKZKr6!BnvYb4_oP)$4%Nc8Y1]:B2;=KLIJ2i8*hnY>twY%RDEY8QRf_,Xg)BqhuCCma%3m.[CSzDtJ41!F(6f,(SXk,L:[d<(YgxMwALXCiMVj]PFd$%D|!jir@K<In^Y&#uy;WuuNL3O)<xu(+W<1G#?HG^fz&bkI*c:_E$V=*S>KdW<(|^VRhCeO>!E;OIW|%e*t<^q2g^jfM&6ioG_&*^X_j)$h.,CP;u6*eOd77@VV=hBQ*U;B%wNsYY=(qDU,Am[gggI^r?I#u.<.H(S8u<TPHmeK=:K80hUQKY,4;k]6O@P_$<(2Kg?ho$[qlk.AI7?5c$JD9A7jufSN6$&s8]W_cFANDKs43r2ab?vJmvSg3dK6,DP]lVP0Rs=3OOjF?+9+Q1p,?pp=k2@QoK[L(5Ai?,>Z,SRSI@$LcI95@F6V.)Ye>A[aSXdv7s1Y79OR[Ns^c;TGY1jvo_.FJ$xeH0AG.iP)XLs+F@<6_LfAPA%oDR@Y((>=i8V,c*(DUGle5ssLETRRh,2mWntn[xRx%V_9c%yh%DFRS<ti]EZFw?kJDcG4$5hOcD|.2o^f|LICK&Q+13_^t1(UYLjnv?i&m72)WU@B6XvxT![mLEuxH8RWelofOdZW(Y_Uq80;iz,=%lgi7Y#.oKCVh35)ddo1^^1)u$TazTarcCQzS,bAS0;EoBTi27ab[nTVh$y+Cv)H<IoUi(RtjQ?r[kJ_,weX4)V|V@AoOQV&JTy=?dH.l>.s2Mavv%kFj%iRn!Z>(0TM5Cy<N*J>pMf=UT5kpOmOb_rh:UkE65t=yD#o$nA6Z(x|H$9U9eiejWib?J&VsuBZU$bk1kP%yl*uM9Q;w)_[HX,@I6aRtaRdM$(pb?76g9XZFyIS=x6N^cKteED(rpLzrR%l)ZHz(ntik6Bc1GpG(l+:R]0PgZx#>Xf|]v]@Hs%[0z[FNlq%idQ6^MVK|xu_US.DjV<<gTlObV:fAV8ZYOD=>aB&CHL)Z3ex:7V?wI[s0A[Jz]W[d[xW];(_v.cd5e2AMusG6YRgJ4ktiyj<80#WPFIV2DvbK0U.IitgSy,H8OX,_sRSz[Otx$F,4Zo&sh:ZrtqBFO&:RCnG#[Nb0GEcHNNEzBU<n3!rC]twZll:+ajV)dsuK?e$9tD0C#?CtMA>.dPSA3bx9XCq*?qM=k<$Tv2*Wzmx>tSa0etlQl[;%;8?8q14f08)0?K)3<;m_;(Fl(z#<BqVDenJS(R&U+sLhB>)w,EEMfhM:iSNePA?zGk&Qrh^+MZsKR0<zN%O0;+8s^(HU!vf+vw#YTATA1tve.M7NpC)0OpWc39)m!wD[0y;XQMiub(M*O!oT7fhO&U*pmK)cUMJI,$bu|;qE<L?,JKwc8S=lb6jmaBkskSE4Q__wLY@B(xI*#ZloOTWz*&_42Gd%y$B4A_35[$ey]NyY]f#w)I&aP=Mok8mBf^@Owi;h[)@ij3v<jCot;mGNToJ*Qm2d+v$n!xM2RajV3$=nKCB9)_QMlYP@TB;mD)d8SiV=e6Y8?|cxEu0&N17BK!x=$Wr<nL,Z%x5gUJJrL(EXI%Ee5V^lVE_),c6nB+dMYYj(DEwfjIh=DUO^Q*j=oFZ?gr+1$7r[a@bmH](4Z(^.Hy(Z>jQ%CYJ!6N>p>6g#7RPY;YI^.si,1qoyxpql:jh#OV#_:CPv<nbR7?Iq@_1UP3M6mN:GVyo$iv7_R+)3v3pr.+%mP|]+T9cT@CnsTcQ)mx8N*c;N)^0_50E*#(7.E,N>v#0|G51p)Y=G0u?BL;IDI.2BPbcX?x1jQvr(S=VyLYNuLmlUSPYQx1^_gcLqir$7^XfcT2;<V_+oHI#[1@6*k4u7l$0cSMkHeNKTsR9fhUF;3,hQ%x^AHqSbQZ<_xd7rlH.hO>*6k1m%+(Qcsq7*:()Dhfk?t^_5c.qFVMPGYV&)#0XDf07u)HJ%*huDGb$SkgBR@o08sAJFOJLbli+(h:26=qEIT(bE9bsI1oH4&i6?8&41pxU4VvL?dhv6jXK8P2chpl,vQGkNCtX*@%Yl@+IYwtt5:dLPAfJ|8]I?;i?;aXey*7N!c$9un|W^v1zNtl0t,CAy$oB$rN87zv2%G7d0bDR#PEYaKfE54qBkpv65[D@RZg&Z<fh18ct;z(f;E+dkrn|Fn+ffuYXPs$GQlZZsJKK2a@<C6e>HimM?Fv#^[zaaS#?<.9qkfZ[uX.w8TH.l@1*br)IH>JZpKKeS:XfMWK0Vz10Rq]]0gx*7TaGMq9DO(UB><7F%:(eU3cyTw<0_Ve<n.pAm#DZn[0N=33><UAD%l2P@M=uv5m#(B+#EjT2DdgG5je0b:1]cS!_RUaT57DMcNYkNpqZWPvwH$4[HUyV5]kLKvxrOEUQ%0r?#K5xH3)l%XtpYnpYsIr:PsK6g9?a9WBGVo;%0V^nzqgYpzvU&^[!hdr9ki8J$7%XOI_)T)<SqqKe>!1=5**@%+UOXS!&6.WxZtNqG:5X.iIA^]aJbtMrrVU)2Ct]*u6Jv]nv@FKbE^ma5e>t&]ikxBq;!A<pm|uoOs>$mM8Y[0tq6kKjmgqmkV>);#u)X<*F5C,<viZw7PX;2oXMJ1Xe+0%RqFnGBTmbpVNmp<>!mg[rKJ3bL5RkC%oi!y>^A23Fdq<kl+rq&HqN?oQoy^?GVZ&z|.$1R(:9,<w,x]f#9EHSYJoNJXGh+Li5W&&PcBmxSPuPUg#0A8^GT:tRSa4$5S453SYW)c7LmO.K1%84kejoS5;Z#2![ATA$GVq1qX8Gy0mM,H$mlNnEoi^GS|0peOFP9Jx?EJJbp&q.irK^a6gZ2zSKT$@DJ<m>y$=jY@d<g;(P+3|rIP[8K<$%qGEE2]7o2b7)agaYkA|aQ$<@)1G1o^E+_*KfNJKD5SV]8.$fN^(xZ7oQNs9Vmg2c^Z)b%:(y)9CD2BLA[sKVQP6E+sm6;*jCO_C:5(O2XB7;7($KFydPJPx[AU@cdr5cD#5OX+TDXTT+QafP#egZphFE1c:,s;=Ec&1s@L#|z^:5(@%9>wopqNX?D3@#Bd,>7Gjx+DN4*]XCOKZs(d;JiP0;m0gY^&;;*HD!Dd%KTX[fAtMhX:R7w*Cs@jZvj=_GMugc9w)SBk(qQ>l4E@rw>5NcR<jvital*JOM+57Wmgu#.CeR?nZ[P_DESnmx,))WBF2L(3DSxDmna7o%[Kma&wdd(,+DjAe6pKn+.w74BS;hp6mNWvgKG?u8:X+_P,KO=%72:lR1k&mP2xDq8,D]%n<]!c,NZZDq==<BYmE,+GYVX>(b:!t3rF^5[G!g3:CZaavPR*$Q!#L@KhWmCjgM[DW+$[BuNWB*t3ON%Hw^D$hZ0%2i0eu]Sh&NP_vdZA5E9;0f[*>ggN,l>f?8n;RMz1AVmHD8I4gNE;O5t4@Z8Y[rSxgfum!9lmqiX^i|HwJEdR&8;SZd+KOKJcKp[FmT|AahfY:_#reV>?wB7cW?ibKFQyA!WXKq3MGevr[Q.HV9S_^h9RyVcq&4?h52f+ogKIkY=enjI.Rnih&W>=Q<|)$AE8JSxnQ>aK1)5QM6|raNc<?xWW8f@Fhpag3NC6U,JCWz^JQ>N**1cZUPM<fty%@9gn]0&%oaLZhH0;tGhedYG8;9aL,[U=cgQR]f6cbYNby+V!7g!7qo?OLJly0=tXId&4iS;[tV(UHdwVN|IghC8Xhm3yxT90++_eae!NW&XaHQOYhT+OFbwTga61h1HA)Ii_;Xy;7nSUP#oP6dVw^[FM$wqNfN=G1AIeKoy2&?ik[;|[t?6A1UwG&)$Yt5|9Y^Q14DNt!j5%L09G78mF0_$WS#$CuGqm7:yxsR37|^aO;0Vghi32Nc,mt>JM#BMCZ8@J9r3V(IKt$EbY#p^s4mR#@@,];hizh]c1w?3Iql2*:s_NH!GaM.9|n59VXUn|VV+GpI)WXSvM7Nl!wJMqcI+G(5>=n7VV:Q,2(Yl<)LRD0T!HQO),fllF.D4qkwW_aHaUf+?LzDd@sHC1gQ?&(jV^ViJ8U=QuR=CA#+sKRX@$N*?^fScIOptG#ByGYRK1hqSu9HzxoTt=U+Rcs+7_QzG<fP1??Kmx[>MSjL#<R=&b,gQ#!8jam7:_a<DS5p(1:M;>gWX?Odd7OwBZRk6)!#!.VTJB+d&MgT!C7@(ZXB5F?rHQ_.nUk3p>:;KF1[%eJxij1Sc4TJOb6>Kktu%;P[OL.MF$qa[C#Qt^WsUWU&tIMV#I?)>,+=XLcV=e<VS3ntdj1$Sq5x<T9P5Wudsdqly*#S.R<TUVV@ToMuH1b=6n(h3zSa;5jHS9bme0f1Q&J=0X+*qVu1rBcDiAO^eVcK6x3KWghy,w<hP1#]33o!$Cre.Hh5nK)GZ04]X;|]6u@_3&=&TjJNm(<cvM=0Wl=7:SJN9vJvPX|iqN2[fr?Qdxjy3S1U+3e6L$BhST&71uAaA|>aXpEiD)AUou3lDzF7y%21A=b31NwIF6s],!IwpuSY1j<1BiYzCl@rkI|f^<Qq3ia<$^W#T>0NaJU8j9^$8Ff8.eqDd.Ofw&U+TK7#VTS9[d6GBV*Gp|yVj0HBveyVh4%:[djuI|r)|#SDwF+]@p))^18dk>z_g5%qd9e3BG0t)23nV<;a,X<Nd,48nch[UOuVhmV44yd,@^SXg:#XsP<*cw&^5[p;;?OdBgtyTcS;p0p;UvaVO;be?hIQ&+dn#CO8PcTVVi+5at(_n]=o2EnpU;%U?W|_0n=F]N,1O[ME%u)zG^TDH(PCqLHNyf3Bch2egvziBt5&]H)MHg?^xuMH9RoNE5EX>U!wk&esH8|yg^L1.N|>0&IOpe2Xv|RruEzOEP_7_6AnNf<$DZr0xc$m#L9,&v_&3tFecZcY@mvNWlufVe^FF^acoUgwEfMFJt*262_5C_4XDp+j=<dvXHg#Vo?R!*M@d>];Z,_t15iekJ=,C+!4FVx!*:d*1rOSoeIS+Wo]%W5GOEYu,@v2FID?o8]b^a#[CNvgFWFe8KkKC|6)LJrsMC(6E4:[u>9z?+d7CtSW:z(E4WSLTuoPnVqitV%jc,Oo,lIY@BkYhKHX)Yi487|vUCGDKunYMko7e_Wv?LY7zcMeFo0:S%5FS*t7H:vl[3?TH(i^>1II9W^u=k(maj#vV@(RG;R0F6V9m=X!aX7C;aUW[ULb0<C^YwFq^^cKJ<$8@Jn2L#P]2rUjUEY<Z,Y@R$1rn]zcL@nJr&L5k6x,r.x@_&XieHbS_r]b2j!U>PCgn^&9O?_^E]kzde2Zi0nErRi9Xp4wbP5GZC4@6+f1Sk3jw2jmTt&R0(aO:|0^D30s]Vw0ky:zPF^IxB.VF6$H#7ewSQh=!TQ.#@BE%F)8dZA7Y(R@)d(K9QNXI+<klW2urOg<)PCqBS1&0(IwH]bL^=JB0$8C2.c1j2M?@Ua+;Y^5aiLf@hdmyzZ9hUToE0)QwFxvNBv)6ok4BHmYHE&8:Z^o+wvMvPost,pry$W_ERt1wHFvT55k]x(I%TR+5IViLn@E!jIZ,!1IrOk?d!NeRumcNQQjddUVo;XWX3@[oG+GR4T.DnWMGd+y?v5jgMg34v,Mw8YUdAj6.0i_e*!Y4wa7,(BQJL6lv6iG3onuNO+yqq!@3P*06:])uRYJ9v(M<.:za)&1pV%E=d23>f=<qN8m*3O<dxINFl^mBd#7AlCEh&cs_,,GJx]DmDK!93W,b$dYIy!Doh_#E:]<VuPn;iZtM6E=[RI8S+8qTw]FZs,jB|lh161iX6xF*kR5,.p4+UV&jM@L,Cn>:b_SgSkNZ9._<&X6|!Jf>uNx%2]anoN!Y^;u2j|$#C)H73o!A5o(rhSckndncvEC>3f2<]bsr0X<9KVhZU)92VsPAg_ltihxKgg6<AHPC8rW<l71X**P|ROf]YtQG5)yMy*4eAU$$82qigRi7dbtMm=dNz+A[Gsv8DFOl(S8R5E=#^)#_Ec*t%Kc7M2(I$EA,N.,!Gqu#mD>@uizfxP4AZ?CRUKY5FYx*!4#9Z=9QP)v#Ye0?jV#ml9eu1Zmi=)N>$>KX][nfN*@xVdj*596#@4)!L06AO58>hbbUo1^_=H(3sbSR;P[R(Ai*OHvToDkGC0ig9M6A!wPp.2bjVPzD&S(mMiVO.7=rq>?,vIA7*gY:_P&#ul*W$P(GNAHtBneQ7BE_WUc1t=bU34e*OlAoBC#d_L(S*C4&SUt*kU;r%ugX<+ZZp^FRPVceqCiDB3gJkZrSRp2lf8@XCt_@MZWA<<*ptk>?c^_lWTx|tDc&zc0ch.m[WhZPX^0gvMC&.v4(9^Z#O>^.iwmo:(7y>fXpKg%TeFlfoy=1&&2DQ:+(&X[2ZI:1rB&;sYA?@RC0*3r,$ZX&Nw6hG+F^,=dm6xM[>[Nnolvexrcbn?giCtk*$v25VAme#|aB1UOd<ys68t#6<#?P#LS[WOn(Zc%s+wA$8Lvc9;KmZ]HN2h##9NFQ=V?SZDBj.YtS,E6Q3>6LxUuA$o_<+%2(1!TPR)DSrCW34vF(.U%5.B(hCDJAb^p0t1*b@ZwzJIe=*PEH+iXF;8whhhmH?31ZzH_<lu6;QdEvU*5cyG&7.aY!ul0j5m,A=8)CGZWkN?FhP4]&Eq=hm6$MwKu3,r2%Fx=ECKwCn5GJpPVOIG)=fjDX@9][sk.wSC=>xEhHRFTL!ojLt!Fi1PtqF7R@>Xoy,dAuH]Zh[Pvyn?CUu@[_]hv=6*MaX>IbY>q(Nx31^<AqgL$E!5AQ=EulZys92MXM$n4dwB*d[3%u(%Hi^9731sAD=wYZ2Wm]Uo1GoiUU]j%MhZy)GZgi7$6&tZ^a0f$YrV(G3wS0cm82,AN_evu5SS4y!LYlX0eRA]Hiv[bvr+1HL2W]f;+JH8!h(*D5rPD&XCM?^m1ECbtDh%E:nhgg72B6H[BFW2a#$D6a(HXZFK+x?BXoE00dQs=<sBFdE3(6C^.=8Qg,KD=+Ss>O86NN_sC9*fGv73?A.[PJ@YT)HUmM+H<Hdmwd#PWXxj|RJPGnJ*9Id?:SQcQQ!1D8wCQ6i$+0r>G9rh2Q2yDFl4l><5(dJX#Or?KmA)?tzFJuBoh&A><bxIBRCPfx&6o2+CTujo0.2:jy5pPAik;@Y#j65C6CHU576DKNaQ4mUm$k:+8>|I!6,B28=Q>Qe:zl:TKah+fEhloiw]jq^>S,4>?qE9l:yF1M5:c44(L(.t=?3j1c=;^Gq#ab$w_%5+rG!VG_zM0m#N>=Uro<8cDEv!]O=S=.+Frl7QKX70[J|<DglEh4$e@.6dwb^Y@q1SiNB*RGp!2|ZY3[XqSoLHfz7:nkxr26.:4qZ@&P2Edbg23)eGm+:7(ksF6PwD5<GVP_.HeoBTJ%*[a=A;bVS+l)1I6mJGNSG1?N=C!NaeC8MuocNv6pB!&$P|#)^Ou;P[3@Jr!SE?5_kE;P^p0wq5qGo+jF|]Rf:aI;rIxHM8op[=E#i#cALRK;?c+8x2YUHmpieiO7fmBPwVdKJEvlxBK(RA?qi^Ev%4f0qFqoUFp>*<v%>XsRtdJ[g=uaH]Wg@)cqvP4cPg2ifQ5XVH#=wWtWI$IyyJjSaEngx*ZVDn*B|#$.<<x=|tAFJ#;zxJvs#is,i8H<;EED&?Tr+2i>nzp3jLF_B$bGq1t;JJNiMbteWs!(mZN.KuQS_1mx;q.;(_fG[YF:nH|i$1P9NwQn(,p*9x[3w&c$$(UXE*4QmTSU.P=HRr_d>j=FU73X#RLI|z1(Xt]zChaLuBsj(8@BcUUp]bQHmSiDH|6)BdpBy=lmb6UEysnrT6saixUM9ANx0&V^zCfBpAeFI0cfp?F]5p4swiubpUl>BoSLZ4c|q3=0>4nAif&D$jFTJGjd]#Mo#Cre<M&etoT1fpd%[KY*#)Cnlgme!bBe%p,W5ZlKH=BV$.no!3?RK7V&w%3?0?^h)2K@.y@:WLvj2P@j%Y+q5L?;=98Rq22R_qYM=ne9xFk8%4a<*.|,:WBp+R;Qa2mwLEyFyO]BSm:tM:[Gl8;CXcAd6e3>^HM.QtY<ASS]aRpjog%Qfy(|4PZr)%(3|N(dFHr7x<]HY6jRA$[pi1GI_ZjW<A6EG2U>0SVgy>Hw@UyE^kgeS7Sbi(d<Hmw[U#R6hR=vxy9$8kr9NJ*ZA17]qqIp>&$5JrDoj<S(TBd6KFqdO.Xu#1wx$,<nROpLlr]pTL?GD:lCh[Qu#eY99L29o!g.x6R!zTLRU@!wU%V0eit>=H@mYoL?mp7emMxb*p>FyL+S<8HV|FWEe+EEt!;<LKDM_AYV6nq%Dw^>f$j|omMG7>+^h(p33r$SY[OfUf0+mLz$U9Q&Nrb7![E$gb9+j<:LY<HR.9Q&R6ro@]1!P;jQedDcJp*<$tIkKZKohsnKeZMS>J:73vJlD$)qWCBcd;z]2326m8F5|he%S*TUO<KDio6obb:U>5kzuZ_aUKG4oY6L56JK%dJJi#]t>JGlcJnW65w5^2R4jR]c&T;[vSo;ajp3<7FpF]WX%fmGr4Ysw5E|Jq5sh%wUj?hF5^vkB>Uy:__<fh7hL_Kj6Y#(*&GXoRIPhX8ck&y|PrXcXD+X+iQPcXAd|_ramxfxuZ*U<Jc(zo(Xqn8%D<v3*X*Ej0x?Pa|HH(z..QICFgazcB.7VB^8eVP[v[6|ISKkOVI9,fv+6U:PFjtRVM)b!bh4|!X678FuI*UY5@uazM(UZmAX@hd5wOsNji)kom4j|zPLcE2n+@MnCvH)_3X1Ef:?mENQMJR@9(1XgzDvd7XhLS5*e5)eWqe5qhR#6Q]lvQ5QJ@KdvL3U3z2!JsjsU!]yF%e08FIh#7d[7HM#Ns@QRc@ZO(<[tC4pyQvJ@[?4:k1RktkTII8=6Lq[$??PO>:%p2bUAhtGr.n*xHlEZbS=kAno+;oHzT@qt>M95F8J>VAy>B5qy]t82wGBvcM^yAW[kMRGW;**%HIvcspefSJLOg;qwjD@c<0qZcN*na)HkZp4<rrYFd.k)Is)1I#|qTVSW!C4#IQf:|<Wids<[$0iXQrNF,@yWBQSTktNZiXd6vIU:8gw$[tCdIr%<]HQEn=,q1M[kW;>0lDecbVEl?zXt&^2d7CKCtHKQcoqAq1SrwLxm<CO=Gyd:wxg^v(7gHe57#e@m,Qagt7>gD3St)I9:495xNFC#M5]uRh&i+Dk(Pt.z#c|@|LD##NqpD!_;yIYsq1U;*9MsGlxRR%4Ywjk#t8(K9r9**DKVf,kSA)bH^6eyzS&=iW@mu)^Bk__AO,y$gijd78kBS@X;=^wQ1&e=PsRp#XNye*b>j5zF:ZK>pu)aXrbKqu1t<;aP!4,V(#%k[FdR95V=:ET&qC!tjpT0AI))Rarfnfu<4hp!hl*?*Tw*[WC&TZ3[Hb#MykIW9Jp31hT(H&#?FwPTXuim8Ow<(tUqlVt32u8v1W.B7.j1sF[:9]$<K<_4TSrJMN^gO+WsD135WUU,)oAW<w[Ah7,riZ!tkM=<MRs?gRT&Mi]2dY>P?<Kik=%L[dN=^(l(zvEm)SHodGwf(#F<w6#b^j>&:X!0Z$+oni8*bC[DP0Jgc?&PqtwN1rG.mlxT&:x<o6&<,Q[VQ?75d3K_XB[)X#BF*67@|JOs&sRGKTKWs%G>RMVIyphPO^f2@%#vavCH=U&]^Ntv%*VJj6J7;1q04>xodQG>c10F)2gOcCt3!1Jd*(K$kaVn(aOCnlS6t&Cjq07R*[m&D)@p.FrMUq7[uzf2K*pY6tQ?n8T#b42TTZm=0T,kiBcHI%bB1u8J=aa@PzI7#*Jj]guTAh<5:iZZ,[<YzPGR8x@RMSs>1e4H&RAR:^yhjWxbEy4*$5s:Fij+U_sgK=z$sWhy>Rnu](58+]*Y7eWzJZ:ob[#?2gd:CQ.o2JcQxPUms???3f2,B,!uww&@XvQw$=RIXTwJ>%|@sZf&lt.RBGZKpA!(q(k5N*of8Z>(A.XSyJ,g@)d@,vxnYXtM8df<@V!2NicSGC@4VK=gQ&V=M:BLzH&ithM*!Vr$m*Yi(wEQ_F1*!C8M;TQG>]2t+qiSf5e^[eh8aeV^y#hokl;Xk<sybqChOo_[%L1@C[rm.*tXhXtiGFL74b3St$!]=URfx;c+wJ?I5YDO:g#Hm9qmhw0Np?e!+<qS^cS=@Y7U,$j|5;GzXp>zT&:[Jw1*jIt$JQ19fZu+e|wDw7i0kCm+Jo?)z%iEOH8]Sb3AiAE?!qPY+jPj],K^3&6(s3@L9]@O!AZO;W@DrmmLO00zJbb9uGX&p#.lWo:?BdsFka2MYnJJBYoG+0wxC_!@1RqSqQQx@m#^#3:EXR2e6qzcYbnt=+15BO70p6?ui3wPmhsJ@hTos1#Ky5#s%TmX?P)AV[d7b?e,!q=MAF8Jd3_!%y%wSSzv.>B;O(O4lG=CBi4OS*k2,+E(lUZ#t<Sw[2?:KWN*iL%jz?Pw:wZ2I+2%@VSi5X|@XQe%%*#4KhT5&r.gVjGp$%:mUma<I?@Ryl<2g6AG1:VE3@KrZQ]f@6B;j?VvPv0kME:Aa01OES*2ni1n$u%T(:+Xk^bK9vAUMB(zR&4n4Km)H()lbDoZDm53Pef5HuK7G!mB#ypR$S(+^W,Ig;UA_NIZnpSTna7]X#.5VK?R=W4U6JjMA3.3b.5u#Hu=SXiFz#x0^g&vK(.wQm(09)W[fHClB9i0lVutu]IyuuC1<f4OqtEb_kBG;.Z|Yi.6UJChbv&9QX(obqopR4pHDei]3_71;&EU*aS0x2&%%I#bg%Cl)#!&T17Y6Y%Va%P5K.u$6NG^]r[EukyB#!d5#cQi@=;5h;op7_&w)xF<h@,Ivn<91W5VUIx>V06?3tNXiw=M8O#&F(59FYE()o[=XueUF&8jN]x_GHLVH:Bad]SYTo*5NN!6GAWL8afQ(l=R0W*B(9|5y,83o?4A|bCRZ6=jW[?WGnwR8f9x7^c;EA=?;culs<iqhB$JdJW1%y!#WZUkU_CADGQK8(x0,ZI;n6BJdMHS_#B?8Hn*XxTSo5takq<lHI*nXJ>|!bRSyAV&Y6v]6TqjY1nC7RoL!$621P*V.xE&VLIg^pHnC+pt*g?P)GqmdGR<d6q>>.nI8)757c04X0?g=t#9wP<xR#Gf0AY$:fUxBrQb^FV]:k)B>,pEk6Nu)(s^J8hQOG6JK^Dvrdl,7(4yWUtnOeiS5vfJlku22)Nwjpcoh5AJl08fOSey:K?y=(VZx(vN6.)Gr;@]1jt@;=y1XadGGhb9d%GB=fm6flafgw,a_*%CP8ZdY7w#am%Q*K10FU2eCVuQW,^JpPq$Rvh^%lM*Q@Sz.!gLr$uaCh,FsHzZ6B$DlUY2#oKbnz<<6dE7#(j%hM)g6AR%5YU;K<(j6!5S:o@nRRtk[jD89N:8C[zdpb,|5#OEo2Bhy<&Qj(Un0@;tBYY_N,bhmRMb=^)m7Lhq$@9esmt5lnV2#)yY><)Uaj._83o_XnAIc9kG[xWxx6cpuZJYdCyfe;jyhEg1>r]afi809cPVgu673d:>I@QYB]|DO(e&?!2O,1#]$eL3bXW!?TWOYjrLa#S0gdkipbvu3>&pqMhcQ$OCz&lDr1=Z#xqv@QU[g_bzK9lg.;k?qWb.64nogz88r$7LR,NNNNJK(PgME9XS3F,6Qufm3_1v,;!NGvF:^7D#QItx%I,7&%^0wXr!&!O&V#<hJcruC<PYE69:sTbH1EcfiK#3J%*HBFrH+K3jMkCgaX>b;#Gh[_P2kf8GV_a1_Px8<L4^_AjXg<j!>GjPucj%]g1!SF4*H_dMYxX4cF,XX:Rf4tIZX?5p.1]EghCj#*;GVyNJOIGC_1v|<r75X[gfLCAO6;vK^S?ZV4r08r]Pc%[FbsPDASQM+qSWd%xIZ8b.r5zbB(@jG)&Pd?u:Ej=3OvUs@60aeR;.(,[wYzVG3[r(_%EUFRnP_G6wO:ktXBWC^#KK8O+TG+*J9$Nu,)qnL%q|#_unp_f[3_&&;Gk%J6;]0e$Tmd2>^|9#gE<)JlwoJ$Lmq2mfAli]f)9_ZVE7cm;M?Sqht]13>03f!7@7[q!DgZ%OTvV[@+$_VNIp6J&d.&O9=]h*bi!><)ASTA>DeOmXaQ*mcW$Q0s+Cvih@ZZxqoKX@N2kA5kb>^Td]Z=%:;kr(c2]pSY=J6Rxmb7q#.)g<yL0LX%t];tw=_8ljD=)yq85hv*<6JS]Ct4!<W,!#T1KiI^iU[4Q8t$ulH:)yEaRt8XokC5qK]e=0gstTxLRDS(2:9wk[m@3#_ODkWO7[<Pi<.cbvR_Q?$q9qPKyf.oJ4dm?!M=S8oT^a!G#tsHFXCREO[cXn&EGxX>(7)KS,SI%mGNc(RXt%.fTY4tp8_4Kl=J_7N),(DWKM;xUiGqbp(<s8QUZkXc)iqF?CBNponQnx(!xCXtl:z5Y>+,v=33+Y2.a<oP8LBKl.WQkaJKK82N(;S=KcQlH:Q;|.?WAJbc(!0LsS);VFAL$5Jp)z)YPw_3@&+:>M_<!TJelEA^;Yj&|To)GHgJlY*:)%;S@te$:r!GaLQbODLHSoqh])3#?%>ng<Z[rUTNCe$+^)5$?e(3zoNitXay<2?1a3qict)1:3Nf4#JnHPlwtC]Ca>tb_EFk<)sNtfK;p(b0[CZUeQhv&+&%4Nm1aAz6tLtI++;B1?#Kwh2gjwtiyL(&x)w|Tgx^YxMp(qpqfG&b(?.%SUgWxobCcH*GYtHrB*qq*MVBO?Rqcgy!xRm:y$jqw1Qb8HtN.OkRJ>a,:ED@7$:=Yy26Dq:TX+c5wZWfR9SG$&DD*fGrV;953N>X=fqPTwahu.u?oeRD<Zl4QcAa7u&hUWhFKc9ezC_p=9>$H7+MPpN4*5nqwV_4qXlxjI:4!_$sxWT1d8>Wwg^[JgV9WLmqL3Vpyc!a(v$aC+esoE59aS:Id0#Al|m*:7FrIVQiCAO(4c^n?!86wlt<D@4K4ij^^<tgPI:LPmeE(Af=[XYAIIOVaw^*?7E.btsOa28aekckSoww9(J|s82U$rlIRHBkyrTi:*foFy2agoS&95lQo3>eVO1$spHwl=|4?xh,tmyTrFsZp)nQ4eo:8K8Jh0UJ^,pCHurmyBya%FR1|F6iVm^A=s3yp^=*SoC5s;t3o3Ydv;tH$Rl6HB$$;Y34cB>@vZ=qdNEGZHR_rp.0rWHIP6=k|((dKkFuYP^(E2%p_M(Oe2w2PQS6Z:*=kLS77,rKz&M6tZ9a!2t^d:vBqy!_TS+k,&L|sI@hZ6L(p3<99%O1oNtD#8Nu5sK88z2#@&[6aF(xT9Ra:g:o_[6=0A?5QY^]vkoDX;x9uZu&];El3N#c!*&IL.9!6g27amJeFH%KeHDec)VOM=^a1L&T)v@<G7p,D.n@ke&o1qHr0[jFST)rbsC|m,&(BpI&*?+Nmy,+F:$(Nes]dQ5QrpTnegHv*Y(SRbmq)tdOy=DEqvH#h];8x;Gy@h=a+@)FY=zBI!,vr+XPB86]FH?yVEeaeQY)B(u7*?ALsSTi$sD.0iFrKJF]ukRn05>]W>x?F5?=<N=uvSC:Zl%*YQuOt(L;,KXBR6!R*2;fVt5eRDcrM_Q:5(*JVx7VPkjryUFeDH%eD#Y1!g]9T:t=uc251BlvbDFN)yqSZB:AB_(jN6jdNuk;_GV5.g>F03m3?6LoY2Mj5|$7n,|>]A[PQi^hu1Ey%D6::A&y$(JeCcjyp^4cFKg#[#)JwBGgYpZW|&SPbva8gSnjLuPSf,gJ_@57p[ji,gntgbw#0mBNZTbiKg;>n2o#@rE_Hvxjo61HmwHfaRJ*l.46SMx,gGUuT>dq7dtmag%aiY9wglY|;QRa*A3j6t81!eMCbn%[eMZ*qz93b:PrG7L5](Y.:#AOCe!mZRIzeuNtUYNe9Hc3HG92$md%uq(PhBQ@Nb8C6!m[+v<RXleqU#hFGH^)[fZ^P;V&=^N(^)$u&>U5trC^7?NSv,kKDC1?5xvQH$H)5Av;99c$YZ].+SX_R]i]<IWv+bjn4phRoVGpnWA8Y;GSpyASC<0uoa$4n4N?LV^@rl3DQT_B1|Mn|n5$V8!I16RB#HBJei;^7&7LdMYppY,JZ#ci]$L&,T7ETq2J7#JYY^Eh7i4V)y=FAozN[k]_hV!D)oQYWZePn(Lo#>h#b*21NqZC%f77gKnw<0&_nQ?SO?p&bB9Sgb;OpH_a>ZGT|zdwepUrkS>)amkYA)l4orOuyx^+5@,[0wkFyAmll<P1MTG)VU(so]18#9h>qXcpE2Ku3X<0PXRD>]JsI<!6ae;xuq?Z2@z=OFm]tqh0xl,glP&c+XF@zW0,:ECRwgyfG6c.?k)p3?Zq<p)k,u>^R86qIyEgg3g,;M>Y2xh5;%1&N^3HrESDqO(WexdK0U:Q:vH*!lh6XBszGkdUmi9!=H&RVfXqP]D;OK.7Eh$ZcPNADO;k_@5%O?^WQj;lx?=XfiECD0N1@Q;P_KV?x9BbD0bb1U:YAfF&&oa%uI_=B30DRew7oPvc0t#gIrkEMZAV4JoL>u(^VCUpeKi[=*IWrD$w@aXmgc$;QV9#ZN9el@tZqnM380>iZPkVvS>bv.JGq;*B:qHCHS6v2s+4^NBOhozTd3.VZAEdBjtDr*CJ;;wKSF|SJ4w,gr>$Zvk5nQ&;FD7tU;jLp_+yF.]#p<h&M8bGZ@XrN&>z;@)=>;B$mMz_!rh^+?q8!0h6];|w]XIseg8XDsHUA;;VaA_u.R_m$eXxEUyMC3tFugA3QgIW5ZQJ@tL0B%Gz8nj)LENkfyqb:5n(os[mw9tTMlD]+z9fER5x_AR&cvR=wtpKvP<[H&j*z1ncQXlq$KnSbP#zf_>*eXGRRL%00lfun0boew^s8Aw*p(hOA[p(f.Z4ps9E)Nln|5E=wMusW?6^,UTe&Wv<IzOE6+BTgWxVM!Zl<UJ^<sjmhQ%NZ?G39va9u2MHBFt0((#l7L)Y;Eu1Oo^3x6gq(.iW<g#L9@TThI?_0,ZU3SA9&5xsN#E_eTp<zA<whdL3fJm]l=RZymqH5^#2#Y*w<s.Q!UV<^ln4KJ<[YyS2VaTj!uS%bOB7*iEgZlI,ND+Aln4*=*ULINm4zFx1Rhx*DQcO8M:yAoCd]%M0fs%OBupdqtuP[TV4X5P[5Qb*[UI1Mrq$7fh:[i#NrVbMHcP>|?*0J!NLOyG!di%M9j4Q,2)!UVXW0n&tPVNSKwE^Kp[nqJ|4UFnA2:4rzpp2E.dfdDRImjfd&H1#4tgfjqgh1.E(hYmJsk3|7QlCQoT0D!NF+vD:jMpcxXj_;qTsQ=bg:zKxy(v1b+|xJZmSfnP1aIV@;C+c6[JgF];xR6AOg1|gbuCq#Ts@<QcgjUG*6lr53ZODXWGg(TKu+s2n@Tral*8W6Hi]h%KAy]c#G%R_>Th6Y05gy(r2uxlQZXd=0IsQ+y8&@WD]yL(6oQuNoY*AMqol;2bc@4z?&^^q4;4$DC@Or_49sD7dG8f>27OUD*DwvTNOoyBA:WVC62OFYSFcKG_3i*m!#GyUv8|<Qh;0d?BdY3mEQ17YwZ4!?bWX,(<jQ)hY;m6]16:<!sW[cQMR,Yb?$_1xIx;o4Q7sW4$ErBY^+F$^fitcPbDl+:Vs]hB3M>:a2;gw1vMum|OX|3fC:]a2bp?f;6AKa:+8,XX#;bijmG?;([_0YM8G1!yg]v]_QrP8z$gz5?&kb]?(A#aB]MUod6%M]4m;3;GF&111^.QrwTroPRl;2[HfB+hQeqL>1fOf30(%4(di+GvM4D9EZ191Md?J@4Fva6C|mIn3kMEC,7<kSlP+,n&z$66!hs*xm*X>I3pJkF8GoNg4$dsKGjPm(&cD$mR((|%mK1r<sW1ST@CO9,1fBvz*QP7Qa0v&?k9.m9hnESXp:;&U%Hq1Y&.9ZqQ68w#;)KKGWzTJ|z>w&F|Z75l>].Hpa.wch3+e1aA.9gI6][g]64C>pCX2A.Y8+.EggDC|sFfgC=ZQ(mxMb1wHM$A6<ER(Gz9:s|qxRxW+t^&#(bm@3i??#UH+!ds3YmbXez*e26=)gHhd)d<19;+Rcy>OWmFfUp7$%%9+8#6RPFqd0zM2PHXDpWVgjBomLZthV_lrFh<I;c0O5lhrMV)MDUgR*|IAT&?<l1O86LS?TcQ[:?gIihY:]7y8TV9)h82QIuE@TGKe#i<psaniQcdZ*Np;2,vqUSD.DH.fFcGhj33BSG*vABbJ_V=on]_pj?QE#yxSfEwlS]S,XqkvTIpgnVQw=0Jg<tA7Z;k0Nnpxx+RmC!*4]rlBC>U:ylOg1v)ktXaq1iDHqmYj()eiW9nD|l$,Jg<Ds<oSqikaV=!AtUcaFabaG2;Rd_Xg1,:^OYl^d.6@f+z:;1xi^|MS7HAH1AecMpDtJDb;9SH>)!*TE>8Q[k6R10Wab)E;b8t$D|lfh|6pG@IwCE8M[tY1>2<2>rG<cD#c@Uw<4bA!+Kvgp6nDl3f_Ts@0(7%8(z^YLC(N@b<NqvZoN$7<z>h@J6sDmpj:gmT=j$FqLU:V;AB%HG;xt90>M]v)?=g$NqG>C5k@4qkjXT_e^if2PWk%?,1=;@5b01AdgWSwFFixLgA)JKW4Kr$D0x?C3,e&cZ>F<SaM,%=1Co0xV,p>WW*I7N6BZsx]aGDCa&!JELEC._O@#0#s?R#wJ;cQ:NUJ6cOQU%7mCuH3#LmFBJ9iQR.;O5f8EQ:CJc|JOW#x?qn+gVg]>Xa+p|gDUG,R5lG5Wj>Wj]R2WE1DlETMR[fW+K$_Toojhd7)Ns61sdQBxSQoHnXa%WR:?%$_+Dpi:Q.]31vTMk<$)ppy8G?@83j<yB6?0OXD#J?.AKz(R6(t<r)1y(<PY^3Z.a01gPeU.o::fx;,f@|vH&3=4?]KiRNaaQbB.)D708k9KR4H>v&aMom%Z.tJwk]zFe.T?bb@?$Cu].;(T%K1UonM(%=sb#fmf2[m;O^C+fdNz1HAg<YF?u4Wfwo#4%0rb:=3Ohn#WOuFe8.Pe>D1R6@Nks=na8+b3PI_uWs.)aD#MfsJ6@0fdIpy@%m|d59i2#spxMaZe+b8#bz3F0)ycQHTaXSJ0,wl6v60sY*ZUdx^@5Xvv#E%M;kbwum@i*&rd*p[Z;p3RQZfBJ_YXx<+5fjd#w:9HVFV?BD|43tJ4cNH:afGrAQ]<y9O#F$nn%5PjXuJQ@N<Xn+@;v)Eyk4V_+7y7v>8QXlP2cmnyFk]j*5,pOC)fgwNgkw1ce$[evRe|^gst*8C0LDQAYcc+IoS7+RXa@?A_0f5j6k?B+6Q<exPKdq@zmMK29|E:LW7*l$dj&vn=?II(+m2,%0ZvWdHc;7YVs[q_?yNMNaKiJIM+Tn(fyhp4];4[;@t#.6bxJqf<R#,||Kv0^0tyo<pa3kR0fX7k%qlKZspHnwJ:TdB8+8Kc?KT9<qSfRF90Cen]l$>+mvG6$;9[cFnU[v5#zQqB=5KKvMk^,s%oV^..hR7iGyXFrNYm8>Y1QH5W4v6DDygcPOw_A#G,4.!a?Vj6X(=j9VhIH9zWyqR>?jwyoc>s;4tjhz=1+=]fasC%536qkD%7fyEL3_K283f<Q!i8lNw4ov#<es+&=,(VjQrd@,%]::r306o%K:p9hL4M3ROzoWhBkstqWA%v1V88VS6|[xGi*%mR|+p^iL+967nwO65Z#go[PQrmdgw?.v)eaAShBHO>bYF=?b1nI7tb7W=uxi4Qnq^CJx]UGbw(IZGKMh?n(h68=X<g|&1TiI4DK1!GkYm|Ab>OLI.XOz>cqinE*m).&:B!SE_%V&R&171e@TSjpNN5c5*fb|QS;nZDpKB(z&.=&c9:ah8yVl$28Cp68vvtHSba5gNa_(gU11MdY>cHF;Iu&o!>o$o7YzYMTTw%pkgMfOqW5iY=m&kwW>Nw.(kbGlJJfR;.!R1n1i)g0m4]f#mfu+JPNRcyJP4qlE;Yt%jTspTS=$VnmRdx!;tIRoyWuqqZ.a1UU,Fv=]bR=DBGTb|GJ!8Z_mh?*wQr]g&,53_Qn^?VQs1WNJ%I?Oyk^bQzN9$&mh5>GSqV3_I;|&&ZDpjza&Mf3OLIXA9TTG)E<>;IOXfIw4@)NBi.c1;TgN)+9uROAsf=,&h5i5^SPz]lMmB%vliqe[,MN7|rWN5owb*gWPD!dN<7L9WM7lD[C]|PmmhW#diHg<WnKz1yP05kZaQ(&MU&V:K%(fb<t>;plfCD;n[$OBc%0BE5z^;:u@8rLO)aZ,8c%?cL]yisW&+%j9?1K<96z.N$^*|ER9.i$oVt_Ux%l2PXFi^GEgpp)Lykss5rLgr8j@g:P2KSW7Q^bcF;Gq<ezp!hBM>=)aSfo^umX?Up;(:?9$|aWF$Zr+#^48)3Yfwni415#;Zyo=,StL6Nd6#[.eaA5^6pAXZ+<sik_rph:F?qeKG)|:y(2+_?hp.7p(,fT)Eq,YI#BK;y=rH4o^i^s?hQMrD**C)g4,;Nf(oDRigMVXIqT.jF;z?!,!]d$#2#=>rUH+hqd@GW3lB7,_e]rZ7R5@$KffcHj3Nu+vFe.ROM(s4|g8kTbM5nTJqV|%N7UUy7<XB1hw>,,1[Kg1jK3[)2>P7u?38_QSriniC&mSN%>f1S2L!$]f]wYTa1Zx#t07yJ?8E4L]*vBb(EkY+xBuC#8o^UcmGS8HimcbpWAY8*Z&z3Hys%QE<EJun!jkym6)2=lYP_p^SZE@r?tx$>.JN<$tqRxlPu,(>=@.JL4OXuB3ixn*,*8Nq+;E]M4VhA?r]s6)T)d9su87<lY,CGvNhWuPg4[DYqkj6ez+9kKKRxiLm)e13[$|BE2QFRX,k^9YC7C_4=!(L56*,_b9R56W!Et,hMNKzEl7wa<]<^zPq[d;q%dTg^JE>3)f00icGOdG4ykz.8lSAJRMN^etBJz70PLBSSkLOy&F#&JEoL80Wz<jQkaigPH]D<s3:N!P^uqIr#EA];6V%qzsVTQ9SiZC[xq$Otm^|P7<jr[1Is_RJe=<ugTbo(2iVLImf]Eo6?h8UU6<,<1T>c9Bg72dAx7O>zla9wiqw54SGO5.G=l9CwL.mK)p0Z%T?O++_pYaAONhf]Q@[:q(*(F<eIWw|bI3)2hfEX8(JnHwv=pB@^i[m.V57Jj*Hs|(eHPIK4m!MaHZ_gxVG^(tDC06n^4RLcOA_PyEbbNHQ^QkIIV>%drMzdswIKUQ4Uk:Wt8H)84leP<WGA2C;O*.n$H=K5Dn!p..J[S&3YVqL7FT$zZ%Hu*,@7am&X|=AuRD(__t$1Wg?sti]]3Pytx)2rVNqP?@KC$K$[BxAn>RPvnHuzZP36FS$SYo2,XOw_+O,qr2D^3EI[2@8uD_I]9u@c$%h*]7+MIxM%cK5E95z[QLSyFxk)&bTg*%[0a_I_9(QijE:8%<%f;5e)6<$hAq3&qCX4G64%,ekXK0zM;v)0FtHxNS1t(*K8g.ko_|<;m$|5vxbu.Z8wp$L.@e[SX3(Wkex85sFk!apRue+%8C(ZFaU1ok1<^9D=[3TK>OX%hkM59X@R47:U:6LX3::vP?U[FH#6[ke<q7=Ry9:A7:|X_&Zk^@<6^ZJMNhC97A(Y>f8aOVn>f+ovjLLY_?T&bfryka(uFEqLtZV_b10?LzQEm>#3IQAwwDBehD|b_SUOv>eebXVZU)Q6rO&:P]KO4DLP_5.g?V+!T<)w>w^;qS(W+?r,BTNJ%lYMp@Iwya0JMR?6d1WdMxlq?GMSkXjSVwGHl0ORglfIxQD2#YJ>Hb)l8!LI:Xgy(gmPHSSeyLEorWrn#:zREmJ,)$F:9,$nViI&TuvEe!6xh2L)@3oJdH5nDBRGCVwP?Fn8zFp@kUmx0xfkqOVVwUYfPRW:*f2;Kdo+<tVC2.<Nf&fEx)R7haNSmD@M3H8^k(f5$Pib4PPxZx>!Ekw@.#d!0|9Uru?x,Av0F4v5cf,zrq=>|<<8W#k<FT96nmV(3A=TW$;WDgWXbTWa*HJ.FAUeJ(j!gY8WWeU+w^fdZ>I>;v=fa0XR@Aao|m$HG7>H6zMvW(b<):glhW3omWe&5rdilp#R:LbY?iqDXYIl.|PtTI#l|RihmPLpV!xhTD,E64:v2J9+FK,K%h7mZ(Yfe+;.sUo1D[,xVdo*=6znOC>R;NSLPE7(pUKU?.UN)H>JXjT%Hv+z:tSJU)PztCAa^+8%D>@2%qJDnz_9<qQ.p4G5Mm2nH@wGl2d#M:!d<bP>q|5+XCe!+Xy&Rsu.m2*H.nW836=k#&s.(^G&RWZIX4!+m!7^|0(XiOkY[O@o2$U&IlkGfm|_JK,4HLm]$Zvr3wE#yH+_U2j;$per9+3(b;W[NU%n??1LfD9%UO49Dk%0^oKw=Xi&9F@6Jv8&VKRFg,]ZTNi)w<?qP+:0c%t[0y[dwD6uFuS9>IC_F<,gnz87xSF@7JWfnfaYPWE3i?,z*DXNesHFO.XOi4!*(bYq*TVbTlh$NbG_N),jwg8k#4AvcYF0J)Id+e$HLgHP6:+!ZFZZi3^<|P,lE!v@WbNQDd,4])SZQ||fQ_4uCEVhqfI:*09ypK8P>p8lwGp1^SKCs%ZgaK68IhO@uQ[W.Zk6$kR+iqm0F@1Reh<CJ_=PiNIb9Z!_&x^vNpK3BWme|&c^dtMuZ+xsT#9GLqP&cMShgwHwJ_cIZYL*9E0I60:K1bk+W5%XUwuC,pd!mHnwY2IBXp.(vamy150P(QZy9.6h,,ym&*3J1rlAq.a^Xn;Q[OxTUa)4k#cRlp<#,g#VnpRGsoE,Z84|;2J3R?|==;]5OCkZxgA;%iNjUpe[C:j7+fl5;R!7$%@A4tr&PNZ&DjK[32<r@I^)T|g3X[s9w1Ss0I8Wjuoh=5cr_sF>d[+^4ENq|JuRLSzVQwq503u4_t3,6M@z(jon4_hu(GnoG^8<1tr.12^xzTt@HXfl&,k(BVt<z68@mO$FR(Gxs*ocih*ehlV5q;yMLOqQCA3>2N)LpVc%Dre7r+UO]0dm0Z$Ofduf2Sqfh>()[TjVZ!i9;8XbM&90[FvdD_CSAqXw0gSCvgegR[QY4K6[JTGkrAr_Q64>%igK*AC*5m!83hVCo_j8,:9Soh!K;]6gzq;JsOS+VJ,dc7j%Wzatlt6eAXM^hKI)*d0w@LULnWEr7gPgUu%f2@=iDPc*Z#y_hkoB81d;08H|xm[Ahp%fwHzQmY;wnRLFQxt?XzKhtTohGR_rKIU@g91tXPHD>SmV>7T8zKv11p8+_h:[&$Lh<629[sI2IMS!Q9d%&JYrkLPhEuEy<EFK>rfKAag@*))tFtPOsq^4T40OxkdrURtY*o_zV#eyGW)jEKgk8hgJF4tx3.p9eF9::qRfD#pUkPhj[6UmlMURu<k&?k@!3%2hKH2R5AJ;U|x*aQYVc$|ir9KEBTpPjq>,J2t7ZW>cyTP2z>5Y)ZYbH0xhYRA4A32)D#v2NWC9ls$t=*=3CpXg0f,.9SO?W9%z)@R?HSdt:lhmP]Y0xcV?63upS=6&)SY3(|GGTKu6*g^l>t:YY44YolD|q8kE&rDLg,,BlaHE8;2DuKZ=nFPX@l0=Oz>nJGt!K.v;?hz#eMsR[op)F>|;eernKaD&E*RA[WhbV6g%YTi)A%c)pO6<t2t=_HoW#]w^v&>+hr6v+G+?P2FVS@Z.8x.6FTTV|c=nDAxAJ].A%Hjm@leG8vaHAq(;YJ%8?_Rs_GA*^PWF$,L)Q*B3FmkaqqEP5ohMgJ2Z,pYNqIPgGu:s&&5%Dj]2A%2ocPun<Oj<;%P$(w4<4K+^Of1)F42<NIB7:s%aU>ZhU)V(wcc#=!%=<Nc^lQSq9Yk?SPGih+[Rjk?Sw+Xf4KRioYIltXsoWIEXucUJ)m#k^(9NgKL2ByQc1C7rSI1Pi1^wsn.paGL3#%Vfi%=?qCRu).[.xKTGcR#cDU(Y3;WgCTDR%s;=lgg=F0CV::aI7RsOHg<*rm+JnC1U,k@M(W%%=qN2R?S(%wl%vly27p%(jxJhc;*TE#$;DXIS3yY[Q<P!^=vPs^JE>p;Y6ZG7Npa+A9VX@xoLV;]v6HHEDlO07<uc+rNaXvXXb9H59%^o,_iHKRv|8Ct(fM?g:k^?&vT+=6(AG&V]|p@R&pqx%N8>E;@N4znPelZ)wpa!ACLpgJBC?@DfB1vjDKb<1v?&!Dsy_sfP^,hJcupP1][I]Sp5TSAIcsS;H?3kj3YPS&(v8&m4])dGyC@dhPcoVO9=>iI3RWgJLLoqIfh&_>0pa5O.&,(8(8vCU0js<[hg2yh&9xx$*=.fjLQZQ.gx;Ijy|>)y)iNc^d#b8L)|B3$4<+RAOS((kJ,dn1%JB*qb3XDUI64<u9SarK41PMt](EG7n6pA:pL6;8wiu|oI|R?+dO!3%=k:T8w!tHaXlJ|?gF2KKz.h!Dd6sBZA(_0sFpp!!z0pQ7X)N$mt9FXE<l<,?^Xo4BMor]mpM2!nwB]?iQ%FTQkbhE1e<tAZ?WSD&n5YBqSqO;)f[An[RJ0Zfpq?P;&XM.!H^ju]0%V[35UGR)6O,vA*+S4>uQt6Zz3iS8LAw=966XbkR)J]0)PB|I8fombHRg:ja,FnO#DLlaOiPb7L^#dTC(+?P,r+L:PHggU9Cqqs?rcw0<MhkG<J=p@d4)_+JaAE<u*=dJM$yz<oLJBe?7nfiv&d+tE$lloa^KB!c!b5P>8;1gmIh5lAIReB8h$x*oXgkE!eGWs,al$M50!p4:z33#+]q5ezW1AezW0Vew474dBNhfqp_|vTPiOBK:;m$XAXmT9)CXb*DAH8Kiz&h$H#JSm&+L_4?|pLcn_]IQ_ij@qnQ,Y,TZ;iA^_D@XHlYb[*Q872Z1I_]l52[<MuMLY?^S::YDGtN.]OTed#jUs+SAnUDArRw|BV.pi,U2YH[_&;kv)&1xgCDV8C!=Ls!67WYl7lXe2qX7XcLabDP0si,(:?w?!]RbA(+z>Im*%X@*q0D*]VmwDJ&#5q%f3<b#tMLMy|?;=Y+#H>LW]wa[?m^?uV^$wg|8j,nT8rwxfSJPVZMv2i,[@P.I;A*BH13h_3Gkh@r>K27agvb3Ak8k[Di8?z7I6Vi3YAt:J>MXN]?aCcJREjg2f^^ESI:7cnuUlQz8d0|$WPgre*H[EQZHOVbD3XYZgBz5@!=i!B_37M6t,PwlLU;LVgpRCaSKwwi_R)W=wtOw5fH*#DBZj1KmWX>1QYvAI<V>lX6dY)uLneBa:J8unoNxb||vTl27JV[qJFUpG1Wp5w1=Hfs$*.?Y|6yf!|.R0ez9?c(KimUYX9Ucp0_q&Dunxc_N&E9_KP0YZ1UzSw6ly=!=6NH0ml[>)k%W@=zK9G[xV(+$S*web2c&]qcsssK8Sgi78wF>$z@#[b:TG7voClgovl%L2SjBvu#&WVGi#^f[kc>6lBGK8:!G,$gs]M@Of4sJR+42BeoZ6tRAVVt^t&?4;<wrn$+Rho5shwc]tt=sT:f0G;d9c9*<a6bC0dcbTvLB[L74qsrQZy$+]D?3h[WZ=k<o$G#i*Tdu$h%d3vca0ioIa:N5bMr[qRe9c6cUj:Mx1qCqWJ|8#,<2$4]Qd)7&]V0pkX1$QWUZtE%^C^4T8iOf)piek*q6K?FX_gm$V0mB#m;$)SAT2V+[;?&]*p,&8p+KFTj:Wu%?X#L%hb>SrKfCm:!4KM3LJiyC]n=H&AoBUu>pnHpBkUBp)ainVr9]3*Q@]JboX?*^ivzZ2X>r4B<v4]Jp^Tl@kagpV%=W&BhIT+jyX]p_Ui||D?u%mU;d?0]%vv7KmlZ<0nW=>%5^VGHKA+lu)9[=8Wa]fXlUc7LkK1F8d^0e7eUDIIGV@o[Cnx%T,h7+ohfv)iYOEs4&(5fx;T]4k,8|sIjN)0@U9cApy5N3uogIo$Wt)^I_VBZjH]b,W9vsF_z?r_7)woX<Ec2ge@t^O<kR%X;RO$a5xBp:pvl=V?7SaTkTB)neELhF^*jXz:a4,veWMV6pVi5[E(fN^nH#TYe=<,>^j?xPi)Vhe3W;FJ!+G^Q72HOEw>OgeajM+_uy8|Yv[l<8nX;jDlbG8B&!&#:8Nc?+95s@p5]VCls);2E@>C=^W18nVDfZlGAO2Q0(U1dKQZ9z$8^t6#8F$echqUcQtY+*vRkqH$6JQYIN&w9@+t06M&gFRatm>TtxmuXP=V$<&53lG<f$qEk$>AMv%zbV9cEGhKKwe)Edb%+*EC,l2Asn]+C^YxhZ!OwegFu5O@bBf<[,@s#>?V<sDKRb!O1;R#<u*L3y.H6DD$MG,=bjDilp76l.@1$,<rLFV%LldLOJ)Hhf|gzrST:3ls#,uGKIjaLVgdITdgV6i#ux&TvnEZotk#DHg3*2P<7Cn+RJg)aPU7^991RO]&GGE;^dpirm0de*+fcxiPm)>=IaN^tC7eJQ10V0m_U5NDqcc%2r?qesfeTsz^8jtlYXoU*wHdv2!D#AMd;PFgpJuVafa(OWqSsEG,ZfxBkG]9E.,$E1h$Qqt4xYt[$6C0V?EblROu)z|iX^Wn!V)=VT?kxd$(6d2UeCMqFuzPN_KX](p&|=.[gsF3BY9Nq:zMP(]@gvmWfBv3YMYO>YzvCIJR!I<RtTP?lyF*T_D@yDumQXQ&9v+j>O7;MJI,[emV]]z^M;ZHc:eA)I_0,D>]^fjt:j;5k(KqP>ltZKoz586v2*Ou#!)lTVp]n+x]ODEQx+]W$3gqw9]q%;hysHoQhzmLJEqGBp*L$Hk()vtQ4s^8qWRsaU=0@etDx&WU2Wd#ft7j8b0>cJ#2MHMOh3&b3Yv:ZL?9rbT+R@y_]75b0y;12]KRv;6#?9XN*x6nf5b@vA&>v0.HveP,|^ZPA;&=?tf!HXgS[kcF#[,h$vzN|(7r|E),(c*wx3<iUCEF@I22&).4Ns74u^a&l>#MGjI$D6n6UsTPsJg=WqkUeNq[3R(NG+6mF7?Ko!fK1;GtY7?KkRw(7mx5%XfW|9]7rOS+,hKxM|l:!GS!$*uFVO)FO4EMb?|xum<JdgQ)eB0aha@c4?,lK9ehB.[8ic56?qGJv|xNXw#F1r|7qL7Rt+|59WiyS^wxzj]+aJI1112IDlG:<oeODTRNM^C!rXbq(@+N^Jw63r+zrk^n=lj=$)h9=Mo>c47(T:_p<Nl5xn,a.>Ga!CVlKT7gb7.ui:lL>*&927An6LE<5_#%LQPARfW:@pAKf2HO44Vy3CnHfUzQTL7fkvjy#^^]XV;h3>vhn3d5>hJ4!Rk;7f%=p=<q]HQgA%W^a<A,<XoJBtK<zgVMl<Q|__D2:a6<4GdowBnMsn<n.?7WAY!4r@Z5^v;tGdcVg_,x3CAm:w0wdUxZL%SHiAg;I^bp*6l*HQ2_(<vRA2Nur||_2w@.0(%x+J?ULtPcH<w(n1Wg|Y=.>zW^BX%Ucxxgv|q.[ZjvjGOl,X&79*mR?xebc)gn]1(su,u6L.DP2V;=SLlHZr]iwB]:iWAaS0nx;PZkHKRfyOpg4NJ#,d6c83>mDDED=1gwd<P=P^PSrrJd^VU,3]5Xw::$XemMbpo=Yh8.5HdA<a#pd1!S_.Y9Yu0PKBR(4(U)#nh3A!Wz_jCDLcel=X]@p3_6:wys$)FRy38Ik0RR8Lh_]uJS4+3hM;hVWr,c$82W.IV:^o1>$gKoKWMbk&=V&xr0mzfU8r(Zwni<LQ:=K[PdPMAF&hLTipkQ[&4%EHDYTOKsUZ))gSKlDwas?Xo1f,#XX^*PWotXDXe7Nvnl^x,XyQCe(N5lI+qa&aAZX>>Mt):4Emx#8>rfF;<er,&kB_EP=$mM]Pd#X6O57!%R=N]n.jF;e&q6UBHyvUA+<f3qoHoGFAP#z1isq?u(0n,BXbC3Lym?,C&|PCG:ED0?yMZ8xeLDth4PlMRpD]JNTCwYjor1WszILMqU*YwZ0o5^lcX@M!3!o:g>C*(rKUh=#Gq%pmaEHmBXeYPTglN^A0ho>LI4z@b_(|n@yc&m12$3TJGs[c?>qKkM:DWH$5Mqx+Wii0UoMK!#2:9VbQb4@p+=9)6lqh&L(pn&t;fZAa?&oY]PIi,9VGV![#O;k0N2)%:,(f:(BJCk2ls@hsZb7n]YX;]w4L=U9q6pob@hGp%Ju#atJF>qe7wy]4p8!705!)*B<NtEJ&@x#6s:4FG0R3T=n]hTR15X0Wo29A[Njz.0F3zy0DAFQJmW?OU%Lj_>KRSi?![w&Z1u|l:Ory3S^8;3XhtK@kW]t|H=T+[EK^6zp&+|L3jFtG=7yRK#@sIIfnOs$x)ZNzvF@H[luvo!QE]VFDBTBG[3VCi%hAC|Kmdgd31VdYDuHhJ*NB^[dr[]!$W#SuTT<zS(EWk>k)#>1M+!;4Pp?yrJ@<:XCPK!GlB*1lfw]O7E]O19!a|,x&TE<eke$rb.=(6<!5<c@s.ikC$@4<rYSYf&!:s4c$zD]>K7@VG3EhY?dq$XgRaFkQY|XizVhascSw)2J7%8Jbl9F)gtk#gKN^4k):rzm)>M]9&x3,2gS?)8Wr;2?ARpi9<8CrI3]8Xvh&81=4J9de&$A_]ILj#jWVQc^>3FT(dXsZXts@gL.!VlVOVz9G(3No+NC_i*KM3YV7hgPC!px60QLq)9?N;=;N6rMgJ@#<EuK|bw*hwI&DdbkQ|@:!8YPmUze2Q3Mcb&HtFKNF&V?B^BK(,XGhJ23UT?oV^U#QPW@Y$+QFWV|n*Al.K@ZQ4XTDw(rkr343NnTh?Ut(+3?s.|l+,,5CdokJ,AF+j1iK*C7q;P:TL9Wo.Z_&i0l@hQ%O]knLBGQYU:kk_@t1D>$m&,Ht4g+InmRTmh%qsr4M(!bMktXxLZ4yW4f3bb#CWUom&094jM)HD#^K8i|_YPacu@aKZ3RTFn,$Z1z#UB0oKR:NxvN5txO[(fD4H)tOaA@(&2)gRr7rav*O6X^2XL=ka+cV?N8V>>eWLB!1T.gFvc#$4|R)e2otNe9*&FUz*<&mKOx1S]v&hZWwV6??X1]mXlA:,QYj#JXdyY^zB:P@rNmLtMA.I!gA)1r#?>0A3#qWbm6jxp<PXH%QL.P&02CI3J)XgX:5&.7@0<N2;[3&xmB!@JK[$]ig4(1arI!e;42EH6mS[:XnE|3Pw|?Y$mN)v$(0H(Cjwi:Ja_EP;giG9gPmLv4iR.3Fpm(*d,soscV(gE)im.dk*+PACIyb$;4Ce_Lm>qd0dy&E+=53?k8iQSU)qQHvG+Iky41NiR]aQ%;s$Ee4CST6[TcJ;).5bI3*wO,?YF>2,fvQw%+!7lREd:VxfHwo]k@fJ#KV^EvG_UC|6|KhedHibeVi;EYzL)JVU.3:O(+#H?mt:%3*r:VhmsJPKZ]6bj:vq#V]VA&bpfX!ft?K6Qzb6#$u(5fA,FQ%R0ORx9GpcnPv=nf%cL93RUHP!OT$%]BCZ$5xgF42mlv2GS:zzn>rz=k<RLajEPlO$WMoKikh@(gKjD.0z>i5x^B8N8<3:xoQk&L[t>z23oa@bF+sa2^Y|ZV4W^sN4.5F;O5?c>L)8_7qw[#hlbBbPLK<4rC)9|MH#;76aYUbXbha9Jc>]dfad[c.uj%CnP+wjf>+3cQjzwr;#X1Rs6ualnv@Fm&g@oRTwnT_hrt&R,aSIFE3Jv=afylT1mijh=lF@CaRK=w?:VbYmr.P1H2p6J7;v2INL3Ro+vy4(|Am_8f*at#p$fyLxmN@A8E[xP&%dZ[yijD[TCuXmUrcuf]Mr*OjVe1+!odTaC3G[wGJi(0)pzZiEKeb]lfmHQdO1hT|$apu:mblo71sQlVfs;gKTsij!rBdj0W03+2Kpm#5Ln)=^#<Rd#N#LB=+qv>=F*0%m3cKFV%A.H<V:v^tLtkS=vZGY*L2X]ersV+m?|x,M7TLbjVsRs!tYoLZ%!_v)a>_#hV>E7G!U$^STon?P[)Q@M<JI|zW,2igOd]%Z1ivGzo@C|O%MMZr>mGo|$A%EyZ?JDtP]L#X+.p(A9g].I_GnXsWC^P<3l*Wz6$3._>X!<#F!B2NF4j?uo0jBgN)XAA8#;e>Bxou6!r(e#YI:vLLQN+^!c6t17E]ml]pVt+IYj^5s400f2mNSiXv1:mR.>,*)Gl.kgxSQ::bny8N$.j#aZW1;N$PBkA|uoucoVOS!9^?GC|eRc$,&F4Ot[+(dakpKfOj])+I=Gby6D8=1g3q@_sKWamD5i7,y#3BF33h;*gwgF:s>jgfd7,?v9CGZL8UYDMjFoe*Z4Gm6<KH,6lXB]FnG%8)vITk?dC4e[w.:_@yCnSEgh?$O!GXY00:$]bDDz5*kL08pzS4_v3e|aQ3%F>7I:_=6)v,z.8oDLq.Ys@P:(aBLd2mG30=f!dtG9b4eWF9@B@*xob>_Zv,DIO,9+Rd$P,,uOyZ(<?WsIPdjKE(9zA]Y&_oD1!7rv%jDy.0H0FdcoR;%FP>]E:hV8mau:MRO5tBr)bR7lZbAl:A1x;977iH|nj|!ptWyvr@$Fk]0SnxtQhNYAyUxxfO^?IT.l2]h;_!4U!*(4B@F9Z9UkD%v_3;_1)RkO]wD24zKNAXd3K*(YZiQZye!gkhL$(,v<u|w4PE?$1Es>Q18(Zc1Vt>@(QWIOFRTW,YPiT6PJ[*80JTrOE^u%&.0opLY.u28YzqAdm=S9LQiSn#1,ZAR:r1|!EfrM5ZO!L0i5WX@OtLzf2c)rW|6$w&a80W)SpfF,u[[l#53Yq6,)KtvkFNLh>x9wVKI:aa[.jm24C**r2H<tuYE;;Wm&BnTfZ&H#b@F5&,bOUgwkrNcGscbFj5>cRlLk^NzNm?G,+C$8f)%haT2R1r@47rdm?&&uGQuu2Vo5$:ZI1_l7<"
+set_option autoImplicit false
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Sampling A156.Trace A156.Paid A156.Window
+theorem entry_chunk {A : Type} (bs : List (List A)) (n : Nat) (z : A)
+    (lengths : ∀ b ∈ bs,b.length=4) :
+    bs.flatten.getD n z=(bs.getD (n/4) []).getD (n%4) z:=by
+  induction bs generalizing n with
+  | nil=>simp [List.getD]
+  | cons b bs ih =>
+    have len:=lengths b List.mem_cons_self
+    rw [List.flatten_cons]
+    by_cases h : n < 4
+    · rw [List.getD_eq_getElem?_getD,List.getElem?_append_left (by omega),
+        Nat.div_eq_of_lt h,Nat.mod_eq_of_lt h,List.getD_cons_zero,List.getD_eq_getElem?_getD]
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega),len,
+      ←List.getD_eq_getElem?_getD,ih _ (fun a m=>lengths a (List.mem_cons_of_mem _ m))]
+    rw [show n/4=(n-4)/4+1 by omega,List.getD_cons_succ,show (n-4)%4=n%4 by omega]
+theorem lf_lt (p : Position) (l : Layer) : leafAt p l < N l.val:=by
+ rcases four_layers l with rfl|rfl|rfl|rfl
+ · exact p.f0.isLt
+ · exact p.f1.isLt
+ · exact p.f2.isLt
+ · exact p.f3.isLt
+theorem opposite (i : Nat) : (i^^^1)/2=i/2∧((i^^^1)%2=1 ↔ ¬ i%2=1):=by
+ rw [Nat.xor_div_two]
+ simp
+theorem neighbor_index (p : Position) (l : Layer) :
+   atLeaf l.val (shorten l.val (leafAt p l)) (leafIndex l.val (leafAt p l) ^^^ 1) =
+     (leafAt p l ^^^ 1):=by
+ have e:=even_depth l
+ obtain ⟨a,b⟩:=opposite (leafAt p l)
+ obtain ⟨c,d⟩:=opposite (deep l.val/2 + (leafAt p l-deep l.val))
+ unfold atLeaf shorten leafIndex
+ split
+ · simp; omega
+ simp
+theorem xor_lt (l : Layer) (lf : Nat) (bound : lf < N l.val) : lf^^^1 < N l.val:=by
+ have:=complete_groups l
+ have:=(opposite lf).1
+ omega
+theorem batch_get {A : Type} (h : World) (l : Layer) (job : Nat→ CoreJob (List A))
+    (len : ∀ g,(eval h (job g)).length=4)
+    (lf : Nat) (bound : lf < N l.val) (z : A) :
+    ((eval h (many job (N l.val/4) 0)).flatten.getD lf z) =
+      (eval h (job (lf/4))).getD (lf%4) z:=by
+  have ok : lf/4 < N l.val/4:=by have:=complete_groups l; omega
+  rw [eval_many,entry_chunk,range_entry _ _ _ _ ok,Nat.zero_add]
+  intro bs mem
+  obtain ⟨g,_,rfl⟩:=List.mem_map.mp mem
+  exact len g
+def coefficient (h : World) (seed : Key) (l : Layer) (t lf : Nat) :=
+ eval h (coeffs seed l t (lf/4))
+attribute [local irreducible] fullLeaf coeffs
+theorem canonical_at (h : World) (seed : Key) (l : Layer) (t lf : Nat)
+   (bound : lf < N l.val) :
+   (eval h (canon seed l t)).getD lf 0 =
+     (eval h (fullLeaf l t lf (coefficient h seed l t lf))).node:=by
+ have len (g : Nat) : (eval h (fullGroup seed l t g)).length=4:=by
+   simp only [fullGroup,eval_bind,eval_many,List.length_map,List.length_range']
+ rw [canon,eval_bind,eval_pure,batch_get h l _ len lf bound]
+ rw [fullGroup,eval_bind,eval_many,range_entry _ _ _ _ (show lf%4 < 4 by omega),Nat.zero_add,
+   Nat.div_add_mod,eval_bind,eval_pure,coefficient]
+theorem first_eq (h : World) (seed : Key) (p : Position) (l : Layer) :
+  neighbor l.val (leafAt p l) (eval h (canon seed l (treeAt p l))) =
+   (eval h (sibling seed l (treeAt p l) (leafAt p l))).node:=by
+ have shift : (leafAt p l^^^1)/4=leafAt p l/4:=by have:=(opposite (leafAt p l)).1; omega
+ rw [neighbor,neighbor_index,canonical_at h _ _ _ _ (xor_lt l _ (lf_lt p l)),coefficient,shift,
+  sibling,eval_bind,eval_bind,eval_pure]
+theorem active_row (h : World) (seed : Key) (p : Position) (l : Layer) :
+  let lf:=leafAt p l
+  let t:=treeAt p l
+  let pre:=eval h (sibling seed l t lf)
+  (eval h (rows seed l t pre)).getD lf default =
+   row h p l (coefficient h seed l t lf):=by
+ let lf:=leafAt p l
+ let t:=treeAt p l
+ let pre:=eval h (sibling seed l t lf)
+ have len (g : Nat) : (eval h (group seed l t g pre)).length=4:=by
+  simp only [group,eval_bind,eval_many,List.length_map,List.length_range']
+ change (eval h (rows seed l t pre)).getD lf default=_
+ have preIndex : pre.lf=lf^^^1:=by simp only [pre,sibling,eval_bind,eval_pure]
+ have preCoeff : pre.coeff=coefficient h seed l t lf:=by
+  simp only [pre,sibling,eval_bind,eval_pure,coefficient]
+ have same : pre.lf/4=lf/4:=by rw [preIndex]; have:=(opposite lf).1; omega
+ have ne : pre.lf ≠ lf:=by rw [preIndex]; have:=(opposite lf).2; omega
+ rw [rows,eval_bind,eval_pure,batch_get h l _ len lf (lf_lt p l)]
+ rw [group,if_pos same,eval_bind,eval_pure,eval_many,
+  range_entry _ _ _ _ (show lf%4 < 4 by omega),Nat.zero_add,Nat.div_add_mod,if_neg ne,preCoeff]
+ rfl
+theorem first_small (h : World) (seed : Key) (p : Position) (l : Layer) :
+  (neighbor l.val (leafAt p l) (eval h (canon seed l (treeAt p l)))).toNat <
+   156*2^120:=by
+ rw [first_eq,sibling,eval_bind,eval_bind,eval_pure]
+ simp only [fullLeaf,eval_bind,eval_pure]
+ exact Fts.project_lt 120 (by decide) _
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Window A156.Sampling
+open A156.Fts (uLog ValidOwnerPick ValidOwnerVT)
+theorem owner_join (p : Position) (k d i : Nat)
+   (hk : k+1+d=uLog p) (hi : i < 2^d) :
+   ∃ n,shape 4 (2^uLog p) (k+1) d i =
+     .join (Route156.matched (f1 p) (f3 p) k) n
+      (shape 4 (2^uLog p) k (d+1) (2*i))
+      (shape 4 (2^uLog p) k (d+1) (2*i+1)):=by
+ have m:=Fts.ownerShape_matched_eq p k d i hk hi
+ dsimp only at m
+ rw [shape] at m ⊢
+ split
+ · rename_i e
+   rw [if_pos e] at m
+   exact False.elim m
+ · rename_i e
+   rw [if_neg e] at m
+   dsimp only at m
+   rw [m]
+   exact ⟨_,rfl⟩
+theorem owner_live {h : World} {p : Position} {tops : List Pair}
+    {k d i : Nat} {w : VT} (hk : k+d=uLog p) (hi : i < 2^d)
+    (ok : ValidVT h (ownerCtx (positionWord p) tops) (shape 4 (2^uLog p) k d i) k i w) :
+    ValidOwnerVT h p tops k i w:=by
+  induction k generalizing d i w with
+  | zero =>
+    rw [shape] at ok
+    cases ok with
+    | low nonce value =>
+      rw [value]
+      exact .low nonce
+  | succ k ih =>
+    obtain ⟨cap,e⟩:=owner_join p k d i hk hi
+    rw [e] at ok
+    cases ok with
+    | up left right same value =>
+      rw [value]
+      exact .up (ih (d:=d+1) (by omega) (by rw [Nat.pow_succ]; omega) left)
+        (ih (d:=d+1) (by omega) (by rw [Nat.pow_succ]; omega) right) same
+theorem owner_pick {h : World} {p : Position} {tops : List Pair} {pick : Pick}
+    (ok : ValidPick h (ownerCtx (positionWord p) tops) (ownerShape (ownerLog p)) (ownerLog p) 0 pick) :
+    ValidOwnerPick h p tops pick:=by
+  rw [← Fts.uLog_eq_frozen_ownerLog,ownerShape] at ok
+  have hu:=Fts.uLog_bounds p
+  let k:=uLog p-1
+  have high : k+1=uLog p:=by unfold k; omega
+  obtain ⟨n,e⟩:=owner_join p k 0 0 (by omega) (by decide)
+  rw [high] at e
+  rw [e,ValidPick] at ok
+  exact ⟨owner_live (d:=1) (by omega) (by decide) ok.1,
+    owner_live (d:=1) (by omega) (by decide) ok.2.1,ok.2.2⟩
+end A156.Frozen
+end
+section
+namespace A156.Fts
+open A156.Flow A156.Sampling A156.Window
+open A156.Frozen (VT Pick Forest Selected)
+private theorem zero_lt120 : (0 : Node).toNat < 156 * 2 ^ 120:=by
+ decide +kernel
+theorem validOwnerVT_path_bounds {h : World} {p : Position} {tops : List Pair}
+    {k idx : Nat} {t : VT} (ht : ValidOwnerVT h p tops k idx t) (o : Nat) :
+    let res:=t.path (A156.Frozen.route k o)
+    res.1.length=k ∧
+    res.2 < A156.Frozen.R 4 ∧
+    (∀ j,(res.1.getD j 0).toNat < 156 * 2 ^ 120):=by
+  induction ht with
+  | @low i n hn =>
+    refine ⟨rfl,hn,fun j => ?_⟩
+    change (([] : List Node).getD j 0).toNat < 156 * 2 ^ 120
+    rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+    exact zero_lt120
+  | @up k i l r hl hr _ ihl ihr =>
+    dsimp only at ihl ihr ⊢
+    rw [A156.Frozen.HT.route_head o k,VT.path]
+    cases hb : o.testBit k with
+    | false =>
+      simp only [Bool.false_eq_true,ite_false]
+      refine ⟨by rw [List.length_append,List.length_singleton,ihl.1],ihl.2.1,fun j => ?_⟩
+      by_cases hjk : j < k
+      · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega),
+          ← List.getD_eq_getElem?_getD]
+        exact ihl.2.2 j
+      · by_cases heq : j=k
+        · subst heq
+          rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), ihl.1,
+            Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]
+          exact validOwnerVT_lt hr
+        · have hge : ((l.path (A156.Frozen.route k o)).1 ++ [r.val]).length ≤ j:=by
+            rw [List.length_append,List.length_singleton,ihl.1]
+            omega
+          rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none hge,Option.getD_none]
+          exact zero_lt120
+    | true =>
+      simp only [ite_true]
+      refine ⟨by rw [List.length_append,List.length_singleton,ihr.1],ihr.2.1,fun j => ?_⟩
+      by_cases hjk : j < k
+      · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega),
+          ← List.getD_eq_getElem?_getD]
+        exact ihr.2.2 j
+      · by_cases heq : j=k
+        · subst heq
+          rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), ihr.1,
+            Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]
+          exact validOwnerVT_lt hl
+        · have hge : ((r.path (A156.Frozen.route k o)).1 ++ [l.val]).length ≤ j:=by
+            rw [List.length_append,List.length_singleton,ihr.1]
+            omega
+          rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none hge,Option.getD_none]
+          exact zero_lt120
+theorem ownerPick_openPair_bounds {h : World} {p : Position} {tops : List Pair} {pick : Pick}
+    (hpick : ValidOwnerPick h p tops pick) (o : Nat) :
+    let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog p) o)
+    opening.1.length=uLog p ∧
+    opening.2 < A156.Frozen.R 4 ∧
+    (∀ j,(opening.1.getD j 0).toNat < 156 * 2 ^ 120):=by
+  have hu:=uLog_bounds p
+  let kTop:=uLog p - 1
+  have huEq : uLog p=kTop + 1:=by omega
+  have hL:=validOwnerVT_path_bounds hpick.left o
+  have hR:=validOwnerVT_path_bounds hpick.right o
+  dsimp only at hL hR ⊢
+  rw [← uLog_eq_frozen_ownerLog p,huEq,A156.Frozen.HT.route_head o kTop,A156.Frozen.openPair]
+  cases hb : o.testBit kTop with
+  | false =>
+    simp only [Bool.false_eq_true,ite_false]
+    refine ⟨by rw [List.length_append,List.length_singleton,hL.1],hL.2.1,fun j => ?_⟩
+    by_cases hjk : j < kTop
+    · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hL.1]; omega),
+        ← List.getD_eq_getElem?_getD]
+      exact hL.2.2 j
+    · by_cases heq : j=kTop
+      · subst heq
+        rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [hL.1]; omega), hL.1,
+          Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]
+        exact validOwnerVT_lt hpick.right
+      · have hge : ((pick.1.path (A156.Frozen.route kTop o)).1 ++ [pick.2.val]).length ≤ j:=by
+          rw [List.length_append,List.length_singleton,hL.1]
+          omega
+        rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none hge,Option.getD_none]
+        exact zero_lt120
+  | true =>
+    simp only [ite_true]
+    refine ⟨by rw [List.length_append,List.length_singleton,hR.1],hR.2.1,fun j => ?_⟩
+    by_cases hjk : j < kTop
+    · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hR.1]; omega),
+        ← List.getD_eq_getElem?_getD]
+      exact hR.2.2 j
+    · by_cases heq : j=kTop
+      · subst heq
+        rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [hR.1]; omega), hR.1,
+          Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]
+        exact validOwnerVT_lt hpick.left
+      · have hge : ((pick.2.path (A156.Frozen.route kTop o)).1 ++ [pick.1.val]).length ≤ j:=by
+          rw [List.length_append,List.length_singleton,hR.1]
+          omega
+        rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none hge,Option.getD_none]
+        exact zero_lt120
+theorem validPick_openPair_bounds {h : World} {p : Position} {tops : List Pair} {pick : Pick}
+    (ok : A156.Frozen.ValidPick h (A156.Frozen.ownerCtx (positionWord p) tops)
+      (A156.Frozen.ownerShape (A156.Frozen.ownerLog p)) (A156.Frozen.ownerLog p) 0 pick)
+    (o : Nat) :
+    let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog p) o)
+    opening.1.length=uLog p ∧
+    opening.2 < A156.Frozen.R 4 ∧
+    (∀ j,(opening.1.getD j 0).toNat < 156 * 2 ^ 120) :=
+  ownerPick_openPair_bounds (A156.Frozen.owner_pick ok) o
+theorem owner_opening_bounds {h : World} {d : Draw} {tops : List Pair} {x : Selected}
+    (ok : A156.Frozen.ValidPick h (A156.Frozen.ownerCtx (positionWord d.pos) tops)
+      (A156.Frozen.ownerShape (A156.Frozen.ownerLog d.pos)) (A156.Frozen.ownerLog d.pos) 0 x.pick) :
+    let op:=A156.Frozen.ownerOpening d x
+    op.chains.length=46 ∧
+    op.siblings.length=uLog d.pos ∧
+    op.nonce < A156.Frozen.R 4 ∧
+    (∀ j,(op.siblings.getD j 0).toNat < 156 * 2 ^ 120):=by
+  have hb:=validPick_openPair_bounds ok d.owner.val
+  dsimp only at hb ⊢
+  unfold A156.Frozen.ownerOpening
+  exact ⟨A156.Frozen.fts_count d _,hb.1,hb.2.1,hb.2.2⟩
+end A156.Fts
+end
+section
+namespace A156.Fts
+open A156.Flow A156.Sampling A156.Window A156.Paid A156.Trace
+open A156.Codec (CodecValue)
+open A156.Frozen (Pick Forest Selected Opening Openings Row)
+theorem wire_header_chain (o : Openings) (hlen : o.fts.chains.length=46)
+  {i : Nat} (hi : i < 46) :
+  Frozen.Wire.chainNode o i=o.fts.chains.getD i 0:=by
+ simp only [Frozen.Wire.chainNode,A156.Frozen.joinedChains,List.getD_eq_getElem?_getD,
+  List.getElem?_append_left (by omega : i < o.fts.chains.length)]
+theorem wire_read_owner_chain (r : Salt) (d : Draw) (o : Openings)
+  (hlen : o.fts.chains.length=46) {i : Nat} (hi : i < 46)
+  (bound : (o.fts.chains.getD i 0).toNat < 156 * 2 ^ 121) :
+  chainAt (Frozen.Wire.value r d o) i=o.fts.chains.getD i 0:=by
+ have he:=wire_header_chain o hlen hi
+ rw [← he] at bound ⊢
+ exact Frozen.Wire.chainAt r d o (by omega) bound
+theorem wire_header_path (o : Openings) {n : Nat} (hlen : o.fts.siblings.length=n)
+    {j : Nat} (hj : j < n) :
+    Frozen.Wire.pathNode o j=o.fts.siblings.getD j 0 :=
+  Frozen.Wire.in_head o.fts.siblings (Frozen.Wire.tail o) (by omega)
+theorem ownerOpening_eq_of_fields (d : Draw) (x : Selected) (f : Forest) (pick : Pick)
+  (hbasis : x.basis = .fts f) (hpick : x.pick=pick) :
+  A156.Frozen.ownerOpening d x=A156.Frozen.ownerOpening d ⟨.fts f,pick,0⟩:=by
+ cases x with
+ | mk b p rk =>
+  dsimp only at hbasis hpick
+  subst hbasis hpick
+  rfl
+theorem wire_honestFtsPack (h : World) (seed : Key) (r : Salt) (d : Draw)
+   (pick : Pick) (rank : Nat) (o : Openings)
+   (hfts : o.fts=A156.Frozen.ownerOpening d
+     ⟨.fts (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)),pick,rank⟩)
+   (ok : A156.Frozen.ValidPick h
+     (A156.Frozen.ownerCtx (positionWord d.pos)
+       (A156.Frozen.ownerPairs (A156.Frozen.eval h (A156.Frozen.forest seed d.pos))))
+     (A156.Frozen.ownerShape (A156.Frozen.ownerLog d.pos))
+     (A156.Frozen.ownerLog d.pos) 0 pick) :
+   HonestFtsPack d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)) pick (Frozen.Wire.value r d o):=by
+ have hb:=validPick_openPair_bounds ok d.owner.val
+ have hu:=uLog_bounds d.pos
+ have hch_len : o.fts.chains.length=46:=by
+   rw [hfts,A156.Frozen.ownerOpening]
+   exact A156.Frozen.fts_count d _
+ have hsib_len : o.fts.siblings.length=uLog d.pos:=by
+   rw [hfts,A156.Frozen.ownerOpening]
+   exact hb.1
+ refine ⟨?_,?_,?_⟩
+ · intro i
+   have hc:=wire_read_owner_chain r d o hch_len i.isLt (by
+     rw [hfts,A156.Frozen.ownerOpening]
+     exact forest_ftsChains_lt h seed d i.val)
+   rw [chainAt,dif_pos (by omega : i.val < 132)] at hc
+   rw [hc,hfts]
+   rfl
+ · have hn:=Frozen.Wire.owner_nonce r d o (by
+     rw [hfts,A156.Frozen.ownerOpening]
+     exact hb.2.1)
+   rw [hn,hfts]
+   rfl
+ · intro k hk
+   have hpath : Frozen.Wire.pathNode o k =
+       (A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog d.pos) d.owner.val)).1.getD k 0:=by
+     rw [wire_header_path o hsib_len hk,hfts]
+     rfl
+   have hhi:=Frozen.Wire.high r d o (by omega : k < 36) (by rw [hpath]; exact hb.2.2 k)
+   rw [matchedHigh,dif_pos (by omega : k < 36),hpath] at hhi
+   have hext:=Frozen.Wire.extract o d.pos (by omega : k < 36)
+   change ((Frozen.Wire.value r d o).stream.extractLsb'
+     (R1R2.Wire.offset (Route156.sent (f1 d.pos) (f3 d.pos)) k)
+     (Route156.sent (f1 d.pos) (f3 d.pos) k)).toNat =
+       (Frozen.Wire.pathNode o k).toNat % 2 ^ 120 / 2 ^ (Route156.matched (f1 d.pos) (f3 d.pos) k) at hext
+   rw [hpath] at hext
+   exact ⟨hhi,hext⟩
+theorem complete_body_pathShape_header {h : World} {d : Draw} {tops : List Pair}
+    {pickTop : Pick} {t : Top} {xs : List Selected} {topRow : Row}
+    (ok : A156.Frozen.ValidPick h (A156.Frozen.ownerCtx (positionWord d.pos) tops)
+      (A156.Frozen.ownerShape (A156.Frozen.ownerLog d.pos)) (A156.Frozen.ownerLog d.pos) 0
+      (xs.getD 0 default).pick) :
+    (A156.Frozen.complete pickTop d (A156.Frozen.body d t xs topRow)).fts.siblings.length =
+      uLog d.pos :=
+  (owner_opening_bounds ok).2.1
+theorem complete_body_fts_reconstruct (h : World) (seed : Key) (r : Salt) (d : Draw)
+  (pickTop : Pick) (t : Top) (xs : List Selected) (topRow : Row) (pick : Pick)
+  (hx0_basis : (xs.getD 0 default).basis = .fts (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)))
+  (hx0_pick : (xs.getD 0 default).pick=pick)
+  (ok : A156.Frozen.ValidPick h
+   (A156.Frozen.ownerCtx (positionWord d.pos)
+    (A156.Frozen.ownerPairs (A156.Frozen.eval h (A156.Frozen.forest seed d.pos))))
+   (A156.Frozen.ownerShape (A156.Frozen.ownerLog d.pos))
+   (A156.Frozen.ownerLog d.pos) 0 pick) :
+  let o:=A156.Frozen.complete pickTop d (A156.Frozen.body d t xs topRow)
+  let v:=Frozen.Wire.value r d o
+  (play h (fts d v)).2=A156.Frozen.nodes pick ∧
+  HonestFtsPack d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)) pick v ∧
+  Frozen.Wire.ChainShape o ∧
+  o.fts.siblings.length=uLog d.pos ∧
+  Codec.decodeBytes (Codec.encodeBytes (Frozen.Wire.pack r d o).val)=some v:=by
+ let o:=A156.Frozen.complete pickTop d (A156.Frozen.body d t xs topRow)
+ have hfts : o.fts=A156.Frozen.ownerOpening d
+   ⟨.fts (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)),pick,0⟩ :=
+  ownerOpening_eq_of_fields d (xs.getD 0 default) _ pick hx0_basis hx0_pick
+ have hpack:=wire_honestFtsPack h seed r d pick 0 o hfts ok
+ have hrec:=honest_fts_reconstruct h seed d pick (Frozen.Wire.value r d o)
+  (A156.Frozen.owner_pick ok) hpack
+ have hhdr : o.fts.siblings.length=uLog d.pos :=
+  complete_body_pathShape_header (hx0_pick.symm ▸ ok)
+ exact ⟨hrec,hpack,Frozen.Wire.real_chains pickTop d t xs topRow,hhdr,Frozen.Wire.reads_pack r d o⟩
+end A156.Fts
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Sampling A156.Trace A156.Paid A156.Window
+theorem series_values {A : Type} (h : World) (f : Nat→ Job A) (n j : Nat) :
+    (play h (series f n j)).2 = (List.range' j n).map (fun i => (play h (f i)).2) := by
+  induction n generalizing j with
+  | zero=>rfl
+  | succ n ih =>
+    rw [series,link_result,link_result,done_result,ih,List.range'_succ,List.map_cons]
+theorem whole_value {h : World} {step : Nat→ Node→ CoreJob Node} {mk : Nat→ Node→ Query}
+    (co : Correspond h step mk) (n i : Nat) (x : Node) :
+    (play h (chain mk n i x)).2=(eval h (walk step n i x)).finish:=by
+  rw [(walk_whole co n i x).2]; rfl
+theorem top_low (h : World) (c lf j : Nat) :
+  (play h (ordinary c lf j)).2 =
+   (eval h (walk (fun i x=>hash 121 0 3 0 lf j i [x]) 42 0 (start c lf j))).finish:=by
+ let s:=fun i x=>hash 121 0 3 0 lf j i [x]
+ let mk:=fun i x=>circuit 0 3 0 lf j i [x]
+ have co : Correspond h s mk:=fun _ _=>rfl
+ exact whole_value co 42 0 (start c lf j)
+theorem top_high (h : World) (c lf : Nat) (es : Nodes) (j : Nat) :
+  (play h (absorb c lf es j)).2 =
+   (eval h (walk (fun i x=>let k:=2*((41-i)%8); hash 121 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]) 42 0 (start c lf j))).finish:=by
+ let s:=fun i x=>let k:=2*((41-i)%8); hash 121 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
+ let mk:=fun i x=>let k:=2*((41-i)%8); circuit 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
+ have co : Correspond h s mk:=fun _ _=>rfl
+ exact whole_value co 42 0 (start c lf j)
+attribute [local irreducible] ordinary absorb walk
+theorem top_leaf (h : World) (c lf : Nat) :
+  (play h (topLeaf c lf)).2=(eval h (fullLeaf 3 0 lf c)).node:=by
+ simp only [topLeaf,link_result,series_values,ask_result,done_result,top_low,top_high,
+  fullLeaf,eval_bind,eval_many,eval_pure,List.map_map,Function.comp_def]
+ rfl
+theorem top_group (h : World) (seed : Key) (g : Nat) :
+  (play h (topGroup seed g)).2=eval h (fullGroup seed 3 0 g):=by
+ simp only [topGroup,link_result,series_values,top_leaf,fullGroup,coeffs,
+  eval_bind,eval_pure,eval_many]
+ rfl
+theorem top_canon (h : World) (seed : Key) :
+  (play h (topRows seed)).2=eval h (canon seed 3 0):=by
+ simp only [topRows,link_result,done_result,series_values,top_group,
+  canon,eval_bind,eval_pure,eval_many]
+ rfl
+theorem top_upper (h : World) (seed : Key) (p : Position) :
+  eval h (upper seed p.f3.val)=row h p 3 (coefficient h seed 3 0 p.f3.val):=by
+ rw [upper,eval_bind]; rfl
+end A156.Frozen.HT
+end
+section
+noncomputable section
+namespace A156.Weights
+open A156.Trace A156.Frequency A156.Sampling A156.Window A156.Counts
+open scoped Classical
+def totalWeight (ps : List Position):=(ps.map slots).sum
+def hits (t : Target) (ps : List Position) (a : Answer) : Prop :=
+  Pass (fun _ ↦ True) t a∧(readDraw a).pos ∈ ps
+def Stable (x : Query) (E : World→ Prop) : Prop :=
+ ∀ g a b,E (swap x a b g) ↔ E g
+variable {xs : List World} {x : Query} {E : World→ Prop}
+theorem off (g : World) (a b : Answer) {y : Query} (ne : y ≠ x) :
+    swap x a b g y=g y:=by simp [swap,put,ne]
+theorem split_cell (bal : Balanced xs x) (unchanged : Stable x E) (a b : Answer) :
+  mass xs (fun g ↦ E g∧g x=a)=mass xs (fun g ↦ E g∧g x=b):=by
+ let c:=fun g : World ↦ E g∧g x=a
+ have same : mass (xs.map (swap x a b)) c=mass xs c :=
+  List.Perm.countP_eq _ (bal a b)
+ change mass xs c=_
+ rw [← same,mass,List.countP_map]
+ apply List.countP_congr
+ intro g _
+ simp only [Function.comp_apply,decide_eq_true_eq,c,unchanged g a b]
+ have ab : swap x a b g x=a ↔ g x=b:=by
+  rw [swap,put_self]
+  unfold Frequency.flip
+  split <;> grind
+ rw [ab]
+theorem all_cells (bal : Balanced xs x) (unchanged : Stable x E) :
+  mass xs E=2^256 * mass xs (fun g ↦ E g∧g x=0):=by
+ let e:=fun i : Fin (2^256) ↦ BitVec.ofFin i
+ have inj : ∀ i j,e i=e j→ i=j:=fun _ _ eq ↦ congrArg BitVec.toFin eq
+ rw [← count_fibers xs E (fun g ↦ g x) e inj _ (fun a ↦ split_cell bal unchanged a 0)]
+ apply mass_congr
+ exact fun g ↦ ⟨fun hg ↦ ⟨hg,(g x).toFin,rfl⟩,And.left⟩
+theorem weight (bal : Balanced xs x) (unchanged : Stable x E)
+  (t : Target) (ps : List Position) (nd : ps.Nodup) :
+  2^256 * mass xs (fun g ↦ E g∧hits t ps (g x)) =
+   totalWeight ps * unitMass * mass xs E:=by
+ let A:=fun p g ↦ E g∧Pass (fun _ ↦ True) t (g x)∧(readDraw (g x)).pos=p
+ let K:=mass xs (fun g ↦ E g∧g x=0)
+ have one (p : Position) : mass xs (A p)=total p * K:=by
+  obtain ⟨inj,row⟩:=exact_position (fun _ ↦ True) t p
+  rw [← count_fibers xs E (fun g ↦ g x) _ inj K (fun a ↦ split_cell bal unchanged a 0)]
+  apply mass_congr
+  intro g
+  simp only [A,row,true_and]
+ have many : mass xs (fun g ↦ E g∧hits t ps (g x))=(ps.map total).sum*K:=by
+  induction ps with
+  | nil=>simp [hits,mass]
+  | cons p ps ih =>
+   obtain ⟨no,tail⟩:=List.nodup_cons.mp nd
+   rw [List.map_cons,List.sum_cons,Nat.add_mul,← one,← ih tail]
+   have dis (g : World) (a : A p g) (b : E g∧hits t ps (g x)) : False:=no (a.2.2 ▸ b.2.2)
+   rw [← mass_sum xs _ _ dis]
+   apply mass_congr
+   intro g
+   simp [hits,A,and_or_left]
+ rw [many,sum_position,all_cells bal unchanged]
+ unfold totalWeight K
+ ac_rfl
+end A156.Weights
+end
+end
+section
+noncomputable section
+namespace A156.Fuel
+open A156.Trace A156.Frequency A156.Sampling A156.Window A156.Weights A156.Counts
+open A156.Paid (Message)
+open scoped Classical
+abbrev salt (r : BitVec 97) (j : Nat):=r + BitVec.ofNat 97 j
+structure Line where
+ target : Target
+ good : List Position
+ unique : good.Nodup
+ key : Message→ Nat→ Query
+def FreshLine (L : Line) (xs : List World) (E : World→ Prop) : Prop :=
+ ∀ (m : Message) (i : Nat),i < 2^26→
+  Balanced xs (L.key m i)∧Stable (L.key m i) E ∧
+   ∀ j < i,L.key m j ≠ L.key m i
+def Miss (L : Line) (m : Message) (k : Nat) (g : World) : Prop :=
+ ∀ i < k,¬ hits L.target L.good (g (L.key m i))
+def out (L : Line) (m : Message) (g : World):=Miss L m (2^26) g
+variable {L : Line} {xs : List World} {E : World→ Prop} {Y : Nat}
+theorem next (law : FreshLine L xs E) (heavy : Y ≤ totalWeight L.good)
+   (m : Message) (i : Nat) (hi : i < 2^26) :
+   2^256 * mass xs (fun g ↦ E g∧Miss L m (i+1) g) ≤
+   (2^256 - Y*unitMass) * mass xs (fun g ↦ E g∧Miss L m i g):=by
+ let A:=fun g ↦ E g∧Miss L m i g
+ let H:=fun g : World ↦ hits L.target L.good (g (L.key m i))
+ obtain ⟨bal,stable,ne⟩:=law m i hi
+ have pre : Stable (L.key m i) A:=by
+   intro g a b
+   apply and_congr (stable g a b)
+   unfold Miss
+   exact forall_congr' fun j ↦ forall_congr' fun hj ↦ by rw [off g a b (ne j hj)]
+ have obs : mass xs (fun g ↦ E g∧Miss L m (i+1) g) =
+     mass xs (fun g ↦ A g ∧ ¬ H g):=by
+   apply mass_congr
+   intro g
+   exact ⟨fun ⟨e,h⟩ ↦ ⟨⟨e,fun j hj ↦ h j (by omega)⟩,h i (by omega)⟩,
+     fun ⟨⟨e,f⟩,w⟩ ↦ ⟨e,fun j hj ↦ by
+       by_cases eq : j=i
+       · subst j; exact w
+       · exact f j (by omega)⟩⟩
+ have eq : 2^256 * mass xs (fun g ↦ A g∧H g) =
+     totalWeight L.good * unitMass * mass xs A:=weight bal pre _ _ L.unique
+ have splitAll:=congrArg (fun z : Nat ↦ 2^256*z) (Counts.split (xs:=xs) A H)
+ rw [Nat.mul_add,eq] at splitAll
+ rw [obs,Nat.sub_mul]
+ have lb:=Nat.mul_le_mul_right (mass xs A) (Nat.mul_le_mul_right unitMass heavy)
+ change _ ≤ _ * mass xs A - _ * mass xs A
+ omega
+theorem tail {t : Nat} (law : FreshLine L xs E) (heavy : Y ≤ totalWeight L.good)
+    (price : 2^t * Rounds.bound (2^1024) (2^256) (2^256-Y*unitMass) 26 ≤ 2^1024)
+    (m : Message) : 2^t * mass xs (fun g ↦ E g∧out L m g) ≤ mass xs E:=by
+  have h:=Rounds.survive (Nat.two_pow_pos 1024) (Nat.two_pow_pos 256)
+    (fun i ↦ mass xs (fun g ↦ E g∧Miss L m i g)) (next law heavy m) price
+  have eq : mass xs (fun g ↦ E g∧Miss L m 0 g)=mass xs E:=by
+    apply mass_congr
+    simp [Miss]
+  rw [eq] at h
+  exact h
+theorem simultaneous {b : Nat} (law : FreshLine L xs E) (heavy : Y ≤ totalWeight L.good)
+    (price : 2^(b+256) * Rounds.bound (2^1024) (2^256) (2^256-Y*unitMass) 26 ≤ 2^1024) :
+    2^b * mass xs (fun g ↦ E g ∧ ∃ m,out L m g) ≤ mass xs E:=by
+  have eq : mass xs (fun g ↦ E g ∧ ∃ m,out L m g) =
+      mass xs (fun g ↦ ∃ m,E g∧out L m g):=by
+    apply mass_congr
+    exact fun _ ↦ ⟨fun ⟨e,m,h⟩ ↦ ⟨m,e,h⟩,fun ⟨m,e,h⟩ ↦ ⟨e,m,h⟩⟩
+  rw [eq]
+  exact each_message (p:=fun m g ↦ E g∧out L m g) (tail law heavy price)
+end A156.Fuel
+end
+end
+section
+noncomputable section
+namespace A156.Masks
+open A156.Frequency A156.Sampling A156.Window A156.Weights A156.Counts A156.Fuel
+open scoped Classical
+variable {B : Type} {xs : List World} (tag : World→ B) (line : B→ Line)
+theorem mix {Y b : Nat} (ok : B→ Prop)
+    (law : ∀ j,ok j→ FreshLine (line j) xs (fun g ↦ tag g=j))
+    (heavy : ∀ j,ok j→ Y ≤ totalWeight (line j).good)
+    (price : 2^(b+256) * Rounds.bound (2^1024) (2^256) (2^256-Y*unitMass) 26 ≤ 2^1024) :
+    2^b * mass xs (fun g ↦ ok (tag g) ∧ ∃ m,out (line (tag g)) m g) ≤
+      mass xs (fun g ↦ ok (tag g)):=by
+  apply stratify tag
+  intro j
+  by_cases good : ok j
+  · have left : mass xs (fun g ↦ tag g=j∧ok (tag g) ∧ ∃ m,out (line (tag g)) m g) =
+        mass xs (fun g ↦ tag g=j ∧ ∃ m,out (line j) m g):=by
+      apply mass_congr
+      intro g
+      apply and_congr_right
+      intro h
+      rw [h,and_iff_right good]
+    have right : mass xs (fun g ↦ tag g=j∧ok (tag g))=mass xs (fun g ↦ tag g=j):=by
+      apply mass_congr
+      exact fun _ ↦ ⟨And.left,fun e ↦ ⟨e,e.symm ▸ good⟩⟩
+    rw [left,right]
+    exact simultaneous (law j good) (heavy j good) price
+  · have bad : mass xs (fun g ↦ tag g=j∧ok (tag g) ∧ ∃ m,out (line (tag g)) m g) =
+        mass xs (fun _ ↦ False):=by
+      apply mass_congr
+      intro g
+      exact iff_false_intro (fun h ↦ good (h.1 ▸ h.2.1))
+    rw [bad]
+    simp [mass]
+end A156.Masks
+end
+end
+section
+noncomputable section
+namespace A156.Pattern
+open A156.Frequency A156.Sampling A156.Window A156.Weights A156.Counts A156.Fuel A156.Sums
+open scoped Classical
+structure Menu (W : Type) where
+ items : List W
+ paths : W→ List Position
+ nd : ∀ w,(paths w).Nodup
+ mayRepeat : W→ Prop
+ price : W→ Nat
+variable {W : Type} (T : Menu W)
+def legal (D : List W) (w : W):=w ∉ D∨T.mayRepeat w
+def wt (w : W):=totalWeight (T.paths w)
+def fee (D : List W) (w : W):=if legal T D w then wt T w else 0
+def factor (Z : Nat) (D : List W) (w : W):=if w ∈ D then Z else T.price w
+def credit (Z : Nat) : List W→ Nat
+ | []=>1
+ | w::D=>factor T Z D w * credit Z D
+def score (fail : W→ Prop) : Nat→ List W→ Nat
+ | 0,D=>if ∀ w ∈ D,fail w then 1 else 0
+ | n+1,D=>sum T.items fun w ↦ fee T D w * score fail n (w::D)
+def charges (L : Line) (fail : W→ Prop) (g : World) :
+  List Query→ Nat→ List W→ Prop
+ | _,0,D => ∀ w ∈ D,fail w
+ | [],_+1,_=>False
+ | x::xs,n+1,D =>
+   (¬ hits L.target L.good (g x)∧charges L fail g xs (n+1) D) ∨
+   ∃ w ∈ T.items,legal T D w∧hits L.target (T.paths w) (g x) ∧
+    charges L fail g xs n (w::D)
+termination_by qs _ _=>qs.length
+theorem reads (L : Line) (fail : W→ Prop) (g h : World) (qs : List Query)
+  (same : ∀ x ∈ qs,g x=h x) (n : Nat) (D : List W) :
+  charges T L fail g qs n D ↔ charges T L fail h qs n D:=by
+ induction qs generalizing n D with
+ | nil=>cases n <;> rw [charges,charges]
+ | cons x qs ih =>
+  obtain ⟨eq,tail⟩:=List.forall_mem_cons.mp same
+  cases n with
+  | zero=>rw [charges,charges]
+  | succ n =>
+   simp only [charges,eq,ih tail (n+1)]
+   exact or_congr Iff.rfl (exists_congr fun w ↦
+    and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl (ih tail n (w::D)))))
+def admissible (Z Wt : Nat) : Prop :=
+ ∀ D : List W,D.length ≤ 25→
+  sum T.items (fun w ↦ fee T D w * factor T Z D w) ≤ Z * Wt
+def joint {A : Type} (Z : Nat) (xs : List A) (failure : A→ W→ Prop) : Prop :=
+  ∀ D : List W,D.length ≤ 26→
+    Z^D.length * mass xs (fun g ↦ ∀ w ∈ D,failure g w) ≤ credit T Z D * xs.length
+variable {Z Wt : Nat}
+theorem average {A : Type} (xs : List A) (failure : A→ W→ Prop)
+    (pos : 0 < Z) (pay : admissible T Z Wt) (law : joint T Z xs failure)
+    (n : Nat) (D : List W) (len : D.length + n ≤ 26) :
+    Z^D.length * sum xs (fun g ↦ score T (failure g) n D) ≤
+      Wt^n * credit T Z D * xs.length:=by
+  induction n generalizing D with
+  | zero =>
+    simp only [score,Nat.pow_zero,Nat.one_mul]
+    have eq : sum xs (fun g ↦ if ∀ w ∈ D,failure g w then 1 else 0) =
+        mass xs (fun g ↦ ∀ w ∈ D,failure g w):=by
+      rw [← ind]
+      apply congrArg (sum xs)
+      funext g
+      by_cases h : ∀ w ∈ D,failure g w <;> simp [h]
+    rw [eq]
+    exact law D len
+  | succ n ih =>
+    apply Nat.le_of_mul_le_mul_left _ pos
+    let k:=Wt^n * credit T Z D * xs.length
+    simp only [score]
+    rw [exch,← Nat.mul_assoc,times]
+    calc
+      _ ≤ sum T.items (fun w ↦ fee T D w * factor T Z D w * k):=by
+        apply Sums.le
+        intro w _
+        have step:=ih (w::D) (by rw [List.length_cons]; omega)
+        rw [List.length_cons,Nat.pow_succ,credit] at step
+        rw [← times]
+        calc
+          _=fee T D w * ((Z^D.length * Z) * sum xs (fun g ↦ score T (failure g) n (w::D))):=by ac_rfl
+          _ ≤ _:=Nat.mul_le_mul_left _ step
+          _=_:=by unfold k; ac_rfl
+      _=_:=(timesR T.items k _).symm
+      _ ≤ Z * Wt * k:=Nat.mul_le_mul_right k (pay D (by omega))
+      _=_:=by unfold k; rw [Nat.pow_succ]; ac_rfl
+end A156.Pattern
+end
+end
+section
+noncomputable section
+namespace A156.Charge
+open A156.Frequency A156.Sampling A156.Window A156.Weights A156.Counts A156.Fuel A156.Sums A156.Pattern
+open scoped Classical
+theorem combine {M Y U n p q t s : Nat} (pos : 0 < M) (enough : Y*U ≤ M)
+    (cover : M*t ≤ (M-Y*U)*p + U*q)
+    (skip : Y^(n+1)*p ≤ s) (take : Y^n*q ≤ s) : Y^(n+1)*t ≤ s:=by
+  apply Nat.le_of_mul_le_mul_left _ pos
+  calc
+    _=Y^(n+1)*(M*t):=by ac_rfl
+    _ ≤ Y^(n+1)*((M-Y*U)*p + U*q):=Nat.mul_le_mul_left _ cover
+    _=(M-Y*U)*(Y^(n+1)*p) + Y*U*(Y^n*q):=by
+      rw [Nat.mul_add,Nat.pow_succ]
+      ac_rfl
+    _ ≤ (M-Y*U)*s + Y*U*s:=Nat.add_le_add (Nat.mul_le_mul_left _ skip) (Nat.mul_le_mul_left _ take)
+    _=M*s:=by rw [← Nat.add_mul,Nat.sub_add_cancel enough]
+variable {W : Type} (T : Menu W) (L : Line) (fail : W→ Prop)
+  {xs : List World} {E : World→ Prop} {Y : Nat}
+def path (xs : List World) (E : World→ Prop) (qs : List Query) :=
+ qs.Nodup ∧ ∀ x ∈ qs,Balanced xs x∧Stable x E
+theorem stay {qs : List Query} {x : Query} (h : Stable x E) (ne : x ∉ qs) (n : Nat) (D : List W) :
+    Stable x (fun g ↦ E g∧charges T L fail g qs n D) :=
+  fun g a b ↦ and_congr (h g a b) (Pattern.reads T L fail (swap x a b g) g qs
+    (fun y hy ↦ off g a b (y:=y) (x:=x) (fun eq : y=x ↦ ne (eq ▸ hy))) _ _)
+theorem omit_cell {x : Query} (F : World→ Prop) (bal : Balanced xs x) (st : Stable x F)
+    (heavy : Y ≤ totalWeight L.good) :
+    2^256 * mass xs (fun g ↦ F g ∧ ¬ hits L.target L.good (g x)) ≤
+      (2^256-Y*unitMass)*mass xs F:=by
+  have obs:=congrArg (fun z : Nat ↦ 2^256*z)
+    (Counts.split (xs:=xs) F (fun g ↦ hits L.target L.good (g x)))
+  rw [Nat.mul_add,weight bal st _ _ L.unique] at obs
+  rw [Nat.sub_mul]
+  have lb:=Nat.mul_le_mul_right (mass xs F) (Nat.mul_le_mul_right unitMass heavy)
+  omega
+def demand (qs : List Query) (n : Nat) (D : List W) (g : World) :=
+  E g∧charges T L fail g qs n D
+theorem cover {x : Query} {qs : List Query} (law : path xs E (x::qs))
+    (heavy : Y ≤ totalWeight L.good) (n : Nat) (D : List W) :
+    2^256 * mass xs (demand T L fail (E:=E) (x::qs) (n+1) D) ≤
+    (2^256-Y*unitMass) * mass xs (demand T L fail (E:=E) qs (n+1) D) +
+    unitMass * sum T.items (fun w ↦ fee T D w * mass xs (demand T L fail (E:=E) qs n (w::D))):=by
+  let F:=demand T L fail (E:=E) qs (n+1) D
+  let G:=fun w ↦ demand T L fail (E:=E) qs n (w::D)
+  let R:=fun w g ↦ legal T D w∧G w g∧hits L.target (T.paths w) (g x)
+  let skip:=fun g ↦ F g ∧ ¬ hits L.target L.good (g x)
+  have sub : mass xs (demand T L fail (E:=E) (x::qs) (n+1) D) ≤
+      mass xs (fun g ↦ skip g ∨ ∃ w ∈ T.items,R w g):=by
+    apply mono
+    intro g h
+    obtain ⟨e,c⟩:=h
+    rw [charges] at c
+    rcases c with ⟨no,hc⟩ | ⟨w,mem,ok,hit,hc⟩
+    · exact .inl ⟨⟨e,hc⟩,no⟩
+    · exact .inr ⟨w,mem,ok,⟨e,hc⟩,hit⟩
+  obtain ⟨bal,st⟩:=law.2 x List.mem_cons_self
+  have ne:=(List.nodup_cons.mp law.1).1
+  have cont : 2^256 * mass xs skip ≤ (2^256-Y*unitMass)*mass xs F :=
+    omit_cell L F bal (stay T L fail st ne _ _) heavy
+  have pick : 2^256 * sum T.items (fun w ↦ mass xs (R w)) ≤
+      unitMass * sum T.items (fun w ↦ fee T D w * mass xs (G w)):=by
+    rw [times,times]
+    apply Sums.le
+    intro w _
+    by_cases ok : legal T D w
+    · have eq : mass xs (R w)=mass xs (fun g ↦ G w g∧hits L.target (T.paths w) (g x)):=by
+        apply mass_congr
+        simp [R,ok]
+      have stable : Stable x (G w):=stay T L fail st ne _ _
+      rw [eq,weight bal stable _ _ (T.nd w)]
+      simp only [fee,ok,if_true,wt]
+      exact Nat.le_of_eq (by ac_rfl)
+    · simp [mass,R,ok]
+  have all:=Nat.le_trans sub (Nat.le_trans (union _ _) (Nat.add_le_add_left (Sums.any xs T.items R) _))
+  have tot:=Nat.mul_le_mul_left (2^256) all
+  rw [Nat.mul_add] at tot
+  exact Nat.le_trans tot (Nat.add_le_add cont pick)
+theorem base (qs : List Query) (D : List W) :
+   Y^0 * mass xs (demand T L fail (E:=E) qs 0 D) ≤ score T fail 0 D * mass xs E:=by
+ by_cases ok : ∀ w ∈ D,fail w
+ · have same : mass xs (demand T L fail (E:=E) qs 0 D)=mass xs E:=by
+     apply mass_congr
+     intro g
+     rw [demand,charges,and_iff_left ok]
+   rw [same,score,if_pos ok,Nat.pow_zero]
+   exact Nat.le_refl _
+ · simp [demand,charges,ok,mass]
+theorem fixed (qs : List Query) (law : path xs E qs) (heavy : Y ≤ totalWeight L.good)
+  (small : Y*unitMass ≤ 2^256) (n : Nat) (D : List W) :
+  Y^n * mass xs (demand T L fail (E:=E) qs n D) ≤ score T fail n D * mass xs E:=by
+ induction qs generalizing n D with
+ | nil =>
+  cases n with
+  | zero=>exact base T L fail _ D
+  | succ n=>simp [demand,charges,mass]
+ | cons x qs ih =>
+  cases n with
+  | zero=>exact base T L fail _ D
+  | succ n =>
+   have tail : path xs E qs:=⟨(List.nodup_cons.mp law.1).2,
+    fun y hy ↦ law.2 y (List.mem_cons.mpr (.inr hy))⟩
+   apply combine (Nat.two_pow_pos 256) small
+    (cover T L fail law heavy n D) (ih tail _ D)
+   rw [times,score,timesR]
+   apply Sums.le
+   intro w _
+   rw [Nat.mul_left_comm,Nat.mul_assoc]
+   exact Nat.mul_le_mul_left _ (ih tail n (w::D))
+end A156.Charge
+end
+end
+section
+noncomputable section
+namespace A156.Ceiling
+open A156.Frequency A156.Sampling A156.Window A156.Weights A156.Counts A156.Fuel A156.Sums A156.Pattern
+open A156.Paid (Message)
+open scoped Classical
+def probes (L : Line) (m : Message) (i n : Nat) := (List.range' i n).map (L.key m)
+variable {xs : List World} {L : Line} {E : World→ Prop}
+theorem plan (law : FreshLine L xs E) (m : Message) :
+   Charge.path xs E (probes L m 0 (2^26)):=by
+ constructor
+ · apply List.pairwise_map.mpr
+   apply List.Pairwise.imp_of_mem _ (List.pairwise_lt_range' 1)
+   intro i j _ hj lt
+   have bj:=(List.mem_range'_1.mp hj).2
+   rw [Nat.zero_add] at bj
+   exact (law m j bj).2.2 i lt
+ · intro x hx
+   obtain ⟨i,h,rfl⟩:=List.mem_map.mp hx
+   have b:=(List.mem_range'_1.mp h).2
+   rw [Nat.zero_add] at b
+   exact ⟨(law m i b).1,(law m i b).2.1⟩
+variable {W B : Type} (T : Menu W) (tag : World→ B) (sig : B→ Line)
+    (bad : B→ W→ Prop) (good : B→ Prop) {Z C Y : Nat}
+def capped (m : Message) (g : World) : Prop :=
+ good (tag g)∧charges T (sig (tag g)) (bad (tag g)) g
+  (probes (sig (tag g)) m 0 (2^26)) 26 []
+end A156.Ceiling
+end
+end
+section
+noncomputable section
+namespace A156.Space
+open A156.Frequency A156.Sampling A156.Weights A156.Sums
+open scoped Classical
+theorem card {A : Type} (xs : List A) (nd : xs.Nodup) (f : A→ Nat) (M : Nat)
+    (bound : ∀ x ∈ xs,f x < M)
+    (inj : ∀ x ∈ xs,∀ y ∈ xs,f x=f y→ x=y) : xs.length ≤ M:=by
+  have nodup : (xs.map f).Nodup :=
+    List.pairwise_map.mpr (List.Pairwise.imp_of_mem
+      (fun {x y} hx hy ne e ↦ ne (inj _ hx _ hy e)) nd)
+  have sub : xs.map f ⊆ List.range M:=by
+    intro i hi
+    obtain ⟨x,h,rfl⟩:=List.mem_map.mp hi
+    exact List.mem_range.mpr (bound _ h)
+  simpa using nodup.length_le_of_subset sub
+def region (i j : Nat) (p : Position):=i ≤ p.f1.val∧j ≤ p.f3.val
+def cell (p : Position):=p.f0.val + 512*p.f2.val
+def addr (i j : Nat) (p : Position) :=
+ cell p + 262144*((p.f1.val-i)+(992-i)*(p.f3.val-j))
+theorem address (i j : Nat) (p : Position) :
+   addr i j p < 262144*((992-i)*(412-j)) ∨ ¬region i j p:=by
+ by_cases h : region i j p
+ · left
+   have b:=p.f1.isLt
+   have b' := p.f3.isLt
+   have low : p.f1.val-i < 992-i:=by unfold region at h; omega
+   have high : p.f3.val-j+1 ≤ 412-j:=by unfold region at h; omega
+   have ht:=Nat.mul_le_mul_left (992-i) high
+   rw [Nat.mul_succ] at ht
+   unfold addr cell
+   omega
+ · exact .inr h
+theorem addr_inj (i j : Nat) (x y : Position) (h : region i j x) (g : region i j y)
+  (eq : addr i j x=addr i j y) : x=y:=by
+ unfold region at h g
+ unfold addr cell at eq
+ have b : 0 < 992-i:=by omega
+ have high : (x.f1.val-i)+(992-i)*(x.f3.val-j) =
+   (y.f1.val-i)+(992-i)*(y.f3.val-j):=by omega
+ have a:=congrArg (fun n ↦ n / (992-i)) high
+ simp only [Nat.add_mul_div_left _ _ b,
+  Nat.div_eq_of_lt (show x.f1.val-i < 992-i by omega),
+  Nat.div_eq_of_lt (show y.f1.val-i < 992-i by omega)] at a
+ have same : x.f3.val=y.f3.val:=by omega
+ rw [same] at high
+ have e0 : x.f0=y.f0:=Fin.ext (by omega)
+ have e1 : x.f1=y.f1:=Fin.ext (by omega)
+ have e2 : x.f2=y.f2:=Fin.ext (by omega)
+ have e3 : x.f3=y.f3:=Fin.ext same
+ cases x; cases y
+ simp_all only
+ all_goals grind
+theorem cells (ps : List Position) (nd : ps.Nodup) (i j : Nat) :
+   mass ps (region i j) ≤ 262144*((992-i)*(412-j)):=by
+ rw [mass,List.countP_eq_length_filter]
+ apply card _ (List.Pairwise.filter _ nd) (addr i j)
+ · intro p hp
+   exact (address i j p).resolve_right (not_not_intro (of_decide_eq_true (List.mem_filter.mp hp).2))
+ · intro x hx y hy
+   exact addr_inj i j x y (of_decide_eq_true (List.mem_filter.mp hx).2)
+     (of_decide_eq_true (List.mem_filter.mp hy).2)
+theorem expansion (ps : List Position) :
+  totalWeight ps =
+   25 * mass ps (region 0 0) + 5 * mass ps (region 960 0) +
+   5 * mass ps (region 0 312) + mass ps (region 960 312):=by
+ induction ps with
+ | nil=>rfl
+ | cons p ps ih =>
+  simp only [totalWeight,mass,List.map_cons,List.sum_cons,List.countP_cons] at *
+  rw [ih]
+  have h (u v : Nat) : u < v ↔ ¬ v ≤ u:=by omega
+  by_cases a : 960 ≤ p.f1.val <;> by_cases b : 312 ≤ p.f3.val <;>
+   simp only [slots,Sampling.weight,region,h,a,b,Nat.zero_le,and_self,true_and,and_true,
+    and_false,not_false_eq_true,not_true_eq_false,decide_true,decide_false,
+    Bool.false_eq_true,if_true,if_false] <;> omega
+theorem weight_all (ps : List Position) (nd : ps.Nodup) : totalWeight ps ≤ 2826625351680:=by
+ rw [expansion]
+ have f:=cells ps nd
+ have a:=f 0 0
+ have b:=f 960 0
+ have c:=f 0 312
+ have d:=f 960 312
+ omega
+end A156.Space
+end
+end
+section
+noncomputable section
+namespace A156.Leaves
+open A156.Sampling A156.Weights A156.Sums A156.Pattern
+open A156.Flow (treeAt leafAt)
+open scoped Classical
+abbrev Leaf:=Fin 4 × Nat × Nat
+def lookup (p : Position) (l : Fin 4) : Leaf:=(l,treeAt p l,leafAt p l)
+def slab (ps : List Position) (w : Leaf) :=
+ ps.filter fun p ↦ decide (lookup p w.1=w)
+def price (l : Fin 4) : Nat :=
+ match l with
+ | 0=>5391361
+ | 1=>336961
+ | 2=>10531
+ | _=>165
+structure Atlas where
+ ps : List Position
+ nd : ps.Nodup
+ all : ∀ p,p ∈ ps
+ ws : List Leaf
+ distinct : ws.Nodup
+ full : ∀ p l,lookup p l ∈ ws
+def menu (a : Atlas) : Menu Leaf where
+ items:=a.ws
+ paths:=slab a.ps
+ nd _:=List.Pairwise.filter _ a.nd
+ mayRepeat:=fun w ↦ w.1.val < 2
+ price:=fun w ↦ price w.1
+variable (a : Atlas)
+theorem mem (p : Position) (w : Leaf) :
+  p ∈ (menu a).paths w ↔ lookup p w.1=w:=by simp [menu,slab,a.all p]
+theorem same_low (p q : Position) (l : Fin 4) (low : l.val < 2)
+  (eq : lookup p l=lookup q l) (d : p.f0=q.f0) : p=q:=by
+ have parts : (treeAt p l,leafAt p l)=(treeAt q l,leafAt q l):=congrArg Prod.snd eq
+ have e : l=0∨l=1:=by omega
+ rcases e with h|h <;> subst l <;> simp [treeAt,leafAt] at parts <;>
+  cases p <;> cases q <;> simp_all only <;> congr 1 <;> omega
+theorem low_weight (w : Leaf) (h : (menu a).mayRepeat w) : wt (menu a) w ≤ 18432:=by
+ let xs:=(menu a).paths w
+ have len : xs.length ≤ 512:=by
+   apply Space.card xs ((menu a).nd _) (fun p ↦ p.f0.val)
+   · exact fun p _ ↦ p.f0.isLt
+   · intro p hp q hq eq
+     exact same_low p q w.1 h (((mem a _ _).mp hp).trans ((mem a _ _).mp hq).symm) (Fin.ext eq)
+ have small (ys : List Position) : totalWeight ys ≤ 36*ys.length:=by
+   induction ys with
+   | nil=>exact Nat.le_refl _
+   | cons p ps ih =>
+     have hs : slots p ≤ 36:=by
+       unfold slots Sampling.weight
+       split <;> split <;> decide
+     rw [List.length_cons,Nat.mul_succ,Nat.add_comm]
+     exact Nat.add_le_add hs ih
+ exact Nat.le_trans (small xs) (Nat.mul_le_mul_left _ len)
+theorem slab_weight (ps : List Position) (w : Leaf) :
+  totalWeight (slab ps w)=sum ps (fun p ↦ if lookup p w.1=w then slots p else 0):=by
+ induction ps with
+ | nil=>rfl
+ | cons p ps ih =>
+  by_cases h : lookup p w.1=w <;>
+   simp [totalWeight,slab,sum,h] at ih ⊢ <;> exact ih
+def layer (l : Fin 4) (w : Leaf):=if w.1=l then wt (menu a) w else 0
+theorem layer_sum (l : Fin 4) : sum (menu a).items (layer a l)=totalWeight a.ps:=by
+ have eq:=total_by a.ps (fun p ↦ lookup p l) slots a.ws a.distinct (fun p _ ↦ a.full p l)
+ change sum a.ws _=sum a.ps slots
+ rw [eq]
+ apply congrArg (sum a.ws)
+ funext w
+ by_cases h : w.1=l
+ · subst l
+   rw [layer,if_pos rfl]
+   apply Eq.trans (slab_weight a.ps w)
+   apply congrArg (sum a.ps)
+   funext p
+   by_cases eqp : lookup p w.1=w <;> simp [eqp]
+ · rw [layer,if_neg h]
+   have no (p : Position) : lookup p l ≠ w:=fun e ↦ h (congrArg Prod.fst e.symm)
+   simp only [no,if_false]
+   exact (Sums.zero a.ps).symm
+theorem decompose (w : Leaf) :
+  wt (menu a) w * (menu a).price w =
+   layer a 0 w * 5391361 + layer a 1 w * 336961 +
+   layer a 2 w * 10531 + layer a 3 w * 165:=by
+ have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+ change _ * price w.1=_
+ rcases e with e | e | e | e <;> simp [layer,e,price]
+theorem combined : sum (menu a).items (fun w ↦ wt (menu a) w * (menu a).price w) ≤
+  2826625351680*5739018:=by
+ simp only [decompose,Sums.add,← timesR,layer_sum]
+ have h:=Space.weight_all a.ps a.nd
+ omega
+end A156.Leaves
+end
+end
+section
+noncomputable section
+namespace A156.Retire
+open A156.Pattern A156.Leaves A156.Frequency A156.Trace A156.Sampling A156.Window A156.Weights A156.Flow
+open A156.Paid (Message play_link)
+open scoped Classical
+structure Sheet where
+ target : Target
+ gates : Gates
+ salt0 : Message→ Salt
+variable (a : Atlas) (b : Sheet)
+def line : A156.Fuel.Line where
+ target:=b.target
+ good:=a.ps.filter fun p ↦ decide (keep b.gates p)
+ unique:=List.Pairwise.filter _ a.nd
+ key m i:=hashMsg (salt (b.salt0 m) i) m
+def failed (w : Leaf) : Prop := ∃ p,lookup p w.1=w∧code b.gates p=some w.1.val
+theorem hit (z : Answer) :
+  hits (line a b).target (line a b).good z ↔ keep b.gates (readDraw z).pos ∧
+   matchesTarget b.target z:=by
+ unfold hits
+ rw [matches_pass]
+ simp only [true_and,line,List.mem_filter,a.all,decide_eq_true_eq]
+ exact and_comm
+theorem actual {A : Type} {h : World} {job : Attempt A} (cl : Agrees h b.gates job)
+    (r : Salt) (d : Draw) (l : Nat) (hf : (play h (job r d)).2 = .inl l) :
+    l < 4∧code b.gates d.pos=some l:=by
+  have e : code b.gates d.pos=some l:=by rw [← cl r d,hf]; rfl
+  refine ⟨?_,e⟩
+  unfold code at e
+  repeat' first | split at e | (simp only [Option.some.injEq] at e; omega) | contradiction
+def protectedBy (D : List Leaf) (d : Dead) : Prop :=
+ ∀ (p : Position) (l : Fin 4),2 ≤ l.val→ lookup p l ∈ D→ skip d p
+theorem monotone (d : Dead) (p q : Position) (l : Nat) (old : skip d p) :
+  skip (retire d q l) p:=by
+ unfold skip retire at *
+ split <;> split <;> simp_all <;> grind
+theorem extend (d : Dead) (D : List Leaf) (old : protectedBy D d)
+   (p : Position) (l : Fin 4) :
+   protectedBy (lookup p l :: D) (retire d p l.val):=by
+ intro q k high hk
+ rcases List.mem_cons.mp hk with e | tail
+ · have same : k=l:=congrArg Prod.fst e
+   subst k
+   have bound : l=2∨l=3:=by omega
+   rcases bound with h|h <;> subst l <;>
+     simp [lookup,treeAt,leafAt] at e <;> simp [skip,retire] <;> grind
+ · exact monotone _ _ _ _ (old q k high tail)
+theorem permitted (d : Dead) (D : List Leaf) (old : protectedBy D d)
+   (p : Position) (l : Fin 4) (active : ¬ skip d p) :
+   legal (menu a) D (lookup p l):=by
+ by_cases high : 2 ≤ l.val
+ · exact .inl (fun e ↦ active (old p l high e))
+ · exact .inr (Nat.lt_of_not_ge high)
+end A156.Retire
+end
+end
+section
+noncomputable section
+namespace A156.Abort
+open A156.Pattern A156.Leaves A156.Frequency A156.Trace A156.Sampling A156.Window A156.Weights A156.Flow
+open A156.Paid (Message play_link)
+open A156.Retire A156.Ceiling
+open scoped Classical
+variable {A : Type} (a : Atlas) (b : Sheet) (h : World)
+def empty (qs : List Query) := ∀ x ∈ qs,¬hits b.target (line a b).good (h x)
+def debt (qs : List Query) (k : Nat) (D : List Leaf) :=
+ empty a b h qs∨charges (menu a) (line a b) (failed b) h qs k D
+theorem reject {x : Query} {qs : List Query} {k : Nat} {D : List Leaf}
+    (no : ¬ hits b.target (line a b).good (h x))
+    (later : debt a b h qs (k+1) D) : debt a b h (x::qs) (k+1) D:=by
+  rcases later with none|many
+  · exact .inl (List.forall_mem_cons.mpr ⟨no,none⟩)
+  · right
+    rw [charges]
+    exact .inl ⟨no,many⟩
+theorem charge {x : Query} {qs : List Query} {k : Nat} {D : List Leaf}
+    (no : ¬ hits b.target (line a b).good (h x)) (l : Fin 4)
+    (match0 : matchesTarget b.target (h x))
+    (legal0 : legal (menu a) D (lookup (readDraw (h x)).pos l))
+    (later : debt a b h qs k (lookup (readDraw (h x)).pos l::D)) :
+    debt a b h (x::qs) (k+1) D:=by
+  rcases later with none|many
+  · exact .inl (List.forall_mem_cons.mpr ⟨no,none⟩)
+  · right
+    rw [charges]
+    refine .inr ⟨_,a.full _ l,legal0,?_,many⟩
+    exact ⟨(matches_pass _ _ _).mpr ⟨trivial,match0⟩,(Leaves.mem a _ _).mpr rfl⟩
+theorem skipped {z : Answer} {d : Dead} (ok : Sound (keep b.gates) d)
+    (test : ¬(matchesTarget b.target z ∧ ¬skip d (readDraw z).pos)) :
+    ¬ hits b.target (line a b).good z:=by
+  intro target
+  have e:=(hit a b z).mp target
+  exact test ⟨e.2,fun hs ↦ ok _ hs e.1⟩
+theorem link (m : Message) (job : Attempt A)
+   (agrees : Agrees h b.gates job) (n i j k : Nat) (d : Dead) (D : List Leaf)
+   (length : j + (k+1)=26)
+   (old : ∀ w ∈ D,failed b w) (ret : protectedBy D d) (ok : Sound (keep b.gates) d)
+   (stop : (play h (scan b.target m (b.salt0 m) job n i j d)).2=none) :
+   debt a b h (probes (line a b) m i n) (k+1) D:=by
+ induction n generalizing i j k d D with
+ | zero=>exact .inl (by simp [empty,probes])
+ | succ n ih =>
+   let r:=salt (b.salt0 m) i
+   let x:=hashMsg r m
+   let z:=h x
+   let p:=(readDraw z).pos
+   let qs:=probes (line a b) m (i+1) n
+   have pr : probes (line a b) m i (n+1)=x::qs:=by
+     rw [probes,List.range'_succ,List.map_cons]
+     rfl
+   rw [pr]
+   rw [scan] at stop
+   simp only [play] at stop
+   by_cases test : matchesTarget b.target z ∧ ¬skip d p
+   · simp only [p,z,x,r] at test
+     simp only [if_pos test,play_link] at stop
+     cases eq : (play h (job r (readDraw z))).2 with
+     | inr v =>
+       simp only [z,x,r] at eq
+       simp only [eq,play] at stop
+       contradiction
+     | inl l =>
+       obtain ⟨lt,why⟩:=actual b agrees r (readDraw z) l eq
+       let leaf : Fin 4:=⟨l,lt⟩
+       let w:=lookup p leaf
+       have nextOld : ∀ u ∈ w::D,failed b u :=
+         List.forall_mem_cons.mpr ⟨⟨p,rfl,why⟩,old⟩
+       have no : ¬ hits b.target (line a b).good z:=fun hg ↦
+         (law_of_gates agrees).failed _ _ _ eq ((hit a b z).mp hg).1
+       refine charge a b h no leaf test.1 (permitted a d D ret p leaf test.2) ?_
+       cases k with
+       | zero =>
+         right
+         rw [charges]
+         exact nextOld
+       | succ k =>
+         have cont : ¬ (3 < l∨j+1 > 25):=by omega
+         have sond:=sound_retire ok p l
+           (fun e ↦ (law_of_gates agrees).upper _ _ (e ▸ eq))
+           (fun e ↦ (law_of_gates agrees).middle _ _ (e ▸ eq))
+         simp only [z,x,r] at eq
+         simp only [eq,if_neg cont] at stop
+         exact ih (i+1) (j+1) k _ (w::D) (by omega) nextOld (extend d D ret p leaf) sond stop
+   · simp only [p,z,x,r] at test
+     simp only [if_neg test] at stop
+     exact reject a b h (skipped a b ok test) (ih (i+1) j k d D length old ret ok stop)
+end A156.Abort
+end
+end
+section
+noncomputable section
+namespace A156.Run
+open A156.Pattern A156.Leaves A156.Frequency A156.Trace A156.Sampling A156.Window A156.Weights A156.Flow
+open A156.Paid (Message)
+open A156.Retire A156.Ceiling
+open scoped Classical
+variable {M : Type} (s : Signer M) (sk : Secret) (a : Atlas) (b : Sheet)
+def Available (g : World) : Prop :=
+ ∃ rows top,(play g (table s (seedOf sk))).2=(rows,some top) ∧
+  top.target=b.target ∧
+  (∀ m,saltOf (g (secretMsg (prfOf sk) m))=b.salt0 m) ∧
+  Agrees g b.gates (attempt s (seedOf sk) rows top)
+def Missing (g : World) := ∃ m,(play g (sign s sk m)).2=none
+theorem no_digest (m : Message) (g : World)
+  (no : Abort.empty a b g (probes (line a b) m 0 (2^26))) :
+  Fuel.out (line a b) m g:=by
+ intro i hi
+ exact no _ (List.mem_map.mpr ⟨i,List.mem_range'_1.mpr ⟨Nat.zero_le _,by simpa⟩,rfl⟩)
+theorem alternatives (g : World) (ok : Available s sk b g) (m : Message)
+  (stop : (play g (sign s sk m)).2=none) :
+  Fuel.out (line a b) m g ∨
+  charges (menu a) (line a b) (failed b) g (probes (line a b) m 0 (2^26)) 26 []:=by
+ obtain ⟨rows,top,found,tar,starts,agrees⟩:=ok
+ rw [sign,sign_result s g sk m rows top _ found,tar,starts,encoded,Option.map_eq_none_iff] at stop
+ have link:=Abort.link a b g m _ agrees (2^26) 0 0 25 ⟨[],[]⟩ []
+  rfl (by simp) (by simp [protectedBy]) (sound_empty _) stop
+ exact Or.imp (no_digest a b m g) id link
+variable {B : Type} (xs : List World) (tag : World→ B) (tab : B→ Sheet) (good : B→ Prop)
+def Separate : Prop :=
+ ∀ g h,(∀ x,(∀ r m,x ≠ hashMsg r m)→ g x=h x)→ tag g=tag h
+def Uniform : Prop :=
+ ∀ j,good j→ ∀ m i,i < 2^26→ Balanced xs ((line a (tab j)).key m i)
+theorem fresh (sep : Separate tag) (uni : Uniform a xs tab good) :
+   ∀ j,good j→ Fuel.FreshLine (line a (tab j)) xs (fun g ↦ tag g=j):=by
+ intro j ok msg i hi
+ refine ⟨uni j ok msg i hi,?_,?_⟩
+ · intro g u v
+   have e:=sep (swap ((line a (tab j)).key msg i) u v g) g
+     (fun x away ↦ off g u v (away _ _))
+   exact iff_of_eq (congrArg (fun t ↦ t=j) e)
+ · intro k hk eq
+   have e:=no_repeat ((tab j).salt0 msg) msg (Nat.lt_trans hk hi) hi eq
+   omega
+def exhausted (g : World) :=
+ good (tag g) ∧ ∃ m,Fuel.out (line a (tab (tag g))) m g
+def rejected (g : World) :=
+ ∃ m,capped (menu a) tag (fun j ↦ line a (tab j)) (fun j ↦ failed (tab j)) good m g
+theorem classify (ok : ∀ g ∈ xs,good (tag g)→ Available s sk (tab (tag g)) g) :
+   mass xs (fun g ↦ good (tag g)∧Missing s sk g) ≤
+     mass xs (exhausted a tag tab good) + mass xs (rejected a tag tab good):=by
+ apply Nat.le_trans _ (Counts.union _ _)
+ apply List.countP_mono_left
+ intro g hg
+ simp only [decide_eq_true_eq]
+ rintro ⟨e,m,h⟩
+ rcases alternatives s sk a _ g (ok g hg e) m h with miss | cap
+ · exact .inl ⟨e,m,miss⟩
+ · exact .inr ⟨m,e,cap⟩
+end A156.Run
+end
+end
+section
+namespace A156.Numbers
+open A156.Leaves A156.Sampling A156.Rounds
+def nx (l : Fin 4) : Nat :=
+ match l with
+ | 0=>0xbf4f6025e37674a2ef4b9545d757
+ | 1=>0xa4b6bd71edf2f51fc542f05b3f9a
+ | 2=>0xbf4f6025e37674a2ef4b9545d757
+ | _=>0x9d7a5b048a2f897ffe19ce106e10
+def ns (l : Fin 4) : Nat :=
+ match l with
+ | 0=>0xbf42a8bd256f4c9da595254c8e32
+ | 1=>0xa4846da7140ed433773b796d0280
+ | 2=>0xbf42a8bd256f4c9da595254c8e32
+ | _=>0x9d245267f83a624aaf930ce13d7e
+def bits (l : Fin 4) : Nat :=
+ match l with
+ | 0=>19
+ | 1=>23
+ | 2=>28
+ | _=>34
+def den (l : Fin 4):=2^bits l * nx l ^ 14
+def num (l : Fin 4):=nx l ^ 14 + 2^bits l * (nx l - ns l)^14
+def z : Nat:=2826625351680
+def c : Nat:=6199818
+theorem leaf : ∀ l : Fin 4,0 < den l∧z * num l ≤ price l * den l:=by decide +kernel
+theorem unit_price : unitMass=0x3f9fa5c557473c16280e71a343525000000000000000000000:=by decide +kernel
+theorem conservative_slots : 2296633098240 * unitMass ≤ 2^256:=by decide +kernel
+theorem conservative_fuel :
+  2^766*bound (2^1024) (2^256) (2^256-2296633098240*unitMass) 26 ≤ 2^1024:=by decide +kernel
+end A156.Numbers
+end
+section
+noncomputable section
+namespace A156.Products
+open A156.Numbers A156.Leaves A156.Pattern A156.Frequency
+open scoped Classical
+def mult (f : Fin 4→ Nat) : List Leaf→ Nat
+ | []=>1
+ | w::D=>(if w ∈ D then 1 else f w.1) * mult f D
+end A156.Products
+end
+end
+section
+noncomputable section
+namespace A156.Census
+open A156.Leaves A156.Pattern A156.Sampling A156.Weights A156.Sums A156.Flow
+open scoped Classical
+def total : Nat:=107139301376
+def encode (p : Position):=p.f0.val + 512*p.f1.val + 507904*p.f2.val + 260046848*p.f3.val
+def decode (n : Nat) : Position :=
+ ⟨⟨n%512,by omega⟩, ⟨n/512%992,by omega⟩,
+   ⟨n/507904%512,by omega⟩,⟨n/260046848%412,by omega⟩⟩
+theorem encode_lt (p : Position) : encode p < total:=by unfold encode total; omega
+theorem right_inv (i : Nat) (h : i < total) : encode (decode i)=i:=by
+ unfold total at h
+ simp only [encode,decode]
+ omega
+theorem left_inv (p : Position) : decode (encode p)=p:=by
+ cases p
+ simp only [decode,encode]
+ congr 1 <;> exact Fin.ext (by simp only; omega)
+theorem exists_atlas : Nonempty Atlas:=by
+ obtain ⟨ps,nd,inc⟩:=Counts.names ((List.range total).map decode)
+ have cover (p : Position) : p ∈ ps :=
+  inc _ (List.mem_map.mpr ⟨encode p,List.mem_range.mpr (encode_lt p),left_inv p⟩)
+ obtain ⟨ws,dis,mem⟩:=Counts.names (ps.flatMap fun p ↦ (List.finRange 4).map (lookup p))
+ exact ⟨ps,nd,cover,ws,dis,fun p l ↦ mem _ (List.mem_flatMap.mpr
+  ⟨p,cover p,List.mem_map.mpr ⟨l,List.mem_finRange _,rfl⟩⟩)⟩
+variable (a : Atlas)
+theorem size : total ≤ a.ps.length:=by
+ have sub : List.range total ⊆ a.ps.map encode:=by
+  intro n hn
+  exact List.mem_map.mpr ⟨decode n,a.all _,right_inv n (List.mem_range.mp hn)⟩
+ simpa only [List.length_map,List.length_range] using
+  (List.nodup_range.length_le_of_subset sub)
+theorem bounds (ps : List Position) :
+  25 * ps.length ≤ totalWeight ps∧totalWeight ps ≤ 36 * ps.length:=by
+ induction ps with
+ | nil=>simp [totalWeight]
+ | cons p ps ih =>
+  have lo : 25 ≤ slots p∧slots p ≤ 36:=by
+   unfold slots Sampling.weight
+   split <;> split <;> decide
+  change 25 * (ps.length + 1) ≤ slots p + totalWeight ps ∧
+   slots p + totalWeight ps ≤ 36 * (ps.length + 1)
+  omega
+theorem base_weight : 2678482534400 ≤ totalWeight a.ps :=
+ Nat.le_trans (Nat.mul_le_mul_left 25 (size a)) (bounds a.ps).1
+theorem single_weight (w : Leaf) : wt (menu a) w ≤ 9361686528:=by
+ let ps:=(menu a).paths w
+ let f:=fun p : Position ↦ p.f0.val + 512*p.f1.val + 507904*p.f2.val
+ have hlen : ps.length ≤ 260046848:=by
+   apply Space.card ps ((menu a).nd _) f
+   · intro p _
+     unfold f
+     omega
+   · intro p hp q hq eq
+     have same : lookup p w.1=lookup q w.1 :=
+       ((Leaves.mem a _ _).mp hp).trans ((Leaves.mem a _ _).mp hq).symm
+     have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+     have top : p.f3.val=q.f3.val:=by
+       rcases e with h|h|h|h <;> simp [lookup,h,treeAt,leafAt] at same <;> omega
+     rw [← left_inv p,← left_inv q]
+     exact congrArg decode (by unfold f at eq; unfold encode; omega)
+ exact Nat.le_trans (bounds ps).2 (Nat.mul_le_mul_left 36 hlen)
+end A156.Census
+end
+end
+section
+noncomputable section
+namespace A156.Loss
+open A156.Leaves A156.Pattern A156.Sampling A156.Weights A156.Sums A156.Flow A156.Retire
+open scoped Classical
+theorem part {A : Type} (xs : List A) (f : A→ Nat) (x : A) (h : x ∈ xs) :
+    f x ≤ sum xs f:=by
+  induction xs with
+  | nil=>contradiction
+  | cons a xs ih =>
+    change f x ≤ f a + sum xs f
+    rcases List.mem_cons.mp h with e | e
+    · subst a
+      exact Nat.le_add_right ..
+    · exact Nat.le_trans (ih e) (Nat.le_add_left ..)
+variable (a : Atlas) (b : Sheet)
+def lost (p : Position):=if keep b.gates p then 0 else slots p
+def missing (D : List Leaf) (w : Leaf) :=
+ if w ∉ D∧failed b w then wt (menu a) w else 0
+def cost (w : Leaf) (p : Position) :=
+ if failed b w then (if lookup p w.1=w then slots p else 0) else 0
+theorem witness (p : Position) (reject : ¬ keep b.gates p) :
+   ∃ l : Fin 4,failed b (lookup p l):=by
+ have e : ∃ l : Fin 4,code b.gates p=some l.val:=by
+   unfold keep code at reject
+   unfold code
+   split
+   · split
+     · split
+       · split
+         · simp_all
+         · exact ⟨3,rfl⟩
+       · exact ⟨2,rfl⟩
+     · exact ⟨1,rfl⟩
+   · exact ⟨0,rfl⟩
+ obtain ⟨l,h⟩:=e
+ exact ⟨l,p,rfl,h⟩
+theorem lost_le (p : Position) : lost b p ≤ sum a.ws (fun w ↦ cost b w p):=by
+ by_cases why : keep b.gates p
+ · simp [lost,why]
+ · obtain ⟨l,h⟩:=witness b p why
+   have q:=part a.ws (fun w ↦ cost b w p) _ (a.full p l)
+   have eq : lost b p=cost b (lookup p l) p:=by
+     simp only [lost,if_neg why,cost,if_pos h]
+     exact (if_pos rfl).symm
+   exact Nat.le_trans (Nat.le_of_eq eq) q
+theorem full (ps : List Position) :
+  totalWeight ps=totalWeight (ps.filter fun p ↦ decide (keep b.gates p)) + sum ps (lost b):=by
+ induction ps with
+ | nil=>rfl
+ | cons p ps ih =>
+  by_cases h : keep b.gates p <;>
+   simp [totalWeight,sum,lost,h] at ih ⊢ <;> omega
+theorem pay (w : Leaf) : sum a.ps (fun p ↦ cost b w p)=missing a b [] w:=by
+ by_cases bad : failed b w
+ · simp only [cost,if_pos bad,missing,List.not_mem_nil,not_false_eq_true,true_and]
+   exact (slab_weight a.ps w).symm
+ · simp [cost,missing,bad,zero]
+theorem cover : 2678482534400 ≤ totalWeight (line a b).good + sum a.ws (missing a b []):=by
+ have h:=Census.base_weight a
+ rw [full b] at h
+ apply Nat.le_trans h
+ apply Nat.add_le_add_left
+ have bound:=Sums.le a.ps _ _ (fun p _ ↦ lost_le a b p)
+ rw [exch] at bound
+ simpa only [pay] using bound
+end A156.Loss
+end
+end
+section
+noncomputable section
+namespace A156.Tiers
+open A156.Leaves A156.Pattern A156.Frequency A156.Sampling A156.Weights
+open A156.Flow A156.Retire A156.Loss
+open scoped Classical
+variable (a : Atlas) (b : Sheet)
+def eligible (D : List Leaf) (l : Fin 4) (w : Leaf) : Prop :=
+ w.1=l∧failed b w∧legal (menu a) D w
+def count (D : List Leaf) (l : Fin 4):=mass a.ws (eligible a b D l)
+def level (w : Leaf):=if w.1=2 then 4 else if w.1=3 then 14 else 0
+def power (D : List Leaf):=4 * count a b D 2 + 14 * count a b D 3
+def light (D : List Leaf) :=
+ count a b D 0 < 600000∧count a b D 1 < 180 ∧
+ count a b D 2 < 16∧count a b D 3 < 6
+variable (D : List Leaf) (w : Leaf)
+theorem down (l : Fin 4) (v : Leaf) (h : eligible a b (w::D) l v) :
+  eligible a b D l v :=
+ ⟨h.1,h.2.1,Or.imp_left (fun n m ↦ n (List.mem_cons.mpr (.inr m))) h.2.2⟩
+theorem mono (l : Fin 4) : count a b (w::D) l ≤ count a b D l :=
+ Counts.mono (down a b D w l)
+theorem preserve (h : light a b D) : light a b (w::D) :=
+ ⟨Nat.lt_of_le_of_lt (mono a b D w 0) h.1,Nat.lt_of_le_of_lt (mono a b D w 1) h.2.1,
+  Nat.lt_of_le_of_lt (mono a b D w 2) h.2.2.1,Nat.lt_of_le_of_lt (mono a b D w 3) h.2.2.2⟩
+theorem strict (hw : w ∈ a.ws) (bad : failed b w) (law : legal (menu a) D w)
+   (l : Fin 4) (hi : 2 ≤ l.val) (e : w.1=l) :
+   count a b (w::D) l + 1 ≤ count a b D l:=by
+ let p:=eligible a b (w::D) l
+ let q:=fun v ↦ v=w
+ have hit : 1 ≤ mass a.ws q:=by
+   rw [← Sums.ind]
+   have h:=part a.ws (fun v ↦ @ite Nat (q v) (Classical.propDecidable _) 1 0) w hw
+   rw [if_pos (show q w from rfl)] at h
+   exact h
+ have dis : ∀ v,p v→ q v→ False:=by
+   intro v hv eq
+   change v=w at eq
+   subst v
+   rcases hv.2.2 with no | rep
+   · exact no List.mem_cons_self
+   · change w.1.val < 2 at rep
+     omega
+ change mass a.ws p + 1 ≤ _
+ apply Nat.le_trans (Nat.add_le_add_left hit _)
+ rw [← mass_sum _ _ _ dis]
+ apply Counts.mono
+ intro v hv
+ rcases hv with h | h
+ · exact down a b D w l v h
+ · change v=w at h
+   exact h.symm ▸ (show eligible a b D l w from ⟨e,bad,law⟩)
+theorem drop (hw : w ∈ a.ws) (bad : failed b w) (law : legal (menu a) D w) :
+   level w + power a b (w::D) ≤ power a b D:=by
+ have eq:=mono a b D w 2
+ have eq' := mono a b D w 3
+ unfold level power
+ split
+ · rename_i e
+   have h:=strict a b D w hw bad law 2 (by decide) e
+   omega
+ · split
+   · rename_i e
+     have h:=strict a b D w hw bad law 3 (by decide) e
+     omega
+   · omega
+end A156.Tiers
+end
+end
+section
+noncomputable section
+namespace A156.Tolls
+open A156.Leaves A156.Pattern A156.Frequency A156.Sampling A156.Weights A156.Sums
+open A156.Flow A156.Retire A156.Tiers
+open scoped Classical
+variable (a : Atlas) (b : Sheet) (D : List Leaf) (w : Leaf)
+theorem small (l : Fin 4) (e : w.1=l) (up : l=0∨l=2) :
+   wt (menu a) w ≤ (if l=0 then 1 else 507904) * 36:=by
+ let ps:=(menu a).paths w
+ let f:=fun p : Position ↦ if l=0 then 0 else p.f0.val + 512*p.f1.val
+ have len : ps.length ≤ if l=0 then 1 else 507904:=by
+   apply Space.card ps ((menu a).nd _) f
+   · intro p _
+     unfold f
+     split <;> omega
+   · intro p hp q hq eq
+     have same : lookup p w.1=lookup q w.1 :=
+       ((Leaves.mem a _ _).mp hp).trans ((Leaves.mem a _ _).mp hq).symm
+     rw [← Census.left_inv p,← Census.left_inv q]
+     apply congrArg Census.decode
+     unfold Census.encode
+     rcases up with h|h <;> simp [lookup,e,h,treeAt,leafAt,f] at same eq <;> omega
+ rw [Nat.mul_comm]
+ exact Nat.le_trans (Census.bounds ps).2 (Nat.mul_le_mul_left _ len)
+def raw (w : Leaf) : Nat:=if w.1=0 then 36 else if w.1=1 then 18432 else
+ if w.1=2 then 18284544 else 9361686528
+def toll (w : Leaf) : Nat:=if w.1=0 then 36 else if w.1=1 then 18432 else
+ if w.1=2 then 1142784 else 571392
+theorem cost : wt (menu a) w ≤ raw w:=by
+ have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+ rcases e with e|e|e|e <;> simp [raw,e]
+ · exact small a w 0 e (.inl rfl)
+ · exact low_weight a w (by change w.1.val < 2; omega)
+ · exact small a w 2 e (.inr rfl)
+ · exact Census.single_weight a w
+theorem discount : raw w=toll w * 2^level w:=by
+ have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+ rcases e with e|e|e|e <;> simp [raw,toll,level,e]
+def bill (f : Leaf→ Nat):=if failed b w∧legal (menu a) D w then f w else 0
+def one (l : Fin 4) := @ite Nat (eligible a b D l w) (Classical.propDecidable _) 1 0
+theorem delta (l : Fin 4) : sum a.ws (fun v ↦ one a b D v l)=count a b D l :=
+ ind a.ws (eligible a b D l)
+theorem raw_one : bill a b D w raw =
+  36 * one a b D w 0 + 18432 * one a b D w 1 + 18284544 * one a b D w 2 + 9361686528 * one a b D w 3:=by
+ have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+ rcases e with e|e|e|e <;> by_cases h : failed b w∧legal (menu a) D w <;>
+  simp [bill,raw,one,Tiers.eligible,e,h]
+theorem raw_sum : sum a.ws (fun v ↦ bill a b D v raw) =
+  36 * count a b D 0 + 18432 * count a b D 1 + 18284544 * count a b D 2 + 9361686528 * count a b D 3:=by
+ simp only [raw_one,Sums.add,← times,delta]
+theorem toll_one : bill a b D w toll =
+  36 * one a b D w 0 + 18432 * one a b D w 1 + 1142784 * one a b D w 2 + 571392 * one a b D w 3:=by
+ have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+ rcases e with e|e|e|e <;> by_cases h : failed b w∧legal (menu a) D w <;>
+  simp [bill,toll,one,Tiers.eligible,e,h]
+theorem toll_sum : sum a.ws (fun v ↦ bill a b D v toll) =
+  36 * count a b D 0 + 18432 * count a b D 1 + 1142784 * count a b D 2 + 571392 * count a b D 3:=by
+ simp only [toll_one,Sums.add,← times,delta]
+theorem cost_sum (h : light a b D) :
+  sum a.ws (fun v ↦ bill a b D v toll) ≤ 45000000:=by
+ rw [toll_sum]
+ unfold light at h
+ omega
+theorem retain (h : light a b []) : 2296633098240 ≤ totalWeight (line a b).good:=by
+ have bound : sum a.ws (Loss.missing a b []) ≤ sum a.ws (fun v ↦ bill a b [] v raw):=by
+  apply Sums.le
+  intro v _
+  have ok : legal (menu a) [] v := .inl (by simp)
+  by_cases bad : failed b v <;> simp [Loss.missing,bill,bad,ok]
+  exact cost a v
+ rw [raw_sum] at bound
+ have q:=Loss.cover a b
+ unfold light at h
+ omega
+end A156.Tolls
+end
+end
+section
+noncomputable section
+namespace A156.MaskFloor
+open A156.Sampling A156.Weights A156.Sums A156.Frequency
+open A156.Leaves A156.Pattern A156.Flow A156.Retire A156.Tiers
+open scoped Classical
+def decodeRegion (i j n : Nat) : Position :=
+ let c:=n % 262144
+ let q:=n / 262144
+ let w1:=992 - i
+ ⟨⟨c % 512, by omega⟩,
+  ⟨(i + q % w1) % 992,by omega⟩,
+  ⟨c / 512 % 512,by omega⟩,
+  ⟨(j + q / w1) % 412,by omega⟩⟩
+theorem decodeRegion_mem {i j n : Nat} (hi : i < 992) (hj : j < 412)
+    (hn : n < 262144 * ((992 - i) * (412 - j))) :
+    Space.region i j (decodeRegion i j n)∧Space.addr i j (decodeRegion i j n)=n:=by
+  have hw1 : 0 < 992 - i:=by omega
+  have hq : n / 262144 < (992 - i) * (412 - j):=by
+    have : 0 < 262144:=by decide
+    omega
+  have hq_div : n / 262144 / (992 - i) < 412 - j :=
+    Nat.div_lt_of_lt_mul hq
+  have hq_mod : n / 262144 % (992 - i) < 992 - i:=Nat.mod_lt _ hw1
+  have hf1_lt : i + n / 262144 % (992 - i) < 992:=by omega
+  have hf3_lt : j + n / 262144 / (992 - i) < 412:=by omega
+  have hc_div : n % 262144 / 512 < 512:=by omega
+  have hdivmod : (n / 262144) % (992 - i) + (992 - i) * ((n / 262144) / (992 - i))=n / 262144:=by
+    have h:=Nat.div_add_mod (n / 262144) (992 - i)
+    omega
+  constructor
+  · unfold Space.region decodeRegion
+    dsimp only
+    rw [Nat.mod_eq_of_lt hf1_lt,Nat.mod_eq_of_lt hf3_lt]
+    exact ⟨Nat.le_add_right _ _,Nat.le_add_right _ _⟩
+  · unfold Space.addr Space.cell decodeRegion
+    dsimp only
+    rw [Nat.mod_eq_of_lt hf1_lt,Nat.mod_eq_of_lt hf3_lt,Nat.mod_eq_of_lt hc_div,
+        Nat.add_sub_cancel_left,Nat.add_sub_cancel_left,hdivmod]
+    omega
+theorem region_exact (a : Atlas) {i j : Nat} (hi : i < 992) (hj : j < 412) :
+    mass a.ps (Space.region i j)=262144 * ((992 - i) * (412 - j)):=by
+  apply Nat.le_antisymm (Space.cells a.ps a.nd i j)
+  rw [mass,List.countP_eq_length_filter]
+  let M:=262144 * ((992 - i) * (412 - j))
+  have sub : List.range M ⊆
+      (a.ps.filter fun p=>decide (Space.region i j p)).map (Space.addr i j):=by
+    intro n hn
+    have hlt : n < M:=List.mem_range.mp hn
+    obtain ⟨hreg,haddr⟩:=decodeRegion_mem hi hj hlt
+    refine List.mem_map.mpr ⟨decodeRegion i j n,?_,haddr⟩
+    exact List.mem_filter.mpr ⟨a.all _,decide_eq_true hreg⟩
+  simpa only [List.length_map,List.length_range] using
+    List.nodup_range.length_le_of_subset sub
+theorem atlas_totalWeight (a : Atlas) : totalWeight a.ps=2826625351680:=by
+ rw [Space.expansion]
+ rw [region_exact a (by decide) (by decide),
+     region_exact a (by decide) (by decide),
+     region_exact a (by decide) (by decide),
+     region_exact a (by decide) (by decide)]
+def penalty : Fin 4→ Nat
+ | 0=>36
+ | 1=>18432
+ | 2=>15335424
+ | 3=>7851737088
+private theorem slots_le_30_add_6 (ps : List Position) :
+   totalWeight ps ≤ 30 * ps.length + 6 * mass ps (fun p=>960 ≤ p.f1.val):=by
+ induction ps with
+ | nil=>simp [totalWeight,mass]
+ | cons p ps ih =>
+   simp only [totalWeight,List.map_cons,List.sum_cons,List.length_cons,
+     mass,List.countP_cons] at ih ⊢
+   by_cases h1 : 960 ≤ p.f1.val
+   · have hs : slots p ≤ 36:=by
+       unfold slots Sampling.weight
+       split <;> split <;> decide
+     simp only [h1,decide_true,ite_true]
+     omega
+   · have hs : slots p ≤ 30:=by
+       unfold slots Sampling.weight
+       have hlt : p.f1.val < 960:=by omega
+       simp only [hlt,ite_true]
+       split <;> decide
+     simp only [h1,decide_false,Bool.false_eq_true,ite_false]
+     omega
+private theorem slab_layer2_bounds (a : Atlas) (w : Leaf) (hw : w.1=2) :
+   ((menu a).paths w).length ≤ 507904 ∧
+   mass ((menu a).paths w) (fun p=>960 ≤ p.f1.val) ≤ 16384:=by
+ let ps:=(menu a).paths w
+ have hsame : ∀ p ∈ ps,∀ q ∈ ps,p.f2=q.f2∧p.f3=q.f3:=by
+   intro p hp q hq
+   have eq:=((Leaves.mem a p w).mp hp).trans ((Leaves.mem a q w).mp hq).symm
+   simp only [lookup,hw,treeAt,leafAt] at eq
+   have h1 : p.f3.val=q.f3.val:=by
+     have:=congrArg (fun x=>x.2.1) eq
+     simpa using this
+   have h2 : p.f2.val=q.f2.val:=by
+     have:=congrArg (fun x=>x.2.2) eq
+     simpa using this
+   exact ⟨Fin.ext h2,Fin.ext h1⟩
+ constructor
+ · apply Space.card ps ((menu a).nd w) (fun p=>p.f0.val + 512 * p.f1.val) 507904
+   · intro p _
+     have:=p.f0.isLt
+     have:=p.f1.isLt
+     omega
+   · intro p hp q hq eq
+     obtain ⟨h2,h3⟩:=hsame p hp q hq
+     have:=p.f0.isLt; have:=q.f0.isLt
+     have h0 : p.f0=q.f0:=Fin.ext (by omega)
+     have h1 : p.f1=q.f1:=Fin.ext (by omega)
+     cases p; cases q
+     simp only at h0 h1 h2 h3
+     rw [h0,h1,h2,h3]
+ · rw [mass,List.countP_eq_length_filter]
+   apply Space.card _ (List.Pairwise.filter _ ((menu a).nd w))
+     (fun p=>p.f0.val + 512 * (p.f1.val - 960)) 16384
+   · intro p hp
+     have hge : 960 ≤ p.f1.val:=by simpa using (List.mem_filter.mp hp).2
+     have:=p.f0.isLt
+     have:=p.f1.isLt
+     omega
+   · intro p hp q hq eq
+     have hp_ps : p ∈ ps:=(List.mem_filter.mp hp).1
+     have hq_ps : q ∈ ps:=(List.mem_filter.mp hq).1
+     have hp_ge : 960 ≤ p.f1.val:=by simpa using (List.mem_filter.mp hp).2
+     have hq_ge : 960 ≤ q.f1.val:=by simpa using (List.mem_filter.mp hq).2
+     obtain ⟨h2,h3⟩:=hsame p hp_ps q hq_ps
+     have:=p.f0.isLt; have:=q.f0.isLt
+     have h0 : p.f0=q.f0:=Fin.ext (by omega)
+     have h1 : p.f1=q.f1:=Fin.ext (by omega)
+     cases p; cases q
+     simp only at h0 h1 h2 h3
+     rw [h0,h1,h2,h3]
+private theorem slab_layer3_bounds (a : Atlas) (w : Leaf) (hw : w.1=3) :
+   ((menu a).paths w).length ≤ 260046848 ∧
+   mass ((menu a).paths w) (fun p=>960 ≤ p.f1.val) ≤ 8388608:=by
+ let ps:=(menu a).paths w
+ have hsame : ∀ p ∈ ps,∀ q ∈ ps,p.f3=q.f3:=by
+   intro p hp q hq
+   have eq:=((Leaves.mem a p w).mp hp).trans ((Leaves.mem a q w).mp hq).symm
+   simp only [lookup,hw,treeAt,leafAt] at eq
+   have h3 : p.f3.val=q.f3.val:=by
+     have:=congrArg (fun x=>x.2.2) eq
+     simpa using this
+   exact Fin.ext h3
+ constructor
+ · apply Space.card ps ((menu a).nd w)
+     (fun p=>p.f0.val + 512 * p.f1.val + 507904 * p.f2.val) 260046848
+   · intro p _
+     have:=p.f0.isLt; have:=p.f1.isLt; have:=p.f2.isLt
+     omega
+   · intro p hp q hq eq
+     have h3:=hsame p hp q hq
+     have:=p.f0.isLt; have:=q.f0.isLt
+     have:=p.f1.isLt; have:=q.f1.isLt
+     have:=p.f2.isLt; have:=q.f2.isLt
+     have h0 : p.f0=q.f0:=Fin.ext (by omega)
+     have h1 : p.f1=q.f1:=Fin.ext (by omega)
+     have h2 : p.f2=q.f2:=Fin.ext (by omega)
+     cases p; cases q
+     simp only at h0 h1 h2 h3
+     rw [h0,h1,h2,h3]
+ · rw [mass,List.countP_eq_length_filter]
+   apply Space.card _ (List.Pairwise.filter _ ((menu a).nd w))
+     (fun p=>p.f0.val + 512 * (p.f1.val - 960) + 16384 * p.f2.val) 8388608
+   · intro p hp
+     have hge : 960 ≤ p.f1.val:=by simpa using (List.mem_filter.mp hp).2
+     have:=p.f0.isLt; have:=p.f1.isLt; have:=p.f2.isLt
+     omega
+   · intro p hp q hq eq
+     have hp_ps : p ∈ ps:=(List.mem_filter.mp hp).1
+     have hq_ps : q ∈ ps:=(List.mem_filter.mp hq).1
+     have hp_ge : 960 ≤ p.f1.val:=by simpa using (List.mem_filter.mp hp).2
+     have hq_ge : 960 ≤ q.f1.val:=by simpa using (List.mem_filter.mp hq).2
+     have h3:=hsame p hp_ps q hq_ps
+     have:=p.f0.isLt; have:=q.f0.isLt
+     have:=p.f1.isLt; have:=q.f1.isLt
+     have:=p.f2.isLt; have:=q.f2.isLt
+     have h0 : p.f0=q.f0:=Fin.ext (by omega)
+     have h1 : p.f1=q.f1:=Fin.ext (by omega)
+     have h2 : p.f2=q.f2:=Fin.ext (by omega)
+     cases p; cases q
+     simp only at h0 h1 h2 h3
+     rw [h0,h1,h2,h3]
+theorem slab_weight_le_penalty (a : Atlas) (w : Leaf) : wt (menu a) w ≤ penalty w.1:=by
+ have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+ rcases e with e | e | e | e
+ · rw [e]; exact Tolls.small a w 0 e (.inl rfl)
+ · rw [e]; exact Leaves.low_weight a w (by change w.1.val < 2; omega)
+ · rw [e]
+   obtain ⟨h1,h2⟩:=slab_layer2_bounds a w e
+   have h3:=slots_le_30_add_6 ((menu a).paths w)
+   change totalWeight ((menu a).paths w) ≤ 15335424
+   omega
+ · rw [e]
+   obtain ⟨h1,h2⟩:=slab_layer3_bounds a w e
+   have h3:=slots_le_30_add_6 ((menu a).paths w)
+   change totalWeight ((menu a).paths w) ≤ 7851737088
+   omega
+theorem exact_cover (a : Atlas) (b : Sheet) :
+  2826625351680 ≤ totalWeight (line a b).good + sum a.ws (Loss.missing a b []):=by
+ have h:=atlas_totalWeight a
+ rw [Loss.full b] at h
+ rw [← h]
+ apply Nat.add_le_add_left
+ have bound:=Sums.le a.ps _ _ (fun p _=>Loss.lost_le a b p)
+ rw [Sums.exch] at bound
+ simpa only [Loss.pay] using bound
+theorem missing_le_penalty_sum (a : Atlas) (b : Sheet) :
+   sum a.ws (Loss.missing a b []) ≤
+     36 * Tiers.count a b [] 0 + 18432 * Tiers.count a b [] 1 +
+     15335424 * Tiers.count a b [] 2 + 7851737088 * Tiers.count a b [] 3:=by
+ have hpoint : ∀ w ∈ a.ws,
+     Loss.missing a b [] w ≤
+       36 * Tolls.one a b [] w 0 + 18432 * Tolls.one a b [] w 1 +
+       15335424 * Tolls.one a b [] w 2 + 7851737088 * Tolls.one a b [] w 3:=by
+   intro w _
+   have hok : legal (menu a) [] w := .inl (by simp)
+   have hpen:=slab_weight_le_penalty a w
+   have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
+   by_cases hbad : failed b w
+   · rcases e with e | e | e | e <;>
+       simp [Loss.missing,Tolls.one,Tiers.eligible,hbad,hok,e] at hpen ⊢ <;>
+       exact hpen
+   · simp [Loss.missing,Tolls.one,Tiers.eligible,hbad]
+ have hsum:=Sums.le a.ws _ _ hpoint
+ simp only [Sums.add,← Sums.times,Tolls.delta] at hsum
+ exact hsum
+theorem retained_add_penalties (a : Atlas) (b : Sheet) :
+   2826625351680 ≤ totalWeight (line a b).good +
+     (36 * Tiers.count a b [] 0 + 18432 * Tiers.count a b [] 1 +
+      15335424 * Tiers.count a b [] 2 + 7851737088 * Tiers.count a b [] 3) :=
+ Nat.le_trans (exact_cover a b) (Nat.add_le_add_left (missing_le_penalty_sum a b) _)
+private theorem perm_sum_eq {xs ys : List Nat} (h : xs.Perm ys) : xs.sum=ys.sum:=by
+  induction h with
+  | nil=>rfl
+  | cons x _ ih=>simp [ih]
+  | swap x y l=>simp; omega
+  | trans _ _ ih1 ih2=>exact ih1.trans ih2
+private theorem totalWeight_filter_le (E : List Position) (P : Position→ Bool) :
+  totalWeight (E.filter P) ≤ totalWeight E:=by
+ induction E with
+ | nil=>simp [totalWeight]
+ | cons p ps ih =>
+  cases h : P p <;> simp [totalWeight,h] at ih ⊢ <;> omega
+theorem totalWeight_good_le_of_cover (a : Atlas) (b : Sheet) (E : List Position)
+  (nd : E.Nodup) (cov : ∀ p,keep b.gates p→ p ∈ E) :
+  totalWeight (line a b).good ≤ totalWeight E:=by
+ let P : Position→ Bool:=fun p=>decide (keep b.gates p)
+ have hperm : (line a b).good.Perm (E.filter P):=by
+  apply (List.perm_ext_iff_of_nodup (line a b).unique (List.Pairwise.filter _ nd)).mpr
+  intro p
+  simp only [line,P,List.mem_filter,a.all p,true_and,decide_eq_true_eq]
+  exact ⟨fun hk=>⟨cov p hk,hk⟩,And.right⟩
+ have heq : totalWeight (line a b).good=totalWeight (E.filter P) :=
+  perm_sum_eq (hperm.map slots)
+ rw [heq]
+ exact totalWeight_filter_le E P
+end A156.MaskFloor
+end
+end
+section
+noncomputable section
+namespace A156.Potential
+open A156.Leaves A156.Pattern A156.Frequency A156.Sums A156.Retire A156.Tiers A156.Tolls
+open scoped Classical
+variable (a : Atlas) (b : Sheet) (D : List Leaf) (w : Leaf)
+theorem void (n : Nat) (h : ¬∀ u ∈ D,failed b u) :
+  score (menu a) (failed b) n D=0:=by
+ induction n generalizing D with
+ | zero=>rw [score,if_neg h]
+ | succ n ih =>
+  have sub (v : Leaf) : score (menu a) (failed b) n (v::D)=0 :=
+   ih _ (fun bad ↦ h (List.forall_mem_cons.mp bad).2)
+  simp only [score,sub,Nat.mul_zero,Sums.zero]
+def limit : Nat:=45000000
+def weight:=2^power a b D
+theorem amortized (hw : w ∈ a.ws) (bad : failed b w) (law : legal (menu a) D w) :
+  wt (menu a) w * weight a b (w::D) ≤ toll w * weight a b D:=by
+ have bound : 2^(level w + power a b (w::D)) ≤ 2^power a b D :=
+  Nat.pow_le_pow_right (by decide) (drop a b D w hw bad law)
+ apply Nat.le_trans (Nat.mul_le_mul_right _ (Tolls.cost a w))
+ rw [discount,Nat.mul_assoc,weight,← Nat.pow_add]
+ exact Nat.mul_le_mul_left _ bound
+theorem cap (n : Nat) (h : light a b D) :
+   score (menu a) (failed b) n D ≤ limit^n * weight a b D:=by
+ induction n generalizing D with
+ | zero =>
+   rw [score,Nat.pow_zero,Nat.one_mul]
+   split
+   · exact Nat.two_pow_pos _
+   · exact Nat.zero_le _
+ | succ n ih =>
+   rw [score,Nat.pow_succ,Nat.mul_comm (limit^n),Nat.mul_assoc]
+   apply Nat.le_trans _ (Nat.mul_le_mul_right _ (cost_sum a b D h))
+   rw [timesR]
+   apply Sums.le
+   intro v hv
+   by_cases bad : failed b v
+   · by_cases law : legal (menu a) D v
+     · rw [fee,if_pos law,bill,if_pos (And.intro bad law)]
+       apply Nat.le_trans (Nat.mul_le_mul_left _ (ih (v::D) (preserve a b D v h)))
+       rw [Nat.mul_left_comm,Nat.mul_left_comm (toll v)]
+       exact Nat.mul_le_mul_left _ (amortized a b D v hv bad law)
+     · simp [fee,law]
+   · have neq:=void a b (v::D) n (fun y ↦ bad (List.forall_mem_cons.mp y).1)
+     simp [neq]
+theorem split :
+   weight a b D ≤ 2^(10 * count a b D 2) + 2^(25 * count a b D 3):=by
+ unfold weight power
+ by_cases h : 10*count a b D 2 ≤ 25*count a b D 3
+ · apply Nat.le_trans _ (Nat.le_add_left ..)
+   exact Nat.pow_le_pow_right (by decide) (by omega)
+ · apply Nat.le_trans _ (Nat.le_add_right ..)
+   exact Nat.pow_le_pow_right (by decide) (by omega)
+end A156.Potential
+end
+end
+section
+noncomputable section
+namespace A156.Pools
+open A156.Leaves A156.Frequency A156.Sampling A156.Flow A156.Retire
+open A156.Tiers A156.Numbers
+open scoped Classical
+def size (l : Fin 4) : Nat := match l with
+  | 0=>107139301376 | 1=>209256448 | 2=>210944 | _=>412
+def width (l : Fin 4) : Nat := match l with
+  | 0=>512 | 1=>992 | 2=>512 | _=>412
+def depth (l : Fin 4) : Nat := match l with
+  | 0=>120 | 1=>100 | 2=>16 | _=>6
+def index (l : Fin 4) (w : Leaf) :=
+ if l=0 then w.2.2 + 512*(w.2.1%1024 + 992*(w.2.1/1024))
+ else w.2.2 + width l*w.2.1
+theorem idx (l : Fin 4) (p : Position) : index l (lookup p l) < size l:=by
+ have e : l=0∨l=1∨l=2∨l=3:=by omega
+ rcases e with rfl|rfl|rfl|rfl <;> simp [index,size,lookup,treeAt,leafAt,width] <;> omega
+theorem unique (l : Fin 4) (p q : Position)
+  (eq : index l (lookup p l)=index l (lookup q l)) : lookup p l=lookup q l:=by
+ have e : l=0∨l=1∨l=2∨l=3:=by omega
+ rcases e with rfl|rfl|rfl|rfl <;> simp [index,lookup,treeAt,leafAt,width] at eq ⊢ <;> omega
+variable (a : Atlas)
+def pool (l : Fin 4):=a.ws.filter fun w ↦ decide (∃ p,lookup p l=w)
+theorem nd (l : Fin 4) : (pool a l).Nodup:=List.Pairwise.filter _ a.distinct
+theorem pop (l : Fin 4) : (pool a l).length ≤ size l:=by
+ apply Space.card _ (nd a l) (index l)
+ · intro w hw
+   obtain ⟨p,rfl⟩:=of_decide_eq_true (List.mem_filter.mp hw).2
+   exact idx l p
+ · intro v hv w hw
+   obtain ⟨p,rfl⟩:=of_decide_eq_true (List.mem_filter.mp hv).2
+   obtain ⟨q,rfl⟩:=of_decide_eq_true (List.mem_filter.mp hw).2
+   exact unique l p q
+theorem equal_count (b : Sheet) (l : Fin 4) :
+   count a b [] l=mass (pool a l) (failed b):=by
+ rw [Tiers.count,pool,mass,mass,List.countP_filter]
+ apply List.countP_congr
+ intro w _
+ simp only [Bool.and_eq_true,decide_eq_true_eq]
+ constructor
+ · rintro ⟨e,f,_⟩
+   exact ⟨f,by rw [← e]; exact ⟨f.choose,f.choose_spec.1⟩⟩
+ · rintro ⟨f,⟨p,h⟩⟩
+   exact ⟨congrArg Prod.fst h.symm,f,.inl (by simp)⟩
+def drive (l : Fin 4) : Nat := match l with
+  | 0=>205000 | 1=>25 | _=>1
+def scale (l : Fin 4) : Nat := match l with
+  | 0=>1 | 1=>1 | 2=>2^10 | _=>2^25
+theorem cost : ∀ l : Fin 4,
+  scale l * (num l * size l) ≤ den l * drive l:=by decide +kernel
+def sameLayer {A : Type} (xs : List A) (view : A→ Sheet) : Prop :=
+  ∀ l : Fin 4,∀ k ≤ depth l,∀ D : List Leaf,D.Nodup→ D ⊆ pool a l→ D.length=k→
+    den l ^ k * mass xs (fun x ↦ ∀ w ∈ D,failed (view x) w) ≤ num l ^ k * xs.length
+end A156.Pools
+end
+end
+section
+noncomputable section
+namespace A156.Offer
+open A156.Flow A156.Frequency A156.Sampling A156.Window A156.Trace A156.Numbers
+open scoped Classical
+def M:=(2:Nat)^144
+def H:=107546
+def reject (l : Layer):=nx l - ns l
+def deficit (l : Layer):=M - H * ns l
+def floor (l : Layer) : Nat :=
+ match l with
+ | 0=>703973 | 1=>1008500 | 2=>1037433 | _=>1533256
+def least (l : Layer) : Nat :=
+ match l with
+ | 0=>703973 | 1=>990704 | 2=>1037433 | _=>1533256
+theorem values : ∀ l : Layer,
+  0 < nx l∧0 < ns l∧ns l < nx l∧H*nx l ≤ M ∧
+  Usable.weight144 l .miss=M-H*nx l ∧
+  Usable.weight144 l .refuse=H*reject l ∧
+  Usable.weight144 l .take=H*ns l ∧
+  (M-H*nx l)+H*reject l=deficit l ∧
+  0 < least l∧least l ≤ floor l∧floor l ≤ limit l∧limit l < 2^21:=by
+ decide +kernel
+theorem mpos : 0 < M:=by decide
+def times (up x y : Nat):=x*y/M + up
+def approx (up a : Nat) : Nat→ Nat→ Nat
+ | 0,_=>M
+ | d+1,n =>
+  let t:=approx up a d (n/2)
+  let z:=times up t t
+  if n%2=0 then z else times up z a
+theorem mul_up {x X u y Y v : Nat} (f : M*x ≤ u*X) (g : M*y ≤ v*Y) :
+    M * (x*y) ≤ times 1 u v * (X*Y):=by
+  apply Nat.le_of_mul_le_mul_left _ mpos
+  calc
+    _=(M*x)*(M*y):=by ac_rfl
+    _ ≤ u*X*(v*Y):=Nat.mul_le_mul f g
+    _=u*v*(X*Y):=by ac_rfl
+    _ ≤ M * times 1 u v * (X*Y) :=
+      Nat.mul_le_mul_right _ (Nat.le_of_lt (Nat.lt_mul_div_succ _ mpos))
+    _=_:=by ac_rfl
+theorem mul_lo {x X u y Y v : Nat} (f : u*X ≤ M*x) (g : v*Y ≤ M*y) :
+    times 0 u v * (X*Y) ≤ M * (x*y):=by
+  apply Nat.le_of_mul_le_mul_left _ mpos
+  calc
+    _=M * times 0 u v * (X*Y):=by ac_rfl
+    _ ≤ u*v*(X*Y):=Nat.mul_le_mul_right _ (Nat.mul_div_le (u*v) M)
+    _=u*X*(v*Y):=by ac_rfl
+    _ ≤ (M*x)*(M*y):=Nat.mul_le_mul f g
+    _=_:=by ac_rfl
+theorem sandwich (a d n : Nat) (h : n < 2^d) :
+   approx 0 a d n * M^n ≤ M * a^n∧M*a^n ≤ approx 1 a d n * M^n:=by
+ induction d generalizing n with
+ | zero =>
+   rw [Nat.pow_zero] at h
+   rw [show n=0 by omega]
+   simp [approx]
+ | succ d ih =>
+   rw [Nat.pow_succ] at h
+   obtain ⟨lo,hi⟩:=ih (n/2) (by omega)
+   have upper:=mul_up hi hi
+   have lower:=mul_lo lo lo
+   have one : M*a ≤ a*M:=Nat.le_of_eq (Nat.mul_comm ..)
+   have two : a*M ≤ M*a:=Nat.le_of_eq (Nat.mul_comm ..)
+   rcases (show n%2=0∨n%2=1 by omega) with e|e
+   · simp only [approx,e,if_true]
+     have pow (x : Nat) : x^n=x^(n/2)*x^(n/2):=by
+       rw [← Nat.pow_add,show n/2+n/2=n by omega]
+     rw [pow M,pow a]
+     exact ⟨lower,upper⟩
+   · simp only [approx,e,Nat.one_ne_zero,if_false]
+     have pow (x : Nat) : x^n=x^(n/2)*x^(n/2)*x:=by
+       rw [← Nat.pow_add,← Nat.pow_succ,show (n/2+n/2).succ=n by omega]
+     rw [pow M,pow a]
+     exact ⟨mul_lo lower two,mul_up upper one⟩
+theorem price_check : ∀ l : Layer,
+  2^bits l * approx 1 (deficit l) 21 (floor l) ≤ M ∧
+  2^bits l * approx 1 (deficit l) 21 (least l) ≤ M ∧
+  M < 2^bits l * approx 0 (deficit l) 21 (least l-1):=by
+ decide +kernel
+theorem price_bound (l : Layer) (n : Nat) (size : n < 2^21)
+  (ok : 2^bits l * approx 1 (deficit l) 21 n ≤ M) :
+  2^bits l * (deficit l)^n ≤ M^n:=by
+ apply Nat.le_of_mul_le_mul_left _ mpos
+ calc
+  _=2^bits l * (M*(deficit l)^n):=by ac_rfl
+  _ ≤ 2^bits l * (approx 1 (deficit l) 21 n * M^n) :=
+   Nat.mul_le_mul_left _ (sandwich _ _ _ size).2
+  _=2^bits l * approx 1 (deficit l) 21 n * M^n:=by ac_rfl
+  _ ≤ M * M^n:=Nat.mul_le_mul_right _ ok
+theorem range_ok : ∀ l : Layer,least l ≤ floor l∧floor l ≤ limit l∧limit l < 2^21:=by
+ decide +kernel
+theorem floor_bound (l : Layer) : 2^bits l * (deficit l)^(floor l) ≤ M^(floor l):=by
+ obtain ⟨_,a,b⟩:=range_ok l
+ exact price_bound l _ (by omega) (price_check l).1
+theorem threshold (l : Layer) :
+  2^bits l * (deficit l)^(least l) ≤ M^(least l) ∧
+  M^(least l-1) < 2^bits l * (deficit l)^(least l-1):=by
+ obtain ⟨c,a,b⟩:=range_ok l
+ refine ⟨price_bound l _ (by omega) (price_check l).2.1,?_⟩
+ let n:=least l-1
+ have h : n < 2^21:=by unfold n; omega
+ apply Nat.lt_of_mul_lt_mul_left
+ calc
+  M*M^n < 2^bits l * approx 0 (deficit l) 21 n * M^n :=
+   Nat.mul_lt_mul_of_pos_right (price_check l).2.2 (Nat.pow_pos mpos)
+  _=2^bits l * (approx 0 (deficit l) 21 n * M^n):=by ac_rfl
+  _ ≤ 2^bits l * (M*(deficit l)^n):=Nat.mul_le_mul_left _ (sandwich _ _ _ h).1
+  _=M*(2^bits l * (deficit l)^n):=by ac_rfl
+end A156.Offer
+end
+end
+section
+noncomputable section
+namespace A156.Offer
+open A156.Flow A156.Frequency A156.Sampling A156.Window A156.Trace A156.Numbers
+open scoped Classical
+structure Rates (l : Layer) (m a b : Nat) : Prop where
+ miss : M*a ≤ (M-H*nx l)*m
+ refuse : M*b ≤ H*reject l*m
+theorem both {l : Layer} {m a b : Nat} (r : Rates l m a b) :
+    M*(a+b) ≤ deficit l*m:=by
+  rw [Nat.mul_add]
+  refine Nat.le_trans (Nat.add_le_add r.miss r.refuse) ?_
+  rw [← Nat.add_mul]
+  have eq : (M-H*nx l)+H*reject l=deficit l:=by
+    exact (values l).2.2.2.2.2.2.2.1
+  rw [eq]
+  exact Nat.le_refl _
+theorem weighted {l : Layer} {m a b : Nat} (r : Rates l m a b) :
+    reject l*(M*a)+nx l*(M*b) ≤ M*reject l*m:=by
+  have bound:=(values l).2.2.2.1
+  refine Nat.le_trans (Nat.add_le_add (Nat.mul_le_mul_left _ r.miss) (Nat.mul_le_mul_left _ r.refuse)) ?_
+  calc
+    _=((M-H*nx l) + H*nx l)*reject l*m:=by
+      simp only [Nat.add_mul]; ac_rfl
+    _ ≤ _:=by rw [Nat.sub_add_cancel bound]; exact Nat.le_refl _
+def val (l : Layer) (n j u f : Nat) :=
+ M^n * nx l^j * f ≤ ((deficit l)^n * nx l^j + M^n * reject l^j) * u
+theorem combine {l : Layer} {m a b fa fb n j : Nat}
+    (r : Rates l m a b) (ma : val l n (j+1) a fa) (rb : val l n j b fb) :
+    val l (n+1) (j+1) m (fa+fb):=by
+  unfold val at *
+  rw [Nat.pow_succ M,Nat.pow_succ (deficit l),Nat.pow_succ (nx l),Nat.pow_succ (reject l)]
+  rw [Nat.pow_succ (nx l),Nat.pow_succ (reject l)] at ma
+  calc
+    _=M*(M^n * (nx l^j * nx l)*fa) + M*nx l*(M^n * nx l^j*fb):=by
+      rw [Nat.mul_add]; ac_rfl
+    _ ≤ M*(((deficit l)^n*(nx l^j*nx l)+M^n*(reject l^j*reject l))*a) +
+        M*nx l*(((deficit l)^n*nx l^j+M^n*reject l^j)*b) :=
+      Nat.add_le_add (Nat.mul_le_mul_left _ ma) (Nat.mul_le_mul_left _ rb)
+    _=(deficit l)^n*(nx l^j*nx l)*(M*(a+b)) +
+        M^n * reject l^j * (reject l*(M*a)+nx l*(M*b)):=by
+      simp only [Nat.mul_add,Nat.add_mul]; ac_rfl
+    _ ≤ (deficit l)^n*(nx l^j*nx l)*(deficit l*m) + M^n * reject l^j * (M*reject l*m) :=
+      Nat.add_le_add (Nat.mul_le_mul_left _ (both r)) (Nat.mul_le_mul_left _ (weighted r))
+    _=_:=by rw [Nat.add_mul]; ac_rfl
+theorem price {l : Layer} {n m f : Nat}
+    (p : 2^bits l * (deficit l)^n ≤ M^n) (v : val l n 14 m f) :
+    den l * f ≤ num l * m:=by
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < M^n from Nat.pow_pos mpos)
+  unfold val at v
+  unfold den num
+  change _ ≤ M^n * ((nx l^14 + 2^bits l * reject l^14) * m)
+  calc
+    _=2^bits l * (M^n * nx l^14*f):=by ac_rfl
+    _ ≤ 2^bits l * (((deficit l)^n * nx l^14 + M^n * reject l^14) * m) :=
+      Nat.mul_le_mul_left _ v
+    _=((2^bits l * (deficit l)^n)*nx l^14 + M^n*(2^bits l*reject l^14))*m:=by
+      simp only [Nat.add_mul,Nat.mul_add]; ac_rfl
+    _ ≤ (M^n*nx l^14 + M^n*(2^bits l*reject l^14))*m :=
+      Nat.mul_le_mul_right _ (Nat.add_le_add (Nat.mul_le_mul_right _ p) (Nat.le_refl _))
+    _=_:=by rw [← Nat.mul_add,Nat.mul_assoc]
+end A156.Offer
+end
+end
+section
+noncomputable section
+namespace A156.Offer
+open A156.Flow A156.Frequency A156.Sampling A156.Window A156.Trace A156.Numbers
+open scoped Classical
+variable {A : Type}
+abbrev Test (A : Type):=Nat→ A→ Decision
+def branch (E : A→ Prop) (d : Test A) (i : Nat) (v : Decision) :=
+ fun g=>E g∧d i g=v
+inductive Path (d : Test A) (E : A→ Prop) : Nat→ Nat→ (A→ Prop)→ Prop where
+ | start : Path d E 0 14 E
+ | miss {i j F} : Path d E i (j+1) F→ Path d E (i+1) (j+1) (branch F d i .miss)
+ | refuse {i j F} : Path d E i (j+1) F→ Path d E (i+1) j (branch F d i .refuse)
+theorem earlier {d : Test A} {E F : A→ Prop} {i j : Nat} (q : Path d E i j F)
+    {g h : A} (arrive : F g) (prev : E g→ E h)
+    (eq : ∀ k < i,d k h=d k g) : F h:=by
+  induction q with
+  | start=>exact prev arrive
+  | @miss i j F _ ih =>
+    exact ⟨ih arrive.1 (fun k hk=>eq k (by omega)),(eq i (by omega)).trans arrive.2⟩
+  | @refuse i j F _ ih =>
+    exact ⟨ih arrive.1 (fun k hk=>eq k (by omega)),(eq i (by omega)).trans arrive.2⟩
+theorem root {d : Test A} {E F : A→ Prop} {i j : Nat} (q : Path d E i j F)
+    {g : A} (arrive : F g) : E g:=by
+  induction q with
+  | start=>exact arrive
+  | miss _ ih | refuse _ ih=>exact ih arrive.1
+def loss (d : Test A) : Nat→ Nat→ Nat→ A→ Prop
+ | 0,_,_,_=>True
+ | _+1,_,0,_=>True
+ | n+1,i,j+1,g=>(d i g = .miss∧loss d n (i+1) (j+1) g) ∨
+                    (d i g = .refuse∧loss d n (i+1) j g)
+def Law (xs : List A) (E : A→ Prop) (l : Layer) (d : Test A) (N : Nat) : Prop :=
+ ∀ i < N,∀ j F,Path d E i (j+1) F→ Rates l (mass xs F)
+  (mass xs (branch F d i .miss)) (mass xs (branch F d i .refuse))
+variable {xs : List A} {E : A→ Prop} {l : Layer} {d : Test A} {N : Nat}
+theorem run_bound (law : Law xs E l d N) {F : A→ Prop} {n i j : Nat}
+    (room : i+n ≤ N) (path : Path d E i j F) :
+    val l n j (mass xs F) (mass xs (fun g=>F g∧loss d n i j g)):=by
+  induction n generalizing i j F with
+  | zero =>
+    simp only [val,loss,and_true,Nat.pow_zero,Nat.one_mul,Nat.add_mul]
+    exact Nat.le_add_right ..
+  | succ n ih =>
+    cases j with
+    | zero =>
+      simp only [val,loss,and_true,Nat.pow_zero,Nat.mul_one,Nat.add_mul]
+      exact Nat.le_add_left ..
+    | succ j =>
+      have split : mass xs (fun g=>F g∧loss d (n+1) i (j+1) g) =
+          mass xs (fun g=>branch F d i .miss g∧loss d n (i+1) (j+1) g) +
+          mass xs (fun g=>branch F d i .refuse g∧loss d n (i+1) j g):=by
+        rw [← mass_sum xs _ _ (fun g a b=>by
+          have bad:=a.1.2.symm.trans b.1.2
+          contradiction)]
+        apply mass_congr
+        intro g
+        simp only [loss,branch,and_or_left,and_assoc]
+      rw [split]
+      exact combine (law i (by omega) j F path) (ih (by omega) path.miss) (ih (by omega) path.refuse)
+theorem single (law : Law xs E l d (floor l)) (bad : A→ Prop)
+  (cover : ∀ g,E g→ bad g→ loss d (floor l) 0 14 g) :
+  den l * mass xs (fun g=>E g∧bad g) ≤ num l * mass xs E:=by
+ have ub:=price (floor_bound l) (run_bound law (n:=floor l) (by omega) Path.start)
+ apply Nat.le_trans _ ub
+ exact Nat.mul_le_mul_left _ (Counts.mono (fun g h=>⟨h.1,cover g h.1 h.2⟩))
+end A156.Offer
+end
+end
+

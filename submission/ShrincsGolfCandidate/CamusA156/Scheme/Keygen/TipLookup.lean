@@ -57,7 +57,7 @@ theorem outputs (reg : Incremented g b n s) (reply : AnswerAt s (b+40) ans) :
  rw [low,high,stack_pos reg.sp,stack_pos reg.sp,stack_pos reg.sp,
   reg.magicEq,reg.modu,reply.x,reply.y,reply.z]
  exact ⟨(Chain.project120 ans).1,(Chain.project120 ans).2.1⟩
-theorem target (reg : Incremented g b n s) (lim : g.base+n<197430) :
+theorem target (reg : Incremented g b n s) (lim : g.base+n<150810) :
   (calcReply s).getReg .x11=Finish.entry (word (g.base+n)):=by
  have send : (calcReply s).getReg .x11=s.getReg .x29 +
   (((s.getReg .x11 + s.getReg .x5) <<< (32:Nat)) >>> (27:Nat)):=rfl
@@ -66,7 +66,7 @@ theorem target (reg : Incremented g b n s) (lim : g.base+n<197430) :
  rw [send,sum,Request.offset lim,reg.bank,BitVec.add_comm]
  rfl
 theorem prepare (reg : Stage g b n s) (pc : s.pc=word 8308) (hdr : Head g s n)
-  (lim : g.base+n<197430) (lt : n<15) (f : Frame g b) (reply : AnswerAt s (b+40) ans) :
+  (lim : g.base+n<150810) (lt : n<12) (f : Frame g b) (reply : AnswerAt s (b+40) ans) :
   ∃ t,Steps keygenImage s 20 26 t∧Writing g b n t (project 120 ans)∧Bump s t g.code n:=by
  obtain ⟨u,p,r,m⟩:=bump reg pc hdr lt
  obtain ⟨lo,hi⟩:=outputs r (m.reply hdr.fits.lt (inner_room f) reply)
@@ -97,8 +97,8 @@ open A156.KG.Complete
 shrincs_block b8388:=run 8388 1
 shrincs_block b8396:=run 8396 2
 def lowStore (s : MachineState):=b8388.res.toState s
-def wholeStore (s : MachineState):=b8396.res.toState (Fill.see (lowStore s) 8392 .x8 15)
-theorem low_preserves (r : Writing g b n s x) (lim : g.base+n<197430) (ok : g.Fits) :
+def wholeStore (s : MachineState):=b8396.res.toState (Fill.see (lowStore s) 8392 .x8 12)
+theorem low_preserves (r : Writing g b n s x) (lim : g.base+n<150810) (ok : g.Fits) :
   cursorField (lowStore s) g.code 4=cursorField s g.code 4:=by
  have ne:=outside_record lim _ (Or.inr (cursor_bounds ok.lt (show 4<11 by decide)).1) 0 (by decide)
  have m : (lowStore s).getMem (alignToDword (cellAt .key g.code 4))=
@@ -112,15 +112,15 @@ theorem low_preserves (r : Writing g b n s x) (lim : g.base+n<197430) (ok : g.Fi
   rw [r.dest];exact ne
  unfold cursorField MachineState.getWord32
  rw [m]
-theorem store_nodes (r : Writing g b n s x) (lim : g.base+n<197430)
-  (ok : g.Fits) (cap : cursorField s g.code 4=small 15) :
+theorem store_nodes (r : Writing g b n s x) (lim : g.base+n<150810)
+  (ok : g.Fits) (cap : cursorField s g.code 4=small 12) :
   Steps keygenImage s 4 4 (wholeStore s):=by
  have read : Readable (s.getReg .x11):=by rw [r.dest];exact rec_ok lim
  have a:=block (by unfold placed;decide) b8388 r.pc read.2.2
- have q:=fieldB (s:=lowStore s) (n:=15) (m:=8392) (rd:=.x8)
+ have q:=fieldB (s:=lowStore s) (n:=12) (m:=8392) (rd:=.x8)
   (by unfold placed;decide) rfl rfl r.cap ok.lt (by decide)
   ((low_preserves r lim ok).trans cap) (by decide)
- have e:=block (s:=Fill.see (lowStore s) 8392 .x8 15)
+ have e:=block (s:=Fill.see (lowStore s) 8392 .x8 12)
   (by unfold placed;decide) b8396 rfl ⟨read.1,read.2.1⟩
  exact (a.trans q).trans e
 theorem stored (r : Writing g b n s x) :
@@ -137,7 +137,7 @@ def tagged (g : Stem) (n : Nat) (s : MachineState) :=
  put32 (wholeStore s) (atRec (g.base+n) 24) (small n) 8404
 def linked (g : Stem) (n : Nat) (s : MachineState) :=
  put32 (tagged g n s) (atRec (g.base+n) 28) 4294967295 8408
-theorem write_tags (r : Writing g b n s x) (lim : g.base+n<197430) :
+theorem write_tags (r : Writing g b n s x) (lim : g.base+n<150810) :
   Steps keygenImage (wholeStore s) 2 2 (linked g n s):=by
  have loc : (wholeStore s).getReg .x11=Finish.entry (word (g.base+n)):=r.dest
  have nonce : ((wholeStore s).getReg .x9).truncate 32=small n:=by
@@ -174,10 +174,10 @@ variable {g : Stem} {z : St} {p : Fill.Plan} {e : Half} {old : Past} {vs rows : 
 variable {live : Bool} {q : Pick} {h : Hash} {c : Ctx} {l r : Tr}
 variable {X Y : List VT} {raw : List Node} {use_ : Bool} {o : Nat}
 open A156.KG.Complete
-theorem produced (h : i<197430) (p : Leaf.Put (Finish.entry (word i)) (splitNode x) s u)
+theorem produced (h : i<150810) (p : Leaf.Put (Finish.entry (word i)) (splitNode x) s u)
    (pair : PairAt t i L R) (rest : ∀ v,v≠atRec i 24→ t.getMem v=u.getMem v) :
    Typed t i x L R ∧ ∀ v,Clear i v→ t.getMem v=s.getMem v:=by
- have cap : (word i).toNat<197430:=by
+ have cap : (word i).toNat<150810:=by
    rw [word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
    exact h
  refine ⟨⟨h,immutable_value h (s:=u) ⟨cap,p.read⟩ ?_,pair⟩,?_⟩
@@ -201,7 +201,7 @@ theorem append_result (hk : k<512) (count : Bump a s k n)
  exact ⟨hk,typed,(intact _ _ hk (by decide)).trans count.count,
    fun i j hi hj ne=>(intact i j hi hj).trans (count.same i j hi hj ne),
    fun v ne ok=>(rest v ok).trans (count.far v ne)⟩
-theorem placed_result (r : Writing g b n s x) (lim : g.base+n<197430)
+theorem placed_result (r : Writing g b n s x) (lim : g.base+n<150810)
   (ok : g.Fits) (count : Bump a s g.code n) :
   Inserted a (linked g n s) g.code g.base n x (small n) 4294967295:=by
  obtain ⟨pair,rest⟩:=write_plain (s:=wholeStore s) (t:=tagged g n s) (L:=small n) (R:=4294967295)
@@ -218,18 +218,18 @@ theorem mem_result (r : Inserted s t k idx n x L R) (mem : u.mem=t.mem) :
   (same _ _).trans (r.same _ _ hi hj off),fun _ ne cl=>(congrFun mem _).trans (r.other _ ne cl)⟩
 shrincs_block b8412:=run 8412 2
 structure Advance (g : Stem) (b n : Nat) (s : MachineState) : Prop extends Stage g b n s where
- pc : s.pc=if n<15 then word 8108 else word 8420
+ pc : s.pc=if n<12 then word 8108 else word 8420
  index : s.getReg .x5=word g.base
  count : s.getReg .x10=word n
-theorem advance (reg : Writing g b n s x) (lim : g.base+n<197430)
-  (ok : g.Fits) (count : Bump a s g.code n) (cap : cursorField a g.code 4=small 15) :
+theorem advance (reg : Writing g b n s x) (lim : g.base+n<150810)
+  (ok : g.Fits) (count : Bump a s g.code n) (cap : cursorField a g.code 4=small 12) :
   ∃ t,Steps keygenImage s 8 8 t∧Advance g b (n+1) t ∧
    Inserted a t g.code g.base n x (small n) 4294967295:=by
  have mx:=(count.same g.code 4 ok.lt (by decide) (.inr (by decide))).trans cap
  have pair:=(store_nodes reg lim ok mx).trans (write_tags reg lim)
  have op:=block (s:=linked g n s) (by unfold placed;decide) b8412 rfl (by trivial)
  let t:=b8412.res.toState (linked g n s)
- have test : t.pc=if BitVec.ult (s.getReg .x10) (word 15) then word 8108 else word 8420:=rfl
+ have test : t.pc=if BitVec.ult (s.getReg .x10) (word 12) then word 8108 else word 8420:=rfl
  rw [reg.next,u_lit (by omega) (by decide)] at test
  simp only [decide_eq_true_eq] at test
  have eq : t.mem=(linked g n s).mem:=rfl
@@ -256,7 +256,7 @@ variable {g : Stem} {z : St} {p : Fill.Plan} {e : Half} {old : Past} {vs rows : 
 variable {live : Bool} {q : Pick} {h : Hash} {c : Ctx} {l r : Tr}
 variable {X Y : List VT} {raw : List Node} {use_ : Bool} {o : Nat}
 open A156.KG.Complete
-theorem tag_bound (use_ : Bool) (hk : k<67870) :
+theorem tag_bound (use_ : Bool) (hk : k<51918) :
   8447336 ≤ (alignToDword (Complete.ptr use_ k)).toNat ∧
   (alignToDword (Complete.ptr use_ k)).toNat < 8990296:=by
  cases use_ <;> simp only [Complete.ptr,Root.addr,word,if_true,Bool.false_eq_true,if_false,
@@ -274,7 +274,7 @@ theorem away_record (r : Inserted s t g.code g.base n x L R)
    rw [r.away (Or.inr (tag_bound use_ hm).1)]
 theorem step (h : Hash) (nd : 0<g.dep) (reg : Begin g b vs.length s) (hdr : Head g s vs.length)
   (tips : Tips g s vs) (leaf : g.terminal=true) (f : Frame g b) (key : HasReciprocal s)
-  (tab : ResultRows .key s 0 412 rows) (short : vs.length<15) :
+  (tab : ResultRows .key s 0 412 rows) (short : vs.length<12) :
   let hit:=hitTip h (context rows) (9-g.dep) g.seqn vs.length
   ∃ t,Walk keygenImage h s t hit.1 78 219 1∧Advance g b (vs.length+1) t ∧
    Head g t (vs.length+1)∧Tips g t (vs++[hit.2])∧Held b s t∧Complete.Away g s t:=by
@@ -325,9 +325,9 @@ def packet (c : Ctx) (k i n : Nat) : CoreJob Node:=do
  let v ← c.ask k i n (c.lv k i).1 (c.lv k i).2
  pure v
 def suffix (h : Hash) (c : Ctx) (k i : Nat) (vs : List Node) :=
- let z:=watch h (forL (packet c k i) ((List.range 15).drop vs.length))
+ let z:=watch h (forL (packet c k i) ((List.range 12).drop vs.length))
  (z.1,vs++z.2)
-def offered (vs : List Node):=(List.range 15).map fun n=>VT.low (vs.getD n 0) n
+def offered (vs : List Node):=(List.range 12).map fun n=>VT.low (vs.getD n 0) n
 def simple (vs : List Node):=lone vs (offered vs)
 theorem expansion (h : Hash) (rows : List Node) (ok : g.Fits) (leaf : g.terminal=true)
   (vs : List Node) :
@@ -337,16 +337,16 @@ theorem expansion (h : Hash) (rows : List Node) (ok : g.Fits) (leaf : g.terminal
  rw [runBatch,(ok.tip_tree leaf).1,batchM]
  simp only [watch_bind,watch_pure,List.append_nil]
  rfl
-theorem tail_nil (done : vs.length=15) : suffix h c k i vs=([],vs):=by
- have e : (List.range 15).drop vs.length=[] :=
+theorem tail_nil (done : vs.length=12) : suffix h c k i vs=([],vs):=by
+ have e : (List.range 12).drop vs.length=[] :=
   List.drop_of_length_le (by rw [List.length_range,done])
  simp only [suffix,e,forL,watch_pure,List.append_nil]
-theorem tail_cons (short : vs.length<15) :
+theorem tail_cons (short : vs.length<12) :
   suffix h c k i vs=
    let take:=hitTip h c k i vs.length
    let rest:=suffix h c k i (vs++[take.2])
    (take.1++rest.1,rest.2):=by
- have next:=List.drop_eq_getElem_cons (l:=List.range 15) (i:=vs.length)
+ have next:=List.drop_eq_getElem_cons (l:=List.range 12) (i:=vs.length)
   (by rw [List.length_range];exact short)
  rw [List.getElem_range] at next
  unfold suffix hitTip
@@ -377,7 +377,7 @@ open A156.KG.Complete
 attribute [local irreducible] watch batchM context hitTip suffix
 structure ReadyList (g : Stem) (b : Nat) (t : MachineState) (vs : List Node) : Prop where
  regs : EndFill g b t
- full : vs.length=15
+ full : vs.length=12
  head : Head g t vs.length
  tips : Tips g t vs
 def Filled (h : Hash) (g : Stem) (b : Nat) (s : MachineState)
@@ -386,7 +386,7 @@ def Filled (h : Hash) (g : Stem) (b : Nat) (s : MachineState)
   Complete.Away g s t∧ReadyList g b t out.2
 theorem terminal
    (reg : Advance g b vs.length s)
-   (hdr : Head g s vs.length) (tips : Tips g s vs) (done : vs.length=15) :
+   (hdr : Head g s vs.length) (tips : Tips g s vs) (done : vs.length=12) :
    Filled h g b s (suffix h (context rows) (9-g.dep) g.seqn vs) 2:=by
  rw [tail_nil done]
  rw [done] at reg
@@ -398,9 +398,9 @@ theorem terminal
 theorem loop (h : Hash) (f : Frame g b) (leaf : g.terminal=true) (nd : 0<g.dep)
    (reg : Begin g b vs.length s)
    (hdr : Head g s vs.length) (tips : Tips g s vs) (key : HasReciprocal s)
-   (tab : ResultRows .key s 0 412 rows) (short : vs.length<15) :
-   Filled h g b s (suffix h (context rows) (9-g.dep) g.seqn vs) (219*(15-vs.length)+2):=by
- generalize fuel : 15-vs.length=N
+   (tab : ResultRows .key s 0 412 rows) (short : vs.length<12) :
+   Filled h g b s (suffix h (context rows) (9-g.dep) g.seqn vs) (219*(12-vs.length)+2):=by
+ generalize fuel : 12-vs.length=N
  induction N using Nat.strong_induction_on generalizing s vs with
  | h N ih =>
    obtain ⟨u,run,next,head',tips',keep,mem⟩:=step h nd reg hdr tips leaf f key tab short
@@ -410,12 +410,12 @@ theorem loop (h : Hash) (f : Frame g b) (leaf : g.terminal=true) (nd : 0<g.dep)
    have ready' : Advance g b ys.length u := by rw [size];exact next
    have hd : Head g u ys.length:=by rw [size];exact head'
    have more : Filled h g b u (suffix h (context rows) (9-g.dep) g.seqn ys)
-       (219*(15-ys.length)+2):=by
-     rcases lt_or_eq_of_le (show ys.length≤15 by omega) with small_ | done
+       (219*(12-ys.length)+2):=by
+     rcases lt_or_eq_of_le (show ys.length≤12 by omega) with small_ | done
      · have pc:=ready'.pc
        rw [if_pos small_] at pc
        exact ih _ (by omega) ⟨ready'.toStage,pc⟩ hd tips' (mem.literal key) (mem.table tab) small_ rfl
-     · rw [show 219*(15-ys.length)+2=2 by omega]
+     · rw [show 219*(12-ys.length)+2=2 by omega]
        exact terminal ready' hd tips' done
    obtain ⟨t,_,_,_,back,bound,high,extra,final⟩:=more
    rw [tail_cons short]
@@ -558,8 +558,8 @@ def endPC (tip : Bool):=testPC tip 9132
 def indexValue (tip : Bool) (goal idx : Nat):=if tip then word goal-word idx else 0#64-word goal
 def upperReg (tip : Bool) : Reg:=if tip then .x15 else .x14
 structure Compare (tip : Bool) (s : MachineState) (idx n goal : Nat) : Prop where
- fits : idx+n < 197430
- target : goal < 197430
+ fits : idx+n < 150810
+ target : goal < 150810
  flag : s.getReg .x31=0#64
  count : s.getReg .x20=word (n+1)
  limit : s.getReg (upperReg tip)=word (idx+n+1)
@@ -625,12 +625,12 @@ theorem shot {r : Result} (a : placed k) (code : run k n=some r)
     rw [Result.toState_getMem,mem];rfl
   · intro x hx
     exact SymState.regsPreserved reg s _ x hx
-theorem same_id (l : idx<197430) (r : goal<197430) :
+theorem same_id (l : idx<150810) (r : goal<150810) :
   word goal=word idx ↔ idx=goal:=by
  rw [BitVec.toNat_eq,word,word,BitVec.toNat_ofNat,BitVec.toNat_ofNat,
   Nat.mod_eq_of_lt (by omega : goal<2^64),Nat.mod_eq_of_lt (by omega : idx<2^64)]
  exact eq_comm
-theorem compare_self (l : idx<197430) (r : goal<197430) :
+theorem compare_self (l : idx<150810) (r : goal<150810) :
    (word goal - word idx=0#64 ↔ idx=goal) ∧
    (0#64-word goal + word (idx+1)=1#64 ↔ idx=goal):=by
  constructor
@@ -649,7 +649,7 @@ shrincs_block b9416:=run 9416 2
 theorem skip_self (reg : Compare tip s idx n goal) (pc : s.pc=checkPC tip) :
    ∃ t k,Test s t k∧k≤2∧t.pc=(if idx=goal then stepPC tip else cmpPC tip):=by
  have co:=reg.fits
- have test:=compare_self (by omega : idx<197430) reg.target
+ have test:=compare_self (by omega : idx<150810) reg.target
  cases tip
  · have which : (b9416.res.toState s).pc =
        if s.getReg .x9+s.getReg .x19 == s.getReg .x29 then stepPC false else cmpPC false:=rfl
@@ -861,7 +861,7 @@ theorem drive (reg : Compare tip s idx n goal) (pc : s.pc=stepPC tip) :
    · exact shifted (by unfold placed;decide) b9392 pc (by trivial) rfl rfl rfl rfl
    · exact shifted (by unfold placed;decide) b9064 pc (by trivial) rfl rfl rfl rfl
  · rw [test,cnt]
-   simp only [beq_iff_eq,Child.small_zero (show n<197430 by omega)]
+   simp only [beq_iff_eq,Child.small_zero (show n<150810 by omega)]
 end A156.KG.BTip
 end
 section
@@ -975,8 +975,8 @@ theorem single (reg : Compare tip s idx n (idx+j)) (pc : s.pc=checkPC tip)
   obtain ⟨t,k,path,fee,finish,ret⟩:=sweep reg pc data (data _ _ hit)
   simp only [unique_index hit,decide_eq_true_eq] at ret
   exact ⟨t,k,path,fee,finish,ret⟩
-theorem single_tip (reg : Compare true s idx 14 (idx+j)) (pc : s.pc=word 9092)
-  (data : Child.stores s idx xs) (hit : xs[j]?=some x) (len : xs.length=15) :
+theorem single_tip (reg : Compare true s idx 11 (idx+j)) (pc : s.pc=word 9092)
+  (data : Child.stores s idx xs) (hit : xs[j]?=some x) (len : xs.length=12) :
   ∃ t k,Sweep s t k∧k≤270∧t.pc=word 9132 ∧
    t.getReg .x31=(if xs.count x=1 then 1#64 else 0#64):=by
  obtain ⟨t,k,run,lim,loc,value⟩:=single reg pc data hit len
@@ -1012,26 +1012,26 @@ variable {use' : Bool} {pc : Nat}
 def baseOf (kind : Bool):=if kind then 8447336 else 8718816
 theorem ptrEq (kind : Bool) (i : Nat) : Complete.ptr kind i=word (baseOf kind+4*i):=by
  cases kind <;> rfl
-theorem ptrNum (kind : Bool) (lt : k<67870) :
+theorem ptrNum (kind : Bool) (lt : k<51918) :
   (Complete.ptr kind k).toNat=baseOf kind+4*k:=by
  rw [ptrEq,word,BitVec.toNat_ofNat]
  apply Nat.mod_eq_of_lt
  unfold baseOf; split <;> omega
-theorem ptrAlign (kind : Bool) (lt : k<67870) :
+theorem ptrAlign (kind : Bool) (lt : k<51918) :
   (Complete.ptr kind k).toNat%4=0:=by
  rw [ptrNum _ lt];unfold baseOf;split <;> omega
-theorem ptrValid (kind : Bool) (lt : k<67870) :
+theorem ptrValid (kind : Bool) (lt : k<51918) :
   accessValid (Complete.ptr kind k) 4=true:=by
  simp only [accessValid,rangeValid,Bool.and_eq_true,decide_eq_true_eq,ptrNum _ lt]
  change baseOf kind+4*k+4≤16777216∧_
  unfold baseOf; split <;> omega
-theorem ptrApart (a : i<67870) (b : j<67870) (off : use_≠use' ∨ i≠j) :
+theorem ptrApart (a : i<51918) (b : j<51918) (off : use_≠use' ∨ i≠j) :
   Complete.ptr use_ i≠Complete.ptr use' j := by
  intro eq
  have e:=congrArg BitVec.toNat eq
  rw [ptrNum _ a,ptrNum _ b] at e
  cases use_ <;> cases use' <;> simp [baseOf] at e off <;> omega
-theorem channel_index (kind : Bool) (i j : Nat) (fit : i+j<67870) :
+theorem channel_index (kind : Bool) (i j : Nat) (fit : i+j<51918) :
   (((word i+word j) <<< (32:Nat)) >>> (30:Nat)) + word (baseOf kind)=Complete.ptr kind (i+j):=by
  have val : word i+word j=word (i+j):=by unfold word;rw [BitVec.ofNat_add]
  have shift : (word (i+j) <<< (32:Nat)) >>> (30:Nat)=word (4*(i+j)):=by
@@ -1043,20 +1043,20 @@ theorem channel_index (kind : Bool) (i j : Nat) (fit : i+j<67870) :
  rw [val,shift,BitVec.add_comm,ptrEq,word,word,word,BitVec.ofNat_add]
 def putTag (s : MachineState) (use_ : Bool) (k i pc : Nat) :=
  put32 s (Complete.ptr use_ k) (small i) pc
-theorem tag_here (h : k<67870) :
+theorem tag_here (h : k<51918) :
   Complete.tag (putTag s use_ k i pc) use_ k=small i :=
  (read32 (ptrAlign use_ h) (ptrAlign use_ h)).trans (if_pos rfl)
-theorem tag_there (a : k<67870) (b : j<67870) (off : use'≠use_∨j≠k) :
+theorem tag_there (a : k<51918) (b : j<51918) (off : use'≠use_∨j≠k) :
   Complete.tag (putTag s use_ k i pc) use' j=Complete.tag s use' j :=
  (read32 (ptrAlign use_ a) (ptrAlign use' b)).trans (if_neg (ptrApart b a off))
-theorem tag_clear (h : k<67870) (away : v.toNat<8447336∨8990296≤v.toNat) :
+theorem tag_clear (h : k<51918) (away : v.toNat<8447336∨8990296≤v.toNat) :
   (putTag s use_ k i pc).getMem v=s.getMem v:=by
  apply away32
  intro e
  have:=tag_bound use_ h
  rw [e] at away
  omega
-theorem tag_cursor (h : k<67870) (lo : j<512) (hi : n<11) :
+theorem tag_cursor (h : k<51918) (lo : j<512) (hi : n<11) :
   cursorField (putTag s use_ k i pc) j n=cursorField s j n:=by
  unfold cursorField MachineState.getWord32
  rw [tag_clear h (Or.inl (cursor_bounds lo hi).2)]
@@ -1086,7 +1086,7 @@ variable {use' : Bool} {pc : Nat}
 structure Area (g : Stem) (b : Nat) (s t : MachineState) : Prop where
  held : Held b s t
  far : Complete.Away g s t
- all : ∀ i j,i<197430→ j<32→ t.getMem (atRec i j)=s.getMem (atRec i j)
+ all : ∀ i j,i<150810→ j<32→ t.getMem (atRec i j)=s.getMem (atRec i j)
  slot : ∀ j,j<11→ j≠9→ j≠10→ cursorField t g.code j=cursorField s g.code j
 theorem Area.same (e : t.mem=s.mem) : Area g b s t :=
  ⟨fun v _=>congrFun e v,Complete.Away.stable _ (StableMem.same e),fun _ _ _ _=>congrFun e _,
@@ -1094,10 +1094,10 @@ theorem Area.same (e : t.mem=s.mem) : Area g b s t :=
 theorem Area.trans (p : Area g b s t) (q : Area g b t u) : Area g b s u :=
  ⟨p.held.trans q.held,p.far.trans q.far,fun _ _ h j=>(q.all _ _ h j).trans (p.all _ _ h j),
   fun _ h l r=>(q.slot _ h l r).trans (p.slot _ h l r)⟩
-theorem Area.record (p : Area g b s t) (hi : i<197430) (r : Rec s (word i) x) :
+theorem Area.record (p : Area g b s t) (hi : i<150810) (r : Rec s (word i) x) :
   Rec t (word i) x :=
  immutable_value hi r (fun _ h=>p.all _ _ hi (by omega))
-theorem Area.stored (p : Area g b s t) (lim : idx+xs.length≤197430) (r : Child.stores s idx xs) :
+theorem Area.stored (p : Area g b s t) (lim : idx+xs.length≤150810) (r : Child.stores s idx xs) :
   Child.stores t idx xs:=by
  intro j y get
  have:=(List.getElem?_eq_some_iff.mp get).1
@@ -1108,7 +1108,7 @@ theorem area_tag (ok : g.Fits) (nd : 0<g.dep) (f : Frame g b) (lt : j<g.cap) :
  have:=(rank_room ok nd).1
  have:=rank_cut g
  have:=f.lower
- have h : g.off+j<67870:=by omega
+ have h : g.off+j<51918:=by omega
  refine ⟨fun _ high => tag_clear h (.inr (by omega)),⟨fun _ _ hi hj _ => tag_cursor h hi hj,
    fun _ _ hi hj _=>tag_clear h (.inl (lt_trans (rec_bound hi hj).2 (by decide))),
    ?_,fun _ low=>tag_clear h (.inl (by omega)),fun _ high=>tag_clear h (.inr (by omega))⟩,
@@ -1134,7 +1134,7 @@ theorem count_clear (ok : g.Fits) (hc : col<11)
  have:=cursor_bounds ok.lt hc
  rw [e] at away
  omega
-theorem count_array (ok : g.Fits) (hc : col<11) (hk : k<67870) :
+theorem count_array (ok : g.Fits) (hc : col<11) (hk : k<51918) :
   Complete.tag (setCount s g col n pc) use_ k=Complete.tag s use_ k:=by
  unfold Complete.tag MachineState.getWord32
  rw [count_clear ok hc (.inr (tag_bound use_ hk).1)]
@@ -1242,11 +1242,11 @@ structure Stations (g : Stem) (b : Nat) (s : MachineState) : Prop where
  sp : s.getReg .x2=word b
  first : s.getReg .x6=word (g.base+1)
  bank : s.getReg .x7=word 2107048
- total : s.getReg .x10=word 15
- stop : s.getReg .x11=word (g.base+15)
+ total : s.getReg .x10=word 12
+ stop : s.getReg .x11=word (g.base+12)
  fptr : s.getReg .x13=cellAt .key g.code 9
  offset : s.getReg .x14=word g.off
- high : s.getReg .x15=word (g.base+15)
+ high : s.getReg .x15=word (g.base+12)
  cptr : s.getReg .x16=cellAt .key g.code 10
  field : s.getReg .x28=Finish.field (word g.base) 2107064
  disc : s.getReg .x29=word 8718816
@@ -1379,15 +1379,15 @@ shrincs_block b9008:=run 9008 6
 shrincs_block b9036:=run 9036 7
 theorem mark (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b)
    (reg : DrawRegs g b j j s) (pc : s.pc=word 9008)
-   (cs : Channels g s xs ys k) (eq : j=xs.length) (lt : j<15) (cap : g.cap=15)
+   (cs : Channels g s xs ys k) (eq : j=xs.length) (lt : j<12) (cap : g.cap=12)
    (val : Rec s (word (g.base+j)) x) :
    ∃ t,Steps keygenImage s 14 14 t∧Area g b s t∧DrawRegs g b j (j+1) t ∧
-     Channels g t (xs++[x]) ys k∧Compare true t g.base 14 (g.base+j)∧t.pc=word 9092:=by
+     Channels g t (xs++[x]) ys k∧Compare true t g.base 11 (g.base+j)∧t.pc=word 9092:=by
  have lim:=(rank_room ok nd).2
  have hi:=(ok.own nd).1
  have:=g.cut.trans ok.entries
  have bound : j<g.cap:=by omega
- have fits : g.off+j<67870:=by omega
+ have fits : g.off+j<51918:=by omega
  have home : rowOf g (g.base+j):=⟨Nat.le_add_right _ _,by omega⟩
  let u:=b9008.res.toState s
  let v:=putTag u false (g.off+j) (g.base+j) 9032
@@ -1471,7 +1471,7 @@ theorem choose_add (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b)
   ∃ t,Steps keygenImage s 9 9 t∧Area g b s t∧DrawRegs g b j k t ∧
    Channels g t xs (ys++[x]) (ys.length+1)∧t.pc=word 8992:=by
  have lim:=(rank_room ok nd).2
- have fits : g.off+ys.length<67870:=by omega
+ have fits : g.off+ys.length<51918:=by omega
  let a:=Fill.see s 9140 .x31 ys.length
  let u:=b9144.res.toState a
  let v:=setCount u g 10 (ys.length+1) 9148
@@ -1536,8 +1536,8 @@ open A156.KG.Complete
 variable {goal rem_ : Nat} {xs : List Node}
 variable {ys : List Node}
 shrincs_block b8992:=run 8992 4
-def nextLoop (j : Nat):=if j=15 then word 9176 else word 9008
-theorem next_row (hi : g.base+15≤197430) (lt : j<15)
+def nextLoop (j : Nat):=if j=12 then word 9176 else word 9008
+theorem next_row (hi : g.base+12≤150810) (lt : j<12)
    (reg : DrawRegs g b j (j+1) s) (pc : s.pc=word 8992) :
    ∃ t,Steps keygenImage s 4 4 t∧t.mem=s.mem∧DrawRegs g b (j+1) (j+1) t ∧
      t.pc=nextLoop (j+1):=by
@@ -1555,7 +1555,7 @@ theorem next_row (hi : g.base+15≤197430) (lt : j<15)
    ⟨⟨reg.sp,reg.first,reg.bank,reg.total,reg.stop,reg.fptr,
      reg.offset,reg.high,reg.cptr,reg.field,reg.disc,reg.chosen⟩,
      reg.next,cnt,row⟩,?_⟩
- have eq : word (g.base+15)=word (g.base+(j+1)) ↔ j+1=15:=by
+ have eq : word (g.base+12)=word (g.base+(j+1)) ↔ j+1=12:=by
    rw [BitVec.toNat_eq,word,word,BitVec.toNat_ofNat,BitVec.toNat_ofNat]
    omega
  rw [br,reg.stop,num,nextLoop]
@@ -1622,10 +1622,10 @@ theorem select_row (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b)
    exact ⟨_,_,p.trans q,by decide,span.trans w,b',keep,dest⟩
  · rw [if_neg unique] at where_ ⊢
    exact ⟨_,_,p,by decide,span,reg',rows,where_⟩
-theorem draw_one (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=15)
+theorem draw_one (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=12)
    (reg : DrawRegs g b j j s) (pc : s.pc=word 9008)
    (cs : Channels g s xs ys ys.length) (eq : j=xs.length) (small : ys.length≤j)
-   (bank : Child.stores s g.base vs) (len : vs.length=15) (hit : vs[j]?=some x) :
+   (bank : Child.stores s g.base vs) (len : vs.length=12) (hit : vs[j]?=some x) :
    let zs:=appendUnique vs ys x
    ∃ t n,Steps keygenImage s n n t∧n≤299∧Area g b s t ∧
      DrawRegs g b (j+1) (j+1) t∧Channels g t (xs++[x]) zs zs.length ∧
@@ -1637,14 +1637,14 @@ theorem draw_one (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=15)
  have before:=bank _ _ hit
  obtain ⟨u,p,span,reg',fresh,scan,atScan⟩ :=
    mark ok nd fr reg pc cs eq (by omega) cap before
- have rows:=span.stored (by omega : g.base+vs.length≤197430) bank
+ have rows:=span.stored (by omega : g.base+vs.length≤150810) bank
  obtain ⟨v,k,walk,lim,atEnd,flag⟩:=single_tip scan atScan rows hit len
  have static : Area g b u v:=Area.same walk.mem
  obtain ⟨w,n,q,cost,delta,out,kept,last⟩ :=
    select_row ok nd fr (reg'.sweep walk) atEnd (fresh.same ok nd walk.mem)
      (by omega) own (recSame (rows _ _ hit) walk.mem) flag
  obtain ⟨t,step,mem,done,addr⟩ :=
-   next_row (by omega : g.base+15≤197430) (by omega) out last
+   next_row (by omega : g.base+12≤150810) (by omega) out last
  have final : Area g b w t:=Area.same mem
  exact ⟨_,_,((p.trans walk.path).trans q).trans step,by omega,
    ((span.trans static).trans delta).trans final,done,kept.same ok nd mem,addr⟩
@@ -1682,14 +1682,14 @@ theorem append_screen :
  by_cases h : vs.count x=1
  · simp [screened,appendUnique,h]
  · simp [screened,appendUnique,h,beq_iff_eq]
-theorem survey (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=15)
-  (len : vs.length=15) (rest : xs++todo=vs) (limit : ys.length≤xs.length)
+theorem survey (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=12)
+  (len : vs.length=12) (rest : xs++todo=vs) (limit : ys.length≤xs.length)
   (bank : Child.stores s g.base vs)
   (reg : DrawRegs g b xs.length xs.length s) (pc : s.pc=nextLoop xs.length)
   (cs : Channels g s xs ys ys.length) :
   let zs:=ys++screened vs todo
   ∃ t n,Steps keygenImage s n n t∧n≤299*todo.length∧Area g b s t ∧
-   DrawRegs g b 15 15 t∧Channels g t vs zs zs.length∧t.pc=word 9176:=by
+   DrawRegs g b 12 12 t∧Channels g t vs zs zs.length∧t.pc=word 9176:=by
  induction todo generalizing s xs ys with
  | nil =>
   rw [List.append_nil] at rest
@@ -1702,7 +1702,7 @@ theorem survey (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=15)
   rw [List.length_append,List.length_cons,len] at count
   have hit : vs[xs.length]?=some x:=by
    rw [←rest,List.getElem?_append_right le_rfl,Nat.sub_self];rfl
-  rw [nextLoop,if_neg (by omega : xs.length≠15)] at pc
+  rw [nextLoop,if_neg (by omega : xs.length≠12)] at pc
   obtain ⟨u,i,p,cost,delta,live,updated,dest⟩ :=
    draw_one ok nd fr cap reg pc cs rfl limit bank len hit
   have next : xs++[x]++todo=vs:=by
@@ -1712,7 +1712,7 @@ theorem survey (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b) (cap : g.cap=15)
    rw [new_len];exact append_lim limit
   have room:=(ok.own nd).1
   have hi:=g.cut.trans ok.entries
-  have after:=delta.stored (by omega : g.base+vs.length≤197430) bank
+  have after:=delta.stored (by omega : g.base+vs.length≤150810) bank
   rw [←new_len] at live dest
   obtain ⟨t,n,q,fee,end_,done,ch,addr⟩:=ih next bound after live dest updated
   rw [append_screen] at ch
@@ -1742,11 +1742,11 @@ variable {goal rem_ : Nat} {xs : List Node}
 theorem screened_map (vs : List Node) (xs : List VT) :
   (lone vs xs).map VT.val=screened vs (xs.map VT.val):=by
  rw [lone,screened,List.filter_map];rfl
-theorem offered_values (len : vs.length=15) :
+theorem offered_values (len : vs.length=12) :
   (offered vs).map VT.val=vs:=by
  rw [offered,List.map_map,←len]
  exact OfferFresh.asRange vs
-theorem simple_values (len : vs.length=15) :
+theorem simple_values (len : vs.length=12) :
   (simple vs).map VT.val=screened vs vs:=by
  rw [simple,screened_map,offered_values len]
 theorem scanned (nd : 0<g.dep) (leaf : g.terminal=true) (fr : Frame g b)
@@ -1886,8 +1886,8 @@ variable {a₁ a₂ n₁ n₂ pc ret off : Nat} {us ys : List Node} {p₁ p₂ :
 variable {key : Pair} {entry : Pair × Node} {left right : Output}
 def Edge (g : Stem) (s : MachineState) (k : Nat) (key : Pair) (x : Node) :=
  ∃ i j,Typed s k x (small i) (small j) ∧
-  rowOf g.lo i∧i<197430∧Rec s (word i) key.1 ∧
-  rowOf g.hi j∧j<197430∧Rec s (word j) key.2
+  rowOf g.lo i∧i<150810∧Rec s (word i) key.1 ∧
+  rowOf g.hi j∧j<150810∧Rec s (word j) key.2
 def Ledger (g : Stem) (s : MachineState) (idx : Nat) (m : Past) :=
  ∀ j e,m[j]?=some e→ Edge g s (idx+j) e.1 e.2
 theorem Ledger.head (d : Ledger g s idx (entry::old)) :
@@ -1906,7 +1906,7 @@ theorem Ledger.bank (d : Ledger g s idx old) :
  obtain ⟨_,_,z,_⟩:=d _ _ pos
  exact z.record
 theorem from_ref (r : Built g s z raw X) (v : Ref g.base (values z) x L) :
-  ∃ i,L=small i∧rowOf g i∧i<197430∧Rec s (word i) x:=by
+  ∃ i,L=small i∧rowOf g i∧i<150810∧Rec s (word i) x:=by
  obtain ⟨j,hit,eq⟩:=v
  have lt:=(List.getElem?_eq_some_iff.mp hit).1
  have:=r.old
@@ -2039,7 +2039,7 @@ shrincs_block b11244:=run 11244 2
 shrincs_block b11288:=run 11288 2
 theorem fetch_link (pc : s.pc=phase side 11240)
    (control : s.getReg .x28=atRec k 28) (bank : s.getReg .x5=word 2107048)
-   (hk : k<197430) (hi : i<197430) (link : s.getWord32 (atRec k (linkOff side))=small i) :
+   (hk : k<150810) (hi : i<150810) (link : s.getWord32 (atRec k (linkOff side))=small i) :
    ∃ t,Quiet scratch s t 3∧t.pc=phase side 11252 ∧
      t.getReg .x29=Finish.entry (word i):=by
  have pointer : s.getReg .x5+(word i <<< (5:Nat))=Finish.entry (word i):=by

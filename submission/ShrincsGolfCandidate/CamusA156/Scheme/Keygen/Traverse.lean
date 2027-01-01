@@ -40,14 +40,14 @@ theorem chosen (a : Built g s z raw X) (get : X[j]?=some α) :
 theorem mask_small (r : g.Fits) : 2^g.bits - 1 < 2^31:=by
  have h:=Nat.pow_le_pow_right (n:=2) (by decide) r.level.1
  omega
-theorem id_lt (ok : g.Fits) (r : rowOf g i) : i<197430:=fits_id ok r
+theorem id_lt (ok : g.Fits) (r : rowOf g i) : i<150810:=fits_id ok r
 theorem thumb (ok : g.Fits) (x y : Node) :
   ((((splitNode y).x ^^^ (splitNode x).x) &&& word (2^g.bits-1)) != 0#64)=
    !agree g.bits x y:=by
  have:=ok.level.1
  rw [←lowMatch_ok g.bits (by omega)]
  rfl
-theorem bound (ok : g.Fits) (nd : 0<g.dep) (lt : i<g.cap) : g.off+i<67870 :=
+theorem bound (ok : g.Fits) (nd : 0<g.dep) (lt : i<g.cap) : g.off+i<51918 :=
  lt_of_lt_of_le (Nat.add_lt_add_left lt _) (rank_room ok nd).2
 end A156.KG.Traverse
 end
@@ -171,7 +171,7 @@ theorem Scratch.stable (q : Scratch b s t) (fr : Frame g b) : StableMem s t:=by
  exact fun _ h=>q _ (by omega)
 theorem Scratch.held (q : Scratch b s t) : Held b s t :=
  fun v h=>q _ (.inr (by omega))
-theorem Scratch.array (q : Scratch b s t) (fr : Frame g b) (h : j<67870) :
+theorem Scratch.array (q : Scratch b s t) (fr : Frame g b) (h : j<51918) :
   Complete.tag t use_ j=Complete.tag s use_ j:=by
  unfold Complete.tag MachineState.getWord32
  rw [q.stable fr _ (Or.inl ?_)]

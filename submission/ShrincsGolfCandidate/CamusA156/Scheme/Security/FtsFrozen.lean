@@ -1,5 +1,2373 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.UsableFlow
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 66c577285226f9160e7cfcefb03e61729aa5604163fdce6f02a90056cd4913ac
-camus_math 114446 "sGi9]0OL(rKlV#H%fzYX9wsr:2aC4WrGl[6kdPB8F%sHE+%G@MShw2M0$Ers]RaHT6N1MQZ[rVfm@DoBGZ.Ep8eF(mG&pf6l<toGm&]Y$o?p)>_Yphrk5J_IeWiCNuF9WyX3]f8B(Gc_aBynHHAtIDVuQM&b)bCsG9T?Yhpp8qWV70Z1H+.&ZqatRPW(PW:.(3sttZ;ApnK1fw#giZMysXO%ocM=pg,[WLxOCOMWpwUw=tUs_^IDcYV?(ZH<,W:T36@I@1@4w6??Vx+RYi;H,LoLntJwFYSXp1rJ_Q_Ket_E%wN|N!k>16+X>(lLFYgrFUXclsOURl^2(Rm3fIt5cb9i[Z0Am0pfly,@V!5jJWXT2&A71WXP]H;8sJ%_GzpB=k9zfsCim.V!l%NAWbMstvcmf+t2ZC_dK@GtDG5o2XdfkLxn?Q2ap12k5z#Z3uU3R[#pi2VM=,Li6MwKVVKWe.(mlZKq6mvGTpbw_oLhx*Ql0qllaJP2q.EEs?f0qgjM8+c(Q<h0)5X1Y>4y8C!]>c;Nha.R(yy0R5:(4ghFa;>^AqT;J^V3(RTx4<$bMFwQWuX?MUo_VQSa6n)|FX_9_f&DMO17v8_U+Z*_9<[dIsZ5DsOBVN0FmW_!REkeFy]QfFeW8jf8eT6Z*mI>6PdFD2TXhqa|Rvme$0Co3^25QYNOk4<ubBqUx)RUQXQrp)Gg+j^$t)Ju]gu<Iq[&Phk<BY9IaF1*](w4kHyNWz#JAcA|pW7RuWzZpVTpPeRs;9kEb5[wK]4LR!3[87WQ!G$5byLqOdHgP*3*LU2Itvc>eMGx@i=$PJzVnl]v2eh9O)[xCyc;Z+c7Y&u+72qZ;*+?dY4w]EUY9L:D5sVUZ^*]bR^L0QmOIv4FN(OXo?x1beWv|Un0MwWI^IaKgqQ:p_6LqCoUQ^w,Hqhn[kNhZ:!_>wB3k[eqC5[p%IN$j$zH@lXS[rtob=3xbEk;YRkw5|l8LT(h>))T%j!0KPH<00?f4<>sPQc1.h51$?DnoI7_oq#?_YpchQM;XU0;oz6h#oWJR*Q4utl*u4XPz=c?2i79@>Ul21M@Hf7Kl?umbmKF);V(U[;Dm]+K:khywsT>7_PI^9BrlpYYxbvP3Tszo4Piq3LkxjsPss_,,1y4(x4heWo)KH4f03Sl(Ew3Y3uN3S=Fa9s<=Du>2VB]ca>]f9L<)F:R1<(P,@g,EA)a|5M^j=|j?3D*)e2D;Hzt2?Hg@6hV0@ctlcmwX.%nnb)I#|&=].=Z[c<Bz_;r>c2U^cJkh3=kx6|zC=<unO,(46koD;m[l(n..PZ@giWLX5UDl8LDW,Wfaq2HS7Hn8226q^Y%MzUAIiJ9IksfF^Urp(F4O+r20(kLG0E>I&J^fY<H<@1+,m;T[$9z]vx2&cu$,IqJvl3(!o(0+Ae7[><fZZg1A,k?9dCts#F4zOU+&,=;JZ4aZLP7zJ!DfjL<PMsycxiu8Z%y:hcy544&)4VS5F^ZHq,ywxY_?$y9=.J.fO,1m,v37q]=F,M3#[zzaZN+Z.Momaa3N@|3US:cir,k?^1R&N6]Vi1<Dk2Y)@PebiVBu*l1,md&tLgViQB7kIR(7>a:#L#kSNz]4Wz2Rp1B+H6ePoIAb>*+qfYPj*>DXine@Gjxu^5M[Zig3;>)o7[[Jyb(IO8FjFbnn8<vOZ,[Z!;*]><Gwxy7bx+H35J,AEvt6j|zI4s|uOj*xk.II>wp&T>FvfVoidbwWa3=JMXS[#r(!WyNrg?&s.=y)KUeOnyumXEN+eKHq>wPa!9,C?kmC+nar2@]7@4iPdeEAAObpn(2dQ<gzOUnjUrlxe=<T;!puP[7xzi2^n4rZyglXk|#ef>;v+tl|U)WP)LFsX^(=1thS8UM[3,=9!_bH&>k&IsIx>O+vEkS77uvR[8|mBlxHdQ2>Sy,IiOo%6r<6xbJQVL]O_>4$[det):]$es>G(J#N,SN2:#H:7M_&@H:*vN;AHf7Dd!!f(bS5#_+G^v((T8jdl0nM#zd.l23J1&I*T.LP<6]R+*2UgT%vl$D8uQrY$<t31L+^_2v(x@kz((E[2F1>.r;31L=]Pk%0GXa;@TgxX@5Zz+9Ow<T6LXKn|zBG?j>pN#k4H)m4G;dlaJwGC,B&VKE,GCHB|hPZ.nnT&v:K*M_e@i8[:qzg#UwEG7wPOS3X(,;d?(xLXDgYw[@MK:#4]ha5Yl]Pf;P,K3%BNn,b1|&.i8#U#MRoY$2y8gHYm.$xGJX(6=)n*k7llG_(b6WP<u)nIbx|34AIU0:vCkVE!@E,11qBxIz,ek3N?#6,jryo<,KcT<:#)kuL,baWPK:R%EO8i_.8WS%X!u_XmOSClEpfCUCz^;2qEK50k$8D:$IntUHX|@nNOW@Uinnbl._fn6QnhfOA=%fd&=BZa])roRL.w72E%Pv&.olxSiBO&[&1EBu%I+D;@VWt=OSzr:@dOE3A+v5X&h+*]<7$&Kz7U2R<,b9UF)[A,>wL4+K?0T&BAq:D1Jy7Jd(<B$KMTcCFGxOkCn_!2UADpKfctkntNG^Ex]&jfxCzG3,X#^@aqJO3YsKIa?]PP&oSU.P>,yjofU?Q!1j*[q[<)n*k*uxus1eBtriWVPAA6on=)g(t3ej:IEN|&;]GGhiUcn29&T)t1wZkndFWWVJyH,evPna78d5CaY=^qq51Cc3+^aMvfN*_O.yz7T_aR&dB;5C5w[l0Nx>Q!>!GL7ZIo6:FxZ:E(kv3W#jLc_xhnUPcuVG4H[uNISZV:XLGF22l>QFH20]!=n;83Pqa(NC]|JCu<FjO;%5oSzuyk+reAi2Y^C#3k#sRiArnfBopdYG+ex[aKCmHuBa&l(Gu[62kbMCMcnHc!Q!]DMnNHV_28o|ShLsM2UCngU6=swlh0;xd@E7ZJ#=sgIVmO@p?4<mh&AlS2bv?*CDSuz7my90Gp_:VTDD8|!6>%Ee9B$xo*#4G[0^YM.*!F]D4rr566CeIrWJPeU|ovV4:VkCqH*wfoGr^Gh#fiU15DrSGA2fRX+LY5+YhcG%kc*t[e:rAxj7cTpnczezNDVlH#AGe8JT2f(Y0k#Oz0($r#s4=Yirp69]=bLGZdfP?@Yv#w:@MRK:EYnxZaFFd|l]J>|%,qfN2BA@EY@uN@8t+VwCx@Je#[9V]5$%%S$l!K,)xN4[m1JMT&lO(=f4e<[3V,Ft50TahGhn>Bq)LVYe*jV|8ekWDbd[=1_nnt9Oz;KE+BnB$#i^N$([[:%Re*9V(XL_l[ll(XrqXwa1:P%x]cd|hqpNi*cR]7)47CC_)::qdd,klbe6td,Gv%pugVr@)=r#ZBVagVJw?QEcgkR![x<apv3?Xu=ep@e0nSI@.lu@wrc5jEuGL2D@T5f9xVv<X,f%o7!tQ,j%JlIA_Fr,S$M0%=Vb#%[Zt;ZQ8htIvY!e@|O+k|v&YOENfR(k?ZQ|lUo^R&W.)+tBw,]XQKm=I,e+[v;:DC,G*7LFpSR!x0hwJcUksb0X)g1GrkZ&=?s[Y7vSUdqa0rLo@j+p9)?sP6mVKe|EqwCaF!:=Z+[r4>CvAJ(:#h!JR1Hvnwr5;u_%!,^hmx*YmTUi=DR:vG[y<H;abCG=5VtB$YI:yaNZkon?WtBZ;5_fWjYBn?J>*(amt_Hb2|m+7a17KRU6N$sEP(bK2c;>#h]H|a&Nq10)3e[vL(*lY=S90,5=o%[n]YP5q?@>yT%47mMX,$1Ho1|i%d^y=w![@Lm[CoqYw^$^p5^>lm(6<i(glwVM4LMqVFy;C;+C45F:1MI73v&fB?fXQEjct&jbrC|.<LP5+&w[8My:^bFM:hn$l$i20I7kFlBw<J2Qbi.]B%oQ%P4[zNqfS?3dKI).E6<!_%GIH[|TR=[J=Vb.xU9I,f)N|^3e1L%kLJ@YHgRyhpevaBMq;&0HJ7aVl@S#gJ3t+_!Cu2h;.&*y:a3v5Dx1:3DNL3!%^8%g$oFHda^>l[fg[$Wv6hTD]0I8H]qU9+,d;IZuMPIC4<fnsN@jca0)*Pcj)h2%&u:FB>*GH#67g8P<HQ5Coqrc4wT0TU__molpx>_u9;wQ:[,=Y,lgoFW4]<yFQ!HbThKaB7=(VDmww]A8I2BIA!<X:#DQ3ok9JyFA&n(l)wcHIoRT0<n^E4R?qxPg*7cmxqxWp)#In|HxYjL]ETI%ytR=qx0]ry[:jcU]xclmtm%!.[_(#!_l063L=3YFya:x?UL,g*0ZZjUr%??mStPUYFUg%B>]bMe1Au2wEzk]vsT9E@@.Dis;[E&&*L];.kp?$d9%soTPF,]F;BOGY7.[?2uvvMd92Nie#RK8o&Uy&<NG%8h;rYS.^QD&]lb:<^UrqHSftfDrPWTKpghu6I=$n5:XuGI&=98D8jv@WR#Ls@TM>D5jPU96cO1EBqrZ@^fdaL,D$zC%$2[Eep4e1i0)Gt9Az]O.J6dyV,[N1fDsWn$7giM7t7J.?+v9@Aohs(^5E$&I^%;NtmWF)e#^#i=p]5dGlV|.hCnHj&gc#&t87|p?9Ghj&;Dc;Al.F<>fFpmn^6Rz9T^|6?EU@3,9%@9jqXPflUsR6[U[yT1uE03kNzuIrgj+B#TCv94ncJ&+r>6#6IE1i%)eCva#+0O1|U%E]Rs(o<B94;Q)@Xv#;CB13gy>DVsc7GFrcExMs<z$7+;rVb_T1KLv:F$]kwXUs:poM$)Pub%x;+WJ=_Mvy.W]g)%x,#SUTrN_sl%mfr+@^Y7TcP?metSQvU=iX>B8;c!O;ASAT=PwkT4AVH!Unt%X]4;DEB!tb)8R<pQd>4O$_r*v8:KF?a&*!WCZj)@aFd21xD21dkG_m,As((MJJPL^p%Gv@*(0.5Rg|R@yG>JRTS#*[SRX+yFgYW:0&NLJhXSaOJ]lcWQpoO#4wQ*!FS$u[yD4=Bd_Nrl[wV]9aqj<M(&mYIQt9cOqE@&Mx[9GNyQW[*v,&M#9dQ6y#Ve@6yD<BGa2uIy4?|x@EZ70Vew#;>%]tI16h$1f;K3Bh8a?@9b1($QbqVxjFK!enc^vBJ>4T<3MP$%s1@5<$deQROeS_SYZYyqG!W<5]pvlU47&^)m$%k?3o1KY@sa1GzTIk=RU@T$glN36sTPa:M,RXmz8L5;0y=2B=L>v4=yuo>Y>u5oXHV5@etnoMT@y7K4KTXAm$oWHv_JsVLJ3AFl0cD,_d9ou*y&Yv|!Go]m26:9!a7!]!oA#+m3wSsDTG[nCOW:mLt%=Ri@gm>@QAy@jQ0n8F?p6[tVr6Caer9^:F)7Ur#NL+tBX4v3;DkqpA5AdjGzc>G&:;HvWO.ct9cXm@Ueiadrlxn_D.1iv7*Viu^vlN?c<1b#n)zfjzG@;lJGW1D*#o6Jyp0Shry(nqjmL,RNc.GlZC6a(2::F|RT+<.g|;aG5lVd,sqg,av?&4W0DiYH_saXSanFjOJqd[%h!1p^B?Z7R@r^QBqTJZ,:P*GUob)LmNnt_^L.N]Lg12RSI^a3<oJ$c^R?Ym,JnPcmKpD&h^VOd)j=($UMEFt4<wMuvsp8L6p4k751j|qD6#TbGgsU^#<vVZYgmXZO$oAXb+Gt(!z]Vpd][.kp]PBxjE%<;9y?%7*GX]hf8:2pl[$jZ%s5Lm?(!j..NSuCrgbL@xo?+eM$qSp;D$t:EC+Y$q*R=X^[oVSMhfSgx>l)uPN2eTN)x1vvSZO*$O$ZqggZlUw<zKe#(GnBf6h*>uf2=<B3xakpN:>Fm(;zx>O;BKNi2vE.uuh!$q7Cm(%_g[][qsQxFGXkQK#>=Ck;&eagb,fdFRO*A[b6ZwVxot9vG_ImG^AfVdtxDLKdCj8=$%tafd>)iXZ6=uo^7W;50Rjw2!.8Hq*Le7<[65ZKQC&m,Kr98HCi8Cs==;n#8hXmcU:E7LWTy!D&U%QiY1fmI)xR,FI%1I]^MQ(R+NbiMXkKHxpx3ZgluW246$7+*4H^LyV<H&2$l1.39f(1z+5FDn=+ki(ge:^;eptv;Dptw^z*i[Vz_J*?L$uR]1H@qp%ohZ>1WLKVyIre;6]O^=5RVQg%*t(&W#!,MH(KHih=h>[gq9G&9MxT%myaz$.u_$G,QPIAK#;As+Puj#Gw!W3acw#p^ueSY1V#uaWcZz5,77GkmWUH:L_GLgb5Vjrf&&fO$!5IdgbNYQ]:&Qya$J>1W,p<Wy?^<AV$)fCM6NLG2|[@W,A.78)ij*HYc)mI[sR;e%<L4IqXY]c<F<Qqf)j%GdgEOY|aHsTi;QVULO;9MDOpdy9GRwH|mP(a[59RW:?VAESGUZRLSqwmouY$RZRXX^4JXw1Mz%3DD%)hN;(_Ca;tdU?nkYu7Vuy;pUL5kx!|ASGO$#2[ycEHKdI[5JXLh1xdnF$nUqt80fDD^7Uhx5,!w*9|u0aKVTj6,A;_x>.h2ZW^1D4v2jf$OSi)Pu.ZhuOvArqqOIMRpcF?lep9#rM;#k(u_ML0U2@0qvYsAxeW,QPhP[EDz4p+5_(yvLADxaW4nS<y*VYSc^ru8kzw#Kous2v4Ow*FQx<)]?H2kK:<=Xq9za>1j;@N%bV*IWC&gAzWLvj8eaSTVjXjh$ACu!vKiIDAAPGfp8t(Kv%T?2[Uie#ukMtC_cH|oV^i2qU*1>ko1d4?$])L]Xb0ewKUA%nm8ghI$M.y&mtRb$ud2c_qw4&5X26gGEHYw[J@uO!ThFu:9>7Mh=%D!SSuOo5]v@w3#7o9fXaHsszjB3sI[Q.q(AE]$)ux_U=_u[z:I$*u_),2e,eDQBtvOS4!nYO6x+L5>rVNkZYG%NHSo3)y#X.a;bsw_*,s5DT<F@ZIv)GO|S?hLd|5|JqYdrO30R_AK;lFa?Noi3!?^SHWxa?fTCpPMd7^FCAqgB:4|a]hRmNF!0o2;LoiM8XtmCfyQ+UjM>e$Id;G=Mx%,k4i$=QNT$7fRk^GaHs.6)]M|v0Dx!W6I.*yuAUQH0OOdD+be|X#CJZzB+V1OMtv]W@Mv$RN4|oB%pZASE^?g]g*5yOo$mACIYJM>nwD;8D+nz>wYBSqE^e.RB$8CoCIdQcC;qWIdPyDqhCzJCd2elyZ7)6B,]+1+J!An23DG#LbpkznG(HHL(|wmL)2oc7P%1HLESU=0K,V#3=D1%GxOu^QrX+t[ig(sQtJsZp3>3(sZc!tz2J9MpAyhDK&#cAIa!f0qZ|aXWFC1nHI!:5c2xGoc[.^+Vji(LZHmro]6,qUWbp<I51c(4W4w$DLSyVC36YT2G7TY>_AsO5b.lVTfm1kh)_g?ZRrxVvv7yxc$wv*o6&$R3:7D$.xnk:fpE|>wywsJFqUuR[zHz|D?I=>DZ[Yvl+Lq,cObjJxBl^w[A#_XRZPmPa0$O!.20Vw.!tPRJ5=f;H6UAKFKB=92,Gnla5UrmE[WtKZX5<n%:P5kS:H*:u&g=@Cv=sf@<G.W*T5t(9M$&@:ARP|TE#D,I.$d?#h0.X&tXZ3!:kkZ)G*adZA?s]5S#^?#R)JZt^2msZ!PJS=3Uu.QH&A0V%GMLrO)FUGv+QF>)QEiYWs^^*.iqb,h72PoF1ck>Z[z[>)18QS(v|GVQl^FJO8qy+5UmA,BdP1,uhS3aSmd!PKG,E4,89BMAHkENw?M_ol[Pgr4qDlw_Wd.S1uJ>jCrcuP<E%huHPR_^V62e*i&lY$PVW;Hy$h3I0G9xb@&zOQ1:o<gXHXP3w+s5?)TQkn(*t=RE1Rlq=P;57,XaX9gBL|;O(AsH|^kmRDuk1Xi:R??8$|w(ZK[M(<Or]ct]^r!xBPmlJ2A(L.R$1VT[Wlb;6[X7saa]Qi0!ZATtUWiZ@PBtt[5[RZwJBv5B,>pEgxi=CDiENn?S,RNpbPCAWnH4LGSa*YOX|z3615a@&C+G69kD]B1oWzOII|b!#5,1LLr?$3ECpG^.;*Zs:w@r_55Q,X[Y9xTRAcGFECePXHI|<XU@,<[Fb#.&6yV,L#Aa+q+?YxQFPvjgP3gs*aGl?l_:dfDI@rk9!m|z7r;gJztP@.7lVlzOf6T)le[hi*gKgix8DyTQ!1)dAlp(&Nry^mTab|vO@$oiPFp@ju9ZpIj07k*lIV.IsUGTS:IN#JP[(cX|+6b#F*lhk9hJ&mEh;1zn,[>6T^3|RPPOYwxtbIQcS7_MzpxG4C36Uol5#v@d^Rlp[8=NWoR+,+LN=NX[eI;wIDL)sS.N|8HZ:wuP72UUQO=7)>miev3fD,oTpOwrnGQkZ%kI_aq9bC|fLi#t(c[q.#pNzccN8bY_O!rl|q>*LuG*<B[6(WaL2HlChZ*[kQhKu>g8E>L8G@Wv%Hv[s;l=n%mK1[,T!kZ1Aw,=#98SNt;KmU*ru<KS]KYj!b?:::x6el4*K#bV)B<juvZ$;8zGCazu0>whrtpsEsnl++z)?F$v%ANLWbsuf:qT)j66JYx|U]@uZDRpfJ3qU$:l;kC_Hi@jbw(WpFwFQ@:oA?#Z9ObkpQ*)<:_o^DqlIO<eMOR:#2b|kNfxyh+GuvZ;6WYMuUcM]aRo,e1l,f7w8d(17t*i:0jNZw!m%uQn1X4!P[CD|Lx)PE<X)4r<VKTR$3H*TReG6|mOgm7Z;yhbvaxKnFgA$|WNDk$|pdAYJ.lI[N+>o7iO0uBHX8S=%LUIM5ioW)40tf83ayNHl3k)GQ_a;=F^<?g;b3k|.Jw6?1]ZZC6,D4dehnO=4JdS#?)6_a?,Ho2y4Yyg.%.52tQwj5nj!kWudGScg3k2.XGeXV6Y<@=rJLoTS2Y5?Lm^X2yY5rF#ucPR2BCmn0a!Fg@oJ$RnfO9llBs2nu09<eChMr:E_lMDA@d0*[r]&A0p;vr@8U7,=vfz52Wy=o0d[5_UlK8@I+X5MY(pGpm1nsfNO#sx@$Jq]3@XSY?7|^plmq2u65STo?6tOj@?z7!27Bq_I5;Cu1=BsCMhRNN.O@E%8La2TRs,8x&5OoSJQtR?:oqsYr_hvsQ&0*na<,RL)FA!1Y%)iP3@:FNwgwdZAZWC43;Ui4fd2KI80xb=.21M=!C]0<4!W[Cp#RQHsEkLmOWu>IV,Bm1uIOos_Q|d+INrUP;^r^,rag,Ofxuia|Z6J!<D.IZ5D37oeqK<>,+Gw]SOHGdq8VyUox_9uJDCq]R_,i.pg$>6IZHq7xPh_D7LGLy:R6bXk[Tyr]XxouP5xs$JgTi%1##*!lE*]u[2J@lI$2I7_92R;OoG;Y=gf0LEiIY3XIAg_dsDDCZXl_<#@y2;ZDJ6ME2J#5tpE?M4I.[%1i7Rl+b_e6ah>QX4qA1<B*;9N@H>p+Qtl;n6p@ND#+LGXxTg:HthJYR,neG?^Hr2(,Z6s#Nh8Z|XCKUokGywk9<C2>e%iCXy0!+uS*ZRGO$jOcgN3uicbTs,LZDG;(Z,3d+gS!8mWo0IS0q.Wx@IP$eq|@TOM$3#Op@3l0OTY;X2Yvf1D4.zg3!&JYJcxDfVKlp<$pKr1bFd+>+1zPw*z3YbDDq5:sNEfTG#<$SfxLv0Oy.Ix%=xaTSO+Ul>)<pm!!BQ_mIhIF,|_UgbD(Y.cEklzYsnFj@&aCRe(P#86@m8$+:S*Org<g<idA1lZ_H$(dv(9bNY_t|;SDO4:[vckkd1O9l=)[BqDoLf<mEDt7R9mDln3BSYVxoYxcV54CmjeZR1y0!t*PQbMM=_&@(0dTlU(_!2Tj$)=Y|DB6pECj+3^.4Oa*I_IkRfM4o6O%cX^3AMC=rMSryMR<C9H5i_G|CKUv[4D?U8?Kd5+BFsI6DqNMe@k[fMQtA^Du>KPI#$Pfki@a@qR;h|t%>+R?rBLzI]bB%2QG@R%7RpUxn;>n^C*,0aAo..aEYOPaODe.r>SE|MQ55+D!gC*Eh[V[9E7lYQx]h+]ns7hhC#%CG3J|:+f_sx;S=P.H)g4QY_wM8p9_S:^w#Nd^ZUGIm#tne@iCHWQH!@(=)gktr!xXJ9@kD9y%SGNoP8<<ur@z.&1v,)cVy2=;&^;iform5M&KV!SV5pa2Fx|S6<fs5hzm]n)(>8_,d7AKysvsQUSdir?yeI9OZ=!JnR;cBqH^A)::M26diNU_MNrr;+MoyQsUlVMZ(BgdWiy9YqalvQj971Ap^[mW|[>XM$bPEdnB_6V(m+|c0kUliJb8Q<g$Rd01bXCtjoWxY1Wo=B9B@eu*>Ti*$E]@|X;0eKHg&h=|Z7^<>2xD<7gVlt)5D0_|M5clcV^!pdSP^F0B%Lf_c)ZnCU^zel;W[XR)SRhckmBXzdEEje7Fq[qpN[l@j13XBn&[]M;*1<c+W(gBCmQ1uc:B[fsl:n9!6$6J8a1E7_nT86nHwa3yUlVmo)kvsNku;[dmM=j4unBJD:<2pf4@v_@xtU8LbGxsgE<2;Qtbaa4M.%(q#%OJC$%jahr[<rq1eNAe5R3|L^C*M(3si1BKu+z3+0?Pig,!]WEweJl2?E3T.C&dYME9.+T:I[:^WM&n>!pfhjV7+ae9N8|@URc6=g89k;PkS0PB21PTov>K:Etn]0_*pHAGaP:s,CBAJ7^(NBqu:=#8+hfi[1WVHr6((K!egjhtp[IBwFF93Qi^2!@AJmlb2@DmAIaDLK8yX^NZpLS1zM&u,]V;(^yn+CM8TH;wVJqBKCp(V7Db)Rco<rN>e_tu?JNJVeq&lfFu*ZT0P#d@k&R_[5rU[o1+XKIvSbwnTWd,%HmJbsJ]8i1pli;@(j9C9RQTcm<3md0M@xqOBi;&H$VlH.4RbTWy+,cb*MuORcBUna;3A3?+^^2dc4_$Dh=0LBnY|Mv+.wpUFZH:V^(ATfaE@+?L^W|3F_HD^2(OGh>(FwP9$LAF&&j0:zy(IV+yaYOnIJ47bzX_8H];(%8+jvEkR(77GiRmIm%)ik).o5P3rsu_%fVU!06EqHsWzhRv(a1G^Bn?;0BQL%A:z,nm|T@gJEhx2Qa@bUsDTw+Yuwo_v5bwHi3z.;#aNSK8z*4nNi(JvX;wqrD$HFEuY7h$RKd5BRMj4To2cNk2pNq?un>;ViBX]S#$RtfF$mz$]vVQi_jiD2FFe3H=0nV]S2^>+%%g|whX,_q<AhjZ(r)S)shy>FYu><ttD)x,$W2Fd%^lJlKsiBBBV8i*,A&+?6[0VTPl?Q_=5[0?18IhT+?Bhr%_5)8xFB!SzH6:%=@FxIE9j$H#%KzNaW*Sjn|>8slpw_[Yxz1?xv#vWrB<eIgcWqVOO^u#n<3@?^1B5B,k>4E|hH6cZ#I5j@S*Yrv<9d,YkRh)[jH3jtAef6TFhH4;la$;r+zX]fBX+1|e5EDKGFvlK&VKf)+k7)5O(G_[o#I#&,7dBX?#4p3yhf5BL<N+OfB)B>nt+$cLI8:sIB+fZ%<V?#Z]%8[:>IS0S2GGmsPGZ9>)mma[V|g;feU:elb(;f#^>ASqHXYmosM97:|c(0DxK<DjKp#1SGJm%7&VAAP3lm7L^fUk4p+0.ax3ky;P*7asoSZiw]kRX0bT^t:[d2R)$?#SRx4X2(>!q$%(rplTiGBC91N;8.Edx,12i0:6ci:)=nAhQ5|*U)4bkvYOA5mdCC,Ywmxi#I=W=r+qI@ILOkGh[C7ZcHM,h0>T@S4c0AFK::vA3noCcKU$A+F;csL9&+9|%8Mfvay92^qxqBC_k6mEMy;E6BM)0$NXIfI[HW|ApU6=j1=OHVa@qK5U@^8]*>[pGFEyg;3,NL3i=W7OXLnVCw>%AuU.Hh&vRJ)qrmtWX[qMc^pN:sjczwcca!>UGKb3_z7D3)7aHZPF.u#|@OBz_spS?iNLdUmxU><*;X=@r[UV+L>_D(q6DD8t73yv8qMo6.|jRN4V2_4T3Zicn=l,x7R3dQf$i4|(tZeKx]ecaJRfB*0K6rs5&HlBT^)JMA<os!?W#>P_>rU#EBiwm@&^c((%(a9xzk@%H6XA:j7*ytHK&ENRUJpW>j($;TLy<<Ob@TDotQHWoh!?%1$Fx[YXZm(j[])PkNaZZ@!)KL2UW|<F$aCgq1:1UG4IfGug(=$n&r3E]29B6Xii$1YF6&9&oHq7B!ZIYAbD_s46dbxu<EzsZaUJ]gaH]oxJ;QHb8kHJ8CTBNK@GXtzwpEi:.N?63iV$&>:!Th4BPxW_4phgrc@PFf==l4u5nI@7$kBT9WFt$GBVX*YSx)H.QIhU#4ie%7!lmr<OUq+?PRvOK4A.&;Qm@wWb_qMf9NQVakj<.,%4RbNy(2p,DP?^QuDAul0YX[4xNdUH3=K;Gw9F[]L>^kE9Kq5lWho3bO]Ja5KOoR4uUi7cX%A9ckKl?E@(HLbaNLkY8$PTQvdMB)^6V(N6ta1#;ZV$2*.O=#TDQGd7]kFxO3k(vWC*Sn7GpBdfo24!t[(aBIgDCYULyKUjFozC,Q5?dwJUay%cep_tA!2vX@@xdRa|5m1ST8]2N@99Xh*T24mMDR+XgCNR_GghR!pRH,c3kcTe)[7?]9#rTJOdjWs>a;CXa:0$fgJ!c>z[DOJWDf;h.=;XAkl0pJNClIf7*U%U=9$x*E^>]FC3CHWh<QHc:m*=,F+yEey8C>BFN1Wfv*_KB(vO;3ZIL=;gctuu?^wuv#$GMegX2R+8Oom0>sVh8@+a(u>NL=MAAX7<*:Gf+cZQ)p7iRCoq3X]jiI8*e$S@7;7D%_XHlEQX3|KBBNWppfRjs%Iu4Z(sMFdXcOdv+6|,rCk*F$p2q5r90rXlZ0uDX4tyTfPoQM.fhgnmKSjP1$hjpr.]6[Prr2uYpdBcN_DN8q^iQLk(ABt9%dul:PZlrFsVDP#t>y2uLn>J)G*us@kk<uF,2jIsrci=(@slaZU@ixzDF_nJGU@RS^G_ITG[Wcj)]HgD737Hh+Q%=)B]#B.3aZlU_UlnD3rg<]z^1ly%.kHCAJvxqeK1q!LJU#sm]SkCxw1#Xka0jxch0<RrlV447M%e?.DE8M5+4CcbtAan9gTNjoDBg+Bw,fvbo.as:As8$%EEm)BV8jYjZJBa5GD,Y])vc@L87k]GZVTBoiV9vrSJzgE^yV?A)c]HnQ<!WDXtyW(n)!TkNC?VrRtQX^v00rNe3=HP1pH0TI2F7hMqOonH;VPZX?+kRkmw!)qsY?#$&CUXr^C?qQ)xDM+MM+L.V=AjVO2CJIZ*HdBW^h$IzencUYjbgT,+qI.M>[uLz.IMC!vIEC?DhFGjeH7W,HXcUQ$vXxuL1bs|]GhaXDcN7;XisvjX0w>>lD(sB$[<$NVs|B7.SHFY0$6Pz;8m=3v!7U<j7[QVGQ0N&p*S?mRL_0a,@s8LbkYwva=qSH$<MYfYLwL#|Gv2K9AwR%tbMCf=jh0FmcVN:x4u@+Jj_P%m|tmDY.xIf[Z#Mku^a]GCx0(e#QeABJ|d!9GXtn8bmdfE3ui1$5c,+2Z;X.37AYjhf?RwN^P!;2F;FPVo0q&^*>HxQG]&GY_|%!RdI<AZ|D*!FJLB)j@*eeOoEsTNA&i6N5Y;I.nE=!5zEH;iT,>Qm%*lbu1F+#+$7d6VYeroS:YBNzKO=(wHm[0NN4o=en,<.8b?;dEG4J.gl37K,DJpL*zNxtpFKvx0UYxvhHJy+WeF>X>ftD$XL*tvQ?rnM=m0mkq,Rf89|)2d9SiS#k;08p)Epi3+cac>P4TJIXIybpoC!OD^,|c*WeunxuUCTMpnR_f.$;g*vJXN%23oFo)4B[6+[t)Ysut]6$bwKpCfZ|r4TAZ,X*Zt>3QSAhsy6OXM)xNkqRDbgDJKh2pVi*c2ICK@)3WM).;%Cdg+tcvwYm.7Ros:#uq*$5A5zlkh)VFc18*W@T!@q.]Rl5MH>(Yi>C5Tbc;Shi,jm(!V:*p2u||TBxVuvo<:j^4G3JZbgF57c0QB8L+su@Vte@10$H3XhUV??wR@gtRFoo^SK38i7YBg1Gyrd.;KvkhP8c@TUaWrdU&y@6kpjBf<e,3%oOk9K5OMAdP;b3w4x|qK%$C9sBE:Ni<SiIsi|&S=_E7Tf[LwD24RYa6rjXmV3mY$tb9MqD,w7:c6%2E%j@BT4FVnF.sGpSCE]d(c.s:b$])Uh]r308uy%iefr030B%GLoxnN2A^#OU]f)%z?<SrZnJrZIhDjv8P6OV;kjo]N,e,T*7_rA086VK5Dx^.ec#>p>2FF5.TV?5M#PKQx()F)Wq*U#oSF<>35EZ|iGx$FdaeHp3_:Wd;Zb<hFbRq!!+7)8bg[l,Bhu&ewltI|LXNINBbM6khJCO6H|l!&rD?L]m1H5!p%e.!<;8(?,9KZH]F^2TSotdw(x8VGX;hLtXV$e;NiBK!6IGe0v.lfH(43K|q(G?YqtMe#a.NHuD!l+_JH8,+:0c&i+t>,qZIWhedZyui^dJIS4#<jB*jH&md#)W9G=udOePXMt1.+@9&=c$YoN@uwNYk_OE0s%.u35e<P??h=r0ijk_hkoK&h+[tx1GV[QDV07mA;&)wQ$AMGR6y:i1.6ka;=nG;B$jXgIO[In[bIdD>YeYvY@qGZl6<H3:j^6Qy&b[MhavgF@VeTC1nq=Du,,?%P052zINn(lhXd<=;XvKHlx!Jpz09WqxS8^$jEhA6hF!8<&7Uv7<.34yF9Vg46pG3$hKaL6&kQoN|&[9cEh?*W>eqQ.MaH|cFD8K;ae2HGdLriT;<CoI5LOUTD%$Itr,XF4HY=C[y*,Iqb(kUbUKI>vM#2HR>|<7e_Hl6AW7DUYk<vjKynt_qzuVVmj8lV(GwOpsvC9,l[HU^KRUWr_L%KG:0@0qV8x43ZegoDc:,cG,s_2dh_I3[Bw&fu5<&s7Cwm#:FyFy!Zr.+Ziu[N;2cKfm7ZolA%G8E?[fBnh7F%0yx>C1MYme$P_d07KDf41i_=O)K^6V3$=FG>Am<U<8R?qWvWRIpPU9CuAmC%(|[,vu]S[4F|EL6]&9Mu,1wIF4_B^.46xncdr!M]j6J_D<f]Mg*N!@W6pzgwSIHxa(lG[aH7eU<cgpoFTK8ZIe8+U95lW;N]V);=N@PL)g)K,c=A+nB^_A1G9Qb!Sx7du6,=qlJG:_Zd?!T<Q9u:IZhyRDY9ok@h*t8]Z;E)Vs)Ry<)[F|%z6jd*jKNma?=]2?(J4C:zZ;iUGv8QrYa8n,JbzpE7UhNSVj@>5juI8j]<fn3se(@P_G>pid%!v:H@]2O75DYkHfhy2bJY@FEX[bTd?$w94.W3);l?&G(J0TK%avW3o@DWaCOw.5NunAidUI.qRRnN,OW+W1T%Ocz1eCyuC)!VRr<44%%i?hnvHbUupOv]Sp8,Cwz5JMP(%c41JJBccaFAdD]HCNC)=iTn1fVlO3Wv48Pm+0<5Eu9f;JhEEpXWNi;Jfb>*cQ%:+7kqKTS(BI3<!z7_VfHj!x>k_[JNI@SXn66v;cc6&834lUbYv[,5U7%UjEN.xi2HeN2k!mxY0>lNN[)[;x==w<MM(cVITr;seqs=vO=2+1AYm9!GhcxeBVaLgvzz&oR=bYQSB%Jr;SVf5w&S9<qy93cGNdpydcPNd5]oE_+ro+UQz7GUq&+.Be,WTaLvSLOP71uNoxWGx#xmwnB*$#NXYS6Q43E4.*^r:AEk[l9Lt2qCrvJRCNBfI<l0@W1?2xW6a|wc>d:%S?*Hd9mGOm+6dPiQv@u|7YHxt|ZVyC@Kc9Hbf7<@h[gZ6Vm_!OeTM8;n^>rt(?1)TO]G9x@i#<Wmmne=hTYe^MQ@,PgEolMwfsy9O7hG;!i!8Vx|r<0&u%2)(u!9*(kv=dNTLZ^U|Kw*?2j@f.C=K)M7XtI$uJz7POiO7NcZkVXErS:vXkwzEBQI5rnvw]tb2nk_T;N)M@9ERn?5HX=%V4tq^kFHY[VX.!#(=d?^?=x,*_5bcid!kT!t6q4n(#q^Kr!Bq6>r!=Oip.cY7>V=kKq3*&u4dpJ#kOrMu=,DKQ@zgHIHHec+KS5?6.AIGC$n^qw,]&vg=7:yiO?CauA2Gnf(qy4fq4bbmcpYf*+ar*ds%6D0;F#e!Kufgvn8eUNsx>1fTLbCE6wzWO?lZIe>0ndNHiNDN8ChGLRDap&Y4Pnv(S6K(_M>]5,vb$hzx+[8rtWfn_9*FkRltq(PNR]0__)bi8X;3+!J;%,pS^4#4c]EKd77)<j__v5D:xek7xG_OzbG]9;p4mZBD[cM&r)TWXE5ttyfX=%[HOY4E4krX*n=VLltqG1*js?G&r0R%!n:JMNpkmd<[p$e1@Ip6SJ)t**l9@%.K&JBdsuf$be2(!6%*Koz0r1[^&0nsZsp_5_n[=Isj|ap4Xj,[OQQ,^W?SB:Z]+m0[+?xYL9r,De88#s0vR;e#^?6uJl+n8kGjmtMHYZmfP%PU^ZlN^OZ_M]H,dQFtjfwrj,$xr=A]K90:rv^[.nT[4b?h@cBw.Mr79tbb>:lf9;UKW$jQp76@+i8NS0mmYmer*LpY4%gO>@+S2JY(B7XT.Q.R^Ea!zyp^5@wtcAxo4>E?[y#JHE,KT7*s)NLAV_31MBGzw:gg7xLle)&@sVikRfNO$9doe*^Oix!kLYPk@95zj[r$I1FOOBH<l|q|Nt_C8x8V7i4C[UOklnV9e>&Vc,dESTz+m]4m)[.,HSrCt@_S<u|Xt:(&sPs&HjGJrGt..]Hdrc;PLdjsX8[Q9cq^706g:VKFlAYqZmC;zuKJlQAlLuN_]@_!llr&#BjJyUf#wn[L.L6H%7$rXQ!G;[v,oE!)4Q#u&M$gQf9iL6<9eI8BTwmVcBOYRijoMZP+5aSJ;(@H41yCZ3f]R$zi2qcdW88ys7C<1(D6A[?Zu63eTf$9S9W#Z&1Gmps0)#R$JO28Ijfb4K6gCL!?3?MF+Y.kUUm1TR5,5$IFSD;6p7lzjsXR9VS8r]4J%8p^)z)x?B!Dm+[gLACWutyu>]2FPf.Rqe0?e5:H.ihVV4N!bX_:7%HFg_+M4NK;,VPE#^F@Ag?n42s5=4u^[S+FYI9d]j:FmaZ0B|],!q4XksO_g#?NdMNUxMsuFg+dgv:n[]&;(Rc=(ozh^T6gG>3EKY&X!kTlaF*c7Z5VG$:vj8eb<_WDpDlh)|AGe6Dc2E(7=cu2c2?VT!vf67eE0k65)y*N6Wz([RoCm2n6umlIzJ(8NbD&90^JC6ZmpBd|$FerOs8+fe.rt0Jl?wE;.;0iL&sLI(aWBNJtfvxB,lWRy&Am%tO#!(Q,w+69XjJCI#Jrn+7&uB&jAKFTXd@Dp^qio2=3cg,gS1WA^==#:$4L;?t^coJ$2m;E$:[?iHPS&0HQ16v7_nQUf>r3+QF,5]9j>w1eP:#0at%:DIcOx,1<.<%$OgkvI6I!v9iaokMd:bkq#zmgS+B$cUsI.nkQv7s,8DsmE_CZB=SYCf?N1QAs>K[3WCd9<)M!Dz563w?JT2Fu>sd#x;(qU@Pjeti|:aTzESp+qgGs3n|51g_K=Wt*fb|m*C&>S&[2_vXpY*f|g7X0w>W5Ii89U;g;Pt1JYOYM)dqR8u|DOW),&:PM];Tf8@T@UzG[+FM96AW!KT3(UQ2,d&[2n3(VO28(nRe8Vo71Tch^^G<S:Pqyo^NwUwCDZNr[0]N38rX)nW?),Q<KOQ?$A*hq8u$pfm^Q%9v_=7d#v7L:3U*k&BlnFzqQGMbl??_v|H+4o+#@;,xSphpZ4uD]r2UXF45GvifT5a|xFwYxP*T.b1jcdmdHJ|;)_D]qY;)ZxB*<@N)mscuiD:?(8J8_eq&d0@[A.QR7:ZYL1P.cGtBwt(iPPL+4YhKd7hadZ4.dYx7H!yUB&:&>h#Ki351YBe7[wQ2VrtVVmqFdq&:P)Bao_ZOsK.,K7C_d6q:,tS(:n|s?C7M.|On]Zi3;J#k_H0sdH.wJQ.h!AW4tXp?<Rbf2WOC#rQ6R$y+Rwn@rtQdc:nlqaHj$NA@]UL5aTguZ13JbtL@Q90U]dJ<+B+JoB0f$|eg?o;UgQ.,&*r;ExU4VliRj>(P)?A[K?Au_F,$hg1*XDy.cMZuN0n(!cEBIB53#]!;aeG.*>GPd9Z77?d]YIxfWWBea<oQr(,5qk8Zw!bM4Im9Vd^qM(jcNruq6D?+0b4wsb*.NL5GPDqlAyEj?+h$PA$];|KGJjk)2.)60]<Ax06KWjXx<a,2_KvTga[qm]bj)9@kR<|I^%.C:lrP80DEcDr42x#W@jh;KQUD(gAIap]sa<+40!Wo&AM_9#Pp[vJ;QKn!)1WSi1uf)X%MEhdQcSNHYNs<VS&4unoW]ceO7Dv0rOUDW$a?fg#T8P95A^fc8=w@fUEE&[l,^%s$68K9>^ra0@K2CpUG;E08C_O<7%tjJbpQ%p.r9J<JK2(2.H23A7mtLd7_QV_Q5I8#E6[Do$TDP?TjGa&+H+&NAq?cBKoSs*txMk8>:3VKV,Mb8_*Lm@hX[vBH3eLE7_|r:CP_8=c]lMA5mY,doWz%kFV|;Rd:g@X?A;s.LcTh2%<;1BQY^OcuFNJ!SZ9DDDy)m(6cwBd?:vwIlxsU7l!E3OH*4f*#akS5s8MyLfQN&Txxu__#B)]VnM.C&h*hS<Nk.CA]I,)te=a+Y_:BPIOxm*ice,9?^+$OD6MEY(PvY_m6m>uv^wi(l0L<D)O_&]naWand&c0W[o4Q;XcDCGRTc:svUN)O+CnZ7i|%t0bkU1ND(@VRpd53x*,OerszN0(3uCm)KZ@huLR;hGwby<JZ#Qw]]pN7@Y,,+ZhvkLTYvr!?K77!QdMZP?pZ@I1NEft,cA?MVH7(+<]k|k?Kb]7d%P[*k&_O[S=Y(oA;bjuovCu6y,W^e|x)ZAAuv<,w4)@O?Hl<[^6S3FK0pF3rq;pXzroO_;d=Zm<8VINaIJl^:?>_1*oo;7jf%iNe0Q.Pqg;E(vkx.yjAv(e7C96J7tO0*g^m#N]#,1F|?L142c=@tHQy$]_$kY.y1$rUQI#$9U067|Tc,I9cJr,w@LM:dRt(Vf?iGP?2Bmg!q8oC1na95$xbcSp)lo7h&(.kBuME6al^N5#O(#g2#[LtT:B<Tb.UuMQmg;mwWIBTsDmZi<i)+X%4=dPk;D]t+U>D2%<<gTOXPpkZ(wzW6^vD7Ukn5Ul:5&o&hf|l[6I).hXaFa3Fuf?qg(w#(2tsJFVCs5rf8X+3BFT8z|s&:_aMr!TTZq%$>eaP37k7>k|Eo^LNW&FowFrMf;lE_?#^a4Ikf(j](i7KF+4I^he+9jmx,PSM%I.GceLa1LWqPX?gKcdj;MG]x<gTJKPO>xBkWSt4mW^>#r_8K^cjmM2GB(*wKh0mBg0u!Unl[g^2T=;A4(Q:piFd:7y@01&jD0mLnm4d@ckIsUIQNNlkq:97^j%wBt3&D2_c|ilDW8eeJ9#tu|LA<Ufutchfs;bPBpo;(Y56cUZPIkkFB8>wlrZ)?oV?8bYAe0U7=SfN*M)KT=.dk:O4CTIWFCyD[vLSbR&zt?8fa2cqtw2$^cD2>d8#XoSWE(pyH[JAs5ksK%.y!gF]1(wKDY>TU?)Kg%0ax1<s24Mnw&W<7Ro_ix.@,,>mHmoIfh9yhDl!6;$8BBtc:iyz?5xBUd$h,T<5KiPpwnhm#A<y|BC[Q>oZTET6:TT4,mUiCSD6pg7y@yqQbl;tm]q&4UyU3)R3uOusQHd1?K*08QR_$pubMnUb>>jh1eoYcs+xMaWROdL1v[[xTz*Ld@?VrZL]1]V8QfT5LTM$=<v8agwfYtJsl!|(9!9tzQ@V3ir^Z$6kRGI4k$IL,%kJi7m*(AYXcWe[p,=PYlj3MEK?B!s_uZeuJ7Pk1WS4x4:t&4P<j)J0gNdCh0f<36*UH%mY^)U!S7*l!FaQG:,)2@VI+mENaVb9X!.8wR+1OXY@W3VAgdx:D+Ul;iO@n39K)ywngKK@|N;5WG)H+Tz*mSJ1Ta@f<JBT|$#I:mCqVQwD]oiES@PDu>njR:a$i*$(39bZT<3g&f+E$G#obw2gHtm?VV!6CqahFxT6xtOt,;Z+=x:O?xeBpN:]|AbdETp<6>U+b?MXu=BQ(r&$dj%JUMj4B[,<rJVR(H;[K<1@m$;t)chDBq>4z5shCnvZC6phVvqGsHw2hFG0H5^o:#N6BPRHgFm(;)8OHeO[k$R&|1]y0z=u&W+y),?DyG$Pi0UaJYg=ZVjxaw7;d69gv;wQ^=g3jhEmtCaEyuxv0*?(VhhacSa&MQc4?aFvdnDO&J)Mv*=l]!7*:f4I640)(GHoINOyRIETz@V,:2YvqWMjQ<k[2Kmh;T<[ZTC4M>42gpGE9^_vl>o5DKSW(Fef$pyHw!UY]^HZ1f3o$jb*|zZmDZOIJf[CZlkaLL29fjtLo6?]Esv0KBB3ZFOUuXYeU[6IyLKU_VTmQ,#jEuE#EDKDh=nou|<Sw(TVX!yPcnuVkvb8f9EJwG<3^CyR^F%Ib=B,;>RF]6KS3.Nuo2au%8Joa|Y?4igt41kU*@42ZO51=a!iZ|^[Q=U@ZJ@%4:3GFwsFcU^xrkLp<NEi@M>zhyVi8,x$^:>!,>swgxsNF|q5[*nh9K&:rv:&^?Z4H@gcp!.Ynr@6&.Lq^CI8#.40it7aFq2%#v[,!YXeeYnp(AAOZ(c=RM0ifMHk(e3v6Dq2gsf,le!!1+Y!:[B:^i<sb]#P8tO(B]6wO!D1_@lYw+sZ9zMhCn)bY_q8=0YqQ8L=G#PCVF>p*BJkPLT&i)^G)G70N(dhm_ETY>r4m=bhjo$nz?dQf(!o,_LZb];2sWyc@0a^*|U;dR2@P7;tDyTXsm_s;mIr%^ESez]Gui]tZ0]U7tmB,AuqtT9?=F@b<Ja)O(XZdfWZOxD5#p#o#S1vF0r%HUEWdI?+X;_fTdu1Q_n64TfJY%LHO[BL#%Ai3AllRjd)+%gTW[@k1O|p_6$9[.GuaCz9Es5jye1Vz5T0nyUVmrA2IdQVV.:Mv1Qf5f%!o(r<EWp%tbm&;RA!;&Doq0H53S>XieJqNBG(=mPQ<rD&4VIhZxYKFn0cn00@,+aJHEMNv5wb$4M]<=AiHIgHaKn661DMxl9b#y<5cE5I&OOc9.Zv9PJ,Hi)NV3vvbv+CWNRw]K_xipyvIb!;!6>lE55w7z[SjZ0C@vo633rPpQz5MTKHpE=%OJ6<#0Y4#bU52+NQg>Y)=@.nIPapqc?Tr[r(En&FTazb)fq|8RRan+0pEc4#e&$#[XL.=PmO3>8DH[x[imI!gZHfd&K:#_x3r.VLqMnmRVUn)]dIBVv9ST(Z1(bz2cb?2>xVu_vXP7b$.Dqi8V_,<B(9uMNM*nRIA.U(3uLU]2Dg[,k6+59,)Qq?@XE[9+HLNljb>Rya,EBC*zDnGkl7oUCJ.42FBbmz?v<k5)X[rYc=X_y.Hmq?okjme1v6$6Pv=9^uih<kh,$5>xq@khXkuF47lu>yU0BC+X6|gIMjn1E^:3|AY2Q]C^Dh>a&q1ugqOydC=.!^!WS_])sGUtKUXBVExd1HP28Id>3YZ)JvBLRu=Wrrf)BRMh43=v+*Z3=bxt#u04sB=ZkIsE6@|(?nIBKye2=m3^#<[:]dqx](u8j:xMK0T@L3@RHVEQd%IROu*);LL<lF>m&FUUK2HCkvLf;gH8<nTL5ND|L.W,B]&[1*k*;L_95YI.9%EWE]wV,s9W)e]6P5KW7_uWri)uy,e98xPGtVF$X|sOU.?:F;L[=j=**Dh;W[JJpMK]hs*2x;(,.hT3xNrW=ou(@J)|lq>+Lk^kKiTS,n(dkZ|*M5PUHl]K2wv0eL|?iRYlHkMjpJ?y(]d3cBpj$ANfiwu!4OGE=)BG&x%nkB,rDAy,f!>3V6(^i7#_gtgg_)y=j>+mxj&CoJ16fq(_+;UY2=8RUQxbWJ;a:J+P<px+^G1r$RnBdu)LZ2<V_9LfO_:J*35Lnm)dfVWlN_+J?#D^,j[MvE$2Y)yCg9nK)i]OrktQ:.#8)kB^eluP>+e[qNQA3ee61wY#HyKgzLEs+uXtNgAwLRE<KFmWeMn5&el9p3LTq[cwx+%Ox]yf?o??B)LrbFhf0(?hB<6*rO1:AErgEITc,FC%s]z%J[Fmo;]j!!CA#GN4UZJZTsh8s$%m]NZ+)axHxSuELQ:Pl9B@ce&)EHco!]^&R#_nh7adM2AvYq;r0]j>QD@fbi1U:@::0GWJ=K_#1p<[3gv=hr](cwuq2*b8Xb!BLh_Z8_;d(k,r6>QVN,ZSjea+wyiY462Klw;pT|I68ka:!#3i3Ryo4t58=TcpoT7QcrSk+e8xZ_Zzth(QYre>a%]ZZ@Z;>L&SauY+8l[?OfF5[^S<:lYsPAk7:H_3,4kdhDbo:E1++uE,Jqii>7^a3WQ0pM$;7w8TTAIIC1BcD?*PT=!!YO_=1Y|Gg,1sPlb)cEzmC5&[|B3?Qx]&wVV@d^fk)*;=u,;K+1#e+i%$dXI$64eewid)>Y$m@Nml]kz]dDXKLhf2fcj8:pQijL]1;SbwttSb2$iX@^HD2#)G|ZG1z1vl*v_$j!F3lQk38?+|>=mvs:oPVQvJDvocj|vA3[Etov=xO%kOJ+y!_6Z>L%0.bYS6oKu**Wg6nVfC>%cDl%Z%n<(%y5K40FJ&zp|_>moX5%lL9!&y.vAFoNCb@o^afa&FQDxMTN%]Y2UH?t?gBvu69mPk(Lu9v?^.I%?>6h0h@EUFeU7asbYVP.:%rr5IZDiA3KF!<hJDE|Nyaa0x:2|!):G1:)pTkeZd7D_ZNgBks!Uon&ve+A32j:=MSRHAFS[7TOW<fr)QlWSor=VJW1^tNhf_vMrKZwSlIl9!Fd.63p>WU<8NsS=OniqHbu[.EnQB0ZBCvkHFxoJv.2RkbqJc**YFF^(u#tR]Dr[HQ%dZ0Ly<85]o|;xI*qu0exJ.*QXguI4;DNsykc[%X=$!K%7)^7ceBG)rJspHirL]i*LqYRZYDv06&0=f24Y_Q&.Wbo,G(x:moxFIHSk$>!O&25^eRq=yg0_r9k3sj5ZeBp_1BIlog*=%szB^Six,w(W6QYgj#vb.|?L6NLtI$Ecm><f$bm94ah]j,+lHgl](^RT5cl6K]y#T1n;@v[)QGZZOomfbJkf%3ep_GW+Q;JUk&oVm^Ve(][RxI1fFQG5uxK+VufqHxkhlgs*icx:YFl?D^WQg$YJ(0cr%;>d!^Y.,O*T,eX#Y;H^9s4E^.24%e:vwC<sZ7wkTxsMacH+[lJ=%*#1L*U*7&u0(#,n>%)B76ldRXo!tT1]qwMx]CGz.ly_Vb)a:$7WR|<eGIzSqs8zvSN.pxfIKjFj>OPGAfz=JH:xn&lqN,l9etuiq*GE)^kh*@Sfjo%1r%=m]O|qn.sR:3f3,k[[@nwGSK[A#N1@3YMqbHzYuskUY&diB)V4(xhI<U.Rvg+[Exp(ztxvlU15C$M8emA_>m2+FL65hb=xrr6FaOsLrR;nzk6HA2xngR6mO1>;S4!4.v[1nsW=uUR30D#VF81bXQ[d#@aMVO$gRE3S>Lx&Q?g4Rd2E*NAu459gpfG+Vp^S<l,!M$wx,,6mw)@|JM85kplxq%!XolPr%P#idVl#!D[T2QyUcFjK28Da#?Mq>SnRiV,Q1q&nwElGuGq_3s(hsCQ6#Er73JBluBsJ!pJpCB:69sj%+ZaH^ITQ.eLy9R!e[3*pXQS>w8rE)CP?$F#U5)#LV$bT,8WHRoAUgWvlolnYn,3nwWTYX1V*Q&W#!PqouGEEiee8gRBGX*ndwDpv_!w7<6pC!;15(:8*zknP>ILDLgW;XYYv%hO=&V$FI50b:v78@^#0D8.)4DLVJK*4!tFeG:#=&5%,*XvciOIoVf=JJ%Y+1E1P03=1q^gtiH13za0N$(@e_KizKj8r+t,5@;jh)J9s^ov84n36m4weehEZ#A4+WN_jTO[tPRJ1QvIqQ86!lc=b,Mbe79vFUCx:hP+r[ZiY0$_fl()$|kJ<@H:e;mMr2sVljhq!XdW@MR>i7Vw?p*;w]y1axm^A(3AsVWXJ8rkpTX5MfPTA2:F_fB@!gjrRWRr4mM@Bmfz]#QdUJeD4lCZ;J?EjJe|9mxaf,84[@F7&:AG_QMsp7LmzjV1)9IF3()Im:wcahE0K7_r@R_[c_K4SbY$oQ?U(=bg(@vyNRZ]:+@0hkNTWm71!Fwr>LJaFdrr2#45cfgcyB?y*?GJc*2Fs>c&JWglMyxF8<Enfw0]hMUBX;)*L[=vTq*xRW1RZ>NNN;P,%y;^9h7)a@I&8o7H)si?,W86hK0Hz>dnt$ch@nZt8ILleJhK3%(Arq3.R0]v0sh|vTW6jBGkI!|JQO%JkRSa5)wOWw+2]2e.nlB_1gw7i?rY]vSiR[Z@RwI0n>nl85QezN4@<kS^y>*YT:T3>laFW0^k#T0u<R,_tCoB|NnEI55g70Z_*szz]cnDi]@XW$^(0@fDj?SQwA488r@C=Mxd8|BBT5O6l?O#_Y;I@_U*%8Nz%!t?x^SoW(Aojg=Exkvl>hsnmaX2!]iR5JwOf0ewQ>9=9y8hA,i,aNOoxX6^v9r&;:;hFag;#G=y1KYa4N?yXV$jIo1,1<NmN?yVb%<@7,x)C&k:ZtpA@nmg@AC3vh^D(;le+3g@CrG!$6!U:SSChw$a7QL4nIqzUOhVut&!(UfoU&XCqb2hBWV7,Dix#8]TTxkEtC?uqujaf5j(msSr_eL>?<)DZIltOA5Y&u#M9Uw7#lqkZKMo%oBX4X!kW%@j7d^B4#*sZIqdg^9kGnw%?(m5Bsi!%VQ)uhbluz]WdbkywxX;|xLr)OwPb7H1V=Q9>dboF>wUtRG]??uqQ>BR*tt4yKa|R,:(TiZu#OVqCi;$e:+K5Y$b:#a._^7(riw1N6LS9#P5&_mM1y9pL85k#do)@pb1[nL;tmlbnXu18!$D4>F7WnQCLrr%0U>w0MtOK|bHX_6]:dZGwqj&<aV|uK^:[Ye[&pb8jc#:;5uhgOL:+>@IILz%50(?D$OgM+oDI4.72&&Bc=jN:r3)GQQQ9ntGSmedTT*9nINY7ju]ElkGxbT#I%&M(srR,w[ON76R6<!<YkYg%p^p%A,;|jLRC)j)N=)3B1TvW^YQUbI%@YKGt]4.;5eS*mxIbQqD<9[<Nk|6d|nD?CjA#ALb=qMMtP@dCHx>injQ|(M3COkw<6i)]Z]!|#bFu$;xW,6gB(MmYOUZ%AL$sR_UJ5PKfm@]iP4#>c@LhBX<vkQg)@b;^+l]Pg5E=?r(:(,=jg,b1|_1LKNOIuxIH3sUyFnX[*D(YFgb,Uoxm_GBlpiUYdZXr!Vrj?sA[64XhC!fh?)2KA_f^OIE_753*M$paGWQSa!(B7D.p(>CIH|d:hj!<cs3jeH].y6l7%hZd,(z&+HxSn]Gf|h_#TXVr@^EIAY%82faozVmaivFnCV$*h4?lTjN^9!LIT.5x11,:VGY6.<FI1a_qnU3CCLBH0iB>5+xiu8eaw|Bj](Psqp![XVRMK:bgOi$jevjb6$(fvMVse@BRKF;(3oNTBmvbz&NI?(2GFaG%sA@rA,gDqps3gsp2:xQ2^.a.tD4*+7yp=l376>bo=]yrEKBvwOj+I>k7sddCu%QV^3y!mdHh;b^D%+:&3?TN1l1$N*FM=Wq&,;W<^S,6&J^>H%uCN[+V26Dw^HwGo!V;;NluGh)d:YVAVqj);s!r;_qI91:4JhvooB>&4B?N@?8hdwK<nyHjGZjwpZ0witVhEiwHUCGS[YTdw&XVD*7?rW4I23|^.<878_@#|C.^,;80&e=b)A;[&xcXFjEduL=&=fF>v1Mh?Km(R1WQIyscB7^FXx?qv)ob:#&SIo%d3M$IKy0HKNWu0H._LqZFGxuxY$]9^;98nx3tW#HpVKOY@!MRwlesQ?)uewgFv>Mh;upeqtvH3>uWlQHUe83TRUY&8$m!ANvkU$N3^FcdiXK(rQ,^j*)Pq&xBX8JgLDg+xhQ2AMaH^Zyb4H!3Ad@P*)RKR8inUQ#E>BR4TN]7FiAxq5U&t,k:?wrS|BPffx*u^Oh?Ow2:F.ACWa<HEUv@JE!U.f0l#)iHL.oy=uh3y|eso!K7p$P_1b8iP+so(ZO$NIr!,L9:Hu#x2WMkU=>7dDhXA]|BCX?iU.j6MzA+>#inW()R|Nf::xczYoV)!XO3;dX>2x*,oHT2^o*=pD.Q_y(YMk$qK]Je|Z6]Mn|dp5lYN%&!w;6c@&P6#!$wJkTlY_G:CuDkqN+w:@Buu*OgAH9L,s]l23>*h=F3AlNS*QBLOlZ8a|Yfnn5uZW(OK(*AuaE_oJJCTA#$4!(h^!9R!hWwDHGVC%v&?2es*9x8TklZQ5FN.k63iiFv]ikC+YnC$wSsDi&uMolY:JuCN)vLe2K;5?2P]ji9XE,fp1UI&0Hmz4.Y[PyXEa?rTp_K]nVA$L@JsKDN)nEH?bd=h#8U&VqMH(*d5JP*0AtLwEJE78WIK8,&8!M!=(kxLP[Vfc:?@!1R!)G20&1hvnlw,:SX7t_L762+RPt%**[Ul$4_Cv0OTrv<AQQy,|>uR>I+]5@TYO$yy4)O!gj^W@pU_rvmGfrDLK:0y^2FyiSRp9kG,FC?dzlkjn:k&SqH$6Ugl8vDAUe%H)@2G5ux[,WdewMC6B,AO.7,_ymzjs<gzK=zNG+L$n1ZuqW$wW:BS3xW0Rm>!?94BuwIxSRu[Z$ks5Q0$Wj?m2+v;|;I<WCKqWo:k|i=I8gL:|FU$qeMA5g17VzjSX?VJi7t9r$e&s.y($pQb7VB9vTi8]4qLe:)Y?YqT50SQA>pHn,f@nQVm0uhbhmrt=^:NU8qW>xWi2a8[TVXY:%<D*&J!#c$nR=y$lEZ?C).zC)mX_#M69Out:f5pkO^jTQ9ujbuU16SV|HV0QnohIxoQ_CP=VpspBJu%oi;ICMXg6R>0ut,h@s.oxjFOs69%VBzudRA]C7tUBTdr?FdoY:@5!pA.x<md_gPK$2w8tLZ^tvCXBjlH+>=fp1sF46yDz+#neRi.9pY)GRLDo4D:6yMFXlbsAn@@u%B)iF>B7J<34k#j6^]33S+hygKvg1+hAPF;dHC1BT<n0#:7cCfK#FRXL1J+P=EQ[fa)@=EpBQthE*anQNxuxXSm:IKTI!hJtk95(gd#q@=Be73pj30v[D0;JzZ3vm%EnFhYVt$iK5[*knXG8>;QgprAa|9WzCJ?kowp3Ylf0Rvk|+DEWlf|S:?6*R?N;bJjF|22ebhNTJ:mL3x2xCnlRr^WwC_nPssK+xzid%SY(IJ.8%%u[*L^gI8lS_EbeM9c2>O:U=$v:%frk$,Ma!AUzmpbL=Cx(pLrwy3N;|.W?MBzv(pjpr1AZ9E4,fnp4%@[q=gC0bl]yQF=[:lYc:lUxxa%2F4K(F3wKOp08,P&:6MfDhjTBT9)nEb^Yf?sl:?]t:i!$!,9@r_TI@TVs|;,*22:0nlbxV3sX3W=(iRCWy;!T1abS>#CYv&ovFlv=tI,UosHFX^c8.5R!#[Z3D;CsgPA(m9le1Ldpt@12h)V^v9BoHlTIR[mDq0(P3=RN1grSjR?)<aeC7fYHhDp;76=G:g5YX|i;3:mY$DS!+:[eh+4=wBV=eR4pKHqhGsXKxW3!+uWxdbu[k)*n+U@(jG#($|>.]03oNGzlge_E%31@GMr*NGEM0a<0u^OZraU!b?#G7V994FOIv3.o8H%?2t!rMz,uvnOc.WG+CC#dZ:l+P6dK3b*K,[L]o!k$GaHK.npEEogJS7rfrfUq3PnBwp3L$RioovZ31(h>YGhXL>pkD9YR!7Olj%u4Iu5K4s!,:>_!Y*;T9Lrr7Cbr;7#0K)]36??48e*WiO#$R8^aW8|F83z.8@=CjiJU]fBIgateGp2ON9Q<S@SuxTMGC&l|[:ImF^q9&yM,(%L&S[@]%HF]PeLqg2hJwQHI4g[JMtxK9*o<no((5IXjmEUE9MQnKIAwI2Vr5fv1Q1nz7p=6A|9IHFaJ|1f1O#J11oi!l4J+UYr3if#1!h=g$qsCHFV@@#oe[pec!?4f0r591ov(Rqzruwhb890a#J.N_@r_YsR3+bnTnKy&Yo5@)u=X(C8&3;iZsADa^t8FWZLHiT)hO(<M>)u5_KK|9WwpYiAy05CYid8W*A,eAtpOn|vmjKRCka=kTcQDtZFo%TQ!DW6CYYf#Kq7Q?PecG7h.$uGC&u5n86:l7_9ZqUl.lZm[l%u_67otn?16oQ#G>_XT,WsE^JmxV%l5mVX(6_<mZ1Oj^M(WyLK4d_BmQ4,,CzpP=*4wr=.9mnQwOmH[OD^jZ53|*uwWZg=ga(viHnh&_$()4E)Q:Olm0b]hoUq]qf;nD)!x(dd#53H!!;l>W6Ygu.tQh+]O3h]<i9YV(I^Pg99:0wesS#)dsptX^3ztBQQ1D04Tz;*PniX@^[#]E^KX:;$?>RD9f]z*kHiF)5?D4B7ZIE8<RoEBLsaUpL7NlFor5uY|ZU?7*)s0VZe<O$tDl[x8MdYorw]yK?xo=]#>cP||8[&u)w#N=eOKriTu:ga|AN=Djf4WDj:z:KNv!NE!oarHRK%G>n33k00@V#EM[vA0:8Y6V*=LruMVg,m:_0|?YT*[=Hf.]jRQr9;Tu393,m^|xQ@r9c;6|wzd^Qo1|lenNhieB6el:+iCm$.7bh<ddUvo%yZ1AB8H5ySt.Jx!lEKC:53*.ON_sxP<@)RzPW)pgTYc<04g_0XvdJ6C3Xt_up+o4DIz(ooi55a8aCtDrD0fH,Wa0l|v#xHMOBrpW1KU#@XM5+(mkNMD9+f96tDQ=3$#hb3itpah0h.!,I9^Ub<#]Fon?,ZC>kG$O(wb8f7*!R[t.eZGO@fZ<@,t_oe<&TYn<ii0|hmuh:8Q(EGY1ZwXTq+zT+vHEYP%qwW3!uAhT^:NI$edVk+n.$wdaQM6*T_nVuLIK]Fy:y+rP048RfR?U>H2NWe^wBI0KO!JrKZjmQp#fWGqM%hBLm%9|DK+V!^ASWUb#NQMl>Y][G8.n;QSuR[j+v;FKbU]ltKwo,l|,2N:pTPiQpQG)FCsMeGan_c5lJv^kR)vQHo4R*#0AIlMD0&hGMUOXG@gyTD_P^Fa@0XB([=%fDRfP6;hok,?A4^tI&MwkCVh|>!rExrs]f[(YKbe.=lIt|d=z#<s%)[b%r(oHJXlC([%KgiJy?KNtvwc<C2I9+TwKkCgaGRTn|I86?Ic@G!@SaZw[&OB[ftVK,?*PpcIQ0G*T?ckZ>12]l<i)ySbf5)#z54GGuUa3>OE#L+;I@:T!_mh](6N4#i4yiO(u#C]fz9c*;<G%p!UA@:FLvpSm0hY0qxSF$5J9qHQ2XshuNeNG1y4XT^|(!.pzC;Y|[y(qQmjm+Wjo?CKnnSIOjV0;1?A$Tw;B7S*TSQEC2kbWcD,2>VAVV6|78cVJNN,[[NiO$ICMAt$812kzU>u_n1Ho,hq2?*)#=vd]|Xm?45fV2$;<1_%NvTgHAw0dg,dn,d__N@4#LFYGZHbn:TyP8^9F;F#)zIkn&6$.3McO.eZ7k:vPW4ZB_g^6FjK&=g2[P2j[&|hT7F?%G+I%K#:IG@TM59TC:NG5Sc%4b;+g]ikfW*u>&lZ=Zl)aN<[v_%$5ul80V]R,81[wHac+$3]t:Okm$JEBQkgd7NU2ypn#kQS9Zz+x8AG*[0o;4]mrujjX.D6I>;U8@I:>v3lCMsBI+<L%!WM?,:F&n,VnbMYAqMNBi&9,V]82T#1qe.AWbbLXf>4;!6vY_mIE@Zbs5.T4[SYu,Mhg=t%icD#,9nZX2&&R#T|M0x+_3Kl%:K)HKB,4$8yE.&<gOe63E)ll(9>^=h$M3F,[vXa(s+|49hWvLb9k2GmP.G;DU#8mX4jB&pm,=gwxVoV[M7h6tSrG=m&cBlhAETE7gcYq)MgZ6Lzj,9&FgKx<kun;iwt_L=6DtYO2ui]W$7^5iHfX]qOJ>>9m*otfiF:E]KTWbI:zt)OgWZ3|7FyJ4H1r!RW,LkheBbn>xxaccX>&GCijqi@fSQSUbuaOA,Zz#z92hcic,bQliJ=&LJ.OYX4WcFc+S:70];7!>HZ^%+p*|oa*StWtBDF@oey?4b0Q=0Y29V%@(R5okbaM*,RJw2=d7zX]]l_Lb)>Qng&T8%Ra9Bv9^j!)ee&!WcR+F25R&$ME7X45*m|E*m>@;3T=)jTf*zV)RK_0nW]EdDL$8&.i0O1R8kEn=i$37D+2eT;S[V^,:&msZfGzO]0wVQZncO.BT?pg*3Z$L!7&#$Z|[G8GhQIFM+u(u:*8AUW);xbn^tV:Q=KY)7L#1sf^6x47yYw@&l5W?5IsKn36olGBLR0Q87n4jG;2vcj!*6nkc?PM6?=)f11EWF%yk0opV*4@QdD7t%Xdw)vbf0G%..8iAb6T8xk9i7&V#aR>n9=4s<tM^J2.yG2T_XRMI*GpY2<G)XIWi;mA[u(&H5MXp@$R@DG8B#6F;VVI=uM9a+G9eLFU#:t9fNJ:W.;,52@1k9fG#7]2]FvFJ7ni+eldz0iDTkJh_7#4BrKtZ2(7!+F(OC#b1%9%Bl?Fm_nge7VHCmpEDcD^3oNY?UQ3cgR^v_VLT6l]*I_Tn(g=KL53e:5&$QtDy9v5G?q*1sZxMxN6ef1weq,omtI4;B,6XHbOVWb0X:]bhdH2+&%p_CYqh%eFaWCjuQcY.M;>eleKYkkj@Q0J#pqMLnq<;?WptP*q[CKpe8pQs@n(EZ[+Dp.6vt,]65NNUYUn9i^=0cVFtzu7I=@q8Sw=cTF<Lws,S3]Bxe+w8rMTn(7g.(.3;QD,8bL6AhM)uY=D!6CwN8P59$6VlmAp:1)Q>AkrlM@PMdv7ppbrOYMj6b*Mcg2r+r3^UPaOynA.@.XiI9s&))tas&bdj5f:fbDl!k=ZV&&^#+M!Qh<z+=Zvr?mh^N&>5>:Z,xf*H90]dIU?*Nh[2Zte1b>,vYrJFv[4>Oc=5JyR|BVKeb(l=IkpMh>ncC2aoEGY39%_D$J<U_$>)>V37584DXw1f)+Bo&?%x<Kz)ww6+1bX(u+!bn<WYm$;OSi!CpTjN,bAXHiibL+cxu?NSkY@J&66hu4R$)sk0fFba2JIj?iGZ+^2:?yAOaa4N%b&2qVCVW7Z|^=0DFi?ab:LKIhI^cvg5n2s<C>vFE&?6!iRy#ACT"
+set_option autoImplicit false
+section
+namespace A156.Fts
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace A156.Detach
+open A156.Codec (CodecValue)
+theorem step121_exact {q : Query} (hq : q.1=0) : Exact (step121 q) 1 1:=by
+  intro h
+  simp [step121,play,blocks,hq]
+theorem step120_exact {q : Query} (hq : q.1=0) : Exact (step120 q) 1 1:=by
+  intro h
+  simp [step120,play,blocks,hq]
+theorem ftsTerminal_exact (d : Draw) (v : CodecValue) :
+  Exact (ftsTerminal d v) (termDigit1 d + termDigit2 d + 1) (termDigit1 d + termDigit2 d + 1):=by
+ unfold ftsTerminal
+ have h1:=chain_size (fun st x=>termChainQ (positionWord d.pos) (ringSite d 38) 1 st x)
+  (fun _ _=>circuit_one_len (by decide)) (termDigit1 d) (5 - termDigit1 d)
+  (chainNode v ⟨44,by decide⟩)
+ have h2 : ∀ end1,Exact
+   (link (chain (fun st x=>termChainQ (positionWord d.pos) (ringSite d 38) 2 st x)
+     (termDigit2 d) (5 - termDigit2 d) (chainNode v ⟨45,by decide⟩))
+    fun end2=>step121 (termMergeQ (positionWord d.pos) (ringSite d 38) end1 end2))
+   (termDigit2 d + 1) (termDigit2 d + 1):=by
+  intro end1
+  exact exact_link
+   (chain_size _ (fun _ _=>circuit_one_len (by decide)) _ _ _)
+   (fun _=>step121_exact (circuit_one_len (by decide)))
+ have hcomb:=exact_link h1 h2
+ simpa only [Nat.add_assoc] using hcomb
+theorem ftsRingStep_exact (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) :
+  Exact (ftsRingStep d v i cur) (8 + ringDigit d i + 1) (8 + ringDigit d i + 1):=by
+ unfold ftsRingStep
+ have h1:=chain_size (fun st x=>ringChainQ (positionWord d.pos) i (ringSite d (i + 1)) st x)
+  (fun _ _=>circuit_one_len (by decide)) 8 0 cur
+ have h2 : ∀ actEnd,Exact
+   (link (chain (fun st x=>ringChainQ (positionWord d.pos) i (ringSibSite d i) st x)
+     (ringDigit d i) (8 - ringDigit d i) (chainAt v (6 + i)))
+    fun sibEnd =>
+     let pr:=orient (bit d (6 + i)) actEnd sibEnd
+     step121 (ringNodeQ (positionWord d.pos) i (ringSite d i) pr.1 pr.2))
+   (ringDigit d i + 1) (ringDigit d i + 1):=by
+  intro actEnd
+  exact exact_link
+   (chain_size _ (fun _ _=>circuit_one_len (by decide)) _ _ _)
+   (fun _=>step121_exact (circuit_one_len (by decide)))
+ have hcomb:=exact_link h1 h2
+ simpa only [Nat.add_assoc] using hcomb
+theorem ftsRing_exact (d : Draw) (v : CodecValue) (n : Nat) (cur : Node) :
+  Exact (ftsRing d v n cur)
+   (n * 9 + ((List.range n).map (ringDigit d)).sum)
+   (n * 9 + ((List.range n).map (ringDigit d)).sum):=by
+ induction n generalizing cur with
+ | zero =>
+  simpa [ftsRing] using exact_done cur
+ | succ n ih =>
+  unfold ftsRing
+  have hcomb:=exact_link (ftsRingStep_exact d v n cur) (fun next=>ih next)
+  have heq : (8 + ringDigit d n + 1) + (n * 9 + ((List.range n).map (ringDigit d)).sum) =
+    (n + 1) * 9 + ((List.range (n + 1)).map (ringDigit d)).sum:=by
+   rw [List.range_succ,List.map_append,List.map_singleton,List.sum_append,List.sum_singleton]
+   omega
+  simpa only [heq] using hcomb
+theorem ftsSubLayer_exact (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) :
+  Exact (ftsSubLayer d v i cur) (11 + rootDigit d i) (11 + rootDigit d i):=by
+ unfold ftsSubLayer
+ have h1:=chain_size
+  (fun st x=>subChainQ (positionWord d.pos) d.owner.val i (subAct d i) st x)
+  (fun _ _=>circuit_one_len (by decide)) 11 0 cur
+ have h2 : ∀ actEnd,Exact
+   (link (chain (fun st x=>subChainQ (positionWord d.pos) d.owner.val i (subSib d i) st x)
+     (rootDigit d i) (11 - rootDigit d i) (chainAt v i))
+    fun sibEnd => .done (orient (bit d i) actEnd sibEnd))
+   (rootDigit d i) (rootDigit d i):=by
+  intro actEnd
+  have hlink:=exact_link
+   (chain_size (fun st x=>subChainQ (positionWord d.pos) d.owner.val i (subSib d i) st x)
+    (fun _ _=>circuit_one_len (by decide))
+    (rootDigit d i) (11 - rootDigit d i) (chainAt v i))
+   (fun sibEnd=>exact_done (orient (bit d i) actEnd sibEnd))
+  simpa only [Nat.add_zero] using hlink
+ exact exact_link h1 h2
+theorem ftsSub_exact (d : Draw) (v : CodecValue) (n : Nat) (hn : 0 < n) (cur : Node) :
+   Exact (ftsSub d v n cur)
+     (n * 11 + (n - 1) + ((List.range n).map (rootDigit d)).sum)
+     (n * 11 + (n - 1) + ((List.range n).map (rootDigit d)).sum):=by
+ induction n generalizing cur with
+ | zero=>omega
+ | succ n ih =>
+   unfold ftsSub
+   cases n with
+   | zero =>
+     simp only [ite_true]
+     have hcomb:=exact_link (ftsSubLayer_exact d v 0 cur) (fun pr=>exact_done pr)
+     have heq : 11 + rootDigit d 0 + 0 =
+         1 * 11 + (1 - 1) + ((List.range 1).map (rootDigit d)).sum:=by
+       simp [List.range_succ]
+     simpa only [heq] using hcomb
+   | succ n' =>
+     have hne : n' + 1 ≠ 0 := by omega
+     simp only [if_neg hne]
+     have htail : ∀ pr : Pair,Exact
+         (link (step121 (subNodeQ (positionWord d.pos) d.owner.val (n' + 1)
+             (subPrefix d (n' + 1)) pr.1 pr.2)) (ftsSub d v (n' + 1)))
+         (1 + ((n' + 1) * 11 + n' + ((List.range (n' + 1)).map (rootDigit d)).sum))
+         (1 + ((n' + 1) * 11 + n' + ((List.range (n' + 1)).map (rootDigit d)).sum)) := by
+       intro pr
+       exact exact_link (step121_exact (circuit_one_len (by decide)))
+         (fun nxt=>by simpa only [Nat.add_sub_cancel] using ih (by omega) nxt)
+     have hcomb := exact_link (ftsSubLayer_exact d v (n' + 1) cur) htail
+     have heq : (11 + rootDigit d (n' + 1)) +
+         (1 + ((n' + 1) * 11 + n' + ((List.range (n' + 1)).map (rootDigit d)).sum)) =
+         (n' + 1 + 1) * 11 + (n' + 1 + 1 - 1) +
+           ((List.range (n' + 1 + 1)).map (rootDigit d)).sum := by
+       have hrg : ((List.range (n' + 1 + 1)).map (rootDigit d)).sum =
+           ((List.range (n' + 1)).map (rootDigit d)).sum + rootDigit d (n' + 1) := by
+         rw [List.range_succ,List.map_append,List.map_singleton,List.sum_append,
+           List.sum_singleton]
+       omega
+     simpa only [heq] using hcomb
+theorem ftsClimb_exact (d : Draw) (v : CodecValue) (n k idx : Nat) (cur : Node) :
+  Exact (ftsClimb d v n k idx cur) n n:=by
+ induction n generalizing k idx cur with
+ | zero=>exact exact_done cur
+ | succ n ih =>
+  unfold ftsClimb
+  have hcomb:=exact_link
+   (step120_exact (q:=topMerkleQ (positionWord d.pos) k (idx / 2)
+    (orient (idx % 2) cur (sibAt d.pos v k cur)).1
+    (orient (idx % 2) cur (sibAt d.pos v k cur)).2) (circuit_one_len (by decide)))
+   (fun nxt=>ih (k + 1) (idx / 2) nxt)
+  simpa only [Nat.add_comm 1 n] using hcomb
+theorem fts_exact_cost (d : Draw) (v : CodecValue) :
+  Exact (fts d v) (547 + uLog d.pos) (547 + uLog d.pos):=by
+ unfold fts
+ have hsum:=fts_sibling_steps_sum d
+ have hu:=uLog_bounds d.pos
+ have h1:=ftsTerminal_exact d v
+ have h2:=fun v38=>ftsRing_exact d v 38 v38
+ have h3:=fun v0=>ftsSub_exact d v 6 (by decide) v0
+ have h4:=fun (subTop : Pair) =>
+  step120_exact (q:=topOwnerQ (positionWord d.pos) d.owner.val v.nonces.n4.val subTop.1 subTop.2)
+   (circuit_one_len (by decide))
+ have h5:=fun ownerRoot =>
+  exact_link (ftsClimb_exact d v (uLog d.pos - 1) 0 d.owner.val ownerRoot)
+   (fun topNode=>exact_done (orient (d.owner.val / 2 ^ (uLog d.pos - 1)) topNode
+    (sibAt d.pos v (uLog d.pos - 1) topNode)))
+ have hstep45:=fun subTop=>exact_link (h4 subTop) h5
+ have hstep345:=fun v0=>exact_link (h3 v0) hstep45
+ have hstep2345:=fun v38=>exact_link (h2 v38) hstep345
+ have hall:=exact_link h1 hstep2345
+ have heq :
+   (termDigit1 d + termDigit2 d + 1) +
+    (38 * 9 + ((List.range 38).map (ringDigit d)).sum +
+     (6 * 11 + (6 - 1) + ((List.range 6).map (rootDigit d)).sum +
+      (1 + (uLog d.pos - 1 + 0)))) =
+   547 + uLog d.pos:=by
+  omega
+ simpa only [heq] using hall
+theorem reads_chain {ok : Query→ Prop} {mk : Nat→ Node→ Query}
+    (hmk : ∀ i x,ok (mk i x)) (n i : Nat) (x : Node) :
+    Reads ok (chain mk n i x):=by
+  induction n generalizing i x with
+  | zero=>exact read_done x
+  | succ n ih=>exact read_ask (mk i x) _ (hmk i x) (fun y=>ih (i + 1) (project 121 y))
+theorem reads_step121 {ok : Query→ Prop} {q : Query} (hq : ok q) : Reads ok (step121 q) :=
+  read_ask q _ hq (fun _=>read_done _)
+theorem reads_step120 {ok : Query→ Prop} {q : Query} (hq : ok q) : Reads ok (step120 q) :=
+  read_ask q _ hq (fun _=>read_done _)
+theorem ftsTerminal_reads_scope (d : Draw) (v : CodecValue) :
+  Reads (InFtsScope d.pos) (ftsTerminal d v):=by
+ unfold ftsTerminal
+ refine read_link (reads_chain (fun st x=>termChainQ_scope d.pos _ 1 st x) _ _ _) fun _ => ?_
+ refine read_link (reads_chain (fun st x=>termChainQ_scope d.pos _ 2 st x) _ _ _) fun _ => ?_
+ exact reads_step121 (termMergeQ_scope d.pos _ _ _)
+theorem ftsRingStep_reads_scope (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) :
+  Reads (InFtsScope d.pos) (ftsRingStep d v i cur):=by
+ unfold ftsRingStep
+ refine read_link (reads_chain (fun st x=>ringChainQ_scope d.pos i _ st x) _ _ _) fun _ => ?_
+ refine read_link (reads_chain (fun st x=>ringChainQ_scope d.pos i _ st x) _ _ _) fun _ => ?_
+ exact reads_step121 (ringNodeQ_scope d.pos i _ _ _)
+theorem ftsRing_reads_scope (d : Draw) (v : CodecValue) (n : Nat) (cur : Node) :
+  Reads (InFtsScope d.pos) (ftsRing d v n cur):=by
+ induction n generalizing cur with
+ | zero=>exact read_done cur
+ | succ n ih=>exact read_link (ftsRingStep_reads_scope d v n cur) ih
+theorem ftsSubLayer_reads_scope (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) :
+  Reads (InFtsScope d.pos) (ftsSubLayer d v i cur):=by
+ unfold ftsSubLayer
+ refine read_link (reads_chain (fun st x=>subChainQ_scope d.pos _ i _ st x) _ _ _) fun _ => ?_
+ refine read_link (reads_chain (fun st x=>subChainQ_scope d.pos _ i _ st x) _ _ _) fun _ => ?_
+ exact read_done _
+theorem ftsSub_reads_scope (d : Draw) (v : CodecValue) (n : Nat) (cur : Node) :
+   Reads (InFtsScope d.pos) (ftsSub d v n cur):=by
+ induction n generalizing cur with
+ | zero=>exact read_done _
+ | succ n ih =>
+   unfold ftsSub
+   refine read_link (ftsSubLayer_reads_scope d v n cur) fun pr => ?_
+   split
+   · exact read_done pr
+   · exact read_link (reads_step121 (subNodeQ_scope d.pos _ n _ _ _)) ih
+theorem ftsClimb_reads_scope (d : Draw) (v : CodecValue) (n k idx : Nat) (cur : Node) :
+  Reads (InFtsScope d.pos) (ftsClimb d v n k idx cur):=by
+ induction n generalizing k idx cur with
+ | zero=>exact read_done cur
+ | succ n ih =>
+  unfold ftsClimb
+  exact read_link (reads_step120 (topMerkleQ_scope d.pos k _ _ _))
+   (fun nxt=>ih (k + 1) (idx / 2) nxt)
+theorem fts_reads_scope (d : Draw) (v : CodecValue) : Reads (InFtsScope d.pos) (fts d v):=by
+ unfold fts
+ refine read_link (ftsTerminal_reads_scope d v) fun v38 => ?_
+ refine read_link (ftsRing_reads_scope d v 38 v38) fun v0 => ?_
+ refine read_link (ftsSub_reads_scope d v 6 v0) fun subTop => ?_
+ refine read_link (reads_step120 (topOwnerQ_scope d.pos _ _ _ _)) fun ownerRoot => ?_
+ refine read_link (ftsClimb_reads_scope d v _ 0 _ ownerRoot) fun _ => ?_
+ exact read_done _
+theorem fts_reads_noPrf (d : Draw) (v : CodecValue) : Reads NoPrf (fts d v) :=
+ weaker (fts_reads_scope d v) (fun _=>ftsScope_noPrf)
+def evalChain (h : World) (mk : Nat→ Node→ Query) (n i : Nat) (x : Node) : Node :=
+ (play h (chain mk n i x)).2
+theorem play_chain_snd (h : World) (mk : Nat→ Node→ Query) (n i : Nat) (x : Node) :
+  (play h (chain mk n i x)).2=evalChain h mk n i x:=rfl
+theorem evalChain_zero (h : World) (mk : Nat→ Node→ Query) (i : Nat) (x : Node) :
+  evalChain h mk 0 i x=x:=rfl
+theorem evalChain_succ (h : World) (mk : Nat→ Node→ Query) (n i : Nat) (x : Node) :
+  evalChain h mk (n + 1) i x=evalChain h mk n (i + 1) (project 121 (h (mk i x))):=by
+ unfold evalChain
+ conv=>lhs; rw [chain]
+ exact ask_result h (mk i x) (fun y=>chain mk n (i + 1) (project 121 y))
+theorem evalChain_add (h : World) (mk : Nat→ Node→ Query) (a b i : Nat) (x : Node) :
+  evalChain h mk (a + b) i x=evalChain h mk b (i + a) (evalChain h mk a i x):=by
+ induction a generalizing i x with
+ | zero=>simp [evalChain_zero]
+ | succ a ih =>
+  rw [Nat.succ_add,evalChain_succ,evalChain_succ,ih (i + 1)]
+  rw [show i + 1 + a=i + (a + 1) by omega]
+theorem play_step121 (h : World) (q : Query) :
+  play h (step121 q)=([(q,h q)],project 121 (h q)):=rfl
+theorem play_step120 (h : World) (q : Query) :
+  play h (step120 q)=([(q,h q)],project 120 (h q)):=rfl
+def evalRingPair (h : World) (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) : Pair :=
+ let pos:=positionWord d.pos
+ let actEnd:=evalChain h (fun st x=>ringChainQ pos i (ringSite d (i + 1)) st x) 8 0 cur
+ let sibEnd := evalChain h (fun st x => ringChainQ pos i (ringSibSite d i) st x)
+   (ringDigit d i) (8 - ringDigit d i) (chainAt v (6 + i))
+ orient (bit d (6 + i)) actEnd sibEnd
+def evalRingStep (h : World) (d : Draw) (v : CodecValue) (i : Nat) (cur : Node) : Node :=
+ let pr:=evalRingPair h d v i cur
+ project 121 (h (ringNodeQ (positionWord d.pos) i (ringSite d i) pr.1 pr.2))
+end A156.Fts
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window
+structure Pre where
+ lf : Nat
+ coeff : Nat
+ node : Node
+ deriving Inhabited
+structure Row where
+ node : Node
+ chains : List History
+ deriving Inhabited
+def coeffs (seed : Key) (l : Layer) (t g : Nat) : CoreJob Nat:=do
+ let zs ← many (fun j=>call (groupKey seed l.val t g j) (Detach.group_core ..)) 5 0
+ pure (joinRaw zs)
+theorem complete_groups : ∀ l : Layer,(N l.val/4)*4=N l.val:=by decide +kernel
+def fullLeaf (l : Layer) (t lf v : Nat) : CoreJob Row:=do
+ let a:=lengthAt l - 7
+ let w:=alphabet l - 1
+ let ordinary ← many (fun j => walk (fun i x => hash 121 0 l.val t lf j i [x])
+   w 0 (start v lf j)) a 0
+ let es:=ordinary.map History.finish
+ let folds ← many (fun j => walk (fun i x =>
+   let m:=2*((w-1-i)%((a+1)/2))
+   hash 121 1 l.val t lf j i [x,es.getD m 0,es.getD (m+1) 0]) w 0 (start v lf j)) 7 a
+ let nd ← hash 120 2 l.val t lf 0 0 (folds.map History.finish)
+ pure ⟨nd,ordinary++folds⟩
+def sibling (seed : Key) (l : Layer) (t lf : Nat) : CoreJob Pre:=do
+ let coeff ← coeffs seed l t (lf/4)
+ let row ← fullLeaf l t (lf^^^1) coeff
+ pure ⟨lf^^^1,coeff,row.node⟩
+def group (seed : Key) (l : Layer) (t g : Nat) (pre : Pre) : CoreJob (List Row):=do
+ let coeff ← (if pre.lf/4=g then pure pre.coeff else coeffs seed l t g)
+ many (fun j=>if pre.lf=4*g+j then pure ⟨pre.node,[]⟩ else
+  fullLeaf l t (4*g+j) coeff) 4 0
+def rows (seed : Key) (l : Layer) (t : Nat) (pre : Pre) : CoreJob (List Row):=do
+ let gs ← many (fun g=>group seed l t g pre) (N l.val/4) 0
+ pure gs.flatten
+def upper (seed : Key) (lf : Nat) : CoreJob Row:=do
+ let coeff ← coeffs seed 3 0 (lf/4)
+ fullLeaf 3 0 lf coeff
+def fullGroup (seed : Key) (l : Layer) (t g : Nat) : CoreJob (List Node):=do
+ let coeff ← coeffs seed l t g
+ many (fun j=>do
+  let a ← fullLeaf l t (4*g+j) coeff
+  pure a.node) 4 0
+def canon (seed : Key) (l : Layer) (t : Nat) : CoreJob (List Node):=do
+ let gs ← many (fullGroup seed l t) (N l.val/4) 0
+ pure gs.flatten
+variable (h : World) (seed : Key) (l : Layer) (t : Nat)
+def valid (pre : Pre) : Prop :=
+ pre.coeff=eval h (coeffs seed l t (pre.lf/4)) ∧
+ pre.node=(eval h (fullLeaf l t pre.lf pre.coeff)).node
+attribute [local irreducible] fullLeaf coeffs
+theorem prepared (lf : Nat) : valid h seed l t (eval h (sibling seed l t lf)):=by
+ have div : (lf ^^^ 1)/4=lf/4:=by
+  rw [show 4=2^2 by decide,Nat.xor_div_two_pow]
+  simp
+ simp only [sibling,eval_bind,eval_pure,valid,div,and_self]
+theorem group_eq (pre : Pre) (good : valid h seed l t pre) (g : Nat) :
+   (eval h (group seed l t g pre)).map Row.node=eval h (fullGroup seed l t g):=by
+ have eq : eval h (if pre.lf/4=g then pure pre.coeff else coeffs seed l t g) =
+     eval h (coeffs seed l t g):=by
+   split
+   · rename_i found
+     rw [eval_pure,←found]
+     exact good.1
+   rfl
+ simp only [group,eval_bind,eq,eval_many,fullGroup,eval_pure,List.map_map]
+ apply List.map_congr_left
+ intro j hj
+ have small : j < 4:=by simpa using (List.mem_range'_1.mp hj).2
+ simp only [Function.comp_apply]
+ by_cases here : pre.lf=4*g+j
+ · have q : pre.lf/4=g:=by
+     clear good eq hj
+     omega
+   rw [if_pos here,eval_pure,←here,←q,←good.1]
+   exact good.2
+ rw [if_neg here]
+theorem rows_eq (pre : Pre) (good : valid h seed l t pre) :
+  (eval h (rows seed l t pre)).map Row.node=eval h (canon seed l t):=by
+ simp only [rows,canon,eval_bind,eval_pure,eval_many,List.map_flatten,List.map_map,
+  Function.comp_def,group_eq h seed l t pre good]
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window
+def entry (o lf : Nat):=(2*(64*o+lf))%2053
+def child (i site b : Nat):=(site + b*(1027^i % 2053))%2053
+structure Terminal where
+ node : Node
+ one : History
+ two : History
+ deriving Inhabited
+def privateChain (seed : Key) (p j a : Nat) : CoreJob History:=do
+ let z ← call (terminalPRF seed p j a) (terminal_core ..)
+ walk (fun i x=>hash 121 8 0 (bg p 0 0) j a i [x]) 5 0 (project 121 z)
+def bottom (seed : Key) (p j : Nat) : CoreJob Terminal:=do
+ let x ← privateChain seed p j 1
+ let y ← privateChain seed p j 2
+ let z ← hash 121 11 0 (bg p 0 0) j 0 0 [x.finish,y.finish]
+ pure ⟨z,x,y⟩
+abbrev Nodes:=List Node
+abbrev Hist:=List History
+structure Levels where
+ ends : Nodes
+ steps : List Hist
+ deriving Inhabited
+def ringLevel (p i : Nat) (xs : Nodes) : CoreJob (Nodes × Hist):=do
+ let paths ← many (fun j => walk (fun s x => hash 121 6 0 (bg p i 0) j 0 s [x])
+   8 0 (xs.getD j 0)) 2053 0
+ let ys:=paths.map History.finish
+ let zs ← many (fun j => hash 121 7 0 (bg p i 0) j 0 0
+   [ys.getD (child i j 0) 0,ys.getD (child i j 1) 0]) 2053 0
+ pure (zs,paths)
+def subLevel (p o i : Nat) (xs : Nodes) : CoreJob (Nodes × Hist):=do
+ let paths ← many (fun j => walk (fun s x => hash 121 4 i (bg p 0 o) j 0 s [x])
+   11 0 (xs.getD j 0)) (2^(i+1)) 0
+ let ys:=paths.map History.finish
+ let zs ← (if i=0 then pure ys else many (fun j => hash 121 5 i (bg p 0 o) j 0 0
+   [ys.getD (2*j) 0,ys.getD (2*j+1) 0]) (2^i) 0)
+ pure (zs,paths)
+def collect (level : Nat→ Nodes→ CoreJob (Nodes × Hist)) : Nat→ Nodes→ CoreJob Levels
+ | 0,xs=>pure ⟨xs,[]⟩
+ | i+1,xs=>do
+  let z ← level i xs
+  let r ← collect level i z.1
+  pure ⟨r.ends,r.steps++[z.2]⟩
+structure Forest where
+ terminal : List Terminal
+ ring : Levels
+ roots : List Levels
+ deriving Inhabited
+def forest (seed : Key) (p : Position) : CoreJob Forest:=do
+ let pos:=positionWord p
+ let ts ← many (bottom seed pos) 2053 0
+ let rs ← collect (ringLevel pos) 38 (ts.map Terminal.node)
+ let os ← many (fun o => collect (subLevel pos o) 6
+   ((List.range 64).map fun j=>rs.ends.getD (entry o j) 0)) (owners p) 0
+ pure ⟨ts,rs,os⟩
+def ownerPairs (f : Forest) : List Pair :=
+ f.roots.map (fun r=>(r.ends.getD 0 0,r.ends.getD 1 0))
+def ownerCursor (p : Position) (f : Forest) :=
+ startCursor (ownerCtx (positionWord p) (ownerPairs f)) (ownerLog p) (ownerShape (ownerLog p))
+def treeCursor (l : Layer) (t : Nat) (xs : List Node) :=
+ startCursor (treeCtx l.val t xs) (ht l.val) (htShape l.val)
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window
+def words : List Nat→ Nat→ List (List Nat)
+ | [],s=>if s=0 then [[]] else []
+ | c::cs,s=>(List.range (min c s + 1)).flatMap fun j =>
+   (words cs (s-j)).map (j :: ·)
+def guardWord (x : List Nat):=(x.getD 1 0 + x.getD 3 0 + x.getD 5 0)%2
+def roots (b : Nat):=(words [10,10,10,10,10,10] 16).filter (fun w=>guardWord w == b)
+def triples:=words [8,8,8] 9
+def terminalBook:=words [8,8,5,5] 9
+def rootWord (d : Draw) :=
+ let full:=roots (guard d)
+ full.getD (d.root.val*full.length/8112) []
+def endWord (d : Draw):=terminalBook.getD d.terminal.val []
+def ringDigit (d : Draw) (i : Nat) :=
+ if i < 36 then (triples.getD (d.ordinary.val / 52^(i/3) % 52) []).getD (i%3) 0
+ else (endWord d).getD (i-36) 0
+def prefixAt (d : Draw) : Nat→ Nat
+ | 0=>0
+ | k+1=>2*prefixAt d k + bit d k
+def site (d : Draw) : Nat→ Nat
+ | 0=>entry d.owner.val (leaf d)
+ | i+1=>child i (site d i) (bit d (6+i))
+def rootSibling (d : Draw) (i : Nat):=2*prefixAt d i + (1-bit d i)
+def ringSibling (d : Draw) (i : Nat):=child i (site d i) (1-bit d (6+i))
+theorem prefix_leaf (d : Draw) : prefixAt d 6=leaf d:=by
+ simp only [prefixAt,leaf]
+ omega
+def takeChain (x : Levels) (i j c d : Nat) :=
+ opened ((x.steps.getD i []).getD j default) c d
+def ftsChains (d : Draw) (f : Forest) :=
+ let own:=f.roots.getD d.owner.val default
+ let root:=rootWord d
+ let first:=(List.range 6).map (fun i=>takeChain own i (rootSibling d i) 11 (root.getD i 0))
+ let next:=(List.range 38).map (fun i=>takeChain f.ring i (ringSibling d i) 8 (ringDigit d i))
+ let t:=f.terminal.getD (site d 38) default
+ let last:=endWord d
+ first ++ next ++ [opened t.one 5 (last.getD 2 0),opened t.two 5 (last.getD 3 0)]
+theorem fts_count (d : Draw) (f : Forest) : (ftsChains d f).length=46:=by
+ simp [ftsChains]
+def wotsChains (l : Layer) (r : Nat) (row : Row) :=
+ let ds:=unrank l r
+ (List.range (lengthAt l)).map fun j =>
+  opened (row.chains.getD j default) (alphabet l - 1) (ds.getD j 0)
+inductive Basis
+ | fts (f : Forest)
+ | lower (rs : List Row)
+ deriving Inhabited
+structure Selected where
+ basis : Basis
+ pick : Pick
+ rank : Nat
+ deriving Inhabited
+structure Opening where
+ chains : Nodes
+ siblings : Nodes
+ nonce : Nat
+ deriving Inhabited
+structure Body where
+ fts : Opening
+ lower : List Opening
+ upperChains : Nodes
+ upperFirst : Node
+structure Openings where
+ fts : Opening
+ layers : List Opening
+def ownerOpening (d : Draw) (x : Selected) : Opening :=
+ let f:=match x.basis with | .fts f=>f | _=>default
+ let a:=openPair x.pick (route (ownerLog d.pos) d.owner.val)
+ ⟨ftsChains d f,a.1,a.2⟩
+def lowerOpening (p : Position) (l : Layer) (r : Nat) (x : Selected) : Opening :=
+ let rs:=match x.basis with | .lower rs=>rs | _=>[]
+ let lf:=leafAt p l
+ let a:=auth l.val lf (rs.map Row.node) x.pick
+ ⟨wotsChains l r (rs.getD lf default),a.1,a.2⟩
+def body (d : Draw) (t : Top) (xs : List Selected) (topRow : Row) : Body :=
+ let x:=fun i=>xs.getD i default
+ ⟨ownerOpening d (x 0),
+  [lowerOpening d.pos 0 (x 0).rank (x 1),lowerOpening d.pos 1 (x 1).rank (x 2),
+   lowerOpening d.pos 2 (x 2).rank (x 3)],
+  wotsChains 3 (x 3).rank topRow,t.first d.pos.f3⟩
+def complete (p : Pick) (d : Draw) (b : Body) : Openings :=
+ let a:=openPair p (pathBits 3 d.pos.f3.val)
+ ⟨b.fts,b.lower ++ [⟨b.upperChains,b.upperFirst::a.1,a.2⟩]⟩
+def joinedChains (o : Openings):=o.fts.chains ++ o.layers.flatMap Opening.chains
+abbrev Renderer:=(r : Salt)→ Draw→ Body→ {v : Codec.CodecValue // v.salt=r.toFin}
+abbrev Packer:=(r : Salt)→ Draw→ Openings→ {v : Codec.CodecValue // v.salt=r.toFin}
+def renderWith (pack : Packer) (p : Pick) : Renderer :=
+ fun r d b=>pack r d (complete p d b)
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window A156.Trace A156.Detach A156.Paid
+structure Material where
+ prior : Pre
+ pending : Pre
+ paused : Option (Basis × Cursor)
+ pick : Pick
+ saved : List Selected
+ deriving Inhabited
+def blank : Material:=⟨default,default,none,default,[]⟩
+def prepare (k : Key) (p : Position) (l : Layer) (x : Material) : CoreJob (Material × Node):=do
+ let prior ← sibling k l (treeAt p l) (leafAt p l)
+ pure ({x with pending:=prior},prior.node)
+def lower (l : Layer) : Layer:=⟨l.val-1,by omega⟩
+def launch (k : Key) (p : Position) (l : Layer) (x : Material) : CoreJob (Basis × Cursor) :=
+ match x.paused with
+ | some live=>pure live
+ | none =>
+  if l=0 then do
+   let f ← forest k p
+   pure (.fts f,ownerCursor p f)
+  else do
+   let v:=lower l
+   let t:=treeAt p v
+   let rs ← rows k v t x.prior
+   pure (.lower rs,treeCursor v t (rs.map Row.node))
+def pause (x : Material) (b : Basis) (c : Cursor) (p : Pick) : Material :=
+ {x with paused:=some (b,c),pick:=p}
+def pull (k : Key) (p : Position) (l : Layer) (x : Material) : CoreJob (Option (Material × Pair)):=do
+ let live ← launch k p l x
+ let found ← advance live.2
+ pure (found.map (fun y=>(pause x live.1 y.1 y.2,nodes y.2)))
+def save (x : Material) (r : Nat) : Material :=
+ let b:=(x.paused.map Prod.fst).getD default
+ ⟨x.pending,default,none,default,x.saved ++ [⟨b,x.pick,r⟩]⟩
+def finish (render : Renderer) (k : Key) (t : Top) (r : Salt) (d : Draw) (x : Material) :
+  CoreJob {v : Codec.CodecValue // v.salt=r.toFin}:=do
+ let topRow ← upper k d.pos.f3.val
+ pure (render r d (body d t x.saved topRow))
+def signer (render : Renderer) : Signer Material where
+ chooseTop rs:=(choose rs).run
+ init _ _ _ _:=blank
+ prepare k _ d l x:=(prepare k d.pos l x).run
+ next k _ d l x _:=(pull k d.pos l x).run
+ save x _ _ r:=save x r
+ finish k t r d x:=(finish render k t r d x).run
+attribute [local irreducible] choose prepare pull finish blank topMatch searchM
+variable (render : Renderer) (sk : Secret)
+theorem policy : Policy (signer render) sk :=
+ ⟨matcher_of (k:=seedOf sk) (signer render) (fun rs=>(choose rs).away),
+  fun _ d l _ x=>(prepare (seedOf sk) d.pos l x).away,
+  fun _ d l x _=>(pull (seedOf sk) d.pos l x).away⟩
+theorem detached : Detached (signer render) sk:=Detach.detached (policy render sk)
+theorem matcher_noPrf : Matcher (signer render) (seedOf sk) NoPrf :=
+ matcher_of (k:=seedOf sk) (signer render) (fun rs=>(choose rs).noPrf)
+theorem prepare_noPrf (t : Top) (d : Draw) (l : Layer) (x : Material) :
+  Reads NoPrf ((signer render).prepare (seedOf sk) t d l x) :=
+ (prepare (seedOf sk) d.pos l x).noPrf
+theorem next_noPrf (t : Top) (d : Draw) (l : Layer) (x : Material) (nd : Node) :
+  Reads NoPrf ((signer render).next (seedOf sk) t d l x nd) :=
+ (pull (seedOf sk) d.pos l x).noPrf
+theorem finish_noPrf (t : Top) (r : Salt) (d : Draw) (x : Material) :
+  Reads NoPrf ((signer render).finish (seedOf sk) t r d x) :=
+ (finish render (seedOf sk) t r d x).noPrf
+theorem finish_away (t : Top) (r : Salt) (d : Draw) (x : Material) :
+  Reads Away ((signer render).finish (seedOf sk) t r d x) :=
+ (finish render (seedOf sk) t r d x).away
+theorem background : Separate (Detach.background (signer render) sk) :=
+ background_separate (detached render sk)
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window A156.Trace A156.Paid
+def testAt (l : Layer) (tree leaf : Nat) (q : Pair) : Query :=
+ let ns:=[q.1,q.2]
+ one (4 + l.val*2^8 + leaf*2^12 + hi ns*2^48 + tree*2^64 + payload ns*2^128)
+theorem testAt_address (p : Position) (l : Layer) :
+  wotsKey p l=testAt l (treeAt p l) (leafAt p l):=rfl
+def accepts (h : World) (l : Layer) (tree leaf : Nat) (nd : Node) : Nat→ Nat→ Cursor→ Bool
+ | 0,_,_=>false
+ | n+1,j,c =>
+  match eval h (advance c) with
+  | none=>false
+  | some (c',q) =>
+   let verdict:=judge l nd (h (testAt l tree leaf (nodes q)))
+   if verdict = .take then true else
+    match transition j verdict with
+    | none=>false
+    | some j' => accepts h l tree leaf nd n j' c'
+variable (h : World) (k : Key) (p : Position) (l : Layer)
+attribute [local irreducible] advance rows forest treeCursor ownerCursor fullLeaf judge
+theorem paused (x : Material) (b : Basis) (c : Cursor) (q : Pick) :
+  eval h (launch k p l (pause x b c q))=(b,c):=by
+ rw [launch]
+ rfl
+theorem step (x : Material) :
+  (play h (pull k p l x).run).2 =
+   (eval h (advance (eval h (launch k p l x)).2)).map (fun y =>
+    (pause x (eval h (launch k p l x)).1 y.1 y.2,nodes y.2)):=by
+ change eval h (pull k p l x)=_
+ simp only [pull,eval_bind,eval_pure]
+attribute [local irreducible] launch pull
+theorem mirror (nd : Node) (n j : Nat) (x : Material) :
+   let win:=(play h (search (fun y=>(pull k p l y).run) p l nd n j x)).2
+   win.isSome=accepts h l (treeAt p l) (leafAt p l) nd n j (eval h (launch k p l x)).2 ∧
+   ∀ y q,win=some (y,q)→ y.pending=x.pending:=by
+ induction n generalizing x j with
+ | zero=>simp [search,play,accepts]
+ | succ n ih =>
+   dsimp only
+   rw [search,link_result,step,accepts]
+   cases current : eval h (advance (eval h (launch k p l x)).2) with
+   | none=>simp [play]
+   | some v =>
+     obtain ⟨c,q⟩:=v
+     simp only [Option.map_some,ask_result,testAt_address]
+     split
+     · simp [play,pause]
+     split
+     · rename_i eq
+       simp [play,eq]
+     rename_i j' eq
+     rw [eq]
+     have next := ih j' (pause x (eval h (launch k p l x)).1 c q)
+     rw [paused] at next
+     exact next
+def canonical (h : World) (k : Key) (p : Position) (l : Layer) :=
+ if l=0 then ownerCursor p (eval h (forest k p))
+ else treeCursor (lower l) (treeAt p (lower l))
+  (eval h (canon k (lower l) (treeAt p (lower l))))
+def Ready (x : Material) : Prop :=
+ x.paused=none∧(l ≠ 0→ valid h k (lower l) (treeAt p (lower l)) x.prior)
+theorem launch_eq (x : Material) (ok : Ready h k p l x) :
+   (eval h (launch k p l x)).2=canonical h k p l:=by
+ rw [launch,ok.1,canonical]
+ by_cases e : l=0
+ · simp only [e,if_true,eval_bind,eval_pure]
+ simp only [e,if_false,eval_bind,eval_pure,rows_eq _ _ _ _ _ (ok.2 e)]
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window A156.Trace
+variable (h : World) (k : Key) (t : Top) (p : Position) (l : Layer)
+def siblingAt (tree lf : Nat) :=
+ if l=3 then t.first ⟨lf%412,Nat.mod_lt _ (by decide)⟩
+ else (eval h (sibling k l tree lf)).node
+def atPosition :=
+ accepts h l (treeAt p l) (leafAt p l) (siblingAt h k t l (treeAt p l) (leafAt p l))
+  (limit l) 13 (canonical h k p l)
+def above (tree : Nat) :=
+ let width:=2^ht l.val
+ accepts h l (tree/width) (tree%width) (siblingAt h k t l (tree/width) (tree%width))
+  (limit l) 13 (treeCursor (lower l) tree (eval h (canon k (lower l) tree)))
+def gates : Gates :=
+ ⟨fun u=>atPosition h k t u 0,above h k t 1,above h k t 2,above h k t 3⟩
+theorem tree_indices (nonzero : l ≠ 0) :
+  treeAt p (lower l) / 2^ht l.val=treeAt p l ∧
+  treeAt p (lower l) % 2^ht l.val=leafAt p l:=by
+ have all : ∀ i : Layer,i ≠ 0→ i=1∨i=2∨i=3:=by decide +kernel
+ rcases all l nonzero with rfl|rfl|rfl <;>
+  simp [show lower 1=0 by rfl,show lower 2=1 by rfl,show lower 3=2 by rfl,ht,treeAt,leafAt] <;> omega
+attribute [local irreducible] sibling canon forest lower accepts treeCursor ownerCursor
+theorem indexed (nonzero : l ≠ 0) :
+  atPosition h k t p l=above h k t l (treeAt p (lower l)):=by
+ obtain ⟨htree,hlf⟩:=tree_indices p l nonzero
+ simp only [atPosition,canonical,nonzero,if_false,above,htree,hlf]
+def readyAt (x : Material) : Material :=
+ if l=3 then x else {x with pending:=eval h (sibling k l (treeAt p l) (leafAt p l))}
+theorem staged (x : Material) (ok : Ready h k p l x) : Ready h k p l (readyAt h k p l x):=by
+ unfold readyAt
+ split <;> exact ok
+theorem preserved (x : Material) (e : l ≠ 3) :
+  valid h k l (treeAt p l) (readyAt h k p l x).pending:=by
+ rw [readyAt,if_neg e]
+ exact prepared h k l (treeAt p l) _
+def beginStage (t : Top) (x : Material) :=
+ if l=3 then (Plan.done (x,t.first p.f3) : Job (Material × Node))
+ else (prepare k p l x).run
+theorem initial (x : Material) : (play h (beginStage k p l t x)).2 =
+   (readyAt h k p l x,siblingAt h k t l (treeAt p l) (leafAt p l)):=by
+ rw [beginStage,readyAt,siblingAt]
+ split
+ · subst l
+   have p3 : (⟨p.f3.val%412,Nat.mod_lt _ (by decide)⟩ : Fin 412) = p.f3 :=
+     Fin.ext (Nat.mod_eq_of_lt p.f3.isLt)
+   change (x,t.first p.f3)=(x,t.first ⟨p.f3.val%412,Nat.mod_lt _ (by decide)⟩)
+   rw [p3]
+ change eval h (prepare k p l x)=_
+ simp only [prepare,eval_bind,eval_pure]
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window A156.Trace A156.Detach A156.Paid
+open A156.Codec (CodecValue)
+variable (render : Renderer) (h : World) (k : Key) (t : Top) (d : Draw) (l : Layer)
+attribute [local irreducible] prepare pull finish launch accepts choose upper search save readyAt
+ sibling siblingAt canonical lower body rows
+def Stored (p : Position) (l : Layer) (x : Material) :=
+ x.paused=none∧(l ≠ 3→ valid h k l (treeAt p l) x.prior)
+def live (x : Material) :=
+ search (fun y=>(pull k d.pos l y).run) d.pos l
+  (siblingAt h k t l (treeAt d.pos l) (leafAt d.pos l)) (limit l) 13 (readyAt h k d.pos l x)
+theorem stage_gate (x : Material) (ok : Ready h k d.pos l x)
+  (f : Material→ Job (Nat ⊕ CodecValue)) (afterCode : Option Nat)
+  (rest : ∀ y,Stored h k d.pos l y→ outcome (play h (f y)).2=afterCode) :
+  outcome (play h (stage (signer render) k t d l x f)).2 =
+   if atPosition h k t d.pos l then afterCode else some l.val:=by
+ let p:=d.pos
+ let nd:=siblingAt h k t l (treeAt d.pos l) (leafAt d.pos l)
+ have sh:=mirror h k d.pos l nd (limit l) 13 (readyAt h k d.pos l x)
+ rw [launch_eq h k d.pos l _ (staged h k d.pos l x ok)] at sh
+ change ((play h (live h k t d l x)).2.isSome=atPosition h k t d.pos l) ∧
+  (∀ y q,(play h (live h k t d l x)).2=some (y,q)→
+   y.pending=(readyAt h k d.pos l x).pending) at sh
+ have pre : (if l=3 then (Plan.done (x,t.first d.pos.f3) : Job (Material × Node))
+   else (signer render).prepare k t d l x)=beginStage k p l t x:=rfl
+ have next (w : Node) : (fun y=>(signer render).next k t d l y w) =
+   (fun y=>(pull k d.pos l y).run):=rfl
+ unfold stage
+ rw [pre,link_result,initial,link_result,next,←sh.1]
+ unfold live at sh
+ unfold p
+ unfold live
+ generalize (play h (search (fun y=>(pull k d.pos l y).run) d.pos l
+  (siblingAt h k t l (treeAt d.pos l) (leafAt d.pos l)) (limit l) 13 (readyAt h k d.pos l x))).2=win at *
+ cases win with
+ | none=>simp only [done_result,outcome,Option.isSome_none,Bool.false_eq_true,if_false]
+ | some z =>
+  obtain ⟨u,b⟩:=z
+  simp only [Option.isSome_some,if_true,ask_result]
+  apply rest
+  change Stored h k d.pos l (save u _)
+  unfold Stored
+  rw [save]
+  exact ⟨rfl,fun e=>by
+   change valid h k l (treeAt d.pos l) u.pending
+   rw [sh.2 u b rfl]
+   exact preserved h k d.pos l x e⟩
+theorem code_eq (p : Position) :
+  code (gates h k t) p =
+   if atPosition h k t p 0 then
+    if atPosition h k t p 1 then
+     if atPosition h k t p 2 then
+      if atPosition h k t p 3 then none else some 3
+     else some 2
+    else some 1
+   else some 0:=by
+ rw [indexed h k t p 1 (by decide),indexed h k t p 2 (by decide),indexed h k t p 3 (by decide)]
+ unfold lower
+ rfl
+theorem agrees (rs : List Node) :
+  Agrees h (gates h k t) (attempt (signer render) k rs t):=by
+ intro r a
+ rw [code_eq]
+ unfold attempt
+ refine stage_gate render h k t a 0 _ ⟨rfl,fun ne=>(ne rfl).elim⟩ _ _ ?_
+ intro x hx
+ have xReady : Ready h k a.pos 1 x:=by
+  unfold Ready lower
+  exact ⟨hx.1,fun _=>hx.2 (by decide)⟩
+ refine stage_gate render h k t a 1 x xReady _ _ ?_
+ intro y hy
+ have yReady : Ready h k a.pos 2 y:=by
+  unfold Ready lower
+  exact ⟨hy.1,fun _=>hy.2 (by decide)⟩
+ refine stage_gate render h k t a 2 y yReady _ _ ?_
+ intro z hz
+ have zReady : Ready h k a.pos 3 z:=by
+  unfold Ready lower
+  exact ⟨hz.1,fun _=>hz.2 (by decide)⟩
+ refine stage_gate render h k t a 3 z zReady _ _ ?_
+ intro w _
+ rw [link_result,done_result]
+ rfl
+attribute [local irreducible] table attempt topRows
+theorem available (sk : Secret) (rs : List Node)
+  (found : (play h (table (signer render) (seedOf sk))).2=(rs,some t)) :
+  Detach.Available (signer render) sk (⟨t.target,gates h (seedOf sk) t,starts sk h⟩) h :=
+ ⟨rs,t,found,rfl,fun _=>rfl,agrees render h (seedOf sk) t rs⟩
+theorem hasSheet (render : Renderer) (sk : Secret) (h : World)
+  (someTop : (play h (table (signer render) (seedOf sk))).2.2 ≠ none) :
+  HasSheet (Detach.background (signer render) sk h):=by
+ apply (usable_iff h).mpr
+ cases e : (play h (table (signer render) (seedOf sk))).2 with
+ | mk rs q =>
+  cases q with
+  | none=>rw [e] at someTop; contradiction
+  | some w=>exact ⟨_,available render h w sk rs e⟩
+theorem sheet_iff (render : Renderer) (sk : Secret) (h : World) :
+  HasSheet (Detach.background (signer render) sk h) ↔
+   (play h (table (signer render) (seedOf sk))).2.2 ≠ none:=by
+ refine ⟨?_,hasSheet render sk h⟩
+ intro good
+ obtain ⟨_,_,_,found,_⟩:=(usable_iff h).mp good
+ rw [found]
+ simp
+end A156.Frozen
+end
+section
+namespace A156.Fts
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace A156.Detach
+open A156.Codec (CodecValue)
+open A156.Frozen (CoreJob History Terminal Levels Forest VT Pick Ctx)
+theorem lexWords_eq_frozen_words : lexWords=A156.Frozen.words:=by
+ funext cs s
+ induction cs generalizing s with
+ | nil=>rfl
+ | cons c cs ih =>
+  unfold lexWords A156.Frozen.words
+  congr 1
+  funext j
+  rw [ih]
+theorem c52_eq_frozen_triples : c52List=A156.Frozen.triples:=by
+ unfold c52List A156.Frozen.triples
+ rw [lexWords_eq_frozen_words]
+theorem c178_eq_frozen_terminalBook : c178List=A156.Frozen.terminalBook:=by
+ unfold c178List A156.Frozen.terminalBook
+ rw [lexWords_eq_frozen_words]
+theorem guardWord_eq_frozen : guardWord=A156.Frozen.guardWord:=rfl
+theorem rootFullList_eq_frozen_roots (d : Draw) :
+  rootFullList (guard d)=A156.Frozen.roots (guard d):=by
+ have hg : guard d % 2=guard d:=by
+  have h:=(guard_rule d).2
+  omega
+ unfold rootFullList A156.Frozen.roots
+ rw [lexWords_eq_frozen_words,guardWord_eq_frozen,hg]
+theorem rootWord_eq_frozen (d : Draw) :
+  rootWord (guard d) d.root.val=A156.Frozen.rootWord d:=by
+ rw [rootWord_eq_getD (guard d) d.root,rootFullList_eq_frozen_roots d]
+ rfl
+theorem ringDigit_eq_frozen (d : Draw) (i : Nat) :
+  ringDigit d i=A156.Frozen.ringDigit d i:=by
+ unfold ringDigit ordinaryTriple terminalWord A156.Frozen.ringDigit A156.Frozen.endWord
+ rw [c52_eq_frozen_triples,c178_eq_frozen_terminalBook]
+theorem termDigits_eq_frozen (d : Draw) :
+  termDigit1 d=(A156.Frozen.endWord d).getD 2 0 ∧
+  termDigit2 d=(A156.Frozen.endWord d).getD 3 0:=by
+ unfold termDigit1 termDigit2 terminalWord A156.Frozen.endWord
+ rw [c178_eq_frozen_terminalBook]
+ exact ⟨rfl,rfl⟩
+theorem bg_eq_frozen : bg=A156.Frozen.bg:=rfl
+theorem uLog_eq_frozen_ownerLog (p : Position) : uLog p=A156.Frozen.ownerLog p:=by
+ unfold uLog A156.Frozen.ownerLog f1 f3 A156.Frozen.shorten A156.Frozen.deep
+ by_cases h1 : p.f1.val < 960 <;> by_cases h3 : p.f3.val < 312
+ · simp [h1,h3,show ¬ 960 ≤ p.f1.val by omega,show ¬ 312 ≤ p.f3.val by omega]
+ · simp [h1,h3,show ¬ 960 ≤ p.f1.val by omega,show 312 ≤ p.f3.val by omega]
+ · simp [h1,h3,show 960 ≤ p.f1.val by omega,show ¬ 312 ≤ p.f3.val by omega]
+ · simp [h1,h3,show 960 ≤ p.f1.val by omega,show 312 ≤ p.f3.val by omega]
+theorem ringChild_eq_frozen (i site b : Nat) (hb : b < 2) :
+  ringChild i site b=A156.Frozen.child i site b :=
+ ringChild_bit_eq_mod i site b hb
+theorem subPrefix_eq_frozen (d : Draw) (k : Nat) : subPrefix d k=A156.Frozen.prefixAt d k:=by
+ induction k with
+ | zero=>rfl
+ | succ k ih=>simp [subPrefix,A156.Frozen.prefixAt,ih]
+theorem ringSite_eq_frozen (d : Draw) (i : Nat) : ringSite d i=A156.Frozen.site d i:=by
+ induction i with
+ | zero=>rfl
+ | succ i ih =>
+  simp only [ringSite,A156.Frozen.site,ih]
+  exact ringChild_eq_frozen i _ _ (bit_lt_two d (6 + i))
+theorem subSib_eq_frozen (d : Draw) (k : Nat) : subSib d k=A156.Frozen.rootSibling d k:=by
+ simp [subSib,A156.Frozen.rootSibling,subPrefix_eq_frozen]
+theorem ringSibSite_eq_frozen (d : Draw) (i : Nat) :
+  ringSibSite d i=A156.Frozen.ringSibling d i:=by
+ simp only [ringSibSite,A156.Frozen.ringSibling,ringSite_eq_frozen]
+ have hb:=bit_lt_two d (6 + i)
+ exact ringChild_eq_frozen i _ _ (by omega)
+theorem ownerShape_matched_eq (p : Position) (k d i : Nat)
+   (hk : k + 1 + d=uLog p) (hi : i < 2 ^ d) :
+   let u:=uLog p
+   match A156.Frozen.shape 4 (2 ^ u) (k + 1) d i with
+   | .join b _ _ _=>b=Route156.matched (f1 p) (f3 p) k
+   | .tip _=>False:=by
+ have hu:=uLog_bounds p
+ have hnotTip : ¬ (k=0∧2 ^ uLog p ≤ 2 * i):=by
+   intro ⟨hk0,hge⟩
+   have huEq : uLog p=d + 1:=by omega
+   rw [huEq,Nat.pow_succ'] at hge
+   omega
+ have hnotShallow : ¬ (k=1∧2 ^ uLog p ≤ 4 * i):=by
+   intro ⟨hk1,hge⟩
+   have huEq : uLog p=d + 2:=by omega
+   rw [huEq,Nat.pow_succ',Nat.pow_succ'] at hge
+   omega
+ simp only [A156.Frozen.shape,if_neg hnotTip]
+ have hcheck : ∀ s t : Route156.Flag, ∀ k' d' : Fin 6,
+     k'.val + 1 + d'.val=4 + s.val + t.val→
+     (if k'.val=0 then 0 else A156.Frozen.mBit 4 (d'.val + 1))=Route156.matched s t k'.val:=by
+   decide +kernel
+ have hcond : (k=0∨k=1∧2 ^ uLog p ≤ 4 * i) ↔ k=0:=by
+   constructor
+   · rintro (rfl | h)
+     · rfl
+     · exact False.elim (hnotShallow h)
+   · exact Or.inl
+ simp only [hcond]
+ exact hcheck (f1 p) (f3 p) ⟨k,by omega⟩ ⟨d,by omega⟩ hk
+theorem project_lt (bits : Nat) (hb : bits ≤ 121) (a : Answer) :
+  (project bits a).toNat < 156 * 2 ^ bits:=by
+ unfold project
+ have h1 : a.toNat % 2 ^ bits < 2 ^ bits:=Nat.mod_lt _ (Nat.pow_pos (by decide))
+ have h2 : a.toNat / 2 ^ 128 % 2 ^ 64 % 156 < 156:=Nat.mod_lt _ (by decide)
+ have hmul : (a.toNat / 2 ^ 128 % 2 ^ 64 % 156 + 1) * 2 ^ bits ≤ 156 * 2 ^ bits :=
+  Nat.mul_le_mul_right _ h2
+ rw [Nat.add_mul,Nat.one_mul] at hmul
+ have hpow : 2 ^ bits ≤ 2 ^ 121:=Nat.pow_le_pow_right (by decide) hb
+ have hlt129 : 156 * 2 ^ bits < 2 ^ 129:=by
+  have : 156 * 2 ^ bits ≤ 156 * 2 ^ 121:=Nat.mul_le_mul_left 156 hpow
+  exact Nat.lt_of_le_of_lt this (by decide +kernel : 156 * 2 ^ 121 < 2 ^ 129)
+ rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
+ omega
+theorem eval_hash121 (h : World) (k l t idx arg step : Nat) (ns : List Node) :
+  A156.Frozen.eval h (A156.Frozen.hash 121 k l t idx arg step ns) =
+   project 121 (h (circuit k l t idx arg step ns)):=rfl
+theorem walk_hash121_spec (h : World) (mk : Nat→ Node→ Query)
+   (step : Nat→ Node→ CoreJob Node)
+   (hstep : ∀ s x,A156.Frozen.eval h (step s x)=project 121 (h (mk s x)))
+   (n i : Nat) (init : Node) :
+   let hist:=A156.Frozen.eval h (A156.Frozen.walk step n i init)
+   hist.finish=evalChain h mk n i init ∧
+   hist.values.length=n + 1 ∧
+   (∀ m ≤ n,hist.values.getD m 0=evalChain h mk m i init) ∧
+   (init.toNat < 156 * 2 ^ 121→ ∀ m ≤ n,(hist.values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ induction n generalizing i init with
+ | zero =>
+   refine ⟨rfl,rfl,?_,?_⟩
+   · intro m hm
+     have hm0 : m=0:=by omega
+     subst hm0; rfl
+   · intro hinit m hm
+     have hm0 : m=0:=by omega
+     subst hm0; exact hinit
+ | succ n ih =>
+   have hrec:=ih (i + 1) (project 121 (h (mk i init)))
+   have hwalk : A156.Frozen.eval h (A156.Frozen.walk step (n + 1) i init) =
+       let z:=A156.Frozen.eval h (A156.Frozen.walk step n (i + 1) (project 121 (h (mk i init))))
+       ⟨z.finish,init :: z.values⟩:=by
+     conv=>lhs; arg 2; rw [A156.Frozen.walk]
+     rw [A156.Frozen.eval_bind,hstep i init,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+   have hfin : (A156.Frozen.eval h (A156.Frozen.walk step (n + 1) i init)).finish =
+       (A156.Frozen.eval h (A156.Frozen.walk step n (i + 1) (project 121 (h (mk i init))))).finish:=by
+     rw [hwalk]
+   have hvals : (A156.Frozen.eval h (A156.Frozen.walk step (n + 1) i init)).values =
+       init :: (A156.Frozen.eval h (A156.Frozen.walk step n (i + 1) (project 121 (h (mk i init))))).values:=by
+     rw [hwalk]
+   refine ⟨by rw [hfin,hrec.1,evalChain_succ],by rw [hvals,List.length_cons,hrec.2.1],?_,?_⟩
+   · intro m hm
+     rw [hvals]
+     cases m with
+     | zero=>rfl
+     | succ m' =>
+       simp only [List.getD_eq_getElem?_getD,List.getElem?_cons_succ]
+       rw [evalChain_succ]
+       exact hrec.2.2.1 m' (by omega)
+   · intro hinit m hm
+     rw [hvals]
+     cases m with
+     | zero=>exact hinit
+     | succ m' =>
+       simp only [List.getD_eq_getElem?_getD,List.getElem?_cons_succ]
+       exact hrec.2.2.2 (project_lt 121 (Nat.le_refl _) _) m' (by omega)
+theorem evalChain_opened_walk (h : World) (mk : Nat→ Node→ Query)
+  (step : Nat→ Node→ CoreJob Node)
+  (hstep : ∀ s x,A156.Frozen.eval h (step s x)=project 121 (h (mk s x)))
+  (n i d : Nat) (hd : d ≤ n) (init : Node) :
+  let hist:=A156.Frozen.eval h (A156.Frozen.walk step n i init)
+  evalChain h mk d (i + (n - d)) (A156.Frozen.opened hist n d)=hist.finish:=by
+ have hs:=walk_hash121_spec h mk step hstep n i init
+ dsimp only
+ unfold A156.Frozen.opened
+ rw [hs.2.2.1 (n - d) (by omega),hs.1,← evalChain_add,show n - d + d=n by omega]
+private theorem list_getD_map_range' {α : Type} [Inhabited α] (f : Nat → α) (n i k : Nat)
+    (hk : k < n) (dflt : α) :
+    ((List.range' i n).map f).getD k dflt = f (i + k) := by
+  rw [List.getD_eq_getElem?_getD,List.getElem?_map,
+    List.getElem?_range' hk, Option.map_some, Option.getD_some]
+  simp
+private theorem eval_many_getD {α : Type} [Inhabited α] (h : World) (f : Nat→ CoreJob α)
+    (n k : Nat) (hk : k < n) (dflt : α) :
+    (A156.Frozen.eval h (A156.Frozen.many f n 0)).getD k dflt=A156.Frozen.eval h (f k):=by
+  rw [A156.Frozen.eval_many, list_getD_map_range' _ n 0 k hk dflt, Nat.zero_add]
+private theorem eval_many_length {α : Type} (h : World) (f : Nat→ CoreJob α) (n i : Nat) :
+    (A156.Frozen.eval h (A156.Frozen.many f n i)).length=n:=by
+  rw [A156.Frozen.eval_many,List.length_map,List.length_range']
+private theorem eval_collect_steps_length
+  (h : World) (level : Nat→ List Node→ CoreJob (List Node × List History))
+  (n : Nat) (xs : List Node) :
+  (A156.Frozen.eval h (A156.Frozen.collect level n xs)).steps.length=n:=by
+ induction n generalizing xs with
+ | zero=>rfl
+ | succ n ih =>
+  simp only [A156.Frozen.collect,A156.Frozen.eval_bind,A156.Frozen.eval_pure,
+   List.length_append,List.length_singleton,ih]
+private theorem eval_collect_succ
+   (h : World) (level : Nat→ List Node→ CoreJob (List Node × List History))
+   (n : Nat) (xs : List Node) :
+   let z:=A156.Frozen.eval h (level n xs)
+   let r:=A156.Frozen.eval h (A156.Frozen.collect level n z.1)
+   let full:=A156.Frozen.eval h (A156.Frozen.collect level (n + 1) xs)
+   full.ends=r.ends ∧
+   (∀ i < n,full.steps.getD i []=r.steps.getD i []) ∧
+   full.steps.getD n []=z.2:=by
+ have hfull : A156.Frozen.eval h (A156.Frozen.collect level (n + 1) xs) =
+     let z:=A156.Frozen.eval h (level n xs)
+     let r:=A156.Frozen.eval h (A156.Frozen.collect level n z.1)
+     ⟨r.ends,r.steps ++ [z.2]⟩:=by
+   simp only [A156.Frozen.collect,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+ have hlen:=eval_collect_steps_length h level n (A156.Frozen.eval h (level n xs)).1
+ rw [hfull]
+ refine ⟨rfl,?_,?_⟩
+ · intro i hi
+   simp only [List.getD_eq_getElem?_getD]
+   rw [List.getElem?_append_left (by omega)]
+ · simp only [List.getD_eq_getElem?_getD]
+   rw [List.getElem?_append_right (by omega),hlen,Nat.sub_self]
+   rfl
+private theorem ringLevel_body_eq (h : World) (d : Draw) (v : CodecValue)
+   (i : Nat) (hi : i < 38) (xs : List Node) (paths : List History)
+   (hpaths_len : paths.length=2053)
+   (hpaths_get : ∀ j < 2053,paths.getD j default =
+     A156.Frozen.eval h (A156.Frozen.walk
+       (fun s x=>A156.Frozen.hash 121 6 0 (A156.Frozen.bg (positionWord d.pos) i 0) j 0 s [x])
+       8 0 (xs.getD j 0)))
+   (hchain : chainAt v (6 + i) =
+     A156.Frozen.opened (paths.getD (A156.Frozen.ringSibling d i) default) 8 (ringDigit d i)) :
+   (play h (ftsRingStep d v i (xs.getD (A156.Frozen.site d (i + 1)) 0))).2 =
+     let ys:=paths.map History.finish
+     project 121 (h (circuit 7 0 (A156.Frozen.bg (positionWord d.pos) i 0) (ringSite d i) 0 0
+       [ys.getD (A156.Frozen.child i (ringSite d i) 0) 0,
+        ys.getD (A156.Frozen.child i (ringSite d i) 1) 0])):=by
+ have hsAct:=ringSite_lt d (i + 1)
+ have hsSib:=ringSibSite_lt d i
+ have hb:=bit_lt_two d (6 + i)
+ have hdig:=ringDigit_le d i hi
+ let pos:=positionWord d.pos
+ let p:=ringSite d i
+ let act:=ringSite d (i + 1)
+ let sib:=ringSibSite d i
+ let ys:=paths.map History.finish
+ have hys_get : ∀ j < 2053,ys.getD j 0 =
+     evalChain h (fun s x=>ringChainQ pos i j s x) 8 0 (xs.getD j 0):=by
+   intro j hj
+   dsimp only [ys]
+   rw [List.getD_eq_getElem?_getD,List.getElem?_map,
+     List.getElem?_eq_getElem (by omega : j < paths.length)]
+   have hpj : paths[j]'(by omega) = paths.getD j default := by
+     rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by omega)]
+     simp only [Option.getD_some]
+   rw [Option.map_some,Option.getD_some,hpj,hpaths_get j hj]
+   exact (walk_hash121_spec h (fun s x=>ringChainQ pos i j s x)
+     (fun s x=>A156.Frozen.hash 121 6 0 (A156.Frozen.bg pos i 0) j 0 s [x])
+     (fun _ _=>rfl) 8 0 (xs.getD j 0)).1
+ have hact_end : evalChain h (fun s x=>ringChainQ pos i act s x) 8 0
+     (xs.getD (A156.Frozen.site d (i + 1)) 0)=ys.getD act 0:=by
+   rw [← ringSite_eq_frozen d (i + 1),hys_get act hsAct]
+ have hsib_end : evalChain h (fun s x=>ringChainQ pos i sib s x)
+     (ringDigit d i) (8 - ringDigit d i) (chainAt v (6 + i))=ys.getD sib 0:=by
+   rw [hchain,← ringSibSite_eq_frozen d i,hpaths_get sib hsSib,hys_get sib hsSib]
+   have hopen:=evalChain_opened_walk h (fun s x=>ringChainQ pos i sib s x)
+     (fun s x=>A156.Frozen.hash 121 6 0 (A156.Frozen.bg pos i 0) sib 0 s [x])
+     (fun _ _=>rfl) 8 0 (ringDigit d i) hdig (xs.getD sib 0)
+   have hfin:=(walk_hash121_spec h (fun s x=>ringChainQ pos i sib s x)
+     (fun s x=>A156.Frozen.hash 121 6 0 (A156.Frozen.bg pos i 0) sib 0 s [x])
+     (fun _ _=>rfl) 8 0 (xs.getD sib 0)).1
+   simpa only [Nat.zero_add,hfin] using hopen
+ have horient : orient (bit d (6 + i)) (ys.getD act 0) (ys.getD sib 0) =
+     (ys.getD (A156.Frozen.child i p 0) 0,ys.getD (A156.Frozen.child i p 1) 0):=by
+   have hact_eq : act=A156.Frozen.child i p (bit d (6 + i)):=by
+     change ringSite d (i + 1)=_
+     rw [ringSite,ringChild_eq_frozen i p _ hb]
+   have hsib_eq : sib=A156.Frozen.child i p (1 - bit d (6 + i)):=by
+     change ringSibSite d i=_
+     rw [ringSibSite,ringChild_eq_frozen i p _ (by omega)]
+   rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hb) with h0 | h1
+   · have hb0 : bit d (6 + i) = 0 := by omega
+     rw [hact_eq,hsib_eq,hb0]
+     simp [orient]
+   · rw [hact_eq,hsib_eq,h1]
+     simp [orient]
+ unfold ftsRingStep
+ rw [link_result,play_chain_snd]
+ change (play h (link (chain (fun st x=>ringChainQ pos i sib st x) (ringDigit d i)
+     (8 - ringDigit d i) (chainAt v (6 + i))) fun sibEnd =>
+   let pr := orient (bit d (6 + i))
+     (evalChain h (fun st x=>ringChainQ pos i act st x) 8 0
+       (xs.getD (A156.Frozen.site d (i + 1)) 0)) sibEnd
+   step121 (ringNodeQ pos i p pr.1 pr.2))).2=_
+ rw [hact_end,link_result,play_chain_snd,hsib_end,horient,play_step121]
+ unfold ringNodeQ
+ rw [bg_eq_frozen]
+private theorem ringLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
+   (i : Nat) (hi : i < 38) (xs : List Node)
+   (hchain : chainAt v (6 + i) =
+     A156.Frozen.opened
+       (((A156.Frozen.eval h (A156.Frozen.ringLevel (positionWord d.pos) i xs)).2).getD
+         (A156.Frozen.ringSibling d i) default) 8 (ringDigit d i)) :
+   (play h (ftsRingStep d v i (xs.getD (A156.Frozen.site d (i + 1)) 0))).2 =
+     ((A156.Frozen.eval h (A156.Frozen.ringLevel (positionWord d.pos) i xs)).1).getD
+       (A156.Frozen.site d i) 0:=by
+ have hrl : A156.Frozen.eval h (A156.Frozen.ringLevel (positionWord d.pos) i xs) =
+     let paths := A156.Frozen.eval h (A156.Frozen.many (fun j => A156.Frozen.walk
+       (fun s x=>A156.Frozen.hash 121 6 0 (A156.Frozen.bg (positionWord d.pos) i 0) j 0 s [x])
+       8 0 (xs.getD j 0)) 2053 0)
+     let ys:=paths.map History.finish
+     (A156.Frozen.eval h (A156.Frozen.many (fun j =>
+       A156.Frozen.hash 121 7 0 (A156.Frozen.bg (positionWord d.pos) i 0) j 0 0
+         [ys.getD (A156.Frozen.child i j 0) 0,ys.getD (A156.Frozen.child i j 1) 0]) 2053 0),
+      paths):=by
+   unfold A156.Frozen.ringLevel
+   rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+ rw [hrl] at hchain ⊢
+ dsimp only at hchain ⊢
+ rw [← ringSite_eq_frozen d i,
+   eval_many_getD h _ 2053 (ringSite d i) (ringSite_lt d i) 0,eval_hash121]
+ exact ringLevel_body_eq h d v i hi xs _
+   (eval_many_length h _ 2053 0)
+   (fun j hj=>eval_many_getD h _ 2053 j hj default) hchain
+private theorem honest_ftsRing_aux (h : World) (d : Draw) (v : CodecValue) :
+   ∀ n ≤ 38,∀ xs : List Node,
+     (∀ i < n,chainAt v (6 + i) =
+       A156.Frozen.takeChain
+         (A156.Frozen.eval h (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord d.pos)) n xs))
+         i (A156.Frozen.ringSibling d i) 8 (ringDigit d i))→
+     (play h (ftsRing d v n (xs.getD (A156.Frozen.site d n) 0))).2 =
+       (A156.Frozen.eval h (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord d.pos)) n xs)).ends.getD
+         (A156.Frozen.site d 0) 0:=by
+ intro n hn
+ induction n with
+ | zero =>
+   intro xs _
+   rfl
+ | succ n ih =>
+   intro xs hch
+   have hcol:=eval_collect_succ h (A156.Frozen.ringLevel (positionWord d.pos)) n xs
+   have hstep := ringLevel_step_eq h d v n (by omega) xs (by
+     have hc:=hch n (Nat.lt_succ_self n)
+     unfold A156.Frozen.takeChain at hc
+     rwa [hcol.2.2] at hc)
+   have hrec := ih (by omega) (A156.Frozen.eval h (A156.Frozen.ringLevel (positionWord d.pos) n xs)).1
+     (fun i hi=>by
+       have hc:=hch i (by omega)
+       unfold A156.Frozen.takeChain at hc ⊢
+       rwa [hcol.2.1 i hi] at hc)
+   conv=>lhs; arg 1; arg 2; rw [ftsRing]
+   rw [link_result,hstep,hrec,hcol.1]
+private theorem subLevel_step_eq (h : World) (d : Draw) (v : CodecValue)
+   (i : Nat) (xs : List Node)
+   (hchain : chainAt v i =
+     A156.Frozen.opened
+       (((A156.Frozen.eval h (A156.Frozen.subLevel (positionWord d.pos) d.owner.val i xs)).2).getD
+         (A156.Frozen.rootSibling d i) default) 11 (rootDigit d i)) :
+   let z:=A156.Frozen.eval h (A156.Frozen.subLevel (positionWord d.pos) d.owner.val i xs)
+   let pr:=(play h (ftsSubLayer d v i (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0))).2
+   (i=0→ pr=(z.1.getD 0 0,z.1.getD 1 0)) ∧
+   (i ≠ 0→ project 121 (h (subNodeQ (positionWord d.pos) d.owner.val i (subPrefix d i) pr.1 pr.2)) =
+     z.1.getD (A156.Frozen.prefixAt d i) 0):=by
+ have hp:=subPrefix_lt d i
+ have hactLt:=subAct_lt d i
+ have hsibLt:=subSib_lt d i
+ have hb:=bit_lt_two d i
+ have hdig : rootDigit d i ≤ 11:=Nat.le_trans (rootDigit_le d i) (by decide)
+ let pos:=positionWord d.pos
+ let own:=d.owner.val
+ let p:=subPrefix d i
+ let act:=subAct d i
+ let sib:=subSib d i
+ let paths := A156.Frozen.eval h
+   (A156.Frozen.many (fun j=>A156.Frozen.walk
+     (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) j 0 s [x]) 11 0 (xs.getD j 0))
+     (2 ^ (i + 1)) 0)
+ let ys:=paths.map History.finish
+ have hsl : A156.Frozen.eval h (A156.Frozen.subLevel pos own i xs) =
+     (if i=0 then ys
+      else A156.Frozen.eval h (A156.Frozen.many (fun j =>
+       A156.Frozen.hash 121 5 i (bg pos 0 own) j 0 0
+         [ys.getD (2 * j) 0,ys.getD (2 * j + 1) 0]) (2 ^ i) 0),
+      paths):=by
+   unfold A156.Frozen.subLevel
+   simp only [A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+   split <;> rfl
+ have hpaths_len : paths.length=2 ^ (i + 1):=eval_many_length h _ (2 ^ (i + 1)) 0
+ have hys_get : ∀ j < 2 ^ (i + 1),ys.getD j 0 =
+     evalChain h (fun s x=>subChainQ pos own i j s x) 11 0 (xs.getD j 0):=by
+   intro j hj
+   dsimp only [ys]
+   rw [List.getD_eq_getElem?_getD,List.getElem?_map,
+     List.getElem?_eq_getElem (by omega : j < paths.length)]
+   have hpj : paths[j]'(by omega) = paths.getD j default := by
+     rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by omega)]
+     rfl
+   rw [Option.map_some,Option.getD_some,hpj,eval_many_getD h _ (2 ^ (i + 1)) j hj]
+   exact (walk_hash121_spec h (fun s x=>subChainQ pos own i j s x)
+     (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) j 0 s [x])
+     (fun _ _=>rfl) 11 0 (xs.getD j 0)).1
+ have hact_end : evalChain h (fun s x=>subChainQ pos own i act s x) 11 0
+     (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0)=ys.getD act 0:=by
+   rw [← subPrefix_eq_frozen d (i + 1),subPrefix_succ,hys_get act hactLt]
+ have hsib_end : evalChain h (fun s x=>subChainQ pos own i sib s x)
+     (rootDigit d i) (11 - rootDigit d i) (chainAt v i)=ys.getD sib 0:=by
+   rw [hchain,hsl,← subSib_eq_frozen d i]
+   have hpj : paths.getD sib default =
+       A156.Frozen.eval h (A156.Frozen.walk
+         (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) sib 0 s [x])
+         11 0 (xs.getD sib 0)):=eval_many_getD h _ (2 ^ (i + 1)) sib hsibLt default
+   rw [hpj,hys_get sib hsibLt]
+   have hopen:=evalChain_opened_walk h (fun s x=>subChainQ pos own i sib s x)
+     (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) sib 0 s [x])
+     (fun _ _=>rfl) 11 0 (rootDigit d i) hdig (xs.getD sib 0)
+   have hfin:=(walk_hash121_spec h (fun s x=>subChainQ pos own i sib s x)
+     (fun s x=>A156.Frozen.hash 121 4 i (bg pos 0 own) sib 0 s [x])
+     (fun _ _=>rfl) 11 0 (xs.getD sib 0)).1
+   simpa only [Nat.zero_add,hfin] using hopen
+ have horient : orient (bit d i) (ys.getD act 0) (ys.getD sib 0) =
+     (ys.getD (2 * p) 0,ys.getD (2 * p + 1) 0):=by
+   rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hb) with h0 | h1
+   · have hb0 : bit d i = 0 := by omega
+     simp [orient,act,sib,subAct,subSib,hb0,p]
+   · simp [orient,act,sib,subAct,subSib,h1,p]
+ have hpr : (play h (ftsSubLayer d v i (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0))).2 =
+     (ys.getD (2 * p) 0,ys.getD (2 * p + 1) 0):=by
+   unfold ftsSubLayer
+   rw [link_result,play_chain_snd]
+   change (play h (link (chain (fun st x=>subChainQ pos own i sib st x) (rootDigit d i)
+       (11 - rootDigit d i) (chainAt v i)) fun sibEnd =>
+     .done (orient (bit d i)
+       (evalChain h (fun st x=>subChainQ pos own i act st x) 11 0
+         (xs.getD (A156.Frozen.prefixAt d (i + 1)) 0)) sibEnd))).2=_
+   rw [hact_end,link_result,play_chain_snd,hsib_end,done_result,horient]
+ rw [hpr,hsl]
+ refine ⟨?_,?_⟩
+ · intro hi0
+   subst hi0
+   simp [p,subPrefix]
+ · intro hne
+   rw [if_neg hne,← subPrefix_eq_frozen d i,eval_many_getD h _ (2 ^ i) p hp 0]
+   rfl
+private theorem honest_ftsSub_aux (h : World) (d : Draw) (v : CodecValue) :
+   ∀ n,1 ≤ n→ ∀ xs : List Node,
+     (∀ i < n,chainAt v i =
+       A156.Frozen.takeChain
+         (A156.Frozen.eval h
+           (A156.Frozen.collect (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) n xs))
+         i (A156.Frozen.rootSibling d i) 11 (rootDigit d i))→
+     (play h (ftsSub d v n (xs.getD (A156.Frozen.prefixAt d n) 0))).2 =
+       ((A156.Frozen.eval h
+           (A156.Frozen.collect (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) n xs)).ends.getD 0 0,
+        (A156.Frozen.eval h
+           (A156.Frozen.collect (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) n xs)).ends.getD 1 0):=by
+ intro n h1
+ induction n with
+ | zero=>omega
+ | succ n ih =>
+   intro xs hch
+   have hcol:=eval_collect_succ h (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) n xs
+   have hstep:=subLevel_step_eq h d v n xs (by
+     have hc:=hch n (Nat.lt_succ_self n)
+     unfold A156.Frozen.takeChain at hc
+     rwa [hcol.2.2] at hc)
+   cases n with
+   | zero =>
+     conv=>lhs; arg 1; arg 2; rw [ftsSub]
+     rw [link_result,if_pos rfl,done_result,hstep.1 rfl,hcol.1]
+     rw [A156.Frozen.collect,A156.Frozen.eval_pure]
+   | succ n' =>
+     have hne : n' + 1 ≠ 0 := by omega
+     conv=>lhs; arg 1; arg 2; rw [ftsSub]
+     rw [link_result,if_neg hne,link_result,play_step121,hstep.2 hne]
+     have hrec := ih (by omega)
+       (A156.Frozen.eval h (A156.Frozen.subLevel (positionWord d.pos) d.owner.val (n' + 1) xs)).1
+       (fun i hi=>by
+         have hc:=hch i (by omega)
+         unfold A156.Frozen.takeChain at hc ⊢
+         rwa [hcol.2.1 i hi] at hc)
+     rw [hrec,hcol.1]
+private theorem honest_fts_forest_body (h : World) (seed : Key) (d : Draw) (v : CodecValue)
+   (ts : List Terminal) (rs : Levels) (os : List Levels)
+   (hts_len : ts.length=2053)
+   (hts_38 : ts.getD (ringSite d 38) default =
+     A156.Frozen.eval h (A156.Frozen.bottom seed (positionWord d.pos) (ringSite d 38)))
+   (hrs_eq : rs=A156.Frozen.eval h
+     (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord d.pos)) 38 (ts.map Terminal.node)))
+   (hos_len : os.length=owners d.pos)
+   (hos_own : os.getD d.owner.val default =
+     A156.Frozen.eval h (A156.Frozen.collect (A156.Frozen.subLevel (positionWord d.pos) d.owner.val) 6
+       ((List.range 64).map fun j=>rs.ends.getD (A156.Frozen.entry d.owner.val j) 0)))
+   (hgetChain : ∀ i < 46,chainAt v i =
+     (A156.Frozen.ftsChains d ⟨ts,rs,os⟩).getD i 0) :
+   let f : Forest:=⟨ts,rs,os⟩
+   let v38:=(f.terminal.getD (A156.Frozen.site d 38) default).node
+   let v0:=f.ring.ends.getD (A156.Frozen.entry d.owner.val (leaf d)) 0
+   (play h (ftsTerminal d v)).2=v38 ∧
+   (play h (ftsRing d v 38 v38)).2=v0 ∧
+   (play h (ftsSub d v 6 v0)).2=(A156.Frozen.ownerPairs f).getD d.owner.val (0,0):=by
+ let pos:=positionWord d.pos
+ have hlenFirst : ((List.range 6).map fun i =>
+     A156.Frozen.takeChain (os.getD d.owner.val default) i (A156.Frozen.rootSibling d i) 11
+       ((A156.Frozen.rootWord d).getD i 0)).length=6:=by simp
+ have hlenNext : ((List.range 38).map fun i =>
+     A156.Frozen.takeChain rs i (A156.Frozen.ringSibling d i) 8
+       (A156.Frozen.ringDigit d i)).length=38:=by simp
+ have hterm : (play h (ftsTerminal d v)).2 =
+     (ts.getD (A156.Frozen.site d 38) default).node:=by
+   have h44 : chainNode v ⟨44, by decide⟩ =
+       A156.Frozen.opened (ts.getD (A156.Frozen.site d 38) default).one 5 (termDigit1 d):=by
+     have hc:=hgetChain 44 (by decide)
+     simp only [chainAt,dif_pos (by decide : 44 < 132)] at hc
+     rw [hc]
+     unfold A156.Frozen.ftsChains
+     dsimp only
+     rw [List.getD_eq_getElem?_getD,
+       List.getElem?_append_right (by rw [List.length_append,hlenFirst,hlenNext]; decide),
+       List.length_append,hlenFirst,hlenNext]
+     simp only [show 44 - (6 + 38) = 0 by decide, List.getElem?_cons_zero, Option.getD_some,
+       termDigits_eq_frozen d]
+   have h45 : chainNode v ⟨45, by decide⟩ =
+       A156.Frozen.opened (ts.getD (A156.Frozen.site d 38) default).two 5 (termDigit2 d):=by
+     have hc:=hgetChain 45 (by decide)
+     simp only [chainAt,dif_pos (by decide : 45 < 132)] at hc
+     rw [hc]
+     unfold A156.Frozen.ftsChains
+     dsimp only
+     rw [List.getD_eq_getElem?_getD,
+       List.getElem?_append_right (by rw [List.length_append,hlenFirst,hlenNext]; decide),
+       List.length_append,hlenFirst,hlenNext]
+     simp only [show 45 - (6 + 38) = 1 by decide, List.getElem?_cons_succ, List.getElem?_cons_zero,
+       Option.getD_some,termDigits_eq_frozen d]
+   rw [← ringSite_eq_frozen d 38,hts_38] at h44 h45 ⊢
+   have hbot : A156.Frozen.eval h (A156.Frozen.bottom seed pos (ringSite d 38)) =
+       let x:=A156.Frozen.eval h (A156.Frozen.privateChain seed pos (ringSite d 38) 1)
+       let y:=A156.Frozen.eval h (A156.Frozen.privateChain seed pos (ringSite d 38) 2)
+       ⟨project 121 (h (termMergeQ pos (ringSite d 38) x.finish y.finish)),x,y⟩:=by
+     unfold A156.Frozen.bottom
+     rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_bind,
+       A156.Frozen.eval_pure,eval_hash121]
+     rfl
+   rw [hbot] at h44 h45 ⊢
+   have h1 : evalChain h (fun st x=>termChainQ pos (ringSite d 38) 1 st x)
+       (termDigit1 d) (5 - termDigit1 d) (chainNode v ⟨44,by decide⟩) =
+       (A156.Frozen.eval h (A156.Frozen.privateChain seed pos (ringSite d 38) 1)).finish:=by
+     rw [h44]
+     simpa only [A156.Frozen.privateChain,A156.Frozen.eval_bind,Nat.zero_add] using
+       evalChain_opened_walk h (fun st x=>termChainQ pos (ringSite d 38) 1 st x)
+         (fun i x=>A156.Frozen.hash 121 8 0 (A156.Frozen.bg pos 0 0) (ringSite d 38) 1 i [x])
+         (fun _ _=>rfl) 5 0 (termDigit1 d) (termDigit1_le d)
+         (project 121 (A156.Frozen.eval h
+           (A156.Frozen.call (A156.Frozen.terminalPRF seed pos (ringSite d 38) 1)
+             (A156.Frozen.terminal_core ..))))
+   have h2 : evalChain h (fun st x=>termChainQ pos (ringSite d 38) 2 st x)
+       (termDigit2 d) (5 - termDigit2 d) (chainNode v ⟨45,by decide⟩) =
+       (A156.Frozen.eval h (A156.Frozen.privateChain seed pos (ringSite d 38) 2)).finish:=by
+     rw [h45]
+     simpa only [A156.Frozen.privateChain,A156.Frozen.eval_bind,Nat.zero_add] using
+       evalChain_opened_walk h (fun st x=>termChainQ pos (ringSite d 38) 2 st x)
+         (fun i x=>A156.Frozen.hash 121 8 0 (A156.Frozen.bg pos 0 0) (ringSite d 38) 2 i [x])
+         (fun _ _=>rfl) 5 0 (termDigit2 d) (termDigit2_le d)
+         (project 121 (A156.Frozen.eval h
+           (A156.Frozen.call (A156.Frozen.terminalPRF seed pos (ringSite d 38) 2)
+             (A156.Frozen.terminal_core ..))))
+   unfold ftsTerminal
+   rw [link_result,play_chain_snd]
+   change (play h (link (chain (fun st x=>termChainQ pos (ringSite d 38) 2 st x)
+       (termDigit2 d) (5 - termDigit2 d) (chainNode v ⟨45,by decide⟩)) fun end2 =>
+     step121 (termMergeQ pos (ringSite d 38)
+       (evalChain h (fun st x=>termChainQ pos (ringSite d 38) 1 st x)
+         (termDigit1 d) (5 - termDigit1 d) (chainNode v ⟨44,by decide⟩)) end2))).2=_
+   rw [h1,link_result,play_chain_snd,h2,play_step121]
+ have hring : (play h (ftsRing d v 38 (ts.getD (A156.Frozen.site d 38) default).node)).2 =
+     rs.ends.getD (A156.Frozen.entry d.owner.val (leaf d)) 0:=by
+   have hs38 : A156.Frozen.site d 38 < 2053:=by
+     rw [← ringSite_eq_frozen]; exact ringSite_lt d 38
+   have hmap_get : (ts.map Terminal.node).getD (A156.Frozen.site d 38) 0 =
+       (ts.getD (A156.Frozen.site d 38) default).node:=by
+     rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+       List.getElem?_map,List.getElem?_eq_getElem (by omega : A156.Frozen.site d 38 < ts.length)]
+     simp only [Option.map_some,Option.getD_some]
+   rw [← hmap_get,hrs_eq]
+   exact honest_ftsRing_aux h d v 38 (Nat.le_refl _) (ts.map Terminal.node) (fun i hi=>by
+     have hc:=hgetChain (6 + i) (by omega)
+     rw [hc]
+     unfold A156.Frozen.ftsChains
+     dsimp only
+     rw [List.getD_eq_getElem?_getD,
+       List.getElem?_append_left (by rw [List.length_append,hlenFirst,hlenNext]; omega),
+       List.getElem?_append_right (by rw [hlenFirst]; omega),
+       hlenFirst,Nat.add_sub_cancel_left,
+       List.getElem?_map,List.getElem?_range hi,Option.map_some,Option.getD_some,
+       ringDigit_eq_frozen d i,← hrs_eq])
+ have hsub : (play h (ftsSub d v 6 (rs.ends.getD (A156.Frozen.entry d.owner.val (leaf d)) 0))).2 =
+     (A156.Frozen.ownerPairs ⟨ts,rs,os⟩).getD d.owner.val (0,0):=by
+   have ho : d.owner.val < owners d.pos:=d.owner.isLt
+   have hleaf_lt : leaf d < 64:=(guard_rule d).1
+   have hleaf_get : ((List.range 64).map fun j =>
+       rs.ends.getD (A156.Frozen.entry d.owner.val j) 0).getD (A156.Frozen.prefixAt d 6) 0 =
+       rs.ends.getD (A156.Frozen.entry d.owner.val (leaf d)) 0:=by
+     rw [A156.Frozen.prefix_leaf,List.getD_eq_getElem?_getD,List.getElem?_map,
+       List.getElem?_range hleaf_lt,Option.map_some,Option.getD_some]
+   have hop_get : (A156.Frozen.ownerPairs ⟨ts,rs,os⟩).getD d.owner.val (0,0) =
+       ((os.getD d.owner.val default).ends.getD 0 0,(os.getD d.owner.val default).ends.getD 1 0):=by
+     unfold A156.Frozen.ownerPairs
+     have hidx : d.owner.val < os.length:=by omega
+     simp only [List.getD_eq_getElem?_getD,List.getElem?_map,
+       List.getElem?_eq_getElem hidx,Option.map_some,Option.getD_some]
+   rw [hop_get,hos_own,← hleaf_get]
+   exact honest_ftsSub_aux h d v 6 (by decide)
+     ((List.range 64).map fun j=>rs.ends.getD (A156.Frozen.entry d.owner.val j) 0) (fun i hi=>by
+     have hc:=hgetChain i (by omega)
+     rw [hc]
+     unfold A156.Frozen.ftsChains
+     dsimp only
+     rw [List.getD_eq_getElem?_getD,
+       List.getElem?_append_left (by rw [List.length_append,hlenFirst,hlenNext]; omega),
+       List.getElem?_append_left (by rw [hlenFirst]; omega),
+       List.getElem?_map,List.getElem?_range hi,Option.map_some,Option.getD_some,
+       ← rootWord_eq_frozen d,← hos_own]
+     rfl)
+ exact ⟨hterm,hring,hsub⟩
+theorem honest_fts_forest (h : World) (seed : Key) (d : Draw) (v : CodecValue)
+   (hchains : ∀ i : Fin 46, chainNode v ⟨i.val, by omega⟩ =
+     (A156.Frozen.ftsChains d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos))).getD i.val 0) :
+   let f:=A156.Frozen.eval h (A156.Frozen.forest seed d.pos)
+   let v38:=(f.terminal.getD (A156.Frozen.site d 38) default).node
+   let v0:=f.ring.ends.getD (A156.Frozen.entry d.owner.val (leaf d)) 0
+   (play h (ftsTerminal d v)).2=v38 ∧
+   (play h (ftsRing d v 38 v38)).2=v0 ∧
+   (play h (ftsSub d v 6 v0)).2=(A156.Frozen.ownerPairs f).getD d.owner.val (0,0):=by
+ have hf : A156.Frozen.eval h (A156.Frozen.forest seed d.pos) =
+     let pos:=positionWord d.pos
+     let ts:=A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed pos) 2053 0)
+     let rs := A156.Frozen.eval h
+       (A156.Frozen.collect (A156.Frozen.ringLevel pos) 38 (ts.map Terminal.node))
+     let os := A156.Frozen.eval h
+       (A156.Frozen.many (fun o=>A156.Frozen.collect (A156.Frozen.subLevel pos o) 6
+         ((List.range 64).map fun j=>rs.ends.getD (A156.Frozen.entry o j) 0)) (owners d.pos) 0)
+     ⟨ts,rs,os⟩:=by
+   unfold A156.Frozen.forest
+   rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+ dsimp only
+ rw [hf] at hchains ⊢
+ exact honest_fts_forest_body h seed d v _ _ _
+   (eval_many_length h _ 2053 0)
+   (eval_many_getD h (A156.Frozen.bottom seed (positionWord d.pos)) 2053 (ringSite d 38)
+     (ringSite_lt d 38) default)
+   rfl
+   (eval_many_length h _ (owners d.pos) 0)
+   (eval_many_getD h _ (owners d.pos) d.owner.val d.owner.isLt default)
+   (fun i hi=>by
+     simp only [chainAt,dif_pos (by omega : i < 132)]
+     exact hchains ⟨i,hi⟩)
+inductive ValidOwnerVT (h : World) (p : Position) (tops : List Pair) :
+   Nat→ Nat→ VT→ Prop where
+ | low {i n : Nat} (hn : n < 28) :
+     ValidOwnerVT h p tops 0 i
+       (.low (project 120 (h (topOwnerQ (positionWord p) i n
+         (tops.getD i (0,0)).1 (tops.getD i (0,0)).2))) n)
+ | up {k i : Nat} {l r : VT}
+     (hl : ValidOwnerVT h p tops k (2 * i) l)
+     (hr : ValidOwnerVT h p tops k (2 * i + 1) r)
+     (hagree : A156.Frozen.agree (Route156.matched (f1 p) (f3 p) k) l.val r.val=true) :
+     ValidOwnerVT h p tops (k + 1) i
+       (.up (project 120 (h (topMerkleQ (positionWord p) k i l.val r.val))) l r)
+structure ValidOwnerPick (h : World) (p : Position) (tops : List Pair) (pick : Pick) : Prop where
+ left : ValidOwnerVT h p tops (uLog p - 1) 0 pick.1
+ right : ValidOwnerVT h p tops (uLog p - 1) 1 pick.2
+ topAgree : A156.Frozen.agree (Route156.matched (f1 p) (f3 p) (uLog p - 1))
+  pick.1.val pick.2.val=true
+theorem validOwnerVT_lt {h : World} {p : Position} {tops : List Pair} {k i : Nat} {t : VT}
+    (ht : ValidOwnerVT h p tops k i t) : t.val.toNat < 156 * 2 ^ 120:=by
+  cases ht with
+  | low _=>exact project_lt 120 (by decide) _
+  | up _ _ _=>exact project_lt 120 (by decide) _
+def HonestFtsPack (d : Draw) (f : Forest) (pick : Pick) (v : CodecValue) : Prop :=
+ let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog d.pos) d.owner.val)
+ (∀ i : Fin 46,chainNode v ⟨i.val,by omega⟩=(A156.Frozen.ftsChains d f).getD i.val 0) ∧
+ v.nonces.n4.val=opening.2 ∧
+ (∀ k (hk : k < uLog d.pos),
+  let sib:=opening.1.getD k 0
+  let b:=Route156.matched (f1 d.pos) (f3 d.pos) k
+  let s:=Route156.sent (f1 d.pos) (f3 d.pos) k
+  let off:=R1R2.Wire.offset (Route156.sent (f1 d.pos) (f3 d.pos)) k
+  (v.matched ⟨k,by have:=uLog_bounds d.pos; omega⟩).val=sib.toNat / 2 ^ 120 ∧
+  (v.stream.extractLsb' off s).toNat = sib.toNat % 2 ^ 120 / 2 ^ b)
+private theorem sibAt_reconstruct_eq (p : Position) (v : CodecValue) {k : Nat}
+    (hk : k < 36) (cur sib : Node)
+    (hsibLt : sib.toNat < 156 * 2 ^ 120)
+    (hagree : A156.Frozen.agree (Route156.matched (f1 p) (f3 p) k) cur sib=true)
+    (hhi : (v.matched ⟨k,hk⟩).val=sib.toNat / 2 ^ 120)
+    (hmid : (v.stream.extractLsb'
+        (R1R2.Wire.offset (Route156.sent (f1 p) (f3 p)) k)
+        (Route156.sent (f1 p) (f3 p) k)).toNat =
+      sib.toNat % 2 ^ 120 / 2 ^ (Route156.matched (f1 p) (f3 p) k)) :
+    sibAt p v k cur=sib:=by
+  have hb : Route156.matched (f1 p) (f3 p) k ≤ 9:=(Route156.shape (f1 p) (f3 p)).2.2 ⟨k,hk⟩
+  have hmod : cur.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k =
+      sib.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k:=by
+    unfold A156.Frozen.agree at hagree
+    exact beq_iff_eq.mp hagree
+  apply BitVec.eq_of_toNat_eq
+  unfold sibAt Route156.reconstruct
+  simp only [matchedHigh,dif_pos hk,hhi,hmid,hmod,BitVec.toNat_ofNat]
+  have hpow : 2 ^ Route156.matched (f1 p) (f3 p) k ∣ 2 ^ 120 :=
+    Nat.pow_dvd_pow 2 (by omega)
+  have hmod2 : sib.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k =
+      (sib.toNat % 2 ^ 120) % 2 ^ Route156.matched (f1 p) (f3 p) k :=
+    (Nat.mod_mod_of_dvd sib.toNat hpow).symm
+  have hlow : sib.toNat % 2 ^ 120 / 2 ^ Route156.matched (f1 p) (f3 p) k *
+        2 ^ Route156.matched (f1 p) (f3 p) k +
+      sib.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k=sib.toNat % 2 ^ 120:=by
+    rw [hmod2,Nat.mul_comm]
+    exact Nat.div_add_mod (sib.toNat % 2 ^ 120) (2 ^ Route156.matched (f1 p) (f3 p) k)
+  have hfull : sib.toNat / 2 ^ 120 * 2 ^ 120 +
+      (sib.toNat % 2 ^ 120 / 2 ^ Route156.matched (f1 p) (f3 p) k *
+        2 ^ Route156.matched (f1 p) (f3 p) k +
+      sib.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k)=sib.toNat:=by
+    rw [hlow,Nat.mul_comm]
+    exact Nat.div_add_mod sib.toNat (2 ^ 120)
+  have hsum : sib.toNat / 2 ^ 120 * 2 ^ 120 +
+      sib.toNat % 2 ^ 120 / 2 ^ Route156.matched (f1 p) (f3 p) k *
+        2 ^ Route156.matched (f1 p) (f3 p) k +
+      sib.toNat % 2 ^ Route156.matched (f1 p) (f3 p) k=sib.toNat:=by
+    rw [Nat.add_assoc]
+    exact hfull
+  rw [hsum,Nat.mod_eq_of_lt (Nat.lt_trans hsibLt (by decide +kernel : 156 * 2 ^ 120 < 2 ^ 129))]
+private theorem route_succ (k o : Nat) :
+  A156.Frozen.route (k + 1) o=o.testBit k :: A156.Frozen.route k o:=by
+ unfold A156.Frozen.route
+ rw [List.range_succ,List.reverse_append,List.reverse_singleton,List.singleton_append,
+  List.map_cons]
+private theorem route_mod (k o : Nat) :
+  A156.Frozen.route k (o % 2 ^ k)=A156.Frozen.route k o:=by
+ unfold A156.Frozen.route
+ apply List.map_congr_left
+ intro j hj
+ have hlt : j < k:=List.mem_range.mp (List.mem_reverse.mp hj)
+ rw [Nat.testBit_mod_two_pow,decide_eq_true hlt,Bool.true_and]
+private theorem ftsClimb_add (h : World) (d : Draw) (v : CodecValue)
+  (a b k idx : Nat) (cur : Node) :
+  (play h (ftsClimb d v (a + b) k idx cur)).2 =
+   (play h (ftsClimb d v b (k + a) (idx / 2 ^ a)
+    (play h (ftsClimb d v a k idx cur)).2)).2:=by
+ induction a generalizing k idx cur with
+ | zero =>
+  rw [Nat.zero_add,Nat.add_zero,Nat.pow_zero,Nat.div_one]
+  conv=>rhs; arg 1; arg 2; arg 6; arg 1; arg 2; rw [ftsClimb]
+  rw [done_result]
+ | succ a ih =>
+  rw [Nat.succ_add]
+  conv=>lhs; arg 1; arg 2; rw [ftsClimb]
+  rw [link_result]
+  conv=>rhs; arg 1; arg 2; arg 6; arg 1; arg 2; rw [ftsClimb]
+  rw [link_result]
+  have hrec:=ih (k + 1) (idx / 2)
+   (play h (step120 (topMerkleQ (positionWord d.pos) k (idx / 2)
+    (orient (idx % 2) cur (sibAt d.pos v k cur)).1
+    (orient (idx % 2) cur (sibAt d.pos v k cur)).2))).2
+  have hdiv : idx / 2 / 2 ^ a=idx / 2 ^ (a + 1):=by
+   rw [Nat.div_div_eq_div_mul,Nat.pow_succ']
+  have hka : k + 1 + a=k + (a + 1):=by omega
+  rw [hdiv,hka] at hrec
+  exact hrec
+private theorem agree_symm {b : Nat} {x y : Node}
+    (h : A156.Frozen.agree b x y=true) : A156.Frozen.agree b y x=true:=by
+  unfold A156.Frozen.agree at h ⊢
+  exact beq_iff_eq.mpr (beq_iff_eq.mp h).symm
+private theorem vt_path_climb (h : World) (d : Draw) (v : CodecValue) (tops : List Pair) :
+   ∀ k idx t,ValidOwnerVT h d.pos tops k idx t→
+   ∀ o < 2 ^ k,
+     let fullIdx:=idx * 2 ^ k + o
+     let res:=t.path (A156.Frozen.route k o)
+     res.1.length=k ∧
+     res.2 < 28 ∧
+     (∀ j < k,(res.1.getD j 0).toNat < 156 * 2 ^ 120) ∧
+     ((hku : k ≤ uLog d.pos - 1)→
+       (∀ j (hj : j < k),
+         let sib:=res.1.getD j 0
+         let b:=Route156.matched (f1 d.pos) (f3 d.pos) j
+         let s:=Route156.sent (f1 d.pos) (f3 d.pos) j
+         let off:=R1R2.Wire.offset (Route156.sent (f1 d.pos) (f3 d.pos)) j
+         (v.matched ⟨j,by have:=uLog_bounds d.pos; omega⟩).val=sib.toNat / 2 ^ 120 ∧
+         (v.stream.extractLsb' off s).toNat = sib.toNat % 2 ^ 120 / 2 ^ b) →
+       let pr0:=tops.getD fullIdx (0,0)
+       let ownerRoot := project 120
+         (h (topOwnerQ (positionWord d.pos) fullIdx res.2 pr0.1 pr0.2))
+       (play h (ftsClimb d v k 0 fullIdx ownerRoot)).2=t.val):=by
+ intro k idx t ht
+ induction ht with
+ | @low i n hn =>
+   intro o ho
+   have ho0 : o=0:=by simp at ho; omega
+   subst ho0
+   refine ⟨rfl,hn,fun j hj=>by omega,?_⟩
+   intro _ _
+   simp [ftsClimb,play,VT.path,VT.val]
+ | @up k i l r hl hr hagree ihl ihr =>
+   intro o ho
+   have hpow : 2 ^ (k + 1)=2 * 2 ^ k:=by rw [Nat.pow_succ']
+   let o' := o % 2 ^ k
+   have ho' : o' < 2 ^ k := Nat.mod_lt o (Nat.pow_pos (by decide))
+   have hbit_eq : o.testBit k=decide (o / 2 ^ k % 2=1):=by
+     rw [Nat.testBit,Nat.shiftRight_eq_div_pow]
+     cases hq : o / 2 ^ k % 2 with
+     | zero=>simp [hq]
+     | succ m =>
+       have hm : m=0:=by omega
+       subst hm
+       simp [hq]
+   have hq_lt : o / 2 ^ k < 2:=by
+     rw [hpow] at ho
+     exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact ho)
+   have hq_mod : o / 2 ^ k % 2=o / 2 ^ k:=Nat.mod_eq_of_lt hq_lt
+   have hdecomp : o = (o / 2 ^ k) * 2 ^ k + o' := by
+     have:=Nat.div_add_mod o (2 ^ k)
+     rw [Nat.mul_comm] at this
+     exact this.symm
+   have hpath : (VT.up (project 120 (h (topMerkleQ (positionWord d.pos) k i l.val r.val))) l r).path
+       (A156.Frozen.route (k + 1) o) =
+       let b:=o.testBit k
+       let rest:=(if b then r else l).path (A156.Frozen.route k o')
+       (rest.1 ++ [(if b then l else r).val],rest.2):=by
+     rw [route_succ,VT.path,route_mod]
+   cases hb : o.testBit k with
+   | false =>
+     have hq0 : o / 2 ^ k=0:=by
+       rw [hbit_eq] at hb
+       have : o / 2 ^ k % 2 ≠ 1:=by simpa using hb
+       omega
+     have hfull : i * 2 ^ (k + 1) + o = (2 * i) * 2 ^ k + o' := by
+       rw [hdecomp,hq0,Nat.zero_mul,Nat.zero_add,hpow,
+         show i * (2 * 2 ^ k)=(2 * i) * 2 ^ k by rw [Nat.mul_comm 2 i,Nat.mul_assoc]]
+     have hrec := ihl o' ho'
+     rw [hpath,hb]
+     simp only [Bool.false_eq_true,ite_false]
+     refine ⟨by rw [List.length_append,List.length_singleton,hrec.1],hrec.2.1,?_,?_⟩
+     · intro j hj
+       by_cases hjk : j < k
+       · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega)]
+         exact hrec.2.2.1 j hjk
+       · have heq : j = k := by omega
+         subst heq
+         rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega),
+           hrec.1,Nat.sub_self]
+         exact validOwnerVT_lt hr
+     · intro hku hpack
+       have hstepk : (play h (ftsClimb d v k 0 ((2 * i) * 2 ^ k + o')
+           (project 120 (h (topOwnerQ (positionWord d.pos) ((2 * i) * 2 ^ k + o')
+             (l.path (A156.Frozen.route k o')).2
+             (tops.getD ((2 * i) * 2 ^ k + o') (0,0)).1
+             (tops.getD ((2 * i) * 2 ^ k + o') (0,0)).2))))).2=l.val:=by
+         apply hrec.2.2.2 (by omega)
+         intro j hj
+         have hpj:=hpack j (by omega)
+         have hget : ((l.path (A156.Frozen.route k o')).1 ++ [r.val]).getD j 0 =
+             (l.path (A156.Frozen.route k o')).1.getD j 0:=by
+           rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+             List.getElem?_append_left (by omega)]
+         simpa only [hget] using hpj
+       have hpackK:=hpack k (Nat.lt_succ_self k)
+       have hgetK : ((l.path (A156.Frozen.route k o')).1 ++ [r.val]).getD k 0=r.val:=by
+         rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega),
+           hrec.1,Nat.sub_self]
+         rfl
+       rw [hgetK] at hpackK
+       rw [hfull,ftsClimb_add h d v k 1 0 _ _,hstepk,Nat.zero_add]
+       have hidxDiv : ((2 * i) * 2 ^ k + o') / 2 ^ k=2 * i:=by
+         rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide)),
+           Nat.div_eq_of_lt ho',Nat.zero_add]
+       rw [hidxDiv]
+       have hsibEq : sibAt d.pos v k l.val=r.val :=
+         sibAt_reconstruct_eq d.pos v (by have := uLog_bounds d.pos; omega) l.val r.val
+           (validOwnerVT_lt hr) hagree hpackK.1 hpackK.2
+       conv=>lhs; arg 1; arg 2; rw [ftsClimb]
+       rw [link_result, play_step120, hsibEq, show 2 * i % 2 = 0 by omega, orient_zero,
+         show 2 * i / 2=i by omega]
+       conv=>lhs; arg 1; arg 2; rw [ftsClimb]
+       rw [done_result]
+       rfl
+   | true =>
+     have hq1 : o / 2 ^ k=1:=by
+       rw [hbit_eq] at hb
+       have : o / 2 ^ k % 2=1:=by simpa using hb
+       omega
+     have hfull : i * 2 ^ (k + 1) + o = (2 * i + 1) * 2 ^ k + o' := by
+       rw [hdecomp,hq1,Nat.one_mul,hpow,Nat.add_mul,Nat.one_mul,
+         show i * (2 * 2 ^ k)=(2 * i) * 2 ^ k by rw [Nat.mul_comm 2 i,Nat.mul_assoc],
+         Nat.add_assoc]
+     have hrec := ihr o' ho'
+     rw [hpath,hb]
+     simp only [ite_true]
+     refine ⟨by rw [List.length_append,List.length_singleton,hrec.1],hrec.2.1,?_,?_⟩
+     · intro j hj
+       by_cases hjk : j < k
+       · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega)]
+         exact hrec.2.2.1 j hjk
+       · have heq : j = k := by omega
+         subst heq
+         rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega),
+           hrec.1,Nat.sub_self]
+         exact validOwnerVT_lt hl
+     · intro hku hpack
+       have hstepk : (play h (ftsClimb d v k 0 ((2 * i + 1) * 2 ^ k + o')
+           (project 120 (h (topOwnerQ (positionWord d.pos) ((2 * i + 1) * 2 ^ k + o')
+             (r.path (A156.Frozen.route k o')).2
+             (tops.getD ((2 * i + 1) * 2 ^ k + o') (0,0)).1
+             (tops.getD ((2 * i + 1) * 2 ^ k + o') (0,0)).2))))).2=r.val:=by
+         apply hrec.2.2.2 (by omega)
+         intro j hj
+         have hpj:=hpack j (by omega)
+         have hget : ((r.path (A156.Frozen.route k o')).1 ++ [l.val]).getD j 0 =
+             (r.path (A156.Frozen.route k o')).1.getD j 0:=by
+           rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+             List.getElem?_append_left (by omega)]
+         simpa only [hget] using hpj
+       have hpackK:=hpack k (Nat.lt_succ_self k)
+       have hgetK : ((r.path (A156.Frozen.route k o')).1 ++ [l.val]).getD k 0=l.val:=by
+         rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega),
+           hrec.1,Nat.sub_self]
+         rfl
+       rw [hgetK] at hpackK
+       rw [hfull,ftsClimb_add h d v k 1 0 _ _,hstepk,Nat.zero_add]
+       have hidxDiv : ((2 * i + 1) * 2 ^ k + o') / 2 ^ k=2 * i + 1:=by
+         rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide)),
+           Nat.div_eq_of_lt ho',Nat.zero_add]
+       rw [hidxDiv]
+       have hsibEq : sibAt d.pos v k r.val=l.val :=
+         sibAt_reconstruct_eq d.pos v (by have := uLog_bounds d.pos; omega) r.val l.val
+           (validOwnerVT_lt hl) (agree_symm hagree) hpackK.1 hpackK.2
+       conv=>lhs; arg 1; arg 2; rw [ftsClimb]
+       rw [link_result, play_step120, hsibEq, show (2 * i + 1) % 2 = 1 by omega, orient_one,
+         show (2 * i + 1) / 2=i by omega]
+       conv=>lhs; arg 1; arg 2; rw [ftsClimb]
+       rw [done_result]
+       rfl
+theorem honest_fts_reconstruct (h : World) (seed : Key) (d : Draw)
+   (pick : Pick) (v : CodecValue)
+   (hpick : ValidOwnerPick h d.pos
+     (A156.Frozen.ownerPairs (A156.Frozen.eval h (A156.Frozen.forest seed d.pos))) pick)
+   (hpack : HonestFtsPack d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)) pick v) :
+   (play h (fts d v)).2=A156.Frozen.nodes pick:=by
+ let f:=A156.Frozen.eval h (A156.Frozen.forest seed d.pos)
+ let tops:=A156.Frozen.ownerPairs f
+ have hforest:=honest_fts_forest h seed d v hpack.1
+ have hu:=uLog_bounds d.pos
+ let kTop:=uLog d.pos - 1
+ have huEq : uLog d.pos=kTop + 1:=by omega
+ have hoLt : d.owner.val < 2 ^ (kTop + 1):=by
+   have ho : d.owner.val < owners d.pos:=d.owner.isLt
+   have h2:=two_pow_uLog d.pos
+   rw [huEq] at h2
+   omega
+ have hpow : 2 ^ (kTop + 1)=2 * 2 ^ kTop:=by rw [Nat.pow_succ']
+ let o' := d.owner.val % 2 ^ kTop
+ have ho' : o' < 2 ^ kTop := Nat.mod_lt _ (Nat.pow_pos (by decide))
+ have hbit_eq : d.owner.val.testBit kTop=decide (d.owner.val / 2 ^ kTop % 2=1):=by
+   rw [Nat.testBit,Nat.shiftRight_eq_div_pow]
+   cases hq : d.owner.val / 2 ^ kTop % 2 with
+   | zero=>simp [hq]
+   | succ m =>
+     have hm : m=0:=by omega
+     subst hm
+     simp [hq]
+ have hqLt : d.owner.val / 2 ^ kTop < 2:=by
+   rw [hpow] at hoLt
+   exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hoLt)
+ have hqMod : d.owner.val / 2 ^ kTop % 2=d.owner.val / 2 ^ kTop:=Nat.mod_eq_of_lt hqLt
+ have hdecomp : d.owner.val = (d.owner.val / 2 ^ kTop) * 2 ^ kTop + o' := by
+   have:=Nat.div_add_mod d.owner.val (2 ^ kTop)
+   rw [Nat.mul_comm] at this
+   exact this.symm
+ have hopen : A156.Frozen.openPair pick
+     (A156.Frozen.route (A156.Frozen.ownerLog d.pos) d.owner.val) =
+     let b:=d.owner.val.testBit kTop
+     let rest:=(if b then pick.2 else pick.1).path (A156.Frozen.route kTop o')
+     (rest.1 ++ [(if b then pick.1 else pick.2).val],rest.2):=by
+   rw [← uLog_eq_frozen_ownerLog d.pos,huEq,route_succ,A156.Frozen.openPair,route_mod]
+ unfold fts
+ rw [link_result,hforest.1,link_result,hforest.2.1,link_result,hforest.2.2,
+   link_result,play_step120,link_result,done_result]
+ cases hb : d.owner.val.testBit kTop with
+ | false =>
+   have hq0 : d.owner.val / 2 ^ kTop=0:=by
+     rw [hbit_eq] at hb
+     have : d.owner.val / 2 ^ kTop % 2 ≠ 1:=by simpa using hb
+     omega
+   have hoEq : d.owner.val = 0 * 2 ^ kTop + o' := by
+     rw [hdecomp,hq0]
+   have hvt := vt_path_climb h d v tops kTop 0 pick.1 hpick.left o' ho'
+   have hn4 : v.nonces.n4.val=(pick.1.path (A156.Frozen.route kTop o')).2:=by
+     have:=hpack.2.1
+     rw [hopen,hb] at this
+     exact this
+   have hclimb : (play h (ftsClimb d v kTop 0 d.owner.val
+       (project 120 (h (topOwnerQ (positionWord d.pos) d.owner.val v.nonces.n4.val
+         (tops.getD d.owner.val (0,0)).1 (tops.getD d.owner.val (0,0)).2))))).2 =
+       pick.1.val:=by
+     rw [hn4,hoEq]
+     apply hvt.2.2.2 (Nat.le_refl _)
+     intro j hj
+     have hpj:=hpack.2.2 j (by omega)
+     rw [hopen,hb] at hpj
+     have hget : ((pick.1.path (A156.Frozen.route kTop o')).1 ++ [pick.2.val]).getD j 0 =
+         (pick.1.path (A156.Frozen.route kTop o')).1.getD j 0:=by
+       rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+         List.getElem?_append_left (by omega)]
+     simpa only [Bool.false_eq_true,ite_false,hget] using hpj
+   have hpTop:=hpack.2.2 kTop (by omega)
+   rw [hopen,hb] at hpTop
+   have hgetTop : ((pick.1.path (A156.Frozen.route kTop o')).1 ++ [pick.2.val]).getD kTop 0 =
+       pick.2.val:=by
+     rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega),hvt.1,Nat.sub_self]
+     rfl
+   simp only [Bool.false_eq_true,ite_false,hgetTop] at hpTop
+   have hsibTop : sibAt d.pos v kTop pick.1.val=pick.2.val :=
+     sibAt_reconstruct_eq d.pos v (by omega) pick.1.val pick.2.val
+       (validOwnerVT_lt hpick.right) hpick.topAgree hpTop.1 hpTop.2
+   rw [hclimb,hsibTop,hq0]
+   rfl
+ | true =>
+   have hq1 : d.owner.val / 2 ^ kTop=1:=by
+     rw [hbit_eq] at hb
+     have : d.owner.val / 2 ^ kTop % 2=1:=by simpa using hb
+     omega
+   have hoEq : d.owner.val = 1 * 2 ^ kTop + o' := by
+     rw [hdecomp,hq1]
+   have hvt := vt_path_climb h d v tops kTop 1 pick.2 hpick.right o' ho'
+   have hn4 : v.nonces.n4.val=(pick.2.path (A156.Frozen.route kTop o')).2:=by
+     have:=hpack.2.1
+     rw [hopen,hb] at this
+     exact this
+   have hclimb : (play h (ftsClimb d v kTop 0 d.owner.val
+       (project 120 (h (topOwnerQ (positionWord d.pos) d.owner.val v.nonces.n4.val
+         (tops.getD d.owner.val (0,0)).1 (tops.getD d.owner.val (0,0)).2))))).2 =
+       pick.2.val:=by
+     rw [hn4,hoEq]
+     apply hvt.2.2.2 (Nat.le_refl _)
+     intro j hj
+     have hpj:=hpack.2.2 j (by omega)
+     rw [hopen,hb] at hpj
+     have hget : ((pick.2.path (A156.Frozen.route kTop o')).1 ++ [pick.1.val]).getD j 0 =
+         (pick.2.path (A156.Frozen.route kTop o')).1.getD j 0:=by
+       rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+         List.getElem?_append_left (by omega)]
+     simpa only [ite_true,hget] using hpj
+   have hpTop:=hpack.2.2 kTop (by omega)
+   rw [hopen,hb] at hpTop
+   have hgetTop : ((pick.2.path (A156.Frozen.route kTop o')).1 ++ [pick.1.val]).getD kTop 0 =
+       pick.1.val:=by
+     rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega),hvt.1,Nat.sub_self]
+     rfl
+   simp only [ite_true,hgetTop] at hpTop
+   have hsibTop : sibAt d.pos v kTop pick.2.val=pick.1.val :=
+     sibAt_reconstruct_eq d.pos v (by omega) pick.2.val pick.1.val
+       (validOwnerVT_lt hpick.left) (agree_symm hpick.topAgree) hpTop.1 hpTop.2
+   rw [hclimb,hsibTop,hq1]
+   rfl
+end A156.Fts
+end
+section
+namespace A156.Fts
+open A156.Flow A156.Sampling A156.Window
+open A156.Frozen (CoreJob History Terminal Levels Forest)
+theorem node_zero_lt121 : (0 : Node).toNat < 156 * 2 ^ 121:=by
+ decide +kernel
+private theorem eval_many_getD' {α : Type} [Inhabited α] (h : World) (f : Nat → CoreJob α)
+    (n k : Nat) (hk : k < n) (dflt : α) :
+    (A156.Frozen.eval h (A156.Frozen.many f n 0)).getD k dflt=A156.Frozen.eval h (f k):=by
+  rw [A156.Frozen.eval_many,List.getD_eq_getElem?_getD,List.getElem?_map,
+    List.getElem?_range' hk, Option.map_some, Option.getD_some]
+  simp
+private theorem eval_many_length' {α : Type} (h : World) (f : Nat → CoreJob α) (n i : Nat) :
+    (A156.Frozen.eval h (A156.Frozen.many f n i)).length=n:=by
+  rw [A156.Frozen.eval_many,List.length_map,List.length_range']
+private theorem eval_many_getD_eq {α : Type} [Inhabited α] (h : World) (f : Nat→ CoreJob α)
+    (n j : Nat) (dflt : α) :
+    (A156.Frozen.eval h (A156.Frozen.many f n 0)).getD j dflt =
+      if j < n then A156.Frozen.eval h (f j) else dflt:=by
+  by_cases hj : j < n
+  · rw [if_pos hj, eval_many_getD' h f n j hj dflt]
+  · have hlen := eval_many_length' h f n 0
+    rw [if_neg hj,List.getD_eq_getElem?_getD,List.getElem?_eq_none (by omega),Option.getD_none]
+private theorem nil_getD_lt121 (m : Nat) : (([] : List Node).getD m 0).toNat < 156 * 2 ^ 121:=by
+ rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+ exact node_zero_lt121
+theorem walk_all_lt121 (h : World) (mk : Nat→ Node→ Query)
+   (step : Nat→ Node→ CoreJob Node)
+   (hstep : ∀ s x,A156.Frozen.eval h (step s x)=project 121 (h (mk s x)))
+   (n i : Nat) (init : Node) (hinit : init.toNat < 156 * 2 ^ 121) :
+   let hist:=A156.Frozen.eval h (A156.Frozen.walk step n i init)
+   hist.finish.toNat < 156 * 2 ^ 121 ∧
+   (∀ m,(hist.values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ have hs:=walk_hash121_spec h mk step hstep n i init
+ dsimp only at hs ⊢
+ have hvals : ∀ m,((A156.Frozen.eval h (A156.Frozen.walk step n i init)).values.getD m 0).toNat <
+     156 * 2 ^ 121:=by
+   intro m
+   by_cases hm : m ≤ n
+   · exact hs.2.2.2 hinit m hm
+   · have hge : (A156.Frozen.eval h (A156.Frozen.walk step n i init)).values.length ≤ m:=by
+       omega
+     rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none hge,Option.getD_none]
+     exact node_zero_lt121
+ have hfin : (A156.Frozen.eval h (A156.Frozen.walk step n i init)).finish =
+     (A156.Frozen.eval h (A156.Frozen.walk step n i init)).values.getD n 0:=by
+   rw [hs.1,hs.2.2.1 n (Nat.le_refl n)]
+ exact ⟨hfin ▸ hvals n,hvals⟩
+theorem privateChain_lt121 (h : World) (seed : Key) (pos j a : Nat) :
+  let hist:=A156.Frozen.eval h (A156.Frozen.privateChain seed pos j a)
+  hist.finish.toNat < 156 * 2 ^ 121 ∧
+  (∀ m,(hist.values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ unfold A156.Frozen.privateChain
+ rw [A156.Frozen.eval_bind]
+ exact walk_all_lt121 h (fun i x=>termChainQ pos j a i x)
+  (fun i x=>A156.Frozen.hash 121 8 0 (A156.Frozen.bg pos 0 0) j a i [x])
+  (fun _ _=>rfl) 5 0 _ (project_lt 121 (Nat.le_refl _) _)
+theorem bottom_lt121 (h : World) (seed : Key) (pos j : Nat) :
+  let t:=A156.Frozen.eval h (A156.Frozen.bottom seed pos j)
+  t.node.toNat < 156 * 2 ^ 121 ∧
+  (∀ m,(t.one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+  (∀ m,(t.two.values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ unfold A156.Frozen.bottom
+ rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_bind,
+  A156.Frozen.eval_pure,eval_hash121]
+ exact ⟨project_lt 121 (Nat.le_refl _) _,
+  (privateChain_lt121 h seed pos j 1).2,
+  (privateChain_lt121 h seed pos j 2).2⟩
+theorem ringLevel_lt121 (h : World) (pos i : Nat) (xs : List Node)
+   (hxs : ∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121) :
+   let z:=A156.Frozen.eval h (A156.Frozen.ringLevel pos i xs)
+   (∀ j,(z.1.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ unfold A156.Frozen.ringLevel
+ rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+ dsimp only
+ refine ⟨?_,?_⟩
+ · intro j
+   rw [eval_many_getD_eq]
+   split
+   · rw [eval_hash121]
+     exact project_lt 121 (Nat.le_refl _) _
+   · exact node_zero_lt121
+ · intro j m
+   rw [eval_many_getD_eq]
+   split
+   · exact (walk_all_lt121 h (fun s x=>ringChainQ pos i j s x)
+       (fun s x=>A156.Frozen.hash 121 6 0 (A156.Frozen.bg pos i 0) j 0 s [x])
+       (fun _ _=>rfl) 8 0 (xs.getD j 0) (hxs j)).2 m
+   · exact nil_getD_lt121 m
+theorem subLevel_lt121 (h : World) (pos o i : Nat) (xs : List Node)
+   (hxs : ∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121) :
+   let z:=A156.Frozen.eval h (A156.Frozen.subLevel pos o i xs)
+   (∀ j,(z.1.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ have hpaths : ∀ j,
+     let p := (A156.Frozen.eval h (A156.Frozen.many (fun j => A156.Frozen.walk
+       (fun s x=>A156.Frozen.hash 121 4 i (A156.Frozen.bg pos 0 o) j 0 s [x])
+       11 0 (xs.getD j 0)) (2 ^ (i + 1)) 0)).getD j default
+     p.finish.toNat < 156 * 2 ^ 121 ∧
+     (∀ m,(p.values.getD m 0).toNat < 156 * 2 ^ 121):=by
+   intro j
+   dsimp only
+   rw [eval_many_getD_eq]
+   split
+   · exact walk_all_lt121 h (fun s x=>subChainQ pos o i j s x)
+       (fun s x=>A156.Frozen.hash 121 4 i (A156.Frozen.bg pos 0 o) j 0 s [x])
+       (fun _ _=>rfl) 11 0 (xs.getD j 0) (hxs j)
+   · exact ⟨node_zero_lt121,nil_getD_lt121⟩
+ unfold A156.Frozen.subLevel
+ rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+ dsimp only
+ refine ⟨?_,fun j m=>(hpaths j).2 m⟩
+ intro j
+ split
+ · rw [A156.Frozen.eval_pure]
+   by_cases hj : j < (A156.Frozen.eval h (A156.Frozen.many (fun j=>A156.Frozen.walk
+       (fun s x=>A156.Frozen.hash 121 4 i (A156.Frozen.bg pos 0 o) j 0 s [x])
+       11 0 (xs.getD j 0)) (2 ^ (i + 1)) 0)).length
+   · rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hj,
+       Option.map_some,Option.getD_some]
+     have hp:=(hpaths j).1
+     rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hj,Option.getD_some] at hp
+     exact hp
+   · rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_none (by omega),
+       Option.map_none,Option.getD_none]
+     exact node_zero_lt121
+ · rw [eval_many_getD_eq]
+   split
+   · rw [eval_hash121]
+     exact project_lt 121 (Nat.le_refl _) _
+   · exact node_zero_lt121
+theorem collect_lt121 (h : World)
+   (level : Nat→ List Node→ CoreJob (List Node × List History))
+   (hstep : ∀ i xs,(∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121)→
+     let z:=A156.Frozen.eval h (level i xs)
+     (∀ j,(z.1.getD j 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ j m,((z.2.getD j default).values.getD m 0).toNat < 156 * 2 ^ 121))
+   (n : Nat) (xs : List Node)
+   (hxs : ∀ j,(xs.getD j 0).toNat < 156 * 2 ^ 121) :
+   let r:=A156.Frozen.eval h (A156.Frozen.collect level n xs)
+   (∀ j,(r.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ i j m,(((r.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
+ induction n generalizing xs with
+ | zero =>
+   refine ⟨hxs,fun i j m => ?_⟩
+   have h1 : ([] : List (List History)).getD i []=[]:=by
+     rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+   have h2 : ([] : List History).getD j default=default:=by
+     rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+   change (((([] : List (List History)).getD i []).getD j default).values.getD m 0).toNat <
+     156 * 2 ^ 121
+   rw [h1,h2]
+   exact nil_getD_lt121 m
+ | succ n ih =>
+   have hz:=hstep n xs hxs
+   have hr:=ih (A156.Frozen.eval h (level n xs)).1 hz.1
+   have hfull : A156.Frozen.eval h (A156.Frozen.collect level (n + 1) xs) =
+       let z:=A156.Frozen.eval h (level n xs)
+       let r:=A156.Frozen.eval h (A156.Frozen.collect level n z.1)
+       ⟨r.ends,r.steps ++ [z.2]⟩:=by
+     simp only [A156.Frozen.collect,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+   rw [hfull]
+   dsimp only at hz hr ⊢
+   refine ⟨hr.1,fun i j m => ?_⟩
+   generalize A156.Frozen.eval h (A156.Frozen.collect level n (A156.Frozen.eval h (level n xs)).1)=r at hr ⊢
+   by_cases hlt : i < r.steps.length
+   · have hget : (r.steps ++ [(A156.Frozen.eval h (level n xs)).2]).getD i []=r.steps.getD i []:=by
+       rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,List.getElem?_append_left hlt]
+     rw [hget]
+     exact hr.2 i j m
+   · by_cases heq : i=r.steps.length
+     · subst heq
+       have hget : (r.steps ++ [(A156.Frozen.eval h (level n xs)).2]).getD r.steps.length [] =
+           (A156.Frozen.eval h (level n xs)).2:=by
+         rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (Nat.le_refl _),
+           Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]
+       rw [hget]
+       exact hz.2 j m
+     · have hgt : (r.steps ++ [(A156.Frozen.eval h (level n xs)).2]).length ≤ i:=by
+         rw [List.length_append,List.length_singleton]
+         omega
+       have hget : (r.steps ++ [(A156.Frozen.eval h (level n xs)).2]).getD i []=[]:=by
+         rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none hgt,Option.getD_none]
+       have h2 : ([] : List History).getD j default=default:=by
+         rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+       rw [hget,h2]
+       exact nil_getD_lt121 m
+private theorem forest_bounds_body (h : World) (p : Position)
+   (ts : List Terminal) (rs : Levels) (os : List Levels)
+   (hts : ∀ j,(ts.getD j default).node.toNat < 156 * 2 ^ 121 ∧
+     (∀ m,((ts.getD j default).one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ m,((ts.getD j default).two.values.getD m 0).toNat < 156 * 2 ^ 121))
+   (hrs_eq : rs=A156.Frozen.eval h
+     (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord p)) 38 (ts.map Terminal.node)))
+   (hos_eq : os=A156.Frozen.eval h
+     (A156.Frozen.many (fun o=>A156.Frozen.collect
+       (A156.Frozen.subLevel (positionWord p) o) 6
+       ((List.range 64).map fun j=>rs.ends.getD (A156.Frozen.entry o j) 0)) (owners p) 0)) :
+   let f : Forest:=⟨ts,rs,os⟩
+   (∀ j,(f.terminal.getD j default).node.toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).two.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j,(f.ring.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ i j m,(((f.ring.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ o j,((f.roots.getD o default).ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ o i j m,((((f.roots.getD o default).steps.getD i []).getD j default).values.getD m 0).toNat <
+     156 * 2 ^ 121):=by
+ have hts_nodes : ∀ j,((ts.map Terminal.node).getD j 0).toNat < 156 * 2 ^ 121:=by
+   intro j
+   by_cases hj : j < ts.length
+   · rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hj,
+       Option.map_some,Option.getD_some]
+     have htj:=(hts j).1
+     rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hj,Option.getD_some] at htj
+     exact htj
+   · rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_none (by omega),
+       Option.map_none,Option.getD_none]
+     exact node_zero_lt121
+ have hrs : (∀ j,(rs.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ i j m,(((rs.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121):=by
+   rw [hrs_eq]
+   exact collect_lt121 h (A156.Frozen.ringLevel (positionWord p))
+     (fun i xs hxs=>ringLevel_lt121 h (positionWord p) i xs hxs) 38 _ hts_nodes
+ have hos : ∀ o,
+     (∀ j,((os.getD o default).ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ i j m,((((os.getD o default).steps.getD i []).getD j default).values.getD m 0).toNat <
+       156 * 2 ^ 121):=by
+   intro o
+   rw [hos_eq,eval_many_getD_eq]
+   split
+   · apply collect_lt121 h (A156.Frozen.subLevel (positionWord p) o)
+       (fun i xs hxs=>subLevel_lt121 h (positionWord p) o i xs hxs) 6
+     intro j
+     by_cases hj : j < 64
+     · rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range hj,
+         Option.map_some,Option.getD_some]
+       exact hrs.1 (A156.Frozen.entry o j)
+     · rw [List.getD_eq_getElem?_getD,List.getElem?_map,
+         List.getElem?_eq_none (by rw [List.length_range]; omega),
+         Option.map_none,Option.getD_none]
+       exact node_zero_lt121
+   · refine ⟨fun j=>nil_getD_lt121 j,fun i j m => ?_⟩
+     have h1 : ([] : List (List History)).getD i []=[]:=by
+       rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+     have h2 : ([] : List History).getD j default=default:=by
+       rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
+     change (((([] : List (List History)).getD i []).getD j default).values.getD m 0).toNat <
+       156 * 2 ^ 121
+     rw [h1,h2]
+     exact nil_getD_lt121 m
+ exact ⟨fun j=>(hts j).1,fun j m=>(hts j).2.1 m,fun j m=>(hts j).2.2 m,
+   hrs.1,hrs.2,fun o=>(hos o).1,fun o=>(hos o).2⟩
+theorem forest_bounds (h : World) (seed : Key) (p : Position) :
+   let f:=A156.Frozen.eval h (A156.Frozen.forest seed p)
+   (∀ j,(f.terminal.getD j default).node.toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j m,((f.terminal.getD j default).two.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ j,(f.ring.ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ i j m,(((f.ring.steps.getD i []).getD j default).values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ o j,((f.roots.getD o default).ends.getD j 0).toNat < 156 * 2 ^ 121) ∧
+   (∀ o i j m,((((f.roots.getD o default).steps.getD i []).getD j default).values.getD m 0).toNat <
+     156 * 2 ^ 121):=by
+ have hf : A156.Frozen.eval h (A156.Frozen.forest seed p) =
+     ⟨A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed (positionWord p)) 2053 0),
+      A156.Frozen.eval h (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord p)) 38
+        ((A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed (positionWord p)) 2053 0)).map Terminal.node)),
+      A156.Frozen.eval h (A156.Frozen.many (fun o=>A156.Frozen.collect
+        (A156.Frozen.subLevel (positionWord p) o) 6
+        ((List.range 64).map fun j =>
+          (A156.Frozen.eval h (A156.Frozen.collect (A156.Frozen.ringLevel (positionWord p)) 38
+            ((A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed (positionWord p)) 2053 0)).map Terminal.node))).ends.getD
+            (A156.Frozen.entry o j) 0)) (owners p) 0)⟩:=by
+   unfold A156.Frozen.forest
+   rw [A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_bind,A156.Frozen.eval_pure]
+ have hts : ∀ j,
+     let t:=(A156.Frozen.eval h (A156.Frozen.many (A156.Frozen.bottom seed (positionWord p)) 2053 0)).getD j default
+     t.node.toNat < 156 * 2 ^ 121 ∧
+     (∀ m,(t.one.values.getD m 0).toNat < 156 * 2 ^ 121) ∧
+     (∀ m,(t.two.values.getD m 0).toNat < 156 * 2 ^ 121):=by
+   intro j
+   dsimp only
+   rw [eval_many_getD_eq]
+   split
+   · exact bottom_lt121 h seed (positionWord p) j
+   · exact ⟨node_zero_lt121,nil_getD_lt121,nil_getD_lt121⟩
+ dsimp only
+ rw [hf]
+ exact forest_bounds_body h p _ _ _ hts rfl rfl
+theorem forest_ftsChains_lt (h : World) (seed : Key) (d : Draw) (i : Nat) :
+   ((A156.Frozen.ftsChains d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos))).getD i 0).toNat <
+     156 * 2 ^ 121:=by
+ have hb:=forest_bounds h seed d.pos
+ dsimp only at hb
+ generalize A156.Frozen.eval h (A156.Frozen.forest seed d.pos)=f at hb ⊢
+ unfold A156.Frozen.ftsChains
+ dsimp only
+ have hlen1 : ((List.range 6).map (fun k =>
+     A156.Frozen.takeChain (f.roots.getD d.owner.val default) k
+       (A156.Frozen.rootSibling d k) 11 ((A156.Frozen.rootWord d).getD k 0))).length=6:=by
+   simp
+ have hlen2 : ((List.range 38).map (fun k =>
+     A156.Frozen.takeChain f.ring k
+       (A156.Frozen.ringSibling d k) 8 (A156.Frozen.ringDigit d k))).length=38:=by
+   simp
+ by_cases hi1 : i < 6
+ · rw [List.getD_eq_getElem?_getD,
+     List.getElem?_append_left (by rw [List.length_append,hlen1,hlen2]; omega),
+     List.getElem?_append_left (by omega),
+     List.getElem?_map,List.getElem?_range hi1,Option.map_some,Option.getD_some]
+   exact hb.2.2.2.2.2.2 d.owner.val i (A156.Frozen.rootSibling d i) _
+ · by_cases hi2 : i < 44
+   · rw [List.getD_eq_getElem?_getD,
+       List.getElem?_append_left (by rw [List.length_append,hlen1,hlen2]; omega),
+       List.getElem?_append_right (by omega),hlen1,
+       List.getElem?_map,List.getElem?_range (by omega : i - 6 < 38),
+       Option.map_some,Option.getD_some]
+     exact hb.2.2.2.2.1 (i - 6) (A156.Frozen.ringSibling d (i - 6)) _
+   · by_cases hi3 : i=44
+     · subst hi3
+       rw [List.getD_eq_getElem?_getD,
+         List.getElem?_append_right (by rw [List.length_append,hlen1,hlen2]; decide),
+         List.length_append,hlen1,hlen2,
+         show 44 - (6 + 38)=0 by decide,List.getElem?_cons_zero,Option.getD_some]
+       exact hb.2.1 (A156.Frozen.site d 38) _
+     · by_cases hi4 : i=45
+       · subst hi4
+         rw [List.getD_eq_getElem?_getD,
+           List.getElem?_append_right (by rw [List.length_append,hlen1,hlen2]; decide),
+           List.length_append,hlen1,hlen2,
+           show 45 - (6 + 38)=1 by decide,List.getElem?_cons_succ,List.getElem?_cons_zero,
+           Option.getD_some]
+         exact hb.2.2.1 (A156.Frozen.site d 38) _
+       · have hge : 46 ≤ i := by omega
+         rw [List.getD_eq_getElem?_getD,
+           List.getElem?_eq_none (by simp; omega),
+           Option.getD_none]
+         exact node_zero_lt121
+end A156.Fts
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window A156.Trace A156.Detach A156.Paid
+abbrev Matched:=List Node × Option Pick
+def witnessRows (p : Job (List Node)) (f : List Node→ Job (Option Pick)) : Job Matched :=
+ link p fun rs=>link (f rs) fun v => .done (rs,v)
+def retained (k : Key) : Job Matched :=
+ witnessRows (topRows k) (fun rs=>(topMatch rs).run)
+def forget (v : Matched) : Tab:=(v.1,v.2.map (projectTop v.1))
+def generate (sk : Secret) : Job Key :=
+ link (retained (seedOf sk)) fun v => .ask (rootKey (root (forget v))) fun z => .done (pkOf z)
+def withTop (pack : Packer) (v : Matched):=renderWith pack (v.2.getD default)
+def signFull (pack : Packer) (sk : Secret) (m : Message) : Job (Option Signature) :=
+ link (retained (seedOf sk)) fun v =>
+  after (signer (withTop pack v)) sk m (2^26) (forget v)
+def chosen (pack : Packer) (sk : Secret) (h : World) :=
+ withTop pack (play h (retained (seedOf sk))).2
+attribute [local irreducible] topRows topMatch prepare finish pull save after scan attempt stage
+ search fullLeaf upper body
+variable (render : Renderer) (pack : Packer) (sk : Secret) (h : World) (m : Message)
+theorem mapped (rs : List Node) :
+  play h (choose rs).run =
+  ((play h (topMatch rs).run).1,(play h (topMatch rs).run).2.map (projectTop rs)):=by
+ change play h (link (topMatch rs).run (fun v => .done (v.map (projectTop rs))))=_
+ rw [play_link]
+ simp only [play,List.append_nil]
+theorem match_eq (rs : List Node) : (signer render).chooseTop rs=(choose rs).run:=rfl
+private theorem project_rows (s : Signer Material) (p : Job (List Node))
+  (f : List Node→ Job (Option Pick)) (he : ∀ rs,play h (s.chooseTop rs) =
+   ((play h (f rs)).1,(play h (f rs)).2.map (projectTop rs))) :
+  play h (link p (Flow.choose s)) =
+   ((play h (witnessRows p f)).1,forget (play h (witnessRows p f)).2):=by
+ simp only [witnessRows,Flow.choose,play_link,he,play,List.append_nil,forget]
+theorem table_eq (k : Key) :
+  play h (table (signer render) k) =
+   ((play h (retained k)).1,forget (play h (retained k)).2):=by
+ exact project_rows h (signer render) (topRows k) (fun rs=>(topMatch rs).run)
+  (fun rs=>(congrArg (play h) (match_eq render rs)).trans (mapped h rs))
+attribute [local irreducible] retained table
+theorem key_eq : play h (generate sk)=play h (keygen (signer render) sk):=by
+ rw [generate,keygen,play_link,play_link,table_eq]
+theorem sign_eq :
+  play h (signFull pack sk m)=play h (sign (signer (chosen pack sk h)) sk m):=by
+ rw [signFull,sign,runSign,play_link,play_link,table_eq]
+ rfl
+theorem same_prefix :
+  let t:=play h (retained (seedOf sk))
+  let rootQuery:=rootKey (root (forget t.2))
+  (play h (generate sk)).1=t.1 ++ [(rootQuery,h rootQuery)] ∧
+  ∃ rest,(play h (signFull pack sk m)).1=t.1 ++ rest:=by
+ dsimp only
+ rw [generate,signFull,play_link,play_link]
+ exact ⟨rfl,_,rfl⟩
+theorem top_miss (noneTop : (play h (retained (seedOf sk))).2.2=none) :
+  play h (signFull pack sk m)=((play h (retained (seedOf sk))).1,none):=by
+ rw [signFull,play_link]
+ dsimp only [forget]
+ rw [noneTop]
+ simp only [Option.map_none,after,play,List.append_nil]
+end A156.Frozen
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Window A156.Trace A156.Detach A156.Paid
+open A156.Codec (CodecValue)
+attribute [local irreducible] topRows topMatch choose prepare pull save upper
+ body search judge launch advance table retained
+variable (a b : Renderer) (h : World) (k : Key) (t : Top) (d : Draw)
+private theorem stage_log (l : Layer) (x : Material)
+  (f g : Material→ Job (Nat ⊕ CodecValue))
+  (eq : ∀ y,(play h (f y)).1=(play h (g y)).1) :
+  (play h (stage (signer a) k t d l x f)).1 =
+  (play h (stage (signer b) k t d l x g)).1:=by
+ simp only [stage,signer,play_link]
+ split <;> split <;> simp only [play,eq]
+attribute [local irreducible] stage
+theorem attempt_log (rs : Nodes) (r : Salt) :
+  (play h (attempt (signer a) k rs t r d)).1 =
+  (play h (attempt (signer b) k rs t r d)).1:=by
+ unfold attempt
+ refine stage_log a b h k t d 0 blank _ _ (fun x =>
+  stage_log a b h k t d 1 x _ _ (fun y =>
+  stage_log a b h k t d 2 y _ _ (fun z =>
+  stage_log a b h k t d 3 z _ _ ?_)))
+ intro w
+ have fin (render : Renderer) :
+   (play h ((signer render).finish k t r d w)).1 =
+   (play h (upper k d.pos.f3.val).run).1:=by
+  change (play h (link (upper k d.pos.f3.val).run
+   (fun v => .done (render r d (body d t w.saved v))))).1=_
+  rw [play_link]
+  simp only [play,List.append_nil]
+ simp only [play_link,fin,play]
+def choice (x : Hit CodecValue):=x.map (fun v=>(v.1,v.2.1))
+def observe {A : Type} (p : Job (Option A)) (h : World) :=
+  ((play h p).1,(play h p).2.isSome)
+private theorem retry (ta : Target) (msg : Message) (r : Salt)
+   (f g : Attempt CodecValue)
+   (logs : ∀ v e,(play h (f v e)).1=(play h (g v e)).1)
+   (code : ∀ v e,outcome (play h (f v e)).2=outcome (play h (g v e)).2)
+   (n i j : Nat) (dead : Dead) :
+   (play h (scan ta msg r f n i j dead)).1=(play h (scan ta msg r g n i j dead)).1 ∧
+   choice (play h (scan ta msg r f n i j dead)).2=choice (play h (scan ta msg r g n i j dead)).2:=by
+ induction n generalizing i j dead with
+ | zero=>exact ⟨rfl,rfl⟩
+ | succ n ih =>
+   simp only [scan,play]
+   split
+   · let e := readDraw (h (hashMsg (salt r i) msg))
+     have same:=code (salt r i) e
+     simp only [play_link,logs]
+     unfold e at same
+     cases left : (play h (f (salt r i) (readDraw (h (hashMsg (salt r i) msg))))).2 <;>
+       cases right : (play h (g (salt r i) (readDraw (h (hashMsg (salt r i) msg))))).2 <;>
+         simp only [left,right,outcome] at same <;> try contradiction
+     · cases Option.some.inj same
+       dsimp only
+       split
+       · exact ⟨rfl,rfl⟩
+       · simp only [(ih _ _ _).1,(ih _ _ _).2,and_self]
+     · exact ⟨rfl,rfl⟩
+   · simp only [(ih _ _ _).1,(ih _ _ _).2,and_self]
+attribute [local irreducible] attempt scan
+theorem same_choice (rs : Nodes) (msg : Message) (r : Salt) (n i j : Nat) (dead : Dead) :
+  let f:=attempt (signer a) k rs t
+  let g:=attempt (signer b) k rs t
+  (play h (scan t.target msg r f n i j dead)).1=(play h (scan t.target msg r g n i j dead)).1 ∧
+  choice (play h (scan t.target msg r f n i j dead)).2 =
+   choice (play h (scan t.target msg r g n i j dead)).2 :=
+ retry h t.target msg r _ _ (fun v e=>attempt_log a b h k t e rs v)
+  (fun v e=>(agrees a h k t rs v e).trans (agrees b h k t rs v e).symm) n i j dead
+variable (sk : Secret) (msg : Message)
+private theorem after_run (s : Signer Material) (rs : Nodes) (top : Top) (n : Nat) :
+  let q:=secretMsg (prfOf sk) msg
+  let p:=scan top.target msg (starts sk h msg) (attempt s (seedOf sk) rs top) n 0 0 ⟨[],[]⟩
+  observe (after s sk msg n (rs,some top)) h=((q,h q)::(play h p).1,(play h p).2.isSome):=by
+ simp only [observe,after,play,play_link,encoded,Option.isSome_map,starts,List.append_nil]
+private theorem after_eq (sa sb : Signer Material) (u : Tab) (n : Nat)
+   (proof : ∀ (rs : Nodes) (top : Top),
+     let x:=scan top.target msg (starts sk h msg) (attempt sa (seedOf sk) rs top) n 0 0 ⟨[],[]⟩
+     let y:=scan top.target msg (starts sk h msg) (attempt sb (seedOf sk) rs top) n 0 0 ⟨[],[]⟩
+     (play h x).1=(play h y).1∧choice (play h x).2=choice (play h y).2) :
+   observe (after sa sk msg n u) h=observe (after sb sk msg n u) h:=by
+ rcases u with ⟨rs,_ | top⟩
+ · rfl
+ have same:=proof rs top
+ have someEq:=congrArg Option.isSome same.2
+ simp only [choice,Option.isSome_map] at someEq
+ rw [after_run,after_run,same.1,someEq]
+theorem after_obs (u : Tab) (n : Nat) :
+  observe (after (signer a) sk msg n u) h=observe (after (signer b) sk msg n u) h :=
+ after_eq h sk msg (signer a) (signer b) u n (fun rs top =>
+  same_choice a b h (seedOf sk) top rs msg (starts sk h msg) n 0 0 ⟨[],[]⟩)
+attribute [local irreducible] after
+private theorem bind_obs {A B : Type} (x : Job A) (f : A→ Job (Option B)) :
+    observe (link x f) h =
+      ((play h x).1 ++ (observe (f (play h x).2) h).1,(observe (f (play h x).2) h).2):=by
+  simp only [observe,play_link]
+theorem render_obs :
+  observe (sign (signer a) sk msg) h=observe (sign (signer b) sk msg) h:=by
+ have e:=after_obs a b h sk msg (forget (play h (retained (seedOf sk))).2) (2^26)
+ simp only [sign,runSign,bind_obs,table_eq,e]
+theorem physical (pack : Packer) :
+  observe (signFull pack sk msg) h=observe (sign (signer a) sk msg) h:=by
+ apply Eq.trans _ (render_obs (chosen pack sk h) a h sk msg)
+ rw [observe,observe,sign_eq]
+theorem same_failure (pack : Packer) :
+  (play h (signFull pack sk msg)).2=none ↔
+  (play h (sign (signer a) sk msg)).2=none:=by
+ have e:=congrArg Prod.snd (physical a h sk msg pack)
+ change (play h (signFull pack sk msg)).2.isSome =
+   (play h (sign (signer a) sk msg)).2.isSome at e
+ rw [← Option.isNone_iff_eq_none,← Option.isNone_iff_eq_none,← Option.isSome_eq_false_iff,
+  ← Option.isSome_eq_false_iff,e]
+end A156.Frozen
+end
+

@@ -7,5 +7,1591 @@ import VCVio.EvalDist.Expectation
 import Std
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.EarlyFalling
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 4cee8c9b3847b4c456f57ff188a0aad36c7193ea5f29195ab9863d976b2923d6
-camus_math 83665 "s@x=%0lgueLoNzZCziYd:CDEA0XF0%gPjxaQ9Q^Hf,(Oh*<JBtKFN.Pc#BTWc8^fF(m9]RNdnr:&LMFMT=8[=#0:mf7=cK<1o)B4&KqMQX9gAenp+ez8^ybeiH!d&A(pc?;Vlj<:w4[|u6Z|g^HVCM_Pz9JK@6C5xJ2*1lpvPvUOHz78^PMHGlT%DlRpO?Lu[l0#;fi*L_rx:K9dkp](kH3aXbStv_[j)dd$3h4ZBTmocro3xt&3Q99.QBF7,AWpfN8GEfu;dqjX9&CjC!03ls8SmARx0ljS%hp_O3rjxEG7wXIlFTK,9!Ei98#&XNi_>_s$bLN>XuhY3.gIrH&][VPRlC@3W,77Qnq7nU+?VxAQVBd8w[9:Kuzxwjk|lmRN3gj50IX5wE5)+pGtphk#%dDP9g;!i_E9>mI!t|HVwAbX,qkQu8eLt(l?cpfAe:g<?+Qc(4ZM!?0ei]VSxoVUu5XH_:I@7:)+D0Pq<lE_+|nTw6|Lx|6qX;(%xE%Su)4Mg(Q6Dz_9sf3ih*Ct_2x;XybT8DTtio2C?8h$+Q#dvG3Ub7t(,bCI!Jd(:?H_u6j:M?cg.OJGxP:Ma@bnI]j5zeXtL>L|FMJpc)^&Nv^FV59<Xd;VMp1^FLE|nvK0?F|4Y,L@;1tA4072o!99bg1N[FGrT3y(otcL%SjxRuw[;Q[cG]ssteHG7R_pPOR81oCm9o2%aUcI6!6@sX.5L@NLckB&j.vifU7NwzZ#lp6vc=6j00q>9u(h3_j;n2bjlL=|+E!F9$sOV5roTKbc+T+O*eOHZu9Tbo|$F$ql9YAOw1,c6Q#P?VA]s,7bnLPEVCHmP6nql!mmQ$=;zR.<u0HCYYZI+$QbVdAjbiF[]ueukrCFM_?t5!,O[(3Ds]IfO;A[zO5Jr916WB35_jYsH+)!H@J3R^ez2Mb%29**ZF3eAJ<BqrO3BNlj)T[5:v|,::Tmamh7cfC@6,],k%tIvA.lb>|ua6>Ao+HXC]jZUw!iny>EylXx8).pUeWwYrO2f.JNx!)u5nSBRoWZt^dv+$:<C;a?9.QG(&8o1Jw4;C485Lv8,=Db(+dEG,V>tjBLhr5=7#:n*W#^QhiFtx$>=WbXYMPvZJ3ON2(0[kxNVN0.ksBcKwb;GvFK_LAb?(vS8Y624?x4eM.NS<yVD*|V_C*B2WvG8vbUSWD|q)SX5Db;3tLtB*uCCft&FTCz|k>&LzR6ABLq$s)wu1oaMO[I&)|u[[mBs,5hM!N_KV];P_bAL]DBuF6MIf!2QGovuKUT>.s>WD?DEI%ETw,ra.Hm|?h1C(CLXSZ5eRp|;Drdt.s7lA|^1w?>&^w>^k0fIYV9Vws1gJf*7R0w[@v?hSzNgw*oSJCjgNEl@ON&[KXs,)@bc9DK_;i>$.]1Dr)<lqisqY=1s2[Jeoif_fHP:yRFr2<YVRhuV)Y+]bfCgr0owej|DP=^Rs=1ERf%I%yuy?8wkLViKl[@6%6sy6&HS4vZoo$ir<L(U4FJ+SEwK5jkQW]Qg&O.#PY?IPL,;(1bF2#ix@Iy;eI+.@UMkK:aK(Zg,D8.EKR<f>@I+.3*f]8@2DLx[P9|>OVh!*<W|]!.Gmwi4#[[_79iqCI4qkOT#X@2eR3VX_%&:fp(A5trm#%8Rc$*]>S9YVm_3RgULG>R<hSd1Ef.mN;#.6i,?5DKymy8tgi>jNOReh^JaddaVU2%9H2Ov8s?|+=QRNdZ)N3XqKW1m=B$k9j)2eyN7CH(<Pb28QkF)l,.lBQ!#RRhC:n|vit&SjM_f>A+vRU>;ht&JKLo1PXT!<)rNOT<0KdF1xAjJc[]!0CRb!_]:B0*A]j^MkDU^Mk+*es8jL;dx<N=!,?FR31_@bf47Y4Q<gTfQMqeaQc$*wo@FpCY6&M_oY>CE3o:^LDz]GP5zP!N0X5k(_(LL@3iT[Duw%79^o9UJ,=VCYjb5E+S%7wH_CEB>Z?!4NFS.e$NkvYNpT_Ve.W=%?cjRSbRe2.*gZcI$rfwWX$0ULnjU%X+FAeTvg0<J5E&6EkJ;nn:1oTjpcBKbVc<1Rv]|h&](d5eH4Ws4|CHTR=E>:1[)*L!hy>N3%t%hVJ+nwClT0k8850S6Gau6w!:*N?0>G02a0f$O;|ATTBF1+;x>MO0ZQoi5=ePcMQWA9oXzhuD;u#N!W|Q=jC|buuC0^2f!%b+wzH?HUB?X1siIK5M*w7s43G]XD(YJ0useW^iaap7*woZxvAQdZRo3^L6|3J#E$r&?oR!!wSF*nKUbv)qUf5J];A,b(v]FsV@c<H??+k^)1HktLRgV>gG(WS53+24@JJ7F!,gjYF|Wq:LY<@s]ilv^Iq&eShEuM5Dudg*#ueEnG3aJT1w<V0?9NqV<#iNL@L0O8<$%2]buN$Dp+F2r(a*FA1L4G%)dDU4pnNq88kje)=z#f4r]gyx,e<Kx](u.m:Cz*7*k2A>YK<7_Smglw5B+Q6o;fzM+$uFE?(*%RA>Z6N1y@)|V6BwC!CcDp[),]e5:6RHm?3,TePpj(?^]pFWC&DY3j4Q:A)1[;kcWGmpKwf,%Yybj&$:h]Dwe##b9IOPxTIf;G5tN^k4pLTh%YFMitiUIn1x=ZqdO7%S(fKyFu:q7%g6^gEC5G:<zdZtgY(4C+,Tm#DXupBW[PSLu^WVh0)*9.9Nxw>ntRpUpmMle.Ab_iNzl[.I*DOkt2t<8#^Kt3CHvb4WpN*>R![T.u$:)]AY@VL$=tih_.nnKb_HyZnVvQj.^V0mNa@=CURfa+NSIsvjNNV5_@:yNT[+cC6pC|1#$Sj;gy%adiNg2_lkje^j#tdspl4m0s>n87v%(::6Vv<AP<3]DGHpVMkI3Hd0&(:DQ_if.8O]qn%mj|QQ=h5D+YGUaqaqW6_tQu(tJcBbq)G4wFD,nOng3yN?|6+TEz_NB<=CVs0p$u^<G$jF^QdxVgh)I|dN!4^$UcX;J@[TQ<!9up*t2aOY8<6jmzQ8,>bhbg012>u?v5xEW;wE$2fkh%J97:oNo7zV;JHJ0)l^U9L+@K>Npx4%<rEvT_DkmK$RsTUX_pBnHLO4A4;[o1&AV,hmOx&APlIdz2WaiR6FEd)3tt2Bt4JczdJhlciKeg!9,2uQsf78Y#etr.0skT!Z:?OCy;rQ(cfQ6IedHh.fjT:QduzEzHrYwRsU6e2>rmStrBEKPZp64#+!r2>t[^c:2^V8](;ET4TL;%!Azz[NJFyM6CLh&CM%1^coRPrfw<el_Ih;cAWi(?sQ_PylrlFVyf5XWpo7vn>xWefZ+[iZ7_7%U0+Z>ftuSSTKgApX,9rNo.e#%YV@E)rN1@A+K9%;Sk9pz.*;gX3XcJ1d9I<Jvf@EC&8Y;EclM#qwniLDR0oLVQV*faWfq<(R^Pt)Nu!.#]5avLETVl(OGouMjeA?%)$lWu]lV@arbSneC68N8^j$jSPAwcbtl.z1A03Eb(:y4$_=QCRn<HkOp8);_a!p>z_:D;4.fUe88<?0GY._x9oQI^4_y%u?.e+b(?>5^Vz|VtNDDU#_qDTU:wkp!S+F,1=)QOz)Wv[>&(9ROBP!5hK]1^Xv:stnZv[Ol7@Y=)C|_>q9FwRmhIhB;l3d.hVWix)9dx3Fy8eA@))|0@ung?w%<ocm5Y;#yovapS_U6)JRhr40<0;O3zd*o@cech5i#D.bc8[@:Xs)CQi22Ue8<9m8E3&]=j7*Gz5JXKc_9@a#kP976W|2%Wj^Diag+^YT(hjx4jz!BJYs(#[e,6G7ZKpsbUYc!oLr|%@IzT2bPr5gjI3MQpSN*MlpTK,5*2:Y*pIt%=1ePk#(z*F:;_6@0xy;g(&|.;DuDy:Wj@5:AW:CD06SpWz)AhfOu$%Bo19GFK4cKlwt,2D)s(v5NDe.sefJ(8HTcRk7xW)6SdfFV__HE2_c;(:s8&@v08nL=6wZjkAN.ucuv[MAuj11+Bmk)!J=z33lcJ7bk8X3w1[eUNh;L46Nw&meVS^s?&BV>btDL9!2T@;VvXh,,j<*_FVg_PjfAzm3jR94G8Jsi%ytZtv!Ry+O1@65J#0sZC^Y796UEBY0<mNM&Ec18u=.D%Saik+DeK=@6;:*y829mc[1Y;gWt*3wsCNGiDM12cnPT>^>sirJ]25FCGZASJ0cmHlgtiE#9k#8|CK!kx7T?B5#gZDc]^[=@>Kcyw0O5T_9kMd;.HF;Tm5Z8cHC:WI@41z:GY9U<Krhutbq&FCp9e1Ry.#Z@#QY#f9hAoep&88D>7VLA(HU,..A*hYCE%u<f_qPrTUXfeHo[H#jy]d=6z^<nPcOc:6V:J+ZuP!t@Q^dpa>?u=iskm*e!O8,ZPh(j*i:kTl8)0IU>KlUjLMz+N#@;Sg>C$j1C)uu4e.<R6vO@wp84<:Mcn(pu3BkJ$:|dK8y%[UrX*3PU:.ao4,tgxs4V61?>8|o3Y1o:PwYfQo#E+9%LavM1Fa^Fpn:+QfoZ+0Fui+(KApxihDXD(G4mBq<1&%WT7GwSF[z.QG|Fq(qX0T!x<&L<6F)w<%]cjkBXA$*1mw&7%lRf2gTzJg_i0(f(A)Ww8fed!OH+04Jgh+GfEMoSPg.%njW5ml0)teTV@X_X=L5_y.||2Y+Sbg]p&|ylZum#dLL>9NP0&zQ,$r<.e8+dp,$SJ:nDvPaium%mb7PW*PsMT?X?wXu4yl;HAsdjqL1GVX=([JT5Knn?5+4(x>zsdNJl=sMtxiokdmQ$!qbSQ#+5W!e5D$.<IK#eo&9N63GbQLc.BwLIM&[mFtblzJ?[>z7(^:+5@[9xi@=XsW9P1a$5#MgeF,!5!Lu;Ve_s91=xRld63pAqvAFuCbUC$]ABD>AEJh#vXGWzQX_n4u!=*E_1Ai!@@9CvvY^A619C]c3ALM*3VZU*Z=m!q3Ll(<tUJ9uC1aG#e07mg(k^IFpjg7s(bN3B<lUt8QVPuZNvnidM=P&HzT,iD||?(S^qrKL4:IGwr4:=tnsrO3m]&Mi66@G.STJAiQ>7k1u9%4S|5;[Y?oD4P>4o_Z2&km_?]ePiY=&<eiQm21G^q(N<x<d5_?^glAI=d_FNtrZF8sOelrS$3V(wkx&7[(!R]KYyV^wBU6I<QSNf$>xd?A1F,@6x;#WcoeHd4;[S3,K%Qw[STdCM>&Q(^D;xiBK<(;0+W#3U;m]AL9o6,srP,>YvelfAqWLK<9GC,gicyii@mQ>.8>;?YBPn,Kh)kyk^nfS6jTOKm_cLGwXBDXJ!2A<Gcj(Bxo,t8Hf$jCQSVAoN#|n,c]x0rY#jnBp8(2B<MO#G5HJ0#C1wuTQ+s7ZRhKLJQO73SWcyCKKLf.esp7?F+uRV$hx[0aqMN#1AmXB;H[_;H5NQs*2;*[IqzfUqKK[k]LT5L_E5OG?gSBhqV=p%J.R|sM!gfjAWBBt9[%q(2>7]^dDFdBMNoG+lmX;|8uZ@ai5]7qsq)@N4ODeENKny8B==EPc_yzuC*0pWlbJ2wU;8T560.?l=P,PKHtxOXW9Gzs*HMQPb)]3:^a=&C;MVk)d^OzSLwt@Q:[[W$OBt2Xxc8)gR%:P^m@r[qP@9$A[Zqe.9o2I|g[g4#A8K#5@)ft3K5HE1Qy8,hEu@Wd[_*Eg+M=9at_Few*]e;Exnu&XWw,CN*.84uwp0a#cmTnwiC3),2PWFnEqi6:R3M]to?[,|d&IKbX7oz&,E4|T2JElik58>F+A?h*U]m3)gu(5?[*c]ibY(Iho<uv+V,[tO2lJ3vt!*mAWx$&+)wSy;P1J_JxE[bnC;p@W>iAmN%f=hu@i;CtLPoWynUdcV^Ms<u_QbN)u]Yh#+NUaBe#x_Nq4XXuB<=>yT:[A>JYpRa9,hL|q(m@MwNwyv!(PDypm6#(yr:Le6JTV0bU>_6Wn,[[gM+]wPeT[0w._1iJ4PZ+64<a&v*p4gUJae[mX3[v@n*H12spzsJkkYyr.mB4FwjgQc6Tc1q_TPD73Rc1b*E.nLq.T^:tYNr.iwISkdv.@%L7wWIjJlm6s[UF7K)@OPXF4)69FDgz(]%$=&Krb|n(gnjOae6R%AcsARt!Ov2&:usIp3DTMlbS>wG$XztEqx0Do%Mkh<8l#h&tu5:rXVSTfDQ*?$6ka4qUg95q|Fb>|gnUGzKAZ;(,W^N>9m5[nD]GL9l[[>SYPQG6^[WCR6TZ0dH^wxm4guw_EVpMC2.enX$44s:cUqPZiU7rc?*Cd7jlri:zp2SoyPnf9c*:;CdpQcsuujMwbx@;QL@NRf:r9l*3u[Pg.K$OM?.oTy;z|<JeXyTBX,P<)UowF<c&@oa4+;GDDW34FtIt+#%*djVfkG$]4._r7#DfJM85k<_jc@OPS?sg|P#:Uav&2XMEHUUAr(Z_N$(_]RqFvQucnX7fQ)s$sQtMtz]ZRsXa5ynv9B1RDv5nw>IErPc<0$2p3r)OCltxTlO1M0qxdvmug_:C[Y7&<[ZYJkqxix*Ql=iYWwRI_9A3O6Fsb2f$|EY8:>OS68SRSOed2lU?NhfBL)v!A6NTW>Hmc_[K)RB[g])ax<UUQ)ze&Y22:kv,mM5&Ks|Uh0Ha^Z[%?kk+5)c,1Hd8g7*0emMII*R]=upUfmx@+9fvGMRTKLq8j6Q63z|k>5G*bs.p]TM8$:Rz&%gnd:jY^K$yzs0@r0.qI0#0(79z%I<r2o,ug2!7:.DLs7x:R&#<M]<T&z7N@=?@xE@k7*x5p2dwcP2vMQE2W3(Yd5n0]<o4K.,]C:]sk!V4Lx8]mPhDzz=I;=v?j(U7sd_#)R;QJb@5W5_e>6A*3IjGyUgfmWdNE]JBWEwh_z6J2wZ&#ob|?HS*LBUc7BdnhzQiN|ZxrW6og*DJ(v3:H_(q,DcH0WJ9lo$.xlt9lVxFmX|0P=]BpDdle]uE?dsB&N3^^.#Vh_sk[TB|Kqm@rLTr3Fc)ZldL0do.^FGk1iwoGRjNiR=Rt20fP11U!9DW#lWPZ^tNIu[Aduz8s&&Xn2pi11g*l@l(2QYgWGBqNz]qd2Y>l.g0Ng%Ymm7to|yCc%5x.:Ps8os7cxVI$]]1BfROC&NDU)B+Q*M(bRZuX^OCTB::o=S6MLUn)v9Ugb7kLwB6BF*I(QHYG&E=deS@|T@MP^%8!%fP2mz6Ta9v7u0NGZ#+Yi(B(Q^93C;r)TXA0P*o3ZBV8Wc9Tgcz^Tx[3Aw4DgG&<+Ma|5UgCi;s?4SWG[q:sTl,R[D)|7PY]E<jF8rZ$|u!1(PNz=g|[p$(XyLaeodOh9;)dGTDF&zGi4jh&0O7X%(G)b9>D^Tjj]cc,G|$ltp0g7s8=*!uM:3s[1;w2?IW7)rW(]a^)NLk*#zwluID3L>qg;veIHKsqBizlox0<#7#Fww>gU3(EN=j1p>XgQZ(!=Z.*:;WLKnqMAgvjsN0y@g[Mu*S7>|JW1C,XP=|(?eLgcV;2w(C_Wb>(Guu570etG)JwR4hcZ_^#;r)Vn&Nelby7SD?Rw28NU[uFUm3auFiV4_;yssy!c<tAMYpvJC5:>Qr;[Z&4GA36tmj<u7YBcul.Y6PpEqS5KcG%4K.9o@+kjg%>!C)Aw*=|3]OGtS]7)Z5C3_[Ij:>vD9eM?aoK5t(B0I0>7t$p.#>TeX!gK<<mvh6@s#k<>*WK#AD]9Je2P<#r1S1NqMNlGk&_CDD(mMaga<u!=JwE>&^G78O6=u:zLErihk$gvLJl1mH=I>ig[a%&l0CJjTtkx(Q1WQ2b!RqYgg+rM4ob%Y2w+*0uewum&5^(po!VIZJL$lsmbil2It:p9f%zBTUg9[adw3w:[RhWb5=yBM<55iWuF_=(13!P<.R<#pdq02t(WDL(5CgH=Hk7?t#Q7!g4EIfT[bO*7sg1OeI|U5Z]iy.9#DiPCV6FZHl5rb+Y7qj?qzI8*5L9T!Nv0Tt[FD,b,nh+SVD8BGK+I<SU8ul(5dHYuWcEj&7iA,k;=_U7Fe:#:)f).|KSibO(eQXNwPealY9_.DAQzYtCp?k!04zgtygzi^11.[7A30ZJktB[%xXp8c[|z]QOctie9tr@%XBvE(?khZ$%UYCQG@b!UrDim3:nqB5NRqG!c$sE,cAYhD2npEoErz]Nxa0FuJGgv2:aG>=w?d5rw,.Xk|EA:J3YX>F<U=lO!U[=hpj3%1xdU@xVB6D=mIL:.erIvC]9+TP1*9;VAuD!AX^kp*UfTY[yq&Sd;6m+zJZYEdj&KIf::dB.][VDzOJV1ras&;T[vIY>^5N@kmq$gGdI^MW:_oS|n.ud_gHH=LWM%@$Sf4NU@eg&!S$H,Hh72Ol]stVLUTdu36y6(t]A+)3B;cB8tHT<@8gOmwvAIm%xVGTV%O0@N6af:tfX+xLS7PlpGSmTw7TMLN^8?l>eW6gmr)2GX3>>oSgJZpI(<C[_*P!b;yQ=*YQtODA>s#m@UZ<I]CY%Z_7OGS)R)(=#6(,&6X=cj.hgUj8QA(1=@bcV4*rDTt3#=@odrj+HjxIcC%YyW90Djr&1<7U+wpuB)VtYnnLIEinbP3i_V5y!hI#SNPV*SFV0e:o|QABB4x#qh$YPJ?bHlmw,hC0KE4cdPsp8yOzydMH];G.CN:[x7#v4jJ=gs$17h>w*@r^YdE>Y1S$fYaE)7D.H&ixO<uoliMyeaoOHR%9p)w<XJIcKuAZnHxWK?BnTXIEAj=tg;%5GQ0_HCzk6Y4#1hs)FIB6J?L3r>]Dk#nag3uII96fc|t5O087pX[sVt<ybMK(O9Zr,eKkG$gyR.MJMTwK[.6AWUIX8z:C_L|FOS?3Du[[R!BE)!&j^Dq)%V_tqE.N;JAVMeij?Vo*5|N#e6E$scAqE8XfcYCc2i+XpbN(=[i]W24M(,P0!NinjXlRct.p^z:2+]Ns10>DsUaGi9mIuqPLcnhn<5,2L2WG^fLJQO129xQoa5X+DrK#>Z#%>0|RoCtezrEN(Wq_&y:Lvd5eOhKyo=Qn:pwL8]8>fbsr:=qUv%nf<fFYIWh.=+uBW68zo,.yh!<E=XG9_e*2mI;;i|D#aU?XG+bI;rrl1Awf<x%#pT>r]G(h0D?4NP#y<6Rtr&[%5LZSkc9DYJvk$vJ+7E1iK[FLtQ!]*glpqspLx.(&P:R(a8!U)_fZjEJ!Mx!D#c$!l,i:O64hei4@ZWlAsVmg,bF*R3$L,kQRU@]]N1IhWEHW#Acbmo&h$NlK!Q9z^.c3VCUq$&Deim([lPK1L3Y$wI)Ok3n1,oC$JZN*@s%L+AgG*z8VW)(P2hgq<P)z:XlOAb0!%qhY7.+)aI0f8N69;;OO7ACdRSVu9CnmQt,K4mBy(jlt6dgt4hQ<nM8^l1:r%aF]1,8n>Mo#f,kWc[Z&h+t)qhm=rYJDD&eLSjDI[xhT;]11<8X5OqO]v+ACH6m&GINw#cqkTXM3[RQWQVm!ZjmLge1a0CQmSpOMHH;e4_Ky93Slo&uqO+#u^]|&aE8Y0*^C,][ZBruBwe%5DchD(.mjfK8k.c]9hSM?ar_!+M:HsW,)i5GsvGT]$7yh;,**02I,Tu>5g|s%B]8ee=GXC6vY>tewm;%u1;5#ieh:!]#DS_kmk:tRz_FjH9)bVas(RPLdhiCahHvYTzr8VV!kBUeZ+2NDYa9tr?#lV]Id.@6JFk9k3O[av5ADns26phkw$_NQiQ!OY!F3q.gLMOnvN9]<pw5=J[1jHiaQxu4^4o^pMZo;q]1kMnEs,@KpQ#.GE1wcK6K]h,XI6mIQT&Rcg6!mk)%,__||!(dUjv8P2O,U,tCkwu3Qdf:X.Aws*u^$iMqzKB75AMa>:>;xJWo8OMXihr;M!t>@O^s98&^Sqbbs%pdTFd%mbybLWYVza+fpMw3)pn+_V09C5q!NkD<[u?HYc7EKg;w%W3(V::WU$pyR^vUe%c5QhS^nF_rz+NaSODRY%1KS&PxDZZU9F1e<OEQw?g9jj^sZZxA$uAk6>Ebi[:#8n1yD!RbW6$vOf6Q&eQQA#CfacQ=!mLF=r9^m]IEuC5MEad1w7Rx#,Ar,s4|p!OyOUE4(0=4HaD_^,*w*.UoG^%Q7s7)PL8veD0m@2fKh=_6%$:Kd9v?D:I@.x478G,JJO6NVGP]JEAMD*3xutqqxsdY4Q:O1Hc|1t(9y5^?[Z#r@Qp[4vI:BN9fpVRX.iN%8J5r;VD+DQtV2JLCgn0ea_^KK:p.D;QR_+K#F&cRPPMAc&BQez=9]ez4H4F#RdXiO(Z4Ecoc0qV#0eYm+]+MMchsso?7)gEt)WjL_c@]whjK2:rfvGpexximkA?s]rkVsa?R:bq,^9_,DrMddYnm*$AyL5oair3sFNw)G#$E=PW9i?fuuKV@;!Vk=<nvMk[]%r.CG+7NP0AR]86#7?3YXqfz5@p?_Y[&*hao)c7=d.KbG_=zZbGNaF.E9p!O[[Pmge=IQ2Z%U|3yn?QV<o*?&f>e_ezww$.=(>a?mqXc_Me5vix62LQ_at2C!;s,(>Pb.J#e_ktn1^+xS5f;yGi!CuRHBcZKp$jD,N2Ml@tQmVcFhy5pUwlQU(SP()5NWhG6ro:Z^Nh8pu*q?wKu2D|NDBqO]t$e&RFth7f%tzVf*!7j[1e97k_GH$,D0Zpap2TS13ajVD#Jux$#BYZTdel4s#IxE57;]drGk8?=q!Ou7c.,9rw,Ek:YJ*P;<a%4y6jy!)e8R?aXv#]2+VIMpNh1;nU4Ra[^Ba6jvfQWfq.N=KYOFhQN5]@5#Dt7_OY)gPrQD81aqDr4QzHT;!ST1ocoE_2&(XD%I[2u^L&k8VHYs?h>C*VNDc5vDP33>,N<3.=_=&U4n,#|BuK6JK;!<yCitQ##zi)1CE$Z5FO)TjVJsLVOA9LCxuGVdS]G=J3dM)<!Ts<wd$(F5exTG[U^apb5Kb0>o||6p?*bFgwjFxW*gUOwg51RimXH?6gsjbH5LcfduS3|IxL>53RWI^qj,?@0;!73OMvrA*fHB@.L&Gza8Bcv==J3WjqSDGT^tKQalP.PSB4@[)],iEoMlH^8NT7(h1<ri<QGHGI6TVMc#.yG|wGZ;&O&5)z20WHk[fR:x@!!1C1bz]6x6uGKJ??%]0i[>YgP,J4dk.r>wz@3K:8SY:i+xBimROTH=77:a*)A$c1Yr]&jAF.uW+]bA=kgTtTDYFILkV0*W7^*;c_$lza_0v>50(v*E1?alNdZKR#uDD_=SO[47[UpAI;*pVqEY*L#>[>VZ.urO:dPO8iq<LXWTN5U1_DN01$Sxx7S0Rc!P4RieZ8O>*!fE:Kku<?eW4__tX$DsBCfbE!JEofh?&n%xi!8G5XHx=(W=.Dpo)CCk,0MlT97cW9h^_DWY<CC*m.SodJ#PfXD29c.#&Q)cgyid)giJ*V_iM(?;(qFZOVMLAThEcx)>yC[L6,pR]MBUEE!@I,m+][;j_xS*nge=Ex_q,@J&tn@(PKY5[^gCx,m0%[jJsLVzP3<vX5qV]Y>^eF8w2w3:1Dw1|!N$B]&ieLvplR&=)F#!E2QE=ajVB8T#7z8X5G0HN5!R7W5=SWgd!K!..[q=K@Xi4U%Wu^JfhiGW0Nw^9)*uFjKtl;dunkusCv.Lxoh&X@Q:M*4TFTYB>+E&nqk4r**P,0G6?zVllhwKk@k_,>+>J6=&8m5@J0pPJg6=W=ieN_HZI[Rv;Vg4Wqh6@@r@8D8$#gj6]T[m6j=M!vvza5hBiMqY&pyhwo&|:H4L7aa(g#9LR*g&N9QPP0Gq,ul,&PXfJ676xBA>5J?%?7dGg@+YhrgZTEy(?P(S9_Eih)WWeo@WR5Lt?i6A2H@b%LG]9(kUJqIjeC9d%.Pk&f)1M[8(kKhx,Y|fflb>b^2x[waIi&5L*js[|DZd:#0k8TurUZnI5&J9*Ur..Me<C#E<#oGJuei?9aSP*nAh3oibW;qHrbS5;3le=[TRP<$FNeG0&Hmjut%fIU&SI]i5HB_JLDY!Y>T?2SMGl9>I>q8y1K_sRZ[4OBH5zQ7B2d9%X&K#>K#|BV2FuQ?K3VB_^Om|Vi,,a#]qMT_@tv;9#|Fn4GJf.vv:jnBWXmEmH1xju,<t+7ee&f68RC#_ZX%LG0|z8(blc5?MuZf0igaibKw^NC$q[SPUq|w=_8*Kk9,2q7HgMV5b):Jq?q>#_9#V1l193a]mnz[$ZS^:Sp?m1Dkv<%Y(<ji4mC.vh]mZLb,j*N,&^m.j(_)9^qL>v;gY9Ni[S^h]Z+Od^aqrM7:^*)cHhFbcO5e_eEqHDq8@&MpL8YOT7xo,eaZp|(T]FCHf>H50#Sf$sNqq(ASmL@xfnpdlYXfyZ2x7T8C1kHM7tO$FGn*2o8xR(p)ES!r6CL9;oGwd2WgmTJ+(W>Jf*R]zSa0o:,nj^!pjsvR@<[KuWU?.[]mB$cdloAvoeoN[0LahsW2:.qT^G!2q,t|NtxiCM^thavU%360oyip62D)%lp]gq5s@,Xwb#IJ&1jU%Yuh.wD^1CGlZGU?e!u@)EHR:B&K7,EDqLeJeMve)Qc|JpLW3&zj[OJQG)!!rbkG5nq=A*EZ55CP0THQ:2+f![px9Q:9BK%0E&tZjTn6CpBFYyy&spteiRZ3|ffkET$UJm)zu_qG4(zVj8DzT^S8FUYm)HM;90cJj(A8CKxGdQpGLBL^2K9@QmDF^kuL^PNu<jG#MBxH^)H;DEOvy!dt]c,.L)lUKwYZ%goq:DxZxA=ETYO06RQJ!5N!CW|FkzLo|t%):i+!WfTn57PQ1eb_<;9=QoKl@POTUFZ$;cP81D?qnM+>D$.UKsS.L31pAB)d$AmBPi|XJP8J!W<#C@q+2#xH:!%P=2WJv:xLUNu6s56K],@lp?E]e|6+)MkEZ@=?]=XMensxb#j)[T9HLI.Vh30y)H:GKq&?8ql3XxAQ8W4^:E#E<+^|;+efRap,dG,m7!Jn06@eNv.VV)wG(8HKFy?YmxIQ0WRta;92#U[#5a^ZU20uxcxa7a;|Mfe&gi@F8o|@5]sb1n#!%Zo,vn6A^,$mW^Q5|6uopd1NRO7e!CU9i*ydXI9rI8,y,QCp!:kBOkl]:@r6%A3><==@rZ30:=)>ZC>f1&$5HYE$qxiMOkWm8V8On1Ju9gG^2A6WuTkLM5WHzIw:f!Qa0;Nw?9f8W6VY)z?S7N7J2oA,*[BJ:ho8<<0Gb.x6hsB1^C!]wj3rb$HsSwwdKj,y)?3h?_6CyygbwM.#xuA:j7#ru+ank.,^AezBuUIWE$76IFd#ELIBF4SXbtug]AEHhXhUxIIvz*Q<l;>@ZIi?yAO4I;va$Q|;)xS)eKfQ#;bopq7$uxzU]!!=AiHFo:c[;]xgQ^)T)umb4M[?c(j2q6Fq.l%0I:4=yrg<H;fCxH+hCCizTQ2X:*ku)!EBX&V=$)|,o3]2XlN[n:]22_g;^C;%6w2SSmAC^8L?e]feVU8ni>d;RXdzi|FE*P$.mo|=tPSUT&Df%EwHCZUIB;&THS=q;m1Pe?@#;]I$>+tH3RWK;Pu%;!bvyt+::5^=;p&:=:H,Z!tT[)_COr9@gA1ODPJrMxCa_M$L@(;:?d2D]Rvqk;vNtf]^QQJ=5Ch9lT2^D0Bl@3mEg#m?gjTPAZpk0uCpq]bprPtZvpC#W_Sbdv*qGY?$ls8N,[wiR.V<:SQSN3n?|]l|g4yk81.E1VJs&1@.9gz8tm2W<p#ep%LJDYBbLu96cay2Fg<T<e.VSPRVg3_Bnr#3eXf0[VkznOnhpCY)bQa%cJ8A*(wjK@SK8#h?Xguq;mQsbs8+,)m_q>b,x,RF?]g4_Z]v.YT]$8(tsCLWf2AidXv7H4]]m.cTM#Ynm*2Cl%b2gn=>=?09WKECA*=DtmJ&F]S#9lbyWQ!9qLxn?*Jq!Cn#bcW%KL?;2DxWJ+4nh_|LK9tp8azPN?_|cbfbQg7#l^c3J(:l)w+DS;W+q(j]pfy1nyL@prFa%)_S3,FY0kY)jl!>)>m;U&vm+lhe|Cv7)b:#a:(0buVsV6K4_5$Iy$+gsQ+1%rYx%30[6u<zZnChmpuj=ktM;eJJgJAa,Wd>t9#X4[#y.@RG=L88>HuDxakTeCC3wK5KP[wi[+TG%45d^Ow5);yKIR.9epF[A2rA%QOByW|%_<4C#5.FVxiL6>v&o+>P9q6op_]Sb]vLGP?n|Zn.(>Xe,0Vh(vOiz&Ny9Nlbv>JX.G3#9,3PAYmE*Wgf1>WSHk&wuPJbJX@F@*<h1]8HZm4yKPA^r!g|3cDq]FOV8QEnHKkvsBF,B.W_.[jbLCN5H!xiorNcOUQpgK;A1s*5yFYfmEBdL$_ge_fqA[O3:,!WOAgg4o9>KGCcsPN&[9I#[3bcG!+#uHD(F|o<>*CruK4UG|6a4,[!u0x4<r:5_@U!@EEp5FEz1syZ?xjb$X1f6|nF(:YQW2OS4VB0Lu:j#=;V!9O=iF0%x9L@lh5=Hbn[f;nrJ3NJZP+Lkb0DMsdMg|z|]SU4So]x6lSxgiI!94ef0&;R+MDIT9Xs+3f4b!N#rY<A0P?|_w;2?Rl#hpqhW7+[mfrKa:79,2dBh8:Y5g]7uCq6p89qWWJaEl^M@%yUF8A@>_J;x=FV.pKsUGV#sAp*&b54D#20AoM[F<cX1[.uz7tl*yjs|sW?eC|IFrTkrc[jp=<QdsmmrM6Q;,j1#E>Q,c<FgsnCD!h8IZ%laN7l&um[;y.,]9:R#4vgsSkr]zMu8<,a;%TV?,j9V^)33t#KXb8Q+6KB9!gXyql^U(qLhD2%7p8655J9qxM[Pe9a>Y(%JoaVRMY,q%C$bchO[mT_CMDHUuy9_+s.nn6s#KheL.iCy2Cj@b$!+bzYmrQypG8j!=o,B7G@s;JUZu)Y?xAzBjcm<.k.dfI#|RaTB&phs:==.5&Z4*se#E+Xwv)t;cesb2B#)FS[erT&jMW;DP9#:;?&j#7jS+R7*$6wDT:Xj)8&akXQr(!#XYt<:LYD7PUrx|4L..>0839ok%&vi44oG(Ewq=@Xni)6;Wk@xx0%U>#cnd#b0]rUK+Vyw&XUD$7dt)1^G7Kq._kfh;1YN0gU7m)f,!geekyxMRCoXzHTObM!7WKJgIYdm7Y;8w3k$_3K7pY_BvN_e!,^yB01wSg8Rj]W;.N$h:JUGRijD(f*kD[6*#OiZV0B,90wr)_+,MbutA5Af,ib7LPCigs2P2:w|Fr3[*Nr)yK+*IE)+L[8eLk)u4iU)?oGb#>8=U175]F.GZ)=%jJW:bsfvllKsh4p7%vY,c)H1pyQ<ary.dtw74)[4TTQ@!n$]j=4y;H]VbmDl;nM?YHI%S.X!NHO3=Ky1^EcnU8Pso|+%K@^9>2+#W_E&G|SL$K;:6z(t)4E)]fBR^hBglse1P37TXpV=_(M&|pTZc%EPJVWiY,8HG|4!og!2X^a2+:ZOa&Pmr8cl,$BljyTvBgH0@bsJCC.#zz315Zj4BVuf1pA]Zxe7#Xw^=97vZV_!?h>IHpN0*73.?>G?BAlK+?N4<&ea,osu)uBiNm+shK^0X+b(As9d7LsZ$RCclU_bk.G71aM)ggt:l4Gh_LCI87+#C|03(em4f]<W_4NKJBR%nRNe:?ARHXAF;4fs,PNW4U)5C>oKPm02%u_]tKbpL#aeMF>2v=5P4TwMQ&Si9j$fD:m^Eu2T31I?8trL$YmqsN|?TlLW@[cb=H6RK;6g*UFUoXL4!;&Au7a9=SOUZg2L]ao|fmyR6n*Mc1x_s9R[:Y=TwT+KvzY.V6B#rud?js.RY+Ez9u(Z4?P6|Rhp4R<a,6z,L&8df3!wdf_5%8JG0IJ.:|oA!z|f#hk$6>;|,7#B%Ry<QAqjRAtTUAm6iiPBB@b_sFERwf7cfmz%%5nV(|eO5n=7yMOGCc4Fj?=y3[Q5TQ^t;K#l]h=ijH?aEfHV],k;;u&G;dM;yCoN5Mw>22iFL*h2_0jjrTCq95!|N;%lM>]f!vb]98d(Diqom&?MHzIdNIM)Va?3pd>5Dv,=JNY!+[%B*1H8q)4Z=p_xCxG4=R(_E_Ji2@Z6]p=e&!SHKVvUrhSm8,bDv3GNfaJf6&AtBwm(m;(y994>Q4A7>zg@>722tfC*.j?94p(.!e5Z&dq&>bF1@:_o[]Lu37Gsu?N4XGSD:0yFl7U(OU)3f0xI=|b9P@N;b5Kbi+5*AVgz@co1;G6)f_oPj]+H,Kn^UWL&hQ_]pM!$]Xs]#PGSMo4i[dnP_P[_FlHf*JVFHi__6vaA@t>?BY+wiN;GT>,5kD$cYzj|ZqF8n1%5vHcxbo?N_v85vcgbS%e,cnqGSJqtu<)tVrTZ@CmVo8jP4Xuph<%%a>fx6_h<ygFTu1Ni$5PGs[s5awb]&Sh==f?8:s%vO35Qsb@HM+kY!fAj]y<l18[byDKSbx7HJ[[u5bV25:G8ml[g@z$#gCRu]mVp[q=4V5F_OyK0,quWDjVUd1f|FGhzaU*J_<lcKC5Q*MElte4*nxUNhF:H_sG($owkGAp!1M1&xhBy6Y]M8)%.wLF@,n2C=yI:d1[%cY*37n!JgG,#9Fs*zx]Viyc6UD!HYO]fk<^o|t34Hp0_A84mN%LklQWCrP:>x+b9Yd9&.?]A)K&<+1b;n_5m+um69UT,F1l53iq<AE#l4=!^&OK71*H21$EEcd!sy1@=LKD=fVn.0APD8+@E=(<6R,pZ(XyFCS>tUOx_Mrsw?Jtv?>Uh,TGuZyCvOkr:e|X[u;w[D5SFde9ym<@u[X],<,T]+cnAIKZn1a:|Ds=?du&dB67E6T)epAE]K6?=!b7RNI?EJfxy>p_8VZ)f;OM!y%CE8OX(YSxcu))mP)ahJGA*K&R&:CxTIHtFSq*nn(jRja>zl;#xf<A2SDEje_CZa:tZ&(o=I:UH?[BO#|E.GDC;1X=t,R8EAn%D<K+FFm4!|X)Z@8h$^3t%RBb8*YNPhX*%!exeiK2JBWF<g9#N=&zAjYYH!$n!2D>$VxtJSgFC&z=oUR&eruf$]).)<H19.I?^YCj<y+MXgiu4]NM8dQE)eDE$q&g+tj18+k?ZXbXD(;5RlCDMw|l;4lr|Qi%xhzbMA2b=LhvegE$H=H6:WRfqx|QLoV1*vxQa?l_<d.oTaNg#.P)]Hr_u:&eylHr3J>Ycf($>xD>1ncqK:njKE2,1qUGf2GT+F?XZ)$N:b91W1C,nEUl.&1^r[Za@%6KjiUM@l=?R%GstJ0|dMW.xhbk5hG&KfmxnEiZ_X,wfa27s)&7t?kqSpgcrtH@uT!Eifmm4GjMiFjOvcx!3eBh,>v])yOp#)F#b9!t.2xnaH3S9.@arzV3!?P(vWff%yduvp#;W.|NDX)1m@qJef(E_FS!J%e&aCINAr65Ull1VWtc_HizEx2,,Q2CgF)p|x+gX7Ik98FSP!b!Z&f]DCd1lH<V2I!n2bTw5gJZJKIIcZoz?p*G9JA,Xg6_loD?m|da:PXLPWHrLze(s9&>lC!7x9i@+9IdtfRIhl>_4!:trSbWuFy.xI228:5ViYWTccJLP91jf*!QcrX4yVq[;%>AZ.@Sx>kx$9Fp>7%;QJBo6&rT]ff9NKHha@$s8?P@Wrk]^(b|lY88JAo9pp]&pw.gr.0v6F],X|S5P?)gzV+]rlK9q+B6L;m[l6T7HA5F=+o+n(V)9[Nsq4Xc|Q;n;p[3@Z;K|6MZ%[HZhi4IlLbp&3XZB8Pf66fem?hO,Z62X=9tP22;6Grw883kArpDcSbIDH<u:r5)Ka|ugL@mB7lqFG,1LW,BGp:AKrd74*Xv^RFBfA&[dwOA$mLsgI*N0%=1gwe<V$T8ahhAQ0:!Mp&3Su#.BeP0GoQ1;uQo:3K#8NYv9dm|sxL54mLY]Vb=XAp)2w]IAccv#7t8JLZcr1Xf:J%o||[WeZ$se|iw)OgDJ5SK[k6kkxFq%JKfF25U14V>|@]&DD^0U0otEd>0g=1_=O>sw*e2]4<N1!nkjGY.P|:61[=u?]zc2WJCkMqMv?chwA?e]A:gwthRU@G|FaE5ZOOKYTjU[9+hS9&zs8XxkUuQ$S06+LYtvJ1;zRjpd,V%Lh!X#7+q*1<2Yd(Q1iA%7gHmT_@&!Z3k_j_$UD[wG,eSx3#WsbSlww*ijC;67E!ug*>Sb@p1<83A!Mh)V|^&ZHUSeuc$fz5L!2Z?C;bl:9%FBvcvUAGT[G2Z,=)(=QU@&+@2%K;,lpVfA+AEp.&T(C4)A^A$ucG7n!9rf5|iEon8(1u_0oQLNchX%Td?)]zkeP,KLGv+3Lis%d%t&(fzBXn++nbVg_NwpnR)umlDmM4eCZw=jt?=aopQaNus:>4JI95UI,$TbM:Ck:P9C=&ckxVN%J%QfsNnR@XtVHWrgGtl*pGfFc(EAK;T?Sc6=YRCUP.ORbBkKgSD<]7A<*XkUlihqzl:qa)dw_S<l!k,_D_tE6,=zK?(+9FU&Yf[$A|x@!W7G!WF_J)2<u5iUX;$9<Q1V0MSBAgN^)6P)Q=a,UuC1UFbz^Re1yrZ8WDs0Lg+I,&B),U[eDJL@qdx8+(EnKfT&)(o:e8qfhPil%UV7^)plGU@Vy[BH,.GRGtey0.9u*q@0]gHV=0J<S7Eyd3d>o1?Yt=Z4:H0S6akP&>aE]I3lh#)tbzI+xh>5eG%3Sa0@*.fM?UL%+v;tlXU)vJnWHmQ4yqI_5,.W>r?xUgYR?UXkb=@#ZubV+4pSTDhl.T20k#*Mc.)#l;*,aec04K#|JtofCTbCY8bZF]oJEr@de[=W^g=*Iqy2_:M#JYJGx(HEGGzq5<G*J!_Sc8]0z?v!UGOMpwwgFLojp[#?Z0?ghubwXdxq#&mf@6=P>PHR2SQRMi|6_?H#DG%64)8R@),dj:yJ,Ys:CMUClu!Qv|dYX3xeB_a[ak9q7)fh8dP6(?i0J^R0w6_5nD|.FL89Lt,F:nPZt?#<W5l,r[cnO!4,1A<lHUH,e=ka[bl#Sfs&becVTKG3%()4rkWja&,G6lIQZH1fzaOC)@i%4=5=@OYK^Oa!&DsecH0kl:4SpT#L;dZ)l^S!ZELT<=ixQ6#2[ODkO]N:Ee<oRLTFN[MJB9V]L?[G.VM)V)@iyhX)daDb*pEi^]aP2mGE9+cg;&+am4E82^uMg%rL^9d.AYc27!>iGIl2pmK)K0kNPE:d,>QA4u%;k20rC6lfeCqzy4c5@7sEEaQvv>B)Ed*%Jse3zX@]@I+ydAWI6p[pC^6P_!5)R]69T%f;*,,AguMkB=7^1)HaHbw%=eh&KNew!c=L?hR6?Vbk+S2BfTxFOj|JA^a:Z^Bv*F4:*((#2<@!BW$2htR#ck%9LSdC#4zXM&(Efe%(2qCJY4wp;^qgOpMbWq.%pAlSv1XqcAtDuk16$!PhJRYswmexNja[MvG7@J+nx*JF^h6*jW.|O?F;T7Bd6;I@G0T;bZI7.>,GOuWxt[ZGBFAkIz6&j+KBSgGKTT3?|c[ab(q1W|!yTJ!JKN<RKP$JpP,r8Yp0%G%Pv8l28Zi(|bClu%936:0)Z>;h8DeESlU(e&Pl6D)s=S3ZxWUJF2.0^kp1_QvE!aJ_&(>@RoULToe&98++;jQ@0a<pxV+ve%uaQaC+4L.#HGaS#NtAB|,FVxR$u[v(p&MEn[yridd!7wf:cTE!#FUug?)p$THvV[k>#EGRa6@G)_2>;MbE^rKEDtECA.HVsDuYd&#[|JTjr7*)m]P9q#s@XH2t+E[TzuL3SbHZ+t2%w4dHdwP]9=Xew:tunxWYbzcT<2jqSbNTP2+x253C.:Uq!dNeP^:Q;M,nX#BjD31XVs,B!]NH_&5Z(Lq7lx)+kj9m5R5ZDS=QSEsucO],HH!wNA0T4RksptQ^!T#mKFTj35Q5_cT^BiujWw>5)P0vwuO;QX>X(&F*U=ppk3Kw%Fj@jEW@Y(RsX;%LmIRnA]E5m*5dbse##X;L7#z36sCo7fnIj=ZP)3hq4M31gvNYO)GRo_^TMQ|KX9n^3)(+1QE!,!m^&44ggDKi$<G|f|JH1951NfOq,OREM;GSPFm2k3TI5n&lx#Ke,=4IsIW.+[p2pmV<1;$|:1v3_AEeAl5FTqme,TqeZ)*4igZ6M]C^uj)N;tWpH*bbR)Jj0Mf>Y<|?]]|%0.Z3+4o6Z&o[]dD#OhN^?vDK,;vxYN#VdJfgKxRv!XH7T3hFB[jQgs<avgRPQx<(xF*7u#cSmUdS.5]:|pD&>qdm>bj9u_NhixF!^5l+,yx*OkMWsRv,Fd5OK&i|GesVqD95xATeh>V8b(ji;O@g<<Nz4&boexHXtKg5uP7[OJbjaL1L*sTxttd#1X3Y$0[SfqnSO<:l?WFY=z@x^T>tTSA>,i:OLJogw?$_^dGat(EmwqDStWGBL9n2pV#Z*R9qs<Vu+P[sA<Btv+Y&GIT;Gi7+wI:%NiE.;TC+&;<xMhqA1;HaLJAOw6g$ZR^U$)WPGKQ6)M1dJww,dnj)tmpJWaqGvc<EcyYYfQ%C8js3A5HWkJ4SNtSaQ3lZnB@%D#.&gJPDEi6TFyzoM@7QXO1fx(50TU$ME8pE+N[qxLag:fzFNoc]H2xbW%%d.Nn7e*E%,cdFNs2?noK&R=Zz.APS%c@sgicIgeK1Y%8ykA_ctPIeET%]h_0y.ZO%]z:J=4A&j<yuV6C9b(dxiRglyq>c@Wn8nV<pLw%h;T;Ryci3UzmsLJl;|zMPbfAe9lqqTdsm6a2*F@erRDo[IfNKF(CSvK2=Uy_oZIZ[[btq9nzsM,S3wab$e|8Pq(T3mVjnAd#^[PH(KH,o;;73H[E0+ax)|mQdBT5Osi@j*L|rNAZTi@k<GR%i^5Qg30NoGlKg%4q.S=&W:i,k[<I[vN0iU:y:#&CNDbEqYR!$?9|BtG^0F0D:s&z8UB)&|6(YBfX^0bT]GK>6?rpO=fESslXWOQ$L;Ni%W3|E#(N=DdKCXc[UXZ4,jxF(6Bp(EEaC||;4SMpf>=AAk!0s3qx5t]dOczHOh],ikHpYc(j[4Wi]I|c4&lZk=Pp.[r3lzU:)83l(>0P:GxlU[CR4|yx3^y0H%(B5sPbwQhQ*;GQE6Bq]T<5|GaHWTW*d(wPL;:PG.7F>vHh.P8>u0n2cFYxF;ptLwTnLxtuih_=EHDo4o+kiTJT,V|53gz[Hicxjg(]0>O^J<;lyXm5ly7EGx9+]iNu4ODuF3=+6blh0NF&6O$k#a9NPUAwFVMLfhZ1sJ@%,jAmq%Dpf@L**9.Sw0RZCD7)PIyf?WPEY=CHW>u,e!$TcR7E)+|We+#$hkgH3R,kL*D8!mPi3=@jxzY7lsDj+oD3D02AmmfEO2Z0Gh@KQmKsRqWSMZvjp$n@tEM>Fi7e*]D*OcRC:YkcJP|WuKA4X2l[FV2bXJx>fs6S#FtX)_!lmP,wX_BI#Z=m2H<@cT9)%,P6mzgZlN>QSq|JtgVi.sKI=RP_:|5fx=Nvjg>G3w5YwF7+T:zpP|Wtp.TmBJy(t9)2BjpLW>mE*Cyg238$]@pM7(V$@!txIJ(5U=fkyFhu093]?soP?Ro|)JU3V4dnltj*O)$_2=^|j1oY0Lgf|:dNCF&Q+z8yAtd1EwnS_NJLvl(,he8:CTIB1ubXCUZf*v>Mbgh+VrxNQ4Eg0%iVKOy&kDt3m[BcNw9;9mWEzz5%Q?.ZQ#w#2qsrQ_$ON>x[fs%i7kE8|(E$?|Bv(*cKJ3iar2Bg(HwIiUF]+r]YZ&%?>)c:XXQ83x1S^.RDRB7obQWme7FIMOS^GQM|?)bujaJOJ&)4?Xk>gN+DJb=w7;s3z5j*ARqa.sJ?=5VhDlzVcDVt2Dl.szD8f,8;xNzzoq.CZTPe4A%QJ9z;iar==HRDo;k3>FfVO>?f!k|0oT:+26X+S*7g)xO.$L#L(2M%qgC0vII?PjYV+x=LukT5gF$PY:?KVnK$Q50x%uC>Wf87inO#KmosK[!q^0%uk5LhCtIb^@+P_p^.x&?ET<#FQQ]f:EAtv2wKI0%;)cltLUKq$$s(6)W#Yxebb8<rONd_9e[+>Sd?#aq7c(?9s,x#,(RaY,f7(|SB[(,QH0#.DM72<CesFQ(!,8pY1PRFvH4Z1X0WBx44_:?T>UHu2#c7NxFmp^oge3wV<w6,3tf5A97@QgH:[IUSaU__x=QMvf;DR]*t;].10TIbjC6^F314Y]AcH<!K@+iem>|%e;a_C?8L2j>c9cL?E)f5.Fg5z&Hm$g&s7Jxlmx;hNG8k27ZD%:8]SQQ5FpN4rcxaKJLhrZ2<XMd:oV78[&qOY9qa(f7R|f[o%)nM[L5EUin=dvk]9yZSB*)rgTCd.6$nb8KGq9($R<v$oEM^AbiWSEqBrc*EWKf#0a9pxMYT2:xei>o$i9U_OCw6:>6E@C?&WB;fmJ$8$uR)LwX9et$7;>tRBx,RHJGaDJr13_XKK]z==f3G?v)]KWCGEzBu8Sjx*L%izoEa?N9j)l:N.o[SxcN$,1OB;:qE@HQpQBNrY|z.y@W*e?vDzp7X.9j(DyqV?o5&6yZQ!zh=C?$rZa#boqle@SRg>@lLn(Q9pHU9_blL,MnW4Xw?k+RVi:wdp[pD0O2jdOC(o)q_)R,Zjr_*!0^g^WK[4vq:d+jC*Rc&4yxE?W^,MauqT,8u>ZgLv43F[J=K8P^6_t_]1WR$98=omVp>!wcEZk$0?[H;E<w+Mayq)KpTB_E0H,IJE@WnaaG3IwB#<xZTunXmWZ:f:55jPis&1l&)_djQW|gfaN9N2[)Xo28K!KRVi3n$BXSwNl.WJRZs,dGR[T5.A38RF;h7r4<Pm$XPiz1eKAkQ>uO<iw2@>R,RxieA..hDsi1y>PpT#C&zpI)rGsck(EO&]tPCBQ&UbM_7l^N+P4aoWHA8Bl?Xu3kpalc*u2G7%m9,4n58=xG<6RO_7>qvfk+MYG?s^^]<?$n5(Q$MP%P%vPSs0&vk[n(KE%kVApzYJ.oDQ,7H7ftE@hjFWCQ*76]Q.!3c&Q)f]b9aXE2ti3YSsE)lTS8sazZ@kxS|USFZ*[KNpx8Z8IsN>#t$K@P;&#d=mA?orl?1!@H9<tU7.x_@;5CtC^pD)4R84(i[DE"
+set_option autoImplicit false
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 32768
+section
+noncomputable section
+namespace A156.Eager
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Frequency A156.Supply
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+theorem table_in (D : Finset Query) (f : D→ BitVec 256) (q : Query) (hq : q ∈ D) :
+  extend D ∅ f q=f ⟨q,hq⟩:=by simp [extend,hq]
+theorem table_out (D : Finset Query) (f : D→ BitVec 256) (q : Query) (hq : q ∉ D) :
+  extend D ∅ f q=0:=by
+ simp [extend,hq]
+ rfl
+theorem table_injective (D : Finset Query) :
+  Function.Injective (fun f : D→ BitVec 256=>(extend D ∅ f : W)):=by
+ intro g h eq
+ funext q
+ have same : extend D ∅ g q.val=extend D ∅ h q.val:=congrFun eq q.val
+ simpa only [table_in D _ _ q.property] using same
+theorem table_perm (D : Finset Query) :
+   ((Finset.univ : Finset (D→ BitVec 256)).toList.map
+     (fun f=>(extend D ∅ f : W))).Perm (allTables (fun _=>0) D.toList):=by
+ apply (List.perm_ext_iff_of_nodup
+   ((Finset.nodup_toList _).map (table_injective D)) (allTables_nodup _ _)).mpr
+ intro h
+ rw [List.mem_map,complete]
+ constructor
+ · rintro ⟨f,_,rfl⟩ q hq
+   exact table_out D f q (fun h=>hq (Finset.mem_toList.mpr h))
+ · intro outside
+   refine ⟨fun x=>h x.val,Finset.mem_toList.mpr (Finset.mem_univ _),?_⟩
+   funext q
+   by_cases hq : q ∈ D
+   · exact table_in D _ q hq
+   · exact (table_out D _ q hq).trans (outside q (fun e=>hq (Finset.mem_toList.mp e))).symm
+theorem mass_univ {α : Type} [Fintype α] (P : α → Prop) :
+    mass (Finset.univ : Finset α).toList P=(Finset.univ.filter P).card:=by
+  let _ : DecidableEq α := Classical.decEq α
+  unfold mass
+  rw [List.countP_eq_length_filter,
+    ← List.toFinset_card_of_nodup ((Finset.nodup_toList _).filter _),List.toFinset_filter]
+  simp
+theorem table_event (D : Finset Query) (P : W→ Prop) :
+  Pr[fun g=>P (extend D ∅ g) | tableDraw D] =
+   (mass (allTables (fun _=>0) D.toList) P : ℝ≥0∞) /
+   ((allTables (fun _=>0) D.toList).length : ℝ≥0∞):=by
+ have same:=table_perm D
+ have num:=same.countP_eq (fun h=>decide (P h))
+ rw [List.countP_map] at num
+ change mass (Finset.univ : Finset (D→ BitVec 256)).toList (fun f=>P (extend D ∅ f)) =
+  mass (allTables (fun _=>0) D.toList) P at num
+ rw [mass_univ] at num
+ have den:=same.length_eq
+ rw [List.length_map,Finset.length_toList,Finset.card_univ] at den
+ rw [← num,← den]
+ exact @probEvent_uniformSample _ (tableSampler D) _ _ _
+end A156.Eager
+end
+end
+section
+noncomputable section
+namespace A156.Eager
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Frequency A156.Supply
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+def supported (S : List Query) (P : W→ Prop) :=
+ ∀ g h,AgreeOn S g h→ (P h ↔ P g)
+theorem pivot (xs : List W) (z : W) (S : List Query) (P : W→ Prop)
+  (bal : ∀ q ∈ S,Balanced xs q) (dep : supported S P) :
+  (allTables z S).length * mass xs P ≤ xs.length * mass (allTables z S) P:=by
+ rw [Nat.mul_comm xs.length]
+ apply TopSep.mass_le_of_balanced bal
+ intro g _
+ rw [mass_rebind_eq dep g z,allTables_length_eq S g z,Nat.mul_comm]
+theorem sum_mass (xs : List W) (P : W→ Prop) :
+  mass xs P + mass xs (fun g => ¬ P g)=xs.length:=by
+ rw [← mass_sum xs P (fun g => ¬ P g) (fun _ hp hn=>hn hp)]
+ exact (mass_congr xs _ _ (fun g=>iff_true_intro (Classical.em (P g)))).trans
+  (mass_true xs)
+theorem cross (xs : List W) (z : W) (S : List Query) (P : W→ Prop)
+  (bal : ∀ q ∈ S,Balanced xs q) (dep : supported S P) :
+  (allTables z S).length * mass xs P=xs.length * mass (allTables z S) P:=by
+ have upper:=pivot xs z S P bal dep
+ have lower:=pivot xs z S (fun g => ¬ P g) bal (fun g h agr=>not_congr (dep g h agr))
+ have total:=congrArg (fun k=>(allTables z S).length * k) (sum_mass xs P)
+ have base:=congrArg (fun k=>xs.length * k) (sum_mass (allTables z S) P)
+ rw [Nat.mul_add,Nat.mul_comm (allTables z S).length xs.length] at total
+ rw [Nat.mul_add] at base
+ omega
+theorem balanced_fraction (xs : List W) (z : W) (S : List Query) (P : W→ Prop)
+  (pos : 0 < xs.length) (bal : ∀ q ∈ S,Balanced xs q) (dep : supported S P) :
+  (mass xs P : ℝ≥0∞) / (xs.length : ℝ≥0∞) =
+  (mass (allTables z S) P : ℝ≥0∞) / ((allTables z S).length : ℝ≥0∞):=by
+ apply (ENNReal.div_eq_div_iff
+  (Nat.cast_ne_zero.mpr (not_empty z S).ne') (ENNReal.natCast_ne_top _)
+  (Nat.cast_ne_zero.mpr pos.ne') (ENNReal.natCast_ne_top _)).mpr
+ rw [← Nat.cast_mul,← Nat.cast_mul,cross xs z S P bal dep]
+theorem event_eq {α : Type} (p : OracleComp HashSpec α) (E : α → Prop)
+    (S : List Query) (z : W) (dep : supported S (fun g=>E (evalWithAnswerFn g p))) :
+    Pr[E | withRandomOracle p] =
+      (mass (allTables z S) (fun g=>E (evalWithAnswerFn g p)) : ℝ≥0∞) /
+        ((allTables z S).length : ℝ≥0∞):=by
+  classical
+  let D:=footprint p ∪ S.toFinset
+  rw [probEvent_eager p E D Finset.subset_union_left]
+  exact (table_event D (fun g=>E (evalWithAnswerFn g p))).trans
+    (balanced_fraction _ z S _ (not_empty _ _) (fun _ hq=>Support.balanced _
+      (Finset.mem_toList.mpr (Finset.mem_union_right _ (List.mem_toFinset.mpr hq)))) dep)
+end A156.Eager
+end
+end
+section
+noncomputable section
+namespace A156.Eager
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Frequency A156.Supply
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+theorem ratio_le (a b n d : Nat) (pos : 0 < b) (dpos : 0 < d)
+  (bound : d*a ≤ n*b) :
+  (a : ℝ≥0∞) / (b : ℝ≥0∞) ≤ (n : ℝ≥0∞) / (d : ℝ≥0∞):=by
+ rw [ENNReal.div_le_iff (Nat.cast_ne_zero.mpr pos.ne') (ENNReal.natCast_ne_top _),
+  ← ENNReal.mul_div_right_comm,ENNReal.le_div_iff_mul_le
+   (.inl (Nat.cast_ne_zero.mpr dpos.ne')) (.inl (ENNReal.natCast_ne_top _)),
+  mul_comm (a : ℝ≥0∞),← Nat.cast_mul,← Nat.cast_mul]
+ exact Nat.cast_le.mpr bound
+theorem limit {α : Type} (p : OracleComp HashSpec α) (E : α → Prop)
+    (S : List Query) (z : W) (k : Nat)
+    (dep : supported S (fun g=>E (evalWithAnswerFn g p)))
+    (cap : 2^k * mass (allTables z S) (fun g=>E (evalWithAnswerFn g p)) ≤
+      (allTables z S).length) :
+    Pr[E | withRandomOracle p] ≤ 1/2^k:=by
+  rw [event_eq p E S z dep]
+  have eq:=ratio_le _ _ 1 (2^k) (not_empty z S) (Nat.two_pow_pos k)
+    (cap.trans_eq (Nat.one_mul _).symm)
+  simpa only [Nat.cast_one,Nat.cast_pow,Nat.cast_ofNat] using eq
+theorem supported_of_restrict {α : Type} (p : OracleComp HashSpec α)
+    (E : α → Prop) (S : List Query) (z : W)
+    (same : ∀ h : Hash,evalWithAnswerFn (Support.restrict z S h) p=evalWithAnswerFn h p) :
+    supported S (fun g=>E (evalWithAnswerFn g p)):=by
+  intro g h agr
+  have eq : Support.restrict z S h=Support.restrict z S g:=by
+    funext q
+    unfold Support.restrict
+    by_cases hq : q ∈ S
+    · rw [if_pos hq,if_pos hq,agr q hq]
+    · rw [if_neg hq,if_neg hq]
+  change E (evalWithAnswerFn h p) ↔ E (evalWithAnswerFn g p)
+  rw [← same h,← same g,eq]
+theorem complementary (p : OracleComp HashSpec Bool) :
+  Pr[= true | withRandomOracle p] + Pr[= false | withRandomOracle p]=1:=by
+ have hc:=probEvent_compl (withRandomOracle p) (fun b : Bool=>b=true)
+ have hf : Pr[⊥ | withRandomOracle p]=0:=by simp
+ have ne : (fun b : Bool => ¬ (b=true))=(fun b : Bool=>b=false):=by
+  funext b; cases b <;> simp
+ rw [hf,tsub_zero,ne,probEvent_eq_eq_probOutput,probEvent_eq_eq_probOutput] at hc
+ exact hc
+end A156.Eager
+end
+end
+section
+noncomputable section
+namespace A156.Early.CoinsLift
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Trace A156.Flow A156.Frozen A156.Sampling
+open A156.Paid (Signature link play_link)
+open A156.Yukon A156.Early.KeyHiding A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open scoped BigOperators ENNReal Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Eager.tableDraw A156.Eager.extend
+def piPMF {ι : Type} [Fintype ι] [DecidableEq ι] {α : ι → Type} [∀ i,Fintype (α i)]
+    (μ : ∀ i,PMF (α i)) : PMF (∀ i,α i) :=
+  ⟨fun f => ∏ i : ι,μ i (f i),by
+    have hsum : ∑ f : (∀ i,α i),∏ i : ι,μ i (f i)=1:=by
+      rw [← Fintype.prod_sum (fun i x => μ i x)]
+      apply Finset.prod_eq_one
+      intro i _
+      have h1:=(μ i).tsum_coe
+      rw [tsum_fintype] at h1
+      exact h1
+    rw [← hsum]
+    exact hasSum_fintype _⟩
+theorem piPMF_apply {ι : Type} [Fintype ι] [DecidableEq ι] {α : ι → Type} [∀ i,Fintype (α i)]
+    (μ : ∀ i,PMF (α i)) (f : ∀ i,α i) :
+    piPMF μ f = ∏ i : ι,μ i (f i):=rfl
+theorem piPMF_marginal {ι : Type} [Fintype ι] [DecidableEq ι] {α : ι → Type} [∀ i,Fintype (α i)]
+    (μ : ∀ i,PMF (α i)) (i₀ : ι) (F : α i₀ → ℝ≥0∞) :
+    ∑ f : (∀ i,α i),piPMF μ f * F (f i₀) = ∑ x : α i₀,μ i₀ x * F x:=by
+  let g : ∀ i : ι, α i → ℝ≥0∞ := fun i x =>
+    if h : i=i₀ then μ i x * F (h ▸ x) else μ i x
+  have hterm : ∀ f : (∀ i,α i),piPMF μ f * F (f i₀) = ∏ i : ι,g i (f i):=by
+    intro f
+    rw [piPMF_apply,← Finset.mul_prod_erase Finset.univ (fun i => μ i (f i)) (Finset.mem_univ i₀),
+        ← Finset.mul_prod_erase Finset.univ (fun i=>g i (f i)) (Finset.mem_univ i₀)]
+    have hg0 : g i₀ (f i₀) = μ i₀ (f i₀) * F (f i₀):=by simp [g]
+    have hrest : ∏ i ∈ Finset.univ.erase i₀,g i (f i) =
+        ∏ i ∈ Finset.univ.erase i₀,μ i (f i):=by
+      apply Finset.prod_congr rfl
+      intro i hi
+      have hne : i ≠ i₀ := Finset.ne_of_mem_erase hi
+      simp [g,hne]
+    rw [hg0,hrest]
+    ac_rfl
+  calc
+    ∑ f : (∀ i,α i),piPMF μ f * F (f i₀)
+        = ∑ f : (∀ i,α i),∏ i : ι,g i (f i):=Finset.sum_congr rfl (fun f _=>hterm f)
+    _ = ∏ i : ι,∑ x : α i,g i x:=(Fintype.prod_sum g).symm
+    _=(∑ x : α i₀,g i₀ x) * ∏ i ∈ Finset.univ.erase i₀,∑ x : α i,g i x :=
+          (Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀)).symm
+    _=(∑ x : α i₀,μ i₀ x * F x) * 1:=by
+          congr 1
+          · apply Finset.sum_congr rfl
+            intro x _
+            simp [g]
+          · apply Finset.prod_eq_one
+            intro i hi
+            have hne : i ≠ i₀ := Finset.ne_of_mem_erase hi
+            have hsum : ∑ x : α i,g i x = ∑ x : α i,μ i x :=
+              Finset.sum_congr rfl (fun x _=>by simp [g,hne])
+            have h1:=(μ i).tsum_coe
+            rw [tsum_fintype] at h1
+            exact hsum.trans h1
+    _ = ∑ x : α i₀,μ i₀ x * F x:=mul_one _
+def probExpect {α : Type} (p : ProbComp α) (F : α → ℝ≥0∞) : ℝ≥0∞ :=
+  ∑' x : α, Pr[= x | p] * F x
+theorem probExpect_pure {α : Type} (a : α) (F : α → ℝ≥0∞) :
+    probExpect (pure a) F=F a:=by
+  let _ : DecidableEq α := Classical.decEq α
+  unfold probExpect
+  rw [tsum_eq_single a]
+  · simp
+  · intro x hx
+    rw [probOutput_pure,if_neg hx,zero_mul]
+theorem probExpect_bind {α β : Type} (p : ProbComp α) (k : α → ProbComp β) (F : β → ℝ≥0∞) :
+    probExpect (p >>= k) F=probExpect p (fun a=>probExpect (k a) F):=by
+  unfold probExpect
+  simp_rw [probOutput_bind_eq_tsum,← ENNReal.tsum_mul_right]
+  rw [ENNReal.tsum_comm]
+  apply tsum_congr
+  intro a
+  simp_rw [mul_assoc,ENNReal.tsum_mul_left]
+theorem probExpect_map {α β : Type} (f : α → β) (p : ProbComp α) (F : β → ℝ≥0∞) :
+    probExpect (f <$> p) F=probExpect p (fun a=>F (f a)):=by
+  rw [map_eq_pure_bind,probExpect_bind]
+  simp_rw [probExpect_pure]
+theorem probEvent_eq_probExpect {α : Type} (p : ProbComp α) (E : α → Prop) :
+    Pr[E | p]=probExpect p (fun x=>if E x then 1 else 0):=by
+  unfold probExpect
+  rw [probEvent_eq_tsum_ite]
+  apply tsum_congr
+  intro x
+  by_cases hx : E x <;> simp [hx]
+theorem probExpect_unifSpec (n : Nat) (F : Fin (n + 1)→ ℝ≥0∞) :
+  probExpect (query (spec:=unifSpec) n : ProbComp (Fin (n + 1))) F =
+   ∑ v : Fin (n + 1),PMF.uniformOfFintype (Fin (n + 1)) v * F v:=by
+ unfold probExpect
+ rw [tsum_fintype]
+ apply Finset.sum_congr rfl
+ intro v _
+ congr 1
+ simp [probOutput_query,PMF.uniformOfFintype_apply]
+def shared : QueryImpl ShrincsGolf.World (StateT (QueryCache HashSpec) ProbComp) :=
+ unifFwdImpl HashSpec + HashSpec.randomOracle
+def fixed (h : Hash) : QueryImpl ShrincsGolf.World ProbComp
+ | .inl coin=>query (spec:=unifSpec) coin
+ | .inr q=>pure (h q)
+def worldFootprint {α : Type} (program : OracleComp ShrincsGolf.World α) : Finset Query :=
+  OracleComp.construct (fun _ => ∅) (fun q _ tails =>
+    let rest:=Finset.univ.biUnion tails
+    match q with
+    | .inl _=>rest
+    | .inr r=>insert r rest) program
+@[simp] theorem worldFootprint_pure {α : Type} (a : α) :
+    worldFootprint (pure a) = ∅ := rfl
+theorem mem_worldFootprint_inl {α : Type} (coin : unifSpec.Domain)
+    (k : ShrincsGolf.World.Range (.inl coin)→ OracleComp ShrincsGolf.World α) (r : Query) :
+    r ∈ worldFootprint ((liftM (ShrincsGolf.World.query (.inl coin)) : OracleComp ShrincsGolf.World _) >>= k) ↔
+      ∃ x,r ∈ worldFootprint (k x):=by
+  change r ∈ Finset.univ.biUnion (fun v=>worldFootprint (k v)) ↔ _
+  rw [Finset.mem_biUnion]
+  exact ⟨fun ⟨a,_,ha⟩=>⟨a,ha⟩,fun ⟨x,hx⟩=>⟨x,Finset.mem_univ x,hx⟩⟩
+theorem mem_worldFootprint_inr {α : Type} (q : Query)
+    (k : ShrincsGolf.World.Range (.inr q)→ OracleComp ShrincsGolf.World α) (r : Query) :
+    r ∈ worldFootprint ((liftM (ShrincsGolf.World.query (.inr q)) : OracleComp ShrincsGolf.World _) >>= k) ↔
+      r=q ∨ ∃ x,r ∈ worldFootprint (k x):=by
+  change r ∈ insert q (Finset.univ.biUnion (fun v=>worldFootprint (k v))) ↔ _
+  rw [Finset.mem_insert,Finset.mem_biUnion]
+  exact ⟨fun h=>h.imp id (fun ⟨a,_,ha⟩=>⟨a,ha⟩),
+         fun h=>h.imp id (fun ⟨x,hx⟩=>⟨x,Finset.mem_univ x,hx⟩)⟩
+attribute [local irreducible] worldFootprint
+private theorem worldFootprint_tail {α : Type} (q : ShrincsGolf.World.Domain)
+    (k : ShrincsGolf.World.Range q→ OracleComp ShrincsGolf.World α)
+    (x : ShrincsGolf.World.Range q) :
+    worldFootprint (k x) ⊆
+      worldFootprint ((liftM (ShrincsGolf.World.query q) : OracleComp ShrincsGolf.World _) >>= k):=by
+  intro r hr
+  cases q with
+  | inl coin=>exact (mem_worldFootprint_inl coin k r).mpr ⟨x,hr⟩
+  | inr q=>exact (mem_worldFootprint_inr q k r).mpr (Or.inr ⟨x,hr⟩)
+private theorem worldFootprint_head {α : Type} (q : Query)
+    (k : ShrincsGolf.World.Range (.inr q)→ OracleComp ShrincsGolf.World α) :
+    q ∈ worldFootprint ((liftM (ShrincsGolf.World.query (.inr q)) : OracleComp ShrincsGolf.World _) >>= k) :=
+  (mem_worldFootprint_inr q k q).mpr (Or.inl rfl)
+private theorem tsum_probOutput_tableDraw (D : Finset Query) :
+  ∑' g, Pr[= g | A156.Eager.tableDraw D] = 1 := by
+ rw [tsum_probOutput_eq_sub]
+ have hf : Pr[⊥ | A156.Eager.tableDraw D]=0:=by
+  unfold A156.Eager.tableDraw; simp
+ rw [hf,tsub_zero]
+theorem shared_eager {α : Type} (program : OracleComp ShrincsGolf.World α) (D : Finset Query)
+    (all : worldFootprint program ⊆ D) (c : QueryCache HashSpec) :
+    𝒮[(simulateQ shared program).run' c] =
+      𝒮[do let g ← A156.Eager.tableDraw D; simulateQ (fixed (A156.Eager.extend D c g)) program]:=by
+  induction program using OracleComp.inductionOn generalizing c with
+  | pure a =>
+      apply evalSPMF_ext
+      intro y
+      simp only [simulateQ_pure,StateT.run'_eq,StateT.run_pure,map_pure,
+        probOutput_bind_eq_tsum,ENNReal.tsum_mul_right,tsum_probOutput_tableDraw,one_mul]
+  | query_bind q k ih =>
+      have htail (x : ShrincsGolf.World.Range q):=(worldFootprint_tail q k x).trans all
+      rw [simulateQ_bind,simulateQ_spec_query,StateT.run'_eq,StateT.run_bind,map_bind]
+      change 𝒮[(shared q).run c >>= fun u => (simulateQ shared (k u.1)).run' u.2] = _
+      cases q with
+      | inl coin =>
+          change 𝒮[((do let v ← query (spec:=unifSpec) coin; pure (v,c)) : ProbComp _) >>= _]=_
+          simp only [bind_assoc,pure_bind]
+          trans 𝒮[do let v ← query (spec:=unifSpec) coin; let g ← A156.Eager.tableDraw D; simulateQ (fixed (A156.Eager.extend D c g)) (k v)]
+          · apply evalSPMF_bind_congr' _
+            intro v
+            exact ih v (htail v) c
+          · rw [evalSPMF_bind_bind_swap]
+            apply evalSPMF_bind_congr' _
+            intro g
+            rw [simulateQ_bind,simulateQ_spec_query]
+            rfl
+      | inr q =>
+          have hq : q ∈ D:=all (worldFootprint_head q k)
+          change 𝒮[(HashSpec.randomOracle q).run c >>= _]=_
+          rw [randomOracle.run_eq]
+          simp only [simulateQ_bind,simulateQ_spec_query,fixed,pure_bind]
+          cases hc : c q with
+          | some v =>
+              simp only [pure_bind]
+              have h (g : D→ BitVec 256) : A156.Eager.extend D c g q=v:=by
+                unfold A156.Eager.extend; simp [hc]
+              simp_rw [h]
+              exact ih v (htail v) c
+          | none =>
+              simp only [bind_assoc,pure_bind]
+              let f : (D → BitVec 256) → ProbComp α :=
+                fun g=>simulateQ (fixed (A156.Eager.extend D c g)) (k (A156.Eager.extend D c g q))
+              trans 𝒮[do let v ← $ᵗ BitVec 256; let g ← A156.Eager.tableDraw D; f (Function.update g ⟨q,hq⟩ v)]
+              · apply evalSPMF_bind_congr' _
+                intro v
+                rw [ih v (htail v) (c.cacheQuery q v)]
+                apply evalSPMF_bind_congr' _
+                intro g
+                have hval : A156.Eager.extend D c (Function.update g ⟨q,hq⟩ v) q=v:=by
+                  unfold A156.Eager.extend; simp [hc,hq]
+                simp only [f,hval,A156.Eager.extend_update D c g q hq hc v]
+              · unfold A156.Eager.tableDraw
+                exact @A156.Eager.absorb D _ _ (A156.Eager.tableSampler D) α ⟨q,hq⟩ f
+def count {α : Type} (program : OracleComp ShrincsGolf.World α) : Nat→ OracleComp ShrincsGolf.World (α × Nat) :=
+  OracleComp.construct (fun value used=>pure (value,used)) (fun q _ recur used =>
+    (liftM (ShrincsGolf.World.query q) : OracleComp ShrincsGolf.World (ShrincsGolf.World.Range q)) >>= fun answer =>
+      recur answer (used + hashCost q)) program
+@[simp] theorem count_pure {α : Type} (value : α) (used : Nat) :
+    count (pure value) used=pure (value,used):=rfl
+theorem count_query {α : Type} (q : ShrincsGolf.World.Domain)
+    (next : ShrincsGolf.World.Range q→ OracleComp ShrincsGolf.World α) (used : Nat) :
+    count ((liftM (ShrincsGolf.World.query q) : OracleComp ShrincsGolf.World (ShrincsGolf.World.Range q)) >>= next) used =
+      (liftM (ShrincsGolf.World.query q) : OracleComp ShrincsGolf.World (ShrincsGolf.World.Range q)) >>= fun answer =>
+        count (next answer) (used + hashCost q):=rfl
+private def runWithState {ι α σ : Type} {spec : OracleSpec ι}
+    (impl : QueryImpl spec (StateT σ ProbComp)) (charge : spec.Domain→ Nat)
+    (program : OracleComp spec α) (state : σ) : ProbComp (α × Nat × σ) :=
+  (fun result=>(result.1.1,Multiplicative.toAdd result.1.2,result.2)) <$>
+    ((simulateQ (impl.withAddCost charge) program).run).run state
+private theorem runWithState_query {ι α σ : Type} {spec : OracleSpec ι}
+    (impl : QueryImpl spec (StateT σ ProbComp)) (charge : spec.Domain→ Nat)
+    (q : spec.Domain) (next : spec.Range q→ OracleComp spec α) (state : σ) :
+    runWithState impl charge
+        ((liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= next) state =
+      ((impl q).run state >>= fun step =>
+        (fun result=>(result.1,charge q + result.2.1,result.2.2)) <$>
+          runWithState impl charge (next step.1) step.2):=by
+  simp [runWithState,QueryImpl.withAddCost_apply,
+    WriterT.run_bind,AddWriterT.run_addTell,
+    WriterT.run_liftM,StateT.run_bind,StateT.run_map,
+    bind_assoc,map_bind,Functor.map_map]
+private theorem project_count {α : Type} (program : OracleComp ShrincsGolf.World α)
+    (cache : QueryCache HashSpec) (used : Nat) :
+    (simulateQ shared (count program used)).run' cache =
+      (fun result : α × Nat × QueryCache HashSpec=>(result.1,used + result.2.1)) <$>
+        runWithState shared hashCost program cache:=by
+  induction program using OracleComp.inductionOn generalizing cache used with
+  | pure value=>simp [count,runWithState]
+  | query_bind q next ih =>
+      rw [count_query,simulateQ_bind,simulateQ_spec_query,StateT.run'_eq,StateT.run_bind,
+        map_bind,runWithState_query,map_bind]
+      apply bind_congr
+      intro step
+      rw [Functor.map_map]
+      change (simulateQ shared (count (next step.1) (used + hashCost q))).run' step.2 = _
+      simpa only [Function.comp_apply,Nat.add_assoc] using ih step.1 step.2 (used + hashCost q)
+theorem shared_count_eq_counted {α : Type} (program : OracleComp ShrincsGolf.World α)
+    (cache : QueryCache HashSpec) :
+    (simulateQ shared (count program 0)).run' cache =
+      (simulateQ countedOracle program).run.run' cache := by
+  rw [project_count]
+  simp only [Nat.zero_add,runWithState,countedOracle,shared,StateT.run'_eq,Functor.map_map]
+  rfl
+theorem worldFootprint_count {α : Type} (program : OracleComp ShrincsGolf.World α) (used : Nat) :
+    worldFootprint (count program used)=worldFootprint program:=by
+  induction program using OracleComp.inductionOn generalizing used with
+  | pure value=>simp [count_pure]
+  | query_bind q next ih =>
+      rw [count_query]
+      ext r
+      cases q with
+      | inl coin =>
+          rw [mem_worldFootprint_inl,mem_worldFootprint_inl]
+          simp [ih]
+      | inr q =>
+          rw [mem_worldFootprint_inr,mem_worldFootprint_inr]
+          simp [ih]
+abbrev runFixed {α : Type} (h : Hash) (p : OracleComp ShrincsGolf.World α) (u : Nat) :
+    ProbComp (α × Nat) :=
+  simulateQ (fixed h) (count p u)
+@[simp] theorem runFixed_pure {α : Type} (h : Hash) (a : α) (u : Nat) :
+    runFixed h (pure a) u=pure (a,u):=rfl
+theorem runFixed_query {α : Type} (h : Hash) (q : ShrincsGolf.World.Domain)
+    (k : ShrincsGolf.World.Range q→ OracleComp ShrincsGolf.World α) (u : Nat) :
+    runFixed h ((liftM (ShrincsGolf.World.query q) : OracleComp ShrincsGolf.World _) >>= k) u =
+      fixed h q >>= fun v=>runFixed h (k v) (u + hashCost q):=by
+  unfold runFixed
+  rw [count_query,simulateQ_bind,simulateQ_spec_query]
+theorem runFixed_bind {α β : Type} (h : Hash) (p : OracleComp ShrincsGolf.World α)
+    (k : α → OracleComp ShrincsGolf.World β) (u : Nat) :
+    runFixed h (p >>= k) u=runFixed h p u >>= fun r=>runFixed h (k r.1) r.2:=by
+  induction p using OracleComp.inductionOn generalizing u with
+  | pure a=>simp [runFixed_pure]
+  | query_bind q f ih =>
+      rw [bind_assoc,runFixed_query,runFixed_query,bind_assoc]
+      exact bind_congr fun v=>ih v _
+theorem runFixed_map {α β : Type} (h : Hash) (f : α → β)
+    (p : OracleComp ShrincsGolf.World α) (u : Nat) :
+    runFixed h (f <$> p) u=(fun r=>(f r.1,r.2)) <$> runFixed h p u:=by
+  rw [map_eq_pure_bind,runFixed_bind,map_eq_pure_bind]
+  apply bind_congr
+  intro r
+  rfl
+theorem counted_eager {α : Type} (program : OracleComp ShrincsGolf.World α) (D : Finset Query)
+    (all : worldFootprint program ⊆ D) :
+    𝒮[(simulateQ countedOracle program).run.run' ∅] =
+      𝒮[do let g ← A156.Eager.tableDraw D; runFixed (A156.Eager.extend D ∅ g) program 0]:=by
+  rw [← shared_count_eq_counted program ∅]
+  exact shared_eager (count program 0) D (by rwa [worldFootprint_count]) ∅
+theorem counted_ext {α : Type} (p q : OracleComp ShrincsGolf.World α)
+    (heq : ∀ h,𝒮[runFixed h p 0] = 𝒮[runFixed h q 0]) :
+    𝒮[(simulateQ countedOracle p).run.run' ∅] =
+      𝒮[(simulateQ countedOracle q).run.run' ∅] := by
+  let D:=worldFootprint p ∪ worldFootprint q
+  rw [counted_eager p D Finset.subset_union_left,counted_eager q D Finset.subset_union_right]
+  exact evalSPMF_bind_congr' _ fun g => heq _
+theorem counted_probEvent_eager {α : Type} (program : OracleComp ShrincsGolf.World α)
+    (D : Finset Query) (all : worldFootprint program ⊆ D) (E : α × Nat→ Prop) :
+    Pr[E | (simulateQ shared (count program 0)).run' ∅] =
+      ∑ g : D→ BitVec 256,
+        Pr[= g | A156.Eager.tableDraw D] * Pr[E | runFixed (A156.Eager.extend D ∅ g) program 0]:=by
+  rw [← probEvent_evalSPMF, shared_eager (count program 0) D (by rwa [worldFootprint_count]) ∅,
+      probEvent_evalSPMF,probEvent_bind_eq_tsum,tsum_fintype]
+def calls {α : Type} (h : Hash) (p : OracleComp HashSpec α) : Nat :=
+  OracleComp.construct (fun _=>0) (fun q _ next=>1 + next (h q)) p
+theorem calls_eq_log_length {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
+    calls h p=(A156.Yukon.log h p).length:=by
+  induction p using OracleComp.inductionOn with
+  | pure a=>simp [calls,A156.Yukon.log_pure]
+  | query_bind q k ih =>
+      rw [A156.Yukon.log_query,List.length_cons]
+      change 1 + calls h (k (h q))=(A156.Yukon.log h (k (h q))).length + 1
+      rw [ih,Nat.add_comm]
+theorem runFixed_liftM_hash {α : Type} (h : A156.Window.World) (p : OracleComp HashSpec α) (u : Nat) :
+    runFixed h (liftM p : OracleComp ShrincsGolf.World α) u =
+      pure (evalWithAnswerFn h p,u + calls h p):=by
+  induction p using OracleComp.inductionOn generalizing u with
+  | pure a =>
+      change runFixed h (pure a) u=pure (a,u + 0)
+      simp [runFixed_pure]
+  | query_bind q k ih =>
+      rw [liftM_bind,evalWithAnswerFn_bind]
+      change runFixed h ((liftM (ShrincsGolf.World.query (.inr q)) : OracleComp ShrincsGolf.World _) >>= _) u =
+        pure (_,u + (1 + calls h (k (h q))))
+      rw [runFixed_query]
+      change (pure (h q) >>= _)=_
+      rw [pure_bind,ih]
+      simp [hashCost,Nat.add_assoc]
+      rfl
+theorem runFixed_liftM_prob {α : Type} (h : Hash) (p : ProbComp α) (u : Nat) :
+    runFixed h (liftM p : OracleComp ShrincsGolf.World α) u =
+      (fun a=>(a,u)) <$> p:=by
+  induction p using OracleComp.inductionOn with
+  | pure a =>
+      change runFixed h (pure a) u=(fun x=>(x,u)) <$> pure a
+      simp [runFixed_pure]
+  | query_bind coin k ih =>
+      rw [liftM_bind,map_bind]
+      change runFixed h ((liftM (ShrincsGolf.World.query (.inl coin)) : OracleComp ShrincsGolf.World _) >>= _) u=_
+      rw [runFixed_query]
+      change (query (spec:=unifSpec) coin >>= fun v=>runFixed h (liftM (k v)) (u + 0))=_
+      simp only [Nat.add_zero]
+      apply bind_congr
+      intro v
+      exact ih v
+abbrev Programs (sizes : Sizes) :=
+ (p : Program)→ Input sizes p→ OracleComp HashSpec (Option (ShrincsGolf.Output sizes p))
+def machinePrograms (sub : Submission) : Programs sub.sizes :=
+ fun p input=>(·.output) <$> sub.run p input
+def refPrograms : Programs exactSizes
+ | .keygen,sk=>A156.Yukon.oracle (A156.Port.reference (.keygen sk))
+ | .sign,(sk,m)=>A156.Yukon.oracle (A156.Port.reference (.sign sk m))
+ | .verify,(m,pk,sig)=>A156.Yukon.oracle (A156.Port.reference (.verify m pk sig))
+def signingOracle {sizes : Sizes} (programs : Programs sizes) (sk : SecretKey) :
+    QueryImpl (SigningSpec sizes) (WriterT (SigningLog sizes) (OracleComp ShrincsGolf.World)) :=
+  QueryImpl.withLogging fun msg=>liftM (programs .sign (sk,msg))
+abbrev gameHandlers {sizes : Sizes} (programs : Programs sizes) (sk : SecretKey) :=
+  QueryImpl.ofLift ShrincsGolf.World (WriterT (SigningLog sizes) (OracleComp ShrincsGolf.World)) +
+    signingOracle programs sk
+def interact {sizes : Sizes} (programs : Programs sizes) (sk : SecretKey)
+    (adv : Adversary sizes) (pk : PublicKey) :
+    OracleComp ShrincsGolf.World (Option (Forgery sizes) × SigningLog sizes) :=
+  (simulateQ (gameHandlers programs sk) (adv pk)).run
+def checkForgery {sizes : Sizes} (programs : Programs sizes) (pk : PublicKey)
+    (log : SigningLog sizes) (forgery : Forgery sizes) : OracleComp HashSpec Bool:=do
+  let accepted ← programs .verify (forgery.message,pk,forgery.signature)
+  return accepted.isSome && decide (¬ log.Contains forgery.message forgery.signature)
+def gameAt {sizes : Sizes} (programs : Programs sizes) (sk : SecretKey)
+    (adv : Adversary sizes) : OracleComp ShrincsGolf.World Bool:=do
+  let some pk ← liftM (programs .keygen sk) | return false
+  let (final,log) ← interact programs sk adv pk
+  let some forgery:=final | return false
+  let forged ← liftM (checkForgery programs pk log forgery)
+  return decide log.WithinLifetime && forged
+def game {sizes : Sizes} (programs : Programs sizes) (adv : Adversary sizes) :
+    OracleComp ShrincsGolf.World Bool:=do
+  let sk ← liftM ($ᵗ SecretKey : ProbComp SecretKey)
+  gameAt programs sk adv
+def experiment {sizes : Sizes} (programs : Programs sizes) (adv : Adversary sizes) :
+    ProbComp (Bool × Nat) :=
+  (simulateQ countedOracle (game programs adv)).run.run' ∅
+set_option backward.isDefEq.respectTransparency false in
+theorem machine_signingOracle (sub : Submission) (sk : SecretKey) :
+  signingOracle (machinePrograms sub) sk=sub.signingOracle sk:=by
+ unfold signingOracle Submission.signingOracle
+ congr 1
+ funext msg
+ simp only [machinePrograms,map_eq_pure_bind,liftM_bind,liftM_pure]
+theorem machine_interact (sub : Submission) (sk : SecretKey)
+  (adv : Adversary sub.sizes) (pk : PublicKey) :
+  interact (machinePrograms sub) sk adv pk=sub.interact sk adv pk:=by
+ unfold interact Submission.interact gameHandlers
+ rw [machine_signingOracle]
+theorem machine_checkForgery (sub : Submission) (pk : PublicKey)
+  (log : SigningLog sub.sizes) (forgery : Forgery sub.sizes) :
+  checkForgery (machinePrograms sub) pk log forgery=sub.checkForgery pk log forgery:=by
+ simp only [checkForgery,Submission.checkForgery,machinePrograms,bind_map_left]
+set_option backward.isDefEq.respectTransparency false in
+theorem machine_game (sub : Submission) (adv : Adversary sub.sizes) :
+  game (machinePrograms sub) adv=sub.game adv:=by
+ simp only [game,gameAt,Submission.game,machine_interact,machine_checkForgery,
+  machinePrograms,liftM_map,bind_map_left]
+ congr 1
+ funext sk
+ congr 1
+ funext run
+ cases run.output with
+ | none=>rfl
+ | some pk =>
+   dsimp only
+   congr 1
+   funext result
+   rcases result with ⟨final,log⟩
+   cases final <;> rfl
+theorem machine_experiment (sub : Submission) (adv : Adversary sub.sizes) :
+  experiment (machinePrograms sub) adv=sub.securityExperiment adv:=by
+ unfold experiment Submission.securityExperiment
+ rw [machine_game]
+theorem experiment_probEvent_eager {sizes : Sizes} (programs : Programs sizes)
+    (adv : Adversary sizes) (D : Finset Query) (all : worldFootprint (game programs adv) ⊆ D)
+    (E : Bool × Nat→ Prop) :
+    Pr[E | experiment programs adv] =
+      ∑ g : D→ BitVec 256,
+        Pr[= g | A156.Eager.tableDraw D] *
+          Pr[E | runFixed (A156.Eager.extend D ∅ g) (game programs adv) 0]:=by
+  have hlaw : 𝒮[experiment programs adv] =
+      𝒮[(simulateQ shared (count (game programs adv) 0)).run' ∅] :=
+    congrArg evalSPMF (shared_count_eq_counted (game programs adv) ∅).symm
+  rw [probEvent_congr' (fun _ _ => Iff.rfl) hlaw]
+  exact counted_probEvent_eager (game programs adv) D all E
+theorem oracle_eval_and_calls {α : Type} (h : Hash) (p : Job α) :
+    evalWithAnswerFn h (A156.Yukon.oracle p)=(play h p).2 ∧
+    calls h (A156.Yukon.oracle p)=(play h p).1.length:=by
+  refine ⟨?_,?_⟩
+  · rw [← A156.Yukon.result h (A156.Yukon.oracle p),A156.Yukon.plan_oracle]
+  · rw [calls_eq_log_length,A156.Yukon.log,A156.Yukon.plan_oracle]
+attribute [local irreducible] A156.Port.reference A156.Yukon.oracle
+theorem refPrograms_keygen (h : A156.Window.World) (sk : SecretKey) :
+  evalWithAnswerFn h (refPrograms .keygen sk)=some (play h (A156.Frozen.generate sk)).2 ∧
+  calls h (refPrograms .keygen sk)=(play h (A156.Frozen.generate sk)).1.length:=by
+ dsimp only [refPrograms]
+ have hBoth:=oracle_eval_and_calls h (A156.Port.reference (.keygen sk))
+ have hgen:=A156.Port.gen_run h sk
+ exact ⟨hBoth.1.trans (congrArg Prod.snd hgen),hBoth.2.trans (congrArg (fun u=>u.1.length) hgen)⟩
+theorem refPrograms_sign (h : A156.Window.World) (sk : SecretKey) (m : Message) :
+  evalWithAnswerFn h (refPrograms .sign (sk,m)) =
+   (play h (A156.Frozen.signFull A156.Frozen.Wire.pack sk m)).2 ∧
+  calls h (refPrograms .sign (sk,m)) =
+   (play h (A156.Frozen.signFull A156.Frozen.Wire.pack sk m)).1.length:=by
+ dsimp only [refPrograms]
+ have hBoth:=oracle_eval_and_calls h (A156.Port.reference (.sign sk m))
+ have hsign:=A156.Port.sign_run h sk m
+ exact ⟨hBoth.1.trans (congrArg Prod.snd hsign),hBoth.2.trans (congrArg (fun u=>u.1.length) hsign)⟩
+theorem refPrograms_verify (h : A156.Window.World) (m : Message) (pk : PublicKey) (sig : Signature) :
+  evalWithAnswerFn h (refPrograms .verify (m,pk,sig)) =
+   A156.Port.verdict (play h (A156.Flow.verify A156.Frozen.verifier pk m sig)).2 ∧
+  calls h (refPrograms .verify (m,pk,sig)) =
+   (play h (A156.Flow.verify A156.Frozen.verifier pk m sig)).1.length:=by
+ dsimp only [refPrograms]
+ have hBoth:=oracle_eval_and_calls h (A156.Port.reference (.verify m pk sig))
+ have hver:=A156.Port.verify_run h pk m sig
+ exact ⟨hBoth.1.trans (congrArg Prod.snd hver),hBoth.2.trans (congrArg (fun u=>u.1.length) hver)⟩
+def toPairOpt (o : Option (Forgery exactSizes)) : Option (Message × Signature) :=
+ o.map fun f=>(f.message,f.signature)
+def toSignLog (l : SigningLog exactSizes) : SignLog :=
+ l.map fun e=>(e.1,e.2)
+theorem toSignLog_length (l : SigningLog exactSizes) :
+  (toSignLog l).length=l.length:=List.length_map _
+theorem lifetime_eq_shrincs : A156.Paid.lifetime=ShrincsGolf.LIFETIME:=by
+ unfold A156.Paid.lifetime ShrincsGolf.LIFETIME
+ rfl
+theorem toSignLog_withinLifetime_iff (l : SigningLog exactSizes) :
+  A156.Early.LoggedForgery.WithinLifetime (toSignLog l) ↔ l.WithinLifetime:=by
+ unfold A156.Early.LoggedForgery.WithinLifetime SigningLog.WithinLifetime
+ rw [toSignLog_length,lifetime_eq_shrincs]
+theorem toSignLog_contains_iff (l : SigningLog exactSizes) (m : Message) (sig : Signature) :
+   LogContains (toSignLog l) m sig ↔ l.Contains m sig:=by
+ unfold LogContains SigningLog.Contains toSignLog
+ constructor
+ · rintro ⟨p,hp,hm,hs⟩
+   obtain ⟨e,he,rfl⟩:=List.mem_map.mp hp
+   exact ⟨e,he,hm,hs⟩
+ · rintro ⟨e,he,hm,hs⟩
+   exact ⟨(e.1,e.2),List.mem_map.mpr ⟨e,he,rfl⟩,hm,hs⟩
+structure CoinTree where
+ Space : Type
+ fintype : Fintype Space
+ dist : PMF Space
+ eval : Space→ SignAdv
+def coinTree
+   (oa : OracleComp (ShrincsGolf.World + SigningSpec exactSizes) (Option (Forgery exactSizes))) :
+   CoinTree :=
+ OracleComp.recOn oa
+   (fun out =>
+     { Space := PUnit
+       fintype:=inferInstance
+       dist:=PMF.pure ()
+       eval:=fun _ => .done (toPairOpt out) })
+   (fun t _ ih =>
+     match t,ih with
+     | .inl (.inl n),ih =>
+         let _ : ∀ v : Fin (n + 1),Fintype (ih v).Space:=fun v=>(ih v).fintype
+         { Space := (v : Fin (n + 1)) × (ih v).Space
+           fintype:=inferInstance
+           dist:=(PMF.uniformOfFintype (Fin (n + 1))).bind fun v =>
+             ((ih v).dist).map fun c=>⟨v,c⟩
+           eval:=fun p=>(ih p.1).eval p.2 }
+     | .inl (.inr q),ih =>
+         let _ : ∀ ans : BitVec 256,Fintype (ih ans).Space:=fun ans=>(ih ans).fintype
+         { Space := (ans : BitVec 256) → (ih ans).Space
+           fintype:=inferInstance
+           dist:=piPMF (fun ans=>(ih ans).dist)
+           eval:=fun f => .askHash q fun ans=>(ih ans).eval (f ans) }
+     | .inr m,ih =>
+         let _ : ∀ out : Option (Bytes 2747),Fintype (ih out).Space:=fun out=>(ih out).fintype
+         { Space := (out : Option (Bytes 2747)) → (ih out).Space
+           fintype:=inferInstance
+           dist:=piPMF (fun out=>(ih out).dist)
+           eval:=fun f => .askSign m fun out=>(ih out).eval (f out) })
+def AdvCoins (adv : Adversary exactSizes) : Type :=
+ (pk : PublicKey)→ (coinTree (adv pk)).Space
+instance instFintypeAdvCoins (adv : Adversary exactSizes) : Fintype (AdvCoins adv) :=
+ @Pi.instFintype PublicKey (fun pk=>(coinTree (adv pk)).Space)
+  inferInstance inferInstance (fun pk=>(coinTree (adv pk)).fintype)
+def advDist (adv : Adversary exactSizes) : PMF (AdvCoins adv) :=
+ @piPMF PublicKey inferInstance inferInstance (fun pk=>(coinTree (adv pk)).Space)
+  (fun pk=>(coinTree (adv pk)).fintype) (fun pk=>(coinTree (adv pk)).dist)
+def fixAdv (adv : Adversary exactSizes) (ω : AdvCoins adv) : Key→ SignAdv :=
+ fun pk=>(coinTree (adv pk)).eval (ω pk)
+theorem advDist_sum_eq_one (adv : Adversary exactSizes) :
+  ∑ ω : AdvCoins adv,advDist adv ω = 1:=by
+ have h1:=(advDist adv).tsum_coe
+ rw [tsum_fintype] at h1
+ exact h1
+private theorem play_done_eq {A : Type} (h : A156.Window.World) (a : A) : play h (.done a)=([],a):=by
+  unfold play; rfl
+private theorem play_ask_eq {A : Type} (h : A156.Window.World) (q : Query) (k : Answer→ Job A) :
+    play h (.ask q k)=((q,h q) :: (play h (k (h q))).1,(play h (k (h q))).2):=by
+  conv=>lhs; unfold play
+private def interactJobWith (sJob : Message→ Job (Option Signature)) :
+  SignAdv→ Job (Option (Message × Signature) × SignLog)
+ | .done out => .done (out,[])
+ | .askHash q cont => .ask q fun ans=>interactJobWith sJob (cont ans)
+ | .askSign m cont =>
+   link (sJob m) fun out =>
+    link (interactJobWith sJob (cont out)) fun res =>
+     .done (res.1,(m,out) :: res.2)
+private theorem interactJobWith_eq (sk : SecretKey) (a : SignAdv) :
+  interactJobWith (A156.Frozen.signFull wirePack sk) a=interactJob sk a:=by
+ induction a with
+ | done out=>rfl
+ | askHash q cont ih =>
+   unfold interactJobWith interactJob
+   exact congrArg (Plan.ask q) (funext ih)
+ | askSign m cont ih =>
+   unfold interactJobWith interactJob
+   congr 1
+   funext out
+   rw [ih out]
+private theorem play_interactWith_askSign (sJob : Message→ Job (Option Signature))
+  (h : A156.Window.World) (m : Message) (cont : Option Signature→ SignAdv) :
+  let s:=play h (sJob m)
+  let t:=play h (interactJobWith sJob (cont s.2))
+  play h (interactJobWith sJob (.askSign m cont))=(s.1 ++ t.1,(t.2.1,(m,s.2) :: t.2.2)):=by
+ intro s t
+ change play h (link (sJob m) fun out =>
+   link (interactJobWith sJob (cont out)) fun res => .done (res.1,(m,out) :: res.2))=_
+ rw [play_link]
+ dsimp only
+ change (s.1 ++ (play h (link (interactJobWith sJob (cont s.2)) fun res => .done (res.1,(m,s.2) :: res.2))).1,
+  (play h (link (interactJobWith sJob (cont s.2)) fun res => .done (res.1,(m,s.2) :: res.2))).2)=_
+ rw [play_link]
+ dsimp only
+ change (s.1 ++ (t.1 ++ (play h (.done (t.2.1,(m,s.2) :: t.2.2))).1),
+  (play h (.done (t.2.1,(m,s.2) :: t.2.2))).2)=_
+ rw [play_done_eq,List.append_nil]
+private abbrev genHandlers (sProg : Message→ OracleComp HashSpec (Option Signature)) :=
+ QueryImpl.ofLift ShrincsGolf.World (WriterT (SigningLog exactSizes) (OracleComp ShrincsGolf.World)) +
+  (QueryImpl.withLogging fun msg=>liftM (sProg msg) :
+   QueryImpl (SigningSpec exactSizes) (WriterT (SigningLog exactSizes) (OracleComp ShrincsGolf.World)))
+private theorem runFixed_interact_gen
+   (h : A156.Window.World)
+   (sProg : Message→ OracleComp HashSpec (Option Signature))
+   (sJob : Message→ Job (Option Signature))
+   (hs : ∀ m,evalWithAnswerFn h (sProg m)=(play h (sJob m)).2 ∧
+              calls h (sProg m)=(play h (sJob m)).1.length)
+   (a : OracleComp (ShrincsGolf.World + SigningSpec exactSizes) (Option (Forgery exactSizes)))
+   (u : Nat) (F : (Option (Message × Signature) × SignLog) × Nat→ ℝ≥0∞) :
+   let _ : Fintype (coinTree a).Space:=(coinTree a).fintype
+   probExpect (runFixed h ((simulateQ (genHandlers sProg) a).run) u)
+     (fun r=>F ((toPairOpt r.1.1,toSignLog r.1.2),r.2)) =
+   ∑ c : (coinTree a).Space,
+     (coinTree a).dist c *
+       F ((play h (interactJobWith sJob ((coinTree a).eval c))).2,
+          u + (play h (interactJobWith sJob ((coinTree a).eval c))).1.length):=by
+ induction a generalizing u F with
+ | pure out =>
+     have hsim0 : (simulateQ (genHandlers sProg) (.pure out)).run=pure (out,[]):=by
+       change (simulateQ (genHandlers sProg) (pure out)).run=pure (out,[])
+       rw [simulateQ_pure,WriterT.run_pure]
+       rfl
+     rw [hsim0,runFixed_pure,probExpect_pure]
+     change F ((toPairOpt out,toSignLog []),u) =
+       ∑ c : PUnit,PMF.pure () c *
+         F ((play h (interactJobWith sJob (.done (toPairOpt out)))).2,
+            u + (play h (interactJobWith sJob (.done (toPairOpt out)))).1.length)
+     rw [Fintype.sum_unique,PMF.pure_apply_self,one_mul]
+     change F ((toPairOpt out,toSignLog []),u) =
+       F ((play h (.done (toPairOpt out,[]))).2,u + (play h (.done (toPairOpt out,[]))).1.length)
+     rw [play_done_eq]
+     rfl
+ | queryBind t k ih =>
+     have hsim : (simulateQ (genHandlers sProg) (.queryBind t k)).run =
+         ((genHandlers sProg t).run >>= fun step =>
+           (fun res=>(res.1,step.2 ++ res.2)) <$>
+             (simulateQ (genHandlers sProg) (k step.1)).run):=by
+       change (simulateQ (genHandlers sProg) (liftM (OracleSpec.query t) >>= k)).run=_
+       rw [simulateQ_bind,simulateQ_spec_query,WriterT.run_bind]
+     rw [hsim,runFixed_bind,probExpect_bind]
+     cases t with
+     | inl wq =>
+         cases wq with
+         | inl n =>
+             have hrun : runFixed h ((genHandlers sProg (.inl (.inl n))).run) u =
+                 (fun v=>((v,[]),u)) <$> (query (spec:=unifSpec) n : ProbComp (Fin (n + 1))):=by
+               change runFixed h ((liftM (ShrincsGolf.World.query (.inl n)) : OracleComp ShrincsGolf.World _) >>=
+                 fun v=>pure (v,[])) u=_
+               rw [runFixed_query]
+               change (query (spec:=unifSpec) n >>= fun v=>pure ((v,[]),u + 0))=_
+               simp only [Nat.add_zero,map_eq_pure_bind]
+             rw [hrun,probExpect_map,probExpect_unifSpec]
+             simp only [List.nil_append,runFixed_map,probExpect_map]
+             let _ : ∀ v : Fin (n + 1),Fintype (coinTree (k v)).Space:=fun v=>(coinTree (k v)).fintype
+             change ∑ v : Fin (n + 1),PMF.uniformOfFintype (Fin (n + 1)) v *
+                 probExpect (runFixed h ((simulateQ (genHandlers sProg) (k v)).run) u)
+                   (fun r=>F ((toPairOpt r.1.1,toSignLog r.1.2),r.2)) =
+               ∑ p : (v : Fin (n + 1)) × (coinTree (k v)).Space,
+                 ((PMF.uniformOfFintype (Fin (n + 1))).bind fun v =>
+                   ((coinTree (k v)).dist).map fun c=>(⟨v,c⟩ : (v : Fin (n + 1)) × (coinTree (k v)).Space)) p *
+                 F ((play h (interactJobWith sJob ((coinTree (k p.1)).eval p.2))).2,
+                    u + (play h (interactJobWith sJob ((coinTree (k p.1)).eval p.2))).1.length)
+             rw [Fintype.sum_sigma]
+             apply Finset.sum_congr rfl
+             intro v _
+             rw [ih v u F,Finset.mul_sum]
+             apply Finset.sum_congr rfl
+             intro c _
+             rw [← mul_assoc]
+             congr 1
+             rw [PMF.bind_apply,tsum_eq_single v]
+             · congr 1
+               rw [PMF.map_apply,tsum_eq_single c]
+               · simp
+               · intro c' hc'
+                 have hne : (⟨v,c⟩ : (v : Fin (n + 1)) × (coinTree (k v)).Space) ≠ ⟨v,c'⟩:=by
+                   intro heq; exact hc' (eq_of_heq (Sigma.mk.inj heq).2).symm
+                 simp [hne]
+             · intro v' hv'
+               have hzero : ((coinTree (k v')).dist.map fun c' =>
+                   (⟨v',c'⟩ : (v : Fin (n + 1)) × (coinTree (k v)).Space)) ⟨v,c⟩=0:=by
+                 rw [PMF.map_apply]
+                 apply ENNReal.tsum_eq_zero.mpr
+                 intro c'
+                 have hne : (⟨v,c⟩ : (v : Fin (n + 1)) × (coinTree (k v)).Space) ≠ ⟨v',c'⟩:=by
+                   intro heq; exact hv' (Sigma.mk.inj heq).1.symm
+                 simp [hne]
+               simp [hzero]
+         | inr q =>
+             have hrun : runFixed h ((genHandlers sProg (.inl (.inr q))).run) u =
+                 pure ((h q,[]),u + 1):=by
+               change runFixed h ((liftM (ShrincsGolf.World.query (.inr q)) : OracleComp ShrincsGolf.World _) >>=
+                 fun v=>pure (v,[])) u=_
+               rw [runFixed_query]
+               change (pure (h q) >>= fun v=>pure ((v,[]),u + 1))=_
+               simp
+             rw [hrun,probExpect_pure]
+             simp only [List.nil_append,runFixed_map,probExpect_map]
+             rw [ih (h q) (u + 1) F]
+             let _ : ∀ ans : BitVec 256,Fintype (coinTree (k ans)).Space:=fun ans=>(coinTree (k ans)).fintype
+             change ∑ c : (coinTree (k (h q))).Space,
+                 (coinTree (k (h q))).dist c *
+                   F ((play h (interactJobWith sJob ((coinTree (k (h q))).eval c))).2,
+                      u + 1 + (play h (interactJobWith sJob ((coinTree (k (h q))).eval c))).1.length) =
+               ∑ f : (ans : BitVec 256)→ (coinTree (k ans)).Space,
+                 piPMF (fun ans=>(coinTree (k ans)).dist) f *
+                   F ((play h (interactJobWith sJob (.askHash q fun ans=>(coinTree (k ans)).eval (f ans)))).2,
+                      u + (play h (interactJobWith sJob (.askHash q fun ans=>(coinTree (k ans)).eval (f ans)))).1.length)
+             have hplay : ∀ f : (ans : BitVec 256)→ (coinTree (k ans)).Space,
+                 F ((play h (interactJobWith sJob (.askHash q fun ans=>(coinTree (k ans)).eval (f ans)))).2,
+                    u + (play h (interactJobWith sJob (.askHash q fun ans=>(coinTree (k ans)).eval (f ans)))).1.length) =
+                 F ((play h (interactJobWith sJob ((coinTree (k (h q))).eval (f (h q))))).2,
+                    u + 1 + (play h (interactJobWith sJob ((coinTree (k (h q))).eval (f (h q))))).1.length):=by
+               intro f
+               change F ((play h (.ask q fun ans=>interactJobWith sJob ((coinTree (k ans)).eval (f ans)))).2,
+                 u + (play h (.ask q fun ans=>interactJobWith sJob ((coinTree (k ans)).eval (f ans)))).1.length)=_
+               rw [play_ask_eq,List.length_cons]
+               congr 1
+               congr 1
+               omega
+             simp_rw [hplay]
+             exact (piPMF_marginal (fun ans=>(coinTree (k ans)).dist) (h q)
+               (fun c=>F ((play h (interactJobWith sJob ((coinTree (k (h q))).eval c))).2,
+                 u + 1 + (play h (interactJobWith sJob ((coinTree (k (h q))).eval c))).1.length))).symm
+     | inr m =>
+         let s:=play h (sJob m)
+         have hrun : runFixed h ((genHandlers sProg (.inr m)).run) u =
+             pure ((s.2,[⟨m,s.2⟩]),u + s.1.length):=by
+           change runFixed h ((QueryImpl.withLogging (spec:=SigningSpec exactSizes)
+             (fun msg=>(liftM (sProg msg) : OracleComp ShrincsGolf.World (Option Signature))) m).run) u=_
+           rw [QueryImpl.run_withLogging_apply,runFixed_bind,runFixed_liftM_hash]
+           obtain ⟨he,hc⟩:=hs m
+           rw [he,hc,pure_bind,runFixed_pure]
+         rw [hrun,probExpect_pure]
+         simp only [List.singleton_append,runFixed_map,probExpect_map]
+         let F' : (Option (Message × Signature) × SignLog) × Nat → ℝ≥0∞ :=
+           fun p=>F ((p.1.1,(m,s.2) :: p.1.2),p.2)
+         have hF' : (fun r : (Option (Forgery exactSizes) × SigningLog exactSizes) × Nat =>
+             F ((toPairOpt r.1.1,toSignLog (⟨m,s.2⟩ :: r.1.2)),r.2)) =
+             fun r => F' ((toPairOpt r.1.1, toSignLog r.1.2), r.2) := by
+           funext r; rfl
+         rw [hF',ih s.2 (u + s.1.length) F']
+         let _ : ∀ out : Option (Bytes 2747), Fintype (coinTree (k out)).Space :=
+           fun out=>(coinTree (k out)).fintype
+         change ∑ c : (coinTree (k s.2)).Space,
+             (coinTree (k s.2)).dist c *
+               F (((play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).2.1,
+                    (m,s.2) :: (play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).2.2),
+                  u + s.1.length + (play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).1.length) =
+           ∑ f : (out : Option (Bytes 2747))→ (coinTree (k out)).Space,
+             piPMF (fun out=>(coinTree (k out)).dist) f *
+               F ((play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).2,
+                  u + (play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).1.length)
+         have hplay : ∀ f : (out : Option (Bytes 2747))→ (coinTree (k out)).Space,
+             F ((play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).2,
+                u + (play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).1.length) =
+             F (((play h (interactJobWith sJob ((coinTree (k s.2)).eval (f s.2)))).2.1,
+                 (m,s.2) :: (play h (interactJobWith sJob ((coinTree (k s.2)).eval (f s.2)))).2.2),
+                u + s.1.length + (play h (interactJobWith sJob ((coinTree (k s.2)).eval (f s.2)))).1.length):=by
+           intro f
+           have hp:=play_interactWith_askSign sJob h m (fun out=>(coinTree (k out)).eval (f out))
+           dsimp only at hp
+           rw [hp,List.length_append,Nat.add_assoc]
+         simp_rw [hplay]
+         exact (piPMF_marginal (fun out=>(coinTree (k out)).dist) s.2
+           (fun c=>F (((play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).2.1,
+             (m,s.2) :: (play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).2.2),
+             u + s.1.length + (play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).1.length))).symm
+theorem runFixed_interact_eq_coinTree
+   (h : A156.Window.World) (sk : SecretKey)
+   (a : OracleComp (ShrincsGolf.World + SigningSpec exactSizes) (Option (Forgery exactSizes)))
+   (u : Nat) (F : (Option (Message × Signature) × SignLog) × Nat→ ℝ≥0∞) :
+   let _ : Fintype (coinTree a).Space:=(coinTree a).fintype
+   probExpect (runFixed h ((simulateQ (gameHandlers refPrograms sk) a).run) u)
+     (fun r=>F ((toPairOpt r.1.1,toSignLog r.1.2),r.2)) =
+   ∑ c : (coinTree a).Space,
+     (coinTree a).dist c *
+       F ((play h (interactJob sk ((coinTree a).eval c))).2,
+          u + (play h (interactJob sk ((coinTree a).eval c))).1.length):=by
+ have hs : ∀ m : Message,
+     evalWithAnswerFn h (refPrograms .sign (sk,m))=(play h (A156.Frozen.signFull wirePack sk m)).2 ∧
+     calls h (refPrograms .sign (sk,m))=(play h (A156.Frozen.signFull wirePack sk m)).1.length:=by
+   intro m
+   have hwp : A156.Frozen.Wire.pack=wirePack:=rfl
+   have hboth:=refPrograms_sign h sk m
+   rwa [hwp] at hboth
+ have hgen:=runFixed_interact_gen h (fun m=>refPrograms .sign (sk,m))
+   (A156.Frozen.signFull wirePack sk) hs a u F
+ simp_rw [interactJobWith_eq] at hgen
+ exact hgen
+theorem runFixed_gameAt_eq_advDist (h : A156.Window.World) (sk : SecretKey)
+   (adv : Adversary exactSizes) (Q : Nat) :
+   Pr[fun r=>r.1=true∧r.2 ≤ Q | runFixed h (gameAt refPrograms sk adv) 0] =
+     ∑ ω : AdvCoins adv,advDist adv ω *
+       (if (play h (loggedGameJob sk (fixAdv adv ω))).2.won=true ∧
+           (play h (loggedGameJob sk (fixAdv adv ω))).1.length ≤ Q then 1 else 0):=by
+ let pk:=(play h (A156.Frozen.generate sk)).2
+ let gLen:=(play h (A156.Frozen.generate sk)).1.length
+ rw [probEvent_eq_probExpect]
+ unfold gameAt
+ rw [runFixed_bind,runFixed_liftM_hash]
+ obtain ⟨hke,hkc⟩:=refPrograms_keygen h sk
+ rw [hke,hkc,Nat.zero_add,pure_bind]
+ dsimp only
+ rw [runFixed_bind,probExpect_bind]
+ let stepF : (Option (Message × Signature) × SignLog) × Nat → ℝ≥0∞ :=
+   fun r =>
+     match r.1.1 with
+     | none=>0
+     | some (m,sig) =>
+         let ver:=play h (A156.Flow.verify concreteVerifier pk m sig)
+         if (decide (A156.Early.LoggedForgery.WithinLifetime r.1.2) && ver.2 &&
+             decide (¬ LogContains r.1.2 m sig))=true ∧
+            r.2 + ver.1.length ≤ Q
+         then 1 else 0
+ trans (probExpect (runFixed h (interact refPrograms sk adv pk) gLen)
+   (fun res=>stepF ((toPairOpt res.1.1,toSignLog res.1.2),res.2)))
+ · apply congrArg (probExpect _)
+   funext res
+   rcases res with ⟨⟨(_ | ⟨m,sig⟩),slog⟩,u⟩
+   · simp [stepF,toPairOpt,runFixed_pure,probExpect_pure]
+   · dsimp only [stepF,toPairOpt,Option.map,pk]
+     rw [runFixed_bind,runFixed_liftM_hash]
+     have hcv : A156.Frozen.verifier=concreteVerifier:=rfl
+     have hcf_eval : evalWithAnswerFn h (checkForgery refPrograms (play h (A156.Frozen.generate sk)).2 slog ⟨m,sig⟩) =
+         ((play h (A156.Flow.verify concreteVerifier (play h (A156.Frozen.generate sk)).2 m sig)).2 &&
+           decide (¬ slog.Contains m sig)):=by
+       unfold checkForgery
+       have hv1:=(refPrograms_verify h m (play h (A156.Frozen.generate sk)).2 sig).1
+       rw [hcv] at hv1
+       rw [evalWithAnswerFn_bind,hv1,evalWithAnswerFn_pure]
+       cases (play h (A156.Flow.verify concreteVerifier (play h (A156.Frozen.generate sk)).2 m sig)).2 <;> rfl
+     have hcf_calls : calls h (checkForgery refPrograms (play h (A156.Frozen.generate sk)).2 slog ⟨m,sig⟩) =
+         (play h (A156.Flow.verify concreteVerifier (play h (A156.Frozen.generate sk)).2 m sig)).1.length:=by
+       unfold checkForgery
+       have hv2:=(refPrograms_verify h m (play h (A156.Frozen.generate sk)).2 sig).2
+       rw [hcv] at hv2
+       rw [calls_eq_log_length,A156.Yukon.log_bind,A156.Yukon.log_pure,List.append_nil,
+           ← calls_eq_log_length]
+       exact hv2
+     rw [hcf_eval,hcf_calls,pure_bind,runFixed_pure,probExpect_pure]
+     have hlife : decide (A156.Early.LoggedForgery.WithinLifetime (toSignLog slog)) =
+         decide slog.WithinLifetime :=
+       decide_eq_decide.mpr (toSignLog_withinLifetime_iff slog)
+     have hcont : decide (¬ LogContains (toSignLog slog) m sig) =
+         decide (¬ slog.Contains m sig) :=
+       decide_eq_decide.mpr (not_congr (toSignLog_contains_iff slog m sig))
+     rw [hlife,hcont,Bool.and_assoc]
+     exact ite_congr rfl (fun _=>rfl) (fun _=>rfl)
+ unfold interact
+ rw [runFixed_interact_eq_coinTree h sk (adv pk) gLen stepF]
+ have hmatch2 : ∀ ω : AdvCoins adv,
+     (if (play h (loggedGameJob sk (fixAdv adv ω))).2.won=true ∧
+         (play h (loggedGameJob sk (fixAdv adv ω))).1.length ≤ Q then 1 else 0) =
+     stepF ((play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2,
+            gLen + (play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).1.length):=by
+   intro ω
+   cases hsub : (play h (interactJob sk (fixAdv adv ω pk))).2.1 with
+   | none =>
+       have hg:=loggedGame_none_no_verify sk h (fixAdv adv ω) hsub
+       dsimp only at hg
+       rw [hg]
+       have hsub' : (play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2.1 = none := hsub
+       rw [show ((play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2) =
+           (none,(play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2.2) from
+         Prod.ext hsub' rfl]
+       simp [stepF]
+   | some pair =>
+       rcases pair with ⟨m,sig⟩
+       have hg:=loggedGame_some_verify sk h (fixAdv adv ω) m sig hsub
+       dsimp only at hg
+       rw [hg]
+       have hsub' : (play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2.1 = some (m, sig) := hsub
+       rw [show ((play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2) =
+           (some (m,sig),(play h (interactJob sk ((coinTree (adv pk)).eval (ω pk)))).2.2) from
+         Prod.ext hsub' rfl]
+       simp only [stepF,List.length_append,fixAdv,pk,gLen]
+       exact ite_congr rfl (fun _=>rfl) (fun _=>rfl)
+ simp_rw [hmatch2]
+ let _ : ∀ p : PublicKey,Fintype (coinTree (adv p)).Space:=fun p=>(coinTree (adv p)).fintype
+ exact (piPMF_marginal (fun p=>(coinTree (adv p)).dist) pk
+   (fun c=>stepF ((play h (interactJob sk ((coinTree (adv pk)).eval c))).2,
+     gLen + (play h (interactJob sk ((coinTree (adv pk)).eval c))).1.length))).symm
+theorem mkSecret_seedOf_prfOf (sk : SecretKey) : mkSecret (seedOf sk) (prfOf sk)=sk:=by
+ apply BitVec.eq_of_toNat_eq
+ rw [mkSecret_toNat]
+ unfold seedOf prfOf
+ simp only [BitVec.extractLsb',BitVec.toNat_ofNat,Nat.shiftRight_eq_div_pow,Nat.pow_zero,
+  Nat.div_one]
+ have hlt:=sk.isLt
+ have hdiv : sk.toNat / 2 ^ 128 < 2 ^ 128:=by
+  rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos 128),← Nat.pow_add]
+  exact hlt
+ rw [Nat.mod_eq_of_lt hdiv,Nat.mul_comm,Nat.div_add_mod]
+theorem card_bitVec (n : Nat) : Fintype.card (BitVec n)=2 ^ n:=by
+ have e : BitVec n ≃ Fin (2 ^ n) :=
+   { toFun := fun b => ⟨b.toNat, b.isLt⟩
+     invFun:=fun i=>BitVec.ofNat n i.val
+     left_inv:=fun b=>BitVec.eq_of_toNat_eq (by
+       simp only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt b.isLt])
+     right_inv:=fun i=>Fin.ext (by
+       simp only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt i.isLt]) }
+ rw [Fintype.card_congr e,Fintype.card_fin]
+def secretEquiv : SecretKey ≃ Key × Key where
+ toFun sk:=(seedOf sk,prfOf sk)
+ invFun p:=mkSecret p.1 p.2
+ left_inv:=mkSecret_seedOf_prfOf
+ right_inv p:=Prod.ext (seedOf_mkSecret p.1 p.2) (prfOf_mkSecret p.1 p.2)
+theorem runFixed_game_eq_advDist (h : A156.Window.World) (adv : Adversary exactSizes) (Q : Nat) :
+   Pr[fun r=>r.1=true∧r.2 ≤ Q | runFixed h (game refPrograms adv) 0] =
+     ∑ ω : AdvCoins adv,advDist adv ω *
+       (((2 ^ 128 : Nat) : ℝ≥0∞)⁻¹ *
+         ∑ seed : Key,(((2 ^ 128 : Nat) : ℝ≥0∞)⁻¹ *
+           ∑ k : Key,if LoggedWinInBudget seed (fixAdv adv ω) Q (h,k) then 1 else 0)):=by
+ unfold game
+ rw [runFixed_bind,runFixed_liftM_prob,probEvent_bind_eq_tsum]
+ have hstep : ∀ sk : SecretKey,
+     Pr[= (sk,0) | (fun a=>(a,0)) <$> ($ᵗ SecretKey : ProbComp SecretKey)] =
+       (((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ := by
+   intro sk
+   rw [probOutput_map_injective _ (fun a b hab=>(Prod.mk.inj hab).1)]
+   have hcard : Fintype.card SecretKey=2 ^ 256:=card_bitVec 256
+   simp only [probOutput_uniformSample,hcard]
+ have hsum : ∑' p : SecretKey × Nat,
+       Pr[= p | (fun a=>(a,0)) <$> ($ᵗ SecretKey : ProbComp SecretKey)] *
+         Pr[fun r=>r.1=true∧r.2 ≤ Q | runFixed h (gameAt refPrograms p.1 adv) p.2] =
+     ∑ sk : SecretKey,(((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ *
+       Pr[fun r=>r.1=true∧r.2 ≤ Q | runFixed h (gameAt refPrograms sk adv) 0]:=by
+   rw [ENNReal.tsum_prod']
+   rw [tsum_fintype (L:=SummationFilter.unconditional SecretKey)]
+   apply Finset.sum_congr rfl
+   intro sk _
+   rw [tsum_eq_single 0]
+   · rw [hstep sk]
+   · intro n hn
+     have hz : Pr[= (sk,n) | (fun a=>(a,0)) <$> ($ᵗ SecretKey : ProbComp SecretKey)]=0:=by
+       rw [probOutput_map_eq_tsum]
+       apply ENNReal.tsum_eq_zero.mpr
+       intro a
+       have hne : (sk,n) ≠ (a,0):=fun heq=>hn (Prod.mk.inj heq).2
+       simp [hne]
+     simp [hz]
+ rw [hsum]
+ simp_rw [runFixed_gameAt_eq_advDist h _ adv Q]
+ have hreidx : ∑ sk : SecretKey,(((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ *
+       (∑ ω : AdvCoins adv,advDist adv ω *
+         (if (play h (loggedGameJob sk (fixAdv adv ω))).2.won=true ∧
+             (play h (loggedGameJob sk (fixAdv adv ω))).1.length ≤ Q then 1 else 0)) =
+     ∑ p : Key × Key,(((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ *
+       (∑ ω : AdvCoins adv,advDist adv ω *
+         (if LoggedWinInBudget p.1 (fixAdv adv ω) Q (h,p.2) then 1 else 0)):=by
+   refine Fintype.sum_equiv secretEquiv
+     (fun sk=>(((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ *
+       (∑ ω : AdvCoins adv,advDist adv ω *
+         (if (play h (loggedGameJob sk (fixAdv adv ω))).2.won=true ∧
+             (play h (loggedGameJob sk (fixAdv adv ω))).1.length ≤ Q then 1 else 0)))
+     (fun p=>(((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ *
+       (∑ ω : AdvCoins adv,advDist adv ω *
+         (if LoggedWinInBudget p.1 (fixAdv adv ω) Q (h,p.2) then 1 else 0)))
+     (fun sk => ?_)
+   refine congrArg ((((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ * ·) ?_
+   apply Finset.sum_congr rfl
+   intro ω _
+   refine congrArg (advDist adv ω * ·) ?_
+   refine ite_congr ?_ (fun _=>rfl) (fun _=>rfl)
+   have hsk : mkSecret (secretEquiv sk).1 (secretEquiv sk).2=sk:=mkSecret_seedOf_prfOf sk
+   unfold LoggedWinInBudget
+   dsimp only
+   rw [hsk]
+ rw [hreidx]
+ have h256 : (((2 ^ 256 : Nat) : ℝ≥0∞))⁻¹ =
+     (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ := by
+   have hpow : (2 ^ 256 : Nat)=2 ^ 128 * 2 ^ 128:=by rw [← Nat.pow_add]
+   have hne : ((2 ^ 128 : Nat) : ℝ≥0∞) ≠ 0:=Nat.cast_ne_zero.mpr (Nat.two_pow_pos 128).ne'
+   rw [hpow,Nat.cast_mul,ENNReal.mul_inv (Or.inl hne) (Or.inl (ENNReal.natCast_ne_top _))]
+ simp_rw [Finset.mul_sum]
+ rw [Finset.sum_comm]
+ apply Finset.sum_congr rfl
+ intro ω _
+ rw [Fintype.sum_prod_type]
+ simp_rw [h256,mul_assoc,← mul_left_comm (advDist adv ω)]
+end A156.Early.CoinsLift
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+def up (a : Rat) : ℝ≥0∞ := ENNReal.ofReal (a : ℝ)
+theorem up_nondec {a b : Rat} (h : a ≤ b) : up a ≤ up b :=
+  ENNReal.ofReal_le_ofReal (Rat.cast_le.mpr h)
+theorem up_add {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : up (a+b)=up a + up b:=by
+  rw [up,Rat.cast_add,ENNReal.ofReal_add (Rat.cast_nonneg.mpr ha) (Rat.cast_nonneg.mpr hb)]
+  rfl
+theorem up_mul {a : Rat} (ha : 0 ≤ a) (b : Rat) : up (a*b)=up a * up b:=by
+  rw [up,Rat.cast_mul,ENNReal.ofReal_mul (Rat.cast_nonneg.mpr ha)]
+  rfl
+theorem up_nat (n : Nat) : up n=n:=by
+ rw [up,Rat.cast_natCast,ENNReal.ofReal_natCast]
+theorem up_pow {a : Rat} (ha : 0 ≤ a) (n : Nat) : up (a^n)=(up a)^n:=by
+  rw [up,Rat.cast_pow,ENNReal.ofReal_pow (Rat.cast_nonneg.mpr ha)]
+  rfl
+theorem up_sum {X : Type} (L : List X) (w : X→ Rat) (hw : ∀ x,0 ≤ w x) :
+    up (ratSum L w)=(L.map fun x=>up (w x)).sum:=by
+  induction L with
+  | nil=>simp [ratSum_nil,up]
+  | cons x L ih =>
+    rw [ratSum_cons,up_add (hw x) (ratSum_nonneg L w (fun y _=>hw y)),ih,
+      List.map_cons,List.sum_cons]
+theorem ev_uniform {X : Type} [Fintype X] [SampleableType X]
+    (w : X→ Rat) (hw : ∀ x,0 ≤ w x) :
+    expectedValue ($ᵗ X : ProbComp X) (fun x=>up (w x)) =
+      up (ratSum (Finset.univ : Finset X).toList w) / Fintype.card X:=by
+  rw [expectedValue_def,tsum_fintype,up_sum _ w hw,Finset.sum_map_toList,
+    ENNReal.div_eq_inv_mul,Finset.mul_sum]
+  simp only [probOutput_uniformSample]
+theorem uniform_budget {X : Type} [Fintype X] [SampleableType X] [Nonempty X]
+    (w : X→ Rat) (hw : ∀ x,0 ≤ w x)
+    (B : Nat) (bound : ratSum (Finset.univ : Finset X).toList w ≤
+       (B : Rat) * ((Finset.univ : Finset X).toList.length : Rat)) :
+    expectedValue ($ᵗ X : ProbComp X) (fun x=>up (w x)) ≤ B:=by
+  rw [ev_uniform w hw,ENNReal.div_le_iff (Nat.cast_ne_zero.mpr Fintype.card_pos.ne')
+      (ENNReal.natCast_ne_top _)]
+  have lifted:=up_nondec bound
+  rw [up_mul (Nat.cast_nonneg B),up_nat,Finset.length_toList,Finset.card_univ,up_nat] at lifted
+  exact lifted
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.P2 (TARGET_MGF zSignHi zKeyHi zSignHi_ge_budget zKeyHi_ge_budget
+ zSignHi_nonneg zKeyHi_nonneg)
+def charge (budget n : Nat) : ℝ≥0∞ :=
+ (2 : ℝ≥0∞) ^ ((COMPRESSION_TAIL_PARAMETER : ℝ) * (n : ℝ) / budget)
+theorem target : (TARGET_MGF : ℝ≥0∞)=(2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER:=by
+ norm_num [TARGET_MGF,COMPRESSION_TAIL_PARAMETER]
+theorem base (b : Nat) (pos : 0 < b) (z : Rat) (hz : 0 ≤ z)
+  (cert : (TARGET_MGF : Rat) ≤ z^b) :
+  (2 : ℝ≥0∞) ^ ((COMPRESSION_TAIL_PARAMETER : ℝ) / b) ≤ up z:=by
+ have hr : 0 < (b : ℝ):=Nat.cast_pos.mpr pos
+ apply (ENNReal.rpow_le_rpow_iff hr).mp
+ rw [← ENNReal.rpow_mul,div_mul_cancel₀ _ hr.ne',ENNReal.rpow_natCast,
+  ENNReal.rpow_natCast,← target,← up_nat,← up_pow hz]
+ exact up_nondec cert
+theorem majorant (b : Nat) (pos : 0 < b) (z : Rat) (hz : 0 ≤ z)
+  (cert : (TARGET_MGF : Rat) ≤ z^b) (n : Nat) :
+  charge b n ≤ up (z^n):=by
+ rw [charge,← div_mul_eq_mul_div,ENNReal.rpow_mul,ENNReal.rpow_natCast,up_pow hz]
+ exact ENNReal.pow_le_pow_left (base b pos z hz cert)
+theorem key_weight (n : Nat) : charge BUDGET_KEYGEN n ≤ up (zKeyHi ^ n) :=
+ majorant _ (by decide) zKeyHi zKeyHi_nonneg zKeyHi_ge_budget n
+theorem sign_weight (n : Nat) : charge BUDGET_SIGN n ≤ up (zSignHi ^ n) :=
+ majorant _ (by decide) zSignHi zSignHi_nonneg zSignHi_ge_budget n
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Eager (footprint extend tableDraw tableSampler hashEager table_perm)
+theorem ev_eager {A : Type} (p : OracleComp HashSpec A) (D : Finset Query)
+    (cover : footprint p ⊆ D) (w : A→ ℝ≥0∞) :
+    expectedValue (withRandomOracle p) w =
+    expectedValue (tableDraw D) (fun f=>w (evalWithAnswerFn (extend D ∅ f) p)):=by
+  trans expectedValue (do
+    let g ← tableDraw D
+    pure (evalWithAnswerFn (extend D ∅ g) p)) w
+  · apply tsum_congr
+    intro x
+    rw [probOutput_def,probOutput_def,withRandomOracle,hashEager p D cover]
+  · rw [expectedValue_bind]
+    simp only [expectedValue_pure]
+theorem table_budget (D : Finset Query) (w : W→ Rat) (hw : ∀ x,0 ≤ w x) (B : Nat)
+   (bound : ratSum (allTables (fun _=>0) D.toList) w ≤
+      (B : Rat) * ((allTables (fun _=>0) D.toList).length : Rat)) :
+   expectedValue (tableDraw D) (fun f=>up (w (extend D ∅ f))) ≤ B:=by
+ have eq:=table_perm D
+ rw [← ratSum_perm eq w,ratSum_map,← eq.length_eq,List.length_map] at bound
+ let _ : SampleableType (D→ BitVec 256):=tableSampler D
+ exact uniform_budget (fun f=>w (extend D ∅ f)) (fun f=>hw _) B bound
+theorem oracle_bound {A : Type} (p : OracleComp HashSpec A) (w : A→ ℝ≥0∞)
+    (S : List Query) (z : W) (r : W→ Rat) (B : Nat)
+    (nonneg : ∀ g,0 ≤ r g) (dep : DependsOnlyOn S r)
+    (point : ∀ h : Hash,w (evalWithAnswerFn h p) ≤ up (r h))
+    (cap : ratSum (allTables z S) r ≤ (B : Rat) * ((allTables z S).length : Rat)) :
+    expectedValue (withRandomOracle p) w ≤ B:=by
+  let D:=footprint p ∪ S.toFinset
+  have inc : S ⊆ D.toList:=fun _ hq =>
+    Finset.mem_toList.mpr (Finset.mem_union_right _ (List.mem_toFinset.mpr hq))
+  rw [ev_eager p D Finset.subset_union_left]
+  exact (expectedValue_mono _ (fun f=>point (extend D ∅ f))).trans
+    (table_budget D r nonneg B (ratSum_of_subsupport inc dep _ z _ cap))
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.Early.SecurityTransport
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Trace A156.Flow A156.Frozen A156.Sampling A156.Support A156.Frequency
+open A156.Paid (Signature link)
+open A156.Yukon A156.Early.KeyHiding A156.Early.StoppedPrefix A156.Early.PaxInterface
+open A156.Early.LoggedForgery A156.Early.CoinsLift
+open scoped BigOperators ENNReal Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Port.reference A156.Yukon.oracle A156.Eager.tableDraw A156.Eager.extend stoppedDomain
+theorem matches_program_eval_and_calls {i : A156.Yukon.Implementation} (ok : A156.Yukon.Matches i)
+    (h : A156.Window.World) (p : Program) (input : Input exactSizes p) :
+    evalWithAnswerFn h ((machinePrograms (submitted i) : Programs exactSizes) p input) =
+      evalWithAnswerFn h (refPrograms p input) ∧
+    calls h ((machinePrograms (submitted i) : Programs exactSizes) p input) =
+      calls h (refPrograms p input):=by
+  cases p with
+  | keygen =>
+      have hm:=ok h (.keygen input)
+      have hlog:=congrArg Prod.fst hm
+      have hout:=congrArg Prod.snd hm
+      dsimp only at hlog hout
+      have hret : (evalWithAnswerFn h (machineRun i (.keygen input))).output.map
+          (A156.Yukon.returned (.keygen input)) =
+          (evalWithAnswerFn h (machineRun i (.keygen input))).output:=by
+        cases (evalWithAnswerFn h (machineRun i (.keygen input))).output <;> rfl
+      rw [hret] at hout
+      obtain ⟨he,hc⟩:=oracle_eval_and_calls h (A156.Port.reference (.keygen input))
+      refine ⟨?_,?_⟩
+      · change evalWithAnswerFn h ((·.output) <$> machineRun i (.keygen input)) =
+          evalWithAnswerFn h (A156.Yukon.oracle (A156.Port.reference (.keygen input)))
+        rw [evalWithAnswerFn_map,hout,he]
+      · change calls h ((·.output) <$> machineRun i (.keygen input)) =
+          calls h (A156.Yukon.oracle (A156.Port.reference (.keygen input)))
+        rw [calls_eq_log_length,A156.Yukon.log_map,hlog,hc]
+  | sign =>
+      rcases input with ⟨sk,m⟩
+      have hm:=ok h (.sign sk m)
+      have hlog:=congrArg Prod.fst hm
+      have hout:=congrArg Prod.snd hm
+      dsimp only at hlog hout
+      have hret : (evalWithAnswerFn h (machineRun i (.sign sk m))).output.map
+          (A156.Yukon.returned (.sign sk m)) =
+          (evalWithAnswerFn h (machineRun i (.sign sk m))).output:=by
+        cases (evalWithAnswerFn h (machineRun i (.sign sk m))).output <;> rfl
+      rw [hret] at hout
+      obtain ⟨he,hc⟩:=oracle_eval_and_calls h (A156.Port.reference (.sign sk m))
+      refine ⟨?_,?_⟩
+      · change evalWithAnswerFn h ((·.output) <$> machineRun i (.sign sk m)) =
+          evalWithAnswerFn h (A156.Yukon.oracle (A156.Port.reference (.sign sk m)))
+        rw [evalWithAnswerFn_map,hout,he]
+      · change calls h ((·.output) <$> machineRun i (.sign sk m)) =
+          calls h (A156.Yukon.oracle (A156.Port.reference (.sign sk m)))
+        rw [calls_eq_log_length,A156.Yukon.log_map,hlog,hc]
+  | verify =>
+      rcases input with ⟨m,pk,sig⟩
+      have hm:=ok h (.verify m pk sig)
+      have hlog:=congrArg Prod.fst hm
+      have hout:=congrArg Prod.snd hm
+      dsimp only at hlog hout
+      have hret : (evalWithAnswerFn h (machineRun i (.verify m pk sig))).output.map
+          (A156.Yukon.returned (.verify m pk sig)) =
+          (evalWithAnswerFn h (machineRun i (.verify m pk sig))).output:=by
+        cases (evalWithAnswerFn h (machineRun i (.verify m pk sig))).output <;> rfl
+      rw [hret] at hout
+      obtain ⟨he,hc⟩:=oracle_eval_and_calls h (A156.Port.reference (.verify m pk sig))
+      refine ⟨?_,?_⟩
+      · change evalWithAnswerFn h ((·.output) <$> machineRun i (.verify m pk sig)) =
+          evalWithAnswerFn h (A156.Yukon.oracle (A156.Port.reference (.verify m pk sig)))
+        rw [evalWithAnswerFn_map,hout,he]
+      · change calls h ((·.output) <$> machineRun i (.verify m pk sig)) =
+          calls h (A156.Yukon.oracle (A156.Port.reference (.verify m pk sig)))
+        rw [calls_eq_log_length,A156.Yukon.log_map,hlog,hc]
+private theorem hash_liftM_runFixed {α : Type} (h : A156.Window.World)
+    {c₁ c₂ : OracleComp HashSpec α}
+    (he : evalWithAnswerFn h c₁ = evalWithAnswerFn h c₂)
+    (hc : calls h c₁ = calls h c₂) (u : Nat) :
+    runFixed h (liftM c₁ : OracleComp ShrincsGolf.World α) u =
+      runFixed h (liftM c₂ : OracleComp ShrincsGolf.World α) u:=by
+  rw [runFixed_liftM_hash,runFixed_liftM_hash,he,hc]
+private theorem programs_interact_runFixed {P₁ P₂ : Programs exactSizes}
+    (h : A156.Window.World)
+    (hprog : ∀ (p : Program) (input : Input exactSizes p),
+      evalWithAnswerFn h (P₁ p input)=evalWithAnswerFn h (P₂ p input) ∧
+      calls h (P₁ p input)=calls h (P₂ p input))
+    (sk : SecretKey) {α : Type}
+    (a : OracleComp (ShrincsGolf.World + SigningSpec exactSizes) α) (u : Nat) :
+    runFixed h ((simulateQ (gameHandlers P₁ sk) a).run) u =
+      runFixed h ((simulateQ (gameHandlers P₂ sk) a).run) u:=by
+  induction a using OracleComp.inductionOn generalizing u with
+  | pure x =>
+      simp only [simulateQ_pure,WriterT.run_pure,runFixed_pure]
+  | query_bind t k ih =>
+      simp only [simulateQ_bind,simulateQ_spec_query,WriterT.run_bind,runFixed_bind]
+      have hhead : runFixed h ((gameHandlers P₁ sk t).run) u =
+          runFixed h ((gameHandlers P₂ sk t).run) u:=by
+        cases t with
+        | inl wq=>rfl
+        | inr msg =>
+            change runFixed h ((signingOracle P₁ sk msg).run) u =
+              runFixed h ((signingOracle P₂ sk msg).run) u
+            rw [signingOracle,signingOracle,
+                QueryImpl.run_withLogging_apply,QueryImpl.run_withLogging_apply,
+                runFixed_bind,runFixed_bind]
+            obtain ⟨he,hc⟩:=hprog .sign (sk,msg)
+            exact congrFun (congrArg Bind.bind (hash_liftM_runFixed h he hc u)) _
+      rw [hhead]
+      apply bind_congr
+      intro step
+      rw [runFixed_map,runFixed_map,ih step.1.1 step.2]
+private theorem programs_checkForgery_runFixed {P₁ P₂ : Programs exactSizes}
+    (h : A156.Window.World)
+    (hprog : ∀ (p : Program) (input : Input exactSizes p),
+      evalWithAnswerFn h (P₁ p input)=evalWithAnswerFn h (P₂ p input) ∧
+      calls h (P₁ p input)=calls h (P₂ p input))
+    (pk : PublicKey) (log : SigningLog exactSizes) (forgery : Forgery exactSizes) (u : Nat) :
+    runFixed h (liftM (checkForgery P₁ pk log forgery)) u =
+      runFixed h (liftM (checkForgery P₂ pk log forgery)) u:=by
+  unfold checkForgery
+  rw [liftM_bind,liftM_bind,runFixed_bind,runFixed_bind]
+  obtain ⟨he,hc⟩:=hprog .verify (forgery.message,pk,forgery.signature)
+  rw [hash_liftM_runFixed h he hc u]
+private theorem programs_game_runFixed_congr (P₁ P₂ : Programs exactSizes)
+  (h : A156.Window.World)
+  (hprog : ∀ (p : Program) (input : Input exactSizes p),
+   evalWithAnswerFn h (P₁ p input)=evalWithAnswerFn h (P₂ p input) ∧
+   calls h (P₁ p input)=calls h (P₂ p input))
+  (adv : Adversary exactSizes) :
+  runFixed h (game P₁ adv) 0=runFixed h (game P₂ adv) 0:=by
+ unfold game gameAt
+ rw [runFixed_bind,runFixed_bind]
+ apply bind_congr
+ intro skStep
+ rw [runFixed_bind,runFixed_bind]
+ obtain ⟨hke,hkc⟩:=hprog .keygen skStep.1
+ rw [hash_liftM_runFixed h hke hkc skStep.2]
+ apply bind_congr
+ intro pkStep
+ cases pkStep.1 with
+ | none=>rfl
+ | some pk =>
+   dsimp only
+   rw [runFixed_bind,runFixed_bind]
+   unfold interact
+   rw [programs_interact_runFixed h hprog skStep.1 (adv pk) pkStep.2]
+   apply bind_congr
+   intro resStep
+   cases resStep.1.1 with
+   | none=>rfl
+   | some forgery =>
+     dsimp only
+     rw [runFixed_bind,runFixed_bind,
+       programs_checkForgery_runFixed h hprog pk resStep.1.2 forgery resStep.2]
+theorem matches_game_runFixed {i : A156.Yukon.Implementation} (ok : A156.Yukon.Matches i)
+    (h : A156.Window.World) (adv : Adversary exactSizes) :
+    runFixed h (game (machinePrograms (submitted i)) adv) 0 =
+      runFixed h (game refPrograms adv) 0 :=
+  programs_game_runFixed_congr (machinePrograms (submitted i)) refPrograms h
+    (matches_program_eval_and_calls ok h) adv
+theorem matches_experiment_eq {i : A156.Yukon.Implementation} (ok : A156.Yukon.Matches i)
+    (adv : Adversary exactSizes) :
+    𝒮[(submitted i).securityExperiment adv] = 𝒮[experiment refPrograms adv]:=by
+  rw [← machine_experiment (submitted i) adv]
+  unfold experiment
+  exact counted_ext _ _ (fun h=>congrArg evalSPMF (matches_game_runFixed ok h adv))
+theorem matches_probEvent_eq {i : A156.Yukon.Implementation} (ok : A156.Yukon.Matches i)
+    (adv : Adversary exactSizes) (E : Bool × Nat→ Prop) :
+    Pr[E | (submitted i).securityExperiment adv]=Pr[E | experiment refPrograms adv] :=
+  probEvent_congr' (fun _ _ => Iff.rfl) (matches_experiment_eq ok adv)
+theorem loggedWinInBudget_supported (seed k : Key) (A : Key→ SignAdv) (Q : Nat) :
+   A156.Eager.supported (loggedDomain seed A Q)
+     (fun h=>LoggedWinInBudget seed A Q (h,k)):=by
+ intro g h hagr
+ let z : A156.Window.World:=fun _=>0
+ have hres_eq : A156.Support.restrict z (loggedDomain seed A Q) h =
+     A156.Support.restrict z (loggedDomain seed A Q) g:=by
+   funext q
+   unfold A156.Support.restrict
+   by_cases hq : q ∈ loggedDomain seed A Q
+   · rw [if_pos hq,if_pos hq,hagr q hq]
+   · rw [if_neg hq,if_neg hq]
+ have hp_h:=(loggedWorlds_preserves_game seed z A Q k h).2.2.2.2
+ have hp_g:=(loggedWorlds_preserves_game seed z A Q k g).2.2.2.2
+ dsimp only
+ rw [← hp_h,hres_eq,hp_g]
+private theorem words_nodup (n : Nat) : (A156.Support.words n).Nodup:=by
+ unfold A156.Support.words
+ exact (List.nodup_finRange (2 ^ n)).map fun a b hab=>by
+  simpa only [BitVec.toFin_ofFin] using congrArg BitVec.toFin hab
+private theorem words_length (n : Nat) : (A156.Support.words n).length=2 ^ n:=by
+ simp [A156.Support.words]
+private theorem list_map_sum_eq_finset_sum {α : Type*} [DecidableEq α]
+    (l : List α) (hl : l.Nodup) (f : α → Nat) :
+    (l.map f).sum = ∑ x ∈ l.toFinset,f x:=by
+  induction l with
+  | nil=>simp
+  | cons a t ih =>
+      rw [List.nodup_cons] at hl
+      simp [List.toFinset_cons,Finset.sum_insert,hl.1,ih hl.2]
+private theorem sum_mass_eq_prodList (X : List A156.Window.World)
+  (P : A156.Window.World × Key→ Prop) :
+  ∑ k : Key,(A156.Frequency.mass X (fun h=>P (h,k)) : ℝ≥0∞) =
+   (A156.Frequency.mass (prodList X (A156.Support.words 128)) P : ℝ≥0∞):=by
+ have hnat : ∑ k : Key,A156.Frequency.mass X (fun h=>P (h,k)) =
+   A156.Frequency.mass (prodList X (A156.Support.words 128)) P:=by
+  have huniv : (A156.Support.words 128).toFinset=(Finset.univ : Finset Key):=by
+   ext k
+   simp [A156.Support.word]
+  rw [← huniv,← list_map_sum_eq_finset_sum (A156.Support.words 128) (words_nodup 128)]
+  exact (A156.Early.KeyHiding.mass_prodList_swap X (A156.Support.words 128) P).symm
+ rw [← Nat.cast_sum,hnat]
+private theorem avg_over_k_eq_prodList (X : List A156.Window.World)
+  (P : A156.Window.World × Key→ Prop) :
+  (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ *
+   ∑ k : Key,(A156.Frequency.mass X (fun h=>P (h,k)) : ℝ≥0∞) / (X.length : ℝ≥0∞) =
+  (A156.Frequency.mass (prodList X (A156.Support.words 128)) P : ℝ≥0∞) /
+   ((prodList X (A156.Support.words 128)).length : ℝ≥0∞):=by
+ have hlen : ((prodList X (A156.Support.words 128)).length : ℝ≥0∞) =
+   (X.length : ℝ≥0∞) * ((2 ^ 128 : Nat) : ℝ≥0∞):=by
+  rw [A156.Early.KeyHiding.prodList_length,words_length 128,Nat.cast_mul]
+ have h2ne : ((2 ^ 128 : Nat) : ℝ≥0∞) ≠ 0:=Nat.cast_ne_zero.mpr (Nat.two_pow_pos 128).ne'
+ simp_rw [div_eq_mul_inv]
+ rw [hlen,← Finset.sum_mul,sum_mass_eq_prodList,
+   ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top _)) (Or.inr h2ne)]
+ simp only [mul_comm,mul_assoc]
+private theorem sum_mul_left_pull {ι : Type*} [Fintype ι] (a : ℝ≥0∞) (p f : ι → ℝ≥0∞) :
+    ∑ i : ι,p i * (a * f i)=a * ∑ i : ι,p i * f i:=by
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _=>mul_left_comm _ _ _
+private theorem sum_pull_weighted_sum {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (p : ι → ℝ≥0∞) (w : κ → ℝ≥0∞) (f : ι → κ → ℝ≥0∞) :
+    ∑ i : ι,p i * ∑ j : κ,w j * f i j = ∑ j : κ,w j * ∑ i : ι,p i * f i j:=by
+  trans ∑ i : ι,∑ j : κ,p i * (w j * f i j)
+  · exact Finset.sum_congr rfl fun i _=>Finset.mul_sum _ _ _
+  · rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun j _=>sum_mul_left_pull (w j) p (fun i=>f i j)
+private theorem sum_pull_const_sum {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (p : ι → ℝ≥0∞) (a : ℝ≥0∞) (f : ι → κ → ℝ≥0∞) :
+    ∑ i : ι,p i * (a * ∑ j : κ,f i j)=a * ∑ j : κ,∑ i : ι,p i * f i j:=by
+  rw [sum_mul_left_pull]
+  refine congrArg (a * ·) ?_
+  trans ∑ i : ι,∑ j : κ,p i * f i j
+  · exact Finset.sum_congr rfl fun i _=>Finset.mul_sum _ _ _
+  · exact Finset.sum_comm
+private def transportDomain (adv : Adversary exactSizes) (Q : Nat) : Finset A156.Window.Query :=
+ worldFootprint (game refPrograms adv) ∪
+  Finset.univ.biUnion (fun ω : AdvCoins adv =>
+   Finset.univ.biUnion (fun seed : Key=>(loggedDomain seed (fixAdv adv ω) Q).toFinset))
+private theorem worldFootprint_subset_transportDomain (adv : Adversary exactSizes) (Q : Nat) :
+  worldFootprint (game refPrograms adv) ⊆ transportDomain adv Q :=
+ Finset.subset_union_left
+private theorem loggedDomain_subset_transportDomain (adv : Adversary exactSizes) (Q : Nat)
+  (ω : AdvCoins adv) (seed : Key) :
+  ∀ q ∈ loggedDomain seed (fixAdv adv ω) Q,q ∈ (transportDomain adv Q).toList:=by
+ intro q hq
+ rw [Finset.mem_toList]
+ simp only [transportDomain,Finset.mem_union,Finset.mem_biUnion,Finset.mem_univ,true_and,
+  List.mem_toFinset]
+ exact Or.inr ⟨ω,seed,hq⟩
+attribute [local irreducible] transportDomain
+theorem ref_experiment_eq_logged_expectation (adv : Adversary exactSizes) (Q : Nat)
+   (z : A156.Window.World) :
+   Pr[fun (won,calls)=>won=true∧calls ≤ Q | experiment refPrograms adv] =
+     ∑ ω : AdvCoins adv,advDist adv ω *
+       (((2 ^ 128 : Nat) : ℝ≥0∞)⁻¹ *
+         ∑ seed : Key,
+           let W:=prodList (loggedWorlds seed z (fixAdv adv ω) Q) (A156.Support.words 128)
+           (A156.Frequency.mass W (LoggedWinInBudget seed (fixAdv adv ω) Q) : ℝ≥0∞) /
+             (W.length : ℝ≥0∞)):=by
+ let D_big : Finset A156.Window.Query:=transportDomain adv Q
+ rw [experiment_probEvent_eager refPrograms adv D_big (worldFootprint_subset_transportDomain adv Q)]
+ simp_rw [runFixed_game_eq_advDist _ adv Q]
+ rw [sum_pull_weighted_sum]
+ apply Finset.sum_congr rfl
+ intro ω _
+ refine congrArg (advDist adv ω * ·) ?_
+ rw [sum_pull_const_sum]
+ refine congrArg ((((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ·) ?_
+ apply Finset.sum_congr rfl
+ intro seed _
+ rw [← avg_over_k_eq_prodList (loggedWorlds seed z (fixAdv adv ω) Q)
+   (LoggedWinInBudget seed (fixAdv adv ω) Q)]
+ rw [sum_pull_const_sum]
+ refine congrArg ((((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ·) ?_
+ apply Finset.sum_congr rfl
+ intro k _
+ have hprob : ∑ g : D_big→ BitVec 256,
+     Pr[= g | A156.Eager.tableDraw D_big] *
+       (if LoggedWinInBudget seed (fixAdv adv ω) Q (A156.Eager.extend D_big ∅ g,k) then 1 else 0) =
+     Pr[fun g=>LoggedWinInBudget seed (fixAdv adv ω) Q (A156.Eager.extend D_big ∅ g,k) |
+       A156.Eager.tableDraw D_big]:=by
+   rw [probEvent_eq_probExpect,probExpect,tsum_fintype]
+ rw [hprob,A156.Eager.table_event D_big (P:=fun h=>LoggedWinInBudget seed (fixAdv adv ω) Q (h,k))]
+ have hbal : ∀ q ∈ loggedDomain seed (fixAdv adv ω) Q,
+     A156.Frequency.Balanced (A156.Support.allTables (fun _=>0) D_big.toList) q :=
+   fun q hq=>A156.Support.balanced (fun _=>0)
+     (loggedDomain_subset_transportDomain adv Q ω seed q hq)
+ exact A156.Eager.balanced_fraction
+   (A156.Support.allTables (fun _=>0) D_big.toList) z
+   (loggedDomain seed (fixAdv adv ω) Q)
+   (fun h=>LoggedWinInBudget seed (fixAdv adv ω) Q (h,k))
+   (A156.Support.not_empty (fun _=>0) D_big.toList)
+   hbal
+   (loggedWinInBudget_supported seed k (fixAdv adv ω) Q)
+theorem submitted_experiment_eq_logged_expectation {i : A156.Yukon.Implementation}
+    (ok : A156.Yukon.Matches i) (adv : Adversary exactSizes) (Q : Nat)
+    (z : A156.Window.World) :
+    Pr[fun (won,calls)=>won=true∧calls ≤ Q | (submitted i).securityExperiment adv] =
+      ∑ ω : AdvCoins adv,advDist adv ω *
+        (((2 ^ 128 : Nat) : ℝ≥0∞)⁻¹ *
+          ∑ seed : Key,
+            let W:=prodList (loggedWorlds seed z (fixAdv adv ω) Q) (A156.Support.words 128)
+            (A156.Frequency.mass W (LoggedWinInBudget seed (fixAdv adv ω) Q) : ℝ≥0∞) /
+              (W.length : ℝ≥0∞)):=by
+  rw [matches_probEvent_eq ok]
+  exact ref_experiment_eq_logged_expectation adv Q z
+end A156.Early.SecurityTransport
+end
+end
+

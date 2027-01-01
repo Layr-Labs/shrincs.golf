@@ -8,5 +8,27 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Security.ControlSuccs
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.DirectMeter
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.RingLayer
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 58bd97b76a8cd87b53c85703181040d592073cbc166fe63540c5f4aebafd9cc2
-camus_math 1036 "OoCffk7JVti[EZ.#yi5:r;xu_I0pcn;K5lL(O,]$=&%G[1kn[AKN(LkMc%Sd0x)Mz#:UWe>A_AFZa8RQrb<2%:.)zXbElK**dgmb0@HNs8ngC#7**]lu<FS(6klinMB(074^bWsn)&td&cR?HD:(o>0%BTThRvpc+zdE;O*9?8GOtXjX]?boa?5RF+rL@*.ud07E8aqPV7=eeg?C0C,+.vAeG(U)Ebp&QL+p^StQB!$A302zD$Qo<c1:XZsYaAgRI,W:Mv[JY!^|]#GU,=hdp)A#3fsX]3I#m<nDCTzQw!Tg1UH<u;sJ6FiZ>U5n7oT)5Q@*>u#|R?;=p;EioOUe2xKLrggC;n.HL8,9jV<&YP_XX9)wUvbSc*xLW,q9A6w]OuxqhuoZ4SN9gy2I5<*#dLw=h=VHC2]v1]Bcd_0ls=xI&]7ZKJ1P6Bg*>v!2F(dj$M;Z5PMAwb23]Q3wTbQq$|:n!T[>[KzXWVTs0fLQ$;oZ7Jt2CzVkEk<s[6OeD3&uX!*;E>z1w37khIr$p,4DJ^g[>>pF[%#]8)nQN[4<>|OdZm%SjXC8F5jlxw.4hbw0TONyN)p0AE)cA,S_xJ9pFt1HuITCx"
+set_option autoImplicit false
+set_option maxHeartbeats 1400000
+set_option maxRecDepth 18000
+section
+namespace A156.Assembly
+open ShrincsGolf OracleComp A156.Images A156.Yukon A156.DirectMeter
+attribute [local irreducible] keygenImage verifyImage A156.Trace.play A156.Port.reference
+def installed (s : Riscv.Image):=impl keygenImage s verifyImage
+def candidate (s : Riscv.Image):=submitted (installed s)
+theorem signature_size (s : Riscv.Image) : (candidate s).sizes.signature=2747:=rfl
+def GenSimulation := ∀ sk,Agrees keygenImage (.keygen sk)
+def VerifySimulation := ∀ m pk sig,Agrees verifyImage (.verify m pk sig)
+def SignSimulation (s : Riscv.Image) := ∀ sk m,Agrees s (.sign sk m)
+def SignTime (s : Riscv.Image) := ∀ sk m,Fast s (.sign sk m)
+theorem match_all {s : Riscv.Image} (g : GenSimulation) (v : VerifySimulation) (q : SignSimulation s) :
+    Matches (installed s):=by
+  intro h r
+  cases r with
+  | keygen sk=>exact g sk h
+  | sign sk m=>exact q sk m h
+  | verify m pk sig=>exact v m pk sig h
+end A156.Assembly
+end
+

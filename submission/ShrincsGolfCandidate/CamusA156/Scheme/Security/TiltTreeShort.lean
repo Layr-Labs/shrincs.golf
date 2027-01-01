@@ -4,5 +4,151 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Security.TiltLower
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.VirtualPushforward
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.StoppedPrefix
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 0b50d12ce0efa398bb33d8c910aa07ff3f6b5688da6a878d49419b2c0ab09ccb
-camus_math 8542 "]cftjpQnkKrVH,o17ZX2oUXDg!C=!t88xsPl$Fs+6JRNT5MM+@Eyyd!Yzr790VC@a!)*<3.aD#oUdo,p#:>[z0iTT]QF^TLrYbm3TCn4uv!sz_+>(HMq+o6hH4$4i7lXsmh%o1KR$|[YsaDJ6iG+s47:S.JAV+kSt4NXviM;2IK2kvICGY@5UyL*5c5Os5R2k@^UIrYo);<l44?GOq(n1[;LsTS9h[_d5olqhbFa5]=xl_G&G@+[i2dKP18p%o6<E=my37!p&x|2zWZ86<0Oh_^sIU3k,nhDH)MOBfIm4zf=o+mh#RF=wFBc4C0s0E:78L3HFM]=.Me[4iPwy^ozLbd<5cmv0yp(#w2:e8.Tvzg!0:a>K,w%ftnuA&;[^zj9@c<3ML,5bQU2a)YdfN$TkW$@SH*=?PK:*4CeZr|q.4#1m4hadT82<1|ifIc7+pu|QYnxPLf.%&,D$uDvwDyj7k&@s@|83mgT)%_K|37sbLiq,%UE9SGV;NZuU4h@AnHH?iZ@d[pwl50n:S[N._w9#]NSKSHpBq+#PQlDaj%^Q6j5CWN]r7SLmYD8G^UclD=E5d<[784U%=&bWg,H$RP0WVI(0NZYv9_%5=S6>G;_Wuc=&qmVW+M@_AQ@Fo:WeAqWC:Qt(Il#K@N!Lv1G!2i$uKyaBCMDC@Y8anH,kRUye(P?Ia4lT>f72*+2!2C8$XW&R:5h$x#JTUKp?fWI_<>g5cN#9!9F*OZ7%5=.@LcD@BNqb:GgK|<#ovC[.)fgPNgf$lVcCx0akm7x%e$lbVh&elenv[X@_HFOem!WG)xQ33S^yWf,IgZW,#_qZ8zTDX)B0|7C=f.|PW7A5C[nE(FKOVjXK@|0tKOU[O)WDQ_o)hl+yT;rcly>4No?s!i4qb]X26C%$LeT;!;6KG$]!%e*>uRi656hwFf=c!xp^htd;h@$Xb^jJ,WjqOROhJ|Gi%g3^ngAOJvu6qn_20@<7^G;s2cnwIulWN.rED22CzOCO_Gs+M.s#ChBv5YXOWW#U;*lI9CL49DCs34aM;Bk.,CJ6XN[U%v)FdvCPekLq*7J.$n6Lk?<nXMi*9n5Tu1x0Rs.YMn=aNU6?[wbU]J[?PJN&,vS,2&[Q<^9v)fNqQMd,:D=#VCmbz4;uTYJ5YSu8n9_5m==nxN8gN,kg0+P:xka%aMi&Z:5Rk=6x$KJaH:hU48ZTL2F)L>kk(!3?z**6DclvraYn(1[q_23tE$4D_^eZyvvt%UuGl%2M,0_ITwOPFmP6*HYiVe1(#n>wEiH3c5FFeWyQLdjw54uFziR8bU][JL91;@%VzMT8jTWTALelrE2B#PQ1iHz&iR6ZuEhxDJGY4ar)4)xj|NC79drA3r!dPDELDmgBb&fK6n.cq3[q0e0W,8R9kAF#!Y|q^>rtHJ:=OBwGY7Qjm7.!1us69g&LftTrw&^&iO@g+&OG]v=Fhr17kLboW<la!gB$jN*xKZZ12|M8K(66fwGhh4@^Pfo_^5L!Cw2%JL18>0gvE)$_ck_K=4jX<Apt9oZ%9rQJq,_Ss3.ekMC$324i7K(bc%)zlZ_;%K#|xZc]_g4Ujcin8&tChkN.#stC@$4Q3hB4*xql.PCHiw|MhxwT^OMch5GntF&,iBdGE=0+$>Yq_@Mcf@hjo,8O&i>L8t0RXj5xv]!?K.K%Y>V>kfMV9i<ZHW.A_X+ANJS&&Q8N%yNf1fce+r$^LDB3CG1HYG#t%Jgj;L$<;KfI@b+8DF62F[Q6uVdLdJA=3osG[0sdoYehUQFuwL|6pJpK!!B<i),M!se@1@*ISh<8(.vSf!^EbUIwK%+_$EU|2OS&Dcp6cct+@&i2s]o5g?jKIlq<H7B38wpQhJJpb[%d_q;Q_6ol)ops)DN9B:z7qM()_7(_l4DAuvHG99:g%nCaZKaWSVp$|+I6fg4nnbPu$dGc,^$F)Zl[c2auj6XdPO(+_$M6*D??%0+.A4[hpSn$uGQL4jK3asHwN3nHJDzX9VWv7K:z7B_XiAe(,0guj*&u3QnmS:#M@<J+)PqWQ:eS[yRZ[lbOhH.!B.s0Rl_ZdCPv>2m7nl]SB|N+GD2]I+l:i?V2[k|dY26(S4$q&_3^Rp7,Mq0qFtvX(R4>Ku.GnMA9o3mmVs@ZAM;E!L40iYb;ED^OXF<cZ>ilXxY#dG@&MwBIlj5jE*ZRcAy!U(hXR]uM:$2w#3kx&H2MFwwkrug[]2+th6s*o(*10:o>2%u5sh[LRL9zgpu[+RZ0V^85+uiu!gF%w5Ky[6e6Yf]4wAvhteUv]c771T%u,kJS;^u]b3iLm1(1$O9bvJ@vV>WBs^xQ;P;^A#rj:_=643^ZTOSfOcDQQv(l[<*gw%^f[aNJF&GmSEO[O7vp#f(?D=b&?,kS_m8ltnjl])m05L1OWE7RrcC7dCBYtOGDHxNmkOj?oq;*t1s8.T0lHfmR>H6>f3co)<Azql5j7eZH&KidV&[l)8:lgs$wf!]|.6#.B|]NvmAn)crySapB^o&xiFH^XPQz)Yma)<|fEPBRO|fB),,!:KK0]k6ZVUjGE+y_(:6oXkH&(h7bC[@|[jdSuj+0A9@[[k#Gyd0+Tr6AE,EbiB[pjeJZ*r*pPszm<3uS8NV#(khUoRgT&U%i8;5]w]i|f#[I*thIRoLE;N:k][<r[oH#3#6D*i8H&KMlS$y1oW)NGDV]?TzrsR,vDSfq,r=Y5Z+plN>@E1)N2xo47cm&pBQq!7FB||f6ke*Q$KZwVW]olbnv=%+^=G4puaB:sE))M^@^F_7LwCSlN1fl$%iur)y)CoMysjo!(2raKvlsb[xM@i?z!%IsO2cZ(EjvZ$hs>rML(ybDY^M0VAW6SNH%>X2HEgVsJX)^Pnvdz;R#V!(yikBQqd6Ex+K(&QF!nO.?WrS3.pq41uMgBK49((S?H6(p0p^8)*Ol%,$HAok;1Z8*d;TI+91uqY:_pl7LOlGZ1bp%;cZ1FFprk<1ntmZZlWyfEvcNIY1^..Jr@W!5,*uaxSOkpt7hbX.LXYpUdMZy(l3K))_R?DFps&*;xkKat4Q^SZ0&;UJU(Q&&XxD]$t[FPv@O7G63NP:vjUJ@Z,acw?BQF$L2EYBvdTXAxIQqm<pnm(hocym:*sK[Rv"
+set_option autoImplicit false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 1000000
+section
+set_option Elab.async false
+namespace A156.Tilt
+open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
+open Shp
+theorem j0 : rtU 0x1000031af0c2a227b 0x1000031af0c2a2293 (J 0) (full 200 v7) (full 200 v7)=true:=by decide +kernel
+theorem j1 : rtU 0x1000031af0c2a227b 0x1000031af0c2a2293 (J 1) (full 200 v14) (full 200 v20)=true:=by decide +kernel
+theorem j2 : rtU 0x1000031af0c2a227b 0x1000031af0c2a2293 (J 2) (full 200 v26) (full 200 v26)=true:=by decide +kernel
+end A156.Tilt
+end
+section
+set_option Elab.async false
+noncomputable section
+namespace A156.Virtual
+open A156.Flow A156.Sampling A156.Window
+open ShrincsGolfCandidate.Match
+open ShrincsGolfCandidate.Match.Caps
+theorem top_s3_0 : jt (1/2^126) 19 7183 1 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 19 7183 1 140 (by decide) (by decide)
+   (Caps.ckRoot_sound 19 7183 0xfc843f2fd9aa66a0 140 (by decide +kernel))
+   (Caps.ckRoot_sound 19 7181 0xfc847e50f54c91f9 100 (by decide +kernel))
+theorem top_s3_1 : jt (1/2^126) 8 1492 7183 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 8 1492 7183 140 (by decide) (by decide)
+   (Num.check_sound 8 1492 7182 44464 3642 66 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_1))
+   (Num.check_sound 8 1490 7182 44464 3642 66 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_1_two))
+theorem top_s3_2 : jt (1/2^126) 7 543 1492 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 7 543 1492 140 (by decide) (by decide)
+   (Num.check_sound 7 543 1491 35658 3319 61 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_2))
+   (Num.check_sound 7 541 1491 35658 3319 61 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_2_two))
+theorem top_s3_3 : jt (1/2^126) 6 274 543 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 6 274 543 140 (by decide) (by decide)
+   (Num.check_sound 6 274 542 38639 3129 63 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_3))
+   (Num.check_sound 6 272 542 38639 3129 63 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_3_two))
+theorem top_s3_4 : jt (1/2^126) 4 134 274 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 4 134 274 140 (by decide) (by decide)
+   (Num.check_sound 4 134 273 78624 3381 87 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_4))
+   (Num.check_sound 4 132 273 78624 3381 87 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_4_two))
+theorem top_s3_5 : jt (1/2^126) 4 115 134 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 4 115 134 140 (by decide) (by decide)
+   (Num.check_sound 4 115 133 65593 3172 80 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_5))
+   (Num.check_sound 4 113 133 65593 3172 80 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_5_two))
+theorem top_s3_6 : jt (1/2^126) 4 112 115 ≤ 1/2^140 :=
+ jt_le _ (by positivity) le_rfl 4 112 115 140 (by decide) (by decide)
+   (Num.check_sound 4 112 114 63473 3123 78 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_6))
+   (Num.check_sound 4 110 114 63473 3123 78 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_6_two))
+theorem top_s3_z112 : jt (1/2^126) 0 12 112 ≤ 1/2^200 :=
+ jt_zero _ (by positivity) le_rfl 12 112 (by decide) (by decide) (by decide) (by decide)
+theorem top_s3_z115 : jt (1/2^126) 0 12 115 ≤ 1/2^200 :=
+ jt_zero _ (by positivity) le_rfl 12 115 (by decide) (by decide) (by decide) (by decide)
+theorem top_price : errF (1/2^126) (shape (Frozen.htShape 3)) ≤ 0x66000000000000067 / 2^200:=by
+ rw [exact_3]
+ exact errF_le _ [(19,7183,1,0x1000000000000000),(8,1492,7183,0x1000000000000000),(7,543,1492,0x1000000000000000),(6,274,543,0x1000000000000000),(4,134,274,0x1000000000000000),(4,115,134,0x1000000000000000),(4,112,115,0x1000000000000000),(0,12,112,1),(0,12,115,1)] (by
+  simp only [List.forall_mem_cons,List.not_mem_nil,false_imp_iff,implies_true,and_true]
+  refine ⟨(top_s3_0).trans (by norm_num),(top_s3_1).trans (by norm_num),(top_s3_2).trans (by norm_num),(top_s3_3).trans (by norm_num),(top_s3_4).trans (by norm_num),(top_s3_5).trans (by norm_num),(top_s3_6).trans (by norm_num),(top_s3_z112).trans (by norm_num),(top_s3_z115).trans (by norm_num)⟩) _ 0x66000000000000067 (by decide +kernel)
+theorem top_full (A : Scan (project 120) residue) :
+  pr (fun o : Shp.Orc Node Answer (shape (Frozen.htShape 3)) =>
+   ¬ Fulln A (shape (Frozen.htShape 3)) o) ≤ 1/2^133 :=
+ (full_fail A _ share_merkle _ price_3.1 price_3.2.1).trans (top_price.trans (by norm_num))
+end A156.Virtual
+end
+end
+section
+noncomputable section
+namespace A156.Virtual
+open A156.Flow A156.Window A156.Sampling A156.Frequency A156.Supply A156.Support
+open A156.Frozen (Tr Cursor ownerShape ownerLog htShape lower)
+open ShrincsGolfCandidate.Match
+open scoped Classical
+abbrev Oracle (t : Tr):=Shp.Orc Node Answer (shape t)
+def Law (xs : List World) (t : Tr) (o : World→ Oracle t) :=
+ ∀ P : Oracle t→ Prop,(mass xs (fun g=>P (o g)) : ℝ)=xs.length * pr P
+def Healthy (t : Tr) (o : Oracle t):=Goodn (project 120) residue (shape t) o
+def SupplyBridge (xs : List World) (t : Tr) (c : Cursor) (N : Nat) : Prop :=
+ ∃ o : World→ Oracle t,Law xs t o ∧
+  ∀ g ∈ xs,Healthy t (o g)→ ∀ i < N,(cursorPair c g i).isSome=true
+theorem law_dyadic {xs : List World} {t : Tr} {o : World→ Oracle t}
+    (uniform : Law xs t o) (P : Oracle t→ Prop) {k : Nat} (small : pr P ≤ 1/2^k) :
+    2^k * mass xs (fun g=>P (o g)) ≤ xs.length:=by
+  apply Nat.cast_le (α := ℝ) |>.mp
+  rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,uniform P,mul_left_comm]
+  have h : (2 : ℝ)^k * pr P ≤ 1:=by
+    rw [mul_comm]
+    exact (le_div_iff₀ (by positivity)).mp small
+  exact (mul_le_mul_of_nonneg_left h (by positivity)).trans (mul_one _).le
+theorem rare_bad {xs : List World} {t : Tr} {o : World→ Oracle t}
+    (uniform : Law xs t o) {k : Nat} (small : fail t ≤ 1 / 2^k) :
+    2^k * mass xs (fun g => ¬ Healthy t (o g)) ≤ xs.length :=
+  law_dyadic uniform (fun w => ¬ Healthy t w) small
+theorem rare_top {xs : List World} {o : World→ Oracle (htShape 3)}
+    (uniform : Law xs (htShape 3) o) (A : Scan (project 120) residue) :
+    2^133 * mass xs (fun g => ¬ Fulln A (shape (htShape 3)) (o g)) ≤ xs.length :=
+  law_dyadic uniform (fun w => ¬ Fulln A (shape (htShape 3)) w) (top_full A)
+theorem owner_price (p : Position) :
+   fail (ownerShape (ownerLog p)) ≤ 1/2^29:=by
+ have h : ownerLog p=4∨ownerLog p=5∨ownerLog p=6:=by
+   unfold ownerLog Frozen.shorten
+   split <;> split <;> omega
+ rcases h with h|h|h
+ · rw [h]; exact ideal_4.trans (by norm_num)
+ · rw [h]; exact ideal_5.trans (by norm_num)
+ · rw [h]; exact ideal_6.trans (by norm_num)
+def need (l : Layer) : ℕ := match l.val with
+  | 0=>29
+  | 1=>25
+  | 2=>38
+  | _=>44
+theorem tree_price (l : Layer) (nz : l ≠ 0) :
+   fail (htShape (lower l).val) ≤ 1/2^(need l):=by
+ fin_cases l
+ · exact False.elim (nz rfl)
+ · exact ideal_0.trans (show (1:ℝ)/2^33 ≤ 1/2^25 by norm_num)
+ · exact ideal_1
+ · exact ideal_2
+def OwnerBridge (z : World) :=
+ ∀ (p : Position) (tops : List Pair),
+  SupplyBridge (allTables z (privQueries p 0))
+   (ownerShape (ownerLog p)) (ownerInitCursor p tops) (limit 0)
+def TreeBridge (z : World) :=
+ ∀ (l : Layer),l ≠ 0→ ∀ (p : Position) (rs : List Node),
+  SupplyBridge (allTables z (privQueries p l))
+   (htShape (lower l).val) (treeInitCursor l p rs) (limit l)
+theorem owner_short {z : World} (h : OwnerBridge z) (p : Position) (tops : List Pair) :
+    2^29 * mass (allTables z (privQueries p 0))
+      (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
+      (allTables z (privQueries p 0)).length:=by
+  obtain ⟨o,law,ok⟩:=h p tops
+  exact shortage_bound_of_goodEvent (fun _ a=>a)
+    (owner_cursorSupply_depends_only_on_private p tops _) ok (rare_bad law (owner_price p))
+theorem tree_short {z : World} (h : TreeBridge z) (l : Layer) (nz : l ≠ 0)
+    (p : Position) (rs : List Node) :
+    2^(need l) * mass (allTables z (privQueries p l))
+      (fun g=>cursorSupply (treeInitCursor l p rs) g (limit l) < limit l) ≤
+      (allTables z (privQueries p l)).length:=by
+  obtain ⟨o,law,ok⟩:=h l nz p rs
+  exact shortage_bound_of_goodEvent (fun _ a=>a)
+    (tree_cursorSupply_depends_only_on_private nz p rs _) ok (rare_bad law (tree_price l nz))
+theorem sameLayer (pack : Frozen.Packer) (sk : Secret) (u : Verifier)
+  (z z₀ : World) (a : Leaves.Atlas) (owner : OwnerBridge z₀) (tree : TreeBridge z₀) :
+  Pools.sameLayer a (Shared.worlds pack sk u z) (Physical.view (Shared.control pack) sk) :=
+ shared_sameLayer_of_fullCap pack sk u z z₀ a (owner_short owner)
+  (tree_short tree 1 (by decide)) (tree_short tree 2 (by decide)) (tree_short tree 3 (by decide))
+end A156.Virtual
+end
+end
+

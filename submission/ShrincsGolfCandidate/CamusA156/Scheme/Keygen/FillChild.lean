@@ -104,7 +104,7 @@ theorem Selected.same {z : Pick} (ok : Selected p s z) (m : t.mem=s.mem) : Selec
   · rw [id];exact recSame ok.right m
 variable {z : VT}
 theorem enter7640 (r : Fixed p s e) (pc : s.pc=word 7640) (pos : s.getReg .x10=word n)
-  (held : holds s p .y i) (lim : i<197430) (lastRec : Rec s (word i) z.val)
+  (held : holds s p .y i) (lim : i<150810) (lastRec : Rec s (word i) z.val)
   (next : e.xs[n]? = some x) :
   ∃ t,Piece p s t 17 ∧
    t.pc=(if check p.bits (x,z) then word 7708 else word 7628) ∧
@@ -125,7 +125,7 @@ theorem enter7640 (r : Fixed p s e) (pc : s.pc=word 7640) (pos : s.getReg .x10=w
  have m : t.mem=u.mem:=same
  exact ⟨_,(w.trans rd).trans q,condition,moved.same m,still.same m,ok.same m⟩
 theorem enter7740 (r : Fixed p s e) (pc : s.pc=word 7740) (pos : s.getReg .x10=word n)
-  (held : holds s p .x i) (lim : i<197430) (lastRec : Rec s (word i) z.val)
+  (held : holds s p .x i) (lim : i<150810) (lastRec : Rec s (word i) z.val)
   (next : e.ys[n]? = some y) :
   ∃ t,Piece p s t 17 ∧
    t.pc=(if check p.bits (z,y) then word 7808 else word 7728) ∧
@@ -171,7 +171,7 @@ def otherCell (e : Half) : Cell:=if e.xs.length=e.ys.length then .y else .x
 def constant (e : Half) : VT:=if e.xs.length=e.ys.length then last e.ys else last e.xs
 structure Static (p : Plan) (s : MachineState) (e : Half) (i : Nat) : Prop where
  definite : holds s p (otherCell e) i
- within : i<197430
+ within : i<150810
  entry : Rec s (word i) (constant e).val
 theorem Static.same (v : Static p s e i) (h : t.mem=s.mem) : Static p t e i :=
  ⟨v.definite.same h,v.within,recSame v.entry h⟩
@@ -304,15 +304,15 @@ theorem loadCounts (r : Fixed p s e) (pc : s.pc=word 7596) :
  let w:=see (see s 7596 .x10 e.xs.length) 7600 .x11 e.ys.length
  have three:=part7604 (p:=p) (s:=w) rfl
  have pc' : (calc7604 w).pc = if (word e.xs.length != word e.ys.length) then word 7712 else word 7608 := rfl
- simp only [bne_iff_ne,ne_eq,word_injective (show e.xs.length≤67870 by omega)
-   (show e.ys.length≤67870 by omega),ite_not] at pc'
+ simp only [bne_iff_ne,ne_eq,word_injective (show e.xs.length≤51918 by omega)
+   (show e.ys.length≤51918 by omega),ite_not] at pc'
  exact ⟨_,(one.trans two).trans three,rfl,rfl,pc'⟩
 theorem zeroTest (r : Fixed p s e) (pc : s.pc=word 7608) (x : s.getReg .x10=word e.xs.length) :
   Piece p s (calc7608 s) 1∧(calc7608 s).pc =
    if e.xs.length=0 then word 7812 else word 7612:=by
  have lim:=r.leftBound
  have d : (calc7608 s).pc=if (s.getReg .x10 == word 0) then word 7812 else word 7612:=rfl
- simp only [x,beq_iff_eq,word_injective (show e.xs.length ≤ 67870 by omega) (show 0≤67870 by decide)] at d
+ simp only [x,beq_iff_eq,word_injective (show e.xs.length ≤ 51918 by omega) (show 0≤51918 by decide)] at d
  exact ⟨part7608 pc,d⟩
 theorem addrLast (n m : Nat) : word (n+1) + word m + 0xffffffffffffffff#64=word (m+n):=by
  rw [BitVec.add_comm (word (n+1)),BitVec.add_assoc,word_pred]
@@ -1119,14 +1119,14 @@ theorem second_chart (a : Tape) (j : Fin 11) :
   (chart 8 0 0 a).grid 3 j=(chart 7 1 0 (a.emit 0 0)).record 1 1 j.val:=by
  change (chart 7 1 1 (chart 7 1 0 (a.emit 0 0))).grid 3 j=_
  exact grid_top _ _ _ _ _ _ (by rfl)
-theorem left_count : Install.total reserve 7 1 0=111765:=by decide +kernel
+theorem left_count : Install.total reserve 7 1 0=84105:=by decide +kernel
 theorem start_base (a : Tape) (zero : a.base=0) :
-  (chart 8 0 0 a).grid 2 5=small 0∧(chart 8 0 0 a).grid 3 5=small 111765:=by
+  (chart 8 0 0 a).grid 2 5=small 0∧(chart 8 0 0 a).grid 3 5=small 84105:=by
  rw [first_chart,second_chart]
  change a.base+small (reserve 0 0)=small 0 ∧
-  (chart 7 1 0 (a.emit 0 0)).base=small 111765
+  (chart 7 1 0 (a.emit 0 0)).base=small 84105
  rw [(chart_count 7 1 0 (a.emit 0 0)).1,left_count]
- change a.base+small (reserve 0 0)=_∧a.base+small (reserve 0 0)+small 111765=_
+ change a.base+small (reserve 0 0)=_∧a.base+small (reserve 0 0)+small 84105=_
  rw [zero]
  exact ⟨rfl,rfl⟩
 end A156.KG.Fill
@@ -1207,7 +1207,7 @@ variable {p : Plan} {v w : Word} {a : MachineState} {o : Cell}
 variable {h : Hash} {c : Ctx} {l r : Tr} {fuel : Nat}
 variable {events : Paid.Log} {state : St}
 variable {I : Store p} {m fee nb : Nat}
-def topPlan : Plan:=⟨1,2097152,2097156,0,111765,19⟩
+def topPlan : Plan:=⟨1,2097152,2097156,0,84105,19⟩
 def topState : Half:=⟨St.init (side 0),St.init (side 1),[],[],[]⟩
 def newRoot (s : MachineState):=save96 (fillArg s)
 theorem top_legal : Legal topPlan :=
@@ -1258,7 +1258,7 @@ theorem setup_read (prep : KeyPrepared s xs) (inst : Installed .key s t xs)
    lensL,lensR,(raw 2 5).trans bx,(raw 3 5).trans byId,mask,?_,?_⟩,pos⟩
  · change Bank 0 _ []
    exact ⟨by decide,by simp⟩
- · change Bank 111765 _ []
+ · change Bank 84105 _ []
    exact ⟨by decide,by simp⟩
 end A156.KG.Fill
 end
@@ -1406,8 +1406,8 @@ theorem initial_count (ask : Simple h c) (l r : Tr) :
  have lim:=(Nat.le_add_right _ _).trans a
  simp only [price,residual_init] at lim
  exact lim
-theorem top_count : capacity (side 0) + capacity (side 1)=67870:=by decide +kernel
-theorem front_length (h : Hash) (xs : List Node) : (front h xs).1.length ≤ 67870:=by
+theorem top_count : capacity (side 0) + capacity (side 1)=51918:=by decide +kernel
+theorem front_length (h : Hash) (xs : List Node) : (front h xs).1.length ≤ 51918:=by
  have ask : Simple h (context xs):=by intro k i n x y; rfl
  rw [← top_count]
  exact initial_count ask _ _
@@ -1835,7 +1835,7 @@ theorem test (v : Start b d i n m a) :
      interval_cases j <;> rfl
    exact eq.trans (save.pass j lo hi)
  · rw [how]
-   have id:=Root.word_injective (show n≤67870 by omega) (show m≤67870 by omega)
+   have id:=Root.word_injective (show n≤51918 by omega) (show m≤51918 by omega)
    by_cases eq : n=m
    · rw [if_pos eq,eq,beq_self_eq_true];rfl
    · rw [if_neg eq,beq_eq_false_iff_ne.mpr (id.not.mpr eq)];rfl

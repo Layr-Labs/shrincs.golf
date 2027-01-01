@@ -1,5 +1,1871 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.Upstream.MatchBase
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 e31fe71be5ecbcf9ca79337edfb2b5c70f998104dded14db930feb70e9c46b3b
-camus_math 160559 "s*LZg1!0;>v4TQt!3ELj2XQDWng)z;(:s|g9XIRj33x5;Z<Y+>ENZBT[bdzTK22Wa,dk?|QeJW<>T(Wgdy#w?g^3.OnyPL_Cl;V;suyitqR&AmK1X30F!]!H>VpGg094f.]f*BXv=|a3kcJrHA*ked6yNX?].4y=uu%2yK1x8=Qv*n]_9*+6y9,bKhL%T$^%5jP7qT3DMM_SSr_Y$@m#L58cDw]SvC_3%HEZV(kc%]JuGXAud2zQE9!L^B8#ry$fR)ls>]]QS]:L[MxfECgW7Ixol]|^qGdzv+L$R@+N.xGF6aAnrdVqEmJgRq&u1vnnOm2QKxL2^wCghTdpwsIed_Ad9uCKNW5b0BUn]VEiA=(&aHCjht$@5mUxTW_Fw@O;LL<_jo7CN&^q(74B,4;YX1CtzJC_8i=KZTk;eyd,hd^S!&qA;5jnxjJM)GXmJ,wJ#%x>,<LWd%d&I_9@Py+I.FiG_ziPRg=pCM%!CdHx?!m6(b5S7CjmA1pD@f(:cuF:bILwznbV.RdbO#^XX|VxreIx9t,lt<SRBqRY|hesO:g5:V16l5<,>7i6(Um@;h0A)wN>@;ai@hwj>marR*c@jgL,XSUpW)Y|94n(TLTy<5)u(Y||37_I(1s2l<xw%*6SRbeZjlPIT|W>C:Vd0a=Ecx>oaC@nrewAPe?vfHIGH,RNzt_(6&((,IcsiNgQcO.$u8UnRc*[WMDcHY]<;U|)Ck]qjGU^2y^4=>QZq6pdG6Zk3U6gC>6TEOUgRz?%hfZVvzl0yl#Zq:i6huBFP7k1b$i+:g2WqcEE9@WFMHxMHacKO[.c)N+9>RsrPovBDecwx?*oY(b8xMkmoAB1mEoUP1P%$jXT=8#=B$z$z:AG2SecDdCy48aS;mVO;|41[)UCK=aFvXt=nIKLyjd1T5SnK^%!9&rwI^?cnkmSLV,vo.p[gI_,i:)pOWp,>Q!E0g3)_mk9Ec.(I=H:y7&sCeh>96VD]TkW=?Qo5^Hx.,MjtLeBOD[UW#Ftx3qx9Z?M7*3;Ju!Y5JGw:)rr?Rnrv>4*kmWAL^Vn)FVb&mU;6tqsDwjEs.(#e[AQCk]=w@Lr=wuuE%,)r?(nw]SWH032Cw6@DjRoz]ZEr)r:W^pflq$G?;Htoz.@PQc2c)a9DHl!!jX+,)5;_wU2Zg%jf=sAX=9.!J55^M?6O53d(Mk72$m&mURe(Q63=s9PSi31!|)?.44sk%!wJ,GY??@*|C&TEJg;U#KNkhZV<mWA3nh*#k^TbV%*vsW;bGON7mP>jg[Gm9(1JHkMUFiho44H@7q*ZD7UDa#@dKfE(2CPW<dvp8%l3ZImwbvD[4ppnMY,X&k]A9C#LHkW29.=+6ro2x=7Uk3Vk]0J@7a.RDp^OguJLiLE4iLoFf;S76d6AP&Plp>?RYQc<U=5rRDX<1tU!o)jQV]uzjwpYVG@sGMdJdz=:?B#qCS4>=8Vr|.C^r5E5p6=86v@HgUKc[4mTG]]kG1Q,1WD=s|1Pu)Yi)x]S_2Ku#6Cd[]dM4*>gVofL&NVoX$U+,1dMd2sTEy@hZUazVq@Nw0j@.]?kSCR[=+Euc)B1>H>,jOCU3IZnw!0QOVjxI>?3?gY#,%UiJI]K%)I!!axpGG59R?zpH6aZLRdKhd]KYN+@m<8^m1pdxSjm;L+n;B2Kp414qOk&=u@^VUw^SYM5;P8bM:7rdv|t?ZN*)fa9#+UA3ndVyqx0|jAu;?|uWRxwSBkc%7mzW[PkQ?bu>dc%p!m34X7Kgq%D<VFs:n:)6;md*$cXaGYL+9:vox.T1sErSW#:h]IwCB[;_J%+w]]HesoCMytGM20.6BvgFFVXMa(a=qS9$VOKidx2MwWc#S6.@IYjvul!+i>172$^w3r(U&nV(NNeu^Sa*hhfW_J[*ac1MFxN8fCrDvc^w(f9bLuxq#Yf>eqTk%kfB9^l2C4Oj|.E643#^J6(:U0L]n!2#VuqhNk+C.whTsErXD+,MCM3$d^U$&zl3oAaEYdbknfVI?[ie%q3Ej42pnsexEompq8FAjbH81cb7V%)xuCZifx+nt:z4OG0C&y<LFJl9sB[b#dJ>.#V=@g2RAj54x74!JIEvHhKa4,?u,_xhse#4Fu8pRTCD=uC4e^1^9CycACVS.ME>?hVVy<]V^8|MOHWl$u._t)BA_2bE.8HA9TpR^v?;0fG?58p__?&4diuJ<@QlXFB!]6.I_LWR=&HaX<yX<>3^p][mriMFAscTJ>7sVaOi90<buj8Rt#Ou7UV<!K7Z$e@NI8ZmqzyMG[tbR7:YdOQsPX*^P?gaTL2iWO@.g0^QG3@IVg,VVr<AYHv=6C.iI[sJ(5rBS$B|dgv|!YBdIKhxK8Ctl5qyj>JF[tt%Fvxc5|d7i3l%8x:o|Io4M0J.%W;S1l^cLI1.a<mpZ=$OPQ(#;V=uh>RnCIl6!du8[5VVmULxo0N[NEMq#y;]Xp59X.>Z)DD%HL;nglJoXZ6L1);u>xlBB#[yjcEeQs3)h5ywqhSh9r;E1#QngYpXePJBSy2)hfT^ai1a0].q>EKGEWYW#2prrk[w]4$0s;Zp,YOt$8h7]w:?^C)mx6=28OV^DdeeEwcw%W=rbvG;(9=$8vlbtUu_wfbZNFwgSv_zM9^TfXKQSWRqhJ;AY>F4WEr0DW1>SmY7Pu$YqrERJ8,29&TOs6@2oQ7_v$SxWXvf$gv1Sgki^|?(C9)Q?@q>XUZP=(*XR<m4jt*r;UG@:5La*S4PE=9?OkTrNGg^E9&1+Wl4P$pxO1FKvyx=$%4V9tykZmr,;ci>Z$),WwkpNj5.Pp6darj_lX>2DM>Q?Yl^Cn#J|UJoBtwgW&VRrP5(Mz+jhxU5N>nZdK2c[_^XbLKmG6ocsF)=?1%h:rBpwad?y(KODr7)%n|7kTg#gEG%Vf&_h34?8#*a[pL5+%#Go#4Q:8Q;C%[]?m#+nEY)ExiGRnWimvixvmY>xgaoWIuBhnXHSnyx;UC4l.:(;F27KnwY!V(kQJyhJu?8v=Ze!5pluhyU;#@6glqdMP]w;!W07f*J84tUIv!1f,o9KqcE.#[sN%ZA+2w2&j$V$f@%d|,98^2?BurBLV0@<#[?e(5f(nRj[ye.7tw1I61dds6PlDz]Wgz+eD&dJdqhBTQMauy%Y.TwRk@pB92f%M_v!@a2_UoXO^U#Bdcs&a,GmY]F3|c_x_7j.w@hM[J93jzk<FxtIX,e2p)L85U3uY0eKrjwB^;=_<0eTl6h)O(9WjObvC8;NC3uWPl4@>dLo2Ufzx8K7;WbTUlj0ILIDKoTB+aEW)XG.uBu&9[DM|RX9eU2&(Fm5E]y&SnpDKRkK%;|q|aITO9*D#FXN5*g5HzI)l;x:Ari7:l6:Rd]o:5G5z5>Jh<X>a7h1AOTtP]V+10_Fy(ppDjjJC;F2Vu||lnPT5?_G]$SgfOzH2Tc6>[wjD@tTra!hqFr^IT33oXZlMNHNBKM%DaF%4lcWVcelx|,6;K|Oe:q^4=wwdrcd(%E#tW#I>R7B9U9iA03A$1A4KvsP:,_N;%s|%<Ud#,wnp0l(LA7$*Hoo.pcbV?;steMgz01otJ_=hJ_q.0gZbN&:$aJ|D*zmErXyQ)1|RY:MajF$W_aW!xZ^g=udekY;K9zMfAhIqmRM(Ct@n6W=KyhwJAa2Y@pL8#Qe0%]mPEzZfh)k[_iT8wxcEg9Cza_6nm+u!Wci%:*L+*K4hOBPe;I?5pHLB&[Vi|3KRscH2!]s:Q^5lZ+k[Dd6@qo1cxe?3k|,Q#p3bmCc#gl>ICR<#sWOj1rM,DKr4[::0iB]4dVexfwh)Z*sj:ywJbYSjTr#3BFkMWPluiy(X&2xYClSRErW0hH#(?!G.J(3ui4,!h$rH_W8.?b#DH#4Ze3OC[;qv^2$S,aP?,uXjm3!.tGSGMd_1J$R[w%k3p[wR3I8hicy5_Oc3Bv^lE%.(E6Urq:tgv.hI[<b)3AHGKKS5]H!5MkRQsHk)&Wq7GBE%Kv.W%tj_D1z;3fuHbEXDx>)|+yMUg$:PCad$.9BGxh;;o:#(p)<h6r7H382hs7TB4fmK!=4?w;0?s;m*|*r&h|[5TKgL;0z]P4E:i+7RFe$Paq?cls52mc3tgOg(7qd&g)UV2nYE@r3ea],V*N^Pd10:s,IQA:a$yUI<_clH8jFR6k1gkev)#5A0i.EmFH))(f8FkjJpnxw>iD:&q#!C>.Qh*L+PWKjw0]pBir]ei9Lw4wsPKqWc%__HNs&:%#SkfW5Zui6uzcfKs1iYxSW@(]#2.HrM!>x(Yn]x=[.,u8XNwN4ol<GF!>FBaIRq*;!GZ$Q3n)ma)]Nv$cL#f,mPE|_!j*DKc*58k.%,Pt%CX^Kn[970>WpcNmJ#ckDH.2u64W2v<AR(huh]=f_ui$ki5^d#&gW2Rhc:NoKu6K8C>D^]fkfUsi19pmJ]FE$sFpBLa7ZdU!5KV*5#K;Jt4nS__BGB^@W[IW_d:.S0ho*0%m7#wwagkbGfoTF>7sXH,a1SRz28mviSY#nf9eyeXB&!8Cxmc=NZW%I2TC.)z|i#dD3H5Iqafebu*Wr=Mu<a]49I,_C(lyCgGl#LJG2(wNDt]L|u27q@h+2*tH^bqq[k64KU79R<u?59#|=h.iRzwgc#iC1m*w4xnGmDILo36BYGA5MQDXi(n$)lh?Y9a80H=mTRt9f!53)6rF8,BZC3_RQM&mxfS|(Nhs.@pnJue!T$$fVX9T86CZEzgShRMn0jsQudvNXJrh&hsM*s@YOd(G;T9UuEj0k=AbGz1QVnFms_SL]*EIT[q)*,iDqO!&D4Kj(CqApq&R1K.l*@S!r9K0d_I#j6vVyvBoTB*1cx<VV!p15Y9KS&3onvenJgizZGl;m:@u8<f|^Gknod701pvwC1:M[;A[qd[It;LLWjF)](]Mj|bb<.ov8x(>EwbAZUT_Qiv1wAzY=K4gWxZl6Z$.=4:Vi5P39(2WTgL6JE7OGV446y8F]LC[Vavu;d!](m1mtUPcU_o@?Es&;(oxr*c8q?zeUI,dfSt+G.$Yos#&Hf:DLp)1WEC.qwC7V*|>7@@cGC*97QUrp9hxX@tuMjm1^q3M(ciEXFZmf?*2ch9A8JEiGtqpfx4wCbb=o0OT0.]Q;sOhKaXX+JBro6$zsCEv#Xw*@|y>^,WBjXA!Ua8g]pJ4vBT];Rh)*XG.ZZxQ$GxJ$7(,zXcL5wo_XC7Mw?FWpJBoM1Nefi;RPp$HPBQcVmP8@NmWc8Guq9UA;%o0BY(<.[5RBaZgK_8zO&NmIPp7xEpEr?xg6p(x?;K95>M>ZUbmy!7Q=?hi^.g;K<0)?*r#[)v,mu:kT!l5).d5iGoXHeAnTpb>=XU;nE]5Bu3Xe5R=%=yJ$CnpcTssaH8DIQuW0xWz+tj(GD)$lrY3(cf>fM7?Vg&B&GS$rhIBqa_1*N3+@=i31YsmVmn;_7>B_OLrjwhCSgS_@f*1N%^Q3[b]W1WXX6Sft@C&fJ.*0m3p8)Qu9NyNXi1sy<VGN*)*1Q1i87s<,<Z|d4sPFS$G9k3awmn=T#]wp:o%1B7w@5fdF8c,[s%Mb;_jJfa?*M,u2;V;ZM?Qk(6f3x>IxIm<9kafh]Vt+0UA1#a.,WV&Pm;52A_W0&^jAXFuXWoWf?Dw6??^m55<|MtnU1[lff(UmpF8ntfmL7@sjDS6k3FH%M,KLMH|iEm_K$kgbX4oJ@hF7UotrAX95YsJOOk3$m+6JtcP]Bq.EmbfHr@*QFljbH2M|JyGXM<!G:Gg.W:unf$vxQ:k<_J!0CDnkBv<nDqq,bNDU[&rBYDfyY*@N.,E@Ru0,YXd@4Du)Hg1u+|VC8RAv^ght+palmPu2HKbl4:kPes4%hEHm<&+sFvWbV@1AU7>ENj7W|Kzn=%5Gb^;O],QH8=^k)!1R<S&wswiCKN(=J.GB5(Au6sT<R|RZu79VMdbNeUCxwv^k_MsSQm==]0kr&qe%,=N[t0>uOxg|L^3AK2GHxLDYRw[7aY0?g_KF?:w[6Yu%X=)cQJRpk5FVVKklva<Yg1a$dn#f_TXeR<cB>(^|*1M[BMOjek*c3FxW6p?NEe,Ao:n;ZenLp&]IoW|s&IjpMM*hqnGwh43d+mVTFeKVZLgk8V]lvH>miYWQi>$Ipd[Wg[<fQ]qL%3g84I<,I5[bW?sC1A3YgS%P5QTsM,pa(7]E++N:>:6Ysr62+jYcKm(hgHieitqnFz=<3Kv::Y)TN5;qRo$;Ho_Yev1LbdirUp#jrqsuc>cCU)YZZQ+Rf8kGp85NVr857YtQ_Cb@Rw2kq#xwlD;@UG%#b229W7IQ=Cxv]j0>>_GXyu&xv8Ee=V9Ha%,043vFn:Ct<vvAv*5s?Cq&H+FLq,B[fziD:(L!lG)gOBp11U?ys&$lh|m@cRYv4vUIM*W4+[7T7!uSnwkLYakoZYI<=zWihN*&7m7)a9!MGTi*MOm@Oc!vkf3?Axp*V.TWJ%2$ULf*&]tUesoA6+1w@M*_ulVdHX*60TA?df&kQ*CFd@Sd6whPDTB@1!:Hc^6ttBD<f?#!zf|7NCnw<ROandZ3Dl[xi,IMg1b8g,T.4Bve8+=6DqA<g[>$$O^r0my.pH=Pf,jd&Vn<O0(#*cyO!0!A8O<bZ;mgXU_ppD;W_XE]svX[=Nu%XL.e#:vuo;!2b96pkn8r>:cIxt[utEiAykg!Rv>PqSzXzHxWn);t|XC2%qqJ8O_6kQh^i]o+gc)3n6ntfTQL$%%A0U!H>g7[NoClJI2a,bTv^#%$jB@<_Ckn%)9FNP7IpxBeAG#s)DBNuw:<o!hf!j@3:6JiRSQL^911.0^xsbD5M:+*fuo>2?,cm_);vKBkgboKP|!x6fG*ad@d!S0PfMz#u!i,Su:dR[*]qm@[QIkB=_JKFwiPO)@s85c]C2YS11Kfy%IjJNXL?#D4o[>NUQ7:lq1!iy1.C_zu3)EnIlE_>>MIcS)l(jFte(jPOL$lEZ%KxC,#R!ET=^u=yC_n=v|d>ESYI7$[lkMx*rKE%Qx3)]XqsO[)qWvF)llA2XZKLb#%==9zmtM?u&HBGdA0XG^|t)juzAh.OkRy:JJPPftzp>oU6n&q:DGRNDGq#Y,(Hqz90pU.$SbBO3X@M_%jbc!W6l*!7VYvK$DGS&+WIbM#C6q.r:j6d4we+_KG%B(0,gqPbzdm5pVA_dS@r0HB_m_K^gLQs@2C0.!wnR$prl|T5cha#LQw8.INMU?R!PpiG:,78%VnT,eP^9!FqCDJwN5g4,_+P11ywu|)sX@;mB@i%]P7i2U?MU5SnX*g.3x;0Y_]z+;yOB4^6r]WY3b%u%.w06EoiK#4J,m4Ro0vAKHfi(X0lrAP5=HoYfnMf19szVY@EvVqA6oO!Ops3yWH0v?Gq5$p,WuXT8Q.n.jZv44paKz8mKY(SUGzvOi+m&2@sDY34sa<vhMNIOi.*MpRSxNNVM$Qb$4TRDxn&_]TV#nxLE?9n^pcM|;hs5#0V4sP<ZZWsCftXIfy2YYt>1VHFH;SJ[2Pu*:fSZZxQmN4M_lL3f8.sUtnk0E*()7svYK&],2;^5gbqlAU&[HHjMHLjpZu.vx8(!y2,4H%I;z9Unw8m2sszbF+cHaAa)?z9Jx<=ug,x6QafYj#YUfu<=lHXC|8X0a5p[|SBaSyfgT41aN75XgLQ]n^Ne#@[@=%RxjVGz;$TxaXM.MRNMc;cEEtJSiM)9ojNxj3a1wJ)ZhU<9zD!FfHOiFz^GI?R2)tF51E?dw$P_=8XEe8NsHD0)jRu3,zV*EB#__qW7[VA+kPgPM<x70JlP9VJ&O0zf()X&j%Xn0;750H$EDLrZ2Xs7X6gIr9ulplIX!EehO)rERox?QTRu>+V2663oLMX)$]PWap3nucgnMDYLyvdE%PLfF>(@PUgRZOpI!^w6P%[)SQsC&l^aUp?0jsb09?v(exEks0:l>Bi@u7nER4OX^1r$m@R=>bJ(0NpUqL]lAXxsh2z.A?I.8CCLF[dZ4um_oL6.fS=&JJP6wPpJvF[ExWs%v%rx!1b&jHwVA:.I*3Sd;+NSNWuib7a!::b9E!h^J92jl#%]b7C>VYro7C[cU[NeGehJ]LD2F*sl%*]Z>rlG^(=4ki&j[&>ebJb!@NS?G8L0.!en09qIPs|8bvT2]c[m,BX+yNb(adSC+GbT?E_<Nq@9Y^s&@R[[r^Fa^qlAfI5V:vL8.oKH39Mj3eWK4HPsIIL|lWM^I3E1#U>JIttlV,c&M3fOzudLTl72NBV)V=Vk&s0h$N%xu1ZFhc9j7LgQ,HntT9!A:Vgs|(:F5P]7L6sR=Kh+5=k%MKAHlBVqK<C7Bsify#uS=w%h9w!dM58ygX)4]5Y[LY?x$f|_X?t^hxVJ28Zqa4<9SJp1+0O.sEE6FG8Pw9n%14pPOG2?%*5AVfZzSe1Ot6;8_J3*,RQOLdH?(;U&;W3KRn?e(hoHLEHh(D|H]p_Cq@1K5j)$K3H|LOmxnSCNAL0RH(4raT1+)r(d+<y4IrZYbH$NUsab&zE1cdocrl9Pg7K%DIH[]=hJmm3R+HU.=S^G5$vArqhy(C4DCQ<IFX2S<Vw!xLT88$zO1s2@fHMC1d(7;H>(X]_M7KQ(uQ;R_xf#19Vay|4H<,rWi8ndoWm^@q|!%e#fLZ9CJQfsrfcr#E@my:tUa?,$ITfto1qx5c:]m:cZG[^en_P05BMP)<3+i(cY<thuNW28E^7TB>dw=yba;2OIig7A_FOlh&_ru*)O^T??1gX&nVWRf_Us%h|]IvE@mRknJJS&|s|(+>qM7GvYxh0b&9OlJWRKiY5QjfK)*nn_KtWhzC>_Mzm9nsXJEVFOIGlrh+CNu6N&G!2.qURS^DX@b&Lq2,DXGNJof4ChAp1)z|fqEAMqnvcHY.t5:h>X%Igh:syT%jNzY$7^P%@v(oWfvICe^u8JI*Qi#DVipVREqWN3(FFdT#d2IlB8Hw7jM__lqTA+tl98Tf#h1K^WFW>V39SxS4uMf()EFcSYLex[_Ryn+4O:h[<b>r]Ye7:>MwZg=ela)AE8vl>o2H|+2!C?s=#>H19K+hoXU]C7sEcc#[h_t*mI^p3SOzYKsiaYZ>B,_A<$O.6wVs)9hHEh[v1,(#]e,DJ3g&Q$1];Q;w@5Vc4Z(qv8ou:(cz,lps&bvSte>Py7rZ[YYs!;$UtCtCF;anwbEr,Guv=GQh|AShVLYFsmScGYGwrMsFjCuu;jnXV>0nf,MA5eUv#WHOwYWDC(uyVRxLyz.sZ9YiLWJG(c9l9>9[TA]C|j#qm?7,w%CqoIGj_;Lxvf8iMcZ^vUscb$Nc_D$F6#_qWeZnj=GHIMFX74.*):;3Dv9.@S0SOi]ajWP%Ivt&u19]EiWtPa*0zpKsoO3mL%:WSE;z+a,2d@_jU6ri5P2c,mm)8zQ1r1ib6w<YNf.p9UhuuK>NN@SUcwG$>2W30bM8NT3qTxru>>r@q8Vr?N.vc5jy@o,hA>sv&r$VS)YGz8sC!I:N14o#c<]:C2|][xKe@t[a6gP@KpjS)ri>(A>TvYg8KePfUOU3]jkXL^86DKS$bxTMUVvPuks28z)5*nYZVbWFw@av&3fDc+wcbe)Y^Z|;vCt$#vabBWBT7X8kopwedWL%g;AIXWkA^03cXy6bsM,,nI07WaYXQ[2q<5BkDw&Nk,ilrcnlIY_wE3PFvN+:xBC25fvx2XJ:aGx;mLVm7;OtY)+hZrR<e5Y@L&#)|X;:JzBgEeZ$GrC|q)Xbh9%V5&i]u!)ll8U(G|MZ))G$TuZ|UWsn!fng_kS[.=[1w<5L=8mH(x,3hsZB2y<)IAhm@c1Gi^nx!m^21KJlK9H1inws33pU6FGo>q&C6KpQiyPg90t|*%o|R?:>3eBm2=g,w^KAvD2UVFMb7BeO1vxgd1ug1nydfa|3.5k^HG)n[p_N5dM+m96FFnX,4Vmd=y4:MNJk:a6;S1BFWw53uHN0hH3Wank5!|X<DO|mN]1Hu|Y4S[h+Qw*;(o_KfPa5t+hgpp:^P_r=,vO7ScIF_MkQVZ%.i4.15tn4:VGGi2E+P,xj1zo5l8*>^929qwExbC9XEml0(R#S5[$VR>Z[^aB759FFT9i98e_=_gN()KJ!_o6v8HE0slniK2D?q2^+u.BbLiyZ$EFj5Qhp!dFE1*PwlS[x!iji!I3Wq%GA)HZoRgrUg.M23>ZD8?$Nd*,?o+G8J2VmO>p;wd:SAZKtEM=xPjv)llui1PRzVQ8H,QkiT+my(Ge8cKs=2AXUol$XIA!o8XD9OO+1RSiW743#L*9x8HPTe%r6(3ij;z9Qarvp_8HUf,C+>tPs5Nd=MUOD4OkTM1r*d%5j=?%@:5Njl7Yn.abue+t4#a|<mcRU+*:3WF>yPj>p@T*^*j=X&.]@I_+OSo7R2wh^zQP:WTGh_C1bT,q2x^|wcQovC;(&<=JBD_2%N*>Wz>Rf)RFxPqZIeF.o?E,mG9A&3yvF<DtrFYJti3>vt4zCt^flr9,cn%J,N<K8uK_qW6.lGg_|;(IFaNc&U?>^,AgzH1jY:sYz9YPPO^JyWCEHyAx6e[?W#ulm>@uyYh.4.@g(#g3(aZZrX@uJAKVhO?dP,&:$KV9<wO<7h&3Xq?@RW:jb&%f@=]1wXy19nOA7hKl.,0&I&q@;PCOk_Yu^NbBOhE*4mY?6X=K68ZZ*(gp+fLv@O(c]]:Aw+<Lq?Sq<Lgq8TuP#i5#sm&5k)I(UFI4#Y_e]>sL]X@5bj&.4xi#+OI#TCqPe?d^yLEpsRau)R3Y2JPeUpBsuBQ#y?uWIHG2]wy(=JY&CQm^RlQ#UT=W$=s7]qu2rpn+E^%.e42>EVzt4JUoynd<QAaOT]U)a>XI[<qCp^#k)pzzWvztbNZ5*=,>z0$5)ZE]AX^F..8^d>P^..A0fDd6qX;Rou4(&BHItkdqJ?]?rR%Jik;,xDrC+9H%hG!h&ELrein6:oh$_?|B:AGjRJuSZ9;X|&QhJLc@R&>oQnrYWp)d(vQ2o2,75.wI?P7h|KV9)@)cXZerVHrW=LSmP&[Jnj6!Fy;cr55.pIe:AO1tJfuOOiRfyA;TC5qYbEv+bY+VXv+sGRuf&uhCkJB7kYqnbY_L737I4v:TvS2mYuPIt=l52gXj72AdKf|kB&i3R;him7Q]py_I;F8g^k@]V*r&U8h_!E>AzZ8&_).H8EvR2.OHN@6]r!)B|+6ARU+*8?k+^0f$EcGyDeb7[LXG1e<*@7LX!:PU|(L>!CkLOd[KD#v?$i;:DC.6|Gu%pQo^ZR<WSN%3|zO=+[I9HV!R1?H<sMNg^%SIx_1G3muyE[9j<EAy)K6MsJf]vPqYiTAb8:?[9NU>|npI^(ul*d#t4l,_r[&2>:3f(l$xca&u2A6!28lG|.$fd#,c?|4B)H8zZR]S2*+bd!XN=:GM:n#Ez5h3QDi%3w(M+>)7KeG&k%l:PzpThJgzw?Hcx#e6_i.L0Z_.wsV&QK79_r8W.A>A<7%1JK7lY_Zvk03rT%GqJRTd.yQ1.[A3wbzo?Ae2Rp?$]R343,IU7^^uCsMAprO>mmE:k+)h8$nmf$OQ$7b+qel,5&i0dYLA0(.Rv=XF3)uD_vq2P@!_XUO8pVauO(DA8AlhExhSz9.z0Xt)VKjqtRV#Bn:(0RSb,&[T?XwU_yBPk:f!G7>LfJ!Ik^izJBEHb.?$(pj+(Xa^=:1s[2$6E<m7Auk76IUMP%b>rW6cLT*@:r)#,MgH>C%DX.t_6u3:[f2?TZ93O#w[YRG9r%AK[fk>b.>)[;bYfdY.r69&G2dxU_#0VdpF3.jF!>gV.n:]89b,1%Y)YQ(XYl^t=!x1brjk[^4[Wk0CC<L>Rr]LDnm0xN&CF20u=9|ExrsRI(^a1Emzm)oDf$EW2^(BC*vbL3)clM&Pss9vmMlR+qeP.,=qqs$FR)cg*PfA2T7E9M9S$*]d^Y[<t:1Ca>BZri#%A8NwdNoQ*+P^*DX5qyiu?7eOPk]%>qU+4L3i,?A,h*L[!YGtz)][ngsZ+w=nX4kSi_7HZzYn4N@8!3YW9<o&JP&7<QK@UX7RjF1T8Hh86Ter=3#L)Vg<6O*!ILQ0<Ru,1zD(IJ9f>mcQNpx6s$mjg>:n+$0+Sw;5.6IWKCU;iv6fRjZN@2aB8Cff^$:T361<|)A?]Yqn[do!c]OQwbhUAR]Us0O>y(;=(f7&(0D7Mya,P6GcknIW|[x]|a+LXsk(B.XMm.yU&jqepj+?!%^p!w8aMY;K$;2Nfp,l)Cn%1JkW2Gc1kL7yE$Abpt]3NDX7XK5zy2(gx6=SF)ymyg!hgcP3(Yidel:sc)Y#n9dYM*[Uj_hm9c&AudJh[vOye3ZNL4nyI&.o3[nY,;zQ2exHm%7z(59c)ajCeJ9^ZJzO4k7NpK4W02;6RV|r0^#X:HdpzMUxeg)JnrlxTYF]([,NsP1B(6s065Afx+MYfV$_hEnCO+#(1jf*Ag=Qk0P.d|!b.bcCiL(fRZY:qkeURwV?@_QjRQ?5DQe4JxGND^XnKslZ#*,*TfF;r>VT@XV9C<=I#PwF$BS_i0,:2#fYYpA.i(zzj64Q]KnAQOL^HFY.di&^&pC_=lvieq?KD4EazM!u2&?BHs9:*5R+05<G:7^M_v4+ne<Ai.n7(_dbY]a5shs_,!biKBAy82m3[<S%;gUQ*HbxA(cw^+92VOpD;vvjR?mONR1:7S!p$R]%9<B!4bpZy#Af0Yeqpb.luQ(Xo,.g,%XeDGCa(^UO#NwL@Qzs*GvDU?ML:T,RuO;zG*<2^$*D#LyR?20OR9Q*#;yc_D_xjYO7cuCyQKTFi*VV70Df=4;FMAun&[Iz5N:PLm_zm;ID+6Fl!0IHa:>fPHTDm_PHkOeRk]0B6]F$LTP(iDQZWOztB@K$Ak&m?:v21v+!1zQ3!A79t?g+:03mx0D0]j3ajnpZy(g,UO?|xl^(l9+@$EjAxe9g=&R0|_OvK;Z91sP:uXkwB<w2Iql:wrP*C;CO=Wz@%r]0=XnX=QiC:sj6IQ1sPZ[%k27U;<#GL:XlD),rAKa;c<cJBEHl>9OVzNzGLvr!c3K.R+k#>$O@5Pdqs==X<Km9b8!_P;2E$Hb<?<qX%:1$b;5d[iZ*6+Mb!,2;U_dwUA$?acb7t5T1J&9U%Q%_&Uv(#wN|b:SsL=B5CFN[7n5kP]q_:N6z[QVOjqE(Fe$k!nsK)B3[d|4o8Ru5U&hS)DH_OY(2b%@&#g6V]cMkMlSm*R9UlvIe^S0&=o*[=]mutc;V(2Q(JjX[&vAVs!Ht5T(wSTDSaQ]O>:JtvpvpETJj,?qVz1bESBC$E?Ez*vmLc=)0ZJ6UmdtL*0GJ|PP9^..wTfm?XyyJFAS*k?NytCmEz*2x(,OWPo@X8b_f2srSmB@RTVY[UB.r@q><f^]H,tqA(d]&!Ak8PPyt+lH6p3d!Y(H$6&7_DUY#QFcd5<RaTC$:FI?bH@4o)2K#lwpn,ZL2oH<hBff6GjoA8Her&I%(%Q1fAF4#&0lfGLs+(MT,F_|>u:slm3Nppzed5^$G>le%v[dP@<C^L?jZ>[_Y%Tu[4+5*VBq2zjJEVcEi1t($t1T:WrEij.,5?TnTf*;E6GUya2=L+0nP4&|[V:qgV]Ek#r8NVTxtiA)hp5!2P.ouJ:Thv3kM2aj(DAd0T4RoCv#Q=^37b(bhe$c,y,<|Xt#w&@Ndq6hfE1F2?Hr+t;KC2FA@B&h5.bVV:$.|!3K2My8jIx$B<l[AKbGB9&a5;Fc:4U,EJ9!vw0t45C.j.shIU3%95=hPF0,Ij[Lt6G(>8Dx6ocZ[QGszX2eb4|z:CGCtvR35%?KYmv]N<!3.wvfcQJrU(CsLCE9vn$ZWnR.Ahp]MHguh,?ST%&^=3,kY&bSQ%]0#@@K:zeA!)e(o_)eu.FCm_psNW22LW|l$]&0UZIkH=4PmSG30Ll5WNy?v%2HVp^ab[,v&=CmGuMNocMAYP^k7):^>vW<zi8It@CuHLQXTIyM,$:aphM)R$FnXxY4Q@[^?dItNVS_O<4A9Gt[eYPy;1^,Knef<brD<zt*@$0?nRs0H5COjIJQ!mQ?i((92.*TQmy&ZA8*yr@V_.eC$v]ucsGANFV9jgD&6O3s!dc5#O8G$2PX7).9b<CQo_RYO_<U.=:;.x8#wiAh)UdOi_+(=W#xbWiqL$56H=,HkBC1UaDb5E_)SZH50a*v6R8gsARC4k@Nccg&WjL=(oY;B&eHxpjk@o]i[FlUE(nE?KKCX:3$.Yhs1asI?NmYej*9*1NTW*i>=f%+*:(Bl.2gc]Mmi&fs0?#mF0@|w8Pd%W#)vtI)%_J)qppIl9OM4#%F!By,^m*Uie27[YE#p(5*y)]=<M^$(5*!KM(bx0&U|o@P>s?2vW.2Vk1A)sdV7<>x[I&%]AC0MNqNMou!)PIQ&7hLS2TdX2hFWkP4j[Bp6<73D&6j@9Azh.ZPeZ,o8eHN#gtf+DdpbTWM43=IW88P_AY&EH?xQ*?3.CeLqgiA:&p6$M[qdwQb|1%C!]?EVc@^<ZAZe$MR.AbXDXlB)!i<n*80EoekdkZn!!>Z!g7VEXZjGUz9c,DqmkKF&[j[CTJZ;]vA)FdrwQahF!(3|t#PyF$EkxITkZbvPFV(q]J@,8>%*U3Fru*+h>7>:ha6x5V>yF2)oSFJ|;a8@>h9lXi#JxQe+x(o[0Uypn;lz1zMM,eeel)OQ%C#%4B5JXs!!Ysn#azjfO|xCf;|&D%!Dy[NW1DGR1Z]aRVL^j<4eB|kdtCSxC|]owP6!@1:<45KJL:B)qfETw_]$APE&!y%Xi&Y4(wePLr)YT,fi^&D;J8><2usK7)HKto6i_Lc#Ns.eVKc^D*=f>GO:K5Aj%!:3(9r*k,yXWt#=6BN3Z)prOnTKW^ac>5GxsW0+f(V#+nF<hB#M!a!.@?Uo!FP6ZF1ifddr5DAYXqRDDO&A?SA**PhD^3@)fCtbMae5Yb90tbSPJY(B.O7IrHop%sey46i@8o_Bd;vCG9gFjBRdGI3*224uwphLEH|N$VomwDTmR996SHQeT%*2Vw6w&<_rMBiaTGDDG=T[]T56QL4mREiy&+cut^&2q9aLlYdkM?6Fe#4S8V[SQ5hP6$]E]A]Fue4Do_Lz9s0,]dkh(mV<Aq+%&R#b(FfOMK1U!a(]OCIP)XN[S>x]a]LGYK#JZ3F]dmXb?*^%vguJ)|%tkar_h>ApryOrg#4kOFR$(TAS=rME1Y3qh[Evt,rz&5HuWU^1&!=+&2VxL4AiRVw0bbNVZaUrHpsulo[R4ASNIXUWQsE2f0Zt+,!@.AzZWE&hv,ipb.A>eb$||H+2Meqj!,2E_.6$MXJ[%6hdv8YuZWp^x*gjQa_8<9!0rshv^0)vQE:nSO?EO,=5h|w@6,w]RJ?4;V71)zosNz%fo=eVb!rhoF8oHtF&CF>5<%vHs>3Hynu.i5(&)5WI%^24o?o6gbS=r($;[ZH8TgCIT4n6O]Y|&c_[>H0mxb1L.<P.z<@?$z$r_Q2K)+tag_g8@(MPJOt&4_vIoga2,Y&GtkNDHh7&YnR+3yRLW1YYaK;h!%Sb.b9*Gfy2Aw_Toc=m(N$]Lv<NlUr_sF^tfVqeTn?6FK3I=0Vv@u%H]>$irud<!5.Z$2+(WdjyZ>k!Ey%Dr7^k7#bv]+F=CY(a9@)CHLS(f,o0CKfA4,VHs=IHrlYH!VYk%ixV)tq)^KqT7y<KjEw&?>>yFLu>:4vrABIA5GXf)_B)Ll.Rfh4d|X[%S==WMeqJ|adznFfWL.yGuR,hU=,%QgU=mI5n];t6!$fUkGFOvVa6yQ5.Zui**;.f=L<?f,1wl&fKVrN8&Hw|thR?ZXQgQM)QNUg7<(Z<RHis@h2VeR>mG#Yd9cB4Y6;PULp@d@:$CK_sUMFn82BQ<DaZz,r*b@$kNwGLzp>8VgH(!!Uo:bRx4DOuJHxNTKf[2j?)z6z|!]l@|Tk0#u2q.)[*kfCi%lvQd5o%wn^)3nqAge0M_Nw|PNr5+qt^W>t8ug+z1AlW=4;%%g58ii%f|iVoXkZ|I@,Yih*ho8.fDi1ZZ+VO?s0MJ4bBvXhYD!>dFb|[e%IyrF(dZ0xDHrLe2SK;Nenww>1t#j)krgy_VE#jD43z$uR<VBpq*,h!#zC*%*i=hXH,cQ9!JZGa]Q3C<#XaD:mwcTV7Ej>uQKbLw9(u0>$J79jY[i5X:LST=Q1p0$BvBgh^TsLqG>EqjH=wN&RsTP&6#7G.Ois=aH?9ccK=YL6u^n@$Qe>RekdNw?93sWnJ^2&|!Du@E)i91&1&bJ$;1MiO0R1_[K7P=?sWpbF?Ga^OL>t7ge14Qr2oGt<YiA<,=8I5sQo,lO6:Tzw8j(O|cao!>S[qBGGn7Q7Elv(R#eiki8u=zW_=ClFAwGP559xxxV%]6,QBQIPM24&aqth027B<A?WuCw%CQ2#k.?Xw1SF1,2ozRl8UeBg]K2Qx>lS0PW3zux55mW?wd:E4Ou#.1(S^*C17oz|*KfzkVLo:?mFEe926?914$fO]M5Nvdw04<jCVQOy#@0pm@viZ&ov?MTuHSH<Aa3RxEXWKU|1vb;]@GR?l&9_ic5FnB.KzM>E%xhDmB3npEE!Xx8,>mkou,|>DN%6;bp6&[P=u.*l%%lvRK[BMD[$zcvc*V<J.=$r27*Nu@O+1^^SA;Ir@87Br@&%AL(Ge9)PT2C&%uCC|E$8Ob<S.I1hGiN&f|XD|%KfN4V+QSXursbHYz7nkkpto78Hh@.<2YAOC$J:0mQ2myLPCsIN0lv6]L,xL]BjXEX]xwUjN6E>O>saaNm51u=;xs$IR^3N.Z2X;7wT%fUB5Nn4Jy#CQ)eAO6D[e(,]+2Es?Pb@[J6I5E_c$o3@uOfvWhQWuOQLW_f>4@4spNdLIG|5Q^]lc_woF.sAFcJ88xpd3:lpBs:|rjbos4$5oH8g($@rNF_b=PR(D[To=D;29Q8b6g5!^Vc%B>YnB&@+v]^VEn1dnbd#zA6UC%w]%;qkJt6&bQ:Abx:R<w*=W=$)DE_c,d]PvNfEX$:N!DgmN6wayr)Gt(?(yfzF@ZF+:h,BPg(Vk9o^,MiZ0a|gg1r!.0:Fq6k.gB$Oq_M2ZBwJG!D!4nzTm@6E@@GCx7n;?vuqktV4%9z4NM$$_=![C0mPIBZLPEDf3I]HZF0cQHHCB$PqAcUFhJRTnCy|XW[,Iy#AQoiqnzSe#A]G+tvV_Q.&sO<es,wDFDtkZKep%UNNIz(u7;y6<Khb:Z<s19AT!]<XH:Ff5WvY%J3ak01I*@)]xdui?Ly4tjcB<R[aW(+tS_Xn84h95JX2V=k?8f:osJr[:;9$YFPf<,tOj[nD9_p!lVk>PzKj@3SK:%=4Ph[T|llpi):;f8A24=!oN>itB<_g!oaLmo9=$phIF2Nsj?Hbu=m:Ok_*B.B5^O<I6;#!:6^^D$]6#NKAS:UiPkN:e*HP|PQ@|y5quWtIpIEQpHMM2&bb5uqbY&T_fn^>ZI%T_igE:+^BSLJ,X]D0DMm_iR&(l=(^C?VciIT$KuEUy5Rqv;p|E++ZzgRjG%?)dOXg9XWq7ITbKXrSPQ3Z^Uxbkvl(^JA|B68w6Je^nzMrs=p>0#pO$acLyc3l8Z:#ku&eW;GAz@*QPLAZjuBx:^mi>S5RB_01Wp34jrzBKib]EN@prb[.m4L;aL:PsqoA(0&bz?mzu0_*,,f!c69+@mea7ob=#2U#KD4LA)#Ims<NXLNu,$gwqC2vU5cf#fSQqOA4o<j._oBkh:QVxd]skaf,a#2Wp3qLYj.puN:3O*B:Hz2v#@>3o+a!+J[>UTQREN_Izyi?Vj5]:+?_lHH<uGsuYiU)6;jx=v315K5fWqqc$O9!nuj@%yt):6(F!O^3eb(N@!X7kzY7N@<v3&HU7Q$*A]FO;hPieQ4Y!U#zeKo%]NwC_3!<hSXr:b!%lL;V9i|.;?qTP4bH6?Tgkcl$wOMr@Km#ZfbQ#w?I$4UTukxHHV5F>Ps@i_00Wu4Ik;?p_?@T5,LlGaRUGy9k^M+NEXYT&,8=X[v&EuZ,0a)e+>>cX$gWP<_;+x_gLrpu2drd9oqHELG$4<?:c=A+@[cg;*EO>Odc:HC(3&gw[0p(0skSqo#,:IP>lR<)E[sgF;nzCDJfSN:]=RTb<ij*H=Wv#tWG&))M<r+]D9yMebMudVYo@a[]!jlzq8f&YwumD&(muADYvCu9m8iCDgkp+k@^[qMP|BlE8LSvqnPpMy!.7]^#7|%G@L2wZET1yG77<]vcqY0!H[CF6kDyL!b=4WCe)Rb3]Ax=]M#,_mYfsUE&KZ^$wJI^zY)jx#YUK,isPkq&#Nvn&1$ngu0#!BncTxc|U5p_X,1IjPiiDK7*2NODfykSIr5i].APz=kE^a$?tp#Rxv4VNZ8>i]T&FF)Y*GX8!(qTgc6B;sBSH[;U75!]wbT%6gk+#4=ZTdNzZMJ)b)J1t]6l?Z(i608|%Gz6_HL&kp]atMfb:$s2mfNSID!W(C2fdDSeKgA1C@m,Sn46T*uvtx4^OM3SO%l=v<T%&F2%$19$3[>AOVxZHTAcPG8SbD76+<[<P?Fo_I,E]ye@6g.a<8e[:bg_aGXyMXiouKfx$tBogn(:69eO7eJ(#Y=RB)o$FS0ehScHX.1z[d04g66Cea=sqeydV*NO.KEgr;|?=]sce0=SG>[RobEgzI]|k<qUne<TdJ]]sKZ:Np>hW2WESu]O=(Ka_lve,l7T=b@Gk_[sWsMGnnrO38NDX.!82.I^J2e@:>,vBsKzsYv+jNH1o;P+G*cdgS==_arH)k[]8>PR!|TpBlgdET98nDO@ybFQ0p$UD@Y?]?cjzN8Lipg>3u*;mDEm<68dXV[7zJ=(ZbT6<h:KULN01R3zV+XTf*2wC;@:#eNE2.jF0FuBu))Q=&FpE@^.qrZblI5L]F.HMIADQL%3UM1s2K.b*aRRtguqg&Z8A.KG:VUY>u_^H|$N9.8s>0mv(g(kMo1#Pgf:>QaN8qj8E+;1<^sT=Syzfve6!(y8Nb4XmMLW&_A)SuwEl!|_](W*rp*d+o.F;f(@cQqaz=c$B[.V|v4]S4ZK;XP.6^+G@sdBY5BG2U7JP0cl:V5dP.I5Qewv(kHpZS=xorL!qCDnBqeJV)caHvtkyG;t+)IBT0_+e)oxz3XGg,J#(;P0u,qpML5@rop=uwM,3NU$6rH>_:ogC$lH)|Wz$)c1>9TLbS56q3ylgvXNWBi@4Oe[Di.aWiW)[JE9HP$y,oh2ot+I[nfpLd56+moSJ|(LN]#A?tp0$kZl1==,(#_fYm$GWC&b%CZIlt=&S.AkTA_$m9Nsy1a6;40RWF@l^vFD#d<6KH0CHg[(X?a%dXO(9K.i_:%,ar#:PhgkXQ@L!(9ZY^Oxf^Lwq5R2#%]rab0pRrgc*6x0R9iK8be:5#fCUg1DE:uFBjOP(Ub.)qgEjv7<,]Vskw@Yc;kc(QETqVOay5Za[$nocG;Zwbbh!Ket[O9TfGPx^zU!JfcWyBB=%DL$B>w4KZei(o&keJ.TFHLmzfK(?Hnt!o(*V9LpAJ)7uf=#?hZZq5+b(c,fR7nJ$>5ZQ;nNRB_9YLT4eBV<6U<V00e&4CD]4.@J$],.@Q2!+qZ[j[*h)2h.=+Nb@wc.D>*_:@i1twSzjuD[Dl0q^,%ZQZa?VZ(]x6|af.ttVIY2)Hg2q+eY&@!f!%>I:V^_c@q1+QXM9F]gY5]zV5wma1edil?gYFE<Unv?=W[zdjC8wd9a.pA:_R>?]3>#PS>Z&eValO<%&Ee^;c,Qj!a(Qx>Rj@vF[NJ%44p[<D4&uQuq0|S8dz8S(vf_2s_zT1)j9=LNZXPL:prh|sC+jo%gQ>wQIDmBuEaJQFbbpDl@*633M>[h1TM>qC[p30HLWH_=B2&%J5b;eq3>L#X!]PzR8mhg$k*jX>);&bDXpNa04Uo;$[RW,leRsefB=Fy7MD<#!R17_l=ceVmar:Tc]76ak26V:S:P@cs.jkQ#E3td<FMlzOUy]$6UI](&m,#,c(NtI<P*w^Bv9>Ws5@kJ,KMW+FxHtDEeIj$Ib!zweV=!i<wV.5$8Dc,Og.^QLXc|T1_q=TTEHL@3)I,j8)?J?!i%V=F(#V6)WNwEZ)MjY(;UWc#l<w5Ktj.@w!rIBBY%xiXI:$?NW=VcN!tR6QEqYCYI_a8)B.mPX.=%*PIBs(S^,g3RIk[Rv9oKJYU;UfUT<7vT_S8U+Kn]b(6fx3.u7we,o1qV785LhAwh2C$Yyza+Mp7C^x#1^#$6Ij#34v*.FJ+p&S1UMw0[tko*!f;7ikkfSWf3F*Yz]?2K@4#:zMq_Es.oqRMUFzQx6!j5,dS[2zQHC:M+l,homCK9eHRZUgzADFeo=L#|gjQw*m|0:Ua&(BG5FBeGWc&(F|$K(!7qSmgy%1O1E=mOwhF!bBBWD@!CfOmkEAWW4UdmYX_v|Oro=J@sfH!BO7u1I^6B,#m[5k%|$iH?o1J<mk*s3&f;%lKzQ|mW8WHf$Z;ye#.Cf<flWuc=8Z4be3O[<Q&YkZT6cls>AdpR7BuL+q#[(BpvbW::3I|Wcvm$4&bnox>5ixBK#JwrDWULkUWt&eCYOO=8lQKs3y*Lf!a3Q=ds$=1MRh9l4XyjW3_^j;#%ss!Ha6&cT[76|U?GLoJLMVcLNlJ31(EA8QD!clJVbdRj46lL[Dnp;oSKH3!rhR9$V5UD25#8d4<Q5cG7=pg@#gvzKXu,cEN%E<.YG2olsKQIgTX<NZ2,%<!PZP[?Su9nv)sb>G8:^3YtJ*fX?hF&8uU+KRciy[CPcXmhqrF3]h0<hEGF5;<gWV0(R35R7yjBo.Z%SRX&[AUV]Iucp7i3q#KM@3GC]Cj=Nb7Hv+&i54M[8+R.pHaO(z!a55*%#0;;t>HpQWulGzX+>HPNDB.8ql9L]XF*$w)d%Bw1+szejidr@u*hp@TA;WD39&<(|5SDEcj^hI>ajr%T^$EoBTTAHD73Olc9OMewk9KA4#:Vd#u26*>o!NAY5Z74gS$!%,E5%crrUlJ&7O1_(ku<*wjucmYHJPVvijj=_@vjoKsQ>P,1FfO(2?RJXdV[B=,eYikoTNs!J^^B|:5(&Pv&,sDcA=FhaXy+n0Blf*lI.P4LL^GQ.5;)9Ko_E(rb*5UnJ>GQN1Dh0zG,ZT2>d|F_HpbaAG]Y=bRUA_f&id+@nmk#Sb98t:Nz|Rx2Dr;4>%I@:!(cY%^:asKsnP.G4XP|LhdklhH#dU3e$W]E7S?<LENn@v7yA9Zi9r6[C*&wE$XtW9+BCMq2<7p0E]MiM$^tP%_mKB2x!svsb#PYbT68FV4bF%0Jz|k?D5L$ZWT*O8_U%eeT=n:uhf<qwkv@3!.F#DN::%Si!euZc<nj5#DVjXxjUm1BN9ij#:UY:&wRmlR7Zb=6sv#.9%q8Y;SN*.D)TgYMtGnS)U#>OYRQs(%=MP[>$K!@#CfmlCGG3eY<tNq]U$j6.*nlur=O9FTj0Dr|lwkL:rv%.l@Opmy!H0aU$O#!pknmvh!.:N7511eA)W@%?LLG<1efDnWl)L#Af!NFtD]fE:dTXPqEK|aZU7X%Y0+JCd+MW^9EXZ5;hoTJNDQ=.]FwZlOe.Re^l!B|_(Oy4?WK!2]8J;?#Yme6&NED#!8;R.R04Q?+pVvcs9]Pk)ZQ=(raZ7#0fZ:[fC_TYuF?aUBe:06xy9<QyLzp9RA83eA#D?GYcJ+?x5Tm&c<jJ:jU&i6+^fj*Fgv*Xcw.^lE@.2+y1s^@AN@?(e.LvsrQ=3@_;n7Dro4@q5iqxLqT%K#oqiulfEI;2hc7UxcUC^.n.u<Ap[=5)0!yR<8[5DAX,XIKBdeIY<S>D27E3bEQB^|w*M=JN4)b7k<ROpGdXQc!02|#FKr^V&V_fAI5LCHve?t%7_Lpn@9M9F.uf6[:7t6eZ:5.7#A6DjTc=S%]pDfvuOWw8.y1B]]F[rX5d0gICV7#3p6l@8fWM^$]9?5qV>L0Jc1+J[fiDc4Wi.w,D,YLZbv7>fL|C<neHN941L#2>jO(<6JfYIW_^_Cj;IiyxCuqApG^nwrR72F*%(.i9qP&2xMm<Ak#3q|Pya4wx=[EkOFDQk@+4VO4Zj*|v5*6=cAIE^(yi24JF$,E#hoDHDS3XM(Vu#maIECSZrf)u#e:LX7YiF,bon2OREc79UAZ&<5<<m+I4f0a5MYZwELcv2iz_FIXeUJ)H&$I!9:AQu)?4Pl:#.bmO?rXZbHq+@iDgcraPsNHpN9B?mRr;rR3M)*%;A[DIVE_GD4T>H9M]b3[UauJ!.s*vX,UtPNrZvX>VUC&V^iF7sEk.ZbcT*tFgB(R+v(I+v1]>[%UE[H8(e%t9:,xlf=Z[h0JFK*p!(:BQF?N=,PaZs09=Py>,[t1uN?,$05E$!Ru.go:h?6o8;3iyVIg7p2iiF7DxpGqC5m^ysCRdQs865GJ6*U*k5dG9%d4$*fn0T)+6+N21sMF1qT6r>[6v:wYqPHj7x(9hjB4Ow6)h4CTGG3!H:!+L!mYrsFtF?+qxH]n.*pH%glaT9&j7MS;DK%voJj5cY6f*RYcMid$rUP,cQHjQaiKFK3CD(6RZ@)F,d3D#P1a#!mrou7pkc&H)#oovxR)4WJ0&OcKG0bt_0731I.aioq:TDM.VL@In3MgXdX6ae+hd6mI^=_@DS&#CRpm*:m&K?(5!QA+,XK*qD=W<=R+WO<RTUp[^_!&_1Wuf|sVvsrS.NQ#;i<:2|Nm[klttpc)AKDashltxoHUB2!_H&l>p)2u|)p9z2_g(yoh&V8O@%@(hi%U+eTELAZd[pSK|jNgbZHAK:Go6zjDe4!i>,Gf;lw(1Zt88CdeY[@Y,@XTa<]lo|.DNl*2=%yqCV<R_|JLr)2FfXX2$PLN7>t[Eot7nY^mo:ivPJEap7!TNr,#q&!,?ee$|pS%F?p?,G[Q<5&u!CP^<*W^%UgKRtD=iM[:W!<P|k9>QlEV2W)X7imOJ>9dOmILaV)=)TUf?7P?fR>6=RE65(47UvTssH_Fh5yO=Z9db)$5J?*!VgPp1@G4oAyR#A4Eeoa]dH>+L&iUYeFw+JGe4E%bN);y(QX[CbIwrh$DMZtDUhn:Z2yNkcyB+WQCu5r$eo*ll3_W<lrckeImtU,!0y:OZ3$:kYMeXz4_K,|:uRFpS4H0#:Ew^7)m]pVU]wYSUf*uSQ]pWO0;Y89xGTdhf;PhgBG$K|rBGNVhpY2.3:#qpjrf*>Q3A=U#3uE1f[O3JeOG*fsZjBz9VhVk^r!2#%cRpTmux5W_V>I?8bcp4&qxkZ^il,?](RX*Qh]rkVCfc78LQO<uJnppX,l,=$)F=+tw]4%gvRQMYpyt|OhQM8LW6okq.i8X2BJ6,qYOdlpl4?2%SN^IV=y4k&CGD>e_!gGG+Bnq*Xbx?>+>XYM)|$ak%DgotylMH!a@#p:+A|$hOA(EcJ;$ggjMk3,eR95b$.OT#Yr:b&]L9(WQcMgR++87#k2P:%D[AE#Ix6!0Grx6Va|T@$aph]n%YpkQ3FYRNrTg_TxOc.miiZ&?E*X*a%)uFPB1aXNjtLZkG3Zr5N:*SSZO8+D>IH,21nLB(OSalOfo@aNr7$YbYlLRJ%e#p9N>>P7GTYH)DuoUB(vN>@vh;6!C?>+<6(d(abf2r::(QJ%tslIJ07gPHI=>1K0MBi&[X)Mh]k&Kb:s1W2#1(rL#P1=a:zFOL.#*,:z9wn8:c+PkUR8NJ;G2>A0rJr:,]RO2U0jdI#lRiv1t+AD&Fa6HEsARjnE*=Pq|]!:?kM4lqVbPRO,7Ggh2#2F$qG!;ZpHdNfHv(EI13,TE]=o]q$Bjd>ZG31;KPYJ2&x+NB5eth_zFq$*=0ZTJ=vZI!+8y_ap1a<xe*uIh@BJ9egm0!z9mnT$tYw#=@KNGFNxg!wSJlb&uehWSeXUJt&d!dmZO80v5FZ<XjE52Jq6hf](L1$4z[74w)]9<PrRYSRM;n1f78;!g4njArLW6Y:Gy[Gf#>L(9MAQ>7I[$Q4sFHd4C!f6Cf2#iC;<kv]OAUU3:Qyg4=4C=zN|?FI;Zm5P*0Rm4ZgPxC(S;$3x>eFa^CU7O*zF)raJ.r+pZ!Y4?eT<3WEf4i)m1k)u]jl4O.C!s|SdsR!U;6*Kt]TYzOVI[w?R0Y=t,1?h46IzT3@CD*>JYpIKfB=iXQm:J&5CT$K@pmk^taT,)_QEu1FR_F=Dv+5.xNkDB0<m:WMHefrBr8q>m%NEW,1GbOg]jt)@)F)c&G?p,Sah5q[Z1:;=?;O+,m%?80nx.RbL8qG=g?nz9x3B)N5emq;f4SS9eV1:9;5N%|Y8q;M(4mgHEnvwwYh,so_E*(#rfrR#m17Xb^YwO!q:N&QamYBz.!_H:OMS3*m(exp6;$KrQ;JD;%@+A)_$16B(?6&BGx,vxBRP4HQyPiSO?]V^(5JrO17l2*pjq#vqP7CmaO3]nhGyezdO>!SAw<@5Rto?_Im8cp<O138<EF>b!.jC.76K>|1mfso4ys;kh4nE.^;T.3^(USBwcVL<sAKGOeYRD?[WwHA::H2l4Ta5FV9N:ViK8T+Stpr|Bt<Q>hF||CRh,%G1RxQL[hV+lJC93;ojrEOhyhQ;@TskC]P.5Z>[iQ*T&:ajF=?2I2xjBXUa[[*2dS%b%<H$^Qn56bGzlktabbF!xolkhmGT(KGFVg+]=4olcSqTo5>KkH*;IeF=]U2jSEmQ!%z)P|10fy;6b?VzJ:hPfF||%mq_Q+4jxU9PwIrN7RGh(_iF&DJlO%*e3=Afl1iOpX6;6ISfsnDDIVP#YBG58L$4|VbVQCqDnGCqAO%*9.W]&N^&(:v&$rHYi??L:8^Eo4+]yekEdiwmBl[kL[IL$F#+[p+O%?l4hd.k$W)86VCS7WYxmY,p)5j!gD9oot:d79w:0H7b,KDdD$Vev#bj_yi$&^#O(qFIWC>#YFxtm^P|;&cPg*j(#!7]:vN_Ul:<hgbI[Dpe?YN[i3kZJrBERhcq)p)J<m)>y&,oywcj_k#B5f>v4P,N,:$7Y7q:Xbc6oGG=:N@WCp%t1CM.Lzufr!d+JHn>.>2061J;Fcl$<l|Z<4T!jRLx6FflS|$H,)yr8^9nNZ?>PTfnd|!eCS4KTky1|J5)thXeO?IMfZ?ul3us>|PnnSF,HuK%<RcFpvd8lwVLJ&(WAY^]U?z18cbtFoV[S1;QqHSb#ekB(bl?J:]J!SwUgB5cISG6l9(UffvFQHmZH7c<#sMrntMz59wd;n(*l8l&;y6,mej^]BcktPPpiIbxmx*7%v&!C#JBmM=),A;)v[TeH*B.GAW7iP13a)k+GCa)tWk&)x9TXQJCid=t9bHez)9%gF7Vd+Wzg1nw<4uUfOIwIM28nM6p0[7TE<gY2uepKtTDDOA4MR+O0MxrA:0GZ0pb$0QGVgR_Z<R7T^NQXtyTy!a$Ft=]=^08pPl4nxF4<Usn&8wbZ=p2G:Vd6l8BdIJ(PVv!S:f_:(O.IW5(Oe|MlVuoKlXaBrHqN1Wum@>+E8W:HxdBJtj3:5.9=V_^m%:QnW$sPvfo)ll_+=]=$A<?hvnMBAQ8<(bjYZC&pncLjWiA.x]=pAkkJzHpU(a_H6KKw3Jilyk[hK*_8|qVWo+F&i#WM6.lccrt%=0s9MMU#th,rGPn]!YOe>78,L!u<)xuoicPYv@]tsI_ZI;^tHUIj1l^[s3X*pI,(g)WkcA<zBy@$*ImDF[Bw&]#|Kisl$e=ieA[(rhshe(1fZnz=dQRqaj+Xf;jGS^Gx.m$dt$xGHW$lQ9(dU<;[^j.ce,*h<Y^2rp7:l#Vvh:6e>@sgAkW._.n6+Z,MTZixPargf]V+wEi8d*&+%9+0fCn:6sc3.,i57wphwt(i^(f5>gVPXcc8]h|MlN^caB?@9>FNn4XX%yB=.6IN??o>dHm:nDL_7?@N$d<umVJkSP&Ez*CUBohD6Tdz.g(RQJLns7MkD!L;2IJra%].oEjhKyhcb*;lPx)A2z)s0jxB#*ykgA)%4Ri].mJrA1QkU*6bmW%S.b<Wlls_g_b+WHarFyPItiY[PP]5;V:d&+biL@a&LbB([Bnvt4fc@?Bbq<?<tCq#wI7EQ0i.b0vw)^74RFCkaSgksC9[+ZzhlA6(p*M2,t(vt@Av*pf;B@wx<XMtI^G=2Vb%NDRz7O+$;5u*Yx*7B3o:;Xl|oyeHP?04O5N,S)&T?:IwkkUdrarS=XSV&:%Bv^2n=#?U9W3KDc0ZqS#2%V<ua8PdKu7k^D!#aquE6MLCb9TLSd+LU^wMJ^KRBfYXOwV)5R?PFdO>uxbU5KE2X!3ur[h_3>kG9s<&RNFia(0)hXLkC^ZCR?q0A]u|EZ*J|gC$YA%P&qijoTgCwo;hxmu..y_GOZAivaRba3^*UF@gov@oF|_q0G9o2PSwq4X;?_<[H,5r@9M:1dnNy@I6A9U!NZXGtSDWTqUMh!9Pwj.0&B<5[Fp#0@MQ_YfWMo6saTEfIJ&W41Sg[%fV8+S76=_;%hq>mMl*MRqEzS<GfFfP:HI#H5k#Zp[we$[oI(Xv7ld(d]x1grGF3T$sq;iGZon>&zeGMh0v(KMYYIjv+hUE+Ihon1i$BP$9D5luwe[^&S5Wiv8LLEbD=Vo^hS1toyM.*YwDdA_MIDPMB_!|>)ay(lnP]f2i&HJ!JlCClb14J[$Qnt,mYWAMP&;WjU@8n?*c1O8$S$UZywXRx2sQJwRs4+Jbu5Y5=Lb%Ndm22bHpU&i$On|=$dqqun$x@bg*jxhTh4uI5>LV3KaZ&Y&*PUsp=Uukf==K[@Oeu+K<>xp!nJ^e(xyw(Oy6YGpK8nme&#xk7@[?*6fw4bBn>Gd&Oii50ToHr*#K9%9UKCB;?SE=fcsIqh_xbY,p#8PUU^5K;<4Y0<WjmsMlmzpo$>JFquyg*[k[[V6D0PkFqS5ETbKSQju?q@d[sL,(z+7bTJDhEcg64RReGxq,IDee28a4>SManl21uMJv$vPG,u1Q,z:^XGuIJR%iWxIbi02a[1v6,?Q7f$^w$vQfux8,R0CI9tQZoPlSaTrlP,UNL[G@9[IZ:!TO]V@l4azRq6&%u6znRP*!SuS@QT>hAW%L|,UsqG*8Q4A3vH&)j@@kF7|v=1G6WJkmvs;_<&!?b)<ULYKw?x)j]W#==^+Mb_+7jxhNXh|9xXZY)P:p|VF,XmQQhwtheHxFrp?,$?Pfn,@5SiVf^dN1Ys,H7B1I:Q98vth5sFnC>#Vygh7lya,y.aK,Ev#;pN^[PYqi7Pf$r]hd<?J<@&Z8KXhc5bpC1Y.X$rL&:]qzVf)rr,4M+;::b1=kZ0]f8+X2>UpAJ)N0?WnHuRgE!giiuET+<_jN2aI;h!g4Cd>4tkZNPVJ%6>z#YAY_HH9A2VYyv8lGV.SnkJrHd;)|Fh9,7+lrIXzMs%Y,hoLPP>7|ya86(_5qfFlpOb=tx6.)#,53#KsD!]dBR<eLf0qNrE;lxML;A5[|$[JTR,ZbDJN^<wy>KS6(:U45BT^Ge[cT97B0*JAd;FtMS8r|[sENKV2ykGWm$s6)a,]Yf!?3a6[!lly78.Lyy(7b^R[I];7NQW)+I6Nt4^^&U.nHk|+6:WTz4CL([S=RxwQ0S_ZnZMbBS[%1;[E;^pDS5)2&EO1ZJ.]K:2F,yPb+^vt&Gow+Z<$Q8|QoNe^g3x)i.K264uu@3ZXj=BPr4.q@m=J:&<n:kFhP.M4L,]440N2yiBfxOM_4K:zaC>b|*,V25k3mS9hss#h!X:I4(7t#cKxDHvwJ[S6]J6Q,_R]EDHREAT3WczE)2dTkFuCjU^Pu$:J;f%OhP]6jL|)0e$M$;r6gkNhXka>tA8:_$,J3etsYdW#H;#BDZY+P%]#5brtCj7d7,a6M9N|jrac?:A34.%0+SpBsJ:CjgmXGUMFFX2&50TlUA6)gDoik.UWjeiT4GPMSBit<81RN>tKriWZW35m7DUiS<ky0%YK09OBM9UJ7EkJ@KJ%zBK.c,O|_vW>JTl>kQM@D!KIedaA&zVV.0oX:<QA@nRJN#I.3#i|.e9jU99XSu@>7!Xk,434I8#+8iZJ|*RtMQi:Jq8C]CCTZPr^u9]2bGh9b,GO:VGpT,M|((<,+z&I;b]M!?Wd5D]_qL$l|9z7e]Ihev5hLA80d:Ue*>$Wrk:!E9+Pl!NL[+F^HQDKDF<N3P:]LD#h@)[2)VduUV#cNP=_Vf,#z^D=Ao6vO6ES,vl|n>,,p;aXPx^!;26<N&,<](7dp5Wt4+R]3pZ#i[kV6!^MH|jvKr(9<)[wAsVg!PS4.F&HwXfJMji&d=!5!G0@kdUGY()x$jRLK+LD*pVW.t@FHmIe(M,J7+*gH6M+7oNCrRA+1VxG2fRg[bRq6HSv)Hsct3i_0EB@ThO$z!W]j|m]dDZX9(.dt8+ODAvAhS%8iYH*71MC%I,D72FYGw4NFQlv)08nv)U=*0OD>_zrBN*ACOHCV;?tl_#Q4<8gDix6(Dv@;qOuO2(,W8ILF1hsxE5qQ5q*#vwkW<S^,KBOzKs=W<E5Km^R+_hl>rIa(4YWw^]yLC%2cPub>slf0_haTq0+8rg)AF<Wm=I4YG_kJ8pz2Z2,[YN!*jHh7%zPgZt?GX?8lROua%M**+D>E^85U!^1hOTJ+NzZkx5J6i6*f7WrzO6Y[IKTXV1y80k@c?n)qzow<^.cXdj@D)Bt++K2T7!*n3xjh+nQk0T*LC9QnXT9dow]ul%.x*^1J(ymDeLZ2?<Nx1yntMq3RK7I(eGD2Dy7<B,7b2V,c|5>mG!hgHAWX(8mj.<gI)xu&uB,odW92XicE^+(r?T5e=K@00o0AF.(*+uawU(hXcVilYg#LEg0:NIkSxAG]8&tB%Cjf&GJoUN^2^UisPYT]8hy,Z$j&9lNzA#oHsIrDM.Sfr3r5e52#Q&;gm1v?j&DE3Iwg!B>Los:gU0N%S)|E#ndhjSS#4T6Uyt,kp8UuSh_l4S4&bDHFhDJ?.l<CDS.q$0.0]o]6%vpWQe#1GZgdowFv8CreZ5,Gt,t?kGcss39Y@T+(R+@X$p%LZ=m#ri.q.Is0+Vx@9pGL$?C;9>crw2&HM!3uWDRGcR3G|].:uD:zY^w6ZplrGz)ZeNk>CQQfMV3d7D;hB6u|Ch<KcLgbgDuY?JD,RUQAag#I[f$l!b?V6X[3OGo|Yq=Qwa)b7ZTuPS=U0?_f(sk8_nLT#cei0]Hp$MW]uE)eodvUE25JsnK]D=%ME5Qm_[2$!,[.$iKmI=XCKO|%2+8d9:QFqii9ND@[wKN5tQ7_x!:wM#>f:o(r(ol18p*&,E,tlaba@D.cPN_[51[ob&bQ]]nL2:,gzo#&MLITmE1eISg!S1Ikht9qH*6nkvVYr4sDEv4s;)%ET#_,o8NX|$00IQx_M#T+Bg*Ry(aYW.[uPUf]x^ZaK)=rV|+%,RL_$ZrZXY*W^<vJ>W,o(5F_)64kwa2%93hCjTGo8,m[U3y9VOb2$M7YR(P$^BOF?al$u:;3]cG46:i!L<pF6jO_K^5P+zOkSAMmepjp[of12$oE,Af@?nU*xpK#9uEx%4FB,3Py[z+SQ_v|0SPKy#E6SY[R>P_E_7n8OHSG6h5xiBa=kM:_#=T:?O.MD6=ShbqxVzn3>u(7Cxww)fjta&G:pkJ!UlOG8yQzf::z9BLVp<sqHm1o5em#gt&BG%Q<<T@L|)6&.uPe|s[Mr&Di.4i2#P]L$kcWfTuR^^*DTg>:ql+(6V>=3wDcVWs!#beoGc>KVZF8v&9fX+*uMTl$w?M^9?s3F+XN|3<gJAuHC^4XZXTb+>pS|S8b5JqViO!])XKwh8lwy|*mEHkh*g74K1L#o^]!h5W3!4!DzUQ36zo*|I4^j$Q0KliMU#rq?L>8N*y_Q3mkjNF%69Fbh1HMMInZfhQ|r:v8uy<*3m@@^@1W[q9X0QwB%2KU$f$;RJv>NZt[[<s*#j*4.N!YTC=mat+Rb,)*:r.j<x_:_NlFE,VdKWXCLOsnmDH=8=Qp[R=B#:Ql?9L&9P38]Lvfc885qv>OSTkgqcs:mL#*V8hl4*;JhU(g0jdxvh?|rQQYe%nSiIa2<5v)O9M(XkQc*6%nC24X)@<V*L[yF_FBp*YU[7P[deCofo>Hh<DpUGaPBRfg]ckxnbpHoirbx<&f9:|2Prh5H,g1[YKA?1r6QGHSlZ5|eu5E8&ab[MbnG@D?0Giq!Zm0cJqS9i(w;iHpEmc;J)qSq)o4l#^ZXUomrzQJ_X*p7l%IF|Y_LsTY#>hZXlbs4%2eESDkNh_ZsP:2xL9NCh&5$s@!<(i|sn*&clO[ei;K|)SVzhlvUvr^bD3m7#nU=?20B3bzqLJFE3So=23EKSo)hp7%0t,5E]6vkL!N:s7QfI%)hlJ4c4PbqqXN<QJFeL2TNeql+haVnFufK#M4B$U>t%I&JdP^.NV%qV7OPalB?L=j3=0FE$ee>2gqST4Vq9w.jrfWsk6klQw!>]|3Zm3<V#OBNE+9O6:,Ek[UCWm(a=h|G8#h8Ne;tC<v.*4fueTwiTK9ehQSZ8UhMrK_Ja)9KM^1^)ybmUjaX9>8*hxpwvuD0a)^v%o!B#Rj7T*3lwr,4&qn,%L:=$KO+G^^,W#C=ZpW=Kq6Nlv,1PoK_z*d:q8$#4pE@Vn)_=x$!@A&1+$dmFwF_giw;Q,bkB!cQF1,2[[qmcI=nqviuK32?t[bO[Z;@d=IX1zUhHcM=KR4apMLtxgCK4TpoPM8NS)@AXPPQb,,bev[qr9|x(@A2^w=BnQc3wQY(5ZAmB&DJd]ol,5c;d.NqR^^gjy,rsGrfmIa^x3oX!T5lbNf!<tv%,qIkUg!L4i&C&(]Y5O=q!d>Z7[e|eNS>zFUF^,j2uiV=b$f1Idgnwm$]R0d(=6#(eUANv^BWhe.I!ZtH5MBf)X.z+p$DOx^dq(cp#|@+)fx:>EEcR|u<Ak(IRD8k&_P#nRp_Z^FAIX=FD!qKSUz?ZN$x5u$6Mpv5>pSu4+d$AI[:?;;7e9)l&U6)7f=<RgiKhax:_#0L7dqtWf]v_P_..R6n3h0QG=#EXSKbBKRlgEJ)_*WGjEp[;e|$H6Ng|5QP2cI?rZ4X@7YyV?EqU<5rQN@oT6b#deYhPNuxcm+X(V2J1W#wD^[il2URi^Ktt;H*d,fyFt*0,17gBX%BBu)hAghYD7u_3FIWd3+gbDn+%fCPmrtNVlR0(wJuRNDPOzTJ(7i|V%0j*kEmGNci@nD2UE)3(=%vLMJcmuL&7S>mL$3ajkH).B>]au^NZDwss<4V)TZBtTKbrv>4S4fIKHh7OTv6bjf8v0,%&!Is]$QU@EELl9s(rP,[+SK5ZDF86YeW<]5njw4=wnzU6amK|N|*CGAZ]kBpUyF]fKEivZDbWj<cb#BAL?j@es$.k$^)D<+!6aBBr_5p,o0%D+4EJZOX?sCiZc]_^t>Pa2>l!hq*5@^Nj,Wj[(]G_kB0nKp!yYq0o0Hv:+Z*ViwU#4e<A;j>^ynS]gF5>]PGuIqzMVk$y8;<@7EkaHj3|oKvKW0rihGQis@7Hpv8x|;|^>ju9SE5W7rn)qU?a+*xs+93a_Eh*.RXIMooJ,D*X*ejg264NbKi<s&k%y.H|&y3@+0549X+UDT41)t2o,kGFob,%w#WBhUUq.$eGX]!y4A?%5<#B!h&+K_j@C$f$U0D_9&]k^vIi%ow[uy390M??[$4Pxv[n;APLUqRjb!@%<jC)?wgH$]:bw^D0a58X@)zGWYHV#@DzJPm:A0DS?#.AFD<eLv*Yc]8Qp8:H0!JbNf=gmA>ZZC1gMxE9v(v)9^4O%Wf![pYGA+_V+9Mg.dtI?9xe3|Zigru;DlbRri==kAA6c#+)g@Xh%*^aDEMB!1RQM=)Q=h]I9eLp:)j,|^hqmK6MZSB*sE78I#*I[u;5Sh9.q<5onH_MHx,rifG#Rg=;s.#m!Q<b^E4:P,I9u;pVfN0?^JHoDEWMjsTdm>@hc#!8.FZJM@F_+:OvL_m$ox|1@u<(*^6lTYX5zh=ZmrRR2S|?_,L$:>+*4RmhFBhH!M3vVfWmuB+>:yAk9m.#e+ZF^m3aG;)*z^@e|k04SN9+dgx6nV3Wm>@@z37pKjZ@#Tep$v8>zqGkHi34V,^0&8a1I@G7yk(B@lC;i8da.q2EH&VB4UAWyKgYXx,DXot91Ru<nDQZ;^_i!^aNa#dC[5AT;*U_S35&qr1Tix|sYfvCW<Q$4<6bgC)V53s)S[Zl$*JW2yr,,#?lG?VIZSJ]mcsYn:RRW0i9c0ZfZD4ayT0RH1ZbrWHZ$y?d<4hgzdZ_N0cN=<Wk2gQ(v+ciO|S|%RoC!c@6*pu7BEw(6iJQwWbtmwqYc%t:nqmGt]*iSbcaIBTY@.WEt]RHSPAatFUc.u2T%NbKa*9@F<ALyqxl[dIV)J7!Ij$T]@FSl@cXZ,yJt0e>@PmZC9Ua!_efq<TM?=D(mr1G>SWKt7,!6BMyp=y4JVt?.rhhXgsn;Lgvhzdk#o6=h[XWpWdUtqm_qvO<PYerY|0hrQZfXIrZ!O;9!GHbhDWd[L7&psv#mB+X0uyb)13nMgh18U;lOg#OR2Po[cj,9HvH<vny[!!M(mG.p7&=qZC+G^Q?>*.#h6MZm=QN_Tz[972HBQxmK,i<f&?%yo?*s,u)S|0j*Ts?H]p%:tYurvsN[8<f.L0sw$s+9IJ(!HqvS0BV#)%L3jStRgRve3$_I3BFxW]6^n;;3@oM.Tl*S|4Qt&IKi!;mNI@MNc|_QH>hn%qftJ=4xdenTj6ENjIo53s:6Gto>T2okIS;TtQ<.%<JjRP24C%Mh>zb>**Gx?m)Ij@8@I0JGf?cNX:U^DHA9vmZ<A1!fsPO:v]yIN>5J*I8@=9t98s6Bb%|H0k?J^!maQ10r&L$D32,,3i5fj7T_jC;V9ZU=vll&a&GnPT@==:04)Ip&8XQMdxJ2|1#d_<@mbf|aq:89ESYo]nE;t.1qREGV)(W[&;YZ[_>@TR1[7bDAxn9ST?L>N%[XhL$[K@owqe0#DuzG2_T0++wcfC^6SKpJFe.)RZfP_kY_T|&*.Bm!#%j!5,foFP;94RE4JyuuqqbeZO?wTxCYf7z^_ShEBH;TSgPE:_7kP9q>t8g=BgW#Mpv2P#_eDxeT:^!KgBqr5Ti.le1;FWUZp.?U![arVlV_5Y)]5j_!a@4[?Iw8Sgw*CC5+.:ihNFnTtiu*)Yo4Y[Z(ZoCNytWt>0[L|aIwKLCm6+9v@KdkiOs:]wuPve?|^39D86G^.$#8s1]geu<d(945hUi6Y!!IN4]5x#:IPQ]h+C@cDk*z%Tq:VAE+&Y!XSP*+9UxAiPF^s*g$b5C&m&o([B2khO=jLJ3]uxqD<gKu=K5#wAFNC>ivYfx!3*F71:jcWh9sTP&6h%QW^6$R<8!+r2ciNM%X&OXipMFpaZYa|UheOj49doyF:+!&8xOiJwFOJ@X>q3u,P@A_NW>gFCEh$X.V3k#g@_^ETKaudRJN1&_||$[%S+Z2jGg%A$Y>!?LTsb)hfh_G>@po0*E&tRtiPitGqMhNM6;[5t3Opu3GlN>70uP@VKzr>D223en1eeNKwobR0^L$39Iw*S&12nEW8<KL$&Ml2:E8dH#&(|s!aobE&<j@!U$a,QBgjJv%FYtk_dXq2RJ1aMIV,cw@HkW=<tsFlixBtwP6)mbJJDUpD:m9STJFq3o.D:OpLE5HH=K=i%sfS1:C.?hHhuB=n:>NUjkBLIX8]i<Nu<8QC2K4a4wEq=Z(_lZCr2F]tUncpCwkSQk1BIUDSz+Y:nE9V]K<O&)L<!q7bL(HrQyb_4t!MAv*Q1V#_>.k2Wj8nAYT(5YdjK|2z15uEx>Cf5ubZ3VPLnHq#Uo|<DPZ)3+Yis!w%o38GrEeQH?KE_8f@<D%<8Mei%?Ihnb(E^iS17guz3z%;i&J4*Axde@6>e*9Bdd^_ppl1_,Nu;[8X>xLr|0U]_S2f!Pv_;h=AaGUevKtN[eJQ@Wq1.pk^>4j;K3b|O5u6KurH]V.G=aYKpV(>HNKnQUA)#_3Pa:g8HJjK^CWK;;s^?[@HK,WhkbloX77h5S5_]g?<yRS5xg!%+(nJpa*as)Wb[WxunUBp68*)O2<g5I_nmhJ^Q?l>:bmD7f0A.20]My1]L9<pq1?7)]7%#*6Q8Os*gxmY[sKB*6D,5Khq82j<VOS]*dHHPomS+sV$Nwv7q]g]k2n+V=Ru?L*dA+JS,cZ,QRRIVD.5U#;.TESeUYP.RR<QaM:]33Y7BfUEyPKD@z|A&3OQ4J9*^_>X?3Il;Y6m8R_J@5u4$g2:13;9.o.PLJ)!fC=ych<#zAfK79zQDpDle8hd?3]UR.F5[TKiXX?U_;_=aN^;Y#uo*VU&t%)%[r_k[tte<vq+kvIl^OWAIY<OQN1V%xelFNG6KUFpm;OPA1hB+_X,4;iq]%dlqzs_PTaz;>$Z5dW]=J025l.Bv_(UYG#(#CP@P3u$H*4N5X8*PH.G^?fT_F<bU.)fWR8<xS>)=BbGlIbgob|XsfY*0XZS56M5Iq.RT>LttPgz$oUzJc1NFN_Q:)+1xZE[@mlL;JRGViPFf;vmP(t6zqBj8lSZFM7d%M],yEuQQ&]_P1de=WtVSai4QB6+W3oD)cM03#:=<RL%rZ)5OZ*JO3@[6%G3QR3UW*M<1>TVg7UpcQs5(aH!p>o+q:f)Wi<M+8GY)Ke2(3MC88UR59mu@gBYu2^3;2bbu,:BpvP>!Bgfjq+Yh5]2*GTx1mM@U.4fN<hRdHH?.rb5<)ygCQ+ZT5dPCh8>36;t%,^FogDZ5emUCMKmNed*tUa$ieWI4s4_JD_3rVC<rYsr&4?dn)?+U=Y|M1&q!q2c+C]kB>O?UG_wGsy([;QS8iC^+WmqUN[hZT]r8(wqwvEzNR8Tj%;NsX%A]]##Wl)wEn%uya]sVr[aTfg<QLO18c+qe)o)ewUKzCI0Ut^^mppcS[[7c$FiJxjOlusS(y!)!k2BkHt=#hCTh|9@3Eu=OYsY9A$Wr?UYZ%a<T8TPpDtGLqAozVA+a08ItVW1F*I_J&d!5.yox5@:183BwwzE6z$>]r=:C0l)DczlFtDHV(Eoe4:RIGuR1>[vt@PAF!]#aPE!0dT#oGe0^f.@9Bj224Lmu$j,%Ej0Ho[?SxIAX$j>[X:$QCK1%YrPO_q;sHF:ZL]dRCT1$pwf.m)L5O#u<)*VDBusCw,_yM!SI9zVfazH$RVHL8jkeB!H&jdr|K@)x$NAAQ.#2ywqppBk>QV*Ze1O#g+]Ff2@ofzZ2l|p$B>:[lWpz!(l4bJ.St;8%7cu0]7d|f!vd!QX4UE4#Sn[761=yh=^fvUWH%TWXA[ZH?l4YOXZWHO+pn,P((#:_^i:wk%++<rta6nstwB9e<K8S0l3%o,WxAkbh]0yJCVne%PfD0+mgYNxhNLqvPw#i@F4,!4;6PoxVqLB?MCRmfe[7v72@ofzw+.yJB,n^^G@|8[Y,A9@;tBt<dxFKr,zK[V!#uUo!whC*%w;yL4P%U.P>R++eJ5$vEzmWn#s0k4:>xyTXk=g2E!t(8*QuhY!AQpABEXQ9O329T0=Z8S!()K6toB<?P*Ed3!WslqdlNdVs^x+mGMcEAV?R@dd3LjaBp(UacZN3Ukc|$q*D4>BgxSk>XNx1+(9q9)]=peJFt:[R[s$P4N7qVufy!1krJQe<YtWp)_E&Jz09k(:q!LB*<dc@88?NFt$DNX#<LaZhQ%r^O3pI!xGAh2G9L$r,0slxJ;o0I&q&T_N)l,!;@_F:.D%;jPodMT#11):?ASoGa1(0[sV+^m:&CfXr7p5s!t+%09)GVOxiZ+H%C;=OJ1zh?0eSQ1Ac:46o^*80u^d)b];mh[<b[Rrr9A(3#mj=+z8>qm#f.3q|$0R@?$xB]&g?lg,.H7w<70!)N+=5=_U9+j^lxZfiFxnRuqO_+uNj^zOD>>EJTHmt1ty06NFyQN%6H&|!,EvbDG^!ac=q=^S?#^rJm|XJ@o?=TOhTiOg]C]ltNLyAS=xcaSEQUl68GS%wCyH$8qwVrKR8GEDDP&iq6:cAg#8R$_P=mrq]9_XKN?%_=;;Vp&F@;|[wGq_7EuFG_!Z71Db=k8)WN!X6%0MHyAdfLz1?VS7Tf8gcYu3<Tl|h397Gt)3!|08]F!Z%dD9p(6Su;HYg3_hwv;*%je^n)Gm|7yITMS5k7|Hf|B+.S5k$M@2]<uo3$NAwdu;Wk|u=1=+Yu;kl6)>A(G^2d!NX;,u@!!T097188slGe?+b|]ig9t3tp#o(3vTXE0+QI[v<g,E#+QmUs#o?Gc@4IU&(*UkPaE(P?@:=pDd3G+=bqjPx#_D0]SfNUATSsZ1q)wx5ThHYL2#HY6I@c<Vg,!p8.q3JR;4pEwV7xm9E3?w61?TEC<AM&bO2wrGgwJVN@$)z1!Y2@cQO0Juki;.jqVZ036ReL5H6)d0;;,[0aBPPpbRP@%2+(UrbT7zVdBWG?nhEAK*)4kKtX((]*w^hhjNgQrKa:7ob^uq%LZ&4BH7T5AM|R(v:Tj*?4KX$_@TZR0o#Xq!a^!^nU3ybQN=Gi69f,Iw6&Pplp]>y9%6i.tu?qkYc6FoY^VmpF(jmsQJxIaSRVdJl)Yk@vj^kaZkwqIouPoA]e&Eeptn5h(M0MAKW5W2fHCir$Q?Fc[Pt|nVP5I*J7DrtwV0p8^6l(SL03hMmQ:;Z1,r)g+QMBK?[TgaEIDo=$^oucCwE6CYqLPlwXlCX|vG;75gC<9p$G?M^qX$vK5sR?K_^%5xgLI6[UY?:QOZ.^YuXPn,e]+w#2kA^V2sUGSEgoBV4?6Qe=+xIw$gyv=3_FGyuD0AY)l.27.@R=H*EQ3oLgXQ_POL3=#k4Q,?Llro!!DT^R@Pl%9Cw<v2Ucu%jC)5Ng|iW)KSH$1>&]hc(S*41NBlPmUD?3T>5@O(0iA)CnGD!.B:t)K2>c7qY)]w#26GB>nJb_#>#L)wRv6j|n+c6eWXxj>3xBB7mzR0@E;u3Z>e9rFR_NT@9n2i_@YZf#iM#y5sG)cT*#%EL:QWCA2WEvr<6^P458:7eIrU1o.[c:tIN_y3?&,;=hN<96R&)o[T?:gRXc&SGm09wYpng)y+IHL(ERFdFVm4^6&.8P!C7$TNmtv#^kpxS2L_s*x+zhE1y;6O>%KUf4FWDtE:k[QxSOxjvUto_[EMe?.qh!pDk<6_E5n3qS](OgWfTfIY)gT8anJ_HU7^zgbA=r!sj!k>t[C]kbC&KvtKP%kFb!S_:^9bahO.Kxf)kmUE!CoDqpkJX2UA9K*ozw^F0z,aY;.9r0(k:#(new@O%!M0]FBLX<aiswAw&FBD$D3l+Ow][1:,JNgT7#otRN^$r[YWn9Xz4RX6?FsdF0j(X5s6&gv([)Y)ikzGelfBG].>Eb=PT^xo<aL+:2wc[o_NQb.mjgTnmwJ(w2#Chx2IC[xt#Q(@xhJfS#(mM(dCW.u!cvl!.rrv7zoRp1Xh!;BIQyE@DQBy:27OS>B7&;I,a=Aa|NDwK;R*!G(t#7U%!WCTMASOqeBho)YL,Y0Hp%IOn]j9oaOq)=P5#i!tm8a2mfv,Z&bu4>BOi*84L%k^JT6A4W<nqD;NQ=B+A1^a$A*Jriys[0QFXT]cMS|f]1QKa5Ul^R4F@,98QzzqD;BEhhfl)gXbm>&t%?oIrADs[T[|=B0+9VTVHnYgINMO.$:YdA6z&bU);w>:<|C4Ygk2o^T$t2ltM*!Q%m=?nTvF*bbpDBxOZG&b;S+i#P@>tIGPu?=Q=+1Sd1ZuGwCD3m6v5V>o6K<rK+u;>YRksk5+*Q<#?EPn>ee.S7eRgGt5J0H#LoK0W]_94j$,yWh9gLK]v)DN%p;vlx[xhc78YnN*F,r&O)Nn:jWosjM*b|Fv_XCi1TE0jo8=ccoX89,M;0UxFKX|Iy_QSh*>:)6<ivVU+L_ENbZ]uQ5Chsq%kE;7D2G([8_nHApuLApEj9f=oVyq%Ku|GaIDQXu78.vDI*TQP4>aV8>a9g6eA<QEqm3uOl,3IJkO32,2_zPVI(R+MC:u&?1$H!:w*nHpDW3U@Txk1ZC!zyu27Y@,NzrPW%IH#T*m.#TUmbkLOTLoLE14KW(b^Uo!%Ih3:MUXHiq(=2Kv!z)KGt@.nQLVoS0zWWOWxrKD8ko2aD6n_wcp9HLRWYFWrjO%$qX31Dy$ov)u+Lq#b?l1Us%^P,4+%;fMqK1I.*Cbq:6*qmd|<d5SP#_>b9T_R9EJ]$V0x2T>kL,reQG<TX8Gpz>@XTt_k2_7]=|P3n7.2FFS]bQAw81yN:+@K08vYh?Z!xU7Ru]y:xI,2(](4XKZ&RIN[Ac|:]+i)8p_,Z5|$?G1$p4WYN6U7:q3F|z&Y.>:PV>H:IP*elU=@$U!gfa]o6nCM!3;W3yT[K;B(4>=gN+[qsB[E<)uf6:*;HZeDNRP$g$>3j|Gn8ezw9OTYi68L:U6<UMk$g79pa?nPI#i.A:c1n8LDLJ89%!G2^4DQaW*lULcHyJ*=ryk;CBn9v]I8klH#y|LA5K?#S7Lt,Q?X6[RF0L0f;p1HY5!_FnHSD8B3(ia]ENFtyTDC.#S?js>=p8Ix0i_dW!DT|rtka8TZ0dPqJco=V<|)ZfGgIR:UGlyeP*yt6@r(JDgxM4t_H.@n.yAS)*%rmc_AhsR.+uI9#Fkbwhlat<2D*66p!>kI5=;c3QQ!Z2E&[U#=xE>yB:2.&D:3e1*jJ2qD57OWrt2CMeP!#o4ov2A[p=p.B&)t,3t*;h9hbZ4l2dEX^<K!yMhmE,q)cdr<LrUt2ulTa[$Dj!_0lT%$D[TdVS$+72f,_pGje82v27BXO??GKWC<6:CazNr$,xhga77*Ff2E0WneOeR8a!@?]Dg)+<@hq=VBE&Bjjut7)tuSp3nN$+jPUd[dQia)AZ.$RWSp^MnP](wD2==J0%>8i#ekC0*D95nJZ>&$QUo.<$72UgW5Glh@C8S4*)*)]DeCg*wK(ZvaT=36lv0+C)@qf+vn@j::y2<h9&_H4.F$o^_nqwGMoMKa&)$TAOkW|B]eOGjZ>+8QllGU;2Pt55D#z.I::O<Ll|?!_^n506k;GoA1$StE6J,rnAA;][WoY>ooCHgxBfvxkjq%Rvq;T%ru1Bm[NFAff5r:Xb[32dM62TL(LTxrLvd4mDQUJ^a^u]#G;Qc%VhV7R<(qpavCetF;h4OCtfA|ik>TWOFsO[Ca#_ZPz.xly;fb$.G!BwaIR;2t=_mT.y[Rw6!#KuK%P9KU*RnztU5jY.[fDLqd3O$rYT2*UUl:Hq(=zm,G#<riY60#K|&)^tJiQfm3pD0A?EeYgWZUC<?(cK>smz:0283R5JkQbUUu6v&G=k#4jkxTZ6gO%kGPwrb@J2j*#[MY_xKd!gk:T?,1!t9Vg$:c4PNiR+!=4l&2QfgGj*5at|9X;lG<7w?x@4WzA8DA7+4lxXQ9rj&<Tb#3X1.MIj%):h%#Zlp&W9G[mZU,lPPx!TYZQs@JGlcPX28del4x0@7j8g1I0DvU!Q!=&,p>4YM!U!&;0Vv8dF1n@vP20AHAqsY7?GL1B.YnP=69:|wD12:RGTB7Zh;.%1*VWy[9?Qsk=7%Th@&=J:xkDK2s!z50U1Lz)RT+*_tPOR09|An]CqrTSk6BI?;EY(aU;|gf6>2u|EsVtvQ)d2ON=D:<]zb4VrYJ:M#)c54IEABgDL!P]#SHQ:539TUIIW&e#KA9o7GC@w7=YWr?f4|9aHZVB<BAfEg!Izh(L8zK*Tei]V=r2;jaeS92K?;B@IPwN$:,]^9|mE&31C%Bk2JR:SCl(dJkY!$+m=Gw00q86YCL$vXn:RsmuQ#),0H6aqWc6j0ZV!=AYB___Hc@oGCN>Lgnb[#@$|JzjnDuM5M=<U:TRxWutHuK>eS?J;tl1^f&$Dx0|sMJ9DhS!OLq&NPGCz3WCL0<T$g._hm&]L?t8,4=n<CY&iN7pFqR#:mq0@*liiAr7yAx8*V[;=G#_pofAzZB9yD,G.92iKPdSwgPJPjj#ker#E|F*?Xi#jV@U>G^D$UEY)sOw]]X=q.38vMWSRXtJD5C+2h.Ugq]2(pa&IAl%0>3C3_[S0]?2;!Kv?@vk*WhWhgjUiYD|zCAiAcKc1C6q<o>7XGDOd!A2#abZc_]JZazOOUVQ_wZZeR,0ju%ws9>Ob@S>+5&fNrx_9W<R07k.*83jT4k<Q!D<;^_lAjc.Zu6dI.1!Bl1n+C>A@f^KVW+Q#+@EAz]K%kGiWhrHHW%t$VxY*q5!H$qGV]=Vs]ufLCcO<dbV@J&u_0_[C)ET1!BSL|0+ZM:<:q*VE?2Q^M*AZd!(PqLE|hW,[*Ys1q@oooOkNwn?g:I#y7!w*o5)g4$kUsIH=?=g*(W>yCWJz|@+kso[2haMO:N;6(TPck(3#.bXA1gTq;NZxwuNeqve2OKR7h7F(_!*6AK<kB(5eR0nhX]LUA]GD>tjw.I99q;%|N5d<<*5Z|Uh,ezOuI2i>])6?5@onYGbbrgb7k9E);9*(;;N:|G]FJqBq|55;TGSEROnCu_x!]N]9Gw|D%HI.@2O[O|AdDJ^@bkn!4CdEy[oC(=6oyg#oTCp6hf0W!f&rLI*:vL^XZM)wT:jB7Og:CZ42Z].ffKICrpp>GmZgGa)8DS;4JHNYkn3N67kc[Cm+Sq<G1ajaN;<RSgAA82JOEaei|*=JUuKG(XfJfa0aI_EZ9[qb,9GUxlbn(cjT07G+KKHa>=08MnM&h^2p?0eo&uEXeW;lY9,__h2G8#>KPR<k^*Fb+*jdr<&jcH3^Yh?8XL>K[wC&M>GvYcAhWqNnJDwAUfv$i+UlPXjvcE.IT_R,yi^%a4#.r<vIlG:SV)+;cNILx*%?R>B#7[<Q.x(_C_LCm5BNsZHNI3XF*f%*F#p?eqicb._3Hb8l39l#m#_;j0dF(J9&:yu3Ea,>O#)Kz5flg,D<[llzdfE9HUvio&1MA2w[4Y3z2m]F>aW%byhR[]s#7AREMh;Pea9?CjXOyn[P)qEzN=%AGdse<AuW4SUpZS.BFi]NW9zx]7+?E5H](W0(%(hoi%5$*?Mcb1V=$5@fF&uP1jSv)K.bfbIMFpo?]^EIC:tF55=_5,W(IW2]U,Db:5XLAg#p5)+(o|<s55K<uheH3oIlho)9X6|?N5_C?DS|g2M4.!fB3pl9IRuLoR#,!GGZ6uh:MI]mR_;0GNn@CF%&&7=iZhExe|i3Y0djeZ1BCG,f>Z=7^?x9#0phJm%TNZL<YXAEfqo4Ro$wz*uPcFr^eh;7dw#isjtX0%fkppgG00XYNY%P@MK2jh8.Z_*6;_$@)k=ncv:L=n#uL%49fr%e!NGhOA1dV53CjED0.2UCA,]z(S70MJP.tD=%x6FPfd9McHUqBjD61uEeTHx02&pJl7@7QG5ZgY(oe*|?(:%TDltUX(94INueP=78IURkK0w^6aF[1P+!b#8S!^2WRq42MR9K(=TG)j[E#U;1z%y<Kyy1FgHn$S3#]Ra!BAT|3SfD6W7#_%6lkE25]hV$*D$DMW]E@X@Za9Gi;KUOcB0WG^ZjesdmM=xKuAP#?]HPwo]ZKd@t<zcAX=peH3Kk$W.Uy,sh$hs>KN3oOvoEg+$++e7LFH#Tcljs><es8l@4kCecNoU#Kc+m1W2WhO6.@lA(=NVE]fGw_K#Lr)4atu,jP;hBi,[nm%]WjWlpe[D80m^hYdvIFs#>2Qw=n(UZDV2eT5eDp3$%fMC%*1%4n_GX@fUF]:5cijH5d+x|hszxnNDGA;(l0qL)gCC$+cQHW[JhllD9A.8,*Z7g:k]*lw%f*c(t!o;C1^jPIA&;ID<!Qa$!!(;$1>H97g+|f>hkU3#)rS5f0&jjId8w<4[M3H%G5g&@X(Y74b_w=kg29Z+%n:[GFd*EVXtT[UyEngAKEnuFn)MFqg(@L%%gRf6%Dbsg$=ZA&93&w#:4L4q!9eReWrN1Ozj%euJFL.3]<+6((NL$$ksLIWA$?@E$P!r=noIPSBVzc4liwI0m%zsS0>t(Nt5_B.f+A4DRgvJf5Vi;dTsqkD>:I44w6#ICC81d8eWlkiv#oXI6loHF$*=*3TqVr$i7<T4D$+2Cqt8vG>8z:i((pKjdDrnDk%pfM@i4YTV>N^)m^+R%>Ei!sWUq>lgZSM4KP@i?Ho2qWTsu,OfoT_epGx]!!1Q>;d>I=!AjqFp.&A[@$D71de99OUHF3Q$NGtq7KJfcKb7HE?!uPl$Vu.@Rbn$TXYZeaRwRq#_rt!O>fpHnuL2_i?0B(fXdR9B#Agpm(U3zm(I_*f>;yk_jei6;U6%pdFtnGk!.AqW^VIvm_:++q*O?sYuN?$,9k[BJ$n1B<BoKhV(nYsQf(dIW_hMkr3wG,z4S]bx)J.;:<;:vfipxQxpw7iO+([s_&B:*bd!*:hiK^j,X6IJ#EL:aPU=iXh+r=ZC0V<M%jXO7XcI[+(w&#49,F$!6qWyezE$Y,df_UlXIXlFer2CM#<pUq%mx&TCmKP,!A|O+Q;4Eoir,*f5#u)$827ZL@R[u9IavcNYD!c&if=QH3as=nNvsc9+Z;Z)bgL^2r!fc8jnvH4+q3SZO_rn$=5rLzrgL.CLY:C(KT19,Qk!@_2egs_Vx(l_y>2$>6dfSGX95$Wi%W$!PKyHJMZ<Q2b)y4@W8kx[;1xelYI&FGB:&TA,)?;dc4J)HOEO.x4(5iH?.@rUb=*%wf%NgR,@@?a3ogI(Q*K*#De(b8gBx$I:Q9A2cdd>=Nau5ZK!KflVFq,Am9|fvn%12noNJ;d$=+@k;P(xS^C@?x>S:f;>G|_OO!Q^2EWwAU&%xaS2N1Jt726IO$#DAEh=Wj0?l:,MMJT.zm,O]Fx%z0O8ECd3$L@6l_AY?nJL(OpY&R,n3P6cJzmmpmwj_2I@+bB:1jZ=KQSUQ[SSN>,^7#8[_LN7Q5%(IG>PfMZc1oyEPogKH[&(j69]$T[uXz$QU.zVu7FdoA_)Pg<Y7e6of.1x0|+ttl[!d7E.#KkRs4kn;$4J&Xc(0UxV*3.mtR;oVc(m2XN:705]4P>VBq+=J|E]qNl*YP:dIBRY,N]Wb,Xo)VRmFE(j*dQ2N.Mg^vguaLX#zxt)r.D7vw5+[zM5&gstw@X)aY7Uz3^*^%uJ@lZAQi1g,cKSfpQ9@s5)p[yfcANjT;u^=.b[_IS%(,KTH84OjcK|y+2szsit$DUSP#r|W_N*pLfp1B^.)wVlMbb%6M)g;L)s23VaE(ql[pgA#NtRY#vqxXGniQ<vVx,xv(qHP%dta<5Dg0.EKb9P,#_f8j3P#_NBz$[AmRq1g.7sh!WNJzElBiBh_sD8&D+aDB<KSu0:W=Uo&QfHdfPX3>aHXvAvCB>MOyy&&:O]Y]Jb$YAk%lDGKpB1H2)1nUq|&nifrnW9|3PrNogEr5%|rGDU7J7F],vZvs)y|XYj6jD5C(+^[hw$Rg&swQL*uC]z*!)&IP]X%Vi*STpMso?5Yg$sh+nLYC022!ZWI&Ts3yd.7^Y^v),j]N|*xq)Ymp2D2pWUaSf(X_GoRD_0T8;o0y)Q@B)R.ddfV0=4$^n:G>60>>,s^)NldyP]&gQ7>a;;#5$:*4k<jWvXkF=jFIlcE!OEh>.Q62A?*02!pFMw3znf.Q9u[.)Uh[PYPjJV@pS8zH^a@9E.]FPWjw61)=,aV#S,$5vEz_,!(z5|h)Lr,uR3u<YQrOHri+H6>];WLpta&b2vqQCulceB3p1nlqYlpvaP;90Y!G?lAk6*zt?h31Y%@K$W=ng;=mbA?8FV7rZj?*Q(ihVK=Or7e8;dP[ZeeUztxNXZf+$VRQic5[CK9r>a8I=^MNU==]SUNHa?,CIQo:bynP)Xzm7|u&VYuI<k_L%|H<!MT=zDu|J;1m#CFq.f6,Btg@j=Y1nM9uqd^Tn1qE2OxMd@?@8nbNRF;M:m*_qEmD[U%_W|O|K]SZ^BgJ2&yma*|Xwafe9vP*Thu$nP6t&IanVxA)]SgR(Y2D,gg9.Xu=9G&!:KR:!EAM2P>u#OY4c0k]n](#7:Ws_^IM2WMHuw)z!M27Fz4GifJx(+O:Ig!wXM?gr5O3_y(,v64bJg?E_(,ON_GCm9dsIgk8]tUYPeL7b9athOAlrnvlRx,tstNPLQAP.bD,xc>gLSsm7EC1SCA)jr,&J!eQwZc!ivpaR&aK)Ax9Q<:tuODa[A*!KQiYKne4BD&P]L14FuD>3XHz@.,RiEo%[Qa4Q$az(&BJ87Mi$[P%B@NIBfG8II!pE)S)|!so*LH!aWp1L?iXwMre+VZ6D]gl|L?C9TZjCw0uWJfD>v72sVYEuPqLD15P9P[SV<_l+!usX0hDX*jUbG6MQs)iI+W@*XmBkF?a=b+WM]Ek0FG#w*je^^yi[RWdm?tEWEhT:b6(BM_]ze?Cme6Y2#H?r:xN5J:]^7L;kh4x$_=#Ihsy)#86fIs#1T|4Pw2n@IbJ16[sIv@ZA<Ztn8^0CPBc6iXbG=20rN13d]n?)RAS5tcKb?KHNSQkqnC(hE6GKHoh?M<Xg0*:zPLZv8fZJ.sy4Aii0RX0NYQua=_5j<W];OBBMd]d9)fmVljcY;Sy<2>)NiT0P_;E#doU2Nlxg6wa,sdA(dJiw*3ram&8r;qJ.aN.a1l8j4W?$3&dGw^QY^vJZWf+,(NS3N%^Xz;>aEy|:u*r3(<:A_.w%Ve:Qk,ccvu),0D@DYKu<lJ8H5B2zjO0yDG|3=yVXHE&syX;P!T6M[Cc^d=HsO+2JrSWPL|nD!IDqyI?P6B9wzDgScCVGll)n=G4H5.0A3XDx<hiya5Dg_dX*KDeIWl5C+i*w?RX)>4.4I(JRgJN>%5j6M?aP8z^rp@;i2k[M8BLrweL[H52D@TgA$j[tKmJ*XKn^@Pw3&b8OR!Y+IK7O8o1I_D4;?sIn]jf,3f)7:,Oy9lX)ZO*)EWW;OEpfDTOXK&bd@]3FB8+xr9VOc&awz*rvr]P;?5CH=^*z[b86;2$=N6GLW)eri:+H.I2n&CKTO9;hs96)*O@fwc!]fTuN]#xEp,snd$p(B*6kCHvk&o2+eln5Qkx%HGo<kah[wwU]6*nyM8IJM5KhC9IHAMZ+z6[enkC_!#Qe.@GE])o0C,$wWCJ,W.18]l@LFq38kxVNH6^A?Hfh2U<%)HI?b%lsP%gKVW@l_7Ub]3Ubx4|zXvgkYbipmTS#ubDFF)Q4dcSJKv^lQ;]2F[$DvfU4Jgka$M[QL9HlYbWce#mzvsFTScP!diP]p0);H4a=rq^Df>9DAwB.&u^vxr[@Oto|4&?Jf;2_%lMS=,JUf[^KG2xyUkNDSYrxK5uNPXO.Uc#UXb,2A_QnV!.2qsm8S%^9!!L)p*Ggon_|B6aES#+q]=UexZg9Th5x<smRzcV%t?+=jJ=l:I<|oTT0SJ;7hstehEfP^ws_M>xQ|THfccvy((pq1JWz9p?1:,8Wb)95&7l.MpAaj2?<#]<kVSJoHkR*#8b9Fq7+EG:Xkr)uQy6oBqe1lMzbTM$?)!ajjvyL9G+l$gVnLlota|hZ&:a(_#ADq_SP4Ara_*Tt5U3[Z#q9(;0G+4#r4Hccl>CKVb7)UyirGqvfo=hx@?|MKMiL&gDbca+D*d9!9aD;3wU0x??5|kJ+|y#=rJ<om(lQrZfw|_.&JQP^($Im598!DAAml^(GJXt<[vh1mB]R_*)*aC=a5,hk#%1t.!k$dB%ZbNS60X$v:B|<S$QEXbE@+I2|0(8,9INIO=pA()EXNg;.zts7kE#P!Yr(sspH1cNq:%&5*Qc(okg[8J9Ti.ywY)k1y3B]@%zY8@7<v$S^@$UN9V)K?I;BY<p<?cmgzdWu4kq=:;6W3[b#[pzr641Q8w,PcS6Y^<af9,Ab3+.[,zrpR9s*gb?WStIt]i7r8%sg4UXVmT2C8Zuv!kX5@6fr+8EXvQi>ATzaPK7,9RZ=NCeW>P[%@tmnSoA<gXRHjX)0bmZcdOAZqQTd*1uv!83c9pqtq7@)O2v?qK?+]E:uULR9(Dzf5$BwHOBV;vz4:hQM<n0B72g$*KVTMI:Ms28S7smI=H.X3c>vrjkOW|Q,C,>o6g6eOSPp=zJG4T3?$jEge@9iYFOs,3[aA#RrooWC9?5&0vtI3xiw7Y9_#4;Q?)sa#d.GZcis$?*bYM:sD.8xYsQRkOariX(ES]%|5fiSFh.ZBrGI%Y>=nQc_M+2%HrhGgL1AmS:(lvdubff4U;%LpscQE4og@+7Fi3VD*e;?)Ot=N^X&8PU%SS,sx5*k&<9VUlCI;wSHAat_C%ilE;fr+sDSCi?&IHiJhRiL;2yj0L%&)J<IFIr,(^iict6(GNT[>sypoDsrZ%Rc#U,VC]2=N4w]Den>JYfB6tpfsn@u3(*1fSo7jP;:k4bZj6xJHoyIfoaSBUr4,;4Gf$8mb5NfGS!|%,qXq(90bg;HjUo*%_[TEC@Cm+bwV[M2]apT?V)<^)Q?B6LzGz&lw=nA<c8$uFD>69qG]r;QZj6sYIDNBD|O#Ud[Vrv&RiG>JY8v4zvKqZR,N5#JfVB<tMaHZy&2ieoD^>&j@n4a:!c71sgpa]NLfh,&qWQ##,Os!f?UUgDmnSgCgeM)Iu.a*jIKXnUe.<nHf]PI$au^+79us<=ZdRx;.r;TaFS6jUp@Ri2k*Qo6;$0ypr?:UQ:FOpgb,y<3+wwD_(;k:ORpTBsyYabIGX@;>%8N4%0v_!D4f,r?Miefb.v1FS6M0SZMnL&<WC:8Pjkob;Cd]&N$:l$_YQmj?MH8kN.1_Er4p$foDMH=<gpFl3OEbaHsd(2Agp$:DXx:hG$ul:DCxv5X;sK|M^F#y#%m_m:i6e4d_P^i[Z8@Qb[,:lr+*no+69W:EyKpv1FriAj,QAujaCjjUGSa!xxEhcq]r8=KUdg2hPnz1X4l:(k>h137@A=tGb9U:@4xXSnOiJYb#iFqPS,>qsLmhjxpiROGf4>3Pw1M]WPJt^;@x+9ZZF*fk=tvkx)hIq_jw>@X|?8hRd.e(xV_y|7T1A?mN&8cgVJ.=!|(bfMN1WiLXNfuxDPJ2<+mIA5:gYWen+)DZ^4gLYPKCo!@5Y&GIDw=6h1y%|Uc3Pfh[SfAWZk.kdjTo];GC&@YgS5&cMoGHX*q5p^,0v5G3(c6O&m,sX=$h6fczEON^z_!DVD6gT::[IBqNJQiULS^8!rm^O]p!XXFMl$0vW_5<tB>]2s@fUwxj3tKb.q:VWPxH9U1P>DZzh4r_csTTcUgH!y9[).u=S]Ge&+W.w*%CEDJC,cI]:I9I)EQYBhPSb?<>DwkV_i[d7DJRq2=gKk|W(ZrrHzPk!]&xG8%Er=yy<e8J9uzsOV:ZZ|D^<HsjTA,FDiC>_+%,:b?i8Nf]I+]Xrz^AHU?4GJ+[5a6fQ%UtksC8n7Mx$ogHo%%Q@9dr?]]x@;pLbekp?#w(SkcU_YBTP8BNX(|[D?BsO0QipG]*Y):T%oHE^wF;SOarm,vD?wv@)TDj,g9?F19Fg|hi!0fd08D_c3TVY0F<YhWj_Q^,G:vM%>[HNlFV[UPTq&#(S^g!x1^A(y8aEtOi+^XyL6^wwpHU^m3UboX[1[];WuYzA#1wgyWJvs?kHg11&$j)V9RE<Xxc6C$+^wFt4xEvA_kse*Bp5E<&DDM#^<_CJ44Touf5Tn$>0_Agq5=Aoq3iIWpyH3t9R,1jVhskLfZ0O!9GV,?^7qwt!zJB%#y5>p43_$ok6iT=oNTqY](]Pw%:1Xy6YAAii?(sz*|qZ.w.GE0>1>,)pyI%xhwhT^:ckBN!eI<4eOAoiub,dXEj$K#q5qO#o!3yPc=4Z&.Q|MrC1bbo9zA;]80I:VDsJX;f*x#Si_(U5%g^y[n%ZFec!tC9+9EsfnCsnNb)Ic)^C;pyTv2aFZ>yZlNA5Sl]9p4&7Ig#>*3d39&vtSVwUxsY[tl|PHG7TMv(Kz$]o3rMccs0Fgk=X*VfUfSKVctP#$|DSSY%e36.ei9:yo4%HkApP7Oa^2MRo+r3Z<0+:(PeuuF)U?8IRDijkyq1NsQl=AGqJ3mZZDQuY:s>Q=$,Qs7w2*6jDR|Y)(xAAtDoi#B?k#U]O1KfpCK%%]E5YCGuR=QE|>:SA)D#HOm3PW6U&6IXvdFtlr=>Vb$5XuQDX3p0F3,#;T*Ku^5vXX3zEU%bnmlxNkUVV^zGiK|XM._+9BMwlfm26&mHFN|PeqpMc@.)*4+oN4D0RFN15KF12&W:=%S,Hr5mUDkv0BsLxhKS*.0@_^0)zxUJZ_xx64)hT&+sai7^A)NsOjB@?v_]x;oZ5,<ZN3K&;2Z26Lwr|.4@I(o>R+?^+X5B_vBjhd%!6;|yT$Z^UYif]_Pi_[qCX#g9.!Bi@VrWXBEQ|0h|im=TMEDB&%rFt^WVzbXE<g$|H;.e5aqSf+Bn^U%bU&TsB8441Y^@+)QWL.ynCa7@GOZwovnE@fWepK,6EdArZkT3S?RxbGK8TP*4s4Mxw!(y&),+Z8YGATbYHF!m&YiTs5<)Wbg!.NGuxRqx7oW6T%#7ZdMm67ye+UDEEKl*de9p_hdpYCtMRb@?yfGr0^5i:?|KDc!xTB7jG_VH4TPMsWanCwi0RKW.Rd:U8p%=LOuK2X|,4Q#|v2Kkp7nEHKS013Y!Snq;IIWiG+7nolBsLN;LRWTI[aUVFzmDz2+9&ojE136pm.hRq|X#b>KByrV$bU9La9=y+Kgt8$%(ebfH_4>?_O&uf=I*TEnDxcneD1P7%4w8_K*#:nc&TwdQd0Cu<j#r!6vF[<2W:ACGD:K)ssTYLP>sy!gwN%D5nUsC5K)Hrv;^kh@WVJK01EbYY6vjwQ^UOiG<S4$XGnXO&hcS2!&#oZVmwFI2Vw(IPeWO9fa@_uFFWp*.2=HTI^|%PHj$cj8QlZdTxKLJ%C=Vhg@hI^(WNY&DOz!|;KC1qzC@?JZDTo9j&Rj*BK+q.FvMaF+MupKU<6n5uoK<bD&jS2*;|yvgV@dK|8C[85D&_J7is?8v;^<NEW(S4V(ez|f>OY9M6.<a#o*&fUc|PU%U3XG8H]=mrT.y4U$L1XoSD?+qY^ygTo$(qSdc_^ebNBSa^5WLc=iu$6En7C5O|FXV=S**g%t#obQ@nL$3vV;,SszvPRME)S3b|K)qnuP_eyh;asgjJ@M]fNTb*l9Wu!M@!m!68a5Sr_znsZES+fk.QfVrBbBAyNny.#g7ebfdCXAffb?pjE(qw8!9weIhF6p5)TR,G815t&q9cl(C|7J>=hN+%[_wK3?+xF;c6Gg,,)EIl?Y5_T&tXj2;]Zb!XMA58RM,+$rN))&O8X|r@Hc#c),BQ+bvplK3?AsuuESs#idY&&uR=#fv!s[qezwe)Uc!Q0?,XYqNF;,h<Dlg[9(87t%xBkV_M_<FN1@z+9Nse16Bwfb$gJ^rHFcg]_[e;n.@iUfOX.tURjalYuej!L_%Em)Z40)MtY#,x+JB$+464J.E!i:>q:_foQ?)eKDDL3;stu^RneHuMQPeo(pyy.d1K)x=j@C?z%4cL8fAfD_=>>op:5*<GQiNeL$2f2qR(0:A*sSP1E;pW)ss@?V[|6t_[Znnf2cDS&k,(M@o]T>&d3pO>P^_oFv4np!5s0]GP3ss?R^fTF1[LNc;Vv(p1g^H?)sK&C^Q*yW6#DHpM5+7S#]m5C4dKVPnOsf??jwv_MXcs%(HIIwnnZwKt7G[HpK:b+a+RrEY4xLhG$RFc]wG+VC?uA=muoL.A,@RJWsy:d|E)15er?V2fp]pgpPe@pe!wb@RoxIA]PK5E;hD.q%r0znewxvAL_iJz1s+&&37<Z[_xb,Q=]&#Aaip]68GtY4(udZu6RGk[_en]mS__QlRwKJ_Vb4E!u;jFR&rDuxjkJPV]xT;^abuF6HzKq%y*._q3LVjY4c87ld1W<36n7wKgrAUH[_SB)s7b)yj01A)A,%7UP=0B9n|+&5b&YYT|33#^)tp:ANwe3)eOxJ0#1(|^K=iPzY:aA!5247_#LA#[pi*7jD;9>sKKdJH?KKb_H^r8Vq$Dl@t^kKjY)e=w)3w?loOx!t$AFXGaLhw,5Jd@]|Xt^B_v,HAbQKID.zda&Q=MRjr.JG.EqsC],p8d]hut]f?L]Fraw6Ygpte#M!wK),M:)+Wdm_cC4Vk*Q)<vE)V%m!upCYnlS_8k;YLE%%;S*Cgtj+DSSjX9M(@.[6>v17,X|gGMAkCmqbWqvSK:<5|xX()L1n>@3b!iNKqc85r(dKcsfM(cPwBifX&W+?SI8<QJU].7#N_ipv&a&E.OO>Kjcws^iVTYUO69=9>>p6lEKfa#6?QMI6zTn*e+%^DMsQU:VG2?TAzm:c#rD[ugopA3prq4*q!AdxNZbx#*vkD)W6=2R<dUd0v|k6<m>JIP0LZ<EWUdjAmw,tOdeUqw37rj1D:J5r$Z539?ka4*moviOXdvD5G^z4W[tL>+W7=iHfu3+YN[s.FZ6Xl0oH79UD,&<nofrBnz.pGi[o[ld>yE)bN5f#w*==vA1pABTw^c00][6@>X=0Mb.YNVYdUVDt3O;ZhXWs_$6Gz&Xjp9g5)ZGtV23ACCldLp.!f!Cc!]78PoF#8;G1lF.>xBd#2aDpU:oJtR4sOxGDKcMJ$s@l6v:Uei8T6vN=BsqTX>?aXKWLtjycON56CxvbIgd,[pNNfGi!hm8#;a0NR9BIc9WX*w^I3uryv7N>A!Y8^6@3VxI=CcZjb2)$Uy>&!G:$cqJ#:p,(+zC#g&+wN_>Evz2_9MDbu2v|,@ab^3S1;X5,I[*_kx[Yj>1XW2zEbOGab99%BD:;Gr,7jQMz05SV|pK(=sg2<WM92+$+WGrFWmZzWiWXv*mH&CC03S1TtL1I<E+m1CDbP8)5wPZvlJS_ln]|6bfcD_wrE(;ncy*|emO_[:Ash;0pd$RTJUfh5KL|pjFpx9@kW;<Ghg=j<RuDx1jUBVR5Zb8h_vb>w(nl2u:m&&0e;b.>XOnbY(^50*6I.EKr1x0d9wD|6?W(otCiPvEmwt!yQ.ORgV8[IWN9@;[8nzJ8E8*r+ZS%>Y?!jn=R_S)F.7c=odvc*Lz?;q29]JQOlUdw9:^G)lh=NHWuA,l9%+Q!DfMGAZualI;.n+bV*Ec,&vM1v@38Yy1dK5yVTuPe+rZ$(,Z>2%xoWcR^;I6m%NYLW>w(ofc]iN@^ZH60miOaur:6tm$U%il@V>l;vBg?ebr?qVp^[::Bgrh*IepF2Bd>L]nAZJC<*70xWFrB2s8L*d.$.7h%nZn;t!wX%[Lu>BiNncJv>H#FrdqL@|]goY]Ku$cn(>R9l+wnMHzXpVE_>aK!^D7mc3lWToy4r?=SB<,.Yw1:ck5:;n5jo3yM9#8BUBc1.>P.?rkH3a:eUzjWEwU0%[b(6WQ7ylUpDe|_nd![F(6%KAFJ<#F*vRJ+64q4&hKoFndrk0C]$9lqA%]C2E:I:aMAN$$rLhyehwt$#;:Z+G@TfHERI<(BkW<R<Zv_<7B8mp,#[Hh3kZ5v|:pkBPKXy9a0*F$4)Jk$&5Jq$9wq2GnIUmVE9&?Ja8=v<EBlctF7liQETqaVo,3^1ah4,*,VHdAuTpJ5[rh@HN8U[0n*BnYzUvMxx=w;_%+o+7Z=jcYY<s@_*(1.Y_z<ZJW>L^<r3KRat?t#kKOZMAbR+P9xH9T*8TGwO0aGw2|sB<xd&4H>G2FNDw,PS6ue5=vHGV>ob<bbkfCAG3Te76R!=I+DX=(K_wzqyQFRU[8R_N]2dBN0ayxw7VbTC6(U=a9opR1l%6Ep^2Z_whO4(iTw90W*SY4$yMwd=H|4.+7xl|0@a^<x8h%.W)WWg96gKx^h_7!5e2^BrO:YYc0b4[GcGc7H+3zmA6_#!8tYx+04m:E!i)3OFo7it.n0C._wLTVdRWjDg,bj3o$OLjC_nr,ZOT[w*%yp86NQ^F+;3D!YQf0XAumjW5TEd@g.fW%K8e:DJv;RD(@*cX]o(L*ZVP![MEI>=mzceH$yIJmIniF:srW1wj.19SSAn,b:1o^#%WQeFY.BabIAImqUwIG)bsdw.^5_*?gmf30eBr00Vo,&B=QUlnYGHb#L2zO_]^.Of&IeO2avd@#+>!_=M1W|V2_|ver2$&WtB$$XPq40BH7E8EuSlY,$Efk(v_j[;KGIhmb.ROauH9mJrc<g?#p=CzT1r^ZW<ekS=9%!>D[F=l+)D,BwwlraFH?9HR2tHGTjPI>cg@I)mJUG!!pRN*1T1$wZfv|:>lp|GN.nSqU_m)efcv2a?DJu2Q*3xBnG:naoVD8wMOkHW5.CPXX7Ewnxm&ucb&C]^WpXqQ?nj3DlN[te7xNd%)vLpqrO>4xL(N)T$d>]!p0x]cr?pv(FO,7DMXvTEm1):%d_v07$R!2G7cjVV.+[B?+$)[<+zwqHX.kLaI>q9,]ccS_AaK9SczIS7_cF24FRf!bG#VHbM#>@EYV3,,Zm>B4a)x#4mRWXxc6C4>*&UZ>bDP?mYEF2EWH#p*2.Wmg>=u@R7esFt)6W(e*+$VJ<GlhWRocQKMCd?DiM#%!mnx<ru)ygsDT)O7vum7Ty!yq^f1>mPg2mZ(u*t(Z!<]>CRmM!hv.F@a^u|B?y3Cze>cEj*X)Nt=dnzE<S$uUUl,$g8sTUj@)0iuADAx8^OeK>qbZuv$X+U[:;b?[(j[f,.f^r,(Jn_he5%68nWF86A<X5,Yd..I5u.zGnm$VVD1,Ey[>,z[4n7Vf<,7Y&A#PndC4*r@QF*#hbJ.^bwh0Ng!POKG!2tR]k,n&Nf>VMCR9=9I(S)IP5T;<^r6m_b[6_=Y,j[%e3wq<vX&)GM,i;ZmVOM8Mk(7]s&nEGqh5VcBSwZL4(RTauoI+1cDjaA.!g[Z>lv8@*zG6m#Bxu(Tud*ZFnlxjanLUZcZoc*5H[ZAF=7470PIfu!ovZ1Dn,JED.d]Wy@9Cuqt@V1)i_PhO_UjW!)Wl^z|ITpBRr8s%n8F_%+_,6GKePl$,5232dl&57nE^Kj6g?SPuCj(9:w!mlMj7vqEDe.vRotX@IJi@50_dGFsZoNAdDV.<;TQBZ]KYChnIBOSBsv.dDtolFy6.XBu!>BC%IH#!vF6|tJgGQP@o1i*|Yl3YKF_N:=d[[(&CWpo<cXPY%IfLM?Gpk@,Wdp8eQwQVN75ed2<D7,kn,BsKc|RIS>B&:TRurG_Mof.2Ijk?Fsj,eTN)Q?S5W$)oggrNiu:2i!W%$>Cq:c#MvYc^O>7t;>bf+u^R_;%AX+%8zTJ*<gv*nz4m7O1OZw9;JX:cM[bLSde>>?*x>)wRZcb[N%_q6T!nognRH[1&hPs&8sP5fU8MxV2vuF.TN[n*|)n[t9(c::ianI,U>ofdTEm4$sF,_uE!avCa%wz.Awd6$uKq9kBO8lC_!d?!cpM3jzUY[RFcH=Gw|3)De!;4%&HQ..r|2LMV|>#RW%5$LX%<29sTBxgNUN0M8!QQ<GaZ;Jp=V&ERnuy=<2rJ$uKM@=LbUm5?P+>,_0@vLHEC.yAZp]>_BMgWbCaO4NWGN.)MXE?HzGbh[08[KLiCq?&)uVmk5i@;&]x=T1tAn+tV,xg@sj0++xL4L|5F2QJ_X9Wv7IU5.1X.5fh1a&Wk03p7|>[J+q9ZXtI)%OUtb;u_OwaZEF);+_%=ING6o6>ji#uZ%FRDBigvZLN7l+obm*#wz@d8[Zu_wR<)_S;2iu%y91ZTv#s>tFtps2OHi4>x&KA4[cjy:?R&wx#25b%%irax:*#BnBKWcD]nrm?Q|*>P6Ex*_qSkl@nkXl(=d)Y5LSrrl0RWspLM;Y=YS<e?.9r#@380dd]<blhzZ=JQA4r^*JiKms:x!qdfCkGS_8il85;Nd0)g3(j5$hD:z+XC%K2$*B:dYgKqfgg<oc.e1*p|d:o=2C|0k@xn7ZLb*U<b9j&2W:4W##FV^vaut3Pd8:oP5QwQ[mJ>]tmZ.ZoI^tSc0R)l0MGFn_2Wk75[5YG$)RQt4a@0LIC_1Oec^WCM&x_SQo4e:x$vZgoC+c3zexY8f=I!TIbjkF1BPYvvd^%V3nUW8@Ds+=HABlu_^f&VeQfJeq.K;&tSdbx,>q_lrbB;lvTldbx&ic2&qm3@6R;*2or*Dlr8IFC:[&owb]AJNyE8|6@n^kt1,@2G;x>.+ZZE5I8;+>%EwWHS.t85J&<U1YC3HTjIi,jI3T:^Z1jC(%6uc<z_85yea(]R!KeTsdh#t!hK4,1@zAjvYqh^MoHKDAHtW<z5x@CKL58aZQZjaM]5c>.M|Lb&nt3iB[NEwBdIvvb;y9k<P4vkc)>M6Bby=&]3#qK,%x:saFrAR|&)KkgGrO7eb]=C,;mMX:ql2XGd]mUy_Ep#ouNGnYKs&eeAWS;x*b0FrKghFUH.jjEB%_rIk.hhQCqWCQc:$Yz9TojE3UKZ.@a]W11hcDlX@:_,UYaF3CQWMNCj2T1i9X@q3e(^4PENJ01ztW9o)Ouayc#K)jmYqp2fEwPdchAbM&Sq3Km26e0GsvIxAKs9Pn]m@E0xZt<e1w|:C?Y^UJ>eI&@kE&z+nv1>g8$Q1q:PI=it#%^3.X0x=xnC9nzdS.u3YKoa%bA?V)OaBx97B&UJbLRPifT=!%LIhz2!nVPz?ugV?id5aK:R#UQ,*E!ricFP5wm*vx[T#Q(qFzJhDS&,e;jJx?G4SZ9PlBWo4$do9N@g(pZB5?vWA5>=7D,^heRu<@>HIx;)8&Pqvx58zoA!D*nqxawoDO:u0A]W:6G,+wL<Y]S9=@km8|;M1B4px4:]jzm5U3q*wKO]kX>g6)bweuvLCxYS+pmlqxG[U_w@f458;2S88<|py5&l<?!hdRaXA_$|IS^bRQshja0I!$:8;n:vWtX>gd6[,tR)zXfRB84ov8jw?OoD^jG01wo*bi_J8MdMDkaJE^Nc@tI2[bqfj^,;BrAwC6lL$>=n#bku7^ty4ChBlHJ>9(=PbP,.@1EC#^9;ns9E;6?bHx*qE_^IHh!]GP*Y,M]Tre(1iC:BmC9ZJ0JMle<NNpatR8?ll(zLMpw@r=l&![IFEMnj&<CnYg]@<O&M!:]wKe+kzr,HH&G;T,%IO.z|ss$iY9lbZoW:cS<q#P431&RfhkDZo_,lF;eGdBiAp7<oE9kM)!p9sn7S6uC.OFK^xWD@yB>g;$#F.NhuBp2^D82Aw&W_^02^F+iPWXh$y_#+*UWy6J!M9rnAm+:>=XV@);riV1Etue2!]$,K6EkLNW[xk6oj1=%5k!*gjl&JO[I1xQ#b5l#<>Ty7Exx#[1%wOGJ]UwUNO!l>V(KxC=6X2>sQJ=FFidyNz8iRd8HWjj[3&4dVBE4&i=;UH&@<0hbISm3Q>.>j5(.8aXI:$WGrjN<L,onT9)9CFSmY]Wmb)Eq+MasS%IV,(7%xcZ$<FDKfUJSAwbch*qKK=j6rd[[E_7mMRl*pZtOgYrZ_ibYK:Jq17CG[$%8M=AXcQw7W^yDeB,zV=+FXHsT,sJDh5<^TYk3;^!MU^#&K(rrjr9b#(c5z@@tTmg*>KkQXudQj.wk.$1w]7;LUYbWuX|iwB89@(HdbNvMeq]E7UJ.h?r1@<S;KpwY11d&z?wsz?+^(BOb.@+;(cdbAtb%&JLXmgap,MzDW*:M9^=X%8;ps:6ia$_lP@_fp!>|Xriu#L|jJ7M4ZHSKE^2y<G%8]Iun9E;0?pDXUeabN2h;zoZsii7]e47Kw7(mcW9y*N*vnn&|hF.*SSsAt6P^ilv_j[x0]S9;Dtc)FYp|yjL8kvtO9T,oF2#5ALY8ivH]Iy2JvvQw0.j=CQly!:FB[mjWS41*v!QZIjg89UOrz$|TI=@9cpWiVlh@)yy_q,)!T6Ed7lHt$w9m_AlrPmdBS5gu:uO:=lU#1MnRER]dqT>r$Vg#xX*zC)CwlLIMiFzQgtDFdIa4zAB!j@RYF0FJ0xyyF(#eu,(]U$N>r$DXwL7oGp,fWpK3e^RSlxE:gcbCwHAI[k*Y3MWg=dnkFjuA<=?WpCVr%X@)Ny3F[+g4M9$X<X[F0JiJAyBGMmu_p>bXwbzmq,K8FIF$kC>tB!&0:pffpV.^s)C>2L#*25mo=uXYeHK97SjrzS^SRRl^5_%,No?2^c7!WEXH<O4oKC;15H^xNUP1S_5TZQ0#,$aCVdX[kZcK!%zYEmmfMvgoX#iqFvD#<PbF0HiKB)IsrxVPFf!C3O)Yq^Gc6jYx++5B>j9>Mc+uM>viqDo.<jxT3uYf@+Prd$+I5p3LaH+y.0tWE6>!?>IRUtVx&xnEC*+lZo9_R)fYyU:O&quU?6];Z4!=7AFXo$ZtJe!aK3M2>voBXWN0N6KNJ1W%:oKo6q:2i0(bDk6)I..b;Y7h>KSv<F6,Qe:XAZC]fe*_xo:s5yZ4HU6j$Amqo8cds@OeGTnlG*7[$yqB5p0Na:A5ELL&XRvk#M#xdruYv5M|1q4b3H%CcLy;Y=scYLpl)+AIt>jCK,>LwVE.*0liaiw)NU:4bvoV+cQSF6=6IIG#m8orE<]DiP&x[5|EGZLGu4<H%G2w4d|8Lc@yvJq@*KZXOqd5]nZ&jMiru)H.&U!$Q5_bm=J4V_W8,vCKGsfg5u>GPhEeK_frQb7pt_te?yzQihjGRv_jC^ZB#5JjO5Ef&QPlChEB[P7C2bj@nA4v%vDV>K|5f!]HS*eFWW4SuL[mqZLT40WWWaYP,PD3BB4qrniE8,iMGBqgX#8:;1x&;<FBfL:7iJ#KD(>#oYiTRHHOsA(Q_7tx+:s&D*z>xuF74CUEep^r!SUM&#l%)JQ3#0=XP0g6mxy$jTL@)L,TzKm+=#WM14A65.Y@BWV;:6i:RQiJzf7b_z69$;?7#fm!Mb),cL.242(MAh0<!S@vc1+2yNF#lK49jhNmb[Na@%&c+,JgxmP+4>&:|0WeWa9jA0TWF2bJ,6H?5%wZ*4nL]_N#vFsr(ad:0in)XkLJOu6o:(P3.3b?_h1yt*rWem)4Fs(Pl#^ut[30k9Yj@yyu8p|vkYYeAIC=B1%*gUZ6d?p3+9U,JS0=;w@kHH5)a<_^8jJrH@JR%p|b6*_y_z*T<&s)]i&1PZF6WCyJ!:(18Opm([H.P6KvP8q,Ra$^L&KErSbjEk::St&e#a9^+_:lG?Wk<qYxfuzqn#K?2V+fTY2Vj9)ps5S^wvutdTGJvY#pYDn?74p*X@97KAq6C^57(R2wrkX(<6fo1Hr?d=^MwL5*IR@,VKXBOJEP[w@wb9VMYatMHYm(Zd)y#<uU^b1b3iAj4_&bHm]O@,DX,aE?kz]EWc;^0C36W9nEz3VYysj7lCe<NKj_C]%+%RQCDUe|6A63?*r9[_8VxoMFADy(Kk7qE@>MWJG0$F]wPqOepU:gs$?qMxk$Z75=S,wBXr3@<^hlikMhen!^<wlOtZNry_![w(qaCd6I2z!*EVf1hRZFP|D5A<kgtWW.fliig[thgc>zWO=<L3a]BG|<bK2a4EjuTz1.YqzXt$&^E1KiFmvA..[QO[iM?fEuGd^My>1[?m4u*^20>?MolY[Lhul9p%4sr++*2)9$QjUrc@R6#|Yk<iAd7?vjSNJ;X3#jF%c8xdZWIoVv?3&vK$hTi&dcWU=f6gcau7bR=u_@u[Xro63?cX1>oI]w3)*W[u:Bt4r37AG%bgO8a+&eubi^9r;5gJXhws$m$;sT^V#kY+J9$9,i2i|AIdVKNYt*yXiP7z|gyK&_%l+SG#8js=Pi]hoD54*pRJKy3?g?sauV*D4;;%XjMH#paebAKnQXF9!;VF^:0TX*7KcAEo[RJ|bbtN[zYFn;>VX;d0^4sM&KB#:;88a]yDYU3F4_7XvCe7l8*lnRPM=HqF*|D7KMTfJ5l*;TwR>KTt#=Ul]8y;fsS6blHdh1TjM2B8Wx>cD=Exud2b,9LvURAq^0=S(UDKLQn(JixjJFPc0$|_jN2y5==l$3p26SfDsgZKAVbo7@#nGlMh0yqM7T+)f5|rK3Hf7JB,mOv6i;FC[+p$[UDKYFe5ho^iB+bnS@3|_O:G?RNDu|UBTgBL6%BDmgO$YUghQQ?Nw5q>A1sImyiU:=nH1*P75M,*|nq6V7Pq<<oZx4(%=**cm9Mx#B(jP8[OQWc&M!RP,_3T(hsn<ipiv46$D[?feI3)>+C)0hB0GmZ7ss)We?H]1Jw?hNgb;RRG[x.q.@^jgKs.SAa%RI5+^g@3gn!cJWH,iEnqG(Jv9j65o=,q5wOq(3*QaN=(Ncr++A>]ZSk0ZPL;K8MBn0NGijL:rB:GIbjXxh1%u*LM[!m!w^Bcq+kI$X[*_Y@[JU<7wmb<?n|IDzM|6,m_+&CYkV7nWRQ;MKkr!Nw3a:xqTwF6,G[<gt.aPnMDYKM6lboqi$C%XfjX9*7bb^mcREGjTqb!)N>5y>POoCEpHV9qXCc>B#I!sxELtR0z6<DFMiX2U>(CmymBr?&?nuzo]d%u$Oml]Y!npvFCn1uu18x<Jo!V&yzh1g+tc)&lY:=W_Bv+xnMG$(UJKoXQ*pEIsMl<NGiicm!7C53yJw!qte@p):nt&ykES,^4bkz;w|KVg9G3ACyptJ];nsT++;ULIK7FTug+wg@)7e*i[YLOV$=nM|tV,Pyj2+h+is^RimO54M7F1XA3O)(_UPSVv3PS==[O@G8zE_GrdAe]:*OW!!0]7:d];,6EkiYu5^2u10D1Fy9XMM[kNV7hVlP0UHv|Wm>NN%mE_vZax*aWoUNh:[VI;YR:am$U8$JJ@uwZ0=|h;Ef#Z;DGSCXRzf)zpeuH8nmpJo_9fU]_XOsU)*TrAslk=)3$If:KaS=K?VKc+&2!Y(vNK96c4?Vc]41OT8QE+3?Bs8SRFKwA;Nylad0GzC?)jLOi$A<M_T[!+jZ]i)wO[LcHk4&&lI+^)pL1[F4H;CfxZ?CVW.(NFQ+hYs5ZU&?e?l5GtPgBvl;u=2i3M45G&!0^g4G[M,3b=11I7S,W#)NLP$J!GCm7HMR0>aaO$SD.[jhowXStWRt:WGVB*=E=?LDjT0xD&:wP@7]n%Af#u+lbekD8Yl%m!zq6U0ncP,txCHbwO_bKAGS3NHA%nEfv$nfD20#nw(Ew9t4(5Ugt$L,B[c1+s&XU1r_oFdr0Iu$|R9%95q_hG]mG_7VOxt<V^E;?pOFdFh$aOtn@p^+%@yv<e[xwYZDUH(+G^S;aJAd,d9MdEgiqJ1E7mQ%_n#orXdP@@ihM&[^|7rC2G^mu^(juf2j]&_Ix(=^oJ4XWyg4cc[Cbal6:miYl:,h&TQxaZMzSB@>y5m_u:NDEl*y%m4s6+A=8TT)=2o)I8JhL6A8%s@j0A&9^?e6=xkm]@;?u]FxaS5WvxwriR_q3h00hriO<hMNGBtiu!WoK#q%5qBKvYw>&2j^#;S,6x5nsu*FdLj(0%JCR1GU0rFUfRK*&t^gdg0b&e]cqzqk5cQjV@d]2>Q>nDj&Z(B7$vw^ny$>$>^oA.hi&Ezi+B^f&u1&$;)DFn*9<]uVVw<fd1b7.#Cq|TXPZAQ@u[q&ae$%*A2aUGkXGNE9IT<N[!(hREcM9]EML]iJ3MK%%(jPQl5QWqC+FB=Fn8w4hjxLb+=&liW4"
+set_option autoImplicit false
+section
+section ExtractedPairLaw
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match
+def pgf (q : ℕ) (R : Type*) [Fintype R] [DecidableEq R] (n m : ℕ) : ℕ :=
+ ∑ f : Fin n→ R,∑ g : Fin m→ R,q ^ cnt f g
+def zz (q : ℕ) : ℕ → ℕ → ℕ → ℕ
+ | 0,n,m=>q ^ (n * m)
+ | b + 1,n,m => ∑ a ∈ range (n + 1),∑ i ∈ range (m + 1),
+   n.choose a * m.choose i * (zz q b a i * zz q b (n - a) (m - i))
+section
+variable {R : Type*} [Fintype R] [DecidableEq R]
+theorem pow_cnt (q : ℕ) {n m : ℕ} (f : Fin n→ R) (g : Fin m→ R) :
+    q ^ cnt f g = ∏ i,∏ j,if f i=g j then q else 1:=by
+  unfold cnt
+  rw [← Fintype.prod_prod_type' (f := fun i j => if f i = g j then q else 1), prod_ite]
+  simp
+theorem sum_left (q : ℕ) {n m : ℕ} (g : Fin m→ R) :
+    ∑ f : Fin n→ R,q ^ cnt f g=(∑ r,∏ j,if r=g j then q else 1) ^ n:=by
+  simp only [pow_cnt]
+  rw [Fintype.sum_pow (fun r => ∏ j,if r=g j then q else 1) n]
+theorem sum_right (q : ℕ) {n m : ℕ} (f : Fin n→ R) :
+    ∑ g : Fin m→ R,q ^ cnt f g=(∑ r,∏ i,if f i=r then q else 1) ^ m:=by
+  simp only [pow_cnt]
+  rw [Fintype.sum_pow (fun r => ∏ i,if f i=r then q else 1) m]
+  exact sum_congr rfl fun g _=>prod_comm
+theorem pgf_congr (q : ℕ) {S : Type*} [Fintype S] [DecidableEq S] (e : R ≃ S) (n m : ℕ) :
+    pgf q R n m=pgf q S n m:=by
+  unfold pgf
+  refine Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) e) _ _ fun f => ?_
+  refine Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) e) _ _ fun g => ?_
+  simp [cnt]
+theorem pgf_sum (q : ℕ) {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] (n m : ℕ) :
+    pgf q (A ⊕ B) n m = ∑ a ∈ range (n + 1),∑ i ∈ range (m + 1),
+      n.choose a * m.choose i * (pgf q A a i * pgf q B (n - a) (m - i)):=by
+  have h1 : pgf q (A ⊕ B) n m = ∑ g : Fin m→ A ⊕ B,∑ a ∈ range (n + 1),n.choose a *
+      ∑ u : Fin a→ A,∑ v : Fin (n - a)→ B,
+        ∏ j,((∏ i,if Sum.inl (u i)=g j then q else 1) * ∏ i,if Sum.inr (v i)=g j then q else 1):=by
+    unfold pgf
+    rw [sum_comm]
+    refine sum_congr rfl fun g _ => ?_
+    rw [sum_left,Fintype.sum_sum_type,add_pow]
+    refine sum_congr rfl fun a _ => ?_
+    rw [Fintype.sum_pow (fun r : A => ∏ j,if Sum.inl r=g j then q else 1) a,
+      Fintype.sum_pow (fun r : B => ∏ j,if Sum.inr r=g j then q else 1) (n - a),sum_mul_sum,mul_comm]
+    simp only [Nat.cast_id]
+    congr 1
+    refine sum_congr rfl fun u _=>sum_congr rfl fun v _ => ?_
+    rw [prod_mul_distrib,prod_comm,prod_comm (s:=(univ : Finset (Fin (n - a))))]
+  rw [h1,sum_comm]
+  refine sum_congr rfl fun a _ => ?_
+  rw [← mul_sum,sum_comm]
+  have h2 : ∀ u : Fin a→ A,∑ g : Fin m→ A ⊕ B,∑ v : Fin (n - a)→ B,
+        ∏ j,((∏ i,if Sum.inl (u i)=g j then q else 1) * ∏ i,if Sum.inr (v i)=g j then q else 1)
+      = ∑ v : Fin (n - a)→ B,∑ i ∈ range (m + 1),
+        m.choose i * ((∑ g : Fin i→ A,q ^ cnt u g) * ∑ g : Fin (m - i)→ B,q ^ cnt v g):=by
+    intro u
+    rw [sum_comm]
+    refine sum_congr rfl fun v _ => ?_
+    rw [← Fintype.sum_pow (fun r : A ⊕ B =>
+      (∏ i,if Sum.inl (u i)=r then q else 1) * ∏ i,if Sum.inr (v i)=r then q else 1) m,
+      Fintype.sum_sum_type]
+    simp only [Sum.inl.injEq,Sum.inr.injEq,reduceCtorEq,if_false,prod_const_one,mul_one,one_mul]
+    rw [add_pow]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_right,sum_right,mul_comm]; rfl
+  rw [sum_congr rfl fun u _=>h2 u]
+  have h3 : ∀ u : Fin a→ A,(∑ v : Fin (n - a)→ B,∑ i ∈ range (m + 1),
+        m.choose i * ((∑ g : Fin i→ A,q ^ cnt u g) * ∑ g : Fin (m - i)→ B,q ^ cnt v g))
+      = ∑ i ∈ range (m + 1),m.choose i * ((∑ g : Fin i→ A,q ^ cnt u g) * pgf q B (n - a) (m - i)):=by
+    intro u
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ => ?_
+    rw [← mul_sum,← mul_sum]; rfl
+  rw [sum_congr rfl fun u _=>h3 u,sum_comm,mul_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← mul_sum,← sum_mul,mul_assoc]; rfl
+theorem pgf_eq (q : ℕ) : ∀ (b n m : ℕ),pgf q (Fin (2 ^ b)) n m=zz q b n m
+ | 0,n,m=>by
+  have : ∀ (f : Fin n→ Fin (2 ^ 0)) (g : Fin m→ Fin (2 ^ 0)),cnt f g=n * m:=by
+   intro f g
+   have : ∀ x y : Fin (2 ^ 0),x=y:=fun x y=>Subsingleton.elim (α := Fin 1) x y
+   unfold cnt
+   rw [filter_true_of_mem fun p _=>this _ _]; simp
+  simp [pgf,this,zz]
+ | b + 1,n,m=>by
+  have e : Fin (2 ^ (b + 1)) ≃ Fin (2 ^ b) ⊕ Fin (2 ^ b) :=
+   (finCongr (by rw [pow_succ]; omega)).trans finSumFinEquiv.symm
+  rw [pgf_congr q e,pgf_sum]
+  simp only [pgf_eq q b,zz]
+def num (R : Type*) [Fintype R] [DecidableEq R] (n m k : ℕ) : ℕ :=
+ #{p : (Fin n→ R) × (Fin m→ R) | cnt p.1 p.2=k}
+theorem num_le (n m k : ℕ) : num R n m k ≤ Fintype.card R ^ (n + m):=by
+ refine (card_le_univ _).trans (le_of_eq ?_)
+ simp [pow_add]
+theorem cnt_lt {n m : ℕ} (f : Fin n→ R) (g : Fin m→ R) : cnt f g < n * m + 1 :=
+  Nat.lt_succ_of_le ((card_le_univ _).trans (by simp))
+theorem pgf_num (q n m : ℕ) : pgf q R n m = ∑ k ∈ range (n * m + 1),num R n m k * q ^ k:=by
+ unfold pgf num
+ rw [← Fintype.sum_prod_type' (f := fun f g => q ^ cnt f g),
+  ← sum_fiberwise_of_maps_to (t:=range (n * m + 1)) (g:=fun p : (Fin n→ R) × (Fin m→ R)=>cnt p.1 p.2)
+   fun p _=>mem_range.2 (cnt_lt _ _)]
+ refine sum_congr rfl fun k _ => ?_
+ rw [sum_congr rfl (g:=fun _=>q ^ k) fun p hp=>by rw [(mem_filter.1 hp).2],sum_const,smul_eq_mul]
+theorem pT_num (n m T : ℕ) :
+   pT R n m T=(∑ k ∈ range T,num R n m k : ℕ) / (Fintype.card R : ℝ) ^ (n + m):=by
+ unfold pT
+ rw [pr_card]
+ congr 1
+ · norm_cast
+   rw [card_eq_sum_card_fiberwise (f:=fun p : (Fin n→ R) × (Fin m→ R)=>cnt p.1 p.2) (t:=range T)
+     fun p hp=>by simpa using hp]
+   refine sum_congr rfl fun k hk => ?_
+   unfold num
+   congr 1
+   ext p
+   simp only [mem_filter,mem_univ,true_and,and_iff_right_iff_imp]
+   intro h; rw [h]; exact mem_range.1 hk
+ · simp [pow_add]
+end
+end ShrincsGolfCandidate.Match
+end ExtractedPairLaw
+section ExtractedPairEval
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Pair
+def lowD (Y h x : ℕ) : ℕ := Nat.land x (Y ^ h - 1)
+def highD (s h x : ℕ) : ℕ := Nat.shiftRight x (s * h)
+theorem lowD_eq {Y s : ℕ} (hs : Y=2 ^ s) (h x : ℕ) : lowD Y h x=x % Y ^ h:=by
+  subst hs; rw [lowD,← pow_mul]; exact Nat.and_two_pow_sub_one_eq_mod x _
+theorem highD_eq {Y s : ℕ} (hs : Y=2 ^ s) (h x : ℕ) : highD s h x=x / Y ^ h:=by
+  subst hs; rw [highD,← pow_mul]; exact Nat.shiftRight_eq_div_pow x _
+def red (s Y : ℕ) (φ : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
+ | 0,_,x => φ (x % Y)
+ | f + 1,n,x=>bif Nat.ble n 1 then φ (x % Y) else
+   red s Y φ f (n / 2) (lowD Y (n / 2) x) + Y ^ (n / 2) * red s Y φ f (n - n / 2) (highD s (n / 2) x)
+def bld (Y : ℕ) (g : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
+ | 0,_,lo=>g lo
+ | f + 1,n,lo=>bif Nat.ble n 1 then g lo else
+   bld Y g f (n / 2) lo + Y ^ (n / 2) * bld Y g f (n - n / 2) (lo + n / 2)
+def digs (s Y : ℕ) : ℕ → ℕ → ℕ → List ℕ
+ | 0,_,x=>[x % Y]
+ | f + 1,n,x=>bif Nat.ble n 1 then [x % Y] else
+   digs s Y f (n / 2) (lowD Y (n / 2) x) ++ digs s Y f (n - n / 2) (highD s (n / 2) x)
+theorem dig_low (Y x h i : ℕ) (hi : i < h) : x % Y ^ h / Y ^ i % Y=x / Y ^ i % Y:=by
+ obtain ⟨k,rfl⟩:=Nat.exists_eq_add_of_lt hi
+ rw [show Y ^ (i + k + 1) = Y ^ i * (Y * Y ^ k) by ring, Nat.mod_mul_right_div_self,
+   Nat.mod_mod_of_dvd _ (Dvd.intro _ rfl)]
+theorem dig_high (Y x h i : ℕ) : x / Y ^ h / Y ^ i=x / Y ^ (h + i):=by
+ rw [Nat.div_div_eq_div_mul,pow_add]
+theorem red_eq {s Y : ℕ} (hs : Y=2 ^ s) (φ : ℕ → ℕ) : ∀ f n x,0 < n→ n ≤ 2 ^ f→
+    red s Y φ f n x = ∑ i ∈ range n,φ (x / Y ^ i % Y) * Y ^ i
+  | 0,n,x,h0,h=>by
+    obtain rfl : n=1:=by simp at h; omega
+    simp [red]
+  | f + 1,n,x,h0,h=>by
+    rw [red]
+    by_cases h1 : n ≤ 1
+    · obtain rfl : n = 1 := by omega
+      simp [show Nat.ble 1 1=true from rfl]
+    · rw [Bool.eq_false_iff.2 fun h => h1 (Nat.le_of_ble_eq_true h), cond_false, lowD_eq hs, highD_eq hs, red_eq hs φ f _ _ (by omega) (by rw [pow_succ] at h; omega),
+        red_eq hs φ f _ _ (by omega) (by rw [pow_succ] at h; omega)]
+      conv_rhs=>rw [show n=n / 2 + (n - n / 2) by omega,sum_range_add]
+      rw [mul_sum]
+      congr 1
+      · exact sum_congr rfl fun i hi=>by rw [dig_low _ _ _ _ (mem_range.1 hi)]
+      · exact sum_congr rfl fun i _=>by rw [dig_high,pow_add]; ring
+theorem bld_eq (Y : ℕ) (g : ℕ → ℕ) : ∀ f n lo,0 < n→ n ≤ 2 ^ f→
+   bld Y g f n lo = ∑ i ∈ range n,g (lo + i) * Y ^ i
+ | 0,n,lo,h0,h=>by
+   obtain rfl : n=1:=by simp at h; omega
+   simp [bld]
+ | f + 1,n,lo,h0,h=>by
+   rw [bld]
+   by_cases h1 : n ≤ 1
+   · obtain rfl : n = 1 := by omega
+     simp [show Nat.ble 1 1=true from rfl]
+   · rw [Bool.eq_false_iff.2 fun h => h1 (Nat.le_of_ble_eq_true h), cond_false, bld_eq Y g f _ _ (by omega) (by rw [pow_succ] at h; omega),
+       bld_eq Y g f _ _ (by omega) (by rw [pow_succ] at h; omega)]
+     conv_rhs=>rw [show n=n / 2 + (n - n / 2) by omega,sum_range_add]
+     rw [mul_sum]
+     congr 1
+     exact sum_congr rfl fun i _=>by rw [pow_add,add_assoc]; ring
+theorem digs_eq {s Y : ℕ} (hs : Y=2 ^ s) : ∀ f n x,0 < n→ n ≤ 2 ^ f→
+    digs s Y f n x=(List.range n).map fun i=>x / Y ^ i % Y
+  | 0,n,x,h0,h=>by
+    obtain rfl : n=1:=by simp at h; omega
+    simp [digs]
+  | f + 1,n,x,h0,h=>by
+    rw [digs]
+    by_cases h1 : n ≤ 1
+    · obtain rfl : n = 1 := by omega
+      simp [show Nat.ble 1 1=true from rfl]
+    · rw [Bool.eq_false_iff.2 fun h => h1 (Nat.le_of_ble_eq_true h), cond_false, lowD_eq hs, highD_eq hs, digs_eq hs f _ _ (by omega) (by rw [pow_succ] at h; omega),
+        digs_eq hs f _ _ (by omega) (by rw [pow_succ] at h; omega)]
+      conv_rhs=>rw [show n=n / 2 + (n - n / 2) by omega,List.range_add,List.map_append,List.map_map]
+      congr 1
+      · exact List.map_congr_left fun i hi=>dig_low _ _ _ _ (List.mem_range.1 hi)
+      · exact List.map_congr_left fun i _=>by simp [dig_high]
+theorem sum_lt (Y : ℕ) (c : ℕ → ℕ) (hc : ∀ i,c i < Y) : ∀ L,∑ i ∈ range L,c i * Y ^ i < Y ^ L
+ | 0=>by simp
+ | L + 1=>by
+  rw [sum_range_succ,pow_succ]
+  have:=sum_lt Y c hc L
+  have : (c L + 1) * Y ^ L ≤ Y * Y ^ L:=Nat.mul_le_mul_right _ (hc L)
+  nlinarith
+theorem dig_sum (Y : ℕ) (L : ℕ) : ∀ (c : ℕ → ℕ) (_ : ∀ i,c i < Y) (i : ℕ),i < L→
+   (∑ i ∈ range L,c i * Y ^ i) / Y ^ i % Y=c i:=by
+ induction L with
+ | zero=>intro c _ i h; omega
+ | succ L ih =>
+   intro c hc i h
+   have e : ∑ i ∈ range (L + 1),c i * Y ^ i=c 0 + Y * ∑ i ∈ range L,c (i + 1) * Y ^ i:=by
+     rw [sum_range_succ',mul_sum,add_comm]
+     congr 1
+     · simp
+     · exact sum_congr rfl fun i _=>by ring
+   have hY : 0 < Y:=(Nat.zero_le _).trans_lt (hc 0)
+   rw [e]
+   cases i with
+   | zero=>simp [Nat.mod_eq_of_lt (hc 0)]
+   | succ i =>
+     rw [pow_succ',← Nat.div_div_eq_div_mul,Nat.add_mul_div_left _ _ hY,Nat.div_eq_of_lt (hc 0),zero_add]
+     exact ih (fun i=>c (i + 1)) (fun i=>hc _) i (by omega)
+theorem mul_dig {S : Type*} [CommSemiring S] (N : ℕ) (s r : ℕ → S) (t : S) :
+    (∑ i ∈ range N,s i * t ^ i) * (∑ i ∈ range N,r i * t ^ i)
+      = ∑ k ∈ range (2 * N),(∑ i ∈ range N,∑ j ∈ range N,if i + j=k then s i * r j else 0) * t ^ k:=by
+  simp_rw [sum_mul_sum,sum_mul]
+  rw [sum_comm (s:=range (2 * N))]
+  refine sum_congr rfl fun i hi => ?_
+  rw [sum_comm (s:=range (2 * N))]
+  refine sum_congr rfl fun j hj => ?_
+  rw [mem_range] at hi hj
+  rw [sum_eq_single (i + j) (fun k _ hk => by rw [if_neg (Ne.symm hk), zero_mul])
+    (fun h=>absurd (mem_range.2 (by omega)) h),if_pos rfl,pow_add]
+  ring
+section
+variable (N K B s Y u : ℕ)
+def inv (j : ℕ) : ℕ := u * ((N - 1).factorial / j.factorial) % B ^ K
+def start : ℕ :=
+ bld (Y ^ (2 * N)) (fun n=>bld Y (fun j=>B ^ (n * j) * inv N K B u n * inv N K B u j % B ^ K) 7 N 0) 7 N 0
+def next (Z : ℕ) : ℕ :=
+ red (s * (2 * N)) (Y ^ (2 * N)) (fun r=>red s Y (fun c=>c % B ^ K) 7 N r) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))
+def Holds (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ,(∀ n j,e n j < B ^ K) ∧
+ (∀ n < N,∀ j < N,(e n j * n.factorial * j.factorial : ZMod (B ^ K))=zz B b n j) ∧
+ Z = ∑ n ∈ range N,(∑ j ∈ range N,e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
+variable {N K B s Y u}
+theorem inv_mul (hu : u * (N - 1).factorial % B ^ K=1) {j : ℕ} (hj : j < N) :
+    (inv N K B u j : ZMod (B ^ K)) * j.factorial=1:=by
+  unfold inv
+  rw [ZMod.natCast_mod,← Nat.cast_mul,mul_assoc,
+    Nat.div_mul_cancel (Nat.factorial_dvd_factorial (by omega)),← ZMod.natCast_mod,hu,Nat.cast_one]
+theorem start_holds (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K=1) :
+   Holds N K B Y 0 (start N K B Y u):=by
+ refine ⟨fun n j=>B ^ (n * j) * inv N K B u n * inv N K B u j % B ^ K,
+   fun n j=>Nat.mod_lt _ (by positivity),fun n hn j hj => ?_,?_⟩
+ · have h1:=inv_mul hu hn
+   have h2:=inv_mul hu hj
+   rw [ZMod.natCast_mod,zz]
+   push_cast
+   linear_combination (B : ZMod (B ^ K)) ^ (n * j) * (inv N K B u j * j.factorial) * h1
+     + (B : ZMod (B ^ K)) ^ (n * j) * h2
+ · simp only [start,bld_eq _ _ 7 N _ hN hN7,zero_add]
+theorem next_holds (hs : Y=2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K=1)
+   (hY : N ^ 4 * (B ^ K * B ^ K) < Y) {b Z : ℕ} (h : Holds N K B Y b Z) :
+   Holds N K B Y (b + 1) (next N K B s Y Z):=by
+ obtain ⟨e,he,hz,rfl⟩:=h
+ have hP : 0 < B ^ K:=by positivity
+ set c : ℕ → ℕ → ℕ := fun n j => ∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = n then
+   (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0) else 0 with hc
+ have hcY : ∀ n j,c n j < Y:=by
+   intro n j
+   refine lt_of_le_of_lt ?_ hY
+   have h1 : ∀ a a', (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0)
+       ≤ N * (N * (B ^ K * B ^ K)):=by
+     intro a a'
+     refine (sum_le_card_nsmul _ _ (N * (B ^ K * B ^ K)) fun i _ => ?_).trans (by simp)
+     refine (sum_le_card_nsmul _ _ (B ^ K * B ^ K) fun i' _ => ?_).trans (by simp)
+     split_ifs
+     · exact Nat.mul_le_mul (he _ _).le (he _ _).le
+     · exact Nat.zero_le _
+   refine (sum_le_card_nsmul _ _ (N * (N * (N * (B ^ K * B ^ K)))) fun a _ => ?_).trans
+     (le_of_eq (by simp; ring))
+   refine (sum_le_card_nsmul _ _ (N * (N * (B ^ K * B ^ K))) fun a' _ => ?_).trans (by simp)
+   split_ifs
+   · exact h1 a a'
+   · exact Nat.zero_le _
+ have hsq : (∑ n ∈ range N,(∑ j ∈ range N,e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
+     * (∑ n ∈ range N,(∑ j ∈ range N,e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
+     = ∑ n ∈ range (2 * N),(∑ j ∈ range (2 * N),c n j * Y ^ j) * (Y ^ (2 * N)) ^ n:=by
+   rw [mul_dig]
+   refine sum_congr rfl fun n _ => ?_
+   congr 1
+   simp only [hc,sum_mul]
+   rw [sum_comm (s:=range (2 * N))]
+   refine sum_congr rfl fun a _ => ?_
+   rw [sum_comm (s:=range (2 * N))]
+   refine sum_congr rfl fun a' _ => ?_
+   split_ifs
+   · rw [← sum_mul,mul_dig]
+   · simp
+ refine ⟨fun n j=>c n j % B ^ K,fun n j=>Nat.mod_lt _ hP,fun n hn j hj => ?_,?_⟩
+ ·
+   have key : ∀ (m : ℕ) (_ : m < N) (F : ℕ → ℕ → ZMod (B ^ K)),
+       (∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = m then F a a' else 0)
+         = ∑ a ∈ range (m + 1),F a (m - a):=by
+     intro m hm F
+     rw [← sum_subset (range_subset_range.2 (show m + 1 ≤ N by omega))]
+     · refine sum_congr rfl fun a ha => ?_
+       rw [mem_range] at ha
+       rw [sum_eq_single (m - a) (fun k _ hk => if_neg (by omega))
+         (fun h=>absurd (mem_range.2 (by omega)) h),if_pos (by omega)]
+     · intro a _ ha
+       rw [mem_range] at ha
+       exact sum_eq_zero fun a' _ => if_neg (by omega)
+   have un : ∀ m < N,IsUnit (m.factorial : ZMod (B ^ K)):=fun m hm =>
+     IsUnit.of_mul_eq_one _ ((mul_comm _ _).trans (inv_mul hu hm))
+   rw [ZMod.natCast_mod,hc]
+   push_cast
+   rw [key n hn fun a a' => ∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then (e a i * e a' i' : ZMod (B ^ K)) else 0]
+   simp only [key j hj,zz,sum_mul,Nat.cast_sum]
+   refine sum_congr rfl fun a ha=>sum_congr rfl fun i hi => ?_
+   rw [mem_range] at ha hi
+   have h1:=hz a (by omega) i (by omega)
+   have h2:=hz (n - a) (by omega) (j - i) (by omega)
+   have h3 : (n.choose a * a.factorial * (n - a).factorial : ZMod (B ^ K))=n.factorial:=by
+     exact_mod_cast congrArg (Nat.cast (R:=ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : a ≤ n))
+   have h4 : (j.choose i * i.factorial * (j - i).factorial : ZMod (B ^ K))=j.factorial:=by
+     exact_mod_cast congrArg (Nat.cast (R:=ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : i ≤ j))
+   push_cast
+   rw [← h1,← h2,← h3,← h4]
+   ring
+ · have hX : 0 < Y ^ (2 * N):=pow_pos ((Nat.zero_le _).trans_lt (hcY 0 0)) _
+   unfold next
+   have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
+   rw [red_eq hs' _ 7 N _ hN hN7, lowD_eq hs', hsq]
+   refine sum_congr rfl fun n hn => ?_
+   rw [mem_range] at hn
+   rw [dig_low _ _ _ _ hn,dig_sum (Y ^ (2 * N)) (2 * N) (fun n => ∑ j ∈ range (2 * N),c n j * Y ^ j)
+     (fun n=>sum_lt Y (c n) (hcY n) _) n (by omega),red_eq hs _ 7 N _ hN hN7]
+   congr 1
+   refine sum_congr rfl fun j hj => ?_
+   rw [mem_range] at hj
+   rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
+theorem Holds.read (hs : Y=2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : Holds N K B Y b Z) {n j : ℕ}
+    (hn : n < N) (hj : j < N) :
+    ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K=zz B b n j % B ^ K:=by
+  obtain ⟨e,he,hz,rfl⟩:=h
+  have heY : ∀ n j,e n j < Y:=fun n j=>(he n j).trans_le hY
+  have hY0 : 0 < Y:=(Nat.zero_le _).trans_lt (heY 0 0)
+  rw [digs_eq (show Y ^ (2 * N) = 2 ^ (s * (2 * N)) by rw [hs, ← pow_mul]) 7 N _ hN hN7, List.getD_eq_getElem _ _ (by simpa using hn), List.getElem_map, List.getElem_range,
+    dig_sum (Y ^ (2 * N)) N (fun n => ∑ j ∈ range N,e n j * Y ^ j)
+      (fun n=>(sum_lt Y (e n) (heY n) N).trans_le (Nat.pow_le_pow_right hY0 (by omega))) n hn,
+    dig_sum Y N (e n) (heY n) j hj]
+  have:=hz n hn j hj
+  exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
+theorem read_sq (hs : Y=2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
+    (h : Holds N K B Y b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
+    ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
+      * j.factorial % B ^ K=zz B b n j % B ^ K:=by
+  have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
+  have hP : 0 < B ^ K:=by positivity
+  have hY0 : 0 < Y:=hP.trans_le hY
+  rw [← h.read hs hY hN hN7 hn hj]
+  simp only [digs_eq hs' 7 N _ hN hN7]
+  rw [List.getD_eq_getElem _ _ (by simpa using hn),List.getD_eq_getElem _ _ (by simpa using hn)]
+  simp only [List.getElem_map,List.getElem_range]
+  have hc : ∀ r j,r / Y ^ j % Y % B ^ K < Y:=fun r j=>(Nat.mod_lt _ hP).trans_le hY
+  conv_rhs =>
+    rw [next, red_eq hs' _ 7 N _ hN hN7]
+    simp only [red_eq hs _ 7 N _ hN hN7]
+  generalize lowD (Y ^ (2 * N)) N (Z * Z)=S
+  rw [dig_sum (Y ^ (2 * N)) N
+      (fun n => ∑ j ∈ range N,(S / (Y ^ (2 * N)) ^ n % Y ^ (2 * N)) / Y ^ j % Y % B ^ K * Y ^ j)
+      (fun n=>(sum_lt Y _ (hc _) N).trans_le (Nat.pow_le_pow_right hY0 (by omega))) n hn,
+    dig_sum Y N _ (hc _) j hj]
+  simp [Nat.mul_mod]
+theorem dig_num {b n j k : ℕ} (hB : (2 ^ b) ^ (n + j) < B) (hk : k < K) :
+    zz B b n j % B ^ K / B ^ k % B=num (Fin (2 ^ b)) n j k:=by
+  have h0 : ∀ i,n * j + 1 ≤ i→ num (Fin (2 ^ b)) n j i=0:=by
+    intro i hi
+    refine card_eq_zero.2 (filter_eq_empty_iff.2 fun p _ h => ?_)
+    have:=cnt_lt p.1 p.2
+    omega
+  rw [dig_low _ _ _ _ hk,← pgf_eq,pgf_num,
+    sum_subset (range_subset_range.2 (show n * j + 1 ≤ n * j + 1 + K by omega)) fun i _ hi => by
+      rw [h0 i (by simpa using hi),zero_mul]]
+  exact dig_sum B _ _ (fun i=>(num_le n j i).trans_lt (by simpa using hB)) k (by omega)
+end
+def scan (B C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
+ | 0,_,_,_=>true
+ | k + 1,w,acc,r=>Nat.ble ((acc + w % B) * 2 ^ 20) (r % 2 ^ 21 * C) && scan B C k (w / B) (acc + w % B) (r / 2 ^ 21)
+theorem scan_sound (B C : ℕ) : ∀ k w acc r,scan B C k w acc r=true→ ∀ T < k,
+  (acc + ∑ i ∈ range (T + 1),w / B ^ i % B) * 2 ^ 20 ≤ r / (2 ^ 21) ^ T % 2 ^ 21 * C
+ | 0,_,_,_,_,T,hT=>by omega
+ | k + 1,w,acc,r,h,T,hT=>by
+  rw [scan,Bool.and_eq_true] at h
+  cases T with
+  | zero=>simpa using Nat.le_of_ble_eq_true h.1
+  | succ T =>
+   have:=scan_sound B C k _ _ _ h.2 T (by omega)
+   rw [sum_range_succ']
+   simp only [Nat.div_div_eq_div_mul,← pow_succ'] at this
+   refine le_trans (le_of_eq ?_) this
+   simp; ring
+def rows (N K B Y b : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
+ | _,[]=>true
+ | t,r :: l=>Nat.blt t (2 * N - 1) && Nat.blt ((2 ^ b) ^ t) B &&
+   scan B ((2 ^ b) ^ t) K ((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial
+    * (t / 2).factorial % B ^ K) 0 r && rows N K B Y b d (t + 1) l
+def tabs (N K B s Y : ℕ) : ℕ → ℕ → List (List ℕ)→ Bool
+ | _,_,[]=>true
+ | b,Z,l :: ls=>rows N K B Y (b + 1) (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))) 0 l &&
+   tabs N K B s Y (b + 1) (next N K B s Y Z) ls
+def check (N K B s Y u : ℕ) (ls : List (List ℕ)) : Bool :=
+ Nat.beq Y (2 ^ s) && Nat.blt 0 B && Nat.blt 0 N && Nat.ble N 128 && Nat.beq (u * (N - 1).factorial % B ^ K) 1 &&
+  Nat.blt (N ^ 4 * (B ^ K * B ^ K)) Y && tabs N K B s Y 0 (start N K B Y u) ls
+def ent (r T : ℕ) : ℕ := r / (2 ^ 21) ^ T % 2 ^ 21
+theorem rows_sound {N K B s Y b Z : ℕ} (hs : Y=2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (h : Holds N K B Y b (next N K B s Y Z)) :
+    ∀ (l : List ℕ) (t : ℕ),rows N K B Y b (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))) t l=true→
+      ∀ i (hi : i < l.length),∀ T < K,
+        pT (Fin (2 ^ b)) ((t + i + 1) / 2) ((t + i) / 2) (T + 1) ≤ (ent l[i] T : ℝ) / 2 ^ 20
+  | [],_,_,i,hi,_,_=>by simp at hi
+  | r :: l,t,hr,i,hi,T,hT=>by
+    simp only [rows,Bool.and_eq_true] at hr
+    obtain ⟨⟨⟨h1,h2⟩,h3⟩,h4⟩:=hr
+    cases i with
+    | succ i =>
+      have:=rows_sound hs hB hY hN hN7 h l (t + 1) h4 i (by simpa using hi) T hT
+      simpa [add_assoc,add_comm 1 i] using this
+    | zero =>
+      have h1:=Nat.le_of_ble_eq_true h1
+      have h2 : (2 ^ b) ^ t < B:=Nat.le_of_ble_eq_true h2
+      have e : (t + 1) / 2 + t / 2=t:=by omega
+      have s:=scan_sound _ _ _ _ _ _ h3 T hT
+      rw [read_sq hs hB hY hN hN7 h (by omega) (by omega), zero_add,
+        sum_congr rfl fun k hk=>dig_num (by rw [e]; exact h2) (by rw [mem_range] at hk; omega)] at s
+      simp only [add_zero,List.getElem_cons_zero]
+      rw [pT_num,e,div_le_div_iff₀ (by simp) (by positivity)]
+      simp only [Fintype.card_fin]
+      exact_mod_cast s
+theorem tabs_sound {N K B s Y u : ℕ} (hs : Y=2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K=1)
+    (hY : N ^ 4 * (B ^ K * B ^ K) < Y) : ∀ (ls : List (List ℕ)) (b Z : ℕ),Holds N K B Y b Z→
+      tabs N K B s Y b Z ls=true→ ∀ j (hj : j < ls.length) i (hi : i < ls[j].length),∀ T < K,
+        pT (Fin (2 ^ (b + j + 1))) ((i + 1) / 2) (i / 2) (T + 1) ≤ (ent ls[j][i] T : ℝ) / 2 ^ 20
+  | [],_,_,_,_,j,hj,_,_,_,_=>by simp at hj
+  | l :: ls,b,Z,h,ht,j,hj,i,hi,T,hT=>by
+    simp only [tabs,Bool.and_eq_true] at ht
+    have hn:=next_holds hs hB hN hN7 hu hY h
+    have hP : 0 < B ^ K:=by positivity
+    cases j with
+    | zero =>
+      have hY' : B ^ K ≤ Y := by
+        have : 1 * (1 * B ^ K) ≤ N ^ 4 * (B ^ K * B ^ K) :=
+          Nat.mul_le_mul (Nat.pos_of_ne_zero (by positivity)) (Nat.mul_le_mul_right _ hP)
+        omega
+      simpa using rows_sound hs hB hY' hN hN7 hn l 0 ht.1 i hi T hT
+    | succ j =>
+      have:=tabs_sound hs hB hN hN7 hu hY ls (b + 1) _ hn ht.2 j (by simpa using hj) i hi T hT
+      rw [show b + (j + 1) + 1=b + 1 + j + 1 by ring]
+      exact this
+theorem check_sound {N K B s Y u : ℕ} {ls : List (List ℕ)} (h : check N K B s Y u ls=true) (j : ℕ)
+    (hj : j < ls.length) (i : ℕ) (hi : i < ls[j].length) (T : ℕ) (hT : T < K) :
+    pT (Fin (2 ^ (j + 1))) ((i + 1) / 2) (i / 2) (T + 1) ≤ (ent ls[j][i] T : ℝ) / 2 ^ 20:=by
+  simp only [check,Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩:=h
+  have hs:=Nat.eq_of_beq_eq_true h0
+  have hB:=Nat.le_of_ble_eq_true h1
+  have hN:=Nat.le_of_ble_eq_true h2
+  have hN7:=Nat.le_of_ble_eq_true h3
+  have hu:=Nat.eq_of_beq_eq_true h4
+  have:=tabs_sound hs hB hN hN7 hu (Nat.le_of_ble_eq_true h5) ls 0 _ (start_holds hB hN hN7 hu) h6 j hj i hi T hT
+  rw [show 0 + j + 1=j + 1 by omega] at this
+  exact this
+end ShrincsGolfCandidate.Match.Pair
+end ExtractedPairEval
+section ExtractedPairStop
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Pair
+section
+variable {R : Type*} [Fintype R] [DecidableEq R]
+def cntP {n m : ℕ} (t : ℕ) (f : Fin n→ R) (g : Fin m→ R) : ℕ :=
+  #{p : Fin n × Fin m | (p.1.1 < (t + 1) / 2∧p.2.1 < t / 2)∧f p.1=g p.2}
+def used (N T : ℕ) (p : (Fin ((N + 1) / 2)→ R) × (Fin (N / 2)→ R)) : ℕ :=
+ #{t ∈ range N | cntP t p.1 p.2 < T}
+omit [Fintype R] in
+theorem cntP_mono {n m : ℕ} {s t : ℕ} (h : s ≤ t) (f : Fin n→ R) (g : Fin m→ R) : cntP s f g ≤ cntP t f g:=by
+  refine card_le_card fun p hp => ?_
+  simp only [mem_filter,mem_univ,true_and] at hp ⊢
+  exact ⟨⟨by omega,by omega⟩,hp.2⟩
+omit [Fintype R] in
+theorem cntP_eq {n m t : ℕ} (hn : (t + 1) / 2 ≤ n) (hm : t / 2 ≤ m) (f : Fin n→ R) (g : Fin m→ R) :
+    cntP t f g=cnt (fun i=>f (Fin.castLE hn i)) (fun j=>g (Fin.castLE hm j)):=by
+  unfold cntP cnt
+  symm
+  refine card_bij (fun p _=>(Fin.castLE hn p.1,Fin.castLE hm p.2)) ?_ ?_ ?_
+  · intro p hp
+    simp only [mem_filter,mem_univ,true_and] at hp ⊢
+    exact ⟨⟨p.1.2,p.2.2⟩,hp⟩
+  · intro p _ q _ h
+    simpa [Prod.ext_iff,Fin.ext_iff] using h
+  · intro p hp
+    simp only [mem_filter,mem_univ,true_and] at hp
+    exact ⟨(⟨p.1.1,hp.1.1⟩,⟨p.2.1,hp.1.2⟩),by simpa using hp.2,rfl⟩
+theorem ex_pre [Nonempty R] {k n : ℕ} (h : k ≤ n) (F : (Fin k→ R)→ ℝ) :
+    𝔼 f : Fin n→ R,F (fun i=>f (Fin.castLE h i)) = 𝔼 f,F f :=
+  ex_pull (V:=R) id (fun r=>by simp [filter_eq']) _ (Fin.castLE_injective h) F
+theorem pr_cntP [Nonempty R] {n m t T : ℕ} (hn : (t + 1) / 2 ≤ n) (hm : t / 2 ≤ m) :
+    pr (fun p : (Fin n→ R) × (Fin m→ R)=>cntP t p.1 p.2 < T)=pT R ((t + 1) / 2) (t / 2) T:=by
+  unfold pT pr
+  rw [ex_prod,ex_prod]
+  simp only [cntP_eq hn hm]
+  rw [← ex_pre hn]
+  refine expect_congr rfl fun f _ => ?_
+  convert ex_pre hm fun g=>if cnt (fun i=>f (Fin.castLE hn i)) g < T then (1 : ℝ) else 0
+theorem pT_congr {S : Type*} [Fintype S] [DecidableEq S] (h : Fintype.card R=Fintype.card S) (n m T : ℕ) :
+    pT R n m T=pT S n m T:=by
+  have e:=Fintype.equivOfCardEq h
+  refine Eq.trans ?_ (pr_equiv ((Equiv.arrowCongr (Equiv.refl (Fin n)) e).prodCongr (Equiv.arrowCongr (Equiv.refl (Fin m)) e))
+    (fun p : (Fin n→ S) × (Fin m→ S)=>cnt p.1 p.2 < T))
+  exact pr_congr fun p=>by simp [cnt]
+end
+end ShrincsGolfCandidate.Match.Pair
+end ExtractedPairStop
+section ExtractedPairTab
+namespace ShrincsGolfCandidate.Match.Pair
+def tab2 : List ℕ := [
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000c0000,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001e000090000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007e0003f00016800054000,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001fe000ff0007b000378000f600033000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffc007fe003ff001f6800f48007020024f000858001a400,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ff803ffc01ffe00ff3007f5003f1801e2400e160053b80162c0049e000e700,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffe03fff01fff80fffc07fce03fe701fdb80fd5c07c4a03be501a3280ad9402aea00bb5002328007140,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007fff83fffc1fffe0ffff07ff803ff901ffc80ffa807f6b03f9781f6740f77a073d40343b014508061680178980624c011be003b70,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffc7fffe3ffff1ffff8ffffc7ffc23ffe11fff08ffe587fe003fe4c1fe900fdd107e2d03e22c1e0cc0df1d05fd8a247f50b12282bd4c0bf4602e6b007f9801ca4,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7ffffbffffdffffefffed7ffef3fff79fffbcfff847ff24bff925ffa1cff8d67f8603fa141f94dcf9f8a7a029ba58ada89b0b24be411c313e618568aa173a305ef0816be403db600eaf,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001fffeeffff77fffbbfffddfffb8fffa67ffb1bffd8dffdb8ffcc07fcfdbfe7edfdbf0fe47a7e670be7445e7b3cee5066c552b149d5285706e3561df4e0a19b023b5e0b80302c2680a1f401b300070e,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff9ffffcffffe7ffff3fffd9fffb6fffdb7ffe93ffee9ffe90ffe9b7feeb3ff6bdff336ff4dc7f7783f963df8914fa4db7afefbb5569c1fbece09055516201800ae870340270fb8084a22c121ce059a8014d5804c7000cee00393,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffe7fffcbfffcdfffe6ffff37fff2bffeb9ffeeefff627ffa2bff8d9ff984ffaf97fc353fcf5dfcebcfd94b7e4cd3e4451e96e8eda5970057b3f469675f288d5230d6d9066044dd8217f49077e901e3ec08abe029530093b8020f0005b4001b9,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffaffffd7fffebffff5ffff4fffef7ffef3fff41fff92fffc57ffa9bffb51ffcccffdd57fe283fe58dfe9daff08e7f2c13f4dadf6ff2f92f47a0013b241dc3fecd00de5c0d9a56e38d57d24a0e71917a0779502594c0bec90341300f0bc041a00134000440000f3c002b6000de,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffefffff7ffff3fffe5fffe8ffff47fff73fffb9fffa0fffae7ffbc3ffd8dffe44ffe8f7fe86bff059ff4c2ff7f57f7f2bfa371fb5dafccf87cf5dbddee9e3040ebaea6e0f9b3a75d6429099c9333dd893c97c64e7c249250a245038fcc10374059560148e00712801db200885001d5800678001360006c,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffffd7fffe3ffff1ffff6ffffa7fff7bfff89fffacfffd07ffe03ffe61ffe74ffed97ff293ff7c5ff93cffa307fb7ebfcecdfdb12fe2117e76b3eee71f25bcf577977e5f39ef41b7c3ec8e26591f7251b14dbf464e5281b8a9894c203251e0fbb104f4c81a02c07d6e02631009ec00353400d82003e3000d58002f80009400036,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffefffff7ffffbffff1ffff0ffff37fff83fffc1fffd2fffd57ffd6bffe6dffee4fff3d7ff82bff7e9ffa90ffc207fd19bfe015fe5fefec187f1f73f5939f7d3cf9d827b7cfbc8e2dd7bb4e2bca6a10eb064a552144893ea3444d12ae60673b624ac80cc51842348151ee070760237c00b0b8039d600f2e0048c8017e0005ee001af0005b000144000440001b,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffffe7fffe3ffff1ffff6ffffa7fffb3fffadfffbefffd87ffe63fff05fff30fff457ff7ebffaf9ffc44ffd6f7fde33fe6edfeec6ff4197f6bc3f9091fb260fc4dc7d4b63e0ff5e7efcef13d73ebfb70ba59c0fcba1944f8682043a0c4b52468641925a09159c3156410f1205e3f81cdd009cf60347c00f90805434018520072e00218800adc002a8000c300029000094000220000e,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffefffff7ffff3ffff1fffeeffff67fff9bfffbdfffd2fffe37ffe2bffeb5fff24fff7e7ff9e3ffbe5ffc5cffda57fe56bfee7dff282ff6ad7f8593fb685fc610fd7547e11fbec26def5d0f545077df8ba6f85bcf14d60fa5f713ab9b11199b0746da2954e9088a85522221d7b0b235040e08150ee07f5d023ee80d788042d6016f80067f8026a40098e0033e000ed0004c00012600054000118000400001000007,
+ 0x800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffd7fffe3ffff1ffff6ffff97fffa3fffadfffc6fffdd7ffe9bfff15fff52fff7c7ff9c3ffc09ffd54ffe407feabbff059ff516ff8c47fad9bfc4adfd5b0fe1f47eb36bf1589f5146f88937aca6bc2e7dd5d96e311a6b8c6b242256cf309bdfd402a3194bd8958f23815914b5e073ba82a1b80f2710523981c8480a07e0338b0115700604c01de800a0e0030f001030004740017b0006a8002240008400026000080000200000800004,
+ 0x8000040000200001000008000040000200000fffff7ffffbffffdffffeffffe7fffebfffe9fffeeffff47fff9bfffc1fffd0fffdf7ffe3bffee1fff4afff867ffb13ffc45ffd5effe167fec93ff395ff6a2ff9607fb733fceb1fddeefe7767ef363f4281f7c18fa5787be9b3d3da1e1d9aea451714ab36262d946a8b939e516d4218838d74ba542ea1f0678bb1304631e186b30905e0352041218206650023c500c9180423a0159f007db80284800cba0044400164000664001fc000a60002e0000ec0003a00010000038000100000400002,
+ 0x8000040000200001000007ffffbffff9ffffaffffd7fffe3fffedffff2ffff77fff83fffa1fffc6fffdd7ffe93fff15fff4afff7a7ffa83ffc71ffdc4ffe777fee2bff355ff768ffa9f7fc4ebfd559fe1fafec647f28cbf6a81f9790fb75e7cfa6bdea25e89d8f03a4756b738abd9b16becc8ab5d914a9ca511d78071aea2d14b119a4c6805e276bc0ed190552181f1760b69204160817170081ee02d62010220055a401ce600a33003658011b40058400200000930002f0000e60004a0001480006c0001a00008000018000080000200001,
+ 0x7ffffbffffdffffcffffd7fffd3fffe1fffecffff47fff83fffb1fffc6fffd67ffe03ffee1fff40fff8f7ffaa3ffc49ffd56ffe6c7fedebff4e5ff7f2ffaa97fc133fda71fe512fef237f2fdbf7a05fa59efc6f27d342be4235ec98cf3c2b76d4b3a5851c03dad88b063c322ea90d47bb092647374d19746288c7b43930f13ee08807e82d748125dc06040825b180d3e2053cd019dc809e340376601477006318026bc00bd00048e0016580078000258000e80003980014c0006400020000090000300000c00003000010000040000200001,
+ 0x7fffdbfffe5fffeaffff07fff5bfff99fffc0fffd97ffe43ffec9fff2afff6c7ffa73ffc91ffda0ffe5c7fedfbff41dff85cffb137fc8bbfdb69fe774fef157f5233f8f45faeecfc9be7dcaabe8399f01bef52c978cecbb49d5ce460dec3f6a4fcb210856dbe8a43e64730c1ccb50b8bd2495fa1c4358b0b7042d2e18e7b097c803967414ecc078ba02dd201077805fb80229d00bab8045940195000832002de8010ac00570001f10009a80034400118000610001a0000940002c0000f000040000180000600002000008000040000200001,
+ 0x7fff4bfff81fffa8fffca7ffddbffeadfff30fff647ff9a3ffbadffd3affe547fee73ff3d5ff78affab57fc6fbfdb81fe8befef0e7f5253f8ef9fb3bafceca7de96be9921f15d8f672b798f63bc53dd47bce2f2a6d61db416e182d1eb15434efd8a18de0de7f65942622b958dc33c573982119b0c99104d7dc1ca1a0af0b042f981795008d960355f0130f007214027f800dd400527801e8400a2000369001460006d800260000cc000410001680007e000260000b80004000014000070000200000c0000400001000008000040000200001,
+ 0x7ffd73ffe61ffef6fff5b7ff993ffbd1ffd08ffe077fec73ff331ff802ffacd7fc51bfd9d9fe7acff04c7f5c53f9101fb638fd0977e1533eb8c9f287cf74cb7a2d83c429dd9c64e65966fc0035b32194970bcbed55db5259881015706aacb2a7a590e8a86c40829cc210763867520262260ecd605b5d021cac0cf3604d2401c0080a7f403fe6016ef0084400308001118006400024e000c7800458001930008a00031800100000580001c8000a800034000120000500001c0000a00003000010000040000200001000008000040000200001,
+ 0x7ff7d3ffafdffcb0ffe077fe90bff1ddff642ffa3d7fc1fbfd9f9fe508fef437f4a8bf91f5fb3f6fd1cb7dee83ec561f281ef795b7a4af3c8e71d955ce8ea8708053684619b076c4d09580d1a8adbd12d7c7773c2f100942d7c779c632f72131eb87cfac2e6bc1356406cf602cd7810570067ca024fc00f46c052000214100ba60049fc019a8009f40034f8014a80070a002d6000e580055c001ca000b30003800015800068000260000c80004c00016000080000280000c0000400002000008000040000200001000008000040000200001,
+ 0x7fe7f3ff0a1ff5eaff9677fbd83fd539fe4f0fee827f4743f8a51fb440fcf097e09ebebef1f2d50f79a07aaed3c8345dcefae9cf6718f0b6f7b9a5f9cc6e365cc68aa5dcd29672804533602b95db6c8ed1a39d2416a5609128c3a09a1649308c6603787414dba081e603248812f18074d202c46010b70062840255c00dff00541801f2400b0a0041e0017d8008c80033a0012500064000248000d20004b000190000900002e00011000060000200000a00004000010000080000200001000008000040000200001000008000040000200001,
+ 0x7fb353fcf29fe0fcfec907f363bf7d8dfad94fcbc37de2dbea72df25d8f730d7a73d3c82addbf6ee973b71e3736f3d1a681ac90995d9f02b0c093490084a8938683179668984c43e594196b389f2284010819c1d09f3983f530190c809a1703b8e01719408fd003729014f9007ff40310001271006e28029e800fc8005cc0022e800d280047c001af000a98003a8001500007b0002a8000f40005c0001f0000b00003c00014000080000300000c0000400002000008000040000200001000008000040000200001000008000040000200001,
+ 0x7f252bf7641fa62efc7257dcaebe9515f1a2cf6fbf7a3f33c6dc9dc04ee918771d5bb73b2da79d2c999e5ef57ab9af13bede8b3a73a99498bb7ca544642b781b67c0b28c046aac1c5e20b74f8482681c85e0b4e20464301bdd80acba0422101a1080a1fc03cfe01786009420036500149800806002f88011d4006d200280000eb800578001f2000c300048800184000900003600012000070000280000e0000480001c0000a00004000018000080000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7d6393e6cd1f0160f6983797483c2a75d8f26e8c92707b9b6f7b5a3288c9e0f5ce8e2b982d37c548e5b33933d193744a4a8c46cde1b4b08bb36048d8e1f44a0ba3904e0ac1e78e0cf4d049d281efe80c18404f3701c5900be60045be01d4700a998043100192c00a7a0037b8017700089e0036a001308007a8002b4001170005e800244000d4000580001b0000ac0003c000170000780003000010000060000200000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x79458bbdcd1d6c22e655f7065bb67611a15bcc67025d73faaf081389288b0df3b03299140ca93aa45afa1d1560be9884ce561f8570cead05240420d020d619054a68220840d97c053a1021bc80d804052100207f00ce2804ee801f0c00bfb00490001cac00b2c0041b001938009e0003bc001670008700032c0012c000730002900010000060000220000c0000480001a0000a000038000140000800003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x6ee68b568059a2fcc2efc5a90829d1fd2f15484b54397fd9864b4a1d2643f911c8990baac44c9881f9b50cae28534f82236e0d5ab057208238080e05a05afa023bb80df4c059f00246100e0e8056c0022d400d750055300214c00c9a004f8001f0800bb800474001bf000aa8004180018a00093000388001500007e0002f00011800070000280000e000058000200000c000040000180000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x58b39a8b7b522f90807de37aca976e809df2042b9c1b7ce8b85404cef01edbc0cc4f05452021ea80def505a3a823d2c0e94405f65025cf80f0a0060de0261f00f4a8062c8025ce00f0c0060400255400ed6005b70023a000df80057a0021a000cd8004fc001ea000be000488001b8000a800040000178000900003600015000080000300001000006000028000100000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x328119677d48f6983f6f9197d48afb784639a1eae80bd6a051c6c2052a0daa8055a40251580ddac05f4d024dd80fa300607a0287a00f2000663802700010930062700294400f440066c0026a000fc8005e200276000e480060000228000e00005300022c000c4000500001d8000b8000440001c000098000400001800009000030000140000800003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x185ef8a498c435ac1c2d10bcbc04c5b81fba20d136054c6822f480e56a05cba0254a00f470062800282c010498066300295e010a6006a2002b04011020069d002a9001138006ae0029d0010c80066c002900010700063000268000f40005d000248000e400056000220000d00004c0001e0000c0000480001c0000a00004000018000080000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0xac9d8465f81d2880c1c204f51820b800d64c05752023e780ea1405e860267000fb800649402928010d40067b802a4c0116a006cd002bd8011b4006e8002bd0011e0006ec002bc001160006b8002c000114000660002880010400062000280000f80005c000240000e000058000200000c000050000200000c0000400002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x496081e9a40cb1a052560220a00e1ec05a34024f300f538062840280e0107800695802a8801140006d3002d200124400710002e400128000740002f00012e000760002dc00128000750002e800128000700002c0001180006c0002a00011000068000280001000006000028000100000600003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x1e4700cc7c052a80240100d65005d780256000fd30060c80298801022006f00029f801198006f8002fd0011700076c002ec0013c000738003100012c0007e0002f0001340007800033000120000780002e00013000070000300001200007000028000140000800003000010000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001]
+def tab3 : List ℕ := [
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000e0000,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001f8000c4000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007fc003fe001d500096800,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffe00fff007f5003ec801a4e0073f00,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffe07fff03fff81ff540ff2c07ddd03ae981555c04f220,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007fffe3ffff1ffff8fff8c7ff9c3ff7a1fdef0fd6887a14634d4710b998368ec,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007fff23fff91fff58ffe5c7fe27bfd1bdf95bef7c1f706bfab0b7cbb98e21d57,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffff3ffff1ffff8ffff47ffd0bffe3dffd06ffb5e7f96bbf68c9f0542eb744622dc216d308126a155e4,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7fffb3fffbdfffd2fffa27ff6c3ff835ff440ff1387ea48be3431da142d179f4d9af974cb4505140c56c,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffff3ffff9ffffaffff77ffef3fff1dfff2affeb77fe703fe6b5fddc2fd6357c7fbbbe7b1b2278af1663a1b60fc9d031e84074df,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffe7fffc3fffe1fffdefffd47ffc8bffd01ffc68ffbe17fb433faf11f9b78f8ba677628b70de96d58c83a742727b09b81c1c7360402a,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffaffff77fff53fff95fff7efff6d7ff653ff699ff530ff4d77f3493f2935f06caef5b06eb8e2fa97d1ec005dcee1999205f0c81069602444,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffffd7fffe3fffedfffe2fffdd7ffe13ffe6dffe2cffe2d7fe32bfe1cdfe0b2fe0317ddb4bdcc69db124dc4d85f94c25380cca0b23c7c70f4b8035a1808ce60133a,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffff8ffff77fff93fffadfff96fff9c7ffab3ffb05ffaaeffb0b7fb02bfb03dfb042fb0d57af88bb2049b65f4c03024c75a1b237487be225faf0910281e7c404d1a00a83,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffeffffe7fffebfffe1fffe0fffe67ffeabffec1ffeb0ffee87fefc3ff075ff0caff2007f204bf2ef1f332cf3fb6749d9b5f38d788fe980a636a4611e0ec5328015f7f04fcc010368027ae00571,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff5ffff6ffff97fff9bfff9dfffa4fffb87ffbf3ffc41ffc84ffd097fd303fd659fd930fdc307de2c3e1361e364ae6ab16a173ae6fdd2c8086ee6624ef50b573031e8c0ca1d02c2c008c34014ea002e8,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffeffffd7fffd3fffddfffe4fffe97ffea3ffec9ffefafff2b7ff39bff515ff68aff7877f836bf9121f9b40fa58d7af7e3b93c5c347ace392596c7a42848d656048c8a16cc8069f501bcec06caf016fe00479c00a740017b,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffff3ffff5ffff6ffff77fff7bfff9dfffaefffba7ffc13ffcc1ffd4cffdb07fded3fe3e9fe77afea437eccebef5c9f1520f375c754f9b7373d9076cacd8f45a2e19fc108f11e2df610dae583d0f00f73e03ad700c2400255c0055e000c7,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffc7fffd3fffddfffdefffe27ffe8bffee1fff0afff307ff4f3ff719ff86eff9927fa713fb63dfbf48fc9017d109bd89d1dee56e54526aa0f2fe0c945aee829c53056090dea4571741ad0807a12820ec80814c01e2000616001290002a200064,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7fffebfffedffff0ffff47fff73fff8dfff9cfffb17ffc23ffce9ffd5effdd97fe3abfe8f5fec78fefc87f26a3f4b35f6740f82b9798a43ad09dbe500cdf4f5b3aa268010f442a5ac4b1fa108a724033c880f58204399811c7c0442800fa50031c0009740015400034,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffffbffff9ffffaffffb7fffbbfffc9fffd4fffdf7ffe5bffea9ffeeafff287ff54bff749ff8d6ffa437fb573fc309fcdd2fd7117de9ebe4b91ea156ee9f7726cdb5aff986a46aa74246c261bbfeca3afa392f812fc985faec1cbd8083c00234580917c02224007bf0018500049c000a40001a,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffd7fffe3fffe9fffecffff07fff3bfff69fff8afffa67ffb7bffc6dffd32ffdd37fe403fe999fee0cff1c97f47fbf6c8df8962fa1d47b4dbbc55b1d2b0addd0266d152e244d3d49c81fa5326e89287e46798e22b1b0b0af83621c0fc32046960127f804b240115a003e8000c2800250000520000e,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff1ffff4ffff87fffa3fffb5fffc4fffd27ffdd3ffe5dffebcfff067ff3a3ff681ff896ffa3b7fb62bfc699fd27efdc6a7e3bfbe9fc5eebf4f2c4575dc0b87a65a78ecc19b4551e4a402d4e711858e3e2041a8b52343c65a139580601601cd74082b6023dd0093b80251400870001e40005d80011c0002800007,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffffbffff9ffffaffffc7fffcbfffd9fffe2fffe97ffef3fff35fff60fff897ffa63ffbc1ffcb8ffd7b7fe0cbfe835fed80ff1ab7f4d33f76b9f94fcfadbb7c0a83cff11dbc26e54016c90732465d6939e9c69140d9519bab49bfcc38a1013beb06a880227a20ad610341380f47c043ea01260004aa0012900042e000ef0002e00008c0001400004,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffd7fffe3fffe9ffff0ffff37fff63fff8dfffacfffc27ffd13ffdc9ffe58ffec47ff11bff4b5ff768ff9757fb053fc36dfd18efdc837e5163eb879f087cf468b77672b9b719b7d7ecd5fb5d683a9204516d2c715f82c3bd1092285f8522147c0b37b83a8981283a05a8b01ac6807b3c021a800901002420008f0001fe00072000160000440000a00002,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff5ffff6ffff97fffabfffc1fffd0fffdd7ffe6bffed9fff24fff5e7ff86bffa61ffbd2ffce47fda83fe3e9fead2ff01e7f4043f7025f9378faf2c7c3a93d3691df504e866c6f315344cc9809daabce84a24d9ed400c52124beab1c2e98a1c143842613093063a801fdcc09d3802f6a00dc2003e7c010da004790011c800460000f8000380000b0000240000600001,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffffbffff9ffffaffffb7fffcbfffd9fffe4fffeb7fff13fff51fff7efffa37ffbc3ffcedffdbaffe557fec33ff189ff53cff80d7fa0fbfb9f9fcb9afd96a7e345beae71f070af4bac77cceba2e85be3b2d2d1b6162cabf701328dc81b5734a3594bee07d87a2e6671074785bfcc1eefc0a3d50344001074804f54017b4006c3001e5c0081c0022300087000214000760001b000050000100000400001,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffcffffd7fffe3fffe9fffeeffff37fff6bfff99fffb4fffca7ffd8bffe3dffeb8fff147ff54bff839ffa4cffbd97fcf5bfdc81fe5d4fecdc7f1eebf5b8df877cfa8897c0693d2575df62ee8fd86ffb0350df58a90eb34034f21aa1d5f8dfcd65989022a758d063c4c19e1b0e50960c832f2410ca40570601b598087380285200be40035a000ef0003f60010a00041000100000380000d000028000080000200001,
+ 0x800004000020000100000800004000020000100000800004000020000100000800003ffffdffffeffffe7fffebffff1ffff4ffff87fffa3fffbdfffcefffdd7ffe73ffee9fff36fff707ff993ffb65ffcb0ffd9e7fe483fec1dff19aff5967f8743fa861fc084fd21b7dee6be8329eefdef3ea4777d1ba1271bec6ad3e0562bbd2d05fd3ff3a89eee399fc17551092b583804d14d2d078df42ac900ed130506f81aaac08a6802c0000dad00426c013aa005bc00199800718001de0007d0001e8000780001a00006000018000040000200001,
+ 0x80000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff5ffff8ffffa7fffc3fffd5fffe0fffea7fff03fff4dfff80fffa77ffc13ffd39ffe04ffe987feffbff495ff7d2ffa2b7fbcebfd001fdd8cfe7567ee4c3f35e9f6fa2f99a87b79cbcd3d9dca4ce7aa76f71ab4ea018b590b4ebf50caaa318acecbbe60f1e2695c0ef35c5a56a215670c06a843f8c1785607ff502a7e80de70046ec01656006d48020f8009a6002cb000c600036c000e60003c0000e80003c0000e00003000010000040000200001,
+ 0x8000040000200001000008000040000200000fffff7ffffbffff9ffffaffffc7fffd3fffe1fffeaffff07fff53fff85fffaafffc47ffd63ffe2dffeb6fff1a7ff5d3ff8ddffaf0ffc717fd773fe369feba0ff19e7f5bc3f8c45fad96fc60b7d6f9be35d1ebe9ef2280766fab98689ba19ad1ef161e982ce4bd40e128c2d43b40e9881689cea43dab6177ab08d130336bc128ef067f60243240c3a4041a801566806edc022ce00ae300347800fc400492001510005c8001980006c0001c0000700001c0000600002000008000040000200001,
+ 0x8000040000200001000007ffffbffffdffffcffffd7fffe3fffe9ffff0ffff57fff83fffadfffc4fffd77ffe43ffec9fff26fff697ff973ffb75ffcceffdc67fe6fbfee81ff3b4ff7607f9ec3fbbddfd00efde617e8693ef8adf482cf80aa7a813bc3ce1d715ee48016db8434086d84accb21684fd4122eb28ede6862ba727f430fca3061a3024f470db4304fe8c1c94a0a0df0379b812f7c065480217600acc00373c01136005520019880079c00232000a10002c0000c4000340000e000038000100000400001000008000040000200001,
+ 0x7ffffbffffdffffeffffe7fffebffff1ffff4ffff87fffabfffc1fffd4fffe27ffebbfff21fff66fff967ffb73ffcddffdd4ffe807fef63ff475ff7fcffa6d7fc1fbfd4d5fe1f2feb0f7f1723f5e55f8fc8fb2717ca9e3db5c1e708aef1c274a8ab87851b0f32ccd505f6fa2ba86538c4888d173a611184a4c9e07c3edd51879a8958f83813a14a63077c002aba00efd2052fe01c4e8097cc032380105c0053c801a800083600282000c0000390001060004b0001480005c0001800006000018000080000200001000008000040000200001,
+ 0x7ffff3ffff5ffff6ffffa7fffbbfffd1fffe0fffea7fff13fff5dfff92fffb57ffcd3ffdd1ffe80ffefa7ff4bbff845ffaaeffc587fd793fe425fecc2ff2bb7f6d53f9af1fba42fd0197df183e97c1f0a66f599478fadbb4e2dce292df4466ac35b269b5770b4ab4ea4ca77218864e54005fb80271258fa14c6216c25c130e4960551cc1f2c20b42d0401f01680407c7a02a9800e4c004c20018dc0080c0028c800cd8003f0001340005b8001b00007c000230000980002c0000c00003000010000040000200001000008000040000200001,
+ 0x7fffcbfffddfffe6fffef7fff4bfff85fffacfffc77ffd9bffe61ffee6fff417ff7dbffa7dffc36ffd6f7fe3d3fecd1ff2d0ff7047f9d23fbcb1fd1b6fe0817ea67bf15d9f6022f94457b70e3cf4c9df68aea8b771e0936e105a220cc4e245b195a9848127c20815dc371581711ac9683e3c9ac17c9e09400438296152a007cae02db34105b605d830209900b59003dc2014f7006f08024c400bde003d200133000608001d40008f0002a8000c80003a00010000048000140000600002000008000040000200001000008000040000200001,
+ 0x7fff73fffa1fffc0fffd57ffe33ffec9fff2efff737ffa13ffc01ffd4affe2b7fec23ff28dff6dcff9cf7fbc9bfd241fe0e6feaea7f1aebf64ddf9700fb9397d0593e0159eab14f1dfb76afe39e959c0e06d78a8665e52ffd09626b4a0bb6477c19f247cd478258cba246450ea5405cb7c241bb0dd87053c081f3b20b7fd042d70180600884402fd40108d805aec01eb200a4c003640011cc005b6001d3000928002dc000de00043000140000600001c000080000280000c0000400001000008000040000200001000008000040000200001,
+ 0x7ffe93fff09fff5cfff927ffb6bffcedffdf0ffe9e7ff12bff601ff944ffb777fcf2bfdf15fe9caff1067f5e8bf934dfb6eefcee97df1bbea075f15ecf64bc7998bbbccf1d43c8e3b986de84b48c698d66cb953655160a660c10fc7675eb33223d14ec8c893923747f15ee388924034d541416c078a602cc041067005f160221880c160043c60178600812802bd000eb8004e20019a800854002aa000d900043800150000660001f0000900002c0000c00004000010000080000200001000008000040000200001000008000040000200001,
+ 0x7ffc73ffda1ffe6affef27ff4c3ff881ffafeffca77fdc23fe805fefeeff5427f8cdbfb2f1fcc70fdd977e909bf0b89f5d9cf94877b91fbd17d5e19beec49e734dcb7e3e5adeeeccac36047bacac514674e92834408eb9be994bd7084ef94206008d0fb8531762096d0c9c084d1e81d20c0ae02040458177f4087da030b00113e8060d80219a00b95003ee8015400071200257000c30003f400142000660001f80009c000300000f000048000140000600002000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ff70bffa15ffc0effd647fe433fed9dff3b4ff7dc7fa90bfc66dfd998fe69b7ef0fbf4d51f896cfb2137cc85bde699e9faef1c2a76c4d3a1969c3b60da1d2683fcb162d971032aa4264d1b0a27054f0c8867d0e2bc45123ee4772a43041513213878bd42eb4c11fcd06cc30290840f2ce059cf0209400bd0c0434a017fc0085d802ed40101000582001da0009fc0034a001170005a0001d0000940002f0000e80004800016000070000200000c0000400001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fea53ff1b5ff68eff9c47fbe0bfd46dfe332fecff7f372bf7bbdfa8defc6bf7da773e778df0004f59e3794a6bbaff1d3e9ce40af6e67d3508ed93c40bdfb358412a867dd2341a810cc383549811a4a23ec4354d1b8980b1db046e0c1be6a0add8842f9c1984e09a29039a281559407d5a02da601071805e300215c00bbc004148016a0007b8002a0000e18004b80018c000830002a0000d80004400016000070000240000a00003000010000080000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fcb53fdd69fe948ff1147f6363f9949fbcbcfd4027e343bed475f3d60f81eb7aea13cbb59de908eabf4729463796b1ac620cc8cd60ac92d27a14cf5a972c34390d9db5d4cda6a5797024bf78f339063502280e00ff70064af0274840f2bf05cdc82333c0d38404ecd01d1b80aa8403dfa01655007fb002d5000ff00058f001ed000a940039a001370006880022c000b60003c00013800064000200000a000030000100000600002000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7f84ebfafb9fcba4fdded7e9d73f19e5f6ae6f9fb07c1f23d82d5e68a6efccf75bfeb98e25bf992d81d767840311e3170e34ab0594e31a233a24fa07c6d2ff2ef7e93e9a8852c436f80166a28908dc39a5e16c1408e4a8371c81527a080cd0309981233006c20027dc00e930054b401e7c00aea003de8015d8007a0002a7000e9000500001b00009200030800104000540001c000090000300001000005000018000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ee193f47a1f8894fb3667ce9cbe07f1ebd0af338477e25bae8a5ccdbee05366c651b40c5d8bcfcba86c56b7127e49920aa68117e38aa8989c5ca7e1846fb81d7638c29144eed61fe1b0caac05057c1f5140c33a04ad581caf80ad22041610184a8090b4034f801374007058028ac00e7c0052c001d0800a3c0038a0013a0006b80024c000c60004300016000078000260000d000040000180000800002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7d89f3e6d89effacf5d587991e3bf401d7720e6bce705e43665d5a2564c76e65e2b0abfacd44b2493d95426089d6228cd34858571258b48fc324689d62af23117358705242cc9011b3e06efc02b28010a7206607026c980ea60057d4020bb00c1a004730019fa0096f0036500137c006ec00273000db8004cc001a800093000320001100005c0001f0000a80003800012000060000200000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ab5e3cacdddeb46eb40b732633816cdb2978d10a463c0b2f2a216127aa35e74a9d621a138ef3d868ed12d6d3936c088342436d6516ab30946b43c3081831609a3683cf8c17eca094fa0399a816204086ee033210134080732c02ad200fd3005cf0021ec00c4e0046f00197000910003340012100065000230000c2000430001700007c0002a0000e000050000180000800003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7569839794dc000ad90d268784b1e5e97a032b1390522ad25a4c5106da799a035966975194a05dc4427a1ca6c0beb984e9842019b0cfeb8538102146c0d286052af8204000c7d004cef01d6e00b2f40439c019690097b80385c014ce007a3002c9001030005d600219000bf8004400017e000870002f0001040005a0001f0000a80003800014000070000280000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x6be55b3f3518cb5abc06c5819ea8ee012c04a882953ccfa1aed1cbbb78513032290f0ea37061ada28984109f386cad82bc8a11a0206fe682c6c81165206d1302a27010538063c00263200e6b0057540209c00c3800482001ac0009c6003950014b800784002b0000f7000578001f0000ae0003d00015000078000280000e0000500001c0000a00003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x5d762abdb9d45e1c95adf43f1c9e774cd7ffa5e9bb28f89918f18773003214314db9089d543874016f470944603b6e017aae095da03aed0170a408f48037610154900824403186012be0070d802a4800fbe005d800227000ca80049e001ae0009b8003800014000072000288000e4000500001c0000a00003800014000070000280000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x49c9d2180ccf093e6ab6b2ed1d1453088bb563b756191358a7b54458f21ca1a0bb1c84bed81e9c00c41b04e1381ee640c28204c2101da280b790046b801b1c00a57003ecc017b6008eb003560013e00075e002b8000ff8005d800220000c500047000198000920003400012800068000240000d000048000180000a00003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x34bf2972ce4a14c2457c81da6e0c8bec543dc2311c0e7ed05f34026cde0fb8d0654e8288b41023e0663f0284180fc60062640262a00ebb805a9c022a400d31004ff801e3000b560043e0019400095c0037400145000770002b4000fc0005b000208000bc00042000180000880003000012000060000200000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x21e068e85706246c2973611436072e202f2ba135ec07db0032fe8147180835503410814b140820003327013e4807c3002fd20127e00710802b50010660063c00257000e2000542001f7000b980045000194000950003600013c00072000290000e8000540001e0000b000040000180000800003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x1458a88858438b4c1770a09a1603eecc198f00a53a0426581a8e40a91e042f901a6980a5ec040d40193d009c8003c6401736008e400363001498007ca002ef0011a00069800274000e9000560001fc000ba00044000190000900003400013000070000280000e000050000200000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0xb5df04af081eb460c83d05132820c340d2880542a0217d80d454053c8020ea00ce180505801f2e00c0f004a5801c8800ae800428001938009880039800159000810003000011e0006a000270000e4000540001f0000b0000400001800009000030000140000600003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x6204827e3c1027006835029d6810b8006a7c02a37010ab0068e40291a0100b0063d8026b000eee005bf00234000d7800520001f2000bc000470001aa0009f0003b800160000840003000012000068000260000e000050000200000c00004000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x32378144d0081e603415014a9008394033cc01478007ff8032380137c00798002ed001220006f0002ab0010380063400258000e400055800204000c0000480001b0000a00003a00016000080000300001200007000028000100000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x195f80a2380409a019a300a22803fec0191c009d4003d58017e00094000393001608008780033e0013d000788002dc0011400068000270000ec00058000210000c8000480001c0000a000040000180000800003000010000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0xc55004e5801f0200c3a004cf001e2c00bc800498001c9000b0c00444001a5000a18003dc0017a000900003680014c0007c0002f0001180006c000280000f000058000200000c000050000200000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x5f380259c00ecc005d000246800e340058800225000d4800520001fa000c20004a0001c4000ac00042000190000980003800015000080000300001200007000028000100000600002000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x2c8801194006dc002b10010c00068800286000fb00060800254000e400058000218000cc0004e0001e0000b0000440001a0000a000038000180000800003000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001]
+def tab4 : List ℕ := [
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000f0000,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001fe000e1000,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ff803ffc01f4a00c5d00,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001fffe0ffff07fe903fd681e5be0adf70,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffffbffffdfff4afff1e7fb9abf3dedc819e8f9c1,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffd7fffd3fffbdffdd8ffd087f50d3e1179a55f476ab9,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffff27fff23ffe55ff976ff5f77e2f4bb977573dd45c33a,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffff4fffda7ffcfbffa41ff09cfe6947c13cb8365542d0247c94,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007fffdbfffe5fffcafff967ff61bfedadfda06fbfaf77d4f3314c909e2e34ad3,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffd7fff9bfffa9fff5effef87fe57bfd2e9fae56f794f71c2ead6bd0d7f6226ca3,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffaffff57ffef3ffee5ffe2affd447fb98bf91b5f4d46ef19368771268398a610c1b005,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffff3ffff1fffeefffe27ffd7bffd11ffb7aff97c7f60abf1755ea758e2e485db121ffa547e65012e4a,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffe7fffd3fffd5fffc4fffb07ff9a3ff821ff4aaff0407e99c3e1a55d7aaed07c35058b1934185b22c0c8a1,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffcffffa7fff93fff89fff68fff427ff12bfed5dfe684fde417d35dbc7d0dbd312bada84339f938554414e008616,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff9ffff2ffff07ffee3ffec1ffe7affe2f7fdc43fd3a5fc698fb86f7a8a039bb21969a4a041c3579e0e58202c6f20554f,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000ffffe7fffebfffe5fffdefffda7ffd63ffd05ffc7effbe97fb0f3fa089f8b82f77ac7663535f94969afa85d0d29a130a684c1e29a036c0,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffc7fffbbfffb5fffa8fffa37ff993ff8d1ff7c8ff69b7f500bf3455f1790f032e6fb9fb0bb9d33c4c6a4be1ec69872d4c1380c02192,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff9ffff6ffff57fff53fff45fff36fff2a7ff16bff005fee28fec157e9943e75a5e5b22e57376707b2ac8ecfe94e526fd1660504e9200c9fe014cc,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7fffebfffe5fffe4fffe57ffe4bffe39ffe22ffe0c7fde7bfdc11fd8fcfd5e87d2f3bd1741d1e94d542e5b823a3e4a4c859c3cc160f79d0333fc07cfa00c5a,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffc7fffc3fffc1fffc0fffc27ffc13ffc01ffbdeffbba7fb843fb4d9fb0fefae367ad37bafca9b64eec12444ee5d1d3d6499ba02bf090a95502150c04da60076c,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff5ffff6ffff67fff63fff69fff6afff6e7ff6e3ff6d9ff6b6ff6927f65c3f6349f61f6f64a676c8637b09d8f67aa7f3f40e8e96a8c4702761e41306e7c014b7c02e440044b,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffffe7fffebfffe5fffe8fffe87ffe9bffea9ffeb4ffebc7fec13fec51fec66fec897ecacbed0f1edc6eef10a70efd335c6d61a508d91a33d29911c4850348148f0047a280ce3801bc000283,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffb7fffbbfffc1fffc4fffc87ffcbbffce9ffd0cffd297fd403fd559fd68cfd8007d9b9bdc249df5d2e3894686b02daaf52bbc471b64275af0c4b1036a860d57a02c78807b28010040016b,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffff3ffff5ffff4ffff57fff63fff71fff7afff847ff8d3ff949ff9a4ff9fb7fa463fa921fade4fb3597b9a7bc14a1ca236d3ef85df0b275b90f600c58a061d1ff08a7bc24b9c0897301b8c8049d000954000d0,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffffe7fffe3fffe1fffe4fffe67ffe93ffeb5ffed0ffeea7ff003ff135ff238ff3307f417bf5041f5f80f703378268b96391aabfebedbe511d82061ecc035441b761486385d04017984054d401066002a9c0053e00074,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff9ffffaffffa7fffb3fffb9fffbefffc77ffcd3ffd29ffd6effdad7fde1bfe111fe3bcfe6477e8b9beb33dedb9af059d7308035b1c58331ca6aaa43c4619caac91cae2f8480e2de03d97c0f0700342c009c68018bc002fa00041,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7fffebfffedffff0ffff27fff43fff59fff6cfff7f7ff8ebff9b5ffa60ffaf87fb7c3fbf4dfc638fccd67d333bd97c9dfaa6e5b6c6b714b0a64151caa8b28335f21138c3c6944c20c0f095b70270cc092f601ede0059e000de0001a200024,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffd7fffd3fffd5fffdcfffe17ffe5bffe91ffec2ffeeb7ff0dbff2adff442ff5a57f6e0bf801df90c2fa0807af653bd94dcae0ed711b61c91aac0cd1d0567052a2996d0e66204a35416274061718188a005974012440033e0007d8000e800014,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffff3ffff5ffff6ffff77fff93fffa1fffaefffba7ffc4bffcd5ffd46ffda57fdf5bfe3b1fe76cfeabc7edb23f0639f2d9ef51fb7734cb918c1ac46cc317155a67a3f540e550a564cf1e84c0a1b4831f020e55b03cd080ed200347000a6e001cf00044c0007e0000b,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffeffffe7fffe3fffe5fffeafffed7fff03fff2dfff4efff6a7ff813ff945ffa42ffb187fbcdbfc6a5fcf24fd6ab7dd593e3579e8b50ed7fa71b5b3554a1855ecab9f64888f9d3640b267c404c415cd306efe82104c09280025a2008e9801eba005fa001040002600004600006,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffff9ffffaffffa7fffb3fffc1fffccfffd57ffdcbffe2dffe78ffeb97feedbff191ff3d6ff5c07f760bf8c75f9fe2fb0e27bfbe3ccc19d8088e1aec69bbdb03e7954b56908b53a984169854841da2da3b0edcb048d9414ebc059df016698052b001166003500008d8001480002600004,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffeffffe7fffebfffedffff0ffff37fff5bfff79fff90fffa47ffb4bffc19ffcc6ffd527fdc63fe261fe75efeb977ef29bf238df4d7af717e7903fbaa51dc0096d1bb25fb12aa4cb5201be7582b2db9610ec1c5f0f21f9ab09ed502f0d80d19c036b400d4b802fec009e0001d90004e0000b40001400002,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffaffffc7fffcbfffd5fffdcfffe37ffe8bffed1fff0afff377ff5c3ff7a1ff920ffa5c7fb5e3fc345fce64fd7bb7df943e6329ebc26f069a744243763219def6bc8f5534cba37fcce86665af7b21f720c12f84142414ebf065a201d2d807e46020190079d801ae00056e00100000298000600000c00001,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff1ffff4ffff67fff8bfff9dfffb2fffc17ffcdbffd79ffdf6ffe5a7feaabfeeb1ff1f2ff49b7f6c8bf894dfa10afb4bc7c50a3d2829dd89ae67766d903b313a973baea426b4606c9cbd90b4f60441f0187bb8864242bd020d99a0401d811e7c04b8c012c40045c000f1c003000008c000168000340000600001,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffcffffd7fffdbfffddfffe4fffea7ffef3fff29fff54fff777ff933ffa91ffba8ffc847fd34bfdc25fe34cfe91b7edd43f1b01f4d5af76657979e3b24bdc769ad7d5a644c52d7de140b6488b0b3823c16280c86256309ac10d7085932c1c2d8087c8026e780a96c02ba400a9d0026b00083c0019e0004a0000c00001c0000400001,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff5ffff6ffff87fffa3fffb5fffc4fffd17ffdbbffe35ffe94ffee17ff1cbff4bdff70eff8e77fa603fb8ddfc7fcfd42a7ddf73e5da5ec2b2f13287527eb83abda91d8c4f8059197a72f210afd86dbe82b6d190839c606dc21bf00b50503a1b411d5e053b0017650063a0019220060000158000484000e000028000068000100000200001,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffcffffd7fffdbfffe5fffeafffef7fff2bfff59fff7efff9a7ffb13ffc21ffcf8ffd9f7fe223fe88dfed98ff1967f4bf3f7429f941afad7e7c198bd1715ddd28e762e6ea88b415198080aad3da4bec42040acd3dea53e451ffc10bbafc42288166750748502456c0adc0031b600d958038a400e060034a000ba0002680007600015000038000080000200001,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffff3ffff5ffff8ffff97fffb3fffc1fffcefffda7ffe33ffe9dffeecfff2a7ff5abff7f5ff9beffb237fc383fd109fdba4fe3f87ea81befa51f3abaf6d0779404bb1f9dc8b0ed9a53660b62ee68550d6a9327a3e5f1999594a22fc3dfe016d66081ad02c4ea0e922049bc0166b0068b001d4f007d9802024007d4001cf0006500014c000400000b000020000040000200001,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffd7fffe3fffe9fffecffff17fff4bfff75fff96fffae7ffc1bffd05ffdb4ffe3b7fea3bfef39ff312ff60e7f85dbfa295fb8e0fca367d7a5be2095ea052f01c974b4f3820c1aa18cc6d085ae9ea89b5d1a8c47751230d1413527c763de2bac90f91f855b501c70c0919d02ce500d54c03ce8010b6004650011b00043e000f8000358000ac0002200006000010000040000200001,
+ 0x8000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200000fffff7ffff3ffff5ffff8ffffa7fffbbfffc9fffd6fffe07ffe7bffed9fff1efff547ff7dbff9c9ffb40ffc607fd3b3fde35fe644fec777f13b3f4e5df7b62f9de17b82d3cc195db0cae62516e41d34163583056b01fc4e4c021e86ce452c5d35924dc18e1bc85394a1deda0a5c483779411efc059a401b06807dc00233a0097f002750009c00024e000850001c80005c0001200003000008000040000200001,
+ 0x800004000020000100000800004000020000100000800004000020000100000800004000020000100000800003ffffdffffcffffd7fffe3fffe9fffeeffff27fff5bfff85fffa2fffba7ffcb3ffd85ffe20ffe957feedbff301ff62aff88f7fa61bfbc49fcd2cfda0b7e3d4beb425f0df6f517e783d83a9061c4208d7966654e72ec6f95292895a344073a1affb8afb6c4554a1a84289d3b83872e13a19069c88227fc0ae3c0353800fb70047bc013be0053c0015580053800138000460000f0000300000a00002000008000040000200001,
+ 0x80000400002000010000080000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff5ffff8ffffa7fffbbfffcdfffd8fffe27ffea3ffef9fff3afff6d7ff91bffad5ffc20ffd177fdd0bfe5c1fec54ff14b7f509bf7dd9f9ff4fb99f7ccdd3db391e5dd0edae7735c8b76f25a4eb0c4c1f5a57e28a3111dc6a7a7883315714b658827f031e201280f86a918253780c9c50425081523c0688601f4d009130028bc00b08002e3000ba0002d0000a6000250000800001c0000600001000008000040000200001,
+ 0x8000040000200001000008000040000200001000008000040000200001000007ffffbffffdffffcffffd7fffe3fffe9fffeeffff37fff63fff8dfffaafffc07ffd0bffdcdffe5effec97ff18bff539ff7f6ffa047fb8d3fcb2dfd8e8fe3317eadfbf09adf4de0f80617a58abc0afdd4504e25756c38e3311c57b94cad2464d5b0a1c6ece62fa5f804268d58f223c5c642224350c590045324178ce07ca10280b80c7fc03c9a011d200514801670005fe0018c000628001780005600013000040000100000400001000008000040000200001,
+ 0x80000400002000010000080000400002000010000080000400001ffffefffff7ffff3ffff5ffff8ffffa7fffbbfffcdfffd8fffe37ffeb3fff09fff4afff7a7ff9d3ffb71ffca0ffd817fe27bfea31fefe4ff4217f7473f99c9fb57cfc9fe7d9203e4409ec630f24b5768bc399309bb426d2dd862f0d2dae2d4b3ec930a93fce51b05dcb27f447c681c18b8ab4703f81a16eab080c582c0480ea4804bd9017e380751c022e000a17002d5800c5c00342000d5000348000c80002e0000a000020000080000200001000008000040000200001,
+ 0x8000040000200001000008000040000200001000007ffffbffffdffffcffffd7fffe3fffe9fffeeffff27fff63fff8dfffacfffc27ffd33ffdf1ffe7effee57ff30bff679ff902ffadf7fc3e3fd401fdfe2fe8a47ef143f3ce9f7450f9cc17ba1ebcf4edde798e93a770c3bb5f9cd98600be5905741fa7413114bda773b13229714969483d063368513899073c5c29c900eb2f050a281af2c08c6e02c9300dc8804268013760058d0018980069c001ba000700001b8000680001800005000018000040000200001000008000040000200001,
+ 0x80000400002000010000080000400001ffffefffff7ffff3ffff5ffff8ffff97fffb3fffc9fffd8fffe37ffeb3fff0dfff4efff7f7ffa23ffbbdffce4ffdbc7fe593fecbdff1faff5cf7f89c3faa85fc272fd3e57e094be9c6df068ef52b1788e83af2d5c9e88dc5aa68e70314dd56d43ea64604a446207e30de7b65d07225fa30f21545e19423afb0d34484c4801ae08093e3031a28104280532a019f1007e400257400ad20030c000d580038c000ea0003b0000e8000380000c00003000010000040000200001000008000040000200001,
+ 0x8000040000200001000007ffffbffffdffffcffffd7fffdbfffe5fffecffff27fff5bfff89fffaafffc27ffd33ffdf9ffe88ffef17ff3bbff71dff992ffb597fca2bfd925fe400febe47f19cbf5c01f8bd2fae3e7c6e73d87b9e4ed4edaab73bea37ecb9ac30aca8e55e887ab70f539e5a8b14a3c5e519a3f4aa59e451ee1b6538a9b0c4029c17b36088d803041410a080599701d7b8097b802faa00ea100462801484005da001a1000710001dc0007a0001e0000780001c0000600002000008000040000200001000008000040000200001,
+ 0x800003ffffdffffefffff7ffff3ffff5ffff6ffff97fffb3fffc5fffd6fffe17ffea3fff05fff4afff7e7ffa2bffbd1ffcfcffdd57fe70bfee0dff31aff6bf7f960bfb459fca2cfd9e07e521bed2edf2ea4f6fa279d643bd5e9d3842e2b286cfa7b3d90185e16b4acf5267ba4edc903c6a6fea22f32e9379647db8831993132190737342a9520f5ce056bf01df400a1e6035850114f0057a001b1e008340026d000b380032a000df0003c0000fc0004000010000040000100000400001000008000040000200001000008000040000200001,
+ 0x7ffffbffff9ffffaffffc7fffdbfffe1fffeaffff07fff4bfff81fffa4fffbe7ffd13ffde9ffe82ffeef7ff3d3ff74dff9c8ffb8e7fcd3bfdbd1fe642fedbc7f315bf6e79f9a06fb8f47ced6bde3f9e908af087c75b27b93959b9abcd30e763bca2e86fd563aa9ac8f44c5d1dfaf0ccf5a55c69232480e1794587c421fc90cc7204b4081b1f20992b034f4011eec05f2e01eee009d800311800efa004790014e8005f8001aa000740001f0000800002000008000020000080000200001000008000040000200001000008000040000200001,
+ 0x7fffebffff1ffff4ffff87fffa3fffbdfffd0fffde7ffe83ffef1fff40fff777ff9f3ffbb1ffcf0ffdd37fe743fee71ff38aff72b7f9c1bfb989fce74fdd4d7e7cfbef3b5f4732f81a77aa573c67a1d9c7ae6e746fbb9359a759748abf22e587f2285c5921ae27fa61373261767349b9643f55b1941189dd3c3c64816a4b0851d82ff1410ed405dc201fd380a98403754011b60058e801b580083e0026f000b4000330000e20003d000100000440001200004000010000040000200001000008000040000200001000008000040000200001,
+ 0x7fffd3fffddfffe6fffee7fff33fff71fff9afffb87ffcd3ffdc5ffe6cffee27ff363ff715ff9b4ffb8e7fcdd3fdca9fe728fee957f3d3bf7861fa1fcfbf2c7d392be1c4deb978f258f76f543a140dc2b3ed8dea6760230bd5d6b19aa6b4f4b5cb2180d8ea19c645962a32091660c708882c99911547869a7c277be0e79a0534d81d67c0a2fc0376d012800060fc01f30009d80030c800ed00046a0014a0005e8001a8000740001f000088000240000a00002000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fff93fffb1fffc8fffd97ffe53ffed1fff2afff6a7ff973ffb65ffcc2ffdb97fe673fee0dff368ff72f7f9d6bfbb41fd038fdee87e92e3f0581f5526f8c417b22ebcc20dddc0ae9a08718d7b6c9b5a3496c685e5ce8baaea91389ea8c1ba3dbf09abc58b5dcc4be221f1158c7ad84eb341e7070b8e1044e5819358090f103328011bd0060ac0205b00aa40037000117400571001aa8008040025e000af000320000e00003c00010000048000140000600001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fff13fff59fff8afffae7ffc73ffd81ffe42ffec87ff26bff67dff95cffb5d7fcc4bfdbfdfe6f8feea67f4023f7bddfa560fc2297d609be3b61ed114f36ef77bc13a9e49c88d2dcb8a69d7db2469179f50af6b050507243ae9015f8705f23036f145208868f636ae815d1a088ca434a4613e6d0764802b2e00f7e80577401e5580a58c0378601250005f0801e5000982002ee000e300043c0013c0005b0001980007400020000080000280000c0000400001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ffe0bffea1fff0cfff577ff8a3ffae1ffc72ffd877fe483fece9ff2c2ff6d57f9aa3fba19fcff2fdf147e98a3f0c01f5b3cf916f7b652bcf4a9e013eeb47d72b16b78d21ab3a2cb8935ffb32cbe25497789585542d7b9d68e0cb9fe569ef243628edfe4600e0261860ed9285b058224940cb3604a0981a898095be033f8011bf805f7401f9400a480034b8010a000528001930007900023c000a60002f0000d80003c0001000005000018000080000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ffbdbffd21ffe04ffea07ff0cbff57dff8bcffafb7fc89bfd9d9fe5c6fee057f3b4bf79fdfa50efc2957d6bd3e4731edba8f3f997826ebaecf9cc088df1a56b6b633497d84050b57c453dc2263d1d1303879c28350f096bf04996e83f9a719ec30a6380418161964409aeb03a2141577607cdb02caf80fbfc0577601de600a1100356c011740059d001c78008e0002ba000d30003f0001280005600018000070000200000800002000010000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ff77bffa21ffbf4ffd387fe163feaf9ff190ff61c7f93d3fb635fcdcefddfa7e9083f0909f5ae6f92477b78fbd0871e123eec1e57350bb7fe09b0080ceb0a61fb82df89d5525c9c3e5469751f6f70dc9ba5f41b2879f90ec186f5d42d10c11f198708042b644107a4062958244f40d2ca04b5b01a8c0093780327801106005a9001dac009960030d000f50004bc001720006f000210000980002c0000d000038000100000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fee73ff3fdff7c6ffa617fc29bfd625fe388fecb07f2ef3f7311fa15cfc0bc7d5ecbe42d9edb8af413b7848b3b0cb1cda90e054e6c4b833e1a98a384b96085637fa79ec11f8b280a2d38b7998a24ca892246fa51d6b68c01104d27c1e84d0be38848fe81b9900a48603c6b815e0407cf202bfd00f458053b001c440096b0031880100c005220019e00081000278000c000039000110000500001600007000020000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fdcd3fe811fefbcff4f97f889bfaf65fc9c0fdb9c7e7afbefd3df54bcf8f4c7b64c3d0235e127eec4a17384bb82c81b24fcd0577631c1aeb4515c76aa0a2549221a0db98e8ef465ba22bc5c928dc47bef832f6914a47883cb833d201414b07aba82e390112ae064a10245e00cf80049040195b008b0802f0800fb40052d001af0008a8002be000db0004380014c000640001e000088000280000c00004000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7fb9cbfd09dfe01afea947f1a83f66e1f9a38fbca77d3a8be2f7ded1bcf3ca8782b2bb0489cdbb4e09aa6c974b421c18d370bb72d5791828756927870853603b3f199fca4b3c9e4c9f6202e30d51bc56ed022f300dda20569e42162a0cb1804c2f81c3400a4e003b790152d8077280296000e31004ce8019b800880002c6000e480048c0016e00072000230000a8000320000f000048000140000600002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7f782bfa53dfc388fd7da7e5733ee849f48baf88957b2a93ce3f1e039eebded735b5b821f5b2726d0b8f637f9af046d600a6a2ff94a9b5a1bb9cf0e846a1982e16e13be30856a8378eb16cfc093c803b03e173fa0909503775c14ffc07d9902e5c810e6c06162022a500c2d0043a801738007e0002a3800dfc004940017b00079000264000c00003b000120000580001a000080000280000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7efca3f54b1f8f4afb62b7cfe03e0cd5ebe58f321777d22bad7a9cc668e00716c6153415618d71cbbf29580b628d2612b7c287b4c3cbb81ad4a0bb26a507e82226d8e4b045e6a22674d0f74b062168266780ed8805aac8223040cbc004afd01b46009cdc037bc01394006cc80255c00cae004420016980076c00268000c60003f00013c000620001e0000900002c0000e00004000018000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7e230bec91df3658f7de87ac923cad81de5eeeae3172dab37e321b0a52cff88633c1aef5ed60550a39344b213221d4cf4e2c6c8112f768947e088bb4e3abf11861089fc504099819c9e0a2a903f564185d20942b037a8814aac0796402c1000fd10059d401f8a00af5003c3801478006e20024a000c10003ec0014400067000208000a40003200010000050000180000800002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7ca613dd961ea0acf2148773caba8669c9b62dea5c6bb29b3c3158b2c2bb09e57bd828c2f92bd5a885363d43b9b339cbeda852a472354c0ee9b4636f428eae10a0a86ac9c2a58410979066cd0275a00ee4a0592e0210280c1600460c0191a008e70031fc0115c005f800208000af0003a60013400064800208000a600035000108000540001a000080000280000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7a3c5bc5d01db8aae95367202b37712dacfdace27d625e22e91015da5ca28a34acbaa20cb8f53946d1832ff3f94d2548ee0a3c85a195268a7728445ee1b95b0affb8455cc1b0760a6a603f83817f2408eea034c101345806f80027e800e24004f6001b940097c0033b001170005d4001ee000a20003480010c000560001b0000880002c0000e00004000018000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x7665d3a0ecdc5a06dc7596a8d6332d6d8689cb8d1656b80a8508928e8e873da3ceda1b2378bf29e532ac23c068f2f8065f962a4b31156287064c2d06411d5f06fce02b554109e0064e5025e500e170052fc01e3f00aea803e700161c007c1002b1800ed40050e001b500092800308000fe000530001b0000880002c0000e000048000180000800002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x70ce9b6ca99a778ccb4b060eb22dda25582eca004149ad42193f8f23ea6c06c2fa1614c2b08f1c03cf1919a760aace04645e1c96f0b80e0494201cd940b3df0456001a7d00a03603bfa0163c0082a402f86011210061d8022a000c2400438001740007f0002ae000e60004c800194000840002b0000e00004800016000070000280000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x68ee73254457f952b555f5504ba781e122f64849903bccc9aae38bc5f8523352377b0f21d0662422a9d311957072d682e600128850754602dea811cc606d510298f80fa7005d700228b00ca780498401a740096f003560012b4006800023e000c40004240016400077000278000d00004400016000070000240000c00004000018000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x5ee38acd351500ea9c17647d46a0bb94ec3e6697442e9219458288ca703c1d5196a18aa108465ec1cd030bad184af041dc2c0bb42048ef01c2380ac180412e018770091a0035b4013a20071e0028ec00e9600528001ce800a0c003760012f0006700022c000ba0003d00014000068000220000b000038000140000600002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x52a9a265bb51a3348085539f3b99dd90b6cb44fe42228c50ec8446423029f471165b0724142e6de12aeb0771f02f05c1263a0720402bc9010aac064a0025a600df700523401dfe00ada003e5801630007d8002bf000f4800548001ce0009d0003500011c0005e0001f0000a00003400012000060000200000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x454d69f8b50e380a6587e2cda7939cd087cde3a2b818a998a59c444d001c4fb0b89104a7c81dc7e0bcc404a1b81cd640b1fa04412019d0809b5c039f401572007df802de001094005f20021d800bf40043000175000810002c4000f0000510001b80009000030000100000580001c0000a00003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x3774318bb8caec044c678211260e2c506038a286de10d2a06ef002d4b61252e0758782eb301264c072ee02c8181117c0682c0275e00ec28057d80206e00be1004520018f0008f00032d0011f00064c00230000c20004280016c0007a000290000e0000480001800008000028000100000600002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x2a901129b9080e5e374451778189df2841d081b2be0b1da8481cc1cfbc0b8c80490281c9bc0b1e80449801a3d809f5c03c080167200854003118011f40068500259800d74004c8001b00009780034c0012400064000228000bc0003e00015000070000240000c00004000018000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x1f2050d58785ab38262c50feb906948c2b22a11854070e602d17811dce0705002bca810f1006814027a900f01005a280219c00c7200493001ab8009b00037d0013f80071800282000e10004e8001b0000960003300011800060000200000b000038000140000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x15ea4893a883da24198110a76c0441e41b7ce0b00c045ea01b8d00ac62042e9019c8009dc803bec0169a008770032600129c006d40027d800e6c00530001db000a90003b80014e00075000288000e00004c0001a0000900003000010000060000200000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0xec1b861c502826c105b4069c382a69810e0a06aa8029d101046c064a6026a100eb900592c0218800c87004a6001b6c00a0c003a80015280079c002b8000f7000578001ec000ac0003b00014800070000260000d000048000180000800003000010000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x9a1f03edc0197100a38304132819cec0a24a03f570188d00973c039d6015f90084b0031c40128c006df00287800ecc00562001f2000b30004000016c000800002d0000fc000580001e0000a80003800014000070000280000c0000400002000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x60bf826ea00f8a60629a026d580f30c05e720247600dfc0055480204e00c290048c801b1000a02003ad001580007d0002d2001030005c800210000ba00041000170000800002c0000f0000580001c0000a00004000018000080000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x3b498178d8094b403a4c016b5808ca403618014ae007dc002f80011d6006a900278800e980055c001f4000b580041800178000870003000011000060000210000b8000400001600008000030000100000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x232000dcbc056280216d00ce4004f1001e2200b6b0044d0019c80099c0038f001500007b0002ce001040005e00021c000c000045000188000880003000011000060000200000c00004000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x1470007f2403124012e300738002be4010960063c00255000de000522001e4000b100040800176000870003080011400062000230000c8000440001800009000030000100000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0xb8c80472c01b4400a64003f08017c4008ea003530013c00074c002ae000fb0005b800214000c0000450001880008c0003200012000060000240000c00004000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x67080275c00ef6005a800221000cc0004c0001c3000a68003d000166000820002f00011000062000230000c8000480001a00009000030000140000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x38000153c0080200302001200006b00027a000ea000560001f4000b600042000180000880003200012000068000240000c00005000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x1e2800b5c0044200197000970003800014a000790002c0001000005e000220000c0000440001a00009000030000140000600003000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0xfe0005f000236000d20004d8001c8000a80003d000168000800002e00011000060000240000c000050000180000c0000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x85000318001260006c000280000ec000560001f0000b8000400001800009000030000140000600003000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x440001940009600037000140000740002c00010000058000200000c00004000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x230000d00004c0001c0000a00003c0001600008000030000100000600002000010000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001,
+ 0x11800068000260000e000050000200000c00004000018000080000400001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001000008000040000200001]
+def u45 : ℕ :=
+ 0x55a9d261c2885be5e42e15f000fdd35b84fb3171495da9e8ddeac128c98bc48d3b6fe12ce6ce84570f2a29716ca2278e38419f5f0aca4e78376a64afc9e9f4b5096ce013cbfdbdde137bb5b8e366d85cd5bd0117d904468765dc88a8a0dab20a5af7460f860fb890a17294e584781d3573a93d068d93e3bddfe4e725a2985a16b7da97a9d8fd04a1fc93c0b0e16f6cd4ddc5f1d913d0185afb9cb02672aa47f0cd532e12c4f01613552d68368c9cca6b58f8563ca180c6a00ab5e17bd2366b43b2b491e6c8909d5cc2906ca1f9e59562aa59862b3926fe825a974596af288bc7af0ccca05554f6acc3ec616f6f4627516ff4fc8461483467e071fc82157056d14d258458b5c56ab818152668655bd21955ee641c7215488f1bdf352816ef92a6b649628fabea4db39d9543118edb70251c66ee5a22e8f057b0ec6d1b50a30b4afc06cc87f4767996c4f4dfdf5473a3b52fe4f8a6a3e8658974dc9f8c9e12e4acecb865b6bd620846892ce81b8dfae4bb47ee6b8398bbed5a8b773edba4ee9a4fa3423d6a477d5b61c65f26a55ed467a3581cf0c9c76b3a0cab740dc2a867c4505c108d5ebfdfedaea4c48583e8d79db47f093e8e9efae900e41700cf04a563b545366eac18f7f0454b2a7b733412484d62da4b65030927adb0581e1e806f246cdb4b08a63b779eef20271baa79ce767fab2479318ee78d07588b0ce9455f3988fe830abe5dc0be9ba2ed84dec201d812f55fd58c3b328f2ed7fc3d3b697b91f9ee35fc026199266d420b7f16fc2620130fe500335c48a38c72fffb3a522d7bde140b2484fe325f9cd6ad55f029ed928d8bc771330c77005d8d034c0e582f069660cdc18920b185bac54ade31c6d7097501409583bc231e909713cb4b6185ef02b10757c6e5e79a095655067bfaaf9fe4240628c0630fcb183f35f18d4dea9713c2e288e3c62dbe6df255a649b0e585e954cd4b8c93dc045e0fe9930b9ff70db34d3e2d960439d2c092c57ad39348ba57dee97437af34515853a81f4c73cab3077bc4e94c2ac29cd6768ff0eb8c797d2b1a1ff25a72b047c19130133a4eee63e669be1e4bfa79f7861f8b0c16ee76699f861d1d09734f1e64c00cb4a4fd1508567aeeaa13d3181d325d1e944fe76c2a250b0627386774b6e72af8acf4c39740857194f17f45e96c07d6b28350f430c9b71afd74222cd110296c41030fcdc7432c5fd2404a059af697a91cff233215b72e4b8cd868a642f1262c3a46fa5a8b58062b0fb7d1cbae797175fb38a09832cdab3b010140703ee4eb1c28fe5d14fa94187b7111525aa89eec4b4977d8baee48adcdc379455febcedc900d2e8447a0059b9836ff261426a88f09baea268cf30b622b745b897e03b61dc3f67a2fd329fa674f7e429e855f225eff3014a12e6ef00cb1d3ca739389194da79ebde76e9296ee2ae296dd3eefe9e93fc8902f805a0e2ab034563314db3ef20ccb7f93ae37aa01f79aa9d997ae39ab6ea91af9b280e6faf2c5da8a5bef12ccbebcdd81f3439e007a6513c4aa23e63b384e90717a6c2a96dec9660dbd18295340c2e59f5e4a1125e496629b38e73200a9657c697ead853754c38e71bb33f1b096c5c36d115ab7cc5e247ddc7653b9c5bf029cc80e533927c2282b7e5cb819958a2d97a1ba24e252f9d8101384a4ddb7a51f01c8817117b450923fdd0b0db5ebd40d4355214e40c70ec32b7ade115e40a4427018b05bfe058ea57e4242de021322d716fde169625c571e5be9af78fb636c041e88984e1df11e7f496565992cc9a584d4049e22a8effacdc8cfc315ec9edbd2e074b336af568e262521c6f677a612bd9215f2c913ea1c92cbcfb62d7e456cd5de992c30a609b080868b5e61d8c0d34cff9946ef1bcdb1344c0b542225978ef85b2bf8a4515739ffa08ddd44a5b54bded058a95086aea13501461cb13bf47483cdc5a0c86527f7ff8e881bb01779cc8ed19385647b83092d6cc06949633619e834059f891a2dc7ae311076947938967336f7d51213fafd5e91d1176153bcb6d75b3f5c5a4e6c641512335928ee991de6be43815b941711aeb05b0a6856696d142ba6be80984c29222510210ab1f4fe60aa433c90288ce4f9ee70848539f4259ae51826cd5d507775988c5f7c7c8df8c5eb7af4db66e493fce0ca65b322ad71a53335aad4bdd4c29b6d957ef89d8883aa743310edcf373dfc196aed1311f645b267b91adcfae356a1b9ac09282ccb4d2cc47b03e75305c57e0e6e693e07be67b0deca887bfcb3dbaa0c7ff70e7911caababbb9df1d7a0f742b2ff4636e33ef3bd309f85dd4d55553e92d1fef98abd709d0eedaf238352d45a18c507c779699a2fca9c639d7f82acbdb2b1fa31786446247f0349b1e01395e385a5f4f16085b251cee8677083858dc3ebd2ab22607c6e4b15eb444dd9d0703293d10b237b7b7480a5a7ad6aae331469d66d1cf904901d3c5825c8f81b148a0c69e4b07b2421c4728f75034893a1d3174a30a6b00a95605cb0b20b7b73db19cd64958ac6feb0af3d1e2660491d7a2961f9aca81ed7c320d101d8c3ca3ecfa4293f679e38879e3a16820f093603cf376db9c7b0fe04eedd6e75072ecb0d2d931e7b6501c26a198e9736d91ee403a9ab4c8d2bbcb55241fc51e1349bde179234a06b488b261c4eb791055975ff74fe59699efb03f749a61232ff6f46b0cac6ef058efbf57cf92358bc0b5d87b227bc16a8d5448548b275918e656e31325900cef753f4971aa65b0cf8e113cfe5560fae3899dfbff87bdb3faaf32bc94a5fca45cdb9d382c7a7afcab49d6784aad772f507db5564c505af4f8b2cddb6e6874d8381911a06df245a206858de4fa8a2a8afaf66da54dec076cc4c8ddb942e4715cbdba583bfa6a374d46239d3ab28c7993307b440fe04c3995cb0c32b41d6b28480c810bcbbc8fd5005c9f18b8a69eb083f881ae619f2a7634f02f1ef88a2ba3a4d9f9e0fc6a820e8bd8d382780d8466beb46b8fb8ec3ae5a94ded803d06bab98c0ab669baf4513eb6a3716145afeb4690b4bde9988dbb8f93a4a821faa5229a79d56cca341063e5398c0793e45b1b5a0b21eeaa19a418a3f3f3adde7d0f4c58c08f38948db02ff5fc69384c1754f95d6788c2e0624cb5023ed9e8079b54ef9e255d4f5952ff57ca2ac033ed39a94805f7b562d01f8c9d5a37a1ea695c3370925a98b4b737a60da3dda30d0382cc76f9bbc8acafc6eec90340ded7f7eeb2ba3d0ce4cdd357faf06b85e41d7645f510167866c82e96318d7afc8383fb6e7a55cdc95ddd651bb5b71469698b343b697a3cc3f18b012b5581818cdb2f30e9b8294bd8a64e6a91a5a3925978599605508f067c566dc680035ec84814aa523824bfa13bac00b538e9038db884ae1e5afad2edae1e701a7e5a21fdca4e464e86c2ded04abffcac6ec1fec2e904192022e9d3d9c64fbdcaca5c4a81856f17f9aa7115b6bdcaf796b188fa303afc7fa4b5c4e2e1f916fdaf08754fb3a9198c874b7c833f258853577bf58866b8de3d36184a5b08c76dfc42e251ca42ab397d1a913cfe22acbac32597d587b34a397b5b2469c3be7317a4a6f1549a73aa96ad907300d96bf7214ae1961890395e14eec76152f187437247cabdea1c47028cdaaddca57fac2e6a1a5f006c1577bd54c9dbab4374724d874fb273fa3819b0770457335055bd637c3ad2c0cbb925adc1249d1e8977c18e9d45f38c7230c90a924064c2edaa09b0090d76977756b51472666f2328d3944bf9e5e11b325ae4209e117c9b2e176d0452ec041d31b389543f452930171ef2d655a1036737d5a73a5bcecb85c02ba05519efe22961e66a6e56d9cd6033b72c3e43aad2ee64d161514790af44a7db14720c8f5d84d4744a85be8f17eb25eb670516f1d64d84f81006d8944d9a60a7ce632d64e0f396ea82adb776b47c7637cd7ef79b0747e9d8a55d7701e3b9031e5ff4f51037458f912905fdfaec8d3b2fbe23eb7fbb911fda4a1c88d8245a538be3826da8e85645db2b7497b594ad60c542afa35ae6a681bce79ccbf79af87fa4f18c62d8a26bedb8184aa37cbc824c455fde1400e7a005eebfd5d46b47a6bfab61245a6105861326265172856504dde09772f85efe5e83a95fe6bddb7f722f3370a7a45cf632d6bf24a9bccc50565370f980517ae822afb784a73bee79b115fd8d87943a93dbd591edb39a3244e94bb103fd0496f116d8ae9b7151286029c2c0c37db6b5fe5ec2c59a8d0ad2124dbf58701c024f84ccf4d7487a0147fe96b72675ae5c3d820ad2691253566b5ac34e39cc28a7fc32d681e6328ac817b10c5b3b71a4aa72a4255091243fd06609c59352dd72d2963f2e0aed554eff54d0089a7e8618aed5fafcc72c67c6febfd731b19332a8b3f0f7ec34ce5d6d84d8ab90df843b9ea442fc4ef08786a54feecbfa52db5acb299d6a273e9fa483087eb9e40ef1c17744c88431fe775211846d16b66689a82d20f787a265c37e8d4de35dc8f3f34bc807931ebcbf0246070692e131245a61348788a6d4f8c4dd011a67ead3598509581d5ee5df5a6dc1aee42e5e518158a0ddb1a209f94355571f3d31bcea722636d5682be662ef02a4fd9b0845629d6ccf3a8a9b0335fcb61fa1c35ccd1808cf92cc095ef01d4cf6052a81c9b311136b1307b20c271715f7220e1e6ff9032b241204e30f6a0d149a4602bdfca9bc6693643158d9ff8c30fea5f83e0bb54d0810d0e622c51620cbf517c6a36361d19c7ce9c5024d791d236152ca881b1b0f8d62e027822d09b5dd1fcceab1947acbf9c3a4786b649e0e708dcf21f81f265fd6ba77d2474d49bd7fa441859bff32efb645edbcbf4411a20487a24b83696a3bbf791a7f419ebc03cb6df74f922df1a141ee9e3e22d8f0bd07e67ba6f39ecfed8f15da69582f7db44d87049c3d8ba9bbccc640c5e2869ef45533836e33461b1d91f20c18bf072f501454424d40561bacdfc72c9a84122d4a0bb26344abf5328e24303e934a5985eacd539d4d18fb37e7d62979cb6df3b6e533bfc1dc5ddfb3657526ca307319aaf50f66eb77dc37a3e0856ec84
+set_option maxRecDepth 100000 in
+theorem tab_ok : check 46 80 (2 ^ 360 + 1) 57640 (2 ^ 57640) u45 [[],tab2,tab3,tab4]=true:=by decide +kernel
+end ShrincsGolfCandidate.Match.Pair
+end ExtractedPairTab
+section ExtractedPairUse
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Pair
+def tab : ℕ → List ℕ
+ | 2=>tab2 | 3=>tab3 | 4=>tab4 | _=>[]
+section
+variable {R : Type*} [Fintype R] [DecidableEq R]
+theorem pair_law {b : ℕ} (hR : Fintype.card R=2 ^ b) {t : ℕ} (ht : t < (tab b).length) {T : ℕ} (hT : T < 80) :
+    pT R ((t + 1) / 2) (t / 2) (T + 1) ≤ (ent (tab b)[t] T : ℝ) / 2 ^ 20:=by
+  rw [pT_congr (S:=Fin (2 ^ b)) (by simpa using hR)]
+  match b,ht with
+  | 0,h | 1,h | _ + 5,h=>simp [tab] at h
+  | 2,h=>exact check_sound tab_ok 1 (by simp) t h T hT
+  | 3,h=>exact check_sound tab_ok 2 (by simp) t h T hT
+  | 4,h=>exact check_sound tab_ok 3 (by simp) t h T hT
+theorem pT_anti [Nonempty R] {s t : ℕ} (h : s ≤ t) (T : ℕ) :
+    pT R ((t + 1) / 2) (t / 2) T ≤ pT R ((s + 1) / 2) (s / 2) T:=by
+  rw [← pr_cntP (n:=(t + 1) / 2) (m:=t / 2) le_rfl le_rfl,
+    ← pr_cntP (n:=(t + 1) / 2) (m:=t / 2) (t:=s) (by omega) (by omega)]
+  exact pr_mono fun p hp=>(cntP_mono h _ _).trans_lt hp
+end
+end ShrincsGolfCandidate.Match.Pair
+end ExtractedPairUse
+section BirchFourth
+set_option autoImplicit false
+set_option maxHeartbeats 2600000
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Fourth
+
+variable {R : Type*} [Fintype R] [Nonempty R]
+/-- The fourth central moment for independent centered draws from a finite type. -/
+theorem iid_fourth (h : R → ℝ) (h0 : 𝔼 r, h r = 0) : ∀ n : ℕ,
+    𝔼 f : Fin n → R, (∑ i, h (f i)) ^ 4 =
+      n * (𝔼 r, h r ^ 4) + 3*n*((n:ℝ)-1)*(𝔼 r,h r ^ 2)^2
+  | 0 => by simp
+  | n+1 => by
+    obtain ⟨a,b⟩ := iid_sq h h0 n
+    have ih := iid_fourth h h0 n
+    have split : 𝔼 f : Fin (n+1) → R, (∑ i, h (f i)) ^ 4 =
+        𝔼 x : R, 𝔼 f : Fin n → R, (h x + ∑ i,h (f i)) ^ 4 := by
+      rw [← ex_equiv (Fin.consEquiv fun _ : Fin (n + 1) => R),ex_prod]
+      refine expect_congr rfl fun x _ => expect_congr rfl fun f _ => ?_
+      rw [Fin.sum_univ_succ]
+      simp [Fin.consEquiv]
+    let m₃ := 𝔼 f : Fin n → R, (∑ i,h (f i)) ^ 3
+    have step : ∀ x : R, 𝔼 f : Fin n → R, (h x + ∑ i,h (f i)) ^ 4 =
+         h x ^ 4 + h x ^ 2 * (6*n*(𝔼 r,h r ^ 2)) + h x * (4*m₃) +
+         (n * (𝔼 r,h r ^ 4) + 3*n*((n:ℝ)-1)*(𝔼 r,h r ^ 2)^2) := by
+      intro x
+      have expn (u v : ℝ) : (u+v)^4 = u^4 + (4*u^3)*v + (6*u^2)*v^2 +
+          (4*u)*v^3 + v^4 := by ring
+      simp only [expn (h x),expect_add_distrib,Fintype.expect_const,← mul_expect,a,b,ih]
+      unfold m₃
+      ring
+    rw [split]
+    simp only [step,expect_add_distrib,Fintype.expect_const,← expect_mul,h0]
+    push_cast
+    ring
+
+variable [DecidableEq R]
+noncomputable def kernel (r x : R) : ℝ :=
+  (if x=r then 1 else 0) - 1 / Fintype.card R
+noncomputable def q (R : Type*) [Fintype R] : ℝ :=
+  1 / (Fintype.card R : ℝ) * (1-1/Fintype.card R)
+
+lemma cent (r : R) : 𝔼 x, kernel r x = 0 := by
+  simp only [kernel]
+  rw [expect_sub_distrib,ex_hit,Fintype.expect_const,sub_self]
+omit [Nonempty R] in
+lemma symm (r x : R) : kernel r x = kernel x r := by
+  unfold kernel
+  simp only [eq_comm]
+lemma cent' (x : R) : 𝔼 r, kernel r x = 0 := by
+  simp only [symm _ x]
+  exact cent x
+lemma square (r : R) : 𝔼 x, kernel r x ^ 2 = q R := by
+  have eq (x : R) : kernel r x ^ 2 =
+      (1-2/(Fintype.card R:ℝ)) * (if x=r then (1:ℝ) else 0) + 1/(Fintype.card R:ℝ)^2 := by
+    simp only [kernel]
+    split_ifs <;> ring
+  simp only [eq]
+  rw [expect_add_distrib,← mul_expect,ex_hit,Fintype.expect_const]
+  unfold q
+  ring
+lemma square' (x : R) : 𝔼 r, kernel r x ^ 2 = q R := by
+  simp only [symm _ x]
+  exact square x
+lemma fourth (r : R) : 𝔼 x, kernel r x ^ 4 ≤ q R := by
+  rw [← square r]
+  apply expect_le_expect
+  intro x _
+  have one : (1:ℝ) ≤ Fintype.card R := by exact_mod_cast Fintype.card_pos (α:=R)
+  have h : (0:ℝ) ≤ 1/Fintype.card R := by positivity
+  have h' : (1:ℝ)/Fintype.card R ≤ 1 := by exact one_div_le_one_div_of_le zero_lt_one one |>.trans (by norm_num)
+  have hh : -1 ≤ kernel r x ∧ kernel r x ≤ 1 := by unfold kernel; split_ifs <;> constructor <;> linarith
+  have m : kernel r x ^ 2 ≤ 1 := by nlinarith [hh.1,hh.2]
+  nlinarith [mul_nonneg (sq_nonneg (kernel r x)) (sub_nonneg.mpr m)]
+
+variable {m : ℕ}
+
+noncomputable def col (g : Fin m → R) (r : R) : ℝ := ∑ j,kernel r (g j)
+noncomputable def varCol (g : Fin m → R) : ℝ := 𝔼 r, (col g r)^2
+
+lemma col_cent (g : Fin m → R) : 𝔼 r, col g r = 0 := by
+  unfold col
+  rw [expect_sum_comm]
+  simp [cent']
+
+lemma var_mean (m : ℕ) : 𝔼 g : Fin m → R, varCol g = m * q R := by
+  unfold varCol col
+  rw [expect_comm]
+  have e (r : R) : 𝔼 g : Fin m → R, (∑ j, kernel r (g j)) ^ 2 = m * q R := by
+    rw [(iid_sq (kernel r) (cent r) m).2,square]
+  simp only [e,Fintype.expect_const]
+
+lemma col_cov (g : Fin m → R) (x : R) :
+    𝔼 r, (col g r * kernel r x) = col g x / Fintype.card R := by
+  have sp (r : R) : col g r * kernel r x =
+      (if r=x then col g x else 0) - col g r * (1/Fintype.card R) := by
+    unfold kernel
+    by_cases h : x=r
+    · subst r; simp; ring
+    · simp [h, Ne.symm h]
+  simp only [sp]
+  rw [expect_sub_distrib,← expect_mul,col_cent,zero_mul,sub_zero,
+    Fintype.expect_eq_sum_div_card]
+  simp
+
+lemma var_step (g : Fin m → R) (x : R) :
+    varCol (Fin.cons x g : Fin (m+1) → R) =
+    varCol g + q R + (2/(Fintype.card R : ℝ)) * col g x := by
+  have sp (r : R) : col (Fin.cons x g : Fin (m+1) → R) r ^ 2 =
+      col g r ^ 2 + kernel r x ^ 2 + 2 * (col g r * kernel r x) := by
+    have e : col (Fin.cons x g : Fin (m+1) → R) r = kernel r x + col g r := by
+      unfold col
+      rw [Fin.sum_univ_succ]
+      simp
+    rw [e]
+    ring
+  unfold varCol
+  simp only [sp]
+  rw [expect_add_distrib,expect_add_distrib,← mul_expect,square',col_cov]
+  ring
+
+lemma var_sq (m : ℕ) :
+    𝔼 g : Fin m → R, varCol g ^ 2 =
+      ((m:ℝ)*q R)^2 + 2*m*((m:ℝ)-1)*q R/(Fintype.card R:ℝ)^2 := by
+  induction m with
+  | zero => simp [varCol,col]
+  | succ m ih =>
+    let c := (Fintype.card R : ℝ)
+    have split : 𝔼 g : Fin (m+1) → R, varCol g ^ 2 =
+        𝔼 g : Fin m → R, 𝔼 x : R, (varCol g + q R + (2/c)*col g x)^2 := by
+      rw [← ex_equiv (Fin.consEquiv fun _ : Fin (m + 1) => R),ex_prod,expect_comm]
+      refine expect_congr rfl fun g _ => expect_congr rfl fun x _ => ?_
+      change varCol (Fin.cons x g : Fin (m+1) → R) ^ 2 = _
+      rw [var_step]
+    have step (g : Fin m → R) :
+        𝔼 x, (varCol g + q R + (2/c)*col g x)^2 =
+        varCol g ^ 2 + (2*q R + 4/c^2) * varCol g + (q R)^2 := by
+      have e (x : R) : (varCol g + q R + (2/c)*col g x)^2 =
+          (varCol g + q R)^2 + (4*(varCol g + q R)/c)*col g x + (4/c^2)*col g x ^ 2 := by ring
+      simp only [e,expect_add_distrib,Fintype.expect_const,← mul_expect,col_cent]
+      unfold varCol
+      ring
+    rw [split]
+    simp only [step]
+    rw [expect_add_distrib,expect_add_distrib,← mul_expect,Fintype.expect_const,ih,var_mean]
+    unfold c
+    push_cast
+    ring
+
+omit [DecidableEq R] in
+lemma q_nonneg : 0 ≤ q R := by
+  have one : (1:ℝ) ≤ Fintype.card R := by exact_mod_cast Fintype.card_pos (α:=R)
+  have h : (1:ℝ)/Fintype.card R ≤ 1 := (one_div_le_one_div_of_le zero_lt_one one).trans (by norm_num)
+  exact mul_nonneg (by positivity) (sub_nonneg.mpr h)
+
+lemma col_fourth (m : ℕ) :
+    𝔼 g : Fin m → R, 𝔼 r, (col g r)^4 ≤ m*q R + 3*((m:ℝ)*q R)^2 := by
+  rw [expect_comm]
+  have hc : 𝔼 _ : R, ((m:ℝ)*q R + 3*((m:ℝ)*q R)^2) = m*q R + 3*((m:ℝ)*q R)^2 := Fintype.expect_const _
+  rw [← hc]
+  apply expect_le_expect
+  intro r _
+  unfold col
+  rw [iid_fourth (kernel r) (cent r),square]
+  nlinarith [mul_le_mul_of_nonneg_left (fourth r) (Nat.cast_nonneg (α:=ℝ) m),
+       mul_nonneg (Nat.cast_nonneg (α:=ℝ) m) (sq_nonneg (q R))]
+
+theorem cnt_fourth (n m : ℕ) :
+    𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n*m/Fintype.card R)^4 ≤
+    n*m*q R + 3*(n*m*q R)^2 + 6*(n*m:ℝ)^2*q R/(Fintype.card R:ℝ)^2 := by
+  let c := (Fintype.card R : ℝ)
+  have repr (p : (Fin n → R) × (Fin m → R)) :
+      (cnt p.1 p.2 : ℝ) - n*m/Fintype.card R = ∑ i,col p.2 (p.1 i) := by
+    have e : (cnt p.1 p.2 : ℝ) = ∑ i,∑ j,if p.2 j=p.1 i then (1 : ℝ) else 0 := by
+      rw [← Fintype.sum_prod_type' (f := fun i j => if p.2 j = p.1 i then (1 : ℝ) else 0), sum_boole]
+      simp only [cnt,eq_comm]
+    simp only [col,kernel,sum_sub_distrib,e,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
+    ring
+  simp only [repr]
+  rw [ex_prod,expect_comm]
+  have e (g : Fin m → R) :
+      𝔼 f : Fin n → R, (∑ i,col g (f i))^4 =
+       n*(𝔼 r, (col g r)^4) + (3*n*((n:ℝ)-1))*varCol g ^2 :=
+    iid_fourth (col g) (col_cent g) n
+  simp only [e]
+  rw [expect_add_distrib,← mul_expect,← mul_expect,var_sq]
+  refine (add_le_add_left (mul_le_mul_of_nonneg_left (col_fourth (R:=R) m)
+    (Nat.cast_nonneg n)) _).trans ?_
+  have hq : 0 ≤ q R := q_nonneg
+  have hnm : 0 ≤ (n:ℝ)*((n:ℝ)-1) := by
+    cases n with
+    | zero => simp
+    | succ n => push_cast; simp; positivity
+  have h₁ : 0 ≤ 6*(n:ℝ)*m^2*q R/c^2 := by positivity
+  have h₂ : 0 ≤ 6*((n:ℝ)*(n-1))*m*q R/c^2 := by positivity
+  unfold c at h₁ h₂
+  apply sub_nonneg.mp
+  convert add_nonneg h₁ h₂ using 1
+  ring
+
+/-- Cantelli's inequality applied to the squared deviation. This is most
+    useful beyond the central band of the original variance estimate. -/
+theorem tail (n m T : ℕ) (μ v a : ℝ)
+    (hμ : μ = n*m/Fintype.card R)
+    (hv : v = n*m*q R)
+    (ha : a = v * (2*v + 1 + 6*n*m/(Fintype.card R:ℝ)^2))
+    (hT : (T:ℝ)-1 < μ) (hvT : v < (μ-T+1)^2) :
+    pT R n m T ≤ a / (a + ((μ-T+1)^2 - v)^2) := by
+  let Y := fun p : (Fin n → R) × (Fin m → R) => ((cnt p.1 p.2:ℝ)-μ)^2 - v
+  have v0 : 0 ≤ v := by
+    rw [hv]
+    have := q_nonneg (R:=R)
+    positivity
+  have a0 : 0 ≤ a := by rw [ha]; positivity
+  have h2 := (cnt_var (R:=R) n m).2
+  rw [← hμ] at h2
+  have e : μ*(1-1/Fintype.card R) = v := by rw [hμ,hv,q]; ring
+  rw [e] at h2
+  have h4 := cnt_fourth (R:=R) n m
+  rw [← hμ] at h4
+  have yc : 𝔼 p, Y p = 0 := by
+    unfold Y
+    rw [expect_sub_distrib,h2,Fintype.expect_const,sub_self]
+  have ys : 𝔼 p, Y p ^ 2 ≤ a := by
+    have split (p : (Fin n → R) × (Fin m → R)) :
+        Y p ^ 2 = ((cnt p.1 p.2:ℝ)-μ)^4 - (2*v)*((cnt p.1 p.2:ℝ)-μ)^2 + v^2 := by
+      unfold Y
+      ring
+    simp only [split]
+    rw [expect_add_distrib,expect_sub_distrib,← mul_expect,h2,Fintype.expect_const]
+    refine (add_le_add_left (sub_le_sub h4 le_rfl) _).trans ?_
+    rw [ha,hv]
+    exact le_of_eq (by ring)
+  let d := (μ-T+1)^2 - v
+  have hd : 0 < d := sub_pos.mpr hvT
+  have hd' : 0 < d + a / d := by positivity
+  have core : pT R n m T ≤ 𝔼 p, ((a/d)^2 + (2*(a/d))*Y p + Y p^2)/(d+a/d)^2 := by
+    refine ex_le_ex fun p => ?_
+    have e : (a/d)^2 + (2*(a/d))*Y p + Y p^2 = (Y p + a/d)^2 := by ring
+    rw [e]
+    split_ifs with h
+    · rw [le_div_iff₀ (by positivity), one_mul]
+      have hcnt : (cnt p.1 p.2:ℝ)+1 ≤ T := by exact_mod_cast h
+      have hy : d ≤ Y p := by
+        unfold d Y
+        rw [← neg_sq ((cnt p.1 p.2:ℝ)-μ)]
+        exact sub_le_sub (pow_le_pow_left₀ (by linarith : 0 ≤ μ-T+1)
+          (by linarith : μ-T+1 ≤ -((cnt p.1 p.2:ℝ)-μ)) 2) le_rfl
+      exact pow_le_pow_left₀ hd'.le (by linarith) 2
+    · positivity
+  refine core.trans ?_
+  rw [← expect_div,expect_add_distrib,expect_add_distrib,← mul_expect,yc,Fintype.expect_const]
+  refine (div_le_div_of_nonneg_right (add_le_add_right ys _) (by positivity)).trans ?_
+  change _ ≤ a/(a+d^2)
+  have dn : a+d^2 ≠ 0 := by positivity
+  apply le_of_eq
+  field_simp
+  ring
+
+end ShrincsGolfCandidate.Match.Fourth
+
+
+end BirchFourth
+section ExtractedCostEval
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Cost
+open Shp Pair
+noncomputable def fn {β : Type} (n : ℕ) (k : ℕ → β) : β := Nat.rec (motive:=fun _ => β) (k 0) (fun m _=>k m) (Nat.add n 1)
+theorem fn_eq {β : Type} (n : ℕ) (k : ℕ → β) : fn n k=k n:=rfl
+def S : ℕ := 0x10000000000000000
+def W : ℕ := 4294967296
+inductive Pl
+ | nil
+ | cons (p g : ℕ) (t : Pl)
+def up (a b : ℕ) : ℕ := Nat.succ (Nat.div (Nat.mul a b) S)
+noncomputable def pts (key : ℕ → ℕ → ℕ) (z : ℕ) (Bs : List ℕ) : ℕ → ℕ → ℕ → List ℕ → Pl :=
+ List.rec (motive:=fun _ => ℕ → ℕ → ℕ → List ℕ → Pl) (fun _ _ _ _ => .nil)
+  (fun b _ ih j x a As=>fn (up (up x a) b) fun g=>fn (key j j) fun p => .cons p g
+   (List.rec (motive := fun _ => Pl) .nil (fun a' as _ => fn (up x z) fun x => fn (up (up x a') b) fun g =>
+    fn (key (Nat.succ j) j) fun p => .cons p g (fn (up x z) fun x => fn (Nat.succ j) fun j => ih j x a' as)) As)) Bs
+noncomputable def thin (D : ℕ) (l : Pl) : ℕ → ℕ → Pl :=
+ Pl.rec (motive:=fun _ => ℕ → ℕ → Pl) (fun _ _ => .nil)
+  (fun p g _ ih s n => fn (Nat.succ s) fun s' => cond (Nat.beq s n)
+   (.cons p g (fn (Nat.add s' (Nat.div s D)) fun n => ih s' n)) (ih s' n)) l
+noncomputable def dropP (X : ℕ) (l : Pl) : Pl :=
+ Pl.rec (motive:=fun _=>Pl) .nil (fun p g t ih=>cond (Nat.ble p X) ih (.cons p g t)) l
+noncomputable def lastG (l : Pl) : ℕ → ℕ :=
+ Pl.rec (motive:=fun _ => ℕ → ℕ) (fun d=>d) (fun _ g _ ih _=>ih g) l
+noncomputable def headP (l : Pl) : ℕ := Pl.rec (motive:=fun _ => ℕ) S (fun p _ _ _=>p) l
+noncomputable def one (v g q acc : ℕ) (k : ℕ → ℕ → ℕ) : ℕ :=
+ fn v fun v=>cond (Nat.blt v q) (fn (Nat.add acc (Nat.mul g (Nat.sub q v))) fun acc=>k v acc) (k q acc)
+noncomputable def run (u : ℕ → ℕ) (gE : ℕ) (l : Pl) : ℕ → ℕ → ℕ :=
+ Pl.rec (motive:=fun _ => ℕ → ℕ → ℕ) (fun q acc=>Nat.add acc (Nat.mul q gE)) (fun p g _ ih q acc=>one (u p) g q acc ih) l
+noncomputable def run1 (u : ℕ → ℕ) (gE pc : ℕ) (cs l : Pl) : ℕ → ℕ → ℕ :=
+ Pl.rec (motive:=fun _ => ℕ → ℕ → ℕ) (run u gE cs)
+  (fun p g _ ih q acc=>cond (Nat.blt p pc) (one (u p) g q acc ih) (run u gE cs q acc)) l
+noncomputable def run0 (u : ℕ → ℕ) (gE pc T : ℕ) (cs : Pl) (rs : List ℕ) : Pl→ ℕ → ℕ → ℕ :=
+ List.rec (motive:=fun _=>Pl→ ℕ → ℕ → ℕ) (run1 u gE pc cs)
+  (fun r _ ih l=>Pl.rec (motive:=fun _ => ℕ → ℕ → ℕ) (run u gE cs)
+   (fun p g t _ q acc=>cond (Nat.blt p pc)
+    (one (u p) g q acc fun q acc=>one (Nat.mul (ent r T) 4096) g q acc (ih t)) (run u gE cs q acc)) l) rs
+noncomputable def cheb (X c1 p : ℕ) : ℕ := cond (Nat.ble p X) W
+ (fn (Nat.mul p c1) fun v=>fn (Nat.sub p X) fun d=>Nat.succ (Nat.div (Nat.mul v W) (Nat.add v (Nat.mul d d))))
+noncomputable def feeFour (X c1 p : ℕ) : ℕ :=
+  fn (Nat.mul p c1) fun v =>
+  fn (Nat.sub p X) fun d =>
+  fn (Nat.mul d d) fun D =>
+  cond (Nat.ble D v) W
+   (fn (Nat.succ c1) fun c =>
+    fn (Nat.mul v (Nat.add (Nat.add (Nat.mul 2 v) (Nat.mul 6 p)) (Nat.mul c c))) fun a =>
+    fn (Nat.sub D v) fun u =>
+    Nat.succ (Nat.div (Nat.mul a W) (Nat.add a (Nat.mul u u))))
+noncomputable def jointFee (X c1 p : ℕ) : ℕ :=
+  fn (cheb X c1 p) fun l => fn (feeFour X c1 p) fun r =>
+  cond (Nat.ble l r) l r
+noncomputable def cells (c gE D M : ℕ) (rs : List ℕ) (G : Pl) (vs : List ℕ) : ℕ → ℕ → Pl→ Pl→ Bool :=
+ List.rec (motive:=fun _ => ℕ → ℕ → Pl→ Pl→ Bool) (fun _ _ _ _=>true)
+  (fun v _ ih T pv l cs=>fn (Nat.mul (Nat.pred T) c) fun X=>fn (Nat.add X (Nat.add (Nat.div X 8) (Nat.add (Nat.mul 16 c) M))) fun thr =>
+   (fun (l cs : Pl)=>fn (headP cs) fun pc =>
+    cond (Nat.ble pv v) (cond (Nat.ble
+     (cond (Nat.ble T 80) (run0 (jointFee X (Nat.pred c)) gE pc (Nat.pred T) cs rs G W 0) (run1 (jointFee X (Nat.pred c)) gE pc cs l W 0))
+     (Nat.mul v W)) (fn (Nat.add T (cond (Nat.blt T D) 1 (Nat.div T D))) fun T=>ih T v l cs) false) false)
+    (dropP X l) (dropP thr cs)) vs
+def expd (D : ℕ) : List ℕ → ℕ → ℕ → List ℕ
+ | [],_,_=>[]
+ | v :: vs,T,k=>List.replicate k v ++ expd D vs (T + (if T < D then 1 else T / D)) (if T < D then 1 else T / D)
+def full (D : ℕ) (vs : List ℕ) : List ℕ := S :: expd D vs 1 1
+def prow (b : ℕ) : List ℕ := (tab b).tail.tail
+noncomputable def grid (key : ℕ → ℕ → ℕ) (z C : ℕ) (A B : List ℕ) : Pl :=
+ pts key z (B.tail.take C) 1 (up z z) (A.getD 1 0) (A.tail.tail.take (C - 1))
+noncomputable def lev (z b C : ℕ) (A B vs : List ℕ) : Bool :=
+ Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
+   (fun G => fn (lastG G 0) fun gE => cells (2 ^ b) gE 200 (match b with | 4 => 2026 | 3 => 901 | 2 => 401 | _ => 0)
+     (prow b) G vs 1 S G (thin 48 G 2 2)) (grid Nat.mul z C A B)
+end ShrincsGolfCandidate.Match.Cost
+end ExtractedCostEval
+section ExtractedCostSound
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Cost
+open Shp Pair
+theorem S_pos : (0 : ℝ) < S:=by norm_num [S]
+theorem W_pos : (0 : ℝ) < W:=by norm_num [W]
+theorem up_ge {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : x * S ≤ a) (hb : y * S ≤ b) : x * y * S ≤ up a b:=by
+  have h1 : (a * b : ℝ) ≤ S * (up a b : ℕ):=by
+    have : a * b < S * (a * b / S + 1):=Nat.lt_mul_div_succ _ (by decide)
+    exact_mod_cast this.le
+  have h2 : x * S * (y * S) ≤ a * b:=mul_le_mul ha hb (mul_nonneg hy S_pos.le) (Nat.cast_nonneg _)
+  have : S * (x * y * S) ≤ (S : ℝ) * (up a b : ℕ):=by nlinarith
+  exact le_of_mul_le_mul_left this S_pos
+section pts
+variable (key : ℕ → ℕ → ℕ) (E : ℕ) (G P : ℕ → ℝ)
+def Ky (s : ℕ) : ℕ := key ((s + 1) / 2) (s / 2)
+def Okp : ℕ → Pl→ Prop
+ | _,.nil=>True
+ | p0,.cons p g t=>(∃ s ≤ E,p=Ky key s∧G s * S ≤ g)∧p0 < p∧Okp p t
+def Sq : ℕ → Pl→ Prop
+ | t,.nil=>t=E + 1
+ | t,.cons p g l=>t ≤ E∧p=Ky key t∧G t * S ≤ g∧Sq (t + 1) l
+noncomputable def Dd (s : ℕ) : ℝ := ∑ t ∈ Ico s E,P t * (G (t + 1) - G t)
+def Inv (R s q acc : ℕ) : Prop:=(acc : ℝ) + W * S * (Dd E G P s + q / W * G s) ≤ R
+variable {key E G P}
+theorem Okp.mono {p0 p1 : ℕ} (h : p0 ≤ p1) : ∀ {l},Okp key E G p1 l→ Okp key E G p0 l
+  | .nil,_=>trivial
+  | .cons _ _ _,⟨a,b,c⟩=>⟨a,h.trans_lt b,c⟩
+theorem ok_head {p0 p : ℕ} : ∀ {l},Okp key E G p0 l→ p < headP l→ Okp key E G p l
+  | .nil,_,_=>trivial
+  | .cons _ _ _,⟨a,_,c⟩,h=>⟨a,h,c⟩
+theorem dropP_ok (X : ℕ) : ∀ {l p0},Okp key E G p0 l→ Okp key E G p0 (dropP X l)
+  | .nil,_,_=>trivial
+  | .cons p g t,p0,h=>by
+    change Okp key E G p0 (cond (Nat.ble p X) (dropP X t) (.cons p g t))
+    cases Nat.ble p X
+    · exact h
+    · exact dropP_ok X (h.2.2.mono h.2.1.le)
+theorem Sq.okp (hK : ∀ s,2 ≤ s→ Ky key s < Ky key (s + 1)) : ∀ {l t p0},2 ≤ t→ p0 < Ky key t→ Sq key E G t l→ Okp key E G p0 l
+  | .nil,_,_,_,_,_=>trivial
+  | .cons _ _ _,t,_,ht,hp,⟨a,b,c,d⟩=>⟨⟨t,a,b,c⟩,b ▸ hp,Sq.okp hK (by omega) (b ▸ hK t ht) d⟩
+theorem thin_ok (hK : ∀ s,2 ≤ s→ Ky key s < Ky key (s + 1)) (D : ℕ) : ∀ {l t p0} (n : ℕ),2 ≤ t→ p0 < Ky key t→
+    Sq key E G t l→ Okp key E G p0 (thin D l t n)
+  | .nil,_,_,_,_,_,_=>trivial
+  | .cons p g l,t,p0,n,ht,hp,⟨a,b,c,d⟩=>by
+    change Okp key E G p0 (cond (Nat.beq t n) (.cons p g (thin D l (t + 1) (t + 1 + t / D))) (thin D l (t + 1) n))
+    cases Nat.beq t n
+    · exact thin_ok hK D n (by omega) (hp.trans (hK t ht)) d
+    · exact ⟨⟨t,a,b,c⟩,b ▸ hp,thin_ok hK D _ (by omega) (b ▸ hK t ht) d⟩
+theorem lastG_ok : ∀ {l t} (d : ℕ),Sq key E G t l→ (G E * S ≤ d∧t=E + 1∨t ≤ E)→ G E * S ≤ lastG l d
+  | .nil, t, d, h, h' => by
+    have : t=E + 1:=h
+    rcases h' with h' | h'
+    · exact h'.1
+    · omega
+  | .cons p g l,t,d,⟨a,_,c,e⟩,_=>by
+    refine lastG_ok (l:=l) g e ?_
+    by_cases ht : t=E
+    · subst ht; exact Or.inl ⟨c,rfl⟩
+    · exact Or.inr (by omega)
+variable (hG : ∀ t < E,G t ≤ G (t + 1)) (hP : ∀ s t,s ≤ t→ P t ≤ P s)
+include hG hP in
+theorem Dd_step {s s' : ℕ} (h : s ≤ s') (hs' : s' ≤ E) {c : ℝ} (hc : P s ≤ c) :
+    Dd E G P s ≤ c * (G s' - G s) + Dd E G P s' := by
+  unfold Dd
+  rw [← sum_Ico_consecutive _ h hs']
+  refine add_le_add_left ?_ _
+  rw [← sum_Ico_sub G h,mul_sum]
+  refine sum_le_sum fun t ht => ?_
+  rw [mem_Ico] at ht
+  exact mul_le_mul_of_nonneg_right ((hP s t ht.1).trans hc) (sub_nonneg.2 (hG t (by omega)))
+include hG hP in
+theorem one_ok {s s' v g q acc : ℕ} {k : ℕ → ℕ → ℕ} (h : s ≤ s') (hs' : s' ≤ E) (hq : P s ≤ q / W) (hv : P s' ≤ v / W)
+    (hg : G s' * S ≤ g) (hk : ∀ s'' q' acc' : ℕ, s'' ≤ s' → P s'' ≤ q' / W → Inv E G P (k q' acc') s'' q' acc') :
+    Inv E G P (one v g q acc k) s q acc:=by
+  have e : one v g q acc k=cond (Nat.blt v q) (k v (acc + g * (q - v))) (k q acc):=rfl
+  rw [e]
+  cases hb : Nat.blt v q
+  · exact hk s q acc h hq
+  · have hvq : v < q:=Nat.le_of_ble_eq_true hb
+    have h1 := hk s' v (acc + g * (q - v)) le_rfl hv
+    have h2 := Dd_step hG hP h hs' hq
+    unfold Inv at h1 ⊢
+    refine le_trans ?_ h1
+    have w:=W_pos
+    have h3 : W * S * Dd E G P s ≤ W * S * (q / W * (G s' - G s) + Dd E G P s') :=
+      mul_le_mul_of_nonneg_left h2 (by have:=S_pos; positivity)
+    have h4 : (W : ℝ) * S * (q / W * (G s' - G s) + Dd E G P s') = q * (G s' * S) - q * (G s * S) + W * S * Dd E G P s' := by
+      field_simp
+    have h5 : (W : ℝ) * S * (q / W * G s)=q * (G s * S):=by field_simp
+    have h6 : (W : ℝ) * S * (v / W * G s') = v * (G s' * S) := by field_simp
+    have h7 : ((q : ℝ) - v) * (G s' * S) ≤ (q - v) * g :=
+      mul_le_mul_of_nonneg_left hg (sub_nonneg.2 (by exact_mod_cast hvq.le))
+    rw [mul_add,mul_add,h5,h6]
+    push_cast [Nat.cast_sub hvq.le]
+    nlinarith
+variable {u : ℕ → ℕ} {gE : ℕ} (hu : ∀ s ≤ E,P s ≤ u (Ky key s) / W) (hE : G E * S ≤ gE)
+  (hK' : ∀ s t, Ky key s < Ky key t → s ≤ t)
+include hG hP hu hE hK' in
+theorem run_ok : ∀ (l : Pl) (p0 s q acc : ℕ),Okp key E G p0 l→ Ky key s ≤ p0→ s ≤ E→ P s ≤ q / W→
+   Inv E G P (run u gE l q acc) s q acc
+ | .nil,p0,s,q,acc,_,_,hs,hq=>by
+   have h:=Dd_step hG hP hs le_rfl hq
+   have e : run u gE .nil q acc=acc + q * gE:=rfl
+   have e2 : Dd E G P E=0:=by simp [Dd]
+   have w:=W_pos
+   rw [e2,add_zero] at h
+   unfold Inv
+   rw [e]; push_cast
+   have h3 : (W : ℝ) * S * (Dd E G P s + q / W * G s) ≤ W * S * (q / W * G E) :=
+     mul_le_mul_of_nonneg_left (by linarith) (by have:=S_pos; positivity)
+   have h4 : (W : ℝ) * S * (q / W * G E)=q * (G E * S):=by field_simp
+   have h5 : (q : ℝ) * (G E * S) ≤ q * gE:=mul_le_mul_of_nonneg_left hE (Nat.cast_nonneg _)
+   linarith
+ | .cons p g t,p0,s,q,acc,⟨⟨s',a,b,c⟩,d,e⟩,hp,hs,hq=>by
+   have hss : s ≤ s' := hK' s s' (by rw [← b]; omega)
+   refine one_ok hG hP (s' := s') hss a hq (by rw [b]; exact hu s' a) c fun s'' q' acc' h1 h2 => ?_
+   by_cases h3 : Ky key s'' ≤ p
+   · exact run_ok t p s'' q' acc' e h3 (by omega) h2
+   · exact absurd (hK' s' s'' (by rw [← b]; omega)) (by
+       intro h4
+       have : s'' = s' := by omega
+       exact h3 (by rw [this,b]))
+include hG hP hu hE hK' in
+theorem run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ),Okp key E G p0 l→ Okp key E G p0 cs→ Ky key s ≤ p0→ s ≤ E→
+   P s ≤ q / W→ Inv E G P (run1 u gE (headP cs) cs l q acc) s q acc
+ | .nil, p0, s, q, acc, _, hc, hp, hs, hq => run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+ | .cons p g t,p0,s,q,acc,⟨⟨s',a,b,c⟩,d,e⟩,hc,hp,hs,hq=>by
+   change Inv E G P (cond (Nat.blt p (headP cs)) (one (u p) g q acc (run1 u gE (headP cs) cs t)) (run u gE cs q acc)) s q acc
+   cases hb : Nat.blt p (headP cs)
+   · exact run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+   · have hc' := ok_head hc (Nat.le_of_ble_eq_true hb)
+     have hss : s ≤ s' := hK' s s' (by rw [← b]; omega)
+     refine one_ok hG hP (s' := s') hss a hq (by rw [b]; exact hu s' a) c fun s'' q' acc' h1 h2 => ?_
+     by_cases h3 : Ky key s'' ≤ p
+     · exact run1_ok cs t p s'' q' acc' e hc' h3 (by omega) h2
+     · exact absurd (hK' s' s'' (by rw [← b]; omega)) (by
+         intro h4
+         have : s'' = s' := by omega
+         exact h3 (by rw [this,b]))
+def Rw (P : ℕ → ℝ) (T : ℕ) : ℕ → List ℕ → Prop
+ | _,[]=>True
+ | t,r :: rs=>P t ≤ (ent r T * 4096 : ℕ) / W∧Rw P T (t + 1) rs
+include hG hP hu hE hK' in
+theorem run0_ok (hK : ∀ s,2 ≤ s→ Ky key s < Ky key (s + 1)) (T : ℕ) (cs : Pl) : ∀ (rs : List ℕ) (l : Pl) (t p0 s q acc : ℕ),Rw P T t rs→
+   2 ≤ t→ Sq key E G t l→ p0 < Ky key t→ Okp key E G p0 cs→ Ky key s ≤ p0→ s ≤ E→
+   P s ≤ q / W→ Inv E G P (run0 u gE (headP cs) T cs rs l q acc) s q acc
+ | [],l,t,p0,s,q,acc,_,ht,hl,hpt,hc,hp,hs,hq =>
+   run1_ok hG hP hu hE hK' cs l p0 s q acc (hl.okp hK ht hpt) hc hp hs hq
+ | r :: rs, .nil, t, p0, s, q, acc, _, ht, hl, hpt, hc, hp, hs, hq => run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+ | r :: rs,.cons p g l,t,p0,s,q,acc,hr,ht,⟨a,b,c,e⟩,hpt,hc,hp,hs,hq=>by
+   change Inv E G P (cond (Nat.blt p (headP cs)) (one (u p) g q acc fun q acc=>one (ent r T * 4096) g q acc
+     (run0 u gE (headP cs) T cs rs l)) (run u gE cs q acc)) s q acc
+   cases hb : Nat.blt p (headP cs)
+   · exact run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+   · have hc' := ok_head hc (Nat.le_of_ble_eq_true hb)
+     have hss : s ≤ t := hK' s t (by omega)
+     refine one_ok hG hP (s' := t) hss a hq (by rw [b]; exact hu t a) c fun s1 q1 acc1 h1 h2 => ?_
+     refine one_ok hG hP (s' := t) h1 a h2 hr.1 c fun s2 q2 acc2 h3 h4 => ?_
+     have h5 : Ky key s2 ≤ p:=by
+       by_contra h
+       have h6 := hK' t s2 (by omega)
+       have : s2=t:=by omega
+       exact h (by rw [this,b])
+     exact run0_ok hK T cs rs l (t + 1) p s2 q2 acc2 hr.2 (by omega) e (b ▸ hK t ht) hc' h5 (by omega) h4
+end pts
+noncomputable def cost (z : ℝ) (A B : List ℕ) (s : ℕ) : ℝ :=
+ z ^ s * ((A.getD ((s + 1) / 2) 0 : ℝ) / S * ((B.getD (s / 2) 0 : ℝ) / S))
+theorem cost_ge {z : ℝ} (hz : 0 ≤ z) {A B : List ℕ} {s x : ℕ} (hx : z ^ s * S ≤ x) :
+    cost z A B s * S ≤ up (up x (A.getD ((s + 1) / 2) 0)) (B.getD (s / 2) 0):=by
+  have:=S_pos
+  unfold cost
+  rw [← mul_assoc]
+  refine up_ge (by positivity) (by positivity) (up_ge (by positivity) (by positivity) hx ?_) ?_
+  · rw [div_mul_cancel₀ _ this.ne']
+  · rw [div_mul_cancel₀ _ this.ne']
+theorem pts_ok (key : ℕ → ℕ → ℕ) {z : ℝ} {zn : ℕ} (hz : 0 ≤ z) (hzn : z * S ≤ zn) (A B : List ℕ) (C : ℕ) :
+    ∀ (Bs : List ℕ) (j x : ℕ) (As : List ℕ),z ^ (2 * j) * S ≤ x→ Bs.length + j=C + 1→ As.length + (j + 1)=C + 1→
+      (∀ i < Bs.length,Bs.getD i 0=B.getD (j + i) 0)→ (∀ i < As.length,As.getD i 0=A.getD (j + 1 + i) 0)→
+      Sq key (2 * C) (cost z A B) (2 * j) (pts key zn Bs j x (A.getD j 0) As)
+  | [],j,x,As,_,h1,h2,_,_=>by simp at h1; omega
+  | b :: Bs,j,x,As,hx,h1,h2,hB,hA=>by
+    have hb : b=B.getD j 0:=by simpa using hB 0 (by simp)
+    have g1:=cost_ge (A:=A) (B:=B) hz hx
+    rw [show (2 * j + 1) / 2=j by omega,show 2 * j / 2=j by omega,← hb] at g1
+    simp only [List.length_cons] at h1
+    refine ⟨by omega,by rw [Ky,show (2 * j + 1) / 2=j by omega,show 2 * j / 2=j by omega],g1,?_⟩
+    cases As with
+    | nil =>
+      simp only [List.length_nil] at h2
+      change 2 * j + 1=2 * C + 1
+      omega
+    | cons a As =>
+      simp only [List.length_cons] at h2
+      have ha : a=A.getD (j + 1) 0:=by simpa using hA 0 (by simp)
+      have hx1 : z ^ (2 * j + 1) * S ≤ up x zn:=by
+        rw [pow_succ]; exact up_ge (by positivity) hz hx hzn
+      have hx2 : z ^ (2 * (j + 1)) * S ≤ up (up x zn) zn:=by
+        rw [show 2 * (j + 1)=2 * j + 1 + 1 by ring,pow_succ]; exact up_ge (by positivity) hz hx1 hzn
+      have g2:=cost_ge (A:=A) (B:=B) hz hx1
+      rw [show (2 * j + 1 + 1) / 2=j + 1 by omega,show (2 * j + 1) / 2=j by omega,← hb,← ha] at g2
+      refine ⟨by omega,by rw [Ky,show (2 * j + 1 + 1) / 2=j + 1 by omega,show (2 * j + 1) / 2=j by omega],g2,?_⟩
+      have := pts_ok key hz hzn A B C Bs (j + 1) _ As hx2 (by omega) (by omega)
+        (fun i hi=>by
+          have:=hB (i + 1) (by simpa using hi)
+          rw [List.getD_cons_succ] at this
+          rw [this]; congr 1; ring)
+        (fun i hi=>by
+          have:=hA (i + 1) (by simpa using hi)
+          rw [List.getD_cons_succ] at this
+          rw [this]; congr 1; ring)
+      rw [← ha] at this
+      exact this
+theorem grid_ok (key : ℕ → ℕ → ℕ) {z : ℝ} {zn : ℕ} (hz : 0 ≤ z) (hzn : z * S ≤ zn) {A B : List ℕ} {C : ℕ}
+    (hC : 0 < C) (hA : C < A.length) (hB : C < B.length) :
+    Sq key (2 * C) (cost z A B) 2 (grid key zn C A B):=by
+  have t : ∀ (L : List ℕ) (k n i : ℕ),i < n→ ((L.drop k).take n).getD i 0=L.getD (k + i) 0:=by
+    intro L k n i hi
+    simp [List.getD_eq_getElem?_getD,hi]
+  refine pts_ok key hz hzn A B C _ 1 _ _ ?_ ?_ ?_ ?_ ?_
+  · rw [mul_one,pow_two]; exact up_ge hz hz hzn hzn
+  · simp; omega
+  · simp; omega
+  · intro i hi
+    rw [← List.drop_one]
+    exact t B 1 C i (by simp at hi; omega)
+  · intro i hi
+    rw [← List.drop_one,← List.drop_one,List.drop_drop]
+    exact t A 2 (C - 1) i (by simp at hi; omega)
+end ShrincsGolfCandidate.Match.Cost
+end ExtractedCostSound
+section ExtractedCostLevel
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Cost
+open Shp Pair
+noncomputable def pr2 (b T s : ℕ) : ℝ := pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T
+theorem pr2_anti (b T : ℕ) : ∀ s t,s ≤ t→ pr2 b T t ≤ pr2 b T s:=fun _ _ h=>Pair.pT_anti h T
+theorem pr2_le (b T s : ℕ) : pr2 b T s ≤ 1:=pr_le_one _
+theorem pr2_nonneg (b T s : ℕ) : 0 ≤ pr2 b T s:=pr_nonneg _
+theorem pr2_mono (b s : ℕ) {T T' : ℕ} (h : T ≤ T') : pr2 b T s ≤ pr2 b T' s := pr_mono fun _ hp => lt_of_lt_of_le hp h
+theorem Kmul_lt (s : ℕ) (h : 2 ≤ s) : Ky Nat.mul s < Ky Nat.mul (s + 1):=by
+ unfold Ky
+ have e : (s + 1) / 2=(s + 1 + 1) / 2∧s / 2 < (s + 1) / 2∨(s + 1) / 2 < (s + 1 + 1) / 2∧s / 2=(s + 1) / 2:=by omega
+ have h1 : 0 < s / 2:=by omega
+ rcases e with ⟨a,b⟩ | ⟨a,b⟩
+ · rw [← a]; exact Nat.mul_lt_mul_of_pos_left b (by omega)
+ · exact Nat.mul_lt_mul_of_lt_of_le a b.le (by omega)
+theorem Kmul_le (s t : ℕ) (h : Ky Nat.mul s < Ky Nat.mul t) : s ≤ t:=by
+ by_contra hc
+ exact absurd (Nat.mul_le_mul (show (t + 1) / 2 ≤ (s + 1) / 2 by omega) (show t / 2 ≤ s / 2 by omega)) (not_le.2 h)
+theorem cheb_ok (b T s : ℕ) (hT : 1 ≤ T) :
+   pr2 b T s ≤ (cheb ((T - 1) * 2 ^ b) (2 ^ b - 1) (Ky Nat.mul s) : ℕ) / W:=by
+ set p:=Ky Nat.mul s with hp
+ set X:=(T - 1) * 2 ^ b with hX
+ have e : cheb X (2 ^ b - 1) p=cond (Nat.ble p X) W (p * (2 ^ b - 1) * W / (p * (2 ^ b - 1) + (p - X) * (p - X)) + 1):=rfl
+ have w:=W_pos
+ rw [e]
+ cases hb : Nat.ble p X
+ · have hlt : X < p:=by
+     by_contra h
+     rw [Nat.ble_eq_true_of_le (not_lt.1 h)] at hb; cases hb
+   have c0 : (0 : ℝ) < 2 ^ b:=by positivity
+   have pc : (p : ℝ)=((s + 1) / 2 : ℕ) * (s / 2 : ℕ):=by rw [hp,Ky]; exact Nat.cast_mul _ _
+   have Xc : (X : ℝ)=(T - 1) * 2 ^ b:=by rw [hX]; push_cast [Nat.cast_sub hT]; ring
+   have hlt' : (X : ℝ) < p := by exact_mod_cast hlt
+   have hc:=cantelli (R:=Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T (p / 2 ^ b) (p / 2 ^ b * (1 - 1 / 2 ^ b))
+     (by rw [pc]; simp) (by simp) (by rw [lt_div_iff₀ c0,← Xc]; exact hlt')
+   set v : ℕ := p * (2 ^ b - 1) with hv
+   set d : ℕ := p - X with hd
+   have vc : (v : ℝ)=p * (2 ^ b - 1):=by
+     rw [hv]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n:=b))]; ring
+   have dc : (d : ℝ)=p - X:=by rw [hd,Nat.cast_sub hlt.le]
+   have d0 : 0 < d * d:=Nat.mul_pos (by omega) (by omega)
+   have d0' : (0 : ℝ) < v + d * d := by exact_mod_cast Nat.add_pos_right v d0
+   have e1 : (p : ℝ) / 2 ^ b * (1 - 1 / 2 ^ b) / (p / 2 ^ b * (1 - 1 / 2 ^ b) + (p / 2 ^ b - T + 1) ^ 2)=v / (v + d * d):=by
+     have : (p : ℝ) / 2 ^ b - T + 1=d / 2 ^ b:=by rw [dc,Xc]; field_simp; ring
+     have h2 : (p : ℝ) / 2 ^ b * (1 - 1 / 2 ^ b)=v / (2 ^ b) ^ 2:=by rw [vc]; field_simp
+     rw [this,h2,div_pow,← add_div,div_div_div_cancel_right₀ (by positivity),pow_two (d : ℝ)]
+   rw [e1] at hc
+   refine hc.trans ?_
+   have h3 : v * W < (v + d * d) * (v * W / (v + d * d) + 1):=Nat.lt_mul_div_succ _ (Nat.add_pos_right v d0)
+   rw [div_le_div_iff₀ d0' w]
+   simp only [cond_false]
+   have : ((v * W : ℕ) : ℝ) ≤ ((v + d * d) * (v * W / (v + d * d) + 1) : ℕ):=by exact_mod_cast h3.le
+   push_cast at this ⊢
+   linarith
+ · simp only [cond_true]
+   rw [div_self w.ne']
+   exact pr2_le b T s
+/-- A scaled form with only natural parameters in the certificate. -/
+theorem feeFour_ok (b T s : ℕ) (hT : 1 ≤ T) :
+   pr2 b T s ≤ (feeFour ((T - 1) * 2 ^ b) (2 ^ b - 1) (Ky Nat.mul s) : ℕ) / W := by
+  let c := 2 ^ b
+  let p := Ky Nat.mul s
+  let X := (T - 1)*c
+  let v := p * (c-1)
+  let d := p-X
+  let a := v * (2*v + 6*p + c*c)
+  let u := d*d-v
+  have c1 : 1 ≤ c := Nat.one_le_two_pow
+  have eq : feeFour X (c-1) p = cond (Nat.ble (d*d) v) W
+      (a*W/(a+u*u)+1) := by
+    have eq1 : Nat.succ (c-1) = c := Nat.sub_add_cancel c1
+    unfold feeFour
+    simp only [fn_eq,eq1]
+    rfl
+  change pr2 b T s ≤ (feeFour X (c-1) p:ℝ) / W
+  rw [eq]
+  have hw := W_pos
+  cases h : Nat.ble (d*d) v
+  · rw [cond_false]
+    have hlt : v < d*d := by
+      by_contra hn
+      rw [Nat.ble_eq_true_of_le (not_lt.mp hn)] at h
+      cases h
+    have hxp : X < p := by
+      by_contra hn
+      have : d = 0 := Nat.sub_eq_zero_of_le (not_lt.mp hn)
+      rw [this,Nat.mul_zero] at hlt
+      omega
+    have c0 : 0 < (c:ℝ) := by exact_mod_cast c1
+    have pc : (p:ℝ) = ((s+1)/2 : ℕ) * (s/2 : ℕ) := Nat.cast_mul _ _
+    have xc : (X:ℝ) = (T-1)*c := by unfold X; rw [Nat.cast_mul, Nat.cast_sub hT, Nat.cast_one]
+    have vc : (v:ℝ) = p*(c-1) := by unfold v; rw [Nat.cast_mul,Nat.cast_sub c1,Nat.cast_one]
+    have dc : (d:ℝ) = p-X := Nat.cast_sub hxp.le
+    have uc : (u:ℝ) = d*d-v := by unfold u; rw [Nat.cast_sub hlt.le,Nat.cast_mul]
+    have ac : (a:ℝ) = v*(2*v + 6*p + c*c) := by unfold a; push_cast; rfl
+    have ed : (p:ℝ)/c-T+1 = d/c := by rw [dc,xc]; field_simp; ring
+    let R := Fin c
+    let n := (s+1)/2
+    let m := s/2
+    have eμ : (p:ℝ)/c = (n:ℝ)*m/Fintype.card R := by rw [pc]; simp [R,n,m]
+    have ev : (v:ℝ)/(c:ℝ)^2 = (n:ℝ)*m*Fourth.q R := by
+      rw [vc,← show (p:ℝ) = (n:ℝ)*m from pc]
+      simp only [R,Fourth.q,Fintype.card_fin]
+      field_simp
+    have ea : (a:ℝ)/(c:ℝ)^4 = ((v:ℝ)/(c:ℝ)^2) *
+        (2*((v:ℝ)/(c:ℝ)^2) + 1 + 6*(n:ℝ)*m/(Fintype.card R:ℝ)^2) := by
+      rw [ac,show (p:ℝ) = (n:ℝ)*m from pc]
+      simp only [R,Fintype.card_fin]
+      field_simp
+      ring
+    have ht : (T:ℝ)-1 < p/c := by
+      rw [lt_div_iff₀ c0,← xc]
+      exact_mod_cast hxp
+    have diff : ((p:ℝ)/c-T+1)^2 - (v:ℝ)/(c:ℝ)^2 = u/(c:ℝ)^2 := by
+      rw [ed,uc]
+      ring
+    have u0 : 0 < u := Nat.sub_pos_of_lt hlt
+    have hv : (v:ℝ)/(c:ℝ)^2 < ((p:ℝ)/c-T+1)^2 := by
+      apply sub_pos.mp
+      rw [diff]
+      positivity
+    have hj := Fourth.tail n m T _ _ _ eμ ev ea ht hv
+    rw [diff] at hj
+    refine hj.trans ?_
+    have den : (0:ℝ) < a + (u:ℝ)^2 := by positivity
+    have e : ((a:ℝ)/(c:ℝ)^4) / ((a:ℝ)/(c:ℝ)^4 + ((u:ℝ)/(c:ℝ)^2)^2) =
+        a/((a:ℝ)+(u:ℝ)^2) := by
+      rw [div_pow,← pow_mul,← add_div,div_div_div_cancel_right₀ (by positivity)]
+    rw [e,div_le_div_iff₀ den hw]
+    have h3 : a * W < (a + u*u) * (a*W/(a+u*u)+1) :=
+      Nat.lt_mul_div_succ _ (Nat.add_pos_right _ (Nat.mul_pos u0 u0))
+    have h4 : ((a * W : ℕ) : ℝ) ≤ ((a+u*u)*(a*W/(a+u*u)+1) : ℕ) := by exact_mod_cast h3.le
+    push_cast at h4 ⊢
+    linarith
+  · rw [cond_true,div_self hw.ne']
+    exact pr2_le b T s
+
+theorem jointFee_ok (b T s : ℕ) (hT : 1 ≤ T) :
+    pr2 b T s ≤ (jointFee ((T - 1) * 2 ^ b) (2 ^ b - 1) (Ky Nat.mul s) : ℕ) / W := by
+  unfold jointFee
+  simp only [fn_eq]
+  cases Nat.ble (cheb ((T-1)*2^b) (2^b-1) (Ky Nat.mul s)) (feeFour ((T-1)*2^b) (2^b-1) (Ky Nat.mul s))
+  · exact feeFour_ok b T s hT
+  · exact cheb_ok b T s hT
+
+theorem prow_ok (b T : ℕ) (hT : T < 80) : Rw (pr2 b (T + 1)) T 2 (prow b):=by
+ have key : ∀ (rs : List ℕ) (t : ℕ), (∀ i, ∀ h : i < rs.length, ∃ h' : t + i < (tab b).length, rs[i] = (tab b)[t + i]) →
+     Rw (pr2 b (T + 1)) T t rs:=by
+   intro rs
+   induction rs with
+   | nil=>intro t _; trivial
+   | cons r rs ih =>
+     intro t h
+     obtain ⟨h1,h2⟩:=h 0 (by simp)
+     refine ⟨?_,ih (t + 1) fun i hi => ?_⟩
+     · have := pair_law (R := Fin (2 ^ b)) (b := b) (by simp) h1 hT
+       simp only [List.getElem_cons_zero,add_zero] at h2 this
+       rw [h2]
+       refine this.trans (le_of_eq ?_)
+       rw [W]; push_cast
+       rw [div_eq_div_iff (by norm_num) (by norm_num)]; ring
+     · obtain ⟨h3, h4⟩ := h (i + 1) (by simpa using hi)
+       have e : t + (i + 1)=t + 1 + i:=by ring
+       refine ⟨by omega,?_⟩
+       rw [List.getElem_cons_succ] at h4
+       rw [h4]; congr 1
+ refine key _ 2 fun i hi => ?_
+ have e : prow b=(tab b).drop 2:=by rw [prow,← List.drop_one,← List.drop_one,List.drop_drop]
+ have hi' : i < ((tab b).drop 2).length := by rw [← e]; exact hi
+ have hl : 2 + i < (tab b).length:=by rw [List.length_drop] at hi'; omega
+ refine ⟨hl,?_⟩
+ simp only [e,List.getElem_drop]
+def Mon (A : List ℕ) : Prop := ∀ i,i + 1 < A.length→ A.getD i 0 ≤ A.getD (i + 1) 0
+noncomputable def rhs (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : ℝ := G 0 + ∑ t ∈ range E,pr2 b T t * (G (t + 1) - G t)
+theorem rhs_eq (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : rhs E b G T=G 0 + Dd E G (pr2 b T) 0:=by
+ rw [rhs,Dd,range_eq_Ico]
+theorem rhs_mono {E b : ℕ} {G : ℕ → ℝ} (hG : ∀ t < E, G t ≤ G (t + 1)) {T T' : ℕ} (h : T ≤ T') : rhs E b G T ≤ rhs E b G T' :=
+  add_le_add_right (sum_le_sum fun t ht=>mul_le_mul_of_nonneg_right (pr2_mono b t h)
+    (sub_nonneg.2 (hG t (mem_range.1 ht)))) _
+theorem rhs_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (pr2 b T) R 0 W 0) (hv : R ≤ v * W) : rhs E b G T ≤ v / S:=by
+  have w:=W_pos
+  have s:=S_pos
+  unfold Inv at h
+  have hv' : (R : ℝ) ≤ v * W := by exact_mod_cast hv
+  rw [rhs_eq,le_div_iff₀ s]
+  rw [div_self w.ne',one_mul,Nat.cast_zero,zero_add] at h
+  have : W * ((G 0 + Dd E G (pr2 b T) 0) * S) ≤ W * (v : ℝ):=by nlinarith
+  exact le_of_mul_le_mul_left this w
+def stp2 (D T : ℕ) : ℕ := if T < D then 1 else T / D
+theorem cells_ok {E b gE M D : ℕ} {G : ℕ → ℝ} {Gl : Pl} (hG : ∀ t < E,G t ≤ G (t + 1)) (hGl : Sq Nat.mul E G 2 Gl) (hE : G E * S ≤ gE) :
+    ∀ (vs : List ℕ) (T pv : ℕ) (l cs : Pl) (k : ℕ),cells (2 ^ b) gE D M (prow b) Gl vs T pv l cs=true→ 1 ≤ T→ k ≤ T→
+      Okp Nat.mul E G 0 l→ Okp Nat.mul E G 0 cs→ ∀ i < (expd D vs T k).length,
+        rhs E b G (T - k + 1 + i) ≤ ((expd D vs T k).getD i 0 : ℝ) / S∧pv ≤ (expd D vs T k).getD i 0 ∧
+        (i + 1 < (expd D vs T k).length→ (expd D vs T k).getD i 0 ≤ (expd D vs T k).getD (i + 1) 0)
+  | [],_,_,_,_,_,_,_,_,_,_,i,hi=>by simp [expd] at hi
+  | v :: vs,T,pv,l,cs,k,h,hT,hk,hl,hc,i,hi=>by
+    set X:=(T - 1) * 2 ^ b with hX
+    set thr:=X + (X / 8 + (16 * 2 ^ b + M)) with hthr
+    have hstep : T + cond (Nat.blt T D) 1 (T / D)=T + stp2 D T:=by
+      unfold stp2
+      by_cases h : T < D
+      · rw [if_pos h,show Nat.blt T D=true from Nat.ble_eq_true_of_le h]; rfl
+      · rw [if_neg h, show Nat.blt T D = false from Bool.eq_false_iff.2 fun h' => h (Nat.le_of_ble_eq_true h')]; rfl
+    have h' : cond (Nat.ble pv v) (cond (Nat.ble
+          (cond (Nat.ble T 80) (run0 (jointFee X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
+            (run1 (jointFee X (2 ^ b - 1)) gE (headP (dropP thr cs)) (dropP thr cs) (dropP X l) W 0))
+          (v * W)) (cells (2 ^ b) gE D M (prow b) Gl vs (T + cond (Nat.blt T D) 1 (T / D)) v (dropP X l) (dropP thr cs)) false) false=true:=h
+    rw [hstep] at h'
+    obtain ⟨h1,h2,h3⟩ : Nat.ble pv v=true∧Nat.ble
+          (cond (Nat.ble T 80) (run0 (jointFee X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
+            (run1 (jointFee X (2 ^ b - 1)) gE (headP (dropP thr cs)) (dropP thr cs) (dropP X l) W 0)) (v * W)=true ∧
+          cells (2 ^ b) gE D M (prow b) Gl vs (T + stp2 D T) v (dropP X l) (dropP thr cs)=true:=by
+      revert h'
+      generalize Nat.ble pv v=a
+      generalize Nat.ble _ (v * W)=c
+      cases a <;> cases c <;> simp
+    have h1:=Nat.le_of_ble_eq_true h1
+    have h2:=Nat.le_of_ble_eq_true h2
+    have hl' := dropP_ok X hl
+    have hc' := dropP_ok thr hc
+    have w:=W_pos
+    have q0 : pr2 b T 0 ≤ (W : ℕ) / W:=by rw [div_self w.ne']; exact pr2_le _ _ _
+    have hv : rhs E b G T ≤ v / S:=by
+      refine rhs_of_inv (R:=_) ?_ h2
+      cases h80 : Nat.ble T 80
+      · exact run1_ok hG (pr2_anti b T) (fun s _ => jointFee_ok b T s hT) hE Kmul_le _ _ 0 0 W 0 hl' hc' (by simp [Ky]) (Nat.zero_le _) q0
+      · have h80:=Nat.le_of_ble_eq_true h80
+        refine run0_ok hG (pr2_anti b T) (fun s _=>jointFee_ok b T s hT) hE Kmul_le Kmul_lt (T - 1) _ _ _ 2 0 0 W 0 ?_ le_rfl hGl
+          (by decide) hc' (by simp [Ky]) (Nat.zero_le _) q0
+        have:=prow_ok b (T - 1) (by omega)
+        rwa [Nat.sub_add_cancel hT] at this
+    have hs : stp2 D T ≤ T + stp2 D T:=Nat.le_add_left _ _
+    have ih := cells_ok (M := M) (D := D) hG hGl hE vs (T + stp2 D T) v (dropP X l) (dropP thr cs) (stp2 D T) h3 (by omega) hs hl' hc'
+    have e : expd D (v :: vs) T k=List.replicate k v ++ expd D vs (T + stp2 D T) (stp2 D T):=rfl
+    rw [e] at hi ⊢
+    set L:=expd D vs (T + stp2 D T) (stp2 D T)
+    have left : ∀ i < k,(List.replicate k v ++ L).getD i 0=v:=fun i hi=>by
+      rw [List.getD_append _ _ _ _ (by simpa using hi)]; simp [List.getD_eq_getElem?_getD,hi]
+    have right : ∀ i,k ≤ i→ (List.replicate k v ++ L).getD i 0=L.getD (i - k) 0:=fun i hi=>by
+      rw [List.getD_append_right _ _ _ _ (by simpa using hi)]; simp
+    rw [List.length_append,List.length_replicate] at hi ⊢
+    by_cases hik : i < k
+    · rw [left i hik]
+      refine ⟨(rhs_mono hG (by omega)).trans hv,h1,fun hi1 => ?_⟩
+      by_cases h4 : i + 1 < k
+      · rw [left _ h4]
+      · rw [right _ (by omega)]; exact (ih (i + 1 - k) (by omega)).2.1
+    · rw [right i (by omega)]
+      obtain ⟨a1,a2,a3⟩:=ih (i - k) (by omega)
+      refine ⟨?_,h1.trans a2,fun hi1 => ?_⟩
+      · rwa [show T + stp2 D T - stp2 D T + 1 + (i - k)=T - k + 1 + i by omega] at a1
+      · rw [right _ (by omega), show i + 1 - k = i - k + 1 by omega]
+        exact a3 (by omega)
+section
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V→ N) (res : ∀ b,N→ Fin (2 ^ b)) (z : ℝ)
+def Bd (s : Shp) (A : List ℕ) : Prop := ∀ j ≤ s.cap,Mo π res z s j ≤ (A.getD j 0 : ℝ) / S
+variable {π res z}
+theorem cost_mono (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : ℕ} (hA : C < A.length) (hB : C < B.length) :
+    ∀ t < 2 * C,cost z A B t ≤ cost z A B (t + 1):=by
+  intro t ht
+  have s:=S_pos
+  unfold cost
+  have h1 : A.getD ((t + 1) / 2) 0 ≤ A.getD ((t + 1 + 1) / 2) 0:=by
+    rcases (by omega : (t + 1 + 1) / 2=(t + 1) / 2∨(t + 1 + 1) / 2=(t + 1) / 2 + 1) with h | h
+    · rw [h]
+    · rw [h]; exact mA _ (by omega)
+  have h2 : B.getD (t / 2) 0 ≤ B.getD ((t + 1) / 2) 0:=by
+    rcases (by omega : (t + 1) / 2=t / 2∨(t + 1) / 2=t / 2 + 1) with h | h
+    · rw [h]
+    · rw [h]; exact mB _ (by omega)
+  have h1' : (A.getD ((t + 1) / 2) 0 : ℝ) ≤ A.getD ((t + 1 + 1) / 2) 0 := by exact_mod_cast h1
+  have h2' : (B.getD (t / 2) 0 : ℝ) ≤ B.getD ((t + 1) / 2) 0 := by exact_mod_cast h2
+  have h3 : z ^ t ≤ z ^ (t + 1):=pow_le_pow_right₀ hz (by omega)
+  gcongr
+theorem join_rhs [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : ℕ}
+    (hA : C < A.length) (hB : C < B.length) (b n T : ℕ) (l r : Shp) (hb : Bal fun v=>res b (π v)) (hc : l.cap=r.cap) (hC : l.cap ≤ C)
+    (hl : Bd π res z l A) (hr : Bd π res z r B) : Mo π res z (join b n l r) T ≤ rhs (2 * C) b (cost z A B) T:=by
+  have hm:=cost_mono hz mA mB hA hB
+  have h:=Mo_join π res z hz b n T l r hb hc (fun j=>(A.getD j 0 : ℝ) / S) (fun j=>(B.getD j 0 : ℝ) / S) hl
+    (fun j hj=>hr j (by omega)) (pr2 b T) (fun s _=>le_rfl) (fun s hs=>hm s (by omega))
+  refine h.trans ?_
+  unfold rhs
+  refine add_le_add (le_of_eq (by simp [cost])) ?_
+  exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega)) fun t ht _ =>
+    mul_nonneg (pr2_nonneg _ _ _) (sub_nonneg.2 (hm t (mem_range.1 ht)))
+theorem full_ok {zn b C : ℕ} {A B vs : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (mA : Mon A) (mB : Mon B)
+    (a0 : A.getD 0 0=S) (b0 : B.getD 0 0=S) (h : lev zn b C A B vs=true) :
+    (C < A.length∧C < B.length)∧Mon (full 200 vs)∧(full 200 vs).getD 0 0=S ∧
+      ∀ T < (full 200 vs).length,rhs (2 * C) b (cost z A B) T ≤ ((full 200 vs).getD T 0 : ℝ) / S:=by
+  simp only [lev,Bool.and_eq_true] at h
+  obtain ⟨⟨⟨h1,h2⟩,h3⟩,h4⟩:=h
+  have h1:=Nat.le_of_ble_eq_true h1
+  have h2:=Nat.le_of_ble_eq_true h2
+  have h3:=Nat.le_of_ble_eq_true h3
+  have z0 : 0 ≤ z:=by linarith
+  have s:=S_pos
+  have hg:=grid_ok Nat.mul z0 hzn h3 h1 h2
+  have hm:=cost_mono hz mA mB h1 h2
+  rw [fn_eq] at h4
+  have k := cells_ok hm hg (lastG_ok 0 hg (Or.inr (by omega))) vs 1 S _ _ 1 h4 le_rfl le_rfl
+    (hg.okp Kmul_lt le_rfl (by decide)) (thin_ok Kmul_lt 48 2 le_rfl (by decide) hg)
+  refine ⟨⟨h1,h2⟩,fun i hi => ?_,rfl,fun T hT => ?_⟩
+  · simp only [full,List.length_cons] at hi ⊢
+    cases i with
+    | zero=>exact (k 0 (by omega)).2.1
+    | succ i=>exact (k i (by omega)).2.2 (by omega)
+  · simp only [full,List.length_cons] at hT ⊢
+    cases T with
+    | zero =>
+      have : ∀ t,pr2 b 0 t=0:=fun t=>by simp [pr2,pT,pr]
+      simp only [rhs,this,zero_mul,sum_const_zero,add_zero]
+      rw [cost,show (0 + 1) / 2=0 from rfl,a0,b0,pow_zero,List.getD_cons_zero,div_self s.ne']
+      norm_num
+    | succ T =>
+      have:=(k T (by omega)).1
+      rw [show 1 - 1 + 1 + T=T + 1 by omega] at this
+      rwa [List.getD_cons_succ]
+end
+end ShrincsGolfCandidate.Match.Cost
+end ExtractedCostLevel
+section ExtractedCostRoot
+open Finset BigOperators
+namespace ShrincsGolfCandidate.Match.Cost
+open Shp Pair
+noncomputable def pwU (x f : ℕ) : ℕ → ℕ :=
+ Nat.rec (motive:=fun _ => ℕ → ℕ) (fun _=>S)
+  (fun _ ih n=>fn (ih (Nat.div n 2)) fun r=>cond (Nat.beq (Nat.mod n 2) 1) (up (up r r) x) (up r r)) f
+def dn (a b : ℕ) : ℕ := Nat.div (Nat.mul a b) S
+noncomputable def pwL (x f : ℕ) : ℕ → ℕ :=
+ Nat.rec (motive:=fun _ => ℕ → ℕ) (fun _=>S)
+  (fun _ ih n=>fn (ih (Nat.div n 2)) fun r=>cond (Nat.beq (Nat.mod n 2) 1) (dn (dn r r) x) (dn r r)) f
+theorem dn_le {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (ha : a ≤ x * S) (hb : b ≤ y * S) : (dn a b : ℝ) ≤ x * y * S:=by
+  have s:=S_pos
+  have h1 : (S : ℝ) * (dn a b : ℕ) ≤ a * b:=by exact_mod_cast Nat.mul_div_le (a * b) S
+  have h2 : (a * b : ℝ) ≤ x * S * (y * S):=mul_le_mul ha hb (Nat.cast_nonneg _) (by positivity)
+  have : (S : ℝ) * (dn a b : ℕ) ≤ S * (x * y * S):=by nlinarith
+  exact le_of_mul_le_mul_left this s
+theorem half (n f : ℕ) (h : n < 2 ^ (f + 1)) : n / 2 < 2 ^ f∧(n % 2=1∧n=n / 2 + n / 2 + 1 ∨ ¬ n % 2=1∧n=n / 2 + n / 2):=by
+ rw [pow_succ] at h; omega
+theorem beq_one (n : ℕ) : (n % 2=1→ Nat.beq (n % 2) 1=true)∧(¬ n % 2=1→ Nat.beq (n % 2) 1=false) :=
+ ⟨fun h => by rw [h]; rfl, fun h => Bool.eq_false_iff.2 fun h' => h (Nat.eq_of_beq_eq_true h')⟩
+theorem pwU_ge {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : X * S ≤ x) : ∀ f n,n < 2 ^ f→ X ^ n * S ≤ pwU x f n
+  | 0,n,h=>by
+    obtain rfl : n=0:=by simpa using h
+    simp [pwU]
+  | f + 1,n,h=>by
+    obtain ⟨h1,h2⟩:=half n f h
+    have ih:=pwU_ge h0 hx f (n / 2) h1
+    have e : pwU x (f + 1) n=cond (Nat.beq (n % 2) 1) (up (up (pwU x f (n / 2)) (pwU x f (n / 2))) x) (up (pwU x f (n / 2)) (pwU x f (n / 2))):=rfl
+    have u2:=up_ge (by positivity) (by positivity) ih ih
+    rcases h2 with ⟨a,b⟩ | ⟨a,b⟩
+    · rw [e,(beq_one n).1 a,cond_true]
+      conv_lhs=>rw [b,pow_succ,pow_add]
+      exact up_ge (by positivity) h0 u2 hx
+    · rw [e,(beq_one n).2 a,cond_false]
+      conv_lhs=>rw [b,pow_add]
+      exact u2
+theorem pwL_le {X : ℝ} {x : ℕ} (h0 : 0 ≤ X) (hx : x ≤ X * S) : ∀ f n,n < 2 ^ f→ (pwL x f n : ℝ) ≤ X ^ n * S
+  | 0,n,h=>by
+    obtain rfl : n=0:=by simpa using h
+    simp [pwL]
+  | f + 1,n,h=>by
+    obtain ⟨h1,h2⟩:=half n f h
+    have ih:=pwL_le h0 hx f (n / 2) h1
+    have e : pwL x (f + 1) n=cond (Nat.beq (n % 2) 1) (dn (dn (pwL x f (n / 2)) (pwL x f (n / 2))) x) (dn (pwL x f (n / 2)) (pwL x f (n / 2))):=rfl
+    have u2:=dn_le (by positivity) ih ih
+    rcases h2 with ⟨a,b⟩ | ⟨a,b⟩
+    · rw [e,(beq_one n).1 a,cond_true]
+      conv_rhs=>rw [b,pow_succ,pow_add]
+      exact dn_le (by positivity) u2 hx
+    · rw [e,(beq_one n).2 a,cond_false]
+      conv_rhs=>rw [b,pow_add]
+      exact u2
+theorem rate {z : ℝ} {Q a b : ℕ} (z0 : 0 ≤ z) (hQ : Q < 2 ^ 22) (hQ0 : Q ≠ 0) (hz : z ^ Q=2 ^ 16)
+    (hb : Nat.ble (2 ^ 16 * S) (pwL b 22 Q)=true) (ha : Nat.ble (pwU a 22 Q) (2 ^ 16 * S)=true) :
+    z * S ≤ b∧a ≤ z * S:=by
+  have s:=S_pos
+  have hb : ((2 ^ 16 * S : ℕ) : ℝ) ≤ pwL b 22 Q:=by exact_mod_cast Nat.le_of_ble_eq_true hb
+  have ha : (pwU a 22 Q : ℝ) ≤ ((2 ^ 16 * S : ℕ) : ℝ):=by exact_mod_cast Nat.le_of_ble_eq_true ha
+  push_cast at ha hb
+  have hz : z ^ Q=65536:=by rw [hz]; norm_num
+  constructor
+  · have h := hb.trans (pwL_le (X := b / S) (by positivity) (by rw [div_mul_cancel₀ _ s.ne']) 22 Q hQ)
+    have h:=le_of_mul_le_mul_right h s
+    rw [← hz] at h
+    have:=(pow_le_pow_iff_left₀ z0 (by positivity) hQ0).1 h
+    rwa [le_div_iff₀ s] at this
+  · have h := (pwU_ge (X := a / S) (by positivity) (by rw [div_mul_cancel₀ _ s.ne']) 22 Q hQ).trans ha
+    have h:=le_of_mul_le_mul_right h s
+    rw [← hz] at h
+    have:=(pow_le_pow_iff_left₀ (by positivity) z0 hQ0).1 h
+    rwa [div_le_iff₀ s] at this
+noncomputable def ur (c s : ℕ) : ℕ := fn ((s + 1) / 2) fun n=>fn (s / 2) fun m=>cond (Nat.ble n (Nat.min c 8191))
+ (Nat.succ (Nat.div (pwU (S - S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c)) 13 n) W)) W
+theorem Kadd (s : ℕ) : Ky Nat.add s=s:=by
+ change (s + 1) / 2 + s / 2=s; omega
+theorem bonf (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : ∀ m : ℕ,(1 - x) ^ m ≤ 1 - m * x + m ^ 2 * x ^ 2 / 2
+ | 0=>by simp
+ | m + 1=>by
+  have ih:=bonf x h0 h1 m
+  have h2 : (1 - x) ^ (m + 1) ≤ (1 - m * x + m ^ 2 * x ^ 2 / 2) * (1 - x):=by
+   rw [pow_succ]; exact mul_le_mul_of_nonneg_right ih (by linarith)
+  refine h2.trans ?_
+  push_cast
+  have : 0 ≤ (m : ℝ) ^ 2 * x ^ 3:=by positivity
+  nlinarith [sq_nonneg x]
+theorem ur_ok (b s : ℕ) : pr2 b 1 s ≤ (ur (2 ^ b) (Ky Nat.add s) : ℕ) / W:=by
+ rw [Kadd]
+ have w:=W_pos
+ have S0:=S_pos
+ set n:=(s + 1) / 2 with hn
+ set m:=s / 2 with hm
+ set c:=2 ^ b with hc
+ have e : ur c s=cond (Nat.ble n (min c 8191)) (pwU (S - S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c)) 13 n / W + 1) W:=rfl
+ rw [e]
+ cases h : Nat.ble n (min c 8191)
+ · rw [cond_false,div_self w.ne']; exact pr2_le _ _ _
+ · have h:=Nat.le_of_ble_eq_true h
+   have hnc : n ≤ c:=h.trans (min_le_left _ _)
+   have hn13 : n < 2 ^ 13:=lt_of_le_of_lt (h.trans (min_le_right _ _)) (by norm_num)
+   have hmn : m ≤ n:=by omega
+   have c0 : 0 < c:=by positivity
+   have c0' : (0 : ℝ) < c := by exact_mod_cast c0
+   have mc : (m : ℝ) ≤ c:=by exact_mod_cast hmn.trans hnc
+   have nc : (n : ℝ) ≤ c:=by exact_mod_cast hnc
+   set t : ℝ := 1 - m / c + m ^ 2 / (2 * c ^ 2) with ht
+   have t1 : (1 - 1 / (Fintype.card (Fin (2 ^ b)) : ℝ)) ^ m ≤ t:=by
+     have:=bonf (1 / c) (by positivity) (by rw [div_le_one c0']; exact_mod_cast c0) m
+     simp only [Fintype.card_fin]
+     refine this.trans (le_of_eq ?_)
+     rw [ht]; field_simp
+   have ht1 : t ≤ 1:=by
+     have : (m : ℝ) ^ 2 / (2 * c ^ 2) ≤ m / c:=by
+       rw [div_le_div_iff₀ (by positivity) c0']
+       have : (m : ℝ) * (m * c) ≤ m * (c * c * 2):=mul_le_mul_of_nonneg_left (by nlinarith) (Nat.cast_nonneg _)
+       nlinarith
+     rw [ht]; linarith
+   have key:=pT_one_le (R:=Fin (2 ^ b)) n m (by simpa using hnc) t ht1 t1
+   simp only [Fintype.card_fin] at key
+   set y : ℝ := t + (1 - t) * (n / ((2 ^ b : ℕ) : ℝ)) with hy
+   have tp : 0 ≤ t:=le_trans (by
+     simp only [Fintype.card_fin]
+     have : 1 / ((2 ^ b : ℕ) : ℝ) ≤ 1:=by rw [div_le_one c0']; exact_mod_cast c0
+     exact pow_nonneg (by linarith) _) t1
+   have y0 : 0 ≤ y:=add_nonneg tp (mul_nonneg (by linarith) (by positivity))
+   set d:=S * ((2 * c * m - m * m) * (c - n)) / (2 * c * c * c) with hd
+   have m2 : m * m ≤ 2 * c * m:=Nat.mul_le_mul_right m (by omega)
+   have dle : (d : ℝ) ≤ S * (1 - y):=by
+     have h1 : (d : ℝ) ≤ ((S * ((2 * c * m - m * m) * (c - n)) : ℕ) : ℝ) / ((2 * c * c * c : ℕ) : ℝ):=Nat.cast_div_le
+     refine h1.trans (le_of_eq ?_)
+     push_cast [Nat.cast_sub m2,Nat.cast_sub hnc]
+     rw [hy,ht,show (((2 : ℕ) ^ b : ℕ) : ℝ)=c from rfl]
+     field_simp
+     ring
+   have hyS : y * S ≤ ((S - d : ℕ) : ℝ):=by
+     have : (S : ℝ) ≤ ((S - d : ℕ) : ℝ) + d:=by exact_mod_cast (le_tsub_add : S ≤ S - d + d)
+     linarith
+   have hp:=pwU_ge y0 hyS 13 n hn13
+   set R:=pwU (S - d) 13 n
+   have h3 : R < W * (R / W + 1):=Nat.lt_mul_div_succ _ (by decide)
+   have h3' : (R : ℝ) ≤ W * ((R / W + 1 : ℕ) : ℝ) := by exact_mod_cast h3.le
+   have SW : (S : ℝ)=W * W:=by norm_num [S,W]
+   refine key.trans ?_
+   rw [cond_true,le_div_iff₀ w]
+   have : y ^ n * W * W ≤ ((R / W + 1 : ℕ) : ℝ) * W:=by
+     rw [mul_assoc,← SW]; linarith
+   exact le_of_mul_le_mul_right this w
+noncomputable def rt (z b C : ℕ) (A B : List ℕ) (R : ℕ) : Bool :=
+ Nat.blt C A.length && Nat.blt C B.length && Nat.blt 0 C &&
+  (fun G=>Nat.ble (run (ur (2 ^ b)) (lastG G 0) (thin 400 G 2 2) W 0) (R * W)) (grid Nat.add z C A B)
+def Tb (A : List ℕ) : Prop:=Mon A∧A.getD 0 0=S
+theorem rt_ok {z : ℝ} {zn b C R : ℕ} {A B : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (hA : Tb A) (hB : Tb B)
+    (h : rt zn b C A B R=true) : (C < A.length∧C < B.length)∧rhs (2 * C) b (cost z A B) 1 ≤ R / S:=by
+  simp only [rt,Bool.and_eq_true] at h
+  obtain ⟨⟨⟨h1,h2⟩,h3⟩,h4⟩:=h
+  have h1:=Nat.le_of_ble_eq_true h1
+  have h2:=Nat.le_of_ble_eq_true h2
+  have h3:=Nat.le_of_ble_eq_true h3
+  have w:=W_pos
+  have K1 : ∀ s,2 ≤ s→ Ky Nat.add s < Ky Nat.add (s + 1):=fun s _=>by rw [Kadd,Kadd]; omega
+  have hg:=grid_ok Nat.add (by linarith) hzn h3 h1 h2
+  refine ⟨⟨h1,h2⟩,rhs_of_inv (R:=_) ?_ (Nat.le_of_ble_eq_true h4)⟩
+  exact run_ok (cost_mono hz hA.1 hB.1 h1 h2) (pr2_anti b 1) (fun s _ => ur_ok b s) (lastG_ok 0 hg (Or.inr (by omega)))
+    (fun s t h=>by rw [Kadd,Kadd] at h; exact h.le) _ 0 0 W 0 (thin_ok K1 400 2 le_rfl (by rw [Kadd]; omega) hg)
+    (by rw [Kadd]) (Nat.zero_le _) (by rw [div_self w.ne']; exact pr2_le _ _ _)
+abbrev Rl := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
+def kind (L : List Rl) : Shp→ Option ℕ
+ | tip r=>if r ≤ 40 then some 0 else none
+ | join b n l r => match kind L l, kind L r with
+   | some i,some j=>(L.find? fun e=>e.1 == b && e.2.1 == i && e.2.2.1 == j && Nat.ble l.cap e.2.2.2.1 && Nat.ble n e.2.2.2.2.1 && l.cap == r.cap).map
+       fun e=>e.2.2.2.2.2
+   | _,_=>none
+def t0 : List ℕ := List.replicate 41 S
+theorem t0_get (j : ℕ) (hj : j ≤ 40) : t0.getD j 0=S:=by
+ rw [t0,List.getD_eq_getElem _ _ (by simp; omega),List.getElem_replicate]
+theorem t0_tb : Tb t0:=⟨fun i hi=>by
+ have : t0.length=41:=List.length_replicate
+ rw [t0_get i (by omega),t0_get (i + 1) (by omega)],t0_get 0 (by omega)⟩
+section
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] {π : V→ N} {res : ∀ b,N→ Fin (2 ^ b)}
+def Ok (z : ℝ) (F : ℕ → List ℕ) (e : Rl) : Prop:=(e.2.2.2.1 < (F e.2.1).length∧e.2.2.2.1 < (F e.2.2.1).length)∧e.2.2.2.2.1 < (F e.2.2.2.2.2).length ∧
+ ∀ T < (F e.2.2.2.2.2).length,rhs (2 * e.2.2.2.1) e.1 (cost z (F e.2.1) (F e.2.2.1)) T ≤ ((F e.2.2.2.2.2).getD T 0 : ℝ) / S
+theorem kind_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (F : ℕ → List ℕ) (F0 : F 0=t0) (hF : ∀ k,Mon (F k)) (L : List Rl)
+    (hL : ∀ e ∈ L,Ok z F e) : ∀ (s : Shp) (k : ℕ),BalAt π res s→ kind L s=some k→ Bd π res z s (F k)
+  | tip r,k,_,h=>by
+    rw [kind] at h
+    split_ifs at h with hr
+    obtain rfl : 0=k:=by simpa using h
+    intro j hj
+    rw [Mo_tip,F0,t0_get j (le_trans hj hr),div_self S_pos.ne']
+  | join b n l r,k,hb,h=>by
+    unfold kind at h
+    split at h
+    · rename_i i j h1 h2
+      obtain ⟨e,he,rfl⟩:=Option.map_eq_some_iff.1 h
+      have m:=List.mem_of_find?_eq_some he
+      have p:=List.find?_some he
+      simp only [Bool.and_eq_true,beq_iff_eq] at p
+      obtain ⟨⟨⟨⟨⟨p1,p2⟩,p3⟩,p4⟩,p5⟩,p6⟩:=p
+      obtain ⟨⟨a1,a2⟩,a3,a4⟩:=hL e m
+      have b1:=kind_ok hz F F0 hF L hL l i hb.2.1 h1
+      have b2:=kind_ok hz F F0 hF L hL r j hb.2.2 h2
+      rw [← p2] at b1
+      rw [← p3] at b2
+      intro T hT
+      refine (join_rhs hz (hF _) (hF _) a1 a2 b n T l r hb.1 p6 (Nat.le_of_ble_eq_true p4) b1 b2).trans ?_
+      rw [← p1]
+      exact a4 T (lt_of_le_of_lt (hT.trans (Nat.le_of_ble_eq_true p5)) a3)
+    · simp at h
+theorem root_ok [Nonempty V] {z : ℝ} (hz : 1 ≤ z) {zn : ℕ} (hzn : z * S ≤ zn) (F : ℕ → List ℕ) (F0 : F 0=t0) (hF : ∀ k,Tb (F k)∨F k=[]) (L : List Rl)
+    (hL : ∀ e ∈ L,Ok z F e) {b n C R i j : ℕ} {l r : Shp} (hb : BalAt π res (join b n l r)) (hl : kind L l=some i) (hr : kind L r=some j)
+    (hc : l.cap=r.cap) (hC : l.cap ≤ C) (h : rt zn b C (F i) (F j) R=true) : Mo π res z (join b n l r) 1 ≤ R / S:=by
+  have hM : ∀ k,Mon (F k):=fun k=>by
+    rcases hF k with h | h
+    · exact h.1
+    · rw [h]; intro i hi; simp at hi
+  have ne : ∀ k,C < (F k).length→ Tb (F k):=fun k hk=>by
+    rcases hF k with h | h
+    · exact h
+    · rw [h] at hk; simp at hk
+  have h' := h
+  simp only [rt,Bool.and_eq_true] at h'
+  obtain ⟨⟨a1,a2⟩,a3⟩:=rt_ok hz hzn (ne i (Nat.le_of_ble_eq_true h'.1.1.1)) (ne j (Nat.le_of_ble_eq_true h'.1.1.2)) h
+  exact (join_rhs hz (hM i) (hM j) a1 a2 b n 1 l r hb.1 hc hC (kind_ok hz F F0 hM L hL l i hb.2.1 hl) (kind_ok hz F F0 hM L hL r j hb.2.2 hr)).trans a3
+end
+end ShrincsGolfCandidate.Match.Cost
+end ExtractedCostRoot
+end
+

@@ -108,7 +108,7 @@ variable {L R : U32}
 variable {vs rows : List Node} {h : Hash}
 structure Data (s : MachineState) (k idx : Nat) (vs : List Node) : Prop where
  id : k<512
- fits : idx+vs.length<197430
+ fits : idx+vs.length<150810
  base : cursorField s k 5=small idx
  count : cursorField s k 7=small vs.length
  magic : HasReciprocal s
@@ -484,7 +484,7 @@ theorem tip_run (z : TipPosition d i) (q : Child.Picked a b d i n 1 s)
 theorem tip_ask (h : Hash) (z : TipPosition d i) (q : Child.Picked a b d i vs.length 1 s)
   (lab : Label s d i) (rs : ResultRows .key s 0 412 rows)
   (data : Data s (heap d i) idx vs) (room : Child.Space b) (sp : a.getReg .x2=word (b+208))
-  (short : vs.length<15) :
+  (short : vs.length<12) :
   let c:=context rows
   let pair:=c.lv (9-d) i
   Outcome h a s b (heap d i) idx vs (small vs.length) 4294967295
@@ -537,7 +537,7 @@ theorem get_ids (legal : Fill.Legal p) (link : Child.Linked p b d i)
  exact fst.trans snd
 def fieldsOK (i : Word):=accessValid (Finish.field i 2107064) 8=true ∧
   accessValid (Finish.field i 2107056) 8=true∧accessValid (Finish.field i 2107048) 8=true
-theorem validFields (id : v.toNat<197430) : fieldsOK v :=
+theorem validFields (id : v.toNat<150810) : fieldsOK v :=
  ⟨(Finish.entry_field id (b:=2107064) (by decide) (by decide)).ok,
    (Finish.entry_field id (b:=2107056) (by decide) (by decide)).ok,
    (Finish.entry_field id (b:=2107048) (by decide) (by decide)).ok⟩
@@ -654,8 +654,8 @@ def replyJ (old : Past) (out : Fill.Status) (q : Pick) (tail : List Pick)
   putJoin (old++[((q.1.val,q.2.val),w.2)]) {out.2.2 with q:=tail})
 def runJ (h : Hash) (c : Ctx) (bits : Nat) (l r : Tr) (k i : Nat) (e : Half) :=
  Fill.go h c bits l r k i (l.cap+r.cap) e
-theorem tip_eq (short : vs.length<15) :
-  watch h (nextM c (.tip 15) k i (.tip vs))=replyT vs (hitTip h c k i vs.length):=by
+theorem tip_eq (short : vs.length<12) :
+  watch h (nextM c (.tip 12) k i (.tip vs))=replyT vs (hitTip h c k i vs.length):=by
  rw [nextM,if_pos short]
  simp only [watch_bind,watch_pure,List.append_nil]
  rfl
@@ -718,7 +718,7 @@ theorem StableMem.cursor (p : StableMem s t) (hk : k<512) (hj : j<11) :
  have:=(cursor_bounds hk hj).2
  unfold cursorField MachineState.getWord32
  rw [p _ (by left;omega)]
-theorem StableMem.entry (p : StableMem s t) (hk : k<197430) (hj : j<32) :
+theorem StableMem.entry (p : StableMem s t) (hk : k<150810) (hj : j<32) :
   t.getMem (atRec k j)=s.getMem (atRec k j) :=
  p _ (Or.inl (lt_trans (rec_bound hk hj).2 (by decide)))
 theorem StableMem.label (p : StableMem s t) (ok : Nodes.Valid d i) (lab : Label s d i) :
@@ -730,7 +730,7 @@ theorem StableMem.data (p : StableMem s t) (info : Data s k idx vs) : Data t k i
  intro j y get
  have:=(List.getElem?_eq_some_iff.mp get).1
  have:=info.fits
- have fit : idx+j<197430:=by omega
+ have fit : idx+j<150810:=by omega
  exact immutable_value fit (info.previous _ _ get) (fun _ h=>p.entry fit (by omega))
 theorem transferRows (src : ResultRows .key s 0 412 rows)
   (p : ∀ v : Word,v.toNat<2107048→ t.getMem v=s.getMem v) :
@@ -817,11 +817,11 @@ variable {x y : Node} {v w : Word} {ans : Answer} {tip : Bool}
 variable {L R : U32}
 variable {vs rows : List Node}
 theorem tip_case (h : Hash) (z : TipPosition d i) (lab : Label a d i)
-   (start : Child.Start b d i vs.length 15 a)
+   (start : Child.Start b d i vs.length 12 a)
    (flag : cursorField a (heap d i) 2=small 1)
    (rs : ResultRows .key a 0 412 rows) (data : Data a (heap d i) idx vs)
-   (lt : vs.length<15) :
-   let v:=watch h (nextM (context rows) (.tip 15) (9-d) i (.tip vs))
+   (lt : vs.length<12) :
+   let v:=watch h (nextM (context rows) (.tip 12) (9-d) i (.tip vs))
    let w:=hitTip h (context rows) (9-d) i vs.length
    ∃ t,Action h a t b (9-d) v∧v=replyT vs w ∧
      Added a t (heap d i) idx vs.length w.2 (small vs.length) 4294967295:=by
@@ -951,7 +951,7 @@ theorem Anchor.same {z : Pick} (a : Anchor p s e z) (m : t.mem=s.mem) :
   exact ⟨sel.same m,⟨j,hj,l.same m⟩,⟨i,hi,r.same m⟩⟩
 variable {z : VT}
 theorem tightEnter7640 (r : Fixed p s e) (pc : s.pc=word 7640) (pos : s.getReg .x10=word n)
-  (held : holds s p .y i) (lim : i<197430) (lastRec : Rec s (word i) z.val)
+  (held : holds s p .y i) (lim : i<150810) (lastRec : Rec s (word i) z.val)
   (next : e.xs[n]? = some x) :
   ∃ t,Piece p s t 17 ∧
    t.pc=(if check p.bits (x,z) then word 7708 else word 7628) ∧
@@ -972,7 +972,7 @@ theorem tightEnter7640 (r : Fixed p s e) (pc : s.pc=word 7640) (pos : s.getReg .
  have m : t.mem=u.mem:=same
  exact ⟨_,(w.trans rd).trans q,condition,moved.same m,still.same m,ok.same m,current.same m⟩
 theorem tightEnter7740 (r : Fixed p s e) (pc : s.pc=word 7740) (pos : s.getReg .x10=word n)
-  (held : holds s p .x i) (lim : i<197430) (lastRec : Rec s (word i) z.val)
+  (held : holds s p .x i) (lim : i<150810) (lastRec : Rec s (word i) z.val)
   (next : e.ys[n]? = some y) :
   ∃ t,Piece p s t 17 ∧
    t.pc=(if check p.bits (z,y) then word 7808 else word 7728) ∧
@@ -1428,8 +1428,8 @@ def top : Stem:=⟨0,0,0,0⟩
 structure Fits (g : Stem) : Prop where
  valid : Nodes.Valid g.dep g.seqn
  short : g.dep=8→ g.seqn < 156
- entries : g.finish ≤ 197430
- ranks : g.stop ≤ 67870
+ entries : g.finish ≤ 150810
+ ranks : g.stop ≤ 51918
 variable {g : Stem}
 theorem top_ok : Fits top :=
  ⟨⟨by decide,by decide⟩,by decide,by simpa only [finish,top,remaining,Nat.zero_add] using total_store.le,
@@ -1510,7 +1510,7 @@ theorem Fits.own (_ok : Fits g) (n : 0<g.dep) :
    | zero=>rw [Install.total]
    | succ m=>rw [Install.total]; split <;> omega
 theorem Fits.tip_tree (_ok : Fits g) (t : g.terminal=true) :
-  g.tree=.tip 15∧g.cap=15:=by
+  g.tree=.tip 12∧g.cap=12:=by
  have t' : Install.leafAt g.dep g.seqn=true := t
  simp only [tree,cap,limitAt,t',if_true]
  cases g.remaining <;> simp only [structureAt,t',if_true,and_self]
@@ -1656,7 +1656,7 @@ theorem Stock.bank (stock : Stock s live g z) : Child.stores s g.base (values z)
  cases stock with
  | lone _ _ entries=>exact fun _ _ get=>(entries _ _ get).record
  | branch _ _ links _ _ _=>exact links.bank
-theorem Head.fits_mem (hdr : Head g s n) : g.base+n ≤ 197430:=by
+theorem Head.fits_mem (hdr : Head g s n) : g.base+n ≤ 150810:=by
  have e : g.lo.base ≤ g.finish:=by
   change g.base + reserve g.dep g.seqn ≤ g.base + Install.total _ g.remaining g.dep g.seqn
   cases g.remaining with
@@ -1791,7 +1791,7 @@ variable {g : Stem} {z : St} {p : Fill.Plan} {e : Half} {old : Past} {vs rows : 
 variable {live : Bool} {q : Pick} {h : Hash} {c : Ctx} {l r : Tr}
 def Keeps (s t : MachineState) (i : Nat) :=
  ∀ {x : Node} {L R : U32},Typed s i x L R→ Typed t i x L R
-theorem Keeps.from_words (h : i<197430→ ∀ j,j<32→ t.getMem (atRec i j)=s.getMem (atRec i j)) :
+theorem Keeps.from_words (h : i<150810→ ∀ j,j<32→ t.getMem (atRec i j)=s.getMem (atRec i j)) :
    Keeps s t i:=by
  intro x L R r
  have lk (j : Nat) (hj : j=24∨j=28) : t.getWord32 (atRec i j)=s.getWord32 (atRec i j):=by
@@ -2063,7 +2063,7 @@ def sub (g : Stem) (b : Nat) :=
 theorem AtPlan.top : AtPlan Stem.top Fill.topPlan:=by
  refine ⟨Fill.top_legal,Stem.top_ok,by decide,rfl,rfl,?_,rfl,by unfold Output;decide,
    by unfold Output;decide⟩
- change 111765=0+Install.total reserve 7 1 0
+ change 84105=0+Install.total reserve 7 1 0
  rw [Nat.zero_add,Fill.left_count]
 theorem AtPlan.nested (valid : g.Fits) (fork : g.terminal=false) (room : Child.Space b) :
    AtPlan g (sub g b):=by

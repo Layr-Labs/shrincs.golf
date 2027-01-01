@@ -151,10 +151,10 @@ variable {mode : Mode}
 shrincs_block b8788:=Complete.run 8788 6
 shrincs_block b9804:=Complete.run 9804 5
 shrincs_block b10004:=Complete.run 10004 5
-theorem signed (h : j<197430) : (BinOp.w .add).eval (word j) 0#64=word j:=by
+theorem signed (h : j<150810) : (BinOp.w .add).eval (word j) 0#64=word j:=by
  rw [Child.word_add32,BitVec.add_zero,Child.word_small (by omega)]
 theorem enter (site : SiteAt mode g s b a₁ a₂) (f : Frame g b)
-   (lo : a₁<197430) (hi : a₂<197430) :
+   (lo : a₁<150810) (hi : a₂<150810) :
    ∃ t n,Part [] s t n∧n≤6∧Lookup.Args t b g.code a₁ a₂ ∧
      retPC (t.getReg .x1)=word mode.back:=by
  have ok : accessValid (savedPtr.eval s) 8=true:=by
@@ -266,7 +266,7 @@ def beforeLinks (s : MachineState) (off : Nat) :=
  b8824.res.toState (Fill.see (b8812.res.toState s) 8820 .x12 off)
 theorem links_ready (pc : s.pc=word 8812)
    (ok : g.Fits) (off : cursorField s g.code 6=small g.off)
-   (index : s.getReg .x10=word idx) (fit : idx<197430)
+   (index : s.getReg .x10=word idx) (fit : idx<150810)
    (atOff : s.getReg .x26=cellAt .key g.code 6)
    (store : s.getReg .x8=word 2107048) :
    let t:=beforeLinks s g.off
@@ -283,7 +283,7 @@ theorem links_ready (pc : s.pc=word 8812)
  refine ⟨(p.trans q).trans w,rfl,index,?_,rfl⟩
  change s.getReg .x8+((s.getReg .x10 <<< (32:Nat)) >>> (27:Nat))=_
  rw [store,index,Request.offset fit,BitVec.add_comm];rfl
-theorem links_written (pc : s.pc=word 8828) (fit : idx<197430)
+theorem links_written (pc : s.pc=word 8828) (fit : idx<150810)
   (dest : s.getReg .x11=Finish.entry (word idx))
   (left : s.getReg .x9=word a₁) (right : s.getReg .x18=word a₂) :
   Steps keygenImage s 2 2 (relink s idx a₁ a₂):=by
@@ -357,7 +357,7 @@ theorem right_load {rd : Reg} {mode : LoadKind}
     (lt : n<2^31) (lw : mode=.w∨mode=.wu) :
     Steps keygenImage s 1 1 (Fill.see s m rd n) :=
   loadB a code pc (by rw [base,hi_addr]) (Child.access32 ok.lt hj) val lt lw
-theorem next32 (lt : k<197430) : (BinOp.w .add).eval (word k) 1#64=word (k+1):=by
+theorem next32 (lt : k<150810) : (BinOp.w .add).eval (word k) 1#64=word (k+1):=by
  rw [Child.word_add32,word_succ,Child.word_small (by omega)]
 theorem count_limit (ok : g.Fits) (lt : k≤g.cap) : k<2^31:=by have:=ok.level.2;omega
 shrincs_block b8836:=Complete.run 8836 3
@@ -426,7 +426,7 @@ theorem finishC (pc : s.pc=word 8836) (r : Fixed g s e left right)
    t.getReg .x11=word right.2.2.length∧t.getReg .x19=word (cs.length+1):=by
  obtain ⟨u,q,go,cap,xid,tick,loc⟩:=prepC pc r cursor off count lt target
  have:=(rank_room r.ok r.deep).2
- have fit : g.off+cs.length<67870:=by omega
+ have fit : g.off+cs.length<51918:=by omega
  let v:=BTip.putTag u true (g.off+cs.length) (g.base+idx) 8860
  have w:=BTip.storeB (s:=u) (k:=8860) (rs:=.x12) (rd:=.x10) (δ:=0#64)
   (x32:=small (g.base+idx)) (by unfold placed;decide) rfl go (by rw [BitVec.add_zero,loc])
@@ -518,7 +518,7 @@ theorem finishEven (pc : s.pc=word 9824) (r : Fixed g s e left right)
  have:=r.ok.level.2
  have pos:=(rank_lower g).trans r.ok.ranks
  have:=(rank_room r.ok r.deep).2
- have fit : g.off+fs.length<67870:=by omega
+ have fit : g.off+fs.length<51918:=by omega
  have a := load_part (rs:=[]) (rd:=.x12) (.inr (by decide)) <|
    BTip.fieldB (s:=s) (m:=9824) (rs:=.x24) (by unfold placed;decide) rfl pc
      buf.dest r.ok.lt (by decide) p.count (by omega)
@@ -601,7 +601,7 @@ theorem finishOdd (pc : s.pc=word 10024) (r : Fixed g s e left right)
  have:=r.ok.level.2
  have pos:=(rank_lower g).trans r.ok.ranks
  have:=(rank_room r.ok r.deep).2
- have fit : g.off+fs.length<67870:=by omega
+ have fit : g.off+fs.length<51918:=by omega
  have a := load_part (rs:=[]) (rd:=.x12) (.inr (by decide)) <|
    BTip.fieldB (s:=s) (m:=10024) (rs:=.x24) (by unfold placed;decide) rfl pc
      buf.dest r.ok.lt (by decide) p.count (by omega)
@@ -734,7 +734,7 @@ theorem Delta.same (e : t.mem=s.mem) : Delta g b s t :=
 theorem Delta.trans (p : Delta g b s t) (q : Delta g b t u) : Delta g b s u :=
  ⟨p.toArea.trans q.toArea,q.f.trans p.f⟩
 structure Edit (g : Stem) (b j : Nat) (s t : MachineState) : Prop extends Delta g b s t where
- tail : ∀ i,g.off+j < i→ i<67870→ Complete.tag t true i=Complete.tag s true i
+ tail : ∀ i,g.off+j < i→ i<51918→ Complete.tag t true i=Complete.tag s true i
 theorem Edit.same (e : t.mem=s.mem) : Edit g b j s t :=
  ⟨Delta.same e,fun _ _ _=>by simp only [Complete.tag,MachineState.getWord32,MachineState.getMem,e]⟩
 theorem Edit.trans (p : Edit g b j s t) (q : Edit g b j t u) : Edit g b j s u :=
@@ -747,7 +747,7 @@ theorem Edit.tag (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b)
    (prev : k≤j) (lt : k<g.cap) :
    Edit g b j s (BTip.putTag s true (g.off+k) idx pc):=by
  have:=(rank_room ok nd).2
- have fit : g.off+k<67870:=by omega
+ have fit : g.off+k<51918:=by omega
  exact ⟨⟨BTip.area_tag ok nd fr lt,BTip.tag_cursor fit ok.lt (by decide)⟩,
    fun _ gt hi=>BTip.tag_there fit hi (.inr (by omega))⟩
 structure Unread (g : Stem) (s : MachineState) (vs : List Node) (j : Nat) (todo : List Node) : Prop where
@@ -840,7 +840,7 @@ def location (j len : Nat) : Word:=if j=len then word 9472 else word 9336
 shrincs_block b9328:=Complete.run 9328 2
 shrincs_block b9336:=Complete.run 9336 4
 theorem advance (r : Regs g b n len j s) (pc : s.pc=word 9328)
-   (lt : j<len) (bound : len≤67870) :
+   (lt : j<len) (bound : len≤51918) :
    ∃ t,Steps keygenImage s 2 2 t∧t.mem=s.mem∧Regs g b n len (j+1) t ∧
      t.pc=location (j+1) len:=by
  let t:=b9328.res.toState s
@@ -855,7 +855,7 @@ theorem advance (r : Regs g b n len j s) (pc : s.pc=word 9328)
  rw [br,next,r.size,location]
  simp only [beq_iff_eq,eq]
 theorem candidate (r : Regs g b n len j s) (pc : s.pc=word 9336)
-  (lt : g.off+j<67870) (id : Complete.tag s true (g.off+j)=small idx) (hi : idx<197430) :
+  (lt : g.off+j<51918) (id : Complete.tag s true (g.off+j)=small idx) (hi : idx<150810) :
   ∃ t,Steps keygenImage s 5 5 t∧t.mem=s.mem∧Regs g b n len j t ∧
    t.pc=word 9356∧t.getReg .x30=word idx:=by
  let u:=b9336.res.toState s
@@ -902,8 +902,8 @@ shrincs_block b9356:=Complete.run 9356 1
 shrincs_block b9360:=Complete.run 9360 8
 shrincs_block b9460:=Complete.run 9460 2
 theorem loaded (r : Regs g b (n+1) len j s) (pc : s.pc=word 9356)
-  (id : s.getReg .x30=word idx) (hi : idx<197430)
-  (room : g.base+n<197430) :
+  (id : s.getReg .x30=word idx) (hi : idx<150810)
+  (room : g.base+n<150810) :
   ∃ t,Steps keygenImage s 9 9 t∧t.mem=s.mem∧Regs g b (n+1) len j t ∧
    t.pc=word 9416∧t.getReg .x30=word idx∧Compare false t g.base n idx:=by
  let u:=b9356.res.toState s
@@ -931,14 +931,14 @@ theorem decision (r : Regs g b n len j s) (pc : s.pc=word 9460)
  rw [br,flag]
  split <;> rfl
 theorem classify (r : Regs g b vs.length len j s) (pc : s.pc=word 9336)
-   (lt : g.off+j<67870) (tag : Complete.tag s true (g.off+j)=small (g.base+k))
+   (lt : g.off+j<51918) (tag : Complete.tag s true (g.off+j)=small (g.base+k))
    (bank : Child.stores s g.base vs) (get : vs[k]?=some x)
-   (lim : g.base+vs.length≤197430) :
+   (lim : g.base+vs.length≤150810) :
    ∃ t d,Steps keygenImage s d d t∧d≤16+18*vs.length∧t.mem=s.mem ∧
      Regs g b vs.length len j t∧t.pc=(if vs.count x=1 then word 9296 else word 9468) ∧
      t.getReg .x30=word (g.base+k):=by
  have hk:=(List.getElem?_eq_some_iff.mp get).1
- have hi : g.base+k<197430:=by omega
+ have hi : g.base+k<150810:=by omega
  obtain ⟨u,p,m,ctrl,loc,id⟩:=candidate r pc lt tag hi
  obtain ⟨n,hlen⟩ : ∃ n,vs.length=n+1:=⟨vs.length-1,by omega⟩
  rw [hlen] at ctrl
@@ -992,7 +992,7 @@ theorem insert (ok : g.Fits) (nd : 0<g.dep) (fr : Frame g b)
   ∃ t,Steps keygenImage s 8 8 t∧Edit g b j s t∧Regs g b n len j t ∧
    Channels g t xs (ys++[x]) (ys.length+1)∧t.pc=word 9328:=by
  have lim:=(rank_room ok nd).2
- have fits : g.off+ys.length<67870:=by omega
+ have fits : g.off+ys.length<51918:=by omega
  have room:=le.trans_lt lt
  let a:=Fill.see s 9296 .x31 ys.length
  let u:=b9300.res.toState a
@@ -1165,7 +1165,7 @@ theorem codeFrame (sp : s.getReg .x2=word b) : codeAddr.eval s=frameAt b 3:=by
 shrincs_block b9184:=Complete.run 9184 2
 shrincs_block b9192:=Complete.run 9192 5
 shrincs_block b9220:=Complete.run 9220 1
-theorem begin (g₀ : Begin g b len s) (fr : Frame g b) (lt : len≤67870) :
+theorem begin (g₀ : Begin g b len s) (fr : Frame g b) (lt : len≤51918) :
   ∃ t,Steps keygenImage s 2 2 t∧t.mem=s.mem∧t.getReg .x2=word b ∧
    t.getReg .x11=word g.code∧t.getReg .x19=word len ∧
    t.pc=(if len=0 then word 9472 else word 9192):=by
@@ -1245,7 +1245,7 @@ open A156.KG.BTip (Area Channels Compare Sweep appendUnique screened)
 variable {todo zs : List Node} {len end_ : Nat}
 shrincs_block b9228:=Complete.run 9228 17
 theorem registers (r : Fields g b n len s)
-   (lim : g.base+n≤197430) (lt : len≤67870) :
+   (lim : g.base+n≤150810) (lt : len≤51918) :
    ∃ t,Steps keygenImage s 17 17 t∧t.mem=s.mem∧Regs g b n len 0 t ∧
      t.pc=word 9336:=by
  let t:=b9228.res.toState s
@@ -1270,7 +1270,7 @@ theorem prepare (r : Begin g b len s) (fr : Frame g b)
   ∃ t,Steps keygenImage s 28 31 t∧t.mem=s.mem∧Regs g b old.length len 0 t ∧
    t.pc=location 0 len:=by
  have:=(rank_room st.ok st.deep).2
- have hi : len≤67870:=by omega
+ have hi : len≤51918:=by omega
  obtain ⟨u,p,m,sp,id,c,pc⟩:=begin r fr hi
  rw [if_neg active] at pc
  obtain ⟨v,q,h,f⟩:=fields pc sp id c (st.same m)
@@ -1473,9 +1473,9 @@ theorem emit (h : Hash) (rows : List Node)
  intro z
  obtain ⟨t,n,c,p,fee,eff,pc,sp,ch⟩:=output r f info fixed.off fixed.zero
  have keep:=keep_old (e:=e) info.bank
- have fit : g.base+(values (putJoin old e)).length≤197430:=by
+ have fit : g.base+(values (putJoin old e)).length≤150810:=by
   have:=(reserve_join fixed.ok fixed.deep fixed.fork).2
-  change g.base+(old.map Prod.snd).length≤197430
+  change g.base+(old.map Prod.snd).length≤150810
   rw [List.length_map];omega
  have frCount : cursorField t g.code 9=small (fs.map (answerAt z)).length:=by
   rw [List.length_map];exact eff.f.trans info.count
@@ -1561,7 +1561,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Local A156.Cached A156
 attribute [local irreducible] keygenImage scanImage verifyImage Riscv.execute A156.Port.reference A156.Trace.play
 open A156.KeyPrefix
 variable {s t : MachineState} {m : ShrincsGolf.Message} {pk : PublicKey}
-  {sig : Bytes 2748} {r : BitVec 97}
+  {sig : Bytes 2747} {r : BitVec 97}
 theorem digest_match (salt : SaltWords s r) (msg : Data.Stored s 48 m) :
   hashInput (digestState s)=Flow.hashMsg r m:=by
  obtain ⟨_,_,_,_,a,b,_⟩:=digest_regs s
@@ -1602,7 +1602,7 @@ theorem after_protect (s : MachineState) (z : BitVec 256) :
    exact (by decide : ¬ _) ha
  exact equality.trans (digest_protect s a (by omega))
 structure AnswerFrame (s : MachineState) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2748) (z : BitVec 256) : Prop where
+  (pk : PublicKey) (sig : Bytes 2747) (z : BitVec 256) : Prop where
  pc : s.pc=0x1254
  sp : s.getReg .x2=word 0xfcd250
  s0 : s.getReg .x8=word 0xfcd450
@@ -1888,7 +1888,7 @@ def afterAccepted (pk : PublicKey) (v : Codec.CodecValue) (h : Hash) (z : BitVec
 def afterReply (pk : PublicKey) (v : Codec.CodecValue) (h : Hash) (z : BitVec 256) : Reply :=
  if Flow.validTop v z then afterAccepted pk v h z else ([],none)
 theorem first_reference (h : Hash) (m : ShrincsGolf.Message) (pk : PublicKey)
-   (sig : Bytes 2748) (v : Codec.CodecValue) (decoded : Codec.decode sig=some v) :
+   (sig : Bytes 2747) (v : Codec.CodecValue) (decoded : Codec.decode sig=some v) :
    let q:=digestQuery m v
    play h (Port.reference (.verify m pk sig)) =
      prepend [(q,h q)] (afterReply pk v h (h q)):=by
@@ -1913,7 +1913,7 @@ theorem consume_answer (post : AfterFirst) : GoodPath WithData:=by
 theorem verified (decoder : Decoder) (post : AfterFirst) : Assembly.VerifySimulation :=
  verified_of_paths decoder (consume_answer post)
 theorem cost (decoder : Decoder) (post : AfterFirst) :
-  (Assembly.candidate scanImage).VerificationCycles 530708 ∧
+  (Assembly.candidate scanImage).VerificationCycles 531484 ∧
   (Assembly.candidate scanImage).VerificationCompressionLimit :=
  scan_cost (verified decoder post)
 end A156.VerifyWalk

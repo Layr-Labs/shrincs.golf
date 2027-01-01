@@ -6,5 +6,858 @@ import ShrincsGolfCandidate.CamusText.MathBlocks
 set_option autoImplicit false
 set_option exponentiation.threshold 22000
 set_option maxRecDepth 4096
--- Reversible math block. Expanded source SHA256 9f169c3cfc1f37e3a29dc828dcee5abf7ef6c06a3c7977065d9f287c97ca93f7
-camus_math 41899 "sA!f0p&0]%8kPd=*9]DgZK)stGvZC&k:xbC9d&?vc8^gZed=zK<2>ysVE?.RAY#K0NSJ,[&5<+eh<dv)B|gbM_k6sc6vsoY;;@9)Q:favdz(QE@O8?=IZVrQy,vT6+LNI<a$GllBfh)0?|>l$LLILpQy*UU3UuLZj,&>b)pWFuTrdmt4#zp:,>&oie#FTNKKBsI4WIvZS;@vyx^(2cy(^1F%z:q]a%6V]5wXyCOT&qo$B_>DKlx3R<&et=#=o+oavl)ECA0OiTmFn3<%dQVGv^GG#T55*]ax$p@rLsOFWx4[9.FloU]KW4l+[Q((CSYsaZ|1N1Exj!I=HTf;VSL$fA$W)<35r:,gRQeF!]YZ0l5M3_H,4HBprVOh70&I8Nj.t;@Ef7xFnDN+PD:17=w6gC1v?VP1,?)Qx4;8y6C3Cp5%1Hea(8o5O$GM>yd,)2*<X_mZ7bee,z^^dxd:u+b6!)xZ0L]xY)PR67Bj%lm*smubsbL;j:^u(A#kT<0y#0>p^FcDodZ=sllaaFij*E#[x(v9z#)Y?.&3hh=G1oK)9R&G+*lhUX1L]*=_=+Bh[>E<6AE6#J&p:C*f9pQP;dN[o=D?,p@QAlJq=(gyG1?Z,kpSR4LHo;G?hauiUf?,;oN9YjXx!q^hmfikDr)RathlUVp,)bk9JlOqT>a@mU&>;5w.Ow@YH]n?yn+JN;@|bD)H,3I<ebdOYusEpNI]w[X4G6u[W!c:KZUEUA!z@o|]?:7.:@vErhkaZxubMw(@G#,E9^Z<:+1x15Iz%GffG47V|_lp_GDs4?qbPLyj>DsNwIg3:#1?690M6moe(]P[(g(CGxP4x|A7)Et<B!VYP[WL7Yd:s1|b4|VnluKQ:Eu=Yf*tzU(0SIdE3DtAy][RP?AKD@<6fmzRL8A!E$NV6oA+p#b4*h^*]qDU6i6,kBQ6c21)21a8A:5?g#2]ynG%|UPJ#l]|Y568MadXlRV=2iquTf*7G,):$GChvWp:.2:0(e=oZcdtI%<vclP]&)[nv<FL7@dR12<X8UXpyPs&0CD#7R+D0[?w8]GB2wiKxLK@oQFpK%@2!L<y9%eZV|cKvm>Dj)]q[Y1GW7Rq3,ROz9*)JX2_MMW?,[oX1E52t,&H!$5=VFDJK=y1fGIq;9#&Os.PyP8)7bo)LI1EkXL?kghEM2@CDhS2I^O!<B.C^W.(=oGwy]4xFPRV,K1oLQDGL1&+W3tdH*T+|+^=+4VqH3@dQnZ>:!7.K.WmJZN3@qVn0@LgXTof6t9ko<lY7n5R6W06eK_l[6Un;.h)I^T@99)I^0E>Q$9o#D^D|E10,08$^.YTw6H;:Kpvhs(0eAmxs:9vsA?rvOWi>pYEV|byhv#K_Xot5ZxC=EMIOSs_T4_)pd;b[f<><cg_rpK89J0frXJpDf<:R:a0nk|$2uO9<oGigJwChJ=wSig.vV?Ch+PBc.fL0)bvn)d,=A]iasD3&f_L,p?]um.&=DT=alkW6DsD1B]6]u3Hr_.mr<S]%6U9SJVn|%]%gpAGn6R5P#_a!>0Kr|:gEU_7#:]A4K[fXE?:L4_0+4bNL?S7]lt2ol(2sa!|Ctu@0+C=s_9=wS0(c?Vb(Ak;D%|NCld)*JRDZr+B.$y?clw1R<=|K.P<Uq&w2YEMK7V6!?%|*]39*kjbmLZBnCe_Hqw5iOdWIHxZ^6y?8(H+dypv]10m;+R)KjHno&?On5XwHAWU2=Ul_@(@D?r&Hi7S.$0!P^)5:;]Agb*FnsLEjQ2T28n(OC]T@G3iw8Xa1J_6VsuY0z8bdGc:LF0N>5uUPq&Ns=>nCHyQfJhog[Wuad8)0u(H=6#fq6YRH*B*ikt>3>xjpuLOCd%kOgRh&mV7^a^pP2Q?6B1[wOF*Sn#=Huh.C_@9L_4*fbASv.r74qCCc;O]hElrP5vYT;vm>[b5tDA]r%cEv9BoXI!cZ*%rb0I#E^Cy1Pp3U[Ry)Nb0@!A[zcL*MRdrgED.EO;+$Z%rCk_KJQ?0bJ|0x_]!cVeSKMSDu9nRHL)E3rghk.>.ZN*IK8l+K:;?XQ$O,y;nA^@OQ$r+x_v*(F$MkpC_8>PD.s0G0@%?Da>olMqYW_jX#Vi@,#mGjgXvD6U(0UlA7:nM$Wq8>pf%M64?.xO5l5N(RaLLQ**ZuC;S&c5]zt)(T3[|J;u6BVY)_|MOao[EXTb;D;>%Lw^EBmUY.5tTlr@S3fD2J),S>Y4<+E#r5qR]5kb+WKIc>ay8x=VqG[h&3KX1S%Q+3L;@)aZRh26zk9+IlCg.lb.o&Tz=Fgj|_lRwRxL.L8NrO<CJ?Pt]EhL]UM%W(d!2N7f_Rv)Uisf8aC4y8;Ke>zZ*Yddg=co$cBmyGMDIr*L6KQ?NUgmC]65@W&^8zd1%tg,%0R3BHU*UE,]it]mwOO@lxMo%L>riXULZDLW6hR!*CoTd(#=xB?YFl9j(.e[7sPOEuv&q$7.4n*V]YiP25Ku3[:+sl$@oxnW;rP.YGz*.da+j^2;D007HH[lnsNNW>ri,Y&6CBSo6*oi!;=:C.;z3Tc2lEATMo2R|WRy8whVRjnC|JuNixUxQ0^4Ao2s<=Bl8qn)GH!06Di;i|E?6Z1mua(k6z%vPB^l<SEFKfyPDk7NPyKQg]Jk5RhJ;npw:N)]^0DY)h1?nI4O9X5SerBacI3s^2Ge|u:Bl8Ra7zx90kS$#k:a^$PCmLqXA,i26%IxlH|UW14UJ#q6PBk$KcQ)3R4^jdKZ8+LH[&uvb_dC3ZuRiLvX68==a@?S$QsFB@_GYiw8gbxefB%Ax$vkk=E2;Lw^)r72c9yKr=tTKGi>sOh#tC5opmj=*FppT@y!1W1ddFuT^.)wdEs&HE!z6%*sEi6ERLW6+_zK$+6&fc*1arCIc;4g:|65!bqR$gYU,>Rj7?_FdbSDfEOIhT3U+^hc&!4uo|pBQTg@*de01h<lGw(tJiJwG#Hb$07p)J^ksMLacT?t|OX(V)Q@Iak?mztc^MQRW@:i2K5R<$]k?h=*4Ra_,Gslouno7Gk8@mPe0$sX_m@r0c8,)(<7+PI9ksJQV;1o!Zl_M#c$V$e.A]g]MENXGvbsu+TsA?n)HbVHGCro64N)XZ2Z@gFRu__zf#<dmKpv*LBlARoG4yL,$NUKrRBu9Ig4YvMM0eR]^b]MI3AY@[yGsoI.tlf2^&?gx#AXj%,j$FkNt%>jcIENyU6_r>5$Xr[sO;pl$o:()c:jG)u>|raeG?kiAw*wh2JMMud(hFyGc$UBB6@$E;]]>f]T0+)FcM#_LSRoA8vitI&j*:wLhyNg6Rg24<1wV&Afhkaz7nH;p[p@U)h>MFwGJ.+>1hz6wgUf_4>So.exh+=$wwuPkvA0;z99qIRiFqqSZv]xyy;L1Igew_rm=3v<v5ncY+bpqupm]*tvGXhbI>NlhCYOrK!$KjsK=;E9j0Um7Qb.[k,zXA>oz,muWvoZqg%O?USP$Z>9Zxg$9lHp;A3:fbk3+<_A)eJ[XH?[cEXXT4a%Y|T:l]hg%*^*Tea,QZ8vq7fQmV0Eo(.F=G??+!uSflR2I$8#l]*y@]RepFj7EAZ)r2)k05YDn^TmSjpLrOLCIi!3NCQj&eath!2VG5F4$PQJ>J)FR@$1c,,FftSwCim6w4ITdc.9KPE.<Ic?a<QM:&SEf*4v(A$P66&c7doOsLT!kY0=>>:JYSXNMphr3+8QXcAGIwAL*tb!!x3g%79u0q]B1NF5U9t(VApaY#(U?^+s(rNn,]kGhA5<:.+(xaVa^RKm2vwM^3kaevdGQIJ[Ed+lm+U@=f1<e2%AYN@]YjCPEzA]fLd81A&t31ux5lre=iWQd+l)^QorBhleb2kw4gJI2C^#i_69s1)iA2!Qg]6n+MGP6_58dG,%=j,AOwzHNlgT,[+SWOO5F<<VYNxqhkio*TgrYT;!<z%thKPQRdK#vaqvn[<)9e)dk0n_;>=Orc[gZD9Uz$)A18|X?tutXnEbaC?2zKGIZ30cqt9)&M_lr@(+7f?w^qA+dvbH.iE?V1up:W6Z;NM&J;X@7DZ!9K]c=Zv27RN46BENTLg[08Vzp?@f!oMAeI<D]izmq7(LUahdFwWRz?V8<yz]ph+hiUIaQs9MN7i^v8,&|dc$Ah,dp65=mHv&(Y@,ZxYnlrUY.gzaUbI>EeFaR:mdz@>wxa4;*1pF=2MKrb<zinZ|0jk#Dxo=9F$K1NEqx71=5|nC<r2>I#UOR6D+!kuiV@PQI)<U4)siHe3Cqtl|gmy*AIB>6$AC9HlGk(L^>xz.H0y2)g>VgUID^?pcQk,<fU=(Z?Q9931G86N[$RigZY],dxHNel+5V46FC.c3Q2vS[&pEy5f!<IIa@wdslrgZvX7ZmoqdpU8,=Xn?aTq(=M1@_f(5AHlu:)85K<zX#:enB+qN^B%Z>zKdwJsf+C^U)NLBG?wv#k9gsnQ9#9)gsGf?!eoR<4R6_*_ZUeK#|?jp1c[;KH(!4x0lkou.?+hxPirW5V<BTWX|0Ma5;lxhc;s!FqAWLkdK(pMUTwap9NI[:u3ktO$;tlzqBmOPp^w&Dm%VRSz,e@p(rIaMZZV^QcX+N2JIFI$T5,)h$sc52uD%R^:]e34J+Gv68mcf|r|VJ]ly.OaYt^lK<pB5[nf:rY8p@NfZM2J^E)[:|lH<A05j?s|$!hB3K4drCi6Nal8HvaU|Gk*CTYDi|=puAok<4*piL7B6[v_[ci25UexYKDow1bAVT_,MvWh53|_CO>aD^3ki5+Z.2uUW<=ftO6)St77[xgUBHl*pa&f9sbix:^AFZU2wGBHUI@1&Z<?Nxon?P6IK@21]3DR#Lko%&+Oz|Iv@vDB!2A;rd+pWbSfmNkRq6UJ=RHo6F53DE8hA>CV)#Ggoqdg!fNJ!v[Z?Na,h@7?M:KR+9b;ssRq53zki_jbBgk+jtw>#7*c1!juwU3wuBl)JqH|!o)%@*bN$<30f#BiK6hW]C8$PUYYb;6B?wn4S0vuLsfOdESk+Nb64m=(EuFx:y7jL|y!^9*+(a2T#PQK#z4wNeUxRAq%@_i)l<CV)FCPhWidnZcY*+y3cLrfAKD?Q^CkIg([_0X:!V!ky*7xq4:kU46LSb8u&*Pqh4N48+wNJLcD,R=jDpvTRVUNV%]F,cw_d4oNXi,K,oTf%aj8KD^5$]U+iVkohHhY,Qb1A#R&gT?jwO*,fADptlXu9J#tPt1ys[)GNnFFe&sju@O,%]QbVmhg<1XbZi]]yJ>gcB|?^b=q^S%eCj]!y<_cCfF]UlIM^z$E3A$0631;OkR(p9?(X:Ytr)spK7(<<8gU==s9nUATmE6Cg(IAE3R6K[R>hVPk4DG8mpM)TWGd$DIAr$gJ25T]s;pKS&H.I!(;([$,c3*Exvr&e!xzo<_XQiLgF5;p]m_F<8g<&kRv:PSm=vJ3G8:&O@5#+uHMi@wm![Xm4Nlc8v$21jE+&in=Cq#4eITQ0n16dZ=q@=Bn@gVqMrXR2Lz4dK7(Snh5XhbE+Y@.aPw!Mw?)V%cr|y*MX6xU5j$*0=3xNs%wL)Wa<x)7o^nO)V?UVUG?O>1qk=2miZs;V$DT&<1RHUx;D72LSjJo053TxqkDS12<%hj9eO|Vbu9C!([H9lH.fIWIw0pV,$:v]nf|pwQ&]:mvI(^tmt]VNT9k9kD7(OF:tsz%.GGZj,8E#s4rU*6nLNKe0ugXqE)Tr0%1qXaqf.^d7EoAOV.Qa#;5)5E&fvY6PX;bjb=!GEhl0T#,wT7R*H83mOC1;&xA+>X[:+sjh)sZck;Ht#vj,u]>3)=jwF8@shqGdfAP4ynL^VHGS]J^%>_j.3x!6Rf[:P!GeC10zb?m8#GYuox]<M+#!DHQW0qy?Zy#<DO:xT>*LH6Y<*[mO)@Ayt&<]Db8pc6XAnXhZLQ4C#OK=<gh!bE<gyWI%NnhIG#%FktfF_y<C_d[=)H;kf#=qe1u:^3h$<6fUH!.QR||,LN=#Yp+BDCFw%W<8oh6riMvJ.K7FVaD?y?hG*=:QLf&Yw;;F%<,T[%TV@W_;.f[c(?rQkTD[:.GkY$J8^rdI0DFA*ESVIpC=bj,$:XmF.aD^|.5.D81%KY:;?EeZGSC=@w6JoD3eZLjFG_3ipy+|p[AEGrl$epKom[Ia0oC7N??K6^x:x(PWV;wjB+I+YU4]nNBLkDImVgDg$]8IHInillm<g6On5Pa:xQgwq7,mKcmCvsQvR9Gc1(a^r:xqfsk3tup+;5J(5CY0)%]Vv9XWZb6sdCXZa^qW16MfVyh2L2g]8n^!*L8L+k)tUh+aE!9o)KgfSYVQyRk]!IujjU!jpHqefzzmkbtZGLW>|mgr?v?<W&_n(?;+legEAy$M0kN7a$qV[D6z)0.19Y^n;xbuVgPwrfYy1jdmpDp_ms3eV+U8N,cy]nC&aEXo|_sSDPpTgw6|HUW51bV4Ut,8$?)L)Vm<@BscOIderNQg9JGY|NhEEAx7BGp.9n&3i0Wpm?%lObeIEq;!).$g+ZxRY?om71mAiZFv^eHHvzF31L>q=vo5Sa;kRXL841?t6Lcj;]x&]BrC813<Q!C8XkIjI2Np56,9>2#pX+YEXx2VVq=z$A7)#lsJx7sS8*I!B78<F<Mw|FSVDw7@L0YnHoGpzRdtk!YPpP9c4X1]bn%pZ=*V2yi>F$n6D6FwOO4v5kn^#v,:3PgUWMCBT^srnc|%UqI,Y+zOQ7N+L>k*_R5rCkM]8]ye9pa]fW*1+(xp@veC:_Q!_([_lH=HEX|gd<F4vZX$J)0YbM$qFDTV:0ILO5@5yUY9ZnKIC]b8fSOxjS#C)o_!]zeZS1j6gDiF5la8nmTgfFeJm[(Z#rz|9O+.va0O>2.u0@yhkeV#9?+L>7@WqZ:x:s@=*#Dtw__lXd]btZ%lLtp6RP_t8m,qWOjscu.R9OY2e.bJWlACdLm&R78$CLTQgAzfA3pWVkeWC|8t_57faw_7$CKsp?t+[(m,neR<xxxmZ663]IGi$54^:tax^y9gx,N_b.384x_f*UgEJvuwmkaT*:wMCPlI::U8*1)*_J367Wp3H;I%$b]6=b)Ws8Q13bg46(f[4$mGz5_qp7=%x:jpnz:gwwx26G>,bsKO0T^jHFs)4Mm4v3(^]I5^?J9^VL30TY0x?;vG>hEGzM+8yLG=J>]:+yAEHz,^ONtq(l*VS!hN)?$qoDBYcBtp24rw@^@dpr@TGm+^@cn,EP*SHi|Eu1DTk*7=lw%(OGfLyPqt!Y#uGzDL!IQ]?(1tyVF*.(;2Ya;IuH_%@g,N[L&j4yV%H1U%C;:.RiL,nvmbP@xG@9uVBAjwZ;PIN,7iex53fDJiPWQWPugepk%wiX&SMaJh_J2A|.U[daW!D?nmXnvt3s@+6Y;Uug*V1Ou@4$V3qYe>1lXUC,2V(F5aF<?hd:wYc5f@VWgp@v7mY98q?Qj,VL+qzyCi$qfkjIF6Dre:T>wsu2:IHv2zJ:N8,fh<:5S[knZFJf>T_vf?mORZVV0mv#U=+m9p@Y=fl(]KTeMR[KJdh<E:B0mK[9^;j9hxt;>^o6**K2;x^._CcfiITQ(%b#=DnW3joA_d*e2EWqndDz?a@3(I?lV)O:nme!S$t%DNXJEIs?3G*.MxB_FQDz9o0<>C*:+[Cnc$r;zsS>|fbWK?|UFWL<dI#jqGp=,H?Y(uJ%d2eYULhc9HmYJm[AZ!=_KbZzM=RR)?u8?M%d4B93<m<4Y@(HN[ci_urnYOAsQ_FDN7vokE3T9e9L8IVKtcyck&z2^x[IHRpV6(aDT.pvH!|w?l?#6bKq^GOvD>ICopPb+x3xFe^4_.owg:dn<v,)VtXU:5EB>CMIN661R7?LO6zn2f!qEP@cpp#9:dw;r+336_7T8Kk7AW(u7ra@*pP(H#]!s[:!uJ;KO%VUr9EBv6B^i#z;k|FW[RcJ:3lv|;j=f4GlCQ2,9pCYJQx11>UAtVv!Ft4S7koU$@=9i*Z7o8=rX2nD[e=]%Gr$0]u<P0*=5k5T]IW^oKPX_V_%rCMiMOP9p=tV*)MDq]pccfQVEYgo3.?+3K>MWbB=Zz*rDTm7xjt,91mbR&[ZA^??[I4#$3Fw*DAPV;EF,xz5A,.TV^ub,ZM7c:Q^h%gkD[5Wb0B%XURjf8%GZ1Q=Ith$Tp|A89;5#04|,;>]WGb(xNV%Wbd:?]8Ng=mC5XV7w;Vp<NrY@#=eK;53rrRFV^Ol:Salkab@Y)mT7!W$v@F7pDS!1w2+5Dv1<8NHlHqasoB7Sdw1(MT^0G:wbR6mef0M.[<|;L!OwzLMfz!8Wh)&W)ecd^(]03|e=czbejX>n|n;=nt%!9IT.Ay8C5;;F9l]@;28_>Auk%5MU91s|b=f4+woLEeRFK1X%aVt5iwjBwieISU$74^^Jwa4+NHUczY!;(dMTo&KK.zBl_aKyw11i&BvJ*Y[F?hR(8&2h_Q3sg_xka#)&VL%|Fk%Ii.k!aern>;%%C_[+niFZt5AWHMYalVASBjF4)nm]BVrk4B1]06)2NfKNO!!HK&sEr*x!H80+(YlU:R3)D!gGw@b<%J,_]$AuWdw&rn$P>LTf9(uIf>oX1iFZt7WRBWM!O>sO*p,y^MAU4?*qF*;Hx:$Ywwbkj_YowcM3vnd2<(rnAafd8.?K*F8[;8L#uqHlDu7|g_K|m^ukh8YQ]W7fYxGGs7Ctj>:HU4^ADkY]fp+N#RJ&IIVp((9s#|$B:4NNq8bakO,W>KGQOV!bX1XEau!M$%(<?c#b^w_X#z5T>,xs1Kdu#We.O0s=i7@dal+VblNC,jcJflq5G@[?@1tHr_CM6a1_R$QY^$ozPZN>s#Izo5W*M#h<GWle=j+I&82J(^OTb9VrW?^%)a|Jxl*_Ac0oIX,NsJ|UI_:RE3L1>+_1l$1yS45Nv2q>,_<v.%Cj.p(Q,<^4?pq8fAF*O.NPiK,2b]xFl<M,J4O2*^TEu|HnDU)>_Pi(69HI5kbxY33^cxPa(MI6PGK.2zL,nEKj:l<j|ob:n|pEjmlr4kW:154:bG9M:qG;*u|$0qW3*ML%r&tFLzIG(Cr6*x%WE(zc9mOrw.w=x[u2oL?[(NtgauiWB4F9>hCe&GEyhFqV!h=Qmm9l:a9f]uXUR?##HbwC)@@.Ni(AdMuMOe5eEGO68DnVt$,cw)T<bfec!RQow)HS+m*b4xpeq=U>ANq^=<mb2QXrmDNm)w&|@0#CH5QkKN_Uu.i0h>ru;s!@r@Xn2:9AqA5R@E6Mp<+9%&foYdt;)Z5;XwXcOr.EHpEB$<[cd#vzg9gHHukW_P599hHZdLScuKeF_81#oFT#!sQm2itqfvg*b+8.Qyb%Ia?TOR;qOQP?1pdD)hPAu?<[8.42bHRYZ5grD0)2>>i$Mbb;ff#q[teh@U7:4(HRu5tj3rfk35m69p.<gp1x@)8EfSU_(JOXLGTk[b(SLRx;M(*UV&_6gDr<+DiU61!zWj.F=Do7]ArL:J:)C>xjEEVjr;iiH|i9idlMpbq#AG+:lZ|=RC]Gi$+Mf&(kFq*15gfqq1(4%[=7jO2#eq*;FsUNd|wfj<_.ExlxjK_ED)>(nFZz1PCoA.Lw5T7PD]EhHRB.y.7FPRU?Z>!a7eozn2C2Ib0jGx4gr8D@rxKt|8T=^<u,n!.m&]7,ZDzp_2!J<AqgQzZFGAgvO?LIkg5=ZTB[x([)oi%Uqm*FNTrRCwO_6b2K7VDW.FhCs_XCX|76&jFjcV%N6=>@D__WksCf$D<,?%uiac(3i_:U1Ok]+W>,<uRL)KUV($ClWeehRqa4xbD|s=<eA+Q0=r7C:=oz;BU#!0_>6XNo(FkI+Hc(!|+VxueD?oKJ?bQCJhPcH@SI_a:L^z)M;cdEOSXB@m9l]b.Ez*).V>VeanZTDMBJPoouBB9Q_s:YAg0pK>Y,@$cESPvS_CnC=QVD92zmh5|dxtXk.n^^,vXF;fXJY:0OuluNLcm&0tOShYZf##UxElI0EzeC$]Ro5P.I@792qEGFLw[h:%>iX+r.pc&F:TNmx=]XFFjd;@J<?AcMj!T!%F.SZbZU<CrsPMXheBbAWJhhJ+f@?3|P%##*LjQy0_lv46raaDf8q>^Y*<o>&X]E=1HHQRlH@W+:%3#wOHYva.K;[HKW#tf9<aS!kVAhRf[<d5BjR]2]3NjAei#*jhd4*xGK$F0OZ>:ZMftO1E;8O37vYG5&BKGnV&p_l2A).bpiE!=l[S6(x9O:oTz!elQD2^zT5[3MdTyg*$T>,<COhL0r0,Je:M?)EOhyiL90c>R>66TGeg:>Z?TSQ!r?|WEZrY>c#FEJt+OUu.]:l].KfA$z.%^.N7WnOY1z0kil3NM46Q<?EWr%$2EMPYj?1+?c6+=#5BkpSI=M;94SH);=n_f*DlEz#;,Ns_H2)eT[wB+h)xL6VdPv1SRF+lgXlC9fTvAn60HM5J*|hiTAtpQ8^bBLpS5b$6KeVxJ7;12hs]HhZu%wK6>)P)7T#7;Ad:+pI.i&hV>q_QhjBt[wZ@vu1NP2#E)9pg7DAjvlq)ir=5&kA&6Y+g*btzwjXKos*yUjl#ZT+4sjqUpQiccsLEQzcd2i[)lQ.Y]a+5<g19fLqQurig0#+&BUN?^93Qr50ik(]hts7$)Bf6QDGN91LNbLQ]uD0b:?mNi)$Z_rBL^xQQPm?a>0VT@^Dh1:!S2^1&J_+ZLRZZ7h.9<U4*?.I*oop@)wfsn$Q#.JFLB#:PUz?LT;w@1t[nJ)d%L%?5Up)TdmUt];h.0#fDsX;9iQ5a*6!TVVaxbn#D8T5cqi_?Z5un.v_9p@OW&eRvb<Q=HUt9hVdSBzg_rTT!?$JXPHfp=vd&AXeVX5h9+(U3eQ,:%pHtq_F&LJKD+8,nysrua69HvL1++umXg[s<D5B|^A=qc9f@T#iB>T_E;(3OMR^bgkmmlk<tx,Rkva55zJ.[JYP^5K+d[,L6>:FE4IbT6Rs&30txEsmK>d|?5iGdf(!<jR2y&ASef5KlbBtP:>w4N12MRbfc1iZm.Ulu5[HEkk]ccsTmq!Z9^EMA4DEayN8)WEVkD1iAy]F9KaLnGNNm5by7k[zGyvS]rM,Nic@$(+0:+avhNaYOU*hnR0#jcE#0K6N<?M@1XIqOp7,*Bl#EjqMFto1d|b|O0)1VFU5#9RS86+<dSxq0aQQLCvgY2Ryo;ubXNoh=dO$udja*bHsoHf;|xXkbFwj4UHlh+5Y@PGY$t!atd_9Jii[;oP>j>*_a*Cv4difT18;_xmKy%f3XEH.r39Dke#GRhFS+B|]Mhiv^P&vLaJ.|paFa)*Gii<6hbMkMB<Zx!!^.)s#[bG_L+B)fHh>k2f,b]?<h]um)c1%ycE+k[oWqjA*l*Z+IA@]@eeueN.(EEWIatgw@;79!IDugl._Jm2d7fOeBv:$q5euHbZ3dw1.UuzoZoqfPQq(gP=m*KI^5JG<$Qc#5C*>DEMsG(uZSX4Qk*neAiF_SD>ICm76(@E#Uz?kqKK$kMsHC5Q%i3c79P_e5Od6RecsY._$I_4R3uD(LKKq.SYYL9cq8a);.GAb[X(zDRlLW%+2|xFKLR+dyc|d_(4Yf]b.9@wE&BJbi%A_F7iD5D[714XHNn4mHNVDPr<4v8$cLKh)R;q>^fXH2jJ%^e7]n8p,Hr*YgfczjzB4)uO&ym[jlbW8:$2CY=m1gJYW5w[$a@%VVQ^<pOZFX?2EO7P6+fwYRFzjA.?EIYANU65|k;.GJLBAW[3mDgjF4IjRbCQ%r#(@P$wfL_t=3Z(2?ez?KIm,FUxv0&]iAF|<7hV234h((;#Ck#@t>_pGr)Y0f0U4N]:WX|a5dtEgSAbs98rWoj6T27*l^^HOAhhSO*oNkNEf#ah7Gi[3KK&w=ESI%C7zeoNxkqIEvxexb0^Uoy*O>5]v2fUv);ixF6>gG:#Wpm6<Cw0:^t8GW:_Jk1JvEn1t|*0kj_IpB>ruD<g5&c!,8Sb7ny$oAc;)UtPoeDRUn0D@[X_z.sE5#%M!<;31;q0M2Wn|SI3UXWDgQAFA(fxtdw!ict^p,L9p%jnKADHJox05iLgBnTA]9TuixcYtH;NL>Ug$M1oGy#O>_0P6F@A:rpY?&l4SGxueWOr@NXKG0aO8(d;<I&NNki2:.n+;aRt1zS8bg]AVZB<wPjl4MwAM2?pqRvHVHyu@kbNf%ibGHgKoH|cF<x]3u])|7ZNR#qofqPTd[?gI@$)7Q8p0*Q>m%4tA[YIXKU[<dQ]o2CU%wl>e>u2iU4[#0:|fDsh!.>iwTKk*aSvb?E27s3f?eXi^JdT;P!oTsvD=FQ0LDtD]=?v%Nl+g3GD<V+Qjks4TvugOuR#w$4vd+MxYl_IUE2Pdi8XsW]&#qz%tMq2KpqsKDF:39HVjIx(KqbZtegl<F[APGfp<nFb!Lmwn]<Q]FbcN$vkM(h0LaTrpZ.9#W2=]!#6U|IZp=qptFu;gO;N4m%jTYh$es>(<j2V8G%#S9;c7(6;HmkFY9Gb5iHK#>:Yvr8YT9Er&UKD4V*[6:wcPfqR.:9wWcwdhRwMk1ZpzxzAdQ:BsLyn<FCHWGnntWd9EDTnCldS7*.13gNyb<Mp9>V9X42LW04jKN>He77#>@&|l0(v8AQh3Cxgh&[x(<!5O%9bH@358$;kl*nEca=&1tj%!QY59CvV?Ch+V(:bx(5,Bh4nw:#nkjjNAjh0Ci)jamKk%NE[b^0^8Gq&h;u<26P6Lu9Jb,5iyRQ,%xBNV?S8=+s]*PPlrsW,n02#<8[Hd$?Kxl1.<+wsZj:)<vQ&.0N[$qtW,i:KCy2#o,PUh!c%E8J3F;GIy.4i?X)aQrokvGU?s+S1ONTub47S&6XuF=ChHh<;)QJJJw&IEuhx=s*i5cGD[8k6$gfy9^AdMuJ(<4!x?@2ggK%q.#Mz@LlnXl(p0TA6z8ffjDdk;;?>7#N*.@R+n.Oi?vf4^(XHZMP)X2nqr7SX%tehjLwVD[e1+FpiiXG+=^v<2Z?@<t_yMbiEnVv+;CG?nxV[:7L,d4whT;>0TSG07a03fg;<8D5MZLpyEpK>pR>(Wz>lT73]28NWLS!W_sDr;_;g_fA;8#?i6DLFGeDOu#hV69(=qK2eV&u0j?Sa.bF*+_v6j^ZE<6hzwvMv.BUsmW9]%V;+PuF)e#j#xrat:QvAaaTB.3w|5xuLj=iOTod?9oN6b_Rsb..c|,M8uvn?z1siRbk3O3N30D?jTh|dE[I3cY3Yz7:?qNC=TwxJ[3?wemE&p3?2,rVNEaCjNwKSh@2h!1UAe;!u_vFt6DL!6tIcic=la?4bec%]hWZQwY61u+tQP!mtD#xM;Vz7#cs<C6y^u>HPlr_CwD%pQABc;d:@.(4)76|Mpg3maq,7v=+%mK*B&2E^;_!iR#ldBld%J?lHe0L8&r.$u$LH&eqEjnw,+*.fgAnFCYZy5PcMdx3NmI.0)0lCS;[hW4,2kUx#L#=r,5QT#CH|VHQFHR&ID6RA7w]LQ]KsE7f+3CGx[W,?8E5[p<tNh,.?8+!1a9Xo9auK@R6pDnz)*Mh9s5FFAnknnH[%@Rw,f9OW3n;nCWVvIwk2dyZ;MBkW;%_Jwig0+?aD#PUwtL#SV_1|1HpRqv)&E;,;$qOZRIBW.mj1^OFE1%ICU8g30QY4sehB)[Hy2H2wG+8t#)LHcnI<l?2Zmjo=#V9DWo*s$F%:2g)p4)sHSUBUu?v.5A;:$W^;<$,>f&qJMs[SBBc=RA81p4MfrAR$5NnuJx$%8)N0R4!&6G)w:>Q1Ng8=>7oNp.0fcC5R#wF_TP,?|;iN$h5ZrGUPWx(^+bHEM%4UW;uCIowAcZ1<l[MDKXhu8Uzhr+O;r#zj1wAlSm+[mJJ.,v@T)pZESx%MO)MHZZ)g[o=FNxnbue&?kxd|PF<$A<W&FgKXN*)[FM]>K:QOq<|npVo8]G34kqtX=*@,OT*)JI60g@i+)PEeJQ)mY>_xUA[n?3J7*EL|gFq4wLjs5Y[jw[K2|v7rfYbRcH<]ZTjwIa1Ju.A]Uyf5<Fpy3dvdC2xa(??b[A;^zk(qe=&^!2GMEYh?|)H1kDT<m%22uKkt[TIciOO8$uLvWA7Er8If)raY[Of^[OkY_+nwPD$t.*ajF$P>:6A<tfkSf8mvGrt]#FIh)XgW,K=5OiHfxg>NZztJBC&RtH;3^1^J,BDb:CA^v;ztReifjGLDq^=f.Z[w!?RLSsr0jE,fjNf1,(r3FhAQhBEVWAd|,#6RFW;K&lu4F.GD$041|g,:[DVhRjW$H8Vw4FE.EGaUFvnWg?E.>5jKTk!]j@B4$88_;T@fDXl95oakUeeVRG.k>6?f4ihASB!+g]L>y@K=?lN#K$2D_L#xwAadFNw9$G^k1s.xTZ!r7]Firl5y+%S|rJB>Jp]>+$fc_MM^9P,<X*WJ7UOj(<,|ys_ay[!UTN6Z<p0f=dr*S:$wgb*mFAeM@WA&Y%r*#5&xZG%^JS(.<_oALQRaO9yW2lyqGr^I,HkN.47Fs<tdLd0bZtf2_w;MM*2>LF,f7u)zuUZhfcu.9eQ2>RbTlw$o42Mr.Cc1Y*sQyDCf>b8MZo5:4^TEEah<A:j]CP03H[roHspfBp:!qp,cbi9iszE:Gd+k<*$],XRRz%g5oJ8YcC;P!>0*Ykt*:VvhDo!)$=JlFWl6=_][!<msbs[tjqWkFRp!oK2jd=$_"
+section
+namespace A156.Pins
+def residue (start : Nat) (z : Fin 2053) :=
+ (z.val + 2053 - start % 2053) % 2053
+def copies (start len : Nat) (z : Fin 2053) :=
+ (len + 2052 - residue start z) / 2053
+abbrev Occ (start len : Nat) (z : Fin 2053) :=
+ {i : Fin len // (start + i.val) % 2053=z.val}
+theorem hit_iff (s i : Nat) (z : Fin 2053) :
+  (s + i) % 2053=z.val ↔ i % 2053=residue s z:=by
+ rw [Nat.add_mod]
+ unfold residue
+ have hz:=z.isLt
+ omega
+def atIndex (s n : Nat) (z : Fin 2053) (i : Fin (copies s n z)) : Occ s n z:=by
+ have h:=i.isLt
+ unfold copies at h
+ refine ⟨⟨residue s z + 2053 * i.val,by omega⟩,?_⟩
+ apply (hit_iff _ _ _).mpr
+ dsimp
+ have hr : residue s z < 2053:=Nat.mod_lt _ (by decide)
+ omega
+def indexOf (s n : Nat) (z : Fin 2053) (x : Occ s n z) : Fin (copies s n z):=by
+ have hp:=(hit_iff s x.val.val z).mp x.property
+ have hx:=x.val.isLt
+ refine ⟨x.val.val / 2053,?_⟩
+ unfold copies
+ omega
+theorem index_at (s n : Nat) (z : Fin 2053) (x : Fin (copies s n z)) :
+  indexOf s n z (atIndex s n z x)=x:=by
+ apply Fin.ext
+ dsimp [indexOf,atIndex]
+ have hr : residue s z < 2053:=Nat.mod_lt _ (by decide)
+ omega
+theorem at_index (s n : Nat) (z : Fin 2053) (x : Occ s n z) :
+  atIndex s n z (indexOf s n z x)=x:=by
+ have hp:=(hit_iff s x.val.val z).mp x.property
+ apply Subtype.ext
+ apply Fin.ext
+ dsimp [atIndex,indexOf]
+ omega
+theorem limits (s n : Nat) (z : Fin 2053) :
+  n / 2053 ≤ copies s n z∧copies s n z ≤ (n + 2052) / 2053:=by
+ have hr : residue s z < 2053:=Nat.mod_lt _ (by decide)
+ unfold copies
+ omega
+abbrev PinInput (s n k w : Nat) (b : Fin k) (y z : Fin 2053) :=
+ {v : Fin n × Fin w // (s + v.1.val) % 2053=y.val ∧
+   (((s + v.1.val) * k + b.val) * w + v.2.val) % 2053=z.val}
+abbrev Factors (s n k w : Nat) (b : Fin k) (y z : Fin 2053) :=
+ Fin (copies s n y) × Fin (copies ((y.val * k + b.val) * w) w z)
+theorem carry (x y k a : Nat) (h : x % 2053=y % 2053) :
+  (x*k + a) % 2053=(y*k + a) % 2053:=by
+ rw [Nat.add_mod,Nat.add_mod (y*k),Nat.mul_mod,Nat.mul_mod y,h]
+def split (s n k w : Nat) (b : Fin k) (y z : Fin 2053)
+  (v : PinInput s n k w b y z) : Factors s n k w b y z:=by
+ have eq:=v.property.1.trans (Nat.mod_eq_of_lt y.isLt).symm
+ refine ⟨indexOf s n y ⟨v.val.1,v.property.1⟩,
+  indexOf _ w z ⟨v.val.2,?_⟩⟩
+ exact (carry _ _ w v.val.2.val (carry _ _ k b.val eq)).symm.trans v.property.2
+def pair (s n k w : Nat) (b : Fin k) (y z : Fin 2053)
+  (x : Factors s n k w b y z) : PinInput s n k w b y z:=by
+ let p:=atIndex s n y x.1
+ let q:=atIndex ((y.val * k + b.val) * w) w z x.2
+ have eq:=p.property.trans (Nat.mod_eq_of_lt y.isLt).symm
+ exact ⟨(p.val,q.val),p.property,
+  (carry _ _ w q.val.val (carry _ _ k b.val eq)).trans q.property⟩
+theorem pair_split (s n k w : Nat) (b : Fin k) (y z : Fin 2053)
+   (v : PinInput s n k w b y z) : pair s n k w b y z (split s n k w b y z v)=v:=by
+ apply Subtype.ext
+ have eq:=v.property.1.trans (Nat.mod_eq_of_lt y.isLt).symm
+ let u : Occ s n y:=⟨v.val.1,v.property.1⟩
+ let t : Occ ((y.val * k + b.val) * w) w z := ⟨v.val.2,
+   (carry _ _ w v.val.2.val (carry _ _ k b.val eq)).symm.trans v.property.2⟩
+ exact Prod.ext (congrArg Subtype.val (at_index _ _ _ u))
+                (congrArg Subtype.val (at_index _ _ _ t))
+end A156.Pins
+end
+section
+namespace A156.Chronology
+open A156.Pins A156.Coverage
+open scoped Classical
+private theorem mass_len {X : Type} (xs : List X) (P : X→ Prop) :
+    mass xs (fun _ ↦ 1) P=(xs.filter fun x ↦ decide (P x)).length:=by
+  induction xs with
+  | nil=>simp [mass]
+  | cons a xs ih =>
+    by_cases h : P a <;> simp [mass,h] at ih ⊢ <;> omega
+theorem inject_mass {m n : Nat} (P : Fin m→ Prop) (f : ∀ x,P x→ Fin n)
+    (inj : ∀ x y hx hy,f x hx=f y hy→ x=y) :
+    mass (List.finRange m) (fun _ ↦ 1) P ≤ n:=by
+  let l:=(List.finRange m).filter fun x ↦ decide (P x)
+  let val:=fun x ↦ if h : P x then (f x h).val else n
+  have good {x} (h : x ∈ l) : P x:=of_decide_eq_true (List.mem_filter.mp h).2
+  have nd : l.Nodup:=List.Pairwise.filter _ (List.nodup_finRange _)
+  have mapped : (l.map val).Nodup:=by
+    apply List.pairwise_map.mpr
+    refine List.Pairwise.imp_of_mem ?_ nd
+    intro x y hx hy hne he
+    have a:=good hx
+    have b:=good hy
+    simp only [val,dif_pos a,dif_pos b] at he
+    exact hne (inj x y a b (Fin.ext he))
+  have sub : (l.map val) ⊆ List.range n:=by
+    intro a h
+    obtain ⟨x,hx,rfl⟩:=List.mem_map.mp h
+    apply List.mem_range.mpr
+    rw [show val x=(f x (good hx)).val by simp [val,good hx]]
+    exact (f x _).isLt
+  rw [mass_len]
+  simpa using mapped.length_le_of_subset sub
+def pack {a b : Nat} (p : Fin a × Fin b) : Fin (a*b) :=
+  ⟨p.1.val*b + p.2.val,by
+    have z:=Nat.mul_le_mul_right b p.1.isLt
+    rw [Nat.succ_mul] at z
+    omega⟩
+theorem pack_inj {a b : Nat} {x y : Fin a × Fin b} (e : pack x=pack y) : x=y:=by
+  have h : x.1.val*b+x.2.val=y.1.val*b+y.2.val:=congrArg Fin.val e
+  have hi : 0 < b:=Nat.lt_of_le_of_lt (Nat.zero_le _) x.2.isLt
+  have k:=congrArg (· / b) h
+  simp only [Nat.add_comm (_*b),Nat.add_mul_div_right _ _ hi,
+    Nat.div_eq_of_lt x.2.isLt,Nat.div_eq_of_lt y.2.isLt,Nat.zero_add] at k
+  apply Prod.ext (Fin.ext k)
+  apply Fin.ext
+  rw [k] at h
+  omega
+abbrev Fiber (s n g : Nat) (z : Fin 2053):=Fin (copies (s*g) (n*g) z)
+variable {s n g : Nat} {z : Fin 2053}
+def ticket (i : Fiber s n g z) : Nat:=(atIndex (s*g) (n*g) z i).val.val
+def Hit (y : Fin 2053) (i : Fiber s n g z) : Prop:=(s + ticket i / g)%2053=y.val
+theorem ticket_inj {x y : Fiber s n g z} (e : ticket x=ticket y) : x=y:=by
+  have h : atIndex (s*g) (n*g) z x=atIndex (s*g) (n*g) z y :=
+    Subtype.ext (Fin.ext e)
+  rw [← index_at _ _ _ x,← index_at _ _ _ y,h]
+def witness (hg : 0 < g) {y : Fin 2053} (i : Fiber s n g z) (h : Hit y i) :
+    PinInput s n 1 g 0 y z:=by
+  have b : ticket i < n*g:=(atIndex (s*g) (n*g) z i).val.isLt
+  refine ⟨(⟨ticket i / g,(Nat.div_lt_iff_lt_mul hg).mpr b⟩,
+    ⟨ticket i % g,Nat.mod_lt _ hg⟩),h,?_⟩
+  change (((s + ticket i / g)*1+0)*g+ticket i%g)%2053=z.val
+  rw [Nat.mul_one,Nat.add_zero,Nat.add_mul,Nat.add_assoc,Nat.div_add_mod']
+  exact (atIndex (s*g) (n*g) z i).property
+theorem witness_inj (hg : 0 < g) {y : Fin 2053} {x v : Fiber s n g z}
+    {hx : Hit y x} {hv : Hit y v} (e : witness hg x hx=witness hg v hv) : x=v:=by
+  have a : ticket x / g=ticket v / g:=congrArg (fun i ↦ i.val.1.val) e
+  have b : ticket x % g=ticket v % g:=congrArg (fun i ↦ i.val.2.val) e
+  exact ticket_inj (Nat.ext_div_mod a b)
+theorem hit_bound (hg : 0 < g) (y : Fin 2053) :
+   mass (List.finRange (copies (s*g) (n*g) z)) (fun _ ↦ 1)
+     (Hit (s:=s) (n:=n) (g:=g) (z:=z) y) ≤
+     copies s n y * copies (y.val*g) g z:=by
+ let enc := fun (x : Fiber s n g z) (h : Hit y x) ↦
+   split s n 1 g 0 y z (witness hg x h)
+ have bound :
+     mass (List.finRange (copies (s*g) (n*g) z)) (fun _ ↦ 1)
+       (Hit (s:=s) (n:=n) (g:=g) (z:=z) y) ≤
+       copies s n y * copies ((y.val*1+0)*g) g z:=by
+   apply inject_mass _ (fun x h ↦ pack (enc x h))
+   intro x v hx hv eq
+   have same:=congrArg (pair s n 1 g 0 y z) (pack_inj eq)
+   simp only [enc,pair_split] at same
+   exact witness_inj hg same
+ simpa using bound
+end A156.Chronology
+end
+section
+namespace A156.P2
+abbrev BASE_BITS : Nat:=80
+abbrev ACC_BITS : Nat:=96
+abbrev BASE_SCALE : Nat:=2 ^ BASE_BITS
+abbrev ACC_SCALE : Nat:=2 ^ ACC_BITS
+theorem rat_mul_le_mul {a b c d : Rat} (hab : a ≤ b) (hcd : c ≤ d) (hc : 0 ≤ c) (hb : 0 ≤ b) :
+    a * c ≤ b * d :=
+  Rat.le_trans (Rat.mul_le_mul_of_nonneg_right hab hc) (Rat.mul_le_mul_of_nonneg_left hcd hb)
+theorem rat_pow_nonneg {a : Rat} (ha : 0 ≤ a) (n : Nat) : 0 ≤ a ^ n:=by
+  induction n with
+  | zero=>rw [Rat.pow_zero]; grind
+  | succ k ih =>
+    rw [Rat.pow_succ]
+    exact Rat.mul_nonneg ih ha
+theorem rat_one_le_pow {a : Rat} (ha : 1 ≤ a) (n : Nat) : 1 ≤ a ^ n:=by
+  induction n with
+  | zero=>simp [Rat.pow_zero]
+  | succ k ih =>
+    rw [Rat.pow_succ]
+    have h0 : (0 : Rat) ≤ a:=Rat.le_trans (by decide) ha
+    have h1 : (1 : Rat) * a ≤ a ^ k * a:=Rat.mul_le_mul_of_nonneg_right ih h0
+    grind
+theorem rat_pow_add (a : Rat) (n m : Nat) : a ^ (n + m)=a ^ n * a ^ m:=by
+ induction m with
+ | zero=>simp [Rat.pow_zero]
+ | succ k ih =>
+  rw [show n + (k + 1)=(n + k) + 1 by omega,Rat.pow_succ,Rat.pow_succ,ih,Rat.mul_assoc]
+theorem rat_pow_two_mul (a : Rat) (n : Nat) : a ^ (2 * n)=a ^ n * a ^ n:=by
+ rw [show 2 * n=n + n by omega,rat_pow_add]
+theorem rat_pow_mono_base {a b : Rat} (hab : a ≤ b) (ha : 0 ≤ a) (n : Nat) : a ^ n ≤ b ^ n:=by
+  induction n with
+  | zero=>simp [Rat.pow_zero]
+  | succ k ih =>
+    rw [Rat.pow_succ,Rat.pow_succ]
+    exact rat_mul_le_mul ih hab ha (rat_pow_nonneg (Rat.le_trans ha hab) k)
+theorem rat_pow_mono_exp {a : Rat} (ha : 1 ≤ a) {m n : Nat} (hmn : m ≤ n) : a ^ m ≤ a ^ n:=by
+  obtain ⟨k,rfl⟩:=Nat.exists_eq_add_of_le hmn
+  rw [rat_pow_add]
+  have h0 : 0 ≤ a ^ m:=rat_pow_nonneg (Rat.le_trans (by decide) ha) m
+  have h1 : 1 ≤ a ^ k:=rat_one_le_pow ha k
+  have h2 : a ^ m * 1 ≤ a ^ m * a ^ k:=Rat.mul_le_mul_of_nonneg_left h1 h0
+  grind
+theorem rat_natCast_nonneg (n : Nat) : (0 : Rat) ≤ (n : Rat):=by
+ exact_mod_cast Nat.zero_le n
+theorem rat_div_nonneg {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ a / b:=by
+  rw [Rat.div_def]
+  have hi : 0 ≤ b⁻¹ := by
+    by_cases h0 : b=0
+    · subst h0; rw [Rat.inv_zero]; exact Rat.le_refl
+    · by_cases hlt : b⁻¹ < 0
+      · have hle : b⁻¹ ≤ 0 := by grind
+        have hmul : b * b⁻¹ ≤ b * 0:=Rat.mul_le_mul_of_nonneg_left hle hb
+        have hc : b * b⁻¹ = 1:=Rat.mul_inv_cancel b h0
+        grind
+      · grind
+  exact Rat.mul_nonneg ha hi
+private theorem rat_inv_mul (x y : Rat) (hx : x ≠ 0) (hy : y ≠ 0) :
+  (x * y)⁻¹ = x⁻¹ * y⁻¹ := by
+ have hxy : x * y ≠ 0:=by
+  intro e
+  have h1:=congrArg (fun t=>x⁻¹ * t) e
+  rw [← Rat.mul_assoc,Rat.inv_mul_cancel _ hx] at h1
+  grind
+ have h1 : (x * y) * (x⁻¹ * y⁻¹)=1:=by
+  calc
+   (x * y) * (x⁻¹ * y⁻¹)=(x * x⁻¹) * (y * y⁻¹):=by grind
+   _=1 * 1:=by rw [Rat.mul_inv_cancel _ hx,Rat.mul_inv_cancel _ hy]
+   _=1:=by grind
+ have h2:=congrArg (fun t=>(x * y)⁻¹ * t) h1
+ rw [← Rat.mul_assoc,Rat.inv_mul_cancel _ hxy] at h2
+ grind
+theorem rat_div_le_div_of_mul {a b c d : Nat} (hb : 0 < b) (hd : 0 < d) (h : a * d ≤ c * b) :
+    (a : Rat) / (b : Rat) ≤ (c : Rat) / (d : Rat):=by
+  have hb0 : (b : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt hb (by exact_mod_cast e)
+  have hd0 : (d : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt hd (by exact_mod_cast e)
+  have hbd : (0 : Rat) ≤ ((b * d : Nat) : Rat):=rat_natCast_nonneg _
+  have hmul : (a : Rat) * (d : Rat) ≤ (c : Rat) * (b : Rat):=by
+    rw [← Rat.natCast_mul,← Rat.natCast_mul]
+    exact Rat.natCast_le_natCast.mpr h
+  have hi : (0 : Rat) ≤ ((b : Rat) * (d : Rat))⁻¹ := by
+    have hp : (0 : Rat) ≤ (b : Rat) * (d : Rat):=by rw [← Rat.natCast_mul]; exact hbd
+    simpa [Rat.div_def] using rat_div_nonneg (a:=1) (by decide) hp
+  have step:=Rat.mul_le_mul_of_nonneg_right hmul hi
+  have hinv:=rat_inv_mul (b : Rat) (d : Rat) hb0 hd0
+  have lhs : (a : Rat) * (d : Rat) * ((b : Rat) * (d : Rat))⁻¹ = (a : Rat) / (b : Rat):=by
+    rw [Rat.div_def,hinv]
+    calc
+      (a : Rat) * (d : Rat) * ((b : Rat)⁻¹ * (d : Rat)⁻¹)
+          = (a : Rat) * (b : Rat)⁻¹ * ((d : Rat) * (d : Rat)⁻¹):=by grind
+      _=(a : Rat) * (b : Rat)⁻¹ * 1:=by rw [Rat.mul_inv_cancel _ hd0]
+      _=(a : Rat) * (b : Rat)⁻¹ := by grind
+  have rhs : (c : Rat) * (b : Rat) * ((b : Rat) * (d : Rat))⁻¹ = (c : Rat) / (d : Rat):=by
+    rw [Rat.div_def,hinv]
+    calc
+      (c : Rat) * (b : Rat) * ((b : Rat)⁻¹ * (d : Rat)⁻¹)
+          = (c : Rat) * (d : Rat)⁻¹ * ((b : Rat) * (b : Rat)⁻¹):=by grind
+      _=(c : Rat) * (d : Rat)⁻¹ * 1:=by rw [Rat.mul_inv_cancel _ hb0]
+      _=(c : Rat) * (d : Rat)⁻¹ := by grind
+  rwa [lhs,rhs] at step
+theorem rat_div_lt_div_of_mul {a b c d : Nat} (hb : 0 < b) (hd : 0 < d) (h : a * d < c * b) :
+    (a : Rat) / (b : Rat) < (c : Rat) / (d : Rat):=by
+  have hle:=rat_div_le_div_of_mul hb hd (Nat.le_of_lt h)
+  have hne : (a : Rat) / (b : Rat) ≠ (c : Rat) / (d : Rat):=by
+    intro eq
+    have hb0 : (b : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt hb (by exact_mod_cast e)
+    have hd0 : (d : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt hd (by exact_mod_cast e)
+    have hmul : (a : Rat) * (d : Rat)=(c : Rat) * (b : Rat):=by
+      have h1 : (a : Rat) / (b : Rat) * (b : Rat) * (d : Rat)=(c : Rat) / (d : Rat) * (b : Rat) * (d : Rat) :=
+        congrArg (fun x=>x * (b : Rat) * (d : Rat)) eq
+      rw [Rat.div_mul_cancel hb0] at h1
+      have h2 : (c : Rat) / (d : Rat) * (b : Rat) * (d : Rat)=(c : Rat) / (d : Rat) * (d : Rat) * (b : Rat):=by grind
+      rw [h2,Rat.div_mul_cancel hd0] at h1
+      exact h1
+    have hnat : a * d=c * b:=by
+      rw [← Rat.natCast_mul,← Rat.natCast_mul] at hmul
+      exact_mod_cast hmul
+    omega
+  grind
+def ceilDiv (a b : Nat) : Nat:=(a + b - 1) / b
+theorem le_ceilDiv_mul (a b : Nat) (hb : 0 < b) : a ≤ ceilDiv a b * b:=by
+ unfold ceilDiv
+ have h:=Nat.div_add_mod (a + b - 1) b
+ rw [Nat.mul_comm] at h
+ have hm : (a + b - 1) % b < b:=Nat.mod_lt _ hb
+ omega
+theorem div_mul_le_nat (a b : Nat) : (a / b) * b ≤ a:=by
+ have h:=Nat.div_add_mod a b
+ rw [Nat.mul_comm] at h
+ omega
+def dyadicPowUp (base n : Nat) : Nat :=
+ match n with
+ | 0=>ACC_SCALE
+ | n + 1 =>
+  let half:=dyadicPowUp base ((n + 1) / 2)
+  let sq:=ceilDiv (half * half) ACC_SCALE
+  if (n + 1) % 2=0 then sq else ceilDiv (sq * base) BASE_SCALE
+termination_by n
+def dyadicPowLo (base n : Nat) : Nat :=
+ match n with
+ | 0=>ACC_SCALE
+ | n + 1 =>
+  let half:=dyadicPowLo base ((n + 1) / 2)
+  let sq:=(half * half) / ACC_SCALE
+  if (n + 1) % 2=0 then sq else (sq * base) / BASE_SCALE
+termination_by n
+private theorem acc_scale_pos : 0 < ACC_SCALE:=by decide
+private theorem base_scale_pos : 0 < BASE_SCALE:=by decide
+private theorem rat_div_mul_div (a b c d : Nat) (hb : 0 < b) (hd : 0 < d) :
+  ((a : Rat) / (b : Rat)) * ((c : Rat) / (d : Rat))=((a * c : Nat) : Rat) / ((b * d : Nat) : Rat):=by
+ have hb0 : (b : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt hb (by exact_mod_cast e)
+ have hd0 : (d : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt hd (by exact_mod_cast e)
+ have hbd0 : ((b * d : Nat) : Rat) ≠ 0:=by
+  intro e
+  have : b * d=0:=by exact_mod_cast e
+  exact Nat.ne_of_gt (Nat.mul_pos hb hd) this
+ have hmul : (((a : Rat) / (b : Rat)) * ((c : Rat) / (d : Rat))) * ((b * d : Nat) : Rat)=((a * c : Nat) : Rat):=by
+  rw [Rat.natCast_mul,Rat.natCast_mul]
+  calc
+   ((a : Rat) / (b : Rat)) * ((c : Rat) / (d : Rat)) * ((b : Rat) * (d : Rat))
+     = ((a : Rat) / (b : Rat) * (b : Rat)) * ((c : Rat) / (d : Rat) * (d : Rat)):=by grind
+   _=(a : Rat) * (c : Rat):=by rw [Rat.div_mul_cancel hb0,Rat.div_mul_cancel hd0]
+ have h1 : (((a : Rat) / (b : Rat)) * ((c : Rat) / (d : Rat))) * ((b * d : Nat) : Rat) / ((b * d : Nat) : Rat) =
+   ((a * c : Nat) : Rat) / ((b * d : Nat) : Rat) :=
+  congrArg (fun x=>x / ((b * d : Nat) : Rat)) hmul
+ rwa [Rat.mul_div_cancel hbd0] at h1
+theorem dyadicPowUp_sound (base : Nat) (n : Nat) :
+   ((base : Rat) / (BASE_SCALE : Rat)) ^ n ≤ (dyadicPowUp base n : Rat) / (ACC_SCALE : Rat):=by
+ refine Nat.strongRecOn (motive:=fun n =>
+   ((base : Rat) / (BASE_SCALE : Rat)) ^ n ≤ (dyadicPowUp base n : Rat) / (ACC_SCALE : Rat)) n ?_
+ intro n ih
+ cases n with
+ | zero =>
+   rw [dyadicPowUp,Rat.pow_zero]
+   have h0 : (ACC_SCALE : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt acc_scale_pos (by exact_mod_cast e)
+   have : (ACC_SCALE : Rat) / (ACC_SCALE : Rat)=1:=by
+     rw [Rat.div_def,Rat.mul_inv_cancel _ h0]
+   rw [this]
+   exact Rat.le_refl
+ | succ m =>
+   let k:=m + 1
+   have hk : k / 2 < k:=Nat.div_lt_self (Nat.succ_pos m) (by decide)
+   have ihk:=ih (k / 2) hk
+   let half:=dyadicPowUp base (k / 2)
+   let sq:=ceilDiv (half * half) ACC_SCALE
+   have hbase_nn : (0 : Rat) ≤ (base : Rat) / (BASE_SCALE : Rat) :=
+     rat_div_nonneg (rat_natCast_nonneg _) (rat_natCast_nonneg _)
+   have hpow_nn : (0 : Rat) ≤ ((base : Rat) / (BASE_SCALE : Rat)) ^ (k / 2) :=
+     rat_pow_nonneg hbase_nn (k / 2)
+   have hhalf_nn : (0 : Rat) ≤ (half : Rat) / (ACC_SCALE : Rat) :=
+     rat_div_nonneg (rat_natCast_nonneg _) (rat_natCast_nonneg _)
+   have hsq_step : (((base : Rat) / (BASE_SCALE : Rat)) ^ (2 * (k / 2))) ≤ (sq : Rat) / (ACC_SCALE : Rat):=by
+     rw [rat_pow_two_mul]
+     have h1 : (((base : Rat) / (BASE_SCALE : Rat)) ^ (k / 2)) * (((base : Rat) / (BASE_SCALE : Rat)) ^ (k / 2))
+         ≤ ((half : Rat) / (ACC_SCALE : Rat)) * ((half : Rat) / (ACC_SCALE : Rat)) :=
+       rat_mul_le_mul ihk ihk hpow_nn hhalf_nn
+     rw [rat_div_mul_div _ _ _ _ acc_scale_pos acc_scale_pos] at h1
+     have h2 : ((half * half : Nat) : Rat) / ((ACC_SCALE * ACC_SCALE : Nat) : Rat) ≤ (sq : Rat) / (ACC_SCALE : Rat):=by
+       apply rat_div_le_div_of_mul (Nat.mul_pos acc_scale_pos acc_scale_pos) acc_scale_pos
+       have hc:=le_ceilDiv_mul (half * half) ACC_SCALE acc_scale_pos
+       have : half * half * ACC_SCALE ≤ (sq * ACC_SCALE) * ACC_SCALE:=Nat.mul_le_mul_right ACC_SCALE hc
+       simpa [Nat.mul_assoc] using this
+     exact Rat.le_trans h1 h2
+   rw [dyadicPowUp]
+   by_cases hev : k % 2=0
+   · have hk2 : k = 2 * (k / 2) := by omega
+     have hev' : (m + 1) % 2 = 0 := hev
+     rw [if_pos hev']
+     change ((base : Rat) / (BASE_SCALE : Rat)) ^ k ≤ (sq : Rat) / (ACC_SCALE : Rat)
+     rw [hk2]
+     exact hsq_step
+   · have hk2 : k = 2 * (k / 2) + 1 := by omega
+     have hev' : (m + 1) % 2 ≠ 0 := hev
+     rw [if_neg hev']
+     change ((base : Rat) / (BASE_SCALE : Rat)) ^ k ≤ (ceilDiv (sq * base) BASE_SCALE : Rat) / (ACC_SCALE : Rat)
+     rw [hk2,Rat.pow_succ]
+     have h1 : (((base : Rat) / (BASE_SCALE : Rat)) ^ (2 * (k / 2))) * ((base : Rat) / (BASE_SCALE : Rat))
+         ≤ ((sq : Rat) / (ACC_SCALE : Rat)) * ((base : Rat) / (BASE_SCALE : Rat)) :=
+       Rat.mul_le_mul_of_nonneg_right hsq_step hbase_nn
+     rw [rat_div_mul_div _ _ _ _ acc_scale_pos base_scale_pos] at h1
+     have h2 : ((sq * base : Nat) : Rat) / ((ACC_SCALE * BASE_SCALE : Nat) : Rat)
+         ≤ (ceilDiv (sq * base) BASE_SCALE : Rat) / (ACC_SCALE : Rat):=by
+       apply rat_div_le_div_of_mul (Nat.mul_pos acc_scale_pos base_scale_pos) acc_scale_pos
+       have hc:=le_ceilDiv_mul (sq * base) BASE_SCALE base_scale_pos
+       calc
+         sq * base * ACC_SCALE ≤ (ceilDiv (sq * base) BASE_SCALE * BASE_SCALE) * ACC_SCALE :=
+           Nat.mul_le_mul_right ACC_SCALE hc
+         _=ceilDiv (sq * base) BASE_SCALE * (ACC_SCALE * BASE_SCALE):=by
+           rw [Nat.mul_assoc,Nat.mul_comm BASE_SCALE ACC_SCALE]
+     exact Rat.le_trans h1 h2
+theorem dyadicPowLo_sound (base : Nat) (n : Nat) :
+   (dyadicPowLo base n : Rat) / (ACC_SCALE : Rat) ≤ ((base : Rat) / (BASE_SCALE : Rat)) ^ n:=by
+ refine Nat.strongRecOn (motive:=fun n =>
+   (dyadicPowLo base n : Rat) / (ACC_SCALE : Rat) ≤ ((base : Rat) / (BASE_SCALE : Rat)) ^ n) n ?_
+ intro n ih
+ cases n with
+ | zero =>
+   rw [dyadicPowLo,Rat.pow_zero]
+   have h0 : (ACC_SCALE : Rat) ≠ 0:=by intro e; exact Nat.ne_of_gt acc_scale_pos (by exact_mod_cast e)
+   have : (ACC_SCALE : Rat) / (ACC_SCALE : Rat)=1:=by
+     rw [Rat.div_def,Rat.mul_inv_cancel _ h0]
+   rw [this]
+   exact Rat.le_refl
+ | succ m =>
+   let k:=m + 1
+   have hk : k / 2 < k:=Nat.div_lt_self (Nat.succ_pos m) (by decide)
+   have ihk:=ih (k / 2) hk
+   let half:=dyadicPowLo base (k / 2)
+   let sq:=(half * half) / ACC_SCALE
+   have hbase_nn : (0 : Rat) ≤ (base : Rat) / (BASE_SCALE : Rat) :=
+     rat_div_nonneg (rat_natCast_nonneg _) (rat_natCast_nonneg _)
+   have hpow_nn : (0 : Rat) ≤ ((base : Rat) / (BASE_SCALE : Rat)) ^ (k / 2) :=
+     rat_pow_nonneg hbase_nn (k / 2)
+   have hhalf_nn : (0 : Rat) ≤ (half : Rat) / (ACC_SCALE : Rat) :=
+     rat_div_nonneg (rat_natCast_nonneg _) (rat_natCast_nonneg _)
+   have hsq_step : (sq : Rat) / (ACC_SCALE : Rat) ≤ (((base : Rat) / (BASE_SCALE : Rat)) ^ (2 * (k / 2))):=by
+     rw [rat_pow_two_mul]
+     have h1 : ((half : Rat) / (ACC_SCALE : Rat)) * ((half : Rat) / (ACC_SCALE : Rat))
+         ≤ (((base : Rat) / (BASE_SCALE : Rat)) ^ (k / 2)) * (((base : Rat) / (BASE_SCALE : Rat)) ^ (k / 2)) :=
+       rat_mul_le_mul ihk ihk hhalf_nn hpow_nn
+     rw [rat_div_mul_div _ _ _ _ acc_scale_pos acc_scale_pos] at h1
+     have h2 : (sq : Rat) / (ACC_SCALE : Rat) ≤ ((half * half : Nat) : Rat) / ((ACC_SCALE * ACC_SCALE : Nat) : Rat):=by
+       apply rat_div_le_div_of_mul acc_scale_pos (Nat.mul_pos acc_scale_pos acc_scale_pos)
+       have hd:=div_mul_le_nat (half * half) ACC_SCALE
+       have : (sq * ACC_SCALE) * ACC_SCALE ≤ half * half * ACC_SCALE:=Nat.mul_le_mul_right ACC_SCALE hd
+       simpa [Nat.mul_assoc] using this
+     exact Rat.le_trans h2 h1
+   rw [dyadicPowLo]
+   by_cases hev : k % 2=0
+   · have hk2 : k = 2 * (k / 2) := by omega
+     have hev' : (m + 1) % 2 = 0 := hev
+     rw [if_pos hev']
+     change (sq : Rat) / (ACC_SCALE : Rat) ≤ ((base : Rat) / (BASE_SCALE : Rat)) ^ k
+     rw [hk2]
+     exact hsq_step
+   · have hk2 : k = 2 * (k / 2) + 1 := by omega
+     have hev' : (m + 1) % 2 ≠ 0 := hev
+     rw [if_neg hev']
+     change (((sq * base) / BASE_SCALE : Nat) : Rat) / (ACC_SCALE : Rat) ≤ ((base : Rat) / (BASE_SCALE : Rat)) ^ k
+     rw [hk2,Rat.pow_succ]
+     have h1 : ((sq : Rat) / (ACC_SCALE : Rat)) * ((base : Rat) / (BASE_SCALE : Rat))
+         ≤ (((base : Rat) / (BASE_SCALE : Rat)) ^ (2 * (k / 2))) * ((base : Rat) / (BASE_SCALE : Rat)) :=
+       Rat.mul_le_mul_of_nonneg_right hsq_step hbase_nn
+     rw [rat_div_mul_div _ _ _ _ acc_scale_pos base_scale_pos] at h1
+     have h2 : (((sq * base) / BASE_SCALE : Nat) : Rat) / (ACC_SCALE : Rat)
+         ≤ ((sq * base : Nat) : Rat) / ((ACC_SCALE * BASE_SCALE : Nat) : Rat):=by
+       apply rat_div_le_div_of_mul acc_scale_pos (Nat.mul_pos acc_scale_pos base_scale_pos)
+       have hd:=div_mul_le_nat (sq * base) BASE_SCALE
+       calc
+         ((sq * base) / BASE_SCALE) * (ACC_SCALE * BASE_SCALE)
+             = (((sq * base) / BASE_SCALE) * BASE_SCALE) * ACC_SCALE:=by
+               rw [Nat.mul_comm ACC_SCALE BASE_SCALE,Nat.mul_assoc]
+         _ ≤ (sq * base) * ACC_SCALE:=Nat.mul_le_mul_right ACC_SCALE hd
+     exact Rat.le_trans h2 h1
+theorem pow_le_of_dyadicUp {b : Rat} {base n tn td : Nat}
+    (hb0 : 0 ≤ b) (hb : b ≤ (base : Rat) / (BASE_SCALE : Rat)) (htd : 0 < td)
+    (hcert : dyadicPowUp base n * td ≤ tn * ACC_SCALE) :
+    b ^ n ≤ (tn : Rat) / (td : Rat) :=
+  Rat.le_trans (rat_pow_mono_base hb hb0 n)
+    (Rat.le_trans (dyadicPowUp_sound base n)
+      (rat_div_le_div_of_mul acc_scale_pos htd hcert))
+theorem pow_lt_of_dyadicUp {b : Rat} {base n tn td : Nat}
+    (hb0 : 0 ≤ b) (hb : b ≤ (base : Rat) / (BASE_SCALE : Rat)) (htd : 0 < td)
+    (hcert : dyadicPowUp base n * td < tn * ACC_SCALE) :
+    b ^ n < (tn : Rat) / (td : Rat):=by
+  have h1:=Rat.le_trans (rat_pow_mono_base hb hb0 n) (dyadicPowUp_sound base n)
+  have h2:=rat_div_lt_div_of_mul acc_scale_pos htd hcert
+  grind
+theorem le_pow_of_dyadicLo {b : Rat} {base n tn td : Nat}
+    (hb : (base : Rat) / (BASE_SCALE : Rat) ≤ b) (htd : 0 < td)
+    (hcert : tn * ACC_SCALE ≤ dyadicPowLo base n * td) :
+    (tn : Rat) / (td : Rat) ≤ b ^ n :=
+  Rat.le_trans (rat_div_le_div_of_mul htd acc_scale_pos hcert)
+    (Rat.le_trans (dyadicPowLo_sound base n)
+      (rat_pow_mono_base hb (rat_div_nonneg (rat_natCast_nonneg _) (rat_natCast_nonneg _)) n))
+end A156.P2
+end
+section
+namespace R1R2
+namespace Wire
+def Digits : List Nat→ Type
+ | []=>Unit
+ | r :: rs=>Fin r × Digits rs
+def rank : (rs : List Nat)→ Digits rs→ Nat
+ | [],_=>0
+ | r :: rs,x=>x.1.val + r * rank rs x.2
+theorem rank_lt (rs : List Nat) (x : Digits rs) : rank rs x < rs.prod:=by
+ induction rs with
+ | nil=>exact Nat.zero_lt_one
+ | cons r rs ih =>
+  rw [rank,List.prod_cons]
+  have bound:=Nat.mul_le_mul_left r (Nat.succ_le_of_lt (ih x.2))
+  rw [Nat.mul_succ] at bound
+  rw [Nat.add_comm]
+  exact Nat.lt_of_lt_of_le (Nat.add_lt_add_left x.1.isLt _) bound
+private theorem headPos {r n : Nat} {rs : List Nat} (h : n < (r :: rs).prod) : 0 < r:=by
+  cases r with
+  | zero=>simp at h
+  | succ r=>exact Nat.succ_pos r
+private theorem tailLt {r n : Nat} {rs : List Nat} (h : n < (r :: rs).prod) :
+    n / r < rs.prod :=
+  Nat.div_lt_of_lt_mul (by rwa [List.prod_cons] at h)
+def unrank : (rs : List Nat)→ (n : Nat)→ n < rs.prod→ Digits rs
+ | [],_,_=>()
+ | r :: rs,n,h=>(⟨n % r,Nat.mod_lt n (headPos h)⟩,unrank rs (n / r) (tailLt h))
+theorem rank_unrank (rs : List Nat) (n : Nat) (h : n < rs.prod) :
+  rank rs (unrank rs n h)=n:=by
+ induction rs generalizing n with
+ | nil=>simp at h; exact h.symm
+ | cons r rs ih =>
+  simp only [unrank,rank,ih,Nat.mod_add_div]
+theorem unrank_rank (rs : List Nat) (x : Digits rs) :
+   unrank rs (rank rs x) (rank_lt rs x)=x:=by
+ induction rs with
+ | nil=>cases x; rfl
+ | cons r rs ih =>
+   rw [unrank]
+   apply Prod.ext
+   · apply Fin.ext
+     exact (Nat.add_mul_mod_self_left _ _ _).trans (Nat.mod_eq_of_lt x.1.isLt)
+   · have hd : rank (r :: rs) x / r=rank rs x.2:=by
+       rw [rank,Nat.add_mul_div_left _ _ (Nat.zero_lt_of_lt x.1.isLt),
+         Nat.div_eq_of_lt x.1.isLt,Nat.zero_add]
+     simp only [hd,ih]
+def write (w : Nat) (rs : List Nat) (x : Digits rs) : BitVec w :=
+ BitVec.ofNat w (rank rs x)
+def read (rs : List Nat) {w : Nat} (b : BitVec w) : Option (Digits rs) :=
+  if h : b.toNat < rs.prod then some (unrank rs b.toNat h) else none
+theorem read_write (rs : List Nat) (w : Nat) (h : rs.prod ≤ 2^w) (x : Digits rs) :
+  read rs (write w rs x)=some x:=by
+ have hw : (write w rs x).toNat=rank rs x :=
+  (BitVec.toNat_ofNat _ _).trans (Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (rank_lt _ _) h))
+ simp only [read,hw,dif_pos (rank_lt rs x),unrank_rank]
+theorem write_read (rs : List Nat) (w : Nat) (b : BitVec w) (x : Digits rs)
+   (h : read rs b=some x) : write w rs x=b:=by
+ unfold read at h
+ split at h
+ · cases Option.some.inj h
+   simp [write,rank_unrank]
+ · cases h
+theorem reject_iff (rs : List Nat) {w : Nat} (b : BitVec w) :
+    read rs b=none ↔ rs.prod ≤ b.toNat:=by
+  unfold read
+  split <;> simp_all
+def lows : List Nat :=
+ [2^97] ++ List.replicate 132 (2^121) ++ [2^4128,2^84] ++ List.replicate 4 (2^104)
+def trailer : List Nat:=[8,8,9,12,28,200,192,165,192,158]
+def fields : List Nat:=lows ++ List.replicate 168 156 ++ trailer
+def width : Nat:=8 * 2747
+def side : Nat:=0x84289a7c000000
+def groupRadix : Nat:=592240896
+theorem factors :
+  lows.prod=2^20697∧trailer.prod=side∧groupRadix=156^4 ∧
+  fields.prod=2^20697 * (groupRadix^42 * side):=by
+ decide +kernel
+theorem capacity :
+  2^(8*2746) < fields.prod∧2^21975 < fields.prod ∧
+  101 * fields.prod ≤ 100 * 2^21977∧fields.prod ≤ 2^width:=by
+ decide +kernel
+theorem parse_after_write (x : Digits fields) : read fields (write width fields x)=some x :=
+ read_write fields width capacity.2.2.2 x
+theorem canonical (b : BitVec width) (x : Digits fields) (h : read fields b=some x) :
+  write width fields x=b :=
+ write_read fields width b x h
+theorem no_alias (a b : BitVec width) (x : Digits fields)
+  (ha : read fields a=some x) (hb : read fields b=some x) : a=b :=
+ (canonical a x ha).symm.trans (canonical b x hb)
+def base : Nat:=2^32
+def step (rem d : Nat) : Nat:=rem * base + d
+theorem step_width {rem d : Nat} (hr : rem < groupRadix) (hd : d < base) :
+    step rem d < 2^62∧step rem d / groupRadix < base∧step rem d % groupRadix < groupRadix:=by
+  unfold step base groupRadix at *
+  omega
+theorem divide_step (high d : Nat) :
+  let t:=step (high % groupRadix) d
+  (high * base + d) / groupRadix=high / groupRadix * base + t / groupRadix ∧
+  (high * base + d) % groupRadix=t % groupRadix:=by
+ have e : high * base + d =
+   groupRadix * (high / groupRadix * base) + step (high % groupRadix) d:=by
+  unfold step
+  rw [← Nat.mul_assoc,← Nat.add_assoc,← Nat.add_mul,Nat.add_comm
+   (groupRadix * (high / groupRadix)),Nat.mod_add_div]
+ rw [e,Nat.mul_add_div (by decide : 0 < groupRadix),Nat.mul_add_mod]
+ exact ⟨rfl,rfl⟩
+def stage (b : BitVec width) : Nat→ Nat
+ | 0=>b.toNat / 2^20697
+ | j + 1=>stage b j / groupRadix
+theorem stage_formula (b : BitVec width) (j : Nat) :
+  stage b j=b.toNat / (2^20697 * groupRadix^j):=by
+ induction j with
+ | zero=>rw [stage,Nat.pow_zero,Nat.mul_one]
+ | succ j ih =>
+  rw [stage,ih,Nat.div_div_eq_div_mul,Nat.pow_succ groupRadix j,Nat.mul_assoc]
+theorem trailer_cut (b : BitVec width) :
+  read fields b=none ↔ side ≤ stage b 42:=by
+ have hp : 0 < 2^20697 * groupRadix^42:=by decide +kernel
+ rw [reject_iff,stage_formula,factors.2.2.2,← Nat.mul_assoc (2^20697) (groupRadix^42) side,
+  Nat.mul_comm (2^20697 * groupRadix^42)]
+ rw [← Nat.not_lt,← Nat.not_lt (a:=b.toNat / (2^20697 * groupRadix^42)),
+  Nat.div_lt_iff_lt_mul hp]
+def limbs (j : Nat) : Nat:=(8*1283 - 233*j + 255) / 256
+theorem schedule :
+  (∀ j : Fin 42,2^1283 ≤ base^(limbs j.val) * groupRadix^j.val ∧
+   base^(limbs j.val - 1) * groupRadix^j.val < 2^1283) ∧
+  ((List.range 42).map limbs).sum=921:=by
+ decide +kernel
+theorem high_bound (b : BitVec width) : stage b 0 < 2^1283:=by
+ rw [stage]
+ exact Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_le b.isLt (by decide +kernel))
+theorem all_limb_bounds (b : BitVec width) (j : Fin 42) :
+  stage b j.val < base^(limbs j.val):=by
+ have hj : stage b j.val=stage b 0 / groupRadix^j.val:=by
+  rw [stage_formula,stage,Nat.div_div_eq_div_mul]
+ rw [hj,Nat.div_lt_iff_lt_mul (Nat.pow_pos (by decide : 0 < groupRadix))]
+ exact Nat.lt_of_lt_of_le (high_bound b) (schedule.1 j).1
+theorem last_quotient (b : BitVec width) : stage b 42 < 2^60:=by
+ rw [stage_formula,Nat.div_lt_iff_lt_mul (by decide +kernel)]
+ exact Nat.lt_of_lt_of_le b.isLt (by decide +kernel)
+def offset (w : Nat→ Nat) : Nat→ Nat
+ | 0=>0
+ | j + 1=>offset w j + w j
+def piece (w : Nat→ Nat) (x j : Nat):=x / 2^(offset w j) % 2^(w j)
+theorem join_unique {rad r s c d : Nat} (hc : c < rad) (hd : d < rad)
+    (h : rad * r + c=rad * s + d) : r=s∧c=d:=by
+  have hp : 0 < rad:=by omega
+  have carry:=congrArg (· % rad) h
+  simp only [Nat.mul_add_mod,Nat.mod_eq_of_lt hc,Nat.mod_eq_of_lt hd] at carry
+  subst d
+  exact ⟨Nat.eq_of_mul_eq_mul_left hp (Nat.add_right_cancel h),rfl⟩
+def sibling (w b hi cur : Nat→ Nat) (x j : Nat) : Nat :=
+ 2^(b j) * (2^(w j)*hi j + piece w x j) + cur j % 2^(b j)
+end Wire
+namespace Cost
+def Fits (blocks ordinary : Nat) : Prop :=
+ 5024 * blocks ≤ 4121 * 2747∧130 * blocks + ordinary ≤ 200 * 2747
+theorem ceilings (blocks ordinary : Nat) :
+  Fits blocks ordinary ↔ blocks ≤ 2253∧130 * blocks + ordinary ≤ 549400:=by
+ unfold Fits
+ omega
+theorem model :
+  1 + (16 + 12*9 + 9 + 6*11 + 5 + 38*9 + 1 + 1 + (4-1)) +
+   ((436+386+436+397) + (9+10+9+9) + 4*2 + 1)=2253 ∧
+  130 * 2253 + 251200=544090 ∧
+  4121*2747 - 5024*2253=1315 ∧
+  549400 < 2^36:=by decide +kernel
+theorem headroom (extraBlocks extraCycles : Nat) :
+  Fits (2253 + extraBlocks) (251200 + extraCycles) ↔
+  extraBlocks ≤ 0∧130*extraBlocks + extraCycles ≤ 5310:=by
+ unfold Fits
+ omega
+end Cost
+end R1R2
+end
+section
+namespace Route156
+open R1R2.Wire
+def mb : List (List Nat):=[[6,9,8,7,6,4,4],[6,9,8,7,6,5,3,4],[5,9,8,7,6,5,4],[19,8,7,6,4,4,4],[6,9,8,4,4]]
+def ht : List Nat:=[9,10,9,9]
+def fixedSums : List Nat:=[436,386,436,397]
+abbrev Flag:=Fin 2
+def row (l : Nat):=mb.getD l []
+def ownerRow (s t : Flag) : List Nat :=
+ let u:=4 + s.val + t.val
+ (List.range u).map fun k=>if k=0 then 0 else (row 4).getD (u-k-1) 0
+def layerRow (l f : Nat) : List Nat :=
+ let h:=ht.getD l 0 - f
+ (List.range (h-1-(if l=3 then 1 else 0))).map fun j =>
+  if j=0 then 0 else (row l).getD (h-(j+1)-1) 0
+def slots (s t : Flag) : List Nat :=
+ ownerRow s t ++ layerRow 0 0 ++ layerRow 1 s.val ++ layerRow 2 0 ++ layerRow 3 t.val
+def matched (s t : Flag) (j : Nat):=(slots s t).getD j 0
+def sent (s t : Flag) (j : Nat):=120 - matched s t j
+theorem shape :
+  ∀ s t : Flag,(slots s t).length=36 ∧
+   offset (sent s t) 36=4128∧(∀ j : Fin 36,matched s t j.val ≤ 9):=by
+ decide +kernel
+def blockModel (s t : Flag) : Nat :=
+ let u:=4 + s.val + t.val
+ let fts:=(16+12*9+9) + 6*11 + 5 + 38*9 + 1 + 1 + (u-1)
+ let layers:=fixedSums.sum + (ht.sum - s.val - t.val) + 4*2 + 1
+ 1 + fts + layers
+theorem exact_model : ∀ s t : Flag,blockModel s t=2253:=by decide +kernel
+theorem sufficient {s t : Flag} {b o : Nat} (hb : b ≤ blockModel s t) (ho : o ≤ 256510) :
+    R1R2.Cost.Fits b o:=by
+  rw [exact_model] at hb
+  unfold R1R2.Cost.Fits
+  omega
+end Route156
+end
+section
+namespace Route156
+open R1R2.Wire
+private theorem digit_lt {b v q d : Nat} (hv : v < q) (hd : d < b) :
+    b*v + d < b*q:=by
+  have e:=Nat.mul_le_mul_left b (Nat.succ_le_of_lt hv)
+  rw [Nat.mul_succ] at e
+  omega
+theorem pad (s t : Flag) (x : BitVec 4128) : x.toNat < 2^(offset (sent s t) 36):=by
+ rw [(shape s t).2.1]
+ exact x.isLt
+def reconstruct (s t : Flag) (high cur : Nat→ Nat) (x : BitVec 4128) (j : Nat) : BitVec 129 :=
+ let b:=matched s t j
+ let e := x.extractLsb' (offset (sent s t) j) (sent s t j)
+ BitVec.ofNat 129 (high j * 2^120 + e.toNat * 2^b + cur j % 2^b)
+theorem physical_value (s t : Flag) (hi cur : Nat→ Nat) (x : BitVec 4128) {j : Nat}
+    (hj : j < 36) (hh : hi j < 156) :
+    (reconstruct s t hi cur x j).toNat =
+      sibling (sent s t) (matched s t) hi cur x.toNat j ∧
+    (reconstruct s t hi cur x j).toNat < 156 * 2^120:=by
+  have hb : matched s t j ≤ 9:=(shape s t).2.2 ⟨j,hj⟩
+  have hp : 2^(matched s t j) * 2^(sent s t j)=2^120:=by
+    rw [← Nat.pow_add,show matched s t j + sent s t j=120 by unfold sent; omega]
+  have hn : sibling (sent s t) (matched s t) hi cur x.toNat j < 156 * 2^120:=by
+    unfold sibling
+    rw [Nat.mul_comm 156,← hp,Nat.mul_assoc]
+    exact digit_lt (digit_lt hh (Nat.mod_lt _ (Nat.pow_pos (by decide : 0 < 2))))
+      (Nat.mod_lt _ (Nat.pow_pos (by decide : 0 < 2)))
+  have he : (reconstruct s t hi cur x j).toNat =
+      sibling (sent s t) (matched s t) hi cur x.toNat j:=by
+    simp only [reconstruct,BitVec.toNat_ofNat,BitVec.extractLsb'_toNat,
+      Nat.shiftRight_eq_div_pow]
+    have eq : hi j * 2^120 + piece (sent s t) x.toNat j * 2^(matched s t j) +
+        cur j % 2^(matched s t j) =
+        sibling (sent s t) (matched s t) hi cur x.toNat j:=by
+      unfold sibling
+      rw [Nat.mul_add,← Nat.mul_assoc,hp,Nat.mul_comm (hi j),Nat.mul_comm (piece _ _ _)]
+    unfold piece at eq
+    rw [eq,Nat.mod_eq_of_lt (Nat.lt_trans hn (by decide +kernel : 156*2^120 < 2^129))]
+  exact ⟨he,he.symm ▸ hn⟩
+def joinChecked (cap rad r c : Nat) : Option Nat :=
+ if r*rad+c < cap then some (r*rad+c) else none
+theorem strip_join {cap rad value : Nat} (h : value < cap) :
+    joinChecked cap rad (value / rad) (value % rad)=some value:=by
+  unfold joinChecked
+  rw [Nat.mul_comm,Nat.div_add_mod,if_pos h]
+theorem boundary {rad c q z r : Nat} (hc : c < rad) (hz : z < rad) :
+    r*rad+c < q*rad+z ↔ r < q∨(r=q∧c < z):=by
+  rw [Nat.mul_comm r,Nat.mul_comm q]
+  rcases Nat.lt_trichotomy r q with e|e|e
+  · have:=digit_lt e hc
+    omega
+  · subst r
+    omega
+  · have:=digit_lt e hz
+    omega
+def splice (v cur : Nat):=BitVec.ofNat 129 (v * 2^19 + cur % 2^19)
+theorem top_range {v : Nat} (h : v < 156*2^101) (cur : Nat) :
+    (splice v cur).toNat=v * 2^19 + cur % 2^19 ∧
+    (splice v cur).toNat < 156*2^120:=by
+  unfold splice
+  rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : v*2^19+cur%2^19 < 2^129)]
+  exact ⟨rfl,by omega⟩
+theorem top_roundtrip (node cur : Nat) (hb : node < 156*2^120) (hm : node%2^19=cur%2^19) :
+  let v:=node / 2^19
+  joinChecked (156*2^101) 102573 (v/102573) (v%102573)=some v ∧
+   (splice v cur).toNat=node:=by
+ have hv : node/2^19 < 156*2^101:=by omega
+ exact ⟨strip_join hv,by rw [(top_range hv cur).1,← hm]; omega⟩
+def picked (D v : Nat):=if v < 5*D then v/5 else D + (v-5*D)/6
+def extra (D v : Nat):=if v < 5*D then 0 else (v-5*D)%6/3
+def owner (a b u : Nat) :=
+ u%16 + 16*(if a < 4800 then extra 312 b else extra 960 a + 2*extra 312 b)
+set_option maxRecDepth 4096 in
+theorem owner_range (a b u : Nat) :
+  owner a b u < (if a < 4800 then 1 else 2) * (if b < 1560 then 1 else 2) * 16:=by
+ by_cases ha : a < 4800 <;> by_cases hb : b < 1560 <;>
+  simp [owner,extra,ha,hb] <;> omega
+end Route156
+end
+section
+noncomputable section
+namespace A156.Tail
+open A156.C4 A156.Coverage
+open scoped Classical
+variable {A B : Type} {n : Nat}
+theorem mass_rat (xs : List A) (P : A→ Prop) :
+  ratSum (xs.map fun x ↦ ind (P x))=((mass xs (fun _ ↦ 1) P : Nat) : Rat):=by
+ induction xs with
+ | nil=>simp [mass,ratSum]
+ | cons x xs ih =>
+  by_cases h : P x <;> simp [ind,mass,ratSum,h,Rat.zero_add] at ih ⊢ <;> grind
+theorem unique_bound (hn : 0 < n) (P : Fin n→ Prop)
+  (uniq : ∀ x y,P x→ P y→ x=y) :
+  (uniform n hn).prob P ≤ (n : Rat)⁻¹ := by
+ have e:=A156.Chronology.inject_mass (n:=1) P (fun _ _ ↦ 0)
+  (fun x y hx hy _ ↦ uniq x y hx hy)
+ have er:=Rat.natCast_le_natCast.mpr e
+ change (n : Rat)⁻¹ * ratSum _ ≤ _
+ rw [mass_rat]
+ have:=rat_mul_le_mul_of_nonneg_left
+  (rat_inv_nonneg_of_pos (Rat.natCast_pos.mpr hn)) er
+ simpa only [show ((1 : Nat) : Rat)=1 by rfl,Rat.mul_one] using this
+theorem sum_pick (xs : List A) (nd : xs.Nodup) (x : A) (f : A→ Rat) :
+   ratSum (xs.map fun y ↦ ind (x=y) * f y)=(if x ∈ xs then f x else 0):=by
+ induction xs with
+ | nil=>simp [ratSum]
+ | cons y ys ih =>
+   obtain ⟨ny,ns⟩:=List.nodup_cons.mp nd
+   simp only [List.map_cons,ratSum,ih ns,List.mem_cons]
+   by_cases eq : x=y
+   · subst x
+     simp [ind,ny,Rat.one_mul,Rat.add_zero]
+   · simp [ind,eq,Rat.zero_mul,Rat.zero_add]
+theorem pick (i : Fin n) (f : Fin n→ Rat) :
+  ratSum ((List.finRange n).map fun j ↦ ind (i=j)*f j)=f i:=by
+ rw [sum_pick _ (List.nodup_finRange _) i f,if_pos (List.mem_finRange i)]
+theorem atom (hn : 0 < n) (i : Fin n) :
+  (uniform n hn).prob (fun j ↦ j=i)=(n : Rat)⁻¹ := by
+ have e:=pick i (fun _ ↦ 1)
+ simp only [Rat.mul_one] at e
+ change (n : Rat)⁻¹ * ratSum _=_
+ simp only [eq_comm (b:=i),e,Rat.mul_one]
+theorem commute_sum (a : Mean A) (xs : List B) (f : A→ B→ Rat) :
+  a.run (fun x ↦ ratSum (xs.map (f x)))=ratSum (xs.map fun i ↦ a.run fun x ↦ f x i):=by
+ induction xs with
+ | nil=>simp only [List.map_nil,ratSum,Mean.const]
+ | cons x xs ih=>simp only [List.map_cons,ratSum,Mean.add,ih]
+theorem reindex (a : Mean A) (hn : 0 < n) (code : A→ Fin n)
+   (inj : ∀ x y,code x=code y→ x=y) (onto : ∀ i,∃ x,code x=i)
+   (equal : ∀ x,a.prob (fun y ↦ y=x)=(n : Rat)⁻¹) (f : Fin n→ Rat) :
+   a.run (fun x ↦ f (code x))=(uniform n hn).run f:=by
+ have key : (fun i ↦ a.run fun x ↦ ind (code x=i) * f i) =
+     (fun i ↦ (n : Rat)⁻¹ * f i):=by
+   funext i
+   obtain ⟨y,rfl⟩:=onto i
+   have h (x) : code x=code y ↔ x=y:=⟨inj x y,fun e ↦ e ▸ rfl⟩
+   rw [a.right]
+   simp only [h]
+   exact congrArg (· * f (code y)) (equal y)
+ have eq:=commute_sum a (List.finRange n) (fun x j ↦ ind (code x=j)*f j)
+ simp only [pick,key,ratSum_map_mul_left] at eq
+ exact eq
+end A156.Tail
+end
+end
+section
+namespace A156.RepairMode17
+def code (a b c : Nat):=a + 4*b + 16*c
+def prices : Array Nat := #[0,1048576,4503668633108480,0x1010011011100000,69005737984,286261248,17825792,3276832,0x320072b7fe22e0,0x20b20272b7fe22e0,0xb0ba0776b7fea6e0,9007417089983200,9007337565978848,603324512,0xb20072b7fe22e0,0x320032b7fe22e0,138311237856,586285152,586285088,9007346223022816,872284384,0xb20272b7fe22e0,49414176,32,9007348370506464,15859744,9007337633087712,0x32003200000020,0x20b20272003222e0,0x20b2027222f222e0,0xb0ba077626f2a6e0,0xb20072002000e0,0xb0ba0776a6f2a6e0,0x32007200200060,0x20b2027200f222e0,0x20b20272007222e0,0xb0ba0776a7f6a6e0,0x9008050400008400,32768]
+def which : Array Nat := #[0,0,0,0,0,0,0,1,2,2,3,0,0,0,0,0,0,0,0,4,2,3,0,0,0,0,0,0,0,0,5,2,3,0,0,0,0,0,0,0,0,6,2,3,0,0,0,0,0,0,0,0,1,2,3,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,11,9,10,0,0,0,0,0,0,0,0,12,9,10,0,0,0,0,0,0,0,0,13,14,10,0,0,0,0,0,0,0,0,7,15,10,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,11,9,10,0,0,0,0,0,0,0,0,12,9,10,0,0,0,0,0,0,0,0,13,14,10,0,0,0,0,0,0,0,0,7,15,10,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,11,9,10,0,0,0,0,0,0,0,0,12,9,10,0,0,0,0,0,0,0,0,13,14,10,0,0,0,0,0,0,0,0,7,15,10,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,11,9,10,0,0,0,0,0,0,0,0,12,9,10,0,0,0,0,0,0,0,0,13,14,10,0,0,0,0,0,0,0,0,7,15,10,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,11,9,10,0,0,0,0,0,0,0,0,16,9,10,0,0,0,0,0,0,0,0,17,14,10,0,0,0,0,0,0,0,0,7,15,10,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,11,9,10,0,0,0,0,0,0,0,0,16,9,10,0,0,0,0,0,0,0,0,18,14,10,0,0,0,0,0,0,0,0,7,11,10,0,0,0,0,0,0,0,7,8,9,10,0,0,0,0,0,0,0,0,19,9,10,0,0,0,0,0,0,0,0,20,21,10,0,0,0,0,0,0,0,0,22,8,10,0,0,0,0,0,0,0,0,23,24,10,0,0,0,0,0,0,0,7,15,9,10,0,0,0,0,0,0,0,0,12,9,10,0,0,0,0,0,0,0,0,18,21,10,0,0,0,0,0,0,0,0,25,8,10,0,0,0,0,0,0,0,0,0,26,10,0,0,0,0,0,0,0,27,28,29,30,0,0,0,0,0,0,0,0,31,29,32,0,0,0,0,0,0,0,0,33,34,32,0,0,0,0,0,0,0,0,27,35,36,0,0,0,0,0,0,0,0,0,31,36,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38]
+def domain : Array Nat := #[0x1010011011100000,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,0xb0ba0776b7fea6e0,42720]
+def supported (w key : Nat) : Bool:=(domain[w]?.getD 0).testBit key
+def broad (w m h key : Nat) : Bool :=
+ let i:=(w*5 + (m-13))*11 + if h=m then 10 else h
+ let id:=which[i]?.getD prices.size
+ (prices[id]?.getD 0).testBit key
+end A156.RepairMode17
+end
+
+

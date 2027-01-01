@@ -460,7 +460,7 @@ def inv : Tag→ MachineState→ Nat→ Prop
  | .s2,s,_=>s.getReg .x13=word 0x1000
  | .s3,s,_=>s.getReg .x13=word 0x1110∧s.pc=word 0x14dc
  | .live,s,_=>s.getReg .x13=word 0xfce360
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2748)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -498,7 +498,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [hm]; exact (act.2 .x13 (by simp)).trans hu
    · rw [hm]; trivial
 end A3
-theorem a3_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2748)
+theorem a3_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
   (h : Hash) {s : MachineState} {layer : Nat}
   (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
   (hm : 0x14e0 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x33d8) :
@@ -633,7 +633,7 @@ def ownerSlotOk (s : MachineState) : Prop :=
  let v:=(s.getWord32 (word 0xfcd32c)).toNat
  4 ≤ v∧v ≤ 6
 private theorem safeStore_preserves_owner (key sign : Image) (m : ShrincsGolf.Message)
-   (pk : PublicKey) (sig : Bytes 2748) (h : Hash) {u t : MachineState} {layer : Nat}
+   (pk : PublicKey) (sig : Bytes 2747) (h : Hash) {u t : MachineState} {layer : Nat}
    (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
    (hpc : 0x150c ≤ u.pc.toNat∧u.pc.toNat ≤ 0x26b8)
    (hok : ownerSlotOk u)
@@ -886,7 +886,7 @@ private theorem noStore_mem {s t : MachineState}
 private theorem ownerSlotOk_of_mem {s t : MachineState} (hok : ownerSlotOk s)
     (hmem : ∀ a,t.getMem a=s.getMem a) : ownerSlotOk t:=by
   unfold ownerSlotOk MachineState.getWord32; rw [hmem]; exact hok
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2748)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -1201,7 +1201,7 @@ def inv : Tag→ MachineState→ Nat→ Prop
           s.getReg .x27=word 0x18
  | .t6set,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2748)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -1279,7 +1279,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [act.2 .x27,if_neg (by decide)]; exact hu.2.2
    · rw [act.2 .x31,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
 end LayerConst
-theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2748)
+theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
    (hl : 0x2730 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x3364) :

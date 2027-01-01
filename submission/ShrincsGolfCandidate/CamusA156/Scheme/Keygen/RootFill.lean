@@ -21,7 +21,7 @@ abbrev Rec:=Finish.Record
 def addr (k : Nat):=word (8447336+4*k)
 def which (s : MachineState) (k : Nat):=(s.getWord32 (addr k)).zeroExtend 64
 structure Segment (s : MachineState) (o : Nat) (X : List VT) : Prop where
- fits : o + X.length ≤ 67870
+ fits : o + X.length ≤ 51918
  read : ∀ k x,X[k]? = some x→ Rec s (which s (o+k)) x.val
 structure PairBase (s : MachineState) : Prop where
  stackEq : s.getReg .x2=stack .key
@@ -57,13 +57,13 @@ theorem recSame {v : Node} {id : Word} (h : Rec a id v) (m : s.mem=a.mem) :
   rw [m];exact cut
 theorem savedSame (m : s.mem=a.mem) (saved : Saved a) : Saved s :=
  ⟨(congrFun m _).trans saved.pair,(congrFun m _).trans saved.ret,(congrFun m _).trans saved.abi⟩
-theorem validAddr (lim : k<67870) : accessValid (addr k) 4=true:=by
+theorem validAddr (lim : k<51918) : accessValid (addr k) 4=true:=by
  have pos : (addr k).toNat=8447336+4*k:=by
   rw [addr,word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
  simp only [accessValid,rangeValid,Bool.and_eq_true,decide_eq_true_eq,pos]
  change 8447336+4*k+4 ≤ 16777216∧_
  omega
-theorem stepAddress (lim : k<67870) :
+theorem stepAddress (lim : k<51918) :
    (8447336:Word) + ((word k <<< (32:Nat)) >>> (30:Nat))=addr k:=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_add,BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,
@@ -72,7 +72,7 @@ theorem stepAddress (lim : k<67870) :
  rw [show (8447336:Word).toNat=8447336 by rfl, Nat.mod_eq_of_lt (show k<2^64 by omega),
    Nat.mod_eq_of_lt (show k*2^32<2^64 by omega)]
  omega
-theorem sumAddress (lim : j+k<67870) :
+theorem sumAddress (lim : j+k<51918) :
   (8447336:Word) + (((word j + word k) <<< (32:Nat)) >>> (30:Nat))=addr (j+k):=by
  have e : word j + word k=word (j+k):=by unfold word;rw [BitVec.ofNat_add]
  rw [e,stepAddress lim]
@@ -218,7 +218,7 @@ theorem lwu {pc : Nat} {r : Reg} {w : BitVec 32}
     (op : singleOp w=some (.load .wu r r 0#64,1))
     (lo : 4096 ≤ pc) (hi : pc + 4 ≤ 10000) (al : pc % 4=0)
     (atPC : s.pc=word pc) (same : s.mem=a.mem)
-    (ptr : s.getReg r=addr k) (lim : k<67870) :
+    (ptr : s.getReg r=addr k) (lim : k<51918) :
     Steps keygenImage s 1 1 (inPlace s r (which a k)):=by
   have fetch:=Site.key.loc pc 1 lo hi al
   rw [code] at fetch
@@ -241,11 +241,11 @@ theorem lwu {pc : Nat} {r : Reg} {w : BitVec 32}
       obtain ⟨rfl,c⟩:=op
       exact (Steps.step read ((classify_sound d s).trans run) (.refl _)).of_eq rfl (by omega)
 theorem step6416 (pc : s.pc=word 6416) (same : s.mem=a.mem)
-  (ptr : s.getReg .x5=addr k) (lim : k<67870) :
+  (ptr : s.getReg .x5=addr k) (lim : k<51918) :
   Steps keygenImage s 1 1 (inPlace s .x5 (which a k)) :=
  lwu (w:=0x0002e283) (by rfl) (by rfl) (by decide) (by decide) (by decide) pc same ptr lim
 theorem step6452 (pc : s.pc=word 6452) (same : s.mem=a.mem)
-  (ptr : s.getReg .x29=addr k) (lim : k<67870) :
+  (ptr : s.getReg .x29=addr k) (lim : k<51918) :
   Steps keygenImage s 1 1 (inPlace s .x29 (which a k)) :=
  lwu (w:=0x000eee83) (by rfl) (by rfl) (by decide) (by decide) (by decide) pc same ptr lim
 end A156.KG.Root
@@ -263,25 +263,25 @@ open A156.KG.Install
 variable {s t u : MachineState} {k j d i b : Nat}
 variable {x y : Frozen.VT} {X Y : List Frozen.VT}
 variable {a : MachineState} {p : Params} {o m n : Nat} {v w : Word}
-theorem idFits (h : v.toNat < 197430) : (v.truncate 32).zeroExtend 64=v:=by
+theorem idFits (h : v.toNat < 150810) : (v.truncate 32).zeroExtend 64=v:=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.zeroExtend_eq_setWidth,BitVec.truncate_eq_setWidth,BitVec.toNat_setWidth,
   BitVec.toNat_setWidth]
  omega
-theorem leftID (h : (s.getReg .x5).toNat < 197430) :
+theorem leftID (h : (s.getReg .x5).toNat < 150810) :
    Finish.idAt (s6496 s) 0=s.getReg .x5:=by
  change (extractWord32 (replaceWord32
    (replaceWord32 (s.getMem Finish.choice) 0 ((s.getReg .x5).truncate 32))
    1 ((s.getReg .x29).truncate 32)) 0).zeroExtend 64=_
  rw [extractWord32_replaceWord32_other _ _ _ (by decide) (by decide) (by decide),
    extractWord32_replaceWord32_same _ _ (by decide),idFits h]
-theorem rightID (h : (s.getReg .x29).toNat < 197430) :
+theorem rightID (h : (s.getReg .x29).toNat < 150810) :
   Finish.idAt (s6496 s) 4=s.getReg .x29:=by
  change (extractWord32 (replaceWord32
   (replaceWord32 (s.getMem Finish.choice) 0 ((s.getReg .x5).truncate 32))
   1 ((s.getReg .x29).truncate 32)) 1).zeroExtend 64=_
  rw [extractWord32_replaceWord32_same _ _ (by decide),idFits h]
-theorem stillThere (s : MachineState) (_h : v.toNat < 197430) (lo : 2107048 ≤ b) (hi : b ≤ 2107064) :
+theorem stillThere (s : MachineState) (_h : v.toNat < 150810) (lo : 2107048 ≤ b) (hi : b ≤ 2107064) :
   (s6496 s).getMem (Finish.field v b)=s.getMem (Finish.field v b):=by
  have diferent : Finish.field v b ≠ Finish.choice:=by
   intro e
@@ -330,7 +330,7 @@ theorem nextID (h : Line a s p i x j n) (pc : s.pc=word 6440)
   (lst : Segment a j (y::Y)) :
   ∃ t,Steps keygenImage s 4 4 t∧t.pc=word 6456∧Line a t p i x j n ∧
    Rec a (t.getReg .x29) y.val:=by
- have lim : j<67870:=by
+ have lim : j<51918:=by
   have q:=lst.fits
   simp only [List.length_cons] at q
   omega
@@ -382,15 +382,15 @@ theorem word_succ (n : Nat) : word n + 1#64=word (n+1):=by
  unfold word;rw [BitVec.ofNat_add]
 theorem word_pred (n : Nat) : word (n+1) + 0xffffffffffffffff#64=word n:=by
  rw [← word_succ,BitVec.add_assoc,show 1#64 + 0xffffffffffffffff#64=0#64 by rfl,BitVec.add_zero]
-theorem word_injective (hm : m≤67870) (hn : n≤67870) : word m=word n ↔ m=n:=by
+theorem word_injective (hm : m≤51918) (hn : n≤51918) : word m=word n ↔ m=n:=by
  rw [BitVec.toNat_eq,word,word,BitVec.toNat_ofNat,BitVec.toNat_ofNat,
   Nat.mod_eq_of_lt (show m<2^64 by omega),Nat.mod_eq_of_lt (show n<2^64 by omega)]
-theorem nonzero (hn : n≤67870) : (word n != (0:Word))=decide (n≠0):=by
+theorem nonzero (hn : n≤51918) : (word n != (0:Word))=decide (n≠0):=by
  apply Bool.eq_iff_iff.mpr
  change (word n != word 0)=true ↔ _
- simp only [bne_iff_ne,ne_eq,word_injective hn (show 0≤67870 by decide),decide_eq_true_eq]
+ simp only [bne_iff_ne,ne_eq,word_injective hn (show 0≤51918 by decide),decide_eq_true_eq]
 theorem decr (h : Line a s p i x j (n+1)) (pc : s.pc=word 6480)
-  (hn : n≤67870) :
+  (hn : n≤51918) :
   ∃ t,Steps keygenImage s 3 3 t ∧
    t.pc=(if n=0 then word 6492 else word 6440)∧Line a t p i x (j+1) n:=by
  have r:=step6480 pc
@@ -445,7 +445,7 @@ theorem inner (saved : Saved a) (lst : Segment a j Y) (non : Y ≠ [])
        (recSame k.item k.same) (recSame b k.same)
      exact ⟨_,_,r.trans w,by simp only [List.length_cons];omega,f⟩
    rw [if_neg hit] at e ⊢
-   have bound : Y.length ≤ 67870:=by
+   have bound : Y.length ≤ 51918:=by
      have:=lst.fits;simp only [List.length_cons] at this;omega
    obtain ⟨u,m,q,v⟩:=decr k e bound
    by_cases nil : Y=[]
@@ -472,18 +472,18 @@ variable {s t u : MachineState} {k j d i b : Nat}
 variable {x y : Frozen.VT} {X Y : List Frozen.VT}
 variable {a : MachineState} {p : Params} {o m n : Nat} {v w : Word}
 open A156.Frozen hiding small
-theorem chooseRow (h : Home a s p i) (pc : s.pc=word 6396) (n : p.cols≤67870) :
+theorem chooseRow (h : Home a s p i) (pc : s.pc=word 6396) (n : p.cols≤51918) :
   ∃ t,Steps keygenImage s 1 1 t ∧
    t.pc=(if p.cols=0 then word 6388 else word 6400)∧Home a t p i:=by
  have next : (s6396 s).pc =
    if (s.getReg .x13 == word 0) then word 6388 else word 6400:=by rfl
  rw [h.cols] at next
- simp only [beq_iff_eq,word_injective n (show 0≤67870 by decide)] at next
+ simp only [beq_iff_eq,word_injective n (show 0≤51918 by decide)] at next
  exact ⟨_,step6396 pc,next,⟨⟨h.stackEq,h.left,h.right⟩,h.same,h.rows,h.index,h.leftOffset,h.cols,h.rightOffset,h.mask,h.chosen,h.bank⟩⟩
 theorem startRow (h : Home a s p i) (pc : s.pc=word 6400)
   (lst : Segment a (p.left+i) (x::X)) :
   ∃ t,Steps keygenImage s 10 10 t∧t.pc=word 6440∧Line a t p i x p.right p.cols:=by
- have lim : p.left+i<67870:=by
+ have lim : p.left+i<51918:=by
   have q:=lst.fits
   simp only [List.length_cons] at q
   omega
@@ -520,7 +520,7 @@ open A156.Frozen hiding small
 theorem row (h : Home a s p i) (pc : s.pc=word 6396) (sv : Saved a)
    (left : Segment a (p.left+i) (x::X)) (right : Segment a p.right Y) (eq : p.cols=Y.length) :
    ∃ t n,Steps keygenImage s n n t∧n ≤ 16+13*Y.length∧Verdict a t p i (firstRight 19 x Y):=by
- have size : p.cols≤67870:=by have:=right.fits;omega
+ have size : p.cols≤51918:=by have:=right.fits;omega
  obtain ⟨t,w,c,k⟩:=chooseRow h pc size
  by_cases zero : Y=[]
  · subst Y
@@ -533,7 +533,7 @@ theorem row (h : Home a s p i) (pc : s.pc=word 6396) (sv : Saved a)
  obtain ⟨_,_,m,fee,out⟩:=inner sv right zero r d
  exact ⟨_,_,(w.trans q).trans m,by omega,out⟩
 theorem advanceRow (h : Home a s p i) (pc : s.pc=word 6388)
-  (hr : i+1≤p.rows) (lim : p.rows≤67870) :
+  (hr : i+1≤p.rows) (lim : p.rows≤51918) :
   ∃ t,Steps keygenImage s 2 2 t ∧
    t.pc=(if i+1=p.rows then word 6664 else word 6396)∧Home a t p (i+1):=by
  have idx : (s6388 s).getReg .x11=s.getReg .x11 + 1#64:=rfl
@@ -622,11 +622,11 @@ structure Fallback (s : MachineState) (X Y : List VT) : Prop extends PairBase s 
  leftBound : X.length≤7183
  rightBound : Y.length≤7183
 variable {l r : Nat}
-theorem widen (smallN : n≤67870) : (small n).setWidth 64=word n:=by
+theorem widen (smallN : n≤51918) : (small n).setWidth 64=word n:=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_setWidth,word,small,BitVec.toNat_ofNat,BitVec.toNat_ofNat,
   Nat.mod_eq_of_lt (show n<2^32 by omega)]
-theorem widenSigned (smallN : n≤67870) : (small n).signExtend 64=word n:=by
+theorem widenSigned (smallN : n≤51918) : (small n).signExtend 64=word n:=by
  have e : (small n).msb=false:=by
   rw [BitVec.msb_eq_decide,small,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show n<2^32 by omega)]
   apply decide_eq_false
@@ -637,13 +637,13 @@ theorem checkLeft (_f : Fallback a X Y) (r : Lists a l m X Y) :
   t.pc=(if X.length=0 then word 6664 else word 6348) ∧
   t.getReg .x10=word X.length∧t.getReg .x15=8424808:=by
  have cap:=r.left.fits
- have lim : X.length ≤ 67870:=by omega
+ have lim : X.length ≤ 51918:=by omega
  have value : (cursorField a 2 10).zeroExtend 64=word X.length:=by
   rw [r.rows];exact widen lim
  have test : (s6332 a).pc =
    if ((cursorField a 2 10).zeroExtend 64 == word 0) then word 6664 else word 6348:=by rfl
  rw [value] at test
- simp only [beq_iff_eq,word_injective lim (show 0≤67870 by decide)] at test
+ simp only [beq_iff_eq,word_injective lim (show 0≤51918 by decide)] at test
  exact ⟨test,value,rfl⟩
 theorem initFields (f : Fallback a X Y) (r : Lists a l m X Y) :
   Home a (s6348 (s6332 a)) ⟨l,m,X.length,Y.length⟩ 0:=by
@@ -1339,7 +1339,7 @@ theorem Shield.unchanged (u : Shield p s t) (k : Legal p)
   (fixed : ¬Changed o) (h : holds s p o n) : holds t p o n:=by
  rw [holds,u.word32 _ (k.aligned o) (fun j c=>k.apart (fun eq=>fixed (eq ▸ c)))]
  exact h
-theorem Shield.keep (u : Shield p s t) (k : Legal p) (smallId : v.toNat < 197430)
+theorem Shield.keep (u : Shield p s t) (k : Legal p) (smallId : v.toNat < 150810)
   (lo : 2107048 ≤ b) (hi : b ≤ 2107064) :
   t.getMem (Finish.field v b)=s.getMem (Finish.field v b):=by
  apply u.rest
@@ -1393,7 +1393,7 @@ structure Regs (p : Plan) (s : MachineState) : Prop where
  ms : s.getReg .x24=p.loc .mask
  ds : s.getReg .x25=2107048
 structure Bank (m : Nat) (s : MachineState) (X : List VT) : Prop where
- fits : m + X.length ≤ 197430
+ fits : m + X.length ≤ 150810
  items : ∀ i x,X[i]?=some x→ Rec s (word (m+i)) x.val
 structure Readout (p : Plan) (s : MachineState) (e : Half) : Prop where
  legal : Legal p
@@ -1781,7 +1781,7 @@ variable {s t u : MachineState} {k j d i b : Nat}
 variable {x y : Frozen.VT} {X Y : List Frozen.VT}
 variable {e : Half} {n : Nat}
 variable {p : Plan} {v w : Word} {a : MachineState} {o : Cell}
-theorem entryShift (h : v.toNat < 197430) :
+theorem entryShift (h : v.toNat < 150810) :
   ((v <<< (32:Nat)) >>> (27:Nat))=(v <<< (5:Nat)):=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,

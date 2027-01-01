@@ -8,5 +8,1646 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.HalfLawResampled
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.SheetReserve
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.ThinningBernstein
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 d6a44eccda369c01b82e32c7dd5836f17d904364c3473c9661756fb4e06fa055
-camus_math 82980 "s@xi6+wmQ3KU,N].JvQmB(NTJYrj[47P_+QnMNfPGUva]YN6LI0%IF,Sd5IP:gLr,.$&A%?bIYWdj1sN^dw!!N(wi21LRar![,z9Ccz$pt&*w)c7D*7aZg_.A9GLOJ7j$HcQJlv$Oz]^CT]pE]M#JLAS%K;d*|uWCAlbQc_o)5h=EMlL(D+vl@a:9F%>!T8CTg7mJdpy.*u?|,hS_N(x1eg.4[QcH#Onu]e:^ePmU67=xH+3Y_KysAl=3e1Q9i3ScEL*Tep&2&p0wHWE&W@IK+o+%DeP3M!RUGMa5jav&xs6dbF#r;6<hWc_k^_A^aPR43uxd_@Y[8cn%CF@ZOp7A%T!RwGD%o_Vnful&Nc+v?QCmB&UfbER&]fs6+FLZvlNar,Cmqpj#FxS$G1Dtd!Tq.aKw]#yC7c9P;vJ<L.*.q(Uzt>Lp334$.j+N4|K,w4<D|_^F]GR9a5=a([au7w(s5Jj[h!rZ29*d8_e<4Cb5I+@GqQ),]1TW$iYSU!#uVLm7dZiiY[|F8c037sITf=b9d*^lfreZpsQ?ronrkEWpk^60GJ6d2QPECAb)|Mm[ACljJ$|u(mmoGn0cxd0WvSin$@=1EI:>8y.D%#0MhiN0YvQ@MdR;N&IOK4CdF9N51e!eM+o_h!2Kyy&R)[QH(VUCEzs.3g(@tjYNf1DB[m%Zw%JlQv*kDp!VZ:mm,3yGah.Dx!:ON?1W5o+2yY#cs1wo^!sJ_LO)3SKW0pCCaZh,cZAW&k;x.lnTOBg%XRbcL7V*I+?qKg9HYxsl%HE!_(#K!oXOKHMX?g*u:%N!J:utStwpq^UHf=BaE^doPbUCnDUntrR^)WfC4*X15UCSmh21.bIH4,kb7($u27R3YYIDp=K]LzRi:w6guQ?^%p0QOAnEz)+oviM%#<nG^?$|v8Lfta|9dxl_M&$tA0)(8R_bDSay<=]IxNYc+tJoDS+R8OyeP5u5ACR63gWpszeUo|H%vEfDorg+c$V<]fa.yWsCfMHO2Hrg(e*@tdKqf3PYBE,F^Z7y|Z$hmN9I;*a:Gc8&MNa9d(sQP;F=oHJrSZy9hmPVh(Oq1Xm)IMxHa8zO9rV99u:#*HjjdJ1u0e|hh9wL<g8ZpeF3uJl*p@7xAzF_:[zoq?fIDGpZJ?j<mpQbSUKv7JPI9%C%2@mh]IuCJ(d^:<Q.F*Q!4]e72T_Vv:m,KB9)kc^,44D6F2#YF&104Ad<^v6!Zp4SL%(c>.aHys$91xPgog9ES1s!m5WG:kFgpCgH|[.l*_SZXc1S![@eM.s7?u9hHn&XSf,zQsNAhb*61d<*TcEO06DNl=l9$Rwv5JH<?xs<bI!0f]>XYgR2SyHMMTK7L=iH$yMGkQ,az!v0lWP3aIvIMOwk57WfAw37ufBBzj5LIdD89R!pMCxZds_^^o|_S,m,rM$=yJfr9A6_7Vqo>utFZYJk%F+5^cG5;_4Zz^lW,N7Xr$#^2PD<sFSP&m&9@@2p&N^OSau1S2%=6eAEMjk053s^LUvtK*n$*R3)E#Bn=^4k1%mvTW!98JB<4.I_SAdxJn0Ynk>bF&Y(T3Ot(r>j]II+0q>Q.KC+JEW8Xnw^9<4IT*m+X5q.iTTh^18$hbw_94VWoi](<j*de)hvg;5j*;muZr(ojPBx*%#!#57xy(uW@l0Y)7DwhUg,F)lT:%3Gc!?.4f_v5$0%A@@D&sF0IyYE%:T2L_o8:r6RF:uUrN.u@6=m)4u*8Gj7Pe]V_%YAym*0*ymPZs0](rmG;c_@25QS+4|8O:AN3s1xOt6|[7,*Zl#Py&6eB<2vilr|h_3+hFAvA>xHL*HCr6g77WHd<Oq?u0L[ceC@Tx?@$P|^X5Js!:qKj!mGg25TscXCrQxL*8qD^dx^yLx+YeDt<ewcE1n*)Wqgq14qHM!XCdssJF*9q.Tnv!N%tU.MNfCJBv_njdc%Ap67Pu+oNxxWjFW6@JRoI%l_zd@6[CEVgra^*<:$q<1dwC56_uj8P+pV=$vZ=Vd4G^$#g,,tOBa_<!3$$Fmo!gy;.Z=<nxA%5xefqnZ2s888V98q*B748T<u.7%oMf.jD3TW.vYRX5ZZMef+#nTk3EIq>K+=N6p_kQiaeG80Nw$,6=]55ZH:5NvoA.k(D3oJgMRQ!:3[igAAhAk2Y*CUSBR<e$SCh_QULZv>Ov.K&=zdkf:3=7:I.+c%Zymm^x$0vQ[aXoIGNBH10>:qq!MC>PA|;wY*Ur.Ob)r@#8AW6!G4;5o]Ibp%USm3(WBd(SlxG@tc2FJqTe?4[rV5Kmzf>R#]5V62DgFdXBC*[Nr8L2B18_bB25%PwR8cBv!d%E<.xT,KRn(z^Mj!!B8selk0Uaf:JDw:t5@$@!55XU@P]4pJizlET7%KoUZ9oFJE3$iF@[]?3[Wo]$ggI1YqX^<XHR#HRf(FD!r)7DxLtvr^f?55]N%r8Q67<vfDm:thw_hl:ii#S@W3ye<Q<ItkJ?@K_ISGA(?wZCTdwub&Ur^oZ%)|6:wKrmpgSVv?U0kTI!*CtOo&&e=;L(TP&|pxe|Fkx$Iq8%y2<z[Wy2Lwn:aag7*9gc7V9xLW>VI(7>Dv2n3(_=DW<+1f:Tt^^.vQ+mAMqvFTs<b5i4r?VOy&:VrL*jv[bpTx4.k#]dy?|Q.ZQ^fzM(U>&*.3B*RWCC!X1p31e^aBrxd:TgXBecv|#B92_|>AcX0X^zn7u+0h[[#==GG0V(V7XX39FAA@ST6|l4pV!gNx[lSD$XLfhc.=PApRgWRU(4r]#[FHdeSLnZQQv$_,@oqloer%S6T#gR*Y|GZV1H.(vv^R*%agLYe:D8(j!eT,PqCs:Lapin&VnjOQbxwrWCfP?eAEI:_PZNC6QuXjBn#,Ya=87hIvK]klFD0LmPHET(,Dk)e.0>DNV^2Ie[NhP9t[n.t^NpViW>_Q3ZtUhJRWrMPSH:_LICr5ii[>MMqrt|d@v8;KC9W?K%%J!]O?XB;r+wQ!L|IcGuja_)rAbwVRJ4[WK2XLX[:@8QY0XGf])]a6.5X8*Km0gj0Cu#mlOG9rkY.*:RzlidCib2F1BhhC>zbDJ9YqiP#5w[+;7)qo;rGS_HGnKbap9Z81g=$p)%zku;!s,RU<omHMCr6JY=iFB+gXwi#)6Y)vdbn^WxL8s=%D(gjxP|slC?[;uA>#kdM1T(UQZcE9^+y![BeW_lw>cTpF7v$m]@HH[N|wWUf$A(eV)P43y7HFc>[(%jn?HTwb0BFBVW#gXp,H<numvsWNN!kf)[149*(FZA&,!)F2YpzJGMH|Gnfq|3_.xpwOKLa0&dLoe*qzZ%9#.nbpQq<_sBS)xZ8IMu|3O,l!@&8,Ll.d&05ggCO*P>Za!_PCHl+T4;qp0T$kN3Ye&L,#$FLy<os#MvQgcqH(Olu20^&#CmXK4dc!>V7=:!A0h%OhJ!*6_wyXJl1.!j?J0n8!KuuWt:2|2o]$.Q].eN:r<8)[<4pMgsYYRB|Ewz(!n9isxB>urQYo!e&<?DGSq9a+|8U)+Ct*@NB9L?S+4M&t6V.Is7!+|0eFmzghg+P>n!Jh*0x<7R>4!c5vTID4h(H]MM9a3y&$$<713[EvihOT7gbM*a=h;[49(.l3XOAkpEi52[>0c_gEak6dZNimQ%kSNRLJ8K^g^+t>tZHnG<,AmM5NL_ssRmd5$xjY):(N*[&=_W[*0*8FTA:8N!$xslj63#$u+&9n90Lg82gvd>UMjiNG]zfL;;?@#9V|A&P^a@WX.ID$Xvci>g25*GDDk9uGJQnt4DpQ_Ht8FG5QKefl#|H+O:,l=W(6@x$9HL&x9GI;wtd2K14H*XfM)JWf_asIkTFt4t^mYHd9S2v%&?Y6;Yj&sY,)UG]o9*%Nr@NOLp5&oi#[r+sFFm;2Tzmh=5oxaWZ7&sylV8cf_i0aSxQV!o._XcX=813AF@4X*N:+rRso#w^6d7%xp1p&Qf<P<>*;|t;jn(gl&h|0TIF)3|7Q*TfCgvv?4ZGudlC9?1)e98gu9l##;,XGSWCv8?c.+&(AE@vwVgcFOa(4cJGq.U^tpf2wU(P01.6i2vE8!5aL24h$CaCHKH6<0rboP6::5%gG?uE%pWgjn|b|B)::=#YjiO+TGpc&q+Mc^p!i@4I,CF*)#Vvp8dl&HH]^q>+x.%m!L>k*c.OY2n1M%9:Ou%^j[^O*zsH)0i2hLuJf[EMtX,|vKJpYDO.36mX7J7l$oE[fT=0Q>+8%6eTe>Nmut*+=>4!nB41An47h0IZK2%l^v&nvPiyUk?kK1P=VR]UfZJ4N<8;65^yc<H,Jl>$pV.i<BYt&f!.79k2KRV6pvmlgW[70UV|h7I>RL?PpQ6]*!D,us[#EOlB%dj&H.p1Vd+PD3^R4sdMRBZmluOy<L!Bg+R>vJnmMCRLxzI%2$twVWti6hKT1.+j^$NSZej|%k_*|tS+673>zAo);Q.Pf.1zgc]O&#Jm*@1mZ@_+q5u*+TI3,sDRtF)g#If[AVTp;Ez]r5vN#$D$XWvzsF+3DJE:+_lUEiW^W8XNm^:_>:NH3bQ*RgeC[?jbX.=aSlBQqZ&n%Oj[]m|!S*eLHRF.$*MPA$l0lH(BUJ05(>8a^3Rlyzv.%Qf9gO2;dP5G*,0dvsLS%8n=,(SdaRgzF?Fb|XcJ3E;IYaRyL7TSM3uT?rypcNaEy;wE^_5Yfe:Te8a1.:W7.@ElGf+kLjQVnEwXl@?5b2^h]7ya6$A$<N>^v0V&4_^:cKt0tzuSxrkNf3!K9EEX)>A56EH+cyXPxRozr8jGqJ+%hy])$.W3Pu?1f%aa*kADM@I]+cKIt2=VOMc:1iIkHb0JZ9DMtW8F;G_XTN(wdbIuTEmaiewVHil7P.tqu$u09|sfKX4|94h(+C,Y@l!RJ&.0YC26GH4WC^l(CAviyIq+aR=yu8||rvz&g2Hy7!X:[[RkS_YUEhj!RmfDQnSR2(ypblZIjA9B=,xwlWN[UtP+>4:i_8@&;nIbv1fuzZSkaT:!tmTvY;33ROmvVV#j6n!_kn<GwzMCjlKq2;Hzpjn.tKPNra5X@u!.u:^V*X;5hlkD:RgPb;x*HOdD,WG5>1fnSmr@;Q+Z2PBq[C@XK=_%ioc4oKF]U33[y!%he@$o1u6K8+4>k_Kq:c?2Ix^?FCquU#KPC!Y$p7(Y9y+mug(4VYv.2_Q#Zi!nc3:Y%1lUQKJm:E$ha#6GrclsIHX_BMs$eRTbIPG2W].>nc:PDg;@UMk&kUSVS)Mst&mR!Xkl3gfxb3u3mdOlvCc)Zbl8K_zxozUfPm6YuCT|L=ycx:<Y^@(hLW%UhP!,|n^a;qFB9BX;anGxVGN+Y=Q9%?,t]b6bU9VM8rCGwD3KiZz#okte+?Hcq4sNQin?O5^hc(L9YZzwB5K;1b3Xv[[1s$B7o_&Z2C$!ZgFKmeeEA+aBvPdv(pCH!=%M8iuGGy<ymCo?_m5([QRdpM4ScbK3fb0UhBl,wJ[y*YG@vO)9=nmKV7ZZNJVy*SSxUdyAxb|v4>jWwZB(T,,I$,=SHVaz1mMOEK#)Eo1q35i*o%YWWD=]^@M34,&<tw|<jbym%^$.!bLOcvORVD.5kcFVb:(TjW>BKk6ZJs7&_JNRe($|i)wh0k)bW?=st;oRjiJHao3rLyBZ:yrX2=MS:LqSE.7fA+0Y$Vzr8>j[qkGKfxXcw5Orkq*^;51:?Y_;8V|clypemkR>:X^Wdb1N7>JjoYvPYt^F.h4Wm]&d#N0@a^Olmofyss:[K|y;xy,!=Yc(B.h1Z84rLaHtA^d.GbR[(9oVh?$!&CfHjA6Vn!s@[[4+K7V!W1J_RM?I82MK=,AWsAR=Dukir9<t@mwVZ9?)YD343jsBk2&:=TX0^P96jFa0=9%qi%&<9uaj!%8Y0I@Fq4RsgJ[1XpRy[Mlj_3(M4eEnexCU^<Km>o:#$s?J#y;Dx7h9hXrpZGN4EJBT#A+?5_a8_2uEUD3V:_gOJ^U$XH(X+m,yB<SX4Dzq7U79cnymXkge4%iG!r+li4jK9iAYv+Oo>4d:2j3kW;1K)HSsZ2|n(jd+p)=Ll|U_c$eE1Q(N7P(AoV5Do]:AOUXZyH3>rN.fm9JGNNDZ_lNUX04>rv>tq5jn=L<Tmd,D$$Iw93dhokE:A07;HQA9Qyd?_xG[+^O]^J9$d;h%.K;MJl)#^e25u<x&.N8D:Ym#03Z<nev5PbqI3.e^aCf!wRfD&S_jeY&^%xnkh:DPh[tpTF@9Ja9D^b&m]g_mQz>RWkT_6%2,I_1&SVEI;oxisR7nNZIwu2KqXI$,>,xN%p&$4R.%@*EYJ1X%&tHc$p!VC].3UsEoOLhV,)LH0#Ig+N:a;K7n4QDv6x=<RGo]P%04AUR6P_u9mk.V.>cs5S@AOCrI1Dd?DOR)ogTqEY!fLoC5mxFJSZTCi^N5t*7ga|SZXN(?#N]%5t?LamPY_5AV8y=vs5>sAKr0g*Y;Oj:+^u[9<v!BN4;Yry,7LFmgM5+QRf@HHxDV]c?[#hkNA:Y+jX6yRU9@@t(L2y;mP*!Nu85rM_Yru(n|@OD9j!Q&ZvkY;<mur$fq6Q?oLJ7kGASv2<6Ir(=!vxt=h5[#?[)AZsc5DaHA!lqvN2c;Zvz_3U.I6c:.]k|I?JTJfEqeS1_!ys<U=l9pqF?,>dP5VRxSreUkB+F>?ngpBwzu[U)_&FDu1.B%ru|XsjqSqsWsOiwYZP)g|NGWLD@>;2>UB]([rH8PzXB]K6W|9jR@Jz3[)SB_m_U[!$o^jdB0o)hl(J23#Q!A=PS]hIp)G=&RY.N#9K.^sb+|kj:bjA!R!Mtxcg+=KU^QU.h(]uf*;@C:]^^UZr6<R7DLg;ttzh:X2%k,<Ep&@MSt]W^vH)ZCV9T<:Qr6_lqX@0agn%p);IQLd<YU.14;9JRt[N]W*aA_j:r6eiL2hn5DSPOxDE%fCA+x4uh0JR5aXVJkC05|v&j1V0aSUU&&.FO8S#_p6olcZr4JjLh*%8uKS0:0xiFfD>Sd&3K[gA!tXm5*07<3|0?.i#TO;MsMF=>FfW8i!<#u)x>]t2x!bJR+Emo*q2N63*CMGpRmV;$lbg>T[3TcptE10lC_*4$=mDP0kdwIYCAKS%VH;RQV.8k+nm552BNnl5lAsHXH?eU8_M>l=5EgS95FK4GN=c3D$tJWNky&2|]bNwlw=@w4tf+kF!ep+])cB8PEM$VsDl6w3M&|[)c(L|,thq#<fFQr#.QAlkwG&t0!6fahcTXxl#o9(s6Q?@ei;#yoeaz#784zD|,.F2=bti*bpU%E>u*4]TB,CsS0*o9,1&!?aMe?$#ddFD<n1bKld1;B+hXk5Fc#5qlx9;:ZyJ2SaG2s5J7U?i*i8ra.y4LG7%>2TI3JYFQN,@w?_N^VYUR3OYw$y4KOUn92I+UAAxBcWxDaNiU<&NppvcyGvhLIKJqcBu.%me#*+o|t*!^z4vQE)y,In[tYtcoK1!wrS12gu01NUKE<)wTfG$BE7!f^;z&KshM*k?PAK=#&RT:Cy9+Y1ms>)aDIq&,5X;DPlQ+jh_ep#(T,@5WAwq:!sDKFK<*@tT&hr|g>9<5+8047i!#8<.fZF>eI#B?R0dkPf[!<V>hTQ;&:EEQopj0]jW1Yu9kaB67tVRz=$2$owko&J<:u?0b)yO](E[Jmc<sVU!gA1!0ObKeCc@H#[|X#D,&j?EZ@HSYmMsV>:U.n)w|R9E(deUM5rd?P9;17xJQ>=,vAy9z9$[Y6^KHcv5W)9=Z&0eL6PR]t.eLE]Z;=0|o^&fd#Kud>MDbT2wD**?Au1J3gPQvHEdXFjw^YCHYiFe)x&0aRm9X*R0diM|))zbeq+JN=!TG+k$8XaX<!<g#,<o^&4YTgg$p@U92aH8sGJh]i[&l_&RCv%tYx=*y7R@)HoalxSu&8XCSCn.wPNEbAf&!*E2jaOr_7p0m;SG_;D)[;n72^J.Y@Eg)W|izLUP8V8pz2jh@F6YPU0EzH4o^Ng#]?CsA);zc[GFU=dVrNc$#fEG<(nWUwCJXf+7n>ER_wc*Q%;j&Rl$OF9tf<aJrJyDhg?;DvsFd!H8o#5,V.9h3K5k1e?9EBi.r@dYBA&cLd[.^48u#i%_1X<D0I^W&+OJX8Noyv>j_>RsBbl.HZ!HrlI&o[E3Y,wSh$d8,1SYGWmE&bTwJW_hg*Q?La[$xvgO<VT1m7]Sc[Un>7[ez@x*wtTCGhX[5+4U]=?O#HIaxxUeU&D;+O8S;#Ap4p[ctFB,*#,4gr2bu,H;^;OndcYF4goNjcV^?2uSthb:r16]k]!tX>%dfPFT?]j@wQ<Bb[Y!f%WZarXq]LML&17@x982t0$CT!LB4tx318Y0:fY@7hg=[w6zeTVD3%b!Dm8r!iX67#yYAPjCyjOs&]4Q^CVzU91$oXNIS[X_<|r%KMKRw+ERqepV@?;!WS9e.Us0CaGr<,svTL8uPT=q9CxIx4_&vqD81xy!ds73ltZ8=B7k5Q]H+8a<Sf0M;dz0lzmQQ+yMJ:7Fa2c6^U|9ouWCzBH|F0#X|*cJhsyE5L2@Hw8)||2[;hxdByBP]?[IwW3Q00^8&_|G0Kq4.?t#oK)tq72pkua8sex(IFdo#odm_.iN_k)cACm3@]HMj+a5U=K;*VeB2a?23COVnE9T?DnHv+Bo5EnmL;1pagk)v+7ATonP*m|N.[*04nhI7Z3^[CYL>n!!H_3MZ86<cHsUlyUT$ugp_<A2[hK4!lG]3pz=8@:t9TF0,DehX^U0^hq[ynxGnh$<5_rr9]J8*FrV7y8&7L5Kenhs*.%>jIy33vMamH2G(#L@#GCfKdPsR2<vAcS$MO(*BgmU[&Wh@9d5*!Dn7%Nco8YwRf_Yi^@#aM>c^uwj0<PYqsScQMx,9WwKRIlgA;aT>L1+K7+8N6h67=JyuD#g!9!MXyb*EME1CnO_hm)[9iqxw*I_3%WJI.Pv2J7,[6,AUOK*<efG>>YqpHG%RnW9p&e83qJsW@E)M!pV%==jU_vSuq*#UO#5?2_zumS6B51vQiJQJT;VRM=lDdat7*w77SSqu&S5G5$,RIW]!$8#s4)9Dw(Z;1cvt6qvnSVorbP3_@ie]pq&mEGQ$TGI6k?AJlS1cT<jqHCBrSIj=XjMm$Q0%ZGG_.lm!EWX*ez?7=Zi!og:=uEdO5A#f$B|lOuZpl_pqSw+fsYK8zwV3b;5zxBO(+!0yOfJB5WsE%q^gx(]GGo;mEAKv(k&Acqb4sJ,fR9#SZJMaU:EUB@?.#VZ_p[QcGghW0Gbh3bxA#]oj|2UAYemG)z%?CI7m@=7*nW8CG;4V;2DI)VlVieIqVX$av8Zy:[%EFG^+erRJE9n=vsMv8GFY%&Mbe!_>;Ixbi.pb,kK&v5mxbM,c^0gJ$iS&MX=LLZJ,Qtams=oH.UDX8Ie!&eK3o%,IkGKr;$M;=u:jbB9QLLyTW1*&0Ftu#KV7VR.Ma])7OF4G19LicqN&slWhy]ib3b_RNBFHl$UJ.b#r3HdJTP]^1Ri99[vj?<y|p)wrWwTzT>jW)D_=cy]0:wZM38*X8^ArjX#SK|pf$c@<:;@;WM;Z|CryNCh#OI5e=bKJKTjG,mzB]?g2eUG44C@vDqbms*9<!>+tBHLDVi2G%(1,cN#s2xC>Tt!$js6o3hVG|M3ps.Lsh2;Tm8[9i^9qaqCX[dGs6Y^^HkPU=<+uFQn>mKS]KfkQf8qMr@^G#n[iOv[e^3XX>sqmJvFS0cGAPRY?acvhL%^XzR|Tge=ipy8>oG+4n<]zQ%%$z2;Ng7aVdKDSG[iOKM3dJ?7EDe]4l5#W_!:wnv2rPLjM[.s^dG6RfV],y.pj^J1Xl8>(,IcgIr+GHviu^Tcm^L_V1kx[tm*+vyq;)bfBR9&A:1J)drnE]#CjPg&&?O<gc!rvqMtO)cQDP^P%y,Cw7UQB6k#cV%G4.>c.;[Z24iK]=PZAMBK9&gV[bxI>ch4EJ_7hxbwIGv=S6r,I(8Z[C2QlqZ0u%Sa=c(ck|7P2MN^$nXKwMg3cWfWX!&+$l*GZQu@O4QFTO9*EQEAiSJ?,&$?&)*TWq)8HDAI0;WX4mn;b|J=I>)[+KX[0BK^zlMA6>S5#WOt<$;K+fuJM4k#E|$&0Z_Wb(18(fqoC6)Y)H>aLF!)t4T5oZzRip[1G&*DKa6t%BXF>,X7.NKNAw[jh%*ZMc^I2z9SfV=zlT!,K3|yw8<rLp2bl%Kz11Uek55Geobjq|90XYBL)9tW@DI@X@i5wpYe1WSP.^?l]lEEK5Gfc)r>q><*V#H*(5H@o7ULa]iPG*ajMU7KK]2vT5,Ew!c!vYmebrs)),C=R[ZYNPdP3qb9C>&618M;[qOx8jyO,ICq&:<;]vLAP|WdHqnnNWsJqSbI0R3oA4EyE;o(^s,a_pn<76dg[z;oezX5t?UE.aOgVduQlnrGtn!sY+,;@;*8J_.c4)q6i(H807=)c_ZJbLY1hN[qZcK$2!z,lS%d&W^R)7f,qdcJb4$*Q&Xn&<Q.6$d_r*yrETu(@R[8yZij39;[PO;jlN)tH*K=@SAViK5ezlYS|,%Y4)Rk$cCY@&Z.fz375I9_mVZn^LjKsCZU30|1U*Fht<3SvdG.<r0S+F,RkRao=%IN7kHZT*.fFa$IRF](>aP<$@8w@8pAQc&[R!LHlMy$xU1zWGe99$0]Zq!71;A#9gs@;cVLugDoe9e#V>q,OEa^$bD<V$XDyl_amjyLtSf^,471)%e.m$=KA85Dd<J7a[biFg?ex>E%3+>Lk+EPUw25HcN^xel2UfM@M@WWY).yL@UBaGF5^gs1J3V8|!.?f2B7b&8q$d_RQ8%zK^383t3%;@jIPT1o|+#q3c1&IGq*<_&VdHfUS_90<]^v717VB1Yjg[)24H#qxdh:sg5?kIrd!,,ASkt2Li4,L.>wN+?GK3|o9]:MQ6__%lqPEGb0N<|ZsM()skpl7uH^LW3k$g)8*4to:QgqeDpN6hd*w4FbHbBkwWJW|R;4.,dj.,dDpHQ3wev1PNCXDugU!otj_OXZtG,gSPGC8]maU&Zi:TIWg8CJNO|Gs?>@V<(QsuZLfrFAq;?:3Ir_V4[x?smU*@[@P)wtvu5&hyjZUY5h;(veR]eEbA1Z9=7b<mWlU0,(T,RkIw[;iL_]M7P6#$A,+UUGu@[we#g2rK.Op173+|a!rwQ+)zQ=n(Q%|&TV6Kon7ww%IR$fi90cPAWNkRY<XhIP*T2Thwigrn1SbHD7|4bp+:vaKaT6]CrI0sw+NwU6AL=@HME&FWe||,EpQipKE!Wz7AW&ODZkacf$harcZHY?,6N3=Kh]|ng.4!62N3^mZ:LiU#Xh:_eh#ic[b,l9q_qGf>CsPZmgJB]$&vTDnX$V&XsN.E$2K$QqCOHV0fgi:ecq?QUoJ.d8An_9DoNqfAV@+gS0in!L;yQYh^XR(?6&+b+vBR7:n5r[X7S5Ohm(^i;.=_pcd]Y[KRM.eCD1%tf@Vea4P#4>b3a[6wb#^,:LHA$N_SUtK@e[749IbZXJAJvPrNM+.Oj9WuX[fSU8lH^qa&$5A!L.L,J,Ye1F8U^PQ5kC^gr@!,k=Csx%BTltVG0;$YSKOR@FKE2OSBe_Hb7Bg$uU>0$N(J5r6(nySzjC8A=xy0O^QlA>#7e4!CG;(*6#yuMl$j$:+uhxa@,F0]QUOA[O8[0p?$Ho>QQ6Lt%0kcu=b%:BillLrN4Q:pl&[pJP%h7$+#V1:w0C_iCv1^OnIt7J.vnyG^YXtCQ,TfQosgMC:u6?EH>>_ekV@sIiv(UxAbI|2i34Yy0i#lM+*9Md+!n+up4dDy.]x|F2#cMrb<oJEN8W[djd&VW7+U,HRTSJ?;K(.^2:,m55F8Bs,JahvZ8]u]Ns9S+K<Ikf>de#[(ZJ)nZzU<LPV$id94mLuu64>;KMW_+,o<D<bIPzd7C$:BFj$!iVd#L$PZUtr%:A_3ph7axCyd^$QET?i0,!m:$Le#4yrfSqxU+!BHKy>P8f!V2WHPAjjhIsVX83l!R,$jNQW8SAi;iYwoWV_ioqyRKj|_*go;nd,I1Y_]8V6[<_EtI(;9q>o_1Ht^r8k+fcz584.!:[AQDkn7;UqzFH@[o8v[UQk3oia;ly_AZU,tyM%1A)hHr7de?JJ4^IRMu14rR2iGI73bZb^,fLFNrc&pKyI_KCfCY.rsjz_qw]=ZL>B2b(W?G?y76ls@4&Z:&#Gnb0N;M5vOpW>:poX[P(e$L$=+@g8q[YXweaA!*1Zb|uxBk6pa:u+V,[9FoTYVz.DWTLQb$znKrRvx2*Hy?V8IQp<7I3C^g&]xeU?yHr(IpaBRWh^D;_FN7&U!zVnxY1R58sd5=Gi,V.(JB;wYQWHl^rnAS*gu(MIy@aSA%lb(0,l,40U[=hx00xo)2daXY[&Iinc;nI$36!sdO>75A]8&3((a#Y2Nwf=,[cOUdhXxbo)H3NcSs.pc6W@GJAUX6V9DjjH+fY).!=+I.a#wOd)CK^<2%.33YHU5DN^xvuQ]!)i[lgJ3u^6^urC.s6tIl3V#gNrcv#2AL;!?3C@<I8o]mJh+I@Scoh+tiAK<F?NT1|?FB=xkQYC6C63e=JoB!JfVt5B<t3qC?fo:v&>BMY]Cdd|xqfI=;erqi857Z?hYh8HT&SnL(ux&[dBsK?Ndx;+D?rcstn?@,procATP^4uRvnoH^63xQQ7IB(SdNY!SRQ8cw0Lgo5GE1ZNe>^wBeBLu;n9x)cu#ZR][[9qIasKUmO2n_vNb*uX86ukR;|JJ)!jN%[9Rz8w=j[;hMsxjJ,k7i7?E]B0eGm]Zs,GWoK8JY&_l&=yfqVU5rhbWNL7s_I=K>K]*S:Y1$j9io2yRn#5O2o9)U:CTLrxRNo3TdlXozm>5RX@]+T3Mo>*+hAJAheY<m.H(+rSn]dt0EKxyGEwK]3LrmLAmzB0vp.dUVpZKxHQ+Zp;&N!Jg_>1U8O,baE4|R!JzdpP=piUn#J9Obi$0Yb02HMIhapPSfI1Y5Qnt>w_&7<]&q&:s+HT>[YW+XoHr0T$4b$KjhsakYOVBEXO?uTIXr_891Quv^3m2=U]60Qp0bZYYm|Mt>n?Rg,hzv1SvM[!SK9A,aU?@]WKPM>,cYq<1.wW1Kap0oe)M,Km9.Ke)(=h;u?ibbqU|hHHrKz)W$OqS_gHy3O,vV67toP41G0KVBZ2o+Xd*<U=7CRD(A<;BE&$mhGbB3IT._NsS;oE&ZIooS2kG^EQ|10VneWHgJ35w6:?&I&y)3Yecn4I$!+0?1V93Tl[R^zekincBJjdv4A2tzjPDqv1B5p16;rP*_G4:yQ@39)ZkgiYD+;|f)Zh;W:.dT!4]iX)=<#.y1CpO;sW!a(=&PPFVe(rrb$2<N=lbn3RTnUfX7=9dngg>$OZ|!hG3rt:<_w9)nc;a!uS@DBgGkG)VGI[1St#K+(AG.:CLB)H<J!R$p0*zw];cOgA3S*^WY8K<k^[zF,&hhY?hDxxM1*<D2c^l(*|&1rv>auk?^>c,gWc5li&qm%ukUAE)w:CpVM.8P?mM2r@Cy+!8hs_*?fn[PCZG<GcjL2<*C]3pH$FA9&),t.Qn%,hkQBc9KEP8S7y)Js9o.!s(n+]8<,TGcndr*L<M6T$D=TH7Q[uJ:14oKRND*+qPC+i+3u@jYPk*>)lil(C2i;$(bU33qhQ8v7kvjW7^]c:9*]9;XRSj(RBC;_xmdr+ShU_ajhTBM&;x!1Pk$m.>x1Qdj:ouh3!!_Q.O:l?]TVFLH0w1;a,K=PCK53$)HWblE3rElGDSB3V+#gJo:qs#KncTVWxC,DyXu|0FcQQY>H(5K2F<3eh%OXbYx[09W4ROd|.NHab81AaXRN^Q#3H6Hqbp<L!eAD:CfF#lfk0q%#NizoGLv#*2.ulUtGRy9Do<7$4%zU?vw!*lsDgAXH+]d*yq>,[92*b=0Y;8]vsf.LUAGpVe$KhWQE,,,Qx5Dv16s.h$<$Ri[qG0W__V2&@iXF0iOl3N5e%R=#)XD]j.Bhz[bu!DIYs.zrM9(7C?!+G>l9>#_,QOc8H:pZGx@fRt)74;|6(@K&J?8,n%=UfILP1A)bg6J|?:(qi3!Ah8;X_p5j[)K=>@X@M8ACCseJ2+:y0v3>#^oQUpLm)==[eNt:xo|e(GjvOJc|,09K9os6aRYZAP4:Y!>K:e#JOHr.RKohA?_9gQ6NZe97];|VPCGbDj?V6=K0?.E97E*SZs_lA@v#[_[_iqg,9b)5=05vT)vQL^Wr9n2%Wokr[=T5xjJ2,a>7Lewt>:C=z)^0[]>mv,z+;fbGIf=rXQg1?licLTGROTgTKP9(zDSuYb9lM4peCL$Hs7ZC2yaa(zVotd?$qrsbL[T>ZHCreDAsMv$q]HC90LV;^?XO%i+!EsXnfs49M(VRO!U|:q:i@$.)lDo.@o1J8#G,ZYn*1wVb[K?FxTvOzu[ph]>uM:;,lRn|hIat=$gh+!VDKdED1F:4w!cSuuuXN%qYnP)@H[Y?AAV@H.=SgP#liX>#H?L8J;I+jHID_8Bm7e9V_mI6%=t!ZwtLM^P$$2hs<mdc7so2n;SL7M&AAIRP2=<mp:|]PMKbP!dbZ[VMB[.v=juRVyr>wb9$$JH,k=S^|4Dh2FSubCe#d@SVOHCFpU[Ta6EA?;;@Vo|b?BeJG;7ot13I&9i0;$=tHat9AKKqnLPk,5]F4fmjv.C&*8h<RAN8H(h)W^E4hR)*vTN^_w<45FiGvp6>@#jAI=]X<.J;MPj@Jn,uEg)P$ezILL.$$X)yymZ056OK9Lcf(xGg@Vz$PLe)@pHSM7I(+#W!?cs)]E;kc;Xb%.BL+vwt+4rK6[gxUH%CvT.A#8297Vm2wvimm)&93@;Muj_:*rgKJ@2tbZO,js(GsuSObEGie$h@V09ZD?_Gw;n?2Wu=4QUPm%8gyAVIj_YXUabQ0FW;],aFPVvl^9_r5LL(Dj]ih6q]Rhl3@LBT?^8$i,rMjv]I.k>Tgv@k7P8e?lLt;]RKP5ivOy_xUaFg1f!,o3i]9_tT:xi]%4Ee:))!kA,+8kNYY;cvY9I5t;]2O$PaqnG.L<c]whkNTw!rG:Gr[N:Iaj&8(aa!^&?dk_iDSZ*48GEob0EaFDaf,oDuEgbSw6aZbE$B9]jOa7f%7D|69Pr_KQL<&%)_s[V.w3Jh1EnpvS4#e8:?GBhi1.%y.fn;enSf>_Qr?%Xm#9V[xHSJP*c:2FzP>mw9zUZ>9,YC>KQkt8ppo,_9Ao,r<oWrx*%BR_4,,%gsel4@aO8UrI5[uPOKpq?rMOg)EAB]MiH^^>]JrgEiz>I;jEcGMmT)>5rou&?0SjY&B:i&9$vmzXOgGF+4YpN,)IHr6]^q!pF)(B^2$MAX6U!AbXR)Li4gLurg)dxbSQnYPvSi2w@m^hvM.)|gVlSzT_rJe6F%31aAWr=BY6YRAew6#+xfQr5pl4DG]g1,G.U=x?M7]NaYL&]o&<%0j5VM3R*8b69]$0=oT[c.(*p<,r]m5wn*1bcqR&m+o:jAhr?yr@ffxt<w3X].=5:|VRF8Rf2@2bt3plS3thD@:+L2q&VPgI[mUiUkAGYFOKKde=fA&y;4d[k(;gZtv:N=+&*:v]|QM4N$6O#.NpF9yraUT.9uj#hR[r,lLVVg0qEW+pcg>bBp(7xocOM^%4H97.mQVRw4WI7pjksl#aZ2FSMHgJ+nVT%IJ)i&$2(yUk8AwJ9vBuNEPU+#epv6E,QHs>!@+!^]saS>fEn<qt]?G$BG5LFN^H!>3so)!HbWyk$skR2(:6XM|EDeOx^B+tWwc+,Tf;v4TvqfAHIU)%lf9cfcBo;T^LvVuzbjYdpRIcg%!)2a^2l!qTmvAb^pN&|Ea0z7zf&2kTJ0AI*:[MK%pNdCWBg8Vz97.2Kfqp3dx6#44.#(IeB@JU|,S6sz|YesgGZ#qKlBg!!5?Gx<0D.MSKiL(sNqt3>&tF(OS&p*8OT)z<Ptl5nmP0|NrP3f^o3a9:(GX]Q?OSOKvXjmDwo<UxtI?O|iB@g=x&wUpY6,Ubu5D?Q@CWGftcBJXQKzZJG!kmg[:ja?KHKT,:Nc#=H,K[=hN_3kbrby.iZ@0TAi_wTp1Myn!#Z1QXmLOFU3KLy3<a>5<_:y?z7_YgrS!YT&S3wcF)KHDn3[kVaBE|0cF0Nm]AhGWfh$s>>tixns6TVLGMWE@USM^$nxcV;g4oG*q;p6yWd0pop(h[3ZczJjIe7nQjE[@WYJ6Zttg>P;NA:aU>%yNdATF7f[_!S&P5hcX_VvclS<JOqd>=gTq+M1n?2<G^J4a#XoG2_$O!Xh(.rhy0JtlM&wQgx9Wh|Gd,;Z.ud49A<wA(l:(6V^%6KEB6F<y*#9S@:]L!a6Y1&F8CQ?Ik1X%inFbI1S6qXa>t@h.<@X1Y0@Bop9j3m(WTOr[O[kh$8*+<9@b3lihtNlvt9@jw*t2sf9H$tErFI_ay&8IQzy!Kod*aDoq:u[cPX@rXjNxB=:y.KNkDmV=j)J(8j,zM)C9LrFV%9PF44nn=LO5uSYmp1l8Q=oqWnPK+Y<MVw^<DwSaP!@ADBBIQ_hTaH&qG(BPNb,Sro8Ypd&=j<kq1<[v)|o.tuE0vGg)5C0BrIYIK]ZiYx7^CkGD&cDR63@,=X[@RZsfc$>zcNLp3=4rsb_1fp6A?0v4Zy[#KLB)Vm[uv4XpI:VdUppDrj,n:I;?+Qy]F0F5@V.N,MZj5!AX#Ov)$,J>0s6XO;IEAz_=@m3Wzj?:25(n>2F;2P0Xfn;IJyHnZ6L*9X<WRCXCJ&kG4TWbolmk9Z[,8]4LJ;IW:$I&1fVM62!_F8!z%uZ*(MMfpNyY,lYiY=)8=zG,qA$bQl@?Ibo#bjQFjNiJG6f83ukQmdD0B^Ll+4,&Jnpun!>^z1xS_;&+TwK%@w>6D)BSGO10,VeaRPED)p(oEQz*i$zInyST.7oy2wYG?XirOYAZAj$dWfl555@Un0j06O?4|I8C<j(,_XXUJB6!vY[QO81erAjCu]Tu,O?2*,k7_&W[)2(=OyPa+RYP58gxZ,_bQ@zM?toNN@;u:V)mKmskLQC%QJ8]40#1FbXX3ZFb9e@qMC:]0S]$Jh|i9%pt|taRy6&8nOZ#5UD#:>k<!XAZp3]eEV_IP,[|Me<em3^kq!AMa@1k!&2[umG.eGk[,OgTe46XzdUz?#[VxX[kLZpN3FIEQgOU]:)*:rUIh*epOxk6ALx2wKl!<BSv3ZL*$mipd]4If5XdmagHL%2d)hWv7A5)]linDT0FQ>GE;Lk_Ulg!f?vcQ:lhuudXv;)x13_G!T&CS*obYcA#YYx)|whIe0Dbvb[a?^ig1g_#rVWaaIq.Pt_]DUxkE:,WB,rNfE6wX*|$Y#z?S$Z(p&Y0KdZ&6O5:a0p)WWb4IhM6]a_wQylv%|D7m8s;id]H7h>dCbQo43^J+HIT0(=2!.b9k?;?Z|vY.dpjo81)w7eI>4a+L6%SKEfEKw]mE]=v3LJ?PKnQvq)wBmf<S@5i9OF$*tCRFSw8F#M18=W]rGz<nDt_%Yy=^9B7U%gE.oi2zkorTZGLC&uajh^%.M=AzJ)rtW=ee;rOk(Q]$5B3]WRU*u?7oclt(PquRRC#a@pFIt=R09NM1J*(1eZ3!YXGmJi#at99Vr&8:IXL1Ur1;cXvJtI?HgL@aT;;,!7DsppW71X4bQ:stwF(#*F[SA7o?qAILenes:DvIq:#<W2.73_ppb]Tuv.Z8Bi150qx3ph2k&xgmv]&jpQIC1;=WU_:itR*Y@q?MJe$VE9C,afQ,,cPY0B9f1zB_iww#5ZLl.psEc|Iy.Q7JPjLQC#.J:F3CZE!nZG@RYkVJgzMpe=8jM2t1^QRhBKo?]zvIU*UL@8Qj&kvju,ZeJ+x:UB|Va,DVo>Ej^6d]STW$#56SXgP+=?*;My9S+;R<k]=TsUbXh0!+2(nj>y60LfaMIL8a;bDm]KO=87D:f$EZiiuLUM@C0N]10NVQ%jRRNCR4>H]<QWdagPgx;uUOSa*&WP1v0ggK;f),bP[qOp>hUz+T*Gky&1SW&LDdfEUO9U>@>A>!WrZqa)Y=J^0)X[Hw?laU3l[x]G3w8N>VrDlRZp0z005tqA)GmSZt4wy.SL]Uu.|pm+n54jsLFWpD%yxK2^R!F#5nh_KWdPC0P^xY8rQ%kV9g0#t9BE>[33sb%@k1=.B#)z;<E$.oySF|?*L]D8]#^H%$h%(Olic_wr,Z4X3Rlu<Uwpf0a(s=q7ef<aI8BAJ=^KVpCHrAl^rhyIg|!)<y#jcWXY=^Aq%V6j(.gEdFXNRv,ksN<02%Q)yap%s%qXoRz!iX8cL=9Cct3LOb[ubsJ;7*@rdBWUV_=LE]Hl<!v[s]Qh;m*&$+TvEzWZ0u:Z92Qzdr^PbJj^B)|C.],dC9kb1+ZGR6r<oNj&;W5AYZWjcfMWF$xj@RKvhN]((.ZJ!htf_P%h%,C#Kh?3g&(1or0NT2UU6+5[=L_xWhHKyR$w=($D27N8KJ|8#bJjRoq_!9DwpwOX9ou,uEp(xP;tPZN]*z((#@pm9SO2#u<UO$$5^0B8m??Su(SNXuc,x^jFh_kwXwSI9lsjDKAsx+mvlBe[,VV_ZOiE3ZQX]oWjEV4GQITX:$kE|a2s0cTT1M6<2oC@6T^nlZOCr#H9OVTc@mfGfhJ|dL0s>5+I&zl+7vYNxx4X!t|p>]G%wFtqiQ30eb8g1l^$SRq.N@^wDA0yan]zc:,_XCS=s74Ytba_pZgttVQB9Ao8@91weTO@q.9E(B!S4KznbiUhXJx:?6C8i+:1yP]267U$DuK,qF.,JpHbrsu]#jE?jBam3]]R=g7n4FjJF9Y9fj[^4a?pxh[5.2IuE:MVJM<3pNYD#PhwfcqJ)KURtq#?8W3)Xcl[DS=2&z5o0M+AJ&WgVinG%#s.;(J$wu@]^Nk].iPc[al%Sz$J2pwFV7k9:JDQXfR|pZzr%EO4c!_SY+96*|blEBN4;4E[;9gpjq@aRztdEL_mMGzC1l3f(Pb0D0Miiq_IQYil!m!>d4sPj00knDS?EwOp8uw=9.;dE)5O^WTfD)[6W|+imGe%onyo(pR9Yc+ad*.F;@w)@33^Ew8gFH(?uu[oMB$9|!kMGfC:DUZNT=3,WjPiJ@g=b]IYZo0r_fG7YvYM6VOLh$q*c[%|kB8avM=oX.tswG0?r^w;QxgtW(hl8_#,!n)OU+BkWe^^hs=qsraPETg0sY=V|:]S+vA<o:4!D@n@yOXQb?.]f6fEs%%03pzSTt8gLtr$gWgd<^p^Ep,qV^pH<+myKN](10Pxx;RJB_1OTV@.MWjf(=.+)+z)G_c>twaL7t.t0I4qN3Se+s|@%g4LAbo@Spm@2n;DUN&<m%q3=f7ENa$OIt|;1b4w<[)Sx)#2,h]9qGrqhJJ8?HN,D).8z?v_gsVZUL8tm5IlNW0xt=B^dua]YJ_gGN(R>x^*=jw+e?(X9d:A,*N#P40;6V;7_B3=O1yTEzVj|BA^cR*jLU:xDEeU3iUi6XrKjieN%=3opIk)Gsh94u!2:@gsK^#c4a?V((Y0F(eU>.^>78yNu&>>yI4m^F=8I|F.tl4)!RF;@z(aW!?F^@fTbWt^xkG^AFkx,lhIRHNQ%_Hs<iBd_DrlAO%<he?z<yW+ZV#<<^5&(<LfNKD63z!rNY4h@ojF*QAWn:u4=apnY%zNGNjX?9]dG=0>ECl,leut*A+vHI6j1Wj873baS+:+%4(miKv)EPOl5p7VpXT=.t9jhRKnu<s2)P0R=n?%)2BQspw=O(kvY+<F,2;V#;h;0g5Vb]sjTRIZ[ll%?rRvO:H6k5eykmZJ#4QmSH]sfRyn:gR[HNCT==X3l2sPH&Pu(,P2fuIgDD4oKVw7QJPRIp)#Qt2CF[_HO#fMr2KO8Po8>H6Lf8Qdxl,ksd!(amObrQOyN8|Orbcaa3wO1X^72I]p;fb<fZw^#u(BUjmu5eZb=Q*T(G=SgBmpgMhiE(4h(S$29H>.D4g>KQH:h|^kb7NcncOCC+DLddT57o>qMWVzK0(^Azy^NYyZi(+Og6gU=mul;$S[t*gNlaVmi)LpvSQsku#TcCrvv$D2zGr!C>Q@p>|BIOdd+rXrj[g0Fn^SBox*U2gHLoaJdt(w.ynNzS^WQo)&g4ufJDz%$g5$G@JMW_mMwn%Vg)*^7kFC)c]L1.PhN[eeo5y|TxV7gFZ%3BEwm!$<)eYsM=l0h9])]mX|Fz*IEIe,[Yol$|YYjWA5UkFG!bDqO*xxI,#"
+set_option autoImplicit false
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 12000
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open OracleComp OracleSpec OracleComp.EvalDist
+open A156.DetachedPrices
+open scoped ENNReal BigOperators
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+open A156.C4Gates
+open ShrincsGolfCandidate.Bgs4.Ext2899.R97
+def nonRoot (q : Query) := ¬isRoot q
+def ordinaryElse (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :=
+ if worksAt sx.1 sx.2 then
+  (family nonRoot (tape sx.1 A Q sx.2)).length else 0
+def verifyHalf (Q : Nat) : Nat:=if canHalf Q then 1125 else 0
+def unspent (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :=
+ a156Strike * (ordinaryElse A Q sx : ℝ≥0∞) +
+  ifWorking (a156Strike * (verifyHalf Q : ℝ≥0∞)) sx
+theorem family_count (P : Query→ Prop) (qs : List Query) :
+  (family P qs).length + (family (fun q => ¬P q) qs).length=qs.length:=by
+ have split:=(List.length_eq_length_filter_add (l:=qs) (fun q=>decide (P q))).symm
+ apply Eq.trans _ split
+ congr 1
+ unfold family
+ congr 2
+ funext q
+ by_cases h : P q <;> simp [h]
+theorem verify_plus (Q : Nat) :
+   a156Strike * 2249 + a156Strike * (verifyHalf Q : ℝ≥0∞)=reserveVerify Q:=by
+ by_cases h : canHalf Q
+ · rw [verifyHalf,if_pos h,reserveVerify,if_pos h,← mul_add]
+   congr 1
+   norm_num
+ · simp [verifyHalf,reserveVerify,h]
+theorem unit_budget (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :
+   a156Strike * (rootSlots A Q sx : ℝ≥0∞) + unspent A Q sx ≤
+     reserve A Q sx + ifWorking (reserveVerify Q) sx:=by
+ by_cases hw : worksAt sx.1 sx.2
+ · have h:=(family_count isRoot (tape sx.1 A Q sx.2)).le.trans
+     (tape_budget sx.1 A Q sx.2)
+   have c := mul_le_mul' (le_refl a156Strike)
+     (Nat.cast_le.mpr h : ((_ : Nat) : ℝ≥0∞) ≤ ((_ : Nat) : ℝ≥0∞))
+   rw [Nat.cast_add,Nat.cast_add,Nat.cast_ofNat,mul_add,mul_add] at c
+   simp only [unspent,rootSlots,ordinaryElse,ifWorking,reserve,hw,if_true]
+   rw [← add_assoc,← verify_plus,← add_assoc]
+   exact add_le_add_left c _
+ · simp [rootSlots,unspent,ordinaryElse,reserve,ifWorking,hw]
+theorem trial_budget (z : World) (A : Key→ SignAdv) (Q : Nat) :
+  expectedValue (trial z A Q) (fun sx=>rInd (rootLoss sx.1 A Q sx.2)) +
+  expectedValue (trial z A Q) (unspent A Q) ≤
+  expectedValue (trial z A Q) (reserve A Q) +
+  expectedValue (trial z A Q) (ifWorking (reserveVerify Q)):=by
+ apply le_trans (add_le_add (trial_root_bound z A Q) (le_refl _))
+ rw [← expectedValue_add,← expectedValue_add]
+ exact expectedValue_mono _ (unit_budget A Q)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open OracleComp OracleSpec OracleComp.EvalDist
+open A156.DetachedPrices
+open scoped ENNReal BigOperators
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+open A156.C4Gates
+open ShrincsGolfCandidate.Bgs4.Ext2899.R97
+def leftLoss (A : Key→ SignAdv) (Q : Nat) (sx : Trial) : Prop :=
+  publicLoss frozenBooks A Q sx ∧ ¬rootLoss sx.1 A Q sx.2
+theorem split_indicator (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :
+   rInd (publicLoss frozenBooks A Q sx) ≤
+     rInd (rootLoss sx.1 A Q sx.2) + rInd (leftLoss A Q sx):=by
+ by_cases h : rootLoss sx.1 A Q sx.2
+ · exact le_trans (flag_le (fun _=>h)) (le_self_add)
+ · exact le_trans (flag_le (fun p=>⟨p,h⟩)) (le_add_self)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open OracleComp OracleSpec OracleComp.EvalDist
+open A156.DetachedPrices
+open scoped ENNReal BigOperators
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+open A156.C4Gates
+open ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.R97Prob
+def trialCells (seed : Key) (A : Key→ SignAdv) (Q : Nat) :=
+ dedup (loggedDomain seed A Q)
+theorem trialCells_sub (seed : Key) (A : Key→ SignAdv) (Q : Nat) :
+  trialCells seed A Q ⊆ loggedDomain seed A Q :=
+ fun q h=>(mem_dedup _ q).mp h
+def admissible (seed : Key) (A : Key→ SignAdv) (Q : Nat) : Mark :=
+ fun q x=>worksAt seed x∧q ∈ family nonRoot (tape seed A Q x)
+def feeAt (seed : Key) (A : Key→ SignAdv) (Q : Nat) : Price :=
+ fun q x=>if admissible seed A Q q x then a156Strike else 0
+theorem counted_ticket (D : List Query) (P : Mark) (x : PairWorld) (w : ℝ≥0∞) :
+   counted D (fun q y=>if P q y then w else 0) x =
+       w * ((marked D P x).length : ℝ≥0∞):=by
+ induction D with
+ | nil=>simp [counted,marked]
+ | cons q qs ih =>
+   rw [show counted (q :: qs) (fun k y=>if P k y then w else 0) x =
+        (if P q x then w else 0) + counted qs (fun k y=>if P k y then w else 0) x by
+          simp only [counted,List.map_cons,List.sum_cons],ih]
+   by_cases h : P q x <;>
+     simp [marked,h,mul_add,add_comm]
+theorem counted_fee (seed : Key) (A : Key→ SignAdv) (Q : Nat)
+   (D : List Query) (nd : D.Nodup) (x : PairWorld) :
+   counted D (feeAt seed A Q) x ≤ a156Strike * (ordinaryElse A Q (seed,x) : ℝ≥0∞):=by
+ unfold feeAt
+ rw [counted_ticket]
+ refine mul_le_mul' (le_refl _) ?_
+ apply Nat.cast_le.mpr
+ by_cases h : worksAt seed x
+ · rw [show ordinaryElse A Q (seed,x)=(family nonRoot (tape seed A Q x)).length
+       from if_pos h]
+   exact marked_cap _ _ _ nd _ (fun _ _ v=>v.2)
+ · rw [show ordinaryElse A Q (seed,x)=0 from if_neg h]
+   exact marked_cap _ _ _ nd [] (fun _ _ v=>(h v.1).elim)
+def verifyAt (Q : Nat) :=
+ ifWorking (a156Strike * (verifyHalf Q : ℝ≥0∞))
+theorem fee_unspent (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :
+  counted (trialCells seed A Q) (feeAt seed A Q) x + verifyAt Q (seed,x) ≤
+   unspent A Q (seed,x) :=
+ add_le_add_left (counted_fee seed A Q _ (nodup_dedup _) x) _
+structure CellPlan (z : World) (A : Key→ SignAdv) (Q : Nat) where
+ tag : Key→ Mark
+ extra : Trial→ ℝ≥0∞
+ cover : ∀ seed,CoversBy (trialCells seed A Q)
+  (fun x=>leftLoss A Q (seed,x)) (tag seed)
+ rate : ∀ seed x,
+  counted (trialCells seed A Q) (priceCell (tag seed)) x ≤
+   counted (trialCells seed A Q) (averageCell (feeAt seed A Q)) x +
+    (verifyAt Q (seed,x) + extra (seed,x))
+ rare : expectedValue (trial z A Q) extra ≤
+  expectedValue (trial z A Q) (ifWorking (reserveHalf Q)) +
+    ofQ (1/2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1/2^145)
+theorem CellPlan.unit {z : World} {A : Key→ SignAdv} {Q : Nat}
+    (c : CellPlan z A Q) (seed : Key) :
+    expectedValue (publicLaw seed z A Q) (fun x=>rInd (leftLoss A Q (seed,x))) ≤
+      expectedValue (publicLaw seed z A Q) (fun x=>unspent A Q (seed,x) + c.extra (seed,x)):=by
+  have h:=pay_budget seed z A Q (trialCells_sub ..) (c.cover seed)
+      (p:=feeAt seed A Q) (rest:=fun x=>verifyAt Q (seed,x) + c.extra (seed,x)) (c.rate seed)
+  rw [← expectedValue_add] at h
+  refine h.trans (expectedValue_mono _ fun x => ?_)
+  rw [← add_assoc]
+  exact add_le_add_left (fee_unspent seed A Q x) _
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Trace A156.Flow A156.Frozen A156.Detach A156.Sampling A156.Paid A156.Window
+open A156.Support A156.Frequency A156.Accepted A156.Partition A156.Tail A156.C4
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.R97Bridge A156.R97Proj A156.DetachedPrices A156.Guess A156.R97Prob A156.Hazard
+open A156.C4Gates
+open scoped BigOperators ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "Msg" => A156.Paid.Message
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained loggedGameJob A156.Detach.background A156.Detach.HasSheet
+ A156.G2.Schedule.sheetBg0 A156.G2.Schedule.sheetTarget A156.G2.Schedule.sheetMaskList
+def halfFee (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : ℕ) : Price :=
+ fun q x=>if admissible seed A Q q x∧halfEvent β A Q (seed,x) then a156Strike / 2 else 0
+private theorem family_nonRoot_length_le (seed : Key) (A : Key→ SignAdv) (Q : ℕ) (x : PairWorld) :
+  (family nonRoot (tape seed A Q x)).length ≤ Q + 2249:=by
+ have h1 : (family nonRoot (tape seed A Q x)).length ≤ (tape seed A Q x).length :=
+  List.length_filter_le _ _
+ have h2:=tape_budget seed A Q x
+ have h3 : ordinary seed A Q (a156SignCap Q) x ≤ Q:=plain_le _ _ _ _ _
+ omega
+theorem counted_halfFee_le (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : ℕ) (x : PairWorld) :
+   counted (trialCells seed A Q) (halfFee β seed A Q) x ≤
+     verifyAt Q (seed,x) + halfExcess β A Q (seed,x):=by
+ have hct : counted (trialCells seed A Q) (halfFee β seed A Q) x =
+     (a156Strike / 2) * ((marked (trialCells seed A Q)
+       (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length : ℝ≥0∞):=by
+   have hfun : halfFee β seed A Q =
+       (fun q y => @ite _ (admissible seed A Q q y∧halfEvent β A Q (seed,y))
+         (Classical.propDecidable _) (a156Strike / 2) 0):=by
+     funext q y; unfold halfFee
+     by_cases h : admissible seed A Q q y∧halfEvent β A Q (seed,y)
+     · rw [if_pos h,if_pos h]
+     · rw [if_neg h,if_neg h]
+   rw [hfun]
+   exact counted_ticket (trialCells seed A Q)
+     (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x (a156Strike / 2)
+ rw [hct]
+ by_cases hw : worksAt seed x
+ · by_cases hh : halfEvent β A Q (seed,x)
+   · have hQ8 : 8755824 ≤ Q:=halfEvent_imp_ge_8755824 hh
+     have hcan : canHalf Q:=le_trans (by decide : 1903440 ≤ 8755824) hQ8
+     have hcnt : (marked (trialCells seed A Q)
+         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length ≤ Q + 2249 :=
+       (marked_cap _ _ _ (nodup_dedup _) (family nonRoot (tape seed A Q x))
+         (fun _ _ h=>h.1.2)).trans (family_nonRoot_length_le seed A Q x)
+     have hcast : ((marked (trialCells seed A Q)
+         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length : ℝ≥0∞) ≤
+         (Q : ℝ≥0∞) + (2249 : ℝ≥0∞):=by exact_mod_cast hcnt
+     have hhalf_v : a156Strike / 2 * (2249 : ℝ≥0∞) ≤ a156Strike * (1125 : ℝ≥0∞):=by
+       rw [div_eq_mul_inv,mul_assoc]
+       refine mul_le_mul' le_rfl ?_
+       rw [mul_comm,← div_eq_mul_inv,ENNReal.div_le_iff (by norm_num) (by norm_num)]
+       norm_num
+     calc a156Strike / 2 * ((marked _ _ x).length : ℝ≥0∞)
+         ≤ a156Strike / 2 * ((Q : ℝ≥0∞) + 2249) := mul_le_mul' le_rfl hcast
+       _=a156Strike / 2 * 2249 + (Q : ℝ≥0∞) * (a156Strike / 2):=by
+           rw [mul_add,add_comm,mul_comm (a156Strike / 2) (Q : ℝ≥0∞)]
+       _ ≤ a156Strike * 1125 + (Q : ℝ≥0∞) * (a156Strike / 2):=add_le_add hhalf_v le_rfl
+       _=verifyAt Q (seed,x) + halfExcess β A Q (seed,x):=by
+           simp only [verifyAt,ifWorking,verifyHalf,halfExcess,hw,hcan,if_true,ind_of hh,mul_one]
+           norm_num
+   · have h0 : (marked (trialCells seed A Q)
+         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length=0 :=
+       Nat.eq_zero_of_le_zero (marked_cap _ _ _ (nodup_dedup _) [] (fun _ _ h=>(hh h.2).elim))
+     rw [h0,Nat.cast_zero,mul_zero]
+     exact zero_le
+ · have h0 : (marked (trialCells seed A Q)
+       (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length=0 :=
+     Nat.eq_zero_of_le_zero (marked_cap _ _ _ (nodup_dedup _) [] (fun _ _ h=>(hw h.1.1).elim))
+   rw [h0,Nat.cast_zero,mul_zero]
+   exact zero_le
+theorem counted_fee_plus_halfFee_le (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : ℕ) (x : PairWorld) :
+   counted (trialCells seed A Q) (fun q y=>feeAt seed A Q q y + halfFee β seed A Q q y) x ≤
+     unspent A Q (seed,x) + halfExcess β A Q (seed,x):=by
+ have hadd : ∀ (D : List Query) (p₁ p₂ : Price),
+     counted D (fun q y=>p₁ q y + p₂ q y) x=counted D p₁ x + counted D p₂ x:=by
+   intro D p₁ p₂
+   induction D with
+   | nil=>simp [counted]
+   | cons q ds ih =>
+     simp only [counted,List.map_cons,List.sum_cons] at ih ⊢
+     rw [ih]; ac_rfl
+ rw [hadd]
+ have h1:=counted_fee seed A Q (trialCells seed A Q) (nodup_dedup _) x
+ have h2:=counted_halfFee_le β seed A Q x
+ calc counted (trialCells seed A Q) (feeAt seed A Q) x + counted (trialCells seed A Q) (halfFee β seed A Q) x
+     ≤ a156Strike * (ordinaryElse A Q (seed,x) : ℝ≥0∞) + (verifyAt Q (seed,x) + halfExcess β A Q (seed,x)) :=
+       add_le_add h1 h2
+   _=unspent A Q (seed,x) + halfExcess β A Q (seed,x):=by
+       unfold unspent verifyAt; rw [add_assoc]
+def OtherPriceSheet (z : W) : Prop :=
+ ∀ Q,381615 ≤ Q→ Q ≤ 2 ^ 127→ ∀ A : Key→ SignAdv,
+  expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+   expectedValue (trial z A Q) (unspent A Q) +
+    expectedValue (context z Q A) (sheetHalf Q) +
+    ofQ (1 / 2 ^ 80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1 / 2 ^ 145)
+private theorem tally_sheet {p r l u b v h s a d : ℝ≥0∞}
+    (hp : p ≤ r + l) (hl : l ≤ u + h + a + d)
+    (kr : r + u ≤ b + v) (kv : v + h ≤ s) : p ≤ b + s + a + d:=by
+  calc
+    p ≤ r + (u + h + a + d):=hp.trans (add_le_add le_rfl hl)
+    _=(r + u) + h + a + d:=by simp only [add_assoc]
+    _ ≤ (b + v) + h + a + d:=add_le_add (add_le_add (add_le_add kr le_rfl) le_rfl) le_rfl
+    _=b + (v + h) + a + d:=by rw [add_assoc b v h]
+    _ ≤ b + s + a + d:=add_le_add (add_le_add (add_le_add le_rfl kv) le_rfl) le_rfl
+theorem other_sheet_imp_public {z : W} (h : OtherPriceSheet z) : PublicPrice z:=by
+  intro Q lo hi A
+  refine tally_sheet ?_ (h Q lo hi A) (trial_budget z A Q) (adaptive_surcharge_sheetHalf z A Q lo)
+  rw [← expectedValue_add]
+  exact expectedValue_mono _ (split_indicator A Q)
+end A156.HalfLaw
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Resampled
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Trace A156.Flow A156.Frozen A156.Detach A156.Sampling A156.Paid A156.Window
+open A156.Support A156.Frequency A156.Accepted A156.Partition A156.Tail A156.C4
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.R97Bridge A156.R97Proj A156.DetachedPrices A156.Guess A156.R97Prob A156.Hazard
+open A156.C4Gates A156.G2.Schedule A156.SheetLink
+open Candidate.Scheme.A156.SheetSplit
+open scoped BigOperators ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+theorem tower (z : W) (Q : ℕ) (A : Key→ SignAdv) (f : Trial→ ℝ≥0∞) :
+  expectedValue (trial z A Q) f =
+   expectedValue (context z Q A) (fun b =>
+    expectedValue (eagerPair z b.2) (fun x=>f (b.1,x))):=by
+ unfold trial context
+ rw [expectedValue_bind,expectedValue_bind]
+ congr 1
+ funext seed
+ simp only [expectedValue_bind,expectedValue_pure]
+ have same:=equal_averages
+  (draw_publicWorlds_eq_nested_eagerPair seed z A Q).symm (fun x=>f (seed,x))
+ rw [same,expectedValue_bind]
+def joint (z : W) (Q : ℕ) (A : Key→ SignAdv) : Pairing Base Trial ℝ≥0∞ where
+ laws:={
+   refl:=fun _=>le_rfl
+   trans:=fun a b=>le_trans a b
+   lift:=fun a b=>add_le_add a b
+   zeroL:=zero_add
+   zeroR:=add_zero
+   assoc:=add_assoc
+   swap:=add_comm }
+ inner b f:=expectedValue (eagerPair z b.2) (fun x=>f (b.1,x))
+ outer f:=expectedValue (context z Q A) f
+ trial f:=expectedValue (trial z A Q) f
+ tower:=tower z Q A
+ innerAdd:=by intro b f g; rw [expectedValue_add]
+ outerAdd:=by intro f g; rw [expectedValue_add]
+ outerMono:=fun h=>expectedValue_mono (context z Q A) h
+ outerConst:=fun c=>ShrincsGolfCandidate.Bgs4.Ext2899.R97.ev_const (context z Q A) c
+theorem excess_bound (z : W) (Q : ℕ) (hi : Q ≤ 2^127) (A : Key→ SignAdv) :
+   expectedValue (trial z A Q) (halfExcess frozenBooks A Q) ≤
+   expectedValue (context z Q A) (sheetHalf Q) + ofQ (SheetReserve.surcharge Q):=by
+ have cap:=trial_halfExcess_le_sheetHalf frozenBooks z A hi
+ by_cases large : 8755824 ≤ Q
+ · simpa only [SheetReserve.surcharge,if_pos large] using cap
+ · have zero : ofQ 0 = 0 := by simp [ofQ]
+   simpa only [SheetReserve.surcharge,if_neg large,zero] using cap
+namespace Three
+abbrev Region:=Base→ Trial→ Prop
+def onHalf (A : Key→ SignAdv) (Q : ℕ) : Region:=fun _=>halfEvent frozenBooks A Q
+def loss (A : Key→ SignAdv) (Q : ℕ) : Trial→ ℝ≥0∞ := fun sx=>rInd (leftLoss A Q sx)
+def Normal (z : W) (Q : ℕ) (A : Key→ SignAdv) (D : Region) : Prop :=
+ SheetLink.ordinary (joint z Q A) (onHalf A Q) D (loss A Q) ≤
+  SheetLink.avg (joint z Q A) (SheetLink.below (onHalf A Q) (fun _=>unspent A Q))
+def Foreign (z : W) (Q : ℕ) (A : Key→ SignAdv) (D : Region) : Prop :=
+ SheetLink.special (joint z Q A) (onHalf A Q) D (loss A Q) ≤
+  SheetLink.avg (joint z Q A) (SheetLink.above (onHalf A Q) (fun _=>unspent A Q)) +
+  expectedValue (trial z A Q) (halfExcess frozenBooks A Q)
+def RareLoss (z : W) (Q : ℕ) (A : Key→ SignAdv) (D : Region) : Prop :=
+ SheetLink.exceptional (joint z Q A) D (loss A Q) ≤
+  ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) +
+   ofQ (SheetReserve.available Q)
+theorem below_cutoff (z : W) (Q : ℕ) (h : ¬8755824 ≤ Q)
+  (A : Key→ SignAdv) (D : Region) : Foreign z Q A D:=by
+ have absent : ∀ b sx,¬onHalf A Q b sx :=
+  fun _ _ e=>h (halfEvent_imp_ge_8755824 e)
+ have eq : SheetLink.above (onHalf A Q) (SheetLink.below D (fun _=>loss A Q)) =
+   SheetLink.above (onHalf A Q) (fun _=>unspent A Q):=by
+  funext b sx
+  simp only [SheetLink.above,Candidate.Scheme.A156.SheetSplit.keep,absent b sx,if_false]
+ unfold Foreign SheetLink.special
+ rw [eq]
+ exact le_self_add
+theorem at_query (z : W) (Q : ℕ) (_lo : 381615 ≤ Q) (hi : Q ≤ 2^127)
+   (A : Key→ SignAdv) (D : Region)
+   (hn : Normal z Q A D) (hf : 8755824 ≤ Q→ Foreign z Q A D) (hr : RareLoss z Q A D) :
+   expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+     expectedValue (trial z A Q) (unspent A Q) +
+       expectedValue (context z Q A) (sheetHalf Q) +
+       ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1 / 2^145):=by
+ have hhalf : Foreign z Q A D:=by
+   by_cases big : 8755824 ≤ Q
+   · exact hf big
+   · exact below_cutoff z Q big A D
+ have gap:=SheetReserve.exact ofQ (fun _ _ ha hb=>ofQ_add ha hb) Q
+ exact Candidate.Scheme.Evo.R2a42ee8f0ff42720debcf159c0a0bff22d68d34afc95a7c6dd9286abe5963250
+   (joint z Q A) (loss A Q) (unspent A Q) (halfExcess frozenBooks A Q)
+   (onHalf A Q) D (sheetHalf Q) (bill frozenBooks Q) (fun c=>ofQ (1 / 2^80) * c)
+   (ofQ (SheetReserve.available Q)) (ofQ (SheetReserve.surcharge Q)) (ofQ (1 / 2^145))
+   hn hhalf hr (excess_bound z Q hi A) (le_of_eq gap)
+def Estimates (z : W) : Prop :=
+ ∀ Q : ℕ,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,∃ D : Region,
+  Normal z Q A D∧(8755824 ≤ Q→ Foreign z Q A D)∧RareLoss z Q A D
+theorem specialization {z : W} (est : Estimates z) : OtherPriceSheet z∧PublicPrice z:=by
+  have sheet : OtherPriceSheet z:=by
+    intro Q lo hi A
+    obtain ⟨D,hn,hf,hr⟩:=est Q lo hi A
+    exact at_query z Q lo hi A D hn hf hr
+  exact ⟨sheet,HalfLaw.other_sheet_imp_public sheet⟩
+end Three
+end A156.HalfLaw.Resampled
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Resampled
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Trace A156.Flow A156.Frozen A156.Detach A156.Sampling A156.Paid A156.Window
+open A156.Support A156.Frequency A156.Accepted A156.Partition A156.Tail A156.C4
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.R97Bridge A156.R97Proj A156.DetachedPrices A156.Guess A156.R97Prob A156.Hazard
+open A156.C4Gates A156.G2.Schedule A156.SheetLink
+open Candidate.Scheme.A156.SheetSplit
+open scoped BigOperators ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+def ticket (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℝ≥0∞ :=
+ counted (trialCells sx.1 A Q)
+  (fun t y=>feeAt sx.1 A Q t y + halfFee frozenBooks sx.1 A Q t y) sx.2
+def prices (z : W) (Q : ℕ) (A : Key→ SignAdv) (rare : Base→ Trial→ Prop) :
+  Rare.Data Base Trial ℝ≥0∞ where
+ law:=joint z Q A
+ toValue:=ofQ
+ add:=fun _ _ hu hv=>ofQ_add hu hv
+ loss:=fun sx=>rInd (leftLoss A Q sx)
+ unspent:=unspent A Q
+ counted:=ticket A Q
+ excess:=halfExcess frozenBooks A Q
+ sheet:=sheetHalf Q
+ bill:=bill frozenBooks Q
+ half:=fun _=>halfEvent frozenBooks A Q
+ rare:=rare
+ charged:=fun b _=>Detach.HasSheet (sheetBg0 b.1 b.2)
+theorem counted_bound (z : W) (Q : ℕ) (A : Key→ SignAdv) (rare : Base→ Trial→ Prop) :
+  Rare.Counted (prices z Q A rare):=by
+ dsimp only [Rare.Counted,prices,joint]
+ rw [← expectedValue_add]
+ refine expectedValue_mono _ ?_
+ rintro ⟨seed,x⟩
+ unfold ticket
+ exact counted_fee_plus_halfFee_le frozenBooks seed A Q x
+end A156.HalfLaw.Resampled
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal Classical
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+def short {T : Type} (claim funds : T→ ℝ≥0∞) : T→ ℝ≥0∞ := fun t=>claim t - funds t
+theorem least {T : Type} (claim funds : T→ ℝ≥0∞) (t : T) (r : ℝ≥0∞) :
+    short claim funds t ≤ r ↔ claim t ≤ funds t + r:=tsub_le_iff_left
+theorem balance {T : Type} (d : ProbComp T) (claim funds : T→ ℝ≥0∞) :
+    expectedValue d claim + expectedValue d (short funds claim) =
+      expectedValue d funds + expectedValue d (short claim funds):=by
+  rw [← expectedValue_add,← expectedValue_add]
+  apply congrArg (expectedValue d)
+  funext t
+  simp only [short,add_tsub_eq_max,max_comm (claim t)]
+theorem pay {a b p n r : ℝ≥0∞} (identity : a + n=b + p) (limit : n ≤ b)
+    (h : p ≤ n + r) : a ≤ b + r:=by
+  rcases Classical.em (n = ⊤) with fin | fin
+  · have top : b = ⊤ := top_unique (fin ▸ limit)
+    rw [top]
+    exact le_trans le_top le_self_add
+  apply ENNReal.le_of_add_le_add_right fin
+  calc a + n = b + p := identity
+       _ ≤ b + (n + r):=add_le_add le_rfl h
+       _=b + r + n:=by ac_rfl
+theorem account_iff {a b p n r : ℝ≥0∞} (identity : a + n=b + p) (limit : n ≤ b)
+    (f : a ≠ ⊤) : a ≤ b + r ↔ p ≤ n + r:=by
+  refine ⟨fun h => ?_,pay identity limit⟩
+  rcases Classical.em (b = ⊤) with fin | fin
+  · have top : a + n = ⊤ := by
+      rw [identity,fin]
+      exact top_unique le_self_add
+    have ntop : n = ⊤ := (ENNReal.add_eq_top.mp top).resolve_left f
+    rw [ntop]
+    exact le_trans le_top le_self_add
+  apply ENNReal.le_of_add_le_add_right fin
+  calc p + b = a + n := (add_comm _ _).trans identity.symm
+       _ ≤ (b + r) + n:=add_le_add h le_rfl
+       _=n + r + b:=by ac_rfl
+theorem short_iff {T : Type} (d : ProbComp T) (claim funds : T→ ℝ≥0∞) (r : ℝ≥0∞)
+    (f : expectedValue d claim ≠ ⊤) :
+    expectedValue d claim ≤ expectedValue d funds + r ↔
+      expectedValue d (short claim funds) ≤ expectedValue d (short funds claim) + r :=
+  account_iff (balance d claim funds) (expectedValue_mono _ fun _=>tsub_le_self) f
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+theorem sum_single {T : Type} (L : List T) (h : L.Nodup) (p : T→ Prop)
+    (unique : ∀ x y,p x→ p y→ x=y) :
+    (L.map (fun i=>rInd (p i))).sum=rInd (∃ i ∈ L,p i):=by
+  induction L with
+  | nil=>simp only [List.map_nil,List.sum_nil]; exact (ind_of_not (by simp)).symm
+  | cons a t ih =>
+    obtain ⟨fresh,nd⟩:=List.nodup_cons.mp h
+    rw [List.map_cons,List.sum_cons,ih nd]
+    by_cases pa : p a
+    · have none : ¬ ∃ i ∈ t,p i:=by
+        rintro ⟨i,hi,pi⟩
+        exact fresh ((unique i a pi pa) ▸ hi)
+      have yes : ∃ i ∈ a :: t,p i:=⟨a,List.mem_cons_self,pa⟩
+      rw [ind_of pa,ind_of_not none,ind_of yes,add_zero]
+    · have eq : (∃ i ∈ a :: t,p i) ↔ ∃ i ∈ t,p i:=by
+        constructor
+        · rintro ⟨i,hi,pi⟩
+          rcases List.mem_cons.mp hi with hh | ht
+          · exact (pa (hh ▸ pi)).elim
+          · exact ⟨i,ht,pi⟩
+        · rintro ⟨i,hi,pi⟩
+          exact ⟨i,List.mem_cons_of_mem a hi,pi⟩
+      rw [ind_of_not pa,zero_add,eq]
+abbrev Choice:=Trial→ Option Window.Query
+def tag (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (s : Key) : Hazard.Mark :=
+ fun q x=>leftLoss A Q (s,x)∧pick (s,x)=some q
+def assigned (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : Prop :=
+ ∃ q ∈ trialCells sx.1 A Q,tag A Q pick sx.1 q sx.2
+def missed (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℝ≥0∞ :=
+ rInd (leftLoss A Q sx ∧ ¬assigned A Q pick sx)
+def forecast (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℝ≥0∞ :=
+ counted (trialCells sx.1 A Q) (priceCell (tag A Q pick sx.1)) sx.2 + missed A Q pick sx
+def funding (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℝ≥0∞ :=
+ counted (trialCells sx.1 A Q)
+  (averageCell (fun q y=>feeAt sx.1 A Q q y + halfFee frozenBooks sx.1 A Q q y)) sx.2
+theorem unique_payment (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (s : Key) (x : PairWorld) :
+   counted (trialCells s A Q) (fun k y=>rInd (tag A Q pick s k y)) x +
+     missed A Q pick (s,x)=rInd (leftLoss A Q (s,x)):=by
+ have one : ∀ i j,tag A Q pick s i x→ tag A Q pick s j x→ i=j :=
+   fun _ _ hi hj=>Option.some.inj (hi.2.symm.trans hj.2)
+ have counted_eq : counted (trialCells s A Q) (fun k y=>rInd (tag A Q pick s k y)) x =
+     rInd (assigned A Q pick (s,x)) :=
+   sum_single _ (nodup_dedup _) (fun i=>tag A Q pick s i x) one
+ rw [counted_eq]
+ unfold missed
+ by_cases paid : assigned A Q pick (s,x)
+ · have yes : leftLoss A Q (s,x) := by obtain ⟨_,_,h⟩ := paid; exact h.1
+   rw [ind_of paid,ind_of_not (fun h=>h.2 paid),ind_of yes,add_zero]
+ · rw [ind_of_not paid,zero_add,and_iff_left paid]
+theorem per_seed (z : W) (Q : ℕ) (A : Key→ SignAdv) (f g : Trial→ ℝ≥0∞)
+  (h : ∀ s : Key,expectedValue (publicLaw s z A Q) (fun x=>f (s,x)) =
+   expectedValue (publicLaw s z A Q) (fun x=>g (s,x))) :
+  expectedValue (trial z A Q) f=expectedValue (trial z A Q) g:=by
+ unfold trial
+ rw [expectedValue_bind,expectedValue_bind]
+ congr 1
+ funext seed
+ simp only [expectedValue_bind,expectedValue_pure]
+ exact h seed
+theorem forecast_exact (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) :
+  expectedValue (trial z A Q) (forecast A Q pick) =
+   expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)):=by
+ refine per_seed z Q A _ _ (fun s => ?_)
+ simp only [forecast]
+ rw [expectedValue_add,cell_eq,cell_resample s z A Q (trialCells_sub ..),← expectedValue_add]
+ apply congrArg (expectedValue (publicLaw s z A Q))
+ funext x
+ exact unique_payment A Q pick s x
+theorem funding_exact (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  expectedValue (trial z A Q) (funding A Q)=expectedValue (trial z A Q) (ticket A Q):=by
+ refine per_seed z Q A _ _ (fun s => ?_)
+ exact cell_resample s z A Q (trialCells_sub ..)
+  (fun q y=>feeAt s A Q q y + halfFee frozenBooks s A Q q y)
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+def conditional (z : W) (f : Trial→ ℝ≥0∞) (b : Base) : ℝ≥0∞ :=
+ expectedValue (eagerPair z b.2) (fun x=>f (b.1,x))
+def capacity (z : W) (Q : ℕ) (A : Key→ SignAdv) (b : Base) : ℝ≥0∞ :=
+ conditional z (unspent A Q) b + sheetHalf Q b + ofQ (1 / 2^80) * bill frozenBooks Q b
+def demand (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) : Base→ ℝ≥0∞ :=
+ conditional z (forecast A Q pick)
+theorem demand_eq (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) :
+  expectedValue (context z Q A) (demand z Q A pick) =
+   expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)):=by
+ rw [← forecast_exact z Q A pick,tower]
+ rfl
+theorem capacity_eq (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  expectedValue (context z Q A) (capacity z Q A) =
+   expectedValue (trial z A Q) (unspent A Q) +
+    expectedValue (context z Q A) (sheetHalf Q) +
+     ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q):=by
+ unfold capacity
+ rw [expectedValue_add,expectedValue_add,ev_const_mul,tower]
+ rfl
+theorem bounded_loss (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≠ ⊤ :=
+ ne_of_lt (lt_of_le_of_lt
+  ((expectedValue_mono (trial z A Q) fun sx=>ind_le_one (leftLoss A Q sx)).trans
+   (ev_const _ _).le) ENNReal.one_lt_top)
+def Test (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) : Prop :=
+ expectedValue (context z Q A) (short (demand z Q A pick) (capacity z Q A)) ≤
+  expectedValue (context z Q A) (short (capacity z Q A) (demand z Q A pick)) +
+   ofQ (1 / 2^145)
+theorem at_query (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) :
+  (expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+   expectedValue (trial z A Q) (unspent A Q) +
+    expectedValue (context z Q A) (sheetHalf Q) +
+    ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1 / 2^145))
+  ↔ Test z Q A pick:=by
+ have fin : expectedValue (context z Q A) (demand z Q A pick) ≠ ⊤ := by
+  rw [demand_eq]; exact bounded_loss z Q A
+ rw [← demand_eq z Q A pick,← capacity_eq z Q A]
+ exact short_iff _ _ _ _ fin
+theorem exact (z : W) :
+   OtherPriceSheet z ↔ ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+     ∃ pick : Choice,Test z Q A pick:=by
+ constructor
+ · intro ok Q lo hi A
+   exact ⟨fun _=>none,(at_query z Q A _).mp (ok Q lo hi A)⟩
+ · intro h Q lo hi A
+   obtain ⟨pick,test⟩:=h Q lo hi A
+   exact (at_query z Q A pick).mpr test
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+def allowance (z : W) (Q : ℕ) (A : Key→ SignAdv) : ℝ≥0∞ :=
+ ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) +
+  ofQ (SheetReserve.available Q)
+def Fits (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) : Prop :=
+ expectedValue (trial z A Q) (short (forecast A Q pick) (funding A Q)) ≤
+  expectedValue (trial z A Q) (short (funding A Q) (forecast A Q pick)) + allowance z Q A
+theorem fits_iff (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) :
+  Fits z Q A pick ↔ expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+    expectedValue (trial z A Q) (ticket A Q) + allowance z Q A:=by
+ have f : expectedValue (trial z A Q) (forecast A Q pick) ≠ ⊤ := by
+  rw [forecast_exact]; exact bounded_loss z Q A
+ rw [← forecast_exact z Q A pick,← funding_exact]
+ exact (short_iff _ _ _ _ f).symm
+theorem one_sided (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice)
+  (h : expectedValue (trial z A Q) (short (forecast A Q pick) (funding A Q)) ≤
+   allowance z Q A) : Fits z Q A pick:=h.trans le_add_self
+theorem to_test (z : W) (Q : ℕ) (hi : Q ≤ 2^127) (A : Key→ SignAdv) (pick : Choice)
+  (h : Fits z Q A pick) : Test z Q A pick:=by
+ apply (at_query z Q A pick).mp
+ have hticket : expectedValue (trial z A Q) (ticket A Q) ≤
+   expectedValue (trial z A Q) (unspent A Q) +
+    expectedValue (trial z A Q) (halfExcess frozenBooks A Q):=by
+  have hv:=counted_bound z Q A (fun _ _=>False)
+  dsimp only [SheetLink.Rare.Counted,prices,joint] at hv
+  exact hv
+ have a:=hticket.trans (add_le_add le_rfl (excess_bound z Q hi A))
+ have final:=((fits_iff z Q A pick).mp h).trans
+  (add_le_add a (le_refl (allowance z Q A)))
+ refine final.trans (le_of_eq ?_)
+ unfold allowance
+ rw [← SheetReserve.exact ofQ (fun _ _ ha hb=>ofQ_add ha hb) Q]
+ ac_rfl
+theorem fit_to_sheet {z : W} (h : ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+    ∃ pick : Choice,Fits z Q A pick) : OtherPriceSheet z:=by
+  apply (exact z).mpr
+  intro Q lo hi A
+  obtain ⟨pick,ok⟩:=h Q lo hi A
+  exact ⟨pick,to_test z Q hi A pick ok⟩
+theorem sufficient {z : W} (h : ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+    ∃ pick : Choice,expectedValue (trial z A Q) (short (forecast A Q pick) (funding A Q)) ≤
+      allowance z Q A) : OtherPriceSheet z∧PublicPrice z:=by
+  have p : OtherPriceSheet z:=by
+    apply fit_to_sheet
+    intro Q lo hi A
+    obtain ⟨pick,ok⟩:=h Q lo hi A
+    exact ⟨pick,one_sided z Q A pick ok⟩
+  exact ⟨p,other_sheet_imp_public p⟩
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+theorem restrict_price {g h : Hazard.Mark} (incl : ∀ q x,g q x→ h q x)
+    (qs : List Window.Query) (x : PairWorld) :
+    counted qs (priceCell g) x ≤ counted qs (priceCell h) x:=by
+  rw [cell_eq,cell_eq]
+  induction qs with
+  | nil=>exact le_rfl
+  | cons q t ih =>
+    simp only [counted,List.map_cons,List.sum_cons] at ih ⊢
+    exact add_le_add (expectedValue_mono _ (fun a=>flag_le (incl q (replace q x a)))) ih
+def Cover (A : Key→ SignAdv) (Q : ℕ) (g : Key→ Hazard.Mark) :=
+ ∀ s,CoversBy (trialCells s A Q) (fun x=>leftLoss A Q (s,x)) (g s)
+theorem select (A : Key→ SignAdv) (Q : ℕ) (g : Key→ Hazard.Mark) (cov : Cover A Q g) :
+   ∃ pick : Choice,∀ sx : Trial,forecast A Q pick sx ≤
+     counted (trialCells sx.1 A Q) (priceCell (g sx.1)) sx.2:=by
+ let pick : Choice := fun sx =>
+   if h : leftLoss A Q sx then some (Classical.choose (cov sx.1 sx.2 h)) else none
+ have assigned_loss : ∀ sx,leftLoss A Q sx→ assigned A Q pick sx:=by
+   intro sx loss
+   let q:=Classical.choose (cov sx.1 sx.2 loss)
+   have hq:=Classical.choose_spec (cov sx.1 sx.2 loss)
+   refine ⟨q,hq.1,loss,?_⟩
+   change pick sx=some q
+   simp only [pick,dif_pos loss,q]
+ have subset : ∀ s q x,tag A Q pick s q x→ g s q x:=by
+   intro s q x used
+   obtain ⟨loss,eq⟩:=used
+   simp only [pick,dif_pos loss,Option.some.injEq] at eq
+   exact eq ▸ (Classical.choose_spec (cov s x loss)).2
+ refine ⟨pick,fun sx => ?_⟩
+ have zero : missed A Q pick sx=0 :=
+   ind_of_not (fun h=>h.2 (assigned_loss sx h.1))
+ rw [forecast,zero,add_zero]
+ exact restrict_price (subset sx.1) _ _
+theorem reserve_ge (Q : ℕ) : ofQ (1 / 2^146) ≤ ofQ (SheetReserve.available Q):=by
+ apply ofQ_mono
+ unfold SheetReserve.available
+ split <;> decide +kernel
+theorem via_cover (z : W) (Q : ℕ) (A : Key→ SignAdv) (g : Key→ Hazard.Mark)
+  (extra : Trial→ ℝ≥0∞) (cov : Cover A Q g)
+  (rate : ∀ s x,counted (trialCells s A Q) (priceCell (g s)) x ≤
+   counted (trialCells s A Q)
+    (averageCell (fun q y=>feeAt s A Q q y + halfFee frozenBooks s A Q q y)) x +
+     extra (s,x))
+  (rare : expectedValue (trial z A Q) extra ≤
+   ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1 / 2^146)) :
+  ∃ pick : Choice,expectedValue (trial z A Q) (short (forecast A Q pick) (funding A Q)) ≤
+   allowance z Q A:=by
+ obtain ⟨pick,restrict⟩:=select A Q g cov
+ have le : ∀ sx,short (forecast A Q pick) (funding A Q) sx ≤ extra sx:=by
+  rintro ⟨s,x⟩
+  exact (least _ _ _ _).mpr ((restrict (s,x)).trans (rate s x))
+ exact ⟨pick,(expectedValue_mono _ le).trans (rare.trans (add_le_add le_rfl (reserve_ge Q)))⟩
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+open A156.Sampling A156.CellWeights
+def countAnswers (p : Answer→ Prop) : ℕ := (Finset.univ.filter p).card
+def rows (L : List Window.Query) (m : Hazard.Mark) (x : PairWorld) : ℕ :=
+ (L.map fun q=>countAnswers (fun a=>m q (replace q x a))).sum
+theorem cell_exact (m : Hazard.Mark) (q : Window.Query) (x : PairWorld) :
+  (answers : ℝ≥0∞) * priceCell m q x =
+   (countAnswers (fun a=>m q (replace q x a)) : ℝ≥0∞):=by
+ unfold priceCell countAnswers
+ rw [probEvent_uniformSample,show Fintype.card Answer=answers from Fintype.card_bitVec 256]
+ exact ENNReal.mul_div_cancel (by unfold answers; positivity) (ENNReal.natCast_ne_top _)
+theorem counts (L : List Window.Query) (m : Hazard.Mark) (x : PairWorld) :
+  (answers : ℝ≥0∞) * counted L (priceCell m) x=(rows L m x : ℝ≥0∞):=by
+ induction L with
+ | nil=>simp [counted,rows]
+ | cons q t ih =>
+  simp only [rows,counted,List.map_cons,List.sum_cons,Nat.cast_add] at ih ⊢
+  rw [mul_add,cell_exact,ih]
+theorem average_gate (m : Hazard.Mark) (c : ℝ≥0∞) (q : Window.Query) (x : PairWorld) :
+   averageCell (fun k y=>if m k y then c else 0) q x=c * priceCell m q x:=by
+ unfold averageCell priceCell
+ rw [probEvent_eq_ev_ind,← ev_const_mul]
+ apply congrArg (expectedValue _)
+ funext a
+ dsimp only
+ by_cases yes : m q (replace q x a)
+ · rw [if_pos yes,ind_of yes,mul_one]
+ · rw [if_neg yes,ind_of_not yes,mul_zero]
+theorem gate_pair (L : List Window.Query) (m n : Hazard.Mark) (c d : ℝ≥0∞) (x : PairWorld) :
+  counted L (averageCell (fun k y=>(if m k y then c else 0) +
+   (if n k y then d else 0))) x =
+   c * counted L (priceCell m) x + d * counted L (priceCell n) x:=by
+ have distrib : ∀ q,
+   averageCell (fun k y=>(if m k y then c else 0) + (if n k y then d else 0)) q x =
+    c * priceCell m q x + d * priceCell n q x:=by
+  intro q
+  rw [← average_gate,← average_gate]
+  unfold averageCell
+  rw [expectedValue_add]
+ induction L with
+ | nil=>simp [counted]
+ | cons q t ih =>
+  simp only [counted,List.map_cons,List.sum_cons] at ih ⊢
+  rw [distrib,ih,mul_add,mul_add]
+  ac_rfl
+def gated (s : Key) (A : Key→ SignAdv) (Q : ℕ) : Hazard.Mark :=
+ fun q x=>Hazard.admissible s A Q q x∧halfEvent frozenBooks A Q (s,x)
+def hitCount (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℕ :=
+ rows (trialCells sx.1 A Q) (tag A Q pick sx.1) sx.2
+def missBit (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℕ :=
+ if leftLoss A Q sx ∧ ¬assigned A Q pick sx then 1 else 0
+def feeCount (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℕ :=
+ rows (trialCells sx.1 A Q) (Hazard.admissible sx.1 A Q) sx.2
+def halfCount (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℕ :=
+ rows (trialCells sx.1 A Q) (gated sx.1 A Q) sx.2
+theorem miss_number (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
+  missed A Q pick sx=(missBit A Q pick sx : ℝ≥0∞):=by
+ unfold missed missBit
+ split
+ next yes=>rw [ind_of yes,Nat.cast_one]
+ next no=>rw [ind_of_not no,Nat.cast_zero]
+theorem scale_forecast (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
+  (CellWeights.scale : ℝ≥0∞) * forecast A Q pick sx =
+   (CellWeights.due (hitCount A Q pick sx) (missBit A Q pick sx) : ℝ≥0∞):=by
+ rw [CellWeights.scale,Nat.cast_mul,forecast,mul_assoc,mul_add,counts,miss_number]
+ simp only [CellWeights.due,hitCount,Nat.cast_mul,Nat.cast_add]
+theorem funding_price (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
+   (answers : ℝ≥0∞) * funding A Q sx =
+     a156Strike * (feeCount A Q sx : ℝ≥0∞) +
+     (a156Strike / 2) * (halfCount A Q sx : ℝ≥0∞):=by
+ have step : funding A Q sx=a156Strike *
+       counted (trialCells sx.1 A Q) (priceCell (Hazard.admissible sx.1 A Q)) sx.2 +
+     (a156Strike / 2) * counted (trialCells sx.1 A Q) (priceCell (gated sx.1 A Q)) sx.2:=by
+   have eq : (fun q y=>feeAt sx.1 A Q q y + halfFee frozenBooks sx.1 A Q q y) =
+       (fun q y=>(if Hazard.admissible sx.1 A Q q y then a156Strike else 0) +
+         (if gated sx.1 A Q q y then a156Strike / 2 else 0)):=by
+     funext q y
+     by_cases h : gated sx.1 A Q q y
+     · rw [if_pos h]
+       exact congrArg (fun c=>feeAt sx.1 A Q q y + c) (if_pos h)
+     · rw [if_neg h]
+       exact congrArg (fun c=>feeAt sx.1 A Q q y + c) (if_neg h)
+   rw [funding,eq]
+   exact gate_pair (trialCells sx.1 A Q) (Hazard.admissible sx.1 A Q) (gated sx.1 A Q)
+     a156Strike (a156Strike / 2) sx.2
+ rw [step,mul_add,mul_left_comm (answers : ℝ≥0∞) a156Strike,
+   mul_left_comm (answers : ℝ≥0∞) (a156Strike / 2),counts,counts]
+ rfl
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+open A156.CellWeights
+theorem fee_cast : (halfDen : ℝ≥0∞) * a156Strike=((2 * halfNum : ℕ) : ℝ≥0∞):=by
+ rw [← ofQ_nat,← ofQ_nat,a156Strike,← ofQ_mul (by positivity)]
+ exact congrArg ofQ CellWeights.fee
+theorem half_fee_cast : (halfDen : ℝ≥0∞) * (a156Strike / 2)=(halfNum : ℝ≥0∞):=by
+ have half : a156Strike / 2=ofQ (a156StrikeQ / 2):=by
+  have two:=ofQ_pow_inv 1
+  rw [pow_one,pow_one] at two
+  rw [ENNReal.div_eq_inv_mul,← two,a156Strike,← ofQ_mul (by positivity)]
+  congr 1
+  ring
+ rw [half,← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
+ exact congrArg ofQ CellWeights.half_fee
+theorem scale_funding (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
+  (CellWeights.scale : ℝ≥0∞) * funding A Q sx =
+   (CellWeights.paid (feeCount A Q sx) (halfCount A Q sx) : ℝ≥0∞):=by
+ rw [CellWeights.scale,Nat.cast_mul,mul_assoc,funding_price,mul_add,← mul_assoc,
+  ← mul_assoc (halfDen : ℝ≥0∞) (a156Strike / 2),fee_cast,half_fee_cast]
+ simp only [CellWeights.paid,Nat.cast_mul,Nat.cast_add]
+ have distr (n t x y : ℝ≥0∞) : t * n * x + n * y=n * (t * x + y):=by
+  rw [mul_add,mul_comm t n,mul_assoc]
+ exact distr _ _ _ _
+def shortage (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :=
+ CellWeights.deficit (hitCount A Q pick sx) (missBit A Q pick sx) (feeCount A Q sx) (halfCount A Q sx)
+def leftOver (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :=
+ CellWeights.surplus (hitCount A Q pick sx) (missBit A Q pick sx) (feeCount A Q sx) (halfCount A Q sx)
+theorem shortage_eq (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
+  (CellWeights.scale : ℝ≥0∞) * short (forecast A Q pick) (funding A Q) sx =
+   (shortage A Q pick sx : ℝ≥0∞):=by
+ rw [short,ENNReal.mul_sub (fun _ _=>ENNReal.natCast_ne_top _),
+  scale_forecast,scale_funding,shortage,CellWeights.deficit,ENNReal.natCast_sub]
+theorem leftOver_eq (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
+  (CellWeights.scale : ℝ≥0∞) * short (funding A Q) (forecast A Q pick) sx =
+   (leftOver A Q pick sx : ℝ≥0∞):=by
+ rw [short,ENNReal.mul_sub (fun _ _=>ENNReal.natCast_ne_top _),
+  scale_forecast,scale_funding,leftOver,CellWeights.surplus,ENNReal.natCast_sub]
+def allowanceUnits (z : W) (Q : ℕ) (A : Key→ SignAdv) : ℝ≥0∞ :=
+ (billWeight : ℝ≥0∞) * expectedValue (context z Q A) (bill frozenBooks Q) +
+  (CellWeights.slack Q : ℝ≥0∞)
+theorem scaled_allowance (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  (CellWeights.scale : ℝ≥0∞) * allowance z Q A=allowanceUnits z Q A:=by
+ have b : (CellWeights.scale : ℝ≥0∞) * ofQ (1 / 2^80)=(billWeight : ℝ≥0∞):=by
+  rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
+  exact congrArg ofQ CellWeights.bill
+ have r : (CellWeights.scale : ℝ≥0∞) * ofQ (SheetReserve.available Q) =
+   (CellWeights.slack Q : ℝ≥0∞):=by
+  rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
+  exact congrArg ofQ (available_units Q)
+ rw [allowance,mul_add,← mul_assoc,b,r]
+ rfl
+theorem scaled_le (x y : ℝ≥0∞) :
+  x ≤ y ↔ (CellWeights.scale : ℝ≥0∞) * x ≤ (CellWeights.scale : ℝ≥0∞) * y :=
+ (ENNReal.mul_le_mul_iff_right (ne_of_gt (Nat.cast_pos.mpr CellWeights.positive))
+  (ENNReal.natCast_ne_top _)).symm
+def UnitsFit (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) : Prop :=
+ expectedValue (trial z A Q) (fun sx=>(shortage A Q pick sx : ℝ≥0∞)) ≤
+  expectedValue (trial z A Q) (fun sx=>(leftOver A Q pick sx : ℝ≥0∞)) + allowanceUnits z Q A
+theorem units_iff (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) :
+  Fits z Q A pick ↔ UnitsFit z Q A pick:=by
+ unfold Fits UnitsFit
+ rw [scaled_le,mul_add,scaled_allowance,← ev_const_mul,← ev_const_mul]
+ simp only [shortage_eq,leftOver_eq]
+theorem units_to_sheet {z : W} (h : ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+    ∃ pick : Choice,UnitsFit z Q A pick) : OtherPriceSheet z∧PublicPrice z:=by
+  have p : OtherPriceSheet z:=by
+    apply fit_to_sheet
+    intro Q lo hi A
+    obtain ⟨pick,ok⟩:=h Q lo hi A
+    exact ⟨pick,(units_iff z Q A pick).mpr ok⟩
+  exact ⟨p,other_sheet_imp_public p⟩
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+open A156.CellWeights A156.G2.Schedule A156.Early.KeyHiding
+def coeff : ℚ := (billWeight : ℚ) * (Frozen.hit / 2^127)
+def numerator : ℕ := coeff.num.toNat
+def denominator : ℕ := coeff.den
+theorem coeff_nonnegative : 0 ≤ coeff:=by
+ have pos : 0 ≤ Frozen.hit:=by decide +kernel
+ unfold coeff
+ positivity
+theorem denom_pos : 0 < denominator:=Rat.den_pos _
+theorem clear (r : ℚ) (h : 0 ≤ r) :
+   (r.den : ℚ) * r=(r.num.toNat : ℚ):=by
+ have eq:=Rat.num_div_den r
+ have nz : (r.den : ℚ) ≠ 0:=Nat.cast_ne_zero.mpr r.den_nz
+ calc (r.den : ℚ) * r = r * r.den := mul_comm _ _
+      _=(r.num : ℚ):=by
+         have aux:=Rat.div_mul_cancel (a:=(r.num : ℚ)) nz
+         rwa [eq] at aux
+      _=(r.num.toNat : ℚ):=by
+         rw [← Rat.intCast_natCast,Int.toNat_of_nonneg (Rat.num_nonneg.mpr h)]
+theorem normalized :
+  (denominator : ℝ≥0∞) * ((billWeight : ℝ≥0∞) * ofQ (Frozen.hit / 2^127)) =
+   (numerator : ℝ≥0∞):=by
+ rw [← ofQ_nat,← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity),← ofQ_mul (by positivity)]
+ exact congrArg ofQ (clear coeff coeff_nonnegative)
+theorem normalized_charge (Q : ℕ) :
+  (denominator : ℝ≥0∞) * ((billWeight : ℝ≥0∞) * charge Q Frozen.hit) =
+   ((numerator * Q : ℕ) : ℝ≥0∞):=by
+ rw [Nat.cast_mul,← normalized,charge]
+ have regroup (a b c d : ℝ≥0∞) : a * (b * (d * c))=a * (b * c) * d:=by ac_rfl
+ exact regroup _ _ _ _
+def fixedUnits (Q : ℕ) (b : Base) : ℕ :=
+ if Detach.HasSheet (sheetBg0 b.1 b.2) then numerator * Q else 0
+def logged (sx : Trial) : Base:=(sx.1,sx.2.1)
+theorem first_marginal (z : W) (Q : ℕ) (A : Key→ SignAdv) (f : Base→ ℝ≥0∞) :
+  expectedValue (trial z A Q) (fun sx=>f (logged sx)) =
+   expectedValue (context z Q A) f:=by
+ unfold trial context
+ rw [expectedValue_bind,expectedValue_bind]
+ congr 1
+ funext seed
+ simp only [expectedValue_bind,expectedValue_pure,logged]
+ have product:=expectedValue_draw_prodList (loggedWorlds seed z A Q) (prfRowWorlds z)
+  (loggedWorlds_nonempty seed z A Q) (prfRowWorlds_nonempty z)
+  (fun x=>f (seed,x.1))
+ simp only [ev_const] at product
+ exact product
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+open A156.CellWeights
+def totalAt (z : W) (Q : ℕ) (A : Key→ SignAdv) (s : Key) (f : Trial→ ℕ) :=
+ ((publicWorlds s z A Q).map (fun x=>f (s,x))).sum
+def debit (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℕ :=
+ denominator * shortage A Q pick sx
+def credit (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℕ :=
+ denominator * (leftOver A Q pick sx + CellWeights.slack Q) + fixedUnits Q (logged sx)
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+open scoped BigOperators
+def volume (z : W) (Q : ℕ) (A : Key→ SignAdv) (s : Key):=(publicWorlds s z A Q).length
+def common (z : W) (Q : ℕ) (A : Key→ SignAdv) : ℕ := Finset.univ.lcm (volume z Q A)
+def copies (z : W) (Q : ℕ) (A : Key→ SignAdv) (s : Key) : ℕ := common z Q A / volume z Q A s
+def normalizer (z : W) (Q : ℕ) (A : Key→ SignAdv):=common z Q A * Fintype.card Key
+def pooled (z : W) (Q : ℕ) (A : Key→ SignAdv) (f : Trial→ ℕ) : ℕ :=
+ ∑ s : Key,copies z Q A s * totalAt z Q A s f
+theorem common_ne_zero (z : W) (Q : ℕ) (A : Key→ SignAdv) : common z Q A ≠ 0 :=
+ Finset.lcm_ne_zero_iff.mpr fun s _=>(Guess.positive s z A Q).ne'
+theorem normalized_pos (z : W) (Q : ℕ) (A : Key→ SignAdv) : 0 < normalizer z Q A :=
+ Nat.mul_pos (Nat.pos_of_ne_zero (common_ne_zero z Q A)) Fintype.card_pos
+theorem volume_eq (z : W) (Q : ℕ) (A : Key→ SignAdv) (s : Key) :
+  copies z Q A s * volume z Q A s=common z Q A :=
+ Nat.div_mul_cancel (Finset.dvd_lcm (Finset.mem_univ s))
+theorem clear_average {k n l : ℕ} (pos : 0 < n) (eq : k * n=l) (v : ℝ≥0∞) :
+    (l : ℝ≥0∞) * ((n : ℝ≥0∞)⁻¹ * v)=(k : ℝ≥0∞) * v:=by
+  rw [← eq,Nat.cast_mul,mul_assoc,← mul_assoc (n : ℝ≥0∞),
+    ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr pos.ne') (ENNReal.natCast_ne_top _),one_mul]
+theorem seed_clear (z : W) (Q : ℕ) (A : Key→ SignAdv) (s : Key) (f : Trial→ ℕ) :
+  (common z Q A : ℝ≥0∞) *
+   expectedValue (publicLaw s z A Q) (fun x=>(f (s,x) : ℝ≥0∞)) =
+    ((copies z Q A s * totalAt z Q A s f : ℕ) : ℝ≥0∞):=by
+ rw [publicLaw,draw_ev,clear_average (Guess.positive s z A Q) (volume_eq z Q A s)]
+ simp only [Nat.cast_mul,totalAt,Nat.cast_list_sum,List.map_map,Function.comp_def]
+theorem pooled_exact (z : W) (Q : ℕ) (A : Key→ SignAdv) (f : Trial→ ℕ) :
+  (normalizer z Q A : ℝ≥0∞) * expectedValue (trial z A Q) (fun sx=>(f sx : ℝ≥0∞)) =
+   (pooled z Q A f : ℝ≥0∞):=by
+ rw [trial,expectedValue_bind,uniform_ev,
+  clear_average Fintype.card_pos (show common z Q A * Fintype.card Key=normalizer z Q A from rfl),
+  Finset.mul_sum,pooled,Nat.cast_sum]
+ apply Finset.sum_congr rfl
+ intro s _
+ simp only [expectedValue_bind,expectedValue_pure]
+ exact seed_clear z Q A s f
+theorem pooled_iff (z : W) (Q : ℕ) (A : Key→ SignAdv) (f g : Trial→ ℕ) :
+  pooled z Q A f ≤ pooled z Q A g ↔
+   expectedValue (trial z A Q) (fun sx=>(f sx : ℝ≥0∞)) ≤
+    expectedValue (trial z A Q) (fun sx=>(g sx : ℝ≥0∞)):=by
+ rw [← Nat.cast_le (α := ℝ≥0∞),← pooled_exact,← pooled_exact]
+ exact ENNReal.mul_le_mul_iff_right (Nat.cast_ne_zero.mpr (normalized_pos z Q A).ne')
+  (ENNReal.natCast_ne_top _)
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+open A156.G2.Supply A156.G2.Thinning A156.G2.Schedule A156.Early.StoppedPrefix
+open A156.Early.KeyHiding A156.Early.FlowBridge
+namespace Mass
+def present (b : Base):=Detach.HasSheet (sheetBg0 b.1 b.2)
+def topRatio : ℚ := 1 - 1 / 2^133
+def positiveRatio : ℚ := 1 - (1 / 2^133 + 1 / 2^160)
+theorem missing (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  Pr[fun b => ¬present b | context z Q A] ≤ ofQ (1 / 2^133):=by
+ unfold context
+ rw [probEvent_bind_eq_ev']
+ refine le_trans (b:=expectedValue ($ᵗ Key) (fun _=>ofQ (1 / 2^133)))
+  (expectedValue_mono _ ?_) (ev_const _ _).le
+ intro seed
+ rw [probEvent_eq_ev_ind,expectedValue_bind]
+ simp only [expectedValue_pure]
+ rw [← probEvent_eq_ev_ind]
+ exact draw_bound (loggedWorlds_nonempty seed z A Q)
+  (stoppedWorlds_topError_bound seed z (embedGameAdv A) Q)
+theorem no_positive (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   Pr[fun b => ¬PositiveSheet b | context z Q A] ≤ ofQ (1 / 2^133 + 1 / 2^160):=by
+ have cover : ∀ b : Base,rInd (¬PositiveSheet b) ≤
+     rInd (¬present b) + rInd (room b < B1.Y2):=by
+   intro b
+   by_cases hs : present b
+   · have hm : ¬PositiveSheet b→ room b < B1.Y2:=by
+       intro hn
+       have hz : ¬ 0 < Tail.retained (sheetMaskList b.1 b.2):=fun hp=>hn ⟨hs,hp⟩
+       have y : 0 < B1.Y2:=by decide +kernel
+       unfold present at hs
+       rw [room,if_pos hs]
+       omega
+     exact (flag_le hm).trans le_add_self
+   · exact (flag_le (fun _=>hs)).trans le_self_add
+ have h:=expectedValue_mono (context z Q A) cover
+ rw [expectedValue_add,← probEvent_eq_ev_ind,← probEvent_eq_ev_ind,← probEvent_eq_ev_ind] at h
+ rw [ofQ_add (by positivity) (by positivity)]
+ exact h.trans (add_le_add (missing z Q A) (log_tiers z Q A).2)
+theorem lower {T : Type} (d : ProbComp T) (P : T→ Prop) (c r : ℚ)
+    (hc : 0 ≤ c) (hr : 0 ≤ r) (sum : c + r=1)
+    (miss : Pr[fun x => ¬P x | d] ≤ ofQ r) : ofQ c ≤ Pr[P | d]:=by
+  have split : Pr[P | d] + Pr[fun x => ¬P x | d]=1:=by
+    rw [probEvent_eq_ev_ind,probEvent_eq_ev_ind,← expectedValue_add]
+    have one : (fun x=>rInd (P x) + rInd (¬ P x))=(fun _=>(1 : ℝ≥0∞)):=by
+      funext x
+      by_cases h : P x
+      · rw [ind_of h,ind_of_not (not_not.mpr h),add_zero]
+      · rw [ind_of_not h,ind_of h,zero_add]
+    rw [one,ev_const]
+  apply ENNReal.le_of_add_le_add_right (show ofQ r ≠ ⊤ from ENNReal.ofReal_ne_top)
+  rw [← ofQ_add hc hr,sum,show ofQ 1=1 by simp [ofQ],← split]
+  exact add_le_add le_rfl miss
+theorem present_bound (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  ofQ topRatio ≤ Pr[present | context z Q A] :=
+ lower _ _ topRatio _ (by decide +kernel) (by positivity) (by decide +kernel) (missing z Q A)
+theorem positive_bound (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  ofQ positiveRatio ≤ Pr[PositiveSheet | context z Q A] :=
+ lower _ _ positiveRatio _ (by decide +kernel) (by positivity) (by decide +kernel) (no_positive z Q A)
+end Mass
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+namespace Extra
+open A156.Accepted
+open A156.SheetBonus
+def bonus (Q : ℕ):=if canHalf Q then charge Q remaining else 0
+def cost (Q : ℕ) :=
+ if 8755824 ≤ Q then charge Q maskRate + ofQ (1 / 2^367) else 0
+theorem rate_floor (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  ofQ SheetBonus.positive ≤ Pr[PositiveSheet | context z Q A]:=by
+ rw [show SheetBonus.positive=Mass.positiveRatio by decide +kernel]
+ exact Mass.positive_bound z Q A
+theorem scale_charge (q : ℕ) (r : ℚ) (h : 0 ≤ r) :
+  ofQ r * charge q allocation=charge q (r * allocation):=by
+ rw [charge_of_q,charge_of_q,← ofQ_mul h]
+ apply congrArg ofQ
+ ring
+theorem large_price (Q : ℕ) (h : 8755824 ≤ Q) :
+   cost Q + charge Q remaining ≤ ofQ SheetBonus.positive * charge Q allocation:=by
+ have r : 0 < remaining:=by decide +kernel
+ have m : 0 ≤ maskRate:=by decide +kernel
+ rw [cost,if_pos h,scale_charge _ _ (by decide +kernel),charge_of_q,charge_of_q,charge_of_q,
+   ← ofQ_add (by positivity) (by positivity),← ofQ_add (by positivity) (by positivity)]
+ apply ofQ_mono
+ simpa only [mul_div_assoc] using SheetBonus.large Q h
+theorem estimate (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   cost Q + bonus Q ≤
+     Pr[PositiveSheet | context z Q A] * (if canHalf Q then charge Q allocation else 0):=by
+ by_cases active : canHalf Q
+ · rw [bonus,if_pos active,if_pos active]
+   refine le_trans ?_ (mul_le_mul' (rate_floor z Q A) le_rfl)
+   by_cases big : 8755824 ≤ Q
+   · exact large_price Q big
+   · rw [cost,if_neg big,zero_add,scale_charge _ _ (by decide +kernel)]
+     exact charge_mono Q small
+ · have early : ¬8755824 ≤ Q := fun h => active (le_trans (by decide : 1903440 ≤ 8755824) h)
+   rw [cost,bonus,if_neg early,if_neg active,if_neg active,zero_add,mul_zero]
+theorem decompose (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   expectedValue (context z Q A) (sheetHalf Q) =
+     expectedValue (context z Q A) (fun b=>if PositiveSheet b then reserveHalf Q else 0) +
+     Pr[PositiveSheet | context z Q A] * (if canHalf Q then charge Q allocation else 0):=by
+ rw [probEvent_eq_ev_ind,← expectedValue_mul_const,← expectedValue_add]
+ apply congrArg (expectedValue (context z Q A))
+ funext b
+ unfold sheetHalf reserveHalf
+ by_cases hb : PositiveSheet b
+ · rw [if_pos hb,if_pos hb,ind_of hb,one_mul]
+   by_cases can : canHalf Q
+   · simp only [if_pos can]
+     exact charge_add Q rate_facts.1 (show 0 ≤ allocation by decide +kernel)
+   · simp only [if_neg can,zero_add]
+ · simp only [if_neg hb,ind_of_not hb,zero_mul,add_zero]
+theorem with_bonus (β : Books) (z : W) (A : Key→ SignAdv) {Q : ℕ} (hi : Q ≤ 2^127) :
+    expectedValue (trial z A Q) (halfExcess β A Q) + bonus Q ≤
+      expectedValue (context z Q A) (sheetHalf Q):=by
+  have base : expectedValue (trial z A Q) (halfExcess β A Q) ≤
+      expectedValue (context z Q A) (fun b=>if PositiveSheet b then reserveHalf Q else 0) +
+        cost Q:=trial_halfExcess_le_positiveSheet_halfRate_plus_weak β z A hi
+  rw [decompose]
+  refine (add_le_add base le_rfl).trans ?_
+  rw [add_assoc]
+  exact add_le_add le_rfl (estimate z Q A)
+theorem reserve_lower (Q : ℕ) (can : canHalf Q) : charge Q (1 / 2^25) ≤ bonus Q:=by
+ rw [bonus,if_pos can]
+ exact charge_mono Q SheetBonus.lower.le
+end Extra
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+namespace Extra
+open A156.SheetLink A156.HalfLaw.Resampled.Three
+def topup (Q : ℕ) : ℚ := if 1903440 ≤ Q then (Q : ℚ) / 2^152 else 0
+def enlarged (Q : ℕ) : ℚ := 1 / 2^145 + topup Q
+theorem topup_nonneg (Q : ℕ) : 0 ≤ topup Q:=by
+ unfold topup
+ split <;> positivity
+theorem can_pay (Q : ℕ) : ofQ (topup Q) ≤ bonus Q:=by
+ by_cases can : 1903440 ≤ Q
+ · rw [topup,if_pos can]
+   refine le_trans ?_ (reserve_lower Q can)
+   rw [charge_of_q]
+   apply le_of_eq
+   apply congrArg ofQ
+   have powers : (2 : ℚ)^152=2^25 * 2^127:=by decide +kernel
+   rw [powers]
+   ring
+ · have h : ¬canHalf Q:=can
+   simp only [topup,if_neg can,bonus,if_neg h]
+   simp [ofQ]
+theorem restored (z : W) (Q : ℕ) (hi : Q ≤ 2^127) (A : Key→ SignAdv) :
+  expectedValue (trial z A Q) (halfExcess frozenBooks A Q) + ofQ (enlarged Q) ≤
+   expectedValue (context z Q A) (sheetHalf Q) + ofQ (1 / 2^145):=by
+ rw [enlarged,ofQ_add (by positivity) (topup_nonneg Q),add_comm (ofQ (1 / 2^145)),← add_assoc]
+ exact add_le_add ((add_le_add le_rfl (can_pay Q)).trans (with_bonus frozenBooks z A hi)) le_rfl
+def Exceptional (z : W) (Q : ℕ) (A : Key→ SignAdv) (D : Three.Region) : Prop :=
+ SheetLink.exceptional (joint z Q A) D (Three.loss A Q) ≤
+  ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (enlarged Q)
+theorem at_query (z : W) (Q : ℕ) (_lo : 381615 ≤ Q) (hi : Q ≤ 2^127)
+   (A : Key→ SignAdv) (D : Three.Region)
+   (hn : Three.Normal z Q A D) (hf : 8755824 ≤ Q→ Three.Foreign z Q A D)
+   (hr : Exceptional z Q A D) :
+   expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+     expectedValue (trial z A Q) (unspent A Q) +
+       expectedValue (context z Q A) (sheetHalf Q) +
+       ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1 / 2^145):=by
+ have hhalf : Three.Foreign z Q A D:=by
+   by_cases big : 8755824 ≤ Q
+   · exact hf big
+   · exact Three.below_cutoff z Q big A D
+ let ex:=expectedValue (trial z A Q) (halfExcess frozenBooks A Q)
+ have raw:=Candidate.Scheme.Evo.R2a42ee8f0ff42720debcf159c0a0bff22d68d34afc95a7c6dd9286abe5963250
+   (joint z Q A) (Three.loss A Q) (unspent A Q) (halfExcess frozenBooks A Q)
+   (Three.onHalf A Q) D (fun _=>0) (bill frozenBooks Q) (fun c=>ofQ (1 / 2^80) * c)
+   (ofQ (enlarged Q)) ex (ex + ofQ (enlarged Q)) hn hhalf hr le_add_self le_rfl
+ dsimp only [joint,ex,Three.loss] at raw
+ rw [ev_const,add_zero] at raw
+ have combine {l u b x e s t : ℝ≥0∞}
+     (h : l ≤ u + b + (x + e)) (pay : x + e ≤ s + t) : l ≤ u + s + b + t :=
+   h.trans ((add_le_add le_rfl pay).trans (le_of_eq (by ac_rfl)))
+ exact combine raw (restored z Q hi A)
+def Events (z : W) : Prop :=
+ ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,∃ D : Three.Region,
+  Three.Normal z Q A D∧(8755824 ≤ Q→ Three.Foreign z Q A D)∧Exceptional z Q A D
+theorem specialization {z : W} (h : Extra.Events z) : OtherPriceSheet z∧PublicPrice z:=by
+  have ok : OtherPriceSheet z:=by
+    intro Q lo hi A
+    obtain ⟨D,hn,hf,hr⟩:=h Q lo hi A
+    exact Extra.at_query z Q lo hi A D hn hf hr
+  exact ⟨ok,other_sheet_imp_public ok⟩
+end Extra
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+namespace Book
+open A156.CellWeights A156.G2.Schedule
+def ratio : ℚ := (CellWeights.scale : ℚ) * (halfRateWithWeak / 2^127)
+def topCount : ℕ := ratio.num.toNat
+def divisor : ℕ := ratio.den
+def unit : ℕ := denominator * divisor * CellWeights.scale
+def slack : ℕ := 39 * 2^291
+def countFee : ℕ := (2 * halfNum) * answers
+theorem unit_pos : 0 < unit :=
+ Nat.mul_pos (Nat.mul_pos denom_pos (Rat.den_pos ratio)) CellWeights.positive
+theorem scale_half_rate :
+  (divisor : ℝ≥0∞) * ((CellWeights.scale : ℝ≥0∞) * ofQ (halfRateWithWeak / 2^127)) =
+   (topCount : ℝ≥0∞):=by
+ have h : 0 ≤ ratio:=mul_nonneg (Nat.cast_nonneg _)
+  (div_nonneg halfRateWithWeak_nonneg (by positivity))
+ rw [← ofQ_nat,← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity),← ofQ_mul (by positivity)]
+ exact congrArg ofQ (Ledger.clear ratio h)
+theorem scale_charge (Q : ℕ) :
+  (divisor : ℝ≥0∞) * ((CellWeights.scale : ℝ≥0∞) * charge Q halfRateWithWeak) =
+   ((topCount * Q : ℕ) : ℝ≥0∞):=by
+ rw [Nat.cast_mul,← scale_half_rate,charge]
+ have regroup (a b c d : ℝ≥0∞) : a * (b * (d * c))=a * (b * c) * d:=by ac_rfl
+ exact regroup _ _ _ _
+def sheet (Q : ℕ) (b : Base) : ℕ :=
+ if PositiveSheet b then (if canHalf Q then topCount * Q else 0) else 0
+theorem scale_sheet (Q : ℕ) (b : Base) :
+   (divisor : ℝ≥0∞) * ((CellWeights.scale : ℝ≥0∞) * sheetHalf Q b) =
+     (sheet Q b : ℝ≥0∞):=by
+ unfold sheetHalf sheet
+ split
+ · split
+   · exact scale_charge Q
+   · simp only [mul_zero,Nat.cast_zero]
+ · simp only [mul_zero,Nat.cast_zero]
+def guaranteed (Q : ℕ) (b : Base) : ℝ≥0∞ :=
+ if Detach.HasSheet (sheetBg0 b.1 b.2) then charge Q Frozen.hit else 0
+theorem guaranteed_le (Q : ℕ) (hi : Q ≤ 2^127) (b : Base) :
+   guaranteed Q b ≤ DetachedPrices.bill frozenBooks Q b:=by
+ unfold guaranteed DetachedPrices.bill
+ split
+ · split
+   · unfold perSheet
+     exact le_add_self
+   · exact charge_cap hi (by decide +kernel)
+ · exact le_rfl
+theorem scale_bill (Q : ℕ) (b : Base) :
+   (denominator : ℝ≥0∞) *
+       ((CellWeights.scale : ℝ≥0∞) * (ofQ (1 / 2^80) * guaranteed Q b)) =
+     (fixedUnits Q b : ℝ≥0∞):=by
+ have bw : (CellWeights.scale : ℝ≥0∞) * ofQ (1 / 2^80)=(billWeight : ℝ≥0∞):=by
+   rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
+   exact congrArg ofQ CellWeights.bill
+ rw [← mul_assoc (CellWeights.scale : ℝ≥0∞),bw]
+ unfold guaranteed fixedUnits
+ split
+ · exact normalized_charge Q
+ · simp only [mul_zero,Nat.cast_zero]
+theorem scale_slack : (CellWeights.scale : ℝ≥0∞) * ofQ (1 / 2^145)=(Book.slack : ℝ≥0∞):=by
+ rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
+ apply congrArg ofQ
+ exact (CellWeights.total 0).2.trans (congrArg (fun n : ℕ => (n : ℚ)) (CellWeights.total 0).1)
+def uses (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℕ :=
+ ordinaryElse A Q sx + if worksAt sx.1 sx.2 then verifyHalf Q else 0
+theorem use_eq (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
+  unspent A Q sx=a156Strike * (uses A Q sx : ℝ≥0∞):=by
+ unfold unspent ifWorking uses
+ split <;> simp only [Nat.cast_add,Nat.cast_zero,mul_add,mul_zero]
+theorem scale_uses (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
+  (CellWeights.scale : ℝ≥0∞) * unspent A Q sx =
+   ((countFee * uses A Q sx : ℕ) : ℝ≥0∞):=by
+ rw [use_eq,← mul_assoc,CellWeights.scale,Nat.cast_mul,
+  mul_right_comm (halfDen : ℝ≥0∞) (answers : ℝ≥0∞) a156Strike,fee_cast]
+ simp only [countFee,Nat.cast_mul]
+end Book
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+namespace Book
+def debit (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℕ :=
+ if leftLoss A Q sx then unit else 0
+def credit (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℕ :=
+ denominator * divisor * (countFee * uses A Q sx + slack) +
+  denominator * sheet Q (logged sx) + divisor * fixedUnits Q (logged sx)
+def cover (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℝ≥0∞ :=
+ unspent A Q sx + sheetHalf Q (logged sx) +
+  ofQ (1 / 2^80) * guaranteed Q (logged sx) + ofQ (1 / 2^145)
+theorem paid (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
+  (Book.credit A Q sx : ℝ≥0∞)=(unit : ℝ≥0∞) * cover A Q sx:=by
+ have regroup (d v s u h b t : ℝ≥0∞) :
+   d*v*s * (u+h+b+t) =
+    d*v * (s*u+s*t) + d * (v * (s*h)) + v * (d * (s*b)):=by
+  simp only [mul_add]
+  ac_rfl
+ rw [unit,Nat.cast_mul,Nat.cast_mul denominator divisor,cover,regroup,
+  scale_uses,scale_slack,scale_sheet,scale_bill]
+ simp only [Book.credit,Nat.cast_mul,Nat.cast_add]
+theorem charged (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
+  (Book.debit A Q sx : ℝ≥0∞)=(unit : ℝ≥0∞) * rInd (leftLoss A Q sx):=by
+ unfold Book.debit
+ split
+ next h=>rw [ind_of h,mul_one]
+ next h=>rw [ind_of_not h,Nat.cast_zero,mul_zero]
+def Test (z : W) (Q : ℕ) (A : Key→ SignAdv) :=
+ pooled z Q A (Book.debit A Q) ≤ pooled z Q A (Book.credit A Q)
+theorem mean_cover (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  expectedValue (trial z A Q) (cover A Q) =
+   expectedValue (trial z A Q) (unspent A Q) +
+    expectedValue (context z Q A) (sheetHalf Q) +
+    ofQ (1 / 2^80) * expectedValue (context z Q A) (guaranteed Q) + ofQ (1 / 2^145):=by
+ unfold cover
+ rw [expectedValue_add,expectedValue_add,expectedValue_add,ev_const,ev_const_mul,
+  first_marginal z Q A (sheetHalf Q),first_marginal z Q A (guaranteed Q)]
+theorem exact_test (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  Book.Test z Q A ↔
+   expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+    expectedValue (trial z A Q) (unspent A Q) +
+     expectedValue (context z Q A) (sheetHalf Q) +
+     ofQ (1 / 2^80) * expectedValue (context z Q A) (guaranteed Q) + ofQ (1 / 2^145):=by
+ rw [Book.Test,pooled_iff]
+ simp only [paid,charged]
+ rw [ev_const_mul,ev_const_mul,mean_cover]
+ exact ENNReal.mul_le_mul_iff_right (Nat.cast_ne_zero.mpr unit_pos.ne') (ENNReal.natCast_ne_top _)
+theorem at_query (z : W) (Q : ℕ) (hi : Q ≤ 2^127) (A : Key→ SignAdv)
+  (h : Book.Test z Q A) :
+  expectedValue (trial z A Q) (fun sx=>rInd (leftLoss A Q sx)) ≤
+   expectedValue (trial z A Q) (unspent A Q) +
+    expectedValue (context z Q A) (sheetHalf Q) +
+    ofQ (1 / 2^80) * expectedValue (context z Q A) (bill frozenBooks Q) + ofQ (1 / 2^145) :=
+ ((exact_test z Q A).mp h).trans
+  (add_le_add (add_le_add le_rfl (mul_le_mul' le_rfl
+    (expectedValue_mono (context z Q A) (guaranteed_le Q hi)))) le_rfl)
+def Tests (z : W) : Prop :=
+ ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,Book.Test z Q A
+theorem from_counts {z : W} (h : Tests z) : OtherPriceSheet z∧PublicPrice z:=by
+  have ok : OtherPriceSheet z:=fun Q lo hi A=>Book.at_query z Q hi A (h Q lo hi A)
+  exact ⟨ok,other_sheet_imp_public ok⟩
+end Book
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+def bit (p : Prop) : ℕ := if p then 1 else 0
+theorem bit_cast (p : Prop) : (bit p : ℝ≥0∞)=rInd p:=by
+ unfold bit
+ split
+ next h=>rw [ind_of h,Nat.cast_one]
+ next h=>rw [ind_of_not h,Nat.cast_zero]
+theorem pool_add (z : W) (Q : ℕ) (A : Key→ SignAdv) (f g : Trial→ ℕ) :
+  pooled z Q A (fun x=>f x + g x)=pooled z Q A f + pooled z Q A g:=by
+ apply Nat.cast_injective (R := ℝ≥0∞)
+ rw [Nat.cast_add,← pooled_exact,← pooled_exact,← pooled_exact]
+ simp only [Nat.cast_add,expectedValue_add,mul_add]
+theorem pool_mul (z : W) (Q : ℕ) (A : Key→ SignAdv) (n : ℕ) (f : Trial→ ℕ) :
+  pooled z Q A (fun x=>n * f x)=n * pooled z Q A f:=by
+ apply Nat.cast_injective (R := ℝ≥0∞)
+ rw [Nat.cast_mul,← pooled_exact,← pooled_exact]
+ simp only [Nat.cast_mul,ev_const_mul]
+ rw [mul_left_comm]
+theorem pool_const (z : W) (Q : ℕ) (A : Key→ SignAdv) (n : ℕ) :
+  pooled z Q A (fun _=>n)=n * normalizer z Q A:=by
+ apply Nat.cast_injective (R := ℝ≥0∞)
+ rw [Nat.cast_mul,← pooled_exact,ev_const,mul_comm]
+def contextCount (z : W) (Q : ℕ) (A : Key→ SignAdv) (P : Base→ Prop) :=
+ pooled z Q A (fun sx=>bit (P (logged sx)))
+theorem context_count_eq (z : W) (Q : ℕ) (A : Key→ SignAdv) (P : Base→ Prop) :
+  (contextCount z Q A P : ℝ≥0∞)=(normalizer z Q A : ℝ≥0∞) * Pr[P | context z Q A]:=by
+ rw [contextCount,← pooled_exact,probEvent_eq_ev_ind]
+ simp only [bit_cast]
+ rw [first_marginal z Q A (fun b=>rInd (P b))]
+theorem context_count_lower (z : W) (Q : ℕ) (A : Key→ SignAdv) (P : Base→ Prop)
+  (n d : ℕ) (r : ℚ) (coeff : (d : ℚ) * r=n)
+  (h : ofQ r ≤ Pr[P | context z Q A]) :
+  n * normalizer z Q A ≤ d * contextCount z Q A P:=by
+ have scaled : (n : ℝ≥0∞) ≤ (d : ℝ≥0∞) * Pr[P | context z Q A]:=by
+  have eq : (d : ℝ≥0∞) * ofQ r=(n : ℝ≥0∞):=by
+   rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity),coeff]
+  rw [← eq]
+  exact mul_le_mul' le_rfl h
+ rw [← Nat.cast_le (α := ℝ≥0∞),Nat.cast_mul,Nat.cast_mul,context_count_eq,
+  mul_left_comm (d : ℝ≥0∞),mul_comm (n : ℝ≥0∞)]
+ exact mul_le_mul' le_rfl scaled
+theorem counted_present (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  SheetPopulation.presentPart * normalizer z Q A ≤
+   SheetPopulation.base * contextCount z Q A Mass.present :=
+ context_count_lower _ _ _ _ _ _ Mass.topRatio (by decide +kernel) (Mass.present_bound z Q A)
+theorem counted_positive (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  SheetPopulation.activePart * normalizer z Q A ≤
+   SheetPopulation.base * contextCount z Q A PositiveSheet :=
+ context_count_lower _ _ _ _ _ _ Mass.positiveRatio (by decide +kernel) (Mass.positive_bound z Q A)
+end A156.HalfLaw.Ledger
+end
+end
+section
+noncomputable section
+namespace A156.HalfLaw.Ledger
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open A156.Flow A156.Window A156.Guess A156.Hazard A156.DetachedPrices A156.R97Bridge
+open A156.Early.Weighted A156.Early.LoggedForgery A156.R97Prob A156.C4Gates A156.HalfLaw.Resampled
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+namespace Book
+open A156.G2.Schedule
+def losses (z : W) (Q : ℕ) (A : Key→ SignAdv) : ℕ :=
+ pooled z Q A (fun sx=>bit (leftLoss A Q sx))
+def calls (z : W) (Q : ℕ) (A : Key→ SignAdv) : ℕ := pooled z Q A (uses A Q)
+def onPositive (Q : ℕ):=if canHalf Q then topCount * Q else 0
+def fixedRate (Q : ℕ):=divisor * (numerator * Q)
+def activeRate (Q : ℕ):=denominator * onPositive Q
+def basic (n u : ℕ):=denominator * divisor * (countFee * u + Book.slack * n)
+def floorRate (Q : ℕ) :=
+ fixedRate Q * SheetPopulation.presentPart + activeRate Q * SheetPopulation.activePart
+def Two (Q n losses calls : ℕ) : Prop :=
+ SheetPopulation.base * (unit * losses) ≤
+  SheetPopulation.base * basic n calls + floorRate Q * n
+theorem debit_total (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+  pooled z Q A (Book.debit A Q)=unit * losses z Q A:=by
+ have eq : Book.debit A Q=fun sx=>unit * bit (leftLoss A Q sx):=by
+  funext sx
+  unfold Book.debit bit
+  split <;> simp only [Nat.mul_zero,Nat.mul_one]
+ rw [eq,pool_mul]
+ rfl
+theorem sheet_as_bit (Q : ℕ) (b : Base) : sheet Q b=onPositive Q * bit (PositiveSheet b):=by
+ unfold Book.sheet onPositive bit
+ by_cases a : PositiveSheet b <;> simp only [a,if_true,if_false,Nat.mul_zero,Nat.mul_one]
+theorem present_as_bit (Q : ℕ) (b : Base) :
+  fixedUnits Q b=numerator * Q * bit (Mass.present b):=by
+ unfold fixedUnits bit Mass.present
+ split <;> simp only [Nat.mul_zero,Nat.mul_one]
+theorem credit_total (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   pooled z Q A (Book.credit A Q) =
+     basic (normalizer z Q A) (calls z Q A) +
+      (fixedRate Q * contextCount z Q A Mass.present +
+       activeRate Q * contextCount z Q A PositiveSheet):=by
+ have eq : Book.credit A Q=fun sx =>
+     denominator * divisor * (countFee * uses A Q sx + Book.slack) +
+       (fixedRate Q * bit (Mass.present (logged sx)) +
+        activeRate Q * bit (PositiveSheet (logged sx))):=by
+   funext sx
+   rw [Book.credit,sheet_as_bit,present_as_bit,fixedRate,activeRate]
+   rw [← Nat.mul_assoc divisor,← Nat.mul_assoc denominator (onPositive Q),Nat.add_assoc]
+   rw [Nat.add_comm (denominator * onPositive Q * _)]
+ rw [eq,pool_add,pool_mul,pool_add,pool_mul,pool_const,pool_add,pool_mul,pool_mul]
+ rfl
+theorem exact_totals (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   Book.Test z Q A ↔ unit * losses z Q A ≤
+     basic (normalizer z Q A) (calls z Q A) +
+      (fixedRate Q * contextCount z Q A Mass.present +
+       activeRate Q * contextCount z Q A PositiveSheet):=by
+ rw [Book.Test,debit_total,credit_total]
+theorem by_two (z : W) (Q : ℕ) (A : Key→ SignAdv)
+  (h : Two Q (normalizer z Q A) (losses z Q A) (calls z Q A)) : Book.Test z Q A:=by
+ apply (exact_totals z Q A).mpr
+ have w:=SheetPopulation.weighted (counted_present z Q A) (counted_positive z Q A)
+  (fixedRate Q) (activeRate Q)
+ apply Nat.le_of_mul_le_mul_left _ (show 0 < SheetPopulation.base by decide +kernel)
+ rw [Nat.mul_add]
+ exact h.trans (Nat.add_le_add_left w _)
+def TwoCounts (z : W) : Prop :=
+ ∀ Q,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+  Two Q (normalizer z Q A) (losses z Q A) (calls z Q A)
+theorem from_two_counts {z : W} (h : TwoCounts z) : OtherPriceSheet z∧PublicPrice z :=
+  from_counts (fun Q lo hi A=>by_two z Q A (h Q lo hi A))
+end Book
+end A156.HalfLaw.Ledger
+end
+end
+

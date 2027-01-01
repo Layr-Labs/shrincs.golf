@@ -75,7 +75,7 @@ theorem gate (pc : s.pc=enterPC odd) (r : Cycle odd g b stage n j lim piv x s)
    rw [r.count,compared (by omega) (by omega)]
    rfl
 theorem at_end (pc : s.pc=tickPC odd) (r : Cycle odd g b stage n j lim piv x s)
-   (lo : j<lim) (hi : lim≤67870) :
+   (lo : j<lim) (hi : lim≤51918) :
    ∃ t,Part [] s t 1∧t.getReg .x11=s.getReg .x11 ∧
      t.pc=(if j+1<lim then stepPC odd else word 9620):=by
  have inv : word (lim-1)=word j ↔ lim-1=j:=word_injective (by omega) (by omega)
@@ -136,7 +136,7 @@ variable {aL aR iL iR : Nat} {α β : VT} {as bs : List VT}
 open A156.KG.Traverse
 variable {j₁ j₂ stage pos lim piv : Nat} {odd : Bool} {pivot scan : Node}
 attribute [local irreducible] watch context Compact.collect
-theorem half (h : n<197430) :
+theorem half (h : n<150810) :
   (BinOp.w .srl).eval (word n) 1#64=word (n/2):=by
  have part_ : (word n).truncate 32 >>> (1:Nat)=(word (n/2)).setWidth 32:=by
   apply BitVec.eq_of_toNat_eq
@@ -145,13 +145,13 @@ theorem half (h : n<197430) :
   omega
  change ((word n).truncate 32 >>> (1:Nat)).signExtend 64=_
  rw [part_,Child.word_small (by omega)]
-theorem parity (h : n<197430) :
+theorem parity (h : n<150810) :
    (word n &&& 1#64)=word (n%2):=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_and,show (1#64).toNat=1 by rfl,word,word,BitVec.toNat_ofNat,BitVec.toNat_ofNat,
    Nat.mod_eq_of_lt (by omega : n<2^64),Nat.mod_eq_of_lt (by omega : n%2<2^64)]
  exact Nat.and_two_pow_sub_one_eq_mod _ 1
-theorem horizon (pos : 0<n) (lim : n<197430) :
+theorem horizon (pos : 0<n) (lim : n<150810) :
    (((if BitVec.ult (word n) 2#64 then 1#64 else 0#64)+0xffffffffffffffff#64)
     &&& (word n+0xffffffffffffffff#64))=word (n-1):=by
  by_cases h : n=1
@@ -621,7 +621,7 @@ def More (odd : Bool) (g : Stem) (b stage n j lim piv : Nat) (x : Node)
  else s.pc=word 9620∧Live g b stage n s
 theorem tick (pc : s.pc=tickPC odd) (r : Cycle odd g b stage n j lim piv x s)
    (fr : Frame g b) (fixed : Fixed g s e left right)
-   (lt : j < min (stream odd left right).length lim) (hi : lim≤67870) :
+   (lt : j < min (stream odd left right).length lim) (hi : lim≤51918) :
    ∃ t k,Steps keygenImage s k k t∧t.mem=s.mem∧k≤5 ∧
      More odd g b stage n (j+1) lim piv x t (stream odd left right).length:=by
  obtain ⟨u,a,ct,go⟩:=at_end pc r (by omega) hi
@@ -680,7 +680,7 @@ attribute [local irreducible] watch context Compact.collect
 theorem run_suffix (h : Hash) (rows : List Node) (fr : Frame g b)
    (fixed : Fixed g s e left right) (ls : Lists g s old fs [])
    (state : More odd g b stage fs.length j lim piv x s (stream odd left right).length)
-   (hi : lim≤67870)
+   (hi : lim≤51918)
    (tail : ((stream odd left right).take lim).drop j=ys) :
    let ks:=(slice g odd x ys).take (g.cap-fs.length)
    ∃ t,Span g b s t h rows old ks (22*ys.length) ∧
@@ -722,7 +722,7 @@ theorem run_suffix (h : Hash) (rows : List Node) (fr : Frame g b)
 theorem run_slice (h : Hash) (rows : List Node) (fr : Frame g b)
   (fixed : Fixed g s e left right) (ls : Lists g s old fs [])
   (r : Cycle odd g b stage fs.length 0 lim piv x s) (pc : s.pc=enterPC odd)
-  (hi : lim≤67870) (pos : 0<lim) (more : 0<(stream odd left right).length) :
+  (hi : lim≤51918) (pos : 0<lim) (more : 0<(stream odd left right).length) :
   let ks:=(slice g odd x ((stream odd left right).take lim)).take (g.cap-fs.length)
   ∃ t,Span g b s t h rows old ks (22*(stream odd left right).length) ∧
    Lists g t (Compact.collect h rows g ks old).2 (fs++ks) [] ∧

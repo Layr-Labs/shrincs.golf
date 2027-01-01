@@ -13,5 +13,1596 @@ import ShrincsGolfCandidate.Upstream.Rv64Machine
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.ControlSuccs
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.DirectMeter
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 0f7c2008f624c5f5c7c69218d5124507e4115e8713d1d0bffccc6609b79e36a5
-camus_math 73825 "s@x=*,*T(&w|6N^i8ae!M@9#:fJCvt&AsF!0)e&;Xff[#ESq)Ci_N[)Y>^(d*4J(M_=vwFgfc]5>YYxM7HTYcQbT0n7?jxOdc2dB))HhhJcI^7l8+qd7R,Yxk.NomU)M[#U)M[#;@vVupR6ixeM^w6JPsnhxCR6yI4@[vAip_,*Dz_ihIIO&+mVxGA_o?h;*e<q6Y2I:I>rj>ZOpm&u5_RSVk6,.)%sCT<)xRE;L_>=v.hf@6T=a,k(A)ULcw#gk<UA?Qs.>aPXW4^RJ.C_SBvX<5cME|5?Hs[46i,BAjX[^^FiW.Z>9:Yw!H@WFkoEZkI.Cr7+.$fs1!|d>pf>S1ML@mp@6b@6!LYf<>7>evZZn^jTQptwa+6+19ckHE[lPrdo*h@>cQ>|bc7et,K@G8E@;mlqX_T4=e2|?3E%qnS2qxTHpq6WjTZ*7A2e|i*:91@EbX@Y>g?%xKuFGKPC;zm+Cf@UduS+i6o4P.70:nX$+G8b+xc$cSW]:ov_!^<Q*B++)6K@S+[jWaA;5[oy+ZQ+*lIV+_k1!CT_9OG7J.:U9ko&qt6;#cKTcczT$^+<)oc1Dh^>F9Rdh)%[vQ2eJK8*e<&dD()BNev.Q|,0Ia?jSqIEG12W0>cx7&nbYrdvPQUgtA0ltKVUA<yvM1j.7iGkVT%HKEGa|*2j&x&d=A$6o;w3Y_1Snpu#g*0nIDa7Q_*+*S5c:M%hmP&IRHAN^cRJ#77Au^OZ&G:MR[CI17Na$1.VnSS*2L13tN.fS=aT@ZRYLJnk4_cJE:Lp+.2tXA13FJ7LN8+:35U4Tt=&(++>+_PhAXLyGiYUUnl,FcBD,]3vZ$X>KFdCxNpRr>Hk6P<I>SsM11*4|QA[jZSf48V.oi|99HJNY%QUHtAdKYgt!sVTR8jT|j#1fAK68UZ_Un,yOCFi!2q34QP$6IB0N)e0>!mM.RY7)3Cd78=e78O?$<iOlh]kQTFlzVl:veHo<5!Pl1]0AdAjcb&+NEtw.#Wz8qF;v$I+3oVfWQE[jaH,j.+6]VLs=lpB^z8(q1Tz1b!*<*49GW,khaPNhTIEIz<^HZy0XR>E@);%r<>C8lNr$pih%[[_0e1Y0T>!(rN;NJhM^sAgP]ZmRTu+vlE0xgRDuseLAp!fOQh|oA!(CBy6SQ[glqu_;wHRYD=9%0W^h^hg#8;;VeXz7W!2iwaf@2;AnU^0MMl3cgZmtJ@ghgE9;2+uE=Eo%NbzaeA6K)iMdf=C|D?|KxeEa68tiJq2THo&xCP@cREyVFodi*,c3:9&zW5sRT;?SNm].cn%gGm+TuvSkEPxCAVL|Y(ZR4?RDeJe_GJC*,:1RNm8j;Ec^qN9Vy1dlkXFe]I+rcwZFKUN;q!i0VT^:?4ru>^rVUad>^$Qk5_#Q!V!tMpKz!zE2FG^$YWdrIw,!Av?c5;I]*#G@]cFtbh?uHpKdq,IYWou4P%9G!omxv|6orZjlW<OwNtpWG20%X>4X?n5!sb2?UJ:$Wh$N[>w@E*[+@L*c0AbLj2b!6xfe+=mTXQsE]FfE]Pf5t]S(4a$_uh)5@KY9QXlaE!NeaLQ!4&4bGfEOk6O]:rx+9uI4uS04+_%VX[A46[GN#YMn![]?IiXNcsY$IfA$FW|E?F>c@$=7xPEs[uu5?x(=YM:p*!M_a2^.R@MRG8r>gtv|k8CPf:l;=xiv*PerocghPfg*vm$=^2Df.NIb9[fo5:u2<#MQoG0CQD^DF08Bc=aDmqb+vvv[B#t2zf#3Y003>J0&ezfA(Cm$nKs<igZayAH^%C=rIFWz8YSNQL1DmBE1vO|Ra=5xm)0&vsIt||FNS.;H%WZfAfr86^k44jPsUkLN[C:+a1aP)djp?3UL=[Yl<wsCtWx$3!f]e(x;ec_A$5>@=0o>ck]G$7g05&@+oXJ1EAQ|q_^[+apIa<OYdbp3TXoCK__K1?6iY#Aa%ttm?<3t[*[BR4v&lblUS!=awOFxz6uJ#jn:|Lc_0?LhW54Bfitk(U&B5YY6Z5q[$(iZNpdtLDO(pZ;Ya,%C@wL6%zFcmnxZtGqjipz.|E(VGFJWX1b<og_hX?9|z[J9ouaXIEtx5Vy+rI!wzA)&$xdFzb]q[1:;6V=GN_s!yq$<_9vwGowL,6wkwE56.BO3m<L.OM&|1CPzR9yR|0BuSNaVpzbcNNu:E9<qgpH&:t3OC9*;:B7,oD9<vEAe!10.!b<F#whfMi2_P[)028_wLh)p()f9RrlhzW)f,d*BL@mB&k|k3KtZ66jC#gL]qzVPEC0N[@r&xGt;Nb,!Nt3jeKRFNL]FnCbp_|+#wqQG6Ik=DTX1H5+6hf=JGu>*M>lOa1j8|bw2wn,t5(#tj.R,sI]vldgg2Z?.RJ?7o(s*.p[vgnf2ChC1q7+Y#U?$83e@;!;6[(H$A$5$<Uc?PTet#9GD%@YUnKqdift>WSL)))Fz3?gp![nLa7R7gkO+#OCrq_KR.mTe&J2)UwO,H]Q@4a)40K(frTc4U,P)tQOdh)xum><ZZvMM:=EB]=mXWV1A(Ueq6Ow,i1m|ZJm<>|P<WNou@bUKMSnZ9R=0U8&nP:ZJ<Kxj>npw1Cd@6yyOU9d>az#2In|?3YGZOiDdYWmup#IXKvEI&yr+2tj0)f^Mk$5%mP]2(qxuH&dq>IG^p|vhdizP@fLZZ[hd&o=Hq9s8i#_cxEjfFj^;7VI9$YB.2x[|o<Jo2X0o.lEtSZr^X1?Wh^V1FuO3k=q0K;Am8@r[HxcBkMk3FPf+S++T9]XE<8N7Z4JY_KNgWV]EZB832Ti[z,Wj@|>wV+:s6TZbF^ozARyoN9Skj]w6jmc+8euO9xCvwZKfD^L91vjg|7)&AXG3nzhu1:$sRu]esiae&1NV3sBVP0vPFvGWAYI:z9o(y$k<=wAfflR]iB9NwQ1e|hA,$#2.T!2z*^FT:lPoj.*R5g8K%Ui.GYuth<O7Db?zs*+G7uv@<W]E6QqVCVnYe$In!M:_m>*^?F=<3(fiCtBuW+qjIMJN:WhxEQR[c,+Ai;tg:!hdr4fuaWqL,g<!3h:k1%7Efs)?ouLe2E:NHJTtKFT6.g7DB+|9qY!O*dH$;G;d+8uTx:B*32bYX7#v7AK%HJ,03=HSBeU(VZ@$pkQHSV!U?bw?.4?@j]):9<@9h>&LbdeD?RN+xjaatkn.EPzJ6RLbbhm%oeOt)v^fQ8L,8eJLNgq!U_7BTWF;8,Z)gUT)m)tkC#<uNXJ8hwzs?mZXTorVb[*z@MchRF8qx?])czIUhjPo:2kk:bJLK|Z#1<#,,dwmPwqXU;Kt1f]8BdH>#$Oa0tWcod#Rldm0E=G+_*z0GCadQEd.3S?%d:6829iq1MI,|:!xRjX8cE%U]isUj1jy;!9VXH4e+&U^D]9+Up^lj?X?Zf:Mw_iEr_wS)jDH@s=vlt2h3HG](Z1Uv(s8&J]R,X;[VCnjQf+;JomCU819+IYvKJ7:8WMe2NgmyUtIo@dohB(6$!vP3>_9u$.f?l[T6St)6f[8wV(DFkw%L*@g:GEt7CP!jswa[sTs5v=DVeQ9tFxu68W@Ag&F2UF<x!dwzkW$|7mx%kTu*$<d^WC&u(:.g<%8k$atTRFALL]9PBV@ghwK02&XAfMItd6RlD<EA!L*mUU2bT|NSLr]re$EUgt,KMh&S^8Q)%<P+6C?x0hMgZkRB>2^V7*a1XIfD1E.Ep(FF9oqMOkKZ@$s+!+%b&?8NA64_U;c|ObYh;Uur$|G:S!VH6r_+xw>>5N_J&,JujQag[lb2*|qqr3C!gkTMc;uI>R]Cy$[,.5:BiTBiPPGUi6SJovZ@zjx%Kgqu>3E[r#nTaTg:+?+:@r+]+|_Uu+g+c:jtgPp^je87oH&u=nUovoavRukUe#Mrn$Eww[cAVCAkMoQ<XXMqaE:iI.e*6ODg,5jpFfRW18UFxV9PsVH>24DIBIj*FGNViXHRM!Dnsa&Q*CwnKB6.@!ovfV4wmMO?AaAQmXq%;,o<&5u^,BH1JUWWjt=c?2&n%Hf8#),.>xqf:Nw+:l5,qU!@%1I!;#:R=MR2CSaMo$4WoHmzbP3CGK_txd5<<R00v(Th|$]1>Rv3XC|Z4%9vbm1hgZ29l$s#,:n3$LTfBP4)>%H5gQQafPikI+w1kp0QUQ=MeH,CAiq^q|O3o&Msb<pfxOoT<Se9%rvp.].lq&<C!<4tiFX*kjHkwK=;1NO0XL7k;KGfB>|bZW4q5oGi|Jf2TA<,2P&Et1$bv=cNId.eGr[Y]k&,1PzE+mcEx<5^16yZH_H#YM*A)zAM0nuFYM!lB@?1(9F_z5a^OGYPSnP?:&8Cb9X_2x;K7R=]2e<GZu|B2&:.jALF.nz:@]#pOk1ZJBXBB+1JS|0T;Rx:E.+kcC.hXdT2BfUUrMn[:^prt;q0=UM<sl$IRggoB4sqX(GSWm7BeXHun4^(S]551u#tYx3Dta7>?Lb4t|wazb@|C]UJGZ]ryBxz^%4_yqCPVjO9#66wbSfpDKM9>dL|FOrx6aox8ZWAPKa=v3bQFvFP2FlCtcjeXnPwNlj_X2H=]#txidWZ5qv#p_iD_*NLv<ChA8=D.OJmQo.S0o,oVT+Q6k7n)sdcCi#?5U]M4!yA=!=HxkN)j^O4v]u0i5<W:F:h:zgN%G80<u)(Lus9E[IWT:05:%x@?q=fwD@sW1[_d6VM!.dSYuB_,ip[@+>4YU:kV)#ZDJ%gl#L+>%cJ4J=GRnORj[?4:CBaE30fGVZ$xufl.5BD1xziA7=>lk2ppXD73Ow7Z1YN0K?Vuq7S&<)!.WR9eo<h5R293w&58J@wXkfQuZP9b<7LDX.V)qfK(z.jlW@rd]Z^xk1IZ09+K$Q^c321BWQn3*+!J=P_fB%bRMF<.EJW+@o#H%oz]W$I#][oOF[Y(Z)+?+3Mzb<|$RV%NutTLzZN@kq3WJ;JXUGFYO?149N[m#5AB(Lv|MlX$t^,8hs?ra#e)MTKypKr[+#kVZg:T<N@KwT+Z.pSS#|wDAQBD^HZweh!lRe7cvUBe9^,EqQRxR4@p[;kZfH)G9w<+tx#v2,MTU[r*I19USN^c59QaJV]9hd8&:rsN00dUL>pmZeC!PkE6YiyVW<^FDDkn!32X3uKpAumkHg*>gevMiv&xplwIu<Y5@ddw[xUxDG?pK?#59Ku_0?gjQtTr!?0ytH)YVtmie@v_v*D3lM2r]U9Gf:dQQ&&|Nb1a>TQ#8$PxBZSCV$Vh2&ub!3R:m]VnWs%nRc||+=[N^e9P2kOk>qI>P79^p!e,>OWxWwkYhTJd]>0kn=Rj!e+eNjq?BZ_7<g?F(3nUAhCnr3RNoxOaTuZJ+ruaad?m^wM[W|v3ni|<#.bRL>.)i7,jgeH:FLBsV!WIQ@S^9r%aLOT?o?iC5f;#wIpm#j*![gVQpR.o%d81MVm;+h.xgwIt%TzB=>VRkc0$K%SLs>;2dU#9iX&RqLx36,)|$mWi8vtXYfi9]s7|h2^vG*8O|ryE[K@IU6A6X?cTJTRC<biNmp4f@[&3x3Uyl@L*B=ds7.FDj0u&i$Q0ZLh?P1J+xk)6?&T*TFYzVql^mL@Ennk@JeBV9zvkjG+c$?rf]3f=uaLP]hEJ(WqOr<B!K<=cco<PlM,YP2O4>4FRv0B*[8,?bKDeZZh5sFd;=$.ns&UpNTNwJJ|$jd1?JK,<QIsFX$I%T|i.S5;oYPF|S=O?]_Y:yk$J$02A+;FqX3_O9Eo*6otBB;?p31PRj6m&nNT94)guJu&4n3<gPv0==FJi0W@mw@SSom#HmHRrVcAIoh9DHk?vBMh#Q8P)?tva+rOKT<@,^HGM$kCo,C2B<b9R[P3dCzk)KpMeNx=q7y*)Y7T@Rfk&]0Fww79rR$L%z)=1jKX5EuPBDJ0)c:;$c1wB5Hc6$6(>Y)ljn^VB.A!e@N+Vs9Ulw8V*If2&&iJSpoXBXE.&nEFK>tBWwE+VCG?arq=.|C1L#Zp*&su1T%ht!4ryK]q$!u5D^%pdWt=oQ#CZK6+o3Hg[EntC.P_Dy2d)fw;FoeJWqF=5+muC=4d5RTERof*=3E?.poGh?:ON(+tFsrVL]t]oA16+hDax.&EKR*=hSdmBS9wqu[)?<0XTBM3B:tWDOMLz?qdb(W,L)yh:f.AxfG)3mb&%Bf]a:)nMM0TCFV[LRD)b9,FE)[Gom<#SUBmyz.?;)9x|Mgxe0s=?JMB<9rosewR_=$HK$esN9Vj%DEleNwxE]iVb0X.:1n16pqevr4U]:=^U1PCzXFZc_oGS*lMS^PEec^.HM(>=&,f0aKMl_z*@Q<*)T8?FFn[r3pRfv^qfsCF%!9KB&sF=gcL]v=9Y3mhr^I9pD*Z8NYh:pd,^B>iUxp5jadE+pCqmPCKP!Z_4C>ETcovqNL^dXZ.S+VJlTJ#gnQv7Ky6iW>imoR$Wa<^^Hl.ek+9.2)#ORidt0pWkqfhuCB8VrqQNT0RJsfBZpV8BHZPWLcGn.WSrn,:2IDUHZ?8ft_l7|3ws*!(g!s+UAK9D>3YPRq0PGMwlsUQ@Q&jkfRTDts;RLyCr9n*rwU,bzku=4&B:JDntr8w>K1H!ir#Oi?_[^3jhxkc7,n$RK=[.%^3j8X8vH>PB+TL.RE,qhVxEHp%)<sXNR=A[3EOp#iCU,3S1flNw%o!*FJcZkJTLRNt@Z6L&OuMVIWV57A9G<Gga^@,B5&n.kg#NEUBj1u0*IxdISrr^|@QTiU)>)jAv&CrcWHjJdno:sT_;<F*bPZg%OGcr>,N,2.l=vOqNb8PhaKO]D.,6<uHdQmt]%!lY<Q6h6.o*vk1lXg[|0uLFHsDtWDREN;^G6.9v4Mp!i$5xd:K3e:j,@nIF46Rk@:Ok7NFb;b9_*h5jZ1.2|b:B*vU!h$7^Jn!ejZ.lUUx0,+9V#KCgLtlN$dKzP_a*p]+GkAu+JBU5#,Wn.[g2;H:J2Rq@D@bcp?G[8.cM$G259#aPWANfCmekg&J.gTzq)q2,fJ[Ue+eGo29tK$V)7QfOqqp6|xCIDvu.nn&t8]na!yLxJpYgmUq.S!MdcY$7w6>[z_]o(kG3DC80OUZ[Kx2p&A7kB_M9;T5sHN=>G.]aN8Ba.aOV#HJgeVH&;c26s3r|:ZbF8Rn0=w=iAS(?z(AI[KwbJ0yFWSI>Q<S@=:CL0#Bjo=SbMoyY5lkL]BF)NH<#R$=Rt%^l7tkJTH?jXPtsAogfjIV^.LJ&Qe5#OVj3nxDj5Yca61%+0YnRi&+%]FG?l?3#6V5]FMpD5ESr[b$%f9&Mx]R.N_?%t:PsdVXumwTd[d!Nst;CHs6FU:_>;V@9aur.yt2h<TRRS&(9b;^W9)a,^gG8,vg<JEr3Pdyt%w=4Vrom]&eW7l)]WyM#bKKN0Cou+bWJ2>S>)r+7$wXt2V($m?UXgvWO?z)^r)mEMS@h$JLjS;4oJXH]2f4.pDfakj%%m=OQuYmhELQO]Hxh|6hgL;1QP01UBrVN2_fM$;WsK1_G*i<o>icZ4G,9A^TUVrL#<?PLYa&xrOi0X5t=A6t7:k7kEqhKDMz:yIy$L!_l^kAZ#YWJJ2Qz]#<bnI3A2;MTWSS1(=(t&VPNSTV;jUin$e?<Z%K.@xp]WCsIZt!B1$Dbs@[W*#Oimz(Up@W%CH9_9nfRVQBSp1uoL)s,p,_!LHU?21rCf&.fdvDbpJ&_E^3;UV*X0^<VNocmHA@40PxkLw[n%n#;NCX;(cOY2#bN|e,K:POYC]XJMx7:p6(k.hk^w+;_xHdVCNK<6Fyd#zZwr%cdv;ieP&h.,@lu7[a2,S]4Mf0EVB:H|V<vQ?1Yr_lx4hD;Yxyz,gZquY:WxkAu58XB!GCLC_xYNCS9IYqU8#(_?Cl93x.]fu0JqQcpG)6Pa]gv|>SMtR%VBWj6QH9v>U9Ah,B3*DgN7RU):BKK[cn2S*zHe]^mzUo(1zOjm9bO?8zVME8JjZlmz&W:fpD04>%%*:DGO318(X+C.W#fyl6>T=!:PSe7;6;F1a>X%_&Yde0L^!Qg1ve_Xc9]$<,4Q3)iNM@F]5eFU=H&f.0g]HQ,Y0_Yg$.=2ORU*CU]I&0XhwdnKTU6F7wKg=O8$P=iTe(;:VtUoT[ww1&Y5MuIcPX[!hM05EIuB)B=Ul&ONd$tIxP3.KqSs%q)WJUqt.oIo0cG7iC=28<.fsJ1@1x:ET)tleyoCBr4vb+1]cFk1(YG:C<F@(!_64eRIEWOC=.J,caVC4ofuS>O!$(S?RBQb&<5<(XtZM!A!=AQJxba+R#7O&nn8M>]&.SLrdRj#jJR@8Zq(R1Vj]P!@rq!JYDG?>Q9U3q^]Lox#]fYv*7uVm7GYq!vLE1CG8IO?i!?|^I3iN,o0Q:eT;99WbuyN.zC2LUnByKN2%qV9f$^gk+4jBgQ|Ux_c4HfZ%[7OB_h$Pau<[CdJgP3y%;S^Esz<Q0:[(:pzdL^PVH5:23]yebbyF0#t%;=v6(dLNyrY%a*MMKAXgfxD9yfDNSY4R?e5BCujK@]&2^9=VJhfKFmX&@Sx|=|39DL|WyC,>r@VG=#Sjio<0M*<jF2y,Ja2hTGA>I#d<ugrCajnF99=]8q9.usbDB0l<6vEX[I(e]]d_nPl68VB_<ffg>WZDjr*oWydWi2GZ[?rfel]?yUDggoqZSb$TonU@_x?(ev5uLWWp5iT&<nipQ+0Z^;CIflpR|XE^w<CnU.3l?BlNK?+iwC6#H9Mq)$0Tu*Nk;X(nKEW;?>7hdh_Aj;]3zGfAY[:TF^Q|2)]4c&r>w(ii_QO5*Kvg?%RKrW+3pEU$K:Kju#!kTdpG#j7zTA*WDHMYU*vB?cV7y^?.yg!sKe0vH)Lyb:e^K[G;JvsZTzCvUfm4*yZe1&Vu|Q(d$MwS)i:h7]u%$.oUtHf!L?L@$(su!8,eMbtlU5*KM@|ZByZ]!hHhE@iOW_[#f8Aa)+Vt!8$tU,P#!|pfpN5S4BF7U=t|ruPj;AND|i^uqV_XK|P9=>AtNQe4t5LQG#N4UwX1TQG0Z(&+Uvh:=VaWmN0P2q0nwN>hKOoe2]rh56_OxtJ^BxJv$::#9*6<:<#[+5),6=F0t5>ejToLcKEG|oMae*B.PS??9Opc>!+12#x6o%Pbn).]9;i|[Z^E!@1ckpS:)ZHvW]FeHQ4:WNCL!,Mh>g]8%$IC?Yzp*Vy,1n[+FaY5bPa_Ru>oLQ[f0;we_n5<%^niab=bRuIk?E73Q;HcY$f<oVmz^Rz!H(wscF3v<wNu8GV9)Qg.&gVH99ca$IEGbnuBFM5N&.YmUG<UiQyjj9<l?>1Dma8GQ^!wan@uv!kX*jI*G+,RwH.qj_]8hTe_6*Eyq^1*D9^c5liF<HcvgoN6OqT#+Q^^8U%un0@Y5vjn=)XXTx+QbZ.[@+lLRB:n1x&lXlK*,1E$,=GkNbqfnAvXa[K#+]Bxa$Z87SS@%KK$x:u*84Awhw=mxa,*BwIdsS?GX@sPV@+Y@_VB4bv4I_=r,UD>9u&7^Qd%cuCWSBQSm9^]XnXX$mBX?wEtSz;m$CLW$a(7XhVy]!1Ru7Gfz..jNMCm,j9+Pc@:g%_6,t0y=!1QoU0h7u9]u9k8?oLB;eakHpSspX1a9@X6rN1GhbbB8v2v*_j.)oISGjKDWjrsGm0Pd|rsqYowah*0<%Lv?whO)f?4lK5EV=g>^Cu8!501dx#tGXpaxtHwcsI^*I4.zM2@ZY,BG[$drX>n!ezIt0J2O47n>jp3W^.$f]Mm6FT?95+iqMS9bR5!NX=I?R%SWbVoAUL89Xq>IT|Fn:](w9!n7QiVm7p1AQWwZ9F8fX0;^|;+fUGh5>0vZ)mq;0YaDBdN&@P<;kDb^FmK>G)N:Pc80V[bOFw*_!mCjAzAn)+LPKkM:jryXzLg#Q^05MD1g&4DnV5Z)f^EIsp^6?E#Vn5aE]$E5d16Mm[dW<_,.zA[([_.k&xHfy?EjEV;LC7RFEN1RZ[>)6DQ$KpMoUSru5KjfO2@Sgytt^pD?2NxpaU_PJvZXZoM<=2Fq)7LaDXr#e1d$Uh,g*=xw7pEucpOf7xxxzFY](9NG|AxNg_R?gNCE)B@Tl&oy!,xQG65Tj[eGKM+CAxME!a+.QEys><N>fa<[sL_NXx%LYdPZ^o#,ruKfg@ngCtX17!rixuiJHUH#9jAxrK_;@iYUYZ6Uxbo)):@Xk9qay2nmCw,CPn8Me!a+:pkplDY!*<zn!8v5v$W_SS59A#a!:3;^%rqFWgPbiAaUvw#n%AhzFNr3VeN$*P3WZ%k#fHJ&|s(izwdJ?hUcBj|z*9]0PJLoc|9YA&y1&8tWG(fk]*IvdfWUAl!%N[b&g=Y1(k%Odsr_lAZ3StFwkpCid?JPV>^JC_O.Ag)6v<d5r!fZ=n<XW((ggOAiK+(.3mTQJcu+2F<ZGxy>kjq)oB9Vh6m#|*<Dm2_8k)#aobId.+!K>PK[[A5.K]]%Yv5Y5Bbmb2.PIJil(EjXyRiBJxso&krELaWL045ihe!8foE)YWf69&Wl?oVQ=)vOo,@S*GYhe+KSKD(1uh#]JiaDZHAyV3,BIfgSrG&pfMTJ*Ke<pczZyX)KlymcZ;?8xrurqd|Oy_A|2bEnn#8k8A4h(bm,4LFvPA4,Mcsg6d;Nn&GL?8Vs5sO:.Js+];jyj9R@YHb#.B+eS2f01vbu@w2dCNOm7D+1zZI6^ff_E$0GavuEd=*,DHV<#[Kar_OBxmDDKwZQF2Sr8OZ2xYwC$*[BZgVBohoBqF^4:cA5VLhCfhH:ZZV.h[w>+:)+0*uiu%w7clnb(@%V)(61ie<fGspIn*jSxeu*WlOuJvC7DFsu&6q3&ztvsjawrkO!ybJ!W:_4T&mtdNrcq5,AT%IuOgfxRmgYEs3zt&Lszo+vV[XTJFcbCk].]hetY^ru@q=XtmbUjfk&BIZ8[bD*qatZAnnl_o190W)(e|MP1=sW@liCBl4%9uRD$;<3=uk_BJUUQ9lr.qxirdn8!PC5rb.(CdF1e&rCI3hI?+3CDx($F(UG@+y+F$8K$Md65kU>ljxt7u$vBLpiU[V:uY#W8>JRyHOy[=bXU1(c*b!ZQc:6!@^XMhd?eR+llmipV+XR2fUUd+1p1Y]!$sVC=f#*ysu:moVC^b+jA$_ttDCV=3+#!+8g=a>;WkL?xRaO?:LEi$bm9<ynfzp,an*q[@3AY%PhME*ciT,YM<b3TFp4,xDR$uB6<fgL3^)maA1KhnM=NcrC[Qb.4;wB+EN]J]hY!L4a)qV;3M;=XSHx:5Vs<G$nLiAPdipy(O4_.&ixa|*SAtXvQL+T.y1hs)3oh18VU%+![AJMb6GoiPa1a]v27ndGKxbG;GO*7Q5kVGfi[Txc$UZsKIUI#dGt_d[gBnCt&ivf|bCD]|(Se+viVN+m>oa41tRH=]qta|:.x@t]Y>I^AeOZ;j)uyFV[zVdT<s=Z7o)E0UP5ZAY9!x;FFJzCODr4z<Jbr,B?13qNm51jdE(D11S6Xw[e!q7U,ljmWxtZQfh7U:i?:)&6Gk<@UTiSb.^R>4nPEkUiB+qBQNsDEHkn%BI(&>gHV3d@uAUo|<m:<OksMZJg4C&WG5%P=9f0;s;Q^4,Q.Emf[Jx?tv?_Q+*]!G3.Lzgi!AaZ*VT1A#RuGSmQJPp$KHR%i#r_K[n>X05TeFhG!AxH^>eenHP9<Ww4NtT+ew(?qMfBgi(xSaV^ZH*d>k1y.cWM=SGA$,XYVhldTU39WiZB#is<xY4f=n9_J*ARt:@h&*cbdX0&HM[ZzAob4bhz.cD>4t.g>!N)NrTFbM!QgV9ojL,@CM=,&gQ<DXfqwo!gKcV5&^T?M+gwWe7U_HCJKy*@orn(jw),X[cDW=1Q=yg4[XBZXmA4_PS>cP?gZDEPkBN;|;n:R_7N@OEb>P.0,AqIimw^%(cfh20bj]LrdBRbKc.8P1NT:SSM%5E|JQ$,65<KT@gJv&E7(A<T8|A4=b_QD27WQoMo(Y6[Jo7kGJm_W8Qka@irBD)a(G$12!NYE0FeOV?ePNjXl[KIHKfgV_:e#Ya)],74,I@R!3O91B]G<>58&pEu39LFuHXdR)+4@xXB^4u!maKIC5($7X_za$sL#+EmLwBJUBi6Ku>k(d0n_xi3i|g3w$pmCXJfC<6lDKnw,|Zl@Mu<**+8*R@]|Qd@S.>GM:s=MHgpiE,rpv5q?60tEO851DUB+W7*NFES>6BLssG:2igI$j:VjNe#t#iDUFr^32vf%h5on3lx3N2o%5&i+TBeeSz[J&DG?*ZaK?%K$6B>E<%LB9Xo0joTBWP#&Ht)J,|ZfqaF%j4Nm2hGKC2h1H62Qm;sIAEu*ZojrrU)NKH!8^B?Tgawffm@TAvff@8GzC|24V!@kbunz4LiNyCEEfi@wSluV2?x9*uZk@Li!2(qwta*!hNMJeGlC>!rhL0+dPdHSsJKhDKRiTyL=WHkKr]@|JH&D^,0?r=Qyh;Xejv5_l&azALn;WJ(hkVJ9,lW6h%Pefa6KxM!ayVhA#;QpwFo2|(x%!=0sM5sQ#mIlGmC[R!+SsuWlPafw[:bQ*RQ]Kn)*[JeouM,!;V2hOsra?:L)Su5eY6^Qp.gjXUjV3#pmRg@_Gpi5h2VQci7yc.i_zWmAfb<ZTEonEIsvZ2gB]alAbex+2yV>iXtyYZfk@T+(ZVM4|$<)gM|;VmP5dXmr>L?&!eKzPy@C#Odm2i(*iRUZ,^sU]vE6Mv2LtkgYM|SSwoyu6d)icE9dA(tzn+#?b(TkL?b_:N]<]v2;%uw@K6o0lUJVBsHf38!i1bT(fo|Ntxh;Z]b8!SRjF79I1U_%H7$H$#Aoh+?5nj<9iErPjvaaxt$V1=1TlGCZ4)A|8GCH+]Ok>nn>T#Ps;aI?pW2J&?UO=EDzrDPSRBs+8y=n=a+]N,u6|y!Y(2F?FBNaVW*!kNNYKH#,!r%TBGAU38#T?wr.2Bo4HXHP?kpmgy<)ORtf)Mwem_CMR|8;9M_B5dj(.)#S,43ON]!Rh?1Opq*K7,E9c4?H,7V1CU<Vo;jgXfX^[y^:dhTLooW_e]Hrwu|Li]U0::@nyF)?ua&s%omNcVYV:iSZVesMY1IuRJsGc)GIh;1Uk!]=<79Irt)xTNB]jJFR2&^Zkm7n[PO0M*cyog]M#W!9x2%nERj!pwI|nlm%kIpb_QWAcQwek3xY>JM:xJy[Bb%0fQVxn>JG%?CNt&O%M8UwARrneS.IsickeuFi9&_@Wd:O:j:_m8eF04?rkm1UV4XfURV]N5puOm.+^,3BX?*;v,v)Eaw7mn8#K6pns+T#=xj*VuI..4E4pBn2IX+0WbK#Whl6aoR6?&sae$@=fH7kn8$(*X*p:x<@0dF2gUS,3afsD^:>Y:jO>@TDApJk1tqnAxd+7[dQyzMg.9iTYvOE0nhwasu)Vg.8kb.%=E1O|4LLdaAs5!>q|r(Yufj3hQV<Sf$MHxkA$g[l5Dq:;j*,llFP7UZh*+yE0?pNV]eYHlV0;%H8l<xMtVR>.+MakLrS0mvRjf,vd!Vhq3AqzxBg)37w<C]B^Zb_Q.J,kR9OIm3g:_J>0seQ)(M05Y5:K_0)Hn)mp?&)fj2!8!mU,prfzHOmT;DZ]MdyE2s):in+b.gH&;>43YXeK.b<sY.#jbPvbkATYMlQw1PZG0?t|%E6YTdakX9gVs6o=X^O!J@RT0dhA9[U*on(Svt@Sf8R]7O+eDbwz7_KTMOq6kUT6QG+VurS;ctO+a=4L#0X05PYKbrrG1mvFfEH)lueT|on@I6k9wcXFe=6^b3K,AVK?NULG[8ia1I@E%*YtQQqT9$lU+gwqPDp2o$:tk|dI[peO[9qj.LD8X&B4!Y4+<o*^I@]iTD+5@$>xYb<$t!cZjvcpEC@EKX+>P<SL>sE,iEHY)B0Xt35DmqXsOoA<tlG<nO_Y$WILA,,]ofYEx0u,9ZUtKAd_Ke4fcgM:S_wVU]NP0);s+w]uO6YhaaY0Jj9dC!K!3S#TV#&lAsK?M^S7i_=wvrw45&uuM2^w7IUX0W#$iDASYJMuX2DwFdWuyUAt,;AK_amOI9PO!um5w+*RjgALLO7@+088kuJ?1R%vFkBFtH>z0jj]>l4YdPxl](Y_<peCYMi)1<Do7?xfL4PgeG1*,YD<D5jChGhR]]pDFQ(.?xW.7!83,$>;o+v=wP&S;,G!&oO)$CVN+_joj9J7Q16G@r]:97s4@Hq&8olRjfVg(.,c!&8(q4T_LSa@Q([bAsKeUeq2hYzTr?n_:P>wG4cA<appSojDeQ$?FZA%iyOmDNL34&1k.aDjQ,o[7MGNf:Tfq(rIdq48rQHmM,V!0rL9sI_Db9Ih!#f4VSZuY5#hM3aTXtX3.o*MR[VGADJ^3JBJ3k|*%K4Nw5Ex,ux2GTe]1KZ(rJ(nS9s=#q5I5GHQRz:!%s9qSXe|9^3BRRvW@O0wxAI+NP8i2Pjo.aN*=TYAms,(GS2$w6E1Y,ZG#aLlD!OfT[pZ]PgQ[sGe:fh:<Lxe=!(#w1UHaIdamhgc;G,?E@PujY:HDHS3]+d%#(:Bg5Qppr#SX<9c1urG$_2^asXIL$71*)33?1%u^7VJ*mO5bq:7+DB4fV$Y%Ff=!#:M9$vaaNnnfz7w;2pfj#NX7TjI.&s3;#qYGwbi.>^tJAF;ujyR(r8Kb@lc&?wB[;:*?5InNS@:0&BcY#X0WqXSSFJc!VqRcQfwE;[LpM)#uV6);tx;CF@NfhCioYoj!5IO!,acR3KfRveRNEp;_:a(4dWg1#64?yxitbfVXEA=1cTpk,Kp^z=VuA3E8V(SU[K;|u$;$3=iTL*lIwrfW)VlYHs39.m:J2EeZ|cdR.9gJQK,2F=l#bBa.K]bh=3t=Qu5w$7]YnJUp&[OC#BXsW%CAxep6@(h&SB4X]B#6Awbvo(V+)gCV5n0]$Csmbgfdsd360$PEtc2]U8CHPwtA2iKQftH))jFcH*f=t%;7MupoC.:pd6[f(.7&Z<1.*b32hVOxW><1BY=e_FGFBnO[MC$DrQ#Edq$^rEQyibBHzov1R)NC99wr:JHLrRN+9T.[jn=)tqv%Mr<J4.mQRE@@hcT_l]dFZ]vRthV?NQ26LzcB=:V$FP3t]U+DI^8JTIxNf9S&%_B[|dOCct,xR83,iNmrRATS35AJKEBjioaDHXK4v5WqQHmVomAS6F^*!X2SLTiMvPifVSN$Kds!1sOBO?]rnNZ7jtf17P%+Fh$gkzF1?pk[:n]PH;!Ulqbk#B0S6^[*3qmt=#ACZE)kNv62K0.QbPl9Suw0.OI!cOKBUix|&p^F#KJ!IZK+V1!e??WCE%rI18OHytq#mb#M]C)gjGKIH+g12YiM=H047ax_]#L@sq#E$bBE4&Ne:NU1VIQL(N*w#E$rcz)t?Hykt%mKhHesBAqckScF01I9q^05^J0UOm(.[pl%0cqyW:4Dg=P?WI%[=*mgt[W_)%xZq5W?WFN4[pgVEap=Q^6p,GsC+?q_;cRwESs?BE?WFH>[izMDcp:ljWR[ivZjCFMh$9uuE$]wKMXuH>iK!4yrU3#VK%?vZKSSCo[izsIv!4a8Ja9t.Z$!UzKT;1fNG&&n,B24z[ixB5kR8QJnUI#.WT@#w_YPs@HGpBsaX+cvZ4d4Unj@GsreNpowovG9H0S_9lOIyqsod4<W#zER!jVJ>crSpjnYzu3KE@w#F0DU*A^(&;BK_^X2h1Y0[W_K|[j!j,LJKLYc3U+Eg)G#Ec:j5t[;|*HrkO00H;+Hf*D4lHDeM1iDl@lf2w7uSpn*HKv$KM]DRC%?;FGcS2h?7L_36KrrkT=Icz:e;KEl&f85<<a@rOG><HjjYKS!.svbT_pWWeoPY[,*0IyN|0lj02b*@FbsrkW&jv%Wzrco|f8cA[srHR2i|O;&?Mef25pg!(MQ6Q2sxMlD@F5tszU=S4hOW+]zY6i_isHcsKxZRBgPp>k7H)W8_sTXHLTQ,Fq?CZlqa:D7+7]LZT$1Qd;$E*xm;.8lWwwJ6Z.J2w]Hi%RX]jSUu4kO)!G0?T&ZepUIUe&ZEp1t#?R!+V?>HpN(O,5ypK]4?77k5t?F=%xoj%)S>kK5i,0O?gW&gxj3]0>yXR,kt_qC7W$U6D*+E)_8FW*_,7Y++9k0dF28e8TBnyODK9@=YLw,v|6@?FJ]%@;#.q9ey:kKL;Lkrny,vr_RNFfH.Bqya)1AGPB&_Aq5IxYqbiYH9o7dtx@R9L9FP(!:I|[JKPgc|&]A%Q_fmLu8Ook6qC7VJCOOREr#]Cvcu!!H!t%RlLmxqM^$kOkQL0%o_:r;1ru4&9VZ]BZwuz$j_#ryM!KfDCFHZvbhsj%[djkYo[7Jd7;Qku3GAd+w,LFb9SVwYq>]YWYb;!RXm(,MfDZI+v2OzM=N@aR<NH:gcH(fD2jM0p?MtoOX(o),dj[btUjSsI,7b!!hg%EGDNIEx:H:|KzW$649c<X2YO_&p>PQb%F#1eChrBKuSHTiH4n.#bO;dF*[0bLpkmH(BrNN,TtXyLeoLV15O^k1egJKnhFCU1|0Vu9_wuz4sFBUA!TCksqlQX?wvR|O44vr(R_]g&OT_a(n;.Fce]2o:IVMiGZyFcnn^nyeEXL.Q0*5%gXR#Xg<UhUxmXdoazDnIY!c619Kx#4v><qfkF|RfvqDn;jPI.Z;OIU=^17^H4t[q4K0iX8dz[jv<oWcsLnmI37cH$Qb1+Ur$a_..,fe:O%3Og;t@Bp@Hc#b.<Z16]XFMi.c7Yu&#!RlKIR5o,(_Ed6*AWPNcJuM*AjFhNh^zoDnrSJzQ)V%o]T0bO$EGHCv]5hP0m)QUizf%nUp!1Q;xP!4UNzWv!hA_VGRVp?y0PV%XGStJ&Bx#4@;NoDkq[2CN.!(m(=Z4k65LA9RSdSitU_&=,4(=)n8afL&o_::5qs$nyqC;!%tnLjpJ%&]M(qVKZ<[VWDt&UXx.Sk&uGt1NjDGd(D]f5b|ld;tplp!HMdoqE8,cga8PAYg)EKOD3osGEb+pMS$r=q90CzNn3[mEcJ^Bh02LVA8]uA@=?uwZXifPg:*V@wj$ZP#)ew35S:PVbc:LEVDueF?.F.hq;36*gAxrUkPMk$*$hq3=r!weVH@v4cST9&[|y;iGKS02G=)ov%<A9U[L..1ry2^6]XJd4cI[D>wo@C[(Qr*L^F|>>8@$$6w&&|gK_zvzmXT2d;vT&21e8aWVd1%TW5SP0=;|_p:[e_>(o^_0E7,4VGxu$wtw^Xsl$)y,n2*&DqY_fGtJs[EO#>3)VuXv<Fb75:^7&Tt[R,!xG^euLW^&lE<)|h7y1]Z,w3:V,(%%nAV1166(yHt5H!iLZ&H(i>D$nwedRH1j9OC3$pFiWS;=t9,c,[7=Yu$R8gB;55uE@Jr(Fn]ec74:pQj<oAdW]:[B#6q@])k=T[Kv.7l:2I!7Z)F^Jvy>X7+1Bs2(9H)A6G(7iu*p_^y#S[F4@5QgbK#KKr.g_hXhdm@47a3L%;Kd6obJht<VQco?J+|NQ,Rq;v;SqgH>[RhQ:+&H4N&tLe2z)tpm+<lMLH9IP2G;lGHJK;g!lR_DM&]);oyCXh)7Vn|@#1o(d&vSB,K7vBdxQ2V)SYb#XfO#rwgI@Krp$+0|o:1*PFLZ:E_pqjKz&Dt^+tBr|q+7wqb.:U!,(F*##!KI<UVSK|T!B]l_f*+C^j3co&KC$OR6@zXfLW8o(>8M!o#wBPOUK(D)jV[N_,^oW.1.|AYr9vGg4or[1I]dkk$XvPB0G73GTO$:ihVjh:&>7gszwVvHv2K)CL+DzJ!![zYB^h:.G@<esSgk2[iA=c)3O[X6y*S!MLQ:CFq8Zk@NVUP.k:tmL9O*mYxg+h@VOm^>JBo:VdwTWH?3^&6+Eqoax;v0pL,dcH%Kod<(X|.At[6xJD%UJscfaNE+2Ngb&W[RH|^qAyV=Nj?FAhFGLaK2i|TDwDIO,;lS;40cDQ4OVbNw<Ijn$gc_Z8o3)c9<IU!zYi6,<*RiTA%5Z),bu_lcfZS,uMb,1b*b;b3_t7mh9ScY:nyW#$#4#lQ[jST^z(c$2Fb?TV*,xPWIsS+G?DrJg.y#Q@|.M@_X9:u2TN,1I<rO+c#m%]QQG5EEz>D@g3pd$%.+OphuiPr_X0)H%<l7p8(uIrFs;PbB^Yi*?o[_S1<48%[NZR$+vM[XYIrBT?K,;[)#6)Aw(dLD7!:VJT%j,jIMQ[%%%z>RCQ%O.E:%6W.8G]lcZ,SZ(D3aHBBrlpmjkrXlZa4^>$xd[*9o89D;tY)R0_ZIIQ>p7OmF>M)^k25rH8@prt3LkMUfOfL23r7K+UD6;!Du:j?O8$nr4YaLx)1GP$YlFmfO8Gwfo?E|o$N<7yk.7%5v8dmA:;5S%x=bqu0m5RP8J+WCR7=%dF+M@4?:MqOO#*@*Ln>m*XD5H]Z9,g5WkftALW(1L=xa]lJT_lDW4Y6.B,saVDo#!)IU?iX|V#uDF$KhcuH[zOdJRpxTrQ4|MeBib2s7st8Q$n?VI%qnRI%MlwZ3%gmqwQbv(SN39N&RI>1(:*PnFnX33!0_rTFA(+,X;#fQuiO*dw(G:LsPIp(7sg]]5zGwf$+7xvNW81%u5S3:Tdg.F4|y&5k*Zml6fOX6wFocyQmKg!ZsCh*(YQJsZ1Hd2bBL^e92xSWFnoK[c8%BaH]<tLDW_gERr^l<3(4Y6aWNwBlg^FW]7j1:(:+wA2.ulO4>_P!CsPI6(AH8&BmM%A=[eyO19qNHg,zeI<;;_(D26lEQ:OOwwcbn@<o.A=61V5?>jfab]:d0E.O^JRgt)=&gTt*5me*y%0hdGKbCLn>&kqBq=TNfTP8[c&ekd]H#NrLN5SroQl&:#QZPHm[m?f[F&JAfdTiTO[JjfSSDDKU8:|WABvqFsm$1&2?+JvJ+iy.6&R33t*NGirM:%!Wb+,^|FmD?m#@HG5J@rD4sqYmATVwLpP#L(;BFXJz@mdI7Gvo[^S9@dhFsS^lH)es5v0uNFXa3|D%Ql7+H]p>$9H$+i6LBZGJE^|(9kFB5T)@L^3Sl_Wt[(<v,[e1F5[Ik<Vjk8GP[L%w>u4V3F2J=6c6cgQ50Dr&qm|>DZYeDP9co*<J@mk>k9=|b&3<1i:3#Ah_(jw^NkTplXx69$*O3&l;]+4CT.=XnS<@LfzPIn3_]UzQTZT9R*!Xs#_@:mNNAJuO:w_k1l.CuV&CUr|.;0hCo;Akc#[R$5(d_ZYykfX*B&vsX?rjvfhDz9#VQA*!AglK2CUxMLnXV@I>!D]|Yw_7TFP*0n2]8Vw2FhHDQDlHxEw7^Yt=b,HD#&qZy$.5jst%tVs_^E8#dt,ke%30DsuGoFI+Y<TGSQ,%[J>4bPxJw,bj4BHmcl5yWd+Az1nqF!e?yUe^xtg|_dRuH>mQTLY6ODlfapSJ+ST)Zyuw<c]Mn.ZHPDW7+!x5*j;3t=89nB2Fqx2w7YzQL_IO.Wtn|^@XG+Z7DxU>I#)K027hxH_VRvn8|4!?<<83l7Kuzp)m<,,U=JU7y^@Xr>.GrMi3VD3otr2o#K8a2.z*rOK:F%&|bZ_DaZqsDVSi.u$yOM;PzmSt=R=,b^9UR*.<<7vx1Lg.xRP!&Jy6[yE01A*GD5G8eCeNkh4AI>wv;CecE4?+0Xvlx]P.d2i>H9!0|Bc?9uf52fFnBnd04pqt<VZb..+.WI9DY@xH<P1+H052kZ#GY1z_r2:n,o;$9EYJkKpgyccK6!@_$4TJ2;t>a7Es1lP)z6IyxyUyr,BTBvR2<@FxJX4EUL;O!Y<Ef9M2?p[$_kx]xz*sUa,VsUvq(DCsaPM^:D,sbDE?>o.!5sVZrh?=v^H!T;Cr.dUw$RmDy<o#o:_j:Yre@d1ONw]GL4e<PRbh%%bmPH?IS7AU@4B!gz<[uUS^G5Bqn$b3q<(Kl<h<:Gnw(mlL0.EML7cS*Zo4=dx=PRUkp]d=rmg(LDIyZls|)Xj(L?Jd[4obO4.!M[%,<q:z|2?;x5mGAaQr$NL.R&L.b?9GOh[UnGx,??,*<TP2)fEl:9X$$Gm2aR!K+Og$_bPF@v!(*8KvD*SB5QM,Z6%WhY8DFOX9;fm;arL1EU8]9rAdv(Vbti&v7+>0HruUHf+lNs=q:%j))8jkbl<o=6if60js_SoHPU#Ip1;aR8rpTC,@EpIMyuP9|@<tlry.^jsri]?+MUDu6*tSTtHJoTFd0+vxW_[Z0,A<t%5<^%P0VMGlyaHPudBMdy0RRXO4D6@Po%vTsPgZ0Fq+eLW9FP3KZ__KGq,sc@p[@Vm!MvL%|8whUY%7p6>+_aFXWP!*;?X8@.w?92%ZtCO4EmefNG11Mp>lJ2SpW]b^dwAvNYq=2wYLnx%4Wn@Y9kd9)Cv56f(G<yikj_T:EOf@)0b6XF:qM$<$9pkcC;W|;9F].<#.Z)Wj^)ZX=npcqj;ro.H^7$@XKKDweJg5QRBiWYM%Pf^hghU8$ctu*r2*?[GS_PoF;==!9<wp(iepZ*wSo|;8uG))@*%02%TOofYZf%<$9DjwyoD1VB7nzOJZiB[&EP^K:U?>GD]&Muw3k[bSM.zTOmOhljT[@*waZ[dL?Ml:;DbRkNn:^sSt?I#(m6352xF6fAy4P1vp=CEV_=Q$PF]#vD5qg#5c|r1ys;PT>?vlLNI(T3@AkF567SYK6,qEbF]pAr|D5WCUq4aLJ0LKE;=ku2g0.>G*:0.vN0g)YmaCvpMn=Jt)G19dvAk<y!w!&!*^G.PdVBMBlXjjcrWDWT|^fT7+ioH4ea%ybMH*luoTe&Gxs%.r9:=|x4w(m!^4521#TAT;.(@0,cD6rQVnnyzKrpgVH2M2TQNT1aOqXPrwC(LRDbfj2ncpAyTUTzpxiTy_35wBl8C8g:n)g,1+%G8!lT,SRyA4]VN)@[56+2ypVD)nK+Y]hf#hijQo:JstOXsUDEZG<]ZZ+KesfJjl]8I#Mmcq19Sr6I2x3yDXdnc)6lH=97mbC]=&ryWQs&2<uQ(Tu5RTg|A3%W3=J$r>9g31!0|9[eOzVfCX;_uaWvl+@9^[;q0$W:a;7jQ$yyIdVzc00NrvY8dWe_FXBbd>@&(Y)4#yCx#c[+eM1Q_utkccN#4_,X&8P!r7IqRPWWz@R$f@fUjRWU4XjBkvKVIQx2v2)ae_>w<+R:=Sa3jpr86f@DW.PM6t,vSfk(8K[0Iz1cJ=wDBaHIIGfxd,a3[qIhZYpU8REa^OF6DG9U%no:ewLsm_wR+w#k*&Wc@MRM*$oqy7VY9K1H3Ne:o0.J37(2C.F+JPM7+M$%#hSSp!5Y1R@l7MZ87x&<JM+L*Hjg*tvk9D58w&xuM|PL+oEE>9?0(re6f%@=IziJyC]a2#p9KQfQI##Jg.,8QHHri?KQYU^&nmB7HYG=,VSPh3#z$KQE;vgUCFnNK4gHXB0XY)ewd#$Uz8Ov6_7tsiQ|Wl_M,mKmYuaP[m+.a^jwF;FOz(,twDgW_qp9t[@XmSAx;*[Sn@H=2TtC5z1kP=l8mc+gg#4]Ls@0hB7=+mH:$Ix.$WK_1#.3%Jd1?BXHss@oEpoNWbYSINlu&[825!h!2w_LJ_v*uMI^Nr1qC+^C13>E:VnYhf^_s@<8liV>DH3$3r$^@bywohq_B>Le0o6hhZ_$Zq[DPSopK@$!If$ni3UR5A;=N0X40TQqc)X;CbA@AqY7)RBCm]d#J9r|!z@=gU_2uf#vr"
+set_option autoImplicit false
+set_option exponentiation.threshold 22000
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 35000
+section
+noncomputable section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open A156.Frozen (verifier)
+open ShrincsGolf OracleComp
+attribute [local irreducible] Frozen.Wire.pack verifier Shared.works Shared.worlds
+ evalWithAnswerFn Submission.everyMessageSucceeds
+theorem submitted_restrict {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (z h : Hash) :
+    evalWithAnswerFn (Support.restrict z (Shared.cells Frozen.Wire.pack sk verifier) h)
+      ((submitted i).everyMessageSucceeds sk) =
+    evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk):=by
+  apply Bool.eq_iff_iff.mpr
+  rw [all_transport ok,all_transport ok]
+  exact Shared.restrict_works _ _ _ _ _
+theorem submitted_count {i : Implementation} (ok : Matches i) (sk : SecretKey) (z : Hash) :
+    let xs:=Shared.worlds Frozen.Wire.pack sk verifier z
+    2^132 * Frequency.mass xs
+      (fun h=>evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk)=false) ≤ xs.length:=by
+  dsimp only
+  rw [on_supported_tables ok]
+  exact Virtual.frozen_strong sk z
+end A156.Yukon
+end
+end
+section
+noncomputable section
+namespace A156.Yukon
+open A156.Frozen (verifier)
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+attribute [local irreducible] Frozen.Wire.pack verifier Shared.works
+ evalWithAnswerFn Submission.everyMessageSucceeds
+theorem submitted_support {i : Implementation} (ok : Matches i) (sk : SecretKey) (z : Hash) :
+    Eager.supported (Shared.cells Frozen.Wire.pack sk verifier)
+      (fun g=>evalWithAnswerFn g ((submitted i).everyMessageSucceeds sk)=false) :=
+  Eager.supported_of_restrict _ (fun b=>b=false) _ z (submitted_restrict ok sk z)
+theorem submitted_dyadic {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (z : Hash) (k : Nat) (hk : k ≤ 132) :
+    Pr[= false | withRandomOracle ((submitted i).everyMessageSucceeds sk)] ≤ 1/2^k:=by
+  rw [← probEvent_eq_eq_probOutput]
+  exact Eager.limit _ (fun b=>b=false) _ z k (submitted_support ok sk z)
+    (Nat.le_trans (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) hk))
+      (submitted_count ok sk z))
+theorem complete_of_matches {i : Implementation} (ok : Matches i) :
+    (submitted i).Completeness:=by
+  intro sk
+  have small : Pr[= false | withRandomOracle ((submitted i).everyMessageSucceeds sk)] ≤
+      FAILURE:=submitted_dyadic ok sk (fun _=>0) 128 (by decide)
+  apply tsub_le_iff_right.mpr
+  rw [← Eager.complementary ((submitted i).everyMessageSucceeds sk)]
+  exact add_le_add le_rfl small
+end A156.Yukon
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Trace
+open A156.Frozen (Wire.pack generate signFull verifier)
+open A156.Paid (blocks)
+open A156.P2 (TARGET_MGF zSignHi zKeyHi)
+open A156.P2.Hard (shared_generate_budget shared_honest_signFull_budget
+ FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+attribute [local irreducible] play generate signFull verifier Frozen.Wire.pack
+def cells (sk : SecretKey):=Shared.cells Frozen.Wire.pack sk verifier
+def keyBlocks (sk : SecretKey) (h : W):=blocks (play h (generate sk)).1
+def signBlocks (sk : SecretKey) (m : Message) (h : W) :=
+ blocks (play h (signFull Frozen.Wire.pack sk m)).1
+def KeyTable (sk : SecretKey) (z : W) : Prop :=
+ mgfLe zKeyHi (generate sk) (Shared.worlds Frozen.Wire.pack sk verifier z) TARGET_MGF
+def SignTable (sk : SecretKey) (m : Message) (z : W) : Prop :=
+ mgfLe zSignHi (signFull Frozen.Wire.pack sk m)
+  (Shared.worlds Frozen.Wire.pack sk verifier z) TARGET_MGF
+theorem positive (sk : SecretKey) (z : W) : 0 < (allTables z (cells sk)).length :=
+ not_empty _ _
+theorem key_table (sk : SecretKey) (z : W) (P : FrozenKeygenPremises1 sk) :
+  KeyTable sk z:=shared_generate_budget Frozen.Wire.pack sk verifier z P
+theorem sign_table (sk : SecretKey) (m : Message) (z : W)
+  (P : FrozenSignerStochasticPremises sk m) : SignTable sk m z:=by
+ have full:=shared_honest_signFull_budget Frozen.Wire.pack sk m verifier z P (fun _=>true)
+ simp only [if_true] at full
+ exact full
+theorem dep_of_restrict {A : Type} (S : List Query) (t : W→ A)
+    (h : ∀ g : W,t (Support.restrict (fun _=>0) S g)=t g) : DependsOnlyOn S t:=by
+  intro g g' same
+  have eq : Support.restrict (fun _ => 0) S g' = Support.restrict (fun _ => 0) S g := by
+    funext q
+    unfold Support.restrict
+    by_cases hq : q ∈ S
+    · rw [if_pos hq,if_pos hq,same q hq]
+    · rw [if_neg hq,if_neg hq]
+  exact (h g').symm.trans ((congrArg t eq).trans (h g))
+theorem key_dep (sk : SecretKey) : DependsOnlyOn (cells sk) (keyBlocks sk):=by
+ apply dep_of_restrict
+ intro g
+ exact congrArg (fun t=>blocks t.1) (Shared.all_logs Frozen.Wire.pack sk verifier
+  (fun _=>0) g).2.1
+theorem sign_dep (sk : SecretKey) (m : Message) :
+  DependsOnlyOn (cells sk) (signBlocks sk m):=by
+ apply dep_of_restrict
+ intro g
+ exact congrArg (fun t=>blocks t.1) ((Shared.all_logs Frozen.Wire.pack sk verifier
+  (fun _=>0) g).2.2.1 m)
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.P2 (zKeyHi zSignHi zKeyHi_nonneg zSignHi_nonneg TARGET_MGF)
+open A156.P2.Hard (FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+open A156.Yukon (Matches Implementation submitted real_cost)
+attribute [local irreducible] A156.Trace.play A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.signFull A156.Frozen.generate evalWithAnswerFn Submission.honest
+theorem single (sk : SecretKey) (z : W) (p : OracleComp HashSpec HonestResult)
+   (program : Program) (budget : Nat) (f : W→ Nat)
+   (same : ∀ h : Hash,(evalWithAnswerFn h p).compressions program=f h)
+   (rate : Rat) (nonneg : 0 ≤ rate)
+   (weight : ∀ n,charge budget n ≤ up (rate^n))
+   (dep : DependsOnlyOn (cells sk) f)
+   (cap : ratSum (allTables z (cells sk)) (fun g=>rate ^ f g) ≤
+     (TARGET_MGF : Rat) * ((allTables z (cells sk)).length : Rat)) :
+   expectedValue (withRandomOracle p) (fun r=>charge budget (r.compressions program))
+     ≤ (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER:=by
+ rw [← target]
+ apply oracle_bound p _ (cells sk) z (fun g=>rate ^ f g) TARGET_MGF
+   (fun _=>pow_nonneg nonneg _) _ _ cap
+ · intro g h eq
+   exact congrArg (fun n=>rate ^ n) (dep g h eq)
+ · intro h
+   rw [same h]
+   exact weight _
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Frequency A156.Eager
+theorem histogram {A B : Type} (xs : List A) (r : A→ B) (w : B→ ℝ≥0∞) :
+    (∑' b, (mass xs (fun x => r x = b) : ℝ≥0∞) * w b) = (xs.map fun x => w (r x)).sum := by
+  let : DecidableEq B:=Classical.typeDecidableEq B
+  induction xs with
+  | nil=>simp [mass]
+  | cons x xs ih =>
+    have step (b : B) :
+        (mass (x::xs) (fun y=>r y=b) : ℝ≥0∞) * w b =
+         (if r x=b then w b else 0) + (mass xs (fun y=>r y=b) : ℝ≥0∞) * w b:=by
+      by_cases hb : r x=b
+      · simp [mass,hb,add_mul,add_comm]
+      · simp [mass,hb]
+    simp_rw [step]
+    rw [ENNReal.tsum_add,ih,tsum_ite_eq']
+    simp
+theorem exact_mean {B : Type} (p : OracleComp HashSpec B) (S : List Query)
+    (z : W) (r : W→ B) (dep : DependsOnlyOn S r)
+    (same : ∀ h,evalWithAnswerFn h p=r h) (w : B→ ℝ≥0∞) :
+    expectedValue (withRandomOracle p) w =
+      ((allTables z S).map (fun g=>w (r g))).sum / ((allTables z S).length : ℝ≥0∞):=by
+  have pmf (x : B) : Pr[= x | withRandomOracle p] =
+      (mass (allTables z S) (fun g=>r g=x) : ℝ≥0∞) / ((allTables z S).length : ℝ≥0∞):=by
+    rw [← probEvent_eq_eq_probOutput,event_eq p _ S z]
+    · simp only [same]
+    · intro g h eq
+      dsimp only
+      rw [same,same,dep g h eq]
+  rw [expectedValue_def,← histogram _ r w,ENNReal.div_eq_inv_mul,← ENNReal.tsum_mul_left]
+  apply tsum_congr
+  intro x
+  rw [pmf,ENNReal.div_eq_inv_mul,mul_assoc]
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Flow (Job verify inspectBytes)
+open A156.Trace (play)
+open A156.Frozen (generate signFull verifier honest_verify accepted_cost)
+open A156.Paid (blocks)
+open A156.Yukon (Matches submitted Implementation real_cost)
+open A156.Eager (hQuery)
+open A156.P2 (zKeyHi zSignHi)
+attribute [local irreducible] Frozen.Wire.pack verifier generate signFull verify
+ Submission.honest play
+def meter {A : Type} : Job A→ OracleComp HashSpec (Nat × A)
+  | .done a=>pure (0,a)
+  | .ask q k=>do
+    let a ← hQuery q
+    let t ← meter (k a)
+    pure ((q.1+1)+t.1,t.2)
+theorem eval_meter {A : Type} (h : Hash) (t : Job A) :
+    evalWithAnswerFn h (meter t)=(blocks (play h t).1,(play h t).2):=by
+  induction t with
+  | done a=>rw [meter,evalWithAnswerFn_pure,play]; rfl
+  | ask q k ih =>
+    rw [meter,evalWithAnswerFn_bind,evalWithAnswerFn_bind,evalWithAnswerFn_pure,play]
+    have eq : evalWithAnswerFn h (hQuery q)=h q:=rfl
+    rw [eq,ih]
+    rfl
+def invoice (passed : Bool) (k s v : Nat) : HonestResult :=
+ ⟨passed,fun | .keygen=>k | .sign=>s | .verify=>v⟩
+def result (sk : SecretKey) (m : Message) (h : W) : HonestResult :=
+ let hit:=(play h (signFull Frozen.Wire.pack sk m)).2.isSome
+ invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2253 else 0)
+def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool) :
+    OracleComp HashSpec HonestResult:=do
+  let k ← meter g
+  let r ← meter s
+  match r.2 with
+  | none=>pure (invoice false k.1 r.1 0)
+  | some sig =>
+    let t ← meter (v k.2 sig)
+    pure (invoice t.2 k.1 r.1 t.1)
+attribute [local irreducible] evalWithAnswerFn
+theorem eval_charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool)
+    (h : Hash) (passed : ∀ sig,(play h s).2=some sig→
+      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2253) :
+    evalWithAnswerFn h (charged g s v) =
+      invoice (play h s).2.isSome (blocks (play h g).1) (blocks (play h s).1)
+        (if (play h s).2.isSome then 2253 else 0):=by
+  rw [charged,evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_bind,eval_meter]
+  dsimp only
+  cases found : (play h s).2 with
+  | none=>rw [evalWithAnswerFn_pure]; rfl
+  | some sig =>
+    obtain ⟨success,cost⟩:=passed sig found
+    rw [evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_pure]
+    dsimp only
+    rw [success,cost]
+    rfl
+def experiment (sk : SecretKey) (m : Message) : OracleComp HashSpec HonestResult :=
+ charged (generate sk) (signFull Frozen.Wire.pack sk m) (fun pk=>verify verifier pk m)
+theorem eval_experiment (sk : SecretKey) (m : Message) (h : Hash) :
+  evalWithAnswerFn h (experiment sk m)=result sk m h:=by
+ refine eval_charged (generate sk) (signFull Frozen.Wire.pack sk m)
+  (fun pk=>verify verifier pk m) h ?_
+ intro sig hit
+ have yes:=honest_verify h sk m sig hit
+ exact ⟨yes,(accepted_cost h _ _ _ yes).2⟩
+theorem eval_implementation {i : Implementation} (ok : Matches i)
+    (sk : SecretKey) (m : Message) (h : Hash) :
+    evalWithAnswerFn h ((submitted i).honest sk m)=result sk m h:=by
+  have hs:=real_cost ok sk h m
+  have ext (x y : HonestResult) (ha : x.success=y.success)
+      (hb : ∀ p,x.compressions p=y.compressions p) : x=y:=by
+    obtain ⟨x1,x2⟩:=x
+    obtain ⟨y1,y2⟩:=y
+    exact congrArg₂ HonestResult.mk ha (funext hb)
+  apply ext _ _ hs.1
+  intro p
+  cases p
+  · exact hs.2.1
+  · exact hs.2.2.1
+  · exact hs.2.2.2
+theorem result_dep (sk : SecretKey) (m : Message) :
+  DependsOnlyOn (cells sk) (result sk m):=by
+ apply dep_of_restrict
+ intro g
+ obtain ⟨_,gen,sgn,_⟩:=Shared.all_logs Frozen.Wire.pack sk verifier (fun _=>0) g
+ unfold result keyBlocks signBlocks cells
+ rw [gen,sgn m]
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Flow (Job verify inspectBytes)
+open A156.Trace (play)
+open A156.Frozen (generate signFull verifier honest_verify accepted_cost)
+open A156.Paid (blocks)
+open A156.Yukon (Matches submitted Implementation real_cost)
+open A156.Eager (hQuery)
+open A156.P2 (zKeyHi zSignHi)
+attribute [local irreducible] Frozen.Wire.pack verifier generate signFull verify
+ Submission.honest evalWithAnswerFn play
+def mean (sk : SecretKey) (z : W) (w : HonestResult→ ℝ≥0∞) : ℝ≥0∞ :=
+ let xs:=allTables z (cells sk)
+ (∑ m : Message,(xs.map (fun g=>w (result sk m g))).sum / (xs.length : ℝ≥0∞)) /
+  (Fintype.card Message : ℝ≥0∞)
+theorem uniform_law (sk : SecretKey) (z : W) (w : HonestResult→ ℝ≥0∞)
+  (p : Message→ OracleComp HashSpec HonestResult)
+  (same : ∀ m h,evalWithAnswerFn h (p m)=result sk m h) :
+  expectedValue (do
+   let m ← ($ᵗ Message : ProbComp Message)
+   withRandomOracle (p m)) w=mean sk z w:=by
+ rw [expectedValue_bind,expectedValue_def,tsum_fintype,mean]
+ rw [ENNReal.div_eq_inv_mul,Finset.mul_sum]
+ apply Finset.sum_congr rfl
+ intro m _
+ rw [probOutput_uniformSample,exact_mean _ _ z _ (result_dep sk m) (same m)]
+theorem reference_mean (sk : SecretKey) (z : W) (w : HonestResult→ ℝ≥0∞) :
+  expectedValue (do
+   let m ← ($ᵗ Message : ProbComp Message)
+   withRandomOracle (experiment sk m)) w=mean sk z w :=
+ uniform_law sk z w _ (eval_experiment sk)
+theorem physical_mean {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (z : W) (w : HonestResult→ ℝ≥0∞) :
+    expectedValue (do
+      let m ← ($ᵗ Message : ProbComp Message)
+      withRandomOracle ((submitted i).honest sk m)) w=mean sk z w :=
+  uniform_law sk z w _ (eval_implementation ok sk)
+def ExactBudgets (z : W) : Prop :=
+ ∀ (sk : SecretKey) (program : Program) (budget : Nat),program.budget=some budget→
+  mean sk z (fun x=>charge budget (x.compressions program)) ≤
+   (2 : ℝ≥0∞)^COMPRESSION_TAIL_PARAMETER
+theorem exact_iff {i : Implementation} (ok : Matches i) (z : W) :
+    (submitted i).CompressionBudgets ↔ ExactBudgets z:=by
+  unfold Submission.CompressionBudgets ExactBudgets charge
+  simp only [physical_mean ok _ z]
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+open A156.P2 (zKeyHi zSignHi zKeyHi_nonneg zSignHi_nonneg)
+open A156.P2.Hard (FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+open A156.Yukon (Matches Implementation submitted)
+attribute [local irreducible] A156.Trace.play A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.signFull A156.Frozen.generate evalWithAnswerFn Submission.honest experiment
+theorem reference_key (sk : SecretKey)
+   (m : Message) (z : Hash) (cap : KeyTable sk z) :
+   expectedValue (withRandomOracle (experiment sk m))
+     (fun r=>charge BUDGET_KEYGEN (r.compressions .keygen)) ≤
+       (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER :=
+ single sk z _ .keygen BUDGET_KEYGEN (keyBlocks sk) (fun h => by rw [eval_experiment]; rfl)
+   zKeyHi zKeyHi_nonneg key_weight (key_dep sk) cap
+theorem reference_sign (sk : SecretKey)
+   (m : Message) (z : Hash) (cap : SignTable sk m z) :
+   expectedValue (withRandomOracle (experiment sk m))
+     (fun r=>charge BUDGET_SIGN (r.compressions .sign)) ≤
+       (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER :=
+ single sk z _ .sign BUDGET_SIGN (signBlocks sk m) (fun h => by rw [eval_experiment]; rfl)
+   zSignHi zSignHi_nonneg sign_weight (sign_dep sk m) cap
+theorem reference_of_tables (z : Hash)
+  (key : ∀ sk,KeyTable sk z) (sign : ∀ sk m,SignTable sk m z) :
+  ExactBudgets z:=by
+ intro sk program budget valid
+ rw [← reference_mean]
+ apply expectedValue_bind_le_of_le
+ intro m
+ cases program with
+ | verify=>cases valid
+ | keygen =>
+  have eq : BUDGET_KEYGEN=budget:=Option.some.inj valid
+  subst budget
+  exact reference_key sk m z (key sk)
+ | sign =>
+  have eq : BUDGET_SIGN=budget:=Option.some.inj valid
+  subst budget
+  exact reference_sign sk m z (sign sk m)
+theorem reference_of_premises (z : Hash)
+  (key : ∀ sk,FrozenKeygenPremises1 sk)
+  (sign : ∀ sk m,FrozenSignerStochasticPremises sk m) :
+  ExactBudgets z :=
+ reference_of_tables z (fun sk=>key_table sk z (key sk))
+  (fun sk m=>sign_table sk m z (sign sk m))
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+open A156.P2 (zKeyHi zSignHi zKeyHi_nonneg zSignHi_nonneg)
+open A156.P2.Hard (FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+open A156.Yukon (Matches Implementation submitted)
+attribute [local irreducible] A156.Trace.play A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.signFull A156.Frozen.generate evalWithAnswerFn Submission.honest experiment
+open A156.Trace (play)
+open A156.Frozen (signFull verifier generate)
+open A156.Flow (inspectBytes)
+open A156.Frequency (mass)
+theorem fields (sk : SecretKey) (m : Message) :
+   FrozenKeygenPremises1 sk∧FrozenSignerStochasticPremises sk m :=
+ ⟨TopMgf.frozenKeygenPremises1_unconditional sk,
+  signer_of_top sk m (TopMgf.topMatch_mgf_unconditional sk m)⟩
+theorem reference_budgets (z : Hash) : ExactBudgets z :=
+ reference_of_premises z (fun sk=>(fields sk 0).1) (fun sk m=>(fields sk m).2)
+theorem official {i : Implementation} (ok : Matches i) :
+    (submitted i).CompressionBudgets :=
+  (exact_iff ok (fun _=>0)).mpr (reference_budgets _)
+theorem combined {i : Implementation} (ok : Matches i) :
+    (submitted i).Completeness∧(submitted i).CompressionBudgets ∧
+      (submitted i).VerificationCompressionLimit :=
+  ⟨Yukon.complete_of_matches ok,official ok,Yukon.compression_limit ok⟩
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.HiddenSeed
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Trace A156.Flow A156.Frozen A156.Sampling A156.Support A156.Frequency
+open A156.Yukon A156.Early.KeyHiding A156.Early.StoppedPrefix
+open A156.Early.LoggedForgery A156.Early.CoinsLift A156.Early.SecurityTransport
+open scoped BigOperators ENNReal Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Port.reference A156.Yukon.oracle A156.Eager.tableDraw A156.Eager.extend
+ loggedGameJob
+def worlds (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :=
+ prodList (loggedWorlds seed z A Q) (Support.words 128)
+theorem positive (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :
+  0 < (worlds z Q A seed).length:=loggedWorlds_prod_nonempty seed z A Q
+def win (z : Window.World) (Q : Nat) (A : Key→ SignAdv) : ℝ≥0∞ :=
+ (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ∑ seed : Key,
+  let W:=worlds z Q A seed
+  (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) / (W.length : ℝ≥0∞)
+def Needed (z : Window.World) : Prop :=
+ ∀ Q : Nat,381615 ≤ Q→ Q ≤ 2^127→ ∀ A : Key→ SignAdv,
+  win z Q A ≤ (Q : ℝ≥0∞) / 2^SECURITY_BITS
+end A156.HiddenSeed
+end
+end
+section
+namespace A156.Images
+open A156.Yukon A156.Port ShrincsGolf OracleComp A156.Trace
+attribute [local irreducible] keygenImage verifyImage A156.Port.reference A156.Trace.play
+def solo (im : Riscv.Image) : Implementation:=⟨layout,fun _=>im⟩
+def Agrees (im : Riscv.Image) (r : Request) :=
+ ∀ h : Hash,(Yukon.log h (machineRun (solo im) r),
+  (evalWithAnswerFn h (machineRun (solo im) r)).output.map (returned r)) =
+  play h (reference r)
+def Fast (im : Riscv.Image) (r : Request) : Prop :=
+ ∀ h : Hash,(evalWithAnswerFn h (machineRun (solo im) r)).cycles < CYCLE_LIMIT
+structure Obligations (k s v : Riscv.Image) : Prop where
+ kg : ∀ sk,Agrees k (.keygen sk)
+ sg : ∀ sk msg,Agrees s (.sign sk msg)
+ vr : ∀ msg pk sig,Agrees v (.verify msg pk sig)
+ kgTime : ∀ sk,Fast k (.keygen sk)
+ sgTime : ∀ sk msg,Fast s (.sign sk msg)
+ vrTime : ∀ h msg pk sig,nonHash (Yukon.check (solo v) h msg pk sig) ≤ 257230
+variable {k s v : Riscv.Image}
+theorem match_all (f : Obligations k s v) : Matches (impl k s v):=by
+ intro h r
+ cases r with
+ | keygen sk=>exact f.kg sk h
+ | sign sk m=>exact f.sg sk m h
+ | verify m pk sig=>exact f.vr m pk sig h
+end A156.Images
+end
+section
+namespace A156.KeyPrefix
+open A156.Images A156.Yukon ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+attribute [local irreducible] keygenImage
+def start (sk : SecretKey):=initialState (submitted (solo keygenImage)) .keygen sk
+theorem start_pc (sk : SecretKey) : (start sk).pc=4096:=by
+ simp only [start,initialState,inputBuffers,List.foldl_cons,List.foldl_nil,MachineState.pc_setReg,
+  MachineState.pc_writeBytesAsWords]
+ rfl
+theorem data_size : keygenImage.data.length=80:=by
+ unfold keygenImage unpack
+ rw [fields_length]
+ decide +kernel
+theorem start_sp (sk : SecretKey) : (start sk).getReg .x2=sp:=by
+ change (MachineState.setReg _ .x2 (BitVec.ofNat 64 (dataBase keygenImage))).getReg .x2=sp
+ unfold dataBase
+ rw [data_size]
+ rfl
+theorem set_same (s : MachineState) (r : Reg) (v : Word) (ok : r ≠ .x0)
+   (eq : s.getReg r=v) : s.setReg r v=s:=by
+ subst v
+ rw [setReg_of_ne _ _ ok]
+ apply MachineState.ext' <;> try rfl
+ funext i
+ change (if i=r then s.getReg r else s.regs i)=s.regs i
+ split
+ · subst i
+   cases r <;> first | contradiction | rfl
+ · rfl
+theorem begin_eq (s : MachineState) (pc : s.pc=4096) (ptr : s.getReg .x2=sp) :
+  beginAt.toState s 4096=s:=by
+ rw [← pc]
+ unfold beginAt
+ rw [← SymState.toState_setReg,SymState.init_toState]
+ exact set_same _ _ _ (by decide) ptr
+theorem run (s : MachineState) (pc : s.pc=4096) (ptr : s.getReg .x2=sp) :
+   Steps keygenImage s 115 115 (prf0.res.toState s) ∧
+   fetch keygenImage (prf0.res.toState s)=some (.base .ECALL):=by
+ have b0:=symRunAux_sound {} keygenImage s _ _ _ _ _ enter
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds s; simp)
+ have b1:=symRunAux_sound {} keygenImage s _ _ _ _ _ main
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds s; simp)
+ have b2:=symRunAux_sound {} keygenImage s _ _ _ _ _ retain
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds s; simp)
+ have b3:=symRunAux_sound {} keygenImage s _ _ _ _ _ prf0
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds s; simp)
+ rw [begin_eq s pc ptr] at b0
+ exact ⟨((b0.1.trans b1.1).trans b2.1).trans b3.1,b3.2.2 rfl⟩
+end A156.KeyPrefix
+end
+section
+namespace A156.KeyPrefix
+open A156.Images A156.Yukon ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.KeyBytes
+attribute [local irreducible] keygenImage
+theorem load (s : MachineState) (sk : SecretKey) (i : Nat) (hi : i < 4) :
+  (s.writeBytesAsWords 0 (bytes sk)).getMem (BitVec.ofNat 64 (8*i)) =
+   sk.extractLsb' (64*i) 64 := by
+ have h:=getMem_of_getByte (n:=32) (s.writeBytesAsWords 0 (bytes sk)) 0 sk
+  (by decide) (by decide)
+  (getByte_writeBytesAsWords_bytes (n:=32) s 0 sk (by decide) (by decide)) i (by omega)
+ simpa using h
+theorem start_word (sk : SecretKey) (i : Nat) (hi : i < 4) :
+  (start sk).getMem (BitVec.ofNat 64 (8*i)) = sk.extractLsb' (64*i) 64 := by
+ simp only [start,initialState,inputBuffers,List.foldl_cons,List.foldl_nil,MachineState.getMem_setReg]
+ exact load _ sk i hi
+theorem aligned_read (s : MachineState) (base : Word) (n : Nat) (v : Bytes (8*n))
+   (al : base.toNat % 8=0) (bound : base.toNat+8*n < 2^64)
+   (words : ∀ i < n,s.getMem (base + BitVec.ofNat 64 (8*i)) =
+     v.extractLsb' (64*i) 64) : readBuffer s base.toNat (8*n) = v := by
+ apply BitVec.eq_of_getLsbD_eq
+ intro i hi
+ rw [readBuffer_getLsbD s _ _ _ hi]
+ have hp : i/8=8*(i/64)+(i/8)%8:=by omega
+ rw [hp,getByte_aligned_eq s base al (i/64) ((i/8)%8) (by omega) (by omega),
+   words (i/64) (by omega),extractByte_getLsbD,BitVec.getLsbD_extractLsb']
+ have hidx : 64*(i/64) + ((i/8)%8*8+i%8)=i:=by omega
+ simp only [show i%8 < 8 by omega, show (i/8)%8*8+i%8 < 64 by omega,
+   decide_true,Bool.true_and,hidx]
+def header (j : Nat) : Word:=BitVec.ofNat 64 (Flow.hdr 1 0 3 0 j 0 0)
+def keyWord (sk : SecretKey) (j : Nat) : Nat→ Word
+ | 0=>header j
+ | 2 => sk.extractLsb' 128 64
+ | 3 => sk.extractLsb' 192 64
+ | _=>BitVec.ofNat 64 0
+theorem pack (p : BitVec 128) (a : Nat) (ha : a < 2^64) :
+   BitVec.ofNat 512 (a+p.toNat*2^128) =
+     (p ++ (0#64 ++ BitVec.ofNat 64 a)).setWidth 512:=by
+ apply BitVec.eq_of_toNat_eq
+ rw [BitVec.toNat_ofNat,BitVec.toNat_setWidth]
+ apply congrArg (fun n=>n % 2^512)
+ rw [BitVec.toNat_append,BitVec.toNat_append]
+ change a+p.toNat*2^128=p.toNat <<< 128 ||| ((0 <<< 64) ||| (a % 2^64))
+ rw [Nat.zero_shiftLeft,Nat.zero_or,Nat.mod_eq_of_lt ha]
+ exact (Nat.add_comm _ _).trans <| (congrArg (· + a)
+   (Nat.shiftLeft_eq p.toNat 128).symm).trans
+     (Nat.shiftLeft_add_eq_or_of_lt (lt_trans ha (by decide : 2^64 < 2^128)) _)
+def plain (sk : SecretKey) (j : Nat) :=
+ (Flow.seedOf sk ++ (0#64 ++ header j)).setWidth 512
+def asQuery (v : BitVec 512) : Query:=⟨0,v⟩
+theorem encoded (sk : SecretKey) (j : Nat) :
+  Flow.groupKey (Flow.seedOf sk) 3 0 0 j=asQuery (plain sk j):=by
+ have hh : Flow.hdr 1 0 3 0 j 0 0 < 2^64:=by unfold Flow.hdr; omega
+ have h0 : Flow.hdr 1 0 3 0 j 0 0 + 0%2^64*2^64=Flow.hdr 1 0 3 0 j 0 0:=by
+  simp
+ exact (congrArg (fun a=>Flow.one (a + (Flow.seedOf sk).toNat*2^128)) h0).trans
+  (congrArg asQuery (pack _ _ hh))
+theorem key_extract (sk : SecretKey) (j k : Nat) (hk : k < 8) :
+   (plain sk j).extractLsb' (64*k) 64 = keyWord sk j k := by
+ unfold plain
+ apply BitVec.eq_of_getLsbD_eq
+ intro i hi
+ rw [BitVec.getLsbD_extractLsb',BitVec.getLsbD_setWidth,BitVec.getLsbD_append]
+ interval_cases k <;> simp only [keyWord,Flow.seedOf,BitVec.getLsbD_extractLsb',
+   BitVec.getLsbD_append,hi,decide_true,Bool.true_and]
+ all_goals first | rfl | (simp (disch:=omega) [BitVec.getLsbD_of_ge])
+ · simp [hi,show i < 512 by omega,show i < 128 by omega]
+ · omega
+ · simp [show 128+i < 512 by omega,show i < 128 by omega]
+ · simp [show 192+i < 512 by omega,show ¬192+i < 128 by omega,
+     show 192+i-128 < 128 by omega]
+def input : Word:=16776680
+def dest (j : Nat) : Word:=BitVec.ofNat 64 (16776120 + j*32)
+theorem query (s : MachineState) (sk : SecretKey) (j : Nat)
+   (src : s.getReg .x10=input) (len : s.getReg .x11=64)
+   (h : ∀ i < 8,s.getMem (input + BitVec.ofNat 64 (8*i))=keyWord sk j i) :
+   hashInput s=Flow.groupKey (Flow.seedOf sk) 3 0 0 j:=by
+ unfold hashInput
+ rw [src,len,encoded]
+ refine Sigma.ext rfl (heq_of_eq ?_)
+ exact aligned_read s input 8 _ (by decide) (by decide)
+   (fun i hi=>(h i hi).trans (key_extract sk j i hi).symm)
+end A156.KeyPrefix
+end
+section
+namespace A156.KeyPrefix
+open A156.Images ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+attribute [local irreducible] keygenImage
+def repack (x : Word) :=
+ let b:=fun j=>(extractByte x j).zeroExtend 64
+ (((((b 1 <<< (8 : Nat)) ||| b 0) ||| ((b 2 <<< (16 : Nat)) ||| (b 3 <<< (24 : Nat)))) |||
+    (((b 4 <<< (32 : Nat)) ||| (b 5 <<< (40 : Nat))) ||| (b 6 <<< (48 : Nat)))) |||
+    (b 7 <<< (56 : Nat)))
+theorem repacked (x : Word) : repack x=x:=by
+ let bs:=(List.range 8).map (extractByte x)
+ have h : repack x=bytesToWordLE bs:=by
+   dsimp only [repack,bytesToWordLE]
+   rw [BitVec.or_comm ((extractByte x 1).zeroExtend 64 <<< (8 : Nat)) _]
+   simp only [BitVec.or_assoc]
+   rfl
+ rw [h]
+ apply BitVec.eq_of_getLsbD_eq
+ intro i hi
+ have hj : i/8 < 8:=by omega
+ have hc:=A156.KeyBytes.extractByte_bytesToWordLE bs (i/8) hj
+ have hx : bs[i/8]?.getD 0=extractByte x (i/8):=by
+   simp [bs,hj]
+ rw [hx] at hc
+ have hv:=congrArg (fun y=>BitVec.getLsbD y (i%8)) hc
+ simpa only [A156.KeyBytes.extractByte_getLsbD,show i%8 < 8 by omega,decide_true,
+   Bool.true_and,show i/8*8+i%8=i by omega] using hv
+def fstState (sk : SecretKey):=prf0.res.toState (start sk)
+theorem first_words (sk : SecretKey) :
+   ∀ i < 8,(fstState sk).getMem (input + BitVec.ofNat 64 (8*i))=keyWord sk 0 i:=by
+ intro i hi
+ interval_cases i <;> first | rfl | skip
+ · change repack ((start sk).getMem (BitVec.ofNat 64 (8*2)))=_
+   rw [repacked,start_word sk 2 (by decide)]
+   rfl
+ · change repack ((start sk).getMem (BitVec.ofNat 64 (8*3)))=_
+   rw [repacked,start_word sk 3 (by decide)]
+   rfl
+structure Ready (sk : SecretKey) (j : Nat) (s : MachineState) : Prop where
+ ec : fetch keygenImage s=some (.base .ECALL)
+ req : s.getReg .x5=0
+ valid : hashArgumentsValid s=true
+ input_eq : hashInput s=Flow.groupKey (Flow.seedOf sk) 3 0 0 j
+theorem allowed (s : MachineState) (j : Nat) (hj : j < 5)
+  (src : s.getReg .x10=input) (len : s.getReg .x11=64) (out : s.getReg .x12=dest j) :
+  hashArgumentsValid s=true:=by
+ unfold hashArgumentsValid
+ rw [src,len,out]
+ interval_cases j <;> decide +kernel
+theorem first_ready (sk : SecretKey) : Ready sk 0 (fstState sk) :=
+ ⟨(run _ (start_pc sk) (start_sp sk)).2, rfl, allowed _ 0 (by decide) rfl rfl rfl,
+   query _ sk 0 rfl rfl (first_words sk)⟩
+end A156.KeyPrefix
+end
+section
+noncomputable section
+namespace A156.HiddenSeed.Reliability
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Trace A156.Flow A156.Frozen A156.Sampling A156.Support A156.Frequency
+open A156.Yukon A156.Early.Weighted A156.Early.KeyHiding A156.Early.StoppedPrefix
+open A156.Early.LoggedForgery A156.Early.CoinsLift A156.Early.SecurityTransport
+open scoped BigOperators ENNReal Classical
+private theorem play_ask_done {α : Type} (g : Window.World) (q : Query) (f : Answer→ α) :
+    (play g (Plan.ask q fun z=>Plan.done (f z))).2=f (g q):=rfl
+private theorem root_forget_some (v : Matched) (pick : Pick) (h : v.2=some pick) :
+  root (Frozen.forget v)=(projectTop v.1 pick).roots:=by
+ rcases v with ⟨rs,opt⟩
+ dsimp only at h
+ subst h
+ rfl
+private theorem play_generate_eq (sk : Secret) (g : Window.World) :
+  (play g (Frozen.generate sk)).2 =
+   pkOf (g (rootKey (root (Frozen.forget (play g (Frozen.retained (seedOf sk))).2)))):=by
+ unfold Frozen.generate
+ rw [Paid.play_link]
+ exact play_ask_done g _ pkOf
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Flow.table A156.Frozen.signer A156.Frozen.retained A156.Frozen.projectTop
+ A156.Port.reference A156.Yukon.oracle A156.Eager.tableDraw A156.Eager.extend
+ A156.Shared.cells A156.Support.words A156.Support.allTables
+ loggedGameJob
+theorem shared_cells_subset_loggedDomain (seed : Key) (A : Key→ SignAdv) (Q : Nat) (k : Key)
+  {q : Query} (hq : q ∈ Shared.cells Wire.pack (mkSecret seed k) verifier) :
+  q ∈ loggedDomain seed A Q :=
+ Support.part (n:=128) _ k (List.mem_append.mpr (.inl hq))
+theorem loggedWorlds_balanced_shared (seed : Key) (z : Window.World) (A : Key→ SignAdv)
+  (Q : Nat) (k : Key) :
+  ∀ q ∈ Shared.cells Wire.pack (mkSecret seed k) verifier,
+   Balanced (loggedWorlds seed z A Q) q :=
+ fun _ hq=>Support.balanced z (shared_cells_subset_loggedDomain seed A Q k hq)
+theorem supported_not_works (sk : Secret) (z : Window.World) :
+   Eager.supported (Shared.cells Wire.pack sk verifier)
+     (fun g => ¬ Shared.works Wire.pack sk verifier g):=by
+ intro g h hagr
+ have hreq : Support.restrict z (Shared.cells Wire.pack sk verifier) h =
+     Support.restrict z (Shared.cells Wire.pack sk verifier) g:=by
+   funext q
+   unfold Support.restrict
+   by_cases hq : q ∈ Shared.cells Wire.pack sk verifier
+   · rw [if_pos hq,if_pos hq]
+     exact hagr q hq
+   · rw [if_neg hq,if_neg hq]
+ have hw:=Shared.restrict_works Wire.pack sk verifier z h
+ have hg:=Shared.restrict_works Wire.pack sk verifier z g
+ rw [hreq] at hw
+ exact not_congr (hw.symm.trans hg)
+theorem loggedWorlds_not_works_le (seed : Key) (z : Window.World) (A : Key→ SignAdv)
+   (Q : Nat) (k : Key) :
+   let X:=loggedWorlds seed z A Q
+   2 ^ 132 * mass X (fun g => ¬ Shared.works Wire.pack (mkSecret seed k) verifier g) ≤
+     X.length:=by
+ intro X
+ let sk:=mkSecret seed k
+ let S:=Shared.cells Wire.pack sk verifier
+ let P : Window.World→ Prop:=fun g => ¬ Shared.works Wire.pack sk verifier g
+ have hcross : (allTables z S).length * mass X P=X.length * mass (allTables z S) P :=
+   Eager.cross X z S P (loggedWorlds_balanced_shared seed z A Q k) (supported_not_works sk z)
+ have hstrong : 2 ^ 132 * mass (allTables z S) P ≤ (allTables z S).length :=
+   Virtual.frozen_strong sk z
+ have hpos : 0 < (allTables z S).length:=Support.not_empty z S
+ apply Nat.le_of_mul_le_mul_left _ hpos
+ calc (allTables z S).length * (2 ^ 132 * mass X P)
+     = 2 ^ 132 * ((allTables z S).length * mass X P):=by
+       rw [← Nat.mul_assoc,Nat.mul_comm (allTables z S).length (2 ^ 132),Nat.mul_assoc]
+   _=2 ^ 132 * (X.length * mass (allTables z S) P):=by rw [hcross]
+   _=X.length * (2 ^ 132 * mass (allTables z S) P):=by
+       rw [← Nat.mul_assoc,Nat.mul_comm (2 ^ 132) X.length,Nat.mul_assoc]
+   _ ≤ X.length * (allTables z S).length:=Nat.mul_le_mul_left X.length hstrong
+   _=(allTables z S).length * X.length:=Nat.mul_comm _ _
+private theorem nat_mul_wsum {α : Type} (c : Nat) (xs : List α) (f : α → Nat) :
+    c * wsum xs f=wsum xs (fun x=>c * f x):=by
+  induction xs with
+  | nil=>simp [wsum]
+  | cons x xs ih =>
+    change c * (f x + wsum xs f)=c * f x + wsum xs (fun y=>c * f y)
+    rw [Nat.mul_add,ih]
+private theorem wsum_le_const {α : Type} (xs : List α) (f : α → Nat) (B : Nat)
+    (h : ∀ x ∈ xs,f x ≤ B) :
+    wsum xs f ≤ xs.length * B:=by
+  induction xs with
+  | nil=>simp [wsum]
+  | cons x xs ih =>
+    change f x + wsum xs f ≤ (xs.length + 1) * B
+    have hx:=h x List.mem_cons_self
+    have hxs:=ih (fun y hy=>h y (List.mem_cons_of_mem x hy))
+    rw [Nat.add_mul,Nat.one_mul]
+    omega
+theorem worlds_not_works_le (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :
+  let W:=HiddenSeed.worlds z Q A seed
+  2 ^ 132 * mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) ≤
+   W.length:=by
+ intro W
+ let X:=loggedWorlds seed z A Q
+ let K:=Support.words 128
+ change 2 ^ 132 * mass (prodList X K)
+   (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) ≤
+   (prodList X K).length
+ rw [mass_prodList_swap,nat_mul_wsum,prodList_length,Nat.mul_comm X.length K.length]
+ exact wsum_le_const K _ X.length (fun k _=>loggedWorlds_not_works_le seed z A Q k)
+private theorem pair_eq_of_snd {α β : Type} (v : α × β) {b : β} (h : v.2=b) :
+    v=(v.1,b):=by
+  cases v; dsimp only at h; subst h; rfl
+private theorem works_retained_some (sk : Secret) (g : Window.World)
+  (hw : Shared.works Wire.pack sk verifier g) :
+  ∃ pick,(play g (Frozen.retained (seedOf sk))).2.2=some pick:=by
+ cases hopt : (play g (Frozen.retained (seedOf sk))).2.2 with
+ | none =>
+  exfalso
+  obtain ⟨sig,hsig,_⟩:=hw default
+  have hmiss:=Frozen.top_miss Wire.pack sk g default hopt
+  have hnone : (play g (Frozen.signFull Wire.pack sk default)).2=none :=
+   congrArg Prod.snd hmiss
+  rw [hnone] at hsig
+  cases hsig
+ | some pick=>exact ⟨pick,rfl⟩
+private theorem works_not_topError (sk : Secret) (g : Window.World) (pick : Pick)
+  (hpick : (play g (Frozen.retained (seedOf sk))).2.2=some pick) :
+  ¬ Shared.topError Wire.pack sk g:=by
+ intro htop
+ have hteq : (play g (table (Shared.control Wire.pack) (seedOf sk))).2.2 =
+   (Frozen.forget (play g (Frozen.retained (seedOf sk))).2).2 :=
+  congrArg (fun p=>p.2.2) (Frozen.table_eq (Frozen.renderWith Wire.pack default) g (seedOf sk))
+ have hnone : (play g (table (Shared.control Wire.pack) (seedOf sk))).2.2=none:=htop
+ rw [hteq] at hnone
+ unfold Frozen.forget at hnone
+ simp only [hpick,Option.map_some] at hnone
+ cases hnone
+private theorem works_generate_nondefault (sk : Secret) (g : Window.World) (pick : Pick)
+  (hpick : (play g (Frozen.retained (seedOf sk))).2.2=some pick) :
+  (play g (Frozen.generate sk)).2 =
+   pkOf (g (rootKey (projectTop (play g (Frozen.retained (seedOf sk))).2.1 pick).roots)) :=
+ (play_generate_eq sk g).trans
+  (congrArg (fun p=>pkOf (g (rootKey p))) (root_forget_some _ pick hpick))
+theorem works_eliminates_all_failures (sk : Secret) (g : Window.World)
+  (hw : Shared.works Wire.pack sk verifier g) :
+  (∃ pick,(play g (Frozen.retained (seedOf sk))).2.2=some pick) ∧
+  ¬ Shared.topError Wire.pack sk g ∧
+  (∃ rs pick,(play g (Frozen.retained (seedOf sk))).2=(rs,some pick) ∧
+   (play g (Frozen.generate sk)).2=pkOf (g (rootKey (projectTop rs pick).roots))) ∧
+  (∀ m,∃ sig,
+   (play g (Frozen.signFull Wire.pack sk m)).2=some sig ∧
+   (play g (verify verifier (play g (Frozen.generate sk)).2 m sig)).2=true):=by
+ obtain ⟨pick,hpick⟩:=works_retained_some sk g hw
+ exact ⟨⟨pick,hpick⟩,
+  works_not_topError sk g pick hpick,
+  ⟨(play g (Frozen.retained (seedOf sk))).2.1,pick,
+   pair_eq_of_snd _ hpick,
+   works_generate_nondefault sk g pick hpick⟩,
+  hw⟩
+theorem per_seed_not_works_prob_le (z : Window.World) (Q : Nat) (A : Key→ SignAdv) (seed : Key) :
+  let W:=HiddenSeed.worlds z Q A seed
+  (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+    (W.length : ℝ≥0∞) ≤
+   (1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞):=by
+ intro W
+ have hWpos : 0 < W.length:=HiddenSeed.positive z Q A seed
+ have hWne : (W.length : ℝ≥0∞) ≠ 0:=Nat.cast_ne_zero.mpr hWpos.ne'
+ have hWfin : (W.length : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+ have h2ne : (2 ^ 132 : ℝ≥0∞) ≠ 0:=by positivity
+ have h2fin : (2 ^ 132 : ℝ≥0∞) ≠ ⊤ := by finiteness
+ rw [ENNReal.div_le_iff hWne hWfin,one_div,mul_comm,
+   ← div_eq_mul_inv,ENNReal.le_div_iff_mul_le (Or.inl h2ne) (Or.inl h2fin),mul_comm]
+ have hnat:=worlds_not_works_le z Q A seed
+ have hcast : ((2 ^ 132 * mass W (fun gk =>
+   ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : Nat) : ℝ≥0∞) ≤
+   (W.length : ℝ≥0∞):=Nat.cast_le.mpr hnat
+ simpa only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat] using hcast
+def goodWin (z : Window.World) (Q : Nat) (A : Key→ SignAdv) : ℝ≥0∞ :=
+ (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ∑ seed : Key,
+  let W:=HiddenSeed.worlds z Q A seed
+  (mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+    Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+   (W.length : ℝ≥0∞)
+theorem win_le_goodWin_add (z : Window.World) (Q : Nat) (A : Key→ SignAdv) :
+   HiddenSeed.win z Q A ≤ goodWin z Q A + (1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞):=by
+ unfold HiddenSeed.win goodWin
+ have hseed : ∀ seed : Key,
+     let W:=HiddenSeed.worlds z Q A seed
+     (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) / (W.length : ℝ≥0∞) ≤
+       (mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+           Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+         (W.length : ℝ≥0∞) + (1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞):=by
+   intro seed W
+   have hsplit : mass W (LoggedWinInBudget seed A Q) ≤
+       mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+         Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) +
+       mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1):=by
+     have hu:=A156.Counts.union (xs:=W)
+       (fun gk=>LoggedWinInBudget seed A Q gk ∧
+         Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1)
+       (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1)
+     refine Nat.le_trans ?_ hu
+     apply List.countP_mono_left
+     intro gk _ hwin
+     simp only [decide_eq_true_eq] at hwin ⊢
+     by_cases hw : Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1
+     · exact .inl ⟨hwin,hw⟩
+     · exact .inr hw
+   have hcast : (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) ≤
+       (mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+         Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) +
+       (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞):=by
+     simpa only [Nat.cast_add] using (Nat.cast_le (α := ℝ≥0∞)).mpr hsplit
+   calc (mass W (LoggedWinInBudget seed A Q) : ℝ≥0∞) / (W.length : ℝ≥0∞)
+       ≤ ((mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+           Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) +
+         (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞)) /
+         (W.length : ℝ≥0∞):=ENNReal.div_le_div_right hcast _
+     _=(mass W (fun gk=>LoggedWinInBudget seed A Q gk ∧
+           Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) / (W.length : ℝ≥0∞) +
+         (mass W (fun gk => ¬ Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+           (W.length : ℝ≥0∞):=ENNReal.add_div
+     _ ≤ _:=add_le_add (le_refl _) (per_seed_not_works_prob_le z Q A seed)
+ have hsum:=Finset.sum_le_sum (s:=(Finset.univ : Finset Key)) (fun seed _=>hseed seed)
+ rw [Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ] at hsum
+ have hcard : Fintype.card Key=2 ^ 128:=by simp [Key]
+ rw [hcard,nsmul_eq_mul] at hsum
+ calc (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ∑ seed : Key,
+       (mass (HiddenSeed.worlds z Q A seed) (LoggedWinInBudget seed A Q) : ℝ≥0∞) /
+         ((HiddenSeed.worlds z Q A seed).length : ℝ≥0∞)
+     ≤ (((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ *
+       ((∑ seed : Key,
+           (mass (HiddenSeed.worlds z Q A seed) (fun gk=>LoggedWinInBudget seed A Q gk ∧
+               Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+             ((HiddenSeed.worlds z Q A seed).length : ℝ≥0∞)) +
+         ((2 ^ 128 : Nat) : ℝ≥0∞) * ((1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞))) :=
+       mul_le_mul_of_nonneg_left hsum zero_le
+   _=(((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ *
+         (∑ seed : Key,
+           (mass (HiddenSeed.worlds z Q A seed) (fun gk=>LoggedWinInBudget seed A Q gk ∧
+               Shared.works Wire.pack (mkSecret seed gk.2) verifier gk.1) : ℝ≥0∞) /
+             ((HiddenSeed.worlds z Q A seed).length : ℝ≥0∞)) +
+       ((((2 ^ 128 : Nat) : ℝ≥0∞))⁻¹ * ((2 ^ 128 : Nat) : ℝ≥0∞)) *
+         ((1 : ℝ≥0∞) / (2 ^ 132 : ℝ≥0∞)):=by rw [mul_add,mul_assoc]
+   _=_:=by
+       have hnz : ((2 ^ 128 : Nat) : ℝ≥0∞) ≠ 0:=by positivity
+       have hfin : ((2 ^ 128 : Nat) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+       rw [ENNReal.inv_mul_cancel hnz hfin,one_mul]
+end A156.HiddenSeed.Reliability
+end
+end
+section
+set_option Elab.async false
+namespace A156.KeyPrefix
+open A156.Images ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+def Protected (x : Word):=x.toNat < 16776120∨16776688 ≤ x.toNat
+def Keeps (s t : MachineState) := ∀ x,Protected x→ t.getMem x=s.getMem x
+theorem Keeps.trans {s t u : MachineState} (a : Keeps s t) (b : Keeps t u) :
+    Keeps s u:=fun x hx=>(b x hx).trans (a x hx)
+theorem Protected.notHeader {x : Word} (hx : Protected x) : x ≠ input:=by
+  intro eq
+  subst x
+  exact (by decide : ¬ ((16776680 : Nat) < 16776120∨16776688 ≤ 16776680)) hx
+theorem getMem_writeWords_ne (s : MachineState) (base : Word) (ws : List Word) (a : Word)
+   (h : ∀ i < ws.length,a ≠ base + BitVec.ofNat 64 (8 * i)) :
+   (s.writeWords base ws).getMem a=s.getMem a:=by
+ induction ws generalizing s base with
+ | nil=>rfl
+ | cons w ws ih =>
+   simp only [MachineState.writeWords]
+   rw [ih]
+   · exact MachineState.getMem_setMem_ne (by simpa using h 0 (by simp))
+   · intro i hi
+     have hne:=h (i + 1) (by simp; omega)
+     intro heq; apply hne
+     rw [heq,BitVec.add_assoc]; congr 1
+     apply BitVec.eq_of_toNat_eq
+     simp only [BitVec.toNat_add,BitVec.toNat_ofNat]
+     have h8 : (8 : Word).toNat=8:=rfl; rw [h8]; omega
+theorem writeHash_getMem_ne (s : MachineState) (ans : BitVec 256) (a : Word)
+   (h0 : a ≠ s.getReg .x12) (h1 : a ≠ s.getReg .x12 + 8#64)
+   (h2 : a ≠ s.getReg .x12 + 16#64) (h3 : a ≠ s.getReg .x12 + 24#64) :
+   (writeHash s ans).getMem a=s.getMem a:=by
+ unfold writeHash; rw [MachineState.getMem_setPC]
+ apply getMem_writeWords_ne; intro i hi
+ simp only [List.length_cons,List.length_nil] at hi
+ rcases (show i=0∨i=1∨i=2∨i=3 by omega) with rfl | rfl | rfl | rfl
+ · simpa using h0
+ · exact h1
+ · exact h2
+ · exact h3
+theorem Keeps.write (s : MachineState) (a : BitVec 256) (j : Nat) (hj : j < 5)
+  (dst : s.getReg .x12=dest j) : Keeps s (writeHash s a):=by
+ intro x hx
+ apply writeHash_getMem_ne
+ all_goals rw [dst]; intro eq; subst x; apply absurd hx; unfold Protected
+ all_goals interval_cases j <;> decide +kernel
+theorem payload_safe (i : Nat) (hi : i < 8) (nz : i ≠ 0) :
+  Protected (input + BitVec.ofNat 64 (8*i)):=by
+ right
+ rw [BitVec.toNat_add,BitVec.toNat_ofNat,show input.toNat=16776680 from rfl]
+ omega
+theorem high_bits (seed : BitVec 128) (x y : Word) (i : Nat) (nz : i ≠ 0) :
+  ((seed ++ (0#64 ++ x)).setWidth 512).extractLsb' (64*i) 64 =
+   ((seed ++ (0#64 ++ y)).setWidth 512).extractLsb' (64*i) 64 := by
+ apply BitVec.eq_of_getLsbD_eq
+ intro k hk
+ simp only [BitVec.getLsbD_extractLsb',BitVec.getLsbD_setWidth,BitVec.getLsbD_append,
+  if_neg (show ¬ (64*i+k < 64) by omega)]
+theorem key_tail (sk : SecretKey) (j i : Nat) (hi : i < 8) (nz : i ≠ 0) :
+  keyWord sk 0 i=keyWord sk j i :=
+ (key_extract sk 0 i hi).symm.trans ((high_bits (Flow.seedOf sk)
+  (header 0) (header j) i nz).trans (key_extract sk j i hi))
+theorem saved {v s : MachineState} (sk : SecretKey) (j : Nat)
+    (before : ∀ i < 8,v.getMem (input + BitVec.ofNat 64 (8*i))=keyWord sk 0 i)
+    (old : Keeps v s) (hd : s.getMem input=header j) :
+    ∀ i < 8,s.getMem (input + BitVec.ofNat 64 (8*i))=keyWord sk j i:=by
+  intro i hi
+  by_cases h : i=0
+  · subst i
+    rw [show input + BitVec.ofNat 64 (8*0)=input by decide +kernel]
+    exact hd
+  · exact (old _ (payload_safe i hi h)).trans ((before i hi).trans (key_tail sk j i hi h))
+end A156.KeyPrefix
+end
+section
+namespace A156.KeyPrefix
+open A156.Images ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+attribute [local irreducible] keygenImage
+def request (sk : SecretKey) (j : Nat):=Flow.groupKey (Flow.seedOf sk) 3 0 0 j
+theorem cont_eq (s : MachineState) (pc : Word) (hp : s.pc=pc)
+  (sptr : s.getReg .x2=16775760) (g : s.getReg .x13=0) :
+  cont.toState s pc=s:=by
+ subst pc
+ unfold cont prep
+ rw [← SymState.toState_setReg,← SymState.toState_setReg,SymState.init_toState,
+  set_same _ _ _ (by decide) (show s.getReg .x2=(E.c 16775760).eval s from sptr)]
+ exact set_same _ _ _ (by decide) g
+def st0 (sk : SecretKey):=fstState sk
+def done0 (h : Hash) (sk : SecretKey):=writeHash (st0 sk) (h (request sk 0))
+theorem keep0 (h : Hash) (sk : SecretKey) : Keeps (fstState sk) (done0 h sk) :=
+ Keeps.write _ _ 0 (by decide) rfl
+def st1 (h : Hash) (sk : SecretKey):=prf1.res.toState (done0 h sk)
+def done1 (h : Hash) (sk : SecretKey):=writeHash (st1 h sk) (h (request sk 1))
+theorem spill1 (s : MachineState) :
+  (prf0.res.toState s).getMem 16775808=header 1:=by
+ have w : (prf0.res.toState s).getMem 16775808=268447745:=by rfl
+ exact w.trans (by decide +kernel)
+theorem frame1 (s : MachineState) : Keeps s (prf1.res.toState s):=by
+ intro x hx
+ change (if x=input then (0#64 ||| s.getMem 16775808) else s.getMem x)=s.getMem x
+ exact if_neg hx.notHeader
+theorem head1 (s : MachineState) :
+  (prf1.res.toState s).getMem input=s.getMem 16775808:=by
+ change (0#64 ||| s.getMem 16775808)=_
+ rw [BitVec.zero_or]
+theorem keep1 (h : Hash) (sk : SecretKey) : Keeps (fstState sk) (done1 h sk) :=
+ ((keep0 h sk).trans (frame1 _)).trans (Keeps.write _ _ 1 (by decide) rfl)
+theorem ready1 (h : Hash) (sk : SecretKey) :
+   Steps keygenImage (done0 h sk) 7 7 (st1 h sk)∧Ready sk 1 (st1 h sk):=by
+ have b:=symRunAux_sound {} keygenImage (done0 h sk) _ _ _ _ _ prf1
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds (done0 h sk); simp)
+ rw [cont_eq (done0 h sk) 4564 rfl rfl rfl] at b
+ have hold:=keep0 h sk
+ have header_ok:=(head1 (done0 h sk)).trans
+   ((hold _ (by unfold Protected; decide +kernel)).trans (spill1 (start sk)))
+ exact ⟨b.1,b.2.2 rfl,rfl,allowed _ 1 (by decide) rfl rfl rfl,
+   query _ sk 1 rfl rfl (saved sk 1 (first_words sk) (hold.trans (frame1 _)) header_ok)⟩
+def st2 (h : Hash) (sk : SecretKey):=prf2.res.toState (done1 h sk)
+def done2 (h : Hash) (sk : SecretKey):=writeHash (st2 h sk) (h (request sk 2))
+theorem spill2 (s : MachineState) :
+  (prf0.res.toState s).getMem 16775800=header 2:=by
+ have w : (prf0.res.toState s).getMem 16775800=536883201:=by rfl
+ exact w.trans (by decide +kernel)
+theorem frame2 (s : MachineState) : Keeps s (prf2.res.toState s):=by
+ intro x hx
+ change (if x=input then (0#64 ||| s.getMem 16775800) else s.getMem x)=s.getMem x
+ exact if_neg hx.notHeader
+theorem head2 (s : MachineState) :
+  (prf2.res.toState s).getMem input=s.getMem 16775800:=by
+ change (0#64 ||| s.getMem 16775800)=_
+ rw [BitVec.zero_or]
+theorem keep2 (h : Hash) (sk : SecretKey) : Keeps (fstState sk) (done2 h sk) :=
+ ((keep1 h sk).trans (frame2 _)).trans (Keeps.write _ _ 2 (by decide) rfl)
+theorem ready2 (h : Hash) (sk : SecretKey) :
+   Steps keygenImage (done1 h sk) 7 7 (st2 h sk)∧Ready sk 2 (st2 h sk):=by
+ have b:=symRunAux_sound {} keygenImage (done1 h sk) _ _ _ _ _ prf2
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds (done1 h sk); simp)
+ rw [cont_eq (done1 h sk) 4596 rfl rfl rfl] at b
+ have hold:=keep1 h sk
+ have header_ok:=(head2 (done1 h sk)).trans
+   ((hold _ (by unfold Protected; decide +kernel)).trans (spill2 (start sk)))
+ exact ⟨b.1,b.2.2 rfl,rfl,allowed _ 2 (by decide) rfl rfl rfl,
+   query _ sk 2 rfl rfl (saved sk 2 (first_words sk) (hold.trans (frame2 _)) header_ok)⟩
+def st3 (h : Hash) (sk : SecretKey):=prf3.res.toState (done2 h sk)
+def done3 (h : Hash) (sk : SecretKey):=writeHash (st3 h sk) (h (request sk 3))
+theorem spill3 (s : MachineState) :
+  (prf0.res.toState s).getMem 16775792=header 3:=by
+ have w : (prf0.res.toState s).getMem 16775792=805318657:=by rfl
+ exact w.trans (by decide +kernel)
+theorem frame3 (s : MachineState) : Keeps s (prf3.res.toState s):=by
+ intro x hx
+ change (if x=input then (0#64 ||| s.getMem 16775792) else s.getMem x)=s.getMem x
+ exact if_neg hx.notHeader
+theorem head3 (s : MachineState) :
+  (prf3.res.toState s).getMem input=s.getMem 16775792:=by
+ change (0#64 ||| s.getMem 16775792)=_
+ rw [BitVec.zero_or]
+theorem keep3 (h : Hash) (sk : SecretKey) : Keeps (fstState sk) (done3 h sk) :=
+ ((keep2 h sk).trans (frame3 _)).trans (Keeps.write _ _ 3 (by decide) rfl)
+theorem ready3 (h : Hash) (sk : SecretKey) :
+   Steps keygenImage (done2 h sk) 7 7 (st3 h sk)∧Ready sk 3 (st3 h sk):=by
+ have b:=symRunAux_sound {} keygenImage (done2 h sk) _ _ _ _ _ prf3
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds (done2 h sk); simp)
+ rw [cont_eq (done2 h sk) 4628 rfl rfl rfl] at b
+ have hold:=keep2 h sk
+ have header_ok:=(head3 (done2 h sk)).trans
+   ((hold _ (by unfold Protected; decide +kernel)).trans (spill3 (start sk)))
+ exact ⟨b.1,b.2.2 rfl,rfl,allowed _ 3 (by decide) rfl rfl rfl,
+   query _ sk 3 rfl rfl (saved sk 3 (first_words sk) (hold.trans (frame3 _)) header_ok)⟩
+def st4 (h : Hash) (sk : SecretKey):=prf4.res.toState (done3 h sk)
+def done4 (h : Hash) (sk : SecretKey):=writeHash (st4 h sk) (h (request sk 4))
+theorem spill4 (s : MachineState) :
+  (prf0.res.toState s).getMem 16775784=header 4:=by
+ have w : (prf0.res.toState s).getMem 16775784=1073754113:=by rfl
+ exact w.trans (by decide +kernel)
+theorem frame4 (s : MachineState) : Keeps s (prf4.res.toState s):=by
+ intro x hx
+ change (if x=input then (0#64 ||| s.getMem 16775784) else s.getMem x)=s.getMem x
+ exact if_neg hx.notHeader
+theorem head4 (s : MachineState) :
+  (prf4.res.toState s).getMem input=s.getMem 16775784:=by
+ change (0#64 ||| s.getMem 16775784)=_
+ rw [BitVec.zero_or]
+theorem keep4 (h : Hash) (sk : SecretKey) : Keeps (fstState sk) (done4 h sk) :=
+ ((keep3 h sk).trans (frame4 _)).trans (Keeps.write _ _ 4 (by decide) rfl)
+theorem ready4 (h : Hash) (sk : SecretKey) :
+   Steps keygenImage (done3 h sk) 7 7 (st4 h sk)∧Ready sk 4 (st4 h sk):=by
+ have b:=symRunAux_sound {} keygenImage (done3 h sk) _ _ _ _ _ prf4
+   (at_cut _ _ (by decide) (by decide) (by decide))
+   (by change ∀ o ∈ ([] : List Oblig),o.holds (done3 h sk); simp)
+ rw [cont_eq (done3 h sk) 4660 rfl rfl rfl] at b
+ have hold:=keep3 h sk
+ have header_ok:=(head4 (done3 h sk)).trans
+   ((hold _ (by unfold Protected; decide +kernel)).trans (spill4 (start sk)))
+ exact ⟨b.1,b.2.2 rfl,rfl,allowed _ 4 (by decide) rfl rfl rfl,
+   query _ sk 4 rfl rfl (saved sk 4 (first_words sk) (hold.trans (frame4 _)) header_ok)⟩
+end A156.KeyPrefix
+end
+section
+namespace A156.KeyPrefix
+open A156.Images A156.Yukon ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Paid A156.Cached OracleComp
+attribute [local irreducible] keygenImage Riscv.execute
+theorem tick {s t : MachineState} {sk : SecretKey} {j n : Nat}
+    (h : Hash) (fuel : Nat) (l : Log) (c b : Nat)
+    (steps : Steps keygenImage s n n t) (ready : Ready sk j t) :
+    observe h (Riscv.execute keygenImage (fuel+1+n) s) l c b =
+      observe h (Riscv.execute keygenImage fuel (writeHash t (h (request sk j))))
+        ((request sk j,h (request sk j))::l) (c+n+130) (b+1):=by
+  rw [steps.execute,map_eq_bind_pure_comp,Function.comp_def,observe_next,
+    execute_hash _ ready.ec ready.req ready.valid,ready.input_eq]
+  simp only [map_eq_bind_pure_comp,Function.comp_def]
+  exact observe_hash h l (c+n) b (request sk j)
+    (fun a=>Riscv.execute keygenImage fuel (writeHash t a))
+def queries (h : Hash) (sk : SecretKey) : Log :=
+ [(request sk 0,h (request sk 0)),(request sk 1,h (request sk 1)),
+  (request sk 2,h (request sk 2)),(request sk 3,h (request sk 3)),
+  (request sk 4,h (request sk 4))]
+theorem prefix_run (h : Hash) (sk : SecretKey) (fuel : Nat) :
+  observe h (Riscv.execute keygenImage (fuel+148) (start sk)) [] 0 0 =
+  observe h (Riscv.execute keygenImage fuel (done4 h sk)) (queries h sk).reverse 793 5:=by
+ have t0:=tick h (fuel+32) [] 0 0 (run _ (start_pc sk) (start_sp sk)).1 (first_ready sk)
+ have t1:=tick h (fuel+24) [(request sk 0,h (request sk 0))] 245 1
+  (ready1 h sk).1 (ready1 h sk).2
+ have t2:=tick h (fuel+16) [(request sk 1,h (request sk 1)),(request sk 0,h (request sk 0))]
+  382 2 (ready2 h sk).1 (ready2 h sk).2
+ have t3:=tick h (fuel+8) [(request sk 2,h (request sk 2)),(request sk 1,h (request sk 1)),
+  (request sk 0,h (request sk 0))] 519 3 (ready3 h sk).1 (ready3 h sk).2
+ have t4:=tick h fuel [(request sk 3,h (request sk 3)),(request sk 2,h (request sk 2)),
+  (request sk 1,h (request sk 1)),(request sk 0,h (request sk 0))] 656 4
+  (ready4 h sk).1 (ready4 h sk).2
+ exact (((t0.trans t1).trans t2).trans t3).trans t4
+end A156.KeyPrefix
+end
+section
+namespace A156.Clock.Decode
+open A156.Images Cursor
+theorem valid_high : Valid high:=by constructor <;> decide +kernel
+theorem scan_high : (plan high).scan 4096 verifyImage.code=true:=by decide +kernel
+end A156.Clock.Decode
+end
+section
+namespace A156.Clock.Decode
+open A156.Images Cursor
+theorem valid_suffix : Valid suffix:=by constructor <;> decide +kernel
+theorem scan_suffix : (plan suffix).scan 4096 verifyImage.code=true:=by decide +kernel
+end A156.Clock.Decode
+end
+section
+namespace A156.Clock.Decode
+open A156.Images Cursor
+theorem valid_nodes : Valid nodes:=by constructor <;> decide +kernel
+theorem scan_nodes : (plan nodes).scan 4096 verifyImage.code=true:=by decide +kernel
+end A156.Clock.Decode
+end
+section
+namespace A156.Clock.Decode
+open A156.Images Cursor
+theorem valid_path : Valid path:=by constructor <;> decide +kernel
+theorem scan_path : (plan path).scan 4096 verifyImage.code=true:=by decide +kernel
+end A156.Clock.Decode
+end
+section
+namespace A156.Clock.Division
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+inductive Tag
+| before | zero | setup | upper | word | init | limit
+| head | shift | mask | ptr | read | dec | rest | inner
+| tail | inc | sub | outer | after
+deriving DecidableEq,Repr
+def mark (x : Word) : Tag :=
+ let n:=x.toNat
+ if n < 0x356c then
+  if n=0x1000∨n=0x1004∨(0x1010 ≤ n∧n ≤ 0x1060)∨0x34fc ≤ n
+   then .before else .after
+ else if n > 0x366c then .after
+ else if n=0x356c then .zero
+ else if n < 0x357c then .setup
+ else if n=0x357c then .upper
+ else if n=0x3580 then .word
+ else if n < 0x35c4 then .init
+ else if n=0x35c4 then .limit
+ else if n=0x35c8 then .head
+ else if n=0x35cc then .shift
+ else if n=0x35d0 then .mask
+ else if n=0x35d4 then .ptr
+ else if n < 0x35f4 then .read
+ else if n=0x35f4 then .dec
+ else if n=0x35f8 then .rest
+ else if n=0x35fc then .inner
+ else if n < 0x3664 then .tail
+ else if n=0x3664 then .inc
+ else if n=0x3668 then .sub
+ else .outer
+def rule : Tag→ Rule Tag
+| .before => .pass [] [.before,.zero,.after]
+| .zero => .alu .x12 .add (.reg .x0) (.imm 0) .setup
+| .setup => .pass [.x12] [.setup,.upper]
+| .upper => .alu .x17 .add (.imm 0x3000) (.imm 0) .word
+| .word => .alu .x17 (.w .add) (.reg .x17) (.imm (-0x6e9)) .init
+| .init => .pass [.x12,.x17] [.init,.limit]
+| .limit => .alu .x18 .add (.reg .x0) (.imm 42) .head
+| .head => .pass [.x12,.x17,.x18] [.shift]
+| .shift => .alu .x20 .srl (.reg .x17) (.imm 6) .mask
+| .mask => .alu .x20 .and (.reg .x20) (.imm (-4)) .ptr
+| .ptr => .alu .x20 .add (.reg .x16) (.reg .x20) .read
+| .read => .pass [.x12,.x17,.x18,.x16,.x20] [.read,.dec]
+| .dec => .alu .x20 .add (.reg .x20) (.imm (-4)) .rest
+| .rest => .pass [.x12,.x17,.x18,.x16,.x20] [.inner]
+| .inner => .branch .ne .x20 .x16 .read .tail
+| .tail => .pass [.x12,.x17,.x18] [.tail,.inc]
+| .inc => .alu .x12 .add (.reg .x12) (.imm 1) .sub
+| .sub => .alu .x17 .add (.reg .x17) (.imm (-233)) .outer
+| .outer => .branch .ne .x12 .x18 .head .after
+| .after => .pass [] [.after]
+def plan : Plan Tag:=⟨mark,rule⟩
+theorem checked : plan.scan 4096 verifyImage.code=true:=by decide +kernel
+end A156.Clock.Division
+end
+section
+namespace A156.Clock.Division
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+def index (n : Nat):=BitVec.ofNat 64 (42-n)
+def width (n : Nat):=(733+233*n)/256
+def maskValue (n : Nat):=BitVec.ofNat 64 (733+233*n)
+def distance (j : Nat):=BitVec.ofNat 64 (4*j)
+def total : Nat→ Nat
+ | 0=>0
+ | n+1=>total n + width (n+1)
+def site (outer : Bool) : Tag:=if outer then .outer else .inner
+def bill (outer : Bool) (n j : Nat) : Nat:=if outer then n+1 else total n + j
+def initial (outer : Bool):=bill outer 41 (width 42)
+theorem bill_inner (o : Bool) (n j : Nat) :
+  hit (site o) .inner + bill o n j=bill o n (j+1):=by
+ cases o <;> simp [hit,site,bill]; omega
+theorem bill_outer (o : Bool) (n : Nat) :
+  hit (site o) .outer + bill o n (width (n+1))=bill o (n+1) 0:=by
+ cases o <;> simp [hit,site,bill,total]; omega
+theorem bill_end (o : Bool) : hit (site o) .outer + 0=bill o 0 0:=by
+ cases o <;> decide
+theorem computed :
+  initial false=921∧initial true=42 ∧
+  ∀ n : Fin 42,
+   (maskValue (n.val+1) >>> 6) &&& (-4 : Word)=distance (width (n.val+1)) ∧
+   0 < width (n.val+1)∧width (n.val+1) ≤ 41 ∧
+   index (n.val+1) + 1=index n.val ∧
+   maskValue (n.val+1) + (-233)=maskValue n.val ∧
+   (index n.val != (42 : Word))=decide (n.val ≠ 0) ∧
+   distance (n.val+1) + (-4)=distance n.val ∧
+   distance (n.val+1) ≠ 0:=by decide +kernel
+theorem shift_amount {n : Nat} (h : n < 42) :
+    BinOp.and.eval (BinOp.srl.eval (maskValue (n+1)) 6) (-4)=distance (width (n+1)) :=
+  (computed.2.2 ⟨n,h⟩).1
+theorem inner_size {n : Nat} (h : n < 42) :
+    ∃ j,j < 42∧width (n+1)=j+1:=by
+  obtain ⟨_,a,b,_⟩:=computed.2.2 ⟨n,h⟩
+  change 0 < width (n+1) at a
+  change width (n+1) ≤ 41 at b
+  exact ⟨width (n+1)-1,by omega,by omega⟩
+theorem next_index {n : Nat} (h : n < 42) : index (n+1)+1=index n :=
+  (computed.2.2 ⟨n,h⟩).2.2.2.1
+theorem next_mask {n : Nat} (h : n < 42) : maskValue (n+1)+(-233)=maskValue n :=
+  (computed.2.2 ⟨n,h⟩).2.2.2.2.1
+theorem branch_outer {n : Nat} (h : n < 42) :
+    CmpOp.ne.eval (index n) 42=decide (n ≠ 0):=(computed.2.2 ⟨n,h⟩).2.2.2.2.2.1
+theorem next_ptr {j : Nat} (h : j < 42) (p : Word) :
+    p + distance (j+1) + (-4)=p + distance j:=by
+  rw [BitVec.add_assoc,show distance (j+1)+(-4)=distance j
+    from (computed.2.2 ⟨j,h⟩).2.2.2.2.2.2.1]
+theorem branch_inner (p : Word) (j : Nat) (h : j < 42) :
+  CmpOp.ne.eval (p + distance j) p=decide (j ≠ 0):=by
+ cases j with
+ | zero=>simp [CmpOp.eval,distance]
+ | succ n =>
+  have nz : distance (n+1) ≠ 0:=(computed.2.2 ⟨n,by omega⟩).2.2.2.2.2.2.2
+  simp [CmpOp.eval]; exact nz
+end A156.Clock.Division
+end
+section
+namespace A156.Clock.Division
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+def Row (s : MachineState) (n : Nat) : Prop :=
+ s.getReg .x12=index (n+1)∧s.getReg .x17=maskValue (n+1)∧s.getReg .x18=42
+def Ptr (s : MachineState) (j : Nat) : Prop :=
+ s.getReg .x20=s.getReg .x16 + distance j
+def Inv (o : Bool) (q : Tag) (s : MachineState) (k : Nat) : Prop :=
+ match q with
+ | .before | .zero=>k=initial o
+ | .setup | .upper=>k=initial o∧s.getReg .x12=0
+ | .word=>k=initial o∧s.getReg .x12=0∧s.getReg .x17=0x3000
+ | .init | .limit=>k=initial o∧s.getReg .x12=0∧s.getReg .x17=maskValue 42
+ | .head | .shift => ∃ n,n < 42∧Row s n∧k=bill o n (width (n+1))
+ | .mask => ∃ n,n < 42∧Row s n∧k=bill o n (width (n+1)) ∧
+   s.getReg .x20=BinOp.srl.eval (maskValue (n+1)) 6
+ | .ptr => ∃ n,n < 42∧Row s n∧k=bill o n (width (n+1)) ∧
+   s.getReg .x20=distance (width (n+1))
+ | .read | .dec => ∃ n j,n < 42∧j < 42∧Row s n∧Ptr s (j+1)∧k=bill o n (j+1)
+ | .rest | .inner => ∃ n j,n < 42∧j < 42∧Row s n∧Ptr s j∧k=bill o n (j+1)
+ | .tail | .inc => ∃ n,n < 42∧Row s n∧k=bill o n 0
+ | .sub => ∃ n,n < 42∧s.getReg .x12=index n∧s.getReg .x17=maskValue (n+1) ∧
+   s.getReg .x18=42∧k=bill o n 0
+ | .outer => ∃ n,n < 42∧s.getReg .x12=index n∧s.getReg .x17=maskValue n ∧
+   s.getReg .x18=42∧k=bill o n 0
+ | .after=>k=0
+variable {o : Bool} {q : Tag} {s t : MachineState} {k n j : Nat}
+theorem paid (h : Inv o q s k) : hit (site o) q ≤ k:=by
+ by_cases hi : q = .inner
+ · subst q
+   obtain ⟨n,j,_,_,_,_,rfl⟩:=h
+   rw [← bill_inner]
+   exact Nat.le_add_right _ _
+ by_cases ho : q = .outer
+ · subst q
+   obtain ⟨n,_,_,_,_,rfl⟩:=h
+   cases n with
+   | zero=>rw [← bill_end]; exact Nat.le_add_right _ _
+   | succ m=>rw [← bill_outer]; exact Nat.le_add_right _ _
+ cases o <;> simp [site,hit,hi,ho]
+theorem Row.frame (h : Row s n) (a : t.getReg .x12=s.getReg .x12)
+  (b : t.getReg .x17=s.getReg .x17) (c : t.getReg .x18=s.getReg .x18) : Row t n :=
+ ⟨a.trans h.1,b.trans h.2.1,c.trans h.2.2⟩
+theorem Ptr.frame (h : Ptr s j) (a : t.getReg .x16=s.getReg .x16)
+  (b : t.getReg .x20=s.getReg .x20) : Ptr t j:=by
+ unfold Ptr
+ rw [a,b]
+ exact h
+@[simp] theorem free_before (b : Bool) : hit (site b) .before=0:=by cases b <;> decide
+@[simp] theorem free_zero (b : Bool) : hit (site b) .zero=0:=by cases b <;> decide
+@[simp] theorem free_setup (b : Bool) : hit (site b) .setup=0:=by cases b <;> decide
+@[simp] theorem free_upper (b : Bool) : hit (site b) .upper=0:=by cases b <;> decide
+@[simp] theorem free_word (b : Bool) : hit (site b) .word=0:=by cases b <;> decide
+@[simp] theorem free_init (b : Bool) : hit (site b) .init=0:=by cases b <;> decide
+@[simp] theorem free_limit (b : Bool) : hit (site b) .limit=0:=by cases b <;> decide
+@[simp] theorem free_head (b : Bool) : hit (site b) .head=0:=by cases b <;> decide
+@[simp] theorem free_shift (b : Bool) : hit (site b) .shift=0:=by cases b <;> decide
+@[simp] theorem free_mask (b : Bool) : hit (site b) .mask=0:=by cases b <;> decide
+@[simp] theorem free_ptr (b : Bool) : hit (site b) .ptr=0:=by cases b <;> decide
+@[simp] theorem free_read (b : Bool) : hit (site b) .read=0:=by cases b <;> decide
+@[simp] theorem free_dec (b : Bool) : hit (site b) .dec=0:=by cases b <;> decide
+@[simp] theorem free_rest (b : Bool) : hit (site b) .rest=0:=by cases b <;> decide
+@[simp] theorem free_tail (b : Bool) : hit (site b) .tail=0:=by cases b <;> decide
+@[simp] theorem free_inc (b : Bool) : hit (site b) .inc=0:=by cases b <;> decide
+@[simp] theorem free_sub (b : Bool) : hit (site b) .sub=0:=by cases b <;> decide
+@[simp] theorem free_after (b : Bool) : hit (site b) .after=0:=by cases b <;> decide
+end A156.Clock.Division
+end
+section
+namespace A156.Clock.Division
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.DirectMeter A156.Images
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+variable {o : Bool} {q r : Tag} {s t : MachineState} {k : Nat}
+theorem step (h : Inv o q s k) (act : (plan.rule q).holds s t r) :
+   ∃ k', Inv o r t k' ∧ hit (site o) q + k' ≤ k := by
+ cases q <;> simp only [plan,rule,Rule.holds,List.mem_cons,List.not_mem_nil,or_false] at act
+ case before =>
+   rcases act.1 with rfl|rfl|rfl
+   · exact ⟨k,h,by simp⟩
+   · exact ⟨k,h,by simp⟩
+   exact ⟨0,rfl,by simp⟩
+ case zero =>
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨h,?_⟩,by simp⟩
+   rw [up]
+   rfl
+ case setup =>
+   obtain ⟨hk,ha⟩:=h
+   obtain ⟨whereTo,up⟩:=act
+   rcases whereTo with rfl|rfl <;> exact ⟨k,⟨hk,(up _ rfl).trans ha⟩,by simp⟩
+ case upper =>
+   obtain ⟨hk,ha⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨hk,?_,?_⟩,by simp⟩
+   · simpa only [up,if_neg (by decide : Reg.x17 ≠ Reg.x12)] using ha
+   rw [up]
+   rfl
+ case word =>
+   obtain ⟨hk,ha,hv⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨hk,?_,?_⟩,by simp⟩
+   · simpa only [up,if_neg (by decide : Reg.x17 ≠ Reg.x12)] using ha
+   rw [up,if_pos rfl,Src.eval,hv]
+   change (BinOp.w .add).eval 12288 (-1769)=maskValue 42
+   decide +kernel
+ case init =>
+   obtain ⟨hk,ha,hv⟩:=h
+   obtain ⟨dest,up⟩:=act
+   rcases dest with rfl|rfl <;>
+     exact ⟨k,⟨hk,(up _ (.inl rfl)).trans ha,(up _ (.inr rfl)).trans hv⟩,by simp⟩
+ case limit =>
+   obtain ⟨hk,ha,hv⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨41,by decide,⟨?_,?_,?_⟩,hk⟩,by simp⟩
+   · rw [up,if_neg (by decide : Reg.x18 ≠ Reg.x12)]; exact ha
+   · rw [up,if_neg (by decide : Reg.x18 ≠ Reg.x17)]; exact hv
+   rw [up]
+   rfl
+ case head =>
+   obtain ⟨n,hn,row,hk⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   exact ⟨k,⟨n,hn,row.frame (up _ (by simp)) (up _ (by simp)) (up _ (by simp)),hk⟩,by simp⟩
+ case shift =>
+   obtain ⟨n,hn,row,hk⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨n,hn,row.frame ?_ ?_ ?_,hk,?_⟩,by simp⟩
+   · simp [up]
+   · simp [up]
+   · simp [up]
+   rw [up,if_pos rfl,Src.eval,row.2.1]
+   rfl
+ case mask =>
+   obtain ⟨n,hn,row,hk,hd⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨n,hn,row.frame ?_ ?_ ?_,hk,?_⟩,by simp⟩
+   · simp [up]
+   · simp [up]
+   · simp [up]
+   rw [up,if_pos rfl,Src.eval,hd]
+   exact shift_amount hn
+ case ptr =>
+   obtain ⟨n,hn,row,hk,hd⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   obtain ⟨j,hj,hw⟩:=inner_size hn
+   rw [hw] at hk hd
+   refine ⟨k,⟨n,j,hn,hj,row.frame ?_ ?_ ?_,?_,hk⟩,by simp⟩
+   · simp [up]
+   · simp [up]
+   · simp [up]
+   simp [Ptr,up,Src.eval,BinOp.eval,hd]
+ case read =>
+   obtain ⟨n,j,hn,hj,row,pt,hk⟩:=h
+   obtain ⟨dst,up⟩:=act
+   have row' : Row t n := row.frame (up _ (by simp)) (up _ (by simp)) (up _ (by simp))
+   have pt' : Ptr t (j+1) := pt.frame (up _ (by simp)) (up _ (by simp))
+   rcases dst with rfl|rfl <;> exact ⟨k,⟨n,j,hn,hj,row',pt',hk⟩,by simp⟩
+ case dec =>
+   obtain ⟨n,j,hn,hj,row,pt,hk⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨n,j,hn,hj,row.frame ?_ ?_ ?_,?_,hk⟩,by simp⟩
+   · simp [up]
+   · simp [up]
+   · simp [up]
+   unfold Ptr at pt ⊢
+   rw [up,if_pos rfl,Src.eval,pt,up,if_neg (by decide : Reg.x20 ≠ Reg.x16)]
+   exact next_ptr hj _
+ case rest =>
+   obtain ⟨n,j,hn,hj,row,pt,hk⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   exact ⟨k,⟨n,j,hn,hj,row.frame (up _ (by simp)) (up _ (by simp)) (up _ (by simp)),
+     pt.frame (up _ (by simp)) (up _ (by simp)),hk⟩,by simp⟩
+ case inner =>
+   obtain ⟨n,j,hn,hj,row,pt,hk⟩:=h
+   obtain ⟨dst,up⟩:=act
+   have row' : Row t n := row.frame (up _) (up _) (up _)
+   have pt' : Ptr t j := pt.frame (up _) (up _)
+   refine ⟨bill o n j,?_,(bill_inner o n j).trans_le hk.ge⟩
+   unfold Ptr at pt
+   rw [pt,branch_inner _ _ hj] at dst
+   cases j with
+   | zero =>
+     change r = .tail at dst
+     subst r
+     exact ⟨n,hn,row',rfl⟩
+   | succ j =>
+     change r = .read at dst
+     subst r
+     exact ⟨n,j,hn,by omega,row',pt',rfl⟩
+ case tail =>
+   obtain ⟨n,hn,row,hk⟩:=h
+   obtain ⟨dst,up⟩:=act
+   have row' : Row t n := row.frame (up _ (by simp)) (up _ (by simp)) (up _ (by simp))
+   rcases dst with rfl|rfl <;> exact ⟨k,⟨n,hn,row',hk⟩,by simp⟩
+ case inc =>
+   obtain ⟨n,hn,row,hk⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨n,hn,?_,?_,?_,hk⟩,by simp⟩
+   · rw [up,if_pos rfl,Src.eval,row.1]; exact next_index hn
+   · simpa [up] using row.2.1
+   simpa [up] using row.2.2
+ case sub =>
+   obtain ⟨n,hn,hi,hm,ht,hk⟩:=h
+   obtain ⟨rfl,up⟩:=act
+   refine ⟨k,⟨n,hn,?_,?_,?_,hk⟩,by simp⟩
+   · simpa [up] using hi
+   · rw [up,if_pos rfl,Src.eval,hm]; exact next_mask hn
+   simpa [up] using ht
+ case outer =>
+   obtain ⟨n,hn,hi,hm,ht,hk⟩:=h
+   obtain ⟨dst,up⟩:=act
+   rw [hi,ht,branch_outer hn] at dst
+   cases n with
+   | zero =>
+     change r = .after at dst
+     subst r
+     exact ⟨0,rfl,(bill_end o).trans_le hk.ge⟩
+   | succ n =>
+     change r = .head at dst
+     subst r
+     exact ⟨bill o n (width (n+1)),⟨n,by omega,⟨(up _).trans hi,(up _).trans hm,
+       (up _).trans ht⟩,rfl⟩,(bill_outer o n).trans_le hk.ge⟩
+ case after =>
+   obtain ⟨rfl,_⟩:=act
+   exact ⟨0,rfl,by simp⟩
+def rank (o : Bool) : Rank plan (site o):=⟨Inv o,paid,step⟩
+theorem bounds {im : Image} (code : im.code=verifyImage.code)
+    (h : Hash) (fuel : Nat) (s : MachineState) (entry : s.pc=4096) :
+    (seen h im fuel s).count 0x35fc ≤ 921∧(seen h im fuel s).count 0x366c ≤ 42:=by
+  have hr : Ready s:=by intro e; rw [entry] at e; contradiction
+  have begin' (o) : (rank o).inv (plan.mark s.pc) s (initial o) := by rw [entry]; rfl
+  exact ⟨(plan.bound code checked 0x35fc rfl (rank false) h fuel s hr _ (begin' false)).trans
+    computed.1.le,
+    (plan.bound code checked 0x366c rfl (rank true) h fuel s hr _ (begin' true)).trans
+    computed.2.1.le⟩
+end A156.Clock.Division
+end
+section
+namespace A156.Clock.Decode
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.DirectMeter A156.Images
+open Cursor
+theorem all_six {im : Image} (code : im.code=verifyImage.code)
+    (h : Hash) (fuel : Nat) (s : MachineState) (entry : s.pc=4096) :
+    let pcs:=seen h im fuel s
+    pcs.count 0x3564 ≤ 40∧pcs.count 0x35fc ≤ 921∧pcs.count 0x366c ≤ 42 ∧
+    pcs.count 0x3814 ≤ 36∧pcs.count 0x38a4 ≤ 132∧pcs.count 0x3958 ≤ 64:=by
+  have pair:=Division.bounds code h fuel s entry
+  exact ⟨bounds valid_high scan_high rfl rfl code h fuel s entry,
+    pair.1,pair.2,bounds valid_suffix scan_suffix rfl rfl code h fuel s entry,
+    bounds valid_nodes scan_nodes rfl rfl code h fuel s entry,
+    bounds valid_path scan_path rfl rfl code h fuel s entry⟩
+end A156.Clock.Decode
+end
+section
+namespace A156.DirectMeter
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp A156.Images
+def remaining:=rows.take 16
+theorem complete {im : Image} (code : im.code=verifyImage.code)
+    (h : Hash) (fuel : Nat) (s : MachineState) (entry : s.pc=4096)
+    (partialCaps : Bounded remaining (seen h im fuel s)) :
+    Bounded rows (seen h im fuel s):=by
+  obtain ⟨a,b,c,d,e,f⟩:=Clock.Decode.all_six code h fuel s entry
+  have splitRows : rows=remaining ++ rows.drop 16:=(List.take_append_drop 16 rows).symm
+  intro i hi
+  rw [splitRows,List.mem_append] at hi
+  rcases hi with hi|hi
+  · exact partialCaps i hi
+  change i ∈ [⟨13668,9,40⟩,⟨13820,16,921⟩,⟨13932,69,42⟩,⟨14356,5,36⟩,
+    ⟨14500,43,132⟩,⟨14680,12,64⟩] at hi
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
+  rcases hi with rfl|rfl|rfl|rfl|rfl|rfl
+  · exact a
+  · exact b
+  · exact c
+  · exact d
+  · exact e
+  · exact f
+theorem verification16 (sub : Submission)
+  (code : (sub.image .verify).code=verifyImage.code)
+  (caps : ∀ h x,Bounded remaining (visits sub h x))
+  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2253) :
+  sub.VerificationCycles 531484:=by
+ refine verification sub code ?_ blocks
+ intro h x
+ exact complete code h CYCLE_LIMIT _ (entry_pc sub x) (caps h x)
+end A156.DirectMeter
+end
+

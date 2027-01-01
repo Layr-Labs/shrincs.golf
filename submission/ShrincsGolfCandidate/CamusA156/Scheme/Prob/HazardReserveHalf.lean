@@ -3,5 +3,550 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.HazardMissedVerify
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.EarlyFalling
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.DetachedPrices
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 3045108c2ee9c1518345ce69256fb5831d72011c07dd569431ef46767c28b9b1
-camus_math 24705 "s=NHOm[#UVl6I,%45&#AopMhqRiwy61_W2A7M$lU<Z#X(1|mQUQcyM5j_[x?Xb)bXqL:8p*)x=g*K6xo#VYD31P8<#.*m:f)]bIu?^;59f4U1:uCaBoss$$sa??V]lpt^?oiW5OcRJAP0bzAXiB0KAmWc+*329X?AiCdG=p9^#3h?DQn+[6hKCo+DPKL%%_(K3Ycdz<.vy]RlAEH(Eh=jyF.8;H%8xA|J4k!vdJZFm[2<8RoSW*F$<=.ati,xI@p3:sd&,KGzbHhC@8UlPMES[A]Mu6YKF33nVV(XQABinUrlx=hspm*y.GZG%tU5)L[3vDo8f3Rcw^DOSg+q$BwF60vEh6iHKZwO]Qt8B]4grPDJVfX?[i6_4vknwx+_rXAYt$w=WueksJf#ZnB?8O)xS9K:a?1!ZDVOCaP]4U;eb_QMA9HgZPS:boxf?*RtVSX<a+e(QG=9#rB@UWi;ggmUp5fSX<_6m5pI]=sa84=L+EdgAV#3m<m%]*L2J?pMc@jeJ(u6_ZnLAx*GbFS!*8)+WMhsOpMVX0X@Bepp#[ZQbe>MxGE_ZWU2*r=tn=HTd_Z]]1+Qyva<M,Tu?pvRo:=P.S2O3@I978<Ef!xjKG=AcfORr<v2dH&)b%+Z3Hl(c9Y&NIlBoMR]S8KKs%*]R1*sNUrvcG7f9Mq5D[Rr!Qk@*zL3HU@F,2As789U8El;<uNKW?VU92IExJIYnP#6gNCQ*M2rg1u?Mx6T+hp+,KLYO$BN2e_IxPXb64>?sBEv(VM&XJ&19b,Zj5!>W?vdA*V]It=uqn#f=:7)$(9DmHTl3HYz*fRj7%YviIDCr*f#o*v,6SX0bs3)EQM]x1wH)tDK],ZmM=4MS:K<);|R??zynbwtwKvBe]:Hs7yD=?iuwxA+oXS.?P&o?CRso*5N6$Yp.p.IVo!mPlqOFg|&!S$;g2s3]I.dtz$UwJ>aa8WP9Z!f9D2nga@|Hu@Sn>?(0d5iDAt3JnUaKIp#a2_3D^kvcZuG:dcY]bhN[KrEA:NXa2wzqu17^8WjS_;n_Jm_1n[cH(#8eh*RqTxcn:Yp2^FsxMA2nxx;?V:x%3a)$&f(qLfmNv4Kewen&E]$)PRLvGAUWvMi]5$rk._mpmP?0=j=%NlnOV0V)3G&o$_HLNoj9tI?)2$MK&g#;u*j*|kZkq;VPZAtV^a4J>Stg8)>[W8;RZXTyxVnUPR#6HwV2;pC^;o]n.YGC?sSa40D(3S&zP:WGZyD_[c+cSQJ1vt[M0WCDJ(#?#V=6YJg;vwfAG8*+]B5]oI7S^Qy*uWps>pbGPTIz&IZGii3>4a496ERf!5_*1?1fM_s*]i=g|5_89!;0QvhaV6ym<O|SIw&K2Fe[I9qko&RdUG#oN_Jw;k!dg:H@hm0wpznG7VcHV0x,fSG;KYGsL%Mgth<jIlg@TVpcn>&D:pC3ycxI%mF,vzVtWFSQd$,fmc2)]ZTsqZz35|HL1epFVq!Pv>PX1+T5A^0nlT,rZaV:4808s=3R[RRZ+0XY#:@QeKn$X+9w&;0%Ph#G?<*b[Cv.Ul$2ThLEG8l^Xj!kA*]s#2ZEe#zsJ^!HzT#l:BpNFa6JYkAR&1%A[jql*gf0_V.[$yV:UI,qxJ,iS(bTt*(lTjFN8&vBEU]HjF6%&7RD5H[w9I[$,DXl0PO0mbbCZ(N$AEn*acl@Q|VY=YTg4z=EHts<nAND0c2)*>Tq#&g+@rIT:o#8#+#cswkI@<Q(viQVl0U(&8#+=Nc.Uhr)WKGf[nm8c]J]y&K;s1zXKji(;wLNO8Kz3rZBgXSGZas[J6Xo<WkAv_D!qWlpksrEoR1($.OFI&?P;e,t6_W*T(1B*W+g0ZXl7H,h^e[M:2e2:LC(!JRH7@CisF70F&w9q+fA:Hr,5Tg+Y<eUa60d*H!b!md*^1HD]?o=:r!f8):H9ag8<<umH%b(dA=kTJ)wpW,E2qs$dllf&Z$N<k;Rkc^gXMjtL8pxpf8.f31T1&L!0$*NC:95TEti;D<]0QjJ1l;Xn6RrwoN[vTB_*;[?1.)0J(IM[46DPeWS^hn)dqe*f6gvfrNIz05OHYnU@RVZIIU6W>Sl#Vy4SRE25S8Cbw|j4bJ7BqsCi^I?qXs@lCP;09:La*iw5tHVYKN=8J@8k(vF(fP2BRPZDHELtM.T<IO7+5mx,:u]qYNx89HLEfD(+za[ZA9(nKwCKwYUUNVEkC6xd&(HQEeJ:qHjUR2@Zy&NO6E]h4OL]>W:.KpKL_AO3hOOwU##Fp?@H#[BZ+O_+,F4rtl0OiVoGoh|$uebE$mfNc:fDjM$fR|,@D#+pbmH2To@[G[qdWtJ._,9LCb)T>$fe<:E+OM@v>h|qjBLCkOg=85kiFC@r?.9u;,)Ig,5b%mDGs7uq?],RT_&qAYT8q]2pm?[YcKec=Z(@OKhp3If[djhjy60E]CtX^!G(cxVkJw)D<ds:Q[&?FWj<W.HfKoId4StinCaukeIjEUcx:@7M)uCUvm=!D^D85RRJw[fFu;AL2ZuAefQC(0uy@FPDnn6;pz!#iz$D,0=XkPl19qgei#XnU$QhbR)OWJW]B29&8rmn9P=R.Xr%,:a%r12S_D$tWaQ:#da8Aid,.C*H|<p)oa)^Us<+vJPh0V9SL1sDwf]%saZqb(Fg.>xDH:UC7msa:lunv,#:8NJ(EoOuo7r:E5>m)NeksZKWPP!ch3OfR8+$]^&J2$HCX0RHbgy08oQO$HjiCO*Mz>(6gFkmfAa:lNK>rp<tvhAlcoFX1KpmK#D7eRm$#@,ji$YAodc94!3vr[|[C3K4BQklZd4u]tLg0<otiL?Df:5i_pF@,7F0SZ@,#i%KIs]]6yPk@t+bL%DY1tiFz#%J^.oh7&kqd=oa_fIn_rR7;.ipd5vE9*(f*^i)>zuhGo>Kf%8I5FJ(x7+[y4u.IBLSaUw50F<$a0)Y8bbYrNg?0D.<D7m6ssLMBb5XN=%|DS?Zj<=jx9$&Gq7teVD&O5qr4ur8<)ww;PI:2?]etkoG%L(?GAcR#n#m(8H!Q&Q*&ihA8f?:#mzi5j.Y?1wSiU7d^6O4ibw#Xrf;,<e#e!^^T=T0UX8(GHA[jQ||TruAFcWs;8itk%Ydga^*aB|b.+;ZYc&2b#Ohq7S^z[LepjSq$Qz>196lg]mTNK%0QC.=+Q5D>)i8uhzannG(z:2lT_U!U8AGYB2&$oZNJyiZCqN_&upPk!bYGFV)oBw<==z:aGCq;l$$Mh9zOSh5?vxAyt?+jGVHxEaV(kSp=wru,<NV)tlPMU9^kH8B&zl;,pJ@YG6LGoJZEK.vy93h+VN!pTmS]c.$v&:iiwTj_Tn@XvWeb_BNGzuUz5koeOeJ6_df0Eh.I)_d5_MUN0E%!!woR5y:nyIVE$soGT8DA]#AA]C+1(8@IB?i*RhLtRdfkkk]9aDdf>R5GVGVQIE3Z5:oj;9e)wp[xa0B(*m@V*Z8M(Dc;=LguIi|j7dzoP@#rE$fb>F9s&,W*L634g%@FgJW0.&<<cigNZqH].x^u6Y(aiR#h0RPo[85cK$q_H*&[WLH1Xdil7ohX2cG*|r9r52P[=hKb(4J#qF.n.Hh!)g>OaR(^6VkX7>;5C3DKgQdrLU;jlsid7(Ar#P5p(<oUHN+6a&RnA@+mZ!D^gLf%9qLJ5QLtb*,A81@|]_9v54JeCkJ,U3J(9L.#jKNEVHTTl:NclfJd)8$&>yC*AH]lOK!+LUmD((nulWIQJchE,%xcj_QLP!$OrR2+04.2DQOb+C]+c?|nIR+XpSH&?hOpBd_W)s,[_,Y&VHI:$[QcM:dWv@POOv;2qo@%|j]^i#A0z7lk?EfBi&3B$+5J;b,wo;>baHe.Jsmss>]LJo%<O7||g)GSN#WZc?vdB$4MQDLoJsf>a5p0i>T&$gAjNH9Pzy5,,+r@,oxjB7dzv_pItPMj1Lp#k)+TS*ZfAtE[y@cQLcL1(Mm[jo0l!^JqnmX!obp,xR_z4Efho,+9L&xq[b)2q!cbcI3nOd[x|oF.ew095:eP(AxwH,vf8p[PZ52GX;K[P8PZ(#]XoCE.xto,:ebs[>URZd+vSBv8rqd$]6gb6&XhdF;(?:7=<McK^G9,p8E*RJz^qs<;bSYQ34CM&V9=eoK>qIg%B2_*gPt>e4U8LD+NkdKm3dgJc*SNd5Cn|x*SJj@L_EPbtBORl,AaGCr|RHF&up*8Z,Dh!Z&[MI2hFaXXJe4?%;#vi|qqY+QW(@jq8<B8^F$k;fk0Mw9AhA=ZfZTW^5!eucgXI%KQ.=0;?Yt,6t*(XV:hN@mBEF>,JArreY:l!JGRihHJ4I2Qrpm^Y0z%ej?,v<fQEN<Y4ujwL^M5d[N?!$uD#5PSasLs)?i?=]fu>q=2>603a^%_V7+F7Ty%PW_[j&YS@_lS8yL@RB6j_8V!E^m7$eL^D$vEn^90]tU*4nQCT<<8M4XYb*YMra]J1SmHnO:j[8MGUieWC0kLu+d^5V)5^C$L&Bg%O0V=CLaWK<uJHVtZ9sbOlv,zta,K)o_HkRNz:rU8+tb|0_jip4h$LM3^LszKn&92t_1y*PZja>U,9*q;1W8Hb6Dyp(6;3<]WHI58qHDA(VtzW#[7+8j7bEn|jXPca*]cL[N9vCPrhqZ((Q?y!k8A[<vHSw62f22j#)v9LkmZ)[l5]:0gl04G03@9kad@)>80wFZqAj)C:t,.P88U2@86D_?%[kADxe$=q,oH5YI@8AZ(QC6L$SLC?ZrDALzZD2.g_K!g.lfs5HqwyR.e3i4#=Z6FY]Dr,.L<3eVJK=g.!i1psvLpth)t&MM7k@;..ICcDp!FIXobi]@)Q?(ZEkcT+Aq+g|rET[m2=>WX:%u4GL$PO5(Zq.TJe2Hse$ZUI9Vm1w1SI@pojanh@[O;$o5Izn5r[>nj&j%5oM_BZ+:lo^QNkS(^7NEWa;@zTNoH>$E+*@Ooa]|7ea7WrR8k=Gc?OnS]1Ct*V|.]Mi]NeHXctN@gjtfOOp|uzgEVGw=F[l;(AN(jt68&m]juPgmbek@%p^uYfFTD|L@|S*2e,>q;I@A.N=YJM#wS7P3Q.Bspb<l4d7S5..IFF|.W!!&bJC=NKow!E7Az^0&e_u^942(^8FuyhkR3+dQAZ;d*BWN6L&n78tD[uctemh#,e^3^LkMi[0wig4r6fc<1raYix(@4L;MnFOFwH3%@eZkBh)g(;BY7KVB=*D=];%RCGt)M7t&A?B,kN1PjBriPm#9Yk:^s7dM_:?G=Hp,.x6NC#7ip:lI!]4hBNVr&nwO_3p+WINPiW,Hhr@O*)MC_LH3NdRHn6HqV>$S2EjU7M#pdXfH1H[X;h[FF3Z;?I0Z4PLwZu0>bK9$osXesW;votAULp<&g$6J]nt%F?Hk<|kDv(yvK=l,NUnEu90p(rol:.CqNtG4e[&NIuAm@:cC7%KV+*@]jIgkXflIO$j!yHp?PE_)1ZxrtJkZyz7:|YDa#mc7^]t[HE:@fshocAi?5r7DImUSY3Ol>QfLa37[N9scSrB9e>m4S2Bj%%37Jt9oH?O2mHKLV1PBSKUBp4YDjC)GQWYJACI>COnS;kLCQm;&3LP06SctpS:l1UB%,;v:HYFJNNsru6BQGD<HyAj<.dqxonG&H[0deNe7=*%+vSUSvCo.S;k?.E$sO$Va2b+6.Apdks.I65aJIqaS1j>7#r$XoV26w|yGKq?MfwihwqHFPPI^(q18RR5z(#]xFvB^xb2K[49#eK3M90U1+|HEWbBDsfQc9J|Y2nvaHoOe8(%(YLHhgZK^d8EkAWxldU<cmr!F=G:Hj4k*$Z&3Cf#B_HSy$L1V|Z;W<?_@<zTuZ;6MScH50o5Peb!f]T7%L6JK2eX4+kGh^Qye9fHTn>0X#+7adRHfuMVqlI1sQDx^+k3*<QNU_B(jEnAos&YNHW7v4^Kq)YR8z+G*)![j[XH&1SKT)LfHeOR_p5I:JJ)4:f1)dn7j_Ww>RSWAc>9bZBL_1avq2Xlkb|843kO%p]B%|u)j!.3]UBzM+Sa57y)C6v0u7][abhk^BKWuZsehd*F6uM<Oc<%C>wUS&yc40$a7%DWj2_vG3Vk(&IQUmpMO%tE7LDi^o1O4S|M&46t,%2CI]rzYI.Wc,sCA:1Bv,<Z!tm><H)>+W83gtw%My)k;_E|FDiq2_Op@|EZ%vvKc.ECOBl%KutKCB4t$dF;BL9Cc(v0^PctfGiS^_#IKHvIL,rH9J0YoE2RBqZ0;FI_$VSbhSf7jI:$$M^7ykBDO>4&gb26X[c&3Tqg*&iFKbj.@RI(3.gK+D5(h%;BQuRt@UWJU=nc0ahMp(ttmW.O^Bf%F8SzevxUY)Yy+w2pjt*%zDbYqV=XC$JoT_byu.4<K]@MYtKnpE0bj.syf7ICRyj|BQ7D#g+1u^D#?l#sDAmp9CQO:pO?(kOSFK*(lWU=:J7OBhflf*e+h1=.OgoAivci+7P]aW0qh_Aen|<2px[uTy(GDC)PkS,+m,#owU]|1nlot6CKww.9C!pYlj8E9i6P,c8s2=W:HMN#kUAmQqK>O*:Un8!3aT1+Ltkvb6N2:[T>K#,N?a$i.t5cU[g4+sS^u^+[GWThDX6U.#o1bs:))XKkU=Qy(KPEhGZ8A.D^a_@H:w00pXsR|);,]+U)T)Lt5Zzy?2z%6gUZ2q2tH6f*B(:7YPSC)p!2KD5ul*X5Lau3.ODTHN&??y:DhCVTo(YG5$&&.YB&4VH7gSAJj>;<oYUGKQ:H!hQCS0Csi>Fs=fXb9o@K0mxAbMHIH<_QD;PvciA%3t*KFl>q*H=Uqo|WnYmHbT^q;nR4*u^t:CXo;kFn1h>z9l#v$Xp4uMpRE8NTm)mZur$Y)HK,u_ck0>^;@|XP^,&EaCJi=6$.&WWpjrMg?hDm9F=9x0WUAK6T1U:SA$@1?HDUJ3xcKDR?lkL7?)wTnrgRUZWX:eqoVNkb#OwNFF,?0@Ej:R.EN,rWzkcr0M=1coZ,E!zjwLRbCAGG;GVmNZ>ey?oMP@aDSsnj;t,?esCRCZ<Jb<[I[s;VzWRGTbRKCLQD(%TBHl[x]cYEsJgMvh#M6?D5&@;g&0!r?kxg9E^bg:Or!ggMLxb1MLPToXF[vaugCt39e]z5YaaO@8+fulLYpP>:<nzfYzeR$<dHHrPlw)7gi,|ZX+N3sOA[Ru7h^Zv#XWR("
+set_option autoImplicit false
+set_option exponentiation.threshold 1024
+set_option maxHeartbeats 950000
+set_option maxRecDepth 7100
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+theorem forgetVerification {M S : Type} (f : M→ Option S) (accept : M→ S→ Prop)
+    (complete : ∀ m v,f m=some v→ accept m v) :
+    (∀ m,∃ v,f m=some v∧accept m v) ↔ ∀ m,∃ v,f m=some v:=by
+  constructor
+  · intro ok m
+    obtain ⟨v,h,_⟩:=ok m
+    exact ⟨v,h⟩
+  · intro ok m
+    obtain ⟨v,h⟩:=ok m
+    exact ⟨v,h,complete m v h⟩
+theorem honest (seed : Key) (x : PairWorld) (m : Message) (v : Signature) :
+  (play (patchPrfRow 0#128 x.1 x.2)
+   (Frozen.signFull Frozen.Wire.pack (mkSecret seed 0#128) m)).2=some v→
+  (play x.1 (verify Frozen.verifier
+   (play x.1 (Frozen.generate (mkSecret seed 0#128))).2 m v)).2=true:=by
+ have H:=signWorld_honest_verify seed x m v
+ simp only [signWorld,sk0] at H
+ exact H
+theorem works_raw (seed : Key) (x : PairWorld) :
+  worksAt seed x ↔ ∀ m,∃ sig,(play (patchPrfRow 0#128 x.1 x.2)
+  (Frozen.signFull Frozen.Wire.pack (mkSecret seed 0#128) m)).2=some sig:=by
+ rw [worksAt]
+ exact
+ forgetVerification (fun m=>(play (patchPrfRow 0#128 x.1 x.2)
+  (Frozen.signFull Frozen.Wire.pack (mkSecret seed 0#128) m)).2)
+  (fun m v=>(play x.1 (verify Frozen.verifier
+   (play x.1 (Frozen.generate (mkSecret seed 0#128))).2 m v)).2=true)
+  (honest seed x)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+def sameAnswer (seed : Key) (x y : PairWorld) :=
+ ∀ m : Message,(play (patchPrfRow 0#128 y.1 y.2)
+   (Frozen.signFull Frozen.Wire.pack (mkSecret seed 0#128) m)).2 =
+  (play (patchPrfRow 0#128 x.1 x.2)
+   (Frozen.signFull Frozen.Wire.pack (mkSecret seed 0#128) m)).2
+theorem same_works (seed : Key) (x y : PairWorld)
+  (sign : sameAnswer seed x y) :
+  worksAt seed y ↔ worksAt seed x:=by
+ rw [works_raw,works_raw]
+ exact forall_congr' fun m => Iff.of_eq
+  (congrArg (fun s : Option Signature => ∃ v,s=some v) (sign m))
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+def canonical (seed : Key) (g : World) : Query :=
+ rootKey (root (Frozen.forget (play g (Frozen.retained seed)).2))
+theorem key_raw (sk : Secret) (g : World) :
+  (play g (Frozen.generate sk)).2 =
+  pkOf (g (rootKey (root (Frozen.forget (play g (Frozen.retained (seedOf sk))).2)))):=by
+ rw [Frozen.generate,play_link]
+ simp only [play]
+theorem key_value (seed : Key) (g : World) :
+  (play g (Frozen.generate (mkSecret seed 0#128))).2=pkOf (g (canonical seed g)) :=
+ (key_raw _ _).trans (congrArg (fun k=>pkOf (g (canonical k g)))
+  (seedOf_mkSecret seed 0#128))
+theorem root_inert (seed : Key) (i : Pair) {g h : World}
+    (off : ∀ a,a ≠ rootKey i→ g a=h a) :
+    canonical seed g=canonical seed h:=by
+  have same:=(play_eq_iff (Frozen.retained seed) h g).2
+    (fun a m=>off a (table_root seed h a m i))
+  rw [canonical,canonical,same]
+theorem signer_inert (seed : Key) (u : World) (i : Pair) {g h : World}
+    (off : ∀ a,a ≠ rootKey i→ g a=h a) :
+    sameAnswer seed (h,u) (g,u):=by
+  intro m
+  let p:=Frozen.signFull Frozen.Wire.pack (mkSecret seed 0#128) m
+  have eq:=play_eq_iff p (patchPrfRow 0#128 h u) (patchPrfRow 0#128 g u)
+  apply congrArg Prod.snd
+  apply eq.mpr
+  intro a mem
+  have ne:=sign_root Frozen.Wire.pack (mkSecret seed 0#128) m
+    (patchPrfRow 0#128 h u) a mem i
+  simp only [patchPrfRow,off a ne]
+theorem root_ord (i : Pair) : ordinaryKey (rootKey i) :=
+ ⟨core_away (root_core i),core_noPrf (root_core i)⟩
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+theorem general_order {q : Query} (ok : ordinaryKey q)
+    {g h : World} (off : ∀ a,a ≠ q→ g a=h a)
+    (s t : Message→ Option Signature) (A : Key→ SignAdv) (p k : Key) (Q u : Nat)
+    (sign : ∀ m,t m=s m) (key : p=k)
+    (miss : q ∉ paidQueries (events h s (A k) Q u)) :
+    events g t (A p) Q u=events h s (A k) Q u:=by
+  rw [funext sign,key]
+  exact missed_events ok off _ _ _ _ miss
+theorem missed_ordered {q : Query} (ok : ordinaryKey q)
+    {seed : Key} {x y : PairWorld} (A : Key→ SignAdv) (Q : Nat)
+    (off : ∀ a,a ≠ q→ y.1 a=x.1 a)
+    (key : (play y.1 (Frozen.generate (mkSecret seed 0#128))).2=(play x.1 (Frozen.generate (mkSecret seed 0#128))).2)
+    (sign : sameAnswer seed x y)
+    (miss : q ∉ paidQueries (ordered seed x A Q)) :
+    ordered seed y A Q=ordered seed x A Q:=by
+  rw [ordered,ordered]
+  rw [ordered] at miss
+  exact general_order ok off _ _ A _ _ Q _ sign key miss
+def tape (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :=
+ let out:=ordered seed x A Q
+ paidQueries out ++ verifyQueries (play x.1 (Frozen.generate (mkSecret seed 0#128))).2 x.1 out.1
+theorem missed_tape {q : Query} (ok : ordinaryKey q)
+    {seed : Key} {x y : PairWorld} (A : Key→ SignAdv) (Q : Nat)
+    (off : ∀ a,a ≠ q→ y.1 a=x.1 a)
+    (key : (play y.1 (Frozen.generate (mkSecret seed 0#128))).2=(play x.1 (Frozen.generate (mkSecret seed 0#128))).2)
+    (sign : sameAnswer seed x y)
+    (miss : q ∉ tape seed A Q x) :
+    tape seed A Q y=tape seed A Q x:=by
+  rw [tape] at miss
+  obtain ⟨md,mv⟩:=not_or.mp (mt List.mem_append.mpr miss)
+  have eq:=missed_ordered (seed:=seed) (x:=x) (y:=y) ok A Q off key sign md
+  have ev:=missed_verify off ((play x.1 (Frozen.generate (mkSecret seed 0#128))).2) (ordered seed x A Q).1 mv
+  rw [tape,tape]
+  exact congrArg₂ List.append (congrArg paidQueries eq)
+    ((congrArg₂ (fun (k : Key) (ans : Answered)=>verifyQueries k y.1 ans.1) key eq).trans ev)
+theorem tape_mem_iff {q : Query} (ok : ordinaryKey q)
+    {seed : Key} {x y : PairWorld} (A : Key→ SignAdv) (Q : Nat)
+    (off : ∀ a,a ≠ q→ y.1 a=x.1 a)
+    (key : (play y.1 (Frozen.generate (mkSecret seed 0#128))).2=(play x.1 (Frozen.generate (mkSecret seed 0#128))).2)
+    (sign : sameAnswer seed x y) :
+    q ∈ tape seed A Q y ↔ q ∈ tape seed A Q x:=by
+  constructor
+  · intro m
+    by_contra h
+    exact h ((missed_tape ok A Q off key sign h) ▸ m)
+  · intro m
+    by_contra h
+    have eq:=missed_tape (x:=y) (y:=x) ok A Q (fun a d=>(off a d).symm) key.symm (fun m=>(sign m).symm) h
+    exact h (eq ▸ m)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+def rootMarker (seed : Key) (u : World) (A : Key→ SignAdv) (Q : Nat)
+  (q : Query) (g : World) : Option Key :=
+ if q=canonical seed g then none
+ else if worksAt seed (g,u)∧q ∈ tape seed A Q (g,u) then
+  some (pkOf (g (canonical seed g))) else none
+theorem rootMarker_inert (seed : Key) (u : World) (A : Key→ SignAdv) (Q : Nat)
+   (i : Pair) : InvarAt (rootKey i) (rootMarker seed u A Q (rootKey i)):=by
+ intro g v
+ let q:=rootKey i
+ let h:=put g q v
+ have off : ∀ a,a ≠ q→ h a=g a:=fun _ ne=>if_neg ne
+ have same:=root_inert seed i off
+ by_cases own : q=canonical seed g
+ · have own' := own.trans same.symm
+   exact (if_pos own' : rootMarker seed u A Q q h = none).trans
+     (if_pos own : rootMarker seed u A Q q g=none).symm
+ have val : h (canonical seed h)=g (canonical seed g) :=
+   (congrArg h same).trans (off _ (Ne.symm own))
+ have pub:=(key_value seed h).trans ((congrArg pkOf val).trans (key_value seed g).symm)
+ have sign:=signer_inert seed u i off
+ have works:=same_works seed (g,u) (h,u) sign
+ have viewed' := tape_mem_iff (x:=(g,u)) (y:=(h,u)) (seed:=seed)
+   (root_ord i) A Q off pub sign
+ have own' : q ≠ canonical seed h := fun e => own (e.trans same)
+ change rootMarker seed u A Q q h=rootMarker seed u A Q q g
+ unfold rootMarker
+ rw [if_neg own',if_neg own]
+ exact if_ctx_congr (and_congr works viewed') (fun _=>congrArg some (congrArg pkOf val))
+   (fun _=>rfl)
+theorem root_in_log (seed : Key) (A : Key→ SignAdv) (Q : Nat) (i : Pair) :
+  rootKey i ∈ loggedDomain seed A Q :=
+ one_block_in_stoppedDomain seed (embedGameAdv A) Q (rootKey i).2
+theorem root_price_one (seed : Key) (z u : World) (A : Key→ SignAdv) (Q : Nat)
+  (q : Query) (isRoot : ∃ i,q=rootKey i) :
+  2^128 * wsum (loggedWorlds seed z A Q)
+   (fun g=>if rootMarker seed u A Q q g=some (pkOf (g q)) then 1 else 0) =
+  wsum (loggedWorlds seed z A Q)
+   (fun g=>if (rootMarker seed u A Q q g).isSome then 1 else 0):=by
+ obtain ⟨i,rfl⟩:=isRoot
+ exact wsum_uniform_target pkExtract (A156.Support.balanced z (root_in_log seed A Q i))
+  (invarAt_const _ 1) (rootMarker_inert seed u A Q i)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open A156.Frozen
+def isRoot (q : Query) := ∃ i,q=rootKey i
+def rootDomain (seed : Key) (A : Key→ SignAdv) (Q : Nat) : List Query :=
+ (dedup (loggedDomain seed A Q)).filter (fun q=>decide (isRoot q))
+theorem rootDomain_mem (seed : Key) (A : Key→ SignAdv) (Q : Nat) (q : Query) :
+  q ∈ rootDomain seed A Q ↔ isRoot q:=by
+ unfold rootDomain
+ rw [List.mem_filter,mem_dedup,decide_eq_true_iff]
+ refine ⟨fun t=>t.2,fun t=>⟨?_,t⟩⟩
+ obtain ⟨i,rfl⟩:=t
+ exact root_in_log seed A Q i
+theorem rootDomain_nd (seed : Key) (A : Key→ SignAdv) (Q : Nat) :
+  (rootDomain seed A Q).Nodup :=
+ (nodup_dedup _).sublist List.filter_sublist
+def touch (seed : Key) (A : Key→ SignAdv) (Q : Nat) (q : Query) (x : PairWorld) :=
+ (rootMarker seed x.2 A Q q x.1).isSome=true
+def contact (seed : Key) (A : Key→ SignAdv) (Q : Nat) (q : Query) (x : PairWorld) :=
+ rootMarker seed x.2 A Q q x.1=some (pkOf (x.1 q))
+theorem by_decision (P : Prop) (a b : Decidable P) :
+  @ite Nat P a 1 0 = @ite Nat P b 1 0 :=
+ congrArg (fun d : Decidable P => @ite Nat P d 1 0) (Subsingleton.elim a b)
+theorem root_trial_pair_price (seed : Key) (z : World) (A : Key→ SignAdv) (Q : Nat)
+   (q : Query) (atRoot : isRoot q) :
+   2^128 * mass (publicWorlds seed z A Q) (contact seed A Q q) =
+     mass (publicWorlds seed z A Q) (touch seed A Q q):=by
+ rw [← wsum_ind_eq_mass,← wsum_ind_eq_mass,publicWorlds,wsum_prodList_swap,
+   wsum_prodList_swap,← wsum_mul_left]
+ apply wsum_congr
+ intro u _
+ refine Eq.trans ?_ ((root_price_one seed z u A Q q atRoot).trans ?_)
+ · apply congrArg (fun v : Nat=>2^128*v)
+   apply wsum_congr
+   intro g _
+   exact by_decision _ _ _
+ · apply wsum_congr
+   intro g _
+   exact by_decision _ _ _
+def queriedRoots (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :=
+ marked (rootDomain seed A Q) (touch seed A Q) x
+def rootLoss (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) : Prop :=
+ worksAt seed x ∧ ∃ (m : Message) (sig : Signature) (salt : Salt) (final : Pair),
+  (ordered seed x A Q).1=some (m,sig) ∧
+  rootKey final ∈ publicCheckQs x.1 seed (salt,m) sig ∧
+  rootKey final ≠ canonical seed x.1 ∧
+  pkOf (x.1 (rootKey final))=pkOf (x.1 (canonical seed x.1))
+theorem submitted_in_tape (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld)
+  (m : Message) (sig : Signature) (salt : Salt)
+  (out : (ordered seed x A Q).1=some (m,sig))
+  (q : Query) (mem : q ∈ publicCheckQs x.1 seed (salt,m) sig) :
+  q ∈ tape seed A Q x:=by
+ apply List.mem_append.mpr
+ right
+ rw [out,verifyQueries]
+ exact mem
+theorem cover_root (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld)
+  (hit : rootLoss seed A Q x) :
+  ∃ q ∈ rootDomain seed A Q,contact seed A Q q x:=by
+ obtain ⟨hw,m,sig,salt,i,out,mem,ne,eq⟩:=hit
+ have ptr:=submitted_in_tape seed A Q x m sig salt out _ mem
+ refine ⟨rootKey i,(rootDomain_mem ..).mpr ⟨i,rfl⟩,?_⟩
+ unfold contact rootMarker
+ rw [if_neg ne,if_pos (show worksAt seed (x.1,x.2)∧_ from ⟨hw,ptr⟩),eq]
+theorem bill_roots (seed : Key) (z : World) (A : Key→ SignAdv) (Q : Nat) :
+  2^128 * mass (publicWorlds seed z A Q) (rootLoss seed A Q) ≤
+   wsum (publicWorlds seed z A Q) (fun x=>(queriedRoots seed A Q x).length) :=
+ marked_bill _ (rootDomain seed A Q) _ (contact seed A Q) (touch seed A Q)
+  (fun q mem=>root_trial_pair_price seed z A Q q ((rootDomain_mem ..).mp mem)) _
+  (fun x _ h=>cover_root seed A Q x h)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open A156.Frozen
+theorem touch_iff (seed : Key) (A : Key→ SignAdv) (Q : Nat) (q : Query) (x : PairWorld) :
+   touch seed A Q q x ↔
+   q ≠ canonical seed x.1∧worksAt seed x∧q ∈ tape seed A Q x:=by
+ unfold touch rootMarker
+ split
+ · rename_i eq
+   exact ⟨fun h=>(by cases h),fun h=>False.elim (h.1 eq)⟩
+ · rename_i ne
+   split
+   · rename_i ok
+     exact ⟨fun _=>⟨ne,ok⟩,fun _=>rfl⟩
+   · rename_i bad
+     exact ⟨fun h=>(by cases h),fun h=>False.elim (bad h.2)⟩
+theorem verify_length (pk : Key) (g : World) (answer : Option (Message × Signature)) :
+  (verifyQueries pk g answer).length ≤ 2249:=by
+ cases answer with
+ | none=>exact Nat.zero_le _
+ | some z =>
+  rw [verifyQueries,Auth.requests,List.length_map]
+  exact (Frozen.verify_cost g pk z.1 z.2).1
+theorem tape_budget (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :
+  (tape seed A Q x).length ≤ ordinary seed A Q (a156SignCap Q) x + 2249:=by
+ have cnt:=(census_ordered seed x A Q).charged
+ rw [tape]
+ simp only [List.length_append,paidQueries,List.length_map,cnt]
+ exact Nat.add_le_add_left (verify_length ..) _
+def family (P : Query→ Prop) (qs : List Query):=qs.filter (fun q=>decide (P q))
+theorem charge_roots (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :
+   (queriedRoots seed A Q x).length ≤
+     if worksAt seed x then (family isRoot (tape seed A Q x)).length else 0:=by
+ by_cases hw : worksAt seed x
+ · rw [if_pos hw]
+   apply marked_cap _ _ _ (rootDomain_nd ..)
+   intro q m eq
+   exact List.mem_filter.mpr ⟨((touch_iff ..).mp eq).2.2,
+     decide_eq_true ((rootDomain_mem ..).mp m)⟩
+ · rw [if_neg hw]
+   apply marked_cap _ _ _ (rootDomain_nd ..) []
+   intro q _ eq
+   exact False.elim (hw ((touch_iff ..).mp eq).2.1)
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open OracleComp OracleSpec OracleComp.EvalDist
+open A156.DetachedPrices
+open scoped ENNReal BigOperators
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+theorem charge_table {X : Type} (xs : List X) (pos : 0 < xs.length)
+    (P : X→ Prop) (u : X→ Nat)
+    (bound : 2^128 * mass xs P ≤ wsum xs u) :
+    expectedValue (draw xs pos) (fun x=>rInd (P x)) ≤
+      expectedValue (draw xs pos) (fun x=>(u x : ℝ≥0∞) / ((2^128 : Nat) : ℝ≥0∞)):=by
+  rw [avg_fiber,draw_ev,sum_count,mul_comm,← div_eq_mul_inv]
+  apply fraction pos (Nat.mul_pos pos (by decide))
+  refine le_trans (le_of_eq ?_) (Nat.mul_le_mul_right xs.length bound)
+  ac_rfl
+theorem charge_trial (z : World) (A : Key→ SignAdv) (Q : Nat)
+  (loss : Key→ PairWorld→ Prop) (used : Key→ PairWorld→ Nat)
+  (charge : ∀ seed,
+   2^128 * mass (publicWorlds seed z A Q) (loss seed) ≤
+       wsum (publicWorlds seed z A Q) (used seed)) :
+  expectedValue (trial z A Q) (fun x=>rInd (loss x.1 x.2)) ≤
+  expectedValue (trial z A Q) (fun x=>(used x.1 x.2 : ℝ≥0∞) / ((2^128 : Nat) : ℝ≥0∞)):=by
+ unfold trial
+ rw [expectedValue_bind,expectedValue_bind]
+ refine expectedValue_mono _ (fun seed => ?_)
+ rw [expectedValue_bind,expectedValue_bind]
+ simp only [expectedValue_pure]
+ exact charge_table _ (Guess.positive ..) _ _ (charge seed)
+def rootSlots (A : Key→ SignAdv) (Q : Nat) (sx : Trial) : Nat :=
+ if worksAt sx.1 sx.2 then (family isRoot (tape sx.1 A Q sx.2)).length else 0
+theorem trial_root_bound (z : World) (A : Key→ SignAdv) (Q : Nat) :
+  expectedValue (trial z A Q) (fun sx=>rInd (rootLoss sx.1 A Q sx.2)) ≤
+  expectedValue (trial z A Q) (fun sx=>a156Strike * (rootSlots A Q sx : ℝ≥0∞)):=by
+ have hit:=charge_trial z A Q (fun seed=>rootLoss seed A Q)
+  (fun seed x=>(queriedRoots seed A Q x).length) (fun seed=>bill_roots seed z A Q)
+ apply le_trans hit
+ refine expectedValue_mono _ (fun sx => ?_)
+ rw [div_eq_mul_inv,mul_comm,Nat.cast_pow,Nat.cast_ofNat]
+ exact mul_le_mul' Guess.key_price (Nat.cast_le.mpr (charge_roots sx.1 A Q sx.2))
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.R97Bridge A156.DetachedPrices A156.Guess
+open scoped ENNReal
+theorem tiny_fee :
+  (2249:ℚ) * A156.Frozen.strike ≤ (381615:ℚ) * A156.Frozen.hit:=by decide +kernel
+theorem late_fee :
+  (3374:ℚ) * A156.Frozen.strike ≤
+   (8755824:ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by decide +kernel
+theorem parts_positive :
+  0 < A156.Frozen.strike∧0 < A156.Frozen.foreignHalf∧0 < A156.Frozen.foreignRoot :=
+ by decide +kernel
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.R97Bridge A156.DetachedPrices A156.Guess
+open scoped ENNReal
+open A156.Frozen
+attribute [local irreducible] foreignHalf foreignRoot strike hit
+theorem strike_q : a156StrikeQ=strike / (2:ℚ)^127:=by unfold strike; rfl
+theorem charge_of_q (Q : Nat) (v : ℚ) :
+  charge Q v=ofQ ((Q:ℚ)*v / (2:ℚ)^127):=by
+ rw [mul_div_assoc,ofQ_mul (by positivity : (0:ℚ) ≤ (Q:ℚ)),ofQ_nat]
+ rfl
+theorem fee_units (Q n m : Nat) (v : ℚ) (hv : 0 ≤ v)
+  (budget : m ≤ Q) (cost : (n:ℚ)*strike ≤ (m:ℚ)*v) :
+  a156Strike * (n:ℝ≥0∞) ≤ charge Q v:=by
+ have c:=cost.trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr budget) hv)
+ rw [mul_comm,a156Strike,strike_q,← ofQ_nat n,
+  ← ofQ_mul (by positivity : (0:ℚ) ≤ (n:ℚ)),← mul_div_assoc,charge_of_q]
+ exact ofQ_mono (div_le_div_of_nonneg_right c (by positivity))
+def halfRate : ℚ := strike * (foreignHalf / 2)
+def rootRate : ℚ := strike * foreignRoot
+theorem rate_facts : 0 ≤ halfRate∧0 ≤ rootRate∧hit=halfRate + rootRate:=by
+ obtain ⟨hs,hh,hr⟩:=parts_positive
+ unfold halfRate rootRate
+ refine ⟨by positivity,by positivity,?_⟩
+ unfold hit
+ exact (mul_add strike (foreignHalf/2) foreignRoot)
+theorem fee_small {Q : Nat} (h : 381615 ≤ Q) :
+    a156Strike * 2249 ≤ charge Q hit:=by
+  obtain ⟨hh,hr,e⟩:=rate_facts
+  have a := fee_units Q 2249 381615 hit (by rw [e]; exact add_nonneg hh hr)
+    h (by simp only [Nat.cast_ofNat]; exact tiny_fee)
+  simpa only [Nat.cast_ofNat] using a
+theorem fee_large {Q : Nat} (h : 8755824 ≤ Q) :
+    a156Strike * 3374 + charge Q halfRate ≤ charge Q hit:=by
+  obtain ⟨hh,hr,e⟩:=rate_facts
+  have a:=fee_units Q 3374 8755824 rootRate hr h
+    (by simp only [Nat.cast_ofNat]; exact late_fee)
+  rw [e,charge_add Q hh hr,add_comm]
+  simp only [Nat.cast_ofNat] at a
+  exact add_le_add_right a _
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open OracleComp OracleSpec OracleComp.EvalDist
+open A156.DetachedPrices
+open scoped ENNReal BigOperators
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+open A156.G2.Schedule
+open A156.R97Prob
+theorem trial_context (z : World) (A : Key→ SignAdv) (Q : Nat) (f : Base→ ℝ≥0∞) :
+  expectedValue (trial z A Q) (fun sx=>f (sx.1,sx.2.1)) =
+  expectedValue (context z Q A) f:=by
+ unfold trial context
+ simp only [expectedValue_bind,expectedValue_pure]
+ congr 1
+ funext seed
+ unfold publicWorlds
+ rw [expectedValue_draw_prodList _ _ (loggedWorlds_nonempty seed z A Q) (prfRowWorlds_nonempty z)]
+ congr 1
+ funext g
+ exact ShrincsGolfCandidate.Bgs4.Ext2899.R97.ev_const (draw (prfRowWorlds z) (prfRowWorlds_nonempty z)) (f (seed,g))
+def verifyExtra (Q : Nat) : ℝ≥0∞ :=
+ if 8755824 ≤ Q then a156Strike*3374 else a156Strike*2249
+def residualHalf (Q : Nat) : ℝ≥0∞ :=
+ if 8755824 ≤ Q then charge Q halfRate else 0
+theorem allowance (Q : Nat) (lo : 381615 ≤ Q) :
+   verifyExtra Q + residualHalf Q ≤ charge Q Frozen.hit:=by
+ by_cases h : 8755824 ≤ Q
+ · simpa only [verifyExtra,residualHalf,if_pos h] using fee_large h
+ · simpa only [verifyExtra,residualHalf,if_neg h,add_zero] using fee_small lo
+def ifWorking (p : ℝ≥0∞) (sx : Trial):=if worksAt sx.1 sx.2 then p else 0
+end A156.Hazard
+end
+end
+section
+noncomputable section
+namespace A156.Hazard
+open A156.Flow A156.Window A156.Trace A156.Sampling A156.Frequency A156.Support
+open A156.Early.KeyHiding A156.Early.Weighted A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.Guess A156.PublicAuth A156.Detach A156.Paid A156.R97Proj
+open A156.R97Bridge
+open scoped Classical
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Frozen.retained
+open OracleComp OracleSpec OracleComp.EvalDist
+open A156.DetachedPrices
+open scoped ENNReal BigOperators
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+open A156.G2.Schedule A156.R97Prob
+def canHalf (Q : Nat) : Prop:=1903440 ≤ Q
+def reserveHalf (Q : Nat):=if canHalf Q then charge Q halfRate else 0
+def reserveVerify (Q : Nat):=if canHalf Q then a156Strike * 3374 else a156Strike * 2249
+end A156.Hazard
+end
+end
+

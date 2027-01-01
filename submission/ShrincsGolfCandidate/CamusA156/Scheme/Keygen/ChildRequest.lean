@@ -311,7 +311,7 @@ theorem peep {res : Result} (a : placed k) (code : run k n=some res) (pc : s.pc=
   · intro j lo hi
     exact keep _ (by interval_cases j <;> decide)
 structure Line (tip : Bool) (s : MachineState) (idx n : Nat) (v : Node) : Prop where
- fits : idx+n < 197430
+ fits : idx+n < 150810
  eq0 : s.getReg .x10=0
  todo : s.getReg .x11=word (n+1)
  limit : s.getReg (boundReg tip)=word (idx+n+1)
@@ -351,7 +351,7 @@ variable {h : Hash} {c : Ctx} {l r : Tr} {state : St} {e : Half}
 variable {I : Fill.Store p} {out : Fill.Status} {fuel fee : Nat}
 variable {u₀ v₀ : Node} {vs : List Node}
 variable {tip : Bool} {idx : Nat}
-theorem is_self (fits : idx+n < 197430) :
+theorem is_self (fits : idx+n < 150810) :
    (0#64-word (idx+n))+word (idx+1)=1#64 ↔ n=0:=by
  rw [← word_succ,← BitVec.add_assoc]
  have e : ((0#64-word (idx+n))+word idx)+1#64=1#64 ↔
@@ -554,12 +554,12 @@ theorem word_add32 (x y : Word) : (BinOp.w .add).eval x y =
 theorem word_small (h : n<2^31) : ((word n).setWidth 32).signExtend 64=word n:=by
  change ((word n).truncate 32).signExtend 64=_
  rw [Nodes.truncate,(smallWord n h).1]
-theorem dec32 (h : n < 197430) :
+theorem dec32 (h : n < 150810) :
   (BinOp.w .add).eval (word (n+1)) 0xffffffffffffffff#64=word n:=by
  rw [word_add32,word_pred,word_small (by omega)]
-theorem field_advance (fit : idx < 197430) :
+theorem field_advance (fit : idx < 150810) :
   Finish.field (word idx) 2107064 + 32#64=Finish.field (word (idx+1)) 2107064:=by
- have scaled (j : Nat) (h : j≤197430) :
+ have scaled (j : Nat) (h : j≤150810) :
    Finish.field (word j) 2107064=word (j*32+2107064):=by
   apply BitVec.eq_of_toNat_eq
   rw [Finish.field,word,word,BitVec.toNat_add,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,
@@ -571,7 +571,7 @@ theorem field_advance (fit : idx < 197430) :
  rw [word,word,word,← BitVec.ofNat_add]
  congr 1
  omega
-theorem flag_next (fit : idx+n < 197430) :
+theorem flag_next (fit : idx+n < 150810) :
    (BinOp.sltu.eval (word (idx+1)) (word (idx+n+1)) ^^^ 1#64) =
      if n=0 then 1#64 else 0#64:=by
  rw [BinOp.eval,BitVec.ult_eq_decide,word,word,BitVec.toNat_ofNat,BitVec.toNat_ofNat,
@@ -579,7 +579,7 @@ theorem flag_next (fit : idx+n < 197430) :
  by_cases e : n=0
  · rw [if_pos e,decide_eq_false (by omega : ¬idx+1 < idx+n+1)];rfl
  · rw [if_neg e,decide_eq_true (by omega : idx+1 < idx+n+1)];rfl
-theorem small_zero (h : n < 197430) : word n=0#64 ↔ n=0:=by
+theorem small_zero (h : n < 150810) : word n=0#64 ↔ n=0:=by
  rw [BitVec.toNat_eq,word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
  rfl
 end A156.KG.Child
@@ -631,7 +631,7 @@ theorem shift (r : Line tip s idx n v₀) (pc : s.pc=atPC tip 10600) :
  · intro j lo hi
    cases tip <;> interval_cases j <;> rfl
  · rw [test,cnt]
-   simp only [beq_iff_eq,small_zero (show n<197430 by omega)]
+   simp only [beq_iff_eq,small_zero (show n<150810 by omega)]
 theorem forward (r : Line tip s idx (n+1) v₀) (pc : s.pc=atPC tip 10600) :
    Quiet s (stepOn tip s) 6∧(stepOn tip s).pc=atPC tip 10624 ∧
      Line tip (stepOn tip s) (idx+1) n v₀ := by
@@ -747,7 +747,7 @@ def baseReg (tip : Bool) : Reg:=if tip then .x15 else .x17
 def bankReg (tip : Bool) : Reg:=if tip then .x17 else .x13
 def tagReg (tip : Bool) : Reg:=if tip then .x16 else .x5
 structure StartScan (tip : Bool) (s : MachineState) (idx n : Nat) (v : Node) : Prop where
- fits : idx+n < 197430
+ fits : idx+n < 150810
  count : s.getReg .x11=word (n+1)
  base : s.getReg (baseReg tip)=word idx
  raw : s.getReg (tagReg tip)=word (idx+n) <<< (32:Nat)
@@ -785,7 +785,7 @@ theorem guard_entry (r : StartScan tip s idx n v₀) (pc : s.pc=atPC tip 10536) 
  · cases tip <;> exact r.lo
  · cases tip <;> exact r.hi
 def zext (v : Word):=(v <<< (32:Nat)) >>> (32:Nat)
-theorem zext_word (lim : n≤197430) : zext (word n)=word n:=by
+theorem zext_word (lim : n≤150810) : zext (word n)=word n:=by
  apply BitVec.eq_of_toNat_eq
  rw [zext,BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,Nat.shiftRight_eq_div_pow]
  simp only [word,BitVec.toNat_ofNat]
@@ -1006,7 +1006,7 @@ structure Readout (tip : Bool) (s : MachineState) (idx n : Nat) (L R : U32)
 structure Before (tip : Bool) (s : MachineState) (k idx n : Nat) (L R : U32) : Prop where
  pc : s.pc=after tip 10412
  id : k < 512
- fits : idx+n < 197430
+ fits : idx+n < 150810
  seen : cursorField s k 7=small n
  base : cursorField s k 5=small idx
  ptrSeen : s.getReg .x8=cellAt .key k 7
@@ -1159,7 +1159,7 @@ theorem priced (pc : s.pc=after tip 10428)
    have eq : (compute tip s).getReg (frameReg j)=s.getReg (frameReg j):=by
      cases tip <;> interval_cases j <;> rfl
    exact eq.trans (save.pass j lo hi)
-theorem offset (lim : k<197430) :
+theorem offset (lim : k<150810) :
   (word k <<< (32:Nat)) >>> (27:Nat)=word k <<< (5:Nat):=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,BitVec.toNat_shiftLeft,
@@ -1167,7 +1167,7 @@ theorem offset (lim : k<197430) :
   word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : k<2^64),
   Nat.mod_eq_of_lt (by omega : k*2^32<2^64),Nat.mod_eq_of_lt (by omega : k*2^5<2^64)]
  omega
-theorem computed (a : Readout tip s idx n L R) (lim : idx+n < 197430) :
+theorem computed (a : Readout tip s idx n L R) (lim : idx+n < 150810) :
    (compute tip s).getReg (dstReg tip)=Finish.entry (word (idx+n)) ∧
    (compute tip s).getReg (tagReg tip)=word (idx+n) <<< (32:Nat) ∧
    (compute tip s).getReg (bankReg tip)=2107048#64:=by
@@ -1220,7 +1220,7 @@ theorem values (reply : AnswerAt s b ans) (sp : s.getReg .x2=word b) :
  rw [sp] at low high
  rw [low,high,← pos,← pos,← pos,magic_ok,reply.x,reply.y,reply.z]
  exact ⟨(Chain.project120 ans).1,(Chain.project120 ans).2.1⟩
-theorem projected (r : Readout tip s idx n L R) (cap : idx+n < 197430)
+theorem projected (r : Readout tip s idx n L R) (cap : idx+n < 150810)
    (reply : AnswerAt s b ans) (sp : s.getReg .x2=word b) :
    Insertion tip (compute tip s) idx n (project 120 ans) L R:=by
  obtain ⟨ptr,tag,store⟩:=computed r cap
@@ -1261,39 +1261,39 @@ variable {s t u a : MachineState} {k j d i b n m idx : Nat}
 variable {x y : Node} {v w : Word} {ans : Answer} {tip : Bool}
 variable {L R : U32}
 def atRec (k j : Nat):=Finish.entry (word k) + word j
-theorem rec_addr (h : k<197430) (hj : j<32) :
+theorem rec_addr (h : k<150810) (hj : j<32) :
   (atRec k j).toNat=2107048+32*k+j:=by
  rw [atRec,Finish.entry,Finish.field,word,word,BitVec.toNat_add,BitVec.toNat_add,
   BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,BitVec.toNat_ofNat,BitVec.toNat_ofNat,
   BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show k<2^64 by omega),
   Nat.mod_eq_of_lt (show k*2^5<2^64 by omega)]
  omega
-theorem rec_bound (h : k<197430) (hj : j<32) :
+theorem rec_bound (h : k<150810) (hj : j<32) :
   2107048 ≤ (atRec k j).toNat∧(atRec k j).toNat < 8424808:=by
  rw [rec_addr h hj];omega
-theorem rec_align32 (h : k<197430) (hj : j<32) (a : j%4=0) :
+theorem rec_align32 (h : k<150810) (hj : j<32) (a : j%4=0) :
   (atRec k j).toNat%4=0:=by rw [rec_addr h hj];omega
-theorem rec_safe32 (h : k<197430) (hj : j<32) (a : j%4=0) :
+theorem rec_safe32 (h : k<150810) (hj : j<32) (a : j%4=0) :
   accessValid (atRec k j) 4=true:=by
  simp only [accessValid,rangeValid,Bool.and_eq_true,decide_eq_true_eq,rec_addr h hj]
  change 2107048+32*k+j+4 ≤ 16777216∧_
  omega
-theorem rec_safe64 (h : k<197430) (hj : j<32) (a : j%8=0) :
+theorem rec_safe64 (h : k<150810) (hj : j<32) (a : j%8=0) :
   accessValid (atRec k j) 8=true:=by
  simp only [accessValid,rangeValid,Bool.and_eq_true,decide_eq_true_eq,rec_addr h hj]
  change 2107048+32*k+j+8 ≤ 16777216∧_
  omega
-theorem rec_link (h : k<197430) (hl : j=24∨j=28) :
+theorem rec_link (h : k<150810) (hl : j=24∨j=28) :
   alignToDword (atRec k j)=atRec k 24:=by
  apply BitVec.eq_of_toNat_eq
  rw [alignToDword_toNat,rec_addr h (by omega),rec_addr h (by decide)]
  omega
 theorem rec_zero (k : Nat) : atRec k 0=Finish.entry (word k):=BitVec.add_zero _
-theorem rec_ok (h : k<197430) : Readable (Finish.entry (word k)) :=
+theorem rec_ok (h : k<150810) : Readable (Finish.entry (word k)) :=
  ⟨rec_safe64 h (show 16<32 by decide) (by decide),
   rec_safe64 h (show 8<32 by decide) (by decide),
   rec_safe64 h (show 0<32 by decide) (by decide)⟩
-theorem rec_identity (h : k<197430) (u : i<197430) (hj : j<32) (hm : m<32)
+theorem rec_identity (h : k<150810) (u : i<150810) (hj : j<32) (hm : m<32)
   (e : atRec i m=atRec k j) : i=k∧m=j:=by
  have q:=congrArg BitVec.toNat e
  rw [rec_addr h hj,rec_addr u hm] at q
@@ -1302,7 +1302,7 @@ theorem frame_safe (sp : Child.Space b) (lo : 10≤j) (hi : j<14) :
   15704888 ≤ (frameAt (b+96) j).toNat:=by
  have:=sp.low
  rw [sp.above.addr hi];omega
-theorem outside_record (h : k<197430) (x : Word) (safe : x.toNat<2107048∨8424808≤x.toNat)
+theorem outside_record (h : k<150810) (x : Word) (safe : x.toNat<2107048∨8424808≤x.toNat)
   (j : Nat) (hj : j<32) : x≠atRec k j:=by
  intro e
  rw [e] at safe
@@ -1458,7 +1458,7 @@ structure PairAt (s : MachineState) (k : Nat) (L R : U32) : Prop where
  left : s.getWord32 (atRec k 24)=L
  right : s.getWord32 (atRec k 28)=R
 structure Typed (s : MachineState) (k : Nat) (x : Node) (L R : U32) : Prop where
- valid : k<197430
+ valid : k<150810
  record : Rec s (word k) x
  pair : PairAt s k L R
 theorem adjacent (u v : Word) (l : u.toNat%4=0) (r : v.toNat%4=0) (ne : u≠v)
@@ -1473,7 +1473,7 @@ theorem pair_frame (u v : Word) (q : t.mem=(put32 s u L i).mem)
    (put32 t v R j).getMem x=s.getMem x :=
  (away32 (show x≠alignToDword v by rw [g];exact ne)).trans
    ((congrFun q x).trans (away32 (s:=s) (x32:=L) (k:=i) (by rw [m];exact ne)))
-theorem write_plain (h : k<197430) (q : t.mem=(put32 s (atRec k 24) L i).mem) :
+theorem write_plain (h : k<150810) (q : t.mem=(put32 s (atRec k 24) L i).mem) :
   PairAt (put32 t (atRec k 28) R j) k L R ∧
   ∀ x,x≠atRec k 24→ (put32 t (atRec k 28) R j).getMem x=s.getMem x:=by
  have p:=rec_align32 h (show 24 < 32 by decide) (by decide)
@@ -1482,12 +1482,12 @@ theorem write_plain (h : k<197430) (q : t.mem=(put32 s (atRec k 24) L i).mem) :
   (by decide : 24≠(28:Nat)) (rec_identity (j:=28) (m:=24) h h (by decide) (by decide) e).2
  have ok:=adjacent (R:=R) (j:=j) _ _ p w ne q
  exact ⟨⟨ok.1,ok.2⟩,pair_frame _ _ q (rec_link h (by decide)) (rec_link h (by decide))⟩
-theorem write_links (h : k<197430) :
+theorem write_links (h : k<150810) :
   PairAt (linked tip s k L R) k L R ∧
   ∀ x,x≠atRec k 24→ (linked tip s k L R).getMem x=s.getMem x:=by
  have q : (both tip s k L).mem=(first tip s k L).mem:=by cases tip <;> rfl
  exact write_plain (i:=lowPC tip) (j:=highPC tip) (R:=R) (L:=L) (s:=s) (t:=both tip s k L) h q
-theorem link_saves (h : k<197430) (room : Child.Space b) (sv : Child.Saved b a s) :
+theorem link_saves (h : k<150810) (room : Child.Space b) (sv : Child.Saved b a s) :
    Child.Saved b a (linked tip s k L R):=by
  refine ⟨by cases tip <;> exact sv.sp,?_,?_⟩
  · intro j lo hi
@@ -1499,7 +1499,7 @@ theorem link_saves (h : k<197430) (room : Child.Space b) (sv : Child.Saved b a s
    have eq : (linked tip s k L R).getReg (frameReg j)=s.getReg (frameReg j):=by
      cases tip <;> interval_cases j <;> rfl
    exact eq.trans (sv.pass j lo hi)
-theorem immutable_value (_h : k<197430) (stored : Rec s (word k) x)
+theorem immutable_value (_h : k<150810) (stored : Rec s (word k) x)
   (protect : ∀ j,j≤16→ t.getMem (atRec k j)=s.getMem (atRec k j)) :
   Rec t (word k) x:=by
  have low:=protect 0 (by decide)
@@ -1509,7 +1509,7 @@ theorem immutable_value (_h : k<197430) (stored : Rec s (word k) x)
  exact congrArg₂ (fun y z=>Triple.mk _ y z) (protect 8 (by decide)) (protect 16 (by decide))
 theorem save_result (r : Insertion tip s idx n x L R) :
   Typed (linked tip (deposit tip s) (idx+n) L R) (idx+n) x L R:=by
- have cap : (word (idx+n)).toNat<197430:=by
+ have cap : (word (idx+n)).toNat<150810:=by
   have:=r.fits
   rw [word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
   exact r.fits
@@ -1561,7 +1561,7 @@ theorem write_effect (h : k<512) (bump : Bump a s k n) (r : Insertion tip s idx 
  exact ⟨h,save_result r,(intact _ _ h (by decide)).trans bump.count,
    fun i j hi hj ne=>(intact i j hi hj).trans (bump.same i j hi hj ne),
    fun v ne ok=>(rest r ok).trans (bump.far v ne)⟩
-theorem Inserted.keep (r : Inserted s t k idx n x L R) (h : i<197430)
+theorem Inserted.keep (r : Inserted s t k idx n x L R) (h : i<150810)
    (ne : i≠idx+n) (hj : j<32) : t.getMem (atRec i j)=s.getMem (atRec i j):=by
  apply r.other
  · intro e
@@ -1571,7 +1571,7 @@ theorem Inserted.keep (r : Inserted s t k idx n x L R) (h : i<197430)
    omega
  · intro m hm eq
    exact ne (rec_identity (k:=idx+n) (j:=m) (m:=j) r.new.valid h hm hj eq).1
-theorem Inserted.original (r : Inserted s t k idx n x L R) (h : i<197430)
+theorem Inserted.original (r : Inserted s t k idx n x L R) (h : i<150810)
   (ne : i≠idx+n) (old : Rec s (word i) y) : Rec t (word i) y :=
  immutable_value h old (fun _ hj=>r.keep h ne (by omega))
 theorem Inserted.typed {L' R' : U32} (r : Inserted s t k idx n x L R)
@@ -1738,11 +1738,11 @@ theorem Private.cursors (p : Private b s t) (r : Child.Space b) (hk : k<512) (hj
  unfold cursorField MachineState.getWord32
  rw [p _ (by left;omega)]
 theorem Private.old {vs : List Node} (p : Private b s t) (r : Child.Space b)
-    (fits : idx + vs.length ≤ 197430) (prev : Child.stores s idx vs) :
+    (fits : idx + vs.length ≤ 150810) (prev : Child.stores s idx vs) :
     Child.stores t idx vs:=by
   intro j y get
   have:=(List.getElem?_eq_some_iff.mp get).1
-  have fit : idx+j < 197430:=by omega
+  have fit : idx+j < 150810:=by omega
   apply immutable_value fit (prev _ _ get)
   intro k hk
   have:=(rec_bound fit (show k<32 by omega)).2

@@ -583,7 +583,7 @@ theorem getWord32_setByte_disjoint (s : MachineState) {a b : Word}
       omega
   · rw [MachineState.getMem_setMem_ne hwa]
 theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2748) (k : Nat) (hk : 8 * k < 203136) :
+  (sig : Bytes 2747) (k : Nat) (hk : 8 * k < 203136) :
   (before_read key sign m pk sig).getMem (word (0xfce680 + 8 * k)) =
    bytesToWordLE ((verifyImage.data.drop (8 * k)).take 8):=by
  let s:=start key sign m pk sig
@@ -603,21 +603,21 @@ theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : P
  exact at_start key sign m pk sig k hk
 def decodeDataWord (k : Nat) : Word :=
  match k with
- | 1=>0x1111111111111112#64
- | 3=>0x022447bfd92f497f#64
- | 4=>0x1a42a6aa8346b0ab#64
- | 7=>0x1745d1745d1745d2#64
- | 9=>0x09925e01aef9e28b#64
- | 10=>0x6279f0ff6c491681#64
- | 11=>0x0787878787878788#64
- | 12=>0xe4868468318e00a7#64
+ | 1=>0x1555555555555556#64
+ | 3=>0x0084289a7bffffff#64
+ | 4=>0x4bda12f684bda130#64
+ | 7=>0x2000000000000000#64
+ | 9=>0x2641ceccbd89cc2e#64
+ | 10=>0xe38e38e38e38e38f#64
+ | 11=>0x0924924924924925#64
+ | 12=>0xe58ad8cc713ac911#64
  | 13=>0x0147ae147ae147af#64
- | 14=>0x2e8ba2e8ba2e8ba3#64
- | 15=>0x0ecf56be69c8fde3#64
- | 18=>0xfd1689bb748187f1#64
+ | 14=>0x4000000000000000#64
+ | 15=>0x1c71c71c71c71c72#64
+ | 18=>0xddebbc99a7785564#64
  | 21=>0xe810e2e88ed592b5#64
- | 25=>0x316e66e69cc14c8d#64
- | 28=>0x2a66f5915531d91f#64
+ | 25=>0xad602b580ad602b6#64
+ | 28=>0x93f27dbbc4fae398#64
  | _=>0#64
 def decodeDataIndices : List Nat:=[1,3,4,7,9,10,11,12,13,14,15,18,21,25,28]
 theorem decodeDataWord_eq :
@@ -627,7 +627,7 @@ theorem decodeDataWord_eq :
 def DecodeConsts (s : MachineState) : Prop :=
  ∀ k ∈ decodeDataIndices,s.getMem (word (0xfce680 + 8 * k))=decodeDataWord k
 theorem decodeConsts_at_before_read (key sign : Image) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2748) :
+  (pk : PublicKey) (sig : Bytes 2747) :
   DecodeConsts (before_read key sign m pk sig):=by
  intro k hk
  have hlt : 8 * k < 203136:=by
@@ -711,7 +711,7 @@ private theorem savedCallee_prep (c : MachineState) (hsp : c.getReg .x2=word 0xf
         hm.2.2.2.2.2.1,hm.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.1,
         hm.2.2.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.2.2⟩
 theorem savedCallee_at_before_read (key sign : Image) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2748) :
+  (pk : PublicKey) (sig : Bytes 2747) :
   let c:=call (start key sign m pk sig)
   SavedCallee (before_read key sign m pk sig)
    (word 0xfcd450) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
@@ -734,12 +734,12 @@ theorem Steps.trans_eq {s t u : MachineState} {n₁ c₁ n₂ c₂ n c : Nat}
     (hn : n₁ + n₂ = n) (hc : c₁ + c₂ = c) :
     Steps verifyImage s n c u :=
   Steps.of_eq (h1.trans h2) hn hc
-theorem stored_sig_word (s : MachineState) (sig : Bytes 2748) (h : Stored s 80 sig)
+theorem stored_sig_word (s : MachineState) (sig : Bytes 2747) (h : Stored s 80 sig)
   (i : Nat) (hi : i < 687) :
   accessValid (word (80 + 4 * i)) 4=true ∧
   (s.getWord32 (word (80 + 4 * i))).toNat=srcWord (Codec.emit sig) i:=by
  have hl:=h.limb (by decide) (by decide) i (by omega)
- have hlen : (Codec.emit sig).length=2748:=Codec.octets_length _ _
+ have hlen : (Codec.emit sig).length=2747:=Codec.octets_length _ _
  have he:=Codec.load_value (Codec.emit sig) hlen
  rw [Codec.load_emit] at he
  refine ⟨hl.1,?_⟩
@@ -825,8 +825,8 @@ theorem _root_.A156.LinkedDecode.getReg_setReg_ite (s : MachineState) (r r' : Re
    · subst he; rw [if_neg h0,if_pos rfl,getReg_setReg_self s h0 v]
    · rw [if_neg h0,if_neg he,getReg_setReg_ne s (Ne.symm he) v]
 def decodeSlice : List (BitVec 32):=[
- 0xffc62283#32,0x00062303#32,0x01d2d29b#32,0x00331313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x0e076803#32,0x00000613#32,0x01d85813#32,0x15012623#32,0x0a810813#32,0x000038b7#32,0x9178889b#32,
+ 0xffc62283#32,0x00062303#32,0x0192d29b#32,0x00731313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
+ 0xff0610e3#32,0x0e076803#32,0x00000613#32,0x01985813#32,0x15012623#32,0x0a810813#32,0x000038b7#32,0x9178889b#32,
  0x00fce2b7#32,0x7282b283#32,0x234ce337#32,0x10030313#32,0xac599e37#32,0xa85e0e13#32,0x020e1e13#32,0x00006eb7#32,
  0xf10e8e93#32,0x00001f37#32,0xd21f0f1b#32,0x09c00f93#32,0x00410413#32,0x46b524b7#32,0x52348493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
@@ -836,16 +836,16 @@ def decodeSlice : List (BitVec 32):=[
  0x03e989b3#32,0x0119d993#32,0x03f989b3#32,0x413b09bb#32,0x013b8123#32,0x029a39b3#32,0x0349d993#32,0x013b81a3#32,
  0x00160613#32,0xf1788893#32,0xf5261ee3#32,0x0b412803#32,0x00100613#32,0x46081063#32,0x0ac16803#32,0x0b012883#32,
  0x00fce2b7#32,0x6982b283#32,0x02089893#32,0x0108e833#32,0x4502e263#32,0x00fce637#32,0x6f063603#32,0x02c83633#32,
- 0x00165613#32,0x00b00893#32,0x00fce2b7#32,0x6b82b283#32,0x03160333#32,0x4068033b#32,0x22668a23#32,0x02563333#32,
- 0x00fcee37#32,0x6f8e3e03#32,0x03130333#32,0x4066063b#32,0x22c68aa3#32,0x03c83633#32,0x40c80333#32,0x00135313#32,
- 0x00c30633#32,0x00665613#32,0x025632b3#32,0x031288b3#32,0x4116063b#32,0x00fce8b7#32,0x6d08b883#32,0x00fce2b7#32,
- 0x6882b283#32,0x22c68b23#32,0x03183633#32,0x00965613#32,0x025638b3#32,0x00489293#32,0x01160633#32,0x4056063b#32,
+ 0x00165613#32,0x00800893#32,0x00fce2b7#32,0x6b82b283#32,0x03160333#32,0x4068033b#32,0x22668a23#32,0x02563333#32,
+ 0x00fcee37#32,0x6f8e3e03#32,0x03130333#32,0x4066063b#32,0x22c68aa3#32,0x00685613#32,0x40c60333#32,0x00135313#32,
+ 0x00c30633#32,0x00900893#32,0x03c632b3#32,0x031288b3#32,0x4116063b#32,0x00fce8b7#32,0x6d08b883#32,0x00fce2b7#32,
+ 0x6882b283#32,0x22c68b23#32,0x03183633#32,0x00965613#32,0x025638b3#32,0x00c00293#32,0x025882b3#32,0x4056063b#32,
  0x00fce8b7#32,0x6a08b883#32,0x00fce2b7#32,0x6d82b283#32,0x22c68ba3#32,0x03183633#32,0x00b65613#32,0x025638b3#32,
- 0x02200293#32,0x025888b3#32,0x4116063b#32,0x00fce8b7#32,0x7488b883#32,0x00fce2b7#32,0x7102b283#32,0x22c68c23#32,
- 0x03183633#32,0x01165613#32,0x025838b3#32,0x01b8d893#32,0x02089293#32,0xab8f7337#32,0x9e330313#32,0x02031313#32,
- 0x0262b2b3#32,0x0272d293#32,0x00fce337#32,0x76033e03#32,0x0bf00e93#32,0x03d282b3#32,0x4058833b#32,0x03c838b3#32,
- 0x0208d893#32,0x563b52b7#32,0x8c32829b#32,0x025882b3#32,0x0262d293#32,0x00fcee37#32,0x6e0e3e03#32,0x0be00f13#32,
- 0x03e282b3#32,0x405882bb#32,0x03c838b3#32,0x02a8d893#32,0x03089e13#32,0x0ab90f37#32,0x03ee3e33#32,0x013e5e13#32,
+ 0x01c00293#32,0x025888b3#32,0x4116063b#32,0x00fce8b7#32,0x7488b883#32,0x00fce2b7#32,0x7102b283#32,0x22c68c23#32,
+ 0x03183633#32,0x01165613#32,0x025838b3#32,0x0198d893#32,0x02089293#32,0xaaaab337#32,0xaab30313#32,0x02031313#32,
+ 0x0262b2b3#32,0x0272d293#32,0x00fce337#32,0x76033e03#32,0x0c000e93#32,0x03d282b3#32,0x4058833b#32,0x03c838b3#32,
+ 0x0208d893#32,0x634c02b7#32,0x6352829b#32,0x025882b3#32,0x0262d293#32,0x00fcee37#32,0x6e0e3e03#32,0x0a500f13#32,
+ 0x03e282b3#32,0x405882bb#32,0x03c838b3#32,0x0288d893#32,0x03089e13#32,0x0aaabf37#32,0x03ee3e33#32,0x013e5e13#32,
  0x03de0e33#32,0x41c888b3#32,0x00010e37#32,0xfffe0e13#32,0x01c8f8b3#32,0x21068e13#32,0x08810e93#32,0x6a538393#32,
  0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fce3b7#32,0x6e83b383#32,0x027633b3#32,
  0x0c800e13#32,0x00452e83#32,0x03c383b3#32,0x00056e03#32,0x407603b3#32,0x020e9e93#32,0x00c52603#32,0x01ceee33#32,
@@ -858,17 +858,17 @@ def decodeSlice : List (BitVec 32):=[
  0x0134e4b3#32,0xf60406e3#32,0x00896903#32,0x4080043b#32,0x00891433#32,0x009464b3#32,0xf59ff06f#32,0x7e050513#32,
  0x1e178593#32,0x00068613#32,0x00052783#32,0xffc56e03#32,0xff856e83#32,0x03b79793#32,0x01be1e13#32,0x005ede93#32,
  0x01de6e33#32,0x01c7e7b3#32,0x00f63023#32,0x00850513#32,0x00860613#32,0xfcb51ae3#32,0x00000613#32,0x00fce537#32,
- 0x6c853503#32,0x00076583#32,0x00476783#32,0x00585813#32,0x02a83533#32,0x0055d593#32,0x03779813#32,0x01c85813#32,
- 0x00b865b3#32,0x20b6b023#32,0x00876583#32,0x2006b423#32,0x00c76803#32,0x0097d793#32,0x01759593#32,0x00f5e5b3#32,
- 0x03781793#32,0x00b7e5b3#32,0x24b6b023#32,0x01076583#32,0x02381793#32,0x02c7d793#32,0x01439393#32,0x0077e7b3#32,
- 0x01476383#32,0x24f6b423#32,0x01d85793#32,0x00359593#32,0x00f5e5b3#32,0x02339793#32,0x00b7e5b3#32,0x01876783#32,
- 0x24b6b823#32,0x01c76583#32,0x01d3d813#32,0x00379793#32,0x0107e7b3#32,0x03b59813#32,0x01885813#32,0x00f867b3#32,
- 0x02831313#32,0x0067e7b3#32,0x02076803#32,0x24f6bc23#32,0x02476783#32,0x0055d593#32,0x01b81813#32,0x00b865b3#32,
- 0x03b79813#32,0x02876303#32,0x00b865b3#32,0x26b6b023#32,0x0057d793#32,0x03331593#32,0x0185d593#32,0x02829293#32,
- 0x0057e7b3#32,0x00f5e5b3#32,0x02c76783#32,0x26b6b423#32,0x03076583#32,0x00d35813#32,0x01379793#32,0x0107e7b3#32,
- 0x03359813#32,0x03476283#32,0x00f867b3#32,0x26f6b823#32,0x00d5d593#32,0x02b29793#32,0x0187d793#32,0x02889893#32,
- 0x0115e5b3#32,0x00b7e5b3#32,0x03876783#32,0x26b6bc23#32,0x03c76583#32,0x0152d813#32,0x00b79793#32,0x0107e7b3#32,
- 0x02b59813#32,0x04072703#32,0x00f867b3#32,0x28f6b023#32,0x0155d593#32,0x02371713#32,0x01875713#32,0x00b765b3#32,
+ 0x6c853503#32,0x00076583#32,0x00476783#32,0x00585813#32,0x02a83533#32,0x0055d593#32,0x03b79813#32,0x02085813#32,
+ 0x00b865b3#32,0x20b6b023#32,0x00876583#32,0x2006b423#32,0x00c76803#32,0x0057d793#32,0x01b59593#32,0x00f5e5b3#32,
+ 0x03b81793#32,0x00b7e5b3#32,0x24b6b023#32,0x01076583#32,0x02781793#32,0x02c7d793#32,0x01439393#32,0x0077e7b3#32,
+ 0x01476383#32,0x24f6b423#32,0x01985793#32,0x00759593#32,0x00f5e5b3#32,0x02739793#32,0x00b7e5b3#32,0x01876783#32,
+ 0x24b6b823#32,0x01c76583#32,0x0193d813#32,0x00779793#32,0x0107e7b3#32,0x03f59813#32,0x01885813#32,0x00f867b3#32,
+ 0x02831313#32,0x0067e7b3#32,0x02076803#32,0x24f6bc23#32,0x02476783#32,0x0015d593#32,0x01f81813#32,0x00b865b3#32,
+ 0x03f79813#32,0x02876303#32,0x00b865b3#32,0x26b6b023#32,0x0017d793#32,0x03731593#32,0x0185d593#32,0x02829293#32,
+ 0x0057e7b3#32,0x00f5e5b3#32,0x02c76783#32,0x26b6b423#32,0x03076583#32,0x00935813#32,0x01779793#32,0x0107e7b3#32,
+ 0x03759813#32,0x03476283#32,0x00f867b3#32,0x26f6b823#32,0x0095d593#32,0x02f29793#32,0x0187d793#32,0x02889893#32,
+ 0x0115e5b3#32,0x00b7e5b3#32,0x03876783#32,0x26b6bc23#32,0x03c76583#32,0x0112d813#32,0x00f79793#32,0x0107e7b3#32,
+ 0x02f59813#32,0x04072703#32,0x00f867b3#32,0x28f6b023#32,0x0115d593#32,0x02771713#32,0x01875713#32,0x00b765b3#32,
  0x07fff737#32,0x01c71713#32,0x00e57533#32,0x00a5e533#32,0x28a6b423#32,0x00060513#32,0x19813403#32,0x19013483#32,
  0x18813903#32,0x18013983#32,0x17813a03#32,0x17013a83#32,0x16813b03#32,0x16013b83#32,0x15813c03#32,0x15013c83#32,
  0x1a010113#32,0xd5cfd06f#32
@@ -945,49 +945,49 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Local A156.Clock.Local
 open A156.Clock.Local.Entry A156.CodecMachine A156.LinkedDecode A156.LinkedDecode.Fetch
 attribute [local irreducible] verifyImage
 private theorem combine_limb_toNat (w0 w1 : BitVec 32) :
-   let t0 : Word:=(wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 29#64)).signExtend 64
-   let t1 : Word:=(w1.signExtend 64) <<< 3
-   ((t1 ||| t0).truncate 32).toNat=w0.toNat / 2 ^ 29 + 8 * (w1.toNat % 2 ^ 29):=by
- have ht0 : wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 29#64)=w0 >>> 29:=by
+   let t0 : Word:=(wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 25#64)).signExtend 64
+   let t1 : Word:=(w1.signExtend 64) <<< 7
+   ((t1 ||| t0).truncate 32).toNat=w0.toNat / 2 ^ 25 + 128 * (w1.toNat % 2 ^ 25):=by
+ have ht0 : wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 25#64)=w0 >>> 25:=by
    rw [truncate_signExtend_32]
    rfl
  dsimp only
  rw [ht0]
- have hw0 : (w0 >>> 29).toNat=w0.toNat / 2 ^ 29:=by
+ have hw0 : (w0 >>> 25).toNat=w0.toNat / 2 ^ 25:=by
    rw [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
- have hw0_lt : w0.toNat / 2 ^ 29 < 2 ^ 3:=by
+ have hw0_lt : w0.toNat / 2 ^ 25 < 2 ^ 7:=by
    have:=w0.isLt; omega
- have h2 : (((w1.signExtend 64) <<< 3) ||| (w0 >>> 29).signExtend 64).truncate 32 =
-     (w1 <<< 3) ||| (w0 >>> 29):=by
+ have h2 : (((w1.signExtend 64) <<< 7) ||| (w0 >>> 25).signExtend 64).truncate 32 =
+     (w1 <<< 7) ||| (w0 >>> 25):=by
    apply BitVec.eq_of_getLsbD_eq; intro i hi
    simp only [BitVec.truncate,BitVec.getLsbD_setWidth,BitVec.getLsbD_or,
      BitVec.getLsbD_shiftLeft,BitVec.getLsbD_signExtend,
      hi,decide_true,Bool.true_and,show i < 64 by omega,↓reduceIte]
-   by_cases h3 : i < 3
+   by_cases h3 : i < 7
    · simp [h3]
-   · simp [h3,show i - 3 < 32 by omega,show i - 3 < 64 by omega]
+   · simp [h3,show i - 7 < 32 by omega,show i - 7 < 64 by omega]
  rw [h2,BitVec.toNat_or]
- have hsh : (w1 <<< 3).toNat=(w1.toNat % 2 ^ 29) * 8:=by
+ have hsh : (w1 <<< 7).toNat=(w1.toNat % 2 ^ 25) * 128:=by
    rw [BitVec.toNat_shiftLeft,Nat.shiftLeft_eq]
    have:=w1.isLt
    omega
  rw [hsh,hw0,Nat.or_comm]
- have hdisj : (w0.toNat / 2 ^ 29) ||| ((w1.toNat % 2 ^ 29) * 2 ^ 3) =
-     w0.toNat / 2 ^ 29 + (w1.toNat % 2 ^ 29) * 2 ^ 3 :=
+ have hdisj : (w0.toNat / 2 ^ 25) ||| ((w1.toNat % 2 ^ 25) * 2 ^ 7) =
+     w0.toNat / 2 ^ 25 + (w1.toNat % 2 ^ 25) * 2 ^ 7 :=
    nat_or_mul_two_pow hw0_lt
- change (w0.toNat / 2 ^ 29) ||| ((w1.toNat % 2 ^ 29) * 2 ^ 3)=_
- rw [hdisj,show (2 : Nat) ^ 3=8 from rfl,Nat.mul_comm 8 (w1.toNat % 2 ^ 29)]
+ change (w0.toNat / 2 ^ 25) ||| ((w1.toNat % 2 ^ 25) * 2 ^ 7)=_
+ rw [hdisj,show (2 : Nat) ^ 7=128 from rfl,Nat.mul_comm 128 (w1.toNat % 2 ^ 25)]
 private theorem initLimbs_getD_lt40 (src : Nat→ Nat) {i : Nat} (hi : i < 40) :
-    (initLimbs src).getD i 0=src (646 + i) / 2 ^ 29 + 8 * (src (647 + i) % 2 ^ 29):=by
+    (initLimbs src).getD i 0=src (646 + i) / 2 ^ 25 + 128 * (src (647 + i) % 2 ^ 25):=by
   unfold initLimbs
   rw [List.getD_eq_getElem?_getD,List.getElem?_append_left (by simp; omega)]
   simp [hi]
 private theorem initLimbs_getD_40 (src : Nat→ Nat) :
-  (initLimbs src).getD 40 0=src 686 / 2 ^ 29:=by
+  (initLimbs src).getD 40 0=src 686 / 2 ^ 25:=by
  unfold initLimbs
  rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by simp)]
  simp
-structure LoopInv (s0 : MachineState) (sig : Bytes 2748) (k : Nat) (s : MachineState) : Prop where
+structure LoopInv (s0 : MachineState) (sig : Bytes 2747) (k : Nat) (s : MachineState) : Prop where
  pc : s.pc=if k < 40 then 0x3544#64 else 0x3568#64
  sp : s.getReg .x2=word 0xfcd0b0
  ra : s.getReg .x1=word 0x1064
@@ -1004,7 +1004,7 @@ structure LoopInv (s0 : MachineState) (sig : Bytes 2748) (k : Nat) (s : MachineS
  out : Outside 0xfcd158 0xfcd200 s0 s
  vals : ∀ i < k,(s.getWord32 (word (0xfcd15c + 4 * i))).toNat =
           (initLimbs (srcWord (Codec.emit sig))).getD i 0
-private theorem loop_step {s0 s : MachineState} {sig : Bytes 2748}
+private theorem loop_step {s0 s : MachineState} {sig : Bytes 2747}
     (hsig : Stored s0 80 sig) {k : Nat} (hk : k < 40) (inv : LoopInv s0 sig k s) :
     ∃ t,Steps verifyImage s 9 9 t∧LoopInv s0 sig (k + 1) t:=by
   have hpc0 : s.pc=word (0x3544 + 4 * 0):=by rw [inv.pc,if_pos hk]; rfl
@@ -1038,18 +1038,18 @@ private theorem loop_step {s0 s : MachineState} {sig : Bytes 2748}
     have hmem1 : s1.getWord32 (word (80 + 4 * (647 + k)))=w1:=rfl
     simp only [Micro.exec,LoadKind.width,LoadKind.read,hr12,hw1_eq,hsig1.1,↓reduceIte,hmem1]
     rfl
-  let v5 : Word:=(wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 29#64)).signExtend 64
+  let v5 : Word:=(wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 25#64)).signExtend 64
   let s3:=(s2.setReg .x5 v5).setPC 0x3550#64
   have st3 : Steps verifyImage s2 1 1 s3:=by
-    refine step_decode (off:=2) (m := .alu .x5 (.w .srl) (.reg .x5) (.imm 29#64)) (c:=1) (by decide) rfl rfl rfl ?_
+    refine step_decode (off:=2) (m := .alu .x5 (.w .srl) (.reg .x5) (.imm 25#64)) (c:=1) (by decide) rfl rfl rfl ?_
     have hr5 : s2.getReg .x5=w0.signExtend 64:=by
       simp only [s2,s1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr5]
     rfl
-  let v6 : Word:=(w1.signExtend 64) <<< 3
+  let v6 : Word:=(w1.signExtend 64) <<< 7
   let s4:=(s3.setReg .x6 v6).setPC 0x3554#64
   have st4 : Steps verifyImage s3 1 1 s4:=by
-    refine step_decode (off:=3) (m := .alu .x6 .sll (.reg .x6) (.imm 3#64)) (c:=1) (by decide) rfl rfl rfl ?_
+    refine step_decode (off:=3) (m := .alu .x6 .sll (.reg .x6) (.imm 7#64)) (c:=1) (by decide) rfl rfl rfl ?_
     have hr6 : s3.getReg .x6=w1.signExtend 64:=by
       simp only [s3,s2,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr6]
@@ -1150,15 +1150,15 @@ private theorem loop_step {s0 s : MachineState} {sig : Bytes 2748}
     rw [getWord32_setWord32_eq]
     have hc:=combine_limb_toNat w0 w1
     dsimp only at hc
-    rw [show v5' = (w1.signExtend 64 <<< 3) |||
-          (wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 29#64)).signExtend 64 from rfl]
+    rw [show v5' = (w1.signExtend 64 <<< 7) |||
+          (wordResult .srl (BitVec.truncate 32 (w0.signExtend 64)) (BitVec.truncate 32 25#64)).signExtend 64 from rfl]
     rw [hc,hsig0.2,hsig1.2,initLimbs_getD_lt40 _ hk]
   · have hne := word_ne_of_ne (by omega) (by omega) (show 0xfcd15c + 4 * k ≠ 0xfcd15c + 4 * i by omega)
     have ha4 : (word (0xfcd15c + 4 * k)).toNat % 4=0:=by rw [word_toNat (by omega)]; omega
     have ha4' : (word (0xfcd15c + 4 * i)).toNat % 4 = 0 := by rw [word_toNat (by omega)]; omega
     rw [getWord32_setWord32_ne s5 ha4 ha4' hne]
     exact inv.vals i (by omega)
-private theorem loop_run {s0 : MachineState} {sig : Bytes 2748}
+private theorem loop_run {s0 : MachineState} {sig : Bytes 2747}
     (hsig : Stored s0 80 sig) (inv0 : LoopInv s0 sig 0 s0) :
     ∀ k ≤ 40,∃ t,Steps verifyImage s0 (9 * k) (9 * k) t∧LoopInv s0 sig k t:=by
   intro k
@@ -1169,7 +1169,7 @@ private theorem loop_run {s0 : MachineState} {sig : Bytes 2748}
     obtain ⟨t1,h1,inv1⟩:=ih (by omega)
     obtain ⟨t2,h2,inv2⟩:=loop_step hsig (by omega) inv1
     exact ⟨t2,Steps.of_eq (h1.trans h2) (by omega) (by omega),inv2⟩
-structure Post1 (s0 : MachineState) (sig : Bytes 2748) (s : MachineState) : Prop where
+structure Post1 (s0 : MachineState) (sig : Bytes 2747) (s : MachineState) : Prop where
  pc : s.pc=0x3578#64
  sp : s.getReg .x2=word 0xfcd0b0
  ra : s.getReg .x1=word 0x1064
@@ -1184,7 +1184,7 @@ structure Post1 (s0 : MachineState) (sig : Bytes 2748) (s : MachineState) : Prop
  out : Outside 0xfcd158 0xfcd200 s0 s
  vals : ∀ i < 41,(s.getWord32 (word (0xfcd15c + 4 * i))).toNat =
           (initLimbs (srcWord (Codec.emit sig))).getD i 0
-theorem stage1_run {s0 : MachineState} {sig : Bytes 2748}
+theorem stage1_run {s0 : MachineState} {sig : Bytes 2747}
     (hload : Loaded s0) (hsig : Stored s0 80 sig) :
     ∃ s1,Steps verifyImage s0 364 364 s1∧Post1 s0 sig s1:=by
   have inv0 : LoopInv s0 sig 0 s0:={
@@ -1223,9 +1223,9 @@ theorem stage1_run {s0 : MachineState} {sig : Bytes 2748}
     have hx0 : u1.getReg .x0=0#64:=rfl
     simp only [Micro.exec,BinOp.eval,Src.eval,hx0]
     rfl
-  let u3:=(u2.setReg .x16 ((w40.zeroExtend 64) >>> 29)).setPC 0x3574#64
+  let u3:=(u2.setReg .x16 ((w40.zeroExtend 64) >>> 25)).setPC 0x3574#64
   have su3 : Steps verifyImage u2 1 1 u3:=by
-    refine step_decode (off:=11) (m := .alu .x16 .srl (.reg .x16) (.imm 29#64)) (c:=1) (by decide) rfl rfl rfl ?_
+    refine step_decode (off:=11) (m := .alu .x16 .srl (.reg .x16) (.imm 25#64)) (c:=1) (by decide) rfl rfl rfl ?_
     have hr16 : u2.getReg .x16=w40.zeroExtend 64:=by
       simp only [u2,u1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr16]
@@ -1236,10 +1236,10 @@ theorem stage1_run {s0 : MachineState} {sig : Bytes 2748}
     rw [hsp3]; decide
   have hvd40 : accessValid (word (0xfcd15c + 4 * 40)) 4=true :=
     accessValid_word (by unfold MEMORY_BYTES; decide) (by decide)
-  let u4:=(u3.setWord32 (word (0xfcd15c + 4 * 40)) (((w40.zeroExtend 64) >>> 29).truncate 32)).setPC 0x3578#64
+  let u4:=(u3.setWord32 (word (0xfcd15c + 4 * 40)) (((w40.zeroExtend 64) >>> 25).truncate 32)).setPC 0x3578#64
   have su4 : Steps verifyImage u3 1 1 u4:=by
     refine step_decode (off:=12) (m := .store .w .x2 .x16 332#64) (c:=1) (by decide) rfl rfl rfl ?_
-    have hr16 : u3.getReg .x16=(w40.zeroExtend 64) >>> 29:=by
+    have hr16 : u3.getReg .x16=(w40.zeroExtend 64) >>> 25:=by
       simp only [u3,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,StoreKind.width,StoreKind.write,hdst40,hvd40,↓reduceIte,hr16]
     rfl
@@ -1247,7 +1247,7 @@ theorem stage1_run {s0 : MachineState} {sig : Bytes 2748}
     Steps.of_eq (ht.trans (su1.trans (su2.trans (su3.trans su4)))) rfl rfl
   have hout_tail : Outside 0xfcd158 0xfcd200 t u4:=by
     have h34 : Outside 0xfcd158 0xfcd200 u3
-        (u3.setWord32 (word (0xfcd15c + 4 * 40)) (((w40.zeroExtend 64) >>> 29).truncate 32)) :=
+        (u3.setWord32 (word (0xfcd15c + 4 * 40)) (((w40.zeroExtend 64) >>> 25).truncate 32)) :=
       Outside.setWord32_self (by decide) (by decide) u3 (by decide) (by decide) _
     intro a ha
     exact h34 a ha

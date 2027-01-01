@@ -9,5 +9,998 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Security.TraceUniform
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.SupplyCursor
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.OfferFresh
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 6a6e22c435efb957797b86575503dcaa307569f231e24e0d2ccf1e2e714de74c
-camus_math 43471 "kYC<[+h:8S8=*5gAlCbzhMT>B&9US(7S5l2TAZx5%*e@_c<b3pcZS5pu:,)@<ce3@#?p.H%E,]l>:>;X$4?3dWK]i6=:0PIk;_.[vMe%JW[zjns(sOTJn_6%?w:%MY|l%lU9i.ZVjymkb(IG!Gz*UzrCrJCcH9rBH]vR2hpcc.3C:CnTl:A&CA%rEvgz.RoR$+EVVy+2aNLERQvwTZuFD*kaXXTqM]%f7O6(l#r^WU+ka,_bx41,.@ZbU5%z!+Nbl%gkM&xB6pjmkxi$TXpslv.K^*#(|[h$Q?KP.j*LDAX69L@ujw^OV[H|_Y3ZGO)aQDQPPKkY:|ujp1JE.lo!N#sQKstf8J1l>rCXRYBkU,7tveySY9vi_B!LHOK+S<.JD9;WH.Q:fqOCRx#JcM!]%)paY)IK|?+8gyOL9Ct>CL9sw<qDM+5Z!II!Es>f%Gw3B(rQd6RW|yJ7n.#9Y]qy,SN$N4sYOzVmmeB%%k:1eC7_iqs6+^5ey%xCXvZ:XzR6DGu5P:ws:71xP]@Iay]1fN[cDW,saO*B2Bs[D:kXRu|y7vJHjiZv+EoIec[yTvAvO@)Nvf+:GRwkB1WQt+4A9[L>Bt2Ov=B3$VcdDpRJTzy(b%,+L&Pn@tbs.9w9$Aa7Hc!c1ejc>AposoqdWVVU9Z[|d9.m@7:Xt;=y9LbeKhm<90=h5D).&0XubD[[B6=bdAmiM$;5S)lde?V_dygWA8JO%%y*I>0^wUAQi]tyNs3c!l$%t#1Q;Wb$ITCiu8q+YRS2)#AO6bPAM_YRF$D4),aGf+et!98sfVZMt&kbCn*ypn!mm9yh=Vby2*3<,g^m3DOg(+CFJCNVCKj|(1CFgX;,=31IflnZZBoqWA17ptaYm|c$5A96Q=5rgn.71K@5d5OCa7Uf^rI+<kYmR9_gj,r2MWE@g6*zuYkd|[5&Ix^GG>o=RhC>Jzavg)C%vV$&u4^IUixxk&_Nk&#.v[gOU:.*gLK!7M;|wX[Zgmu>,5;p@X|^V1oz4WzI)LNwqRO4f*3%Nk<A=NhU:|Cmp;$Tf$DQT^.El^p4t^pi)h+Vj9n]?:2(^xN_3fgTkbQs=TDu#bMJYn1Y?R_e[,Is5BW8c>_fIZJ[7rh+M(Jd+^By3vhrEO>ApnSiuGZdemyp0tL0kox,svkWOn%lRwl=n0B4|B_?idpmF$]eOgm^g0B4A8O=)@^&qGnrJAbexmaD$kACIA0$Cm5rNL:*$3>;z[&B,MiALTpdEhjXo1Jp*.ON&kk[oCd^bLg4&Guq;Xyrd^5UiXn4N1_QQMnMYKJ9>l8E07,<rcfpHiBb0gQGCHaM=8]P|2.,J3*^6]_^^?R#;[x+DmdGattD:,h7%+GD8y9Bgg4*:Vc$irq?4HaQ6JM;u+_CBiq$JIp2Z2F0U%TFa[l>5;kK*NV()p21^9+d+HL8Y7xvXqlseVLfEoK?zWMivw+_2gNps%WWPk@y&S5sOxG0473#$MSz#|<+|os31Qco)hRVpnn&ePU<g)cw$Pv;i_RsGi=Ei&h#@5QOszehm]]BRrfpDoiGX4us!>Y>oDDkGBou7;>,z:J_P(t7OePLt^c>$gxPzvrimm=AHpf<+Z?@Z0R&0ckL?+MKTx73!+2Z,V1FH[CrTZ$lhIMhdHSxrFVR_uZ>*!LX[?H9?(k1;=6+8V@7!$GFxG_3_a3@4D_#Gm:w1&m&AE%65BDN94v<e(Pt6V;nekMK(!]?c8@#o#6=QYlX2s0%X;%7K62?zE2?,.bpD^0mb^y8I)VQK6Xx7v]*;NL)I7L_g&zy)bF&a^bOVj$;(W>*_Sqq4FhcnYE.(NV<Pl5fj_$fDs^xsQ7U7.?,.]xNY6So.,d.iR6;Jhs7EAZhSx<jJMr3JmBrRoNTj&r,K|r+ODis]U8)6zpT7F8QV#+A@4IM2A.jtL7<AoB[]jWV,>njlLRPzaEIIzNp@?I0Zk_[(my&[+x=_M3e:,pxOC$aB=,I6kT5Y>Z*bUQo(<Msgi.AcA!ejtV46.)P$.?7(n>>[@[Eq1]!s6s%di5odu,qrHNCtT=S2aLDLmKxX8ZCvS*%0*Iq.2wo|%5;#_X411LT9Oq!Jm1|:YOrSq>&Jk<$#7b=%$!V@3qm=&4cB6cD8$3)q%.,|MqGa((@PmRu^@ET,#I^Rr[Qpbj2F<*>b$zPv<w51r@Xh7xy;*wk[|L1_2C(GYiVIi<+)o=(DZ.SGk_k#ApkP3!HCYUX!lcBRPF&B720=rwcZLVIj61K$lIM<b4ZwwWLN|%K|j7gBEZ.@>6B%|VREgT;pezpFX+O06B%abxx.Z(@PU=8K(%BvrG%6VP)f)hX=CH7@;|*>$uPG1MXZDGjr>]?q3A^sU3c^fEg6E(m>s2I_sm89&ohFir*@(n?J4.MM&.w[N>zaWKC(SR!@ro#T;H3<3wO$sDipLz3m)V|6B8dmMyV:,8QCjH4iMh:e1OXUi&e*+g^LrYfe06Wh(CW(8UU_[t&%Oxy;W^eK1EXM%lQYKdRIB|ALdp&I@NX,8&z9!;KzEu*&2,0APYN50#h8|pj>7F.AeBVoC(+#Wars)VS.PA&(DfCXE#c!?s_Bmo=BAJBIh(GuH8+EU@nrYbYjmrRj85<U^qiq8P(Uy4w?q5fzkX9Ea*1+1hos(LKe7a22b[QAU92U(+_vz!4xlcShU](IWKDR&1@Ft2D:U:Hd(R3siYGvS1gk1ImG<11IlGFfmDH=w|)^6;O:V_E(P>Yg?[fPGo6[C5$12*VUmIYHL_xP^!0+RO*f8LK%F_)T&6c]Um[&tTHR,iR,z$2N2d$oC8r|sgY4V;_^VB+oU)Z*]l=i[n4fg0L4A#MqnF>S>mBo7s.oC2IAum^h+T&:5Jy#eAtX>UaCDXK#Y42LD:=hsqp%O#RbL>KS|r*K=7=HD)XmYT.q*,x.gJUms[PY1C=Y([HpX!@m=gw,9!(lW64.Uq4Ufqu,NwWR.]sfw[m6Fp_OAX#98JvpRqRT&siwd@PTww#48Uo;QT117b)notg^KQ;6O[C;5h^usARdLf3N%.RD_NU,M@Qtif6P+ZQeA1;fP+:Nv(kU7kzvZ%IM@vH7t0j1_xt3,eSw|oCf88Dnh#v>ADr3rP0w8w3zFn4HSiN[dW^Th6]oZQU:v6xFA]IWd0(V@cI(<3>ls?jM,Ad2eBql|kC?oNjE4pO0:06)**Kigx=|&Sd;fQ#fiNS#Gm$)pb)q58Z=fOhwB.%?w?R?+=Mj[eNNp[kH<|gF3o%eVY_.nDh]_u>&69JN9GUikr?*Ean9NdOx$lYyatnBuV%;$y=aIJVk7!zj^b|vG1D#!aWu6azch1]qpI2hauH2fwCtz#^)Wwpi7)lPcx@MLv!$L0Qedpx4YXaejg9|$<[=a8D4bzH3J=Lh;:*U;ziAWe)N|BOG1W_,>&B*.]&@9Ot:v6^cZxeT!A7kx!Pq%]t[t,_Iv:.27JgmQEekDl%0XdkIO]FMY[OxErZlqP]SlXWl8I[eKY&TqIm4O=(e(!]UeP)kv]7_RWJcZ|)tyO@OdrurTKW6zyJilb3lCV3ZG5L9&y&XlSuRM4SGKjTNg6C@CE>9<f;v+Po&DS=QGv<|efCEt8w4Jfalm.FbIF!W<&N&Iq_0V,E7[liKet&DyFWD3fSqCWs^:XRtB@@SeK,K?5t(fZ)UOtl=$[5AN)hs<jiWkvFMn%hx!_IOpdL!eoLu4R:$k8JSa&#;k,iEA]NTD|dMGoMRZZ].*Ch,,<[xSGHR)&nX.eFUJgDZuaj9GWQRo1OcpknSC&ny=Vn&:ws3bO&Wn6sOx*3>r|HBHu,glcPNNCnkXep2x8ZcLwX(TNqV5+m$_J0]h9BEe%n?w9DTQBE?4ryC@s4sqpU6ESy4I^_[bY*8>5Rs19#^hky9bY4hu&Ijx|])9CZgAp<=;Gz#2b(O^VFgqy)YC!*,2+blyvzPbqkC670vQN$x2ny8Ns?uoLZ,_+W(YxlncOxsZ[]8;:24,Fj5xq2nYCd[Iu^<r(dHLd]rv|)MMsQIZ3egk5D:_oSmL<mTeQJo[d.EJ[NX:pF6u!,#.lFj9)Gs;Yd41Jf^5^Fv^CLJe=ra)j&3U>]Ls.aqH^.uuW5a:fZ;cYSS9snZ)gY+t*6w$KZD=OHHYepE]O#6(1Mq|yV,XhP?xv$207lM]cP(laq5*a5q7@<(g6fsySazOnu2VMsYij4r@lklmC^*^a0Gh<ucxt@$NhGSOg_t_eJco2%[&9Qw4CCe$)FBSs][QF%kR<q+EWb1%(k+va:wapNLMWW75LAs<a=haD_JDr+1$ZI#njVgke]hd,syy1$2tmD#8nCw><qe2]+rWQ1(F22ZGfU$!=#Ti_cPU:h(T?JBWVFL_QrI0|1DAdp1wn#V0H_VyvEY|MKE=SPpR[=Jla.&+lVd(5=kN#dCv?FX2CehP[_#$dUzIa<l?^YWWdwtE1LJb4U%+N5?uA:_1:@^lvoF9|fD5tt,McJ463Zfdq$NzWiJ4q+%d%Bz!#fD?F:6nU(^.4>,>=<b3vNa:JV3:sNz%0RiFcmE!]N0X7f,OQQgAXBU>Xtd.wc^nf^wtSOUsc6ZtG[>0<Z)d_SNDmhay]sY79W&Y(key5vp_z5[Nhjv!8([;L:_0HfNBH(F:&>si!c41:0n=mr+JvF|U(gIWhU0M6mJf(*Iz,_zmWK%K!R.5![,AA<<6ucQAUsF3baGf=BvTP+)KzCPFf:G50v>@xcBPf8z@gfJ)dA1<f?,@B6Z=Vepb2d!7aGwiz4tSY$@jnqZNyS%h&&JNH(@$LFqMr(NjYnM|x1C]2FE=]Vt3Gf.8PMwthMOLzv,goU]+j3#:&Uk8bmTaIIc10n?5<$9a;M&BLRPnrcJ)|4T8;_Ueeo*=mBZlz<3P>%?]<%Zvh;:3Y*Qi7feVqHl>(P:VH*^Ra2J5RXUMG$I,qbVW6W_E6oc$Xm7_o?PB+T!3k)*I8@:LZNVpxgu**|Gt7p9!6@_$;FHXileQd;?hla+[:&[R7i|hRf]_*yKJS?zbV+i!HPL?!kEyO,]A=ey0*_N^Mr4=0Vvz^0<N!$5nCM)g_=Q2a&Rd,1E%ppW%ROvvcYL1:c!T*Z7|H@Nj0cf|HT5opwgYTI?Q<#AHEEbmy<A>v0scbP%+T]!*1$[C34%ea6hHASk;*&t?%uOZ71e5dZAps$X%wRK$sF>X^|R#0n?_G^vG)(A<q0Hi%o1SvOgy(rItb3aCXL%.x<X4jlrv8#;MMq$yQ3c:MLJPeg7e+tAs]ix_2d4zKns@uV>JuEcz|[sc=@,e6HB5Xi]L+6R)^H=r_vEs$y51Mi92TH?IamUU7*=vi^DlPdDx[f[)5R:^Y1&v))3sSFQC((PW[0dWrv3jXPQX&a3Ib:PBZ@+P8R=]k!|cuA^Pdfmuky:.LXXoF)U]^1s:c@;cA0eb:gTlsjja[1k?N#N&g2KqQ8bFrkE$Bz|#EK+xE>fJ0b=B702_Tif?L<DgIa5ftWF$J?gQtIC!xj>eqDJOSS%h.nFqh+*V,O96]D=p>O)|5%+=Re,SJ:ygVRVex;kax=]Y_)LFv,21gK)?SKFN5[cQ+CM!([exuWyH,wJa(h_+0y]c,YKb,Gld2bQ$fePn|IXVsTZx8E:12]X^<c,A)gG[.LysWDAPFOYY@adnq(JVD7pz$$poo:p8@pA]=)ygR)$le1:V4S2O8#Eq0a+Yp7KeM5=fW)r1Fa*?aZVX:4V8lIV0U7K%70%#VN_U_LdSsiL_c_,>b#9Q6[%H1)pqS2]zY]baJF.@S0P>aVX]Q6DmpuJ_lH7@Wr;LiiLKd+#q8@eqY;a#%D6phF|Ob>;*jVoS<MpRy5%SFmluL4s5AIYbtfJ3X8a9D#0%X>5$:NKE$COA:#1zd,1HKp^qHY>gl.e<OShqKvA)+wY%*Z;p<e>$)%|9NrwNs%:[hvja,[q5O9YJsI?kIEs[he4zvNa=O*t^&LmMU*!QtMJac8VtJH3tC,&yU4^B!Ch>VhdT+P_B!u)q8g|l3#SLqj9VcZH5F$v@3M1ZeW^os!zuJSEzty]e|.i2QC##$1h%Z%L1C7noW2Rmr1H_GrCH0VAOl[v7dpn3(osethJtX_yeq5d*LZ*G>!+N!wUcKhzFMTxn$>Fw2+d,(gskA;.5m7dUU0#D;tT$xSy.O<Kxmm!29B$y+11!Cz5?4U^6xsq[X5+20?eH(julp)o!o14^sIUN)_I@bAQbJ0_%q3oW@udg8MrT9U(7WHM=0oQE&XEeiUcYqS8i=HaB*CX#Z#;ge[2;q@h.n?+oDMW*l6]L780aRBVMGDFQn5bmsaB6tt^,%:(0|DHZ9Df=!e;5EbmA.6QvA=hxhIfeExVXFxfEk8=Rj:w#2zU#soBU!M_Vh4T.bz4gPAj1DWFD)&;&8T2$If$mvoVGJ?xH3]jv<F(sBx?]WNw*89TH@sr+A.(_+k.V:J;[YX@UiB%nf0LhC5XRt$pCrVa$YrgO7U([kyI>6p|?fqCjzICGsYPv5q)g4MpBiC?0$AF@xsPdhP,qs#m_J%sh2PZ?Q@hy3&I5Ox=>N_I6(yJtDQg=?[An#<nRy:,@PgSAt_A>*mjQFt;kk.n8kZJ0y)wPD:sDGYla(%X6<[t#NnZ.m.kFpv9zZkYlRT4xF@,X#Et35<6CRfQSe)efC2hRu&Bz<8fm6I!4*t+VCmX0n[JYv$5YJ$!&S]:]pc$V!G(zTRAvKQ%S#8=,v?=_B6]T:lBaTE<;MxH?Wf+9Y*5oiJ]@_B3vH@?x%4t5$VM$#Ya0Mg3V*nk&|*uAH4kUpEBs4KnqRB:PgMb@Lizj(x,2ZsftNgd,I?2:_lB;tk_6+a:%B:S<&=q](|O[_QR)V>25%V<Mj$=ot4JQ=TvgoRCZ_Cgb|eDny$h%hUSX4K^d97;|Hrz_Rq7Ku8Ao6F3_VW3CTLb6),6>i83LD0w.ZdR9mmuJa7sg1Af>x@01C^+Q:Lo^wHK3_PSllXPJvh?oCXw),(Dkn(k|P*%v3&CF+Pfxt5T=:WW5YrF[IyV=oBT@P2S0XsSQQ+j(vevur5^kq&OBq.|rxL,_o1jI03Q):2Ox2G264w(m]^j4|p)s%SjCDJwxEwSwB[U#mLhW:GgDTfp=Fa]1Q@(QrFuup;2qEDjhP7j##aScF+Q4NS(pe=dy5dnk_SD%G$LVmnmPjpJ.U1B1it];M_gu(eJ1)$ksRi(l5O8^g@V&[NNPCLY^uj#<nWda8fTK6|<]YxhSlr!!J2S[u#blz,G.0VlrP]$ZCF3RJz35zg2M0jPg19w41Nmdmwm8V3PCvsO@c14o1vJ.2cM0F!FbcG8^fg6%OKATrt>jwf|TW5rgM$3gY*W4f6:Qra;8JTlsNi_d,d%FZ==pU^GF,xM5npux>v[51*FA[A(+p6,8)).S[9CUG<ElO+<%k@)Zhp3>&w9*,U0A0FFO=e=aL?6#%t(dXs:C0W8h0.2lCpZ^(<D6Ho>bNO]9Xt(!kl[Jj81oux0gk]C&YgDND4&OYXm*Xe_P|qkQ2Gm?XC:Ndj%*2:60M@r)&H0U?d,w+oh^Et$Yl#xBV!w$[Fly|(K.6T?980]$g+Os.G:e3BBPp6XVw;rJbU|E:7yRepqb]M[6[VLM:KP^Q]L5iNA<LW6rj%+(R532tSfd5:GgW>wgeEVxDluKbW_CKvElR7F8zAgGbi*49.#g;GoV[,!ohKmOvP2.)LLr.B<MlXrYyZeeX|hm.8EY43&B,n(;#%2<,k8JT.@G8s;3L=CHqYpo5TLpgU)9VPCL.E)A:&tv]l#NYuyVfr(zIUl,,P@AfVSxaM$!M8+&nITZxoW*_X?|eI5Zc07|xR>hk#yHY6uUJWgx2N!%aq8gBN@]1<?wfrN.A,QhP4pIjSs;r#WSPMIcZf1[BznElTC9pJ.+0<aAe,uJx4wNG:(p<]N+?f.TjRWzDClr1J]L01>daX9Uf4d=fv:m=!a<v99Ds7=&K|xGIcH>d^L!7i)j:r8fgi@pN71_Vmb?p]F=B*Rf_BR&pfUsp.@gS[ux$]vNEE*hue330,_tW(&[Ay;bEnMLabkAF=);j4Yuo1U0^Bt7>;qw2ogh$JWMT+dRlHv(Yal^LGHzTk):aX$ERHje=f2a*>?o9P:FF7JBS04EeA2?fe1S=H1[Z^M,GJ(c]c<k)0zg0)?Fm*XrOrgf@?Dl%(!1_xwsr>s5v:6,!&@A>tUv,ZIC3BawNgJ6_X)##WZFoiOx&&gFIbnE>or,%]3bqoA4O:8POAll4JZsBpj6Y$0bv)pewGgPq4:bNY7pFd5q3JNg5hOYswY&_aj6<&UyjHJK=$DZx%U+X|Tkbq_3y0(xDpnen*;y(_G_*xVm<be3o!ls[b$gaMCXf)d*$6PDJ*!?NU3OQ@:,[jnh!Wm%NbI2aEd+JbwcKx>[S>h$RQ;pJIE8o,+H*j<@?oMP6kq[C@q)_(Y=W[jTK9E8ju5G?5Bm+BFmq,uk#ht>1<ujDW!hXg,[)PAkv5X1c;ZZW$d8*39fU,+;Ux?J&GsO,5OAW+G+J:erwJ^U+6nGl*$eNSX;.k5mw:U#K)Hchd*mA8PlOORxrOYb@@>MD@WWg!zH=],00,cBAs?<:#B,@0S#ssf[aeCtQ%)DHz#[Vq<x#^HASqo&JM_!kRngC.xIp#f&7iLU_[!YKmdUM>p;?:Jr!nT;TwR50.3kFOK:P.o%kIr0:=#)=Y*^s+$Upua<oZ<9sV&dWG|5mBOY9k]!8nfnW@M1T]^fnB3$KD>q5R2,@((T#TaoeJwmC%3CyoBH+h]Zg([M7?hIVVQ*zw%s=:)?L^z!I?v2l_t0cwr([EU<lG0rNWpU(<5wyHOEp=fU[(w+4q=fO,F?JV5rvtxhpw@+9@E1k*+NFp6zJy0r,%i6kwd3O#tIsbJKTdcQa1f14R8n<jQi_:r11H.mIgSkAhs.kEzKOmh!4;]i_H,u<1sc^=,a<Nj%RxKscP#.ax+a.0%Zq,c?21e|?,h%$Vx!mPkVB5J*qV6ev,Bi13wuchaS^$bsm?q=&crxU,PqiVblJX?=xj(BVLz):WVDe#ZfSKVnW(je=TeoAw]GK|Q]p*B*dlU9hA@kA+T5$,ZAh^x+W|:_&UVw[g3K(l,ZZnh5J3!12EFG|zShbwXuR]f7zai8rO4#S#G9p_#!0q7oig4X7pUt.1d[?Y1UBm<X%n7(o1?[C?ch(W+YVdliQ(o(ntM1#O_F7dJyEoi%$8Eg|]&t*t[HVPfO8=M$Z$bme2P$^0HxHB;x$M%a[gp[$YvJWWUID6Fc!Bz;FyE,a0rIo+%4PpSK0G^1>&ZA3eNY29_SVkt$+s176PQ[nS+!+gE=tJ*X5d=qmfn;h,Y%6HAb)QXH#od7wCR(Dzzf.V==]Uz><U=&5yYrM5<iVX)vW&f(SL^u[kwxXOl&<Mf#Yz%f:ZiEGyT<PPGdf&y45hqm]P6VxXeVi[bE||^&:(FD+mzs::RtGMkNXXXQuGvp1UPhmd#a&:.;vP2mZp&s=5!1?tLChqM_KIuHLhmCy:#9:KIsuSN4#$0AF5NsITuXn!^_k^)ObbyvT>5*o5Con6Q1jd7C,If,L3J5?L*!2qEj|LggsPC#]=KKfDwebH.x7QSBjUo|=Tn<Yd)H:bT=Q%VO$I^ev6[3p].HvnfZ3:bR^uHhSkNAs>aW(]hRei52sorOT*rd+@8J|Lf+fDwQQiFD?hz4<4tE%pBs_b81NTFCr2b1S1]$9W(Kr&<s.Qbcpfoy1[LPD1Ckm+$&Oz#CpLOPcP2,h6:vBzkM2VnZArc+fA7#D[?.W&hTxcvhJ00T,:c58x=0h|DF)vA!n*CiN?M%e?9]FK^qPF#Xeg(SpG|ehfU=gy,c;?D8ut,p5B0j=#<,C)[R$i6]!uon23&3kYKa5j:0Vpq%Lv8r44Gfg$%:NjO$oN4EU<u@,B8@iHox6pypjYC_;$nSRcWIT1l:D[2p=Qw878eZ>#yTBOlrb_Jqj51.%*rdUOqGAkkUn&VTQ$r6.ta05Ii2L8iF[SDZb=OcXeZfPiq:#yfxZ=npp.(aX<F[rX2K0rl4_]]k[Y2WTp!x|V@38RR=te#[pA7>H1vjkq1|*Ur11[2thFzGf(HnD]5DMNbA2VV4F?dUB90x,1(2,0)#JNA_>Mh2x=+e>nUva5l7h:BX3qC9gkDr?S|sY4oj%!,Z$WMP$V#uYEtEkT;uxc+%j|d%=&NOYKQgIP692WLL5q15r4b[Ej1<6An!8c$K=9I+7#+BU(1lTRF1DY?>,f2A>iXY@==,hNp>#*iV2l:]&M]gt?!icnDf;,jfWGL+UTl&+<&|)2VyJ=ft<^p4.<|MF(30>!Xq&XlP>Ilxt3Uu^a:GKo8AAP)XT*sfF.&D6I@6Xf+b5!>W0El19|1LlD[UCQrT?tFZ;&92I:5RG<kTnOoR*:ft&T):HjoTlVC!LvEQWbR(NjgTBp^NMjh;l3[&8JeTawmXD,a>QX?t)+c&3;WYb03WCWDX|d%tn_kGV35l2O2l8^hTr5.GY@TnwN;K8d5&]Cn=)#E^,I4u!W5xy:s9B||[,nQZwDNgN#+u]mn9^24emN6)h3%L*vp49(85oPDZIeK7!r9<B!E;<xf4s|fF.LLOn?=UbV8h^I4xxG$n1ObqAP7Yfjnm+u$D&klVWKIXm+<WUlq,lBJJ!#[$|9pi2YNg48nc@Bb&+JI|U^IQ|V74&5T]RMpI9_FwiKcF12Rn4P*8s6j]*dGD]Wev|EN4Q+Q)m:7^=bb,7ZN8^X$!Fyej7Z%.f+O*YixT&FQk#T;*;73(@8XU;nC[N|!]>%tkwl?vsi8<lQaV^^@N#qi$ThttcKXNV!5jFSlC):V8;VBoMY5BLdN8&0Uz(VJ:fGpuEV^>ckhFcA$>*5xV=Ewv95U9x1U0bxIF3Yxk,TRr1agwD$Ns0UaC6i0=AvkaU>U$kE@$+PxoKT^jp4Qo,.8O=+jDlfH@g8HaWFcBLUNnpkeDX@JyS>y32rj(IWA9wd[xn|Gf&)Q[liYiH6yM&qd@VnO^?c<)2KX|c0M>OT,KhaaGcP^Q)h>Td3s_im6RObk[M_,h4.a7xFfm<x*vgTAbYH)6fKO[Md<JMcDXsTv+wqJ]<T$>^9YicXJEFuUkDB:ao:%y$+&4pt8]JQd]O6w(LQJ.::O6!@n_2NX(X;(ZxWvdS:9*mP*A]Ay&Jy+sfI7,j%VCCV2HjV&%Z|JqXP[[M^mi:i<iefLR|s(Lu#8k(gRGv,_IX8+eB8<0Aig?l9Qp2i<ofWOxNdUW*g56KADyw&]m22wmJAB^xVUV,dB^_JJR)eooTqDZsdaxIXi|qU^mVx_)g1kCu75I9.Z:Z#X##xS@I+&v0V@!3Do4nhX>tFF9]caT.Ad<Wgabh82E#1rBctb>OktMetKYWjwDacOo>QSnl*IqC%6^y0Rr@Qujd2BT!u(#0?*lOE>M;or;pWhN:WFB;_b]QWCgDUo6P(U^8pExw6x6*W#.,SdyuIv&x>qd1Uar|J2WKN:nAJ)i^3N_Qx+hCp:i1IcDau9HxYXxx^Mztro|Y2OKUVAONXICc$xd2Lup[q,tXn!+3E,vjr[dUMib9OVd2Zcq*xw&QwGAlL4h+rPf0.4=Jb^qs;!!wqZ]8PNfhNG:Y%FB6S[Vp_q&y:fk>h2=5tTsU]O2MXq=gqlW[,I1Jq]*]DDml2Nv01R4KHbie*N|j(v#nfj!dpSl1RGGglx77U]frc(%3fu(N=UgYdB]wf#E:rE;xaCMX77BsHhW0Kh.1dWjG:Tzis=%z%Kj(qM%Ax_d%ZT9WyzN(9Bjci^T[eg7VJwh@sz])^70jmAEy*T#I^:mUhbf$v%Klbe1Z8lfLkwXKnAZMM9_;!GoKs!&5c__bR[N)b>XNeGAdG>aD*sg$yMN)n[MB6V6;<TC8oC8W]Zjy#KvM.NR=B&Wvm#$(QXSk;z:4RkHA,KYd^;wpQvQVIBIi*[WSkprn@>:ktyQ[^B2ny=2pd04]r8pirES3wg4ZYS?3CK6IMMPtakkt704DN:0sSb_Huk:.MNBrNte]nJW,%)T6&8v;F;Fx_Ru:|mpRr0]HZR:WY>Mg84dr*#dvXek|do@@n8eLLD=9D5F^*b0rWU|O>OU&ncK2PIZlpHa=<mkLh|0EvffNqY5CYr?zL9ISH+?i|Zu3|UgsQ;+TER2kj*ZyYRO?3#5;ftT4x.@ZSxNTxjZ!g#GMR+YPN;FZy9ioX@n=73|lYj|cX@,BleFLQ!@IkB]rRa;Cqqn)SaF(VL.>UzP1@RXFKFq;AB9E)9?c*lr$Z6w(DW9faSjxq*Ym<EcAINKpT@X93%9X1d^%@D9d9k3wDrbUq:UVg$k>V8+OJ#4?WeSeZwP].(UFbVMSvBE+!=%Au>w>l5c,Xc3yE:^y]Ho<u:^[hzoBQa([u,B,:;d)%zLxQ+tX(m7l:i<03l8d|S(EBCLoT)LznAk[SJU9$sM[@OrE#SW2+vB!vpcu6:?(2Lp^wO@38cmpxsMt73WJth7*GJ>&qZQUTxbOu]C3i?tLW7Q&:>f%ctNk#d]&,i7vB#mQI|(.ab36gL8I4%UfZ>qwF:yyj.0=lC5q%vwo]+scrs*.[cs#Ud4yKjTkvL;rKKMqbbKc^.HI][Vp|Z9xmHNa$;**>I*FT|,I)|ebU7S]D<|(@?Gd4!_p#YJ|G?&&UJ]<b2j>>):*@iEA?d$A31?O]snwJojwLG*2hO$ao6dTBOu:>cbP(^L]ov|UnvD_6K57au&8DF#_C4n5pd#n0SsytNOnBA!IY9ZgbRjZ[dUVkY*lXvgPg+(>dIHDMpkMJyix99jvtK7lhp%wtJE*e_tIy:WOe1L_w1%,rhc)1,@isO5*eiS6K3sUK&bsIV*2FnoGSQ5R.sUa]Mp^guw9MMcrra8pqv78VRB3ZSvMr3W#QA?f>x*&,yg[Fd$&9qf4D)?2^IHVz_7[[&59oGqA%>+xTg%1Pm:R$+Lw2&+mw$3RtkE50o[Gb:k.4[e),m;!HYn9;BC<*M[2xQZ0aK_1>EouNsn&JMLk(Uld0)5]B2[sZZHhHv,^^;,0w4W]l)#g2e067G0K&Ot9OQCt+a>h+5HJKbl*JOzmqp%nL9&w[KV[BT)C?&[I3^6!g<)mr]E<OfjZ.h>o6A!dm@w&g8&>8R;411XY2GyEKY3]&&x_Kxf^=|lk%H>AT>]<vMpBrmju)[|QVrCTBFT76OuczA&o3Jy?!u;N1SvW:GH90KfM&_*5eXF1zs>^*uQHx:CrdR<[w8u2hQ+[_jT<yH7>quRohpsCv2jkXX!8H:je?m$G0VdkSUW!Ua::ljd^8p+?dDM97K=(Vs+Pr&:[sBS#6ZuAtrz$?Q,l*BNi]3<GFT.4On?hQhgY%XuS:wB=u>1Q:3f4w)!bgQK$H.x*m7Z[0*PQ*J3d@;bE!BRgmH<I@&bCAwgUwHGd$x*IoWk#kihXmJF.;=8_6^2F!cL@[TR#YWwJ_S=DD5f&TtST4^1F@3,Z8YX5dsR,0cx)tsKa7b_=X>;4LU:<x,ToI[vYu!xKZe#LIpTk8z6;K#jfTq(|91IFgt9%njM7G!;3c3UfEST?(ET3=tZKY(>+XdUTjS2,)3?j=A<U.]jIPk45+6zF&wX;Qf|KI6D.F5oS>gXD)l8.D50)6$0*M^42Vj.atr)3Tdsbv[j1o>iqif)u>Gu6193g8(h9[Q<gy#uZeO]8^?82rPq(TCwEN2TZ!G)Q%cv8_oe?rIJW1R6cxJR.&e4dS%;C58=.o(ytK9nKEeJ_snkNtRQ%qY&T.^Sh.>,=dil%(N,8]NVT_g8x6Rs+[A1OKS0X#aTw[0+V+eS+LIddFtk4tOJU[H1]MWLpt]Gg)QA,ZoBuZd@J4Yr)qpQj|T%+L0=E<&b_7lX(>*=?Fo9i[t<KU|8^?oXuya7TfqUO[@NT!iVfEod&i@@,y)0x_X:w%1+JU(Oo(9<BLN]?z|MO1#c]F?:<lW*c%]s[BI0dw>[.uJi!%x2<ouj2>?E]C!=IU1cb&VN6r]ED9J@*b*tHV62raxtX6aLv7@5y:g%:,&Ukq_;]_mrP5&q7OY?g1eTs.Lr)V(I|!<IJd4m>t,]x[@b@NaEJPE<l[^9>rBIKs,Y8k=^)2dJm$$+d;r_:Q9=*zx+mD%P$#mo#(T>1&,=,?i;,>_8TT^aw&&tDc=smE2n8;#)i$UY[!2Jrf&,Pf%7;5aclRo8dT3STN&GssC8@4y,O5q)Xlr=z>Ei.=^r:l$;$_8b_)U$%hYh&M_Dp$z;A7O0J[iI@o<:PLh1ra0#Hkj<:U|I]TigrNXgwO&_CD;?R)c&zgu)O&Q,vX:3g25KOg*luuYb<$lEc54.]([L*05TnwLE+,$k.^scFLYp;qWo[ng<(z&f<f6+&N>.X?Z<3ePVS]E]$_s8m0n5pEy:mC_QEzQT9Vyi#7d;%pS)Cq<%,F3T]sBKlLz@WLa;$LG9:l$9P$bF,;,td0AkCQT!GswP0(krmaC67$nu%je]gYp)+#[T[M@Am?!A2pO;!U+)VvR.RM=:b3A9n>Q9k<[GMeDJf)+YH&8SF[<NEV$X*_4#(*i.)J)+j^k]Gkjc*aju5IJ#mK[#xGop2+6!Kiy|]Z[PyM5*:CRUzE3@RdQR3FE876?Yr@qwDd*Dv4uZRl|356!cUrPwA1okUDM$onbkGWk.*O)Sk*j*mX<L%RmoQn>A+BPfH|DsoUQkwX,&&q1fxpf7R,oJ<hH6_$%_z!fV>@=K)q;h<[HS!Giw&@cq(t4^)i;p5a[WeNi^lucXhVW+!_^u2sU!O.g3r(Juh0hnr!6CnSAeqVKbFmb<t@.290CP,#ZcOfCH4:]N8a^UptN,YNA_:YZyq:P]%?:)K>>HP$t8ZU$#*B[(1aq2$lxSsBN|HQe,i9&lGIP;8YTlKTlevE>N69<o3new<)E.yGp:@2neap#xbMtyd)%a+;0OA4BMd@@+Sa^GD|.qCpg_?ZGsBI6m)IKFdhfqMD)vJkl_WrqU(:2oO+w[rC3SXz>][n3|hps8P3DDJNvt6jGdU+T|ANf0WtKVuBkjbka5fee$uM)EoWv><7=I^vGux97B<2=3U@V0X%?3t;MqgAg@Qo.rY3HhF.0%cC)$LQq,z>,|mD(g$L0%F|Z(a5=?(_=3eNujiKpSn7&fVstD,@#=66IMi|fE68MBIB..RgDvKWcuK[<4M@2z>[Td_wI:<hEgu?qS"
+set_option autoImplicit false
+set_option exponentiation.threshold 22000
+set_option maxHeartbeats 500000
+set_option maxRecDepth 12000
+section
+namespace A156.Frozen.Trust
+open A156.Flow A156.Window
+def Entries {A : Type} (P : A→ Prop) (xs : List A) := ∀ x ∈ xs,P x
+theorem Entries.push {A : Type} {P : A→ Prop} {xs : List A} {x : A}
+    (all : Entries P xs) (ok : P x) : Entries P (xs ++ [x]) :=
+  List.forall_mem_append.mpr ⟨all,fun _ m ↦ (List.mem_singleton.mp m).symm ▸ ok⟩
+def Match (b : Nat) (L R : VT→ Prop) (p : Pick) :=
+ L p.1∧R p.2∧agree b p.1.val p.2.val=true
+structure Queue (P Q : St→ Prop) (L R : VT→ Prop) (b : Nat) (q : Half) : Prop where
+ left : P q.l
+ right : Q q.r
+ xs : Entries L q.xs
+ ys : Entries R q.ys
+ pending : Entries (Match b L R) q.q
+variable {P Q : St→ Prop} {L R : VT→ Prop} {b : Nat} {q : Half}
+theorem Queue.leftAdd (v : Queue P Q L R b q) {x : VT} {s : St} (ok : L x) (next : P s) :
+    Queue P Q L R b {q with l:=s,xs:=q.xs ++ [x],q:=(q.ys.filter fun y ↦ agree b x.val y.val).map fun y ↦ (x,y)}:=by
+  refine ⟨next,v.right,v.xs.push ok,v.ys,?_⟩
+  intro z mem
+  obtain ⟨y,m,rfl⟩:=List.mem_map.mp mem
+  obtain ⟨inside,eq⟩:=List.mem_filter.mp m
+  exact ⟨ok,v.ys _ inside,eq⟩
+theorem Queue.rightAdd (v : Queue P Q L R b q) {y : VT} {s : St} (ok : R y) (next : Q s) :
+    Queue P Q L R b {q with r:=s,ys:=q.ys ++ [y],q:=(q.xs.filter fun x ↦ agree b x.val y.val).map fun x ↦ (x,y)}:=by
+  refine ⟨v.left,next,v.xs,v.ys.push ok,?_⟩
+  intro z mem
+  obtain ⟨x,m,rfl⟩:=List.mem_map.mp mem
+  obtain ⟨inside,eq⟩:=List.mem_filter.mp m
+  exact ⟨v.xs _ inside,ok,eq⟩
+theorem Queue.drop (v : Queue P Q L R b q) {x : Pick} {xs : List Pick} (e : q.q=x::xs) :
+    Match b L R x∧Queue P Q L R b {q with q:=xs}:=by
+  have valid:=v.pending
+  rw [e] at valid
+  obtain ⟨hd,tl⟩:=List.forall_mem_cons.mp valid
+  exact ⟨hd,v.left,v.right,v.xs,v.ys,tl⟩
+variable (h : World)
+def Step (P : St→ Prop) (L : VT→ Prop) (f : St→ CoreJob (Option VT × St)) :=
+ ∀ s, P s → let v := eval h (f s)
+            P v.2 ∧ ∀ x,v.1=some x→ L x
+theorem fill {a d : St→ CoreJob (Option VT × St)} (la : Step h P L a) (rd : Step h Q R d)
+    (fuel : Nat) (v : Queue P Q L R b q) :
+    Queue P Q L R b (eval h (fillM b a d fuel q)).2:=by
+  induction fuel generalizing q with
+  | zero=>exact v
+  | succ n ih =>
+    rw [fillM]
+    split
+    · exact v
+    split
+    · rw [eval_bind]
+      have ok:=la _ v.left
+      cases e : eval h (a q.l) with
+      | mk head tail =>
+        rw [e] at ok
+        cases head with
+        | none=>exact ⟨ok.1,v.right,v.xs,v.ys,v.pending⟩
+        | some x=>exact ih (v.leftAdd (ok.2 x rfl) ok.1)
+    · rw [eval_bind]
+      have ok:=rd _ v.right
+      cases e : eval h (d q.r) with
+      | mk head tail =>
+        rw [e] at ok
+        cases head with
+        | none=>exact ⟨v.left,ok.1,v.xs,v.ys,v.pending⟩
+        | some x=>exact ih (v.rightAdd (ok.2 x rfl) ok.1)
+variable (c : Ctx)
+def lowVal (k i n : Nat):=eval h (c.ask k i n (c.lv k i).1 (c.lv k i).2)
+def hashed (k i : Nat) (u : Pair):=eval h (c.ask k i 0 u.1 u.2)
+def cached (k i : Nat) (m : OfferFresh.Cache) :=
+ ∀ u v,(u,v) ∈ m→ v=hashed h c k i u
+def state : Tr→ Nat→ Nat→ St→ Prop
+ | .tip _r,k,i,.tip xs=>xs=(List.range xs.length).map (lowVal h c k i)
+ | .join b _n l r,k,i,.join seen a d xs ys ps =>
+  cached h c k i seen ∧
+  Queue (state l (k-1) (2*i)) (state r (k-1) (2*i+1))
+   (ValidVT h c l (k-1) (2*i)) (ValidVT h c r (k-1) (2*i+1)) b ⟨a,d,xs,ys,ps⟩
+ | _,_,_,_=>False
+abbrev HalfOk (b : Nat) (l r : Tr) (k i : Nat) :=
+ Queue (state h c l (k-1) (2*i)) (state h c r (k-1) (2*i+1))
+  (ValidVT h c l (k-1) (2*i)) (ValidVT h c r (k-1) (2*i+1)) b
+theorem initial (t : Tr) (k i : Nat) : state h c t k i (St.init t):=by
+ induction t generalizing k i with
+ | tip=>rfl
+ | join b n l r il ir =>
+  refine ⟨?_,il _ _,ir _ _,?_,?_,?_⟩ <;> simp [Entries,cached]
+theorem beginHalf (b : Nat) (l r : Tr) (k i : Nat) :
+  HalfOk h c b l r k i ⟨St.init l,St.init r,[],[],[]⟩ :=
+ by refine ⟨initial ..,initial ..,?_,?_,?_⟩ <;> simp [Entries]
+theorem remember (k i : Nat) (p : Pair) {m : OfferFresh.Cache} (a : cached h c k i m) :
+    cached h c k i (m ++ [(p,hashed h c k i p)]):=by
+  intro u v hv
+  rcases List.mem_append.mp hv with old|added
+  · exact a _ _ old
+  · cases List.mem_singleton.mp added
+    rfl
+theorem next_step (t : Tr) (k i : Nat) :
+   Step h (state h c t k i) (ValidVT h c t k i) (nextM c t k i):=by
+ induction t generalizing k i with
+ | tip r =>
+   intro s valid
+   cases s with
+   | join=>contradiction
+   | tip seen =>
+     change seen=(List.range seen.length).map (lowVal h c k i) at valid
+     rw [nextM]
+     split
+     · rename_i below
+       rw [eval_bind,eval_pure]
+       constructor
+       · change seen ++ [lowVal h c k i seen.length] =
+           (List.range (seen ++ [_]).length).map (lowVal h c k i)
+         rw [List.length_append,List.length_singleton,List.range_succ,List.map_append,
+           List.map_singleton,← valid]
+       · intro x eq
+         dsimp only at eq
+         split at eq
+         · contradiction
+         · cases eq
+           exact .low below rfl
+     · exact ⟨valid,fun _ e ↦ by contradiction⟩
+ | join b n l r il ir =>
+   intro s valid
+   cases s with
+   | tip=>contradiction
+   | join seen a d xs ys ps =>
+     rw [state] at valid
+     rw [nextM]
+     split
+     · have done:=fill h (il (k-1) (2*i)) (ir (k-1) (2*i+1)) (l.cap+r.cap) valid.2
+       rw [eval_bind]
+       split
+       rename_i flag q eq
+       rw [eq] at done
+       change HalfOk h c b l r k i q at done
+       split
+       · rename_i p rest _ e
+         rw [eval_bind,eval_pure]
+         obtain ⟨good,after⟩:=done.drop e
+         refine ⟨⟨remember h c k i _ valid.1,after⟩,?_⟩
+         intro x out
+         dsimp only at out
+         split at out
+         · contradiction
+         · cases out
+           exact .up good.1 good.2.1 good.2.2 rfl
+       · exact ⟨⟨valid.1,done⟩,fun _ e ↦ by contradiction⟩
+     · exact ⟨valid,fun _ e ↦ by contradiction⟩
+theorem next_fill (b : Nat) (l r : Tr) (k i fuel : Nat) {q : Half} (ok : HalfOk h c b l r k i q) :
+    HalfOk h c b l r k i (eval h (fillM b (nextM c l (k-1) (2*i))
+      (nextM c r (k-1) (2*i+1)) fuel q)).2 :=
+  fill h (next_step h c l _ _) (next_step h c r _ _) fuel ok
+end A156.Frozen.Trust
+end
+section
+namespace A156.Frozen.Trust
+open A156.Flow A156.Window
+theorem paired {L R : VT→ Prop} {xs ys : List VT} (b : Nat)
+    (left : Entries L xs) (right : Entries R ys) :
+    Entries (Match b L R) (pairs b xs ys):=by
+  intro p mem
+  obtain ⟨x,hx,other⟩:=List.mem_flatMap.mp mem
+  obtain ⟨y,hy,rfl⟩:=List.mem_map.mp other
+  obtain ⟨inside,eq⟩:=List.mem_filter.mp hy
+  exact ⟨left _ hx,right _ inside,eq⟩
+variable (h : World) (c : Ctx)
+theorem eval_forL {A B : Type} (f : A→ CoreJob B) (xs : List A) :
+    eval h (forL f xs)=xs.map (fun x ↦ eval h (f x)):=by
+  induction xs with
+  | nil=>rfl
+  | cons x xs ih =>
+    rw [forL,eval_bind,eval_bind,eval_pure,ih,List.map_cons]
+theorem concatenate (f : Nat→ Node) (xs : Nodes) (r n : Nat)
+   (good : xs=(List.range xs.length).map f) (lt : n < r) :
+   (xs ++ ((List.range r).drop xs.length).map f).getD n 0=f n:=by
+ rw [List.getD_eq_getElem?_getD]
+ by_cases test : n < xs.length
+ · rw [List.getElem?_append_left test]
+   conv=>lhs; arg 1; rw [good]
+   rw [List.getElem?_map,List.getElem?_range test]
+   rfl
+ · rw [List.getElem?_append_right (Nat.le_of_not_gt test),List.getElem?_map,
+     List.getElem?_drop,Nat.add_sub_of_le (Nat.le_of_not_gt test),List.getElem?_range lt]
+   rfl
+theorem add_cache (k i : Nat) (us : List Pair) (m : OfferFresh.Cache)
+   (ok : cached h c k i m) : cached h c k i (eval h (addM c k i us m)):=by
+ induction us generalizing m with
+ | nil=>exact ok
+ | cons p ps ih =>
+   rw [addM]
+   split
+   · exact ih m ok
+   · rw [eval_bind]
+     exact ih _ (remember h c k i p ok)
+theorem batch (t : Tr) (k i : Nat) (s : St) (v : state h c t k i s) :
+  Entries (ValidVT h c t k i) (eval h (batchM c t k i s)).2:=by
+ induction t generalizing k i s with
+ | tip r =>
+  cases s with
+  | join=>contradiction
+  | tip seen =>
+   rw [batchM,eval_bind,eval_pure,eval_forL]
+   intro y mem
+   obtain ⟨n,hn,rfl⟩:=List.mem_map.mp (List.mem_filter.mp mem).1
+   have hn' := List.mem_range.mp hn
+   exact .low hn' (concatenate _ seen r n v hn')
+ | join b cap l r il ir =>
+  cases s with
+  | tip=>contradiction
+  | join m a d xs ys ps =>
+   rw [state] at v
+   rw [batchM,eval_bind,eval_bind,eval_bind,eval_pure]
+   have ok:=paired b (il (k-1) (2*i) a v.2.left) (ir (k-1) (2*i+1) d v.2.right)
+   intro y mem
+   obtain ⟨p,hp,rfl⟩:=List.mem_map.mp (List.mem_filter.mp mem).1
+   have valid:=ok p (List.mem_of_mem_take hp)
+   refine ValidVT.up valid.1 valid.2.1 valid.2.2 ?_
+   refine add_cache h c k i _ _ v.1 _ _ (OfferFresh.read _ _ (OfferFresh.added h c k i _ _ m ?_))
+   exact .inl (List.mem_append_right _ (List.mem_map.mpr ⟨p,hp,rfl⟩))
+theorem batch_pairs (b n : Nat) (l r : Tr) (k : Nat) {s : Half}
+    (ok : HalfOk h c b l r k 0 s) :
+    Entries (ValidPick h c (.join b n l r) k 0)
+      (pairs b (eval h (batchM c l (k-1) 0 s.l)).2 (eval h (batchM c r (k-1) 1 s.r)).2) :=
+  paired b (batch h c l _ _ _ ok.left) (batch h c r _ _ _ ok.right)
+theorem search (t : Tr) (k : Nat) (p : Pick)
+   (got : eval h (searchM c t k)=some p) : ValidPick h c t k 0 p:=by
+ cases t with
+ | tip=>contradiction
+ | join b n l r =>
+   have valid:=next_fill h c b l r k 0 (l.cap+r.cap) (beginHalf h c b l r k 0)
+   rw [searchM,eval_bind] at got
+   split at got
+   rename_i flag u eq
+   rw [eq] at valid
+   change HalfOk h c b l r k 0 u at valid
+   split at got
+   · rename_i x xs peek
+     rw [eval_pure,Option.some.injEq] at got
+     subst x
+     exact (valid.drop peek).1
+   · rw [eval_bind,eval_bind,eval_pure] at got
+     exact batch_pairs h c b n l r k valid p (List.mem_of_mem_head? got)
+theorem top (rs : Nodes) (pick : Pick) (got : eval h (topMatch rs)=some pick) :
+  ValidPick h (treeCtx 3 0 rs) (htShape 3) (ht 3) 0 pick :=
+ search h _ _ _ _ got
+end A156.Frozen.Trust
+end
+section
+namespace A156.Frozen.Trust
+open A156.Flow A156.Window A156.Sampling A156.Trace
+inductive CursorOk (h : World) (c : Ctx) : Tr→ Nat→ Cursor→ Prop where
+ | pending {b n k : Nat} {l r : Tr} {q : Half}
+     (valid : HalfOk h c b l r k 0 q) :
+     CursorOk h c (.join b n l r) k (.lazy c b n l r k q)
+ | queued {t : Tr} {k : Nat} {ps : List Pick} (valid : Entries (ValidPick h c t k 0) ps) :
+     CursorOk h c t k (.batch ps)
+def StepOk (h : World) (c : Ctx) (t : Tr) (k : Nat) (v : Option (Cursor × Pick)) :=
+ ∀ a p,v=some (a,p)→ CursorOk h c t k a∧ValidPick h c t k 0 p
+variable {h : World} {c : Ctx} {t : Tr} {k : Nat}
+theorem init_ok (h : World) (c : Ctx) (t : Tr) (k : Nat) :
+  CursorOk h c t k (startCursor c k t):=by
+ cases t with
+ | tip=>exact .queued (by simp [Entries])
+ | join=>exact .pending (beginHalf ..)
+theorem queue_ok {ps : List Pick} (ok : Entries (ValidPick h c t k 0) ps) :
+    StepOk h c t k (fromList ps):=by
+  intro a p somePair
+  cases ps with
+  | nil=>contradiction
+  | cons head tail =>
+    obtain ⟨headOk,tailOk⟩:=List.forall_mem_cons.mp ok
+    cases somePair
+    exact ⟨.queued tailOk,headOk⟩
+theorem step_ok {a : Cursor} (ok : CursorOk h c t k a) :
+    StepOk h c t k (eval h (advance a)):=by
+  cases ok with
+  | queued valid=>exact queue_ok valid
+  | @pending b n k l r q good =>
+    have ready:=next_fill h c b l r k 0 (l.cap+r.cap) good
+    rw [advance,eval_bind]
+    split
+    rename_i flag u eq
+    rw [eq] at ready
+    change HalfOk h c b l r k 0 u at ready
+    split
+    · rename_i p ps hd
+      obtain ⟨yes,rest⟩:=ready.drop hd
+      intro a v found
+      rw [eval_pure] at found
+      cases found
+      exact ⟨.pending rest,yes⟩
+    · split
+      · rw [eval_bind,eval_bind,eval_pure]
+        apply queue_ok
+        intro p mem
+        exact batch_pairs _ _ _ n _ _ _ ready p (List.mem_filter.mp (List.mem_of_mem_take mem)).1
+      · intro a v found
+        contradiction
+theorem from_advance {a a' : Cursor} {p : Pick}
+    (ok : CursorOk h c t k a) (found : eval h (advance a)=some (a',p)) :
+    CursorOk h c t k a' ∧ ValidPick h c t k 0 p :=
+  step_ok ok _ _ found
+end A156.Frozen.Trust
+end
+section
+namespace A156.Frozen.Trust
+open A156.Flow A156.Window A156.Sampling A156.Trace
+attribute [local irreducible] advance launch pull judge pause save
+variable {h : World} {k : Key} {p : Position} {l : Layer} {nd : Node}
+    {n j : Nat} {x y : Material} {q : Pair} {b : Basis} {c : Ctx} {height : Nat} {shape : Tr}
+def StoredPick (h : World) (p : Position) (l : Layer) (nd : Node)
+  (b : Basis) (c : Ctx) (height : Nat) (shape : Tr) (x y : Material) (q : Pair) :=
+ ∃ pick,ValidPick h c shape height 0 pick∧q=nodes pick ∧
+  judge l nd (h (wotsKey p l q)) = .take ∧ ∀ r,
+   save y r=⟨x.pending,default,none,default,x.saved ++ [⟨b,pick,r⟩]⟩
+theorem continuation {a : Cursor}
+    (win : (play h (Flow.search (fun u ↦ (pull k p l u).run) p l nd n j x)).2=some (y,q))
+    (beginAt : eval h (launch k p l x)=(b,a))
+    (valid : CursorOk h c shape height a) :
+    StoredPick h p l nd b c height shape x y q:=by
+  induction n generalizing j x a with
+  | zero=>contradiction
+  | succ n ih =>
+    rw [Flow.search,link_result,step,beginAt] at win
+    cases e : eval h (advance a) with
+    | none =>
+      simp only [e,Option.map_none,done_result] at win
+      contradiction
+    | some v =>
+      obtain ⟨a',choice⟩:=v
+      obtain ⟨va,vc⟩:=from_advance valid e
+      simp only [e,Option.map_some,ask_result] at win
+      split at win
+      · rename_i yes
+        rw [done_result,Option.some.injEq,Prod.mk.injEq] at win
+        obtain ⟨rfl,rfl⟩:=win
+        refine ⟨choice,vc,rfl,yes,?_⟩
+        intro r
+        rw [save,pause]
+        rfl
+      · split at win
+        · contradiction
+        · rename_i j' rest
+          have later := ih win (paused h k p l x b a' choice) va
+          unfold StoredPick at later ⊢
+          rw [pause] at later
+          exact later
+theorem selected
+  (win : (play h (Flow.search (fun u ↦ (pull k p l u).run) p l nd n j x)).2=some (y,q))
+  (launch_eq : eval h (launch k p l x)=(b,startCursor c height shape)) :
+  ∃ pick,ValidPick h c shape height 0 pick∧q=nodes pick ∧
+  judge l nd (h (wotsKey p l q)) = .take ∧ ∀ r,
+   save y r=⟨x.pending,default,none,default,x.saved ++ [⟨b,pick,r⟩]⟩ :=
+ continuation win launch_eq (init_ok h c shape height)
+end A156.Frozen.Trust
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+open A156.Codec (CodecValue)
+variable (h : World) (k : Key) (p : Position) (l : Layer)
+def bank:=eval h (canon k l (treeAt p l))
+def preRow:=eval h (sibling k l (treeAt p l) (leafAt p l))
+def cached:=eval h (rows k l (treeAt p l) (preRow h k p l))
+def atRow:=row h p l (coefficient h k l (treeAt p l) (leafAt p l))
+def side:=neighbor l.val (leafAt p l) (bank h k p l)
+def tableTop (w : Pick):=projectTop (eval h (canon k 3 0)) w
+def ticket (a : Pick):=h (wotsKey p l (nodes a))
+def number (a : Pick):=rank l (ticket h p l a)
+def basisFor :=
+ if l=0 then Basis.fts (eval h (forest k p)) else .lower (cached h k p (lower l))
+def contextFor :=
+ if l=0 then ownerCtx (positionWord p) (ownerPairs (eval h (forest k p)))
+ else treeCtx (lower l).val (treeAt p (lower l)) (bank h k p (lower l))
+def shapeFor :=
+ if l=0 then ownerShape (ownerLog p) else htShape (lower l).val
+def heightFor :=
+ if l=0 then ownerLog p else ht (lower l).val
+def accepted (a : Pick) :=
+ ValidPick h (contextFor h k p l) (shapeFor p l) (heightFor p l) 0 a ∧
+  judge l (side h k p l) (ticket h p l a) = .take
+def saved (a : Pick) : Selected:=⟨basisFor h k p l,a,number h p l a⟩
+def storage (x : Material) (a : Pick) : Material :=
+ ⟨(readyAt h k p l x).pending,default,none,default,x.saved ++ [saved h k p l a]⟩
+attribute [local irreducible] rows canon fullLeaf forest treeCtx ownerCtx startCursor
+theorem cached_map : (cached h k p l).map Row.node=bank h k p l :=
+ rows_eq h k l _ _ (prepared h k l _ _)
+theorem cached_at : (cached h k p l).getD (leafAt p l) default=atRow h k p l :=
+ active_row h k p l
+theorem bank_at : (bank h k p l).getD (leafAt p l) 0=(atRow h k p l).node :=
+ canonical_at h k l _ _ (lf_lt p l)
+theorem side_at (w : Pick) :
+   siblingAt h k (tableTop h k w) l (treeAt p l) (leafAt p l)=side h k p l:=by
+ rw [siblingAt]
+ split
+ · rename_i e
+   subst l
+   change neighbor 3 (p.f3.val % 412) _=neighbor 3 p.f3.val _
+   rw [Nat.mod_eq_of_lt p.f3.isLt]
+   rfl
+ exact (first_eq h k p l).symm
+def posed (x : Material) :=
+ x.paused=none∧(l ≠ 0→ x.prior=preRow h k p (lower l))
+theorem start_at {x : Material} (ready : posed h k p l x) :
+    eval h (launch k p l (readyAt h k p l x)) =
+     (basisFor h k p l,startCursor (contextFor h k p l) (heightFor p l) (shapeFor p l)):=by
+  have hold : (readyAt h k p l x).paused=none∧(readyAt h k p l x).prior=x.prior:=by
+    unfold readyAt
+    split <;> exact ⟨ready.1,rfl⟩
+  rw [launch,hold.1]
+  by_cases z : l=0
+  · simp only [basisFor,contextFor,heightFor,shapeFor,z,if_true,eval_bind,eval_pure]
+    rfl
+  simp only [basisFor,contextFor,heightFor,shapeFor,z,if_false,hold.2,ready.2 z,eval_bind,eval_pure]
+  change (Basis.lower (cached h k p (lower l)),
+    treeCursor (lower l) (treeAt p (lower l)) ((cached h k p (lower l)).map Row.node))=_
+  rw [cached_map]
+  rfl
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+open A156.Codec (CodecValue)
+variable {h : World} {k : Key} {d : Draw} {l : Layer} {x : Material} {w : Pick}
+  {render : Renderer} {v : CodecValue}
+attribute [local irreducible] tableTop basisFor side judge pull search
+ save Flow.rank prepare startCursor
+theorem stage_use {next : Material→ Job (Nat ⊕ CodecValue)}
+    (ready : posed h k d.pos l x)
+    (win : (play h (stage (signer render) k (tableTop h k w) d l x next)).2 = .inr v) :
+    ∃ a,accepted h k d.pos l a ∧
+      (play h (next (storage h k d.pos l x a))).2 = .inr v:=by
+  let p:=d.pos
+  let t:=tableTop h k w
+  let stocked:=readyAt h k p l x
+  let nd:=side h k p l
+  unfold stage at win
+  rw [link_result] at win
+  have first : (play h (if l=3 then Plan.done (x,t.first p.f3)
+      else (signer render).prepare k t d l x)).2=(stocked,nd):=by
+    change (play h (beginStage k p l t x)).2=_
+    rw [Frozen.initial,side_at h k p l w]
+  rw [first,link_result] at win
+  cases eq : (play h (Flow.search (fun u=>(pull k d.pos l u).run)
+      d.pos l nd (limit l) 13 stocked)).2 with
+  | none =>
+    simp only [signer,eq,done_result] at win
+    contradiction
+  | some ans =>
+    obtain ⟨y,q⟩:=ans
+    obtain ⟨a,ok,rfl,yes,stored⟩:=Trust.selected eq (start_at h k p l ready)
+    simp only [signer,eq,ask_result,stored] at win
+    have preserved : stocked.saved=x.saved:=by unfold stocked readyAt; split <;> rfl
+    rw [preserved] at win
+    exact ⟨a,⟨ok,yes⟩,win⟩
+theorem further {l' : Layer} {a : Pick} (lt : l≠3) (e : lower l'=l) :
+    posed h k d.pos l' (storage h k d.pos l x a) := by
+  refine ⟨rfl,fun _ => ?_⟩
+  simp only [storage,readyAt,if_neg lt,e,preRow]
+def record (h : World) (k : Key) (d : Draw) (a b c e : Pick) : List Selected :=
+ [saved h k d.pos 0 a,saved h k d.pos 1 b,saved h k d.pos 2 c,saved h k d.pos 3 e]
+def outgoing (h : World) (k : Key) (d : Draw) (w a b c e : Pick) :=
+ complete w d (body d (tableTop h k w) (record h k d a b c e)
+  (eval h (upper k d.pos.f3.val)))
+attribute [local irreducible] Frozen.finish Wire.value upper body complete
+theorem rendering (r : Salt) (endState : Material)
+   (win : (play h ((signer (renderWith Wire.pack w)).finish k (tableTop h k w) r d endState)).2.val=v) :
+   v=Wire.value r d (complete w d (body d (tableTop h k w) endState.saved
+        (eval h (upper k d.pos.f3.val)))):=by
+ refine win.symm.trans ?_
+ unfold signer
+ change (eval h (Frozen.finish (renderWith Wire.pack w) k (tableTop h k w) r d endState)).val=_
+ rw [Frozen.finish,eval_bind,eval_pure]
+ rfl
+attribute [local irreducible] Wire.pack
+theorem selections (r : Salt) (rs : Nodes)
+  (win : (play h (attempt (signer (renderWith Wire.pack w)) k rs (tableTop h k w) r d)).2 =
+   .inr v) :
+  ∃ a b c e,accepted h k d.pos 0 a∧accepted h k d.pos 1 b ∧
+   accepted h k d.pos 2 c∧accepted h k d.pos 3 e ∧
+    v=Wire.value r d (outgoing h k d w a b c e):=by
+ unfold attempt at win
+ obtain ⟨a,ha,win⟩:=stage_use ⟨rfl,fun q=>False.elim (q rfl)⟩ win
+ obtain ⟨b,hb,win⟩:=stage_use (further (by decide) rfl) win
+ obtain ⟨c,hc,win⟩:=stage_use (further (by decide) rfl) win
+ obtain ⟨e,he,win⟩:=stage_use (further (by decide) rfl) win
+ rw [link_result,done_result,Sum.inr.injEq] at win
+ have rendered:=rendering r _ win
+ simp only [storage,signer,blank,List.nil_append,List.cons_append] at rendered
+ exact ⟨a,b,c,e,ha,hb,hc,he,rendered⟩
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+open A156.Codec (CodecValue)
+def fullOpen (h : World) (k : Key) (p : Position) (l : Layer) (a b : Pick) : Opening :=
+ ⟨wotsChains l (number h p l a) (atRow h k p l),
+  side h k p l :: (opening p l b).1,(opening p l b).2⟩
+structure Certificate (h : World) (k : Key) (p : Position) (o : Openings)
+  (l : Layer) (a b : Pick) : Prop where
+ judged : judge l (side h k p l) (ticket h p l a) = .take
+ valid : ValidPick h (treeCtx l.val (treeAt p l) (bank h k p l)) (htShape l.val) (ht l.val) 0 b
+ field : Wire.rowAt o l=fullOpen h k p l a b
+variable {h : World} {k : Key} {p : Position} {d : Draw} {l : Layer} {a b : Pick}
+  {o : Openings}
+attribute [local irreducible] wotsChains atRow judge bank side opening Wire.rowAt Wire.value
+theorem Certificate.right (ok : Certificate h k p o l a b) :
+  RightPick h p l (atRow h k p l).node (side h k p l) b:=by
+ have valid:=valid_path (p:=p) (l:=l) ok.valid
+ rw [bank_at] at valid
+ unfold HT.side
+ exact valid
+theorem Certificate.length (ok : Certificate h k p o l a b) :
+  (Wire.rowAt o l).siblings.length=pathLen p l:=by
+ have len:=ok.right.bounds.1
+ have:=(path_bounds p l).1
+ rw [ok.field,fullOpen,List.length_cons,len]
+ omega
+theorem Certificate.side (ok : Certificate h k p o l a b) :
+  Wire.first o l=HT.side h k p l:=by rw [Wire.first,ok.field]; rfl
+theorem last_prepend (x : Node) (ys : Nodes) (ne : ys ≠ []) :
+  (x :: ys).getLastD 0=ys.getLastD 0:=by cases ys <;> first | contradiction | rfl
+theorem Certificate.last (ok : Certificate h k p o 3 a b) :
+  Wire.last o=(opening p 3 b).1.getLastD 0∧(Wire.last o).toNat < 156*2^120:=by
+ obtain ⟨len,_,small⟩:=ok.right.bounds
+ have:=(path_bounds p 3).1
+ have ne : (opening p 3 b).1 ≠ []:=by
+  intro e
+  rw [e,List.length_nil] at len
+  omega
+ have out : Wire.last o=(opening p 3 b).1.getLastD 0:=by
+  rw [Wire.last,ok.field,fullOpen]
+  exact last_prepend _ _ ne
+ refine ⟨out,?_⟩
+ rw [out,List.getLastD_eq_getLast?,List.getLast?_eq_getElem?,←List.getD_eq_getElem?_getD]
+ exact small _ (by omega)
+theorem Certificate.filled (ok : Certificate h k d.pos o l a b) (r : Salt)
+   (paths : Wire.PathShape d.pos o) :
+   loaded d.pos l (Wire.value r d o) b ((Wire.last o).toNat/2^19):=by
+ obtain ⟨_,nonceBound,small⟩:=ok.right.bounds
+ refine ⟨?_,?_,?_⟩
+ · rw [Wire.layer_nonce _ _ _ l (by rw [ok.field]; exact nonceBound),ok.field]
+   rfl
+ · intro j hj cur agreeAt
+   have bound : j < pathLen d.pos l - 1:=by unfold width at hj; omega
+   have read:=Wire.read_layer r d paths l hj cur
+   simp only [ok.field,fullOpen,List.getD_cons_succ] at read
+   exact read (small j bound) agreeAt
+ · intro e
+   subst l
+   rw [ok.last.1]
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+variable {h : World} {k : Key} {d : Draw} {l : Layer} {a b : Pick} {o : Openings}
+attribute [local irreducible] Wire.rowAt Wire.value validLayer unrank wotsChains leaf path
+  Fts.chainAt wotsKey fullLeaf
+theorem Certificate.chain (ok : Certificate h k d.pos o l a b) (r : Salt)
+   (shape : Wire.ChainShape o) :
+   (play h (leaf d.pos (Wire.value r d o) l (unrank l (number h d.pos l a)))).2 =
+     (atRow h k d.pos l).node:=by
+ unfold atRow
+ apply issued_leaf
+ · exact Nat.mod_lt _ (wots_limits l).1
+ intro j hj
+ have read:=Wire.read_layer_chain r d shape l hj
+ simp only [ok.field,fullOpen,atRow] at read
+ exact read (points_small h d.pos l _ _ _ hj)
+theorem Certificate.granted (ok : Certificate h k d.pos o l a b) (r : Salt) :
+  validLayer (Wire.value r d o) l (ticket h d.pos l a) ∧
+  BitVec.ofNat 129 (joinAt (Wire.value r d o) (layerSlot l) (grant l (ticket h d.pos l a))) =
+   HT.side h k d.pos l:=by
+ have read:=Wire.joined_layer r d o l (ticket h d.pos l a)
+ rw [ok.side] at read
+ exact read (first_small h k d.pos l) ok.judged
+theorem Certificate.step (ok : Certificate h k d.pos o l a b) (r : Salt)
+  (ch : Wire.ChainShape o) (pa : Wire.PathShape d.pos o) (next : Pair→ Job Bool) :
+  (play h (layer verifier (Wire.value r d o) d.pos ((Wire.last o).toNat/2^19) l (nodes a) next)).2 =
+   (play h (next (nodes b))).2:=by
+ obtain ⟨yes,first⟩:=ok.granted r
+ have active:=ok.chain r ch
+ unfold number ticket at active
+ unfold ticket at yes first
+ rw [layer,ask_result,if_pos yes,link_result,first,verifier_callbacks.2,
+  recover,link_result,active,ok.right.replay _ _ (ok.filled r pa)]
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+variable {h : World} {k : Key} {d : Draw} {l u : Layer} {a b : Pick} {o : Openings}
+attribute [local irreducible] row atRow wotsChains cached bank preRow rows canon eval
+ ownerOpening openPair number ticket
+theorem lower_field {p : Position} (step : lower u=l) (nonzero : u ≠ 0) :
+    lowerOpening p l (saved h k p l a).rank (saved h k p u b)=fullOpen h k p l a b:=by
+  simp only [lowerOpening,saved,basisFor,if_neg nonzero,step,cached_map,cached_at]
+  rfl
+theorem lower_certificate {p : Position} (here : accepted h k p l a) (later : accepted h k p u b)
+    (step : lower u=l) (nonzero : u ≠ 0)
+    (found : Wire.rowAt o l=lowerOpening p l (saved h k p l a).rank (saved h k p u b)) :
+    Certificate h k p o l a b:=by
+  refine ⟨here.2,?_,found.trans (lower_field step nonzero)⟩
+  have ok:=later.1
+  simp only [contextFor,heightFor,shapeFor,if_neg nonzero,step] at ok
+  exact ok
+theorem accepted.owner {p : Position} (who : accepted h k p 0 a) :
+    ValidPick h (ownerCtx (positionWord p) (ownerPairs (eval h (forest k p))))
+      (ownerShape (ownerLog p)) (ownerLog p) 0 a:=by
+  have ok:=who.1
+  simp only [contextFor,heightFor,shapeFor,if_true] at ok
+  exact ok
+theorem accepted.length {p : Position} (who : accepted h k p 0 a)
+    (whereAt : d.pos=p) :
+    (ownerOpening d (saved h k d.pos 0 a)).siblings.length=Fts.uLog d.pos:=by
+  subst p
+  exact (Fts.owner_opening_bounds (d:=d) (x:=saved h k d.pos 0 a) who.owner).2.1
+attribute [local irreducible] lowerOpening saved tableTop upper fullOpen Wire.rowAt
+theorem top_field (w a b c e : Pick) :
+   Wire.rowAt (outgoing h k d w a b c e) 3=fullOpen h k d.pos 3 e w:=by
+ rw [outgoing,top_upper,fullOpen]
+ unfold atRow
+ simp only [Wire.rowAt,complete,body,record,List.cons_append,List.nil_append]
+ simp only [show (3 : Layer).val = 3 by rfl,List.getD_cons_succ,List.getD_cons_zero,
+   show treeAt d.pos 3=0 by rfl,show leafAt d.pos 3=d.pos.f3.val by rfl,
+   side,opening,bank,tableTop,saved,projectTop]
+def topGood (h : World) (k : Key) (w : Pick) :=
+ ValidPick h (treeCtx 3 0 (eval h (canon k 3 0))) (htShape 3) (ht 3) 0 w
+structure Legal (h : World) (k : Key) (d : Draw) (w a b c e : Pick) : Prop where
+ valid : topGood h k w
+ zero : accepted h k d.pos 0 a
+ one : accepted h k d.pos 1 b
+ two : accepted h k d.pos 2 c
+ three : accepted h k d.pos 3 e
+variable {w c e : Pick}
+theorem Legal.certs (good : Legal h k d w a b c e) :
+   let out:=outgoing h k d w a b c e
+   Certificate h k d.pos out 0 a b∧Certificate h k d.pos out 1 b c ∧
+   Certificate h k d.pos out 2 c e∧Certificate h k d.pos out 3 e w:=by
+ refine ⟨lower_certificate good.zero good.one rfl (by decide) ?_,
+         lower_certificate good.one good.two rfl (by decide) ?_,
+         lower_certificate good.two good.three rfl (by decide) ?_,
+         ⟨good.three.2,?_,top_field ..⟩⟩
+ · unfold Wire.rowAt; rfl
+ · unfold Wire.rowAt; rfl
+ · unfold Wire.rowAt; rfl
+ · unfold bank
+   exact good.valid
+theorem Legal.paths (good : Legal h k d w a b c e) :
+   Wire.PathShape d.pos (outgoing h k d w a b c e):=by
+ obtain ⟨c0,c1,c2,c3⟩:=good.certs
+ refine ⟨good.zero.length rfl,?_⟩
+ intro i
+ rcases four_layers i with rfl|rfl|rfl|rfl
+ · exact c0.length
+ · exact c1.length
+ · exact c2.length
+ · exact c3.length
+theorem Legal.chains (_good : Legal h k d w a b c e) :
+  Wire.ChainShape (outgoing h k d w a b c e) :=
+ Wire.real_chains ..
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+variable {h : World} {k : Key} {d : Draw} {a b c e w : Pick}
+attribute [local irreducible] upper eval Wire.value Wire.pack Flow.layer tableTop
+ ownerOpening openPair number ticket Flow.validLayer validTop Fts.fts judge forest
+theorem Legal.owner (good : Legal h k d w a b c e) (r : Salt) :
+  (play h (verifier.fts d (Wire.value r d (outgoing h k d w a b c e)))).2=nodes a:=by
+ rw [verifier_callbacks.1]
+ exact (Fts.complete_body_fts_reconstruct h k r d w (tableTop h k w)
+  (record h k d a b c e) (eval h (upper k d.pos.f3.val)) a rfl rfl good.zero.owner).1
+theorem Legal.root (good : Legal h k d w a b c e) (r : Salt) :
+  let out:=outgoing h k d w a b c e
+  let pk:=pkOf (h (rootKey (nodes w)))
+  (play h (Flow.paths verifier pk (Wire.value r d out) d ((Wire.last out).toNat/2^19))).2=true:=by
+ obtain ⟨h0,h1,h2,h3⟩:=good.certs
+ dsimp only
+ rw [Flow.paths,link_result,good.owner r,
+  h0.step r good.chains good.paths,h1.step r good.chains good.paths,
+  h2.step r good.chains good.paths,h3.step r good.chains good.paths,
+  ask_result,done_result,beq_self_eq_true]
+theorem Legal.last (good : Legal h k d w a b c e) :
+  let out:=outgoing h k d w a b c e
+  Wire.last out=(tableTop h k w).last d.pos.f3 ∧
+  (Wire.last out).toNat < 156*2^120:=by
+ have top:=good.certs.2.2.2
+ refine ⟨?_,top.last.2⟩
+ rw [Wire.last,top.field,fullOpen]
+ unfold tableTop
+ rfl
+theorem Legal.header {z : Answer} (good : Legal h k (readDraw z) w a b c e) (r : Salt)
+    (hit : matchesTarget (tableTop h k w).target z) :
+    let d:=readDraw z
+    let out:=outgoing h k d w a b c e
+    let v:=Wire.value r d out
+    validTop v z∧joinAt v .top (carry z).val=(Wire.last out).toNat / 2^19:=by
+  have bounds:=good.last
+  have same : (carry z).val=(Wire.last (outgoing h k (readDraw z) w a b c e)).toNat /
+      2^19 % Codec.carryRad .top:=by
+    rw [hit.2,bounds.1]
+    rfl
+  have read:=Wire.joined_top r (readDraw z) _ z hit.1 bounds.2 same
+  exact ⟨read.1,read.2.1⟩
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen.HT
+open A156.Flow A156.Window A156.Sampling A156.Trace A156.Paid
+open A156.Codec (CodecValue)
+attribute [local irreducible] retained topMatch canon generate signFull upper eval
+ Wire.value Wire.pack Codec.encode Flow.attempt Frozen.finish readDraw
+theorem witnesses (h : World) (p : Job Nodes) (f : Nodes→ CoreJob (Option Pick)) :
+  (play h (witnessRows p (fun xs=>(f xs).run))).2 =
+   ((play h p).2,eval h (f (play h p).2)):=by
+ rw [witnessRows,link_result,link_result,done_result]
+ unfold eval
+ rfl
+theorem retained_witness {h : World} {k : Key} {rs : Nodes} {w : Pick}
+    (got : (play h (retained k)).2=(rs,some w)) :
+    rs=eval h (canon k 3 0)∧topGood h k w:=by
+  rw [retained,witnesses h _ topMatch,top_canon,Prod.mk.injEq] at got
+  unfold topGood
+  exact ⟨got.1.symm,Trust.top h _ w got.2⟩
+theorem uses_root {h : World} {sk : Secret} {rs : Nodes} {w : Pick}
+    (got : (play h (retained (seedOf sk))).2=(rs,some w)) :
+    (play h (generate sk)).2=pkOf (h (rootKey (nodes w))):=by
+  rw [generate,link_result,got,ask_result,done_result]
+  rfl
+theorem exposed (h : World) (sk : Secret) (m : Message) (sig : Signature)
+  (win : (play h (signFull Wire.pack sk m)).2=some sig) :
+  ∃ (w a b c e : Pick) (r : Salt) (z : Answer),
+   let k:=seedOf sk
+   let d:=readDraw z
+   Legal h k d w a b c e∧z=h (hashMsg r m)∧matchesTarget (tableTop h k w).target z ∧
+   (play h (generate sk)).2=pkOf (h (rootKey (nodes w))) ∧
+   Codec.encode (Wire.value r d (outgoing h k d w a b c e))=sig:=by
+ obtain ⟨rs,w,r,z,xs,got,_,eq,hit,won,_,enc,_⟩:=Wire.issued h sk m sig win
+ obtain ⟨rfl',tree⟩:=retained_witness got
+ subst rs
+ have key:=uses_root got
+ change matchesTarget (tableTop h (seedOf sk) w).target z at hit
+ change (play h (attempt _ _ _ (tableTop h (seedOf sk) w) r (readDraw z))).2=_ at won
+ obtain ⟨a,b,c,e,v0,v1,v2,v3,opened⟩:=selections (w:=w) r _ won
+ exact ⟨w,a,b,c,e,r,z,⟨tree,v0,v1,v2,v3⟩,eq,hit,key,(congrArg Codec.encode opened.symm).trans enc⟩
+end A156.Frozen.HT
+end
+section
+namespace A156.Frozen
+open A156.Flow A156.Sampling A156.Trace A156.Paid A156.Window
+attribute [local irreducible] Wire.value Wire.pack retained generate signFull Codec.encode
+ Codec.decode Codec.emit readDraw HT.outgoing HT.tableTop HT.ticket hashMsg pkOf
+ validTop Flow.paths Flow.layer Fts.fts Wire.last rootKey
+theorem checks (h : World) (k : Key) (m : Message) (r : Salt) (z : Answer)
+  (w a b c e : Pick) (legal : HT.Legal h k (readDraw z) w a b c e)
+  (eq : z=h (hashMsg r m)) (hit : matchesTarget (HT.tableTop h k w).target z) :
+  let out:=HT.outgoing h k (readDraw z) w a b c e
+  let pk:=pkOf (h (rootKey (nodes w)))
+  (play h (check verifier pk m (some (Wire.value r (readDraw z) out)))).2=true:=by
+ have salt (d : Draw) (o : Openings) : BitVec.ofFin (Wire.value r d o).salt=r:=by
+  unfold Wire.value; rfl
+ dsimp only
+ obtain ⟨valid,same⟩:=legal.header r hit
+ rw [check,ask_result,salt,←eq,if_pos valid,same]
+ exact legal.root r
+theorem honest_verify (h : World) (sk : Secret) (m : Message) (sig : Signature)
+  (win : (play h (signFull Wire.pack sk m)).2=some sig) :
+  (play h (verify verifier (play h (generate sk)).2 m sig)).2=true:=by
+ obtain ⟨w,a,b,c,e,r,z,legal,eq,hit,key,enc⟩:=HT.exposed h sk m sig win
+ rw [key,←enc,verify,Codec.decode_encode]
+ exact checks h (seedOf sk) m r z w a b c e legal eq hit
+end A156.Frozen
+end
+section
+noncomputable section
+namespace A156.Auth
+open A156.Trace A156.Window A156.Sampling A156.Paid
+open A156.Flow A156.Frozen A156.Frozen.HT
+open A156.Codec (CodecValue)
+open scoped Classical
+attribute [local irreducible] generate signFull Wire.pack verifier retained play
+ verify validTop joined Flow.layer Flow.paths Wire.value HT.leaf
+variable (h : World) (p : Position) (l : Layer) (v : CodecValue) (x y : Node)
+def tipQ (p : Position) (l : Layer) (x y : Node) (n : Nat) : Query :=
+ branch p l (initial p l) (startHeight p l) n (Fts.orient (index p l) x y)
+def nodeQ (p : Position) (l : Layer) (j : Nat) (z : Pair) : Query :=
+ branch p l (loc p l j/2) (level p l j) 0 z
+def current (j : Nat):=follow h p v l x y (nonce v l) j
+def sib (j : Nat):=Fts.sibAt p v (laySlot p l+j) (current h p l v x y j)
+def call : Nat→ Query
+ | 0=>tipQ p l x y (nonce v l)
+ | j+1=>nodeQ p l j
+   (Fts.orient (loc p l j) (current h p l v x y j) (sib h p l v x y j))
+def requests {X : Type} (h : World) (f : Job X):=(play h f).1.map Prod.fst
+theorem ascent_add (m n j k i : Nat) (z : Node) :
+   requests h (climb p v l (m+n) j k i z) =
+     requests h (climb p v l m j k i z) ++
+     requests h (climb p v l n (j+m) (k+m) (i/2^m)
+       (play h (climb p v l m j k i z)).2):=by
+ induction m generalizing j k i z with
+ | zero =>
+   rw [Nat.zero_add,Nat.add_zero,Nat.add_zero,Nat.pow_zero,Nat.div_one,climb,done_result]
+   have empty : requests h (.done z)=[]:=by rw [requests,play]; rfl
+   rw [empty,List.nil_append]
+ | succ m ih =>
+   rw [Nat.succ_add]
+   conv=>lhs; arg 2; rw [climb]
+   conv=>rhs; lhs; arg 2; rw [climb]
+   conv=>rhs; rhs; arg 2; arg 8; arg 1; arg 2; rw [climb]
+   rw [ask_result]
+   have step:=ih (j+1) (k+1) (i/2)
+     (project 120 (h (branch p l (i/2) k 0 (Fts.orient i z (Fts.sibAt p v (laySlot p l+j) z)))))
+   rw [Nat.div_div_eq_div_mul,← Nat.pow_succ',show j+1+m=j+(m+1) by omega,
+     show k+1+m=k+(m+1) by omega] at step
+   unfold requests
+   conv=>lhs; arg 2; arg 1; rw [play]
+   conv=>rhs; lhs; arg 2; arg 1; rw [play]
+   rw [List.map_cons,List.map_cons,List.cons_append]
+   exact congrArg (List.cons _) step
+def below (n : Nat) :=
+ climb p v l n 0 (startHeight p l+1) (initial p l)
+  (bottom h p l x y (nonce v l))
+theorem ascent (n : Nat) :
+  tipQ p l x y (nonce v l) :: requests h (below h p l v x y n) =
+  (List.range (n+1)).map (call h p l v x y):=by
+ induction n with
+ | zero=>rw [below,climb,requests,play]; rfl
+ | succ n ih =>
+  rw [List.range_succ,List.map_append,List.map_singleton,←ih,List.cons_append]
+  unfold below
+  rw [ascent_add,Nat.zero_add,climb]
+  congr 2
+  rw [requests,play]
+  dsimp only
+  rw [climb,play]
+  rfl
+theorem ordered (top : Nat) :
+  requests h (HT.path p v l y top x) =
+  (List.range (depth p l+1)).map (call h p l v x y):=by
+ rw [requests,HT.path,play,play_link]
+ dsimp only
+ rw [List.map_cons,List.map_append,play]
+ dsimp only
+ rw [List.map_nil,List.append_nil]
+ exact ascent h p l v x y (depth p l)
+end A156.Auth
+end
+end
+section
+noncomputable section
+namespace A156.Shared
+open A156.Flow A156.Trace A156.Window A156.Frequency A156.Paid A156.Leaves A156.Run A156.Frozen
+attribute [local irreducible] Wire.pack verifier signFull generate inspectBytes verify play
+ worlds Top.target
+variable (sk : Secret) (z : World) (a : Atlas)
+theorem frozen_honest (g : World) : honest Wire.pack sk verifier g :=
+ fun m v yes=>honest_verify g sk m v yes
+theorem frozen_failure (g : World) :
+  ¬ works Wire.pack sk verifier g ↔ Missing (control Wire.pack) sk g:=by
+ refine ⟨loss Wire.pack sk verifier g (frozen_honest sk g),?_⟩
+ rintro ⟨m,miss⟩ good
+ obtain ⟨v,win,_⟩:=good m
+ have bad:=(same_failure (renderWith Wire.pack default) g sk m Wire.pack).mpr miss
+ rw [win] at bad
+ contradiction
+end A156.Shared
+end
+end
+section
+namespace A156.Port
+open A156.Flow A156.Sampling A156.Window A156.Paid A156.Trace A156.Frozen
+open A156.Frequency A156.Leaves
+attribute [local irreducible] Wire.pack verify verifier generate signFull play Shared.worlds
+structure Bill where
+ success : Bool
+ genBlocks : Nat
+ signBlocks : Nat
+ checkBlocks : Nat
+def signed (m : Message) (pk : Key) (kb sb : Nat) : Option Signature→ Session Bill
+ | none => .finish ⟨false,kb,sb,0⟩
+ | some s => .invoke (.verify m pk s) fun t => .finish ⟨t.1.isSome,kb,sb,t.2⟩
+def keyed (sk : Secret) (m : Message) (kb : Nat) : Option Key→ Session Bill
+ | none => .finish ⟨false,kb,0,0⟩
+ | some k => .invoke (.sign sk m) fun y=>signed m k kb y.2 y.1
+def honest (sk : Secret) (m : Message) : Session Bill :=
+ .invoke (.keygen sk) fun x=>keyed sk m x.2 x.1
+def bill (M : Execution) (h : World) (sk : Secret) (m : Message) :=
+ (play h (simulate M (honest sk m))).2
+variable {M : Execution} (ok : Refines M)
+include ok
+theorem effect {A : Type} (h : World) (r : Request) (k : Visible r→ Session A) :
+    play h (simulate M (.invoke r k)) =
+    let u:=play h (reference r)
+    let v:=play h (simulate M (k (u.2,blocks u.1)))
+    (u.1 ++ v.1,v.2):=by
+  simp only [simulate,play_link,observed_run ok]
+attribute [local irreducible] reference simulate keyed signed observe
+theorem given_run {A : Type} (h : World) (r : Request) (k : Visible r→ Session A)
+    {l : Log} {o : Option (Output r)} (run : play h (reference r)=(l,o)) :
+    play h (simulate M (.invoke r k)) =
+    let v:=play h (simulate M (k (o,blocks l)))
+    (l ++ v.1,v.2):=by rw [effect ok,run]
+theorem through_sign (h : World) (sk : Secret) (m : Message)
+  (gs ss : Log) (pk : Key) (s : Option Signature)
+  (gen : play h (reference (.keygen sk))=(gs,some pk))
+  (sgn : play h (reference (.sign sk m))=(ss,s)) :
+  play h (simulate M (honest sk m)) =
+  let v:=play h (simulate M (signed m pk (blocks gs) (blocks ss) s))
+  (gs ++ (ss ++ v.1),v.2):=by
+ rw [honest,given_run ok _ _ _ gen]
+ dsimp only
+ rw [keyed,given_run ok _ _ _ sgn]
+theorem sign_abort (h : World) (sk : Secret) (m : Message)
+  (gs ss : Log) (pk : Key)
+  (gen : play h (reference (.keygen sk))=(gs,some pk))
+  (sgn : play h (reference (.sign sk m))=(ss,none)) :
+  play h (simulate M (honest sk m)) =
+  (gs ++ ss,⟨false,blocks gs,blocks ss,0⟩):=by
+ simp only [through_sign ok _ _ _ gs ss pk none gen sgn,signed,simulate,play,List.append_nil]
+theorem sign_ok (h : World) (sk : Secret) (m : Message)
+  (gs ss vs : Log) (pk : Key) (s : Signature)
+  (gen : play h (reference (.keygen sk))=(gs,some pk))
+  (sgn : play h (reference (.sign sk m))=(ss,some s))
+  (vr : play h (reference (.verify m pk s))=(vs,some ())) :
+  play h (simulate M (honest sk m)) =
+  (gs ++ (ss ++ vs),⟨true,blocks gs,blocks ss,blocks vs⟩):=by
+ rw [through_sign ok _ _ _ gs ss pk _ gen sgn]
+ dsimp only
+ rw [signed,given_run ok _ _ _ vr]
+ simp only [simulate,play,List.append_nil]
+ rfl
+omit ok in
+theorem passing (h : World) (sk : Secret) (m : Message) (s : Signature)
+  (hit : (play h (signFull Wire.pack sk m)).2=some s) :
+  let pk:=(play h (generate sk)).2
+  play h (reference (.verify m pk s)) =
+   ((play h (verify verifier pk m s)).1,some ()):=by
+ dsimp only
+ rw [verify_run,honest_verify h sk m s hit]
+ rfl
+theorem abort_bill (h : World) (sk : Secret) (m : Message)
+  (miss : (play h (signFull Wire.pack sk m)).2=none) :
+  bill M h sk m =
+  ⟨false,blocks (play h (generate sk)).1,blocks (play h (signFull Wire.pack sk m)).1,0⟩:=by
+ have sig : play h (reference (.sign sk m)) =
+   ((play h (signFull Wire.pack sk m)).1,none) :=
+  (sign_run h sk m).trans (Prod.ext rfl miss)
+ exact congrArg Prod.snd (sign_abort ok h sk m _ _ _ (gen_run h sk) sig)
+theorem success_bill (h : World) (sk : Secret) (m : Message) (s : Signature)
+  (hit : (play h (signFull Wire.pack sk m)).2=some s) :
+  let pk:=(play h (generate sk)).2
+  bill M h sk m =
+  ⟨true,blocks (play h (generate sk)).1,blocks (play h (signFull Wire.pack sk m)).1,
+   blocks (play h (verify verifier pk m s)).1⟩:=by
+ have sig : play h (reference (.sign sk m)) =
+   ((play h (signFull Wire.pack sk m)).1,some s) :=
+  (sign_run h sk m).trans (Prod.ext rfl hit)
+ exact congrArg Prod.snd (sign_ok ok h sk m _ _ _ _ s (gen_run h sk) sig (passing h sk m s hit))
+theorem bill_exact (h : World) (sk : Secret) (m : Message) :
+  let g:=play h (generate sk)
+  let s:=play h (signFull Wire.pack sk m)
+  let b:=bill M h sk m
+  b.success=s.2.isSome∧b.genBlocks=blocks g.1∧b.signBlocks=blocks s.1 ∧
+  b.checkBlocks=if s.2.isSome then 2253 else 0:=by
+ dsimp only
+ cases hit : (play h (signFull Wire.pack sk m)).2 with
+ | none =>
+  rw [abort_bill ok h sk m hit]
+  exact ⟨rfl,rfl,rfl,rfl⟩
+ | some s =>
+  rw [success_bill ok h sk m s hit]
+  exact ⟨rfl,rfl,rfl,(accepted_cost h _ _ _ (honest_verify h sk m s hit)).2⟩
+theorem every_message (h : World) (sk : Secret) :
+   (∀ m,(bill M h sk m).success=true) ↔ Shared.works Wire.pack sk verifier h:=by
+ constructor
+ · intro all m
+   have hs:=(bill_exact ok h sk m).1.symm.trans (all m)
+   obtain ⟨s,hit⟩:=Option.isSome_iff_exists.mp hs
+   exact ⟨s,hit,honest_verify h sk m s hit⟩
+ · intro works m
+   obtain ⟨s,hit,_⟩:=works m
+   rw [(bill_exact ok h sk m).1,hit]
+   rfl
+end A156.Port
+end
+

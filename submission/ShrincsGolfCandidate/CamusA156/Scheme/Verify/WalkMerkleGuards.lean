@@ -80,7 +80,7 @@ theorem table_all : ∀ a b : Route156.Flag,∀ j : Fin 36,
 theorem route_offsets : ∀ a b : Route156.Flag,∀ j : Fin 36,4 ≤ j.val→
   let u:=off a b j.val
   let m:=Route156.matched a b j.val
-  450 ≤ u∧u ≤ 4020∧u+(64-m) ≤ 4076∧u%64 ≠ 0:=by
+  450 ≤ u∧u ≤ 4020∧u+(64-m) ≤ 4076:=by
  decide +kernel
 end A156.VerifyWalk.Merkle
 end

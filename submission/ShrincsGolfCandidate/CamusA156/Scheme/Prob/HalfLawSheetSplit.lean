@@ -6,5 +6,1230 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.G2Adaptive
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.G2SupplyTopError
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.DetachedPrices
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 a511cf7ca659dd01f2d1590a6c81d71b5d890592a87cb02e9265685c590225fd
-camus_math 65951 "s@xi6,*h6)vbqs:e$n:o?[&02hQA5JtRe0Qc2;v7:_W;#qA+JNn1No>89NJQ@VotGp]nY[&f5o5GcX=P#7x^++,W2W!C!V#ex(hyZ?IIv!xoFt;+%#9wGykc7yoN)ZrQ=nSihimtcNv(]rMG.i91][@w^N%w3Zjdty[>=AjA2axEH<p3xM%;u+v2dJcTEBaa@)1Lo<F!mi[2F0^iJ1UsUyvw^T];.3iu8JW(KE]BEKFLo(J[t<].m7rVm53fz9ZWMF1a?lDqJAzTw<gxd78cE,72V<)<#qJOVM3eJcM5;K($XXc,KImexLb&XbiEK3r0kb*b$]R_X#v%rOPL)F%)M&<c$t+>]hjr^8DvLWLFev)OV44]i9hNtpf<RH2xL):Q+@1^zVxkOx2geAwc3.D7wg%@6pcR#_R8FtB:Clm<jArC)d>2C1%xE+6b3_3M57:F9Al0(ckCGZz>d4I;ZQsGtI_k+QIuU:C:0SzT>5qSGVg4RSkiAvrRFN@irrj:fNH<Ng5<i(>MM(vf;4:&.,hF|ILi,uDrfL&F0S7?]2CdQw03|M,Bx16)Ch%L$QM*bE:8Ro]Pa?R^D8sc8t>b23a,_m;VX_]XCcs+Uajje*@m)ySsNF*4@Y4BmpjS9:3DC*D4S7BQuq&,GTtqoWM@f[v;V>Z3>c^D&b_1o)=8!.TF@?cLNNp7iA4Z@m(=_y9@TWL=1vC^9>hn3at?L@RDV@@,Pvs6eVVa0L$ckAnw;NK&ksyZKnFF+MrYQCl&0.bDj!*b:[;fq9QDWF9#Azf((a%4!dV5IEEh2je+cZz.q*u;AIkh<Pu<,P?NNGX1uwY(iHpQhgJp(OejtNAhS>%vD|R|b373;IIj7MHs<=,ZY|ZIN@E1kD&^a,4s]hj1thVQPeXk=^=_k+Ot86Yh@dl;&UllE>T:cdCYe>ADfs7Uw%xB?;4_+w@7YYcx3W)Lb[XliL+6WQ.ih;&M$x*.Re=Sz1m_=?)TF<F6f3YRU9gI<,YEf9o;u6a&B|hNmM|BLd;e[mCq[klFb4LTv[9@[,T%JGOe>>:36@f%7[S#03E51SbV?rKnUI@W:cZr!HU#iT08K)!4.+YWOwxQLfIF2zDZH*_9,.QgeO<%gh&i)5&x16X:fl+_r3=V.[IaHsCAGxt_eOmbc:BKSMPG4)EISmxlI?]i6ckTz3tACKc@,g#PQ<wigQJLiIn_]7Rbw4Ms.YpOouv*p@b=n@IB9az#.@r|CD=mI%!3ks&n=;ki_TikNCIxFG;0vN0mankeH!?:lS&V]rUlBs4^jVYLJ|g:v!jVmBfN[@*>Yj(JBiq%iSRw#auJQw=m=%gLp7G+OK7,k$.z:[l.L!gMxSPj^XU_>y>t$2*xRLQbeq2SLW!*hQ,j!qe+2#MuP<,bbS>vBdQuAjAZ5tkLRd0xBdok5B,Ny9Myw9dNUSo86w(X%TyZ^rDJs)8uz<bPCiT7Fqs^PBp*A7PWUl^Q|EnYitIcEmAiMF8(DR_ae33^R?Jv7#wqInqZX%hRThB1D%6IPkb974rruR1|$=?1eLHTAIh;K,r2x&x]D36#IgENcC45|rF4tWCgHW[uOfAU:T2l2J>Vq^vI4EB@2?B_W9h(%Y6HWW_S>kj!Ucvw%)xs(ej]$h2rrp|S6GOWPK=9]6&UlFApD^mN|Up*&34Wh8@O8#c.!BUlOX4[al<Rc*@JP7%t_v11OhYKa=OPUFYS#XAjq>nMi8!ZEvNt^=&rJ*EmdHP<t5$5,pfND!e&SW6aMqro,E,4)]J_?)$3Qg=d=0Yi<Z(?F+.>XuUlZa*z;peY)@dh(iV_k2Qc^Cc$713DO^@WFNI<w3SxQjueS:mVx!XGi7L(Z$yOG|9[ZKRlQLF2%ILTGHA)g>x*&R^66ravL7%,#UFt7^ZM@I+jckBb6.YAij2EeV(ZV<VMQH.I:2:]|4BvSX$VGglNLUyPRrH<6&$=1C10%y?B4LE1(L1%F,>bH2#?4ZVZIt]6$|X?Z1bURVw%OzZX@lqoDPI=I,*w]AIFQSsow0):=SfG@4C7QpkqmF4L^^KB]*;&IeL_jw7pCJ1XeaPG4Dd4ENp((PAYS3:&4.p;0%9<d(?7$!%wO&$4Lo!CR5S;v?SuSYFNI?b<N)()M%=p*&Oc1K%pbt2+arX5mBO$Cwu]jSf4HYP7(<JD+Fm|h]TJZZ^vR4c@$]_yPRE8+=sfOrIb_z62E,OoCBhcLYY+RG5V+EwLReZ+?J*ePPn*7l3i<,$uZYUVuk$O+#H=<d$dL:+CSKwR_6w1B1vimr1e#S9!#76Z17=&[maK3,TN#>31W1)0&;h2f<^W)J!c6O81MnFqu!rO&iz$a$o.t=+$IE<XQF&?^L!MO_jBY+M]>WChx8a$MLxGgn_&CSD*nkw*Y.XOkT(PFcy<?$3#!z?f=rTkYw*738mq(ES7b|,3_uv&c.:D1pZrXfWclFSzlJ)px0?Msy*oEz;8CW5Q71|mCCHvfc*mgLLwiBXq[%1YUD?r6H>bnf[8hAnFuvc*P,?Gdy*OR55#+gIlshk%>^J!&81,,B7HWd6|4HILS1n*XkX;[4xBz.23NC9V|&P*fbCBb6b.&7gWIrxgmpY(_Z*]5B_MYMhOQzM6?qS#uE]eeDMnL@M3alm$G:c$[dm.oGO)Ltk,7^?=?Xy+i8<kvO*ib3jmtJlX;vs:G<C3P@5.wkA7XwBS7RQ6!QK(Z)p>1rUdPh@%G7r[X+xw5htg5SGPG!^tNKMuV!W8!:K@]gy_T+YdbX&2mI:6%=r^ijA.OnW3rrw*YV@&nj3O:uvOgY+^cPzIO+qW3D]Oo1[S_9p+%)DpH99Jag$X9rYYvE.Y8Zw#=5#OSiyEL.Er=ger.09;]gxLe#e$AD%Ui=ZQ>mZmfB:S9PX;F7EA!z|lUSS3R@#>HaHofB)IOW_d,sti(57K6e2N8m4a(+j6g!M6h)7|lRE2b4@3Uq]FX^ggVFm=^[fOgY9#J$kZa>VdP6;.aA;u$Aq?D,S8f.E+TXDh:9Q$u<?rpRCUyYgLeJD1zo6h8)71._<Jx?^fA,*_WnN!SEV%#nTrZNN(bL$fI4iA|%S8u0tW|b!I?#C)w3sNsJ<$6a7:Sfdwd0A1N|8NUlILHliv2S;Azx4i.2i*1.%6)M2t5fFXNIO^%+Yvjsz:.M<W!Su2h>U%nNZ,Si0[;nlhW$,GX!i$04^+&sWBoCr8iB&0kuS^$wbD;?eu([m_XQ2+!CG78x;FKlrNe;|,fG7=uj,L?ydVkVkpvsT:Q.eowdp4<AjIUx6&14KE)dvSDeaO@J=f8FZqFvG:GRD%qZiZOa%ZBFpC0|LrUr,hEhbwID?XWd=0&Y>q3GreZ)+jSGMQ2)$z8KUv0QjlqwxqN:wB7MO>qRI;[,nv&&E+L1q5z_laT=SECD4Oc=MOQEIlTZiYEwkJM0lwCO&Td4GnjWglQ>qyq<XGPP9_5X(QER&f,:9<piZ|Jk$%,|q@!^[>ckJJ1%@6mQ>(Nb0l1hu=8(>SL$u,!)liNmzPoJ(BD5RNX97[mL&=?j!@M?!cm)gz<(UPvLBp^)cBL]|hCK_+&X%Gf<b^<H*4,Ouv!.egAad9%[UCLOSAzW8pGY5vVer&8nukTkha$,wXl893SW<wE49uX8WVee&%WcuA.ld5K?H2a7dejP5kNuy4tq;e95bLVKk2W%KyGT|_6[lyfq3=%3ykTRv0Hp)@N63v<]g6aK56*oj>sSt.,<F:;:9_z+Z9E9$uTHb:pDkzW|Baz=K6Z:m!m.GywF75=XJ!_;Q5.A#plBh*b!,KfYerNCw2sz!yY$5uultgtye!Tc.*sRW^T1Q7slb]rEdnKs.x3c9:sZ7*_a+K4ZZ_vmW8*T^E7<4%,c4Fa0Fb6;xIN]x9J(k3Ng@N.ni.$lpKWW*maj&_n:@3pU&Q|P[FV.,vYs0J8sMs=RgU8p43gtjEkTP;m&_sldW0M;|_XmAE&KsXiNR4:aDkEbT1<2jC(0U:Ump;qw+^E,]A?G(zTkDJ[i_9,Wnr%Y97!,=H[lEFr#8T3o@>IAutEa9]>$yfsV;0rBe7>dx,H8wIP!=v*r!0F;=*_2$B(MRo_AT;^)Ghiw#TbP4!ZLiIM0:0h[1,zi@+1<P*rJ*rVY.AM)F11ucmsjpBvq7.H!!zHwQz8Jh*@!L&O1KZd2U9=>ci9bP_sl5jyO@7(QIBo1to9SuDe))x4|rKF7ZQ(Bttm)gTVB_hsS_u0_20CA$==MR73gCw]<.I3oaQbBH#:[KZnzr)J6gXnJh67=yiYBA;uJ_)e2Lg2QEN?kDZ[5vSN0,d]2tzYPf(^1%_at?zj9iwoC@AA:40lNA93wjHqoQE#tAf4:94teyuYB#+XOeiyX0dC7s$,]ic:d?w3n*g7l@5.(^dL)2b<rN@[;Re$bZdtPgxFGU]#*LmH=&Fr@0xCtXW*DmF%eZ?WM6rs+3PfHug]%p$ZO0N_j##jq6T1.]GbB2cAbqdhjuw<5Y2?%K.MGrv:;>e?*aVwwO5Cyn#j9x=w((pRw>v1.4_gZmEoT[SN]cUUQ[gVks_54mFsdvm+WoKqz>.IS(ES*(z%_cAMq9e1n(f.oLcH|caiXf1#.XC,nQ^5FiY$nn%yiPqv%_to2xveaD,H@.r]=>;aH%$KJzNCX9&:.G4o?iL3T*QI=8<82+C?Ck0obiPnUC+;^T57S5h)dgQa5cfjvLF|tSAED2&LxHiJJY%&zX[e$LAT&#YDoOWu0.hK>r2qGK8E0,y9qDq,l|0@ze:]kGmU?Q,gg74%Lp_m@!?uyAa.udetE:wZ=%&X:%vce:c|z.VcaV8W]gNnZ?)ZC_BZGr8NLyFIiY&XFc&@fD@NKpK9ZlE38=9&KHk,.N6ResM<)[1Sdx@^mDOZkvi:E[5om|MP8!4$[C.y@L2$uqfwHQn.#pKutYuK5XufX)#*8,E0RKc2GK(A#ZZF0<er%[$mpU8g|?8j.2j[2f.9:+,).n@BV)32S<.7m|WvrGci&h)RTt6SA+#B[C4xu,@GI[z,Ka=q@vxkN:!lYKmguG?!8k]RHWa,KGIoVbxG2+%$xTCN41oK0,*9quVZvy*_+I=NPC<Q2Zv<j541N5]GM]cDkKO>^|hf1Ae.VlIfh:TAr#trd(Zlkho*7^O4:u5YtRO<[a](@;l+r@r$jh1U_DDc2X#3MTXw@]d*HZJQKChG*XiK+ewM](zwch!g]>@s>Q4sR$w2NZ(Hb4z1R0N50Q]dm>Uz3J*isE<38ACDEt(WBTegBZ.Jb[LJk;n#j_[ZK%.cBM]^dQ?4^5ek#WKeN.SoLi^R|*TZM3d,pgpJy.?c^_Ep9sT0&q6@58CbyjY|oFat^lzjluI)s4fe&NgmPy6:&59Y8gThd52,n.=H!Ar4W(Yk0beI^j_E2&wr#CBH&m(A5bJQabKmR:Nsx#IU@w0+3|X=c)$WLMb6YvGEDu]e#*x*qaININ4]+Os@@t!,6GGA!xR.4n|Mi]2SlQJrx;h#;CzCc82BGfmU|78PKC*&iz)q8kZ4XQ4FZBZ$lN8ncf5[V)ye)F9Z=W#1Y?^PNxKL.TIX2Y^+4;X%,(@S)Aiy1vi9GIY%2EWKB#H(d[RIF#F9gmnn_4Rz)J$By*wFswFbP4:|_+0w9Pfh,3_Pxqxx%qd]95AKRG40!uUe=WbYM+[L1q|>FLX([h@DW*h@i)jiuNU>O4R]j;.Y%7H*?K.t%q!d[NDr8@k8N[;,FmTb4%bQoy6N9VFHtr@RO^c[o(fXpho:eEaLo<D6?t*by@ZNY3CAKVj%#H2l9r:s2N;]3x@78dQ&eF9nBR+Hk*vcx),x.5C7pVe+0xp5Q5u?X(f,R;FE=lJ5AaDiU.m$HT>I1oK0?gZV&I?dD2j8cjvg@By3mqqRy68pEq#!bzVPB)dPu8yKuH|6c7sT5f_64WYXi.ld6#oQbX|N1j^3&rkUI%+XE%W9y9r63,mzuQv5D>a[gf_J|=?3HF%+gOqr<!vkxldLpx_.cy,a(qw5]TO$V$J;>[J69vZQ|O)^*T?_=@cJD1Bx?ul$?k|?X0tIftYahS1X%B1aYenEl@#pH6fq7VQ[OmGwa+iCLjF7UP#d*%,.,jOWPhtaW5m@4mJ&8U<;fjUf=:e)J^T5<HYcMEcd|(!4n|ogHu2oFNGPuv:6!poTh#^h6i+QP13_USRo<Wk+fJX!Cl&nd0ihkTr:hAXx=g&B6)?Uv*2bK@Y7O$kbxFj0H0:uaUNMg*.JMB:Q7pdQHv)5I&VEEHp(L=x(EYFqlOIMBCWsp^&!Zf!$!q[<59.TTo8tEaR7j!pKBO]g_p;*Ml4YQW95Z[Gz>qif3v?R4XNppXO0E(o85iA>gKc^vzP5o0rxNO&1HR!X7=^:jz>7>4JVxmibH2=eV8ZAfm1u*ZcG!90g54&^j#1_G)t9$nb^ET?s^*_s!Hm*=[sdl=F!*gZ3Y]!4h!lTEj07XP+^j:(gtjLaFD90#SB+onVhH+RsfbQ6dz:Z+6fONd#mSQn$SF#nC5wp*uYrSnE+:qsL7HN&6U1^Ql%Q2rc5ez46f6477lWBb*[(l*.AZ2*Sx7k5oHY@,|+6K@ffN^JeY,DLtjZKm<W8GQh_N&SNGP?QPzvQ0[IKj8Fo8OHZV#K,*pQb4Zo:nWDSk5RhN&(+A2u[bgIG!p_|h;Zd9kPPl0;d@_.BQ2);EfgYjMqA<?psO.9QMD:dcokNzL2t_quZX8B+.!26isXZsC=RbKLG)vEynRC:lerwP|)tC25UnvQ^CL6D:L9DS)1KT740Sv^1oe]C=4y$rbITBQ9Y>4>S?xGW7m*dEOUK2N2Id3K<**237@KT]KKItOYk.|L,5Kv](AkqTEjto^.]04%,P@[A9rKxn!#7a+P)v4<4BsTzW4vm<BBcr[|v1)A|2w_=6wJ<G(HU*lsC&zl7y).MA1;4LQ1OL=>%Q:dbiY$D;R&Ku%[>0)HVtm$Z([*m<h5p6O%4*Ofm)0UYORQ4RKLZuKU!$=>cJrnB_P#ciba9kib?Wq<0m*twmZULcZQV,G64s(*d[%.M157,Rw%eC$YtqB|fIeoU5te7]b=R)OMOYTTLk!iEdag4:|?m[;UrEz6In$.x*NR4G2W^<iN6IirQgO?%5[;o+HlR*UBAtI!HV;3zF<cU@5,@oum_+Ls=u<&o&Mgcs|U:3@&ju1HlcM.x_<7PK7>*iulSc.8H%mk8wo$_|SZ|[LE,;_K;WY%.Ms4:4F^M_.>kVkMit$VB#TaLTj.a[%Ty)J6rWv+>8Q61EcUrjH9q93cf+>T5BVFlRIHYkuvEV^>qi+D>Hb?<uy;dEn)$O6:t3&PZrX!xY<Jl9=j3<XwJvqEa%<<kn8dk#0$$V#O.N7+^j6]nh#9pE|Q!m)c|6+d$vm|[fT+q@$o<w*WDWCTwj1Gd%Sqc$r]=Br1G9AIpoFT>EE2i67^M$!s6RUQraDz4XR&<OsLQTveo7L=)vW;*A]*&+=JJ,#yr4^lB4MKsWV<vn$=^oy4SWBTFuR%3L^4?,dO,<6Gu7ylX8rZDiT*gJOKRfb;Fi!a,btKTlQ6+_ewRxdAA9tKumPsn2pWGjsAQAkY5[zX|Mh<1[|38(gSPoE=|I&3ckMbLKIJh#5,$J%(wcNrB24&mFV;^QZb)3+fvK*a^YL7(I.ocJ@52Ut:cpzxLiAHiQD#rqm=+#Wd,>AmN]r*C7(u28G*sWLL^s2|c>7aBGZwxif(x^Tmat0CJ.XC;MD73>s>e]A!_rPeV4$8,LJt5*Tc_hzF^>na:E(1^bdjn*3arNotNG_RKOEw[y?dfbE3o,i0.<_fec?><dO+_|&&@fyx41Vl01:N.9&uY5ONWXex&R:9,qX+yh1Ky7PTFg5(?xNphhU45w))dZh8g^u(KN^5ORNUr|eQX5y9oXIg8_0nns:3SrlI.ToiTO5t|Up=I#[!zg(Y!$!)[!TvH[TLdLngALojc)Uf?5|zz3;HH:tZ=Kmb#_XQj*](:<xR(^o:%Hw!q<PRp$6Y:YM@^t!<;q>jGUY^ki<_%nx*6)9(pOR;8XIVj0zu?8rG_NJN)^iEaYBB35ZEJmJx#QTZ|qX0HN$uAs+d|(7U6y,Po$xF>+T8!XO%BS_#$+DO:q>.|&+MSAoWN0zAIM&,kGS#;eF#dyK&jDWvO$lwWVPgLi=Gll|4#g+P%RD9iYC8aM_#J8?6R_M?jrkj(rJl1Hxg!eR%mvQ?UV],L_%+;&tQxBzr>hnOEd]BXVo@Kei_=nt&(L%9d>RS[TuZPWQz7s|WkZXOYaWO3#%xWuSB*WmT5abTZsgX^h4%#^2Z;(o|1Yykrj:EX(usf;E[v;]E*_&&VraBv9Dh3KCXOIP2$iD(yHAWFx|UgS[xLiup6_Y*W@<Cq[F0qqv@DhrB;B3<x)5D)X0Ot|5Po,):EDlqz+@dGaI@9:iy+kBFH9OK4dC(ey5:xaw&:.?n?;:|xDg,|=7)s?SB6a_8$wPy0gwqEKf4siPi4k]SUYO>OVTDK(Ulo8d3rOlj8Bc[J3606c]MMMCg:%or1l5Fgu1LB3P+71K$_|H+dE5EeOt=O<AU:]UAcn1?y8@Lwc.)vPpmM#NT+&UL.q8l[$nv]pYZU,+@QubThGh)FJZ|L>!cRsAXD6I?y5mY=@=2oor>]=7]Kf7rSr(dJp#_.s9#mrjDM!L)37Yc4JT*wnYfB@]pmlzw9l$9Uj^y_4o1aaBN6GK0_]UxS1s,eZL79=6>Z|0rkpNJVoEZSf4+@8y<YWb7ljoL,oWoqY5W?UH#;QL|!P#W;mQ$6Jw8vQH(U#@$=vGo]sl^FYCN(^:I%m2i5H2&SHt^]5l0acv06ji0)=DFHe4^O]uBl#efXgE)8(^#rU&coLbga:t,f4Y$8(t0>hJMaFP?Vv1BTUqkChy3J!ZvjYWr9].3PfA>Vc>F@N%^om0:E81L*gXm)hfl<mt86g#mAEHB(DCZ0@>4otN7;R&>m3Bxf?nUEl1nPF3#AEFOVLVgl5=CTV:e&!tp9l>ZnljX*X_]&Ta9Xo?=)DIDoMRQ.C[.E*AB<Y>.5z4=l[h<v,!1hA;C2dxwB5F^N=zLKMLynCm_z4Qq()U8yZ4kUzJ=g[aQX0e>Lir88),1.UnGRR??[D[;NPyV0CO(K)o1*B9wP(n;eokH?X)T)s=*u+lRjHPMszDVp!crIl8D[@zmu,ZR:iil_.wFP6J,zUg:|jUrP@wmXfpIHE)R@4:luE)pcNm.VXfz]E7NuYLO76MWJ(U0ttvD,f;xh8fe[nsMr@;L$USzDe%wARZ@2P6j.G?9UPFU7[YCq=^53iSQS2f?DXYX,GN<Jhu4O4]!1@YHcjIvxKDA7L]D8xy$Tt5b^Z4_xR5lxvN5YMsh_[C<=q$uSH*M+u2OgTRIh?TleMJGKpl.ZGQ4m*,=U%$ps:z6)sT[+W[c.EgjHnI;LrG:A_!tluj:E*]cdYc>b(q5y,P)8#D5LOt+zzo9OO^$nCYwjQQxSeQUu1HkXK9@J3H]r=!VFWoN?@L8zKR*>WdwNwHHC5DS#b#^7qubs44)*6;QLMWzvucq0uO&G([CsAb4dMU(86@7sEB,=:*F5pt;xXcgHddLx!*V2XnJzY>:<z<XW7Z.5?JLx$m%.Qyby|;g[55=*&C#UT+CI3?..B,kJ@k>UyPKhx2Bec:NaCAGw<M$DUa^Q>v9H=HkBT+cjT.a00N0;AWMZCEl._F!qg1x!UI_LHOr1mnG),$H3JOC2zXqPIu|4Vfe>f)ajI7e]!st%H9;,Wz@6K.:nI*Toj7|vrSvJxU&Wqf<efsxu134%2Z:!j;e:$wxj|pt,XrP<][HibPWc<<tOWM(_hhBk8GLjiZBsNP+46=k4zLgh(v*t)6fi|?HV*BOn&$7<GVy0M_nR[[v^FF(.kdS0A9#;PWp=DJduw:(C+)*3bug*6m3P_A*T%6Y)o6HYiH1n#$Ey%NtNkrmhzR5Dhp3EQo6(Ql5t3f!k.l[2mEJR.Vnf99yKjo8TPIRj%)Vq,I)NNPJnH:P<*l&tzC+viz|<Mc>f2jUYKz%MkA:fnS,J.)r7Z..$Q|<>M@bU29ZFI<b#8WjVZQoeNFvqpxzjb$vZZx=4uk;!vPXZXP2TNH)l:=V4Ffd)3;jgxYz[(O3%yl*^QWt0Ddz$fdFD5)N3!;aZPBpVQU85FCCEnhwS]*Av;&O$OtfuwdYesA^@]^fH*,qj!?@Ti8+[2&^j+l758N+?f%z?&b5gtRt1^*B<9^6=^(ZeWmt9^itoh0u?uvrwB4>_Kz!:x7L!9K<*u8?..5LzK5Pbm$![@:xOlK,H)+u$n)jW14fDZ_SP26JY5Q#lOw7WeWI;;|.M#r:5:b5u6%G0O6B?Je=5|@tm=QK43dT|gQ_2ME6RUvFN:<dHHx<Le8bzabjZ,8@N|e88iQ!>k(3#DNAk.JvRikI17DN=?x6emkWB[e,aUu?PES@>kD&05CR|f9tt35n1Ia%@_7[YsRHMPq,)OxqAs9U;tH!oF9l)(F7nP|Qkq@OyKg23OdlFRe%Q5d1*YyT]14?,9vK5b1bP6z&Gx*8K)$xW@@y:c#OfZHPZb><Glt|+=>f([Efl,f9LgWnCE?0L.*GB@9^^;MC_O+>OkN|uFhj0Jw#;2@!TxoY25SC?OuV0xCi7vKTg*X&M12K|TygUue#rBUBI;8o|56[qt<#GNzLX83R:Nbz[fVmJPacYs=oHxw)_?t@mH)5?AQM2rtwVfv+iI&lhodRC2v&ox1=DxvZw*uU6yeP?W&50?;50gbcwVQxg>F@1Cn092+bvdn:s)aoaA@6(F:Nfn!L7BV)p<vYd@qpj)b+wN!%NUGy?sJg58xx;LCUoM$hw$wb2vy;SuILz(gZTN&eW>bn1uhwJxaPyRUSfg%ceawX,SR)z!PjCbyqcsUCr)4uda3Ptiqg:;q1erd0ih4*D,ES_6dxCEk8?rKsei1>!dpbO0<jn6^7&pGbDuRxQ=st5v]Q7(4NDD&oiTU_jhxl[;lh>C*2_JLD5U*XhEB@Lm$59mMS@*^8%|63s;uT&#q86.@2Lr#TNi^kQBG:NVq0AYtps=Efr#jda**FDKMy?QxuS<,Y&3M8]<K@Nc?XKYD8%%i5CxLh#10+cxo;)cKFZUh);k?qlu^^lX^vlM&*N[2x^B1ETUF:geq!fYq;&KK4K^ONxWQMoVY2oSmT$K#Zv,oxa@h*o^OFCAq3ULPur0VDqy;d]l6*jh9g$KyWP#6J$9AwkY*A3@$@Eta^Hfco^pL1F6;$]3NA@.AW[!EL^2^t6,K_.hyEU3dF%@<z([o@+xE8)D|o+QwvF7c3Hn)#<32;[4#F&[ODhLp]!pyXC|*0OZ$wH9>(Bg5z9bQC:=jR.<pAbV(C?;l?,Q6IzNq&w[;=Dn_4OO25B0s.7b^NqnxRzHM<WH]Nd@HNZI(g%<YP&mq]$0NEaoc.HYHai.sBuX^]rlOBjY&pA<5sZ(;Tb!j^&E=s?!s.HaX9q)KddsGo,Ja=O=En>5,S|MADD!P@;fs!v,A*(3#Ko&x7?T|>>S@yi2d3Cy?VRVdUm$G3XjdOn+XtW&GLDlqXFVa(IVZ=^WBKnP!+@RK5[rQJ%40LwqsC4zqCT:Q@r|*CoBh;|G#]o42YI+[iV8ue,|h[;M?DuNh5*xW6<A_=B,Zp5r$[J9tjH)fx2Rauh&CF556YpXdW?#!HHO90<QELrUZPtCSW[7jBq%uzG:w#%nYh89_+z5]m&_A<j8OV]uhMgjo25:huba>](lU8f3H=[(82C_JvW=hFfL@O=t(o<MThzroC@Vp[.f$BE#*l^o5_Q>Jn]Y2!:et<rYA6xv&(^.06GPsp<ecg%K^VVavF[<;k%P9Zi^BE9MOgKbWxcqdScwr2=rH:,QkYW]Kpp1uBJ4s[<|<^znsu4O@PCP6_s([R9E3l&u6$H]^PvXUeXU3)6I|VV$V:I93<=a,d31e:5TeBD73eXZ4,z0r6JxqoaIc[p0|2PrV)!98?H6*K3Ca!;^RwMQHVyLfb,$t6o_JpFw*^#KNwuG=Z%gy8Gk8pc_6Hb.8IakENjZ8e7U&2n^|*O35?a%CpFU1lo@?>|iAqdyYIRxX[.e0N8.5E6kU)[H7^[>,9?rCh6HhJ=&(yK%D><yg:TF[ee6]SWXx6oRqfjp8<QKK3&]Ryyb?=WI2d+<!6BHH)&#0Nbs7;9%^VS)Lgo<c^EC:.dPoh6Wru:jVbk)buE9V3C4%H?wkD<?rbO3<H@*I^ceJ6+(>nRPDf5F1t2MM<YPs+cUmth;oNX+mS>BX.o_so^[IEVwALjtp1YpOaNQZdhG+D1AF?:rX=G5OLg?O:L;d74Ev20;K>k4SHGq;2)#TL]5S5H^ND1:q<apY#c@>VG,V90x|.gJMl.6[b45GlF29rn=p1Pyud5SZZb@A3MItW*x&65g7vP[0!@Jg=jh*gQ<&=2h.bw2=I?C;_1X7VV!TIa46Ef$bYn,CBR%S_H27z>JShs=?1]5#])v]1lRvp#^#jzP|!e0S_10ne,7JQ,.[EC8!jE$;<Ow_n7EU2fnrfDL::<DZspT[=:lM7i=2)lWCu<RZQxNA7M89OmZP)iIwuFT2WZ(JS,@UsZ8h7jD1!$,SbV2J:qLs_bBMMDVaJUV7:AmWWzMnhN1TwlwyZ9seB^LJ9L[CNaIm7P$1yE<#)^T5?=s5KO9|ZDbnX!&#9^vmCTOw[WhleD.$@v?Ck^6e(Mlhl2mS=*vdCOQLM0]3vk!KepR(^mp8=&a&#9c0(+9pTA1N0=ndzBo,f0Gabo1Rv9YxG$C;gGX;5bI(Ca]o.^<Ar=A+*%(wEThKcbx<bBTuFLD41)ItBRHTLy.7V6G_>7%#!rxoe^&FPy+|H>|fzCTAN^]mvr?3oJ[HKv$HH>ijT_7..J8VjDte:q;Zzu=sx;iFrkKYa(nLoj8n$R6uK=!7.ntx7ZhiX_Q]FEF+@rld@@ATtA>g8wA4e^d241TlV50xpr<E2,Ni=WD<gJC,@n3wMDKfu1w>WGMMJihM[o)s<IYF?(h.MP9J>0Hl3@[9YQ?<ZAU7Crvg18jhp2w1HMCCj,q3E(K^>8a<^,Pw)KS$UgKPT%c9UZ^&)Lzp9#w(#^c&I)Q!8J=M[:3w]ATCO)1|hJB+AP21=gjn@>ecB$XP^.w>M)h=T>lq?1u+9R>0pFNFmj.0@QIuBK2@kYNH2X)DuX.U=nsK2OtO$^g=F.5w5G4oobd9F:4n?(t]A^F^dfGAD(C?RA$x[;kGRX3Tr:b^GP)APy1vzmTZ8:%Zk;<%9BMMkWw];pn0K&eOv]NtzwbwS[&[+eoI&fK?a,#0d?Nx.i|1[30C9ypFKvDcHQV|PiOq&G[=tkX5M[BCfY:qy.R9e[zEoPOmD@#!JaH]X]a3!]zWnCTz3h)CZzv<$m8xsr$N5^Mx?Xde(HArM=M;OQmYJ.ek;J<EAMdRs9Np?4loaO<|4M1niZ@VJO:xkreG;>.rW$:+0@YQG|q9r&pIPC#ZJs(Lux+hnB7_LAl@O##Cmer]qi0*r]kZINSTlD5jY|KAF4vNuxnxUUmhX*2974%)q[B6fg697M:&]1quLk(:a8DCh]!oM#;X69A?sBNCF.tm#w0!:U)p4Q:TkeD7rJq[2IpK_<M4<t$KSe(,!KZLSJR)e(<K?0?sie6x0%F;F^Rv50HOjH!6V@Jpu_HF0NIC#(+^Iv[NDd9vIZbw11@p>C&I=%]M,F1DC4Im6LHH4ot+!pBcS029]R+#m6w9>vt!pG!+mYFUeX(5J5Upad=7Qee?4xtbZoICWzRqKED+M*r7b^s>cDx$p#<zh&r>Q7,Y7JC4Tq@Zc;VbihT>#Bkbfu)d&5oLk,_%DEAVqe^A0[9jM+bVI&b|7K6PXy=Xt<r,RUPPB|d6R*5Evw8B[wGt_IAPYq.Y2f_hb>^1N63bzbSWoXuVrf+WpQsB$XAp?qx^cPss1%cK??2p9,fZ1)*J]m;*Q1e@ltoOfbSQ)7kXr5+qxBt[3F2T?=Q,t32)FfEfw&Mst83pPsa]8A?7PRNEr5=XT>hpYJm4lsE^!.$UledXgEhQ?nK0vCeL#MWpZbt$=jVNgJp?oINzDjtb!)#3M?UL98GWHyNtX^^Nz%tFPX+8@H!A6@?E3#9WRVZhqEPnhn*G8WIzO)*tY@X6jO=QM$RYF*i^MWeCxEsx$=WUBT%FaYJQZv#EvLz5AXrUFNYh|qVM)|smF;Yyn&A4HdOiG|PblPK2E#TP2WLkXKci$AQ?2=aaG_[;TcAf;DV?To2w)ANvmkGHX#$h_T4xfB97GgbMkcfCdo,lrsuAc<X%_Os]!OA1cLBB98yK&^RzZEp_mSd|P[.dt=VGwwqMH=7][<6A8MRA66O=]vuS!l7^m(n306=+^9dqMXPvO!.sd986.nnRr[fJRLH)J)u.kaLyT*iGA*to&i?f@KmX_%y;[Bb^g)7t?=)|HGMCv?yVDg=gr+EKAZaq0f[;_!j8dW[|6*w4nz^:3R:VDm[Io=hUT<$epI<,#(QUpK<T*USz<hx)lw8=4GxdjBz]ld?WBNq#sihzLfWGxf)tWjxA7hby4+De_BD(jHf%fCKJT|VP^:&WHqhp_.a<#=6yaTf^JW38fniOQp#,r(6AP:|>NH;MGaAc85qv|[3YJp|2B8Pq_Y9Qe(uthtaO[tL#F?6R7jQm!BWPk:[SkLfhAA[0^ye@g<c7c!k7nFh+WWwGVVWww6UR|MYsFoQO0f$4Y10Gx*ccHCCjK=Rf5*9UrW>axIIm;bW:dGl:rBHBqZ$6=xCEKS4DKS>Dke9Q.D!byEW|*Is+?_0_&&S8p5eZ%@72lNU(kU<ZFt7XoA536!Rg#v=6>kPxuh$8[[rQOCGRvd9trOrhiy(|w#C;dt98vt!f);:g[02!Qxw$vhO4rDgD?=_nA(un?]V&#KWqU5.Vo::D5c|ba??;w6)%e:jKUGGt7z5$=e,5t=dpFkr=+<z?:Q_iQS@s.&>D0]*en.Zn;kA7#3*=oYkn(Ox%p,DhRn[%Ok,Z@532QW$[8FBee&tD<@B*gVwb%sJ<W6H%tCHyL$2+;*!Z|%;<7vf$QXlyh,pdJI(Hn*o^4#MtR#pcXziHHW<7$VxAE]CnsuPobtYC!FtA5=bYH*NH^l&8*FFemII>;E6Se7:lxFLFt|eSRY>JI90i*u4)8i|C>Vgr05@<j[j)y(I?bHUq1<L0:aWb;|t6F@=6@X#Y!QB3YAE_WrRTj]Gt&u!D:qxx3@WeJ$EUDl:JZ&=w5uCtP$(2%Pmm1YU=2<n:_Eqq_k6nrv[,=Jj=askQ#r*9<^f6qV;vrelpQo[6>O:Nw@$X!MXXGx]7sD,.U!cLGP_az[HJUJQ2$F4U$=?f]&HB+pE?T.Sv67d9#uU&7:6zp(8^DB[Y(bihX;#Lu:lYh)UAuLea,4u%^x!43EgJoq_%RWw2Rz,w)2]k_aeCkaFz^3DBbHkPQm.QHH1;WzS:6Z^jjhnj9!x4YWf3l3K.E1kizN8tq9DFW7NI$@81wSUGANvba1FDvvo7yt:GOsnZIj,w6f|:#XBw^li>SoxSr<duK5(#!_tS!]H&2]mWMjyG_$bQE4&Sj3hazb#lOAHEI?Chbhl;.P+Y)+SPcKB^I(._mT.,mBppFf@>eP=X)3!9s^jj,5YayIb<4$HCc1eywdrVn&)CaZfvk6$m17ZM2$IBy)IF1+q,$dd*Ax@*KvcX0;DhJVO1*u>TrRNtXnErKTEHKulxj8JY:2A>j0C(#1Xdayn;KLPMgJoeZ;oe|dw?63yKXd!02L|baH0Z5u=,K1Vxa7>Pl(cOz5pkegrp]tZ@J2f%U#db;M5JK|KxFHz+288.OscFG5&bi!Ur6_Khh#1N%m+?iA@HM6U:D_ys0MJ0dSH764M^bGvp@OzAX7hkwk$CpwVfSr&Z=ZpC3l47sHjPSq5J6*<td@%9$jhpj:$TsVf>SFw]$dPTqkS.R!&nI[L*+DgL|H8Ms9_cA+@|Elfo2u;FnZ;ELhS1!$U8pvPfn<!8SUWHyxQO3#o3,KwHb=M.T&g=tVO%6+?dw<CZLVqmj^c<baNPhx6jTRyvsGYIIVvkgU8[qE,1zESWmjKPzC3EtA(cA#qnv?A_>Fvp1T[JRwPMhgodX]u!at7K<k(9E*gk,IbY1tcAP+;V;;t]fW*#tf7uME$tGyEJvzR7Votp+S6eI!twUc:E?q%+piHI_Deo.$45>wReatHaOJ(<tl]EUZYO[b&eqYy27B2LeN3**sG6voI@ola7[%sKl?x854JkCkC+rCFI,3J5A;E[7Y3!^@(*@<I5A6eJHOypU(BS:[>+i6!:5Au[@+t<^Na]O=]2f]zjn))b0Gx6ooOU.Sdjq%I+W>Q%n|IRxt.GBq)sFs]s89q<Zd_Im,#moaG@(xIj,&BJQ$Os.3<aOP!8ZTG>2A^+%I36*^L>Xli6SlNqItePq16=:R$iGWVwI:8qW^bs(9pl$;z?E7tY6o#D$5EtQmRE2ooGVncm6#!>xB*Pj_@.+V3RD:n8hYj&4BXgoMvBbbTu;HU3+N@aS^Z*R=%2g>xufieP3*|E_5>4k@h6BntL7zFz4LG>japxF,24<wYLhEMtv2LWPX<,:)tN=av[jr)L=dOL9+Wn&;HBu,*9mq0Jbt6j05pXQ&lIKpx)[sNCBxDo6HfMoE?BHSKLMQInA:7^+u(i)f(|pX:PTSj8RnPQ>FrM:yDuAvXv$fRE&Y|u&aU:nW?wzY^$cpkzhf@@X@d;llHX!PiP35Gn)#:0V(as5[7P1B<KLYF;4o*P^_(<OQ(21JG0Z0L8o7T,2q7WHX]kEUH9Oriiqd.e*?n]>ibwo<%uf+Wq:X*>ACJAF4053ol@K:L7;&,;:yyaL^njJ0L+vC&(73N:neoN,JkPi1!?QpmsnzVKaBiQ%Yodi=Ix[|HbeK1_<F3CoQhx&lwt+.B(7.MY9!g.WC:Tvts6OBiAQH7@mM)oVA614M7,YxZE.r.Gz@K8tHd&PFn+HR9qlU^AN=O!x@[F$vFiYITibmRpEq7mSJW=fR?ysi7?Qri,j]*:pH(%wt?m:n4GP!I=EM+KD&Xi1v%KQ3tI@_5nh<ZX)9n<:OIOt9!IEk|8X^#qss*#T=o,7(S.YR|;RI3O4MgNs6Sfy<:MsOYjFvUCP_oZvctLFmueLmk93%%9k3K9!RCMz)h_ZHPN||3V)y&$4p5|ZN3c47BRzn5keM^.]:yQxFoMhsj;Djpf>maNSRVz@9pPTw;6zrC^69U5bT(W[;B;bkViD]s*0I<3y)nAVxmno!N!P$42WK%YXP,uaW]AH^38j][e8fA#J6por8)DfgFv<Z!K_H*.(5M$k;6(lGI8Ik^s+XX:%hCK)6+3N[P>LF;Hs(U0aCv<x=t7_:QU9>EQOY2Y2mSlazhtwpBJ^;gd=X.Hj>SaHxH2BKtp[hx6[BYYS1JEt&Ev&M=)oKTv!_D7m,KUn>R]C*QPnE(tqo,3|80j7vUe,0<y.zrND2;Bt*f24PeP%QRGxjdMp92<X=8]A:t>Im_jQ[1Q7@DetC7VbXW_adFiQLxmAzdS8HZh4%TjhPEKj<MEoVQl>_4Fu3,V*lDfs#qF(4*&yg9%s3BJl(@x6z?^_p:^&Tls1e0m.Pk9MBaiK<_QZ;#2BL:TYw9nldQ)Nm%&^EsJ8JR=gQ%qK$Tc#%3:&R:&eW#oeyR;s@M6+%ha?wBhiP?Sy))<UR_ZU2>l&rMQIEc]W6%6iSt&_0]&Jo6<)C(0ylHHi93_PxPH?jLg!*#;[P8fa;Fq:W+c&cMAnh(%Xk.]IaT<pHUXP%c#u:bxMJ5N+9>yGO.60q&A5=2xq(SIN2[HUJupGIu$tT=]fqCMJRb)$*tYo&my?ih]%TP+s3p%oW!<FS,JTBvG?n4QBg9X%w9C(v8L?nj5n_pf%*r?B*r&B=FK;gV#ApyJJk?tYomfm*MnLn6VYDK4:HH$&Ec&m%2eS@=sLw,VP#vUNNP4xD6R]jc14P:3cT,8#,pqM;[G<&LEa$]8!@5.YR|VX,ozOGAHl|uQq*2<Pq;g1I!A8Yr3LcXi$Cve[9po^[Bz!TYUMVpJseYOG6piEdWidC=:tib$]D[,l=x(y,C$@BwI6#9Cfi[zmE5=MTm1sk*Q9WkhH;Wf]fF9ssLgUw.85RJ17&q4Uw:R69Plye?R@f|DVnl=d)Vf3R.xV>+(#$1SeuLy_@)QFL>DaYx_yWAA9dp$V$h^KH5]^N=j++iMhZxI6GlH0u!wU[h^a*eL(+YOaF^A,%3Xy2a#lnC6OYQvrUw7a?^)+29kz>zW$RRD(qIxin=te_rS*A@]j6>Ky<&=(_J7UstTgju@VqobVX_BLmHa,Y*@2w#UJmB+Ti60iV((g9nAlA7dDW|LWYcFccd?Vap*2J)2Ip7yO5OB_Dl#G7+%)#zplra4]RXaToFcDyR<2@Y3)u&o10?T?&,D!L#CEVI[eZN5eIvH*%yBR,Qcr!_[Yr4mbEy1mdSgF+7L)1Xi!Ena]$UK1MkGa<J?.5c<*f#X*|=4?kHT,_m|W2A)4SoL_+H0,>Z(f3^$53jH@TFci0]FKQ2Ze(huSoFsR^m1V?#p&70+)Ehx[t,T,h!C3nU?T)U(T2E))UCbagk(;,nCFjO&*85yE,)ZOc|3R(yRzt?q?CWAko=Y#eTF,fsbD4:gta,v;3DjGRU1W.K%Hmb.MH,vn?@G%T449j$rx4UtAf_$,PJd#EBedu+:SuXeVks0ccMjoU|]bGucsl?hc203QH5]owj;H,$A[sD_q@6CV#;&k3ubNK.uvYc[Hn6,keCa>,$0+fFl#ebZ)L[48;s,Fmp+naUd$[q>?7_g47id0lofXb.scRrV!iqQI?aZx0+;ahI[;<H4c+Dbo_zc:0pcR_f+ue*RcR1*X8l:$aPNGSYmy7Y!b+$>wz+P@$CVVfIv;]r=b(sa@klmP$#i8nuQ,7JF75u?kDnZAMhQ[]Kk|@kmJIfLb_0bc*L9eFj<ZKIMH_S9h^|6Bcq3#hFAb&>h1m3MHf#R3_wURviF.BiQ:dwO(fWYYb|8WQOmnF@1u9QPVnjmcr&UiM2SeE[Fp&@YbaBO#dobQ[8,?Y@+$n@]S@w+[B;cbaE3>Ll2r<bt@K8^[|4ztN64y0N^QmGgs<LA3%h6TZ2(|<sZJla:7QB1CNw33p_MIi#jOTnCR!XZ_>=_vz++#LC^yl*o|9b1mzhoRbFZxx|Z8D"
+set_option autoImplicit false
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 16384
+section
+noncomputable section
+namespace A156.HalfLaw
+open OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4.Ext2899 ShrincsGolfCandidate.Bgs4.Ext2899.R97
+open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
+open ShrincsGolfCandidate.S2795.Eager ShrincsGolfCandidate.S2795.Cost
+open A156.Trace A156.Flow A156.Frozen A156.Detach A156.Sampling A156.Paid A156.Window
+open A156.Support A156.Supply A156.Frequency A156.Accepted A156.Partition A156.Tail A156.C4
+open A156.Early.KeyHiding A156.Early.FlowBridge A156.Early.StoppedPrefix A156.Early.LoggedForgery
+open A156.G2.Thinning A156.G2.Thinning.B1 A156.G2.Lift A156.G2.Adaptive A156.G2.Schedule
+open A156.G2.Supply A156.G2.Consumer
+open A156.R97Bridge A156.R97Proj A156.DetachedPrices A156.Guess A156.R97Prob A156.Hazard
+open A156.C4Gates
+open scoped BigOperators ENNReal Classical
+local notation "W" => A156.Window.World
+local notation "Msg" => A156.Paid.Message
+local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
+attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
+ OracleSpec.instDecidableEqRangeOfDecidableEq
+attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.generate A156.Frozen.signFull A156.Flow.verify A156.Trace.play
+ A156.Flow.keygen A156.Flow.sign A156.Flow.table A156.Flow.after A156.Flow.scan
+ A156.Flow.attempt A156.Flow.stage A156.Flow.search A156.Frozen.retained
+ loggedGameJob A156.Detach.background A156.Detach.HasSheet
+ A156.R97Proj.honestSigOf A156.R97Proj.bgPk Frozen.gates A156.Frozen.signer
+ A156.Frozen.forest A156.G2.Schedule.sheetBg0 A156.G2.Schedule.sheetTarget
+ A156.G2.Schedule.sheetMaskList
+ A156.Frozen.foreignHalf A156.Frozen.foreignRoot A156.Frozen.strike A156.Frozen.hit
+ A156.HalfLaw.binsRle A156.HalfLaw.outs16 A156.HalfLaw.outs32 A156.HalfLaw.outs64
+ A156.HalfLaw.pmfW16 A156.HalfLaw.pmfW32 A156.HalfLaw.pmfW64
+ A156.HalfLaw.classScaledSum A156.HalfLaw.totalScaledHalf
+def classOfOwner : C4.Owner→ Fin 3
+ | .u16=>0
+ | .u32=>1
+ | .u64=>2
+def classOfPos (p : Position) : Fin 3 :=
+ classOfOwner (Tail.stratum p)
+theorem ownerVal_classOfPos (p : Position) : ownerVal (classOfPos p)=owners p:=by
+ have h:=(Tail.shape_slot p).2
+ unfold classOfPos classOfOwner
+ cases hst : Tail.stratum p <;> simp [hst,ownerVal] at h ⊢ <;> exact h.symm
+theorem slotVal_classOfPos (p : Position) : slotVal (classOfPos p)=(Tail.stratum p).slot:=by
+ unfold classOfPos classOfOwner
+ cases Tail.stratum p <;> rfl
+theorem owners_pos (p : Position) : 0 < owners p:=by
+ rw [← ownerVal_classOfPos p]
+ generalize classOfPos p=k
+ fin_cases k <;> decide
+def markIdx (m : Mark) : Nat :=
+ 64 * m.owner + m.leaf.val
+theorem markIdx_emit (β : Books) (p : Position) (i : Fin (span p)) (a : BitEnd) (u : Tail.Word) :
+   markIdx (emit β p i a u)=(i.val % width p) / 2 ^ 27:=by
+ set d : Draw:=Tail.record ((heads p).read i) a u
+ have hwalk : Accepted.walk d 6=markIdx (Accepted.mark β d):=by
+   unfold markIdx Accepted.mark
+   exact at_root d
+ have hhigh : Accepted.walk d 44 / 2 ^ 38=Accepted.walk d 6:=walk_high d 44 6 (by decide)
+ have hcode : Accepted.walk d 44=((heads p).read i).1.val * 2048 + a.val:=final_code _ a u
+ have hhead : ((heads p).read i).1.val=i.val % width p:=by
+   simp [heads,together,Sampling.base,splitPair]
+ change markIdx (Accepted.mark β d)=_
+ rw [← hwalk,← hhigh,hcode,hhead]
+ have ha : a.val < 2048:=a.isLt
+ have hpow : (2 ^ 38 : Nat)=2048 * 2 ^ 27:=by decide
+ rw [hpow,Nat.mul_comm (i.val % width p) 2048]
+ rw [Nat.add_div_eq_of_add_mod_lt (a:=2048 * (i.val % width p)) (b:=a.val) (c:=2048 * 2 ^ 27)]
+ · rw [Nat.mul_div_mul_left _ _ (by decide : 0 < 2048),
+     Nat.div_eq_of_lt (show a.val < 2048 * 2 ^ 27 by omega),Nat.add_zero]
+ · have hmod : 2048 * (i.val % width p) % (2048 * 2 ^ 27)=2048 * ((i.val % width p) % 2 ^ 27) :=
+     Nat.mul_mod_mul_left 2048 (i.val % width p) (2 ^ 27)
+   rw [hmod]
+   have hlt : (i.val % width p) % 2 ^ 27 < 2 ^ 27:=Nat.mod_lt _ (by decide)
+   omega
+private theorem ratSum_finRange_eq_finset {n : Nat} (f : Fin n→ ℚ) :
+    C4.ratSum ((List.finRange n).map f) = ∑ i : Fin n,f i:=by
+  rw [DetachedPrices.ratSum_eq_sum,← List.ofFn_eq_map,List.sum_ofFn]
+private theorem uniform_run_eq_sum {n : Nat} (hn : 0 < n) (f : Fin n→ ℚ) :
+    (Tail.uniform n hn).run f=(n : ℚ)⁻¹ * ∑ i : Fin n,f i:=by
+  change (n : ℚ)⁻¹ * C4.ratSum ((List.finRange n).map f)=_
+  rw [ratSum_finRange_eq_finset]
+private def modDivEquiv {M K R : Nat} (hM : 0 < M) (hK : 0 < K) (_hR : 0 < R) :
+    (Fin R × Fin M) × Fin K ≃ Fin ((M * K) * R) where
+  toFun p :=
+    ⟨p.1.1.val * (M * K) + (p.1.2.val * K + p.2.val),by
+      have h1 : p.1.2.val * K + p.2.val < M * K:=by
+        have hm:=p.1.2.isLt; have hk:=p.2.isLt
+        have : (p.1.2.val + 1) * K ≤ M * K:=Nat.mul_le_mul_right K hm
+        rw [Nat.add_mul,Nat.one_mul] at this
+        omega
+      have hr:=p.1.1.isLt
+      have h2 : (p.1.1.val + 1) * (M * K) ≤ R * (M * K):=Nat.mul_le_mul_right _ hr
+      rw [Nat.add_mul,Nat.one_mul] at h2
+      rw [Nat.mul_comm (M * K) R]
+      omega⟩
+  invFun i :=
+    ((⟨i.val / (M * K),by
+        rw [Nat.div_lt_iff_lt_mul (Nat.mul_pos hM hK),Nat.mul_comm R (M * K)]; exact i.isLt⟩,
+      ⟨(i.val % (M * K)) / K,by
+        rw [Nat.div_lt_iff_lt_mul hK]; exact Nat.mod_lt _ (Nat.mul_pos hM hK)⟩),
+     ⟨(i.val % (M * K)) % K,Nat.mod_lt _ hK⟩)
+  left_inv p:=by
+    have h1 : p.1.2.val * K + p.2.val < M * K:=by
+      have hm:=p.1.2.isLt; have hk:=p.2.isLt
+      have : (p.1.2.val + 1) * K ≤ M * K:=Nat.mul_le_mul_right K hm
+      rw [Nat.add_mul,Nat.one_mul] at this
+      omega
+    have hdiv : (p.1.1.val * (M * K) + (p.1.2.val * K + p.2.val)) / (M * K)=p.1.1.val:=by
+      rw [Nat.add_comm,Nat.add_mul_div_right _ _ (Nat.mul_pos hM hK),Nat.div_eq_of_lt h1,Nat.zero_add]
+    have hmod : (p.1.1.val * (M * K) + (p.1.2.val * K + p.2.val)) % (M * K)=p.1.2.val * K + p.2.val:=by
+      rw [Nat.add_comm,Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt h1]
+    have hq : (p.1.2.val * K + p.2.val) / K=p.1.2.val:=by
+      rw [Nat.add_comm,Nat.add_mul_div_right _ _ hK,Nat.div_eq_of_lt p.2.isLt,Nat.zero_add]
+    have hr' : (p.1.2.val * K + p.2.val) % K = p.2.val := by
+      rw [Nat.add_comm,Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt p.2.isLt]
+    rcases p with ⟨⟨r,j⟩,t⟩
+    exact Prod.ext (Prod.ext (Fin.ext (by dsimp only; exact hdiv))
+      (Fin.ext (by dsimp only; rw [hmod,hq])))
+      (Fin.ext (by dsimp only; rw [hmod,hr']))
+  right_inv i:=by
+    apply Fin.ext
+    dsimp only
+    have h1 : (i.val % (M * K)) / K * K + (i.val % (M * K)) % K=i.val % (M * K):=by
+      rw [Nat.mul_comm]; exact Nat.div_add_mod (i.val % (M * K)) K
+    rw [h1,Nat.mul_comm (i.val / (M * K)) (M * K)]
+    exact Nat.div_add_mod i.val (M * K)
+private theorem uniform_mod_div_eq {M K R : Nat} (hM : 0 < M) (hK : 0 < K) (hR : 0 < R)
+    (f : Nat→ ℚ) :
+    (Tail.uniform ((M * K) * R) (Nat.mul_pos (Nat.mul_pos hM hK) hR)).run
+      (fun i=>f ((i.val % (M * K)) / K)) =
+      (Tail.uniform M hM).run (fun j=>f j.val):=by
+  rw [uniform_run_eq_sum,uniform_run_eq_sum]
+  have hsum : ∑ i : Fin ((M * K) * R),f ((i.val % (M * K)) / K) =
+      ∑ p : (Fin R × Fin M) × Fin K,f p.1.2.val:=by
+    refine (Fintype.sum_equiv (modDivEquiv hM hK hR)
+      (fun p=>f p.1.2.val)
+      (fun i=>f ((i.val % (M * K)) / K)) (fun p => ?_)).symm
+    congr 1
+    have h1 : p.1.2.val * K + p.2.val < M * K:=by
+      have hm:=p.1.2.isLt; have hk:=p.2.isLt
+      have : (p.1.2.val + 1) * K ≤ M * K:=Nat.mul_le_mul_right K hm
+      rw [Nat.add_mul,Nat.one_mul] at this
+      omega
+    change p.1.2.val=(p.1.1.val * (M * K) + (p.1.2.val * K + p.2.val)) % (M * K) / K
+    rw [Nat.add_comm (p.1.1.val * (M * K)),Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt h1,
+      Nat.add_comm (p.1.2.val * K),Nat.add_mul_div_right _ _ hK,
+      Nat.div_eq_of_lt p.2.isLt,Nat.zero_add]
+  rw [hsum,Fintype.sum_prod_type,Fintype.sum_prod_type]
+  simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  rw [← Finset.mul_sum]
+  have hK0 : (K : ℚ) ≠ 0:=by exact_mod_cast hK.ne'
+  have hR0 : (R : ℚ) ≠ 0:=by exact_mod_cast hR.ne'
+  have hM0 : (M : ℚ) ≠ 0:=by exact_mod_cast hM.ne'
+  push_cast
+  field_simp [hM0,hK0,hR0]
+theorem law_markIdx_uniform (β : Books) (y : Target) (p : Position) (f : Nat→ ℚ) :
+   (law β y p).run (fun m=>f (markIdx m)) =
+     (Tail.uniform (64 * owners p) (Nat.mul_pos (by decide) (owners_pos p))).run (fun j=>f j.val):=by
+ rw [law,Tail.source_eq]
+ change (starts p).run (fun i=>tails.run (fun a=>Tail.words.run (fun u=>f (markIdx (emit (pinned β) p i a u)))))=_
+ have hinner : ∀ i : Fin (span p),
+     tails.run (fun a=>Tail.words.run (fun u=>f (markIdx (emit (pinned β) p i a u)))) =
+       f ((i.val % width p) / 2 ^ 27):=by
+   intro i
+   have hu : ∀ a : BitEnd,Tail.words.run (fun u=>f (markIdx (emit (pinned β) p i a u))) =
+       f ((i.val % width p) / 2 ^ 27):=by
+     intro a
+     calc Tail.words.run (fun u => f (markIdx (emit (pinned β) p i a u)))
+         = Tail.words.run (fun _=>f ((i.val % width p) / 2 ^ 27)) :=
+             Tail.words.cong (fun u=>congrArg f (markIdx_emit (pinned β) p i a u))
+       _=f ((i.val % width p) / 2 ^ 27):=Tail.words.const _
+   calc tails.run (fun a => Tail.words.run (fun u => f (markIdx (emit (pinned β) p i a u))))
+       = tails.run (fun _=>f ((i.val % width p) / 2 ^ 27)):=tails.cong hu
+     _=f ((i.val % width p) / 2 ^ 27):=tails.const _
+ rw [(starts p).cong hinner]
+ have hw : width p=(64 * owners p) * 2 ^ 27:=by
+   unfold width; rw [show (2 ^ 33 : Nat)=64 * 2 ^ 27 by decide]; ac_rfl
+ have hR : 0 < 8112 * (52 ^ 12 * count p):=by
+   have hs:=(Tail.shape p).2
+   unfold span at hs
+   exact Nat.pos_of_mul_pos_left hs
+ have hsp : span p=((64 * owners p) * 2 ^ 27) * (8112 * (52 ^ 12 * count p)):=by
+   unfold span; rw [hw]
+ have hM : 0 < 64 * owners p:=Nat.mul_pos (by decide) (owners_pos p)
+ have hK : 0 < 2 ^ 27:=by decide
+ have hunif_eq : ∀ {a b : Nat} (ha : 0 < a) (hb : 0 < b) (_ : a=b) (g : Nat→ ℚ),
+     (Tail.uniform a ha).run (fun i=>g i.val)=(Tail.uniform b hb).run (fun i=>g i.val):=by
+   rintro a _ ha hb rfl g; rfl
+ have hcongr : (Tail.starts p).run (fun i=>f ((i.val % width p) / 2 ^ 27)) =
+     (Tail.uniform (((64 * owners p) * 2 ^ 27) * (8112 * (52 ^ 12 * count p)))
+       (Nat.mul_pos (Nat.mul_pos hM hK) hR)).run
+       (fun i=>f ((i.val % ((64 * owners p) * 2 ^ 27)) / 2 ^ 27)):=by
+   rw [hw]
+   exact hunif_eq (Tail.shape p).2 (Nat.mul_pos (Nat.mul_pos hM hK) hR) hsp
+     (fun x=>f ((x % ((64 * owners p) * 2 ^ 27)) / 2 ^ 27))
+ rw [hcongr]
+ exact uniform_mod_div_eq hM hK hR f
+theorem listMean_law_markIdx_uniform (β : Books) (y : Target) (p : Position) :
+   ∀ (q : Nat) (F : List Nat→ ℚ),
+     (listMean (law β y p) q).run (fun ms=>F (ms.map markIdx)) =
+       (listMean (Tail.uniform (64 * owners p) (Nat.mul_pos (by decide) (owners_pos p))) q).run
+         (fun js=>F (js.map Fin.val))
+ | 0,_=>rfl
+ | q + 1,F=>by
+   change (law β y p).run (fun m=>(listMean (law β y p) q).run (fun ms=>F (markIdx m :: ms.map markIdx))) =
+     (Tail.uniform (64 * owners p) (Nat.mul_pos (by decide) (owners_pos p))).run
+       (fun j => (listMean (Tail.uniform (64 * owners p) (Nat.mul_pos (by decide) (owners_pos p))) q).run
+         (fun js=>F (j.val :: js.map Fin.val)))
+   have hstep : ∀ m : Mark,
+       (listMean (law β y p) q).run (fun ms=>F (markIdx m :: ms.map markIdx)) =
+         (listMean (Tail.uniform (64 * owners p) (Nat.mul_pos (by decide) (owners_pos p))) q).run
+           (fun js=>F (markIdx m :: js.map Fin.val)) :=
+     fun m=>listMean_law_markIdx_uniform β y p q (fun ns=>F (markIdx m :: ns))
+   rw [(law β y p).cong hstep]
+   exact law_markIdx_uniform β y p
+     (fun a => (listMean (Tail.uniform (64 * owners p) (Nat.mul_pos (by decide) (owners_pos p))) q).run
+       (fun js=>F (a :: js.map Fin.val)))
+private theorem listMean_uniform_eq_finset_sum {M : Nat} (hM : 0 < M) :
+    ∀ (q : Nat) (F : (Fin q→ Fin M)→ ℚ),
+      (listMean (Tail.uniform M hM) q).run (fun js=>F (fun t=>js.getD t.val ⟨0,hM⟩)) =
+        ((M : ℚ) ^ q)⁻¹ * ∑ tup : Fin q→ Fin M,F tup
+  | 0,F=>by
+    simp only [listMean,Mean.point,pow_zero,inv_one,one_mul]
+    rw [Fintype.sum_unique]
+    congr 1; funext t; exact Fin.elim0 t
+  | q + 1,F=>by
+    change (Tail.uniform M hM).run (fun x =>
+      (listMean (Tail.uniform M hM) q).run (fun js =>
+        F (fun t=>(x :: js).getD t.val ⟨0,hM⟩)))=_
+    have hinner : ∀ x : Fin M,
+        (listMean (Tail.uniform M hM) q).run (fun js =>
+          F (fun t=>(x :: js).getD t.val ⟨0,hM⟩)) =
+        ((M : ℚ) ^ q)⁻¹ * ∑ rest : Fin q→ Fin M,F (Fin.cons x rest):=by
+      intro x
+      have hcongr : ∀ js : List (Fin M),
+          F (fun t=>(x :: js).getD t.val ⟨0,hM⟩) =
+            F (Fin.cons x (fun s : Fin q=>js.getD s.val ⟨0,hM⟩)):=by
+        intro js; congr 1; funext t
+        cases t using Fin.cases <;> rfl
+      rw [(listMean (Tail.uniform M hM) q).cong hcongr]
+      exact listMean_uniform_eq_finset_sum hM q (fun rest=>F (Fin.cons x rest))
+    rw [(Tail.uniform M hM).cong hinner,uniform_run_eq_sum]
+    rw [← Finset.mul_sum,← mul_assoc,← mul_inv,pow_succ']
+    congr 1
+    rw [← Fintype.sum_prod_type']
+    exact Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (q + 1)=>Fin M))
+      (fun p=>F (Fin.cons p.1 p.2)) F (fun _=>rfl)
+private theorem list_sum_map_eq_finset {α : Type} (xs : List α) {q : Nat} (hq : xs.length=q)
+    (dflt : α) (g : α → Nat) :
+    (xs.map g).sum = ∑ t : Fin q,g (xs.getD t.val dflt):=by
+  subst hq
+  induction xs with
+  | nil=>simp
+  | cons a rest ih =>
+    simp only [List.map_cons,List.sum_cons,ih]
+    change g a + ∑ t : Fin rest.length,g (rest.getD t.val dflt) =
+      ∑ t : Fin (rest.length + 1),g ((a :: rest).getD t.val dflt)
+    rw [Fin.sum_univ_succ]
+    rfl
+private theorem listMean_ind_le_one {α : Type} (a : Mean α) (q : Nat) (P : List α → Prop) :
+    (listMean a q).run (fun xs=>Tail.ind (P xs)) ≤ 1:=by
+  rw [← (listMean a q).const 1]
+  exact (listMean a q).mono fun xs=>by
+    unfold Tail.ind; split <;> decide
+theorem listMean_law_foreignHalfAt_le (β : Books) (y : Target) (p : Position) (q : Nat) :
+   let k:=classOfPos p
+   (((listMean (law β y p) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners p) ms)) : ℚ) : ℝ) ≤
+     if q < 22 then 0
+     else if q ≤ QMax then
+       ((min BScale (2 * ownerVal k * (outsFor k).getD q 0) : Nat) : ℝ) / (BScale : ℝ)
+     else 1:=by
+ intro k
+ by_cases h22 : q < 22
+ · rw [if_pos h22]
+   have h0 : (listMean (law β y p) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners p) ms))=0:=by
+     rw [← (listMean (law β y p) q).const 0]
+     exact listMean_length_congr (law β y p) q fun ms hlen=>by
+       have hnot : ¬ ForeignHalfAt (owners p) ms:=by
+         rintro ⟨own,_,b,hfw⟩
+         have hge:=(foreignHalfWindow_min_len hfw).2
+         omega
+       simp [Tail.ind,hnot]
+   rw [h0,Rat.cast_zero]
+ · rw [if_neg h22]
+   by_cases hq : q ≤ QMax
+   · rw [if_pos hq]
+     set M:=64 * owners p
+     have hM : 0 < M:=Nat.mul_pos (by decide) (owners_pos p)
+     let scoreBad : List Nat → Prop := fun ns =>
+       ∃ own < owners p,∃ b : Fin 2,512 ≤ (ns.map (winScoreIdx own b)).sum
+     have hpt : (listMean (law β y p) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners p) ms)) ≤
+         (listMean (law β y p) q).run (fun ms=>Tail.ind (scoreBad (ms.map markIdx))):=by
+       apply (listMean (law β y p) q).mono
+       intro ms
+       by_cases h : ForeignHalfAt (owners p) ms
+       · rcases h with ⟨own,hown,b,hfw⟩
+         have hsc : scoreBad (ms.map markIdx):=by
+           refine ⟨own,hown,b,?_⟩
+           rw [List.map_map]
+           exact foreignHalfWindow_score_ge_512 hfw
+         unfold Tail.ind
+         rw [if_pos hsc]
+         split <;> decide
+       · unfold Tail.ind; rw [if_neg h]; split <;> decide
+     have hpt_r : (((listMean (law β y p) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners p) ms)) : ℚ) : ℝ) ≤
+         (((listMean (law β y p) q).run (fun ms=>Tail.ind (scoreBad (ms.map markIdx))) : ℚ) : ℝ):=by
+       exact_mod_cast hpt
+     refine hpt_r.trans ?_
+     rw [listMean_law_markIdx_uniform β y p q (fun ns=>Tail.ind (scoreBad ns))]
+     let badTup : (Fin q → Fin M) → Prop := fun tup =>
+       ∃ own < owners p,∃ b : Fin 2,512 ≤ ∑ t : Fin q,winScoreIdx own b (tup t).val
+     have hlen_congr : (listMean (Tail.uniform M hM) q).run (fun js=>Tail.ind (scoreBad (js.map Fin.val))) =
+         (listMean (Tail.uniform M hM) q).run (fun js=>Tail.ind (badTup (fun t=>js.getD t.val ⟨0,hM⟩))):=by
+       refine listMean_length_congr (Tail.uniform M hM) q fun js hlen => ?_
+       congr 1
+       apply propext
+       constructor <;> rintro ⟨own,hown,b,hs⟩ <;> refine ⟨own,hown,b,?_⟩
+       · rw [List.map_map] at hs
+         rwa [list_sum_map_eq_finset js hlen ⟨0,hM⟩ (winScoreIdx own b ∘ Fin.val)] at hs
+       · rw [List.map_map,list_sum_map_eq_finset js hlen ⟨0,hM⟩ (winScoreIdx own b ∘ Fin.val)]
+         exact hs
+     rw [hlen_congr,listMean_uniform_eq_finset_sum hM q (fun tup=>Tail.ind (badTup tup))]
+     have hsum_card : ∑ tup : Fin q→ Fin M,Tail.ind (badTup tup) =
+         (((Finset.univ : Finset (Fin q→ Fin M)).filter badTup).card : ℚ):=by
+       rw [Finset.card_filter,Nat.cast_sum]
+       refine Finset.sum_congr rfl fun tup _ => ?_
+       unfold Tail.ind; split_ifs <;> simp
+     rw [hsum_card,Rat.cast_mul,Rat.cast_inv,Rat.cast_pow,Rat.cast_natCast,Rat.cast_natCast,
+       inv_mul_eq_div]
+     have hU:=uniform_tuple_foreignHalfAt_le k hq
+     dsimp only at hU
+     rw [if_pos (Nat.le_of_not_lt h22)] at hU
+     have htr : (((Finset.univ : Finset (Fin q→ Fin M)).filter badTup).card : ℝ) / ((M : ℝ) ^ q) =
+         (((Finset.univ : Finset (Fin q→ Fin (64 * ownerVal k))).filter
+           (fun tup => ∃ own < ownerVal k,∃ b : Fin 2,512 ≤ ∑ t : Fin q,winScoreIdx own b (tup t).val)).card : ℝ) /
+           (((64 * ownerVal k : Nat) : ℝ) ^ q):=by
+       have hown_eq : owners p=ownerVal k:=(ownerVal_classOfPos p).symm
+       change (((Finset.univ : Finset (Fin q→ Fin (64 * owners p))).filter
+         (fun tup => ∃ own < owners p,∃ b : Fin 2,512 ≤ ∑ t : Fin q,winScoreIdx own b (tup t).val)).card : ℝ) /
+         (((64 * owners p : Nat) : ℝ) ^ q)=_
+       generalize owners p=u0 at hown_eq ⊢
+       subst hown_eq
+       rfl
+     rw [htr]
+     exact hU
+   · rw [if_neg hq]
+     exact_mod_cast listMean_ind_le_one (law β y p) q (ForeignHalfAt (owners p))
+def ForeignHalfGlobal (β : Books) (E : List Position) (hpos : 0 < Tail.retained E)
+  (L : List Answer) : Prop :=
+ ∃ i : Fin E.length,
+  ForeignHalfAt (owners E[i]) (extractAtList i (toStepTape β E hpos L))
+theorem foreignHalfGlobal_mono {β : Books} {E : List Position} {hpos : 0 < Tail.retained E}
+    {L₁ L₂ : List Answer} (hsub : ∀ a ∈ L₁,a ∈ L₂)
+    (h : ForeignHalfGlobal β E hpos L₁) :
+    ForeignHalfGlobal β E hpos L₂ := by
+  obtain ⟨i,hi⟩:=h
+  refine ⟨i,foreignHalfAt_mono (fun m hm => ?_) hi⟩
+  rw [DetachedPrices.mem_at_iff] at hm ⊢
+  obtain ⟨a,ha,heq⟩:=List.mem_map.mp hm
+  exact List.mem_map.mpr ⟨a,hsub a ha,heq⟩
+private theorem extractAtList_length_le {k : Nat} (p : Fin k) (xs : List (Fin k × Mark)) :
+    (extractAtList p xs).length ≤ xs.length:=by
+  induction xs with
+  | nil=>exact Nat.zero_le _
+  | cons s rest ih =>
+    rcases s with ⟨i,m⟩
+    simp only [extractAtList,List.length_cons]
+    split_ifs
+    · exact Nat.succ_le_succ ih
+    · exact ih.trans (Nat.le_succ _)
+theorem foreignHalfGlobal_min_len {β : Books} {E : List Position} {hpos : 0 < Tail.retained E}
+    {L : List Answer} (h : ForeignHalfGlobal β E hpos L) :
+    22 ≤ L.length:=by
+  obtain ⟨i,_,_,_,hfw⟩:=h
+  have h1:=(foreignHalfWindow_min_len hfw).2
+  have h2:=extractAtList_length_le i (toStepTape β E hpos L)
+  have h3 : (toStepTape β E hpos L).length=L.length:=List.length_map _
+  omega
+private theorem natChoose_eq_choose : ∀ (n k : Nat),C4.natChoose n k=Nat.choose n k
+ | n,0=>by cases n <;> rfl
+ | 0,_ + 1=>rfl
+ | n + 1,k + 1=>by
+  change C4.natChoose n k + C4.natChoose n (k + 1)=Nat.choose n k + Nat.choose n (k + 1)
+  rw [natChoose_eq_choose n k,natChoose_eq_choose n (k + 1)]
+private theorem c4_binomPMF_cast (N q : Nat) (l : ℚ) :
+  ((C4.binomPMF N l q : ℚ) : ℝ)=A156.HalfLaw.binomPMF N (l : ℝ) q:=by
+ unfold C4.binomPMF A156.HalfLaw.binomPMF
+ rw [natChoose_eq_choose N q]
+ simp only [Rat.cast_mul,Rat.cast_natCast,Rat.cast_pow,Rat.cast_sub,Rat.cast_one]
+private theorem c4_sumRange_eq_finset (f : Nat→ ℚ) :
+  ∀ n : Nat,C4.sumRange f n = ∑ q ∈ Finset.range n,f q
+ | 0=>rfl
+ | n + 1=>by rw [C4.sumRange_succ,c4_sumRange_eq_finset f n,Finset.sum_range_succ]
+private theorem sumFinQ_eq_finset :
+  ∀ {k : Nat} (f : Fin k→ ℚ),sumFinQ k f = ∑ i : Fin k,f i
+ | 0,_=>by simp [sumFinQ]
+ | k + 1,f=>by rw [sumFinQ,sumFinQ_eq_finset (fun i=>f i.castSucc),Fin.sum_univ_castSucc]
+private theorem mean_sumFinQ {α : Type} (a : Mean α) :
+    ∀ {k : Nat} (F : Fin k→ α → ℚ),
+      a.run (fun x=>sumFinQ k (fun i=>F i x))=sumFinQ k (fun i=>a.run (F i))
+  | 0,_=>a.const 0
+  | k + 1,F=>by
+    change a.run (fun x=>sumFinQ k (fun i=>F i.castSucc x) + F (Fin.last k) x) =
+      sumFinQ k (fun i=>a.run (F i.castSucc)) + a.run (F (Fin.last k))
+    rw [a.add,mean_sumFinQ a (fun i=>F i.castSucc)]
+private theorem ind_exists_le_sumFinQ {k : Nat} (P : Fin k→ Prop) :
+    Tail.ind (∃ i : Fin k,P i) ≤ sumFinQ k (fun i=>Tail.ind (P i)):=by
+  rw [sumFinQ_eq_finset]
+  by_cases h : ∃ i : Fin k,P i
+  · obtain ⟨i₀,hi₀⟩:=h
+    have hnn : ∀ i : Fin k,(0 : ℚ) ≤ Tail.ind (P i):=fun i=>by
+      unfold Tail.ind; split <;> decide
+    have h1 : Tail.ind (P i₀) ≤ ∑ i : Fin k,Tail.ind (P i) :=
+      Finset.single_le_sum (fun i _=>hnn i) (Finset.mem_univ i₀)
+    have hlhs : Tail.ind (∃ i : Fin k,P i)=1:=if_pos ⟨i₀,hi₀⟩
+    have hrhs : Tail.ind (P i₀)=1:=if_pos hi₀
+    rw [hlhs,← hrhs]
+    exact h1
+  · rw [Tail.ind,if_neg h]
+    exact Finset.sum_nonneg fun i _=>by unfold Tail.ind; split <;> decide
+private theorem count_fin_stratum_eq (E : List Position) (u : C4.Owner) :
+   ((Finset.univ : Finset (Fin E.length)).filter (fun i=>Tail.stratum E[i]=u)).card =
+     (E.filter (fun p=>Tail.stratum p == u)).length:=by
+ induction E with
+ | nil=>simp
+ | cons p ps ih =>
+   rw [List.filter_cons]
+   have hcard : ((Finset.univ : Finset (Fin (p :: ps).length)).filter
+       (fun i=>Tail.stratum (p :: ps)[i]=u)).card =
+       (if Tail.stratum p=u then 1 else 0) +
+       ((Finset.univ : Finset (Fin ps.length)).filter (fun i=>Tail.stratum ps[i]=u)).card:=by
+     rw [Finset.card_filter,Finset.card_filter]
+     change (∑ i : Fin (ps.length + 1),if Tail.stratum (p :: ps)[i]=u then 1 else 0)=_
+     rw [Fin.sum_univ_succ]
+     rfl
+   rw [hcard,ih]
+   by_cases h : Tail.stratum p=u
+   · simp [h,Nat.add_comm]
+   · have hb : (Tail.stratum p == u)=false:=beq_false_of_ne h
+     simp [h,hb]
+theorem multiTapeMean_foreignHalfGlobal_le (β : Books) (y : Target) (E : List Position)
+   (nd : E.Nodup) (hY1 : B1.Y1 ≤ Tail.retained E) (hpos : 0 < Tail.retained E) :
+   ((multiTapeMean β y E hpos NPad).run
+     (fun τ => Tail.ind (∃ i : Fin E.length,ForeignHalfAt (owners E[i]) (extractAt i τ))) : ℚ) ≤
+     A156.Frozen.foreignHalf:=by
+ suffices H : ∀ (N : Nat),N=NPad→
+     ((multiTapeMean β y E hpos N).run
+       (fun τ => Tail.ind (∃ i : Fin E.length,ForeignHalfAt (owners E[i]) (extractAt i τ))) : ℚ) ≤
+       A156.Frozen.foreignHalf from H NPad rfl
+ intro N hN
+ have hunion : (multiTapeMean β y E hpos N).run
+     (fun τ => Tail.ind (∃ i : Fin E.length,ForeignHalfAt (owners E[i]) (extractAt i τ))) ≤
+     sumFinQ E.length (fun i =>
+       (multiTapeMean β y E hpos N).run
+         (fun τ => Tail.ind (ForeignHalfAt (owners E[i]) (extractAt i τ)))):=by
+   rw [← mean_sumFinQ (multiTapeMean β y E hpos N)]
+   exact (multiTapeMean β y E hpos N).mono fun τ => ind_exists_le_sumFinQ _
+ suffices hr : (((sumFinQ E.length (fun i =>
+     (multiTapeMean β y E hpos N).run
+       (fun τ => Tail.ind (ForeignHalfAt (owners E[i]) (extractAt i τ))))) : ℚ) : ℝ) ≤
+     (A156.Frozen.foreignHalf : ℝ) by
+   exact_mod_cast (show (((multiTapeMean β y E hpos N).run _ : ℚ) : ℝ) ≤ _ from
+     (by exact_mod_cast hunion : _ ≤ _).trans hr)
+ rw [sumFinQ_eq_finset,Rat.cast_sum]
+ have hterm : ∀ i : Fin E.length,
+     (((multiTapeMean β y E hpos N).run
+       (fun τ => Tail.ind (ForeignHalfAt (owners E[i]) (extractAt i τ))) : ℚ) : ℝ) ≤
+       (classScaledSum (classOfPos E[i]) : ℝ) / ((2 ^ 120 * BScale : Nat) : ℝ):=by
+   intro i
+   rw [multiTapeMean_single_eq_multiExpQ β y E hpos N i (fun L=>Tail.ind (ForeignHalfAt (owners E[i]) L)),
+     multiExpQ_single_div_eq_binomPMF E hpos N i (fun q=>(listMean (law β y E[i]) q).run (fun L=>Tail.ind (ForeignHalfAt (owners E[i]) L))),
+     c4_sumRange_eq_finset,Rat.cast_sum]
+   have hrew : ∀ q ∈ Finset.range (N + 1),
+       ((C4.binomPMF N (((Tail.stratum E[i]).slot : ℚ) / (Tail.retained E : ℚ)) q *
+         (listMean (law β y E[i]) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners E[i]) ms)) : ℚ) : ℝ) =
+       A156.HalfLaw.binomPMF N ((slotVal (classOfPos E[i]) : ℝ) / (Tail.retained E : ℝ)) q *
+         (((listMean (law β y E[i]) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners E[i]) ms)) : ℚ) : ℝ):=by
+     intro q _
+     rw [Rat.cast_mul,c4_binomPMF_cast,Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast,
+       slotVal_classOfPos E[i]]
+   rw [Finset.sum_congr rfl hrew,hN]
+   refine class_binom_expectation_le (classOfPos E[i]) hY1
+     (fun q=>(((listMean (law β y E[i]) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners E[i]) ms)) : ℚ) : ℝ))
+     (fun q hq => ?_) (fun q h22 hq => ?_) (fun q => ?_)
+   · have hle:=listMean_law_foreignHalfAt_le β y E[i] q
+     dsimp only at hle
+     rw [if_pos hq] at hle
+     have hnn : (0 : ℝ) ≤ (((listMean (law β y E[i]) q).run (fun ms=>Tail.ind (ForeignHalfAt (owners E[i]) ms)) : ℚ) : ℝ):=by
+       exact_mod_cast DetachedPrices.q_nonneg (listMean (law β y E[i]) q) (fun ms=>by unfold Tail.ind; split <;> decide)
+     exact le_antisymm hle hnn
+   · have hle:=listMean_law_foreignHalfAt_le β y E[i] q
+     dsimp only at hle
+     rw [if_neg (Nat.not_lt.mpr h22),if_pos hq] at hle
+     exact hle
+   · exact_mod_cast listMean_ind_le_one (law β y E[i]) q (ForeignHalfAt (owners E[i]))
+ have hsum_le : ∑ i : Fin E.length,
+     (((multiTapeMean β y E hpos N).run
+       (fun τ => Tail.ind (ForeignHalfAt (owners E[i]) (extractAt i τ))) : ℚ) : ℝ) ≤
+     ∑ i : Fin E.length,(classScaledSum (classOfPos E[i]) : ℝ) / ((2 ^ 120 * BScale : Nat) : ℝ) :=
+   Finset.sum_le_sum fun i _=>hterm i
+ refine hsum_le.trans ?_
+ have hgroup : ∑ i : Fin E.length,
+     (classScaledSum (classOfPos E[i]) : ℝ) / ((2 ^ 120 * BScale : Nat) : ℝ) =
+     (((Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u16)).card : ℝ) *
+         (classScaledSum 0 : ℝ) +
+      ((Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u32)).card : ℝ) *
+         (classScaledSum 1 : ℝ) +
+      ((Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u64)).card : ℝ) *
+         (classScaledSum 2 : ℝ)) / ((2 ^ 120 * BScale : Nat) : ℝ):=by
+   rw [← Finset.sum_div]
+   congr 1
+   have hpt_split : ∀ i : Fin E.length,
+       (classScaledSum (classOfPos E[i]) : ℝ) =
+         (if Tail.stratum E[i] = .u16 then (classScaledSum 0 : ℝ) else 0) +
+         (if Tail.stratum E[i] = .u32 then (classScaledSum 1 : ℝ) else 0) +
+         (if Tail.stratum E[i] = .u64 then (classScaledSum 2 : ℝ) else 0):=by
+     intro i; unfold classOfPos classOfOwner
+     cases Tail.stratum E[i] <;> simp
+   rw [Finset.sum_congr rfl (fun i _=>hpt_split i),Finset.sum_add_distrib,Finset.sum_add_distrib,
+     ← Finset.sum_filter,← Finset.sum_filter,← Finset.sum_filter,
+     Finset.sum_const,Finset.sum_const,Finset.sum_const,
+     nsmul_eq_mul,nsmul_eq_mul,nsmul_eq_mul]
+ rw [hgroup]
+ have hc0 : (Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u16)).card ≤ posCount 0:=by
+   rw [count_fin_stratum_eq E .u16]; change _ ≤ C4.Owner.u16.fullPos; exact Tail.class_bound E nd .u16
+ have hc1 : (Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u32)).card ≤ posCount 1:=by
+   rw [count_fin_stratum_eq E .u32]; change _ ≤ C4.Owner.u32.fullPos; exact Tail.class_bound E nd .u32
+ have hc2 : (Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u64)).card ≤ posCount 2:=by
+   rw [count_fin_stratum_eq E .u64]; change _ ≤ C4.Owner.u64.fullPos; exact Tail.class_bound E nd .u64
+ have hnum_le : ((Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u16)).card : ℝ) * (classScaledSum 0 : ℝ) +
+     ((Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u32)).card : ℝ) * (classScaledSum 1 : ℝ) +
+     ((Finset.univ.filter (fun i : Fin E.length=>Tail.stratum E[i] = .u64)).card : ℝ) * (classScaledSum 2 : ℝ) ≤
+     (totalScaledHalf : ℝ):=by
+   have hdef : totalScaledHalf=posCount 0 * classScaledSum 0 + posCount 1 * classScaledSum 1 +
+       posCount 2 * classScaledSum 2:=by unfold totalScaledHalf; rfl
+   rw [hdef,Nat.cast_add,Nat.cast_add,Nat.cast_mul,Nat.cast_mul,Nat.cast_mul]
+   exact add_le_add
+     (add_le_add
+       (mul_le_mul_of_nonneg_right (by exact_mod_cast hc0) (Nat.cast_nonneg _))
+       (mul_le_mul_of_nonneg_right (by exact_mod_cast hc1) (Nat.cast_nonneg _)))
+     (mul_le_mul_of_nonneg_right (by exact_mod_cast hc2) (Nat.cast_nonneg _))
+ have hden_pos : (0 : ℝ) < ((2 ^ 120 * BScale : Nat) : ℝ):=by
+   have h0 : 0 < 2 ^ 120 * BScale:=Nat.mul_pos (by positivity) (by decide)
+   exact_mod_cast h0
+ have hq_le : (totalScaledHalf : ℝ) / ((2 ^ 120 * BScale : Nat) : ℝ) ≤ (A156.Frozen.foreignHalf : ℝ):=by
+   have hQ:=totalScaledHalf_le_foreignHalf
+   have hQ' : (((totalScaledHalf : ℚ) / ((2 : ℚ) ^ 120 * (BScale : ℚ)) : ℚ) : ℝ) ≤ (A156.Frozen.foreignHalf : ℝ) := by
+     exact_mod_cast hQ
+   refine le_of_eq ?_ |>.trans hQ'
+   rw [Rat.cast_div,Rat.cast_natCast,Rat.cast_mul,Rat.cast_pow,Rat.cast_ofNat,Rat.cast_natCast,
+     Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+ exact (div_le_div_of_nonneg_right hnum_le hden_pos.le).trans hq_le
+private theorem sampleList_add_ev {D : Type} (dist : ProbComp D) :
+    ∀ (n k : ℕ) (F : List D→ ℝ≥0∞),
+      expectedValue (sampleList dist (n + k)) F =
+        expectedValue (sampleList dist n) (fun a=>expectedValue (sampleList dist k) (fun b=>F (a ++ b)))
+  | 0,k,F=>by simp [sampleList]
+  | n + 1,k,F=>by
+    rw [Nat.succ_add]
+    simp only [sampleList,expectedValue_bind,expectedValue_pure]
+    congr 1; funext x
+    exact sampleList_add_ev dist n k (fun xs=>F (x :: xs))
+private theorem sampleList_mono_le {D : Type} (dist : ProbComp D)
+    {B : List D→ Prop} (hB : ∀ a b,(∀ x ∈ a,x ∈ b)→ B a→ B b)
+    {n m : ℕ} (hnm : n ≤ m) :
+    Pr[B | sampleList dist n] ≤ Pr[B | sampleList dist m]:=by
+  obtain ⟨k,rfl⟩:=Nat.exists_eq_add_of_le hnm
+  rw [probEvent_eq_ev_ind,probEvent_eq_ev_ind,sampleList_add_ev dist n k (fun xs=>rInd (B xs))]
+  refine expectedValue_mono _ fun a => ?_
+  rw [← ev_const (sampleList dist k) (rInd (B a))]
+  refine expectedValue_mono _ fun b => ?_
+  exact flag_le (hB a (a ++ b) fun x hx=>List.mem_append_left b hx)
+theorem sampleList_foreignHalfGlobal_le (β : Books) (y : Target) (E : List Position)
+   (nd : E.Nodup) (hY1 : B1.Y1 ≤ Tail.retained E) (hpos : 0 < Tail.retained E)
+   {n : ℕ} (hn : n ≤ NPad) :
+   Pr[ForeignHalfGlobal β E hpos | sampleList (DetachedPrices.game y E hpos).dist n] ≤
+     ofQ A156.Frozen.foreignHalf:=by
+ refine (sampleList_mono_le (DetachedPrices.game y E hpos).dist
+   (fun _ _ hsub=>foreignHalfGlobal_mono hsub) hn).trans ?_
+ suffices H : ∀ (N : Nat),N=NPad→
+     Pr[ForeignHalfGlobal β E hpos | sampleList (DetachedPrices.game y E hpos).dist N] ≤
+       ofQ A156.Frozen.foreignHalf from H NPad rfl
+ intro N hN
+ rw [probEvent_eq_ev_ind]
+ have hrew : (fun xs=>rInd (ForeignHalfGlobal β E hpos xs)) =
+     (fun xs=>ofQ (Tail.ind (ForeignHalfGlobal β E hpos xs))) :=
+   funext fun xs=>(DetachedPrices.ofQ_ind _).symm
+ rw [hrew]
+ change expectedValue (sampleList (digits y E hpos) N)
+     (fun xs=>ofQ (Tail.ind (ForeignHalfGlobal β E hpos xs))) ≤ _
+ rw [DetachedPrices.sample_ev y E hpos N _ (fun xs=>by unfold Tail.ind; split <;> decide)]
+ apply ofQ_mono
+ have hpad : (answerPadMean y E (totalPass_pos hpos) N).run
+     (fun L=>Tail.ind (ForeignHalfGlobal β E hpos L)) =
+     (multiTapeMean β y E hpos N).run
+       (fun τ => Tail.ind (∃ i : Fin E.length,ForeignHalfAt (owners E[i]) (extractAt i τ))):=by
+   have h1:=answerPadMean_eq_multiTapeMean β y E nd hpos N
+     (fun steps=>Tail.ind (∃ i : Fin E.length,ForeignHalfAt (owners E[i]) (extractAtList i steps)))
+   refine h1.trans ?_
+   exact (multiTapeMean β y E hpos N).cong fun τ => by
+     congr 1; apply propext
+     constructor <;> rintro ⟨i,hi⟩ <;> refine ⟨i,?_⟩
+     · rwa [extractAtList_toList] at hi
+     · rwa [extractAtList_toList]
+ rw [hpad]
+ have hmt:=multiTapeMean_foreignHalfGlobal_le β y E nd hY1 hpos
+ rwa [← hN] at hmt
+private theorem ev_le_support {α : Type} (mx : ProbComp α) {f g : α → ℝ≥0∞}
+    (h : ∀ x ∈ support mx,f x ≤ g x) : expectedValue mx f ≤ expectedValue mx g:=by
+  simp only [expectedValue_def]
+  refine ENNReal.tsum_le_tsum fun x => ?_
+  by_cases hx : x ∈ support mx
+  · exact mul_le_mul' le_rfl (h x hx)
+  · rw [probOutput_eq_zero mx x hx,zero_mul,zero_mul]
+private theorem expectedValue_eq_of_evalSPMF' {α : Type} {mx my : ProbComp α}
+    (h : 𝒮[mx] = 𝒮[my]) (f : α → ℝ≥0∞) :
+    expectedValue mx f=expectedValue my f :=
+  expectedValue_congr (fun x=>by rw [← probOutput_evalSPMF,h,probOutput_evalSPMF]) f
+theorem detGame_signed_le_sampleList {G M D : Type} [DecidableEq G] [DecidableEq M]
+    (P : Prm G D) (B : List D→ Prop) (hB : ∀ a b,(∀ x ∈ a,x ∈ b)→ B a→ B b)
+    (A : Adv G M D) (Q L K : ℕ) :
+    Pr[fun c=>B c.sd | detGame P A Q L] ≤
+      Pr[B | sampleList P.dist (L + K)] + Pr[fun c=>K < c.early.length | detGame P A Q L]:=by
+  have hJ:=detGame_eq_blind P A Q L K
+  have hPr : ∀ q : Core G M D→ Prop,Pr[q | detGame P A Q L] =
+      expectedValue (sampleList P.dist L) fun b=>expectedValue (sampleList P.dist K) fun e =>
+        expectedValue (run P A Q L (initSt b e)) fun s=>rInd (q s.core):=fun q=>by
+    rw [probEvent_eq_ev_ind, expectedValue_eq_of_evalSPMF' hJ]
+    simp only [expectedValue_bind,expectedValue_pure]
+  rw [hPr,hPr,probEvent_eq_ev_ind,← ev_cat P L K,← expectedValue_add]
+  refine ev_le_support _ fun b hb => ?_
+  rw [← expectedValue_add]
+  refine ev_le_support _ fun e he => ?_
+  have hbl : b.length=L:=sampleList_length_of_mem _ _ b hb
+  have hel : e.length=K:=sampleList_length_of_mem _ _ e he
+  rw [← ev_const (run P A Q L (initSt b e)) (rInd (B (b ++ e))),← expectedValue_add]
+  refine ev_le_support _ fun s hs => ?_
+  by_cases h1 : B s.core.sd
+  · by_cases hK : K < s.core.early.length
+    · rw [ind_of hK]; exact (ind_le_one _).trans le_add_self
+    · obtain ⟨_,hI⟩:=run_inv P b e A Q L (initSt b e) (inv_init b e L hbl.ge) s hs
+      refine le_trans (le_of_eq ?_) le_self_add
+      rw [ind_of h1,ind_of (hB _ _ (fun g hg => ?_) h1)]
+      rcases hI.core.hsd g hg with hbp | ⟨k,x,m,hek,_⟩
+      · refine List.mem_append_left _ ?_
+        rw [← hI.hbase]; exact List.mem_append_left _ (List.mem_reverse.mpr hbp)
+      · refine List.mem_append_right _ (List.mem_of_getElem? (hI.hval k x m g hek ?_))
+        have hk : k < s.core.early.length:=(List.getElem?_eq_some_iff.1 hek).1
+        rw [hel]; exact lt_of_lt_of_le hk (Nat.le_of_not_lt hK)
+  · rw [ind_of_not h1]; exact bot_le
+theorem detGame_foreignHalfGlobal_le (β : Books) (y : Target) (E : List Position)
+   (nd : E.Nodup) (hY1 : B1.Y1 ≤ Tail.retained E) (hpos : 0 < Tail.retained E)
+   (adv : Strategy) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
+   Pr[fun c=>ForeignHalfGlobal β E hpos c.sd |
+       detGame (DetachedPrices.game y E hpos) adv Q (a156SignCap Q)] ≤
+     ofQ A156.Frozen.foreignHalf + ofQ (1 / 2 ^ 367):=by
+ have h1:=detGame_signed_le_sampleList (DetachedPrices.game y E hpos)
+   (ForeignHalfGlobal β E hpos) (fun _ _=>foreignHalfGlobal_mono)
+   adv Q (a156SignCap Q) (a156EarlyCap Q)
+ refine h1.trans (add_le_add ?_ ?_)
+ · exact sampleList_foreignHalfGlobal_le β y E nd hY1 hpos (a156PadLen_le_full Q)
+ · rw [ofQ_pow_inv 367]
+   exact a156_early_tail_le (DetachedPrices.game y E hpos) (fun _ _=>rfl)
+     (fun m=>by
+       change Pr[= m | ($ᵗ ZMod (2 ^ 97))]=((2 : ℝ≥0∞) ^ 97)⁻¹
+       rw [probOutput_uniformSample,ZMod.card,Nat.cast_pow,Nat.cast_ofNat])
+     adv hQ (a156SignCap Q)
+private theorem etouch_sd_eq {G M D : Type} [DecidableEq G] [DecidableEq M]
+    (P : Prm G D) (m : M) (r0t : M→ G) (V : G × M→ Option D) (c : Core G M D) :
+    (etouch P m r0t V c).sd=c.sd:=by
+  unfold etouch
+  cases c.mst m <;> rfl
+private theorem ehqFresh_sd_eq {G M D : Type} [DecidableEq G] [DecidableEq M]
+    (V : G × M→ Option D) (r : G) (m : M) (c : Core G M D) :
+    (ehqFresh V r m c).2.sd=c.sd:=by
+  unfold ehqFresh
+  cases c.cache (r,m) with
+  | some _=>rfl
+  | none=>cases V (r,m) <;> rfl
+private theorem ehqLookup_sd_eq {G M D : Type} [DecidableEq G] [DecidableEq M]
+    (V : G × M→ Option D) (r : G) (m : M) (c : Core G M D) :
+    (ehqLookup V r m c).2.sd=c.sd:=by
+  unfold ehqLookup
+  cases c.mst m with
+  | untouched=>exact ehqFresh_sd_eq V r m c
+  | noHon=>exact ehqFresh_sd_eq V r m c
+  | hidden x =>
+    dsimp only
+    split_ifs
+    · cases V (x,m) <;> rfl
+    · exact ehqFresh_sd_eq V r m c
+  | earlyHit x g k =>
+    dsimp only
+    split_ifs
+    · rfl
+    · exact ehqFresh_sd_eq V r m c
+  | signedFresh x g =>
+    dsimp only
+    split_ifs
+    · rfl
+    · exact ehqFresh_sd_eq V r m c
+  | signedEarly x g k =>
+    dsimp only
+    split_ifs
+    · rfl
+    · exact ehqFresh_sd_eq V r m c
+private theorem esignLookup_sd_length_le {G M D : Type} [DecidableEq G] [DecidableEq M]
+    (V : G × M→ Option D) (m : M) (c : Core G M D) :
+    (esignLookup V m c).2.sd.length ≤ c.sd.length + 1:=by
+  unfold esignLookup
+  cases c.mst m with
+  | untouched=>exact Nat.le_succ _
+  | noHon=>exact Nat.le_succ _
+  | hidden x =>
+    dsimp only
+    cases V (x,m) with
+    | none=>exact Nat.le_succ _
+    | some _=>simp only [freshUpd,List.length_cons]; exact le_rfl
+  | earlyHit x g k=>simp only [List.length_cons]; exact le_rfl
+  | signedFresh x g=>exact Nat.le_succ _
+  | signedEarly x g k=>exact Nat.le_succ _
+theorem erun_sd_length_le {G M D : Type} [DecidableEq G] [DecidableEq M]
+    (P : Prm G D) (r0t : M→ G) (V : G × M→ Option D) :
+    ∀ (adv : Adv G M D) (rem srem : ℕ) (c : Core G M D),
+      (erun P r0t V adv rem srem c).1.sd.length ≤ c.sd.length + srem
+  | .done,_,_,_=>Nat.le_add_right _ _
+  | .other k,0,_,_=>Nat.le_add_right _ _
+  | .other k,_ + 1,srem,c=>erun_sd_length_le P r0t V k _ srem c
+  | .hq r m k,0,_,_=>Nat.le_add_right _ _
+  | .hq r m k,_ + 1,srem,c=>by
+    dsimp only [erun]
+    refine (erun_sd_length_le P r0t V _ _ srem _).trans ?_
+    rw [ehqLookup_sd_eq,etouch_sd_eq]
+  | .sign m k,0,_,_=>Nat.le_add_right _ _
+  | .sign m k,_ + 1,0,_=>Nat.le_add_right _ _
+  | .sign m k,_ + 1,srem + 1,c=>by
+    dsimp only [erun]
+    refine (erun_sd_length_le P r0t V _ _ srem _).trans ?_
+    have h1:=esignLookup_sd_length_le V m (etouch P m r0t V c)
+    rw [etouch_sd_eq] at h1
+    omega
+theorem erunPair_foreignHalfGlobal_false_of_lt_8755824 (β : Books) (seed : Key) (x : PairWorld)
+  (y : Target) (E : List Position) (hpos : 0 < Tail.retained E)
+  (A : Key→ SignAdv) {Q : ℕ} (hQ : Q < 8755824) :
+  ¬ ForeignHalfGlobal β E hpos (erunPair seed x y E hpos A Q (a156SignCap Q)).1.sd:=by
+ intro hf
+ have hge:=foreignHalfGlobal_min_len hf
+ have hle : (erunPair seed x y E hpos A Q (a156SignCap Q)).1.sd.length ≤ a156SignCap Q:=by
+  have h0:=erun_sd_length_le (DetachedPrices.game y E hpos) (r0tOfRow x.2) (VOf y E x.1)
+   (projAdv x.1 seed (rejOf x.1) A) Q (a156SignCap Q) emptyCore
+  simpa [erunPair,emptyCore] using h0
+ have hcap : a156SignCap Q ≤ 21:=by
+  unfold a156SignCap A156_S A156_LIFETIME
+  omega
+ omega
+theorem eager_foreignHalfGlobal_eq (β : Books) (y : Target) (E : List Position)
+   (hpos : 0 < Tail.retained E) (adv : Strategy) (Q L : ℕ) :
+   expectedValue (prfTab >>= fun pm=>passTab y E hpos >>= fun V =>
+       pure (erun (DetachedPrices.game y E hpos) (r0tOfPm pm) V adv Q L emptyCore))
+     (fun res=>rInd (ForeignHalfGlobal β E hpos res.1.sd)) =
+     Pr[fun c=>ForeignHalfGlobal β E hpos c.sd | detGame (DetachedPrices.game y E hpos) adv Q L]:=by
+ let OUT : Core (ZMod (2 ^ 97)) Msg Answer × ℕ → Bool :=
+   fun p=>decide (ForeignHalfGlobal β E hpos p.1.sd)
+ have hOUT : ∀ c b n,OUT ({ c with otherBad:=b },n)=OUT (c,n):=fun _ _ _=>rfl
+ have hlaw:=eager_detGameO_eq y E hpos adv Q L OUT hOUT
+ let f : Bool→ ℝ≥0∞ := fun b=>if b then 1 else 0
+ have hfeq : ∀ p : Core (ZMod (2 ^ 97)) Msg Answer × ℕ,
+     f (OUT p)=rInd (ForeignHalfGlobal β E hpos p.1.sd):=fun p=>by
+   dsimp only [f,OUT]
+   by_cases h : ForeignHalfGlobal β E hpos p.1.sd
+   · rw [decide_eq_true h,if_pos rfl,ind_of h]
+   · rw [decide_eq_false h,if_neg Bool.false_ne_true,ind_of_not h]
+ have hEV : expectedValue (detGameO (DetachedPrices.game y E hpos) adv Q L >>= fun p=>pure (OUT p)) f =
+     expectedValue (prfTab >>= fun pm=>passTab y E hpos >>= fun V =>
+       pure (OUT (erun (DetachedPrices.game y E hpos) (r0tOfPm pm) V adv Q L emptyCore))) f :=
+   expectedValue_congr (fun x=>by rw [← probOutput_evalSPMF,hlaw,probOutput_evalSPMF]) f
+ simp only [expectedValue_bind,expectedValue_pure] at hEV
+ simp_rw [hfeq] at hEV
+ rw [show expectedValue (prfTab >>= fun pm=>passTab y E hpos >>= fun V =>
+       pure (erun (DetachedPrices.game y E hpos) (r0tOfPm pm) V adv Q L emptyCore))
+     (fun res=>rInd (ForeignHalfGlobal β E hpos res.1.sd)) =
+     expectedValue (detGameO (DetachedPrices.game y E hpos) adv Q L)
+       (fun p=>rInd (ForeignHalfGlobal β E hpos p.1.sd)) from by
+   simp only [expectedValue_bind,expectedValue_pure]
+   exact hEV.symm]
+ rw [detGame_eq_detGameO,probEvent_eq_ev_ind,expectedValue_bind]
+ simp only [expectedValue_pure]
+theorem eagerPair_foreignHalfGlobal_eq_avg_rej (β : Books) (seed : Key) (z bg : W)
+  (A : Key→ SignAdv) (Q L : ℕ)
+  (hpos : 0 < Tail.retained (sheetMaskList seed bg)) :
+  let y:=sheetTarget seed bg
+  let E:=sheetMaskList seed bg
+  expectedValue (eagerPair z bg) (fun x =>
+    rInd (ForeignHalfGlobal β E hpos (erunPair seed x y E hpos A Q L).1.sd)) =
+   expectedValue (rejTab y E) (fun rej =>
+    Pr[fun c=>ForeignHalfGlobal β E hpos c.sd |
+      detGame (DetachedPrices.game y E hpos) (projAdv bg seed rej A) Q L]):=by
+ intro y E
+ have hnd : E.Nodup:=sheetMaskList_nodup seed bg
+ unfold eagerPair
+ have hlaw : 𝒮[hashTab >>= fun hm=>prfTab >>= fun pm=>pure (mergeWorld bg hm,prfRowOf z pm)] =
+   𝒮[rejTab y E >>= fun rej=>prfTab >>= fun pm=>passTab y E hpos >>= fun V =>
+     pure (mergeWorld bg (mergePassRej V rej),prfRowOf z pm)]:=by
+  rw [R97ProbBase.evalSPMF_bind_left (hashTab_split y E hnd hpos)]
+  simp only [bind_assoc,pure_bind]
+  apply evalSPMF_bind_congr' _; intro rej
+  rw [evalSPMF_bind_bind_swap]
+ rw [expectedValue_eq_of_evalSPMF' hlaw, expectedValue_bind]
+ refine expectedValue_congr_of_support ?_
+ intro rej hrej
+ rw [← eager_foreignHalfGlobal_eq β y E hpos (projAdv bg seed rej A) Q L]
+ rw [expectedValue_bind,expectedValue_bind]
+ refine expectedValue_congr_of_support ?_
+ intro pm _
+ rw [expectedValue_bind,expectedValue_bind]
+ refine expectedValue_congr_of_support ?_
+ intro V hV
+ rw [expectedValue_pure,expectedValue_pure]
+ have hres_eq : erunPair seed (mergeWorld bg (mergePassRej V rej),prfRowOf z pm) y E hpos A Q L =
+   erun (DetachedPrices.game y E hpos) (r0tOfPm pm) V (projAdv bg seed rej A) Q L emptyCore:=by
+  unfold erunPair projAdv
+  dsimp only
+  have hr0 : r0tOfRow (prfRowOf z pm)=r0tOfPm pm:=by
+   funext m; unfold r0tOfRow r0tOfPm; rw [prfRowOf_secret0]
+  have hVeq : VOf y E (mergeWorld bg (mergePassRej V rej))=V :=
+   VOf_mergeWorld_mergePassRej y E hnd hpos bg hrej hV
+  have hpk : bgPk (mergeWorld bg (mergePassRej V rej)) seed=bgPk bg seed:=by
+   rw [bgPk_eq,bgPk_eq]
+   exact drop_result_bg (reads_bg_generate _) (mergeWorld_sameBg bg _)
+  rw [hr0,hVeq,hpk]
+  exact erun_projInteract_congr (DetachedPrices.game y E hpos) seed (r0tOfPm pm) V
+   (bg₁ := mergeWorld bg (mergePassRej V rej)) (bg₂ := bg) (mergeWorld_same bg _)
+   (rej₁ := rejOf (mergeWorld bg (mergePassRej V rej))) (rej₂ := rej)
+   (fun r m hVn=>by
+    unfold rejOf
+    rw [mergeWorld_hashMsg]
+    unfold mergePassRej
+    rw [hVn,Option.getD_none])
+   (A (bgPk bg seed)) Q L emptyCore (tinv_empty _ _ _)
+ rw [hres_eq]
+theorem eagerPair_foreignHalfGlobal_le (β : Books) (seed : Key) (z bg : W)
+   (A : Key→ SignAdv) {Q : ℕ} (hQ : Q ≤ 2 ^ 127)
+   (hY1 : B1.Y1 ≤ Tail.retained (sheetMaskList seed bg)) :
+   let hpos : 0 < Tail.retained (sheetMaskList seed bg) :=
+     Nat.lt_of_lt_of_le (by unfold B1.Y1; decide) hY1
+   expectedValue (eagerPair z bg) (fun x =>
+       rInd (ForeignHalfGlobal β (sheetMaskList seed bg) hpos
+         (erunPair seed x (sheetTarget seed bg) (sheetMaskList seed bg) hpos A Q (a156SignCap Q)).1.sd)) ≤
+     if 8755824 ≤ Q then ofQ A156.Frozen.foreignHalf + ofQ (1 / 2 ^ 367) else 0:=by
+ intro hpos
+ by_cases hbig : 8755824 ≤ Q
+ · rw [if_pos hbig,eagerPair_foreignHalfGlobal_eq_avg_rej β seed z bg A Q (a156SignCap Q) hpos]
+   refine (expectedValue_mono _ (fun rej =>
+     detGame_foreignHalfGlobal_le β (sheetTarget seed bg) (sheetMaskList seed bg)
+       (sheetMaskList_nodup seed bg) hY1 hpos (projAdv bg seed rej A) hQ)).trans ?_
+   rw [ev_const]
+ · rw [if_neg hbig]
+   have h0 : ∀ x,rInd (ForeignHalfGlobal β (sheetMaskList seed bg) hpos
+       (erunPair seed x (sheetTarget seed bg) (sheetMaskList seed bg) hpos A Q (a156SignCap Q)).1.sd)=0 :=
+     fun x=>ind_of_not (erunPair_foreignHalfGlobal_false_of_lt_8755824 β seed x
+       (sheetTarget seed bg) (sheetMaskList seed bg) hpos A (Nat.lt_of_not_ge hbig))
+   simp_rw [h0,ev_const]
+   exact le_rfl
+def halfEvent (β : Books) (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : Prop :=
+ HasSheet (sheetBg0 sx.1 sx.2.1) ∧
+ ∃ hp : 0 < Tail.retained (sheetMaskList sx.1 sx.2.1),
+  ForeignHalfGlobal β (sheetMaskList sx.1 sx.2.1) hp
+   (erunPair sx.1 sx.2 (sheetTarget sx.1 sx.2.1) (sheetMaskList sx.1 sx.2.1) hp A Q (a156SignCap Q)).1.sd
+theorem halfEvent_imp_ge_8755824 {β : Books} {A : Key→ SignAdv} {Q : ℕ} {sx : Trial}
+    (h : halfEvent β A Q sx) : 8755824 ≤ Q:=by
+  by_contra hlt
+  obtain ⟨_,hp,hfg⟩:=h
+  exact erunPair_foreignHalfGlobal_false_of_lt_8755824 β sx.1 sx.2
+    (sheetTarget sx.1 sx.2.1) (sheetMaskList sx.1 sx.2.1) hp A (Nat.lt_of_not_ge hlt) hfg
+def halfExcess (β : Books) (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℝ≥0∞ :=
+ if worksAt sx.1 sx.2 then (Q : ℝ≥0∞) * (a156Strike / 2) * rInd (halfEvent β A Q sx) else 0
+def halfRateWithWeak : ℚ :=
+ halfRate + A156.Frozen.strike / (2 : ℚ) ^ 24
+def PositiveSheet (b : Base) : Prop :=
+ HasSheet (sheetBg0 b.1 b.2)∧0 < Tail.retained (sheetMaskList b.1 b.2)
+def sheetHalf (Q : ℕ) (b : Base) : ℝ≥0∞ :=
+ if PositiveSheet b then (if canHalf Q then charge Q halfRateWithWeak else 0) else 0
+theorem halfRateWithWeak_nonneg : 0 ≤ halfRateWithWeak:=by
+ unfold halfRateWithWeak
+ have h1:=rate_facts.1
+ have h2:=parts_positive.1
+ positivity
+theorem paid_after_switch_sheetHalf {Q : ℕ} (h : canHalf Q) :
+    a156Strike * 3374 + charge Q halfRateWithWeak ≤ charge Q Frozen.hit:=by
+  obtain ⟨hh,hr,e⟩:=rate_facts
+  have hpos_s : (0 : ℚ) ≤ A156.Frozen.strike:=parts_positive.1.le
+  have hrem_nn : (0 : ℚ) ≤ rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24:=by
+    have hlat:=paid_after_switch_with_weak
+    unfold rootRate
+    have h1 : (1903440 : ℚ) * (A156.Frozen.strike / (2 : ℚ) ^ 24) ≤
+        (1903440 : ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by
+      have h0 : (0 : ℚ) ≤ (3374 : ℚ) * A156.Frozen.strike:=by positivity
+      linarith
+    have h2 : A156.Frozen.strike / (2 : ℚ) ^ 24 ≤ A156.Frozen.strike * A156.Frozen.foreignRoot :=
+      le_of_mul_le_mul_left h1 (by norm_num)
+    linarith
+  have hcost : (3374 : ℚ) * A156.Frozen.strike ≤
+      (1903440 : ℚ) * (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24):=by
+    have hlat:=paid_after_switch_with_weak
+    unfold rootRate; linarith
+  have hunits:=fee_units Q 3374 1903440 (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24) hrem_nn h hcost
+  simp only [Nat.cast_ofNat] at hunits
+  have hsplit : A156.Frozen.hit=halfRateWithWeak + (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24):=by
+    unfold halfRateWithWeak; rw [e]; ring
+  rw [hsplit,charge_add Q halfRateWithWeak_nonneg hrem_nn,add_comm]
+  exact add_le_add_right hunits _
+theorem working_adaptive_sheetHalf (Q : ℕ) (lo : 381615 ≤ Q) (sx : Trial) :
+   ifWorking (reserveVerify Q) sx + sheetHalf Q (sx.1,sx.2.1) ≤ surcharge Q (sx.1,sx.2.1):=by
+ by_cases hp : PositiveSheet (sx.1,sx.2.1)
+ · obtain ⟨hs,hpos⟩:=hp
+   simp only [surcharge,hs,hpos,if_true]
+   by_cases hw : worksAt sx.1 sx.2
+   · simp only [ifWorking,hw,if_true,sheetHalf,PositiveSheet,hs,hpos,and_self,reserveVerify]
+     by_cases k : canHalf Q
+     · simpa only [if_pos k] using paid_after_switch_sheetHalf (Q:=Q) k
+     · simpa only [if_neg k,add_zero] using fee_small lo
+   · simp only [ifWorking,hw,if_false,zero_add,sheetHalf,PositiveSheet,hs,hpos,and_self,if_true]
+     by_cases k : canHalf Q
+     · rw [if_pos k]
+       exact le_add_self.trans (paid_after_switch_sheetHalf (Q:=Q) k)
+     · rw [if_neg k]; exact zero_le
+ · have hnw : ¬ worksAt sx.1 sx.2:=fun hw=>hp (worksAt_imp_hasSheet_and_pos sx.1 sx.2 hw)
+   simp only [ifWorking,hnw,if_false,sheetHalf,hp,zero_add]
+   exact zero_le
+theorem adaptive_surcharge_sheetHalf (z : W) (A : Key→ SignAdv) (Q : ℕ) (lo : 381615 ≤ Q) :
+  expectedValue (trial z A Q) (ifWorking (reserveVerify Q)) +
+   expectedValue (context z Q A) (sheetHalf Q) ≤
+   expectedValue (context z Q A) (surcharge Q):=by
+ rw [← trial_context z A Q (sheetHalf Q),← expectedValue_add,← trial_context]
+ exact expectedValue_mono _ (working_adaptive_sheetHalf Q lo)
+private theorem mass_or_le {α : Type} (xs : List α) (P Q : α → Prop) :
+    mass xs (fun x=>P x∨Q x) ≤ mass xs P + mass xs Q:=by
+  unfold mass
+  induction xs with
+  | nil=>simp
+  | cons a rest ih =>
+    simp only [List.countP_cons]
+    dsimp only at ih ⊢
+    by_cases hp : P a <;> by_cases hq : Q a <;> split_ifs at * <;> simp_all <;> omega
+private theorem mass_add_compl {α : Type} (xs : List α) (P : α → Prop) :
+    mass xs P + mass xs (fun x => ¬ P x)=xs.length:=by
+  unfold mass
+  induction xs with
+  | nil=>simp
+  | cons a rest ih =>
+    simp only [List.countP_cons,List.length_cons]
+    dsimp only at ih ⊢
+    by_cases hp : P a <;> split_ifs at * <;> simp_all <;> omega
+private theorem mass_mono_pred {α : Type} (xs : List α) {P Q : α → Prop} (h : ∀ x,P x→ Q x) :
+    mass xs P ≤ mass xs Q:=by
+  unfold mass
+  induction xs with
+  | nil=>simp
+  | cons a rest ih =>
+    simp only [List.countP_cons]
+    by_cases hp : P a
+    · have hq:=h a hp
+      split_ifs at * <;> simp_all
+    · by_cases hq : Q a <;> (split_ifs at * <;> simp_all)
+      omega
+theorem context_positiveSheet_ge_half (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   ofQ (1 / 2) ≤ Pr[PositiveSheet | context z Q A]:=by
+ unfold context
+ rw [probEvent_bind_eq_ev']
+ rw [← ev_const ($ᵗ Key) (ofQ (1 / 2))]
+ refine expectedValue_mono ($ᵗ Key) fun seed => ?_
+ rw [probEvent_eq_ev_ind,expectedValue_bind]
+ simp only [expectedValue_pure]
+ rw [← probEvent_eq_ev_ind,draw_prob]
+ set X:=loggedWorlds seed z A Q
+ have hXpos : 0 < X.length:=loggedWorlds_nonempty seed z A Q
+ have htop:=stoppedWorlds_topError_bound seed z (embedGameAdv A) Q
+ have hbad:=(stoppedWorlds_tier_badMasks seed z (embedGameAdv A) Q).1
+ have hsub : ∀ g,¬ PositiveSheet (seed,g)→ ¬ HasSheet (sheetBg0 seed g)∨BadMaskY seed B1.Y1 g:=by
+   intro g hn
+   by_cases hs : HasSheet (sheetBg0 seed g)
+   · refine .inr ⟨hs,?_⟩
+     have h0 : ¬ 0 < Tail.retained (sheetMaskList seed g):=fun hpos=>hn ⟨hs,hpos⟩
+     have hY1pos : 0 < B1.Y1:=by unfold B1.Y1; decide
+     omega
+   · exact .inl hs
+ have hnot_le : mass X (fun g => ¬ PositiveSheet (seed,g)) ≤
+     mass X (fun g => ¬ HasSheet (sheetBg0 seed g)) + mass X (BadMaskY seed B1.Y1) :=
+   (mass_mono_pred X hsub).trans (mass_or_le X _ _)
+ have h4top : 4 * mass X (fun g => ¬ HasSheet (sheetBg0 seed g)) ≤ X.length :=
+   (Nat.mul_le_mul_right _ (by decide : 4 ≤ 2 ^ 133)).trans htop
+ have h4bad : 4 * mass X (BadMaskY seed B1.Y1) ≤ X.length :=
+   (Nat.mul_le_mul_right _ (by decide : 4 ≤ 2 ^ 25)).trans hbad
+ have h2not : 2 * mass X (fun g => ¬ PositiveSheet (seed,g)) ≤ X.length:=by omega
+ have hcompl:=mass_add_compl X (fun g=>PositiveSheet (seed,g))
+ have h2pos : X.length ≤ 2 * mass X (fun g=>PositiveSheet (seed,g)):=by omega
+ rw [show (1 / 2 : ℚ) = 1 / 2 ^ 1 by norm_num, ofQ_pow_inv 1, pow_one,
+   ENNReal.le_div_iff_mul_le (Or.inl (by exact_mod_cast hXpos.ne')) (Or.inl (by finiteness)),
+   ENNReal.inv_mul_le_iff (by norm_num) (by norm_num)]
+ exact_mod_cast h2pos
+theorem context_badMaskY1_le (z : W) (Q : ℕ) (A : Key→ SignAdv) :
+   Pr[fun b : Base=>BadMaskY b.1 B1.Y1 b.2 | context z Q A] ≤ ofQ (1 / 2 ^ 25):=by
+ have h := log_tail z Q A B1.Y1 25 (by decide +kernel)
+   (fun seed=>(stoppedWorlds_tier_badMasks seed z (embedGameAdv A) Q).1)
+ have heq : (fun b : Base=>room b < B1.Y1)=(fun b : Base=>BadMaskY b.1 B1.Y1 b.2) :=
+   funext fun b=>propext (room_iff b.1 b.2 (by decide +kernel))
+ rwa [heq] at h
+private theorem charge_halfRate_eq (Q : ℕ) :
+  (Q : ℝ≥0∞) * (a156Strike / 2) * ofQ A156.Frozen.foreignHalf=charge Q halfRate:=by
+ have hs0 : (0 : ℚ) ≤ A156.Frozen.strike:=parts_positive.1.le
+ have hf0 : (0 : ℚ) ≤ A156.Frozen.foreignHalf:=parts_positive.2.1.le
+ have h2_eq : (2 : ℝ≥0∞)=ofQ 2:=by unfold ofQ; simp
+ have hdiv : a156Strike / 2=ofQ (A156.Frozen.strike / (2 : ℚ) ^ 127 / 2):=by
+  rw [a156Strike,strike_q,h2_eq]
+  unfold ofQ
+  rw [Rat.cast_ofNat,← ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]
+  congr 1
+  simp only [Rat.cast_div,Rat.cast_pow,Rat.cast_ofNat]
+ rw [hdiv,← ofQ_nat Q,← ofQ_mul (by positivity),← ofQ_mul (by positivity),charge_of_q]
+ congr 1; unfold halfRate; ring
+private theorem charge_weak_eq (Q : ℕ) :
+  (Q : ℝ≥0∞) * (a156Strike / 2) * ofQ (1 / 2 ^ 25)=charge Q (A156.Frozen.strike / (2 : ℚ) ^ 26):=by
+ have hs0 : (0 : ℚ) ≤ A156.Frozen.strike:=parts_positive.1.le
+ have h2_eq : (2 : ℝ≥0∞)=ofQ 2:=by unfold ofQ; simp
+ have hdiv : a156Strike / 2=ofQ (A156.Frozen.strike / (2 : ℚ) ^ 127 / 2):=by
+  rw [a156Strike,strike_q,h2_eq]
+  unfold ofQ
+  rw [Rat.cast_ofNat,← ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]
+  congr 1
+  simp only [Rat.cast_div,Rat.cast_pow,Rat.cast_ofNat]
+ rw [hdiv,← ofQ_nat Q,← ofQ_mul (by positivity),← ofQ_mul (by positivity),charge_of_q]
+ congr 1; ring
+private theorem half_excess_mul_le_one {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
+    (Q : ℝ≥0∞) * (a156Strike / 2) ≤ 1:=by
+  have hhalf : a156Strike / 2 ≤ a156Strike :=
+    ENNReal.div_le_of_le_mul (by nth_rw 1 [← mul_one a156Strike]; exact mul_le_mul' le_rfl (by norm_num))
+  calc (Q : ℝ≥0∞) * (a156Strike / 2) ≤ (Q : ℝ≥0∞) * a156Strike := mul_le_mul' le_rfl hhalf
+    _=a156Strike * (Q : ℝ≥0∞):=mul_comm _ _
+    _ ≤ 1:=a156Strike_mul_Q_le_one hQ
+private theorem trial_halfExcess_eq_nested (β : Books) (z : W) (A : Key→ SignAdv) (Q : ℕ) :
+  expectedValue (trial z A Q) (halfExcess β A Q) =
+   expectedValue (context z Q A) (fun b =>
+    expectedValue (eagerPair z b.2) (fun x=>halfExcess β A Q (b.1,x))):=by
+ unfold trial context
+ rw [expectedValue_bind,expectedValue_bind]
+ congr 1; funext seed
+ simp only [expectedValue_bind,expectedValue_pure]
+ have h := expectedValue_eq_of_evalSPMF' (draw_publicWorlds_eq_nested_eagerPair seed z A Q).symm
+  (fun x=>halfExcess β A Q (seed,x))
+ rw [h,expectedValue_bind]
+private theorem eagerPair_halfExcess_le_sheet_split (β : Books) (seed : Key) (z bg : W)
+   (A : Key→ SignAdv) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (hbig : 8755824 ≤ Q) :
+   expectedValue (eagerPair z bg) (fun x=>halfExcess β A Q (seed,x)) ≤
+     (if PositiveSheet (seed,bg) then charge Q halfRate else 0) +
+     (Q : ℝ≥0∞) * (a156Strike / 2) * rInd (BadMaskY seed B1.Y1 bg) +
+     ofQ (1 / 2 ^ 367):=by
+ by_cases hp : PositiveSheet (seed,bg)
+ · obtain ⟨hs,hpos⟩:=hp
+   rw [if_pos ⟨hs,hpos⟩]
+   by_cases hY1 : B1.Y1 ≤ Tail.retained (sheetMaskList seed bg)
+   · have hpt : ∀ hm pm,
+         halfExcess β A Q (seed,(mergeWorld bg hm,prfRowOf z pm)) ≤
+           (Q : ℝ≥0∞) * (a156Strike / 2) *
+             rInd (ForeignHalfGlobal β (sheetMaskList seed bg) hpos
+               (erunPair seed (mergeWorld bg hm,prfRowOf z pm)
+                 (sheetTarget seed bg) (sheetMaskList seed bg) hpos A Q (a156SignCap Q)).1.sd):=by
+       intro hm pm
+       unfold halfExcess
+       by_cases hw : worksAt seed (mergeWorld bg hm,prfRowOf z pm)
+       · rw [if_pos hw]
+         refine mul_le_mul' le_rfl (flag_le fun hh => ?_)
+         obtain ⟨_,hpos',hfg⟩:=hh
+         have hbg_eq:=sheetBg0_mergeWorld seed bg hm
+         have htar:=sheetTarget_eq_of_sheetBg0 hbg_eq
+         have hmask:=sheetMaskList_eq_of_sheetBg0 hbg_eq
+         dsimp only at hpos' hfg
+         generalize sheetTarget seed (mergeWorld bg hm)=y1 at htar hfg
+         generalize sheetMaskList seed (mergeWorld bg hm) = E1 at hmask hpos' hfg
+         subst htar; subst hmask
+         exact hfg
+       · rw [if_neg hw]; exact zero_le
+     have hev_le : expectedValue (eagerPair z bg) (fun x=>halfExcess β A Q (seed,x)) ≤
+         (Q : ℝ≥0∞) * (a156Strike / 2) *
+           expectedValue (eagerPair z bg) (fun x =>
+             rInd (ForeignHalfGlobal β (sheetMaskList seed bg) hpos
+               (erunPair seed x (sheetTarget seed bg) (sheetMaskList seed bg) hpos A Q (a156SignCap Q)).1.sd)):=by
+       rw [← ev_const_mul]
+       unfold eagerPair
+       simp only [expectedValue_bind,expectedValue_pure]
+       exact expectedValue_mono _ fun hm=>expectedValue_mono _ fun pm=>hpt hm pm
+     have hprob:=eagerPair_foreignHalfGlobal_le β seed z bg A hQ hY1
+     dsimp only at hprob
+     rw [if_pos hbig] at hprob
+     calc expectedValue (eagerPair z bg) (fun x => halfExcess β A Q (seed, x))
+         ≤ (Q : ℝ≥0∞) * (a156Strike / 2) * (ofQ A156.Frozen.foreignHalf + ofQ (1 / 2 ^ 367)) :=
+           hev_le.trans (mul_le_mul' le_rfl hprob)
+       _=charge Q halfRate + (Q : ℝ≥0∞) * (a156Strike / 2) * ofQ (1 / 2 ^ 367):=by
+           rw [mul_add,charge_halfRate_eq]
+       _ ≤ charge Q halfRate + ofQ (1 / 2 ^ 367) :=
+           add_le_add le_rfl (mul_le_of_le_one_left' (half_excess_mul_le_one hQ))
+       _ ≤ charge Q halfRate + (Q : ℝ≥0∞) * (a156Strike / 2) * rInd (BadMaskY seed B1.Y1 bg) +
+             ofQ (1 / 2 ^ 367):=add_le_add le_self_add le_rfl
+   · have hbad : BadMaskY seed B1.Y1 bg:=⟨hs,Nat.lt_of_not_ge hY1⟩
+     rw [ind_of hbad,mul_one]
+     have hpt : ∀ x,halfExcess β A Q (seed,x) ≤ (Q : ℝ≥0∞) * (a156Strike / 2):=fun x=>by
+       unfold halfExcess
+       by_cases hw : worksAt seed x
+       · rw [if_pos hw]; exact mul_le_of_le_one_right' (ind_le_one _)
+       · rw [if_neg hw]; exact zero_le
+     exact ((expectedValue_mono _ hpt).trans (ev_const _ _).le).trans
+       (le_add_self.trans le_self_add)
+ · have h0 : expectedValue (eagerPair z bg) (fun x=>halfExcess β A Q (seed,x))=0:=by
+     unfold eagerPair
+     simp only [expectedValue_bind,expectedValue_pure]
+     have hpt : ∀ hm pm,halfExcess β A Q (seed,(mergeWorld bg hm,prfRowOf z pm))=0:=fun hm pm=>by
+       have hnw : ¬ worksAt seed (mergeWorld bg hm,prfRowOf z pm):=by
+         intro hw
+         obtain ⟨hs',hpos'⟩:=worksAt_imp_hasSheet_and_pos _ _ hw
+         dsimp only at hs' hpos'
+         have hbg_eq:=sheetBg0_mergeWorld seed bg hm
+         have hmask:=sheetMaskList_eq_of_sheetBg0 hbg_eq
+         rw [hbg_eq] at hs'; rw [hmask] at hpos'
+         exact hp ⟨hs',hpos'⟩
+       unfold halfExcess; rw [if_neg hnw]
+     simp_rw [hpt,ev_const]
+   rw [h0]; exact zero_le
+theorem trial_halfExcess_le_sheetHalf (β : Books) (z : W) (A : Key→ SignAdv)
+   {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
+   expectedValue (trial z A Q) (halfExcess β A Q) ≤
+     expectedValue (context z Q A) (sheetHalf Q) +
+       (if 8755824 ≤ Q then ofQ (1 / 2 ^ 367) else 0):=by
+ by_cases hbig : 8755824 ≤ Q
+ · rw [if_pos hbig,trial_halfExcess_eq_nested]
+   have hcan : canHalf Q:=le_trans (by decide : 1903440 ≤ 8755824) hbig
+   have h1:=expectedValue_mono (context z Q A)
+     (fun b=>eagerPair_halfExcess_le_sheet_split β b.1 z b.2 A hQ hbig)
+   rw [expectedValue_add,expectedValue_add,ev_const_mul,← probEvent_eq_ev_ind,ev_const] at h1
+   refine h1.trans (add_le_add ?_ le_rfl)
+   have hweak_le : (Q : ℝ≥0∞) * (a156Strike / 2) *
+       Pr[fun b : Base=>BadMaskY b.1 B1.Y1 b.2 | context z Q A] ≤
+       expectedValue (context z Q A)
+         (fun b=>if PositiveSheet b then charge Q (A156.Frozen.strike / (2 : ℚ) ^ 24) else 0):=by
+     have hbad:=context_badMaskY1_le z Q A
+     have hpos_ge:=context_positiveSheet_ge_half z Q A
+     have hhalf_eq : charge Q (A156.Frozen.strike / (2 : ℚ) ^ 26) ≤
+         ofQ (1 / 2) * charge Q (A156.Frozen.strike / (2 : ℚ) ^ 24):=by
+       have hs0 : (0 : ℚ) ≤ A156.Frozen.strike:=parts_positive.1.le
+       rw [charge_of_q,charge_of_q,← ofQ_mul (by positivity)]
+       apply ofQ_mono
+       have hstep : (A156.Frozen.strike / (2 : ℚ) ^ 26) ≤ (1 / 2 : ℚ) * (A156.Frozen.strike / (2 : ℚ) ^ 24):=by
+         have : (0 : ℚ) ≤ A156.Frozen.strike / (2 : ℚ) ^ 26:=by positivity
+         linarith
+       have hmul:=mul_le_mul_of_nonneg_left hstep (by positivity : (0 : ℚ) ≤ (Q : ℚ))
+       have hdiv:=div_le_div_of_nonneg_right hmul (by positivity : (0 : ℚ) ≤ (2 : ℚ) ^ 127)
+       linarith
+     have hstep1 : (Q : ℝ≥0∞) * (a156Strike / 2) *
+         Pr[fun b : Base=>BadMaskY b.1 B1.Y1 b.2 | context z Q A] ≤
+         charge Q (A156.Frozen.strike / (2 : ℚ) ^ 26):=by
+       rw [← charge_weak_eq]
+       exact mul_le_mul' le_rfl hbad
+     have hstep2 : ofQ (1 / 2) * charge Q (A156.Frozen.strike / (2 : ℚ) ^ 24) ≤
+         Pr[PositiveSheet | context z Q A] * charge Q (A156.Frozen.strike / (2 : ℚ) ^ 24) :=
+       mul_le_mul' hpos_ge le_rfl
+     have hstep3 : Pr[PositiveSheet | context z Q A] * charge Q (A156.Frozen.strike / (2 : ℚ) ^ 24) =
+         expectedValue (context z Q A)
+           (fun b=>if PositiveSheet b then charge Q (A156.Frozen.strike / (2 : ℚ) ^ 24) else 0):=by
+       rw [probEvent_eq_ev_ind,mul_comm,← ev_const_mul]
+       congr 1; funext b
+       by_cases hb : PositiveSheet b
+       · rw [if_pos hb,ind_of hb,mul_one]
+       · rw [if_neg hb,ind_of_not hb,mul_zero]
+     exact (hstep1.trans hhalf_eq).trans (hstep2.trans (le_of_eq hstep3))
+   refine (add_le_add le_rfl hweak_le).trans ?_
+   rw [← expectedValue_add]
+   refine expectedValue_mono (context z Q A) fun b => ?_
+   unfold sheetHalf
+   by_cases hb : PositiveSheet b
+   · rw [if_pos hb,if_pos hb,if_pos hb,if_pos hcan]
+     unfold halfRateWithWeak
+     rw [charge_add Q rate_facts.1 (by have:=parts_positive.1; positivity)]
+   · rw [if_neg hb,if_neg hb,if_neg hb,add_zero]
+ · rw [if_neg hbig,add_zero]
+   have h0 : ∀ sx,halfExcess β A Q sx=0:=fun sx=>by
+     unfold halfExcess
+     by_cases hw : worksAt sx.1 sx.2
+     · rw [if_pos hw,ind_of_not (fun hh=>hbig (halfEvent_imp_ge_8755824 hh)),mul_zero]
+     · rw [if_neg hw]
+   rw [show halfExcess β A Q=fun _=>0 from funext h0,ev_const]
+   exact zero_le
+theorem trial_halfExcess_le_positiveSheet_halfRate_plus_weak (β : Books) (z : W) (A : Key→ SignAdv)
+   {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
+   expectedValue (trial z A Q) (halfExcess β A Q) ≤
+     expectedValue (context z Q A) (fun b=>if PositiveSheet b then reserveHalf Q else 0) +
+       (if 8755824 ≤ Q then charge Q (A156.Frozen.strike / (2 : ℚ) ^ 26) + ofQ (1 / 2 ^ 367) else 0):=by
+ by_cases hbig : 8755824 ≤ Q
+ · rw [if_pos hbig,trial_halfExcess_eq_nested]
+   have hcan : canHalf Q:=le_trans (by decide : 1903440 ≤ 8755824) hbig
+   have h1:=expectedValue_mono (context z Q A)
+     (fun b=>eagerPair_halfExcess_le_sheet_split β b.1 z b.2 A hQ hbig)
+   rw [expectedValue_add,expectedValue_add,ev_const_mul,← probEvent_eq_ev_ind,ev_const] at h1
+   refine h1.trans ?_
+   have hweak : (Q : ℝ≥0∞) * (a156Strike / 2) *
+       Pr[fun b : Base=>BadMaskY b.1 B1.Y1 b.2 | context z Q A] ≤
+       charge Q (A156.Frozen.strike / (2 : ℚ) ^ 26):=by
+     rw [← charge_weak_eq]
+     exact mul_le_mul' le_rfl (context_badMaskY1_le z Q A)
+   have hres : (fun b=>if PositiveSheet b then charge Q halfRate else 0) =
+       (fun b=>if PositiveSheet b then reserveHalf Q else 0):=by
+     funext b; unfold reserveHalf; rw [if_pos hcan]
+   rw [hres,add_assoc]
+   exact add_le_add le_rfl (add_le_add hweak le_rfl)
+ · rw [if_neg hbig,add_zero]
+   have h0 : ∀ sx,halfExcess β A Q sx=0:=fun sx=>by
+     unfold halfExcess
+     by_cases hw : worksAt sx.1 sx.2
+     · rw [if_pos hw,ind_of_not (fun hh=>hbig (halfEvent_imp_ge_8755824 hh)),mul_zero]
+     · rw [if_neg hw]
+   rw [show halfExcess β A Q=fun _=>0 from funext h0,ev_const]
+   exact zero_le
+end A156.HalfLaw
+end
+end
+

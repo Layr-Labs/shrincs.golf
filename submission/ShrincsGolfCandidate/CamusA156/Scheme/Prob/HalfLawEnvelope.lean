@@ -340,7 +340,7 @@ theorem totalScaledHalf_le_foreignHalf :
   ((totalScaledHalf : ℚ) / ((2 ^ 120 * BScale : Nat) : ℚ)) ≤ A156.Frozen.foreignHalf:=by
  decide +kernel
 theorem paid_after_switch_with_weak :
-  (3374 : ℚ) * A156.Frozen.strike +
+  (3377 : ℚ) * A156.Frozen.strike +
    (1903440 : ℚ) * (A156.Frozen.strike / 2 ^ 24) ≤
    (1903440 : ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by
  decide +kernel

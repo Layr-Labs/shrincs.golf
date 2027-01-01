@@ -262,7 +262,7 @@ structure Stock (z : Site) (s : MachineState) (lf v : Nat) : Prop where
  pitch : s.getReg z.pitchReg=24
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=156
+ divisor : s.getReg (divReg z)=152
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  const : Constants z s
@@ -1074,7 +1074,7 @@ def upper (y z m d : Word) :=
  ((y <<< (8:Nat)) >>> (8:Nat)) ||| (w <<< (56:Nat))
 variable {z : Site} {s t : MachineState} {lf v : Nat} {a : Answer}
 theorem result_eq (ans : Reply z s a) (m : s.getReg (magicReg z)=magic)
-  (d : s.getReg (divReg z)=156) :
+  (d : s.getReg (divReg z)=152) :
   exposed (st5240 z s)=splitNode (project 120 a):=by
  have eq : exposed (st5240 z s) =
    ⟨s.getMem (dstBuf z),upper (s.getMem (dstBuf z+8#64))
@@ -1344,7 +1344,7 @@ structure Core (z : Site) (s : MachineState) : Prop where
  pitch : s.getReg z.pitchReg=24
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=156
+ divisor : s.getReg (divReg z)=152
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  const : Constants z s

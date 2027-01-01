@@ -556,19 +556,19 @@ theorem reject_iff (rs : List Nat) {w : Nat} (b : BitVec w) :
   unfold read
   split <;> simp_all
 def lows : List Nat :=
- [2^97] ++ List.replicate 132 (2^121) ++ [2^4128,2^84] ++ List.replicate 4 (2^104)
-def trailer : List Nat:=[8,8,9,12,28,200,192,165,192,158]
-def fields : List Nat:=lows ++ List.replicate 168 156 ++ trailer
-def width : Nat:=8 * 2747
-def side : Nat:=0x84289a7c000000
-def groupRadix : Nat:=592240896
+ [2^97] ++ List.replicate 132 (2^121) ++ [2^4126,2^84] ++ List.replicate 4 (2^104)
+def trailer : List Nat:=[8,8,9,12,33,175,201,177,201,158]
+def fields : List Nat:=lows ++ List.replicate 168 152 ++ trailer
+def width : Nat:=8 * 2746
+def side : Nat:=0xa03a5dc943f600
+def groupRadix : Nat:=533794816
 theorem factors :
-  lows.prod=2^20697∧trailer.prod=side∧groupRadix=156^4 ∧
-  fields.prod=2^20697 * (groupRadix^42 * side):=by
+  lows.prod=2^20695∧trailer.prod=side∧groupRadix=152^4 ∧
+  fields.prod=2^20695 * (groupRadix^42 * side):=by
  decide +kernel
 theorem capacity :
-  2^(8*2746) < fields.prod∧2^21975 < fields.prod ∧
-  101 * fields.prod ≤ 100 * 2^21977∧fields.prod ≤ 2^width:=by
+  2^(8*2745) < fields.prod∧2^21967 < fields.prod ∧
+  101 * fields.prod ≤ 100 * 2^21969∧fields.prod ≤ 2^width:=by
  decide +kernel
 theorem parse_after_write (x : Digits fields) : read fields (write width fields x)=some x :=
  read_write fields width capacity.2.2.2 x
@@ -596,28 +596,28 @@ theorem divide_step (high d : Nat) :
  rw [e,Nat.mul_add_div (by decide : 0 < groupRadix),Nat.mul_add_mod]
  exact ⟨rfl,rfl⟩
 def stage (b : BitVec width) : Nat→ Nat
- | 0=>b.toNat / 2^20697
+ | 0=>b.toNat / 2^20695
  | j + 1=>stage b j / groupRadix
 theorem stage_formula (b : BitVec width) (j : Nat) :
-  stage b j=b.toNat / (2^20697 * groupRadix^j):=by
+  stage b j=b.toNat / (2^20695 * groupRadix^j):=by
  induction j with
  | zero=>rw [stage,Nat.pow_zero,Nat.mul_one]
  | succ j ih =>
   rw [stage,ih,Nat.div_div_eq_div_mul,Nat.pow_succ groupRadix j,Nat.mul_assoc]
 theorem trailer_cut (b : BitVec width) :
   read fields b=none ↔ side ≤ stage b 42:=by
- have hp : 0 < 2^20697 * groupRadix^42:=by decide +kernel
- rw [reject_iff,stage_formula,factors.2.2.2,← Nat.mul_assoc (2^20697) (groupRadix^42) side,
-  Nat.mul_comm (2^20697 * groupRadix^42)]
- rw [← Nat.not_lt,← Nat.not_lt (a:=b.toNat / (2^20697 * groupRadix^42)),
+ have hp : 0 < 2^20695 * groupRadix^42:=by decide +kernel
+ rw [reject_iff,stage_formula,factors.2.2.2,← Nat.mul_assoc (2^20695) (groupRadix^42) side,
+  Nat.mul_comm (2^20695 * groupRadix^42)]
+ rw [← Nat.not_lt,← Nat.not_lt (a:=b.toNat / (2^20695 * groupRadix^42)),
   Nat.div_lt_iff_lt_mul hp]
 def limbs (j : Nat) : Nat:=(8*1283 - 233*j + 255) / 256
 theorem schedule :
-  (∀ j : Fin 42,2^1283 ≤ base^(limbs j.val) * groupRadix^j.val ∧
+  (∀ j : Fin 42,2^1273 ≤ base^(limbs j.val) * groupRadix^j.val ∧
    base^(limbs j.val - 1) * groupRadix^j.val < 2^1283) ∧
   ((List.range 42).map limbs).sum=921:=by
  decide +kernel
-theorem high_bound (b : BitVec width) : stage b 0 < 2^1283:=by
+theorem high_bound (b : BitVec width) : stage b 0 < 2^1273:=by
  rw [stage]
  exact Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_le b.isLt (by decide +kernel))
 theorem all_limb_bounds (b : BitVec width) (j : Fin 42) :
@@ -645,20 +645,20 @@ def sibling (w b hi cur : Nat→ Nat) (x j : Nat) : Nat :=
 end Wire
 namespace Cost
 def Fits (blocks ordinary : Nat) : Prop :=
- 5024 * blocks ≤ 4121 * 2747∧130 * blocks + ordinary ≤ 200 * 2747
+ 5024 * blocks ≤ 4121 * 2746∧130 * blocks + ordinary ≤ 200 * 2746
 theorem ceilings (blocks ordinary : Nat) :
-  Fits blocks ordinary ↔ blocks ≤ 2253∧130 * blocks + ordinary ≤ 549400:=by
+  Fits blocks ordinary ↔ blocks ≤ 2252∧130 * blocks + ordinary ≤ 549200:=by
  unfold Fits
  omega
 theorem model :
-  1 + (16 + 12*9 + 9 + 6*11 + 5 + 38*9 + 1 + 1 + (4-1)) +
-   ((436+386+436+397) + (9+10+9+9) + 4*2 + 1)=2253 ∧
-  130 * 2253 + 251200=544090 ∧
-  4121*2747 - 5024*2253=1315 ∧
-  549400 < 2^36:=by decide +kernel
+  1 + (16 + 12*9 + 9 + (5*10+11) + 5 + 38*9 + 1 + 1 + (4-1)) +
+   ((438+389+438+397) + (9+10+9+9) + (3*1+2) + 1)=2252 ∧
+  130 * 2252 + 251200=543960 ∧
+  4121*2746 - 5024*2252=2218 ∧
+  549200 < 2^36:=by decide +kernel
 theorem headroom (extraBlocks extraCycles : Nat) :
-  Fits (2253 + extraBlocks) (251200 + extraCycles) ↔
-  extraBlocks ≤ 0∧130*extraBlocks + extraCycles ≤ 5310:=by
+  Fits (2252 + extraBlocks) (251200 + extraCycles) ↔
+  extraBlocks ≤ 0∧130*extraBlocks + extraCycles ≤ 5240:=by
  unfold Fits
  omega
 end Cost
@@ -667,9 +667,9 @@ end
 section
 namespace Route156
 open R1R2.Wire
-def mb : List (List Nat):=[[6,9,8,7,6,4,4],[6,9,8,7,6,5,3,4],[5,9,8,7,6,5,4],[19,8,7,6,4,4,4],[6,9,8,4,4]]
+def mb : List (List Nat):=[[6,9,8,8,6,4,4],[6,9,8,7,6,5,3,4],[5,9,8,7,6,5,4],[19,8,7,6,4,4,4],[6,9,9,4,4]]
 def ht : List Nat:=[9,10,9,9]
-def fixedSums : List Nat:=[436,386,436,397]
+def fixedSums : List Nat:=[438,389,438,397]
 abbrev Flag:=Fin 2
 def row (l : Nat):=mb.getD l []
 def ownerRow (s t : Flag) : List Nat :=
@@ -685,15 +685,15 @@ def matched (s t : Flag) (j : Nat):=(slots s t).getD j 0
 def sent (s t : Flag) (j : Nat):=120 - matched s t j
 theorem shape :
   ∀ s t : Flag,(slots s t).length=36 ∧
-   offset (sent s t) 36=4128∧(∀ j : Fin 36,matched s t j.val ≤ 9):=by
+   offset (sent s t) 36=4126∧(∀ j : Fin 36,matched s t j.val ≤ 9):=by
  decide +kernel
 def blockModel (s t : Flag) : Nat :=
  let u:=4 + s.val + t.val
- let fts:=(16+12*9+9) + 6*11 + 5 + 38*9 + 1 + 1 + (u-1)
- let layers:=fixedSums.sum + (ht.sum - s.val - t.val) + 4*2 + 1
+ let fts:=(16+12*9+9) + (5*10+11) + 5 + 38*9 + 1 + 1 + (u-1)
+ let layers:=fixedSums.sum + (ht.sum - s.val - t.val) + (3*1+2) + 1
  1 + fts + layers
-theorem exact_model : ∀ s t : Flag,blockModel s t=2253:=by decide +kernel
-theorem sufficient {s t : Flag} {b o : Nat} (hb : b ≤ blockModel s t) (ho : o ≤ 256510) :
+theorem exact_model : ∀ s t : Flag,blockModel s t=2252:=by decide +kernel
+theorem sufficient {s t : Flag} {b o : Nat} (hb : b ≤ blockModel s t) (ho : o ≤ 256440) :
     R1R2.Cost.Fits b o:=by
   rw [exact_model] at hb
   unfold R1R2.Cost.Fits
@@ -708,24 +708,24 @@ private theorem digit_lt {b v q d : Nat} (hv : v < q) (hd : d < b) :
   have e:=Nat.mul_le_mul_left b (Nat.succ_le_of_lt hv)
   rw [Nat.mul_succ] at e
   omega
-theorem pad (s t : Flag) (x : BitVec 4128) : x.toNat < 2^(offset (sent s t) 36):=by
+theorem pad (s t : Flag) (x : BitVec 4126) : x.toNat < 2^(offset (sent s t) 36):=by
  rw [(shape s t).2.1]
  exact x.isLt
-def reconstruct (s t : Flag) (high cur : Nat→ Nat) (x : BitVec 4128) (j : Nat) : BitVec 129 :=
+def reconstruct (s t : Flag) (high cur : Nat→ Nat) (x : BitVec 4126) (j : Nat) : BitVec 129 :=
  let b:=matched s t j
  let e := x.extractLsb' (offset (sent s t) j) (sent s t j)
  BitVec.ofNat 129 (high j * 2^120 + e.toNat * 2^b + cur j % 2^b)
-theorem physical_value (s t : Flag) (hi cur : Nat→ Nat) (x : BitVec 4128) {j : Nat}
-    (hj : j < 36) (hh : hi j < 156) :
+theorem physical_value (s t : Flag) (hi cur : Nat→ Nat) (x : BitVec 4126) {j : Nat}
+    (hj : j < 36) (hh : hi j < 152) :
     (reconstruct s t hi cur x j).toNat =
       sibling (sent s t) (matched s t) hi cur x.toNat j ∧
-    (reconstruct s t hi cur x j).toNat < 156 * 2^120:=by
+    (reconstruct s t hi cur x j).toNat < 152 * 2^120:=by
   have hb : matched s t j ≤ 9:=(shape s t).2.2 ⟨j,hj⟩
   have hp : 2^(matched s t j) * 2^(sent s t j)=2^120:=by
     rw [← Nat.pow_add,show matched s t j + sent s t j=120 by unfold sent; omega]
-  have hn : sibling (sent s t) (matched s t) hi cur x.toNat j < 156 * 2^120:=by
+  have hn : sibling (sent s t) (matched s t) hi cur x.toNat j < 152 * 2^120:=by
     unfold sibling
-    rw [Nat.mul_comm 156,← hp,Nat.mul_assoc]
+    rw [Nat.mul_comm 152,← hp,Nat.mul_assoc]
     exact digit_lt (digit_lt hh (Nat.mod_lt _ (Nat.pow_pos (by decide : 0 < 2))))
       (Nat.mod_lt _ (Nat.pow_pos (by decide : 0 < 2)))
   have he : (reconstruct s t hi cur x j).toNat =
@@ -738,7 +738,7 @@ theorem physical_value (s t : Flag) (hi cur : Nat→ Nat) (x : BitVec 4128) {j :
       unfold sibling
       rw [Nat.mul_add,← Nat.mul_assoc,hp,Nat.mul_comm (hi j),Nat.mul_comm (piece _ _ _)]
     unfold piece at eq
-    rw [eq,Nat.mod_eq_of_lt (Nat.lt_trans hn (by decide +kernel : 156*2^120 < 2^129))]
+    rw [eq,Nat.mod_eq_of_lt (Nat.lt_trans hn (by decide +kernel : 152*2^120 < 2^129))]
   exact ⟨he,he.symm ▸ hn⟩
 def joinChecked (cap rad r c : Nat) : Option Nat :=
  if r*rad+c < cap then some (r*rad+c) else none
@@ -757,17 +757,17 @@ theorem boundary {rad c q z r : Nat} (hc : c < rad) (hz : z < rad) :
   · have:=digit_lt e hz
     omega
 def splice (v cur : Nat):=BitVec.ofNat 129 (v * 2^19 + cur % 2^19)
-theorem top_range {v : Nat} (h : v < 156*2^101) (cur : Nat) :
+theorem top_range {v : Nat} (h : v < 152*2^101) (cur : Nat) :
     (splice v cur).toNat=v * 2^19 + cur % 2^19 ∧
-    (splice v cur).toNat < 156*2^120:=by
+    (splice v cur).toNat < 152*2^120:=by
   unfold splice
   rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : v*2^19+cur%2^19 < 2^129)]
   exact ⟨rfl,by omega⟩
-theorem top_roundtrip (node cur : Nat) (hb : node < 156*2^120) (hm : node%2^19=cur%2^19) :
+theorem top_roundtrip (node cur : Nat) (hb : node < 152*2^120) (hm : node%2^19=cur%2^19) :
   let v:=node / 2^19
-  joinChecked (156*2^101) 102573 (v/102573) (v%102573)=some v ∧
+  joinChecked (152*2^101) 114447 (v/114447) (v%114447)=some v ∧
    (splice v cur).toNat=node:=by
- have hv : node/2^19 < 156*2^101:=by omega
+ have hv : node/2^19 < 152*2^101:=by omega
  exact ⟨strip_join hv,by rw [(top_range hv cur).1,← hm]; omega⟩
 def picked (D v : Nat):=if v < 5*D then v/5 else D + (v-5*D)/6
 def extra (D v : Nat):=if v < 5*D then 0 else (v-5*D)%6/3

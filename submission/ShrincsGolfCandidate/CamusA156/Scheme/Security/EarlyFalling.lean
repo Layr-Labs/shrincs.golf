@@ -102,7 +102,7 @@ theorem link_blocks (p : Plan Query Answer A) (k : A→ Plan Query Answer B) (h 
    blocks (play h p).1 + blocks (play h (k (play h p).2)).1:=by
  simp [blocks,play_link]
 abbrev Message:=BitVec (8 * 32)
-abbrev Signature:=BitVec (8 * 2747)
+abbrev Signature:=BitVec (8 * 2746)
 structure Record where
  message : Message
  output : Option Signature
@@ -250,7 +250,7 @@ def wotsKey (p : Position) (l : Fin 4) (pair : Pair) :=
  one (4 + l.val*2^8 + leafAt p l*2^12 + hi nodes*2^48 +
   treeAt p l*2^64 + payload nodes*2^128)
 def project (bits : Nat) (a : Answer) : Node :=
- BitVec.ofNat 129 (a.toNat%2^bits + (a.toNat/2^128%2^64%156)*2^bits)
+ BitVec.ofNat 129 (a.toNat%2^bits + (a.toNat/2^128%2^64%152)*2^bits)
 def pkOf (a : Answer) : Key := a.extractLsb' 0 128
 theorem circuit_length (k l t i j s : Nat) (ns : List Node) :
   (circuit k l t i j s ns).1=if k=2 then 1 else 0:=by
@@ -302,7 +302,7 @@ theorem chain_size (mk : Nat→ Node→ Query) (len : ∀ i x,(mk i x).1=0)
   unfold blocks at z
   simp only [chain,play,List.length_cons,z.1,z.2,blocks,List.map_cons,List.sum_cons,len]
   exact ⟨trivial,Nat.add_comm 1 n⟩
-def prime : Nat:=(0x137fffffffffffed2<<<64)+1
+def prime : Nat:=(0x12fffffffffffff16<<<64)+1
 def joinRaw : List Answer→ Nat
  | []=>0 | a::xs=>a.toNat + 2^256 * joinRaw xs
 def poly (x : Nat) : Nat→ Nat→ Nat
@@ -1813,9 +1813,9 @@ open A156.Trace A156.Sampling A156.Paid A156.Window A156.Digest
 open A156.Codec (CodecValue Slot)
 abbrev Layer:=Fin 4
 def nRanks : Layer→ Nat
- | 0=>0xbf4f6025e37674a2ef4b9545d757
- | 1=>0xa4b6bd71edf2f51fc542f05b3f9a
- | 2=>0xbf4f6025e37674a2ef4b9545d757
+ | 0=>0xc8f599a62f8ba8814e24efb94e1b
+ | 1=>0xb0f33b751dff22718dc8592e63b8
+ | 2=>0xc8f599a62f8ba8814e24efb94e1b
  | _=>0x9d7a5b048a2f897ffe19ce106e10
 def layerSlot : Layer→ Slot
  | 0 => .layer0 | 1 => .layer1 | 2 => .layer2 | _ => .layer3
@@ -1823,10 +1823,10 @@ def low144 (z : Answer):=z.toNat % 2^144
 def rank (l : Layer) (z : Answer):=low144 z % nRanks l
 def grant (l : Layer) (z : Answer):=low144 z / nRanks l % Codec.carryRad (layerSlot l)
 def below (l : Layer) (z : Answer) :=
- low144 z < 107546 * Codec.carryRad (layerSlot l) * nRanks l
+ low144 z < 110376 * Codec.carryRad (layerSlot l) * nRanks l
 theorem wots_limits : ∀ l : Layer,0 < nRanks l ∧
-  (2^24/156)=107546∧Codec.carryRad (layerSlot l)=156*2^120/nRanks l ∧
-  107546 * Codec.carryRad (layerSlot l) * nRanks l < 2^144:=by decide +kernel
+  (2^24/152)=110376∧Codec.carryRad (layerSlot l)=152*2^120/nRanks l ∧
+  110376 * Codec.carryRad (layerSlot l) * nRanks l < 2^144:=by decide +kernel
 structure Top where
  roots : Pair
  first : Fin 412→ Node
@@ -1835,10 +1835,15 @@ def Top.target (top : Top) (lf : Fin 412) : Fin T :=
  ⟨(top.last lf).toNat / 2^19 % T,Nat.mod_lt _ (by decide)⟩
 def alphabet : Layer→ Nat | 0=>55 | 1=>44 | 2=>55 | _=>43
 def lengthAt : Layer→ Nat | 0=>21 | 1=>22 | 2=>21 | _=>22
-def sumAt : Layer→ Nat | 0=>436 | 1=>386 | 2=>436 | _=>397
+def sumAt : Layer→ Nat | 0=>438 | 1=>389 | 2=>438 | _=>397
+def foldRange (ds : List Nat) (a n t : Nat) : Bool :=
+ (List.range n).any fun j=>decide (t ≤ ds.getD (a+j) 0)
 def foldOK (l : Layer) (ds : List Nat) : Bool :=
  let a:=lengthAt l - 7
- (List.range 7).any fun j=>decide ((a+1)/2 ≤ ds.getD (a+j) 0)
+ let t:=(a+1)/2
+ if l=3 then foldRange ds a 7 t else
+   foldRange ds (a+4) 3 2 &&
+     (foldRange ds a 4 t || foldRange ds (a+4) 3 (t+2))
 def usable (l : Layer) (ds : List Nat) : Bool :=
  foldOK l ds && decide (ds.count (alphabet l - 1) ≤ 2)
 abbrev Counts:=Array (Array Nat)
@@ -1869,7 +1874,7 @@ def unrank (l : Layer) (r : Nat) : List Nat :=
  let q:=select (fun j=>count c a j * count c b (u-j)) u 0 r
  let right:=count c b (u-q.1)
  half c w a q.1 (q.2/right) ++ half c w b (u-q.1) (q.2%right)
-def limit : Layer→ Nat | 0=>704100 | 1=>1008600 | 2=>1037500 | _=>1533400
+def limit : Layer→ Nat | 0=>653172 | 1=>915098 | 2=>962545 | _=>1494009
 instance (l : Layer) (z : Answer) : Decidable (below l z):=by unfold below; infer_instance
 inductive Decision where
  | take | refuse | miss

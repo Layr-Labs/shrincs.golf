@@ -119,20 +119,20 @@ attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 abbrev Data (s : MachineState) :=
- ∀ k,8*k < 203136→ s.getMem (word (0xfce680 + 8*k)) =
+ ∀ k,8*k < 207232→ s.getMem (word (0xfcd680 + 8*k)) =
   bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)
 theorem ordinary_book : consume halfRead 4 0 (c52List.map foldDigits) (jumpBytes 65896)=true:=by
  decide +kernel
 theorem terminal_book : consume halfRead 4 2 (c178List.map foldDigits) (jumpBytes 65536)=true:=by
  decide +kernel
-def rootAddr (g i : Nat):=word (0xfce904 + 4*(8112*g+i))
-def tripleAddr (i : Nat):=word (0xfde7e8 + 2*i)
-def lastAddr (i : Nat):=word (0xfde684 + 2*i)
+def rootAddr (g i : Nat):=word (0xfcd904 + 4*(8112*g+i))
+def tripleAddr (i : Nat):=word (0xfdd7e8 + 2*i)
+def lastAddr (i : Nat):=word (0xfdd684 + 2*i)
 variable {s : MachineState}
 theorem root_entry (h : Data s) (g : Nat) (hg : g<2) (i : Fin 8112) :
    accessValid (rootAddr g i) 4=true ∧
    (s.getWord32 (rootAddr g i)).toNat=foldDigits (rootWord g i):=by
- have z : (rootAddr g i).toNat=0xfce904 + 4*(8112*g+i.val):=word_num (by omega)
+ have z : (rootAddr g i).toNat=0xfcd904 + 4*(8112*g+i.val):=word_num (by omega)
  have row : ExactRow g i:=by
    rcases (show g=0∨g=1 by omega) with rfl | rfl
    · exact covered0 i
@@ -140,7 +140,7 @@ theorem root_entry (h : Data s) (g : Nat) (hg : g<2) (i : Fin 8112) :
  refine ⟨?_,?_⟩
  · simp only [accessValid,rangeValid,MEMORY_BYTES,z,Bool.and_eq_true,decide_eq_true_eq];omega
  let k:=80 + 4056*g + ((1+i.val)/2)
- have adr : alignToDword (rootAddr g i)=word (0xfce680+8*k):=by
+ have adr : alignToDword (rootAddr g i)=word (0xfcd680+8*k):=by
    apply BitVec.eq_of_toNat_eq
    unfold k
    rw [alignToDword_toNat,z,word_num (by omega)]
@@ -153,17 +153,17 @@ theorem half_entry (h : Data s) (base l : Nat) (rows : List (List Nat))
    (cert : consume halfRead 4 l (rows.map foldDigits) (jumpBytes (8*base))=true)
    (bound : 8*base + 2*(l + rows.length) ≤ 66560) (hl : l < 4)
    (i : Nat) (hi : i < rows.length) :
-   let addr:=word (0xfce680 + 8*base + 2*(l+i))
+   let addr:=word (0xfcd680 + 8*base + 2*(l+i))
    accessValid addr 2=true∧(s.getHalfword addr).toNat=foldDigits (rows.getD i []):=by
- let addr:=word (0xfce680 + 8*base + 2*(l+i))
- have z : addr.toNat=0xfce680 + 8*base + 2*(l+i):=word_num (by omega)
+ let addr:=word (0xfcd680 + 8*base + 2*(l+i))
+ have z : addr.toNat=0xfcd680 + 8*base + 2*(l+i):=word_num (by omega)
  have row:=consume_at halfRead 4 (.inr rfl) _ _ _ i hl (by rw [List.length_map];exact hi) cert
  rw [jump_exact (by omega),List.drop_drop,packed_at] at row
  change accessValid addr 2=true∧(s.getHalfword addr).toNat=_
  refine ⟨?_,?_⟩
  · simp only [accessValid,rangeValid,MEMORY_BYTES,z,Bool.and_eq_true,decide_eq_true_eq];omega
  let k:=base + ((l+i)/4)
- have adr : alignToDword addr=word (0xfce680+8*k):=by
+ have adr : alignToDword addr=word (0xfcd680+8*k):=by
    apply BitVec.eq_of_toNat_eq
    unfold k
    rw [alignToDword_toNat,z,word_num (by omega)]
@@ -183,7 +183,7 @@ theorem last_entry (h : Data s) (i : Nat) (hi : i<178) :
    (s.getHalfword (lastAddr i)).toNat=foldDigits (c178List.getD i []):=by
  have y := half_entry h 8192 2 c178List terminal_book (by rw [c178_length];decide) (by decide) i
    (by rw [c178_length];exact hi)
- rw [show lastAddr i=word (0xfce680+8*8192+2*(2+i)) by
+ rw [show lastAddr i=word (0xfcd680+8*8192+2*(2+i)) by
    apply congrArg word;omega]
  exact y
 end A156.VerifyWalk.Ranks
@@ -198,14 +198,14 @@ open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 abbrev Payload:=Nat→ Word
 def Marked (s t : MachineState) : Prop :=
- ∀ a : Word,a ≠ word 0xfcd320→ (a.toNat < 0xfcd368∨0xfcd398 ≤ a.toNat)→
+ ∀ a : Word,a ≠ word 0xfcc320→ (a.toNat < 0xfcc368∨0xfcc398 ≤ a.toNat)→
   t.getMem a=s.getMem a
 variable {s t u : MachineState}
 theorem Marked.join (a : Marked s t) (b : Marked t u) : Marked s u :=
  fun k ne out=>(b k ne out).trans (a k ne out)
 theorem Marked.static (h : Marked s t) (d : Data s) : Data t:=by
  intro k hk
- have ha : 0xfce680 ≤ (word (0xfce680+8*k)).toNat:=by rw [word_num (by omega)];omega
+ have ha : 0xfcd680 ≤ (word (0xfcd680+8*k)).toNat:=by rw [word_num (by omega)];omega
  apply Eq.trans _ (d k hk)
  apply h
  · intro e;rw [e] at ha;revert ha;decide
@@ -246,7 +246,7 @@ def row0 (s : MachineState) (q : Payload) :=
 def chk0 (s : MachineState) (q : Payload) :=
  Check (before0 s q) .w .x16 (q 0)
 theorem span0_steps (s : MachineState) (hp : s.pc=0x1680)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 62 101 (span0 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 62 101 (span0 s) :=
  stack_path move0 hp sp (by change Oblig.all s [];trivial)
 theorem preserved0 (s : MachineState) : Marked s (span0 s) :=
  fun _ _ _=>rfl
@@ -265,7 +265,7 @@ def row1 (s : MachineState) (q : Payload) :=
 def chk1 (s : MachineState) (q : Payload) :=
  Check (before1 s q) .hu .x15 (q 1)
 theorem span1_steps (s : MachineState) (hp : s.pc=0x177c)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 34 46 (span1 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 34 46 (span1 s) :=
  stack_path move1 hp sp (by change Oblig.all s [];trivial)
 theorem preserved1 (s : MachineState) : Marked s (span1 s):=by
  intro a avoid outside
@@ -290,7 +290,7 @@ def row2 (s : MachineState) (q : Payload) :=
 def chk2 (s : MachineState) (q : Payload) :=
  Check (before2 s q) .hu .x7 (q 2)
 theorem span2_steps (s : MachineState) (hp : s.pc=0x1808)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 15 18 (span2 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 15 18 (span2 s) :=
  stack_path move2 hp sp (by change Oblig.all s [];trivial)
 theorem preserved2 (s : MachineState) : Marked s (span2 s):=by
  intro a avoid outside
@@ -316,7 +316,7 @@ def row3 (s : MachineState) (q : Payload) :=
 def chk3 (s : MachineState) (q : Payload) :=
  Check (before3 s q) .hu .x30 (q 3)
 theorem span3_steps (s : MachineState) (hp : s.pc=0x1848)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 16 22 (span3 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 16 22 (span3 s) :=
  stack_path move3 hp sp (by change Oblig.all s [];trivial)
 theorem preserved3 (s : MachineState) : Marked s (span3 s):=by
  intro a avoid outside
@@ -351,7 +351,7 @@ def row4 (s : MachineState) (q : Payload) :=
 def chk4 (s : MachineState) (q : Payload) :=
  Check (before4 s q) .hu .x15 (q 4)
 theorem span4_steps (s : MachineState) (hp : s.pc=0x188c)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 19 25 (span4 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 19 25 (span4 s) :=
  stack_path move4 hp sp (by change Oblig.all s [];trivial)
 theorem preserved4 (s : MachineState) : Marked s (span4 s):=by
  intro a avoid outside
@@ -377,7 +377,7 @@ def row5 (s : MachineState) (q : Payload) :=
 def chk5 (s : MachineState) (q : Payload) :=
  Check (before5 s q) .hu .x29 (q 5)
 theorem span5_steps (s : MachineState) (hp : s.pc=0x18dc)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 18 27 (span5 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 18 27 (span5 s) :=
  stack_path move5 hp sp (by change Oblig.all s [];trivial)
 theorem preserved5 (s : MachineState) : Marked s (span5 s):=by
  intro a avoid outside
@@ -402,7 +402,7 @@ def row6 (s : MachineState) (q : Payload) :=
 def chk6 (s : MachineState) (q : Payload) :=
  Check (before6 s q) .hu .x15 (q 6)
 theorem span6_steps (s : MachineState) (hp : s.pc=0x1928)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 18 27 (span6 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 18 27 (span6 s) :=
  stack_path move6 hp sp (by change Oblig.all s [];trivial)
 theorem preserved6 (s : MachineState) : Marked s (span6 s):=by
  intro a avoid outside
@@ -428,7 +428,7 @@ def row7 (s : MachineState) (q : Payload) :=
 def chk7 (s : MachineState) (q : Payload) :=
  Check (before7 s q) .hu .x17 (q 7)
 theorem span7_steps (s : MachineState) (hp : s.pc=0x1974)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 20 29 (span7 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 20 29 (span7 s) :=
  stack_path move7 hp sp (by change Oblig.all s [];trivial)
 theorem preserved7 (s : MachineState) : Marked s (span7 s):=by
  intro a avoid outside
@@ -463,7 +463,7 @@ def row8 (s : MachineState) (q : Payload) :=
 def chk8 (s : MachineState) (q : Payload) :=
  Check (before8 s q) .hu .x15 (q 8)
 theorem span8_steps (s : MachineState) (hp : s.pc=0x19c8)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 15 18 (span8 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 15 18 (span8 s) :=
  stack_path move8 hp sp (by change Oblig.all s [];trivial)
 theorem preserved8 (s : MachineState) : Marked s (span8 s):=by
  intro a avoid outside
@@ -488,7 +488,7 @@ def row9 (s : MachineState) (q : Payload) :=
 def chk9 (s : MachineState) (q : Payload) :=
  Check (before9 s q) .hu .x17 (q 9)
 theorem span9_steps (s : MachineState) (hp : s.pc=0x1a08)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 33 51 (span9 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 33 51 (span9 s) :=
  stack_path move9 hp sp (by change Oblig.all s [];trivial)
 theorem preserved9 (s : MachineState) : Marked s (span9 s):=by
  intro a avoid outside
@@ -514,7 +514,7 @@ def row10 (s : MachineState) (q : Payload) :=
 def chk10 (s : MachineState) (q : Payload) :=
  Check (before10 s q) .hu .x11 (q 10)
 theorem span10_steps (s : MachineState) (hp : s.pc=0x1a90)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 15 21 (span10 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 15 21 (span10 s) :=
  stack_path move10 hp sp (by change Oblig.all s [];trivial)
 theorem preserved10 (s : MachineState) : Marked s (span10 s):=by
  intro a avoid outside
@@ -540,7 +540,7 @@ def row11 (s : MachineState) (q : Payload) :=
 def chk11 (s : MachineState) (q : Payload) :=
  Check (before11 s q) .hu .x10 (q 11)
 theorem span11_steps (s : MachineState) (hp : s.pc=0x1ad0)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 22 31 (span11 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 22 31 (span11 s) :=
  stack_path move11 hp sp (by change Oblig.all s [];trivial)
 theorem preserved11 (s : MachineState) : Marked s (span11 s):=by
  intro a avoid outside
@@ -575,7 +575,7 @@ def row12 (s : MachineState) (q : Payload) :=
 def chk12 (s : MachineState) (q : Payload) :=
  Check (before12 s q) .hu .x11 (q 12)
 theorem span12_steps (s : MachineState) (hp : s.pc=0x1b2c)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 15 18 (span12 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 15 18 (span12 s) :=
  stack_path move12 hp sp (by change Oblig.all s [];trivial)
 theorem preserved12 (s : MachineState) : Marked s (span12 s):=by
  intro a avoid outside
@@ -601,7 +601,7 @@ def row13 (s : MachineState) (q : Payload) :=
 def chk13 (s : MachineState) (q : Payload) :=
  Check (before13 s q) .hu .x10 (q 13)
 theorem span13_steps (s : MachineState) (hp : s.pc=0x1b6c)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 12 12 (span13 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 12 12 (span13 s) :=
  stack_path move13 hp sp (by change Oblig.all s [];trivial)
 theorem preserved13 (s : MachineState) : Marked s (span13 s):=by
  intro a avoid outside
@@ -622,7 +622,7 @@ shrincs_block move14:=pathRun {} verifyImage 0x1bd4 14 0x1ba0 digestInit
 def span14 (s : MachineState):=move14.res.toState s
 def before14 (s : MachineState) (q : Payload):=span14 (row13 s q)
 theorem span14_steps (s : MachineState) (hp : s.pc=0x1ba0)
-  (sp : s.getReg .x2=word 0xfcd250) : Steps verifyImage s 13 13 (span14 s) :=
+  (sp : s.getReg .x2=word 0xfcc250) : Steps verifyImage s 13 13 (span14 s) :=
  stack_path move14 hp sp (by change Oblig.all s [];trivial)
 theorem preserved14 (s : MachineState) : Marked s (span14 s):=by
  intro a avoid outside
@@ -660,7 +660,7 @@ structure Contract (s : MachineState) (q : Payload) : Prop where
  addr12 : chk12 s q
  addr13 : chk13 s q
 theorem march (s : MachineState) (q : Payload) (c : Contract s q)
-  (pc : s.pc=0x1680) (sp : s.getReg .x2=word 0xfcd250) :
+  (pc : s.pc=0x1680) (sp : s.getReg .x2=word 0xfcc250) :
   Steps verifyImage s 341 473 (before14 s q):=by
  have p0:=(span0_steps s pc sp).trans (row0_steps s q c.addr0)
  have p1:=(p0.trans (span1_steps (row0 s q) rfl rfl)).trans (row1_steps s q c.addr1)
@@ -688,25 +688,25 @@ open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
-def u0 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x11) (s.getMem (word 0xfce758))
+def u0 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x11) (s.getMem (word 0xfcd758))
 def u1 (s : MachineState) : Word:=(u0 s) >>> (38:Nat)
 def u2 (s : MachineState) : Word:=(u1 s) * 1431655766#64
 def u3 (s : MachineState) : Word:=(u2 s) >>> (32:Nat)
 def u4 (s : MachineState) : Word:=(u3 s) <<< (1:Nat)
 def u5 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u1 s) (u3 s)
 def u6 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u5 s) (u4 s)
-def u7 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x10) (s.getMem (word 0xfce680))
+def u7 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x10) (s.getMem (word 0xfcd680))
 def u8 (s : MachineState) : Word:=(u7 s) >>> (31:Nat)
 def u9 (s : MachineState) : Word:=(u8 s) * 38495658240#64
 def u10 (s : MachineState) : Word:=(s.getReg .x10) - (u9 s)
-def u11 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x29) (s.getMem (word 0xfce750))
+def u11 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x29) (s.getMem (word 0xfcd750))
 def u12 (s : MachineState) : Word:=(u11 s) >>> (26:Nat)
-def u13 (s : MachineState) : Word:=rv64_mulhu (u10 s) (s.getMem (word 0xfce718))
+def u13 (s : MachineState) : Word:=rv64_mulhu (u10 s) (s.getMem (word 0xfcd718))
 def u14 (s : MachineState) : Word:=(u13 s) * 82595525#64
 def u15 (s : MachineState) : Word:=(u14 s) >>> (32:Nat)
 def u16 (s : MachineState) : Word:=(u15 s) * 52#64
 def u17 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u13 s) (u16 s)
-def u18 (s : MachineState) : Word:=rv64_mulhu (u10 s) (s.getMem (word 0xfce6a8))
+def u18 (s : MachineState) : Word:=rv64_mulhu (u10 s) (s.getMem (word 0xfcd6a8))
 def u19 (s : MachineState) : Word:=(u18 s) * 82595525#64
 def u20 (s : MachineState) : Word:=(u19 s) >>> (32:Nat)
 def u21 (s : MachineState) : Word:=(u20 s) * 52#64
@@ -719,7 +719,7 @@ def u27 (s : MachineState) : Word:=(u25 s) + (u26 s)
 def u28 (s : MachineState) : Word:=(s.getReg .x16) * 8112#64
 def u29 (s : MachineState) : Word:=BinOp.eval (.w .add) (u28 s) (u27 s)
 def u30 (s : MachineState) : Word:=(u29 s) <<< (2:Nat)
-def u31 (s : MachineState) : Word:=(u30 s) + 16574724#64
+def u31 (s : MachineState) : Word:=(u30 s) + 16570628#64
 def u32 (s : MachineState) : Word:=(u12 s) * 19770609664#64
 def u33 (s : MachineState) : Word:=(s.getReg .x29) - (u32 s)
 def u43 (s : MachineState) : Word:=rv64_mulhu (u10 s) 1295730434439#64
@@ -729,16 +729,16 @@ def u46 (s : MachineState) : Word:=(u45 s) * 52#64
 def u47 (s : MachineState) : Word:=(u43 s) - (u46 s)
 def u48 (s : MachineState) : Word:=(u47 s) &&& 65535#64
 def u49 (s : MachineState) : Word:=(u48 s) <<< (1:Nat)
-def u50 (s : MachineState) : Word:=(u49 s) + 16639976#64
+def u50 (s : MachineState) : Word:=(u49 s) + 16635880#64
 def u56 (s : MachineState) : Word:=rv64_mulhu (u10 s) 24917892970#64
 def u57 (s : MachineState) : Word:=(u56 s) <<< (1:Nat)
-def u58 (s : MachineState) : Word:=16639976#64 + (u57 s)
-def u64 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfce738))
+def u58 (s : MachineState) : Word:=16635880#64 + (u57 s)
+def u64 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfcd738))
 def u65 (s : MachineState) : Word:=(u64 s) >>> (4:Nat)
 def u66 (s : MachineState) : Word:=(u65 s) * 52#64
 def u67 (s : MachineState) : Word:=(u33 s) - (u66 s)
 def u68 (s : MachineState) : Word:=(u67 s) <<< (1:Nat)
-def u69 (s : MachineState) : Word:=16639976#64 + (u68 s)
+def u69 (s : MachineState) : Word:=16635880#64 + (u68 s)
 def u75 (s : MachineState) : Word:=(u64 s) <<< (28:Nat)
 def u76 (s : MachineState) : Word:=(u75 s) >>> (32:Nat)
 def u77 (s : MachineState) : Word:=(u76 s) * 1321528399#64
@@ -747,23 +747,23 @@ def u79 (s : MachineState) : Word:=(u78 s) * 52#64
 def u80 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u65 s) (u79 s)
 def u81 (s : MachineState) : Word:=(u80 s) <<< (32:Nat)
 def u82 (s : MachineState) : Word:=(u81 s) >>> (31:Nat)
-def u83 (s : MachineState) : Word:=16639976#64 + (u82 s)
-def u89 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfce720))
+def u83 (s : MachineState) : Word:=16635880#64 + (u82 s)
+def u89 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfcd720))
 def u90 (s : MachineState) : Word:=(u89 s) * 82595525#64
 def u91 (s : MachineState) : Word:=(u90 s) >>> (32:Nat)
 def u92 (s : MachineState) : Word:=(u91 s) * 52#64
 def u93 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u89 s) (u92 s)
 def u94 (s : MachineState) : Word:=(u93 s) <<< (32:Nat)
 def u95 (s : MachineState) : Word:=(u94 s) >>> (31:Nat)
-def u96 (s : MachineState) : Word:=16639976#64 + (u95 s)
-def u102 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfce740))
+def u96 (s : MachineState) : Word:=16635880#64 + (u95 s)
+def u102 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfcd740))
 def u103 (s : MachineState) : Word:=(u102 s) * 82595525#64
 def u104 (s : MachineState) : Word:=(u103 s) >>> (32:Nat)
 def u105 (s : MachineState) : Word:=(u104 s) * 52#64
 def u106 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u102 s) (u105 s)
 def u107 (s : MachineState) : Word:=(u106 s) <<< (32:Nat)
 def u108 (s : MachineState) : Word:=(u107 s) >>> (31:Nat)
-def u109 (s : MachineState) : Word:=16639976#64 + (u108 s)
+def u109 (s : MachineState) : Word:=16635880#64 + (u108 s)
 def u115 (s : MachineState) : Word:=rv64_mulhu (u33 s) 2522936663210#64
 def u116 (s : MachineState) : Word:=(u115 s) * 10083#64
 def u117 (s : MachineState) : Word:=(u116 s) >>> (19:Nat)
@@ -771,11 +771,11 @@ def u118 (s : MachineState) : Word:=(u117 s) * 52#64
 def u119 (s : MachineState) : Word:=(u115 s) - (u118 s)
 def u120 (s : MachineState) : Word:=(u119 s) &&& 65535#64
 def u121 (s : MachineState) : Word:=(u120 s) <<< (1:Nat)
-def u122 (s : MachineState) : Word:=16639976#64 + (u121 s)
+def u122 (s : MachineState) : Word:=16635880#64 + (u121 s)
 def u128 (s : MachineState) : Word:=rv64_mulhu (u33 s) 48518012755#64
 def u129 (s : MachineState) : Word:=(u128 s) <<< (1:Nat)
-def u130 (s : MachineState) : Word:=16639976#64 + (u129 s)
-def u136 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x12) (s.getMem (word 0xfce708))
+def u130 (s : MachineState) : Word:=16635880#64 + (u129 s)
+def u136 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x12) (s.getMem (word 0xfcd708))
 def u137 (s : MachineState) : Word:=(u136 s) >>> (25:Nat)
 def u138 (s : MachineState) : Word:=(u137 s) * 1301467648#64
 def u139 (s : MachineState) : Word:=(s.getReg .x12) - (u138 s)
@@ -791,14 +791,14 @@ def u148 (s : MachineState) : Word:=(u147 s) >>> (36:Nat)
 def u149 (s : MachineState) : Word:=(u148 s) * 52#64
 def u150 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u144 s) (u149 s)
 def u151 (s : MachineState) : Word:=(u150 s) <<< (1:Nat)
-def u152 (s : MachineState) : Word:=16639976#64 + (u151 s)
+def u152 (s : MachineState) : Word:=16635880#64 + (u151 s)
 def u158 (s : MachineState) : Word:=(u148 s) * 82595525#64
 def u159 (s : MachineState) : Word:=(u158 s) >>> (32:Nat)
 def u160 (s : MachineState) : Word:=(u159 s) * 52#64
 def u161 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u148 s) (u160 s)
 def u162 (s : MachineState) : Word:=(u161 s) <<< (32:Nat)
 def u163 (s : MachineState) : Word:=(u162 s) >>> (31:Nat)
-def u164 (s : MachineState) : Word:=16639976#64 + (u163 s)
+def u164 (s : MachineState) : Word:=16635880#64 + (u163 s)
 def u170 (s : MachineState) : Word:=rv64_mulhu (u145 s) 0x60f25deb00000000#64
 def u171 (s : MachineState) : Word:=(u170 s) >>> (42:Nat)
 def u172 (s : MachineState) : Word:=(u171 s) <<< (48:Nat)
@@ -808,13 +808,13 @@ def u175 (s : MachineState) : Word:=(u174 s) * 52#64
 def u176 (s : MachineState) : Word:=(u171 s) - (u175 s)
 def u177 (s : MachineState) : Word:=(u176 s) &&& 65535#64
 def u178 (s : MachineState) : Word:=(u177 s) <<< (1:Nat)
-def u179 (s : MachineState) : Word:=16639976#64 + (u178 s)
+def u179 (s : MachineState) : Word:=16635880#64 + (u178 s)
 def u185 (s : MachineState) : Word:=rv64_mulhu (u145 s) 0x7751aeab00000000#64
 def u186 (s : MachineState) : Word:=(u185 s) >>> (47:Nat)
 def u187 (s : MachineState) : Word:=(u186 s) &&& 0xfffffffffffffffe#64
-def u188 (s : MachineState) : Word:=16639976#64 + (u187 s)
+def u188 (s : MachineState) : Word:=16635880#64 + (u187 s)
 def u194 (s : MachineState) : Word:=(u142 s) <<< (1:Nat)
-def u195 (s : MachineState) : Word:=(u194 s) + 16639620#64
+def u195 (s : MachineState) : Word:=(u194 s) + 16635524#64
 theorem pick0 (s : MachineState) (q : Payload) : (before0 s q).getReg .x16=u31 s:=rfl
 theorem pick1 (s : MachineState) (q : Payload) : (before1 s q).getReg .x15=u50 s:=rfl
 theorem pick2 (s : MachineState) (q : Payload) : (before2 s q).getReg .x7=u58 s:=rfl
@@ -841,40 +841,40 @@ open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 variable {s : MachineState}
 theorem const27 (d : Data s) :
-  (s.getMem (word 0xfce758)).toNat=0x6f3a14e59dd4f17d:=by
- rw [show 0xfce758=0xfce680 + 8*27 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd758)).toNat=0x6f3a14e59dd4f17d:=by
+ rw [show 0xfcd758=0xfcd680 + 8*27 by decide,d _ (by decide)]
  decide +kernel
 theorem const0 (d : Data s) :
-  (s.getMem (word 0xfce680)).toNat=0xe47ee74b6150517:=by
- rw [show 0xfce680=0xfce680 + 8*0 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd680)).toNat=0xe47ee74b6150517:=by
+ rw [show 0xfcd680=0xfcd680 + 8*0 by decide,d _ (by decide)]
  decide +kernel
 theorem const26 (d : Data s) :
-  (s.getMem (word 0xfce750)).toNat=0xde7429cb3ba9e3:=by
- rw [show 0xfce750=0xfce680 + 8*26 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd750)).toNat=0xde7429cb3ba9e3:=by
+ rw [show 0xfcd750=0xfcd680 + 8*26 by decide,d _ (by decide)]
  decide +kernel
 theorem const19 (d : Data s) :
-  (s.getMem (word 0xfce718)).toNat=0xc728e45561c7f:=by
- rw [show 0xfce718=0xfce680 + 8*19 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd718)).toNat=0xc728e45561c7f:=by
+ rw [show 0xfcd718=0xfcd680 + 8*19 by decide,d _ (by decide)]
  decide +kernel
 theorem const5 (d : Data s) :
-  (s.getMem (word 0xfce6a8)).toNat=67377982590802:=by
- rw [show 0xfce6a8=0xfce680 + 8*5 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd6a8)).toNat=67377982590802:=by
+ rw [show 0xfcd6a8=0xfcd680 + 8*5 by decide,d _ (by decide)]
  decide +kernel
 theorem const23 (d : Data s) :
-  (s.getMem (word 0xfce738)).toNat=0x4ec4ec4ec4ec4ec5:=by
- rw [show 0xfce738=0xfce680 + 8*23 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd738)).toNat=0x4ec4ec4ec4ec4ec5:=by
+ rw [show 0xfcd738=0xfcd680 + 8*23 by decide,d _ (by decide)]
  decide +kernel
 theorem const20 (d : Data s) :
-  (s.getMem (word 0xfce720)).toNat=6822020737318622:=by
- rw [show 0xfce720=0xfce680 + 8*20 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd720)).toNat=6822020737318622:=by
+ rw [show 0xfcd720=0xfcd680 + 8*20 by decide,d _ (by decide)]
  decide +kernel
 theorem const24 (d : Data s) :
-  (s.getMem (word 0xfce740)).toNat=0x7751aeaad271:=by
- rw [show 0xfce740=0xfce680 + 8*24 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd740)).toNat=0x7751aeaad271:=by
+ rw [show 0xfcd740=0xfcd680 + 8*24 by decide,d _ (by decide)]
  decide +kernel
 theorem const17 (d : Data s) :
-  (s.getMem (word 0xfce708)).toNat=0x699a6180d692163:=by
- rw [show 0xfce708=0xfce680 + 8*17 by decide,d _ (by decide)]
+  (s.getMem (word 0xfcd708)).toNat=0x699a6180d692163:=by
+ rw [show 0xfcd708=0xfcd680 + 8*17 by decide,d _ (by decide)]
  decide +kernel
 end A156.VerifyWalk.Ranks
 end
@@ -1089,13 +1089,13 @@ theorem u30_nat : (u30 s).toNat=((a*8112)+(((((((f%38495658240)/5265)%52)*52)+((
  have ha:=p.aBound
  rw [u30,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u29_nat p]
  omega
-theorem u31_nat : (u31 s).toNat=16574724 + 4*(8112*a+whichRoot (f%38495658240) (g/19770609664%3)):=by
+theorem u31_nat : (u31 s).toNat=16570628 + 4*(8112*a+whichRoot (f%38495658240) (g/19770609664%3)):=by
  have hf:=p.fBound
  have hg:=p.gBound
  have hh:=p.hBound
  have ha:=p.aBound
  have hw:=p.wBound
- rw [u31,BitVec.toNat_add,u30_nat p,show (16574724#64).toNat=16574724 from rfl]
+ rw [u31,BitVec.toNat_add,u30_nat p,show (16570628#64).toNat=16570628 from rfl]
  unfold whichRoot
  rw [Nat.div_div_eq_div_mul,show 5265*52=273780 by rfl]
  omega
@@ -1151,9 +1151,9 @@ theorem u49_nat : (u49 s).toNat=(((f%38495658240)/14236560)%52)*2:=by
  have hf:=p.fBound
  rw [u49,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u48_nat p]
  omega
-theorem u50_nat : (u50 s).toNat=16639976+2*((f%38495658240)/14236560%52):=by
+theorem u50_nat : (u50 s).toNat=16635880+2*((f%38495658240)/14236560%52):=by
  have hf:=p.fBound
- rw [u50,BitVec.toNat_add,u49_nat p,show (16639976#64).toNat=16639976 from rfl]
+ rw [u50,BitVec.toNat_add,u49_nat p,show (16635880#64).toNat=16635880 from rfl]
  omega
 theorem u56_nat : (u56 s).toNat=(f%38495658240)/740301120:=by
  have hf:=p.fBound
@@ -1165,9 +1165,9 @@ theorem u57_nat : (u57 s).toNat=((f%38495658240)/740301120)*2:=by
  have hf:=p.fBound
  rw [u57,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u56_nat p]
  omega
-theorem u58_nat : (u58 s).toNat=16639976+2*((f%38495658240)/740301120%52):=by
+theorem u58_nat : (u58 s).toNat=16635880+2*((f%38495658240)/740301120%52):=by
  have hf:=p.fBound
- rw [u58,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u57_nat p]
+ rw [u58,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u57_nat p]
  omega
 theorem u64_nat : (u64 s).toNat=(g%19770609664)*0x4ec4ec4ec4ec4ec5/0x10000000000000000:=by
  have hg:=p.gBound
@@ -1191,9 +1191,9 @@ theorem u68_nat : (u68 s).toNat=((g%19770609664)%52)*2:=by
  have hg:=p.gBound
  rw [u68,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u67_nat p]
  omega
-theorem u69_nat : (u69 s).toNat=16639976+2*((g%19770609664)/1%52):=by
+theorem u69_nat : (u69 s).toNat=16635880+2*((g%19770609664)/1%52):=by
  have hg:=p.gBound
- rw [u69,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u68_nat p]
+ rw [u69,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u68_nat p]
  omega
 theorem u75_nat : (u75 s).toNat=((g%19770609664)*0x4ec4ec4ec4ec4ec5/0x10000000000000000)*268435456:=by
  have hg:=p.gBound
@@ -1229,9 +1229,9 @@ theorem u82_nat : (u82 s).toNat=(((g%19770609664)/52)%52)*2:=by
  have hg:=p.gBound
  rw [u82,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u81_nat p]
  omega
-theorem u83_nat : (u83 s).toNat=16639976+2*((g%19770609664)/52%52):=by
+theorem u83_nat : (u83 s).toNat=16635880+2*((g%19770609664)/52%52):=by
  have hg:=p.gBound
- rw [u83,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u82_nat p]
+ rw [u83,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u82_nat p]
  omega
 end A156.VerifyWalk.Ranks
 end
@@ -1277,9 +1277,9 @@ theorem u95_nat : (u95 s).toNat=(((g%19770609664)/2704)%52)*2:=by
  have hg:=p.gBound
  rw [u95,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u94_nat p]
  omega
-theorem u96_nat : (u96 s).toNat=16639976+2*((g%19770609664)/2704%52):=by
+theorem u96_nat : (u96 s).toNat=16635880+2*((g%19770609664)/2704%52):=by
  have hg:=p.gBound
- rw [u96,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u95_nat p]
+ rw [u96,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u95_nat p]
  omega
 theorem u102_nat : (u102 s).toNat=(g%19770609664)/140608:=by
  have hg:=p.gBound
@@ -1313,9 +1313,9 @@ theorem u108_nat : (u108 s).toNat=(((g%19770609664)/140608)%52)*2:=by
  have hg:=p.gBound
  rw [u108,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u107_nat p]
  omega
-theorem u109_nat : (u109 s).toNat=16639976+2*((g%19770609664)/140608%52):=by
+theorem u109_nat : (u109 s).toNat=16635880+2*((g%19770609664)/140608%52):=by
  have hg:=p.gBound
- rw [u109,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u108_nat p]
+ rw [u109,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u108_nat p]
  omega
 theorem u115_nat : (u115 s).toNat=(g%19770609664)/7311616:=by
  have hg:=p.gBound
@@ -1349,9 +1349,9 @@ theorem u121_nat : (u121 s).toNat=(((g%19770609664)/7311616)%52)*2:=by
  have hg:=p.gBound
  rw [u121,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u120_nat p]
  omega
-theorem u122_nat : (u122 s).toNat=16639976+2*((g%19770609664)/7311616%52):=by
+theorem u122_nat : (u122 s).toNat=16635880+2*((g%19770609664)/7311616%52):=by
  have hg:=p.gBound
- rw [u122,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u121_nat p]
+ rw [u122,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u121_nat p]
  omega
 theorem u128_nat : (u128 s).toNat=(g%19770609664)/380204032:=by
  have hg:=p.gBound
@@ -1363,9 +1363,9 @@ theorem u129_nat : (u129 s).toNat=((g%19770609664)/380204032)*2:=by
  have hg:=p.gBound
  rw [u129,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u128_nat p]
  omega
-theorem u130_nat : (u130 s).toNat=16639976+2*((g%19770609664)/380204032%52):=by
+theorem u130_nat : (u130 s).toNat=16635880+2*((g%19770609664)/380204032%52):=by
  have hg:=p.gBound
- rw [u130,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u129_nat p]
+ rw [u130,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u129_nat p]
  omega
 end A156.VerifyWalk.Ranks
 end
@@ -1449,9 +1449,9 @@ theorem u151_nat : (u151 s).toNat=(((h%1301467648)%7311616)%52)*2:=by
  have hh:=p.hBound
  rw [u151,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u150_nat p]
  omega
-theorem u152_nat : (u152 s).toNat=16639976+2*(((h%1301467648)%7311616)/1%52):=by
+theorem u152_nat : (u152 s).toNat=16635880+2*(((h%1301467648)%7311616)/1%52):=by
  have hh:=p.hBound
- rw [u152,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u151_nat p]
+ rw [u152,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u151_nat p]
  omega
 theorem u158_nat : (u158 s).toNat=(((h%1301467648)%7311616)/52)*82595525:=by
  have hh:=p.hBound
@@ -1479,9 +1479,9 @@ theorem u163_nat : (u163 s).toNat=((((h%1301467648)%7311616)/52)%52)*2:=by
  have hh:=p.hBound
  rw [u163,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u162_nat p]
  omega
-theorem u164_nat : (u164 s).toNat=16639976+2*(((h%1301467648)%7311616)/52%52):=by
+theorem u164_nat : (u164 s).toNat=16635880+2*(((h%1301467648)%7311616)/52%52):=by
  have hh:=p.hBound
- rw [u164,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u163_nat p]
+ rw [u164,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u163_nat p]
  omega
 end A156.VerifyWalk.Ranks
 end
@@ -1535,9 +1535,9 @@ theorem u178_nat : (u178 s).toNat=((((h%1301467648)%7311616)/2704)%52)*2:=by
  have hh:=p.hBound
  rw [u178,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u177_nat p]
  omega
-theorem u179_nat : (u179 s).toNat=16639976+2*(((h%1301467648)%7311616)/2704%52):=by
+theorem u179_nat : (u179 s).toNat=16635880+2*(((h%1301467648)%7311616)/2704%52):=by
  have hh:=p.hBound
- rw [u179,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u178_nat p]
+ rw [u179,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u178_nat p]
  omega
 theorem u185_nat : (u185 s).toNat=(((h%1301467648)%7311616)*4294967296)*0x7751aeab00000000/0x10000000000000000:=by
  have hh:=p.hBound
@@ -1553,17 +1553,17 @@ theorem u187_nat : (u187 s).toNat=((h%1301467648)%7311616)/140608*2:=by
  have hh:=p.hBound
  rw [u187,clear_low,u186_nat p]
  omega
-theorem u188_nat : (u188 s).toNat=16639976+2*(((h%1301467648)%7311616)/140608%52):=by
+theorem u188_nat : (u188 s).toNat=16635880+2*(((h%1301467648)%7311616)/140608%52):=by
  have hh:=p.hBound
- rw [u188,BitVec.toNat_add,show (16639976#64).toNat=16639976 from rfl,u187_nat p]
+ rw [u188,BitVec.toNat_add,show (16635880#64).toNat=16635880 from rfl,u187_nat p]
  omega
 theorem u194_nat : (u194 s).toNat=((h%1301467648)/7311616)*2:=by
  have hh:=p.hBound
  rw [u194,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u142_nat p]
  omega
-theorem u195_nat : (u195 s).toNat=16639620+2*((h%1301467648)/7311616):=by
+theorem u195_nat : (u195 s).toNat=16635524+2*((h%1301467648)/7311616):=by
  have hh:=p.hBound
- rw [u195,BitVec.toNat_add,u194_nat p,show (16639620#64).toNat=16639620 from rfl]
+ rw [u195,BitVec.toNat_add,u194_nat p,show (16635524#64).toNat=16635524 from rfl]
  omega
 end A156.VerifyWalk.Ranks
 end
@@ -1781,15 +1781,15 @@ def value (q : Payload) (i : Nat) :=
 def pack (w : Word) (q : Payload) (start : Nat) : Nat→ Word
  | 0=>w
  | k+1=>StoreKind.b.merge (pack w q start k) k (value q (start+k))
-def cell (k : Nat):=word (0xfcd368 + 8*k)
+def cell (k : Nat):=word (0xfcc368 + 8*k)
 def packed (s : MachineState) (q : Payload) (k : Nat) :=
  (before14 s q).getMem (cell k)=pack (s.getMem (cell k)) q (8*k) (min 8 (46-8*k))
 variable (s : MachineState) (q : Payload)
 theorem stored (k : Nat) (hk : k<6) : packed s q k:=by
  have cases : k=0∨k=1∨k=2∨k=3∨k=4∨k=5:=by omega
  rcases cases with rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
-theorem kept_index : (before14 s q).getMem (word 0xfcd320) =
-  StoreKind.w.merge (s.getMem (word 0xfcd320)) 4 ((before0 s q).getReg .x15):=rfl
+theorem kept_index : (before14 s q).getMem (word 0xfcc320) =
+  StoreKind.w.merge (s.getMem (word 0xfcc320)) 4 ((before0 s q).getReg .x15):=rfl
 theorem kept_u : (before14 s q).getReg .x10=value q 44:=rfl
 theorem kept_v : (before14 s q).getReg .x15=value q 45:=rfl
 end A156.VerifyWalk.Ranks
@@ -1878,23 +1878,23 @@ theorem high_cell (w : Word) (q : Payload) (k : Nat) (hk : k ≤ 6) :
   exact ih (by omega)
 variable (s : MachineState) (q : Payload)
 theorem owner_same : mapped (before14 s q)=mapped s:=by
- change (extractWord32 ((before14 s q).getMem (word 0xfcd320)) 0).zeroExtend 64 =
-  (extractWord32 (s.getMem (word 0xfcd320)) 0).zeroExtend 64
+ change (extractWord32 ((before14 s q).getMem (word 0xfcc320)) 0).zeroExtend 64 =
+  (extractWord32 (s.getMem (word 0xfcc320)) 0).zeroExtend 64
  rw [kept_index,StoreKind.merge,extractWord32_replaceWord32_ne _ _ _ (by decide) (by decide) (by decide)]
-theorem site_same : (before14 s q).getHalfword (word 0xfcd396)=s.getHalfword (word 0xfcd396):=by
+theorem site_same : (before14 s q).getHalfword (word 0xfcc396)=s.getHalfword (word 0xfcc396):=by
  change extractHalfword ((before14 s q).getMem (cell 5)) 3=extractHalfword (s.getMem (cell 5)) 3
  have hs:=stored s q 5 (by decide)
  unfold packed at hs
  rw [hs]
  exact high_cell _ _ 6 (by decide)
 theorem written (i : Nat) (hi : i<46) :
-  (before14 s q).getByte (word (0xfcd368+i))=(value q i).truncate 8:=by
- have n : (word (0xfcd368+i)).toNat=0xfcd368+i:=word_num (by omega)
- have adr : alignToDword (word (0xfcd368+i))=cell (i/8):=by
+  (before14 s q).getByte (word (0xfcc368+i))=(value q i).truncate 8:=by
+ have n : (word (0xfcc368+i)).toNat=0xfcc368+i:=word_num (by omega)
+ have adr : alignToDword (word (0xfcc368+i))=cell (i/8):=by
   apply BitVec.eq_of_toNat_eq
   unfold cell
   rw [alignToDword_toNat,n,word_num (by omega)];omega
- have off : byteOffset (word (0xfcd368+i))=i%8:=by rw [byteOffset_eq,n];omega
+ have off : byteOffset (word (0xfcc368+i))=i%8:=by rw [byteOffset_eq,n];omega
  have hs:=stored s q (i/8) (by omega)
  unfold packed at hs
  rw [MachineState.getByte,adr,off,hs,unpack _ _ _ _ _ (by omega) (by omega),Nat.div_add_mod]
@@ -1963,14 +1963,14 @@ open A156.Fts
 variable {s : MachineState} {z : BitVec 256} {i : Nat}
 structure Running (s : MachineState) (z : BitVec 256) (i : Nat) : Prop where
  pc : s.pc=if i=38 then 0x1680 else 0x163c
- sp : s.getReg .x2=word 0xfcd250
+ sp : s.getReg .x2=word 0xfcc250
  cap : s.getReg .x5=2052
  sub : s.getReg .x6=63483
  count : s.getReg .x7=word i
  f : (s.getReg .x10).toNat=(splitOf z).v.f₁
  w2 : s.getReg .x11 = z.extractLsb' 128 64
  j : (s.getReg .x12).toNat=(splitOf z).v.f₃
- workspace : s.getReg .x13=word 0xfce360
+ workspace : s.getReg .x13=word 0xfcd360
  route : s.getReg .x14=word (readDraw z).route.val
  powers : s.getReg .x15=powAddr i
  guarded : s.getReg .x16=word (guard (readDraw z))
@@ -1978,7 +1978,7 @@ structure Running (s : MachineState) (z : BitVec 256) (i : Nat) : Prop where
  countEnd : s.getReg .x28=38
  g : (s.getReg .x29).toNat=(splitOf z).v.f₂
  site : (s.getReg .x30).toNat%65536=ringSite (readDraw z) i
- chain : s.getReg .x31=word 0xfcd880
+ chain : s.getReg .x31=word 0xfcc880
  stored : SiteRows s z i
  powersRead : Weights s
 theorem Running.init (p : RingRegs s z) (w : s.getReg .x11 = z.extractLsb' 128 64)
@@ -2013,7 +2013,7 @@ theorem Running.next (p : Running s z i) (hi : i < 38) :
  · rw [t.site,v]
 theorem Running.advance (p : Running s z i) (hi : i < 38) :
   Steps verifyImage s 17 17 (tick s)∧Running (tick s) z (i+1) ∧
-  Entry.Outside 0xfcd398 0xfcd3e8 s (tick s):=by
+  Entry.Outside 0xfcc398 0xfcc3e8 s (tick s):=by
  have pc : s.pc=0x163c:=p.pc.trans (if_neg (by omega))
  exact ⟨tick_run hi pc p.powers p.sites,p.next hi,tick_mem hi p.sites⟩
 end A156.VerifyWalk.Paths
@@ -2028,7 +2028,7 @@ open A156.Fts
 variable {s : MachineState} {z : BitVec 256}
 theorem run_to (base : Running s z 0) (n : Nat) (hn : n ≤ 38) :
   ∃ t,Steps verifyImage s (17*n) (17*n) t∧Running t z n ∧
-   Entry.Outside 0xfcd398 0xfcd3e8 s t:=by
+   Entry.Outside 0xfcc398 0xfcc3e8 s t:=by
  induction n with
  | zero=>exact ⟨s,.refl s,base,fun _ _=>rfl⟩
  | succ n ih =>
@@ -2037,7 +2037,7 @@ theorem run_to (base : Running s z 0) (n : Nat) (hn : n ≤ 38) :
   exact ⟨tick t,walk.trans step,post,fun a h=>(keep a h).trans (out a h)⟩
 theorem finish_ring (base : Running s z 0) :
   ∃ t,Steps verifyImage s 646 646 t∧Running t z 38 ∧
-   Entry.Outside 0xfcd398 0xfcd3e8 s t:=run_to base 38 (by decide)
+   Entry.Outside 0xfcc398 0xfcc3e8 s t:=run_to base 38 (by decide)
 theorem ready_pc (p : Running s z 38) : s.pc=0x1680:=p.pc
 end A156.VerifyWalk.Paths
 end

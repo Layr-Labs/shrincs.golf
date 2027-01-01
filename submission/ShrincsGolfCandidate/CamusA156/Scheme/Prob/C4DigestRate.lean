@@ -4,5 +4,1473 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.ThinningB1
 import Std
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.SheetReserve
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 c49885ac7680f2c4197986a49f26e4c3ecf4c95e83fe7a7191cb62f9ebddf45f
-camus_math 75822 "sGnB>0lj?CvB5=lwIcB.LE]qNSr&E|*HOKHbl|HO&Quwm4N$Z*:x+C1u|G%7_h+#+dm;]YFf6L^PEk)+D=CdO4Ho.;x1(&UMm$igy&^ys:zFB!Jtg.E2qS4J8)k:rX1ww+t!rCXbTe0$fX?<mIC=z?sH]#n3s%92b[)jzm<Pj.N$aFA4D(0HJz+^KE>*smW*!>bR7bn.pp*ln^If82GJ1I^2,fe36dt4PG1KSdm]DUd@O>c%8_KNAF96O>+EV_7FHO_+r1bYAw6S&0FVCg7l)8koQy[o&bUG@[);HG,7hloZ8i1rgmSFr6>5S6=j5C=Zy.uwn3ohS)M8?+pg[r2<p1T1O^Ed7!rlK^ys4O<!lEe60Jf]PJB%p4jvWBD$IOLxr4)Q7axSZhslB412H$[j=a@Wn+*GVjlb6>BJ;*:N!kEiPL9eMkoczyg.iPtwxa*M1ykVK_!EurClTSs|l7lHd,,J90V4|4T8Vf,Z:[.<o:9!d*gLbIHSjph=9r$Qh,UgoTgD8L9Qy)S;<g]+H%&4)3C_VLDL20%9|3|.CxkW]x,JI3VrndqV@FGvSxxl,R?B*1$3qiXN<e=Nxc]*cvl;aq1.:JA=qFAM*cW7lpR:(I^4]k$ia]TSm?G7E#n2RI:nl#;1:n!5RDjy!f#2YxX,w^$)AjBVC3%+BEM>5,&IFqH_ihcNOb&I@HNw@UZmbunnp]5qK?jH2ZP=QL5n&%5(@fru^m*$TxbuFfb@Tx12hd0IA+0GcC11qz)JPIef,Whgc3TFl+a8NzGXUn120J;mQ7m66QVWc7)EFL@oQ)wVnw16CygIE!(dwuE>eeW4Bs^4R6HtoL*$*jpeGP,&N$@bco.kDntTCj<=8Q=v?>Pxf68(%BlLaHuor03d:_]y+990d>WzFKJ$l,p*XA+h8,VH7S5Mql_1rFTkGN#aZFG2.v%g5tpE^c%)BY:Cg+g6qjq,kD+a#)8#t5C;$6A[?MIXb&9Ks;Th#Po|YP5#r:XVMAk*|$7rD,Rmdd:p9Z*0m*0CsiUW[R8&f?|GEMl!QaionoZLlcN0#:lJ;dAqSO=t64sKy9=_A*$gpja88h<2e&m|NWZL=V3vu@^?)b*:>Jm>AS9cpj.k0dZi=@i?Qomd9,CGgXoq7vvJu<Fy%9U.YW+143#kV<ncZvV%&Gqj:Rc|&U^j;;&xk[bryGxT_a>^trrPY=pT^$7_hgc8p%S;%#&oZ.spZm?xlDk6C.vuXz0Ugf>mq7_aZx.,Dq;e#EYCM5n:X|Ff6jsZJ:+;Fu%:PG5gGw=*cTLa4e7d^nVF,.QFhF8cMnw1,Z=aRL^7WnA@LO#0)c00yLJ!6PPqZ)g^ah7*oQ!=xLdOw4Wl)9Bvev(sW*0<|,S7Kp3c<>m:G;^f81hR4xbqPpfEu]d&TVJE>aeW!Ub8VJ$9.3tKQwD9::[l<Ui3VgI%%_I&@aJqt%G+r>_crwiuQZm?kW<fgmWN*0^o+!]]^+:[QhH=::Q*8zFfyP|^@ei*#oCHpR[?g#6NRtFYP7xyxH:1hGZKvHw]QSsL;tZ*&rBYO_uAdk5t*8M^ukFpC_H(ULYM,4r;<[kMtIAcfYsu91.cUSp0MfrCT*TUZA0pCGAwfAk%v>jTui0z]%i=,DW(gyj>|l2@Oi;SjL8uKw09dYI6GpTey|wP7i[OD]:KLo50%j::.:I9:n)Y^AURl=JG#)#j:M_u&X3BW#FY!:VjXRIvqxu=]p,M1lx%)oc3prT%,ykuj$x>WpnTf#_l5<GsM_K+;Pdj0V@*)PXN7tIhs;vqK+Ya^^G|Y77[3:LZlzEC>TrBlBe6S,qE)tEoe9tiiNA!K>^zm%GidZRCoNQ6wODdxic%5C9J;M|V|NdF$_&amgx,Y%1k)zJgrtPIw|TGhN13QSFik<(YC?pq1!(8DhSgsJLK3.,Y@*,4iFqY1wi_i03;2Ymi0Hb)&F1_ys?3W%)RdIWS]oKEnvAbK*NXwX3oMMvm1Z>4ZIs+u<kk=RBz;o8@)tcBagbIW.@0iBBWI)6!qjekxL#fl;cfK!Iri.h*q+?*jyC2lng_U?3p&Z&Mm.nwjw]b&qvrv7vxXX$cg1Alv[po2g+XI7)!)UG90!@E77?@7^EPyj9,.cN7uD,HTbnTW:_Go3Bp>11hWiO!98LCQ5?.A>PFE]FAtBrvdtDlGTosF(qwyg,a&oKmpaEIT0qaE7EjAI;XpFA0:;9rg>#q>F[0vm58GBROQ[qiL?<@ZCrPP0+gSQ2i!me7hHu700]=CeME|q!NV$JQ&TLLp*t|%Ub+*zA5AzX.Oblyslm[B*$>_kJVLqq%S>YX,t3d<9QoJwVSFvD031mASiqorM|4x:YCqF|uQ=F:y_>uN#P,L^89+])CF+c%c$[<Es|[(qSuIGNvkoAKxLkA21Qsw>C5VuuZPWh8lkcI3ZOHf6.GBARIstLyIq9S%bhwByG(h@]%1kfi^,2HA8P[o)C%V9%qp8)HIW0S27ke@_;_mf*#f4y1E9GWg)VXW)v!fuxe<6#%N_Z>X=%oLC9|kP_AiZm0$6xI_*U>FA2A0B$>^X+Cn1HT**ns;eA<%o|J9uf%jPr6Dk(xN=zmZF:7Ho5s;2aZczy^G9kp#QRpWxUuaL)]Mw65?AB@u.KQ:pNB|qk&kYvNJFWy6:c(BrLsL^GBW_qBh?UG8y1Vo8DXkyS=@b.ul%CZ&Cn>&wX%dEw%wkkw[l@%brrHuF@7hniO3Dd>=:]YN(|+?GI^$@Jt;)Wa!GDu)20p@7sz>vi[r|P[n_BjRkshO*[J(VUjN_lW_vYSn;I@yulJS4Q^vW>PTx=+,Lq0+lw.7O5^zqCJuv.Bfi.>Y15|%<A1aKu.l1*FXc6x&,wpjHHzHll,d4oR0y:#%sr_Tg(0ZJfsi4y,X)kQRB=q;GjT(U9*$r.?Dde*:;ITMYhJA:dGZ@CT3=EMFRF@L>TE4qYJ5j<7PG:jgFU6;TDb^;%x[OF1GU>MDmUu+=m##9|m9ot$qar<<Qy+#wf)x8,_#LL4ZNeO1*[.l$,Gj&RV#Ee$YM%.kvxYr@XRWi<,Pc!ses!L69H>ejqLrADt+CD<jfrY2A8:CVSzJzIfdijax<LU9PMjCW4[<YPMw@IgpX(W[;[hl[$.rvc+hm7u$M@:0g,bH(cclz0uf.vdy7sa[wy6Af:5?Oc;[x;qc_Lblc_31djM7<GxVEl1qQx1&s:,QaqCxG^Lb_U2HKRb?CLmLI(OjXzH)t%l0T!hTcQaHU06Vcp[2XK]jMC%4B#sk*1D<mgw.g_W+z@;0YxBJZqUj;79wOctbMO%!lObe+teJa3QCB8aQDOuJ?B,g5*C,[M#<)e&uJ$2Lic5)*K[*>?b+QVV^wI*=#2qftD=Sl#dXC<vPtes,p$0nH@&p4U=9wC*v?=n_cRl=ylY_rO,koT#=v.Eu3vNDoRjL@>CN)O(5fnA3K:$[IoWs$=oc[yu&X#1$=#8(v?!;IC!k1Per7%m<KZutZd!dA8LHbDYsHjwr_.[y)VCok9DwK7CkI;R2vTTSIi6@KouxBN7H|Lj;56K6pwN%JxR]wtKPG]Lj^8[RRLgRS@Gu>|2,XTY:7a!:s,qQd|&g,^dPNVWVxWX*3pQ(Qk&.0S4<Dt9Hfdf&+!6&LGsN;yVuPLV;S1p@f>4i,!E5ZhDkc8YM!HS]I,2N,qRj+Wt>>75VYrEb8V$@ipogSPh.s|S$fQk)=U7CkD5;9UlKZLLPoVQ[U:n>pSnUxD16.87B5^cS6<+=]wB+CMSayYSBq!sqUJIiMsl]vEBx5RlCH@i+D6Wen35wQ#=j,(hNW$_D3qo.TX=zcEHo?OYlM9BZtAYGHb9f6!<MR%_3),rf1wZX&9p%e[rgBf$$d#:reFa2XW971]sP!(.D_9%1H$jXf)RB*[>gPdZMuvYSrFL78#=^crPd4hE$6g+T)X@4h++q5wVmbRyZtxHOv(ViR,nxVU[)vGAlNs#a)4ZxE]MgC=[,Y7eAPAApTgLYUTU5hAaf*gT$<VmnUnjt9%o>a:s1OCnq@n&G6[Dg##r^!l@m(e*eS5Tnk4!)U]my:e@8sukI<+,fj]zHMty<+1Jnc3+;p%qwP&nLz$dBNp]WhbBXd%BmmvSe63NnexETXzae]%,]cbw7GO,m?d5S^[y3b@n)dr0R:JQn?EElC?Emg_%Z!vV*G9_8L$OpAs%NMzEchrx3U1$Z#UH4<NuDnXhKSw2TwaQky+^M+%rAo_6SH2E@P[BM1!ODDz8l6eJ?S4:>QB+QWLF@09c[v%QFhg8:uquUB9jx)tkda^.LtwsXE|7W2&G7o17yB8nr%9Jw)v7sLXdXwhGGkqN;b89q^UgTDY9,86;l^32<n9ISqI37]UT]h8Y88AoJxIQvx^tto69cyNk<,w;Qblx1xMm03ji<=lQGDcM:U*MA3iArI.qS,QXJ6k2BlM_Ua?6;<tpYo,k6UI(J9.FRA1Y&Bn@YSQJY3tbl&,4)e^U@OeSOCj<_LXL^linL:5NZX7%59*yre*f@Icb?4SMnDE0Gdc#VbvK>AOfiNFI#j^|FZZ8CsE$g4PE3p[lnfjJ<2=9_wlXAJ^Q4<Ffx9MJiW.5M3oRlF3K#!B^^0VDr__OWr_5R0GBG70thyq,LXT5sp0N#z>,m(ps+a7iL_*Y282>Cx,Y_*,ckS_N_O87Om)gO!DwgUFH@i0n:.y!iV1HBr)%xWVXgN>q(IgQO9]fG8$T[v#p2TjWm;*D7=lyFR6Vd:DHtVF6v$RCt>Gd8hbK,J&I;$p%8Zb)9nm+bMv81d90Fhvy7fv:bJ7#o@CTp4biIaWjlUIncrSQFNR^z7.oz<f3o#NEG2wB#MGR2JBT_0kjpMRZ!l04?<Pl^l7.sxW,l*O^tMMYvdun4vTt*u9unSgB?u51XkN_ahC8f_:[exx[Pl*UE]w*ba9Ut^GS)j,.sJwHd$BD34I>E6^;Fz!:v@9XTM&M;Utd8$SUU_^?t!zK?!^za#|o)9AsGew|!U_2#7;r):4caZp<K0eXP)26+4rdC#|WNw71XHPFvG!,r7N1[L3iqTu^s0OeA8|Z)18[Am@+jI[YmSUcxq,k+6QW88SW1W%#c^o75_=X2<;_AosP7(xqu;pJf[V|v?7,We1[s2+vIZ1EeZzMFCqY=9&=w0KW@=INEcowU5reT1gYa?^rtKemmnDVI+y<Dd?AubDnGBXBEatiz&Ubn,Xcu?M@QUeN>db1n^n#1@o]_jghpVMbGKlX7!<%?LU7V@NRnuG*X4a0B9_rCaJH%XT+hK6<QxpD!vGB@Ak_lP7i!=mz)hFwCMD)l7uVJ=t8tPR9(92HqWy%==@&8$H)azS0+r?KaptFwRM55Oj<w5Q$U[Zc&C&t*XF+lv2Ji_,(wcxXZV[$ltZfbi$<JV;@exTJ5mnR[1Z13P:ts8iz+PX2%.R4n%IqSrcJ7:_)BPU+,Bq9:Dfwk!2dQp[gq,LMuJ>L&IIj(td![Fjx_HMg?*4d1d@30yuAciggnCX%VK?[Qe>EQCOXS4&5uEQ,[Fp0czOh^Z^e>[))#7v?m1Wc[Thk^kS?vz03r0S#jMfTOORi25OiVPAAqf|&#;5X9tP6rH5fZ4VO35)w(4K_Yj2l#aorW$kBjY9p[nG[hA^:8@fGafgWI?lBKRu4$p?=@>qCbKNhjx9:?LX?$gFPD7LX+,:BA6m$7)Vrq%ylekjmsJYi8F>VgU<4>EtVs[!LoP*$]cpDA>x_L1+G5i.N!WK[m[2Vz)bQASkh.tFUj%R2y@|OEpYPG]JHVh<osN^OAeEs2GuC@4>sAx5|P+[5(x9C@>.=KY3X8lw|tW^yJJ=>D@ZAHmvhi)Bcn*1^LP;j2YTiYD2Ktv=s*%dP,!s<20ZB&ge5fNRUhMwhw67E,?+nX@pkP&UW%$Y6brxipBgP>lQq_B.A9l%Sut@QAUX_hvGe!(7OhRN2]:#dd69Fk:XvLCj%Z(&IpI0bag[WKl5V&!+47xM)5_c3_j^;TvOKN!N@B[1UG&W)y0g6.^JS:RM[[BT:%w?J:NgEjXd8qn.=J9MKs#6!+_N(8wJZfX;XtCx<csn4.I7rt]K*oZ36^lUTEUUT7@vVA>XWi$9hqbaj[vEmTrRwa[ZObYiJs5?o#:4JE77R_cJHy:9UxCy=2u,8syJG6&|4B>l5$=7#)&XNG+c]vC?s)rWqxL>IVp249lK#7ZFGuHTdr.^Ws?7PGMwFOvEu3KKQCW3d+UVnZF%ALx9bEQ%o0i|+Cd&25DhJDi8Uakw^a,)IVUghCx.b,)YI%bm3I?PJ,tOrx&rXYu([@*MsXe6bBF:X=_kNn?L,,dP_PFnNTC:+*L@^,rXNDMcA8hQJu1wH5#]|mVbCEFRY9=#(4^1Weq0Q@BOLmFgJ4i)ZNI]S+$RZj@p#zV,D8vcNXd%oVjE%7Sn8y$iv&lWCLgkbFun!s2t)G:;L4f64=[rH.2g6zv5l5(OhNP[zHRP$,L4HBz#PQEH7pV=b_w>o^nFKh0PdBV][vYr7ip)*,7j7b!&ulN!(YZ.>rr#bLgvaRs_oRjaq]pU]?Qt$CgW:so6q.7XAYb>9?Ji*?(vC=ZRIuAtXTN?[+QrpP?ANGQKb][)&@#%(kDVWoCe%Vk4p.SploT1EY>gz*#h$]YXa4O*e]1gQlvL9vWXz%R%Z(viAjZ[f=kfIE:hwIATf]e9y36wq+(&5&i3;kQ$&!]Rje>D#=j17M,rFaR0h%%hamRU]_s0&UhnOEFB5,XShWqKE#SvCq23]5]i%rL7C2bK,9ezSFq@d(6Z!5+wlM!Dx8LF&Fc$716Fd;,g_7Kkp&>=qTcj]<8[OEg0V6onWP<Jb;<BD=ofKjbIqFYkG6s@0irTILD|i+ibsRB%Q!+|e58R<Qwiwf6CRNn:p#blm^RNZ^ybxb_F]kZm2.P[<8!RcRZ1uTNk?MPtA:Fv.LrSdGK&58==IRN$N^vfSepDlTD#39oE|KaJaBR2+[_Dj>_)oAGJHdb%DAa^kwq=2hV=g0&[Z;iZI7X5|ow;nh@;K9l?m1nO[so#XUU]IZ=8vFM.2uT)!Y&1cHo7_e+;xFDasaGORu.ox;S%hgr2%n@sRJbJqcrb(NfwutV)H!4nKio39)iQp0>uA.]jd_J+J3bmJ7w+.GaIalWudg]ShuH%@k_1KMTr[3><t_IBbW,%hB90ZvQe<%@@kC|*6&U7.9]?*QY.A^7|Tp|X(fK#_yV1EU|#,L>q.t@yXWQYz3a*%2wcAXafJk24.2&QnIC%::Gl#c^pGWXGcRv7[nFo@%#!svDB!cySzXFlsC]|K5iV^NqjeKc;4x*I4n8_S0&S.;Jg37R2?+J)^^ZV1M:vWHrneM0rcqDrn@fK_do0$MYW=h6DI16ULJ:i1B4#5#lx[(^u=iktiiy5N,V<?C=f#1U5;6)b.=)xcw+Xgrar?*qyE8QvVF.tADKC|..^J+h8iUAFId1zC]6nR%VS8q!0T^Hd0EpsnF5S6zz8UPYT$%[[ZfW0<jv$1_|!Y_ubvg7+!rPh>ivR.c|Z$Bwa@M1sp5#9#+EI@$XZc6qp0fj8V*nuwCQ@K.;8q@Js>qr<|n#ZS!8eYK9E$U]ecJmRssP(+>>xHa^:enO8,Lb:jywpA$$T51(L,*4z@7nWlo$l#rep]qt<)OA,*Jg+)!;xr3RBf&7hJ[%R5x<GKhGSQQ*AOS8FFq8siKh@PFt$8ovR[313u;Heww.)6x9z4%pNe[$Rjx)!c#GnK.W,M2iBJ(Xk6qSO(Cz;kbcNRDU9|ZL5GrEZ9&UU]wr!VFZA,,rMjzVZ=?;R=uY$$76Zn9oXgDF*gL,I]4[&Vv3u7aTE+$TGV_@x3)$sUK0,#@HXDkY=KCRt>,]<DY3PSMww8QIop96U.VsM:AIA|Bc8Co3VHxIEPtv>aP>5jHrWg]t<PGkW_ol9p?Xfi+AEsd&Q_p8>oWY2.L|Ga1,^H0Pl#nl%E&whCponn:jfVSippw31!j)n|Kmc#j0h,YTjcPc181j))|<xP6[TC[9Ds?xHAOKWdW9i*X+!>PJq;8e(O(&75,e3@4Sn&[n9M#_vT|Mxy%Hnc8UEn+X3d9l9t>i*EMrL.L*Rmw2]WLCK!wZSV%pirIbgGGGK9vV0f$M!4[pbs9^:5+pM3K?tu|o)Y@Xf$snFl3jLu4DDc5B6lGXIMqX7s0BXtQ<Cozj3MQ>Ja.e+iLHPphV8jPZq%s?,kJ<4TI8^0d&zWS;*eMM#=k)hDhFtqGdtGCD81dk4C&y.K.IK$llS0!W78JFatr2c&fs8L6J&14iW[gLna1$qXA1._8,;sb$R!*(t(PBcr!SK1.=5FV7W,nx>RHE_uI!,m>?[#+6?%I1@wzeGrd;Ss)HJFb1_o)_hv:)>5fGq|bGbJCVywLVUN%L,kH<2GK2LB%D|CDWiNRmlcZkU^G8q9CM2]*n4T^R0(Zk<,n#e@Ng*(MBaY6dZv6e$[b+:?aR&[%>Ivos]ZU#NzYnR?wsrw5Hi4P1I7>+yJ@*r.Dse7CxBMRbeA?Y.nsNZ9?r!w3Doy_4.[RoJ&M:Mx1EON[#Y!rK+VpR!eXCSU%cbx7Dj*E0>=HzdLS*[BeUo%cfSirO#A))>WmP[:bo1dyXWL!2Vwe#;CU1<Ip5^6%n3ryYpDgrD;IqQrcq3[OpXHFBywha%k98qX|Z4gKw.0FoEEKMdbR**pAa0zLnv%_MsG!4)[WwJ._a<KgWivCS|8czdZ6l&5HKWt;F:yk1wdJ2^7ax_KQn@;j!u(sPAt#K:|<#cMPt1j3<Z#6579EQG$f<D.;aeOw)87of#_ri*?VxjUZmdr>Jj+;a.U&P0o>bGfy1ec<RV:U4#Hp)2$4a^@=!swSVsf|X^>Xo)d&h:KiYci0K*Dl?(kjFcfLPX.vj:v,h()hAKd]QnT;wJpU^iRY#Ula)M8Iz<#Lh<cy;wSjHdDXdUxouX>7F3Re<Ih9Z4_d|grT2cZBUf;QVdBmG:4d]?ojsraTK%pElLCL(qBZ0EAK%R5nZw9Zwu!^8.A29t[pDGd*Xc$[=gG2^Bw]7u75E+fM44*trR+M:h2eN8Hy+#]uqb=sx)9UuZnoE0E,iG#6i^3;o[9%;sTvuFBSyS5dWC1;QBHG*BePV1mfEQ|xDY1,L#nI_30pD*Kh*mo<uydH.=+5U^,M7xu&*:ru;|,GLM[:U>E?Z%j%#]ZU_k88sz=$NR;w6Zd3$N2+s,qslf]2^!AgbGP4_l$TpM*f<il_DATgO8LOG72Wg(<hWm(:mpCCHxju@8oW]])d85H&H5,B|Axy_8XJV#lG=)!pUVt*+7K9y1::WarU#e@7$ubUH#Q^6mw6GdM$#>AtTY;7n?4:k1[bj2X2CN*)yVUScWcjw*UGR=JOq%wLSXyQGcX(9WeXrM6eqdH4YJQM<FVz0!#>Z3bnLmBjh$G+2)Dyj%hP:=+ZmZ^Ds=P#Nfb_t=S&Mxb*sbHb03&qVt>Yl],mjw7dI%yK5m9xkVHyNAs!T#Pf,j:;9q8]V,v]&G]$avfR.X)V%mY@Og&xJNyC65A!D;sCYNpZJH>n]3|hx^lPc)U7i.=+&Ny3NXTB:#RZdLA]]1C.5IW5]o6jNnhtTFq$MV)turN%_xUx>&i07)yA]m]@!PFDpc!cniS#I)PJBtrg@eZ.Uc$NY<bhmeav&7n_7t^_NRu!Q)et4$Ep|B]nTKw<tGDxFEvf,FiTL*QDO*26rinxi9TUfTuxW*Oan66XC,3vgvwgl?IEiqmVR@IqY3iHml%BQ,K_qIN16V4BG^c9IE#(fQ8LoS)m3K?#3dG]zUi,gb.o[G*a%IX%:V5><l4rb!UdAiQ0<!ZcZJ,Uh*$<nO08J&zYV0cRDnC%hBRYZXAn5]%Ae1W!n$k6=c|kUU!8oJqe$!$&M(ibXQAfVf(_hg62GoY:A5IZ3j98xOqztET1_CrN!zS_J!R2hF,uN09sSl>Assj&^.1rvOlip:&@+<%j0K)Mj(d!$Q58xjIGf5B2Yt+k&Aq*AOi^@qGZTqxuQ0@G67if1:tucJLB!$qP#WMKGPJgKexqX6hwhFt(B|)xWCCSe?B1;e.l#]NZO%$^>7O<8_=(o#te=NHE.p1?_ge6F%UO>b?rjAH.S]lFAuQp.K9R$EwdY&WRwI]4$G%]hU&4+$>5GAl6>3xXR0MN$zow:RD>GJU!xB@<M_8t6(GkHa0I>wLIJu@a$CLHwEs7&legqW+^OlA2(S!<Xt@+ZUZ,=_[?<zaa.XYyEKGT$IR35lX#&lndK[6u9H9UlW#Huq%(JbrCx%9>Xi_vWPO$^uM)u$uZH[xFnA>i|#1Du3VXJBnpfRo5M:o73+ho!ePEOFejt#fJpGwIjNFi|%L;Y.k<yqVCiUG1Vx1cX)^8[wPbjj10L6($tI[0a7^5.tdi+[E?cHZE>uO)VCHTQ#Ma3w3es9B3d9RZ_Dk+d4ZM6HbRCm*eKvAA)yqS7>eC:CvCxGxBq32A@I^U$;4gK5@9T4gK)Jd$:aZlSzuvDq0yJ<DSfm&pyugb|MXkr.HfiQ>ez(Tj$vLU1yEcZg+liWZ,Fh#qhX2dy()eg3zo,84PIgwwzgRvE8Ysn?^M[Tm[3+|!Vb*Z_fOH|]GokSF*Q:mM4Zww=Z>oWx)lM$@om,x#@v%qE+@9zA<i9*y9b*3<,z5:Ij_xVWAA#s]<xow3nx)*h7r+wq$53b2p!X>&X*3yU92IhHJT;gHlKP41%;TKQYdWTyoma|=Wj?].l7n+I[z5Ecy_x<71_HatTUVNYs*wl#.?t)hhhuLXnu,pWNHg=&)cLkLIi(s7r%9AD,n7ky1&rkzk&A^&cv?ymb*r#uZo_BiesrKc2fPDb,lAcdm)$)@GTLO_nw^>taBhoMRK;O|PuCk;(N#dJ(pT,UQK>0ZczuS3n;tvJ=TIz:YJFxE%+6a(omsCnWgR^om$s>GUEe(UET#A9Ppd@gxJUkCBr2Aj1snq,Am=cHp%33zW1Utj$J&F;d9w*,8C$n*#uK9dbk1.SVwrWs8^J$4[:?g;IN+YXBY)oe[2n2y7osb*j|Dyc*y)E:WeGF^;%giHh:)q#Bj3(6$Dc;6Wu&<],#]#?VnX!M?IKQZ?n2PQON2gUX&th?Lqe[!G,u!MhXxawrVA(oIQ)gvYcqJcdxSe2ZehjG[CAjkreoteP,C&;lK;JP$q]eWD0_c*kVWI3QHdaI8I;C#yH0T0Re)|cI,a=Dc>j.]LUA7K^_*8K8+N+fZAp,U>=wqMo>CBl2opR+uoJ<=Gug]B;l.@O=5revT1Mo(%q_ju|Y7D096d@slD[)4SJtFLl1o7CJwDsjAlSnYk1bi)7_o2Mt*UR^+RuS[F@qF0*F:c(:KIdsm*IwaFsxnX#5FGFE6KR]@WfglkY$T3B4oir,nwQ|)lxTG.vLjMi%8W_^Fl%D$ut3hB@8bmQcxLRj)m=ZA+%Upn=,k,!4x58y|U<P0.:#jw=czZI>LlNhjUn38E3L)NU^daI;K^Yt,S$vzQk_|*R38b6?u9B]PY[<I^n8,ZzN*&Iui.1kA6uLUNR[1cs=rtH9r]gl7HmT0Jviu]lbrRS+$gjl,5F2ziAN!L[Il_x(uPFZ7^[S]iRa^RRZt0Trg1oQ:,akR6sQhBkqeg3|)+vNykMHQ_nq6?PfF:5G:nAI=4wVc,2&tpV>ZK3idpV35<gdgb9wrPihzsNHN&BFRwq![WOkGTiA^(=0R?(8[A=?.Fr,.C<8I;HHU9;(V;r*nnk4@Ko>ZsLcA9miuJm!75P%yA(E:;gk^*FXGal$s2cJC(IY*UI0lswfHQ4|b.y2t<7xwZ%>ps=L8(prL]8<W0k.?H40Y|RyE:mhyKS,XQGVAmvApjKk2*7jBrlGnS8rty#MBJF]jP^uncfUiPR5e8|lm^Iea)#[]m@YKy4R921W^np&i8ia;LxUBDpXEjQ|k[bZ,?2>VO%SD5>w5Zvl7hp*[<JrOz(3IjGo;S[Wp1^)eYOtoXgeuU!tzMI]tgPuHIw,Ooh<M9cjoeL=R@x>LBBWMI1UwkV*VzF>Z=1vuE8GBs+y>$CT:<a?*4l^;=Z5+WdF|vObVo#)L;T]oe(R4g]8cK@GP[V]+|P+DregGN[t|XA2TsHK!YK##RX]ul[^5DprBGt;c!oEugRokV#7FuJA3fI5nkPn0dOB<gIsqHL!1,X(%fN3(p&N.8VV8I)$$Mdw^4S^,6uFwcOrva#t#y3dW^OTc%SOf]m=ODw8R9*8hXmH2m6$jCuUMTH$8I#N?LrI,Ln#i^B0]?7whj$+YRwwu=_Gf]=T>;j85Pie:2d|w%O&lX;gc|bYiSoqG9y[B=hdRIHE2ms.;WZfi<QV>l=&>kA$T*@0QK^fp@F#9X4$xyWHx>5gCjVGf71lE;z5m,4D5<Z5RIFDjANs^OwwZsP*h^RHLV+T[ZyKy&eF(;EMLvR8&&I9.b566>Q<@x:Pogv;D[rZ]]oRVBsWB[_k]>+H_0G)IV,wd<s?5$8S*ANe&9IF6]+TP^mu>zk)WAtiQL3M+5Ff.Ci|ChSQRq60lc*hI:$4#EqS*?THg,7UqV0B0G#KoWUqZ2jD1+zPJPwgRb6;67]<%xft&1TZt,QifW%a@FCGmq^?6VdRQEux!FFGrOvus(@vA=AUuM9u6@yIm(IX$BJF%);%<fX9ac_gsMD@P$)TSBQ[z1@J#pJLTVmK07J%|1?3Gb5_8dCgLb%@#sVPtzIl;NN,p9SU2P57KpEcTwP5>,C!36)bB9e#V6bvcPipb#kb:g3kOA3e&JmSf7IDDPaqtm*[uC(RN<I0*?o7?vmFMRLsv&*ct8&V8ibe]h&vrz:;xqC,[c,P<+0jrkDNk.enSxI8uPrMp8x(_2jA>l%Z?fgIacg:4&zeO.Q=7ojTE_D>_r40z$&Wk*.79UA_kMhH>1frwXGnLIAEF>jSE[p__L.fWxU[e0m0]WXuXv)^sBIevwsLfSs9HH4=xXgKaI!T>rEa=Pv|g&U!*gQ>xzu$1OFi%3TxiU9V:jCX)ReHb<=dF8j#cu]EiYsBZNH_kDjvLSM+_zb(]$lfkZdVn&brEHF:.:DrxY;9#^8[%0L3l_0nU3Bt0,q%S4O#@|A;cex(h>78Bu[VR]+UL:NTnY*DLEtM4^QE|,lf6CDwmN,KP;4isEu|90!ImOj]M|MhU!J0@2%@r1PN=ytMceR#w:e9vM@FE5PbKnz5TZcwHtFFU4J_004Cw8t4&k|<WQ3@cN*0dYrR6dW#0i+9FaFyamFw+9,huV;rSKiu[n?JvelZjNBG0R$Eb^|1u2WNHhD0Y8OSA3.(6p.%Mx2;K_^frU;a)[siju<LM@1@%@en,<kq;,D^0oqodVl!+<U91zR])J5S(wp1o1&DEoISMT?Z7g5O4pfL1NbTEc*+sL[M.X!ZVg>lLh.:2;Hk4?(xJX^N)qHB4,WbY@nw%,Bu9&]GSDzw[vBq+1^bHNv]KBXJZ+a,d$yc$^<9R3c6erkp=Xz^f%Hmg>u0947zWUaS:xGi>NddcpgXH.XL#H%1BxoEB4Zk8j=KnUGk;6ngtIGS7ibj1Io5uSVpSgW(IsYhkU<v+9U$cSb#%&V@8zvKk=7GZ?jVe9K8Oh_i5DFrJhTsFG^4gmVWJxz!!sJmy4]pfE%oE!O!v0Ra=Hy7FknKc5GZSBK5g?eLLy<%EUsS0K&>A5y7%Joh)(?6r@F5zud@4%mPh9,*[DQ27>+zl4xrh3p>kmSF=czRYNph?+v|j|Lw!%i6rCIfZ;s2vG84W5P,hG)ptD;F,u:EMk[[$#w4BZA@UCyzh?6Y;=Gv!)o7FAq<I&S*Y$UIZ1_V+=5(EM;Rx;+;lH@EyjG9Dzo(plnHqnR<iJ&hY#q=RRXIKcr<!c,Gf9Y#?t.mvbvFGjqay>bqa]:]oX#iD_=E>O5UkhwEco6b6Kumj9sZY?|^FW;kUiUg?K,Frz2)&43nSS#8R<1?jce1@K@yRQ|XD=#ilq$DG3uBgFh[fkn<_u1gKbhM^%)=tRj3*ElZlbj(i;2J]gPLvH$4TdxsF9R).9;&Hr1Lf7<;jJi1|NJ#H|=5JN|$:#p,>%R7]qEnM?!jeUkh>pi;TO!A%yeVD#.Pa$2hApAWhw;&Rm;M6:mR?!n&;lX3UR!w%$)ymOf<v,k?TH_t1:9aooeaXRdz$JOfFC1R(1jlC:[<^4RF?^*8F0bzvRf.QqVsAIN@4pmQi_87;<yFszKB%(zVjpyU$3=n4Jw;7PIIFe#7CT%%&NNtnO.aIhKnCoWDMg(47(8I6MTl5kCxM1s><a$SkV9%5%27hR@BVSXHecAGhTJI?5viDbJC%pVk>cL)0560POfDq.95)3A.wX2aJICCOze6dE);XDy*;5nmYNe@#jyS.oe)x])cn$|7]WPEO0Jq(?TU;?wsFlfa(wp8XBRrmgj>&?;Vx>c:#8w]lOnl1cbeViql#*nW6=5tyA8B4EqU[E#8&gepMSR[SZ9M<acYD2%lVs(QN1<3OCj>AK6)J3;LOwUG!<xEUP.l589Y;T|=K+DmjO@j>fLr*Yn2.hp.f)Yd*J8,qg!DMy|s6$y)pJ,ESP<(&9)1px<M+8A%EGNiYVsb9YvukeNbVYCqfaoQ6k>mLqr=JUHtMT1p1Ux@U_oX8r97|.6&!rn1(hM8:.l4s|(E&LSDE1oYplILEZjG1u.J2h:tGXzJI:d1]gilSy5Ea<OCNipC^gH,kz?[sNK.D46Y;9*,FX=DbJ&@rPfP4wTxC9muTxP$qI6W^7ytc,poR$6,^l7feGjk&4z7tway.pxGjubx@W](Nqu5%6:K*=SjcMxZ8jFJj&WA9tT!0)(,rN|B+kN*7+#Xmvi9Xk!$3>%:!aCCaqiqR6&kDz.]0VqZBNX;l3PRis[9ENmeJ!Vl1H[Clqy#eX<p?J=$j50P7Kgh7#fV(6UotFXt|3xl*&m6S!C;CAyYmNLx]r2m,YDTkGf11AEP99fX]llNl*X+DK&8^yIq*=nwx0xYbA^gy2rFRPsKGfM)kaAVKxRLnFBj7[wnb!;1*>;R&^KNv1)qM#wysswZMG<!PvC=ZJqj@DPzLGT:9rDjgXuUq:[;oO:MhJXS0:)X^WjK%)1sIMT%5zK)!PG@PK9d@R;?j@^z_!W?qn#Ua>iMoZ4wi*j;GXaVysTWR=%Nw|:xlj(:D1#!I;h(YJwv%]D+^d?QY6+qT)jgYdf8Z)iKVp*Lj|1Yg!Cc49J92W|e6|#9:Y4y=G=n1]&(j_pHoWIkc,j1o(As2ZU6KKAe#4ubW!:Ron@pl=K.mBQR3:|MNaJoc#JDGpT[9TCs[[,C#FNok,W%aR]|+UD.=)sr+ckaR>@xC>rN3ttMj8.0ZI]DluGe,@b7Q=]XrnK<t(@p6i6pVq^O^3oLUwtWN=o?Vy#L?LVm.DUuLGv5<#5i8pu|oh9q7Dclm$f,&3qk.qOuJ1W)P=sqITjwdZ>fS<qRv|8SD8_5Z?3C[LG>|C_dVoudYVEa&Eml,rSM6t1>z=U*q6*$>EF=k:,ZD@ow$*uUcE+kmT8m=NCc$rp:UjV=0M3wB=4MZVcS(+xpyw*Y)dTsBbn|W#oLyJHv_kLj<U^Ph(yz4@Lq)*imzmLtaRvGg+ZpC^gh^$G@HdG2[AyZjyf5<b9^^Kn&p_J@ULNNp)b;G,yPxR79)ry<BuCo]|<$fAUaoC>rI[h_1I.Tegl|CL!Hr*yHk:XyyfG)3Vk^Mh$es2I@O%CRfjM@htb>wCv%]qERYy4e=Eduzu3yb)6(A9@DszB4S3jek6N(C]sMWmiQkB!9sj;+G02g%>.H$;2f]ihKOk#*j77tMLjYAuweuVwP^N8LGfuiL_DT#xFQh&dK+d(NyY!sC)Oq$l5Zjr7yhVsg7|+,c:!2Ob+h<dFar6Qn7VGa1]Rx3rE|fJ6ruT#l!H+)u]],UxV;k%I%laZF!wAmvH4w#;WA9Ru&dy6Hs_#cppHAvbuaYoJFD7?]iEwUjX6%?iaojiCm7gzhsx5s7Kny(b!|mHczq6XMV^NIbg&5V]&24+u,+qVjigTQ80(Lqarnvod3,s,=OWf:xdp_F>Cotp^Be@,mMTlTPV^@McFER1q0q^31@Uo26GaxMH4+0gV?0^UUwL,;C?6BBF|7hVarf.CRP+iVL)Z|bCGL(TQWp*4(aVI6Af4mRvX0j%7&R2^2[c8xum*^97*Z5@S#.f+7s#I]4%Z(@rlGjoU(d1L:H5dhZGyx?VD|wDLEJ#Q*?+5=[zNbf4oREi<Uh*6id@.4q5V3G=Ek2MvHW&R=xfcjL<@A6(k#dbTiYu6^Rt3JvjbALQ19zM0^d=T@%@5saz@k&<X#a&n)AO9@D.cM<n|_*nWeo4@#s?j04QxEomV7b[0)x.AIcx_2=^E,R.J7#%,[,_@g>toP*=+EQ6*1+2;KXP8H&rw@4e4n5hLkwPgIrs4>I$yi)ZsQ1@][fY2l&@p!rUgZ.W&p3AWb8>#x[XQexZD@<gCci|&&Q@s&qU_G=rbZ;;?F<QM6ykWW@fY5D;QDP?&|T9f8zrf>p[?q.XOmxas)wsAV%M<W$up&4@PTc?m%UtjZ=FX^3D!y9=7UxjW2AcsaSrE#O&?0slk[pNh&h$x$X0fy>Q_J7h|SCHh[)i#8|5QKjZhwqZ6[a|?u[OY8aa<@<DQL9A<.L#FN>THOFAB<0T,lM@TG4JZ;%c|90O%rOegEpfIB2@#%BM2=GJZz|L=55G;.qthU!n>cE+e=#)39l](5:7L,f*CR28M?3=a+0vPUMZ:OonnGQEju2NJ4sij+9_SdWii(z4k$F=[eYfF2EBgW1[|e%+=0^K?G7xMI)%a[Jj:M@XO^#^,oMv=(n4+Lo(M0_^dJ?(6?<;PT0TqvX?LrGZK#7[HaO45)j2nB@:9lJ1h4w>0uj$@v%8VRG!o4IR+fg?RD>:UQgXJ,fXz3jIsEfh_wG:eNrhtY6Rep>Z2lI8hOnb<Bj16..bBG3)[gp.buG&?Rha>_>C(1S0&Hf%QwcPOZ?z*3NU+Xm[cv_lWu%kLER2y]H7iOb[Q46AfPvLG4RG^sK3R$2N&dXCwaR1HHt*LQ>@LNy.In*Gp*:!gu)Ya(*VxaNCqqMuS:,NJJc<ytKvYuDLJ>YtEOoUf>PnhZP%@DqI,Z7x4D,mgag@I&mn)Fj<UHmyp^bXhpHHq&jd^:M@Q^c]fz?&:k;M*J<;|[GSp&AiQUG^COPEkQQXerU==HWq89X#;X$xrCbT1MS;DvdjNr=[Dq_lG?pfX&v)K?]pmDLEP=w9Y:)xKD#3Fy_yQMl^NPs>TwkNvFNr<_kTc5RtX)48;oYh4+M==LX%$(FABT7),SEM@PK6EzvGSlYR@[#),V]$h$B<A65jDp0%y*u8qKm?q17:Mt5Q>U&06)+[[JOnTvE!0!!@*72r>5&+xl:K))ZF%UBR;4T7E4W%Ll_Z9Fm15#vb?c,&LSNGi;lwu]#vxC@uODO,0VVT,Yjc02>N897MD)(JR+sK]2[oWs#Z$oB=pj<bKD%XiFXo,N=Yf1+(N82<_G,iP9C<td?C?#Hhaa0<e,%|Fx+T0Jm?|ysEB%FV9o3wPu*|MDZN<>Jum>IUBfGbR0+>ygWlu&Xz&=I|rAsJUIVP?Sg%[sMwB(choIVGepGne#PbHV_g>cUkbOwn|(pEB45?Gt0,nHDONL)^;:#c1Ou3!+76lZgXsW&GcFB^1Ch(wqp>(82aR1=x6[Kvv)o)fbpv#Pf(O>G)]hp[NU328El^_H(lj5tJmW2bSnJ;faNbZ&A1M9flFZIm?w2*0S9R*fvYn1#ab@]JU$M5nHi4Yeb|Q>jN[;2F8d6EMAQI+Lbc!JLJ=fOj+27tL|qCIkQ8nE2X,BOA?d8)nLLt+k|Jd.a&2UU7dGq#Q6VyW%rr;AQ3%kB&E[0)+b:dL!AkPIC=5a*>#3<pT7z!6QKJ4rVOuaUUlI=O]Dfk:DYayNIxpDgL;=Qr,yzURd]%LYhNa+:T1<rNFh)jiG;KGV.ECp=rKeI!1ty.njq_;31fhEn.wOtO1Y^!=S_?x5CKO1#]#w70^vm7evX?r0v:.8BUsJ0)_*8teFVTNCKWJfI5(jW9ZyiyH8,fte4p&.pRt?hPR*@Wbj6MuOrP!J9jOKD5.A1C5(Uz4e=Xvm6Wj]cSh#:Y<EUSAf#arDYm+[e3zqSRPna#HdnA[Hvvc:;ez&gQi18CzNcs(sRAL#p!9Kq=GA74EiFJH.$wFO8N6$FMR(l_8>xOSnvc9!?!kPypm>=yukc>[LSB@MQ[=0=yIq#W<#NyUz>ey4UOL_4rU89qoG=6wj<Y8MJP5S;dEZK|Lk|A2_66se$KUW8:NW<XDD+6>E8OrBz9y>A@Q0WDJvQw8N<j]*$nU>![ol!M6;OHO#9XTE*!xhfVIBdnE$*]Pe5(z:0&mPWm27QfG)>?X#:S2_>2D)ytRkS24.dqd?2Z%nWUv95maT5Zm8=:G%!k3[>@3cR>]r+;a4[9U>)V%7goI]C8#r%.Po#vxGo5W8xD5<J#@!x%]qYGS)5S6q9%xsD)VG4;jvuU#[%aEY^!m91t:ucihMzC<|lh0nh2o%|S##ut4A&|WlNUi&bw|e6DcM:oX6%0BJo;9<nRG82+&hs.6o9$@X)a)cqI4ZGN#$!&1:j(JfF5lx]Do<bp@@Aob&d)9^rS<+Fq(,xDQkxaZT2$72ZPyD)fVb#(UMR!Mo.x,o(8kOc)2C4oER83)0kyFfU<|i6!Z.%ee3h)KoCiE&)met>Kv[TGkQvj7@9l5U$VmjvAz,V&TeZDl3%qZ+bG7<K8)7DI4QHh>ELRELaoEr;Ik.+wpwhF:bkFz^tQ%5CAvC*!ecX^Hs64#95P9[+XrplO:inZ+q[UGQAG*GxhVJ!C]SE#9#q]1!$[0m9$q^tI!MMgl6g$gA_yhc^2$3fFqVAWJ?;4H2eaRW(gciOb_E2YlXY,N#3+JqImcF:gH%p5p8O92)Ur]:ki8L*92o&a,O=c,)ZUu;s!1a2r!9OYY,(SmuSv,lf,!AS1FiA0Ww_);y4]_PRk?yrh56PH,.v<7i&2]qtVkWASlm$gJmh,#FD69:%dmkWwE|5v8>r2An#_93l)8?eWD3,uQx@fFD*fo,pO3pd?b.&)x!Iy8<tlDmNE__:JT9h_W?suR200)9h)J>e?,&h.sXRojKk7ztK.^q_U!aN>GTk#e[4LfA|3?DsE*y(Su2Qoeipl9Mr%||giqh5X.VeYK?o,A9c1NC4pNrFNISW2A2I8EFGYyOA1,t5Wo,w4@lArCSt?nP!861vPUT.gNq=MQ9C2_n?x9kt*;!,r4bJ]NsuXK#JT[]C.jg0?;ogv2B?6T>8SPa^z]t0jB<,51e47:E.P4we<#XfOuydq|?dF(Xi0XIB0#)P&Jp_>?bY=wZbsvea#Sl]e1w5T+Q4v.*4R8>c6b#bJt=#ZYR*ARhyC9g6ujOJZI+]U!211*s^7J,,B:pzPqb$tE2+a.bBqt5<WrJ1&6?>5Gf$;5Nc+gwKl7F|$(L,a91(=n=P472x61M%#YW7edC(RV6J6EX8j5r>VyYo3h_oSB6G#%&Eu8iDU3;C1u<SCv1gZmr]O6dg&bE*T)#z#I:VZ&kS@EjI3(2B$9Cx%tc;b<SCD+>,?,CNEe1e0KriC*Bc%N0[V|[DA?@a!rLT>!^7E@%8sia)hy]+HR=HSo2@9o7L*W|.B;?0#3jPlCxefCOcH!kSf2%:[*JDVJo2%!MuvOOe=iX29,|G&$(TT1c8qNc9Z]T+N:e>]rx17DZ%Y4,73x7F!;A<S@V[o9ePcTU*gQ+EN?8Hao,b<(DchyFiaVRMsG?%rZl6v;oC51qInUe|>g*i;$W)X8f.o7S%(5zy)_[tf:$dWX1l2Jx)%vmY2SHXxSl(XB$@[<*$?LOzaYoF+N2*Bm[+Xk8+X!^^<XN(5pAq4;&42[]q11+[pGum6g_aP9X^)1,kp+pWAN^dNqWS?[afLw3OseKi>$Yv7[1!xY%0Idd9cFy;nJft8Z)epei;>?>R87P&x<L>Uj7u4Ko^sSVFK9|x7(Gj9,r<6ZQbXNAI)?EJbD@C!9YIw3>|!%9(bPHER#f>u3&C[yE7BXS@$FcAPOCjko;HyK2yX3t.H*]JV&VeIr^V0d($Zo1B%|]:seVL##JR)zWLOo_+MTzy1I1cu(<K*^[C_HC8jdqj*>aUWVPO_YklC^F67?yLDM@A|deX,?m@:!oP60;n*2uIK**Pzk)>(w9!laLC#PlNC$Hm#VZ;7%1H)4>h(LZ9PJBmP(!z>U_cQPMRDc6#T_H8$0lbqn7:2*#DYTSKp19*<6q^ZDo<Ie_Y?P=hx)CYXK:?!w=o=($ybivX@d,gMg1EF?GQAl8.i>tJ|(?3L$:F3l,:,b@uez8#^TO,r;.05s(h^cE%8Aee#Te0+nNWy5*!Oy;3PnT1XmibhKe,koXSZylWR&5pHRRNpqoTM?@?Q)YVu=:7]7&1.bf+3[m;40,s9e_0eCto[.CwkD*qo|85>u0(66Zfe%Fw<WnCv>k5,q)#vY8V1:;zK,nivRHPGGDLZc[!FETw3#f@TtzH>M)|Zxm)lko2@kD),XxtAXkjyMMsaE*4oYWc@Y>9NE@lkce|+%U0RgN%.^o4<J_2NdNA<c!UDC..R5#1c>cR$$Yv^Xn$zk@r9v[Pq8iq=0.[iJ8e,0^;>FSCJnlapoviOy2mc%D_y>H[)SOO#Kg=S*#I9UP9rzS.DFIL3S=!eOJk9MP6.y94lQh.qRn5ju5*+SL8GPGndeJ^NESZangE[4*84BYF$b$C*Tr[bva#0]9*:,ut!Z80mP]ezvX!L20UdGV;:YUMR=ghW:G0OV9%R_!(ThcI?_ztIt^t1Vv0dFP%SF,(_Ejnk[e.?E:H&8sNrZ!d0)RBJr[2z?.A2>WQYlbe#.nWD!KlV%GCtZ)^txW[zLgW]Balo3])|Zjrt7aoL?gAO52S>;eI,1RG01]PVKfaIhro@jw)VG.?PTg*D7JI=d<2F(;F4SQ?LX.*d(PDSXOHFLHLC$rK.AkUJ5d&&j:SJ<0,C4ZyT)w8[@^=pq]N9Ne=)1PF3TnRP8EB=1t4EU<U+>weU1sqr#OrY5AM%_eCBaVeU0N)1:M1(C<5Lr+t65(G$y%Bq5gi#k1_)H!#;Wk.=gVjK0Wb1P:;[Q482MrnwGXuPJNOK#ELjfZ>v>NK8#gwW<Q#>_DIuT&,S%TACcNbL,LVRGdvNbJ_q:;MUtA&A3n<Mi_q)5ToUmF)5f=T244A#S;px2bvkvaVIyDt>Z*kzRb9g3[bA9nVkG&o7*uY.u%20SV=Y>DZOM8kXP]rO&Nq?_WXzc=y)RLWrJa;6Yu,h7svOE0TfLj46<UDbfGFRQ[Q>dP%YW8()5d)gZOEqmO9WVNx%ukR7@4asq.O=$r#H&qJNLz1Q5gZ7BPKi=2OfOmelW+*XN<kd%)uucd5Hm2I?gAhC;PMv=.ZS=;#roe7Gxu.y_&2q^8ov0?2.^O|S>!xN]y(L7WntWK3BGel7KcT2kvL]nslK$1em=O5L8eny%(l(9CS#ar?tTm>%o<iw:wW$Y<sZXu^iMr3e(izhD(5+ek<W#Z]B7E,m3ERh%U)oh&FFX[+3FDR,h_.O>$^|hFoTMC&A:U)S,;H^#QkKzl,=Ev:pfM]b3lpC9me3m4YGk!(0%(;eEbeG%mb6he9T9rYvBe):YW^J0z329%U^Y<nRPsxTW7,cGGH2n?&Y+gXyKJQ*C5#82bZoaR=EDX,x%@I?p$;!&an([rNfu=5h&j1;UC*T+kVISZd6,BHQ:b|TJcfu3+[$D^qIC><CsdVB1Nw);XPUq4gtX8,NSf*3G;y#!!XQcx$oP.]@xvu18P_[$f(d&;>QoOCpqM!fa9+Qrf0NJ$X4#v#nDsxEk4N.&j|mL5<DW9#DE%GP]n.r.qNNl.jT#*(1HAv$<OO0iqGD1>gwtz$v>D.%uHs5[%R!y]Wr^QcKq(dncafoQKz8q<fEC%@&frcNNBPrU>)R]%P9clCb,2#)Pf51%xC|>#y>S8Wwh|+@kQZBdr4UsFl!w8G0?kedvpW%D5I^U&|17FBRNX<t4[c(?@o#zh2J|33:>$*9w6?5iuweT:vg7WVAr6xc|CID=AH:4T_Xt:+g8X?=vUZq%Kb^!rs5(V9V.tO+wh=@@n=k8<msy[kw@G*2P;7t^;4BL]4Eh6ku?6q%?=?L<&vcW<T)m8Cs6c_A^&=FO(l4=a(O%VR*+d10lm5K##gQX.Mb5*,*:)We=BlJ_h13pL;A%k.&v,AsT%MV)dmvsH**(YXJ*EtWu_.exQG>O>IfJgYc)4pHLa<ImS&_f3$zIpEylKTZ&)?#T5OuFW9f7[mW#%pTJ0lp8]di!46i4hAB5V#2)g&&D8G0eC+5Nj9[._Ct&Ele.)E+)<sr?9=Xs=bUgv[wBA5E!Cq2I_ee:_Np#*FATkbO4H:;OX+lvfU!0u>|+8?N7rHG7fOMVUhtD&>*k$$ZWeia*iA+c=d%MlDZ>F;:=j8^t2vJ_Zu&|RPRXBKp^T#ARa!vhI>)+=0zsmBjwf7l6BL<qt0#UCIn@@R1K&QIr&#824w@[^uU)$qBz=Y_a@g1?0!o?0fJfoByeqzJq,#c8&IrW+iT)<pZ^UJ95k<Mp<W9h>;_el*+MN1_IW)cSv@guswG[!$Iqc,xSRpwvP++gVuB!aIsHGg3DgW(>AWig8:)[)iYna%<#9g^Cq5.TKmFD?tObEJIQitPoQIEc=*(*RvhE$#=(&UFU7Br9.|ST+Oov<,M]j&3?F7[xVAe)e3FjV0YyTH922ISVKsIKnjoi(Q[i1W5yIJTV6)HbiZp<afT7u7.9WE>k@xK+((tNtv=:5Xw_7FXSlrWgm(uL<0QjGDK9G!Ys112>g_J>&p3MjgoQDHam9?2Sb8W7!.|>bkLvAIW>ih9]rD>VB;YTR?QrB!&X$h[$y()#_DTs^(x+I|=a|cD]:15=3OJ%oS=uK(H.kunKrp:;EU:W%F2]S$><w,BKa3f@#|oG2)5WV7kS%kN#BQxo(jG5NrK=c|d)n0U?h$|<N|O,3l=UTum:VNb<jf%u47:JO!<ScS,lxnDdg|ramSDVfEFL_5!F9lETUwdJ%<2ZXgQHwW:!Ub5#IrTw,E|P=7dR#z?<Dz)cj^9Lg_[h#1vX!<xuUMf9rC1>)b8IRO&IB@?J3YE>h=pWtU:#3W@K4,]c@5)9f@KD!SN*DSAulgxFbbp1mr=d&_JAT[F;OA:66r64;y.<%)$a;J)+9rSEb;T)gs![dqZCRT<b7A:c^oT<r6dF>kOI07koU]>86hE=wmvX!R<ht%D]b|:?JfxA?89t:8*Ji%3K9,u=&0z1sNm!9vv2]_wc<cC|RnB<|0ID>dS6u;Tw_>7ip#3q*RQH!zZJQ?s:_[)aG8JS>QDa%=v7@+iNpl#_Zn3q!9M?)mdmkm@m*$*YSEpA$A<&t6S.SNtj[w^ljWCvm<!0gOoYN]yu7i)|5Tz%B@vl;QTiJAG6=UC<Al2Kc<Hi]JX^+kRuN=JD#D9um3l**>vf)Y[p220]P]x3=6,p%Q+tx#%][%.bLqjJSe1rhDpqpBs%zxW.7f3]<v99IK8x6dzIKd&&cHZltd#!VlK5&RYlDO;:xws#QHVIIpLY.&hwJtA]LI$^Z|ps%7F,Pj3uYq1TF%>MmHJE2v6o[0jc)u[IL&>o:OEdHtLwn0A=Vj6+$4m,A>%r*dj.9]go0W+S.0v>xCQTSoeak)xb4px.O6B[+c7^#osJg5N86CC?Jfw$goIN0oH?E6Fe0nKKJ.m;R<#djpGv%b<)0:6%rbYO)92%%VO|9ekb4^U<Ehi5rNJk+BP)I&&Rs<CA<tC_q^.84dRAIwlP5E?W3d#:U3ev?%yay:VDU>t%C&O![sRpYS:>e]KWwCW;Lp|XLlhfNl|!>#%8d5mroL5[*EQ&s80uH3g[|_!RUpo&$.MiR8ld!%%7[F1$@W,#0sQ9b]cEz[gX>eFIqzk;<]a#q1dlv2zH,Sb@,v2,*!bK%:M#=i?LuQtjr3!o^Cmf^Idhv.#>cmO$<!>$bOolBsnBRro>Ry?K,3+d<8]]<Lhs?f^Kp@H>Kv51%)Zn%gPb%3qp0BuH0k|+;:PXM;UJD[O,iv*ja+j@qyl,sEmJk5PB?e0>1>|_xM6c]K6OAZbFGZkj@lQYb(NJe3Y#Sqcto0VC:v!2A?0h%pQOnFM_u$a+!#h?i6aO&dCDsu9Odz2L12!detLxcn5!8!6agIb3nVd8>Pp^qG3zvI(+.bNvbigDGsHEJFS;ho7_%O_0J9^*;MoY6CRF2=EsP<&(Fb*7Bfy1?GLU]Z5N1<b>PXXt5sw)EiW:P^dlm9+f=+76KoL?+Qr9IPBO|v>si<QBXRG!D<W?Kavo5ipR:!x.tWnJns!DsNsi_[x(U7]!<)3:=RP8m#tR%8Z|d)JqUHY]uSj@ae8S1;,ixg1!>szXOH+#KXWo^6#ghl<j+4mUm:iqT<),t0OUFI*+R;b@2$b9D#0DfM8b9wQ?b8So=+v%%S(FQ9Y6qOSES=T*#^4VhNf%_g0sL7XbVx++SE%5<)%+M]C)WE.&YE7;DPMdltQ$NNZ@Nj[0O:Tg@OuvCmzhl*&m97Y,>B:F3iuxZ=5%!]m2a<zq6[9f#EM:fes&geIc#U3]CSkQ;A1Ye6aADTu5J@NCK_=R:>$s=%?KVJAue9zTkjRXU7aBsk+h4bqN=k3m+v6XW*anz[4:2ONFl%4W%w&r]@kA%+C?]T0!4^Dt(JIz#;7r+9|Y&PkUSqIX.|+KEy*cThs$(dj[w9lh**e]<&E^[j*U=CI^a7gqIO2)[IrfD#eb!?&L3naNv%KlV+|8?6+wm@!,:]NbAkOX?0NeISAm^$VgKr;dgdjIaQ6mZm+6i1Tez(J9l,wdGtd]yBe$LXAX(_R#v0.[j0)MH[$|Cfvs?pKE3hSb^JtWo0=j+uEeW0bp<zu?CsCED!6s^+6BC+(@#uPj.(J]a[OgT7^Ukz&!aE;k#dp07PV(TZk7s#4%jC817sd?=A:+bOI$X2zm>!|:(7eMEf!^2qZV4&|=ajquCw7uq8PSty7;TLsum@ekSg*zF9zg*$X3>%^6&3te[m(56Nez383j&=jBLvW9trk%*cW;(R)i8W94J%^9IHUk>^#ek|Z5v7FG%5bW<EQD*cuX$82H]+5!5M+avNmNdAaK1,UoQviFpc%:Q*(X6xf6^1l0.dKJYyubsO+y4UJ@%]jl|vuqaoNmEmv|^Y5n|](nhaN$5yDy3o5$Fs]c6,$w=K|0^Z*=XNfx[;A4IzR^>N$HVxJLrz:[6FwW4sgvMBWYom!CC<AKB;dEaI[,B[5*wOw:>Uk?XU$iE*<tyi<kB0*%M<Mf?9s>i%4S2K1EdHCGo8Dud%p1iG$z@@G(meMLvgF(|>JRuSLjK$taW;6x!#!4l()*TX^A:<x:ACH)j5QpZ+2N|f+ME>(WJlY1CO(&V$?^9qafUHaDga(j;&:JJ8ARs4&9u<#]pN$JIIn[,<c+|f,U1+OWG8rs&Hs9rN+s|)B_#b@]6ce2<AYEiM5h^^T:x1t?SlAoBIo+|lL>IieHW(!&KcoGw&9yTO!BKvGZeKE.J$+J<:];Ro23ARB_bQU5ev]1R5S_dBJ*T]U@$Ko&*3uvN<QYi0HA%tFqu3Q*w7[5nCaS^$_1,DK_o8qv!t+Y*MeOZ^aRNkN>DZ+POXiCUd$Rzum[&a#Fa!,memQg]F*Q=kno(6.d2cesOx>J#,m.ns?U.(r<?.n4Xa@hjDF*4FVHb6Ig%8^?)vg]#p?YlD08.;;UGr0s993Bapn_pknKFT,I72Aid@[R9cX7vtT=q8@Hx2h((GAJs6Flwa$he_Du[k0l*V]IIX+PcOM>8!)o4LTSD+Mg(MeO8mvhrbf]]P%iAX@bIHnS2eD(|uf*>A#<fgzx_u7Tj&!gFUreE?Mku,Bb%7:$Gs=@sK+&RR[KVZ]vJNe?z)z2<dS(IDP9m0PbO9pv%Z@^DPK.marA+GEP@*|U)!+$$J3<T|qO?D.^.S_KH+$N32>e<et#S<#$@$?zP#ocIH?ip4C<OK:x0woNoKArQn_]nI47[ZTSx.q8#a?I.E.|C(z&5N[XG%|_4?L7g,.P@;*#,z$0D[s=94N$l?LTO66e%m&5f+,7($^*?blB)Awhu^2R7#L,)QVQ9_liy_jIgCU*$9EFb&tV90]*3p8ai+fJf]0(+J6GqCGV#P>$uK,s2ZN;]TBbmMYU#(FgbsEKY<d;5s*fpaK&&U75G<q=vbdKyQC|Pz)qx.tD9(fFM]4g*6WII|1hS;RKrRO2mK]_Cq=wif^O6Y0JLoQ_q;o2PG8R?7[v*DP?ZlAx>d39(Gc6@?JnEIs<k?DPrp#x@J.d3QIeB(4i01wb2fyOLtD_zdc:V%AOvP4TG2gQp#xjBIe&kDjWkf4+k)bS65vSfSrTVi&6=#Ww^jhG?!san6P4U:Vro@<naw*|q&iB^H8m>xd,D4CjG6B.v)<)J>N_wgzQ.rat::[<(_ESlSJ&g5UY>8%3^*<=w5:9v]3n!yc!lAgGNuD+dp.Gk&u]=hC.|X<9,HI2=Rf_?5?Qe.7t:<^ko0*l1U,CFRjSJ.Q(DC8!goD+$gBuhw:XGYERRtp9IFJ][^=A3a4SFVLuTB&,#8fp=t9,]XYw!F7%EZLO8?RifC%g5;Z=Un)OEOZV@!4:O)cX:1#D9E+$qHJkTo)d.OrJm_#pd(KX|=U=L!75y2S:bmPcqNc_H@+Po>OB]gwZU>ObA;)72[Rzi+b>1_HekZx<BLtc_5t01xqS.VeJaQ=ECU0=nXF2#)L)>U$jC<<BX!$vnO%y*Tr,<J$;S7=qV=Bcsie+ZsIN$g3tC$5=wgt.z)9uT^4ZtY|R?mvX_izOkdwU=@XQn4c^zB)<aGJqz+i.Zp$0K(bua&CsX&gqbgR4(Px|zv5E)pqZpG(!$LswXwNP3o&Y=wLIcit3fWtHRvwO2.|WqtDK)S[1<w2,^$zjQ$|DvK5S@Z.#b<qJ(T.#*%_8ia8_IU@OD>6@&J|ee8irL|e0YaU@OgJ3Wu0x*5l+bgQ5q[QUHi(q9*c*0cr+vd([u,D3:%M,g6&pb6PvI6*B?wAMKFxcUtxRt>ha_E^cV:(V:j>E2Spa[#c)]zoZ)0fU=H*61o<2[eLbG;.YZL%8*t]^dl=T|LE_5?,mhxr@!jy%%Gu6zZNjZHVq6LX@!#0P$_,B??ES:5o)j|@tnX1x8EoC5J]hKYgg.Gup|!@l54.HA*.iFm[+U.d:ngWG4,;F_XwxcpJ(fzd?m%r#(?rXD>=ioKlvq4XoT>hn[mZdfi05t5x]8C_Cul(WwD4s?e*,dKwHwb)!=gf.kEQ>:VzU*<$$CE)4Kn>@^ZI6Ul7kwmZ[=6+r(=_SLu=[y?f[H<0#MjJ!>l8_x,&OvNJr&s!>k^FGh6ua#KLCLcL#1^LJ.FyOKM4d(i+Ut!dx[I]<uZxCE!QT;D(RvVIUQ*p&$N<0]MRGHC7|dJyP^C58[yTE.a%X=yi=nSIA,iH=EWg7h;IVp]KV@>EKw6c#MW^#BIFMP4mn2SCSfb0cJu[o#fvo!d&9XAW$$5nTa$Stnhs<uTWqM<f)+K!97P*GXxn9wcveUNME*%:&cuqEPXNr4Fg2wo*7z!$C+.]OLr|^MCKl;>dxRN*dfsXNfsaSoA6ZnEtAnRN^[<j)(l>_SVyqwlpBJW+CCmnaQ3t6NtnTi9bb$,7K23tApL>P&PPO4,%_Z@naUCS:CsZIs^pbTG%n0mLzUvkM1H0C_&tF(aV_]xqO]7YE7_BS@Jl5#&bFLP1m.UH1kl#wQuUK4bz];CrqCEHxP*T!I6PakOTF^+>Di%dX&M*R.*&;*LqoIY5Akz5EKm:E*UcM9COp_&k>(;vrOl6bwW:n:hgMxZ?yyR#ZdKdAjR6E+d0m4SvypH|m#xij9ua#uUhW^E1^QKkW;it[i7recE0rHx:qF>egswYsWK+p]i5y@ssIzZSqs6aqtW!|SsFUW<!r):?ZjS|*3GE=Ab8]!>e*IN(2RQa!lL+&]og0_L0K<|$@Uf&^qbLWmF>eT>v8y6ts<fD6u.h3&.dt:h$=IHIg%jt3HOqyGgvo^+c>&r76$4G#N&X#!@uXxB49D;]J$+VF]SV*?s8!LUvT6!6g^^%t_^1(c$KIKsVZz9*Q<9x(7F])*M7,4X4hxO_S3$?F75GUZuSpBN1n=HQVL3Lp)P6>is,tVWBG*B)1a6yY[4,P7Z_tRXrI|djhS(CT>K5pD=B0FvT!_MC2=752:;awfCO46nPIGOCY>,?@q<a8+#!|B<!>w:jv,=*lp&8UYg:|MSE(;!jqvD4Q#fG,W%]4vH1EnwQFyqlRu7PkDBVhoUvS:T]0=I;eVKNrJMs?)yg0MFs[WRmvhGNs>@6Jvwn.R7F!NT^:C54jlGKRJKa5UaP[qy0wD!fQ2Hh6fIf?mDbAf34ZIHZF?sC*NTXTwEf(&l2BoDmKA>rbgO&)3Hgphn?OrgLW2wOX?.ftj2_JsN4Bi+4Axk=99P>iIj%%ZGIrO!fGuy)822@Z2<4cdB:Iwx^+05F78TY]59#VUjA|,r#W|Vo^EHYIqB>GQn2bXc>,i<&&)2n4.Ws5&zj,J*[20v6yYig(ModX68c>9uW6+1D1ec)iVtsUVU_wZw#F>PrS)ZYDIn@VS>b4S#rV$%qH$wr^lzw+d[u7?;Fm(oES)J<(mc:W)X6DLR(dwKK7z3j6z]cD#U_%=|H*=^=,@0o<^F<Nk%bJ%8Vf]h5qDbk18];T4x&0*$e,xpNCJ2=iq<bMsV_HVg]o@VWw)MOq>_U9wZ<(KJ9h3tnnJev*d,nAa;_QgJLY$6N>](WsT>]tKLi]?>G(jh*fxTg(@<<Wczic1@qCi4qq8^S&JIYo;XvWqW5c4,xr=D"
+set_option autoImplicit false
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1600000
+set_option maxRecDepth 4096
+section
+namespace A156.C4
+private theorem rat_add_le_add {a b c d : Rat} (h1 : a ≤ b) (h2 : c ≤ d) : a + c ≤ b + d:=by grind
+private theorem rat_le_trans {a b c : Rat} (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c:=by grind
+private theorem rat_lt_of_le_of_lt {a b c : Rat} (h1 : a ≤ b) (h2 : b < c) : a < c:=by grind
+private theorem rat_mul_zero_drop {a b x y : Rat} : a * 0 + b * 0 + x + y=x + y:=by grind
+private theorem rat_tail_reassoc (n u m f r p : Rat) :
+  (1 / 80) * ((n * (u / m)) / f * (r / p)) =
+  (n * u * r) / (p * 80 * f * m):=by
+ simp only [Rat.div_def,Rat.inv_mul_rev]
+ grind
+private theorem rat_tail_mul_share (fp sl y a b p f y80 : Rat) :
+  (fp * sl / y) * (a * b / (p * 80 * f * y80)) =
+  (fp * sl * a * b) / (p * 80 * f * (y80 * y)):=by
+ simp only [Rat.div_def,Rat.inv_mul_rev]
+ grind
+private theorem rat_mul_add_le {z s x y b c : Rat}
+    (hz : 0 ≤ z) (hx : s * x ≤ b) (hy : s * y ≤ c) :
+    z * s * (x + y) ≤ z * b + z * c:=by
+  have h1 : s * (x + y) ≤ b + c:=by rw [Rat.mul_add]; exact rat_add_le_add hx hy
+  have h2:=rat_mul_le_mul_of_nonneg_left hz h1
+  rw [Rat.mul_add z b c] at h2
+  rw [Rat.mul_assoc]
+  exact h2
+private theorem rat_z_sum3 (z a b c d : Rat) :
+  z * (a / d) + z * (b / d) + z * (c / d)=z * ((a + b + c) / d):=by
+ simp only [Rat.div_def]
+ grind
+private theorem rat_add3_le_pair {a1 a2 a3 l1 l2 l3 t1 t2 t3 L T : Rat}
+    (h1 : a1 ≤ l1 + t1) (h2 : a2 ≤ l2 + t2) (h3 : a3 ≤ l3 + t3)
+    (hl : l1 + l2 + l3=L) (ht : t1 + t2 + t3=T) :
+    a1 + a2 + a3 ≤ L + T:=by grind
+def classExtraCharge (S : Rat) (eligPos : Owner→ Nat)
+  (extra : Owner→ Nat→ Rat) (u : Owner) : Rat :=
+ Z_A150 * ((eligPos u : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+  sumRange (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * extra u q) (N_pad + 1)
+def totalExtraCharge (S : Rat) (eligPos : Owner→ Nat)
+  (extra : Owner→ Nat→ Rat) : Rat :=
+ classExtraCharge S eligPos extra .u16 +
+ classExtraCharge S eligPos extra .u32 +
+ classExtraCharge S eligPos extra .u64
+def maskExtraCharge {Pos : Type} (E : List Pos) (ownerOf : Pos→ Owner)
+    (S : Rat) (extraPos : Pos→ Nat→ Rat) : Rat :=
+  ratSum (E.map fun p =>
+    Z_A150 * ((ownerOf p).slot : Rat) / (Y0 : Rat) *
+      sumRange (fun q=>binomPMF N_pad (((ownerOf p).slot : Rat) / S) q * extraPos p q)
+        (N_pad + 1))
+private theorem z_a150_nonneg : 0 ≤ Z_A150:=by
+ have h : Z_A150=0x12feb25a0b32f38b84f6d515ef42a0e4f7 / 4194304:=frozen_params_ok.2.2.2.2.2.1
+ rw [h]
+ decide +kernel
+private theorem tier_massFloor_pos (t : Tier) : 0 < t.massFloor:=by
+ have h:=frozen_params_ok
+ cases t <;> simp only [Tier.massFloor] <;> omega
+private theorem tier_massFloor_le_Y0 (t : Tier) : t.massFloor ≤ Y0:=by
+ have h:=frozen_params_ok
+ cases t <;> simp only [Tier.massFloor] <;> omega
+private theorem Y2_le_tier_massFloor (t : Tier) : Y2 ≤ t.massFloor:=by
+ have h:=frozen_params_ok
+ cases t <;> simp only [Tier.massFloor] <;> omega
+private theorem Y0_pos : 0 < Y0:=by
+ have h:=frozen_params_ok
+ omega
+private theorem owner_slot_pos (u : Owner) : 0 < u.slot:=by
+ cases u <;> decide
+private theorem owner_slot_le_36 (u : Owner) : u.slot ≤ 36:=by
+ cases u <;> decide
+private theorem colsTable_length (u : Owner) : (colsTable u).length=78:=by
+ have h:=tables_shape_and_pos
+ cases u
+ · exact h.1
+ · exact h.2.1
+ · exact h.2.2.1
+private theorem rowSums_length (u : Owner) : (rowSums u).length=78:=by
+ unfold rowSums
+ rw [List.length_map,colsTable_length]
+private theorem pricesTable_length (t : Tier) (u : Owner) : (pricesTable t u).length=78:=by
+ have h:=tables_shape_and_pos
+ cases t <;> cases u
+ · exact h.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.2.2.2.1
+private theorem list_getD_mem_of_lt {α : Type} (xs : List α) {i : Nat} (hi : i < xs.length) (d : α) :
+    xs.getD i d ∈ xs:=by
+  induction xs generalizing i with
+  | nil=>simp at hi
+  | cons x xs ih =>
+    cases i with
+    | zero=>exact List.mem_cons_self
+    | succ i =>
+      simp only [List.getD_cons_succ]
+      exact List.mem_cons_of_mem x (ih (by simp at hi; omega))
+private theorem colsTable_row_length (u : Owner) {q : Nat} (hlo : 2 ≤ q) (hhi : q < 80) :
+    ((colsTable u).getD (q - 2) []).length=11:=by
+  have hall : (colsTable u).all (fun r=>r.length == 11)=true:=by
+    have h:=tables_shape_and_pos
+    cases u
+    · exact h.2.2.2.1
+    · exact h.2.2.2.2.1
+    · exact h.2.2.2.2.2.1
+  have hmem : (colsTable u).getD (q - 2) [] ∈ colsTable u :=
+    list_getD_mem_of_lt (colsTable u) (by rw [colsTable_length]; omega) []
+  have hb:=List.all_eq_true.mp hall _ hmem
+  exact beq_iff_eq.mp hb
+theorem colUpper_sum_eq_rowUpper (u : Owner) {q : Nat} (hlo : 2 ≤ q) (hhi : q < 80) :
+    ratSum (selectedCols.map (colUpper u q))=rowUpper u q:=by
+  unfold colUpper rowUpper rowSums
+  have hlen:=colsTable_row_length u hlo hhi
+  rw [ratSum_selectedCols_eq_rowSum hlen]
+  have hidx : q - 2 < (colsTable u).length:=by rw [colsTable_length]; omega
+  have hmap : ((colsTable u).map List.sum).getD (q - 2) 0 =
+      ((colsTable u).getD (q - 2) []).sum:=by
+    have haux : ∀ (xs : List (List Nat)) (i : Nat),i < xs.length→
+        (xs.map List.sum).getD i 0=(xs.getD i []).sum:=by
+      intro xs
+      induction xs with
+      | nil=>intro i hi; simp at hi
+      | cons x xs ih =>
+        intro i hi
+        cases i with
+        | zero=>rfl
+        | succ i =>
+          simp only [List.map_cons,List.getD_cons_succ]
+          exact ih i (by simp at hi; omega)
+    exact haux (colsTable u) (q - 2) hidx
+  rw [hmap]
+private def tierMassIdx (idx : Nat) : Nat :=
+ match idx with
+ | 0=>Y0
+ | 1=>Y1
+ | _=>Y2
+private theorem tierMassIdx_pos (idx : Nat) : 0 < tierMassIdx idx:=by
+ have h:=frozen_params_ok
+ cases idx with
+ | zero=>simp [tierMassIdx]; omega
+ | succ k =>
+  cases k with
+  | zero=>simp [tierMassIdx]; omega
+  | succ _=>simp [tierMassIdx]; omega
+private theorem tierMassIdx_slot_lt (u : Owner) (idx : Nat) : u.slot < tierMassIdx idx:=by
+ have h1:=frozen_params_ok
+ have h2:=interval_and_tail_ok
+ have h3:=owner_slot_le_36 u
+ cases idx with
+ | zero=>simp [tierMassIdx]; omega
+ | succ k =>
+  cases k with
+  | zero=>simp [tierMassIdx]; omega
+  | succ _=>simp [tierMassIdx]; omega
+private theorem ex_floor_bound (u : Owner) (idx : Nat) (hidx : idx ≤ 2) :
+   ((exM u idx : Rat) / ((2 ^ 80 : Nat) : Rat)) ≤
+   ((N_pad - 128 : Nat) : Rat) * ((u.slot : Rat) / (tierMassIdx idx : Rat)):=by
+ have hnat : exM u idx * tierMassIdx idx ≤ (N_pad - 128) * u.slot * 2 ^ 80:=by
+   have h:=ex_floors_ok
+   match u,idx with
+   | .u16,0=>exact h.1
+   | .u16,1=>exact h.2.1
+   | .u16,2=>exact h.2.2.1
+   | .u32,0=>exact h.2.2.2.1
+   | .u32,1=>exact h.2.2.2.2.1
+   | .u32,2=>exact h.2.2.2.2.2.1
+   | .u64,0=>exact h.2.2.2.2.2.2.1
+   | .u64,1=>exact h.2.2.2.2.2.2.2.1
+   | .u64,2=>exact h.2.2.2.2.2.2.2.2
+   | _,_ + 3=>omega
+ have hrat : (exM u idx : Rat) * (tierMassIdx idx : Rat) ≤
+     ((N_pad - 128 : Nat) : Rat) * (u.slot : Rat) * ((2 ^ 80 : Nat) : Rat):=by
+   have h:=Rat.natCast_le_natCast.mpr hnat
+   simp only [Rat.natCast_mul] at h
+   exact h
+ have hden_pos : (0 : Rat) < ((2 ^ 80 : Nat) : Rat) * (tierMassIdx idx : Rat) :=
+   Rat.mul_pos (by decide +kernel) (Rat.natCast_pos.mpr (tierMassIdx_pos idx))
+ have hm:=rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hden_pos) hrat
+ have h280_ne : ((2 ^ 80 : Nat) : Rat) ≠ 0:=by decide +kernel
+ have hY_ne : (tierMassIdx idx : Rat) ≠ 0:=rat_ne_zero_of_pos (Rat.natCast_pos.mpr (tierMassIdx_pos idx))
+ have hL : (exM u idx : Rat) * (tierMassIdx idx : Rat) *
+     (((2 ^ 80 : Nat) : Rat) * (tierMassIdx idx : Rat))⁻¹ =
+     (exM u idx : Rat) / ((2 ^ 80 : Nat) : Rat):=by
+   simp only [Rat.div_def,Rat.inv_mul_rev]
+   calc (exM u idx : Rat) * (tierMassIdx idx : Rat) *
+         ((tierMassIdx idx : Rat)⁻¹ * ((2 ^ 80 : Nat) : Rat)⁻¹)
+       = (exM u idx : Rat) * ((tierMassIdx idx : Rat) * (tierMassIdx idx : Rat)⁻¹) *
+         ((2 ^ 80 : Nat) : Rat)⁻¹ := by grind
+     _=(exM u idx : Rat) * 1 * ((2 ^ 80 : Nat) : Rat)⁻¹ := by rw [Rat.mul_inv_cancel _ hY_ne]
+     _=(exM u idx : Rat) * ((2 ^ 80 : Nat) : Rat)⁻¹ := by grind
+ have hR : ((N_pad - 128 : Nat) : Rat) * (u.slot : Rat) * ((2 ^ 80 : Nat) : Rat) *
+     (((2 ^ 80 : Nat) : Rat) * (tierMassIdx idx : Rat))⁻¹ =
+     ((N_pad - 128 : Nat) : Rat) * ((u.slot : Rat) / (tierMassIdx idx : Rat)):=by
+   simp only [Rat.div_def,Rat.inv_mul_rev]
+   calc ((N_pad - 128 : Nat) : Rat) * (u.slot : Rat) * ((2 ^ 80 : Nat) : Rat) *
+         ((tierMassIdx idx : Rat)⁻¹ * ((2 ^ 80 : Nat) : Rat)⁻¹)
+       = ((N_pad - 128 : Nat) : Rat) * ((u.slot : Rat) * (tierMassIdx idx : Rat)⁻¹) *
+         (((2 ^ 80 : Nat) : Rat) * ((2 ^ 80 : Nat) : Rat)⁻¹):=by grind
+     _=((N_pad - 128 : Nat) : Rat) * ((u.slot : Rat) * (tierMassIdx idx : Rat)⁻¹) * 1:=by
+         rw [Rat.mul_inv_cancel _ h280_ne]
+     _=_:=by grind
+ rw [hL,hR] at hm
+ exact hm
+private theorem ex_taylor89_bound (u : Owner) (idx : Nat) (hidx : idx ≤ 2) :
+  1 / taylorSum 89 ((exM u idx : Rat) / ((2 ^ 80 : Nat) : Rat)) ≤
+  (exR u idx : Rat) / ((2 ^ 160 : Nat) : Rat):=by
+ apply taylorCheck_sound (by decide)
+ have h:=ex_taylor89_ok
+ match u,idx with
+ | .u16,0=>exact h.1
+ | .u16,1=>exact h.2.1
+ | .u16,2=>exact h.2.2.1
+ | .u32,0=>exact h.2.2.2.1
+ | .u32,1=>exact h.2.2.2.2.1
+ | .u32,2=>exact h.2.2.2.2.2.1
+ | .u64,0=>exact h.2.2.2.2.2.2.1
+ | .u64,1=>exact h.2.2.2.2.2.2.2.1
+ | .u64,2=>exact h.2.2.2.2.2.2.2.2
+ | _,_ + 3=>omega
+private theorem binomPMF_endpoint_taylor (u : Owner) (idx : Nat) (hidx : idx ≤ 2)
+   {q : Nat} (hq : q ≤ 128) :
+   binomPMF N_pad ((u.slot : Rat) / (tierMassIdx idx : Rat)) q ≤
+   (((N_pad : Rat) * ((u.slot : Rat) / (tierMassIdx idx : Rat))) ^ q / (natFact q : Rat)) *
+     ((exR u idx : Rat) / ((2 ^ 160 : Nat) : Rat)):=by
+ have hY_pos : (0 : Rat) < (tierMassIdx idx : Rat):=Rat.natCast_pos.mpr (tierMassIdx_pos idx)
+ have hl0 : 0 ≤ (u.slot : Rat) / (tierMassIdx idx : Rat):=by
+   rw [Rat.div_def]
+   exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos hY_pos)
+ have hl1 : (u.slot : Rat) / (tierMassIdx idx : Rat) ≤ 1:=by
+   apply (rat_div_le_one_iff hY_pos).mpr
+   exact Rat.natCast_le_natCast.mpr (Nat.le_of_lt (tierMassIdx_slot_lt u idx))
+ have hx0 : 0 ≤ (exM u idx : Rat) / ((2 ^ 80 : Nat) : Rat):=by
+   rw [Rat.div_def]
+   exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos (by decide +kernel))
+ exact binomPMF_le_taylor_majorant hq (by decide) hl0 hl1 hx0
+   (ex_floor_bound u idx hidx) (ex_taylor89_bound u idx hidx)
+private theorem prices_endpoint_check_0 (t : Tier) (u : Owner) :
+   pricesCheck N_pad u.slot Y0 (exR u 0) (pricesTable t u)=true:=by
+ have h:=prices_endpoints_ok
+ cases t <;> cases u <;> simp only [Owner.slot,pricesTable]
+ · exact h.1
+ · exact h.2.2.1
+ · exact h.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.2.2.1
+private theorem prices_endpoint_check_t (t : Tier) (u : Owner) :
+   pricesCheck N_pad u.slot t.massFloor (exR u t.idx) (pricesTable t u)=true:=by
+ have h:=prices_endpoints_ok
+ cases t <;> cases u <;> simp only [Owner.slot,Tier.massFloor,Tier.idx,pricesTable]
+ · exact h.2.1
+ · exact h.2.2.2.1
+ · exact h.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.2.1
+ · exact h.2.2.2.2.2.2.2.2.2.2.2
+private theorem rat_div_antitone {a b c : Rat} (ha : 0 ≤ a) (hb : 0 < b) (hbc : b ≤ c) :
+    a / c ≤ a / b:=by
+  have hc : 0 < c:=by grind
+  have hcross : a * b ≤ a * c:=rat_mul_le_mul_of_nonneg_left ha hbc
+  have hm:=rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos (Rat.mul_pos hb hc)) hcross
+  have hb_ne : b ≠ 0:=rat_ne_zero_of_pos hb
+  have hc_ne : c ≠ 0:=rat_ne_zero_of_pos hc
+  have hL : a * b * (b * c)⁻¹ = a / c:=by
+    simp only [Rat.div_def,Rat.inv_mul_rev]
+    calc a * b * (c⁻¹ * b⁻¹) = a * (b * b⁻¹) * c⁻¹ := by grind
+      _=a * 1 * c⁻¹ := by rw [Rat.mul_inv_cancel _ hb_ne]
+      _=a * c⁻¹ := by grind
+  have hR : a * c * (b * c)⁻¹ = a / b:=by
+    simp only [Rat.div_def,Rat.inv_mul_rev]
+    calc a * c * (c⁻¹ * b⁻¹) = a * (c * c⁻¹) * b⁻¹ := by grind
+      _=a * 1 * b⁻¹ := by rw [Rat.mul_inv_cancel _ hc_ne]
+      _=a * b⁻¹ := by grind
+  rw [hL,hR] at hm
+  exact hm
+private theorem interval_floor_nat_lo (u : Owner) :
+   u.intervalFloor * Y0 ≤ N_pad * u.slot:=by
+ have h:=interval_and_tail_ok
+ cases u <;> simp only [Owner.intervalFloor,Owner.slot]
+ · exact h.1
+ · exact h.2.2.1
+ · exact h.2.2.2.2.1
+private theorem interval_floor_nat_hi (u : Owner) (t : Tier) :
+   N_pad * u.slot ≤ (u.intervalFloor + 1) * t.massFloor:=by
+ have h:=interval_and_tail_ok
+ have hy:=Y2_le_tier_massFloor t
+ have h1 : N_pad * u.slot ≤ (u.intervalFloor + 1) * Y2:=by
+   cases u <;> simp only [Owner.intervalFloor,Owner.slot]
+   · exact h.2.1
+   · exact h.2.2.2.1
+   · exact h.2.2.2.2.2.1
+ exact Nat.le_trans h1 (Nat.mul_le_mul_left _ hy)
+theorem binomPMF_le_archived_price (t : Tier) (u : Owner) {S : Rat}
+    (hS_lo : (t.massFloor : Rat) ≤ S) (hS_hi : S ≤ (Y0 : Rat))
+    {q : Nat} (hlo : 2 ≤ q) (hhi : q < 80) :
+    binomPMF N_pad ((u.slot : Rat) / S) q ≤
+    (((pricesTable t u).getD (q - 2) 0 : Nat) : Rat) / ((2 ^ 120 : Nat) : Rat):=by
+  have hY0_pos : (0 : Rat) < (Y0 : Rat):=Rat.natCast_pos.mpr Y0_pos
+  have hYt_pos : (0 : Rat) < (t.massFloor : Rat):=Rat.natCast_pos.mpr (tier_massFloor_pos t)
+  have hS_pos : 0 < S:=by grind
+  have hl_lo_pos : 0 < (u.slot : Rat) / (Y0 : Rat):=by
+    rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.natCast_pos.mpr (owner_slot_pos u)) (Rat.inv_pos.mpr hY0_pos)
+  have hl_lo_le : (u.slot : Rat) / (Y0 : Rat) ≤ (u.slot : Rat) / S :=
+    rat_div_antitone Rat.natCast_nonneg hS_pos hS_hi
+  have hl_hi_le : (u.slot : Rat) / S ≤ (u.slot : Rat) / (t.massFloor : Rat) :=
+    rat_div_antitone Rat.natCast_nonneg hYt_pos hS_lo
+  have hl_hi_lt1 : (u.slot : Rat) / (t.massFloor : Rat) < 1:=by
+    have hlt : (u.slot : Rat) < (t.massFloor : Rat):=by
+      have : u.slot < t.massFloor:=by
+        have h1:=owner_slot_le_36 u
+        have h2:=interval_and_tail_ok.2.2.2.2.2.2.2.2
+        have h3:=Y2_le_tier_massFloor t
+        omega
+      exact Rat.natCast_lt_natCast.mpr this
+    have hinv_pos : 0 < (t.massFloor : Rat)⁻¹ := Rat.inv_pos.mpr hYt_pos
+    have hm : (u.slot : Rat) * (t.massFloor : Rat)⁻¹ < (t.massFloor : Rat) * (t.massFloor : Rat)⁻¹ := by
+      have hdiff : 0 < ((t.massFloor : Rat) - (u.slot : Rat)) * (t.massFloor : Rat)⁻¹ :=
+        Rat.mul_pos (by grind) hinv_pos
+      grind
+    rw [Rat.mul_inv_cancel _ (rat_ne_zero_of_pos hYt_pos)] at hm
+    rw [Rat.div_def]
+    exact hm
+  have hk1 : (u.intervalFloor : Rat) ≤ (N_pad : Rat) * ((u.slot : Rat) / (Y0 : Rat)):=by
+    have hnat:=Rat.natCast_le_natCast.mpr (interval_floor_nat_lo u)
+    rw [Rat.natCast_mul,Rat.natCast_mul] at hnat
+    have hm:=rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hY0_pos) hnat
+    have hL : (u.intervalFloor : Rat) * (Y0 : Rat) * (Y0 : Rat)⁻¹ = (u.intervalFloor : Rat):=by
+      rw [Rat.mul_assoc,Rat.mul_inv_cancel _ (rat_ne_zero_of_pos hY0_pos),Rat.mul_one]
+    rw [hL] at hm
+    simp only [Rat.div_def]
+    grind
+  have hk2 : (N_pad : Rat) * ((u.slot : Rat) / (t.massFloor : Rat)) ≤ ((u.intervalFloor + 1 : Nat) : Rat):=by
+    have hnat:=Rat.natCast_le_natCast.mpr (interval_floor_nat_hi u t)
+    rw [Rat.natCast_mul,Rat.natCast_mul] at hnat
+    have hm:=rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hYt_pos) hnat
+    have hR : ((u.intervalFloor + 1 : Nat) : Rat) * (t.massFloor : Rat) * (t.massFloor : Rat)⁻¹ =
+        ((u.intervalFloor + 1 : Nat) : Rat):=by
+      rw [Rat.mul_assoc,Rat.mul_inv_cancel _ (rat_ne_zero_of_pos hYt_pos),Rat.mul_one]
+    rw [hR] at hm
+    simp only [Rat.div_def]
+    grind
+  have hB_lo : binomPMF N_pad ((u.slot : Rat) / (Y0 : Rat)) q ≤
+      (((pricesTable t u).getD (q - 2) 0 : Nat) : Rat) / ((2 ^ 120 : Nat) : Rat):=by
+    have h1:=binomPMF_endpoint_taylor u 0 (by decide) (by omega : q ≤ 128)
+    simp only [tierMassIdx] at h1
+    have h2:=pricesCheck_sound Y0_pos (prices_endpoint_check_0 t u) q hlo
+      (by rw [pricesTable_length]; omega)
+    grind
+  have hB_hi : binomPMF N_pad ((u.slot : Rat) / (t.massFloor : Rat)) q ≤
+      (((pricesTable t u).getD (q - 2) 0 : Nat) : Rat) / ((2 ^ 120 : Nat) : Rat):=by
+    have ht_eq : tierMassIdx t.idx=t.massFloor:=by cases t <;> rfl
+    have ht_idx : t.idx ≤ 2:=by cases t <;> decide
+    have h1:=binomPMF_endpoint_taylor u t.idx ht_idx (by omega : q ≤ 128)
+    rw [ht_eq] at h1
+    have h2:=pricesCheck_sound (tier_massFloor_pos t) (prices_endpoint_check_t t u) q hlo
+      (by rw [pricesTable_length]; omega)
+    grind
+  exact binomPMF_endpoint_bound (by unfold N_pad; omega) hl_lo_pos hl_lo_le hl_hi_le hl_hi_lt1
+    hk1 hk2 hB_lo hB_hi
+theorem archived_weight_dominates (t : Tier) (u : Owner) {S : Rat} {eligPos : Nat}
+    (hS_lo : (t.massFloor : Rat) ≤ S) (hS_hi : S ≤ (Y0 : Rat))
+    (hPos : eligPos ≤ u.fullPos) {q : Nat} (hlo : 2 ≤ q) (hhi : q < 80) :
+    0 ≤ ((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) * binomPMF N_pad ((u.slot : Rat) / S) q ∧
+    ((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) * binomPMF N_pad ((u.slot : Rat) / S) q ≤
+      archivedWeight t u q:=by
+  have hY0_pos : (0 : Rat) < (Y0 : Rat):=Rat.natCast_pos.mpr Y0_pos
+  have hYt_pos : (0 : Rat) < (t.massFloor : Rat):=Rat.natCast_pos.mpr (tier_massFloor_pos t)
+  have hS_pos : 0 < S:=by grind
+  have hl0 : 0 ≤ (u.slot : Rat) / S:=by
+    rw [Rat.div_def]
+    exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos hS_pos)
+  have hl1 : (u.slot : Rat) / S ≤ 1:=by
+    have hle : (u.slot : Rat) / S ≤ (u.slot : Rat) / (t.massFloor : Rat) :=
+      rat_div_antitone Rat.natCast_nonneg hYt_pos hS_lo
+    have hlt : (u.slot : Rat) / (t.massFloor : Rat) ≤ 1:=by
+      apply (rat_div_le_one_iff hYt_pos).mpr
+      have : u.slot ≤ t.massFloor:=by
+        have h1:=owner_slot_le_36 u
+        have h2:=interval_and_tail_ok.2.2.2.2.2.2.2.2
+        have h3:=Y2_le_tier_massFloor t
+        omega
+      exact Rat.natCast_le_natCast.mpr this
+    grind
+  have hpmf_nn : 0 ≤ binomPMF N_pad ((u.slot : Rat) / S) q:=binomPMF_nonneg N_pad hl0 hl1 q
+  have hshare_nn : 0 ≤ (eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat):=by
+    rw [Rat.div_def]
+    exact Rat.mul_nonneg (Rat.mul_nonneg Rat.natCast_nonneg Rat.natCast_nonneg)
+      (rat_inv_nonneg_of_pos hY0_pos)
+  have hshare_le : (eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat) ≤
+      (u.fullPos : Rat) * (u.slot : Rat) / (t.massFloor : Rat):=by
+    have hnum_le : (eligPos : Rat) * (u.slot : Rat) ≤ (u.fullPos : Rat) * (u.slot : Rat) :=
+      rat_mul_le_mul_of_nonneg_right Rat.natCast_nonneg (Rat.natCast_le_natCast.mpr hPos)
+    have h1 : (eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat) ≤
+        (u.fullPos : Rat) * (u.slot : Rat) / (Y0 : Rat):=by
+      rw [Rat.div_def,Rat.div_def]
+      exact rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hY0_pos) hnum_le
+    have h2 : (u.fullPos : Rat) * (u.slot : Rat) / (Y0 : Rat) ≤
+        (u.fullPos : Rat) * (u.slot : Rat) / (t.massFloor : Rat) :=
+      rat_div_antitone (Rat.mul_nonneg Rat.natCast_nonneg Rat.natCast_nonneg) hYt_pos
+        (Rat.natCast_le_natCast.mpr (tier_massFloor_le_Y0 t))
+    grind
+  have hpmf_le:=binomPMF_le_archived_price t u hS_lo hS_hi hlo hhi
+  constructor
+  · exact Rat.mul_nonneg hshare_nn hpmf_nn
+  · unfold archivedWeight
+    exact rat_mul_le_mul_both hshare_nn hshare_le hpmf_nn hpmf_le
+theorem archived_class_low_eq_natDot (t : Tier) (u : Owner) :
+  sumIco (fun q=>archivedWeight t u q * rowUpper u q) 2 80 =
+  (((u.fullPos * u.slot * natDot (rowSums u) (pricesTable t u) : Nat) : Rat) /
+   (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))):=by
+ have hpow420 : ((2 ^ 420 : Nat) : Rat)=((2 ^ 120 : Nat) : Rat) * ((2 ^ 300 : Nat) : Rat):=by
+  rw [← Rat.natCast_mul,← Nat.pow_add]
+ have hcongr :
+   sumIco (fun q=>archivedWeight t u q * rowUpper u q) 2 80 =
+   sumIco (fun q =>
+    ((u.fullPos : Rat) * (u.slot : Rat) / (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))) *
+    ((((rowSums u).getD (q - 2) 0 : Nat) : Rat) *
+     (((pricesTable t u).getD (q - 2) 0 : Nat) : Rat))) 2 80:=by
+  unfold sumIco
+  apply sumRange_congr
+  intro k _
+  unfold archivedWeight rowUpper
+  rw [hpow420]
+  simp only [Rat.div_def,Rat.inv_mul_rev]
+  grind
+ rw [hcongr,sumIco_mul_left]
+ have hlen : (rowSums u).length=(pricesTable t u).length:=by
+  rw [rowSums_length,pricesTable_length]
+ have h80 : (80 : Nat)=2 + (rowSums u).length:=by rw [rowSums_length]
+ rw [h80,sumIco_getD_mul_eq_natDot (rowSums u) (pricesTable t u) 2 hlen]
+ simp only [Rat.natCast_mul,Rat.div_def]
+ grind
+theorem class_tail_sum_le (t : Tier) (u : Owner) {S : Rat}
+    (hS_lo : (t.massFloor : Rat) ≤ S)
+    {f : Nat→ Rat} (hf : ∀ q,80 ≤ q→ q ≤ N_pad→ f q ≤ lastEdgeCap q) :
+    sumIco (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * f q) 80 (N_pad + 1) ≤
+    (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+      (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
+  have hYt_pos : (0 : Rat) < (t.massFloor : Rat):=Rat.natCast_pos.mpr (tier_massFloor_pos t)
+  have hY2_pos : (0 : Rat) < (Y2 : Rat):=Rat.natCast_pos.mpr (by have:=frozen_params_ok; omega)
+  have hS_pos : 0 < S:=by grind
+  have hl_pos : 0 < (u.slot : Rat) / S:=by
+    rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.natCast_pos.mpr (owner_slot_pos u)) (Rat.inv_pos.mpr hS_pos)
+  have hl_le_t : (u.slot : Rat) / S ≤ (u.slot : Rat) / (t.massFloor : Rat) :=
+    rat_div_antitone Rat.natCast_nonneg hYt_pos hS_lo
+  have hl_le_hi : (u.slot : Rat) / S ≤ (36 : Rat) / (Y2 : Rat):=by
+    have h1 : (u.slot : Rat) / (t.massFloor : Rat) ≤ (36 : Rat) / (t.massFloor : Rat):=by
+      rw [Rat.div_def,Rat.div_def]
+      exact rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hYt_pos)
+        (Rat.natCast_le_natCast.mpr (owner_slot_le_36 u))
+    have h2 : (36 : Rat) / (t.massFloor : Rat) ≤ (36 : Rat) / (Y2 : Rat) :=
+      rat_div_antitone (by decide +kernel) hY2_pos
+        (Rat.natCast_le_natCast.mpr (Y2_le_tier_massFloor t))
+    grind
+  have hl_hi_lt1 : (36 : Rat) / (Y2 : Rat) < 1:=by
+    have hlt : (36 : Rat) < (Y2 : Rat):=Rat.natCast_lt_natCast.mpr interval_and_tail_ok.2.2.2.2.2.2.2.2
+    have hinv_pos : 0 < (Y2 : Rat)⁻¹ := Rat.inv_pos.mpr hY2_pos
+    have hm : (36 : Rat) * (Y2 : Rat)⁻¹ < (Y2 : Rat) * (Y2 : Rat)⁻¹ := by
+      have : 0 < ((Y2 : Rat) - 36) * (Y2 : Rat)⁻¹ := Rat.mul_pos (by grind) hinv_pos
+      grind
+    rw [Rat.mul_inv_cancel _ (rat_ne_zero_of_pos hY2_pos)] at hm
+    rw [Rat.div_def]
+    exact hm
+  have hl_t_lt1 : (u.slot : Rat) / (t.massFloor : Rat) < 1:=by
+    have h1 : (u.slot : Rat) / (t.massFloor : Rat) ≤ (36 : Rat) / (Y2 : Rat):=by
+      have ha : (u.slot : Rat) / (t.massFloor : Rat) ≤ (36 : Rat) / (t.massFloor : Rat):=by
+        rw [Rat.div_def,Rat.div_def]
+        exact rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hYt_pos)
+          (Rat.natCast_le_natCast.mpr (owner_slot_le_36 u))
+      have hb : (36 : Rat) / (t.massFloor : Rat) ≤ (36 : Rat) / (Y2 : Rat) :=
+        rat_div_antitone (by decide +kernel) hY2_pos
+          (Rat.natCast_le_natCast.mpr (Y2_le_tier_massFloor t))
+      grind
+    grind
+  have hpeak80 : (N_pad : Rat) * ((u.slot : Rat) / (t.massFloor : Rat)) ≤ (80 : Rat):=by
+    have hnat : N_pad * u.slot ≤ 80 * t.massFloor:=by
+      have h1 : N_pad * u.slot ≤ N_pad * 36:=Nat.mul_le_mul_left _ (owner_slot_le_36 u)
+      have h2:=interval_and_tail_ok.2.2.2.2.2.2.2.1
+      have h3 : 80 * Y2 ≤ 80 * t.massFloor:=Nat.mul_le_mul_left _ (Y2_le_tier_massFloor t)
+      omega
+    have hrat:=Rat.natCast_le_natCast.mpr hnat
+    rw [Rat.natCast_mul,Rat.natCast_mul] at hrat
+    have hm:=rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hYt_pos) hrat
+    have hR : ((80 : Nat) : Rat) * (t.massFloor : Rat) * (t.massFloor : Rat)⁻¹ = (80 : Rat):=by
+      rw [Rat.mul_assoc,Rat.mul_inv_cancel _ (rat_ne_zero_of_pos hYt_pos),Rat.mul_one]
+      rfl
+    rw [hR] at hm
+    simp only [Rat.div_def]
+    grind
+  let A : Rat :=
+    (((N_pad : Rat) * ((u.slot : Rat) / (t.massFloor : Rat))) ^ 80 / (natFact 80 : Rat)) *
+      ((exR u t.idx : Rat) / ((2 ^ 160 : Nat) : Rat))
+  have hA_nn : 0 ≤ A:=by
+    apply Rat.mul_nonneg
+    · rw [Rat.div_def]
+      apply Rat.mul_nonneg
+      · exact rat_pow_nonneg (Rat.mul_nonneg Rat.natCast_nonneg
+          (by rw [Rat.div_def]; exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos hYt_pos))) 80
+      · exact rat_inv_nonneg_of_pos (Rat.natCast_pos.mpr (natFact_pos 80))
+    · rw [Rat.div_def]
+      exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos (by decide +kernel))
+  have hp80 : binomPMF N_pad ((u.slot : Rat) / S) 80 ≤ A:=by
+    have hinc := binomPMF_mono_inc (by unfold N_pad; omega : 80 ≤ N_pad)
+      hl_pos hl_le_t hl_t_lt1 hpeak80
+    have ht_eq : tierMassIdx t.idx=t.massFloor:=by cases t <;> rfl
+    have ht_idx : t.idx ≤ 2:=by cases t <;> decide
+    have htay:=binomPMF_endpoint_taylor u t.idx ht_idx (by decide : 80 ≤ 128)
+    rw [ht_eq] at htay
+    grind
+  have hratio_le :
+      ((N_pad - 80 : Nat) : Rat) / ((80 + 1 : Nat) : Rat) *
+        (((36 : Rat) / (Y2 : Rat)) / (1 - (36 : Rat) / (Y2 : Rat))) ≤ 1 / 5:=by
+    decide +kernel
+  have hstep : ∀ q,80 ≤ q→ q < N_pad→
+      binomPMF N_pad ((u.slot : Rat) / S) (q + 1) ≤
+      (1 / 5) * binomPMF N_pad ((u.slot : Rat) / S) q:=fun q hq _ =>
+    binomPMF_succ_ratio_le hq (by grind) hl_le_hi hl_hi_lt1 hratio_le (by decide +kernel)
+  have htail := last_edge_tail_bound (N := N_pad) (by unfold N_pad; omega) hA_nn hp80
+    (fun q _ _=>binomPMF_nonneg N_pad (by grind) (by grind) q) hstep hf
+  have hA_eq :
+      (1 / 80) * A =
+      (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
+    dsimp only [A]
+    rw [Rat.natCast_mul,rat_natCast_pow (N_pad * u.slot) 80,Rat.natCast_mul,
+        rat_mul_pow,rat_mul_pow,rat_div_pow]
+    exact rat_tail_reassoc _ _ _ _ _ _
+  rw [hA_eq] at htail
+  exact htail
+theorem classExtraCharge_le (t : Tier) (u : Owner) {S : Rat} {eligPos : Nat}
+    {extra : Nat→ Rat}
+    (hS_lo : (t.massFloor : Rat) ≤ S) (hS_hi : S ≤ (Y0 : Rat))
+    (hPos : eligPos ≤ u.fullPos)
+    (hBase0 : extra 0=0)
+    (hBase1 : extra 1=0)
+    (hLow : ∀ q,2 ≤ q→ q < 80→ 0 ≤ extra q∧extra q ≤ rowUpper u q)
+    (hTail : ∀ q,80 ≤ q→ q ≤ N_pad→ extra q ≤ lastEdgeCap q) :
+    Z_A150 * ((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+      sumRange (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * extra q) (N_pad + 1) ≤
+    Z_A150 * (((u.fullPos * u.slot * natDot (rowSums u) (pricesTable t u) : Nat) : Rat) /
+      (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))) +
+    Z_A150 * (((u.fullPos * u.slot * (N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+      (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
+  rw [sumRange_split_two_eighty _ N_pad (by unfold N_pad; omega)]
+  rw [hBase0,hBase1,rat_mul_zero_drop]
+  have hY0_pos : (0 : Rat) < (Y0 : Rat):=Rat.natCast_pos.mpr Y0_pos
+  have hYt_pos : (0 : Rat) < (t.massFloor : Rat):=Rat.natCast_pos.mpr (tier_massFloor_pos t)
+  have hshare_nn : 0 ≤ (eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat):=by
+    rw [Rat.div_def]
+    exact Rat.mul_nonneg (Rat.mul_nonneg Rat.natCast_nonneg Rat.natCast_nonneg)
+      (rat_inv_nonneg_of_pos hY0_pos)
+  have hshare_le : (eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat) ≤
+      (u.fullPos : Rat) * (u.slot : Rat) / (t.massFloor : Rat):=by
+    have hnum_le : (eligPos : Rat) * (u.slot : Rat) ≤ (u.fullPos : Rat) * (u.slot : Rat) :=
+      rat_mul_le_mul_of_nonneg_right Rat.natCast_nonneg (Rat.natCast_le_natCast.mpr hPos)
+    have h1 : (eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat) ≤
+        (u.fullPos : Rat) * (u.slot : Rat) / (Y0 : Rat):=by
+      rw [Rat.div_def,Rat.div_def]
+      exact rat_mul_le_mul_of_nonneg_right (rat_inv_nonneg_of_pos hY0_pos) hnum_le
+    have h2 : (u.fullPos : Rat) * (u.slot : Rat) / (Y0 : Rat) ≤
+        (u.fullPos : Rat) * (u.slot : Rat) / (t.massFloor : Rat) :=
+      rat_div_antitone (Rat.mul_nonneg Rat.natCast_nonneg Rat.natCast_nonneg) hYt_pos
+        (Rat.natCast_le_natCast.mpr (tier_massFloor_le_Y0 t))
+    grind
+  have hlow_part :
+      ((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+        sumIco (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * extra q) 2 80 ≤
+      (((u.fullPos * u.slot * natDot (rowSums u) (pricesTable t u) : Nat) : Rat) /
+        (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))):=by
+    rw [← sumIco_mul_left]
+    have hrew :
+        sumIco (fun q=>((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+          (binomPMF N_pad ((u.slot : Rat) / S) q * extra q)) 2 80 =
+        sumIco (fun q=>(((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+          binomPMF N_pad ((u.slot : Rat) / S) q) * extra q) 2 80:=by
+      unfold sumIco
+      apply sumRange_congr
+      intro _ _
+      grind
+    rw [hrew,← archived_class_low_eq_natDot]
+    exact sumIco_weighted_le_both
+      (fun q hlo hhi=>archived_weight_dominates t u hS_lo hS_hi hPos hlo hhi)
+      (fun q hlo hhi=>hLow q hlo hhi)
+  have htail_part :
+      ((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+        sumIco (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * extra q) 80 (N_pad + 1) ≤
+      (((u.fullPos * u.slot * (N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
+    have ht1:=class_tail_sum_le t u hS_lo hTail
+    have hstep1:=rat_mul_le_mul_of_nonneg_left hshare_nn ht1
+    have ht_rhs_nn : 0 ≤ (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
+      rw [Rat.div_def]
+      apply Rat.mul_nonneg Rat.natCast_nonneg
+      apply rat_inv_nonneg_of_pos
+      apply Rat.mul_pos
+      · apply Rat.mul_pos
+        · exact Rat.mul_pos (by decide +kernel) (by decide +kernel)
+        · exact Rat.natCast_pos.mpr (natFact_pos 80)
+      · exact rat_pow_pos hYt_pos 80
+    have hstep2:=rat_mul_le_mul_of_nonneg_right ht_rhs_nn hshare_le
+    have hcomb :
+        ((u.fullPos : Rat) * (u.slot : Rat) / (t.massFloor : Rat)) *
+          ((((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+            (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80)) =
+        (((u.fullPos * u.slot * (N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
+          (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
+      have hpow81 : (t.massFloor : Rat) ^ 81=(t.massFloor : Rat) ^ 80 * (t.massFloor : Rat) :=
+        Rat.pow_succ (t.massFloor : Rat) 80
+      rw [hpow81,
+          Rat.natCast_mul ((N_pad * u.slot) ^ 80) (exR u t.idx),
+          Rat.natCast_mul (u.fullPos * u.slot * (N_pad * u.slot) ^ 80) (exR u t.idx),
+          Rat.natCast_mul (u.fullPos * u.slot) ((N_pad * u.slot) ^ 80),
+          Rat.natCast_mul u.fullPos u.slot]
+      exact rat_tail_mul_share _ _ _ _ _ _ _ _
+    rw [hcomb] at hstep2
+    exact rat_le_trans hstep1 hstep2
+  exact rat_mul_add_le z_a150_nonneg hlow_part htail_part
+theorem tier_frozen_total_le (t : Tier) :
+   tierLowBound t + tierTailBound t ≤ t.displayUp18∧t.displayUp18 < t.alloc:=by
+ constructor
+ · unfold tierLowBound tierTailBound Z_A150 Tier.displayUp18
+   cases t
+   · exact cleared_total_le (tier_massFloor_pos .strong) tier1_total_nat_ok
+   · exact cleared_total_le (tier_massFloor_pos .weak) tier2_total_nat_ok
+ · cases t
+   · exact frozen_params_ok.2.2.2.2.2.2.1
+   · exact frozen_params_ok.2.2.2.2.2.2.2
+theorem totalExtraCharge_le_row (t : Tier) {S : Rat} {eligPos : Owner→ Nat}
+    {extra : Owner→ Nat→ Rat}
+    (hS_lo : (t.massFloor : Rat) ≤ S) (hS_hi : S ≤ (Y0 : Rat))
+    (hPos : ∀ u : Owner,eligPos u ≤ u.fullPos)
+    (hBase0 : ∀ u : Owner,extra u 0=0)
+    (hBase1 : ∀ u : Owner,extra u 1=0)
+    (hLow : ∀ u : Owner,∀ q,2 ≤ q→ q < 80→ 0 ≤ extra u q∧extra u q ≤ rowUpper u q)
+    (hTail : ∀ u : Owner,∀ q,80 ≤ q→ q ≤ N_pad→ extra u q ≤ lastEdgeCap q) :
+    totalExtraCharge S eligPos extra ≤ tierLowBound t + tierTailBound t ∧
+    totalExtraCharge S eligPos extra ≤ t.displayUp18 ∧
+    totalExtraCharge S eligPos extra < t.alloc:=by
+  have h16:=classExtraCharge_le t .u16 hS_lo hS_hi (hPos .u16)
+    (hBase0 .u16) (hBase1 .u16) (hLow .u16) (hTail .u16)
+  have h32:=classExtraCharge_le t .u32 hS_lo hS_hi (hPos .u32)
+    (hBase0 .u32) (hBase1 .u32) (hLow .u32) (hTail .u32)
+  have h64:=classExtraCharge_le t .u64 hS_lo hS_hi (hPos .u64)
+    (hBase0 .u64) (hBase1 .u64) (hLow .u64) (hTail .u64)
+  have hlow_sum :
+      Z_A150 * (((Owner.u16.fullPos * Owner.u16.slot *
+        natDot (rowSums .u16) (pricesTable t .u16) : Nat) : Rat) /
+        (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))) +
+      Z_A150 * (((Owner.u32.fullPos * Owner.u32.slot *
+        natDot (rowSums .u32) (pricesTable t .u32) : Nat) : Rat) /
+        (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))) +
+      Z_A150 * (((Owner.u64.fullPos * Owner.u64.slot *
+        natDot (rowSums .u64) (pricesTable t .u64) : Nat) : Rat) /
+        (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))) =
+      tierLowBound t:=by
+    unfold tierLowBound tierLowNum
+    rw [Rat.natCast_add,Rat.natCast_add]
+    exact rat_z_sum3 _ _ _ _ _
+  have htail_sum :
+      Z_A150 * (((Owner.u16.fullPos * Owner.u16.slot *
+        (N_pad * Owner.u16.slot) ^ 80 * exR .u16 t.idx : Nat) : Rat) /
+        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) +
+      Z_A150 * (((Owner.u32.fullPos * Owner.u32.slot *
+        (N_pad * Owner.u32.slot) ^ 80 * exR .u32 t.idx : Nat) : Rat) /
+        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) +
+      Z_A150 * (((Owner.u64.fullPos * Owner.u64.slot *
+        (N_pad * Owner.u64.slot) ^ 80 * exR .u64 t.idx : Nat) : Rat) /
+        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) =
+      tierTailBound t:=by
+    unfold tierTailBound tierTailNum
+    rw [Rat.natCast_add,Rat.natCast_add]
+    exact rat_z_sum3 _ _ _ _ _
+  have htot : totalExtraCharge S eligPos extra ≤ tierLowBound t + tierTailBound t:=by
+    unfold totalExtraCharge classExtraCharge
+    exact rat_add3_le_pair h16 h32 h64 hlow_sum htail_sum
+  have hf:=tier_frozen_total_le t
+  exact ⟨htot,rat_le_trans htot hf.1,rat_lt_of_le_of_lt (rat_le_trans htot hf.1) hf.2⟩
+private theorem ratSum_partition_owner {Pos : Type} (E : List Pos) (ownerOf : Pos→ Owner)
+    (f : Pos→ Rat) :
+    ratSum (E.map f) =
+    ratSum ((E.filter fun p=>ownerOf p == .u16).map f) +
+    ratSum ((E.filter fun p=>ownerOf p == .u32).map f) +
+    ratSum ((E.filter fun p=>ownerOf p == .u64).map f):=by
+  induction E with
+  | nil=>simp [ratSum]; grind
+  | cons p ps ih =>
+    simp only [List.map_cons,ratSum,List.filter_cons]
+    cases ownerOf p <;> simp only [beq_self_eq_true,if_true,List.map_cons,ratSum] <;> grind
+theorem per_position_extra_bound {Pos : Type} (t : Tier) (E : List Pos) (ownerOf : Pos→ Owner)
+    {S : Rat} {extraPos : Pos→ Nat→ Rat}
+    (hS_lo : (t.massFloor : Rat) ≤ S) (hS_hi : S ≤ (Y0 : Rat))
+    (hPos : ∀ u : Owner,(E.filter fun p=>ownerOf p == u).length ≤ u.fullPos)
+    (hBase0 : ∀ p ∈ E,extraPos p 0=0)
+    (hBase1 : ∀ p ∈ E,extraPos p 1=0)
+    (hLow : ∀ p ∈ E,∀ q,2 ≤ q→ q < 80→
+      0 ≤ extraPos p q∧extraPos p q ≤ rowUpper (ownerOf p) q)
+    (hTail : ∀ p ∈ E,∀ q,80 ≤ q→ q ≤ N_pad→ extraPos p q ≤ lastEdgeCap q) :
+    maskExtraCharge E ownerOf S extraPos ≤ t.displayUp18 ∧
+    maskExtraCharge E ownerOf S extraPos < t.alloc:=by
+  let satExtra : Owner → Nat → Rat := fun u q =>
+    if q < 2 then 0 else if q < 80 then rowUpper u q else lastEdgeCap q
+  let eligPos : Owner→ Nat:=fun u=>(E.filter fun p=>ownerOf p == u).length
+  have hY0_pos : (0 : Rat) < (Y0 : Rat):=Rat.natCast_pos.mpr Y0_pos
+  have hYt_pos : (0 : Rat) < (t.massFloor : Rat):=Rat.natCast_pos.mpr (tier_massFloor_pos t)
+  have hS_pos : 0 < S:=by grind
+  have hclass_le : ∀ u : Owner,
+      ratSum ((E.filter fun p=>ownerOf p == u).map fun p =>
+        Z_A150 * ((ownerOf p).slot : Rat) / (Y0 : Rat) *
+          sumRange (fun q=>binomPMF N_pad (((ownerOf p).slot : Rat) / S) q * extraPos p q)
+            (N_pad + 1)) ≤
+      classExtraCharge S eligPos satExtra u:=by
+    intro u
+    have hcoeff_nn : 0 ≤ Z_A150 * (u.slot : Rat) / (Y0 : Rat):=by
+      rw [Rat.div_def]
+      exact Rat.mul_nonneg (Rat.mul_nonneg z_a150_nonneg Rat.natCast_nonneg)
+        (rat_inv_nonneg_of_pos hY0_pos)
+    have hl0 : 0 ≤ (u.slot : Rat) / S:=by
+      rw [Rat.div_def]
+      exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos hS_pos)
+    have hl1 : (u.slot : Rat) / S ≤ 1:=by
+      have h1:=rat_div_antitone Rat.natCast_nonneg hYt_pos hS_lo (a:=(u.slot : Rat))
+      have h2 : (u.slot : Rat) / (t.massFloor : Rat) ≤ 1:=by
+        apply (rat_div_le_one_iff hYt_pos).mpr
+        have : u.slot ≤ t.massFloor:=by
+          have ha:=owner_slot_le_36 u
+          have hb:=interval_and_tail_ok.2.2.2.2.2.2.2.2
+          have hc:=Y2_le_tier_massFloor t
+          omega
+        exact Rat.natCast_le_natCast.mpr this
+      grind
+    have hpoint : ∀ p ∈ E.filter (fun p=>ownerOf p == u),
+        Z_A150 * ((ownerOf p).slot : Rat) / (Y0 : Rat) *
+          sumRange (fun q=>binomPMF N_pad (((ownerOf p).slot : Rat) / S) q * extraPos p q)
+            (N_pad + 1) ≤
+        Z_A150 * (u.slot : Rat) / (Y0 : Rat) *
+          sumRange (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * satExtra u q) (N_pad + 1):=by
+      intro p hp
+      have hp_mem : p ∈ E:=(List.mem_filter.mp hp).1
+      have hp_u : ownerOf p=u:=beq_iff_eq.mp (List.mem_filter.mp hp).2
+      rw [hp_u]
+      apply rat_mul_le_mul_of_nonneg_left hcoeff_nn
+      apply sumRange_le
+      intro q hq
+      apply rat_mul_le_mul_of_nonneg_left (binomPMF_nonneg N_pad hl0 hl1 q)
+      dsimp only [satExtra]
+      by_cases hq2 : q < 2
+      · rw [if_pos hq2]
+        have hcases : q=0∨q=1:=by omega
+        rcases hcases with rfl | rfl
+        · rw [hBase0 p hp_mem]; exact Rat.le_refl
+        · rw [hBase1 p hp_mem]; exact Rat.le_refl
+      · rw [if_neg hq2]
+        by_cases hq80 : q < 80
+        · rw [if_pos hq80]
+          have h:=(hLow p hp_mem q (by omega) hq80).2
+          rw [hp_u] at h
+          exact h
+        · rw [if_neg hq80]
+          exact hTail p hp_mem q (by omega) (by omega)
+    have hsum_le:=ratSum_map_le (E.filter fun p=>ownerOf p == u) _ _ hpoint
+    rw [ratSum_map_const] at hsum_le
+    unfold classExtraCharge
+    dsimp only [eligPos]
+    have heq :
+        ((E.filter fun p=>ownerOf p == u).length : Rat) *
+          (Z_A150 * (u.slot : Rat) / (Y0 : Rat) *
+            sumRange (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * satExtra u q)
+              (N_pad + 1)) =
+        Z_A150 * (((E.filter fun p=>ownerOf p == u).length : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
+          sumRange (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * satExtra u q)
+            (N_pad + 1):=by
+      simp only [Rat.div_def]
+      grind
+    rw [heq] at hsum_le
+    exact hsum_le
+  have hpart : maskExtraCharge E ownerOf S extraPos ≤ totalExtraCharge S eligPos satExtra:=by
+    unfold maskExtraCharge totalExtraCharge
+    rw [ratSum_partition_owner E ownerOf]
+    exact rat_add_le_add (rat_add_le_add (hclass_le .u16) (hclass_le .u32)) (hclass_le .u64)
+  have hsat:=totalExtraCharge_le_row t (S:=S) (eligPos:=eligPos) (extra:=satExtra)
+    hS_lo hS_hi hPos
+    (fun _=>rfl) (fun _=>rfl)
+    (fun u q hlo hhi=>by
+      dsimp only [satExtra]
+      rw [if_neg (by omega),if_pos hhi]
+      exact ⟨by unfold rowUpper; rw [Rat.div_def]; exact Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos (Rat.natCast_pos.mpr (Nat.pow_pos (a:=2) (n:=300) (by decide)))),Rat.le_refl⟩)
+    (fun u q hlo _=>by
+      dsimp only [satExtra]
+      rw [if_neg (by omega),if_neg (by omega)]
+      exact Rat.le_refl)
+  exact ⟨rat_le_trans hpart hsat.2.1,rat_lt_of_le_of_lt hpart hsat.2.2⟩
+def satExtra (u : Owner) (q : Nat) : Rat :=
+ if q < 2 then 0 else if q < 80 then rowUpper u q else lastEdgeCap q
+end A156.C4
+end
+section
+namespace A156.Bill17.Count
+inductive Kind where
+ | first | bulk | end_
+ deriving DecidableEq,Repr
+def kind (k : Nat) : Kind:=if k=0 then .end_ else if k=12 then .first else .bulk
+def table (tabs : WordTables) : Kind→ WordTable
+ | .first=>tabs.first
+ | .bulk=>tabs.bulk
+ | .end_=>tabs.end_
+theorem kind_table (tabs : WordTables) (k : Nat) :
+   table tabs (kind k)=stepKind tabs k:=by
+ unfold kind stepKind
+ split
+ · rfl
+ · split <;> rfl
+def matchRow (r : RawWordRow) (n k h i : Nat) (inc carry gap : Bool) : Bool :=
+ Nat.beq r.n n && Nat.beq r.k k && Nat.beq r.h h && Nat.beq r.i i &&
+ ((!Nat.beq r.inc 0) == inc) && ((!Nat.beq r.carry 0) == carry) &&
+ ((!Nat.beq r.gap 0) == gap)
+def moment (wt : WordTable) (n k h i : Nat) (inc carry gap tilted : Bool) : Nat :=
+ (wt.rows.map fun r ↦
+  if matchRow r n k h i inc carry gap then (if tilted then r.tilt else r.base) else 0).sum
+abbrev Counter:=Kind→ Nat→ Nat→ Nat→ Nat→ Bool→ Bool→ Bool→ Bool→ Nat
+def Certified (tabs : WordTables) (eval : Counter) : Prop :=
+ ∀ (u : Kind) (n k h i : Nat) (inc carry gap tilted : Bool),
+  n+k≤6→ h≤3→ i≤6→
+  eval u n k h i inc carry gap tilted ≤ moment (table tabs u) n k h i inc carry gap tilted
+end A156.Bill17.Count
+end
+section
+namespace A156.Rounds
+def bound (S M a : Nat) : Nat→ Nat
+ | 0=>S*a/M + 1
+ | n+1 => let b := bound S M a n
+          b*b/S + 1
+theorem square {S z x y w : Nat} (hs : 0 < S)
+    (h : S*y ≤ z*x) (h' : S*w ≤ z*y) :
+    S*w ≤ (z*z/S + 1)*x:=by
+  apply Nat.le_of_mul_le_mul_left _ hs
+  calc
+    _ ≤ S*(z*y):=Nat.mul_le_mul_left _ h'
+    _=z*(S*y):=by ac_rfl
+    _ ≤ z*(z*x):=Nat.mul_le_mul_left _ h
+    _=z*z*x:=(Nat.mul_assoc ..).symm
+    _ ≤ S*(z*z/S + 1)*x:=Nat.mul_le_mul_right _ (Nat.le_of_lt (Nat.lt_mul_div_succ _ hs))
+    _=_:=Nat.mul_assoc ..
+theorem blocks {S M a N : Nat} (hs : 0 < S) (hm : 0 < M) (m : Nat→ Nat)
+    (step : ∀ j < N,M * m (j+1) ≤ a * m j) (d i : Nat) (hi : i + 2^d ≤ N) :
+    S * m (i + 2^d) ≤ bound S M a d * m i:=by
+  induction d generalizing i with
+  | zero =>
+    rw [Nat.pow_zero] at hi ⊢
+    apply Nat.le_of_mul_le_mul_left _ hm
+    calc
+      _=S*(M*m (i+1)):=by ac_rfl
+      _ ≤ S*(a*m i):=Nat.mul_le_mul_left _ (step i hi)
+      _=S*a*m i:=(Nat.mul_assoc ..).symm
+      _ ≤ M*(S*a/M + 1)*m i:=Nat.mul_le_mul_right _ (Nat.le_of_lt (Nat.lt_mul_div_succ _ hm))
+      _=_:=by rw [bound,Nat.mul_assoc]
+  | succ d ih =>
+    rw [Nat.pow_succ,Nat.mul_two,← Nat.add_assoc] at hi ⊢
+    exact square hs (ih i (Nat.le_of_add_right_le hi)) (ih (i + 2^d) hi)
+theorem survive {S M a d t : Nat} (hs : 0 < S) (hm : 0 < M) (m : Nat→ Nat)
+    (step : ∀ j < 2^d,M * m (j+1) ≤ a * m j)
+    (price : 2^t * bound S M a d ≤ S) :
+    2^t * m (2^d) ≤ m 0:=by
+  have b:=blocks hs hm m step d 0 (by simp)
+  rw [Nat.zero_add] at b
+  apply Nat.le_of_mul_le_mul_left _ hs
+  calc
+    _=2^t * (S * m (2^d)):=by ac_rfl
+    _ ≤ 2^t * (bound S M a d * m 0):=Nat.mul_le_mul_left _ b
+    _=_:=(Nat.mul_assoc ..).symm
+    _ ≤ S * m 0:=Nat.mul_le_mul_right _ price
+end A156.Rounds
+end
+section
+namespace A156.Digest
+abbrev B₁ : Nat:=38495658240
+abbrev B₂ : Nat:=19770609664
+abbrev B₃ : Nat:=1301467648
+abbrev Q₁ : Nat:=29949390
+abbrev Q₂ : Nat:=29157459
+abbrev Q₃ : Nat:=885862592
+abbrev T : Nat:=114447
+abbrev K : Nat:=231819481980
+abbrev J : Nat:=9719153
+structure Cell where
+ r₁ : Fin B₁
+ r₂ : Fin B₂
+ r₃ : Fin B₃
+ trit : Fin 3
+ carry : Fin T
+structure Limbs where
+ f₁ : Nat
+ f₂ : Nat
+ f₃ : Nat
+def gate (v : Limbs) : Nat:=v.f₁ / B₁ * Q₃ + v.f₃ / B₃
+def Accepted (c : Cell) (v : Limbs) : Prop :=
+ v.f₁ < 2 ^ 60∧v.f₂ < 2 ^ 59∧v.f₃ < 2 ^ 60 ∧
+ v.f₁ / B₁ < Q₁ ∧ v.f₂ / B₂ < Q₂ ∧ v.f₃ / B₃ < Q₃ ∧
+ v.f₁ % B₁ = c.r₁.val∧v.f₂ % B₂ = c.r₂.val∧v.f₃ % B₃ = c.r₃.val ∧
+ gate v < K * T∧gate v % T=c.carry.val∧v.f₂ / B₂ % 3=c.trit.val
+abbrev Fiber (c : Cell):={v : Limbs // Accepted c v}
+abbrev Index:=Fin K × Fin J
+def fill (c : Cell) (i : Index) : Limbs :=
+ let g:=T * i.1.val + c.carry.val
+ ⟨B₁ * (g / Q₃) + c.r₁.val,B₂ * (3 * i.2.val + c.trit.val) + c.r₂.val,
+  B₃ * (g % Q₃) + c.r₃.val⟩
+theorem fill_accepted (c : Cell) (i : Index) : Accepted c (fill c i):=by
+ have ik : i.1.val < 231819481980:=i.1.isLt
+ have ij : i.2.val < 9719153:=i.2.isLt
+ have ic : c.carry.val < 114447:=c.carry.isLt
+ have ia : c.r₁.val < 38495658240:=c.r₁.isLt
+ have ib : c.r₂.val < 19770609664:=c.r₂.isLt
+ have id : c.r₃.val < 1301467648:=c.r₃.isLt
+ unfold Accepted gate
+ dsimp [fill,B₁,B₂,B₃,T,K,Q₁,Q₂,Q₃]
+ omega
+def toFiber (c : Cell) (i : Index) : Fiber c:=⟨fill c i,fill_accepted c i⟩
+def toIndex (c : Cell) (x : Fiber c) : Index:=by
+ have hx:=x.property
+ unfold Accepted at hx
+ refine (⟨gate x.val / T,?_⟩,⟨x.val.f₂ / B₂ / 3,?_⟩)
+ all_goals dsimp [T,Q₂,J,K,B₂] at *; omega
+theorem index_fill (c : Cell) (i : Index) : toIndex c (toFiber c i)=i:=by
+ have ic : c.carry.val < 114447:=c.carry.isLt
+ have ia : c.r₁.val < 38495658240:=c.r₁.isLt
+ have ib : c.r₂.val < 19770609664:=c.r₂.isLt
+ have id : c.r₃.val < 1301467648:=c.r₃.isLt
+ apply Prod.ext <;> apply Fin.ext
+ all_goals
+  dsimp [toIndex,toFiber,gate,fill,B₁,B₂,B₃,T,Q₃]
+  omega
+theorem fill_index (c : Cell) (x : Fiber c) : toFiber c (toIndex c x)=x:=by
+ obtain ⟨⟨u,v,w⟩,hx⟩:=x
+ apply Subtype.ext
+ unfold Accepted gate at hx
+ dsimp [toIndex,toFiber,gate,fill,B₁,B₂,B₃,T,Q₃]
+ congr 1
+ all_goals
+  dsimp [B₁,B₂,B₃,T,K,Q₁,Q₂,Q₃] at hx
+  omega
+end A156.Digest
+end
+section
+namespace A156.Geometry
+def norm (i s : Nat) : Nat:=(1027 * 2 ^ i * s) % 2053
+def unnorm (i x : Nat) : Nat:=(2 * 1027 ^ i * x) % 2053
+def entry (owner leaf : Nat) : Nat:=(2 * (64 * owner + leaf)) % 2053
+def physical (i s : Nat) (b : Fin 2) : Nat :=
+ (s + b.val * 1027 ^ i) % 2053
+def normalized (_i x : Nat) (b : Fin 2) : Nat:=(2 * x + b.val) % 2053
+theorem inverse_power (i : Nat) : (2 * 1027) ^ i % 2053=1:=by
+ rw [Nat.pow_mod,show 2 * 1027 % 2053=1 by decide,Nat.one_pow]
+theorem cancel (i s : Nat) : (2 * 1027) ^ i * s % 2053=s % 2053:=by
+ rw [Nat.mul_mod,inverse_power,Nat.one_mul,Nat.mod_mod]
+theorem inverse (i s : Nat) : unnorm i (norm i s)=s % 2053:=by
+ unfold unnorm norm
+ rw [Nat.mul_mod_mod,← cancel (i + 1) s]
+ congr 1
+ rw [Nat.pow_succ,Nat.mul_pow]
+ ac_rfl
+theorem same_site (i s t : Nat) : norm i s=norm i t ↔ s % 2053=t % 2053:=by
+ constructor
+ · intro h
+   rw [← inverse i s,← inverse i t,h]
+ · intro h
+   unfold norm
+   rw [← Nat.mul_mod_mod,h,Nat.mul_mod_mod]
+theorem start (o l : Nat) : norm 0 (entry o l)=(64 * o + l) % 2053:=by
+ unfold entry norm
+ rw [Nat.pow_zero,Nat.mul_one,Nat.mul_mod_mod,← Nat.mul_assoc,Nat.mul_comm 1027 2]
+ exact cancel 1 _
+theorem step (i s : Nat) (b : Fin 2) :
+  norm (i + 1) (physical i s b)=normalized i (norm i s) b:=by
+ have h : 1027 * 2 ^ (i + 1) * (s + b.val * 1027 ^ i) =
+   2 * (1027 * 2 ^ i * s) + (2 * 1027) ^ (i + 1) * b.val:=by
+  rw [Nat.mul_add,Nat.pow_succ,Nat.pow_succ,Nat.mul_pow]
+  congr 1 <;> ac_rfl
+ unfold norm physical normalized
+ rw [Nat.mul_mod_mod,h,Nat.add_mod,cancel,Nat.add_mod (2 * (_ % 2053)),
+  Nat.mul_mod_mod]
+abbrev Child:=Nat→ Nat→ Fin 2→ Nat
+abbrev Sites:=Nat→ Nat→ Prop
+def raw (child : Child) (P E : Sites) : Nat→ Nat→ Nat→ Prop
+ | 0,i,x=>P i x
+ | n + 1,i,x =>
+  P i x ∨ ∀ b,E i (child i x b)∨raw child P E n (i + 1) (child i x b)
+end A156.Geometry
+end
+section
+namespace A156.Partition
+open A156.Geometry
+structure Mark where
+ owner : Nat
+ leaf : Fin 64
+ site : Nat→ Nat
+ path : Nat→ Fin 2
+ rootRank : Nat→ Nat
+ rank : Nat→ Nat
+ bottom : Fin 2→ Nat
+ bounded : ∀ i,site i < 2053
+ start : site 0=(64 * owner + leaf.val) % 2053
+ follow : ∀ i,site (i+1)=normalized i (site i) (path i)
+def sib (h : Mark) (e : Nat) : Nat :=
+ (2 * h.site e + (1 - (h.path e).val)) % 2053
+abbrev Tape (q : Nat):=Fin q→ Mark
+variable {q : Nat} (H : Tape q) (t : Mark)
+def P (i y : Nat) : Prop := ∃ j,(H j).site i=y
+def E (i y : Nat) : Prop := ∃ j,sib (H j) i=y
+def R:=raw normalized (P H) (E H)
+def Private : Prop :=
+ ∀ k,∃ j,(H j).site 38=t.site 38∧t.bottom k ≤ (H j).bottom k
+def RingD (e : Nat) : Prop :=
+ P H (e+1) (sib t e) ∨ ∃ j,sib (H j) e=sib t e∧t.rank e ≤ (H j).rank e
+def Repair (e k : Nat) : Prop:=R H k (e+1) (sib t e)
+def RingT (e : Nat) : Prop:=RingD H t e∨Repair H t e (37-e)
+def branch (l : Fin 64) (d : Nat) : Nat:=l.val / 2^(5-d)
+def window (l : Fin 64) (d : Nat) (a : Fin 64) : Prop :=
+ a.val / 2^(6-d)=l.val / 2^(6-d)∧branch a d ≠ branch l d
+def Occupied (d : Nat) : Prop :=
+ ∃ j,(H j).owner=t.owner∧window t.leaf d (H j).leaf
+def RootD (d : Nat) : Prop :=
+ Occupied H t d ∨
+ ∃ j,(H j).owner=t.owner∧branch (H j).leaf d=branch t.leaf d ∧
+  t.rootRank d ≤ (H j).rootRank d
+def AtLeaf (l : Fin 64) : Nat:=(64 * t.owner + l.val) % 2053
+def Whole (d : Nat) : Prop := ∀ l,window t.leaf d l→ R H 38 0 (AtLeaf t l)
+def RootT (d : Nat) : Prop:=RootD H t d∨Whole H t d
+def RootOK : Prop := ∀ d,d < 6→ RootD H t d
+def RingOK : Prop := ∀ e,e < 38→ RingT H t e
+def Direct : Prop:=Private H t∧RootOK H t ∧ ∀ e,e < 38→ RingD H t e
+def Full : Prop:=Private H t∧(∀ d,d < 6→ RootT H t d)∧RingOK H t
+def Extra : Prop:=Full H t ∧ ¬Direct H t
+theorem direct_full : Direct H t→ Full H t:=by
+ rintro ⟨p,a,b⟩
+ exact ⟨p,fun d hd ↦ .inl (a d hd),fun e he ↦ .inl (b e he)⟩
+theorem empty (h : Full (q:=0) (fun i ↦ Fin.elim0 i) t) : False:=by
+ obtain ⟨j,_⟩:=h.1 0
+ exact Fin.elim0 j
+theorem raw_mono {n k i x : Nat} (hn : n ≤ k) (h : R H n i x) : R H k i x:=by
+  induction n generalizing i x k with
+  | zero =>
+    cases k with
+    | zero=>exact h
+    | succ k=>exact .inl h
+  | succ n ih =>
+    cases k with
+    | zero=>omega
+    | succ k =>
+      rcases h with a | b
+      · exact .inl a
+      · exact .inr fun bit ↦ (b bit).imp_right (ih (by omega))
+theorem one_children (h : Mark) (i y : Nat)
+   (hy : (sib h i=y∨h.site (i+1)=y)) :
+   (2*h.site i)%2053=y∨(2*h.site i+1)%2053=y:=by
+ rw [h.follow i] at hy
+ unfold sib normalized at hy
+ have bit : ∀ b : Fin 2,b.val=0∨b.val=1:=by decide
+ rcases bit (h.path i) with z | z
+ · simp only [z,Nat.add_zero,Nat.sub_zero] at hy
+   exact hy.symm
+ · simp only [z,Nat.sub_self,Nat.add_zero] at hy
+   exact hy
+theorem twice_unique {x y : Nat} (hx : x < 2053) (hy : y < 2053)
+    (e : (2*x)%2053=(2*y)%2053) : x=y:=by
+  have undo (z : Nat) : (1027 * ((2*z)%2053)) % 2053=z%2053:=by
+    rw [Nat.mul_mod_mod,← Nat.mul_assoc,Nat.mul_comm 1027 2]
+    exact cancel 1 _
+  have eq:=congrArg (fun r ↦ (1027*r)%2053) e
+  change (1027 * ((2*x)%2053)) % 2053=(1027 * ((2*y)%2053)) % 2053 at eq
+  rwa [undo,undo,Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt hy] at eq
+theorem one_raw (H : Tape 1) (n i x : Nat) (hx : x < 2053)
+   (h : R H n i x) : (H 0).site i=x:=by
+ have lone : ∀ j : Fin 1,j=0:=by decide
+ induction n generalizing i x with
+ | zero =>
+   obtain ⟨j,hj⟩:=h
+   rwa [lone j] at hj
+ | succ n ih =>
+   rcases h with ⟨j,hj⟩ | b
+   · rwa [lone j] at hj
+   have both (bit : Fin 2) :=
+     one_children (H 0) i (normalized i x bit) (by
+       rcases b bit with ⟨j,hj⟩ | z
+       · exact .inl (by rwa [lone j] at hj)
+       · exact .inr (ih _ _ (Nat.mod_lt _ (by decide)) z))
+   have a:=both 0
+   have c:=both 1
+   simp only [normalized,Fin.val_zero,Fin.val_one,Nat.add_zero] at a c
+   rcases a with a | a
+   · exact twice_unique ((H 0).bounded i) hx a
+   obtain ⟨k,l,ha⟩:=Nat.mod_eq_mod_iff.mp a
+   rcases c with c | c <;>
+     obtain ⟨u,v,hc⟩:=Nat.mod_eq_mod_iff.mp c <;> omega
+theorem same_owner_injective (l a : Fin 64)
+  (e : AtLeaf t l=AtLeaf t a) : l=a:=by
+ unfold AtLeaf at e
+ apply Fin.ext
+ omega
+def flipLeaf (d : Nat) (l : Fin 64) : Fin 64 :=
+ ⟨(l.val ^^^ 2^(5-d))%64,Nat.mod_lt _ (by decide)⟩
+theorem has_leaf (d : Nat) (hd : d < 6) (l : Fin 64) : window l d (flipLeaf d l):=by
+ have law : ∀ j : Fin 6,∀ a : Fin 64,
+   (flipLeaf j.val a).val / 2^(6-j.val)=a.val / 2^(6-j.val) ∧
+   branch (flipLeaf j.val a) j.val ≠ branch a j.val:=by
+  unfold branch
+  decide +kernel
+ exact law ⟨d,hd⟩ l
+theorem top_two (l : Fin 64) :
+   ∃ a b : Fin 64,a ≠ b∧window l 0 a∧window l 0 b:=by
+ by_cases h : l.val < 32
+ · refine ⟨32,33,by decide,?_,?_⟩ <;> simp [window,branch] <;> omega
+ · refine ⟨0,1,by decide,?_,?_⟩ <;> simp [window,branch] <;> omega
+theorem one_full (H : Tape 1) (h : Full H t) : Direct H t:=by
+ have lone : ∀ j : Fin 1,j=0:=by decide
+ have matchLeaf (d) (w : Whole H t d) (l) (hw : window t.leaf d l) :
+     (H 0).site 0=AtLeaf t l :=
+   one_raw H 38 0 _ (Nat.mod_lt _ (by decide)) (w l hw)
+ have same : (H 0).owner=t.owner:=by
+   rcases h.2.1 0 (by decide) with (⟨j,o,_⟩ | ⟨j,o,_⟩) | w
+   · rwa [lone j] at o
+   · rwa [lone j] at o
+   · obtain ⟨a,b,ne,ha,hb⟩:=top_two t.leaf
+     exact False.elim (ne (same_owner_injective t a b
+       ((matchLeaf 0 w a ha).symm.trans (matchLeaf 0 w b hb))))
+ refine ⟨h.1,?_,?_⟩
+ · intro d hd
+   rcases h.2.1 d hd with ok | w
+   · exact ok
+   have hw:=has_leaf d hd t.leaf
+   have eq:=matchLeaf d w _ hw
+   rw [(H 0).start,same] at eq
+   have hl:=same_owner_injective t (H 0).leaf _ eq
+   exact .inl ⟨0,same,hl.symm ▸ hw⟩
+ · intro e he
+   rcases h.2.2 e he with ok | z
+   · exact ok
+   exact .inl ⟨0,one_raw H _ _ _ (Nat.mod_lt _ (by decide)) z⟩
+end A156.Partition
+end
+section
+noncomputable section
+namespace A156.Tail
+open A156.C4
+open scoped Classical
+theorem ind_and (P Q : Prop) : ind (P∧Q)=ind P * ind Q:=by
+ by_cases p : P <;> simp [ind,p,Rat.one_mul,Rat.zero_mul]
+namespace Mean
+variable {A : Type} (a : Mean A)
+def iid : (q : Nat)→ Mean (Fin q→ A)
+ | 0=>point (fun i ↦ Fin.elim0 i)
+ | q+1=>a.bind fun x ↦ (iid q).bind fun xs ↦ point (Fin.cases x xs)
+theorem iid_one {q : Nat} (i : Fin q) (f : A→ Rat) :
+    (a.iid q).run (fun h ↦ f (h i))=a.run f:=by
+  induction q with
+  | zero=>exact Fin.elim0 i
+  | succ q ih =>
+    cases i using Fin.cases with
+    | zero=>simp only [iid,bind,point,Fin.cases_zero,Mean.const]
+    | succ i=>simp only [iid,bind,point,Fin.cases_succ,Mean.const,ih i]
+theorem iid_two {q : Nat} (i j : Fin q) (ne : i ≠ j) (f g : A→ Rat) :
+    (a.iid q).run (fun h ↦ f (h i) * g (h j))=a.run f * a.run g:=by
+  induction q with
+  | zero=>exact Fin.elim0 i
+  | succ q ih =>
+    cases i using Fin.cases <;> cases j using Fin.cases
+    · exact False.elim (ne rfl)
+    · simp only [iid,bind,point,Fin.cases_zero,Fin.cases_succ,Mean.scale,
+        Mean.iid_one,Mean.right]
+    · simp only [iid,bind,point,Fin.cases_zero,Fin.cases_succ,Mean.right,
+        Mean.iid_one,Mean.scale]
+    · rename_i i j
+      have h:=ih i j (fun e ↦ ne (congrArg Fin.succ e))
+      simp only [iid,bind,point,Fin.cases_succ,h,Mean.const]
+theorem pair {q : Nat} (i j : Fin q) (ne : i ≠ j) (P Q : A→ Prop) :
+    (a.iid q).prob (fun h ↦ P (h i)∧Q (h j))=a.prob P * a.prob Q:=by
+  simp only [prob,ind_and]
+  exact a.iid_two i j ne (fun x ↦ ind (P x)) (fun x ↦ ind (Q x))
+end Mean
+end A156.Tail
+end
+end
+section
+namespace A156.Frozen
+def big (parts : List Nat) : Nat :=
+ parts.foldl (fun x y ↦ x * 10^54 + y) 0
+def s : Rat:=412 * 22 * 42
+def n : Rat:=2^40 + 2^31 + 2^20
+def z : Rat:=0x12feb25a0b32f38b84f6d515ef42a0e4f7 / 4194304
+def Y0 : Rat:=2826625351680
+def Y1 : Rat:=2826571050756
+def Y2 : Rat:=2787157849860
+def ratio : Rat:=231819481980 / 240304369818
+def strike : Rat:=128 / 152 + 1 / 2^52
+def price : Rat:=1803447120 / 2^34
+def gs : Rat:=4967 / 100000
+def gw : Rat:=1 / 5
+def capMean : Rat :=
+ ((big
+   [0x1b936bb13ebb1e92310760344227e7dca1fa2600d2,
+    0x3e6299d95935e4d2c175aec1143d81631b2047bbefd1d,
+    0x9dd04f9005a6d32bf3be2e895ca17feac062c8a5db610,
+    0x4e8463cf872cac1ad67c340350a085d0bbfa831d21957,
+    0x49d0c88cb10cfc96d545634ac88acf3bb08fddff95b06,
+    0x1ba0c399d70bf984a8099a1db930893088bb5bad5e207]) : Nat) /
+ ((big
+   [0x5816ab1c023338bd1747005029efd5c7cf90409929,
+    0x58bc4422c26ece955aee4cbde60b9033da395ffe9ad23,
+    0x79f42dffc1ff65e53e8785cb38e9bae5e77fdac1957d5,
+    0x57d391a0afe21a877b2600abaa67a194cc600d9fa0292,
+    0x1fb04a7b817053a6a07df81ea187a0f1e12fd74dbbd61,
+    0x313b4f26d266499f4f05b9a71c8b255c0000000000000]) : Nat)
+def feeBase : Rat :=
+ ((big
+   [0x1b9390da0059b486eeae132359685ea1928d305625,
+    0x78b96187fd527921450a7288e49ac0d50b1e32e9390c9,
+    0x583e1b5a646bc1a3566c7313e72df30e8232636da69a6,
+    0x3d8b15a47c84d1e786ca7c92a3ec592b6976226968933,
+    0x7b1ce5d17df60abc68aee294a7a016f31bc5770749bc0,
+    0x700cfbb31cbea5090d01f334dd27c50888bb5bad5e207]) : Nat) /
+ ((big
+   [0x5816ab1c023338bd1747005029efd5c7cf90409929,
+    0x58bc4422c26ece955aee4cbde60b9033da395ffe9ad23,
+    0x79f42dffc1ff65e53e8785cb38e9bae5e77fdac1957d5,
+    0x57d391a0afe21a877b2600abaa67a194cc600d9fa0292,
+    0x1fb04a7b817053a6a07df81ea187a0f1e12fd74dbbd61,
+    0x313b4f26d266499f4f05b9a71c8b255c0000000000000]) : Nat)
+def ms : Rat :=
+ (0xa0cf5532cb47b9e0b0670c9 : Nat) /
+ (0x200000000000000000000000 : Nat)
+def mw : Rat :=
+ (0x2c6c2de7d388d660b68359d : Nat) /
+ (0x80000000000000000000000 : Nat)
+def loss : Rat :=
+ ((big
+   [7,0x106fe74de71169d47a839e875a3822411eaf784cca50b,
+    0x65fa4fe8491f5c8839be8f2b498d2f92649181d974a3e,
+    0x7c83b83f0e454821461efa5fcd2b6a96e18c718a6b109,
+    0x2f64d4582d31afe6303ee2b1fe0b73535bcfd46f3a9b3,
+    0x70dc13f26edef96046c691d78e29483c5b274d9b115b9,
+    0x74540a605f3f72a48a3f1580951d06bebd4a264c55800,
+    0x9223a6059d429b5f00574a281aafb1c6967516606555f,
+    0x547f4eda18147d4bb05a0e675719f51a184d23234210d,
+    0x7794f9e64c88155d2ddd9d0f244567030c298f4520f45,
+    0x2f254866094ade899181c27dd020700824a78d6e99584,
+    0x27760e6f0017a4f16081cbdbc6ceecfba32a5f8e6f6c0,
+    0x43efa5f7c3fbdf902a1dda0de8bc79f0421f6b10c2403,
+    0x61bab54f6fed5fbfd2013cced1be04d4783ac2ec28049,
+    0x1c0cce2ca0368972e6617ce88f13f2717230f47ec197d,
+    0x3c65a65ee01d36cc16865343c5e8938925432554e0d8b,
+    0x462edbd18082b5aaae39608721e7ff6ce75b04628e2cf,
+    0x432a106dd055ed27ef07980ae5d900767a3cadf54daa7,
+    0x849b966e48556716e5825f74dc2e050e46384408c73ba,
+    0x566ea5b8a9c6a841adac583450a926348b2c71290999d,
+    0x4215def26f150067cce0e5841aefccf55d88a84f62270,
+    0x6cff03d427064752f4f4ed666fb28e161225fede39662,
+    0x58f4c684b9110c8a4e33a99b7e2e8bea42a6dd7a36788,
+    0x7e02ee002a44d1024d2977e959ea1c9d697b09d52fa92,
+    0x6f7dfc5ced51128961319b33185d4c7c48424e4af3b27,
+    0x3a4b16f739a4c8b497088b44a2717432b2a6725032d60,
+    0xa18d00f862b1b4fb9a66bee6dbcd635bfa44fa0e19d93,
+    0x837c2f637c7c7502c02c35eb75d36e4c27e5df7dadcda,
+    0xfb8fb167dd393304c7cb65e92f0a842e241287ed051c,
+    0xa6b17344039c4799d2380730a8546c95f8d127567c470,
+    0x21585c927caeb83b4becd8dcc0c72dd2b75366574f185,
+    0x958a6f1cb6a6200483d4b7d02428b0c05da989c020fe,
+    0x259e137d17ff93ed25dddbbfc826b8b35bd00c14b2c2d,
+    0x311378ede4c5bf2e01d9a43917ccb395992ad95352d14,
+    0xd9f22805ae8dc0ff099d8558772dd9e7184c872d28d,
+    0x6aaf844e7c55060edcc3668f821044afcd8194b530fd7]) : Nat) /
+ ((big
+   [5071,0x4dc42647f36b1181df57320466b2a0dbedd99a9e417a,
+    0x9a6393ec1196913f6b5f5f3691e9f930afc0a345d73ae,
+    0x5344fad7f4e67c08e074c708d229c3bf5fbe9ed39a39e,
+    0x6c90ecaa850787fe12faf91f98f3d10a2769195875fdd,
+    0x8d50a326a89120ea82dd171d0e38164c2bdc1b50ccd6a,
+    0x628f588d4ff77565db716c9453b0f0dd31db3b227cca7,
+    0x822670ba5f10979173d28b31486c247c4db6f247aab47,
+    0x31eceb6976ae4e1e0c0f928149e91d6f2e1932a019762,
+    0x727ebe01e9f2e648bc03d1562a6f2f30994f3fb999aaa,
+    0x24d1928b53f2265768a148810db8ed31910bdb22bd84b,
+    0x59a6f57938705db41bd1fe8ac0ee09a8c712e95bf1910,
+    0x7a1d4c011c82c597850e1309f9fbceee435f9748b7031,
+    0x2efae2f531f37172f40c0b239da5aee4e9b2794d9fde0,
+    0x312ed44b9875ccc61f4d94fe0a3b479ded7dc4aa8636,
+    0xa2e5c838876b2edf3c83d4a66c12d1844a9b25dc5e310,
+    0x2dc66bf5dc8d90911c6f5c8cdf15845ec0bc945fae844,
+    0x219b123c73fd0b3b5b6fb08dc31f722f8b170349e98b1,
+    0x1f408be4cca9bc09b78f7e5a3175ad9a170e6c3199d0f,
+    0x1d7b7fa8e402d03b9ef4d86dfaee840ab01b0c1806dec,
+    0x5d756ebbb4f65b60d8c3292f33d3d2e221c6cfe90b001,
+    0x727effa2c1fd8ad673428192c25b05ea6e9522fae19cd,
+    0x8b80c6cddd3662a93c8847cd529bdf3d4d2e2d6c3e75e,
+    0x5998449acd9f58c076f8df8f2078fae227af8a8c308c2,
+    0x93bad145e76e5e1adbd53b17d318608f51681bb65ea45,
+    0x88aa4e176e62f67668397bbc7765022ae474f43f46551,
+    0x3f025cab4306c6e01a092dab8de3bb2d538f2687eb2c8,
+    0x3349e39aa3e6a126cf221315e57be783f64f464de5ab2,
+    0x656c1c0372906cfb7c8c2a393baa1002a1b55bb358bd7,
+    0x18c85505da0298be9dff3b51f490e31662b203ef6a52f,
+    0xa67240e75dc5877120ba865197f397c598702318d4278,
+    0x386000e14b2007480b275731de63020c30f0894ae50e1,
+    0x48e5667757484c3f2516c68e984cbfefa0b385be6f388,
+    0x946342702f9def9ec814e5076e712bc9bd5a545d65125,
+    0x181172dbf54f857c766bfdfc677f8a9d1f4339a7e9085,
+    0x5c89bd9cfce4f6a0bb4c3bad7d2ff04c0000000000000]) : Nat)
+def foreignHalf : Rat :=
+ ((big
+   [7140497177341,0x579209df9877188a2c0f4ab9e2c23ca1f4eb29e8213b3,
+    0x93f38d6a4a10652411743f73c186e7697bf8cb21c7a2,
+    0x8ee77c5d381d8adf60bf0db5a7390e7e642e943a19170,
+    0x373f948b620722e8ac5e40d81f764bf449b4cbd23db1b,
+    0x4f4a81013802ea2fda6c8b3766629f15241cf9c63c6c8,
+    0x8ab73b1d4f636e6e28476c16685511e1d38c2068262c2,
+    0x228234c12246c342d3192051cb905033d21b3595e451b,
+    0x983fc792abe3f1b0a8758a362cd45f6e8b0e4a9120063,
+    0x61cd25ace8baad7167c9c0cd99b1c46c979a03f6a5114,
+    0x2a37a037ae2842bd497279ecbe7054a1bb95f7e2d715c,
+    0x2c127caed3dd8da9c39a12df9827a5345b991fdadf281,
+    0x2b513140e9f2ef9f0b03bbcf825702f5345c7274f7f32,
+    0xaa039672a8800a645ca94a3d5588f8eebed2c83967b8,
+    0x77a05f099bfe03e4781540e2b79cd44e756eb29b53de1,
+    0x3b33ab4c303c542900ab9ac47983dd4bf622548f37002,
+    0x648358d3efee58a0c3feb2a346c69acb4cd885eca0a09,
+    0x2d57d00343efdd0949e83708473511f866e34d1192f0c,
+    0x34a701ec1a040741d2ba85dd19e3fe618c508dbabdc2e,
+    0x122285958c5f1d4fa9f49a626481d5aa03eff01b82de9,
+    0x9a977c5eb4ede28c00ebb81eef7e46adc16c0e740840d,
+    0x35e9d9cce1a25677e245546ec7614c734e4ab95faae48,
+    0x7297f6b2252e67828de7b5187716673d7f20342ea8701,
+    0x64b4233181366e69685b00c01299b9004a5ddaf2a725a,
+    0x4f562a8a57a793cbd32e238cb4ac1f4a71b6446be8e30,
+    0x934f461b6480054f16ff3d880e92776d89d4a6f57d87f,
+    0x5ec95129d516e9f4713ff7ce7ae75fb7ecaea6f640551,
+    0x833156411b81cfd50c2340f3b506d6055d4bb821ff41e,
+    0x72d72c4b79a625851f67283794dfb67c6e4bfa86cee0c,
+    0x3b188ed06328630321a9ce037daf431a00f3cbd0e1968,
+    0x84f1f6e95aab19080cc3e5cc61a820a644e54e488dfce,
+    0x71fd635dc89c5d4ef998b41e2a4e987b2bca44559ce0c,
+    0x193801c60e3cfad28a3d9fe5735df51e509a08c211663]) : Nat) /
+ ((big
+   [559168100900674,0x549763361ee0f24c76da094472ca5acf36e3fcc1e8cf2,
+    0x221d882ea8e32cb015edeaee6ec4afdfeb51468baa63f,
+    0x3c6091090c849e06cf12a082ec4511737dc4f89ba538b,
+    0x571a2af6c0b0818b213effc0fc3b3a676ff4f166bd080,
+    0x81278630f002eb216e13ca8995a3466ffaaf5bcec5204,
+    0x64f795b5c101411816042b947e63d4931cd52942f0bde,
+    0x5d215e0ebab1c905d138fa95e261821fb50bcff53f063,
+    0x9400b7238c44982dc0aa1a00169ffadebc8c730c623b8,
+    0x39e48132b212bb6e9159def5f557f83e6e80a14c303dc,
+    0xa650e1644329c80546a2f9a25df35396843687f1820ea,
+    0x14e7a7e965144000726b8b1ee96a575e0e2d03cd4aa06,
+    0x81aca6606b60d896290310556c22cdc1285eca6c7206d,
+    0x62e0c7c3b6a36dce24e1dea0eab4755f71b09de36e3da,
+    0xa64afade82b06805cb51119ab1b335ce46a8dff9d347b,
+    0x39dd3e0fa9ccd868aa95247d2f4e74c251f3e3e26d7fc,
+    0xa00508f27efa17a2f20fe85ef7391f40d42fd7503647d,
+    0x579f6285fcfc4009cd8594db9ceaab351378a729d549c,
+    0x5efb588c0e4874f9a84f98f67ea34dfe96884ac7526ee,
+    0x5bde4989b22b3c88ecd74fcd7ecc42a35c127a2f9bdc4,
+    0xdd588bf0781e0a619fa683653d6b3f94c8e470b54ad9,
+    0x610fb5f3731831717089f0bdf1aa39060be19643c4efa,
+    0xa0062bd9d56274ad274fa18cb97599ac53871a0912b1,
+    0x232231a6d59a1d313c36eabd63fc3e76f118bcd5f169,
+    0x5e8852b577a41c22ad1ecdb8316cc5edc7a14f65baaf,
+    0xa477f11c9a4d3ab44b5b4c874b8180af956931494f860,
+    0x5484df790133fe7d89effbcae7882bcee1013c408e711,
+    0x5f5cf2cf8cde5657a8570dbd596cbc2c3773883f0e945,
+    0x4258b289d2b5a717a4260036de45598e69f6837a5fb8b,
+    0xc8ee9675e4e7f3d8404b1dfae356b1180c10dcdf45c9,
+    0xa4848476e3de114cc9dcef4640ed3590be51216bb85ac,
+    0x4b2d5252831cdbd3691cd2ef0c792a00c90c91a61a768,
+    0x790ab9128031ac9987b5ce0190854d600000000000000]) : Nat)
+def foreignRoot : Rat :=
+ ((big
+   [4123166942821,0x65b51b2e6506298cd67b847e954ea3f0a395b8a2593b7,
+    0x10f79e5eeb49e44f8e68d29e8a0539cb7d389a731e95b,
+    0x77a05d13a4fb6117b946a3c94204dadb74953119505dc,
+    0x2ad7388cdd9836b13441e86d07fbdd530a87c6ba10a91,
+    0x9f8e372c8fbeffe9412f32d7db80d138ca5c78b4493a0,
+    0x946bfd99b7f19c674b9e77e4342099c61af66d0687232,
+    0x425d4a3a855be11637189344e739713c4919671922382,
+    0x23cb6f197eb77616e5347caf46058d5acd0c6702437ed,
+    0x879a34c79f1e79d6285231cbff9be319c06189b704dbe,
+    0x36f072de52f2154169b8ba46bd8979d8386da9b7d5370,
+    0x2fb261888cfcab0c17f46d93291b6f6159c36fe4e6190,
+    0x8dbd59f482922d63dc6aebff0c0e0ebec2d6cdcb89262,
+    0x8c77b8eaae576a390594a234d52471e9a225fe5663519,
+    0x3b11cc369115cabc45200aa802ee9f9abc5f5a7f8f33a,
+    0x1283abd6b9800ca86d2b261a81e95d123cd1ffe937963,
+    0x2101b2a0f0d64252e5229abf28f2093ed8d69ea8da297,
+    0x65b0c34a781d55ce98c4b00303a67b34b844659dd013b,
+    0x32fcf04c6cda208c5d21790f36c3c3fce7f37d3b38ac7,
+    0x8bfbb9450bf48cdc86a5123f45359bb065f9686308997,
+    0x2ab2f624bad50d5589f59603d097197ea690a5ce54875,
+    0x44068ba6dece07ff85396ff17904d40ab8489669380f3,
+    0xe469c1d3faf40d4ab9175995d9e26a981efe43ea5d2f,
+    0x15618f2ec4306057dd3e49b3981103f7308337d97e27b,
+    0x40e93dfdd664401cb5843a1d0c64bffb7e78eebae0467,
+    0x8052d56d4fae8a75cfc6b728e0e84ec5ffbea30f78a0c,
+    0x4df314a8bb53d28335c51ccf4856d6250f6a14edccea2,
+    0x1a32e5142223b453006df366dcf4c154ddf8ad1453c33,
+    0x3ebaee85c04239925643c612855dfdc747986ee385d55,
+    0x383bdf5a20e4484e9708cf5d1aa93516e15f30b6cac6,
+    0x592cff0213ca311340a1adf6260fd56c18b22cd8ed69e,
+    0x240210c2c1e8ba419fd637d5110b7a401ca6e2223d13b,
+    0x96cedbe626e45a81509cf38a258a5b6bc1075b4fd677f]) : Nat) /
+ ((big
+   [0x7f23de0187d0a,0x44514572ee6f08ea84703a50c59b8f4db8ff307a33c8,
+    0x887620baa38cb2c057b7abb9bb12bf7fad451a2ea98fd,
+    0x4a7607e38bc40bc9a2b9f15551ac6ca9f713e26e94e2e,
+    0xe503359b6252d8951dadd97321d3755bfd3c59af4203,
+    0xf796401cd206790eb9d780338558e53eabd6f3b14812,
+    0x45c5de55b7682bbd24ef8ce53abfa0047354a50bc2f7a,
+    0x266cffb99e2a4b7411c2c8eacab65636d42f3fd4fc18f,
+    0x5ade27cc3e271bc235f6b5dd3c48600ef231cc3188ee1,
+    0x4085c88a21fc8168abd6eb2175f807d5ba028530c0f73,
+    0xa41ed0cf19bbdb204dda34665995c2ee10da1fc6083a8,
+    0x539e9fa594510001c9ae2c7ba5a95d7838b40f352a81b,
+    0x118de4bfba981d63d75a8f329253ab98a17b29b1c81b6,
+    0x3d6aa68d8df0de9560665916ec022335c6c2778db8f6b,
+    0xa40736b817d65b2260929447a8954bcd1aa37fe74d1ed,
+    0x4068bbfe00e4f55110c4013e5dd1f9e547cf8f89b5ff3,
+    0x8aef6f0808fd1996fb8def58beacf19750bf5d40d91f6,
+    0x10651196a754278402f53201b4dafa8c4de29ca755272,
+    0x2dd4e9aeec84fb436e1d426d3bbd85b25a212b1d49bba,
+    0x2160ada57c101980803c1dc93c6158457049e8be6f710,
+    0x375622fc1e07829867e9a0d94f5acfe532391c2d52b66,
+    0x36265f4c7fc3ed228f06a18b07d931d02f86590f13be8,
+    0x28018af675589d2b49d3e8632e5d666b14e1c68244ac4,
+    0x8c88c69b566874c4f0dbaaf58ff0f9dbc462f357c5a4,
+    0x17a214ad5de90708ab47b36e0c5b317b71e853d96eabf,
+    0x9cbb0fb07649a5dc60bb7ffa0fce775255a4c5253e182,
+    0x3fb0562b8332152f49ecdbedf50fcf38404f10239c46,
+    0x2f5b52bce6dc80bb6e3b1588a6e33e68ddce20fc3a515,
+    0x62568de6a488300cf707702519ad8d15a7da0de97ee2c,
+    0x323ba59d7939fcf61012c77eb8d5ac4603043737d1727,
+    0x9ced5d199c8d003e5ac20af5e57d4ad6f94485aee16b1,
+    0x85a90d09662502fc0ae2bb05d27ccedf2432469869da2,
+    0x96126bc8b429d9c2ebb61699834583380000000000000]) : Nat)
+def margin : Rat:=strike / ratio - capMean + price
+theorem margin_pos : 0 < margin := by decide +kernel
+def dot (p w : List Nat) : Nat :=
+ ((p.zip w).map (fun t ↦ t.1*t.2)).sum
+def density : Rat:=1 + 1/2^80
+def factor : Rat:=density * (1 + 5/2^24)
+def add : Rat:=2^127 * (density*4/(s*2^160) + 1/(s*2^145))
+def hit : Rat:=strike * (foreignHalf / 2 + foreignRoot)
+def raw (mu gap y : Rat) : Rat :=
+ let a:=Y0*(mu+gap)/(y*z)
+ a*(a+36/y)
+def small (g beta : Rat) : Rat :=
+ 1/2^12 + 1/(s*2^240) + (2^173*beta/(s*n)) * raw ms g Y1
+def large (g : Rat) : Rat :=
+ (1+2^31)/2^70 + 1/2^336 + 2^132 * raw ms g Y1
+def rate (g beta : Rat) : Rat :=
+ add + factor * (strike + ratio*(price+g+loss) + hit + max (small g beta) (large g))
+theorem paid :
+  0 < hit∧hit < 6930000000000000/10^18 ∧
+  2^173 * (2:Rat)^21 / (s*n)=2^174/(s*1050625) ∧
+  raw mw gw Y2 < 5 * raw ms gs Y1∧ratio*(mw+gw) < 2*strike ∧
+  small gs (2^21) > large gs:=by
+ decide +kernel
+def alt : Rat:=4983 / 100000
+end A156.Frozen
+end
+

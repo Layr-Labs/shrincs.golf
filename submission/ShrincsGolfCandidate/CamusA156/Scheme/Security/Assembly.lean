@@ -17,7 +17,7 @@ open ShrincsGolf OracleComp A156.Images A156.Yukon A156.DirectMeter
 attribute [local irreducible] keygenImage verifyImage A156.Trace.play A156.Port.reference
 def installed (s : Riscv.Image):=impl keygenImage s verifyImage
 def candidate (s : Riscv.Image):=submitted (installed s)
-theorem signature_size (s : Riscv.Image) : (candidate s).sizes.signature=2747:=rfl
+theorem signature_size (s : Riscv.Image) : (candidate s).sizes.signature=2746:=rfl
 def GenSimulation := ∀ sk,Agrees keygenImage (.keygen sk)
 def VerifySimulation := ∀ m pk sig,Agrees verifyImage (.verify m pk sig)
 def SignSimulation (s : Riscv.Image) := ∀ sk m,Agrees s (.sign sk m)

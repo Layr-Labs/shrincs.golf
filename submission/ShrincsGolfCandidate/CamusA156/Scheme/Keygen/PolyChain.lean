@@ -1536,8 +1536,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-def src : Word:=word 0xfce3f8
-def dst : Word:=word 0xfce350
+def src : Word:=word 0xfcd3f8
+def dst : Word:=word 0xfcd350
 def cells (h t : Nat) (xs : List Node) : List Word :=
  word h :: word t :: payloadWords xs
 theorem cells_value (h t : Nat) (xs : List Node) (bh : h < 2^64) :
@@ -1741,7 +1741,7 @@ structure Layout (z : Site) (s : MachineState) (lf j : Nat) (xs : List Node) : P
  leaf : s.getReg .x6=fld lf 16
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=156
+ divisor : s.getReg (divReg z)=152
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  absorbed : 15 ≤ j→ Rows z s xs

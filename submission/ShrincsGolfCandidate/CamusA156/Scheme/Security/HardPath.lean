@@ -885,8 +885,11 @@ def folded (p : Position) (l : Layer) (es : List Node) (j i : Nat) (x : Node) : 
  let a:=lengthAt l - 7
  let m:=2*((w-1-i)%((a+1)/2))
  circuit 1 l.val (treeAt p l) (leafAt p l) j i [x,es.getD m 0,es.getD (m+1) 0]
+def phased (p : Position) (l : Layer) (es ms : List Node) (j i : Nat) (x : Node) : Query :=
+ let z:=endPair l es ms i
+ circuit 1 l.val (treeAt p l) (leafAt p l) j i [x,z.1,z.2]
 def compress (p : Position) (l : Layer) (ys : List Node) : Query :=
- circuit 2 l.val (treeAt p l) (leafAt p l) 0 0 ys
+ circuit (Bills.leafKind l) l.val (treeAt p l) (leafAt p l) 0 0 ys
 def suffixes (v : CodecValue) (l : Layer) (mk : Nat→ Nat→ Node→ Query) :
   List Nat→ Nat→ Job (List Node)
  | [],_ => .done []
@@ -896,8 +899,9 @@ def suffixes (v : CodecValue) (l : Layer) (mk : Nat→ Nat→ Node→ Query) :
 def leaf (p : Position) (v : CodecValue) (l : Layer) (ds : List Nat) : Job Node :=
  let a:=lengthAt l - 7
  link (suffixes v l (basic p l) (ds.take a) 0) fun es =>
- link (suffixes v l (folded p l es) (ds.drop a) a) fun ys =>
-  Fts.step120 (compress p l ys)
+ link (suffixes v l (folded p l es) ((ds.drop a).take (midCount l)) a) fun ms =>
+ link (suffixes v l (phased p l es ms) ((ds.drop a).drop (midCount l)) (a+midCount l)) fun zs =>
+ Fts.step120 (compress p l (if l=3 then ms else zs))
 def climb (p : Position) (v : CodecValue) (l : Layer) :
   Nat→ Nat→ Nat→ Nat→ Node→ Job Node
  | 0,_,_,_,x => .done x
@@ -973,8 +977,10 @@ def merges : Nat→ Nat→ Nat→ List Addr
 def leafTape (p : Position) (l : Layer) (ds : List Nat) :=
  let a:=lengthAt l - 7
  let i:=leafAt p l
- chains l 0 i 1 (ds.take a) 0 ++ chains l 1 i 3 (ds.drop a) a ++
-  [⟨2,i,0,0,(ds.drop a).length⟩]
+ let m:=(ds.drop a).take (midCount l)
+ let z:=(ds.drop a).drop (midCount l)
+ chains l 0 i 1 (ds.take a) 0 ++ chains l 1 i 3 m a ++ chains l 1 i 3 z (a+midCount l) ++
+  [⟨Bills.leafKind l,i,0,0,(if l=3 then m.length else z.length)⟩]
 def pathTape (p : Position) (v : CodecValue) (l : Layer) : List Addr :=
  let k:=startHeight p l
  let i:=index p l
@@ -1021,6 +1027,11 @@ theorem schedule_kinds (p : Position) (v : CodecValue) (l : Layer) (ds : List Na
  have eq : Bills.height p l - 1=(pathLen p l - 2) + 1:=by rw [←height]; omega
  simp only [schedule,leafTape,pathTape,List.map_append,List.map_cons,List.map_nil,chain_kinds,
   merge_kinds,Bills.pathKinds,eq,List.replicate_succ]
+ have z:=congrArg List.sum (List.take_append_drop (midCount l) (ds.drop (lengthAt l - 7)))
+ rw [List.sum_append] at z
+ simp only [List.append_assoc,List.singleton_append]
+ rw [←List.append_assoc (List.replicate (((ds.drop (lengthAt l-7)).take (midCount l)).sum) 1),
+  List.replicate_append_replicate,z]
 end A156.Frozen.HT
 end
 section
@@ -1095,16 +1106,27 @@ theorem folded_form (es : List Node) : Form p l 1 3 (folded p l es):=by
  intro j i x
  let m:=2*((alphabet l - 1 - 1 - i)%((lengthAt l - 7+1)/2))
  exact ⟨[x,es.getD m 0,es.getD (m+1) 0],rfl,rfl⟩
+theorem phased_form (es ms : List Node) : Form p l 1 3 (phased p l es ms):=by
+ intro j i x
+ let z:=endPair l es ms i
+ exact ⟨[x,z.1,z.2],rfl,rfl⟩
 theorem leaf_order (ds : List Nat) :
   Ordered p l (play h (leaf p v l ds)).1 (leafTape p l ds):=by
  let a:=lengthAt l - 7
+ let m:=(ds.drop a).take (midCount l)
+ let z:=(ds.drop a).drop (midCount l)
  have c:=suffix_order p l h v 0 1 _ (basic_form p l) (ds.take a) 0
- have d (es : List Node):=suffix_order p l h v 1 3 _ (folded_form p l es) (ds.drop a) a
- simp only [leaf,play_link,leafTape,List.append_assoc]
- refine c.1.append (Ordered.append (d _).1 ?_)
  let es:=(play h (suffixes v l (basic p l) (ds.take a) 0)).2
- let ts:=(play h (suffixes v l (folded p l es) (ds.drop a) a)).2
- exact .cons ⟨2,leafAt p l,0,0,(ds.drop a).length⟩ ts (h (compress p l ts)) (d es).2 .nil
+ have d:=suffix_order p l h v 1 3 _ (folded_form p l es) m a
+ let ms:=(play h (suffixes v l (folded p l es) m a)).2
+ have e:=suffix_order p l h v 1 3 _ (phased_form p l es ms) z (a+midCount l)
+ let zs:=(play h (suffixes v l (phased p l es ms) z (a+midCount l))).2
+ let ts:=if l=3 then ms else zs
+ have len : ts.length=(if l=3 then m.length else z.length):=by
+   unfold ts; split; exact d.2; exact e.2
+ simp only [leaf,play_link,leafTape,List.append_assoc]
+ refine c.1.append (Ordered.append d.1 (Ordered.append e.1 ?_))
+ exact .cons ⟨Bills.leafKind l,leafAt p l,0,0,_⟩ ts (h (compress p l ts)) len .nil
 theorem climb_order (n j k i : Nat) (x : Node) :
   Ordered p l (play h (climb p v l n j k i x)).1 (merges n k i):=by
  induction n generalizing j k i x with
@@ -1189,7 +1211,7 @@ theorem slot_spec (p : Position) (l : Layer) (j : Nat) (hj : j < width p l) :
  obtain ⟨h,b,f⟩:=(slot_geometry (f1 p) (f3 p)).2.2.2.2.2 l
  exact ⟨by omega,f ⟨j,by omega⟩ hj⟩
 theorem pair_splice (x y : Node)
-  (small : y.toNat < 156 * 2^120) (same : y.toNat % 2^19=x.toNat % 2^19) :
+  (small : y.toNat < 152 * 2^120) (same : y.toNat % 2^19=x.toNat % 2^19) :
   topJoin (y.toNat/2^19) x=y :=
  BitVec.eq_of_toNat_eq (Route156.top_roundtrip y.toNat x.toNat small same).2
 theorem key_bits : mBit 3 1=19:=rfl
@@ -1218,7 +1240,7 @@ def width (p : Position):=sent (f1 p) (f3 p)
 def middle (p : Position) (o : Openings) (j : Nat) :=
  (pathNode o j).toNat % 2^120 / 2^(b p j)
 def stream (p : Position) (o : Openings) :=
- BitVec.ofNat 4128 (chunks (width p) (middle p o) 36)
+ BitVec.ofNat 4126 (chunks (width p) (middle p o) 36)
 def source (o : Openings) : Slot→ Nat
  | .top=>(last o).toNat / 2^19
  | .layer0=>(first o 0).toNat
@@ -1263,7 +1285,7 @@ theorem stream_nat :
   (stream p o).toNat=chunks (width p) (middle p o) 36:=by
  unfold stream
  rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt]
- have size : offset (width p) 36=4128:=(Route156.shape (f1 p) (f3 p)).2.1
+ have size : offset (width p) 36=4126:=(Route156.shape (f1 p) (f3 p)).2.1
  rw [← size]
  exact chunks_lt _ (middle_lt o p)
 theorem extract {j : Nat} (hj : j < 36) :
@@ -1271,18 +1293,18 @@ theorem extract {j : Nat} (hj : j < 36) :
   rw [BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,stream_nat]
   exact chunk 36 j hj (middle_lt o p)
 theorem chainAt {i : Nat} (hi : i < 132)
-    (bound : (chainNode o i).toNat < 156*2^121) :
+    (bound : (chainNode o i).toNat < 152*2^121) :
     Fts.chainAt (value r d o) i=chainNode o i:=by
   rw [Fts.chainAt,dif_pos hi]
   apply BitVec.eq_of_toNat_eq
   rw [(Fts.chainNode_toNat _ _).1]
-  have ok : (chainNode o i).toNat < 2^121*156:=by omega
+  have ok : (chainNode o i).toNat < 2^121*152:=by omega
   exact (Codec.Split.fromFin_value _).trans (small_val ok)
 theorem high {j : Nat} (hj : j < 36)
-    (bound : (pathNode o j).toNat < 156*2^120) :
+    (bound : (pathNode o j).toNat < 152*2^120) :
     Fts.matchedHigh (value r d o) j=(pathNode o j).toNat / 2^120:=by
   rw [Fts.matchedHigh,dif_pos hj]
-  exact small_val (r:=156) (hr:=by decide) (Nat.div_lt_of_lt_mul (by omega))
+  exact small_val (r:=152) (hr:=by decide) (Nat.div_lt_of_lt_mul (by omega))
 theorem merge (x cur : Node) {k : Nat} (hk : k ≤ 120)
     (e : agree k cur x=true) :
     BitVec.ofNat 129 (x.toNat / 2^120 * 2^120 + x.toNat % 2^120 / 2^k * 2^k +
@@ -1292,7 +1314,7 @@ theorem merge (x cur : Node) {k : Nat} (hk : k ≤ 120)
     exact beq_iff_eq.mp e
   rw [mid,Nat.add_assoc,Nat.div_add_mod',Nat.div_add_mod',BitVec.ofNat_toNat,BitVec.setWidth_eq]
 theorem sibAt {j : Nat} (hj : j < 36) (cur : Node)
-    (bound : (pathNode o j).toNat < 156*2^120)
+    (bound : (pathNode o j).toNat < 152*2^120)
     (e : agree (b d.pos j) cur (pathNode o j)=true) :
     Fts.sibAt d.pos (value r d o) j cur=pathNode o j:=by
   change BitVec.ofNat 129 (Fts.matchedHigh (value r d o) j * 2^120 +
@@ -1314,7 +1336,7 @@ theorem owner_nonce (h : o.fts.nonce < R 4) :
   (value r d o).nonces.n4.val=o.fts.nonce:=Nat.mod_eq_of_lt h
 theorem layer_source (l : Layer) : source o (layerSlot l)=(first o l).toNat:=by
  rcases HT.four_layers l with rfl|rfl|rfl|rfl <;> rfl
-theorem layer_cap (l : Layer) : Codec.cap (layerSlot l)=156*2^120:=by
+theorem layer_cap (l : Layer) : Codec.cap (layerSlot l)=152*2^120:=by
  rcases HT.four_layers l with rfl|rfl|rfl|rfl <;> rfl
 theorem joinAt_source (s : Slot) (h : source o s < Codec.cap s) :
   joinAt (value r d o) s (source o s % Codec.carryRad s)=source o s:=by
@@ -1326,7 +1348,7 @@ theorem joinAt_source (s : Slot) (h : source o s < Codec.cap s) :
  rw [e] at j
  exact j
 theorem joined_layer (l : Layer) (z : Answer)
-   (smallNode : (first o l).toNat < 156*2^120)
+   (smallNode : (first o l).toNat < 152*2^120)
    (take : judge l (first o l) z = .take) :
    validLayer (value r d o) l z ∧
    BitVec.ofNat 129 (joinAt (value r d o) (layerSlot l) (grant l z))=first o l:=by
@@ -1338,14 +1360,14 @@ theorem joined_layer (l : Layer) (z : Answer)
    exact smallNode
  · rw [h,BitVec.ofNat_toNat,BitVec.setWidth_eq]
 theorem joined_top (z : Answer) (cut : cutOK z)
-  (highBound : (last o).toNat < 156*2^120)
+  (highBound : (last o).toNat < 152*2^120)
   (same : (carry z).val=(last o).toNat / 2^19 % Codec.carryRad .top) :
   validTop (value r d o) z ∧
   joinAt (value r d o) .top (carry z).val=(last o).toNat / 2^19 ∧
   ∀ cur,agree 19 cur (last o)=true→
    HT.topJoin (joinAt (value r d o) .top (carry z).val) cur=last o:=by
  have bound : source o .top < Codec.cap .top:=by
-  change (last o).toNat / 2^19 < 156*2^101
+  change (last o).toNat / 2^19 < 152*2^101
   omega
  have eq:=joinAt_source r d o .top bound
  change (carry z).val=source o .top % Codec.carryRad .top at same
@@ -1427,7 +1449,7 @@ theorem layer_chain (h : ChainShape o) (l : Layer) {i : Nat} (hi : i < lengthAt 
   exact e
 theorem read_layer_chain (r : Salt) (d : Draw) (h : ChainShape o)
   (l : Layer) {i : Nat} (hi : i < lengthAt l)
-  (bound : ((rowAt o l).chains.getD i 0).toNat < 156*2^121) :
+  (bound : ((rowAt o l).chains.getD i 0).toNat < 152*2^121) :
   Fts.chainAt (value r d o) (HT.base l + i)=(rowAt o l).chains.getD i 0:=by
  have e:=layer_chain h l hi
  rw [← e] at bound ⊢
@@ -1462,7 +1484,7 @@ theorem path_at (h : PathShape p o) (l : Layer) {i : Nat} (hi : i < HT.width p l
   exact e
 theorem read_layer (r : Salt) (d : Draw) (h : PathShape d.pos o) (l : Layer)
   {i : Nat} (hi : i < HT.width d.pos l) (cur : Node)
-  (bound : ((rowAt o l).siblings.getD (i+1) 0).toNat < 156*2^120)
+  (bound : ((rowAt o l).siblings.getD (i+1) 0).toNat < 152*2^120)
   (agreeAt : agree (if i=0 then 0 else mBit l.val (HT.pathLen d.pos l - (i+1)))
    cur ((rowAt o l).siblings.getD (i+1) 0)=true) :
   Fts.sibAt d.pos (value r d o) (HT.laySlot d.pos l + i) cur =
@@ -1554,7 +1576,7 @@ theorem issued (sig : Signature)
     real_chains _ _ _ _ _,bytes,congrArg Codec.emit bytes⟩
 theorem emitted (sig : Signature)
    (win : (play h (signFull pack sk m)).2=some sig) :
-   (Codec.emit sig).length=2747 ∧
+   (Codec.emit sig).length=2746 ∧
    ∃ v,Codec.decodeBytes (Codec.emit sig)=some v∧Codec.encode v=sig ∧
      Codec.encodeBytes v=Codec.emit sig:=by
  obtain ⟨rs,pick,r,z,xs,_,_,_,_,_,_,eq,bytes⟩:=issued h sk m sig win
@@ -1562,11 +1584,11 @@ theorem emitted (sig : Signature)
    _,Codec.accepted_bytes.mpr bytes,eq,bytes⟩
 theorem inspect_eq (u : Verifier) (pk : Key) (sig : Signature) :
   inspectBytes u pk m (Codec.emit sig)=verify u pk m sig:=by
- have len : (Codec.emit sig).length=2747:=Codec.octets_length _ _
+ have len : (Codec.emit sig).length=2746:=Codec.octets_length _ _
  rw [inspectBytes,Codec.decodeBytes,if_pos len,Codec.load_emit,verify]
 theorem canonical (u : Verifier) (pk : Key) (bs : List UInt8)
    (accept : (play h (inspectBytes u pk m bs)).2=true) :
-   bs.length=2747 ∧ ∃ v,Codec.decodeBytes bs=some v∧Codec.encodeBytes v=bs ∧
+   bs.length=2746 ∧ ∃ v,Codec.decodeBytes bs=some v∧Codec.encodeBytes v=bs ∧
      ∀ ys,Codec.decodeBytes ys=some v→ ys=bs:=by
  cases e : Codec.decodeBytes bs with
  | none =>
@@ -1584,7 +1606,7 @@ open A156.Flow A156.Sampling A156.Window A156.Paid A156.Trace
 open A156.Codec (CodecValue)
 theorem accepted_bytes (h : World) (pk : Key) (m : Message) (bs : List UInt8)
   (ok : (play h (inspectBytes verifier pk m bs)).2=true) :
-  bs.length=2747 ∧ ∃ v a b c d final,
+  bs.length=2746 ∧ ∃ v a b c d final,
    Codec.decodeBytes bs=some v∧Codec.encodeBytes v=bs ∧
    Flow.joined h m v a b c d∧pkOf (h (rootKey final))=pk ∧
    ∀ ys,Codec.decodeBytes ys=some v→ ys=bs:=by
@@ -1634,7 +1656,7 @@ open A156.Codec (CodecValue)
 theorem verifier_contract : Bills.Contract .exact verifier:=by
  constructor
  · intro d v h
-   have eq : Bills.ftsPrice d.pos=547 + Fts.uLog d.pos:=by
+   have eq : Bills.ftsPrice d.pos=542 + Fts.uLog d.pos:=by
      have hu:=Fts.uLog_bounds d.pos
      unfold Bills.ftsPrice Fts.uLog at *
      omega
@@ -1649,12 +1671,12 @@ theorem verifier_contract : Bills.Contract .exact verifier:=by
    exact prices
 theorem verify_cost (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (verify verifier pk m sig)).1
-  log.length ≤ 2249∧blocks log ≤ 2253 :=
+  log.length ≤ 2251∧blocks log ≤ 2252 :=
  Bills.all_inputs verifier_contract h pk m sig
 theorem accepted_cost (h : World) (pk : Key) (m : Message) (sig : Signature)
   (ok : (play h (verify verifier pk m sig)).2=true) :
   let log:=(play h (verify verifier pk m sig)).1
-  log.length=2249∧blocks log=2253 :=
+  log.length=2251∧blocks log=2252 :=
  Bills.accepted_exact verifier_contract h pk m sig ok
 theorem layer_safe (v : CodecValue) (p : Position) (top : Nat) (l : Layer)
    (pair : Pair) (next : Pair→ Job Bool) (safe : ∀ x,Reads NoPrf (next x)) :
@@ -1739,26 +1761,26 @@ theorem replay_cut (co : Correspond h step mk) (n d : Nat) (hd : d ≤ n) (x : N
  have e:=walk_cut co (n-d) d 0 x
  rw [Nat.sub_add_cancel hd,Nat.zero_add] at e
  exact e
-theorem head_small (v lf j : Nat) : (start v lf j).toNat < 156 * 2^121:=by
+theorem head_small (v lf j : Nat) : (start v lf j).toNat < 152 * 2^121:=by
  have q : poly (22*(lf%4)+j+1) 9 v < prime:=by
   rw [poly]
   exact Nat.mod_lt _ (by decide)
- have cap : prime < 156 * 2^121:=by decide +kernel
+ have cap : prime < 152 * 2^121:=by decide +kernel
  unfold start
  rw [BitVec.toNat_ofNat]
  exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (Nat.lt_trans q cap)
-theorem project_small (a : Answer) : (project 121 a).toNat < 156 * 2^121:=by
+theorem project_small (a : Answer) : (project 121 a).toNat < 152 * 2^121:=by
  unfold project
  rw [BitVec.toNat_ofNat]
  apply Nat.lt_of_le_of_lt (Nat.mod_le _ _)
  have hlo : a.toNat%2^121 < 2^121:=Nat.mod_lt _ (by decide)
- have hhi : (a.toNat/2^128%2^64%156 + 1) * 2^121 ≤ 156 * 2^121 :=
+ have hhi : (a.toNat/2^128%2^64%152 + 1) * 2^121 ≤ 152 * 2^121 :=
   Nat.mul_le_mul_right _ (Nat.mod_lt _ (by decide))
  rw [Nat.add_mul,Nat.one_mul] at hhi
  exact Nat.lt_of_lt_of_le (by rw [Nat.add_comm]; exact Nat.add_lt_add_left hlo _) hhi
 theorem opened_small (co : Correspond h step mk) (n i d : Nat) (x : Node)
-  (hx : x.toNat < 156 * 2^121) :
-  (opened (eval h (walk step n i x)) n d).toNat < 156 * 2^121:=by
+  (hx : x.toNat < 152 * 2^121) :
+  (opened (eval h (walk step n i x)) n d).toNat < 152 * 2^121:=by
  unfold opened eval
  generalize eq : n-d=a
  clear eq
@@ -1796,13 +1818,24 @@ theorem high_same (es : List Node) (j : Nat) :
  fun _ _=>rfl
 def init (j : Nat):=start c (leafAt p l) j
 def lows := (List.range' 0 (lengthAt l - 7)).map (rowsAt h l (lowStep p l) (init p l c))
-def highs :=
+def lastStep (es ms : List Node) (j i : Nat) (x : Node) : CoreJob Node :=
+ let z:=endPair l es ms i
+ hash 121 1 l.val (treeAt p l) (leafAt p l) j i [x,z.1,z.2]
+theorem last_same (es ms : List Node) (j : Nat) :
+  Correspond h (lastStep p l es ms j) (phased p l es ms j) := fun _ _=>rfl
+def mids :=
  let es:=(lows h p l c).map History.finish
- (List.range' (lengthAt l - 7) 7).map (rowsAt h l (highStep p l es) (init p l c))
+ (List.range' (lengthAt l - 7) (midCount l)).map (rowsAt h l (highStep p l es) (init p l c))
+def ends :=
+ let es:=(lows h p l c).map History.finish
+ let ms:=(mids h p l c).map History.finish
+ (List.range' (lengthAt l - 7 + midCount l) (endCount l)).map
+    (rowsAt h l (lastStep p l es ms) (init p l c))
+def highs := mids h p l c ++ ends h p l c
 def row:=eval h (fullLeaf l (treeAt p l) (leafAt p l) c)
 theorem row_eq : row h p l c =
-  ⟨project 120 (h (compress p l ((highs h p l c).map History.finish))),
-   lows h p l c ++ highs h p l c⟩:=by
+  ⟨project 120 (h (compress p l (if l=3 then (mids h p l c).map History.finish
+      else (ends h p l c).map History.finish))), lows h p l c ++ highs h p l c⟩:=by
  simp only [row,fullLeaf,eval_bind,eval_many,eval_pure]
  rfl
 theorem range_entry {A : Type} (f : Nat→ A) (n i j : Nat) (hj : j < n) (z : A) :
@@ -1818,14 +1851,31 @@ theorem low_row {j : Nat} (hj : j < lengthAt l - 7) :
   change (lows h p l c ++ highs h p l c).getD j default=_
   rw [List.getD_eq_getElem?_getD,List.getElem?_append_left small,← List.getD_eq_getElem?_getD,
     lows,range_entry _ _ _ _ hj,Nat.zero_add]
-theorem high_row {j : Nat} (hj : j < 7) :
+theorem mid_length : (mids h p l c).length=midCount l:=by
+ rw [mids,List.length_map,List.length_range']
+theorem high_row {j : Nat} (hj : j < midCount l) :
     ((row h p l c).chains.getD (lengthAt l - 7 + j) default) =
     rowsAt h l (highStep p l ((lows h p l c).map History.finish)) (init p l c) (lengthAt l - 7 + j):=by
   rw [row_eq]
   have big : (lows h p l c).length ≤ lengthAt l - 7 + j:=by rw [low_length]; omega
+  have sm : j < (mids h p l c).length:=by rw [mid_length]; exact hj
   change (lows h p l c ++ highs h p l c).getD (lengthAt l-7+j) default=_
   rw [List.getD_eq_getElem?_getD,List.getElem?_append_right big,low_length,
-      Nat.add_sub_cancel_left,← List.getD_eq_getElem?_getD]
+      Nat.add_sub_cancel_left,highs,List.getElem?_append_left sm,← List.getD_eq_getElem?_getD]
+  exact range_entry _ _ _ _ hj _
+theorem end_row {j : Nat} (hj : j < endCount l) :
+    ((row h p l c).chains.getD (lengthAt l - 7 + midCount l + j) default) =
+    rowsAt h l (lastStep p l ((lows h p l c).map History.finish)
+       ((mids h p l c).map History.finish)) (init p l c) (lengthAt l - 7 + midCount l + j):=by
+  rw [row_eq]
+  have big : (lows h p l c).length ≤ lengthAt l - 7 + (midCount l + j):=by rw [low_length]; omega
+  have ge : (mids h p l c).length ≤ midCount l + j:=by rw [mid_length]; omega
+  change (lows h p l c ++ highs h p l c).getD (lengthAt l-7+midCount l+j) default=_
+  rw [List.getD_eq_getElem?_getD,Nat.add_assoc (lengthAt l - 7) (midCount l) j,
+      List.getElem?_append_right big,low_length,Nat.add_sub_cancel_left,
+      highs,List.getElem?_append_right ge,mid_length,Nat.add_sub_cancel_left,
+      ← Nat.add_assoc (lengthAt l - 7) (midCount l) j,
+      ← List.getD_eq_getElem?_getD]
   exact range_entry _ _ _ _ hj _
 def records (ds : List Nat) : Prop :=
  ∀ j < lengthAt l,Fts.chainAt v (base l + j) =
@@ -1838,7 +1888,7 @@ theorem issued_records (r : Nat) (packed : ∀ j < lengthAt l,
   List.getElem?_range hj]
  rfl
 theorem points_small (r j : Nat) (hj : j < lengthAt l) :
-   ((wotsChains l r (row h p l c)).getD j 0).toNat < 156*2^121:=by
+   ((wotsChains l r (row h p l c)).getD j 0).toNat < 152*2^121:=by
  simp only [wotsChains,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range hj,
    Option.map_some,Option.getD_some]
  by_cases small : j < lengthAt l - 7
@@ -1846,11 +1896,18 @@ theorem points_small (r j : Nat) (hj : j < lengthAt l) :
    exact opened_small (low_same h p l j) _ _ _ _ (head_small ..)
  let a:=lengthAt l - 7
  have high : j-a < 7:=by unfold a; omega
- have e:=high_row h p l c high
- have add : lengthAt l - 7 + (j-a)=j:=by unfold a; omega
- rw [add] at e
- rw [← List.getD_eq_getElem?_getD,e]
- exact opened_small (high_same h p l _ j) _ _ _ _ (head_small ..)
+ by_cases mid : j-a < midCount l
+ · have e:=high_row h p l c mid
+   have add : lengthAt l - 7 + (j-a)=j:=by unfold a; omega
+   rw [add] at e
+   rw [← List.getD_eq_getElem?_getD,e]
+   exact opened_small (high_same h p l _ j) _ _ _ _ (head_small ..)
+ · have hj' : j-(a+midCount l) < endCount l:=by unfold endCount; omega
+   have e:=end_row h p l c hj'
+   have add : lengthAt l - 7 + midCount l + (j-(a+midCount l))=j:=by unfold a at *; omega
+   rw [add] at e
+   rw [← List.getD_eq_getElem?_getD,e]
+   exact opened_small (last_same h p l _ _ j) _ _ _ _ (head_small ..)
 end A156.Frozen.HT
 end
 section
@@ -1888,13 +1945,13 @@ theorem verdict_iff (b : Bool) : verdict b=some () ↔ b=true:=by
  cases b <;> simp [verdict]
 theorem verify_ceiling (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (reference (.verify m pk sig))).1
-  log.length ≤ 2249∧blocks log ≤ 2253:=by
+  log.length ≤ 2251∧blocks log ≤ 2252:=by
  rw [verify_run]
  exact verify_cost h pk m sig
 theorem verify_exact (h : World) (pk : Key) (m : Message) (sig : Signature)
   (ok : (play h (reference (.verify m pk sig))).2=some ()) :
   let log:=(play h (reference (.verify m pk sig))).1
-  log.length=2249∧blocks log=2253:=by
+  log.length=2251∧blocks log=2252:=by
  rw [verify_run] at ok ⊢
  exact accepted_cost h pk m sig ((verdict_iff _).mp ok)
 end A156.Port
@@ -1948,33 +2005,62 @@ theorem low_values (ds : List Nat) (ok : Poly.OK (alphabet l) (lengthAt l) (sumA
   (fun d hd=>ok.bound d (List.mem_of_mem_take hd)) ins
  rw [take] at eq
  exact eq
-theorem high_values (ds : List Nat) (ok : Poly.OK (alphabet l) (lengthAt l) (sumAt l) ds)
+theorem mid_values (ds : List Nat) (ok : Poly.OK (alphabet l) (lengthAt l) (sumAt l) ds)
    (inps : records h p l c v ds) :
    (play h (suffixes v l (folded p l ((lows h p l c).map History.finish))
-      (ds.drop (lengthAt l-7)) (lengthAt l-7))).2 =
-     (highs h p l c).map History.finish:=by
+      ((ds.drop (lengthAt l-7)).take (midCount l)) (lengthAt l-7))).2 =
+     (mids h p l c).map History.finish:=by
  let a:=lengthAt l - 7
  have enough:=(chain_layout.2.2.2.2.2 l).1
  let es:=(lows h p l c).map History.finish
- have drop : (ds.drop a).length=7:=by rw [List.length_drop,ok.length]; unfold a; omega
- have ins : ∀ k < (ds.drop a).length,Fts.chainAt v (base l + (a+k)) =
+ have m : midCount l ≤ 7:=by unfold midCount; split <;> decide
+ have take : ((ds.drop a).take (midCount l)).length=midCount l:=by
+   rw [List.length_take,List.length_drop,ok.length,Nat.min_eq_left]; unfold a; omega
+ have ins : ∀ k < ((ds.drop a).take (midCount l)).length,Fts.chainAt v (base l + (a+k)) =
      opened (rowsAt h l (highStep p l es) (init p l c) (a+k))
-       (alphabet l-1) ((ds.drop a).getD k 0):=by
+       (alphabet l-1) (((ds.drop a).take (midCount l)).getD k 0):=by
    intro k hk
-   rw [drop] at hk
+   rw [take] at hk
    have e:=inps (lengthAt l - 7 + k) (by omega)
    rw [high_row h p l c hk] at e
-   rw [List.getD_eq_getElem?_getD,List.getElem?_drop]
+   rw [List.getD_eq_getElem?_getD,List.getElem?_take,if_pos hk,List.getElem?_drop]
    exact e
- have eq:=suffix_values h l v _ _ _ (high_same h p l es) (ds.drop a) a
-   (fun d hd=>ok.bound d (List.mem_of_mem_drop hd)) ins
+ have eq:=suffix_values h l v _ _ _ (high_same h p l es) ((ds.drop a).take (midCount l)) a
+   (fun d hd=>ok.bound d (List.mem_of_mem_drop (List.mem_of_mem_take hd))) ins
+ rw [take] at eq
+ exact eq
+theorem last_values (ds : List Nat) (ok : Poly.OK (alphabet l) (lengthAt l) (sumAt l) ds)
+   (inps : records h p l c v ds) :
+   (play h (suffixes v l (phased p l ((lows h p l c).map History.finish)
+       ((mids h p l c).map History.finish))
+      ((ds.drop (lengthAt l-7)).drop (midCount l)) (lengthAt l-7+midCount l))).2 =
+     (ends h p l c).map History.finish:=by
+ let a:=lengthAt l - 7
+ have enough:=(chain_layout.2.2.2.2.2 l).1
+ let es:=(lows h p l c).map History.finish
+ let ms:=(mids h p l c).map History.finish
+ have drop : ((ds.drop a).drop (midCount l)).length=endCount l:=by
+   rw [List.length_drop,List.length_drop,ok.length]; unfold a endCount; omega
+ have ins : ∀ k < ((ds.drop a).drop (midCount l)).length,
+     Fts.chainAt v (base l + (a + midCount l + k)) =
+     opened (rowsAt h l (lastStep p l es ms) (init p l c) (a + midCount l + k))
+       (alphabet l-1) (((ds.drop a).drop (midCount l)).getD k 0):=by
+   intro k hk
+   rw [drop] at hk
+   have e:=inps (lengthAt l - 7 + midCount l + k) (by unfold endCount at hk; omega)
+   rw [end_row h p l c hk] at e
+   rw [List.getD_eq_getElem?_getD,List.drop_drop,List.getElem?_drop]
+   exact e
+ have eq:=suffix_values h l v _ _ _ (last_same h p l es ms) ((ds.drop a).drop (midCount l))
+   (a+midCount l) (fun d hd=>ok.bound d (List.mem_of_mem_drop (List.mem_of_mem_drop hd))) ins
  rw [drop] at eq
  exact eq
 theorem honest_leaf (ds : List Nat) (ok : Poly.OK (alphabet l) (lengthAt l) (sumAt l) ds)
   (inps : records h p l c v ds) :
   (play h (leaf p v l ds)).2=(row h p l c).node:=by
  rw [leaf,link_result,low_values h p l c v ds ok inps,link_result,
-  high_values h p l c v ds ok inps,Fts.play_step120,row_eq]
+  mid_values h p l c v ds ok inps,link_result,last_values h p l c v ds ok inps,
+  Fts.play_step120,row_eq]
 theorem issued_leaf (r : Nat) (hr : r < nRanks l)
   (packed : ∀ j < lengthAt l,Fts.chainAt v (base l+j) =
    (wotsChains l r (row h p l c)).getD j 0) :
@@ -2021,12 +2107,12 @@ inductive Line (h : World) (p : Position) (l : Layer) (x first : Node) : Nat→ 
  | low (n : Nat) (hn : n < R l.val) : Line h p l x first 0 (.low (bottom h p l x first n) n)
  | up {j : Nat} (a : Pick)
      (live : Line h p l x first j (focus (initial p l) j a))
-     (small : (other (initial p l) j a).val.toNat < 156 * 2^120)
+     (small : (other (initial p l) j a).val.toNat < 152 * 2^120)
      (yes : agree (bits p l j) a.1.val a.2.val=true) :
      Line h p l x first (j+1) (.up (combine h p l j a) a.1 a.2)
 structure RightPick (h : World) (p : Position) (l : Layer) (x first : Node) (a : Pick) : Prop where
  live : Line h p l x first (depth p l) (focus (initial p l) (depth p l) a)
- small : (other (initial p l) (depth p l) a).val.toNat < 156 * 2^120
+ small : (other (initial p l) (depth p l) a).val.toNat < 152 * 2^120
  yes : agree (bits p l (depth p l)) a.1.val a.2.val=true
 def opening (p : Position) (l : Layer) (a : Pick) :=
  openPair a (pathBits l.val (leafAt p l))
@@ -2110,9 +2196,9 @@ theorem line_up (p : Position) (l : Layer) (j : Nat) (z : Node) (a : Pick) :
 variable {h : World} {p : Position} {l : Layer} {x first : Node}
   {j : Nat} {w : VT} {a : Pick}
 theorem extend_bounds {xs : List Node} {j : Nat} (len : xs.length=j)
-    (all : ∀ i < j,(xs.getD i 0).toNat < 156*2^120) {y : Node}
-    (small : y.toNat < 156*2^120) :
-    ∀ i < j+1,((xs ++ [y]).getD i 0).toNat < 156*2^120:=by
+    (all : ∀ i < j,(xs.getD i 0).toNat < 152*2^120) {y : Node}
+    (small : y.toNat < 152*2^120) :
+    ∀ i < j+1,((xs ++ [y]).getD i 0).toNat < 152*2^120:=by
   intro i hi
   by_cases e : i < j
   · rw [drop_tail len y e]
@@ -2122,7 +2208,7 @@ theorem extend_bounds {xs : List Node} {j : Nat} (len : xs.length=j)
 theorem Line.bounds (valid : Line h p l x first j w) :
    let r:=linePath p l j w
    r.1.length=j∧r.2 < R l.val ∧
-     ∀ i < j,(r.1.getD i 0).toNat < 156*2^120:=by
+     ∀ i < j,(r.1.getD i 0).toNat < 152*2^120:=by
  induction valid with
  | low n hn=>exact ⟨rfl,hn,by intro i hi; omega⟩
  | up a _ small _ ih =>
@@ -2167,7 +2253,7 @@ variable {h : World} {p : Position} {l : Layer} {x first : Node} {a : Pick}
 theorem RightPick.bounds (valid : RightPick h p l x first a) :
    let r:=opening p l a
    r.1.length=pathLen p l - 1∧r.2 < R l.val ∧
-     ∀ i < pathLen p l - 1,(r.1.getD i 0).toNat < 156 * 2^120:=by
+     ∀ i < pathLen p l - 1,(r.1.getD i 0).toNat < 152 * 2^120:=by
  have eq : pathLen p l - 1=depth p l + 1:=by
    have:=(path_bounds p l).1
    unfold depth
@@ -2362,7 +2448,7 @@ theorem top_base (p : Position) (l : Layer) :
 theorem ht_small {h : World} {p : Position} {l : Layer} {rs : Nodes}
     {t : Tr} {k i : Nat} {w : VT}
     (good : ValidVT h (treeCtx l.val (treeAt p l) rs) t k i w) :
-    w.val.toNat < 156*2^120:=by
+    w.val.toNat < 152*2^120:=by
   cases good with
   | low _ e=>rw [VT.val,e]; exact Fts.project_lt 120 (by decide) _
   | up _ _ _ e=>rw [VT.val,e]; exact Fts.project_lt 120 (by decide) _
@@ -2444,7 +2530,7 @@ def found (h : World) (p : Position) (l : Layer) (rs : Nodes) (j : Nat) (w : VT)
 theorem emits.children {j : Nat} {a : Pick} (ok : emits h p l rs j a)
     (hj : j ≤ depth p l) :
     found h p l rs j (focus (initial p l) j a) ∧
-    (other (initial p l) j a).val.toNat < 156*2^120 ∧
+    (other (initial p l) j a).val.toNat < 152*2^120 ∧
       agree (bits p l j) a.1.val a.2.val=true:=by
   obtain ⟨cap,shape⟩:=sub_join p l j hj
   unfold emits at ok

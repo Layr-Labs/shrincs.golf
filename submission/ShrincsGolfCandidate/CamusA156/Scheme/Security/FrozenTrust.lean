@@ -538,7 +538,7 @@ theorem Certificate.side (ok : Certificate h k p o l a b) :
 theorem last_prepend (x : Node) (ys : Nodes) (ne : ys ≠ []) :
   (x :: ys).getLastD 0=ys.getLastD 0:=by cases ys <;> first | contradiction | rfl
 theorem Certificate.last (ok : Certificate h k p o 3 a b) :
-  Wire.last o=(opening p 3 b).1.getLastD 0∧(Wire.last o).toNat < 156*2^120:=by
+  Wire.last o=(opening p 3 b).1.getLastD 0∧(Wire.last o).toNat < 152*2^120:=by
  obtain ⟨len,_,small⟩:=ok.right.bounds
  have:=(path_bounds p 3).1
  have ne : (opening p 3 b).1 ≠ []:=by
@@ -703,7 +703,7 @@ theorem Legal.root (good : Legal h k d w a b c e) (r : Salt) :
 theorem Legal.last (good : Legal h k d w a b c e) :
   let out:=outgoing h k d w a b c e
   Wire.last out=(tableTop h k w).last d.pos.f3 ∧
-  (Wire.last out).toNat < 156*2^120:=by
+  (Wire.last out).toNat < 152*2^120:=by
  have top:=good.certs.2.2.2
  refine ⟨?_,top.last.2⟩
  rw [Wire.last,top.field,fullOpen]
@@ -981,7 +981,7 @@ theorem bill_exact (h : World) (sk : Secret) (m : Message) :
   let s:=play h (signFull Wire.pack sk m)
   let b:=bill M h sk m
   b.success=s.2.isSome∧b.genBlocks=blocks g.1∧b.signBlocks=blocks s.1 ∧
-  b.checkBlocks=if s.2.isSome then 2253 else 0:=by
+  b.checkBlocks=if s.2.isSome then 2252 else 0:=by
  dsimp only
  cases hit : (play h (signFull Wire.pack sk m)).2 with
  | none =>

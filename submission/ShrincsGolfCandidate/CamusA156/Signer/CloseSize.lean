@@ -1,6 +1,135 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Signer.RolledEncoder
+import ShrincsGolfCandidate.CamusA156.Signer.SliceAll
+import ShrincsGolfCandidate.CamusA156.Signer.Install
+import ShrincsGolfCandidate.CamusText.MathBlocks
+
 -- ShrincsGolfCandidate.SignerCloseTask
+section
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+
+open A156.Images A156.Assembly A156.Early.CoinsLift A156.Bounded
+open A156.Frozen (signFull)
+open A156.Trace (play)
+open A156.OracleCost (signBlocks)
+
+attribute [local irreducible] play A156.Frozen.Wire.pack signFull Riscv.execute evalWithAnswerFn
+  log A156.Paid.blocks
+theorem machine {im : Image} {body : Code}
+    (sz : im.byteSize < MAX_PROGRAM_BYTES) (code : Located im 0 (program body))
+    (sim : Implements im body) : A156.Bounded.Machine im := by
+  have facts (sk : SecretKey) (m : Message) (h : Hash) :
+      let r := evalWithAnswerFn h ((candidate im).run .sign (sk,m))
+      r.cycles < CYCLE_LIMIT ∧ r.compressions ≤ signBlocks sk m h ∧
+      (signBlocks sk m h < blockLimit →
+        r.output = (play h (signFull A156.Frozen.Wire.pack sk m)).2 ∧
+        (play h (signFull A156.Frozen.Wire.pack sk m)).1.length ≤
+          calls h (machinePrograms (candidate im) .sign (sk,m))) := by
+    obtain ⟨t,c,run,price,output⟩ := sim sk m h
+    obtain ⟨time,blocks,ok⟩ := metered code (first_pc im sk m) run
+    obtain ⟨tc,bc,oc,nc⟩ := observed im sk m h
+    refine ⟨tc.trans_lt time,bc.trans_le blocks,?_⟩
+    intro low
+    have fit : c ≤ allowance := price.trans ((Nat.add_le_add_left
+      (Nat.mul_le_mul_left _ (Nat.le_of_lt low)) _).trans (by decide +kernel))
+    obtain ⟨ex,mem,cn,_⟩ := ok fit
+    refine ⟨oc.trans ?_,(nc.trans cn).symm.le⟩
+    unfold Actual
+    rw [ex,read_eq mem]
+    exact output
+  exact ⟨sz,fun sk m h => (facts sk m h).1,
+    fun h sk m => (facts sk m h).2.1,
+    fun h sk m low => ((facts sk m h).2.2 low).1,
+    fun h sk m low => ((facts sk m h).2.2 low).2⟩
+
+end A156.Sign
+end
+
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Flow A156.Frozen A156.Sampling A156.Digest A156.Trace A156.Paid A156.Window
+open A156.ScanRefine
+open Pack
+namespace Scan
+
+open A156.Codec (CodecValue)
+variable {s t u : MachineState} {z : Answer} {d : Dead} {tar : Target}
+  {r : Salt} {n i : Nat} {m : A156.Paid.Message} {h : Hash}
+variable {j : Nat} {p : Position} {l : Nat}
+
+variable {P : MachineState → Prop} {task : Code} {attempt : Attempt CodecValue}
+  {fee : Nat} {y : A156.Paid.Log} {out : Nat ⊕ CodecValue}
+
+variable {sk : Secret} {im : Image} {firstCode : Code} {cost : Nat}
+
+theorem Implementation.machine (ok : Implementation im firstCode task cost fee)
+    (sz : im.byteSize < MAX_PROGRAM_BYTES)
+    (code : Located im 0 (program (whole firstCode task))) : A156.Bounded.Machine im :=
+  A156.Sign.machine sz code ok.implements
+
+end Scan
+end A156.Sign
+end
+
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Clock.Local.Data (word_read below above raw raw_eq length_bytes)
+open A156.Assembly (candidate)
+open Compress (toHash)
+open Orchard (Static)
+namespace Boot
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+
+variable {sk : SecretKey} {msg : ShrincsGolf.Message} {book rest : List Nat}
+    {buf : List Byte} {v : BitVec 256} {addr : Nat}
+
+open Orchard (header headPrice)
+variable {task : Code} {fee : Nat}
+
+theorem machine (a : book.length ≤ 22998)
+    (b : 4*(64000+task.length)+8*(2466+book.length) ≤ 2^20)
+    (valid : Emit.valid task=true) (checks : gates task.length=true)
+    (cost : fee ≤ 1383559801) (run : Attempts (baseOf book.length) book task fee) :
+    A156.Bounded.Machine (image task book) := by
+  obtain ⟨lo,fit,short,n,sz⟩:=sizes a b
+  rw [← addr_of book task] at run
+  have sim:=implementation (im:=image task book) rfl lo fit short run cost
+  exact sim.machine sz (Emit.faithful (all_valid valid checks) n)
+
+end Boot
+end A156.Sign
+end
+
 section
 -- SPDX-License-Identifier: Apache-2.0
 
@@ -96,7 +225,7 @@ variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value ol
 
 variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
-  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+  HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
 abbrev Safe (s t : MachineState) := Same s t 4096 124672
 
@@ -115,19 +244,19 @@ structure HasSalt (s : MachineState) (r : Salt) : Prop where
 theorem HasSalt.copy (a : HasSalt s salt) (e : Safe s t) : HasSalt t salt:=
   ⟨(e _ (by decide) (by decide)).trans a.lo,(e _ (by decide) (by decide)).trans a.hi⟩
 
-def finish := Crown.code ++ RolledEncoder.program
-def finalFee := Crown.payment + 5085644
+def finish := Crown.code ++ Slice.program
+def finalFee := Crown.payment + 5080644
 
-theorem finish_ok : Checked finish 47769:=Crown.checked.append RolledEncoder.program_ok
+theorem finish_ok : Checked finish 47769:=Crown.checked.append Slice.program_ok
 
 theorem produced (env : Env h key draw witness addr s) (r : HasSalt s salt)
     (a : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (v : HT.topGood h key witness) :
     ∃ t, Covers h finish s t finalFee (play h (upper key draw.pos.f3.val).run).1 ∧
-      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2747=
+      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2746=
         A156.Codec.encode (Wire.value salt draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
   obtain ⟨u,m,e,b⟩:=Crown.run env a v
   have q:=r.copy (safe e)
-  obtain ⟨t,d,j,k,y⟩:=RolledEncoder.run (salt:=salt) h ⟨b,q.lo,q.hi⟩
+  obtain ⟨t,d,j,k,y⟩:=Slice.run (salt:=salt) h ⟨b,q.lo,q.hi⟩
   exact ⟨t,m.post d,(safe e).trans (safe_output j),k,y⟩
 
 theorem match_finish (h : Hash) (key : Key) (draw : Draw) (w a b c e : Pick)
@@ -178,7 +307,7 @@ variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value ol
 
 variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
-  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+  HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
 abbrev Policy (addr : Nat) (h : Hash) (key : Key) (pk : Pick):=
   Boot.Frame addr library key (eval h (canon key 3 0)) pk
@@ -205,7 +334,7 @@ theorem resolve_run (key : Key) (p : Policy addr h key witness s) (r : HasSalt s
     exact ⟨u,k.yes (yes j) (by decide),(safe e).trans i,z,v⟩
 
 def attemptCode:=rounds ++ resolve
-def attemptFee:=1278422832+(4+finalFee)
+def attemptFee:=1295252792+(4+finalFee)
 
 theorem attempt_run (a : Env h key draw witness addr s) (b : s.getReg .x11=w 0)
     (r : HasSalt s salt) (ok : HT.topGood h key witness) :
@@ -245,7 +374,7 @@ variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value ol
 
 variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
-  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+  HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
 def initializeCode := Unpack.code ++ (li .x11 0).reserve 3
 def task := initializeCode ++ attemptCode
@@ -279,7 +408,7 @@ theorem task_run (p : Policy addr h (seedOf sk) witness s)
   exact ⟨t,Covers.pre r k,saved_by q (f.scan a.toSaved),v⟩
 
 theorem price : cost ≤ 1383559801:=by
-  have g (x : Nat) (b : x ≤ 350) : x+3+1283760126≤1383559801:=by omega
+  have g (x : Nat) (b : x ≤ 350) : x+3+1300585086≤1383559801:=by omega
   exact g _ Unpack.decode.2.2
 end
 
@@ -384,7 +513,7 @@ variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value ol
 
 variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
-  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+  HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
 theorem descend_length {f : Nat → Code} (e : ∀ i : Fin n, (f i.val).length=k) :
     (Feed.descend f n).length=k*n:=by
@@ -395,26 +524,30 @@ theorem descend_length {f : Nat → Code} (e : ∀ i : Fin n, (f i.val).length=k
     exact congrArg (fun a=>a+k*n) (e ⟨n,by omega⟩)
 
 theorem lengths :
-    RolledEncoder.chains.length=161 ∧ RolledEncoder.tops.length=75 ∧ RolledEncoder.paths.length=75 ∧
-    RolledEncoder.Stream.code.length=480:=by
-  decide +kernel
+    Feed.chains.length=20592 ∧ Feed.tops.length=7128 ∧ Feed.matchesCode.length=1944 ∧
+    Spool.stream.length=6804:=by
+  have c : ∀ i : Fin 132, (Feed.chainCode i.val).length=156:=by intro i;rfl
+  have t : ∀ i : Fin 132, (Feed.chainHigh i.val).length=54:=by intro i;rfl
+  have p : ∀ i : Fin 36, (Feed.pathHigh i.val).length=54:=by intro i;rfl
+  have g : ∀ i : Fin 36, (Spool.portion i.val).length=189:=by intro i;rfl
+  exact ⟨descend_length c,descend_length t,descend_length p,descend_length g⟩
 
-theorem encoder_length : RolledEncoder.program.length=3481:=by
+theorem encoder_length : Slice.program.length=39158:=by
   have e : Slice.lowParts.length=1671 ∧ Slice.highParts.length=562 ∧ Slice.nonces.length=265 ∧
       Feed.saltCode.length=156 ∧ Mill.zero.length=30 ∧ Mill.stop.length=6:=by decide +kernel
   obtain ⟨x,y,z,w⟩:=lengths
   obtain ⟨l,h,k,j,u,t⟩:=e
-  simp only [RolledEncoder.program,Mill.compute,RolledEncoder.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
+  simp only [Slice.program,Mill.compute,Slice.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
 
-theorem finish_length : finish.length=4488:=by
-  have q : Crown.code.length=1007:=by decide +kernel
+theorem finish_length : finish.length=41134:=by
+  have q : Crown.code.length=1976:=by decide +kernel
   rw [finish,List.length_append,q,encoder_length]
 
 theorem resolve_ok : Checked resolve 47777:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=25353:=by
+theorem task_length : task.length=130477:=by
   have k : initializeCode.length=185:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -526,7 +659,7 @@ variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value ol
 
 variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
-  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+  HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
 theorem attempts (addr : Nat) : Boot.Attempts addr library task cost:=by
   intro h sk m rows pk got
@@ -538,7 +671,7 @@ theorem attempts (addr : Nat) : Boot.Attempts addr library task cost:=by
 
 def image := Boot.image task library
 
-theorem data_length : image.data.length=66448:=by
+theorem data_length : image.data.length=193192:=by
   rw [image,Boot.size,Passage.total]
 
 theorem machine : A156.Bounded.Machine image:=by
@@ -647,19 +780,19 @@ variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value ol
 
 variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
-  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+  HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
-theorem search_length : Root.searchCode.length=7378:=by
+theorem search_length : Root.searchCode.length=57973:=by
   simp only [Root.searchCode,Root.start,Root.handle,List.length_append,Batch.split_length,
     Root.fallback_length,Pull.valid.2,Root.lengths.1]
   decide +kernel
 
-theorem header_length : Orchard.header.length=8699:=by
+theorem header_length : Orchard.header.length=59464:=by
   simp only [Orchard.header,Orchard.makeTop,Upper.prepare,Setup.firstSearch,List.length_append,
     search_length]
   decide +kernel
 
-theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=9008+w₀.length:=by
+theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59773+w₀.length:=by
   have u : enter.length=2 ∧ leave.length=2 ∧ Scan.kickoff.length=37 ∧
       (Scan.iteration []).length=253:=by decide +kernel
   rw [Boot.allCode,program,Scan.whole,List.length_append,List.length_append,List.length_append,
@@ -667,14 +800,14 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=9008+w₀.length:
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=34361:=
-  (code_length task).trans (congrArg (9008+·) task_length)
+theorem program_length : (Boot.allCode task).length=190250:=
+  (code_length task).trans (congrArg (59773+·) task_length)
 
-theorem signer_bytes : image.byteSize=203892:=by
+theorem signer_bytes : image.byteSize=954192:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 
-theorem budget : cost=1283760365:=by decide +kernel
+theorem budget : cost=1300585325:=by decide +kernel
 
 end Close
 

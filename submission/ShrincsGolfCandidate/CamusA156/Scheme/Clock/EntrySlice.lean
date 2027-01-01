@@ -444,7 +444,7 @@ def mark (p : Word) : Tag :=
  if a=0x14d4 then .s1
  else if a=0x14d8 then .s2
  else if a=0x14dc then .s3
- else if 0x14e0 ≤ a∧a ≤ 0x33d8 then .live
+ else if 0x14e0 ≤ a∧a ≤ 0x33d8  ∨ 0x3b0c ≤ a ∧ a < 0x4000 then .live
  else .out
 def rule : Tag→ Rule Tag
  | .out => .pass [] [.out,.s1]
@@ -459,8 +459,8 @@ def inv : Tag→ MachineState→ Nat→ Prop
  | .s1,_,_=>True
  | .s2,s,_=>s.getReg .x13=word 0x1000
  | .s3,s,_=>s.getReg .x13=word 0x1110∧s.pc=word 0x14dc
- | .live,s,_=>s.getReg .x13=word 0xfce360
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
+ | .live,s,_=>s.getReg .x13=word 0xfcd360
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2746)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -491,18 +491,18 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
          · split at hmt <;> cases hmt
  case s3 =>
    rw [act.1]; dsimp only [inv]
-   have hsp : u.getReg .x2=word 0xfcd250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
+   have hsp : u.getReg .x2=word 0xfcc250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
    rw [act.2 .x13,if_pos rfl,Src.eval,Src.eval,hsp,hu.1]; decide
  case live =>
    rcases act.1 with hm | hm
    · rw [hm]; exact (act.2 .x13 (by simp)).trans hu
    · rw [hm]; trivial
 end A3
-theorem a3_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
+theorem a3_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2746)
   (h : Hash) {s : MachineState} {layer : Nat}
   (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
   (hm : 0x14e0 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x33d8) :
-  s.getReg .x13=word 0xfce360:=by
+  s.getReg .x13=word 0xfcd360:=by
  have hi:=A3.holds key sign m pk sig h hr
  unfold A3.mark at hi
  have h1 : s.pc.toNat ≠ 0x14d4:=by omega
@@ -630,10 +630,10 @@ def rule : Tag→ MRule Tag
 def plan : MPlan Tag:=⟨mark,rule⟩
 theorem checked : plan.scan 4096 verifyImage.code=true:=by decide +kernel
 def ownerSlotOk (s : MachineState) : Prop :=
- let v:=(s.getWord32 (word 0xfcd32c)).toNat
+ let v:=(s.getWord32 (word 0xfcc32c)).toNat
  4 ≤ v∧v ≤ 6
 private theorem safeStore_preserves_owner (key sign : Image) (m : ShrincsGolf.Message)
-   (pk : PublicKey) (sig : Bytes 2747) (h : Hash) {u t : MachineState} {layer : Nat}
+   (pk : PublicKey) (sig : Bytes 2746) (h : Hash) {u t : MachineState} {layer : Nat}
    (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
    (hpc : 0x150c ≤ u.pc.toNat∧u.pc.toNat ≤ 0x26b8)
    (hok : ownerSlotOk u)
@@ -648,32 +648,32 @@ private theorem safeStore_preserves_owner (key sign : Image) (m : ShrincsGolf.Me
    rw [getWord32_setPC]
    simp only [safeStore,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at hsok
    rcases hsok with ⟨rfl,hsp_case⟩ | ⟨rfl,hlo,hhi⟩
-   · have hsp : u.getReg .x2 = word 0xfcd250 := sp_main key sign m pk sig h hru (by omega)
+   · have hsp : u.getReg .x2 = word 0xfcc250 := sp_main key sign m pk sig h hru (by omega)
      rcases hsp_case with ⟨rfl,rfl⟩ | hoff
      · rw [hsp]
-       have haddr : word 0xfcd250 + word 0xd8=word 0xfcd328:=by decide
+       have haddr : word 0xfcc250 + word 0xd8=word 0xfcc328:=by decide
        rw [haddr]
-       rw [getWord32_store_w_other u (word 0xfcd328) _ (word 0xfcd32c) (by decide) (by decide)]
+       rw [getWord32_store_w_other u (word 0xfcc328) _ (word 0xfcc32c) (by decide) (by decide)]
        exact hok
      · unfold MachineState.getWord32
-       have haddr_nat : (u.getReg .x2 + off).toNat=0xfcd250 + off.toNat:=by
+       have haddr_nat : (u.getReg .x2 + off).toNat=0xfcc250 + off.toNat:=by
          rw [hsp,word,BitVec.toNat_add,BitVec.toNat_ofNat,
-           Nat.mod_eq_of_lt (by decide : 0xfcd250 < 2 ^ 64),
+           Nat.mod_eq_of_lt (by decide : 0xfcc250 < 2 ^ 64),
            Nat.mod_eq_of_lt (by rcases hoff with h1 | ⟨_,h2⟩ <;> omega)]
-       rw [store_getMem_outside u k (u.getReg .x2 + off) _ (alignToDword (word 0xfcd32c)) hval
+       rw [store_getMem_outside u k (u.getReg .x2 + off) _ (alignToDword (word 0xfcc32c)) hval
          (by decide) (by
-           change (u.getReg .x2 + off).toNat < 0xfcd328∨0xfcd328 + 8 ≤ (u.getReg .x2 + off).toNat
+           change (u.getReg .x2 + off).toNat < 0xfcc328∨0xfcc328 + 8 ≤ (u.getReg .x2 + off).toNat
            rw [haddr_nat]; rcases hoff with h1 | ⟨h1,_⟩ <;> omega)]
        exact hok
-   · have ha3 : u.getReg .x13 = word 0xfce360 := a3_main key sign m pk sig h hru (by omega)
+   · have ha3 : u.getReg .x13 = word 0xfcd360 := a3_main key sign m pk sig h hru (by omega)
      unfold MachineState.getWord32
-     have haddr_nat : (u.getReg .x13 + off).toNat=0xfce360 + off.toNat:=by
+     have haddr_nat : (u.getReg .x13 + off).toNat=0xfcd360 + off.toNat:=by
        rw [ha3,word,BitVec.toNat_add,BitVec.toNat_ofNat,
-         Nat.mod_eq_of_lt (by decide : 0xfce360 < 2 ^ 64),
+         Nat.mod_eq_of_lt (by decide : 0xfcd360 < 2 ^ 64),
          Nat.mod_eq_of_lt (by omega)]
-     rw [store_getMem_outside u k (u.getReg .x13 + off) _ (alignToDword (word 0xfcd32c)) hval
+     rw [store_getMem_outside u k (u.getReg .x13 + off) _ (alignToDword (word 0xfcc32c)) hval
        (by decide) (by
-         change (u.getReg .x13 + off).toNat < 0xfcd328∨0xfcd328 + 8 ≤ (u.getReg .x13 + off).toNat
+         change (u.getReg .x13 + off).toNat < 0xfcc328∨0xfcc328 + 8 ≤ (u.getReg .x13 + off).toNat
          rw [haddr_nat]; omega)]
      exact hok
 def inv : Tag→ MachineState→ Nat→ Prop
@@ -692,25 +692,25 @@ def inv : Tag→ MachineState→ Nat→ Prop
                       s.pc=word 0x1508
  | .mid1,s,_=>s.getReg .x7=0∧ownerSlotOk s∧0x150c ≤ s.pc.toNat∧s.pc.toNat ≤ 0x1624
  | .lpA7,s,_=>s.getReg .x7=0∧ownerSlotOk s∧s.pc=word 0x1628
- | .lpMid,s,_=>s.getReg .x7=0∧s.getReg .x17=word 0xfcd398∧ownerSlotOk s
- | .lpT3,s,_=>s.getReg .x7=0∧s.getReg .x17=word 0xfcd398∧ownerSlotOk s
+ | .lpMid,s,_=>s.getReg .x7=0∧s.getReg .x17=word 0xfcc398∧ownerSlotOk s
+ | .lpT3,s,_=>s.getReg .x7=0∧s.getReg .x17=word 0xfcc398∧ownerSlotOk s
  | .lpBody,s,_ => ∃ k : Nat,k < 38∧s.getReg .x7=word k ∧
-                      s.getReg .x17=word (0xfcd398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
+                      s.getReg .x17=word (0xfcc398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
  | .lpIncT2,s,_ => ∃ k : Nat,k < 38∧s.getReg .x7=word k ∧
-                      s.getReg .x17=word (0xfcd398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
+                      s.getReg .x17=word (0xfcc398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
  | .lpStore,s,_ => ∃ k : Nat,k < 38∧s.getReg .x7=word (k + 1) ∧
-                      s.getReg .x17=word (0xfcd398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
+                      s.getReg .x17=word (0xfcc398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
  | .lpIncA7,s,_ => ∃ k : Nat,k < 38∧s.getReg .x7=word (k + 1) ∧
-                      s.getReg .x17=word (0xfcd398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
+                      s.getReg .x17=word (0xfcc398 + 2 * k)∧s.getReg .x28=word 38∧ownerSlotOk s
  | .lpIncA5,s,_ => ∃ k : Nat,k < 38∧s.getReg .x7=word (k + 1) ∧
-                      s.getReg .x17=word (0xfcd398 + 2 * (k + 1))∧s.getReg .x28=word 38∧ownerSlotOk s
+                      s.getReg .x17=word (0xfcc398 + 2 * (k + 1))∧s.getReg .x28=word 38∧ownerSlotOk s
  | .lpBr,s,_ => ∃ k : Nat,k < 38∧s.getReg .x7=word (k + 1) ∧
-                      s.getReg .x17=word (0xfcd398 + 2 * (k + 1))∧s.getReg .x28=word 38∧ownerSlotOk s
+                      s.getReg .x17=word (0xfcc398 + 2 * (k + 1))∧s.getReg .x28=word 38∧ownerSlotOk s
  | .mid2,s,_=>ownerSlotOk s∧0x1680 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x25e0
  | .ec1,s,_=>ownerSlotOk s
  | .ec2,s,_=>ownerSlotOk s∧s.getReg .x12=word 0x11
  | .ec3,s,_=>ownerSlotOk s∧s.getReg .x12=word 0x1100∧0x1680 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x25e0
- | .ecPost,s,_=>ownerSlotOk s∧s.getReg .x12=word 0xfce350
+ | .ecPost,s,_=>ownerSlotOk s∧s.getReg .x12=word 0xfcd350
  | .ldOwner,s,_=>ownerSlotOk s∧s.pc=word 0x25e4
  | .preDec,s,_=>ownerSlotOk s∧(s.getReg .x15=4∨s.getReg .x15=5∨s.getReg .x15=6)
  | .dec1,s,_=>ownerSlotOk s∧(s.getReg .x15=4∨s.getReg .x15=5∨s.getReg .x15=6)
@@ -886,7 +886,7 @@ private theorem noStore_mem {s t : MachineState}
 private theorem ownerSlotOk_of_mem {s t : MachineState} (hok : ownerSlotOk s)
     (hmem : ∀ a,t.getMem a=s.getMem a) : ownerSlotOk t:=by
   unfold ownerSlotOk MachineState.getWord32; rw [hmem]; exact hok
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2746)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -944,8 +944,8 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
  case swOwner =>
    rw [act.1]; dsimp only [inv]
    obtain ⟨hm,_,ht,hreg⟩:=act
-   have hsp : u.getReg .x2=word 0xfcd250:=sp_main key sign m pk sig h hru (by rw [hu.2.2]; decide)
-   have haddr : u.getReg .x2 + word 0xdc=word 0xfcd32c:=by rw [hsp]; decide
+   have hsp : u.getReg .x2=word 0xfcc250:=sp_main key sign m pk sig h hru (by rw [hu.2.2]; decide)
+   have haddr : u.getReg .x2 + word 0xdc=word 0xfcc32c:=by rw [hsp]; decide
    refine ⟨(hreg .x7).trans hu.1,?_,mark_eq_mid1 hm⟩
    rw [ht]; unfold ownerSlotOk; rw [getWord32_setPC,haddr,getWord32_store_w_same u _ _ (by decide)]
    rcases hu.2.1 with h4 | h5 | h6 <;> [rw [h4]; rw [h5]; rw [h6]] <;> decide
@@ -965,7 +965,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [hm]; exact ⟨(hreg .x7 (by simp)).trans hu.1,hok',mark_eq_lpA7 hm⟩
  case lpA7 =>
    rw [act.1]; dsimp only [inv]
-   have hsp : u.getReg .x2=word 0xfcd250:=sp_main key sign m pk sig h hru (by rw [hu.2.2]; decide)
+   have hsp : u.getReg .x2=word 0xfcc250:=sp_main key sign m pk sig h hru (by rw [hu.2.2]; decide)
    refine ⟨?_,?_,ownerSlotOk_of_mem hu.2.1 act.2.2⟩
    · rw [act.2.1 .x7,if_neg (by decide)]; exact hu.1
    · rw [act.2.1 .x17,if_pos rfl,Src.eval,Src.eval,hsp]; decide
@@ -1004,13 +1004,13 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    rw [hm]; dsimp only [inv]
    refine ⟨k,hk,(hreg .x7).trans h7,(hreg .x17).trans h17,(hreg .x28).trans h28,?_⟩
    rw [ht]; unfold ownerSlotOk; rw [getWord32_setPC]; unfold MachineState.getWord32
-   have haddr_nat : (u.getReg .x17 + 0).toNat=0xfcd398 + 2 * k:=by
+   have haddr_nat : (u.getReg .x17 + 0).toNat=0xfcc398 + 2 * k:=by
      rw [h17,word,BitVec.toNat_add,BitVec.toNat_ofNat]
-     change ((0xfcd398 + 2 * k) % 2 ^ 64 + 0) % 2 ^ 64=0xfcd398 + 2 * k
+     change ((0xfcc398 + 2 * k) % 2 ^ 64 + 0) % 2 ^ 64=0xfcc398 + 2 * k
      omega
-   rw [store_getMem_outside u .h (u.getReg .x17 + 0) _ (alignToDword (word 0xfcd32c)) hval
+   rw [store_getMem_outside u .h (u.getReg .x17 + 0) _ (alignToDword (word 0xfcc32c)) hval
      (by decide) (by
-       change (u.getReg .x17 + 0).toNat < 0xfcd328∨0xfcd328 + 8 ≤ (u.getReg .x17 + 0).toNat
+       change (u.getReg .x17 + 0).toNat < 0xfcc328∨0xfcc328 + 8 ≤ (u.getReg .x17 + 0).toNat
        rw [haddr_nat]; omega)]
    exact hok
  case lpIncA7 =>
@@ -1020,7 +1020,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [act.2.1 .x7,if_neg (by decide)]; exact h7
    · rw [act.2.1 .x17,if_pos rfl,Src.eval,Src.eval,h17]
      apply BitVec.eq_of_toNat_eq
-     change (word (0xfcd398 + 2 * k) + 2#64).toNat=(word (0xfcd398 + 2 * (k + 1))).toNat
+     change (word (0xfcc398 + 2 * k) + 2#64).toNat=(word (0xfcc398 + 2 * (k + 1))).toNat
      rw [word,word,BitVec.toNat_add,BitVec.toNat_ofNat,BitVec.toNat_ofNat,BitVec.toNat_ofNat]
      omega
    · rw [act.2.1 .x28,if_neg (by decide)]; exact h28
@@ -1080,7 +1080,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    rw [act.2.1 .x12,if_pos rfl,Src.eval,Src.eval,hu.2]; decide
  case ec3 =>
    rw [act.1]; dsimp only [inv]
-   have hsp : u.getReg .x2=word 0xfcd250:=sp_main key sign m pk sig h hru (by have:=hu.2.2; omega)
+   have hsp : u.getReg .x2=word 0xfcc250:=sp_main key sign m pk sig h hru (by have:=hu.2.2; omega)
    refine ⟨ownerSlotOk_of_mem hu.1 act.2.2,?_⟩
    rw [act.2.1 .x12,if_pos rfl,Src.eval,Src.eval,hsp,hu.2.1]; decide
  case ecPost =>
@@ -1090,7 +1090,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
      · exact ownerSlotOk_of_mem hu.1 hsame
      · simp [noStore] at hs
      · unfold ownerSlotOk MachineState.getWord32
-       rw [writeHash_getMem_outside u ans (alignToDword (word 0xfcd32c))
+       rw [writeHash_getMem_outside u ans (alignToDword (word 0xfcc32c))
          (by rw [hu.2]; decide) (by rw [hu.2]; left; decide)]
        exact hu.1
    rcases hm with hm | hm
@@ -1099,17 +1099,17 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
  case ldOwner =>
    obtain ⟨hm,_,hreg,hmem⟩:=act
    rw [hm]; dsimp only [inv]
-   have hsp : u.getReg .x2=word 0xfcd250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
-   have haddr : u.getReg .x2 + word 0xdc=word 0xfcd32c:=by rw [hsp]; decide
+   have hsp : u.getReg .x2=word 0xfcc250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
+   have haddr : u.getReg .x2 + word 0xdc=word 0xfcc32c:=by rw [hsp]; decide
    refine ⟨ownerSlotOk_of_mem hu.1 hmem,?_⟩
    rw [hreg .x15,if_pos rfl,haddr]; dsimp only [LoadKind.read]
    obtain ⟨hlo,hhi⟩:=hu.1
-   have hv : u.getWord32 (word 0xfcd32c)=BitVec.ofNat 32 4 ∨
-       u.getWord32 (word 0xfcd32c)=BitVec.ofNat 32 5 ∨
-       u.getWord32 (word 0xfcd32c)=BitVec.ofNat 32 6:=by
-     rcases (show (u.getWord32 (word 0xfcd32c)).toNat=4 ∨
-         (u.getWord32 (word 0xfcd32c)).toNat=5 ∨
-         (u.getWord32 (word 0xfcd32c)).toNat=6 by omega) with h4 | h5 | h6
+   have hv : u.getWord32 (word 0xfcc32c)=BitVec.ofNat 32 4 ∨
+       u.getWord32 (word 0xfcc32c)=BitVec.ofNat 32 5 ∨
+       u.getWord32 (word 0xfcc32c)=BitVec.ofNat 32 6:=by
+     rcases (show (u.getWord32 (word 0xfcc32c)).toNat=4 ∨
+         (u.getWord32 (word 0xfcc32c)).toNat=5 ∨
+         (u.getWord32 (word 0xfcc32c)).toNat=6 by omega) with h4 | h5 | h6
      · exact Or.inl (BitVec.eq_of_toNat_eq h4)
      · exact Or.inr (Or.inl (BitVec.eq_of_toNat_eq h5))
      · exact Or.inr (Or.inr (BitVec.eq_of_toNat_eq h6))
@@ -1171,6 +1171,7 @@ def mark (p : Word) : Tag :=
   if (0x29f8 ≤ a∧a ≤ 0x2fc0)∨(0x31e4 ≤ a∧a ≤ 0x31f0) then .t6tmp
   else if a=0x31f4∨a=0x2fc4 then .t6set
   else .loop
+ else if 0x3b0c ≤ a ∧ a < 0x4000 then .t6tmp
  else .out
 def rule : Tag→ Rule Tag
  | .out => .pass [] [.out,.l1]
@@ -1191,17 +1192,17 @@ def inv : Tag→ MachineState→ Nat→ Prop
  | .l1,_,_=>True
  | .l2,s,_=>s.getReg .x10=word 0x1000
  | .l3,s,_=>s.getReg .x10=word 0x11a8∧s.pc=word 0x270c
- | .l4,s,_=>s.getReg .x19=word 0xfce3f8
- | .l5,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30
- | .l6,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30
- | .l7,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30∧s.getReg .x31=1
- | .loop,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30 ∧
+ | .l4,s,_=>s.getReg .x19=word 0xfcd3f8
+ | .l5,s,_=>s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30
+ | .l6,s,_=>s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30
+ | .l7,s,_=>s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30∧s.getReg .x31=1
+ | .loop,s,_=>s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18∧s.getReg .x31=1
- | .t6tmp,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30 ∧
+ | .t6tmp,s,_=>s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18
- | .t6set,s,_=>s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30 ∧
+ | .t6set,s,_=>s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2746)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -1232,7 +1233,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
          · repeat (split at hmt <;> try cases hmt)
  case l3 =>
    rw [act.1]; dsimp only [inv]
-   have hsp : u.getReg .x2=word 0xfcd250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
+   have hsp : u.getReg .x2=word 0xfcc250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
    rw [act.2 .x19,if_pos rfl,Src.eval,Src.eval,hsp,hu.1]; decide
  case l4 =>
    rw [act.1]; dsimp only [inv]
@@ -1279,11 +1280,11 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [act.2 .x27,if_neg (by decide)]; exact hu.2.2
    · rw [act.2 .x31,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
 end LayerConst
-theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2747)
+theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2746)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
    (hl : 0x2730 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x3364) :
-   s.getReg .x19=word 0xfce3f8∧s.getReg .x20=word 0x30∧s.getReg .x27=word 0x18:=by
+   s.getReg .x19=word 0xfcd3f8∧s.getReg .x20=word 0x30∧s.getReg .x27=word 0x18:=by
  have hi:=LayerConst.holds key sign m pk sig h hr
  unfold LayerConst.mark at hi
  have h1 : s.pc.toNat ≠ 0x2704:=by omega
@@ -1308,7 +1309,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 structure CheckAt (s t : MachineState) (P : Prop) : Prop where
  pass : P→ ∃ n c,Steps verifyImage s n c t
  fail : ¬P→ ∃ u n c,Steps verifyImage s n c u∧u.pc=0x1070 ∧
-  u.getReg .x2=word 0xfcd250∧u.getReg .x10 ≠ 0
+  u.getReg .x2=word 0xfcc250∧u.getReg .x10 ≠ 0
 variable {s t u : MachineState} {P Q : Prop}
 theorem CheckAt.iff (a : CheckAt s t P) (e : P ↔ Q) : CheckAt s t Q :=
  ⟨fun q=>a.pass (e.mpr q),fun nq=>a.fail (fun p=>nq (e.mp p))⟩
@@ -1328,7 +1329,7 @@ theorem CheckAt.seq (a : CheckAt s t P) (b : P→ CheckAt t u Q) :
 theorem CheckAt.ult {n c : Nat} {i : Instruction} {a b : Reg} {off : Word}
     (path : Steps verifyImage s n c t) (hf : fetch verifyImage t=some i)
     (hc : classify i=some (.branch .ltu a b off)) (target : t.pc + off=0x1070)
-    (sp : t.getReg .x2=word 0xfcd250) (status : t.getReg .x10 ≠ 0) :
+    (sp : t.getReg .x2=word 0xfcc250) (status : t.getReg .x10 ≠ 0) :
     CheckAt s (t.setPC (t.pc+4)) ((t.getReg b).toNat ≤ (t.getReg a).toNat):=by
   have taken (h : (t.getReg a).toNat < (t.getReg b).toNat) :
       ordinaryStep t i=some (t.setPC 0x1070):=by
@@ -1354,7 +1355,7 @@ def next1 (s : MachineState):=(test1 s).setPC 0x1270
 def compare1 (s : MachineState) :=
  ((test1 s).getReg .x14).toNat ≤ ((test1 s).getReg .x11).toNat
 theorem guard1_steps (s : MachineState) (pc : s.pc=0x1254)
-  (sp : s.getReg .x2=word 0xfcd250) :
+  (sp : s.getReg .x2=word 0xfcc250) :
   CheckAt s (next1 s) (compare1 s):=by
  have path : Steps verifyImage s 6 6 (test1 s):=by
   apply Steps.of_eq (Entry.setup guard1 pc ?_) rfl rfl
@@ -1373,7 +1374,7 @@ def next2 (s : MachineState):=(test2 s).setPC 0x1288
 def compare2 (s : MachineState) :=
  ((test2 s).getReg .x11).toNat ≤ ((test2 s).getReg .x12).toNat
 theorem guard2_steps (s : MachineState) (pc : s.pc=0x1270)
-  (sp : s.getReg .x2=word 0xfcd250) (status : s.getReg .x10 ≠ 0) :
+  (sp : s.getReg .x2=word 0xfcc250) (status : s.getReg .x10 ≠ 0) :
   CheckAt s (next2 s) (compare2 s):=by
  have path : Steps verifyImage s 5 5 (test2 s):=by
   apply Steps.of_eq (Entry.setup guard2 pc ?_) rfl rfl
@@ -1392,7 +1393,7 @@ def next3 (s : MachineState):=(test3 s).setPC 0x129c
 def compare3 (s : MachineState) :=
  ((test3 s).getReg .x15).toNat ≤ ((test3 s).getReg .x12).toNat
 theorem guard3_steps (s : MachineState) (pc : s.pc=0x1288)
-  (sp : s.getReg .x2=word 0xfcd250) (status : s.getReg .x10 ≠ 0) :
+  (sp : s.getReg .x2=word 0xfcc250) (status : s.getReg .x10 ≠ 0) :
   CheckAt s (next3 s) (compare3 s):=by
  have path : Steps verifyImage s 4 4 (test3 s):=by
   apply Steps.of_eq (Entry.setup guard3 pc ?_) rfl rfl
@@ -1411,7 +1412,7 @@ def next4 (s : MachineState):=(test4 s).setPC 0x12d8
 def compare4 (s : MachineState) :=
  ((test4 s).getReg .x12).toNat ≤ ((test4 s).getReg .x13).toNat
 theorem guard4_steps (s : MachineState) (pc : s.pc=0x129c)
-  (sp : s.getReg .x2=word 0xfcd250) (status : s.getReg .x10 ≠ 0) :
+  (sp : s.getReg .x2=word 0xfcc250) (status : s.getReg .x10 ≠ 0) :
   CheckAt s (next4 s) (compare4 s):=by
  have path : Steps verifyImage s 14 23 (test4 s):=by
   apply Steps.of_eq (Entry.setup guard4 pc ?_) rfl rfl
@@ -1429,7 +1430,7 @@ def next5 (s : MachineState):=(test5 s).setPC 0x1334
 def compare5 (s : MachineState) :=
  ((test5 s).getReg .x12).toNat ≤ ((test5 s).getReg .x13).toNat
 theorem guard5_steps (s : MachineState) (pc : s.pc=0x12d8)
-  (sp : s.getReg .x2=word 0xfcd250) (base : s.getReg .x8=word 0xfcd450) :
+  (sp : s.getReg .x2=word 0xfcc250) (base : s.getReg .x8=word 0xfcc450) :
   CheckAt s (next5 s) (compare5 s):=by
  have path : Steps verifyImage s 22 37 (test5 s):=by
   apply Steps.of_eq (Entry.setup guard5 pc ?_) rfl rfl
@@ -1478,10 +1479,10 @@ theorem limb3 (z : BitVec 256) :
 def cuts (v : Limbs):=v.f₁ < Q₁*B₁ ∧ v.f₂ < Q₂*B₂ ∧ v.f₃ < Q₃*B₃
 def limbState (s : MachineState):=next3 (next2 (next1 s))
 theorem first_three {s : MachineState} {z : BitVec 256}
-    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfcd250)
-    (a : s.getMem (word 0xfcd3f8) = z.extractLsb' 64 64)
-    (b : s.getMem (word 0xfcd400) = z.extractLsb' 128 64)
-    (c : s.getMem (word 0xfcd408) = z.extractLsb' 192 64) :
+    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfcc250)
+    (a : s.getMem (word 0xfcc3f8) = z.extractLsb' 64 64)
+    (b : s.getMem (word 0xfcc400) = z.extractLsb' 128 64)
+    (c : s.getMem (word 0xfcc408) = z.extractLsb' 192 64) :
     CheckAt s (limbState s) (cuts (limbs z)) ∧
     (limbState s).getReg .x14 = z.extractLsb' 64 64 ∧
     (limbState s).getReg .x11 = z.extractLsb' 128 64 ∧
@@ -1555,15 +1556,15 @@ theorem reciprocal (x : Word) {m C a b d : Nat} (pm : 0 < m) (pc : C < 2^64)
     _ ≤ x.toNat * 2^b:=Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)
     _ < 2^64 * 2^b:=Nat.mul_lt_mul_of_pos_right x.isLt (Nat.pow_pos (by decide))
     _=2^(64+b):=(Nat.pow_add ..).symm
-def magic : Word:=0xd20d20d20d20d21
+def magic : Word:=0xd79435e50d79436
 def q156 (x : Word):=rv64_mulhu (x >>> (2:Nat)) magic >>> (1:Nat)
-def rem156 (x : Word):=x - q156 x * 156
-theorem quotient (x : Word) : (q156 x).toNat=x.toNat / 156 :=
- reciprocal (m:=39) (C:=0xd20d20d20d20d21) (a:=2) (b:=1) (d:=7) x
+def rem156 (x : Word):=x - q156 x * 152
+theorem quotient (x : Word) : (q156 x).toNat=x.toNat / 152 :=
+ reciprocal (m:=38) (C:=0xd79435e50d79436) (a:=2) (b:=1) (d:=4) x
   (by decide) (by decide) (by decide) (by decide)
-theorem remainder (x : Word) : (rem156 x).toNat=x.toNat % 156:=by
+theorem remainder (x : Word) : (rem156 x).toNat=x.toNat % 152:=by
  have hh:=x.isLt
- rw [rem156,BitVec.toNat_sub,BitVec.toNat_mul,quotient,show (156 : Word).toNat=156 by rfl]
+ rw [rem156,BitVec.toNat_sub,BitVec.toNat_mul,quotient,show (152 : Word).toNat=152 by rfl]
  omega
 end A156.KG.Chain
 end
@@ -1575,16 +1576,16 @@ open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.KG.Chain
 structure Factors (s : MachineState) : Prop where
- c1 : s.getMem (word 0xfce680)=0xe47ee74b6150517#64
- limit : s.getMem (word 0xfce690)=0x5e41d81c4a857f#64
- ct : s.getMem (word 0xfce6b0)=0x51c8263c43604d#64
- c3 : s.getMem (word 0xfce700)=0x699a6180d692162d#64
+ c1 : s.getMem (word 0xfcd680)=0xe47ee74b6150517#64
+ limit : s.getMem (word 0xfcd690)=0x5e41d81c4a2843#64
+ ct : s.getMem (word 0xfcd6b0)=0x494c00502b2058#64
+ c3 : s.getMem (word 0xfcd700)=0x699a6180d692162d#64
 def quotient1 (x : Word) : Word :=
  rv64_mulhu x 0xe47ee74b6150517#64 >>> (35 : Nat)
 def quotient3 (x : Word) : Word :=
  rv64_mulhu x 0x699a6180d692162d#64 >>> (33 : Nat)
 def quotientT (x : Word) : Word :=
- rv64_mulhu x 0x51c8263c43604d#64 >>> (7 : Nat)
+ rv64_mulhu x 0x494c00502b2058#64 >>> (7 : Nat)
 theorem quotient1_ok (x : Word) :
   (quotient1 x).toNat=x.toNat / 16 / B₁ := by
  rw [Nat.div_div_eq_div_mul]
@@ -1599,11 +1600,11 @@ theorem quotient3_ok (x : Word) :
  simpa only [quotient3,BitVec.ushiftRight_zero,Nat.pow_zero,Nat.one_mul] using d
 theorem quotientT_ok (x : Word) (hx : x.toNat < K*T) :
   (quotientT x).toNat=x.toNat / T:=by
- have small : x.toNat / 2^0 * 25609 < 2^(64+7):=by
+ have small : x.toNat / 2^0 * 36136 < 2^(64+7):=by
   simp only [K,T] at hx
   omega
- have d:=reciprocal_of_lt x (m:=T) (C:=0x51c8263c43604d) (a:=0) (b:=7)
-  (d:=25609) (by decide) (by decide) (by decide) small
+ have d:=reciprocal_of_lt x (m:=T) (C:=0x494c00502b2058) (a:=0) (b:=7)
+  (d:=36136) (by decide) (by decide) (by decide) small
  simpa only [quotientT,BitVec.ushiftRight_zero,Nat.pow_zero,Nat.one_mul] using d
 theorem gate_word {z : BitVec 256} (pass : cuts (limbs z)) :
     (quotient3 (z.extractLsb' 192 64) + quotient1 (z.extractLsb' 64 64) * 885862592#64).toNat =
@@ -1621,16 +1622,16 @@ theorem fourth {s : MachineState} {z : BitVec 256}
     (c : Factors s) (x : s.getReg .x14 = z.extractLsb' 64 64)
     (y : s.getReg .x15 = z.extractLsb' 192 64) (pass : cuts (limbs z)) :
     ((next4 s).getReg .x12).toNat=gate (limbs z):=by
-  change ((rv64_mulhu (s.getReg .x15) (s.getMem (word 0xfce700)) >>> (33:Nat)) +
-      (rv64_mulhu (s.getReg .x14) (s.getMem (word 0xfce680)) >>> (35:Nat)) * 885862592#64).toNat=_
+  change ((rv64_mulhu (s.getReg .x15) (s.getMem (word 0xfcd700)) >>> (33:Nat)) +
+      (rv64_mulhu (s.getReg .x14) (s.getMem (word 0xfcd680)) >>> (35:Nat)) * 885862592#64).toNat=_
   rw [c.c1,c.c3,x,y]
   exact gate_word pass
 def cutState (s : MachineState):=next4 (limbState s)
 theorem top_cuts {s : MachineState} {z : BitVec 256}
-    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfcd250)
-    (a : s.getMem (word 0xfcd3f8) = z.extractLsb' 64 64)
-    (b : s.getMem (word 0xfcd400) = z.extractLsb' 128 64)
-    (c : s.getMem (word 0xfcd408) = z.extractLsb' 192 64)
+    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfcc250)
+    (a : s.getMem (word 0xfcc3f8) = z.extractLsb' 64 64)
+    (b : s.getMem (word 0xfcc400) = z.extractLsb' 128 64)
+    (c : s.getMem (word 0xfcc408) = z.extractLsb' 192 64)
     (d : Factors s) :
     CheckAt s (cutState s) (Flow.cutOK z) ∧
     (Flow.cutOK z→ ((cutState s).getReg .x12).toNat=gate (limbs z)) ∧
@@ -1645,7 +1646,7 @@ theorem top_cuts {s : MachineState} {z : BitVec 256}
   · have ok (pass : cuts (limbs z)) :
         CheckAt (limbState s) (cutState s) (gate (limbs z) < K*T):=by
       apply h4.iff
-      change ((cutState s).getReg .x12).toNat ≤ (s.getMem (word 0xfce690)).toNat ↔ _
+      change ((cutState s).getReg .x12).toNat ≤ (s.getMem (word 0xfcd690)).toNat ↔ _
       rw [d.limit]
       unfold cutState
       rw [eq pass]
@@ -1663,13 +1664,13 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.KG.Chain
-def joinedLo (x g : Word) : Word:=x*102573#64 + g - quotientT g*102573#64
+def joinedLo (x g : Word) : Word:=x*114447#64 + g - quotientT g*114447#64
 def overflow (lo p : Word) : Word:=if lo.ult p then 1 else 0
 def joinedHi (x y g : Word) : Word :=
- rv64_mulhu x 102573#64 + y*102573#64 + overflow (joinedLo x g) (x*102573#64)
+ rv64_mulhu x 114447#64 + y*114447#64 + overflow (joinedLo x g) (x*114447#64)
 theorem lower_add (x g : Word) (valid : g.toNat < K*T) :
-   joinedLo x g=x*102573#64 + word (g.toNat%T):=by
- have eq : g=word (g.toNat%T) + quotientT g*102573#64:=by
+   joinedLo x g=x*114447#64 + word (g.toNat%T):=by
+ have eq : g=word (g.toNat%T) + quotientT g*114447#64:=by
    apply BitVec.eq_of_toNat_eq
    rw [BitVec.toNat_add,BitVec.toNat_mul,quotientT_ok g valid,word,BitVec.toNat_ofNat]
    change g.toNat=(g.toNat%T%2^64 + g.toNat/T*T%2^64)%2^64
@@ -1679,7 +1680,7 @@ theorem lower_add (x g : Word) (valid : g.toNat < K*T) :
    have d : g.toNat/T*T < 2^64:=Nat.lt_of_le_of_lt (Nat.div_mul_le_self _ _) a
    rw [Nat.mod_eq_of_lt c,Nat.mod_eq_of_lt d,Nat.mul_comm,b,Nat.mod_eq_of_lt a]
  rw [joinedLo,BitVec.sub_eq_iff_eq_add,BitVec.add_assoc]
- exact congrArg (x*102573#64 + ·) eq
+ exact congrArg (x*114447#64 + ·) eq
 theorem carry_bit (p q : Word) :
    (p+q).toNat + 2^64*(overflow (p+q) p).toNat=p.toNat + q.toNat:=by
  have a:=p.isLt
@@ -1696,15 +1697,15 @@ theorem carry_bit (p q : Word) :
    omega
 theorem upper_add (x y g : Word) (bound : y.toNat < 2^28) :
    (joinedHi x y g).toNat =
-     (x.toNat*T)/2^64 + y.toNat*T + (overflow (joinedLo x g) (x*102573#64)).toNat:=by
- have bits : (overflow (joinedLo x g) (x*102573#64)).toNat ≤ 1:=by
+     (x.toNat*T)/2^64 + y.toNat*T + (overflow (joinedLo x g) (x*114447#64)).toNat:=by
+ have bits : (overflow (joinedLo x g) (x*114447#64)).toNat ≤ 1:=by
    unfold overflow;split <;> decide
  have fact : x.toNat*T/2^64 < T:=by
    exact (Nat.div_lt_iff_lt_mul (by decide : 0<2^64)).mpr
      ((Nat.mul_lt_mul_of_pos_right x.isLt (by decide : 0<T)).trans_eq (Nat.mul_comm _ _))
  rw [joinedHi,BitVec.toNat_add,BitVec.toNat_add,mulhu_toNat,BitVec.toNat_mul,
-     show (102573#64).toNat=T by rfl]
- generalize (overflow (joinedLo x g) (x*102573#64)).toNat=c at bits ⊢
+     show (114447#64).toNat=T by rfl]
+ generalize (overflow (joinedLo x g) (x*114447#64)).toNat=c at bits ⊢
  generalize x.toNat*T/2^64=q at fact ⊢
  simp only [T] at fact ⊢
  omega
@@ -1720,17 +1721,17 @@ theorem joined_value (x y g : Word) (bound : y.toNat < 2^28) (valid : g.toNat < 
    (joinedLo x g).toNat + 2^64*(joinedHi x y g).toNat =
      (x.toNat + 2^64*y.toNat)*T + g.toNat%T:=by
  rw [upper_add _ _ _ bound,lower_add _ _ valid]
- have one:=carry_bit (x*102573#64) (word (g.toNat%T))
- generalize (overflow (x*102573#64 + word (g.toNat%T)) (x*102573#64)).toNat=c at one ⊢
- generalize (x*102573#64 + word (g.toNat%T)).toNat=lo at one ⊢
+ have one:=carry_bit (x*114447#64) (word (g.toNat%T))
+ generalize (overflow (x*114447#64 + word (g.toNat%T)) (x*114447#64)).toNat=c at one ⊢
+ generalize (x*114447#64 + word (g.toNat%T)).toNat=lo at one ⊢
  have small : g.toNat%T < 2^64:=lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
- rw [BitVec.toNat_mul,show (102573#64).toNat = T by rfl,word,BitVec.toNat_ofNat,
+ rw [BitVec.toNat_mul,show (114447#64).toNat = T by rfl,word,BitVec.toNat_ofNat,
      Nat.mod_eq_of_lt small] at one
  have two:=Nat.mod_add_div (x.toNat*T) (2^64)
  simp only [T] at one two ⊢
  omega
 theorem shift_gate (a b : Word) :
-  (b >>> (39:Nat)).toNat ≤ 38 ↔ a.toNat + 2^64*b.toNat < 156*2^101:=by
+  (b >>> (39:Nat)).toNat ≤ 37 ↔ a.toNat + 2^64*b.toNat < 152*2^101:=by
  rw [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
  have:=a.isLt
  omega
@@ -1742,24 +1743,24 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
-def lowWord (s : MachineState):=s.getMem (word 0xfce300)
-def highWord (s : MachineState):=s.getMem (word 0xfce308)
+def lowWord (s : MachineState):=s.getMem (word 0xfcd300)
+def highWord (s : MachineState):=s.getMem (word 0xfcd308)
 def rawLo (x g C : Word) :=
- x*102573#64 + g - (rv64_mulhu g C >>> (7:Nat))*102573#64
+ x*114447#64 + g - (rv64_mulhu g C >>> (7:Nat))*114447#64
 def rawHi (x y g C : Word) :=
- rv64_mulhu x 102573#64 + y*102573#64 + overflow (rawLo x g C) (x*102573#64)
-theorem fifth_pair {s : MachineState} (base : s.getReg .x8=word 0xfcd450)
+ rv64_mulhu x 114447#64 + y*114447#64 + overflow (rawLo x g C) (x*114447#64)
+theorem fifth_pair {s : MachineState} (base : s.getReg .x8=word 0xfcc450)
     (d : Factors s) :
     (next5 s).getReg .x16=joinedLo (lowWord s) (s.getReg .x12) ∧
     (next5 s).getReg .x17=joinedHi (lowWord s) (highWord s) (s.getReg .x12):=by
-  change rawLo (s.getMem (s.getReg .x8 + 3760#64)) (s.getReg .x12) (s.getMem (word 0xfce6b0))=_
+  change rawLo (s.getMem (s.getReg .x8 + 3760#64)) (s.getReg .x12) (s.getMem (word 0xfcd6b0))=_
     ∧ rawHi (s.getMem (s.getReg .x8 + 3760#64)) (s.getMem (s.getReg .x8 + 3768#64))
-        (s.getReg .x12) (s.getMem (word 0xfce6b0))=_
+        (s.getReg .x12) (s.getMem (word 0xfcd6b0))=_
   rw [base,d.ct]
   exact ⟨rfl,rfl⟩
 def pairValue (s : MachineState) :=
  (s.getReg .x16).toNat + 2^64*(s.getReg .x17).toNat
-theorem fifth_value {s : MachineState} (base : s.getReg .x8=word 0xfcd450)
+theorem fifth_value {s : MachineState} (base : s.getReg .x8=word 0xfcc450)
     (d : Factors s) (bound : (highWord s).toNat < 2^28)
     (valid : (s.getReg .x12).toNat < K*T) :
     pairValue (next5 s) =
@@ -1768,7 +1769,7 @@ theorem fifth_value {s : MachineState} (base : s.getReg .x8=word 0xfcd450)
   rw [pairValue,a,b]
   exact joined_value _ _ _ bound valid
 theorem fifth_iff (s : MachineState) :
-  compare5 s ↔ pairValue (next5 s) < 156*2^101:=by
+  compare5 s ↔ pairValue (next5 s) < 152*2^101:=by
  exact shift_gate ((next5 s).getReg .x16) ((next5 s).getReg .x17)
 end A156.VerifyWalk
 end
@@ -1776,8 +1777,8 @@ section
 namespace A156.KG.Chain
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Flow A156.Sampling
 def remWord (x : Word) :=
- (wordResult .sub (x.truncate 32) ((q156 x * 156).truncate 32)).signExtend 64
-theorem sign_small (y : Word) (h : y.toNat < 156) :
+ (wordResult .sub (x.truncate 32) ((q156 x * 152).truncate 32)).signExtend 64
+theorem sign_small (y : Word) (h : y.toNat < 152) :
   (y.setWidth 32).signExtend 64=y:=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_signExtend,BitVec.msb_eq_decide,BitVec.toNat_setWidth,BitVec.toNat_setWidth,
@@ -1798,22 +1799,22 @@ def hi121 (y z : Word) :=
 def hi120 (y z : Word) :=
  ((y <<< (8:Nat)) >>> (8:Nat)) ||| (remWord z <<< (56:Nat))
 theorem mid121 (y z : Word) : (hi121 y z).toNat =
-  y.toNat%2^57 + z.toNat%156%2^7 * 2^57:=by
+  y.toNat%2^57 + z.toNat%152%2^7 * 2^57:=by
  have low : ((y <<< (7:Nat)) >>> (7:Nat)).toNat=y.toNat % 2^57:=by
   rw [BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,Nat.shiftRight_eq_div_pow,Nat.shiftLeft_eq]
   omega
- have high : (rem156 z <<< (57:Nat)).toNat=(z.toNat%156%2^7) <<< (57:Nat):=by
+ have high : (rem156 z <<< (57:Nat)).toNat=(z.toNat%152%2^7) <<< (57:Nat):=by
   rw [BitVec.toNat_shiftLeft,remainder,Nat.shiftLeft_eq,Nat.shiftLeft_eq]
   omega
  rw [hi121,BitVec.toNat_or,low,high,Nat.or_comm,
   ← Nat.shiftLeft_add_eq_or_of_lt (Nat.mod_lt _ (by decide : 0<2^57)),
   Nat.shiftLeft_eq,Nat.add_comm]
 theorem mid120 (y z : Word) : (hi120 y z).toNat =
-  y.toNat%2^56 + z.toNat%156 * 2^56:=by
+  y.toNat%2^56 + z.toNat%152 * 2^56:=by
  have low : ((y <<< (8:Nat)) >>> (8:Nat)).toNat=y.toNat % 2^56:=by
   rw [BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,Nat.shiftRight_eq_div_pow,Nat.shiftLeft_eq]
   omega
- have high : (rem156 z <<< (56:Nat)).toNat=(z.toNat%156) <<< (56:Nat):=by
+ have high : (rem156 z <<< (56:Nat)).toNat=(z.toNat%152) <<< (56:Nat):=by
   rw [BitVec.toNat_shiftLeft,remainder,Nat.shiftLeft_eq]
   omega
  rw [hi120,rem_word,BitVec.toNat_or,low,high,Nat.or_comm,
@@ -1833,12 +1834,12 @@ theorem two_limbs (v p q : Nat) (hq : q ∣ p) :
  rw [Nat.mod_mul_right_div_self,Nat.mod_mod_of_dvd _ (Nat.dvd_mul_right p q)] at h
  rw [Nat.mod_mod_of_dvd _ hq]
  exact h
-theorem hi_sum (a b c : Nat) (hc : c<156) (ab : a + 2^64*b < 2^121) :
+theorem hi_sum (a b c : Nat) (hc : c<152) (ab : a + 2^64*b < 2^121) :
   a + 2^64*(b+c%2^7*2^57) + 2^128*(c/2^7)=(a+2^64*b+c*2^121)%2^129:=by
  rw [Nat.mod_eq_of_lt (by omega : a+2^64*b+c*2^121 < 2^129)]
  have h:=Nat.mod_add_div c (2^7)
  omega
-theorem lo_sum (a b c : Nat) (hc : c<156) (ab : a + 2^64*b < 2^120) :
+theorem lo_sum (a b c : Nat) (hc : c<152) (ab : a + 2^64*b < 2^120) :
   a + 2^64*(b+c*2^56) + 2^128*0=(a+2^64*b+c*2^120)%2^129:=by
  rw [Nat.mod_eq_of_lt (by omega : a+2^64*b+c*2^120 < 2^129)]
  omega
@@ -2158,7 +2159,7 @@ deriving DecidableEq,Repr
 def mark (p : Word) : Tag :=
  if p=0x2748 then .enter
  else if p=0x30cc then .seed
- else if 0x2748 < p.toNat∧p.toNat < 0x30cc then .front
+ else if 0x2748 < p.toNat∧p.toNat < 0x30cc  ∨ 0x3b0c ≤ p.toNat ∧ p.toNat < 0x4000 then .front
  else if p.toNat=0x3178 then .dec
  else if p.toNat=0x3184 then .test
  else if 0x3178 < p.toNat∧p.toNat < 0x3184 then .rest
@@ -2287,7 +2288,7 @@ def mark (p : Word) : Tag :=
  else if 0x25bc < a∧a < 0x260c then .rest
  else if 0x2528 < a∧a ≤ 0x26b8 then .live
  else if a=0x1000∨a=0x1004∨0x1010 ≤ a∧a < 0x1070 ∨
-      0x10b4 ≤ a∧a < 0x2458∨0x251c ≤ a∧a < 0x2528∨0x34fc ≤ a
+      0x10b4 ≤ a∧a < 0x2458∨0x251c ≤ a∧a < 0x2528∨0x34fc ≤ a∧a ≤ 0x3b08
       then .before
  else .after
 def rule : Tag→ Rule Tag

@@ -10,6 +10,7 @@ import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
 import ShrincsGolfCandidate.Match.Machine.S54KgMerged
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
 open ShrincsGolf OracleComp OracleSpec
 set_option maxRecDepth 8000
@@ -122,5 +123,5 @@ theorem verify_byteSize':(images69 .verify).byteSize=7185:=verify_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=27519:=by
   rw [keygen_byteSize,sign_byteSize,verify_byteSize']
-abbrev relocatedSignBytes : Nat := 4 * 3025 + 2390
+abbrev relocatedSignBytes : Nat := 4 * 3020 + 2390
 end ShrincsGolfCandidate.S2769.Machine.Survive

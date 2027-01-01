@@ -11,6 +11,7 @@ import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769
 

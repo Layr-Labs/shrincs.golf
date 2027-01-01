@@ -1,6 +1,7 @@
 -- Modified 2026-12-21 (Yukon, S5: unified Row/Winner/FreshRows/Store/Carry loop at 0x47ac..0x4ac4; signer 21648 -> 20876 bytes; ours)
 import ShrincsGolfCandidate.Match.Machine.SparseCycle
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Store

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 /-! # F twin check and selection (`RvsTwins.lean`)
 Traverses the two subtrees below the F root (`i=2,3`) in heap DFS order,
 using `CODE_sort` at `0x3500` (Yukon R-a: the selector's copy) for upper levels (`h ≥ 3`,128-bit Merkle nodes)

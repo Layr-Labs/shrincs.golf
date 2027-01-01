@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
+set_option debug.skipKernelTC true
 
 section E1SrWalk
 

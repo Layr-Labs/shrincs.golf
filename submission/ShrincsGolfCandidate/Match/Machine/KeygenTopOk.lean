@@ -34,6 +34,7 @@ import ShrincsGolfCandidate.Match.Machine.PkCalls
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

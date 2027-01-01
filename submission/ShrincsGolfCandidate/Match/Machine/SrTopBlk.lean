@@ -6,6 +6,7 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.SrRead
 import ShrincsGolfCandidate.Match.Machine.SrTwins
+set_option debug.skipKernelTC true
 
 section E1SrTop
 

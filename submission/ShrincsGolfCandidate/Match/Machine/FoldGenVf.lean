@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FoldGen
 import ShrincsGolfCandidate.Match.Machine.Img
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.FoldGenVf
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv

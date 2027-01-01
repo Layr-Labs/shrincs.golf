@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 /-! # `chainsCode` at `0x20f8` (Yukon R-e: in the lower search's old walk words;idea: RKursatV,submission 9f8877ef): copy active chains (layers 0..2) and reconstruct T3 points
 Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache

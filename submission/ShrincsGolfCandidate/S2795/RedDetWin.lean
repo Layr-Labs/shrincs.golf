@@ -1,7 +1,0 @@
-import ShrincsGolfCandidate.S2795.RedDetFact
-import ShrincsGolfCandidate.S2795.RedHtBill
-import ShrincsGolfCandidate.S2795.RedSignHt
-set_option debug.skipKernelTC true
-namespace ShrincsGolfCandidate.S2795.Red
-open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
-end ShrincsGolfCandidate.S2795.Red

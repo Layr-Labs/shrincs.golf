@@ -1,0 +1,8 @@
+-- SPDX-License-Identifier: Apache-2.0
+import ShrincsGolfCandidate.CamusA156.Signer.Credit
+import ShrincsGolfCandidate.CamusA156.Signer.Transfer
+import ShrincsGolfCandidate.CamusA156.Signer.Floor
+import ShrincsGolfCandidate.CamusA156.Signer.Observations
+import ShrincsGolfCandidate.CamusText.MathBlocks
+-- Reversible math block. Expanded source SHA256 62061120cba5bc33d13408df2ae43c0aebb1db680e91700228c8a698dceababc
+camus_math 2163 "RI.9Dp$2MerVGyy]*|Ed0?#iUFu|1Z0p=J)+r8w|9|y^W^zXlva7]q.X_@izH]DT9Zb]cRd8[(V:[%ZFGq8Ov0FIk^hx;JnEG.wm_!=q2]c:4a0G&%Zhg>*%#quIMiF6n50M;YN;ypasVHG4hZwF^8A04GU6.pYQWDROKq<QXQQ&[>+$DFud@7lBGjux&J#K?I;QFu;Q5uxx&n_+X^pL]MqQ2RN%Tf]4NUbDJ|DOvg22m6KCN>@tIA=V(ecS=ff+ydkECqbQEBIs.bHt!eN6Yf:LsWaF9Iz<21]#efS_=tJ>.scoFj#!s,]9nG4tU$?Alj%]Khhl;9MqquX<beFs@41CKE11G&v,fY$X.]s&5TUcBe#i4H=8X9YktYki*C(JJZx5fmlhY.EcDkS4sWK9vI3h4HKk96.XcW&pVcwQ,%;1?zmdzMMG]RV?%bei5vVbuKD_J5vGwY==@WEi@F?maI95c[+ULLCqUK%nU2h&%qt9MWzXh*=DEax=9C&u@Xqezp#>4LNGXQ|dhKuJJc6CxNT]=<8y.VFrwTd80NL|AGQ%N&r!6Uu.YN[X*x;PU+Al?bv_ecf=,?e5&i6|wO.u4im*[gHaNRPX<p=EC@krDO#KZWzWZ?1cVELzKh+b&#[hpkO!wZL0W*4R44l^@Mm;B$i@))?dUKuu=z0]rgk%KhuFqcXZ=D1x_w*QyQJOftLHgF,tgqB4ChaGQDQst6i?XGfSFD=J.:rFkVcjk6oY4n0wa=<?27g(DIl?C,laL0:XzmO&zP7=;dbi^[]c$_[Y@F06pV1;f23(+44L!!fmx7,B%BqNWAG6c=qFKZ+v@3Yqb1@.3s2bD<nZJ8oAEs1D<%KWMy=ZOp:U^6P4O%8.:M[jK#@N>k3:|U_4^:w&vYKQfGmgqkg+g[v2_UUI$$=$tnZDh_sE4oRYSV05On[E^Q)Y%1&mI15_ukqzYpH]LhNE2US@I*..j6^GYpk@pxD*wtNj?exltmYCO]MsEwVf=BMI2@PZLHIc@Mnv4[nHrrV7n.r*LzA^dENhp_p2K9cwz%j<M7j_tH&!.rerCD>7<WN4HCX;9R[x84?My8xn;&YV%=:XVJ0xvu*:MN6yi2]lLa^jyiOxjK|lSWKSLq>_Nx.F!dmcU=<eUXSEWI?9@huOM;)4As3TTO_XVF.#pR[,rpfe(FxEy%]6J0Tr<*m*[^bOYVc@g6Mg)N*]]4HKRaOp#V>%?x)o?>,$[EER^[^IILDY0sF|]iOn!Kskm9>iz.(c%CV]^i86$FNt,VX;+BG.6dVF*1(>ZA2YEugDU[.&)HHm>?.2tmsgPV.us_xE"

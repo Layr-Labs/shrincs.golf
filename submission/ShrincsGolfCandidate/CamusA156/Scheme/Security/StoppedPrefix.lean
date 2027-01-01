@@ -687,11 +687,11 @@ theorem loggedGame_accepted_forgery_witness (sk : Secret) (h : World) (A : Key�
      ¬ LogContains run.2.signLog m_star sig_star ∧
      (play h (verify concreteVerifier pk m_star sig_star)).2=true ∧
      ((play h (verify concreteVerifier pk m_star sig_star)).1.length=2251 ∧
-      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2252) ∧
+      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2251) ∧
      (∀ q ∈ (play h (verify concreteVerifier pk m_star sig_star)).1.map Prod.fst,
        q ∈ run.1.map Prod.fst) ∧
      ∃ (v : Codec.CodecValue) (a b c d final : Pair),
-       (Codec.emit sig_star).length=2746 ∧
+       (Codec.emit sig_star).length=2745 ∧
        Codec.decode sig_star=some v ∧
        Codec.encode v=sig_star ∧
        Codec.decodeBytes (Codec.emit sig_star)=some v ∧
@@ -1110,7 +1110,7 @@ theorem sameLayer_of_fullCap {a : Atlas} {xs : List World} {r : Renderer} {sk : 
   · intro p tops c hc
     simp only [schedules,List.mem_singleton] at hc
     subst hc
-    have hl0 : limit 0=653172:=by unfold Flow.limit; rfl
+    have hl0 : limit 0=629103:=by unfold Flow.limit; rfl
     simpa only [hl0] using h0 p tops
   · intro p l nz rs c hc
     have hl : l=1∨l=2∨l=3:=by
@@ -1122,15 +1122,15 @@ theorem sameLayer_of_fullCap {a : Atlas} {xs : List World} {r : Renderer} {sk : 
     rcases hl with rfl | rfl | rfl
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl1 : limit 1=915098:=by unfold Flow.limit; rfl
+      have hl1 : limit 1=996729:=by unfold Flow.limit; rfl
       simpa only [hl1] using h1 p rs
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl2 : limit 2=962545:=by unfold Flow.limit; rfl
+      have hl2 : limit 2=927075:=by unfold Flow.limit; rfl
       simpa only [hl2] using h2 p rs
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl3 : limit 3=1494009:=by unfold Flow.limit; rfl
+      have hl3 : limit 3=1447367:=by unfold Flow.limit; rfl
       simpa only [hl3] using h3 p rs
 theorem shared_sameLayer_of_fullCap (pack : Packer) (sk : Secret) (u : Verifier)
   (z z₀ : World) (a : Atlas)
@@ -1159,7 +1159,7 @@ theorem shared_pieces_of_sameLayer (pack : Packer) (sk : Secret) (u : Verifier)
    let capN:=mass xs (rejected a (Shared.tag pack sk) project (Shared.ok a))
    mass xs (fun g => ¬ Shared.works pack sk u g) ≤
      mass xs (Shared.topError pack sk) + ext + (fuelN + capN) ∧
-   2 ^ 148 * ext ≤ xs.length∧2 ^ 431 * fuelN ≤ xs.length∧2 ^ 146 * capN ≤ xs.length:=by
+   2 ^ 148 * ext ≤ xs.length∧2 ^ 387 * fuelN ≤ xs.length∧2 ^ 146 * capN ≤ xs.length:=by
  let xs:=Shared.worlds pack sk u z
  let miss:=fun g=>Shared.ok a (Shared.tag pack sk g)∧Missing (Shared.control pack) sk g
  have peel : mass xs (fun g => ¬ Shared.works pack sk u g) ≤
@@ -1180,7 +1180,7 @@ theorem shared_pieces_of_sameLayer (pack : Packer) (sk : Secret) (u : Verifier)
  refine ⟨Nat.le_trans peel (Nat.add_le_add_left
      (classify (Shared.control pack) sk a xs (Shared.tag pack sk) project (Shared.ok a) av) _),
    TailRates.rare a xs (Physical.view (Shared.control pack) sk) law,?_,?_⟩
- · exact Nat.le_trans (Masks.mix (b:=431) (Shared.tag pack sk)
+ · exact Nat.le_trans (Masks.mix (b:=387) (Shared.tag pack sk)
      (fun j=>line a (project j)) (Shared.ok a) stream floor conservative_fuel)
      List.countP_le_length
  · exact Within.together a xs (Shared.tag pack sk) project Detach.HasSheet sep uni law

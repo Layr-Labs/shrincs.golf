@@ -23,30 +23,30 @@ section
 namespace A156.CellWeights
 open A156.SheetReserve
 def answers : Nat:=2^256
-def halfNum : Nat:=32 * 2^52 + 38
-def halfDen : Nat:=38 * 2^180
+def halfNum : Nat:=64 * 2^52 + 75
+def halfDen : Nat:=75 * 2^180
 def scale : Nat:=halfDen * answers
-def billWeight : Nat:=38 * 2^356
+def billWeight : Nat:=75 * 2^356
 def slack (q : Nat) : Nat :=
- if 8755824 ≤ q then 38 * (2^291 - 2^69) else 38 * 2^291
-def reserveWeight (q : Nat) : Nat:=if 8755824 ≤ q then 38 * 2^69 else 0
+ if 8755824 ≤ q then 75 * (2^291 - 2^69) else 75 * 2^291
+def reserveWeight (q : Nat) : Nat:=if 8755824 ≤ q then 75 * 2^69 else 0
 def due (hits miss : Nat):=halfDen * (hits + answers * miss)
 def paid (ordinary half : Nat):=halfNum * (2 * ordinary + half)
 def deficit (hits miss ordinary half : Nat):=due hits miss - paid ordinary half
 def surplus (hits miss ordinary half : Nat):=paid ordinary half - due hits miss
 theorem positive : 0 < scale:=by decide +kernel
 theorem fee :
-  (halfDen : Rat) * ((128 / 152 + 1 / 2^52) / 2^127)=((2 * halfNum : Nat) : Rat):=by
+  (halfDen : Rat) * ((128 / 150 + 1 / 2^52) / 2^127)=((2 * halfNum : Nat) : Rat):=by
  decide +kernel
 theorem half_fee :
-  (halfDen : Rat) * (((128 / 152 + 1 / 2^52) / 2^127) / 2)=(halfNum : Rat):=by
+  (halfDen : Rat) * (((128 / 150 + 1 / 2^52) / 2^127) / 2)=(halfNum : Rat):=by
  decide +kernel
 theorem bill : (scale : Rat) * (1 / 2^80)=(billWeight : Rat):=by decide +kernel
 theorem available_units (q : Nat) : (scale : Rat) * available q=(slack q : Rat):=by
  unfold available slack
  split <;> decide +kernel
 theorem total (q : Nat) :
-  reserveWeight q + slack q=38 * 2^291 ∧
+  reserveWeight q + slack q=75 * 2^291 ∧
    (scale : Rat) * (1 / 2^145)=((reserveWeight q + slack q : Nat) : Rat):=by
  unfold reserveWeight slack
  split <;> decide +kernel

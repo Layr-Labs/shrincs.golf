@@ -243,7 +243,7 @@ def invoice (passed : Bool) (k s v : Nat) : HonestResult :=
  ⟨passed,fun | .keygen=>k | .sign=>s | .verify=>v⟩
 def result (sk : SecretKey) (m : Message) (h : W) : HonestResult :=
  let hit:=(play h (signFull Frozen.Wire.pack sk m)).2.isSome
- invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2252 else 0)
+ invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2251 else 0)
 def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool) :
     OracleComp HashSpec HonestResult:=do
   let k ← meter g
@@ -256,10 +256,10 @@ def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Boo
 attribute [local irreducible] evalWithAnswerFn
 theorem eval_charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool)
     (h : Hash) (passed : ∀ sig,(play h s).2=some sig→
-      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2252) :
+      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2251) :
     evalWithAnswerFn h (charged g s v) =
       invoice (play h s).2.isSome (blocks (play h g).1) (blocks (play h s).1)
-        (if (play h s).2.isSome then 2252 else 0):=by
+        (if (play h s).2.isSome then 2251 else 0):=by
   rw [charged,evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_bind,eval_meter]
   dsimp only
   cases found : (play h s).2 with
@@ -1324,8 +1324,8 @@ theorem complete {im : Image} (code : im.code=verifyImage.code)
 theorem verification16 (sub : Submission)
   (code : (sub.image .verify).code=verifyImage.code)
   (caps : ∀ h x,Bounded remaining (visits sub h x))
-  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2252) :
-  sub.VerificationCycles 549200:=by
+  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2251) :
+  sub.VerificationCycles 549000:=by
  refine verification sub code ?_ (fun h x => Nat.le_trans (blocks h x) (by decide))
  intro h x
  exact complete code h CYCLE_LIMIT _ (entry_pc sub x) (caps h x)

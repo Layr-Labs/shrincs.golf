@@ -627,7 +627,7 @@ structure DirectClipInputsAtFullN (β : Books) (Y : Nat) (H_high : Rat) : Prop w
   sumFinQ E.length (fun i =>
    MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
     ellDirectCapMean 28 A156.Frozen.margin (a150Weight E[i]) (law β y E[i]) (c i)) /
-    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 1803447120 / 2 ^ 34
+    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 1749268001 / 2 ^ 34
  high_le : ∀ (y : Target) (E : List Position),E.Nodup→ Y ≤ Tail.retained E→
   sumFinQ E.length (fun i =>
    a150Weight E[i] *
@@ -702,7 +702,7 @@ theorem directClipInputs_of_weight_envelope {β : Books} {Y : Nat} {H_high : Rat
       sumFinQ E.length (fun i =>
         MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
           ellDirectCapMean 28 A156.Frozen.margin (α E i) (law β y E[i]) (c i)) /
-          (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 1803447120 / 2 ^ 34)
+          (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 1749268001 / 2 ^ 34)
     (hHigh : ∀ (y : Target) (E : List Position),E.Nodup→ Y ≤ Tail.retained E→
       sumFinQ E.length (fun i =>
         α E i * (MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
@@ -894,7 +894,7 @@ theorem root_book (b : Nat) : Frozen.roots b=roots b:=by
 theorem roots_unique (b : Fin 2) {i j : Fin 8112}
     (h : ∀ k < 6,frozenBooks.roots b i k ≤ frozenBooks.roots b j k) : i=j:=by
   have nd : (roots b.val).Nodup:=List.Pairwise.filter _ (distinct _ _)
-  have cert (w : List Nat) (hw : w ∈ roots b.val) : w.length=6∧w.sum=16 :=
+  have cert (w : List Nat) (hw : w ∈ roots b.val) : w.length=6∧w.sum=17 :=
     fixed (List.mem_filter.mp hw).1
   have room:=enough b
   apply sample_inj room
@@ -1574,8 +1574,8 @@ theorem margin_exact (y : Target) (E : List Position) (hs : B1.Y1 ≤ retained E
   (fun _ h ↦ ellDirectCapMean_plateau 28 _ _ a h) (fun q _ h ↦ margin_split E[i] q h)
 theorem margin_iff :
    (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
-     marginCharge y E ≤ 1803447120 / 2 ^ 34) ↔
-   (∀ E : List Position,E.Nodup→ B1.Y1 ≤ retained E→ marginTable E ≤ 1803447120 / 2 ^ 34):=by
+     marginCharge y E ≤ 1749268001 / 2 ^ 34) ↔
+   (∀ E : List Position,E.Nodup→ B1.Y1 ≤ retained E→ marginTable E ≤ 1749268001 / 2 ^ 34):=by
  constructor
  · intro h E nd hs
    rw [← margin_exact baseTarget E hs]
@@ -1722,7 +1722,7 @@ def excessPrice (b : Profile) : Cost:=fun y g ↦
  let w:=mass y g
  factor g * (spanSum (fun q ↦ w q * b.excess g q) 29 (b.cutoff g) +
   (1 - total w (b.cutoff g)) * (1 - b.floor g))
-def marginLimit : Rat:=1803447120 / 2 ^ 34
+def marginLimit : Rat:=1749268001 / 2 ^ 34
 def Prices (test : Cost→ Rat→ Prop) (b : Profile) :=
  test (meanPrice b) Frozen.capMean∧test (marginPrice b) marginLimit ∧
   test (excessPrice b) Frozen.loss

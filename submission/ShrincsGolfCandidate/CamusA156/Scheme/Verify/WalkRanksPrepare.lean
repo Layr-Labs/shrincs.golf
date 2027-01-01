@@ -8,37 +8,37 @@ set_option maxHeartbeats 2000000
 set_option maxRecDepth 110000
 section
 namespace A156.VerifyWalk.Ranks
-theorem guard_1_2048 : page 1 11 2048 512=true:=by
+theorem guard_1_2048 : page 1 8 2048 512=true:=by
  decide +kernel
-theorem guard_1_2560 : page 1 13 2560 512=true:=by
+theorem guard_1_2560 : page 1 10 2560 512=true:=by
  decide +kernel
-theorem guard_1_3072 : page 1 17 3072 512=true:=by
+theorem guard_1_3072 : page 1 12 3072 512=true:=by
  decide +kernel
-theorem guard_1_3584 : page 1 22 3584 512=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_1_4096 : page 1 25 4096 512=true:=by
- decide +kernel
-theorem guard_1_4608 : page 1 33 4608 512=true:=by
- decide +kernel
-theorem guard_1_5120 : page 1 35 5120 512=true:=by
- decide +kernel
-theorem guard_1_5632 : page 1 44 5632 512=true:=by
+theorem guard_1_3584 : page 1 16 3584 512=true:=by
  decide +kernel
 end A156.VerifyWalk.Ranks
 end
 section
 namespace A156.VerifyWalk.Ranks
-theorem guard_1_6144 : page 1 48 6144 512=true:=by
+theorem guard_1_4096 : page 1 18 4096 512=true:=by
  decide +kernel
-theorem guard_1_6656 : page 1 57 6656 512=true:=by
+theorem guard_1_4608 : page 1 20 4608 512=true:=by
  decide +kernel
-theorem guard_1_7168 : page 1 68 7168 512=true:=by
+theorem guard_1_5120 : page 1 24 5120 512=true:=by
  decide +kernel
-theorem guard_1_7680 : page 1 87 7680 432=true:=by
+theorem guard_1_5632 : page 1 26 5632 512=true:=by
+ decide +kernel
+end A156.VerifyWalk.Ranks
+end
+section
+namespace A156.VerifyWalk.Ranks
+theorem guard_1_6144 : page 1 30 6144 512=true:=by
+ decide +kernel
+theorem guard_1_6656 : page 1 33 6656 512=true:=by
+ decide +kernel
+theorem guard_1_7168 : page 1 37 7168 512=true:=by
+ decide +kernel
+theorem guard_1_7680 : page 1 42 7680 432=true:=by
  decide +kernel
 end A156.VerifyWalk.Ranks
 end

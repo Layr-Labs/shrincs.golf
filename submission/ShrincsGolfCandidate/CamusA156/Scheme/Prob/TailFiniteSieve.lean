@@ -1602,7 +1602,7 @@ theorem clip_sum_le_of_cov_nonpos {Ω : Type} (μ : Mean Ω) {k : Nat}
     exact Rat.le_trans hle hEll
   exact clip_excess_le_of_var μ X Y hXY hM hD hBudget
 theorem b1_frozen_clip_pins :
-   A156.Frozen.price=1803447120 / 2 ^ 34 ∧
+   A156.Frozen.price=1749268001 / 2 ^ 34 ∧
    (0 : Rat) < A156.Frozen.ratio ∧
    A156.Frozen.margin =
      A156.Frozen.strike / A156.Frozen.ratio - A156.Frozen.capMean + A156.Frozen.price ∧
@@ -1615,12 +1615,12 @@ theorem b1_clip_at_frozen_price {Ω : Type} (μ : Mean Ω) {k : Nat}
       cov μ (fun ω => clipD A156.Frozen.margin (Xp p ω))
             (fun ω => clipD A156.Frozen.margin (Xp q ω)) ≤ 0)
     (hEll : sumFinQ k (fun p => μ.run (fun ω => ell A156.Frozen.margin (Xp p ω))) ≤
-      1803447120 / 2 ^ 34) :
+      1749268001 / 2 ^ 34) :
     μ.run (fun ω => posPart (sumFinQ k (fun p=>Xp p ω) -
-      A156.Frozen.strike / A156.Frozen.ratio)) ≤ 1803447120 / 2 ^ 34 ∧
+      A156.Frozen.strike / A156.Frozen.ratio)) ≤ 1749268001 / 2 ^ 34 ∧
     μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio)
       (sumFinQ k (fun p=>Xp p ω))) ≤
-      A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34:=by
+      A156.Frozen.strike / A156.Frozen.ratio + 1749268001 / 2 ^ 34:=by
   have ⟨hprice,_,hmargin,hDpos⟩:=b1_frozen_clip_pins
   rw [← hprice] at hEll ⊢
   rw [hmargin] at hDpos hneg hEll
@@ -1633,11 +1633,11 @@ theorem b1_true_max_decompose {Ω : Type} (μ : Mean Ω)
     (xCap xFull xTrue : Ω → Rat) {H G : Rat}
     (h1 : ∀ ω,xCap ω ≤ xFull ω) (h2 : ∀ ω,xFull ω ≤ xTrue ω)
     (hClip : μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xCap ω)) ≤
-      A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34)
+      A156.Frozen.strike / A156.Frozen.ratio + 1749268001 / 2 ^ 34)
     (hHigh : μ.run (fun ω => xFull ω - xCap ω) ≤ H)
     (hExtra : μ.run (fun ω => xTrue ω - xFull ω) ≤ G) :
     μ.run (fun ω => max A156.Frozen.strike (A156.Frozen.ratio * xTrue ω)) ≤
-      A156.Frozen.strike + A156.Frozen.ratio * (1803447120 / 2 ^ 34 + H + G):=by
+      A156.Frozen.strike + A156.Frozen.ratio * (1749268001 / 2 ^ 34 + H + G):=by
   have hrpos : (0 : Rat) < A156.Frozen.ratio:=b1_frozen_clip_pins.2.1
   have hrnn : (0 : Rat) ≤ A156.Frozen.ratio:=Rat.le_of_lt hrpos
   have hrne : A156.Frozen.ratio ≠ 0:=Rat.ne_of_gt hrpos
@@ -1665,7 +1665,7 @@ theorem b1_true_max_decompose {Ω : Type} (μ : Mean Ω)
       rw [hL,hR,rat_mul_div_cancel_left hrne]
   rw [hscale,μ.scale]
   have hA150 : μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xTrue ω)) ≤
-      A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34 + H + G:=by
+      A156.Frozen.strike / A156.Frozen.ratio + 1749268001 / 2 ^ 34 + H + G:=by
     have hpt : μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xTrue ω)) ≤
         μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xCap ω) +
           (xFull ω - xCap ω) + (xTrue ω - xFull ω)) :=
@@ -1674,8 +1674,8 @@ theorem b1_true_max_decompose {Ω : Type} (μ : Mean Ω)
     grind
   have hmul:=Rat.mul_le_mul_of_nonneg_left hA150 hrnn
   have hrhs : A156.Frozen.ratio *
-        (A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34 + H + G) =
-      A156.Frozen.strike + A156.Frozen.ratio * (1803447120 / 2 ^ 34 + H + G):=by
+        (A156.Frozen.strike / A156.Frozen.ratio + 1749268001 / 2 ^ 34 + H + G) =
+      A156.Frozen.strike + A156.Frozen.ratio * (1749268001 / 2 ^ 34 + H + G):=by
     have h1 : A156.Frozen.ratio * (A156.Frozen.strike / A156.Frozen.ratio) =
         A156.Frozen.strike:=rat_mul_div_cancel_left hrne
     grind

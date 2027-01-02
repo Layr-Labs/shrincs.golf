@@ -34,7 +34,7 @@ theorem q135_ok (x : Word) (small : x.toNat < 2^60/39+1) :
 def subtract32 (x y : Word):=(wordResult .sub (x.truncate 32) (y.truncate 32)).signExtend 64
 def shl32 (x : Word) (n : Nat):=(x.setWidth 32 <<< n).signExtend 64
 def shr32 (x : Word) (n : Nat):=(x.setWidth 32 >>> n).signExtend 64
-theorem rem_ok (x q : Word) (n : Nat) (pos : 0 < n) (small : n ≤ 170)
+theorem rem_ok (x q : Word) (n : Nat) (pos : 0 < n) (small : n ≤ 164)
    (correct : q.toNat=x.toNat/n) :
    (subtract32 x (q*word n)).toNat=x.toNat%n:=by
  have mul : (q*word n).toNat=x.toNat/n*n:=by
@@ -198,10 +198,10 @@ namespace A156.VerifyWalk
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 def digestInit : SymState :=
- { SymState.init with regs:=SymState.init.regs.set .x2 (.c (word 0xfbc250)) }
+ { SymState.init with regs:=SymState.init.regs.set .x2 (.c (word 0xfed3f0)) }
 shrincs_block put_digest:=pathRun {} verifyImage 0 104 0x10b4 digestInit
 def digestState (s : MachineState):=put_digest.res.toState s
-theorem digest_body (s : MachineState) (pc : s.pc=0x10b4) (sp : s.getReg .x2=word 0xfbc250) :
+theorem digest_body (s : MachineState) (pc : s.pc=0x10b4) (sp : s.getReg .x2=word 0xfed3f0) :
    Steps verifyImage s 103 103 (digestState s) ∧
    fetch verifyImage (digestState s)=some (.base .ECALL):=by
  have proof:=pathRun_sound {} verifyImage 0 s _ _ _ _ put_digest
@@ -212,17 +212,17 @@ theorem digest_body (s : MachineState) (pc : s.pc=0x10b4) (sp : s.getReg .x2=wor
    rw [setReg_of_ne _ _ (by decide)]
    apply MachineState.ext' <;> try rfl
    funext i
-   change (if i = .x2 then word 0xfbc250 else s.regs i)=s.regs i
+   change (if i = .x2 then word 0xfed3f0 else s.regs i)=s.regs i
    split
    · subst i; exact sp.symm
    · rfl
  rw [eq] at proof
  exact ⟨proof.1,proof.2.2 rfl⟩
 theorem digest_regs (s : MachineState) :
-  (digestState s).pc=0x1250∧(digestState s).getReg .x2=word 0xfbc250 ∧
+  (digestState s).pc=0x1250∧(digestState s).getReg .x2=word 0xfed3f0 ∧
   (digestState s).getReg .x8=s.getReg .x8∧(digestState s).getReg .x5=0 ∧
-  (digestState s).getReg .x10=word 0xfbc410∧(digestState s).getReg .x11=64 ∧
-  (digestState s).getReg .x12=word 0xfbc3f0 :=
+  (digestState s).getReg .x10=word 0xfed5b0∧(digestState s).getReg .x11=64 ∧
+  (digestState s).getReg .x12=word 0xfed590 :=
  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 theorem digest_admissible (s : MachineState) :
   hashArgumentsValid (digestState s)=true:=by
@@ -233,7 +233,7 @@ theorem digest_admissible (s : MachineState) :
 private theorem on_nil (P : Addr × E→ Prop) : (∀ x ∈ ([] : List (Addr × E)),P x) ↔ True:=by
  simp
 theorem digest_protect (s : MachineState) :
-  Entry.Outside 0xfbc410 0xfbc450 s (digestState s):=by
+  Entry.Outside 0xfed5b0 0xfed5f0 s (digestState s):=by
  apply Entry.framed put_digest.res
  simp only [put_digest.res,List.forall_mem_cons,on_nil,Addr.eval]
  decide +kernel
@@ -244,44 +244,44 @@ namespace A156.VerifyWalk.Paths
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 theorem stack_init {pc : Word} {s : MachineState} (start : s.pc=pc)
-    (sp : s.getReg .x2=word 0xfbc250) : digestInit.toState s pc=s:=by
+    (sp : s.getReg .x2=word 0xfed3f0) : digestInit.toState s pc=s:=by
   unfold digestInit
   rw [← start,← SymState.toState_setReg,SymState.init_toState]
   rw [setReg_of_ne _ _ (by decide)]
   apply MachineState.ext' <;> try rfl
   funext i
-  change (if i = .x2 then word 0xfbc250 else s.regs i)=s.regs i
+  change (if i = .x2 then word 0xfed3f0 else s.regs i)=s.regs i
   split
   · subst i; exact sp.symm
   · rfl
 theorem stack_path {stop pc : Word} {n : Nat} {r : Result}
     (path : pathRun {} verifyImage stop n pc digestInit=some r)
-    {s : MachineState} (start : s.pc=pc) (sp : s.getReg .x2=word 0xfbc250)
+    {s : MachineState} (start : s.pc=pc) (sp : s.getReg .x2=word 0xfed3f0)
     (valid : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s):=by
   have proof:=(pathRun_sound {} verifyImage stop s _ _ _ _ path
     ((Oblig.all_iff _ _).mp valid)).1
   rwa [stack_init start sp] at proof
 shrincs_block picks:=pathRun {} verifyImage 0x13b4 33 0x1334 digestInit
 def atPicks (s : MachineState):=picks.res.toState s
-theorem picks_steps {s : MachineState} (pc : s.pc=0x1334) (sp : s.getReg .x2=word 0xfbc250) :
+theorem picks_steps {s : MachineState} (pc : s.pc=0x1334) (sp : s.getReg .x2=word 0xfed3f0) :
     Steps verifyImage s 32 44 (atPicks s) :=
   stack_path picks pc sp (by change Oblig.all s [];trivial)
 theorem nil_addr (P : Addr × E→ Prop) : (∀ x ∈ ([] : List (Addr × E)),P x) ↔ True:=by
  simp
 theorem picks_mem (s : MachineState) :
-  Entry.Outside 0xfbc2d8 0xfbc318 s (atPicks s):=by
+  Entry.Outside 0xfed478 0xfed4b8 s (atPicks s):=by
  apply Entry.framed picks.res
  simp only [picks.res,List.forall_mem_cons,nil_addr,Addr.eval]
  decide +kernel
 theorem picks_saved (s : MachineState) :
-  (atPicks s).getMem (word 0xfbc2d8)=s.getReg .x6 ∧
-  (atPicks s).getMem (word 0xfbc2e0)=s.getReg .x17 ∧
-  (atPicks s).getMem (word 0xfbc2e8)=s.getReg .x16 ∧
-  (atPicks s).getMem (word 0xfbc310) =
-   StoreKind.w.merge (s.getMem (word 0xfbc310)) 0 ((s.getMem (word 0xfbc3f0)) &&& 511#64) :=
+  (atPicks s).getMem (word 0xfed478)=s.getReg .x6 ∧
+  (atPicks s).getMem (word 0xfed480)=s.getReg .x17 ∧
+  (atPicks s).getMem (word 0xfed488)=s.getReg .x16 ∧
+  (atPicks s).getMem (word 0xfed4b0) =
+   StoreKind.w.merge (s.getMem (word 0xfed4b0)) 0 ((s.getMem (word 0xfed590)) &&& 511#64) :=
  ⟨rfl,rfl,rfl,rfl⟩
 theorem coeff_bytes :
-  bytesToWordLE ((verifyImage.data.drop (8*8)).take 8)=0x6060606060606061#64 ∧
+  bytesToWordLE ((verifyImage.data.drop (8*8)).take 8)=0xc7ce0c7ce0c7ce0d#64 ∧
   bytesToWordLE ((verifyImage.data.drop (8*22)).take 8)=0x1e573ac901e573b#64:=by
  decide +kernel
 end A156.VerifyWalk.Paths

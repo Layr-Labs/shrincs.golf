@@ -47,9 +47,9 @@ theorem u95_nat : (u95 s).toNat=(((g%19770609664)/2704)%52)*2:=by
  have hg:=p.gBound
  rw [u95,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u94_nat p]
  omega
-theorem u96_nat : (u96 s).toNat=16582632+2*((g%19770609664)/2704%52):=by
+theorem u96_nat : (u96 s).toNat=16724496+2*((g%19770609664)/2704%52):=by
  have hg:=p.gBound
- rw [u96,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u95_nat p]
+ rw [u96,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u95_nat p]
  omega
 theorem u102_nat : (u102 s).toNat=(g%19770609664)/140608:=by
  have hg:=p.gBound
@@ -83,9 +83,9 @@ theorem u108_nat : (u108 s).toNat=(((g%19770609664)/140608)%52)*2:=by
  have hg:=p.gBound
  rw [u108,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u107_nat p]
  omega
-theorem u109_nat : (u109 s).toNat=16582632+2*((g%19770609664)/140608%52):=by
+theorem u109_nat : (u109 s).toNat=16724496+2*((g%19770609664)/140608%52):=by
  have hg:=p.gBound
- rw [u109,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u108_nat p]
+ rw [u109,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u108_nat p]
  omega
 theorem u115_nat : (u115 s).toNat=(g%19770609664)/7311616:=by
  have hg:=p.gBound
@@ -119,9 +119,9 @@ theorem u121_nat : (u121 s).toNat=(((g%19770609664)/7311616)%52)*2:=by
  have hg:=p.gBound
  rw [u121,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u120_nat p]
  omega
-theorem u122_nat : (u122 s).toNat=16582632+2*((g%19770609664)/7311616%52):=by
+theorem u122_nat : (u122 s).toNat=16724496+2*((g%19770609664)/7311616%52):=by
  have hg:=p.gBound
- rw [u122,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u121_nat p]
+ rw [u122,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u121_nat p]
  omega
 theorem u128_nat : (u128 s).toNat=(g%19770609664)/380204032:=by
  have hg:=p.gBound
@@ -133,9 +133,9 @@ theorem u129_nat : (u129 s).toNat=((g%19770609664)/380204032)*2:=by
  have hg:=p.gBound
  rw [u129,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u128_nat p]
  omega
-theorem u130_nat : (u130 s).toNat=16582632+2*((g%19770609664)/380204032%52):=by
+theorem u130_nat : (u130 s).toNat=16724496+2*((g%19770609664)/380204032%52):=by
  have hg:=p.gBound
- rw [u130,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u129_nat p]
+ rw [u130,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u129_nat p]
  omega
 end A156.VerifyWalk.Ranks
 end
@@ -218,9 +218,9 @@ theorem u151_nat : (u151 s).toNat=(((h%570306048)%7311616)%52)*2:=by
  have hh:=p.hBound
  rw [u151,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u150_nat p]
  omega
-theorem u152_nat : (u152 s).toNat=16582632+2*(((h%570306048)%7311616)/1%52):=by
+theorem u152_nat : (u152 s).toNat=16724496+2*(((h%570306048)%7311616)/1%52):=by
  have hh:=p.hBound
- rw [u152,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u151_nat p]
+ rw [u152,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u151_nat p]
  omega
 theorem u158_nat : (u158 s).toNat=(((h%570306048)%7311616)/52)*82595525:=by
  have hh:=p.hBound
@@ -248,9 +248,9 @@ theorem u163_nat : (u163 s).toNat=((((h%570306048)%7311616)/52)%52)*2:=by
  have hh:=p.hBound
  rw [u163,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u162_nat p]
  omega
-theorem u164_nat : (u164 s).toNat=16582632+2*(((h%570306048)%7311616)/52%52):=by
+theorem u164_nat : (u164 s).toNat=16724496+2*(((h%570306048)%7311616)/52%52):=by
  have hh:=p.hBound
- rw [u164,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u163_nat p]
+ rw [u164,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u163_nat p]
  omega
 end A156.VerifyWalk.Ranks
 end
@@ -303,9 +303,9 @@ theorem u178_nat : (u178 s).toNat=((((h%570306048)%7311616)/2704)%52)*2:=by
  have hh:=p.hBound
  rw [u178,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u177_nat p]
  omega
-theorem u179_nat : (u179 s).toNat=16582632+2*(((h%570306048)%7311616)/2704%52):=by
+theorem u179_nat : (u179 s).toNat=16724496+2*(((h%570306048)%7311616)/2704%52):=by
  have hh:=p.hBound
- rw [u179,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u178_nat p]
+ rw [u179,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u178_nat p]
  omega
 theorem u185_nat : (u185 s).toNat=(((h%570306048)%7311616)*4294967296)*0x7751aeab00000000/0x10000000000000000:=by
  have hh:=p.hBound
@@ -321,17 +321,17 @@ theorem u187_nat : (u187 s).toNat=((h%570306048)%7311616)/140608*2:=by
  have hh:=p.hBound
  rw [u187,clear_low,u186_nat p]
  omega
-theorem u188_nat : (u188 s).toNat=16582632+2*(((h%570306048)%7311616)/140608%52):=by
+theorem u188_nat : (u188 s).toNat=16724496+2*(((h%570306048)%7311616)/140608%52):=by
  have hh:=p.hBound
- rw [u188,BitVec.toNat_add,show (16582632#64).toNat=16582632 from rfl,u187_nat p]
+ rw [u188,BitVec.toNat_add,show (16724496#64).toNat=16724496 from rfl,u187_nat p]
  omega
 theorem u194_nat : (u194 s).toNat=((h%570306048)/7311616)*2:=by
  have hh:=p.hBound
  rw [u194,BitVec.toNat_shiftLeft,Nat.shiftLeft_eq,u142_nat p]
  omega
-theorem u195_nat : (u195 s).toNat=16582276+2*((h%570306048)/7311616):=by
+theorem u195_nat : (u195 s).toNat=16724340+2*((h%570306048)/7311616):=by
  have hh:=p.hBound
- rw [u195,BitVec.toNat_add,u194_nat p,show (16582276#64).toNat=16582276 from rfl]
+ rw [u195,BitVec.toNat_add,u194_nat p,show (16724340#64).toNat=16724340 from rfl]
  omega
 end A156.VerifyWalk.Ranks
 end

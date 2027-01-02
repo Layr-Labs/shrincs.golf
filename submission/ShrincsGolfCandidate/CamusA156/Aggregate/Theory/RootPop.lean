@@ -40,13 +40,13 @@ noncomputable def Curve4.real (p : Curve4) (x : Rat) : Rat :=
 
 /-- A common adjustment for the owner book. The old polynomial coefficients
 remain in units of 2⁻⁵⁶, so the integer comparison is exact at every knot. -/
-noncomputable def adjustment : Rat := 1413 / 1000
+noncomputable def adjustment : Rat := 2486 / 1000
 
 theorem adjustment_ge : 1 ≤ adjustment := by decide +kernel
 theorem adjustment_nn : 0 ≤ adjustment := by decide +kernel
 
 noncomputable def Curve4.check (p : Curve4) (x value : Nat) :=
-  Nat.ble (Nat.mul 1000 value) (Nat.mul 1413 (Nat.shiftLeft (p.numer x) 136))
+  Nat.ble (Nat.mul 1000 value) (Nat.mul 2486 (Nat.shiftLeft (p.numer x) 136))
 
 theorem Curve4.pos (p : Curve4) {f : Rat → Rat} (h : Positive f) :
     Positive (fun x => p.real (f x)) := by
@@ -78,13 +78,13 @@ theorem positive_mono {f : Rat → Rat} (hf : Positive f) {x y : Rat}
 
 theorem Curve4.covers {p : Curve4} {m v : Nat} (hc : p.check m v) {x : Rat} (hx : (m:Rat) ≤ x) :
     amount Q192 v ≤ adjustment * p.real x := by
-  have h : amount Q192 (1000 * v) ≤ amount Q192 (1413 * Nat.shiftLeft (p.numer m) 136) :=
+  have h : amount Q192 (1000 * v) ≤ amount Q192 (2486 * Nat.shiftLeft (p.numer m) 136) :=
     amount_mono (Nat.two_pow_pos _) (Nat.le_of_ble_eq_true hc)
   rw [← AggregateBasis.put_cast,← AggregateBasis.put_cast,← Curve4.value] at h
   have h' := Rat.mul_le_mul_of_nonneg_left h (show (0:Rat) ≤ 1 / 1000 by decide +kernel)
   rw [← Rat.mul_assoc,← Rat.mul_assoc,
     show (1:Rat) / 1000 * ((1000:Nat):Rat) = 1 by decide +kernel,Rat.one_mul,
-    show (1:Rat) / 1000 * ((1413:Nat):Rat) = adjustment by decide +kernel] at h'
+    show (1:Rat) / 1000 * ((2486:Nat):Rat) = adjustment by decide +kernel] at h'
   exact Rat.le_trans h' (Rat.mul_le_mul_of_nonneg_left
     (positive_mono (p.pos Positive.parameter) Rat.natCast_nonneg hx) adjustment_nn)
 

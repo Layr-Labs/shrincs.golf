@@ -12,60 +12,60 @@ open A156.CodecMachine A156.LinkedDecode A156.LinkedDecode.Fetch
 open A156.LinkedDecode.Stage1 A156.LinkedDecode.Stage2 R1R2.Wire
 namespace A156.LinkedDecode.Branch
 variable {verifyImage : Image} [slice : HasDecode verifyImage]
-theorem decodeBytes_emit_eq (sig : Bytes 2738) :
+theorem decodeBytes_emit_eq (sig : Bytes 2736) :
   A156.Codec.decodeBytes (A156.Codec.emit sig)=A156.Codec.decode sig:=by
- have hlen : (A156.Codec.emit sig).length=2738:=A156.Codec.octets_length _ _
+ have hlen : (A156.Codec.emit sig).length=2736:=A156.Codec.octets_length _ _
  unfold A156.Codec.decodeBytes
  rw [if_pos hlen,A156.Codec.load_emit]
-theorem decode_none_iff_trailer (sig : Bytes 2738) :
+theorem decode_none_iff_trailer (sig : Bytes 2736) :
   A156.Codec.decode sig=none ↔
    R1R2.Wire.side ≤ trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat:=by
- have hlen : (A156.Codec.emit sig).length=2738:=A156.Codec.octets_length _ _
+ have hlen : (A156.Codec.emit sig).length=2736:=A156.Codec.octets_length _ _
  rw [← decodeBytes_emit_eq sig,A156.Codec.decodeBytes,if_pos hlen,A156.Codec.trailer_failure]
-structure Post3Valid (s0 : MachineState) (sig : Bytes 2738) (s : MachineState) : Prop where
+structure Post3Valid (s0 : MachineState) (sig : Bytes 2736) (s : MachineState) : Prop where
  pc : s.pc=0x3698#64
- sp : s.getReg .x2=word 0xfbc0b0
+ sp : s.getReg .x2=word 0xfed250
  ra : s.getReg .x1=word 0x1064
- t2 : s.getReg .x7=word 0xfbcc4f
+ t2 : s.getReg .x7=word 0xfeddef
  a0 : s.getReg .x10=word 80
- a1 : s.getReg .x11=word 0xfbc450
- a3 : s.getReg .x13=word 0xfbd0c0
+ a1 : s.getReg .x11=word 0xfed5f0
+ a3 : s.getReg .x13=word 0xfee260
  a4 : s.getReg .x14=word 2600
  a5 : s.getReg .x15=word 2127
  a6 : s.getReg .x16=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat)
  tr_lt : trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat < R1R2.Wire.side
- out : Outside 0xfbc0b0 0xfbc200 s0 s
- digs : ∀ k < 168,(s.getByte (word (0xfbc0b4 + k))).toNat =
+ out : Outside 0xfed250 0xfed3a0 s0 s
+ digs : ∀ k < 168,(s.getByte (word (0xfed254 + k))).toNat =
        (runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD k 0
 include slice in
-theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2738}
-    (hout01 : Outside 0xfbc0b0 0xfbc200 s0 s1)
+theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2736}
+    (hout01 : Outside 0xfed250 0xfed3a0 s0 s1)
     (hp2 : Post2 s1 sig s2) (hconsts : DecodeConsts s2) :
     ∃ s3 : MachineState,Steps verifyImage s2 10 13 s3 ∧
       (∀ a,s3.getMem a=s2.getMem a) ∧
       (A156.Codec.decode sig=none→
-        s3.pc=0x3ad8#64∧s3.getReg .x2=word 0xfbc0b0∧s3.getReg .x12=word 1) ∧
+        s3.pc=0x3ad8#64∧s3.getReg .x2=word 0xfed250∧s3.getReg .x12=word 1) ∧
       (∀ v,A156.Codec.decode sig=some v→ Post3Valid s0 sig s3):=by
 
-  have hl : (A156.Codec.emit sig).length=2738:=A156.Codec.octets_length _ _
+  have hl : (A156.Codec.emit sig).length=2736:=A156.Codec.octets_length _ _
   obtain ⟨_,hv01,_,hd⟩:=runPasses_final_trailer (A156.Codec.emit sig) hl
   let x := A156.Codec.load (A156.Codec.emit sig)
   let q := stage x 42
   let tr := trailerValue x.toNat
-  let w0 := s2.getWord32 (word (0xfbc15c + 4*0))
-  let w1 := s2.getWord32 (word (0xfbc15c + 4*1))
-  let top := s2.getByte (word (0xfbc0b4 + 167))
+  let w0 := s2.getWord32 (word (0xfed2fc + 4*0))
+  let w1 := s2.getWord32 (word (0xfed2fc + 4*1))
+  let top := s2.getByte (word (0xfed254 + 167))
   have hq : q < 2^60 := last_quotient x
   have ht : tr < 2^64 := trailer_fits x
   have hval : w0.toNat + 2^32*w1.toNat=q := by
     unfold w0 w1
     rw [hp2.limbs 0 (by decide), hp2.limbs 1 (by decide)]
     exact hv01
-  have hlast : top.toNat = tr % 170:=by
+  have hlast : top.toNat = tr % 164:=by
     unfold top
     rw [hp2.digs 167 (by decide),hd 167 (by decide),← A156.Codec.load_value _ hl]
     rfl
-  have hjoin : top.toNat + 170*q=tr:=by rw [hlast]; exact trailer_join x
+  have hjoin : top.toNat + 164*q=tr:=by rw [hlast]; exact trailer_join x
   have h01 : (w1.zeroExtend 64 <<< 32) ||| w0.zeroExtend 64 = word q := by
     apply BitVec.eq_of_toNat_eq
     have hW0:=w0.isLt
@@ -76,7 +76,7 @@ theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2738}
       Nat.mod_eq_of_lt (by omega : w1.toNat * 2^32 < 2^64),Nat.or_comm,nat_or_mul_two_pow hW0,
       word_toNat (by omega)]
     omega
-  have htr : word q * word 170 + top.zeroExtend 64 = word tr := by
+  have htr : word q * word 164 + top.zeroExtend 64 = word tr := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add,BitVec.toNat_mul,word_toNat (by omega),word_toNat (by decide),
       BitVec.zeroExtend,BitVec.toNat_setWidth,word_toNat (by omega)]
@@ -85,19 +85,19 @@ theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2738}
   let u1:=(s2.setReg .x16 (w0.zeroExtend 64)).setPC 0x3674#64
   have st1 : Steps verifyImage s2 1 1 u1:=by
     refine step_decode (off:=75) (m:=.load .wu .x16 .x2 172#64) (c:=1) (by decide) hpc rfl rfl ?_
-    have ha : s2.getReg .x2 + 172#64 = word (0xfbc15c + 4*0):=by
+    have ha : s2.getReg .x2 + 172#64 = word (0xfed2fc + 4*0):=by
       change s2.getReg .x2 + 172#64 = _
       rw [hp2.sp]; decide
-    have hv : accessValid (word (0xfbc15c + 4*0)) 4=true:=by decide
+    have hv : accessValid (word (0xfed2fc + 4*0)) 4=true:=by decide
     simp only [Micro.exec,LoadKind.width,LoadKind.read,ha,hv,↓reduceIte,hpc]
     rfl
   let u2:=(u1.setReg .x17 (w1.zeroExtend 64)).setPC 0x3678#64
   have st2 : Steps verifyImage u1 1 1 u2:=by
     refine step_decode (off:=76) (m:=.load .wu .x17 .x2 176#64) (c:=1) (by decide) rfl rfl rfl ?_
-    have ha : u1.getReg .x2 + 176#64 = word (0xfbc15c + 4*1):=by
+    have ha : u1.getReg .x2 + 176#64 = word (0xfed2fc + 4*1):=by
       change s2.getReg .x2 + 176#64 = _
       rw [hp2.sp]; decide
-    have hv : accessValid (word (0xfbc15c + 4*1)) 4=true:=by decide
+    have hv : accessValid (word (0xfed2fc + 4*1)) 4=true:=by decide
     simp only [Micro.exec,LoadKind.width,LoadKind.read,ha,hv,↓reduceIte,hpc]
     rfl
   let u3:=(u2.setReg .x17 (w1.zeroExtend 64 <<< 32)).setPC 0x367c#64
@@ -113,13 +113,13 @@ theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2738}
   let u5:=(u4.setReg .x17 (top.zeroExtend 64)).setPC 0x3684#64
   have st5 : Steps verifyImage u4 1 1 u5:=by
     refine step_decode (off:=79) (m:=.load .bu .x17 .x2 171#64) (c:=1) (by decide) rfl rfl rfl ?_
-    have ha : u4.getReg .x2 + 171#64 = word (0xfbc0b4 + 167):=by
+    have ha : u4.getReg .x2 + 171#64 = word (0xfed254 + 167):=by
       change s2.getReg .x2 + 171#64 = _
       rw [hp2.sp]; decide
-    have hv : accessValid (word (0xfbc0b4 + 167)) 1=true:=by decide
+    have hv : accessValid (word (0xfed254 + 167)) 1=true:=by decide
     simp only [Micro.exec,LoadKind.width,LoadKind.read,ha,hv,↓reduceIte,hpc]
     rfl
-  let u6:=(u5.setReg .x16 (word q * word 170)).setPC 0x3688#64
+  let u6:=(u5.setReg .x16 (word q * word 164)).setPC 0x3688#64
   have st6 : Steps verifyImage u5 1 4 u6:=by
     refine step_decode (off:=80) (m:=.alu .x16 .mul (.reg .x16) (.reg .x31)) (c:=4) (by decide) rfl rfl rfl ?_
     simp only [Micro.exec,BinOp.eval,Src.eval,u5,u4,u3,u2,u1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,hp2.radix,h01,htr]
@@ -129,15 +129,15 @@ theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2738}
     refine step_decode (off:=81) (m:=.alu .x16 .add (.reg .x16) (.reg .x17)) (c:=1) (by decide) rfl rfl rfl ?_
     simp only [Micro.exec,BinOp.eval,Src.eval,u6,u5,u4,u3,u2,u1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,hp2.radix,h01,htr]
     rfl
-  let u8:=(u7.setReg .x5 (333066355015679999#64)).setPC 0x3690#64
+  let u8:=(u7.setReg .x5 (2678236274419199#64)).setPC 0x3690#64
   have st8 : Steps verifyImage u7 1 1 u8:=by
     refine step_decode (off:=82) (m:=.load .d .x5 .x13 1496#64) (c:=1) (by decide) rfl rfl rfl ?_
-    have ha : u7.getReg .x13 + 1496#64 = word (0xfbd698):=by
+    have ha : u7.getReg .x13 + 1496#64 = word (0xfee838):=by
       change s2.getReg .x13 + 1496#64 = _
       rw [hp2.a3]; decide
-    have hv : accessValid (word (0xfbd698)) 8=true:=by decide
+    have hv : accessValid (word (0xfee838)) 8=true:=by decide
     simp only [Micro.exec,LoadKind.width,LoadKind.read,ha,hv,↓reduceIte,hpc]
-    change some ((u7.setReg .x5 (s2.getMem (word 0xfbd698))).setPC _) = _
+    change some ((u7.setReg .x5 (s2.getMem (word 0xfee838))).setPC _) = _
     rw [hconsts.2]
     rfl
   let u9:=(u8.setReg .x12 (1#64)).setPC 0x3694#64
@@ -149,14 +149,14 @@ theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2738}
   let u10:=u9.setPC nextPc
   have st10 : Steps verifyImage u9 1 1 u10:=by
     refine step_decode (off:=84) (m := .branch .ltu .x5 .x16 1092#64) (c:=1) (by decide) rfl rfl rfl ?_
-    have hr5 : u9.getReg .x5=333066355015679999#64:=by simp only [u9,u8,u7,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
+    have hr5 : u9.getReg .x5=2678236274419199#64:=by simp only [u9,u8,u7,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     have hr16 : u9.getReg .x16=word tr:=by simp only [u9,u8,u7,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
-    have hult : BitVec.ult 333066355015679999#64 (word tr)=decide (R1R2.Wire.side ≤ tr):=by
-      simp only [BitVec.ult,show (333066355015679999#64).toNat=333066355015679999 from rfl,word_toNat (by omega : tr < 2 ^ 64)]
-      change decide (333066355015679999 < tr)=decide (333066355015680000 ≤ tr)
-      by_cases h : 333066355015680000 ≤ tr
-      · simp [h,show 333066355015679999 < tr by omega]
-      · simp [h,show ¬ (333066355015679999 < tr) by omega]
+    have hult : BitVec.ult 2678236274419199#64 (word tr)=decide (R1R2.Wire.side ≤ tr):=by
+      simp only [BitVec.ult,show (2678236274419199#64).toNat=2678236274419199 from rfl,word_toNat (by omega : tr < 2 ^ 64)]
+      change decide (2678236274419199 < tr)=decide (2678236274419200 ≤ tr)
+      by_cases h : 2678236274419200 ≤ tr
+      · simp [h,show 2678236274419199 < tr by omega]
+      · simp [h,show ¬ (2678236274419199 < tr) by omega]
     have hpc9 : u9.pc=0x3694#64:=rfl
     simp only [Micro.exec,CmpOp.eval,hr5,hr16,hult,hpc9]
     by_cases h : R1R2.Wire.side ≤ tr

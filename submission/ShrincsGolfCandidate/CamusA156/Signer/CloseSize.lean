@@ -252,7 +252,7 @@ theorem finish_ok : Checked finish 47535:=Crown.checked.append Slice.program_ok
 theorem produced (env : Env h key draw witness addr s) (r : HasSalt s salt)
     (a : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (v : HT.topGood h key witness) :
     ∃ t, Covers h finish s t finalFee (play h (upper key draw.pos.f3.val).run).1 ∧
-      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2739=
+      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2738=
         A156.Codec.encode (Wire.value salt draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
   obtain ⟨u,m,e,b⟩:=Crown.run env a v
   have q:=r.copy (safe e)
@@ -334,7 +334,7 @@ theorem resolve_run (key : Key) (p : Policy addr h key witness s) (r : HasSalt s
     exact ⟨u,k.yes (yes j) (by decide),(safe e).trans i,z,v⟩
 
 def attemptCode:=rounds ++ resolve
-def attemptFee:=920126714+(4+finalFee)
+def attemptFee:=904378702+(4+finalFee)
 
 theorem attempt_run (a : Env h key draw witness addr s) (b : s.getReg .x11=w 0)
     (r : HasSalt s salt) (ok : HT.topGood h key witness) :
@@ -408,7 +408,7 @@ theorem task_run (p : Policy addr h (seedOf sk) witness s)
   exact ⟨t,Covers.pre r k,saved_by q (f.scan a.toSaved),v⟩
 
 theorem price : cost ≤ 950000000:=by
-  have g (x : Nat) (b : x ≤ 350) : x+3+925430025≤950000000:=by omega
+  have g (x : Nat) (b : x ≤ 350) : x+3+909682013≤950000000:=by omega
   exact g _ Unpack.decode.2.2
 end
 
@@ -532,14 +532,14 @@ theorem lengths :
   have g : ∀ i : Fin 36, (Spool.portion i.val).length=189:=by intro i;rfl
   exact ⟨descend_length c,descend_length t,descend_length p,descend_length g⟩
 
-theorem encoder_length : Slice.program.length=38948:=by
-  have e : Slice.lowParts.length=1671 ∧ Slice.highParts.length=562 ∧ Slice.nonces.length=265 ∧
+theorem encoder_length : Slice.program.length=38928:=by
+  have e : Slice.lowParts.length=1671 ∧ Slice.highParts.length=552 ∧ Slice.nonces.length=255 ∧
       Feed.saltCode.length=156 ∧ Mill.zero.length=30 ∧ Mill.stop.length=6:=by decide +kernel
   obtain ⟨x,y,z,w⟩:=lengths
   obtain ⟨l,h,k,j,u,t⟩:=e
   simp only [Slice.program,Mill.compute,Slice.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
 
-theorem finish_length : finish.length=40799:=by
+theorem finish_length : finish.length=40779:=by
   have q : Crown.code.length=1851:=by decide +kernel
   rw [finish,List.length_append,q,encoder_length]
 
@@ -547,7 +547,7 @@ theorem resolve_ok : Checked resolve 47543:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=129066:=by
+theorem task_length : task.length=129046:=by
   have k : initializeCode.length=182:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -800,14 +800,14 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59650+w₀.length
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=188716:=
+theorem program_length : (Boot.allCode task).length=188696:=
   (code_length task).trans (congrArg (59650+·) task_length)
 
-theorem signer_bytes : image.byteSize=957208:=by
+theorem signer_bytes : image.byteSize=957128:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 
-theorem budget : cost=925430264:=by decide +kernel
+theorem budget : cost=909682252:=by decide +kernel
 
 end Close
 

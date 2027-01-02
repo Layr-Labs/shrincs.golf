@@ -360,16 +360,16 @@ theorem closedOn_stoppedWorlds {R : Type} (seed : Key) (z : World) (adv : Key→
   closedOn_allTables z (privQueries_subset_stoppedDomain seed adv Q_budget p l)
 theorem stoppedWorlds_sameLayer_of_fullCap {R : Type} (seed : Key) (z z₀ : World)
     (adv : Key→ Adv R) (Q_budget : Nat) (a : Leaves.Atlas)
-    (h0 : ∀ p tops,2 ^ 29 * mass (allTables z₀ (privQueries p 0))
+    (h0 : ∀ p tops,2 ^ 25 * mass (allTables z₀ (privQueries p 0))
       (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
       (allTables z₀ (privQueries p 0)).length)
-    (h1 : ∀ p rs,2 ^ 25 * mass (allTables z₀ (privQueries p 1))
+    (h1 : ∀ p rs,2 ^ 30 * mass (allTables z₀ (privQueries p 1))
       (fun g=>cursorSupply (treeInitCursor 1 p rs) g (limit 1) < limit 1) ≤
       (allTables z₀ (privQueries p 1)).length)
-    (h2 : ∀ p rs,2 ^ 38 * mass (allTables z₀ (privQueries p 2))
+    (h2 : ∀ p rs,2 ^ 34 * mass (allTables z₀ (privQueries p 2))
       (fun g=>cursorSupply (treeInitCursor 2 p rs) g (limit 2) < limit 2) ≤
       (allTables z₀ (privQueries p 2)).length)
-    (h3 : ∀ p rs,2 ^ 44 * mass (allTables z₀ (privQueries p 3))
+    (h3 : ∀ p rs,2 ^ 40 * mass (allTables z₀ (privQueries p 3))
       (fun g=>cursorSupply (treeInitCursor 3 p rs) g (limit 3) < limit 3) ≤
       (allTables z₀ (privQueries p 3)).length) :
     Pools.sameLayer a (stoppedWorlds seed z adv Q_budget)
@@ -439,16 +439,16 @@ theorem stoppedWorlds_badMaskY2_of_sameLayer {R : Type} (seed : Key) (z : World)
     (stoppedWorlds_badWeak_of_sameLayer seed z adv Q_budget a hlaw)
 theorem stoppedWorlds_tier_badMasks_of_fullCap {R : Type} (seed : Key) (z z₀ : World)
     (adv : Key→ Adv R) (Q_budget : Nat)
-    (h0 : ∀ p tops,2 ^ 29 * mass (allTables z₀ (privQueries p 0))
+    (h0 : ∀ p tops,2 ^ 25 * mass (allTables z₀ (privQueries p 0))
       (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
       (allTables z₀ (privQueries p 0)).length)
-    (h1 : ∀ p rs,2 ^ 25 * mass (allTables z₀ (privQueries p 1))
+    (h1 : ∀ p rs,2 ^ 30 * mass (allTables z₀ (privQueries p 1))
       (fun g=>cursorSupply (treeInitCursor 1 p rs) g (limit 1) < limit 1) ≤
       (allTables z₀ (privQueries p 1)).length)
-    (h2 : ∀ p rs,2 ^ 38 * mass (allTables z₀ (privQueries p 2))
+    (h2 : ∀ p rs,2 ^ 34 * mass (allTables z₀ (privQueries p 2))
       (fun g=>cursorSupply (treeInitCursor 2 p rs) g (limit 2) < limit 2) ≤
       (allTables z₀ (privQueries p 2)).length)
-    (h3 : ∀ p rs,2 ^ 44 * mass (allTables z₀ (privQueries p 3))
+    (h3 : ∀ p rs,2 ^ 40 * mass (allTables z₀ (privQueries p 3))
       (fun g=>cursorSupply (treeInitCursor 3 p rs) g (limit 3) < limit 3) ≤
       (allTables z₀ (privQueries p 3)).length) :
     let X:=stoppedWorlds seed z adv Q_budget
@@ -627,7 +627,7 @@ structure DirectClipInputsAtFullN (β : Books) (Y : Nat) (H_high : Rat) : Prop w
   sumFinQ E.length (fun i =>
    MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
     ellDirectCapMean 28 A156.Frozen.margin (a150Weight E[i]) (law β y E[i]) (c i)) /
-    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 21625 / 100000
+    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 3543691525 / 2^34
  high_le : ∀ (y : Target) (E : List Position),E.Nodup→ Y ≤ Tail.retained E→
   sumFinQ E.length (fun i =>
    a150Weight E[i] *
@@ -702,7 +702,7 @@ theorem directClipInputs_of_weight_envelope {β : Books} {Y : Nat} {H_high : Rat
       sumFinQ E.length (fun i =>
         MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
           ellDirectCapMean 28 A156.Frozen.margin (α E i) (law β y E[i]) (c i)) /
-          (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 21625 / 100000)
+          (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 3543691525 / 2^34)
     (hHigh : ∀ (y : Target) (E : List Position),E.Nodup→ Y ≤ Tail.retained E→
       sumFinQ E.length (fun i =>
         α E i * (MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
@@ -1574,8 +1574,8 @@ theorem margin_exact (y : Target) (E : List Position) (hs : B1.Y1 ≤ retained E
   (fun _ h ↦ ellDirectCapMean_plateau 28 _ _ a h) (fun q _ h ↦ margin_split E[i] q h)
 theorem margin_iff :
    (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
-     marginCharge y E ≤ 21625 / 100000) ↔
-   (∀ E : List Position,E.Nodup→ B1.Y1 ≤ retained E→ marginTable E ≤ 21625 / 100000):=by
+     marginCharge y E ≤ 3543691525 / 2^34) ↔
+   (∀ E : List Position,E.Nodup→ B1.Y1 ≤ retained E→ marginTable E ≤ 3543691525 / 2^34):=by
  constructor
  · intro h E nd hs
    rw [← margin_exact baseTarget E hs]
@@ -1722,7 +1722,7 @@ def excessPrice (b : Profile) : Cost:=fun y g ↦
  let w:=mass y g
  factor g * (spanSum (fun q ↦ w q * b.excess g q) 29 (b.cutoff g) +
   (1 - total w (b.cutoff g)) * (1 - b.floor g))
-def marginLimit : Rat:=21625 / 100000
+def marginLimit : Rat:=3543691525 / 2^34
 def Prices (test : Cost→ Rat→ Prop) (b : Profile) :=
  test (meanPrice b) Frozen.capMean∧test (marginPrice b) marginLimit ∧
   test (excessPrice b) Frozen.loss

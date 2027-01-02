@@ -306,7 +306,7 @@ theorem getWord32_setByte_disjoint (s : MachineState) {a b : Word}
       omega
   · rw [MachineState.getMem_setMem_ne hwa]
 theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2739) (k : Nat) (hk : 8 * k < 272768) :
+  (sig : Bytes 2738) (k : Nat) (hk : 8 * k < 272768) :
   (before_read key sign m pk sig).getMem (word (0xfbd680 + 8 * k)) =
    bytesToWordLE ((verifyImage.data.drop (8 * k)).take 8):=by
  let s:=start key sign m pk sig
@@ -392,25 +392,25 @@ private theorem savedCallee_prep (c : MachineState) (hsp : c.getReg .x2=word 0xf
         hm.2.2.2.2.2.1,hm.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.1,
         hm.2.2.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.2.2⟩
 theorem savedCallee_at_before_read (key sign : Image) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2739) :
+  (pk : PublicKey) (sig : Bytes 2738) :
   let c:=call (start key sign m pk sig)
   SavedCallee (before_read key sign m pk sig)
    (word 0xfbc450) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
    (c.getReg .x21) (c.getReg .x22) (c.getReg .x23) (c.getReg .x24) (c.getReg .x25):=by
  have hc:=call_regs (start key sign m pk sig) (stack key sign m pk sig)
  exact savedCallee_prep _ hc.sp hc.s0
-abbrev MemWire := Alternative2739.A156.LinkedDecode.MemWire
+abbrev MemWire := Alternative2738.A156.LinkedDecode.MemWire
 theorem Steps.trans_eq {s t u : MachineState} {n₁ c₁ n₂ c₂ n c : Nat}
     (h1 : Steps verifyImage s n₁ c₁ t) (h2 : Steps verifyImage t n₂ c₂ u)
     (hn : n₁ + n₂ = n) (hc : c₁ + c₂ = c) :
     Steps verifyImage s n c u :=
   Steps.of_eq (h1.trans h2) hn hc
-theorem stored_sig_word (s : MachineState) (sig : Bytes 2739) (h : Stored s 80 sig)
+theorem stored_sig_word (s : MachineState) (sig : Bytes 2738) (h : Stored s 80 sig)
   (i : Nat) (hi : i < 686) :
   accessValid (word (80 + 4 * i)) 4=true ∧
   (s.getWord32 (word (80 + 4 * i))).toNat=srcWord (Codec.emit sig) i:=by
  have hl:=h.limb (by decide) (by decide) i (by omega)
- have hlen : (Codec.emit sig).length=2739:=Codec.octets_length _ _
+ have hlen : (Codec.emit sig).length=2738:=Codec.octets_length _ _
  have he:=Codec.load_value (Codec.emit sig) hlen
  rw [Codec.load_emit] at he
  refine ⟨hl.1,?_⟩

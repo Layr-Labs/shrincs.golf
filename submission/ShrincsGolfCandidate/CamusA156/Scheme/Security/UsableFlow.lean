@@ -28,7 +28,7 @@ private theorem many_count {A C : Type} (xs : List A) (f : A→ List C)
 def slice (l : Layer) (nd : Node) (u : Upper) (k : Bucket) :=
  (List.range (nRanks l)).map (input l nd u k)
 def bucketList (l : Layer) (nd : Node) (u : Upper) :=
- (List.finRange 95325).flatMap (slice l nd u)
+ (List.finRange 98689).flatMap (slice l nd u)
 def hitList (l : Layer) (nd : Node) :=
  (List.finRange (2^112)).flatMap (bucketList l nd)
 theorem slice_member (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (z : Answer) :
@@ -72,17 +72,17 @@ theorem hit_nodup (l : Layer) (nd : Node) : (hitList l nd).Nodup:=by
  exact (unique_hit l nd hr hs (e.trans f.symm)).1
 theorem hit_count (l : Layer) (nd : Node) (p : Answer→ Bool) (n : Nat)
   (test : ∀ u k,((slice l nd u k).filter p).length=n) :
-  ((hitList l nd).filter p).length=2^112*95325*n:=by
+  ((hitList l nd).filter p).length=2^112*98689*n:=by
  rw [hitList,Nat.mul_assoc]
- have each : ∀ u,((bucketList l nd u).filter p).length=95325*n:=by
+ have each : ∀ u,((bucketList l nd u).filter p).length=98689*n:=by
   intro u
   rw [bucketList]
   simpa only [List.length_finRange] using
-   many_count (List.finRange 95325) (slice l nd u) p n (test u)
+   many_count (List.finRange 98689) (slice l nd u) p n (test u)
  simpa only [List.length_finRange] using
   many_count (List.finRange (2^112)) (bucketList l nd) p _ each
 theorem all_count (l : Layer) (nd : Node) :
-  (hitList l nd).length=2^112*95325*nRanks l:=by
+  (hitList l nd).length=2^112*98689*nRanks l:=by
  have plain (xs : List Answer) : xs.filter (fun _=>true)=xs:=by
   apply List.filter_eq_self.mpr
   intro _ _
@@ -93,14 +93,14 @@ theorem all_count (l : Layer) (nd : Node) :
  rw [plain,slice,List.length_map,List.length_range]
 theorem take_count (l : Layer) (nd : Node) :
   ((hitList l nd).filter (fun z=>decide (judge l nd z = .take))).length =
-   2^112*95325*nUsable l:=by
+   2^112*98689*nUsable l:=by
  apply hit_count
  intro u k
  rw [slice,List.filter_map,List.length_map]
  exact count_take l nd u k
 theorem refuse_count (l : Layer) (nd : Node) :
   ((hitList l nd).filter (fun z=>decide (judge l nd z = .refuse))).length =
-   2^112*95325*(nRanks l-nUsable l):=by
+   2^112*98689*(nRanks l-nUsable l):=by
  apply hit_count
  intro u k
  rw [slice,List.filter_map,List.length_map]
@@ -138,12 +138,12 @@ theorem cells_in (flat : EqualCells xs E val k) (zs : List Answer)
  intro g
  exact and_congr_right fun _=>(iff _).trans List.mem_iff_get
 def weight144 (l : Layer) : Decision→ Nat
- | .take=>95325 * nUsable l
- | .refuse=>95325 * (nRanks l - nUsable l)
- | .miss=>2^144 - 95325 * nRanks l
+ | .take=>98689 * nUsable l
+ | .refuse=>98689 * (nRanks l - nUsable l)
+ | .miss=>2^144 - 98689 * nRanks l
 theorem cells_hit (flat : EqualCells xs E val k) (l : Layer) (nd : Node) :
   Frequency.mass xs (fun g=>E g∧hit l nd (val g)) =
-   (2^112*95325*nRanks l)*k:=by
+   (2^112*98689*nRanks l)*k:=by
  rw [← all_count l nd]
  apply cells_in flat _ (hit_nodup l nd)
  exact fun z=>(hit_member l nd z).symm
@@ -161,8 +161,8 @@ theorem cells_decision (flat : EqualCells xs E val k) (l : Layer) (nd : Node) (d
    intro nh
    exact ne (eq.symm.trans ((miss_iff l nd z).mpr nh))
  cases d with
- | take=>rw [row .take (by decide),take_count,weight144,Nat.mul_assoc (2^112) 95325]
- | refuse=>rw [row .refuse (by decide),refuse_count,weight144,Nat.mul_assoc (2^112) 95325]
+ | take=>rw [row .take (by decide),take_count,weight144,Nat.mul_assoc (2^112) 98689]
+ | refuse=>rw [row .refuse (by decide),refuse_count,weight144,Nat.mul_assoc (2^112) 98689]
  | miss =>
    have split : Frequency.mass xs E =
        Frequency.mass xs (fun g=>E g∧hit l nd (val g)) +
@@ -174,7 +174,7 @@ theorem cells_decision (flat : EqualCells xs E val k) (l : Layer) (nd : Node) (d
      by_cases eq : hit l nd (val g) <;> simp [eq]
    rw [cells_total flat,cells_hit flat] at split
    rw [weight144,Nat.mul_sub,Nat.sub_mul,show (2:Nat)^112*2^144=2^256 by decide,
-     ← Nat.mul_assoc (2^112) 95325]
+     ← Nat.mul_assoc (2^112) 98689]
    omega
 theorem condition (flat : EqualCells xs E val k) (l : Layer) (nd : Node) (d : Decision) :
   2^144 * Frequency.mass xs (fun g=>E g∧judge l nd (val g)=d) =
@@ -273,7 +273,7 @@ theorem extend {mode : Mode} {c a b d n : Nat}
   cases mode <;> simp only [test] at * <;> omega
 def priced {A : Type} (mode : Mode) (j : Job A) (c b : Nat) : Prop :=
   ∀ h : World,test mode (play h j).1.length c∧test mode (blocks (play h j).1) b
-def full : Nat × Nat:=(2246,2246)
+def full : Nat × Nat:=(2245,2245)
 def tracked (mode : Mode) (h : World) (j : Job Bool) (c b : Nat)
   (rows : List (Nat × Nat)) : Prop :=
  ∃ x ∈ rows,test mode (c+(play h j).1.length) x.1 ∧
@@ -362,13 +362,13 @@ theorem root_count (p : Position) :
 theorem table (p : Position) :
   let s:=(f1 p).val
   let t:=(f3 p).val
-  rows p=[(0,0),(1,1),(542+s+t,542+s+t),(989+s+t,989+s+t),
-   (1391+t,1391+t),(1839+t,1839+t),(2246,2246)]:=by
+  rows p=[(0,0),(1,1),(542+s+t,542+s+t),(991+s+t,991+s+t),
+   (1394+t,1394+t),(1843+t,1843+t),(2245,2245)]:=by
  simp only [rows,suffix,tick,next,first,ftsPrice,recoverCalls,recoverBlocks,leafBlocks,height,sumAt,
   full,List.cons.injEq,Prod.mk.injEq]
  constructor <;> repeat' first | constructor | omega
 theorem dominated (p : Position) {x : Nat × Nat} (hx : x ∈ rows p) :
-    x.1 ≤ 2246∧x.2 ≤ 2246:=by
+    x.1 ≤ 2245∧x.2 ≤ 2245:=by
   rw [table] at hx
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp only <;> omega
@@ -418,14 +418,14 @@ theorem all_cuts (h : World) (pk : Key) (m : Message) (sig : Signature) :
  exact ⟨p,x,hx,c,b,t⟩
 theorem all_inputs (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (verify u pk m sig)).1
-  log.length ≤ 2246∧blocks log ≤ 2246:=by
+  log.length ≤ 2245∧blocks log ≤ 2245:=by
  obtain ⟨p,x,hx,c,b,_⟩:=all_cuts hu h pk m sig
  exact ⟨Nat.le_trans (weaken c) (dominated p hx).1,Nat.le_trans (weaken b) (dominated p hx).2⟩
 omit hu in
 theorem accepted_exact (he : Contract .exact u) (h : World) (pk : Key) (m : Message)
   (sig : Signature) (yes : (play h (verify u pk m sig)).2=true) :
   let log:=(play h (verify u pk m sig)).1
-  log.length=2246∧blocks log=2246:=by
+  log.length=2245∧blocks log=2245:=by
  obtain ⟨p,x,_,c,b,ok⟩:=all_cuts he h pk m sig
  rw [ok yes] at c b
  exact ⟨c,b⟩
@@ -1787,9 +1787,9 @@ open A156.Flow
 def N : Nat→ Nat | 0=>512 | 1=>992 | 2=>512 | _=>412
 def deep : Nat→ Nat | 0=>512 | 1=>960 | 2=>512 | _=>312
 def ht : Nat→ Nat | 0=>9 | 1=>10 | 2=>9 | _=>9
-def mb : List (List Nat):=[[4,8,7,6,5,4,4],[4,8,7,6,5,4,3,3],[4,8,7,6,5,4,4],[16,6,5,3,3,3,3],[5,8,8,3,3]]
-def ls : List (List Nat):=[[4051,1090,426,205,113,69,60],[4254,1120,435,210,117,72,50,46],[4572,1162,445,215,120,75,66],[2574,492,200,105,95,94,94],[5011,1201,622,92,48]]
-def R : Nat→ Nat | 0=>8 | 1=>8 | 2=>9 | 3=>11 | _=>25
+def mb : List (List Nat):=[[4,8,7,6,5,4,4],[4,8,7,6,5,4,3,3],[4,8,7,6,5,4,4],[16,6,5,3,3,3,3],[4,9,7,3,3]]
+def ls : List (List Nat):=[[4241,1111,428,204,112,68,59],[4357,1129,435,209,115,70,48,44],[4959,1204,450,214,118,73,64],[2574,492,200,105,95,94,94],[3676,1460,479,81,45]]
+def R : Nat→ Nat | 0=>8 | 1=>7 | 2=>8 | 3=>11 | _=>22
 def mNonce (t : Nat):=R t
 def mCap (t d : Nat):=(ls.getD t []).getD (d-1) 1
 def mBit (t d : Nat):=(mb.getD t []).getD (d-1) 0
@@ -2246,10 +2246,10 @@ theorem split_value_lt {bits radix : Nat} (x : Split bits radix) :
   rw [Nat.mul_comm radix (2 ^ bits)]
   omega
 theorem chainNode_toNat (v : CodecValue) (i : Fin 131) :
-  (chainNode v i).toNat=(v.chain i).value∧(chainNode v i).toNat < 176 * 2 ^ 121:=by
- have hlt : (v.chain i).value < 176 * 2 ^ 121:=split_value_lt (v.chain i)
+  (chainNode v i).toNat=(v.chain i).value∧(chainNode v i).toNat < 170 * 2 ^ 121:=by
+ have hlt : (v.chain i).value < 170 * 2 ^ 121:=split_value_lt (v.chain i)
  have h2 : (v.chain i).value < 2 ^ 129 :=
-  Nat.lt_trans hlt (by decide +kernel : 176 * 2 ^ 121 < 2 ^ 129)
+  Nat.lt_trans hlt (by decide +kernel : 170 * 2 ^ 121 < 2 ^ 129)
  have heq : (chainNode v i).toNat=(v.chain i).value:=by
   unfold chainNode
   rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt h2]
@@ -2258,7 +2258,7 @@ def chainAt (v : CodecValue) (i : Nat) : Node :=
  if h : i < 131 then chainNode v ⟨i,h⟩ else 0
 def matchedHigh (v : CodecValue) (j : Nat) : Nat :=
  if h : j < 36 then (v.matched ⟨j,h⟩).val else 0
-theorem matchedHigh_lt (v : CodecValue) (j : Nat) : matchedHigh v j < 176:=by
+theorem matchedHigh_lt (v : CodecValue) (j : Nat) : matchedHigh v j < 170:=by
  unfold matchedHigh
  split
  · exact (v.matched ⟨j,_⟩).isLt
@@ -2266,7 +2266,7 @@ theorem matchedHigh_lt (v : CodecValue) (j : Nat) : matchedHigh v j < 176:=by
 def sibAt (p : Position) (v : CodecValue) (j : Nat) (cur : Node) : Node :=
  Route156.reconstruct (f1 p) (f3 p) (matchedHigh v) (fun _=>cur.toNat) v.stream j
 theorem sibAt_lt (p : Position) (v : CodecValue) {j : Nat} (hj : j < 36) (cur : Node) :
-    (sibAt p v j cur).toNat < 176 * 2 ^ 120 :=
+    (sibAt p v j cur).toNat < 170 * 2 ^ 120 :=
   (Route156.physical_value (f1 p) (f3 p) (matchedHigh v) (fun _=>cur.toNat) v.stream
     hj (matchedHigh_lt v j)).2
 def step121 (q : Query) : Job Node :=

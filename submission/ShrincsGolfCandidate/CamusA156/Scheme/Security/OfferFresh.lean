@@ -280,10 +280,10 @@ noncomputable section
 namespace A156.OfferFresh
 open A156.Flow A156.Window A156.Frozen A156.OfferCheck A156.Pools A156.Leaves
 def schedules : Fin 3→ Layer→ Cuts
- | _,0=>[(775120,29)]
- | _,1=>[(1011686,25)]
- | _,2=>[(1114583,38)]
- | _,_=>[(1287692,44)]
+ | _,0=>[(832727,25)]
+ | _,1=>[(1109372,30)]
+ | _,2=>[(1170431,34)]
+ | _,_=>[(1517340,40)]
 theorem certificates : ∀ i : Fin 3,∀ l : Layer,
   certified l (profile l (schedules i l))=true:=by
  decide +kernel
@@ -932,7 +932,7 @@ theorem treeCtx_ask_blocks (l t : Nat) (rs : List Node) (h : World)
  rw [coreJob_hash_blocks,if_neg (by decide)]
  exact Nat.le_refl 1
 theorem frozen_ownerShape_hard_le (p : Position) :
-   (ownerShape (ownerLog p)).hard ≤ 47220:=by
+   (ownerShape (ownerLog p)).hard ≤ 40928:=by
  obtain ⟨_,_,_,_,h4,h5,h6⟩:=frozen_hard_shapes
  have hlog : ownerLog p=4∨ownerLog p=5∨ownerLog p=6:=by
    unfold ownerLog shorten
@@ -947,13 +947,13 @@ theorem frozen_htShape_hard_eq (v : Fin 3) :
  rcases v with ⟨v,hv⟩
  match v with
  | 0 =>
-  change (htShape 0).hard + limit 1=1083458
+  change (htShape 0).hard + limit 1=1181624
   rw [h0]; decide
  | 1 =>
-  change (htShape 1).hard + limit 2=1209791
+  change (htShape 1).hard + limit 2=1263739
   rw [h1]; decide
  | 2 =>
-  change (htShape 2).hard + limit 3=1365756
+  change (htShape 2).hard + limit 3=1596184
   rw [h2]; decide
  | _ + 3=>omega
 theorem frozen_fts_paused_blocks_le (seed : Key) (p : Position) (nd : Node)
@@ -973,8 +973,8 @@ theorem frozen_fts_hard (seed : Key) (p : Position) (nd : Node) (f : Forest)
  unfold pausedFtsSearch
  have h1:=frozen_fts_paused_blocks_le seed p nd (limit 0) 13 f x h
  have h2:=frozen_ownerShape_hard_le p
- change blocks _ ≤ 822340
- have hlim : limit 0=775120:=rfl
+ change blocks _ ≤ 873655
+ have hlim : limit 0=832727:=rfl
  omega
 theorem frozen_tree_paused_blocks_le (seed : Key) (p : Position) (v : Fin 3) (nd : Node)
    (m rem : Nat) (rs : List Row) (x : Material) (h : World) :
@@ -1470,7 +1470,7 @@ theorem pieces (res : cost pack sk u z a)
    let fuelN:=mass xs (exhausted a (tag pack sk) project (ok a))
    let capN:=mass xs (rejected a (tag pack sk) project (ok a))
    mass xs (fun g ↦ ¬works pack sk u g) ≤ mass xs (topError pack sk) + ext + (fuelN+capN) ∧
-   2^148 * ext ≤ xs.length∧2^329 * fuelN ≤ xs.length∧2^146 * capN ≤ xs.length:=by
+   2^148 * ext ≤ xs.length∧2^300 * fuelN ≤ xs.length∧2^146 * capN ≤ xs.length:=by
  let xs:=worlds pack sk u z
  let miss:=fun g ↦ ok a (tag pack sk g)∧Missing (control pack) sk g
  have peel : mass xs (fun g ↦ ¬works pack sk u g) ≤ mass xs (topError pack sk) +
@@ -1492,7 +1492,7 @@ theorem pieces (res : cost pack sk u z a)
  refine ⟨Nat.le_trans peel (Nat.add_le_add_left
      (classify (control pack) sk a xs (tag pack sk) project (ok a) av) _),
    TailRates.rare a xs (view (control pack) sk) law,?_,?_⟩
- · exact Nat.le_trans (Masks.mix (b:=329) (tag pack sk) (fun j ↦ line a (project j)) (ok a)
+ · exact Nat.le_trans (Masks.mix (b:=300) (tag pack sk) (fun j ↦ line a (project j)) (ok a)
      stream floor conservative_fuel) List.countP_le_length
  · exact Within.together a xs (tag pack sk) project Detach.HasSheet sep uni law
 end A156.Shared

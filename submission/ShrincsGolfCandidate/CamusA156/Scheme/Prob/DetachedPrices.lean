@@ -322,7 +322,10 @@ def TapeFacts (β : Books) (y : Target) (E : List Position) (h : 0 < retained E)
     paid E (score β y E (G2.Lift.toList τ))) ≤ b ∧
  (multiTapeMean β y E h (a156PadLen Q)).run (fun τ =>
     score β y E (G2.Lift.toList τ) ^ 2) ≤
-      min 1 (16 * (a156PadLen Q : ℚ) / (A156_FULL_PAD : ℚ)) * M
+      min 1 (16 * (a156PadLen Q : ℚ) / (A156_FULL_PAD : ℚ)) * M ∧
+ (Q < 8755824 →
+   (multiTapeMean β y E h (a156PadLen Q)).run (fun τ =>
+     paid E (score β y E (G2.Lift.toList τ))) ≤ Frozen.strike + 1 / 1000)
 abbrev Strategy:=Adv (ZMod (2^97)) Message Answer
 def outer (M : ℚ):=max (a156Fs 16 M) (a156Fl M)
 def charge (Q : ℕ) (b : ℚ):=(Q:ℝ≥0∞) * ofQ (b / 2^127)
@@ -344,7 +347,7 @@ theorem detached_estimate {β : Books} {y : Target} {E : List Position}
        ≤ charge Q (b + outer M):=by
   let u:=(16:ℚ) * (a156PadLen Q : ℚ) / (A156_FULL_PAD : ℚ)
   have H:=via_fixed β y E nd h (a156SignCap Q) (a156EarlyCap Q)
-    b (min 1 u * M) tables.1 tables.2
+    b (min 1 u * M) tables.1 tables.2.1
   refine (a156_r97Cost_le (game y E h) _ (covers_mono β E h) (fun _ _=>rfl)
      (start_law y E h) adv hi H.1 H.2).trans ?_
   rw [add_assoc,charge_add Q hb (outer_nn hM)]
@@ -473,7 +476,7 @@ attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
  loggedGameJob A156.Detach.background
 def perSheet (β : Books) (Q : ℕ) (y : Target) (E : List Position) (h : 0 < retained E) :=
  (⨆ adv : Strategy,r97Cost (game y E h) (covers β E h) a156Strike adv Q (a156SignCap Q))
-  + charge Q Frozen.hit
+  + (if 8755824 ≤ Q then charge Q Frozen.hit else charge Q Frozen.hit + a156Strike * 2247)
 def bill (β : Books) (Q : ℕ) (x : Base) : ℝ≥0∞ :=
  if Detach.HasSheet (sheetBg0 x.1 x.2) then
   if h : 0 < retained (sheetMaskList x.1 x.2) then
@@ -493,7 +496,25 @@ theorem four (β : Books) {Q : ℕ} (hi : Q ≤ 2^127) (x : Base) :
     split
     · split
       · unfold perSheet
-        have hit:=charge_cap hi (show Frozen.hit ≤ Frozen.strike by decide +kernel)
+        have hit : (if 8755824 ≤ Q then charge Q Frozen.hit else charge Q Frozen.hit + a156Strike * 2247) ≤ 1:=by
+          split
+          · exact charge_cap hi (show Frozen.hit ≤ Frozen.strike by decide +kernel)
+          · rename_i hlt
+            have hq : Q < 8755824:=Nat.lt_of_not_ge hlt
+            have h1 : charge Q Frozen.hit ≤ ofQ (1 / 2):=by
+              unfold charge
+              rw [← ofQ_nat Q,← ofQ_mul (Nat.cast_nonneg Q)]
+              apply ofQ_mono
+              have hqR : (Q : ℚ) ≤ (8755824 : ℚ):=by exact_mod_cast hq.le
+              have hf : (0 : ℚ) ≤ Frozen.hit / 2 ^ 127:=by decide +kernel
+              exact (mul_le_mul_of_nonneg_right hqR hf).trans (by decide +kernel)
+            have h2 : a156Strike * 2247 ≤ ofQ (1 / 2):=by
+              unfold a156Strike
+              rw [show (2247 : ℝ≥0∞) = ofQ 2247 by unfold ofQ; simp,← ofQ_mul (by unfold a156StrikeQ; positivity)]
+              exact ofQ_mono (by unfold a156StrikeQ; norm_num)
+            have hsum : ofQ (1 / 2) + ofQ (1 / 2) = 1:=by
+              rw [← ofQ_add (by norm_num) (by norm_num)]; unfold ofQ; norm_num
+            exact (add_le_add h1 h2).trans hsum.le
         refine le_trans (b:=2+1) (add_le_add (iSup_le fun adv => ?_) hit) (by norm_num)
         exact r97Cost_le_two_of_mul_le_one _ _ adv (a156Strike_mul_Q_le_one hi)
       · norm_num
@@ -504,7 +525,9 @@ def AllMasks (β : Books) (Q Y : ℕ) (b M : ℚ) : Prop :=
   ∀ (h : 0 < retained E),TapeFacts β y E h Q b M
 theorem by_mask {β : Books} {Q Y : ℕ} {b M : ℚ}
     (lo : A156_S ≤ Q) (hi : Q ≤ 2^127)
-    (hY : 0 < Y) (hb : 0 ≤ b) (hM : 0 ≤ M) (tables : AllMasks β Q Y b M)
+    (hY : 0 < Y) (hb : 0 ≤ b) (hM : 0 ≤ M)
+    (hbSmall : Frozen.strike + 1 / 1000 + (2247 : ℚ) / (A156_S : ℚ) * Frozen.strike ≤ b)
+    (tables : AllMasks β Q Y b M)
     (x : Base) (hm : Y ≤ room x) :
     allowance β Q x ≤ charge Q (b + outer M + Frozen.hit + Repricing.failPrice):=by
   have hit : 0 ≤ Frozen.hit:=by decide +kernel
@@ -519,9 +542,56 @@ theorem by_mask {β : Books} {Q Y : ℕ} {b M : ℚ}
     rw [if_pos ok] at hm
     have pos:=hY.trans_le hm
     rw [dif_pos pos]
-    refine add_le_add (iSup_le fun adv => ?_) le_rfl
-    have nd:=sheetMaskList_nodup x.1 x.2
-    exact detached_estimate nd lo hi adv hb hM (tables _ _ nd hm pos)
+    unfold perSheet
+    by_cases hbig : 8755824 ≤ Q
+    · rw [if_pos hbig]
+      refine add_le_add (iSup_le fun adv => ?_) le_rfl
+      have nd:=sheetMaskList_nodup x.1 x.2
+      exact detached_estimate nd lo hi adv hb hM (tables _ _ nd hm pos)
+    · rw [if_neg hbig]
+      have hlt : Q < 8755824:=Nat.lt_of_not_ge hbig
+      have nd:=sheetMaskList_nodup x.1 x.2
+      have htab:=tables (sheetTarget x.1 x.2) (sheetMaskList x.1 x.2) nd hm pos
+      have hsmall_nn : (0 : ℚ) ≤ Frozen.strike + 1 / 1000:=by decide +kernel
+      have htab_s : TapeFacts β (sheetTarget x.1 x.2) (sheetMaskList x.1 x.2) pos Q (Frozen.strike + 1 / 1000) M :=
+        ⟨htab.2.2 hlt, htab.2.1, htab.2.2⟩
+      have hr97 : (⨆ adv : Strategy, r97Cost (game (sheetTarget x.1 x.2) (sheetMaskList x.1 x.2) pos)
+          (covers β (sheetMaskList x.1 x.2) pos) a156Strike adv Q (a156SignCap Q)) ≤
+          charge Q (Frozen.strike + 1 / 1000 + outer M):=
+        iSup_le fun adv => detached_estimate nd lo hi adv hsmall_nn hM htab_s
+      have hfee : a156Strike * 2247 ≤ charge Q ((2247 : ℚ) / (A156_S : ℚ) * Frozen.strike):=by
+        unfold a156Strike charge
+        rw [show (2247 : ℝ≥0∞) = ofQ 2247 by unfold ofQ; simp,
+          ← ofQ_mul (by unfold a156StrikeQ; positivity),
+          ← ofQ_nat Q,← ofQ_mul (Nat.cast_nonneg Q)]
+        apply ofQ_mono
+        have hq : (A156_S : ℚ) ≤ (Q : ℚ):=by exact_mod_cast lo
+        have hs : (0 : ℚ) < (A156_S : ℚ):=by unfold A156_S; norm_num
+        have hst : (0 : ℚ) ≤ Frozen.strike:=by decide +kernel
+        have hstrike_eq : a156StrikeQ = Frozen.strike / 2 ^ 127:=by unfold a156StrikeQ Frozen.strike; rfl
+        rw [hstrike_eq]
+        have hstep : (2247 : ℚ) * Frozen.strike ≤ (Q : ℚ) * ((2247 : ℚ) / (A156_S : ℚ) * Frozen.strike):=by
+          have h1 : (A156_S : ℚ) * ((2247 : ℚ) / (A156_S : ℚ) * Frozen.strike) = (2247 : ℚ) * Frozen.strike:=by
+            field_simp [hs.ne']
+          rw [← h1]
+          exact mul_le_mul_of_nonneg_right hq (by positivity)
+        calc Frozen.strike / 2 ^ 127 * 2247
+            = (2247 : ℚ) * Frozen.strike / 2 ^ 127:=by ring
+          _ ≤ ((Q : ℚ) * ((2247 : ℚ) / (A156_S : ℚ) * Frozen.strike)) / 2 ^ 127 :=
+              div_le_div_of_nonneg_right hstep (by positivity)
+          _ = (Q : ℚ) * (((2247 : ℚ) / (A156_S : ℚ) * Frozen.strike) / 2 ^ 127):=by ring
+      have hcomb : charge Q (Frozen.strike + 1 / 1000 + outer M) +
+          charge Q ((2247 : ℚ) / (A156_S : ℚ) * Frozen.strike) ≤ charge Q (b + outer M):=by
+        rw [← charge_add Q (by positivity) (by unfold A156_S Frozen.strike; decide +kernel)]
+        exact charge_mono Q (by linarith)
+      calc (⨆ adv : Strategy, r97Cost (game (sheetTarget x.1 x.2) (sheetMaskList x.1 x.2) pos)
+              (covers β (sheetMaskList x.1 x.2) pos) a156Strike adv Q (a156SignCap Q)) +
+            (charge Q Frozen.hit + a156Strike * 2247)
+          = ((⨆ adv : Strategy, r97Cost (game (sheetTarget x.1 x.2) (sheetMaskList x.1 x.2) pos)
+              (covers β (sheetMaskList x.1 x.2) pos) a156Strike adv Q (a156SignCap Q)) +
+            a156Strike * 2247) + charge Q Frozen.hit := by ac_rfl
+        _ ≤ charge Q (b + outer M) + charge Q Frozen.hit :=
+            add_le_add ((add_le_add hr97 hfee).trans hcomb) le_rfl
   next=>exact zero_le
 def PriceFacts (β : Books) (Q : ℕ) :=
  AllMasks β Q B1.Y1 maxS sqS∧AllMasks β Q B1.Y2 maxW (5*sqS)
@@ -537,12 +607,12 @@ theorem total (z : W) (Q : ℕ) (A : Key→ SignAdv) {β : Books}
   obtain ⟨s,w,m,_,_,bn,fn,weak,_,gate⟩:=arithmetic
   obtain ⟨e1,e2⟩:=log_tiers z Q A
   refine a156_twoTier_avg_le _ _ room lo (show 0 ≤ padded from add_nonneg bn fn)
-    (by_mask lo hi (by decide +kernel) s m facts.1) ?_ (four β hi) e1 e2
+    (by_mask lo hi (by decide +kernel) s m (by decide +kernel) facts.1) ?_ (four β hi) e1 e2
     (gate.le.trans (by norm_num))
   intro x hx
   change allowance β Q x ≤ 5 * charge Q padded
   rw [← charge_five]
-  refine (by_mask lo hi (by decide +kernel) w (by positivity) facts.2 x hx).trans
+  refine (by_mask lo hi (by decide +kernel) w (by positivity) (by decide +kernel) facts.2 x hx).trans
     (charge_mono Q ?_)
   unfold padded
   linarith only [weak,fn]
@@ -571,7 +641,15 @@ theorem facts_from_two (Q : ℕ)
   (hrows : C4LowRows frozenBooks) : PriceFacts frozenBooks Q:=by
  obtain ⟨ss,ww⟩:=multiTapeMean_r97_bundle_of_clip_beta16 frozenBooks hclip hrows
  have hp : a156PadLen Q ≤ B1.N:=a156PadLen_le_full Q
- exact ⟨fun y E nd hm h=>ss y E nd hm h hp,fun y E nd hm h=>ww y E nd hm h hp⟩
+ have hpad30 : Q < 8755824 → a156PadLen Q ≤ 30:=by
+  intro hlt
+  unfold a156PadLen a156SignCap a156EarlyCap A156_S A156_LIFETIME
+  split_ifs <;> omega
+ have hY2leY1 : B1.Y2 ≤ B1.Y1:=by unfold B1.Y2 B1.Y1; decide
+ exact ⟨fun y E nd hm h => ⟨(ss y E nd hm h hp).1, (ss y E nd hm h hp).2,
+    fun hlt => multiTapeMean_paidMax_small_of_clip_601 frozenBooks y E nd (hY2leY1.trans hm) h (hpad30 hlt) hclip (extraBoundAtFullN_weak_of_c4LowRows hrows)⟩,
+  fun y E nd hm h => ⟨(ww y E nd hm h hp).1, (ww y E nd hm h hp).2,
+    fun hlt => multiTapeMean_paidMax_small_of_clip_601 frozenBooks y E nd hm h (hpad30 hlt) hclip (extraBoundAtFullN_weak_of_c4LowRows hrows)⟩⟩
 theorem covers_failure {Q : ℕ} (lo : 381615 ≤ Q) :
     (1:ℝ≥0∞) / 2^132 ≤ charge Q Repricing.failPrice:=by
   have enough : (1:ℚ)/2^132 ≤ 381615 * (Repricing.failPrice / 2^127):=by decide +kernel

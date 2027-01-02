@@ -2312,7 +2312,7 @@ end
 section
 namespace A156.SheetBonus
 def positive : Rat:=(SheetPopulation.activePart : Rat) / SheetPopulation.base
-def strike : Rat:=128 / 176 + 1 / 2^52
+def strike : Rat:=128 / 170 + 1 / 2^52
 def allocation : Rat:=strike / 2^24
 def maskRate : Rat:=strike / 2^26
 def reserveRate : Rat:=1 / (8755824 * 2^240)

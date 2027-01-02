@@ -686,12 +686,12 @@ theorem loggedGame_accepted_forgery_witness (sk : Secret) (h : World) (A : Key�
      run.2.verified=true ∧
      ¬ LogContains run.2.signLog m_star sig_star ∧
      (play h (verify concreteVerifier pk m_star sig_star)).2=true ∧
-     ((play h (verify concreteVerifier pk m_star sig_star)).1.length=2246 ∧
-      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2246) ∧
+     ((play h (verify concreteVerifier pk m_star sig_star)).1.length=2245 ∧
+      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2245) ∧
      (∀ q ∈ (play h (verify concreteVerifier pk m_star sig_star)).1.map Prod.fst,
        q ∈ run.1.map Prod.fst) ∧
      ∃ (v : Codec.CodecValue) (a b c d final : Pair),
-       (Codec.emit sig_star).length=2739 ∧
+       (Codec.emit sig_star).length=2738 ∧
        Codec.decode sig_star=some v ∧
        Codec.encode v=sig_star ∧
        Codec.decodeBytes (Codec.emit sig_star)=some v ∧
@@ -1093,16 +1093,16 @@ theorem sameLayer_of_fullCap {a : Atlas} {xs : List World} {r : Renderer} {sk : 
     {z₀ : World}
     (bal : BalancedKeys xs)
     (cl : ∀ p l,ClosedOn xs (privQueries p l))
-    (h0 : ∀ p tops,2 ^ 29 * mass (allTables z₀ (privQueries p 0))
+    (h0 : ∀ p tops,2 ^ 25 * mass (allTables z₀ (privQueries p 0))
       (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
       (allTables z₀ (privQueries p 0)).length)
-    (h1 : ∀ p rs,2 ^ 25 * mass (allTables z₀ (privQueries p 1))
+    (h1 : ∀ p rs,2 ^ 30 * mass (allTables z₀ (privQueries p 1))
       (fun g=>cursorSupply (treeInitCursor 1 p rs) g (limit 1) < limit 1) ≤
       (allTables z₀ (privQueries p 1)).length)
-    (h2 : ∀ p rs,2 ^ 38 * mass (allTables z₀ (privQueries p 2))
+    (h2 : ∀ p rs,2 ^ 34 * mass (allTables z₀ (privQueries p 2))
       (fun g=>cursorSupply (treeInitCursor 2 p rs) g (limit 2) < limit 2) ≤
       (allTables z₀ (privQueries p 2)).length)
-    (h3 : ∀ p rs,2 ^ 44 * mass (allTables z₀ (privQueries p 3))
+    (h3 : ∀ p rs,2 ^ 40 * mass (allTables z₀ (privQueries p 3))
       (fun g=>cursorSupply (treeInitCursor 3 p rs) g (limit 3) < limit 3) ≤
       (allTables z₀ (privQueries p 3)).length) :
     Pools.sameLayer a xs (Physical.view (Frozen.signer r) sk):=by
@@ -1110,7 +1110,7 @@ theorem sameLayer_of_fullCap {a : Atlas} {xs : List World} {r : Renderer} {sk : 
   · intro p tops c hc
     simp only [schedules,List.mem_singleton] at hc
     subst hc
-    have hl0 : limit 0=775120:=by unfold Flow.limit; rfl
+    have hl0 : limit 0=832727:=by unfold Flow.limit; rfl
     simpa only [hl0] using h0 p tops
   · intro p l nz rs c hc
     have hl : l=1∨l=2∨l=3:=by
@@ -1122,28 +1122,28 @@ theorem sameLayer_of_fullCap {a : Atlas} {xs : List World} {r : Renderer} {sk : 
     rcases hl with rfl | rfl | rfl
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl1 : limit 1=1011686:=by unfold Flow.limit; rfl
+      have hl1 : limit 1=1109372:=by unfold Flow.limit; rfl
       simpa only [hl1] using h1 p rs
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl2 : limit 2=1114583:=by unfold Flow.limit; rfl
+      have hl2 : limit 2=1170431:=by unfold Flow.limit; rfl
       simpa only [hl2] using h2 p rs
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl3 : limit 3=1287692:=by unfold Flow.limit; rfl
+      have hl3 : limit 3=1517340:=by unfold Flow.limit; rfl
       simpa only [hl3] using h3 p rs
 theorem shared_sameLayer_of_fullCap (pack : Packer) (sk : Secret) (u : Verifier)
   (z z₀ : World) (a : Atlas)
-  (h0 : ∀ p tops,2 ^ 29 * mass (allTables z₀ (privQueries p 0))
+  (h0 : ∀ p tops,2 ^ 25 * mass (allTables z₀ (privQueries p 0))
    (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
    (allTables z₀ (privQueries p 0)).length)
-  (h1 : ∀ p rs,2 ^ 25 * mass (allTables z₀ (privQueries p 1))
+  (h1 : ∀ p rs,2 ^ 30 * mass (allTables z₀ (privQueries p 1))
    (fun g=>cursorSupply (treeInitCursor 1 p rs) g (limit 1) < limit 1) ≤
    (allTables z₀ (privQueries p 1)).length)
-  (h2 : ∀ p rs,2 ^ 38 * mass (allTables z₀ (privQueries p 2))
+  (h2 : ∀ p rs,2 ^ 34 * mass (allTables z₀ (privQueries p 2))
    (fun g=>cursorSupply (treeInitCursor 2 p rs) g (limit 2) < limit 2) ≤
    (allTables z₀ (privQueries p 2)).length)
-  (h3 : ∀ p rs,2 ^ 44 * mass (allTables z₀ (privQueries p 3))
+  (h3 : ∀ p rs,2 ^ 40 * mass (allTables z₀ (privQueries p 3))
    (fun g=>cursorSupply (treeInitCursor 3 p rs) g (limit 3) < limit 3) ≤
    (allTables z₀ (privQueries p 3)).length) :
   Pools.sameLayer a (Shared.worlds pack sk u z) (Physical.view (Shared.control pack) sk) :=
@@ -1159,7 +1159,7 @@ theorem shared_pieces_of_sameLayer (pack : Packer) (sk : Secret) (u : Verifier)
    let capN:=mass xs (rejected a (Shared.tag pack sk) project (Shared.ok a))
    mass xs (fun g => ¬ Shared.works pack sk u g) ≤
      mass xs (Shared.topError pack sk) + ext + (fuelN + capN) ∧
-   2 ^ 148 * ext ≤ xs.length∧2 ^ 329 * fuelN ≤ xs.length∧2 ^ 146 * capN ≤ xs.length:=by
+   2 ^ 148 * ext ≤ xs.length∧2 ^ 300 * fuelN ≤ xs.length∧2 ^ 146 * capN ≤ xs.length:=by
  let xs:=Shared.worlds pack sk u z
  let miss:=fun g=>Shared.ok a (Shared.tag pack sk g)∧Missing (Shared.control pack) sk g
  have peel : mass xs (fun g => ¬ Shared.works pack sk u g) ≤
@@ -1180,7 +1180,7 @@ theorem shared_pieces_of_sameLayer (pack : Packer) (sk : Secret) (u : Verifier)
  refine ⟨Nat.le_trans peel (Nat.add_le_add_left
      (classify (Shared.control pack) sk a xs (Shared.tag pack sk) project (Shared.ok a) av) _),
    TailRates.rare a xs (Physical.view (Shared.control pack) sk) law,?_,?_⟩
- · exact Nat.le_trans (Masks.mix (b:=329) (Shared.tag pack sk)
+ · exact Nat.le_trans (Masks.mix (b:=300) (Shared.tag pack sk)
      (fun j=>line a (project j)) (Shared.ok a) stream floor conservative_fuel)
      List.countP_le_length
  · exact Within.together a xs (Shared.tag pack sk) project Detach.HasSheet sep uni law

@@ -1220,7 +1220,7 @@ variable (A : Scan (project 120) residue)
 def shortRisk (t : Tr) :=
  pr (fun o : Oracle t => ¬ Ready A (shape t) o)
 theorem joint_owner_price (p : Position) :
-   shortRisk A (ownerShape (ownerLog p)) ≤ 1/2^29:=by
+   shortRisk A (ownerShape (ownerLog p)) ≤ 1/2^25:=by
  have h : ownerLog p=4∨ownerLog p=5∨ownerLog p=6:=by
    unfold ownerLog Frozen.shorten
    split <;> split <;> omega
@@ -1232,11 +1232,11 @@ theorem joint_tree_price (l : Layer) (nz : l ≠ 0) :
    shortRisk A (htShape (lower l).val) ≤ 1/2^(need l):=by
  fin_cases l
  · exact False.elim (nz rfl)
- · exact (joint_0 A).trans (show (1:ℝ)/2^33 ≤ 1/2^25 by norm_num)
- · exact joint_1 A
- · exact joint_2 A
+ · exact (joint_0 A).trans (show (1:ℝ)/2^30 ≤ 1/2^30 by norm_num)
+ · exact (joint_1 A).trans (show (1:ℝ)/2^34 ≤ 1/2^34 by norm_num)
+ · exact (joint_2 A).trans (show (1:ℝ)/2^40 ≤ 1/2^40 by norm_num)
 theorem owner_ready_mass (z : World) (p : Position) (tops : List Pair) :
-  2^29 * mass (allTables z (privQueries p 0))
+  2^25 * mass (allTables z (privQueries p 0))
    (fun g => ¬ Ready A (shape (ownerShape (ownerLog p))) (ownerOracle p tops g)) ≤
    (allTables z (privQueries p 0)).length :=
  law_dyadic (owner_law z p tops) (fun w => ¬ Ready A _ w) (joint_owner_price A p)
@@ -1255,7 +1255,7 @@ def TreeReady : Prop :=
   Ready A (shape (htShape (lower l).val)) (treeOracle l p rs g)→
   ∀ i < limit l,(cursorPair (treeInitCursor l p rs) g i).isSome=true
 theorem owner_ready_short (z : World) (h : OwnerReady A) (p : Position) (tops : List Pair) :
-  2^29 * mass (allTables z (privQueries p 0))
+  2^25 * mass (allTables z (privQueries p 0))
    (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
    (allTables z (privQueries p 0)).length :=
  shortage_bound_of_goodEvent (fun _ a=>a)

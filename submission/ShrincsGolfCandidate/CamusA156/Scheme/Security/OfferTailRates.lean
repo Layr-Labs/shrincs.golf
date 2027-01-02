@@ -1125,8 +1125,8 @@ open A156.Offer A156.Leaves A156.Pools A156.Retire
 open scoped Classical
 def horizon (full : Bool) (l : Layer):=if full then limit l else Offer.floor l
 def spare (full : Bool) (l : Layer) : Nat :=
- if full then match l with | 0=>29 | 1=>25 | 2=>38 | _=>44
- else match l with | 0=>36 | 1=>26 | 2=>46 | _=>54
+ if full then match l with | 0=>25 | 1=>30 | 2=>34 | _=>40
+ else match l with | 0=>25 | 1=>30 | 2=>34 | _=>40
 def scale (full : Bool) (l : Layer):=2^(spare full l - bits l)
 theorem reserve : ∀ f : Bool,∀ l : Layer,
   horizon f l ≤ limit l∧horizon f l < 2^21 ∧

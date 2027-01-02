@@ -74,7 +74,7 @@ structure Live (s : MachineState) (d : Draw) (i : Nat) (x : Node) : Prop where
  mode : s.getReg .x5=0#64
  next : s.getReg .x15=word (i+1)
  hdr : s.getReg .x18=word (head0 (here d) 1 i)
- radix : s.getReg .x19=176#64
+ radix : s.getReg .x19=170#64
  magic : s.getReg .x29=A156.KG.Chain.magic
 structure Done (s : MachineState) (d : Draw) (x : Node) : Prop where
  pc : s.pc=0x1cc0
@@ -1495,7 +1495,7 @@ def off (a b : Route156.Flag):=R1R2.Wire.offset (Route156.sent a b)
 theorem offsets_exact : ∀ a b : Route156.Flag,∀ j : Fin 6,j.val < 4+a.val+b.val→
   let k:=off a b j.val
   let m:=Route156.matched a b j.val
-  k ≤ 578∧m ≤ k∧(k%64=0 ↔ j.val=0)∧((k+(64-m))%64=0 ↔ j.val=0):=by
+  k ≤ 583∧m ≤ k∧(k%64=0 ↔ j.val=0)∧((k+(64-m))%64=0 ↔ j.val=0):=by
  decide +kernel
 end A156.VerifyWalk.Owner
 end

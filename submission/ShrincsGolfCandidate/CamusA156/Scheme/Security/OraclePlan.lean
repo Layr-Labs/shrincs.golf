@@ -172,8 +172,8 @@ def Fits (i : Implementation) (c : Nat) : Prop :=
   nonHash (check i h m pk s) + 130 * n ≤ c
 variable {i : Implementation}
 theorem verify_charges (ok : Matches i) (h : Hash) (m : ShrincsGolf.Message) (pk : Key) (s : Signature) :
-  (log h (machineRun i (.verify m pk s))).length ≤ 2246 ∧
-  (check i h m pk s).compressions ≤ 2246:=by
+  (log h (machineRun i (.verify m pk s))).length ≤ 2245 ∧
+  (check i h m pk s).compressions ≤ 2245:=by
  have cap:=verify_ceiling h pk m s
  have logEq:=log_eq (to_refines ok) h (.verify m pk s)
  rw [run_log] at logEq
@@ -185,7 +185,7 @@ theorem compression_limit (ok : Matches i) :
   (submitted i).VerificationCompressionLimit:=by
  intro h x
  have le:=(verify_charges ok h x.1 x.2.1 x.2.2).2
- change 5024 * (check i h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2739
+ change 5024 * (check i h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2738
  omega
 end A156.Yukon
 end
@@ -300,7 +300,7 @@ theorem real_cost {i : Implementation} (ok : Matches i) (sk : SecretKey) (h : Ha
     r.compressions .keygen=blocks (play h (generate sk)).1 ∧
     r.compressions .sign=blocks (play h (signFull Wire.pack sk m)).1 ∧
     r.compressions .verify =
-      if (play h (signFull Wire.pack sk m)).2.isSome then 2246 else 0:=by
+      if (play h (signFull Wire.pack sk m)).2.isSome then 2245 else 0:=by
   have t:=bill_exact (to_refines ok) h sk m
   dsimp only at t
   rw [← actual_bill] at t

@@ -987,11 +987,11 @@ private theorem multiTapeMean_b1_clip_ft (β : Books) (y : Target) (E : List Pos
    (hEll : sumFinQ E.length (fun i =>
      MultiExpQ (slotW E) m (fun c =>
        ellDirectCapMean 28 A156.Frozen.margin (α i) (law β y E[i]) (c i)) /
-       (Tail.retained E : Rat) ^ m) ≤ 21625 / 100000) :
+       (Tail.retained E : Rat) ^ m) ≤ 3543691525 / 2^34) :
    (multiTapeMean β y E hpos m).run (fun τ =>
      max (A156.Frozen.strike / A156.Frozen.ratio)
        (sumFinQ E.length (fun i => α i * localDirectCap 28 (law β y E[i]) (extractAt i τ)))) ≤
-   A156.Frozen.strike / A156.Frozen.ratio + 21625 / 100000:=by
+   A156.Frozen.strike / A156.Frozen.ratio + 3543691525 / 2^34:=by
  let μ := multiTapeMean β y E hpos m
  let Xp : Fin E.length → (Fin m → Fin E.length × Mark) → Rat :=
    fun i τ => α i * localDirectCap 28 (law β y E[i]) (extractAt i τ)
@@ -1013,7 +1013,7 @@ private theorem multiTapeMean_b1_clip_ft (β : Books) (y : Target) (E : List Pos
      (clippedDirect_append_mono 28 A156.Frozen.margin (hα i) (law β y E[i]))
      (clippedDirect_append_mono 28 A156.Frozen.margin (hα j) (law β y E[j]))
  have hEll' : sumFinQ E.length (fun i => μ.run (fun τ => ell A156.Frozen.margin (Xp i τ))) ≤
-     21625 / 100000:=by
+     3543691525 / 2^34:=by
    have hcongr : ∀ i : Fin E.length,
        μ.run (fun τ => ell A156.Frozen.margin (Xp i τ)) =
        MultiExpQ (slotW E) m
@@ -1034,7 +1034,7 @@ private theorem multiTapeMean_paidMax_strong_at
    (hEll : sumFinQ E.length (fun i =>
      MultiExpQ (slotW E) n (fun c =>
        ellDirectCapMean 28 A156.Frozen.margin (a150Weight E[i]) (law β y E[i]) (c i)) /
-       (Tail.retained E : Rat) ^ n) ≤ 21625 / 100000)
+       (Tail.retained E : Rat) ^ n) ≤ 3543691525 / 2^34)
    (hHigh : sumFinQ E.length (fun i =>
      a150Weight E[i] *
        (MultiExpQ (slotW E) n (fun c =>
@@ -1049,7 +1049,7 @@ private theorem multiTapeMean_paidMax_strong_at
        (A156.Frozen.ratio *
          ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
            stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
-   A156.Frozen.strike + A156.Frozen.ratio * (21625 / 100000 + H_s + G_s):=by
+   A156.Frozen.strike + A156.Frozen.ratio * (3543691525 / 2^34 + H_s + G_s):=by
  let α : Fin E.length→ Rat:=fun i=>a150Weight E[i]
  have hα : ∀ i,0 ≤ α i:=fun i=>a150Weight_nonneg E[i]
  have hrnn : 0 ≤ A156.Frozen.ratio:=Rat.le_of_lt frozen_ratio_pos_ft
@@ -1150,7 +1150,7 @@ theorem multiTapeMean_paidMax_strong
     (A156.Frozen.ratio *
      ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
       stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
-  A156.Frozen.strike + A156.Frozen.ratio * (21625 / 100000 + H_s + G_s):=by
+  A156.Frozen.strike + A156.Frozen.ratio * (3543691525 / 2^34 + H_s + G_s):=by
  have hex:=hExtS.extra_le y E nd hS
  rw [← fullN_extra_eq_c4_maskExtraCharge β y E hpos] at hex
  exact multiTapeMean_paidMax_strong_at β y E hpos hm
@@ -1445,6 +1445,110 @@ theorem multiTapeMean_r97_bundle_of_clip_beta16 (β : Books)
   fun y E nd hS hpos _ hm =>
     ⟨multiTapeMean_paidMax_weak_le_three_strike β y E nd hS hpos hm hClip hC4,
      (multiTapeMean_rawTrueSq_weak_of_clip_601_beta16 β y E nd hS hpos hm hClip hC4).2.1⟩⟩
+
+theorem multiTapeMean_paidMax_small_of_clip_601
+  (β : Books) (y : Target) (E : List Position) (nd : E.Nodup)
+  (hS : A156.G2.Thinning.B1.Y2 ≤ Tail.retained E)
+  (hpos : 0 < Tail.retained E)
+  {m : Nat} (hm : m ≤ 30)
+  (hClip : DirectClipInputsAtFullN β A156.G2.Thinning.B1.Y1 A156.Frozen.loss)
+  (hExtra : ExtraBoundAtFullN β A156.G2.Thinning.B1.Y2 A156.Frozen.gw) :
+  (multiTapeMean β y E hpos m).run (fun τ =>
+   max A156.Frozen.strike
+    (A156.Frozen.ratio *
+     ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
+      stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
+  A156.Frozen.strike + 1 / 1000:=by
+ have hsum_eq : sumFinNat E.length (slotW E)=Tail.retained E :=
+  A156.G2.Lift.sumFinNat_slotW_eq_retained E
+ have hS' : A156.G2.Thinning.B1.Y2 ≤ sumFinNat E.length (slotW E):=hsum_eq.symm ▸ hS
+ have hmN : m ≤ A156.G2.Thinning.B1.N:=Nat.le_trans hm (by unfold A156.G2.Thinning.B1.N; decide)
+ let f : Fin E.length→ Nat→ Rat:=fun i q=>success (law β y E[i]) q
+ have hthin := (b1_globalMean_thin_mono (slotW E) hmN (slotW_le_Wmax E) hS' f
+  (fun i=>success_zero (law β y E[i])) (fun i=>success_rising (law β y E[i]))).2.1
+ have h16 : (betaMonoLinear : Rat)=16:=rfl
+ rw [h16] at hthin
+ have hcoef_le : (16 : Rat) * (m : Rat) / (A156.G2.Thinning.B1.N : Rat) ≤
+   (16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat):=by
+  have hmR : (m : Rat) ≤ (30 : Rat):=Rat.natCast_le_natCast.mpr hm
+  have hNpos : (0 : Rat) < (A156.G2.Thinning.B1.N : Rat) :=
+   Rat.natCast_pos.mpr (by unfold A156.G2.Thinning.B1.N; decide)
+  rw [Rat.div_def,Rat.div_def]
+  exact Rat.mul_le_mul_of_nonneg_right
+   (Rat.mul_le_mul_of_nonneg_left hmR (by decide +kernel)) (rat_inv_nonneg_of_pos hNpos)
+ have hgmN_nn : 0 ≤ globalMean (slotW E) A156.G2.Thinning.B1.N f:=by
+  unfold globalMean
+  have hRpos : (0 : Rat) < (sumFinNat E.length (slotW E) : Rat):=Rat.natCast_pos.mpr (hsum_eq ▸ hpos)
+  refine sumFinQ_nonneg (fun i => ?_)
+  have hpow : (0 : Rat) < (sumFinNat E.length (slotW E) : Rat) ^ A156.G2.Thinning.B1.N :=
+   rat_pow_pos hRpos _
+  simp only [Rat.div_def]
+  refine Rat.mul_nonneg (Rat.mul_nonneg Rat.natCast_nonneg (rat_inv_nonneg_of_pos hRpos))
+   (Rat.mul_nonneg ?_ (rat_inv_nonneg_of_pos hpow))
+  have hME_nn : ∀ (n : Nat) (Φ : (Fin E.length→ Nat)→ Rat),
+    (∀ c,0 ≤ Φ c)→ 0 ≤ MultiExpQ (slotW E) n Φ:=by
+   intro n
+   induction n with
+   | zero=>intro Φ hΦ; exact hΦ _
+   | succ n ih=>
+    intro Φ hΦ; rw [MultiExpQ]
+    exact sumFinQ_nonneg (fun p=>Rat.mul_nonneg Rat.natCast_nonneg (ih _ (fun c=>hΦ _)))
+  exact hME_nn _ _ (fun c => by
+   change 0 ≤ success (law β y E[i]) (c i)
+   rw [success_eq_listMean,← (listMean (law β y E[i]) (c i)).const 0]
+   exact (listMean (law β y E[i]) (c i)).mono (fun L=>localTrue_nonneg _ L))
+ have hmin_le : min 1 ((16 : Rat) * (m : Rat) / (A156.G2.Thinning.B1.N : Rat)) ≤
+   (16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat) :=
+  Rat.le_trans (rat_min_le_right_ft _ _) hcoef_le
+ have hgm_le : globalMean (slotW E) m f ≤
+   ((16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat)) *
+    globalMean (slotW E) A156.G2.Thinning.B1.N f :=
+  Rat.le_trans hthin (Rat.mul_le_mul_of_nonneg_right hmin_le hgmN_nn)
+ have hRpos : (0 : Rat) < (Tail.retained E : Rat):=Rat.natCast_pos.mpr hpos
+ have hRne : (Tail.retained E : Rat) ≠ 0:=Rat.ne_of_gt hRpos
+ have hY0pos : (0 : Rat) < (A156.C4.Y0 : Rat):=by unfold A156.C4.Y0; decide +kernel
+ have hznn : 0 ≤ A156.Frozen.z:=by decide +kernel
+ have hscale_eq : ∀ (k : Nat),
+   sumFinQ E.length (fun i =>
+    a150Weight E[i] * (MultiExpQ (slotW E) k (fun c=>f i (c i)) / (Tail.retained E : Rat) ^ k)) =
+   (A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) * globalMean (slotW E) k f:=by
+  intro k
+  unfold globalMean
+  rw [hsum_eq,← sumFinQ_smul]
+  apply sumFinQ_congr
+  intro i
+  unfold a150Weight slotW
+  have h1 : (Tail.retained E : Rat) * (Tail.retained E : Rat)⁻¹ = 1:=Rat.mul_inv_cancel _ hRne
+  simp only [Rat.div_def]
+  grind
+ have hfull : sumFinQ E.length (fun i =>
+   a150Weight E[i] * (MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c=>f i (c i)) /
+    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N)) ≤ muWeak601 + A156.Frozen.gw:=by
+  rw [fullN_a150TrueMean_eq_direct_add_extra β y E hpos]
+  exact rat_add_le_add ((directMeanBound_weak_601 hClip).direct_le y E nd hS)
+   (hExtra.extra_le y E nd hS)
+ have hw_nn : 0 ≤ A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat):=by
+  rw [Rat.div_def]
+  exact Rat.mul_nonneg (Rat.mul_nonneg hznn (Rat.le_of_lt hRpos)) (rat_inv_nonneg_of_pos hY0pos)
+ have hTrue_m : sumFinQ E.length (fun i =>
+   a150Weight E[i] * (MultiExpQ (slotW E) m (fun c=>f i (c i)) / (Tail.retained E : Rat) ^ m)) ≤
+   ((16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat)) * (muWeak601 + A156.Frozen.gw):=by
+  rw [hscale_eq m]
+  have h1 := Rat.mul_le_mul_of_nonneg_left hgm_le hw_nn
+  have h2 : (A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
+      (((16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat)) *
+       globalMean (slotW E) A156.G2.Thinning.B1.N f) =
+    ((16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat)) *
+      ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
+       globalMean (slotW E) A156.G2.Thinning.B1.N f):=by grind
+  rw [h2,← hscale_eq A156.G2.Thinning.B1.N] at h1
+  exact Rat.le_trans h1 (Rat.mul_le_mul_of_nonneg_left hfull (by unfold A156.G2.Thinning.B1.N; decide +kernel))
+ refine Rat.le_trans (multiTapeMean_paidMax_weak_at β y E hpos (Nat.le_refl m) hTrue_m) ?_
+ have hnum : A156.Frozen.ratio *
+   (((16 : Rat) * (30 : Rat) / (A156.G2.Thinning.B1.N : Rat)) * (muWeak601 + A156.Frozen.gw)) ≤ 1 / 1000:=by
+  unfold A156.G2.Thinning.B1.N muWeak601
+  decide +kernel
+ exact rat_add_le_add Rat.le_refl hnum
 end A156.G2.FixedTape
 end
 end

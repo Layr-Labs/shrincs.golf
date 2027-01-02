@@ -8,25 +8,25 @@ section
 set_option Elab.async false
 set_option maxErrors 2
 namespace A156.MatchCheck
-theorem s0_1 : check 8 1090 4050 26740 3678 40 40=true:=by decide +kernel
-theorem s0_2 : check 7 426 1089 23288 3407 38 40=true:=by decide +kernel
-theorem s0_3 : check 6 205 425 24944 3190 39 40=true:=by decide +kernel
-theorem s0_4 : check 5 113 204 30107 3070 41 40=true:=by decide +kernel
-theorem s0_5 : check 4 69 112 38981 3053 46 40=true:=by decide +kernel
-theorem s0_6 : check 4 60 68 33480 2845 43 40=true:=by decide +kernel
-theorem s1_1 : check 8 1120 4253 28046 3669 40 46=true:=by decide +kernel
-theorem s1_2 : check 7 435 1119 24292 3391 38 46=true:=by decide +kernel
-theorem s1_3 : check 6 210 434 26060 3175 39 46=true:=by decide +kernel
-theorem s1_4 : check 5 117 209 31642 3066 42 46=true:=by decide +kernel
-theorem s1_5 : check 4 72 116 41004 3056 47 46=true:=by decide +kernel
-theorem s1_6 : check 3 50 71 57652 3175 56 46=true:=by decide +kernel
-theorem s1_7 : check 3 46 49 52300 3044 53 46=true:=by decide +kernel
-theorem s2_1 : check 8 1162 4571 29533 3670 41 51=true:=by decide +kernel
-theorem s2_2 : check 7 445 1161 25236 3386 39 51=true:=by decide +kernel
-theorem s2_3 : check 6 215 444 27053 3171 40 51=true:=by decide +kernel
-theorem s2_4 : check 5 120 214 32787 3063 43 51=true:=by decide +kernel
-theorem s2_5 : check 4 75 119 42929 3070 48 51=true:=by decide +kernel
-theorem s2_6 : check 4 66 74 37283 2874 45 51=true:=by decide +kernel
+theorem s0_1 : check 8 1111 4240 26979 3696 40 37=true:=by decide +kernel
+theorem s0_2 : check 7 428 1110 23143 3426 38 37=true:=by decide +kernel
+theorem s0_3 : check 6 204 427 24559 3205 38 37=true:=by decide +kernel
+theorem s0_4 : check 5 112 203 29601 3083 41 37=true:=by decide +kernel
+theorem s0_5 : check 4 68 111 38254 3062 46 37=true:=by decide +kernel
+theorem s0_6 : check 4 59 67 32784 2856 43 37=true:=by decide +kernel
+theorem s1_1 : check 8 1129 4356 27905 3685 40 42=true:=by decide +kernel
+theorem s1_2 : check 7 435 1128 23968 3410 38 42=true:=by decide +kernel
+theorem s1_3 : check 6 209 434 25611 3195 39 42=true:=by decide +kernel
+theorem s1_4 : check 5 115 208 30815 3075 42 42=true:=by decide +kernel
+theorem s1_5 : check 4 70 114 39661 3054 46 42=true:=by decide +kernel
+theorem s1_6 : check 3 48 69 55342 3160 55 42=true:=by decide +kernel
+theorem s1_7 : check 3 44 47 50032 3025 52 42=true:=by decide +kernel
+theorem s2_1 : check 8 1204 4958 30266 3696 41 47=true:=by decide +kernel
+theorem s2_2 : check 7 450 1203 25218 3411 39 47=true:=by decide +kernel
+theorem s2_3 : check 6 214 449 26639 3188 39 47=true:=by decide +kernel
+theorem s2_4 : check 5 118 213 31982 3070 42 47=true:=by decide +kernel
+theorem s2_5 : check 4 73 117 41628 3067 47 47=true:=by decide +kernel
+theorem s2_6 : check 4 64 72 36018 2867 44 47=true:=by decide +kernel
 theorem s3_1 : check 6 492 2573 70832 3605 63 140=true:=by decide +kernel
 theorem s3_1_two : check 6 490 2573 70832 3605 63 100=true:=by decide +kernel
 theorem s3_2 : check 5 200 491 59083 3320 57 140=true:=by decide +kernel
@@ -39,9 +39,9 @@ theorem s3_5 : check 3 94 94 103552 3416 80 140=true:=by decide +kernel
 theorem s3_5_two : check 3 92 94 103552 3416 80 100=true:=by decide +kernel
 theorem s3_6 : check 3 94 93 103552 3416 80 140=true:=by decide +kernel
 theorem s3_6_two : check 3 92 93 103552 3416 80 100=true:=by decide +kernel
-theorem s4_1 : check 8 1201 5010 29086 3729 41 36=true:=by decide +kernel
-theorem s4_2 : check 8 622 1200 14910 3395 33 36=true:=by decide +kernel
-theorem s4_3 : check 3 92 621 112343 3713 84 36=true:=by decide +kernel
-theorem s4_4 : check 3 48 91 55691 3224 55 36=true:=by decide +kernel
+theorem s4_1 : check 9 1460 3675 15647 3670 34 31=true:=by decide +kernel
+theorem s4_2 : check 7 479 1459 25296 3529 39 31=true:=by decide +kernel
+theorem s4_3 : check 3 81 478 97857 3666 77 31=true:=by decide +kernel
+theorem s4_4 : check 3 45 80 51985 3197 53 31=true:=by decide +kernel
 end A156.MatchCheck
 end

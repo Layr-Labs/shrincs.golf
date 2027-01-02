@@ -52,13 +52,13 @@ theorem top_s3_6 : jt (1/2^126) 3 94 94 ≤ 1/2^140 :=
  jt_le _ (by positivity) le_rfl 3 94 94 140 (by decide) (by decide)
    (Num.check_sound 3 94 93 103552 3416 80 140 (checker _ _ _ _ _ _ _ MatchCheck.s3_6))
    (Num.check_sound 3 92 93 103552 3416 80 100 (checker _ _ _ _ _ _ _ MatchCheck.s3_6_two))
-theorem top_s3_z94 : jt (1/2^126) 0 11 94 ≤ 1/2^200 :=
+theorem top_s3_z : jt (1/2^126) 0 11 94 ≤ 1/2^200 :=
  jt_zero _ (by positivity) le_rfl 11 94 (by decide) (by decide) (by decide) (by decide)
 theorem top_price : errF (1/2^126) (shape (Frozen.htShape 3)) ≤ 0x66000000000000067 / 2^200:=by
  rw [exact_3]
  exact errF_le _ [(16,2574,1,0x1000000000000000),(6,492,2574,0x1000000000000000),(5,200,492,0x1000000000000000),(3,105,200,0x1000000000000000),(3,95,105,0x1000000000000000),(3,94,95,0x1000000000000000),(3,94,94,0x1000000000000000),(0,11,94,1)] (by
   simp only [List.forall_mem_cons,List.not_mem_nil,false_imp_iff,implies_true,and_true]
-  refine ⟨(top_s3_0).trans (by norm_num),(top_s3_1).trans (by norm_num),(top_s3_2).trans (by norm_num),(top_s3_3).trans (by norm_num),(top_s3_4).trans (by norm_num),(top_s3_5).trans (by norm_num),(top_s3_6).trans (by norm_num),(top_s3_z94).trans (by norm_num)⟩) _ 0x66000000000000067 (by decide +kernel)
+  refine ⟨(top_s3_0).trans (by norm_num),(top_s3_1).trans (by norm_num),(top_s3_2).trans (by norm_num),(top_s3_3).trans (by norm_num),(top_s3_4).trans (by norm_num),(top_s3_5).trans (by norm_num),(top_s3_6).trans (by norm_num),(top_s3_z).trans (by norm_num)⟩) _ 0x66000000000000067 (by decide +kernel)
 theorem top_full (A : Scan (project 120) residue) :
   pr (fun o : Shp.Orc Node Answer (shape (Frozen.htShape 3)) =>
    ¬ Fulln A (shape (Frozen.htShape 3)) o) ≤ 1/2^133 :=
@@ -98,7 +98,7 @@ theorem rare_top {xs : List World} {o : World→ Oracle (htShape 3)}
     2^133 * mass xs (fun g => ¬ Fulln A (shape (htShape 3)) (o g)) ≤ xs.length :=
   law_dyadic uniform (fun w => ¬ Fulln A (shape (htShape 3)) w) (top_full A)
 theorem owner_price (p : Position) :
-   fail (ownerShape (ownerLog p)) ≤ 1/2^29:=by
+   fail (ownerShape (ownerLog p)) ≤ 1/2^25:=by
  have h : ownerLog p=4∨ownerLog p=5∨ownerLog p=6:=by
    unfold ownerLog Frozen.shorten
    split <;> split <;> omega
@@ -107,17 +107,17 @@ theorem owner_price (p : Position) :
  · rw [h]; exact ideal_5.trans (by norm_num)
  · rw [h]; exact ideal_6.trans (by norm_num)
 def need (l : Layer) : ℕ := match l.val with
-  | 0=>29
-  | 1=>25
-  | 2=>38
-  | _=>44
+  | 0=>25
+  | 1=>30
+  | 2=>34
+  | _=>40
 theorem tree_price (l : Layer) (nz : l ≠ 0) :
    fail (htShape (lower l).val) ≤ 1/2^(need l):=by
  fin_cases l
  · exact False.elim (nz rfl)
- · exact ideal_0.trans (show (1:ℝ)/2^33 ≤ 1/2^25 by norm_num)
- · exact ideal_1
- · exact ideal_2
+ · exact ideal_0.trans (show (1:ℝ)/2^30 ≤ 1/2^30 by norm_num)
+ · exact ideal_1.trans (show (1:ℝ)/2^34 ≤ 1/2^34 by norm_num)
+ · exact ideal_2.trans (show (1:ℝ)/2^40 ≤ 1/2^40 by norm_num)
 def OwnerBridge (z : World) :=
  ∀ (p : Position) (tops : List Pair),
   SupplyBridge (allTables z (privQueries p 0))
@@ -127,7 +127,7 @@ def TreeBridge (z : World) :=
   SupplyBridge (allTables z (privQueries p l))
    (htShape (lower l).val) (treeInitCursor l p rs) (limit l)
 theorem owner_short {z : World} (h : OwnerBridge z) (p : Position) (tops : List Pair) :
-    2^29 * mass (allTables z (privQueries p 0))
+    2^25 * mass (allTables z (privQueries p 0))
       (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
       (allTables z (privQueries p 0)).length:=by
   obtain ⟨o,law,ok⟩:=h p tops

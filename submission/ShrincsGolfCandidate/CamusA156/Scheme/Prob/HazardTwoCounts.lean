@@ -13,30 +13,30 @@ section
 namespace A156.CellWeights176
 open A156.SheetReserve
 def answers : Nat:=2^256
-def halfNum : Nat:=8 * 2^52 + 11
-def halfDen : Nat:=11 * 2^180
+def halfNum : Nat:=64 * 2^52 + 85
+def halfDen : Nat:=85 * 2^180
 def scale : Nat:=halfDen * answers
-def billWeight : Nat:=11 * 2^356
+def billWeight : Nat:=85 * 2^356
 def slack (q : Nat) : Nat :=
- if 8755824 ≤ q then 11 * (2^291 - 2^69) else 11 * 2^291
-def reserveWeight (q : Nat) : Nat:=if 8755824 ≤ q then 11 * 2^69 else 0
+ if 8755824 ≤ q then 85 * (2^291 - 2^69) else 85 * 2^291
+def reserveWeight (q : Nat) : Nat:=if 8755824 ≤ q then 85 * 2^69 else 0
 def due (hits miss : Nat):=halfDen * (hits + answers * miss)
 def paid (ordinary half : Nat):=halfNum * (2 * ordinary + half)
 def deficit (hits miss ordinary half : Nat):=due hits miss - paid ordinary half
 def surplus (hits miss ordinary half : Nat):=paid ordinary half - due hits miss
 theorem positive : 0 < scale:=by decide +kernel
 theorem fee :
-  (halfDen : Rat) * ((128 / 176 + 1 / 2^52) / 2^127)=((2 * halfNum : Nat) : Rat):=by
+  (halfDen : Rat) * ((128 / 170 + 1 / 2^52) / 2^127)=((2 * halfNum : Nat) : Rat):=by
  decide +kernel
 theorem half_fee :
-  (halfDen : Rat) * (((128 / 176 + 1 / 2^52) / 2^127) / 2)=(halfNum : Rat):=by
+  (halfDen : Rat) * (((128 / 170 + 1 / 2^52) / 2^127) / 2)=(halfNum : Rat):=by
  decide +kernel
 theorem bill : (scale : Rat) * (1 / 2^80)=(billWeight : Rat):=by decide +kernel
 theorem available_units (q : Nat) : (scale : Rat) * available q=(slack q : Rat):=by
  unfold available slack
  split <;> decide +kernel
 theorem total (q : Nat) :
-  reserveWeight q + slack q=11 * 2^291 ∧
+  reserveWeight q + slack q=85 * 2^291 ∧
    (scale : Rat) * (1 / 2^145)=((reserveWeight q + slack q : Nat) : Rat):=by
  unfold reserveWeight slack
  split <;> decide +kernel
@@ -270,7 +270,7 @@ theorem counted_halfFee_le (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : �
  by_cases hw : worksAt seed x
  · by_cases hh : halfEvent β A Q (seed,x)
    · have hQ8 : 8755824 ≤ Q:=halfEvent_imp_ge_8755824 hh
-     have hcan : canHalf Q:=le_trans (by decide : 1903440 ≤ 8755824) hQ8
+     have hcan : canHalf Q:=le_trans (by decide : 8755824 ≤ 8755824) hQ8
      have hcnt : (marked (trialCells seed A Q)
          (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length ≤ Q + 2247 :=
        (marked_cap _ _ _ (nodup_dedup _) (family nonRoot (tape seed A Q x))
@@ -1268,7 +1268,7 @@ theorem estimate (z : W) (Q : ℕ) (A : Key→ SignAdv) :
    · exact large_price Q big
    · rw [cost,if_neg big,zero_add,scale_charge _ _ (by decide +kernel)]
      exact charge_mono Q small
- · have early : ¬8755824 ≤ Q := fun h => active (le_trans (by decide : 1903440 ≤ 8755824) h)
+ · have early : ¬8755824 ≤ Q := fun h => active (le_trans (by decide : 8755824 ≤ 8755824) h)
    rw [cost,bonus,if_neg early,if_neg active,if_neg active,zero_add,mul_zero]
 theorem decompose (z : W) (Q : ℕ) (A : Key→ SignAdv) :
    expectedValue (context z Q A) (sheetHalf Q) =
@@ -1316,13 +1316,13 @@ attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
  OracleSpec.instDecidableEqRangeOfDecidableEq
 namespace Extra
 open A156.SheetLink A156.HalfLaw.Resampled.Three
-def topup (Q : ℕ) : ℚ := if 1903440 ≤ Q then (Q : ℚ) / 2^152 else 0
+def topup (Q : ℕ) : ℚ := if 8755824 ≤ Q then (Q : ℚ) / 2^152 else 0
 def enlarged (Q : ℕ) : ℚ := 1 / 2^145 + topup Q
 theorem topup_nonneg (Q : ℕ) : 0 ≤ topup Q:=by
  unfold topup
  split <;> positivity
 theorem can_pay (Q : ℕ) : ofQ (topup Q) ≤ bonus Q:=by
- by_cases can : 1903440 ≤ Q
+ by_cases can : 8755824 ≤ Q
  · rw [topup,if_pos can]
    refine le_trans ?_ (reserve_lower Q can)
    rw [charge_of_q]
@@ -1396,7 +1396,7 @@ def ratio : ℚ := (CellWeights176.scale : ℚ) * (halfRateWithWeak / 2^127)
 def topCount : ℕ := ratio.num.toNat
 def divisor : ℕ := ratio.den
 def unit : ℕ := denominator * divisor * CellWeights176.scale
-def slack : ℕ := 11 * 2^291
+def slack : ℕ := 85 * 2^291
 def countFee : ℕ := (2 * halfNum) * answers
 theorem unit_pos : 0 < unit :=
  Nat.mul_pos (Nat.mul_pos denom_pos (Rat.den_pos ratio)) CellWeights176.positive
@@ -1432,7 +1432,9 @@ theorem guaranteed_le (Q : ℕ) (hi : Q ≤ 2^127) (b : Base) :
  split
  · split
    · unfold perSheet
-     exact le_add_self
+     split
+     · exact le_add_self
+     · exact le_self_add.trans le_add_self
    · exact charge_cap hi (by decide +kernel)
  · exact le_rfl
 theorem scale_bill (Q : ℕ) (b : Base) :

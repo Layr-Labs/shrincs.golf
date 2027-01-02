@@ -1383,7 +1383,7 @@ theorem table_exact : ∀ i : Fin 38,
 def Weights (s : MachineState) : Prop :=
  ∀ i,i < 38→ (s.getHalfword (powAddr i)).toNat=1027^i%2053
 theorem weights_extract {s : MachineState}
-    (data : ∀ k,8*k < 272768→ s.getMem (word (0xfbd680 + 8*k)) =
+    (data : ∀ k,8*k < 272760→ s.getMem (word (0xfbd680 + 8*k)) =
       bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)) : Weights s:=by
   intro i hi
   have adr : alignToDword (powAddr i)=word (0xfbd680 + 8*(71+i/4)):=by

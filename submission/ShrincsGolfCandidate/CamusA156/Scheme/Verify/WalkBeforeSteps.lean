@@ -231,9 +231,9 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Ratio A156.DirectMeter
 open A156.EntryReads A156.Clock.Local.Flow
 attribute [local irreducible] verifyImage
 def StaticData (s : MachineState) : Prop :=
- ∀ k,8*k < 272768→ s.getMem (word (0xfbd680 + 8*k)) =
+ ∀ k,8*k < 272760→ s.getMem (word (0xfbd680 + 8*k)) =
   bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)
-theorem aligned_data (k : Nat) (hk : 8*k < 272768) :
+theorem aligned_data (k : Nat) (hk : 8*k < 272760) :
    let a:=word (0xfbd680 + 8*k)
    alignToDword a=a∧0xfbd680 ≤ a.toNat:=by
  have eq : (word (0xfbd680 + 8*k)).toNat=0xfbd680 + 8*k:=by

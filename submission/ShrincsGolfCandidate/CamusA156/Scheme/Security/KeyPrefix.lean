@@ -47,7 +47,7 @@ theorem start_pc (sk : SecretKey) : (start sk).pc=4096:=by
  simp only [start,initialState,inputBuffers,List.foldl_cons,List.foldl_nil,MachineState.pc_setReg,
   MachineState.pc_writeBytesAsWords]
  rfl
-theorem data_size : keygenImage.data.length=80:=by
+theorem data_size : keygenImage.data.length=72:=by
  unfold keygenImage unpack
  rw [fields_length]
  decide +kernel

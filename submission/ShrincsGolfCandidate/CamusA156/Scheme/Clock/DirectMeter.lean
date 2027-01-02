@@ -942,7 +942,7 @@ end
 section
 namespace A156.Clock.Local.Data
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon
-theorem size : verifyImage.data.length=272768:=by
+theorem size : verifyImage.data.length=272760:=by
  change (fields 8 verifyImageData).length=_
  rw [fields_length]
  decide +kernel
@@ -956,7 +956,7 @@ theorem stack (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
   (start key sign m pk sig).getReg .x2=word 0xfbd680:=by
  rw [start,loaded_sp,base]
 theorem at_start (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2738)
-  (k : Nat) (h : 8*k < 272768) :
+  (k : Nat) (h : 8*k < 272760) :
   (start key sign m pk sig).getMem (word (0xfbd680 + 8*k)) =
    bytesToWordLE ((verifyImage.data.drop (8*k)).take 8):=by
  have inside : 8*k < verifyImage.data.length:=size.symm ▸ h

@@ -531,17 +531,14 @@ theorem privateChain_off_private (p : Position) (l : Layer) (k : Key) (pos j a :
    Reads (fun x => ¬ Private p l x) (privateChain k pos j a).run:=by
  unfold privateChain
  exact read_bind (read_call _ (not_private_of_tag (by rw [terminalPRF_tag]; decide)))
-   fun _=>read_walk _ 5 0 _ fun i x=>read_hash _ _ _ _ _ _ _ _
+   fun _=>read_walk _ 15 0 _ fun i x=>read_hash _ _ _ _ _ _ _ _
      (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide))
 attribute [local irreducible] privateChain
 theorem bottom_off_private (p : Position) (l : Layer) (k : Key) (pos j : Nat) :
   Reads (fun x => ¬ Private p l x) (bottom k pos j).run:=by
  unfold bottom
  exact read_bind (privateChain_off_private p l k pos j 1) fun _ =>
-  read_bind (privateChain_off_private p l k pos j 2) fun _ =>
-  read_bind (read_hash _ _ _ _ _ _ _ _
-   (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)))
-  (fun _=>read_pure _)
+  read_pure _
 attribute [local irreducible] bottom
 theorem ringLevel_off_private (p : Position) (l : Layer) (pos i : Nat) (xs : Nodes) :
   Reads (fun x => ¬ Private p l x) (ringLevel pos i xs).run:=by

@@ -28,7 +28,7 @@ def near (t h : Mark):=xHit t h∨atS t h∨signs t h
 def dominates (t h : Mark):=t.rank 37 ≤ h.rank 37 ∧ ∀ k,t.bottom k ≤ h.bottom k
 def solo (t h : Mark):=xHit t h∧dominates t h
 def cap : Rat:=1/2048
-def wordPrice : Rat:=994/7921
+def wordPrice : Rat:=1121/6084
 structure GeometryCap (a : Mean Mark) : Prop where
  endpoint : ∀ y,a.prob (fun h ↦ h.site 38=y) ≤ cap
  sibling : ∀ y,a.prob (fun h ↦ sib h 37=y) ≤ cap
@@ -182,23 +182,23 @@ theorem sum_nat {A : Type} (xs : List A) (f : A→ Nat) :
   | nil=>simp [ratSum]
   | cons x xs ih=>simp [ratSum,ih]
 theorem use_rows (f : Quad→ Rat) :
-  (List.finRange 178).map (fun i ↦ f (row i))=table.map f:=by
+  (List.finRange 78).map (fun i ↦ f (row i))=table.map f:=by
  rw [← table_ranks,List.map_map]
  rfl
 theorem win_count (u : Word) :
-  chances u=(178 : Rat)⁻¹ * (wins (row u) : Rat):=by
- have eq:=sum_bool ((List.finRange 178).map row) (good (row u))
+  chances u=(78 : Rat)⁻¹ * (wins (row u) : Rat):=by
+ have eq:=sum_bool ((List.finRange 78).map row) (good (row u))
  rw [table_ranks] at eq
  unfold chances Mean.prob words uniform
  simp only
  rw [use_rows (fun x ↦ ind (good (row u) x)),eq]
  rfl
 theorem word_average : words.run chances=wordPrice:=by
- have eq:=sum_nat ((List.finRange 178).map row) wins
+ have eq:=sum_nat ((List.finRange 78).map row) wins
  rw [table_ranks,total_wins] at eq
- have re : chances=fun i ↦ (178 : Rat)⁻¹ * (wins (row i) : Rat):=funext win_count
+ have re : chances=fun i ↦ (78 : Rat)⁻¹ * (wins (row i) : Rat):=funext win_count
  rw [re]
- change (178 : Rat)⁻¹ * ratSum _=_
+ change (78 : Rat)⁻¹ * ratSum _=_
  rw [ratSum_map_mul_left,
   use_rows (fun x ↦ (wins x : Rat)),eq]
  decide +kernel
@@ -620,7 +620,7 @@ open scoped Classical
 def frozenBooks : Books where
  roots b r i :=
   let full:=Frozen.roots b.val
-  (full.getD (r.val * full.length / 8112) []).getD i 0
+  (full.getD (r.val * full.length / 9306) []).getD i 0
  triples r i:=(Frozen.triples.getD r.val []).getD i.val 0
  terminal r i:=(Frozen.terminalBook.getD r.val []).getD i.val 0
 theorem words_eq_lexWords (cs : List Nat) (s : Nat) :
@@ -639,12 +639,12 @@ theorem roots_eq_rootFullList (b : Fin 2) :
  have hmod : b.val % 2=b.val:=Nat.mod_eq_of_lt b.isLt
  rw [hmod]
  rfl
-theorem frozenBooks_roots_eq_fts (b : Fin 2) (r : Fin 8112) (i : Nat) :
+theorem frozenBooks_roots_eq_fts (b : Fin 2) (r : Fin 9306) (i : Nat) :
   frozenBooks.roots b r i=(Fts.rootWord b.val r.val).getD i 0:=by
  dsimp only [frozenBooks]
  rw [roots_eq_rootFullList b,Fts.rootWord_eq_getD b.val r]
 theorem frozenBooks_terminal_eq_readWord :
-  ∀ (r : Fin 178) (i : Fin 4),frozenBooks.terminal r i=Tail.readWord r i:=by
+  ∀ (r : Fin 78) (i : Fin 4),frozenBooks.terminal r i=Tail.readWord r i:=by
  decide +kernel
 end A156.C4Gates
 end
@@ -1602,7 +1602,7 @@ theorem clip_sum_le_of_cov_nonpos {Ω : Type} (μ : Mean Ω) {k : Nat}
     exact Rat.le_trans hle hEll
   exact clip_excess_le_of_var μ X Y hXY hM hD hBudget
 theorem b1_frozen_clip_pins :
-   A156.Frozen.price=1803447120 / 2 ^ 34 ∧
+   A156.Frozen.price=21625 / 100000 ∧
    (0 : Rat) < A156.Frozen.ratio ∧
    A156.Frozen.margin =
      A156.Frozen.strike / A156.Frozen.ratio - A156.Frozen.capMean + A156.Frozen.price ∧
@@ -1615,12 +1615,12 @@ theorem b1_clip_at_frozen_price {Ω : Type} (μ : Mean Ω) {k : Nat}
       cov μ (fun ω => clipD A156.Frozen.margin (Xp p ω))
             (fun ω => clipD A156.Frozen.margin (Xp q ω)) ≤ 0)
     (hEll : sumFinQ k (fun p => μ.run (fun ω => ell A156.Frozen.margin (Xp p ω))) ≤
-      1803447120 / 2 ^ 34) :
+      21625 / 100000) :
     μ.run (fun ω => posPart (sumFinQ k (fun p=>Xp p ω) -
-      A156.Frozen.strike / A156.Frozen.ratio)) ≤ 1803447120 / 2 ^ 34 ∧
+      A156.Frozen.strike / A156.Frozen.ratio)) ≤ 21625 / 100000 ∧
     μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio)
       (sumFinQ k (fun p=>Xp p ω))) ≤
-      A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34:=by
+      A156.Frozen.strike / A156.Frozen.ratio + 21625 / 100000:=by
   have ⟨hprice,_,hmargin,hDpos⟩:=b1_frozen_clip_pins
   rw [← hprice] at hEll ⊢
   rw [hmargin] at hDpos hneg hEll
@@ -1633,11 +1633,11 @@ theorem b1_true_max_decompose {Ω : Type} (μ : Mean Ω)
     (xCap xFull xTrue : Ω → Rat) {H G : Rat}
     (h1 : ∀ ω,xCap ω ≤ xFull ω) (h2 : ∀ ω,xFull ω ≤ xTrue ω)
     (hClip : μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xCap ω)) ≤
-      A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34)
+      A156.Frozen.strike / A156.Frozen.ratio + 21625 / 100000)
     (hHigh : μ.run (fun ω => xFull ω - xCap ω) ≤ H)
     (hExtra : μ.run (fun ω => xTrue ω - xFull ω) ≤ G) :
     μ.run (fun ω => max A156.Frozen.strike (A156.Frozen.ratio * xTrue ω)) ≤
-      A156.Frozen.strike + A156.Frozen.ratio * (1803447120 / 2 ^ 34 + H + G):=by
+      A156.Frozen.strike + A156.Frozen.ratio * (21625 / 100000 + H + G):=by
   have hrpos : (0 : Rat) < A156.Frozen.ratio:=b1_frozen_clip_pins.2.1
   have hrnn : (0 : Rat) ≤ A156.Frozen.ratio:=Rat.le_of_lt hrpos
   have hrne : A156.Frozen.ratio ≠ 0:=Rat.ne_of_gt hrpos
@@ -1665,7 +1665,7 @@ theorem b1_true_max_decompose {Ω : Type} (μ : Mean Ω)
       rw [hL,hR,rat_mul_div_cancel_left hrne]
   rw [hscale,μ.scale]
   have hA150 : μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xTrue ω)) ≤
-      A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34 + H + G:=by
+      A156.Frozen.strike / A156.Frozen.ratio + 21625 / 100000 + H + G:=by
     have hpt : μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xTrue ω)) ≤
         μ.run (fun ω => max (A156.Frozen.strike / A156.Frozen.ratio) (xCap ω) +
           (xFull ω - xCap ω) + (xTrue ω - xFull ω)) :=
@@ -1674,8 +1674,8 @@ theorem b1_true_max_decompose {Ω : Type} (μ : Mean Ω)
     grind
   have hmul:=Rat.mul_le_mul_of_nonneg_left hA150 hrnn
   have hrhs : A156.Frozen.ratio *
-        (A156.Frozen.strike / A156.Frozen.ratio + 1803447120 / 2 ^ 34 + H + G) =
-      A156.Frozen.strike + A156.Frozen.ratio * (1803447120 / 2 ^ 34 + H + G):=by
+        (A156.Frozen.strike / A156.Frozen.ratio + 21625 / 100000 + H + G) =
+      A156.Frozen.strike + A156.Frozen.ratio * (21625 / 100000 + H + G):=by
     have h1 : A156.Frozen.ratio * (A156.Frozen.strike / A156.Frozen.ratio) =
         A156.Frozen.strike:=rat_mul_div_cancel_left hrne
     grind
@@ -1843,9 +1843,9 @@ theorem unitMass_pos : 0 < unitMass:=by
     (Nat.mul_pos
      (Nat.mul_pos (by decide : 0 < 16) (Nat.mul_pos (by decide) (by decide)))
      (Nat.pow_pos (by decide : 0 < 2)))
-    (by decide : 0 < 8112))
+    (by decide : 0 < 9306))
    (Nat.pow_pos (by decide : 0 < 52)))
-  (by decide : 0 < 178)
+  (by decide : 0 < 78)
 theorem totalMask_pos {E : List Position} (h : 0 < retained E) : 0 < totalMask E:=by
   rw [totalMask_eq]
   exact Nat.mul_pos h unitMass_pos

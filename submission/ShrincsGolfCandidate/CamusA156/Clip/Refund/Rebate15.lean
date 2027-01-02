@@ -1,5 +1,54 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Portions
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Floor15
--- Reversible math block. Expanded source SHA256 f113e5f1c3ea9f6a2fb8fe24ea4a12064e7dac98f4c4a725b7e4023148867aa0
-camus_math 4719 "a=65%+v(bCqC$s(R?|>LA)(f?vmR0YS<wUlv):UErOZN,;5*:L_6^wxT9oaqpK^CzsJEE_m!|;9*op8fn.pPpiP4iZv[+YqpslWAsN:Sj]:cebC*VGdwomOe72&OuM[96D^Ot>.SZ$GY>F(l>q5p;mZxgy]N+8zYj,w458djalg.KH=^(H^CvZ,4Ul)DNgd&4]aVT7UbpKW:_hRpFPp6uCb&sJtFp+pnosMlA$C.f<Y,sX8Ym7szgCnZT$&I[OLLtMD&l6L$83LA+mu(l@T90FLn=);*chwiYdgnfn6fV(EKO;]Gm++]TV<nD^[^DhB0F*#F1pZJ,Ta0ST^cwr=1L:2oWZhn#9:]0yD<qRI4@6Y#$ha|NkpLh(tg3a[C;;0&[]>b]=H=k<Gm)pJl[7hgDtpkrN0LDqiiKS<kUxDC8,QL&]$x)rCpYMer8iP#$U1crmgG^s8IRDqg[nH8wE!UYM&a)g#iFuALA?r1+*+c=G,+mW0?RyK[H#t_Y3#1Bmbq^3A6nc8e<8g|8q+qfjb&;>VC);g?<<Xu;li$jl:&|3h+4u5&)3(wk,(tO7%&&t!k[L5DE&:5|%eg|vL.+.4n<6fuooy<9=p3=Tq+q!4E)E^ic]v[Da^<9N:UO3H6bwOmRg0j0VWximjfOAw1C5oI5oohs$T&tZc&4;wUW>Wfj=CX2A5FpcOLQqmk8eW*XmP*(Ps:pl@bSg_Uf@3>6l^^mj#re?8b&$.T4@b4G.#gt[TShP=i[K]V6Z1BeQ<f3i8U5VUM,7FIcIFXa[&Gh64eim8cahG$v)wq(PeamDe!!oW0$]Y]BD;lEtl|6Kjb4^q>Wt9I6)Lqoot<@F&O$C=a_j2G?n|2[Z&LXb3Ge>ZTb5o>d2Gq0WkV079nnwL+[;IEBR!^;Sd:<#yhGlZ.Tg7fQP(JQ])5#rtm:#:X,GM0hJ%z)*A6f=J9g4LMQ*lZU,m(_TWXE=uIB9I=JB._ayV#^s&TS%I;L$A((n+i#a;g<o$=TL17_;JGBa1*pnax@%r4][[ZM_XLTWelak1aH4(ls_5_r]WWAy;hloB4+(lb:)55Ln%1(xkZ6mH3)c#GeZ)>gUR)B<<IMI3oQD<qsYb0;!FWMuda7M5RYc,dvvf+WZ&IYqpq:ZvkJdU^3M=;V<]fRc^1vyGvXDYN#<EsusYltG|[3fOg[6prpucT?l&wf8SlBf(gp@XKPu9)UX.GEbC(Svp3XZ#X]e=PMm#]F_tV:q|)C7+Q;I!H>C5iXVqd<:C5DhH^ap|nX>uNJmQs)Sd^[L4._e=4NM)DZ.z%KHaw1Z.Aap!8j$)Q)+)&W!2<TG]&kGB.Un9u69<IviG7TL9YI!o|er$#@|VfXWdwGkE0VlUE?PW2#(v.S9bKsQ*f;:kaz];gsUBolvo4df8sTn+o)*4N[eOAebd|hUz^gi&B(#Xj[gvQ[!jFC=xjl!,*6n*xq6JQke&i.dLTSTPiab3R<vM%_wOU[2:6D_ie(G7HhVO]PP@!$<>n^Ns=QP0L?+UV:dYGKPinN7]zi2lK8b]Dk,yv$o,nm7ptP6idT8VS>I8CQaAlPNzcHrkSYTDP?nE39upb&sGLlFquKFbRFgaADL>oRE%g*^6sDM!F)@a]sF5DaN*5k]q;@%Wt_4[nwwN4nFsM%ntCRVF.9huUa$indLn8#Fn5.9[Ce(q?p.;F)=_yOq#=)Rsx?:#qQy=MtLK3:*hQ61.J:n$!y<EVZeQoyI1D_GQq6B<hc_;z0s|;9Jf3O4Kq&!fvt0?p4Z?|art|&SzJ;F1Kv[,ljsm8ul=A!V&B:SMcbjWEm@j^intNC(cX7PCF_0]Sls?&&mMr7K+U#,ZZ8mBo6fg]B<o^2m_50kx6W.2qwGCJ0bdSMa&n,9o9>Gs0I?Xw9%xw]G<A<qk^x$Vxl]6i!$xZH,>vQDOTgb|0dhSP8gwcQM|vnitx<=(#<cDC8qMQh>8IIY(*u.VZt!@@,#"
+
+set_option autoImplicit false
+set_option maxRecDepth 55000
+set_option maxHeartbeats 0
+set_option Elab.async false
+
+noncomputable section
+namespace A156.ClipClosed.Refunds.Duplex.Counters
+
+namespace Floor15
+
+def refund16 : Nat := 0x78446d5678809c3c66eb29f719df769803aa75699c000000000000000000000000000000718fea8239a58db97c057a815647cdff72b00e3e750000000000000000000000000000006b5fb6d6f2ca935270d43df8f7f5e597e3e91f83a800000000000000000000000000000065f85eaea150dd8cf6dd2124b4f48dfb963e04df7c0000000000000000000000000000006202cc6111c8d9c983aa7f2f27ae02e58205d9fb2800000000000000000000000000000060a17dad78e7a2c6d697b70633c22acb696e2db4a00000000000000000000000000000001c1843711e90fc8aff70460ee87e48394d22a36f5e0000000000000000000000000000001a7fd50c62a19725294f497777c619191c95597bcd000000000000000000000000000000190179a7ee8b9bd5680a7a559245553644e606c20800000000000000000000000000000017a73adecc788dc3420da404caf1fd31d0f2db442c0000000000000000000000000000001689b58a90e6ed6ed89dddcf3abe0f2dd1a78a703000000000000000000000000000000015edca89613c65a0d9ab3138233ecbd867567aeb23000000000000000000000000000000167e793227f13b970297e272b0c6e8b4d25f436f44000000000000000000000000000000009b71a31f6e287d10963e124ebffca31f3c8cb7f00000000000000000000000000000000094cf8d1b0d4be52092604ba982f85184bd3bce2b000000000000000000000000000000008e35dfe54c75212db1a6951ddfd4ed2d2495df0b0000000000000000000000000000000087c9da027fec340e1bd6fcc914e7f58d592a0b160000000000000000000000000000000081dcce8f0f163396efe7189049064e6b3ac19630000000000000000000000000000000007d48581590e23cc99b93cddbb1e7aae00c9b3543000000000000000000000000000000007bd72b33260dad08edb39ec49792afe1bfa095d0000000000000000000000000000000008be38d041d7bbbdbc03d10b8dd1b809549e7dedd
+def refund32 : Nat := 0x849be862ea2528ce840d3bc6b51ab79a434ad37b5c0000000000000000000000000000007d9a77ea980fff968e457de29000fd579a37a4d0b9000000000000000000000000000000771fdcad1b3b69bfee032e516fbd5022fb8cfbf85c00000000000000000000000000000071759b0bf6b840cf677e9cb4dc180a304f678d11ba0000000000000000000000000000006d5029499ad2bc916c2ebfdac788d177b48a6cf13c0000000000000000000000000000006be39a0cf7b2ac5b708e32aa8d9e077e5fec814e340000000000000000000000000000001ef29639133b7b115bd3761b175cdc94e9db69373e0000000000000000000000000000001d51169a5347e21a80f09b43ba003fef95fbd886ed0000000000000000000000000000001bc927fa2c78de0d7f68809c76f04e739367e116000000000000000000000000000000001a65b468387d42bd2899acd06b0dcb502128ae376800000000000000000000000000000019414188a681032fa817ab0d86f693c39553371d8800000000000000000000000000000018a58037952599ff31700f8758d6af02db7567e5b20000000000000000000000000000001945fba44dfaeecaad63c3f24503d00b4e04d27d2e00000000000000000000000000000000b878d8ed813af673286bd38c32983db4ca579da000000000000000000000000000000000b3bf63c5bd932a7552e382563a2805d20efd820a00000000000000000000000000000000aecef7fb2b4494663b2c0c0f1c9047ac680a192e00000000000000000000000000000000a9dbefb2587544eb12eae3180a15f89967eaee5e00000000000000000000000000000000a55795a8df7d9960600d4486907379f64881fa8800000000000000000000000000000000a271b6e02a943e5bfa2a54f8a704123dc67c415c00000000000000000000000000000000a3c0f4be6f523db8b1e8bc46ebed1bf8edb5c9fc00000000000000000000000000000000be561a92895335c035de35a1f9f8ab5c16058cc4
+
+private theorem columns :
+    checkColumn 15 curve16 refund16 (tick 16 15 4 (unpackLow cash4) 4) 1 = true ∧
+    checkColumn 15 curve16 refund16 (tick 16 15 4 (unpackLow cash4) 4) 2 = true ∧
+    checkColumn 15 curve16 refund16 (tick 16 15 4 (unpackLow cash4) 4) 3 = true ∧
+    checkColumn 15 curve32 refund32 (tick 32 15 4 (unpackLow cash4) 4) 1 = true ∧
+    checkColumn 15 curve32 refund32 (tick 32 15 4 (unpackLow cash4) 4) 2 = true ∧
+    checkColumn 15 curve32 refund32 (tick 32 15 4 (unpackLow cash4) 4) 3 = true := by decide +kernel
+
+theorem c16_1 : checkColumn 15 curve16 refund16 (tick 16 15 4 (unpackLow cash4) 4) 1 = true :=
+  columns.1
+
+theorem c16_2 : checkColumn 15 curve16 refund16 (tick 16 15 4 (unpackLow cash4) 4) 2 = true :=
+  columns.2.1
+
+theorem c16_3 : checkColumn 15 curve16 refund16 (tick 16 15 4 (unpackLow cash4) 4) 3 = true :=
+  columns.2.2.1
+
+theorem c32_1 : checkColumn 15 curve32 refund32 (tick 32 15 4 (unpackLow cash4) 4) 1 = true :=
+  columns.2.2.2.1
+
+theorem c32_2 : checkColumn 15 curve32 refund32 (tick 32 15 4 (unpackLow cash4) 4) 2 = true :=
+  columns.2.2.2.2.1
+
+theorem c32_3 : checkColumn 15 curve32 refund32 (tick 32 15 4 (unpackLow cash4) 4) 3 = true :=
+  columns.2.2.2.2.2
+
+theorem accepted16 : Agrees 16 15 curve16 refund16 :=
+  byColumn (exact_at (by decide)) c16_1 c16_2 c16_3
+
+theorem accepted32 : Agrees 32 15 curve32 refund32 :=
+  byColumn (exact_at (by decide)) c32_1 c32_2 c32_3
+
+end Floor15
+
+end A156.ClipClosed.Refunds.Duplex.Counters
+
+

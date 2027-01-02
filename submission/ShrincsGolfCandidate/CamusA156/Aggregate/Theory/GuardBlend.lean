@@ -2026,7 +2026,7 @@ noncomputable def budget (u : Nat) := amount Q192 u + tailBill .strong ≤ Tier.
 
 theorem sufficient {c : RootFee} {E : Band → Inputs} {u : Nat}
     (he : ∀ d ∈ scheme, AggregateOffers.Valid d.band c (E d.band))
-    (hu : Pays (bill (model E)) u) (ht : budget u) :
+    (hu : Pays (bill (rated (model E))) u) (ht : budget u) :
     AggregateRing.estimate Word.verified c .strong ≤ Tier.strong.alloc := by
   apply AggregateOffers.sufficient checkedAll disjoint he
   rw [bill_eq]
@@ -2035,9 +2035,17 @@ theorem sufficient {c : RootFee} {E : Band → Inputs} {u : Nat}
 theorem Task.receipt {q : Task} {Y : Cells} {u : Nat} (h : q.Valid)
     (hy : q.Ready 11 Y) (hu : q.last.bill Y u)
     (E : Band → Inputs) (he : E q.b = input q.b q.F) :
-    Pays (Task.due q.b q.v (model E)) u := by
-  rw [← q.identify E he]
-  exact h.close hy hu
+    Pays (Task.due q.b q.v (rated (model E)))
+      (AggregateCoins.ceil (Nat.mul (bandNumerator q.b) u) 1000) := by
+  have move (a : Owner) :
+      charge q.v q.b (rated (model E)) a = multiplier q.b * charge q.v q.b (model E) a := by
+    simp only [charge,Price.start,weighted,rated,Price.scale]
+    grind
+  have hd : Task.due q.b q.v (rated (model E)) =
+      multiplier q.b * Task.due q.b q.v (model E) := by
+    simp only [Task.due,move,Rat.mul_add]
+  rw [hd,← q.identify E he]
+  exact (h.close hy hu).weight (by decide : 0 < 1000) (bandNumerator q.b)
 end AggregateGuard
 end
 

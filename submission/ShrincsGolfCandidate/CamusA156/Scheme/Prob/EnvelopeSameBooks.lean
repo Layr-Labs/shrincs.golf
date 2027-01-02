@@ -19,7 +19,7 @@ theorem lists (caps : List Nat) (n : Nat) : Frozen.words caps n=Fts.lexWords cap
 theorem root_table (g : Fin 2) : Frozen.roots g.val=Fts.rootFullList g.val:=by
  rw [Frozen.roots,Fts.rootFullList,lists,Nat.mod_eq_of_lt g.isLt]
  rfl
-theorem root_field (g : Fin 2) (i : Fin 8112) (e : Nat) :
+theorem root_field (g : Fin 2) (i : Fin 9306) (e : Nat) :
   frozenBooks.roots g i e=A156.Close.books.roots g i e:=by
  simp only [frozenBooks,A156.Close.books,root_table,Fts.rootWord_eq_getD g.val i]
 theorem same_triples : ∀ i j,frozenBooks.triples i j=A156.Close.rank3 i j:=by

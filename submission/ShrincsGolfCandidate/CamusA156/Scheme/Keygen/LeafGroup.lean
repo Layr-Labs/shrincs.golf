@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Scheme.Verify.WalkBeforeSteps
-import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.PolyChain
+import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.FieldSteps
+import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.PolyCore
 set_option autoImplicit false
 set_option maxHeartbeats 1220000
 set_option maxRecDepth 17000
@@ -262,7 +262,7 @@ structure Stock (z : Site) (s : MachineState) (lf v : Nat) : Prop where
  pitch : s.getReg z.pitchReg=24
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=152
+ divisor : s.getReg (divReg z)=176
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  const : Constants z s
@@ -1070,11 +1070,11 @@ theorem run5240 {z : Site} {s : MachineState} (pc : s.pc=z.addr 5240)
   exact q.1.adjust e.1 e.2
 def upper (y z m d : Word) :=
  let w := (wordResult .sub (z.truncate 32)
-   (((rv64_mulhu (z >>> (2:Nat)) m >>> (1:Nat))*d).truncate 32)).signExtend 64
+   (((rv64_mulhu (z >>> (2:Nat)) m >>> (3:Nat))*d).truncate 32)).signExtend 64
  ((y <<< (8:Nat)) >>> (8:Nat)) ||| (w <<< (56:Nat))
 variable {z : Site} {s t : MachineState} {lf v : Nat} {a : Answer}
 theorem result_eq (ans : Reply z s a) (m : s.getReg (magicReg z)=magic)
-  (d : s.getReg (divReg z)=152) :
+  (d : s.getReg (divReg z)=176) :
   exposed (st5240 z s)=splitNode (project 120 a):=by
  have eq : exposed (st5240 z s) =
    ⟨s.getMem (dstBuf z),upper (s.getMem (dstBuf z+8#64))
@@ -1344,7 +1344,7 @@ structure Core (z : Site) (s : MachineState) : Prop where
  pitch : s.getReg z.pitchReg=24
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=152
+ divisor : s.getReg (divReg z)=176
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  const : Constants z s

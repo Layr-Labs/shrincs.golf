@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.MergeCompact
+import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.MergeCore
 set_option autoImplicit false
 set_option exponentiation.threshold 1024
 set_option maxHeartbeats 1500000

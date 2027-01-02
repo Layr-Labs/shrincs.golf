@@ -211,7 +211,7 @@ open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain A156.KG.Leaf
 attribute [local irreducible] keygenImage scanImage
 open A156.KeyPrefix A156.KeyBytes
-theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=80) :
+theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=72) :
    (s.writeBytesAsWords sp bs).getMem sp=bytesToWordLE (bs.take 8):=by
  cases bs with
  | nil=>contradiction
@@ -279,7 +279,7 @@ theorem simple_inputs (magic_word : s.getMem sp=magic)
   (base : destination .key (starts s a b c d e)=imageBase .key) :
   Feed .key (starts s a b c d e) 0:=by
  have highEq : H (starts s a b c d e)=high:=by
-  have raw : (starts s a b c d e).getReg .x16=0x3000000000000000:=rfl
+  have raw : (starts s a b c d e).getReg .x16=0x6000000000000000:=rfl
   rw [H,raw]
   rfl
  exact ⟨⟨rfl,rfl,rfl,rfl,magic_word,rfl,rfl,rfl,⟨rfl,highEq,rfl⟩,rfl,base⟩,

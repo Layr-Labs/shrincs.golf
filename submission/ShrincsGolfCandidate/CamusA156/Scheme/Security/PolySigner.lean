@@ -506,47 +506,47 @@ theorem zKeyHi_keygen_le : zKeyHi ^ (KEYGEN_TOP_BLOCKS + 1) ≤ (TARGET_MGF : Ra
 def a156RowBlocks (i : Fin 16) : Nat :=
  match i.val with
  | 0=>394921
- | 1=>759332
- | 2=>783163
- | 3=>829057
+ | 1=>763136
+ | 2=>782407
+ | 3=>819908
  | 4=>615609
  | 5=>969757
  | 6=>610898
  | 7=>931
- | 8=>723837
- | 9=>1617343
- | 10=>2050778
- | 11=>2193550
+ | 8=>806793
+ | 9=>1643479
+ | 10=>2131412
+ | 11=>2337878
  | 12=>1140
  | 13=>952
  | 14=>1140
- | 15=>892506
+ | 15=>807615
  | _=>0
 def a156RowBound (i : Fin 16) : Rat :=
  match i.val with
  | 0=>(161020874589 : Rat) / (50000000000 : Rat)
- | 1=>(473756428983 : Rat) / (50000000000 : Rat)
- | 2=>(254199345561 : Rat) / (25000000000 : Rat)
- | 3=>(232964199121 : Rat) / (20000000000 : Rat)
+ | 1=>(239561755237 : Rat) / (25000000000 : Rat)
+ | 2=>(40580940781 : Rat) / (4000000000 : Rat)
+ | 3=>(1133685421897 : Rat) / (100000000000 : Rat)
  | 4=>(309536173149 : Rat) / (50000000000 : Rat)
  | 5=>(1766912261317 : Rat) / (100000000000 : Rat)
  | 6=>(610495597657 : Rat) / (100000000000 : Rat)
  | 7=>(100276084859 : Rat) / (100000000000 : Rat)
- | 8=>(852971672023 : Rat) / (100000000000 : Rat)
- | 9=>(601246220933 : Rat) / (5000000000 : Rat)
- | 10=>(43403805121779 : Rat) / (100000000000 : Rat)
- | 11=>(66244285608611 : Rat) / (100000000000 : Rat)
+ | 8=>(272624716609 : Rat) / (25000000000 : Rat)
+ | 9=>(12992602392623 : Rat) / (100000000000 : Rat)
+ | 10=>(27555104998631 : Rat) / (50000000000 : Rat)
+ | 11=>(10157111628529 : Rat) / (10000000000 : Rat)
  | 12=>(5016908389 : Rat) / (5000000000 : Rat)
  | 13=>(100282321119 : Rat) / (100000000000 : Rat)
  | 14=>(5016908389 : Rat) / (5000000000 : Rat)
- | 15=>(702799818653 : Rat) / (50000000000 : Rat)
+ | 15=>(1093156651279 : Rat) / (100000000000 : Rat)
  | _=>1
 def a156Sr (i : Fin 4) : Rat :=
  match i.val with
- | 0=>(1188733531 : Rat) / (1000000000 : Rat)
- | 1=>(11903423377 : Rat) / (10000000000 : Rat)
- | 2=>(1188733531 : Rat) / (1000000000 : Rat)
- | 3=>(12279884179 : Rat) / (10000000000 : Rat)
+ | 0=>(119326391737 : Rat) / (100000000000 : Rat)
+ | 1=>(114337646173 : Rat) / (100000000000 : Rat)
+ | 2=>(4588016663 : Rat) / (4000000000 : Rat)
+ | 3=>(120255429619 : Rat) / (100000000000 : Rat)
  | _=>1
 def a156pL (i : Fin 4) : Rat :=
  match i.val with
@@ -557,11 +557,11 @@ def a156pL (i : Fin 4) : Rat :=
  | _=>0
 def a156Affine (i : Fin 5) : Rat :=
  match i.val with
- | 0=>(34578924493903 : Rat) / (25000000000 : Rat)
- | 1=>(2735951 : Rat) / (50000000000 : Rat)
- | 2=>(0x3989985d5c1fa1 : Rat) / (100000000000 : Rat)
- | 3=>(103714879007697 : Rat) / (100000000000 : Rat)
- | 4=>(485132289067 : Rat) / (50000000000 : Rat)
+ | 0=>(126017755461151 : Rat) / (100000000000 : Rat)
+ | 1=>(1673083 : Rat) / (25000000000 : Rat)
+ | 2=>(5284768343725751 : Rat) / (25000000000 : Rat)
+ | 3=>(3579470859793 : Rat) / (2500000000 : Rat)
+ | 4=>(976715714983 : Rat) / (100000000000 : Rat)
  | _=>0
 def a156SibC (i : Fin 3) : Nat :=
  match i.val with
@@ -577,15 +577,15 @@ def a156LvsC (i : Fin 3) : Nat :=
  | _=>0
 def a156RdC (i : Fin 3) : Nat :=
  match i.val with
- | 0=>751008
- | 1=>773200
- | 2=>817584
+ | 0=>753135
+ | 1=>771295
+ | 2=>807615
  | _=>0
 def a156FtsSearchExp (i : Fin 3) : Nat :=
  match i.val with
- | 0=>8323
- | 1=>9962
- | 2=>11472
+ | 0=>10000
+ | 1=>11111
+ | 2=>12292
  | _=>0
 def a156TreeSearchExp (i : Fin 3) : Nat :=
  match i.val with
@@ -595,60 +595,60 @@ def a156TreeSearchExp (i : Fin 3) : Nat :=
  | _=>0
 def a156TreeHardPre (i : Fin 3) : Nat :=
  match i.val with
- | 0=>1035582
- | 1=>1110113
- | 2=>1611789
+ | 0=>1061718
+ | 1=>1190747
+ | 2=>1756117
  | _=>0
 abbrev a156OpC : Nat:=931
-abbrev a156FtsHardPre : Nat:=723836
+abbrev a156FtsHardPre : Nat:=806792
 def a156U : Nat→ Rat
- | 0=>(1587262647 : Rat) / (78125 : Rat)
- | 1=>(40811492107 : Rat) / (2000000 : Rat)
- | 2=>(40990619031 : Rat) / (2000000 : Rat)
- | 3=>(41171325149 : Rat) / (2000000 : Rat)
- | 4=>(103384078601 : Rat) / (5000000 : Rat)
- | 5=>(103843898143 : Rat) / (5000000 : Rat)
- | 6=>(20861565167 : Rat) / (1000000 : Rat)
- | 7=>(104775916987 : Rat) / (5000000 : Rat)
- | 8=>(42099291163 : Rat) / (2000000 : Rat)
- | 9=>(4228992637 : Rat) / (200000 : Rat)
- | 10=>(212411478823 : Rat) / (10000000 : Rat)
- | 11=>(213382115611 : Rat) / (10000000 : Rat)
- | 12=>(214361663277 : Rat) / (10000000 : Rat)
- | 13=>(43070049023 : Rat) / (2000000 : Rat)
- | 14=>(108173993353 : Rat) / (5000000 : Rat)
- | 15=>(217355015971 : Rat) / (10000000 : Rat)
- | 16=>(218371463221 : Rat) / (10000000 : Rat)
- | 17=>(219397461221 : Rat) / (10000000 : Rat)
- | 18=>(5510828631 : Rat) / (250000 : Rat)
- | 19=>(55369663279 : Rat) / (2500000 : Rat)
- | 20=>(44506825063 : Rat) / (2000000 : Rat)
- | 21=>(223599704993 : Rat) / (10000000 : Rat)
- | 22=>(224675537959 : Rat) / (10000000 : Rat)
- | 23=>(225761749029 : Rat) / (10000000 : Rat)
- | 24=>(45370647177 : Rat) / (2000000 : Rat)
- | 25=>(226840319247 : Rat) / (10000000 : Rat)
+ | 0=>(20350062988791 : Rat) / (1000000000 : Rat)
+ | 1=>(20447463456443 : Rat) / (1000000000 : Rat)
+ | 2=>(2568225087449 : Rat) / (125000000 : Rat)
+ | 3=>(5161272075137 : Rat) / (250000000 : Rat)
+ | 4=>(20745340105521 : Rat) / (1000000000 : Rat)
+ | 5=>(10423285115529 : Rat) / (500000000 : Rat)
+ | 6=>(837951722827 : Rat) / (40000000 : Rat)
+ | 7=>(21052023301689 : Rat) / (1000000000 : Rat)
+ | 8=>(21156275892243 : Rat) / (1000000000 : Rat)
+ | 9=>(425231322171 : Rat) / (20000000 : Rat)
+ | 10=>(427358190447 : Rat) / (20000000 : Rat)
+ | 11=>(671103813081 : Rat) / (31250000 : Rat)
+ | 12=>(4316763960671 : Rat) / (200000000 : Rat)
+ | 13=>(10846709705999 : Rat) / (500000000 : Rat)
+ | 14=>(2725517214697 : Rat) / (125000000 : Rat)
+ | 15=>(43831983879 : Rat) / (2000000 : Rat)
+ | 16=>(881159986099 : Rat) / (40000000 : Rat)
+ | 17=>(11071589397857 : Rat) / (500000000 : Rat)
+ | 18=>(5564636920609 : Rat) / (250000000 : Rat)
+ | 19=>(22375125009669 : Rat) / (1000000000 : Rat)
+ | 20=>(562323246709 : Rat) / (25000000 : Rat)
+ | 21=>(4522396350737 : Rat) / (200000000 : Rat)
+ | 22=>(22732300552811 : Rat) / (1000000000 : Rat)
+ | 23=>(22853902240997 : Rat) / (1000000000 : Rat)
+ | 24=>(44875041048 : Rat) / (1953125 : Rat)
+ | 25=>(11481094579683 : Rat) / (500000000 : Rat)
  | 26=>(1 : Rat) / (1 : Rat)
  | _=>1
 theorem a156Row_le (i : Fin 16) : zSignHi ^ a156RowBlocks i ≤ a156RowBound i:=by
  rcases i with ⟨i,hi⟩
  match i with
  | 0=>exact pow_le_of_dyadicUp (n:=394921) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 1=>exact pow_le_of_dyadicUp (n:=759332) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 2=>exact pow_le_of_dyadicUp (n:=783163) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 3=>exact pow_le_of_dyadicUp (n:=829057) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 1=>exact pow_le_of_dyadicUp (n:=763136) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 2=>exact pow_le_of_dyadicUp (n:=782407) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 3=>exact pow_le_of_dyadicUp (n:=819908) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 4=>exact pow_le_of_dyadicUp (n:=615609) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 5=>exact pow_le_of_dyadicUp (n:=969757) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 6=>exact pow_le_of_dyadicUp (n:=610898) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 7=>exact pow_le_of_dyadicUp (n:=931) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 8=>exact pow_le_of_dyadicUp (n:=723837) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 9=>exact pow_le_of_dyadicUp (n:=1617343) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 10=>exact pow_le_of_dyadicUp (n:=2050778) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 11=>exact pow_le_of_dyadicUp (n:=2193550) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 8=>exact pow_le_of_dyadicUp (n:=806793) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 9=>exact pow_le_of_dyadicUp (n:=1643479) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 10=>exact pow_le_of_dyadicUp (n:=2131412) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 11=>exact pow_le_of_dyadicUp (n:=2337878) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 12=>exact pow_le_of_dyadicUp (n:=1140) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 13=>exact pow_le_of_dyadicUp (n:=952) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 14=>exact pow_le_of_dyadicUp (n:=1140) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 15=>exact pow_le_of_dyadicUp (n:=892506) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 15=>exact pow_le_of_dyadicUp (n:=807615) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | _ + 16=>omega
 theorem a156U_one : ∀ j,j ≤ REJ_CAP + 1→ (1 : Rat) ≤ a156U j
  | 0,_=>by decide +kernel
@@ -1868,11 +1868,7 @@ end
 section
 namespace A156.Usable
 open A156.Flow A156.Poly
-def nUsable : Layer→ Nat
- | 0=>0xc8ddbbed8b5e85b79dc51fbef93e
- | 1=>0xb0ace05b91b9884c8ab5f0d9e570
- | 2=>0xc8ddbbed8b5e85b79dc51fbef93e
- | _=>0x9d245267f83a624aaf930ce13d7e
+def nUsable : Layer→ Nat | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa01a87f459565043b71ff2c095d4
 def threshold (l : Layer):=(lengthAt l - 7 + 1)/2
 def pairs : Nat→ Nat | 0=>0 | n+1=>pairs n + n
 def limited (a d : Nat) : Nat→ Nat→ Nat
@@ -2535,7 +2531,7 @@ def hit (l : Layer) (nd : Node) (z : Answer):=below l z∧grant l z=goal l nd
 instance (l : Layer) (nd : Node) (z : Answer) : Decidable (hit l nd z) :=
  by unfold hit; infer_instance
 abbrev Upper:=Fin (2^112)
-abbrev Bucket:=Fin 110376
+abbrev Bucket:=Fin 95325
 def input (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (r : Nat) : Answer :=
  BitVec.ofNat 256 (r + nRanks l * (goal l nd + radix l * k.val) + 2^144 * u.val)
 theorem rad_pos (l : Layer) : 0 < radix l:=by unfold radix; cases layerSlot l <;> decide
@@ -2550,8 +2546,8 @@ theorem input_ok (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (r : Nat) (hr 
  let y:=goal l nd + radix l * k.val
  let x:=r + nRanks l * y
  have hg : goal l nd < radix l:=Nat.mod_lt _ (rad_pos l)
- have hx : x < 110376 * radix l * nRanks l:=by
-   rw [Nat.mul_comm _ (nRanks l),Nat.mul_comm 110376]
+ have hx : x < 95325 * radix l * nRanks l:=by
+   rw [Nat.mul_comm _ (nRanks l),Nat.mul_comm 95325]
    exact pair_lt hr (pair_lt hg k.isLt)
  have hm : x < 2^144:=Nat.lt_trans hx (wots_limits l).2.2.2
  have hz : x + 2^144 * u.val < 2^256 :=
@@ -2566,7 +2562,7 @@ theorem input_ok (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (r : Nat) (hr 
    unfold x
    rw [Nat.add_mul_div_left _ _ (wots_limits l).1,Nat.div_eq_of_lt hr,Nat.zero_add]
  refine ⟨⟨?_,?_⟩,?_,?_,?_⟩
- · change low144 z < 110376 * radix l * nRanks l
+ · change low144 z < 95325 * radix l * nRanks l
    rw [low]
    exact hx
  · change low144 z / nRanks l % radix l=goal l nd
@@ -2589,7 +2585,7 @@ theorem all_hits (l : Layer) (nd : Node) (z : Answer) :
  · rintro ⟨cut,eq⟩
    have hu : z.toNat / 2^144 < 2^112 :=
      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq z.isLt (by decide +kernel))
-   have hk : low144 z / nRanks l / radix l < 110376 :=
+   have hk : low144 z / nRanks l / radix l < 95325 :=
      (Nat.div_lt_iff_lt_mul (rad_pos l)).mpr
        ((Nat.div_lt_iff_lt_mul (wots_limits l).1).mpr cut)
    refine ⟨⟨_,hu⟩,⟨_,hk⟩,rank l z,Nat.mod_lt _ (wots_limits l).1,?_⟩

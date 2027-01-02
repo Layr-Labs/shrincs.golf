@@ -80,7 +80,7 @@ theorem table_all : ∀ a b : Route156.Flag,∀ j : Fin 36,
 theorem route_offsets : ∀ a b : Route156.Flag,∀ j : Fin 36,4 ≤ j.val→
   let u:=off a b j.val
   let m:=Route156.matched a b j.val
-  450 ≤ u∧u ≤ 4020∧u+(64-m) ≤ 4076:=by
+  450 ≤ u∧u ≤ 4059∧u+(64-m) ≤ 4115:=by
  decide +kernel
 end A156.VerifyWalk.Merkle
 end
@@ -122,7 +122,7 @@ theorem glue_low (b hi v x : Nat) (hb : b<64) :
    word,BitVec.toNat_ofNat,word,BitVec.toNat_ofNat,body_low _ _ _ _ hb,
    Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega)),Nat.or_comm,
    glue b (Nat.mod_lt _ (Nat.pow_pos (by decide)))]
-theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<152) :
+theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<176) :
    (word hi <<< (56:Nat)) ||| (word (v/2^(64-b)) &&& 0xffffffffffffff#64) =
      word (body b hi v x / 2^64):=by
  apply asWord
@@ -404,18 +404,18 @@ attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 open A156.Trace
-def digitAddress (k : Nat):=word (0xfcc368+k)
-def chainBase (k : Nat):=word (0xfcc450 + 24*k)
-def entryAddr (k off : Nat):=word (0xfcc450 + off + 24*k)
+def digitAddress (k : Nat):=word (0xfe9248+k)
+def chainBase (k : Nat):=word (0xfe9330 + 24*k)
+def entryAddr (k off : Nat):=word (0xfe9330 + off + 24*k)
 structure ChainRow (s : MachineState) (k j : Nat) (y : Node) : Prop where
  dig : (s.getByte (digitAddress k)).zeroExtend 64=word j
  lo : s.getMem (entryAddr k 16) = y.extractLsb' 0 64
  mid : s.getMem (entryAddr k 24) = y.extractLsb' 64 64
  hi : s.getMem (entryAddr k 32)=highNode y
-theorem digit_num (k : Nat) (hk : k<46) : (digitAddress k).toNat=0xfcc368+k :=
+theorem digit_num (k : Nat) (hk : k<46) : (digitAddress k).toNat=0xfe9248+k :=
  word_num (by omega)
 theorem entry_num (k off : Nat) (hk : k<46) (ho : off≤32) :
-  (entryAddr k off).toNat=0xfcc450 + off + 24*k :=
+  (entryAddr k off).toNat=0xfe9330 + off + 24*k :=
  word_num (by omega)
 theorem digit_valid {k : Nat} (hk : k<46) : accessValid (digitAddress k) 1=true:=by
   simp only [accessValid,rangeValid,MEMORY_BYTES,digit_num k hk,Bool.and_eq_true,decide_eq_true_eq]
@@ -425,13 +425,13 @@ theorem entry_valid {k off : Nat} (hk : k<46) (hi : off=16∨off=24∨off=32) :
   simp only [accessValid,rangeValid,MEMORY_BYTES,entry_num k off hk (by omega),Bool.and_eq_true,decide_eq_true_eq]
   omega
 theorem digit_address (k : Nat) :
-  word 0xfcc310 + word k + (88#12).signExtend 64=digitAddress k:=by
+  word 0xfe91f0 + word k + (88#12).signExtend 64=digitAddress k:=by
  change word _ + word k + word 88=_
  rw [word_add,word_add]
  unfold digitAddress
  apply congrArg word;omega
-theorem chain_base (k : Nat) : word k * 24#64 + 16565328#64=chainBase k:=by
- change word k * word 24 + word 0xfcc450=_
+theorem chain_base (k : Nat) : word k * 24#64 + 16683824#64=chainBase k:=by
+ change word k * word 24 + word 0xfe9330=_
  unfold chainBase word
  rw [← BitVec.ofNat_mul,← BitVec.ofNat_add,Nat.mul_comm k 24,Nat.add_comm]
 theorem entry_address (k off : Nat) (hi : off=16∨off=24∨off=32) :
@@ -493,7 +493,7 @@ open A156.Trace
 variable {s : MachineState} {k j : Nat} {y : Node}
 def digIn (s : MachineState) (j : Nat) (_y : Node) :=
  take (digitPtr s) .x5 (word j) 0x2010
-theorem digIn_step (a : (digitPtr s).getReg .x31=word 0xfcc310 + word k)
+theorem digIn_step (a : (digitPtr s).getReg .x31=word 0xfe91f0 + word k)
   (hk : k < 46) (row : ChainRow s k j y) :
   Steps verifyImage (digitPtr s) 1 1 (digIn s j y):=by
  let u:=digitPtr s
@@ -548,14 +548,14 @@ theorem cHi_step (a : (digitPtr s).getReg .x12=chainBase k)
    unfold fetch;rw [show u.pc=0x2018 by rfl];rfl)
   ptr (entry_valid hk (by decide)) row.hi
 def bState (s : MachineState) (j : Nat) (y : Node):=Ring.readyB (cHi s j y)
-theorem loadedB (pc : s.pc=0x1ff8) (f : Pointers s) (b : s.getReg .x24=word 0xfcc310)
+theorem loadedB (pc : s.pc=0x1ff8) (f : Pointers s) (b : s.getReg .x24=word 0xfe91f0)
   (idx : s.getReg .x31=word k) (hk : k<46) (row : ChainRow s k j y) :
   Steps verifyImage s 15 18 (bState s j y):=by
- have a : (digitPtr s).getReg .x31=word 0xfcc310 + word k:=by
+ have a : (digitPtr s).getReg .x31=word 0xfe91f0 + word k:=by
   change s.getReg .x24 + s.getReg .x31=_
   rw [idx,b]
  have c : (digitPtr s).getReg .x12=chainBase k:=by
-  change s.getReg .x31 * 24#64 + 16565328#64=_
+  change s.getReg .x31 * 24#64 + 16683824#64=_
   rw [idx,chain_base]
  have p:=(digitPtr_steps pc f).trans (digIn_step a hk row)
  have q:=(p.trans (cLo_step c hk row)).trans (cMid_step c hk row)
@@ -617,15 +617,15 @@ theorem unpack_digest (r : BitVec 97) (m : ShrincsGolf.Message) (k : Nat) (hk : 
    rw [BitVec.getLsbD_extractLsb',BitVec.getLsbD_of_ge m _ (by omega)]
    simp
 structure SaltWords (s : MachineState) (r : BitVec 97) : Prop where
- lo : s.getMem (word 0xfcc450) = r.extractLsb' 0 64
- hi : s.getMem (word 0xfcc458) = r.extractLsb' 64 64
+ lo : s.getMem (word 0xfe9330) = r.extractLsb' 0 64
+ hi : s.getMem (word 0xfe9338) = r.extractLsb' 64 64
 theorem digest_cells {s : MachineState} {r : BitVec 97} {m : ShrincsGolf.Message}
     (salt : SaltWords s r) (msg : Data.Stored s 48 m) (k : Nat) (hk : k < 8) :
-    (digestState s).getMem (word 0xfcc410 + BitVec.ofNat 64 (8*k)) =
+    (digestState s).getMem (word 0xfe92f0 + BitVec.ofNat 64 (8*k)) =
       (digestBytes r m).extractLsb' (64*k) 64 := by
   rw [unpack_digest r m k hk]
   have msg4 (j : Nat) (hj : j < 4) :
-      (digestState s).getMem (word (0xfcc428+8*j)) = m.extractLsb' (64*j) 64 :=
+      (digestState s).getMem (word (0xfe9308+8*j)) = m.extractLsb' (64*j) 64 :=
     (packed_writes s j hj).trans ((msg j (by omega)).trans (Data.raw_eq m j))
   interval_cases k
   · rfl
@@ -755,7 +755,7 @@ open A156.VerifyWalk.Ring
 variable {s : MachineState} {k j : Nat} {y : Node}
 def digIn (s : MachineState) (j : Nat) (_y : Node) :=
  take (digitPtr s) .x11 (word j) 0x21f4
-theorem digIn_step (a : (digitPtr s).getReg .x11=word 0xfcc310 + word k)
+theorem digIn_step (a : (digitPtr s).getReg .x11=word 0xfe91f0 + word k)
   (hk : k < 46) (row : ChainRow s k j y) :
   Steps verifyImage (digitPtr s) 1 1 (digIn s j y):=by
  let u:=digitPtr s
@@ -810,11 +810,11 @@ theorem cHi_step (a : (digitPtr s).getReg .x10=chainBase k)
    unfold fetch;rw [show u.pc=0x21fc by rfl];rfl)
   ptr (entry_valid hk (by decide)) row.hi
 def bState (s : MachineState) (j : Nat) (y : Node):=readyB (cHi s j y)
-theorem loadedB (pc : s.pc=0x21e4) (f : Pointers s) (b : s.getReg .x15=word 0xfcc310)
-  (idx : s.getReg .x6=word k) (w : s.getReg .x26=word 0xfcc450)
+theorem loadedB (pc : s.pc=0x21e4) (f : Pointers s) (b : s.getReg .x15=word 0xfe91f0)
+  (idx : s.getReg .x6=word k) (w : s.getReg .x26=word 0xfe9330)
   (size : s.getReg .x22=24#64) (hk : k<46) (row : ChainRow s k j y) :
   Steps verifyImage s 13 16 (bState s j y):=by
- have a : (digitPtr s).getReg .x11=word 0xfcc310 + word k:=by
+ have a : (digitPtr s).getReg .x11=word 0xfe91f0 + word k:=by
   change s.getReg .x15 + s.getReg .x6=_
   rw [idx,b]
  have c : (digitPtr s).getReg .x10=chainBase k:=by
@@ -949,7 +949,7 @@ def initial (s : MachineState):=initialCode.res.toState s
 theorem initial_steps (pc : s.pc=0x20f8) (f : Pointers s) :
   Steps verifyImage s 17 17 (initial s) :=
  ptr_steps initialCode pc f (by change Oblig.all s [];trivial)
-theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfcc2c0) :
+theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfe91a0) :
   (initial s).getMem a=s.getMem a:=by
  apply memEval_frame
  intro p hp
@@ -969,300 +969,4 @@ theorem fillA_safe (s : MachineState) : Safe s (fillA s):=by
  rcases hp with rfl|rfl|rfl|rfl|rfl <;>
   simp only [Addr.eval] <;> intro eq <;> rw [eq] at out <;> revert out <;> decide
 end A156.VerifyWalk.Sub
-end
-section
-namespace A156.VerifyWalk.Ranks
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open A156.Digest A156.Sampling A156.KG.Chain
-attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-open A156.VerifyWalk.Terminal
-def foldDigits : List Nat→ Nat
- | []=>0
- | x::xs=>x + 16 * foldDigits xs
-def sampler (n : Nat) : Nat→ Nat→ List (List Nat)→ List (List Nat)
- | 0,_,_=>[]
- | k+1,i,xs=>xs.headD [] :: sampler n k (i+1) (xs.drop ((i+1)*n/8112 - i*n/8112))
-def consume (get : Word→ Nat→ Nat) (width : Nat) :
-  Nat→ List Nat→ List (BitVec 8)→ Bool
- | _,[],_=>true
- | j,r::rs,bs =>
-  ((get (bytesToWordLE (bs.take 8)) j == r) &&
-   consume get width ((j+1)%width) rs (bs.drop (8*((j+1)/width))))
-def halfRead (w : Word) (j : Nat):=(extractHalfword w j).toNat
-def fullRead (w : Word) (j : Nat):=(extractWord32 w j).toNat
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open A156.Digest A156.Sampling A156.KG.Chain
-attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-open A156.VerifyWalk.Terminal
-def pairs : List (Nat × Nat) :=
- (List.range 11).flatMap fun i=>(List.range (min 10 (16-i)+1)).map fun j=>(i,j)
-def emitPair (g : Nat) (p : Nat × Nat) : List (List Nat) :=
- (rootSuff 2 4 (16-p.1-p.2) ((g+p.2)%2)).map (fun w=>p.1 :: p.2 :: w)
-def countFast (n q : Nat) :=
- let counts := [(1,0),(2,2),(6,4),(10,10),(19,16),(28,28),(44,40),(60,60),(85,80),
-   (110,110),(146,140),(180,180),(223,216),(260,260),(304,296),(338,338),(377,368)]
- dpCell counts n q
-def lengthPair (g : Nat) (p : Nat × Nat) :=
- countFast (16-p.1-p.2) ((g+p.2)%2)
-def firstRows (g j : Nat):=((pairs.take j).map (lengthPair g)).sum
-def rowsFrom (g j : Nat):=(pairs.drop j).flatMap (emitPair g)
-def sizeRoot (g : Nat):=if g%2=0 then 9441 else 9396
-def shift (g start : Nat):=640+4*(8112*g+start)
-def jumpBytes (off : Nat):=(fields 8 (verifyImageData.drop (off/512))).drop (off%512)
-def page (g j start len : Nat) : Bool :=
- let n:=sizeRoot g
- let off:=firstRows g j
- let k:=start*n/8112
- (decide (off ≤ k) &&
-  consume fullRead 2 1
-   ((sampler n len start ((rowsFrom g j).drop (k-off))).map foldDigits)
-   (jumpBytes (shift g start)))
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open A156.Digest A156.Sampling A156.KG.Chain
-attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-open A156.VerifyWalk.Terminal
-private theorem guardSuff_cons_eq (pos j par : Nat) (ws : List Nat) :
-   (guardSuff pos (j :: ws) == par % 2) =
-   (guardSuff (pos + 1) ws == (par + if pos % 2=1 then j else 0) % 2):=by
- have hlt : guardSuff (pos + 1) ws < 2:=by
-   cases ws with
-   | nil=>simp [guardSuff]
-   | cons _ _=>simp only [guardSuff]; exact Nat.mod_lt _ (by decide)
- simp only [guardSuff]
- cases hb : (guardSuff (pos + 1) ws == (par + if pos % 2=1 then j else 0) % 2)
- · simp only [beq_eq_false_iff_ne] at hb ⊢
-   omega
- · simp only [beq_iff_eq] at hb ⊢
-   omega
-private theorem rootSuff_succ (pos rem s par : Nat) :
-   rootSuff pos (rem + 1) s par =
-     (List.range (min 10 s + 1)).flatMap fun j =>
-       (rootSuff (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·):=by
- unfold rootSuff
- simp only [List.replicate_succ,lexWords,List.filter_flatMap,List.filter_map]
- congr 1
- funext j
- congr 1
- apply List.filter_congr
- intro ws _
- simpa [Function.comp] using guardSuff_cons_eq pos j par ws
-theorem grouped (g : Nat) : rootFullList g=pairs.flatMap (emitPair g):=by
- rw [rootFullList_eq_rootSuff,rootSuff_succ]
- unfold pairs
- rw [List.flatMap_assoc]
- change (List.range 11).flatMap _=_
- congr 1
- funext i
- rw [rootSuff_succ,List.map_flatMap,List.flatMap_map]
- congr 1
- funext j
- have hm : ((g + if 0%2=1 then i else 0)%2 + if (0+1)%2=1 then j else 0)%2=(g+j)%2:=by
-  rw [if_neg (by decide),if_pos (by decide)];omega
- rw [hm,List.map_map]
- rfl
-theorem count_two : ∀ n : Fin 17,∀ q : Fin 2,countFast n q=rootCount 2 4 n q:=by
- decide +kernel
-theorem length_pair (g : Nat) (p : Nat × Nat) : (emitPair g p).length=lengthPair g p:=by
- rw [emitPair,List.length_map,rootSuff_length_eq_count _ _ _ _ (by omega)]
- exact (count_two ⟨16-p.1-p.2,by omega⟩ ⟨(g+p.2)%2,by omega⟩).symm
-theorem full_size (g : Nat) : (rootFullList g).length=sizeRoot g:=by
- rw [rootFullList_length,sizeRoot]
- rcases (show g % 2=0∨g%2=1 by omega) with e|e
- · rw [if_pos e,e];exact root_class_sizes.1
- · rw [if_neg (by omega),e];exact root_class_sizes.2
-theorem rows_tail (g j : Nat) :
-  rowsFrom g j=(rootFullList g).drop (firstRows g j):=by
- have h : ((pairs.take j).flatMap (emitPair g)).length=firstRows g j:=by
-  rw [List.length_flatMap,firstRows]
-  exact congrArg List.sum (List.map_congr_left (fun p _=>length_pair g p))
- have split : rootFullList g =
-   ((pairs.take j).flatMap (emitPair g)) ++ rowsFrom g j:=by
-  unfold rowsFrom
-  rw [← List.flatMap_append,List.take_append_drop,grouped]
- rw [split,← h,List.drop_left]
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open A156.Digest A156.Sampling A156.KG.Chain
-attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-open A156.VerifyWalk.Terminal
-theorem shift_getD {α : Type} (xs : List α) (n i : Nat) (v : α) :
-    (xs.drop n).getD i v=xs.getD (n+i) v:=by
-  simp only [List.getD_eq_getElem?_getD,List.getElem?_drop]
-theorem index_mono (n : Nat) {a b : Nat} (h : a ≤ b) : a*n/8112 ≤ b*n/8112 :=
-  Nat.div_le_div_right (Nat.mul_le_mul_right n h)
-theorem sample_len (n k step : Nat) (xs : List (List Nat)) :
-  (sampler n k step xs).length=k:=by
- induction k generalizing step xs with
- | zero=>rfl
- | succ k ih=>rw [sampler,List.length_cons,ih]
-theorem sample_at (n k step r : Nat) (xs : List (List Nat)) (h : r<k) :
-   (sampler n k step xs).getD r []=xs.getD ((step+r)*n/8112-step*n/8112) []:=by
- induction k generalizing step r xs with
- | zero=>omega
- | succ k ih =>
-   cases r with
-   | zero =>
-     rw [sampler,List.getD_cons_zero,List.headD_eq_getD,Nat.add_zero,Nat.sub_self]
-   | succ r =>
-     rw [sampler,List.getD_cons_succ,ih _ _ _ (by omega),shift_getD]
-     have mid:=index_mono n (a:=step) (b:=step+1) (by omega)
-     have far:=index_mono n (a:=step+1) (b:=step+1+r) (by omega)
-     rw [show step + (r+1) = step+1+r by omega,
-         show (step+1)*n/8112-step*n/8112+((step+1+r)*n/8112-(step+1)*n/8112) =
-            (step+1+r)*n/8112-step*n/8112 by omega]
-theorem packed_at (xs : List (List Nat)) (i : Nat) :
-  (xs.map foldDigits).getD i 0=foldDigits (xs.getD i []):=by
- simp only [List.getD_eq_getElem?_getD,List.getElem?_map]
- cases xs[i]? <;> rfl
-theorem consume_at (get : Word→ Nat→ Nat) (width : Nat) (hw : width=2∨width=4)
-  (rs : List Nat) (bs : List (BitVec 8)) (j i : Nat)
-  (hj : j<width) (hi : i<rs.length) (ok : consume get width j rs bs=true) :
-  get (bytesToWordLE ((bs.drop (8*((j+i)/width))).take 8)) ((j+i)%width)=rs.getD i 0:=by
- induction rs generalizing bs j i with
- | nil=>simp at hi
- | cons r rs ih =>
-  rw [consume,Bool.and_eq_true,beq_iff_eq] at ok
-  cases i with
-  | zero =>
-   rw [Nat.add_zero,Nat.div_eq_of_lt hj,Nat.mod_eq_of_lt hj,Nat.mul_zero,List.drop_zero,
-     List.getD_cons_zero]
-   exact ok.1
-  | succ i =>
-   have small : (j+1)%width < width:=Nat.mod_lt _ (by omega)
-   have st:=ih _ _ i small (by simp only [List.length_cons] at hi;omega) ok.2
-   rw [List.drop_drop] at st
-   have z : 8*((j+1)/width)+8*(((j+1)%width+i)/width)=8*((j+(i+1))/width) ∧
-     ((j+1)%width+i)%width=(j+(i+1))%width:=by
-    rcases hw with rfl|rfl <;> omega
-   rw [z.1,z.2] at st
-   exact st
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open A156.Digest A156.Sampling A156.KG.Chain
-attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-open A156.VerifyWalk.Terminal
-theorem field_prefix : ∀ i : Fin 130,((verifyImageData.take i).map Chunk.count).sum=512*i.val:=by
- decide +kernel
-theorem within_bytes (n : Nat) (small : n < 130) :
-  fields 8 (verifyImageData.drop n)=verifyImage.data.drop (512*n):=by
- have same : verifyImage.data=fields 8 (verifyImageData.take n) ++
-   fields 8 (verifyImageData.drop n):=by
-  unfold verifyImage unpack A156.Images.fields
-  rw [← List.flatMap_append,List.take_append_drop]
- have len : (fields 8 (verifyImageData.take n)).length=512*n:=by
-  rw [fields_length]
-  exact field_prefix ⟨n,small⟩
- rw [same,← len,List.drop_left]
-theorem jump_exact {off : Nat} (h : off < 66560) :
-    jumpBytes off=verifyImage.data.drop off:=by
-  rw [jumpBytes,within_bytes _ (by omega),List.drop_drop,Nat.div_add_mod]
-def ExactRow (g : Nat) (i : Fin 8112) :=
- fullRead (bytesToWordLE ((verifyImage.data.drop
-  (640 + 4*8112*g + 8*((1+i.val)/2))).take 8)) ((1+i.val)%2) =
-  foldDigits (rootWord g i.val)
-theorem page_at {g j start n : Nat} (hp : page g j start n=true)
-    (hg : g < 2) (he : start%2=0) (i : Fin 8112) (low : start ≤ i.val)
-    (high : i.val < start + n) : ExactRow g i:=by
-  unfold page at hp
-  dsimp only at hp
-  rw [Bool.and_eq_true,decide_eq_true_eq] at hp
-  have step := consume_at fullRead 2 (.inl rfl) _ _ _ (i.val-start) (by decide)
-    (by rw [List.length_map,sample_len];omega) hp.2
-  have next:=index_mono (sizeRoot g) low
-  rw [jump_exact (by unfold shift;omega),List.drop_drop,packed_at,
-      sample_at _ _ _ _ _ (by omega),rows_tail,shift_getD,shift_getD,
-      show start+(i.val-start)=i.val by omega] at step
-  have addr : shift g start + 8*((1+(i.val-start))/2) =
-      640 + 4*8112*g + 8*((1+i.val)/2):=by unfold shift;omega
-  have row : firstRows g j +
-      (start*sizeRoot g/8112-firstRows g j+(i.val*sizeRoot g/8112-start*sizeRoot g/8112)) =
-      i.val*sizeRoot g/8112:=by omega
-  rw [addr,row,show (1+(i.val-start))%2=(1+i.val)%2 by omega] at step
-  rw [ExactRow,rootWord_eq_getD,full_size]
-  exact step
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_0_0 : page 0 0 0 512=true:=by
- decide +kernel
-theorem guard_0_512 : page 0 1 512 512=true:=by
- decide +kernel
-theorem guard_0_1024 : page 0 3 1024 512=true:=by
- decide +kernel
-theorem guard_0_1536 : page 0 6 1536 512=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_0_2048 : page 0 11 2048 512=true:=by
- decide +kernel
-theorem guard_0_2560 : page 0 13 2560 512=true:=by
- decide +kernel
-theorem guard_0_3072 : page 0 17 3072 512=true:=by
- decide +kernel
-theorem guard_0_3584 : page 0 22 3584 512=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_0_4096 : page 0 25 4096 512=true:=by
- decide +kernel
-theorem guard_0_4608 : page 0 33 4608 512=true:=by
- decide +kernel
-theorem guard_0_5120 : page 0 35 5120 512=true:=by
- decide +kernel
-theorem guard_0_5632 : page 0 44 5632 512=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_0_6144 : page 0 48 6144 512=true:=by
- decide +kernel
-theorem guard_0_6656 : page 0 57 6656 512=true:=by
- decide +kernel
-theorem guard_0_7168 : page 0 68 7168 512=true:=by
- decide +kernel
-theorem guard_0_7680 : page 0 87 7680 432=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
-end
-section
-namespace A156.VerifyWalk.Ranks
-theorem guard_1_0 : page 1 0 0 512=true:=by
- decide +kernel
-theorem guard_1_512 : page 1 1 512 512=true:=by
- decide +kernel
-theorem guard_1_1024 : page 1 3 1024 512=true:=by
- decide +kernel
-theorem guard_1_1536 : page 1 6 1536 512=true:=by
- decide +kernel
-end A156.VerifyWalk.Ranks
 end

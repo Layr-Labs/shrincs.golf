@@ -12,21 +12,21 @@ open A156.LinkedDecode.Stage2 A156.LinkedDecode.Branch A156.LinkedDecode.Header 
 open A156.LinkedDecode.Stage78
 namespace A156.LinkedDecode.Emit
 def fullSlice : List (BitVec 32):=[
- 0xffc62283#32,0x00062303#32,0x0002d29b#32,0x02031313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
- 0x00fbd2b7#32,0x7282b283#32,0x31c85337#32,0xb1030313#32,0x9121be37#32,0x243e0e13#32,0x020e1e13#32,0x00007eb7#32,
- 0x0e4e8e93#32,0x00006f37#32,0x061f0f1b#32,0x0aa00f93#32,0x00410413#32,0x36a344b7#32,0x62048493#32,0x02049493#32,
+ 0xffc62283#32,0x00062303#32,0x01b2d29b#32,0x00531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x90e8889b#32,
+ 0x00fbd2b7#32,0x7282b283#32,0x2a136337#32,0xbd130313#32,0x9ddd5e37#32,0x50de0e13#32,0x020e1e13#32,0x00006eb7#32,
+ 0x7c9e8e93#32,0x00003f37#32,0x242f0f1b#32,0x0a300f93#32,0x00410413#32,0x3dfbd4b7#32,0xfba48493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
  0x0259bab3#32,0x01cada93#32,0x026a8b33#32,0x015a2023#32,0xffca0a13#32,0x416989b3#32,0xfd0a1ee3#32,0x02099a13#32,
- 0x03ca3ab3#32,0x02eadb13#32,0x03db0bb3#32,0x417989bb#32,0x00261b93#32,0x03099c13#32,0x031c5c13#32,0x03ec0c33#32,
- 0x015c5c13#32,0x03fc0cb3#32,0x419989bb#32,0x01740bb3#32,0x013b8023#32,0x018b80a3#32,0x002a9a93#32,0x031ad993#32,
+ 0x03ca3ab3#32,0x02eadb13#32,0x03db0bb3#32,0x417989bb#32,0x00261b93#32,0x03099c13#32,0x030c5c13#32,0x03ec0c33#32,
+ 0x015c5c13#32,0x03fc0cb3#32,0x419989bb#32,0x01740bb3#32,0x013b8023#32,0x018b80a3#32,0x002a9a93#32,0x030ad993#32,
  0x03e989b3#32,0x0159d993#32,0x03f989b3#32,0x413b09bb#32,0x013b8123#32,0x029a39b3#32,0x0349d993#32,0x013b81a3#32,
- 0x00160613#32,0xf1288893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
+ 0x00160613#32,0xf1688893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
  0x03f80833#32,0x01180833#32,0x5d86b283#32,0x00100613#32,0x4502e263#32,0x00800e13#32,0x03c878b3#32,0x03c85633#32,
- 0x23168a23#32,0x00800e13#32,0x03c678b3#32,0x03c65633#32,0x23168aa3#32,0x00900e13#32,0x03c678b3#32,0x03c65633#32,
+ 0x23168a23#32,0x00700e13#32,0x03c678b3#32,0x03c65633#32,0x23168aa3#32,0x00800e13#32,0x03c678b3#32,0x03c65633#32,
  0x23168b23#32,0x00b00e13#32,0x03c678b3#32,0x03c65633#32,0x23168ba3#32,0x01900e13#32,0x03c678b3#32,0x03c65633#32,
- 0x23168c23#32,0x50000e13#32,0x03c65eb3#32,0x0c500e13#32,0x03cef333#32,0x03cedeb3#32,0x0be00e13#32,0x03cef2b3#32,
- 0x03cedeb3#32,0x0d300e13#32,0x03cef8b3#32,0x0e000463#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
+ 0x23168c23#32,0x4bc00e13#32,0x03c65eb3#32,0x0ce00e13#32,0x03cef333#32,0x03cedeb3#32,0x0c200e13#32,0x03cef2b3#32,
+ 0x03cedeb3#32,0x0ce00e13#32,0x03cef8b3#32,0x0e000463#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
@@ -34,8 +34,8 @@ def fullSlice : List (BitVec 32):=[
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x21068e13#32,0x08710e93#32,0x6a538393#32,
- 0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fbd3b7#32,0x50000393#32,0x027653b3#32,
- 0x50000e13#32,0x00452e83#32,0x03c383b3#32,0x00056e03#32,0x407603b3#32,0x020e9e93#32,0x00c52603#32,0x01ceee33#32,
+ 0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fbd3b7#32,0x4bc00393#32,0x027653b3#32,
+ 0x4bc00e13#32,0x00452e83#32,0x03c383b3#32,0x00056e03#32,0x407603b3#32,0x020e9e93#32,0x00c52603#32,0x01ceee33#32,
  0x00856e83#32,0x01c5b023#32,0x03f61613#32,0x01f65613#32,0x01d66633#32,0x00c5b423#32,0x02058593#32,0x00410613#32,
  0x0a100e13#32,0x08710e93#32,0x02000f13#32,0x0380006f#32,0x00064403#32,0x00749493#32,0x0074d493#32,0xfff5b823#32,
  0x03941f93#32,0x009fefb3#32,0xfff5bc23#32,0x00745413#32,0x0085b023#32,0x00160613#32,0x01858593#32,0x079e0e13#32,
@@ -44,18 +44,18 @@ def fullSlice : List (BitVec 32):=[
  0x01f96fb3#32,0x005e591b#32,0x00291913#32,0x01250933#32,0x00096983#32,0x00496a03#32,0x0089d9b3#32,0x009a14b3#32,
  0x0134e4b3#32,0xf60406e3#32,0x00896903#32,0x4080043b#32,0x00891433#32,0x009464b3#32,0xf59ff06f#32,0x7d050513#32,
  0x1d978593#32,0x00068613#32,0x00052783#32,0xffc56e03#32,0xff856e83#32,0x03479793#32,0x014e1e13#32,0x00cede93#32,
- 0x01de6e33#32,0x01c7e7b3#32,0x00f63023#32,0x00850513#32,0x00860613#32,0xfcb51ae3#32,0x00000013#32,0x00000513#32,
- 0x00000013#32,0x20a6b423#32,0x6086b503#32,0x02a85833#32,0x00000613#32,0xff876503#32,0xffc76583#32,0x00076783#32,
- 0x00000013#32,0x00c55513#32,0x01459593#32,0x00a5e5b3#32,0x03479513#32,0x00b56533#32,0x00c7d793#32,0x00000013#32,
- 0x00000013#32,0x00000013#32,0x01439e13#32,0x01c7e7b3#32,0x24a6b023#32,0x24f6b423#32,0x00476503#32,0x00876583#32,
- 0x00c76783#32,0x01076e03#32,0x00000013#32,0x02059593#32,0x00a5e533#32,0x00000013#32,0x00000013#32,0x00000013#32,
- 0x038e1e13#32,0x018e5e13#32,0x00fe67b3#32,0x02831e13#32,0x01c7e7b3#32,0x24a6b823#32,0x24f6bc23#32,0x01076503#32,
- 0x01476583#32,0x01876783#32,0x01c76e03#32,0x00855513#32,0x01859593#32,0x00a5e5b3#32,0x03879513#32,0x00b56533#32,
- 0x0087d793#32,0x030e1e13#32,0x018e5e13#32,0x00fe67b3#32,0x02829e13#32,0x01c7e7b3#32,0x26a6b023#32,0x26f6b423#32,
- 0x01c76503#32,0x02076583#32,0x02476783#32,0x02876e03#32,0x01055513#32,0x01059593#32,0x00a5e5b3#32,0x03079513#32,
- 0x00b56533#32,0x0107d793#32,0x00000013#32,0x028e1e13#32,0x018e5e13#32,0x00fe67b3#32,0x00000013#32,0x00000013#32,
+ 0x01de6e33#32,0x01c7e7b3#32,0x00f63023#32,0x00850513#32,0x00860613#32,0xfcb51ae3#32,0x2006b503#32,0x00551513#32,
+ 0x00555513#32,0x20a6b023#32,0x2006b423#32,0x6086b503#32,0x02a85833#32,0x00000613#32,0xff876503#32,0xffc76583#32,
+ 0x00076783#32,0x00755513#32,0x01959593#32,0x00a5e5b3#32,0x03979513#32,0x00b56533#32,0x02579793#32,0x02c7d793#32,
+ 0x01439e13#32,0x01c7e7b3#32,0x24a6b023#32,0x24f6b423#32,0x00000013#32,0x00000013#32,0x00076503#32,0x00476583#32,
+ 0x00876783#32,0x00c76e03#32,0x01076e83#32,0x01b55513#32,0x00559593#32,0x00a5e5b3#32,0x02579513#32,0x00b56533#32,
+ 0x01b7d793#32,0x005e1e13#32,0x00fe67b3#32,0x03de9e93#32,0x018ede93#32,0x00fee7b3#32,0x02831e13#32,0x01c7e7b3#32,
+ 0x24a6b823#32,0x24f6bc23#32,0x01076503#32,0x01476583#32,0x01876783#32,0x01c76e03#32,0x00355513#32,0x01d59593#32,
+ 0x00a5e5b3#32,0x03d79513#32,0x00b56533#32,0x0037d793#32,0x035e1e13#32,0x018e5e13#32,0x00fe67b3#32,0x02829e13#32,
+ 0x01c7e7b3#32,0x26a6b023#32,0x26f6b423#32,0x01c76503#32,0x02076583#32,0x02476783#32,0x02876e03#32,0x00b55513#32,
+ 0x01559593#32,0x00a5e5b3#32,0x03579513#32,0x00b56533#32,0x00b7d793#32,0x02de1e13#32,0x018e5e13#32,0x00fe67b3#32,
  0x02889e13#32,0x01c7e7b3#32,0x26a6b823#32,0x26f6bc23#32,0x02876503#32,0x02c76583#32,0x03076783#32,0x03476e03#32,
- 0x01855513#32,0x00859593#32,0x00a5e5b3#32,0x02879513#32,0x00b56533#32,0x0187d793#32,0x020e1e13#32,0x018e5e13#32,
+ 0x01355513#32,0x00d59593#32,0x00a5e5b3#32,0x02d79513#32,0x00b56533#32,0x0137d793#32,0x025e1e13#32,0x018e5e13#32,
  0x00fe67b3#32,0x02881e13#32,0x01c7e7b3#32,0x28a6b023#32,0x28f6b423#32,0x00060513#32,0x19813403#32,0x19013483#32,
  0x18813903#32,0x18013983#32,0x17813a03#32,0x17013a83#32,0x16813b03#32,0x16013b83#32,0x15813c03#32,0x15013c83#32,
  0x1a010113#32,0xd5cfd06f#32
@@ -101,6 +101,19 @@ theorem step_full {s t : MachineState} {off : Nat} {w : BitVec 32} {m : Micro} {
   apply step_word hpc (by rw [hpc_nat]; omega) (by rw [hpc_nat]; omega) _ hdec hm
   have hidx : ((word (0x3544 + 4 * off)).toNat - 0x1000) / 4=2385 + off:=by rw [hpc_nat]; omega
   rw [hidx,verifyImage_code_at (verifyImage:=verifyImage) off hoff,hw]
+private theorem getU64_mask_one (w0 w1 w2 : BitVec 32) :
+    (w0.zeroExtend 64 <<< 37) >>> 44 =
+      (((w0.zeroExtend 64 >>> 7) ||| (w1.zeroExtend 64 <<< 25)) |||
+        (w2.zeroExtend 64 <<< 57)) &&& (mask64 20).toBitVec:=by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have hm : (mask64 20).toBitVec.getLsbD i=decide (i < 20):=mask64_getLsbD 20 (by decide) i hi
+  simp only [BitVec.getLsbD_or,BitVec.getLsbD_and,BitVec.getLsbD_ushiftRight,
+    BitVec.getLsbD_shiftLeft,BitVec.zeroExtend,BitVec.getLsbD_setWidth,hm]
+  by_cases h1 : i < 20
+  · simp [h1, show 44 + i < 64 by omega, show ¬ (44 + i < 37) by omega,
+      show 44 + i - 37 = 7 + i by omega, show 7 + i < 64 by omega,
+      show 7 + i < 32 by omega, show i < 25 by omega, show i < 57 by omega]
+  · simp [h1, show ¬ (44 + i < 64) by omega]
 private theorem getU64_mask_two {m sh : Nat} (hm : m < 64) (hsh0 : 0 < sh) (hsh32 : sh < 32)
     (hlo : 32 - sh ≤ m) (hhi : m ≤ 64 - sh) (w0 w1 w2 : BitVec 32) :
     ((w1.zeroExtend 64 <<< (64 - (m - (32 - sh)))) >>> (64 - m)) ||| (w0.zeroExtend 64 >>> sh) =
@@ -125,73 +138,71 @@ private theorem getU64_mask_two {m sh : Nat} (hm : m < 64) (hsh0 : 0 < sh) (hsh3
     · have hge64 : ¬ (64 - m + i < 64) := by omega
       have hw0_f : w0.getLsbD (sh + i)=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
       simp [h2,hge64,hw0_f]
-private theorem getU64_mask20_sh12 (w0 w1 w2 : BitVec 32) :
-    w0.zeroExtend 64 >>> 12 =
-      (((w0.zeroExtend 64 >>> 12) ||| (w1.zeroExtend 64 <<< 20)) |||
-        (w2.zeroExtend 64 <<< 52)) &&& (mask64 20).toBitVec:=by
+private theorem getU64_mask40_three (w0 w1 w2 : BitVec 32) :
+    ((w2.zeroExtend 64 <<< 61) >>> 24) ||| ((w1.zeroExtend 64 <<< 5) ||| (w0.zeroExtend 64 >>> 27)) =
+      (((w0.zeroExtend 64 >>> 27) ||| (w1.zeroExtend 64 <<< 5)) ||| (w2.zeroExtend 64 <<< 37)) &&&
+        (mask64 40).toBitVec:=by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have hmk : (mask64 20).toBitVec.getLsbD i=decide (i < 20):=mask64_getLsbD 20 (by decide) i hi
+  have hm : (mask64 40).toBitVec.getLsbD i=decide (i < 40):=mask64_getLsbD 40 (by decide) i hi
   simp only [BitVec.getLsbD_or,BitVec.getLsbD_and,BitVec.getLsbD_ushiftRight,
-    BitVec.getLsbD_shiftLeft,BitVec.zeroExtend,BitVec.getLsbD_setWidth,hmk]
-  by_cases h1 : i < 20
-  · simp [h1, show 12 + i < 64 by omega, show 12 + i < 32 by omega, show i < 52 by omega]
-  · have hw0_f : w0.getLsbD (12 + i)=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
-    simp [h1, hw0_f]
-private theorem getU64_aligned_eq (src : Nat→ Nat) (bp : Nat) (hsh : bp % 32 = 0) :
-    (word (src (bp / 32 + 1))) <<< 32 ||| (word (src (bp / 32))) = (getU64 src bp).toBitVec:=by
-  unfold getU64
-  simp only [hsh, ↓reduceIte, UInt64.toBitVec_or, UInt64.toBitVec_shiftLeft]
-  rw [BitVec.or_comm]
-  rfl
-private theorem getU64_mask40_sh0 (w0 w1 : BitVec 32) :
-    ((w1.zeroExtend 64 <<< 56) >>> 24) ||| w0.zeroExtend 64 =
-      (w0.zeroExtend 64 ||| (w1.zeroExtend 64 <<< 32)) &&& (mask64 40).toBitVec:=by
+    BitVec.getLsbD_shiftLeft,BitVec.zeroExtend,BitVec.getLsbD_setWidth,hm]
+  by_cases h3 : i < 5
+  · simp [h3, show i < 40 by omega, show 24 + i < 64 by omega, show 24 + i < 61 by omega,
+      show 27 + i < 64 by omega, show 27 + i < 32 by omega, show i < 37 by omega]
+  · by_cases h4 : i < 37
+    · have hw0_f : w0.getLsbD (27 + i)=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
+      simp [h3, h4, show i < 40 by omega, show 24 + i < 64 by omega, show 24 + i < 61 by omega,
+        hw0_f, show i - 5 < 64 by omega, show i - 5 < 32 by omega]
+    · by_cases h5 : i < 40
+      · have hw0_f : w0.getLsbD (27 + i)=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
+        have hw1_f : w1.getLsbD (i - 5)=false:=BitVec.getLsbD_of_ge w1 _ (by omega)
+        simp [h3, h4, h5, hi, hw0_f, hw1_f, show 24 + i < 64 by omega, show ¬ (24 + i < 61) by omega,
+          show 24 + i - 61 = i - 37 by omega, show i - 37 < 64 by omega, show i - 37 < 32 by omega]
+      · have hw0_f : w0.getLsbD (27 + i)=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
+        have hw1_f : w1.getLsbD (i - 5)=false:=BitVec.getLsbD_of_ge w1 _ (by omega)
+        simp [h5, hw0_f, hw1_f, show ¬ (24 + i < 64) by omega]
+private theorem mask64_59_eq (x : UInt64) :
+    (x.toBitVec <<< 5) >>> 5 = (x &&& mask64 59).toBitVec := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have hmk : (mask64 40).toBitVec.getLsbD i=decide (i < 40):=mask64_getLsbD 40 (by decide) i hi
-  simp only [BitVec.getLsbD_or,BitVec.getLsbD_and,BitVec.getLsbD_ushiftRight,
-    BitVec.getLsbD_shiftLeft,BitVec.zeroExtend,BitVec.getLsbD_setWidth,hmk]
-  by_cases h1 : i < 32
-  · simp [h1, show i < 40 by omega, show 24 + i < 64 by omega, show 24 + i < 56 by omega, show i < 64 by omega]
-  · by_cases h2 : i < 40
-    · have hw0_f : w0.getLsbD i=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
-      simp [h1, h2, hi, hw0_f, show 24 + i < 64 by omega, show ¬ (24 + i < 56) by omega,
-        show 24 + i - 56 = i - 32 by omega, show i - 32 < 64 by omega, show i - 32 < 32 by omega]
-    · have hw0_f : w0.getLsbD i=false:=BitVec.getLsbD_of_ge w0 _ (by omega)
-      simp [h2, hw0_f, show ¬ (24 + i < 64) by omega]
+  have hm : (mask64 59).toBitVec.getLsbD i=decide (i < 59):=mask64_getLsbD 59 (by decide) i hi
+  rw [UInt64.toBitVec_and, BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, hm]
+  by_cases h : i < 59
+  · simp [h, show 5 + i < 64 by omega, show ¬ (5 + i < 5) by omega]
+  · simp [h, show ¬ (5 + i < 64) by omega]
 
-def blkq0_slice:=(fullSlice.drop 269).take 17
+def blkq0_slice:=(fullSlice.drop 270).take 16
 include slice in
-theorem blkq0_at : CodeAt verifyImage 0x3978#64 blkq0_slice:=codeAt_sub 269 17 (by decide)
-shrincs_block blkq0 := symRun {} blkq0_slice 0x3978#64 17
+theorem blkq0_at : CodeAt verifyImage 0x397c#64 blkq0_slice:=codeAt_sub 270 16 (by decide)
+shrincs_block blkq0 := symRun {} blkq0_slice 0x397c#64 16
 
 include slice in
-theorem putQ0 {s : MachineState} {sig : Bytes 2738} {q : Nat}
-    (hpc : s.pc=0x3978#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ0 {s : MachineState} {sig : Bytes 2736} {q : Nat}
+    (hpc : s.pc=0x397c#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x7=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
-    ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x39bc#64 ∧
+    ∃ t, Steps verifyImage s 16 16 t ∧ t.pc=0x39bc#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
       Outside 0xfbd300 0xfbd310 s t ∧
-      t.getMem (word 0xfbd300)=(getU64 src 20108).toBitVec ∧
-      t.getMem (word 0xfbd308)=((getU64 src 20172 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec:=by
+      t.getMem (word 0xfbd300)=(getU64 src 20103).toBitVec ∧
+      t.getMem (word 0xfbd308)=((getU64 src 20167 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
-  have hl : (word (src 630)) <<< 52 ||| ((word (src 629)) <<< 20 ||| (word (src 628)) >>> 12)=(getU64 src 20108).toBitVec:=by
-    exact getU64_unaligned_eq src 20108 (by decide)
-  have hh : (word (src 630)) >>> 12=(getU64 src 20172 &&& mask64 20).toBitVec:=by
-    have hw:=getU64_mask20_sh12 (s.getWord32 (word (80 + 4 * 630))) (s.getWord32 (word (80 + 4 * 631))) (s.getWord32 (word (80 + 4 * 632)))
+  have hl : (word (src 630)) <<< 57 ||| ((word (src 629)) <<< 25 ||| (word (src 628)) >>> 7)=(getU64 src 20103).toBitVec:=by
+    exact getU64_unaligned_eq src 20103 (by decide)
+  have hh : ((word (src 630)) <<< 37) >>> 44=(getU64 src 20167 &&& mask64 20).toBitVec:=by
+    have hw:=getU64_mask_one (s.getWord32 (word (80 + 4 * 630))) (s.getWord32 (word (80 + 4 * 631))) (s.getWord32 (word (80 + 4 * 632)))
     rw [zeroExtend_sig_word hsig (i:=630) (by decide),zeroExtend_sig_word hsig (i:=631) (by decide),
         zeroExtend_sig_word hsig (i:=632) (by decide)] at hw
-    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20172];rfl)
-  have hz : ((word (src 630)) >>> 12) ||| (word q <<< 20)=((getU64 src 20172 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec:=by
+    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20167];rfl)
+  have hz : (((word (src 630)) <<< 37) >>> 44) ||| (word q <<< 20)=((getU64 src 20167 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec:=by
     rw [hh,UInt64.toBitVec_or];rfl
   have valid : blkq0.res.obligs s:=by
     simp only [Result.obligs,blkq0.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ha3,ha4]
     decide
   let t:=blkq0.res.toState s
-  have run : Steps verifyImage s 17 17 t:=Steps.of_eq
+  have run : Steps verifyImage s 16 16 t:=Steps.of_eq
     (symRun_sound blkq0 (blkq0_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd308 then ((getU64 src 20172 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec
-      else if a=word 0xfbd300 then (getU64 src 20108).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfbd308 then ((getU64 src 20167 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec
+      else if a=word 0xfbd300 then (getU64 src 20103).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq0.res.st.mem a=_
     simp only [blkq0.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -210,49 +221,49 @@ theorem putQ0 {s : MachineState} {sig : Bytes 2738} {q : Nat}
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
 
-def blkq1_slice:=(fullSlice.drop 286).take 17
+def blkq1_slice:=(fullSlice.drop 286).take 20
 include slice in
-theorem blkq1_at : CodeAt verifyImage 0x39bc#64 blkq1_slice:=codeAt_sub 286 17 (by decide)
-shrincs_block blkq1 := symRun {} blkq1_slice 0x39bc#64 17
+theorem blkq1_at : CodeAt verifyImage 0x39bc#64 blkq1_slice:=codeAt_sub 286 20 (by decide)
+shrincs_block blkq1 := symRun {} blkq1_slice 0x39bc#64 20
 
 include slice in
-theorem putQ1 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ1 {s : MachineState} {sig : Bytes 2736} {q : Nat}
     (hpc : s.pc=0x39bc#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x6=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
-    ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3a00#64 ∧
+    ∃ t, Steps verifyImage s 20 20 t ∧ t.pc=0x3a0c#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
       Outside 0xfbd310 0xfbd320 s t ∧
-      t.getMem (word 0xfbd310)=(getU64 src 20192).toBitVec ∧
-      t.getMem (word 0xfbd318)=((getU64 src 20256 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      t.getMem (word 0xfbd310)=(getU64 src 20187).toBitVec ∧
+      t.getMem (word 0xfbd318)=((getU64 src 20251 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
-  have hl : (word (src 632)) <<< 32 ||| (word (src 631))=(getU64 src 20192).toBitVec:=by
-    exact getU64_aligned_eq src 20192 (by decide)
-  have hh : ((word (src 634)) <<< 56) >>> 24 ||| (word (src 633))=(getU64 src 20256 &&& mask64 40).toBitVec:=by
-    have hw:=getU64_mask40_sh0 (s.getWord32 (word (80 + 4 * 633))) (s.getWord32 (word (80 + 4 * 634)))
-    rw [zeroExtend_sig_word hsig (i:=633) (by decide),zeroExtend_sig_word hsig (i:=634) (by decide)] at hw
-    have hg : (getU64 src 20256).toBitVec = (word (src 633)) ||| ((word (src 634)) <<< 32):=by
-      rw [← getU64_aligned_eq src 20256 (by decide), BitVec.or_comm]
-    exact hw.trans (by rw [UInt64.toBitVec_and, hg])
-  have hz : (((word (src 634)) <<< 56) >>> 24 ||| (word (src 633))) ||| (word q <<< 40)=((getU64 src 20256 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+  have hl : (word (src 632)) <<< 37 ||| ((word (src 631)) <<< 5 ||| (word (src 630)) >>> 27)=(getU64 src 20187).toBitVec:=by
+    exact getU64_unaligned_eq src 20187 (by decide)
+  have hh : ((word (src 634)) <<< 61) >>> 24 ||| ((word (src 633)) <<< 5 ||| (word (src 632)) >>> 27)=(getU64 src 20251 &&& mask64 40).toBitVec:=by
+    have hw:=getU64_mask40_three (s.getWord32 (word (80 + 4 * 632))) (s.getWord32 (word (80 + 4 * 633))) (s.getWord32 (word (80 + 4 * 634)))
+    rw [zeroExtend_sig_word hsig (i:=632) (by decide),zeroExtend_sig_word hsig (i:=633) (by decide),
+        zeroExtend_sig_word hsig (i:=634) (by decide)] at hw
+    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20251];rfl)
+  have hz : (((word (src 634)) <<< 61) >>> 24 ||| ((word (src 633)) <<< 5 ||| (word (src 632)) >>> 27)) ||| (word q <<< 40)=((getU64 src 20251 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
     rw [hh,UInt64.toBitVec_or];rfl
   have valid : blkq1.res.obligs s:=by
     simp only [Result.obligs,blkq1.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ha3,ha4]
     decide
   let t:=blkq1.res.toState s
-  have run : Steps verifyImage s 17 17 t:=Steps.of_eq
+  have run : Steps verifyImage s 20 20 t:=Steps.of_eq
     (symRun_sound blkq1 (blkq1_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd318 then ((getU64 src 20256 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd310 then (getU64 src 20192).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfbd318 then ((getU64 src 20251 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfbd310 then (getU64 src 20187).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq1.res.st.mem a=_
     simp only [blkq1.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
     rw [← hl,← hz]
+    have w630 : (s.getWord32 (word (80 + 4 * 630))).zeroExtend 64=(word (src 630)):=zeroExtend_sig_word hsig (i:=630) (by decide)
     have w631 : (s.getWord32 (word (80 + 4 * 631))).zeroExtend 64=(word (src 631)):=zeroExtend_sig_word hsig (i:=631) (by decide)
     have w632 : (s.getWord32 (word (80 + 4 * 632))).zeroExtend 64=(word (src 632)):=zeroExtend_sig_word hsig (i:=632) (by decide)
     have w633 : (s.getWord32 (word (80 + 4 * 633))).zeroExtend 64=(word (src 633)):=zeroExtend_sig_word hsig (i:=633) (by decide)
     have w634 : (s.getWord32 (word (80 + 4 * 634))).zeroExtend 64=(word (src 634)):=zeroExtend_sig_word hsig (i:=634) (by decide)
-    rw [← w631,← w632,← w633,← w634]
+    rw [← w630,← w631,← w632,← w633,← w634]
     rfl
   refine ⟨t,run,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
@@ -263,30 +274,30 @@ theorem putQ1 {s : MachineState} {sig : Bytes 2738} {q : Nat}
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
 
-def blkq2_slice:=(fullSlice.drop 303).take 17
+def blkq2_slice:=(fullSlice.drop 306).take 17
 include slice in
-theorem blkq2_at : CodeAt verifyImage 0x3a00#64 blkq2_slice:=codeAt_sub 303 17 (by decide)
-shrincs_block blkq2 := symRun {} blkq2_slice 0x3a00#64 17
+theorem blkq2_at : CodeAt verifyImage 0x3a0c#64 blkq2_slice:=codeAt_sub 306 17 (by decide)
+shrincs_block blkq2 := symRun {} blkq2_slice 0x3a0c#64 17
 
 include slice in
-theorem putQ2 {s : MachineState} {sig : Bytes 2738} {q : Nat}
-    (hpc : s.pc=0x3a00#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ2 {s : MachineState} {sig : Bytes 2736} {q : Nat}
+    (hpc : s.pc=0x3a0c#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x5=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
-    ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3a44#64 ∧
+    ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3a50#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
       Outside 0xfbd320 0xfbd330 s t ∧
-      t.getMem (word 0xfbd320)=(getU64 src 20296).toBitVec ∧
-      t.getMem (word 0xfbd328)=((getU64 src 20360 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      t.getMem (word 0xfbd320)=(getU64 src 20291).toBitVec ∧
+      t.getMem (word 0xfbd328)=((getU64 src 20355 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
-  have hl : (word (src 636)) <<< 56 ||| ((word (src 635)) <<< 24 ||| (word (src 634)) >>> 8)=(getU64 src 20296).toBitVec:=by
-    exact getU64_unaligned_eq src 20296 (by decide)
-  have hh : ((word (src 637)) <<< 48) >>> 24 ||| (word (src 636)) >>> 8=(getU64 src 20360 &&& mask64 40).toBitVec:=by
-    have hw:=getU64_mask_two (m:=40) (sh:=8) (by decide) (by decide) (by decide) (by decide) (by decide) (s.getWord32 (word (80 + 4 * 636))) (s.getWord32 (word (80 + 4 * 637))) (s.getWord32 (word (80 + 4 * 638)))
+  have hl : (word (src 636)) <<< 61 ||| ((word (src 635)) <<< 29 ||| (word (src 634)) >>> 3)=(getU64 src 20291).toBitVec:=by
+    exact getU64_unaligned_eq src 20291 (by decide)
+  have hh : ((word (src 637)) <<< 53) >>> 24 ||| (word (src 636)) >>> 3=(getU64 src 20355 &&& mask64 40).toBitVec:=by
+    have hw:=getU64_mask_two (m:=40) (sh:=3) (by decide) (by decide) (by decide) (by decide) (by decide) (s.getWord32 (word (80 + 4 * 636))) (s.getWord32 (word (80 + 4 * 637))) (s.getWord32 (word (80 + 4 * 638)))
     rw [zeroExtend_sig_word hsig (i:=636) (by decide),zeroExtend_sig_word hsig (i:=637) (by decide),
         zeroExtend_sig_word hsig (i:=638) (by decide)] at hw
-    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20360];rfl)
-  have hz : (((word (src 637)) <<< 48) >>> 24 ||| (word (src 636)) >>> 8) ||| (word q <<< 40)=((getU64 src 20360 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20355];rfl)
+  have hz : (((word (src 637)) <<< 53) >>> 24 ||| (word (src 636)) >>> 3) ||| (word q <<< 40)=((getU64 src 20355 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
     rw [hh,UInt64.toBitVec_or];rfl
   have valid : blkq2.res.obligs s:=by
     simp only [Result.obligs,blkq2.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ha3,ha4]
@@ -294,8 +305,8 @@ theorem putQ2 {s : MachineState} {sig : Bytes 2738} {q : Nat}
   let t:=blkq2.res.toState s
   have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq2 (blkq2_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd328 then ((getU64 src 20360 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd320 then (getU64 src 20296).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfbd328 then ((getU64 src 20355 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfbd320 then (getU64 src 20291).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq2.res.st.mem a=_
     simp only [blkq2.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -315,39 +326,39 @@ theorem putQ2 {s : MachineState} {sig : Bytes 2738} {q : Nat}
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
 
-def blkq3_slice:=(fullSlice.drop 320).take 20
+def blkq3_slice:=(fullSlice.drop 323).take 17
 include slice in
-theorem blkq3_at : CodeAt verifyImage 0x3a44#64 blkq3_slice:=codeAt_sub 320 20 (by decide)
-shrincs_block blkq3 := symRun {} blkq3_slice 0x3a44#64 20
+theorem blkq3_at : CodeAt verifyImage 0x3a50#64 blkq3_slice:=codeAt_sub 323 17 (by decide)
+shrincs_block blkq3 := symRun {} blkq3_slice 0x3a50#64 17
 
 include slice in
-theorem putQ3 {s : MachineState} {sig : Bytes 2738} {q : Nat}
-    (hpc : s.pc=0x3a44#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ3 {s : MachineState} {sig : Bytes 2736} {q : Nat}
+    (hpc : s.pc=0x3a50#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x17=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
-    ∃ t, Steps verifyImage s 20 20 t ∧ t.pc=0x3a94#64 ∧
+    ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3a94#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
       Outside 0xfbd330 0xfbd340 s t ∧
-      t.getMem (word 0xfbd330)=(getU64 src 20400).toBitVec ∧
-      t.getMem (word 0xfbd338)=((getU64 src 20464 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      t.getMem (word 0xfbd330)=(getU64 src 20395).toBitVec ∧
+      t.getMem (word 0xfbd338)=((getU64 src 20459 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
-  have hl : (word (src 639)) <<< 48 ||| ((word (src 638)) <<< 16 ||| (word (src 637)) >>> 16)=(getU64 src 20400).toBitVec:=by
-    exact getU64_unaligned_eq src 20400 (by decide)
-  have hh : ((word (src 640)) <<< 40) >>> 24 ||| (word (src 639)) >>> 16=(getU64 src 20464 &&& mask64 40).toBitVec:=by
-    have hw:=getU64_mask_two (m:=40) (sh:=16) (by decide) (by decide) (by decide) (by decide) (by decide) (s.getWord32 (word (80 + 4 * 639))) (s.getWord32 (word (80 + 4 * 640))) (s.getWord32 (word (80 + 4 * 641)))
+  have hl : (word (src 639)) <<< 53 ||| ((word (src 638)) <<< 21 ||| (word (src 637)) >>> 11)=(getU64 src 20395).toBitVec:=by
+    exact getU64_unaligned_eq src 20395 (by decide)
+  have hh : ((word (src 640)) <<< 45) >>> 24 ||| (word (src 639)) >>> 11=(getU64 src 20459 &&& mask64 40).toBitVec:=by
+    have hw:=getU64_mask_two (m:=40) (sh:=11) (by decide) (by decide) (by decide) (by decide) (by decide) (s.getWord32 (word (80 + 4 * 639))) (s.getWord32 (word (80 + 4 * 640))) (s.getWord32 (word (80 + 4 * 641)))
     rw [zeroExtend_sig_word hsig (i:=639) (by decide),zeroExtend_sig_word hsig (i:=640) (by decide),
         zeroExtend_sig_word hsig (i:=641) (by decide)] at hw
-    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20464];rfl)
-  have hz : (((word (src 640)) <<< 40) >>> 24 ||| (word (src 639)) >>> 16) ||| (word q <<< 40)=((getU64 src 20464 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20459];rfl)
+  have hz : (((word (src 640)) <<< 45) >>> 24 ||| (word (src 639)) >>> 11) ||| (word q <<< 40)=((getU64 src 20459 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
     rw [hh,UInt64.toBitVec_or];rfl
   have valid : blkq3.res.obligs s:=by
     simp only [Result.obligs,blkq3.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ha3,ha4]
     decide
   let t:=blkq3.res.toState s
-  have run : Steps verifyImage s 20 20 t:=Steps.of_eq
+  have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq3 (blkq3_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd338 then ((getU64 src 20464 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd330 then (getU64 src 20400).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfbd338 then ((getU64 src 20459 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfbd330 then (getU64 src 20395).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq3.res.st.mem a=_
     simp only [blkq3.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -373,24 +384,24 @@ theorem blkq4_at : CodeAt verifyImage 0x3a94#64 blkq4_slice:=codeAt_sub 340 17 (
 shrincs_block blkq4 := symRun {} blkq4_slice 0x3a94#64 17
 
 include slice in
-theorem putQ4 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ4 {s : MachineState} {sig : Bytes 2736} {q : Nat}
     (hpc : s.pc=0x3a94#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x16=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
     ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3ad8#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
       Outside 0xfbd340 0xfbd350 s t ∧
-      t.getMem (word 0xfbd340)=(getU64 src 20504).toBitVec ∧
-      t.getMem (word 0xfbd348)=((getU64 src 20568 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      t.getMem (word 0xfbd340)=(getU64 src 20499).toBitVec ∧
+      t.getMem (word 0xfbd348)=((getU64 src 20563 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
-  have hl : (word (src 642)) <<< 40 ||| ((word (src 641)) <<< 8 ||| (word (src 640)) >>> 24)=(getU64 src 20504).toBitVec:=by
-    exact getU64_unaligned_eq src 20504 (by decide)
-  have hh : ((word (src 643)) <<< 32) >>> 24 ||| (word (src 642)) >>> 24=(getU64 src 20568 &&& mask64 40).toBitVec:=by
-    have hw:=getU64_mask_two (m:=40) (sh:=24) (by decide) (by decide) (by decide) (by decide) (by decide) (s.getWord32 (word (80 + 4 * 642))) (s.getWord32 (word (80 + 4 * 643))) (s.getWord32 (word (80 + 4 * 644)))
+  have hl : (word (src 642)) <<< 45 ||| ((word (src 641)) <<< 13 ||| (word (src 640)) >>> 19)=(getU64 src 20499).toBitVec:=by
+    exact getU64_unaligned_eq src 20499 (by decide)
+  have hh : ((word (src 643)) <<< 37) >>> 24 ||| (word (src 642)) >>> 19=(getU64 src 20563 &&& mask64 40).toBitVec:=by
+    have hw:=getU64_mask_two (m:=40) (sh:=19) (by decide) (by decide) (by decide) (by decide) (by decide) (s.getWord32 (word (80 + 4 * 642))) (s.getWord32 (word (80 + 4 * 643))) (s.getWord32 (word (80 + 4 * 644)))
     rw [zeroExtend_sig_word hsig (i:=642) (by decide),zeroExtend_sig_word hsig (i:=643) (by decide),
         zeroExtend_sig_word hsig (i:=644) (by decide)] at hw
-    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20568];rfl)
-  have hz : (((word (src 643)) <<< 32) >>> 24 ||| (word (src 642)) >>> 24) ||| (word q <<< 40)=((getU64 src 20568 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+    exact hw.trans (by rw [UInt64.toBitVec_and,getU64_toBitVec src 20563];rfl)
+  have hz : (((word (src 643)) <<< 37) >>> 24 ||| (word (src 642)) >>> 19) ||| (word q <<< 40)=((getU64 src 20563 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
     rw [hh,UInt64.toBitVec_or];rfl
   have valid : blkq4.res.obligs s:=by
     simp only [Result.obligs,blkq4.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ha3,ha4]
@@ -398,8 +409,8 @@ theorem putQ4 {s : MachineState} {sig : Bytes 2738} {q : Nat}
   let t:=blkq4.res.toState s
   have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq4 (blkq4_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd348 then ((getU64 src 20568 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd340 then (getU64 src 20504).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfbd348 then ((getU64 src 20563 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfbd340 then (getU64 src 20499).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq4.res.st.mem a=_
     simp only [blkq4.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -419,41 +430,53 @@ theorem putQ4 {s : MachineState} {sig : Bytes 2738} {q : Nat}
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
 
-def blkPartial_slice:=(fullSlice.drop 262).take 7
+def blkPartial_slice:=(fullSlice.drop 262).take 8
 include slice in
-theorem blkPartial_at : CodeAt verifyImage 0x395c#64 blkPartial_slice:=codeAt_sub 262 7 (by decide)
-shrincs_block blkPartial := symRun {} blkPartial_slice 0x395c#64 7
+theorem blkPartial_at : CodeAt verifyImage 0x395c#64 blkPartial_slice:=codeAt_sub 262 8 (by decide)
+shrincs_block blkPartial := symRun {} blkPartial_slice 0x395c#64 8
 
-def Divisor (s : MachineState) := s.getMem (word 0xfbd6c8)=word 1601280552960000
+def Divisor (s : MachineState) := s.getMem (word 0xfbd6c8)=word 1229276270745600
 include slice in
-theorem last_word {s : MachineState} {sig : Bytes 2738} {tr : Nat}
+theorem last_word {s : MachineState} {sig : Bytes 2736} {tr : Nat}
     (hpc : s.pc=0x395c#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (ha6 : s.getReg .x16=word tr)
-    (ht : tr < 333066355015680000) (hh : Divisor s) (hsig : Stored s 80 sig) :
-    ∃ t, Steps verifyImage s 7 10 t ∧ t.pc=0x3978#64 ∧
+    (ht : tr < 238479596524646400) (hh : Divisor s) (hsig : Stored s 80 sig)
+    (h64 : s.getMem (word 0xfbd2c0)=(getU64 (srcWord (A156.Codec.emit sig)) 20044).toBitVec) :
+    let src:=srcWord (A156.Codec.emit sig)
+    ∃ t, Steps verifyImage s 8 11 t ∧ t.pc=0x397c#64 ∧
       (∀ r ∉ ([.x10,.x12,.x16] : List Reg),t.getReg r=s.getReg r) ∧
-      t.getReg .x12=0#64 ∧ t.getReg .x16=word (tr / 1601280552960000) ∧
-      Outside 0xfbd2c8 0xfbd2d0 s t ∧
+      t.getReg .x12=0#64 ∧ t.getReg .x16=word (tr / 1229276270745600) ∧
+      Outside 0xfbd2c0 0xfbd2d0 s t ∧
+      t.getMem (word 0xfbd2c0)=(getU64 src 20044 &&& mask64 59).toBitVec ∧
       t.getMem (word 0xfbd2c8)=0#64:=by
-  have hv : rv64_divu (word tr) (word 1601280552960000)=word (tr / 1601280552960000):=by
+  let src:=srcWord (A156.Codec.emit sig)
+  have hv : rv64_divu (word tr) (word 1229276270745600)=word (tr / 1229276270745600):=by
     apply BitVec.eq_of_toNat_eq
     rw [rv64_divu,if_neg (by decide),BitVec.toNat_udiv,word_toNat (by omega),word_toNat (by decide),word_toNat (by omega)]
   have valid : blkPartial.res.obligs s:=by
     simp only [Result.obligs,blkPartial.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ha3]
     decide
   let t:=blkPartial.res.toState s
-  have run : Steps verifyImage s 7 10 t:=Steps.of_eq
+  have run : Steps verifyImage s 8 11 t:=Steps.of_eq
     (symRun_sound blkPartial (blkPartial_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  refine ⟨t,run,rfl,?_,rfl,?_,?_,?_⟩
+  have hm : ∀ a,t.getMem a=if a=word 0xfbd2c8 then 0#64
+      else if a=word 0xfbd2c0 then (getU64 src 20044 &&& mask64 59).toBitVec else s.getMem a:=by
+    intro a
+    change memEval s blkPartial.res.st.mem a=_
+    simp only [blkPartial.res,memEval,Addr.eval,E.eval,ha3,BinOp.eval]
+    have h512 : word 0xfbd0c0 + 512#64 = word 0xfbd2c0 := rfl
+    have h520 : word 0xfbd0c0 + 520#64 = word 0xfbd2c8 := rfl
+    have h5 : (5#64 : BitVec 64).toNat % 64 = 5 := rfl
+    rw [h512, h520, h64, h5, mask64_59_eq]
+  refine ⟨t,run,rfl,?_,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · change rv64_divu (s.getReg .x16) (s.getMem (s.getReg .x13 + 1544#64))=_
     rw [ha6,ha3,show word 0xfbd0c0 + 1544#64=word 0xfbd6c8 from rfl,show s.getMem (word 0xfbd6c8)=_ from hh,hv]
   · intro a ha
-    change memEval s blkPartial.res.st.mem a=_
-    simp only [blkPartial.res,memEval,Addr.eval,E.eval,ha3]
-    exact if_neg (by intro e; subst a; revert ha; decide)
-  · change memEval s blkPartial.res.st.mem (word 0xfbd2c8)=_
-    simp only [blkPartial.res,memEval,Addr.eval,E.eval,ha3]
-    rw [if_pos (by decide)]
+    have ne0 : a ≠ word 0xfbd2c0:=by intro e; subst a; revert ha; decide
+    have ne1 : a ≠ word 0xfbd2c8:=by intro e; subst a; revert ha; decide
+    rw [hm, if_neg ne1, if_neg ne0]
+  · rw [hm, if_neg (by decide), if_pos rfl]
+  · rw [hm, if_pos rfl]
 end A156.LinkedDecode.Emit
 end Alternative2739

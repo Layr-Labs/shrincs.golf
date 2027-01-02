@@ -279,7 +279,7 @@ theorem simple_inputs (magic_word : s.getMem sp=magic)
   (base : destination .key (starts s a b c d e)=imageBase .key) :
   Feed .key (starts s a b c d e) 0:=by
  have highEq : H (starts s a b c d e)=high:=by
-  have raw : (starts s a b c d e).getReg .x16=0x5400000000000000:=rfl
+  have raw : (starts s a b c d e).getReg .x16=0x4600000000000000:=rfl
   rw [H,raw]
   rfl
  exact ⟨⟨rfl,rfl,rfl,rfl,magic_word,rfl,rfl,rfl,⟨rfl,highEq,rfl⟩,rfl,base⟩,

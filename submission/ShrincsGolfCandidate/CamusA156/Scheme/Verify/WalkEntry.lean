@@ -69,7 +69,7 @@ open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.LinkedDecode A156.CodecMachine
 variable {s : MachineState} {v : Codec.CodecValue}
-theorem quotient_parts (a b : Nat) (xa : a < 2^84) (xb : b < 1280) :
+theorem quotient_parts (a b : Nat) (xa : a < 2^84) (xb : b < 1212) :
   (a / 2^64 + b * 2^20) % 2^64 < 2^31 ∧
   a % 2^64 % 2^64 + 2^64*((a / 2^64 + b * 2^20) % 2^64)=2^84*b+a:=by
  rw [Nat.mod_mod,Nat.mod_eq_of_lt (show a / 2^64 + b * 2^20 < 2^64 by omega)]
@@ -102,8 +102,8 @@ open A156.Digest A156.Sampling
 def byteWord (k : Nat):=bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)
 theorem gate_bytes :
   byteWord 1=0x659008e300#64 ∧
-  byteWord 2=0x12fb91f0578f37b#64 ∧
-  byteWord 6=0xf0e81595cb6f1c#64 ∧
+  byteWord 2=0x12fb91f0578fa20#64 ∧
+  byteWord 6=0xededdbbc1de10d#64 ∧
   byteWord 16=0x3c3f75fc6028ad79#64:=by
  decide +kernel
 end A156.VerifyWalk
@@ -293,7 +293,7 @@ structure PickRegs (s : MachineState) (z : BitVec 256) : Prop where
 theorem picks_regs {s : MachineState} {z : BitVec 256}
     (w0 : s.getMem (word 0xfbc3f0)=rOf z) (a4 : s.getReg .x14=hOf z)
     (a1 : s.getReg .x11 = z.extractLsb' 128 64) (a5 : s.getReg .x15 = z.extractLsb' 192 64)
-    (p : s.getMem (word 0xfbd6c0)=0x6060606060606061#64)
+    (p : s.getMem (word 0xfbd6c0)=0xc907da4e871146ad#64)
     (q : s.getMem (word 0xfbd730)=0x1e573ac901e573b#64) :
     PickRegs (atPicks s) z:=by
   have f : (atPicks s).getReg .x10=fOf z:=by

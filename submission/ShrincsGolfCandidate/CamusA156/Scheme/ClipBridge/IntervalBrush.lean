@@ -180,15 +180,15 @@ theorem partial_sum {s : Nat} (hs : B1.Y2 ≤ s) (g : Owner) {q : Nat} (hq : q �
   cancel seed_pos Rat.natCast_nonneg Rat.natCast_nonneg Rat.natCast_nonneg Rat.natCast_nonneg
     (normalizer hs g).1 (normalizer hs g).2 (prefix_bounds hs g q hq).1
     (prefix_bounds hs g q hq).2
-def rest (s : Nat) (g : Owner):=1 - total (mass s g) 28
-def bottom (s : Nat) (g : Owner):=lo s g - part s g 1 28
-def top (s : Nat) (g : Owner):=hi s g - part s g 0 28
+def rest (s : Nat) (g : Owner):=1 - total (mass s g) 33
+def bottom (s : Nat) (g : Owner):=lo s g - part s g 1 33
+def top (s : Nat) (g : Owner):=hi s g - part s g 0 33
 theorem sub_lower {l a x : Rat} (h : l*x ≤ a) : l-a ≤ l*(1-x):=by grind
 theorem sub_upper {h a x : Rat} (b : a ≤ h*x) : h*(1-x) ≤ h-a:=by grind
 theorem leftover {s : Nat} (hs : B1.Y2 ≤ s) (g : Owner) :
     (bottom s g : Rat) ≤ (lo s g : Rat)*rest s g ∧
     (hi s g : Rat)*rest s g ≤ (top s g : Rat):=by
-  have cut : 28 ≤ B1.N+1:=by decide
+  have cut : 33 ≤ B1.N+1:=by decide
   have p:=prefix_le_one _ _ _ cut (unit hs g) (nn hs g)
   obtain ⟨l,u⟩:=partial_sum hs g cut
   have nnl : (0 : Rat) ≤ lo s g:=Rat.natCast_nonneg
@@ -197,7 +197,7 @@ theorem leftover {s : Nat} (hs : B1.Y2 ≤ s) (g : Owner) :
   have low:=Rat.natCast_le_natCast.mp (Rat.le_trans l h)
   rw [bottom,top,rest,cast_diff low]
   constructor
-  · by_cases e : part s g 1 28 ≤ lo s g
+  · by_cases e : part s g 1 33 ≤ lo s g
     · rw [cast_diff e]
       exact sub_lower u
     · rw [Nat.sub_eq_zero_of_le (by omega),show ((0 : Nat) : Rat) = 0 by rfl]
@@ -205,16 +205,16 @@ theorem leftover {s : Nat} (hs : B1.Y2 ≤ s) (g : Owner) :
   exact sub_upper l
 def subscale : Nat:=100000000
 def capNum : Owner→ Nat
- | .u16=>129984161
- | .u32=>126720281
- | .u64=>122977720
+ | .u16=>139253155
+ | .u32=>135685881
+ | .u64=>131569686
 def ratioBound (g : Owner) : Rat:=(capNum g : Rat) / (subscale : Rat)
-def uniform : Rat:=129984161 / 100000000
+def uniform : Rat:=139253155 / 100000000
 theorem rates (g : Owner) :
   0 < subscale∧ratioBound g ≤ uniform∧0 < lo B1.Y2 g∧0 < hi B1.Y1 g ∧
   0 < hi B1.Y2 g∧0 < lo B1.Y1 g:=by
  cases g <;> decide +kernel
-theorem atoms_test (g : Owner) (q : Fin 28) :
+theorem atoms_test (g : Owner) (q : Fin 33) :
   subscale * coeff B1.Y2 g 1 q.val * hi B1.Y1 g ≤
    capNum g * coeff B1.Y1 g 0 q.val * lo B1.Y2 g:=by
  revert q
@@ -243,7 +243,7 @@ theorem compare {d a b x y m : Nat} {u v : Rat}
     _ ≤ (m : Rat)*(y*v)*x:=Rat.mul_le_mul_of_nonneg_right
       (Rat.mul_le_mul_of_nonneg_left hv Rat.natCast_nonneg) (Rat.le_of_lt xp)
     _=_:=by grind
-theorem pointwise (g : Owner) {q : Nat} (h : q < 28) :
+theorem pointwise (g : Owner) {q : Nat} (h : q < 33) :
     mass B1.Y2 g q ≤ ratioBound g * mass B1.Y1 g q:=by
   have a : q ≤ B1.N+1:=Nat.le_trans (Nat.le_of_lt h) (by decide)
   obtain ⟨pd,_,px,py,_⟩:=rates g
@@ -261,14 +261,14 @@ theorem linear {p : Rat} {f b : Nat→ Rat} (n : Nat)
     rw [total,total,Rat.mul_add]
     exact rat_add_le_add (ih (fun q h ↦ e q (by omega))) (e n (Nat.lt_succ_self _))
 theorem plateau_eq {s : Nat} (hs : B1.Y2 ≤ s) (g : Owner) {f : Nat→ Rat}
-    (h : ∀ q,28 ≤ q→ f q=f 28) :
+    (h : ∀ q,33 ≤ q→ f q=f 33) :
     average s g.slot B1.N f =
-      total (fun q ↦ mass s g q * f q) 28 + rest s g * f 28:=by
+      total (fun q ↦ mass s g q * f q) 33 + rest s g * f 33:=by
   rw [average,visitsQ_div_eq_sumRange_binomPMF _ _ _ (Nat.lt_of_lt_of_le numeric.1 hs)
     (Nat.le_trans (fits2 g) hs),range_eq_total]
   exact plateau (mass s g) f (by decide) (unit hs g) h
 theorem capped (g : Owner) {f : Nat→ Rat} (positive : NonnegQ f)
-    (h : ∀ q,28 ≤ q→ f q=f 28) :
+    (h : ∀ q,33 ≤ q→ f q=f 33) :
     average B1.Y2 g.slot B1.N f ≤ ratioBound g * average B1.Y1 g.slot B1.N f:=by
   rw [plateau_eq (Nat.le_refl _) g h,plateau_eq numeric.2.1 g h,Rat.mul_add]
   apply rat_add_le_add
@@ -277,20 +277,20 @@ theorem capped (g : Owner) {f : Nat→ Rat} (positive : NonnegQ f)
     rw [← Rat.mul_assoc]
     exact Rat.mul_le_mul_of_nonneg_right (pointwise g hq) (positive q)
   rw [← Rat.mul_assoc]
-  exact Rat.mul_le_mul_of_nonneg_right (capped_tail g) (positive 28)
+  exact Rat.mul_le_mul_of_nonneg_right (capped_tail g) (positive 33)
 open A156.Deletion.Excess
 theorem capped_row (g : Owner) :
   billAt B1.Y2 g (cappedRow g) ≤ ratioBound g * exactMean B1.Y1 g:=by
- have h : cappedRow g=directCapMean 28 (canonical g):=funext (split_mean g 28)
- have b:=capped g (directCapMean_nonneg 28 (canonical g))
-  (fun _ w ↦ directCapMean_plateau 28 (canonical g) w)
+ have h : cappedRow g=directCapMean 33 (canonical g):=funext (split_mean g 33)
+ have b:=capped g (directCapMean_nonneg 33 (canonical g))
+  (fun _ w ↦ directCapMean_plateau 33 (canonical g) w)
  rw [← cap_at_first,billAt,billAt,h,← Rat.mul_assoc (ratioBound g),
   Rat.mul_comm (ratioBound g),Rat.mul_assoc]
  exact Rat.mul_le_mul_of_nonneg_left b (factor_nn g)
 theorem by_owner (g : Owner) :
   cost B1.Y2 g ≤ ratioBound g * exactMean B1.Y1 g + infl 46 * exactTail B1.Y1 g:=by
  rw [separate,← tail_at_first]
- exact rat_add_le_add (capped_row g) (shift_bill g (nonneg 28 (canonical g))
+ exact rat_add_le_add (capped_row g) (shift_bill g (nonneg 33 (canonical g))
   (degree (by decide) _))
 theorem total_by_owner :
   second ≤ full (fun g ↦ ratioBound g * exactMean B1.Y1 g) +
@@ -310,7 +310,7 @@ theorem bound {m t : Rat} (a : Grid exactMean m) (b : Grid exactTail t) :
   exact rat_add_le_add (Rat.le_trans uniform_row
     (Rat.mul_le_mul_of_nonneg_left a (by decide +kernel)))
     (Rat.mul_le_mul_of_nonneg_left b (Rat.le_of_lt (power_cancel 46).1))
-def ceiling : Rat:=763/1000
+def ceiling : Rat:=770/1000
 theorem numerical :
   uniform * Frozen.capMean + infl 46 * Frozen.loss < ceiling ∧
    ceiling < A156.Deletion.Excess.ceiling:=by decide +kernel
@@ -358,7 +358,7 @@ open A156.G2.ClipBridge.Pop.SharedRows A156.G2.ClipBridge.Pop.SharedRows.Variabl
 open A156.Deletion.Excess.Boundary
 def Outcome :=
  DirectClipInputsAtFullN frozenBooks B1.Y1 Frozen.loss ∧
-  LiftMean.Direct B1.Y1 LiftMean.base∧LiftMean.Direct B1.Y2 (763/1000)
+  LiftMean.Direct B1.Y1 LiftMean.base∧LiftMean.Direct B1.Y2 (770/1000)
 theorem supplied (m p : Table) (hm : First.Remaining localMean m)
   (hp : First.Remaining localPrice p)
   (bm : meanTotal (First.supply First.raw m) ≤ meanAllowance)
@@ -381,7 +381,7 @@ theorem checked_bounds :
    marginTotal (First.supply First.charged p) ≤ marginAllowance→
    FitsRows at74→ Outcome) ∧
   (meanTotal SharedRows.means ≤ meanAllowance→ FitsRows at74→
-   LiftMean.Direct B1.Y1 LiftMean.base∧LiftMean.Direct B1.Y2 (763/1000)) :=
+   LiftMean.Direct B1.Y1 LiftMean.base∧LiftMean.Direct B1.Y2 (770/1000)) :=
  ⟨fun l h ↦ upgrade l (just46 h),via_previous,fun m p hm hp bm bp h ↦
   supplied m p hm hp bm bp h,from_counts⟩
 end A156.G2.ClipBridge.Pop.Interval
@@ -395,7 +395,7 @@ open A156.G2.ClipBridge.Pop.Weights
 open A156.G2.ClipBridge.Pop.SharedRows A156.G2.ClipBridge.Pop.SharedRows.Variable
 open A156.Deletion.Excess.Boundary
 def Fields:=DirectMeanBoundAtFullN frozenBooks B1.Y1 (Frozen.capMean + Frozen.loss) ∧
- DirectMeanBoundAtFullN frozenBooks B1.Y2 (763/1000)
+ DirectMeanBoundAtFullN frozenBooks B1.Y2 (770/1000)
 def Required:=DirectClipInputsAtFullN frozenBooks B1.Y1 Frozen.loss∧Fields
 theorem export_fields (h : Outcome) : Required :=
  ⟨h.1,(LiftMean.Original.fields _ _).mp h.2.1,(LiftMean.Original.fields _ _).mp h.2.2⟩
@@ -404,7 +404,7 @@ theorem fixed_46 (m : meanTotal SharedRows.means ≤ meanAllowance)
   Required :=
  export_fields (checked_bounds.1 ⟨m,p⟩ h)
 theorem comparison :
-  763/1000 < A156.Deletion.Excess.ceiling ∧
+  770/1000 < A156.Deletion.Excess.ceiling ∧
   A156.Deletion.Excess.ceiling < 1119/1000 ∧
   (1119/1000 : Rat) < Thin46.muWeak601 ∧
   Thin46.muWeak601 ≤ Repricing.coarseWeak:=by decide +kernel

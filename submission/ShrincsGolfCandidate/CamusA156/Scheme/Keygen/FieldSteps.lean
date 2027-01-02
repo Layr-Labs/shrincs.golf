@@ -63,7 +63,7 @@ namespace A156.KG
 open A156.Images A156.KeyPrefix ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.KeyExit
 def value (lo hi top : Word) : Nat:=lo.toNat + 2^64 * hi.toNat + 2^128 * top.toNat
-def high : Word:=0x53ffffffffffff06
+def high : Word:=0x45ffffffffffff12
 def getBit (x : Word):=x >>> (63:Nat)
 def feed (x b : Word):=(x <<< (1:Nat)) ||| b
 theorem field_bound : 2^128 < Flow.prime∧Flow.prime < 2^129 ∧
@@ -1600,7 +1600,7 @@ def acc (s : MachineState) : Triple :=
 def mask (z : Site) (s : MachineState):=s.getReg (maskReg z)
 def index (z : Site) (s : MachineState):=s.getReg (indexReg z)
 def mulArg (s : MachineState):=s.getReg .x5
-def H (s : MachineState):=s.getReg .x16 + 0xffffffffffffff06#64
+def H (s : MachineState):=s.getReg .x16 + 0xffffffffffffff12#64
 def hit (z : Site) (s : MachineState):=mask z s &&& mulArg s
 def loadAt (s : MachineState) (addr : Word) : Triple :=
  ⟨s.getMem addr,s.getMem (addr+8#64),s.getMem (addr+16#64)⟩

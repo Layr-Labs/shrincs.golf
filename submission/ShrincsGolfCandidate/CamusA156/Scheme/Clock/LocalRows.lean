@@ -306,7 +306,7 @@ theorem getWord32_setByte_disjoint (s : MachineState) {a b : Word}
       omega
   · rw [MachineState.getMem_setMem_ne hwa]
 theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2738) (k : Nat) (hk : 8 * k < 272768) :
+  (sig : Bytes 2736) (k : Nat) (hk : 8 * k < 272768) :
   (before_read key sign m pk sig).getMem (word (0xfbd680 + 8 * k)) =
    bytesToWordLE ((verifyImage.data.drop (8 * k)).take 8):=by
  let s:=start key sign m pk sig
@@ -324,6 +324,21 @@ theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : P
   hp.2 _ (Or.inr hge)
  rw [h1,h2]
  exact at_start key sign m pk sig k hk
+theorem sigPad_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
+  (sig : Bytes 2736) :
+  (before_read key sign m pk sig).getMem (word 2816) = 0#64 := by
+ let s:=start key sign m pk sig
+ have hpc : s.pc=4096:=entry_pc (submitted (impl key sign verifyImage)) (m,pk,sig)
+ have hsp : s.getReg .x2=word 0xfbd680:=stack key sign m pk sig
+ have hp:=prologue s hpc hsp
+ have hcall:=call_regs s hsp
+ have hd:=decoder (call s) hcall.pc hcall.sp
+ have h1 : (before_read key sign m pk sig).getMem (word 2816) = (call s).getMem (word 2816) :=
+  hd.2 _ (Or.inl (by decide))
+ have h2 : (call s).getMem (word 2816) = s.getMem (word 2816) :=
+  hp.2 _ (Or.inl (by decide))
+ rw [h1,h2]
+ exact sig_pad key sign m pk sig
 structure SavedCallee (s : MachineState) (s0v s1v s2v s3v s4v s5v s6v s7v s8v s9v : Word) : Prop where
  s0 : s.getMem (word 0xfbc248)=s0v
  s1 : s.getMem (word 0xfbc240)=s1v
@@ -392,7 +407,7 @@ private theorem savedCallee_prep (c : MachineState) (hsp : c.getReg .x2=word 0xf
         hm.2.2.2.2.2.1,hm.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.1,
         hm.2.2.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.2.2⟩
 theorem savedCallee_at_before_read (key sign : Image) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2738) :
+  (pk : PublicKey) (sig : Bytes 2736) :
   let c:=call (start key sign m pk sig)
   SavedCallee (before_read key sign m pk sig)
    (word 0xfbc450) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
@@ -405,12 +420,12 @@ theorem Steps.trans_eq {s t u : MachineState} {n₁ c₁ n₂ c₂ n c : Nat}
     (hn : n₁ + n₂ = n) (hc : c₁ + c₂ = c) :
     Steps verifyImage s n c u :=
   Steps.of_eq (h1.trans h2) hn hc
-theorem stored_sig_word (s : MachineState) (sig : Bytes 2738) (h : Stored s 80 sig)
-  (i : Nat) (hi : i < 686) :
+theorem stored_sig_word (s : MachineState) (sig : Bytes 2736) (h : Stored s 80 sig)
+  (i : Nat) (hi : i < 684) :
   accessValid (word (80 + 4 * i)) 4=true ∧
   (s.getWord32 (word (80 + 4 * i))).toNat=srcWord (Codec.emit sig) i:=by
  have hl:=h.limb (by decide) (by decide) i (by omega)
- have hlen : (Codec.emit sig).length=2738:=Codec.octets_length _ _
+ have hlen : (Codec.emit sig).length=2736:=Codec.octets_length _ _
  have he:=Codec.load_value (Codec.emit sig) hlen
  rw [Codec.load_emit] at he
  refine ⟨hl.1,?_⟩

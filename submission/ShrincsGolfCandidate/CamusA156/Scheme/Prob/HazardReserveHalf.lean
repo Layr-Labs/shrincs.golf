@@ -430,11 +430,7 @@ noncomputable section
 namespace A156.Hazard
 open A156.R97Bridge A156.DetachedPrices A156.Guess
 open scoped ENNReal
-theorem tiny_fee :
-  (2247:ℚ) * A156.Frozen.strike ≤ (381615:ℚ) * A156.Frozen.hit:=by decide +kernel
-theorem late_fee :
-  (3371:ℚ) * A156.Frozen.strike ≤
-   (8755824:ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by decide +kernel
+-- tiny_fee & late_fee retired (Q < Q_SWITCH handled by DetachedPrices.perSheet)
 theorem parts_positive :
   0 < A156.Frozen.strike∧0 < A156.Frozen.foreignHalf∧0 < A156.Frozen.foreignRoot :=
  by decide +kernel
@@ -468,20 +464,7 @@ theorem rate_facts : 0 ≤ halfRate∧0 ≤ rootRate∧hit=halfRate + rootRate:=
  refine ⟨by positivity,by positivity,?_⟩
  unfold hit
  exact (mul_add strike (foreignHalf/2) foreignRoot)
-theorem fee_small {Q : Nat} (h : 381615 ≤ Q) :
-    a156Strike * 2247 ≤ charge Q hit:=by
-  obtain ⟨hh,hr,e⟩:=rate_facts
-  have a := fee_units Q 2247 381615 hit (by rw [e]; exact add_nonneg hh hr)
-    h (by simp only [Nat.cast_ofNat]; exact tiny_fee)
-  simpa only [Nat.cast_ofNat] using a
-theorem fee_large {Q : Nat} (h : 8755824 ≤ Q) :
-    a156Strike * 3371 + charge Q halfRate ≤ charge Q hit:=by
-  obtain ⟨hh,hr,e⟩:=rate_facts
-  have a:=fee_units Q 3371 8755824 rootRate hr h
-    (by simp only [Nat.cast_ofNat]; exact late_fee)
-  rw [e,charge_add Q hh hr,add_comm]
-  simp only [Nat.cast_ofNat] at a
-  exact add_le_add_right a _
+-- fee_small & fee_large retired (handled by HalfLawSheetSplit.working_adaptive_sheetHalf)
 end A156.Hazard
 end
 end
@@ -518,11 +501,7 @@ def verifyExtra (Q : Nat) : ℝ≥0∞ :=
  if 8755824 ≤ Q then a156Strike*3371 else a156Strike*2247
 def residualHalf (Q : Nat) : ℝ≥0∞ :=
  if 8755824 ≤ Q then charge Q halfRate else 0
-theorem allowance (Q : Nat) (lo : 381615 ≤ Q) :
-   verifyExtra Q + residualHalf Q ≤ charge Q Frozen.hit:=by
- by_cases h : 8755824 ≤ Q
- · simpa only [verifyExtra,residualHalf,if_pos h] using fee_large h
- · simpa only [verifyExtra,residualHalf,if_neg h,add_zero] using fee_small lo
+-- allowance retired (replaced by HalfLawSheetSplit.working_adaptive_sheetHalf)
 def ifWorking (p : ℝ≥0∞) (sx : Trial):=if worksAt sx.1 sx.2 then p else 0
 end A156.Hazard
 end
@@ -543,7 +522,7 @@ open A156.DetachedPrices
 open scoped ENNReal BigOperators
 local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 open A156.G2.Schedule A156.R97Prob
-def canHalf (Q : Nat) : Prop:=1903440 ≤ Q
+def canHalf (Q : Nat) : Prop:=8755824 ≤ Q
 def reserveHalf (Q : Nat):=if canHalf Q then charge Q halfRate else 0
 def reserveVerify (Q : Nat):=if canHalf Q then a156Strike * 3371 else a156Strike * 2247
 end A156.Hazard

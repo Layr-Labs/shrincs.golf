@@ -338,7 +338,7 @@ private theorem atDayFast_den_pos (u : Nat) (s : EarlyCells.Price) (i : Nat) :
   · split <;> (dsimp only; omega)
 
 private theorem evalCert_certificate {q u m₀ : Nat} {s : EarlyCells.Price}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (hLate : (runLateAndPrefix q).2 = true)
     (hB1 : (runEarlyB1 q s (runLateAndPrefix q).1).2 = true) :
     certificate q m₀ (atDay u s)
@@ -536,7 +536,7 @@ private theorem evalCert_certificate {q u m₀ : Nat} {s : EarlyCells.Price}
     exact Nat.le_refl _
 
 private theorem evalCertSwar_sound {q u m₀ mc : Nat} {s : EarlyCells.Price}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (hmc : mc = min m₀ 4)
     (hLate : (runLateAndPrefix q).2 = true)
     (hok : (evalCertSwar q u s (runLateAndPrefix q).1 mc).2 = true) :
@@ -550,7 +550,7 @@ private theorem evalCertSwar_sound {q u m₀ mc : Nat} {s : EarlyCells.Price}
     exact evalCert_certificate hq28 hLate hb
 
 private theorem evalBasic4_sound {q : Nat}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (hLate : (runLateAndPrefix q).2 = true)
     (hok4 : (evalBasic4 q (runLateAndPrefix q).1).2 = true)
     (h4q : 4 ≤ q) (m₀ : Nat) (hm4 : 4 ≤ m₀) :
@@ -605,7 +605,7 @@ private theorem toCosts_mk_ge4 (a00 a10 a11 a20 a21 a22 a30 a31 a32 a33 a4 m j :
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
 private theorem evalOwner16_32_checks {q val4 : Nat} {g : Owner}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (hLate : (runLateAndPrefix q).2 = true)
     (hg : g = .u16 ∨ g = .u32)
     (hokG : (evalOwner16_32 g q (runLateAndPrefix q).1 val4).2 = true)
@@ -652,7 +652,7 @@ private theorem evalOwner16_32_checks {q val4 : Nat} {g : Owner}
     exact h4G h4q m hm4
 
 private theorem evalOwner64_checks {q val4 : Nat}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (hLate : (runLateAndPrefix q).2 = true)
     (h64ok : (evalOwner64 q (runLateAndPrefix q).1 val4).2 = true)
     (h4G : 4 ≤ q → ∀ m₀, 4 ≤ m₀ → certificate q m₀ (atDay 4096 EarlyCells.basic) val4) :
@@ -705,7 +705,7 @@ private theorem evalOwner64_checks {q val4 : Nat}
     rw [hcode]
     exact h4G h4q m hm4
 
-theorem checkRowSwar_sound {q cap16 cap32 cap64 : Nat} (hq28 : q ≤ 28)
+theorem checkRowSwar_sound {q cap16 cap32 cap64 : Nat} (hq28 : q ≤ 33)
     (hok : checkRowSwar q cap16 cap32 cap64 = true) :
     localMean .u16 q ≤ Weights.value cap16 ∧
     localMean .u32 q ≤ Weights.value cap32 ∧
@@ -735,7 +735,7 @@ theorem checkRowSwar_sound {q cap16 cap32 cap64 : Nat} (hq28 : q ≤ 28)
          owner_le_of_total hq28 (evalOwner16_32_checks hq28 hLate (.inr rfl) h32ok (fun h4q m₀ hm4 => (h4cert h4q m₀ hm4).2.1)) h32ineq,
          owner_le_of_total hq28 (evalOwner64_checks hq28 hLate h64ok (fun h4q m₀ hm4 => (h4cert h4q m₀ hm4).2.2)) h64ineq⟩
 
-theorem meanRow_of_swar (q : Nat) (hq28 : q ≤ 28) (m : Weights.Table)
+theorem meanRow_of_swar (q : Nat) (hq28 : q ≤ 33) (m : Weights.Table)
     (hok : checkRowSwar q (m .u16 q) (m .u32 q) (m .u64 q) = true) :
     ∀ g : Owner, localMean g q ≤ Weights.values m g q := by
   obtain ⟨h16, h32, h64⟩ := checkRowSwar_sound hq28 hok
@@ -900,7 +900,7 @@ def checkBatchBasic (q : Nat) (w4 : Lane5) (v4_16 v4_3264 : Nat)
     else items.all fun it => checkCell q it.1 it.2.1 it.2.2.1 cols10 it.2.2.2
 
 private theorem checkCell_sound {q u mc0 m₀ expected : Nat} {s : EarlyCells.Price}
-    (hq28 : q ≤ 28) (hmc : mc0 = min m₀ 4)
+    (hq28 : q ≤ 33) (hmc : mc0 = min m₀ 4)
     (hLate : (runLateAndPrefix q).2 = true)
     (hc : checkCell q u mc0 s (runLateAndPrefix q).1 expected = true) :
     certificate q m₀ (atDay u s) expected := by
@@ -910,7 +910,7 @@ private theorem checkCell_sound {q u mc0 m₀ expected : Nat} {s : EarlyCells.Pr
 
 theorem cert_of_batch {q u mc0 m₀ expected : Nat} {s : EarlyCells.Price}
     {w8 w4 : Lane5} {items : List (Nat × Nat × EarlyCells.Price × Nat)}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (h1 : checkLateHalf1 q w8 = true) (h2 : checkLateHalf2 q w8 w4 = true)
     (hb : checkBatch q w4 items = true)
     (hmem : (u, mc0, s, expected) ∈ items) (hmc : mc0 = min m₀ 4) :
@@ -923,7 +923,7 @@ theorem cert_of_batch {q u mc0 m₀ expected : Nat} {s : EarlyCells.Price}
 
 theorem cert_of_batchBasic {q u mc0 m₀ expected v4_16 v4_3264 : Nat} {s : EarlyCells.Price}
     {w8 w4 : Lane5} {items : List (Nat × Nat × EarlyCells.Price × Nat)}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (h1 : checkLateHalf1 q w8 = true) (h2 : checkLateHalf2 q w8 w4 = true)
     (hb : checkBatchBasic q w4 v4_16 v4_3264 items = true)
     (hmem : (u, mc0, s, expected) ∈ items) (hmc : mc0 = min m₀ 4) :
@@ -938,7 +938,7 @@ theorem cert_of_batchBasic {q u mc0 m₀ expected v4_16 v4_3264 : Nat} {s : Earl
 
 theorem basic4_of_batchBasic {q v4_16 v4_3264 : Nat}
     {w8 w4 : Lane5} {items : List (Nat × Nat × EarlyCells.Price × Nat)}
-    (hq28 : q ≤ 28)
+    (hq28 : q ≤ 33)
     (h1 : checkLateHalf1 q w8 = true) (h2 : checkLateHalf2 q w8 w4 = true)
     (hb : checkBatchBasic q w4 v4_16 v4_3264 items = true)
     (h4q : 4 ≤ q) (m₀ : Nat) (hm4 : 4 ≤ m₀) :
@@ -1036,7 +1036,7 @@ theorem ownerChecks64_of_certs {q : Nat} {ct : CostTable}
       unfold ownerCode; rw [if_neg (Nat.not_lt.mpr hm4)]
     rw [hcode]; exact h4 h4q m hm4
 
-theorem meanRow_of_costTables {q : Nat} (hq28 : q ≤ 28) (m : Weights.Table)
+theorem meanRow_of_costTables {q : Nat} (hq28 : q ≤ 33) (m : Weights.Table)
     (ct16 ct32 ct64 : CostTable)
     (h16 : Ledger.checks (rep .u16) q ct16.toCosts)
     (h32 : Ledger.checks (rep .u32) q ct32.toCosts)

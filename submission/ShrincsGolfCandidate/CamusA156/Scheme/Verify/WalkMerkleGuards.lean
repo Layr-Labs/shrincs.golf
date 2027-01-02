@@ -122,7 +122,7 @@ theorem glue_low (b hi v x : Nat) (hb : b<64) :
    word,BitVec.toNat_ofNat,word,BitVec.toNat_ofNat,body_low _ _ _ _ hb,
    Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega)),Nat.or_comm,
    glue b (Nat.mod_lt _ (Nat.pow_pos (by decide)))]
-theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<170) :
+theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<163) :
    (word hi <<< (56:Nat)) ||| (word (v/2^(64-b)) &&& 0xffffffffffffff#64) =
      word (body b hi v x / 2^64):=by
  apply asWord

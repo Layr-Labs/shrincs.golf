@@ -122,7 +122,7 @@ theorem glue_low (b hi v x : Nat) (hb : b<64) :
    word,BitVec.toNat_ofNat,word,BitVec.toNat_ofNat,body_low _ _ _ _ hb,
    Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega)),Nat.or_comm,
    glue b (Nat.mod_lt _ (Nat.pow_pos (by decide)))]
-theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<170) :
+theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<164) :
    (word hi <<< (56:Nat)) ||| (word (v/2^(64-b)) &&& 0xffffffffffffff#64) =
      word (body b hi v x / 2^64):=by
  apply asWord
@@ -957,8 +957,8 @@ theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfbc2c0)
  rcases hp with rfl
  exact h
 def DepthData (s : MachineState) : Prop :=
- s.getMem (word 0xfbd900)=0x0908070502e005c0#64 ∧
- s.getMem (word 0xfbd908)=0x0087000000000a09#64
+ s.getMem (word 0xfbd900)=0x0909070602e005c0#64 ∧
+ s.getMem (word 0xfbd908)=0x0087000000000909#64
 theorem depth_read {i : Nat} (hi : i<6) (data : DepthData s) :
     LoadKind.read s (word (0xfbd904+i)) .bu=word (ownerDepth i):=by
  change (s.getByte (word (0xfbd904+i))).zeroExtend 64 = _

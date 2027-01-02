@@ -74,7 +74,7 @@ structure Live (s : MachineState) (d : Draw) (i : Nat) (x : Node) : Prop where
  mode : s.getReg .x5=0#64
  next : s.getReg .x15=word (i+1)
  hdr : s.getReg .x18=word (head0 (here d) 1 i)
- radix : s.getReg .x19=152#64
+ radix : s.getReg .x19=150#64
  magic : s.getReg .x29=A156.KG.Chain.magic
 structure Done (s : MachineState) (d : Draw) (x : Node) : Prop where
  pc : s.pc=0x1cc0
@@ -639,7 +639,7 @@ structure LiveB (s : MachineState) (d : Draw) (x : Node) (i : Nat) (y : Node) : 
  cells : Other s y
  next : s.getReg .x15=word (i+1)
  hdr : s.getReg .x29=word (head0 (here d) 2 i)
- radix : s.getReg .x31=152#64
+ radix : s.getReg .x31=150#64
  magic : s.getReg .x7=A156.KG.Chain.magic
  five : s.getReg .x9=5#64
 structure DoneB (s : MachineState) (d : Draw) (x y : Node) : Prop where
@@ -712,15 +712,8 @@ theorem foldTree_steps (pc : s.pc=0x2ecc) (f : Pointers s) :
 The single straight-line `sendCode` block no longer exists: indices 1979, 1985 and 2000
 (runtime PCs `0x2eec`, `0x2f04`, `0x2f40`) are now `jal zero` to the tails at indices
 2775, 2790 and 2796 (runtime `0x3b5c`, `0x3b98`, `0x3bb0`).  Each tail materialises
-`lui a4,3` (= 12288 = 4096*3) and tests `a7` against it: on equality (layer 3) it
-re-executes the original instruction verbatim, otherwise it takes the 64-byte three-tip
-route.  `pathRun` follows an unconditional `jal` (its control expression is literal) but
-it cannot cross a conditional branch — `literalNext` returns `none` there — so the region
-is cut into seven branch-free blocks joined by three `sendBranch*` steps.
-
-Step/cycle totals, checked instruction by instruction against the image:
-layer 3 takes 6+1+9+1+18+1+6 = 42 steps, every other layer 6+1+18+1+18+1+6 = 51,
-against the 30 of the old single block. -/
+the sentinel layer 4. All four active layers take the folded path through
+three branches and seven blocks. Each uses 6+1+18+1+18+1+6 = 51 steps. -/
 shrincs_block sendHeadCode:=pathRun {} verifyImage 0x3b60 7 0x2edc ptrInit
 def sendHead (s : MachineState):=sendHeadCode.res.toState s
 theorem sendHead_steps (pc : s.pc=0x2edc) (f : Pointers s) :

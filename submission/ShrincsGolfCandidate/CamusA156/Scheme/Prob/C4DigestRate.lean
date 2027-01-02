@@ -889,8 +889,8 @@ abbrev B₃ : Nat:=1301467648
 abbrev Q₁ : Nat:=29949390
 abbrev Q₂ : Nat:=29157459
 abbrev Q₃ : Nat:=885862592
-abbrev T : Nat:=114447
-abbrev K : Nat:=231819481980
+abbrev T : Nat:=121248
+abbrev K : Nat:=218816345459
 abbrev J : Nat:=9719153
 structure Cell where
  r₁ : Fin B₁
@@ -915,9 +915,9 @@ def fill (c : Cell) (i : Index) : Limbs :=
  ⟨B₁ * (g / Q₃) + c.r₁.val,B₂ * (3 * i.2.val + c.trit.val) + c.r₂.val,
   B₃ * (g % Q₃) + c.r₃.val⟩
 theorem fill_accepted (c : Cell) (i : Index) : Accepted c (fill c i):=by
- have ik : i.1.val < 231819481980:=i.1.isLt
+ have ik : i.1.val < 218816345459:=i.1.isLt
  have ij : i.2.val < 9719153:=i.2.isLt
- have ic : c.carry.val < 114447:=c.carry.isLt
+ have ic : c.carry.val < 121248:=c.carry.isLt
  have ia : c.r₁.val < 38495658240:=c.r₁.isLt
  have ib : c.r₂.val < 19770609664:=c.r₂.isLt
  have id : c.r₃.val < 1301467648:=c.r₃.isLt
@@ -931,7 +931,7 @@ def toIndex (c : Cell) (x : Fiber c) : Index:=by
  refine (⟨gate x.val / T,?_⟩,⟨x.val.f₂ / B₂ / 3,?_⟩)
  all_goals dsimp [T,Q₂,J,K,B₂] at *; omega
 theorem index_fill (c : Cell) (i : Index) : toIndex c (toFiber c i)=i:=by
- have ic : c.carry.val < 114447:=c.carry.isLt
+ have ic : c.carry.val < 121248:=c.carry.isLt
  have ia : c.r₁.val < 38495658240:=c.r₁.isLt
  have ib : c.r₂.val < 19770609664:=c.r₂.isLt
  have id : c.r₃.val < 1301467648:=c.r₃.isLt
@@ -1199,9 +1199,9 @@ def z : Rat:=0x12feb25a0b32f38b84f6d515ef42a0e4f7 / 4194304
 def Y0 : Rat:=2826625351680
 def Y1 : Rat:=2826571050756
 def Y2 : Rat:=2787157849860
-def ratio : Rat:=231819481980 / 240304369818
-def strike : Rat:=128 / 152 + 1 / 2^52
-def price : Rat:=1803447120 / 2^34
+def ratio : Rat:=218816345459 / 240304369818
+def strike : Rat:=128 / 150 + 1 / 2^52
+def price : Rat:=1749268001 / 2^34
 def gs : Rat:=4967 / 100000
 def gw : Rat:=1 / 5
 def capMean : Rat :=
@@ -1465,7 +1465,7 @@ def large (g : Rat) : Rat :=
 def rate (g beta : Rat) : Rat :=
  add + factor * (strike + ratio*(price+g+loss) + hit + max (small g beta) (large g))
 theorem paid :
-  0 < hit∧hit < 6930000000000000/10^18 ∧
+  0 < hit∧hit < 7050000000000000/10^18 ∧
   2^173 * (2:Rat)^21 / (s*n)=2^174/(s*1050625) ∧
   raw mw gw Y2 < 5 * raw ms gs Y1∧ratio*(mw+gw) < 2*strike ∧
   small gs (2^21) > large gs:=by

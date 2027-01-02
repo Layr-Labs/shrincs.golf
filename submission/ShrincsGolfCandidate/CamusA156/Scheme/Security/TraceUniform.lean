@@ -1647,10 +1647,10 @@ theorem little_drop (xs : List UInt8) (i : Nat) :
     Nat.add_mul_div_left _ _ (by decide),Nat.div_eq_of_lt h,Nat.zero_add,ih]
 def limb (n i : Nat):=n / base^i % base
 theorem shifted (n j : Nat) :
-  limb (n / 2^20695) j =
-   limb n (646+j) / 2^23 + 512 * (limb n (647+j) % 2^23):=by
- have eq : 2^20695 * base^j=base^(646+j) * 2^23:=by
-  rw [Nat.pow_add,Nat.mul_right_comm (base^646),← show 2^20695=base^646 * 2^23 by
+  limb (n / 2^20690) j =
+   limb n (646+j) / 2^18 + 16384 * (limb n (647+j) % 2^18):=by
+ have eq : 2^20690 * base^j=base^(646+j) * 2^18:=by
+  rw [Nat.pow_add,Nat.mul_right_comm (base^646),← show 2^20690=base^646 * 2^18 by
    decide +kernel]
  have eq2 : 647+j=(646+j)+1:=by omega
  unfold limb
@@ -1732,36 +1732,36 @@ def lowBits : Slot→ Nat
  | .layer2=>104
  | .layer3=>104
 def highRad : Slot→ Nat
- | .top=>175
- | .layer0=>201
- | .layer1=>177
- | .layer2=>201
- | .layer3=>158
+ | .top=>163
+ | .layer0=>206
+ | .layer1=>161
+ | .layer2=>206
+ | .layer3=>161
 def carryRad : Slot→ Nat
- | .top=>114447
- | .layer0=>49569
- | .layer1=>56295
- | .layer2=>49569
- | .layer3=>63256
+ | .top=>121248
+ | .layer0=>47742
+ | .layer1=>61265
+ | .layer2=>47742
+ | .layer3=>61265
 def cap : Slot→ Nat
- | .top=>152 * 2^101
- | _=>152 * 2^120
+ | .top=>150 * 2^101
+ | _=>150 * 2^120
 structure Split (bits radix : Nat) where
  lo : Fin (2^bits)
  hi : Fin radix
 def Split.value {bits radix : Nat} (x : Split bits radix) : Nat :=
   2^bits * x.hi.val + x.lo.val
 structure Nonces where
- n0 : Fin 8
- n1 : Fin 8
+ n0 : Fin 9
+ n1 : Fin 9
  n2 : Fin 9
  n3 : Fin 12
  n4 : Fin 33
 structure CodecValue where
  salt : Fin (2^97)
- chain : Fin 132→ Split 121 152
- stream : BitVec 4126
- matched : Fin 36→ Fin 152
+ chain : Fin 132→ Split 121 150
+ stream : BitVec 4121
+ matched : Fin 36→ Fin 150
  nonces : Nonces
  quot : (s : Slot)→ Split (lowBits s) (highRad s)
 abbrev Carries:=(s : Slot)→ Fin (carryRad s)
@@ -1770,69 +1770,69 @@ def Pass (v : CodecValue) (c : Carries) : Prop :=
 private def layout : List Nat :=
  (2^97) ::
  List.replicate 132 (2^121) ++
- (2^4126) ::
+ (2^4121) ::
  (2^84) ::
  (2^104) ::
  (2^104) ::
  (2^104) ::
  (2^104) ::
- List.replicate 132 (152) ++
- List.replicate 36 (152) ++
- (8) ::
- (8) ::
+ List.replicate 132 (150) ++
+ List.replicate 36 (150) ++
+ (9) ::
+ (9) ::
  (9) ::
  (12) ::
  (33) ::
- (175) ::
- (201) ::
- (177) ::
- (201) ::
- (158) ::
+ (163) ::
+ (206) ::
+ (161) ::
+ (206) ::
+ (161) ::
  []
 private theorem layout_exact : layout=fields:=by decide +kernel
 private abbrev Blocks :=
  Fin (2^97) ×
  (Fin 132→ Fin (2^121)) ×
- Fin (2^4126) ×
+ Fin (2^4121) ×
  Fin (2^84) ×
  Fin (2^104) ×
  Fin (2^104) ×
  Fin (2^104) ×
  Fin (2^104) ×
- (Fin 132→ Fin (152)) ×
- (Fin 36→ Fin (152)) ×
- Fin (8) ×
- Fin (8) ×
+ (Fin 132→ Fin (150)) ×
+ (Fin 36→ Fin (150)) ×
+ Fin (9) ×
+ Fin (9) ×
  Fin (9) ×
  Fin (12) ×
  Fin (33) ×
- Fin (175) ×
- Fin (201) ×
- Fin (177) ×
- Fin (201) ×
- Fin (158) ×
+ Fin (163) ×
+ Fin (206) ×
+ Fin (161) ×
+ Fin (206) ×
+ Fin (161) ×
  Unit
 private def grouping : View layout Blocks :=
  View.one (2^97) <|
  View.many 132 (2^121) <|
- View.one (2^4126) <|
+ View.one (2^4121) <|
  View.one (2^84) <|
  View.one (2^104) <|
  View.one (2^104) <|
  View.one (2^104) <|
  View.one (2^104) <|
- View.many 132 (152) <|
- View.many 36 (152) <|
- View.one (8) <|
- View.one (8) <|
+ View.many 132 (150) <|
+ View.many 36 (150) <|
+ View.one (9) <|
+ View.one (9) <|
  View.one (9) <|
  View.one (12) <|
  View.one (33) <|
- View.one (175) <|
- View.one (201) <|
- View.one (177) <|
- View.one (201) <|
- View.one (158) <|
+ View.one (163) <|
+ View.one (206) <|
+ View.one (161) <|
+ View.one (206) <|
+ View.one (161) <|
  View.nil
 private def ofBlocks (b : Blocks) : CodecValue :=
  let (salt,lows,stream,topLow,layer0Low,layer1Low,layer2Low,layer3Low,highs,matched,nonce0,nonce1,nonce2,nonce3,nonce4,topHigh,layer0High,layer1High,layer2High,layer3High,_):=b
@@ -1887,16 +1887,16 @@ end
 section
 namespace A156.Codec
 open R1R2.Wire Vector156
-def encode (v : CodecValue) : BitVec (8*2746):=write width fields (wireView.put v)
-def decode (b : BitVec (8*2746)) : Option CodecValue:=(read fields b).map wireView.get
+def encode (v : CodecValue) : BitVec (8*2745):=write width fields (wireView.put v)
+def decode (b : BitVec (8*2745)) : Option CodecValue:=(read fields b).map wireView.get
 theorem decode_encode (v : CodecValue) : decode (encode v)=some v:=by
  have h : read fields (encode v)=some (wireView.put v):=parse_after_write _
  rw [decode,h,Option.map_some,wireView.get_put]
-theorem encode_decode {b : BitVec (8*2746)} {v : CodecValue}
+theorem encode_decode {b : BitVec (8*2745)} {v : CodecValue}
     (h : decode b=some v) : encode v=b:=by
   obtain ⟨d,hd,rfl⟩:=Option.map_eq_some_iff.mp h
   rw [encode,wireView.put_get,canonical _ _ hd]
-theorem trailer_failure (b : BitVec (8*2746)) :
+theorem trailer_failure (b : BitVec (8*2745)) :
   decode b=none ↔ side ≤ stage b 42:=by
  rw [decode,Option.map_eq_none_iff]
  exact trailer_cut b
@@ -1924,26 +1924,26 @@ theorem octets_little (xs : List UInt8) : octets xs.length (little xs)=xs:=by
      exact h.symm
    rw [List.length_cons, octets, little, e, Nat.add_mul_div_left _ _ (by decide),
      Nat.div_eq_of_lt hx,Nat.zero_add,ih]
-def emit (b : BitVec (8*2746)):=octets 2746 b.toNat
-def load (xs : List UInt8):=BitVec.ofNat (8*2746) (little xs)
-theorem load_value (xs : List UInt8) (h : xs.length=2746) :
+def emit (b : BitVec (8*2745)):=octets 2745 b.toNat
+def load (xs : List UInt8):=BitVec.ofNat (8*2745) (little xs)
+theorem load_value (xs : List UInt8) (h : xs.length=2745) :
   (load xs).toNat=little xs:=by
  have hb:=little_bound xs
- rw [h,show 256^2746=(2:Nat)^(8*2746) by decide +kernel] at hb
+ rw [h,show 256^2745=(2:Nat)^(8*2745) by decide +kernel] at hb
  exact (BitVec.toNat_ofNat _ _).trans (Nat.mod_eq_of_lt hb)
-theorem emit_load (xs : List UInt8) (h : xs.length=2746) :
+theorem emit_load (xs : List UInt8) (h : xs.length=2745) :
   emit (load xs)=xs:=by
  rw [emit,load_value _ h,← h]
  exact octets_little xs
-theorem load_emit (b : BitVec (8*2746)) : load (emit b)=b:=by
+theorem load_emit (b : BitVec (8*2745)) : load (emit b)=b:=by
  apply BitVec.eq_of_toNat_eq
  rw [emit,load_value _ (octets_length _ _),little_octets]
- rw [show 256^2746=(2:Nat)^(8*2746) by decide +kernel]
+ rw [show 256^2745=(2:Nat)^(8*2745) by decide +kernel]
  exact b.isLt
 def encodeBytes (v : CodecValue):=emit (encode v)
 def decodeBytes (xs : List UInt8) : Option CodecValue :=
- if xs.length=2746 then decode (load xs) else none
-theorem length_encodeBytes (v : CodecValue) : (encodeBytes v).length=2746 :=
+ if xs.length=2745 then decode (load xs) else none
+theorem length_encodeBytes (v : CodecValue) : (encodeBytes v).length=2745 :=
  octets_length _ _
 theorem decode_encode_bytes (v : CodecValue) :
   decodeBytes (encodeBytes v)=some v:=by

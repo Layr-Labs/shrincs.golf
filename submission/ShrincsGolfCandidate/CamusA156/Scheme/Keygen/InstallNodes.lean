@@ -574,7 +574,7 @@ theorem bytes_ok (z : Site) (c : Bool) :
   chunkMatchAt 8 (dataChunks z) (8*atIndex z c) (paramBytes c)=true:=by
  cases z <;> cases c <;> decide +kernel
 theorem length_data (z : Site) :
-  z.image.data.length=(match z with | .key=>80 | .scan=>203568):=by
+  z.image.data.length=(match z with | .key=>72 | .scan=>203568):=by
  rw [payload,fields_length]
  cases z <;> decide +kernel
 theorem config_prefix (z : Site) (c : Bool) :

@@ -790,7 +790,7 @@ theorem compose (sk : Secret) (msg : Message)
   (fts : ∀ p nd,OwnerNumber p nd)
   (trees : ∀ v nd,TreeNumber v nd)
   (top : ∀ rows xs,(∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q)→
-   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027)))
+   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615)))
   (failedOwner : ∀ p nd f x xs,ownerSymm sk msg p xs→
    failLe (pausedFtsSearch (seedOf sk) p nd f x) xs (a156pL 0))
   (failedTree : ∀ (v : Fin 3) p nd rs x xs,treeSymm sk msg p v xs→
@@ -811,7 +811,7 @@ open A156.Flow A156.Sampling A156.Usable A156.P2 A156.Matcher
 open Finset BigOperators
 theorem accept_card (l : Layer) (nd : Node) :
   (Finset.univ.filter (fun a=>accept l nd a=true)).card =
-   2 ^ 112 * 110376 * nUsable l:=by
+   2 ^ 112 * 111848 * nUsable l:=by
  have e : Finset.univ.filter (fun a=>accept l nd a=true) =
    ((hitList l nd).filter (accept l nd)).toFinset:=by
   ext a
@@ -822,7 +822,7 @@ theorem accept_card (l : Layer) (nd : Node) :
  exact take_count l nd
 theorem accept_mean (l : Layer) (nd : Node) :
   (𝔼 a : Answer,if accept l nd a then (1 : ℝ) else 0) =
-   ((110376 * nUsable l : ℕ) : ℝ) / Tt:=by
+   ((111848 * nUsable l : ℕ) : ℝ) / Tt:=by
  rw [Finset.expect_eq_sum_div_card,Finset.sum_boole,Finset.card_univ,
    Virtual.answer_card,accept_card]
  norm_num [Tt]
@@ -879,116 +879,116 @@ def F : ℕ → List ℕ
  | 51=>full 200 v51
  | 52=>full 200 v52
  | _=>[]
-def L : List Rl:=[(0,0,0,9,74,1),(0,0,0,33,1085,43),(4,1,1,59,56,8),(3,8,8,56,114,9),(3,1,1,56,114,15),(4,1,1,63,86,2),(4,1,1,74,117,21),(4,43,43,75,157,49),(5,9,9,114,199,10),(5,15,15,114,199,16),(5,21,21,117,202,22),(4,2,2,86,223,3),(4,43,43,157,1085,46),(4,49,49,157,1085,50),(6,22,22,202,379,23),(6,3,3,223,524,4),(6,10,10,199,379,11),(6,16,16,199,379,17),(7,23,23,379,795,24),(8,4,4,524,801,5),(7,11,11,379,812,12),(7,11,17,379,812,18),(8,5,5,801,2083,6),(8,24,24,795,1996,25),(8,12,12,812,2115,13),(8,12,18,812,2115,19),(9,43,43,1085,1919,44),(9,46,46,1085,1919,47),(9,50,50,1085,1919,51),(9,44,44,1919,6504,45),(9,47,47,1919,6504,48),(9,51,51,1919,6504,52),(9,25,25,1996,6953,26),(9,6,6,2083,7695,7),(9,13,13,2115,7894,14),(9,13,19,2115,7894,20)]
+def L : List Rl:=[(0,0,0,9,77,1),(0,0,0,33,1080,43),(4,1,1,63,72,8),(4,8,8,72,117,9),(4,1,1,72,117,15),(4,1,1,77,132,21),(4,1,1,76,155,2),(4,43,43,75,156,49),(5,9,9,117,211,10),(5,15,15,117,211,16),(5,21,21,132,280,22),(6,2,2,155,207,3),(4,43,43,156,1080,46),(4,49,49,156,1080,50),(7,22,22,280,378,23),(6,3,3,207,435,4),(6,10,10,211,439,11),(6,16,16,211,439,17),(7,23,23,378,792,24),(7,4,4,435,1141,5),(7,11,11,439,1140,12),(7,11,17,439,1140,18),(9,5,5,1141,2126,6),(8,24,24,792,1981,25),(9,12,12,1140,2096,13),(9,12,18,1140,2096,19),(9,43,43,1080,1902,44),(9,46,46,1080,1902,47),(9,50,50,1080,1902,51),(9,44,44,1902,6384,45),(9,47,47,1902,6384,48),(9,51,51,1902,6384,52),(9,25,25,1981,6844,26),(9,6,6,2126,8029,7),(9,13,13,2096,7748,14),(9,13,19,2096,7748,20)]
 section
 variable {z : ℝ} (hz : 1 ≤ z) (hzn : z * S ≤ (0x1000031af0c2a2293 : ℕ))
 include hz hzn
-theorem q1 : Tb (F 1)∧Ok z F (0,0,0,9,74,1):=by
+theorem q1 : Tb (F 1)∧Ok z F (0,0,0,9,77,1):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn t0_tb.1 t0_tb.1 t0_tb.2 t0_tb.2 c1
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q2 : Tb (F 2)∧Ok z F (4,1,1,63,86,2):=by
+theorem q2 : Tb (F 2)∧Ok z F (4,1,1,76,155,2):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q1 hz hzn).1.1 (q1 hz hzn).1.1 (q1 hz hzn).1.2 (q1 hz hzn).1.2 c2
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q3 : Tb (F 3)∧Ok z F (4,2,2,86,223,3):=by
+theorem q3 : Tb (F 3)∧Ok z F (6,2,2,155,207,3):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q2 hz hzn).1.1 (q2 hz hzn).1.1 (q2 hz hzn).1.2 (q2 hz hzn).1.2 c3
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q4 : Tb (F 4)∧Ok z F (6,3,3,223,524,4):=by
+theorem q4 : Tb (F 4)∧Ok z F (6,3,3,207,435,4):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q3 hz hzn).1.1 (q3 hz hzn).1.1 (q3 hz hzn).1.2 (q3 hz hzn).1.2 c4
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q5 : Tb (F 5)∧Ok z F (8,4,4,524,801,5):=by
+theorem q5 : Tb (F 5)∧Ok z F (7,4,4,435,1141,5):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q4 hz hzn).1.1 (q4 hz hzn).1.1 (q4 hz hzn).1.2 (q4 hz hzn).1.2 c5
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q6 : Tb (F 6)∧Ok z F (8,5,5,801,2083,6):=by
+theorem q6 : Tb (F 6)∧Ok z F (9,5,5,1141,2126,6):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q5 hz hzn).1.1 (q5 hz hzn).1.1 (q5 hz hzn).1.2 (q5 hz hzn).1.2 c6
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q7 : Tb (F 7)∧Ok z F (9,6,6,2083,7695,7):=by
+theorem q7 : Tb (F 7)∧Ok z F (9,6,6,2126,8029,7):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q6 hz hzn).1.1 (q6 hz hzn).1.1 (q6 hz hzn).1.2 (q6 hz hzn).1.2 c7
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q8 : Tb (F 8)∧Ok z F (4,1,1,59,56,8):=by
+theorem q8 : Tb (F 8)∧Ok z F (4,1,1,63,72,8):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q1 hz hzn).1.1 (q1 hz hzn).1.1 (q1 hz hzn).1.2 (q1 hz hzn).1.2 c8
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q9 : Tb (F 9)∧Ok z F (3,8,8,56,114,9):=by
+theorem q9 : Tb (F 9)∧Ok z F (4,8,8,72,117,9):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q8 hz hzn).1.1 (q8 hz hzn).1.1 (q8 hz hzn).1.2 (q8 hz hzn).1.2 c9
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q10 : Tb (F 10)∧Ok z F (5,9,9,114,199,10):=by
+theorem q10 : Tb (F 10)∧Ok z F (5,9,9,117,211,10):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q9 hz hzn).1.1 (q9 hz hzn).1.1 (q9 hz hzn).1.2 (q9 hz hzn).1.2 c10
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q11 : Tb (F 11)∧Ok z F (6,10,10,199,379,11):=by
+theorem q11 : Tb (F 11)∧Ok z F (6,10,10,211,439,11):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q10 hz hzn).1.1 (q10 hz hzn).1.1 (q10 hz hzn).1.2 (q10 hz hzn).1.2 c11
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q12 : Tb (F 12)∧Ok z F (7,11,11,379,812,12):=by
+theorem q12 : Tb (F 12)∧Ok z F (7,11,11,439,1140,12):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q11 hz hzn).1.1 (q11 hz hzn).1.1 (q11 hz hzn).1.2 (q11 hz hzn).1.2 c12
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q13 : Tb (F 13)∧Ok z F (8,12,12,812,2115,13):=by
+theorem q13 : Tb (F 13)∧Ok z F (9,12,12,1140,2096,13):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q12 hz hzn).1.1 (q12 hz hzn).1.1 (q12 hz hzn).1.2 (q12 hz hzn).1.2 c13
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q14 : Tb (F 14)∧Ok z F (9,13,13,2115,7894,14):=by
+theorem q14 : Tb (F 14)∧Ok z F (9,13,13,2096,7748,14):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q13 hz hzn).1.1 (q13 hz hzn).1.1 (q13 hz hzn).1.2 (q13 hz hzn).1.2 c14
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q15 : Tb (F 15)∧Ok z F (3,1,1,56,114,15):=by
+theorem q15 : Tb (F 15)∧Ok z F (4,1,1,72,117,15):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q1 hz hzn).1.1 (q1 hz hzn).1.1 (q1 hz hzn).1.2 (q1 hz hzn).1.2 c15
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q16 : Tb (F 16)∧Ok z F (5,15,15,114,199,16):=by
+theorem q16 : Tb (F 16)∧Ok z F (5,15,15,117,211,16):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q15 hz hzn).1.1 (q15 hz hzn).1.1 (q15 hz hzn).1.2 (q15 hz hzn).1.2 c16
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q17 : Tb (F 17)∧Ok z F (6,16,16,199,379,17):=by
+theorem q17 : Tb (F 17)∧Ok z F (6,16,16,211,439,17):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q16 hz hzn).1.1 (q16 hz hzn).1.1 (q16 hz hzn).1.2 (q16 hz hzn).1.2 c17
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q18 : Tb (F 18)∧Ok z F (7,11,17,379,812,18):=by
+theorem q18 : Tb (F 18)∧Ok z F (7,11,17,439,1140,18):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q11 hz hzn).1.1 (q17 hz hzn).1.1 (q11 hz hzn).1.2 (q17 hz hzn).1.2 c18
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q19 : Tb (F 19)∧Ok z F (8,12,18,812,2115,19):=by
+theorem q19 : Tb (F 19)∧Ok z F (9,12,18,1140,2096,19):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q12 hz hzn).1.1 (q18 hz hzn).1.1 (q12 hz hzn).1.2 (q18 hz hzn).1.2 c19
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q20 : Tb (F 20)∧Ok z F (9,13,19,2115,7894,20):=by
+theorem q20 : Tb (F 20)∧Ok z F (9,13,19,2096,7748,20):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q13 hz hzn).1.1 (q19 hz hzn).1.1 (q13 hz hzn).1.2 (q19 hz hzn).1.2 c20
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q21 : Tb (F 21)∧Ok z F (4,1,1,74,117,21):=by
+theorem q21 : Tb (F 21)∧Ok z F (4,1,1,77,132,21):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q1 hz hzn).1.1 (q1 hz hzn).1.1 (q1 hz hzn).1.2 (q1 hz hzn).1.2 c21
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q22 : Tb (F 22)∧Ok z F (5,21,21,117,202,22):=by
+theorem q22 : Tb (F 22)∧Ok z F (5,21,21,132,280,22):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q21 hz hzn).1.1 (q21 hz hzn).1.1 (q21 hz hzn).1.2 (q21 hz hzn).1.2 c22
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q23 : Tb (F 23)∧Ok z F (6,22,22,202,379,23):=by
+theorem q23 : Tb (F 23)∧Ok z F (7,22,22,280,378,23):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q22 hz hzn).1.1 (q22 hz hzn).1.1 (q22 hz hzn).1.2 (q22 hz hzn).1.2 c23
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q24 : Tb (F 24)∧Ok z F (7,23,23,379,795,24):=by
+theorem q24 : Tb (F 24)∧Ok z F (7,23,23,378,792,24):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q23 hz hzn).1.1 (q23 hz hzn).1.1 (q23 hz hzn).1.2 (q23 hz hzn).1.2 c24
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q25 : Tb (F 25)∧Ok z F (8,24,24,795,1996,25):=by
+theorem q25 : Tb (F 25)∧Ok z F (8,24,24,792,1981,25):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q24 hz hzn).1.1 (q24 hz hzn).1.1 (q24 hz hzn).1.2 (q24 hz hzn).1.2 c25
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q26 : Tb (F 26)∧Ok z F (9,25,25,1996,6953,26):=by
+theorem q26 : Tb (F 26)∧Ok z F (9,25,25,1981,6844,26):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q25 hz hzn).1.1 (q25 hz hzn).1.1 (q25 hz hzn).1.2 (q25 hz hzn).1.2 c26
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q43 : Tb (F 43)∧Ok z F (0,0,0,33,1085,43):=by
+theorem q43 : Tb (F 43)∧Ok z F (0,0,0,33,1080,43):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn t0_tb.1 t0_tb.1 t0_tb.2 t0_tb.2 c43
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q44 : Tb (F 44)∧Ok z F (9,43,43,1085,1919,44):=by
+theorem q44 : Tb (F 44)∧Ok z F (9,43,43,1080,1902,44):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q43 hz hzn).1.1 (q43 hz hzn).1.1 (q43 hz hzn).1.2 (q43 hz hzn).1.2 c44
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q45 : Tb (F 45)∧Ok z F (9,44,44,1919,6504,45):=by
+theorem q45 : Tb (F 45)∧Ok z F (9,44,44,1902,6384,45):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q44 hz hzn).1.1 (q44 hz hzn).1.1 (q44 hz hzn).1.2 (q44 hz hzn).1.2 c45
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q46 : Tb (F 46)∧Ok z F (4,43,43,157,1085,46):=by
+theorem q46 : Tb (F 46)∧Ok z F (4,43,43,156,1080,46):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q43 hz hzn).1.1 (q43 hz hzn).1.1 (q43 hz hzn).1.2 (q43 hz hzn).1.2 c46
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q47 : Tb (F 47)∧Ok z F (9,46,46,1085,1919,47):=by
+theorem q47 : Tb (F 47)∧Ok z F (9,46,46,1080,1902,47):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q46 hz hzn).1.1 (q46 hz hzn).1.1 (q46 hz hzn).1.2 (q46 hz hzn).1.2 c47
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q48 : Tb (F 48)∧Ok z F (9,47,47,1919,6504,48):=by
+theorem q48 : Tb (F 48)∧Ok z F (9,47,47,1902,6384,48):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q47 hz hzn).1.1 (q47 hz hzn).1.1 (q47 hz hzn).1.2 (q47 hz hzn).1.2 c48
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q49 : Tb (F 49)∧Ok z F (4,43,43,75,157,49):=by
+theorem q49 : Tb (F 49)∧Ok z F (4,43,43,75,156,49):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q43 hz hzn).1.1 (q43 hz hzn).1.1 (q43 hz hzn).1.2 (q43 hz hzn).1.2 c49
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q50 : Tb (F 50)∧Ok z F (4,49,49,157,1085,50):=by
+theorem q50 : Tb (F 50)∧Ok z F (4,49,49,156,1080,50):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q49 hz hzn).1.1 (q49 hz hzn).1.1 (q49 hz hzn).1.2 (q49 hz hzn).1.2 c50
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q51 : Tb (F 51)∧Ok z F (9,50,50,1085,1919,51):=by
+theorem q51 : Tb (F 51)∧Ok z F (9,50,50,1080,1902,51):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q50 hz hzn).1.1 (q50 hz hzn).1.1 (q50 hz hzn).1.2 (q50 hz hzn).1.2 c51
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
-theorem q52 : Tb (F 52)∧Ok z F (9,51,51,1919,6504,52):=by
+theorem q52 : Tb (F 52)∧Ok z F (9,51,51,1902,6384,52):=by
  obtain ⟨h1,h2,h3,h4⟩:=full_ok hz hzn (q51 hz hzn).1.1 (q51 hz hzn).1.1 (q51 hz hzn).1.2 (q51 hz hzn).1.2 c52
  exact ⟨⟨h2,h3⟩,h1,Nat.le_of_ble_eq_true (by decide +kernel),h4⟩
 theorem F_tb (k : ℕ) : Tb (F k)∨F k=[]:=by
@@ -1052,7 +1052,7 @@ theorem F_tb (k : ℕ) : Tb (F k)∨F k=[]:=by
    rw [show 52 + m + 1=m + 53 by omega]; rfl
 theorem L_ok : ∀ e ∈ L,Ok z F e:=by
  simp only [L,List.forall_mem_cons,List.not_mem_nil,false_imp_iff,implies_true,and_true]
- exact ⟨(q1 hz hzn).2,(q43 hz hzn).2,(q8 hz hzn).2,(q9 hz hzn).2,(q15 hz hzn).2,(q2 hz hzn).2,(q21 hz hzn).2,(q49 hz hzn).2,(q10 hz hzn).2,(q16 hz hzn).2,(q22 hz hzn).2,(q3 hz hzn).2,(q46 hz hzn).2,(q50 hz hzn).2,(q23 hz hzn).2,(q4 hz hzn).2,(q11 hz hzn).2,(q17 hz hzn).2,(q24 hz hzn).2,(q5 hz hzn).2,(q12 hz hzn).2,(q18 hz hzn).2,(q6 hz hzn).2,(q25 hz hzn).2,(q13 hz hzn).2,(q19 hz hzn).2,(q44 hz hzn).2,(q47 hz hzn).2,(q51 hz hzn).2,(q45 hz hzn).2,(q48 hz hzn).2,(q52 hz hzn).2,(q26 hz hzn).2,(q7 hz hzn).2,(q14 hz hzn).2,(q20 hz hzn).2⟩
+ exact ⟨(q1 hz hzn).2,(q43 hz hzn).2,(q8 hz hzn).2,(q9 hz hzn).2,(q15 hz hzn).2,(q21 hz hzn).2,(q2 hz hzn).2,(q49 hz hzn).2,(q10 hz hzn).2,(q16 hz hzn).2,(q22 hz hzn).2,(q3 hz hzn).2,(q46 hz hzn).2,(q50 hz hzn).2,(q23 hz hzn).2,(q4 hz hzn).2,(q11 hz hzn).2,(q17 hz hzn).2,(q24 hz hzn).2,(q5 hz hzn).2,(q12 hz hzn).2,(q18 hz hzn).2,(q6 hz hzn).2,(q25 hz hzn).2,(q13 hz hzn).2,(q19 hz hzn).2,(q44 hz hzn).2,(q47 hz hzn).2,(q51 hz hzn).2,(q45 hz hzn).2,(q48 hz hzn).2,(q52 hz hzn).2,(q26 hz hzn).2,(q7 hz hzn).2,(q14 hz hzn).2,(q20 hz hzn).2⟩
 end
 theorem F_mon (k : ℕ) : Mon (F k):=by
  rcases F_tb sign_one sign_hi k with h | h
@@ -1147,7 +1147,7 @@ open A156.Frozen (ownerShape htShape ownerLog shorten)
 open Finset BigOperators
 attribute [local irreducible] ownerShape htShape zSignHi
 theorem good_match {i a d : ℕ} {s : Shp} {l : Layer} (nd : Node)
-    (mean : (J i).B=110376 * nUsable l)
+    (mean : (J i).B=111848 * nUsable l)
     (hb : BalAt (project 120) Virtual.residue s)
     (hf : fits L (J i).b a d (J i).C s=true)
     (h : rtU 0x1000031af0c2a227b 0x1000031af0c2a2293 (J i) (F a) (F d)=true) :
@@ -1162,68 +1162,68 @@ theorem good_match {i a d : ℕ} {s : Shp} {l : Layer} (nd : Node)
     (k _ _ hb.2.1 h1) (k _ _ hb.2.2 h2)
 theorem rate_0 (nd : Node) :
   selectedRate 1 nd (zSignHi : ℝ) (Frozen.htShape 0) ≤
-   ((a156Sr 1 * zSignHi ^ (33848 : Nat) : ℚ) : ℝ):=by
- have hc : (Frozen.htShape 0).hard + limit 1 ≤ 1035582:=by
+   ((a156Sr 1 * zSignHi ^ (45778 : Nat) : ℚ) : ℝ):=by
+ have hc : (Frozen.htShape 0).hard + limit 1 ≤ 1132877:=by
   rw [Wire.frozen_hard_shapes.1]
   decide +kernel
  have good:=good_match (i:=0) (a:=7) (d:=7) (l:=1) nd
   (by decide +kernel) Virtual.price_0.2.1 fit0 j0
- exact rate_of_check (j:=J 0) (b:=33) (h:=1035582) (n:=11903423377) (d:=10000000000)
+ exact rate_of_check (j:=J 0) (b:=33) (h:=1132877) (n:=11903423377) (d:=10000000000)
   good Virtual.ideal_0 hc (by decide) (by decide) (by decide) (by decide +kernel)
   (by decide +kernel)
 theorem rate_1 (nd : Node) :
   selectedRate 2 nd (zSignHi : ℝ) (Frozen.htShape 1) ≤
-   ((a156Sr 2 * zSignHi ^ (29092 : Nat) : ℚ) : ℝ):=by
- have hc : (Frozen.htShape 1).hard + limit 2 ≤ 1110113:=by
+   ((a156Sr 2 * zSignHi ^ (32184 : Nat) : ℚ) : ℝ):=by
+ have hc : (Frozen.htShape 1).hard + limit 2 ≤ 1088739:=by
   rw [Wire.frozen_hard_shapes.2.1]
   decide +kernel
  have good:=good_match (i:=1) (a:=14) (d:=20) (l:=2) nd
   (by decide +kernel) Virtual.price_1.2.1 fit1 j1
- exact rate_of_check (j:=J 1) (b:=38) (h:=1110113) (n:=1188733531) (d:=1000000000)
+ exact rate_of_check (j:=J 1) (b:=38) (h:=1088739) (n:=1188733531) (d:=1000000000)
   good Virtual.ideal_1 hc (by decide) (by decide) (by decide) (by decide +kernel)
   (by decide +kernel)
 theorem rate_2 (nd : Node) :
   selectedRate 3 nd (zSignHi : ℝ) (Frozen.htShape 2) ≤
-   ((a156Sr 3 * zSignHi ^ (29137 : Nat) : ℚ) : ℝ):=by
- have hc : (Frozen.htShape 2).hard + limit 3 ≤ 1611789:=by
+   ((a156Sr 3 * zSignHi ^ (29706 : Nat) : ℚ) : ℝ):=by
+ have hc : (Frozen.htShape 2).hard + limit 3 ≤ 1572191:=by
   rw [Wire.frozen_hard_shapes.2.2.1]
   decide +kernel
  have good:=good_match (i:=2) (a:=26) (d:=26) (l:=3) nd
   (by decide +kernel) Virtual.price_2.2.1 fit2 j2
- exact rate_of_check (j:=J 2) (b:=44) (h:=1611789) (n:=12279884179) (d:=10000000000)
+ exact rate_of_check (j:=J 2) (b:=44) (h:=1572191) (n:=12279884179) (d:=10000000000)
   good Virtual.ideal_2 hc (by decide) (by decide) (by decide) (by decide +kernel)
   (by decide +kernel)
 theorem rate_4 (nd : Node) :
   selectedRate 0 nd (zSignHi : ℝ) (Frozen.ownerShape 4) ≤
-   ((a156Sr 0 * zSignHi ^ (8323 : Nat) : ℚ) : ℝ):=by
- have hc : (Frozen.ownerShape 4).hard + limit 0 ≤ 723836:=by
+   ((a156Sr 0 * zSignHi ^ (6044 : Nat) : ℚ) : ℝ):=by
+ have hc : (Frozen.ownerShape 4).hard + limit 0 ≤ 699039:=by
   rw [Wire.frozen_hard_shapes.2.2.2.2.1]
   decide +kernel
  have good:=good_match (i:=4) (a:=45) (d:=45) (l:=0) nd
   (by decide +kernel) Virtual.price_4.2.1 fit4 j4
- exact rate_of_check (j:=J 4) (b:=32) (h:=723836) (n:=1188733531) (d:=1000000000)
+ exact rate_of_check (j:=J 4) (b:=32) (h:=699039) (n:=1188733531) (d:=1000000000)
   good Virtual.ideal_4 hc (by decide) (by decide) (by decide) (by decide +kernel)
   (by decide +kernel)
 theorem rate_5 (nd : Node) :
   selectedRate 0 nd (zSignHi : ℝ) (Frozen.ownerShape 5) ≤
-   ((a156Sr 0 * zSignHi ^ (9962 : Nat) : ℚ) : ℝ):=by
- have hc : (Frozen.ownerShape 5).hard + limit 0 ≤ 723836:=by
+   ((a156Sr 0 * zSignHi ^ (7678 : Nat) : ℚ) : ℝ):=by
+ have hc : (Frozen.ownerShape 5).hard + limit 0 ≤ 699039:=by
   rw [Wire.frozen_hard_shapes.2.2.2.2.2.1]
   decide +kernel
  have good:=good_match (i:=5) (a:=48) (d:=48) (l:=0) nd
   (by decide +kernel) Virtual.price_5.2.1 fit5 j5
- exact rate_of_check (j:=J 5) (b:=31) (h:=723836) (n:=1188733531) (d:=1000000000)
+ exact rate_of_check (j:=J 5) (b:=31) (h:=699039) (n:=1188733531) (d:=1000000000)
   good Virtual.ideal_5 hc (by decide) (by decide) (by decide) (by decide +kernel)
   (by decide +kernel)
 theorem rate_6 (nd : Node) :
   selectedRate 0 nd (zSignHi : ℝ) (Frozen.ownerShape 6) ≤
-   ((a156Sr 0 * zSignHi ^ (11472 : Nat) : ℚ) : ℝ):=by
- have hc : (Frozen.ownerShape 6).hard + limit 0 ≤ 723836:=by
+   ((a156Sr 0 * zSignHi ^ (9187 : Nat) : ℚ) : ℝ):=by
+ have hc : (Frozen.ownerShape 6).hard + limit 0 ≤ 699039:=by
   rw [Wire.frozen_hard_shapes.2.2.2.2.2.2]
   decide +kernel
  have good:=good_match (i:=6) (a:=52) (d:=52) (l:=0) nd
   (by decide +kernel) Virtual.price_6.2.1 fit6 j6
- exact rate_of_check (j:=J 6) (b:=30) (h:=723836) (n:=1188733531) (d:=1000000000)
+ exact rate_of_check (j:=J 6) (b:=30) (h:=699039) (n:=1188733531) (d:=1000000000)
   good Virtual.ideal_6 hc (by decide) (by decide) (by decide) (by decide +kernel)
   (by decide +kernel)
 theorem owner_rate (p : Position) (nd : Node) :
@@ -1262,7 +1262,7 @@ theorem tree_checked (v : Fin 3) (nd : Node) : TreeNumber v nd :=
  Tilt.tree_rate v nd
 theorem signer_of_top (sk : Secret) (m : Message)
   (top : ∀ rows xs,(∀ q,(flowQueryLayout1 sk m).isTopQ q→ Balanced xs q)→
-   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027))) :
+   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615))) :
   FrozenSignerStochasticPremises sk m :=
  Matcher.compose sk m owner_checked tree_checked top
   (frozen_fts_fresh_fail sk m) (frozen_tree_fresh_fail sk m)
@@ -1306,7 +1306,7 @@ theorem topMgfSignCanonical_unconditional (z₀ : World) :
  allTables_orcT_mgf_le_total_moment privTop z₀ (treeCtx 3 0 [])
   (tree_faithful 3 0) (tree_fit 3) treeAsk_top_mem_privTop
   zSignHi zSignHi_ge_one (topMatch []).run 265300
-  0x384e9750066000000000000067 (zSignHi ^ (a156RowBlocks 0 - 382027))
+  0x384e9750066000000000000067 (zSignHi ^ (a156RowBlocks 0 - 381615))
   price_3
   (fun g _ hG=>(topMatch_lazy_of_goodn [] g hG).2)
   (fun g _=>topMatch_blocks_le_hard [] g)
@@ -1316,7 +1316,7 @@ theorem topMgfKeyCanonical_unconditional (z₀ : World) :
  allTables_orcT_mgf_le_total_moment privTop z₀ (treeCtx 3 0 [])
   (tree_faithful 3 0) (tree_fit 3) treeAsk_top_mem_privTop
   zKeyHi zKeyHi_ge_one (topMatch []).run 265300
-  0x384e9750066000000000000067 (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027))
+  0x384e9750066000000000000067 (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615))
   price_3
   (fun g _ hG=>(topMatch_lazy_of_goodn [] g hG).2)
   (fun g _=>topMatch_blocks_le_hard [] g)
@@ -1324,7 +1324,7 @@ theorem topMgfKeyCanonical_unconditional (z₀ : World) :
 theorem topMatch_mgf_unconditional (sk : Secret) (msg : Message)
   (rows : List Node) (xs : List World)
   (hbal : ∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q) :
-  mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027)) :=
+  mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615)) :=
  topMatch_mgf_of_canonical sk msg (topMgfSignCanonical_unconditional (fun _=>0)) rows xs hbal
 theorem frozenKeygenPremises1_unconditional (sk : Secret) :
   FrozenKeygenPremises1 sk :=
@@ -1429,22 +1429,22 @@ open A156.Shared (worlds works topError)
 attribute [local irreducible] Frozen.Wire.pack verifier signFull generate inspectBytes play
  worlds works topError
 theorem combine_counts {f t m r j n : Nat} (hs : f ≤ t + m + (r + j))
-    (ht : 2^133 * t ≤ n) (hm : 2^148 * m ≤ n) (hr : 2^431 * r ≤ n)
+    (ht : 2^133 * t ≤ n) (hm : 2^148 * m ≤ n) (hr : 2^387 * r ≤ n)
     (hj : 2^146 * j ≤ n) :
-    2^431 * f ≤ (2^298 + 2^283 + (1 + 2^285)) * n:=by
-  have t' := Nat.mul_le_mul_left (2^298) ht
-  have m' := Nat.mul_le_mul_left (2^283) hm
-  have j' := Nat.mul_le_mul_left (2^285) hj
+    2^387 * f ≤ (2^254 + 2^239 + (1 + 2^241)) * n:=by
+  have t' := Nat.mul_le_mul_left (2^254) ht
+  have m' := Nat.mul_le_mul_left (2^239) hm
+  have j' := Nat.mul_le_mul_left (2^241) hj
   rw [← Nat.mul_assoc, ← Nat.pow_add] at t' m' j'
-  have s:=Nat.mul_le_mul_left (2^431) hs
+  have s:=Nat.mul_le_mul_left (2^387) hs
   simp only [Nat.mul_add] at s
   simp only [Nat.add_mul,Nat.one_mul]
   exact s.trans (Nat.add_le_add (Nat.add_le_add t' m') (Nat.add_le_add hr j'))
 theorem frozen_joint (sk : Secret) (z : World) :
   let xs:=worlds Frozen.Wire.pack sk verifier z
   0 < xs.length ∧
-  2^431 * mass xs (fun g => ¬ works Frozen.Wire.pack sk verifier g) ≤
-   (2^298 + 2^283 + (1 + 2^285)) * xs.length:=by
+  2^387 * mass xs (fun g => ¬ works Frozen.Wire.pack sk verifier g) ≤
+   (2^254 + 2^239 + (1 + 2^241)) * xs.length:=by
  obtain ⟨a⟩:=Census.exists_atlas
  have layer:=concrete_sameLayer Frozen.Wire.pack sk verifier z a
  obtain ⟨s,m,r,j⟩:=shared_pieces_of_sameLayer Frozen.Wire.pack sk verifier z a layer
@@ -1453,7 +1453,7 @@ theorem frozen_joint (sk : Secret) (z : World) :
 theorem frozen_strong (sk : Secret) (z : World) :
   let xs:=worlds Frozen.Wire.pack sk verifier z
   2^132 * mass xs (fun g => ¬ works Frozen.Wire.pack sk verifier g) ≤ xs.length:=by
- apply Nat.le_of_mul_le_mul_left _ (Nat.two_pow_pos 299)
+ apply Nat.le_of_mul_le_mul_left _ (Nat.two_pow_pos 255)
  rw [← Nat.mul_assoc,← Nat.pow_add]
  exact (frozen_joint sk z).2.trans (Nat.mul_le_mul_right _ (by decide +kernel))
 end A156.Virtual

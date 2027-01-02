@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by zachfeemster-create from Layr-Labs/shrincs.golf 890e9092. Four 16-bit records per word, radix-9 roots, counted metadata loops.
 import ShrincsGolfCandidate.CamusA156.Signer.SliceAll
 import ShrincsGolfCandidate.CamusA156.Signer.Install
 import ShrincsGolfCandidate.CamusText.MathBlocks
@@ -334,7 +335,7 @@ theorem resolve_run (key : Key) (p : Policy addr h key witness s) (r : HasSalt s
     exact ⟨u,k.yes (yes j) (by decide),(safe e).trans i,z,v⟩
 
 def attemptCode:=rounds ++ resolve
-def attemptFee:=745758870+(4+finalFee)
+def attemptFee:=745760715+(4+finalFee)
 
 theorem attempt_run (a : Env h key draw witness addr s) (b : s.getReg .x11=w 0)
     (r : HasSalt s salt) (ok : HT.topGood h key witness) :
@@ -408,7 +409,7 @@ theorem task_run (p : Policy addr h (seedOf sk) witness s)
   exact ⟨t,Covers.pre r k,saved_by q (f.scan a.toSaved),v⟩
 
 theorem price : cost ≤ 840000000:=by
-  have g (x : Nat) (b : x ≤ 350) : x+3+751062181≤840000000:=by omega
+  have g (x : Nat) (b : x ≤ 350) : x+3+751064026≤840000000:=by omega
   exact g _ Unpack.decode.2.2
 end
 
@@ -547,7 +548,7 @@ theorem resolve_ok : Checked resolve 47543:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=129941:=by
+theorem task_length : task.length=128155:=by
   have k : initializeCode.length=182:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -671,7 +672,7 @@ theorem attempts (addr : Nat) : Boot.Attempts addr library task cost:=by
 
 def image := Boot.image task library
 
-theorem data_length : image.data.length=202344:=by
+theorem data_length : image.data.length=164864:=by
   rw [image,Boot.size,Passage.total]
 
 theorem machine : A156.Bounded.Machine image:=by
@@ -800,14 +801,14 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59773+w₀.length
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=189714:=
+theorem program_length : (Boot.allCode task).length=187928:=
   (code_length task).trans (congrArg (59773+·) task_length)
 
-theorem signer_bytes : image.byteSize=961200:=by
+theorem signer_bytes : image.byteSize=916576:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 
-theorem budget : cost=751062420:=by decide +kernel
+theorem budget : cost=751064265:=by decide +kernel
 
 end Close
 

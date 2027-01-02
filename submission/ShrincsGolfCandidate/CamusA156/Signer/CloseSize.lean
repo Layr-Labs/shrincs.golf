@@ -1,6 +1,805 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Signer.SliceAll
+import ShrincsGolfCandidate.CamusA156.Signer.RolledEncoder
 import ShrincsGolfCandidate.CamusA156.Signer.Install
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 79456abd7d307320327366439851d27982525ecafc6bb392b82f320a7ff46a48
-camus_math 33495 "s=RQ.mxThwrZkQ&PJ#3XjK<T3@aa=i136u[trZ!@ID1JOe2Lhsk)47mSzIa$,Ca1C#TKvo*4OvG3jrO=ha2Y@s!Z)R94@lb]!5cFB23(|VonbkIOewWcsFE>xRDbirc^0ellXcl9Tr|EZgq(Q$vxz6n:YO+gt2!C5S<H#QrlbPKt@OYq.gu4BR+dXw#__S#%grKk1k)Ld4U&HieUuoE,R,Gqq;*4dMIuYqy*N,8x8eNt+V5Y;r(7nR|s0+X$zppPH3+%uL2sj;KdvWQ@DT&[8Xadb<O=FR:M|eva6g[w0f3zN&fCwb|3ZZMMX+ix*tLVhA*:_12=S5Zcy:DshaxEvP)uddD?(K(8wFgUJxD_2aUtoWLT*E^!r6EvXnC7dhQ1d]wnqF)|o&bN#xp0tJdlNjB;8V@DalZ,*5LkhDvg#r17h=sR:$2BfUe4LD#WMoW%KTO2(kqZVb4AR,#Gv>*2.|k.hRe]YPKCbjGk@^SjzgFjOMd6R&z2ED_K|*xrT!#)X%(Ztp6v)]*FvOj)(j7Ii4u74^96dsOTc^GcfhV(hun7fqw6G0|_Lph=soM3^T>^&DKjm*LjZ#rsR31PV;NnXK#>>C@.=eu,EaN|)>o1M$[Sn+Q#1tX^gHpF%pWNJs(2$B==ViO37|@l7R.*U]$(7cZ[gm%0;NYZkh6X>JXSu%MPVS#rr*>A+;N9fDSqZ?B+c@<:!tJJUq5U]N)y[w*Q%VYk*cOEM0tDeB6&bXcBG0!O59lfH[2YtBm1*H@o&!xK?x+%^bp7Q+lWrbKX=%^sglYcjbn29?]+pZVoSxhSR!;HdC??g<U,p#@ghwN3i?#yT&<L%(yvJW|)Yu9kvOcHta2(17(A$$[Vds:GU+[=2>gmIrbd;5MEQwytFSZy%,F:8x$Tv4Zx>r<?u4g]W+ufJ#>?gXeHs$yj8UmKA1o9MBJd&>wEOB3A@9*jfgWeo5;&&UaMRR&*gV^^MIvW7tM_IYJ!sbKhpobf9guaCMH?41+vqmaK00Jhxm0C*0ZdZ4!H+8;T^nCLUQBL7E?e6&Dzh.!t^N4Tr?<VYGQYruZOD;+#FlS$,652Kiw2>CDeQSMRh,r>)EWhe@v23@I62uc_^2b:Xa1FghXjpyW1^V.Lu^V9aGPvzG^!5A2tBChrjuMj_A$6ppa6<:x,@e+5k!bM2Wjbp4BZ@()=o2E:yY.W[x4o3UBz09nPvlp?fZT.n&$QEKj(Ap!X%<)b).fMg5mR)Kt6)wdP.2q6Z@gIJueI]?r.Xy*5B+8A!HdDJWupFF6i4@.Vp0G025B%i4^cVegI6A]to0N+&W7fGp1*:&7BhYL6|2OJ:Jmss_V@X6gvcgeE;+s8MgG:1P5Mwa:+:$]q^DhAPBH7dI^8K3p@dba#2?cOFBTRRX;gS@HSj!%(5bhx<jK2*W<o&S8++#yN7l@ps_k3s#%jdNgk!5zHtH5%&wkeQeYOv9^<ie*QAAedvv%%@59AgJw61#PkBDMfJk47n*wriQp(&z=&VUbkzOgOV05WI:GahZb!fEbV]le<FhV*6k5**3GFLqzP9Qd^jL!V6B#5*Tx0(>emOM*@6^)#+XtsC@KMY%r&Ue]Z4Iaf,$D0OC%m)lN8wO5oSg(1AD|4;_QAHwbN47x$fMG<4P5JK<5<|ux84kim+Pfg;4VPir66ebKhXC]$6m#A,^,_61e45(qG+cj9dyeZE8e9,6Z*f?)Ny:=oktbxB=|XZTA8=p*8?nQ_!]o2=:(W,mPp[[OoMml_e*QQ$|M5]RTWf0SV!kb7cEH2C6C?m<eXx<e&|TxkS8q)Ay;@mcTXoan6hR4vb]4cU#DT0qbB+.)I5>sB_u_5H@e,2XLzQM]W#XCAHyi_S:Er[Fd2,Q:OQW#QWg#xb4DV?g.z4AegVYuL&e$9kMa>Shia,tz%c=W!p[TOz&fb?Ltk|x?3;,bSVWcEly;*i+EVNun%%bDt>nuA].sqbCO1_j@sr_=uLs.6*Vf@8@Jk)*]Z:Zn,#^WTAbx]S|iZ,Uooffbz#rFFFuF,Ro_8@kz)Awu)nRY5waw]rU%y1j3&;6vbmdjLa[|[6Wsu^sLq1G_%UEdcqyST]jc<[^K9?L;PM9D8D*ab[]#05hmV?bA12=ZBV#^rQ=5HSCMdL)*lUOQ:3[<y8:n>w9W;&xwX6H)5ETxCG.3Xb4PbRfr=O:dLJ!_d.c]q8@X1J3phG$FXDWUm<=:3!_JFB^$3dpE7%Z6T?M<^YH|[<UmwlHcwW,XK5.N$j;ouPmCr;FtdWX)qFZbUbE)GR3KB*oi1G!DBD&#Y^D^2FAf6H)gPlq9,S[wV>@N;nQE5NbJ!tLX#dKV%.96rFjj#bL8LG)B4G+,tAv(s<:iXKr|)aifE3ofVYpA8?6VNZ)!TmDRa$ZV1tT@8+@Vf;||e,XWs(M+4W95t6.#cB[w@C.fykzfAt)QkmlVG(0>&fV*^*7!V.lE3ZidigS[u;cqpr6%^c4(5R=3p]E3d.aG2[1)L^@@@zBU;=?rU|_Rgb].$Aqo]bAmp5fLO*;%L>Mxr>fAzO?8.r8,gu)]9G:99+>5potQvAQQSbIrBaD^H():#+i^ADNBI@<kW1Q<9h9h((,.#&Mq>5mkrIBLT,wAyjzm=(25#A0OehZ9iI=_K5@q+ux,YeH*l+%Z%9Jn@]uuKAkQ5+3hh>=9%wbhPh:fsfoQ5X9S%6w7w$>w*b;$!%mrdhPF.;MYk!:5m!*$kv)qG9ZZ1O|*XdX@,HCKgX.mdozhp:WKf*u))_X4mh.pXmKLql0|e)4#RZMZ8]YJQ<:euI^=0Px@a1Y(EMh!g=f63ATa^UkayxNbj7CcT;A.c4m]L+;!g|zfjGO),=D]P<A*c$WqKN|B^a8.ZaNj=EQFZ>^^3D;f[nZVHu?kU]Fr+)N1p8LDnTP8NlJ8cH0Hxne*l>iWHD#$5tF4g:+&;dESMqv_G0A6T|mTXUnecga5bTrH!PWITy;<G.bkZ6=5FeWr=e!_J.)CV#Hf,U&S.d%Thd?UA)cmV0If(rQN+EUp=GuH.X+jFXswsE;w8@x6:qev__YRoi2@#cnvFc^v?X[DP.dZXJXn^jw;#H_8!QF;),#!2995|ggTO%*aCKf(^n1H^qV.d^D_7%+]R+16FZNI_0vTv.]QJ]|(PXjvZ:x!GTQqeM72X6|t,4Xc7la3j@!u=&^eM:ch%c+=C)sIfR<[%@j,)v9Wj.a)w#F^3O#El^F3eR_P.c:t(O*nlVAi*_8Qq]yRCv!V(tg[lx:)[S$g:c55[3)$LlB4w?YnHgp[Wt1_k0]1pYO4k.nUW(p,mN7:p4H&E7%FB1R$T;ZvQ__vz;^]^=<LWQXnoq2a<M8#[c[&50E%80!AgUMzmoujvVhi2^[98ZjSI?:_g!bSbgk7fAnO<KvYV;FY|!@,xe9;ka@b*2?(P:8AAT10kAZb=6aMF<7LusU&PbkcI:Mq@xrw$7Gzs6L;G*V1%N$+cdZxxqc%Xl<_P_3#WaTgXdyw@JjoRdPaqOsO,_HW!v[z|y1LW]c!baH6[XOO=6.O&w3MzPtmw?)j2;S?RvtR4bVf,H5PGlM?pl@I@jqpm@,&r=CWqXa7g92XYM+AQ;N%WnHdQ]BBVRjYOWuArAO^(]!csNY&hD)X*e],*ZGrA,RtPesHmrgjSajuY$3fuhbysB%E:9$y?EB#Ip546As.qEeD*^@dulrQ8BKGyOu84]Tp76;,uZ^a6$4bGF<Q0i_$,pfrJ)Sm]j,4V,<7aYl[K3E#2Wm6uhOA!ipC^l*lS(7.o*E#vlj_L@!VUD!h=wXs!lxWW;tSdhna:N[bV1+8+Ulu,+2k(P0:GZ5R@S0E;_poJL8jlKr]84IJ&,5%kVI?11;TIKYt|L9#O*GyqX%yg:H5z>Qg1mr8^i|:s(3!zkjW>VJ3d=GETRKvimKnxU%b$c@hd1cUW^.tuUeXm=$IZ:H.M$h2EHX0e4uPM&s$oIE#qY7VzW=ctwj7.5?Tk&rQDv(Mb].*@m@J_d[_2e2PV*@544_(cWqp5Q)l1;Mog^x2Bj^wTw%kf=|Ptfy2lEmdJ;DB>,lIUJ5>w>Mo&$FSrkt%$|E]?T*]vC0$60S]n2HO=g41,nN8&xa9%,pAaEydCIs0b_02o|,4lFcR#Fr+phx23No<<18R%yf@<(e95t,wk&f)_qQTFwR)UJ.qqYfT(c1=5bOWh]s>=$+vlQ|.#G[j_]?mESUVCDYlL&Us(aoqU#q_zxI^eRPxdYR.%tot!Rcio036FA^rF#z@a6(T6af5USIRU#1>c[ZBXr0D8mw)%+7KfRhw$6Gl@5+>3:KNl5vb4;8tWQWWQHKAEIwJBk*tG@Z>U.N8V#CDdoN2hHTCpW*FR;h$HM_U4:tolT=x(xVNhQ6O;t&!dq)WHLgIeL]!VoD1C7(!byX|yM.vNO(vZ;kIYA%J^R^cwKV5oP[E_borDW$&)uJ0e?MtlE8*>|!Z|n.oL|H4ESBYtI&es5$@|g2(:@bp+5WZkjzwSVb2W]lV^s[lZ>YNkq>Gbv):d+>t|>7%68E,be#PIaovKO8zjrnwqPH:xHHDX5[<>=z[Bvii!=IsLl$pv>Ekw*#g0&^W>|Isc.&>c@gV=rP,2fl;Wh,LE5%(B$zcl0)dQ.;(gEb!Y$)o&*@!jRh39;k)rzsaf[>73<306FfF;7=Ld@A?G|t_A[G8_G^g!Lp4|l$@ugfUN5GznqNflawJdYPVrL]=2xcMj#P|u%?K]xVfLNr9nR*UpFxAWqeT7YHV?j+YWVK&YCDgjR^090ehl07vqpDn%*sd]X%zGH+aI%36Ok2]K$OzNoW,=eQ7tg8;lP]f!WBDM%4xNj>W9XOW1MIO2;:>1e4QNsA^cl.#_gt;ooq4;LiG5JX1:]k)SwF!8J3n:H3qLM*66fGs(uwZZ)_R0)Y9xi9OxMKyl]f2bCT!,#jTKXV=@w3?*bf^WPWtwX4QC=NQVGDIifpmil(oK^e)TbLi>G963*<,*NwjJzB3@b+Q*6Aw.bJQj&<xwW(j9UMSF$MVi.mbMwkiFYw<Xo]p(jHP[O1,z$8Qdz[|QxI4q4p|Nt:2i1yZbdRV=gHcFyVy&?z&B[RvQAVBr=4x=N.q,VVt:fl||S]fV%4(7FG5[QtyH@8mPs%7ui,KvJ5|K|Ff#s]C|5&+LG,XXHW%ZxS#lb&7lkY5WDpp;&vDqwr1S%wEW!rbmwtl)u<:BDnwq1W)ff3naCBcRGx2P=]6dh5DTloH@]M!Y#lL^1$h,C6USQP+%5Nt^^e2Hv,^tPErENHOS0V%Uta6B).Vb_mB2<=<a5H_q>&u#q4Le=MXJp$VM<S,s&&nINe]hW24bA_zxdDLzH*,)vPXbHMeXe$(ax36Cy3$E+RSl3PanTKAvRdwJ?pfmHtbnY>:2bbaFdL2o7ua8:Sp@ITz>14M!wx*@_!<h&yPHmwI_Tcp?QKHDK)bTF9Z:5mDxF6=3vzBE<9C<)ZGYTv&l@Ubj61[hw_on>,BjAOY3GA*4(I:Tqias_4YgCmH#C)(SiR!VuTWh#toQtjdT(r)Kk2xXzk:_+f160==P@S;oo@7n:KyU%>>zlv)qKbeXxN86JBzAWYy2KWx|k_E4j:v&un#!3n^PoFw+a6uYk=jQPza?)+Lnh@$I>4Zq%lB]J:Lqn[62lr*JCjneN=Brk.BP5UN8v@$TL=s>f8$EW2Lq2tu9oQ&=F9_CHf;n$J?Eq)j?.iE2#Yi[2s<U>*+Dzf%7R7SWS+us#pt)OH8udfSpM1ar+=2(C&?5J?41_Mv)A<cO<arwxY8^pE(%sDE_$%j*L;R?B66udi=Bq[&!qAy7dGMZtB9#h6;MX+H.OWyWFE>*xLB1kUNJ#lfCJn9=#xKM0BpU=)%Jd:?knJJDYf]Z.D8!fcgQ2]ANb.=[Kcj(%L!!3r:hC!_s$=7+CvX>>Fw^T|uMcsDiiFouX>j:9$B!|Pc*9!iEs$ooW06>*D^tmSUIGu;qDOgILY8_*wiqSAtaXy;6OPMC:,44_9vy@!LOJ$8B99RZw!0Zqi;OD=2ivk%<9;sr9BM?OW6MB^[fedXn2K$184SUyO),EyIGtF?@ZN?Ak^V*EN%rj<JkL^*EuYTc%L^?,?Rt&Y*m8Ep*(&i+_O*9H9sv7WTm[<^wdXoBLAYwOfX%BT.;5Dc_X=;D%8L8,h*1<PE,1]8?r|1o[J19_cg|w&Dj=7h,Zhv.e;&DVh5bSV*X#EAn$H|X2TlicE%r2vs6A7D>(l4xQZ.Bee*QO71i&@NYdy.D8m^4df6R6UPiE>_s@>_K<;MtoBa#7Y4#naPr8w,ap?1UwTMvSHwn4>zg?Kc;bU5rzgq>luZ2.W57,Z^S0bz6V*pCyl2CVs%8;tXC&1#X(mwo(Uq<)^9OhQ9tfXF_xL,J022k#d;&+U+M?Ty7UntJkDh1kZCrr[r|n5.AW*ZcuCz$3gPQCUaBb+caLAN6cLr3Gsz3864pfIsLi;!e(_;0EOTLXsnnb4Dw.3?IGq8*LCm?d7.!tItXsan<1mh_)m0Y(^pR]LC7u?IX%)7nG,QJB7gT_@*b+YeGP|dIyDITPiUm>gmM$(uc1kwmKrC%Hdyg0LwYtKMD&mI>s[*[l$toWZ6pYR)M6Bce)YsV2QhjoePHrXbl)rh0;ZOc_||#D3c&d:ml_+lm7J;^sDYEW3]?[wXcw7ysj4QsfA<*.:$]:Mk,:PN?1pC|YB:MB+.:|w4<Q_V3^5XwWoy5qrfK)z_T6[y;yxWEV,ZdEs9d,|W82kQY173>X!R.ZAmaCGm6k&y7O,Y%fAJwDj>Wd!hc=5YHHXMUF+.yB33To%4]poo5bN87nK(u(+THlbb1HHsdb||0vuCwcDCQlBq#r5wCfS,qfQ0t&AboNNBVgb0;=!>e<^plSj#p8:]adnd!gBPH97,ff^B$oQx(2jX9(*AHcf>ps+VKgM8(0G)Aq(5+1ddz%@E<kON_cPkM4QG:?mcVJN7*^BpF|zueC0t3b[Hp*ImEscF,ykbM1BIK)jGllKNF730.!CMn(nW9HnYc^<c$e]RUnl:uO+xE8pKkV=>8X0kYH3KChTI4N!tb])Kb5gxM53783>fhi!a%VETrt+:+W[NQ^zOrJg*I[WmZS<k,LbqO_tK1<>Cybo$Ws?B9kT=ie5.Vj!$@b!HACLK8r<JE5xFG[;fPuQIOx|t84HEDyo;#!IT[+GG$af5dfki:22@Sk[T;H8D!+e,;WU19blN|:6|OxL,]P]@V:Q_),$_H^%5eblEx#In]Ft,R;aI|@xFK=GJ!N_o..xhGvvEcTVlm?I4etw[iG)K<ci1Pi6(8pGa);jFG7CW]|Xjl1+GSx+3(DmW6bg=gmsK9stm8<hQnq@LD]drk574b7XL@C?CjBI;pI&uq<a6Z6yVvpAnn>sI,|IN]dhBUa>:+psYjF!agL.a6TB:]k=Y,:sk8,G!Q@p%AJ^n4dPR|U+7tR<iq:ql<jijNsx5![G3lTa5>W0bZA=&bOqKz_>I,__Guobd#Bjl2kIt<|vDf9e@=VT*aL9(^F#iK;5JEc%86|s:19tOZ=hroUhuHj>YWmAZFudERlP.M&oOg).8,G6&lqnJZ*GgV?,0^R_T^%eMV&nW&F4it)?0GUgZlyTgKS9STD8tX<*;N9%[ga*L<u==iwE2YLH&KN$D8Jg$vwfCb1=*oBh:,mF^a(3bURr4CNXhh$BuMGG$69u+K&sYX+NKLEm<4DHFwWfQFY<w[Z5LH@j]^HNJ8xe[[p?uq$L?Q&=%<sfUdR@J]s7^8NnJqfEF]XDr0%,jvPyoyI|b251er=q@0JZ:+.U([H1NcnSzkHYwyzUg.2L1qECArqm8[0x;h0lG5=pgJwqaF!8vtBWA%;H$^uAjmkiVqd?b7hJFkijX?Lc>bt,Xh,uO?,Y@C,r]o6w.2W+[VQsa:+8os_RVxtV[82esT54a4+@qhS2Eet|3E0E;yjw:*xz>Mq)[0+f=5:BD5:@EJVyh9Gq)+!@xCVfg3xDmbgR@McbC(iKVe6OVEaRtZcWVrT8B;xDGkhuJ1_YKj6GExhXn?8FVb5Mr@I[:LAbukO$X:B072>7Je8&9)Mxy:X2ws1og2)T]BRJ3qIjFy+D>,_>^Kc;FB*wtv^op.n2B9&WB<)u%N*RtaOeuwpVX=49H2BD!0q[V2vnBSml*@J15(D(Qtw85)Awt|KhfHgB(xx4%7,R]Z.?K5cx@lgy_26+^u7g(l(5woMdo2u@d])m!&l2FV:(d)M1jn.;5Hm7&bJb*lX90%k^wFj7J(Q9EF4*anr(2!1j%;A?&a!Yh|KjxMH.dE9;TbL^2rr|OqX1xO7wshKVjiKbOkJvOoWxv16Kqq=!hkLg]zv>YtXfmyKS;SC?hDg<I*c|TE|tw^4g[G65#haf6=pfd4zZmqgeS0uw+j?EO1nBDrVSxy$AgWIQg_kd=8sR1rUe*t$>@VQz3[15?*Aub+iGoikTw=gRB+y^g[UJ^@$t%R[=K9%CW8)Tol1%2c!xZ4>+k^JTVW=XRn(C4Xs?y%q5e#5gk>@@ZF;C.GQSc!8)1IwywXf&c]UPJ9:6zBU.(yoT,"
+
+-- ShrincsGolfCandidate.SignerCloseTask
+section
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+
+open A156.Images A156.Assembly A156.Early.CoinsLift A156.Bounded
+open A156.Frozen (signFull)
+open A156.Trace (play)
+open A156.OracleCost (signBlocks)
+
+attribute [local irreducible] play A156.Frozen.Wire.pack signFull Riscv.execute evalWithAnswerFn
+  log A156.Paid.blocks
+theorem machine {im : Image} {body : Code}
+    (sz : im.byteSize < MAX_PROGRAM_BYTES) (code : Located im 0 (program body))
+    (sim : Implements im body) : A156.Bounded.Machine im := by
+  have facts (sk : SecretKey) (m : Message) (h : Hash) :
+      let r := evalWithAnswerFn h ((candidate im).run .sign (sk,m))
+      r.cycles < CYCLE_LIMIT ∧ r.compressions ≤ signBlocks sk m h ∧
+      (signBlocks sk m h < blockLimit →
+        r.output = (play h (signFull A156.Frozen.Wire.pack sk m)).2 ∧
+        (play h (signFull A156.Frozen.Wire.pack sk m)).1.length ≤
+          calls h (machinePrograms (candidate im) .sign (sk,m))) := by
+    obtain ⟨t,c,run,price,output⟩ := sim sk m h
+    obtain ⟨time,blocks,ok⟩ := metered code (first_pc im sk m) run
+    obtain ⟨tc,bc,oc,nc⟩ := observed im sk m h
+    refine ⟨tc.trans_lt time,bc.trans_le blocks,?_⟩
+    intro low
+    have fit : c ≤ allowance := price.trans ((Nat.add_le_add_left
+      (Nat.mul_le_mul_left _ (Nat.le_of_lt low)) _).trans (by decide +kernel))
+    obtain ⟨ex,mem,cn,_⟩ := ok fit
+    refine ⟨oc.trans ?_,(nc.trans cn).symm.le⟩
+    unfold Actual
+    rw [ex,read_eq mem]
+    exact output
+  exact ⟨sz,fun sk m h => (facts sk m h).1,
+    fun h sk m => (facts sk m h).2.1,
+    fun h sk m low => ((facts sk m h).2.2 low).1,
+    fun h sk m low => ((facts sk m h).2.2 low).2⟩
+
+end A156.Sign
+end
+
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Flow A156.Frozen A156.Sampling A156.Digest A156.Trace A156.Paid A156.Window
+open A156.ScanRefine
+open Pack
+namespace Scan
+
+open A156.Codec (CodecValue)
+variable {s t u : MachineState} {z : Answer} {d : Dead} {tar : Target}
+  {r : Salt} {n i : Nat} {m : A156.Paid.Message} {h : Hash}
+variable {j : Nat} {p : Position} {l : Nat}
+
+variable {P : MachineState → Prop} {task : Code} {attempt : Attempt CodecValue}
+  {fee : Nat} {y : A156.Paid.Log} {out : Nat ⊕ CodecValue}
+
+variable {sk : Secret} {im : Image} {firstCode : Code} {cost : Nat}
+
+theorem Implementation.machine (ok : Implementation im firstCode task cost fee)
+    (sz : im.byteSize < MAX_PROGRAM_BYTES)
+    (code : Located im 0 (program (whole firstCode task))) : A156.Bounded.Machine im :=
+  A156.Sign.machine sz code ok.implements
+
+end Scan
+end A156.Sign
+end
+
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open A156.Clock.Local.Data (word_read below above raw raw_eq length_bytes)
+open A156.Assembly (candidate)
+open Compress (toHash)
+open Orchard (Static)
+namespace Boot
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+
+variable {sk : SecretKey} {msg : ShrincsGolf.Message} {book rest : List Nat}
+    {buf : List Byte} {v : BitVec 256} {addr : Nat}
+
+open Orchard (header headPrice)
+variable {task : Code} {fee : Nat}
+
+theorem machine (a : book.length ≤ 22998)
+    (b : 4*(64000+task.length)+8*(2466+book.length) ≤ 2^20)
+    (valid : Emit.valid task=true) (checks : gates task.length=true)
+    (cost : fee ≤ 950000000) (run : Attempts (baseOf book.length) book task fee) :
+    A156.Bounded.Machine (image task book) := by
+  obtain ⟨lo,fit,short,n,sz⟩:=sizes a b
+  rw [← addr_of book task] at run
+  have sim:=implementation (im:=image task book) rfl lo fit short run cost
+  exact sim.machine sz (Emit.faithful (all_valid valid checks) n)
+
+end Boot
+end A156.Sign
+end
+
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue)
+open A156.ScanRefine (saltLo saltHi)
+open Dispatch (Interim rounds Complete)
+open Scan (Report)
+namespace Close
+
+section
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
+attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
+  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+
+abbrev Safe (s t : MachineState) := Same s t 4096 124672
+
+theorem safe (x : Stable s t) : Safe s t :=x.low.sub (by decide) (by decide)
+theorem safe_output (x : Mill.Frame s t) : Safe s t :=
+  fun i l b=>x i (by omega) (by omega)
+
+theorem saved_by (x : Safe s t) (a : Scan.Saved s tar dead msg n salt j p₀) :
+    Scan.Saved t tar dead msg n salt j p₀:=
+  ⟨a.toContext.copy x,a.toPointers.copy (x.sub (by decide) (by decide))⟩
+
+structure HasSalt (s : MachineState) (r : Salt) : Prop where
+  lo : rd s 4104=saltLo r
+  hi : rd s 4112=saltHi r
+
+theorem HasSalt.copy (a : HasSalt s salt) (e : Safe s t) : HasSalt t salt:=
+  ⟨(e _ (by decide) (by decide)).trans a.lo,(e _ (by decide) (by decide)).trans a.hi⟩
+
+def finish := Crown.code ++ RolledEncoder.program
+def finalFee := Crown.payment + 5056661
+
+theorem finish_ok : Checked finish 47535:=Crown.checked.append RolledEncoder.program_ok
+
+theorem produced (env : Env h key draw witness addr s) (r : HasSalt s salt)
+    (a : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (v : HT.topGood h key witness) :
+    ∃ t, Covers h finish s t finalFee (play h (upper key draw.pos.f3.val).run).1 ∧
+      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2738=
+        A156.Codec.encode (Wire.value salt draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
+  obtain ⟨u,m,e,b⟩:=Crown.run env a v
+  have q:=r.copy (safe e)
+  obtain ⟨t,d,j,k,y⟩:=RolledEncoder.run (salt:=salt) h ⟨b,q.lo,q.hi⟩
+  exact ⟨t,m.post d,(safe e).trans (safe_output j),k,y⟩
+
+theorem match_finish (h : Hash) (key : Key) (draw : Draw) (w a b c e : Pick)
+    (salt : Salt) (x : Material) (eq : x.saved=HT.record h key draw a b c e) :
+    play h (Dispatch.finish (renderWith Wire.pack w) key (tableTop h key w) salt draw (.inr x))=
+    ((play h (upper key draw.pos.f3.val).run).1,
+      .inr (Wire.value salt draw (HT.outgoing h key draw w a b c e))) :=by
+  simp only [Dispatch.finish,Frozen.finish,play_link,bind_plays,play_pure,Orchard.witness_run,
+    List.append_nil,eq,renderWith,Wire.pack]
+  rw [HT.outgoing,eval]
+
+def win : Cond:=⟨.eq,.x10,.x0,by decide,by decide⟩
+def resolve := fork win finish []
+theorem yes (a : s.getReg .x10=0) : win.read s=true:=by
+  change (s.getReg .x10 == (0:Word))=true
+  rw [a];rfl
+
+theorem no (a : s.getReg .x10=w (min i 4+1)) : win.read s=false:=by
+  change (s.getReg .x10 == w 0)=false
+  rw [a]
+  exact Bool.eq_false_iff.mpr (mt beq_iff_eq.mp (mt (w_eq (by omega) (by decide)).mp (by omega)))
+end
+
+section
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
+attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
+  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+
+abbrev Policy (addr : Nat) (h : Hash) (key : Key) (pk : Pick):=
+  Boot.Frame addr library key (eval h (canon key 3 0)) pk
+
+def Result (addr : Nat) (h : Hash) (k : Key) (w : Pick) (s t : MachineState)
+    (out : Nat ⊕ CodecValue) :=
+  Safe s t ∧ Report (Policy addr h k w) t out
+
+theorem resolve_run (key : Key) (p : Policy addr h key witness s) (r : HasSalt s salt)
+    (ok : HT.topGood h key witness) (c : Complete h key draw witness addr s t r₀) :
+    Realizes h resolve t (4+finalFee) (play h (Dispatch.finish (renderWith Wire.pack witness)
+      key (tableTop h key witness) salt draw r₀)) (Result addr h key witness s) :=by
+  obtain ⟨e,b⟩:=c
+  cases r₀ with
+  | inl i =>
+    have f : Exec h [] t t finalFee 0 0 :=Exec.nil.relax (Nat.zero_le _)
+    have y:=finish_ok.2
+    rw [Dispatch.finish,Orchard.witness_run]
+    exact ⟨t,(Covers.nop f).no (no b) (by omega),safe e,b,e.frame p⟩
+  | inr x =>
+    obtain ⟨j,a,w₀,w₁,w₂,w₃,y,q⟩:=b
+    obtain ⟨u,k,i,z,v⟩:=produced a (r.copy (safe e)) q ok
+    rw [match_finish _ _ _ _ _ _ _ _ _ _ y]
+    exact ⟨u,k.yes (yes j) (by decide),(safe e).trans i,z,v⟩
+
+def attemptCode:=rounds ++ resolve
+def attemptFee:=920126714+(4+finalFee)
+
+theorem attempt_run (a : Env h key draw witness addr s) (b : s.getReg .x11=w 0)
+    (r : HasSalt s salt) (ok : HT.topGood h key witness) :
+    Realizes h attemptCode s attemptFee
+      (play h (Flow.attempt (signer (renderWith Wire.pack witness)) key (eval h (canon key 3 0))
+        (tableTop h key witness) salt draw)) (Result addr h key witness s):=by
+  have k:=a.top
+  rw [HT.bank] at k
+  rw [Dispatch.reference]
+  exact (Dispatch.run a b).bind (fun t v f=>resolve_run key k r ok f)
+end
+
+section
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
+attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
+  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+
+def initializeCode := Unpack.code ++ (li .x11 0).reserve 3
+def task := initializeCode ++ attemptCode
+def cost := Unpack.charge+3+attemptFee
+
+theorem setup (p : Policy addr h key witness s) (a : Scan.Ready s tar dead msg n salt j z) :
+    ∃ t, Exec h initializeCode s t (Unpack.charge+3) 0 0 ∧ Stable s t ∧
+      Env h key (readDraw z) witness addr t ∧ t.getReg .x11=w 0 ∧ HasSalt t salt:=by
+  obtain ⟨u,r,b,e,m⟩:=Unpack.run h ⟨a.toDigestWords,a.yy,a.idx⟩
+  have f:=Stable.write e m (by decide) (by decide)
+  let t:=(li .x11 0).next u
+  have g : Exec h ((li .x11 0).reserve 3) u t 3 0 0:=
+    Pack.exec h trivial (by decide) (by decide)
+  have k : Stable s t:=f.trans (.of_mem rfl (fun _=>rfl))
+  have q : HasSalt s salt:=⟨a.salt₀,a.salt₁⟩
+  refine ⟨t,r.pre g,k,⟨?_,b.copy (fun _ _ _ _ _=>rfl)⟩,rfl,q.copy (safe k)⟩
+  rw [HT.bank]
+  exact k.frame p
+
+theorem task_run (p : Policy addr h (seedOf sk) witness s)
+    (a : Scan.Ready s tar dead msg n salt j z) (ok : HT.topGood h (seedOf sk) witness) :
+    Realizes h task s cost
+      (play h (Scan.tries sk (eval h (canon (seedOf sk) 3 0)) witness salt (readDraw z)))
+      (fun t v=>Scan.Saved t tar dead msg n (salt+1#97) j (readDraw z).pos ∧
+        Report (Policy addr h (seedOf sk) witness) t v):=by
+  obtain ⟨u,r,f,e,b,y⟩:=setup p a
+  have run:=attempt_run e b y ok
+  rw [HT.tableTop] at run
+  rw [Scan.tries,Scan.pickSigner,withTop]
+  obtain ⟨t,k,q,v⟩:=run
+  exact ⟨t,Covers.pre r k,saved_by q (f.scan a.toSaved),v⟩
+
+theorem price : cost ≤ 950000000:=by
+  have g (x : Nat) (b : x ≤ 350) : x+3+925435025≤950000000:=by omega
+  exact g _ Unpack.decode.2.2
+end
+
+end Close
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCloseLengths
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue)
+open A156.ScanRefine (saltLo saltHi)
+open Dispatch (Interim rounds Complete)
+open Scan (Report)
+namespace Close
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
+attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
+  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+
+theorem lengths :
+    RolledEncoder.chains.length=161 ∧ RolledEncoder.tops.length=75 ∧ RolledEncoder.paths.length=75 ∧
+    RolledEncoder.Stream.code.length=464:=by
+  decide +kernel
+
+theorem encoder_length : RolledEncoder.program.length=3465:=by
+  have e : Slice.lowParts.length=1671 ∧ Slice.highParts.length=562 ∧ Slice.nonces.length=265 ∧
+      Feed.saltCode.length=156 ∧ Mill.zero.length=30 ∧ Mill.stop.length=6:=by decide +kernel
+  obtain ⟨x,y,z,w⟩:=lengths
+  obtain ⟨l,h,k,j,u,t⟩:=e
+  simp only [RolledEncoder.program,Mill.compute,RolledEncoder.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
+
+theorem finish_length : finish.length=5316:=by
+  have q : Crown.code.length=1851:=by decide +kernel
+  rw [finish,List.length_append,q,encoder_length]
+
+theorem resolve_ok : Checked resolve 47543:=by
+  have n : Checked [] 0:=⟨rfl,le_rfl⟩
+  exact finish_ok.split n (by rw [finish_length];decide +kernel)
+
+theorem task_length : task.length=42988:=by
+  have k : initializeCode.length=182:=by decide +kernel
+  simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
+    finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
+
+theorem task_ok : Emit.valid task=true:=by
+  have i : Checked initializeCode 182:=by unfold Checked;decide +kernel
+  exact (i.append (Dispatch.rounds_ok.append resolve_ok)).1
+
+theorem gates : Boot.gates task.length=true:=by rw [task_length];decide +kernel
+
+end Close
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCloseAll
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue)
+open A156.ScanRefine (saltLo saltHi)
+open Dispatch (Interim rounds Complete)
+open Scan (Report)
+namespace Close
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
+attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
+  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+
+theorem attempts (addr : Nat) : Boot.Attempts addr library task cost:=by
+  intro h sk m rows pk got
+  obtain ⟨eq,ok⟩:=HT.retained_witness got
+  subst rows
+  refine ⟨Boot.stable,by rw [task_length];decide,?_⟩
+  intro s d n r j z p a _ _ _
+  exact task_run p a ok
+
+def image := Boot.image task library
+
+theorem data_length : image.data.length=202344:=by
+  rw [image,Boot.size,Passage.total]
+
+theorem machine : A156.Bounded.Machine image:=by
+  refine Boot.machine (book:=library) (task:=task) ?_ ?_ task_ok gates price (attempts _)
+  · rw [Passage.total];decide
+  · rw [task_length,Passage.total];decide
+
+end Close
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerCloseSize
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Frozen A156.Trace A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open Compress (fromHash toHash lifted firstWord secondWord)
+open A156.Sign.Field (pool bank Loaded)
+open Compress (Parts)
+open A156.VerifyWalk.Terminal (cells)
+open Setup (Cell)
+open Route (Tape)
+open Join (Effect)
+open Ladder (ordinaryAt foldAt scratch address Sides)
+open Generate (ForEach Seed)
+open Canopy (Data Histories Patch edge)
+open Setup (slot rowBase)
+open Record (bind_plays play_pure)
+open Ladder (baseTag Room Recorded)
+open Compress (Packet)
+open Bough (Point Valid Fixed Answered Component)
+open Writer (pad span beginAt loc Zone Touch Produced Operation)
+open Bough (Plan)
+open A156.Sampling (Draw leaf bit owners arity)
+open Grove (capture Traced Paired histories pairs Links)
+open Bough (Trace)
+open ForestLayer (ringBase subBase pathBase pathAt pathEnd metaBase metaAt metaEnd heightOf desired index direction ring root plan mix Meta inputCount outCount baseAt afterAt enabled)
+open A156.Sampling (guard)
+open Cascade (params paramsEnd Board literal)
+open A156.Frozen (Terminal)
+open Writer (Space)
+open A156.Sampling (readDraw fields v1 v3 pick ownerIdx sh who position slot_bounds)
+open A156.Digest (B₁ B₂ B₃)
+open A156.ScanRefine (ansW0 ansW1 ansW2 ansW3 rvY rvLeaf)
+open A156.VerifyWalk.Paths (pos0_ok pos2_ok low_owner route_ok)
+open Scan (DigestWords)
+open Unpack (LoadedAt divN remN)
+open A156.VerifyWalk.Ranks (foldDigits fold_spec fold_lt root_len last_len triple_len Short)
+open Setup (Table twin twin_low twin_high)
+open Alphabet (output)
+open Archive (Same)
+open Passage (Stable completeBook goalAt)
+open Canopy (depth)
+open Orchard (cache nodeAt Cache)
+open Passage (library)
+open HT (basisFor saved preRow atRow tableTop accepted)
+open Corridor (firstPtr limitPtr nonceAt openAt)
+open Reveal (beginAtLayer endAtLayer)
+open Turn (Checked Env Need Pending Outcome Win Built Inputs Prepared)
+open Route (Mates)
+open Dispatch (Bundle Stamp)
+open Turn (pieces chainStart chainStop Untouched)
+open A156.Codec (CodecValue)
+open A156.ScanRefine (saltLo saltHi)
+open Dispatch (Interim rounds Complete)
+open Scan (Report)
+namespace Close
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {key : Key} {tree lf g v addr cnt fee first last src dst pt tag cap kind : Nat}
+    {s₀ : MachineState} {hist : History} {hs : List History} {nd nl nr : Node}
+    {xs ys zs : List Node} {p₀ : Position} {lg : Log}
+
+variable {cfg : Bough.Plan} {part : Component} {out : Bool}
+variable {draw : Draw} {o pos idx height boost focus path : Nat} {isRing : Bool}
+
+variable {z : Answer} {a₀ a₁ a₂ a₃ owner raw : Nat}
+
+
+variable {fr : Forest} {side tab ix entryPtr val width : Nat} {values : List Nat}
+
+
+variable {nodes : List Node} {pk : Pick} {book rest : List Nat} {level : Layer}
+  {sk : SecretKey} {msg : A156.Paid.Message} {tar : A156.Sampling.Target} {dead : A156.Flow.Dead}
+  {salt : Salt} {mat : Material} {bs : Basis} {pre : Pre} {rs : List Row} {row : Row}
+
+variable {witness pick₀ pick₁ pick₂ pick₃ : Pick} {θ : Layer} {value oldRank : Nat}
+  {next : Material → Job (Nat ⊕ A156.Codec.CodecValue)}
+  {α β : Type} {o : Log × α} {src₀ dst₀ : Nat}
+
+variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pick}
+attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
+  HT.tableTop Frozen.signer Wire.value Frozen.finish RolledEncoder.program Crown.code Dispatch.rounds
+
+theorem search_length : Root.searchCode.length=7378:=by
+  simp only [Root.searchCode,Root.start,Root.handle,List.length_append,Batch.split_length,
+    Root.fallback_length,Pull.valid.2,Root.lengths.1]
+  decide +kernel
+
+theorem header_length : Orchard.header.length=8746:=by
+  simp only [Orchard.header,Orchard.makeTop,Upper.prepare,Setup.firstSearch,List.length_append,
+    search_length]
+  decide +kernel
+
+theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=9055+w₀.length:=by
+  have u : enter.length=2 ∧ leave.length=2 ∧ Scan.kickoff.length=37 ∧
+      (Scan.iteration []).length=253:=by decide +kernel
+  rw [Boot.allCode,program,Scan.whole,List.length_append,List.length_append,List.length_append,
+    Scan.finish,Batch.split_length,Boot.begin_len,List.length_nil,Boot.startLen,Boot.iterationLen,
+    header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
+  omega
+
+theorem program_length : (Boot.allCode task).length=52043:=
+  (code_length task).trans (congrArg (9055+·) task_length)
+
+theorem signer_bytes : image.byteSize=410516:=by
+  have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
+  rw [Image.byteSize,e,program_length,data_length]
+
+theorem budget : cost=925435264:=by decide +kernel
+
+end Close
+
+end A156.Sign
+
+end
+

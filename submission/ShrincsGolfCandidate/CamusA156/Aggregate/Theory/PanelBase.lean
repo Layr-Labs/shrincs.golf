@@ -145,27 +145,51 @@ theorem good (b : Band) (u : Nat) (f : Family) : Good (panel b u f) := by
   · exact .const 0 Rat.le_refl
   exact along_pos ..
 
-noncomputable def covers (x : Nat) (v : TripleCost Nat) (p : TripleCost AggregateCurve.Series) :=
-  AggregateCurve.check p.miss x v.miss && AggregateCurve.check p.hit x v.hit &&
-  AggregateCurve.check p.extra x v.extra
+noncomputable def bandCheck (b : Band) (p : AggregateCurve.Series) (x v : Nat) :=
+  Nat.ble (Nat.mul 1000 v) (Nat.mul (bandNumerator b) (AggregateCurve.numer p x))
+
+noncomputable def covers (b : Band) (x : Nat) (v : TripleCost Nat) (p : TripleCost AggregateCurve.Series) :=
+  bandCheck b p.miss x v.miss && bandCheck b p.hit x v.hit && bandCheck b p.extra x v.extra
+
+theorem band_le {b : Band} {q v : Nat} {p : AggregateCurve.Series}
+    (h : bandCheck b p (max 5 q - b.shift) v) :
+    amount Q192 v ≤ multiplier b * along p b (b.atPoint q) := by
+  have hd : 0 < Q192 := Nat.two_pow_pos _
+  have hz : 0 < 1000 := by decide
+  rw [AggregateCurve.along_eq,multiplier,amt_mul _ _ hz hd]
+  have one : amount Q192 v = amount (1000 * Q192) (1000 * v) := by
+    rw [← amt_mul _ _ hz hd,amt_self hz,Rat.one_mul]
+  rw [one]
+  exact amount_mono (Nat.mul_pos hz hd) (Nat.le_of_ble_eq_true h)
+
+theorem commute (p : Price) (x y : Rat) : (p.scale x).scale y = (p.scale y).scale x := by
+  funext k
+  simp only [Price.scale,← Rat.mul_assoc,Rat.mul_comm y x]
 
 theorem covers_le {b : Band} {q : Nat} {v : TripleCost Nat}
-    {p : TripleCost AggregateCurve.Series} (h : covers (max 5 q - b.shift) v p) (u n : Nat) :
-    (openCost u n (v.map (amount Q192))).Above (openCost u n (p.map (fun r => along r b (b.atPoint q)))) := by
+    {p : TripleCost AggregateCurve.Series} (h : covers b (max 5 q - b.shift) v p) (u n : Nat) :
+    (openCost u n (v.map (amount Q192))).Above
+      ((openCost u n (p.map (fun r => along r b (b.atPoint q)))).scale (multiplier b)) := by
   simp only [covers,Bool.and_eq_true] at h
+  unfold openCost
+  rw [commute _ _ (multiplier b)]
   apply Price.Above.scale _ (discount_nn ..)
   intro k
   cases k
-  · exact along_le h.1.1
-  · exact along_le h.1.1
-  · exact along_le h.1.2
-  · exact Rat.mul_le_mul_of_nonneg_left (along_le h.1.2) (inv_bound n).nonneg
-  · exact Rat.le_refl
-  exact along_le h.2
+  · exact band_le h.1.1
+  · exact band_le h.1.1
+  · exact band_le h.1.2
+  · have hc := Rat.mul_le_mul_of_nonneg_left (band_le h.1.2) (inv_bound n).nonneg
+    rw [← Rat.mul_assoc (invTilt n) (multiplier b),Rat.mul_comm (invTilt n) (multiplier b),
+      Rat.mul_assoc (multiplier b)] at hc
+    exact hc
+  · change 0 ≤ multiplier b * 0
+    rw [Rat.mul_zero]
+  exact band_le h.2
 
 noncomputable def Enough (b : Band) (u : Nat) (c : RootFee) (f : Family) : Prop :=
   ∀ q ∈ b.indices, ∀ t ∈ tags, ∀ n, n ≤ cap t (max 5 q) →
-    covers (max 5 q - b.shift) (TripleCost.quoted (quoteAt c u (max 5 q) ⟨n,t⟩))
+    covers b (max 5 q - b.shift) (TripleCost.quoted (quoteAt c u (max 5 q) ⟨n,t⟩))
       (f (t.headD 0) (tagHot t) (min 7 n))
 
 theorem tracks {b : Band} {u : Nat} {c : RootFee} {f : Family} (h : Enough b u c f) :
@@ -176,6 +200,8 @@ theorem tracks {b : Band} {u : Nat} {c : RootFee} {f : Family} (h : Enough b u c
   by_cases ha : debt = false ∧ n ≤ cap t (max 5 q)
   · obtain ⟨rfl,hc⟩ := ha
     rw [untinted_eq _ _ _ _ hc]
+    unfold scale lift
+    rw [commute _ _ (multiplier b)]
     exact (covers_le (h q hq t ht n hc) u n).scale Rat.natCast_nonneg
   have z : untinted u (max 5 q) c debt t n = Price.blank := by
     unfold untinted
@@ -184,8 +210,8 @@ theorem tracks {b : Band} {u : Nat} {c : RootFee} {f : Family} (h : Enough b u c
     rfl
   rw [z]
   intro k
-  exact Rat.mul_nonneg Rat.natCast_nonneg
-    ((good b u f debt t n).nn (AggregateModel.point_nn b q) k)
+  exact Rat.mul_nonneg (multiplier_nn b) (Rat.mul_nonneg Rat.natCast_nonneg
+    ((good b u f debt t n).nn (AggregateModel.point_nn b q) k))
 end AggregatePanel
 end
 
@@ -503,11 +529,14 @@ open AggregateRoot AggregateGrade
 noncomputable def TripleCost.LE (v w : TripleCost Nat) :=
   v.miss ≤ w.miss ∧ v.hit ≤ w.hit ∧ v.extra ≤ w.extra
 
-theorem covers_down {x : Nat} {v w : TripleCost Nat} {p : TripleCost AggregateCurve.Series}
-    (le : v.LE w) (h : covers x w p) : covers x v p := by
-  unfold covers AggregateCurve.check at h ⊢
+theorem covers_down {b : AggregateMoment.Band} {x : Nat} {v w : TripleCost Nat}
+    {p : TripleCost AggregateCurve.Series}
+    (le : v.LE w) (h : covers b x w p) : covers b x v p := by
+  unfold covers bandCheck at h ⊢
   simp only [Bool.and_eq_true,Nat.ble_eq] at h ⊢
-  exact ⟨⟨Nat.le_trans le.1 h.1.1,Nat.le_trans le.2.1 h.1.2⟩,Nat.le_trans le.2.2 h.2⟩
+  exact ⟨⟨Nat.le_trans (Nat.mul_le_mul_left _ le.1) h.1.1,
+    Nat.le_trans (Nat.mul_le_mul_left _ le.2.1) h.1.2⟩,
+    Nat.le_trans (Nat.mul_le_mul_left _ le.2.2) h.2⟩
 
 noncomputable def full (g : Grade) (q d : Nat) (s : Bool) :=
   applyGrade (g (5-d) q 3 s) Q192 Q192
@@ -586,11 +615,11 @@ noncomputable def unpack (data : Tab Nat) : Family := fun e a n =>
 noncomputable def nearCheck (g : Grade) (u : Nat) (b : Band) (f : Family) (e a : Nat) :=
   b.indices.all fun k => bindN (max 5 k) fun q =>
     (List.range 7).all fun n => if Nat.ble n q then
-      covers (Nat.sub q b.shift) (lowCost g u q e a n) (f e a n) else true
+      covers b (Nat.sub q b.shift) (lowCost g u q e a n) (f e a n) else true
 
 noncomputable def farCheck (g : Grade) (b : Band) (f : Family) :=
   b.indices.all fun k => bindN (max 5 k) fun q =>
-    if Nat.ble 7 q then covers (Nat.sub q b.shift) (highCost g q) (f 0 10 7) else true
+    if Nat.ble 7 q then covers b (Nat.sub q b.shift) (highCost g q) (f 0 10 7) else true
 
 noncomputable def check (g : Grade) (u : Nat) (b : Band) (f : Family) :=
   farCheck g b f && (List.range 3).all fun e =>

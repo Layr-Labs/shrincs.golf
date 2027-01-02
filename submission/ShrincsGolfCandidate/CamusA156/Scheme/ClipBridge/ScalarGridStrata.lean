@@ -4,5 +4,1403 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.EpisodesSchedule
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.CalendarWindow
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.C4GatesFiniteRows
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 adde33aeb6d9dea267623c4fcf66c4c575f5f5b5e7e5f8cee8c4974a8f26a4a1
-camus_math 60522 "sGieh0^,$+vt$;?CbJ<H#cOA%vQ>%?QMR[CD<jrt:QL+5&hR[f[_oatoer59_6rRc(E&&A4RjbFOVsgi#:f@4_g=Ta9@wKhdP^+nF)yS](]kj)Wkkfj]sX^HbA?;;l]_GslN7!#m!3,[cBc+cQ$H9o*L<nLOp,mY3!gGb_4k4TwwPkj]IJz?9?2:TRW6Z3=>f?SqEk@[I[:ay6IT[qHSd0FZ,B5md.ko|hpF?BkKhr5$<bt5E&(p9VL0WtTgCsJ44fhwH_Amhj.DJRuGeQ8UZ(mNq4N(1DU1;7RSe]!3|xW|TCcH0O8>?w]1.n,:IJPGx*bompdTZeUdBnj03OuCxvM<aM8iN4pfyidFj=!)&99)=tCSm2hHDg=Z#a@a+Scfl<n7tdWU3m(AF3s.2G:X;buS[#[$l=RP5WwLL*pTmQd$6SP6v=wSA?Rg[Ci0!Z4Yk^<uWC=Ae8tC;>lK,EUD=jq$My6EUt[N55DP9E$||aYx(whxW?xx]zZ&[*U6=OT8)%$k7c^vo;g@Ntf]@QopMMDhc<*xd6iOUtuA:FQZ$HK;=_R[ZTf=DkBmxd[hp_xOEOb*]UobhVa*AoT5zp7?f(Zh(]Q_@#2B):AdP7%VIG.U3!ZR+FzEB53p[m;UV_P2<Q7oDS[x(]=Yl>6plLc^iW<D!G#E+%]2%[L5+LC:AuFBCN^GDl3O;Q@Ldto4J#&Rv5=HPkGNiu6+f*[iK6?AwFv|(@QLmOmpt+v1pI:f&*+;M+EXeYF@<4QC(*VgB?MxL>EVE&<^$GsZ@V4tq);!W[69qE8mWHOi]&w|R[Ii;1_89wt*Z<ZAG.>gv_iL15NV&KoBp>?4om$)mkS%>G[*S7rE)6LoMKg[35;]^USi&wQ%Ndx<1AyW?LWN|5ksPOE*41,m=[Ov.6Q]1f3H.PEgl(lFVi2^pbxd]aAOb1#)vyWU=Y5No3X#i#YRA^CH;#S)U,Ru_Yz3h;!m2xIlTKgVozo!15VqqL=RHkR[5Hz*_gL]sg7GK2VqrWt#WM]QdWh<bjujMRTxzs@8zb&kaIyS1_dOFN@eHQVoFkw|2adkL^a9pJ:|rPx?!?Mx*7SM8BzW,VVXLWU>eT7fE#;;:%+vp&6iE<&4Qw;cm:B*l:C31!=RFvOE#gOa&?&IqGGCJI>zC*%?2t<B@pOET_N)J$igz!^iB%WN5v,Z!_bGpA24N%yZr4V&W=:_H$AUpr:vDF%4dU4rJAlP4P90^<EV3?>)z.dai<d[W5U7h=E^hcv5>hS=Gm*aq%rRkVAeYI09r7GLgHzinVCeB!Fk%!,SZYDn&5NJzpDp,yFi=olP&jYuI,h<&6+$OUk?G[Pf9,Qbbk&@9.rsBjX_I%4trwAl0k2eu=s]*kYQ9>2]2,#%BsV<dWt4j@#SG8G#me+90;8X+]b6QVAev9?9LfkC=ONby5^SHioKHKVfo@n@t^7!ZVLlG[bzLrp6Lkdz@Rn!d!SN$k?Rd8FH22|N54.gLA7yDDgI*tt9H<?t?OG;yQ21]QRot:DuDpyEi#mM:fNL*7(<jmkLiyb!_AeM<h_)b*Y,l<wrfyOX_p(p#Yzjr=PAW5wHuoFnDK6,K7RA%7p=C<)uvlWa*A=(yKeiF1Ap?QwWp[HE8VMHSXOVfl<vimwE.MO3lPPgpD*#1rUH&kR]+.]efK:6q(^[hFD%,<)^hohc2YkcU#^)a@fc@?i1w(7q;iO@a,6pN=VTz@;Q]s|0U1!L#GgHAnD%FGBPe$EvFn7yu!s5wq[^!H>?H_P!B7&G:Uy)WVE>&>S+k$RF>Q:]^%S:OA%Za+u>8n|%cPu?B5@KMDAZS_*9q48sthkBT$OWb@6s;CQ;4c#$=C=(R7cdHw9,8##R*mTB9od71?TDuDJ*pXq9|]haGjf#tqiM6JOI2b1a;x:,vu$3fVwlvT1sh7.!4+SF4I?_Lk_[gm2&Q3%3Z.E*U9S[U)QgSjS|(w9gY:=?F_aBZZ$LAwXo,K.EA8z7Lfl+zVZ?hNC8wd7&d!VM9Luq*GiM]JR<HcSW|.|c!c<5UR[8&%e?HBKHXR:qnf]iw^x(b)&<<=)L7V1!#plpr1#(1u,mD<QP=qoJ)N.P$25.?)@,og&#A.ep#kN,npTXWNSrhk[fUZvNx:Y+ioh^Z9gAc>niu(4YO>EQ])uQmn?dL3h,[|pS*ET3$jiA06V8d5JR=3FWe$5pP^d3UHx1]gMf*h6D!FJU5Yz2#KOxNl*H<G>zCx?.QNk=T!4([%2(rsThN<>=^2WoPRXmSC|LBB(LcQz!:Ye8PTeKIPb&1p)afJ[AkO|m#!=>>FwU]TMV!Fm]T$!b!e&b%EPP1gJb2cTYfv(^dT_T@L&9^iLlF9mp6ZC_f$MbQ8cECaIsaQX]i73=1])Rlxm#h_9;9xoJ[E(0NZrpy;Z+FHO|x+.vL@S8$NELV!dNPh<6<g+HU]P*|:Tpp,vNY*F*&REpqVfQ3m!Sj&&p!gb)9Z73O[J@5anaHah!S2kqo*^(SF^v1QdxQy(6.jyetb[wYNmNe[FCa3ZqTVAi#rr2%27Je?9BO[<jOa[!.>(hr3mt?V3kzx+ug8OwqKFl6N=CJk;<]w)EQpef!9n2R#3dtxU49kZ#zY0(We!qd*$JNv[!(AhM05l_EjVmtODPm$&K]+&EH8nS@]ykP;*b<KH1Drh@)6TUSATV:I&^rT+.5l$xF2My>EcYsJxczl8MwAUNdATooAF^AL0H@@6<P(zZVqFu4aA]:<uF6b%8L3+TrkX)ZaU<VuXPfBMpP(W6+d,U!jMjdj5npzw_1BR.x*UkFU|,j(4cb.)twg;6@cWC@mz2S6O5a0;0fif(GNPf2=_)U3:,Wxv%u1,oXNrZ,Z|ZwmkyPy!!A[CvrJupo$K(&tm:9ZFIP45YX+KPg_8qWLw;**6S3z?j@6:?7+Lo6178H<4YTW.D<C,n]Ib:&P.X,KQW2KTV=P1PAUmGa(h9vfY55Pjdj@#2!|!zsqiH|JXrx(6fW&X1wNA:6gxP6JF7b2@X$.JMIyeZDVW&1<i3<]tVbDV=Vv=P2kbL#,Dz94xM87VivJ3h.gif5JW7wC9@hHIgXJ0uo&SY@Z3jT#4!n%xxO:]F$Bl(HrG,UQqp[b[GitTEE)2$M<@&J)GL9A6io#o5[b.$B]$_o[359M!!CBv)gNwAx0v]L8V)nnd:FCw<mE9.b]<obW.)eq@U^VPKRvcPg35(>.[(t:nCJ)^du#5[y0?6B^UF0dMY;U^^2XmxTkgGX1T?z.uU=,,%53Iim<4y@cl.Ui_?huZdkkP1l8mpB3sZ(yQ.8+]O.Gv%Nl7k0(jscy,^oB*B3G+q;l^Dki6DIho9.,7)]!u0I@>p)^^mouKg4YY>ZoXCo%Vm$UpDqzSAD;|uUOe<KNEgpPhUqud!?=YY22<[3d60%mOF7XruhA=?g]J[_O)n1H)(M!E4;Nk;.dx!)QI9D)?N[1:v!2VIb.:c]^+Kt>1[JT_4S=)q<si@Zm+n6(<]Zl*9Q]xTcN3Cpp[[<t7tIRx4$3N$vAnwM_7(5v=Ary<|[J=?gX,j!2Ft5^&rY:$22eza?5Wx^X8M^GTwH4Aai;pGTi9$<U<ugLieD|!Ves7CC$lAF]h#IV,)2q$dsoa30o63DaABHqctAzpPXZ+>T[f$@V)>>YvY<=PUvuNR2,Mpq?Jlk]RgMp|<]9P$HBo>CS34,c;8dHtA>TiSxepJ^N6[jOGQdl]6TyJPjq?EZ9N8PK|2dF<$@Ei13@GG<J!QhlHj<nFQ_z2vhT?1ax$W*LMUW=Cx8S%);!Yi6a5qj[.?3)r1#p|<DpfPtE!VT@w<1LV6<:mlXX[$G<)Vgpge(BKpgA<htfQTZ0#9WO4V=KwWKiy$s3b$F;O&jWfABM,Q?i6&$^E+GmXhXxU_lle#8(BfBhiRoHJ*<%(0zUpFOY!x+0=_UlSOxuQPYQ+V4lE<K!l(Q>Ns5N_hf6m[o$Ex:[&:)tP_Cc5vim9<J|!.C=co8>)oaZse<wrRV*wZlqizC>?TMbk(_2PCi>&sx!5VO,Ot]WaNXzf2%]D>uKzp%QO+xBZ.ATO$tNcGf!^,6=6;lMV0+PQzXkV>^UHvp*w*3<@>I]yM0r7w9+qfD2dqkzm!5k^u.u6]#,(hg3Cq>]gSnv7P?sF%JAx4?7[>w9%XKys%[[FL)JjkK6l9$L59bnlue@^<c7Eb,aG,;bI!T+r$N<bOR+>,a&2qPA=#tys0K$S22G#tqfi9!1I++|5YiGnVWfDsvDj1p>|f8FAfHpGeM+!K!@bJG?A;ZkWerU<5W@]irffW&M;%pV6UD|M6h&g4Fg28ko)_:=y^!S<GmC!&jIl0;QP%k$*n:c[+F6|*#ATkz>$Na@u]38Qm5%F3lGSXtGtg4_%cXy65$DFusZ0UA%aqJEJy#_[WdA?_0f1s63CtAj?.TjJ;C0?oOTQYriY0KdKEd:=tw.8|pv0gY6z_s0&E%1dd)h=:2TW27*hXRq$H$<f#,5C9f#C?l1HNEc6!SfPe,20h#]UFJ)6.^Ek71$0e6%Q#VsR;WvNL*f1g61R?#9w%3CUp_$b9iG1wJm%xR]+NV^dsNzL32CCGWNB2)IUmjQkR#cD<3sFksTlQ9=@nNo3!7^CZ+585Vv([hcQ.wjBT<7V*2:lMQ;jnU0iT8eT^fpZ:7V[sq?hQx(@7m<gB=k8Hhw9Kc$&1.ijK1(x8.=bLO*7)YD<8Le7Bf=Nyv@ccL(ylU$;PFAy14Xg_Eq|h9z=@CqtCO;^,mb)MqX5AP?s47U)rB%xMXIduJ;I&Uz^2!F6s$UZwU*DW)t]5M|mYtrC3HHuPHRB=yYdHRVPl!WZTzHooGj5d;PPak;Q*gh&CAZQ0n@I8.gEP]%.I5)CswBCoqhOvxTPWyIw;YtL+NNgVD]hXx1bWF*mR?.5x|%z%[Xg|4wGG.W2C[K<F!1pOnWTfe_X?g[*YP2Xrz9uHS.x:ZRo*.#qbB(z6|HuO=2+a#!CN|utMG#]6j]AM*zkbPr,jPodO>fva_QXO^Zu?b)&k[PfO[Q8|Mel_@u#,KocZ)U2Cq^oe7@!#YBqwRl3!B&+EnmmV.gJEeu0xAx%bo>#yNM2aQUya1)FR&Tw(3i^uR0,b:]=stPA_sjS[.V.#=O39kRhFp1DHTaj;93j;rNB_wO8CJ!b$Tb*!X$b_D>5C6QCOh#B&TxI7QW(%&&Ay@<6Z!E@I[g4sqq3#ku9D1o*]A,[2_jW?;+!F5mNwT8vNz=ss*N68Klk3t2H@y)ThxKMnpDq..9^ujG<.CuJ8<3kqJIz?Lm1H:;_k@rj)bltn%ywDIZ+,ln@ca&f),X^vij.!)tI0FVsSK)l(dv%LQ)FkTQHDLLbG#<VZ[P[xfTPE]ITM,Sdi$LIL4,!]0:5@Prg(LP_qk&Kt2];Fb)|Q!@<T=aIQeI5a;<ci+qpOw_j;ZQaks5)R]]RocFya=,OB4v]@x!OW$#E]>4iUDX#FolP#TE+y#:jJ)BVso88piv7e!j^xm0a7m9F7NJd5tA&IU[P,p<!a>MTg]F.5Aj89!#Opd+)%H4CsKWAYi?%8pek0KWLq:@3vz9uoZtj^w%+KEQOTpD$TwqA[aYkG:]BF+*k7fO0VScXq)Y(aZEzq%jH;$VBxH?7R&H0bYhE|l]4YttT:w&ck3:E)c>j)tf#vCC+n<.J0v1o.$>p>)s?;[G&#emf4WWC31jvT!CHfIL0l$Fadvb27C0>aAt2bK,]++Rk8t&x_TVQyxrF0#RXD031!!HrbL<n)qum*6pT!]0PScNCA%_z)8_2J35k&cZ&i&2<K9*=oGpR4PZ!==ovD!;8^Q2Z<,!w.@,Xxa!jp17yY^o]ql+.o8T$G;&S;?hE#Y1(XTph,)YFdteqg?PoupPKJ&+GFh>Q&SmJQ65|oeB&fR;DoBg=E?a0F!?gP5L5TV[uqgU=P<1RmI#dLv79SRJ<<|+&JYLA|#bdcw%b::il#i)&@81K;I$,bmerU4nOF+=zExUk%]zt1iU=!K[;=z$@Y3aTrY.E4,P3=A08O_Y+BF&G]BerV;CrX@$$:krYpq!Mij703fUz83rt5&Zj.Fhuc2G7b#C:|kxe#CJh?aNdp;2rJ<dPacmVo<Q!gb<Ua;F6.F#uOpF;NrJ:sKkfvFVeuGZNHgh_>u&=&Gj14CNzW&Z+VwSOeF0$+!O[.E70Ic(V!.BK]_!H&,[J2&$kSQ)iiJ0;Q1Q1[MEH_IVa[wG6VM@@!I91!5XjSR&CUKqgk;KI]+eH:Uii92m<3W*o+gzxlFHaIeIwd]RsXB%ydCq5sM[4<mw2Q!6LDB]LJBbA]pk|L>H_Yv7D]Q9*[#vSU|^T0xT4<]lws!!lEn6#_LeynoEIBNHI&xiV@C63tfJ#MS05)b$,yo=>(_Ba+8x$I3YFRYAH]q@oUfAo$,r904Ie#VSL<k7O)ztGP6v,[IHnV@0lR$bAP#j<^)<oq,4EBT8F;%V<v=L60eH4jlE_7a]YhPy)6Kp(h@9nYpNt6aIT_:j3#!1NTiy5I%ouPddWY9OtYqG>jPKhp]gn(!=KkuB(PL|I^O[MK|kJr56*4F_FWTKPg#]dLwB<x?EUG[=AT342%Xy%enkJ^OmOWu4U<QM,#rNO+(t=&OtQUbF^w1F+0w%N306gmk%>g3Nj8e=iXHTdZKST^LAeFDD.O5i6;BGnW2S.g@KoeD@w[jK4P&7EIA@;%8x8Ac=gSqaPCqVNFVf]FW*b37n(Ou2iL&5I9Z]3fx8z2z;f%L##eG!]TcJ1V!ObG?K>EydJNSq_.wpx^?##F4,#[yM*gOBka=+a_@o(QL2+_m[cZAN],$Q1_+Oa=qayA7Zh;sgCXX,13g^AAU;4aQ9326xeZM=#*k)nwEUXcu4fO;XFNseXQ+a3b:gAJj#1+cFYXlBPcRV&9=+9KPNZJu<;8?_vJqx.!5&d(c.=6^BoFQyf$j,5$n2q2WC5Nln5F[<SFa,4;lTjL_UAZu^m+t?mYs*$RrdhCH>PHU+>:HzSXPR7QC3621gq;qbPYd:3_dulqZZM|_7@3*uzL:xz)oy9vbA3vl5f>.cLp)QmSdu&vLR80O!;W#e|EZ>iON;6HlZ_dJ#t8*fQdg5L+=gNS)kzhA1.G&7><q]KZZY$&8V;wAv1q6:$tHZU!5+ar,^1q[w6i:W&W7.w3pj2K254=gDt],FMA5Y#B*sbly_Q>0^K<vn+;&R*S%+E*TQGI7K1#S3k?Q!y_xBLW%:PR[K[hN1&&>G^lR+vN*&#s|zSt2Mw;&aU15)7HEU<OCrBf:5HT24uwGs9HW+JFHs+D&T@^l2$;OMVx!0.,,bOw=:dWN!&jo4Ax)0p!TZpkz!RirvfwJglw:k#R;[fe73@aJ2*7eEC8X2IB+73Z78|&|5A#nY9dY=35=nYcFBa_s%|aY8$Jh*EQB0KaE>yDd+FR!;BKv:[K0)o6RTwAeW%soV!GlOI<S2deM=VP|R!6GgA^a9WDobpvcj>6LDprC49?f,:Sn7O6N%AlGP!S3zp00$3+JwiIjdQS*#>?.6wIN$*9H5dY0y$L#^!I+(ikzphrem12!jEP)M)kB;8&xw<#6[]NAYfmcbQ5U%!<d%*f;Ix&B$uUjM1k@sxS*&jjLP9mw3N@D1Wa)W?:YIIo<F>KIr=Q[_hF?Cd@m2Z#%p5Ytu)&YZ=K_$w6**>LrfDPE6eApkuCD$+mhIOKemYUIthQ_N7E5N.VC?.V60&Ld,Xa!,KJ0_LUKFoJ#vC[GJcs^ZI_.VQ65JSkt5o.^|R6Y@Wzw1aAD,yjYj;*BgADLID2Mh<&5V5Js]EY_laZFsj^!JVGR+eh]mOEh3s$4vRUI&s9=VW67<(y<H,$]?:Ka$PKkasFhdD%t(Qw5*Mv7O&dMT6Y)*:MpJ0V<gdge&dJkrYH!A?Aq$I[<znbZQ>Grd,HT2JB4jkVtFte!.E5f2Fsf$+r&qWCr6g%+iLO>FZ&.]*4SjSa%Lsp!7%.d3A6l*jPlZ5<j^_tPikH+du_XqEL<@w]?Km1Yl>8PT@D@gXJm*B_O@e3,CoHOog@a(j($k7*I)As!IV^Z$pF3C?c3o7d.qA:G4ILIt|r2#RU@loW8n$4OyVzCR5>iBlh<DD&1!BtUSXpTlZ80;O[fR^gE&R%diba|$mSGCk9*=o8[CZmoo$S7W>qzVMPd<AV#^XS)L$$n9hLz@!]O*#eNhQxLry<jWn)wEN3Rs*ASvE>DDM@(NyN:]Y|]8?EU@4S]JIg.Opc623Onf?dzG3&OtY&o:<jrjgXitq?irLx@C4!fsSf!9l+ZE@O%NMR3UBgo[;yvDbyOFN4?M]1;XCiP(@y;q&JHop:JKqh<c@4hg5z^;YY>(wLq|;^uBLchD7KUaFKlQ_._7o@!VB8I:*<W+R7(y<w&voxEd0;*0Hwr@dm!S&(y=##<14Ur_vh,x;oW:T0!v)+xDA=Cl@Y1uW;3?VJbyC8&hqYkm*rKzuOa79PDvP8qsE,E?)oOTY%aE#+C|xC^g,xe>kJ^3;fR]5$#^B#>ELa3DK9bNYgFX6Y2iRQ4VS>xv:$uzKVo=U1Z|xN?_4=K=R4<li]A?!%(dIS1p1HcfCn|V3PB)XVSL|WA5&O.6_]MCvhwYZFy3HA;DHgF]^=m[v^,%zFTZju.tuc>+MC@RDpFlE<uUVG(FAvxFQXbDVf=qu>|2]hf+Ha1_w]Nd*G3_44O]w8ok9hM_ayA>0?bo(X_<op3[dv7ND7nV1H:;&8N#q,.$q:48di508?38h(=S!@RaEZ0?;.mfy6]Qz(=O:rU#@aWa0q>r&eq^)8XRL=A@3p0TBLLPpnuQMQ*#NDiqc6SV_w$^UTvBNOo*nyALi,[?u7>y8w@N;<:C3A4Yx1b@Td+4&|:6GEy>bYCF8oACry;P!1q_$F#C.jZGAuA?fvasInptS&btFx0p.<=18^rfhoe@&65!0@#w]M8NoU|RP9v<U341iPFf2;7!4@k)i[M|1)$#C_#|ROQHHd|SWM3]q9wC&KVL<F5GB2<ESL&D_Ee1DR!wQ,:q6g!Drc&s|A@u3tcZSWJ2$r:f7hyr2O!v#I*tQ!itAo;3RTPQ:tDHTqQC:0,DVk:qD9Zt+L8K+R)@$.H[M(QY1JDz)F.,P1<mq|B0.ukp]ue,!Vnlh.Z78iOUay0?Fp(=N<RPYcO(]!H*v=hmxE;07Q2F]!RoK)L%m%^C3eGIy+@NWJ*$85DT]fOyOpW*((Ht.k!yj4Y:h&Lgj(H[^(]>H*<pnoYT!Wns5GH$AWTr!V7I31b)x,S7<GcPt^yQ>t[[B$Sf7CsXAovgm;,Tr&!P70q!eh!)<yd|.J(&?&cZuWnOWMON]Bd@+3jV^vPA=@h%=KnS9;$]>4o^%?)Pg!=i]HgX_zOX8G;)sEIdsq#!)V3o=o<xHOR+u=Oju,VeC;OG4qn#E&Iy+nq?Xa3?;%&qkXf(Rej$)7#o*nfftYVO^ZOcdjA.<pkQ,Mirf?^0!pMekdk(n2>cg91H:;Aj1o]T(@,^bOx>eT=n$MZ)9EP<TJb3P5:tX6=meeYQ=VV,|$n4,l3B8gWYY+FB2WkbnDE$OWSZ=]x?R$n%J$v:+?s6kyG]2aWPqtIxuu27*gkd>&g^Hjam+CJ9!df1|.FDOrTkzv5pLR92@Efu!=Fj<|B&_%VXRG3OYy^C&LZ7liWX@+Y2&tC*qU&Zj(B5Gyq:7a|E_YO9QiD?I7698P8NlM%[kBqr5:PbJKH;sE7CA(pX9iOSF@YvZ8+ja<^aL6$=CX@gat%TAIcHYVoA5Yh0Id>4md)U>m+>5,ALo4PBwifVJfd!Ivd4tuQ:oOfSzs8<nPevj*,FDV]Xb<cCI!zP3u7yLm?*CQTA;gCGBdz?R$&aka@X^nW!YwbJc8ZwwGN]4e4bq6n[$P>4k;>aK|iZDV42QIjK|#QQepCNg?_l:Z_nB*ibTLjTVN9&TnCa?]+bu.BtfQ?S|(Aj@dmHw#C1b3L)wmn>dydE#[c2Y<NE7J4v,9SVd,Z[C#sIO,2NrgZg6YqQj9JzE;d7R<:4;ncWH0Q;@^I=u:[E?G.g3BhxxP*5GsbK%Y0)@vz+kbhR7ShK&U+M,9%Vl73ESr&s,w;NRD)|uBYFQaT_+DV0^ehy&T;vPFe%GdH*jwqRev;F,1[Q4d^PpjEQuoshsv*rm=?H7Q*ZAw>WyCHtr6*y0Bai_6WVVAOWS[X@i_COjK]XpxgQxX<GT]Igy>R3|.Z.x*K3wqjFm[q3[H5CV?AP4%[a16i(jnTw<,ePU;CYQUY$3FN|8*(gDYR;d^rUw2lJXL1dV3qjc[Isa*U+1nq,#kQsCne]=&ihSz?jg]C080TcNC^Q31(FMtN;e5aXjmsz>SuCX^Ly2(:FjZj[GW*82:l@?a,88ic^@D,UGtvaQo+4Io!w:DM2[Ai5glEIk(IYw3Hv@hB7DumBYV0?<F,bdvnq7Y1qQ=K#0c:6Cr)DCV<xX>8NJd)z!T%jjSJng!=]F42hJ5d@=%+[+<N7PQPGzFVQxi7j?f9ZX*]Wk>2fJk>]4nli@E(>?Pe7?Vm+,V)>MkLxGCB,o8RSj$UhbEQOQstk1pAlz(EioR?B%ky;d2m:W]MSf5mwrbf8:.j$<ea&45;jCU>tjqWV5GDWi+!w8%|Xhxwp_<+_eQy)tkf5>>hq)aa7(7AA(bu+QL]no4+!Fr9Tj*klZOT3GEqIoGk5K>)SSVqM>v_KN0AdXc3<jIFb]i#:,Wy!+C&fGp(S0zE%:k7EX7TPWfHs,9t(ZDs|rJBb<9E:s2;2xhYu7Cvn9UrZECiqPY@K24AYGlHRf6jgNvk]oic.3nXA2gx??PYWay3#HJ<[76w2=Z<OI=CgnB9]d?A^!wZ+Z.A<:m;ft1!5x%LSLA7=azV*KrzW^Z?2b8|;99@;7!8u0=Rx5$GF8Taelqkk^kX2>OeeR0mp7WGP9#OrK|3T4A3b&,?SF*Tl#CGn_VSD<sDQz0.43&x_HAL(y2i(q=q6*Wcg@NP^6kkwOcIMPSF9Qt#.Y|j<MvlTB[F]0,s2rMjky+6D+wKl^+#8$F?2k(i@8pb&7q6AxxI.p3*m$6eU6ydK4*aIw#cs;KK!;;Qt:K^YIfClC|$>p<CN03=R&IfVTGS5A2GX0fFjI+Y|>PQqfGOB26H#Fnwl<Se0V!b9qK1jPZPz);(ZalLznEtPtX8mK?jj*uKA([N_$5d9vsXp0N%2+3VA.C]Bx:&dlC?6:4)+1ZWlQ)>6d?GUnim)KWAaPMCsxcneAUr3ZsuQW*=dT_Mahk,*WaBR5+)iz%X|l:wb?dAi>kYDq,#n=aC>V5=4.h&VSH5;Xf?L1am961T84HF=0nI;q3]H@|QBPBwn1x@9Q3WXc&E^[[Q;N1pMtiO)ZKv!od.t:Z8ql@Q4bALW49h_q^:^XM1;E7mMN8TkGMt*$=o&IVtI]yc=z^W1(fcR?QmA)S6c$hH&UhF^B1J;bT1;1ehPPtzBSKgY):o&+GjE0:a_m8PGw(+k<f+Nrg6;bh3b8S3Dm4,J8:mB1hBsJ+<!_4Bf=xeP:6oTo5fa4bKB6Pfp:>]9kq^47*.)Zn3p5RO)3|ZTvE_eIoiJ0GCoX2n;P;O6y5&X=4fYL9KSOhY8lHAn4(&>T%RZ*ZJeXjCma|BNH[5ch2v)dvVC)yO)(=%_Dz|f:wHZfUY^AmC:mobU+QlOx06%sq%hOn?0sLS+(;TGcE+Jm.QVk64=9CYRq_xK#%wob8u^l$Si%lzscz)T^vYG33373A;]Px)1vp[37Up8dFL>fO#_.u@;DeW;H.+Gy=#*|Qs5S)j+42C+@Xp!+CA>L!:YgIh2&cYdjw8S#YXgxAtJs_df+QFh1L4WQGG&Bfhy!4ve;iS.[aG2o9M5b&0xG,,V<6oe@j7tRi(%p0,L(#.m]v48MmCIT?_&j3LX05cKcw6.^xZJ#X?btc.xU@U%.Vm#aSryu|?gYardZyShDGO(e8,TlZft$hv!JQu>ujR([x9QpO6Ccx=5M?0!kQj8>^bK#PGM:$df2<+&6[zV9qE59OQF<sY0yB,KbS1s];|ux9dhfeM23KgewDUNMT*7*^PM<9&]ns>fw48CymFJH@:>k]EHp,zR5y?vO^sAnQ00fmD.]V0|AHW;@(mk5E*cx]iT&#k|$yl=)H+cmQdbN0$T,1o(i&_>;7Wx]kc0y.N.O8Y_%<.sxvLcv4E5yE2Pj_J?X+v%o9b[;T>f|iBfwDP,SD4;CB]4>dKxaeNjmw?Iak)38C?1UOwj=AR!>3NohO+,XK?Grf^.twqNsKh.xH#ZJ+:]polX^5^)cwohG825>mV^sK;.]*,oBeKNuj^u71H?Lk.=48nKR$:dnhJe))E,OfD9SsACF_N?P(<v9_5HC&:gI9<%+].z$7qh+_qXJ0<^Rn<A|hATSgJLiV_4u0HR$:vL@mV)r@F[>4zIjvgcoFhQ.n;NtYVM#9JH_er5G,np.ftf7%VkWq,B)YV:07SqH,qvF,VSm<iTVK33rxgO91N&K9_5A$,<^U&08a%_.?oxDgI#)tO$GQkIr+fjnh)zQ?^8]$:zU1>.tdW7ieGW^1]=6fo1]<ed.pHvl1]4Ic1)7,>mJO%pVNbT7,jOOp2xpmV&?WRqMG$&z4QxYAT13<i!C3m!g>%^KS;W:*oVw7.O_gHV9;N5JZUvxPilLS[c87KfG)@M1Zm3Ibba0V1ZSGDdG>;c|_D:KX|xw(ex25Zkw2wE2jK!I5Vog,@oZGDC7)aHHH&O=9m*hqoFq.)dh,<16%Nxl.$BP<]u&eThl4_57@HUJaFex#%+uARH62T2DI6]M>nCa,)1dW4Bp>Z]:KJN9DOL_Sg)C$p5;7hBrqU9hbZ)b*Bw)ew4+T5M3=@]Z2jztvqYY.TQIv^e*9+Y^JNSWLWJf3y;,p38N]C55GrXxv_Y*7wv_?>bc#FoK2lsG@9sIFw>Q&I=qca6#YqAzavVJCNRP*@,vALr%oZimo!:V;98X=7%d9w)cKs(^knV;Wa9@&y50z5_NkJW8YH<r!q:Qxj@<99<vs,xJI3_HHMHAc)WPmQ%Gb=fUQ3f$kdCCmbDGV*ZPJctP]8OPpPQ*%V92OYLLZV4xK[:O;i$iwMt*nB.1T<h^i+8&fpJ:KfwR*K,;qF*@)<u+apVs09$Kd@u<>:<$LM.Lk_UvY|$b.u]2bL.Th1D5Z)9MGCG2jX7KS%1[:ljdHJn1a$)kV6ifW=*em+942[>]rSi4!;y%^>Yh1!1Sse]8+KvcoM_Z.HLd96yzG^5K4ql2Dh*Z?4Tg(d&sh*tfWLq8f&eRDzj;N[(dB<rT>Xg#B&k[Q=jeOM7X^y+34u,f%K&fKC&b;a%rM.8P9,H]hLvlHN)s),IPR5wy<L<8Mnh,ub[GW;kyRtuQI9);^)dcT3c(rad.a[a]H*9v&n8bE,p>8GvbiM457G>,m1TpOshv)B(YfCjdlVy&<cY?vR+wVZ<ehcm4)4eDdS!HoZL4dRV!y7xwAFgg<1ABJujIip_?fJ(mKa_g$WP8NiL3GyNCp*=>S<q[UU>59h&u6eaD0l|2&&n[H9+9n$_jk[N[ewy2RQcs&hr^q:=VuJfvLt8;^df?%P?k&%)K=V.P)O2xrA7c_crMVk5y^eyXC^,4LZvI0R&ckr^LrcI#^xy@uCM,Ah=Tc*$btrLo97F|VA+chsx^<?vyN_OHl3Ud)@BQ)vo,oJsYCbY<)*|Jb0o;Hlj*jML16tK(Bk$!(>A+<1COG.uAQ3$:8aV@uTsUye;@sFqBRm3BRZex@13Yd+A1UB[b[=VgWco!8;fZYWAI6:tz7mHbn=g%WMd|Awo&Z*$Z!AIezmtG.elC,xVS[faq97]0|vUlJWtBm5.IG3KjF%Tp[B8w|C#;]:xF;90#%zz.o<bF,ZXmQ3jkJszLui(c.gC(wx$=jH4lne&o!7n91;&sI2Z!yH%[z4f$_=RWxUP_hpn|1N5a;(ISRt!>o[.Xq1hjEnSmaUV7=akTWlyysqEzqi$2Uc_YdNq53*|.lM6z3UvUvQ3,vS,oivqhWj=wg;yvtUH?KK+YBKEm75^zuVf69Y+hww#:8l_oqIF57.X(|NH!2gH6*fw+xEi86rMAmu:>jYaU@%9@Xd24d+dg8.Im=+Ok9hkUS_78^P;C,v?cDwc|j@(ru&DSYknt,W,UY*Qwsu)auz;Bp@s*>81|d)yO.SF3XL(002LvrxMElYqGl3i:%tgRrkbc>i,JcEH|^TEa+<AiX]1R:|Rk@:zmHmNuUlAQj)r.<>|TP,7]eMHj3whtf6P!QuP9hbSz>m#mXIsKabr:Qrju^4EX.6J#[_f=Y=YU>**xN+135AIS%11Lu^$e5fI1;xg6_P[g?pb4v68i6]3_vKf.V+pRF8MehEE46SU!FE((|q!aJ>dBE]]j2Qdkd!yMcuF0$2I|1A[)@$=+9[9D4p)qBDU_=)!Xo|yImZi@!pprWpOl|3Eb0PwNjxI!msX*0#;sjhmR<+9%sDyR)^]&_pLVh(#nsVx3;b?w.d6pAY4W8h<Rjvt&FOvNccPrL,UMaHi8;>Ftm_F7[tdqP<kJm6P_4SPc[uL@(^t9!ym0Q9EYLD;VxAiGJ9!ln0?A]rN=rOwM3abHS4I?tNt%p^Jy+&%!i&)R)KCtuo^58W>cwOlsPXYWdc0&;iM:1!=G:@#9*XlMkQy^G%MkAF(emyt@Mo.AVQ|L=kFd8cLnT(Mv9sxss!AWtV=#1FFbCXo44@Ho8![+nkOFJXFWFxqFxDU_ON*($<MRfq]tZVzTd7Zm@4Zyd+]3r1hu^ZZl>M8#2ZBK,e.uG#|XYFdZ9)sv9bHOiDY.<5hfr4R^xK4&c.xJ4S<,f_odO[y03]Jox@C4T9am@TA:Vd[q*ijm%[wF%RojU[YLPx72B0^^rqVj>?UNf=x^%9t_G#NddU]&JJ.&@u8YA$LVC6mPsBOY3(9;W&*>YOd1+.G!g@;Ev6$b,Sd6zUy:CD+aWPm*PIG]gIkKaHic$@e7:9UjE=8BaZh9tG)HvQ3kR37<?dQ|GuRa&!)([>4ZUj#lyZcl?%shC_SpiuB?[?@h?5,g7Usx,8W.pW9WkxKKxmYc^CyEe71fc03gq!UuczGI0Q,qZtzpQNa##hlt&H1df]*jZcPKWlLm1:=*^;sXpF!=rf4S+lw32:H!Hc>fm;c=:94j:m&QbezT*T%m?uOSd2Du;dpKZZX^RZ=dHVH5uGkiZH9[Yrp[+$QNKGtriD$W!FXl3RdM*P]m=P_2BmP>Mh_,Z=U,_5YVgQ+#CoM%wf%HXfWw$iPSJ9z$(.J7mLndVFYI4sI<KX,6oai(0Vkz5^7>q|BF;>xh)l,7qloD?SD!|$f=]q;Rd_Ko)UG;k6;|jR4I2nse8Djmb<An%vtU_IEf9JM[;FL*AO$Xt@>ljSIjs(lqF$!dMhT;;vS9ppAkF5_S5S(coM4]NawG#Nm^RqExSeF?VXn7i,xB#L4#Pit#N]lpxo75Pw&;EZZMFI.CDoR*JtKjAm;WW,nM%<3LNJ9pM0=q.ldN3>6+qO@v$[xFVY;Z8V2B333&2RfIX@DJqbBARK9r?kH^sKpRVzL%pa1]F<fZmkrI2zkd;@kCCsgHh?Ao2gsq(zN*RI1w4e_erdr+6X0TVSDs,e?i]m#_W8nqw0sGb:=&:==z*lOQvpKrEoC)J8QhpVnP%98f$c)wBE.6JcZ73ZfTk=aqxt!q9I6kDKcB_Xseo_9S_TbNLaa,&CgO1Cy1S>D+07iVF8Ko[>VxV*qe&Io1hE>JSO&|HI^&!?No%v#LB(V_Wv^cx=qFX8+|J:X<@(a3yc6@4sPx)zYUszH>:s9LE?tDjHcn64,XYZ7:#TQC2fQx!,*S:DTd2($4To3hjJ8uJ_!j?@G2Ig6G34CO;%d;65!M9@oSMK^08tje0#s3.)[b>;5lZ[uv^b.g8_16#?p)Ne+J0li_Y83mc?LIvajTtp?wrl?!uq?szUYP,m@1NYdekh**O,_xvX8M8D=>MDib;frsB>>0#a0P]$P1*IZ:PJ2gXM1=96F*hWE;R9[eU$Jwu#XVtdT)3s:G^WSUH%Yrmn1*taS:TpT>oXbEqD<RwxKc9xNB!OR>:cJG]MJ@T#4Wjp#hI7L9akUw.82,+Cb%>ubEO#lOm.t:g]BbAu44(tA;<^e7n!Z6L8zGI;+a|<;J;XijwFq:j2KY0aN)AU!4]xEQ<R6tH9eG8bWut(Za*Ur,;1f<TMEW+KU?[9%X5YDconL5mLU:*DhVK$<Hw<yE=g5G@1dA3%#f(oql*w)cr[ws47a4M5&j7Ba,2K>x?=!|e<?_r(X.0PJ0d#0W&56<cGEq18!f_MBwUTEh3ZZ,3jpKM7jt+bpQh)fs<m:|,>5z5xvJe+TMn1i.:Uixr2)(DnwczpTS*@ft=R8(fPu[kbh!opovDRUdFh91sA$>Xj[Fad?]XtLCYo:!+u(8.@avu26fIF;5$5S75^+2]jQ]72cgsZb7u&3g,G1C[=te2j6gwWWChO2=Zfpzn38&%B!e%i?x?RK>tR[.=;z8?[lBp9.Em^,(!%X3*86<4|iqf.36Iaebu2I*IkEKBO;*szUh5a>=>]QG<AJNesvuVim1URTUL#v2],hr[$Q8)NGiV:+bEj9L)eQ+r)i!qB(P!)ieLKSSNe(LE$x@W;NRamRW2dEHk6N((0)agn_t=Uu(0e[GriG+_P7Kfj[=H4n6?lIMcWRGrk7:yu7+!%l,CiiM4:RNG.4.VfcaMU&s%lc#yvB9To9r)w=dpTp[1;Rgy88_rV69iQXcpmF?NbMb(,r<jLnUxgXlfUxPPRK:eIB3o^M1U(0(vt2?X#:?mkgZk_TJzV%v7S;8n<TMg.9U@BFhkUub!as>F@(X6NG#f!Xa9]%c>iE?F*t3av9H#07]UzM1y|qcXTcavA+Syf4h0XsqZucpA|JrWrjeJRw>#I(>[+I9M:XuHtf%LfYLSe0?B!fBU7Vs!gMHm7Ufv$5xp@fa?nAw$aB!Wle)@z#)=:1PY>G+kG6[a]S;Z:K:g;U^pYiX9qdWiM=|BW$qsUh>]Z<&WmuSF1.|0NDZ1)mxf.f)LO1xqJ(m&#L1+P2%Mt8Fv$cEK22Lk>n:ir%m%>)+j_R.BQA.F?9aYI?0W8#FjbjnVJ?15iB]xb(?YNkr*1Zr+GH,o4:h1C$=^KUv[.l;h)wwRw*V,@oUnja_J+Id4^]?ZgOdH!,$@>8%.%CbH|y:TdIpLW%C$%zz$=p*%$[gGI#V&tT31wqJSG;t76x5AFwOq]@ea2,NQLJ$bCXl;Q^W3qEICyj[H1yP%LBSksreMHWTuC|ye^.Urrf8YDYj*%h_;(*^c9*n*W:3t$uh]>.7e5!5heUWXOWr<B]GS7P4KzRcv4f@u1wroxcNf4zW+i(.)[yv_rsq&xwM@.|^vt8lxK>03Umg,s;xk>vR2E_1Us;.A*inu<MYtd[o$+*99VrNe!OVKDu3gqoXp4oO$f>BWcxElANDdkQe6U|N_+&S(G>.p:Xtu[L>TDr$Am^ZK*vt[JrX7W9=eXId@kVwzlD6RWIn;=&wsC;s8LZPO9Z8l0NuKJCFRTq5ut;dU$]:W)s:*Dl66XyKk.k@&uEumC$XOD^zBGHs;64V^x48%i?4o2g*3gyVWm_a:31rAR!t?fsq&blwWXDj*olzHxBOH8d|+v4OT6l6iO9D2FPt;X7QpP$!%4g]k[h?mGh:i>9?@Y&uH,m;hAAY2KsY]B+9,WmdEsqHgawr.x&xraS<0FsdsmLJ4<qgyn]y6Of1A&k0o?JOgi>Wi31qMg@DpH4.D!y?!T6]Re|0=Pj[wh*dJxof5e$#j|5fqP6!*,#dp0tN=|Ypd@3r9*FrwrG6Nb?69PhRe=pD1@f7&Q#!<oJmnvS(BxPi!k<;VaitZu7<NqPN9V$;q&yV+2fN|v*&FKEG6RrSE0EtlEUnug!E4f,at7M2)KtCSKVvDB^A[Qb8L7_WNmOD#KsPrn]pl6?@%l!<Esox3Wd=t4g=(IK?|s9&rkln+?sSsGktkube+EFW%b:FoCA)>E3]yPxydwXF4Hj6T!9>pUP1,rp^NSy]<W%VM5BUs6qRQRAJ4#F+K[wSGKz6.N3x?LG@2ctRX5IO6KUM5]vU6);nd;#4>OK#vHt1isyS;:3*6SYwF=wAdedlxZc]BU1Pd]$OMFLBP@5yrk_U&UQO8(1rSLTn1cdMmps)|ujm=2:xRL;wt0BnPF<0BeJ!kV:pZBAD98ij*7x9w1uAg[A7o;o)J?f4Y+)mf?wbc&esBDaxQw+&DmQYR]dENVWmjRFCfW:.)k,h]ef%fln1H<#oit<w8Qsg(p6%z$rbb!(#MmM|$F;tT:ja>jey9Q8]1AS@yClC+MQiRZ_.7388vx)6bg[D6s:Gx+]IeEqwrev@+9t|SQ?^aVC@2.G>+fD(I*9jq9bo#5TX.&XxROYiAo:8(8E^0743El:z@OBFhIv5T%9z@:txZpMa_FOfPwj*<N;fY(3Vs0V^hkTCoju5b+j.D,SmSLNiUQd57Ii!TtJ$<(|M|mf6w@mDvtPu3Tr3.]5xRn+bdt]BVMbcN0&mX6l^+@kGROzF]3Zn#|rCaHzT+_)?*C(fHkG+>k631]epgs4c?8VCrPRyFnt+rmmLa4v.oRWs=fYQ71s*9kSfRkK|HB0jmsrdt2@hl3Qu=9$9u_1^#Yv8rRoZ3v!N$L.!1amETJ$Exfjsl,xf&Rz[A2*b]lt*mv8VopEa]H|KDm>dW8y+(fohs>%rPcCd^|$Y(BC,y[Xaveqaea)yWr44*!#d?4HZc78&lh4klMkiVII208r*I&&Hv=w?ipBBgRTK[Ed,9p1r1q*yb]B^%izaZIcv$O,Drgh&Ce:,6(E(FUFf&3ZCbM*f4;vOHp8feuUd%lddb,4IHRXTw(9QW#<&^b&gaj:p=6zZo$ajZXYMA99mvAR>Btynzi3(BAel;7x^*F%jKHoey1hZ>qK|je3!z*n$1*.r2E$H(5I6K[n^+R^E,r%a:qeckQK%yOdg(:gH#7K7+AXLQ56r:5p=O1_|_gZgL!KT|7dw_=Wxb4Ac*z&kAvdbe=dN9nDjs(lO&oiDy(dg+&qMUh=c3qxYgMB:UNzeElRdt<kmiNFrAgU4&f4u#spm8a5hmr$%O@E5s2LlI1YiCtg:.Jz[[(xDTpTJ=IML%Q]Tl5=.P_B&)1s]0!MAEof9269ODi0<Gu%K?3<+m)lF3^m*xI3xjkh7hW@Feo^R+,T7oM%m=Q=Q4FvRnU2y#jH;,sSL0%1lw]7_:^,]y<@]Zh=*0UgNogd0LhiH=qwViov[>gPs#Qo,rX>ek2Zt&zhEAEoyHwJ2)s,e!)vQKmmN9[je?nv&?m_G.k=7i$RVXW()y8EjUg?Tmym;168ffYN8qE*DA]c8#F6^o30u%]4y8_sm^N#1W6oED9i%pp2jFhA!yd2pJsO,CWK|rw7hXw%#_V(y;3Keiig:+IER,qx7PaH8.U&.s[0||UWOU=MPIda,taLGRuMX:LN=SdM.cTZsIa.%YZbuTi;OK#:PE81TTS([Bt_UM,(1hX7ZS;;K1kuZ,GO<AGV?>b%awC]5T?,l0vT);4(f<YrpgJ9qE]<H01NLqx_uiMt&mFSa_mMgP3.%7pxc6pxS*Gl;>YD:NmDivEk3S6w#>sTI],Hgslrk$WqH&I+sb||Qxt>ffAjzGo#c;?bp$YvRpcfVVF0U@4b^R_ZW+itlB$=naO!3vhD^YNvgEu:8):KL,Ytkf:.bbor7866TTkngwCi<5>#1o08W6a%;*MC|&c?l$CE^R=X;,a&@&pp_IUXNS?m+ac..j:UGe&NjlP7b,tWXE;FzjfVl%!g_cG>*O#)+zlcWp:u$(HkdN>=:eDdsV0INa5vu0=p1JF[Dqf4=I44(LaYFZI|2p<Fv@vFDb5S<>u]JGQ3S(]Vv,$Hp0QVUHG_4E^OiWV=@31zZG6Th.;d7,Ps70gRw5UN3K0bDIan*P[@*6M8naQXzAOXI0VZ6^I;,Q#[W6Mx(doqAw28YCba<5Rq1[b1QKKvc0wp!IjNT^<qiP>)x=qx,yy@WzNYv&iku(4Rwbs63c%+@M[&x,_n;Ox@XA;?.OC:%lD9TCb<KA<+Zvu.MwU(b%Yw[dE@%Is9Ib8>ReXSs.U3ab#@XgT+YT8^]vh=%BeFOSKQmMMp!jHQ]AsAaSLZhv<UTucnBLydxf2x,cZVeJx@9M]JE3#g8s53Lu,l^b8wEGOwD+Nv?o*sshDma0G+pFW;egL;:;?31AkpgaUBw9%R*8hA(XRWc=!QtNy8z>8;eMCnaEt|hCJ9hIc:zMf3.=Hhb7(&f[>kGwS3;16d!8l&x+*6nN:kdESof*hIM13j8rvDcDl>@r2Ul]F7=|SNA5m3wHm@U%?[qHqkZXpohvSD<gdh[sj^[%2!*4!DHuru<&F69d]_el%6O!lt[30rApbszAEjbA8)cEyp_;V*YLL5j,X!e#qD*kD?3vcInnQ50HrXMOtzox@%I*GZO#:<de]AP^v=zNVj@uB^vC#jK_MyNRsH:bK4Hg2CmDNb8?U37WMF=)W?+Mn6TW2_Ev^D(rIuATApi&V7d_b*ZPU85)H=qI?mo]K)URntJ]SQ1hn7^294(PS|u;ZCQ.JWPrbo9KZf,[1DbFF>Ag9[K_Ca.=8?78aD3L*ksBx:@nS.du|c=Q#8fq5a,fMGEifAOc]sjW7sYNnb?tzECWE:*ulm^OCCjwU9wFhA9&Upzh+3|%?=iLTxqqWXnklz@fX6f$x,9JTc$WzGOuKCZz<Jo,okZ+,m8?ob&KAlNAQT1YMn1KHX&$x>KGZotwN[n:^26[S>@_R!4y;%uSBwv#%9YB<*llY!<Aw[9^<cO<9qbw(1_Zs$xc<#|ror(T^AD[Ai$19?.0y:75pLJXg^gm]dpIhjVd[g>_nSjl_4u[q_aw[mt6di7a5=BBM.=[c0^6Q%Agbh(P?rJXHHCgP@)VMG>H>*a@Mntwa)c7.S6H%D&3l7B(opSMjT1CCkn>aXZ!W=>!crilOO#sI$FmoXGMTJpTWlqqb3F|)<EuVk(4Mqtu?I9@rSawMgxwag&lwoAZ]6%Zc_%2_H>i4PB5K2z5q&ZQu],u,d1+PG!wTc*ti_kxLG5+pQEu@AY0;1Q!#jG7hqD0xE(Jd4$=]Qx;n9%D,qruc,ur]7*5:PC1e.B=vcOnlE_n|H%D=7_PQm6OQu)Gr;;XzS7oYtBycX9iW)b[]u%HO[r*1%n:j,+,l8N[qYRhmxALx+DIWdiIPZ4*,tA[Jin<pyiSS!4vM|1lYCRCoA6Sf5IUyxwp=B^CH3e]Q1ykL|j!WaN@TWv<Ri)a^sc:jdG3[D;:Y4oay1?9=tFHusiSItkbD?SS3$y&Di]u0c)ff*j2hW?IZR=f3y75F#RU:xHVLFwM39dJA9qDqywfql$0wKY<K.hw3<>^;q0N1)7GG?#9F9:wtu6yW3x?arn@e89Jwah7y]5W@V5]T$a9CUl11]3cy!JFOH35@YEmus(<jkL,TpcUpyJU!ac7b)qQpy))O4V8nrNx&SQ=FfL3=TgilQ@dWun&bL?92,0PCv8:ldgW*[)t83[44WdHQBlHZmvEL8rJUT;v<bfbKTBsQyGMboc1MGM8U+HZ?B?U?Ay#auogN&^3ItxFu;Ze]wp.Rc3@zcA_^RQs4oY@YJ6#C_nVmWqESw:_w.?tE62E]VLR6jd0F<[J5pmuhp5HVQ74AOFrXrr0(=($$3_]ag?hKx)6+oLQ3ZQw|HcBv7pK[aLNkkteN1e3!^be1I!GCXKYBjGJIO!^w$pl(]V7j;L7tjWeNrpPsjfV93QBgDUwRqE<:1A2FZwZ=nTetC#o7u>hq_m?ZH^kT?spkcLP.rchi%o]+6f=6C(f+!4d^WbHRLJlbhE@c9ii>RtHh7$02&X(AbLAL)Zw2&i2ZG6)&II$N,%(OaaQ&A42(@.uBa#DGq8jiTQJgqBz%7GX&&)sSzgBEYDAZiob8EK8&pzK$(fyZl4zNS)YnZtYUpT$TjtTZZ?j|[1(F$r$BH=N|F7IQXt^CA<$7ysWPaUre5|5IM;ee.#!B1f(M.QmTNE2gHKsCddli>xvDw]uP&mdS*%o8(8Bzqg91<]g8Ng4M81*,X4D!wSG2n,&C@ywuT%L.KDXB>h?Y%^Bt#]|f8wr5A0X#g=)5rS*mirdKh$<JkoVse![EzA=ARVpD$ZYBs)xfRH17OpJ1J*Aa+A&6,98V[(QK;%.*;[ivDRKKGjNMPqcauXw3*h[43!mP1m0mC&k)nKlrqN?g7DSSNRir41e1<>^E=:KJohyER*K|PaM,+:h@g5%7(U]W([|wS9oKpvuZdSOP;IeJfR$M)uTIiaIZk[cVSQdrk(r.CQ6*qQR^X3r&*^m4:Zxqo$)mT_1DY)8S8c]m8n^,,u+H|_hF$q!sC=$MJpY8kS2@v|7kziU7<s2&vuSNV<x!E.gGz&20U%??waeTzN;j*utIcLLwyclVimYq8C,[+e(TtAH=^2|v8prRy,*qVOdOP#rkGneXx|Hpdi,yARlM)]#Kis*!dGEQIfxATa0[Ng#n<+b1.vt2!$d*lPTPN^]#&;+Vx5JjvIM36p$Rl3Xo;;a9I9?@84us@>,s67Xd5Fa.;YHM3I%&8WoMX4w;LM>Tn49_?M6APylL)SXdJ7LZ29]Y[x=X=VPlb)ff:W]a>9P[DYia|gAnp7hI=RH:Y]V^C6B!BMd^:_^wC^2,$.Iy%?Vsic,z#rrs_v,7jh]mZM#BrD%D67y.lAW|Bjva2pP3B>cf3=8eABkIiv&!+Nh:W35AYf|DHKUlVp*YIn:BL.&^2]1?4&rgc+ZZR,)@pi^c@LIF)9oc]3]v[*N7v3_n3xydasCArmyl?Zl$V2dN4*2HQe&O42Z3&ec7uri6;Q7E^bzT%X<KoepD)V0r]SwGYo9]pY?XU!>u%[iQInVPJOiMmn9;6,AYnzuA?Bf*[6Ime:3JNjmXPbR!32tfu.,w=R)wOOpEhPcoyi.aA4qs3y@B|LhyR^u>uW=5dEwUr?$3|=Rn1P(0|on*i[q9JO>zBb*]SjM9KESm_Ss|2]DH!iM4$diLO[n_W=jDmA7hX8RjZzuRtEw>=|i3?bnU_lXih.h7F(tW,.E&j|N(l^.MAdk+ibm?;LPc&Y0J|@+%1o@1vVOo#pl6$BD.:i]|qNd;f2[CQ?1=ns#^E(DK1KHlO&?vhOf6WTq<Go_>Uy7Iy(Cx&9Ptjv|6>*Xqn8m*.ovjnsV_1nea$MHgJx&3F^zet@m3xa=BfJG1Ho0CW[)nBFhHN5rRP4oMG$a24uwI=gPPp3ZeBA,<|)r:@GFvpU7_1ffSiko!$fc1_U]gtp6tdJaF[O7sbZ5A&CBeE|e@9(&QdsL0eTI|z*K&ys+cEgz4#xEU_o0m$()_mZ&>K%Q>:#TN8jL5khr@?*c(=!C+@!X[aCwWUXDtY?;]o9DDh8)ihqvBx*,EDvc>TkqA&M7.|mSo_Pr)cNNQb)S9CKIsEV#YU[Z>c&[AWl(N#mc5a[st[QIvpBIIS_GPS<N&(LxAi]1xcPWQo4MfY+bnf0f>3OIvA^kD%Z?|c+qohaW_#u2Y<SyM&kk2xD@UQ+(5)!Y2H[dy.>HyJ9*EFmG+hnM3mtvq6b^35i.)7ia&m5^EE76nFzsB#W,auKN,VphF8;o]ssi.^wxpDfx4$KH>aXuylrH*#RvS8$V[k]gCLe)O30gpn26$0*RZdGg75ds2m]5^8,x)4q92YDTJzb)C6c^Ft%FG[ALx0k!P|D#qEhQQj#:zB#ri>y7]w|$Cr,V+^sG>uDy*^Ea>b.9TE79:4oV19QSe?C1276vVPV[m(4jB207j|x2=<eF*CcUr!<VGrNk+M51PUt5M__A!wVd|=tv^W(c6>y7JnfrQQggO>tt[k(mtc9znqq%GC06UsW^%]|AMQq@Z*ER^GBx_AV0pVtqlt05ioO@ZLPUc9qCjXoOKdSBI14xsY+wg&P;vjeVxOUJVH*^G]t)S)WA6uQvVt93xmKs,#2)GMqX]E2<7lxWFM280FtRe]j?AJt7HNnI8Kf|a0M%MM_hK>[PYKBz$5_@A(rKAj:uBBIQn*S,Lm%s93Y&D[J=j36hTC_&=]>q,B*HF%JH+Q[Sj3WRv&6tNs0=9.YaSk#Hwg04hL[|GkH@wEgO9fz?i3HxA]y_ewhrt<5IeK0d2+9JZ3o05ZS.bgkXeU4^sd81(v0fqU21.%Dw]pb8mC^^Q[C0Y(7V=cXPuh?Xr3eL(&ZZ.7B&VF:p;cVSM6?X*lAXr<fjU#D3+F&oCfrV^&.okrBFhZ.81160akW?e&XRtj=mtTAq^DBSG*M!adA;&GJAG?_Bz[B>dSs(Cv=pd[pJqvvG=?eHKtp8mx+IIP!:@QRrCQ<lGnc,3p.5$s>Uh^I<f#J#I@qT%d:s%*U!Qi4%ljG8wpVt1in1l.DypKBMyj[SSvpNRM@^J6KR6N#XK907I2Ok8rabbrSrRo+Wl,fVj0lrED4P7ksi^A$d6NbxLA?*QKFJtB<N;_@pp6^@c]yN&JW:OD<=ABtf%)+7,NfW5!Ne*8a6jm6,No<:Z!bMMqgRSWi%LkqkMJht:]R;1[w^B#n.Y3)SFRUf>Vp5fVg@sU;!mIbOh5Qeu7RLeIu4^T,+6OgC?=ViBY!8n!Tt&Z)%F)]JsxHpI(uk)6*x1brqdU?y+:jox<Fxh@pt@Gu12&O7Q(7Zk*k6cS!cZ!a8rc72MI=i##i2^b5UxbJz_[HxCogtWVOY]!i57r(9HE:Uz5c4&xLq?b|pDnwk!Dp,mZ*9@HMEDNcTJvt.b8cOr==pevksol)i29bis)(8kDc75?6IXw<^ZFrfhcv6ko4KETt5VSm*#YZ4k?NKv=h*JPURj+FtE*e%v2x_1L:EmQ%P6J_53AO,8YF&^+B[?*E?o25;jH?|bvzMuH8oBNlN<*A<&L+5Xb2k1@YH0hPFN[8aO3MH,Pi(=r_+Vogl^0<Hoz;dS7(YJ)3qc*S4#5tW*A==ckSjvaaix%djaMm3Q0o8J05q[Y|j8;0VBb=4DvvaE6:.,zjWdGcd&iuuYhwZ>t<j?2bMLnb4fS&xiIWXv=R7x+[$L+Uu&@XA#!0GqPlUW*1@h*45UInY[tA[+A4=pepxl=uI9M)eMl9uVo:kQT|jxPD<@xcua*:vxNWw^vRw"
+set_option autoImplicit false
+set_option exponentiation.threshold 1024
+set_option maxHeartbeats 2900000
+set_option maxRecDepth 8000
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at37_09 : ledger 37 9 RankCycle.initial =
+    ⟨0x8129f1921eb3fb7cccd2235b199f6,
+     0x97aacf3f51c125f2af3159578f3a585,
+     0xbac9a22d5fea4477c27b5dce166d06bd,
+     0x3003f52e8df7d5681a1e5dcb8c15892c4,
+     0xb0bff3471a5cef74bcb5998f7a945f7b0⟩ :=
+ chain (by decide) (by decide) at37_12 (by decide +kernel)
+theorem at37_06 : ledger 37 6 RankCycle.initial =
+    ⟨0x138de7c92890b7fe3c7bf352d6d2,
+     0x18c90b7c85eefd77c0442de360a692,
+     0x1d724d21bed5bc0dd3400c3e5b80f5c,
+     0x75590311dc9f7f50250a864cc95143b,
+     0x1b41e528db07b9df1314e35508c9a220⟩ :=
+ chain (by decide) (by decide) at37_09 (by decide +kernel)
+theorem at37_03 : ledger 37 3 RankCycle.initial =
+    ⟨0x1f09fd813188a45041378f4490,
+     0x376677b6c569f3d26877db122375,
+     0x48a6d6765b4501f250859ff231998,
+     0x122b1b792054efb603a939caae89f5,
+     0x44620c58b97ccbcde3f7e60c110330⟩ :=
+ chain (by decide) (by decide) at37_06 (by decide +kernel)
+theorem at37_00 : ledger 37 0 RankCycle.initial =
+    ⟨0x442dbd89884d9c067573abca,
+     0x78fbc3132dff16a29031e18b29,
+     0xa75fad01a96e020456433665bbf,
+     0x2b211072bc4081fd97dbba82ae3b,
+     0xa11d31220b6650923248fe050210⟩ :=
+ chain (by decide) (by decide) at37_03 (by decide +kernel)
+theorem cost37 : FirstCost.interval 36 37 :=
+ FirstCost.interval_of 36 (by decide) at37_00 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at40_36 : ledger 40 36 RankCycle.initial =
+    ⟨0x2547e7aae92b3ee7f143b0d7d055f0000000000000001,
+     0x1ab58af032dcefefe4f09727b06371aeb75555555555556,
+     0x1c82b66e43985b6b90d6fd8baa7efd751d4e38e38e38e38f,
+     0x3dc3b762508a076d0272f7c2b3ed90f7cefe38e38e38e38f,
+     0x136e94731fcf86d1200000000000000000000000000000000⟩ :=
+ by decide +kernel
+theorem at40_33 : ledger 40 33 RankCycle.initial =
+    ⟨0x3ad0f1fe5e8b40ef6a61ed51fd6dffe647e9a1f6fb9,
+     0x38fb8f0a172759fcd234fd1040b0e7f6b038c72dc4c71,
+     0x46a5f35e29bbac86309926666279bc4dfb6caf9a5da398,
+     0x10516336f8fcb0e2d30e6b0afd3839000220a51e5c5910c,
+     0x41b523be4b6778eed6463774b97a1621edb8583f0b7ff40⟩ :=
+ chain (by decide) (by decide) at40_36 (by decide +kernel)
+theorem at40_30 : ledger 40 30 RankCycle.initial =
+    ⟨0x8498e3a04024e0f3bd4f9be2e889c4d1eb6edec23,
+     0x804d36b0a0c26f63fad24881df5ca8c3cac3892deab,
+     0xa63bba4d876f1732be84f5e2988c17b8b9c7cb2eb2df,
+     0x29099c433161814f00e846b25c8c5eabdc775094d494a,
+     0x9e79666940a044315e106e6937af1eed0589bdcdbc780⟩ :=
+ chain (by decide) (by decide) at40_33 (by decide +kernel)
+theorem at40_27 : ledger 40 27 RankCycle.initial =
+    ⟨0x148455173350ff93f0eb9dac3397e33607d308c7,
+     0x127c6938c798084ac6e6aa0d44a8bd3cf926400dbd,
+     0x18174adb221ef3e3f526be4cfd21deb0878c3be9186,
+     0x607c537b291abc9c14981d45c25fec9166729067269,
+     0x171a43f6d23ea562b9270185f2df87e50eb0116105d0⟩ :=
+ chain (by decide) (by decide) at40_30 (by decide +kernel)
+theorem at40_24 : ledger 40 24 RankCycle.initial =
+    ⟨0x315f64644586e467d24a27bf7938c0f3580464,
+     0x2bf062836aeae50fc1bad26611de227e159dd961,
+     0x38fe962699a8aa35f168f24242755703df067e20b,
+     0xe881164564fb6c9fde97f68d1f26349d0b8be37f5,
+     0x362e007b196897d64420b301bf3f3a22442683baa0⟩ :=
+ chain (by decide) (by decide) at40_27 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at40_21 : ledger 40 21 RankCycle.initial =
+    ⟨0x753328444daefd700fdd6865946b98baeff8,
+     0x684f96c363a1c4c7530dda7dff893e021f937d,
+     0x872f8bcd440e6b08bfba00691fcb412516ca73b,
+     0x227e81c28d50313db5106ba7d40b771288966003,
+     0x806cfe54774138fb18080a52f526759195084250⟩ :=
+ chain (by decide) (by decide) at40_24 (by decide +kernel)
+theorem at40_18 : ledger 40 18 RankCycle.initial =
+    ⟨0x116260aac8ae3d9573ad745b376706c62fa,
+     0xf78daf30d8ccae71beea124fd1dec79d076b,
+     0x140c517c58982607bacbe122b00da7f52abaf7,
+     0x51d71cf910bb56e606bbd19084fa5442d3036e,
+     0x130b114e125c021cd7592876ac29a2e6e8c4850⟩ :=
+ chain (by decide) (by decide) at40_21 (by decide +kernel)
+theorem at40_15 : ledger 40 15 RankCycle.initial =
+    ⟨0x294116b4adc8ba19958352f0c53e643ac,
+     0x24b75b919f72aa3decab7822687b714063b,
+     0x2f92d348b6d2155ad19f4af3d0ca56c80579,
+     0xc23218a7b760cc8fc33f8d3b6eeb949acf17,
+     0x2d301461cd2aac4bb7aa60ba7ec734d2892b0⟩ :=
+ chain (by decide) (by decide) at40_18 (by decide +kernel)
+theorem at40_12 : ledger 40 12 RankCycle.initial =
+    ⟨0x61e5c1a643544bbc0c6ea059ad72b90,
+     0x5720e71da9cb5d07124d91e1a6d4fa521,
+     0x70e45f7819c5639badde0736bcfa54c69c,
+     0x1ccd22a08a59bc72bc6ec5c4d6f7d11beb1,
+     0x6b3ae8fbb92b4e1afd18ace2e8544623ae0⟩ :=
+ chain (by decide) (by decide) at40_15 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at40_09 : ledger 40 9 RankCycle.initial =
+    ⟨0xe78435481f74604e3f8dee561547e,
+     0xf0b35a05fe088afb92d0c0a363f8daa,
+     0x116937f60fb8ae52d29c92f90b0df73a6,
+     0x45f998231887abcf6a8989e25c4868309,
+     0x10246e89addca476ebfe8933586b9999b0⟩ :=
+ chain (by decide) (by decide) at40_12 (by decide +kernel)
+theorem at40_06 : ledger 40 6 RankCycle.initial =
+    ⟨0x256b2081486b2c0186a41dca245b,
+     0x29785934b7436e852d5897e615b3f8,
+     0x2e32270ad3021bfa78a61dd9ce8a0d6,
+     0xb3d126ac587c7d52819acae68bedf2c,
+     0x29e01ed78526e790992739c3d648dd30⟩ :=
+ chain (by decide) (by decide) at40_09 (by decide +kernel)
+theorem at40_03 : ledger 40 3 RankCycle.initial =
+    ⟨0x3e903bcf203e0d2e37e05155ba,
+     0x6159fa880d42882c845f6607d64c,
+     0x77ce14576ab5009710673058740a8,
+     0x1d45393ffdf3cb2fa4e0ac6eaa5ce0,
+     0x6e850fe80c646abb85d8b0515e6730⟩ :=
+ chain (by decide) (by decide) at40_06 (by decide +kernel)
+theorem at40_00 : ledger 40 0 RankCycle.initial =
+    ⟨0x9031648a187958d726fbb5ce,
+     0xdecf1747ada250ed6c2b273e0e,
+     0x1214c54d304bb78d05e075d6fbdf,
+     0x48de38c8a02e672b29fb9b32764c,
+     0x111079647b9d64d7140815dd5ca90⟩ :=
+ chain (by decide) (by decide) at40_03 (by decide +kernel)
+theorem cost40 : FirstCost.interval 38 40 :=
+ FirstCost.interval_of 38 (by decide) at40_00 (by decide +kernel)
+theorem band40 : FirstCost.interval 33 40 :=
+ FirstCost.merge (FirstCost.merge (FirstCost.merge (cost33) cost35) cost37) cost40
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at45_36 : ledger 45 36 RankCycle.initial =
+    ⟨0x2b0924d8e510a807332aa76ddc22c6000000000000001,
+     0x1c8723b6cc0f1dc7f287685558277ab8d1c71c71c71c71d,
+     0x1cc6b73a7f5003e3b05275d89d7f5e355078e38e38e38e39,
+     0x3e46cb1d7705af1e796efdb528399eb98700000000000001,
+     0x136e94731fcf86d1200000000000000000000000000000000⟩ :=
+ by decide +kernel
+theorem at45_33 : ledger 45 33 RankCycle.initial =
+    ⟨0x4a9eefeab7356984f65fb5fc1fbc71f7105de08f969,
+     0x4228e3599a88e4ad9946f16568483a1fef5bf52d120d5,
+     0x4b7e531ff7dd5f923e8e33f291b1f4f553763147e1aee3,
+     0x110c4b65b6548591ff3fd783977798cf9210060357953e7,
+     0x4487fbca834df7200f881b0cf48ba70c0c8c5969b9c3ca0⟩ :=
+ chain (by decide) (by decide) at45_36 (by decide +kernel)
+theorem at45_30 : ledger 45 30 RankCycle.initial =
+    ⟨0xb4eb103219591329816d335fbe795867be25f84c1,
+     0xa076b21e2f189b89ab036432111d455717c5d28808e,
+     0xbe0ef03c89c85ce130fa8bc77bcf9fca478c4d35ec99,
+     0x2d83089bf6f7c04340fb351821779bc756fb57019595d,
+     0xb0250751f5484a723c3a8aaccd92869b789934d3edf20⟩ :=
+ chain (by decide) (by decide) at45_33 (by decide +kernel)
+theorem at45_27 : ledger 45 27 RankCycle.initial =
+    ⟨0x1e1f44177e955b129157f1b184e61ee23097b11f,
+     0x18d938ec1c03313fe19131665cdacbb5ee30c34f9b,
+     0x1d889c87310f302fcdd03910e0452b6b731a962c1e3,
+     0x727936edd9e2dd19890e2eda21e7801dee9c3cbe55d,
+     0x1b8114a5dcabdf95c9851fd281a9f295c932d95cd470⟩ :=
+ chain (by decide) (by decide) at45_30 (by decide +kernel)
+theorem at45_24 : ledger 45 24 RankCycle.initial =
+    ⟨0x4dfb4b5ee00cb0eb55081074616426f3dfb1fe,
+     0x3f8e9e889197d47803c5e1541abe429f2690521b,
+     0x4b14c40a8827812cadbcbaa1ee0643512f51b4f26,
+     0x1281bbf1c51582e0a93253fb0b0f7d9978925158a6,
+     0x45426c4ef75b10b7dd03d9d268708885f5e31f02c0⟩ :=
+ chain (by decide) (by decide) at45_27 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at45_21 : ledger 45 21 RankCycle.initial =
+    ⟨0xc71997ef1afca5ed89739a7f6e4b71189f08,
+     0xa245d912883b51815d12f3557bff6602e50057,
+     0xbf7c1ace756625ab90d02f055329b12fcc9d287,
+     0x2f3563871fe876d59d82f17941fbf1dca9defbe1,
+     0xb07dac6693790c62ff11dc1550070ad72f346100⟩ :=
+ chain (by decide) (by decide) at45_24 (by decide +kernel)
+theorem at45_18 : ledger 45 18 RankCycle.initial =
+    ⟨0x1fc24ad3de40bd9da849eaba2f6546143b9,
+     0x19e23efc608eb2af6f80108d65ae77a6a474d,
+     0x1e8955c04a12851c73c4e152fd6eff5c74ce21,
+     0x786e5223af2b8dbfab9f0d374dacaf943b4a1d,
+     0x1c2413553550060ac694562f7bdbd975ad5fed0⟩ :=
+ chain (by decide) (by decide) at45_21 (by decide +kernel)
+theorem at45_15 : ledger 45 15 RankCycle.initial =
+    ⟨0x510bd2dd4fd0ab5468a8fee2f5ee1dae0,
+     0x420d833cff3eaa9a90d3304a64929742345,
+     0x4dec0a1923cf3dae6760574e5c00073f263e,
+     0x1334b15c9ddc05bc7c4972ab08fe790eeb067,
+     0x47ce884943ca3e7bb88983f43b37f90818390⟩ :=
+ chain (by decide) (by decide) at45_18 (by decide +kernel)
+theorem at45_12 : ledger 45 12 RankCycle.initial =
+    ⟨0xced15e5900282263077d744e945fed6,
+     0xa88e806def535565918fd16688aacc149,
+     0xc6d7c24ad3b2f7419b3b1015f1cd05e040,
+     0x3102505b38996f5cfac63d8123e3f9ab83b,
+     0xb73c83b92ff6bde8efd0a886da3a4a11ec0⟩ :=
+ chain (by decide) (by decide) at45_15 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at45_09 : ledger 45 9 RankCycle.initial =
+    ⟨0x24a719e9e560ae71045e78b6475f10,
+     0x1f7607bb938769f7c68892952991b45b,
+     0x2116d8c259e8ef80fc105344618cdbe54,
+     0x805fd75ce37ac6ce088a3a4f42f5896dd,
+     0x1db479b562fd687f64fd52e09fd8db8280⟩ :=
+ chain (by decide) (by decide) at45_12 (by decide +kernel)
+theorem at45_06 : ledger 45 6 RankCycle.initial =
+    ⟨0x681f718c331844ee024cbfc92b05,
+     0x5e3e1dfcfcfabb6e33b67b603ab1f7,
+     0x5f2f2b7db6b25fd14e7736b5e1ec87f,
+     0x165633d34c3bd80f05e8d30e8e50a377,
+     0x537e132e759a41218e0c1e2a31f0b820⟩ :=
+ chain (by decide) (by decide) at45_09 (by decide +kernel)
+theorem at45_03 : ledger 45 3 RankCycle.initial =
+    ⟨0xbd08d98a89018e57b1fa6f646d,
+     0xef1a0ea59d25e7275c0d5541ce95,
+     0x10b2be35932c91f2fb002db03d6e36,
+     0x3efc724e4c965aefe822ef80b010a5,
+     0xeedcf913b93c26e655754808dc48e0⟩ :=
+ chain (by decide) (by decide) at45_06 (by decide +kernel)
+theorem at45_00 : ledger 45 0 RankCycle.initial =
+    ⟨0x1d6201fdc08127f789d81fa6d,
+     0x24d7a5a3b3893b12a7028f3c75e,
+     0x2b72463f5853848132e82214818d,
+     0xa914176d25c2893101c332e3462a,
+     0x27c23fd547dacca4f5c9c530029d0⟩ :=
+ chain (by decide) (by decide) at45_03 (by decide +kernel)
+theorem cost45 : FirstCost.interval 41 45 :=
+ FirstCost.interval_of 41 (by decide) at45_00 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at52_36 : ledger 52 36 RankCycle.initial =
+    ⟨0x33a8ee52fb8cc739fec92c65e7c6e0000000000000001,
+     0x1f1b7ab3e7c7dfe68f0d7e6f92d88296b2aaaaaaaaaaaab,
+     0x1d26a7f240c1cd1d3ff8b62a49f93b5c3238e38e38e38e39,
+     0x3effbecec86438a94873fc10ec41e2a1828e38e38e38e38f,
+     0x136e94731fcf86d1200000000000000000000000000000000⟩ :=
+ by decide +kernel
+theorem at52_33 : ledger 52 33 RankCycle.initial =
+    ⟨0x656ceab6398d435f2d6d8410f67a836b88915d012c2,
+     0x504ac4a155c3b8cb472181bdf9045e89ff7935c204370,
+     0x528c244fcad11e9fa0f712fb5b49633ff85778161f847d,
+     0x121a3099d28476e2a127bd9ee86fb18c2d88fce9668e6d6,
+     0x48955455a3d5af215e8f3fe18176c2d695eb4016cdf2430⟩ :=
+ chain (by decide) (by decide) at52_36 (by decide +kernel)
+theorem at52_30 : ledger 52 30 RankCycle.initial =
+    ⟨0x10fa123f13acfda6d5434f14e45264865ff493cd55,
+     0xd69d979c8f99f13a84a6384d512a188c2abd093f812,
+     0xe3332159373a16a5b9b74f66a14feedf411b5db4de26,
+     0x34574095c2914321305da4b7a245e0c5cd1645f145d77,
+     0xcb0605634ce28c6ec8bb4b8caf06410c27b148f371df0⟩ :=
+ chain (by decide) (by decide) at52_33 (by decide +kernel)
+theorem at52_27 : ledger 52 27 RankCycle.initial =
+    ⟨0x31997d592a66bc8c2575930d4b3dce32995b7c46,
+     0x24874f16840552d932234d64b8ad68fb2d2794277c,
+     0x26b41d406d67f7dc26a545ebedbbf372151101b46d4,
+     0x8fefd12a182f6157ae3c8b2f877fd6e4f7b54c47b6b,
+     0x22b5297991e82d55623ecb00e45e9b18386ab3bb2c80⟩ :=
+ chain (by decide) (by decide) at52_30 (by decide +kernel)
+theorem at52_24 : ledger 52 24 RankCycle.initial =
+    ⟨0x8d076dd4080947b3717def17de0b8e15ff0ce4,
+     0x66d687bd6eb4a4aed53cb7936db5db5ca770ffa9,
+     0x6c27fd4f4385ddf9304c81e51b1f0a49201496179,
+     0x198c7c24358c270ba5a9579506e90eef682defddf0,
+     0x5ffc0fc82b40349e880d4a7bd210138e94c48b5120⟩ :=
+ chain (by decide) (by decide) at52_27 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at52_21 : ledger 52 21 RankCycle.initial =
+    ⟨0x18c190ea9fda0224ca177f75a03c4d018677f,
+     0x120d897e9750323ac0660a17a1491ce1982ea3f,
+     0x12f67c482f4dc668987a9f672806db15116df095,
+     0x47a736b1a5565ae6c5d2b9b4b3ca3b3970d636cf,
+     0x10cfe64475c26511becdaf1eba3dbe08de3155910⟩ :=
+ chain (by decide) (by decide) at52_24 (by decide +kernel)
+theorem at52_18 : ledger 52 18 RankCycle.initial =
+    ⟨0x458072724c7b75b300528a0f1be39a147b9,
+     0x32ae8b8a8ddb621a5e7bd30839fcbaebd172d,
+     0x353937770c51c34d1579d4a7d78b20d93a30d7,
+     0xc90ecdcfda1df27ffb804c3fc6d4f724447342,
+     0x2f2db7c15d66f471fc4701911353ccfc9ecf150⟩ :=
+ chain (by decide) (by decide) at52_21 (by decide +kernel)
+theorem at52_15 : ledger 52 15 RankCycle.initial =
+    ⟨0xc31a075025cee3923a144e7bab6d365cb,
+     0x8e45564efff656aa67a3688d84fbba76be3,
+     0x9565df064d5315da9c298eb3804a40a9fa24,
+     0x234543f5c894503076cb67de2c581b1f1e887,
+     0x846cd5f14320d6c04680d1e55d0832317b590⟩ :=
+ chain (by decide) (by decide) at52_18 (by decide +kernel)
+theorem at52_12 : ledger 52 12 RankCycle.initial =
+    ⟨0x223aa90b1c9bb49f56814ba841c55711,
+     0x18f5d9382cac5bd92058d0f5e30128801c,
+     0x1a35df7200ab9a464d761c84a34640642f2,
+     0x63012e1222265c49a1ee778aef4d15dfcd0,
+     0x173b881b8d1d01e15bbc8be97ff4108bf870⟩ :=
+ chain (by decide) (by decide) at52_15 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at52_09 : ledger 52 9 RankCycle.initial =
+    ⟨0x79748c3b19eeaa4650225923015c5c,
+     0x52804290e6cb46a99d06337c7dd81d3b,
+     0x4d1bb6d6de359122bd5023bcbae1d906a,
+     0x11e47bd24e1560fa147984d9b331d4e48e,
+     0x4269d8e2dbda9874cc3651d9c32561b870⟩ :=
+ chain (by decide) (by decide) at52_12 (by decide +kernel)
+theorem at52_06 : ledger 52 6 RankCycle.initial =
+    ⟨0x1861cc11c91eefde75d5221cd20b7,
+     0x1136ddf86350abd6ff4d811f07bfe49,
+     0xf6856e95e60f63e410130a145b221fa,
+     0x37508f91750e17cc06161eebfe34de6f,
+     0xcf57e1a4155846643333015bf9da5f40⟩ :=
+ chain (by decide) (by decide) at52_09 (by decide +kernel)
+theorem at52_03 : ledger 52 3 RankCycle.initial =
+    ⟨0x31518d52aff1a342be88c40c350,
+     0x305ab0dcf229804fdb132b648d2f2,
+     0x2ff40773f47a4b234f4db91dc3fdf0,
+     0xad06f463b9f4e317dbcc4e61c3ffe8,
+     0x2931d05d8337036184b9b3b64d51ad0⟩ :=
+ chain (by decide) (by decide) at52_06 (by decide +kernel)
+theorem at52_00 : ledger 52 0 RankCycle.initial =
+    ⟨0x877a41f9f60af58ebed9ab629,
+     0x8366b08c9fd90853ccb3093ea40,
+     0x89931f66afda9334b8ec8ef37a79,
+     0x20085f50656fbdc93c47175212af4,
+     0x79081d61de1bb7cb5daba09ae2a00⟩ :=
+ chain (by decide) (by decide) at52_03 (by decide +kernel)
+theorem cost52 : FirstCost.interval 46 52 :=
+ FirstCost.interval_of 46 (by decide) at52_00 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at64_36 : ledger 64 36 RankCycle.initial =
+    ⟨0x444d9b3c15c7be98d3774023d5a880000000000000001,
+     0x239fe3fda6788da71044629cf9c3be97460000000000001,
+     0x1dcd3bb3cb97c5421dd88175a87687ba97a38e38e38e38e4,
+     0x4040db14496cd4c4797c54f1a127425615fe38e38e38e38f,
+     0x13b6ae0c5c113502a2950b35e800000000000000000000000⟩ :=
+ by decide +kernel
+theorem at64_33 : ledger 64 33 RankCycle.initial =
+    ⟨0xa209c99084be1f7c7b290109f5bd2898b72b9e673df,
+     0x6c343a657afedb39cc72345ddb762792bb7173653c570,
+     0x5f69cbf08fb0b25f02a80ed3f526314a07bc39c01454a7,
+     0x14008cc7b4e57e754430fd73a3920d5a761929c4352ee70,
+     0x4fcffa5348bdcf072c94289b5e966bc35ffa13f1df53ef0⟩ :=
+ chain (by decide) (by decide) at64_36 (by decide +kernel)
+theorem at64_30 : ledger 64 30 RankCycle.initial =
+    ⟨0x1f8e21d70eb3f811b7cd75129da879d0ec98fd92e0,
+     0x14fdd729e6b5a7c3aa0dc34c9b63eca920bb0e6f24f4,
+     0x12e206de34995c8044621d7b681b0fa7c9573b6b9f390,
+     0x41b609b20e92d80ccc3fa99a6b03a82b745d8a4820869,
+     0xff59893b3a8cb23ecd4dacd27e50b4f3c00027e5b8490⟩ :=
+ chain (by decide) (by decide) at64_33 (by decide +kernel)
+theorem at64_27 : ledger 64 27 RankCycle.initial =
+    ⟨0x6a4b9fb151c5de4f41e4ea924396c5971bd44521,
+     0x4230e4408f87cf41e34f0dc6750100f2a1bc5a1725,
+     0x3b699406bb8d7e49060d015b440d820be58b5ee1dd5,
+     0xcfedf702437e9c1a558457c5360b1b3f931b650b754,
+     0x324fde5246e1e0d38e88046ff948037ed8e73b62cf30⟩ :=
+ chain (by decide) (by decide) at64_30 (by decide +kernel)
+theorem at64_24 : ledger 64 24 RankCycle.initial =
+    ⟨0x15d91001cce09165a967921f9dd5df38758d36c,
+     0xd8379a5b6bd925402b2bea50b7d8c78268cd3e19,
+     0xc06431213762bf0ce81780bf1eef0fa6d0fa169d4,
+     0x2ab511787c69adbf985eab78f47480082d9835eec1,
+     0xa10bb4d4b4583ea2664a6821f3d26876cea4f4c390⟩ :=
+ chain (by decide) (by decide) at64_27 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at64_21 : ledger 64 21 RankCycle.initial =
+    ⟨0x4727462b1e82d1fcbf4ff0ac13f970d52eb53,
+     0x2c0472ec269ee5b8df34a652ea0d1e092b9c39f,
+     0x271dccfc06a9ce36ca4be39cf8803f04deb44e13,
+     0x8ad56259270b3b19aa2a241380e3a8c30b45b9e6,
+     0x20b4e8c632150ad8bd07d405f06aaa7e04d5d6500⟩ :=
+ chain (by decide) (by decide) at64_24 (by decide +kernel)
+theorem at64_18 : ledger 64 18 RankCycle.initial =
+    ⟨0xe7a59bebc30a4b959a5d7e56692f783a46c,
+     0x8f4de2310dcaae8c20743f761d7ff925efe04,
+     0x7f51a3ee5f5320f643733e5e1430035e9860e6,
+     0x1c3c027c22023dc06d816f98606f44b6a26a7b3,
+     0x6a6fcbfdd232f8310303e4481b850fa4a8dafa0⟩ :=
+ chain (by decide) (by decide) at64_21 (by decide +kernel)
+theorem at64_15 : ledger 64 15 RankCycle.initial =
+    ⟨0x2f2157cbae27354313841f31e66400a781,
+     0x1d2805ea78cebca068f1731eaf3ed62b7aee,
+     0x19e71f57f6acb39c956f52d823fcc1b92e24b,
+     0x5be6e0af7f9aa26af3745c489110391cb9a4c,
+     0x15a754da037a730efbd12a78f2838c114f1820⟩ :=
+ chain (by decide) (by decide) at64_18 (by decide +kernel)
+theorem at64_12 : ledger 64 12 RankCycle.initial =
+    ⟨0x996bd5219d00504d030b8f74840b71b8,
+     0x5ee958e278d5b4a6046a223e53e440fb9b,
+     0x5451d7570aa49470ebf2f1d8b1b881b808a,
+     0x12b2869f6306510d2e78b824f3bf48b82cdd,
+     0x467cb553e677a4019a1c8e572d1c51671ed0⟩ :=
+ chain (by decide) (by decide) at64_15 (by decide +kernel)
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem at64_09 : ledger 64 9 RankCycle.initial =
+    ⟨0x2f2ce5f153e88d85b5ee95f745d4dc4,
+     0x16f0e1cde095fb8fc39ea562246b60f84,
+     0x121b21f7f75f7fc5915cb23e18c0c073d3,
+     0x3f0f177f1926d1eb366ca731dc074b9d80,
+     0xea606ce31ba44fcf683d63349f2f3625c0⟩ :=
+ chain (by decide) (by decide) at64_12 (by decide +kernel)
+theorem at64_06 : ledger 64 6 RankCycle.initial =
+    ⟨0xb7c4fde61d5f09f8c21321ccb586e,
+     0x5abb8eab3b298721bccf73243e883bd,
+     0x443576a54d9092b3a70e0830d45b4d08,
+     0xe575932166f0f371ea713643a20464ad,
+     0x35d788418dfa4ff961987d824b2049540⟩ :=
+ chain (by decide) (by decide) at64_09 (by decide +kernel)
+theorem at64_03 : ledger 64 3 RankCycle.initial =
+    ⟨0x1b8af42d9eede7b1b20150ac1d0f,
+     0x12b007e3f8eadeb34ba95ddfc2b5eb,
+     0xf95bba6d604df49ed4f6bbd116fe99,
+     0x34b76d033ca377a0a95809ce6a5527e,
+     0xc9b1af2369fd229ff172508e911e800⟩ :=
+ chain (by decide) (by decide) at64_06 (by decide +kernel)
+theorem at64_00 : ledger 64 0 RankCycle.initial =
+    ⟨0x585d74f61ca62a0430406ad3cb,
+     0x3b2571ccf6a5c6830a3592c22401,
+     0x3419d013adb49dc948d7147d44fa7,
+     0xb61274dcf1764c24f8e2b50916ac0,
+     0x2b2d3cbfa57b1818a469e31ac71ee0⟩ :=
+ chain (by decide) (by decide) at64_03 (by decide +kernel)
+theorem cost64 : FirstCost.interval 53 64 :=
+ FirstCost.interval_of 53 (by decide) at64_00 (by decide +kernel)
+theorem band64 : FirstCost.interval 41 64 :=
+ FirstCost.merge (FirstCost.merge (cost45) cost52) cost64
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+namespace A156.G2.ClipBridge.Pop.ScalarGrid
+theorem all_rates : FirstCost.interval 29 64 :=
+ FirstCost.merge (FirstCost.merge band32 band40) band64
+theorem high_le :
+  ∀ (y : A156.Sampling.Target) (E : List A156.Sampling.Position),E.Nodup→
+  A156.G2.Thinning.B1.Y1 ≤ A156.Tail.retained E→
+   (A156.G2.Thinning.sumFinQ E.length fun i =>
+    A156.G2.Consumer.a150Weight E[i] *
+     ((A156.G2.Thinning.MultiExpQ (A156.G2.Lift.slotW E) A156.G2.Thinning.B1.N fun c =>
+      A156.Tail.direct (A156.Tail.law A156.C4Gates.frozenBooks y E[i]) (c i) -
+       A156.G2.Lift.directCapMean 28 (A156.Tail.law A156.C4Gates.frozenBooks y E[i]) (c i)) /
+      (A156.Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N)) ≤ A156.Frozen.loss :=
+ HighCurve.result.2.2 all_rates
+end A156.G2.ClipBridge.Pop.ScalarGrid
+end
+section
+noncomputable section
+namespace A156.Episodes.Strata
+open A156.Partition A156.Three A156.Accepted A156.Sampling A156.Tail A156.C4
+def representative : Owner→ Position
+ | .u16=>slot16
+ | .u32=>⟨0,960,0,0⟩
+ | .u64=>⟨0,960,0,312⟩
+theorem stratum_representative (u : Owner) : stratum (representative u)=u:=by
+ cases u <;> rfl
+def noCarry : Target:=fun _ ↦ ⟨0,by decide⟩
+theorem all_laws (β : Books) (y : Target) (p : Position) :
+  law β y p=law β noCarry (representative (stratum p)) :=
+ same_law (stratum_representative _).symm ..
+theorem collapse (β : Books) (y : Target) (p : Position) (q : Nat) :
+  gap β y p q=gap β noCarry (representative (stratum p)) q:=by
+ rw [gap,gap,all_laws β y p]
+theorem all_rows (β : Books) {q : Nat} (P : Owner→ Rat)
+    (h : ∀ u,gap β noCarry (representative u) q≤P u) :
+    ∀ y p,gap β y p q≤P (stratum p):=by
+  intro y p
+  rw [collapse]
+  exact h (stratum p)
+end A156.Episodes.Strata
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Window
+open A156.Partition A156.Cone A156.Three A156.U16Q17 A156.Tail A156.Episodes
+open A156.C4 A156.Sampling A156.Prices A156.Accepted A156.Calendar
+variable {p : Position} {q : Nat} (β : Books) (d n : Nat)
+def strict (g : Fin 2) (r : GroupRoot (q+1)) :=
+ ∀ i : Fin q,i.val<n→ β.roots g (r i.succ) d < β.roots g (r 0) d
+def cdf (g : Fin 2) (x : Fin 9306) :=
+ roots.prob (fun y ↦ β.roots g y d < β.roots g x d)
+def rate (g : Fin 2):=roots.run (fun x ↦ cdf β d g x ^ n)
+def cap:=if rate β d n 0 ≤ rate β d n 1 then rate β d n 1 else rate β d n 0
+theorem iid_count (P : Fin 9306→ Prop) {q n : Nat} (h : n≤q) :
+    (roots.iid q).prob (fun H ↦ ∀ i : Fin q,i.val<n→ P (H i))=roots.prob P ^ n:=by
+  induction q generalizing n with
+  | zero =>
+    have z : n=0:=by omega
+    subst n
+    simp [Mean.prob,Mean.iid,Mean.point,ind,Rat.pow_zero]
+  | succ q ih =>
+    cases n with
+    | zero =>
+      simp only [Nat.not_lt_zero,false_implies,implies_true,Mean.prob,ind,if_true,
+        Mean.const,Rat.pow_zero]
+    | succ n =>
+      have htest (x : Fin 9306) (H : Fin q→ Fin 9306) :
+          (∀ i : Fin (q+1),i.val<n+1→ P (Fin.cases x H i)) ↔
+          P x ∧ ∀ i : Fin q,i.val<n→ P (H i):=by
+        constructor
+        · exact fun f ↦ ⟨f 0 (Nat.succ_pos _),fun i j ↦ f i.succ (Nat.succ_lt_succ j)⟩
+        · rintro ⟨l,r⟩ i
+          cases i using Fin.cases
+          · exact fun _ ↦ l
+          · exact fun j ↦ r _ (Nat.lt_of_succ_lt_succ j)
+      rw [Rat.pow_succ,Rat.mul_comm,←ih (n:=n) (by omega)]
+      simp only [Mean.prob,Mean.iid,Mean.bind,Mean.point,htest,ind_and,Mean.scale,Mean.right]
+theorem strict_rate (g : Fin 2) (hn : n≤q) :
+  (roots.iid (q+1)).prob (strict β d n g)=rate β d n g:=by
+ simp only [strict,Mean.prob,Mean.iid,Mean.bind,Mean.point,Fin.cases_zero,Fin.cases_succ]
+ apply Mean.cong
+ intro x
+ exact iid_count (fun y ↦ β.roots g y d < β.roots g x d) hn
+theorem cap_le (g : Fin 2) : rate β d n g ≤ cap β d n:=by
+ have h : g=0∨g=1:=by omega
+ unfold cap
+ rcases h with rfl|rfl <;> split <;> grind
+theorem cap_nonneg : 0 ≤ cap β d n:=by
+ refine Rat.le_trans ?_ (cap_le β d n 0)
+ rw [←strict_rate β d n 0 (Nat.le_refl n)]
+ exact Mean.nonneg ..
+end A156.Episodes.Window
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.DirectRoot
+open A156.Partition A156.Three A156.U16Q17 A156.Tail A156.Episodes
+open A156.C4 A156.Sampling A156.Prices A156.Accepted A156.Calendar
+open scoped Classical
+abbrev Label:=Fin 11
+variable {p : Position} (t x : Pair p)
+def agrees (l : Label) := ∀ r,r≤10→ (serial 4 x r=serial 4 t r ↔ r≤l.val)
+theorem restrict {a b : Nat} (le : a≤b) (h : serial 4 x b=serial 4 t b) :
+    serial 4 x a=serial 4 t a:=by
+  induction b with
+  | zero=>rw [show a=0 by omega];exact h
+  | succ b ih =>
+    by_cases e : a=b+1
+    · rwa [e]
+    apply ih (by omega)
+    rw [serial_step,serial_step] at h
+    have:=serial_bound 4 x b
+    have:=serial_bound 4 t b
+    omega
+theorem classified (hp : owners p=16) : ∃ l,agrees t x l:=by
+ rcases first_bad (fun i ↦ serial 4 x (i+1)=serial 4 t (i+1)) 10 with all|⟨a,w,b,v⟩
+ · refine ⟨10,?_⟩
+   have eq:=all 9 (by decide)
+   intro r hr
+   exact ⟨fun _ ↦ hr,fun _ ↦ restrict t x hr eq⟩
+ · refine ⟨⟨a,by omega⟩,?_⟩
+   intro r hr
+   change _ ↔ r≤a
+   constructor
+   · intro h
+     exact Classical.byContradiction (fun no ↦ b (restrict t x (by omega) h))
+   · intro h
+     cases r with
+     | zero=>rw [serial_zero 4 x hp,serial_zero 4 t hp]
+     | succ r=>exact v r (by omega)
+def paid (l : Label):=min 10 (l.val+1)
+theorem fixed (l : Label) (y : Pair p) (a : agrees t x l) (b : agrees t y l) :
+   serial 4 x (paid l)=serial 4 y (paid l):=by
+ have same {i} (h : i≤l.val) : serial 4 x i=serial 4 y i :=
+   ((a i (by omega)).mpr h).trans ((b i (by omega)).mpr h).symm
+ unfold paid
+ by_cases top : l.val=10
+ · exact same (by omega)
+ have h : l.val+1≤10:=by omega
+ rw [Nat.min_eq_right h]
+ have u:=(not_congr (a _ h)).mpr (Nat.not_succ_le_self _)
+ have v:=(not_congr (b _ h)).mpr (Nat.not_succ_le_self _)
+ have eq:=(a l.val (by omega)).mpr (Nat.le_refl _)
+ have er:=(b l.val (by omega)).mpr (Nat.le_refl _)
+ rw [serial_step,serial_step] at u v ⊢
+ have:=serial_bound 4 x l.val
+ have:=serial_bound 4 y l.val
+ have:=serial_bound 4 t l.val
+ omega
+def cursor (p : Position) (l : Label) : Cursor p 4 0 :=
+ ⟨Sheet.start (paid l) (fun t x ↦ agrees t x l) (fun t x y ↦ fixed t x l y),
+  Nat.min_le_left 10 _⟩
+theorem base_cost (l : Label) :
+  ((cursor p l).sheet).paid=paid l∧((cursor p l).sheet).clock=paid l:=by
+ simp [cursor,Sheet.start,Sheet.add,Sheet.blank]
+theorem power (r : Nat) (h : r≤10) :
+   serial 4 x r=(64*x.1.val+(pairLeaf x).val)/2^(10-r):=by
+ have eq:=growth 4 x r (10-r)
+ rw [Nat.add_sub_of_le h,serial4_ten] at eq
+ have z:=Nat.two_pow_pos (10-r)
+ have a:=(Nat.le_div_iff_mul_le z).mpr eq.1
+ have b := (Nat.div_lt_iff_lt_mul z).mpr (by rw [Nat.add_mul,Nat.one_mul];exact eq.2 :
+   64*x.1.val+(pairLeaf x).val < (serial 4 x r+1)*2^(10-r))
+ omega
+theorem same_band {l : Label} (a : agrees t x l) (e : x.1.val=t.1.val)
+    (r : Nat) (h : r≤6) :
+    (pairLeaf x).val/2^(6-r)=(pairLeaf t).val/2^(6-r) ↔ 4+r≤l.val:=by
+  have ax:=a (4+r) (by omega)
+  rw [power x _ (by omega),power t _ (by omega),e,show 10-(4+r)=6-r by omega] at ax
+  have z : 64=2^(6-r)*2^r:=by rw [←Nat.pow_add,Nat.sub_add_cancel h]
+  have mul : 64*t.1.val=2^(6-r)*(2^r*t.1.val):=by rw [z,Nat.mul_assoc]
+  rw [mul,Nat.mul_add_div (Nat.two_pow_pos _),
+    Nat.mul_add_div (Nat.two_pow_pos _),Nat.add_right_inj] at ax
+  exact ax
+theorem color_eq {l : Label} (a : agrees t x l) (same : l.val=10) :
+    pairColor x=pairColor t:=by
+  have w:=(a 10 (Nat.le_refl _)).mpr (by omega)
+  rw [serial4_ten,serial4_ten] at w
+  have le : (pairLeaf x).val=(pairLeaf t).val:=by omega
+  exact Fin.ext (congrArg (· % 2) le)
+end A156.Episodes.DirectRoot
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.DirectRoot
+open A156.Partition A156.Three A156.U16Q17 A156.Tail A156.Episodes
+open A156.C4 A156.Sampling A156.Prices A156.Accepted A156.Calendar
+open scoped Classical
+variable {p : Position} {q : Nat} {l : Label} {t x : Pair p}
+theorem owner (a : agrees t x l) : x.1.val=t.1.val ↔ 4≤l.val:=by
+ simpa [owner_start 4 _ 4 (by decide)] using a 4 (by decide)
+theorem direction (a : agrees t x l) {d : Nat} (hd : d<6) :
+    (x.1.val=t.1.val∧branch (pairLeaf x) d=branch (pairLeaf t) d) ↔ 4+d<l.val:=by
+  have z (e : x.1.val=t.1.val) :
+      branch (pairLeaf x) d=branch (pairLeaf t) d ↔ 4+d<l.val:=by
+    unfold branch
+    rw [show 5-d=6-(d+1) by omega,same_band t x a e (d+1) (by omega)]
+    omega
+  exact ⟨fun h ↦ (z h.1).mp h.2,fun h ↦
+    let u:=(owner a).mpr (by omega)
+    ⟨u,(z u).mpr h⟩⟩
+theorem opposite (a : agrees t x l) {d : Nat} (hd : d<6) :
+    (x.1.val=t.1.val∧window (pairLeaf t) d (pairLeaf x)) ↔ l.val=4+d:=by
+  constructor
+  · rintro ⟨e,u,w⟩
+    have exactLow:=(same_band t x a e d (by omega)).mp u
+    have exactHigh : ¬4+d<l.val:=fun v ↦ w ((direction a hd).mpr v).2
+    omega
+  · intro h
+    have same:=(owner a).mpr (by omega)
+    exact ⟨same,(same_band t x a same d (by omega)).mpr (by omega),
+      fun bad ↦ by have:=(direction a hd).mp ⟨same,bad⟩;omega⟩
+def oppositeColor (g : Fin 2) : Fin 2:=⟨1-g.val,by omega⟩
+theorem neighbor_color (a : agrees t x l) (same : l.val=9) :
+  pairColor x=oppositeColor (pairColor t):=by
+ have w:=(opposite a (d:=5) (by decide)).mpr (by omega)
+ obtain ⟨_,u,v⟩:=w
+ change (pairLeaf x).val/2=(pairLeaf t).val/2 at u
+ unfold branch at v
+ simp only [Nat.sub_self,Nat.pow_zero,Nat.div_one] at v
+ apply Fin.ext
+ change (pairLeaf x).val%2=1-(pairLeaf t).val%2
+ omega
+abbrev Profile (q : Nat):=Fin q→ Label
+abbrev Palette (q : Nat):=Fin (q+1)→ Fin 2
+def fixedColor (a : Label) (g u : Fin 2) :=
+ if a.val=10 then g else if a.val=9 then oppositeColor g else u
+theorem getColor (h : agrees t x l) :
+   fixedColor l (pairColor t) (pairColor x)=pairColor x:=by
+ unfold fixedColor
+ split
+ · exact (color_eq _ _ h ‹_›).symm
+ split
+ · exact (neighbor_color h ‹_›).symm
+ rfl
+variable (β : Books) (a : Profile q)
+def good (g : Palette q) (r : GroupRoot (q+1)) := ∀ d,d<6→
+ (∃ i,(a i).val=4+d) ∨ ∃ i,4+d<(a i).val ∧
+   β.roots (g 0) (r 0) d ≤ β.roots (fixedColor (a i) (g 0) (g i.succ)) (r i.succ) d
+def colors (v : Group (Entry p) (q+1)) : Palette q :=
+ fun i ↦ pairColor (route (v i))
+def fits (v : Group (Entry p) (q+1)) :=
+ ∀ i,agrees (route (v 0)) (route (v i.succ)) (a i)
+theorem exactly (v : Group (Entry p) (q+1)) (r : GroupRoot (q+1)) (w : fits a v) :
+  (∀ d,d<6→ RouteRootD β v r d) ↔ good β a (colors v) r:=by
+ unfold RouteRootD good colors
+ apply forall_congr'
+ intro d
+ apply forall_congr'
+ intro hd
+ refine or_congr (exists_congr fun i ↦ opposite (w i) hd) (exists_congr fun i ↦ ?_)
+ rw [getColor (w i),←and_assoc]
+ exact and_congr (direction (w i) hd) Iff.rfl
+end A156.Episodes.DirectRoot
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.DirectRoot
+open A156.Partition A156.Three A156.U16Q17 A156.Tail A156.Episodes
+open A156.C4 A156.Sampling A156.Prices A156.Accepted A156.Calendar
+open scoped Classical
+variable {p : Position} {q : Nat} (β : Books) (a : Profile q)
+def supremum : List Rat→ Rat
+ | []=>0
+ | x::xs=>max x (supremum xs)
+theorem upper {r : Rat} {xs : List Rat} (mem : r∈xs) : r≤supremum xs:=by
+  induction xs with
+  | nil=>contradiction
+  | cons x xs ih =>
+    rw [supremum,Rat.max_def]
+    rcases List.mem_cons.mp mem with rfl|m
+    · split <;> grind
+    · have h:=ih m
+      split <;> grind
+def allColors (q : Nat) : List (Palette q) :=
+ (List.finRange (2^(q+1))).map (digit (by decide : 0<2))
+def charge (g : Palette q):=(roots.iid (q+1)).prob (good β a g)
+def premium:=supremum ((allColors q).map (charge β a))
+theorem bound (g : Palette q) : charge β a g ≤ premium β a:=by
+ apply upper
+ exact List.mem_map.mpr ⟨g,List.mem_map.mpr
+  ⟨rank _ g,List.mem_finRange _,digits_rank _ _ _⟩,rfl⟩
+def seed (p : Position) : Prefix p 4 q where
+ target:=Compass.empty
+ name:=fun i ↦ cursor p (a i)
+ guard:=fun v r ↦ ∀ d,d<6→ RouteRootD β v r d
+ rootPrice:=premium β a
+theorem start_iff (v : Group (Entry p) (q+1)) :
+  (seed β a p).start v ↔ fits a v:=by
+ simp [Prefix.start,seed,Compass.empty,cursor,Sheet.start,Sheet.add,Sheet.blank,fits]
+theorem valid (p : Position) : (seed β a p).valid:=by
+ refine ⟨Rat.le_trans (Mean.nonneg ..) (bound β a (fun _ ↦ 0)),?_⟩
+ intro v h
+ refine Rat.le_trans ?_ (bound β a (colors v))
+ apply Mean.weak
+ intro r
+ exact (exactly β a v r ((start_iff β a v).mp h)).mp
+def labelAt (hp : owners p=16) (v : Group (Entry p) (q+1)) : Profile q :=
+ fun i ↦ Classical.choose (classified (route (v 0)) (route (v i.succ)) hp)
+theorem obtained (hp : owners p=16) (v : Group (Entry p) (q+1)) :
+  fits (labelAt hp v) v :=
+ fun i ↦ Classical.choose_spec (classified (route (v 0)) (route (v i.succ)) hp)
+theorem roots_succeed {H : Tape q} {t} {c} (h : Assigned H t c) (e : c<27) :
+    RootOK H t:=by
+  cases h.2.2 with
+  | root=>omega
+  | spill r | fast r | mixed r | two r | deep r=>exact r
+def policy (hp : owners p=16) (q c : Nat) : Policy p 4 q β c :=
+ if h : c<27 then {
+   seed:=fun x ↦ seed β (labelAt hp x.1) p
+   safe:=fun x hx ↦ ⟨valid _ _ _,(start_iff ..).mpr (obtained hp x.1),roots_succeed hx.2 h⟩ }
+ else Policy.free
+theorem recording (hp : owners p=16) {c} (h : c<27) (x : Layout p (q+1)) :
+    (policy β hp q c).seed x=seed β (labelAt hp x.1) p:=by
+  rw [policy,dif_pos h]
+end A156.Episodes.DirectRoot
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.FoldWord
+open A156.Three A156.Tail A156.C4
+open scoped Classical
+abbrev LocalTest (A : Type) (q : Nat):=Fin q→ A→ Prop
+structure Test (A : Type) (q : Nat) where
+ waived : Prop
+ mandatory : LocalTest A q
+ hit : LocalTest A q
+variable {q : Nat} {A : Type}
+def Test.pass (c : Test A q) (w : Fin q→ A) :=
+ (∀ i,c.mandatory i (w i))∧(c.waived ∨ ∃ i,c.hit i (w i))
+def passes (L : List (Test A q)) (w : Fin q→ A) := ∀ c ∈ L,c.pass w
+def outcome (L : List (Test A q)) (g : LocalTest A q) (w : Fin q→ A) :=
+ (∀ i,g i (w i))∧passes L w
+def restrict (c : Test A q) (g : LocalTest A q) : LocalTest A q :=
+ fun i y ↦ g i y∧c.mandatory i y
+def deny (c : Test A q) (g : LocalTest A q) : LocalTest A q :=
+ fun i y ↦ restrict c g i y ∧ ¬ c.hit i y
+def solve (a : Mean A) : List (Test A q)→ LocalTest A q→ Rat
+ | [],g=>times q (fun i ↦ a.prob (g i))
+ | c::L,g =>
+  let rest:=solve a L (restrict c g)
+  if c.waived then rest else rest-solve a L (deny c g)
+theorem row (c : Test A q) (L : List (Test A q)) (g : LocalTest A q) (w : Fin q→ A) :
+  outcome (c::L) g w ↔ outcome L (restrict c g) w∧(c.waived ∨ ∃ i,c.hit i (w i)):=by
+ simp only [outcome,passes,Test.pass,List.forall_mem_cons,restrict,forall_and]
+ grind
+theorem minus (c : Test A q) (L : List (Test A q)) (g : LocalTest A q) (w : Fin q→ A) :
+  outcome L (deny c g) w ↔ outcome L (restrict c g) w ∧ ¬∃ i,c.hit i (w i):=by
+ simp only [outcome,deny,forall_and,not_exists]
+ grind
+theorem split {X : Type} (a : Mean X) (P R : X→ Prop) :
+    a.prob (fun w ↦ P w∧R w)=a.prob P - a.prob (fun w ↦ P w ∧ ¬R w):=by
+  have e : a.prob P=a.prob (fun w ↦ P w∧R w) + a.prob (fun w ↦ P w ∧ ¬R w):=by
+    unfold Mean.prob
+    rw [←Mean.add]
+    apply Mean.cong
+    intro w
+    by_cases h : R w <;> simp [ind,h,Rat.zero_add,Rat.add_zero]
+  rw [e,Rat.add_sub_cancel]
+theorem correct (a : Mean A) (L : List (Test A q)) (g : LocalTest A q) :
+   (a.iid q).prob (outcome L g)=solve a L g:=by
+ induction L generalizing g with
+ | nil =>
+   have e : outcome [] g=fun w ↦ ∀ i,g i (w i):=by
+     funext x
+     simp [outcome,passes]
+   rw [e,solve]
+   exact independent_rows a q g
+ | cons c L ih =>
+   have e : outcome (c::L) g=fun w ↦ outcome L (restrict c g) w ∧
+       (c.waived ∨ ∃ i,c.hit i (w i)):=funext fun w ↦ propext (row ..)
+   rw [e,solve]
+   by_cases h : c.waived
+   · simp only [h,true_or,and_true,ite_true,ih]
+   · simp only [h,false_or,ite_false]
+     have r : outcome L (deny c g)=fun w ↦ outcome L (restrict c g) w ∧
+         ¬∃ i,c.hit i (w i):=funext fun w ↦ propext (minus ..)
+     rw [split _ (outcome L (restrict c g)) (fun w ↦ ∃ i,c.hit i (w i)),←r,ih,ih]
+def price (a : Mean A) (f : A→ List (Test A q)) :=
+ a.run (fun x ↦ solve a (f x) (fun _ _ ↦ True))
+theorem exact_price (a : Mean A) (f : A→ List (Test A q))
+  (P : (Fin (q+1)→ A)→ Prop) (h : ∀ v,P v ↔ passes (f (v 0)) (fun i ↦ v i.succ)) :
+  (a.iid (q+1)).prob P=price a f:=by
+ simp only [Mean.prob,Mean.iid,Mean.bind,Mean.point,price]
+ apply Mean.cong
+ intro x
+ rw [←correct]
+ apply Mean.cong
+ intro w
+ simp only [h,Fin.cases_zero,Fin.cases_succ,outcome,implies_true,true_and]
+theorem indexes {k : Nat} (f : Fin k→ Test A q) (w : Fin q→ A) :
+    passes ((List.finRange k).map f) w ↔ ∀ i,(f i).pass w:=by
+  simp [passes]
+theorem join (L M : List (Test A q)) (w : Fin q→ A) :
+  passes (L++M) w ↔ passes L w∧passes M w:=by
+ simp [passes];grind
+end A156.Episodes.FoldWord
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.FoldWord
+open A156.Three A156.Tail A156.C4 A156.Accepted A156.Partition A156.Episodes
+open scoped Classical
+variable {q : Nat} {A : Type} (s : Schedule q)
+def meets (e : Nat) (f : A→ Nat) (x : A) (i : Fin q) (y : A) :=
+ (s.role i e).plain=true∨(s.role i e).signed=true∧f x ≤ f y
+def main (e : Nat) (f : A→ Nat) (x : A) : Test A q where
+ waived:=s.miss e=true
+ mandatory:=fun i y ↦ (s.role i e=.sign→ f x ≤ f y) ∧
+   (s.miss e=true→ ¬meets s e f x i y)
+ hit:=meets s e f x
+def last (f : A→ Nat) (x : A) : Test A q where
+ waived:=False
+ mandatory:=fun _ _ ↦ True
+ hit:=fun i y ↦ (s.role i 37).forward=true∧f x ≤ f y
+theorem role_test (e : Nat) (f : A→ Nat) (x : A) (H : Fin q→ A) :
+   s.priced e (f x) (fun i ↦ f (H i)) ↔ (main s e f x).pass H:=by
+ have eq : s.supported e (f x) (fun i ↦ f (H i)) ↔
+     ∃ i,meets s e f x i (H i):=by
+   simp only [Schedule.supported,meets,exists_or]
+ rw [Schedule.priced,eq]
+ simp only [Test.pass,main,forall_and]
+ constructor
+ · rintro ⟨a,h⟩
+   refine ⟨⟨a,fun i z w ↦ h.mp z ⟨i,w⟩⟩,?_⟩
+   by_cases ex : ∃ i,meets s e f x i (H i)
+   · exact .inr ex
+   · exact .inl (h.mpr ex)
+ · rintro ⟨⟨a,h⟩,b⟩
+   exact ⟨a,fun z ⟨i,u⟩ ↦ h i z u,fun r ↦ b.resolve_right r⟩
+theorem private_test (f : A→ Nat) (x : A) (H : Fin q→ A) :
+  s.finalOK (f x) (fun i ↦ f (H i)) ↔ (last s f x).pass H:=by
+ simp [Schedule.finalOK,Test.pass,last]
+variable (β : Books)
+def trip (w : Fin 12) (x : Fin 52) :=
+ (List.finRange 3).map (fun d ↦ main s (3*w.val+d.val) (fun y ↦ β.triples y d) x)
+def ending (x : Fin 78) :=
+ ((List.finRange 2).map (fun d ↦ main s (36+d.val)
+  (fun y ↦ β.terminal y ⟨d.val,by omega⟩) x)) ++
+ ((List.finRange 2).map (fun d ↦ last s
+  (fun y ↦ β.terminal y ⟨2+d.val,by omega⟩) x))
+theorem ordinary (w : Fin 12) :
+  (c52.iid (q+1)).prob (s.ordinary β w)=price c52 (trip s β w):=by
+ apply exact_price
+ intro v
+ rw [trip,indexes]
+ exact forall_congr' (fun d ↦ role_test s (3*w.val+d.val)
+  (fun y ↦ β.triples y d) (v 0) (fun i ↦ v i.succ))
+theorem terminal : (words.iid (q+1)).prob (s.terminal β)=price words (ending s β):=by
+ apply exact_price
+ intro v
+ rw [ending,join,indexes,indexes]
+ exact and_congr (forall_congr' (fun d ↦ role_test s (36+d.val)
+  (fun y ↦ β.terminal y ⟨d.val,by omega⟩) (v 0) (fun i ↦ v i.succ)))
+  (forall_congr' (fun d ↦ private_test s
+   (fun y ↦ β.terminal y ⟨2+d.val,by omega⟩) (v 0) (fun i ↦ v i.succ)))
+def product:=times 12 (fun w ↦ price c52 (trip s β w)) * price words (ending s β)
+variable (a : DirectRoot.Profile q) (g : DirectRoot.Palette q)
+def atRoot (x : Fin 9306) (d : Fin 6) : Test (Fin 9306) q where
+ waived := ∃ i,(a i).val=4+d.val
+ mandatory:=fun _ _ ↦ True
+ hit:=fun i y ↦ 4+d.val<(a i).val ∧
+  β.roots (g 0) x d.val ≤ β.roots (DirectRoot.fixedColor (a i) (g 0) (g i.succ)) y d.val
+def root (x : Fin 9306):=(List.finRange 6).map (atRoot β a g x)
+theorem root_cost :
+  DirectRoot.charge β a g=price roots (root β a g):=by
+ apply exact_price
+ intro v
+ rw [root,indexes]
+ unfold DirectRoot.good
+ simp only [atRoot,Test.pass,implies_true,true_and]
+ exact ⟨fun h d ↦ h d.val d.isLt,fun h d l ↦ h ⟨d,l⟩⟩
+end A156.Episodes.FoldWord
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.FoldWord
+open A156.Three A156.Tail A156.C4
+open scoped Classical
+variable {N q : Nat} (pos : 0<N)
+def number (P : Fin N→ Prop) : Nat:=A156.Coverage.mass (List.finRange N) (fun _ ↦ 1) P
+def multiply : (q : Nat)→ (Fin q→ Nat)→ Nat
+ | 0,_=>1
+ | n+1,f=>f 0 * multiply n (fun j ↦ f j.succ)
+def unit (N n : Nat):=((N^n:Nat):Rat)⁻¹
+theorem unit_step (N q : Nat) : unit N (q+1)=(N:Rat)⁻¹*unit N q:=by
+ rw [unit,Nat.pow_succ,Rat.natCast_mul,Rat.inv_mul_rev];rfl
+theorem individual (P : Fin N→ Prop) :
+  (uniform N pos).prob P=(N:Rat)⁻¹*(number P:Rat):=by
+ simp only [uniform,Mean.prob,mass_rat,number]
+theorem unsigned (q : Nat) (P : LocalTest (Fin N) q) :
+  times q (fun i ↦ (uniform N pos).prob (P i)) =
+   unit N q * (multiply q (fun i ↦ number (P i)):Rat):=by
+ induction q with
+ | zero =>
+  simp only [times,multiply,unit,Nat.pow_zero]
+  change (1:Rat)=1⁻¹*1
+  decide +kernel
+ | succ q ih =>
+  rw [times,ih (fun i ↦ P i.succ),individual,multiply,Rat.natCast_mul,unit_step]
+  grind
+def signed : List (Test (Fin N) q)→ LocalTest (Fin N) q→ Int
+ | [],g=>Int.ofNat (multiply q (fun i ↦ number (g i)))
+ | c::L,g =>
+  let rest:=signed L (restrict c g)
+  if c.waived then rest else rest - signed L (deny c g)
+theorem factor (L : List (Test (Fin N) q)) (g : LocalTest (Fin N) q) :
+   solve (uniform N pos) L g=unit N q*(signed L g:Rat):=by
+ induction L generalizing g with
+ | nil =>
+   rw [solve,signed,unsigned]
+   simp only [Int.ofNat_eq_natCast,Rat.intCast_natCast]
+ | cons c L ih =>
+   rw [solve,signed]
+   by_cases h : c.waived
+   · simp only [h,ite_true,ih]
+   · simp only [h,ite_false,ih,Rat.intCast_sub]
+     grind
+include pos in
+theorem nonnegative (L : List (Test (Fin N) q)) (g : LocalTest (Fin N) q) :
+  0 ≤ signed L g:=by
+ have r:=Mean.nonneg ((uniform N pos).iid q) (outcome L g)
+ rw [correct,factor] at r
+ have u : 0 < unit N q:=Rat.inv_pos.mpr (Rat.natCast_pos.mpr (Nat.pow_pos pos))
+ apply Rat.intCast_nonneg.mp
+ exact Rat.le_of_mul_le_mul_left (by rwa [Rat.mul_zero]) u
+def numerator (f : Fin N→ List (Test (Fin N) q)) : Int :=
+ ((List.finRange N).map (fun r ↦ signed (f r) (fun _ _ ↦ True))).sum
+theorem sum_cast {X : Type} (xs : List X) (f : X→ Int) :
+    ratSum (xs.map fun x ↦ (f x:Rat))=((xs.map f).sum:Rat):=by
+  induction xs with
+  | nil=>simp [ratSum]
+  | cons x xs ih=>simp only [List.map_cons,List.sum_cons,ratSum,ih,Rat.intCast_add]
+theorem one_count (f : Fin N→ List (Test (Fin N) q)) :
+  price (uniform N pos) f=unit N (q+1)*(numerator f:Rat):=by
+ unfold price numerator
+ simp only [factor]
+ change (N:Rat)⁻¹*ratSum _=_
+ rw [ratSum_map_mul_left,sum_cast,unit_step,Rat.mul_assoc]
+end A156.Episodes.FoldWord
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.FoldWord
+open A156.Three A156.Tail A156.C4 A156.Sampling A156.Accepted A156.Episodes
+variable {p : Position} {k q : Nat} (β : Books) (s : Schedule q)
+theorem root_fraction (a : DirectRoot.Profile q) (g : DirectRoot.Palette q) :
+  DirectRoot.charge β a g=unit 9306 (q+1)*(numerator (root β a g):Rat) :=
+ (root_cost β a g).trans (one_count (by decide) _)
+def rankFee :=
+ times 12 (fun w ↦ unit 52 (q+1)*(numerator (trip s β w):Rat)) *
+  (unit 78 (q+1)*(numerator (ending s β):Rat))
+end A156.Episodes.FoldWord
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Eight
+open A156.Three A156.Tail A156.Fts A156.C4 A156.Accepted A156.Episodes
+open A156.Partition A156.Sampling A156.Prices A156.U16Q17 A156.Calendar
+open scoped Classical
+def columns:=[4,5,12,19,22,30,31,32]
+theorem zeros (β : Books) (y : Target) (p : Position) (hu : stratum p=.u16)
+   (q : Nat) (hq : q≤17) :
+   column (law β y p) q 27=0∧column (law β y p) q 28=0∧column (law β y p) q 29=0 :=
+ ⟨u16_col27_zero β y p hu q (by omega),u16_col28_zero β y p hu q (by omega),
+   Col29.u16_col29_zero β y p hu q hq⟩
+theorem selected_sum (a : Nat→ Rat) (h : a 27=0∧a 28=0∧a 29=0) :
+  ratSum (selectedCols.map a)=ratSum (columns.map a):=by
+ simp only [selectedCols,columns,List.map_cons,List.map_nil,ratSum,h.1,h.2.1,h.2.2,Rat.zero_add]
+theorem exactly_eight (y : Target) (p : Position) (hu : stratum p=.u16) :
+  gap A156.Close.books y p 17 =
+   ratSum (columns.map (column (law A156.Close.books Strata.noCarry slot16) 17)):=by
+ rw [Strata.collapse,hu,show Strata.representative .u16=slot16 from rfl,gap,split_columns]
+ exact selected_sum _ (zeros _ _ _ rfl _ (Nat.le_refl 17))
+theorem separate (h : ∀ c ∈ columns,column (law A156.Close.books Strata.noCarry slot16) 17 c ≤
+   colUpper .u16 17 c) :
+   ∀ y p,stratum p=.u16→ gap A156.Close.books y p 17 ≤ rowUpper .u16 17:=by
+ intro y p hu
+ rw [Strata.collapse,hu,show Strata.representative .u16=slot16 from rfl]
+ apply low_of_cols _ _ (by decide) (by decide)
+ intro c hc
+ by_cases v : c=27∨c=28∨c=29
+ · rcases v with rfl|rfl|rfl
+   · exact u16_q17_col27_le_colUpper _ _ _ rfl
+   · exact u16_q17_col28_le_colUpper _ _ _ rfl
+   · exact Col29.u16_q17_col29_le_colUpper _ _ _ rfl
+ exact h c (by simp [columns,selectedCols] at hc ⊢;grind)
+end A156.Episodes.Eight
+end
+end
+section
+namespace A156.Episodes.Fast
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Calendar A156.Cone
+variable {q : Nat} {H : Tape q} {t a : Mark} {S : Pool q}
+variable {i : Fin q} {e f : Nat}
+def newRole (H : Tape q) (t : Mark) (S : Pool q) (i : Fin q) (e : Nat) :=
+ Start t (H i) e∨S (i,e)
+def optionalRole (H : Tape q) (t : Mark) (S : Pool q) (i : Fin q) (e : Nat) :=
+ Start t (H i) e ∧ ¬ S (i,e)
+def Far (a t : Mark) (e : Nat):=farPin (t.site e) (a.site e)
+theorem far_live (h : Far a t e) : ¬live a t e:=by
+ change 1025 ≤ rel t a e∧rel t a e ≤ 1028 at h
+ rw [(offsets a t e).1]
+ omega
+theorem far_start (h : Start t a e) : Far a t e:=by
+ rcases (isolated ..).mp h with j|r|s
+ · exact far_at_gate (.inl j.1)
+ · exact far_at_gate (.inr r.1)
+ · exact far_at_gate (.inr s.1)
+theorem far_new (b : Basis H t S) (c : Assigned H t 19)
+   (h : newRole H t S i e) : Far (H i) t e:=by
+ rcases h with r|s
+ · exact far_start r
+ obtain ⟨d,p,rfl,alt⟩:=(b.fast_exact c _ _).mp ⟨i,s,rfl⟩
+ obtain ⟨l,r⟩:=at_sibling (t.bounded (d+1)) (Nat.mod_lt _ (by decide)) (edge_pair t d)
+ unfold Far
+ rcases alt with u|u
+ · rw [u]
+   exact l
+ · rw [u]
+   exact r
+theorem next_young (h : live a t e∨Far a t e) : young a t (e+1) 4:=by
+ change live a t e∨(1025≤rel t a e∧rel t a e≤1028) at h
+ rw [(offsets a t e).1] at h
+ unfold young bound
+ rw [update,active,advance]
+ have u : rel t a e=0∨rel t a e=1025∨rel t a e=1026∨rel t a e=1027∨rel t a e=1028:=by omega
+ rcases u with b|b|b|b|b <;> rw [b] <;> omega
+theorem apart (l : live a t e∨Far a t e) (r : Far a t f) (p : e<f) : e+9≤f:=by
+ apply Classical.byContradiction
+ intro h
+ have w:=blackout a t (e+1) (next_young l) (g:=f-(e+1)) (age_rule.2.2 (by omega))
+ rw [Nat.add_sub_of_le p] at w
+ exact w r
+theorem distinct_dates (b : Basis H t S) (c : Assigned H t 19)
+  (x : newRole H t S i e) (y : newRole H t S i f)
+  (l : e≤f+8) (u : f≤e+8) : e=f:=by
+ have a:=apart (.inr (far_new b c x)) (far_new b c y)
+ have a' := apart (.inr (far_new b c y)) (far_new b c x)
+ omega
+theorem live_excluded (b : Basis H t S) (c : Assigned H t 19)
+   (x : live (H i) t e) (y : newRole H t S i f) (l : e≤f) (u : f≤e+8) : False:=by
+ have z:=far_new b c y
+ rcases Nat.eq_or_lt_of_le l with h|h
+ · subst f
+   exact far_live z x
+ have:=apart (.inl x) z h
+ omega
+theorem selected (b : Basis H t S) (c : Assigned H t 19) (h : Hole H t e) :
+  ∃ i j,i≠j∧(∀ l,S (l,e+1) ↔ l=i∨l=j) ∧
+   (H i).site (e+1)=aim t e true true ∧
+   (H j).site (e+1)=aim t e true false ∧
+   observe (H j) t (e+1)=.idle ∧
+   (∃ r : Role,r.fits (H i) t (e+1) ∧
+    (r.change=true ↔ (t.path (e+1)).val≠previous t (e+1))):=by
+ obtain ⟨i,j,ne,both,x,y⟩:=b.oriented c h
+ obtain ⟨u,v⟩:=aim_position t e
+ refine ⟨i,j,ne,both,x,y,?_,near_role (H i) t (e+1) (x.trans u)⟩
+ apply Cone.outside
+ change shift _ _=1025∨shift _ _=1028
+ rw [y]
+ exact v
+theorem duty (b : Basis H t S) (c : Assigned H t 19) :
+   (∃ i,S (i,e+1)) ↔ Hole H t e:=by
+ constructor
+ · rintro ⟨i,w⟩
+   obtain ⟨d,h,id,_⟩:=(b.fast_exact c _ _).mp ⟨i,w,rfl⟩
+   exact Nat.succ.inj id ▸ h
+ · intro h
+   obtain ⟨i,j,_,slots,_⟩:=selected b c h
+   exact ⟨i,(slots i).mpr (.inl rfl)⟩
+theorem no_predecessor (b : Basis H t S) (c : Assigned H t 19) : ¬ S (i,0):=by
+ intro s
+ obtain ⟨d,_,eq,_⟩:=(b.fast_exact c _ _).mp ⟨i,s,rfl⟩
+ omega
+end A156.Episodes.Fast
+end
+section
+namespace A156.Episodes.Fast
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Calendar A156.Cone
+open scoped Classical
+variable {q : Nat} {H : Tape q} {t a : Mark} {S : Pool q}
+variable {i : Fin q} {e f j : Nat}
+inductive Exit where
+ | ordinary | signed | outer
+ deriving DecidableEq,Inhabited
+def Exit.radius : Exit→ Nat
+ | .ordinary=>1
+ | .signed=>2
+ | .outer=>4
+def Exit.wait : Exit→ Nat
+ | .ordinary=>11
+ | .signed=>10
+ | .outer=>9
+def Exit.consumed : Exit→ Nat
+ | .ordinary | .signed=>1
+ | .outer=>0
+def Exit.rate : Exit→ Nat
+ | .ordinary=>2
+ | .signed | .outer=>4
+def Exit.free (b : Exit) (e f : Nat):=min 11 (f-(e+b.consumed))
+def Exit.dead (b : Exit) (a t : Mark) (e : Nat) :=
+ released a t (e+1) b.radius
+variable {b : Exit}
+theorem first_return (x : b.dead a t e) (w : Far a t f) (lt : e<f) :
+  e+b.wait≤f:=by
+ have u : ¬ (b.radius+1)*2^(f-(e+1))≤1025:=by
+  intro h
+  have z:=blackout a t (e+1) x.2 h
+  rw [Nat.add_sub_of_le lt] at z
+  exact z w
+ obtain ⟨s1,s2,s4⟩:=age_rule (g:=f-(e+1))
+ cases b <;> simp only [Exit.wait,Exit.radius] at * <;> omega
+def fee (b : Exit) (j f : Nat) :=
+ if j+9≤f∧f<j+15 then b.rate else 1
+theorem nominal (x : b.dead a t e) (w : Far a t f) (lt : e<f)
+  (u : j≤e) (v : e<j+3) :
+  j+9 ≤ f∧(b.free e f < 11→ f<j+15) ∧
+  (b.free e f ≥ 11∨(b=.ordinary∧10≤b.free e f)∨(b≠.ordinary∧9≤b.free e f)):=by
+ have bound:=first_return x w lt
+ cases b <;> simp [Exit.free,Exit.wait,Exit.consumed] at * <;> omega
+theorem late (x : b.dead a t e) (w : Far a t f) (lt : e<f)
+  (u : 30≤e) (v : f<38) : False:=by
+ have h:=first_return x w lt
+ cases b <;> simp [Exit.wait] at h <;> omega
+theorem ending (u : At a t e .leave∨At a t e .raw) : Exit.ordinary.dead a t e:=by
+ rcases u with h|h
+ · exact (launch a t e).1 h.1 h.2
+ · exact (launch a t e).2.2.1 h.1 h.2
+theorem signed (u : At a t e .sign) : Exit.signed.dead a t e :=
+ (launch a t e).2.2.2.1 u.1 u.2.1
+theorem outer (eq : a.site (e+1)=aim t e true false) : Exit.outer.dead a t (e+1):=by
+ apply (launch a t (e+1)).2.2.2.2
+ change shift _ _=1025∨shift _ _=1028
+ rw [eq]
+ exact (aim_position t e).2
+noncomputable def nearAct (a t : Mark) (e : Nat) : Role→ Act
+ | .join => .enter
+ | .miss => .idle
+ | .raw => .raw
+ | .sign=>if Prices.signs a t e then .sign else .idle
+theorem near_act {r : Role} (u : r.fits a t e) : observe a t e=nearAct a t e r:=by
+  apply roles_unique (at_observe ..)
+  have notlive:=(Role.properties u).2.1
+  have exc:=(exclusive a t e).2
+  cases r
+  · exact u
+  · change At a t e .idle
+    refine ⟨notlive,?_⟩
+    rw [isolated]
+    simp only [Role.fits] at u
+    grind
+  · exact u
+  · rw [nearAct]
+    simp only [Role.fits] at u
+    split
+    · exact ⟨u.1,u.2,‹_›⟩
+    · refine ⟨notlive,?_⟩
+      rw [isolated]
+      grind
+def nearExit (a t : Mark) (e : Nat) : Role→ Prop
+ | .join=>live a t (e+1)
+ | .miss | .raw=>Exit.ordinary.dead a t e
+ | .sign=>Exit.signed.dead a t e
+theorem near_exit {r : Role} (u : r.fits a t e) : nearExit a t e r:=by
+  cases r
+  · exact gate_in u.1 u.2
+  · exact (launch a t e).2.1 u.1 u.2
+  · exact (launch a t e).2.2.1 u.1 u.2
+  · exact (launch a t e).2.2.2.1 u.1 u.2
+end A156.Episodes.Fast
+end
+section
+namespace A156.Episodes.Fast
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Calendar A156.Cone A156.Accepted A156.Sampling A156.Tail A156.U16Q17
+open DirectRoot
+variable {p : Position} {q e : Nat} {t a : Pair p} {l : Label}
+theorem far_serial (u v : Nat) (x : u<v+1024) (y : v<u+1024) :
+  ¬farPin (u%2053) (v%2053):=by
+ intro h
+ unfold farPin shift rot at h
+ have b:=Nat.mod_add_div u 2053
+ have c:=Nat.mod_add_div v 2053
+ omega
+theorem prefix_cut (h : agrees t a l)
+  (f : farPin (here 4 t e) (here 4 a e)) : l.val<e:=by
+ apply Classical.byContradiction
+ intro no
+ have same:=(h e (by omega)).mpr (by omega)
+ have y:=growth 4 t e 10
+ have x:=growth 4 a e 10
+ rw [same] at x
+ unfold here at f
+ rw [show 4+6+e=e+10 by omega] at f
+ exact far_serial _ _ (by omega) (by omega) f
+theorem new_cut {β : Books} {x : Layout p (q+1)} {i : Fin q} {S : Pool q}
+    (b : Basis (marks β (rest x)) (mark β (target x)) S)
+    (c : Assigned (marks β (rest x)) (mark β (target x)) 19)
+    (u : newRole (marks β (rest x)) (mark β (target x)) S i e)
+    (h : agrees (route (x.1 0)) (route (x.1 i.succ)) l) :
+    l.val<e:=by
+  apply prefix_cut h
+  rw [now_read β,now_read β]
+  exact far_new b c u
+def born (consumed e : Nat):=consumed + min 11 (10+e-consumed)
+def hotMass (e : Nat) (l : Fin 10) :=
+ if l.val<e then 2^(9-l.val+(if l.val+1=e then 1 else 0)) else 0
+theorem total_hot :
+  ∀ e : Fin 10,((List.finRange 10).map (hotMass (e.val+1))).sum=1024:=by
+ decide +kernel
+end A156.Episodes.Fast
+end
+section
+namespace A156.Episodes.Fast.Trial
+open A156.Partition A156.Prices A156.Three A156.Sampling A156.Accepted A156.Tail
+open A156.Episodes.Unit17
+open scoped Classical
+def x : Layout slot16 18 :=
+ (fun i ↦ ((if i=0 ∨ i=1 ∨ i=4 ∨ i=5 then ⟨0,by decide⟩ else ⟨1,by decide⟩),
+   (if i=2 then 221065 else if i=3 then 100982665 else if i=4 then 0xc0180300601
+     else if i=5 then 3852052467201 else 0),⟨0,count_pos slot16⟩),
+  fun _ ↦ 0,fun w i ↦ if w=3∧i=1 then 1 else 0,fun _ ↦ 0)
+def hist:=marks Row17.books (rest x)
+def aim:=mark Row17.books (target x)
+theorem neutral_name (i : Fin 17) (hi : 5≤i.val) : hist i=neutral:=by
+ have h1 : i.succ≠1:=by intro h; have:=congrArg Fin.val h;change i.val+1=1 at this;omega
+ have h4 : i.succ≠4:=by intro h; have:=congrArg Fin.val h;change i.val+1=4 at this;omega
+ have h5 : i.succ≠5:=by intro h; have:=congrArg Fin.val h;change i.val+1=5 at this;omega
+ have b : ¬(i.succ=0∨i.succ=1∨i.succ=4∨i.succ=5):=by
+  simp [h1,h4,h5,Fin.succ_ne_zero]
+ have h2 : i.succ≠2:=by intro h;have u:=congrArg Fin.val h;change i.val+1=2 at u;omega
+ have h3 : i.succ≠3:=by intro h;have u:=congrArg Fin.val h;change i.val+1=3 at u;omega
+ have empty : rank 12 (fun _ ↦ (0:Fin 52))=0:=by decide +kernel
+ simp only [hist,marks,rest,readAt,sourceAt,x,if_neg b]
+ simp only [if_neg h2,if_neg h3,if_neg h4,if_neg h5,
+  h1,and_false,if_false,empty]
+ rfl
+theorem inactive :
+  ∀ e : Fin 39,neutral.site e.val ≠ aim.site e.val ∧
+   neutral.site (e.val+1) ≠ aim.site (e.val+1) ∧
+   neutral.site (e.val+1) ≠ sib aim e.val ∧
+   sib neutral e.val ≠ sib aim e.val:=by decide +kernel
+theorem quiet_start (s) (hs : s<39) : ¬Start aim neutral s:=by
+ obtain ⟨_,m,a,b⟩:=inactive ⟨s,hs⟩
+ rintro ⟨_,u|u|⟨u,_⟩⟩
+ · exact m u
+ · exact a u
+ · exact b u
+theorem wide_limit (s : Nat) (hs : s≤36) :
+   Width hist aim s 2≤5∧Width hist aim s 3≤5:=by
+ let ok:=fun i : Fin 17 ↦ decide (i.val<5)
+ have h:=visible_count (fun j ↦ (hist j).site s == aim.site s)
+   (fun j ↦ decide (Start aim (hist j) s))
+   (fun j ↦ decide (Start aim (hist j) (s+1)))
+   (fun j ↦ decide (Start aim (hist j) (s+2))) ok (List.finRange 17)
+ have b : ((List.finRange 17).filter ok).length=5:=by decide +kernel
+ rw [b] at h
+ have count:=h (by
+   intro j
+   by_cases z : j.val<5
+   · rw [if_pos (show ok j=true by simp [ok,z])]
+     exact one_name aim (hist j) s
+   · have r : neutral.site s ≠ aim.site s := (inactive ⟨s,by omega⟩).1
+     rw [neutral_name j (by omega)]
+     simp [beq_eq_false_iff_ne.mpr r,quiet_start s (by omega),quiet_start (s+1) (by omega),
+       quiet_start (s+2) (by omega)])
+ simp only [Width,show List.range 2 = [0,1] by decide,show List.range 3 = [0,1,2] by decide,
+   List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+ omega
+theorem miss : Hole hist aim 11:=by
+ have h : ∀ i,(hist i).site 12≠sib aim 11 ∧
+     (sib (hist i) 11=sib aim 11→ (hist i).rank 11<aim.rank 11):=by decide +kernel
+ refine ⟨by decide,?_⟩
+ rintro (⟨i,b⟩|⟨i,b,r⟩)
+ · exact (h i).1 b
+ · exact Nat.not_le_of_lt ((h i).2 b) r
+theorem success : trial Row17.books 19 x:=by
+ have a : ∀ i,(hist 0).site 38=aim.site 38∧aim.bottom i≤(hist 0).bottom i :=
+   by decide +kernel
+ have pv : Private hist aim:=fun i ↦ ⟨0,a i⟩
+ have roots : RootOK hist aim:=fun _ _ ↦ .inr ⟨0,rfl,rfl,Nat.le_refl _⟩
+ have direct : ∀ j : Fin 38,j.val≠11→ sib (hist 0) j.val=sib aim j.val ∧
+     aim.rank j.val≤(hist 0).rank j.val:=by decide +kernel
+ have fast : ∀ e,Hole hist aim e→ Repair hist aim e 1:=by
+   intro e f
+   have eq : e=11:=Classical.byContradiction fun ne ↦ f.2 (.inr ⟨0,direct ⟨e,f.1⟩ ne⟩)
+   subst e
+   apply (raw_one hist 12 (sib aim 11) (Nat.mod_lt _ (by decide))).mpr
+   exact .inr ⟨⟨1,by decide +kernel⟩,⟨2,by decide +kernel⟩⟩
+ have rings : RingOK hist aim:=by
+   intro e l
+   by_cases d : e=11
+   · subst e
+     exact .inr (raw_mono hist (by decide : 1≤37-11) (fast 11 miss))
+   · exact .inl (.inr ⟨0,direct ⟨e,l⟩ d⟩)
+ have narrow : ¬Spill hist aim:=by
+   rintro ⟨j,hj,v⟩
+   have u:=wide_limit (3*j) (by omega)
+   split at v <;> omega
+ exact ⟨⟨⟨pv,fun d l ↦ .inl (roots d l),rings⟩,
+   fun d ↦ miss.2 (d.2.2 11 miss.1)⟩,
+   ⟨pv,rings,.fast roots narrow ⟨11,miss⟩ fast⟩⟩
+def atFee (i : Fin 17) (b : Exit) (r f : Nat) :=
+ b.dead (hist i) aim r∧Far (hist i) aim f∧r+b.wait=f ∧
+  dyadic (b.free r f)=(b.rate:Rat)/2048
+def net :=
+ atFee 3 .ordinary 5 16∧atFee 4 .signed 5 15∧atFee 2 .outer 12 21 ∧
+ (hist 1).site 12=Calendar.aim aim 11 true true ∧
+ (hist 2).site 12=Calendar.aim aim 11 true false ∧
+ (hist 3).site 5=(hist 4).site 5∧(hist 3).path 5≠(hist 4).path 5 ∧
+ hotMass 5 4=64 ∧
+ ((hist 3).owner=aim.owner∧(hist 4).owner=aim.owner)
+theorem hot : net:=by
+ unfold net atFee Exit.dead Far released young bound live farPin
+ decide +kernel
+def chargedStarts :=
+ At (hist 3) aim 5 .raw∧At (hist 3) aim 16 .raw∧At (hist 3) aim 27 .raw ∧
+ At (hist 4) aim 5 .sign∧At (hist 4) aim 15 .sign∧At (hist 4) aim 25 .sign ∧
+ At (hist 4) aim 35 .sign∧At (hist 1) aim 12 .raw∧At (hist 2) aim 21 .raw
+theorem required : chargedStarts:=by
+ unfold chargedStarts At Prices.side keep Prices.signs
+ decide +kernel
+def critical (i : Fin 17):=DirectRoot.agrees (route (x.1 0)) (route (x.1 i.succ)) 4
+end A156.Episodes.Fast.Trial
+end
+

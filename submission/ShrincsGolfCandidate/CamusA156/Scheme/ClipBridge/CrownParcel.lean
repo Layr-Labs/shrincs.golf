@@ -3,5 +3,3587 @@ import ShrincsGolfCandidate.CamusA156.Scheme.ClipBridge.CrownSumsMid
 import ShrincsGolfCandidate.CamusA156.Scheme.ClipBridge.CrownSumsLow
 import ShrincsGolfCandidate.CamusText.MathBlocks
 set_option Elab.async false
--- Reversible math block. Expanded source SHA256 54c0ef63d211dbc946590a7f3dc5c8ae0e4729beeccd25f8689bc991413f6a29
-camus_math 106344 "s*LZg0^@3.v4TQRCib9,QXP#UbDLz7;%%OM.[!9fr#PiZFoLN*n=;]P5DoqY(UQ|gGjBoAf.^hKD4(QnA=v+WhqpfVm_^>&4D?k)J+|Hfhi&0o+3i74s+tmkC(lvk6|HyuOEOzpnA!>LazUy6t0H2lxLC^2v8b]f$U@]pKiHqWsx&miMS#GVGq(qE&v,y_@Ee):jnixfp98SbmRUon.0a)Nti0s695FLfv(8ro[&;hLfy8<<pi.f!UhB$$;SoISlGbHKm[lcGK<qb*iXc&W9TxJlshV=fnc:WYCNSHtv73MoPZ@(ebj4Z?n@[nXXthq8vx1<z8HcBWME.#yc%6nix1[uK4H79DY.#5+aT)r=y8nmu40xL6)Eroj]f^qFos&F3_yz#l2&C=7%4kQabWBte[RP+e1ZtQY>LUJddCbKK[+n&=apt.fm_^vlcY371F!NE(aKtA]RR;r>2uV%mPgl?Ww2ZJd)jP#Gco<!EFb05N+5P^y^7FcTv1Q],VM<f<=%4VM[^Wm@m2Q9y]]jU,]LcQqml5qk=9;_$E7spXsYMpTrX:Awn,TLljjxBUWGcZcjYdLl&ug=rkM3<@TLEG;xk!77ur[wi<r]8v*CeJaXi:_@jZI3lg].(?kSXK*+Y40hAZx0km2NXTl7Nn75csL2A5p2VGRB,f,L.#Z<g&Q!WgQU%Vxp]sGMO^9T[#08.|P)08GCYlD(M.#<H.U[G1s&tJcJ<6V;KNEcdE9I5yqFRwg#eH+3.2!&.a;C(BQB7Q$e|Ba7<d6k[GJjTtM)NM>#j3%=d4LOUfud_PB293Tx;Kb|wA#k#%U7v>ZW>SlmV=#3<qtjE:1(CG>38(z.]uqYJfh=%!&#]OWNuevI3K4aY6SNhOCU_cwhbj,o[skojV|abc=AZ10LWra*y0P8XHZRf8+)6FNJWD6Acq:SBBf+f34yO_mFrJqS6mHia>4bt<BQ2;Dna_f[Bxq|<.)6VK;i+7>*CT83b@<9:c;py[vRkqf%CORqo#PAgOk;)a#:cIc?h,!UVH(ASAmdlyO^T3G?CB0E%D_.te68.5(eODmF,C*CSLnko$)iS,V;#pG.YN:$i::!m*hCTO3&sPLf)_]7.u+zYjKJVOY5lPK0hkaA<orOxZVxVL,>wd)ATaj1d)_xMVh!Oxi2Q!V*73xkm71o<MHoL+n@#,>D1AgAhK=_cWlT_qUiw6uo$ZU$RQPE,<aa?o$3<nW;s+?ny8HG]8ZH(UYF)0v,$HIv,T0G;v7nRz;FXNBL^]4iBlj$21cvBr$l9gs?SpBK%L;P4aM@?!=VZMeMMCuLYp&H5uo.m2mlwozufkwYYx<AqdNH*kZ^;A2f&rebQ2NPX8prEeV:]hH7c?DF22m&LJ[X?s*6Ur;Ax$]qDm?fGWRRY6Y7opi|4)qz3fi+2Y%]K9@[P2a+cfcz[[B,Y_owcq3OXbvea)g[*zkGUJn.OD7+Ged(H<sGU8J)<XYeq?#H=!HO(!Q_hwM5*dHB,.*m$JVFK?*1G]1upn,Y_fo>)jyyN+poopFXh|(@ZIP0a4F)%,pOOE(9[d)!&)y8QO^p94^bSK<HWoIFD(H6KDe,M?7r]Nx!;<K8(lOE4bbZwvKIj>QK|f4jKIFUgsG<c_?@O?aY=IPa2B7?YG|]+1^mjA10EqBU!QvqVZ6niAaQqY2D!_5&gj9.y53LP0s$tTt5?_j]X|;;OD7[(!w)P()is6uH1D>Fre(fZ8BajBA3=aSSEwr%LH#WY*n&.VIP#fQ[Q)gc!*uThl.ri,%1$D_KsJ:vU$&q19CO<2oa#b0XKC,[9]5]2[2KJyBZS+EkL2u[VM&.8luT$%_K::blk>(Um$+T4]!v8!pY4$:rYo$l0EhL>;OY6g]0jtrBq[YNTI.1#37]=<s#v@3%w2A$Ti?P3o6+rr%_7?eG55@6u%q_(^ANiRsmX@YS&+jn#F)I9FjLTqXqQjv!Jw2D3e+D,8iGPVCFvkDM8eFL#mo^fuZ7|H&0:[+uQhz#Ck&s*UUB<I!3L3#6Kp?#Y?*X^$Xypp]@PYZ<Wjlwr7e0A$GK|7TFjFi#$nvgGWY1]a()Oh7JzMG%?g3i?lUezNsePc@3=R[M#67J%)&Rvdxkf6EChVB?DbqNIw!+Sl!Kt1=2JOXoxoGCPf=2rpYrSRPsqAJ^ruRR[c7!mwPRCg!@_19b<MJmXe5ta_]<Au%r|<vPgy3ER01:o+#K#Fo!VeXGU(v%0[GwsMIgm?5FNT(?%%ULa?<ym#>WnE*nhfTmW>CkfBJ|HM8S9G6+oBo#lh&r*D9U|R@J:<dqVWnGqTqU4O2=D^aOZXiTqwGA+3!q@AE?sZ9g(!B?2Y1$<XS%;aZMCs_R6U!6e|,9vg%q[o&3UZ8hs8R8@YCV.NbP;qzn]]=x?t,?#_eEHf%wjiCXa(NZ>AEiyy(O9(5fkX$o$>i19^4Qj(PeVnx9^<QJA%tv||e)Pi?$rD8DoxS%BqUi(Io5JCEbiJ,LLy<++up|n!&W1W,OKZ:5R)Y>GBsr<kR]fO[.R+YvG8jR6HR!#NjW4>qBqJ8f&(2.!3Kl&Ee_,D>0oT9F_6jr(n)gM%VbuxbUs5m;ZHP!QRq&#$PuV5UN!?2[bgs)1rt$EkE1[t(QAHyXE|3Emf>Cw_MiR+]*d(QfO)y+P8(rrHAYaOzqkf#2AyyHGgY28F.WtNv#Hk@f9Z_JWjYHAW2:)*#0w*|50^4mow@!E,?dpT&o2U_y$5qlHtM>?i_?sJwt#+DUZ+t@H<@A#.f;nEuG6njzX6>GLebENp6#eM4YF3OU7b^:vu.GC6?)ZxUYcABoU!oP0Ra[sA90mkbo6rFR&J.z(#>^B<@n?JZO2K@gfmba$D*@9>P!g5aDf=<0.V=gZD_IqcKt(&CSl3wA==;+h+KpTSuL?Iu6g]yg6To,Y*(Z=1=8!64=p|:aS>8:t*eG]:XgWL#ptU.d=Ah51ZtANf.YC?,m&UjD:trTu*dS&V@>MS+w2RrU3DM$KGI$goki@4w4+i!c+=4l?1;?Zsj(*fXbDZ+GI69I]+CGrpI$qrMI3t((2j75z;;8quV@^GeC&H[[jijz@nmz|OSIO@3<f311c36Etve*Nh>n)y)aOg0FnMWe@FKdoFsGBNfMJI;G?_oMhEy9ZDZCOBspim[jeuXbe![R1>Xq3^SoAq+dk<9x5_k|e?$be_n=;[us9UUro$?|=iTUEl>*dwS^HP47:Px8mYk5*P@)*o=D(|_aS_e6hr#fqRB=E6^Cm0BBm#MyY9#+_jj(e8I=D_5kW[?e$fZ#shVdF+&apQ[L1^[dBV6AL_<#=mXi$Aq+3ToxDc7!BB_ifZoj#MPyF6%t+s&VhBW%p%;+7pP%N[HeJWJ?_ET?D@(o!ox.8@ONmQBR!>G,R*W?X7qyw:|6_n<6,&gx:U)1Afr=Umdr3,:(%kd;=.EWNk,KUBNo>,>nqmINwM%>^i5;F@.+NT9;DhgjzRE;.1b(G)ERf2#Kj@4T<+51+w0kW@_P:hEf67t?_Qc?9=6?Q.KTUO@@w+<]^tfS98FbJYj]9Y%FYk29Y=<wnwM0TjGP+^Yv+MRG<JRo2G@EbY1v^4Fa_2NPKm2x6t9w7k1LAWAYX_1(PWbLGU=u1o=PH0de&s*]0Ygwe8cEd@m<4IYKy,t4VSO^*O82]<W>MZG=#|O>#F+@$hgHJcxA)vp=J26!^y*kDy|x>^eb<|5)5fg!WT<j?:%^rmq%EJ2YBajjVm.@NQ+O9>0rudI&U73D)3a%jX,vbj[eE1L0Ikl6K9ZNH)tb7r>K<eYmgNdt_Moa&,W|v(72[yI5muPNd>&OQWajIF,V1C5x,#]4JW69@W[95ivEB[Nc])V^&.<^oh6s@JaTQddt|bp2FC*pe78s=$gC|YG4bJW9KbXH]yEJ%#36f>TkorDt^djme.n&B>8vKUO2mUCXW,ikj#.aw[nlnI&_Z2x5Wq8^?sj[,]z_v52VbKSA.Qn+>][jNd[Eu3Hpo|g6cpdPmaD[*K?fUQo[@qu%rFR9NlZ,cdj?NX(L,Lt>S2ii!>)[Ye4|KSMXnxR;OJ_E*r.It2.Gg@0MDx(%l<YzcHH37Sl%Y4b)%6O2$H[lN]u.Lo?..Hf_*%<b=N=.O?n2>Jpm[4,z70$N^gkNH<[ev>OZfH5ToMWbIzq(.i%WB%2z8]^29|1;Fd+;u?Gov:WGLzH&G:n(TY^S$x*HB*.WV3>sWTIVERs7gPd[7L.PGqb6Az&kp7Nd6YvwrWL[05Z5QB+;iU;9nbuOw3hnt1Tth38j)96[,]IsM9$x]GL?X<S%Q0E.NS[^U7d[<$Y:84tb|pw0IEaYGOEl)&Pi#Xo0eu14^fZE^&x6^^$8xxaFI_vX4j)g,sH75(kXU!aG=Zo[HEa)F7v>E=XnV+WqrJ=ca(J1))@o@UmZWLC(g#tM&H(RVdm3]kRTLj0u7[xJHr!VOo$7R20r%N^@nSFA,9&>E0>s8iA4+XXC2Fa;RgZ3q[OnDFELLsW[m@FxBzQ=uE:@|[dpC3,#PS*DRMbTD5Fo^R@&8MiXJh7dM8C=XI.o[gt6(i:OVS2sb6MObo8ltHrhZ1yiqkFPEBfqW8.bZ.&C4ACr.q^b&DDD<019Dm#xHn<B]m3D@KgO&m:xu<#:8xPP.Atu(tI6l7flV?K,1KU2@Mz[]TiWZU=G&j(uJD<$o<XZ$g)d>e0.2bpO%VG4+BfM@n<#JiKRJ]w?(1)Ul)_k?nM9YZr96YPNd0[UYMX5:IC3l:C(88N+<)eXfjCFtMyQj7spcel;UJCI.WcIo!kG1&@M;co3A6_3HxOB2nn?XSLL(iAUXgV*Q+4zG_+d5%<i:<d[O?HjkI,g01Thi,g%KqKmxS1>3JBUO1Nfej_jZ.<H6|L7fuylGQKU4Vch6k3>q1<UeTc7)=jVK#<SLkIWL9)S,V?)P(0$s:0ru!uC<xw7?JLwN4:KqD+y=1)UFs:$fJp)_P;u9xHJhmG[Bz(t|K&cYr.]I,#QXUOI@q:,^2FX#qp_G#cCKOe@XtLCC):wmC<9@KlWea_qqqR^hW54CxI8wsUqcMD4e$j+UhOCM@iBIJL%ruG7Ii^q[+^Q$F0LUt3=]ichbyqXWTs4*oXZW@59A0ddj&<g<lt<T%Q>GP!?0iud#Yf$Qq#k+m$u8CS&@N?oH!+]t).Z=Ea+;].9:F#ymqe4<Of3&;TtAt:I>WtJ4Z!P|FAo3,W(r4a?b5.ao*jj)^36[veEhR5)oq0fu68>Y@_Kn;XNEQ@lEy![O<umF3HY5)3?J6t5UtD|%dWXIup[4Pi.HGT#6,dpq?v1wd^5Wh3iJ7!ZxE2_h0nf]R8%A6q9UOB2uu1TZcymFKG<*oHl%#ukce+::J(FsbiIBp_@]1SiKoH6A=S?#A_B!bx;t@PR2xo67L2tIILW.?ScM0];_(RF3xL?iY[C_yo*%A=W#R^6VyqYO^Qx+Dc<n*+;;37EH[boy*kvKhPu?.e_s4IiCatl),k|5#QwxU$QI[*T.y64d+Ch8ZUhH):(.o;$_bL#@>iMtEoE>OSO]p,$$+U>Ov@=!%z&8)?E<6Lqkw8WYlwrov+V+g);<G!]=yVR>|B$_Oh@rPhV&;tG]64XxjbnlX;a&OQdQ?tLp9|l7p<Yo&a(gjnc$dj]km4;F_rwdz6|wv2@,ZSeuppD5;3P&#vDdh8.Kg3V3|YuPCZoO6)PJFrNv>Hb0!;K)1f;KV+k_:BzIIaVb+lFupJ#,gV]QT*7on4K#E=*61aSI9>0|3<2=y<[LYY&hB[VG[IdfFgi9K9eildNM(]9D0Cbd^z6heeSF%s&g,bISO.LbI)|!+]kJrCq8hDp4dy!TjsG;eBgU.+px#<FOrmBNe[wAN],$]NkLJy<;)N,vo.@pK;]E^XKW?jBXL_El7GmkYI6T$E[<Plsdl=kxF6*mKHdrA06A!.$o@#L>$e%QV8.[yRN2OVmP53(p^phgrn2m8x>iQTy3J32^&Fvh4!yiX*@DLjNncu7@Bb+PvoT|%)d)<wj@aiVhNkx66FP)rz9,W^JXKMpZ_2*^42S$W>?[2URXSUKr4P7L!eS*Eqdk%F|k;cg?lYjdK#bQL_hyfdiMm<x097iwpcL]uUHra>U,6!7num3Uqd94K@fu#zw,jLdyWt%.+A;R?v9Bs.2@zdaL,dpf[R:rcNS@x4QvD*s4HY:x*jc|zawcED9]Qh#9TFR40hj]D$K&>hn&B(l5$,lC2hxVFH<=>LeXlQ9ceh$O,0Vh7>[Rvd>%#7z|)Bp:?$lLZ|GA7W1%0bS<t1RSYON9_[%$3%DYm_Z8FC!U:>Tky!HzV^lf.;8|1J2a5b;S%3l3!99[03G]Hj.:?]Yf<#E5gj^x!a6_EHLLOfobxgVt9z<,(p$1ZSog=V$HzbEnt<fTc;D*1VZ[)0EmYa+iG=#FxEBypiraz?k]]qdNMKS(3)a0$yyH]0Y#y5Zd@*Z:Zfh+f*Q..;nP6:r2I(P]Z6[G7C$fnibmfFZZ.mAP.Gh8k617awP%1c^S[f2V(U_i1Ar^N[?AWCO<wNxf_8=7guXF+1TU<XnQ%k3.F2l+e?<KaE[TVRd%s:WC!3PTE_2%C_VIdeSTwMOoJJJY26a;F9!+6n)32?K;$;%Xf*?q=E4Wz:@3?iAIhVj:SrH%)cv|K^<qOdE11;H^V;d*%[ksQyZgyKB0vkyQ<kRIxgjDo[0YNpR=%9tJ[%N=y<m=!xi8(C1fID9xh,zS77EIM9VCnuz8kw.XM;%3$u8X$cRmB2b1rJxNCig6mBwhlWJ4DeeK1vsqgh7I.,8vEl,b=<w>LOX3@w.9faEWyn8;sTa,$g_%#,*[3eL5j?I(Q1Dv^)c0Y(SQ(ThVxL:6c+)x:ZK@DKr[4+OPf5XpM_HG9,vF62u$I2[A].;]Y8iVD<7$8kw2YM;%2x19xvJh:#s@,eg+GX(_bUigokEj?|h9XwbQCgVr!teU[Qu=Zec[*%+v,u2R?,rB7#^B|T%(1Z!u#lpMQlH.vpR7E;Km4[5BeeLyf5bsN&#<V=|q3&MT!Koj0Mq5d(+[V1]icO&d<;tZ$<Y6feN&#:EmmKSld[cs27]^gL#%G+BfT).2:<e)DOfvP4K8m%At;fkGMm&7&bP3qg)]o6J0Fm@=U#?k,09f0acC:x@^$b|.t[$2FBsOOYRZ7Tr13@1^^s8685I@MBYOJowI;HT!wrxi.&<qPfjg^^o<UU_W:Z_bAuDo1uhFoIIZZvPtbNY#>,(:Bk;ocwZ?+>%y10(mml,Q$+=XUgYO5#e86ZX?aU*$#z>IO.v,m74NNc2X&rFG(lMlr9g_lyB!|H?%%MZwFH@2[;DYpQ=9Iluu5Th(q?c2v7:PLIfX*%f<hs<!w67S?+Tm2w1J?m^KPxhOLN.i)gl_oKT:w5p,)=@SB:F*DN5Pt2w8]k^L.NfqGb@5KdGPmJ@Eyk0bGX(2R7N]8q#c7ahyz0dsVDGR1BWT]B0$SRb]bJySu_GTkzw1>(h5wpP(kLIQ;[)$]a=U+_e$@U4<@jtT^rK<82co@mU@>]v+W(VZ?gMNWc+]HYy__Fs2vnCd@w?|t0rI[VV$FK(]N>0^nkV_>IGC^WLeiPmtLaWLU[_e$W%OTYip?MfAwBC2.io=5Q(jINzCk%hlH,P6[NGW6r)aZA#)RpupWG]t>fb8K3I^!u54QaSCagXW:h[6=^%(SM_W?OA5p@iVR+(NUGRZ($@m%Pu(no@a^CXLdXug!?1]e)Rhs5,<L^BBwvz_R:?wjmw7iQ#XgMQSjXZ>>,.&(K@|vMSF&Yd8ZS6X2wrnYR<nYJ%wnMPkgOiSG*v,tkG<GLOY+_W4NxG0JZgXJU.>l[L7flTX3=M)d*>4XvP&uAW.j_t74z>MFcdJ!Rnf:.;)d5O:iv@=zY|XcgvU[.+Owhj(LgC<v41Eix;Vlm**lj+:mDj;SOu4]GJ$.D[*:dijFL#R=@fEhl<8zR|g1mg6:NCU<UGB69[dsH,I24Tj.fzt(63>5rRL|BW3QLGH!.zC3,kXs.iG(R$k_b425Z>0(yZN,4I.XVQ*G:2>_K[(C$+OfQA^Wx72?sAA3PP@?cd@8Z=vJ)e4+VvmQHY;I5vusJbNT]Z6[G7B|N$YS6EKijG@(k6*a5_40k)o+W[j$xmGYms!3Kse,:w;vJwOj<YxtWznpt^S]qRYcLq|pPSM?CaY2C_|rq%EWvP,Vk&_LKvdjc7SjCsDA!Fa6!<6:u<0?>?8AmhVk+DsF6fPydcd=$OR#a0GTU8qPeMfV(+xghs+9mc?YpkxBq5n716:Hd>L86%IUTUeg!cr4>[8Zz4aBRs>H(wf&ebEQ^j*7@TMQ*U4i?|.6lhAjJ4Dg&r@#NPlUwW%Q+c_(R,WCpt@P*4K3N^pK6kgq)I;LFP3o:a[l4(P57Z6^rzrFbM1jq7fod9.7KHH,Q>6Yk_xvAx2@4?W>3;BE)cPzOHpxbcQ[5RDonyx?>KoqS*:AkBYiPyF@,uO&E?6>@@K.Hk2[A].;]Y8iVEzB78kw>^M;%2x19xvKh:#s@,eg+GX(_bUkahJK?4FAgXwbQCgEke%eU[Qu=Zec[*%+v,u2R?,rB7#^B|TrB1iYIU0jlP*)Ni9kimy0wN.?6S[R2wZ4$mO+K<+JHcut(X):D.ggylj.+3kq0(n[2(o?SNJM541p?qy2N]:|JpE$9A!G!@V<BK7#b[Wogq*yU##!6Ik@:TS#&a?NhNTmb0Vgk6!F$mJ7OEd+,vNMPA9E_bdGZ@n3q(Gkd(n=w&MRixrxW@*0y#F0|hoeG|W8nIE1.^#Io8@_<nGOS>.XkxgEdX,Qha:<8W@OkjrR[pa3,>9J3DYFd9+b)O])q:X<07oa>n6>8?@Uu,rPlV@Of6LBgS9;>LEaPn_:#w(MEh(e8&*a(&ju)%o8+8(r6!W6j7UMDXBqzQ&]H8IPP.)35R(I0U(rsS$%iJud7P<4v*ODB>_qeusDyilc2(OTmW%&xbfEU07N$NNUTHTyK#y=^.PDi,9pI9:gcF)O$qOVovXuuz$L8E4.qyH4aq+Z>3P36ExFTqtn^7U?9N6yzp0sOoz:N,|*ARR^eaH!|vWrx7AMKOR%k5Kj?YeZ;p6WD+zvLt6QJ2H;]bD|nJ>E+<V<xe:7UKE[,#Zf*d(kB7:g9k$!<_u#te_mA*PRjsquqm_K%zT>ilQZfW6Kh6;K3d5g<UVY+<pcnO&P49C6+hVw4A=iUYlCU@l=42:su4b4&I#|Y,L#]|:@9=4$vxHH[alWP+YR8kh,r|ta??>vv[e(#@TyCva:p+YDZyK@Xq!?xP:#A%%sr;xOR#:[>fFz$CtvaKEebgG&roaRu*xhG%;6NVrms]xV;)]T8rTO!(5q:7oj68l0t[P>!k|wQ*lLR,<69[[fO::c4Zr[y<FH!&<m=#WE3N7#e6ylm:c+BwRKRZFP:Uuq2DN$:T+*<1!GOM;%t=>TYi1co#DKjZe6u>p.]Mj52BbsBT%vu)#DKj>&(u%9>2[<z.YuGk7(AWa=<rS|Yn$)$0uQLk&KOLW0iB%D<c:dV+&;yR*lG|$Yg7pBSvpcsw4DoD1+^1EQ<zdD%(8a8%t=>TYn$)$0uQLkYQH;?1?KJ?4s&LgYi1_DDt=5K.]N#bkG&xj.]S%u<?^FOSvUr1:pzPR*lLR,<1zax7fCK=7@eiF8KO+d7O!Az<cT4!H8X&4ijCJs6p2+tYg4HC%*:|G+6AEP4Zo:6.]N#b5heqp6Rm|sYg4HCgYIum=NI<UNl|IV%t=>UYkZT98yR(y:Z<T[Tm!R.<c:dVN4C7ZP:Vk!&&qDzT$J)5f.+Ca#DKj,P:U7o3#)j=%*62p+&;xW#ahtvYMu0TYg4HC<bmJR%w!^2@+Z#P<FI>z?[=J0E>hyR(SX3K%t;XT<1zbZgx*Y>7@eiF8KO,ICw@qP.]Mj52DJV;<ZWGN0J@0X?e^!sDW#XPP:T*;25%nnT%vsUP,ASYha@|f26^zF4x3C7.]Mdl<nvl*V>(U[P,@ziV><e326^zF4x3Ag:Z<T[TUZGHg^=Q=eoW)c=NRD*)J_Kb*lIb|YH5aGdr]cl:ZCUEx:3TBg]N)+obD:BNl|J$P:TDiYn$)$0uQJujS<&<ZjR&kf3qXs1c)Wk2DJV;gXSz)5*;s]ZLnL@Nl|IT:Z>xIYn$)$0tmb=V>(U[R_pHE.FRcfD;[|2SLPMo2DJV;gZ;,;ZER7uDtA=n67,__)3C>tdr]d:P:V)|*lIfj_FJ7]%t7Qg438NRIzm|J5#I[UaF;738GsCJjiX;CUyO.3%sl6e@HX%d7eg@9LClujB(1p8ZZzRVWy[|WDVetOT#*sx.f6U^bT^mLgc[.Ohxxy=S3<.Eka3VVNhcb:c_[%H7)N,[o?$9]Cw?$D&<=%A9k(dc<9&FRfmKz[s[nXlrJ[DWR%4P0(]*hSlEN3Qh$Hel:F@5@?Q,W2GMaoc.<1z2FnQ(rm,GxXLM7%)YQe=5TjAS!*h2|R<yUP>>!#.>*j7s(H4AR5,ESD0kQ+VA=40aM$wF?nP><NL]@KZBy7z>wOX[q9GB!=P)PViV2_PQLWxXZMCAK,;lyd|P<s;u_#j6l1P.0kAFmB8o>,M17i]OJ#waM^RHNOnAYun[cHkdPpnb6#((vo=xUO_inTmM0]u0*DPL+qbEKE^R.CmK<TYp2o##Zm7v*OHoo*5rG74MG)F#AXx7Am2b=:J>>N)]1mz@^IlM5|K:Q[qSlj6U!bN37%agYy24uP,zBocK!t=0CiFWhiCM^DOb0qgtnr.5^<q(U3Rdc&cm:PGcL0L^4*jvqi0mPaE;ZM31Q2J&y[[Ts9mj?$,Ycv<a!auE^tcd#&zPZG)L:@2q22KghZjV]b;(eP%6k_&Jbl6H&kZ!.Vm>&6#:XsR1:BP*v7rx=y&mme6w$iQ!J?vwSyXun((grm:pOM=$edx:w)+e,rJf9wmuz?(SX2rP:U7i?J;?0j4zhuW>Zt5,dfSL*lG|%Yg7pBSvUr1j(H*GO1?TACwC1vSLPMo2BbsB(nv.0eoTOnulizEY|[7|2Mk:U5?X)<Pft(dP:TDiYqHPZR|<CX7@eiF8KO,+7Yb75SLOv+T^@j00lBefSour1?e^!sDW#XPP:T*;25%nnT%vsUP,ASYha@|f26^zF4x3C7.]Mdl<nvl*V>(U[P,@ziV><e326^zF4x3Ag:Z<T[TUZGHg^=Q=eoW)c=NRD*)J_Kb*lI1,SLTHG0rvE,5*9YC?z6^x.]S%u<?^FOSvUr1p?>iQe6yljP:U7ijVd2[J%)Yt<m=#W^[9>BD;bOG:Z<aF?RhL_0@.eYp!hmG(o%5s$#+!4*lI1,SLOv+ToRb41q>>HtQG^)Q(=0KO1?RU:Z;I;TaqZ3eXXOH]vRVPNl|Ic:Z<aF?E*da0lBe0%(8bO[EP:fSLRRxYx:h:gYIum:pzPR*lLR,<1zuKh<Gd?7@eiF8KO*u4Zlz)<8kS_0tmb=oH]eZO1?TACwC1vS>pf+3o,thV>(W1#DKj>%|%cr=b$bi.]Mdl<tOiU0ay?=dr]cl:Z=,FFlt8%.%8NhlWSWHfQA^[,8saJS1qr76(]#H%t85C:Z=MwTm!R.<c:dVN4C7ZP:U7ija<=F1ZkdoIPQz;70eD.SLT0?0uQL&@+f@GO1?TACwC1vSLOv+ToR__5?X)<%(8aX*z*yQ=b$bi.]Mdl<|gsGTaV0+#DKj2*lLR,<?Lj_5OE[.P:T*;2DN$:SvUr1=NI<UNl|J$P0AjCBn0G#.]Mdl<tOiUE>hyR?ah.GDVy*R.[[bK39GP<P:R+f?HU;VT8(rN<o5GWq$?g@5V;;.ZTUy.eoVuvUh!pqDqgcJOuIO;vY_[UTOJxwM>H|aZOipEFZB*!2ITIwG#<C3K03q|]3ismYok7gZYU&i*lHn&2(Z!58?Alvr0giCYY8uGOC@yem;$gDpR*wa:C*Th>pB9yGMt.bP>%!V^;;A1a<QbP=6!P:mDb3PZ9Sey>o$WXg3>^l_9w?V8odOq:t>DG8dHT|jx+&9I,1:t](kv[e[zH+5qxF?B#vNQD45$[(Jm[f=cM!#_:FOOOg58$ep!Z+Gu@?(<97+i3g[]v_sII9KnE>et=B#;?nBoVmv!wGJ^#YuWxJyiC5mm9=s($,2sf^wO$|=#;H#e+[^%KJ6Gvn0=S3%bLksK_U(<5l<)xh;r[S1@#^QP)eb>0l9.bfH&JH!n>$C?SR#E_|o<5N;=qX>$31z[,P=ypgf1excSnTYGiNOswi5.hGkPVF,Ri:K=aZjw,1wOi5mwgs|Z:8&RJg.s4G%R!(V$=N5e#F5vSJo$74KWoga_1F.?|uC^DMF8PUh(ui0jrc,p*@ke#cN+UQRw5=?t1nzuLtR#NyLemq3Mak<+42aYudb9[K36GClFyAKoJJs:j<4V%]0(&>:=8Yf2RWt[(by(D>[K?$(PGaUF8zub>++q<_Bv&2JwtPuuR+lLzKQ8P:f51py^X4_bMPOL8<Q8Dh?I7RAQAPtxmG&:kbo7$^d?D;tYrO?IHm_SuavFxshGMy6ZhA!JKc(KiEEr=Hy8N<QC1*DTyaR=@odIC6H%RdRAzBw<fR?AWX]YlHm;xx)SBg4&U^_w!;ZmAjkw5ZIiFx_%;33L;[xrOlVv*Hz+fJhw%++fd)]tdxmSdJYQ0U&]$B|f<QZrc$PNMXw=LkLJ_kF+V|0ACDw$4xdJ,(@@r3LcZXUB>6[!86Vl#Zl*S!ldZcbuj*Cve1Xk_VQnga[eutSQDl:ZedS)&4s^^?4y5l#4O07*qay:xcniR4)iBJ1L%mCws22%DqCiqtCKo4zs)0sF3!A>WDlVKt2a]$A5p#@U8H]OsjCH$gGV=rkdBdi8+y*f8Q.!4qL*!ht+n3IRaM4775^=V)BURz(EIU6)CF;,|=^6M?^dbg]brjd2NTR!C#!*$6[)YIH[_G5FQ4o%bj4r)N+5Mt+mUotlqrwlCFmYLmQs2[w|KG1szm%a=$I4#;9qOCP@vjp#)^@XV@T^O>rq#U)h3WS?.]&<wlZmRUA98N3fRcwdlQwjH%TID3%X3iy^gmbncwfAD(SXh_@rmVCym$>0rw+[O?@g[D%Ek4r18G%dYLZ6UfET+J>y;5^OfyX3hc+m79:dHh3vpMDkCTjfo,3@4|@U?wIS$e_=N.xD8cH_a)ALFFX>@Tq6YnqYC=vC0=1X>hN5E]*cx?N=oJ([!,taPOxq8y$Tp@RtsMA+5jF2?:S$ECGW3AE2o)(fwBXl1nSk|UUP6zvRoiMrR5r]2T?nW<hwlLzI%xTu7iOgklWy:67*,|R;Fr%v&QcJ+[9ls%hP*Tf?g:BQgkX??D>n^t?6.X=Hcd>CBr$+2UDCFE:PhIx#shACivP)Kllju^rf[<i[?4GB:amI7VZfqP;@e^c0trh88Gv^zdWamdX|ZFJ)c+_.c]LKq7T3]t=S!b>hNHVc+,0X.j:31LbH6V]TdK?alZOBMc$nXRYcAC!WFCNR=.A]Qy3q:3(:Qia|s2)A6VMk.2R7GXIM.;UcVM<UuKE|Eca1,e3e&5_4WGD)nvNE9&YW[o*0#F&9^wZv,$+1iSQcO2;Nfy4Og9=<M6=JNeVIXYR0vs@f9cI$+W[pl]W_@I%kqvuw,ZjS+Nc^cear7ZEX;+hLb%(HUA*Q[gOr0W6OeKQDb:LTR5<oWi&rxKw5@me.SwYQbG2sI7gxU;qZvWuZ)bC!^W9EI:>Tgzk>Gbk7OBtryCd^DU4u39B(eWt0*8+nTd8_SDzo5XuJbQ%?z:5z1T>l<2[&5?o*tOu|esdQg(E[Dh_h_Fb_CxCOUi10S96n?d>gLsSQj_f%],Y2:?pC$&]jPwNqpxBrms[r86?+Vu%2SAjGT|9<3cYf,1W4)!Fov0Di*b2+ldr*fQ3<Bt>rn5!Bjmgdgi4oL!seDPlp)Xruu(_X|tUd?.UgD|EgWr:D>#8+n?]IW+N9S1P:>!=JOx.mv)kO,)6c&N]_Y0fH6oRCDl[G7VF^uB^6<)3S&.gJDKWu|6!q7:gMG]JMki*%vIp>:=tcth9(.NBEWgUD5hNgWA=bygmet2WnTNK=tnqn*Np_HCXhEEcsA35_i<cS4wH:^(?!20l|y+?iEafWx#ChD&PC6z9gO)jH9b&?D<4;Ac$ZtnKHv(jMIF.SLPHM.&YU.]la^(ir.XHagz#i4&Peo)9k+6k3qeoyzmcoY0*qz5$Ig0zWh@*y.P#Pf<bTx6YN3na*aNM*&CcFrB>5]kWEe)sehXU:=_>t3<tTI?$^w<)iV]chzKLP3toM5sVgCYe@cV?[W@2JDkjW,C!k?HV7G6=R0AYFB9>m<|Hywvl,t:IqCw4$&1[y9kwtnO@>X2AKZr<Y:H,)PXznS(_RJP8sdi=kH?KliUV(Tm^5b9D;t]J79k<c(OWVA608Wg!,2qy6NB465HZ7j3R9X:7Wrc!FIBq#%adk4SnPxv%kdES:hEt@PKN@I^4XbgLOI,LdjCxnn1X|r3H#3=.D,bOAx2tOJj!]blw*8&Gnwxq;Za0%>iL]xl2|ZQdPG^2>&U:2.ErAF_l:HIz#BPH|5._di)wID?3?G=5j2xd4$6c4lXoXoVAj[v*BAy=bjKH<GEC6bLs_IBKRDV$g0U$&8+_IE;bu_#v1IQC:Ja[$*Pdrw(F.EeiJzPS3*yt_>R_M.hXv.N=6Pr1!o2?KZg@fn?1B8:cMe8hiy$t@e<(Fm8h]<.Tr?px7PL,G*S6*;BbzwcFpL5oNk=k^v0%O7>Z@4DE1[:cNs>77bEae!5**PCkiQQ(1*NCI?PvCJh25oMO;%8QOy+dDS0.|&i&lLIEa[w#P5buSzJmS?|Jd4g;_QhxO7KG%3usJhd.QV4t*v=CX8N86Bz%@NscZ&t8ZxTJy|U1LCt=63apGTv4Rf:2.OQ6Af$zZ5=FJaQMS@cfQO79v]+VQ2YD5PlF)+vRzC#TjTTYkTR@av6e[U4qrwgi;IL!2$$Po:5#V2*;jGZfV#,UnbC.CeKfnY%M?+Bzn.qd>MccK0CoSqd%WyXuwi,#]4Sf<^XEEBZeBJ(gn+;Gt&5R&#M$a&F0UJul>e0lcWIXgv^IV^&lY0!zcv9RndnEO+HJ$)&sAW4.tEaY;T>+[;>X3ay2Wi9x(^#2tLv|mVIWJ.w>g4[9w>fSb*NygQC.C.4Uh4p7cUA1xI|wv&,2B7g#en(YBCEdRSArA&E_>t2<3sU9Ik?,crBVV<uRufBdJDFAvXZd&)Yu%pl,S.21Sx+QL+r32A%QB7xx6r4xpr6uY2T;N&AMe(dLnQ!4a]>B9@hYtgIy=m.@TO?+2?#QsTq&?fWxvV3AcFtb9*[1)23ZDUCf_keMwJ$(FxsOLQxa>ZaQ;Mv&B[ihN3dGR^JgtCr_rSi85)FN&@.7)bgh0lDAV0qtgg00Tzpai)N<@K(FF9DIZirl&bjg0R<S1^:dFDt0A5lRY7QCsb%oQtGqKtIIOg@;S9Ac^ukB)n6cV!((4awwlt$DTu9M+Nu.5%vnRyCYK>!2$>vE3:kjpV$G*02XLuQP4RANyDh*l5?MLrdaCa^|=(v3WD1|Wg%U9L>F]klU>Y3Eah#|Qbhcgub&8nQti;5F^BYRB;Vk*N^C!?uRIQeiC_U7)_SXxiPlWaV9Qq?Qt8LQ$?)6U;M7xs*h*bsmOCAAxGTseLr%[1UkkeQ9[9Ki8X10T)UN]apEb#m3tGydfJ:kdQ9$EuWwOr]eU%hJVrwbH(3;^zzS$Xv1qE_zLI^:[8qZdYVXw4?hy];>ra9yT6<1gu,aP9ir.!xg)^.go>LQGDuI>NC^c5bo%afeq3pBQVFGjJL:Eo*]1E;0CeFn<^i]kW(IEC%sE^%K]>0O7wvxM&>cNPr+!veR+ZbT<L5bJ*R(F1yoIqf>xae6mbbC.9jk3xW%*MHx3+f*i=J9obZRNin,2Zl#s*SP0^HSezW[8ava&i8)y8RJEpPKa+9?_bFld%n5uO?re]ZaosxW]!0VjLy7DY3Xa|c+<EE*FE(jGPN)RL<6Pgizy7x?6$[iev3.V9uU^[0c2!%7[M3A@.#+oK7!r!4@BGhU:cBMN]XHjffB$^H1#%#pAakCv*_Mo@4e?j@O!wvze@$p?@1t&=;r?w,_%B[wbBSBLrerZe4vBz(7d2H#oj(n:itRY^VJQ@iwX@&cm)rVHOTOG00J&Ix#0_j>*Bv+],4vG):L1NSomXT,LJCrSI4,ei5Bg2R?o$Qak016Q(q6U4pATb?E>.wQiOB|t,8A*85#U$*#haqk!LINsXlyQvETWMURV;DelT$sF:^Z&JkcOx|3Wxs$t:$jNCkbnpA@$XC;fQ[K#eC5L<=b=&2fxuX>08O0d4(wS$fpW4!!x&68+J7N@MzDk%DO#?xtKxm7UZcbqKM+VRQb&c@L]d7|qN=m9R(EF@rAVS#4B1a:LKTPOx9^84APqitHxnNs9J4]MQ2<Zd0jzUJ^E^wqh!:&KSK7*o3O:|?DzpHr)j^)c.lhN)v]#(EIjL|#,ARd3Mn2sf,!s%|_%a11)cBCMgm=kRuHk^Y)J]F6+K;ZT25$].qMIN*]FsSWId4OWQ_xpO)l9=zl!!IBQIu9iL,ZL6Ay?$Wog1Kp3|+RFB8y0MNG7n2tVE#Ue>lB$cp1sokF]Tp;>z)ij@xp+u(eHAL1[ukO.5QiH|W8<w3Q+KcIt?00:[uZ<a!q@L13>M:CTY]C(o].wZdQwV)wQBxBcxQ.>oFoWDV*f7s.Vgr]8KR_3Rjm_+s4jLVVxuD;2joT:XmeM[r$OLr$k=LmWkJr!khdJZTB1BGHvxX&q8YRPkIP(xVYMuUz$)&[H<yp07g9sme?#f)07yY=AZriR.hmK9QVy:6nvG6y0#&ox]LscacJSsWJ6#v^SbFI1X>jN|*.VDzBlEuY8V^xX>9,?9[DUwwvju,$A9Q3v<#7JCFT87KYCo<G,8Co9.0o_S%*982VJ4&33+f_GOp4orq35uu+<*:@w6)v:AZ!Vd2R.DM!73.[vJ3!C>,RCiBKA6^>=rI6FFslUNpPHPKPekk<(HKWZh*VCj[<r+n5!ZP5YrFdEBun#97rbCr<U=,Vu*fKOq|E^NMhH(G;Lov*c8aUBZYjh9^brs:C$Z*_E4l:lO213K4M2h,go4vJ8C6T0b,CL|Ss$FfwPS.G#?0kg|+Z^byOU:$G4HZv6U7tUrIX[KnWbhF4WldE7^W,qPUY<D:H#WXC>vs$BrBQGn.V??7u_>2s=*gHwE!UZfpITNp8_6=DhCkGhe$>R=E_nxVPg:9TXF]vrH_Q[%eOeA.6Kn8Ma#[;_%L&<t++&2HEvh;X#U&PkOTWrVnBWqIq$9<1p%iCdYic<yz[mv@Y5g(y:mECHH:BZa)GpjHm+Cvy2+G:oE#^CzjhAq>W.ApXs<mo!wo&6[b6A@#r1ZGuYi1Lat<!n&1Ci7Qzry)mzOKfQdEx1to<$VciOPUquTptjG@2JbL%0Th94SFW8g*+V0$|<c9](;*$[]VLlfYFcpx1r9ncA8^Q!<R:1LBEPj[e*mN>^5QO??@crdx]PWwQ]+;a6<GQ_Zfck$EUN8S(>qPAgi4ndKkkcuBXcvCKu0$dS$9[c,FNEVCsjjQ#*P]w)m*^1W[!z$%B9WH?xR64!r5NAJI+NK+n3Qg;2S=2ZJkBL?b3SeT.7I=$32+8I2%809mX&8wf_LB4po@3oc)WnaA7O^+V=fe?5uy(*MmF@v@lT%4M0^u|Bq_ZQs@lajx<PBEqDzw67GYQ!22+o56mQ*KTkxFJj55x+6zInjSW;nBrjI=ro(+JB=wakiIzdDPIrzRL[2)ama8!xb9$edDe%o6|oQ)>x]m_sx?umBW[A[x:zb>V#wvmCrwUDXBJW>Y>YctoGO7dH48_UWd6;;afHrKOM1PoA?9.&]9yC19m!zTePQ4nN.lhf8r6zsBW6LK;)6$q;PGi6kn7PZpG9*>QMTrsiF1GlPmjt@el9Q7%|%7jJN6ybtyy1|ra,NY,IETqFei^A&xJD]1D%Gn^6N7v*$2;bMRU3y!?KA_Lm6q;oisXmA,o[W>17^^$ae.PGqfhC<SO9p,@p!lNDEqw=,=37EqpB]lcf0rG+2@eJ;a;gX|83EFWPIskTvxgJ9Lc1,?<Ev([5Y,m81eygtdA:_bdiETw<GmAyotFj]:)eChMTw!d?+&be1t]5OL&fI$()HgvNl.n5BJt>aGm9JA^TtjAo!o.%dXZv]=5kY?i|EZJd6N?oUtmR<yDp[Exs%P!>F<v1SH4y%!&le|1uIp#StS(4cCL5q(o5qnTl=oly?ay0?&@hwqf!YRte#_5>a<Z5!%x62QANPnEzvmqmf=]wfu@t4]59!2l;TDlSCr?U*cj]ouN_O)TmAO*H%wq<F@iIZ72I?g,KFkpBw#O@6HebmA+O<z:n<HcTL*5z1%UNhT=ssCPtsJU$oA#*V[C<K#S^HOOm_7uRUGgNk&=GgRC;r5nmnD^OKoxm^#J@Bfq0@XvG@s@CGHTMEiG[^>4&U4Ia#w8%*>4Cc6w>,3ki)hq6XqvnPVt=:15@1;t!)JXpO7Aq,*L$kI4xUi(JP?39L1KLX>@hp|0E..HaFx.8(=HG)q7=6&SD?P#;t#@s2I@TSz]5Q]o)arjzES=o4oeQ):T*]#6dOwvcvIU?P@jIf?7,$t6Xfqz]=U<kcY_nXU>ZNcY1m)VHf(u$J7V@]aGw|lSg[+t09=2=9&c3Wv8|6uDB=V5)20_!k3?y;XKTcYBm.7Df3He|vS%DwXkt<ipF|!+ToY6)&llFC$WW5ZoSOL;j9P8:<p&gDZUA?Pqe#8:d6!Wd)=p=^xKL@^cOR^S!6%8|;acq1jIQ5uUFh+;Lh(3Xc_x_^BIlcaPS!a(3Nfh_=(+?)Gwt(zX,!7axy;ZY+U19l;ffPiqe7dR34|yxer[;@M&<382<=SN3]sc=Vu);0X@e?l9H[Qqvt=hrIkEo^2[2Ej%fNWgixR8&*.JoVq2XjOY;bonk1!cU^_jnXGg<)c[We*NrsG!3TEF,d,sbFy5]FFmo*hc+[5#k,n8I&JCS8[[S%3qg0K]CiDw=4FUDx@1BKCWB1;K[50Um;Ke]d7TNq7T5t$xNPVtx6O:wp5w4n@e^gP4cKyd<rR@8;0p4fW)x>$qvDbaUkT*DZ&pS1^H+qxg0&I4a>ZTDO#L1dPCxeYPLF[9FD^[S*IlkccD>cAY.=Q>T1QP,mg]pF+Ag:HxEID<&c1MD1OXL5wbEze*.;7NMa&UE&Dn6u&TZ0+qj7Yu+m:hh2a0qqLIP4Bj(pt9c_|as7Hwak[sD<!Ncfkb7(RgO9[=!,82fsi.*W5&[m+E&@9s$*OVV=^rf>z7uFwjjug^?Q?gcWwvt,c=kE$Tocb2z0;1b#kBd??SmuLVdYkxT%TL(xk.IfKI]4E;bHe%VW9@!LUF0N[SE@*G]cwA)M1YJx.VdA&ib<J3oD;3uU9RTr4gI,Z;tf|HXLoGHuGba5HZVT*^M|UN]5MlFg|>:>g6W$l+VKA9U?Rc|,*Ss#E+*+N#)=^$Kxc]SmoazWbPm)Zo$^cq%D0=b5K.lR1uz%Gl41g*gQ[u3b@Yw;xRkP?NI5sI1>LoSV1&|GmTDeCF7q8MIP!5bq7V>d^:?36%7y(<_OrMQuVbY=97ZuyE5H6#c*((@#g1tWEoTRTKEs2r3+U0ya_qA77IY#M&yL#]^rSXIB63j[Fb_CUa@D3T$63H6E^M,|i?(>zHwwg^]?BY[FjU[^SylG4PQPq@KvcsFOF@|2xxICBqW@s^Vz*DRmdDcKmHcSSw6R83UJOS,!O]bt_!8GDpy]E>j^upn<;*^TKM0CQY&F.LH.UNsR,|zbQyn%o#x2j)2U@oJ&Vv#j:.BPRjmuQKs+D%98<:Y$c44Q:vkE:h#J<T3v2,jo69yLhfJ*yVLQE1*(sF*C5g$F,hedwfu_f9uQDP:XB*=qcgKV2UQUg(7gpzWZFgQ?)i^^bKef!x3Il9>9;k7Qks;Ij+P6vUluXd_c31aZ*IM6tP49[#5(]?d^!;PN!vt9D@Roa)u$7OeESJB5HF<kgO7)@npRiEY&h$H1brwctqh4lBZW@YP0b0pK|3<xgj;NZPUwZbg8)f>((Hz!zxjE&*zitPTf$@hY6dS;yvX8AY7mQ3+,Z]o$Uc!b%&4Ujt]XP:LM8HSUbcAaG<eyQ)RafaGy!h|m,!goK?+O,hm]$(gai,nmFA+p9deziBPAEtW1Xy:fN5sQ[CA12(7]*SY!?uwAb5!?Y+e+_+jhw20sOz*^#HUJ31kQ|3|Qw>..RncL3,mtoAIiWn6K>yeto$zKS]9)c)<WH^gX<D9gqNjB3Tl1*zD*FZvIWst(ds1Oiphofv7MTxbUusj1dR^%Y)!57!^!4+9i6M]XniiUz(5eDYOJP=;uNGT3SCGb6U$%nz0p:4.;00zmUJmzpBVNLC=4.og7$CgzhR7iSR[)o#6P14Legnt@I<Pw|w&Skd&NQ=,tb]F8Q4.8J,@<8hSjyH76zQiqBYHXHnR1N+P$+1%KLv+cE!?ApN4Exf]Og5Eg^[_M8$hDF6Z^*?%XUG#@!s1[&u&KDqRB9LoKHKv=<B$_f0wTm,O^]Lkzy_QfQ2g(RKwjCwk7xb1=$W)QHRC@bVe8.[<;Zytqhgzf#qp?nWYYAess<GPs!m;_VOLRkBGf$f[65>xLiT3W7M>ZoOpjzmQfy]1L15Gi<diWg!plPdtGBkwW3D4YPQUYoU&9^4a9inEBBfF,L$tUoIJVlGt[gH%>;qQ#u&EU.XA$Lv(?3)wWsJjJ6WSLd9^pr(<D2Q=0UIj;syI1iT,7)l>RMTR<L)%o4LU<fl,v*A]Mg@b!80i4>tcqtHIQ8POnxrF?iJwCtGc>%1.9x)#_MeriZ%z.!9Qh?:v?2wI7oaKgWePeeBy!M8Pf4WIGnws2T;xHePojL1xS1>q!n)k.Y<]P%h2DSn68WIa#;.[%(qWBY:>]tJqJo?hYV@exeiUy.5SgY27sK:>V3lu0e:<QN[TAaqFDR>0K:ZMh>mBCO%jv?_nta<164hY%C]4e3qC:Sw2O6EW%.PGHP|1oznn;Qe]_u9jk@Jxp3F*pR1WH4iKA%C1vT&rKIR5$8Ou3b+^yma2!,$cma9ZmK$c[aUiA[T9SQZ;Jox+7r:#c*W1B8A:&[dv?K2^pZk^.79eP3=%IQfBdBSacOu$NQ,!ujXzl&Do;|9KD=2z,+1dUcX=q[$%?aneR;SKC3R8HP=7,Vp^^uMQ[g@Vfgx?VA:T]?cP(_v8B#Z3*k!Ao*tA$b?U,R0AHt+w^mfcy=<8EB7JcY(H6:of30&cPv;=_f9HVIgBkjx!rjP0A,mM?oZa<?3&5fh4*KDgtn.d;:G>aug:LZK:e;oe1;HkyUxYm8K7fr$E:nTqZW5#)hh#?ej0f.;OrM=VEloRG.t2XSC4,:SNZ@C,R#Tt>Cx9Ule?YXi3Or?rKLOg6|IO2n8EA4>&_;A1DyB3QxB@+VqSYcS#UURXzIYyX[e=gDrUA?;rC]opByg[jY[KiR?9139@_!l5.<nYJw,!W1321wf$4HaFHY;QX!==9=$L+<eYrJp:qb]Cvx2]s$^x3I)8#ZWlr]8><&Pa>mMY<Z,eMcqWO]ASo]lAh<Is=qW78=6o?x,?9.jJpsaaUc>I|5sZ*ed.v3%G?S4@8E%+uhK5%K@6A4BHSS(HfbIZr;kZmZAvJvq;Z[m#GX43a(%e+7EUOnkrc+^L*ugd70nn||%]Cgv;j?yzgurVDkB:e&1y8uXQStQ&<CLXqHI21lsa2O49zTJOcjS(nf<SsZ@pb.tEu9.cBwNN&!GM27,%c5$+JbH@ARC++0X(wT[oE!71IYjVVd<3V3wLCpaBchMj@2de]x#OY0^<;n,@m4#3+eA>Ig?Wy!0Mg]ADRw#^&po5km=DNSi[C]fCmd_sno$?W63v=q]ft0@W>;ak%!H^qsZ7hShB(_a&3Aq2,qIkgHH6!C!6F7SjfqH@7nFVV*txPG,P6JEcKcSCL8i|kU2IKV%h__a>>MZR,tmL#h*ORk1YhepJDy(P0nd+WrC2hWyV%zW7o%LoNmYC9V;<E1Wo=lGZfS$2tvm@g|kbz1o[T.H=ASaiTFD]C;yVB3L%rFxNNC]35PRgt;Fa<0dC[@v$de*vV4.4*=<0#UgCGsOHMtr<^C;Mph)H%B20TsdbUd$B[RV*gKV7G9k&CY$lJ3#Uy<1o$>&y)Dyeya*&YiX.8*B^)gdqzRjpBgCT(EbV:LhkHU!G5V1LZ9T2%o1T1hFhlzj;Z$hl:V<4Mj_=kQ8yW|p3w6T&:60ZHD$nA0WV7o&n_B7m[M%lGg>RWIELH)=fig=)vh&ROc[.*U3?IrdO@hd6UuV),7Pc|ubn2!NuGaOh[_h|yeUh#D)m&qgXyJScq9WsbD85TKULR]:h][VrdWO8r0]%!g&+,ArO=mCs3QwQcx=PZQfdHoA%X!1zCQpl7zIo)7_X7>UAi+1P;=?C.A,VKpZVacg&Rgu<H!+c.d;i|eoCjn|e4kfw(]lPv8Lol]3+dgFA7L9%,RlcIAC#7N.q?mRAWgEHvQB5Ie1B[VDj0l6FY0*7XBX%V<TI,G4]C%e.YIrcKB.0!D9lo|^a>SNNTtMY^pb=xLMQOEPB&6CduPmj]ac@LLFeG8:2Qfg$#WHY8EDD@^jqFzBmKu=,(h3iklEIW^[UybnFogbk]DTO,#g:xCO0FcuyI:Nb6va9kcEK:M%y;D|2.da=4(s[!GE_u3q,42DX)|.ds*EU&1+3!P&i2Z;@lHJUkxW|WyuqK)ETYq9p2&OGO+GLPDC|h$nS7l1Bl?I^|nw4)+cgVGQ8lQ|SK5nvOSV]?FeO>.>mZr>l(Xy.1v3re8fB@h4y5HdEnoE89)L:i:I2WP+8s=!i(mumj3oczL^=7NIka|29,So>=P6(I0EoKn2sF$ev?>noaIO|u6dh;6qSzO$M=?iVb$@t]&(=WEC36$eS<DVnb&9z.<vT>M3)I2yL,&oqO?2.pnMdK5T8.rwmGctxBo=4!n^Eg1?<ahzt@ZMHDEl)wRY[yd|fZEmaR[Smi6df@9V_r>]%|Ls=_&1K$l=]k0sNdWvsPIm78[jl]Xk5K#&8Tjh64oo^#0ec,@DA*1F%,JtsD(D#mvWdRRERPZeT:FLh5!3L;9.Wio=SMlJjJ;;_:D%1!u0,uMd<J9xOE8pNE]F.Yy!t*1nZL:7k<Fs#Q$DM=h!fuoT2#)M<!s31M(87^80<uE!Fi4N*b)XE*nh!*96DmHrotWqB@8cXE_naq7AZYWmd0JNSfl.JR1c#8V$t013wP;tC(<73jMwUvRX5*;d?hjUQdHUlO0bJiP.2tPL5Cxh+q9$)SCd!l*v|tvpY&;pi4C4:mN6=+^WsaSr.iQ,=$nh5#Y?#CL3Y>jthKT9JAQ<0eG;:tF]x=,a++1++yR7DL<l,sodQ6nJP&EfD=y:YoH>u+?=q:xc9?!dL3[loX:rG]vu5L;$!(QOOC+L5x6AzBLBe@GAd$E]XK572RdR%1IH;<uS:5aRzC+U_gxW!sph#==cd<eDI9<d6[,VsH5OcCij03xl+H<NH3pnbl5HdKD;SJ5vBZ!dhYWtMI8M%7mP(@@F8xj(H]PMRa=kvYW];r9K9:iFGg<w6^8NatO&lv,&+|%ZU%6<OomJLHoK2GT<>O!_DO4GP_oP,e(irje^YRWr)dzQ!KMu9>8bT0sZt:@L$z,[bO(NMhXFKRdR%[)Y+JAW4g@dISe+hywnIeSjW<#)hod<11u7[_8dx;eqk.9J8@g?Msxo[E=bE1fa#KiEFi_Z<=nrvO5)rhxk&3+h&?O0Z<:#igi_o#o+&3DX]]p4.Yh@Ld7WYCON3Y*Y?3YG#7WaJYifpNK1mCzChmT.Wi.Ix*+_VgBEb||_w^FX@KwkN64Un%05XWi$>G#CE_S9ul?AOY[T_e_el.+NZAd4PS1Vqxl(W(pga.iCOPDiZGr:A|g4*Ud7XS&OD|f*X1QlXSkduj>vW=ZHkjW^=A1.5v?^eh7]T^u&M47uL(p;aGtO,D2+t:mDU+ZK9([B*YE=#>f1<%L$fnUm7o6i4z]G>oujb%YQh2.%p)05Fau41C%*%H5&[+Bi(rqeHs(@ERZWp9?fD](7H@36&7Lco!R1TCTb.tLAFdXn|+t0*;YWkecLWQf1o![WDDG^Mgk&Lwo.^Y#2O<pWL@a&30i|)lO[[>Raf;X(5W7L%uq0?Wcg*)YZf^>NZVqLY0Zri$@VBx,wkNf,@0aYA6SEj9$2y9)(Isv<.QT@HvbPHOZ786DZavmRss,#u%o89KTGoY(#G=76[]F!Gz0&iSp(VEj)uhIeybG?A|?S8sNoevS.p:S4xIks+Y$Z=j9A)lkULVhjFvhym@C]8Vhq*pO@XGbhDBWL]$4<|2WE@[V3BON]xYf4:moa&T,o.qWUCIN(C%#|2PXQOh!(qy(,o]DJ_=EtsIY%N.Em(3O;Jv*dR>We8.XWbwdb22*z(,]sk5zj(b_x]EEc0>t!=E%C+R*1n$cxD4!3Eh*;;_kfSPo_n4s^_lt#mh3R^Q%]CG3G^f6LM.4JRinQl2SxDtW,L[YDiKT3sYA<u:Wcq6vj?O3tJP),5SWDJ,O(_0Q1SWoJxloV!2dK8^jJtMwn5G+aISf%,i?F)08;5RCqXVrQLUq%?oq;^KT]i[f$B*%B$gXQ!IHB59zIyt8Br%FxOD[mj#D?93vO2W:@Ez]>4L=3>ZmRf|E?3x5$8D.g]tVo*dt,P|!51,j2f4N9CA5rQ$.X[wVKVNj0],S%6<mc*wgXAxDXW4UJm2+>0*nIx&wh(ifit(H834]TXg0^sa3L8>|9U)EP0M>Cn*+amuAn>HB$t6:GF8j4>FY=O!5R64Nim@@a9MXX6y%$Jj#4&y$R[!MwBb@)nf>p2_GC2dXg.nuDoexg3KE[Y]E6z!h,c*VZ:nEdhIppSghQ7rB]1&o;$i<hei.W[zK0@8=3%E9YK^0%CTaG=[7GS$*82ftiov(nwS(NE43HxPE5tT3*ueqyT$2Q!WL$)3z*M&,YI9Yq)v<P9;l0Gj*el4Jd5KtY^#9%YlCoz?13k<KobhZsmqO]QgbK@+fDY.eow,y;f7#gY$PBanYy!yT#$Su5.[Lfq88=5f;@|B8;0(38jfwCRo^)l[l+<d$&I3s_GGc!>Z1:2][2nBw0KCgFmxX:X?a5G4v5])n#nRbAJu(vTdjhX5CdXe!2LAV|Auygj._IOVN?zTRYXA_aMo@ZjY7yaphBs[c;KYZ(AB2zy*n6n4_Zgr]G+EFjKERR3q^Q$|bLm.5Jl|yA0WZ|%[Ci;_b#uRD|kHP6Qy:n)3.)ic+nLDU4EXpPn?F4A),|a?l?FI30n*(Fkv@%4eEn!<GlzcSMPjp#!]wz|;Ew5p[c9Nw+PZ:M70+AzuHVT=|kEGT=?0R.ZX.rkRUhj9R>UKYP,4p:i8H]i>^*|CrS8h77R_^^I_h@U,,rO?lfixchHm|Pr_zCLw][J7s@[Rsq9&^0Z98(,CraPRo,tSTcM:RL6,$.!9fK>Qm_IUT%5Zz8X[EM!_H,*j>;k|k9uXgstxWVkZbU%pcnwce3M>GpV.,&Ody,]7zlAFS@QVPv9KmpEb%<D243PV>3_Q)P6,G6r<J_s@#vq2!PP[Uu$[IVO(2AQyPr&Nhwn!(LH*kdKG1_2Fb7ZJ,a+|#:Rp>lR2x9[R22!4?d%s+E7QhV^!vn^+E(F?$N9Al9wU*vn)u<)uhup:K5bm7$&KN<:@N;X#Q.Z0T7f=yKi%Iwh0Ub^pe)uR7!UO8UC%y=p@88&V1I0by0]l?cz5<,:aBxume!0ke[kH94X9DnmxET0QZ+G%=%ENnG:m?ge:G+s<%,Mc%K+([*X:_YU5]WA|r<1W]:Kc9uKO=]&_?^KHbEU)h!dR,$&C!&;Ps!AF):g;>!W_qQ,fd!X+..CKco)f0bHK%3lFoVDWG>;j)RV%n0rOFxQTPIrHCGy6;RNkV,_w5=&!_f4fqGE,ef+brPZa+>Ufg&D:;Q,ka;Q>O5Pwt*J0:t<Jr94hTYS4q5WrN0@0pwN<Z4ZGG(eoV^JuD1UiHq1)BlM@Sj4UoSN;Zr(jnWdfJ9$DDF:w6$eBe%U?yDhX,py&N[0Mus]jBAuk&HNDqqaQx^.Rx[4lpm)1ir:nQ#U1^5HjjpGcy.6II>qg%e&eP=d:pvkC>8khetNMmcUM:%Hn[+If&>2d;L0IAe|ZDXp4UsoXC9t36Rg%j]1t9](#]HGyf<[te(6;I|A?WaFuP*h_l_LC0B@K,8|_*kO&2oXHArx>$ER@eyA#4Gx|3J7H)=^v3HG?IyCZzYDO66Fm)4nG@M8>J+*FGQ(kCuRz&G;xu<9XLQg@wdZt4%_RX3jOM?x[(zQf)0FP<C8i<]%JQ##0TNoqamE$*q5>kn@)[eOhTP$RU2#v7uKw$D4YEC%K[x4F%j@+]|hM>scvg)DfECV,Ts:Y##m%pb[IuX>D3o>9T*[LBFD|KfkDy(bSlr*>|tNv3iIPTxze0RS#<.#wn)$=0wXwSG28MX<2UkezyfQeN]?Z%kj=#@D)C4W,D4^,qnUi;PG1eq;GTp<GNq&L+Gb#MbeEx5pTay_;uSUK:GkFr:QAkZN*x,TN+lX)S|@ratF6S[:a3nbx$Eozn#)B.18xzkgPWx9=4+$bz]Q|ovRVlG%@vdPmmJ72CJQc!M8CTIC?tzZ!&hBi0AR.2FoqEpv[lKq0oKq%AW_f5UzGOT>VMU$t_8P[1#2=6F&1bS2W!O,3xNyMi,cEbw[B%vI|<c*?BX,@Fps%nvWT4Wt:<+Yp4taRD|lcM,_8yhsOFABj5LB6a=Czam5g[dFkw6wlTEUr!BoE,9=ei?2H,0MjkxXw6@IWBo1C9b(R<k@rjvnyY=Ad,*+xeCR01W$Q*)C:l7SQs2P2U<L4$]^LAXRz]@pY]1:imB[Nx0jd*UXL!ao<(<(j9y:gov.B,oWwAitX1:4aIscfW#G|W<tVkKHt_1(nYyY[Qt|Zt>_ZE9$X=v@ZBZ4dsM$u(G?jfd5[v:p6,mywE]s.7:31RFi;v2(O!F*hL^a0W7PwcOf(yMN@vyt.6)4S)BMbv#F;MlQa0!|nA;Zl41Xk%cIGjCKW+>C23:9JerXz=rCX]1erXOJI!OpTs8i3_6V0&Y^($k()+=Q;]=0PGnJmBNkum>^8Kvl)0c<BkAqj3n>opYRyp|GfnFDfb.RbvlWwMti4I=px*ABEjZs<3)LGzwPfGhGSV=zZlYM3aC_#BmN[wBKZDteKH|Q1p[+CN:&S98PgqA7RJ8>miqtH2=fkW#!ZJpZ,#1fH?Ynj[rDRo+^brng2|Do>@d$(Od@PcR(X7S=;Q+uS:rhOlh41P&V3_lLK4])&9OmlKG0q7V(r]3<(h7fg1!HBZat]SmsNcGa?W+QIj]QgxrA@;4+DwRD=P6?BFI6D_kGQu)Z.S_2&<e((>3vn_J^R,[feX5+@x0vRR9zI+?j5>aNxyceHisUH0Ws]1RV.cY)y[MFkZ_^QI]CDxyKy%mmbguz@u%<FM@lo&Q|7N:,BNrXyfTFCrX++y9Beq5<B*.H!x8lF$og>1;cjb)CMpDPCSgsUz>Qb,]eNN16kZf2r|,8vU]p?xwNDw%lSMs8S7Wn6@L6Op:8L>4IR:K4DHB5%]*bpI(!JecH#uS(i?OKZ464sjRC6tQX|xt86%vb.bK^]J,oOd+:yBv9!+dLd+Z1nB]ZI$U#i3tv9fxW!3sz>9NB]:<YHo&_1*OB<[I[ha$:yf)A@PM#v+jV)_pruD#+Zq&*XZ5Z0[?S],?yn%I;,G9bcrN&%y)*OZcltINF)UF)G^7&u_$3+B_HJJ%B>uG+HPn[$me4K2e,HP@0)D;bepIJg7#Ev:2.KkpH:]_37cSFq6qMBWKt)wHLXYUYI_+b&1h>=ZTRMjU2R^w%,2KswHn@vT6MND)aj;lp85QujjKO0gOk<w33DGH282:qE0:KkeT;eH9G&TQM;b)<lyyN3^l;=)5umxnbSIsXJkr3e0uxt]8I:Fr?bW^hp^1PFI;M;n818pPk*4L,L4+bIt?g.@zkpax&nUHArg&Kjy@gDeOMJu#%[MRVsk>hT!,L.%axfAUMv8O5QbnP%RC0$z;KLi>hc;E)x[C]8>87=knAeNs8*=)>v8R=b1V]ie##!JBq:OvFbttpHi(SYI2Jtn(7M]CT+ocnj(DW@,)nK8s<UZ(o]hB1X0l;),Mhk)mM56=5K+0icU0+wfXlu>dLpbMdgY;e:$UGewn|+t(Ta1_LHV*s1v+EbJ@#;BU0kgIrBz5=#+]OPl9FeRjMUdi:E[Ado2GV*Dfu#IHvbS;rIdFI)m0O2XZgh@fhhVLrPHUR.wj#6Vm5,ltNKMh5L44M1Eb.8+sH(Ph%.5e7tq!2HkjSD!Oswg?V1$iq|STlO(]LPCj#d_NhM4:65|BG=h(0Z5rl6RsJi*2LZye:<mB2WtM+EotgLvKE$TX8+B9*CO#gk>q%=[V.Q9c9uY8**vn[ATQsFmlf=%RgD^WW(RkpO>;?#]wB,;m$F+3S(%T2Hl=;isbe_YI2j#IRcp<goA[pb_<:HM(Fko2F*dKS$o|mx*Q+n#[]@2I0>|JumDHnU!A8MSC.Y6OX=H]BP@n_o#&U@]CIia^jOzoXeNMV7pDJ)$Nv,*0*a4!QjZ0&W4Ht3:rN|yQv%%p;*Fabe#4L#,__L0BnU;txdlXpUQfjd)>3xa2+oN8NOhtn+Fh_3wicWqijFPHl5m?7*]e7W]#u:)6Bbh6ryoEAMUPeu?!j2@.q4(itZ?iR#%WBquV;Ha%G&Yc=YMS||!X|L4m$+qmLn*pg#953ES:xM]Xd;lSOTEX:,H3xSH<0tU$NYm(F=QfFJxflX<iB0)HB9d!4GMc5tqxZR872)H>MT?x7)@hrta3O>;oJ.xb)28g:S,F^VV+w[&m)V4(xOp<npxNu1]UZSkSh!43N]RdX8hL(+3DtEf@Y*]%>mmqZAV)BkGu][aJRmF1!FuJdEsX)]>@?<hMF_cQ8Ui#(djdaGw8xF8.fW$[]UKQCQ=loQQO9cm#vyBsAK^PwByCFzrdwO;es^1XZ4o284z#Bla)W2Eubv,7+NvL7cb.,M)HzUDMl)7(pv5Cr&VG5.]Vj&!xq]^Eph[t.RwyndrrY3=F;q_*&3T,5q]8]Y0KY@Cl+!2+>&!2k$(<%a;A*Pyhf2SM)Plh90+5814lZ>B*8Ij*v@K>7#^V@|c9Y<cfeT4aJ<#YuSSb9mOU!6<dlxC(xpm$nl%pet&hvvj:sik@n6PvqWt#8qh)DDSx=m5eMHj7feLo@NT2EzoTo6F.OIo4NH3w^z&IMIF.$%=x2D(<_2o3y!!()8li$Og5ptW+$;A9E4f2|uX>N.J<xy,|SqNE1b+ffs8H?r2N_a?vD#E=FAmanC,=<JDq]rtT=mD7W=n3%DV=_3k$n|+tPo^E:U@Go|3ATL)IKuPdhH1:9Q!k^OpKTOYvfZ*jT,qUS)=j4R?xu]h$fgk.>9D,nVCCHm(8@x;CYR<+ahd(4Hde?T]x&AV_Whl+YsgKQ[J$hvf&kp.n0mrX6b&1RA:Jia.*hH4fXTzY(Ru;kAIt>>db)VST!4SQb(uom[a[gQUj6s#Y_!W<E*@kp!@GL[)Fj,G7].+@J;Xv&*y+zhwAwz5%$%S3YiLQSd@>zAnS|5=hS0R?n>SQpTW%R:QTu&GinQtWV9.BlSPbx[E;*8l<Y?c=5frpZT]QPevRn[ra7q_hx=>1Si_je@8p79P*X,6K&QTYUKtYr>_kTEzD+kmz?HT|G35prkyCoT2l+7d@a$Gj7CAWJ;+;o891Z86zornqpr0oj>+Wegt397a=Wu1hXFQ02Ii48:fLxuFhPQ!U)^,J<U8Sg+ucinA=jTXK^UoXY,w%[m=RhfInc9,S$#jsWYjwYJ0fwPqf=BQD)glfRV5e>kDFd88l#$G!(L$<sJ&@k#wn$Cpt|dZq@2CarRLN=@ME$kKB9le7;F.h^WTU(nyjuyNdcs$=!Mg))Vp#(wPHV>A^sPaux4Md!6x($70nv>y?v[e^SA]z;26]CMuEK%iYKXkLD>x9[y+VvzI0A@iP)PE8xVgklDD*426D$V$?G>@;fICM.OVsMrD$4uUwqmzdfFZ,(1oJuoh&H^v!9I31_X*I+($rF<Z3n?h;tBf?@bRwd>xF5#,,xXJUFJR61:=eCqHWnO6J?2pJoRCd57V,#@(1j?pl)j[<90o5=J<ukMJ@Y&#LceL8=RBpZAJgAR8iFD;^[Et=[?.(CAw<Da*Imy8s8_vRzb4?]Qp[q]@51ui.jCV2AYdA$8F)u6*8QFZS1|bkgBR*]S)t|edEZ0saT(N7.Up>0u2g7RkLaJ^:.Zp#cSW5FBE<mlzcv7<6c0@K)Rl.o9k+*oMf=lXQu:qYbcuF4yu*L5k16>vynq62dn+N0vtUoz7x?BysO6Fp?lxVqNZzG<cgX2&Bq$=8Qt98iwfopv<u+I]yB,=oLRXk+T?(h>q5hgV5KkI9Qm4rQOXyf]IAoe$32_07HTl2P4Ixq5:<.<lr)?,8g.$<G:)nk0%8k^rZQiORzNFYI5CIV@Cvibs.bFt.Zoz=FkV^]Y^)J0Q[g<8]kW7>0Qb44ucLcXkz^Cp_l#KbET=_kL1x5;q#QV&HyWoso7oDY%Lo4]tL)I]CtBX!:gd,L!6T,D*u6)KB>]N>GbeefA=Q16%1^y?Vr%XxENFZr=aweC2=x^tlf&5qIwRc6K8SK]u)ccqF4[ZU@!%eKlL*GS#%dSwM_L7Nl?jo%M>*D6P_grX|oZEU9Gfv.dh_[O_CH27*>rLbkX.a0SAHB&wf=m&uBk2CZ66HU?ecz]s,._GM4h72ku6q@rQ%jCPX)OGH#dz&zBtvJQDIaJOCBLm?:dSxFC]<l|r4QzMKMq2cARzp@(n|X1TMke^2@Sj6r2+rs_1Bz3M@TDc&Cew+&a9IGr_,iLzhNkSzaf8)N0wl1$Gvzm,gjXw5LY?4m8RXaZ.iseKBm0@)9i@2ZpOun)#;xJc6<=QcEdlaRop0=*_3jGEm^rped6R8J?=?[Q<V9RnQf(.(lb#o>u<Y<pO3X:)iB[Xu*:EI7op[NX]F^ymfLq#t3l[iCCL1pnwj2=pOo]%zcm7$y:;_@f%34Z_(?^nuQZyT_,P<]KM%gwR(pW^|<4u$xwZ_E$Ks;dSWAm6wlmd;^ZrL0Lwz)*!7T%:$F*D>?U7%JG;ays,1TIyIajx|,7p(qm*th)t(S(N|Yn+%.fc;bL+4u:uDz;DkF$5QSxklngJK2%@ni4XH+[<!$1])_,EM>@a$mo_KgXZ#SQ?M4fH5gK!y$8<0>DH#!ev]8BE59FF$Wx&?ma_4s);PCmj)vrkYNCP[<V._STw8^qI#=,n>E<E@_ZHndGX9XBAc^&?gq|,P)2|qFd5Xp3eA*KK.CP>w69kUdAVn!W5B@4(wpj:&3X0sFPzl*g05kTu.B%^pCucLKne#Y(+rcqHBGXsSUZj%,9%=Jq_$:Y&<3:gWHV!D[BT@U!kBC4y2teE:St8umRJJccwJu:@frkYWK!.JC)bE<lZlN_7!|Ve>%ElQEk?ML84bvbegd@_c]MFcc*q#R<kDmC1w9<cJJ@ZW+xp)qRZj7E|>VN30rryOQc:$Q[>k#.6BpwfhFzP>]a!R9?&WPJWSe5Hpxk2SGH[bPKHZS7,k+Fn?r0^iLYV.zl_L<f!Tg+]&4:>,1H(b^Xu1Qz@mOZoV34|$&ATW,U1POw=bSvqco&Dg.bAT*WDX@tX:6(Nz?M4xM7*(7aaKqDv9c9H;R(@^(b>bEqa[3FrMVA*6I;%wS^g,%Z=w0wOXRQtGKI0$@EpV_vkku.2wqyxZ66>[n66.k1EM$.x,>fxdxwXgJ$EkUA>$.s:2nILKVA,Km8tv6*!|nWA8iv$!neCMgt.hiLZH8WzE?BP*ijpmee>$!<]Mp@?!TbkKV5|fVs7ev.NfpcIm#$X*HxnHjN*XH|T<p4WE74TVxs&35H)ovOgi0+P7U(6gxWubSA;b%xj%Va55+2A|0q]A%;TpP(O@S%zt3AeCJ]^(_X8Us*m|qoFHVfg_HW[|v+>sBziBQ_vk+,!&EUZxTo&pl=PVQZ99on|pxTnF++2H+u1Y<$PEcuPH>F*tqnF!1+DVSy2#(4,oIv_V@hhXN)4!LluNe8I)mgUA6:U+#kMmmu4!1_:imv2:CLc8Z>#enwn&Zlb735*=1,kqfeWSs*n>|6DOG(bW<4)gcAl]m:&Mo,WpgaT,A7,[V8F)88|lkuI3FUq3Cy!w;d<=ymwDHWNv@EsCef7mK4s>DChHWzbZF)xUiEsGGYWeQ+*vXkOLZCp&$j3;*a))Do!h9mI;!)>b;+5EegsvqO,s*xT66m,DSN3zxYQFH8?PDafiETB5I5qix?0B0h;=U+Ubv|a5Kc%S!,jPra*rrhR$01|pCEwtN?mM>rgYJ+Z25(:O=%Wh6O6%VfcktdD2%jBV9IMhI2cC9^EJq2ZUP;SPl3J8YDR!R8.pOUAYuxn$oP[adW<UGe!2gk6X86ArQ6_bTWHq]x^:_DRv[*1_FIi_8qT9;=6Ic;c|EVw7BkKZV7Dly|NW;<t)eZti&x$PA]t+1|*D^o<RnZ)mx]sMM[&ECk!ZXAby(*T3>p5*Nl9_6+D>Y:Bm8C.Qo3>WLt3Azu1&fw6Q>g]W<eL<9D8cwVX<5!p%RVDq4x]M@bOLJt>@N|z]nK82@V5HeFZ6SBOp|Wj@2VfpF6#f>|b6jAhLI[WF$]=7]&i:a[Zl4bfY(Ex?B]F|sTU]WHg^[MIleZ?(WD|6r)M&QJqa(p@=nYs80ZOv$$?Ne|BcJC,<!JnEaRj]XaPDcLM6G5^av_t9W,+m2$@yc8HN:h7w@$!#$ha(S<NlnWqn!TN!ZrKhLP&Y<f9.<u6dA<bSu44r<k)(>m2!#NQc7!_u)LymXIqHX4;S^<o(t4God[^GxX(<t,mv>:3RRJ+P?5_<.qyMWD)1ijcmgNJ5ESjFg]Tc#H^Su_1sM#cce1$?A@72ZQ[6]Airk6PLQ@s.#WDsiN4:LJ[cl#RLmPNFxlq^5^qmU&h2QHnhf1@;eDGL7KAeI.q7hgiEl4|X&nIW!A@n<8%Xu*D5rDiPi8k4W?r0XibYSFV]R@;gjS*bJ&1)[<,j(,^2x(8&2eCyNRlMAJhc.w^]<HYYA[3lj3aSUrW?Jrqw?V*z7bHJv+grs]qRA%Z%)K:cPhe6y6^|v&nf4XmI^PM8^AM7dUMjwdMYIK!+m&V@S;dIzOY1O2chm(t.#>Ahm;NQHOK>A[7&F,Meyw:PQdVI+O_wHCrnOHQaotM88|Jl83&(8pFOd$&jf#jS?7F+Bl]*|rg+Nj!_m@X]E$w3%h|CxOGbdX?iG_%ReCX5^3=P]FwL+W+#74%(IosQW.*dhd3y*Vd[Q?|0?r<BtrxVf!s9IVQPuk1Qp.w.m&&ZAxc#mVuKH##9:U|!O93d2c0E5eFqFY;utk]4G%&ToC8H7gI4OH*+iL*kLTKk^+MYB5[RB#2j&>T]b(BJ25cdBq(A<tFXs)m16i+9S3GQf+],xzN.[.NoenkKNOMW@65X<hL,+I6v[qjX@Hf>wi(:5jyM01o(b]f@&&]_?<rK1u0wBgL@kDZYLg$?t&P%rL1JfB^wiD,=,7P(??eZ8knoPvXVqtWd(^SGrBa?KTY$=m*[YG_b(!<84>[ivuZsnqJN0,?SqJFU7P=<1]?X$HTo(GuCt%MPlBk]i@.tQ*1e@cmPZf@s1$]])D]&xB3M|A&VNG&bph[nD(vVqd7L(5XLQPwB9XXM@t=bDTi5585:5_Rj0>E9ox5i,$h8dl&:_7ucs&usd<s_&CLfS8#tHY%.JDQmGQ0g2+UL8IVcz]oc:CX[Qw5kM|4r@)Z*PjI%uFfP[>1Cx((GgYwvz=2(F3](sp=qL%n<68j=97D8QluGJPY.6HF|xdzj+Dw;[^C.V6%=+WTNd=TpehT_$WGJ5p)?s&<Mu^GBfL+V7kXPkhg<A.DQ*p8joaGEwB8+y(m)&]WN2QCoa|gRKt<,1Tia%kxM+[,.#yI(P]liOH.$ekD[0cWe:A[sSm%mL;ZiING1,K*S#q92nCpty!XnjfVIZXO(]$KH9?cA*1z#xO6y49br47k?+$+2OOuj#=Dn]_WEEB7I4ABdrdn$+2xqRIFuR&5rz]!B(qOpfCE*kpw8_w^W#GnHmY7^aKJF6L*:3[LD*B)dlISL9a:+,x<04)w?tDd$x;azRkEE;WL+aa8iRz[3^,zW*D?4bPjmUG4,<a1)H+]1k2N0!v%Zv<[NFLZvPV6KB;Bhf3;iQ_L62DUD)CdvJVie:f=!a=LA<dnf8q0MEv9ph(pt$;poV@LQuPh0lK=^?1sp!D?S^J2e[q|Q4<+68]UN@Jg#ee6ek1T[+6%yH!DbT#&+7[1O3Ux0A5)rt[Jgu2a^9GEZM)1Ndmy8N#yjMqjLKXC0u=Qe?ASA8g*>Cd%wBHwQ.K3lUP^Aj5i?DLOvr[cOzv.&(V0kh?u<;XjIJu$j@;@==6%*q#L[2RqE;B0EkrRSJ|nr^xF!(%^FD(L),(#8"
+set_option autoImplicit false
+set_option exponentiation.threshold 12000
+set_option maxHeartbeats 5500000
+set_option maxRecDepth 7500
+namespace A156.G2.ClipBridge.Pop.Crown.Sums
+noncomputable section
+def flatBin1_0 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xf99245e00000000000000000000000000000000
+   0x853635dab260000000000000000
+   0x14e24dc8f0000000000000000000000000000000000000000000063ae
+   0x10d1e24bc656500000000000000000000000000000000
+   0x63b3106a508e172b0000000000000000
+   0x1b30e2e06ffed90000000000000000000000000000000000000012a139b160
+   0xe2decbf42143b9ab700000000000000000000000000000000
+   0x45b3924ff3166721ab7fd0000000000000000
+   0x140163871fe6002500000000000000000000000000000000019c4fc181f77dd8
+   0xaafd25dd087cd6773157eb0000000000000000000000000000019b
+   0x2ea5f8ff03399b1ba11b194bc50000000000000000
+   0xf6b4fa1d989d601d00000000000000000000000000001adb9ba43fdc92e541bc
+   0x78bcd63e02637a0002072dc2e2b0000000000000000000000001509ecdd
+   0x1e48daa6f7e084c2a232044ee1dddd90000000000000000
+   0x533512db2cdb1c25000000000000000000000001813ee02442b5941a412517a0
+   0x51aa7fc81c0ae254570f3c735cdc423b00000000000000000000fd9ac3fded5f
+   0x1339a69129be7556c09d1a00d3ad6e600e850000000000000000
+   0xb4686763fca8486500000000000000000013a4d1f7f538da1e56d6a2a870700c
+   0x4a647e8c6849aedaf1983b503ce6d9a3000000000000000b4d1feb9eec684eb2
+   0xbff138175acf8b8233defd2e40d3c4ab6a7f7211000000000003592d
+   0xdf263aef8d9425cd00000000000000f0580e325eeea02b555948d93f068a88d0
+   0xc7698f12b0c9eafa12d39e4abd6c003300000000007bf64c1338aaad4620105e
+   0x762749be34b6057bea8685ae1ef6de503fe0b228fe1dd00000022594004b5
+theorem flatBin1_0_ok : seriesA 1 0 0 156 = flatBin1_0 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_156 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xe9965e000000000000000000000000000000000
+   0x75fd302f95a0000000000000000
+   0x17cab3f6f000000000000000000000000000000000000000000004b22
+   0x1246496d1b79900000000000000000000000000000000
+   0x62f579bdbb004cc10000000000000000
+   0x2090b97cd14d830000000000000000000000000000000000000012204ad4e2
+   0x1040a93ffc0a6c753100000000000000000000000000000000
+   0x49947e6fae0a6ef6d92ed0000000000000000
+   0x8c97b4c85ccd950000000000000000000000000000000001a78722bd2966fa
+   0xc964f395afb082737ac78f000000000000000000000000000001f9
+   0x33219fd563816cd3cdc2c499ff0000000000000000
+   0x4027941111d2e72700000000000000000000000000001c3dc4532adcecb2e962
+   0x90702a064b426c820792f2ea1150000000000000000000000001a30d3aa
+   0x2203cff701a693ad96d8d22d98a3ac10000000000000000
+   0xe55f7a51a36076dd0000000000000000000000019a3a9d314f81c346ca406d2a
+   0x62982ec33d84301685efbd666cddf9f7000000000000000000013dc459285c51
+   0x15f2926d05aba2420c09bb372b6f434776270000000000000000
+   0x13234921757a6037000000000000000000151340e27124a76e67fb344de68852
+   0xe7d1740f7a8e2aeb5aa8b1b9ca51aa05000000000000000e31ee97c84d1bccd9
+   0xdd859b362bc578c366b7c7155b820f337178f2d10000000000041030
+   0xa2277c0c580c7f2d00000000000001030d2eba11f57e4f894aac05a57987f2ca
+   0x1dc23158e822bd8590137e2214d77a6700000000009badc6c0381be7c86bd3c6
+   0x8956de9abfe15c40c26d7b19c5af7a09d27bf9a80e91700000029c8bc0058
+theorem flatBin1_156_ok : seriesA 1 0 156 156 = flatBin1_156 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_312 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x16a7f9b800000000000000000000000000000000
+   0xbae920539600000000000000000
+   0x1eef592020000000000000000000000000000000000000000000044bb
+   0x19ce8475db4ae00000000000000000000000000000000
+   0x8f8eff4f9da6bb8e0000000000000000
+   0x299dcb2b2a03380000000000000000000000000000000000000013b80370f3
+   0x15ee1f89f1db57363c00000000000000000000000000000000
+   0x653a92144d0f4444d34a40000000000000000
+   0x654f18e33bf7389c0000000000000000000000000000000001d881fbc4a38281
+   0x10774cc165d3872aafe25a00000000000000000000000000000027a
+   0x43cb7b6cf59ca07df8bde47e4c0000000000000000
+   0xd072061af4ada00c00000000000000000000000000001fb06daed59a383efbdf
+   0xb8855e52efc432c136e88a8ecb00000000000000000000000002065e088
+   0x2bdc77c0cff3ae10b069685719471100000000000000000
+   0x83d5050b8116c4cc000000000000000000000001cbfb9b615e372d463b80e5e9
+   0x7b8feeb2b02c9dcc18777fffe7e1fdf00000000000000000000183c24e23c0f5
+   0x1bae992f938cba8d491ca3fc6e3e33b8d67c0000000000000000
+   0x151268e8715150b4000000000000000000178d3d76612fd6d3122091d75fd79f
+   0x46fa07d1479453a30967f38d8a769d7800000000000000111d5e50d9ae03895a
+   0x11260423c5c2b51e5c4c37b0df88d075def700b0800000000000502dd
+   0xecf5562a496d1d74000000000000012031aa776556d10c5ab1010b3639a04809
+   0xc2afb1066399e993c259d1f1463b71780000000000b9b5ec09f0a7434957610a
+   0xa7876cc4731f5980385b4a75e21cb78cb4e598657f9d400000032d48da6d8
+theorem flatBin1_312_ok : seriesA 1 0 312 156 = flatBin1_312 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_156_468 := flatBin1_156 + flatBin1_312
+theorem flatSum1_156_468_ok : seriesA 1 0 156 312 = flatSum1_156_468 :=
+  plus flatBin1_156_ok flatBin1_312_ok
+def flatSum1_0_468 := flatBin1_0 + flatSum1_156_468
+theorem flatSum1_0_468_ok : seriesA 1 0 0 468 = flatSum1_0_468 :=
+  plus flatBin1_0_ok flatSum1_156_468_ok
+def flatBin1_468 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x16d0f97800000000000000000000000000000000
+   0xbd2cd37f7be0000000000000000
+   0x1e76d23690000000000000000000000000000000000000000000055f7
+   0x1935b1d28485500000000000000000000000000000000
+   0x8c2ee36e15bfb6890000000000000000
+   0x287e3feb53fd890000000000000000000000000000000000000015ee1ba5f3
+   0x14f295cee055fa097100000000000000000000000000000000
+   0x605ff0fd77fbcfc681a1d0000000000000000
+   0x313a22b60a01a3d50000000000000000000000000000000001fde7cf0caf6a97
+   0xf728e9723a18bac4fd660500000000000000000000000000000260
+   0x3f59d6bb61f0e07251bf2c92990000000000000000
+   0xa8ee1d290585a95900000000000000000000000000002177129f04e8cb92cbdb
+   0xaaa0e85aa564b331e4be273c2990000000000000000000000001e9f1163
+   0x286bd06831b0f10d268972f39952d950000000000000000
+   0xe7e3197b801c8ed5000000000000000000000001dd1016eab5cb06626b29b907
+   0x70f7f6f040d67c95b7a0815b44a6c5550000000000000000000169f478397825
+   0x193fec4c8ac2c8e1fb40fed8535b1e3388290000000000000000
+   0xf6174118c38f1fd9000000000000000000180e0cdf9d3948e892ecdf6391f3fb
+   0xf59a5ab8934107931fd87f732906ccf9000000000000000fcf6f83438d7b3311
+   0xf863d1c9ab1a5dac3c58bfa8019bc647c7dcb9750000000000048aa3
+   0xac6d0ea27769ce250000000000000122968e4f02b54a72154f938709140b2b77
+   0xb835f3bc1465ef9c715b8a4acbdde3c50000000000aa1eea1d9948ba1754e374
+   0x96d950e5a5ca27faa1db0317067f6f82b64c34ad56e990000002dc38c4f8d
+theorem flatBin1_468_ok : seriesA 1 0 468 156 = flatBin1_468 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_624 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x16f78de800000000000000000000000000000000
+   0xc0ea900487e0000000000000000
+   0x23e0a4e36000000000000000000000000000000000000000000003d0d
+   0x1d2d2e4bbb72800000000000000000000000000000000
+   0x9c03234faf2ab2a80000000000000000
+   0x31e6ee6083d7bc00000000000000000000000000000000000000144c839e3f
+   0x1973f773d505d857d600000000000000000000000000000000
+   0x702817fbf6a677918d0360000000000000000
+   0x3d4281edd4abedbe0000000000000000000000000000000001f8af45eb018c75
+   0x133685601929dfa4143fe9c000000000000000000000000000002fe
+   0x4b9a144232944e233eb63e3a500000000000000000
+   0xb03d59d22daac58c00000000000000000000000000002251853ddf160508ab97
+   0xd6be873f01975f4e88190ea0ede0000000000000000000000002700f164
+   0x30f15cc69be07b7dcfbff6f611130860000000000000000
+   0xeadde5d77930ba2e000000000000000000000001f3fa298718d13831b586e59d
+   0x8ef51e24608ad11da50a2e6ba2fa02ac00000000000000000001cf3aa6eec59a
+   0x1ed2675660f01bbc1e2109970705d777ac000000000000000000
+   0xb62434c8f81db19c00000000000000000019910d0c321062a64e5cb634ea974f
+   0xe7583d4a742ddd6e307b3a52018c4e7e000000000000001440e9bec90097ffd5
+   0x1306cafacda800fde8ae2ff3d175a13b96db85a96000000000005c1ac
+   0x4c4d0a58e15d296e0000000000000137b51e6341acda12a8cba3b1acd6442555
+   0x863c18a092902abb115d787fb6bf505c0000000000d99ddfd6b9c0c33fcd2ba5
+   0xb91d696a03467755677ec5d21629ee898322c8900456000000039f54029e3
+theorem flatBin1_624_ok : seriesA 1 0 624 156 = flatBin1_624 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_468_780 := flatBin1_468 + flatBin1_624
+theorem flatSum1_468_780_ok : seriesA 1 0 468 312 = flatSum1_468_780 :=
+  plus flatBin1_468_ok flatBin1_624_ok
+def flatBin1_780 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1debcfc600000000000000000000000000000000
+   0x1044be0bebd40000000000000000
+   0x260cf5978000000000000000000000000000000000000000000003cf5
+   0x231783f6bee3e00000000000000000000000000000000
+   0xc4c6445387b908e20000000000000000
+   0x36481bfbd402500000000000000000000000000000000000000015308bb6c5
+   0x1db83753c63eb2ceee00000000000000000000000000000000
+   0x87b0997dc4336c07793160000000000000000
+   0x1a1925a1695e90280000000000000000000000000000000002199bbe7db5c719
+   0x15febbf4c928e0a5812350600000000000000000000000000000347
+   0x58c0f965ba0cd0de05f4644e1a0000000000000000
+   0xb3679015c1d22db0000000000000000000000000000024d66babd5ee59009fc5
+   0xf1f237b7b48f3d62564be0e40fe0000000000000000000000002aacc5a7
+   0x38205a665e734b04f273ef22e5fdfb60000000000000000
+   0x5f92fa2ed4a718680000000000000000000000021943e1bd451af26e5194f939
+   0x9edf24a62c205a38a13c5d2ac7440e3600000000000000000001f8a3db1fc8e4
+   0x22aea74bf6ddbddfc67f2597807e6a9120fa0000000000000000
+   0x9695b0e97c30ca500000000000000000001b68491d2a5997d2c50d1d17294695
+   0x98e7a8c1459e34400abe44dca5c3a00e0000000000000015ef8d7f1b911b7d4f
+   0x1513cf021247c165f89f37f7329e00abd90c407160000000000065238
+   0x3b71e9801542078000000000000014cbdf35e57a497d21f022db155366e1769
+   0x4853f9feaa17c31b29b91702a07694b60000000000ea33fc6ffa022fee3ccac7
+   0xca68d9e57c2c91c392f3a0e73fb5c19d90735620ce2ca0000003efaa4919e
+theorem flatBin1_780_ok : seriesA 1 0 780 156 = flatBin1_780 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_936 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x19de018600000000000000000000000000000000
+   0xdf9246906020000000000000000
+   0x251afcacd000000000000000000000000000000000000000000004334
+   0x20ea57376b83d00000000000000000000000000000000
+   0xb3a3b8219f24ab370000000000000000
+   0x35d73132d99eab000000000000000000000000000000000000001646a008ee
+   0x1c9b9f763dd735ce1300000000000000000000000000000000
+   0x7f7ff93be0b26b13697710000000000000000
+   0x557fb43afdbec271000000000000000000000000000000000230b39bae4caea6
+   0x1568d60eccf6af1c6abfe9500000000000000000000000000000344
+   0x54acd95b61c46fad79030ea91b0000000000000000
+   0x14899a455eb6b153000000000000000000000000000026352790e3db4afda34a
+   0xeca5df7d504422aedac2ff6ffa30000000000000000000000002a8a93ae
+   0x35feba779bed983e1b162b67f0556090000000000000000
+   0x10111f8aec5851c90000000000000000000000022a5e4856b80abc96ab0f4af6
+   0x9ba6f392a1bbeb69cb9e5b7c9159ea4d00000000000000000001f616bb25054f
+   0x21847323e1f04e10597099a3b3f37b23f3830000000000000000
+   0x2ce23d66469acb6b0000000000000000001c234797b37bd2614bd9b214144212
+   0x4acefad333c06b31114d4b5c85991aeb0000000000000015c31f41e445baeceb
+   0x146b1821910ea3a86f69d5612d39d6569ab00e2b1000000000006316a
+   0x42e19ee8bd74abc10000000000000153f7005c6480b05b9dcedfa09d1e3df62e
+   0xb92edc94bd2a5eab6a33216460833c550000000000e79add5f3578a98ecaa8b5
+   0xc44f0b0478bc5020c53c590c654615798c0b2143a9f8b0000003da6028d77
+theorem flatBin1_936_ok : seriesA 1 0 936 156 = flatBin1_936 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_780_1092 := flatBin1_780 + flatBin1_936
+theorem flatSum1_780_1092_ok : seriesA 1 0 780 312 = flatSum1_780_1092 :=
+  plus flatBin1_780_ok flatBin1_936_ok
+def flatSum1_468_1092 := flatSum1_468_780 + flatSum1_780_1092
+theorem flatSum1_468_1092_ok : seriesA 1 0 468 624 = flatSum1_468_1092 :=
+  plus flatSum1_468_780_ok flatSum1_780_1092_ok
+def flatSum1_0_1092 := flatSum1_0_468 + flatSum1_468_1092
+theorem flatSum1_0_1092_ok : seriesA 1 0 0 1092 = flatSum1_0_1092 :=
+  plus flatSum1_0_468_ok flatSum1_468_1092_ok
+def flatBin1_1092 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1927ffde00000000000000000000000000000000
+   0xdaa0955c1880000000000000000
+   0x2885be5550000000000000000000000000000000000000000000033f4
+   0x2377b842dfb7b00000000000000000000000000000000
+   0xbcf615e9ee47ffb90000000000000000
+   0x3dc4d0ee7a992f0000000000000000000000000000000000000015185c785c
+   0x201a5b609a28de0c3d00000000000000000000000000000000
+   0x8b356122daf0652d193bb0000000000000000
+   0xb4dbb0433df5e2b7000000000000000000000000000000000230a92eef95eeb8
+   0x188a3065232b8e88af521f1000000000000000000000000000003d4
+   0x5e6ff05b73df630fd771459e230000000000000000
+   0x9aa01efe17fffa1300000000000000000000000000002751fa4fe1d9bfa9307c
+   0x11265d4f7f026210a2ee5e689c59000000000000000000000000326b4e3b
+   0x3cf85a3f51ff7aaab534b759e2e994f0000000000000000
+   0xd6229d706567e8bf000000000000000000000002447d6242cfe05698267e1890
+   0xb58c87cfda131f3ae50b05278dc633490000000000000000000255e589ee591d
+   0x261c3af0b3ff3f2b71cf34736cc9d0a6d77b0000000000000000
+   0x97649319357415230000000000000000001dc9190b0804668ebb43cdf01b3724
+   0xdbb1d688e771e4cce90ab3fe100a84290000000000000019f2537b9c0a8b1a17
+   0x174b92fdb27ac0fcb61f58c80c3ea2a522e8df28f0000000000073d81
+   0x3163f2e74efc35bf000000000000016a51bb1d3f00b2323f1aff5442e15f0088
+   0x482b91d2cc7867193a3c0873afdb40c9000000000113dbcdd0a30256acad2a7a
+   0xe03360ad799bc103feb698b52ce3a0b81a2ebca7fe10b0000004812abb773
+theorem flatBin1_1092_ok : seriesA 1 0 1092 156 = flatBin1_1092 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_1248 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x191454c600000000000000000000000000000000
+   0xda5cceb04060000000000000000
+   0x2a84a7c6b0000000000000000000000000000000000000000000029bc
+   0x25dd6482bfe9300000000000000000000000000000000
+   0xc7130110885a9d070000000000000000
+   0x44059dd99a55f500000000000000000000000000000000000000145075b750
+   0x232706c5a140e5257500000000000000000000000000000000
+   0x9623a6f009865822cd5150000000000000000
+   0x8a7e16b02740f7000000000000000000000000000000000235c529f9169340
+   0x1b3152b4629e13e6c35da830000000000000000000000000000044c
+   0x6706b9633cf51ed5f2262a30070000000000000000
+   0x4fca4cfbe88dc3f500000000000000000000000000002899628fdc28adf468f0
+   0x131aebb0df34084d9da968be9e1d00000000000000000000000038fb1cf6
+   0x42ddf108187a5b3d0f959b71453909d0000000000000000
+   0xff545596205ad0f0000000000000000000000025ef5f59dc1964f53cf524170
+   0xca906ded034719bdbff62ae717bd412b00000000000000000002a54bb35a3368
+   0x29de13eb09571edc063c9b05043c627d068f0000000000000000
+   0xf25fd1056247362d0000000000000000001f5c7b22d2671bc2486d97bd03cc30
+   0x13a9c6ffc10f3e1e69d3b59725cc31b5000000000000001d605b58f3bf110e99
+   0x199485b7f378dbe2f17f4239ebd37ba88213cb7d50000000000081295
+   0xf86afd93c4cfc137000000000000017ed84756985ff4ad1a719234b4cab063c0
+   0xc0130b81e42a230c64e82b85b6b437130000000001379fd9e20976dc5627c77b
+   0xf5c1110c779472b5e184456328335e94e82b3649f183700000050301bc0b7
+theorem flatBin1_1248_ok : seriesA 1 0 1248 156 = flatBin1_1248 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_1092_1404 := flatBin1_1092 + flatBin1_1248
+theorem flatSum1_1092_1404_ok : seriesA 1 0 1092 312 = flatSum1_1092_1404 :=
+  plus flatBin1_1092_ok flatBin1_1248_ok
+def flatBin1_1404 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x15e45af000000000000000000000000000000000
+   0xb8b98517a9e0000000000000000
+   0x2c2c91ac3000000000000000000000000000000000000000000002206
+   0x266086e16fd0700000000000000000000000000000000
+   0xbfb7deba0e2c850b0000000000000000
+   0x492a55567f6dcf00000000000000000000000000000000000000147d9e16e2
+   0x24e1d3749d0889b93b00000000000000000000000000000000
+   0x979afcfdad791e605d3ff0000000000000000
+   0xba0547be6e57b323000000000000000000000000000000000249d90954d51f2c
+   0x1cecd5ea4b334798339740f000000000000000000000000000004ab
+   0x6a66c912759bb277abad59d1ff0000000000000000
+   0x51ba4a92caef938700000000000000000000000000002a72cc1324384fd5ff8e
+   0x1471a96a4b91eee751e5757e40230000000000000000000000003e20ed4f
+   0x45dea97d9fcafde2d2e045d435cbc7f0000000000000000
+   0x44e74b357e95a20b0000000000000000000000027d20877c7103a7b8097f3d44
+   0xd93a8d97e9ddd9be9c1539feb5883b5700000000000000000002e25630ad7c95
+   0x2c033844b021496a6f3d394f2574c391e5370000000000000000
+   0x78f60271e38270f00000000000000000020f5a646dad98980eb106aefe00a9e
+   0xd554d96e3510e2e532cb9473a4d2b2b000000000000001ff6edab5854fec240
+   0x1af7222fee5b0dd48079810188c2d7044f5a58d87000000000008a842
+   0x50d4a94c69314c03000000000000019236cfa7750e821bcddaf185e489dd1cf4
+   0xce67309b84c7d4294001936c7514610f0000000001522492272b38921c0e78f7
+   0x10343721423b005885e93c56d19624b43dc7840f8055cf00000055e381a52d
+theorem flatBin1_1404_ok : seriesA 1 0 1404 156 = flatBin1_1404 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_1560 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xf5dbc5c00000000000000000000000000000000
+   0x7aea321426a0000000000000000
+   0x3290011640000000000000000000000000000000000000000000014b5
+   0x2741f3e7337ec00000000000000000000000000000000
+   0xb044da721b19a7740000000000000000
+   0x536d0782e6d2ea0000000000000000000000000000000000000015102b211f
+   0x2796f1076802bd15c200000000000000000000000000000000
+   0x9772650f4e1abad575dfa0000000000000000
+   0xb12bb2144cde79d800000000000000000000000000000000026a4807a8c356c9
+   0x1f7946344c454864996dafc0000000000000000000000000000054b
+   0x6e001e83de9339928c0b435a000000000000000000
+   0xa0751599419e7d2200000000000000000000000000002d136eacc959ed9e196f
+   0x1655b35223af7c01f1ef1f0c78a20000000000000000000000004609a3e1
+   0x49739ef79b015e43aaabf332840d7720000000000000000
+   0xd29d2fb849c34648000000000000000000000002a5500edd7828fa447a09bee1
+   0xed62771dab83c21aae4055241b11bfbc000000000000000000033bbb5ada0993
+   0x2eaacb39aabe0dc408ad951c68548fb192900000000000000000
+   0x9d0e58a645c93db2000000000000000000230222aa6c56be2fc8bfa476198c77
+   0x9df34f50bd7fedeba83f766ff96bd4320000000000000023a4ffabfa50497f36
+   0x1cb65752e2407136220dfc3aa509108d58f70fc62000000000009724f
+   0x21dd25aac0f7f6a800000000000001aa71d9afa157f1535626646254c1722239
+   0xc7e3e1a061f85501cc5c1cab4baf69c000000000177257050131765d9a5f6c7
+   0x114846998e9f6d00e5ec9141189235db335015c9031f500000005d7e8a2c32
+theorem flatBin1_1560_ok : seriesA 1 0 1560 156 = flatBin1_1560 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_1404_1716 := flatBin1_1404 + flatBin1_1560
+theorem flatSum1_1404_1716_ok : seriesA 1 0 1404 312 = flatSum1_1404_1716 :=
+  plus flatBin1_1404_ok flatBin1_1560_ok
+def flatSum1_1092_1716 := flatSum1_1092_1404 + flatSum1_1404_1716
+theorem flatSum1_1092_1716_ok : seriesA 1 0 1092 624 = flatSum1_1092_1716 :=
+  plus flatSum1_1092_1404_ok flatSum1_1404_1716_ok
+def flatBin1_1716 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1071db6600000000000000000000000000000000
+   0x836255d9e9a0000000000000000
+   0x25112a35c00000000000000000000000000000000000000000000489e
+   0x1c0b6af7fdae800000000000000000000000000000000
+   0x872bbd17fc062d800000000000000000
+   0x3a62d0be9a3e1a0000000000000000000000000000000000000015108539c6
+   0x1aae14d1180f337b9200000000000000000000000000000000
+   0x6b4a490e8529f3dfd77920000000000000000
+   0x90aacbc03d502b6e0000000000000000000000000000000002084a2f6abe68c8
+   0x14e91c472855d27357bbc72000000000000000000000000000003a0
+   0x4be38a3ea9f222aa763d8c8ac60000000000000000
+   0xa76bc89292321146000000000000000000000000000023a637fb161b4d01e43a
+   0xed3ece86edb0048ad20880b6eae0000000000000000000000002f9b7a1f
+   0x3248903e0ce657aacf84744a63896b60000000000000000
+   0x96456fb0a80a52a60000000000000000000000020b45a2bcd6b19c4625cf0e30
+   0x9e5a436de293d6f518b1efa76362e99a000000000000000000023240065e5508
+   0x1ff819095b0cdc2c8e6f6c51fd689cc476de0000000000000000
+   0x3ef320acfda0e6f60000000000000000001add616dbba64bff11b8c49bebb0ba
+   0x80eb8148075dfa569269fbbad359d38e000000000000001849a105eb8b0bf799
+   0x13c4677a4f1f63e29067fecd061bba96e61f6a036000000000006593e
+   0x5c2359cc996adc460000000000000147b92bb16d4546c2505b995d3f62b00210
+   0x9870265715ca7cfa6f4f3c5946dfeaaa0000000001010090cc4e5495afc786e4
+   0xbfc49ec4770a79a904d2fba986ec21de7e9113d2ff36e0000003f64812998
+theorem flatBin1_1716_ok : seriesA 1 0 1716 156 = flatBin1_1716 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_1872 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x14de049a00000000000000000000000000000000
+   0xab0d5fc95040000000000000000
+   0x1fe737d010000000000000000000000000000000000000000000040de
+   0x1a075993d135f00000000000000000000000000000000
+   0x8a6001ae8de5665f0000000000000000
+   0x2c36d6d9e0583d0000000000000000000000000000000000000014b2ac1c44
+   0x1668942683bcb24dab00000000000000000000000000000000
+   0x63d26703a94bd09601d0f0000000000000000
+   0x44f4b338ccf21ab90000000000000000000000000000000001e70264ae18fb7c
+   0x10e84b67350696a16931d9f0000000000000000000000000000029d
+   0x43c44198f90ce5d3c938edb2ef0000000000000000
+   0x417ea727233d751500000000000000000000000000002022e449cb865e37fc48
+   0xbe172d4a0590fb0117f4a4d6b430000000000000000000000002201e750
+   0x2c3d06b164747d2d6d2a4c17ac757870000000000000000
+   0x3efad4348357eaf1000000000000000000000001cf183b4ca10464d1560989bc
+   0x7f97cb6938688b6abb1c6230bb8892870000000000000000000195f5ea3b4410
+   0x1c17dafdf49961a0abfe4c1d50f68c8c81d70000000000000000
+   0xa4aec3d2b72b3d3d00000000000000000017a5e94fe9de22037503264adff180
+   0x7d5f84434d5b463084849e50606629b0000000000000011e45e49bab181fea8
+   0x117a8ae015b135227abc8b7d949806e1af9fd35ff0000000000052ee0
+   0x21edbd9c53d6deb900000000000001213607f86765260dcc1d35057180a2b6e4
+   0xd45472fde47ce02669d7e9b1d7c4c8df0000000000c1f48f4cbaa2bc5229b81e
+   0xab4621e513c7f91d7c10d5b6dab6e522a9ff787bfd82f00000034a1071019
+theorem flatBin1_1872_ok : seriesA 1 0 1872 156 = flatBin1_1872 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_1716_2028 := flatBin1_1716 + flatBin1_1872
+theorem flatSum1_1716_2028_ok : seriesA 1 0 1716 312 = flatSum1_1716_2028 :=
+  plus flatBin1_1716_ok flatBin1_1872_ok
+def flatBin1_2028 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1e63e6ee00000000000000000000000000000000
+   0xef956650cb40000000000000000
+   0x23782efde0000000000000000000000000000000000000000000051f2
+   0x1f03a9c11576a00000000000000000000000000000000
+   0xa84285c84cef72cc0000000000000000
+   0x2e93bfc0be43540000000000000000000000000000000000000018d896e600
+   0x186223810f28d69b3800000000000000000000000000000000
+   0x6f8c91d6089de626b3ec20000000000000000
+   0x2a759fca218ddd8800000000000000000000000000000000022ffdb54fdbfcbe
+   0x116a51a97764f26e19e1098000000000000000000000000000002a5
+   0x479b2e47a418f789a3a03f0b020000000000000000
+   0x3dcf227bdeb2e670000000000000000000000000000023ab6e50b0ac85f48628
+   0xbca8f1dce14b6e656ffb74d798c000000000000000000000000215f4281
+   0x2cf214c8fb4d7a50991e2aa017041b60000000000000000
+   0xcfcbff704e8820b0000000000000000000000001f36d05205af5ab8714c59326
+   0x7b51d8ecd6a6b7e60a70831df5acb6f000000000000000000001852de3dcc75e
+   0x1bbdcc4414de771c6057609683847bb06e7a0000000000000000
+   0xf1050574308ca29000000000000000000018e9b092674bfae55a336a2e789840
+   0xc54ea6ffd1fd30b668eda0fa36d9430c0000000000000010d969dd87fb4bdde1
+   0x10e67bcfbe7961b2fc1e312526dd0610fdf2700b6000000000004e9c8
+   0x21979a106d1e0500000000000000012af116c1afda3c202f71489b423cd0ea5e
+   0xa65f72d3a30628d1e102b0335223d200000000000b43105155be67ebfe4c6b5
+   0xa305dfd5d2cd5ea54a08067b1f0733033209b1ada234a000000312d3fb1ac
+theorem flatBin1_2028_ok : seriesA 1 0 2028 156 = flatBin1_2028 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_2184 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1b1fe39200000000000000000000000000000000
+   0xd3004b36e120000000000000000
+   0x27c19ebcd0000000000000000000000000000000000000000000045ff
+   0x1fd46a3a3549b00000000000000000000000000000000
+   0xa1d29d0b3d9832830000000000000000
+   0x35a26498da90df0000000000000000000000000000000000000018aa160c43
+   0x1a543e56fc624d9dfd00000000000000000000000000000000
+   0x70a8b8aa45d4dbf42f0410000000000000000
+   0x2e4bd778343452750000000000000000000000000000000002410a93e80095cd
+   0x13436f0745a841922d9196b00000000000000000000000000000315
+   0x4a82cf0e2c061cb9f4451e83170000000000000000
+   0xab7dd1706a27a577000000000000000000000000000025571cddc7d6504a1a97
+   0xd350a375b8197d2424643f3a605000000000000000000000000271353f0
+   0x2fad6a0abfd3c71806eb2084c3479710000000000000000
+   0xfd509b6b1d2df80d0000000000000000000000020ec8a3670a37f0e7632ec6fd
+   0x8b0a8f3ce3f2e31fc20fc0faf2b5422300000000000000000001c80fce9fec77
+   0x1dce17bacf2e0869eb51c7162597f4950bef0000000000000000
+   0xd626e1b0c99ab5f0000000000000000001a5ee9eca4f36f25f69d584e19507f
+   0x7ef1ff37fafd4ce60415d7e123abcb2d0000000000000013b7d35f61668bd2f7
+   0x1250191df10247317d12e39cbe9f36ec22ac441690000000000058ea3
+   0x28f488ad885f5975000000000000013cdfc64ea656f237a75e294af1c9e0aea5
+   0xadcd473b704a805db6028eb4cc571b2b0000000000d252685c18811a9cbd4c0f
+   0xb1a56a644c58a0b8676d9299773340a6c745c29cd212700000037ae93bcbb
+theorem flatBin1_2184_ok : seriesA 1 0 2184 156 = flatBin1_2184 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_2028_2340 := flatBin1_2028 + flatBin1_2184
+theorem flatSum1_2028_2340_ok : seriesA 1 0 2028 312 = flatSum1_2028_2340 :=
+  plus flatBin1_2028_ok flatBin1_2184_ok
+def flatSum1_1716_2340 := flatSum1_1716_2028 + flatSum1_2028_2340
+theorem flatSum1_1716_2340_ok : seriesA 1 0 1716 624 = flatSum1_1716_2340 :=
+  plus flatSum1_1716_2028_ok flatSum1_2028_2340_ok
+def flatSum1_1092_2340 := flatSum1_1092_1716 + flatSum1_1716_2340
+theorem flatSum1_1092_2340_ok : seriesA 1 0 1092 1248 = flatSum1_1092_2340 :=
+  plus flatSum1_1092_1716_ok flatSum1_1716_2340_ok
+def flatSum1_0_2340 := flatSum1_0_1092 + flatSum1_1092_2340
+theorem flatSum1_0_2340_ok : seriesA 1 0 0 2340 = flatSum1_0_2340 :=
+  plus flatSum1_0_1092_ok flatSum1_1092_2340_ok
+def flatBin1_2340 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x22a1ef2000000000000000000000000000000000
+   0x119404cdcfb20000000000000000
+   0x2f6a7d2790000000000000000000000000000000000000000000036db
+   0x28d0672acd2d900000000000000000000000000000000
+   0xd39cac803503aae70000000000000000
+   0x41b9ec58e8d9d700000000000000000000000000000000000000182c50ab23
+   0x21a045579e28c3558300000000000000000000000000000000
+   0x90f3c16f01fd4239d29710000000000000000
+   0xb5e00af823b02fdb0000000000000000000000000000000002561772b8cba2b1
+   0x186b3d544f9ba9c5c8e3c4b000000000000000000000000000003ce
+   0x5e7a7ca0832c874fa083bfe2e50000000000000000
+   0x6b962cf3a6daf82b000000000000000000000000000027b77686106a5e8fe107
+   0x109794dd4b29e33b0f9086dfaab700000000000000000000000030438943
+   0x3ba70c4cc4e65c945cd01dcd919b92d0000000000000000
+   0xde66aec20d6d36a300000000000000000000000238074f90dfe077ef1e5a1919
+   0xad0606818723ddbf2b93517fc9c503430000000000000000000231300580328a
+   0x24d67fcecc8f31f708ad84159587d5bc0abd0000000000000000
+   0x498104d1de06719b0000000000000000001ca3de1508e92a610243e89225a777
+   0xf9d5c50704049c6ceef3555a06c2e6d70000000000000018203847b0657445cf
+   0x1661a46394f3b1cb327ed3f53c0c4c161e8b627dd000000000006d992
+   0x64cf713e1e6b1aa300000000000001594a4b54e21ec880d291778aa51525bfe9
+   0xf95c1a76dcecf0551da0b49e5699e5930000000000ffa51c1db9642c80c9461a
+   0xd6e2b0bd0153731632fefd00a5e096b7cd314d7fbb3fd0000004400c32025
+theorem flatBin1_2340_ok : seriesA 1 0 2340 156 = flatBin1_2340 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_2496 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2735531800000000000000000000000000000000
+   0x1438c1eb9df20000000000000000
+   0x2ddf08ddb000000000000000000000000000000000000000000003eb2
+   0x2bdb323899cc700000000000000000000000000000000
+   0xe9e7c20f24512e830000000000000000
+   0x411c4d605cf0f5000000000000000000000000000000000000001a3952f078
+   0x2348f403fbe5315f6500000000000000000000000000000000
+   0x9bbcca3e68d6f197ff9bd0000000000000000
+   0x5b6862ea3495915300000000000000000000000000000000028566cd56d03494
+   0x193225645d9ae21690fe0ef000000000000000000000000000003cb
+   0x634b287b383f4f8076beaa049b0000000000000000
+   0x5662033a48e311a500000000000000000000000000002a9510d35336c0a4d2ac
+   0x10e31bc9fbd615c7b37ce7f34a35000000000000000000000000300cf4c8
+   0x3d9746d24a3b49a2042e630068ed4ad0000000000000000
+   0x852bb3959659127b0000000000000000000000025c2e84f64556cbd11542493c
+   0xae130f8bfd45edbe95a13149bcd9ccd7000000000000000000022c7be3bcf3a2
+   0x257d8a9899eb25a15d5f9a0ab11d8b1d50530000000000000000
+   0xed558b03ef231b1d0000000000000000001e3355759dfd3f5b50b5c109c668bc
+   0x65455d53b446ff129938938cfbaec6cd0000000000000017ccfc200b501eb8ee
+   0x168307a1400d8fe0c25c3ffa6d31409a7e1228e75000000000006d304
+   0x582fe70684636b030000000000000168f65eece5c01bc1ed3de06cc00882f52c
+   0xa3a41e5a524e01fd8e6c13c6d6b5375f0000000000fada7b3aae359bbb9e2682
+   0xd615e0687f8c9b5c00a96bf0b640ce5bf00930f9d928b0000004331711768
+theorem flatBin1_2496_ok : seriesA 1 0 2496 156 = flatBin1_2496 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_2652 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x232a96a200000000000000000000000000000000
+   0x122b0349ee900000000000000000
+   0x312c70d240000000000000000000000000000000000000000000037b1
+   0x2c0e96df72b1200000000000000000000000000000000
+   0xe2f62573ce89aedc0000000000000000
+   0x479840eb8686ec0000000000000000000000000000000000000019d88840ed
+   0x24f10d030d0fce4e0600000000000000000000000000000000
+   0x9d36cb459efdc489a07340000000000000000
+   0x43ce3a1bb29a2a9000000000000000000000000000000000028ead2462040ee1
+   0x1ae7e8493fa01bd9a31fe0600000000000000000000000000000437
+   0x6681c1ccfdebec33b384f09aa80000000000000000
+   0xc44e2f8242953af400000000000000000000000000002bcab280bc4adf5dd985
+   0x1237229e3168cd70fcd99cf17c9e00000000000000000000000035959303
+   0x406ce55867aefe50a77b20a39d751fc0000000000000000
+   0x1c3274fecf0ebfe800000000000000000000000271d82a4df49349d29fb24561
+   0xbcaa7beb504d70e672d0955b72326cbe000000000000000000026ca384ecd4b8
+   0x27848c87f13d53cd089a735ed4920bcd6b800000000000000000
+   0xb89e97518478b7fc0000000000000000001f657bbd501cdba9e5c01e3fc1a245
+   0x3877f34aef3dec63463cddd5cbc7fe26000000000000001a7e7998860221e02a
+   0x17d4b70cd6dc3c4fb210fe986be83a7f00a281fe400000000000768aa
+   0xa5c0c567fd8d88a00000000000000177ca189e30274c5c9d574042f3203966b1
+   0x37ef9e63bb59e210d4727c586cfff55600000000011662b64c1798efc3f60c61
+   0xe31bbe2c7a096a9ee921e8d5051956a4569871619f75800000048ef805b7a
+theorem flatBin1_2652_ok : seriesA 1 0 2652 156 = flatBin1_2652 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_2496_2808 := flatBin1_2496 + flatBin1_2652
+theorem flatSum1_2496_2808_ok : seriesA 1 0 2496 312 = flatSum1_2496_2808 :=
+  plus flatBin1_2496_ok flatBin1_2652_ok
+def flatSum1_2340_2808 := flatBin1_2340 + flatSum1_2496_2808
+theorem flatSum1_2340_2808_ok : seriesA 1 0 2340 468 = flatSum1_2340_2808 :=
+  plus flatBin1_2340_ok flatSum1_2496_2808_ok
+def flatBin1_2808 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x229c262e00000000000000000000000000000000
+   0x11eb7b2ce9b00000000000000000
+   0x3493a996e000000000000000000000000000000000000000000002e17
+   0x2f303792df00c00000000000000000000000000000000
+   0xee262806525886fe0000000000000000
+   0x4ff5c59642fe60000000000000000000000000000000000000001944d40c0f
+   0x28d6a858e37abcd8be00000000000000000000000000000000
+   0xa9ea8c25c99c1c0bbccdc0000000000000000
+   0xdf880a8ce3e3e1b800000000000000000000000000000000029d3c73be1609ed
+   0x1e32ec30bc1886d3ed1fc0e000000000000000000000000000004cb
+   0x708529f9159b1556be83b1d6400000000000000000
+   0x605a6176bafdaafc00000000000000000000000000002dbeebb8888c58e189b3
+   0x1498126d22cd91fba85840e240aa0000000000000000000000003d79037e
+   0x474919301b470323187a42d12c609f80000000000000000
+   0x92008d79525de8b8000000000000000000000002959d8b5c8800c906aef24f75
+   0xd5e5123e05438708fb72b7f06f63444e00000000000000000002ca3025874e60
+   0x2be1784349b88091f1838609c1a470da02b00000000000000000
+   0x4116dabf5791c9040000000000000000002168dd1a850b33e4f762d1e2214be3
+   0x1be1ac2b5f584d2d4a98a0eefa4f0c12000000000000001e7c9a5853c08e30a3
+   0x1a7b98323bb78cc4d670cd80df394f27e610530b00000000000086653
+   0x737125250792205000000000000001913100513059ec59be317a679ad33f4bc5
+   0x18764ba9bf402b9d9b66ff12608afe4600000000013fb97bdc945261632eae1d
+   0xfc24314574e4ee2c89c9f8ea46d1d0a697082e7ed8e58000000528c6b8f0e
+theorem flatBin1_2808_ok : seriesA 1 0 2808 156 = flatBin1_2808 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_2964 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x20c6bcac00000000000000000000000000000000
+   0x10d4e23436ac0000000000000000
+   0x392df55b4000000000000000000000000000000000000000000001f8a
+   0x3287da17fb94c00000000000000000000000000000000
+   0xf667e45a78f83a720000000000000000
+   0x5a2a94c0da149c0000000000000000000000000000000000000017bb2230b0
+   0x2d49527b484992979400000000000000000000000000000000
+   0xb6df4c6bba8f8c53e958e0000000000000000
+   0xb8c3f21cac91d28c00000000000000000000000000000000029b70d0db9ae742
+   0x21f9f77e353e85e805de84c0000000000000000000000000000057b
+   0x7b69cff7ccfd5e88423255794a0000000000000000
+   0x5298154d431b023400000000000000000000000000002ee7cd51b02f8884e090
+   0x174f5c92c09f2ea2e9711574686c00000000000000000000000046a277b3
+   0x4ee907bb78709e24c9754b8c43726a60000000000000000
+   0x8f48cea0e46fa7cc000000000000000000000002b0d28abb5a00a9d3c2fc84b2
+   0xf27e3584ed5e0739e371a3ca4006449c000000000000000000033549816d09c8
+   0x30c37e6e685345076dd67776b950a0a816fa0000000000000000
+   0x4618554197b415840000000000000000002316e657a489ce995feaf76eaeab80
+   0x92a171fa7c1d778eb281a6fcf8dd684c0000000000000023004c754c4ce8114f
+   0x1d73b10f0b2d7e24b35e349e9f93ad731fd2782060000000000098382
+   0xe9fced4d2978257c00000000000001a76994ac90d70505a0be911ca4af602d52
+   0xd65229e694a4518c30555a4c69a5313c00000000016deee4c322d8c8b8a1c983
+   0x118160ce677d0f234e3d825528787b45c71937d5a8c65a0000005d436d7bdd
+theorem flatBin1_2964_ok : seriesA 1 0 2964 156 = flatBin1_2964 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_2808_3120 := flatBin1_2808 + flatBin1_2964
+theorem flatSum1_2808_3120_ok : seriesA 1 0 2808 312 = flatSum1_2808_3120 :=
+  plus flatBin1_2808_ok flatBin1_2964_ok
+def flatBin1_3120 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x17bbf93000000000000000000000000000000000
+   0xbaf945776460000000000000000
+   0x4214237140000000000000000000000000000000000000000000013e4
+   0x31848308b971800000000000000000000000000000000
+   0xdbbcddc4a39619300000000000000000
+   0x6bacc1f8d69bba00000000000000000000000000000000000000173bcee698
+   0x2fd9c559950d3c2e9200000000000000000000000000000000
+   0xb2a730d4f9f40ebb5aba60000000000000000
+   0xdb06b381dd77b3e60000000000000000000000000000000002b38ae02ed4a186
+   0x2524d61ca6d24253eccb2f20000000000000000000000000000069f
+   0x7e4b41b6788c93706f6227f7ae0000000000000000
+   0x4be543a9f777b6ae000000000000000000000000000031cdab137e893fdb99ec
+   0x19f203f6ceab5e2a4c80cec12ad6000000000000000000000000559aa3d6
+   0x52f1e067050ab38cd8278663518bd920000000000000000
+   0xdb521bfdbcb17f6e000000000000000000000002e4b355667a3056809db054e6
+   0x108c539ba6f99d05369c06fc337bc55a00000000000000000003e26f1f6f4ebe
+   0x341878607c0b547795d631fb6d919b140ca60000000000000001
+   0x6417f85a11c5e7ce00000000000000000025fcdaac0a5c8aa72448e1cd131b14
+   0xe9e377dedac053829accafbe2143b696000000000000002a3f078eb61e97c2b1
+   0x1fc6be32b3cf3a5f7e83f9b8e0b5c85736f0ab77200000000000abec3
+   0xca2bf1e63213478e00000000000001cbe2b451a28fbac725283ad8575f7559ce
+   0x4c0d0aaf7128f928ddedab2945d62ada0000000001b7b030a37488918ec40643
+   0x12ff0b741f4dcf1fcce01b4e71c8285c7accd6e8ffc7060000006986a73055
+theorem flatBin1_3120_ok : seriesA 1 0 3120 156 = flatBin1_3120 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_3276 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x116429e800000000000000000000000000000000
+   0x88a89cf8a9e0000000000000000
+   0x355dd93da000000000000000000000000000000000000000000003ae8
+   0x24d4e6d20e3c600000000000000000000000000000000
+   0xa16695a8163ea8460000000000000000
+   0x50475641e31468000000000000000000000000000000000000001959e1236e
+   0x22b33c03fab78cc5c400000000000000000000000000000000
+   0x81e778920c9a88e622b2c0000000000000000
+   0xacc91a2dc3dafbd8000000000000000000000000000000000283fe91fc112708
+   0x1a81b50210c69ceb83a8810000000000000000000000000000004c0
+   0x5b51db63caf781ff6530eccd6c0000000000000000
+   0x7a2a19643c2dd53400000000000000000000000000002b42d264476406356bbe
+   0x125de24e2ced164727d38bb7c0580000000000000000000000003c38d861
+   0x3be48c83eabc17854fc1459032d45b80000000000000000
+   0xa73d7a6176f28d200000000000000000000000026ceb1b934f4e94039ae16008
+   0xc06bc397008c37bdd8a5887e8182b30800000000000000000002b51e677621ca
+   0x25ad3272ec93261dcce01091e106f3f201d40000000000000000
+   0xf47bb20a284750040000000000000000001f44a4b19eaefdface4d1f621780ce
+   0xa7b491192245e12643f59cedf52a47a8000000000000001d5a6803f0cfec8d35
+   0x17105443bb432da4f7ca6e2500931747ba09ccdc800000000000797b9
+   0xe4fbced1e4fd0cf000000000000001774f5012adf1594fe3198ac5b6be905808
+   0x7271113b35acc72141893cf00fcfd218000000000131b6c7bbbad911ca7c3c0e
+   0xddb31d7d55654a3cbf9ce4a92465d0164b2e439f9f2440000004ace76cbb1
+theorem flatBin1_3276_ok : seriesA 1 0 3276 156 = flatBin1_3276 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_3120_3432 := flatBin1_3120 + flatBin1_3276
+theorem flatSum1_3120_3432_ok : seriesA 1 0 3120 312 = flatSum1_3120_3432 :=
+  plus flatBin1_3120_ok flatBin1_3276_ok
+def flatSum1_2808_3432 := flatSum1_2808_3120 + flatSum1_3120_3432
+theorem flatSum1_2808_3432_ok : seriesA 1 0 2808 624 = flatSum1_2808_3432 :=
+  plus flatSum1_2808_3120_ok flatSum1_3120_3432_ok
+def flatSum1_2340_3432 := flatSum1_2340_2808 + flatSum1_2808_3432
+theorem flatSum1_2340_3432_ok : seriesA 1 0 2340 1092 = flatSum1_2340_3432 :=
+  plus flatSum1_2340_2808_ok flatSum1_2808_3432_ok
+def flatBin1_3432 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1a3daab800000000000000000000000000000000
+   0xdd4e4559cce0000000000000000
+   0x27c52dfca0000000000000000000000000000000000000000000035fa
+   0x2260a03947c9800000000000000000000000000000000
+   0xb266c6a08646542e0000000000000000
+   0x39f296dc87bf2c00000000000000000000000000000000000000168176b660
+   0x1d135af4c36514403600000000000000000000000000000000
+   0x7d6ea1042f4af4ed1a3140000000000000000
+   0x11c2951d41cbac0000000000000000000000000000000000022fafe985cf4630
+   0x1557baa0bda830a3c0e4f820000000000000000000000000000035c
+   0x531b7dbe9d06c63ca9004866500000000000000000
+   0xb97dc9b61b512670000000000000000000000000000024dac63e6982f7730024
+   0xea4af1fac306429d0aec9a851b20000000000000000000000002a9221d7
+   0x352f15d07d5b40d5ca4ae8a291c2ff00000000000000000
+   0x8f92f099a96b34080000000000000000000000020cf88059bd6e8067f894c470
+   0x9a3cdd73c93e6f55d66ee83f0c522a8a00000000000000000001f0ee2512f9f2
+   0x213b0ecac67691b828da0796798282686f580000000000000000
+   0xeba38f18711a52900000000000000000001a80b57b9be8ce6c641bbedfcc129c
+   0x1816923327744ac6e5a55d423b2174c20000000000000015818c5567c9441213
+   0x1465fd140ea62e34abbd3201423ed096002d781600000000000062a94
+   0x9b00f2955e0f05b80000000000000140e5cec5d5d443545fe2a08d2b49865f28
+   0x75aedcf972578cbc40374452780670a0000000000e5a91aa4b4dd6f1f989729
+   0xc59d9c06cdb1a55478d8f20029113af208336818986380000003dc7d52cd1
+theorem flatBin1_3432_ok : seriesA 1 0 3432 156 = flatBin1_3432 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_3588 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2149306a00000000000000000000000000000000
+   0x10a3acf2f7900000000000000000
+   0x27540141c000000000000000000000000000000000000000000005548
+   0x244416b4a30f400000000000000000000000000000000
+   0xbdc4459942f065300000000000000000
+   0x36c11172bf835a000000000000000000000000000000000000001cede0bbf6
+   0x1c16b1a6f345246e1600000000000000000000000000000000
+   0x7bd0a18726acb33e7be820000000000000000
+   0x2a8ad8436ddec8ba000000000000000000000000000000000294369e534fa310
+   0x13960923a0bec052b19b98a00000000000000000000000000000311
+   0x4e1f3ed3ffc8d5f2ad1862d90e0000000000000000
+   0x44e56d2383bc0b2e0000000000000000000000000000291cbbf408f0b394ddbe
+   0xcff6492b8b63282ca3e11becc8a00000000000000000000000025dfa276
+   0x3058f0302b3a977b46a6b92dad988560000000000000000
+   0x866bc5b10f805602000000000000000000000002326cb6ed981c794f9169e590
+   0x85d7194b5d27eae9eafd72533496d55200000000000000000001b1960eb1cab3
+   0x1d824b6193b525faa960bbd0d2c0fce2db160000000000000000
+   0x7a8aec263a49f36e0000000000000000001b8903ddd7df158582f79715c78cfe
+   0xf2e2f5ebd13d7a3879ca4fa6bd12286a00000000000000127e994371fae46524
+   0x11d14086eb56652dc58be109255b457781e7ede1600000000000544a3
+   0x2bc6c9d3ba0532e2000000000000014593d500ace04ee263d78f3d21d487f460
+   0xd74b8b3bf538d7c763f476df5f76f9d20000000000c36bff3c15f838632f08d6
+   0xaaa1f7d621a93f54d8ce0d73349a8d1f082df7b8f243600000034391c2f85
+theorem flatBin1_3588_ok : seriesA 1 0 3588 156 = flatBin1_3588 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_3432_3744 := flatBin1_3432 + flatBin1_3588
+theorem flatSum1_3432_3744_ok : seriesA 1 0 3432 312 = flatSum1_3432_3744 :=
+  plus flatBin1_3432_ok flatBin1_3588_ok
+def flatBin1_3744 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2083185e00000000000000000000000000000000
+   0x102d34eb39960000000000000000
+   0x2f9fc8ce6000000000000000000000000000000000000000000003d32
+   0x287a06c47786800000000000000000000000000000000
+   0xc866d9dd70ffde3c0000000000000000
+   0x4472f65a5ef864000000000000000000000000000000000000001ae0e4c07e
+   0x211f18879648140e1600000000000000000000000000000000
+   0x89220c2c36cb5300ce0fa0000000000000000
+   0x66154d76fe6ac82a0000000000000000000000000000000002958d7d66be9cf8
+   0x17b48acc1a72ce5f06303f8000000000000000000000000000003e2
+   0x590d45287b5158f0a155d208380000000000000000
+   0x14f87fd97916604400000000000000000000000000002a9af49d9c77c7f53d82
+   0xff058f792b0174c06ca8514921e00000000000000000000000030342d5b
+   0x381b4550df5e01feefb5a7e3f59a07a0000000000000000
+   0x144967be1b1f111200000000000000000000000251cf1b77b2911e239716cf20
+   0xa525b0d528db1749e7d1dadba438e1700000000000000000000228388d5e2554
+   0x22a03f95efdf3fdbeb677075fb3bf1bad5c00000000000000000
+   0xaffb0aad0fd54c8c0000000000000000001d6603029467ee5905f563804f2892
+   0x8788e74a72248de9bc8634a4e8662a06000000000000001782c3173871aa64a2
+   0x150b669a11835d30aa489c8051ba4b20246747cc2000000000006839f
+   0x3c85ff253ed8aa6a000000000000015dfef08337128d1c2865a54865aa32c380
+   0x43e55c468b0c1e392234de5c349d72480000000000f791140e4df827dec0e21e
+   0xca3c3a269ef688947e031682458969d6e54df56451338000000408bb188d6
+theorem flatBin1_3744_ok : seriesA 1 0 3744 156 = flatBin1_3744 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_3900 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x286a40f600000000000000000000000000000000
+   0x14ced5364baa0000000000000000
+   0x380aed1980000000000000000000000000000000000000000000030a9
+   0x327b250b5a5d400000000000000000000000000000000
+   0xfca98ccab563d0ba0000000000000000
+   0x52b0bfc9f9a3c6000000000000000000000000000000000000001a6953958d
+   0x2916a4729511a56c2600000000000000000000000000000000
+   0xaa0cc38e85f0b3a4c59080000000000000000
+   0x5fb09e3e18c81de00000000000000000000000000000000002afea5410dc6a73
+   0x1d27fed894cf96aeb40d9fc000000000000000000000000000004b7
+   0x6cd4807e6d9d77c2d9828e2fd20000000000000000
+   0x4a88a63c7914c34e00000000000000000000000000002d5482c8421574a05271
+   0x136a5f11e3d6bb9010941721dd8e0000000000000000000000003a6147f4
+   0x43ae38fe87af070c89ee3ad713c3be00000000000000000
+   0x2d995605814d71500000000000000000000000027e8ba47a28afae700e5eff4b
+   0xc7329f62de693643482f85fa6aa3b0ac0000000000000000000298f78b3d334c
+   0x294886a477ae5f2a55367ab30d91a0bf18b20000000000000000
+   0xe334931a3b2654ae0000000000000000001fc27d452b55b20de7a8af7b49ed31
+   0x99e126ca27c329224b1d6acc2efe01ce000000000000001c1bd77a4e2a3875e9
+   0x18d40112dc90174b7dcdb8f4a941b93a41e9722d0000000000007c844
+   0xc7d75a265c6e4ef0000000000000017a95a102a63a715e239228c9f83752bacb
+   0xefcccaffa8c6194af27fae4ef5fcaecc000000000125b898bed440dd2062d446
+   0xec582fdab7f4527ead45e82ac21b422f1cb97cee335220000004c69b5b5ac
+theorem flatBin1_3900_ok : seriesA 1 0 3900 156 = flatBin1_3900 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_3744_4056 := flatBin1_3744 + flatBin1_3900
+theorem flatSum1_3744_4056_ok : seriesA 1 0 3744 312 = flatSum1_3744_4056 :=
+  plus flatBin1_3744_ok flatBin1_3900_ok
+def flatSum1_3432_4056 := flatSum1_3432_3744 + flatSum1_3744_4056
+theorem flatSum1_3432_4056_ok : seriesA 1 0 3432 624 = flatSum1_3432_4056 :=
+  plus flatSum1_3432_3744_ok flatSum1_3744_4056_ok
+def flatBin1_4056 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2d24560400000000000000000000000000000000
+   0x17990d01837e0000000000000000
+   0x38b914e7b000000000000000000000000000000000000000000002ff7
+   0x37c8e645afe3f00000000000000000000000000000000
+   0x11ab1a9bab0115b170000000000000000
+   0x569a8a0e41c135000000000000000000000000000000000000001b19526b55
+   0x2d10b5b6ef3e49542d00000000000000000000000000000000
+   0xbbcf487524500dbcc29890000000000000000
+   0xea6dc3b0d73b2bdb0000000000000000000000000000000002cfc9ef577871f3
+   0x1fb6a42caa171c6dc6727e7000000000000000000000000000004fe
+   0x76bd8853835895809c0383619f0000000000000000
+   0x5ca6f492026dec500000000000000000000000000002fbb45baa41f1d682cad
+   0x14f033cf8a28cb9fe88e43d4421d0000000000000000000000003dfac5d1
+   0x49068e577c1271c573a3f7b23548cf90000000000000000
+   0xaab23b019b0d7ee3000000000000000000000002a0b194e70293d5000f2a7a73
+   0xd5070f82339d2d0bcc7b3eb31fa9aa4f00000000000000000002c0ad13e7d2bb
+   0x2c19fd3f48031f1552361b611c27b1c1a6970000000000000000
+   0x40d381105b55e8ed000000000000000000216037440356466a8b95ee69c9ee1d
+   0x68972aa70d5f724895e635f3292e10c5000000000000001dac8b8535c3c87d6b
+   0x1a4a7e03819ef7d4139d052faeb24e27e9f319dd100000000000841d8
+   0x9a3bb70495e1095b000000000000018c4664b0ed4e4abeedd450d43363f304a3
+   0x3d4f32c44fb0724aa0bc9a9f9cbf1687000000000134a2eeb6056bee06d763c7
+   0xf85cedcfea3662ce72a815bbb24d85091e71bc22969bf000000507e5d3af0
+theorem flatBin1_4056_ok : seriesA 1 0 4056 156 = flatBin1_4056 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_4212 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2a51907c00000000000000000000000000000000
+   0x166c4a48b3760000000000000000
+   0x3b264dc2b000000000000000000000000000000000000000000002da8
+   0x38b2772352ac100000000000000000000000000000000
+   0x11b9d00cb218162f10000000000000000
+   0x5cde38597f2a49000000000000000000000000000000000000001bbe6442f8
+   0x2f38a71c406b422aab00000000000000000000000000000000
+   0xc16643f802e2d4a7ede4f0000000000000000
+   0x6a009189aedce1e30000000000000000000000000000000002f27890913e8ea6
+   0x21a9d58898922f3b8fe8da10000000000000000000000000000056a
+   0x7bdb0063e32a5c264e4df900c50000000000000000
+   0x9ce4c2478781ccd90000000000000000000000000000328550fd795ee9c93a74
+   0x16575d49678749828d4b5373cd8b00000000000000000000000043691145
+   0x4ca059d08a37b00166a935b1f88ba970000000000000000
+   0x93a7d9e44b74d633000000000000000000000002caaf60fb35584339dcf027ee
+   0xe38cdca0d9429780ba28e8b38df5c44100000000000000000002fe091af4f072
+   0x2e5f3c5ad7556d2d2df77b052f3cbbb719c50000000000000000
+   0x48dea8ed43e89ca9000000000000000000237ad5ce9eb198c60546eedab3d804
+   0x4a2149ebac674f13206c4492de91fe6b00000000000000202c746cf336c673c1
+   0x1ba3c41c3050f0c65a0d89841c9990082a99e6f07000000000008cf3a
+   0x698b8c053cab2b8300000000000001a4b627a6e619c77f2041f5e49e8708e56e
+   0x40797127bc1e994e4e4395423189a20100000000014d5f4c197c16f4ac3aed05
+   0x104b92d3696b069f6e38d66314d66b684eb0d9cac41e3500000055a9d3164d
+theorem flatBin1_4212_ok : seriesA 1 0 4212 156 = flatBin1_4212 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_4056_4368 := flatBin1_4056 + flatBin1_4212
+theorem flatSum1_4056_4368_ok : seriesA 1 0 4056 312 = flatSum1_4056_4368 :=
+  plus flatBin1_4056_ok flatBin1_4212_ok
+def flatBin1_4368 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x25649c5200000000000000000000000000000000
+   0x13a67c1e413a0000000000000000
+   0x42846fa7a0000000000000000000000000000000000000000000022b7
+   0x39ae104b7b61a00000000000000000000000000000000
+   0x113ac836002cd707e0000000000000000
+   0x6d7397585f4d2a000000000000000000000000000000000000001a213de975
+   0x32e8aa854c7e44177e00000000000000000000000000000000
+   0xc6614f0e301cc5a89714a0000000000000000
+   0x4683b211f29373aa0000000000000000000000000000000002f5d685926957ef
+   0x2565f6158fe061ed5c36b7200000000000000000000000000000685
+   0x83130b44235d13ac3b970b31160000000000000000
+   0xc0a492f5fdcfce4a000000000000000000000000000034629ab5499f3f188825
+   0x193de2d1a44dc2cc511881def1fe00000000000000000000000051ed1dd3
+   0x52a6c7b506f5b61901608ae4ad7564a0000000000000000
+   0x32a45572189a357a000000000000000000000002f27727651b9c032a5eebc1ef
+   0x382e3a49e113618664c6d035034cdf200000000000000000003a5f42843038f
+   0x329ad6a29d0448c6af66c300484e7ecd94660000000000000001
+   0x73a27214effa6aba00000000000000000025da912dbdcce59f301597b0b4e4a5
+   0x7f0d8d9172ead8d974cf007a7a1c847e0000000000000027354a758fdc2271cf
+   0x1e5f14f8bed0b8e8c001088b086f88923d1b4181a00000000000a1814
+   0xbc513f801555ae2a00000000000001c39b1190ac845a46d7a93bdd863bcf6ebf
+   0x9a625e956ef23a8af830663e65390ad2000000000195273dadf37fdf3d9ee675
+   0x11f8f4ecad1cdb9b88235acc103e9a3db59f322e8a0b160000006250c776ab
+theorem flatBin1_4368_ok : seriesA 1 0 4368 156 = flatBin1_4368 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_4524 := pages
+   0x81000000000000000000000000000000000000000000000000
+   0x1a04387100000000000000000000000000000000
+   0xd5d0e68725b0000000000000000
+   0x3a868fc90000000000000000000000000000000000000000000001777
+   0x2fb302d4d505c00000000000000000000000000000000
+   0xd9308d54f1317ce80000000000000000
+   0x5fa7ed1352b1040000000000000000000000000000000000000016ec36fc0b
+   0x2bb1b5673fc7a2288800000000000000000000000000000000
+   0xa4d6d75887c695a590cd40000000000000000
+   0x4486bedb77636be00000000000000000000000000000000002a0dc803a38fdd5
+   0x2075ae368248fdcded74a50000000000000000000000000000005ac
+   0x6f80fc04eeee4ce94b9413ecb00000000000000000
+   0xefcd01f45d3472d400000000000000000000000000002e721fecec11c8c5caf7
+   0x15f9880f37f42b87ef6d0a6e4c7000000000000000000000000046ffe935
+   0x4716e2a94902c7ee4ade65652ed05140000000000000000
+   0x7b9d979aac2408d80000000000000000000000029a84a4e0b96fe4eb29b6187d
+   0xe1d4192db3fc1305900a091fdefa1088000000000000000000032662b7b77309
+   0x2bbba95be5780d8a61207b58fe8bddf91a480000000000000000
+   0x8f22277165430c000000000000000000214d610741ad125dfd45e250183fa7
+   0x7bf28e90170ec7f8e13b0117381c8ab80000000000000021ba60ca3589139269
+   0x1a4811f7e4c3848da0a8b61a3ab33ddf21bbc084c000000000008c3fc
+   0xc74c5caf726e9fd0000000000000018b98ddf29f2b7fd54efd9eca2f32d33e9d
+   0xd51a90c685a30c4fe01ae9b46c35235000000000015b3f0d9b841eea20100d63
+   0xf8ab5e08a6a2d04c9e5c04dd8e26c53f88b8eed72344000000055200155ff
+theorem flatBin1_4524_ok : seriesA 1 0 4524 129 = flatBin1_4524 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_4368_4653 := flatBin1_4368 + flatBin1_4524
+theorem flatSum1_4368_4653_ok : seriesA 1 0 4368 285 = flatSum1_4368_4653 :=
+  plus flatBin1_4368_ok flatBin1_4524_ok
+def flatSum1_4056_4653 := flatSum1_4056_4368 + flatSum1_4368_4653
+theorem flatSum1_4056_4653_ok : seriesA 1 0 4056 597 = flatSum1_4056_4653 :=
+  plus flatSum1_4056_4368_ok flatSum1_4368_4653_ok
+def flatSum1_3432_4653 := flatSum1_3432_4056 + flatSum1_4056_4653
+theorem flatSum1_3432_4653_ok : seriesA 1 0 3432 1221 = flatSum1_3432_4653 :=
+  plus flatSum1_3432_4056_ok flatSum1_4056_4653_ok
+def flatSum1_2340_4653 := flatSum1_2340_3432 + flatSum1_3432_4653
+theorem flatSum1_2340_4653_ok : seriesA 1 0 2340 2313 = flatSum1_2340_4653 :=
+  plus flatSum1_2340_3432_ok flatSum1_3432_4653_ok
+def flatSum1_0_4653 := flatSum1_0_2340 + flatSum1_2340_4653
+theorem flatSum1_0_4653_ok : seriesA 1 0 0 4653 = flatSum1_0_4653 :=
+  plus flatSum1_0_2340_ok flatSum1_2340_4653_ok
+def half10 := flatSum1_0_4653
+theorem result10 : seriesA 1 0 0 4653 = half10 := flatSum1_0_4653_ok
+def flatBin1_4653 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x13d1f3d000000000000000000000000000000000
+   0x9c28167877e0000000000000000
+   0x4f8e47e55000000000000000000000000000000000000000000002065
+   0x34b5575ea183100000000000000000000000000000000
+   0xd80c11172ac7a0490000000000000000
+   0x808b4be5b15a5f000000000000000000000000000000000000001acd1e3d55
+   0x33a018522df975759b00000000000000000000000000000000
+   0xb37d38f6ea5f7bace0c4f0000000000000000
+   0x5bbcc700fb494605000000000000000000000000000000000312c97f76bc6dcb
+   0x27553c846358fe3d3eee19500000000000000000000000000000795
+   0x7e8f0e670891ea257e4ae2e1d90000000000000000
+   0x6e914c47983c3207000000000000000000000000000036c21e56d516480b6799
+   0x1af2678651ebfecb59998aa91eeb0000000000000000000000005e6179ac
+   0x529145f52f129176464ba29eb4736b70000000000000000
+   0x3358bc6a48e477c500000000000000000000000316a80dd3b85b807a170133d3
+   0x169a3c177e5ac4716211550e1c793c450000000000000000000429da9f747336
+   0x33830df6b130a8d2eaebb1c093f5c55a63890000000000000001
+   0x1150a1b8b578cf9700000000000000000027af47d75f52f1d7a9244c07abc729
+   0x3652ab3b88241b13c41329a220c0b85b000000000000002c553fd618715dbf28
+   0x1f3c1841eefaed182e54ce74ffd4d563c98af9b9700000000000ad88f
+   0xeaeb3d582a5ec9c500000000000001d902d383f81a89b19346cf780eae6dab23
+   0x5cd57178f2d5c4463a25d013918087650000000001c5fb700c79d73cd8053b93
+   0x12942ecdf03146471227474f360d7bd79912a3826864790000006972df6a19
+theorem flatBin1_4653_ok : seriesA 1 0 4653 156 = flatBin1_4653 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_4809 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1ed4567000000000000000000000000000000000
+   0x10d44ba0163a0000000000000000
+   0x27ca1934500000000000000000000000000000000000000000000419c
+   0x2867a1c3b142b00000000000000000000000000000000
+   0xd63fbe022a58bc490000000000000000
+   0x3dbbbc8d770e05000000000000000000000000000000000000001afb6f56b0
+   0x20f7e25063952965e700000000000000000000000000000000
+   0x9068a62dc0a577e6ac5750000000000000000
+   0x3fd9d58e6bed6e1000000000000000000000000000000000290b5a711917728
+   0x174b539d02b8002c7dbe0b30000000000000000000000000000038e
+   0x5bed1c6eac041fdf7a3e38f5c10000000000000000
+   0xa1cda414f461c105000000000000000000000000000029f53de29e94f70eb6f0
+   0xf7a6a93818c7c4d75f8cbd4f76f0000000000000000000000002c202826
+   0x38f50228dea04dc99c87cc5ce95aeed0000000000000000
+   0x8bc91c87da7165b9000000000000000000000002443979bd4a54a199bbae7d38
+   0x9f055408a76bea087dc7e202de0c360b00000000000000000001f8c8721907c6
+   0x22b55759642ebaad2a862608cd3ed527d5690000000000000000
+   0x19ad40e329bd70fd0000000000000000001c93d6ff079ffa994cbb2ac1b7bd70
+   0xb475519f183658a0929afeeb7df75d5700000000000000157c1a2ea54be46500
+   0x14e5e77b891e60b7895213b22eba89643d1d648c50000000000063ce2
+   0x7687eb4b16db60a1000000000000015350367bd2a24699c669476c349b3aa3b8
+   0xc868007fa2a5559bc01f3d8d9d3cbb030000000000e2705155eaa21ebb21a202
+   0xc7728e2c3b0412a8fba9f5f48ebc4ac986e4f4cd163510000003d98443445
+theorem flatBin1_4809_ok : seriesA 1 0 4809 156 = flatBin1_4809 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_4965 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1f79654800000000000000000000000000000000
+   0x10212862afbe0000000000000000
+   0x2d5a4565c000000000000000000000000000000000000000000004485
+   0x29d09cc2611f200000000000000000000000000000000
+   0xd01ee750bd0a04240000000000000000
+   0x45fff3edad1f56000000000000000000000000000000000000001d73fbb213
+   0x224ec4de22c81cc5a000000000000000000000000000000000
+   0x8dc436392c914b92228ce0000000000000000
+   0x878b4d063c84c8ca0000000000000000000000000000000002d28b46591e9f5d
+   0x183f7cd0b0c98e4417276b4000000000000000000000000000003fb
+   0x5ae43e4557d91f65914564b9820000000000000000
+   0x7392b44c9224bc1200000000000000000000000000002db307b530abf026d483
+   0x1016f398c0557e7198066cfb9ea400000000000000000000000030e15a57
+   0x3899268a79500f403f374f20ff2398a0000000000000000
+   0x4952eecacc8f1a6a00000000000000000000000270df825f075e5e069797dd55
+   0xa4fb91220f8a0e8a8603bcc0c2fe79040000000000000000000229a2e030c96e
+   0x229d79aa576f9579f3b4acc09eed4ca984220000000000000000
+   0x412ee67c9403e2fa0000000000000000001e769c294adccc6744a3d5cd9c01eb
+   0xeef5f93acc855ec29018b02d8d87f80c00000000000000175c7a52908292b7a0
+   0x14e60a1e964c9e9838d6f3ed88c3d05547e5191320000000000067560
+   0x2b599e654f75b332000000000000016689f382f75c6adb28079039ee12e995bd
+   0xe1917b70114b514d615ecc8f08a63f8c0000000000f4631b34973a9839b724d7
+   0xc7ddc13863fc187c65028f7e9b54d50f96ea2c934d78a0000003fa6314dfe
+theorem flatBin1_4965_ok : seriesA 1 0 4965 156 = flatBin1_4965 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_4809_5121 := flatBin1_4809 + flatBin1_4965
+theorem flatSum1_4809_5121_ok : seriesA 1 0 4809 312 = flatSum1_4809_5121 :=
+  plus flatBin1_4809_ok flatBin1_4965_ok
+def flatSum1_4653_5121 := flatBin1_4653 + flatSum1_4809_5121
+theorem flatSum1_4653_5121_ok : seriesA 1 0 4653 468 = flatSum1_4653_5121 :=
+  plus flatBin1_4653_ok flatSum1_4809_5121_ok
+def flatBin1_5121 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x247448e400000000000000000000000000000000
+   0x12e4e38dd5280000000000000000
+   0x34f11d4cd00000000000000000000000000000000000000000000350c
+   0x31d298122d2c700000000000000000000000000000000
+   0xf57654ffac4c43630000000000000000
+   0x53d32b3f91d2ab000000000000000000000000000000000000001c68642a70
+   0x292f8a25420153d38900000000000000000000000000000000
+   0xa7402f16c2663c83e66c50000000000000000
+   0xfb21d202f8bff0cd0000000000000000000000000000000002e85d1e10168a30
+   0x1d108b87fb1283cd2437dd3000000000000000000000000000004c8
+   0x6ae8072bfdbee76ea523d1cd230000000000000000
+   0xe0dcf8f610fe18a30000000000000000000000000000302f0f1bab5bcb0723d8
+   0x1332600a6de10324bc5a5e5350290000000000000000000000003a924d3f
+   0x4245357e52bf3283b409398c6d461bd0000000000000000
+   0x85ef7839fa2e00750000000000000000000000029984494aa8d26aa59fb22a58
+   0xc3b241e868c21dbe2849f878b6103dcb000000000000000000029429a4734d1b
+   0x2851ee8854292ec4784340ba294cf7b695bb0000000000000000
+   0xe65628b11ca31e4b0000000000000000002096918c4b8061c28cb708c8cfade0
+   0x5ea5b9bc94e784c49ba8c818e13b8a11000000000000001bb1cfed53ed086591
+   0x1835b95e2aea3249d3c839029ce5b6004f9b851f50000000000079cdf
+   0x2e327b331e77107d00000000000001801c5329f6e45d3bc59a668e128f2b7350
+   0x8cbdddb75f4b5cf57dc59838a76b0fb300000000011ff043c6ad01207ea19f96
+   0xe641f10a6dc56619c7496e164142901984ccc70bbb8930000004a8c409955
+theorem flatBin1_5121_ok : seriesA 1 0 5121 156 = flatBin1_5121 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_5277 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2ba501dc00000000000000000000000000000000
+   0x1721a0fbb2660000000000000000
+   0x3ba4675aa000000000000000000000000000000000000000000002f4a
+   0x3ba75589d1c6c00000000000000000000000000000000
+   0x126e692fd53c489fe0000000000000000
+   0x613bd442172f32000000000000000000000000000000000000001d0c91ed24
+   0x30fc48c49af96ef62400000000000000000000000000000000
+   0xc5b9aa0bd01ff9e9f58be0000000000000000
+   0x54208ee7fdf901d000000000000000000000000000000000031b40b66d102540
+   0x2238dc88bf69db2c8f2f02600000000000000000000000000000594
+   0x7c968d92f29e223cd3ecd8ae1c0000000000000000
+   0x7b561055be31d7fe0000000000000000000000000000342dcf6aa8a5091a9e78
+   0x165cfdd88fbe6bb694eb1f4c113800000000000000000000000044143720
+   0x4c40d1979c154e243e9f4d5675ca0aa0000000000000000
+   0x973b530af9ab1708000000000000000000000002d32e814f158cd15cb0d916e8
+   0xe19c67048192c2292bf387b00f1d0f9e00000000000000000002fa8cf35b2ebe
+   0x2ddef7e522d84bd8ebe9981b46a39fbcedb40000000000000000
+   0x107620095336f8de000000000000000000236162fafedb1da7a0b7b855584538
+   0xa647910aeb99d8fa6953b2fb94f67628000000000000001fc08162a434fbd8a9
+   0x1b446665100fb0be0a0a64abf91dc4bd6503fc2aa000000000008b0cc
+   0xbcae47b8bba6d018000000000000019fc3bcdd9c02a112f0f8be39e8b51a52c8
+   0xcbec5752240de556b43b5dd42ba29ede0000000001478f807f8c30f5a3cb69bb
+   0x10108768ade2c417faa2908003f86fad048c1a8c1f37c400000054555698ff
+theorem flatBin1_5277_ok : seriesA 1 0 5277 156 = flatBin1_5277 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_5121_5433 := flatBin1_5121 + flatBin1_5277
+theorem flatSum1_5121_5433_ok : seriesA 1 0 5121 312 = flatSum1_5121_5433 :=
+  plus flatBin1_5121_ok flatBin1_5277_ok
+def flatBin1_5433 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2d38610600000000000000000000000000000000
+   0x187192a3951a0000000000000000
+   0x3f91403f50000000000000000000000000000000000000000000028a0
+   0x4079803c01ee100000000000000000000000000000000
+   0x13e1b1a2a91c487030000000000000000
+   0x6b872055256e8b000000000000000000000000000000000000001c9d724edc
+   0x35dbf36c714156901b00000000000000000000000000000000
+   0xd6f405bbbe2fd6e5a63fd0000000000000000
+   0x884bb254e6bbff91000000000000000000000000000000000334b96fb3c9f084
+   0x25cb53058eb4c58edf099c100000000000000000000000000000640
+   0x87952624dd3b4f259689b5c39f0000000000000000
+   0xf9dde57bb2ca6c73000000000000000000000000000036d546b6e87e2d856514
+   0x18ad64934147902222f6628fe42b0000000000000000000000004c8119fa
+   0x52cdf877fbd8d40f20451a67103cc350000000000000000
+   0xb3e8713538e7cad9000000000000000000000002fd79943e5547d954d272687c
+   0xf82194fad8827c3f4ae2b97a1083d14900000000000000000003577ab8092438
+   0x31a14bdf90c9cb279d307ca160c2f754c1170000000000000000
+   0x70560c8cf853964b0000000000000000002587742bea5b332c8e010a83f3129c
+   0xb19689e2ec22ec3266d094d65b9793d300000000000000237acda1a3e16a3f72
+   0x1d600262a94f6299f0ead22ae4e906d07e460d05d00000000000983d7
+   0x956099021788c0f100000000000001b8b934c5ac68eaed5e23ca14fba8806d14
+   0xe2f751b390ac474c22b5156bb7be3af100000000016c24eddde6505d00b5fd35
+   0x113ab7ddaedac6c8140285d5fb2a49f54a0bc095fdf95f0000005bdf7a4e99
+theorem flatBin1_5433_ok : seriesA 1 0 5433 156 = flatBin1_5433 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_5589 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2c89756600000000000000000000000000000000
+   0x1828d021a62a0000000000000000
+   0x44042cc11000000000000000000000000000000000000000000002055
+   0x44b4f53ced5c100000000000000000000000000000000
+   0x14d2ab22f835d3e8d0000000000000000
+   0x773eac7c2cacb3000000000000000000000000000000000000001c2142e6a7
+   0x3b3eefb2582d3ea45f00000000000000000000000000000000
+   0xe7724e0d43ca470d3f7430000000000000000
+   0x7147d7f9ede8339d000000000000000000000000000000000353d33b4bc5515f
+   0x2a0e016c109ee77da77fd0d00000000000000000000000000000707
+   0x93c7fd2ded9b23da180e1bc6750000000000000000
+   0x71c4357b78c793a300000000000000000000000000003a1ff7368ce5f991d4cb
+   0x1b8c4cec53f74c65be9d23b6834f000000000000000000000000565a9e18
+   0x5aabb67ba9211a5ed44642e2d00eceb0000000000000000
+   0x4c2ae7def68661e500000000000000000000000332ed369e0be2ecb86f70f217
+   0x14c113263136bf9b29861c371b66056500000000000000000003c51d7e200a01
+   0x365e7850594efada4a1de3c7d1a9b57d468d0000000000000001
+   0x8da5100c6055b23b000000000000000000284b5acc8b72d00bf3e91f01462a2b
+   0x79917f611e4f0faf0d79d9c97c3b75370000000000000027e83b25688078b8ed
+   0x201e7076f5106c664cf6a54ca3a4b6b2c6555d40300000000000a9462
+   0x9c4187c39452ea5d00000000000001d965f9a782628656f8748c005354b9c9c7
+   0xd392682cfa4f660ae822920c0d08162d000000000197c9bbdcc22ead5fa25ec0
+   0x12c755a460106b106d42bd66861257ae1fd424755725e500000065b64ceb2b
+theorem flatBin1_5589_ok : seriesA 1 0 5589 156 = flatBin1_5589 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_5433_5745 := flatBin1_5433 + flatBin1_5589
+theorem flatSum1_5433_5745_ok : seriesA 1 0 5433 312 = flatSum1_5433_5745 :=
+  plus flatBin1_5433_ok flatBin1_5589_ok
+def flatSum1_5121_5745 := flatSum1_5121_5433 + flatSum1_5433_5745
+theorem flatSum1_5121_5745_ok : seriesA 1 0 5121 624 = flatSum1_5121_5745 :=
+  plus flatSum1_5121_5433_ok flatSum1_5433_5745_ok
+def flatSum1_4653_5745 := flatSum1_4653_5121 + flatSum1_5121_5745
+theorem flatSum1_4653_5745_ok : seriesA 1 0 4653 1092 = flatSum1_4653_5745 :=
+  plus flatSum1_4653_5121_ok flatSum1_5121_5745_ok
+def flatBin1_5745 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2467c26a00000000000000000000000000000000
+   0x136b17e788300000000000000000
+   0x52c6afbc70000000000000000000000000000000000000000000010e6
+   0x46ba2c86b58d900000000000000000000000000000000
+   0x14022a51bd72937030000000000000000
+   0x9444bded33c9570000000000000000000000000000000000000019b88a6ad2
+   0x4224cf6f3e0f6b2c3d00000000000000000000000000000000
+   0xf198b65a546484f7381830000000000000000
+   0x3c77bb2f825abc7100000000000000000000000000000000035bb64f69fa08fe
+   0x30a0b4141dd39e891cad50f000000000000000000000000000008d4
+   0xa0fb4658db40b3f493627a67510000000000000000
+   0xadb2a99d9907af3300000000000000000000000000003d156ded48eb11767db2
+   0x20670fe7c717c73026ce69c279d10000000000000000000000006cb7cd79
+   0x6524a8b4a06b7da482d12b9b09c01170000000000000000
+   0xb680aa8e7211e5110000000000000000000000036e7da8d1a40af789fa2c1116
+   0x4826083a368a91ce4919184e4f50682f00000000000000000004bcf6f93bc7bf
+   0x3d760809ac7997def7829f74d868ce3a10510000000000000001
+   0xacdafa73ababb3eb0000000000000000002bb8021ecde8830e722a716615b36a
+   0xa66d4ccf031ea73376b26b90cced57590000000000000031f2bf8c6536169d95
+   0x248fea791fd881a04c6033e4b64f3a36b03ed91bf00000000000c943d
+   0xcc819e9e2ad71ad90000000000000204c2914c982e9a10af346a71f15ee02e3e
+   0x47fa2f3ac176268c5d75894b4ac0c7a70000000001fb7ff9d2ff30c85fba032d
+   0x15704cb66c77706e7bc85eae73298dbde84f0019ed8ea900000078df7779ac
+theorem flatBin1_5745_ok : seriesA 1 0 5745 156 = flatBin1_5745 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_5901 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1654e48800000000000000000000000000000000
+   0xb98f4734f020000000000000000
+   0x48736bdbc000000000000000000000000000000000000000000003188
+   0x3366b0844167c00000000000000000000000000000000
+   0xdf1b19c1ea5b0cb60000000000000000
+   0x7b127959325538000000000000000000000000000000000000001db690d8cc
+   0x318fc67941c3efc1dc00000000000000000000000000000000
+   0xb0bf32e09d04bbc2422f20000000000000000
+   0x7c18d26f0e797aac00000000000000000000000000000000034072874da4250e
+   0x24f051ecbcd26dbcec9eb0400000000000000000000000000000734
+   0x78a0900c49a946ec2b350aa8620000000000000000
+   0xf9649a7447919ba0000000000000000000000000000038062212351d9386be60
+   0x18d3ef635f9f55bdb04cc21e6df4000000000000000000000000580034d1
+   0x4cf8fa883a3cdd80d6dcab3f3f0e4920000000000000000
+   0x50d4312c1680d2a40000000000000000000000031247591dcf652b3e3f67e76e
+   0xfd348da530c2b0c4e8496b7cbbc043cc00000000000000000003d188d99a007f
+   0x2f554e3e7253a3f5a15557e071d7bca64eda0000000000000000
+   0x4955aff957a8f8c800000000000000000026a697398002f307cfdc7b8d441be8
+   0x67cf24fef2af5b6c80c57e8c55cbe60c00000000000000282cf7cac2791a5175
+   0x1c713c0bbf32c6b6d7ed042ed01c44391dca5376a000000000009c4e7
+   0x247db2d3e9568dc00000000000001c6396df9650d7c045acd989163d2b5b7b6
+   0xb95f98a4fc3db162f3b371610ce313b40000000001981fdd3b3eb67a598a4860
+   0x10d3c3d4bd16d282529a4e14d83a7fecf8b5dc4af4b5020000005e763ec5f7
+theorem flatBin1_5901_ok : seriesA 1 0 5901 156 = flatBin1_5901 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_5745_6057 := flatBin1_5745 + flatBin1_5901
+theorem flatSum1_5745_6057_ok : seriesA 1 0 5745 312 = flatSum1_5745_6057 :=
+  plus flatBin1_5745_ok flatBin1_5901_ok
+def flatBin1_6057 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1cf2d50800000000000000000000000000000000
+   0xfda540ef1160000000000000000
+   0x3151dcf4c000000000000000000000000000000000000000000002f0f
+   0x2ed1c6f0dba1600000000000000000000000000000000
+   0xeadd0e2dd8e0fce40000000000000000
+   0x5363eb79e62484000000000000000000000000000000000000001a867b9445
+   0x28f40f9d38e2e223c200000000000000000000000000000000
+   0xa771a79d594a26c0901f40000000000000000
+   0x2a1a93367e75ee660000000000000000000000000000000002cc1274d9e80935
+   0x1d87b00740178c189138070000000000000000000000000000004e0
+   0x6cce5bb1fe13f97e8c7c21e3ee0000000000000000
+   0x9f0f21257d5e454000000000000000000000000000002f39a315932a061dad49
+   0x13a81f13a68019a03ed9b2c888ce0000000000000000000000003c2672e0
+   0x43d8c6f0793f8d7e1034f46c25651f00000000000000000
+   0x8a0d186490e9cf9e00000000000000000000000291cd914eb303d3e722a5c935
+   0xc8f2faabfa6564f899590cb34a89e6f800000000000000000002a73ba14bb3ec
+   0x295dd80390cc28f1244c9c4254a2532378360000000000000000
+   0x8ff0b0c6668a49400000000000000000002058ea9cc4ee09b669d835159237d1
+   0x26b4cc66a3840b4e51f1e23254a31d1e000000000000001c806057061626f58e
+   0x18db77ef5326f750e7317bb07423c02ddf7f95380000000000007d36c
+   0x4e6d3e02cc28742e000000000000017e620afb182b5f12cdd7b608516335fb8d
+   0x18373b0c56d0e1df125f23366aeeacd800000000012852b94beca47a12702b7d
+   0xec798bef33d2b25c75c11d629ce6d8cbe186c1fc7e7b60000004cacc72628
+theorem flatBin1_6057_ok : seriesA 1 0 6057 156 = flatBin1_6057 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_6213 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x26ec525a00000000000000000000000000000000
+   0x14380c83f9f60000000000000000
+   0x385e7249d000000000000000000000000000000000000000000002f17
+   0x3a05fe33c5b4900000000000000000000000000000000
+   0x11a7b9a94cd7eebf10000000000000000
+   0x6027729892b779000000000000000000000000000000000000001d19d8971f
+   0x3055481f5325b1350900000000000000000000000000000000
+   0xc1a628e68c0c456ba05290000000000000000
+   0x9205c006324323d00000000000000000000000000000000032350d3454ec443
+   0x21c29a3b676619ac57ac06d00000000000000000000000000000589
+   0x7a7ae7da9b523576d209ec02f10000000000000000
+   0xd734ac7cd3ee989000000000000000000000000000034922e8eda55b8d9d2c7
+   0x15f81cefac0820a6eb3912e6a7810000000000000000000000004335ca8e
+   0x4ade6ac66dfb7a4586379acdabdd5390000000000000000
+   0x7cf610a865169015000000000000000000000002d3e9054a99884e4c49e46b3b
+   0xdcc1fc64ec695834af1fd30821ac97c500000000000000000002ec72cc2648fc
+   0x2cf3eca286a36b0c5fc3130bfe7942870f390000000000000000
+   0x2c366660a82362d10000000000000000002332ff734040db917eaeb24eda105f
+   0x96b6a26796ebba43a5a7494fa68ce479000000000000001f080aa269e97cf359
+   0x1aaf6dd1e44edb7e0f6cf81c2ef1fb4bc5e4406f10000000000087b37
+   0x5af803fe63aac66d000000000000019bd7743fd135971182b08237c17e528ec3
+   0xc9b1e9a94bf7cb76c5d1a311bbb6f00d00000000013f5482c3559aa251a7baac
+   0xfb606e1dc344a46641908782e52a1e7b495619f591a610000005230aaad47
+theorem flatBin1_6213_ok : seriesA 1 0 6213 156 = flatBin1_6213 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_6057_6369 := flatBin1_6057 + flatBin1_6213
+theorem flatSum1_6057_6369_ok : seriesA 1 0 6057 312 = flatSum1_6057_6369 :=
+  plus flatBin1_6057_ok flatBin1_6213_ok
+def flatSum1_5745_6369 := flatSum1_5745_6057 + flatSum1_6057_6369
+theorem flatSum1_5745_6369_ok : seriesA 1 0 5745 624 = flatSum1_5745_6369 :=
+  plus flatSum1_5745_6057_ok flatSum1_6057_6369_ok
+def flatBin1_6369 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2aa9059c00000000000000000000000000000000
+   0x169d7fedd9380000000000000000
+   0x3cd007d87000000000000000000000000000000000000000000002d6f
+   0x4095b5566643300000000000000000000000000000000
+   0x13997202808f27e630000000000000000
+   0x6ab714e0d142db000000000000000000000000000000000000001e5517faa1
+   0x35e1607ca318f31eff00000000000000000000000000000000
+   0xd50f98630590ad02a3c430000000000000000
+   0xa414933bf2e5fde300000000000000000000000000000000036017101472540d
+   0x255bffe110470403e65b1e700000000000000000000000000000627
+   0x857a4fc4c0ebcd1921199c40a70000000000000000
+   0x6c546ae5b6a1817b000000000000000000000000000038c785e5656dc8815af5
+   0x18177813bb0e9c71ae0c2d6021ef0000000000000000000000004a4c09c4
+   0x50dd10945bcef3b50342b95ae3ce1e30000000000000000
+   0x240e9e92ba25d3cb0000000000000000000000030b4cc234886d27284e423045
+   0xefe8873d227aecf7985ace7eda13947f0000000000000000000334e11f885fc3
+   0x3028f0f6de2101dd7ddbb7569b5b6faed3ff0000000000000000
+   0xf3760952e10fb2e300000000000000000025aed41d01c8ed3a5158b6eebf50b5
+   0x5ead68caeff8c90a53408917e24befa70000000000000021c0eaf90849684602
+   0x1c62286da3396cd9ceb04b83ba9f051af557be03b00000000000923bd
+   0xb4b78fe7ca092f5300000000000001b62b3f1205fb03e0c13ea7b8646101d115
+   0x4070d985be6b9b07c698591aaa7b1ad70000000001588fe0ed4e4a511120eab3
+   0x109ad71a047461b7735f019a2b9065c5041820cdb6453700000057e508af02
+theorem flatBin1_6369_ok : seriesA 1 0 6369 156 = flatBin1_6369 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_6525 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x29822fb000000000000000000000000000000000
+   0x168044805dec0000000000000000
+   0x45570b7c0000000000000000000000000000000000000000000002454
+   0x446c34f7a8c0800000000000000000000000000000000
+   0x146fd52db3c2bec140000000000000000
+   0x7fbb665d83e756000000000000000000000000000000000000001ce3fa2f9e
+   0x3bcfed438992a1ab5a00000000000000000000000000000000
+   0xe482ea9458f924d614b760000000000000000
+   0x3c772a152645430600000000000000000000000000000000037a3717acdbf516
+   0x2a4fb5c453dc7b109ad770a00000000000000000000000000000781
+   0x913cc329b7a0ea61b88dd6d39a0000000000000000
+   0xedcd294bfe724ea00000000000000000000000000003c5b13e57b7a20e19e32
+   0x1b854590ef9040fdaf9f8f31f8160000000000000000000000005b02d890
+   0x58a24820d74d1d90a250b15e90d2fea0000000000000000
+   0xdd03d5b38e02f76000000000000000000000003480bfa35ae426bf468d87ac6
+   0x12d87985effbc8d22fcf9b05b0c0471a00000000000000000003ec3eef5a6034
+   0x34f67266734df4b9b9724401a42ab55fff9a0000000000000001
+   0x4d5ffdec7cc5b58200000000000000000028e01b64fd42dc5b2627f224da786a
+   0xcaecd7cfd7e78d727d7a73038420477e00000000000000291d9ec502c046d0c0
+   0x1f3e08d25882448c50e1a6864a311dcbedc4015d200000000000a77a4
+   0xdb242603b7d8356e00000000000001dc49b807309f2f725370f9187b84a9d8be
+   0xca5e797ad48a36a4139f79b9bb0278620000000001a13a7206e1ff5305e1b9c5
+   0x12445ed2220a0af8ee0459312f3ed5d3c7b6cfd3c52e02000000647240265c
+theorem flatBin1_6525_ok : seriesA 1 0 6525 156 = flatBin1_6525 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_6369_6681 := flatBin1_6369 + flatBin1_6525
+theorem flatSum1_6369_6681_ok : seriesA 1 0 6369 312 = flatSum1_6369_6681 :=
+  plus flatBin1_6369_ok flatBin1_6525_ok
+def flatBin1_6681 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2a602a9000000000000000000000000000000000
+   0x1744f9d47a700000000000000000
+   0x4875f1e53000000000000000000000000000000000000000000001e2e
+   0x4a46ba9c383d900000000000000000000000000000000
+   0x16293b537ae98af5d0000000000000000
+   0x8a0c4965b2a0f3000000000000000000000000000000000000001d4c20256c
+   0x42af6c98842dd426a100000000000000000000000000000000
+   0xfd341fd00a13440edbea10000000000000000
+   0x78e09f864cb9b4bf0000000000000000000000000000000003b7293c27311de6
+   0x2f68d6867c94458b150ef5d00000000000000000000000000000830
+   0xa1dbbe1df8c280aabaaf417a1d0000000000000000
+   0x107166e5935590430000000000000000000000000000416f770213d5ea131594
+   0x1ec2d6d2ca8c3e9a3b3b21057371000000000000000000000000636418e2
+   0x62a989e55304e5130058a06ccf09af90000000000000000
+   0x7f41fab5108fe64700000000000000000000000391e74836d828427f2f5632d6
+   0x3185b88bfc2f84a70f4a2ef11d8ae6550000000000000000000445b7f2a03229
+   0x3ab19273aa3d28224d01948f3b63d98674b50000000000000001
+   0x4cbe7fd3c50550eb0000000000000000002c6bf01ec3f610c7ec97c494d45f84
+   0x517687a4e460938bf8f5243964f2d0c9000000000000002c94730e9361e16e9f
+   0x226a6741215241fbda671839779a111c16c065ea100000000000b8e6f
+   0xd26f328b44471fdf0000000000000203e1875b2ae8856167f1a00401cc7aa176
+   0xe4c06ca4beb6fc76b33e15ae607fc2bd0000000001c1fae6d01ede85e156f2de
+   0x13fd4e73d50d8b2d662ce2d871200904d8b1c0ed068c4d0000006e16cc5dc5
+theorem flatBin1_6681_ok : seriesA 1 0 6681 156 = flatBin1_6681 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_6837 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1d9cfb9c00000000000000000000000000000000
+   0xfb9cdfcc4c20000000000000000
+   0x6384e69ce000000000000000000000000000000000000000000000aad
+   0x497a9bf7c523000000000000000000000000000000000
+   0x13b69a5c10080335e0000000000000000
+   0xc13088a437d3a8000000000000000000000000000000000000001941e283eb
+   0x4b7e7d2d9182041c0e00000000000000000000000000000000
+   0x101908587213022bf950e80000000000000000
+   0x33f19449b8d1e8fe0000000000000000000000000000000003c35577409d09eb
+   0x38bbc321eca45fefee0bcb000000000000000000000000000000b89
+   0xb00947aac0f4a25be9845181ae0000000000000000
+   0x74843480913b99800000000000000000000000000000464f705a7c491886e5a7
+   0x25d15021b9c70a96256a7b7902c60000000000000000000000008bd2dd77
+   0x6f61c81edc1dae755df0c044f7165900000000000000000
+   0xdf2b36b72567a16000000000000000000000003f284c42246c0e9af74e2161b
+   0x7cb4e0f806bc6e5445814587cd1e4d7800000000000000000005fa964792cfc0
+   0x43b6cc4bc00b1270f48d1e31e569e8af95f60000000000000001
+   0x59a3f4069fc4bd0800000000000000000031e268c50e81c0dce50302b4b4985f
+   0x58d15f2ecc3abc117fb50851acdfa77e000000000000003deab7855c0a645012
+   0x28335e699624cf9ece2ff2cf6d74dd7164a87876800000000000e7c22
+   0x41afb8af6bed8e00000000000002482637ea00726880540902d96a5e07bac3
+   0xdc00161aec933b337abf0022e4eeb46000000000026b5c9e5e7fbc0c90fe8310
+   0x17805ca71c1e8a456c9b24a7a9b94d24cfd641e7a0c85e0000008a2509e581
+theorem flatBin1_6837_ok : seriesA 1 0 6837 156 = flatBin1_6837 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_6681_6993 := flatBin1_6681 + flatBin1_6837
+theorem flatSum1_6681_6993_ok : seriesA 1 0 6681 312 = flatSum1_6681_6993 :=
+  plus flatBin1_6681_ok flatBin1_6837_ok
+def flatSum1_6369_6993 := flatSum1_6369_6681 + flatSum1_6681_6993
+theorem flatSum1_6369_6993_ok : seriesA 1 0 6369 624 = flatSum1_6369_6993 :=
+  plus flatSum1_6369_6681_ok flatSum1_6681_6993_ok
+def flatSum1_5745_6993 := flatSum1_5745_6369 + flatSum1_6369_6993
+theorem flatSum1_5745_6993_ok : seriesA 1 0 5745 1248 = flatSum1_5745_6993 :=
+  plus flatSum1_5745_6369_ok flatSum1_6369_6993_ok
+def flatSum1_4653_6993 := flatSum1_4653_5745 + flatSum1_5745_6993
+theorem flatSum1_4653_6993_ok : seriesA 1 0 4653 2340 = flatSum1_4653_6993 :=
+  plus flatSum1_4653_5745_ok flatSum1_5745_6993_ok
+def flatBin1_6993 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1ad312bc00000000000000000000000000000000
+   0xea15d6bd9620000000000000000
+   0x35368234e0000000000000000000000000000000000000000000037e1
+   0x332b77a22800600000000000000000000000000000000
+   0xf90e0c5a320586ee0000000000000000
+   0x5bdb40b3785e100000000000000000000000000000000000000020e3ac23bb
+   0x2d278f19624c701c2400000000000000000000000000000000
+   0xb51bcb9f042154f9627080000000000000000
+   0x597129885ad4ea0400000000000000000000000000000000034e7b143b603d65
+   0x20351e65d30e1619f751bf800000000000000000000000000000560
+   0x74f5947fc6327cb39b16fd3b040000000000000000
+   0xc001cdcc7bbe9ab400000000000000000000000000003693884eb0f23238dd03
+   0x1515901063cb8a29d5ae7b0906000000000000000000000000004192a56a
+   0x47f044440796f0a663518064b092bac0000000000000000
+   0xf1246f50130e7814000000000000000000000002e8d37a6e44861bbe77c45e05
+   0xd3ceacd66b4d59aabb191d91c843365800000000000000000002d8bf273f7671
+   0x2b355d5b7fb83120b47e836c886fc5eea4040000000000000000
+   0x3dadbce58c9c512c00000000000000000023ecdbc7487cd1f9ffa3178be957c3
+   0x4f4a73c87f908edacf05a471226ad418000000000000001e132da8ff3faffc81
+   0x199a53474cc936060aa3ec242af78c748dddb5f140000000000081dbf
+   0xa751ab0dd645f48c00000000000001a149c77435c84c4436284d08a4d87a9185
+   0x978dfddf7c5c1c0ecaab6d972487a090000000000133da097c0a4b061e7bb87d
+   0xf0970b63f6aa1fb614b4d13f907427f5ad4d449e10aac0000004e65dde804
+theorem flatBin1_6993_ok : seriesA 1 0 6993 156 = flatBin1_6993 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_7149 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1ff151b600000000000000000000000000000000
+   0x10a479b8cd660000000000000000
+   0x396bc8c37000000000000000000000000000000000000000000002cc2
+   0x3a44ad7e5684d00000000000000000000000000000000
+   0x11346ddb9f8b157fb0000000000000000
+   0x680110ed56eb25000000000000000000000000000000000000001f0938dbee
+   0x32df2229917a8d0c1700000000000000000000000000000000
+   0xc650c1cf0e22a114220810000000000000000
+   0xe285e2cf133718d1000000000000000000000000000000000364294be9ab550a
+   0x240697b74149fc982abf6db00000000000000000000000000000610
+   0x7f840246ee793d5d71816e40890000000000000000
+   0xc3a4b06a37804629000000000000000000000000000038cce3d5a27266e92836
+   0x1778101f6d34023f27f7a141dc03000000000000000000000000499ab1a9
+   0x4e3ebc8496ae2a2cfc161fd3434fc5d0000000000000000
+   0x2c6cb568a71d2c0100000000000000000000000309295f14cf1d73ef2572b062
+   0xeaf5964a71a57c2a0583c7c977d2b20b000000000000000000032eb408a81c37
+   0x2eeeace8795c334246c02030c9b5ce7fd8990000000000000000
+   0xc7d843cf2f02dbf100000000000000000025778aeec4c9aaa770188f7b95e58e
+   0x7743c3e3b77c97481488012f89b3d65b00000000000000218690fe9a94e928a3
+   0x1bc999d67ac5c1016ca107c43696968f5ba8869b5000000000008fb45
+   0xe7253dbeae4c9f3900000000000001b2b0009acffddf92f324d88b7786b02ffa
+   0x5392cbef982afa9d55d66543fae9d2330000000001567e0b7f2007692f75b56a
+   0x104fdafe1cdd35b515634050c124276f7885bb58fb9821000000569a06f9a8
+theorem flatBin1_7149_ok : seriesA 1 0 7149 156 = flatBin1_7149 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_7305 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x26bc4f8000000000000000000000000000000000
+   0x146bf27afe260000000000000000
+   0x42cf9df60000000000000000000000000000000000000000000002082
+   0x475fcbe20e81000000000000000000000000000000000
+   0x14e1f23b228bd147a0000000000000000
+   0x7ffe8cdc719652000000000000000000000000000000000000001d58f938be
+   0x3e91c4f7495716ca6e00000000000000000000000000000000
+   0xee5b4a7d25db0a437cce00000000000000000
+   0x88a9953028dc12c600000000000000000000000000000000039060dee24361ba
+   0x2bf6b7f0782cbb7e49223120000000000000000000000000000077e
+   0x979dda91acaf692df37cdd54a80000000000000000
+   0x80f9231b5c449cbe00000000000000000000000000003d81ca5f9f54833808b6
+   0x1c5892009c5403ef3b85cbd942e20000000000000000000000005a486849
+   0x5c147065c8c20fce71d01b61be0e55c0000000000000000
+   0x7f35379dc0b96786000000000000000000000003518c995898b71f601f1b0e12
+   0x18d083f22184686f5d3e4f046dd55cd200000000000000000003dda09edd66e6
+   0x36b4957f5b24a70167a9505dce0d493733d80000000000000001
+   0xb6badea563f939360000000000000000002909ce6dc91a3741e23bf33e6c78de
+   0xf1a8d25e692089bd973a144ff658112a00000000000000284f56ff4395cbdb31
+   0x201b2e36c56c709955f370054894e854521ff342400000000000aa066
+   0xbf1236cc2975498e00000000000001db79766dfb5710a260bc46bbdcf72bfe7a
+   0x931eb8575de3de5aac7639141549840a000000000197b326bccf602efdc8b308
+   0x12b211d10fd4b14fbc49de383d50dac8aa15bd88fae9b0000000657faae674
+theorem flatBin1_7305_ok : seriesA 1 0 7305 156 = flatBin1_7305 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_7149_7461 := flatBin1_7149 + flatBin1_7305
+theorem flatSum1_7149_7461_ok : seriesA 1 0 7149 312 = flatSum1_7149_7461 :=
+  plus flatBin1_7149_ok flatBin1_7305_ok
+def flatSum1_6993_7461 := flatBin1_6993 + flatSum1_7149_7461
+theorem flatSum1_6993_7461_ok : seriesA 1 0 6993 468 = flatSum1_6993_7461 :=
+  plus flatBin1_6993_ok flatSum1_7149_7461_ok
+def flatBin1_7461 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x267ccf5c00000000000000000000000000000000
+   0x14d7ab8495300000000000000000
+   0x499102bea000000000000000000000000000000000000000000001c70
+   0x4ba9d940b0c6600000000000000000000000000000000
+   0x160dc0df58266fe400000000000000000
+   0x94cb158a630af0000000000000000000000000000000000000001d40cb4670
+   0x452882baa8d44115f000000000000000000000000000000000
+   0x101098b45bfbc0a8126a020000000000000000
+   0xa3defe1e7772caee0000000000000000000000000000000003d1bb7552953668
+   0x313550fe0a54fa15190ea3a000000000000000000000000000008d8
+   0xa4a2764cee00c40c8ad3c19b380000000000000000
+   0x8316a3f189c8bd8800000000000000000000000000004359525b7b136d467e20
+   0x1fca2410d2884d573c2909c973d80000000000000000000000006a9d1987
+   0x6412f4092d19ae76f080c42e1f6f9220000000000000000
+   0x2e59028c988b65ee000000000000000000000003a7419d4629d66819bf91ca88
+   0x3a281a3dfc70432222ea8fd6be930c5a000000000000000000048afa278bd055
+   0x3b571533989d17836a099d5e196fbdccc0980000000000000001
+   0x694a48f6f334a9780000000000000000002d24863659a71fb22a7ed7872f9190
+   0x51c9f5062d5ffdf9b170473204852e48000000000000002f0962fa679f2401d7
+   0x22b6375c9daaf51307874d2dc63331ea2593aaa6200000000000bd5c0
+   0x89bf93cdc7ce7e00000000000002092132b01436b67b4c3c678099943db038
+   0x8cbde3373318758491fb93fbf1ae9aa0000000001d7ee749eb26b9c915a0e2f
+   0x142256559310ceb1273c02441f8ed820b0dabebc2b8618000000706e6bec4b
+theorem flatBin1_7461_ok : seriesA 1 0 7461 156 = flatBin1_7461 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_7617 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x24754b4600000000000000000000000000000000
+   0x13b96a46bcfe0000000000000000
+   0x595cc95df000000000000000000000000000000000000000000000adf
+   0x52d48d79d36d500000000000000000000000000000000
+   0x1753575ab5b6fd44f0000000000000000
+   0xc115c6917ece5900000000000000000000000000000000000000182a389d0d
+   0x52e8d59978fefa9d1300000000000000000000000000000000
+   0x1243d343c682fed95db56d0000000000000000
+   0xe5d48c10bae725b90000000000000000000000000000000003d1c99c4009e753
+   0x3cfc5dd659af013761e540b00000000000000000000000000000bb9
+   0xc1667da47ae9581cee8dbbc3c90000000000000000
+   0xbae2c03a1ba30085000000000000000000000000000047f7e9a62d3ae20eaeed
+   0x27def4dd1f72bf6fe412f2a5a0670000000000000000000000008dccf29c
+   0x774913d823c053f02cc0c4cc0864d990000000000000000
+   0x6c8a8392ba1c4211000000000000000000000004055b50a9674f194367687263
+   0x8aecab7d77f5b2fb33d4751e711e6be30000000000000000000604f0847e95a8
+   0x471bbeb378b99e63b9470045f6d52fc56df10000000000000001
+   0x1e88b27a31720c50000000000000000003267e9725079802eb55e62e241690d
+   0x62f5ffd4816a4d05c9d2eafc82e25e57000000000000003dddfa875560f352fe
+   0x2999385e670804571168410116ae0a79c7fa5c28900000000000ed60b
+   0x56347c2130fa52510000000000000249b870985b7cb30df94c12b833edc33e13
+   0x233683a043de8d2d4a5cc387abc81293000000000266fa7161ddd39058b7ecb8
+   0x180e453d59f323d349b4463f04a088aaa3801cb6c4b7e10000008c24adb440
+theorem flatBin1_7617_ok : seriesA 1 0 7617 156 = flatBin1_7617 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_7461_7773 := flatBin1_7461 + flatBin1_7617
+theorem flatSum1_7461_7773_ok : seriesA 1 0 7461 312 = flatSum1_7461_7773 :=
+  plus flatBin1_7461_ok flatBin1_7617_ok
+def flatBin1_7773 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x15dc75e400000000000000000000000000000000
+   0xb6b4000178c0000000000000000
+   0x49f41777b000000000000000000000000000000000000000000002694
+   0x3a1d9125a0d3500000000000000000000000000000000
+   0x100f596d3d53901330000000000000000
+   0x89b634c30d37910000000000000000000000000000000000000021cc095cd4
+   0x392097bbc361c7248f00000000000000000000000000000000
+   0xcec6f0bda5096a4c040d50000000000000000
+   0xa6de872aa33e909b0000000000000000000000000000000003ca70aa316ffc16
+   0x2a1811ae7244259638a05c500000000000000000000000000000818
+   0x8af170943b82cc38f19763f5a70000000000000000
+   0xc7dfbac8eb7a4529000000000000000000000000000040d85bcb79cff3566648
+   0x1bb812f83043314034936e2f22a70000000000000000000000006158c027
+   0x56b660e809b372c1a2f359cfb1b18f50000000000000000
+   0x4194c439f31e06830000000000000000000000037cc8e249e1ff07fd3db54806
+   0x15082799dbe8f67d6de8cb4597e3a57d000000000000000000042448a06574aa
+   0x343c5b016aecbb098b322cf7edc3d03d2f9f0000000000000001
+   0xa6224fc49b2733010000000000000000002af53182ec7ca972fe83a7e5f7b9d0
+   0x7e8eb7d3c65f2703f07d98cd8dde6dcf000000000000002ad15fbfa7a72b89c0
+   0x1ede03f118ec9987d0a4c18e8d688e7b8d001604d00000000000a82b3
+   0x53b05f7ae2a8175b00000000000001ef522253a60d9508755dd87b7f1ac9a68e
+   0x3a7d2d053804072e8593d308fe5053e50000000001acfb3f2c17ddccd868d820
+   0x12073bf023aa412f843fc39ec6a389417c1675476a1b5700000064537503f0
+theorem flatBin1_7773_ok : seriesA 1 0 7773 156 = flatBin1_7773 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_7929 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1c08e85e00000000000000000000000000000000
+   0xe529783c0f60000000000000000
+   0x44370968c000000000000000000000000000000000000000000001ff4
+   0x41c5bfc75a29000000000000000000000000000000000
+   0x1276fde54029f96e00000000000000000
+   0x7f1d2a25855de0000000000000000000000000000000000000001f4746a5d6
+   0x3bb62bf4d34de05e2000000000000000000000000000000000
+   0xdfaf33bb7a349571cd5e40000000000000000
+   0xc293a9131a1e84160000000000000000000000000000000003a40278be863ef8
+   0x2aacc1f24abea716cbbf36a0000000000000000000000000000076f
+   0x91ef0ccdc981419bf06ba268ce0000000000000000
+   0xdc96850f8fe1b7d400000000000000000000000000003e44abbef804d60fe04e
+   0x1bbf0d26fc24760401ef36bdf21400000000000000000000000059c1fd1e
+   0x59ac181ebfe6c5ad8ba559df2c756500000000000000000
+   0xc7a2c687dde8782e0000000000000000000000035934ae71aa050069c2ac81e0
+   0x13f2249fc18611ec1bb10d3421faf7a200000000000000000003d865daa346f9
+   0x359229070adf2b208d79c9908b59b9af07960000000000000001
+   0x4fad46724cb99ec4000000000000000000294c6cccc33556d5b8d6833d9facd6
+   0x144ee582c3ae14f82655509fc4115a2400000000000000281550af1fb116958b
+   0x1f86e53fedda017c3621de360d20a55aeb5623ea000000000000a7617
+   0x5c5e381a6992cbfe00000000000001dd635eff35c1bc21d5627b0e88aaf6b938
+   0x46366ecd1a038f539b0db053b3ca3df200000000019530c162775930f898ecc3
+   0x1262e5d981787cd5594346cada242e9356d5d214c40ec60000006404220d54
+theorem flatBin1_7929_ok : seriesA 1 0 7929 156 = flatBin1_7929 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_7773_8085 := flatBin1_7773 + flatBin1_7929
+theorem flatSum1_7773_8085_ok : seriesA 1 0 7773 312 = flatSum1_7773_8085 :=
+  plus flatBin1_7773_ok flatBin1_7929_ok
+def flatSum1_7461_8085 := flatSum1_7461_7773 + flatSum1_7773_8085
+theorem flatSum1_7461_8085_ok : seriesA 1 0 7461 624 = flatSum1_7461_8085 :=
+  plus flatSum1_7461_7773_ok flatSum1_7773_8085_ok
+def flatSum1_6993_8085 := flatSum1_6993_7461 + flatSum1_7461_8085
+theorem flatSum1_6993_8085_ok : seriesA 1 0 6993 1092 = flatSum1_6993_8085 :=
+  plus flatSum1_6993_7461_ok flatSum1_7461_8085_ok
+def flatBin1_8085 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1f73959a00000000000000000000000000000000
+   0x10380fdd8bb40000000000000000
+   0x4d2f9d54e000000000000000000000000000000000000000000001a75
+   0x4b4fe729d9bd800000000000000000000000000000000
+   0x14e3649b8db1410a60000000000000000
+   0x9c5b68c5a2f02a000000000000000000000000000000000000001ed2ada209
+   0x45ecb5da19115de0dc00000000000000000000000000000000
+   0xfd5a860c5e7a023329aba0000000000000000
+   0xe509050466983960000000000000000000000000000000003fdb4bfc3137207
+   0x31f11cdf86095b2e152699800000000000000000000000000000934
+   0xa489789e7d996e62b8e7c2573a0000000000000000
+   0x5a302cbe20c9326a000000000000000000000000000045d5b0101defdb149f35
+   0x204101351993c8beb6ff00877bdc0000000000000000000000006e1da760
+   0x647c81119054905d7e631ac59ea1c620000000000000000
+   0x9a64c8d79cf1194e000000000000000000000003c3d4748d5b93b83011dc455f
+   0x3e22a690713f06d66b7deaced42cd83000000000000000000004a97cba1d251a
+   0x3ba66e2da28677dd8aeb4133c223321499720000000000000001
+   0xb913cb1f7b251b120000000000000000002e43417de98cda83a74b5daaea9425
+   0xc28e2202d0ec5cec6d4c5e4b76a26ae40000000000000030022a1c6eec019143
+   0x22e33d64ac5a68f48dd787376c71bec5192b2a09a00000000000bf582
+   0x11fa18305076b37600000000000002139050e5fa1aa7788a8199f6ad6b8bbeff
+   0xd52aab495ac10c8dfa260f17ccf619380000000001dfa23fe945e4af573a59e9
+   0x143a2c090b556ad635918ce1a7ddaf9a3104ea80fc8fca00000071677e3752
+theorem flatBin1_8085_ok : seriesA 1 0 8085 156 = flatBin1_8085 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_8241 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x21c6af2e00000000000000000000000000000000
+   0x11d7ac63e83c0000000000000000
+   0x57fc8dd2c000000000000000000000000000000000000000000000df5
+   0x563db07b5b5a000000000000000000000000000000000
+   0x17e670631276e241c0000000000000000
+   0xc2f20750d68ad8000000000000000000000000000000000000001aa3201a93
+   0x55179e0e512e8c11c800000000000000000000000000000000
+   0x12b9311609776f7c3d27000000000000000000
+   0xd7b68ff68d0774ee00000000000000000000000000000000041e16fd767f58bd
+   0x3dafd03df30ecde5b7776ce00000000000000000000000000000bba
+   0xc432350d0df88c73f787a9e72e0000000000000000
+   0xf99a3bf48230860c00000000000000000000000000004c11ac4b5a638f0fa10b
+   0x27d0e8f71d4fb39ee5e2e8c307540000000000000000000000008c686ed0
+   0x77a649125ebf5e8ed4abb9b905ae0840000000000000000
+   0xb517b6be433ace2e0000000000000000000000042ee46e5a60be466f657db26d
+   0x862f4fdc12b08b3a28f09e5bdcf0fede00000000000000000005e76274c7dde5
+   0x46a0d113bdb5f5f5514d654beaf4e9c5d83e0000000000000001
+   0x9bc3d89131831ff400000000000000000033beeb65851f1d98237fe4bf15ed2b
+   0xdb77e9fa12a18354a2a9c2ee74efb29c000000000000003c33e2f7790ce1a977
+   0x290042a2c876ad699d3d15ead4aa4a8a1602477bc00000000000e894c
+   0xc341008577f8a7c60000000000000252d66e73733cd0d5aabfcf92c6e5132d9d
+   0x7f74bc6354951b58afade59677778b96000000000252dc96db4df8cf084ac411
+   0x1793d6d69b75c06d06a23f20ded9a2f0f228073cd44646000000887a3513d0
+theorem flatBin1_8241_ok : seriesA 1 0 8241 156 = flatBin1_8241 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_8085_8397 := flatBin1_8085 + flatBin1_8241
+theorem flatSum1_8085_8397_ok : seriesA 1 0 8085 312 = flatSum1_8085_8397 :=
+  plus flatBin1_8085_ok flatBin1_8241_ok
+def flatBin1_8397 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x12aebb3c00000000000000000000000000000000
+   0x97c704728520000000000000000
+   0x5a4177cd5000000000000000000000000000000000000000000001715
+   0x4181972611ee700000000000000000000000000000000
+   0x112a0990a472803610000000000000000
+   0xb88879dd91a65b000000000000000000000000000000000000002188394d2b
+   0x45afa00e177b46e70900000000000000000000000000000000
+   0xedde3924401ff4733265f0000000000000000
+   0x69890b025e6700f700000000000000000000000000000000043f37d974bc9b0b
+   0x346e8f089f6e51f29234d5d00000000000000000000000000000af9
+   0xa3afab92c5466c96a66090f7670000000000000000
+   0x899bd25f0e32da3f00000000000000000000000000004b4031bda90bd73fb727
+   0x22991392bd325539f9fa4252aeb5000000000000000000000000831bfa17
+   0x66bf7092028302651dee4bf145c100b0000000000000000
+   0xeba4172c3a828887000000000000000000000004154fecf777cf3b25e52aba7b
+   0x57f77cd23c77d54e9d7c6c809a257e9d0000000000000000000582bdd8356091
+   0x3dca61886785f83d4b36a685312c5cef52b70000000000000001
+   0xbdcdb2d3188e19d7000000000000000000323b75e5beaccc59863dc70ef6b83f
+   0x7b69be3d335c1d670104e5eb6491f7ed00000000000000382e9a7fd64bb678fb
+   0x2455a8b5ea8ea04748f81222e9c6a99d6b50411f300000000000cf19a
+   0x229b9abdd054a5ef000000000000023ff6df877c5e8b137cd14e7a315ad143d3
+   0x5526e062d1daebe2dc7df479d1485fa500000000022b00ce3ac0bf53a4e282a0
+   0x15172323567f00f7e2aceb9b7d0c54e82d243360cc70cf0000007a6c7c1442
+theorem flatBin1_8397_ok : seriesA 1 0 8397 156 = flatBin1_8397 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_8553 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x14d525ca00000000000000000000000000000000
+   0xa3ebb4bb1c20000000000000000
+   0x5528346510000000000000000000000000000000000000000000013bf
+   0x491b3a21d7de700000000000000000000000000000000
+   0x130ef246c4ac4bdd50000000000000000
+   0xa125a4e49e69bb000000000000000000000000000000000000001fdcbed733
+   0x458e1938b1f1bfd60100000000000000000000000000000000
+   0xf64685e95a72715695a7b0000000000000000
+   0x43cb9844b4c91b490000000000000000000000000000000003ef5ea2da6920d1
+   0x325c869a916982d0b16c7db00000000000000000000000000000967
+   0xa435858769e19b17354d872ae90000000000000000
+   0x3e9c078efbec0ee30000000000000000000000000000448863785cbd0287e68f
+   0x20c97f1ab0885bbd6a3839648861000000000000000000000000709ea96a
+   0x6590e78f657cee1076674e5a88610bb0000000000000000
+   0x9ac712e1343165e1000000000000000000000003b454cb987c6cadea20918171
+   0x44cbdd57234695d495659268b8b38aa300000000000000000004c68c60af1787
+   0x3caa64ce059efec97838c9b7ddc739b9fb610000000000000001
+   0x17c4349bc4f4a64b0000000000000000002da739bd2d57e939bd613aa1fbc577
+   0xf3cd899ccf8e57a9fb155ce30408104900000000000000313a1ce3d1318e7c07
+   0x23963c8fe9583fe7a27057e0415c93808a301417300000000000c3c83
+   0x94f357f851cc8a59000000000000020dd2015aa96c50811b214c2b1c3efcdd49
+   0xa688dc5635b654abebc4e3c9ef6f905b0000000001ec18b73f85d4e071f85d19
+   0x14a91c4a3988d54e60e361a6b4e6016a4ade7e0b3e09c9000000742924714c
+theorem flatBin1_8553_ok : seriesA 1 0 8553 156 = flatBin1_8553 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_8397_8709 := flatBin1_8397 + flatBin1_8553
+theorem flatSum1_8397_8709_ok : seriesA 1 0 8397 312 = flatSum1_8397_8709 :=
+  plus flatBin1_8397_ok flatBin1_8553_ok
+def flatSum1_8085_8709 := flatSum1_8085_8397 + flatSum1_8397_8709
+theorem flatSum1_8085_8709_ok : seriesA 1 0 8085 624 = flatSum1_8085_8709 :=
+  plus flatSum1_8085_8397_ok flatSum1_8397_8709_ok
+def flatBin1_8709 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1980910200000000000000000000000000000000
+   0xcc2dbfbc5540000000000000000
+   0x5f6d837f5000000000000000000000000000000000000000000000d4e
+   0x59dc8aa4feaf500000000000000000000000000000000
+   0x17655d1e60026318b0000000000000000
+   0xc93fb561bf4afb000000000000000000000000000000000000001e4b7cf342
+   0x573648a479bb25ac8f00000000000000000000000000000000
+   0x12c2e83d623a99ce6a76f90000000000000000
+   0xf1b0d3dbe394aee9000000000000000000000000000000000460a2faedb21294
+   0x3e6978863b1eec5d757344500000000000000000000000000000bcf
+   0xc4fa42754ab18e917276369fc70000000000000000
+   0x36022dfe7fa385300000000000000000000000000004e957a4da120e1796ec6
+   0x27ea366df73842c2ccb64573cc8f0000000000000000000000008b867999
+   0x77d1f841b24f3f4e0c58f649f19eb210000000000000000
+   0x8cbf381cc14d669100000000000000000000000440c4b8e5081b9cb250a82c1c
+   0x845fc171da84c109e8f8b706479371bd00000000000000000005d0739fd630c4
+   0x467918a41c08a010ca2be206e86b7d1d841f0000000000000001
+   0x5dd204338750805b00000000000000000034099b8b86207aaebc504440de8786
+   0x67227dd2db4c84f9c38c4a4d06818b77000000000000003ae72c7f4f58eae8c1
+   0x28c51bcd134b35d38944d280a33c5eb29e73f0c9900000000000e63bb
+   0xf8704eef99e5e99900000000000002516d1a01e99b02c16dc860002e62bbb84c
+   0xdafc792ee4d3ec4286519c3a754c81e50000000002434f8654b741c7bab0ce83
+   0x1760e9d62b905e11d32d78a58145dd5710a5345de6e0d7000000868d72c794
+theorem flatBin1_8709_ok : seriesA 1 0 8709 156 = flatBin1_8709 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_8865 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xebb1ace00000000000000000000000000000000
+   0x738bceb3fa80000000000000000
+   0x6a0b1099d000000000000000000000000000000000000000000000aba
+   0x4ae3cd08dde4700000000000000000000000000000000
+   0x129f513cae802a2370000000000000000
+   0xd9d49d925d0b230000000000000000000000000000000000000021b76cb378
+   0x50cf22f7035ddcdbdd00000000000000000000000000000000
+   0x10a67230c93fc5038f2eb10000000000000000
+   0x67b7fc2959d1d367000000000000000000000000000000000480fa5e8bf61ef4
+   0x3c8f96f97127728ac5f363d00000000000000000000000000000ce0
+   0xb7dd63bf84cb1923d5e5791f7d0000000000000000
+   0x310d470824379827000000000000000000000000000050ccfbd16467e9aa04ac
+   0x27a63cc83ed96375b077b72d2199000000000000000000000000988d769a
+   0x72e9a0d6a9ec67433878c5452e3673d0000000000000000
+   0x111633aea110abd7000000000000000000000004640c03c27828254fdeeec35c
+   0x86b890ef87fe9cad1ae47135a620fc2d000000000000000000065a8434315314
+   0x44a6f9fdd6a0e1642aed37b73f588d0f1abd0000000000000001
+   0xd663a9adae2abdf00000000000000000035de2bbe282dcaa0a6aeb2c862361c
+   0xe51c19af180cd5cc10602c7ac75df1810000000000000040319f94ea046b1c8f
+   0x28170ad17452d1119df0b8e2d3ec182e01eb751f500000000000e93a8
+   0x6d23891944d5e92f0000000000000266f7a967fa9e5f89026efc6af02588c2dc
+   0xa8518e5b24ba8ebeb39a5f7e16c1d175000000000274dd27e65391f7fe970971
+   0x171e593dcb348019bc3b8c8a7f3d466386beaf8dd0af7500000088c81bc228
+theorem flatBin1_8865_ok : seriesA 1 0 8865 156 = flatBin1_8865 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_8709_9021 := flatBin1_8709 + flatBin1_8865
+theorem flatSum1_8709_9021_ok : seriesA 1 0 8709 312 = flatSum1_8709_9021 :=
+  plus flatBin1_8709_ok flatBin1_8865_ok
+def flatBin1_9021 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xc6c84f600000000000000000000000000000000
+   0x5bd89799c9a0000000000000000
+   0x7091a5d13000000000000000000000000000000000000000000000a1f
+   0x53f9c7bc67b2f00000000000000000000000000000000
+   0x1404856e46aa44db50000000000000000
+   0xc987f1b276c0d1000000000000000000000000000000000000002465442b1d
+   0x512ae55ab08e5d8f4900000000000000000000000000000000
+   0x10f17cdcdb1f7102c6e55b0000000000000000
+   0x264a5e290d93064d000000000000000000000000000000000491d2dc0f9667df
+   0x3a59f7fc985628c15928bb500000000000000000000000000000b6d
+   0xb638c1e8e2949b3d1f05fe3ce70000000000000000
+   0xde91e1e2853e698d00000000000000000000000000004efa3abd8b8d542a5785
+   0x2592694bc22976d537298a9cff4d00000000000000000000000085f0c8db
+   0x70763adfa5bfacb1120d8a5e82d2e470000000000000000
+   0xd40b021e52cbc88d00000000000000000000000438adff51e3e5be753536228f
+   0x6fdefb788f7bcf2b40ced6bc7c1fb885000000000000000000059428aab43476
+   0x42c84603768cb8d819d0709a87a5d36d21870000000000000001
+   0x268b1ac7cdc37345000000000000000000336ade5324463ebde513c5addd8f15
+   0xf039533baa872efdc5ff3dd24782a3c500000000000000389d5046c6e78e7a57
+   0x26e62503ce52214556c930e984cfd3f23d4448d7f00000000000db413
+   0x6f169c1c79a45be5000000000000024982b8a098a74f908415d804abe8a4932f
+   0xd9dbaf1f1c8ee364876a8bca3cea9d5d00000000022e37a3b9c488c5e9010676
+   0x166bf42e3de4cdfb78cb03e7a4e617da460f71a62b4cff00000080bc1657cb
+theorem flatBin1_9021_ok : seriesA 1 0 9021 156 = flatBin1_9021 :=
+  Recount.certify (by decide +kernel)
+def flatBin1_9177 := pages
+   0x81000000000000000000000000000000000000000000000000
+   0xa30ae2d00000000000000000000000000000000
+   0x4d30c058cd50000000000000000
+   0x6570be827000000000000000000000000000000000000000000000326
+   0x485c3264c308700000000000000000000000000000000
+   0x115ab9685526389f10000000000000000
+   0xf2535310f0705900000000000000000000000000000000000000164fd685de
+   0x523eef45558a7dac1500000000000000000000000000000000
+   0x101ba63d37ad5d2ae518e70000000000000000
+   0xa8c4c8b176ddb17f00000000000000000000000000000000040ed905fdd65f70
+   0x3e0ca6a6d58fba7ae9e48e300000000000000000000000000000e5d
+   0xb31660aca4cf2882b3adfe27b50000000000000000
+   0x2f0f4edb8a1aafd100000000000000000000000000004ccda3c262b0f4ecbc62
+   0x287a0c0f32d224ded479866f1bc5000000000000000000000000a861aa24
+   0x6fc0370a2bea7e1cd4cc3855f2bd6d70000000000000000
+   0x98872bafb37afe7700000000000000000000000439e2db26e3192da480c632a0
+   0x8c248fa334b7d495430a3c98116ed73b00000000000000000006ec08136f23ec
+   0x4275efd193d37ffa2760ac8db0f420a49f8d0000000000000001
+   0x5972ede78129286900000000000000000033de93d348e31657ed52121ed3e04a
+   0xc2dbf29ec4063a9d6482ba8b5eb4d0cd0000000000000045076cf6c9778ee7b5
+   0x2698134a1b5737effa65784c848b13102c1a8947f00000000000ea9c6
+   0xb073cbb9ae44597f000000000000024db99618c70f3f188b238e888cfb00ce38
+   0x7ab1379bac2cdf796984df4e13e7097300000000029be4009d5b673b4ead0328
+   0x16207a1ba92a0b7a221e9ddd7f9c64eb35c1141db0cce5000000887fd0202f
+theorem flatBin1_9177_ok : seriesA 1 0 9177 129 = flatBin1_9177 :=
+  Recount.certify (by decide +kernel)
+def flatSum1_9021_9306 := flatBin1_9021 + flatBin1_9177
+theorem flatSum1_9021_9306_ok : seriesA 1 0 9021 285 = flatSum1_9021_9306 :=
+  plus flatBin1_9021_ok flatBin1_9177_ok
+def flatSum1_8709_9306 := flatSum1_8709_9021 + flatSum1_9021_9306
+theorem flatSum1_8709_9306_ok : seriesA 1 0 8709 597 = flatSum1_8709_9306 :=
+  plus flatSum1_8709_9021_ok flatSum1_9021_9306_ok
+def flatSum1_8085_9306 := flatSum1_8085_8709 + flatSum1_8709_9306
+theorem flatSum1_8085_9306_ok : seriesA 1 0 8085 1221 = flatSum1_8085_9306 :=
+  plus flatSum1_8085_8709_ok flatSum1_8709_9306_ok
+def flatSum1_6993_9306 := flatSum1_6993_8085 + flatSum1_8085_9306
+theorem flatSum1_6993_9306_ok : seriesA 1 0 6993 2313 = flatSum1_6993_9306 :=
+  plus flatSum1_6993_8085_ok flatSum1_8085_9306_ok
+def flatSum1_4653_9306 := flatSum1_4653_6993 + flatSum1_6993_9306
+theorem flatSum1_4653_9306_ok : seriesA 1 0 4653 4653 = flatSum1_4653_9306 :=
+  plus flatSum1_4653_6993_ok flatSum1_6993_9306_ok
+def half11 := flatSum1_4653_9306
+theorem result11 : seriesA 1 0 4653 4653 = half11 := flatSum1_4653_9306_ok
+end
+end A156.G2.ClipBridge.Pop.Crown.Sums
+section
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def series (x : Nat) : Nat→ (Nat→ Nat)→ Nat
+ | 0,_=>0
+ | n+1,f=>f 0 + x * series x n (fun j=>f (j+1))
+theorem add (x n : Nat) (f g : Nat→ Nat) :
+  series x n (fun k=>f k + g k)=series x n f + series x n g:=by
+ induction n generalizing f g with
+ | zero=>rfl
+ | succ n ih =>
+  rw [series,series,series,ih (fun k=>f (k+1)) (fun k=>g (k+1)),Nat.mul_add]
+  omega
+theorem mul (x n a : Nat) (f : Nat→ Nat) :
+  series x n (fun k=>a * f k)=a * series x n f:=by
+ induction n generalizing f with
+ | zero=>simp [series]
+ | succ n ih =>
+  rw [series,series,ih (fun k=>f (k+1)),Nat.mul_add,← Nat.mul_assoc,
+   ← Nat.mul_assoc,Nat.mul_comm x a]
+theorem equal (x n : Nat) {f g : Nat→ Nat} (h : ∀ k,k < n→ f k=g k) :
+    series x n f=series x n g:=by
+  induction n generalizing f g with
+  | zero=>rfl
+  | succ n ih =>
+    rw [series,series,h 0 (by omega)]
+    exact congrArg (fun t=>g 0 + x*t) (ih (fun k e=>h (k+1) (by omega)))
+theorem bounded {x n : Nat} (f : Nat→ Nat) (h : ∀ k,k < n→ f k < x) :
+    series x n f < x^n:=by
+  induction n generalizing f with
+  | zero=>simp [series]
+  | succ n ih =>
+    have k:=ih (fun j=>f (j+1)) (fun j e=>h _ (by omega))
+    have u:=Nat.mul_le_mul_left x (show series x n (fun j=>f (j+1)) + 1 ≤ x^n from k)
+    rw [Nat.mul_add,Nat.mul_one] at u
+    have g:=h 0 (by omega)
+    rw [series,Nat.pow_succ']
+    omega
+theorem read {x n : Nat} (f : Nat→ Nat) (h : ∀ k,k < n→ f k < x)
+    (i : Nat) (a : i < n) : series x n f / x^i % x=f i:=by
+  induction n generalizing f i with
+  | zero=>omega
+  | succ n ih =>
+    have p:=h 0 (by omega)
+    cases i with
+    | zero=>rw [series,Nat.pow_zero,Nat.div_one,Sampling.takeLow p]
+    | succ i =>
+      rw [series,Nat.pow_succ',← Nat.div_div_eq_div_mul,Sampling.takeHigh p]
+      exact ih (fun k=>f (k+1)) (fun k u=>h _ (by omega)) i (by omega)
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def four (x : Nat):=(1+x)*(1+x*x)
+def eight (x : Nat):=four x * (1+x*x*x*x)
+theorem shift (x b n : Nat) :
+  series x n (fun k=>b^k)=series (x*b) n (fun _=>1):=by
+ induction n with
+ | zero=>rfl
+ | succ n ih =>
+  rw [series,series,Nat.pow_zero,← ih]
+  simp only [Nat.pow_succ']
+  rw [mul x n b (fun k=>b^k),Nat.mul_assoc]
+theorem concat (x n m : Nat) :
+  series x (n+m) (fun _=>1)=series x n (fun _=>1) +
+   x^n * series x m (fun _=>1):=by
+ induction n with
+ | zero=>simp [series]
+ | succ n ih =>
+  rw [Nat.succ_add,series,ih,series,Nat.pow_succ',Nat.mul_add,
+   Nat.mul_assoc,Nat.add_assoc]
+theorem twice (x n : Nat) :
+  series x (n+n) (fun _=>1)=series x n (fun _=>1) * (1+x^n):=by
+ rw [concat,Nat.mul_add,Nat.mul_one,Nat.mul_comm (x^n)]
+theorem four_eq (x b : Nat) :
+  series x 4 (fun k=>b^k)=four (x*b):=by
+ rw [shift,show 4=2+2 by decide,twice,four]
+ simp only [series,Nat.mul_zero,Nat.add_zero,Nat.mul_one,Nat.pow_succ,Nat.pow_zero,
+  Nat.one_mul]
+theorem eight_eq (x b : Nat) :
+  series x 8 (fun k=>b^k)=eight (x*b):=by
+ rw [shift,show 8=4+4 by decide,twice,eight,← shift,four_eq]
+ simp only [Nat.pow_succ,Nat.pow_zero,Nat.one_mul]
+def rad:=2^192
+def stripe:=rad^4
+def code (f : Nat→ Nat→ Nat) :=
+ series stripe 8 (fun j=>series rad 4 (fun i=>f i j))
+theorem planes (a b : Nat) :
+  code (fun i j=>a^i*b^j)=four (rad*a) * eight (stripe*b):=by
+ have w (j : Nat) :
+   series rad 4 (fun i=>a^i*b^j)=four (rad*a) * b^j:=by
+  simp only [Nat.mul_comm _ (b^j)]
+  rw [mul rad 4 (b^j) (fun i=>a^i),four_eq]
+ simp only [code,w]
+ rw [mul stripe 8 _ (fun j=>b^j),eight_eq]
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+theorem pair_factors (a b : Nat) : a*a*(b*b)=b*a*(b*a):=by ac_rfl
+theorem split_factors (a b : Nat) :
+  a*a*a*a*(b*b*b*b)=b*a*(b*a)*(b*a)*(b*a):=by ac_rfl
+theorem atom_code (a b : Nat) :
+  sum32 a b=code (fun i j=>a^i*b^j):=by
+ have l (v w : Nat) (r s : Nat) :
+   (1 + v*r) * (1 + v*v*(r*r)) * (1 + w*s) *
+    (1 + w*w*(s*s)) * (1 + w*w*w*w*(s*s*s*s))=four (r*v) * eight (s*w):=by
+  rw [pair_factors,pair_factors,split_factors,Nat.mul_comm v r,Nat.mul_comm w s]
+  unfold four
+  rw [eight,four]
+  ac_rfl
+ refine Eq.trans ?_ (planes a b).symm
+ change (1 + (a <<< 192)) * (1 + ((a*a) <<< 384)) * (1 + (b <<< 768)) *
+   (1 + ((b*b) <<< 1536)) * (1 + ((b*b*b*b) <<< 3072)) = _
+ have e:=l a b rad stripe
+ have r : 2^384=rad * rad:=by decide +kernel
+ have s : 2^768=stripe:=by decide +kernel
+ have t : 2^1536=stripe * stripe:=by decide +kernel
+ have u : 2^3072=stripe * stripe * stripe * stripe:=by decide +kernel
+ simp only [Nat.shiftLeft_eq,r,s,t,u,← Nat.mul_assoc] at e ⊢
+ exact e
+theorem code_add (f g : Nat→ Nat→ Nat) :
+  code (fun i j=>f i j + g i j)=code f + code g:=by
+ have e (j : Nat):=add rad 4 (fun i=>f i j) (fun i=>g i j)
+ simp only [code,e]
+ exact add _ _ _ _
+theorem code_eq (f g : Nat→ Nat→ Nat)
+  (h : ∀ i j,i < 4→ j < 8→ f i j=g i j) : code f=code g :=
+ equal _ _ (fun j b=>equal _ _ (fun i a=>h i j a b))
+def get (z i j : Nat):=(z / stripe^j % stripe) / rad^i % rad
+theorem read_code (f : Nat→ Nat→ Nat) (h : ∀ i j,i < 4→ j < 8→ f i j < rad)
+  (i j : Nat) (a : i < 4) (b : j < 8) : get (code f) i j=f i j:=by
+ have p (l : Nat) (t : l < 8) : series rad 4 (fun k=>f k l) < stripe :=
+  bounded _ (fun k v=>h k l v t)
+ rw [get,code,read _ p j b]
+ exact read _ (fun k v=>h k j v b) i a
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def space (i j : Nat):=9306^i * (63*9306)^j
+theorem room (i j : Nat) (a : i < 4) (b : j < 8) : 9306 * space i j < rad:=by
+ have k:=Nat.pow_le_pow_right (by decide : 0 < 9306) (show i ≤ 3 by omega)
+ have s:=Nat.pow_le_pow_right (by decide : 0 < 63*9306) (show j ≤ 7 by omega)
+ exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_left _
+  (Nat.mul_le_mul k s)) (by decide +kernel)
+theorem code_sub (f g : Nat→ Nat→ Nat) (h : ∀ i j,g i j ≤ f i j) :
+  code f - code g=code (fun i j=>f i j - g i j):=by
+ have a : f=(fun i j=>(f i j - g i j) + g i j) :=
+  funext fun i=>funext fun j=>(Nat.sub_add_cancel (h i j)).symm
+ have p:=(congrArg code a).trans (code_add (fun i j=>f i j - g i j) g)
+ rw [p,Nat.add_sub_cancel]
+theorem unfold_code (f : Nat→ Nat→ Nat) (h : ∀ i j,f i j ≤ 9306 * space i j)
+  (i j : Nat) (a : i < 4) (b : j < 8) :
+  get (code f) i j=f i j :=
+ read_code _ (fun m n w v=>Nat.lt_of_le_of_lt (h m n) (room m n w v)) i j a b
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+abbrev Leaf:=Fin 63
+abbrev Pattern:=Root→ Bool
+abbrev Other:=Leaf→ Pattern
+def cut (e : Leaf) : Nat :=
+ if e.val < 32 then 0 else if e.val < 48 then 1 else if e.val < 56 then 2 else
+ if e.val < 60 then 3 else if e.val < 62 then 4 else 5
+def flip (e : Leaf):=e.val % 2 == 0
+def group (u v : Pattern) (e : Leaf):=if flip e then v else u
+theorem cut_lt (e : Leaf) : cut e < 6:=by
+ unfold cut
+ repeat' first | split | decide
+def sumOver {A : Type} (xs : List A) (f : A→ Nat):=(xs.map f).sum
+def quantity (k : Nat) (b : Bool) :=
+ count (List.finRange 63) (fun e=>decide (cut e=k) && (flip e == b))
+def weight (i : Dig):=if i.val=5 then 0 else 2^(4-i.val)
+theorem groups :
+  ∀ i : Dig,quantity i.val false=weight i ∧
+   quantity i.val true=if weight i=0 then 1 else weight i:=by
+ decide +kernel
+def tally (k : Nat) (p : Other) :=
+ sumOver (List.finRange 63) fun e=>if cut e < k then count rows (p e) else 0
+def consistent (k : Nat) (u v : Pattern) (p : Other) :=
+ ∀ e : Leaf,k ≤ cut e→ p e=group u v e
+theorem sum_add {A : Type} (xs : List A) (f g : A→ Nat) :
+    sumOver xs (fun e=>f e + g e)=sumOver xs f + sumOver xs g:=by
+  induction xs with
+  | nil=>rfl
+  | cons x l ih =>
+    unfold sumOver at *
+    simp only [List.map_cons,List.sum_cons,ih]
+    omega
+theorem sum_choose {A : Type} (l : List A) (p : A→ Bool) (v : Nat) :
+    sumOver l (fun a=>if p a then v else 0)=v * count l p:=by
+  induction l with
+  | nil=>simp [sumOver,count]
+  | cons a l ih =>
+    unfold sumOver count at *
+    simp only [List.map_cons,List.sum_cons,ih,Nat.mul_add]
+    split <;> simp
+theorem tally_all (p : Other) :
+  tally 6 p=sumOver (List.finRange 63) (fun e=>count rows (p e)):=by
+ simp only [tally,cut_lt,if_true]
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+variable {u v : Pattern} {p : Other} {i : Dig} {k : Nat}
+theorem tally_step (i : Dig) (p : Other) (u v : Pattern)
+   (h : consistent i.val u v p) :
+   tally (i.val+1) p=tally i.val p +
+     (if weight i=0 then count rows v else (count rows u + count rows v)*weight i):=by
+ let w:=fun b e=>decide (cut e=i.val) && (flip e == b)
+ let old:=fun e=>if cut e < i.val then count rows (p e) else 0
+ let same:=fun e=>if w false e then count rows u else 0
+ let diff:=fun e=>if w true e then count rows v else 0
+ have a (e : Leaf) :
+     (if cut e < i.val+1 then count rows (p e) else 0)=old e + (same e + diff e):=by
+   by_cases r : cut e=i.val
+   · rw [h e (Nat.le_of_eq r.symm)]
+     cases y : flip e <;> simp [old,same,diff,w,r,group,y]
+   · have j : cut e < i.val+1 ↔ cut e < i.val := by omega
+     simp [old,same,diff,w,r,j]
+ unfold tally
+ rw [funext a,sum_add _ old (fun e=>same e + diff e),sum_add _ same diff]
+ refine congrArg (Nat.add (sumOver (List.finRange 63) old)) ?_
+ rw [show sumOver (List.finRange 63) same=count rows u * quantity i.val false from
+     sum_choose _ (w false) _,show sumOver (List.finRange 63) diff =
+     count rows v * quantity i.val true from sum_choose _ (w true) _,
+   (groups i).1,(groups i).2]
+ split
+ · rename_i z
+   rw [z,Nat.mul_zero,Nat.zero_add,Nat.mul_one]
+ · rw [Nat.add_mul]
+def common (p q : Pattern) : Pattern:=fun z=>p z && q z
+def miss (a b : Pattern) (e : Leaf) (k : Nat) : Pattern :=
+ if cut e < k then fun _=>true else if cut e=k then fun _=>false else group a b e
+def narrow (p : Other) (k : Nat) (a b : Pattern) :=
+ fun e : Leaf=>common (p e) (miss a b e k)
+theorem tally_narrow (p : Other) (k : Nat) (a b : Pattern) :
+   tally (k+1) (narrow p k a b)=tally k p:=by
+ apply congrArg (sumOver _)
+ funext e
+ by_cases lt : cut e < k
+ · have w : common (p e) (fun _ => true) = p e := by funext z; simp [common]
+   simp [lt,show cut e < k+1 by omega,narrow,miss,w]
+ by_cases e0 : cut e=k
+ · have z (xs : List Root) : count xs (fun _=>false)=0:=by
+     induction xs with
+     | nil=>rfl
+     | cons _ _ ih=>simp [count] at ih ⊢; exact ih
+   have w : common (p e) (fun _=>false)=fun _=>false:=by
+     funext x
+     simp [common]
+   simp [e0,narrow,miss,w,z]
+ · simp [lt,show ¬cut e < k+1 by omega]
+theorem consistent.narrowed (h : consistent k u v p) (a b : Pattern) :
+  consistent (k+1) (common u a) (common v b) (narrow p k a b):=by
+ intro e w
+ unfold narrow
+ rw [h e (by omega),miss,if_neg (by omega),if_neg (by omega)]
+ unfold group
+ split <;> rfl
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+open A156.C4 (ratSum)
+variable {A : Type} {n : Nat}
+def rootMean:=uniform 9306 (by decide)
+def otherMean:=joint (uniform 63 (by decide)) rootMean
+abbrev Relative:=Leaf × Root
+theorem as_rat (xs : List A) (f : A→ Nat) :
+  (sumOver xs f : Rat)=ratSum (xs.map (fun x=>(f x : Rat))):=by
+ induction xs with
+ | nil=>rfl
+ | cons a l ih =>
+  simp only [sumOver,List.map_cons,List.sum_cons,ratSum,Rat.natCast_add] at ih ⊢
+  rw [ih]
+theorem distribution (hn : 0 < n) (f : Fin n→ Rat) (g : Fin n→ Nat)
+  (d : Rat) (h : ∀ i,d * f i=(g i : Rat)) :
+  ((n : Rat) * d) * (uniform n hn).run f =
+   (sumOver (List.finRange n) g : Rat):=by
+ rw [Rat.mul_comm (n:Rat) d,Rat.mul_assoc]
+ have e : (n:Rat)*(uniform n hn).run f=ratSum ((List.finRange n).map f):=by
+  simp only [uniform,← Rat.mul_assoc,
+   Rat.mul_inv_cancel _ (Rat.ne_of_gt (Rat.natCast_pos.mpr hn)),Rat.one_mul]
+ rw [e,as_rat,← C4.ratSum_map_mul_left]
+ simp only [h]
+theorem root_price (p : Pattern) :
+   (9306 : Rat) * rootMean.prob (fun z=>p z)=(count rows p : Rat):=by
+ have e (z : Root) : (1 : Rat) * ind (p z)=((if p z then 1 else 0 : Nat) : Rat):=by
+   cases u : p z <;> simp [ind]
+ have f := distribution (show 0 < 9306 by decide) (fun z => ind (p z))
+   (fun z=>if p z then 1 else 0) _ e
+ rw [Rat.mul_one] at f
+ exact f
+theorem other_price (p : Other) :
+   ((63*9306 : Nat) : Rat) * otherMean.prob (fun z=>p z.1 z.2) =
+     (tally 6 p : Rat):=by
+ rw [Rat.natCast_mul,tally_all]
+ exact distribution (show 0 < 63 by decide) (fun e => rootMean.prob (p e ·))
+   (fun e=>count rows (p e)) 9306 (fun e=>root_price (p e))
+theorem repeated (a : Mean A) (P : A→ Prop) (k w : Nat)
+  (h : (k : Rat) * a.prob P=(w : Rat)) (n : Nat) :
+  ((k^n : Nat) : Rat) * (a.iid n).prob (fun x => ∀ j,P (x j)) =
+   ((w^n : Nat) : Rat):=by
+ rw [Excursion.each a n (fun _=>P)]
+ induction n with
+ | zero=>rw [Nat.pow_zero,Nat.pow_zero,Excursion.product,Rat.mul_one]
+ | succ n ih =>
+  rw [Nat.pow_succ',Nat.pow_succ',Rat.natCast_mul,Rat.natCast_mul,Excursion.product]
+  rw [← h,← ih]
+  rw [Rat.mul_assoc,← Rat.mul_assoc ((k^n : Nat) : Rat),
+   Rat.mul_comm ((k^n : Nat) : Rat),Rat.mul_assoc,Rat.mul_assoc]
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+abbrev Pair (m j : Nat):=(Fin m→ Root) × (Fin j→ Relative)
+def law (m j : Nat):=joint (rootMean.iid m) (otherMean.iid j)
+structure DataSet where
+ own : Dig→ Pattern
+ alt : Dig→ Pattern
+def data (g h : Fin 2) (x : Root) : DataSet:=⟨lt g g x,lt g h x⟩
+variable {m j : Nat} {s : DataSet} {l : List Dig} {u : Pattern} {p : Other}
+def allowed (u : Pattern) (p : Other) (w : Pair m j) :=
+ (∀ i,u (w.1 i)) ∧ ∀ i,p (w.2 i).1 (w.2 i).2
+def failure (s : DataSet) (d : Dig) (w : Pair m j) :=
+ allowed (s.own d) (fun e=>miss (s.own d) (s.alt d) e d.val) w
+def success (s : DataSet) (l : List Dig) (u : Pattern) (p : Other) (w : Pair m j) :=
+ allowed u p w ∧ ∀ d ∈ l,¬failure s d w
+theorem mass (u : Pattern) (p : Other) (m j : Nat) :
+  (space m j : Rat) * (law m j).prob (allowed u p) =
+   ((count rows u ^ m * tally 6 p ^ j : Nat) : Rat):=by
+ have a:=repeated _ _ _ _ (root_price u) m
+ have b:=repeated _ _ _ _ (other_price p) j
+ rw [space,Rat.natCast_mul,Rat.natCast_mul,← a,← b]
+ have e : (law m j).prob (allowed u p) =
+   (rootMean.iid m).prob (fun x => ∀ i,u (x i)) *
+    (otherMean.iid j).prob (fun y => ∀ i,p (y i).1 (y i).2):=by
+  simp only [law,Mean.prob,joint,Mean.bind,Mean.point,allowed,
+   ind_and,Mean.scale,Mean.right]
+ rw [e,Rat.mul_assoc,← Rat.mul_assoc (((63*9306)^j : Nat) : Rat),
+  Rat.mul_comm (((63*9306)^j : Nat) : Rat),Rat.mul_assoc,Rat.mul_assoc]
+theorem filter_entry (w : Pair m j) (d : Dig) :
+  allowed (common u (s.own d)) (narrow p d.val (s.own d) (s.alt d)) w ↔
+   allowed u p w∧failure s d w:=by
+ simp only [failure,allowed,narrow,common,Bool.and_eq_true,forall_and]
+ exact and_and_and_comm
+theorem reassign (s : DataSet) (d : Dig) (l : List Dig) (u : Pattern) (p : Other)
+  (m j : Nat) :
+  (law m j).prob (success s l u p) =
+   (law m j).prob (success s (d::l) u p) +
+    (law m j).prob (success s l (common u (s.own d))
+     (narrow p d.val (s.own d) (s.alt d))):=by
+ simp only [Mean.prob,← Mean.add]
+ apply Mean.cong
+ intro w
+ have e1 : success s (d::l) u p w ↔ success s l u p w ∧ ¬failure s d w:=by
+  simp [success,and_left_comm,and_comm]
+ have e2 : success s l (common u (s.own d)) (narrow p d.val (s.own d) (s.alt d)) w ↔
+   success s l u p w∧failure s d w:=by
+  rw [success,filter_entry,success]
+  simp only [and_assoc,and_left_comm,and_comm]
+ rw [e1,e2,ind_and,ind_and,← Rat.mul_add]
+ have z (A : Prop) : ind (¬A) + ind A=1:=by
+  by_cases g : A <;> simp [ind,g,Rat.zero_add,Rat.add_zero]
+ rw [z,Rat.mul_one]
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def casesFor (s : DataSet) (m j : Nat) : List Dig→ Pattern→ Other→ Nat
+ | [],u,p=>count rows u ^ m * tally 6 p ^ j
+ | d::l,u,p=>casesFor s m j l u p -
+   casesFor s m j l (common u (s.own d)) (narrow p d.val (s.own d) (s.alt d))
+variable {s : DataSet} {u : Pattern} {p : Other} {l : List Dig} {m j x y : Nat}
+theorem subtract {f : Rat} (e : (x : Rat)=f + (y : Rat)) (w : 0 ≤ f) :
+    ((x-y : Nat) : Rat)=f:=by
+  have k : y ≤ x:=by
+    apply Rat.natCast_le_natCast.mp
+    rw [e]
+    grind
+  have t : ((x-y : Nat) : Rat) + (y : Rat)=f + (y : Rat):=by
+    rw [← Rat.natCast_add,Nat.sub_add_cancel k,e]
+  grind
+theorem identity (s : DataSet) (m j : Nat) (l : List Dig) (u : Pattern) (p : Other) :
+  (casesFor s m j l u p : Rat) =
+   (space m j : Rat) * (law m j).prob (success s l u p):=by
+ induction l generalizing u p with
+ | nil =>
+  have z : success s [] u p=(allowed u p : Pair m j→ Prop):=by
+   funext w
+   simp [success]
+  rw [z,mass,casesFor]
+ | cons d l ih =>
+  rw [casesFor]
+  apply subtract _ (Rat.mul_nonneg Rat.natCast_nonneg ((law m j).nonneg _))
+  rw [ih,ih,reassign s d l u p,Rat.mul_add]
+theorem smaller (s : DataSet) (l : List Dig) (u : Pattern) (p : Other) (d : Dig)
+  (m j : Nat) :
+  casesFor s m j l (common u (s.own d)) (narrow p d.val (s.own d) (s.alt d)) ≤
+   casesFor s m j l u p:=by
+ apply Rat.natCast_le_natCast.mp
+ rw [identity,identity]
+ apply Rat.mul_le_mul_of_nonneg_left _ Rat.natCast_nonneg
+ exact (law m j).weak fun w q=>⟨((filter_entry w d).mp q.1).1,q.2⟩
+theorem cases_le (s : DataSet) (m j : Nat) (l : List Dig) (u : Pattern) (p : Other) :
+  casesFor s m j l u p ≤ space m j:=by
+ apply Rat.natCast_le_natCast.mp
+ rw [identity]
+ have a : (law m j).prob (success s l u p) ≤ 1:=by
+  apply Mean.upper
+  intro w
+  unfold ind
+  split <;> decide
+ exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_left a Rat.natCast_nonneg)
+  (by rw [Rat.mul_one]; exact Rat.le_refl)
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def step (s : DataSet) (d : Dig) :=
+ (bits (s.own d) rows,bits (s.alt d) rows,weight d)
+def order : Nat→ List Dig→ Prop
+ | k,[]=>k=6
+ | k,d::l=>k=d.val∧order (d.val+1) l
+def record (s : DataSet) (l : List Dig) (u : Pattern) (p : Other) :=
+ code (fun m j=>casesFor s m j l u p)
+theorem record_next (s : DataSet) (l : List Dig) (u : Pattern) (p : Other) (d : Dig) :
+  record s (d::l) u p=record s l u p -
+   record s l (common u (s.own d)) (narrow p d.val (s.own d) (s.alt d)):=by
+ exact (code_sub _ _ (smaller s l u p d)).symm
+theorem exact_profile (s : DataSet) (l : List Dig) (k : Nat) (o : order k l)
+  (u v : Pattern) (p : Other) (h : consistent k u v p) :
+  profile (l.map (step s)) (bits u rows) (bits v rows) (tally k p)=record s l u p:=by
+ induction l generalizing k u v p with
+ | nil =>
+  have eq : k=6:=o
+  subst k
+  rw [List.map_nil,profile,bit_total,atom_code]
+  exact code_eq _ _ (fun _ _ _ _=>rfl)
+ | cons d l ih =>
+  obtain ⟨eq,r⟩:=o
+  subst k
+  have next : consistent (d.val+1) u v p :=
+   fun e t=>h e (Nat.le_of_succ_le t)
+  have a:=ih _ r _ _ _ next
+  have b:=ih _ r _ _ _ (h.narrowed (s.own d) (s.alt d))
+  rw [tally_step d p u v h] at a
+  rw [tally_narrow] at b
+  rw [record_next,← a,← b]
+  rw [List.map_cons,step,profile,bit_total,bit_total,overlay,overlay]
+  rfl
+theorem masks_eq (g h : Fin 2) (x : Root) (d : Dig) :
+  masks g h x.val d=step (data g h x) d:=by
+ have a:=below_rk g g x d
+ have b:=below_rk g h x d
+ have force (n : Nat) (f : Nat → Nat) :
+     (@Nat.rec (fun _ ↦ Nat) 0 (fun j _ ↦ Nat.add (f j) 0) (Nat.add n 1)) = f n := rfl
+ simp only [step,data]
+ rw [← a,← b]
+ delta masks
+ simp only [force]
+ rfl
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def permit : Pattern:=fun _=>true
+def fresh : Other:=fun _=>permit
+def full:=List.finRange 6
+def totalFor (g h : Fin 2) (x : Root) (m j : Nat) :=
+ casesFor (data g h x) m j full permit fresh
+theorem done : order 0 full:=by
+ have z : full=[0,1,2,3,4,5]:=by decide
+ rw [z]
+ simp [order]
+ decide
+theorem first : consistent 0 permit permit fresh:=by
+ intro e _
+ unfold fresh group
+ split <;> rfl
+theorem no_past : tally 0 fresh=0:=by
+ have k (l : List Leaf) : sumOver l (fun _=>0)=0:=by
+  induction l with
+  | nil=>rfl
+  | cons _ _ ih =>
+   unfold sumOver at *
+   rw [List.map_cons,List.sum_cons,ih]
+ simpa only [tally,Nat.not_lt_zero,if_false] using k (List.finRange 63)
+theorem single (g h : Fin 2) (x : Root) :
+  value g h x.val=code (totalFor g h x):=by
+ have a : masks g h x.val=step (data g h x):=funext (masks_eq g h x)
+ have b : fixedBook.unit=bits permit rows:=fixed_verified.1
+ rw [value,a,b]
+ have z:=exact_profile (data g h x) _ _ done _ _ _ first
+ rw [no_past] at z
+ exact z
+def passes (g h : Fin 2) (x : Root) (m j : Nat) (w : Pair m j) :=
+ ∀ d,¬failure (data g h x) d w
+theorem exact_row (g h : Fin 2) (x : Root) (m j : Nat) :
+  (totalFor g h x m j : Rat) =
+   (space m j : Rat) * (law m j).prob (passes g h x m j):=by
+ rw [totalFor,identity]
+ have e : success (data g h x) full permit fresh=passes g h x m j:=by
+  funext w
+  simp [success,allowed,passes,full,fresh,permit,List.mem_finRange]
+ rw [e]
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+variable {A : Type} {m j : Nat}
+theorem empty_code (x n : Nat) : series x n (fun _=>0)=0:=by
+ induction n with
+ | zero=>rfl
+ | succ n ih=>simp only [series,ih,Nat.mul_zero,Nat.add_zero]
+theorem linear (l : List A) (f : A→ Nat→ Nat→ Nat) :
+  sumOver l (fun a=>code (f a))=code (fun i k=>sumOver l (fun a=>f a i k)):=by
+ induction l with
+ | nil=>simp only [sumOver,List.map_nil,List.sum_nil,code,empty_code]
+ | cons a l ih =>
+  simp only [sumOver,List.map_cons,List.sum_cons] at ih ⊢
+  rw [ih]
+  exact (code_add (f a) (fun i k=>(l.map (fun b=>f b i k)).sum)).symm
+theorem accumulated (g h : Fin 2) (n : Nat) :
+  seriesA g h 0 n=sumOver (List.range n) (value g h):=by
+ have a (f v : Nat→ Nat) (z : v 0=0)
+   (u : ∀ k,v (k+1)=v k + f (0+k)) : v n=sumOver (List.range n) f:=by
+  induction n with
+  | zero=>exact z
+  | succ n ih =>
+   unfold sumOver at *
+   rw [u,ih,List.range_succ,List.map_append,List.sum_append]
+   simp
+ exact a (value g h) (seriesA g h 0) (by rw [seriesA]) (fun k=>by rw [seriesA])
+def frequencies (g h : Fin 2) (m j : Nat):=sumOver rows (fun x=>totalFor g h x m j)
+theorem joint_code (g h : Fin 2) : seriesA g h 0 9306=code (frequencies g h):=by
+ have e (n : Nat) : List.range n=(List.finRange n).map Fin.val:=by
+   apply List.ext_getElem
+   · simp
+   intro i a b
+   simp
+ rw [accumulated,e]
+ have z : (fun i : Root=>value g h i.val) =
+     (fun i=>code (totalFor g h i)):=funext (single g h)
+ simp only [sumOver,List.map_map,Function.comp_def,z]
+ exact linear rows (totalFor g h)
+theorem bound (g h : Fin 2) (m j : Nat) :
+  frequencies g h m j ≤ 9306*space m j:=by
+ have e (l : List Root) : sumOver l (fun x=>totalFor g h x m j) ≤ l.length*space m j:=by
+  induction l with
+  | nil=>simp [sumOver]
+  | cons x l ih =>
+   unfold sumOver at *
+   rw [List.map_cons,List.sum_cons,List.length_cons,Nat.succ_mul,Nat.add_comm]
+   exact Nat.add_le_add ih (cases_le _ _ _ _ _ _)
+ have f:=e rows
+ rwa [show rows.length=9306 from List.length_finRange] at f
+def chance (g h : Fin 2) (m j : Nat) :=
+ rootMean.run (fun x=>(law m j).prob (passes g h x m j))
+theorem amount (g h : Fin 2) (m j : Nat) :
+  (frequencies g h m j : Rat)=((9306*space m j : Nat) : Rat) * chance g h m j:=by
+ rw [Rat.natCast_mul]
+ exact (distribution (by decide : 0 < 9306) _ _ _ (fun x=>(exact_row g h x m j).symm)).symm
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+def other (g : Fin 2) : Fin 2:=⟨1-g.val,by omega⟩
+def stored (g : Fin 2) :=
+ if g=0 then Sums.half00 + Sums.half01 else Sums.half10 + Sums.half11
+def schedule (g : Fin 2) : List Nat :=
+ if g=0 then [
+  0x0,0x70ad6ae686cb8,0x96444b4dabe0ca9,0x2281ce16c8319950,
+  0x83f8025cdc40d,0x4cb6163de53b8fa,0x1da6c9b4d5c81ec0,0x3da311966eae389b,
+  0x8ad5f0b92b9a15,0xeef2aa617b66cb5,0x3035caab5af3d2ea,0x51c00754b285c326,
+  0x1bd7f5deb97581e,0x193e51f477c2eeb1,0x3ef224fef9f06eb1,0x6095f4e2f00c27d8,
+  0x362b093e6ddf79c,0x22b6a31868241db6,0x4aef9049eda78c94,0x6c283e94369c6341,
+  0x55817b9c812f268,0x2b62e9809a5ff710,0x5510cec7a43aa075,0x75a44344c362b6f9,
+  0x78c47769ab901f8,0x3363d03dd78e4d16,0x5dde2b50d24624bc,0x7db14e3cdca08391,
+  0x9f360ad56423303,0x3ad2a6822815d802,0x65aa250d90a573b2,0x84b121f639fc427c]
+ else [
+  0x0,0x70ad6ae686cb8,0x96444b4dabe0ca9,0x2281ce16c8319950,
+  0x838c35c34f998,0x4cc49734017444d,0x1dac84565df87bde,0x3da935d2d1e2eee6,
+  0x8ae6acbab10583,0xef18ed990efa038,0x303d1b34987b5a09,0x51c76cc0d32fa7a1,
+  0x1bdf6a5185c9023,0x19413ce8b4a5d1ef,0x3ef9c372ba96be88,0x609d53513662daeb,
+  0x363a52faefce940,0x22b9a111fa939b92,0x4af7199192b98c62,0x6c2f4374731a2bef,
+  0x55992df3798a953,0x2b65c7559edaf177,0x551822845f47249b,0x75aae057baed82f0,
+  0x78e4bf25d56e72b,0x33667908e95b77bb,0x5de53ff945ec1526,0x7db78933dbea1b1a,
+  0x9f5ee99d08fa225,0x3ad514f72cfa1496,0x65b0fa176bda5766,0x84b705bfc75a7850]
+def quote64 (g : Fin 2) (i j : Nat) : Nat :=
+ if i < 4∧j < 8 then (schedule g).getD (i+4*j) (2^64) else 2^64
+theorem complete (g : Fin 2) :
+   stored g=code (frequencies g (other g)):=by
+ rw [← joint_code]
+ have z : g=0∨g=1:=by omega
+ rcases z with rfl | rfl
+ · exact (plus Sums.result00 Sums.result01).symm
+ · exact (plus Sums.result10 Sums.result11).symm
+theorem read_correct (g : Fin 2) (m j : Nat) (a : m < 4) (b : j < 8) :
+  get (stored g) m j=frequencies g (other g) m j:=by
+ rw [complete,unfold_code _ (bound _ _) _ _ a b]
+theorem tight :
+  ∀ (g : Fin 2) (m : Fin 4) (j : Fin 8),
+   get (stored g) m j * 2^64 ≤ quote64 g m j * (9306*space m j) ∧
+   quote64 g m j * (9306*space m j) <
+    get (stored g) m j * 2^64 + 9306*space m j∧quote64 g m j ≤ 2^64:=by
+ decide +kernel
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown.Volumes
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.G2.ClipBridge.Pop.Crown
+theorem grid_bound (g : Fin 2) (m j : Nat) :
+   frequencies g (other g) m j * 2^64 ≤ quote64 g m j * (9306*space m j) ∧
+     quote64 g m j ≤ 2^64:=by
+ by_cases k : m < 4∧j < 8
+ · have h:=tight g ⟨m,k.1⟩ ⟨j,k.2⟩
+   rw [← read_correct g m j k.1 k.2]
+   exact ⟨h.1,h.2.2⟩
+ · rw [quote64,if_neg k,Nat.mul_comm (2^64)]
+   exact ⟨Nat.mul_le_mul_right _ (bound _ _ _ _),Nat.le_refl _⟩
+theorem price (g : Fin 2) (m j : Nat) :
+  chance g (other g) m j * (2^64 : Rat) ≤ (quote64 g m j : Rat):=by
+ have a:=Rat.natCast_le_natCast.mpr (grid_bound g m j).1
+ have z : 0 < 9306 * space m j :=
+  Nat.mul_pos (by decide) (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)))
+ rw [Nat.mul_comm (quote64 g m j),Rat.natCast_mul,Rat.natCast_mul,amount,
+  Rat.mul_assoc,Rat.natCast_pow] at a
+ exact Rat.le_of_mul_le_mul_left a (Rat.natCast_pos.mpr z)
+theorem result :
+  (∀ (g : Fin 2) (m j : Nat),
+   chance g (other g) m j * (2^64 : Rat) ≤ (quote64 g m j : Rat) ∧
+   quote64 g m j ≤ 2^64) ∧
+  (∀ (g : Fin 2) (m : Fin 4) (j : Fin 8),
+   ((get (stored g) m j : Nat) : Rat) =
+    ((9306 * space m j : Nat) : Rat) * chance g (other g) m j ∧
+   quote64 g m j * (9306*space m j) <
+    get (stored g) m j * 2^64 + 9306*space m j) :=
+ ⟨fun g m j=>⟨price g m j,(grid_bound g m j).2⟩,fun g m j =>
+  ⟨by rw [read_correct g m j m.isLt j.isLt,amount],(tight g m j).2.1⟩⟩
+end
+end A156.G2.ClipBridge.Pop.Crown.Volumes
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+theorem xor_cancel (x y : Nat) : x ^^^ (x ^^^ y)=y:=by
+ rw [← Nat.xor_assoc,Nat.xor_self,Nat.zero_xor]
+theorem xor_test (x y : Nat) : x ^^^ y=0 ↔ x=y:=by
+ constructor
+ · intro h
+   simpa [h] using (xor_cancel x y)
+ · rintro rfl
+   exact Nat.xor_self _
+def encode (a b : Fin 64) (h : a ≠ b) : Leaf :=
+ ⟨63-(a.val ^^^ b.val),by
+  have v:=mt (xor_test a.val b.val).mp (mt Fin.ext h)
+  omega⟩
+def decode (a : Fin 64) (e : Leaf) : Fin 64 :=
+ ⟨a.val ^^^ (63-e.val),Nat.xor_lt_two_pow (n:=6) a.isLt (by omega)⟩
+theorem offset (a : Fin 64) (e : Leaf) : a.val ^^^ (decode a e).val=63-e.val :=
+ xor_cancel _ _
+theorem recover (a b : Fin 64) (h : a ≠ b) : decode a (encode a b h)=b:=by
+ have z : a.val ^^^ b.val < 64:=Nat.xor_lt_two_pow (n:=6) a.isLt b.isLt
+ have t : 63-(63-(a.val ^^^ b.val))=a.val ^^^ b.val:=by omega
+ apply Fin.ext
+ exact (congrArg (a.val ^^^ ·) t).trans (xor_cancel _ _)
+theorem high (a : Fin 64) (e : Leaf) (k : Nat) :
+  (decode a e).val / 2^k=a.val / 2^k ↔ 63-e.val < 2^k:=by
+ rw [eq_comm,← xor_test,← Nat.xor_div_two_pow,offset,Nat.div_eq_zero_iff]
+ simp
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+def parity (a : Fin 64) : Fin 2:=⟨a.val % 2,by omega⟩
+theorem levels : ∀ (e : Leaf) (d : Dig),
+  (63-e.val < 2^(6-d.val) ↔ d.val ≤ cut e) ∧
+  (63-e.val < 2^(5-d.val) ↔ d.val < cut e):=by decide +kernel
+theorem stem (a : Fin 64) (e : Leaf) (d : Dig) :
+  (decode a e).val / 2^(6-d.val)=a.val / 2^(6-d.val) ↔ d.val ≤ cut e :=
+ (high a e _).trans (levels e d).1
+theorem same_branch (a : Fin 64) (e : Leaf) (d : Dig) :
+  branch (decode a e) d.val=branch a d.val ↔ d.val < cut e :=
+ (high a e _).trans (levels e d).2
+theorem sibling (a : Fin 64) (e : Leaf) (d : Dig) :
+  window a d.val (decode a e) ↔ cut e=d.val:=by
+ rw [window,stem,ne_eq,same_branch]
+ omega
+theorem parity_same (a : Fin 64) (e : Leaf) :
+  parity (decode a e)=parity a ↔ flip e=false:=by
+ have t : (a.val % 2 ^ 1 ^^^ (decode a e).val % 2 ^ 1)=(63-e.val)%2:=by
+  rw [← Nat.xor_mod_two_pow,offset]
+ rw [eq_comm,Fin.ext_iff]
+ change a.val%2=(decode a e).val%2 ↔ _
+ rw [← xor_test,show 2=2^1 by decide,t]
+ simp only [Volumes.flip,beq_eq_false_iff_ne]
+ omega
+theorem color (a : Fin 64) (e : Leaf) :
+   parity (decode a e)=if flip e then other (parity a) else parity a:=by
+ have z:=parity_same a e
+ cases k : flip e
+ · exact z.mpr k
+ · have ne : parity (decode a e) ≠ parity a:=fun h=>by
+     have:=z.mp h
+     simp [k] at this
+   change parity (decode a e)=other (parity a)
+   apply Fin.ext
+   simp only [Volumes.other]
+   omega
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+inductive Kind where
+ | away
+ | exactLeaf
+ | nearLeaf (e : Leaf)
+def kind (t h : Mark) : Kind :=
+ if h.owner=t.owner then
+  if q : t.leaf=h.leaf then .exactLeaf else .nearLeaf (encode _ _ q)
+ else .away
+def lost (g : Fin 2) (x : Root) (d : Dig) : Kind→ Root→ Prop
+ | .away,_=>True
+ | .exactLeaf,y=>lt g g x d y
+ | .nearLeaf e,y=>miss (lt g g x d) (lt g (Volumes.other g) x d) e d.val y
+def offers (t h : Mark) (d : Dig) : Prop :=
+ h.owner=t.owner∧(window t.leaf d.val h.leaf ∨
+  branch h.leaf d.val=branch t.leaf d.val∧t.rootRank d.val ≤ h.rootRank d.val)
+theorem found {q : Nat} (t : Mark) (H : Tape q) (d : Dig) :
+    RootD H t d.val ↔ ∃ i,offers t (H i) d:=by
+  simp only [RootD,Occupied,offers,and_or_left,exists_or]
+theorem comparison (a : Fin 64) (e : Leaf) (x y : Root) (d : Dig) :
+  group (lt (parity a) (parity a) x d) (lt (parity a) (Volumes.other (parity a)) x d) e y ↔
+   rk (parity (decode a e)) y d.val < rk (parity a) x d.val:=by
+ unfold group
+ rw [color]
+ split <;> simp [lt]
+theorem opposite (a : Fin 64) (e : Leaf) (x y : Root) (d : Dig) :
+   lost (parity a) x d (.nearLeaf e) y ↔
+     ¬(window a d.val (decode a e) ∨
+       branch (decode a e) d.val=branch a d.val ∧
+         rk (parity a) x d.val ≤ rk (parity (decode a e)) y d.val):=by
+ rw [sibling,same_branch,lost,miss]
+ by_cases h : cut e < d.val
+ · simp [h,show cut e ≠ d.val by omega,show ¬d.val < cut e by omega]
+ by_cases t : cut e=d.val
+ · simp [t]
+ simp [h,t,comparison,show d.val < cut e by omega]
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+variable {p : Position} {q : Nat}
+theorem root_value (a : Path p) (w : Ink) (d : Dig) :
+  (write p a w).rootRank d.val=rk (parity (cursor a).leaf) w.1 d.val :=
+ frozen _ _ _
+theorem root_rank (t h : Mark) (x y : Root) (d : Dig)
+   (tx : t.rootRank d.val=rk (parity t.leaf) x d.val)
+   (hy : h.rootRank d.val=rk (parity h.leaf) y d.val) :
+   lost (parity t.leaf) x d (kind t h) y ↔ ¬offers t h d:=by
+ unfold kind offers
+ rw [tx,hy]
+ by_cases u : h.owner=t.owner
+ · rw [if_pos u,and_iff_right u]
+   by_cases v : t.leaf=h.leaf
+   · simp [v,lost,window,lt]
+   · rw [dif_neg v,opposite,recover]
+ · simp [u,lost]
+theorem see (a b : Path p) (w v : Ink) (d : Dig) :
+  lost (parity (cursor a).leaf) w.1 d (kind (cursor a) (cursor b)) v.1 ↔
+   ¬offers (write p a w) (write p b v) d :=
+ root_rank _ _ w.1 v.1 d (root_value a w d) (root_value b v d)
+def cover (g : Fin 2) (x : Root) (u : Fin q→ Kind) (y : Fin q→ Root) :=
+ ∀ d : Dig,¬∀ i,lost g x d (u i) (y i)
+theorem actual (a : Path p) (b : Fin q→ Path p) (w : Ink) (v : Fin q→ Ink) :
+  RootOK (fun i=>write p (b i) (v i)) (write p a w) ↔
+   cover (parity (cursor a).leaf) w.1 (fun i=>kind (cursor a) (cursor (b i)))
+    (fun i=>(v i).1):=by
+ have z (t : Mark) (H : Tape q) : RootOK H t ↔ ∀ d : Dig,RootD H t d.val :=
+  ⟨fun h d=>h _ d.isLt,fun h d hd=>h ⟨d,hd⟩⟩
+ rw [z,cover]
+ simp [found,see]
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+def like (e u : Leaf):=cut e=cut u∧Volumes.flip e=Volumes.flip u
+def size (e : Leaf):=quantity (cut e) (Volumes.flip e)
+def member (e : Leaf) : Kind→ Prop
+ | .nearLeaf u=>like e u
+ | _=>False
+theorem size_eq {e u : Leaf} (h : like e u) : size e=size u:=by
+  rw [size,h.1,h.2]
+  rfl
+theorem estimate : ∀ e : Leaf,0 < size e∧64 ≤ 4*size e*2^cut e:=by
+ decide +kernel
+def leaves:=List.finRange 63
+def sumLeaves (f : Leaf→ Rat):=ratSum (leaves.map f)
+def leafLaw:=uniform 63 (by decide)
+theorem sumLaw (f : Leaf→ Rat) : sumLeaves f=63*leafLaw.run f:=by
+ change sumLeaves f=63 * ((63 : Rat)⁻¹ * sumLeaves f)
+ rw [← Rat.mul_assoc,Rat.mul_inv_cancel _ (by decide),Rat.one_mul]
+theorem index_total (e : Leaf) :
+   sumLeaves (fun u=>ind (like e u))=(size e : Rat):=by
+ have a (l : List Leaf) : ratSum (l.map (fun u=>ind (like e u))) =
+     (Crown.count l (fun u=>decide (cut u=cut e) &&
+       (Volumes.flip u == Volumes.flip e)) : Rat):=by
+   induction l with
+   | nil=>rfl
+   | cons x l ih =>
+     simp only [List.map_cons,C4.ratSum,Crown.count,ih]
+     by_cases k : like e x
+     · simp [k,ind,k.1,k.2]
+     · have j : ¬(cut x=cut e∧Volumes.flip x=Volumes.flip e) :=
+         fun h=>k ⟨h.1.symm,h.2.symm⟩
+       simp [ind,k,j,Rat.zero_add]
+ exact a leaves
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+def Good (f : Kind→ Rat) : Prop:=0 ≤ f .away ∧
+  (∀ e,f .away ≤ f (.nearLeaf e)) ∧
+  ∀ e u,like e u→ f (.nearLeaf e)=f (.nearLeaf u)
+def gain (f : Kind→ Rat) (e : Leaf):=f (.nearLeaf e) - f .away
+def share (f : Kind→ Rat) (e : Leaf):=(size e : Rat)⁻¹ * gain f e
+theorem allocated (f : Kind→ Rat) (e : Leaf) :
+  (size e : Rat) * share f e=gain f e:=by
+ rw [share,← Rat.mul_assoc,Rat.mul_inv_cancel _
+  (Rat.ne_of_gt (Rat.natCast_pos.mpr (estimate e).1)),Rat.one_mul]
+theorem share_nn {f : Kind→ Rat} (g : Good f) (e : Leaf) : 0 ≤ share f e:=by
+  have h:=g.2.1 e
+  exact Rat.mul_nonneg (Rat.le_of_lt (unit_pos (estimate e).1)) (by unfold gain; grind)
+theorem charge {f : Kind→ Rat} (g : Good f) (u : Leaf) :
+    sumLeaves (fun e=>ind (like e u) * share f e)=gain f u:=by
+  have z (e : Leaf) : ind (like e u) * share f e=share f u * ind (like u e):=by
+    by_cases k : like e u
+    · have p : like u e:=⟨k.1.symm,k.2.symm⟩
+      simp [ind,k,p,share,gain,size_eq k,g.2.2 e u k,Rat.one_mul,Rat.mul_one]
+    · have p : ¬like u e:=fun h=>k ⟨h.1.symm,h.2.symm⟩
+      simp [ind,k,p,Rat.zero_mul,Rat.mul_zero]
+  simp only [sumLeaves,z,C4.ratSum_map_mul_left]
+  rw [Rat.mul_comm,← allocated f u]
+  exact congrArg (· * share f u) (index_total u)
+theorem distribute {f : Kind→ Rat} (g : Good f) (u : Kind) (z : u ≠ .exactLeaf) :
+    f u=f .away + sumLeaves (fun e=>ind (member e u) * share f e):=by
+  cases u with
+  | away =>
+    simp [member,ind,Rat.zero_mul,sumLaw,Mean.const,Rat.mul_zero,
+      Rat.add_zero]
+  | exactLeaf=>exact False.elim (z rfl)
+  | nearLeaf e =>
+    simp only [member,charge g,gain]
+    grind
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+variable {A : Type} {P : A→ Prop} {u : A→ Kind} {f : Kind→ Rat} {b v : Rat}
+theorem sum_scale (c : Rat) (F : Leaf→ Rat) :
+  sumLeaves (fun e=>c * F e)=c * sumLeaves F:=C4.ratSum_map_mul_left _ _ _
+theorem split_gain (mu : Mean A) (g : Good f) (a : ∀ x,P x→ u x ≠ .exactLeaf) :
+   mu.run (fun x=>ind (P x) * f (u x)) =
+     mu.prob P * f .away +
+       sumLeaves (fun e=>mu.prob (fun x=>P x∧member e (u x)) * share f e):=by
+ have z (x : A) : ind (P x) * f (u x)=ind (P x) * f .away +
+     sumLeaves (fun e=>ind (P x∧member e (u x)) * share f e):=by
+   simp only [ind_and,Rat.mul_assoc,sum_scale]
+   by_cases h : P x
+   · rw [← Rat.mul_add,← distribute g _ (a x h)]
+   · simp [ind,h,Rat.zero_mul,Rat.zero_add]
+ simp only [z,Mean.add,Mean.right,sumLeaves,mean_comm_ratSum,Mean.prob]
+structure Prices (mu : Mean A) (P : A→ Prop) (u : A→ Kind) (b v : Rat) : Prop where
+ exclude : ∀ x,P x→ u x ≠ .exactLeaf
+ mass : mu.prob P ≤ b
+ pieces : ∀ e,mu.prob (fun x=>P x∧member e (u x)) ≤ b * v * (size e : Rat)
+theorem limit (mu : Mean A) (h : Prices mu P u b v) (g : Good f) :
+  mu.run (fun x=>ind (P x) * f (u x)) ≤
+   b * f .away + b * v * sumLeaves (gain f):=by
+ rw [split_gain mu g h.exclude,← sum_scale]
+ have z:=Rat.mul_le_mul_of_nonneg_right h.mass g.1
+ have a : sumLeaves (fun e=>mu.prob (fun x=>P x∧member e (u x)) * share f e) ≤
+   sumLeaves (fun e=>b * v * gain f e):=by
+  apply C4.ratSum_map_le
+  intro e _
+  rw [← allocated f e,← Rat.mul_assoc]
+  exact Rat.mul_le_mul_of_nonneg_right (h.pieces e) (share_nn g e)
+ grind
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+def mixed (s : Rat) (f : Kind→ Rat):=(1-s)*f .away +
+  s*leafLaw.run (fun e=>f (.nearLeaf e))
+theorem gain_sum (f : Kind→ Rat) :
+  leafLaw.run (gain f) + f .away=leafLaw.run (fun e=>f (.nearLeaf e)):=by
+ rw [← leafLaw.const (f .away),← Mean.add]
+ apply Mean.cong
+ intro e
+ rw [gain,Rat.sub_add_cancel]
+theorem mix_eq (v : Rat) (f : Kind→ Rat) :
+  mixed (v*63) f=f .away + v*sumLeaves (gain f):=by
+ rw [mixed,← gain_sum,Rat.mul_add,sumLaw,← Rat.mul_assoc]
+ have z : (1-v*63)*f .away + v*63*f .away=f .away:=by
+  rw [← Rat.add_mul,Rat.sub_add_cancel,Rat.one_mul]
+ grind
+theorem weighted {A : Type} {mu : Mean A} {P : A→ Prop} {u : A→ Kind} {f : Kind→ Rat}
+    {b v : Rat} (h : Prices mu P u b v) (g : Good f) :
+    mu.run (fun x=>ind (P x) * f (u x)) ≤ b * mixed (v*63) f:=by
+  rw [mix_eq,Rat.mul_add,← Rat.mul_assoc]
+  exact limit mu h g
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+variable {A B : Type} {P : A→ Prop} {u : A→ Kind} {r : Rat}
+theorem union_bound (mu : Mean A) (l : List B) (Q : B→ A→ Prop) (w : B→ Rat)
+  (h : ∀ e,mu.prob (Q e) ≤ w e) :
+  mu.prob (fun x => ∃ e ∈ l,Q e x) ≤ ratSum (l.map w):=by
+ induction l with
+ | nil =>
+  rw [mu.empty _ (by simp),List.map_nil,C4.ratSum]
+  exact Rat.le_refl
+ | cons e l ih =>
+  have b : (fun x => ∃ t ∈ e::l,Q t x)=fun x=>Q e x ∨ ∃ t ∈ l,Q t x:=by
+   funext x
+   simp
+  rw [b,List.map_cons,C4.ratSum]
+  exact Rat.le_trans (mu.union _ _) (by have:=h e; grind)
+theorem group_bound (mu : Mean A) (e : Leaf)
+   (h : ∀ l,mu.prob (fun x=>P x∧u x = .nearLeaf l) ≤ r) :
+   mu.prob (fun x=>P x∧member e (u x)) ≤ r * (size e : Rat):=by
+ let Q:=fun (l : Leaf) x=>(P x∧u x = .nearLeaf l)∧like e l
+ have z (l : Leaf) : mu.prob (Q l) ≤ r * ind (like e l):=by
+   by_cases k : like e l
+   · simpa [Q,ind,k,Rat.mul_one] using h l
+   · rw [mu.empty _ (by simp [Q,k]),ind,if_neg k,Rat.mul_zero]
+     exact Rat.le_refl
+ rw [← index_total,← sum_scale]
+ refine Rat.le_trans (mu.weak ?_) (union_bound mu leaves Q _ z)
+ rintro x ⟨a,b⟩
+ cases k : u x with
+ | away | exactLeaf=>simp [k,member] at b
+ | nearLeaf l=>exact ⟨l,List.mem_finRange l,⟨a,k⟩,by simpa [k,member] using b⟩
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+variable {p : Position} {h t : Mark} {e : Leaf} {x : Path p}
+theorem exact_address : kind t h = .exactLeaf ↔ start h=start t:=by
+ have u : start h=start t ↔ h.owner=t.owner∧t.leaf=h.leaf:=by
+  rw [start,start,Fin.ext_iff]
+  omega
+ rw [u,kind]
+ split <;> simp_all
+def address (t : Mark) (e : Leaf):=64*t.owner + (decode t.leaf e).val
+theorem near_info (r : kind t h = .nearLeaf e) :
+  h.owner=t.owner∧h.leaf=decode t.leaf e:=by
+ unfold kind at r
+ split at r <;> try contradiction
+ rename_i a
+ split at r <;> try contradiction
+ rename_i b
+ cases r
+ exact ⟨a,(recover _ _ b).symm⟩
+theorem near_address (r : kind t h = .nearLeaf e) :
+  start h=address t e:=by
+ rw [start,(near_info r).1,(near_info r).2]
+ rfl
+theorem near_event (r : member e (kind t (cursor x))) :
+  rootEvent t (cut e) x:=by
+ cases k : kind t (cursor x) with
+ | away | exactLeaf=>simp [k,member] at r
+ | nearLeaf l =>
+  have u : like e l:=by simpa [k,member] using r
+  have b:=near_info k
+  refine ⟨b.1,?_⟩
+  rw [b.2,u.1]
+  exact (stem t.leaf l ⟨cut l,cut_lt l⟩).mpr (Nat.le_refl _)
+def inactive (t : Mark) (l : List Step) (x : Path p) :=
+ start (cursor x) ≠ start t∧holds l (cursor x)
+def classification (t : Mark) (x : Path p):=kind t (cursor x)
+theorem excludes {l : List Step} (a : inactive t l x) :
+    classification t x ≠ .exactLeaf:=mt exact_address.mp a.1
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+variable {p : Position} {t : Mark} {i y : Nat} {b : Fin 2} {l : List Step}
+def base (p : Position):=unit (owners p*64)
+theorem base_pos (p : Position) : 0 < base p :=
+ unit_pos (Nat.mul_pos (ownPos p) (by decide))
+theorem fixed (p : Position) (t : Mark) (a : legal 0 l)
+  (h : (traces p).prob (inactive t l) ≤ fee 0 l) :
+  Prices (traces p) (inactive t l) (classification t) (fee 0 l) (base p):=by
+ refine ⟨fun _ h=>excludes h,h,?_⟩
+ intro e
+ apply group_bound
+ intro u
+ rw [Rat.mul_comm]
+ exact Rat.le_trans ((traces p).weak fun x r =>
+  ⟨near_address r.2,r.1.2⟩) (raw_sequence p (address t u) a)
+theorem idle (p : Position) (t : Mark) :
+  Prices (traces p) (inactive t []) (classification t) 1 (base p):=by
+ apply fixed p t (l:=[]) trivial
+ apply Mean.upper
+ intro x
+ rw [fee,ind]
+ split <;> decide
+theorem side_price (a : 11 ≤ i) :
+  fee 0 (Excursion.contact i y b :: l)=sideFee i l:=by
+ simp only [fee,Step.price,Excursion.contact,hitFee,Nat.sub_zero,Nat.min_eq_right a,sideFee]
+theorem first_mass (p : Position) (h : t.owner < owners p) (v : i < 38)
+  (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+  (traces p).prob (inactive t (Excursion.contact i y b :: l)) ≤ sideFee i l :=
+ Rat.le_trans ((traces p).weak fun _ w=>w.2) (side_sequence p h v r b a)
+theorem late (p : Position) (h : t.owner < owners p) (v : i < 38)
+  (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) (z : 11 ≤ i) :
+  Prices (traces p) (inactive t (Excursion.contact i y b :: l))
+   (classification t) (sideFee i l) (base p):=by
+ rw [← side_price (y:=y) (b:=b) z]
+ apply fixed p t (l:=Excursion.contact i y b :: l) ⟨Nat.zero_le _,v,a⟩
+ rw [side_price z]
+ exact first_mass p h v r b a
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+theorem factor_unit {u d s : Nat} (h : 0 < u) (v : 64 ≤ 4*s*2^d) :
+    unit (u * 2^d) ≤ 4 * unit (u*64) * (s : Rat):=by
+  have a:=Rat.natCast_pos.mpr (Nat.mul_pos h (Nat.two_pow_pos d))
+  have b:=Rat.natCast_pos.mpr (Nat.mul_pos h (by decide : 0 < 64))
+  have k : u*64 ≤ (4*s)*(u*2^d):=by
+    rw [← Nat.mul_assoc,Nat.mul_comm (4*s),Nat.mul_assoc]
+    exact Nat.mul_le_mul_left _ v
+  have c:=Rat.natCast_le_natCast.mpr k
+  rw [Rat.natCast_mul (4*s),Rat.natCast_mul 4] at c
+  unfold unit
+  apply Rat.le_of_mul_le_mul_left _ b
+  rw [← Rat.mul_assoc,← Rat.mul_assoc,Rat.mul_comm _ 4,Rat.mul_assoc 4 _ _⁻¹,
+    Rat.mul_inv_cancel _ (Rat.ne_of_gt b),Rat.mul_one]
+  apply Rat.le_of_mul_le_mul_right _ a
+  rw [Rat.mul_assoc,Rat.inv_mul_cancel _ (Rat.ne_of_gt a),Rat.mul_one]
+  exact c
+theorem side_nonneg (i : Nat) (l : List Step) : 0 ≤ sideFee i l :=
+ Rat.le_of_lt (Rat.mul_pos (Rat.mul_pos (unit_pos (by decide)) (unit_pos (by decide)))
+   (fee_pos l (i+1)))
+theorem adjusted (p : Position) (e : Leaf) (i : Nat) (l : List Step) :
+  unit (owners p * 2^cut e) * sideFee i l ≤ sideFee i l * (4*base p) * (size e : Rat):=by
+ rw [Rat.mul_comm,Rat.mul_assoc]
+ exact Rat.mul_le_mul_of_nonneg_left (factor_unit (ownPos p) (estimate e).2)
+  (side_nonneg _ _)
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+variable {t : Mark} {i y : Nat} {l : List Step}
+theorem early_price (p : Position) (h : t.owner < owners p) (v : i < 38)
+  (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+  Prices (traces p) (inactive t (Excursion.contact i y b :: l))
+   (classification t) (sideFee i l) (4 * base p):=by
+ refine ⟨fun _ z=>excludes z,first_mass p h v r b a,?_⟩
+ intro e
+ have d:=Nat.le_of_lt (cut_lt e)
+ refine Rat.le_trans ((traces p).weak ?_)
+  (Rat.le_trans (prefix_sequence p d v r b a) (adjusted p e i l))
+ exact fun _ z=>⟨near_event z.2,z.1.2⟩
+theorem before (p : Position) (h : t.owner < owners p) (z : i < 5)
+   (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+   Prices (traces p) (inactive t (Excursion.contact i y b :: l))
+     (classification t) (sideFee i l) (base p):=by
+ refine ⟨fun _ k=>excludes k,first_mass p h (by omega) r b a,?_⟩
+ intro e
+ rw [Mean.empty]
+ · exact Rat.mul_nonneg (Rat.mul_nonneg (side_nonneg i l)
+     (Rat.le_of_lt (base_pos p))) Rat.natCast_nonneg
+ rintro x ⟨w,k⟩
+ exact no_first (by omega : i ≤ 4 + cut e) (Nat.le_of_lt (cut_lt e)) r
+   (near_event k) w.2
+def multiplier (i : Nat) : Rat:=if 5 ≤ i∧i ≤ 10 then 4 else 1
+theorem first_price (p : Position) (h : t.owner < owners p) (v : i < 38)
+   (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+   Prices (traces p) (inactive t (Excursion.contact i y b :: l))
+     (classification t) (sideFee i l) (multiplier i * base p):=by
+ unfold multiplier
+ split
+ · exact early_price p h v r b a
+ rw [Rat.one_mul]
+ by_cases z : i < 5
+ · exact before p h z r b a
+ · exact late p h v r b a (by omega)
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+section
+namespace A156.G2.ClipBridge.Pop.LeafPair
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+def bias (p : Position) (i : Nat):=multiplier i * base p * 63
+theorem prob (p : Position) (i : Nat) : 0 ≤ bias p i∧bias p i ≤ 1:=by
+ have u : owners p=16∨owners p=32∨owners p=64:=by
+  unfold owners arity
+  split <;> split <;> decide +kernel
+ unfold bias base multiplier
+ rcases u with a|a|a <;> rw [a] <;> split <;> decide +kernel
+theorem result :
+   (∀ (p : Position) (q : Nat) (a : Path p) (b : Fin q→ Path p)
+     (w : Ink) (v : Fin q→ Ink),
+     RootOK (fun i=>write p (b i) (v i)) (write p a w) ↔
+       cover (parity (cursor a).leaf) w.1 (fun i=>kind (cursor a) (cursor (b i)))
+         (fun i=>(v i).1)) ∧
+   (∀ (p : Position) (t : Mark) (f : Kind→ Rat),Good f→
+     (traces p).run (fun x=>ind (inactive t [] x) * f (classification t x)) ≤
+       mixed (base p * 63) f) ∧
+   (∀ (p : Position) (t : Mark) (i y : Nat) (b : Fin 2) (l : List Step)
+     (f : Kind→ Rat),t.owner < owners p→ i < 38→ Opposite y (t.site i)→
+     legal (i+1) l→ Good f→
+     (traces p).run (fun x=>ind (inactive t (Excursion.contact i y b :: l) x) *
+       f (classification t x)) ≤ sideFee i l * mixed (bias p i) f) :=
+ ⟨fun _ _ => actual,fun p t _ g => by simpa only [Rat.one_mul] using weighted (idle p t) g,
+   fun p _ _ _ b _ _ h v r a g=>weighted (first_price p h v r b a) g⟩
+end
+end A156.G2.ClipBridge.Pop.LeafPair
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+abbrev Mask:=Dig→ Prop
+abbrev Grid:=Nat→ Nat→ Rat
+def extend (g : Fin 2) (x : Root) (s : Mask) (k : Kind) (y : Root) : Mask :=
+ fun d=>s d∧lost g x d k y
+def doneAt (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) (z : Pair m j) :=
+ ∀ d,¬(s d∧Volumes.failure (data g (Volumes.other g) x) d z)
+def page (g : Fin 2) (x : Root) (s : Mask) : Grid :=
+ fun m j=>(Volumes.law m j).prob (doneAt g x s m j)
+def addOne (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) (k : Kind) :=
+ rootMean.run fun y=>page g x (extend g x s k y) m j
+theorem away (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) :
+  addOne g x s m j .away=page g x s m j:=by
+ have z (y : Root) : extend g x s .away y=s:=by funext d; simp [extend,lost]
+ simp only [addOne,z,Mean.const]
+theorem page_pos (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) : 0 ≤ page g x s m j :=
+ Mean.nonneg _ _
+theorem value_pos (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) (k : Kind) :
+  0 ≤ addOne g x s m j k:=by
+ rw [← rootMean.const 0]
+ exact rootMean.mono fun y=>page_pos g x (extend g x s k y) m j
+theorem increase (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) (k : Kind) :
+  page g x s m j ≤ addOne g x s m j k:=by
+ unfold addOne
+ rw [← rootMean.const (page g x s m j)]
+ apply Mean.mono
+ intro y
+ apply Mean.weak
+ exact fun _ h d b=>h d ⟨b.1.1,b.2⟩
+theorem effect (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) :
+   Good (addOne g x s m j):=by
+ refine ⟨value_pos _ _ _ _ _ _,fun e => ?_,fun e u h => ?_⟩
+ · rw [away]
+   exact increase _ _ _ _ _ _
+ · have a (y : Root) : extend g x s (.nearLeaf e) y=extend g x s (.nearLeaf u) y:=by
+     funext d
+     simp only [extend,lost,miss,group,h.1,h.2]
+   simp only [addOne,a]
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+variable {g : Fin 2} {x y : Root} {s : Mask} {m j : Nat}
+theorem succ1 (u : Fin m→ Root) (v : Fin j→ Relative) :
+  doneAt g x s (m+1) j (Fin.cases y u,v) ↔
+   doneAt g x (extend g x s .exactLeaf y) m j (u,v):=by
+ have a (f : Root→ Bool) : (∀ i,f (Fin.cases y u i)) ↔ f y ∧ ∀ i,f (u i):=by
+  rw [Fin.forall_fin_succ,Fin.cases_zero]
+  simp
+ simp only [doneAt,Volumes.failure,allowed,a,extend,lost,data,and_assoc]
+theorem succ2 (u : Fin m→ Root) (v : Fin j→ Relative) (e : Leaf) :
+  doneAt g x s m (j+1) (u,Fin.cases (e,y) v) ↔
+   doneAt g x (extend g x s (.nearLeaf e) y) m j (u,v):=by
+ apply forall_congr'
+ intro d
+ simp only [Volumes.failure,allowed,extend,lost,data]
+ rw [Fin.forall_fin_succ (n:=j)]
+ simp only [Fin.cases_zero,Fin.cases_succ,and_assoc,and_left_comm]
+theorem add_exact (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) :
+  addOne g x s m j .exactLeaf=page g x s (m+1) j:=by
+ simp only [addOne,page,Volumes.law,Mean.prob,joint,Mean.iid,Mean.bind,Mean.point,succ1]
+theorem add_near (g : Fin 2) (x : Root) (s : Mask) (m j : Nat) :
+  leafLaw.run (fun e=>addOne g x s m j (.nearLeaf e))=page g x s m (j+1):=by
+ have z (u : Fin m→ Root) (e : Relative) (v : Fin j→ Relative) :
+   doneAt g x s m (j+1) (u,Fin.cases e v) ↔
+    doneAt g x (extend g x s (.nearLeaf e.1) e.2) m j (u,v):=succ2 u v e.1
+ have f : Switch otherMean :=
+  Switch.joint (flip_uniform (by decide : 0 < 63)) (flip_uniform (by decide : 0 < 9306))
+ simp only [addOne,page,Volumes.law,Mean.prob,joint,Mean.iid,Mean.bind,Mean.point,z]
+ exact f (rootMean.iid m) (fun e u=>(otherMean.iid j).run fun v =>
+  ind (doneAt g x (extend g x s (.nearLeaf e.1) e.2) m j (u,v)))
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+inductive Band where
+ | skip
+ | exactLeaf
+ | relative (extra : Bool)
+def blend (p : Position) (z : Bool):=bias p (if z then 5 else 0)
+def hot (i : Nat):=decide (5 ≤ i∧i ≤ 10)
+theorem blend_active (p : Position) (i : Nat) : blend p (hot i)=bias p i:=by
+ by_cases h : 5 ≤ i∧i ≤ 10
+ · simp [blend,hot,h,bias,multiplier]
+ · simp [blend,hot,h,bias,multiplier]
+theorem blend_basic (p : Position) : blend p false=base p * 63:=by
+ change 1 * base p * 63=base p * 63
+ rw [Rat.one_mul]
+def average (p : Position) (a : Band) (f : Kind→ Rat) : Rat :=
+ match a with
+ | .skip=>f .away
+ | .exactLeaf=>f .exactLeaf
+ | .relative z=>mixed (blend p z) f
+def move (p : Position) (a : Band) (t : Grid) : Grid :=
+ fun m j=>match a with
+ | .skip=>t m j
+ | .exactLeaf=>t (m+1) j
+ | .relative z=>(1-blend p z)*t m j + blend p z*t m (j+1)
+theorem one_more (p : Position) (a : Band) (g : Fin 2) (x : Root)
+  (s : Mask) (m j : Nat) :
+  average p a (addOne g x s m j)=move p a (page g x s) m j:=by
+ cases a <;> simp only [average,mixed,away,add_exact,add_near,move]
+theorem move_le (p : Position) (a : Band) (v w : Grid) (h : ∀ m j,v m j ≤ w m j) :
+  ∀ m j,move p a v m j ≤ move p a w m j:=by
+ intro m j
+ cases a with
+ | skip | exactLeaf=>exact h _ _
+ | relative z =>
+  have k : 0 ≤ blend p z∧blend p z ≤ 1:=LeafPair.prob p _
+  have l:=Rat.mul_le_mul_of_nonneg_left (h m j) (show 0 ≤ 1-blend p z by grind)
+  have r:=Rat.mul_le_mul_of_nonneg_left (h m (j+1)) k.1
+  simp only [move]
+  grind
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+structure Ticket (p : Position) where
+ test : Path p→ Prop
+ bill : Rat
+ band : Band
+variable {p : Position} {t : Mark} {l : List Step} {s i y : Nat}
+structure Sound (t : Mark) (c : Ticket p) : Prop where
+ nonneg : 0 ≤ c.bill
+ apply : ∀ f,Good f→ 0 ≤ f .exactLeaf→
+  (traces p).run (fun x=>ind (c.test x) * f (classification t x)) ≤
+   c.bill * average p c.band f
+def idleSlot (p : Position) (t : Mark) : Ticket p :=
+ ⟨inactive t [],1,.relative false⟩
+def sideSlot (p : Position) (t : Mark) (i y : Nat) (b : Fin 2) (l : List Step) : Ticket p :=
+ ⟨inactive t (Excursion.contact i y b :: l),sideFee i l,.relative (hot i)⟩
+def startSlot (p : Position) (t : Mark) (s : Nat) (l : List Step) : Ticket p :=
+ ⟨fun x=>Excursion.raw s x∧holds l (cursor x),base p*fee 0 l,
+  if s=start t then .exactLeaf else .skip⟩
+theorem idle_valid (p : Position) (t : Mark) : Sound t (idleSlot p t):=by
+ refine ⟨by change (0 : Rat) ≤ 1; decide,fun f g _ => ?_⟩
+ simp only [idleSlot,average,blend_basic]
+ exact weighted (idle p t) g
+theorem side_valid (p : Position) (h : t.owner < owners p) (v : i < 38)
+  (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+  Sound t (sideSlot p t i y b l):=by
+ refine ⟨side_nonneg i l,fun f g _ => ?_⟩
+ simp only [sideSlot,average,blend_active]
+ exact weighted (first_price p h v r b a) g
+theorem alias (t h : Mark) (z : h.site 0=t.site 0) (n : start h ≠ start t) :
+  kind t h = .away:=by
+ have no : h.owner ≠ t.owner:=by
+  intro a
+  rw [h.start,t.start,a] at z
+  unfold start at n
+  omega
+ rw [kind,if_neg no]
+theorem initial (h t : Mark) (e : start h=s) (z : s%2053=start t%2053) :
+   kind t h=if s=start t then .exactLeaf else .away:=by
+ subst s
+ split
+ · exact exact_address.mpr (by assumption)
+ · exact alias _ _ (by rw [h.start,t.start]; exact z) (by assumption)
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+variable {p : Position} {t : Mark} {l : List Step} {s : Nat}
+theorem start_valid (p : Position) (t : Mark) (a : legal 0 l)
+   (z : s%2053=start t%2053) : Sound t (startSlot p t s l):=by
+ refine ⟨Rat.mul_nonneg (Rat.le_of_lt (base_pos p)) (Rat.le_of_lt (fee_pos l 0)),?_⟩
+ intro f g ge
+ let band:=(startSlot p t s l).band
+ have e (x : Path p) : ind ((startSlot p t s l).test x) * f (classification t x) =
+     ind ((startSlot p t s l).test x) * average p band f:=by
+   by_cases w : (startSlot p t s l).test x
+   · rw [classification,initial (cursor x) t w.1 z]
+     by_cases k : s=start t <;> simp [average,band,startSlot,k]
+   · simp [ind,w,Rat.zero_mul]
+ have nn : 0 ≤ average p band f:=by
+   unfold band startSlot
+   split
+   · exact ge
+   · exact g.1
+ simp only [e,Mean.right]
+ exact Rat.mul_le_mul_of_nonneg_right (raw_sequence p s a) nn
+abbrev Seat (p : Position):=Path p × Root
+def seatLaw (p : Position):=joint (traces p) rootMean
+theorem movable (p : Position) : Switch (seatLaw p) :=
+ Switch.joint (flip_traces p) (flip_uniform (by decide : 0 < 9306))
+def includeSeat (g : Fin 2) (x : Root) (t : Mark) (u : Seat p) (w : Mask) :=
+ extend g x w (classification t u.1) u.2
+theorem charge_one {c : Ticket p} (h : Sound t c) (g : Fin 2) (x : Root)
+    (w : Mask) (m j : Nat) :
+    (seatLaw p).run (fun u=>ind (c.test u.1) * page g x (includeSeat g x t u w) m j) ≤
+      c.bill * move p c.band (page g x w) m j:=by
+  rw [← one_more]
+  simp only [seatLaw,joint,Mean.bind,Mean.point,includeSeat,Mean.scale]
+  exact h.apply (addOne g x w m j) (effect g x w m j) (value_pos g x w m j _)
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+variable {p : Position} {q : Nat} {A : Type} {a : Band}
+theorem harvest (r : Rat) (u v : Rat) : r * (u*v)=u*(r*v):=by
+ rw [← Rat.mul_assoc,Rat.mul_comm r,Rat.mul_assoc]
+theorem move_scale (p : Position) (a : Band) (t : Grid) (c : Rat) (m j : Nat) :
+  move p a (fun k l=>c * t k l) m j=c * move p a t m j:=by
+ cases a with
+ | skip | exactLeaf=>rfl
+ | relative z =>
+  simp only [move]
+  rw [harvest _ c,harvest (blend p z) c,← Rat.mul_add]
+theorem move_mean (p : Position) (a : Band) (mu : Mean A)
+  (f : A→ Grid) (m j : Nat) :
+  move p a (fun k l=>mu.run (fun u=>f u k l)) m j =
+   mu.run (fun u=>move p a (f u) m j):=by
+ cases a <;> simp only [move,Mean.add,Mean.scale]
+theorem move_weight (p : Position) (a : Band) (mu : Mean A)
+  (c : A→ Rat) (f : A→ Grid) (m j : Nat) :
+  move p a (fun k l=>mu.run (fun u=>c u * f u k l)) m j =
+   mu.run (fun u=>c u * move p a (f u) m j):=by
+ rw [move_mean p a mu (fun u m j=>c u * f u m j)]
+ simp only [move_scale]
+def remaining (g : Fin 2) (x : Root) (t : Mark) (H : Fin q→ Seat p) : Mask :=
+ fun d => ∀ i,lost g x d (classification t (H i).1) (H i).2
+def comply (C : Fin q→ Ticket p) (H : Fin q→ Seat p) :=
+ ∀ i,(C i).test (H i).1
+def rest {B : Type} (C : Fin (q+1)→ B):=fun i : Fin q=>C i.succ
+theorem complies (C : Fin (q+1)→ Ticket p) (u : Seat p) (H : Fin q→ Seat p) :
+  comply C (Fin.cases u H) ↔ (C 0).test u.1∧comply (rest C) H:=by
+ rw [comply,Fin.forall_fin_succ,Fin.cases_zero]
+ simp only [rest,comply,Fin.cases_succ]
+theorem add_seat (g : Fin 2) (x : Root) (t : Mark) (u : Seat p) (H : Fin q→ Seat p) :
+  remaining g x t (Fin.cases u H)=includeSeat g x t u (remaining g x t H):=by
+ funext d
+ rw [remaining,Fin.forall_fin_succ,Fin.cases_zero]
+ simp only [includeSeat,extend,remaining,Fin.cases_succ,and_comm]
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+variable {p : Position} {q : Nat} {t : Mark}
+def roundFee (g : Fin 2) (x : Root) (t : Mark) (C : Fin q→ Ticket p) : Grid :=
+ fun m j=>((seatLaw p).iid q).run fun H=>ind (comply C H) *
+  page g x (remaining g x t H) m j
+def roundAvg (t : Mark) (C : Fin q→ Ticket p) : Grid :=
+ fun m j=>rootMean.run fun x=>roundFee (parity t.leaf) x t C m j
+theorem split_round (g : Fin 2) (x : Root) (t : Mark) (C : Fin (q+1)→ Ticket p)
+  (m j : Nat) :
+  roundFee g x t C m j=((seatLaw p).iid q).run fun H =>
+   ind (comply (rest C) H) * (seatLaw p).run (fun u=>ind ((C 0).test u.1) *
+    page g x (includeSeat g x t u (remaining g x t H)) m j):=by
+ simp only [roundFee,Mean.iid,Mean.bind,Mean.point,complies,add_seat,ind_and]
+ rw [movable p ((seatLaw p).iid q) (fun u H =>
+  (ind ((C 0).test u.1) * ind (comply (rest C) H)) *
+   page g x (includeSeat g x t u (remaining g x t H)) m j)]
+ apply Mean.cong
+ intro H
+ rw [← Mean.scale]
+ apply Mean.cong
+ intro u
+ rw [Rat.mul_comm _ (ind (comply (rest C) H)),Rat.mul_assoc]
+theorem round_le (g : Fin 2) (x : Root) (C : Fin (q+1)→ Ticket p)
+  (h : Sound t (C 0)) (m j : Nat) :
+  roundFee g x t C m j ≤ (C 0).bill *
+   move p (C 0).band (roundFee g x t (rest C)) m j:=by
+ rw [split_round]
+ unfold roundFee
+ rw [move_weight p (C 0).band _ _ (fun H=>page g x (remaining g x t H)),← Mean.scale]
+ apply Mean.mono
+ intro H
+ rw [harvest (C 0).bill]
+ exact Rat.mul_le_mul_of_nonneg_left (charge_one h _ _ _ _ _)
+  (by unfold ind; split <;> decide)
+theorem averaged (C : Fin (q+1)→ Ticket p) (h : Sound t (C 0)) (m j : Nat) :
+  roundAvg t C m j ≤ (C 0).bill * move p (C 0).band (roundAvg t (rest C)) m j:=by
+ unfold roundAvg
+ rw [move_mean p (C 0).band _ (fun x=>roundFee _ x _ (rest C)),← Mean.scale]
+ exact Mean.mono _ fun x=>round_le _ x C h m j
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+variable {p : Position} {q : Nat} {t : Mark}
+def curve (g : Fin 2) : Grid:=chance g (Volumes.other g)
+theorem empty_round (t : Mark) (C : Fin 0→ Ticket p) (m j : Nat) :
+  roundAvg t C m j=curve (parity t.leaf) m j:=by
+ have e (g : Fin 2) (x : Root) (z : Pair m j) (H : Fin 0→ Seat p) :
+   doneAt g x (remaining g x t H) m j z ↔ passes g (Volumes.other g) x m j z:=by
+  simp [doneAt,remaining,passes]
+ have a (H : Fin 0→ Seat p) : ind (comply C H)=1:=by simp [ind,comply]
+ simp only [roundAvg,roundFee,a,Rat.one_mul,page,Mean.prob,e,Mean.const,curve,chance]
+def shift (p : Position) : (n : Nat)→ (Fin n→ Band)→ Grid→ Grid
+ | 0,_,f=>f
+ | n+1,a,f=>move p (a 0) (shift p n (rest a) f)
+def amount (C : Fin q→ Ticket p):=product q (fun i=>(C i).bill)
+def schedule (C : Fin q→ Ticket p):=fun i=>(C i).band
+theorem amount_nn (C : Fin q→ Ticket p) (a : ∀ i,Sound t (C i)) :
+  0 ≤ amount C:=product_nonneg q _ fun i=>(a i).nonneg
+theorem comparison (C : Fin q→ Ticket p) (a : ∀ i,Sound t (C i))
+  (f : Grid) (h : ∀ m j,curve (parity t.leaf) m j ≤ f m j) :
+  ∀ m j,roundAvg t C m j ≤
+   amount C * shift p q (schedule C) f m j:=by
+ induction q with
+ | zero =>
+  intro m j
+  rw [empty_round,amount,product,shift,Rat.one_mul]
+  exact h m j
+ | succ q ih =>
+  intro m j
+  refine Rat.le_trans (averaged C (a 0) m j) ?_
+  have z:=move_le p (C 0).band _ _ (ih (rest C) (fun i=>a i.succ)) m j
+  rw [move_scale] at z
+  rw [amount,product,shift,Rat.mul_assoc]
+  exact Rat.mul_le_mul_of_nonneg_left z (a 0).nonneg
+def dyadic (g : Fin 2) : Grid:=fun m j=>(quote64 g m j : Rat) * unit (2^64)
+theorem step_bound (g : Fin 2) (m j : Nat) : curve g m j ≤ dyadic g m j:=by
+ have z : 0 < (2^64 : Rat):=by decide +kernel
+ unfold curve dyadic unit
+ rw [Rat.natCast_pow,show ((2 : Nat) : Rat)=2 from rfl]
+ apply Rat.le_of_mul_le_mul_right _ z
+ rw [Rat.mul_assoc,Rat.inv_mul_cancel _ (Rat.ne_of_gt z),Rat.mul_one]
+ exact Volumes.price g m j
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+section
+namespace A156.G2.ClipBridge.Pop.Parcel
+noncomputable section
+open scoped Classical
+open A156.Tail A156.Partition A156.Sampling
+open A156.G2.ClipBridge.Pop.Excursion
+open A156.G2.ClipBridge.Pop.Crown
+open A156.G2.ClipBridge.Pop.Crown.Volumes
+open A156.C4 (ratSum)
+open A156.G2.Lift (mean_comm_ratSum mean_comm_uniform)
+open A156.G2.ClipBridge.Pop.LeafPair
+variable {p : Position} {q : Nat}
+theorem page_zero (g : Fin 2) (x : Root) (s : Mask) :
+  page g x s 0 0=ind (∀ d,¬s d):=by
+ have h (v : Pair 0 0) : doneAt g x s 0 0 v ↔ ∀ d,¬s d:=by
+  simp [doneAt,Volumes.failure,allowed]
+ simp only [page,Mean.prob,h,Mean.const]
+def tests (C : Fin q→ Ticket p) (H : Fin q→ Path p) := ∀ i,(C i).test (H i)
+def answers (t : Mark) (H : Fin q→ Path p) (x : Root) (Y : Fin q→ Root) :=
+ cover (parity t.leaf) x (fun i=>classification t (H i)) Y
+def atRoot (t : Mark) (H : Fin q→ Path p) :=
+ rootMean.run fun x=>(rootMean.iid q).prob (answers t H x)
+def feeFor (t : Mark) (C : Fin q→ Ticket p) :=
+ ((traces p).iid q).run fun H=>ind (tests C H) * atRoot t H
+theorem fee_round (t : Mark) (C : Fin q→ Ticket p) :
+   feeFor t C=roundAvg t C 0 0:=by
+ have k : Switch rootMean:=flip_uniform (by decide : 0 < 9306)
+ unfold roundAvg roundFee
+ simp only [page_zero]
+ let f := fun (x : Root) (H : Fin q → Seat p) =>
+   ind (comply C H) * ind (∀ d,¬remaining (parity t.leaf) x t H d)
+ have h (x : Root) : ((seatLaw p).iid q).run (f x) =
+     ((traces p).iid q).run (fun H=>ind (tests C H) *
+       (rootMean.iid q).prob (answers t H x)):=by
+   rw [show seatLaw p=mix (traces p) rootMean Prod.mk from rfl,
+     batch (traces p) rootMean k Prod.mk]
+   apply Mean.cong
+   intro H
+   rw [Mean.prob,← Mean.scale (rootMean.iid q)]
+   rfl
+ change feeFor t C=rootMean.run (fun x=>((seatLaw p).iid q).run (f x))
+ simp only [h]
+ rw [k ((traces p).iid q)]
+ simp only [Mean.scale,feeFor,atRoot]
+end
+end A156.G2.ClipBridge.Pop.Parcel
+end
+end
+

@@ -15,13 +15,13 @@ private theorem rat_le_trans {a b c : Rat} (h1 : a ≤ b) (h2 : b ≤ c) : a ≤
 private theorem rat_lt_of_le_of_lt {a b c : Rat} (h1 : a ≤ b) (h2 : b < c) : a < c:=by grind
 private theorem rat_mul_zero_drop {a b x y : Rat} : a * 0 + b * 0 + x + y=x + y:=by grind
 private theorem rat_tail_reassoc (n u m f r p : Rat) :
-  (1 / 80) * ((n * (u / m)) / f * (r / p)) =
-  (n * u * r) / (p * 80 * f * m):=by
+  (1 / 67) * ((n * (u / m)) / f * (r / p)) =
+  (n * u * r) / (p * 67 * f * m):=by
  simp only [Rat.div_def,Rat.inv_mul_rev]
  grind
 private theorem rat_tail_mul_share (fp sl y a b p f y80 : Rat) :
-  (fp * sl / y) * (a * b / (p * 80 * f * y80)) =
-  (fp * sl * a * b) / (p * 80 * f * (y80 * y)):=by
+  (fp * sl / y) * (a * b / (p * 67 * f * y80)) =
+  (fp * sl * a * b) / (p * 67 * f * (y80 * y)):=by
  simp only [Rat.div_def,Rat.inv_mul_rev]
  grind
 private theorem rat_mul_add_le {z s x y b c : Rat}
@@ -444,7 +444,7 @@ theorem class_tail_sum_le (t : Tier) (u : Owner) {S : Rat}
     {f : Nat→ Rat} (hf : ∀ q,80 ≤ q→ q ≤ N_pad→ f q ≤ lastEdgeCap q) :
     sumIco (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * f q) 80 (N_pad + 1) ≤
     (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-      (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
+      (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
   have hYt_pos : (0 : Rat) < (t.massFloor : Rat):=Rat.natCast_pos.mpr (tier_massFloor_pos t)
   have hY2_pos : (0 : Rat) < (Y2 : Rat):=Rat.natCast_pos.mpr (by have:=frozen_params_ok; omega)
   have hS_pos : 0 < S:=by grind
@@ -528,9 +528,9 @@ theorem class_tail_sum_le (t : Tier) (u : Owner) {S : Rat}
   have htail := last_edge_tail_bound (N := N_pad) (by unfold N_pad; omega) hA_nn hp80
     (fun q _ _=>binomPMF_nonneg N_pad (by grind) (by grind) q) hstep hf
   have hA_eq :
-      (1 / 80) * A =
+      (1 / 67) * A =
       (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
     dsimp only [A]
     rw [Rat.natCast_mul,rat_natCast_pow (N_pad * u.slot) 80,Rat.natCast_mul,
         rat_mul_pow,rat_mul_pow,rat_div_pow]
@@ -550,7 +550,7 @@ theorem classExtraCharge_le (t : Tier) (u : Owner) {S : Rat} {eligPos : Nat}
     Z_A150 * (((u.fullPos * u.slot * natDot (rowSums u) (pricesTable t u) : Nat) : Rat) /
       (((2 ^ 420 : Nat) : Rat) * (t.massFloor : Rat))) +
     Z_A150 * (((u.fullPos * u.slot * (N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-      (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
+      (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
   rw [sumRange_split_two_eighty _ N_pad (by unfold N_pad; omega)]
   rw [hBase0,hBase1,rat_mul_zero_drop]
   have hY0_pos : (0 : Rat) < (Y0 : Rat):=Rat.natCast_pos.mpr Y0_pos
@@ -595,11 +595,11 @@ theorem classExtraCharge_le (t : Tier) (u : Owner) {S : Rat} {eligPos : Nat}
       ((eligPos : Rat) * (u.slot : Rat) / (Y0 : Rat)) *
         sumIco (fun q=>binomPMF N_pad ((u.slot : Rat) / S) q * extra q) 80 (N_pad + 1) ≤
       (((u.fullPos * u.slot * (N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
     have ht1:=class_tail_sum_le t u hS_lo hTail
     have hstep1:=rat_mul_le_mul_of_nonneg_left hshare_nn ht1
     have ht_rhs_nn : 0 ≤ (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80):=by
       rw [Rat.div_def]
       apply Rat.mul_nonneg Rat.natCast_nonneg
       apply rat_inv_nonneg_of_pos
@@ -612,9 +612,9 @@ theorem classExtraCharge_le (t : Tier) (u : Owner) {S : Rat} {eligPos : Nat}
     have hcomb :
         ((u.fullPos : Rat) * (u.slot : Rat) / (t.massFloor : Rat)) *
           ((((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-            (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80)) =
+            (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80)) =
         (((u.fullPos * u.slot * (N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-          (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
+          (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)):=by
       have hpow81 : (t.massFloor : Rat) ^ 81=(t.massFloor : Rat) ^ 80 * (t.massFloor : Rat) :=
         Rat.pow_succ (t.massFloor : Rat) 80
       rw [hpow81,
@@ -670,13 +670,13 @@ theorem totalExtraCharge_le_row (t : Tier) {S : Rat} {eligPos : Owner→ Nat}
   have htail_sum :
       Z_A150 * (((Owner.u16.fullPos * Owner.u16.slot *
         (N_pad * Owner.u16.slot) ^ 80 * exR .u16 t.idx : Nat) : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) +
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) +
       Z_A150 * (((Owner.u32.fullPos * Owner.u32.slot *
         (N_pad * Owner.u32.slot) ^ 80 * exR .u32 t.idx : Nat) : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) +
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) +
       Z_A150 * (((Owner.u64.fullPos * Owner.u64.slot *
         (N_pad * Owner.u64.slot) ^ 80 * exR .u64 t.idx : Nat) : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) =
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 81)) =
       tierTailBound t:=by
     unfold tierTailBound tierTailNum
     rw [Rat.natCast_add,Rat.natCast_add]
@@ -883,14 +883,14 @@ end A156.Rounds
 end
 section
 namespace A156.Digest
-abbrev B₁ : Nat:=38495658240
+abbrev B₁ : Nat:=44161809120
 abbrev B₂ : Nat:=19770609664
-abbrev B₃ : Nat:=1301467648
-abbrev Q₁ : Nat:=29949390
+abbrev B₃ : Nat:=570306048
+abbrev Q₁ : Nat:=26106754
 abbrev Q₂ : Nat:=29157459
-abbrev Q₃ : Nat:=885862592
-abbrev T : Nat:=121248
-abbrev K : Nat:=218816345459
+abbrev Q₃ : Nat:=2021583864
+abbrev T : Nat:=133219
+abbrev K : Nat:=396167158046
 abbrev J : Nat:=9719153
 structure Cell where
  r₁ : Fin B₁
@@ -915,12 +915,12 @@ def fill (c : Cell) (i : Index) : Limbs :=
  ⟨B₁ * (g / Q₃) + c.r₁.val,B₂ * (3 * i.2.val + c.trit.val) + c.r₂.val,
   B₃ * (g % Q₃) + c.r₃.val⟩
 theorem fill_accepted (c : Cell) (i : Index) : Accepted c (fill c i):=by
- have ik : i.1.val < 218816345459:=i.1.isLt
+ have ik : i.1.val < 396167158046:=i.1.isLt
  have ij : i.2.val < 9719153:=i.2.isLt
- have ic : c.carry.val < 121248:=c.carry.isLt
- have ia : c.r₁.val < 38495658240:=c.r₁.isLt
+ have ic : c.carry.val < 133219:=c.carry.isLt
+ have ia : c.r₁.val < 44161809120:=c.r₁.isLt
  have ib : c.r₂.val < 19770609664:=c.r₂.isLt
- have id : c.r₃.val < 1301467648:=c.r₃.isLt
+ have id : c.r₃.val < 570306048:=c.r₃.isLt
  unfold Accepted gate
  dsimp [fill,B₁,B₂,B₃,T,K,Q₁,Q₂,Q₃]
  omega
@@ -931,10 +931,10 @@ def toIndex (c : Cell) (x : Fiber c) : Index:=by
  refine (⟨gate x.val / T,?_⟩,⟨x.val.f₂ / B₂ / 3,?_⟩)
  all_goals dsimp [T,Q₂,J,K,B₂] at *; omega
 theorem index_fill (c : Cell) (i : Index) : toIndex c (toFiber c i)=i:=by
- have ic : c.carry.val < 121248:=c.carry.isLt
- have ia : c.r₁.val < 38495658240:=c.r₁.isLt
+ have ic : c.carry.val < 133219:=c.carry.isLt
+ have ia : c.r₁.val < 44161809120:=c.r₁.isLt
  have ib : c.r₂.val < 19770609664:=c.r₂.isLt
- have id : c.r₃.val < 1301467648:=c.r₃.isLt
+ have id : c.r₃.val < 570306048:=c.r₃.isLt
  apply Prod.ext <;> apply Fin.ext
  all_goals
   dsimp [toIndex,toFiber,gate,fill,B₁,B₂,B₃,T,Q₃]
@@ -1199,26 +1199,12 @@ def z : Rat:=0x12feb25a0b32f38b84f6d515ef42a0e4f7 / 4194304
 def Y0 : Rat:=2826625351680
 def Y1 : Rat:=2826571050756
 def Y2 : Rat:=2787157849860
-def ratio : Rat:=218816345459 / 240304369818
-def strike : Rat:=128 / 150 + 1 / 2^52
-def price : Rat:=1749268001 / 2^34
-def gs : Rat:=4967 / 100000
-def gw : Rat:=1 / 5
-def capMean : Rat :=
- ((big
-   [0x1b936bb13ebb1e92310760344227e7dca1fa2600d2,
-    0x3e6299d95935e4d2c175aec1143d81631b2047bbefd1d,
-    0x9dd04f9005a6d32bf3be2e895ca17feac062c8a5db610,
-    0x4e8463cf872cac1ad67c340350a085d0bbfa831d21957,
-    0x49d0c88cb10cfc96d545634ac88acf3bb08fddff95b06,
-    0x1ba0c399d70bf984a8099a1db930893088bb5bad5e207]) : Nat) /
- ((big
-   [0x5816ab1c023338bd1747005029efd5c7cf90409929,
-    0x58bc4422c26ece955aee4cbde60b9033da395ffe9ad23,
-    0x79f42dffc1ff65e53e8785cb38e9bae5e77fdac1957d5,
-    0x57d391a0afe21a877b2600abaa67a194cc600d9fa0292,
-    0x1fb04a7b817053a6a07df81ea187a0f1e12fd74dbbd61,
-    0x313b4f26d266499f4f05b9a71c8b255c0000000000000]) : Nat)
+def ratio : Rat:=307227631064673 / 370709541172568
+def strike : Rat:=128 / 176 + 1 / 2^52
+def price : Rat:=21625 / 100000
+def gs : Rat:=10166 / 100000
+def gw : Rat:=3472 / 10000
+def capMean : Rat:=582 / 1000
 def feeBase : Rat :=
  ((big
    [0x1b9390da0059b486eeae132359685ea1928d305625,
@@ -1234,85 +1220,9 @@ def feeBase : Rat :=
     0x57d391a0afe21a877b2600abaa67a194cc600d9fa0292,
     0x1fb04a7b817053a6a07df81ea187a0f1e12fd74dbbd61,
     0x313b4f26d266499f4f05b9a71c8b255c0000000000000]) : Nat)
-def ms : Rat :=
- (0xa0cf5532cb47b9e0b0670c9 : Nat) /
- (0x200000000000000000000000 : Nat)
-def mw : Rat :=
- (0x2c6c2de7d388d660b68359d : Nat) /
- (0x80000000000000000000000 : Nat)
-def loss : Rat :=
- ((big
-   [7,0x106fe74de71169d47a839e875a3822411eaf784cca50b,
-    0x65fa4fe8491f5c8839be8f2b498d2f92649181d974a3e,
-    0x7c83b83f0e454821461efa5fcd2b6a96e18c718a6b109,
-    0x2f64d4582d31afe6303ee2b1fe0b73535bcfd46f3a9b3,
-    0x70dc13f26edef96046c691d78e29483c5b274d9b115b9,
-    0x74540a605f3f72a48a3f1580951d06bebd4a264c55800,
-    0x9223a6059d429b5f00574a281aafb1c6967516606555f,
-    0x547f4eda18147d4bb05a0e675719f51a184d23234210d,
-    0x7794f9e64c88155d2ddd9d0f244567030c298f4520f45,
-    0x2f254866094ade899181c27dd020700824a78d6e99584,
-    0x27760e6f0017a4f16081cbdbc6ceecfba32a5f8e6f6c0,
-    0x43efa5f7c3fbdf902a1dda0de8bc79f0421f6b10c2403,
-    0x61bab54f6fed5fbfd2013cced1be04d4783ac2ec28049,
-    0x1c0cce2ca0368972e6617ce88f13f2717230f47ec197d,
-    0x3c65a65ee01d36cc16865343c5e8938925432554e0d8b,
-    0x462edbd18082b5aaae39608721e7ff6ce75b04628e2cf,
-    0x432a106dd055ed27ef07980ae5d900767a3cadf54daa7,
-    0x849b966e48556716e5825f74dc2e050e46384408c73ba,
-    0x566ea5b8a9c6a841adac583450a926348b2c71290999d,
-    0x4215def26f150067cce0e5841aefccf55d88a84f62270,
-    0x6cff03d427064752f4f4ed666fb28e161225fede39662,
-    0x58f4c684b9110c8a4e33a99b7e2e8bea42a6dd7a36788,
-    0x7e02ee002a44d1024d2977e959ea1c9d697b09d52fa92,
-    0x6f7dfc5ced51128961319b33185d4c7c48424e4af3b27,
-    0x3a4b16f739a4c8b497088b44a2717432b2a6725032d60,
-    0xa18d00f862b1b4fb9a66bee6dbcd635bfa44fa0e19d93,
-    0x837c2f637c7c7502c02c35eb75d36e4c27e5df7dadcda,
-    0xfb8fb167dd393304c7cb65e92f0a842e241287ed051c,
-    0xa6b17344039c4799d2380730a8546c95f8d127567c470,
-    0x21585c927caeb83b4becd8dcc0c72dd2b75366574f185,
-    0x958a6f1cb6a6200483d4b7d02428b0c05da989c020fe,
-    0x259e137d17ff93ed25dddbbfc826b8b35bd00c14b2c2d,
-    0x311378ede4c5bf2e01d9a43917ccb395992ad95352d14,
-    0xd9f22805ae8dc0ff099d8558772dd9e7184c872d28d,
-    0x6aaf844e7c55060edcc3668f821044afcd8194b530fd7]) : Nat) /
- ((big
-   [5071,0x4dc42647f36b1181df57320466b2a0dbedd99a9e417a,
-    0x9a6393ec1196913f6b5f5f3691e9f930afc0a345d73ae,
-    0x5344fad7f4e67c08e074c708d229c3bf5fbe9ed39a39e,
-    0x6c90ecaa850787fe12faf91f98f3d10a2769195875fdd,
-    0x8d50a326a89120ea82dd171d0e38164c2bdc1b50ccd6a,
-    0x628f588d4ff77565db716c9453b0f0dd31db3b227cca7,
-    0x822670ba5f10979173d28b31486c247c4db6f247aab47,
-    0x31eceb6976ae4e1e0c0f928149e91d6f2e1932a019762,
-    0x727ebe01e9f2e648bc03d1562a6f2f30994f3fb999aaa,
-    0x24d1928b53f2265768a148810db8ed31910bdb22bd84b,
-    0x59a6f57938705db41bd1fe8ac0ee09a8c712e95bf1910,
-    0x7a1d4c011c82c597850e1309f9fbceee435f9748b7031,
-    0x2efae2f531f37172f40c0b239da5aee4e9b2794d9fde0,
-    0x312ed44b9875ccc61f4d94fe0a3b479ded7dc4aa8636,
-    0xa2e5c838876b2edf3c83d4a66c12d1844a9b25dc5e310,
-    0x2dc66bf5dc8d90911c6f5c8cdf15845ec0bc945fae844,
-    0x219b123c73fd0b3b5b6fb08dc31f722f8b170349e98b1,
-    0x1f408be4cca9bc09b78f7e5a3175ad9a170e6c3199d0f,
-    0x1d7b7fa8e402d03b9ef4d86dfaee840ab01b0c1806dec,
-    0x5d756ebbb4f65b60d8c3292f33d3d2e221c6cfe90b001,
-    0x727effa2c1fd8ad673428192c25b05ea6e9522fae19cd,
-    0x8b80c6cddd3662a93c8847cd529bdf3d4d2e2d6c3e75e,
-    0x5998449acd9f58c076f8df8f2078fae227af8a8c308c2,
-    0x93bad145e76e5e1adbd53b17d318608f51681bb65ea45,
-    0x88aa4e176e62f67668397bbc7765022ae474f43f46551,
-    0x3f025cab4306c6e01a092dab8de3bb2d538f2687eb2c8,
-    0x3349e39aa3e6a126cf221315e57be783f64f464de5ab2,
-    0x656c1c0372906cfb7c8c2a393baa1002a1b55bb358bd7,
-    0x18c85505da0298be9dff3b51f490e31662b203ef6a52f,
-    0xa67240e75dc5877120ba865197f397c598702318d4278,
-    0x386000e14b2007480b275731de63020c30f0894ae50e1,
-    0x48e5667757484c3f2516c68e984cbfefa0b385be6f388,
-    0x946342702f9def9ec814e5076e712bc9bd5a545d65125,
-    0x181172dbf54f857c766bfdfc677f8a9d1f4339a7e9085,
-    0x5c89bd9cfce4f6a0bb4c3bad7d2ff04c0000000000000]) : Nat)
+def ms : Rat:=586 / 1000
+def mw : Rat:=112 / 100
+def loss : Rat:=3 / 1000
 def foreignHalf : Rat :=
  ((big
    [7140497177341,0x579209df9877188a2c0f4ab9e2c23ca1f4eb29e8213b3,
@@ -1465,12 +1375,12 @@ def large (g : Rat) : Rat :=
 def rate (g beta : Rat) : Rat :=
  add + factor * (strike + ratio*(price+g+loss) + hit + max (small g beta) (large g))
 theorem paid :
-  0 < hit∧hit < 7050000000000000/10^18 ∧
+  0 < hit∧hit < 6930000000000000/10^18 ∧
   2^173 * (2:Rat)^21 / (s*n)=2^174/(s*1050625) ∧
   raw mw gw Y2 < 5 * raw ms gs Y1∧ratio*(mw+gw) < 2*strike ∧
   small gs (2^21) > large gs:=by
  decide +kernel
-def alt : Rat:=4983 / 100000
+def alt : Rat:=gs
 end A156.Frozen
 end
 

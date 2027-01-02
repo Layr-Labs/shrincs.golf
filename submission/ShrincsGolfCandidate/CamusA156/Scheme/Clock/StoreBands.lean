@@ -1,8 +1,1988 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.EntryContract
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.DirectMeter
-import ShrincsGolfCandidate.CamusA156.Scheme.Clock.EntrySlice
+import ShrincsGolfCandidate.CamusA156.Scheme.Clock.EntryScan
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.LocalFlow
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 423dd0689eb0ef333837eab9d88e8c6f84ceb7767c2045f723ff78928b9c604b
-camus_math 120770 "s@x=%p6jEDLo8=U$Lyyc][yk|K8lQgn8H4#m^JxH[N5_D:*dHB@3JUQG:KYhVT#aM3;E<4&l:PH&n&#zs+wXOc;;[wQ$Nb>SdL@]TD)OU<sWVnKf!b%0=tI]0=tI[0RFsg^?c&eC9eX]Ank)Z*<6lyfrw_,e1,>[C%hyn,M*J>%.wREwE3rW?xK>)y!r^LJ6V;oS%<#UBG#G;nO]O[8PAv?iMc,Fc*s|NZ]fBi)@M2RKtjJ_vfN.KVNhq=3xcgIOHhO@A8h]DKPwLmP&(V=Bs@%7xaRr#V=+_k;2kM|mm7>=#BclS]6[l1SxidFL&?5]ouWtm*>h:T^MwlyDNHCq6&CLo(v2M9OEqM(c6&SWqOn&K!!r6(M?yc0jdumaQk!n7ie8Fk*=]RAX_H;fce7|*R,Fj,#rJ04Ly#Hw8L]nD@gqV5Qho9#N[928$)=[Ve?;::qPCiDeCBY+QPV>Z^+Dj>H:es[lrZRv.Q^mti.e]:t0gh0CKa+6d%+g@#R%*dy8Ys)LJ2KAEbb.Xa0h@M16F@[WjpER!L:T$CW8?P?[DE#Nl;h]]i(pbvCSv@:cm1]CRo]nwm>UC.Z4E?3%^^r>H,IuuqM+!7;ti8t71^3XOg%V1lm,hJ_@6(NCnx_[>R0@Cu.L2xiy94ExPi>Qzw|*Q>i(!lFo9za#iA_fWDwT_kZ*9$@Hq!&MQ]9g=*I3VoY|K5@?_LRKp@cRoquw$<z@*>YM6,NIcpc[ve^>&Rt.?_CD9<Ra,;z*vdqGVxRa3%4zmj)&o%AK7Ip6hoMDdLk^F<$s6LZcr:<jP[G<@(uESXoL?_E5q@^%5JE&@rgU$$e)Z8zdd%9Y>my][.nH|:+eOEw6|durmD0AuNX7q;5JH++t?Ti=^nnKHnf%c^=]z^($E:P.Nx$clvpf<T%Svy6*[&Zw)ZWunK+w|CgkPLKZCMgn;]F+#R]kR7H5v0&&CPs;P@RS=S=zE4VH:@K9#BfmadL5ZOCkfu0$eBG$D;]Lr>UqKLlKXg%(JXk]z.L?eJ8puQ)^MTrGd=*<To_3%&]]o@T!DJuc>;F+GWH]cyTymnK3n|bO*7&U1F1%t$*HeM.5$:(8jHX[GBY.(Om94KlqoWm,7cPj#W(]5VXbL7aiihpmBqjVHiiD3dty5mq_KCil4xFB.jN,Q_SbY5i|usgWQX!ehL)M2bQJVv1cP|qb33<b>UcqU>V10t^kh<<eS^[ez$NgLjlx2BA>A2M)@I#V$!ERm,1W3br@JlYsQosK&2D@%;N!D?k8#s]#79.$p[v%IHn6[TgykL,J1]1.Q06zAU1aJKtaPi4lkPnnT.(j;4cgxL(=v$SZnJ>CvjW&>15xt:OWu3:]+xzmuRgr>TCmduh6!eALc]@VQ+hSXpRS%Nm:1;Y[*eYNMrFc$OFIU(6iv^Et(qtCCfkmjSyjvfZ;jt@&_9ttTh.CB0Iqx(=hK9wG3q9X#):0GF@u%T<)15w4D6d)JA6_&_%e^26]8]2Yi83:R4w6QUd+Dx8tO$j?i!+Ynzx$r;fx56ptz@THUb1)Aw2D4VMK!UUmg_$8boFq#?Em+hXg$.CNLo0xmXHRVl|L&1=x<rpK0<;e9h6OT5PxIi!YfBPiJ,*L44cJK7h_HnkH^&X=@cBmeovq*(QgjJ|G3e<(n1e1;(!oPU$lWVf6M<jHaqo89^)inT0k=Ge9pmvZ7PQd@4Mqg,l2B<+v_D!PCC1r4y%_.(_KH9l%stImN5.C=$STz,@u+.J|Ee@ZIGS?k.Qcd+Ly!1vQ[h!.x?w!z_EG7kdcU5z4^3HwGu[Y_]fA..7Xaj6F0oOPHz)rxx$!qv2p#i]A1?vtZ0r#[w>X[Ov[57xk;b>T?CdZ>23lh<#RqRnm$LvkI@5+Sx;lI#eaH0o=v6afPqR;$9_!3q?pN:YC7+5aF.Xgt?&F<Y6QfYY|w$G_bHiw@lo,Vr?#Ow.CTqR>^dV[o(AQeLyYLU(<;>(Zl)Bo8+P,0.YN6B,Y,nE,o|]IP*bFgL=FC(?:yNje#pv07G:A)xd@O&<E,>#Ntow1Hv(kngG_4;+79NgrGREWp=.F.ReiS6?lBL_0PG1v2Q8$]=65@!a)lszwm:(n9,RNM|t|c1:5k[,WnSR0KFF6_Hjj:zVm;#d|]X=ezxlI7llaR*du@3x6s&Bs0<Cw^<,b4pc=f9JO[_Q1][f0y:OtH$IiP)p+r>R$|2:T>tdAaw7;L!=o4]$jh$Ddh!C+e1>ewTa3S(>9x>&%<5=x&!<Rf3ykU[mg;7lWzvT:omZNf(Ke9^DY^NUhC6+gK$%ivw<Z20P4FPTviIHZV@Bf=AVXu&)czsH(D(L>PdYg4RtSqJJNHo#_Y&z2Bbu&dq$hz6aFKXtlpZvyaUIBYa#XceV%;dv:C0jXH3u,,8d|JHBT?%yA_7VcNq>xQ_xPqQl@yt%@gI6_i&!8v.^zrLKl3k4bJ(vZX_hU6b0@PE(42YQ%pg@^nUp&UCSRo.%MgL1Fm<^yrmhl7jE!G4TfpYNsgYMEVbWdO]Pw_U*s7xK>5Oj*q2;>z^4z2n@WG|Q6]1awOZg07a>ScfaW1solk28AYKSYDhnS).bVHz%:)N#z?i#S*U#ctiGDOLE=z[X[!C+@Tc9J.s;y]K!m(x[^?,iEz.3P:3;yQ>3PT[GoGWy^QBU1&[8in*T0k!3U<Qm|P&QY5,Yrp101MlnE$5hC&[4=rqfN5<MS[kOZ.oQY3b0=..sgGGM,KT:$m(?GOMzsj|lTbx3:3lxS!YMmFAZi0LR&Gt_S%3TaDwKq]ET^Ct_?aKXo7YfIxKv,^P(bHR7yYNkPnu|@2jbQS4Q=%ivC]*e:Nv8L_P|K0A%dKjd5G+X8Yw$8;<)WoH6)&@e?AfU&Lll9QO8I@TINy*bOS+UxtNr,=am1pu2Hngns42f+#K?<OQl_rMoc59TO:|*J31(O+#LOlWDFX|,Q|Z%jvPoDT[0$n8qp|EG=GrEPk]MCvwFWw)]dfbuqEi,GpZo;hS$gTLj&#o3#Y?Zr]xc1UQDUA*>S4Kv;x(O8I&,X?.)6d?ZrP(KWAlSub^Mw?.eZHSptxH+c;qk4GG]o?xYB@I6=<r<@16nKUc,P7d.nXc^z7!x#1D4:2QRTL3QlK;.]o*LTnj=qd1s!>!KG5jT;1xuqv)uswm3|e#6%PD%qE=OW5<leOfC8[>[i+1F<dB4v8!xkD#*X_PxrK7:YRA>w%d)[^C+bQ.OlS1=)yzqzAC)JB6m+_&0MN)*I=FChV*#mK=In:H,nR7].C9>*$oiEji|7GcTk9nERhY=FQS)E_D9bkk?hrv^5q7q$SZ1SPK%Eq7@dKfPs(jbV51jO_>$qs;D$x)h:pCteEkRM2M1k;7s1%*Up<lv<!eFBU2gaUDCK=GVO>aASVb),BZ0,)!K?1Yq1FrRgSXB+6mOlQaD8ktpy;2JAcAf%hz5GLVfL!c>[^4rIDj5>HQ_Q;oP_akB>0c49)m*UK]f#epxwQm|4;Dg?pZ+pHa[57^uLaD3UzIuBQv<F0DTpN;GpUBP[c%<fVaz($5WK80nPNGQ?4mEp&XGVW_[]IUKHV4Af+sj[|s&rUQ4U.vgMvqhOw1<J<Hgv#hN|Ig$%=jL_RHt!@sxaCZgBoi&Ryj?AHAl?1bSNUz1P=P3OMOL3a55a!SJL^V)|0?o4Wd$T,08m#,+_e:;|8kb#&vlJ9Zc@#&RTV9^XB%7irHk9J]^N2|p^N(1RjHtOS)ilvum4a+Hw?=QcKrZQ5&AcKuA6BV]E#CFc:Ry8*BV..ic1:2O,Mm7cPeu=(5wBC@*rX>OdYS[J@Ru>RhV9c7l4;ttMAeO9;ZPz9+=,!;Uc3+xfir+wftrd#.9Zyp0],VQpjKVxu9owz%rwn$.IC7Pq=8p%MNnU%?]fqGg,oifjW$,IN3QhqDQN|&(m*|)5_!o1,+$),tXr(UID6mAvwLg]_d7C#_q9^8+7oyKR]sd89Ky(^y2(iH^Chx&h@TFy>VfFxi?J@[92EvOWzX415Sgt1xatyx)F%ti&fxyXfwoEmn5mgmA.UByOHhj@9P4kn.0mf&e5oWunq@0dN0FFrCBGZJSt98p0QPi$x:oDsxJ0Fc.0mjTP7MO<)ll(KGg;68tPBbq0?XO=iQ6fx;D<cp=6,hri>Ph(Q3Ya4Y)U&X+>?ssvtzro;o:>K$lJt3DEwp*&TxXl.b$).,$A!fV+j7]^V6Vs(iVLKc5B%)O#(fPBfCGY:jUj(n#.64i@shgDx$sp0Jom|0]v>hfNyHC<riXU=|mM8g61Ph?^P[S)Y+cgisnka:l>5.pj_4[CwNS?&JD&EWDDq2mw.(XbYC_5f|Y^eQx$A=O]7Gn)x*y!#USPjaIbR76NPBm2F7RaJo;191n&bsF*4%0(rH)a6WssZoFUwmL!G>#v|>T+f]lt8iZOP@Y3(8&<8^p$YdxY<gwbWWETJ(VT5mn$XcO6A60gSRCKq6|ZAKUfj2&q|ed_aE7nWbxi>BxZ4[KZEbr?go_#RzKik&]@0axTyhfYLf,dJl.v$taC8A@n%YdG59eUQv^,|i@5b0gw>+c(kvq3&4CQsII(a7[EGH7KpTs?25<vqG9oxs<shuSFx2kX_0T];(s7eh5JE2P?<e=LvK*?YQdWi2;k&rW6>Y#|$$c0$$w^dbvF0)zl?H,_s],:Zw_8#uNre[TiOLe+N$Hx1.tDjX+h8];aw_MBS38MW$@7v*[7X(vexl,_j+hEgy)O7eG1DWV@aj>43MY,NPL!<,Pnw*eU59N:H)5x#Bm2KmPx|U9tENgVT^EVE8fWfaKUg*.$m6g#82,lFJ2IZaxn$XFQ%HlfbS]=vmzb,uDtwfe_,wdc)Kmra3J#,g&f<RPz3Ec;LW9x=%*qF6#=^x$Lf!7k2qlfd!N]3oUyQFJqj:5Mf,XRr)o<;4K*oN2ycz1QsH;(M#]*gScuC+qaI*BB+)y72vJ^d5pPPFxEATFI.pDOn_hgW,ue&5g6]CW!8NWf^p?Ogn8O76X:$+HTJH?0?VULho$q2tLDmy,e]PGQrINrk;pxFIzH%[Ova(ZV!.y3m1$eAcmBHBL?(b55%uzejxaf^dcSMiPS(q#OXSKX6I!B12&_yw*U*#zViBepBw&2khC&?QL38>gJj%%7kU&Y=;!*Q$&]d,1a:gjogQOx<cB__WIa[HUOG#LoqAoO+X26(;f)8qm(ahjSR2kOSNJUQcd:Q5.EshJ;6)t3.?ntM:IXy3aWd=R_jU!?A0|BA.Ctk_MBNUm^^V0Ih[eIs6[.ZW:[w*(CAyq%6pNlOpJ)w|CwwLZEoS=k<dCZ3EBi?$1SVLurZ;UeDXFg+K0o6!n0JY7mX?Df_na2+!u9@bLaF@x[COQZQX(KLVpuh1O,0gMMN2ph)swe,Mw#mGT0k>a:6TcB(&V;C@iK#yUM]^|?hDFFX]J9_1R7e:g5z08;HIKUea93Uh<@*d<#M[qPavGqBC_&6&i5I@pjI6V)[jub8xiDT4pGB_s)I[b.;Psk%Y3]58?Y.5*jS[%9?nANNy*OxM+3[kk<zxcuVve7YgoXNzd>zpoobC;K6Il,xPmg=2@W=iD7N74R<vwWo<fwrYpa=rui0@GZpKS2<QDv^q19Y?pE[XA&0Wl7YF%dm^>%4_Q51vAi?eQU;Tvcp&45A,G0zJn^NFq%tI*O33L2U$6.|PcZ6RR0o4!tY(N+)NIutqhDqhNJ<C,RWIeqyORZDK9zUz2.Wa!;lPIcEHJo+$*s$25PLdWH2H]wlD:W5xmv;L4fo)UGl[MpwxL)A2eORX5aDD_J,:d3?;aUWvs:=oGwU_oED5nX1siR#j<5cIwa(0CAO[BvKgcHuDz7j1pelhDzxZ3Q;ub^5VpK>Zwxmlf$b6YQpj5Zj;*^]71rYUy1RXEC,k?c;u^8IKKqS6a?eXk!uIadx.l(xWFvI9V0[l:).YS^:C(%*en6:+=WOl)W+Cz&N4CW:h0e+::N%$@yQ8eU@SHa$9#dkJ.Jhn<P_tFYnyn1%TchQ2^(|.QSBCG[rtl?=!E_b8L(;EJxCxS#*:@.6E,UGmQ&rh)rDu(3xX1%9pV,pCq0LHh7D:ikViT<4S+Ei[eXV3Y;GYZ]DEu..x*<V9J:gOx+I3SwifWLvJ@k7XCGz,byPK*_g.Z7?Uiye3];l32F1LgiEac]Q%0j$B^:<n@Z0w?JMMdJF_pp^1@50ECr$sLp9_j7wDD*;w^4%Fy<Bb|@?R5Nm;GGaWoh^z891<lwzEl,W4PZeu>IHV8f3Qrm;N(K8t&jsu;O)$Xbu!uP^>;HBtC<7E1ib^@u3u_hE[tY+A8B9H8hvNZ7[u>wb_qSKO!mLVqzmJm5D:P0xRvDP1cSRHY(RQ5Vs7+v>qd)LYEq)htff[2?5YfK|6_9FOBM=<J3^_3Av.F=XhZWS|48;)TXV1%7+]D3+iy59w;f^pKo9)+CSyWC4%W6Su.NpsxvJ5$N<+JrsPs<pbuZ[[Srqb_>EfB0zu%^bmOE|?p:^aUeik$Z&oCU^PiV4NtbW0B*j6Q=S8jx_8r.LUduHs@[Nt$YV(:1cs]^fA8bt(mPw$BR3cT8RBi$UuO@:k.lZ1t#jv7(ADb)LLUNVK0zC)pSqmNwVX|YHcoS^yIC3c8B2fHDZr%&k#V1@^WmET7?]>J2ph0;noXyRZl79l@jn0ceoz?:rmuyQ5gNz_Bn[DnIgpCEW4YUXhJ&oO:GDSiUVO_@M8|+Kc&s8;JX=b&e5(,(P7Q&,JHpJZ!EQ&vqrisl(BRZ9$qxMO&l4RFIXN^1<il|L:%;%[%j0SE7mA@%OuWQ2+99NQA$Q$,7,>tXleB#kjbFjfQ_4#H@bNb&%9lX_2gP.T+0fb:@;;NB@JN3jBX,R8q9efDmaw9m64RJ#3>&Enxb?;AOYp#[Fcn8Xgc@!BgYI,R7IE^F@<q)Vna1Cdjl]>!dR_UhwTt,h&]aUQ>JdVrqEil;^PK(&fe:+f*8;1ODX7Zpu]*)<nRu%f>72%%As#b=?i2$c>_aD[)9I|mVK#OXG@Ae:0tc_kL:D$ar]8JpFa$;*R[c+L[sg5FkKj3Q+UIM;W@vEqcF]6>Dr4cs7w5bM+,:!um<f5|8)RVqQlVcx$x(2ey<:WL$(VQZL^N6>M[(S<YSP(VxU;u@wnlpm#*lBWAc&O#YMZeX%87i@KDWR#bI<b%@dQRf]TZ7m@f7K<&W6tJ+IF^NfWcf2%#^76@e:C+BQmh*[IzrUzD6^EcqMRd!]aS2aCRTOaTHlCHZ!zM:o.8[O<A8Wve>;W::CzaV1ePy@jnDFvOq=$PTxuH%ve)DUNjjG7sC:mc8)>(^K]pmq,E+6KKuW]tx_H58dGEPm+>_V!lg54n+l@U*7z!U=!h[>mS4N@xu0o_=^]+YE^deHs9KsV4aa<_gC:X;J.9zF.VNC+#wed*L5l[Yx%=2@Z#2_pwnut(UCm(NBy!Zxd*suI@3XbP07W4$!!$=!Ti953MP[>Pcw6g@qSO)J*g$;e+wPr1g2fI+1Scoc:R(9|2Y:Lp=&)ujHT>=kZ3ys7=iQcv&OP(6_^cuy?Fu9,da<=hoGyRvFSH(D7_yDb1t|jDFt0x!R?cvZ!fgbyioDUDw06^103g_a9[J8vP+xamFBOu:N,R<V5:4KED7sXrtn@3bM!Yn*Gdw4gTnU<fva$fg$,;YSQO;nGtNXi6LV_3S6dal^tF&Wz)lz6vvfT(%42;4QKbURVq<%gkIY+<y,W8g5c_dAM.wg1Obq#o+|.1btDUpy7?d!CG>^OAxOw,*qzdSxv$uNkGJkXny.T@%sDe6?cGE?iB)M+0E11tQm_qs|0g*d1d.jw0TF+UgiWQgL]tUN|uCsenIdsF:wAEAM,NG%V6v3g8@_Z,&r$>tdYQ,mu7tq,WHf0Q&A(VjxqR]$sZSJuLgqW#&YhAfngv4]R.8;NXeimu8K6[=HBiR7o(@A2$0m1ONY607w%he:90drT](YganM5n]#ZXj1:Ih%K(x%)Hm)h711@#xn9)[8AhKZvzzs4)NB&1In9HX.acP7P(r:Pp2<<!YuSetiZJ1a85;,*a=g?+*Zw];.cGlG5S&39I)tPoN2]2<(S;v@$N0?nqvx1RvqDPg^kjA=s@9iDxWMl@H7H]KS<Df_4Yl7vfhc7;Kdl(!u@xo5?bOvTAv[6v_sE@;XvZRi^h9fDW=VtC$]qDBA<>>ha4Y6@f14;=NNI;7<IF0sFCafjPu(asYdblhZ)%PJ7w>fI:737soqR<=H0s,).cQ+AFt<2,<[u7*sC!gb81VvS0>4)9_E|0riKYz9V_X%3_8Lwm%$RW,kA:[r[:gCBrulc<PE]f!?6qFz0QtFK,lT(|%b6fOMuQt5_+q(Gaa$?;NH|s(a:oCV*l(?C;^a.a1%g8>r#PP!>[.6IFcg4l@Q4zceuI)&=hVlaN#_Ii[a08XPJg7Yx5DK%9K@%e.hv0o)gs|XEfLQFDYf,@C?uxa535GzoNx80bM_;DVK!iCtwz_$!2<DSNz++|#]8:T]KF;kxgbW3L@n9?CJTh2TjIKVpfUOn7YWLJ[;,Ao9nXJW0ai%Tw1)K5Zjr$;4:F3i7Vz!Z5;Y]vh8DFM;bmj7r(IBY:9EY9uAC<*Usv9N4t@B8SHRJ*u+foU<w4kg@x>$l*(hqM;N^7[%qJG$)rpbMQQv!x*[zv4xC4u(o3=uNU+<9eO,rs&>fL=Y5Oq[L.wjP3xFa<]<Lcco#,e6Wb7yh=]UC_ODw5y7hcEa)S]B|0J=hB?BwAJU2U#Edr!O_H;NLIRA!]Yo%!#cjn06i>LgR2pugB;b<Nik4l[!JR6U:v|B1pXt?;<]8rtj%@u?xnPf<g46wH_V>%=<V:(L=Qp)aOkl0mK+L)P|O5k>d<@J(>woliHc&,BN<wg%EMO4gG2F8[5?gR6rW]tq9selteDtG]1M0lB,GM)>V$q8&c&PT;pQWt[VC_EGH!q#2qZpb&#nFN$KW@!%dvck>0pn>0ui<nFl^j^uHxO,zmH$E:qb$seG,u#>S);djFkXxZQbEC:YMHvCE*[JeHUA4IkFZc(GkoHH(4=kj5R0Yh629+VXm%$bPBrv2*K2oqhp.0mdcT]>oRNBNf4s1vQ5xeX:Cxt0LIpRSf2;ML?J5j&(IoB>gyBt1dNZqUdr[B8QVe(T9gV.gpfw5n3GA;g>P!<sCgNV!doz[*Hf)G=m$X39m:_G9ym8eNLcVi2&FW&zAYi#Xl[SVVO$x<*5nP$)Kh_;8UTtVW(i],nu9^DaYNTP|1,oB,2VrA2pSwg;8LfQUa$uiGVcZ;tev[(2Fo|(32<fbjaSH##Gdc.y%S1bkHdkx.zIg9ioP%%Gc|n)k:&ORvtzU;>rjAlIqZH[swU0h%WTc2nngby,&1RZ3yGcK<w=$D=nJ4;!!$KRh&F0.oFcfQ_r[_(;Q&ZPqJtTV$^;<(N7(K;gm:d=Y5Bkwj5;PjX8]7EsCp2m;XWQ,DRe+Rkxe.Li;l>#F<5n3zNsg=3Z):RQO5[=X$,04*$qP+K*|y4b>9$,8[eKlncc,JCt5$Y!RWX$_X*G]=rD%O588dxAar>9fv8BZ&D;O#?Kqyc<qpmK]aW7t$RxaR_8NaN(rIvK;UY0=1nH;aAucoJpVrjWwfWC(y#=Q]@NZHTP]e7(RJKIoOs[aBdOGgZZ>4znufe[%2?FEVHT*,V;:L)vJ37GMHyFtWU:ER5Vow6C2G2eU0pSS7H)ul[,WX;#uuYZ+uvcohz0CV0pbc,exv#HVt^=K1HhQ&FRs!A%1(jOW*uWGXnCR]e3j*rR5NlhC7;qx8OlXtRkEhuE&74DA.mvzPneoA7]=eiCk+#i>k09KS|At&onnQy&6q?_OXZ3$gbkQVKj<&<7rw,B&E*C^vJxRp;Sjr2pX_<|#fpNp<jO8R:^^l7ShCg&bxH>K264Scg[X>LnXK97ti9uRI^UY*jE:M^.>AMSaO++iOIMMAQu>>xoWVh>7l#C6%LxY0gXsb.RB,>vlV>I|Cz.Pr7:*zVj^k6Y58;wV*h>iX8H)eMdyN^wDAc)4BgzepPBlWz2y5ek2|7n!*TIlmtUstEvq><7a@%<aiJqoq8HpgxV!b4Q)uYfRCZZlYFM>:Xh2|ezjj[R6ctyii_:mF40,&seI0oLyk*8Q>O1)Ae4g#IV2%Ow<NI3FYG*,:dLNRS.,BzWm6uno867j_L5b)NSl.F48[1#;7afSQ>24:9e4bk]$bq[L9@!^*]?%,&RYK8vagQH_Z*bwn$t@.US.Qd*P?0]]IX_WD,D59]cFrzH!f4p:=.a2QHOJ%mBiGb>yGd^$U,H]z(Z=K*vKj@b^G_Im4+scyDfSPJAQm1WnP+$^Pgh6+eOfzIO2w%(Xs<XEh=[)Ug^t|d4C9htyA+QGn:^6cp,QA%sQV=R4(dM;G2_yiEtx<@Aa+wpKkJTi]2xedXDie@XYOR=8kgza;?6$#2X|PTF;Q5.=Sp?Oe7zHOgl:C*mis@kMn5[#z=>>?R$LC,hf[^DgYeMN@OhVgq8_>49Z;d^=bZlHqUY3Y@RxvFQSD$BU&,4Nc(a*2ROWeha(8Boo&jQ#4vxIHQ^o$pKI!klJi2h:Ay3;xtNQ,ynijFA6p#Q.21#M$]Q9*NZ%tv;E&3vQ<R3AiNe@ve>^H<l^XspvG[sng=cj+wuV#[]U5nucJaaF?M#B?N;eP0p,>>C9vrq>W.7EE=9=:M*v#ri=_.(Zsu.K?<<84Pm0C);j4d^3>K7!WL@>;H5@R:XC,hQ9)2;QaVH)Bj0=ISLWaRmGXzsX+]P6DEm55D]5)%M]#OtRY8QDTLcQq._oouyN^91T@<FU%55$)@vR]>IRO+Zs0Cz+wg:>@A:DfuaB^*[;lT>k=59ZXoc|?xLCnI[(T%wDEAwd3jH67hFc%9;KHyyR85+%nk.@jZReYdJhktyWck[x>V?2p%<:6m&OwdJae.;ETrzFtN1;QI=ul6.LIs%N6r5dcvejF_tl|NRWDy<eJl>s@F+PH..3ou?Jk>Ujut#QEtTynIBPk][uTI4kG5ghfKRRYn$+Dx;F0h<a<1U,r.B!aU4>aF07Z5wXV;^BM%s1:JA2Nk2$ke=!)ls3aNX[8HEeSUVOKLDB&(bp)ls67IPhalD^T[KWdP.[.$#SHPHE;8wMnnhUOUb.u14YFgxx>_c5=^,Mhc]GS7]]RNRJ,X,H54L2!w;q=&1|jEv&;EarG_Z:N$LuR.,2_Ca_g9:d#,wq1_Gbz,k0=LC?6RCT<#(bZ>c)?)J,K_?#SE4L+3mJNPU=.vUNO8r>yw6uK.7Cr^)EC?Ne9)@=hNW:!$qS7+]p=JloE),_h8YK3qLV=yODS[w!?[!5Q[Pq#*W9Z9d8u4uipvlygo,(9|j%VG0|%k7ddLx72wCHD:0Md>90jjA0Nu.xE!>PY5&g##o9uiQM%@MM2khN$P.hHDV#W^<GIH6?u@5>o#$f6o]ccXUE,!NNMo.j+qiuCS=pQp&t,l,(9&ykJ]4|v<JEA%=)xEIUA(MvHALRh9p|xL%#ItMH>lJRhMZxuT71+.>.R#(a4P^PzBsA+]H2QRtP[ZXoCVmA+u?t?P49$bM?KoY[:EC,n@.7h;==zMFM;5.S2:HEGod&95j5n)GJ2ss:8[%+cstMapE57F*xmdkO6t&_]cgTCEfIrheTO#4<Rz0uLwD;65Q3V]jDlFFuV#&+_E)x5P98:VcpHH_!7$f@F$5eT<v)VcJ=3clKdF6KQNV;Ll,!QPs$.Wp0L=4^0AKG:e#^zfD4V_]$TyIpN^7T8T%H<QLR;WQ|bpjOA8!$L:WSe%egKCt]Wt6[Oe2,;Q##rvH^SjxKydG<a)*FFcs<UCv@,!EXt&o!OhWzqzFM2$P0e^SGX]4J17mfe(BKQAHhP)_0Lq55eQzAHJ5w*!.zU=Dl:jMj)hRAN?Y7eqK(A+=CtY=SBOL_FO@_C%g,b)K1ZSC0e2rj3oWcUjWe5[V,7w9dhU#JHx^nQ&R^B>pQXP@]CO8|*sGhW_X5w&MH&LWBh0=Hnq[J9#DNWS@t%ObD@4?6pFWUW26t]a3hBYwE5j%vI56735G+5XjSRR!jYs6P5,GRgL3ZCw4UB(41^&THjw:<WauENK#aO.I6*N|6fPSb$FnF.0(NQQPJB1Nwg=61Sa<17,x13GmfF)3;vfx4$BQBX9:h1C$(=iftO|1O&ltdajp.@1$ZgmhWca|E5R[iyWWCRvLbg#%]JcNAfVGIYNT$EqbNiKByOiCG_?0.<9ojr_F,o%kfYBaSO288pf5y1@ST?F_J$cE%.@I5Q3XiriVdMFKrRy;>U[8BIR(<eVw>UE:fNQ)c!)d)ci:i0#ftM,Q;H5ihLG,Sq]Y[gqvp6](gf,udYIsX4jvel+HLxdL,hxzn1C^G]A1#d?Xy$L>K.d4hk.C5A(!HIPZYs!R7QE7$zNJ^RaL*_qgQ>*g_jDvdzB+*=YRCMjuU=JLMjp%593)YhNS,$Y((%Xy$5C1scmyM59:IT*L(wuCL(M>tYma8,Cp.3;REqhR.b3g.Ju17hMw=WaZWpUp6aH[1W#F4^XIDIsx0uR?]bP6|3CGmprKU:]bCHcb|i>Dcy?MveUB5rr*%DN!SU_2;8cCH$9;GOKbC)jVRZMi*nP6cX&6LwvoSSp8_b.tjUr.rRTC8Bz[ERI+y2H_o2lg4yq=oK0q(wYaqFNW;Er#&xcUc(cB:x<7@^^aQHpst<^KFG277Ub!q=0@ErC)2d;)!i>[Tz[*OpZ8#_EeBQ?9!173tb6w66l0UGQ.C$Ihg8bW3QXSQbm7ZC#7pii32LskI]VC0aEHg#<PZjRa_H3bJ:U+aZ1Kn]#Iw3F^VIXO&gqM_H)B)wFlLN.bxhC$[VJZG7$bxdK;%W=s(Y5gT$AU2J.nM*Cu4nCFv*9d?4Ij%TDPyMw4%@B&;l5($kBTBvOVAOMA=Qv9qrklS2?&pQ<3v#N%0n^.JJMh;o;4r84C3_w8mir,Hp5+8&Uny:F@t4^W(w5:gZs?:|a9jcb9#.JZb7jGemJ&p&J]m6_?pXeYzXO(lDqjL%5*87HJTV4ZgpqlH4Z0C*)K^?kqBeo:tCNNU%(i.IQAtcv>+N^^GkbW.T1r@aUuQhztRD;tO.*%1FHp^EIi%R=AS&5vZMuPWpjP$lV&j#E]p$YNrT8bTGazIdnS@UC5jDsDxd%W$WLp&[C+(CL!RMpw:r2&As&7njD<#PywU^rtc@UlgQk)66VlgYIsGz<[^nKYtKeyKVLlHVZJ_E3DdYumq2h9Ek&oBDoR]vY9?mpi^gY:Q%kA|M$<,)]Y4ht$vD]mAFND+KVTfZhA0e60pLJ=k@Tl.8LU^lFvR%z^CD54TG6FV*W[O9!&6pLE!:p0s&m#f)e0QQ><?+<s0=#j#6I6t?3<tMlR_TQ#GdD;bLzO&0IKnMJ>)VFa9px1Vs7|s0vKOfR)elCS4qM;v$r&Hhk9?Wlo?dH%ZgU,XUkll,lnvQO>ftE+Uc9R3o6&q6GvK.<*zj:K0W?KdwCUsMKu^5Qj=u+IzD<>kA9CO3%[sW7=w2uqiCp)i|qoU2h3xey4TnefILoUtefTQ?Uh$ztW.oW]Vxdy=wix5:_w>Y&V#FrsQ7,Y#O34g(a;^8<kQ_1oYx6y;YV.><j1BmFCsbTvR,lZ%AFQAA3>0(d?L+T2pu%78svv6RTl$UXFwW*9Hs))x9I,_clqEVGaHl.^&1e!4lqTd6cw]MX;rJ92O#P<]NST:enIM5eQ2EiFz7_sdlQAnWTk%6T9GJy8.u>@^#ir@U33:8*z|FZ1Cdzb1yA>,3LeuI9HKph6SR4<C(Qq5oLPQ%ILq^!S7M7JR!qVi_P17T7k)>Tlt>nr:;7DN0vN=8cGolP;7c4IaH#1U5oHMxW0y0lgp+tG:=UaL!Y_H(=?f&y432_Hg!|GbIDT8hOhDC!IZ69=nTyr!4$0Kfa*E4(m7;AOa@JS@6Nm52GmhY@o+7JhmrvgpFvd+V5@vloBx,>kL@j_,AT#NFKSGgdESW5ssBB*3UvsMp^*D|vFaOvfi,s0SFo67b:xf.iGJ?>2FU[zY1Qm.Ju7w|+63gSdUNP.O?]]+Wd26iRwsC1wxnv6EU;9K$%KYxOB5&)9$7Uxs8DAR7vr*|H,VZlw&w+dJa&;FAq4[IIIz<8>?zM2b6K)=AtMcg!;+ywgNerjwoYdy#$K:7Qbn@3(52JD4*fGdEvxaXT4gcZ,1hcDyf7<*=.DyCZ8LZ=?]9P,t+fFB18,;5R7(b28g]hKN8dO>XuV*y!LdU4VUCv2Z[Ao$+Fc=2$x%;]t:hE1Nt[7c_0[rjv+o>Q0S:@:7_jI_ZGjWrh#PVcg+=#R7neIeA=QKuXNu!jlj^c@]Xc3S)G<H[Rb_n3z)Xga>U@nU(M*fp2l%UM&87$Pdu]H?|QELwR$bTym=v7Fw7gHdK,I_a,EDk1@G?y.J4wVJtSF6RL)JViV3+S^A]HhDyTvC.Ij%3J(<8IukG<+XlLrg[P%[|T#R$$L%]Gw&a6lfMJO&y<s0[5%C^5JXg$W0qKFf)c]PTH&CSw[2tpKO*m#wHD.+Z.zH.8*2cp0bcjh<D1<xYp0l6VR]G;!piyN[,Vsd;$Z$_yPRZk=ipuP[k_$&0k5|lsLr**zNP4SF9J%1,bDls|T!2k%_BSd(|:[gzSxAOK1]%%)P7[V(K!9s3$h.T8g[w]NU?:WHC0XBw>1U0Y?e9;u1P^+pj)d?=qhv]3u,G@bv:<G3&g?$;>V=W:Ymfd@O*;o@5mq#aqr+V|4dYS1#!BcMdGyqwA|SiZLp:ku2#YO#O;09InUqjxarLej<BT#!1l>r,9IC_<%*GY4_mI5^1;xb95Um>w%k|_S[j.<FLVFx4j>ieL>W=T68[n=Syh@Qq$x,tyhQ_C(k_)gUEl;7MkfVR5RN+=ev;%k[glVve3nm!?*W=Vvi00@x>@@WsKj197uWLK>P[Xl+=l>XoY<1Vm8#*8b[(_YVNa?hBWNLE)E3cS,@uR2h+a#Xq$CbrFf*UM%_;lY]0%7F8AlNiQ.:kr&)Cg@s:C6T4R^k#G|uh;1|I?txp_tS&0p+xW<jhdmdK]GwKcQi0UDqZ7SZD1s$G;IdZ(Vs.,v?UiQ!nI(hj|YJ^jkmw7pCZ;wE<c#+&@:5R6XxP0CkB@_Zdv%Jn4d8$6maC;0|f=EE7[P>,605*EO0m1dVo3$NYGyjz+K@667!?g?N5w(4FvRsXbi8e%Pok*%ZlO6.V5bKryL+O#By7Qg3%q&(h&lWV6vy*XXtAB%VNf!s7OgxOzo@SBa_TL>Kx1RHDlGAe*=3=0J+H6]CE;$WMnvkcYE:?sHbz)[lCf=?AW^PwhXoJ&5w^N6E&k,hL><eM[Q(*0+qHC(]KSW!d;Dxe0HO5eb.kzE$bbAVv^g#1tFUVjXI[FN=8yGA4mZkkRYCdE&1#j99dNk?*$1I&T8<u+mUZE)R+s32B#f(MUiDgl_XYn[+pMeB4@mF+gf1wDa^5jEKL^0JL0Agmzx1$eUVutomFB;&,a)W,[01eEVG0Hu0%R8,K.1m0ZlRNvA*bBYaCFu(lI]tGN4w;9*<4AFtCZPA8e)|Uaa]:@ja^NUV@LGMF#_^,5sep2,44rl!4[WR:jFoPErT:m|L,g5<3sQb_bR[Ymm_?_UBH8n^R(9?sM4(4P00#Og+*|[R?$@vx<vq?Tr=MyESo7T]&<)*d[Y<e_c;|jRLkinuHGYoeX=&]Xa2f2C&)ERR&z_>+(vE4rvDGJ)rMkc7gsGDiVFn>C8qxjgvd=&volUM]$IfHZrEZ6ECx_*#DI(Ev@e,3mcMQ4o9ux|BI+]#Dvv.9s.,y,R88rcuL2BPj54b7KrKY3c#8X?MBtA#zj>Se#onYY%[q;1c&WDv33]&Ey@n4USF*N2bv<jWXgPpe_Pyuc+sOd@7?WMQ661Ws,WX$AOdG.>XZ70nVDhDJ95=Q8[loIRhT:V&zGjiEiXFtf9+?cG,6Vu:3b=AeK).cj.Z3BaEc07Ysq2e(Mq]+*s+m&kshbTQqxi)_yh3h6GmNA<__D5fsY_$ea$x><+wSZx*ZLBo_3pB%SMoqUkhqBFEl6=&b#>wp=[^B9Eq@l7Kn7k_B9Wg2sO*wW1(Jq:F5bZ]lqWAD)U?hpZYe(!($Z,EX<4xY_;SIOS(=M|Hsa:uKEC[QPj+w93iA!<j:gkZ^gnL8vj@g[Ns^;n,Di:K1*pFaEM<lD!s#!9hg[FV1if>rzqBn6[l0?mK?k)y6Sesqf(>=9$c.Ca<.kF8d17uM|mjyj%:vc5HR=*4u7Ep3Te6hN,eh5oriu6f#0!7u35)6A6[t7)p&0XoP[6#X!<=sj822h=E^cM@kR3KNM#X^LRfT9hQA!w3K224US<AfKY^4Qx,V&6$!9Q;g1:%7s<t!s]](,h)|O(N6Ju+cJGBP<]:@Kc6b$LGsr$T$R_PD*QH_(eff(@GVT^A,L4GB&pejxzaKKF8:Bstm_lYpIOu6TWVor1yk3.4]ofoxQ@A5cTGt$S|C|KSfg=^NXTKUa372r9qHbJeL0R[ltLG=Px]eNI#Oi8653g#?M)Jp=*=<u)LKN3a>g:G0o.dRVVTqX;8=V<XF#PoB0@MX7Eg^Oek|4B<4y!?aFp3gfT$R*2IA.Op5*g3Mw2[Jbds6X7u+76|j[:H9L1^ZwRB!Di|lz8VMt;r%Vrq!C=Nr!bT|DXs#N,h$BcjUn:=8f0r!=4[A#klcJfmr6<obCt!U;:XizYKu,^Y@3JpE62Eg&O<)yV+Pg<zoSF>aTu*#uAG]@iA^T%CNuU_+[D2&xLZadiDivSKWXG@qJj4k6%CmeYJbebB,@7c*2!f4=XO)TpNHz.GTj=Va2LQy>XgZ@M:>oz5168!lr8ifq32UI.)UKyH3PD,5brbCgbg5hji)1Y1y!L*>wuR+OUo(s+#rZ[:kXMdC;*zWo*TeCrD@h4N:kAMU%wMibj#$l=0jWX)H>9bvXC?&_n3.@Xmzfj4^45ePGJz8U]H3D7c*2)+c(kp.ebx=]*K<M)r0e*)7+H]e3tEGmrvBOiuN4GZYm&n+J]sG1nG!^>E;.AW&K!$A)o_S[3l43qiTTMgjvEjC^YoYowx_bAAR6oFWH4CCHIgJ0#Fg[UV,<$Fj*8oR)0FdKXWz]Y%X:P:QAc?Z&2!JJ$w@>X8Kdw1fdp6&IBm^h:c2t>>(2Kn(L:JXw2E+^#hgBPxKLP[RC7_@!%y;cp9dU6C@f@M06S6*=qa?cB5y;pt4Zv];25N:6]5Y003(+bNR1XKB4)|!ts]wo.B<&Yq]xC[Y0ESRpl^IJu=%TT:sfN67I.vG$Vw2M[Q?)<c7O#2@wz[[)3+=Zu0AV5btTT$JqAX))P*q44maBzPN=yV4^EQXu?wK$38GxvkOCevc1_s?O7tVYNJiu!&w%Aa).w+N(9)%YqNoJZKHW|[(zYiA?;U6[MvA]AWUI()Z1j[%8C*#5>+=U)m^f=Fo6Z)C8QSLwAMfm)S:d7dsK^nVoj)?V(F!R^ibIl*b8J;]vq3,lr6c|S^l2bXG(MP0!38n_cgmiYK!ilwB&HGn1]R&|lFXjJc9@9R6Y=]5U,=IpE(OOff*2|AoK0yyTEt6>+R_oT%y+K2)yj7foZkgy2vD8d2(QAETGad?0(t6OM?a0<*6qWH4Q+B9IbNTsa(Z[L6E8XxBg^rdR>O#j2Zl)bITyG#*5X;QKx2u;qL.gmeRhvKshiwD0Lv:J0Js8n_&K!2YTz@v7hA+xO*Ens%H;EO803sKZ)#6(R>st#MzF0d8<gs@Y]#CIqP_jOsFd5]61yTJYi5^+vO$gJ4Ma@BJ%3)$#L9xbS=M?;%Ul$#_IJt0l<E%)Z3(^V][VX<Uhsb$1?K5H70mMrwJn([.:D8rXfVOe#kW]4_mq%A%2$GtMx.cY(PWa+=YJ|NoI;Q;_7]_b+:0PgYx|W.O7hRX*u?US2B*bL&&%xpV?CCIS1;Z]CTU<7ml)bR5CM;V5B2&!tNExe>al58iwf&xn+q%7w:ceDnLlV;nA_^73^@PvZeIjU@Yi|+hP.|b;XHa5[.M)Nl#PQvn9*56<rm]d:R0aB8c8V%JV)CyB?EH5?&3Ri<?K:n5Lbdat:!dh8Tn>zHjO<h2v;ZuMhoztO8V$NQ!gSw8TA[x^%1kQZ>#0b!;#tFJ5)6yl:g@DmX3:%HD087X1xSM<uF%7cd&O:n..OQKc#T^3UA5xa<qEog5]Cu>Ba9v*;ca#4yP.6>;Zsqug,+[p+]Vobd)FgHcgQcVax%b_N.wprHR#8>R6rdSq#5kO^OrzI|ZBls|gtas|w#JKDb8T7@ko8peGuv=V]IVL1AV824R5#NW)CzJL8s_enPp4.E]3DRY]aC:*d;2cyN8y^1d)qn=xfX6u4>f+SG09.$Fw#6;P4+WW[tnal$J!J|#$RmDCerbCq5qGXGSskqVg!]zD0u][BE|d0<evs|@7ze?$zIDNVO&2Ysi.7RmZznznO@=LFL)#Xaf<FoKVUA=p]n!U?AINY#p].S|q?McpJqGCe!OZJCqaKUk=|8PAv?iM[uw!R]P(fir*w,xr=D"
+set_option autoImplicit false
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 24000
+section
+namespace A156.EntryReads
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.DirectMeter A156.Yukon
+open A156.Clock A156.Clock.Ratio A156.Clock.Local A156.Clock.Local.Data
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+namespace IvyLayerStoreBands
+inductive Tag
+ | preOut | postOut
+ | pInitT3 | pPre1 | pS6h | pS6l | pPre2 | pSd20
+ | bHead | bSd88 | bMul | bAddS6 | bMid1 | bSd80
+ | bMid2 | bLd80a | bMid3 | bLd88 | bIncT2 | bMid4 | bSd38 | bMid5
+ | bLdDig | bShrA7 | bMid6 | bAddS8 | bShrS2 | bMid7 | bT6 | bSd60 | bMid8
+ | u1T5 | u1S6 | u1Dec | u1Body | u1IncT5 | u1Sub | u1Br | u1End
+ | u2Ld80 | u2W | u2Ld60 | u2AddS9 | u2Dec | u2Body | u2IncS9 | u2Sub | u2Br
+ | fPre | fA0 | fMid1 | fShl | fShr | fMid2 | fZero | c1S6 | c1Jmp
+ | c1Mul | c1Add | c1Store | c1IncS6 | c1IncT3 | c1Br | c1Work
+ | c2Init1 | c2S6 | c2Jmp | c2Sub | c2Mul | c2Mid | c2Add | c2Store | c2IncS6 | c2Mid2 | c2Br | c2Work
+ | tMid1 | tLd20 | tMid2 | tLd80 | tHt | tMid3 | tLd38 | tTail | tLi4 | tBr
+ deriving DecidableEq,Repr
+private def markL1 (a : Nat) : Tag :=
+ bif a == 0x26cc then .pInitT3
+ else bif a ≤ 0x2710 then .pPre1
+ else bif a == 0x2714 then .pS6h
+ else bif a == 0x2718 then .pS6l
+ else bif a ≤ 0x2740 then .pPre2
+ else bif a == 0x2744 then .pSd20
+ else bif a ≤ 0x27b8 then .bHead
+ else bif a == 0x27bc then .bSd88
+ else bif a == 0x27c0 then .bMul
+ else bif a == 0x27c4 then .bAddS6
+ else bif a ≤ 0x27d4 then .bMid1
+ else bif a == 0x27d8 then .bSd80
+ else bif a ≤ 0x287c then .bMid2
+ else bif a == 0x2880 then .bLd80a
+ else bif a ≤ 0x2890 then .bMid3
+ else bif a == 0x2894 then .bLd88
+ else bif a == 0x2898 then .bIncT2
+ else bif a ≤ 0x2950 then .bMid4
+ else bif a == 0x2954 then .bSd38
+ else .bMid5
+private def markL2 (a : Nat) : Tag :=
+ bif a == 0x295c then .bLdDig
+ else bif a == 0x2960 then .bShrA7
+ else bif a ≤ 0x29a0 then .bMid6
+ else bif a == 0x29a4 then .bAddS8
+ else bif a == 0x29a8 then .bShrS2
+ else bif a ≤ 0x29f4 then .bMid7
+ else bif a == 0x29f8 then .bT6
+ else bif a == 0x29fc then .bSd60
+ else bif a ≤ 0x2a04 then .bMid8
+ else bif a == 0x2a08 then .u1T5
+ else bif a == 0x2a0c then .u1S6
+ else bif a == 0x2a10 then .u1Dec
+ else bif a ≤ 0x2a80 then .u1Body
+ else bif a == 0x2a84 then .u1IncT5
+ else bif a == 0x2a88 then .u1Sub
+ else bif a == 0x2a8c then .u1Br
+ else bif a ≤ 0x2a94 then .u1End
+ else bif a == 0x2a98 then .u2Ld80
+ else bif a == 0x2a9c then .u2W
+ else bif a == 0x2aa0 then .u2Ld60
+ else bif a == 0x2aa4 then .u2AddS9
+ else bif a == 0x2aa8 then .u2Dec
+ else bif a ≤ 0x2b18 then .u2Body
+ else bif a == 0x2b1c then .u2IncS9
+ else bif a == 0x2b20 then .u2Sub
+ else bif a == 0x2b24 then .u2Br
+ else bif a ≤ 0x2b2c then .fPre
+ else bif a == 0x2b30 then .fA0
+ else bif a == 0x2b34 then .fMid1
+ else bif a == 0x2b38 then .fShl
+ else .fShr
+private def markL3 (a : Nat) : Tag :=
+ bif a < 0x2b70 then .fMid2
+ else bif a ≤ 0x2b7c then .fZero
+ else bif a ≤ 0x2b8c then .fMid2
+ else bif a == 0x2b90 then .c1S6
+ else bif a == 0x2b94 then .c1Jmp
+ else bif a == 0x2b98 then .c1Mul
+ else bif a == 0x2b9c then .c1Add
+ else bif a ≤ 0x2ba8 then .c1Store
+ else bif a == 0x2bac then .c1IncS6
+ else bif a == 0x2bb0 then .c1IncT3
+ else bif a == 0x2bb4 then .c1Br
+ else bif a ≤ 0x2ca4 then .c1Work
+ else bif a == 0x2ca8 then .c2Init1
+ else bif a == 0x2cac then .c2S6
+ else bif a == 0x2cb0 then .c2Jmp
+ else bif a == 0x2cb4 then .c2Sub
+ else bif a == 0x2cb8 then .c2Mul
+ else bif a ≤ 0x2cc4 then .c2Mid
+ else bif a == 0x2cc8 then .c2Add
+ else bif a ≤ 0x2cd4 then .c2Store
+ else bif a == 0x2cd8 then .c2IncS6
+ else bif a ≤ 0x2ce0 then .c2Mid2
+ else bif a == 0x2ce4 then .c2Br
+ else .c2Work
+private def markL4 (a : Nat) : Tag :=
+ bif a ≤ 0x2fbc then .tMid1
+ else bif a == 0x2fc0 then .tLd20
+ else bif a ≤ 0x3090 then .tMid2
+ else bif a == 0x3094 then .tLd80
+ else bif a == 0x3098 then .tHt
+ else bif a ≤ 0x3270 then .tMid3
+ else bif a == 0x3274 then .tLd38
+ else bif a == 0x3278 then .tTail
+ else bif a ≤ 0x32e8 then .tMid3
+ else bif a == 0x32ec then .tLd38
+ else bif a ≤ 0x335c then .tTail
+ else bif a == 0x3360 then .tLi4
+ else .tBr
+def mark (p : Word) : Tag :=
+ let a:=p.toNat
+ bif (0x3368 ≤ a && a ≤ 0x34f8) || (0x1070 ≤ a && a ≤ 0x10b0) || a == 0x1008 || a == 0x100c then .postOut
+ else bif a < 0x26cc || 0x3364 < a then
+  (bif 0x3b0c ≤ a && a < 0x3b5c then .c2Work else bif 0x3b5c ≤ a && a < 0x3bc8 then .tMid1 else bif 0x3bc8 ≤ a && a < 0x3c58 then .fMid2 else .preOut)
+ else bif a ≤ 0x2958 then markL1 a
+ else bif a ≤ 0x2b3c then markL2 a
+ else bif a ≤ 0x2e20 then markL3 a
+ else markL4 a
+private def noStore (_ : StoreKind) (_ : Reg) (_ : Word) : Bool:=false
+private def allStore (_ : StoreKind) (_ : Reg) (_ : Word) : Bool:=true
+private def safeLayerStore (k : StoreKind) (rs1 : Reg) (off : Word) : Bool :=
+ (k == .d && rs1 == .x2 &&
+   (off == word 0x10 || off == word 0x18 || off == word 0x28 || off == word 0x30 ||
+    off == word 0x40 || off == word 0x48 || off == word 0x50 || off == word 0x58 ||
+    off == word 0x68 || off == word 0x70 || off == word 0x90 || off == word 0x98 ||
+    off == word 0xa0)) ||
+ (rs1 == .x13 &&
+   (off.toNat ≤ 0x290 ||
+    off == signExtend12 (BitVec.ofNat 12 (4096 - 8)) ||
+    off == signExtend12 (BitVec.ofNat 12 (4096 - 16))))
+private def u1Store (k : StoreKind) (rs1 : Reg) (off : Word) : Bool :=
+ (k == .b && rs1 == .x30 && off == 0) || safeLayerStore k rs1 off
+private def u2Store (k : StoreKind) (rs1 : Reg) (off : Word) : Bool :=
+ (k == .b && rs1 == .x25 && off == 0) || safeLayerStore k rs1 off
+private def a1ZeroStore (k : StoreKind) (rs1 : Reg) (off : Word) : Bool :=
+ k == .d && rs1 == .x11 && (off == 0 || off == 8 || off == 16)
+private def a5TripleStore (k : StoreKind) (rs1 : Reg) (off : Word) : Bool :=
+ k == .d && rs1 == .x15 && (off == 0 || off == 8 || off == 16)
+def rule : Tag→ MRule Tag
+ | .preOut => .pass [] allStore true [.preOut,.postOut,.pInitT3]
+ | .postOut => .pass [] allStore true [.postOut]
+ | .pInitT3 => .alu .x28 .add (.reg .x0) (.imm 0) .pPre1
+ | .pPre1 => .pass [.x28] safeLayerStore false [.pPre1,.pS6h]
+ | .pS6h => .alu .x10 .add (.imm (luiVal (BitVec.ofNat 20 0xfbd))) (.imm 0) .pS6l
+ | .pS6l => .alu .x22 .add (.reg .x10) (.imm (signExtend12 (BitVec.ofNat 12 0x768))) .pPre2
+ | .pPre2 => .pass [.x22,.x28] safeLayerStore false [.pPre2,.pSd20]
+ | .pSd20 => .store .d .x2 .x22 (word 0x20) .bHead
+ | .bHead => .pass [.x22,.x28] safeLayerStore true [.bHead,.bSd88]
+ | .bSd88 => .store .d .x2 .x28 (word 0x88) .bMul
+ | .bMul => .alu .x10 .mul (.reg .x28) (.reg .x20) .bAddS6
+ | .bAddS6 => .alu .x22 .add (.reg .x22) (.reg .x10) .bMid1
+ | .bMid1 => .pass [.x22] safeLayerStore false [.bMid1,.bSd80]
+ | .bSd80 => .store .d .x2 .x22 (word 0x80) .bMid2
+ | .bMid2 => .pass [] safeLayerStore false [.bMid2,.bLd80a]
+ | .bLd80a => .load .d .x30 .x2 (word 0x80) .bMid3
+ | .bMid3 => .pass [.x30] safeLayerStore false [.bMid3,.bLd88,.postOut]
+ | .bLd88 => .load .d .x17 .x2 (word 0x88) .bIncT2
+ | .bIncT2 => .alu .x7 .add (.reg .x17) (.imm 1) .bMid4
+ | .bMid4 => .pass [.x7,.x30] safeLayerStore false [.bMid4,.bSd38,.postOut]
+ | .bSd38 => .store .d .x2 .x7 (word 0x38) .bMid5
+ | .bMid5 => .pass [.x30] safeLayerStore false [.bLdDig]
+ | .bLdDig => .load .wu .x24 .x30 (word 4) .bShrA7
+ | .bShrA7 => .alu .x17 .srl (.reg .x24) (.imm 1) .bMid6
+ | .bMid6 => .pass [.x17,.x24,.x30] safeLayerStore false [.bMid6,.bAddS8,.postOut]
+ | .bAddS8 => .alu .x11 (.w .add) (.reg .x24) (.imm 1) .bShrS2
+ | .bShrS2 => .alu .x18 (.w .srl) (.reg .x11) (.imm 1) .bMid7
+ | .bMid7 => .pass [.x17,.x18,.x24,.x30] safeLayerStore false [.bMid7,.bT6]
+ | .bT6 => .alu .x31 .add (.reg .x2) (.imm (signExtend12 (BitVec.ofNat 12 0xaa))) .bSd60
+ | .bSd60 => .store .d .x2 .x18 (word 0x60) .bMid8
+ | .bMid8 => .pass [.x17,.x18,.x24,.x30,.x31] safeLayerStore false [.bMid8,.u1T5,.u1End]
+ | .u1T5 => .alu .x30 .add (.reg .x2) (.imm (signExtend12 (BitVec.ofNat 12 0xaa))) .u1S6
+ | .u1S6 => .alu .x22 .add (.reg .x18) (.imm 0) .u1Dec
+ | .u1Dec => .alu .x22 (.w .add) (.reg .x22) (.imm (signExtend12 (BitVec.ofNat 12 (4096 - 1)))) .u1Body
+ | .u1Body => .pass [.x17,.x22,.x24,.x30,.x31] u1Store false [.u1Body,.u1IncT5,.postOut]
+ | .u1IncT5 => .alu .x30 .add (.reg .x30) (.imm 1) .u1Sub
+ | .u1Sub => .pass [.x17,.x22,.x24,.x30,.x31] noStore false [.u1Br]
+ | .u1Br => .branch .ne .x22 .x0 .u1Dec .u1End
+ | .u1End => .pass [.x17,.x24,.x31] noStore false [.u1End,.u2Ld80,.postOut]
+ | .u2Ld80 => .load .d .x30 .x2 (word 0x80) .u2W
+ | .u2W => .pass [.x17,.x24,.x30,.x31] noStore false [.u2Ld60]
+ | .u2Ld60 => .load .d .x25 .x2 (word 0x60) .u2AddS9
+ | .u2AddS9 => .alu .x25 .add (.reg .x31) (.reg .x25) .u2Dec
+ | .u2Dec => .alu .x17 (.w .add) (.reg .x17) (.imm (signExtend12 (BitVec.ofNat 12 (4096 - 1)))) .u2Body
+ | .u2Body => .pass [.x17,.x24,.x25] u2Store false [.u2Body,.u2IncS9,.postOut]
+ | .u2IncS9 => .alu .x25 .add (.reg .x25) (.imm 1) .u2Sub
+ | .u2Sub => .pass [.x17,.x24,.x25] noStore false [.u2Br]
+ | .u2Br => .branch .ne .x17 .x0 .u2Dec .fPre
+ | .fPre => .pass [.x24] noStore false [.fPre,.fA0,.postOut]
+ | .fA0 => .alu .x10 (.w .add) (.reg .x24) (.imm (signExtend12 (BitVec.ofNat 12 (4096 - 7)))) .fMid1
+ | .fMid1 => .pass [.x10,.x24] noStore false [.fShl]
+ | .fShl => .alu .x12 .sll (.reg .x10) (.imm 0x20) .fShr
+ | .fShr => .alu .x6 .srl (.reg .x12) (.imm 0x20) .fMid2
+ | .fMid2 => .pass [.x6,.x24] noStore false [.fMid2,.fZero,.c1S6,.c2Init1,.postOut]
+ | .fZero => .pass [.x6,.x24] a1ZeroStore false [.fZero,.fMid2]
+ | .c1S6 => .alu .x22 .add (.reg .x0) (.imm 0) .c1Jmp
+ | .c1Jmp => .pass [.x6,.x22,.x24] noStore false [.c1Work]
+ | .c1Mul => .alu .x15 .mul (.reg .x22) (.reg .x27) .c1Add
+ | .c1Add => .alu .x15 .add (.reg .x19) (.reg .x15) .c1Store
+ | .c1Store => .pass [.x6,.x15,.x22,.x24] a5TripleStore false [.c1Store,.c1IncS6]
+ | .c1IncS6 => .alu .x22 .add (.reg .x22) (.imm 1) .c1IncT3
+ | .c1IncT3 => .pass [.x6,.x22,.x24] noStore false [.c1Br]
+ | .c1Br => .branch .eq .x22 .x6 .c2Init1 .c1Work
+ | .c1Work => .pass [.x6,.x22,.x24] safeLayerStore true [.c1Work,.c1Mul]
+ | .c2Init1 => .pass [.x6,.x24] noStore false [.c2S6]
+ | .c2S6 => .alu .x22 .add (.reg .x6) (.imm 0) .c2Jmp
+ | .c2Jmp => .pass [.x6,.x22,.x24] noStore false [.c2Work]
+ | .c2Sub => .alu .x15 .sub (.reg .x22) (.reg .x6) .c2Mul
+ | .c2Mul => .alu .x15 .mul (.reg .x15) (.reg .x27) .c2Mid
+ | .c2Mid => .pass [.x6,.x15,.x22,.x24] noStore false [.c2Mid,.c2Add]
+ | .c2Add => .alu .x15 .add (.reg .x5) (.reg .x15) .c2Store
+ | .c2Store => .pass [.x6,.x15,.x22,.x24] a5TripleStore false [.c2Store,.c2IncS6]
+ | .c2IncS6 => .alu .x22 .add (.reg .x22) (.imm 1) .c2Mid2
+ | .c2Mid2 => .pass [.x6,.x22,.x24] noStore false [.c2Mid2,.c2Br]
+ | .c2Br => .branch .geu .x22 .x24 .tMid1 .c2Work
+ | .c2Work => .pass [.x6,.x22,.x24] safeLayerStore true [.c2Work,.c2Sub]
+ | .tMid1 => .pass [] safeLayerStore true [.tMid1,.tLd20]
+ | .tLd20 => .load .d .x22 .x2 (word 0x20) .tMid2
+ | .tMid2 => .pass [.x22] safeLayerStore true [.tMid2,.tLd80]
+ | .tLd80 => .load .d .x10 .x2 (word 0x80) .tHt
+ | .tHt => .pass [.x22] noStore false [.tMid3]
+ | .tMid3 => .pass [.x22] safeLayerStore true [.tMid3,.tLd38]
+ | .tLd38 => .load .d .x28 .x2 (word 0x38) .tTail
+ | .tTail => .pass [.x22,.x28] safeLayerStore false [.tTail,.tLi4]
+ | .tLi4 => .alu .x10 .add (.reg .x0) (.imm 4) .tBr
+ | .tBr => .branch .ne .x28 .x10 .bHead .postOut
+def plan : MPlan Tag:=⟨mark,rule⟩
+theorem checked : plan.scan 4096 verifyImage.code=true:=by decide +kernel
+private def layerEcallScan : Nat→ List (BitVec 32)→ Bool
+ | _,[]=>true
+ | a,w :: ws =>
+  (if 0x26cc ≤ a∧a ≤ 0x3364 then
+   match decodeInstruction w with
+   | some (.base .ECALL) =>
+    a == 0x27b8 || a == 0x2c64 || a == 0x2de0 || a == 0x2f54 || a == 0x306c || a == 0x313c
+   | _=>true
+  else true) && layerEcallScan (a + 4) ws
+theorem ecall_scan_ok : layerEcallScan 4096 verifyImage.code=true:=by decide +kernel
+private theorem layerEcallScan_at {ws : List (BitVec 32)} {a n : Nat} {w : BitVec 32}
+    (hs : layerEcallScan a ws=true) (hg : ws[n]? = some w)
+    (hd : decodeInstruction w=some (.base .ECALL))
+    (hin : 0x26cc ≤ a + 4 * n∧a + 4 * n ≤ 0x3364) :
+    let p:=a + 4 * n
+    p=0x27b8∨p=0x2c64∨p=0x2de0∨p=0x2f54∨p=0x306c∨p=0x313c:=by
+  induction ws generalizing a n with
+  | nil=>simp at hg
+  | cons u us ih =>
+    simp only [layerEcallScan,Bool.and_eq_true] at hs
+    cases n with
+    | zero =>
+      simp at hg; subst u
+      have h1:=hs.1
+      rw [if_pos (by omega),hd] at h1
+      simp only [Bool.or_eq_true,beq_iff_eq] at h1
+      rcases h1 with (((((h|h)|h)|h)|h)|h) <;> [exact Or.inl (by omega); exact Or.inr (Or.inl (by omega));
+        exact Or.inr (Or.inr (Or.inl (by omega))); exact Or.inr (Or.inr (Or.inr (Or.inl (by omega))));
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by omega))))); exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by omega)))))]
+    | succ n =>
+      have h' := ih hs.2 hg (by omega)
+      rwa [show a + 4 + 4 * n=a + 4 * (n + 1) by omega] at h'
+private theorem ecall_in_layer_pcs {u : MachineState}
+    (hf : fetch verifyImage u=some (.base .ECALL))
+    (hin : 0x26cc ≤ u.pc.toNat∧u.pc.toNat ≤ 0x3364) :
+    u.pc.toNat=0x27b8∨u.pc.toNat=0x2c64∨u.pc.toNat=0x2de0 ∨
+    u.pc.toNat=0x2f54∨u.pc.toNat=0x306c∨u.pc.toNat=0x313c:=by
+  unfold fetch at hf
+  split at hf
+  · next ha =>
+    cases hg : verifyImage.code[(u.pc.toNat - 0x1000) / 4]? with
+    | none=>rw [hg] at hf; contradiction
+    | some w =>
+      rw [hg] at hf
+      have heq : 4096 + 4 * ((u.pc.toNat - 0x1000) / 4)=u.pc.toNat:=by omega
+      have h0:=layerEcallScan_at ecall_scan_ok hg hf (by omega)
+      simpa only [heq] using h0
+  · contradiction
+private theorem cond_ne {α : Type} {b : Bool} {x y z : α}
+    (hx : x ≠ z) (hy : y ≠ z) : cond b x y ≠ z:=by
+  cases b <;> assumption
+private theorem markL1_ne_tBr (a : Nat) : markL1 a ≠ .tBr:=by
+ unfold markL1; repeat (apply cond_ne (by decide))
+ decide
+private theorem markL2_ne_tBr (a : Nat) : markL2 a ≠ .tBr:=by
+ unfold markL2; repeat (apply cond_ne (by decide))
+ decide
+private theorem markL3_ne_tBr (a : Nat) : markL3 a ≠ .tBr:=by
+ unfold markL3; repeat (apply cond_ne (by decide))
+ decide
+private theorem markL1_ne_out (a : Nat) : markL1 a ≠ .preOut∧markL1 a ≠ .postOut:=by
+ constructor <;> (unfold markL1; (repeat (apply cond_ne (by decide))); decide)
+private theorem markL2_ne_out (a : Nat) : markL2 a ≠ .preOut∧markL2 a ≠ .postOut:=by
+ constructor <;> (unfold markL2; (repeat (apply cond_ne (by decide))); decide)
+private theorem markL3_ne_out (a : Nat) : markL3 a ≠ .preOut∧markL3 a ≠ .postOut:=by
+ constructor <;> (unfold markL3; (repeat (apply cond_ne (by decide))); decide)
+private theorem markL4_ne_out (a : Nat) : markL4 a ≠ .preOut∧markL4 a ≠ .postOut:=by
+ constructor <;> (unfold markL4; (repeat (apply cond_ne (by decide))); decide)
+private theorem mark_in_layer_low {p : Word} (h1 : mark p ≠ .preOut) (h2 : mark p ≠ .postOut) (hh : p.toNat ≤ 0x3b08) :
+    0x26cc ≤ p.toNat∧p.toNat ≤ 0x3364:=by
+  unfold mark at h1 h2; dsimp only at h1 h2
+  cases ha : (decide (0x3368 ≤ p.toNat) && decide (p.toNat ≤ 0x34f8)) ||
+             (decide (0x1070 ≤ p.toNat) && decide (p.toNat ≤ 0x10b0)) ||
+             (p.toNat == 0x1008) || (p.toNat == 0x100c) <;> rw [ha] at h1 h2
+  · cases hb : decide (p.toNat < 0x26cc) || decide (0x3364 < p.toNat) <;> rw [hb] at h1 h2
+    · simp only [Bool.or_eq_false_iff,decide_eq_false_iff_not] at hb; omega
+    · simp [show ¬ 0x3b0c ≤ p.toNat by omega, show ¬ 0x3b5c ≤ p.toNat by omega, show ¬ 0x3bc8 ≤ p.toNat by omega] at h1
+  · exact absurd rfl h2
+private theorem mark_in_layer {p : Word} (h1 : mark p ≠ .preOut) (h2 : mark p ≠ .postOut)
+    (h3 : mark p ≠ .c2Work) (h4 : mark p ≠ .tMid1) (h5 : mark p ≠ .fMid2) :
+    0x26cc ≤ p.toNat∧p.toNat ≤ 0x3364:=by
+  unfold mark at h1 h2 h3 h4 h5; dsimp only at h1 h2 h3 h4 h5
+  cases ha : (decide (0x3368 ≤ p.toNat) && decide (p.toNat ≤ 0x34f8)) ||
+             (decide (0x1070 ≤ p.toNat) && decide (p.toNat ≤ 0x10b0)) ||
+             (p.toNat == 0x1008) || (p.toNat == 0x100c) <;> rw [ha] at h1 h2 h3 h4 h5
+  · cases hb : decide (p.toNat < 0x26cc) || decide (0x3364 < p.toNat) <;> rw [hb] at h1 h2 h3 h4 h5
+    · simp only [Bool.or_eq_false_iff,decide_eq_false_iff_not] at hb; omega
+    · cases hc : decide (0x3b0c ≤ p.toNat) && decide (p.toNat < 0x3b5c) <;> rw [hc] at h1 h3 h4 h5
+      · cases hd : decide (0x3b5c ≤ p.toNat) && decide (p.toNat < 0x3bc8) <;> rw [hd] at h1 h4 h5
+        · cases he : decide (0x3bc8 ≤ p.toNat) && decide (p.toNat < 0x3c58) <;> rw [he] at h1 h5
+          · exact absurd rfl h1
+          · exact absurd rfl h5
+        · exact absurd rfl h4
+      · exact absurd rfl h3
+  · exact absurd rfl h2
+private theorem mark_outside_layer {p : Word} (h : mark p = .preOut∨mark p = .postOut) :
+    ¬(0x26cc ≤ p.toNat∧p.toNat ≤ 0x3364):=by
+  intro hin
+  unfold mark at h; dsimp only at h
+  have ha : ((decide (0x3368 ≤ p.toNat) && decide (p.toNat ≤ 0x34f8)) ||
+             (decide (0x1070 ≤ p.toNat) && decide (p.toNat ≤ 0x10b0)) ||
+             (p.toNat == 0x1008) || (p.toNat == 0x100c))=false:=by
+    simp only [Bool.or_eq_false_iff,Bool.and_eq_false_iff,decide_eq_false_iff_not,beq_eq_false_iff_ne]; omega
+  have hb : (decide (p.toNat < 0x26cc) || decide (0x3364 < p.toNat))=false:=by
+    simp only [Bool.or_eq_false_iff,decide_eq_false_iff_not]; omega
+  rw [ha,hb] at h; simp only [cond_false] at h
+  cases hc : decide (p.toNat ≤ 0x2958) <;> rw [hc] at h
+  · cases hd : decide (p.toNat ≤ 0x2b3c) <;> rw [hd] at h
+    · cases he : decide (p.toNat ≤ 0x2e20) <;> rw [he] at h
+      · simp only [cond_false] at h
+        rcases h with h | h
+        · exact (markL4_ne_out _).1 h
+        · exact (markL4_ne_out _).2 h
+      · simp only [cond_true] at h
+        rcases h with h | h
+        · exact (markL3_ne_out _).1 h
+        · exact (markL3_ne_out _).2 h
+    · simp only [cond_true] at h
+      rcases h with h | h
+      · exact (markL2_ne_out _).1 h
+      · exact (markL2_ne_out _).2 h
+  · simp only [cond_true] at h
+    rcases h with h | h
+    · exact (markL1_ne_out _).1 h
+    · exact (markL1_ne_out _).2 h
+private theorem mark_ne_tBr_pc {p : Word} (h : mark p ≠ .tBr) : p ≠ 0x3364:=by
+  intro he; subst he; exact h rfl
+private theorem mark_eq_tBr_pc {p : Word} (h : mark p = .tBr) (h4 : p.toNat % 4=0) : p=0x3364:=by
+  have hin:=mark_in_layer (by rw [h]; decide) (by rw [h]; decide) (by rw [h]; decide) (by rw [h]; decide) (by rw [h]; decide)
+  unfold mark at h; dsimp only at h
+  have ha : ((decide (0x3368 ≤ p.toNat) && decide (p.toNat ≤ 0x34f8)) ||
+             (decide (0x1070 ≤ p.toNat) && decide (p.toNat ≤ 0x10b0)) ||
+             (p.toNat == 0x1008) || (p.toNat == 0x100c))=false:=by
+    simp only [Bool.or_eq_false_iff,Bool.and_eq_false_iff,decide_eq_false_iff_not,beq_eq_false_iff_ne]; omega
+  have hb : (decide (p.toNat < 0x26cc) || decide (0x3364 < p.toNat))=false:=by
+    simp only [Bool.or_eq_false_iff,decide_eq_false_iff_not]; omega
+  rw [ha,hb] at h; simp only [cond_false] at h
+  cases hc : decide (p.toNat ≤ 0x2958) <;> rw [hc] at h
+  · cases hd : decide (p.toNat ≤ 0x2b3c) <;> rw [hd] at h
+    · cases he : decide (p.toNat ≤ 0x2e20) <;> rw [he] at h
+      · simp only [cond_false] at h
+        unfold markL4 at h
+        cases h1 : decide (p.toNat ≤ 0x2fbc) <;> rw [h1] at h
+        · cases h2 : (p.toNat == 0x2fc0) <;> rw [h2] at h
+          · cases h3 : decide (p.toNat ≤ 0x3090) <;> rw [h3] at h
+            · cases h4b : (p.toNat == 0x3094) <;> rw [h4b] at h
+              · cases h5 : (p.toNat == 0x3098) <;> rw [h5] at h
+                · cases h6 : decide (p.toNat ≤ 0x3270) <;> rw [h6] at h
+                  · cases h7 : (p.toNat == 0x3274) <;> rw [h7] at h
+                    · cases h8 : (p.toNat == 0x3278) <;> rw [h8] at h
+                      · cases h9 : decide (p.toNat ≤ 0x32e8) <;> rw [h9] at h
+                        · cases h10 : (p.toNat == 0x32ec) <;> rw [h10] at h
+                          · cases h11 : decide (p.toNat ≤ 0x335c) <;> rw [h11] at h
+                            · cases h12 : (p.toNat == 0x3360) <;> rw [h12] at h
+                              · simp only [decide_eq_false_iff_not,beq_eq_false_iff_ne] at h11 h12
+                                exact BitVec.eq_of_toNat_eq (by change p.toNat=0x3364; omega)
+                              · cases h
+                            · cases h
+                          · cases h
+                        · cases h
+                      · cases h
+                    · cases h
+                  · cases h
+                · cases h
+              · cases h
+            · cases h
+          · cases h
+        · cases h
+      · exact absurd h (markL3_ne_tBr _)
+    · exact absurd h (markL2_ne_tBr _)
+  · exact absurd h (markL1_ne_tBr _)
+private theorem markL1_ne_L3 (a : Nat) :
+  markL1 a ≠ .fZero∧markL1 a ≠ .c1Mul∧markL1 a ≠ .c1Add∧markL1 a ≠ .c2Mul∧markL1 a ≠ .c2Add:=by
+ refine ⟨?_,?_,?_,?_,?_⟩ <;> (unfold markL1; (repeat (apply cond_ne (by decide))); decide)
+private theorem markL2_ne_L3 (a : Nat) :
+  markL2 a ≠ .fZero∧markL2 a ≠ .c1Mul∧markL2 a ≠ .c1Add∧markL2 a ≠ .c2Mul∧markL2 a ≠ .c2Add:=by
+ refine ⟨?_,?_,?_,?_,?_⟩ <;> (unfold markL2; (repeat (apply cond_ne (by decide))); decide)
+private theorem markL4_ne_L3 (a : Nat) :
+  markL4 a ≠ .fZero∧markL4 a ≠ .c1Mul∧markL4 a ≠ .c1Add∧markL4 a ≠ .c2Mul∧markL4 a ≠ .c2Add:=by
+ refine ⟨?_,?_,?_,?_,?_⟩ <;> (unfold markL4; (repeat (apply cond_ne (by decide))); decide)
+private theorem mark_in_L3 {p : Word}
+    (h : mark p = .fZero∨mark p = .c1Mul∨mark p = .c1Add∨mark p = .c2Mul∨mark p = .c2Add) :
+    0x2b3d ≤ p.toNat∧p.toNat ≤ 0x2e20∧mark p=markL3 p.toNat:=by
+  have hin : 0x26cc ≤ p.toNat∧p.toNat ≤ 0x3364:=by
+    apply mark_in_layer <;> (rcases h with h|h|h|h|h <;> rw [h] <;> decide)
+  have hm : mark p=(bif decide (p.toNat ≤ 0x2958) then markL1 p.toNat
+      else bif decide (p.toNat ≤ 0x2b3c) then markL2 p.toNat
+      else bif decide (p.toNat ≤ 0x2e20) then markL3 p.toNat else markL4 p.toNat):=by
+    unfold mark; dsimp only
+    have ha : ((decide (0x3368 ≤ p.toNat) && decide (p.toNat ≤ 0x34f8)) ||
+               (decide (0x1070 ≤ p.toNat) && decide (p.toNat ≤ 0x10b0)) ||
+               (p.toNat == 0x1008) || (p.toNat == 0x100c))=false:=by
+      simp only [Bool.or_eq_false_iff,Bool.and_eq_false_iff,decide_eq_false_iff_not,beq_eq_false_iff_ne]; omega
+    have hb : (decide (p.toNat < 0x26cc) || decide (0x3364 < p.toNat))=false:=by
+      simp only [Bool.or_eq_false_iff,decide_eq_false_iff_not]; omega
+    rw [ha,hb]; rfl
+  cases hc : decide (p.toNat ≤ 0x2958)
+  · cases hd : decide (p.toNat ≤ 0x2b3c)
+    · cases he : decide (p.toNat ≤ 0x2e20)
+      · rw [hc,hd,he] at hm; simp only [cond_false] at hm
+        exfalso; rcases h with h|h|h|h|h
+        · exact (markL4_ne_L3 _).1 (hm.symm.trans h)
+        · exact (markL4_ne_L3 _).2.1 (hm.symm.trans h)
+        · exact (markL4_ne_L3 _).2.2.1 (hm.symm.trans h)
+        · exact (markL4_ne_L3 _).2.2.2.1 (hm.symm.trans h)
+        · exact (markL4_ne_L3 _).2.2.2.2 (hm.symm.trans h)
+      · rw [hc,hd,he] at hm; simp only [cond_false,cond_true] at hm
+        simp only [decide_eq_false_iff_not,decide_eq_true_eq] at hd he
+        exact ⟨by omega,he,hm⟩
+    · rw [hc,hd] at hm; simp only [cond_false,cond_true] at hm
+      exfalso; rcases h with h|h|h|h|h
+      · exact (markL2_ne_L3 _).1 (hm.symm.trans h)
+      · exact (markL2_ne_L3 _).2.1 (hm.symm.trans h)
+      · exact (markL2_ne_L3 _).2.2.1 (hm.symm.trans h)
+      · exact (markL2_ne_L3 _).2.2.2.1 (hm.symm.trans h)
+      · exact (markL2_ne_L3 _).2.2.2.2 (hm.symm.trans h)
+  · rw [hc] at hm; simp only [cond_true] at hm
+    exfalso; rcases h with h|h|h|h|h
+    · exact (markL1_ne_L3 _).1 (hm.symm.trans h)
+    · exact (markL1_ne_L3 _).2.1 (hm.symm.trans h)
+    · exact (markL1_ne_L3 _).2.2.1 (hm.symm.trans h)
+    · exact (markL1_ne_L3 _).2.2.2.1 (hm.symm.trans h)
+    · exact (markL1_ne_L3 _).2.2.2.2 (hm.symm.trans h)
+private theorem mark_fZero_pc {p : Word} (h : mark p = .fZero) :
+    0x2b70 ≤ p.toNat∧p.toNat ≤ 0x2b7c:=by
+  have ⟨_,_,hm⟩:=mark_in_L3 (Or.inl h)
+  rw [h] at hm; symm at hm; unfold markL3 at hm
+  cases h1 : decide (p.toNat < 0x2b70) <;> rw [h1] at hm
+  · cases h2 : decide (p.toNat ≤ 0x2b7c) <;> rw [h2] at hm
+    · exfalso; revert hm; simp only [cond_false]; (repeat (apply cond_ne (by decide))); decide
+    · simp only [decide_eq_false_iff_not,decide_eq_true_eq] at h1 h2; omega
+  · cases hm
+private theorem mark_c2Add_pc {p : Word} (h : mark p = .c2Add) : p=word 0x2cc8:=by
+  have ⟨_,_,hm⟩:=mark_in_L3 (Or.inr (Or.inr (Or.inr (Or.inr h))))
+  rw [h] at hm; symm at hm; unfold markL3 at hm
+  by_cases he : (p.toNat == 0x2cc8)=true
+  · exact BitVec.eq_of_toNat_eq (beq_iff_eq.mp he)
+  · exfalso
+    have hf : (p.toNat == 0x2cc8)=false:=Bool.eq_false_iff.mpr he
+    rw [hf] at hm; revert hm; simp only [cond_false]
+    (repeat (apply cond_ne (by decide))); decide
+private theorem mark_bMul_ge {p : Word} (h : mark p = .bMul) : 0x2730 ≤ p.toNat∧p.toNat ≤ 0x3364:=by
+  have hin:=mark_in_layer (by rw [h]; decide) (by rw [h]; decide) (by rw [h]; decide) (by rw [h]; decide) (by rw [h]; decide)
+  by_cases hlo : 0x2730 ≤ p.toNat
+  · exact ⟨hlo,hin.2⟩
+  · exfalso
+    unfold mark at h; dsimp only at h
+    have ha : ((decide (0x3368 ≤ p.toNat) && decide (p.toNat ≤ 0x34f8)) ||
+               (decide (0x1070 ≤ p.toNat) && decide (p.toNat ≤ 0x10b0)) ||
+               (p.toNat == 0x1008) || (p.toNat == 0x100c))=false:=by
+      simp only [Bool.or_eq_false_iff,Bool.and_eq_false_iff,decide_eq_false_iff_not,beq_eq_false_iff_ne]; omega
+    have hb : (decide (p.toNat < 0x26cc) || decide (0x3364 < p.toNat))=false:=by
+      simp only [Bool.or_eq_false_iff,decide_eq_false_iff_not]; omega
+    have hc : decide (p.toNat ≤ 0x2958)=true:=decide_eq_true (by omega)
+    rw [ha,hb,hc] at h; simp only [cond_false,cond_true] at h
+    unfold markL1 at h
+    have hd : decide (p.toNat ≤ 0x2740)=true:=decide_eq_true (by omega)
+    cases h1 : (p.toNat == 0x26cc) <;> rw [h1] at h
+    · cases h2 : decide (p.toNat ≤ 0x2710) <;> rw [h2] at h
+      · cases h3 : (p.toNat == 0x2714) <;> rw [h3] at h
+        · cases h4 : (p.toNat == 0x2718) <;> rw [h4] at h
+          · rw [hd] at h; cases h
+          · cases h
+        · cases h
+      · cases h
+    · cases h
+def protectedAddr (a : Word) : Prop :=
+ alignToDword a=a ∧
+ (a=word 0xfbc270∨a=word 0xfbc288∨a=word 0xfbc2b0 ∨
+  a=word 0xfbc2d0∨a=word 0xfbc2d8∨0xfbd680 ≤ a.toNat)
+def Slot20 (s : MachineState) : Prop:=s.getMem (word 0xfbc270)=Data.address 0 0
+def Slot88 (s : MachineState) (l : Nat) : Prop:=s.getMem (word 0xfbc2d8)=word l
+def Slot80 (s : MachineState) (l : Nat) : Prop:=s.getMem (word 0xfbc2d0)=Data.address l 0
+def Slot38 (s : MachineState) (l : Nat) : Prop:=s.getMem (word 0xfbc288)=word (l + 1)
+def Slot60 (s : MachineState) : Prop:=s.getMem (word 0xfbc2b0)=word 11
+private theorem records_of_prot {u t : MachineState} (hr : Data.Records u)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : Data.Records t:=by
+  intro l j hl hj
+  have hpa : protectedAddr (Data.address l j):=by
+    have hal : ∀ i : Fin 4,∀ q : Fin 6,
+        alignToDword (Data.address i.val q.val)=Data.address i.val q.val ∧
+        0xfbd680 ≤ (Data.address i.val q.val).toNat:=by decide +kernel
+    have h0:=hal ⟨l,hl⟩ ⟨j,hj⟩
+    exact ⟨h0.1,Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h0.2))))⟩
+  rw [hp _ hpa]; exact hr l j hl hj
+private theorem slot20_of_prot {u t : MachineState} (h : Slot20 u)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : Slot20 t:=by
+  unfold Slot20; rw [hp _ ⟨by decide,Or.inl rfl⟩]; exact h
+private theorem slot88_of_prot {u t : MachineState} {l : Nat} (h : Slot88 u l)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : Slot88 t l:=by
+  unfold Slot88; rw [hp _ ⟨by decide,Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))⟩]; exact h
+private theorem slot80_of_prot {u t : MachineState} {l : Nat} (h : Slot80 u l)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : Slot80 t l:=by
+  unfold Slot80; rw [hp _ ⟨by decide,Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩]; exact h
+private theorem slot38_of_prot {u t : MachineState} {l : Nat} (h : Slot38 u l)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : Slot38 t l:=by
+  unfold Slot38; rw [hp _ ⟨by decide,Or.inr (Or.inl rfl)⟩]; exact h
+private theorem slot60_of_prot {u t : MachineState} (h : Slot60 u)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : Slot60 t:=by
+  unfold Slot60; rw [hp _ ⟨by decide,Or.inr (Or.inr (Or.inl rfl))⟩]; exact h
+private theorem prot_of_all_mem {u t : MachineState} (h : ∀ a,t.getMem a=u.getMem a) :
+    ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=fun a _=>h a
+private theorem prot_of_band_store {u : MachineState} {k : StoreKind} {addr v : Word}
+    (hval : accessValid addr k.width=true)
+    (hband : 0xfbc2e0 ≤ addr.toNat∧addr.toNat + k.width ≤ 0xfbd680) :
+    ∀ a,protectedAddr a→ ((k.write u addr v).setPC (u.pc + 4)).getMem a=u.getMem a:=by
+  intro a ⟨hal,hcase⟩
+  rw [MachineState.getMem_setPC]
+  have h8 : a.toNat % 8=0:=by
+    have:=congrArg BitVec.toNat hal; rw [alignToDword_toNat] at this; omega
+  have hkw : 1 ≤ k.width:=by cases k <;> decide
+  exact store_getMem_outside u k addr v a hval h8 (by
+    rcases hcase with rfl | rfl | rfl | rfl | rfl | hhi
+    · right; change 0xfbc270 + 8 ≤ addr.toNat; omega
+    · right; change 0xfbc288 + 8 ≤ addr.toNat; omega
+    · right; change 0xfbc2b0 + 8 ≤ addr.toNat; omega
+    · right; change 0xfbc2d0 + 8 ≤ addr.toNat; omega
+    · right; change 0xfbc2d8 + 8 ≤ addr.toNat; omega
+    · left; omega)
+private theorem prot_of_safeLayerStore (key sign : Image) (m : ShrincsGolf.Message)
+   (pk : PublicKey) (sig : Bytes 2740) (h : Hash) {u : MachineState} {layer : Nat}
+   (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
+   (hin : 0x26cc ≤ u.pc.toNat∧u.pc.toNat ≤ 0x3364)
+   {k : StoreKind} {rs1 : Reg} {off v : Word}
+   (hok : safeLayerStore k rs1 off=true)
+   (hval : accessValid (u.getReg rs1 + off) k.width=true) :
+   ∀ a,protectedAddr a→ ((k.write u (u.getReg rs1 + off) v).setPC (u.pc + 4)).getMem a=u.getMem a:=by
+ simp only [safeLayerStore,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at hok
+ rcases hok with ⟨⟨rfl,rfl⟩,hoff⟩ | ⟨rfl,hoff⟩
+ · have hsp := sp_main key sign m pk sig h hru (by omega)
+   intro a ⟨hal,hcase⟩
+   rw [MachineState.getMem_setPC]
+   have h8 : a.toNat % 8=0:=by
+     have:=congrArg BitVec.toNat hal; rw [alignToDword_toNat] at this; omega
+   have hne : u.getReg .x2 + off ≠ a:=by
+     intro he; rw [hsp] at he
+     rcases hcase with rfl | rfl | rfl | rfl | rfl | hhi
+     · rcases hoff with (((((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl <;> exact absurd he (by decide)
+     · rcases hoff with (((((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl <;> exact absurd he (by decide)
+     · rcases hoff with (((((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl <;> exact absurd he (by decide)
+     · rcases hoff with (((((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl <;> exact absurd he (by decide)
+     · rcases hoff with (((((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl <;> exact absurd he (by decide)
+     · have hlt : (word 0xfbc250 + off).toNat < 0xfbd680:=by
+         rcases hoff with (((((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl <;> decide
+       rw [he] at hlt; omega
+   unfold StoreKind.write; exact MachineState.getMem_setMem_ne hne.symm
+ · have ha3 := a3_main key sign m pk sig h hru (by omega)
+   have hkw : k.width ≤ 8:=by cases k <;> decide
+   have hband : 0xfbc2e0 ≤ (u.getReg .x13 + off).toNat∧(u.getReg .x13 + off).toNat + k.width ≤ 0xfbd680:=by
+     rcases hoff with (hlo | rfl) | rfl
+     · have haddr : (u.getReg .x13 + off).toNat=0xfbd360 + off.toNat:=by
+         rw [ha3,word,BitVec.toNat_add,BitVec.toNat_ofNat]; omega
+       omega
+     · have haddr : (u.getReg .x13 + signExtend12 (BitVec.ofNat 12 (4096 - 8))).toNat=0xfbd358:=by
+         rw [ha3]; decide
+       omega
+     · have haddr : (u.getReg .x13 + signExtend12 (BitVec.ofNat 12 (4096 - 16))).toNat=0xfbd350:=by
+         rw [ha3]; decide
+       omega
+   exact prot_of_band_store hval hband
+private theorem prot_of_layer_hash (key sign : Image) (m : ShrincsGolf.Message)
+   (pk : PublicKey) (sig : Bytes 2740) (h : Hash) {u : MachineState} {layer : Nat}
+   (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
+   (hin : 0x26cc ≤ u.pc.toNat∧u.pc.toNat ≤ 0x3364)
+   (hf : fetch verifyImage u=some (.base .ECALL)) (ans : BitVec 256) :
+   ∀ a,protectedAddr a→ (writeHash u ans).getMem a=u.getMem a:=by
+ have ha2:=layer_ecall_a2 key sign m pk sig h hru (ecall_in_layer_pcs hf hin)
+ intro a ⟨hal,hcase⟩
+ have h8 : a.toNat % 8=0:=by
+   have:=congrArg BitVec.toNat hal; rw [alignToDword_toNat] at this; omega
+ exact writeHash_getMem_outside u ans a (by omega) (by
+   rcases hcase with rfl | rfl | rfl | rfl | rfl | hhi
+   · left; change 0xfbc270 < _; omega
+   · left; change 0xfbc288 < _; omega
+   · left; change 0xfbc2b0 < _; omega
+   · left; change 0xfbc2d0 < _; omega
+   · left; change 0xfbc2d8 < _; omega
+   · right; omega)
+private def PassMem (storeOk : StoreKind→ Reg→ Word→ Bool) (u t : MachineState) : Prop :=
+ (∀ a,t.getMem a=u.getMem a) ∨
+ (∃ k rs1 rs2 off,storeOk k rs1 off=true ∧
+  accessValid (u.getReg rs1 + off) k.width=true ∧
+  t=(k.write u (u.getReg rs1 + off) (u.getReg rs2)).setPC (u.pc + 4)) ∨
+ (fetch verifyImage u=some (.base .ECALL) ∧ ∃ ans,t=writeHash u ans)
+private theorem passMem_of_step {u t : MachineState} {live : List Reg}
+    {storeOk : StoreKind→ Reg→ Word→ Bool} {ec : Bool} {dest : List Tag}
+    (hrule : rule (mark u.pc) = .pass live storeOk ec dest)
+    {ans : BitVec 256}
+    (hstep : (∃ i,fetch verifyImage u=some i∧ordinaryStep u i=some t) ∨
+      (fetch verifyImage u=some (.base .ECALL)∧u.getReg .x5=0 ∧
+        hashArgumentsValid u=true∧t=writeHash u ans)) :
+    PassMem storeOk u t:=by
+  rcases hstep with ⟨i,hf,ho⟩ | ⟨hf,_,_,rfl⟩
+  · have hc:=MPlan.fetched plan checked hf
+    simp only [MPlan.check,plan,hrule] at hc
+    split at hc
+    · simp [ordinaryStep] at ho
+    · cases hcl : classify i with
+      | none=>rw [hcl] at hc; contradiction
+      | some m =>
+        rw [hcl] at hc
+        simp only [MRule.valid,Bool.and_eq_true] at hc
+        rw [classify_sound hcl] at ho
+        cases hm : m with
+        | store k rs1 rs2 off =>
+          rw [hm] at ho hc
+          simp only [Micro.exec] at ho
+          split at ho
+          · next hval =>
+            cases Option.some.inj ho
+            exact Or.inr (Or.inl ⟨k,rs1,rs2,off,hc.1.2,hval,rfl⟩)
+          · contradiction
+        | _ =>
+          rw [hm] at ho
+          exact Or.inl (mem_preserved_nonstore _ ho (by intro _ _ _ _ h; cases h))
+  · exact Or.inr (Or.inr ⟨hf,ans,rfl⟩)
+private theorem prot_of_safe_pass (key sign : Image) (m : ShrincsGolf.Message)
+   (pk : PublicKey) (sig : Bytes 2740) (h : Hash) {u t : MachineState} {layer : Nat}
+   (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
+   (hin : 0x26cc ≤ u.pc.toNat∧u.pc.toNat ≤ 0x3364)
+   (hmem : PassMem safeLayerStore u t) :
+   ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+ rcases hmem with hsame | ⟨k,rs1,rs2,off,hok,hval,rfl⟩ | ⟨hf,ans,rfl⟩
+ · exact prot_of_all_mem hsame
+ · exact prot_of_safeLayerStore key sign m pk sig h hru hin hok hval
+ · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+private theorem prot_of_noStore_pass (key sign : Image) (m : ShrincsGolf.Message)
+   (pk : PublicKey) (sig : Bytes 2740) (h : Hash) {u t : MachineState} {layer : Nat}
+   (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
+   (hin : 0x26cc ≤ u.pc.toNat∧u.pc.toNat ≤ 0x3364)
+   (hmem : PassMem noStore u t) :
+   ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+ rcases hmem with hsame | ⟨_,_,_,_,hok,_,_⟩ | ⟨hf,ans,rfl⟩
+ · exact prot_of_all_mem hsame
+ · simp [noStore] at hok
+ · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+private theorem slot_digits_read : ∀ i : Fin 4,
+  accessValid (Data.address i.val 0 + word 4) LoadKind.wu.width=true ∧
+  alignToDword (Data.address i.val 0 + word 4)=Data.address i.val 0 ∧
+  LoadKind.wu.fromWord (Data.record i.val 0) (byteOffset (Data.address i.val 0 + word 4)) =
+   word (digits i.val):=by decide +kernel
+private theorem addiw_sub1 : ∀ n : Fin 30,
+  BinOp.eval (.w .add) (word (n.val + 1)) (signExtend12 (BitVec.ofNat 12 (4096 - 1))) =
+   word n.val:=by decide +kernel
+private theorem mul_24_small : ∀ k : Fin 20,
+  BinOp.mul.eval (word k.val) (word 0x18)=word (24 * k.val):=by decide +kernel
+private theorem sub_small : ∀ b : Fin 20,∀ k : Fin 8,
+  BinOp.sub.eval (word (b.val + k.val)) (word b.val)=word k.val:=by decide +kernel
+private theorem cmp_ne_zero : ∀ n : Fin 20,
+  CmpOp.ne.eval (word n.val) 0=decide (n.val ≠ 0):=by decide +kernel
+private theorem cmp_eq_small : ∀ a b : Fin 20,
+  CmpOp.eq.eval (word a.val) (word b.val)=decide (a.val=b.val):=by decide +kernel
+private theorem cmp_geu_small : ∀ a b : Fin 30,
+  CmpOp.geu.eval (word a.val) (word b.val)=decide (b.val ≤ a.val):=by decide +kernel
+private theorem word_add_small {a b : Nat} (_ha : a + b < 2 ^ 64) :
+    word a + word b=word (a + b):=by
+  apply BitVec.eq_of_toNat_eq
+  rw [word,word,word,BitVec.toNat_add,BitVec.toNat_ofNat,BitVec.toNat_ofNat,BitVec.toNat_ofNat]
+  omega
+private theorem layer_addr_mul : ∀ l : Fin 4,
+  BinOp.mul.eval (word l.val) (word 0x30)=word (48 * l.val) ∧
+  Data.address 0 0 + word (48 * l.val)=Data.address l.val 0:=by decide +kernel
+private theorem layer_digits_ops_fin : ∀ l : Fin 4,
+  BinOp.srl.eval (word (digits l.val)) 1#64=word (right l.val) ∧
+  BinOp.eval (.w .add) (word (digits l.val)) 1#64=word (digits l.val + 1) ∧
+  BinOp.eval (.w .srl) (word (digits l.val + 1)) 1#64=word 11 ∧
+  BinOp.eval (.w .add) (word (digits l.val)) (signExtend12 (BitVec.ofNat 12 (4096 - 7))) =
+   word (basic l.val) ∧
+  BinOp.sll.eval (word (basic l.val)) 0x20#64=word (basic l.val * 2 ^ 32) ∧
+  BinOp.srl.eval (word (basic l.val * 2 ^ 32)) 0x20#64=word (basic l.val) ∧
+  1 ≤ right l.val∧right l.val ≤ 11∧1 ≤ basic l.val∧basic l.val ≤ 15 ∧
+  basic l.val + 7=digits l.val:=by decide +kernel
+theorem layer_digits_ops {l : Nat} (hl : l < 4) :
+    BinOp.srl.eval (word (digits l)) 1#64=word (right l) ∧
+    BinOp.eval (.w .add) (word (digits l)) 1#64=word (digits l + 1) ∧
+    BinOp.eval (.w .srl) (word (digits l + 1)) 1#64=word 11 ∧
+    BinOp.eval (.w .add) (word (digits l)) (signExtend12 (BitVec.ofNat 12 (4096 - 7))) =
+      word (basic l) ∧
+    BinOp.sll.eval (word (basic l)) 0x20#64=word (basic l * 2 ^ 32) ∧
+    BinOp.srl.eval (word (basic l * 2 ^ 32)) 0x20#64=word (basic l) ∧
+    1 ≤ right l∧right l ≤ 11∧1 ≤ basic l∧basic l ≤ 15 ∧
+    basic l + 7=digits l :=
+  layer_digits_ops_fin ⟨l,hl⟩
+private theorem sd_slot_preserves_other {u : MachineState} {addr v a : Word}
+    (hne : addr ≠ a) : ((StoreKind.d.write u addr v).setPC (u.pc + 4)).getMem a=u.getMem a:=by
+  rw [MachineState.getMem_setPC]; unfold StoreKind.write
+  exact MachineState.getMem_setMem_ne hne.symm
+private theorem sd_slot_writes_self {u : MachineState} {addr v : Word} :
+    ((StoreKind.d.write u addr v).setPC (u.pc + 4)).getMem addr=v:=by
+  rw [MachineState.getMem_setPC]; unfold StoreKind.write
+  exact MachineState.getMem_setMem_eq
+private theorem sd_spill_preserves_records {u : MachineState} {addr v : Word}
+    (hlo : addr.toNat < 0xfbd680) (hr : Data.Records u) :
+    Data.Records ((StoreKind.d.write u addr v).setPC (u.pc + 4)):=by
+  intro l j hl hj
+  have hge : ∀ i : Fin 4,∀ q : Fin 6,0xfbd680 ≤ (Data.address i.val q.val).toNat:=by decide +kernel
+  have hne : addr ≠ Data.address l j:=by
+    intro he; have:=hge ⟨l,hl⟩ ⟨j,hj⟩; rw [← he] at this; omega
+  rw [sd_slot_preserves_other hne]; exact hr l j hl hj
+def LBase (s : MachineState) (l : Nat) : Prop :=
+ l < 4∧Data.Records s∧Slot20 s∧Slot80 s l∧Slot38 s l
+private theorem lbase_of_prot {u t : MachineState} {l : Nat} (hb : LBase u l)
+    (hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a) : LBase t l :=
+  ⟨hb.1,records_of_prot hb.2.1 hp,slot20_of_prot hb.2.2.1 hp,
+   slot80_of_prot hb.2.2.2.1 hp,slot38_of_prot hb.2.2.2.2 hp⟩
+def inv : Tag→ MachineState→ Nat→ Prop
+ | .preOut,s,l=>Data.Records s∧l=0
+ | .postOut,s,_=>Data.Records s
+ | .pInitT3,s,l=>Data.Records s∧l=0
+ | .pPre1,s,l=>Data.Records s∧l=0∧s.getReg .x28=word 0
+ | .pS6h,s,l=>Data.Records s∧l=0∧s.getReg .x28=word 0
+ | .pS6l,s,l=>Data.Records s∧l=0∧s.getReg .x28=word 0∧s.getReg .x10=word 0xfbd000
+ | .pPre2,s,l=>Data.Records s∧l=0∧s.getReg .x28=word 0∧s.getReg .x22=Data.address 0 0
+ | .pSd20,s,l=>Data.Records s∧l=0∧s.getReg .x28=word 0∧s.getReg .x22=Data.address 0 0
+ | .bHead,s,l=>l < 4∧Data.Records s∧Slot20 s∧s.getReg .x28=word l∧s.getReg .x22=Data.address 0 0
+ | .bSd88,s,l=>l < 4∧Data.Records s∧Slot20 s∧s.getReg .x28=word l∧s.getReg .x22=Data.address 0 0
+ | .bMul,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧s.getReg .x28=word l∧s.getReg .x22=Data.address 0 0
+ | .bAddS6,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧s.getReg .x10=word (48 * l)∧s.getReg .x22=Data.address 0 0
+ | .bMid1,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧s.getReg .x22=Data.address l 0
+ | .bSd80,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧s.getReg .x22=Data.address l 0
+ | .bMid2,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧Slot80 s l
+ | .bLd80a,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧Slot80 s l
+ | .bMid3,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧Slot80 s l∧s.getReg .x30=Data.address l 0
+ | .bLd88,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot88 s l∧Slot80 s l∧s.getReg .x30=Data.address l 0
+ | .bIncT2,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot80 s l∧s.getReg .x30=Data.address l 0∧s.getReg .x17=word l
+ | .bMid4,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot80 s l∧s.getReg .x30=Data.address l 0∧s.getReg .x7=word (l + 1)
+ | .bSd38,s,l=>l < 4∧Data.Records s∧Slot20 s∧Slot80 s l∧s.getReg .x30=Data.address l 0∧s.getReg .x7=word (l + 1)
+ | .bMid5,s,l=>LBase s l∧s.getReg .x30=Data.address l 0
+ | .bLdDig,s,l=>LBase s l∧s.getReg .x30=Data.address l 0
+ | .bShrA7,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)
+ | .bMid6,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)
+ | .bAddS8,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)
+ | .bShrS2,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x11=word (digits l + 1)
+ | .bMid7,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x18=word 11
+ | .bT6,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x18=word 11
+ | .bSd60,s,l=>LBase s l∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x18=word 11∧s.getReg .x31=word 0xfbc2fa
+ | .bMid8,s,l=>LBase s l∧Slot60 s∧s.getReg .x30=Data.address l 0∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x18=word 11∧s.getReg .x31=word 0xfbc2fa
+ | .u1T5,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x18=word 11∧s.getReg .x31=word 0xfbc2fa
+ | .u1S6,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x18=word 11∧s.getReg .x31=word 0xfbc2fa∧s.getReg .x30=word 0xfbc2fa
+ | .u1Dec,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa ∧
+           ∃ k,k < 11∧s.getReg .x22=word (11 - k)∧s.getReg .x30=word (0xfbc2fa + k)
+ | .u1Body,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa ∧
+           ∃ k,k < 11∧s.getReg .x22=word (10 - k)∧s.getReg .x30=word (0xfbc2fa + k)
+ | .u1IncT5,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa ∧
+           ∃ k,k < 11∧s.getReg .x22=word (10 - k)∧s.getReg .x30=word (0xfbc2fa + k)
+ | .u1Sub,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa ∧
+           ∃ k,k < 11∧s.getReg .x22=word (10 - k)∧s.getReg .x30=word (0xfbc2fa + (k + 1))
+ | .u1Br,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa ∧
+           ∃ k,k < 11∧s.getReg .x22=word (10 - k)∧s.getReg .x30=word (0xfbc2fa + (k + 1))
+ | .u1End,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa
+ | .u2Ld80,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa
+ | .u2W,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa∧s.getReg .x30=Data.address l 0
+ | .u2Ld60,s,l=>LBase s l∧Slot60 s∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa
+ | .u2AddS9,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x17=word (right l)∧s.getReg .x31=word 0xfbc2fa∧s.getReg .x25=word 11
+ | .u2Dec,s,l=>LBase s l∧s.getReg .x24=word (digits l) ∧
+           ∃ k,k < right l∧s.getReg .x17=word (right l - k)∧s.getReg .x25=word (0xfbc305 + k)
+ | .u2Body,s,l=>LBase s l∧s.getReg .x24=word (digits l) ∧
+           ∃ k,k < right l∧s.getReg .x17=word (right l - 1 - k)∧s.getReg .x25=word (0xfbc305 + k)
+ | .u2IncS9,s,l=>LBase s l∧s.getReg .x24=word (digits l) ∧
+           ∃ k,k < right l∧s.getReg .x17=word (right l - 1 - k)∧s.getReg .x25=word (0xfbc305 + k)
+ | .u2Sub,s,l=>LBase s l∧s.getReg .x24=word (digits l) ∧
+           ∃ k,k < right l∧s.getReg .x17=word (right l - 1 - k)∧s.getReg .x25=word (0xfbc305 + (k + 1))
+ | .u2Br,s,l=>LBase s l∧s.getReg .x24=word (digits l) ∧
+           ∃ k,k < right l∧s.getReg .x17=word (right l - 1 - k)∧s.getReg .x25=word (0xfbc305 + (k + 1))
+ | .fPre,s,l=>LBase s l∧s.getReg .x24=word (digits l)
+ | .fA0,s,l=>LBase s l∧s.getReg .x24=word (digits l)
+ | .fMid1,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x10=word (basic l)
+ | .fShl,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x10=word (basic l)
+ | .fShr,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x12=word (basic l * 2 ^ 32)
+ | .fMid2,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)
+ | .fZero,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)
+ | .c1S6,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)
+ | .c1Jmp,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)∧s.getReg .x22=word 0
+ | .c1Mul,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word k
+ | .c1Add,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word k∧s.getReg .x15=word (24 * k)
+ | .c1Store,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word k∧s.getReg .x15=word (0xfbd3f8 + 24 * k)
+ | .c1IncS6,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word k
+ | .c1IncT3,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word (k + 1)
+ | .c1Br,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word (k + 1)
+ | .c1Work,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < basic l∧s.getReg .x22=word k
+ | .c2Init1,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)
+ | .c2S6,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)
+ | .c2Jmp,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l)∧s.getReg .x22=word (basic l)
+ | .c2Sub,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)
+ | .c2Mul,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)∧s.getReg .x15=word k
+ | .c2Mid,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)∧s.getReg .x15=word (24 * k)
+ | .c2Add,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)∧s.getReg .x15=word (24 * k)
+ | .c2Store,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)∧s.getReg .x15=word (0xfbd350 + 24 * k)
+ | .c2IncS6,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)
+ | .c2Mid2,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + (k + 1))
+ | .c2Br,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + (k + 1))
+ | .c2Work,s,l=>LBase s l∧s.getReg .x24=word (digits l)∧s.getReg .x6=word (basic l) ∧
+           ∃ k,k < 7∧s.getReg .x22=word (basic l + k)
+ | .tMid1,s,l=>LBase s l
+ | .tLd20,s,l=>LBase s l
+ | .tMid2,s,l=>LBase s l∧s.getReg .x22=Data.address 0 0
+ | .tLd80,s,l=>LBase s l∧s.getReg .x22=Data.address 0 0
+ | .tHt,s,l=>LBase s l∧s.getReg .x22=Data.address 0 0∧s.getReg .x10=Data.address l 0
+ | .tMid3,s,l=>LBase s l∧s.getReg .x22=Data.address 0 0
+ | .tLd38,s,l=>LBase s l∧s.getReg .x22=Data.address 0 0
+ | .tTail,s,l=>l < 4∧Data.Records s∧Slot20 s∧s.getReg .x22=Data.address 0 0∧s.getReg .x28=word (l + 1)
+ | .tLi4,s,l=>l < 4∧Data.Records s∧Slot20 s∧s.getReg .x22=Data.address 0 0∧s.getReg .x28=word (l + 1)
+ | .tBr,s,l=>l < 4∧Data.Records s∧Slot20 s∧s.getReg .x22=Data.address 0 0∧s.getReg .x28=word (l + 1)∧s.getReg .x10=word 4
+private theorem fetch_pc_mod4 {s : MachineState} {i : Instruction}
+    (hf : fetch verifyImage s=some i) : s.pc.toNat % 4=0:=by
+  unfold fetch at hf; split at hf
+  · omega
+  · contradiction
+private theorem step_inv (key sign : Image) (m : ShrincsGolf.Message)
+   (pk : PublicKey) (sig : Bytes 2740) (h : Hash) {u t : MachineState} {l : Nat}
+   (hru : Reach h verifyImage (Data.start key sign m pk sig) u l)
+   (hu : inv (mark u.pc) u l)
+   (hstep : (∃ i,fetch verifyImage u=some i∧ordinaryStep u i=some t) ∨
+     (fetch verifyImage u=some (.base .ECALL)∧u.getReg .x5=0 ∧
+       hashArgumentsValid u=true∧t=writeHash u (h (hashInput u)))) :
+   inv (mark t.pc) t (follow l u):=by
+ have hrdy:=reach_ready rfl (entry_pc (submitted (impl key sign verifyImage)) (m,pk,sig)) hru
+ have hmod : u.pc.toNat % 4=0:=by
+   rcases hstep with ⟨_,hf,_⟩ | ⟨hf,_,_,_⟩ <;> exact fetch_pc_mod4 hf
+ have act : (rule (mark u.pc)).holds u t (mark t.pc):=by
+   rcases hstep with ⟨i,hf,ho⟩ | ⟨hf,hz,_,rfl⟩
+   · exact MPlan.ordinary plan (MPlan.fetched plan checked hf) ho
+   · exact MPlan.hashed plan (MPlan.fetched plan checked hf) hrdy hz _
+ cases hq : mark u.pc <;>
+   simp only [rule,hq,MRule.holds,List.mem_cons,List.not_mem_nil,or_false] at act hu
+ case preOut =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   rw [hf0]
+   have hrec' : Data.Records t := by
+     intro i j hi hj
+     have hal : ∀ a : Fin 4,∀ b : Fin 6,
+         alignToDword (Data.address a.val b.val)=Data.address a.val b.val ∧
+         0xfbd680 ≤ (Data.address a.val b.val).toNat:=by decide +kernel
+     have h0:=hal ⟨i,hi⟩ ⟨j,hj⟩
+     rw [nonlayer_step_preserves key sign m pk sig h hru (mark_outside_layer (Or.inl hq)) hstep
+       (Data.address i j) h0.1 (Or.inr h0.2)]
+     exact hu.1 i j hi hj
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨hrec',hu.2⟩
+   · rw [hm]; exact hrec'
+   · rw [hm]; exact ⟨hrec',hu.2⟩
+ case postOut =>
+   have hrec' : Data.Records t := by
+     intro i j hi hj
+     have hal : ∀ a : Fin 4,∀ b : Fin 6,
+         alignToDword (Data.address a.val b.val)=Data.address a.val b.val ∧
+         0xfbd680 ≤ (Data.address a.val b.val).toNat:=by decide +kernel
+     have h0:=hal ⟨i,hi⟩ ⟨j,hj⟩
+     rw [nonlayer_step_preserves key sign m pk sig h hru (mark_outside_layer (Or.inr hq)) hstep
+       (Data.address i j) h0.1 (Or.inr h0.2)]
+     exact hu i j hi hj
+   rw [act.1]; exact hrec'
+ case pInitT3 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨records_of_prot hu.1 (prot_of_all_mem act.2.2),hu.2,?_⟩
+   rw [act.2.1 .x28,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
+ case pPre1 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨records_of_prot hu.1 hp,hu.2.1,(act.2.1 .x28 rfl).trans hu.2.2⟩)
+ case pS6h =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨records_of_prot hu.1 (prot_of_all_mem act.2.2),hu.2.1,
+     by rw [act.2.1 .x28,if_neg (by decide)]; exact hu.2.2,?_⟩
+   rw [act.2.1 .x10,if_pos rfl,Src.eval,Src.eval]; decide
+ case pS6l =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨records_of_prot hu.1 (prot_of_all_mem act.2.2),hu.2.1,
+     by rw [act.2.1 .x28,if_neg (by decide)]; exact hu.2.2.1,?_⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,hu.2.2.2]; decide
+ case pPre2 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨records_of_prot hu.1 hp,hu.2.1,
+       (act.2.1 .x28 (by simp)).trans hu.2.2.1,(act.2.1 .x22 (by simp)).trans hu.2.2.2⟩)
+ case pSd20 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,ht,hreg⟩:=act
+   have haddr : u.getReg .x2 + word 0x20=word 0xfbc270:=by rw [hsp]; decide
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨by have:=hu.2.1; omega,?_,?_,(hreg .x28).trans (by rw [hu.2.1]; exact hu.2.2.1),(hreg .x22).trans hu.2.2.2⟩
+   · rw [ht,haddr]; exact sd_spill_preserves_records (by decide) hu.1
+   · rw [ht,haddr]; unfold Slot20; rw [sd_slot_writes_self]; exact hu.2.2.2
+ case bHead =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+       (act.2.1 .x28 (by simp)).trans hu.2.2.2.1,(act.2.1 .x22 (by simp)).trans hu.2.2.2.2⟩)
+ case bSd88 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,ht,hreg⟩:=act
+   have haddr : u.getReg .x2 + word 0x88=word 0xfbc2d8:=by rw [hsp]; decide
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨hu.1,?_,?_,?_,(hreg .x28).trans hu.2.2.2.1,(hreg .x22).trans hu.2.2.2.2⟩
+   · rw [ht,haddr]; exact sd_spill_preserves_records (by decide) hu.2.1
+   · rw [ht,haddr]; unfold Slot20; rw [sd_slot_preserves_other (by decide)]; exact hu.2.2.1
+   · rw [ht,haddr]; unfold Slot88; rw [sd_slot_writes_self]; exact hu.2.2.2.1
+ case bMul =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hge:=mark_bMul_ge hq
+   have h20:=(layer_regs key sign m pk sig h hru hge).2.1
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,slot88_of_prot hu.2.2.2.1 hp,?_,
+     by rw [act.2.1 .x22,if_neg (by decide)]; exact hu.2.2.2.2.2⟩
+   rw [act.2.1 .x10,if_pos rfl,Src.eval,Src.eval,hu.2.2.2.2.1,h20]
+   exact (layer_addr_mul ⟨l,hu.1⟩).1
+ case bAddS6 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,slot88_of_prot hu.2.2.2.1 hp,?_⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,hu.2.2.2.2.2,hu.2.2.2.2.1]
+   exact (layer_addr_mul ⟨l,hu.1⟩).2
+ case bMid1 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+       slot88_of_prot hu.2.2.2.1 hp,(act.2.1 .x22 rfl).trans hu.2.2.2.2⟩)
+ case bSd80 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,ht,_⟩:=act
+   have haddr : u.getReg .x2 + word 0x80=word 0xfbc2d0:=by rw [hsp]; decide
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨hu.1,?_,?_,?_,?_⟩
+   · rw [ht,haddr]; exact sd_spill_preserves_records (by decide) hu.2.1
+   · rw [ht,haddr]; unfold Slot20; rw [sd_slot_preserves_other (by decide)]; exact hu.2.2.1
+   · rw [ht,haddr]; unfold Slot88; rw [sd_slot_preserves_other (by decide)]; exact hu.2.2.2.1
+   · rw [ht,haddr]; unfold Slot80; rw [sd_slot_writes_self]; exact hu.2.2.2.2
+ case bMid2 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+       slot88_of_prot hu.2.2.2.1 hp,slot80_of_prot hu.2.2.2.2 hp⟩)
+ case bLd80a =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+     slot88_of_prot hu.2.2.2.1 hp,slot80_of_prot hu.2.2.2.2 hp,?_⟩
+   rw [hreg .x30,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x80)=Data.address l 0
+   rw [show word 0xfbc250 + word 0x80=word 0xfbc2d0 by decide]; exact hu.2.2.2.2
+ case bMid3 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+       slot88_of_prot hu.2.2.2.1 hp,slot80_of_prot hu.2.2.2.2.1 hp,(act.2.1 .x30 rfl).trans hu.2.2.2.2.2⟩
+   · rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+       slot88_of_prot hu.2.2.2.1 hp,slot80_of_prot hu.2.2.2.2.1 hp,(act.2.1 .x30 rfl).trans hu.2.2.2.2.2⟩
+   · rw [hm]; exact records_of_prot hu.2.1 hp
+ case bLd88 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,slot80_of_prot hu.2.2.2.2.1 hp,
+     by rw [hreg .x30,if_neg (by decide)]; exact hu.2.2.2.2.2,?_⟩
+   rw [hreg .x17,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x88)=word l
+   rw [show word 0xfbc250 + word 0x88=word 0xfbc2d8 by decide]; exact hu.2.2.2.1
+ case bIncT2 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,slot80_of_prot hu.2.2.2.1 hp,
+     by rw [act.2.1 .x30,if_neg (by decide)]; exact hu.2.2.2.2.1,?_⟩
+   rw [act.2.1 .x7,if_pos rfl,Src.eval,Src.eval,hu.2.2.2.2.2]
+   change word l + word 1=word (l + 1)
+   exact word_add_small (by have:=hu.1; omega)
+ case bMid4 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,slot80_of_prot hu.2.2.2.1 hp,
+       (act.2.1 .x30 (by simp)).trans hu.2.2.2.2.1,(act.2.1 .x7 (by simp)).trans hu.2.2.2.2.2⟩
+   · rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,slot80_of_prot hu.2.2.2.1 hp,
+       (act.2.1 .x30 (by simp)).trans hu.2.2.2.2.1,(act.2.1 .x7 (by simp)).trans hu.2.2.2.2.2⟩
+   · rw [hm]; exact records_of_prot hu.2.1 hp
+ case bSd38 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,ht,hreg⟩:=act
+   have haddr : u.getReg .x2 + word 0x38=word 0xfbc288:=by rw [hsp]; decide
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨⟨hu.1,?_,?_,?_,?_⟩,(hreg .x30).trans hu.2.2.2.2.1⟩
+   · rw [ht,haddr]; exact sd_spill_preserves_records (by decide) hu.2.1
+   · rw [ht,haddr]; unfold Slot20; rw [sd_slot_preserves_other (by decide)]; exact hu.2.2.1
+   · rw [ht,haddr]; unfold Slot80; rw [sd_slot_preserves_other (by decide)]; exact hu.2.2.2.1
+   · rw [ht,haddr]; unfold Slot38; rw [sd_slot_writes_self]; exact hu.2.2.2.2.2
+ case bMid5 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0,act.1]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x30 rfl).trans hu.2⟩
+ case bLdDig =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,by rw [hreg .x30,if_neg (by decide)]; exact hu.2,?_⟩
+   rw [hreg .x24,if_pos rfl,hu.2,LoadKind.read_sub _ _ _ (by decide)]
+   obtain ⟨_,ha,hv⟩:=slot_digits_read ⟨l,hu.1.1⟩
+   rw [ha,hu.1.2.1 l 0 hu.1.1 (by decide)]; exact hv
+ case bShrA7 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x30,if_neg (by decide)]; exact hu.2.1,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.2,?_⟩
+   rw [act.2.1 .x17,if_pos rfl,Src.eval,Src.eval,hu.2.2]
+   exact (layer_digits_ops hu.1.1).1
+ case bMid6 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x30 (by simp)).trans hu.2.1,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x30 (by simp)).trans hu.2.1,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2⟩
+   · rw [hm]; exact records_of_prot hu.1.2.1 hp
+ case bAddS8 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x30,if_neg (by decide)]; exact hu.2.1,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact hu.2.2.2,?_⟩
+   rw [act.2.1 .x11,if_pos rfl,Src.eval,Src.eval,hu.2.2.1]
+   exact (layer_digits_ops hu.1.1).2.1
+ case bShrS2 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x30,if_neg (by decide)]; exact hu.2.1,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact hu.2.2.2.1,?_⟩
+   rw [act.2.1 .x18,if_pos rfl,Src.eval,Src.eval,hu.2.2.2.2]
+   exact (layer_digits_ops hu.1.1).2.2.1
+ case bMid7 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x30 (by simp)).trans hu.2.1,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2.1,
+       (act.2.1 .x18 (by simp)).trans hu.2.2.2.2⟩)
+ case bT6 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x30,if_neg (by decide)]; exact hu.2.1,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact hu.2.2.2.1,
+     by rw [act.2.1 .x18,if_neg (by decide)]; exact hu.2.2.2.2,?_⟩
+   rw [act.2.1 .x31,if_pos rfl,Src.eval,Src.eval,hsp]; decide
+ case bSd60 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,ht,hreg⟩:=act
+   have haddr : u.getReg .x2 + word 0x60=word 0xfbc2b0:=by rw [hsp]; decide
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨⟨hu.1.1,?_,?_,?_,?_⟩,?_,
+     (hreg .x30).trans hu.2.1,(hreg .x24).trans hu.2.2.1,(hreg .x17).trans hu.2.2.2.1,
+     (hreg .x18).trans hu.2.2.2.2.1,(hreg .x31).trans hu.2.2.2.2.2⟩
+   · rw [ht,haddr]; exact sd_spill_preserves_records (by decide) hu.1.2.1
+   · rw [ht,haddr]; unfold Slot20; rw [sd_slot_preserves_other (by decide)]; exact hu.1.2.2.1
+   · rw [ht,haddr]; unfold Slot80; rw [sd_slot_preserves_other (by decide)]; exact hu.1.2.2.2.1
+   · rw [ht,haddr]; unfold Slot38; rw [sd_slot_preserves_other (by decide)]; exact hu.1.2.2.2.2
+   · rw [ht,haddr]; unfold Slot60; rw [sd_slot_writes_self]; exact hu.2.2.2.2.1
+ case bMid8 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+       (act.2.1 .x30 (by simp)).trans hu.2.2.1,(act.2.1 .x24 (by simp)).trans hu.2.2.2.1,
+       (act.2.1 .x17 (by simp)).trans hu.2.2.2.2.1,(act.2.1 .x18 (by simp)).trans hu.2.2.2.2.2.1,
+       (act.2.1 .x31 (by simp)).trans hu.2.2.2.2.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2.2.1,
+       (act.2.1 .x18 (by simp)).trans hu.2.2.2.2.2.1,(act.2.1 .x31 (by simp)).trans hu.2.2.2.2.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2.2.1,
+       (act.2.1 .x31 (by simp)).trans hu.2.2.2.2.2.2⟩
+ case u1T5 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact hu.2.2.2.1,
+     by rw [act.2.1 .x18,if_neg (by decide)]; exact hu.2.2.2.2.1,
+     by rw [act.2.1 .x31,if_neg (by decide)]; exact hu.2.2.2.2.2,?_⟩
+   rw [act.2.1 .x30,if_pos rfl,Src.eval,Src.eval,hsp]; decide
+ case u1S6 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact hu.2.2.2.1,
+     by rw [act.2.1 .x31,if_neg (by decide)]; exact hu.2.2.2.2.2.1,
+     0,by decide,?_,by rw [act.2.1 .x30,if_neg (by decide)]; exact hu.2.2.2.2.2.2⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,hu.2.2.2.2.1]; decide
+ case u1Dec =>
+   obtain ⟨hb,h60,h24,h17,h31,k,hk,h22,h30⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact h17,
+     by rw [act.2.1 .x31,if_neg (by decide)]; exact h31,
+     k,hk,?_,by rw [act.2.1 .x30,if_neg (by decide)]; exact h30⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,h22]
+   have heq : 11 - k=(10 - k) + 1:=by omega
+   rw [heq]; exact addiw_sub1 ⟨10 - k,by omega⟩
+ case u1Body =>
+   obtain ⟨hb,h60,h24,h17,h31,k,hk,h22,h30⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hpm:=passMem_of_step (by rw [hq]; rfl) hstep
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     rcases hpm with hs | ⟨sk,rs1,rs2,off,hok,hval,rfl⟩ | ⟨hf,ans,rfl⟩
+     · exact prot_of_all_mem hs
+     · simp only [u1Store,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at hok
+       rcases hok with ⟨⟨rfl,rfl⟩,rfl⟩ | hsafe
+       · have haddr : (u.getReg .x30 + 0).toNat=0xfbc2fa + k:=by
+           rw [h30,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbc2fa + k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 1 ≤ _; omega)
+       · exact prot_of_safeLayerStore key sign m pk sig h hru hin hsafe hval
+     · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+       (act.2.1 .x24 (by simp)).trans h24,(act.2.1 .x17 (by simp)).trans h17,
+       (act.2.1 .x31 (by simp)).trans h31,k,hk,
+       (act.2.1 .x22 (by simp)).trans h22,(act.2.1 .x30 (by simp)).trans h30⟩
+   · rw [hm]; exact ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+       (act.2.1 .x24 (by simp)).trans h24,(act.2.1 .x17 (by simp)).trans h17,
+       (act.2.1 .x31 (by simp)).trans h31,k,hk,
+       (act.2.1 .x22 (by simp)).trans h22,(act.2.1 .x30 (by simp)).trans h30⟩
+   · rw [hm]; exact records_of_prot hb.2.1 hp
+ case u1IncT5 =>
+   obtain ⟨hb,h60,h24,h17,h31,k,hk,h22,h30⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x17,if_neg (by decide)]; exact h17,
+     by rw [act.2.1 .x31,if_neg (by decide)]; exact h31,
+     k,hk,by rw [act.2.1 .x22,if_neg (by decide)]; exact h22,?_⟩
+   rw [act.2.1 .x30,if_pos rfl,Src.eval,Src.eval,h30]
+   change word (0xfbc2fa + k) + word 1=word (0xfbc2fa + (k + 1))
+   exact word_add_small (by omega)
+ case u1Sub =>
+   obtain ⟨hb,h60,h24,h17,h31,k,hk,h22,h30⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0,act.1]; exact ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+     (act.2.1 .x24 (by simp)).trans h24,(act.2.1 .x17 (by simp)).trans h17,
+     (act.2.1 .x31 (by simp)).trans h31,k,hk,
+     (act.2.1 .x22 (by simp)).trans h22,(act.2.1 .x30 (by simp)).trans h30⟩
+ case u1Br =>
+   obtain ⟨hb,h60,h24,h17,h31,k,hk,h22,h30⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   obtain ⟨hm,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [h22,show u.getReg .x0=0 from rfl,cmp_ne_zero ⟨10 - k,by omega⟩] at hm
+   rw [hf0]
+   by_cases hne : 10 - k ≠ 0
+   · rw [if_pos (decide_eq_true hne)] at hm; rw [hm]; dsimp only [inv]
+     refine ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+       (hreg .x24).trans h24,(hreg .x17).trans h17,(hreg .x31).trans h31,
+       k + 1,by omega,?_,(hreg .x30).trans h30⟩
+     rw [hreg .x22,h22]; exact congrArg word (by omega)
+   · rw [if_neg (by simp [hne])] at hm; rw [hm]; dsimp only [inv]
+     exact ⟨lbase_of_prot hb hp,slot60_of_prot h60 hp,
+       (hreg .x24).trans h24,(hreg .x17).trans h17,(hreg .x31).trans h31⟩
+ case u1End =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2.1,
+       (act.2.1 .x31 (by simp)).trans hu.2.2.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+       (act.2.1 .x24 (by simp)).trans hu.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2.1,
+       (act.2.1 .x31 (by simp)).trans hu.2.2.2.2⟩
+   · rw [hm]; exact records_of_prot hu.1.2.1 hp
+ case u2Ld80 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+     by rw [hreg .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [hreg .x17,if_neg (by decide)]; exact hu.2.2.2.1,
+     by rw [hreg .x31,if_neg (by decide)]; exact hu.2.2.2.2,?_⟩
+   rw [hreg .x30,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x80)=Data.address l 0
+   rw [show word 0xfbc250 + word 0x80=word 0xfbc2d0 by decide]; exact hu.1.2.2.2.1
+ case u2W =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0,act.1]; exact ⟨lbase_of_prot hu.1 hp,slot60_of_prot hu.2.1 hp,
+     (act.2.1 .x24 (by simp)).trans hu.2.2.1,(act.2.1 .x17 (by simp)).trans hu.2.2.2.1,
+     (act.2.1 .x31 (by simp)).trans hu.2.2.2.2.1⟩
+ case u2Ld60 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [hreg .x24,if_neg (by decide)]; exact hu.2.2.1,
+     by rw [hreg .x17,if_neg (by decide)]; exact hu.2.2.2.1,
+     by rw [hreg .x31,if_neg (by decide)]; exact hu.2.2.2.2,?_⟩
+   rw [hreg .x25,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x60)=word 11
+   rw [show word 0xfbc250 + word 0x60=word 0xfbc2b0 by decide]; exact hu.2.1
+ case u2AddS9 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   have hr_pos:=(layer_digits_ops hu.1.1).2.2.2.2.2.2.1
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.1,
+     0,hr_pos,by rw [act.2.1 .x17,if_neg (by decide)]; exact hu.2.2.1,?_⟩
+   rw [act.2.1 .x25,if_pos rfl,Src.eval,Src.eval,hu.2.2.2.1,hu.2.2.2.2]; decide
+ case u2Dec =>
+   obtain ⟨hb,h24,k,hk,h17,h25⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   have hr_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.1
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     k,hk,?_,by rw [act.2.1 .x25,if_neg (by decide)]; exact h25⟩
+   rw [act.2.1 .x17,if_pos rfl,Src.eval,Src.eval,h17]
+   have heq : right l - k=(right l - 1 - k) + 1:=by omega
+   rw [heq]; exact addiw_sub1 ⟨right l - 1 - k,by omega⟩
+ case u2Body =>
+   obtain ⟨hb,h24,k,hk,h17,h25⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hr_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.1
+   have hpm:=passMem_of_step (by rw [hq]; rfl) hstep
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     rcases hpm with hs | ⟨sk,rs1,rs2,off,hok,hval,rfl⟩ | ⟨hf,ans,rfl⟩
+     · exact prot_of_all_mem hs
+     · simp only [u2Store,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at hok
+       rcases hok with ⟨⟨rfl,rfl⟩,rfl⟩ | hsafe
+       · have haddr : (u.getReg .x25 + 0).toNat=0xfbc305 + k:=by
+           rw [h25,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbc305 + k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 1 ≤ _; omega)
+       · exact prot_of_safeLayerStore key sign m pk sig h hru hin hsafe hval
+     · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       k,hk,(act.2.1 .x17 (by simp)).trans h17,(act.2.1 .x25 (by simp)).trans h25⟩
+   · rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       k,hk,(act.2.1 .x17 (by simp)).trans h17,(act.2.1 .x25 (by simp)).trans h25⟩
+   · rw [hm]; exact records_of_prot hb.2.1 hp
+ case u2IncS9 =>
+   obtain ⟨hb,h24,k,hk,h17,h25⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   have hr_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.1
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp, by rw [act.2.1 .x24, if_neg (by decide)]; exact h24,
+     k,hk,by rw [act.2.1 .x17,if_neg (by decide)]; exact h17,?_⟩
+   rw [act.2.1 .x25,if_pos rfl,Src.eval,Src.eval,h25]
+   change word (0xfbc305 + k) + word 1=word (0xfbc305 + (k + 1))
+   exact word_add_small (by omega)
+ case u2Sub =>
+   obtain ⟨hb,h24,k,hk,h17,h25⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0, act.1]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+     k,hk,(act.2.1 .x17 (by simp)).trans h17,(act.2.1 .x25 (by simp)).trans h25⟩
+ case u2Br =>
+   obtain ⟨hb,h24,k,hk,h17,h25⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   obtain ⟨hm,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   have hr_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.1
+   rw [h17,show u.getReg .x0=0 from rfl,cmp_ne_zero ⟨right l - 1 - k,by omega⟩] at hm
+   rw [hf0]
+   by_cases hne : right l - 1 - k ≠ 0
+   · rw [if_pos (decide_eq_true hne)] at hm; rw [hm]; dsimp only [inv]
+     refine ⟨lbase_of_prot hb hp,(hreg .x24).trans h24,
+       k + 1,by omega,?_,(hreg .x25).trans h25⟩
+     rw [hreg .x17,h17]; exact congrArg word (by omega)
+   · rw [if_neg (by simp [hne])] at hm; rw [hm]; dsimp only [inv]
+     exact ⟨lbase_of_prot hb hp,(hreg .x24).trans h24⟩
+ case fPre =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 rfl).trans hu.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 rfl).trans hu.2⟩
+   · rw [hm]; exact records_of_prot hu.1.2.1 hp
+ case fA0 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2,?_⟩
+   rw [act.2.1 .x10,if_pos rfl,Src.eval,Src.eval,hu.2]
+   exact (layer_digits_ops hu.1.1).2.2.2.1
+ case fMid1 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0, act.1]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x24 (by simp)).trans hu.2.1,
+     (act.2.1 .x10 (by simp)).trans hu.2.2⟩
+ case fShl =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.1,?_⟩
+   rw [act.2.1 .x12,if_pos rfl,Src.eval,Src.eval,hu.2.2]
+   exact (layer_digits_ops hu.1.1).2.2.2.2.1
+ case fShr =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.1,?_⟩
+   rw [act.2.1 .x6,if_pos rfl,Src.eval,Src.eval,hu.2.2]
+   exact (layer_digits_ops hu.1.1).2.2.2.2.2.1
+ case fMid2 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     by_cases high : 0x3b08 < u.pc.toNat
+     · exact prot_of_all_mem (NonLayerSafe.wing_preserves key sign m pk sig h hru high hstep)
+     have hin:=mark_in_layer_low (by rw [hq]; decide) (by rw [hq]; decide) (Nat.le_of_not_lt high)
+     exact prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm | hm | hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 (by simp)).trans hu.2.1,(act.2.1 .x6 (by simp)).trans hu.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 (by simp)).trans hu.2.1,(act.2.1 .x6 (by simp)).trans hu.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 (by simp)).trans hu.2.1,(act.2.1 .x6 (by simp)).trans hu.2.2⟩
+   · rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 (by simp)).trans hu.2.1,(act.2.1 .x6 (by simp)).trans hu.2.2⟩
+   · rw [hm]; exact records_of_prot hu.1.2.1 hp
+ case fZero =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have ha1:=layer_a1_2b70 key sign m pk sig h hru (mark_fZero_pc hq)
+   have hpm:=passMem_of_step (by rw [hq]; rfl) hstep
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     rcases hpm with hs | ⟨sk,rs1,rs2,off,hok,hval,rfl⟩ | ⟨hf,ans,rfl⟩
+     · exact prot_of_all_mem hs
+     · simp only [a1ZeroStore,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq] at hok
+       rcases hok with ⟨⟨rfl,rfl⟩,(rfl | rfl) | rfl⟩ <;>
+         (apply prot_of_band_store hval; rw [ha1]; decide)
+     · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x24 (by simp)).trans hu.2.1,(act.2.1 .x6 (by simp)).trans hu.2.2⟩)
+ case c1S6 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.1,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact hu.2.2,?_⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
+ case c1Jmp =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   have hb_pos:=(layer_digits_ops hu.1.1).2.2.2.2.2.2.2.2.1
+   rw [hf0, act.1]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x24 (by simp)).trans hu.2.1,
+     (act.2.1 .x6 (by simp)).trans hu.2.2.1,0,hb_pos,(act.2.1 .x22 (by simp)).trans hu.2.2.2⟩
+ case c1Mul =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hge:=mark_in_L3 (Or.inr (Or.inl hq))
+   have h27:=(layer_regs key sign m pk sig h hru (by omega)).2.2
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,
+     k,hk,by rw [act.2.1 .x22,if_neg (by decide)]; exact h22,?_⟩
+   rw [act.2.1 .x15,if_pos rfl,Src.eval,Src.eval,h22,h27]
+   exact mul_24_small ⟨k,by omega⟩
+ case c1Add =>
+   obtain ⟨hb,h24,h6,k,hk,h22,h15⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hge:=mark_in_L3 (Or.inr (Or.inr (Or.inl hq)))
+   have h19:=(layer_regs key sign m pk sig h hru (by omega)).1
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,
+     k,hk,by rw [act.2.1 .x22,if_neg (by decide)]; exact h22,?_⟩
+   rw [act.2.1 .x15,if_pos rfl,Src.eval,Src.eval,h19,h15]
+   exact word_add_small (by omega)
+ case c1Store =>
+   obtain ⟨hb,h24,h6,k,hk,h22,h15⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   have hpm:=passMem_of_step (by rw [hq]; rfl) hstep
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     rcases hpm with hs | ⟨sk,rs1,rs2,off,hok,hval,rfl⟩ | ⟨hf,ans,rfl⟩
+     · exact prot_of_all_mem hs
+     · simp only [a5TripleStore,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq] at hok
+       rcases hok with ⟨⟨rfl,rfl⟩,(rfl | rfl) | rfl⟩
+       · have haddr : (u.getReg .x15 + 0).toNat=0xfbd3f8 + 24 * k:=by
+           rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbd3f8 + 24 * k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 8 ≤ _; omega)
+       · have haddr : (u.getReg .x15 + 8).toNat=0xfbd3f8 + 24 * k + 8:=by
+           rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbd3f8 + 24 * k) % 2 ^ 64 + 8) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 8 ≤ _; omega)
+       · have haddr : (u.getReg .x15 + 16).toNat=0xfbd3f8 + 24 * k + 16:=by
+           rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbd3f8 + 24 * k) % 2 ^ 64 + 16) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 8 ≤ _; omega)
+     · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+   rw [hf0]
+   rcases act.1 with hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,
+       (act.2.1 .x22 (by simp)).trans h22,(act.2.1 .x15 (by simp)).trans h15⟩
+   · rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,(act.2.1 .x22 (by simp)).trans h22⟩
+ case c1IncS6 =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,k,hk,?_⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,h22]
+   change word k + word 1=word (k + 1)
+   exact word_add_small (by omega)
+ case c1IncT3 =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0, act.1]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+     (act.2.1 .x6 (by simp)).trans h6,k,hk,(act.2.1 .x22 (by simp)).trans h22⟩
+ case c1Br =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   obtain ⟨hm,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   rw [h22,h6,cmp_eq_small ⟨k + 1,by omega⟩ ⟨basic l,by omega⟩] at hm
+   rw [hf0]
+   by_cases heq : k + 1=basic l
+   · rw [if_pos (decide_eq_true heq)] at hm; rw [hm]; dsimp only [inv]
+     exact ⟨lbase_of_prot hb hp,(hreg .x24).trans h24,(hreg .x6).trans h6⟩
+   · rw [if_neg (by simp [heq])] at hm; rw [hm]; dsimp only [inv]
+     exact ⟨lbase_of_prot hb hp,(hreg .x24).trans h24,(hreg .x6).trans h6,
+       k + 1,by omega,(hreg .x22).trans h22⟩
+ case c1Work =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,(act.2.1 .x22 (by simp)).trans h22⟩)
+ case c2Init1 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0, act.1]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x24 (by simp)).trans hu.2.1,
+     (act.2.1 .x6 (by simp)).trans hu.2.2⟩
+ case c2S6 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact hu.2.1,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact hu.2.2,?_⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,hu.2.2]
+   have hb_le:=(layer_digits_ops hu.1.1).2.2.2.2.2.2.2.2.2.1
+   change word (basic l) + word 0=word (basic l)
+   exact word_add_small (by omega)
+ case c2Jmp =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0, act.1]; exact ⟨lbase_of_prot hu.1 hp, (act.2.1 .x24 (by simp)).trans hu.2.1,
+     (act.2.1 .x6 (by simp)).trans hu.2.2.1,0,by decide,(act.2.1 .x22 (by simp)).trans hu.2.2.2⟩
+ case c2Sub =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,
+     k,hk,by rw [act.2.1 .x22,if_neg (by decide)]; exact h22,?_⟩
+   rw [act.2.1 .x15,if_pos rfl,Src.eval,Src.eval,h22,h6]
+   exact sub_small ⟨basic l,by omega⟩ ⟨k,by omega⟩
+ case c2Mul =>
+   obtain ⟨hb,h24,h6,k,hk,h22,h15⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hge:=mark_in_L3 (Or.inr (Or.inr (Or.inr (Or.inl hq))))
+   have h27:=(layer_regs key sign m pk sig h hru (by omega)).2.2
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,
+     k,hk,by rw [act.2.1 .x22,if_neg (by decide)]; exact h22,?_⟩
+   rw [act.2.1 .x15,if_pos rfl,Src.eval,Src.eval,h15,h27]
+   exact mul_24_small ⟨k,by omega⟩
+ case c2Mid =>
+   obtain ⟨hb,h24,h6,k,hk,h22,h15⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,
+       (act.2.1 .x22 (by simp)).trans h22,(act.2.1 .x15 (by simp)).trans h15⟩)
+ case c2Add =>
+   obtain ⟨hb,h24,h6,k,hk,h22,h15⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have ht0:=layer_t0_2cc8 key sign m pk sig h hru (mark_c2Add_pc hq)
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,
+     k,hk,by rw [act.2.1 .x22,if_neg (by decide)]; exact h22,?_⟩
+   rw [act.2.1 .x15,if_pos rfl,Src.eval,Src.eval,ht0,h15]
+   exact word_add_small (by omega)
+ case c2Store =>
+   obtain ⟨hb,h24,h6,k,hk,h22,h15⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hpm:=passMem_of_step (by rw [hq]; rfl) hstep
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     rcases hpm with hs | ⟨sk,rs1,rs2,off,hok,hval,rfl⟩ | ⟨hf,ans,rfl⟩
+     · exact prot_of_all_mem hs
+     · simp only [a5TripleStore,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq] at hok
+       rcases hok with ⟨⟨rfl,rfl⟩,(rfl | rfl) | rfl⟩
+       · have haddr : (u.getReg .x15 + 0).toNat=0xfbd350 + 24 * k:=by
+           rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbd350 + 24 * k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 8 ≤ _; omega)
+       · have haddr : (u.getReg .x15 + 8).toNat=0xfbd350 + 24 * k + 8:=by
+           rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbd350 + 24 * k) % 2 ^ 64 + 8) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 8 ≤ _; omega)
+       · have haddr : (u.getReg .x15 + 16).toNat=0xfbd350 + 24 * k + 16:=by
+           rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+           change ((0xfbd350 + 24 * k) % 2 ^ 64 + 16) % 2 ^ 64=_; omega
+         exact prot_of_band_store hval (by change 0xfbc2e0 ≤ _∧_ + 8 ≤ _; omega)
+     · exact prot_of_layer_hash key sign m pk sig h hru hin hf ans
+   rw [hf0]
+   rcases act.1 with hm | hm
+   · rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,
+       (act.2.1 .x22 (by simp)).trans h22,(act.2.1 .x15 (by simp)).trans h15⟩
+   · rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,(act.2.1 .x22 (by simp)).trans h22⟩
+ case c2IncS6 =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hb_le:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨lbase_of_prot hb hp,
+     by rw [act.2.1 .x24,if_neg (by decide)]; exact h24,
+     by rw [act.2.1 .x6,if_neg (by decide)]; exact h6,k,hk,?_⟩
+   rw [act.2.1 .x22,if_pos rfl,Src.eval,Src.eval,h22]
+   change word (basic l + k) + word 1=word (basic l + (k + 1))
+   exact word_add_small (by omega)
+ case c2Mid2 =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,(act.2.1 .x22 (by simp)).trans h22⟩)
+ case c2Br =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   obtain ⟨hm,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   have hbd:=(layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2
+   have hb_le:=hbd.1; have hsum:=hbd.2
+   rw [h22,h24,cmp_geu_small ⟨basic l + (k + 1),by omega⟩ ⟨digits l,by omega⟩] at hm
+   rw [hf0]
+   by_cases hge : digits l ≤ basic l + (k + 1)
+   · rw [if_pos (decide_eq_true hge)] at hm; rw [hm]; dsimp only [inv]
+     exact lbase_of_prot hb hp
+   · rw [if_neg (by simp [hge])] at hm; rw [hm]; dsimp only [inv]
+     exact ⟨lbase_of_prot hb hp,(hreg .x24).trans h24,(hreg .x6).trans h6,
+       k + 1,by omega,(hreg .x22).trans h22⟩
+ case c2Work =>
+   obtain ⟨hb,h24,h6,k,hk,h22⟩:=hu
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     by_cases high : 0x3b08 < u.pc.toNat
+     · exact prot_of_all_mem (NonLayerSafe.wing_preserves key sign m pk sig h hru high hstep)
+     have hin:=mark_in_layer_low (by rw [hq]; decide) (by rw [hq]; decide) (Nat.le_of_not_lt high)
+     exact prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨lbase_of_prot hb hp, (act.2.1 .x24 (by simp)).trans h24,
+       (act.2.1 .x6 (by simp)).trans h6,k,hk,(act.2.1 .x22 (by simp)).trans h22⟩)
+ case tMid1 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp : ∀ a,protectedAddr a→ t.getMem a=u.getMem a:=by
+     by_cases high : 0x3b08 < u.pc.toNat
+     · exact prot_of_all_mem (NonLayerSafe.wing_preserves key sign m pk sig h hru high hstep)
+     have hin:=mark_in_layer_low (by rw [hq]; decide) (by rw [hq]; decide) (Nat.le_of_not_lt high)
+     exact prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;> (rw [hm]; exact lbase_of_prot hu hp)
+ case tLd20 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu hp,?_⟩
+   rw [hreg .x22,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x20)=Data.address 0 0
+   rw [show word 0xfbc250 + word 0x20=word 0xfbc270 by decide]; exact hu.2.2.1
+ case tMid2 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;> (rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x22 rfl).trans hu.2⟩)
+ case tLd80 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨lbase_of_prot hu.1 hp,by rw [hreg .x22,if_neg (by decide)]; exact hu.2,?_⟩
+   rw [hreg .x10,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x80)=Data.address l 0
+   rw [show word 0xfbc250 + word 0x80=word 0xfbc2d0 by decide]; exact hu.1.2.2.2.1
+ case tHt =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_noStore_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0,act.1]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x22 rfl).trans hu.2.1⟩
+ case tMid3 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;> (rw [hm]; exact ⟨lbase_of_prot hu.1 hp,(act.2.1 .x22 rfl).trans hu.2⟩)
+ case tLd38 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hsp:=sp_main key sign m pk sig h hru (by omega)
+   obtain ⟨hm,_,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   rw [hf0,hm]; dsimp only [inv]
+   refine ⟨hu.1.1,records_of_prot hu.1.2.1 hp,slot20_of_prot hu.1.2.2.1 hp,
+     by rw [hreg .x22,if_neg (by decide)]; exact hu.2,?_⟩
+   rw [hreg .x28,if_pos rfl,hsp]; change u.getMem (word 0xfbc250 + word 0x38)=word (l + 1)
+   rw [show word 0xfbc250 + word 0x38=word 0xfbc288 by decide]; exact hu.1.2.2.2.2
+ case tTail =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hin:=mark_in_layer (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide) (by rw [hq]; decide)
+   have hp:=prot_of_safe_pass key sign m pk sig h hru hin (passMem_of_step (by rw [hq]; rfl) hstep)
+   rw [hf0]
+   rcases act.1 with hm | hm <;>
+     (rw [hm]; exact ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+       (act.2.1 .x22 (by simp)).trans hu.2.2.2.1,(act.2.1 .x28 (by simp)).trans hu.2.2.2.2⟩)
+ case tLi4 =>
+   have hf0 : follow l u=l:=by unfold follow; rw [if_neg (mark_ne_tBr_pc (by rw [hq]; decide))]
+   have hp:=prot_of_all_mem act.2.2
+   rw [hf0,act.1]; dsimp only [inv]
+   refine ⟨hu.1,records_of_prot hu.2.1 hp,slot20_of_prot hu.2.2.1 hp,
+     by rw [act.2.1 .x22,if_neg (by decide)]; exact hu.2.2.2.1,
+     by rw [act.2.1 .x28,if_neg (by decide)]; exact hu.2.2.2.2,?_⟩
+   rw [act.2.1 .x10,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
+ case tBr =>
+   obtain ⟨hl,hrec,h20,h22,h28,h10⟩:=hu
+   obtain ⟨hm,hreg,hmem⟩:=act
+   have hp:=prot_of_all_mem hmem
+   have hpc : u.pc=0x3364:=mark_eq_tBr_pc hq hmod
+   have hfol : follow l u=l + 1:=by
+     unfold follow; rw [if_pos hpc,h28,word,BitVec.toNat_ofNat]; omega
+   have hcmp : CmpOp.ne.eval (u.getReg .x28) (u.getReg .x10)=decide (l + 1 ≠ 4):=by
+     rw [h28,h10]; simp only [CmpOp.eval]
+     by_cases he : l + 1=4
+     · rw [he]; simp
+     · have hne : word (l + 1) ≠ word 4:=by
+         intro heq; have hv:=congrArg BitVec.toNat heq
+         rw [word,word,BitVec.toNat_ofNat,BitVec.toNat_ofNat] at hv; omega
+       simp [he,hne]
+   rw [hcmp] at hm; rw [hfol]
+   by_cases hne : l + 1 ≠ 4
+   · rw [if_pos (decide_eq_true hne)] at hm; rw [hm]; dsimp only [inv]
+     exact ⟨by omega, records_of_prot hrec hp, slot20_of_prot h20 hp,
+       (hreg .x28).trans h28,(hreg .x22).trans h22⟩
+   · rw [if_neg (by simp [hne])] at hm; rw [hm]; dsimp only [inv]
+     exact records_of_prot hrec hp
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
+  inv (mark s.pc) s layer:=by
+ induction hr with
+ | init =>
+  have pc0 : (Data.start key sign m pk sig).pc=4096 :=
+   entry_pc (submitted (impl key sign verifyImage)) (m,pk,sig)
+  rw [pc0]; exact ⟨Data.initial_records key sign m pk sig,rfl⟩
+ | ordinary prev hf ho ih =>
+  exact step_inv key sign m pk sig h prev ih (Or.inl ⟨_,hf,ho⟩)
+ | hash prev hf hz hv ih =>
+  exact step_inv key sign m pk sig h prev ih (Or.inr ⟨hf,hz,hv,rfl⟩)
+end IvyLayerStoreBands
+theorem band_2a80 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2a80) :
+  0xfbc2e0 ≤ (s.getReg .x30 + 0).toNat∧(s.getReg .x30 + 0).toNat + 1 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨_,_,_,_,_,k,hk,_,h30⟩:=hi
+ have haddr : (s.getReg .x30 + 0).toNat=0xfbc2fa + k:=by
+  rw [h30,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbc2fa + k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+ omega
+theorem band_2b18 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2b18) :
+  0xfbc2e0 ≤ (s.getReg .x25 + 0).toNat∧(s.getReg .x25 + 0).toNat + 1 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨hb,_,k,hk,_,h25⟩:=hi
+ have hr_le:=(IvyLayerStoreBands.layer_digits_ops hb.1).2.2.2.2.2.2.2.1
+ have haddr : (s.getReg .x25 + 0).toNat=0xfbc305 + k:=by
+  rw [h25,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbc305 + k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+ omega
+theorem band_2b70 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2b70) :
+  0xfbc2e0 ≤ (s.getReg .x11 + 16).toNat∧(s.getReg .x11 + 16).toNat + 8 ≤ 0xfbd680:=by
+ have ha1:=layer_a1_2b70 key sign m pk sig h hr (by rw [hpc]; decide)
+ rw [ha1]; decide
+theorem band_2b78 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2b78) :
+  0xfbc2e0 ≤ (s.getReg .x11 + 8).toNat∧(s.getReg .x11 + 8).toNat + 8 ≤ 0xfbd680:=by
+ have ha1:=layer_a1_2b70 key sign m pk sig h hr (by rw [hpc]; decide)
+ rw [ha1]; decide
+theorem band_2b7c (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2b7c) :
+  0xfbc2e0 ≤ (s.getReg .x11 + 0).toNat∧(s.getReg .x11 + 0).toNat + 8 ≤ 0xfbd680:=by
+ have ha1:=layer_a1_2b70 key sign m pk sig h hr (by rw [hpc]; decide)
+ rw [ha1]; decide
+theorem band_2ba0 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2ba0) :
+  0xfbc2e0 ≤ (s.getReg .x15 + 0).toNat∧(s.getReg .x15 + 0).toNat + 8 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨hb,_,_,k,hk,_,h15⟩:=hi
+ have hb_le:=(IvyLayerStoreBands.layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+ have haddr : (s.getReg .x15 + 0).toNat=0xfbd3f8 + 24 * k:=by
+  rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbd3f8 + 24 * k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+ omega
+theorem band_2ba4 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2ba4) :
+  0xfbc2e0 ≤ (s.getReg .x15 + 8).toNat∧(s.getReg .x15 + 8).toNat + 8 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨hb,_,_,k,hk,_,h15⟩:=hi
+ have hb_le:=(IvyLayerStoreBands.layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+ have haddr : (s.getReg .x15 + 8).toNat=0xfbd3f8 + 24 * k + 8:=by
+  rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbd3f8 + 24 * k) % 2 ^ 64 + 8) % 2 ^ 64=_; omega
+ omega
+theorem band_2ba8 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2ba8) :
+  0xfbc2e0 ≤ (s.getReg .x15 + 16).toNat∧(s.getReg .x15 + 16).toNat + 8 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨hb,_,_,k,hk,_,h15⟩:=hi
+ have hb_le:=(IvyLayerStoreBands.layer_digits_ops hb.1).2.2.2.2.2.2.2.2.2.1
+ have haddr : (s.getReg .x15 + 16).toNat=0xfbd3f8 + 24 * k + 16:=by
+  rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbd3f8 + 24 * k) % 2 ^ 64 + 16) % 2 ^ 64=_; omega
+ omega
+theorem band_2ccc (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2ccc) :
+  0xfbc2e0 ≤ (s.getReg .x15 + 0).toNat∧(s.getReg .x15 + 0).toNat + 8 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨_,_,_,k,hk,_,h15⟩:=hi
+ have haddr : (s.getReg .x15 + 0).toNat=0xfbd350 + 24 * k:=by
+  rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbd350 + 24 * k) % 2 ^ 64 + 0) % 2 ^ 64=_; omega
+ omega
+theorem band_2cd0 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2cd0) :
+  0xfbc2e0 ≤ (s.getReg .x15 + 8).toNat∧(s.getReg .x15 + 8).toNat + 8 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨_,_,_,k,hk,_,h15⟩:=hi
+ have haddr : (s.getReg .x15 + 8).toNat=0xfbd350 + 24 * k + 8:=by
+  rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbd350 + 24 * k) % 2 ^ 64 + 8) % 2 ^ 64=_; omega
+ omega
+theorem band_2cd4 (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
+  (h : Hash) {s : MachineState} {layer : Nat}
+  (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
+  (hpc : s.pc=0x2cd4) :
+  0xfbc2e0 ≤ (s.getReg .x15 + 16).toNat∧(s.getReg .x15 + 16).toNat + 8 ≤ 0xfbd680:=by
+ have hi:=IvyLayerStoreBands.holds key sign m pk sig h hr
+ rw [hpc] at hi
+ obtain ⟨_,_,_,k,hk,_,h15⟩:=hi
+ have haddr : (s.getReg .x15 + 16).toNat=0xfbd350 + 24 * k + 16:=by
+  rw [h15,word,BitVec.toNat_add,BitVec.toNat_ofNat]
+  change ((0xfbd350 + 24 * k) % 2 ^ 64 + 16) % 2 ^ 64=_; omega
+ omega
+theorem layer_dynamic_store_bands (key sign : Image) (m : ShrincsGolf.Message)
+   (pk : PublicKey) (sig : Bytes 2740) (h : Hash) {s : MachineState} {layer : Nat}
+   (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
+   (s.pc=0x2a80→ 0xfbc2e0 ≤ (s.getReg .x30 + 0).toNat∧(s.getReg .x30 + 0).toNat + 1 ≤ 0xfbd680) ∧
+   (s.pc=0x2b18→ 0xfbc2e0 ≤ (s.getReg .x25 + 0).toNat∧(s.getReg .x25 + 0).toNat + 1 ≤ 0xfbd680) ∧
+   (s.pc=0x2b70→ 0xfbc2e0 ≤ (s.getReg .x11 + 16).toNat∧(s.getReg .x11 + 16).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2b78→ 0xfbc2e0 ≤ (s.getReg .x11 + 8).toNat∧(s.getReg .x11 + 8).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2b7c→ 0xfbc2e0 ≤ (s.getReg .x11 + 0).toNat∧(s.getReg .x11 + 0).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2ba0→ 0xfbc2e0 ≤ (s.getReg .x15 + 0).toNat∧(s.getReg .x15 + 0).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2ba4→ 0xfbc2e0 ≤ (s.getReg .x15 + 8).toNat∧(s.getReg .x15 + 8).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2ba8→ 0xfbc2e0 ≤ (s.getReg .x15 + 16).toNat∧(s.getReg .x15 + 16).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2ccc→ 0xfbc2e0 ≤ (s.getReg .x15 + 0).toNat∧(s.getReg .x15 + 0).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2cd0→ 0xfbc2e0 ≤ (s.getReg .x15 + 8).toNat∧(s.getReg .x15 + 8).toNat + 8 ≤ 0xfbd680) ∧
+   (s.pc=0x2cd4→ 0xfbc2e0 ≤ (s.getReg .x15 + 16).toNat∧(s.getReg .x15 + 16).toNat + 8 ≤ 0xfbd680) :=
+ ⟨band_2a80 key sign m pk sig h hr,band_2b18 key sign m pk sig h hr,
+  band_2b70 key sign m pk sig h hr,band_2b78 key sign m pk sig h hr,
+  band_2b7c key sign m pk sig h hr,band_2ba0 key sign m pk sig h hr,
+  band_2ba4 key sign m pk sig h hr,band_2ba8 key sign m pk sig h hr,
+  band_2ccc key sign m pk sig h hr,band_2cd0 key sign m pk sig h hr,
+  band_2cd4 key sign m pk sig h hr⟩
+end A156.EntryReads
+end
+

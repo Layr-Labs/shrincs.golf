@@ -249,7 +249,7 @@ def Search : Prop := ∀ (h : Hash) (sk : SecretKey) (t : MachineState),
  BeforeMatch h sk t rows→
   let r:=picked h rows
   ∃ u n c b,Walk keygenImage h t u r.1 n c b∧Decided u r.2 ∧
-   c + tailFee r.2 ≤ 68599937025
+   c + tailFee r.2 ≤ 68597937025
 theorem matcher (a : Search) : Table.Matcher:=by
  intro h sk s rows ready
  obtain ⟨u,n,c,b,k,d,fee⟩:=a h sk s ready
@@ -574,7 +574,7 @@ theorem bytes_ok (z : Site) (c : Bool) :
   chunkMatchAt 8 (dataChunks z) (8*atIndex z c) (paramBytes c)=true:=by
  cases z <;> cases c <;> decide +kernel
 theorem length_data (z : Site) :
-  z.image.data.length=(match z with | .key=>80 | .scan=>203568):=by
+  z.image.data.length=(match z with | .key=>72 | .scan=>203568):=by
  rw [payload,fields_length]
  cases z <;> decide +kernel
 theorem config_prefix (z : Site) (c : Bool) :

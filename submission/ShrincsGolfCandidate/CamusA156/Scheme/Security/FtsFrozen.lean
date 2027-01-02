@@ -263,7 +263,7 @@ def coeffs (seed : Key) (l : Layer) (t g : Nat) : CoreJob Nat:=do
 theorem complete_groups : ∀ l : Layer,(N l.val/4)*4=N l.val:=by decide +kernel
 /-- Lower layers expose four intermediate tips to three final chains.
 The top layer preserves all seven original folds. -/
-def midCount (l : Layer) : Nat := if l = 3 then 7 else 4
+def midCount (_ : Layer) : Nat := 4
 def endCount (l : Layer) : Nat := 7 - midCount l
 def endPair (l : Layer) (es ms : List Node) (i : Nat) : Pair :=
  let k:=alphabet l - 1 - 1 - i
@@ -285,7 +285,7 @@ def fullLeaf (l : Layer) (t lf v : Nat) : CoreJob Row:=do
    let z:=endPair l es ms i
    hash 121 1 l.val t lf j i [x,z.1,z.2]) w 0 (start v lf j)) (endCount l) (a+midCount l)
  let nd ← hash 120 (A156.Bills.leafKind l) l.val t lf 0 0
-   (if l=3 then ms else ends.map History.finish)
+   (ends.map History.finish)
  pure ⟨nd,ordinary++(folds++ends)⟩
 def sibling (seed : Key) (l : Layer) (t lf : Nat) : CoreJob Pre:=do
  let coeff ← coeffs seed l t (lf/4)

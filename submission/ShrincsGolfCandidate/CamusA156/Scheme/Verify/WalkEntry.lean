@@ -22,7 +22,7 @@ def tailState (s : MachineState):=leave.res.toState s
 def flagState (s : MachineState):=flag.res.toState s
 def parsedState (s : MachineState) :=
  (flagState s).setPC (if s.getReg .x10=0 then 0x10b4 else 0x1070)
-theorem leave_steps (s : MachineState) (pc : s.pc=0x1070) (sp : s.getReg .x2=word 0xfbc250) :
+theorem leave_steps (s : MachineState) (pc : s.pc=0x1070) (sp : s.getReg .x2=word 0xfe9130) :
   Steps verifyImage s 18 18 (tailState s) ∧
   fetch verifyImage (tailState s)=some (.base .ECALL):=by
  have ok : leave.res.obligs s:=by
@@ -79,13 +79,13 @@ theorem quot_pair (wire : MemWire s (toWireABI v)) :
    (lowWord s).toNat + 2^64*(highWord s).toNat=(v.quot .top).value:=by
  have hl : lowWord s=(UInt64.ofNat ((v.quot .top).lo.val%2^64)).toBitVec :=
    by
-     exact Eq.trans (show lowWord s = s.getMem (word (0xfbd300 + 16 * (⟨0, by decide⟩:Fin 5).val)) from rfl)
+     exact Eq.trans (show lowWord s = s.getMem (word (0xfea1e0 + 16 * (⟨0, by decide⟩:Fin 5).val)) from rfl)
        ((wire.quotLo ⟨0,by decide⟩).trans (congrArg UInt64.toBitVec
          (show (toWireABI v).quotLo ⟨0,by decide⟩=UInt64.ofNat ((v.quot .top).lo.val%2^64) from rfl)))
  have hh : highWord s =
      (UInt64.ofNat ((v.quot .top).lo.val/2^64 + (v.quot .top).hi.val * 2^20)).toBitVec :=
    by
-     exact Eq.trans (show highWord s = s.getMem (word (0xfbd308 + 16 * (⟨0, by decide⟩:Fin 5).val)) from rfl)
+     exact Eq.trans (show highWord s = s.getMem (word (0xfea1e8 + 16 * (⟨0, by decide⟩:Fin 5).val)) from rfl)
        ((wire.quotHi ⟨0,by decide⟩).trans (congrArg UInt64.toBitVec
          (show (toWireABI v).quotHi ⟨0,by decide⟩ =
            UInt64.ofNat ((v.quot .top).lo.val / 2^64 + (v.quot .top).hi.val * 2^20) from rfl)))
@@ -115,8 +115,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 variable {s : MachineState} {v : Codec.CodecValue} {z : BitVec 256}
-theorem fifthCheck (pc : s.pc=0x12d8) (sp : s.getReg .x2=word 0xfbc250)
-  (x8 : s.getReg .x8=word 0xfbc450) (n : Nat) (eq : pairValue (next5 s)=n) :
+theorem fifthCheck (pc : s.pc=0x12d8) (sp : s.getReg .x2=word 0xfe9130)
+  (x8 : s.getReg .x8=word 0xfe9330) (n : Nat) (eq : pairValue (next5 s)=n) :
   CheckAt s (next5 s) (n < Codec.cap .top):=by
  apply (guard5_steps s pc sp x8).iff
  rw [fifth_iff,eq]
@@ -256,7 +256,7 @@ theorem guidedRun_sound (hint : Word→ Bool) (cfg : Config) (image : Image) (st
                    · exact hsteps
 theorem from_hints {hint : Word→ Bool} {stop pc : Word} {n : Nat} {r : Result}
     (path : guidedRun hint {} verifyImage stop n pc digestInit=some r)
-    {s : MachineState} (start : s.pc=pc) (sp : s.getReg .x2=word 0xfbc250)
+    {s : MachineState} (start : s.pc=pc) (sp : s.getReg .x2=word 0xfe9130)
     (valid : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s):=by
   have proof:=(guidedRun_sound hint {} verifyImage stop s _ _ _ _ path
     ((Oblig.all_iff _ _).mp valid)).1
@@ -278,7 +278,7 @@ def xyY (r f _a b : Word) :=
   shl32 (subtract32 u (rv64_mulhu u b * 135#64)) 4)
 structure PickRegs (s : MachineState) (z : BitVec 256) : Prop where
  pc : s.pc=0x13b4
- sp : s.getReg .x2=word 0xfbc250
+ sp : s.getReg .x2=word 0xfe9130
  f0 : s.getReg .x5=rOf z &&& 511#64
  x : (s.getReg .x7).toNat=v1 (splitOf z)
  f : s.getReg .x10=fOf z
@@ -291,22 +291,22 @@ structure PickRegs (s : MachineState) (z : BitVec 256) : Prop where
  bar : s.getReg .x17=74#64
  q : (s.getReg .x29).toNat=v1 (splitOf z)/64
 theorem picks_regs {s : MachineState} {z : BitVec 256}
-    (w0 : s.getMem (word 0xfbc3f0)=rOf z) (a4 : s.getReg .x14=hOf z)
+    (w0 : s.getMem (word 0xfe92d0)=rOf z) (a4 : s.getReg .x14=hOf z)
     (a1 : s.getReg .x11 = z.extractLsb' 128 64) (a5 : s.getReg .x15 = z.extractLsb' 192 64)
-    (p : s.getMem (word 0xfbd6c0)=0x2e8ba2e8ba2e8ba3#64)
-    (q : s.getMem (word 0xfbd730)=0x1e573ac901e573b#64) :
+    (p : s.getMem (word 0xfea5a0)=0x2e8ba2e8ba2e8ba3#64)
+    (q : s.getMem (word 0xfea610)=0x1e573ac901e573b#64) :
     PickRegs (atPicks s) z:=by
   have f : (atPicks s).getReg .x10=fOf z:=by
     change s.getReg .x14 >>> (4:Nat)=_
     rw [a4]
   have a : ((atPicks s).getReg .x7).toNat=v1 (splitOf z):=by
-    change (xyX (s.getMem (word 0xfbc3f0)) (s.getReg .x14 >>> (4:Nat))
-      (s.getMem (word 0xfbd6c0))).toNat=_
+    change (xyX (s.getMem (word 0xfe92d0)) (s.getReg .x14 >>> (4:Nat))
+      (s.getMem (word 0xfea5a0))).toNat=_
     rw [w0,a4,p]
     exact slotX_ok z
   have b : ((atPicks s).getReg .x12).toNat=v3 (splitOf z):=by
-    change (xyY (s.getMem (word 0xfbc3f0)) (s.getReg .x14 >>> (4:Nat))
-      (s.getMem (word 0xfbd6c0)) (s.getMem (word 0xfbd730))).toNat=_
+    change (xyY (s.getMem (word 0xfe92d0)) (s.getReg .x14 >>> (4:Nat))
+      (s.getMem (word 0xfea5a0)) (s.getMem (word 0xfea610))).toNat=_
     rw [w0,a4,p,q]
     exact slotY_ok z
   refine ⟨rfl,rfl,congrArg (· &&& 511#64) w0,a,f,a1,b,rfl,a4,a5,w0,rfl,?_⟩
@@ -386,7 +386,7 @@ theorem owner_limits (dx dy : Bool) :
   (selected dx dy).steps ≤ 49∧(selected dx dy).cycles ≤ 64:=by
  cases dx <;> cases dy <;> decide +kernel
 theorem owner_mem (s : MachineState) (dx dy : Bool) :
-  Entry.Outside 0xfbc310 0xfbc320 s (entered s dx dy):=by
+  Entry.Outside 0xfe91f0 0xfe9200 s (entered s dx dy):=by
  apply Entry.framed (selected dx dy)
  cases dx <;> cases dy <;>
   simp only [selected,xy00.res,xy01.res,xy10.res,xy11.res,List.forall_mem_cons,nil_addr,Addr.eval] <;>
@@ -469,7 +469,7 @@ def own4 (r : Word):=(r <<< (31:Nat)) >>> (60:Nat)
 variable {s : MachineState} {z : BitVec 256}
 structure RawOwner (s t : MachineState) (dx dy : Bool) : Prop where
  pc : t.pc=0x14d0
- sp : t.getReg .x2=word 0xfbc250
+ sp : t.getReg .x2=word 0xfe9130
  f0 : t.getReg .x5=s.getReg .x5
  f1 : t.getReg .x6=ox (s.getReg .x7) (s.getReg .x13) dx
  f2 : t.getReg .x28=pos2 (s.getReg .x16)
@@ -481,10 +481,10 @@ structure RawOwner (s t : MachineState) (dx dy : Bool) : Prop where
  a6 : t.getReg .x16=s.getReg .x16
  owner : t.getReg .x12=own4 (s.getReg .x16)
  high : t.getReg .x17=shardPair (s.getReg .x7) (s.getReg .x13) (s.getReg .x12) dx dy
- saved01 : t.getMem (word 0xfbc310) =
-  StoreKind.w.merge (s.getMem (word 0xfbc310)) 4 (t.getReg .x6)
- saved23 : t.getMem (word 0xfbc318) =
-  StoreKind.w.merge (StoreKind.w.merge (s.getMem (word 0xfbc318)) 0 (t.getReg .x28)) 4 (t.getReg .x30)
+ saved01 : t.getMem (word 0xfe91f0) =
+  StoreKind.w.merge (s.getMem (word 0xfe91f0)) 4 (t.getReg .x6)
+ saved23 : t.getMem (word 0xfe91f8) =
+  StoreKind.w.merge (StoreKind.w.merge (s.getMem (word 0xfe91f8)) 0 (t.getReg .x28)) 4 (t.getReg .x30)
 private theorem raw00 (s : MachineState) : RawOwner s (entered s false false) false false:=by
  refine ⟨rfl,rfl,rfl,?_,rfl,?_,rfl,rfl,rfl,rfl,rfl,rfl,?_,rfl,rfl⟩
  · change (xy00.res.st.regs.r6).eval s=_
@@ -597,7 +597,7 @@ open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 structure OwnerRegs (s : MachineState) (z : BitVec 256) : Prop where
  pc : s.pc=0x14d0
- sp : s.getReg .x2=word 0xfbc250
+ sp : s.getReg .x2=word 0xfe9130
  f0 : (s.getReg .x5).toNat=(readDraw z).pos.f0.val
  f1 : (s.getReg .x6).toNat=(readDraw z).pos.f1.val
  f2 : (s.getReg .x28).toNat=(readDraw z).pos.f2.val
@@ -632,12 +632,12 @@ def recordPair (s : MachineState) (p : Nat) (a b : Word) :=
 def atOwner (s : MachineState) (z : BitVec 256):=enterSlots (atPicks s) z
 theorem save_halves {s : MachineState} {z : BitVec 256} :
     let t:=atOwner s z
-    t.getMem (word 0xfbc310)=recordPair s 0xfbc310 (t.getReg .x5) (t.getReg .x6) ∧
-    t.getMem (word 0xfbc318)=recordPair s 0xfbc318 (t.getReg .x28) (t.getReg .x30):=by
+    t.getMem (word 0xfe91f0)=recordPair s 0xfe91f0 (t.getReg .x5) (t.getReg .x6) ∧
+    t.getMem (word 0xfe91f8)=recordPair s 0xfe91f8 (t.getReg .x28) (t.getReg .x30):=by
   let t:=atOwner s z
   have p : RawOwner (atPicks s) t (longX z) (longY z):=raw_owner _ _ _
   change t.getMem _=_∧t.getMem _=_
-  have held : (atPicks s).getMem (word 0xfbc318)=_ :=
+  have held : (atPicks s).getMem (word 0xfe91f8)=_ :=
     picks_mem s _ (.inr (by decide))
   refine ⟨?_,?_⟩
   · rw [p.saved01,(picks_saved s).2.2.2]
@@ -661,33 +661,33 @@ def atPacked (s : MachineState):=packed.res.toState s
 def atRouted (s : MachineState):=routed.res.toState s
 def atRing (s : MachineState):=startRing.res.toState s
 variable {s : MachineState}
-theorem packed_steps (p : s.pc=0x14d0) (h : s.getReg .x2=word 0xfbc250) :
+theorem packed_steps (p : s.pc=0x14d0) (h : s.getReg .x2=word 0xfe9130) :
   Steps verifyImage s 38 41 (atPacked s) :=
  stack_path packed p h (by change Oblig.all s [];trivial)
-theorem routed_steps (p : s.pc=0x1568) (h : s.getReg .x2=word 0xfbc250) :
+theorem routed_steps (p : s.pc=0x1568) (h : s.getReg .x2=word 0xfe9130) :
   Steps verifyImage s 30 30 (atRouted s) :=
  stack_path routed p h (by change Oblig.all s [];trivial)
-theorem ring_steps (p : s.pc=0x15e0) (h : s.getReg .x2=word 0xfbc250) :
+theorem ring_steps (p : s.pc=0x15e0) (h : s.getReg .x2=word 0xfe9130) :
   Steps verifyImage s 23 29 (atRing s) :=
  stack_path startRing p h (by change Oblig.all s [];trivial)
 def prepared (s : MachineState):=atRing (atRouted (atPacked s))
-theorem prepare_steps (p : s.pc=0x14d0) (h : s.getReg .x2=word 0xfbc250) :
+theorem prepare_steps (p : s.pc=0x14d0) (h : s.getReg .x2=word 0xfe9130) :
   Steps verifyImage s 91 100 (prepared s) :=
  ((packed_steps p h).trans (routed_steps (s:=atPacked s) rfl rfl)).trans
   (ring_steps (s:=atRouted (atPacked s)) rfl rfl)
-theorem packed_mem (s : MachineState) : Entry.Outside 0xfbc320 0xfbc3f0 s (atPacked s):=by
+theorem packed_mem (s : MachineState) : Entry.Outside 0xfe9200 0xfe92d0 s (atPacked s):=by
  apply Entry.framed packed.res
  simp only [packed.res,List.forall_mem_cons,nil_addr,Addr.eval]
  decide +kernel
-theorem routed_mem (s : MachineState) : Entry.Outside 0xfbc328 0xfbc340 s (atRouted s):=by
+theorem routed_mem (s : MachineState) : Entry.Outside 0xfe9208 0xfe9220 s (atRouted s):=by
  apply Entry.framed routed.res
  simp only [routed.res,List.forall_mem_cons,nil_addr,Addr.eval]
  decide +kernel
-theorem ring_mem (s : MachineState) : Entry.Outside 0xfbc390 0xfbc398 s (atRing s):=by
+theorem ring_mem (s : MachineState) : Entry.Outside 0xfe9270 0xfe9278 s (atRing s):=by
  apply Entry.framed startRing.res
  simp only [startRing.res,List.forall_mem_cons,nil_addr,Addr.eval]
  decide +kernel
-theorem prepare_mem (s : MachineState) : Entry.Outside 0xfbc320 0xfbc3f0 s (prepared s):=by
+theorem prepare_mem (s : MachineState) : Entry.Outside 0xfe9200 0xfe92d0 s (prepared s):=by
  intro a ha
  exact (ring_mem (atRouted (atPacked s)) a (by omega)).trans
    ((routed_mem (atPacked s) a (by omega)).trans (packed_mem s a ha))
@@ -726,9 +726,9 @@ theorem pack_ok (p : Position) (a b c d : Word)
  omega
 def highBit (x y : Word):=(if BitVec.ult x y then 1#64 else 0#64) ^^^ 1#64
 def ptrU (x y : Word) :=
- (((highBit x 960#64 <<< (1:Nat)) ||| highBit y 312#64) * 36#64) + 0xfbd828#64
+ (((highBit x 960#64 <<< (1:Nat)) ||| highBit y 312#64) * 36#64) + 0xfea708#64
 def logU (x y : Word):=(highBit y 312#64 + highBit x 960#64) + 4#64
-def offsetU (p : Position) : Nat:=0xfbd828 + 36*(2*(f1 p).val+(f3 p).val)
+def offsetU (p : Position) : Nat:=0xfea708 + 36*(2*(f1 p).val+(f3 p).val)
 theorem u_fields (p : Position) (x y : Word) (hx : x.toNat=p.f1.val) (hy : y.toNat=p.f3.val) :
   ptrU x y=word (offsetU p)∧logU x y=word (uLog p):=by
  have a : BitVec.ult x 960#64=decide (p.f1.val < 960):=by
@@ -904,16 +904,16 @@ structure Packed (s t : MachineState) (z : BitVec 256) : Prop where
  w1 : t.getReg .x14=hOf z
  w2 : t.getReg .x11 = z.extractLsb' 128 64
  w3 : t.getReg .x15 = z.extractLsb' 192 64
- ownerLow : t.getMem (word 0xfbc320) =
-  StoreKind.w.merge (s.getMem (word 0xfbc320)) 0 (word (readDraw z).owner.val)
- logHigh : t.getMem (word 0xfbc328) =
-  StoreKind.w.merge (s.getMem (word 0xfbc328)) 4 (word (uLog (readDraw z).pos))
- ptr : t.getMem (word 0xfbc3e8)=word (offsetU (readDraw z).pos)
- pos : t.getMem (word 0xfbc340)=word (positionWord (readDraw z).pos)
- pos9 : t.getMem (word 0xfbc348)=word (positionWord (readDraw z).pos) >>> (9:Nat)
- pos19 : t.getMem (word 0xfbc350)=word (positionWord (readDraw z).pos) >>> (19:Nat)
- f3 : t.getMem (word 0xfbc358)=word (readDraw z).pos.f3.val
- last : t.getMem (word 0xfbc360)=0
+ ownerLow : t.getMem (word 0xfe9200) =
+  StoreKind.w.merge (s.getMem (word 0xfe9200)) 0 (word (readDraw z).owner.val)
+ logHigh : t.getMem (word 0xfe9208) =
+  StoreKind.w.merge (s.getMem (word 0xfe9208)) 4 (word (uLog (readDraw z).pos))
+ ptr : t.getMem (word 0xfe92c8)=word (offsetU (readDraw z).pos)
+ pos : t.getMem (word 0xfe9220)=word (positionWord (readDraw z).pos)
+ pos9 : t.getMem (word 0xfe9228)=word (positionWord (readDraw z).pos) >>> (9:Nat)
+ pos19 : t.getMem (word 0xfe9230)=word (positionWord (readDraw z).pos) >>> (19:Nat)
+ f3 : t.getMem (word 0xfe9238)=word (readDraw z).pos.f3.val
+ last : t.getMem (word 0xfe9240)=0
  f : (t.getReg .x10).toNat=(splitOf z).v.f₁
  g : (t.getReg .x29).toNat=(splitOf z).v.f₂
  j : (t.getReg .x12).toNat=(splitOf z).v.f₃
@@ -922,8 +922,8 @@ theorem pack_rows (a : OwnerRegs s z) : Packed s (atPacked s) z:=by
  have ow:=asWord a.owner
  obtain ⟨pts,log⟩:=u_fields _ _ _ a.f1 a.f3
  refine ⟨ow,a.a6,a.a4,a.a1,a.a5,?_,?_,?_,po,?_,?_,asWord a.f3,rfl,?_,?_,?_⟩
- · exact congrArg (StoreKind.w.merge (s.getMem (word 0xfbc320)) 0) ow
- · exact congrArg (StoreKind.w.merge (s.getMem (word 0xfbc328)) 4) log
+ · exact congrArg (StoreKind.w.merge (s.getMem (word 0xfe9200)) 0) ow
+ · exact congrArg (StoreKind.w.merge (s.getMem (word 0xfe9208)) 4) log
  · exact pts
  · exact congrArg (fun x : Word=>x >>> (9:Nat)) po
  · exact congrArg (fun x : Word=>x >>> (19:Nat)) po
@@ -950,11 +950,11 @@ structure Routed (s t : MachineState) (z : BitVec 256) : Prop where
  route : t.getReg .x14=word (readDraw z).route.val
  atLeaf : (t.getReg .x15).toNat=leaf (readDraw z)
  guarded : t.getReg .x16=word (guard (readDraw z))
- low : t.getMem (word 0xfbc328) =
-  StoreKind.w.merge (s.getMem (word 0xfbc328)) 0 (word (guard (readDraw z)))
- root : t.getMem (word 0xfbc330) =
-  StoreKind.w.merge (s.getMem (word 0xfbc330)) 0 (word (leaf (readDraw z)))
- bits : t.getMem (word 0xfbc338)=word (readDraw z).route.val
+ low : t.getMem (word 0xfe9208) =
+  StoreKind.w.merge (s.getMem (word 0xfe9208)) 0 (word (guard (readDraw z)))
+ root : t.getMem (word 0xfe9210) =
+  StoreKind.w.merge (s.getMem (word 0xfe9210)) 0 (word (leaf (readDraw z)))
+ bits : t.getMem (word 0xfe9218)=word (readDraw z).route.val
 theorem route_rows (p : Packed s t z) : Routed t (atRouted t) z:=by
  have c : routeAssembly (t.getReg .x16) (t.getReg .x14) (t.getReg .x11) (t.getReg .x15)
      = word (readDraw z).route.val:=by
@@ -969,34 +969,34 @@ theorem route_rows (p : Packed s t z) : Routed t (atRouted t) z:=by
  · change (t.getReg .x17).toNat=_
    rw [p.owner,word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (Nat.lt_trans
      (owner_limit (readDraw z)) (by decide))]
- · exact congrArg (StoreKind.w.merge (t.getMem (word 0xfbc328)) 0) g
- · exact congrArg (StoreKind.w.merge (t.getMem (word 0xfbc330)) 0) (asWord l)
+ · exact congrArg (StoreKind.w.merge (t.getMem (word 0xfe9208)) 0) g
+ · exact congrArg (StoreKind.w.merge (t.getMem (word 0xfe9210)) 0) (asWord l)
 structure RingRegs (s : MachineState) (z : BitVec 256) : Prop where
  pc : s.pc=0x163c
- sp : s.getReg .x2=word 0xfbc250
+ sp : s.getReg .x2=word 0xfe9130
  cap : s.getReg .x5=2052
  sub : s.getReg .x6=63483
  count : s.getReg .x7=0
  f : (s.getReg .x10).toNat=(splitOf z).v.f₁
  j : (s.getReg .x12).toNat=(splitOf z).v.f₃
- workspace : s.getReg .x13=word 0xfbd360
+ workspace : s.getReg .x13=word 0xfea240
  route : s.getReg .x14=word (readDraw z).route.val
- powers : s.getReg .x15=word 0xfbd8b8
+ powers : s.getReg .x15=word 0xfea798
  guarded : s.getReg .x16=word (guard (readDraw z))
- sites : s.getReg .x17=word 0xfbc398
+ sites : s.getReg .x17=word 0xfe9278
  countEnd : s.getReg .x28=38
  g : (s.getReg .x29).toNat=(splitOf z).v.f₂
  site : s.getReg .x30=word (ringSite (readDraw z) 0)
- chain : s.getReg .x31=word 0xfbc880
+ chain : s.getReg .x31=word 0xfe9760
 theorem prepare_regs (a : OwnerRegs s z) : RingRegs (prepared s) z:=by
  have p:=pack_rows a
  have r:=route_rows p
  exact ⟨rfl,rfl,rfl,rfl,rfl,p.f,p.j,rfl,r.route,rfl,r.guarded,rfl,rfl,p.g,
   firstSiteMasked _ _ _ r.owner r.atLeaf,rfl⟩
 theorem ring_store (r : Routed s t z) :
-  (atRing t).getMem (word 0xfbc390) =
-   StoreKind.h.merge (t.getMem (word 0xfbc390)) 6 (word (ringSite (readDraw z) 0)) :=
- congrArg (StoreKind.h.merge (t.getMem (word 0xfbc390)) 6)
+  (atRing t).getMem (word 0xfe9270) =
+   StoreKind.h.merge (t.getMem (word 0xfe9270)) 6 (word (ringSite (readDraw z) 0)) :=
+ congrArg (StoreKind.h.merge (t.getMem (word 0xfe9270)) 6)
   (asWord (firstSite_ok _ _ _ r.owner r.atLeaf))
 end A156.VerifyWalk.Paths
 end
@@ -1009,20 +1009,20 @@ attribute [local irreducible] verifyImage
 open A156.Flow A156.Fts
 variable {s t u : MachineState} {z : BitVec 256}
 structure PackedRows (t : MachineState) (z : BitVec 256) : Prop where
- ownerLow : ∃ w,t.getMem (word 0xfbc320)=StoreKind.w.merge w 0 (word (readDraw z).owner.val)
- flags : ∃ w,t.getMem (word 0xfbc328) =
+ ownerLow : ∃ w,t.getMem (word 0xfe9200)=StoreKind.w.merge w 0 (word (readDraw z).owner.val)
+ flags : ∃ w,t.getMem (word 0xfe9208) =
   StoreKind.w.merge (StoreKind.w.merge w 4 (word (uLog (readDraw z).pos))) 0
    (word (guard (readDraw z)))
- atLeaf : ∃ w,t.getMem (word 0xfbc330)=StoreKind.w.merge w 0 (word (leaf (readDraw z)))
- route : t.getMem (word 0xfbc338)=word (readDraw z).route.val
- pos : t.getMem (word 0xfbc340)=word (positionWord (readDraw z).pos)
- pos9 : t.getMem (word 0xfbc348)=word (positionWord (readDraw z).pos) >>> (9:Nat)
- pos19 : t.getMem (word 0xfbc350)=word (positionWord (readDraw z).pos) >>> (19:Nat)
- f3 : t.getMem (word 0xfbc358)=word (readDraw z).pos.f3.val
- last : t.getMem (word 0xfbc360)=0
- first : ∃ w,t.getMem (word 0xfbc390) =
+ atLeaf : ∃ w,t.getMem (word 0xfe9210)=StoreKind.w.merge w 0 (word (leaf (readDraw z)))
+ route : t.getMem (word 0xfe9218)=word (readDraw z).route.val
+ pos : t.getMem (word 0xfe9220)=word (positionWord (readDraw z).pos)
+ pos9 : t.getMem (word 0xfe9228)=word (positionWord (readDraw z).pos) >>> (9:Nat)
+ pos19 : t.getMem (word 0xfe9230)=word (positionWord (readDraw z).pos) >>> (19:Nat)
+ f3 : t.getMem (word 0xfe9238)=word (readDraw z).pos.f3.val
+ last : t.getMem (word 0xfe9240)=0
+ first : ∃ w,t.getMem (word 0xfe9270) =
   StoreKind.h.merge w 6 (word (ringSite (readDraw z) 0))
- ptr : t.getMem (word 0xfbc3e8)=word (offsetU (readDraw z).pos)
+ ptr : t.getMem (word 0xfe92c8)=word (offsetU (readDraw z).pos)
 theorem packed_rows (a : OwnerRegs s z) : PackedRows (prepared s) z:=by
  let t:=atPacked s
  let u:=atRouted t
@@ -1031,8 +1031,8 @@ theorem packed_rows (a : OwnerRegs s z) : PackedRows (prepared s) z:=by
  have ofu:=ring_mem u
  have oft:=routed_mem t
  change PackedRows (atRing u) z
- refine ⟨⟨s.getMem (word 0xfbc320),?_⟩,⟨s.getMem (word 0xfbc328),?_⟩,
-   ⟨t.getMem (word 0xfbc330),?_⟩,?_,?_,?_,?_,?_,?_,⟨_,ring_store r⟩,?_⟩
+ refine ⟨⟨s.getMem (word 0xfe9200),?_⟩,⟨s.getMem (word 0xfe9208),?_⟩,
+   ⟨t.getMem (word 0xfe9210),?_⟩,?_,?_,?_,?_,?_,?_,⟨_,ring_store r⟩,?_⟩
  · rw [ofu _ (by decide),oft _ (by decide),p.ownerLow]
  · rw [ofu _ (by decide),r.low,p.logHigh]
  · rw [ofu _ (by decide),r.root]
@@ -1043,7 +1043,7 @@ theorem packed_rows (a : OwnerRegs s z) : PackedRows (prepared s) z:=by
  · rw [ofu _ (by decide),oft _ (by decide),p.f3]
  · rw [ofu _ (by decide),oft _ (by decide),p.last]
  · rw [ofu _ (by decide),oft _ (by decide),p.ptr]
-theorem PackedRows.keep (p : PackedRows s z) (out : Entry.Outside 0xfbc398 0xfbc3e8 s t) :
+theorem PackedRows.keep (p : PackedRows s z) (out : Entry.Outside 0xfe9278 0xfe92c8 s t) :
   PackedRows t z:=by
  rcases p with ⟨a,b,c,d,e,f,g,h,i,j,k⟩
  constructor <;> rw [out _ (by decide)] <;> assumption
@@ -1069,11 +1069,11 @@ theorem retain_reg (s : MachineState) (r : Reg) (v : Word) (ok : r ≠ .x0)
  · rfl
 def fixedReg (s : SymState) (r : Reg) (n : Nat) :=
  {s with regs:=s.regs.set r (.c (word n))}
-def termInit:=fixedReg (fixedReg digestInit .x13 0xfbd360) .x31 0xfbc880
+def termInit:=fixedReg (fixedReg digestInit .x13 0xfea240) .x31 0xfe9760
 structure Fixed (s : MachineState) : Prop where
- sp : s.getReg .x2=word 0xfbc250
- ptr : s.getReg .x13=word 0xfbd360
- opening : s.getReg .x31=word 0xfbc880
+ sp : s.getReg .x2=word 0xfe9130
+ ptr : s.getReg .x13=word 0xfea240
+ opening : s.getReg .x31=word 0xfe9760
 variable {s : MachineState}
 theorem initial (f : Fixed s) {pc : Word} (hp : s.pc=pc) :
     termInit.toState s pc=s:=by
@@ -1117,7 +1117,7 @@ theorem last_steps (pc : s.pc=0x1cbc) (f : Fixed s) :
   Steps verifyImage s 1 1 (moved s) :=
  fixed_steps lastA pc f (by change Oblig.all s []; trivial)
 theorem stage_mem (s : MachineState) (a : Word)
-  (spill : a ≠ word 0xfbc2f0) (outside : a.toNat < 0xfbd3f8∨0xfbd438 ≤ a.toNat) :
+  (spill : a ≠ word 0xfe91d0) (outside : a.toNat < 0xfea2d8∨0xfea318 ≤ a.toNat) :
   (staged s).getMem a=s.getMem a:=by
  apply memEval_frame
  intro p hp
@@ -1125,7 +1125,7 @@ theorem stage_mem (s : MachineState) (a : Word)
  rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;>
   simp only [Addr.eval] <;> intro eq <;>
   first | exact spill eq | rw [eq] at outside; revert outside; decide
-theorem issue_mem (s : MachineState) : Entry.Outside 0xfbd3f8 0xfbd418 s (issued s):=by
+theorem issue_mem (s : MachineState) : Entry.Outside 0xfea2d8 0xfea2f8 s (issued s):=by
  apply Entry.framed issueA.res
  simp only [issueA.res,List.forall_mem_cons,nil_addr,Addr.eval]
  decide +kernel
@@ -1321,8 +1321,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 open A156.Fts
-def powAddr (i : Nat):=word (0xfbd8b8+2*i)
-def siteAddr (i : Nat):=word (0xfbc396+2*i)
+def powAddr (i : Nat):=word (0xfea798+2*i)
+def siteAddr (i : Nat):=word (0xfe9276+2*i)
 def answerStep (s : MachineState) :=
  updated (s.getReg .x14) (s.getReg .x7) ((s.getHalfword (s.getReg .x15)).zeroExtend 64)
   (s.getReg .x30) (s.getReg .x5) (s.getReg .x6)
@@ -1346,13 +1346,13 @@ structure TickState (s t : MachineState) : Prop where
  mem : t.getMem=(s.setHalfword (s.getReg .x17) ((answerStep s).truncate 16)).getMem
 theorem tick_state (s : MachineState) : TickState s (tick s):=by
  constructor <;> rfl
-theorem pow_nat (i : Nat) (hi : i < 38) : (powAddr i).toNat=0xfbd8b8 + 2*i :=
+theorem pow_nat (i : Nat) (hi : i < 38) : (powAddr i).toNat=0xfea798 + 2*i :=
  word_num (by omega)
-theorem site_nat (i : Nat) (hi : i ≤ 38) : (siteAddr i).toNat=0xfbc396 + 2*i :=
+theorem site_nat (i : Nat) (hi : i ≤ 38) : (siteAddr i).toNat=0xfe9276 + 2*i :=
  word_num (by omega)
 theorem tick_mem {s : MachineState} {i : Nat} (hi : i < 38)
     (a : s.getReg .x17=siteAddr (i+1)) :
-    Entry.Outside 0xfbc398 0xfbc3e8 s (tick s):=by
+    Entry.Outside 0xfe9278 0xfe92c8 s (tick s):=by
   intro b hb
   rw [(tick_state s).mem,a,MachineState.setHalfword,MachineState.getMem_setMem_ne]
   intro h
@@ -1383,10 +1383,10 @@ theorem table_exact : ∀ i : Fin 38,
 def Weights (s : MachineState) : Prop :=
  ∀ i,i < 38→ (s.getHalfword (powAddr i)).toNat=1027^i%2053
 theorem weights_extract {s : MachineState}
-    (data : ∀ k,8*k < 272768→ s.getMem (word (0xfbd680 + 8*k)) =
+    (data : ∀ k,8*k < 88728→ s.getMem (word (0xfea560 + 8*k)) =
       bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)) : Weights s:=by
   intro i hi
-  have adr : alignToDword (powAddr i)=word (0xfbd680 + 8*(71+i/4)):=by
+  have adr : alignToDword (powAddr i)=word (0xfea560 + 8*(71+i/4)):=by
     apply BitVec.eq_of_toNat_eq
     rw [alignToDword_toNat,pow_nat _ hi,word_num (by omega)]
     omega
@@ -1394,7 +1394,7 @@ theorem weights_extract {s : MachineState}
     rw [byteOffset_eq,pow_nat _ hi]; omega
   rw [MachineState.getHalfword,adr,off,data _ (by omega)]
   exact table_exact ⟨i,hi⟩
-theorem Weights.keep {s t : MachineState} (w : Weights s) (out : Entry.Outside 0xfbc398 0xfbc3e8 s t) :
+theorem Weights.keep {s t : MachineState} (w : Weights s) (out : Entry.Outside 0xfe9278 0xfe92c8 s t) :
     Weights t:=by
   intro i hi
   rw [MachineState.getHalfword,out]
@@ -1419,7 +1419,7 @@ theorem SiteRows.init (frame : PackedRows s z) : SiteRows s z 0:=by
  obtain rfl : i=0:=Nat.eq_zero_of_le_zero hi
  obtain ⟨w,eq⟩:=frame.first
  have h:=ringSite_lt (readDraw z) 0
- change (extractHalfword (s.getMem (word 0xfbc390)) 3).toNat=_
+ change (extractHalfword (s.getMem (word 0xfe9270)) 3).toNat=_
  rw [eq,StoreKind.merge,extractHalfword_replaceHalfword_eq _ _ (by decide),truncated16,
    word_num (by omega),Nat.mod_eq_of_lt (by omega)]
 theorem SiteRows.next (rows : SiteRows s z i) (hi : i < 38)

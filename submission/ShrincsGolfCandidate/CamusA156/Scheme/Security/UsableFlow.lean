@@ -273,7 +273,7 @@ theorem extend {mode : Mode} {c a b d n : Nat}
   cases mode <;> simp only [test] at * <;> omega
 def priced {A : Type} (mode : Mode) (j : Job A) (c b : Nat) : Prop :=
   ∀ h : World,test mode (play h j).1.length c∧test mode (blocks (play h j).1) b
-def full : Nat × Nat:=(2247,2248)
+def full : Nat × Nat:=(2247,2247)
 def tracked (mode : Mode) (h : World) (j : Job Bool) (c b : Nat)
   (rows : List (Nat × Nat)) : Prop :=
  ∃ x ∈ rows,test mode (c+(play h j).1.length) x.1 ∧
@@ -315,8 +315,8 @@ def height (p : Position) : Layer→ Nat
  | 2=>9
  | _=>9-(f3 p).val
 def recoverCalls (p : Position) (l : Layer):=sumAt l + 1 + (height p l - 1)
-def leafKind (l : Layer) : Nat := if l = 3 then 2 else 12
-def leafBlocks : Layer→ Nat | 0=>1 | 1=>1 | 2=>1 | _=>2
+def leafKind (_ : Layer) : Nat := 12
+def leafBlocks : Layer→ Nat | _=>1
 def recoverBlocks (p : Position) (l : Layer):=sumAt l + leafBlocks l + (height p l - 1)
 def callback (u : Verifier) (p : Position) (v : CodecValue) (top : Nat) (l : Layer)
   (z : Answer) : Job Pair :=
@@ -363,12 +363,12 @@ theorem table (p : Position) :
   let s:=(f1 p).val
   let t:=(f3 p).val
   rows p=[(0,0),(1,1),(542+s+t,542+s+t),(989+s+t,989+s+t),
-   (1391+t,1391+t),(1839+t,1839+t),(2247,2248)]:=by
+   (1391+t,1391+t),(1839+t,1839+t),(2247,2247)]:=by
  simp only [rows,suffix,tick,next,first,ftsPrice,recoverCalls,recoverBlocks,leafBlocks,height,sumAt,
   full,List.cons.injEq,Prod.mk.injEq]
  constructor <;> repeat' first | constructor | omega
 theorem dominated (p : Position) {x : Nat × Nat} (hx : x ∈ rows p) :
-    x.1 ≤ 2247∧x.2 ≤ 2248:=by
+    x.1 ≤ 2247∧x.2 ≤ 2247:=by
   rw [table] at hx
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp only <;> omega
@@ -418,14 +418,14 @@ theorem all_cuts (h : World) (pk : Key) (m : Message) (sig : Signature) :
  exact ⟨p,x,hx,c,b,t⟩
 theorem all_inputs (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (verify u pk m sig)).1
-  log.length ≤ 2247∧blocks log ≤ 2248:=by
+  log.length ≤ 2247∧blocks log ≤ 2247:=by
  obtain ⟨p,x,hx,c,b,_⟩:=all_cuts hu h pk m sig
  exact ⟨Nat.le_trans (weaken c) (dominated p hx).1,Nat.le_trans (weaken b) (dominated p hx).2⟩
 omit hu in
 theorem accepted_exact (he : Contract .exact u) (h : World) (pk : Key) (m : Message)
   (sig : Signature) (yes : (play h (verify u pk m sig)).2=true) :
   let log:=(play h (verify u pk m sig)).1
-  log.length=2247∧blocks log=2248:=by
+  log.length=2247∧blocks log=2247:=by
  obtain ⟨p,x,_,c,b,ok⟩:=all_cuts he h pk m sig
  rw [ok yes] at c b
  exact ⟨c,b⟩
@@ -568,7 +568,7 @@ structure FlowSignerAssumptions1 {M : Type} (sk : Secret) (msg : Message)
     (S : SignerSheet) (s : Signer M) : Type 1 where
   StateOK : Top→ Draw→ Layer→ M→ Prop
   PreOK : Top→ Draw→ Layer→ M→ Prop
-  h_top_split : 382027 ≤ S.rowBlocks 0
+  h_top_split : 381615 ≤ S.rowBlocks 0
   h_rejCap : S.rejCap=25
   init_ok : ∀ rows top d,StateOK top d 0 (s.init (seedOf sk) rows top d)
   prepare_ok : ∀ top d (l : Fin 3) x h,
@@ -585,7 +585,7 @@ structure FlowSignerAssumptions1 {M : Type} (sk : Secret) (msg : Message)
       (s.chooseTop rows)
   chooseTop_mgf : ∀ rows xs,
     (∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q)→
-    mgfLe S.z (s.chooseTop rows) xs (S.z ^ (S.rowBlocks 0 - 382027))
+    mgfLe S.z (s.chooseTop rows) xs (S.z ^ (S.rowBlocks 0 - 381615))
   prepare_reads : ∀ top d (l : Fin 3) x,
     Reads (flowQueryLayout1 sk msg).isPlain (s.prepare (seedOf sk) top d ⟨l.val,by omega⟩ x)
   prepare_blocks : ∀ top d (l : Fin 3) x h,
@@ -1540,7 +1540,7 @@ theorem flow_table_mgfLe1 {M : Type} {sk : Secret} {msg : Message}
   unfold table choose
   have h1 : mgfLe S.z (link (topRows (seedOf sk)) fun rows =>
       link (s.chooseTop rows) fun top => .done (rows,top)) xs
-      (S.z ^ 382027 * S.z ^ (S.rowBlocks 0 - 382027)):=by
+      (S.z ^ 381615 * S.z ^ (S.rowBlocks 0 - 381615)):=by
     refine mgfLe_link hz0 (topRows (seedOf sk))
       (fun rows=>link (s.chooseTop rows) fun top => .done (rows,top)) xs
       (rat_pow_nonneg hz0 _)
@@ -2036,12 +2036,12 @@ theorem recovery_kinds (p : Position) (l : Layer) (z : Answer) :
   unfold pathKinds recoverCalls
   simp only [List.length_append,List.length_replicate,List.length_cons,List.length_nil]
   rw [e]
- have q : (pathKinds p l ds).count 2=(if l=3 then 1 else 0):=by
-  by_cases hl : l=3 <;> simp [pathKinds,leafKind,List.count_replicate,hl]
+ have q : (pathKinds p l ds).count 2=0:=by
+  simp [pathKinds,leafKind,List.count_replicate]
  refine ⟨n,?_⟩
  change (pathKinds p l ds).length + (pathKinds p l ds).count 2=_
  rw [n,q,recoverCalls,recoverBlocks]
- have he : leafBlocks l=1+(if l=3 then 1 else 0):=(by decide : ∀ i:Layer,leafBlocks i=1+(if i=3 then 1 else 0)) l
+ have he : leafBlocks l=1:=rfl
  omega
 end A156.Bills
 end

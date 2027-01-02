@@ -475,7 +475,7 @@ abbrev BUDGET_KEYGEN : Nat:=395263
 abbrev TARGET_MGF : Nat:=65536
 abbrev REJ_CAP : Nat:=25
 abbrev FUEL_LIMIT : Nat:=67108864
-abbrev KEYGEN_TOP_BLOCKS : Nat:=394954
+abbrev KEYGEN_TOP_BLOCKS : Nat:=394542
 abbrev zSignHiNum : Nat:=0x1000031af0c2a228eb560
 abbrev zKeyHiNum : Nat:=0x10001d6be98a2b0a7fc3e
 def zSignHi : Rat:=(zSignHiNum : Rat) / (BASE_SCALE : Rat)
@@ -505,14 +505,14 @@ theorem zKeyHi_keygen_le : zKeyHi ^ (KEYGEN_TOP_BLOCKS + 1) ≤ (TARGET_MGF : Ra
  Rat.le_of_lt zKeyHi_keygen_lt
 def a156RowBlocks (i : Fin 16) : Nat :=
  match i.val with
- | 0=>394921
+ | 0=>394509
  | 1=>763136
  | 2=>782407
  | 3=>819908
  | 4=>615609
  | 5=>969757
- | 6=>610898
- | 7=>931
+ | 6=>610917
+ | 7=>930
  | 8=>806793
  | 9=>1643479
  | 10=>2131412
@@ -524,14 +524,14 @@ def a156RowBlocks (i : Fin 16) : Nat :=
  | _=>0
 def a156RowBound (i : Fin 16) : Rat :=
  match i.val with
- | 0=>(161020874589 : Rat) / (50000000000 : Rat)
+ | 0=>(321649069373 : Rat) / (100000000000 : Rat)
  | 1=>(239561755237 : Rat) / (25000000000 : Rat)
  | 2=>(40580940781 : Rat) / (4000000000 : Rat)
  | 3=>(1133685421897 : Rat) / (100000000000 : Rat)
  | 4=>(309536173149 : Rat) / (50000000000 : Rat)
  | 5=>(1766912261317 : Rat) / (100000000000 : Rat)
- | 6=>(610495597657 : Rat) / (100000000000 : Rat)
- | 7=>(100276084859 : Rat) / (100000000000 : Rat)
+ | 6=>(610529948899 : Rat) / (100000000000 : Rat)
+ | 7=>(783404593 : Rat) / (781250000 : Rat)
  | 8=>(272624716609 : Rat) / (25000000000 : Rat)
  | 9=>(12992602392623 : Rat) / (100000000000 : Rat)
  | 10=>(27555104998631 : Rat) / (50000000000 : Rat)
@@ -553,14 +553,14 @@ def a156pL (i : Fin 4) : Rat :=
  | 0=>(0x20000000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
  | 1=>(0x2000000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
  | 2=>(0x100000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
- | 3=>(0x4000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
+ | 3=>(0x4050647d9d044558 : Rat) / (0x1000000000000000000000000 : Rat)
  | _=>0
 def a156Affine (i : Fin 5) : Rat :=
  match i.val with
- | 0=>(126017755461151 : Rat) / (100000000000 : Rat)
- | 1=>(1673083 : Rat) / (25000000000 : Rat)
- | 2=>(5284768343725751 : Rat) / (25000000000 : Rat)
- | 3=>(3579470859793 : Rat) / (2500000000 : Rat)
+ | 0=>(25204894599169 : Rat) / (20000000000 : Rat)
+ | 1=>(3348649 : Rat) / (50000000000 : Rat)
+ | 2=>(4228040043950669 : Rat) / (20000000000 : Rat)
+ | 3=>(5727153408989 : Rat) / (4000000000 : Rat)
  | 4=>(976715714983 : Rat) / (100000000000 : Rat)
  | _=>0
 def a156SibC (i : Fin 3) : Nat :=
@@ -591,7 +591,7 @@ def a156TreeSearchExp (i : Fin 3) : Nat :=
  match i.val with
  | 0=>33848
  | 1=>29092
- | 2=>29137
+ | 2=>29156
  | _=>0
 def a156TreeHardPre (i : Fin 3) : Nat :=
  match i.val with
@@ -599,48 +599,48 @@ def a156TreeHardPre (i : Fin 3) : Nat :=
  | 1=>1190747
  | 2=>1756117
  | _=>0
-abbrev a156OpC : Nat:=931
+abbrev a156OpC : Nat:=930
 abbrev a156FtsHardPre : Nat:=806792
 def a156U : Nat→ Rat
- | 0=>(20350062988791 : Rat) / (1000000000 : Rat)
- | 1=>(20447463456443 : Rat) / (1000000000 : Rat)
- | 2=>(2568225087449 : Rat) / (125000000 : Rat)
- | 3=>(5161272075137 : Rat) / (250000000 : Rat)
- | 4=>(20745340105521 : Rat) / (1000000000 : Rat)
- | 5=>(10423285115529 : Rat) / (500000000 : Rat)
- | 6=>(837951722827 : Rat) / (40000000 : Rat)
- | 7=>(21052023301689 : Rat) / (1000000000 : Rat)
- | 8=>(21156275892243 : Rat) / (1000000000 : Rat)
- | 9=>(425231322171 : Rat) / (20000000 : Rat)
- | 10=>(427358190447 : Rat) / (20000000 : Rat)
- | 11=>(671103813081 : Rat) / (31250000 : Rat)
- | 12=>(4316763960671 : Rat) / (200000000 : Rat)
- | 13=>(10846709705999 : Rat) / (500000000 : Rat)
- | 14=>(2725517214697 : Rat) / (125000000 : Rat)
- | 15=>(43831983879 : Rat) / (2000000 : Rat)
- | 16=>(881159986099 : Rat) / (40000000 : Rat)
- | 17=>(11071589397857 : Rat) / (500000000 : Rat)
- | 18=>(5564636920609 : Rat) / (250000000 : Rat)
- | 19=>(22375125009669 : Rat) / (1000000000 : Rat)
- | 20=>(562323246709 : Rat) / (25000000 : Rat)
- | 21=>(4522396350737 : Rat) / (200000000 : Rat)
- | 22=>(22732300552811 : Rat) / (1000000000 : Rat)
- | 23=>(22853902240997 : Rat) / (1000000000 : Rat)
- | 24=>(44875041048 : Rat) / (1953125 : Rat)
- | 25=>(11481094579683 : Rat) / (500000000 : Rat)
+ | 0=>(1017558208651 : Rat) / (50000000 : Rat)
+ | 1=>(2556071248809 : Rat) / (125000000 : Rat)
+ | 2=>(10273456317821 : Rat) / (500000000 : Rat)
+ | 3=>(20646205691613 : Rat) / (1000000000 : Rat)
+ | 4=>(10373231502687 : Rat) / (500000000 : Rat)
+ | 5=>(10423849347137 : Rat) / (500000000 : Rat)
+ | 6=>(5237481788161 : Rat) / (250000000 : Rat)
+ | 7=>(21053163058631 : Rat) / (1000000000 : Rat)
+ | 8=>(21157421381227 : Rat) / (1000000000 : Rat)
+ | 9=>(21262717387511 : Rat) / (1000000000 : Rat)
+ | 10=>(21369066650103 : Rat) / (1000000000 : Rat)
+ | 11=>(21476485054857 : Rat) / (1000000000 : Rat)
+ | 12=>(21584988808767 : Rat) / (1000000000 : Rat)
+ | 13=>(10847297224067 : Rat) / (500000000 : Rat)
+ | 14=>(2725664855871 : Rat) / (125000000 : Rat)
+ | 15=>(21917179225659 : Rat) / (1000000000 : Rat)
+ | 16=>(2203019315991 : Rat) / (100000000 : Rat)
+ | 17=>(22144378589953 : Rat) / (1000000000 : Rat)
+ | 18=>(22259753830049 : Rat) / (1000000000 : Rat)
+ | 19=>(1398521098643 : Rat) / (62500000 : Rat)
+ | 20=>(22494148926703 : Rat) / (1000000000 : Rat)
+ | 21=>(11306603685789 : Rat) / (500000000 : Rat)
+ | 22=>(22733532801199 : Rat) / (1000000000 : Rat)
+ | 23=>(22855141189709 : Rat) / (1000000000 : Rat)
+ | 24=>(22977266454081 : Rat) / (1000000000 : Rat)
+ | 25=>(11481706594139 : Rat) / (500000000 : Rat)
  | 26=>(1 : Rat) / (1 : Rat)
  | _=>1
 theorem a156Row_le (i : Fin 16) : zSignHi ^ a156RowBlocks i ≤ a156RowBound i:=by
  rcases i with ⟨i,hi⟩
  match i with
- | 0=>exact pow_le_of_dyadicUp (n:=394921) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 0=>exact pow_le_of_dyadicUp (n:=394509) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 1=>exact pow_le_of_dyadicUp (n:=763136) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 2=>exact pow_le_of_dyadicUp (n:=782407) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 3=>exact pow_le_of_dyadicUp (n:=819908) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 4=>exact pow_le_of_dyadicUp (n:=615609) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 5=>exact pow_le_of_dyadicUp (n:=969757) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 6=>exact pow_le_of_dyadicUp (n:=610898) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 7=>exact pow_le_of_dyadicUp (n:=931) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 6=>exact pow_le_of_dyadicUp (n:=610917) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 7=>exact pow_le_of_dyadicUp (n:=930) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 8=>exact pow_le_of_dyadicUp (n:=806793) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 9=>exact pow_le_of_dyadicUp (n:=1643479) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 10=>exact pow_le_of_dyadicUp (n:=2131412) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
@@ -1038,6 +1038,10 @@ theorem leaf_core (v lf : Nat) : Reads Core (topLeaf v lf):=by
  refine read_link (read_series _ _ _ ?_) ?_
  · intro j
    exact read_chain _ _ _ _ (fun _ _=>circuit_core ..)
+ intro ms
+ refine read_link (read_series _ _ _ ?_) ?_
+ · intro j
+   exact read_chain _ _ _ _ (fun _ _=>circuit_core ..)
  exact fun _=>read_ask _ _ (circuit_core ..) (fun _=>read_done _)
 theorem top_core (k : Key) : Reads Core (topRows k):=by
  unfold topRows
@@ -1382,7 +1386,9 @@ theorem topLeaf_reads_plain (sk : Secret) (msg : Message) (v lf : Nat) :
   circuit_plain_kind sk msg (.inl (by decide)) ..) fun _ =>
   read_link (read_series _ _ _ fun j=>read_chain _ _ _ _ fun _ _ =>
    circuit_plain_kind sk msg (.inl (by decide)) ..) fun _ =>
-   read_ask _ _ (circuit_plain_kind sk msg (.inl (by decide)) ..) fun _=>read_done _
+  read_link (read_series _ _ _ fun j=>read_chain _ _ _ _ fun _ _ =>
+   circuit_plain_kind sk msg (.inl (by decide)) ..) fun _ =>
+   read_ask _ _ (circuit_plain_kind sk msg (by decide) ..) fun _=>read_done _
 theorem topRows_reads_plain (sk : Secret) (msg : Message) (k : Key) :
   Reads (flowQueryLayout sk msg).isPlain (topRows k):=by
  unfold topRows
@@ -1868,7 +1874,7 @@ end
 section
 namespace A156.Usable
 open A156.Flow A156.Poly
-def nUsable : Layer→ Nat | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa01a87f459565043b71ff2c095d4
+def nUsable : Layer→ Nat | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa012310f0957b19761a0f77f4aa7
 def threshold (l : Layer):=(lengthAt l - 7 + 1)/2
 def pairs : Nat→ Nat | 0=>0 | n+1=>pairs n + n
 def limited (a d : Nat) : Nat→ Nat→ Nat
@@ -1910,9 +1916,6 @@ def combinedCount (l : Layer) (u : Nat) :=
    (Poly.poly (threshold l)^4 * Poly.poly u^3)) (sumAt l)
 
 def noFold (l : Layer) :=
- if l = 3 then
-   dig (weight (alphabet l) (lengthAt l - 7) 2 * Poly.poly (threshold l)^7) (sumAt l)
- else
    dig (weight (alphabet l) (lengthAt l - 7 + 4) 2 * Poly.poly 2^3) (sumAt l) +
    combinedCount l (threshold l + 2) - combinedCount l 2
 theorem numbers : ∀ l : Layer,
@@ -2436,63 +2439,49 @@ theorem failed_count (l : Layer) :
  have len (v : Word) (hv : v ∈ fixed l) : v.length=lengthAt l :=
     ((mem_words _ _ _).mp (List.mem_filter.mp hv).1).1
  unfold noFold
- split
- · rename_i htop
-   have eq : (fixed l).filter (fails l)=(fixed l).filter (prefixOK w a t 2):=by
-     apply List.filter_congr
-     intro v hv
-     have e:=narrow_end v a 7 t (he.trans (len v hv).symm)
-     rw [fails,prefixOK,e,foldOK,if_pos htop]
-     rfl
-   have h:=coefficient (book l) (prefixOK w a t 2) (small l) (sumAt l)
-   rw [eq,fixed,← h]
-   have b:=prefix_mass w a 7 t 2 lt
+ let f:=prefixOK w (a+4) 2 2
+ let g:=bounded w a t (t+2) 2
+ have hfg : (fixed l).filter (fails l)=(fixed l).filter (fun v=>f v || g v):=by
+   apply List.filter_congr
+   intro v hv
+   have h:=(he.trans (len v hv).symm)
+   have h' : (a+4)+3=v.length:=by omega
+   have hh : a+4 ≤ v.length:=by omega
+   unfold f g prefixOK bounded bands fails foldOK
+   rw [List.drop_drop,narrow_end v (a+4) 3 2 h',
+      narrow_range v a 4 t hh,narrow_end v (a+4) 3 (t+2) h']
+   change (starts w 2 v && !(foldRange v (a+4) 3 2 &&
+       (foldRange v a 4 t || foldRange v (a+4) 3 (t+2)))) = _
+   cases starts w 2 v <;> cases foldRange v (a+4) 3 2 <;>
+     cases foldRange v a 4 t <;> cases foldRange v (a+4) 3 (t+2) <;> rfl
+ have hand : (fixed l).filter (fun v=>f v && g v)=(fixed l).filter (bounded w a t 2 2):=by
+   apply List.filter_congr
+   intro v hv
+   have h:=(he.trans (len v hv).symm)
+   have h' : (a+4)+3=v.length:=by omega
+   unfold f g prefixOK bounded bands
+   rw [List.drop_drop,narrow_end v (a+4) 3 2 h',narrow_end v (a+4) 3 (t+2) h']
+   have hm:=fold_mono v (a+4) 3 t
+   cases starts w 2 v <;> cases h1:foldRange v (a+4) 3 2 <;>
+      cases narrow t ((v.drop a).take 4) <;>
+      cases h2:foldRange v (a+4) 3 (t+2) <;> first | rfl | exact absurd (hm h2) (by simp [h1])
+ have hc (u : Nat) (hu : u < w) :
+     ((fixed l).filter (bounded w a t u 2)).length = combinedCount l u := by
+   have h:=coefficient (book l) (bounded w a t u 2) (small l) (sumAt l)
+   have b:=bounded_mass w a t u 2 lt hu
    rw [he] at b
-   rw [book,b]
- · rename_i hlow
-   let f:=prefixOK w (a+4) 2 2
-   let g:=bounded w a t (t+2) 2
-   have hfg : (fixed l).filter (fails l)=(fixed l).filter (fun v=>f v || g v):=by
-     apply List.filter_congr
-     intro v hv
-     have h:=(he.trans (len v hv).symm)
-     have h' : (a+4)+3=v.length:=by omega
-     have hh : a+4 ≤ v.length:=by omega
-     unfold f g prefixOK bounded bands fails foldOK
-     rw [if_neg hlow,List.drop_drop,narrow_end v (a+4) 3 2 h',
-        narrow_range v a 4 t hh,narrow_end v (a+4) 3 (t+2) h']
-     change (starts w 2 v && !(foldRange v (a+4) 3 2 &&
-         (foldRange v a 4 t || foldRange v (a+4) 3 (t+2)))) = _
-     cases starts w 2 v <;> cases foldRange v (a+4) 3 2 <;>
-       cases foldRange v a 4 t <;> cases foldRange v (a+4) 3 (t+2) <;> rfl
-   have hand : (fixed l).filter (fun v=>f v && g v)=(fixed l).filter (bounded w a t 2 2):=by
-     apply List.filter_congr
-     intro v hv
-     have h:=(he.trans (len v hv).symm)
-     have h' : (a+4)+3=v.length:=by omega
-     unfold f g prefixOK bounded bands
-     rw [List.drop_drop,narrow_end v (a+4) 3 2 h',narrow_end v (a+4) 3 (t+2) h']
-     have hm:=fold_mono v (a+4) 3 t
-     cases starts w 2 v <;> cases h1:foldRange v (a+4) 3 2 <;>
-        cases narrow t ((v.drop a).take 4) <;>
-        cases h2:foldRange v (a+4) 3 (t+2) <;> first | rfl | exact absurd (hm h2) (by simp [h1])
-   have hc (u : Nat) (hu : u < w) :
-       ((fixed l).filter (bounded w a t u 2)).length = combinedCount l u := by
-     have h:=coefficient (book l) (bounded w a t u 2) (small l) (sumAt l)
-     have b:=bounded_mass w a t u 2 lt hu
-     rw [he] at b
-     rw [fixed,← h,book,b]
-     rfl
-   have hf : ((fixed l).filter f).length =
-       dig (weight w (a+4) 2 * Poly.poly 2 ^ 3) (sumAt l) := by
-     have h:=coefficient (book l) f (small l) (sumAt l)
-     have b:=prefix_mass w (a+4) 3 2 2 (by omega)
-     rw [show (a+4)+3=lengthAt l by omega] at b
-     rw [fixed,← h,book]
-     exact congrArg (fun x=>dig x (sumAt l)) b
-   have e:=filter_overlap (fixed l) f g
-   rw [← hfg,hand,hc 2 (by omega),hf,show g=bounded w a t (t+2) 2 by rfl,hc _ ht] at e
-   exact Nat.eq_sub_of_add_eq e
+   rw [fixed,← h,book,b]
+   rfl
+ have hf : ((fixed l).filter f).length =
+     dig (weight w (a+4) 2 * Poly.poly 2 ^ 3) (sumAt l) := by
+   have h:=coefficient (book l) f (small l) (sumAt l)
+   have b:=prefix_mass w (a+4) 3 2 2 (by omega)
+   rw [show (a+4)+3=lengthAt l by omega] at b
+   rw [fixed,← h,book]
+   exact congrArg (fun x=>dig x (sumAt l)) b
+ have e:=filter_overlap (fixed l) f g
+ rw [← hfg,hand,hc 2 (by omega),hf,show g=bounded w a t (t+2) 2 by rfl,hc _ ht] at e
+ exact Nat.eq_sub_of_add_eq e
 
 theorem starts_count (l : Layer) :
   ((fixed l).filter (starts (alphabet l) 2)).length=passed l:=by

@@ -102,7 +102,7 @@ theorem link_blocks (p : Plan Query Answer A) (k : A→ Plan Query Answer B) (h 
    blocks (play h p).1 + blocks (play h (k (play h p).2)).1:=by
  simp [blocks,play_link]
 abbrev Message:=BitVec (8 * 32)
-abbrev Signature:=BitVec (8 * 2741)
+abbrev Signature:=BitVec (8 * 2740)
 structure Record where
  message : Message
  output : Option Signature
@@ -315,10 +315,20 @@ def absorb (v lf : Nat) (xs : List Node) (j : Nat) :=
  chain (fun i a =>
   let k:=2*((41-i)%8)
   circuit 1 3 0 lf j i [a,xs.getD k 0,xs.getD (k+1) 0]) 42 0 (start v lf j)
+def topPair (xs ms : List Node) (i : Nat) : Node × Node :=
+ let k:=41-i
+ if k < 2 then (ms.getD (2*k) 0,ms.getD (2*k+1) 0) else
+   let j:=2*((k-2)%8)
+   (xs.getD j 0,xs.getD (j+1) 0)
+def topEnd (v lf : Nat) (xs ms : List Node) (j : Nat) :=
+ chain (fun i a =>
+  let z:=topPair xs ms i
+  circuit 1 3 0 lf j i [a,z.1,z.2]) 42 0 (start v lf j)
 def topLeaf (v lf : Nat) : Job Node :=
  link (series (ordinary v lf) 15 0) fun xs =>
-  link (series (absorb v lf xs) 7 15) fun ys =>
-   .ask (circuit 2 3 0 lf 0 0 ys) fun ans => .done (project 120 ans)
+  link (series (absorb v lf xs) 4 15) fun ms =>
+   link (series (topEnd v lf xs ms) 3 19) fun ys =>
+    .ask (circuit 12 3 0 lf 0 0 ys) fun ans => .done (project 120 ans)
 def topGroup (s : Key) (g : Nat) : Job (List Node) :=
  link (series (fun j=>query (groupKey s 3 0 g j)) 5 0) fun xs =>
   series (fun j=>topLeaf (joinRaw xs) (4*g+j)) 4 0
@@ -328,21 +338,25 @@ theorem ordinary_size (v lf j : Nat) : Exact (ordinary v lf j) 42 42 :=
  chain_size _ (fun _ _=>rfl) _ _ _
 theorem absorb_size (v lf : Nat) (xs : List Node) (j : Nat) :
   Exact (absorb v lf xs j) 42 42:=chain_size _ (fun _ _=>rfl) _ _ _
-theorem leaf_size (v lf : Nat) : Exact (topLeaf v lf) 925 926:=by
+theorem topEnd_size (v lf : Nat) (xs ms : List Node) (j : Nat) :
+  Exact (topEnd v lf xs ms j) 42 42:=chain_size _ (fun _ _=>rfl) _ _ _
+theorem leaf_size (v lf : Nat) : Exact (topLeaf v lf) 925 925:=by
  unfold topLeaf
- refine exact_link (m:=295) (v:=296) (exact_series _ _ _ _ _ (ordinary_size v lf)) ?_
+ refine exact_link (m:=295) (v:=295) (exact_series _ _ _ _ _ (ordinary_size v lf)) ?_
  intro xs
- refine exact_link (m:=1) (v:=2) (exact_series _ _ _ _ _ (absorb_size v lf xs)) ?_
+ refine exact_link (m:=127) (v:=127) (exact_series _ _ _ _ _ (absorb_size v lf xs)) ?_
+ intro ms
+ refine exact_link (m:=1) (v:=1) (exact_series _ _ _ _ _ (topEnd_size v lf xs ms)) ?_
  intro ys h
  simp only [play,blocks,List.length_cons,List.length_nil,List.map_cons,List.sum_cons,
   List.map_nil,List.sum_nil,circuit_length]
  decide
-theorem group_size (s : Key) (g : Nat) : Exact (topGroup s g) 3705 3709:=by
+theorem group_size (s : Key) (g : Nat) : Exact (topGroup s g) 3705 3705:=by
  unfold topGroup
- refine exact_link (n:=5) (u:=5) (m:=3700) (v:=3704) ?_ ?_
+ refine exact_link (n:=5) (u:=5) (m:=3700) (v:=3700) ?_ ?_
  · exact exact_series _ 5 0 1 1 (fun j=>exact_query (groupKey s 3 0 g j))
- · exact fun xs=>exact_series _ 4 0 925 926 (fun j=>leaf_size (joinRaw xs) (4*g+j))
-theorem table_size (s : Key) : Exact (topRows s) 381615 382027 :=
+ · exact fun xs=>exact_series _ 4 0 925 925 (fun j=>leaf_size (joinRaw xs) (4*g+j))
+theorem table_size (s : Key) : Exact (topRows s) 381615 381615 :=
  exact_link (exact_series _ 103 0 _ _ (group_size s)) (fun _=>exact_done _)
 end A156.Flow
 end
@@ -1837,8 +1851,7 @@ def foldRange (ds : List Nat) (a n t : Nat) : Bool :=
 def foldOK (l : Layer) (ds : List Nat) : Bool :=
  let a:=lengthAt l - 7
  let t:=(a+1)/2
- if l=3 then foldRange ds a 7 t else
-   foldRange ds (a+4) 3 2 &&
+ foldRange ds (a+4) 3 2 &&
      (foldRange ds a 4 t || foldRange ds (a+4) 3 (t+2))
 def usable (l : Layer) (ds : List Nat) : Bool :=
  foldOK l ds && decide (ds.count (alphabet l - 1) ≤ 2)
@@ -2265,7 +2278,7 @@ def record (h : World) (sk : Secret) (msg : Message) : Record :=
 attribute [local irreducible] topRows scan attempt search
 theorem prefix_floor {A : Type} (k : Key) (f : Tab→ Job A) (h : World) :
     381615 ≤ (play h (link (table s k) f)).1.length ∧
-    382027 ≤ blocks (play h (link (table s k) f)).1:=by
+    381615 ≤ blocks (play h (link (table s k) f)).1:=by
   rw [link_calls,link_blocks,table,link_calls,link_blocks,(table_size k h).1,(table_size k h).2]
   exact ⟨Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _),
          Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)⟩

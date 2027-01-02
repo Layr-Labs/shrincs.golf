@@ -16,7 +16,7 @@ def foldDigits : List Nat→ Nat
  | x::xs=>x + 16 * foldDigits xs
 def sampler (n : Nat) : Nat→ Nat→ List (List Nat)→ List (List Nat)
  | 0,_,_=>[]
- | k+1,i,xs=>xs.headD [] :: sampler n k (i+1) (xs.drop ((i+1)*n/9306 - i*n/9306))
+ | k+1,i,xs=>xs.headD [] :: sampler n k (i+1) (xs.drop ((i+1)*n/5745 - i*n/5745))
 def consume (get : Word→ Nat→ Nat) (width : Nat) :
   Nat→ List Nat→ List (BitVec 8)→ Bool
  | _,[],_=>true
@@ -34,25 +34,25 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.Fts
 attribute [local irreducible] verifyImage
 def pairs : List (Nat × Nat) :=
- (List.range 9).flatMap fun i=>(List.range (min 8 (17-i)+1)).map fun j=>(i,j)
+ (List.range 6).flatMap fun i=>(List.range (min 7 (15-i)+1)).map fun j=>(i,j)
 def emitPair (g : Nat) (p : Nat × Nat) : List (List Nat) :=
- (rootSuff 2 4 (17-p.1-p.2) ((g+p.2)%2)).map (fun w=>p.1 :: p.2 :: w)
+ (rootSuff 2 4 (15-p.1-p.2) ((g+p.2)%2)).map (fun w=>p.1 :: p.2 :: w)
 def countFast (n q : Nat) :=
- let counts := [(1, 0), (2, 2), (6, 4), (10, 10), (19, 16), (28, 28), (44, 40), (60, 60), (85, 80), (108, 108), (138, 132), (162, 162), (191, 184), (210, 210), (232, 224), (240, 240), (249, 240), (240, 240)]
+ let counts := [(1, 0), (2, 2), (6, 4), (10, 10), (19, 16), (28, 28), (44, 40), (60, 60), (85, 80), (109, 110), (141, 138), (170, 172), (203, 202), (231, 234), (259, 260), (280, 284)]
  dpCell counts n q
 def lengthPair (g : Nat) (p : Nat × Nat) :=
- countFast (17-p.1-p.2) ((g+p.2)%2)
+ countFast (15-p.1-p.2) ((g+p.2)%2)
 def firstRows (g j : Nat):=((pairs.take j).map (lengthPair g)).sum
 def rowsFrom (g j : Nat):=(pairs.drop j).flatMap (emitPair g)
-def sizeRoot (g : Nat):=if g%2=0 then 9306 else 9306
-def shift (g start : Nat):=640+4*(9306*g+start)
+def sizeRoot (g : Nat):=if g%2=0 then 5745 else 5754
+def shift (g start : Nat):=648+8*((1+5745*g+start)/2)
 def jumpBytes (off : Nat):=(fields 8 (verifyImageData.drop (off/512))).drop (off%512)
 def page (g j start len : Nat) : Bool :=
  let n:=sizeRoot g
  let off:=firstRows g j
- let k:=start*n/9306
+ let k:=start*n/5745
  (decide (off ≤ k) &&
-  consume fullRead 2 1
+  consume fullRead 2 ((1+5745*g)%2)
    ((sampler n len start ((rowsFrom g j).drop (k-off))).map foldDigits)
    (jumpBytes (shift g start)))
 end A156.VerifyWalk.Ranks
@@ -78,10 +78,10 @@ private theorem guardSuff_cons_eq (pos j par : Nat) (ws : List Nat) :
    omega
 private theorem rootSuff_succ (pos rem s par : Nat) :
    rootSuff pos (rem + 1) s par =
-     (List.range (min 8 s + 1)).flatMap fun j =>
+     (List.range (min (rootCap pos) s + 1)).flatMap fun j =>
        (rootSuff (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·):=by
  unfold rootSuff
- simp only [List.replicate_succ,lexWords,List.filter_flatMap,List.filter_map]
+ simp only [rootCaps,lexWords,List.filter_flatMap,List.filter_map]
  congr 1
  funext j
  congr 1
@@ -92,7 +92,7 @@ theorem grouped (g : Nat) : rootFullList g=pairs.flatMap (emitPair g):=by
  rw [rootFullList_eq_rootSuff,rootSuff_succ]
  unfold pairs
  rw [List.flatMap_assoc]
- change (List.range 9).flatMap _=_
+ change (List.range 6).flatMap _=_
  congr 1
  funext i
  rw [rootSuff_succ,List.map_flatMap,List.flatMap_map]
@@ -102,11 +102,11 @@ theorem grouped (g : Nat) : rootFullList g=pairs.flatMap (emitPair g):=by
   rw [if_neg (by decide),if_pos (by decide)];omega
  rw [hm,List.map_map]
  rfl
-theorem count_two : ∀ n : Fin 18,∀ q : Fin 2,countFast n q=rootCount 2 4 n q:=by
+theorem count_two : ∀ n : Fin 16,∀ q : Fin 2,countFast n q=rootCount 2 4 n q:=by
  decide +kernel
 theorem length_pair (g : Nat) (p : Nat × Nat) : (emitPair g p).length=lengthPair g p:=by
  rw [emitPair,List.length_map,rootSuff_length_eq_count _ _ _ _ (by omega)]
- exact (count_two ⟨17-p.1-p.2,by omega⟩ ⟨(g+p.2)%2,by omega⟩).symm
+ exact (count_two ⟨15-p.1-p.2,by omega⟩ ⟨(g+p.2)%2,by omega⟩).symm
 theorem full_size (g : Nat) : (rootFullList g).length=sizeRoot g:=by
  rw [rootFullList_length,sizeRoot]
  rcases (show g % 2=0∨g%2=1 by omega) with e|e
@@ -133,7 +133,7 @@ attribute [local irreducible] verifyImage
 theorem shift_getD {α : Type} (xs : List α) (n i : Nat) (v : α) :
     (xs.drop n).getD i v=xs.getD (n+i) v:=by
   simp only [List.getD_eq_getElem?_getD,List.getElem?_drop]
-theorem index_mono (n : Nat) {a b : Nat} (h : a ≤ b) : a*n/9306 ≤ b*n/9306 :=
+theorem index_mono (n : Nat) {a b : Nat} (h : a ≤ b) : a*n/5745 ≤ b*n/5745 :=
   Nat.div_le_div_right (Nat.mul_le_mul_right n h)
 theorem sample_len (n k step : Nat) (xs : List (List Nat)) :
   (sampler n k step xs).length=k:=by
@@ -141,7 +141,7 @@ theorem sample_len (n k step : Nat) (xs : List (List Nat)) :
  | zero=>rfl
  | succ k ih=>rw [sampler,List.length_cons,ih]
 theorem sample_at (n k step r : Nat) (xs : List (List Nat)) (h : r<k) :
-   (sampler n k step xs).getD r []=xs.getD ((step+r)*n/9306-step*n/9306) []:=by
+   (sampler n k step xs).getD r []=xs.getD ((step+r)*n/5745-step*n/5745) []:=by
  induction k generalizing step r xs with
  | zero=>omega
  | succ k ih =>
@@ -153,8 +153,8 @@ theorem sample_at (n k step r : Nat) (xs : List (List Nat)) (h : r<k) :
      have mid:=index_mono n (a:=step) (b:=step+1) (by omega)
      have far:=index_mono n (a:=step+1) (b:=step+1+r) (by omega)
      rw [show step + (r+1) = step+1+r by omega,
-         show (step+1)*n/9306-step*n/9306+((step+1+r)*n/9306-(step+1)*n/9306) =
-            (step+1+r)*n/9306-step*n/9306 by omega]
+         show (step+1)*n/5745-step*n/5745+((step+1+r)*n/5745-(step+1)*n/5745) =
+            (step+1+r)*n/5745-step*n/5745 by omega]
 theorem packed_at (xs : List (List Nat)) (i : Nat) :
   (xs.map foldDigits).getD i 0=foldDigits (xs.getD i []):=by
  simp only [List.getD_eq_getElem?_getD,List.getElem?_map]
@@ -204,28 +204,28 @@ theorem within_bytes (n : Nat) (small : n < 156) :
 theorem jump_exact {off : Nat} (h : off < 79872) :
     jumpBytes off=verifyImage.data.drop off:=by
   rw [jumpBytes,within_bytes _ (by omega),List.drop_drop,Nat.div_add_mod]
-def ExactRow (g : Nat) (i : Fin 9306) :=
+def ExactRow (g : Nat) (i : Fin 5745) :=
  fullRead (bytesToWordLE ((verifyImage.data.drop
-  (640 + 4*9306*g + 8*((1+i.val)/2))).take 8)) ((1+i.val)%2) =
+  (648 + 8*((1+5745*g+i.val)/2))).take 8)) ((1+5745*g+i.val)%2) =
   foldDigits (rootWord g i.val)
 theorem page_at {g j start n : Nat} (hp : page g j start n=true)
-    (hg : g < 2) (he : start%2=0) (i : Fin 9306) (low : start ≤ i.val)
+    (hg : g < 2) (he : start%2=0) (i : Fin 5745) (low : start ≤ i.val)
     (high : i.val < start + n) : ExactRow g i:=by
   unfold page at hp
   dsimp only at hp
   rw [Bool.and_eq_true,decide_eq_true_eq] at hp
-  have step := consume_at fullRead 2 (.inl rfl) _ _ _ (i.val-start) (by decide)
+  have step := consume_at fullRead 2 (.inl rfl) _ _ _ (i.val-start) (by omega)
     (by rw [List.length_map,sample_len];omega) hp.2
   have next:=index_mono (sizeRoot g) low
   rw [jump_exact (by unfold shift;omega),List.drop_drop,packed_at,
       sample_at _ _ _ _ _ (by omega),rows_tail,shift_getD,shift_getD,
       show start+(i.val-start)=i.val by omega] at step
-  have addr : shift g start + 8*((1+(i.val-start))/2) =
-      640 + 4*9306*g + 8*((1+i.val)/2):=by unfold shift;omega
+  have addr : shift g start + 8*(((1+5745*g)%2+(i.val-start))/2) =
+      648 + 8*((1+5745*g+i.val)/2):=by unfold shift;omega
   have row : firstRows g j +
-      (start*sizeRoot g/9306-firstRows g j+(i.val*sizeRoot g/9306-start*sizeRoot g/9306)) =
-      i.val*sizeRoot g/9306:=by omega
-  rw [addr,row,show (1+(i.val-start))%2=(1+i.val)%2 by omega] at step
+      (start*sizeRoot g/5745-firstRows g j+(i.val*sizeRoot g/5745-start*sizeRoot g/5745)) =
+      i.val*sizeRoot g/5745:=by omega
+  rw [addr,row,show ((1+5745*g)%2+(i.val-start))%2=(1+5745*g+i.val)%2 by omega] at step
   rw [ExactRow,rootWord_eq_getD,full_size]
   exact step
 end A156.VerifyWalk.Ranks

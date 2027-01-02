@@ -34,7 +34,7 @@ theorem q135_ok (x : Word) (small : x.toNat < 2^60/39+1) :
 def subtract32 (x y : Word):=(wordResult .sub (x.truncate 32) (y.truncate 32)).signExtend 64
 def shl32 (x : Word) (n : Nat):=(x.setWidth 32 <<< n).signExtend 64
 def shr32 (x : Word) (n : Nat):=(x.setWidth 32 >>> n).signExtend 64
-theorem rem_ok (x q : Word) (n : Nat) (pos : 0 < n) (small : n ≤ 176)
+theorem rem_ok (x q : Word) (n : Nat) (pos : 0 < n) (small : n ≤ 165)
    (correct : q.toNat=x.toNat/n) :
    (subtract32 x (q*word n)).toNat=x.toNat%n:=by
  have mul : (q*word n).toNat=x.toNat/n*n:=by
@@ -281,7 +281,7 @@ theorem picks_saved (s : MachineState) :
    StoreKind.w.merge (s.getMem (word 0xfbc310)) 0 ((s.getMem (word 0xfbc3f0)) &&& 511#64) :=
  ⟨rfl,rfl,rfl,rfl⟩
 theorem coeff_bytes :
-  bytesToWordLE ((verifyImage.data.drop (8*8)).take 8)=0x2e8ba2e8ba2e8ba3#64 ∧
+  bytesToWordLE ((verifyImage.data.drop (8*8)).take 8)=0xc6980c6980c6980d#64 ∧
   bytesToWordLE ((verifyImage.data.drop (8*22)).take 8)=0x1e573ac901e573b#64:=by
  decide +kernel
 end A156.VerifyWalk.Paths

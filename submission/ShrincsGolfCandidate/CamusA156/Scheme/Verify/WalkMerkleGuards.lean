@@ -122,7 +122,7 @@ theorem glue_low (b hi v x : Nat) (hb : b<64) :
    word,BitVec.toNat_ofNat,word,BitVec.toNat_ofNat,body_low _ _ _ _ hb,
    Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega)),Nat.or_comm,
    glue b (Nat.mod_lt _ (Nat.pow_pos (by decide)))]
-theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<176) :
+theorem glue_high (b hi v x : Nat) (hb : b<64) (hh : hi<165) :
    (word hi <<< (56:Nat)) ||| (word (v/2^(64-b)) &&& 0xffffffffffffff#64) =
      word (body b hi v x / 2^64):=by
  apply asWord
@@ -956,13 +956,44 @@ theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfbc2c0)
  simp only [initialCode.res,List.mem_cons,List.not_mem_nil,or_false] at hp
  rcases hp with rfl
  exact h
-shrincs_block fillACode:=pathRun {} verifyImage 0x216c 13 0x213c ptrInit
-def fillA (s : MachineState):=fillACode.res.toState s
-theorem fillA_steps (pc : s.pc=0x213c) (f : Pointers s) :
-  Steps verifyImage s 12 12 (fillA s) :=
- ptr_steps fillACode pc f (by change Oblig.all s [];trivial)
-theorem fillA_safe (s : MachineState) : Safe s (fillA s):=by
+def DepthData (s : MachineState) : Prop :=
+ s.getMem (word 0xfbd900)=0x0908070502e005c0#64 ∧
+ s.getMem (word 0xfbd908)=0x0087000000000a09#64
+theorem depth_read {i : Nat} (hi : i<6) (data : DepthData s) :
+    LoadKind.read s (word (0xfbd904+i)) .bu=word (ownerDepth i):=by
+ change (s.getByte (word (0xfbd904+i))).zeroExtend 64 = _
+ unfold MachineState.getByte
+ interval_cases i <;> first
+  | change (extractByte (s.getMem (word 0xfbd900)) _).zeroExtend 64 = _
+    rw [data.1]
+    rfl
+  | change (extractByte (s.getMem (word 0xfbd908)) _).zeroExtend 64 = _
+    rw [data.2]
+    rfl
+shrincs_block fillAddrCode:=pathRun {} verifyImage 0x214c 5 0x213c ptrInit
+def atDepth (s : MachineState):=fillAddrCode.res.toState s
+def loadedDepth (s : MachineState) (i : Nat):=Ring.take (atDepth s) .x25 (word (ownerDepth i)) 0x2150
+shrincs_block fillACode:=pathRun {} verifyImage 0x216c 8 0x2150 ptrInit
+def fillA (s : MachineState) (i : Nat):=fillACode.res.toState (loadedDepth s i)
+theorem fillA_steps {i : Nat} (pc : s.pc=0x213c) (f : Pointers s)
+    (level : s.getReg .x6=word (i+1)) (hi : i<6) (data : DepthData s) :
+    Steps verifyImage s 12 12 (fillA s i) :=by
+ have p : Steps verifyImage s 4 4 (atDepth s) :=
+  ptr_steps fillAddrCode pc f (by change Oblig.all s [];trivial)
+ have q : Steps verifyImage (atDepth s) 1 1 (loadedDepth s i):=by
+  refine Ring.fetch_bu (imm:=1444) (pc:=0x214c) (a:=word (0xfbd904+i)) (d:=.x25) (r:=.x25)
+   (x:=word (ownerDepth i)) rfl ?_ ?_ ?_ (depth_read (s:=atDepth s) hi data)
+  · unfold fetch; rw [show (atDepth s).pc=0x214c by rfl];rfl
+  · change s.getReg .x6 + word 0xfbd35f + (1444#12).signExtend 64 = _
+    rw [level]
+    interval_cases i <;> rfl
+  · interval_cases i <;> decide +kernel
+ have r : Steps verifyImage (loadedDepth s i) 7 7 (fillA s i):=
+  ptr_steps fillACode rfl ⟨rfl,rfl⟩ (by change Oblig.all (loadedDepth s i) [];trivial)
+ exact (p.trans q).trans r
+theorem fillA_safe (s : MachineState) (i : Nat) : Safe s (fillA s i):=by
  intro a out
+ change (fillA s i).getMem a=(loadedDepth s i).getMem a
  apply memEval_frame
  intro p hp
  simp only [fillACode.res,List.mem_cons,List.not_mem_nil,or_false] at hp

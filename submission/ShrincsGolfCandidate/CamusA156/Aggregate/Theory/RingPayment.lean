@@ -31,7 +31,7 @@ noncomputable def Price.tint (h : Rat) (d : Price) : Price
   | i => d i
 
 noncomputable def tint (h : Rat) (D : Field) : Field := fun b t i => Price.tint h (D b t i)
-noncomputable def tilt (q : Nat) := amount (200^q) (197^q)
+noncomputable def tilt (q : Nat) := amount (48^q) (47^q)
 
 theorem tilt_pos (q : Nat) : 0 ≤ tilt q := amt_nn _ (Nat.pow_pos (by decide))
 
@@ -42,14 +42,14 @@ theorem tilt_mul_inv {q n : Nat} (hn : n ≤ q) :
   rw [Nat.add_sub_cancel,Nat.pow_add,Nat.pow_add,← amt_mul _ _
     (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)), Rat.mul_assoc,
     amt_mul _ _ (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)),
-    Nat.mul_comm (197 ^ n),amt_self (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide))),
+    Nat.mul_comm (47 ^ n),amt_self (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide))),
     Rat.mul_one]
 
 theorem compact_price (u q : Nat) (c : RootFee) (s : Start) (hn : s.n ≤ q) :
     compactWeight u q c s = tilt q * (invTilt s.n * directWeight u q c s) := by
   rw [← Rat.mul_assoc,tilt_mul_inv hn,Rat.mul_comm]
-  have v : tilt (q-s.n) = amount (200^q) (unpaid q s) := by
-    have eq : 200^q = 200^(q-s.n)*200^s.n := by rw [← Nat.pow_add,Nat.sub_add_cancel hn]
+  have v : tilt (q-s.n) = amount (48^q) (unpaid q s) := by
+    have eq : 48^q = 48^(q-s.n)*48^s.n := by rw [← Nat.pow_add,Nat.sub_add_cancel hn]
     unfold unpaid tilt
     rw [eq,← amt_mul _ _ (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)),
       amt_self (Nat.pow_pos (by decide)),Rat.mul_one]
@@ -227,24 +227,24 @@ open AggregateMoment
 
 /-- Keep the same positive nodes but change the measure for the two
 discounted coordinates. The factor is exact even at the lower clamp. -/
-noncomputable def rebate (q : Nat) := 197 ^ (max 5 q) * 200 ^ (79 - max 5 q)
+noncomputable def rebate (q : Nat) := 47 ^ (max 5 q) * 48 ^ (79 - max 5 q)
 noncomputable def discounted (b : Band) (t : Tier) (u : Owner) :=
   b.indices.map fun q => Tick.mk (b.tick q) (spanWeight t u q * rebate q)
-noncomputable def discountedOutside (t : Tier) (u : Owner) := outside t u * amount (200^79) 1
+noncomputable def discountedOutside (t : Tier) (u : Owner) := outside t u * amount (48^79) 1
 
-theorem rebate_pos : 0 < 200^79 := Nat.pow_pos (by decide)
+theorem rebate_pos : 0 < 48^79 := Nat.pow_pos (by decide)
 
 theorem weighted_tilt (t : Tier) (u : Owner) {q : Nat} (hq : q < 80) :
     mult t u q * tilt (max 5 q) =
       discountedOutside t u * ((spanWeight t u q * rebate q:Nat):Rat) := by
   have hp : max 5 q + (79 - max 5 q) = 79 := by omega
-  have ht : tilt (max 5 q) = amount (200^79) (rebate q) := by
+  have ht : tilt (max 5 q) = amount (48^79) (rebate q) := by
     unfold tilt rebate
-    have hh : 200^79 = 200^(max 5 q) * 200^(79-max 5 q) := by rw [← Nat.pow_add,hp]
+    have hh : 48^79 = 48^(max 5 q) * 48^(79-max 5 q) := by rw [← Nat.pow_add,hp]
     rw [hh,← amt_mul _ _ (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)),
       amt_self (Nat.pow_pos (by decide)),Rat.mul_one]
   rw [weighting t u hq,ht,discountedOutside,Rat.natCast_mul]
-  have amount1 : (rebate q : Rat) * amount (200^79) 1 = amount (200^79) (rebate q) := by
+  have amount1 : (rebate q : Rat) * amount (48^79) 1 = amount (48^79) (rebate q) := by
     rw [put_cast,Nat.mul_one]
   rw [← amount1]
   grind

@@ -5,6 +5,6 @@ set_option maxHeartbeats 20000000
 set_option maxRecDepth 40000
 section
 namespace A156.MatchCheck
-theorem s1_0 : check 4 4254 1114582 2657951 4082 1421 46=true:=by rw [← checkFast_eq]; decide +kernel
+theorem s1_0 : check 5 6330 1238171 1749824 4080 944 44=true:=by rw [← checkFast_eq]; decide +kernel
 end A156.MatchCheck
 end

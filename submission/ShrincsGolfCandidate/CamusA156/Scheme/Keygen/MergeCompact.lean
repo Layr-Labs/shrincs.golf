@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Local A156.Cached A156
 attribute [local irreducible] keygenImage scanImage verifyImage Riscv.execute A156.Port.reference A156.Trace.play
 open A156.KeyPrefix
 variable {s t : MachineState} {m : ShrincsGolf.Message} {pk : PublicKey}
-  {sig : Bytes 2738} {r : BitVec 97}
+  {sig : Bytes 2736} {r : BitVec 97}
 theorem digest_match (salt : SaltWords s r) (msg : Data.Stored s 48 m) :
   hashInput (digestState s)=Flow.hashMsg r m:=by
  obtain ⟨_,_,_,_,a,b,_⟩:=digest_regs s
@@ -62,7 +62,7 @@ theorem after_protect (s : MachineState) (z : BitVec 256) :
    exact (by decide : ¬ _) ha
  exact equality.trans (digest_protect s a (by omega))
 structure AnswerFrame (s : MachineState) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2738) (z : BitVec 256) : Prop where
+  (pk : PublicKey) (sig : Bytes 2736) (z : BitVec 256) : Prop where
  pc : s.pc=0x1254
  sp : s.getReg .x2=word 0xfbc250
  s0 : s.getReg .x8=word 0xfbc450
@@ -139,7 +139,7 @@ theorem posted_writes (s : MachineState) (a : A156.Sampling.Answer) : Writing s 
 theorem posted_common (h : Stable s d) (a : A156.Sampling.Answer) : Stable (posted s a) d:=by
  exact ⟨⟨rfl,rfl,rfl⟩,h.five,h.four,h.low,h.site,h.matchWord,h.stride,h.mask,h.owner,h.digit,
   h.magic,h.spill,h.tree,h.tail4,h.tail5,h.tail6,h.tail7⟩
-def reduced (z c r : Word):=z - (rv64_mulhu (z >>> (1:Nat)) c >>> (5:Nat)) * r
+def reduced (z c r : Word):=z - (rv64_mulhu (z >>> (0:Nat)) c >>> (7:Nat)) * r
 theorem posted_cells (h : Live s d i x) (a : A156.Sampling.Answer) : Triple (posted s a) (project 121 a):=by
  have ⟨m0,m1,m2,_⟩:=writeHash_getMem_words (issued s) a
  change (replied s a).getMem dst=_ at m0
@@ -348,7 +348,7 @@ def afterAccepted (pk : PublicKey) (v : Codec.CodecValue) (h : Hash) (z : BitVec
 def afterReply (pk : PublicKey) (v : Codec.CodecValue) (h : Hash) (z : BitVec 256) : Reply :=
  if Flow.validTop v z then afterAccepted pk v h z else ([],none)
 theorem first_reference (h : Hash) (m : ShrincsGolf.Message) (pk : PublicKey)
-   (sig : Bytes 2738) (v : Codec.CodecValue) (decoded : Codec.decode sig=some v) :
+   (sig : Bytes 2736) (v : Codec.CodecValue) (decoded : Codec.decode sig=some v) :
    let q:=digestQuery m v
    play h (Port.reference (.verify m pk sig)) =
      prepend [(q,h q)] (afterReply pk v h (h q)):=by
@@ -373,7 +373,7 @@ theorem consume_answer (post : AfterFirst) : GoodPath WithData:=by
 theorem verified (decoder : Decoder) (post : AfterFirst) : Assembly.VerifySimulation :=
  verified_of_paths decoder (consume_answer post)
 theorem cost (decoder : Decoder) (post : AfterFirst) :
-  (Assembly.candidate scanImage).VerificationCycles 547600 ∧
+  (Assembly.candidate scanImage).VerificationCycles 547200 ∧
   (Assembly.candidate scanImage).VerificationCompressionLimit :=
  scan_cost (verified decoder post)
 end A156.VerifyWalk

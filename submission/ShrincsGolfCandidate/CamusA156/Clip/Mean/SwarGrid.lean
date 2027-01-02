@@ -3,7 +3,8 @@
 import ShrincsGolfCandidate.CamusA156.Clip.Mean.Swar00
 import ShrincsGolfCandidate.CamusA156.Clip.Mean.Swar01
 import ShrincsGolfCandidate.CamusA156.Clip.Mean.Swar02
+import ShrincsGolfCandidate.CamusA156.Clip.Mean.Swar03
 import ShrincsGolfCandidate.CamusA156.Clip.Mean.Table
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 001e618f7b33a7d23c966e46f658c655f0aec4c4955cff644e4461e4c7924495
-camus_math 1606 "i)>W8mJy51vL:HKTHv0OGx_pH;6j>;*Mg;Z9gQRy>J$|Y2Bx$9)OtdFjQs?iYb$n2EZYvItBxy^97E*0ePwO[00MA3gXf>@B;4oxe>imXb6U&)?Zw%a$Pg9nr5w)hK)>FA.px|d4Xh4lF9sOep*Y[+6W=vJ(.b%RarE9W6wn<+k^h+PTxc:yv!EusJZe|Gr[drP+f|(AM8i4P+[S%F@VcEPq4AUHBl0@r!pJqN!IxWsq9ugxi,TcG1m=2[Yh|F^eW=Ls1_xZF]NmHEQqbPWAx+:kT[oRXAfXNf,:mj@T?KjHiM,c47AVz]7AVz]7AVz]7AVz]7AZ@>OJoLI=tqTg1?x[2m]z$rKppWVmZ+eWxwixge+0s.xk.$9[)7Pb&yq2,6b[p;o&9,$=dtD#KGN6l4Em6:%eK2(%]G)W;57E1djW[=a*u,@B^yD5!_+UbX^Pd;3mza+NM?loI:K*;ZXJm%6kPciDhv4Ah|N|#cnOLHZZHu,a=u49usLA7_BKw?k]*05,>>uF28f0Kp9]K0P5JT@&(Q&OCQz=6!xx@%"
+-- Reversible math block. Expanded source SHA256 98f0098fbd9d2e956dc3a0de91a01e651e964ef388349d64865c618e6ef66672
+camus_math 1831 "k[tMDjqHBmsyd1WsX|]bbJ)=]v(L[5QC@u)0fb!KWT>]wK.):XPd6p<KUaDx%?_<GK!1WAJ:H!RpMf!LxApT0;(i6:Ib[.GV0^3wtC1g?W|kTX[J5*E$6=d&j,$J7qQ>.Cp%aa_oc|N0bw&.KmLglvjKq,EdNa%vKkp2QhP,Jx[tzfc[VSih[ND)c[0u4wbFx+&mw2T|kax1LDw9O)cTLG$nIL;?Vv52<Y(bJnDz^YYj2sxUqSQkn9;x#0x5pk[!rJIv9R_OOB,UFJFo[Ws<UV7HUe_<uG:#<$hmCpM=absNhmLvO=PKa$j|b>h5n;Pa&DQxI:f+%Y&.B]:hfT9|6b74qkt7RHDpjdmadVr74Oyj[v>r*AdavhAizH.3eh5rZaE[p(Xlw)LXp&l^?[w2NK>D[<:CjpnhEa&?>*,[R;57K3o)k$aa0ADbCJ<[_%]Ua!NwAjUcZ.4j#^Z=O:0@v=C?Y1GNku^Z4tP6jKZQ=9EP0tp5C|pnc5ctZuCB>#w<?[=8|kYXxMn1aW.@bKXH];JmWPt;hLZ|6vA(+p6BuGQiQ).D1P>=P>r@1jX82M!"

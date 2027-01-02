@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- All 41 input limbs use overlapping reads. The last read includes the
--- last partial word with zero extension to the eight-byte boundary.
+-- extra zero word beyond the aligned signature.
 import ShrincsGolfCandidate.CamusA156.Scheme.Decode.RvFrame
 set_option autoImplicit false
 set_option maxHeartbeats 320000
@@ -29,14 +29,14 @@ theorem raw_limb {n : Nat} (v : Bytes n) (i : Nat) :
   rw [raw_half,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,
       Vector156.limb,R1R2.Wire.base,Nat.pow_mul]
 def Stored {n : Nat} (s : MachineState) (base : Nat) (v : Bytes n) : Prop :=
-  ∀ k,8*k < n→ s.getMem (word (base+8*k))=raw v k
+  ∀ k,8*k < n + (2 * min 1 (n/2735)) → s.getMem (word (base+8*k))=raw v k
 theorem Stored.keep {n base : Nat} {s t : MachineState} {v : Bytes n}
     (cur : Stored s base v)
-    (stable : ∀ k,8*k < n→ t.getMem (word (base+8*k))=s.getMem (word (base+8*k))) :
+    (stable : ∀ k,8*k < n + (2 * min 1 (n/2735)) → t.getMem (word (base+8*k))=s.getMem (word (base+8*k))) :
     Stored t base v:=fun k h ↦ (stable k h).trans (cur k h)
 theorem Stored.limb {n a : Nat} {s : MachineState} {v : Bytes n}
-    (cur : Stored s a v) (aligned : a % 8=0) (fits : a + n + 3 ≤ MEMORY_BYTES)
-    (i : Nat) (inside : 8*(i/2) < n) :
+    (cur : Stored s a v) (aligned : a % 8=0) (fits : a + n + 8 ≤ MEMORY_BYTES)
+    (i : Nat) (inside : 8*(i/2) < n + (2 * min 1 (n/2735))) :
     accessValid (word (a+4*i)) 4=true ∧
     (s.getWord32 (word (a+4*i))).toNat=Vector156.limb v.toNat i:=by
   unfold MEMORY_BYTES at fits
@@ -69,12 +69,12 @@ structure Loaded (s : MachineState) : Prop where
  tmp : s.getReg .x15=word 2127
  stop : s.getReg .x16=word 2824
  buf : s.getReg .x17=word 0xfbc15c
-theorem stored_sig_word (s : MachineState) (sig : Bytes 2738) (h : Stored s 80 sig)
+theorem stored_sig_word (s : MachineState) (sig : Bytes 2735) (h : Stored s 80 sig)
   (i : Nat) (hi : i < 686) :
   accessValid (word (80 + 4 * i)) 4=true ∧
   (s.getWord32 (word (80 + 4 * i))).toNat=srcWord (A156.Codec.emit sig) i:=by
  have hl:=h.limb (by decide) (by decide) i (by omega)
- have hlen : (A156.Codec.emit sig).length=2738:=A156.Codec.octets_length _ _
+ have hlen : (A156.Codec.emit sig).length=2735:=A156.Codec.octets_length _ _
  have he:=A156.Codec.load_value (A156.Codec.emit sig) hlen
  rw [A156.Codec.load_emit] at he
  refine ⟨hl.1,?_⟩
@@ -287,7 +287,7 @@ private theorem loop_step {s0 s : MachineState} {src : Nat → Nat}
     have hb : w1.toNat=src (645 + k):=hsrc (645 + k) (by omega)
     exact (combine_limb_toNat w0 w1).trans (ha.trans (initLimbs_getD_lt41 src hk).symm))
 include slice in
-private theorem loop_run {s0 : MachineState} {sig : Bytes 2738}
+private theorem loop_run {s0 : MachineState} {sig : Bytes 2735}
     (hsig : Stored s0 80 sig) (inv0 : LoopInv s0 (srcWord (A156.Codec.emit sig)) 0 s0) :
     ∀ k ≤ 41,∃ t,Steps verifyImage s0 (9 * k) (9 * k) t∧LoopInv s0 (srcWord (A156.Codec.emit sig)) k t:=by
   intro k
@@ -301,7 +301,7 @@ private theorem loop_run {s0 : MachineState} {sig : Bytes 2738}
         (hsig.keep (fun j hj=>inv1.out _ (Or.inl (by rw [word_toNat (by omega)]; omega)))) i hi).2) (by omega) inv1
     exact ⟨t2,Steps.of_eq (h1.trans h2) (by omega) (by omega),inv2⟩
 include slice in
-theorem stage1_run {s0 : MachineState} {sig : Bytes 2738}
+theorem stage1_run {s0 : MachineState} {sig : Bytes 2735}
     (hload : Loaded s0) (hsig : Stored s0 80 sig) :
     ∃ s1,Steps verifyImage s0 371 371 s1∧Post1 s0 sig s1:=by
   have inv0 : LoopInv s0 (srcWord (A156.Codec.emit sig)) 0 s0:={

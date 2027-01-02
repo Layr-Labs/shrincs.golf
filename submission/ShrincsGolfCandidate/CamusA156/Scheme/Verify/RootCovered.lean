@@ -7,7 +7,7 @@ set_option autoImplicit false
 set_option maxHeartbeats 2100000
 set_option maxRecDepth 110000
 namespace A156.VerifyWalk.Ranks
-theorem covered0 (i : Fin 5745) : ExactRow 0 i:=by
+theorem covered0 (i : Fin 3264) : ExactRow 0 i:=by
  by_cases h0 : i.val < 512
  · exact page_at guard_0_0 (by decide) (by decide) i (by omega) (by omega)
  by_cases h512 : i.val < 1024
@@ -20,18 +20,8 @@ theorem covered0 (i : Fin 5745) : ExactRow 0 i:=by
  · exact page_at guard_0_2048 (by decide) (by decide) i (by omega) (by omega)
  by_cases h2560 : i.val < 3072
  · exact page_at guard_0_2560 (by decide) (by decide) i (by omega) (by omega)
- by_cases h3072 : i.val < 3584
- · exact page_at guard_0_3072 (by decide) (by decide) i (by omega) (by omega)
- by_cases h3584 : i.val < 4096
- · exact page_at guard_0_3584 (by decide) (by decide) i (by omega) (by omega)
- by_cases h4096 : i.val < 4608
- · exact page_at guard_0_4096 (by decide) (by decide) i (by omega) (by omega)
- by_cases h4608 : i.val < 5120
- · exact page_at guard_0_4608 (by decide) (by decide) i (by omega) (by omega)
- by_cases h5120 : i.val < 5632
- · exact page_at guard_0_5120 (by decide) (by decide) i (by omega) (by omega)
- exact page_at guard_0_5632 (by decide) (by decide) i (by omega) (by omega)
-theorem covered1 (i : Fin 5745) : ExactRow 1 i:=by
+ exact page_at guard_0_3072 (by decide) (by decide) i (by omega) (by omega)
+theorem covered1 (i : Fin 3264) : ExactRow 1 i:=by
  by_cases h0 : i.val < 512
  · exact page_at guard_1_0 (by decide) (by decide) i (by omega) (by omega)
  by_cases h512 : i.val < 1024
@@ -44,15 +34,5 @@ theorem covered1 (i : Fin 5745) : ExactRow 1 i:=by
  · exact page_at guard_1_2048 (by decide) (by decide) i (by omega) (by omega)
  by_cases h2560 : i.val < 3072
  · exact page_at guard_1_2560 (by decide) (by decide) i (by omega) (by omega)
- by_cases h3072 : i.val < 3584
- · exact page_at guard_1_3072 (by decide) (by decide) i (by omega) (by omega)
- by_cases h3584 : i.val < 4096
- · exact page_at guard_1_3584 (by decide) (by decide) i (by omega) (by omega)
- by_cases h4096 : i.val < 4608
- · exact page_at guard_1_4096 (by decide) (by decide) i (by omega) (by omega)
- by_cases h4608 : i.val < 5120
- · exact page_at guard_1_4608 (by decide) (by decide) i (by omega) (by omega)
- by_cases h5120 : i.val < 5632
- · exact page_at guard_1_5120 (by decide) (by decide) i (by omega) (by omega)
- exact page_at guard_1_5632 (by decide) (by decide) i (by omega) (by omega)
+ exact page_at guard_1_3072 (by decide) (by decide) i (by omega) (by omega)
 end A156.VerifyWalk.Ranks

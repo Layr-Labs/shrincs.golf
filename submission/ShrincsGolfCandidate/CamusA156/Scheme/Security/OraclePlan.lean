@@ -3,5 +3,315 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Security.Sizes
 import ShrincsGolf.Statements
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.FrozenTrust
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 37e0463571b0641e35b220daca5753960584e2768fd6956e7a002685293399e9
-camus_math 13622 "i!,n_,:3_,t$zwFo=bGKNSoJ3^m,rW#Aaw0;U.yVI!4[*89;G&UscP^UHG$R7Buyq$cl^iN2p*#n$55L=6bjK8syTbE2Z5aZ8J8KrCat_By6:%tCchAAo|C&gK|IK*<7332^tn71s&FO<O(p_pa%|DoWOhucr6&!$2)nzw^@VQC4K](geO:CNUWDNV8W!yj|B(Y[2*?Z3.yAMfx(|,pLJJ);FnW2wzC.;EQg(5@V5Z*At7@Ro|nvd,:2>2s27N_>72Nd:S1xw1@scE6SjNb?tSk[@CcToD.3,dY@S8e!*|,)=4!E#8gB<#*;BzoQZvP<ACb3r8Lns=Kw%?1vZ6E|FN;;9cSD1>Vqsk2Ic4<hb:Bm@WyzKy^og0rh>H8$O(=CstNe6_N.HpyKGPZNF|<*fjufc3DrGf9crY!miGKTwvdXEJV&qPq&?*>!%MG&G(Hw7tQeK!d<A+;hVkX+kE0F|*sK+^<S%y|)0;fqc4M+PZ%&uCUtn_X@?QlQS_z3q$@U_vd_)nmbSH4lBcS9a#=_]tS+=m)Ni^z+s=CZQ*@eVBdw|KFlJ_EVo<tJc$+:IESSG;|E!&2nrB4F>HF&0M@_vATv!8$Dx=_d=TODgy,BKxW,F**Iu>j<$z?yHIuvC1lFf0Dutei4ubw)*SIw,X=2*DT|fG6)M_,cb<U8SFm.1,W$<8Io6M5_L8Xp3CrD###9m&B_e[5A<%JbBV8fg#mtcGYPq5d@&yhJ^O>jbQKBW^_;J_ljT<?m]?ap?m_rBW?6BfO+JgxBnQE^#r9*;r:ilhfeh#eVs|v&^HTHT+m>oO7WH|c!#,2!az8gI!hJnCg8^iSaw;?#uqfP_s*L#pXPWmj<<d%+og,U._y26Fv<p:Yb:.+MJ;s9el)R+ga&7l$+q)|R.:fiJwVmYNn.g8zoRGd8#ngNz_cDAm4NfnckkSHP[fd:M_.%y5aUj)3S#XS3E78U9:KG&.,,v%6R;IF]Kur0V6NcRg+#mk,eD*F83]Go<op3ynFY5*=vwRn?qnZ*roZ,$t6]yTRX4F1Z7Xhqu6x?m=a012^gntg>;gPx|Eo[pQ4ke5(6SKG4H!TRhNx*4s?zIKNOuunGYNvDTxAA;M8GYTDhac;Wxc>Xw!D.YEdP]#h6X*D@U<wm]N>fD8.Tej?X0)f3D8:l(n_beFHG+e$p:U5:!Y3g&sbF.>y8V&Yay#ik4|?I0l@5JcZ.C9:bJ:R>Fvhs>t>rPeD;7!NhJWD9$vXW|]a|Ko>yvbTG]2gkYSl]f<S=&OQ>?#GoUYVxdCI?*p[3sb1WG9<d$PsBO1kGEi<H=Z3JxQ|Ed*,B$&6!_lq89B#PN(u^:rb0M4[KG1Uno$Mlopu!IN(V30g[xsD4iPu8f,]?4zz&kS06uW[Hf,&ev(j729vow!D,fy7&Y@X;$aq,5c=Cs:GMT;W^,xi=>UI>ExE)LT>7YT@cf,2L_q<g(OzU;]lYM+)xP#X_&][wx.#75[u:n=RTF4]E$BV#1H,=jZbG.ee.*<dPy_(+4.lHAJtLE?*k&KvBfu5^s!AS#cmmFL+[Ri9tLg#=0u8SX6e:,jul,N#!c;+)5cOKehnJ+JoaF&w0TDna0?W8)fR!nR*ETG&DF_bOWXx#XyB8oNApQ;j,#KOQHMz.)6iKwT=.,(Tlq4ht,pWX[v5@x::HPy0l3uEFQh:$M&;8_4T#rzl[zO$j[|ys!k9e+8!bPDL?DACX3J<bYBgU|Va84fEHRZUg6F2q?tQ_mQPwZ;9zt8o:4F4sQNBjtNKtiBO0xZ5i#Nk>1*^VeZ?;z3rcvHk?Q>Hl@So,lWyK>(>o>I&bM(|JAvFn^mFmD?IuEN?RasdmA?8(gUb2pRKSU3pIj!>qh,z3<GRC!IES%(hTTrJ$Uimvgi3wgn6EIT6N9yL^y9n^|j=!!,@#vS8gi42EejSiLGYK=fK:(8Y*U*2!k55B1q=%u8f1WXskkt:)!+p[#&C411XL!HSPl,]k8LNe7+LYGA5A+e*x*ZlN4$j.|&jTPx!^Hb7Kf#F)@;aS!bA@5F?XG8LkkF!h>75gi1_)YO+uM8fNa?nGmx,vv%uP@VEsI:if:FQGMj9x[7*9<vI?O^C+URA:U0TJ=YenGXWOZ8qIE1NaUZK4G#1r]V>l&p*32fucUq4LZ)0(,k&+pJUF9HUl9_y!V1U:bv.@s_gYK)f!RahL6MJAD7!ic]W>5A,]r4syg1@@)kXN>Y(?($_[oH@]JvQA%%?NSLu#o)<C:_D&?WS!Z6_!L!abI88FfGnq_.ipunU#ClTC9jPs,zCr@VPxa?3OKBkJl&4zjUQL+vh%H(S=Gqq$(K0NXObk|=Co9]h?I0+F54puZ<D[<of&slFD@?3Zq&0j?=Owx$D<D*m^GN_npqZlkYw[8*rPpH:VZYbD|_ig[WG@tmT!lvd9u_IsCv3D$#C%l9<r<W8iRjey7sua$nsg=uz!:05CSgymvP|JgcHg@)W,i)S!8aM]JUgOnzG[7L=KE)iHm_mSv^IcX=y6@Dwgc02uDo5.D]Ic3Sk|#b[#<lks>[KTOCYLGLebAhKYteYZadIf[6fDda:i<x^rmGN+K0R**Czs#$&PI]J_qcN;_?Eimml*BGP1Ytr(*A!ZjZi9cIj5>B@B1j7zW|2Jq>Z2Sy_c+DDk[#xdf]9E+tw:klU|jA!4wSoZBwCiLYN,g7Q[=w)E1%J>n(8]Jjd]4kS_0aih(dirEE.ENmB&7%.:#!Ps(ahl!X;t2)_%Ca5Qlc%HR6)C?RjxnuAvDt?)9:9)oNC.%qv.*%RnTjs$.N:ubE:j(zJTKg1OMNbbAJ0IaenD2GIyXc(oRk<._hz]wQ)_ji1u?.B.^^gFBML::ss0:1$5BsLwC=f;ab0r8HvUF3,j.2:uWjm>wuyVm:W]%D!0HC;1&oVdZw=#Z$m#lskLF8@LD&!oAIkNIg*T!]g+h[5V0MENN0EFyMHjsqT=BTsiFGiwS67syl)L1!VN%.0x_<3uy6CE$W5x%yrknq7E%F).d5KC#8j|yQNRiR%Zcw3uZ=E%B*x.ISpbW3PnS#Dgr]@cr*>v*!_+UC&ei]?C$28[)v2(5ZKiV,U5U9<0rM@o?4]%6MLGshoMiwm@MXwQ1I$vXD8NI@#BBtAtmJRGI3Em[1^TR#uC6(:kDQbAACbLbJ_080X808^20sfBY+X+3^$p5[xIFDEU4#<O;Ah?ni.|oz&YQ>SD4NQt3F*dymiLphH,*19V^Lk1fObL8H[1okd:8s]Hw]2l>ciJT2t?=CrM[U5G,Di$d&[lia>w)5$Us]#Q5h3wDPtV|rS7%Ew6|$iCUxhFBWcW%HT9br5>tdXJNVrLqoA|1*P0gCpr&ZS]kd<QS9W7HD2Q(#0lYDevkm)7KF)%h%Hn8p#2j_U.kX&lGbJg9#:nIO<[|hxJQ2iUf&oif1LB8OcJr?1%<GZ5yn6g]j%!24Sh,+#PUHz.|lmbzWp|zcS083<GGVa2wY:PE:1C_jcc!%=HDprN@826TYuZ4I1V(DWF[iaZ;Ji+aLK(??F&&wsL3a6B;jw_JMH1$hkcOVvZkO0O?(Kr^y,]#kl4EouM,Y?CQhmL6z#Slyy9o:;zG1t1W2pGB@aE4^ha]qhLex9zTfH||s;8OK^m+2),_alvwX1,<+odZ#6hhF9OX:eDnj2b?jeD!K0r$LD9ZVs9iOX@Ya*)6Qaec^2]h?>O3ITpR5]F<bN+w0C.A8X@@Hyfb|x?H<J0jZb[cwsah;W+wN6p,SpV.W=i#MM.FKh8zZd,sPm$tohIPX]n[(ZbWil+|@=I9m=[QuVKPt]]TsF*DCc^dEfh<x[.YMd&%MB1aHdxd07vRWwcs^ovU7#^QzpKpboH&S!fgfY)DbAF2aPJk>2BDz3cNVc(E&m5=yyV)yn>SFManV6@4o.RfPL5@k9I.3oZ4d|.Xnm6Rys0@:s[Si9,@HdGYsU3t^PHb>en9pm&T_.YDxecpM.<=qlR6J9>=#MmgIAk_sziMH<HFII<bl#&=GagWGvh]m6nU2!Zib[JP;d+eNmHvBBH54w3+jHF8S4*IJ;@8,azi[?d4@Q&5AuS_n:mnT([>e0zD,%&mT%aku_f5*]8d6tk&9sf3FJrGc|H^>=3Qt8.BPlEDV;k.HQ5>4?lYkNfGVup(8R(^W6c##pU%=Y0>ixVHhBaz^a#dPK3Y)wpKY:l&(7X3slYYl!NbpiV:PXMnK2L(T>175>G3o#@H$5fnb)|]|2;tS|q020fR9PHU;BA;YnwV]ACqCDp!;[s@35%#IsYIb|v+dY;Y]%JX3Vl@[*Yc<xBXlh@dLiTC$o$9Sn<[][7R0+cap@zL]Y@sRGQHGnBStDDRUt;Qq3PiGl3vq+zm)1WzCTWR%TqwTY%Mw[+^?>8V]^CjPHBG@)Y#y[%H$Q|S0nP2&eYk<DItt8;KgzAI:HoND8[dq?KIIDjUOqB$<()AaM#;Dv6FluyM@6&3rfCSwXk@.JfHZ^NRMDdc*&vgS[R]Kg,NrLN!xQ1JWqi)<4>0a1tLT*8cGA_l55#3MKv4LMUE3Mao+KXQEKW[,5M%.zgSS^%RY?>*99h6_WdBX]E[=O(Nl>S>V.fG,ax@gVmwo5v]N|8&"
+set_option autoImplicit false
+section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open ShrincsGolf OracleComp
+variable {A B : Type}
+def plan (p : OracleComp HashSpec A) : Job A :=
+ OracleComp.construct (fun a=>Plan.done a) (fun q _ k=>Plan.ask q k) p
+theorem pure_plan (x : A) : plan (pure x) = .done x:=rfl
+theorem step_plan (q : Query) (k : BitVec 256→ OracleComp HashSpec A) :
+  plan ((liftM (HashSpec.query q) : OracleComp HashSpec _) >>= k) =
+  .ask q (fun a=>plan (k a)):=rfl
+theorem plan_bind (p : OracleComp HashSpec A) (k : A→ OracleComp HashSpec B) :
+  plan (p >>= k)=link (plan p) (fun a=>plan (k a)):=by
+ induction p using OracleComp.inductionOn with
+ | pure a=>rw [pure_bind,pure_plan,link]
+ | query_bind q f ih =>
+  rw [bind_assoc,step_plan,step_plan,link]
+  exact congrArg (Plan.ask q) (funext ih)
+theorem result (h : Hash) (p : OracleComp HashSpec A) :
+  (play h (plan p)).2=evalWithAnswerFn h p:=by
+ induction p using OracleComp.inductionOn with
+ | pure a=>rfl
+ | query_bind q k ih =>
+  rw [step_plan,play,evalWithAnswerFn_bind]
+  exact ih (h q)
+def oracle : Job A→ OracleComp HashSpec A
+ | .done a=>pure a
+ | .ask q k=>(liftM (HashSpec.query q) : OracleComp HashSpec _) >>= fun a=>oracle (k a)
+theorem plan_oracle (p : Job A) : plan (oracle p)=p:=by
+ induction p with
+ | done a=>rfl
+ | ask q k ih =>
+  rw [oracle,step_plan]
+  exact congrArg (Plan.ask q) (funext ih)
+theorem plan_map (p : OracleComp HashSpec A) (f : A→ B) :
+  plan (f <$> p)=link (plan p) (fun a => .done (f a)):=by
+ rw [map_eq_bind_pure_comp,plan_bind]
+ rfl
+def log (h : Hash) (p : OracleComp HashSpec A) : Log:=(play h (plan p)).1
+theorem log_pure (h : Hash) (v : A) : log h (pure v)=[]:=rfl
+theorem log_query (h : Hash) (q : Query) (k : BitVec 256→ OracleComp HashSpec A) :
+  log h ((liftM (HashSpec.query q) : OracleComp HashSpec _) >>= k) =
+  (q,h q) :: log h (k (h q)):=rfl
+theorem log_bind (h : Hash) (p : OracleComp HashSpec A) (k : A→ OracleComp HashSpec B) :
+  log h (p >>= k)=log h p ++ log h (k (evalWithAnswerFn h p)):=by
+ simp only [log,plan_bind,play_link,result]
+theorem log_map (h : Hash) (p : OracleComp HashSpec A) (f : A→ B) :
+  log h (f <$> p)=log h p:=by
+ simp only [log,plan_map,play_link,play,List.append_nil]
+end A156.Yukon
+end
+section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open ShrincsGolf OracleComp
+open RiscvZkvm.Rv64
+def Measured (h : Hash) (p : OracleComp HashSpec Riscv.Execution) : Prop :=
+ let v:=evalWithAnswerFn h p
+ v.compressions=blocks (log h p)∧130 * v.compressions ≤ v.cycles
+theorem stopped (h : Hash) (e : Riscv.Exit) (s : MachineState) (c : Nat) :
+  Measured h (pure ⟨e,s,c,0⟩):=by
+ simp [Measured,log_pure,blocks]
+theorem ordinary (h : Hash) (p : OracleComp HashSpec Riscv.Execution) (cost : Nat)
+  (ok : Measured h p) : Measured h (p >>= fun v=>pure (v.charge cost 0)):=by
+ simp only [Measured,log_bind,log_pure,List.append_nil,evalWithAnswerFn_bind,
+  evalWithAnswerFn_pure,Riscv.Execution.charge,Nat.zero_add]
+ exact ⟨ok.1,Nat.le_trans ok.2 (Nat.le_add_left _ _)⟩
+theorem paid_hash (h : Hash) (q : Query)
+   (p : BitVec 256→ OracleComp HashSpec Riscv.Execution) (ok : Measured h (p (h q))) :
+   Measured h ((liftM (HashSpec.query q) : OracleComp HashSpec _) >>= fun a =>
+     p a >>= fun v=>pure (v.charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks)):=by
+ have run {A : Type} (k : BitVec 256→ OracleComp HashSpec A) :
+     evalWithAnswerFn h ((liftM (HashSpec.query q) : OracleComp HashSpec _) >>= k) =
+       evalWithAnswerFn h (k (h q)):=by rw [evalWithAnswerFn_bind]; rfl
+ unfold Measured
+ rw [run,log_query,log_bind,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
+ simp only [Riscv.Execution.charge,log_pure,List.append_nil]
+ constructor
+ · rw [ok.1]
+   simp only [Query.blocks,blocks,List.map_cons,List.sum_cons]
+ · rw [Nat.mul_add]
+   exact Nat.add_le_add_left ok.2 _
+theorem interpreter (h : Hash) (image : Riscv.Image) (steps : Nat) (s : MachineState) :
+   Measured h (Riscv.execute image steps s):=by
+ induction steps generalizing s with
+ | zero=>rw [Riscv.execute]; apply stopped
+ | succ n ih =>
+   rw [Riscv.execute]
+   split
+   · apply stopped
+   · split
+     · exact paid_hash h (Riscv.hashInput s)
+         (fun a=>Riscv.execute image n (Riscv.writeHash s a)) (ih _)
+     · split <;> apply stopped
+   · split
+     · apply stopped
+     · exact ordinary h _ _ (ih _)
+theorem run_priced (sub : Submission) (h : Hash) (p : Program) (x : Input sub.sizes p) :
+  let r:=evalWithAnswerFn h (sub.run p x)
+  r.compressions=blocks (log h (sub.run p x))∧130 * r.compressions ≤ r.cycles:=by
+ have proof:=interpreter h (sub.image p) CYCLE_LIMIT (initialState sub p x)
+ simp only [Submission.run,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
+  log_bind,log_pure,List.append_nil]
+ exact proof
+end A156.Yukon
+end
+section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open ShrincsGolf OracleComp
+def tag : Request→ Program
+ | .keygen _ => .keygen
+ | .sign .. => .sign
+ | .verify .. => .verify
+def argument : (r : Request)→ Input exactSizes (tag r)
+ | .keygen sk=>sk
+ | .sign sk m=>(sk,m)
+ | .verify m pk sig=>(m,pk,sig)
+def returned : (r : Request)→ ShrincsGolf.Output exactSizes (tag r)→ Port.Output r
+ | .keygen _,x=>x
+ | .sign ..,x=>x
+ | .verify ..,x=>x
+attribute [local irreducible] bytes
+def machineRun (i : Implementation) (r : Request) :
+  OracleComp HashSpec (RunResult (ShrincsGolf.Output exactSizes (tag r))) :=
+ (submitted i).run (tag r) (argument r)
+def view (r : Request) (x : RunResult (ShrincsGolf.Output exactSizes (tag r))) :
+  Port.Result (Port.Output r) :=
+ ⟨x.output.map (returned r),x.cycles,x.compressions⟩
+def implementation (i : Implementation) : Port.Execution :=
+ fun r=>plan (view r <$> machineRun i r)
+theorem run_log (i : Implementation) (h : Hash) (r : Request) :
+  reads (implementation i) h r=log h (machineRun i r) :=
+ log_map h (machineRun i r) (view r)
+theorem run_result (i : Implementation) (h : Hash) (r : Request) :
+  outcome (implementation i) h r=view r (evalWithAnswerFn h (machineRun i r)):=by
+ rw [Port.outcome,implementation,result,evalWithAnswerFn_map]
+def Matches (i : Implementation) : Prop :=
+ ∀ (h : Hash) (r : Request),
+  (log h (machineRun i r),(evalWithAnswerFn h (machineRun i r)).output.map (returned r)) =
+   play h (reference r)
+theorem to_refines {i : Implementation} (agree : Matches i) :
+    Refines (implementation i):=by
+  constructor
+  · intro h r
+    rw [run_log,run_result]
+    exact agree h r
+  · intro h r
+    rw [run_log,run_result]
+    exact (run_priced (submitted i) h (tag r) (argument r)).1
+  · intro h r
+    rw [run_result]
+    exact (run_priced (submitted i) h (tag r) (argument r)).2
+end A156.Yukon
+end
+section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open ShrincsGolf OracleComp
+def check (i : Implementation) (h : Hash) (m : ShrincsGolf.Message) (pk : Key) (s : Signature) :=
+ evalWithAnswerFn h (machineRun i (.verify m pk s))
+def nonHash (r : RunResult Unit):=r.cycles - ORACLE_QUERY_RISCV_CYCLES * r.compressions
+def Fits (i : Implementation) (c : Nat) : Prop :=
+ ∀ (h : Hash) (m : ShrincsGolf.Message) (pk : Key) (s : Signature),
+  let n:=blocks (play h (reference (.verify m pk s))).1
+  nonHash (check i h m pk s) + 130 * n ≤ c
+variable {i : Implementation}
+theorem verify_charges (ok : Matches i) (h : Hash) (m : ShrincsGolf.Message) (pk : Key) (s : Signature) :
+  (log h (machineRun i (.verify m pk s))).length ≤ 2243 ∧
+  (check i h m pk s).compressions ≤ 2243:=by
+ have cap:=verify_ceiling h pk m s
+ have logEq:=log_eq (to_refines ok) h (.verify m pk s)
+ rw [run_log] at logEq
+ have comp:=compressed (to_refines ok) h (.verify m pk s)
+ rw [run_result] at comp
+ rw [logEq]
+ exact ⟨cap.1,comp.trans_le cap.2⟩
+theorem compression_limit (ok : Matches i) :
+  (submitted i).VerificationCompressionLimit:=by
+ intro h x
+ have le:=(verify_charges ok h x.1 x.2.1 x.2.2).2
+ change 5024 * (check i h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2735
+ omega
+end A156.Yukon
+end
+section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open ShrincsGolf OracleComp
+abbrev Msg:=ShrincsGolf.Message
+def asBill (v : HonestResult) : Bill :=
+ ⟨v.success,v.compressions .keygen,v.compressions .sign,v.compressions .verify⟩
+theorem resume {A : Type} (i : Implementation) (h : Hash)
+    (r : Request) (k : Visible r→ Session A) :
+    (play h (simulate (implementation i) (.invoke r k))).2 =
+      let v:=evalWithAnswerFn h (machineRun i r)
+      (play h (simulate (implementation i) (k (v.output.map (returned r),v.compressions)))).2:=by
+  rw [simulate,play_link]
+  simp only [observe,play_link,play]
+  have eq:=run_result i h r
+  unfold Port.outcome at eq
+  rw [eq]
+  rfl
+theorem finish_session {A : Type} (i : Implementation) (h : Hash) (a : A) :
+    (play h (simulate (implementation i) (.finish a))).2=a:=rfl
+theorem start (i : Implementation) (h : Hash) (sk : SecretKey) (m : Msg) :
+  bill (implementation i) h sk m =
+  let v:=evalWithAnswerFn h ((submitted i).run .keygen sk)
+  (play h (simulate (implementation i) (Port.keyed sk m v.compressions v.output))).2:=by
+ rw [bill,Port.honest,resume]
+ have f : returned (.keygen sk)=id:=rfl
+ erw [f,Option.map_id]
+ rfl
+theorem after_key (i : Implementation) (h : Hash) (sk : SecretKey) (m : Msg) (n : Nat) (pk : Key) :
+  (play h (simulate (implementation i) (Port.keyed sk m n (some pk)))).2 =
+  let v:=evalWithAnswerFn h ((submitted i).run .sign (sk,m))
+  (play h (simulate (implementation i) (Port.signed m pk n v.compressions v.output))).2:=by
+ rw [Port.keyed,resume]
+ have f : returned (.sign sk m)=id:=rfl
+ erw [f,Option.map_id]
+ rfl
+theorem after_sign (i : Implementation) (h : Hash) (m : Msg) (pk : Key) (n c : Nat) (s : Signature) :
+  (play h (simulate (implementation i) (Port.signed m pk n c (some s)))).2 =
+  let v:=evalWithAnswerFn h ((submitted i).run .verify (m,pk,s))
+  Bill.mk v.output.isSome n c v.compressions:=by
+ rw [Port.signed,resume]
+ dsimp only
+ erw [finish_session,Option.isSome_map]
+ rfl
+theorem actual_bill (i : Implementation) (h : Hash) (sk : SecretKey) (m : Msg) :
+  asBill (evalWithAnswerFn h ((submitted i).honest sk m)) =
+   bill (implementation i) h sk m:=by
+ unfold Submission.honest
+ rw [evalWithAnswerFn_bind,start]
+ dsimp only
+ generalize evalWithAnswerFn h ((submitted i).run .keygen sk)=g
+ cases gen : g.output with
+ | none=>simp [Port.keyed,finish_session,asBill]
+ | some pk =>
+  erw [after_key]
+  simp only [evalWithAnswerFn_bind]
+  generalize evalWithAnswerFn h ((submitted i).run .sign (sk,m))=s
+  cases sig : s.output with
+  | none=>simp [Port.signed,finish_session,asBill]
+  | some v =>
+   erw [after_sign]
+   simp [asBill]
+end A156.Yukon
+end
+section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open ShrincsGolf OracleComp
+open A156.Frozen
+attribute [local irreducible] Wire.pack play verify verifier generate signFull
+def loop (sub : Submission) (sk : SecretKey) (ms : List Msg) (b : Bool) : OracleComp HashSpec Bool :=
+ forIn ms b fun m acc=>do
+  let v ← sub.honest sk m
+  pure (ForInStep.yield (acc && v.success))
+theorem all_loop (sub : Submission) (sk : SecretKey) (h : Hash) (ms : List Msg) (b : Bool) :
+  evalWithAnswerFn h (loop sub sk ms b)=true ↔
+   b=true ∧ ∀ m ∈ ms,(evalWithAnswerFn h (sub.honest sk m)).success=true:=by
+ induction ms generalizing b with
+ | nil=>simp [loop]
+ | cons m ms ih =>
+  have step : evalWithAnswerFn h (loop sub sk (m::ms) b) =
+    evalWithAnswerFn h (loop sub sk ms (b && (evalWithAnswerFn h (sub.honest sk m)).success)):=by
+   unfold loop
+   rw [List.forIn_cons]
+   simp only [evalWithAnswerFn_bind,evalWithAnswerFn_pure]
+  rw [step,ih,Bool.and_eq_true,and_assoc]
+  simp
+theorem every (sub : Submission) (sk : SecretKey) (h : Hash) :
+  evalWithAnswerFn h (sub.everyMessageSucceeds sk)=true ↔
+   ∀ m,(evalWithAnswerFn h (sub.honest sk m)).success=true:=by
+ simpa only [Submission.everyMessageSucceeds,bind_pure,loop,Finset.mem_toList,Finset.mem_univ,
+  forall_const,true_and] using all_loop sub sk h Finset.univ.toList true
+theorem all_transport {i : Implementation} (ok : Matches i) (sk : SecretKey) (h : Hash) :
+    evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk)=true ↔
+      Shared.works Wire.pack sk verifier h:=by
+  rw [every,← every_message (to_refines ok)]
+  apply forall_congr'
+  intro m
+  rw [← actual_bill]
+  rfl
+theorem real_failure {i : Implementation} (ok : Matches i) (sk : SecretKey) (h : Hash) :
+    evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk)=false ↔
+      Run.Missing (Shared.control Wire.pack) sk h:=by
+  rw [← Shared.frozen_failure,← all_transport ok]
+  simp
+theorem real_cost {i : Implementation} (ok : Matches i) (sk : SecretKey) (h : Hash) (m : Msg) :
+    let r:=evalWithAnswerFn h ((submitted i).honest sk m)
+    r.success=(play h (signFull Wire.pack sk m)).2.isSome ∧
+    r.compressions .keygen=blocks (play h (generate sk)).1 ∧
+    r.compressions .sign=blocks (play h (signFull Wire.pack sk m)).1 ∧
+    r.compressions .verify =
+      if (play h (signFull Wire.pack sk m)).2.isSome then 2243 else 0:=by
+  have t:=bill_exact (to_refines ok) h sk m
+  dsimp only at t
+  rw [← actual_bill] at t
+  exact t
+theorem on_supported_tables {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (xs : List Window.World) :
+    Frequency.mass xs (fun h=>evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk)=false) =
+      Frequency.mass xs (fun h => ¬ Shared.works Wire.pack sk verifier h):=by
+  apply Frequency.mass_congr
+  intro h
+  rw [real_failure ok,Shared.frozen_failure]
+end A156.Yukon
+end
+

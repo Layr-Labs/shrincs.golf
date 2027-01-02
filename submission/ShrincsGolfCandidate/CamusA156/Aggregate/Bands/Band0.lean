@@ -13,7 +13,7 @@ set_option maxHeartbeats 3000000
 namespace FrozenAggregate.Step1823
 
 theorem applyStep :
-    ∃ a : ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateReceipts.Component,
+    ∃ a : (Nat → ShrincsGolfCandidate.M_ac7a6ce3c51b6faf.AggregateRatesBook.Book),
         ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Quoted ShrincsGolfCandidate.M_a291259801c79503.AggregateRing.Strong.band0 a ∧
         (ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.t0 (fun _ => a)).Ready 11 ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.price0 ∧
         (ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.t1 (fun _ => a)).Ready 11 ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.price1 ∧

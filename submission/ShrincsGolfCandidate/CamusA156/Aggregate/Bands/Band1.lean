@@ -16,7 +16,7 @@ namespace FrozenAggregate.Step1882
 set_option maxRecDepth 29900
 set_option maxHeartbeats 2000000
 namespace Contribution1
-theorem region : ∃ a : ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateReceipts.Component,
+theorem region : ∃ a : (Nat → ShrincsGolfCandidate.M_ac7a6ce3c51b6faf.AggregateRatesBook.Book),
     ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Quoted ShrincsGolfCandidate.M_a291259801c79503.AggregateRing.Strong.band1 a ∧
     (ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.t3 (fun _ => a)).Ready 11 ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.price3 ∧
     (ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.t4 (fun _ => a)).Ready 11 ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.price4 ∧
@@ -34,7 +34,7 @@ end Contribution1
 
 
 theorem applyStep :
-    ∃ a : ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateReceipts.Component,
+    ∃ a : (Nat → ShrincsGolfCandidate.M_ac7a6ce3c51b6faf.AggregateRatesBook.Book),
         ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Quoted ShrincsGolfCandidate.M_a291259801c79503.AggregateRing.Strong.band1 a ∧
         (ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.t3 (fun _ => a)).Ready 11 ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.price3 ∧
         (ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.t4 (fun _ => a)).Ready 11 ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.price4 ∧

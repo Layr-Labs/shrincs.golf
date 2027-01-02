@@ -19,5 +19,1633 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.ThinningB1
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.FtsFrozen
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.C4GatesBridge
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 e06e091710bb8da00d2247b7284da55c8516518a7ac2de7211dc6725abbec108
-camus_math 75715 "sA!,B0QD*v,JFFv+)du7ip:c_JNGePfK5Te[tGb:,5?hS&Bzy[<t;v^1.D[[Fvsv>q=U<9Yg,w#E4c9p1]ISUbTaV!;#,6Tu&%tGE=Fg^goP?:(JmRixtVNNuF9SaW,psnuk)Wj>>X6fM[[<4q(N.Z_BjCOBCn&fcpMz$a.SMfxhZ%AVxr<I3NHh2JRtp]oZg?=I7qNRI8=zE9sVIm2k$7UdVw_U%m70ZfZC10Ob0M7,UK+Q?*xowCffqj2W;.SkR0?[kW!:L>:#hn=im7>Ml=|@(Nf)tBSl[(fJf0SUI4lfy<K@wbqaMA$Kc<!o^Z^k)I;^tPx5t2Y;I|JQQE|_Ay[**J[99n4RzD!rg<Rm9%Qq5VUqj|ntaU:ewmwIseEc:8J]wLC$?gJcthhsPGdLgi@7:yi%E:fh>Az&jY%d|<:??Um,v)L_Z?BhRmswg>b%mlX!XNQSf#*ah(OEk=JB]J##3q#r2!FZ6imO6qaRE3K4[;#FIQ)aJzsnu3pDYo2:zW#1B%:TdB9Z8XR^L(7G6<>_aPll7L)FKMoWFFXG<cnUag5fJ>)XgBaO#OYS>_&J5mGLN:9TSmbPcfv0[BBN<X<Fpdc<sa&+U0.hk&]sjg,.Ic31ki_npgs8Qbt^n_?RoLgcuaacj6Vr_NPk5SX(:Fv_UCsgX=T4Gl5JwsG)Xv0C;K>p^X!nb4^$ju4?P!1Qo1kvco!XMV6;nDZ)9RZZc#5|.YI5R@@L3)zvf)Ni5@Lv5W$Je:B4e4L$*E%&H8l1bv:gd10)U+=(qNjG?);TQtp1u[1=x>1fnO?%pu<Y+,uGOe.wK$Hdw)h.16klw^!&!>v%a|?NsdWBMYsq_sOlIL.NGX3zSD^f(iC]vlS><gKoMrfnn$ao^aJ@IhEROk_?BeZf#.U]jhpzHH3LJ0*c1L$IR7aQHE|To2=zLKpqQb%B$WAL$F!8mHu:Kt>6xW&_Aj#N<vxzMEv$0$%)6Eoj$@<G[kn+J0XVcFkezJqglYL;M#:(EUjnMN2D_a)eE0rztM2S<cOI!v11:@f7JbPcPsi4a>qka0Fta)W$V;RQjWazpTKlEYyjofevSsrl)oBq+e)iLwb)mluhbM5C?V+..ThV)d=XhY18le6+riBx.XX5gdjRldk=C9:b7ZOlX*a&*Q)_V$$U:xNZ1pSEWG4TNSzK:l65$W>By8DJUN(GvM:G%7f#dTbuo!uTB@W4ugjPx5mK5JCT^x*lTw.;l$|wQ^XB3BgR[6^n7QGxW0VLHepdvP5dYCpayJ=z),|#f8ukrc|n?Nl(.<n#s2.XOrBWg5wW>HfnFM%5D3e,L8:c)*Cct,CjhzUh@|?v:6M*rhLW4jX,U#I25;h=6!L*xqV0>st:0+8<28UXVh_OR^*Ksx@|=d>OZeY^A&O,vFAk)SM|(nnmZ|YQlk!?C](sF9>#DeKQf<Hy0KVMV2p!0jHN]Sj2dwF#t0v@t<9j|NB0J!fmE@uf&BJFO<1nM$fBNNtY&F!kE4JMhoML^<I[knjMKZkNk[wSKZa#kDZz?>#bQ:YvST<09CblrrCd3%SXzG1B,K_6uQ<?<_yMAHBAv0P&i&8gxo!B8:&VN8NPkUxBVFnaLA?+*3^S5k#UHqAryZK*3WBQ%211]wC5@s|_[d,0_^9^QdBIg2^WsS*JFZKNQ^KikUV&Y,AJh+(>K!dgpRMLBGNv>@cRoI[Hmw9$A:OS6hJ2lj(9p6+$=bgj;A2sdMVpQUJ[)T#92q2(K9Fg&W*5crx%=;=CbY]T,]!aYTyvGn9DQ^h4u&!goG0[@3qP$sVWOgNE#.%$y.<r1O|pt:t2kl[^Kob8X3A6AmSd6!r%A86Cy5Bw[k1>Orq9t=*WOw;v<G#^qR|*IdoA>dS=C#ZaQiN;BXa7(jx2nQdE:vaL&l4RvyBU73KHSg]0Cs(p_9a4+KC^w9^5w;soP7py3U%&.(S:ed?_PrK$rHsL*K>Hma!,:eY;wkn_Du;viG|+ZCaTv1Ma8M;70InsrO:57K:ZMgG|%)<C04X[k[!=RA3F<mlX1c=15wwS(dTs(13hL^R>W)4!$&@ik**8+A:U;V9(nLArmSBU8=aD)b.8JNbZr9#;xF85]v>?Ah<9APz0a@3>wA<(vJTd%6z!u*=_;7&w82eHg+t!KxUzDZk8dyIs|<6,DwWrM![SfjI;0)BKP<!mCsAIad2nntXOMkseo<ge:Y>ll%p&mA(OOMDGh2Vj,PJL>q>tf=I_.jI7S<4xm,o[3s67UGhlVk)7%Kt#=T|d$A*q]B.eVEQzPBQY@v4lGd)f75|P*B5ovo<Iyn@jf>hUNeG_F96rM%z,+sPSMA>;,>>X>bi#NxHfvR|j^<qVS&?LvKrxb8@]&l.!deEMd5X.!iTWak5]c+Y]s|IF]+p;jg:%ErS7_flxvf4ARy5>Z*a%K]fcHt@!bi;K!AE[jd$sYE5xYI;B*_O2)Ch*8nHNjl_Exr5mps3Rkee2DWSKuVdDJct!hVDSdDPKl0QtiMoh<Mz59>h+(@]$I9_Z@Zps!.I^weXfx%ZiQW8|!J|MSM|W6M#^^J7CD5qo$+Oi)2PK@p;fp_Z7JhglzGUb+A^4&Kbi>__u<,UUj8@LJBkvW=G%pCntdSO8UTj::P]As_lYl#S<SHYJ,Nd2)6$yG9M]z:&ZEISF75SNlu6w@X63gkV>OTix%MIU:2xT:lRe[<@;YqInqRvjeRB0pH%TbpCRx>SuX#|3Cn;#+z@x(![s2m0YTPLgtfHwDW1.5AOXJDph=j=h=w4oqgHv;S%SX%%sA=,CFMq+hMicW<3FVfSVu_,rg]Lz$D83XxAVcfUtM?UcsIZXA%p)nv#0&ZA>W;|JK*zhY)W$TAm+;bp63b%3uPBy;oHGL,xc=im$vttdUxIq,3_twn28a(4pLC7TSgE9(:Pk*(SYJZf*$UQI<6D#KmbtceG9_c9A%8J]V@RfvAF!.LV6)VS:cEQux0IhC3G#YlaPt0EF;|_S5OLP4T^!VB)cA<2v6iL!Rcg*t+rn1hWkKHSW+1MS=K(v0wcU&J2hVI&pn_GErBh;nq]FuaNHM]BSLbVsIf3s5E64)Vvd4%f$bxl.qGJQN(T#kGclOjIll4$uMkj,Z4@Hian=^Bra:B.B2(QF_fP||#(hJ3,(HC]mv.Pk!YOyy@hwwF(&9kD?O^5VI42Zgvb;q3Chjq#a<(9^?NHAw0MXAcfs4b(SQsL9Q^g?t>I=+aiMV@@wk+5IdbQ*Z[;?+gg!alt:T&c+@2R3NxNtc@.NL_d<5Lrf6kB.1>Wt(D)Dy#%P4*,B*0b|lW%P_Le7ULs!l^U7@m<<HdAt.MV|w5a8jO#USY,ruFC*6:gjnda6MUcMBazaUdhnBdVT^(F2L+W;koSTf^]lXv!>V&eEa0,6KDuJl[XRgj7QC7J)SiR]uS+7iO)2VEr=8e5S+t2BN=71kX:=VW:)CCQJLG.p21[)|n!gsM?7ruAj195KjfaEzD@b*Ofk.?N)1GzNLiaz$42sKJoDv<lWPp5%g9dV[,@ls#bNXI^Am1cpeqBs^_8*PC_^q=B+2fbf8@59@#@aQXIsckrnBXF2$NIJ^+kMnNhH(rI8tNx6?+_2IYLxl<RkeZA#r_|C=?#c%inibe03otwe+VGt(LSiWPQ;MDcwjs:jW_EENunogWX1q;KMnjzU_mk6;+8yx5kjl[xwEWdwI^a#dgQ:LZcX:f*O(y2Zh(RduUvX<;?t<ybTbr)0rQI7&yl(p?9_Zc,6Zs)@3N]^9a_]3cCqB.,*<JuV_9g<40kMBedr[<wZi,!&3W+I8!9QOR#U.TgQw]E+JA5>m9GcZFJNwt&]Ss]j15X+bq,Q>UDmkf<*dMbev3;BEi9<pg=78#fo8up+9tR&itU]VEkpmhP$+p.e)rlgjwFLo]l7?!_]JYVWWl8*YTsS*maBU.NGKbc$3httT;JD>l=pckW4e$TJ_RwH&y|H]h%^=z:U#ag5aK;dj68UL=qCRwT321OrS@oXYSKA!<+>bMOSK2#RCX9$o,v*mEQ@@up08Q2Mhf(RC8.5dE:H0noz=p987=3z@QwWb$&?Z+5KbF[fte6@!TlfNwoRh%9yKol^1a%l<xqWip&i(eO6M#2Z^ymdRki5h:PE@2!L38ZCMN:<jvRsdYQ+C;!D76wxb5VV53,7Ic(V7^*gUsbxIe0|fxPS]JN@Kt(Y4Gxt^T3<@&=;]RF%p?TNzuUhX%ZV&bc*Cqq05$(8gUcW0gdZ4F1z!cPdN3bA_Z?hPOsL+i2a_bx(yFY?P?cW4gdGEn#gy:b%KA7kO)7Ny,#ycOnelUMFvd.yv%Y^Isx1inj]Z(&a7Hv>JZJ8;d!#M[z3U7jxgSLknCI_#$7[0w4ZyM9*@Mu9yeX1U#m1c>AO#Y#vXja!0sH^MGBTWPP<N7$:Q_^P:213kwZed,2Jw_QnENn1^8@FKQN>C8aKX(n,9XGHeRom<&@<Yp_iT(R>8AB,sLbNaCSb3oIIeB8Osoi@!@fw;|:j,@nKyh;o:bs]DhgQ5cr%jCMq,c^rc*8p^yxCnLL$FqZujkrOyLfsv*Cn1lrZ7yKTbd7|VumrTjr]>Ved.)=ZZOBQ|RK%l4MUmKr;Lf4jsCoU7cq&RW&.+&0Bel4_$S)k!pLJ<K$;+$?X[4LZx,_QHna#swKj]KW(tI18XI+Udq[<2Ae>Pjo4ag]qVAuj|mh?DzMHgLp+a?[kXkhxN6pst|0+V:nFug8P_960#E*!sjY+oYZZ%#&jk?^*=LLC|C!leRd8RU=[Flg7@@PfL]guoyi8Am_s!mnc_V=m%M.i3U|%MpLxYnv)&,HS0yl>eoF[%*g[zirE^W=$,^%arN0KA=J[3!27AxxWYtaxMz#@:,=1qd[xnJ*UT!I,u.3iQ4t@v?N$h93CKVS$dVd*Iv=h2wX6dv8!q]UT!GYE^@iQpb,@$pfp)Npdp*5eDUVgEa0xGYZWGp3FUtJas)n8w)MtNE1Pe#RVE2S)H[ssO3c.ZPV)mZqqG;[yqe9yO9_Na2b5?n[.km|,a*rrw_RBI,]RqM:+g=Tp8NjQi4Hw8aw*ZBn_,7.r!r$R]cYJbHJVaF:I$9i.hn&FU&?nO3:(|y@R2^a|,7),HL#yE+;3<dMRA|IGY,t1NFA@nBr(a7_QIkv?FxF3T+X7Ys8S.dGO<G#p0:Z5!,MWv3qr7%#K%_eJE|NNeA)m&6[6uqiiz.Ld#NH<@(wl)Rai.+^EO.<NaI=6:.+wl[I]c#gQmDA;&J;8y8<<Ng9$$*)f:!kJ3rutJlFsar11tT=<JJGTExr(!wScI2!(T5TsLAVcwkn$q.]LoZ$qy!:GPy!K=&54tN,8]Po!Uw+GN@=(3sx[&]gMy<XbME>5pQ4)EJP)lXB5@W2p3Di99>ejxa1eatFb|SxBG!nQQR%i#LT!x9X,J>5E|%w=&wr|9Xs;4<^3Ta.hbUI@72*q**;H1!^>WkoRiLs4%X2cK#N(lp$<dW,8zy&1rIQl+iUSSi9i*Pt89w(i&7Kyo$d$H1n=rSSzt+0Cx6H(f@VVdh[4ZDq%OXX<yZ[JGlj^RYg0l)J=rFq2Y6z@k+lCP*Y6nWoa$hTmBwN#T.81.G4.03;xsj]X4%zCtb>WwjhN.(9aX8D2m(G|Daeux?K>J<Qa5dtbX#PG1#MvK9niZB5(?0_wq@ZcbMhrzhe+Co<D[N[.:mfrMhZY10T[HhQIYjT_yAlGI^|bI?Of:F!XGf@uXV)i5K@7#hEox=m6)IEpF7N(m.:KL$??t[6hs<t(y0Qhx0Kx,Z,K9S5&J|v$^HrEBB2P#Bbv)<oKX+y[]y.aqh4eFBK3:W_(?DnQRR@.=q9Pfad=b[HEXCZ_N*PP&*yks4hDo1:wHa>J3a^CBw;aJFocI^q1(jX.y3&qrnm!,QlW8D5ch?FJGdw?8*@D8VVukqN)qDbxnn6jMCJD7AnzCH7+Ut?DYQLz!x;)sEA)W9!mXLXjL5:03!<fgQ<juv;%)t@bi=m1MbJ,>[nS.iUiVa!tTqLpH8zN.%JG%j3tvky$v6QdWLh^U!7#2mITcr5QJhp6^gw#gaIC2KNb<cE(pww.VpTMEU6|=9Z*MkW2?(L%d^)o#c>!MP,A,[Mt>V>j;y,k|y*0=[GvYe<fi6i7FhrlRt5bJiB+#3VqViqPxEhIZNtuuYx0x_oiuE3NHQm;v7c%zteH1I(px&|0k*c<]nvS6CGn#><qzaO;lakAX^)QSZYyC5HIPFLlXh.Pf$AA%d#sY]cM*.i7Juz2fb,8[FVczA^)O9xiXGBr+&:(.|Zgg:cFLAy@%#,67$k&xA8Q0s[H0W3EP#urf1[AR0[$BHJW%#1luOLX|;bcl8#<TpT8L|96;Gokrw2!WTZfYIh_d.W(sziz#M_QlOqmZ@e]<?N09.+AB8!O6%Z|ZbJ5J1InM>@0!*z+jrMTkU$&g41iP2WzYK<@3%qXRTWvzLiY^ntLE=r5$gY@xfF$^6xIX&a3iChRwWia(Z6CgisUy6lo4IvyZ43=WE@Dt|!OrSRl+5_ug.K1eFaLmmdCjl_8r^Q6zT6:s51JY_0K9UAE@!dR3)%qL=[rD2pY15f,5j^v?tCjN=;EMmT$lKfsnFSUxfUy2SN2@]j8Rtixx4aEp&<0Ob1**a<g5u|?sexA+9&uOnP$mD.dN$rthb1afW;2,g@30GWk<fyX0vV[k9V8[[FCO.vQlef3jNNRkJRvlk.vM)uOx5f:V>J]KC5=<*&?Xzw!FD1ne?j(1DBIn:egq,fEgZD@y%MqFzu=B5!tDXt<WfrlAO$aD*]@1#C7V>Lz.OpH(47].P)kueIddP8;gcS?h3wq%13WwQCW,l0Kblx_2uX>d_qYEumP];LCV0(V4WHrKlDMGh|r^S52p5:KAJ%in8x%j=L!HxM|2!ea%:u9;zDUqzl=wsw=Q6kQAIgob]DBua>qosphI4qD?kC[h*RvX$$vJ8[1x#4Fa@!4d:L?=gaGYDQ$nTFXxK7o1f>CKSjavkH8!:!3*@G@Cqr#sr+Tx|8fxX@W&Tpm|zJ7lerKPJ|vnEjxt%ZS;7^hlwJ(d!7_WTmnF4L66PjVXx!D|@c8c8miD:*Ik$Z+iTMn42Hx*M[[4*p@K;g$[qLtJ?@=$[y(KpD1,c6r]h5*;R;eS+sL;?!c$W1wxa)IFv)>,2!1(@zT4V!Mwtuc_|*|JJk=?MnLYN0*g.ZZSQ30nS?%jqu%]ug%G4U$WzB>=+@=tk_usP9Y[35f^fT$Aa:j:=*2CoX@O81.9;0<Gs@L0aVC_Q!EbzIa7;02]F(Sd7b!?H)Ax7)*;TzhJr&.)fKbal]2S2Ca!a[+w$*PV+2N#IQ>&[ElSzi.Kr1b6@6HhrqEnH)IH!MVr[G@bLF,:$$!e(+NNhj0>Y0[Hs5)DYdzzc(>eOQGDo?dr:?nb3pbz2Z4cs2X]#^h]%u@;_HXmtHpfn(E)<cV<ur$=7gQH<C][;m^_vdNKu+gWd%,4p[AE#>RWVt4]]SsG3hO[:H#8Q9+RV.&,Nf=v#o,O1X@xh+udC@>)_HDs$jN|WK:5dSu3KHgnd<iB2H)Go:1jea#LKeNGPmdZx>isJw:(KGM,B<T3O*s8h^n;m@fNHH)EH&5_GW6<(k9pgry4^ObwSLg&&)?QYLZXqkCnjAyM,=bbsI+dIUK(an4>n&_vsni?TN^hX>o%u#$E(jY0u$qS:b&g7@nt;XaAYQjBeY2OkUIbwYH+R]Wt70Xm?39Ls@w|_*d&1m_|@px$m%Z>J10M*&$2fww,=>l@_!MrYrV|S*NA?1Ek]2Aerapq4t|y!2_Kc]O*>z=WiQ:*%w_g+&4++;alKdQu6V8yWyit=XdK17HkI4PHfj)_F!RK?L*vl66ES9*r#GHO9iA9x><^RemHZ:YeLnX5CmUXeQqdJ(p>Cpm7^VAuU$S2Xp.l|TD4@XSrcs[SQaeQLF7LoU^wWn+R[&dL,)mp<J(,J=+W%^t#m+zAOum%6eJJ$95v!EU%>tnI5g?8T7uRPVmNGVUpl>FUvDHpveyq1@&2]HtuA_STTacs^bfwp&#WCf8$Vc=%vv#3nXJzwzfHc,_$havWbMqK5hmPnbhw:&GQm!K[&37_h&BJ[#,@TOxFv+aHa#i^JA0iEhkcv7<Ajg56UKh@#q[=UfsCgq<hI+?1)!nL1jvZx6JA2bp:wIC%3;NOlneePE#Ob|4N5Y](^p!j6YXw<KPC*6fZi#rAQObqr4K=wvfsVuMo@A0rb*POXm4&8tJp8tNTh$f.xw!e|aJfU_Kk(XLfg[@<Zu>]uK8W(ZOj[K3WoD&+GMU|aGHxBKfjxRq*cyx8:s*(n^m^3>5$tqHegea6Ihy:Ec,3*b&KSqBM)PP*%haJshIPffVq6r?s^^*c:Qs!KLsm|1_3uhEgMD^6,VN@#8<mqqg)pNuoVrI_edzt|pvFi):xT_]q+bFtr_S(>SWxUPs$]Q2MC#$?S5zB;O6G<#:Y33fg8Fv8bc_|l(rQfFm+$>%2O?=v;9)(lA2y1..$l!3e%nJU@tIXt2sMD_[(tHN)L.k[>Iq_9>FY0<QCT#]9ls!nF|E^b2zW:ih!y_6Puhw?:Y*Q*usG(f+Ep8XG?MN;T$c&G&I!kH3VDFK<FY6561cDDZ>!LhIH#XjO_8g56ihhM:e^<HiaR06L@;YcxnxD^b0k(<H@YuVO_9s1]CE@a?S#;GdzJ=:r)!+;y.)yvmsoC5w!#GkfZwvWI0M9tFP[!zlW4!]CFckDIz6lDVJ3%9@WE6UjLal:ZNri2#(oSG911Xo?SOG?ckMfw.k5_5F^:a:fTh7$B)4B;AhMf=Iv^;zH2b*<RH7S#Tb82kp=xIsDygJugp5iosu*_w)z|(B^NR;iMk6fT$3DAw;,S07y;5w4Zat%f!w9_C&)#w|MsQ|chW;kQ.4T5rqZ]I,eNF*k^U%bzfx1i)co]bv8xU%TWFLf[vr3Za&yl;|JziecNOKL,t8XP711y!]t4dWh2C#n.:GwM1$$O2>WG&?rG2|>$^U.<a86=H;&!tq^j(af)r1+fP*F:A>)mW2&.f=t(E<.hj@TuFXVmB9LE,Sv,6QbVN4&1x=[CjM0UD#@rMfWnIM3yIP9tj50&Fu?$A7K2zSx8D6J7cJ4FXAaN.0qALE@&$5cNVRU$$p)79J;28<H8o>MNeZB:*wmWeb0EvUk>n_NTM5=!@oN+[LflX%T_+WZc5e3V>&f*TMwWlJ)XK9&I.U0C3>,[0s^I|D[YFRcL[ReOaX6u#Z>j4GUbMR#8MTpJ>]rMBQ>X;D]FVKC:S15liPQstks|r@Q_(!(H$nbHl_dY9ByBuA(9B><>t+xJz7rWS8N#Oh>EnPVj][)E5k2|HKb$&,$s@J[8X|*ozW<2sqO#$V0O!#imXH|nuOgtvry[2woYb[Rt9P8jQZ,|JfOPe(]+MZ_4I;S_IVvNFcxBu(;]os<tBjA<m)w#UOeYdS?gzL=*HTa]uwKx5hw_36A9miSQ0UCeSDbo@o#ZJ+|o6C6Fwztp&_0nk.VJXaDx]78g[?AvqSRXt]ZPXtWTZH5ZU0XCW6B4<qJjW9P1Y.s[6FISp4fdx[C;|auXX(p<Sd858O%c#BU:2.i;KY>B=8iU,<XbKRdo&9#PQXRWsCbWM@H!un?8p.jrQ.#YC;CI8H7U+2VkucfyM!M:itg9*Nl|9S$Vl8iB^O]CHt|LL&!4T;XfwHfXn,6@Pcv2z).+7UA8pl|3SLBMM_zZCOS[gv_4%>iBB*.GzgkKYx,PbhA|i>o:|nmC?u6AFTG$0PIq;jHpmc;<FM]r=xS13u!+>5Fa=2iYfexal=@2sQpYcWlBW@1SEzIJ$585(DzSLjFMTlt&*6.HEuGa!FKN&75+*5aKn*IxSdP;^P%kGxe+(F(D$Kb3[YZA@:VP6Wx^y0wH*QRjvxr5Lj,IMPj&ANqQ:!JYf@&s0Rn1W9zH#;VJrc)=BPcrXu;sKS$&M_bKY6f7v2CFY21Arpj+pWm=zf<o5_TpSBu=(h;?cT!XWTM_v7*^>vE7z62CI>_|1nvJvG:SbH[>IgCreGu#w;?@Osqr?gKyq#=t29q:7>!fBtS@ULc(k](f7i=TlX@Lvx85C>sVshZlrc95Y7x]5hKXvokW4ULi:flcM$zh<7Gj4I)%TZJvhk8+Y^Ym3:t2bnSp+lj$)>db+niTx[pPSGHn:c:#CC$!)3ixgm#A[a&.F_v2nFLZ1P5a3DxJWUFc0uPuIuq*[?NfS?I5[$wRK@=Ao0c)ZNUuuxhAd_A:3=zV:#fbyMLhpsA(W2+uaZkZVPp@Gm8Cn?l_;ETI)p3*A#0;ed4cwT&n)6bbwVPuw52D(Dr*02ycgEhK=+Gh!g+^0+I4G$Labe>x&YJ!j%hv&N0laddpQ<WBSt3!*=;f^L^Uc;m_ci?<3YD8TtGg.9zi34NzKzu7A9P1N*Wh<FXDBsPUh$P&lWPes.2d2CFnhPK5;IW>=_NFU0sgv_LMirE_pQ]m5V_Ly8C]Z%@&gJblVl,oiKS|U,Ft<6E,T8#9(l,X)$pKz59=pzuY;ZhaX*%EHN%S#^&TxvSmPqfkAYArCn0|!G07bz<nuKDUtcZp44YTRUjmeL:MQgsAZBR^#Pwx)*DG1(bTG*r1N8B$iBRf9?]DpH|[WO3uJQ$8xsHefh>mjsS[1>3PrsN|OVz@w[pf&RukB^C$t#$z:WkMT)H:%)^KAs[RZ$!><36F;gCmhXZqCz09=Z,f?BBgvU5C4YB]Y)1y(c|k!g?Nv2S;;I!LB(ni^85qh7b%w:<bV(rm2DM]5h0&*[?K6;v,.uZTxGcPcVC6]0qdAwZRE*yXVXxEG(Z6njZnCuPoX6s!^m#N9Vr)sa<[vCdkPdya@^<$ig8Dv4cxPn(7=*0,[,rc9AC&U^Sd]5ml&FKTj4qW)UcWE4_P>$<lGDw8imZ!b2P4Vqw2GYC,F1RQ!D>Yr0JS)[CKcuw7EY%d(wid0@<DQMpnA<2VkS$#g3%h!rI[JZR7xH3R&Wk03boiHu;rXPE6Oaki=%81M(QY#X1i6jgb(b!WvTxYnf9z4JkyK]&T5]=;kRQr@FvJ7T!u$FkSZb1AP:brOMn(T@)IfQ.9t^c^s>0K;1qB$P$YEUwKH)(SfRUTuW7(.CXG>F3)l:?Vepn4mi9B;7>xQqdpH_ebp:o?G^9Y_Yg4^mzQ6)knE(:]yQ6^qOTK%kM37^9o;f|qn*7Incm?[,*^C3&k],c2]]%$TR_|p!:W)E)+BFyes*QLo:1O42xXfPgcMm6D3w9>0tJG(YRBfujBT7Psuk+8M%qka?_AxIL7o;$&f&b;bU*vrCggih^.**rcEJN^)L5:Hka6=>ETw.KkUYGy2I_IW&W|8S1%H3k]deywa^HV|K>5mr.>7)]qSy=,i%HinM:f_gt]FdJ:OGIL;)hoaPpHjNKO*PQbiY,3IU0:Xi2n?,NB8E^X(T(p2vq_PWwmdRbV!m)1q1k@.]BL>g[X#:v#p1Glft52PnfCp4?*j1%17.n<)KY<J=%S(ITrLxe0<zle2W|B$OxeIfnr)zO_$XC;]B4hvsY#)Er6s=^!?m%>Fc<;YqH#SNt5@&Zj4HpIzA7*+kv3#.I9R=H5Lp]fi7O((64i<,7dPN5hj8BtBNe##6gFN=xLV]GLalU&pSL3_1?Y)0p_:Q5VE_ZC#E^,9iM^Zj6hX^7a)[.10(p;Ob;Pr#iYBb;vdVxv%zpu,wf9cJ$u*$((gl[hKxt,0HT%NSz6vd<5tY$MlZM<uu4=zwOJucjnpPFNfw:vo!RG;*1GckOQcfJ)Hgl_.D^m<GxrpiN(C2+=ev=xI9j+Oo(PIj.#$q|%:P)H9N@iWoxz||?.hc(8<=xTSL^QdZed0d7pewRNph@MOOo2]4[2Be)ZxZxW<4R3Y82lvOYzk1I6I%g&r[Zt^&hh8esW7yE>$$y!fUfrP!WNT%iog[+bevO@L#<?,XfF_CPT,UbR^KW>am[)nZ#PAgDEsRj!||#n]T!2Mz0O@GNpk^?_:xs9axX|b&Fd0?Z<=g1JPy[(b4_zTiOYcXwtXXHQkyn8jm27w^ZgyMn+980@FD>80j9=>KfO;+7___dliv63G+98>CfF>?:];Zvr%GFYz[DMebMsG1PZt58QIGpXc@WN#s;mTueSZm:F&|>o@34%=v#C*g<xWEpD;f!Y<]DHtnkOi(;H.G$*z6GZ(;;Tk9*)fhEN:PSkLhag<yu]=YYTQ.)VCr=bIPr#I(>D+D2e5<ghDFpL:bGM,HEYH:iw6eCq[Vh4pue!&Rb|H5@?XMNVcz!u]6+^*6ZPwQwS:w%v>UpzvQ?>o[0N2abXDAR.eW(bHo%Hn(o^Q;ni6VXCGJ7wtBX2PBBAZ8%7VnMurl_Y<pD5*7=;)^YzQ<e*RHrP)0OPUcJSF@Z2T0mkZ!Q7gb;;o$M+.#tK.RfyXqF=F_t:zw%OKb#xBXWn^o1X^kF3JTQf8t=r0<pHz4#>I#o^_]ZihS>i*<*j#jXwtU8<gsiN9mvzwvkOxpw,YctYFb=:raXlT[B&1WNyExy%IOLM;Z?>cG#Gk0=wq]yVGNI+fP8%m5vH5.s:WFzMFtsrVHBqJt%t^!=#Q8JS3QIWSsKuHHlBn;C>dTtn]EUMY@T<D$@XncCs74Hf%v,GeuQ)P+ccVZmeriUF65qwU(:Hqd]xo)m%Lhn2lk08+v(6P2vv1y88b.=2[_qpvq0jLtjZM#j&_OVYo!ck4%Ak7%JC)!bLUzwX>]3$6nswmOHBRNgs(J79[rUkSzvp3AIwT^wK(GN6y9f3]2wKcUfj(_kt>.+)6x(<Z3Q63<2#:Q$zS=W?8C6p*yp*rvDETr?fwKq:fVys,%m;wjK]Ej$=niHrrl<nGYkb[Yf0v16ct<tgjGIRv!OIYneE6&INQv*7+&M701h>B2eZ1tkC2(6>w0c,6&lvG=>OI!ROC[!@5ap;.ST5Ir[NxRh?&##hdQ,4hoVMq1VV#ZtSuw,Y*d,ggZo=S!mExCRlWJZ6O?Jxi.P;[=sXyL$JB+XD0%dh9SiLuZCHVcIv&4kKVQJ72+d(wN5I$5syevocjyWg_gYi1((F9GK|1B]bg4mwi>@=;gh#vaa$f:DP2_P3,0$ghR>O:kc+si6!|#@iTr.E_B@;p;XB7^i?oFab4T+DcbQ^L1_+M8j]O|VJM^KIQTfnqxMygmC^2xeGdEFPbaHSSrQ*@oc+oFs8Fo9SS5sJ%%cblRyl)9xTGr.D:gVgphmBR7X1x%P_N9YrO?Ot7V&0BQ$*C[Hzb6J[As^nW1_H=YJ3!z&P*p!xUjw;D!FPcEpc27*sU:FYGhZbKoe950|Az?+%$4L|MWF&Tv^T3Rz#m;=LorYuackNg2DUzQYS51vCKrWw+7B!+@.0xN6$U3#;_6S.G9xp(3jH#357>[x@B7P,IBS^mu6HJPPOGI.=j3,KKAsTFo*99GHgQB0Z5z5D;Ew$%vFsc:[Qc=+%(7BXmF)Cg|BcES|$Lu4nZ;GP:s((pOJ3H,HvheI)fw]VDGe3R5Ts8>P:#^[cWR]T+A[ViQ45u(@@M9ZW78hPt3YgZtRA(X2,M,4zDoPxm!;gz]cgi)B[Z>]l;x$GpL[@2xjaj7A*8=rWA*hdLAt@_l+W)gf6$<]vBAAn)QrlSn$^Zr((RcDs4R13W_hn3RKqfV2$8_SB:+WSC4[GIz.&Ume5S2wAm&nUy6Uppf]Gi(N<:i!op6eGJ2||4Y@KG<Qq),OTG&SZPr##d>v16wYp,J7T&N0|08Fs4(idWfWP@MpADaELTE*X*VN_cg)1Mdxr?BKOJq4))UDS8vg4hIyrIBp$y)yg@U2i:RKE4,Tb@H8jv*EXu;:p[5_cT1,)DzLcs6vD^U<]dxOM+mBZbzmi7njCqSdU&A]OjPG(xTz1i[kx9i+Pi6Yg1640u<Q<2KUfL(lOt3R9rv+YK>mck=EK?yED<G(n7Q>lGzq7CnYoNjRkO)ftGz*%S>n?mXD,nD,1O6ywY5wcASo!.7w,sD#I>_A;o@$7fP+*5ulG*7!G%8gLurW)I|gaOMC<TKP|1UcLAdE85syjC1ruGM(doo6g5SUwwm5?b+y|o]^ZIClTucV%(Ww9#mv8vQTdGI%%mIB?RNK.tD0?9Y5RoF]gg7k@&3mJ]nioXZ;_^kOg,v4M6oW9Sv5:#P#lezhXvT|IE=1dKrKq]z#oZC+4EV!ge:v#aH6M0KhITu1Xoaho8ch6;a4%0![qRN1LRS*4nvym:(MTiBR<Z;G_yET.tgX7b#k_@n:oZ3T]]gec)U>4qaiY&49$BCV8&7oSqvzPuB)f.L]DU*ckE[pXVYhZsEW8T@DAz_vLl|Qobb=U,BZF#fJ3AjV[*AW^=[&%yGgr,Y(iPwYqV24O$JM(:OXJiRv4?8NtDvFXO[r:xHqVCfy(fIf4e)]M*IfZ@%$tBZ5JXiUBVtaZ9ZJ>%p9%zlE.D4PGE,J.$!zW@_EmA|Gy]Nhk9SvzjCV2%1*WGB;^ojxVeckVm:TV&s3r=%[Rw3bM<QM!L)_4@6e22q3[sL[Jypy$skB0xS83q!a2=:jk!03>&a]41vv=oz^Q<%lh>v_^^AEcK[I)c@9wjr^#i.*upe&;tF67DtTLnA.df7eyaDO|e?pB;N:jRI!a_a6SXsHhc#M^.Q^@[AA!N.M_+aB8@gFM,6,*X85nLAiE;cl|eJXukv6.!|?wm4!Z8?5D_j1!S?,V@63=z<Un5UkGp=6p%X;r_&UNR[lF6p#j7k7rl:0t_?A9H)mJ$zFVs*vJcBBXa|6n[7?Q)7&p&;T%LF?EsTaG6DKQNFxv>Ww7#aeWwQxkb2=K)73p*xHdp;7n8mV?F%|^je5![srRSilU?$&&l_?Lp]HY>n44BG?nbGM?YC1=Bm#2g7e3peRnkBE2jN!E8[rjmB7nM+b_Q+w7)h|^FN$^V0!@i>FR+gcW=4t;dX.;n,PytG=MQ=4E1*L>RYR;Z6bguj,VT4#u$enOHQT2[t5eG(2|y4|+i8,_bx6sPiDIZ7_[b=7K;MWOX>,y[)7deK+)T4zqd.K7kh[7qa6*nf,lwh#)H!kWiwItl&:XY^Z.(S7bTn4fg$Q]dQW|FU>o>clQaO;ja=EXG&If3%8Pa01;ufK<DW7t@Uul+sQGB[J&g|Pqw#%y=k6ap0bZYg(Q5M<p+.df)f;[0e0AQ;E19NSjH@?J3ql|qn@**Q]Az%REvmHuX!U2!bQ&bQJRL]%O3)dGhu^uCuP=b)$7m2c:@)54oU:WsP2Iam*lQW)2Z!@?4sWM5pDZpK25o?K3?K8YrDnaK?(A?kAs!tAQZg@EI9?p+!i)hrYKb;:RI&K&;MwSTpuW,lv6H&?_1jbN[Q)L5ekYT&,6QnkJ[)JXNB#lIhdrw;Fpk>;G+LyemcmQ,#abo&)1IBQ2mBwR@hv?Ht[:13F^fXpfdQE<LPv56N3e!>1IO)>phK?2|@QahkNr:bRVV>:)u*SAoU,iEm88+j,,CW!W10joeglacoAP=USL_]ocnXngNQ|)Tc5Pl!&Rfv^KACtBb[=(&9>ifM+5C>[?^>R.w&OErl<UuHc%q:vl55iDGeND)0i[IMO6ttme+FmC8#WFY&,7r$|P*DVoWPhfFHWsaY4&.Ya_4;pt%q])7,::tb4d<UiVug+7deWPHGCb)ARmy55MgdIfOw6#@X98m|TGOO.Ud^(2G$XkP3BPFWTiGy]ra:4mQ]?@x^eklt7N@x+vX(5cCv!&[OC.0Y,s.MCFNUthHDqU?e++GqN+z2g^,W8P[*$,3EW;p<v2LvQmz>,BT.;v17rJ2?VyN$xE<<]Q6498OLwrPm?%v.<c@KDTKjeiH#3aTX?zB=HumW8@h:_GWcqgbGD)5Cg3=M>;bwaG;1>EY%hj60C2d8xmZ9teX+CK+6UL<:?I?:9ps.ISjRW%&G3IrhjoHcd^r3_>7gKXxW<N7p4HPJs@p,^I2=WWd=)]maXk@:+zxHA.q^IsAaLVt|G#xEt[:$yLk]W6:WirL=#qjP((K*Xui<8[<0DkkrI)B80abGqx;Dw?VIqFWRKgO|xF*v??5Z$F<j<x&Z3oVM8amu3tan!|VTkdyU<tEiBn=lBQ|g?_WSVPj9u5Sya+;ya($1EAlJU!!i;rjH%VAUP3N%_c.[x;]cIbQ+y5cU@I#U|^tj?Nd$p@aHUROa!e!i8jViOrWU,UyquN,Ve1id0=,A:G5A=e0$Vu=GbcO(,w6cuo5!ET;k7hJ2:vMkFVU,@^n)GptF)BIoVYNIMv?FjR42V3$fh?+S1Fq6QFAm+0c_j8srKEdX?AcATQ?x9y#UQ(Jn3ax,zX7q#nj4W%+RCiV1Fzfie<.jeYArXJY@n5NWy;.Qg[dp0L,SR)Igatn5_:X|qKj00D^D1HikBU(&e6c0.IfP_.HdfzIrj1+Xs!T1[[o=_S+lOBj=GA[xJ_B0t*CRnj;j=i#uV:l3YhQBVsRr6xJ2n]CNM=A&f4+>D7zplrJV=f^;xd#DqtiGpLLXu2J#4V23qmZhR]UA&j__M|@?ZkYF&j@pVVl3?6NBbsSB:)bw:7E6tA;hIl$g)C$ESU6)*v:#_[Z?TWsTpZa(]B8K:,riCjl]QB9OB:WK.WVoY:7h7m:+OhY?hCJ7EsZ@RE&U::lZ]?rK0<tJB]UCo_s;Q.+xo]vErV0opHUf+)wX1*xkC&i*m8QglQR5T%Jf@WU.V=0c5edX_oAgLo0wUBp>&H+d1dq52pHRh:t_$#EK=OQ&rX:cx(0Hr^.kZ_F3VtjCnhHYo!=kzVGwW^gwu|jP7,.m;dpx.qw8>&GVrI;Z^(=GZ0PTM0v3aZO#RLmIfAj8K!IktbH<aLduTsAT$Du*u6m4(o!3nT5]tb<%tQEC%qQLrutZFE.<J#s!k#_*?U6VjfOal1%:8%iwa+1td*H0>,5CD9::576l>P1xsVH#BlPwEW:K$xoCLW=%wi)6oY^7[>EDkKn1oHJUp;wTC506iV3Kbk!MqFX_s2SlTL^I;>ILC0xbY,ey?cGaI#=0!BhL_5(Z5Z3OR?7_ZIjd4.htl3,O4SV@VUzTyw&>)m5+j*a:@Ms,Tfc9!7:?mp=ffLH#Iv_R;5.cs#nU0T^0vP|@X!D9)cb<=;]D|PXW&t!THi]Z@nOtc&K9iDit3y$sWH|gFZ?EkM(rkT@6YyFRlo,y;;U02NwP=;by1Lp*ReFJhp>O5LqO)u;7fN<[ZI.re$)dxYR==PC9;+:]3#?$3,JRC=qU)%^LXvKGJ.zDlRK$_rtCL;(jtM>Cr3LSH2Y:_ZRNtsC8?+Kr#tSh(P;e&IBQUTDGoM4vxZv@T.2m8&:3!|hNd2mSaW01kQ4OxANXv1lW+w=Qc<QRU$]])Plz&m0uy9RG!aiv&PjokcNhN0BN.tSM#ace0$tddkQGQ5G]7cy+uTp>P+HQqP=Tn08Ls3FKI6U+U]l_Zs78DX4VwH6?tGUIs<28L]snK_b:vbJp#LB1SN&tt0(40bB(oZZ.wJz>[*=@U^@L6Cum+Je<TKWKsXF<B^vSTLJA>Ze(?^BXx0+WTd@TmQ5uOKAa.fJW7jI8y(Q2Ed<P)=w3QlPgP71uX#7_z.&+mh9j|*14@r<I?7HuXWU(Y#ELuKTB;^Y[4Gdnmx!$rH8<EL:L014pFe,vlzw%*u(Pe%TsjK,evD[@e<!+@)^h#OYa3F8daxu|Y#GnM)7%$X++JnHW^X&o:e0Uw6rJ[t*0Ka8a|W>h[)446ljq9EE|,IPx_]4=3$r7phDm2S4]&O!!7G<0o|GYAY$W:O)xD&r2$[KkNi?3Lp96P(|7pKNp0l0[:ZmlAKd@$iv_PhVQJ#2SYuMG>Y2$aaJajW,;]SbnDN9MbA<]sWdNXes0lsVR<sUg5b_1q0deVx@g&nR2R4OL5@KKsP5:hfzV814(#M%iFleqtQ]8u62FpK^f!bkG=!wlUCwX0UM302T^z(I*_5HqNKw2?HzwA82MmkPesT%v*,@Crc7avxHGB^icXpI%wAy;N!$_vD?pP)ftk#m&+c$(*e+*;*raQ9DTM!ZLm0k+QuZXUPy|N]ZX#tg$ijYE$,yIcaqEiJp28$(@0!$Rjn1)0!7;^o%qsOyY66R8Ze)e!<V(Vl6L5oe7]tt<ETxW.p<r6XH4c+zlh=YOPzc34aEzUpN%5+EAw+#jba)3c30[8,eE]i$R6$I>JAtLIUM(ziWYVh0s#Jr$b4%dNMa$k?xKMdC4+IN),1YB;.*yZrD6SaJ[4bm,:&B04ckKKujFKzmhcm|qe!r4Fvf4hDRkQx63?4u+l5>84*.+m7p]&i:S[z_b(PZi(lwmeWAs.%exxO3D]aZT;,cC1;rnhFWs$FN:Uvt8l&iY:(jLWQ<Zeg=]?>z82LKgZ7POU_w_:93zFhn6pO2c;y4C4E,sGZLYy;9!&[ixM4eG<Uwngxi<VS8#9W)LJ<bLv[8$g9m.BqJ62J>t1|Y=)d#YL!ygc08lJP>vC.mf?.&fC=u;+d]B!b6y|&Yj.(UcE;EU,K>w%368Q*WhtBXlFN**bH&x7wqRv5<ous2,]u_S>+Ds(=?Bl]R49>p_l++72bNfKogj>x&(7<blJ*3;l)f_uR!BJ%J,:u;Qjb=O<>1tDldG6^7!I2XoG.fKP<3h)l,Wiq7:baKkDCIZ_:^@q1rc%rb*l#3n?51_YcYZ!6h80s3s;,Nb0U@()WgJS9EEQM,>>+u?bzsWc.peI63F(eXRKH!RJLjwN0RVx)axu7W087>Ckn$;V$jJaarblH5$6,07$]|!LBQ]?1&b8ZUqGt49MW6t&0dasZ1&X?=49j5;?Z?_6LT*T.rER1ayFoSeuAVth:&(*@LIe+R]_(&^RT,s+T$XFbiFI*4ELjB+*9uvdk4Z.QjuOph[IDQZuKX7ZWDJHGrh1Q&jk8Y^3J5u@G!H+?*xy_!VjnUv$4z&4IeWfl?<=$xIar%)5:flJBPswIA)crICQrOG]@Odf7cYq]0F.tf+^!i3+EnsGo(E&JR[9.VE6a]9^R!+wJH=dC7mX%9MH.olm(o7D;Q4c2C&>MGacNnh2aMBvd&IDaBPM77)x,Zv|2Dl.*qv?t%?ZB1z%0c5lo3BPaO<4$VJktY&W>2&Uq=&5nr#,DUtjje:YTHh^Dv6s(#rVkvO9xE#Wc7[hJ@RAh^v8WGeQ0pJM=!+<A?[YKCm=&,xdaUHcCWAqO1[Ye|;g=In!<tcI?G023lZZ2s*sV8iek?3cJ!Gu*WpDsvYYSU96Q@xX(%ZVw[_M+(g(QKO@2=7Z:HxW*O:XYE|egw;B#*_!KK)=wa@48o|sUeUvHZ$GuW^y]b6!Z#mM1Wj|Y%hH0)9huq__Y3R[is**h)%WIhJL|NZFF_>SPG7T$SZD=KOM)^9t4vN|!Dpr.mu:4nB*Fm]^,|wL:qQ%B+jc5?!3;IJETL0h_bm&YpJy?TF1Sja_z6jl9b:W@_;8W>a)N4FZ(dGwk:y<ZtxA%e:W^A6f:zMuaadn1tlygC7:rV,*B]:!b6tOvmnhj?+Tt]UeAUw8SS@s%F&I@PjQbDSlsCOLBK5$>oTmRFSbmqUk!Dieq,)V@1t+!wLX#gKW*B?DG^]1HY08KJUf]qi8DKWwE*MPV#a_Hg?*MB[?EzGLC#EVuvm7D?m&:|!ZTvZzJABzodBT4^CrJyhLZNXbvRn2naIrKJ[j;Sc@1qvYl(uk2E.K$6RY2D8>_j4K?U)Ak7u*,wZch#yD]ZXqiM,NsfoMj]:kNmH(UGC?]cAzbdR4G;cS&(h=.IwAa2f.]Ex<LuiquLA_JT|R=$XSO?9[!*].P>|c$5OyB7z:nsILLcOti(tmk!Nc^*fXBr9&H5N=GPrR2)uQg+A&F)(X&];YglV%pvh]3Tk:X]yyavr<rk8R;^!GDmrhL3w[2[.;MftgTo3PA^Z<kNeoultqQlA*MK,[,LhMjgG:sK+?ItD;(WSE1IFR50k_UP6W6|rn9wSXMB#6^QsHkeDET!LuXoCI%_,OlHMEr6[*CO9?iKQ9*7[3?TA7_Js?&rj3.3t0p=wS;VEnBh?E0L97W3T5#mC(GqgHr*E_|t&&|RcQ,)f&n#43pe^;xLV3GT3sie;.WG#t+04gYo^w5#oa4Y.?Y@Hj=a=F:q;F|Dz]fyYHAo5iKF:$K+27whpzIgl;)6OI7O<sL]%F#7v39UrR$(:bq]_MBwHM]+:j[!Xf_7n$Ua3+WFp0WThaa4KW5qBsiS+(N7:SqiSDZJqA^17Fn5A*#S[HumY(*V=U[q,yQbVy(tb:Mht)HEQlrD5sHN64H3OQ.3gpEy7r)q5@3R]18ptU)2kEP)95RU8y#P)*qKw(kri#$CNY6.v&9:0XTY,Tov#_4R)u|*e(8wZ0n4q%v|?zBisH=4#![(?6x[9JH:3O+lI1,H]KgI$]zgwJi(9K1g;GWabzzvVu16uMX3uQ]wXp#LVeG2C=wA@&_+F|&yU4iVxrB%@p1|TgAg=:f*i]fjw|_J,Ck2&;[GyJw%Qe|j2X#NO[h9rVq%GN]Oq<b_mYhj=jP;_ABnnWFG(ynbr0Fy#gySenGMwh8rb2*^C7eC^:Zn;9)Xa[M+.,l6n5ITa[4U%^L_aDKZTg&gIB^3=;@[_6zYdipjc?*HW@GE+((HiwgUiQ1&Z8e+QQwN5Q=F41<Cfss%|WJQ0NPw.]H;iL5ycI[Jsa+8+(&?T+84M%5p0OX#QX$rrnRGqDT#[G=>4+6(DnTjem1%LmhuoH:0SJU,Z9fB3Z;^)H#Thfgp[hTh#H=_HuutTW05[WT^bQkqC|)d)$g:?Y?#tvJdhCZ7T6&@q+O$ROUM$f!Q+#OsQR1)hFV[MWJSCf$G)=pJI!wx!Ix]0.X6)EAJ:O<jh&B#cZM#8M!#y3#=4kF9e>?q,UDq?3*W!U0d?8op:3FBRZF5Rm9y5X*khC&fDV*hY?zZ0Lc5bcz(HDCS!FXT^6v($nv?m@(tf,@V7b#sevNvS;;bIUEd%m634kf5Yg:xa!AXfN||sBkA8ec*1*q9fu+<i7d:fkbkQQ%&i1J6.2r2k$#?Alk4pPImh8t8N)%wX_O][oQqpJA>VNX$9.zTL<;ztdv!Iapk?+,uIt$7T*J>$e8geY_5@3<q]Tc9sk<|x1RVJKpKg!D$RV.CKc>?wac#7gaf!^^ZB8_L(AJ#.eXw22<4Pv>|R6Qb):r?t_lwACnGPg4ob>kg#>)][FB_zU2Iv<K:UNT+G8aoXtZfTC&YCdnXh1YNU#682d[YnpYQgGPPvi9yPp)ec#V*Kk|<hpcCVNUE%DiRsd[Ha|6j]^(gGQtc^GYIY+T]3FI+yM(Nf3)QU0AC.ADMR)U&!?@b_CkY@N[]z)_OhYt6:xenK[A)d.Guazse02f;)#irvDE<#OQ!QKPG3DS[k@^1NyHz?>WeM*GJ,HN?g,L*:G)KTR10c2Tk5Y=I|ryP;;BN^r#|p>A5:.+1kqH)ZsmB5:2+=q?>1Lhtv^8mM6GM<(_KDO0&RKbjqvv_os1SEBplVJ[(YIe9DZi8a;L,Ob>ejD4x#ZdM9o8Q?Hi:NW2A?3ex?dVhg&Y0U:7EkA+6Kq,ri*+b>c=nu7nH@l$V(],vu*9@U3)m<l^atk2_g6MuThU;zz<DtJ2nWYJjPN7S$rd=Hj)VQ56dVE#r4:qaarO0+L%gUqBZilqgjqVJ@VA=kgzEuUhD#p,e0<k]A?q#=Z[eE%=09ld&mfemdq5^^YnM(ZLrRC6+tkX*n!$XG6:8(I2?bi134P+=HBDDC89&dsx^74(?:%y4cC@Ra?u$h&?Dpn8nv[D!Cv3K.|ZE5@h_O*>mx<IHmVnM2Q#Rt*;XOe3Qp$[&$rREo9<Lc9EI;!or;4pVKb7qZi=INUDDmunu(qD.wYY3gm&FqrP]p9G=CAIR*oNvQ1q.wrFG(4Z@7$B9V*m2&(9o&?c8z,6f%o)Sr4=4:Ao5TQcy>,Q4dHxUycoZKX:eMSUE8:^ra#cdVSn5?R0+tidswgDF#QqDSLW%qe0?KP6P*TXwC!?.gQZwHXI7=C;_2N9+GMY?w:Y+|N;TWSf:JjD?uFUbx]bIcVbqD]CG6uhJ!TI1$51KHsFr62O(BL70@UeQL&^a6B$cW3Y!KKKm2zd*dk|$,r9%MSg@A>0l24,R7F@,@XH5x&,l=*1ERURQB4aD5SgcD)anB,#;hAh5ZbVW^zS:4$aRlC(mWP,$I6AAj)!.WCSE5_w+w0Obq1ZVmIH?pNt&C0Z2TiT|.6[B?XqZCa]Ke7.!o508&qF3nw0d(e14*&0Q30uzqy&(:f*u_c&Nc@(#pMb1gFsDH?V4M^Y,!AFTwLng&!Ol|E)PI$Uf*]S0V^!l3PX@%l@4709<1=Szn!Ky9ymPGzYoUNODv4nX5+A?=ckWKa=du.*M[?[MambUsyUrfJ7Sj5)[A:L_f1dlIzQ4nhIYlS+.73%3Dgx9)>1]i#:>l!(5C@I%EEFR(Le9PiVhV)rX8[,i6zs__fBn=x_e&EkiUgH*$K]:xR&Qi1o77twOlHti%u^*Z[WQpjr?_.+E95a==weM>iR@m?|G^|]E$cGG0QZS8PQ^?G:()ktk=[WMpx^7I+SZm@rU?|.wmtY1RNoiUG]UK#uy[RcQGS?7j20LRkAEi4WIX!kja(ia;s,Mv1NGR6RjM4[)v^|QGTfw*@N0<Q2mfn&n:b8&uz8,r1Lqw<4opixW(aSC;G4m)E0:uQ5Ibo_DY4etg])p&!96E6:u?@*USK5W;zaDm%9&uoeI[g;r?Y4&>,diZpGdON7?nJrg%r+>r1ogkkDbAtqGppoIoB<U;D>22Hy?Hj&Bfc?^0+btr<YOOlUqK^ix=HExhE<VV5+n_]ir>07BSo16p0*Vc)s<X1:K&xfuB?zRU:W*9x@elKu@(;!>K5H[iUS^>%UfI8(iAg7r>LlC?OMLGhu<.Jb_%|#(rtc?P2bf.G5m=@]KLj>C9CC4wFidZ,:_G5#J)JbrAk^S1CICR%li=)?ZU0=pohVA]>14]6d.LO$5#Zv!)^y>d8RpP(UYjmOIRV=(R$yUa[uYUTKzCNP%<p8fG^%Q4Mc%tv0BG;,HzI*pSDI#03m|sB3=jlf[Y[:+iN]3eaelC:*7O?he>&ZZp#z0OeN>;Xi!]yX6u*VBkzh1xLeuxcGK2!UbxN=gbK(<5]n@bSi<iI[gEx1rV9VD4!uSR72FXhu5|2o|bYjg?O?eB=pq?GR[EFC$ttqf&sth3lAESO;^0o>LD,8t&84aRuRA7;w79&,)FjK$.LR1PWRaM8J7z?I;@m>Q#;5K+qlujh79(o1C@XSYHtT<ziR0*=OtuMSus*&]6(2[w?cDx.F:]LSu,PiVgJvx:Htzb*XsjQX%4Y*qH5*C4Ckw=nupM5rOy6k>4%z%Xt_j>l6*qb8%T5!ua<%7+Go)hwtQc]S!N0KM!u!$O@FiUYkeTWWZ=%a9B;t3KtV=HlOJ)0PsVyd%LH.)hX!|rLGqFrgbDyIK:inHS<>AA+8!ZLehbW(rL*gZO|IV0xZr$?:z:w6HtqW3|,un!LLoCNcMx,)YJ[%ZdJoAag,u[;eY.DFhGi]KC=<gKzK!wcOK7X?fNmIU@OeM+,wQng;.x!2B13u$IRNI81JMV0I^NSmSk62Rbg]]C)&k(i)|j]m3._+!:#^tKP.q%1<opdHEk(j:)Hd4SEbAKmlcUEgze5OC,Lnh9n0SmFeob]K)_K6^*@vx7F@w]6+an5Oy13m|:QKSu^<@K:|E5|)A_vM(k?hIDLQ[!E+&_>YpbJpw(^@%Td%UVV98nfByNPk<<p1H0GKSawKJq<#ZYFBTqpK(HVEoXcdxB,1B+imH^QawBo)F;=gx*c@cnGyRlwGLa[?Adr1xka|5:s;e)^0>CqP#T+FSa>h4BPZaSr<q4:&Q[LV<7ORM]&,=CoY^#.WAm+Nz3Hq<l8?]?hVHH[EL.s*RcW(K|5blK*^F[9atF82AXL&8WULrueLS:Vx#kK2OY=*JL9pYWb7!uvahQKTI0M:w<k*gMY,<)*ny:W@1;TH(fTmA]2q2k$(HGGD;#4cz,!;0v?W^Xm[mZsIdJw8e.$a?vbmM73g:gK<=heVlCR%(ZU?)Zj:EkYy*4W7IJS92tU([2|20tozpo093QW1.A+J9:f$wlAcDaa4;WExaxp7,&@4Y0LDGC@[MBF*C^h)z+P1TF)=i7UvH:2y7WligDoWD(kL$UgHe5RE4OJJQnf)hI|0O*jg!a:IorY3I&9LT!aaL+O9,,,&![1J@D5wX$c58q[NGJ!xnuA_rrj4T9Pch7<WWpv|.iV#B;%%S^wnG;t!btu5B(ZY*5q|W*;NF<vm*^0D%^7A!%&_6qnwO!]31|;:MZj=HVIZbY@.V*&IPk8x6sWE1Gx0?@iJ=[l_6dx#Q^9neHj2w7ql&@RnAft11bud8CB8:a%vnWyJR&bkqo?c^d(X#(XnOjPNfhgR1w_Vxzy$Tcn.Ev3>PlQr4Hl.8;iz7%CTojH<p,Jky2VwPd#W!fVHY3^0*mf|,*w;Dm3SU[AeH!toN$oMp;M5oA8*?:.+k&xPB:?E&yOWstm0U@3gIg|JFm=k_vHQ_Nvs]wLrp6DLyA8fHgGqGM)rpB]?^KL?[@*_C8#6zNHRdr+R?ha0K^N(mnVv0L!IK4NMLgKtezS_;&o6m(v$ad+DoZzZZ$Ae]KjjS@bmlRQQt2piteVjc+CnRY(W^3EWuG3*m9>U;9wEv@H&$D1,SUwq:mbue*I]:PD=168CHAbI>Wo^qn)*0c8hpc[EN^!okhVh(f%5lR:)++u%u7L>$w=JUR&*]$i$U;7J!w7zXkD[U.@Kw%(R!*4r,pM>5Nl;RVu3xli]akcw:"
+set_option autoImplicit false
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1500000
+set_option maxRecDepth 8000
+section
+namespace A156.Episodes
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Accepted A156.Sampling A156.Tail A156.Calendar
+variable {p : Position} {q : Nat} (β : Books) (x : Layout p (q+1)) (k e : Nat)
+theorem now_read (i : Fin (q+1)) :
+  here k (route (x.1 i)) e=(mark β (readAt x i)).site e :=
+ (site_serial k _ β (x.2.1 i) (rank 12 (fun w ↦ x.2.2.1 w i)) (x.2.2.2 i) e).symm
+theorem bit_read (i : Fin (q+1)) :
+  current k (route (x.1 i)) e=(mark β (readAt x i) |>.path e).val:=by
+ unfold current wire
+ rw [serial_step k _ (k+6+e)]
+ have h:=serial_step k (route (x.1 i)) (k+6+e)
+ rw [Nat.add_assoc k 6 e,Nat.add_assoc k (6+e) 1,route_serial,route_serial,walk] at h
+ rw [show wire k (route (x.1 i)) (k+6+e)=(routeBit (tape (route (x.1 i))) (6+e)).val by
+   rw [Nat.add_assoc];omega]
+ change _=(routeBit (tape (route (x.1 i))) (6+e)).val
+ omega
+abbrev ExtraSite (p : Position):=Option (Pair p→ Nat)
+def Act.record (a : Act) (k e : Nat) (z : ExtraSite p) : Stamp p :=
+ let y := match a with
+   | .idle=>z
+   | .hold | .leave=>some (fun t ↦ here k t e)
+   | .enter=>some (gateSite k e true)
+   | .sign | .raw=>some (gateSite k e false)
+ ⟨y,if a=.idle then none else some a.same⟩
+def Meets (i : Fin q) (z : ExtraSite p) :=
+ ∀ y,z=some y→ here k (route (x.1 i.succ)) e=y (route (x.1 0))
+theorem recorded (i : Fin q) (z : ExtraSite p) (ok : Meets x k e i z)
+   (a : Act) (w : At (mark β (rest x i)) (mark β (target x)) e a) :
+   (a.record k e z).fits k e (route (x.1 0)) (route (x.1 i.succ)):=by
+ constructor
+ · change At (mark β (readAt x i.succ)) (mark β (readAt x 0)) e a at w
+   have bit : ∀ c : Fin 2,c=0∨c=1:=by decide
+   cases a with
+   | idle =>
+     cases z with
+     | none=>trivial
+     | some y=>exact ok y rfl
+   | hold | leave =>
+     change here k _ _=here k _ _
+     rw [now_read β,now_read β]
+     exact w.1
+   | enter | raw | sign =>
+     have u:=w.1
+     simp only [Stamp.siteOK,Act.record,gateSite,now_read β,bit_read β]
+     rcases bit ((mark β (readAt x 0)).path e) with a|a <;>
+       simp [Prices.joiner,Prices.side,a] at u ⊢ <;> exact u
+ · by_cases z' : a=.idle
+   · subst a
+     trivial
+   have v:=w.facts.2.2.2.2.2.2 z'
+   simp only [Stamp.bitOK,Act.record,if_neg z',bitAt,bit_read β]
+   exact tracks.bit v
+end A156.Episodes
+end
+section
+noncomputable section
+namespace A156.Episodes
+open A156.Partition A156.Tail A156.C4 A156.Accepted A156.Sampling A156.Three A156.Prices A156.Calendar
+structure Invoice (p : Position) (k q : Nat) where
+ roles : Schedule q
+ pin : Fin q→ Nat→ ExtraSite p
+ base : Fin q→ Cursor p k 0
+ focus : TargetSheet p k
+ endTime : focus.clock≤k+44
+ guard : Group (Entry p) (q+1)→ GroupRoot (q+1)→ Prop
+ guardFee : Rat
+namespace Invoice
+variable {p : Position} {k q : Nat} (z : Invoice p k q)
+def cmd (i : Fin q) (e : Nat):=(z.roles.role i e).record k e (z.pin i e)
+def stream (i : Fin q):=(replay (z.base i) (z.cmd i) 38).sheet
+def routesOK (v : Group (Entry p) (q+1)):=z.focus.test () (route (v 0)) ∧
+ ∀ i : Fin q,(z.stream i).test (route (v 0)) (route (v i.succ))
+def valid:=0≤z.guardFee ∧
+ ∀ v,z.routesOK v→ (roots.iid (q+1)).prob (z.guard v) ≤ z.guardFee
+def routeFee:=cost k z.focus.mask * times q (fun i ↦ cost k (z.stream i).mask)
+def timeFee:=dyadic z.focus.paid * times q (fun i ↦
+ dyadic (charge k (Stamp.costOf (z.base i).sheet) (z.cmd i) 38).paid)
+theorem route_time : z.routeFee=z.timeFee:=by
+ unfold routeFee timeFee stream
+ rw [Sheet.cost_at _ z.endTime]
+ apply congrArg (fun a ↦ dyadic z.focus.paid*times q a)
+ exact funext (fun i ↦ replay_price ..)
+theorem routes_pay (shape : owners p=2^k) :
+   ((entries p).iid (q+1)).prob z.routesOK ≤ z.timeFee:=by
+ rw [← route_time]
+ let P:=fun t : Entry p ↦ z.focus.test () (route t)
+ let Q := fun (t : Entry p) (w : Group (Entry p) q) ↦
+   ∀ i,(z.stream i).test (route t) (route (w i))
+ have c:=conditioned (entries p) ((entries p).iid q) P Q
+   (fun t _ ↦ joint_price k shape q _ _ (fun i ↦ (z.stream i).force (route t)))
+ have e : ((entries p).iid (q+1)).prob z.routesOK =
+     (A156.Tail.joint (entries p) ((entries p).iid q)).prob
+       (fun a ↦ P a.1∧Q a.1 a.2):=by
+   simp only [routesOK,P,Q,Mean.prob,A156.Tail.joint,Mean.iid,Mean.bind,Mean.point,
+     Fin.cases_zero,Fin.cases_succ]
+ rw [e]
+ exact Rat.le_trans c (Rat.mul_le_mul_of_nonneg_right
+   (fixed_price k shape _ _ (z.focus.force ()))
+   (times_positive q _ (fun _ ↦ nonneg_cost _ _)))
+variable (β : Books)
+def event (x : Layout p (q+1)) :=
+ z.routesOK x.1∧z.guard x.1 x.2.1 ∧
+ (∀ j,z.roles.ordinary β j (x.2.2.1 j))∧z.roles.terminal β x.2.2.2
+def fee:=z.timeFee * (z.guardFee * z.roles.product β)
+theorem event_pay (shape : owners p=2^k) (ok : z.valid) :
+   (layouts p (q+1)).prob (z.event β) ≤ z.fee β := by
+ have pos:=z.roles.product_nonnegative β
+ let Y := A156.Tail.joint (roots.iid (q+1))
+   (A156.Tail.joint ((c52.iid (q+1)).iid 12) (words.iid (q+1)))
+ let Q := fun (v : Group (Entry p) (q+1))
+     (b : GroupRoot (q+1) × (Fin 12→ GroupWord (q+1)) × GroupEnd (q+1)) ↦
+   z.guard v b.1∧(∀ j,z.roles.ordinary β j (b.2.1 j))∧z.roles.terminal β b.2.2
+ have upper (v) (hv : z.routesOK v) : Y.prob (Q v) ≤ z.guardFee * z.roles.product β := by
+   have w:=joint_all (roots.iid (q+1)) ((c52.iid (q+1)).iid 12) (words.iid (q+1))
+     (z.guard v) (fun a ↦ ∀ j,z.roles.ordinary β j (a j)) (z.roles.terminal β)
+   rw [independent_rows] at w
+   have w' : Y.prob (Q v)=(roots.iid (q+1)).prob (z.guard v)*z.roles.product β := w
+   rw [w']
+   exact Rat.mul_le_mul_of_nonneg_right (ok.2 v hv) pos
+ exact Rat.le_trans (conditioned ((entries p).iid (q+1)) Y z.routesOK Q upper)
+   (Rat.mul_le_mul_of_nonneg_right (z.routes_pay shape) (Rat.mul_nonneg ok.1 pos))
+end Invoice
+end A156.Episodes
+end
+end
+section
+namespace A156.Episodes.Schedule
+open A156.Accepted A156.Three
+variable {q : Nat} (s : Schedule q)
+def crop : Schedule q where
+ role:=fun i e ↦ if e<38 then s.role i e else .idle
+ miss:=fun e ↦ if e<38 then s.miss e else false
+theorem crop_role (i : Fin q) {e} (he : e<38) : s.crop.role i e=s.role i e:=by simp [crop,he]
+theorem crop_priced {e} (he : e<38) (x : Nat) (a : Fin q→Nat) :
+    s.crop.priced e x a ↔ s.priced e x a:=by simp only [priced,supported,crop,if_pos he]
+theorem crop_final (x : Nat) (a : Fin q→Nat) :
+  s.crop.finalOK x a ↔ s.finalOK x a:=by simp [crop,finalOK]
+theorem crop_trip (β : Books) (j : Fin 12) (w : GroupWord (q+1)) :
+  s.crop.ordinary β j w ↔ s.ordinary β j w:=by
+ exact forall_congr' (fun d ↦ s.crop_priced (by omega) _ _)
+theorem crop_end (β : Books) (w : GroupEnd (q+1)) :
+   s.crop.terminal β w ↔ s.terminal β w:=by
+ exact and_congr (forall_congr' (fun d ↦ s.crop_priced (by omega) _ _))
+   (forall_congr' (fun _ ↦ s.crop_final _ _))
+end A156.Episodes.Schedule
+end
+section
+namespace A156.Episodes.Pair17
+open A156.C4
+def up : List Nat:=[0x15dd2ce5ef2bd2dcc4042bffaf104ffd3f65626e5955cce,0x193d6ac8858a6eb40fe349917271ad08527f343aa140dff,0x4f24505f42c66ecb43a4ed83c3249ee535c37f21ff6b1,0x13557f98cb536a96cbf1a903d1ffd4f49d8a1727319ab9be,0x174aeb1c3d45fe7ae51e6aa094e902c33e0eaa7f34dd76d,0,0,0x11411c86eb0f04a8c8bc29ed3e543dff835e0,0x7ce8d4b9413847046042ee804ac935dde5c2fe7091b,0x1ef7e93b9f86f1954a75154d7257271a87dab91f9a3b7,0x2e3b60b95efa53715033aa2ddcac81242ba3d36053b6f4]
+def down : List Nat:=[0x15dd2ce5eca53dcaada756cb2dc9ab2257b9f5718eeb7c4,0x193d6ac88559f6fa102fc9b876240661741a616430e6b42,0x4f24505f3cfdbcb00adc63d9bf7f23627160601679c2f,0x13557f98cb4d1d555ec3594174c6e72c4daaa413bbba3585,0x174aeb1c3d3b0d987a3d90ff3e1955ff4bec713bbe0d6c7,0,0,0x11411c86eb0a15ab8c2fe90792a86f3cf544b,0x7ce8d4b94114ca9edf18ab878090eec57c8ae43e9c6,0x1ef7e93b9f44bd689c6533d244e1714bb56daad661461,0x2e3b60b95ead991296a55d26e433c9c5ffcd0bb68c0d89]
+def upper : Nat:=0x17f0fcb856ccf5e64bba1345c1cb199de0e28c90a8de8c4f
+def lower : Nat:=0x17f0fcb85699db5efb7e5c6329fd0c7f2f6e6cd0db052b7c
+theorem pinned : selectedCols=[4,5,12,19,22,27,28,29,30,31,32]∧(colsTable .u16).getD 15 []=up ∧
+  (rowSums .u16).getD 15 0=upper:=by decide +kernel
+theorem directed : up.sum=upper∧down.sum=lower∧(up.zip down).all (fun z ↦ decide (z.2≤z.1)) ∧
+  (upper-lower)*10^12 < 2*upper:=by decide +kernel
+theorem price : rowUpper .u16 17=(upper:Rat) / ((2^300 : Nat):Rat):=by
+ unfold rowUpper
+ rw [show 17-2=15 by decide,pinned.2.2]
+end A156.Episodes.Pair17
+end
+section
+namespace A156.Cone
+open A156.Partition A156.Three A156.Prices A156.Episodes A156.Chronology A156.Geometry
+variable {q : Nat} {H : Tape q} {t : Mark} {S : Pool q}
+def Pins (H : Tape q) (t : Mark) (s x : Nat) := ∃ e,Hole H t e∧s=e+1 ∧
+ (x=left (sib t e)∨x=right (sib t e))
+theorem normal (c : Assigned H t 19) {e} (h : Hole H t e) :
+    1≤37-e∧Repair H t e 1:=by
+  have he:=hole_bound H t c.2.1 h
+  exact ⟨by omega,(fast_data H t c.2.2 rfl).2.2 e h⟩
+theorem Basis.fast_sites (m : Basis H t S) (c : Assigned H t 19) {e} (h : Hole H t e) :
+    occupied H S (e+1) (left (sib t e))∧occupied H S (e+1) (right (sib t e)):=by
+  obtain ⟨l,p⟩:=normal c h
+  have a:=(m.preserves h l).mp p
+  simpa only [tree,or_false] using a
+theorem fast_complete (c : Assigned H t 19)
+   (has : ∀ e,Hole H t e→ occupied H S (e+1) (left (sib t e)) ∧
+     occupied H S (e+1) (right (sib t e))) : Complete H t S:=by
+ intro z r
+ rcases r with ⟨e,n,h,_,b,rfl⟩|⟨d,_,hd,b,_,rfl⟩
+ · apply (service ..).mpr
+   right
+   cases n with
+   | zero =>
+     rcases b with a|a
+     · have:=(normal c h).1
+       omega
+     · exact False.elim ((hole_tree h).mp a)
+   | succ n =>
+     exact ⟨Or.inl (has e h).1,Or.inl (has e h).2⟩
+ · exact False.elim (b ((fast_data H t c.2.2 rfl).1 d hd))
+theorem Basis.fast_exact (m : Basis H t S) (c : Assigned H t 19) (s x : Nat) :
+   occupied H S s x ↔ Pins H t s x:=by
+ constructor
+ · rintro ⟨i,u,rfl⟩
+   obtain ⟨z,b,r,_,no⟩:=m.essential (i,s) u
+   apply Classical.byContradiction
+   intro miss
+   have keep : ∀ e y,Pins H t e y→ occupied H S e y→ occupied H (remove S (i,s)) e y:=by
+     rintro e y a ⟨j,h,rfl⟩
+     refine ⟨j,⟨h,?_⟩,rfl⟩
+     intro eq
+     obtain ⟨rfl,rfl⟩:=Prod.mk.inj eq
+     exact miss a
+   exact no (fast_complete c (S:=remove S (i,s)) (fun e g ↦
+     ⟨keep _ _ ⟨e,g,rfl,.inl rfl⟩ (m.fast_sites c g).1,
+      keep _ _ ⟨e,g,rfl,.inr rfl⟩ (m.fast_sites c g).2⟩) z r b)
+ · rintro ⟨e,h,rfl,a|a⟩
+   · exact a.symm ▸ (m.fast_sites c h).1
+   · exact a.symm ▸ (m.fast_sites c h).2
+end A156.Cone
+end
+section
+namespace A156.Cone
+open A156.Partition A156.Three A156.Prices A156.Episodes A156.Chronology A156.Geometry
+open A156.Calendar A156.Two
+variable {q : Nat} {H : Tape q} {t : Mark} {S : Pool q} {e : Nat}
+theorem Basis.oriented (m : Basis H t S) (c : Assigned H t 19) (h : Hole H t e) :
+   ∃ i j,i ≠ j∧(∀ n,S (n,e+1) ↔ n=i∨n=j) ∧
+     (H i).site (e+1)=aim t e true true∧(H j).site (e+1)=aim t e true false:=by
+ obtain ⟨⟨i,si,a⟩,⟨j,sj,b⟩⟩:=m.fast_sites c h
+ have ne : i≠j:=by rintro rfl;exact distinct _ (a.symm.trans b)
+ have all : ∀ n,S (n,e+1) ↔ n=i∨n=j:=by
+   intro n
+   constructor
+   · intro sn
+     obtain ⟨f,_,d,u⟩:=(m.fast_exact c _ _).mp ⟨n,sn,rfl⟩
+     have y : f=e:=by omega
+     subst f
+     exact u.imp (fun s ↦ m.no_double sn si (s.trans a.symm))
+       (fun s ↦ m.no_double sn sj (s.trans b.symm))
+   · rintro (rfl|rfl) <;> assumption
+ cases bit : (t.path e).val==0 with
+ | false=>exact ⟨j,i,Ne.symm ne,fun n ↦ (all n).trans or_comm,
+     by simp [aim,bit]; exact b,by simp [aim,bit]; exact a⟩
+ | true=>exact ⟨i,j,ne,all,by simp [aim,bit];exact a,by simp [aim,bit];exact b⟩
+theorem outside (a t : Mark) (e : Nat) (p : rel t a e=1025∨rel t a e=1028) :
+  observe a t e=.idle:=by
+ obtain ⟨f,g,w⟩:=pressed_off _ p
+ exact roles_unique (at_observe ..)
+  (show At _ _ _ .idle from ⟨f,fun v ↦ by rw [isolated] at v;grind⟩)
+theorem shared {a t : Mark} {e : Nat}
+    (n : a.site e=(if previous t e=0 then right (t.site e) else left (t.site e))) :
+    ¬live a t e∧(observe a t e≠.idle→
+      (observe a t e=.enter ↔ (t.path e).val≠previous t e)):=by
+  obtain ⟨r,z,d⟩:=near_role a t e n
+  refine ⟨(Role.properties z).2.1,?_⟩
+  have l:=at_observe a t e
+  have sep:=exclusive a t e
+  have f:=(Role.properties z).2.1
+  generalize observe a t e=w at *
+  cases w <;> cases r <;> simp [Role.fits,Role.change,At] at l z d ⊢ <;> grind
+end A156.Cone
+end
+section
+namespace A156.Episodes
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Accepted A156.Sampling A156.Tail A156.Calendar A156.Cone
+variable {p : Position} {q : Nat}
+section Reader
+variable (β : Books) (x : Layout p (q+1)) (k e : Nat)
+theorem before_read (i : Fin (q+1)) :
+  prior k (route (x.1 i)) e=previous (mark β (readAt x i)) e:=by
+ cases e with
+ | zero =>
+  simp only [prior,previous,Nat.add_zero,route_serial,at_root]
+  change (64*_ + leaf (tape (route (x.1 i))))%2=leaf (tape (route (x.1 i)))%2
+  omega
+ | succ j =>
+  simp only [prior,previous,←Nat.add_assoc]
+  exact bit_read β x k j i
+theorem directive_fits {g : Guide} (h : g.actual (mark β (target x)) e) :
+    g.fits k e (route (x.1 0)):=by
+  cases g with
+  | any=>trivial
+  | fixed b=>rw [Guide.fits,bit_read β]; exact h
+  | change d =>
+    rw [Guide.fits,bit_read β,before_read β]
+    have b:=previous_lt (mark β (readAt x 0)) e
+    unfold Guide.actual target at h
+    cases d <;> simp at h ⊢ <;> omega
+end Reader
+variable {k : Nat}
+structure Compass (p : Position) (k n : Nat) where
+ sheet : TargetSheet p k
+ ready : sheet.clock≤k+6+n
+def Compass.empty : Compass p k 0:=⟨Sheet.blank,Nat.zero_le _⟩
+def steer {e : Nat} (c : Compass p k e) (g : Guide) : Compass p k (e+1) :=
+  ⟨instruct c.sheet e c.ready g,(instruct_spec c.sheet e c.ready g).1⟩
+variable (c : Compass p k 0) (u : Nat→ Guide)
+def aimAt : (n : Nat)→ Compass p k n
+ | 0=>c
+ | e+1=>steer (aimAt e) (u e)
+def guideCost : Nat→ Nat
+ | 0=>0
+ | e+1=>guideCost e+(u e).power
+theorem guide_test (n : Nat) (t : Pair p) :
+  (aimAt c u n).sheet.test () t ↔ c.sheet.test () t ∧ ∀ e<n,(u e).fits k e t:=by
+ induction n with
+ | zero=>simp [aimAt]
+ | succ e ih =>
+  rw [aimAt,steer]
+  change (instruct ..).test () t ↔ _
+  rw [(instruct_spec ..).2.2,ih,Nat.forall_lt_succ_right,and_assoc]
+theorem guide_paid (n : Nat) : (aimAt c u n).sheet.paid=c.sheet.paid+guideCost u n:=by
+ induction n with
+ | zero=>rfl
+ | succ e ih =>
+  rw [aimAt,steer]
+  change (instruct ..).paid=_
+  rw [(instruct_spec ..).2.1,ih,guideCost,Nat.add_assoc]
+namespace Invoice
+variable (z : Invoice p k q)
+open scoped Classical
+def overlaps (e : Nat) (i : Fin q):=z.pin i e≠none∧z.roles.role i e≠.idle
+noncomputable def direct (e : Nat) : Guide :=
+ if h : ∃ i,z.overlaps e i then .change (decide (z.roles.role (Classical.choose h) e=.enter)) else .any
+end Invoice
+end A156.Episodes
+end
+section
+noncomputable section
+namespace A156.Episodes
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Accepted A156.Sampling A156.Tail A156.Calendar A156.Cone
+open scoped Classical
+structure Prefix (p : Position) (k q : Nat) where
+ target : Compass p k 0
+ name : Fin q→ Cursor p k 0
+ guard : Group (Entry p) (q+1)→ GroupRoot (q+1)→ Prop
+ rootPrice : Rat
+variable {p : Position} {k q : Nat} {c : Nat}
+namespace Prefix
+variable (s : Prefix p k q)
+def start (v : Group (Entry p) (q+1)):=s.target.sheet.test () (route (v 0)) ∧
+ ∀ i : Fin q,(s.name i).sheet.test (route (v 0)) (route (v i.succ))
+def holds (x : Layout p (q+1)):=s.start x.1∧s.guard x.1 x.2.1
+def valid:=0≤s.rootPrice ∧ ∀ v,s.start v→ (roots.iid (q+1)).prob (s.guard v) ≤ s.rootPrice
+def ignore : Prefix p k q:=⟨Compass.empty,fun _ ↦ Cursor.empty,fun _ _ ↦ True,1⟩
+theorem ignore_holds (x : Layout p (q+1)) : (ignore (k:=k)).holds x :=
+ ⟨⟨trivial,fun _ ↦ trivial⟩,trivial⟩
+theorem ignore_ok : (ignore (p:=p) (k:=k) (q:=q)).valid:=by
+ refine ⟨by change (0:Rat)≤1;decide,?_⟩
+ intro _ _
+ change (roots.iid (q+1)).prob (fun _ ↦ True)≤1
+ simp only [Mean.prob,ind,if_true,Mean.const,Rat.le_refl]
+variable (β : Books) (x : Layout p (q+1)) (S : Pool q)
+end Prefix
+end A156.Episodes
+end
+end
+section
+noncomputable section
+namespace A156.Episodes
+open A156.Partition A156.Prices A156.Three A156.C4 A156.Accepted A156.Sampling A156.Tail A156.Cone
+open scoped Classical
+variable {p : Position} {k q c : Nat}
+def rectangle (p : Position) (n : Nat) : List (Layout p n) :=
+ (List.finRange ((total p)^n)).map fun z ↦ unassign p (digit (positive p) z)
+theorem rectangle_complete {n : Nat} (x : Layout p n) : x ∈ rectangle p n:=by
+  refine List.mem_map.mpr ⟨rank n (assign x),List.mem_finRange _,?_⟩
+  rw [digits_rank]
+  exact unassign_assign x
+def trial (β : Books) (c : Nat) (x : Layout p (q+1)) :=
+ let H:=marks β (rest x)
+ let t:=mark β (target x)
+ Extra H t∧Assigned H t c
+structure Policy (p : Position) (k q : Nat) (β : Books) (c : Nat) where
+ seed : Layout p (q+1)→ Prefix p k q
+ safe : ∀ x,trial β c x→ (seed x).valid∧(seed x).holds x
+namespace Policy
+variable {β : Books} (d : Policy p k q β c)
+def free : Policy p k q β c where
+ seed:=fun _ ↦ Prefix.ignore
+ safe:=fun x _ ↦ ⟨Prefix.ignore_ok,Prefix.ignore_holds x⟩
+def chosen (x : Layout p (q+1)) (h : trial β c x) : Pool q :=
+ Classical.choose (basis_exists _ _ h.1.1)
+theorem chosen_ok (x : Layout p (q+1)) (h : trial β c x) :
+  Basis (marks β (rest x)) (mark β (target x)) (chosen x h) :=
+ Classical.choose_spec (basis_exists _ _ h.1.1)
+end Policy
+end A156.Episodes
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Row17
+open A156.Partition A156.Prices A156.Three A156.C4 A156.Accepted A156.Sampling A156.Tail A156.Cone A156.U16Q17
+abbrev books : Books:=pinned A156.Close.books
+abbrev Strategies (p : Position) := ∀ c : Nat,Policy p 4 17 books c
+variable (p : Position) (hu : stratum p=.u16) (y : Target) (s : Strategies p)
+include hu
+end A156.Episodes.Row17
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Strata
+open A156.Partition A156.Three A156.Accepted A156.Sampling A156.Tail A156.C4
+variable {p r : Position} (h : stratum p=stratum r)
+include h in
+theorem owner_eq : owners p=owners r:=by
+ rw [(shape_slot p).2,(shape_slot r).2,h]
+theorem width_eq (p : Position) :
+  copies p=match stratum p with | .u16=>25 | .u32=>15 | .u64=>9:=by
+ unfold copies residual stratum
+ by_cases a : p.f1.val<960 <;> by_cases b : p.f3.val<312 <;> simp [a,b]
+include h in
+theorem multiplicity : count p=count r:=by
+ rw [count,count,width_eq p,width_eq r,h]
+abbrev Atom (p : Position):=Local p × Fin (count p)
+def translate (x : Atom p) : Atom r :=
+ ((Fin.cast (owner_eq h) x.1.1,x.1.2),Fin.cast (multiplicity h) x.2)
+theorem undo (x : Atom p) : translate h.symm (translate h x)=x:=by
+ unfold translate
+ simp only [Fin.cast_cast]
+ rfl
+def code (i : Fin (total p)) : Fin (total r) :=
+ (allIndices r).write (translate h ((allIndices p).read i))
+theorem undo_code (i : Fin (total p)) : code h.symm (code h i)=i:=by
+ rw [code,code,Enumeration.read_write,undo,Enumeration.write_read]
+theorem same_mark (β : Books) (x : Atom p) :
+   mark β (atPos r (translate h x).1)=mark β (atPos p x.1):=by
+ have move (i : Nat) : walk (atPos r (translate h x).1) i=walk (atPos p x.1) i:=by
+   induction i with
+   | zero=>rfl
+   | succ i ih=>rw [walk,walk,ih];rfl
+ have ext (m n : Mark) (e₁ : m.owner=n.owner) (e₂ : m.leaf=n.leaf)
+     (e₃ : m.site=n.site) (e₄ : m.path=n.path) (e₅ : m.rootRank=n.rootRank)
+     (e₆ : m.rank=n.rank) (e₇ : m.bottom=n.bottom) : m=n:=by
+   cases m
+   cases n
+   simp_all only
+ exact ext _ _ rfl rfl (funext (fun i ↦ congrArg (· %2053) (move (6+i)))) rfl rfl rfl rfl
+theorem read_position (y : Target) (p : Position) (j : Fin (total p)) :
+  readDraw (visit y p j)=atPos p ((allIndices p).read j).1 :=
+ read_nth y (atPos p ((allIndices p).read j).1) ((allIndices p).read j).2
+theorem mark_visit (β : Books) (y z : Target) (i : Fin (total p)) :
+  mark β (readDraw (visit z r (code h i)))=mark β (readDraw (visit y p i)):=by
+ rw [read_position,read_position,code,Enumeration.read_write,same_mark]
+include h in
+theorem same_law (β : Books) (y z : Target) : law β y p=law β z r:=by
+ have perm (f : Mark→ Rat) : (law β y p).run f=(law β z r).run f:=by
+  let g:=fun j ↦ f (mark (pinned β) (readDraw (visit z r j)))
+  have inj : ∀ i j,code h i=code h j→ i=j:=by
+   intro i j e
+   have u:=congrArg (code h.symm) e
+   rwa [undo_code,undo_code] at u
+  have onto : ∀ i,∃ j,code h j=i:=fun i ↦ ⟨code h.symm i,undo_code h.symm i⟩
+  have eq:=flat_reindex (fin_flat (positive p)) (fin_flat (positive r))
+   (fin_exchange (positive r)) (code h) inj onto g
+  unfold g at eq
+  simp only [mark_visit h (pinned β) y z] at eq
+  exact eq
+ have e:=funext perm
+ generalize law β y p=a at e ⊢
+ generalize law β z r=b at e ⊢
+ cases a;cases b;simp_all only
+end A156.Episodes.Strata
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMean Candidate.Scheme.A156.ClipMargin
+open Candidate.Scheme.A156.ClipTail
+def rep : Owner→ Position
+ | .u16=>⟨0,0,0,0⟩
+ | .u32=>⟨0,0,0,312⟩
+ | .u64=>⟨0,960,0,312⟩
+theorem rep_class (g : Owner) : stratum (rep g)=g:=by
+ cases g <;> rfl
+def canonical (g : Owner):=law frozenBooks baseTarget (rep g)
+theorem transport (p : Position) (y : Target) :
+  law frozenBooks y p=canonical (stratum p) :=
+ A156.Episodes.Strata.same_law (rep_class (stratum p)).symm frozenBooks y baseTarget
+theorem margin_transport (f : Rat→ Rat→ Rat→ Rat) (p : Position) (q : Nat) :
+  marginPart f p q=marginPart f (rep (stratum p)) q:=by
+ unfold marginPart
+ rw [transport p baseTarget,← factor_eq p,← factor_eq (rep (stratum p)),rep_class]
+ rfl
+def localMean (g : Owner):=direct (canonical g)
+def localPrice (g : Owner) (q : Nat) :=
+ marginPart small (rep g) q + marginPart large (rep g) q
+def exactMean : Cost:=fun y g ↦ factor g * row (mass y g) (localMean g)
+def exactMargin : Cost:=fun y g ↦ row (mass y g) (localPrice g)
+def exactTail : Cost:=fun y g ↦ factor g * tail (mass y g) (localMean g) B1.N
+theorem exact_mean (E : List Position) : meanTable E=charge exactMean E:=by
+ unfold meanTable charge
+ apply congrArg (sumFinQ E.length)
+ funext i
+ unfold exactMean
+ rw [factor_eq,transport]
+ rfl
+theorem exact_margin (E : List Position) : marginTable E=charge exactMargin E:=by
+ unfold marginTable charge
+ apply congrArg (sumFinQ E.length)
+ funext i
+ unfold exactMargin
+ simp only [margin_transport small E[i],margin_transport large E[i]]
+ rfl
+theorem exact_tail (E : List Position) : tailTable E=charge exactTail E:=by
+ unfold tailTable charge
+ apply congrArg (sumFinQ E.length)
+ funext i
+ unfold exactTail
+ rw [factor_eq,transport]
+ rfl
+theorem mean_twelve :
+  (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   meanCharge y E ≤ Frozen.capMean) ↔ Twelve exactMean (Frozen.capMean):=by
+ rw [capMean_iff,finite_exact]
+ simp only [Lists,exact_mean]
+theorem margin_twelve :
+  (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   marginCharge y E ≤ 17210 / 100000) ↔ Twelve exactMargin (17210 / 100000):=by
+ rw [margin_iff,finite_exact]
+ simp only [Lists,exact_margin]
+theorem tail_twelve :
+  (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   highCharge y E ≤ Frozen.loss) ↔ Twelve exactTail (Frozen.loss):=by
+ rw [high_iff,finite_exact]
+ simp only [Lists,exact_tail]
+def Exact (test : Cost→ Rat→ Prop) :=
+ test exactMean Frozen.capMean∧test exactMargin marginLimit∧test exactTail Frozen.loss
+end A156.G2.ClipBridge.Pop
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop
+open A156.G2.Thinning A156.G2.Consumer
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass
+theorem cross_step {s t w a b c d : Rat}
+    (hw : 0 ≤ w) (ht : w ≤ t) (hs : t ≤ s) (ac : a ≤ c) (bd : b ≤ d) (cd : c ≤ d) :
+    t * ((s-w)*a + w*b) ≤ s * ((t-w)*c + w*d):=by
+  have a1:=Rat.mul_le_mul_of_nonneg_left ac
+    (Rat.mul_nonneg (show 0 ≤ t by grind) (show 0 ≤ s-w by grind))
+  have a2:=Rat.mul_le_mul_of_nonneg_left bd (Rat.mul_nonneg (show 0 ≤ t by grind) hw)
+  have a3:=Rat.mul_le_mul_of_nonneg_left cd
+    (Rat.mul_nonneg hw (show 0 ≤ s-t by grind))
+  grind
+theorem cast_diff {s w : Nat} (hw : w ≤ s) :
+    ((s-w : Nat) : Rat)=(s : Rat) - (w : Rat):=by
+  have eq : ((s-w : Nat) : Rat) + (w : Rat)=(s : Rat):=by
+    rw [← Rat.natCast_add,Nat.sub_add_cancel hw]
+  grind
+theorem cross {s t w : Nat} (hw : w ≤ t) (ht : t ≤ s) (n : Nat)
+    {f : Nat→ Rat} (rise : RisingQ f) :
+    (t : Rat)^n * VisitsQ (s-w) w n f ≤ (s : Rat)^n * VisitsQ (t-w) w n f:=by
+  induction n generalizing f with
+  | zero=>rw [Rat.pow_zero,Rat.pow_zero,VisitsQ,VisitsQ]; exact Rat.le_refl
+  | succ n ih =>
+    have dom : VisitsQ (t-w) w n f ≤ VisitsQ (t-w) w n (shiftQ f):=visitsQ_mono _ _ _ rise
+    have h:=cross_step Rat.natCast_nonneg (Rat.natCast_le_natCast.mpr hw)
+      (Rat.natCast_le_natCast.mpr ht) (ih rise) (ih (shiftQ_rising rise))
+      (Rat.mul_le_mul_of_nonneg_left dom (C4.rat_pow_nonneg Rat.natCast_nonneg n))
+    rw [Rat.pow_succ,Rat.pow_succ,VisitsQ,VisitsQ,cast_diff (Nat.le_trans hw ht),
+      cast_diff hw]
+    grind
+def average (s w n : Nat) (f : Nat→ Rat) :=
+ VisitsQ (s-w) w n f / (s : Rat)^n
+theorem average_le {s t w : Nat} (pos : 0 < t) (hw : w ≤ t) (ht : t ≤ s)
+    (n : Nat) {f : Nat→ Rat} (rise : RisingQ f) :
+    average s w n f ≤ average t w n f:=by
+  have ps:=C4.rat_pow_pos (Rat.natCast_pos.mpr (Nat.lt_of_lt_of_le pos ht)) n
+  have pt:=C4.rat_pow_pos (Rat.natCast_pos.mpr pos) n
+  have h:=cross hw ht n rise
+  unfold average
+  apply rat_div_le_of_le_mul ps
+  apply Rat.le_of_mul_le_mul_left _ pt
+  have mul (v : Rat) : (t : Rat)^n * (v / (t : Rat)^n)=v:=by
+    rw [Rat.div_def,Rat.mul_comm v,← Rat.mul_assoc,
+      Rat.mul_inv_cancel _ (Rat.ne_of_gt pt),Rat.one_mul]
+  rw [← Rat.mul_assoc,mul,Rat.mul_comm _ ((s : Rat)^n)]
+  exact h
+theorem average_nn {s w : Nat} (ps : 0 < s) (n : Nat) {f : Nat→ Rat} (h : NonnegQ f) :
+    0 ≤ average s w n f:=by
+  have pow:=C4.rat_pow_pos (Rat.natCast_pos.mpr ps) n
+  rw [average,Rat.div_def]
+  exact Rat.mul_nonneg (visitsQ_nonneg _ _ _ h) (Rat.le_of_lt (Rat.inv_pos.mpr pow))
+theorem slot_small (g : Owner) : g.slot ≤ B1.Y1:=by cases g <;> decide +kernel
+theorem y1_pos : 0 < B1.Y1:=by decide +kernel
+theorem grid_eq (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) (f : Nat→ Rat) :
+  average s g.slot B1.N f =
+   total (fun q ↦ mass s g q * f q) (B1.N+1):=by
+ rw [average,visitsQ_div_eq_sumRange_binomPMF _ _ _ (Nat.lt_of_lt_of_le y1_pos hs)
+  (Nat.le_trans (slot_small g) hs),range_eq_total]
+ rfl
+theorem mass_total (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  total (mass s g) (B1.N+1)=1:=by
+ have eq:=grid_eq s hs g (fun _ ↦ 1)
+ have pow:=C4.rat_pow_pos (Rat.natCast_pos.mpr (Nat.lt_of_lt_of_le y1_pos hs)) B1.N
+ simp only [Rat.mul_one,average,visitsQ_const,Rat.one_mul,
+  Nat.sub_add_cancel (Nat.le_trans (slot_small g) hs)] at eq
+ rw [← eq,Rat.div_def,Rat.mul_inv_cancel _ (Rat.ne_of_gt pow)]
+def RisingPrice (w : Cost) :=
+ ∀ g,∃ (c : Rat) (f : Nat→ Rat),0 ≤ c∧NonnegQ f∧RisingQ f ∧
+  ∀ s,B1.Y1 ≤ s→ w s g=c * average s g.slot B1.N f
+theorem dominant {w : Cost} (h : RisingPrice w) (s : Nat) (hs : B1.Y1 ≤ s)
+    (g : Owner) : 0 ≤ w s g∧w s g ≤ w B1.Y1 g:=by
+  obtain ⟨c,f,pos,nn,rise,eq⟩:=h g
+  rw [eq s hs,eq B1.Y1 (Nat.le_refl _)]
+  exact ⟨Rat.mul_nonneg pos (average_nn (Nat.lt_of_lt_of_le y1_pos hs) _ nn),
+    Rat.mul_le_mul_of_nonneg_left (average_le y1_pos (slot_small g) hs _ rise) pos⟩
+def Grid (w : Cost) (cap : Rat):=full (w B1.Y1) ≤ cap
+theorem of_grid {w : Cost} {cap : Rat} (h : RisingPrice w) (top : Grid w cap) :
+    Budget w cap:=by
+  refine one_line (w B1.Y1) (fun _ ↦ 0) 0 ?_ ?_ ?_
+  · constructor
+    · intro g
+      simpa only [line,Rat.mul_zero,Rat.add_zero] using (dominant h _ (Nat.le_refl _) g).1
+    · simpa only [full,bill,line,Rat.mul_zero,Rat.add_zero,Grid] using top
+  · constructor
+    · intro g
+      simpa only [line,Rat.mul_zero,Rat.add_zero] using (dominant h _ (Nat.le_refl _) g).1
+    · simpa only [full,bill,line,Rat.mul_zero,Rat.add_zero,Grid] using top
+  · intro d hd g
+    have h1 : B1.Y1 ≤ B1.Y0:=by decide
+    have h2 : B1.Y1 ≤ B1.Y0-d:=by unfold limit at hd; omega
+    simpa only [line,Rat.mul_zero,Rat.add_zero] using (dominant h _ h2 g).2
+end A156.G2.ClipBridge.Pop
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
+open Candidate.Scheme.A156.ClipMargin Candidate.Scheme.A156.ClipTail
+theorem factor_nn (g : Owner) : 0 ≤ factor g:=by
+ have h:=a150Weight_nonneg (rep g)
+ rwa [← factor_eq,rep_class] at h
+theorem rising_mean : RisingPrice exactMean:=by
+ intro g
+ let a:=canonical g
+ refine ⟨factor g,directCapMean 28 a,factor_nn g,directCapMean_nonneg 28 a,
+   directCapMean_rising 28 a,?_⟩
+ intro s hs
+ rw [exactMean, grid_eq s hs, compress _ _ (by decide) (mass_total s hs g)
+   (directCapMean_zero 28 a) (fun _ h ↦ directCapMean_plateau 28 a h)]
+ unfold row a canonical localMean
+ rw [cap_agrees (Nat.le_refl 28)]
+ apply congrArg (factor g * ·)
+ apply congrArg (· + _)
+ unfold spanSum
+ apply agree
+ intro i hi
+ dsimp only
+ rw [cap_agrees (by omega : 1+i ≤ 28)]
+ rfl
+theorem rising_margin : RisingPrice exactMargin:=by
+ intro g
+ let a:=canonical g
+ let f:=ellDirectCapMean 28 Frozen.margin (a150Weight (rep g)) a
+ refine ⟨1, f, by decide, ellDirectCapMean_nonneg 28 frozen_margin_pos _ a,
+   ellDirectCapMean_rising 28 frozen_margin_pos (a150Weight_nonneg (rep g)) a,?_⟩
+ intro s hs
+ rw [Rat.one_mul,grid_eq s hs]
+ exact (compress_mean (mass s g) f (marginPart small (rep g)) (marginPart large (rep g))
+   (mass_total s hs g) (ellDirectCapMean_zero 28 frozen_margin_pos _ a)
+   (fun _ h ↦ ellDirectCapMean_plateau 28 _ _ a h) (fun q _ h ↦ margin_split (rep g) q h)).symm
+def excessAt (g : Owner) (q : Nat) :=
+ direct (canonical g) q - directCapMean 28 (canonical g) q
+theorem excess_zero (g : Owner) {q : Nat} (h : q ≤ 28) : excessAt g q=0:=by
+  rw [excessAt,canonical,cap_agrees h,Rat.sub_self]
+theorem excess_rising (g : Owner) : RisingQ (excessAt g):=by
+ intro q
+ by_cases h : q < 28
+ · rw [excess_zero g (Nat.le_of_lt h), excess_zero g (show q+1 ≤ 28 by omega)]
+   exact Rat.le_refl
+ · have step:=direct_rising (canonical g) q
+   rw [excessAt,excessAt,directCapMean_plateau 28 (canonical g) (Nat.le_of_not_lt h),
+     directCapMean_plateau 28 (canonical g) (by omega : 28 ≤ q+1)]
+   grind
+theorem rising_tail : RisingPrice exactTail:=by
+ intro g
+ have rise:=excess_rising g
+ refine ⟨factor g, excessAt g, factor_nn g, nonnegQ_of_zero_rising (excess_zero g (by decide)) rise,
+   rise,?_⟩
+ intro s hs
+ rw [exactTail,grid_eq s hs]
+ apply congrArg (factor g * ·)
+ exact (reduction (n:=B1.N) (mass s g) (localMean g) (directCapMean 28 (canonical g))
+   (by decide) (fun _ h ↦ cap_agrees h frozenBooks baseTarget (rep g))
+   (fun _ h ↦ directCapMean_plateau 28 (canonical g) h)).symm
+theorem mean_from_grid (h : Grid exactMean Frozen.capMean) :
+  ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   meanCharge y E ≤ Frozen.capMean :=
+ mean_twelve.mpr ((twelve_iff _ _).mpr (of_grid rising_mean h))
+theorem margin_from_grid (h : Grid exactMargin marginLimit) :
+  ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   marginCharge y E ≤ 17210 / 100000 :=
+ margin_twelve.mpr ((twelve_iff _ _).mpr (of_grid rising_margin h))
+theorem tail_from_grid (h : Grid exactTail Frozen.loss) :
+  ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   highCharge y E ≤ Frozen.loss :=
+ tail_twelve.mpr ((twelve_iff _ _).mpr (of_grid rising_tail h))
+theorem clip_from_grid (h : Exact Grid) :
+  DirectClipInputsAtFullN frozenBooks B1.Y1 Frozen.loss :=
+ ⟨loss_nonneg,mean_from_grid h.1,margin_from_grid h.2.1,tail_from_grid h.2.2⟩
+end A156.G2.ClipBridge.Pop
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
+open Candidate.Scheme.A156.ClipTail
+theorem nn_mass (g : Owner) (q : Nat) : 0 ≤ mass B1.Y1 g q:=by
+ have hpos:=Rat.natCast_pos.mpr y1_pos
+ apply C4.binomPMF_nonneg
+ · rw [Rat.div_def]
+   exact Rat.mul_nonneg Rat.natCast_nonneg (C4.rat_inv_nonneg_of_pos hpos)
+ · exact (C4.rat_div_le_one_iff hpos).mpr (Rat.natCast_le_natCast.mpr (slot_small g))
+theorem unit_mass (g : Owner) : total (mass B1.Y1 g) (B1.N+1)=1 :=
+ mass_total B1.Y1 (Nat.le_refl _) g
+theorem full_mono {u v : Row} (h : ∀ g,u g ≤ v g) : full u ≤ full v :=
+  rat_add_le_add
+    (rat_add_le_add (Rat.mul_le_mul_of_nonneg_left (h .u16) Rat.natCast_nonneg)
+      (Rat.mul_le_mul_of_nonneg_left (h .u32) Rat.natCast_nonneg))
+    (Rat.mul_le_mul_of_nonneg_left (h .u64) Rat.natCast_nonneg)
+end A156.G2.ClipBridge.Pop
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop
+open A156.G2.Thinning
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass
+theorem pmf_balance (n w s q : Nat) (hs : 0 < s) (hw : w ≤ s) (hq : q ≤ n) :
+   C4.binomPMF n ((w : Rat)/(s : Rat)) q * ((n-q : Nat) : Rat) * (w : Rat) =
+   C4.binomPMF n ((w : Rat)/(s : Rat)) (q+1) * ((q+1 : Nat) : Rat) * ((s-w : Nat) : Rat):=by
+ have pos : (0 : Rat) < s:=Rat.natCast_pos.mpr hs
+ by_cases eq : q=n
+ · subst q
+   have zero : C4.natChoose n (n+1)=0:=C4.natChoose_eq_zero_of_lt (by omega)
+   simp only [C4.binomPMF, zero, Nat.sub_self, show ((0 : Nat) : Rat) = 0 by rfl,
+     Rat.mul_zero,Rat.zero_mul]
+ have ratio:=congrArg (Nat.cast (R:=Rat)) (C4.natChoose_succ_right n q)
+ rw [Rat.natCast_mul,Rat.natCast_mul] at ratio
+ let p:=(w : Rat)/(s : Rat)
+ have sw : (w : Rat)=(s : Rat) * p:=by
+   unfold p
+   rw [Rat.div_def,Rat.mul_comm (w : Rat),← Rat.mul_assoc,
+     Rat.mul_inv_cancel _ (Rat.ne_of_gt pos),Rat.one_mul]
+ have sc : ((s-w : Nat) : Rat)=(s : Rat)*(1-p):=by rw [cast_diff hw]; grind
+ have exponent : n-q=n-(q+1)+1:=by omega
+ change (C4.natChoose n q : Rat) * p^q * (1-p)^(n-q) * ((n-q : Nat) : Rat) * (w : Rat) =
+   (C4.natChoose n (q+1) : Rat) * p^(q+1) * (1-p)^(n-(q+1)) *
+     ((q+1 : Nat) : Rat) * ((s-w : Nat) : Rat)
+ rw [show (1-p)^(n-q) = (1-p)^(n-(q+1))*(1-p) by rw [exponent, Rat.pow_succ],
+   Rat.pow_succ p q,sc]
+ have a:=congrArg (fun t ↦ t * p^q * (1-p)^(n-(q+1)) * (1-p) * (w : Rat)) ratio
+ have b:=congrArg (fun t ↦ (C4.natChoose n (q+1) : Rat) * ((q+1 : Nat) : Rat) *
+   p^q * (1-p)^(n-(q+1)) * (1-p) * t) sw
+ grind
+def left (s : Nat) (g : Owner) (v : Nat→ Rat) (q : Nat) :=
+ ((q : Rat) * ((s-g.slot : Nat) : Rat)) * v q
+def right (g : Owner) (v : Nat→ Rat) (q : Nat) :=
+ (((B1.N-q : Nat) : Rat) * (g.slot : Rat)) * v (q+1)
+theorem linked (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) (v : Nat→ Rat) {q : Nat}
+    (hq : q ≤ B1.N) :
+    mass s g q * right g v q=mass s g (q+1) * left s g v (q+1):=by
+  have h:=pmf_balance B1.N g.slot s q (Nat.lt_of_lt_of_le y1_pos hs)
+    (Nat.le_trans (slot_small g) hs) hq
+  unfold mass right left
+  simp only [← Rat.mul_assoc]
+  exact congrArg (· * v (q+1)) h
+theorem mass_nn_at (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) (q : Nat) :
+   0 ≤ mass s g q:=by
+ have hpos:=Rat.natCast_pos.mpr (Nat.lt_of_lt_of_le y1_pos hs)
+ apply C4.binomPMF_nonneg
+ · rw [Rat.div_def]
+   exact Rat.mul_nonneg Rat.natCast_nonneg (C4.rat_inv_nonneg_of_pos hpos)
+ · exact (C4.rat_div_le_one_iff hpos).mpr
+     (Rat.natCast_le_natCast.mpr (Nat.le_trans (slot_small g) hs))
+def Cert (s : Nat) (g : Owner) (f : Nat→ Rat) (cap : Rat) (v : Nat→ Rat) : Prop :=
+ ∀ q,q ≤ B1.N→ f q + right g v q ≤ cap + left s g v q
+theorem telescope {s : Nat} (hs : B1.Y1 ≤ s) {g : Owner} {f : Nat→ Rat} {cap : Rat}
+    {v : Nat→ Rat} (h : Cert s g f cap v) (k : Nat) (hk : k ≤ B1.N + 1) :
+    total (fun q ↦ mass s g q * f q) k + mass s g k * left s g v k ≤ total (mass s g) k * cap:=by
+  induction k with
+  | zero =>
+    simp only [total, left, show ((0 : Nat) : Rat) = 0 by rfl, Rat.zero_mul,
+      Rat.mul_zero,Rat.zero_add]
+    exact Rat.le_refl
+  | succ k ih =>
+    have le : k ≤ B1.N:=by omega
+    have cur:=ih (by omega)
+    have step:=Rat.mul_le_mul_of_nonneg_left (h k le) (mass_nn_at s hs g k)
+    rw [total,total,← linked s hs g v le]
+    grind
+theorem certified {s : Nat} (hs : B1.Y1 ≤ s) {g : Owner} {f : Nat→ Rat} {cap : Rat}
+    {v : Nat→ Rat} (h : Cert s g f cap v) : average s g.slot B1.N f ≤ cap:=by
+  have zero : mass s g (B1.N+1)=0:=by
+    rw [mass,C4.binomPMF,C4.natChoose_eq_zero_of_lt (Nat.lt_succ_self _),
+      show ((0 : Nat) : Rat)=0 by rfl,Rat.zero_mul,Rat.zero_mul]
+  have last:=telescope hs h (B1.N+1) (Nat.le_refl _)
+  rw [zero,Rat.zero_mul,Rat.add_zero,mass_total s hs g,Rat.one_mul] at last
+  rwa [grid_eq s hs g]
+end A156.G2.ClipBridge.Pop
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Beyond
+open A156.G2.Thinning
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass
+def scale : Nat:=2^320
+def slack : Nat:=2^75
+def room : Nat:=128 * B1.Y1 - B1.N * 36
+def stepSize (q : Nat):=q * (B1.Y1 - 36)
+def down : Nat→ Nat
+ | 0=>scale / room + 1
+ | k+1 =>
+  let q:=128 - (k+1)
+  (B1.N-q)*36*down k / stepSize q + 1
+def aux (q : Nat):=if q ≤ 14 then 0 else down (128-q)
+def fee (q : Nat) : Nat:=if 128 ≤ q then scale else 0
+theorem base : (B1.N-14)*36*aux 15 ≤ slack:=by decide +kernel
+theorem rim {q : Nat} (h : 15 ≤ q) (k : q < 128) :
+    (B1.N-q)*36*aux (q+1) ≤ stepSize q * aux q:=by
+  have pp : 0 < stepSize q:=Nat.mul_pos (by omega) (by decide)
+  rw [aux, if_neg (by omega : ¬q+1 ≤ 14), aux, if_neg (by omega : ¬q ≤ 14),
+    show 128-q=128-(q+1)+1 by omega,down]
+  rw [show 128-(128-(q+1)+1)=q by omega]
+  exact Nat.le_of_lt (Nat.lt_mul_div_succ _ pp)
+theorem far {q : Nat} (h : 128 ≤ q) (u : q ≤ B1.N) :
+    scale + (B1.N-q)*36*aux (q+1) ≤ stepSize q * aux q:=by
+  have pos : 0 < room:=by decide
+  have first : scale ≤ room * down 0:=Nat.le_of_lt (Nat.lt_mul_div_succ scale pos)
+  have second : room + (B1.N-q)*36 ≤ stepSize q:=by
+    unfold room stepSize B1.Y1 B1.N
+    unfold B1.N at u
+    omega
+  have step:=Nat.mul_le_mul_right (down 0) second
+  rw [Nat.add_mul] at step
+  rw [aux, if_neg (by omega : ¬q+1 ≤ 14), Nat.sub_eq_zero_of_le (by omega : 128 ≤ q+1),
+    aux,if_neg (by omega : ¬q ≤ 14),Nat.sub_eq_zero_of_le h]
+  exact Nat.le_trans (Nat.add_le_add_right first _) step
+theorem certificate (q : Nat) (hq : q ≤ B1.N) :
+   fee q + (B1.N-q)*36*aux (q+1) ≤ slack + stepSize q * aux q:=by
+ by_cases big : 128 ≤ q
+ · rw [fee,if_pos big]
+   exact Nat.le_trans (far big hq) (Nat.le_add_left _ _)
+ rw [fee,if_neg big,Nat.zero_add]
+ by_cases small : q ≤ 14
+ · by_cases hit : q=14
+   · subst q
+     exact Nat.le_trans base (Nat.le_add_right _ _)
+   · rw [aux, if_pos (by omega : q+1 ≤ 14), Nat.mul_zero]
+     exact Nat.zero_le _
+ · exact Nat.le_trans (rim (by omega) (by omega)) (Nat.le_add_left _ _)
+theorem slots (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) (q : Nat) (hq : q ≤ B1.N) :
+  fee q + (B1.N-q)*g.slot*aux (q+1) ≤ slack + q*(s-g.slot)*aux q:=by
+ have maxw : g.slot ≤ 36:=by cases g <;> decide
+ have le : B1.Y1-36 ≤ s-g.slot:=by omega
+ have r:=Nat.mul_le_mul_right (aux (q+1)) (Nat.mul_le_mul_left (B1.N-q) maxw)
+ have l:=Nat.mul_le_mul_right (aux q) (Nat.mul_le_mul_left q le)
+ exact Nat.le_trans (Nat.add_le_add_left r _)
+  (Nat.le_trans (certificate q hq) (Nat.add_le_add_left l _))
+end A156.G2.ClipBridge.Pop.Beyond
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Beyond
+open A156.G2.Thinning
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass
+theorem cash (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  Cert s g (fun q ↦ (fee q : Rat)) (slack : Rat) (fun q ↦ (aux q : Rat)):=by
+ intro q hq
+ have h:=Rat.natCast_le_natCast.mpr (slots s hs g q hq)
+ simp only [Rat.natCast_add,Rat.natCast_mul] at h
+ exact h
+theorem tail_avg (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  average s g.slot B1.N (fun q ↦ (fee q : Rat)) =
+   (1 - total (mass s g) 128) * (scale : Rat):=by
+ have k : 128 ≤ B1.N+1:=by decide
+ have endFee (q : Nat) (hq : 128 ≤ q) : fee q=fee 128:=by
+  rw [fee,if_pos hq,fee,if_pos (Nat.le_refl _)]
+ have start : total (fun q ↦ mass s g q * (fee q : Rat)) 128=0:=by
+  apply vanishes
+  intro q hq
+  rw [fee,if_neg (Nat.not_le.mpr hq),show ((0 : Nat) : Rat)=0 by rfl,Rat.mul_zero]
+ rw [grid_eq s hs,plateau _ _ k (mass_total s hs g)
+   (fun q h ↦ congrArg Nat.cast (endFee q h)),
+  capped,start,Rat.zero_add,fee,if_pos (Nat.le_refl _)]
+theorem omitted (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  1 - total (mass s g) 128 ≤ 1 / 2^245:=by
+ have h:=certified hs (cash s hs g)
+ rw [tail_avg s hs g] at h
+ apply Rat.le_of_mul_le_mul_right _ (show (0 : Rat) < (scale : Rat) by decide +kernel)
+ exact Rat.le_trans h (by decide +kernel)
+def remainder (s : Nat) (g : Owner):=factor g * (1 - total (mass s g) 128)
+theorem remainder_nn (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+   0 ≤ remainder s g:=by
+ have h := prefix_le_one _ (B1.N+1) 128 (by decide)
+   (mass_total s hs g) (mass_nn_at s hs g)
+ exact Rat.mul_nonneg (factor_nn g) ((Rat.le_iff_sub_nonneg _ _).mp h)
+theorem all_owners (s : Nat) (hs : B1.Y1 ≤ s) :
+  full (remainder s) ≤ 1 / 2^134:=by
+ have step : ∀ g,remainder s g ≤ factor g * (1 / 2^245) :=
+  fun g ↦ Rat.mul_le_mul_of_nonneg_left (omitted s hs g) (factor_nn g)
+ exact Rat.le_trans (full_mono step) (by decide +kernel)
+end A156.G2.ClipBridge.Pop.Beyond
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Beyond
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipTail
+def through127 : Cost:=fun s g ↦
+ factor g * spanSum (fun q ↦ mass s g q * (localMean g q - localMean g 28)) 29 128
+theorem excess_nn (g : Owner) {q : Nat} (hq : 28 ≤ q) :
+    0 ≤ localMean g q - localMean g 28:=by
+  have h:=nonnegQ_of_zero_rising (excess_zero g (by decide)) (excess_rising g) q
+  rw [excessAt,directCapMean_plateau 28 (canonical g) hq,canonical,
+    cap_agrees (Nat.le_refl 28)] at h
+  exact h
+theorem zero_span (a b : Nat) : spanSum (fun _ ↦ (0 : Rat)) a b=0 :=
+ vanishes (fun _ _ ↦ rfl)
+theorem trunc_le (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  through127 s g ≤ exactTail s g:=by
+ let f:=fun q ↦ mass s g q * (localMean g q - localMean g 28)
+ have k : 128 ≤ B1.N+1:=by decide
+ have h : 0 ≤ spanSum f 128 (B1.N+1):=by
+  rw [← zero_span 128 (B1.N+1)]
+  apply span_le
+  intro q hq _
+  exact Rat.mul_nonneg (mass_nn_at s hs g q) (excess_nn g (by omega))
+ apply Rat.mul_le_mul_of_nonneg_left _ (factor_nn g)
+ rw [tail,span_add (by decide : 29 ≤ 128) k]
+ have z : spanSum f 29 128 + 0 ≤ spanSum f 29 128 + spanSum f 128 (B1.N+1) :=
+  Rat.add_le_add_left.mpr h
+ rw [Rat.add_zero] at z
+ exact z
+theorem trunc_ge (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+   exactTail s g ≤ through127 s g + remainder s g:=by
+ have k : 128 ≤ B1.N+1:=by decide
+ have head := to_finite (mass s g) (localMean g) (by decide : 29 ≤ 128) k
+   (mass_total s hs g) (fun q _ _ ↦ mass_nn_at s hs g q)
+   (fun q _ _ ↦ direct_le_one (canonical g) q)
+ have price : 1 - localMean g 28 ≤ 1:=by
+   have h : 0 ≤ localMean g 28:=direct_nonneg (canonical g) _
+   grind
+ have cap:=Rat.mul_le_mul_of_nonneg_left price (remainder_nn s hs g)
+ unfold remainder at cap
+ rw [Rat.mul_one] at cap
+ have out:=Rat.mul_le_mul_of_nonneg_left head (factor_nn g)
+ unfold Candidate.Scheme.A156.ClipTail.upper at out
+ rw [Rat.mul_add,← Rat.mul_assoc] at out
+ exact Rat.le_trans out (Rat.add_le_add_left.mpr cap)
+theorem grid_error (s : Nat) (hs : B1.Y1 ≤ s) :
+  full (through127 s) ≤ full (exactTail s) ∧
+  full (exactTail s) ≤ full (through127 s) + 1 / 2^134:=by
+ refine ⟨full_mono (trunc_le s hs),?_⟩
+ have h:=full_mono (trunc_ge s hs)
+ have add (f g : Row) : full (fun i ↦ f i + g i)=full f + full g:=by
+  unfold full bill
+  grind
+ rw [add] at h
+ exact Rat.le_trans h (Rat.add_le_add_left.mpr (all_owners s hs))
+theorem tail_from_99 (h : full (through127 B1.Y1) ≤ Frozen.loss - 1 / 2^134) :
+  ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   highCharge y E ≤ Frozen.loss:=by
+ apply tail_from_grid
+ exact Rat.le_trans (grid_error _ (Nat.le_refl _)).2 (by grind)
+theorem three_grid_checks
+  (mean : Grid exactMean Frozen.capMean) (margin : Grid exactMargin marginLimit)
+  (high : full (through127 B1.Y1) ≤ Frozen.loss - 1 / 2^134) :
+  DirectClipInputsAtFullN frozenBooks B1.Y1 Frozen.loss :=
+ ⟨loss_nonneg,mean_from_grid mean,margin_from_grid margin,tail_from_99 high⟩
+end A156.G2.ClipBridge.Pop.Beyond
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.ShortTail
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipTail
+def cost (s : Nat) (g : Owner) (q : Nat):=mass s g q * localMean g q
+def diff (s : Nat) (g : Owner) (q : Nat):=mass s g q * (localMean g q - localMean g 28)
+def Fits (k r : Nat) (g : Owner) :=
+ 46 ≤ k∧(r+1)*B1.N*g.slot ≤ r*(k+1-46)*(B1.Y1-g.slot)
+theorem step {s : Nat} (hs : B1.Y1 ≤ s) (g : Owner) {q k r : Nat} (h : Fits k r g)
+    (lo : k ≤ q) (hi : q ≤ B1.N) :
+    ((r : Rat)+1) * cost s g (q+1) ≤ (r : Rat) * cost s g q:=by
+  have hk:=h.1
+  have hw : g.slot < B1.Y1:=by cases g <;> decide
+  have ha : (0 : Rat) < ((q+1-46 : Nat) : Rat):=Rat.natCast_pos.mpr (by omega)
+  have hc : (0 : Rat) < ((s-g.slot : Nat) : Rat):=Rat.natCast_pos.mpr (by omega)
+  have b:=pmf_balance B1.N g.slot s q (Nat.lt_of_lt_of_le y1_pos hs)
+    (Nat.le_trans (slot_small g) hs) hi
+  rw [Rat.mul_assoc] at b
+  have grow:=Deletion.growth (canonical g) q
+  rw [← show ((46 : Nat) : Rat)=46 by rfl,← cast_diff (by omega : 46 ≤ q+1)] at grow
+  exact Deletion.contract (mass_nn_at s hs g q) (mass_nn_at s hs g (q+1))
+    (direct_nonneg (canonical g) q) Rat.natCast_nonneg ha hc grow b
+    (Deletion.gap_rat lo hs h.2)
+theorem running (f : Nat→ Rat) (c : Rat) (k n : Nat)
+  (h : ∀ q,k ≤ q→ q < k+n→ (c+1) * f (q+1) ≤ c * f q) :
+  total (fun i ↦ f (k+1+i)) n + c * f (k+n) ≤ c * f k:=by
+ induction n with
+ | zero=>rw [total,Nat.add_zero,Rat.zero_add]; exact Rat.le_refl
+ | succ n ih =>
+  have prev:=ih (fun q l u ↦ h q l (by omega))
+  have next:=h (k+n) (by omega) (by omega)
+  rw [total,show k+1+n=k+n+1 by omega,Nat.add_succ]
+  grind
+theorem remaining {s : Nat} (hs : B1.Y1 ≤ s) (g : Owner) {k r : Nat} (h : Fits k r g)
+    (hi : k ≤ B1.N) :
+    spanSum (cost s g) (k+1) (B1.N+1) ≤ (r : Rat) * cost s g k:=by
+  let n:=B1.N+1-(k+1)
+  have endpt : k+n=B1.N:=by unfold n; omega
+  have a:=running (cost s g) (r : Rat) k n (fun q l u ↦ step hs g h l (by omega))
+  have nn : 0 ≤ (r : Rat) * cost s g (k+n) :=
+    Rat.mul_nonneg Rat.natCast_nonneg
+      (Rat.mul_nonneg (mass_nn_at s hs g _) (direct_nonneg (canonical g) _))
+  have b:=(Rat.add_le_add_left (c:=total (fun i ↦ cost s g (k+1+i)) n)).mpr nn
+  rw [Rat.add_zero] at b
+  exact Rat.le_trans b a
+def explicitSum (s : Nat) (g : Owner) (k : Nat):=spanSum (diff s g) 29 (k+1)
+def cover (s : Nat) (g : Owner) (k r : Nat) :=
+ factor g * (explicitSum s g k + (r : Rat) * cost s g k)
+theorem bounded {s : Nat} (hs : B1.Y1 ≤ s) (g : Owner) {k r : Nat}
+    (h : Fits k r g) (hi : k ≤ B1.N) :
+    exactTail s g ≤ cover s g k r:=by
+  have lo:=h.1
+  have cmp : spanSum (diff s g) (k+1) (B1.N+1) ≤ spanSum (cost s g) (k+1) (B1.N+1):=by
+    apply span_le
+    intro q _ _
+    have nn : 0 ≤ localMean g 28:=direct_nonneg (canonical g) _
+    exact Rat.mul_le_mul_of_nonneg_left (show localMean g q - localMean g 28 ≤ localMean g q
+      by grind) (mass_nn_at s hs g q)
+  change factor g * spanSum (diff s g) 29 (B1.N+1) ≤ _
+  rw [span_add (by omega : 29 ≤ k+1) (by omega : k+1 ≤ B1.N+1)]
+  exact Rat.mul_le_mul_of_nonneg_left
+    (Rat.add_le_add_left.mpr (Rat.le_trans cmp (remaining hs g h hi))) (factor_nn g)
+def multiplier : Owner→ Nat
+ | .u16=>2
+ | .u32=>2
+ | .u64=>3
+theorem fit64 (g : Owner) : Fits 64 (multiplier g) g:=by
+ unfold Fits
+ cases g <;> decide +kernel
+theorem fit74 (g : Owner) : Fits 74 1 g:=by
+ unfold Fits
+ cases g <;> decide +kernel
+def at64 : Cost:=fun s g ↦ cover s g 64 (multiplier g)
+def at74 : Cost:=fun s g ↦ cover s g 74 1
+theorem bound64 (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  exactTail s g ≤ at64 s g :=
+ bounded hs g (fit64 g) (by decide)
+theorem bound74 (s : Nat) (hs : B1.Y1 ≤ s) (g : Owner) :
+  exactTail s g ≤ at74 s g :=
+ bounded hs g (fit74 g) (by decide)
+theorem grid (h : Grid at64 Frozen.loss∨Grid at74 Frozen.loss) : Grid exactTail Frozen.loss:=by
+ rcases h with h | h
+ · exact Rat.le_trans (full_mono (bound64 _ (Nat.le_refl _))) h
+ · exact Rat.le_trans (full_mono (bound74 _ (Nat.le_refl _))) h
+theorem field (h : Grid at64 Frozen.loss∨Grid at74 Frozen.loss) :
+  ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
+   highCharge y E ≤ Frozen.loss :=
+ tail_from_grid (grid h)
+end A156.G2.ClipBridge.Pop.ShortTail
+end
+end
+section
+abbrev Candidate.Scheme.Evo.Gdaf478447404fdfb057e348d95a354192e3d6ab357512a19c1855463e973c970 : Prop:=(
+ (∀ s : Nat,A156.G2.Thinning.B1.Y1 ≤ s→ ∀ g : A156.C4.Owner,
+   A156.G2.ClipBridge.Pop.exactTail s g ≤ A156.G2.ClipBridge.Pop.ShortTail.at64 s g ∧
+   A156.G2.ClipBridge.Pop.exactTail s g ≤ A156.G2.ClipBridge.Pop.ShortTail.at74 s g) ∧
+  ((A156.G2.ClipBridge.Pop.Grid A156.G2.ClipBridge.Pop.ShortTail.at64 A156.Frozen.loss ∨
+   A156.G2.ClipBridge.Pop.Grid A156.G2.ClipBridge.Pop.ShortTail.at74 A156.Frozen.loss)→
+   ∀ (y : A156.Sampling.Target) (E : List A156.Sampling.Position),E.Nodup→
+    A156.G2.Thinning.B1.Y1 ≤ A156.Tail.retained E→
+     A156.G2.ClipBridge.highCharge y E ≤ A156.Frozen.loss)
+)
+end
+section
+theorem Candidate.Scheme.Evo.Rd043460aaaac4b9a4bd73421e08462ca0c14cf986a1ab73fd7547df3aebe7604 : Candidate.Scheme.Evo.Gdaf478447404fdfb057e348d95a354192e3d6ab357512a19c1855463e973c970 :=
+ show (
+ (∀ s : Nat,A156.G2.Thinning.B1.Y1 ≤ s→ ∀ g : A156.C4.Owner,
+   A156.G2.ClipBridge.Pop.exactTail s g ≤ A156.G2.ClipBridge.Pop.ShortTail.at64 s g ∧
+   A156.G2.ClipBridge.Pop.exactTail s g ≤ A156.G2.ClipBridge.Pop.ShortTail.at74 s g) ∧
+  ((A156.G2.ClipBridge.Pop.Grid A156.G2.ClipBridge.Pop.ShortTail.at64 A156.Frozen.loss ∨
+   A156.G2.ClipBridge.Pop.Grid A156.G2.ClipBridge.Pop.ShortTail.at74 A156.Frozen.loss)→
+   ∀ (y : A156.Sampling.Target) (E : List A156.Sampling.Position),E.Nodup→
+    A156.G2.Thinning.B1.Y1 ≤ A156.Tail.retained E→
+     A156.G2.ClipBridge.highCharge y E ≤ A156.Frozen.loss)
+) from (
+ ⟨fun s hs g ↦ ⟨A156.G2.ClipBridge.Pop.ShortTail.bound64 s hs g,
+   A156.G2.ClipBridge.Pop.ShortTail.bound74 s hs g⟩,
+  A156.G2.ClipBridge.Pop.ShortTail.field⟩
+)
+end
+section
+theorem Candidate.Scheme.Evo.R4ef639e9afbabb5c01802bb5006b3ba3233621cafe7bf1cc7efa6252f1c68900 : Candidate.Scheme.Evo.Gdaf478447404fdfb057e348d95a354192e3d6ab357512a19c1855463e973c970 :=
+ @Candidate.Scheme.Evo.Rd043460aaaac4b9a4bd73421e08462ca0c14cf986a1ab73fd7547df3aebe7604
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Weights
+open A156.G2.Thinning
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass
+def seed : Owner→ Nat
+ | .u16=>0x3d81e4a252a883d4b8148bf3dc7ce50085836302927af85cfe77d269251fd4526222d29f08f12
+ | .u32=>0x8c304a3c237647c8be0bf956200286a3eb34abd1baf6804f6a1cfcd68d5b98a3171f427ef75b
+ | .u64=>0xd86318e30b644d0ce9254a8cb7679430af166ff2b0867fdbcdbf6ea220f5239c0e58c335d56
+def num (g : Owner) (q : Nat):=(B1.N-q)*g.slot
+def den (g : Owner) (q : Nat):=(q+1)*(B1.Y1-g.slot)
+def sweep (g : Owner) (extra : Nat) : Nat→ Nat × Nat
+ | 0=>(seed g,0)
+ | q+1 =>
+  let z:=sweep g extra q
+  (num g q * z.1 / den g q + extra,z.2 + z.1)
+theorem norm (g : Owner) : Beyond.scale ≤ (sweep g 0 128).2:=by
+ cases g <;> decide +kernel
+theorem budget (g : Owner) : (sweep g 1 128).2 ≤ Beyond.scale + 2^21:=by
+ cases g <;> decide +kernel
+theorem positive (g : Owner) (q : Nat) : 0 < den g q :=
+ Nat.mul_pos (Nat.succ_pos _) (by cases g <;> decide)
+theorem balance (g : Owner) (q : Nat) (hq : q ≤ B1.N) :
+  mass B1.Y1 g q * (num g q : Rat)=mass B1.Y1 g (q+1) * (den g q : Rat):=by
+ unfold num den
+ simp only [Rat.natCast_mul,← Rat.mul_assoc]
+ exact pmf_balance B1.N g.slot B1.Y1 q y1_pos (slot_small g) hq
+theorem down (g : Owner) (q : Nat) :
+  ((sweep g 0 (q+1)).1 : Rat) * (den g q : Rat) ≤
+   ((sweep g 0 q).1 : Rat) * (num g q : Rat):=by
+ rw [← Rat.natCast_mul,← Rat.natCast_mul]
+ apply Rat.natCast_le_natCast.mpr
+ rw [sweep,Nat.mul_comm (sweep g 0 q).1]
+ exact Nat.div_mul_le_self _ _
+theorem up (g : Owner) (q : Nat) :
+  ((sweep g 1 q).1 : Rat) * (num g q : Rat) ≤
+   ((sweep g 1 (q+1)).1 : Rat) * (den g q : Rat):=by
+ rw [← Rat.natCast_mul,← Rat.natCast_mul]
+ apply Rat.natCast_le_natCast.mpr
+ rw [sweep,Nat.mul_comm (sweep g 1 q).1,Nat.mul_comm _ (den g q)]
+ exact Nat.le_of_lt (Nat.lt_mul_div_succ _ (positive g q))
+theorem initial_lower (g : Owner) (q : Nat) (hq : q ≤ B1.N+1) :
+  ((sweep g 0 q).1 : Rat) * mass B1.Y1 g 0 ≤ (seed g : Rat) * mass B1.Y1 g q:=by
+ induction q with
+ | zero=>exact Rat.le_refl
+ | succ q ih =>
+  have h:=ih (by omega)
+  have b:=balance g q (by omega)
+  have d:=Rat.mul_le_mul_of_nonneg_right (down g q) (nn_mass g 0)
+  have step:=Rat.mul_le_mul_of_nonneg_right h (Rat.natCast_nonneg (a:=num g q))
+  apply Rat.le_of_mul_le_mul_right _ (Rat.natCast_pos.mpr (positive g q))
+  rw [Rat.mul_assoc (seed g : Rat),← b,← Rat.mul_assoc (seed g : Rat)]
+  have flip (x y z : Rat) : x * y * z=x * z * y:=by
+   rw [Rat.mul_assoc,Rat.mul_comm y z,← Rat.mul_assoc]
+  rw [flip _ _ (mass B1.Y1 g 0),flip _ (num g q : Rat) (mass B1.Y1 g 0)] at d
+  exact Rat.le_trans d step
+theorem lower_sum (g : Owner) (q : Nat) (hq : q ≤ B1.N+1) :
+   ((sweep g 0 q).2 : Rat) * mass B1.Y1 g 0 ≤
+     (seed g : Rat) * total (mass B1.Y1 g) q:=by
+ induction q with
+ | zero =>
+   change ((0 : Nat) : Rat) * _ ≤ _ * 0
+   rw [show ((0 : Nat) : Rat)=0 by rfl,Rat.zero_mul,Rat.mul_zero]
+   exact Rat.le_refl
+ | succ q ih =>
+   change (((sweep g 0 q).2 + (sweep g 0 q).1 : Nat) : Rat) * _ ≤ _
+   rw [total,Rat.natCast_add,Rat.add_mul,Rat.mul_add]
+   exact Rat.le_trans (Rat.add_le_add_right.mpr (ih (by omega)))
+     (Rat.add_le_add_left.mpr (initial_lower g q (by omega)))
+theorem initial_upper (g : Owner) :
+  (Beyond.scale : Rat) * mass B1.Y1 g 0 ≤ (seed g : Rat):=by
+ have h : 128 ≤ B1.N+1:=by decide
+ have lo:=Rat.mul_le_mul_of_nonneg_right (Rat.natCast_le_natCast.mpr (norm g)) (nn_mass g 0)
+ have hi:=Rat.mul_le_mul_of_nonneg_left
+  (prefix_le_one _ _ _ h (unit_mass g) (nn_mass g)) (Rat.natCast_nonneg (a:=seed g))
+ rw [Rat.mul_one] at hi
+ exact Rat.le_trans lo (Rat.le_trans (lower_sum g 128 h) hi)
+theorem scaled_le (g : Owner) (q : Nat) (hq : q ≤ B1.N+1) :
+  (Beyond.scale : Rat) * mass B1.Y1 g q ≤ ((sweep g 1 q).1 : Rat):=by
+ induction q with
+ | zero=>exact initial_upper g
+ | succ q ih =>
+  have b:=balance g q (by omega)
+  apply Rat.le_of_mul_le_mul_right _ (Rat.natCast_pos.mpr (positive g q))
+  rw [Rat.mul_assoc,← b,← Rat.mul_assoc]
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_right (ih (by omega)) Rat.natCast_nonneg) (up g q)
+def rate (g : Owner) (q : Nat):=((sweep g 1 q).1 : Rat) / (Beyond.scale : Rat)
+theorem scale_pos : (0 : Rat) < (Beyond.scale : Rat):=by decide +kernel
+theorem unscale (x : Rat) : x / (Beyond.scale : Rat) * (Beyond.scale : Rat)=x:=by
+ rw [Rat.div_def,Rat.mul_assoc,Rat.inv_mul_cancel _ (Rat.ne_of_gt scale_pos),Rat.mul_one]
+theorem mass_le (g : Owner) (q : Nat) (hq : q ≤ B1.N+1) :
+  mass B1.Y1 g q ≤ rate g q:=by
+ apply Rat.le_of_mul_le_mul_right _ scale_pos
+ rw [rate,unscale,Rat.mul_comm]
+ exact scaled_le g q hq
+theorem rate_nn (g : Owner) (q : Nat) : 0 ≤ rate g q:=by
+ apply Rat.le_of_mul_le_mul_right _ scale_pos
+ rw [rate,unscale,Rat.zero_mul]
+ exact Rat.natCast_nonneg
+theorem sum_rate (g : Owner) (q : Nat) :
+  total (rate g) q * (Beyond.scale : Rat)=((sweep g 1 q).2 : Rat):=by
+ induction q with
+ | zero=>rw [total,Rat.zero_mul]; rfl
+ | succ q ih =>
+  rw [total,Rat.add_mul,ih,rate,unscale,← Rat.natCast_add]
+  rfl
+theorem total_upper (g : Owner) : total (rate g) 128 ≤ 1 + 1 / 2^299:=by
+ apply Rat.le_of_mul_le_mul_right _ scale_pos
+ rw [sum_rate]
+ exact Rat.le_trans (Rat.natCast_le_natCast.mpr (budget g)) (by decide +kernel)
+theorem combine {x y a b c : Rat} (top : x ≤ 1 + a) (bot : 1 - y ≤ b)
+    (gap : a + b ≤ c) : x - y ≤ c:=by grind
+theorem error (g : Owner) :
+  total (fun q ↦ rate g q - mass B1.Y1 g q) 128 ≤ 1 / 2^244:=by
+ have sub (f h : Nat→ Rat) (n : Nat) :
+   total (fun q ↦ f q - h q) n=total f n - total h n:=by
+  induction n with
+  | zero=>rw [total,total,total,Rat.sub_self]
+  | succ n ih=>rw [total,total,total,ih]; grind
+ rw [sub]
+ have a:=total_upper g
+ have b:=Beyond.omitted _ (Nat.le_refl _) g
+ have c : (1 / 2^299 : Rat) + 1 / 2^245 ≤ 1 / 2^244:=by decide +kernel
+ exact combine a b c
+end A156.G2.ClipBridge.Pop.Weights
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Weights
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
+theorem prefix_gap (g : Owner) (n : Nat) (hn : n ≤ 128) :
+  total (rate g) n - total (mass B1.Y1 g) n ≤ 1 / 2^244:=by
+ let d:=fun q ↦ rate g q - mass B1.Y1 g q
+ have zero : spanSum (fun _ ↦ (0 : Rat)) n 128=0:=Beyond.zero_span n 128
+ have pos : 0 ≤ spanSum d n 128:=by
+  rw [← zero]
+  exact span_le (fun q _ h ↦ (Rat.le_iff_sub_nonneg _ _).mp (mass_le g q
+   (Nat.le_trans (Nat.le_of_lt h) (by decide))))
+ have le : total d n ≤ total d 128:=by
+  have rhs : total d n + 0 ≤ total d n + spanSum d n 128:=Rat.add_le_add_left.mpr pos
+  rw [Rat.add_zero] at rhs
+  rw [Candidate.Scheme.A156.ClipMass.split hn d]
+  exact rhs
+ have diff (f h : Nat→ Rat) (k : Nat) :
+   total (fun q ↦ f q - h q) k=total f k - total h k:=by
+  induction k with
+  | zero=>rw [total,total,total,Rat.sub_self]
+  | succ k ih=>rw [total,total,total,ih]; grind
+ rw [← diff]
+ exact Rat.le_trans le (error g)
+def last (g : Owner):=Beyond.scale + 2^76 - (sweep g 1 28).2
+def stop (g : Owner):=(last g : Rat) / (Beyond.scale : Rat)
+theorem last_eq (g : Owner) :
+  (last g : Rat) + ((sweep g 1 28).2 : Rat)=(Beyond.scale : Rat) + ((2^76 : Nat) : Rat):=by
+ rw [← Rat.natCast_add,← Rat.natCast_add]
+ exact congrArg Nat.cast (show last g + (sweep g 1 28).2=Beyond.scale + 2^76 by
+  cases g <;> decide +kernel)
+theorem scale_eps : (1 / 2^244 : Rat) * (Beyond.scale : Rat)=((2^76 : Nat) : Rat):=by
+ decide +kernel
+theorem reserve (g : Owner) : stop g + total (rate g) 28=1 + 1 / 2^244:=by
+ have eq : (stop g + total (rate g) 28) * (Beyond.scale : Rat) =
+   (1 + 1/2^244) * (Beyond.scale : Rat):=by
+  rw [Rat.add_mul,Rat.add_mul,stop,unscale,sum_rate,last_eq,Rat.one_mul,scale_eps]
+ have weak {x y : Rat} (h : x=y) : x ≤ y:=h ▸ Rat.le_refl
+ exact Rat.le_antisymm (Rat.le_of_mul_le_mul_right (weak eq) scale_pos)
+  (Rat.le_of_mul_le_mul_right (weak eq.symm) scale_pos)
+theorem residual_upper (g : Owner) :
+   1 - total (mass B1.Y1 g) 28 ≤ stop g:=by
+ have aux {x y t e : Rat} (h : x - y ≤ e) (k : t + x=1 + e) : 1 - y ≤ t:=by
+   grind
+ exact aux (prefix_gap g 28 (by decide)) (reserve g)
+theorem stop_nonneg (g : Owner) : 0 ≤ stop g :=
+ Rat.le_trans ((Rat.le_iff_sub_nonneg _ _).mp (prefix_le_one _ _ _ (by decide)
+   (unit_mass g) (nn_mass g))) (residual_upper g)
+def clip (g : Owner) (f : Nat→ Rat) :=
+ spanSum (fun q ↦ rate g q * f q) 1 28 + stop g * f 28
+def tail (g : Owner) (f : Nat→ Rat) :=
+ spanSum (fun q ↦ rate g q * f q) 29 128
+theorem product {x y a b : Rat} (h : x ≤ y) (nn : 0 ≤ a) (ny : 0 ≤ y) (e : a ≤ b) :
+    x * a ≤ y * b :=
+  Rat.le_trans (Rat.mul_le_mul_of_nonneg_right h nn) (Rat.mul_le_mul_of_nonneg_left e ny)
+theorem clip_le (g : Owner) (f u : Nat→ Rat)
+   (nn : ∀ q,1 ≤ q→ q ≤ 28→ 0 ≤ f q)
+   (b : ∀ q,1 ≤ q→ q ≤ 28→ f q ≤ u q) : row (mass B1.Y1 g) f ≤ clip g u:=by
+ apply rat_add_le_add
+ · exact span_le (fun q a c ↦ product (mass_le g q
+       (Nat.le_trans (Nat.le_of_lt c) (by decide))) (nn q a (Nat.le_of_lt c))
+       (rate_nn g q) (b q a (Nat.le_of_lt c)))
+ · exact product (residual_upper g) (nn 28 (by decide) (by decide))
+     (stop_nonneg g) (b 28 (by decide) (by decide))
+theorem mean_upper (g : Owner) (u : Nat→ Rat)
+  (b : ∀ q,1 ≤ q→ q ≤ 28→ localMean g q ≤ u q) :
+  exactMean B1.Y1 g ≤ factor g * clip g u :=
+ Rat.mul_le_mul_of_nonneg_left (clip_le g _ u
+  (fun q _ _ ↦ direct_nonneg (canonical g) q) b) (factor_nn g)
+theorem nonneg_price (g : Owner) (q : Nat) (hq : q ≤ 28) : 0 ≤ localPrice g q:=by
+ rw [localPrice,← margin_split (rep g) q hq]
+ exact ellDirectCapMean_nonneg 28 frozen_margin_pos _ (canonical g) q
+theorem margin_upper (g : Owner) (u : Nat→ Rat)
+  (b : ∀ q,1 ≤ q→ q ≤ 28→ localPrice g q ≤ u q) :
+  exactMargin B1.Y1 g ≤ clip g u :=
+ clip_le g _ u (fun q _ h ↦ nonneg_price g q h) b
+theorem tail_upper (g : Owner) (u : Nat→ Rat)
+  (b : ∀ q,29 ≤ q→ q < 128→ localMean g q - localMean g 28 ≤ u q) :
+  Beyond.through127 B1.Y1 g ≤ factor g * tail g u:=by
+ apply Rat.mul_le_mul_of_nonneg_left _ (factor_nn g)
+ exact span_le (fun q a c ↦ product (mass_le g q
+  (Nat.le_trans (Nat.le_of_lt c) (by decide)))
+  (Beyond.excess_nn g (by omega)) (rate_nn g q) (b q a c))
+structure Bounds (m p t : Owner→ Nat→ Rat) : Prop where
+ mean : ∀ g q,1 ≤ q→ q ≤ 28→ localMean g q ≤ m g q
+ margin : ∀ g q,1 ≤ q→ q ≤ 28→ localPrice g q ≤ p g q
+ excess : ∀ g q,29 ≤ q→ q < 128→ localMean g q - localMean g 28 ≤ t g q
+structure Paid (m p t : Owner→ Nat→ Rat) : Prop where
+ mean : full (fun g ↦ factor g * clip g (m g)) ≤ Frozen.capMean
+ margin : full (fun g ↦ clip g (p g)) ≤ marginLimit
+ excess : full (fun g ↦ factor g * tail g (t g)) ≤ Frozen.loss - 1 / 2^134
+theorem rounded {m p t : Owner→ Nat→ Rat} (h : Bounds m p t) (b : Paid m p t) :
+    DirectClipInputsAtFullN frozenBooks B1.Y1 Frozen.loss :=
+  Beyond.three_grid_checks
+    (Rat.le_trans (full_mono (fun g ↦ mean_upper g _ (h.mean g))) b.mean)
+    (Rat.le_trans (full_mono (fun g ↦ margin_upper g _ (h.margin g))) b.margin)
+    (Rat.le_trans (full_mono (fun g ↦ tail_upper g _ (h.excess g))) b.excess)
+end A156.G2.ClipBridge.Pop.Weights
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Weights
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
+abbrev Table:=Owner→ Nat→ Nat
+def value (x : Nat):=(x : Rat) / (Beyond.scale : Rat)
+def values (m : Table) (g : Owner) (q : Nat):=value (m g q)
+def coeff (g : Owner) (q : Nat):=(sweep g 1 q).1
+def dot (a f : Nat→ Nat) (off : Nat) : Nat→ Nat
+ | 0=>0
+ | n+1=>dot a f off n + a (off+n) * f (off+n)
+def prefixInt (m : Table) (g : Owner) :=
+ dot (coeff g) (m g) 1 27 + last g * m g 28
+def excessInt (m : Table) (g : Owner):=dot (coeff g) (m g) 29 99
+def census (h : Owner→ Nat) : Nat :=
+ Owner.u16.fullPos * h .u16 + Owner.u32.fullPos * h .u32 + Owner.u64.fullPos * h .u64
+def weighted (h : Owner→ Nat) (g : Owner):=C4.zNum * g.slot * h g
+def meanTotal (m : Table):=census (weighted (prefixInt m))
+def marginTotal (m : Table):=census (prefixInt m)
+def excessTotal (t : Table):=census (weighted (excessInt t))
+def plainUnit : Rat:=(Beyond.scale : Rat)⁻¹ * (Beyond.scale : Rat)⁻¹
+def ownerUnit : Rat:=(((2^22 * C4.Y0 : Nat) : Rat)⁻¹) * plainUnit
+theorem mul_value (x y : Nat) :
+  value x * value y=((x*y : Nat) : Rat) * plainUnit:=by
+ unfold value plainUnit
+ rw [Rat.div_def,Rat.div_def,Rat.natCast_mul]
+ grind
+theorem dot_eq (a f : Nat→ Nat) (off n : Nat) :
+  total (fun i ↦ value (a (off+i)) * value (f (off+i))) n =
+   (dot a f off n : Rat) * plainUnit:=by
+ induction n with
+ | zero =>
+  rw [total,dot,show ((0 : Nat) : Rat)=0 by rfl,Rat.zero_mul]
+ | succ n ih =>
+  rw [total,ih,dot,Rat.natCast_add,Rat.add_mul,mul_value]
+theorem prefix_eq (m : Table) (g : Owner) :
+  clip g (values m g)=(prefixInt m g : Rat) * plainUnit:=by
+ change total (fun i ↦ value (coeff g (1+i)) * value (m g (1+i))) 27 +
+  value (last g) * value (m g 28)=_
+ rw [dot_eq,mul_value,prefixInt,Rat.natCast_add,Rat.add_mul]
+theorem excess_eq (t : Table) (g : Owner) :
+  tail g (values t g)=(excessInt t g : Rat) * plainUnit :=
+ dot_eq (coeff g) (t g) 29 99
+theorem census_eq (h : Owner→ Nat) (c : Rat) :
+  full (fun g ↦ (h g : Rat) * c)=(census h : Rat) * c:=by
+ unfold full bill census
+ simp only [Rat.natCast_mul,Rat.natCast_add,Rat.add_mul,Rat.mul_assoc]
+theorem weight_eq (g : Owner) : factor g =
+  ((C4.zNum*g.slot : Nat) : Rat) * ((2^22*C4.Y0 : Nat) : Rat)⁻¹ := by
+ cases g <;> decide +kernel
+theorem weighted_eq (h : Owner→ Nat) (g : Owner) :
+  factor g * ((h g : Rat) * plainUnit)=(weighted h g : Rat) * ownerUnit:=by
+ rw [weighted,ownerUnit,Rat.natCast_mul,weight_eq]
+ grind
+theorem mean_eq (m : Table) :
+  full (fun g ↦ factor g * clip g (values m g))=(meanTotal m : Rat) * ownerUnit:=by
+ rw [meanTotal,← census_eq]
+ apply congrArg full
+ funext g
+ rw [prefix_eq,weighted_eq]
+theorem margin_eq (m : Table) :
+  full (fun g ↦ clip g (values m g))=(marginTotal m : Rat) * plainUnit:=by
+ rw [marginTotal,← census_eq]
+ apply congrArg full
+ funext g
+ rw [prefix_eq]
+theorem excess_eq_full (t : Table) :
+  full (fun g ↦ factor g * tail g (values t g))=(excessTotal t : Rat) * ownerUnit:=by
+ rw [excessTotal,← census_eq]
+ apply congrArg full
+ funext g
+ rw [excess_eq,weighted_eq]
+end A156.G2.ClipBridge.Pop.Weights
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Weights
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
+def meanAllowance : Nat :=
+ let r := Frozen.capMean / ownerUnit
+ r.num.toNat / r.den
+def marginAllowance : Nat :=
+ let r := marginLimit / plainUnit
+ r.num.toNat / r.den
+def excessAllowance : Nat :=
+ let r := (Frozen.loss - 1 / 2^134) / ownerUnit
+ r.num.toNat / r.den
+def ExactFloor (n : Nat) (cost bound : Rat) : Prop :=
+ (n : Rat) * cost ≤ bound∧bound < ((n+1 : Nat) : Rat) * cost
+theorem mean_floor : ExactFloor meanAllowance ownerUnit Frozen.capMean:=by
+ unfold ExactFloor
+ decide +kernel
+theorem margin_floor : ExactFloor marginAllowance plainUnit marginLimit:=by
+ unfold ExactFloor
+ decide +kernel
+theorem excess_floor : ExactFloor excessAllowance ownerUnit (Frozen.loss - 1 / 2^134):=by
+ unfold ExactFloor
+ decide +kernel
+theorem iff_bound {n : Nat} {cost bound : Rat} (h : ExactFloor n cost bound)
+    (p : 0 ≤ cost) (x : Nat) : (x : Rat) * cost ≤ bound ↔ x ≤ n:=by
+  constructor
+  · intro b
+    apply Classical.byContradiction
+    intro hn
+    have k : n+1 ≤ x:=by omega
+    have bad:=Rat.mul_le_mul_of_nonneg_right (Rat.natCast_le_natCast.mpr k) p
+    exact (Rat.not_le.mpr h.2) (Rat.le_trans bad b)
+  · intro k
+    exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_right (Rat.natCast_le_natCast.mpr k) p) h.1
+theorem mean_iff (m : Table) :
+  full (fun g ↦ factor g * clip g (values m g)) ≤ Frozen.capMean ↔
+  meanTotal m ≤ meanAllowance:=by
+ rw [mean_eq]
+ exact iff_bound mean_floor (by decide +kernel) _
+theorem margin_iff (p : Table) :
+  full (fun g ↦ clip g (values p g)) ≤ marginLimit ↔
+  marginTotal p ≤ marginAllowance:=by
+ rw [margin_eq]
+ exact iff_bound margin_floor (by decide +kernel) _
+theorem excess_iff (t : Table) :
+  full (fun g ↦ factor g * tail g (values t g)) ≤ Frozen.loss - 1 / 2^134 ↔
+  excessTotal t ≤ excessAllowance:=by
+ rw [excess_eq_full]
+ exact iff_bound excess_floor (by decide +kernel) _
+def MeanRows (m : Table) : Prop :=
+ ∀ g q,1 ≤ q→ q ≤ 28→ localMean g q ≤ values m g q
+def MarginRows (p : Table) : Prop :=
+ ∀ g q,1 ≤ q→ q ≤ 28→ localPrice g q ≤ values p g q
+def ExcessRows (t : Table) : Prop :=
+ ∀ g q,29 ≤ q→ q < 128→ localMean g q - localMean g 28 ≤ values t g q
+theorem mean_grid (m : Table) (h : MeanRows m) (pay : meanTotal m ≤ meanAllowance) :
+  Grid exactMean Frozen.capMean :=
+ Rat.le_trans (full_mono (fun g ↦ mean_upper g _ (h g))) ((mean_iff m).mpr pay)
+theorem margin_grid (p : Table) (h : MarginRows p) (pay : marginTotal p ≤ marginAllowance) :
+  Grid exactMargin marginLimit :=
+ Rat.le_trans (full_mono (fun g ↦ margin_upper g _ (h g))) ((margin_iff p).mpr pay)
+end A156.G2.ClipBridge.Pop.Weights
+end
+end
+section
+noncomputable section
+namespace A156.G2.ClipBridge.Pop.Weights
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
+def epsilon : Rat:=1 / 2^244
+def delta : Rat:=1 / (Beyond.scale : Rat)
+def roundUp (x : Rat) : Nat:=(x * (Beyond.scale : Rat)).ceil.toNat
+theorem round_interval {x : Rat} (hx : 0 ≤ x) :
+    x ≤ value (roundUp x)∧value (roundUp x) ≤ x + delta:=by
+  let y:=x * (Beyond.scale : Rat)
+  have hy : 0 ≤ y:=Rat.mul_nonneg hx Rat.natCast_nonneg
+  have c : 0 ≤ y.ceil:=Rat.intCast_le_intCast.mp (Rat.le_trans hy Rat.le_ceil)
+  have cast : (roundUp x : Rat)=(y.ceil : Rat):=by
+    unfold roundUp
+    rw [← Rat.intCast_natCast,Int.toNat_of_nonneg c]
+  constructor
+  · apply Rat.le_of_mul_le_mul_right _ scale_pos
+    rw [value,unscale,cast]
+    exact Rat.le_ceil
+  · apply Rat.le_of_mul_le_mul_right _ scale_pos
+    rw [value,unscale,cast,Rat.add_mul,delta,unscale]
+    exact Rat.le_of_lt Rat.ceil_lt
+theorem product_error {a b x y B d : Rat} (he : a ≤ b) (nn : 0 ≤ b) (hx : x ≤ B)
+    (hy : y ≤ x + d) : b * y ≤ a*x + (b-a)*B + b*d:=by
+  have h:=Rat.mul_le_mul_of_nonneg_left hy nn
+  have k:=Rat.mul_le_mul_of_nonneg_left hx ((Rat.le_iff_sub_nonneg _ _).mp he)
+  grind
+theorem total_error (a b x y : Nat→ Rat) (B d : Rat) (n : Nat)
+  (h : ∀ i,i < n→ a i ≤ b i∧0 ≤ b i∧x i ≤ B∧y i ≤ x i + d) :
+  total (fun i ↦ b i * y i) n ≤ total (fun i ↦ a i * x i) n +
+   (total b n - total a n)*B + total b n*d:=by
+ induction n with
+ | zero =>
+  simp only [total,Rat.sub_self,Rat.zero_mul,Rat.add_zero]
+  exact Rat.le_refl
+ | succ n ih =>
+  have step:=ih (fun i hi ↦ h i (by omega))
+  obtain ⟨he,nn,hx,hy⟩:=h n (by omega)
+  have t:=product_error he nn hx hy
+  simp only [total]
+  grind
+theorem span_error (a b x y : Nat→ Rat) (B d : Rat) (l r : Nat)
+  (h : ∀ i,l ≤ i→ i < r→ a i ≤ b i∧0 ≤ b i∧x i ≤ B∧y i ≤ x i + d) :
+  spanSum (fun i ↦ b i * y i) l r ≤ spanSum (fun i ↦ a i * x i) l r +
+   (spanSum b l r - spanSum a l r)*B + spanSum b l r*d :=
+ total_error (fun i ↦ a (l+i)) (fun i ↦ b (l+i)) (fun i ↦ x (l+i)) (fun i ↦ y (l+i))
+  B d (r-l) (fun i hi ↦ h (l+i) (by omega) (by omega))
+theorem eps_nn : 0 ≤ epsilon:=by decide +kernel
+theorem delta_nn : 0 ≤ delta:=by decide +kernel
+theorem collect {v w x y B : Rat} (p : 1 ≤ B) (a : v - w ≤ epsilon) (b : v ≤ 2)
+    (h : y ≤ x + (v-w)*B + v*delta) : y ≤ x + B * (2*epsilon):=by
+  have pn : 0 ≤ B:=Rat.le_trans (by decide : (0:Rat) ≤ 1) p
+  have u:=Rat.mul_le_mul_of_nonneg_right a pn
+  have t:=Rat.mul_le_mul_of_nonneg_right b delta_nn
+  have s : 2*delta ≤ epsilon:=by decide +kernel
+  have r:=Rat.mul_le_mul_of_nonneg_left p eps_nn
+  grind
+theorem span_first (a : Nat→ Rat) :
+  spanSum a 1 28=total a 28 - a 0:=by
+ have h:=Candidate.Scheme.A156.ClipMass.split (by decide : 1 ≤ 28) a
+ rw [show total a 1=a 0 by rw [total,total,Rat.zero_add]] at h
+ exact (show ∀ u v w : Rat,u=v+w→ w=u-v by grind) _ _ _ h
+theorem prefix_weights (g : Owner) :
+   (spanSum (rate g) 1 28 + stop g) -
+     (spanSum (mass B1.Y1 g) 1 28 + (1 - total (mass B1.Y1 g) 28)) ≤ epsilon ∧
+     spanSum (rate g) 1 28 + stop g ≤ 2:=by
+ have aux {u v x y t e : Rat} (a : 0 ≤ x) (b : x ≤ y) (c : t + v=1 + e) (k : e ≤ 1) :
+     (v-y+t) - (u-x+(1-u)) ≤ e∧v-y+t ≤ 2:=by grind
+ rw [span_first,span_first]
+ exact aux (nn_mass g 0) (mass_le g 0 (by decide)) (reserve g) (by decide +kernel)
+theorem combine_errors {a b c d p q r s B : Rat}
+    (h : p ≤ q + (a-b)*B + a*delta) (k : r ≤ s + (c-d)*B + c*delta) :
+    p + r ≤ (q+s) + (a+c-(b+d))*B + (a+c)*delta:=by grind
+theorem clip_accuracy (g : Owner) (f u : Nat→ Rat) (B : Rat) (p : 1 ≤ B)
+   (bound : ∀ q,1 ≤ q→ q ≤ 28→ f q ≤ B)
+   (approx : ∀ q,1 ≤ q→ q ≤ 28→ u q ≤ f q + delta) :
+   clip g u ≤ row (mass B1.Y1 g) f + B*(2*epsilon):=by
+ have head:=span_error (mass B1.Y1 g) (rate g) f u B delta 1 28
+   (fun q a c ↦ ⟨mass_le g q (Nat.le_trans (Nat.le_of_lt c) (by decide)), rate_nn g q,
+     bound q a (Nat.le_of_lt c),approx q a (Nat.le_of_lt c)⟩)
+ have edge:=product_error (residual_upper g) (stop_nonneg g)
+   (bound 28 (by decide) (by decide)) (approx 28 (by decide) (by decide))
+ exact collect p (prefix_weights g).1 (prefix_weights g).2 (combine_errors head edge)
+theorem sum_mono (a b : Nat→ Rat) (n : Nat) (h : ∀ i,i < n→ a i ≤ b i) :
+  total a n ≤ total b n:=by
+ induction n with
+ | zero=>exact Rat.le_refl
+ | succ n ih =>
+  rw [total,total]
+  exact rat_add_le_add (ih (fun i hi ↦ h i (by omega))) (h n (by omega))
+theorem tail_weights (g : Owner) :
+   spanSum (rate g) 29 128 - spanSum (mass B1.Y1 g) 29 128 ≤ epsilon ∧
+     spanSum (rate g) 29 128 ≤ 2:=by
+ have rest (f : Nat→ Rat):=Candidate.Scheme.A156.ClipMass.split (by decide : 29 ≤ 128) f
+ have p:=sum_mono (mass B1.Y1 g) (rate g) 29
+   (fun i h ↦ mass_le g i (Nat.le_trans (Nat.le_of_lt h) (by decide)))
+ have q:=sum_mono (fun _ ↦ 0) (rate g) 29 (fun i _ ↦ rate_nn g i)
+ rw [vanishes (fun _ _ ↦ rfl)] at q
+ have aux {u v x y s t e : Rat} (a : u=x+s) (b : v=y+t)
+     (c : x ≤ y) (d : 0 ≤ y) (f : v - u ≤ e) (k : v ≤ 2) : t-s ≤ e∧t ≤ 2:=by grind
+ exact aux (rest _) (rest _) p q (prefix_gap g 128 (Nat.le_refl _))
+   (Rat.le_trans (total_upper g) (by decide +kernel))
+theorem tail_accuracy (g : Owner) (f u : Nat→ Rat)
+   (bound : ∀ q,29 ≤ q→ q < 128→ f q ≤ 1)
+   (approx : ∀ q,29 ≤ q→ q < 128→ u q ≤ f q + delta) :
+   tail g u ≤ spanSum (fun q ↦ mass B1.Y1 g q * f q) 29 128 + 1*(2*epsilon):=by
+ have head:=span_error (mass B1.Y1 g) (rate g) f u 1 delta 29 128
+   (fun q a c ↦ ⟨mass_le g q (Nat.le_trans (Nat.le_of_lt c) (by decide)), rate_nn g q,
+     bound q a c,approx q a c⟩)
+ exact collect Rat.le_refl (tail_weights g).1 (tail_weights g).2 head
+end A156.G2.ClipBridge.Pop.Weights
+end
+end
+

@@ -6,5 +6,843 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prefix17.Check1Tail
 import ShrincsGolfCandidate.CamusA156.Scheme.Prefix17.Hist0High
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.RootMissFormula
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 576566315f984d4d6876c0b2afcac8108013f7168ce420ce9ed11214b9ce5f95
-camus_math 108841 "pPxa@ZYw,56y866D5#C;n+F%Y;U0Io!CRP=8^&ElHGcI|%r4ebg|!qq?9%.a4?)[xG|>Tcf:_)4(=]#6&$YKk?KR0eJ]$16N)LoRL3L$6uCHVblz8LIN0br_Umx<tt0GopdECpbv&kOS865PTM2KS$Ml$(tb0_$]^Qa^dnPK1aWKn[a98Ki&wXNObwtMGe..GisVtvg@dKz.|6>j)O5W?ojy:Euq9UAwv9G,#VwAACd9Cp);Wi3ORdbj@lHx4sUhztF5u@9dGdSKwJxY^yMWoha?y9OG,raC7puES[ap)V:9s]T9yhFM@xKNIw@Ume|soq8[!CoP%!og;,7wBWXj@g^p|;:j,+9U4;e4BMC>y$=z$X3xToWCZi7sGO7B1m@?CtV;fyD^v*3g,[9Ei4y$?v_?7E*p5jDIu%]1A9>Er<o,*(rEAo<nY><+0j:T6I(9=&KH<<1[%ifJM=w=i&e<GpF@;kbr!q;@wI2;jMLKtHMUgO*xX2OAk3k1w]3%P@dRc*TX^(n4ww1>*TmyD|FE]FiQ);V;g7Er|ZkA|;[C=fY2s9e|B6i(kRcxij1(:U8B?t0ym&:KLcpu6v7J;SomgWlIamXM$,J6w0l=orxBwKq:9R?6rhn0W%Edyzd.:GR01Y6I6nZ4_rc8qP1:j+S&MCKSnq)$tC8zVVz=^sZHm@H;[*@=a_,tXcVkYVGI920;;,J1$@]trU;BJhYxAzLW7J,Wkd08:&N2bqY]Ez191M(q6,?z8!f(D_Pr=+^Cz60DV5J:aZ@[:hDmk,5?aAG[mvXB7v[,vog?pQ[T4X)QEfZ:P0pPQfx<cE+X|pOXD;h[hVD3Reo:2uq%liP2;jr5:KN)0Wx7_N&MzS=>ztvRGmY8b@h]10=EffqJmWGUG[*1NdKim@[N4e=pVdEGqNk)ro@z_OoG.#N=4YZqoF)Iuq4CaS4njLVfOPlx)2E*J6#L;*>5oJ3i+!)5Rlj]rX4!DLGC.aq%ACh?%X<u5#.UK*=):sD^!(!c|ojWvll7SIoh!^hMzr7>bTG.Ld4=q_g)#hgs.LfL&Rdmy2]9TaIm)dE3RaOTV16Tf@biqVKFcd3&lHt#%NQ^p]T[gXbE0s<GXGNEAruGzvW7abG7ZVDy%pp2cvJaJuMB2M<yx=:Xd:?N8SEs!].uqRa$5wieFmMUwdfd=rG<rWV+H3#uU6wM,LesQr,Y^4S>o&D>wMiB:SN9:cwEc)LU9?vDH!s>$aYw^%?0XOWmU]?Huttb,2>QCjZ8Vw,7FmKN68L2JlgGc7.HY=?V^a?:NEF#iniM]EfxT*,sEU_nu.mh=yGloCwfD$;W2<y|.!Tmx>%&t:Z3rrEaFsRE0dY=C0]X,*P!1Cb_Q30i=(w?Nf+uq4TX%?b+FLFhF)P4^.)E!ukZu;T4FDf|$p[0#w.gpc?@95R^_X:)UdavfQuq39R:_)c9;0dM1?&91F(h.(Jww@Ulgp(nb:]F^MSo%8*5s[D8pC4j_a=17NpEd0^*:Ude9RREllfyVO&1;Xqku*D>Q8FV5rSVmbD6oB#nI|p)iJy$jr6uP0ds06Sx<Nx0vT0=6$qi[LyR1_9CL0>olmd@sbjw|Pv+cPb3?[rrXjdn?KbArY[E?&,7VH*^l1=&LLgsUg*um+:9A_370icc47qQE_%f7Zm9PQgtYu9Yn<ZW|z:K!B;vg3^6ZZ<4;vc9zd*^MjQo&_kfbao]aqZ);6SBV@B!@=@tr$76&(0!G.i0.LnJk>%S&3a)$&a[!7ag>@)ggV<Jw1[^T]Q.sCjGLl[A[7D_vhlrl;(vEJ=A,Gue>&15QHno(!b#;|S+IbP1c#?_pfN,D%4oZ;+d_:BSCg?s?7O3gPn3*tZ%%Y=HUXn<2B,2VrD[_iEKd$g2,TLubL(RB@Rm!FS1:Ab|nRC1=p|2|sk]cJZ,PIn>S@8(,J7OrB<Lq%ClomG4h_zW6UkYRmhqd6iitPS0lRbPDS6OICW#)!c$,:.*F7(4(I|.hkI$s2nmejO?rlbD)JLQNpx)S7woQvY!0dp+Yn<(Qxs.tIJjOTyB@dte3H^|aRH?TYWIR[|7SC^SB22IZI=P0#6!fY!A)@o5f+y68zQy*63K1%he$.Xp0@2gLs!6SLMLm_7,PV<]km@f:nlBV=QoG!FDK.M4LBh=AI+qYdGj#OCWuW^V8Nk36I**5]6H4%uXo?6rBUN3p:@c%XO+h5oIy(G:|dxC1HA_+!(rA5KMUm9OVh[;*sHl5#g8RPyFOoBa7,Ls@E#XjMe4WIc?3<qeYO=xgZfu^,L,jneCC>p|+]1s)18UifZ@!=6,u;BRdGdh.<CK!W&A>aA(61wkBLX)jrwLkb>AplM#n&P.;)yr^1Ozzsl+nIA86mgSW0)w.Y>owCy?tGJ9=ap1k(:uEQhWzl2T|zN<^e1nc5]L&^iUaBa*:E]xv:Odr>.r)Un8>xon2.IBvZYIQDfV%E_JdW63:Or.AwJ]*]+?m1uFjVYS3|EQBEmk[MTZz4Abpi@$R_;ADT2dw]Jnf&A&H,^MJO,HX76Gs^lWn^#E>X97!#yn!Yv60Na|UE**CcKVPkloM8bE?]J?9r<d.nSna,yz:4b1:i1qfv&9eQa5T3Qj!y=CBwt!r$_cn)LQ>m?hq]$OBVy_7:bpqz<,47L0]rp<K4;fC)P+?CF+I@EnUh:wmr8#U<VwHg(*<npG3tXb$O_kn8a3qe2D87my4Sp8:0KSTCNub=i#h1Q=$CQ%>i[Qow#]rM#D+MkCRtt]u38uJWv=N_ktA.ELtBdAJ%<VH_G)5;F7*9D|t2m9>4+S@NVl+uH^N5$:noMRvpu.+0KD1zPcKxCQGLH2?L6i]GXH]O;fV#VBK?&w>QvP?b=HdW6x9IX)tKQi)N0b)mg<9Y1lARcRL%W(uZ|Sy=wZH6Lul8b3N+t%ay42#Kp:M9,wAzmqw<rIA0:02f>X#g(pBDHIm(&z(L(QpRdSsf9inHeb^G>x;xvqM0glpYr*_Z![y81uFrlYHwL%Sc6TD.>Sy;TOyUnV1OU]Fc4y:&VrdbYh.8.KhDAa4[Qw3=XTxQ:]xuk5mh(GbHnot_UZZz<fZX;Afb@J.Rw^=+l)y;].[n|6[zA=(,xw]|TZd?v0iN+W4C,7X&N4I*Z|s)|T[xhZWo1WOy,xx&1@Vy38lfPiZmKQjlMxwygM4Ee1YojY&eSYvjMgi#mMUlryVte+Pr9)wO@wrsiJ?4eu$HtqiX8tOoFRqbf|8qWFbQwC?Su%2!PF;JH&[5XGWY|1b$.*#x.@v.|3^CwjpsNZlMu+e2&w3<Pv@uC6lwBEK5ChdyfmND3XrkS93M3oF&WYaV5VDn;K6_6x<rt=bsdbS7#?g51:xqiCtX!sC?LKmuvdNJ9S9G,*ku7_t@u)]aWxvNt,x?!yOCo<IZ^#1qO99p$cwIQb]wp:]L];zl.(,v%]vydEbinVQ@x=N>]dbr1AxNu3&S#cyRI[9E$<J]UM3=n8>b+=ovhUIyRYZgR)KV>Eq3=n9qOk:X$Rx^Qv#I+qLPzF?0Br@+,53s2_Kgj$+U?.ds%^@_Rtt%gV6,FLo#|%V]!R;abd9p4%18_y^V#>|C262*Kf+9vls4vipo,gLru)5peOFQ)?_,F_]Bz*L[PuGPieLuNI>i(5|SGkSN#*DFZ%UcTm8ZpF1Q1!q)[u.Dd*KFwImsulfEMqTnZ&,j.V||&3r0?*viXr7r3V[;T.Sj[+gwj,V!R%W7jz0U0nI4*s[i>@#.UQF$!?_h3D(W0k>al]Clr8A;URR=B*(%>6s[j8O5%_T6lTz*qL)kzYd>]iHo:lhYuf:Xyflajc#erj|wV09lf%8[n)@Z*f.NB<?#P9|MS,h,%$K%LqoKbzvY4|4Lec3$@d8_d3$;dk[,Hjqv8T]w#M5Q(=p:V*ER|Aq[Kh,)N$6L:WL_9om4Edjt(u<9)*^CqrGlbaKWNz,;<HRjzRDZ?lMwQUw05=p%<&7b<D<vBF1u.Qoumpo[l095F!WQY;UL7<NVOIPvJwv?^tDOP8_zpGmCkNo@]BHUH*PFA4t4Imz:p=42,a!7@+I[x5On4#+&n2l>4O$xLk4lNFTnbo13nZtA,O+LA_)6iF27UsMalCJxb2=!LH_LDNfWGt*CQy2m@ty_D1RP@y:jrH)):[9ohIz@.8oeyo8=@@446l<XCr2XTBYC.Ivsb8j@Y*,q8OtvP7(fpxD#+QG,6H6l:2nC94z8>o)m8ODR&d0|^^%CSH;]$haP*h$FcBJCf]X@]INb2Pn2fTCczy:_B[zQ@lM$T8NteONr3B]g!@SJnqpw,G+o5+lRI[YnG%@Go$u(q@$yt#v6Z^YX>gl3udu9s6Ykk7N_%@tE$ZoKe4j#36vLd05o[R#fCHvO3en)<Sj3eJ+7M8!4g>k,CXOiI!0Q6Y7KTZQoEZ;i&A@CJ0%7r=K&O]LewZARc%7Bt4+dNI$K@0^&cfn5=)JQihdxfZzla&P?9olh!Z<YguZKlj@?oXdisP>ywPiXk[:9;>M<Oe*R0+F*iy;,AOaGZB%!58WE5>fta<hcd5TQj:sFldz<ja.L:;I50DQ.Ab4GV4>q+r8rgIOnL0bFjNgeGpvZX#qu#e_[&C2#*7G^Y_h^tB(Q[,S>G##N,wVCvDq:vSSj+MGoTI^jz=8#!O@$)@,dc?<PzNgxJ(C5?y;=H7J^Y9lD!@TPV3+fD;Ncs32&k029PoA##:*c7&geN:$N=1!%X#]hdyuD*wz^M,CrSq+Kw9M>CzHKXsR=m%7ove>R.Wj=C3zn%ld,(.KDwRM3itmA,|V*c>41lxq)zbb3g:pjpl0d!NR(qYspt$Opt=bU;g_QE:vOh%pvzok:_j3?gR,PqC!FT6B.YEjRLCUpfmJeZE#FpN1P1gJwMR_*bq=(SH$*asCPnDs+F9AS^6G18Hm[g[m8]%Sa,(n1?7qCAG@_bDB=|s!s*9IJ8S[M5tg9D>Gp|3*:f!)935[L%UPX64.YHqR[2jefRnfV|9^#FUgq0nzcCQF|71DP3Svr>D>.,+B$XxBHbaz(NW]Mj1)I*2p3b)Hc%^O>n)a1egJ.s2TG37E4YwV*mi?vF79>A@;>w[?#h$W7;da!!hfH8VBbw=^tVM1;2P]d0xW=B((L>i]Je6]*CR&vj>p|RQTbePU(9GoLBc>2Od)1:NHN8Hq.ZG>?3XOHTJA%V(bQWOJf:u;O||d<,fKc0D,K2wd*rjDc5,sDNA4:=i;bB!cQ>4qBreHHuy1C#Cu#(BLebxeqHo!UEreoJs)|_e!%>)qQDA&NL!dehO|.^sPJiz&BDA1!0@6]X2RL[P9V_Ly))>vG#aF^Q28.Vj^#lRJ@jS+9%Snp:tpm9a%hLOA,6b(?aO)M[tw!E?mxX[n!1ez9_^ayTn$gdH&i8p;q@9RV&E%9uh.DZiwvs1BO*ZZ!7tSoCMoh.^sX*4qH0n1W(Q?B.8sv%uHIC+6;*c#yL?|8BB8FL67[^1L5H+a:o,y354d8xD0U,KX!jDg^R*+6cic_Iwn_4)TN_>J,ZV,11FKg#(O:%UkBrnXHS@ajyiT#2GtMqA$*Z##^u$bjjfXt:ceB9IJf]bq#L9EDNV*,7g.Dwv(i1v?N&o25e!OSyOV<LgB_1E;DK:D0@(8$HCDhERgMRx(ZA4y@xar__RtXCGg7]1P0&7VqFZFOb:smT??AZ8Y|W]=:7Q6yLlA80ze1U!e6ng4_^)Q6:&WP$6D9:3;Q@EbOlJCx];8RF:*gV=4t)f>N@AIw_Vhd<CQP%!A_0>%YPKx6ewgxa%f^V;qQ8OB:R1S>8uUH[X>x(k?HLnR<w=O!(Q.=Zl9>)=L,lE+rhOo#+q!0.u!.%UGp4%I4$,!6|AQciKSfJ:$42)nHk+g9N9+#0Jx1o[3F)IAPkN)8nq$eJL)$:t!&R|)wOdH3s%9D7ozdFvQ0,zYV+9FF&;KoLMuKq.E4p4+QEc;ZP5m^jwmKpx^h&bIMU0G(9NbL^phFEW0BuZA@dg:wV|XJyjp;TiLOI<*%)I&d(]lWBPs*fpdqV]%L0Df6PnH7h>L()M*?=wmZ<tQfKa&exixsHfM1r!)zCp2zJQhNgV,j*1<|n&!0c>$Mc.Yo2%!n#4QHiP)LT%Jm]H.xmrGA?9S;]s!=GJx8dd?:IY8J#PPHJ!n&QXVi2vb[,xIg_0>qg$^39kQ|QR?kJp*,(w&a4#I8$.I2M9&J%F@3=,H],oO;%njNKoCO$M<.u!(z(_]FI+dpqE7.Z0h*nfJ_0X$WeAo^6>[&Kr[.E=D$,j6#woRLmHL)[I.3P=:u!36+(lm]@8576HHrQyt=dQH788^Y>pql.H>#1P9$0Z_)+_+OQNr*HMcjOIYQ&](fxwF[iXiRh%G!:0(1=%UA8&W#=%RY5He#!XFU1p>Djr>Ah<^3B%?Z6RLq.sHaPYxOH<T#sKk)$OP?Eo.AWn3pPnM%|5|!@Y;WsqYUsK4k0mHIuj|4R=*U.eQ%d$#Cb=+e9MD;CI?a(dVt+N77&*<Om2m1sYjQt2)NL(E$Er.HpI:TXmQ?K[cfDj(8>n,kP;l!oqIxJrFV?niR!5EYWjd(UgS<&@rvXMuqE+8J#I9?]QCb(!3Tq)Rzt^b|iy|;7K4T6bAu&)|Ee^B_j422#XVpnih!O.FhCQb=s!Z)]2Xe,aybcJ+bomX[YwH73ZJ$ok$d)B2Nzh85K@QWlN1p9)b3h#%Ym9%EnAZlJ2Py=qhIMYJrm*^cw#vPbk2W)UPxmTO6eu8yx(j%1ks^Fh?VCaa*X^,AsP]<@mK|thKOn?6ucPi4(H]V=TQ@jFUmA&XRPC8yDkCFS15b2zSGTbJ:.aVaAOA(.N+gHhDeH(9BcBJMA2#N9EOhcQF&U7gf<^K?d=pY_KY=%2cBART7Bl3G$y]j&J)41|7dkf#x&cQNenj!<G^0fbp]8M,vNMiwH(L;ecNbngd)Qc_A^),0Zyc7e;2PAHX.gDKrJPcS$mZ:z.gGf,Ip#p%_oSuIg<EW0Oa<b#n$LN2E>d%+KjBDv,P>NHPf)j17SBJld9U3j&WwC>GTtit5[mC<hn9H0,XBlQbR8n$z$o?&2zBbD?>U:^Fl4?<0u2KJ,S*NYR&_2?Jcq;zrVKVy)0%&5sppX3oq2IV9yNidTP9(dqnKA|zRaOR)PL$+OLt!V<rOsxISRYb7(+bGoGowD[YY]AOgt=s0Wl6W7f@>*on7Se^v)7hia.HCt20HQFMF*>^fQ%z+QL[|g$5<W7Ddn]IV*MPMl3t61+j0x5*nk%v0;SA4sW6sS$C4DD=(#MRUm.Ld@pF@tU9c&DHg,bTrSUznsiDNkfSrwGiR6ZIJYr9x.Cg6J1M=J=$,qm]#|Q)VhEYgP#P([aTZmoikmB2P(5sa2(ARS&do;;Y8gR(k?I2RJ9!NijQn!wpEHY*>$vP2d:nh.?RmMp6J13=VF@f)ipJx)]lO0#&01iw^xgQI2![c8!0l]KA*1TeIt]E92fcnEm1AMnGqHs%@61,vsCo%CVRe]OJEr&(MV@UP]@nnb(hP)15W<Vqn6>)bUviP2eT77$,lz[:bC?[C%q.,8qc0piq(*l?@:k*2.tJqF=TN&t;GxZNRcmheW^%;qteQU)PD!BgZQRlY1wTPhMk#Cvb]:KgR7=u0^8]^Y8@YDdq]dC$KSyBc&DP?y(KV=NC|<Hyb0UULQGekmR#fgdL.^)j0hn7hz!WMqUTwW&]higAHIJ&n=D%AAwn*i!jCrb:oiiZA=2BKR*9;__4Uk%<fanRas82qm];escxfUSv1=Q1B>,fJ%ZULOc3bpWn:QjsAh+6QVB*mIMTlKLzsV=&<c?K*:$L)^WE+om?LnrTkJH9^^;dt9!iG!GDgW?y3MQ?[O@F7!zK>VM?CeI1SF[P6Gx5%lBP]5co#6+X]lsb^ky>?,.Q._0IU(zvh&]CiHf?J37ArY,LsQ>4Ss;W]q=F$Yy+^^96l_Ko5[<YpgtzlqX7$!%j_Yc.hZspVKBz>7!1aZ=9ptXUv<CTtxR=^#]PvENp*]v%b^QytL#7s&;!,.2*dkXlDGIioLg(sQY)m+Zc.s.6DGKXj$n(YS$Aj(2!M:eA<fm?kE=z+=y)ZhXo@:v,q[fQ6De2G&zjzr[c5yDOo3Fc0HVDXXjsPG=NwKXi*3YZ#QeH<xVj)uxSlxeK4<+Xi>pR7]$1Y&[mH:?9Ee4dDQ2I$oB?j>d(oWE)V%i*32.+,knF73cM8I>GEU:TV$Y9mZwlLo6wOqYZLjq^%ic(ExQqg2DEUh0$4jw+@+4R:A^N,N8+03q&K;bxGa.q8?19Y?dCnR9HkOW57sSpE0!&cLKtkN$DXUXl<yxIzUF]d@_*iHg9Mv*&f30ovJAu+on?0+kGx!E1fBTvbAz0FeE;x:l?vm%#ws)=F)vHe?sV=lB?;NjSPrOs,(=zk^Y:I!yM+^[LTtBD|[c>4?&,nB=N*3x]!8b(MAwOu>:^5uau>7%DJ#1ervD*4Y7p%>y&*48o&#I!edkG|%^8(M!:)ehX2>cWCcIEl<2jv],ZS4dSjo,;)>q)|wy9TSfd^yYY8&K&eMp#])xrSO*MneCMX?KGOBZvv.oP=>bI2:.znp$HKxAD0;jBW!.<Q]U>H7m2X9D4ik*cTQFxj|OAI7(LQTqn:;v]f*1^zU&0rM]|;8rJE%Eb@Qf3BPHl,tf>zxq6JaH|cW<M&u6Yy<IaiM2VZQ.DIvE<o|Swwykh+al173nmhZ$SwCr7cL:k%sBd!khEX)&_D54P0<O,aDO4SNv+mz&dbxv|vpAB]Oxa%T_c@ULAlQu4gIBscDl1tB%hpLsp&#!Gww16<mE[vpb)tOe2YFal;bINH1suUHgULTJT,K0a(;2R((>d|RLdNJ[:91+K]x)]RDq+@|>^5qq4hnKV]aF6H3jBz*hU*,hb3e4SBbNFR%&mUG?*l>U>WN>HK:9(Q*EaSuTh?c3R#V+F76|hpE^Clv#!4YZZbSjsB$_;MiI<Zvv9^Ua9thPm;)C<1Z>t$jFYKdeSCXLWIOb$Gm_t?^2uO+s>_3Ig7?E&!AiZ!MqH@1rx7fERtl5FIFJvUBTxA*E<DYmjiq^KKw,_bf[BhZuYVcO%#oO@mNctVLc+:@FC<0i)w;QTcZ2BzxZ9PGQ.E?2%7+H>rL]P#:nVj)9nr?Te4OpBkD<Nmn>x?zkC%:1ZqtLFY#f9fVu@@)gr67EFYdvd^U2rAr9Yu9<dl@Q?9RTnjG)[c@N@ayp,_ceeI8)<>.9R1Ki6yv6TWjFFkZFA4T1[H>,;ySV+>Zg[mNz2_m:,HiIiyl5ha@p0VSeft_M7O_:R2iH%jO77*g^&dBLtvb.h!,,[B]u&dv];&7%<F=ozoL;7XY:qJ1ef=]c?>Y!mJM^8p%LXXRMiT_[.#<I(3wrO%^%5tq2aefo6UVF410S&FKQx.p0:5&2yw0rz_$ho;+NJFioFOY1P&jB(6xWi*Uwjalz8l%(^OCQZNuG%Lo&ttY;LKr=<%3<20xeCwE?u@+q*ltdxc7Ix,Zp),T=2n_x1yD(Od*%Nl8yFKys]f@&47nQThjhRs,Pdt)GqN52sXjX]L0E^8nui3j8T4YLR]T7w$a7j8t(oIjX)%Ri>e;OB5(Fd_6DbPYGA]@ENOwQ%ML7?&wrb*&R,;r>LOg6z@hQM[]ZXU9zBwNa>[jz$:V*Mvw=)>if%o?V.,b3p^?7U7MvdyugoTp,eKe56sz3_L]2&Mbu#Rq?5yA#^Y|KG!WtAcpIm%w)dw.].3:vF)|txa?n2!Z>Btg+Q25:hML2nXg&0eZifHT2ac2sfDwkC)2]b8p9z+OYT4ChH<yBTttO]kUAp?#;Et#%0yOi;d(pVE;:[b4e_t%NJw)0X9r[InQYlJAO:.*.>Yhx)<nnr;<(zJK;_<55NCab(2lt7#uIT266&.<,Ow7nr^8ZuiDY5RFufI^_Pp7ytg%FNk2RfHjy$0y,0+u:^;t7T]8O*a&Okl]JCCQ_?zYpL%:6rGU87BkQQr[<%q)j9GO06C@ubw^GF[7dR?Xzd<Bc#+(DbyGd&PrdAm^m[TxI9E4|L2Z<)Kvk>CP3IkuInSS>mLn4RL*<h6m,&c.Du&YPN^wN?NZy4kGOZ+NU5dtT72519*7MYX(M=.W[0R3l6%GgXt$e.[#[Pl4|iCna$On+nOKwnx6toDO]r4VxgC,o3aVCJ=y(AlRXsfJ=qQl>4hfTDA?p^YC=!ES(Rb*NB3k=,jX1EloU3:.K>lgPgBVn.V7g=TIv52P36GHYAEx^hV5fXL@Npx:tc@JDM)&7D_Ka<(,iTu6moef$m[9u0*Yrl2g|gI4>2v;O&%C]jc1yf4CHByetJNCJxps&UQ8#mUFJ8@hB4T8AZQ_bjx0XFZ9KJnN4dXJ)@yk.5S6nB%U2)g<L^zu62P^9$t=whabJpTe$VAZMXcHeaE=r,7s5uc]i+tLRabkid2;IDoaq@qW!2s(:8.(7QP>hn,,KS)eAo[E(YDVm#tigI5OEYPuAlV%T[PwPbq;FY*nfJDC>G0g3jy<7@7nbFVugiL8_c.J5WeBY<dYP]hscRBigTj9$#[IJ]?|U5Q)$EjZGMdLC^8(gQK_*Wn3_6TYgj.m^cLTP6A|R4K3oQ6!!jv63SqZTtmu0R<qGUhG.B%gB40#qQxF[1jdMCDh6N7o<a9W4NX)&D+2pTAH;?u|s7plFSvBld<wV.oAagwURyq+>SQ):OL4IRD]^_KcVoNpM]sw3YbaW7nI=xH8E2ST(XxRjRr[:HrZSX1:8N=1?4qH*V1#Vn5Xp1:IF8aiIrtMSmvKW:kkaUq5iNkAvDR#):if^_atD(*W_WXd&)b^1uD|E0jt_iZg,HwC7mq<?gW2)xCvkww!TZCfK1tK>&g5RyO3xxeR5X9iQ^LFKTZP(;HgE@+<w=)LmO$G+]mrQ(PBkrH_D<tmX?*G4x^nZT32gX8F!m=1>o]*Ph0L,*TXD,ZH;02wlVlV&)cWEi];YZf(PuQ|XY]]JwUau;<wj@^An|c%E#PLH:>ym?kom&0j=Xc_Hu36];3.#OlS;oUYJOmQ)9&(:SaudJQ)O^rjr0>dy?tiQ&w0n(>vhZoZHl^n_W^OFT%#uBe?l1?&QLM66rR(2^!9VLq7crreZZ(_rWa6[[$GWq<*eCnCMHWJMUXEe<b7Iw@f^3HYW8E1UEyMA(=F]$Q:5i]%dlwzEJg+YF3wOQhF&!nA6ar3muZ#d4Jz9vi$s*EHG[ZPa]n(I$]e6#?pezsR*YP@X32*pZ]+zyQIDG9_o0q28!<_qW(y*&&Je.ycq[vXkIDTGX@P1^>q,6C#WwUh.t@EHEWK9muor?D*vm<k,mdglnw(dRLtovX2h9_]4h9a>Z2O?>mpgXmKr7J86M>sloS*%vU4B^bPSnQ=$w@tZibQxMxy<2NMx)2GWTrOcBY|,mlpgZS5rU?C^)zztXZ&0QS:opr:!0<yak#%eC)4vpz=eXlT1r6t,OKzIHdnr&lvXUf)]XLJ_KQsyh$vb5hId+%T[W&%6e@!wbeB!MO9!@h:N9MK1W[tapUDSK4!WJ#&cig0P!zV:se,J(D3scCPQwh>#ZyKw[.+Q>EaHFa@$$Qy6W;d|<^>._L:VoM7U0lJ$x!cuXiTiMXVm[llEE9QFFj$m3kh7]0E:Uw3c%^h<ml?ecgynx:w11G#um)+No1BbM5aeR?.+_%Nut8iu=^X*3g@.)rRgk_iJxpe!#wiLkk0|[VR%^QKx!R<nN|,%!6IIw_BwMR;XK8F.m.?$1=,kFnoj$tsaO)CHh6o@0Fhj1npsw.<#D<|Tpus]s7;vG49BF9X#=K%s5o:uGiSiUq?D,1b67N6e%dY<9g8|7@,)TE1*,MGE5*nK6.IuSDYAxSIA):%7.3$[jr?[6L3GZLdveXr<kWVVE5?VDgCUv,hQv?K#]TlO_k^7y%GoE2!b4,L,x4O5MVO6d!Eod8br7dZJC$Of5*&wF,[I00ND*r,yN:3aFgQAnAx#D!dWA8@Q3esvriF7<AlBZ;z[0Eg#h?Lz*Y;S3h9_=[x&h1)i<k,U3kHPSMl^K|Yx;dPF>u]FBo#=FLA_ro;WT]Rj%uK1)hF5([U#ex2$rxPrZthucNX5vpvyzyj^86#^T3p3T>D|Bn.RdG5#|m[ZLdH7g@Bfu[!Ss<K1o84WvFTyWPN*?jGC1*P]>nl_NRwhEQC?sSFo0EOrYJCxO7,BM!4?qbaP1cfIB!+_:aEF(b2Ne?x1WZVq3?76iH[gh>E*A15^&5WO]jzgPEJ(!2zTo<iuH+BdXV2T)Y&=&tBrO45>vrI?2bpH$@S#P.lj2@2;?v&LGn2:7Nx.$#;]uzdyF!jH_dq_o?Vso4d]j|%(|%kT!sae)BmBTYntcsweaUWRUT<$8E)Gal6[OXBOlo1ojlc;pNm2!cao_7c.*!.1E6Jjp]NuOn.S2ZdDt#twI%<R!M8&iW$xTUF%pRD%2B;|N6W0FsPGdN@0[>DQj#&k1wLCmqyU@Gu|AiH3s^V,r2lME&@2DhTxo5+X#!ZJZyG07%$THM2[|BpfyBNZ5rElPt(jxW)ySHfR(Yx|[8cezu0YY0d<_H&]dR?IRAsM;J#9$m^g%gxo%3Tci,quX!_s#VV9&Rh6hg(CDb].pRG?B0>O+x6=R9DY,ldHWR|0SbjN=2fqbY)C=P9,w.ytQnNRpN.no|YvFxUNL8h)bpAHK<1tIQf@H(Vk(rp@.b=l2jk)zg3wB!#g=I6wb2+R|xGNw]TPwoq3==<*vS=k!2KwYGhFY0u%20G,9V]5Ej^_18y?uf[4;P6nA>DtuLs4g6v2^Ru#_OyP)];r5kq&<k)12%;zE,P_Wf?oTB;IGg!(&)Rq(NPyxv[KSpL5y:^2?(5fRGQfym+U=|J:pF9s$Rd3W(RR)Yl;dtE#_QLnoxLC=qQ$uwqyf,eIvCQyi<teZW1m?HUI?(GuqLP7L%eWD0(qZPNnHi7)As_%kB[IR1B7Qx)ycz9(l[ED6[HGm=:)QF;41&JjTk2g9C;fJ(_9.bh$,gr9uC79KCA&^#i8:&]nj#lkMjn#Jd]r+gGJiCwR]JbSv^3RX_*E#$Wu_0CG9dr@TCrta+VJW)D6xiRR4vO()mp[W^DmHQFl@AYp!b|!^7$pDi@P=rrj?O+WxHP&G3k@,UW.n,pH3=D:4E9po?41o0R8dJ(](%a]FT:#Q=^&CL_hZO%3yF)TKXnKY]9%mvusi_H@$QJl+hZf.?%AVgzNc8ezO(R3QE3YXeWt((+45)O>[+9bdi?I7]QnAg7+k&Oy]zd*z*ug*%DYWd&ViX0EyBD8ZVtxLv]T_:vO4iaMFC0>W?n_@F@FOa<_g1o.ua!fG>ys_|]&w25c>?FC<u>dTUqvX+?KG6YR1xnm2T+.J7j^6|IF:OB+5=7O9OfkMn_4G!ff5K4HrIAo[,<B*m1@N4E=tq!h$(|V&8OD5G4J*9[BG9:kV[jAFDnR;rNQ_%Yn6F^l*R=w60N0mLW&#[o,Z;S4>fI,)mh8B]aJ?<VC=lLIrnT+R5u>Gy?t1|?[Tf,m#ZU;wI>wAgF;7XFga9qcB=XSQp1867.Ur2.O^k$]RSvjRjWdw!4_l[x1G,X#4eoF$s+.Z#X?ne+;6<fwW357Sr9C>9.f!vvBP>[9%cREjw5[h(e%s(%nj||fS$TcQ7^)k^=c]3>d#z_0t<#O^!JIrNII4W1[fT^!#=;iuP2Sbnv60^RjXPO&zEL81u#,2waIU@i&QgU%W&X&<8m$$(a.A85FBBy1&4)BPw.(p?6^ZG?r?iGlU?m+kRvYsYBlmZu&qd0w5SeRa^*>Ce?AHzZir[6T7XT)kJLtJZYvkp#,Y+^u2ZSm%Z8?+YAr18TX)6r4;t:U|3AFJpcpm#Hb3ZSf!0;Xu1Y@5(Wj4uoMB6ol1c)f1O?fI$>(wIfN2nz[?J6J4KBp:*Geo|fu:bS=ZQ(l#gL?pjZ=*T?0.IU^Xo^5d=AJ]DP;r;d|LuFf6pAIT@4T2%]=GN#9bqPkZ]qJ;Y,1iLH,aoj._dfU]oucP4fw)._N?72A?y[jU$^^=WTBqo:8#NR><q90weh<zMZC>E>=tdQzcmq7iJW9:]L)UT<HX!l0Yz&1:Ck|pyd0l]lmBSqjr+dNXZCax0U)r.IPI2vY7n:0,><yg?v3*I4N:LG8P%2Ir<#%)q)g(h7u|stD#XKHeJcrqf]Gp8!otL7KPn*48JcZ^SI^@!TrM=)38;lIg!XL3,KituGZn5!x_3!T9DngM%$X?TG[niAxpT=&r7N@05D2Y7DepW1.Gg,.zHsh+ZA#A:oDkF+USNu:Sv#Fkj&WQl1@IP:;W7q&rHDWXh(!.8g0]uUde$Q)3:YQ&#w3E?Wi|,MWtQ72]:|%_c!9)(.](e^JkQb[_).X.yPq5UW<a<fA5U*K7=yzHjfp!AnIRWdDQk:.Vh!MSH3,3qgqNDhWX,sqsxfu:ix86?Eq4NhAJs6.gxfpd@np%K$P^YB4Hzn_3bJC!CDkiTIbJ>n(4+Y4zIX|v29U>[BYc,ot@uO^xw#],W>|KzooMAbnlrzP5.C[LYWH$<oqo:wP6CKm?;|u3f>ZUR]J|[Ovp=$$[O91R!Wh2gI2ah,(*XJEFj=5?Wi<PxbdGq3S=UhG4cpF*3w=_+[P)OeriVIq9PF;l%I!U?X&XdLC_|Zw<2Y$kqB^%Ck?b+UEK,YS&LT62g!@@J5FGR8RuD>,00Xl;E#XBSY%*t)NtN;JYe>35n4b.=rW;.DK2WT_KGeu0ANLC@igXm_Ok^bn=ZjfUT$Em,s5w<#OX|l4r4<&5;v;u!CB=T$Vts0Q4eoA1j)oLZDYL$=(g.$Q,9mjXODposR)w0wTBt0|QtunSjiK.Co%UOD3?_L4GvJcneZiM7|h6nXS4@]8OmF%yS&<14^C|pnOq?]Wu[.7gt0ux.t14^G5Rq5,%j,|(Y]$62f68_b6ciM#!Z%EcF9i3e1%&2G6[+(L_s]Q4zH4B5(?&dpO]upzPUDT$Xoq.d:3ond(p9y2p2Gd5a[PX!E:?.dnWR;I]kpa^<Wqkb@G7qRSnzDnD>n1$[X0*Z5LR;|CKPbH3[Ys+&@G!ciVEsIsfZ1@F:CRifCA<Jxt&ch_f#;KusHe3mi&]25Dd.o4M2Hx[WB7Wx?DgCB:_Pl+n9EcKjgQ)]6%Kntdfpj*G39X*K|f3r3:7Pm:?Oe)m_q68>Y[e(GvUr63.Wf,hdJ[p3[y#6uW(qxEc(f0[bHR_SGfTvasr_|#=o<nQV*meau5$E(5!Pd$eeIEw^%qoGP2<(rY=WTZ(&mXXXU8OCHzBW:k+u]gi4if8n:myq_7bNuk9Jo3e3pCY#<+NtvVz7X7xUklyzC39izi)!+K*qsz#F(Yn=^f2y]P(Rrc#SwKk(,S!AEx1JTqe7i%xB7C2C|Wa>]]i8G0r^Ne]p*AE>tq$#7HA=FTgAyXyF]H@j2.UN!oI3&X+)]e4_F*eNYT^tCX5grw#7c.Bya0VV@&bL^h[ac4mNt5dB%P>B!k?#F=qVg!ogaY#Y1jHwgHi4vFZ:kKi;8Gh]tzAF;bR3yYGA_Qvv<<&o(C;toFu#iQ[%GYM[H|Kwc:<qb<c4(T;@V],hWu!h*$H%[%5Sx&LI=3ECwu|;+(2vUm_hxx3$z%R^niD:4uyG;N>a!P#4=#c[c(TtqEK:.N<);i_aw6oa3p]ns2$7N+.V3!R@WXVLYGeVjg<h9a.Nd(8G,u:+[Ku]]09$Q*<:[|+)+<YqmAi1;pl:Z_6EClv51X^&JihQEW*l0RL=Y^_>ay^*AleU[rm^.?GfU.VwF|l@:nLO$.#n,SO.m[hoG:<&(J931dr2MEulKVdxG(L:xcznKbA1^)e3j8@JFatmV*ca,C;vfJL<02b<H2vwXWi8kEJ3<;fZK;jcAIlJgsN,*$.a2X|N^XkLy8|XM8b@UQ4U4OTgV?TqZOiozR@<Y[Z$evO2+v@SHOQO8xpj>;?>KC#RB2?,d)0_0jl_^#k9]eF:cj8o7M5jBS<FVV6x_hvpT4QA<(P]YXC535q6.0&?O?^%P6,D]FX!H:qWwLj|v?hj|^2fT,z)wc].cq(K);5F%>h^fW39dpX_3rh#N()Kc%xGuH(w8x|^kH5Zppu|YY^4Jl1rPR&7YJaRqsUG$InJw[VQ<LoAqPYcHWrGR9yBD5PD&qCgw@mX#34c>ptkM,fMStkp1&ifr+gDcfjZSD^hOJF|F99^iNZF#XndpPBG$cTF=6vr]?(e6^n6FIe#b.sHi@K,nxoavi@Qv*:+Y|KyGo7aVHYR]Txs<A?M_DPczH?=jx71%<uQ]J,+T3SBRf&xg>Lcj@AtMRBG.8R=!KH[jHDHS+JW$Tz=71;H_:jn7z)acUI6IHK2wVSDzsIRi|<ht.MM0UCz#+]#BUUE7:aN2gs!I>,ZQp[ponxW<z2>+0OVny?W56.@VrD9k7rNw[*R6Y2z%jtIaLW!!9W$RCBYnJN^[%GF?[bzq4lH5g,39%>@jQxv2>(I=W5+29Pry5Uwc5W^P*S=lm;ggTg]4JD&?%HIxpeT.^V[X3Zt9oOguMYPjx|lrcn&:4%V#@k|?oRR;TJkRqXNSdVBpH*(;97NVk,)ZLNoXz1oqYoB?wZU3oa]hH#A?a+o.gR&OG&*)q1<:s9lfdfGX<r(jH7N6vNFI3TdR]n!525YG&Kl(%Ws=CiH*9IeNp^.CuQ.(=*:VfOhem?;vZVlG<mN&;1tv%LA#OE;X[43#tA4ki2E(:(+JG9Q9;rUvwsn9#!nc^E@08%SC;P+.%y36JcPpD]O65>eC&M<bHG]kchUe7Z4_F@!Fv_P1qI9RF%AVdVhdK5PZ(rL[>9^*Cw81iRX#J]@.9el)BC=lJDTm$^+uZNe.qu9XTmMK^5@ul>7g7Z=D29QO;=*E3u4|e#pJ?2:A7yd?luS4X;OsPsfk7n=.dAJ9q[Ri5,U[;;zcZ(,$)ubGuIf0VUIjRhY#qgZ8p_Y*.)QTAIl&dJ7#8INOP<>(v<:T1H)e8w]PX.QUqb8kycgaZwtF&tyc+ftoW9d9j=5164c1q>t+l]jc9aY35CzollvCnG>DQG!%S3s21O*xvYpa0RyYCqj,GyUi<D$3smCwtZX*0m2T+ft2FF?]n,d#Sbb=(o=X<,n6+Th+G|F2MLnLi<+rPVY@|nz^5RTRE!@*BtTe&Zd[v&(Y!h.oFqgLIIPA2%J^V9r)GUsB4oG(t7NIzeP3mD!dGl[4l?%[am5&*d?d2W6qxLUqb6,v@)2liM598RhGLbBPM>s+M21&O!>R6EwQn$2RC@:.WYt7?DA:fIbJb0fy9*^:AR]F&t.;Iuv6vF)DiCT1tRh*gs9hz11qUf5o#rx$bO$kcW;@m+PMRcDjUAKFr[B_$I|$U|gf+rjsLL)4_[B@J^Xr7n(0ORnn&A[(R16HyG9es:0HvQ2%s2t%RSL&:(pQ$W<B#L?Dp;hb=E&[S]xv$v)SAK+2Bfbo$HWq0dBG*P9,+6cQwsN8:QXET@Xxi$0,y%P>GxdZw;w?;9#w(eC#qQS?Ux##^SxYEsis|%R6Nah>ImS5ud4^I?!M<A4]Kf|6KMe[T8y5iQKAN0WfE^p0mv7<VoqgFhE,>W=.Dk|a8M%ud.!Y*dq;1BhnB(rfaIoSFk;X8WYL[fKcoscc,sIkpDissxr9JVLo<jQcgIDDVf6C[i2Xc<N.^8kaCwmcuVei%kfe3h,#TzeMQOEENjkkUo=iNoX1](8?ED_Z;#jv#up(*C$uAyD];%=snyAS5ccWEhT,*!_#LCK2jB)qpzY)UQEUG2:hZE|uO#R0+:Qml;fXqHOr6NSb>t8qV1Mcads9PFaLTqJAZ3ftuqo3G#Kt_K,1[U@2p@Jl$PK9xEFPFLXUg2nh399r^]4VSZYf5]J2XYQ@b7[(m@,^9)AUBZO3?]3as_]AEPx&S0(wKyY!Y=eWhFp%:HLU9gBrWC?c;Z*PuW,o=4rkzuuc<[FNYKY|%MC|?tU3:mgEAQ@(=6QKmrIw&3I;PwTfP=@Q,R@KwkQki<NQ2pdKe&3IZS8P^NF0r.X>yO)*QB7gJ.wfXR_zIUbAGt1VmF!4pkF=eE5BXRMaDBw^gHCOmtl8^ZRetUQ&f7gnc2.?%V67yV2anu?Lzvu<@:%RMarWi82H=@v0YL!*)yasjT7]%KF,#VDpvn|0@W8;|*Y+4_hM&&],yol+&Wy+;Jt=@w#,;lZ0Z:j2_MO>QJby8Tn1GqzT1J!vU_5jHA^0$Tf%i!1ls|8iWazKvoKboq+D$LFM^|.aVJI|1>=vJA*#.>fuw[Q7PQ]d4jP<iE!Xm,|DDP)v;@ef.T|Vse[lUzUlU?B(Z>ofj(?&72fkWfH<owsErO%M!lfDSLaCSTC6Jvu!QJ,FBVOuSFiB2R3@0Wa]w2622BLFdm0yrRS?DK=h]#;,w0Q>>0ij;GnHTkBV[W53:JZq^Y%ET@ReyH!jEAx)h)yp5kZHyP9LO;2b#i7=%$ivvW>*g;u2((gScHDiDk|ZN)U3uk,018O,LCHcL6!B=84AGNovX3:?1!.e)*|&ZIjHVdo*gG@FFqGnY%>&HC,8J;nnNgB*Fqh34m@5LNQTcBD$Ip=Vjexh6#?R0K#_xBwB$b9OCrivYQ5gRI6tsOjOEO&&u6@u!KeP2F8E5aIWv?AV(dadFlyuRT#^&L+1[0[FZGAsE[|azn$lGDW],V.9,ZP!1#Q,+2uO#n9<U2Sy:Y7kkB5eo^kPg7b#p$&Y*!!_3jd||VZhsh&G=QM,]g*,7<![vsjzE[iJZ0US;W5;BNt.cFH:@Oz?:wV.ul>WKc85DNNH7kDKg=q2]X>:o,w<#R]pZc4>*uH=EI>MU*eB?$NS|V#:.zy719m&rwms5y^^D.P$BANQhc+<Bk)zXyt+A_?(Z&||0>D,l!<(7S7#W&DswBt$rIQelB5Q%mQVQ$F*9a:;Ioqa.K3d5_LeQsHgejQUjj48B!tJ7h90(ER.4(^sI3GEB*kA55YF8BlAig%p>@m$Iy.3e&L#IRwP[o]MbmJ!z1I,Z[A>euA?30.6E)d<TC,h|,]LY@g?*M(r1Y:1sr@S!XA2%iZmfliCH%n72)|Ir6Z#Q5=qLg.8Ha(3n$PYuF_P,TCoHjmePFd&nnoG+z>stL@i0>r5F7!MvG3.g^XrM>C1?w4JI;H8leTCX6<r+S[ap%%T*$i8*rN5lJv^)#few2iwas9ke#t>KjZeS_|%e,:V]i4;ATgms?pymr0Y*G<xFrT,&4T5^6]>BXerN3&FfFm=%7eY!d%<,C[P6eJkaEh2T[>^TUKWVS(%AU1ykI!#rW=i[D&=fy^Ei=&EkzBtvnF74Zs]?^l[>%%ET2d(3YPk7G[v^|_80VTt9Y|F|l$V.cfCYS]69oT?_e=e|i$:q!hQT:$?9tEsgo_3uPl9EM?(a(&Fnd#kogZ7,8eDjK2q=zm8+;ht#2<$vx;?YHQsF9hCgU[uPwD=i*k_KcjbMZiC<JS#m#pZtLQ!>x.$b8_s$RB<2yV?X20L|@Ge$]1!,rvjumVH^K_o*2vX28$<oXLYf6N!2dXBc[ja@K21Hom:$7qx%CjKIC=^<&yY<Z)Hg2XgL807%=Sv2$AI,A4*[gVF&E_%zNKEP=*vC1xvj|lf%=jam>&.VJX)%SF$rVd6Ck;%Tmk$X7#[[1rXb2a4UkvxQ0$$M^km+]9has.|kB,fOR5<753oHkl<NRXmD$(k(&Bw[fLX*iClx6&pJ4!Rp1:&(sBU]:W(@6jn#N1.Dh=YottcxRg$)(Lp@P)$:_)xH&]6_c^^5jh#kJV#dAlnPZck^$:g.Ml6J$K;zlJ#KCvhS[*:iC]j?GO!GnI?=SV@u4RH0u:3UcI5IwJO?jKN]QGznF7XgEROTDG]4vqUYh%6:xVpz@s!^,vicvkxUO#|B;SH0S1He!#w#E)EVT=r!r[TDx_lf%H5L*#d(tjok2I[xmJOGEQn&fhE9^y5qo@XD?Q67M.WVan6r>V4H>:)bpbq0p1ObKG.jM4Q?:dO_X7TD6lfpD>D4u806ZN9oy2H,AavW,1kAyll=BgFSRRJa%]pn@qhBJ.]J:cf,knz^kU*LA=2WMyc#J+s4_$&m,624Ag<+.LmWyF68K;j+vjXjRyHtQ4$ZSH0Ho2D6B$(?[#HHmNXtA_;V?knk:3fJ*UTJ5>ckH!yHA&@XxunXJV>MbJiX!oE7mZC+W6LbC.IZ95Qk.2ptia(dnKKO_a.2HuVN(NdzxtH1uxG=U^rK+_9N!jYLxtZKCxrSv9uh+]36s!%.95MAv6ryj=&M>i5HLUXWGUb]u3oDF8y:2*rulrJ1a3TpOVkKVx]t=L?:GRJVigmmkDi.UFekH:x#ju;V8cp3:OzWQMb)smfri&^?RgGs+abcuG5Ap*@x^97a_j?,b+mMT+=iGZ+:&=9IoO(qFGc[Ted.$0??52s(lOEy#pz]FRq#2I^x4)hXu6+bjm3kF@T]zp^)u)+1lQI40XvZO|_OK<1Ys(2i[vpN9;C.l1f._7@U:#A6x*es92STg!l)iR%X65ugYiS<@g#OJ3?T%#K*@=@AUO?*^=t:6IFCg;xXajQp^GRD6U4k!tiv3uy6r7<YN2?QaRFv>!<o_C0;Ivg>AP8xb(zn@x_zO#%<lVS4+bv,Fr<x:2CO]j<H*ep52fxKyd+]TKC^akfnn<O<j|5BJKk&#,*x19Oo_=@^q>)nB_bKQwTlk*4Z|>=Gj7v7e(M9NjN*C!9H3Ys=!=Qn.xbnv%+[xTLOSj+2!CT;MM$h%[Ebdxftksd:JS_Pn7!M=gIt4zQO[O<m+V&MK4%ke.@hwL+5eXgmp9M!F;:_qskAM0H?4U.%.dC)2]<&cs[b[Bh3GCbe^^Q$l!?hn;Gh+jjGE%|Iw(#eMNc&nE_Xj9?r$Yc3$nR(>*DMpWH%S5,kWk6)GSqg][]=(_gxj.I<|P&P[[mOOr*8V&W$fTZxG*!v3bxjKd>7F!]Pl5BJ3w,VIo!prBX=icL3@?6%h0bE>>d3$1ru.f.ztZMk4VG^N;Pdl2TSKZwG9QZVWrdN@0a.W&B=,_IoEig:yW$]Hwh4=X*GJJ,%HL=O|%uMJHx3DPlFw46![!P<38n(;U@=0%iIH)Ty<BEq5y?vXIGlYo6n_!#qLOU0d6hjeW&I7gd!&B6=NkWBVC9lPCnlS]A|SeU*M|;9_;xKtt=4J=to0>%rE|u2rQ>8]NDk8w+Uc9WUY&.4La7sN%:LW2BJTb%L&gaSawv=Iao4#v1XS_0H&I;@3@4cRub#J3P&ATBLTb|@pNJ[UAC3C1,$ChVLFL4Du=;iF*g%5SN_C0,sc6O41x*jL*B]5b!iI]Zvc:%5_z4UXd%XX?g*KI?Hg.BK.7[wVne%AjMPzt4_h9@%7k@iAAOgM_jd|<#Rxx@8o;e;LsY49BWNfVOdCXzkFGCq=5*7D16Zoyg(egb3CvpFY8XaK2ApQ|Wb*tOc!CK2hV#zo6;1k2@Xl@#1$aS3RDJ3A2cAPz>cY=nt^<m._i)KOWFb$3GJfmt2@kp(gEWtjs.3$jh6p<9P#|sh]1xy42V@DZIoe1iYouFLNJuL=N,@l0$6S^V$>Rui@&>*VV*N_=OnL=VL.^u)LYUbrox+(Yi[Wk@Pt!sjfnjS.+ril78|C^NQRiFS#j$mt>z6e%[zCx^bAw@6d:kKQ4Q4diW_ODl@^O[iAaZ,iGXIAV=pC1pAP?Y&O6rriZw2amGYP1f2i384u(iEZP6(5I)|G,K8oz#8(*GrBL97rmchK&^eRxsRKfYpp<unTpErbU*KpaU[6)Jv0at@9qfXj7fR&3zzasMjst|m1xf0=srg$AJK2_eI%x7Tonga:Za6NRFlm[xlz=rcdKLY>XA:?6fNGYFvsVwfHFX*tc@5eph0qO?Z(a#Zx,($i*|@XY=KYTDKV21k@EbwoC[[q2LJcvWwf)1>aVukQqxe60VTY7ppJ^M4MFatFnQ8e[,mhgE8|?uQV@Z?JD3P8yd_s!F:oaO7]#b9].*D1Lt)(UJYJxcX)Uk<Llc*fPUZdhU1ZRSex]S]?eH;K[FB!$cg%Yj^F6m3;&hm!vsx]g^#kkd9D^XvfjAIR7i,6O]BB?sR9js#+pW^w0)0.m_qJ0|uVNM=?BI<|=Cp2NLV2#;uLj7R];=]ogY9lka,B$)S<yI430ok?dioIEsG]hhbC@Z8^tz+Jppk,yi=f.S9)H&HgpjcZ3+dnJ:@+E$wH7A68M,QY)cYkqAKtM3o5=ZMy2gWvIwrYd;9W_@lUHf!)Ty7b4N1H5qd!gNk:#1Gu)o3?#X!^:rrQ?6fTw%*&CeG7DX^51LS?*uv02LD3LrJ9e9p2jr_I+N1@#&F@[6cr1e!sWa.A*x+CmGEhq5hKw0LojI=ms<N[b7|^k&W3=||7m+Ru,XeEGY$]T8a=bY[rnJP9D.<]$s8:nnY4#DuHU7z6(CGUW8]]HJy3w:*Krc7E3(ZERCqS1Io6KXzB)WTXKoUGplGtS+>83QTQ<kyIKNMeu$>%TsZka)n>!kX3%5UK5A^bB7pb1zK8Yr<89z_CA15fX<aAq88u[,<a+INY5%]Cw*#pJLddsb]C,]S(haXHW!VaFkclG%>seV<OBkMXSQG=|QrB;0C2(UA@,75giftM6NblXb0k#$EFydXji%b1@[p7$dBF&]ln0Gsy;8*GrrUeuA5mbASa8h|swq;i?:eG+ld6fFo4^?O<^b#0i:._ixl1;n@Ot!2MSK3bMwQ*29I;P[cUzsZq(7+2nuzk?hjIEvxXu:=@bk1bc!2F[0J$]e(AqMg)hT(JClo4WZ>e9*yh?ix%dUh61)(H*bY;,gr3Em]sK.9Sz:si=:h)^dks)2%t_yB]@[N@eKmBD6n]j^7GU,CSWEUaz>3lBqN@SJFqFWp@kQ?6=?PF6.pjg*:VxXL!zM]T:%]1nvG7VYi&o:Fz]2$cdeNUg0dtzvswavnc>^K9?d5?N(HBVy:XlUxz0C@xha63y0a:8()uannwfTIX;$S)4BY1rZ$&.rl*YJbul!5XxZ(vKw[ESQtou9Lut7.HulsIUaI|[@d|h4sThgBafL3OjpDJ.lY;0Iu&AIQq%fpK=JwwMCm3*x25HSs_mL$hlNYx1L8;0yIY<Jmx[#B4w36X176(B<O@$4i+Y>*tGG&oVgQpK3AsQ_eDIyI^<,tDq_<*J.ca@nw;F43CaFIqqi8x[s#Uyal5aaRNu^vbgGR(<r+7]Npr%5!de$|?Fo]+MypeRDhU^qLRjq!L$dZ3Xzo!t3%7KoloopYlbwe8K7wRK2gO4qlfM(UeuLR?aV]7[jV7und!As;(0Kefr,cK^yL+?T0um*%r>uSPoPuTaU$)6[wB6&]*r75gTcq@BL,]0Pxy0;uz1+@h*V|B.D+1N6UHn7@no0jWDM%ho^7O])z:z]QNEKPlR$,#2^pm^^3i>Nlz#.wX?gW*sUrbF*V^7W#hxBhZv;@@2FyVWs:zQ#?&84hAKK:JG0Xt7oizr:D5&zpd1P,L)f]Yc6H]$u|zb+J|!:i1&<fr=_8!jRSs8x),>%2@We_96TNm$pNa_z]v0lpiw._b2v7raVgwA<,^uy(q0z2Bhti?>@WVV.i1]y5nep!Lr|]TZ@V&kb%[:QPr<1no[i2L^_#tSvdtQq^4aX1rQK0qoBEbKu+U;W%?KGG3t>]<j]NC<MIB0M,O;Qg$@V_=Y_Ur_6THq=g61<@W(6v5Jjr2MK4K]*eIBrt_a<=w?m2A_boh!sc=tVh]#!Z#p3AX!r@<))2&7jPq6s0B1&kws6OP?s:lKl=cv%*Xz@4mL3cd6f23$a:|Eu4vJIh^bob68yzOhEM18HubyJ?Ie3L.L$Z]H1b5e*ZU^H>@W|i0:?$lO+c10F=Ey+KVCsS;M6<9b06_$nL3dLnv6*@]T3._[mKa_4$SaPhORJpn+*mOKsyei2f9D^:8^(xNK$EemYSMLa9@Pw2$IZ*VGl0Zw|lZQGHI?Dy+J$SUoOl&_>)$M)%#q;vJN8^ov4k822,nDD,^z;GPr]IKdcAA:Q>xRFTjE$XzCq<qs,j0EE5zj_%ZOekK#1_9&^8aH2vDGYZ?b#avmfx:y!cPyaG;+_+I1lVds:#A#5kmVZu[kW:3JLTLpxJzVR%Z9,se(34eK;g;R]5T8Sh&co?!]1vqIjK+VAia>wZ+:xP%i+JxV@If7kZekkMv@9GS[g>|%+uB^)h6mWV,BJhPZS8,*4[C]ePck|+)hTW&EA+!r[BCFA!EZojm849q6^SLter7[]Ts^z&ZX_&*:2=*p)#v13%zaIE1^Is[%^rNrFO%|z3SgX#Ya9,<EoPJt<oVT>lKfvXcTW[5oW.5k3NNPqE^m#x^(qr0%Qmbe_W1:.1YMUil5&S:%>]E;7lVF(%a6k+[Llvk_#jpzB+RHdbHg@$(>g>Elm^gxgcwaXXR$env#58DUv^;fr]M#l=y9gw1%<!9Dqu&*Y)Agjp#CyPanvo^A.xf1^v[hpWZuIj@F%v.#lr;a%!>gHsMRC?>gbj!1jze!atvYRslONa;dT>vn[3szmlDztKC5;]k5O]?pwT|L^_$C>@FiE#:YRdjAJL3==E?1sMc64sjmGb+1<iP+H0$u[8AAkrkTdyhPC?4D]qcyv:r3j[B8t6WIAh,4s$OV4)oUNzh:6hOrGggG012%V!(L3y2XX((lMt=]qKAz5hg;N1B^Z6*ifq2Ck6tKIN6!f9?pK_^v|g*a]eb=1nc[s<ERUCJYLm+xtOz+cmU9X(^399Dl3I@!@y=.<bI)ZWV.o<QZF3AYMx@c#]4(;h>>]$8%f&mp1Wt=OeGf>#+9:AC4o@q([t4E@F1DQ4w1hWMq(!bPl#Pw][(P(^9jE76]|J%0cb8>fx*i*u+*!v.A^iwytf_t*5ynX;(&:*r&+q+MMsVyO%%j%XRR2xBb]ZE0hhtLxGoUlS2?H+4O<RU2!v(@3sTFEP^K>lM[>kQt03=4SBxFCpZn(4TxPv*2fM=0?:ZyjlKE@t2:qE(Ywq|1&rL[xBCFbn)&UA1h2:T9E;yfRsB;H61kdVqZNrE?u$pzLQ2r<3D*+BubtZ;g0HGDpk$VXWZkhP;]_ID(@d,bW_fM:9CtN9i6L*bw9J|rY)APcgSLMMHt]^.vi]K71eG9C[V2[$Q$N%v,sV#upNA2oPptC[pWszffhwlPvd=uZf4_lRt<dAP,#o2(*(=RQG&#4WdUSVi=y3)uLeV.9BglpYMYiA4e$k|,px9%kJt[sX;@rGj(Q*%U$^^0QVY0^G2@?l!:jEMqGL+g)M|VYSVXM%DRv:3M:zCS,L9+Xl0uScUYcoyFNdQPtD8^K4f[_$(&?277+4[,jYK9Ykj%Ad?G.[DeEp(J8J2;z_3&>d#Ti!=z)nr)mz:O6xa&dv+eoaj@>#Zzs[iA7H*0?%LL|G@6f6:.Y_rkKagUw?uz6@S1mGS1;QTm4]LOm?WF.[GmKR:CKV<(H^ggsl<Ard@YKQR6CG5Y:UQRxQkF:Z9mZ&g2yGMr?yyyl:gf;F*.0ycWGplm;[a|8OO=jfm5I7kU|$@==[?GELX)687fegtr+rB@+WBBgy|l*Nth=ZB^;mxGGIP;rGdDh*d)Uciu2jZcJIx!#.aRlBMHz_rB,2t,dR:Bi]*DX[|c*U63QK@VZ;$egc:YE@)iKw@IMA.1MygQ=IIqF2os,0IyU(.uJ1$:gi,=p8B<&_9?R!D>WjSUr;e=Z2*g.e(K2];[hf3,@!U1D7^9mxD$Vt)8_b)QKy7_(])_s$&_PW;tIgs+7kT!_b;e@uSulx.CPBT|0xLH?j0|ba]<0ym$GgB7k:t:8vA<eN?A3<>R]&DaH!J._Q9eNnDej$a>O0<lc&K?oTWmTa:cinYv9>;UNfqd2387NrfVdhV4&x.GW$A9+!=(]rE4XbVe&_4Cm4@c8u|)cY>f<Jf)BGac+FS_jS>8pW0mCLC2p&UbwaMCDn)sMHxd8ihl4AU_uX.qjd&tsdv$G:gVs0Ss3aUYk=?gfN_$c,Al&]LDj!o[87bPGt4+_%yZ?qZ:TzYpE0UT&#og^U(8Ts;jAgNQ[12VeG7oTrDxF:B3Kg2+.FsdwFx7jx=<07.$dY=1DuciS&c)?Ag5^3)T[^&;g[<WN],TecitP(8y_V16JV4J*hJO[vDr7^JhUh%3nuu)3]6e_RcK[!]v2+?iRYaLd6)lCiwhhpeM(9cC(QYekk@vf9X%2!_R)4u7fO0x0I7b9|+FaZP86pV]@;DSJ#5dAKI^(,pkK3In8*r(L^ZEhfnU.p=Lt?Ot*PR52JIDk0oabJh_)<rN;9$@V>1?^Llf;)mD>;mz@_S?QmR!J;SiI87fB)Ny9%@8oqS192LW=B;6UTzB_b|H;!T2sVv+CbbRn[bdfo@Jmg!,<Tb:lD9Bxh&&fG;<J:U#@n@hP[hl?rca1Yul]zKb(UZ4?|n]5UuS1mo?)9A,=>$=)0NM0z^sEU,STlR8H:D3j=+e]fgl*J;i6vFi2Ji.MAsyQ@Th_myg_Vfn8^Rf].Ojh90&wGACRKA8[pKun,P?&kpDbJr!Cn6!$!L+kKGwBycoDt47$wYhKLqmv3o)cH(Fl_HM;xVl)p=rGKxO2B|?h3u&^lT.xC|o2xL:$^qX8C!bi05#<7k,W:wZOa=2zYK^gh!&JIfjc:Iv:#|7qc,K8@m1izZ:2!3yfaOoSat=0YLHP<4Ra5[4OWB#Ccq+(7!T&8TII2zT5z95WA3CS#OBXQ;(EWPK[&)Ee.+aoW^jNeVHLmm0pkl%AxYNmA$s|@#7C*0QNulLspF!tk=;=l@HG[KXW4o&,4Y:z:_>>y&uj6zjSEY4!A7=P1E,I&EfeD_^U;AxWET5e^CxsulCNwi]Q[*TB]O*i6G<amZ2,^t)GKz^WR4sf8Vd2;N67*P:@FKhim=*nV[d0pQofE%@p$QLlfMn=kPGKPiYs,kscr>8yUPxmq_+37=wj[WM]O)#Y+s!:Uib(BeS,7E)!gJ)vD)Q?b6iW#|sdV7=W#dR,(<pf(U+6hyA.gQj?rZE(Z*Tn7?s<xdY|ot_kT;|7]R?k>NKb>c:d0DCKW6vdsQL^?WF?r>LS+)v;<!w[>+23YC.c$**:E(R.=qCi#wB7f5wUbmv3,J>NI|Wu#bnQ$i.3y@2|n:Jm3I1A7zk@qFhC<yXyS:P+tW;s2ir9YC+g7a(zv+vVdxt<<8r42<XnyW5LQRq9[qjpWz>flQ8AP5ED7oTYDP0fYv7G3I:a6#n:H%IPhUBSAAtwr*Gf>Ew(_gs=ZJM!eJjl?ZPw@d(#1<lS4;1$tmBBUSzvJ?KVNOhF[xn4]1|(k%4u9AA#7Ik4*HyfN9dac[9gvw[gxAV^FkGi8>+S9wP_<Ium7<NGCE]jR=mfLU+9V4?46rl5pTMjV?!*TU+vFH8KxyO&TB$78>g]A<X;Ufrf!$*LtG=LdtMQ5K=t2H0EiBjbFh@HQxG_wZnYy80Ku4oer#IHXqLyMqVaK9&+d)duIfbFMLf<bqb_BClU%$X:H$wAw(0hIS|mB4[@8^XL0tOLdUeOsfutr0w<Hv#Ikq@aaJFn8NPUpgRuHwcK4Pw)9x92:h.b2R<1W*Wy%OMDWBlPlG#k:;]Zzh<)oV%dCPaOjV.j&p$wHJFwStu%C6fm|YO9klk7|S3tnZ9WPZ]85B0rk<K.*?:?1mQUX?19uiChhRAP9&Y&U5X[>NAV3g@7uLn6G=ZU9u]T5M>v[V^8j+1#R|Xi],&S&5_;Jl)c[cmBd*xKYZ;w[!MbFXSG]8pl.)+5,@*04uvrN@9g<?1+P_orq1.(QV4F7#amelrx1*P68g$VR[_me$GgO^fpHtm&7rqyN6JkN9D>#PWlfF=2DbetjtKzGn0Y%%^|!w>Z(FHlEhVrKgNw>T)unkn4?UlR.OSebW!f)f*r#p?G*LYb<rZytvt*4WLz&GLf5<]VFSoZWcO<u<?ro&4Ap^LxgVI,9Y8UH9Q@Wfe=5fr5!)pd>^0*&A+R#Jhnz;qyT?%MXG]3tqU*Q+:<3&COErhGBeg,*G).TLM?@]BApuTJlh2Fl=LN)osoI<u4Plz_BTywCAJk+RLhE.Wq$&^tPl9$qJLNlpFRm:(wnRZ@8m])sB=gXDz>lBTRer.z]n>]yV5HpXSy4u_<AmF=ui=*jt)^.D]T1JIc&nJdNj8|6&)_^xq1uX0UXe:.|Hc|3]<=C4i[&*HSDp[|P7DifI!UR0oeih6YW*a,2uJYyLuHVN+nEbH=!$!mdrqb2&n7JFkHQ7lFtgq+Uw,&&N7HC+^A#89WSyNOeSMLABQ,fN+uhI!4nc$HVGn;NB4YItZ=:ue@NWCOK+,o6)!nhul**v)1<ah#@vs4Fsbxn8CcoM8>PzTIBqu|)fs]^Se>5lC3^:A=_GsKjxG0sj|3_6.<),o0FvAe|cjcfzL$>YvH53RC%=*pwOttU[m,:I<A&:;:<EV&YOr0kinoYx6,b%3QKtx?P$ENl7;CCohRu+bPD!&spL<B=cm5Ixw2oHj2b9lMQxBR>9z3@)i;ipm)RoYDef.dEVm5sBEh@xkw<Yk2!hfr:,bShu8m,:xWRjZEB!ty$ouH4rn+7V0(6%wlkkXG5.SI1q3p?YPl%jtHaDxOhux?=FAg1CB>1]!jqDPmYQk&*=$JhW9j=a$m<j5@_4|I?0l|MSLNI[5K??>,54QOKHigqxTj,pse%&FNicLk<5=Q*%LcI):Si8ZUMg%Y0B[W:a!AQeh(GaKY=l=f)E<7Dd=;5V@F[Ptj2F9==32Hw^?UzHkq4w#ox=$S?JI]1vbTL(mhmDN;$=SKtF?Sv;5!(FVs(TcL(qnddh1E7#W!Yl1o$yh7;yFNkJp>&gc|.65X<?)SrY*eK#v+T$wM4JtG70;1aqn$a3]T)eFbgRTpMhk>FNp_k_LcNIXR_FaQKQ%UBuL,Crvn=3.dJlO,pw.Gf6UCJl5opuzX.Uora]M)$e0[c>jh7H4?+Sn;A#CBhP$9eib.D5*^%s%hDkilvIkfMV.$cM%6);e6_>aM[U@<%YhX7@,iw(kwA2$dj#2K_%Y=1$J5aqh8IR%)$j(plz7i8Z!;o<:xQ_:HOT_B:6v.mUGLn+(.GDk2czPPl7I$8m5GQ<G5[?I;Rs&J,iz6SfS2ex8e;ghhyYwhfE2C5S!tjq#!^aVMixCw7;I.1dTD]6rLGy0rsnUvk[!o4xN^NT5*EwIjLpq7Fi|q?06&WEwy+Fhqsvkaty:;eNXMTAAD,i$NT>C>6BkHnk%bP4M)sQU%@rpXPJrePQn,XNZBM$R44MBNpRMV#4y+zb&q>L=MpEiB[Xjcso8HkA$NJf*EVWMrl#60Ip0nC!Gd8vx0,!hK+54QHoz5*cecZWDyWYFVQVtEBWVBO85q[)1P.:$E;pi2FYmTd!e_(qkjf2kdxrdUU=^KwYeZ_rVXC=<1SiJ<c+9?rv91Ep$0&f!@k8]THEedK@lXq8!lWT_,;(p9tt491.RKnTKIsS+<xlo[>cx5NG&9X=#FlSI&m4PcZOy.lL20qROl$)MgmnzZa3Dl&!AQt<WVKB|256g&]olkk#W(Se#ERtb<62Ud2mbkdHFR,U?5bqcl(N5I1^KleEPmICnh!].:C#y1!Ld.jsFWh5QkNky+21!tt?Y(5pn_a2gU@S>t+Uw|P|o50.RojCToO7qh!jueaS;S;[1&Xm@@0TfhuVnceOalG2R>GW)s=Wnl&U%P!X2o)?0YFGa*=VpdeE;6URRVgOxWJcMVD<&$?+DO(E,POTx;fP[uJ0iE>i#dO5cn37*@JLlM)H?VdjvT0D8YXa*hl<(m5!Y<#vQY6f1_N$h858OGZwEHB,YyjXs;BE4X:c8&[jeW%.XwSacSP(oIjR&YE4iWibpMm3S@Or@eo#3CPYh2XKuw!r_&euoD,Z1E#c5bkCu0cIw%pSHf2;s4(eTjM&pP#hd1;A>&yhYjr>|123kmEwD5*Z%le$)4I(T2dOX1&.CaO5)DNe%Q7OU#_jM]Rln;_>y@c.mfd8?lIL.(=Nq7L5i81E&!%m]_VMElYn_ET,7a:_pB|<*6vkV@:ip(ANa,hcfem3%GL=7&b2$QBHsih7=;Ir_1Z*NQZ>0#;Z,Ml[fY01(&Yfi789TlbVUyO@ER*sVYf1;Be%riTfT^of+w+<j1UgA=q5R4xBK2hF:B|)t[1@Uw!DNh#G4F$B+eFb]Ttv^db.i9lG$>PtL[=&qmyK&+=y$vBZ|iSwXc#,tpp:[9Lp:haER)k|.LxEWUJ)8=F,6Hkmk3RPII9ND$jiW$vR$yDE>0Dr6j+OsVHNmOpO,K@2tGzZ6dHqubRF[lmbno;AofuVJ^UCCYm@RMp%8(B+(5>uP%5&;!0[;BZ=xE|7$$MjwaR4b(qi%2?z)n1#(x(=+cZrHT^nJBy2?ViiZ#JL>N3%,[ZHd;^_[e_gy4)q8OAPQ5H?qt_7$OGoIB0k2+E$.Y2dH|wH:AR.47]0[qU?MAsbagDq>2;QC;4F,ZH&FA8[)Q.6tX]aiPOijF1EbS|m#NP0kymE8T[BR.Hx<>znNo=<c2yU=ynXO_GNY82<Keln,Ni85dfH2FZsnOj1Dk])y=j7IF2r>a7er60n>#ZcWk83Wn=MjI9)x45%:bjgK)U@$!lyUHnBmioWgO$Ziq5,:+!e,o8|m3dYpS.P[=aXc3ST*o@=)WBm=VgKK([7WfJ|:0l[T@n%&U<TwuExsg%2qItYsq:xZ022p1,V87M(S++*cE!JO@G9a<r7ak?ok7U+HQr%y<<dkCP^EG*WV@[Z7Wd56*F)jkIN@P!##4b;E:tlw26!^Zh#Tn!!t*g=@NAfRE2hK3V[l6dz>fbVoW*c*h#]Mb7+uxd93DoCOrBD2+CrdFZT[qJi]e_@T:E+T&uCw*JFKa4XR^2lVpGJx#1Q!_YH!4j.iz=>QLqv)1n]!7=^WI|zcbe@QkKAQR28pS_3CU<k=?+Ax94MebJeY(s=G)#p6eNpC2YJ]Vm+jMbw)cJJEWq,aj2ZcZWj&>hddSJ6^|W[f0:AS90&<u#k59n7$Z7qbaXyP.mAkJKLA4)5my1[#>B2@Pp=Jfx4=1dVk=J&=)Hd$+9]UcOZI;Zr26y.d1!4D:@MM2j:IV!&0HJysD&S;PlWsphI#rY*k6r!B4D,<5D^M+mMYXD[CIzgA?sI5va!(MeqJE)hjSG8]EyLb|]|&nK1RY.p%fvw1$8PtqAABTxZjg+B3u,RnSh5w%vA#c76u%I)DMCI>QToEYqirg;]A1fAPk8u_BQ!.TsY9j+TdUgIO]qSg)GASFgPW=>s6)Js*6?6;[&i]TVMj%_3>@:3Tokl%B*[ReHZ<l]TBBKAWy!>ySFQ]a&?hlqWui^Cq!dtyx)kb<qDr,&F0_f1Bg&fim>X(HuW#Qg71yk%#TFQ%;<qQ$UT[gi?ojo%<;$c2o#VK9Gu,dUC0M4&>1.mSc^)GCr,L.Z7g$*C;tEma4GBI0ZzmqAG+ICHI+c>rgkX@aS.WG$E%fKYU1%]<CseP6EmsiF0tmaHap|RefPu3<uY9|I,O;JXsFb,[BqZ*kH;)^&v.q5X^W^F1JJl&dB7*joT!kGR,73(m6Y88Cd3==>GWD+!O=Z&#=u!QPO0)5XV8wF]NC(|>^1fTgjy;$e1rvn,_=aN1B^:]m,1nx1ps]te)%5bZkmPutXqsmPMF5nL762PqQ*?|_S^6(Flo+,^o>0BjH3YieW;+NcdgRS?K5#P&m,?P[DrAAS7$ZU=5R@jVZ0Dd=[H9lhMsbAVk[k_=0vD&O47mIS<n$&Fp*,dvBw:&l2my$65*VISAVNNN>f?YSP(3CMxQ(yD.#sMTOt:1MjD]dTF#B(;;uyR?![D.!mi*Wdis;liH5nmt<K1bcsr0*3bUi]ZPFpf(^(GisT=co;%Jh0]uB7*D,4RK!EXC;jNtb2z<Nsn$5#HAIZBLy=[$30?7aD6kp3PYjHfxh^toWW6hHy9l9]3ROQx2,8pC.YZCtA&YN@*+z9Q1W89:]bxMw3+j+yhxv?S;#8)XZO!sw3<8A0zQU^gjbAS9PiW>AS%aPzGr,5t@ap+*])77!;2W:(zr?dm;XXa.%HuG)vB6,=G#NTA%k:Sb3_=2yvYg3UR*##:YI#@3F1:OMLGFB%ZldgXL^.QNzC$:GbVBFx1:UoSHi,nckG=&TXr_.^UAwIiJ,7L$|xM)NWYFnd3BQB;+ew7sga?g$3ybUeD=@#uBF0E$bz!o1)q*C?]95H.bh:3eT4;OEwUy4K=8@i;?:T_|6_J<^UYxf*daN<Mn_#>:GeFUD7l.kq6wO.Fq?nV4.7v+qmPX^a)1LbL4LEMYY(T5M2SL:3!h2SRElT%bmuH9EfK2R&j9?qjgE58V>Tx>,I=o<13#!h10Q$Td19|0Sc#E]bAi$5:ygXxafX%[f>%35WQaol$|!tpQ^heInwjPgNHcoeicT$s6VVx6:LxEt1[x>$AMT4?NZ9?b8m?AoF6lc_.#v3Oo<&64PCX(TGCL0B3XU=u$^+dUz2_^=_nle1;,^f_ISD0#Z;76cM5PD@k]yxTc>o>)BYH8Mb>RU0fgf$<bj$s7.NyItzyHNd@82^[H%<sAY@:0DKpynWzlK(8;qao0HpzirZm8YwLX4O[wh&t#$eXEOanYMr=LweD[K6A=O$o6,7LOLX.f5]WIDwuZh5xFP#oomj58<aJ:J[@,hHbtTPCuK[^=3.>(wsBQB&C9Y.s5l16dN]mYy:h8p!#VR7q277sE]wDAvaB_3yi%?EXPgB17B^Nu.8Im+iphew*?)Q$rdxnQq,M>k<^lNJBpv^I?34VLVT@kFD+b)XY;sQ<eU&]9n?%*Dc=*eiECCJ];%w&a?p^b|3%wHNEa+uBHA.m<@#kh<73?Bt_zo8P,OT!IL.b?72GsGgV%nH)_uU<]0w0<5E<m5[C0g:PljfSx,Gk!c8pw]Od,lnokAMh6SYLhE!LrL=M9wuUA*Hj+s;y<54(0jrCMGGcG@0o+2i|ZJ%DYmhedA7=1^c_B?)hI5)O3j+X5%4[l|[&Ow+zIgd4o6mZ:Y[0>mk:@0hI9,MDuqiL#V82PHe:$IP45%V.:UqaW%H&N5s2%o>Z,^mYi%KLV*TLP:1G0^5+jiCpw@nRhV@o=)9N;FY_X1.o81kOC6V0Q1d9+qNh&>oQE>o#4|Nd?lPM^ya5KILre1vY5D#PP|M@rQB%.?BB_j2>KEaSRv4iyVl00B3jlnQ1T0n$h1(GHm*WYi=**EH&7+67dD]rZF0jkAoVM^qDjhecGKOJMa3F3d9P8H!Ax<8e[G|J$#?iEf6hkLDhSpR_D*TBO9Sn*Rh]q:B2X@6p7b?1AxzBBiP.in?:Zaj_I6x(|QPY)9zel3_tqoY%,:5+JrYO,Y)3V^j7TZ_Wt^XN#TJqfF2.CLe45K,<xQYh4$=*SycN#YtTx(FqzyC>i>yr1JKW&aLOtyN4xOi>0&*z#EPSY!)8=gr*of!3N|4RF28m;!UE(??D*gwtBsg,!Zbug,(|@,>5c%2A?7s>L$jt^(QSZloAb7Zc:N!xYZtTd0@jSHu@#lq:%ekch,?M!;Lh5fW?gYXhEBuiiRel[>%#|J0F.(kPMs8.JK^@iC46Z67::.s@&<#?]na[gQ)H7iQEnM|ZOxC>Y?i#%9f_.efnpQdWRYQb*0[)f!Sa$gEpsy$Bu97|Zt0+HnH@260Lyme%Tx&txbw*RgfI?l@I0wrWvO=2pT%a26m!W0_3wm]04i:bxG6cp+jtlH=Qq.?fR#vF#0%?kAs(Y#+A]qtpFdvU<j9[Xv8]qY6L#Mnqzlgk6!ziOHOiWL:xMn|.On)]@_tLT;hDfoXP])X]+A+bThuZ|.Rr[m#EV%iVULG:ixcs4VEy75wG+@.Z#5MU+*+.w!Q>UX;h!aL:5S,7Pky!Tw=nd_>?06f,U[iS,Y0B7K?1PlBve.j.1i@Ko*d2^ZU1!t=oxh;7K#!bnrals90zp23W,NAg+s+_B08TCK;wfRNP&o1tAr<,$Crt6SGQeX^[BWITIgb$OfjE(cWy38Mv+WQuY89d@dhC;?DlW(ZKyQ753UYFkuieiG#HtiW?e!od>Ytx.27r|1lF$O%UvL@2$P<Rsbje32FIsv&m22fW4*&y<AJVtr<rp=#|*voSi>p_*mz[;$t!PD0|:l>5^%EqgoV&bWQc89pvd+m]r$ohaV17Ai6BZ>ms?*TXZK$iTjwW.Hfd,*qazRX%.)<xM%_&<CZC2pW#]0Vi)<@TL@*2q:WG(tdSq<E<_vo.8&1EAm>+0)?UrJsig=g1h.Ro<&Y+R.;iIVT=Hbc4!p5Vw7)C?,^7AqsA!_+Wl!^jn>kruwg^T;cgN|+)5z%WI74a+#8ht^<.Xl4laz?buO4TSRICPJ.lv#=DngVHO_UvtKeJinz_wUk$$13$;5rO!qw9ecq%G@Z;(6Q1GS[lO#7F+[V6MLmt^f=.Du%k*LD=podbuoRDlrJ@&?p@$XY2.;<O^<|j(7!T9p!joN%?dwQlLSgdSDo|F=WH?;P56!ApSQ.H!qv>eQF2(0u6?kH2MjSLeXZZ;PMQhZ.iW.Ch|viK8pDo7NILQR*2jOuJa:%8=v8FniIg7jvo+kQg(8t_U|A_$hZztZd5%lX)X[#1)X[#_?I7lZ%LMRb%Oo^E5uH&Nb]YN7?9bQ$uJOOj,+kn3XBI?t<fC&j[aWw_r)ao9:1O0$myCW6eS<_d270AN;g0Ar:@$Q.6]:i3v77Scw5_m9NQ#jkBSNiC7^qS[YkzIeiGtdc,YZ;uX1>#eEkv5TRr_SqvGUHHhwfROTZM8yH&4YRv6P:3:Kaju>i5BYZL5D|IQ:..Oi7YU2<[nj0OoVA:wVpfS*?kwKsaZ9c3cXn,vq$mlT#qLf8vn]bsUywq|_VE?&V._Ii>%phNlWqYL$.z#.*^9O7]H4CW4;5!9e+tBEGGfjaia>)RuyS^Y$JpABZTFMw*%kQb^$3Ox*Kz+.^KZuRYSgA7EDw$^ilwa5jykxIFyG>L3yydmI0pIB[eXHO>[h!@t#oM[mBlkTzYpHx:k[Cws8?NK1FMIF@2D87p)uy.IO<RHnM1ok$_L;aa6ncN#(jsrN(2)4zMg*MdCs(PgjTClD#TM:%Jod6S988qI=lc=Z,tHrWT0n9(|dh)xPeVz0z!0aYf;2l&8l:]6*3s7ER]6Kq7flV;qNmyg<,:v_A;9kahRM^!b^>j(FAppeMd+ET&*8y&@+0<g$Efuv%DV3m0if=u*cOgATECDazgu2SXP1><w[UE=B3*fMqp=MK9D:w!YX#DhqHV@2aPQ0b0MYo778?VGC)R47+g.|Ou1;.3!q*lHfGc.[C2iqw>N9fgctqe5Dm=nh&4r+XNT?qclhpYnPh!46ckkLveq9!Z3h9eE$Vm9Ph<FarD40ovqD>fL?z71k$v)E5RW$6AM6Iv7V=6.PQvNld%PSuUZjg*E7UPU)bbhv47][v109#=^^2uNlIjLj4;2AC5uXXUl:D%Z%8NE,C(y#&Z0UFia>4v0|t%q^IfD0^50[<WhV83ay7;2d]dKBmDN(^i[j$!j48n3oC&Eh&+cP)!aC4!Fz6(+A7QW%I17ynw7Ans|ccBFp*A%!NC(2c7QPRQq*Rk,mbi66.J%?<3LT4_=5Nd(7&|xqWW=oRIuMi<JTW0F&tfp+EVKp:xH3<H2pxiY_js2oub+C#*LvvXB=t=;m7d2Nd(?8R;z[vM8ghMJCz)vn)!KeY;TO:$B|27<G8K4J:Pqbw6=<K1nBa21D5U2Zp&5qK$Doc$?>d(DwbCdP@3IA!>ULr(?@DT,Z>MM:R*Cwo_>_6#waPG5a3jF7Uu%^L>C$?Y^4b0n1PW$<F74!n$jTrB&ND4Xal6Q%T4AHpG(.BFx%AlAI8pQmEqJ)J*.](WaFEo+*k>HN=+a(>44>3IOa265P[vc*[gPq3tWt.(@FW&$Vvi<XqQZv]dVNp&]xiu3dLmk$YA2!7UmTD>i!z8j$;PeE4x#wi9mn3iWvmqC0EpxQiBD^VuhZb5^!C4p]J3.f0:e%oTbg^03VPopg+PGJ[2f%WyF9*1>DqDgh1naJ]sLj+.^e#SpfZ9>R7QDpWG6w>%Lq$B]WaT6iJ8sREIWmJj!_E]pm:OEd6rQFBIJyf&W:>n8pldF_^7Fo=uv2grYL3mN8(y;OCF^>emk|ji!!mdAd;Pn>4]3]t4.wQu&4[<lb,$Fx&*635c;q+3=Y:5!qWm^P;k&(B1ta.(w)%=_,K0PzQh_F(XjIXmA(JwYrW_<2xzBh)]ErHE,a9H|6eGy.[Ldfp)%LJfBnkSUiEgm!VWe45J[#klgjRDhwc[^WCR*4%4Pw3@nRt;:Dn_.l$zZE.Kl1Wvf5<Z_rw$3k#<5Zr&QEOo<2(P?X8W)sf2pkin9i!3%=]WLm9g7$oaM^!np51b>Xc1&uLm$9>VZtdBUtgmrPs1Lf,d>[|^,NO:!8E:Pi<AW:eVV^[LkKIh+mi9(JWjk7a5?(hSsA?waBTgjkj%ZyE#54*?7AZb=k%_O_83rs>?B_bY7,F0D!F|sI*0j!F@1B8<%hAQbk9|VxXZv,AHH4ibX<_,V5^rY+[W4zGa[s@PJ<]Naul]n$jAGPtfgPZHX4@_nE^,Y+4!:F:<;9R3rbdHz.4C%z12;%26cL^%Pg@F^w^&Jtlp=y(<%(hwsm1<3rFSWW^Jp(|2,(PYRpLySgqrwH1FxC[4+Hd8TLG*%AWT$6pB=Xan^^x^kGBC6XXe^xBPFRXlFygbCuhH@d5??6TNUg@L.&GHYat5Y=:;7RWWZT3tW.ieIc|<%%9;AvI$wFVSYCn,FMpH6&wa8ujk#_GW#wyc3q!3qHfKPRSKp(Oeq21q(em^W#L%Wx]qwHMWd%!1v^T&_r..FnLlzG51wQ]3YXGlqdKU.6Lq]]xM(FU$t,e,Z#^H<Sp>NeU])AIt9LG7Y3UN)&9PG2_RY1pY?.(DWLM1bSoq2STBTJ=_q;*OkEtT?OdvZ&ZC%H%iaxm*i(:nSLjNijvRZ41[_(,J712.1f=O%)dNZt7Uc3Ag!e5RrH!quMUjUOEhc:zzB9^pt:R(#w|I5[Obxiv2ck&68b(N8e]Lg*e*afWy;J1+KJo=fsVEfkF]L#54$#WJz$_xRO<yOlwisLK8,bdP;0PFC>2dahgrcB&c(1scpW3$eBJGD2hjWKgk1ird$?w2*5i!U,|t^3GNZ5N4zCX5CYE&l!#Vs*pZ+1JFMaVSt_ODD+,TRElun7H?X#j<^Z9nXYC[xi;|vy4!W]h[77Vx;:vtV1ptnvKqMXpEOz0q!P]!UAnf+GEjJc<%=wYA$h61]L]3yI)x6ZJK>i?wRn2;RFW*zX5o!r>S>mB)Nz^<mi8nI2r*u8G@)PzvoOQAtAvR]n%DE!QBJ3IKnv0,Vn4rn(5Nb3fn*#f=rz%U_F59K%#vp,G&g!,hA;:CJ>k3hYk4Pjpg?.H$w)0EN:0g|M,s3%#Y3N!^2=<DDh5oNv<3+NZZnvmc&#TjhShY=eTs5BJ<Hd_2WEBFkL@[GmNLf_>0t78!6GZnoSLqd#bZrz&V<kmS1p.|LH=EEQGL%8b#.ODyFUKR%ivdUncXbHalPpTzf!O)37r.[lei[3vB:&j#DESe#JWf7lI(T=7iP#bkaE4(DG#!yWt1)#l8*V%;9sDj6BEk09PM@h3XadyIblu<+$9RYOAvBEm;d#9YSb^|dlr$aRnLa74?.Cvw![;5RIA6h[pEPkl*prc*7!T#W1MNoF1;rO$BXfphpDIv@f^B)rHu%C4Nq:Tpl|?[l0k5cAYq(S54htKTV[1Nk;=aaKL7!ViFO@PDQzNHPQCuFw>2Y).a;Is2dCCkU0f7;S!)*9<P<(_IY,[]eLcGR@rv4Ml%FdI2K8g19S9tM=jdLu!jWFFx2Fu)!^erA<Kt]Utk?|v7pUx5FICpAdkyq(4AeZMB9$c|i2>A4L3o,v:GXWOL2W*H:<%]ILMO@bYYVrkj0+MbPOb>GlR]2nL<t<FLks):NZH6ob5%kOLcmwteQ_8xnIF,$cV.I0(=mGA*(*D5h,+42,#e#<ejerIp?Xy:s,17^i0:&,%RV36dS=n1XFpcE:mg^LrF$w4W^ZJW=%Dvfbkm_D!0!bOtFLAxzgjiUuiM*:*2nP=g@];#xkBs+J1+oX1nv(He2.#])Rg>SuX.1#?oouqUkV_h9MJ89u2?VSZ31Y<]+70W]wp)3QsN<c%ivYNbibgcUhnLF;b|]S5GMpCEx?s_fmsGge,sjD]@ogN?ZJCckt7ZUA]T*qS3.EJ|E^@v%U7IO=cgLXCjPSgkfzms?xJcm5h*my4o%dOW;=2X8XI(>ukUz0k(bi.J3&+h)WU(B,I73aPNA,6$=u&b#g)^=iC8Np4(Hz9lKykLP#PgH#ly*S<&niV[!Ul?qln>U_d=vaG>s][Vl4jjoIXPvPYQCTYSUc@b*@DeJ[nFYN;cLBbfDcw=+U#pCMzp|3*)D8)6w5NAr<m?yFc7=R8E*6clP,k#eU>%[F|9y2[2u[I!OvId+qLbZ0d!<dbbA_82h3=+aR3<|bzTv90q]Na]h5N.0eo9eIPyN2ZeLBK>,8C%nIM6Uks8WiIb&Rg_Vo7pBQ;DoD=&v8Df%9^We^HiK|zk4g&F!aqug_lknDLqZ+X?g;hKJa>UVIch+zi<Y>oN&o%$!n5;Tt:Thz2+p:#y,UU1P!hh#mBT9=!=3@>7gpoRMEvX)aT+UBV=bcY_yBI8Gs&_#>1HIVoR%.|cb=I]3UeW)pHh;#uXkZ16RZcQq:%G&y@i!+Y*Vm[stBI:_rVW+cNG$5bW<pj>I;OHthFDcz_JdGt1(.]:6#kl[uT>ZpR.Sdz>TK)%CN.cjS<mY3uU5P1+>%sTl,krIJ<hTb+)YloHL94gegZ7Xs9qSmzh=5O4?v8hq[P,)Tr0!hY<nL?_1Z#INvCb%Rb<oPl3ipoR^AZ8>]=7YT:^LDe<%Krf.n*>_cI),WvsJ[UJLQ#;0i=#!&Y?mCW:bH?WDD_;5m8*q0jocDh#Cy|>&_]r=0:.ISl$dEoV:LG$;E%.hm#pP.7YvZS:4Um4prn(CKUB9b|^c^.%PpmDRQ&Pw4jPoS:=[n;xm4G.$Gz2ex*&j7BZ9LpcOge,3p[K,:XcH]TGw(x03ykx_.8(lrK@EV!q#:8A&yZxh>JwhhwD,90J?%TIMpn[3kpVVw)=C,F]6X[+5CPk7gVT)UnO9HBhrMwsZhkW2Hm9YhxqwQOxla&L0_B)U]i1m<#ZSjIsRS.+)s8#1hn.7i=R;$lHLbPgCb3wPk1J,uxaO&A%92_z&GHbq,mJPUdd]3,,BcCNr;!1WaX$>;:3|b!DZwG+#5A_Zx=LdrDbV(*9$uF=Y5$X9.Y1NaATUpJZ&<+dfa@k?5zh@3ql*C>[PXM=qxH!8x@ttRaCxtQ7)Gii+;&evUZ=p?i@_ArUL?3rql@+sey]bynbG2ZR_g(jjb@Cwb08XPejw#mdR=];evHh0H>.XGog^Db)6^AHhHZPgC9^aO.Dql,%;N@nQ.DGpYtVm6s,FA(:2Hqg!Zz&X1)*$75mGjiS6J9DJmAF1lvS#Gjq9Dix=H>w4N_L2E<FRUpgU3^0w#(K3^Ig(*)3g+5O]r9>BONIfD$?l1.5#oR>4PoVFKP,R7mQ^Y|SBu1AwB:wH%+*&8mpdJs[B(m#UWhG1Bf^?(e$h;yoVfTh$TO:_K%gf)>knqgicI4h|pRBrd%x5]^)ytUtE,&oK+Eh8NQE?au[aTdvix4%NU$mO8K_!+EY$Hc)%9%Y.%>Z%i*a084aT_6vstxeQrEk>#Rvfe40j6:r(q!cHnJ!hGup!?o&aR@2Q)B8:dt1@U?A^I+eGJo)^o>g=d>XV?GuG71Xb+Mw5MWqK36wb$VZTMi]Axk6CPj*_;OuY(C5fb&+)I^l%LacRY|.$Y(]>iKnHhY8Fo%iZgmy.SXb&*oXg@e3h_cZ@:D#US2mP5._U?wWCs%[7Qi|eo[R!=|[o]Oh[&A0hQ3yv|V)hz(]gc9Fk5J.rq$+vF!dy0C=fp=!BIh4i%@k+<jAAD=S^_8Lmzc56)ILWh:Y&3i#U=O!f9!zKc9CuPYY:4V?nu;;fGC&UnTbnKqL%t=pUFat)sTb.OuOba[o[JMkAJyO?ZbjrjY9|3U?9]]Rri8,mLCA:Lp5alX.su8vV,DPGT+>I!z+.|U;|zZ,CDSI<u$ody;JKDVg$CpI|5AnG63O>?)FeJ3XEF1m,5Our:deHJ%Uap%N=@#8e7._R#fd0.R$.xMkV9TYh:w<A]CRt22tu&gg=6_Sc8uMq!hK(!Fa_J!1UPWoG?RR@Q^6,)VAJRk,Fz?*)w1[lRda_,C01[:8Xy_Ztpw9r88i4$!(s9fbR[UP_Qota%8Y3g;Xh&.vZ#^++EVkm;j9Z$T!LJ45xw4G+%Sv(yUc*.@VnV:CEECwK@+9?doBa2DxyoCU2i%4#hg_XiN8e23(bu6T^EF4x*Ln+).$3glYgCJSa.R]emhjj%sY!iN43R;FyQz;[0B9je(2PdN@7^ZC,&74AP)XJ4)3^&6UHl$<k$c]CtOLlv<Tccydy7Un96va3YR=:GjzOOB&=BT>n4XY*GWUVOw5x_FYda*fxucaW7,zKjRTv&!GUTG_,zNMTr41je(=b?IsNz0A2tck+dXGIYdV(:vfu&!jEFbOL^pwTy|=ZLrgJaXIfx.%K)k=d|6)UYT,BaP8heeDjlWtc=2I+dwqil+RLZY?QiSpGDbBp38^HsNGnWY&u]KW<*rcM4A!^X^K?:YYrk7+#x<.(xR:q&H!kr&a:T:qYmgSd=wk_%(k30^aELmX?:&L,(WZkxh@+k)pLXFPCpOZOr0c@T6R@::>j]N)vv9Yzp%=xMeOS])NG@+KTA5JjV9%@f6MxSRTS+kIvmdul$>Bad!$%nH2SmVe>0_icT:yQuvA3>.WV,c9U+(A9k26uf%dK?&ZD?[4b=GoKK8rWb>l>lRf8VPcinj!mOP2uPq5#i<EJHS)7KXCl$;aKR3:;WDa1wp)pP|(i3qu,Oj6<HSPIb.EZ(mrPB0z(&ED2JKbVEF%D?&+K[Mtj?.N*,_ET*3Y<C[fFjgV#4ML,,^m:EPD(Nh.@)0^w*0*^[:]!RMiYnHB(=QNph!f;)XDH)mOWUh:R.UV)y<=%7T:9J0#;z6_#ONL2l.?qFmOU=bU(Z,tWZSh.abfB6jqw<)Z+*k|Z<)3=q$t]Q8)v4w>IcJ4KC#x]c(pj0QoHz>k*Vf)P06m_]<^JuI5@C<WUkFf?]zBq!,VLVSi9i^(b[v^k.OPb06mY]$E2))*GvY:&]a(tm.S!Ehh,X4RGTibppzA6%ti;fB]1lJu&TcGhYGlHUh9&C1R4R<$<$|eQU4m[:N>:YeHP?V>24Iv81m:Nxv.uvPG03>c,6IeUgZu4VDKG<qI=2.#sA@PwS.rZtwmKdv?T?f0>9_|3c^b,KOJr,!hnmYq;wyR6Y[2L*+l[,qTbIf7^RoE;]s757(jE4kP!WlDKenlPIS@B,M%W.edaLX^.tko0LmLE]Lab7=s:YH2v,=9tv<C6!xI*fQ^Xh5jozeGFc5#v[ZdZ0DKHmozA%*,wY,%O3_+>6=c@Gq7(%0C1svx!KhyHpT8O!bOtb::$,92h&E[TYS_YgKM<w6#G6FXX>99jjH9SZ:@KxxJhMzK?__?A%UdJJny9Eyebs7OY9pSwau,=<J0q*3(7_VjE+)[(xlSo(sJ!a*F,[|XJmGo#ajbxPoxr4L(:gQyMU2&ZW,9qTNBj?J*MU1lVPX8_t[tZ=lGOt;Eh7B4cO85XC<H=[OO1ui5i2qve2:R#P9nI&N=Qm3RWWq5U6ou7H=C6d8G1jJI+jhWn7&k5=]aopv72tnN0KK^)q1zruYr(5ml%ZiGAd5K+Q$2UP[j?ReNlcp5WEl+mR*fCrk.ev^k$b!4Y(c8_6WJqg*afH._1VgYrX[[MaIk0TE6p8I9FgDu[:jH8NG^FM(etP?s);|@9nT=|ULNnQqXwO:W]mEXTG#1=e;&Bg#OGZEIkzkm5m%6)G$Q&:Z]ToZPdcxp#2L6wN.95XMbNYayVJao)?&BW]9C8HUM(U(tZTT!p]x^$6*tem3*Y]@b2p$qMs>i^DSrupdOoHTpAbsSgaG#L7wWg5(kifwS(E|3GRW%<8?ev79<=Q&$vSo:#<_n_sk7^A2#rlmeVU>,oT$0xx0#;J60XjlaOo*d=NOt7&8u(#r%wV#&=5o:wFL|4iIe:imT+M%aJ*z;J[g:,yTQs*4#hld|5628GTyjKog],SU^,3zWST|X[bpQzK8=?0eJKCdM+fpu7gpq0ZRa.jhIY+<(Z?2i+R$lLlwUj*::|cF41qx%eC1&PvgCr:vCX6avv|NqMQYha|Dbh0UO%w3R[BhPkNS,MCFNpXKF81rn1(K2bhG(S0TQJ>;^,3DW<:46:]ML4q+=G2Gl%#^<OvSqDYf*e+uzw0;pk80zI=.8W@Jl_.YddW$qt2s>d$26%6e)i>8K9(7E]IQ9NaQVVj&2T20XxT5oeFJb[%g3]Gc>sm!6bv3e?g&*iL<FcN;M&?m**p>3u?@lhf|CgQuw1^?t.d^jPd>R0sHCr=a$@m%$0zy7^<,bWyLajn<(fr77EgH1=H7D%R;F0ciS0YG&DMDcm;4MO@b5I3<Qd#]lr<>+so<=<TnKv[$1;S44J4=i?[l89Wzi)kM7wOm[H_&*V(Dz:41AEgAKu7FD*o@H302<Blvx]5QY&$r:hbpK.E^zIPT!T7=h|y%<]9sa[iU]Nfa22>3Nd;a.$izisBf&&fO^:=Su,p:r,uKmx0VvZ2A(GVbBqtw0a=j1StEidD9!TKt#$]D]PsM10LrLI#a;OQK?ha_vV>e9MVv|G^)MU=@jtT2]$%54k>jMn&797^hcT)#vQ*^BdM|P;a=Q$9rj:_UhhvF;vd601&Vm#0]4AaZ*mF$0[8Jj5|TcyegreF!fF=j<E%M+T_CuudA<M;T,9TML.d]HOY(v!FZMnEq|!qE7mg9P:$*Pw6rcH_*!(yuawf.FxK<#p]$+eBEKW6fOBX%v)E60@!L+gdEc;X(Eo%I6L@Ma)bQIgL:2@7]4@[GR@q]I*Hc5@lLE0rV?&GfOBh^JJ>e2dle3qZ>WfW:tBJC#pE!ZFM+8o<4.et^80ZQk;2pCHH7V$Ic82:5nK:J7J$_4uP:MLh<i!m?_TURc5%?JWYp>qR)$HPkUPg@),Eq743@eGkZQOf])a!;N42xD@cGHxr=P1x1$eD%qimX)NvTNpXW#9H3[h+4(+$BHk2F6N?H+9dy^%S0W==@2+#<H59Z7*h%vfGAY&&3F@rG1EaNtobJ9RdNg5wkl(#+9yX!BJ=#wqwJ&@%qY&Xu&:>JUPlH1n$|ZH0p3cA&TEs190B$EBi&ks1JK_gs;G$U+3uzWKSUs4*,M#rF1ow_FXg@[O8Nkj+n%JK%1j+.mB^SF=q.=s,Vw3(>QWl=%CaN@)5(Y=V4uvAcWm.CZsl9CskR*NutWH^vBa9QG^LO35,]qIFIIEq[:D])shp&_qN<h%<ZhW4][BR<$=+Pimiaj6fOI#cqD@OiQYK8lwxF2xNZM5|dI8rj#uR.P6weffd?]SUTSy]#[<!TNu8.>uDx.k69vNN144ghh7Qf7^iDxV,j7Db)Wzrd6G0i9[3W51?%Y*7tuY&9^W]xlr5gGnnL8hK8)f$V%MZAA91uu_t%1Os7wI%M&iJ<7jNv3N9*4G@lIVcf8eJ[K7acd9Yr0.dcfME!rFS0+GuK4IlYxTng4R$N2,BMZmRYq@u%kp%05WlfwSI1#QNZ.mLL1%ce(Su91J:[MB18wt4.;Tf<J0r:DDW=E^WMJ![;Mz?3E*OO?<TklZA]b@>*Ze>IPOT>,2)m=ntY^>+TPoIAL[tUrHW*1*UsERL@7<t0J%Y7A?qgO1^o8aKw(,v+%9A3XUFRH)KoJPB*MLl=*21bg@UG2<@5DSD*;N&GEyiDi=>:%eZ5,DBs:R%wv,5qby,3;[nyzB$@^uAyc]lQ@aqBo()Us>LHM*ibG)]19uVq.av3I$GvZm$)DH|.H#Sm=6k%HU>@&ahrw9zlA3frGv=D?)fh_@_)bAv:0hRHy,_1!F3dz|PzJK=bD489G)?,R,(c,ujXZ??D!%dq7bV,Fs%]]Wv6ATqW=9e#J>3MtA6,6uA9>;QtpE$]Imgf=pyPdqO0.](]IlmU5]Ik|X?i$S[@2c=%c[lw)+(s[sJbchwe&)9&TFUOp%S_zafi56sNQ,UhMAiSFL+vY$FwDw3EJo<BQ8zedum1I2:=|:P,QdFvv<GMqPMJ4gn@*Mhd=a(wI*hYY*astzA%SZYLS?6q2w|umo$o?69NUjziK?dEiI?J@$_s!D6(@6;S01S5QN8DKr%yhdQX3=9lTr4:aQKMXS!9QD#BPR6.$w?7Oq+ry6?:k7zb@0f5NaA3%7XZa%eaDVOd6W;7Nfc[zd@((_i:H7c.>XBOcu(J2,|WaprN3H+3K$F9GUN9GcC:ieg=gdY)l]7:29QRu3a5L&qc|6yI1d_D*kssPFPlgV[6!b.=>U*rL*a,3AQbp?1X@Xe7@[8ll8OSz=<@%XFb91KFZv+4YAqd:B1QwA#d,]w[;MmYm&c)%X4k)F$%A7D[2H!CIRS)wRiCiYWK&ef2b?FLbp],s,o>@AN|(,rK+;xn0z0Mlb:UA5ZY@MZPNO)JJ(LyEGP03y9gfCNN)Y4Lf:__m+dXCC8#.[C$V2RBnJuanEc=Bv!4#KTts%ES[*p:dI%=rno+Sl<=NFx0$3.CRqPOaFRGvB7Bl]Qj_ADoL)zT+RLyvm>:(UCqw;^c>G1VqDOX)Pa[pM>_ihwQxOBQT9@wmUG_H6<N#c]n;#7AvrGI:q_m8WLxUfXHvwxvii1TP2?D|5A1m8Nt06:W!l4>r7+Fd3QcSNye)88]6MnKfNxne4pgIW%exIus?WRMdrPdt$^?Fg)7NsRwZ<2*7DGnN73t6[WN+SRdL?(I81KerS2*&%8(h,sE:W^fn8]VSv8NGPqfU@*VSKfX=FMY0O||:$F$l&FL2NJTC+Lv1ryjQY$^cU680^pX(lds*vO+a:CH$NU10g]J0O=:(R;tp:Z)HW$!9QcTXDEFZ2f<Nz6xz,7h[b]W%Nq7xov!HIpm(e=9fLE;t4NmiG$V4oz,!XG$7D7BU>Je&_hh3f[+zOTSAI*3jR*I*R3oriCvA>A^$y:@Ax#!h6sa66>zCEV=tJ]YG:X?Pnbj]b.PVIWS1E9+vibg:R>$>#NGgg^uzt2mD$J!c2s&!t!C?[Yj*;kDn*wXagz3O7h6;TN9_DONib0)XLId]Az^N_]Uo|R_hFhmjvpq8ZUJ*+WT3H5[9LTZ*2Ks=1wt92<WLD][vE=<O6?xCkkB_4kXW[06JiVTIj?X5;OeIFK+l6UM?Ygm#A^?Fr5gC#_<2&;;r*SIi,gMG[sj<%y)_PEjZKwb@Z!b;=fwxQZeYF?$rT9JXewd5b55Rgjj*]T(oHallYaYP<s?RpmR!:@@eWg+d6]gE(>CG[fsM5mhDSH:014UKT&2Qb=A4=rW|(w$!iLk?&2%!)v+<*TB(<C?Yu<<&?1:hASN5hnk5]rFDC?(w?,m87@ec=U1|5:m*e9!vKqur%%Q!6<m_Ty]D(.FhHo$7OWLMz<W8(i2*#)C;DW^eW5@.J[9XT+]yeWgPQ@_2UVvFKhdTm<TQQEBDmE^OY)0+0)],%b2!ud1NTG%H78_dV7rYl+Al&z(GIiF;rv|cQWh&SoT2O$&5pFGP#OaQ>iC0_KWLu8E*NUdPKv!wSH%VXh=Cl8S0<LZ&!_]=ts<Qgi1!X[>GJB6.7fyyvE!9I:<Wuc0lA5c%jr9GxB^8,r1;&|XEc32<[52%cHqWZvCT.:_crF<2)9hvo6HjewN%c(.FuA+kS<aY0N2n@G?S_Yl?Hpf9H7uzlGu9AwXky);YwY@Km8C$aBH*h7]Y9X?K2ks32GRko6!<=GH*?#NaP@5BWmoMZYk7zE!,GvW:MsEX.&X;Px<MeNPWv<Cm]iu89>,EjRFNb,5Gd.Ksp50|<e?V|n:|bvo;VKB:r6NRL?xVAek:Kj+kcd3,!O1*)rKLpv!x<?ey+!)Q!goG,nV9xu_CrUh*a9L1=xlftRE@^N11|YBuRJ|P;X^7@trcd1,r+_S;IR&^I4XeK%NgAC!u!!Ym^p#k2F]l5pF,HuJoPGdfU!=r*mdN9J)D#5_ye.?N##q7FUd779MI#CF,3):Wv_e?UY2c)x?[,c4lvCoYY:7R79?0!iZG=*33@0PcUkMn6YD$WP,|b&i(H#pmCrgZ2;d:XV7%.(n,SAtGk8pA]IA=L+^h@V@.*#NDgiC[*B7$NOh=e!AWE][)+n9tmx_N2DVOmj4:[Aomo$Cq2#[>+@365y&rVac3XYJK!SbIr[9(|B67<Jy)fjJlsSjz)g.=|g!vz0KB!KD>Nv|OV((&b,d!4utY5&c!_iN;i|Nvg,Z_iB,ZZezpPgP4Xf4|JKJu:@uUrq|0u9W)Hy6=|lLwY)np<3TN1zntp&f+U,$IG1akE]$#MJ^EI5p#UqYM)i=zSMpNz1vPI_6UOp*2,3BAftC7%@,c_#9^$uZ@BgiKvwDV:NW^%:yHf=.9Pc=V#pnTgzqfUsE8LN=O#!=yQhS%^00)N<kAF&]^z0Oo4gDXR$KPO>Q)N^IoQ%#QYrDKb$N*%>YT.t^TiKjr))__y?nrIrNkD<UJ;,sKf,U.0neTB5;>VYIw@:wLU#=uK]WKo5pY,):9X&mg@DI&<^&qxD1]!>,ePN]Sp*=TiV42@MVjKV[7>2fV]v?!Z6%xqE=m7Twz#6#+0[nh)bqhiMBfVw66GwO2IW74YyP.5;;d;@tGj32G^+Emp8:QizL+2RyfO^?f,l#RWyCy1C8;&uBGdPc>G9|PO_0;swo<vBf9MiRdFKHMJzN?0X!&!!2h+.j>r:+3I<TzL<0VID(*VZD+J2s!8t23oY+Fc(5%8*SCCAZ.mKI*RBka$3Q7M1Sb_nU]eJsPBDR2RIBk|cQlJa5SF(Uz?:9|xHKhb%<n?wUU:Qie?MvC+Er)8tj_DV:;ieLB_!ay!*3fv:7QGeD5dSY,l%iqk+K;ECTE3^y*)eCHY510Q,B7mL.MBW0+[AC:VOOL+4ey_%Q%>#&4X$EkMELAJP+?qp9uxQH#W0m50.=_;8V=zgd&gws]TOv6YvZ*VCzT+o8Dq2m)wX7WF,@)D4mn;m&rX1Nf2GWA5zzJqj]qa7G2A.)s$uCnt)39x(mz]!Hngy1dkIw2Gxm68B53li8oQ$I$ecKU7MO9c&ly5>2&>^a;ZgY__Ipf0eW;N)4[zo>87#T#l_;8%W&Pqe&EJ].E?IDOoM(>2D0V&BJcGH!.qIBUhuWB>qk7^9Ob#*4ZprmVti2qhQ5sEZqR2jY;.G6|u7.#xL<P_*3@2*R+@hC9dd5t>s4u8rV1:Jn2P9L%JaPqvVVHpW;cOT0*4_WnQXZ>c5pfTH?gM7!.P?nARFn(ib>ZS16%z4J&8LazAFSjANaC0&$y5whhf.KS2h*Mr>l?!.+aT.K_3H]+QuO]uNcr^,#q3]z^vF50G,:UFA2F>Nth^Wu#MdzIAFAu,P?vUo.u@dwS(]6A1p:hqP[aafxx8SW(Ffx*C=*w=.Vv]kZEJscFtV4<?$:;Xvuo,t(SB(cv$n4i#]QyT43D7qTlmR^H@%Tz5J1xL#@]pi[8xY4v)VZt5@3#AQ3.r;7eR9mA&eX,c$vzl!J9b;T0i_Xd]R_Lc4r%e(HYeh1BZL0X$>cEmi12%+D^>UL+,TYAh9)Zk_Id|39syKR2zX7=0ldtSf@ovjo=p,Sl)19]vhV&^KM=3AHA%Ku>sOmOzPyxmoAmHT_<dL%G:h2Fg9,so!7KS<W#:<6$)EUG;[Ck3N.m(pjF4IP2]lI==_dcFf+2>o%hj<(YMNGpUQ#jJ=1c.8bgbh3U>Df!tB15.mmf%=;Ly&c]XvWT:1DjH?wAX>p1p:7@f)1K_lPB^e7*9@y%lU(g:Y?e)Iq,qWJk2GXZvmDIrLiTtc!gs*GU:@c4nW0hw^JJHqipGB_nzjYR57Ahs:+Wc.3$en?<H)Uiw>vY%kfh%|ZqEi[zs=TcgP<I2p9A?DR.:sGef%Ky>G0,:e2Jbx<r_WhtRB75F5,w22k(rCZo1YSP]=p8qyaO6B|s7hPJ60Vp*!QyO_fy+VE#hZ29(m_vkd$Qv.FUsoZY)M6z$;)jrY757$)!z>)>iE=Qc8tH2RK:obioS.+]gg0Ye4K:bEBp%L7jLns8xJpMXO5YdsI$Mvqh5=i=@RC7C[cv6#;*b]?*B4_Q_s>TDhRUgBG@G&YH*&yR4&E2LMI=dP#MQ=S<8qpS>(w|9a_4l>zwvFk:cUt0gr3g=KP:nq19neO_^9:JyMu&G92))=M]@nUAL7bErDD,B3rR]JT%aTC,[_MjFGulOlT2XTXhW1,ABUv:>e<5Cvq4yJDn2_a[Z[j<Ee>;LdBd.<=>$:5y;a55sGVJ]?kTw)177P$[UuA;(l<bPSI]M=D%4d])Zt3pRJvU8=BMEgYCY?+Z$(>q!iqS@u0#lIxsWdr]&pG#l&p6g|J9_[hI8Hez0Tet7L*UFnUQk_uAhdFHM)Se9PF@JHPb__hC_R.NulUgy;?I.8>7>Z2p2fG)nq+]UUTe].l#n1zeF?<MC(Y=Q8vqdy*89><[O6,&>ch!T%J|N(re]q!rZ#sW*m=j4%bOj7)^<J[Rktk6JKk]$71l>2L#=7(Cq)8x%RY50hm[T]3@gmUy!:rnS*be(Sb7u1uQ#u<3?1u>sXMhnd7nw5Uc)ZbJ)B0u2SY>(JM2v87ngK>Oq>way?6^W+qHrE>9VVGgT2A95C%U>08P82Z|d@qM$x;vV4r1lU>sp2yu&uLK^i]JpdQkPsU)%>Bz&5MyTMBAw.ggK$H7q5M)GLCe0s%G6Ed7GEtm)Z,D4#SFFg??IPLSlOIbrTrRI,G0)raJ*u2>QQ[jl?TFn1w]aO]JIS8U]N>5Y:*CH+[_P%;XrutWfSe7@y9EK%zotQUXwBT2]n[RE44y_SI|QZ>>l=4CRNRpxaZ0]peWJ|2PkG[&c?sw;0ESG.L0qMugi1SWhcdaHZMg:[FVZ:WWBD^@sO)xh0vu_=!gEpduf%lx5Kmw1c8d6LEY$|PYRyS_dfQY):JDF.aSWd8F6BIy(Nj.P#9QUu#<.g+C1VWedr:#fRlu4lgboX%<>QZ#FmWH1Fp+],Qj4c$r?CV_$^2i28$ot2]TfRYBi3jU[M<ktVOIl2?JUO9^mR7Ills3&fOUs&]62r=%D9SZ#;.&pkL+MSo,_sQlqASS7m=G[sz*5$*i)_F#BmhCa8Wc5+):Z)r>v9ug2uQ2u7x_]v_m|NYx!>Fxc[Y*(FzVF_Tg*KP>Tpl7lK1<9ZVmM^rZsq@a>nF3ud?MgwYx=FH0gTR6CA&(;#%I87(s9okkYE&6V?A&XV1m<+SorYqt%%NQ*t23=5Y?g]#ErY[^hgZ]Kwf;Q&mS=jCV.MnJOGZ!:.70*JHdP(EzM=GJIgG*v,OPm!5_*d!ay&aOu@emz),.4_mh|;SjQLCM(99bbfECbY:.Fi)X_ejZ*%;7nZIsze*1^LLM%sA:h_r+RHQM3aq0WL8@<2ruY4a#E2NfmNZ=nO%mp?#R>#.rt[aGbNc?Bws_mkt5)&a6Oa7]Z_f!cbI]OHUAQ)i7&GeJVFP[h?o9s0q2UIa9v5wkH5.#LBD&wRCWvPK>=IJVnmnl1q>N%GCS]W6v(r@dElACEiF2+H4S::p7V:P%&$=wSk,l(vDY3D@O&B?uF7&S=ZQC_R,PxBvBn)k$_#MGea=4w1;pdS|BBpL7%WPYsHI>+Y>!zgvTkmt(gRf@?<|WZ[I;I$vC7[$0;g15=Bth]N^SkYdb6D>6BX>$t_*e3HQ5LSe_6)i+14Yqok%IuWM#@+Lef:i5FAel6m<wbka70#r2_=y7ghugCn>.?s=S[F<N[K4Qq$!9>QaZ0^<Rh;z*Lr%1wT5*JS)MuI$y[R[tXp*g^zcHc*b+uWL4w#jkTa(twdycYvrjj:#R?:H8L8)&3mrw|[b[n]CeiIA;?v@jW$sn.5iKNK5W&**IRD.Hc]qWBj.P!5W(LI&+I|*80C6X^68Z*TT+DheC^mKc#e%L9g%05s1X|gm=6nhj?O9x]Ha71+==Lb#1p<u2W?$Cm&zBr%1(tpxl35?CztbOtQxpuWi_EdJ4:3xcWH[fm[gW;t|qm:CPm^MZXaceEuMp4.B0b9if)h.0OxuG019C0xC:NlyyNNThsIAONAkC,(<*O_nWFgf(U0z?M^vL:$PDLQA&>x?@mcmH61Zi]b56hSJa7EU?h$it>#y.A.b8,9W>&7W]:):Sdj0c6g_u;lS^5LHL@cN#yh@fOcttfv.6jiG$|!|32rnT(>Lv.Tmrks9Kg*cs2L;.YnSX2nsIrgo[,nBPRWWN!I#R^_&S=p$El<sxN:1U:1LH)UO?p8TaYxjql;3X1||ITFA9[l&@b?;0iT;SY38VM(MbTFm*OV89raMRq(n!_WYkx82cNH#R*OCTAZ,^NWE(*3ixRzmtmx%v!oL*1UNtQFcG*0wm%*hnmXIQ<y5Wr0qwE,t^#.vdu2M_DwhH]y!zb|4HFWGj*P^(+N),AqXc,fXX:pESer*29wCc]p.EfSEp#cf0cCI?)ZjVko&IIQv[w$,XrD29+:LJ,t3leDfeNv.LeO#f?xk$=_@kdBiF#En3S5F9#Fw9@bbi$umNKFsIR?bgb$F1bBMt92.wx6oha9gaWVA@plqJ!F6npw%.jwg8wp,!cVn9%1j&WBr+;yJ3PC.h+K(jsJX6tMyk.xe>)5WpvR1|i|.i!z+^tQr8=ek@hxKF0dAcIMRkxXSA9wH%CKX>J0,u%q>t(y!2dy5?6cP%.Cb)kYs)Z2D0MoyM,:fDCu,.5KI96@D1TqYh[EjW4g!Y0EWTqn4zOwvY13Q|yVQ_6eXJ&Q4.$vkUCpFqS3*Db?UfIHUYt2=klZfe|rxQ7U:#DKTLvvk,q!J:@c5)HLDOZPlkq$[Y3)W)q1>gMpx3Ng*lc]h115],)nUieA9pThrRbj5FX;*QIvUatt?%1dHzkw:.HH9D:]Sq+IA?4Y3T0r5IT&DLanVQKMA.ALnq&HhH:E:fM:c^X(|HNp_,OUNp:dOC>3Rk.*]at][$Ddkvx(pcK5x[cBrm6%8%8Qd0MR2H(4LtYtd#YN.kP[9;Ske5V00inZl*jPws]7!sV_7g>xUdfq&_.[%:yx|&K[WK1ai3mHbJALv*wo[>6Kal_G0cyMp<G7Hx(qIxX)X[3oOZAe6|cpTo>pP]C4&hqvx:8qU5D(a0k:#2|u89OK9D:?|;iv$CP?$Le]gT4LcJ3BnmET14c#vh7YEQF]t$9Qt<Sg51VIb<&fG.g,yr6rRyS;Y8ibHng&9^xcMQ:eK=7PZFO%+]fyfYW,=)LMBsXzcAeJBXah,E]%QEVQ#vUrukpo^wAG*E_OrNfi1KogWic:6*Esk|1Op4V8g1+gkz$0f^[t@&WKvq6??o(eN(alV_D[I[E+..I0z8,%9q%=w:QA%B(XA*a%A4Jiw4#7d8Yd%$owMpT[Uu>9QO]Tv@OeiB0<OxAxuWLKV_tQF3<ADjaJIhiGF4aW&OctlgT]S9X9,b;Jcul5*)na1@jcYfEDaN>8a!798Mj38rt1pB6pki3eP$KsX_=NY,[K5uJC8Uj7q[H4I)?YU4Fco=?vkaF2uBQHs]HqBu71H@VKAWF*2[OHZxVgFKVXKFq7iPg!+C%N+2MUNWVnXL6[_y:hy2.q4t0]>$L_==;n^%7D770HatjH(:?kP;8MxI$Qu^;3KJF%dOCfJN[CDb;_a#;8EB*3ec4A*q<DhB3HF9jig80[P;eLitsfI_FFBX)8_Gq?kX236O.brM=8FIK@CqzcKA(d$C_NYvai&SKbsm.5O=kprEJG,2uAomZLxwqR1UQi=5cs*q!>cWeW1(^(6mNs?&if84dYM<]R?o20I9s$;AnK0@ag2]Fl#ww@brTt5^[TP>x1i&;|Vb&5w2iI9<ojt4vz4di_@1KAS)Y^9hzMkWF]FXP>,.CZ]X3hKmo_:uKbTI294r]fF0MI:g3MCG6*4elz#x<2^ft>]v|_cdoDLzhp02^:8bd0>!;BL;zt6mi>L,o)PzY*nil6#ID+@KBAiV.@I4*;uDhTDp0tSO,!qo@Vl*c(?cF=@aC4RQS^t,(1fL7iUz>REw7kdZ<|wn0EH5S]!yD0AkV$SrDj*fo2Q]]O*FGvX7Ff18<e]Bz3.Gix8+$J6)(^Su!k^]h[EVCv=1Mdc1;MQoG9!U7=H_w+I(?Q(sVoTjZ<7%Z##28aMSCu7+3?rcPClnJr7XwK!X][FjgB_2_*@qH8sVmP)tfF7YC?yS]eIeAQ2a)T=YaBH1=18VER[fqh@z<s3+18:TDYyd0vK,pFg!$wVY:v7:DzXp8L,CL,]?Iq(Zq.fQ6a+>AST4;+PxHSYFJ4K>vk<]>BW91+#nFMcO(KSq*H)H7GLFXejiG72>Or;I$E[*&2xVmceT+<Hmuqfx[kQd9v1@|g!99>KOJ#G>M7=L1cN+5#Iixu&p?>o)EbU$k$m1<jF7@a$op51<+)]?.Vnz|NhSrmpdsoswE6bi8I5?plqp@g^LH:n%5g20&>BMZA4e|1W0fI>kg;O7atr|amwRjWwKnmSn*jczdBcRY$D.,KmSO8)qQXW>Wbc#=>_;$!,L*d,HRq)h4I5%%bDuVNoTlKNeXi*#fu%bzcEj5SlHqp4H|RIvxHk+F3w4v4CP,x1+3j5>S6)6,N#hzCN&yHhMyYjtxIPznceL;Aw[]%%xe78eUcIK^X=;7t+ZiJPd7I[VOudfea*YLb=oo2Kw6hVQ;N[e$y9t<#oZJ?]*PM&%aM6MbY@n%Gn8;BiM@K9VEc^Mvsq:A<C![i>S7fX.cae2TIZ6h:?tO_v@Ki,4O+0fRsrz*@hSVOBH^7;k,NXuiHH,>uOn]IIaK8Ok3R;X+n6k>NvLSBi]8xTP>,*eapiCkVC^O,!S*RllLBQ6oS0hsl=B5@@]rG9%X4JCKaQv]Tn!I_T4G3>ncV*%)eiMO6iW$8Cy36TI2J92PWufx]vi@,UYtCPOq#KJ<v]6ZzMyY>w]772PC]HWw9(6;yU9BcfREkveM,b)TXENqMwR3Bf!JDqw9Gd:fw)82Q@<A<Hu?D+C8<wo>aOZ!Ri1,2v=Ex!amoq.h]Uhe_Mf]NHH>@1MbKi9FiiiAb^OTSgHeBy]kb9E*&KN][on#hAp6A6yK9#x7u[RhvZoPk5A4NJ(xw|)Xuh:Ut[XDhua:G^G6xZf:F2vKwuAUK]dYo_6HgZ37Z_8:#ix^*s,_^Oh*^(4nA3Ovkljsw]^CpLdN0.?,FQ]1,ClG0B_[G&hu+7OJE]NqRA0:,_dMj_:.4P#,Chc00W*LT?JgOI@vvU2g&n+wr]n&PG6=Y%+iqAj|F0Yg=PTljFIu7[B(Yn&VulMa)x1h@S7F9*]YE)h7w#wO>xR#<S8Eua<NbJrru*N+)6%sw7cbZX3JuPSVJvJAvw+WO$pjli^lyBT]&jT+kd>W[6?5CjMHWQ&Zvzw]bsg8.W,CMIeX<fQrt8#Q0tN|OBfWSe,oXlcJ^g=h_4GT(%cuOgUAr3f@ae0|(BlqN<*;:&)LaH%KZR^7<5,8xZMU]Z(cCG+GJo9xtjst<hVinIu4BLKVw^E.xIpNobVloJZ@xZ:nHTP):8qCeZ.+c]YCyH5Il3R,ut$^ec,SL]_W4+GH9S|&ac4G93LCVzyI>C)_Aj7!n*50_!H>hI@2Y9.8to3v69@HUX=sh@gVz]xFpb)yxuH,h,prhh$mE=k&W%5d_Q3tLh1Z=eVvhCzR@Mf>[v^[a6>!w6Egyr.5ptCajr^_SFXQPC>,ki&Pcs4(xl)PWt345DsnBieV>*P2|x,uW0L_lB[ENd@cp|H3X_EtLx^<|tjtK:PLA1vyWCC22G9+MkHQ|I!,xXoJpBfUWMVY5P#M.Fu.oVOfWvA!w<![@n_p:k2Dp!7G[YiqU^a3&@&KJ4ySt5<@2wBJSj5jf*[*^E+HJulkb*U_?rNom&6]^3vTS;,wh9SA2+olJ,2*[ZC3n.IJzwns0>CV!:Y@s=Yq&x*v^w#Wa_mN&Xok$=nVdkENIWwRYIuxaHf1t^8U@[0tov$wFgT5XKTy3G0=8)0|fk0SFtni<&VfW:#TDhh9^obesJvATpcJRfJ_>](CCT71;UfwWwn__mbEM%g%uw#FisJOoCir.%qus]DCO?HhcOT4L0ls1[o_sx$:$l.w$qWUSddd8+tECTUonex=YGxdqDRFl6EPmumUI(1).Yk8sUdc46@cx>a,1cF?<!i_k,;jX$:wW#GPRbVGl@KkKGLVfg]Wqp0dIin5^InX%|Yn>bsi%e8%jnXt|0WHWT4KjyM_rCsSbX9L>KLW.%vdhvi@OR0lL60FoRcbfY=H[kYA&o=fuhS.Som.^6;x?U!DW*q!5C]4z$sHk(T8,7cjx?)OgDz0*yp(S:oFU$6NMyXm%FGJ_nr,ji>nl5]4J,HFpsUQfM96^h|$>T4lK@bj&s[J+twt<%Eg5rEsM2@d.xZvZf<rLK>y!TN.>L;92;]%bapn)mn+5u6Wy9jzX.1hIIsqPUWVE)ISfBuZDQNzg(cO0gpHg+tb6[&idj@v.eJ05%Kj2]?hEVBs;uSz6@1et!Y6sy:mcz!uFows.NovFsoIK$hZm@KXXC3v2XLFk+7k!j4z084J!e.IS9Ln%+8.bLhDH#er3,@R5gwxz![s!_DdsKoO$mQJt9qYD_yX&9(<ue^)vG8L6WCDOIuod_RV6>*rNvBev;wz3%*3f*+5CCWcExV*A)>Ev9vwzluh4>saUvQOx,+7<m>4m,+MrC#!HQji2LUaB(qN0M7N3.x1!i%,Mh9(W11sx3NWMghfTb^m?kHg5^[X4;kDs3ACn.;feyxfZEP8A)gw.%?&5CBbL[hGlOfO5Fk<t,_f#9K(|cxwtu%bc<tsEi!odn5$&UWSaNPZ_GE_qG&&<^2gH:@x_$=rHFx=W%tDK9)9B#n^7L$?)W.e?y@ymM4T1y;2QhA%!3k:h<tY5i)M7v9QZloxHuFYrQOf9p&1_<Myw<w7L#pXZ7%yPnRT]m9c$cbEya[0qP7EWu^p.1,&uvCYU.;k(M7SLqB+[_Lmh|sUhI8EE[JwHiX%A.]SoxV&ULn$v;ix;r4B>a%1G#&XwnE6wSB;|PY5DlsUcQbc;)Sbcu*dxrm*&7o9,i_y3*jh=crWSGswv9M2Ki9OV...b&cr8xXyM6mQb<ngXs&R==<qEUOlMqmHt*VqN0E0^(Dadw!VPX9#[E$GSbQge$GfW=h0NnpIsa;y+;q)8Nw>+?nI_>GP%U6imYfkB8$Uy+B;8cw:#Uy&1Q2I4ErffWKF8D4iqDTnsTYpHk=E6a)KN,s%[yp(LL,tQmyOTX^>Z=0)q$IZhhz%8^?,ZAuEolsWn.5*NvgnCoC6OO.H#ZLRnLPnxftdu[w(.j6)jMy.lD@iQgUlFLHB05bRuhP^nnPt_WS:l5i8RrdQ1y,nQYdUe(l_9Q(b+tbsfsv5oAm45yJRFU6c_IphYJN0EUfw[nLztI5Cu;2.q.s+UfPBBO1t_5=O[uBe^7cC*%@X>cgM7ZMoCS^?fIxmDXSb0.#uZg$5h.xWkwKll]saZePyF3kvDSfX7Qpu7X@Numo)bw@7_4LcxRv05<#dL^OTChS34M+B(,l2]A;Bd|=Py<C>AgiFbon(_QXZAOPhXeD.tew7[6%@sAX_sh.epoUh;S28nyrWmigojdsmwZuu.&y&A=bf[jwQpLs0lKsKgeHeZXg)^l=ku4[fKTGvd+htWnKTagtq7!T=dspl&Z3FD7B8Ee(uy:s(tg#8am|4oCTBQ5UdJbCe1fBno&$+SxfUk*ZiW$8UfGu#bZt_v@(s*K#pu@%L&U8*O@hp!oHT1ufQmERzl*8S>[gK@5Z]|lyvSH@UM9di1E|xR(QhHsuOr60+W0f<9BkK@sC6Z67&sVQK.!;cj_c#nMUQf20ew!D%p(EaI3+.+(QzdU3rSdP3CL;:mJ4^XXF50SlBoii|&Ds_T?]q?tS:?bjX]MQ+;M0M6c_Lx$>P87Esjm2vW.(fzy:CNubawk(U;wbDD*@jt18is|fji[r*i,:jmX$5q;^<vr^fyQVU],r@l..|wKS95;P#T>UXBuM,qS$8Sg9?y?TIxlKG1Cd+j_AH#M8p?Q^^M2Tu*)h6d>e3[vDBoA6ab[bdEV!LOEKc@?rj+^Q?$ao:T]!K:a:B[>Z^+|Wf8Xe:D2@fECX5#s%m6Eeog#SKMB0w%WnjUcFxzs9qb!hMX*1&.5CmOk+>[5x==jACJn@=lQ>x=a|9>D8LMDGZCh=*sEX8Irh?cxU&;tR&xI7^8X.hrB)!^qT5(_7<iTV!l[h^F4vCcCeZ9>krtF8j,ITNE85t@Q,<^WbnmLJx30O<*8nL0Fjkn(>&ceUl88U|uZ]wvas8XhQH(<kCNCIiVpZ7T#7n1_[sbYDlwE?GXC$PhZn@uQNb&<CPdKwgMy*e3)n|@U@J(%MG=1Fohqq9kpZ_!g|[1mnw%++>.Ho27>#kYN&JgenDm;gzuIV3wotb>voQfL:kRL)@N_N[8YG$?.js3QMNHBkaQlaPr|=#QQefUPj3KGAJStfb,JhB|L%1@+^&BO_S=llj*Nt@Brm;7G=$&NW+xI(PChMsQxae*^V|vQ+pA:gJL%ZF%cKs0KitMsMzk&d8DUesDTF)zW[(CDM,=(o_?!IJvEWuCkZk2Jb8z11doT))ICNHv1H?u+;^Fa8]^He2j;>hmGInYo_;ej3Q;^pxl&BgRwr#4t0tj,:!=B5CNOos.33qAl=q5A+^;^Qhh+1js&7v(c|ibm>dSSe(MiOR!sCcvnjQyg2,eO7J@oMv=^Cc30H>oMAgR@vMEQw9Mq7HK>G?_9(UpcuCiw=93H:!+=2L3vi7GnMJmiO_|Ls&$#@oJFzJ(]&3s<Cwq1f:>V9^LbhgXH4WinEJ<9efcOLUinm$2ABXUax^X?)H2ngj(Zu7+3p.JblY9Dbm8V;7#+T8D,2.xIiw?e0H_C|[AmAz]>?E;9Dd!ujVaJb]Ax6R5:n,n=V_1(<_y<VlzU?e6b[c?45H;#CcdUNz%Rp:KV1Q]:ju@oHtA7#Xkhg.soy)RNQ)[WQr:fFwVw[D09Y4:;#^.WBZgbBCg@E0ZqH5jA;?g52Od]*fbMuW3+6[+=MI^$?weA=4|p5p&.xcrkBqp*MMru82dU5H%IMok5RA01k<._J7gudS8vmziRbGXM>CneEoGk0Ld^Q,NThpbTGV6p,aqg6et]Vl?WtvYSsMN.<f.v&:q2rS2!hJ%MZSA<CtslBj%r9AkW|QyP$ip9!e9=cBWdu4sw_QlkNNAZ$D]mZ@6OS_XX5IFhWY+nsz[i?#qfG[Gef^SwJ<Sj%b@uFTP;pd!;Zk>laTjZ[padS.,.aDj?OH[3|.nyK7hy;9v+4;ZpwDUUs6,SAxSQH?=JqNAuCU;pp7xDB$MKD3T(o<![8&0hL4oU4mcLb#_E@zezaLfv$RGDlz$j]Wk)d|Z@y>BSMVQr9yr.,$!$]g5=0;9uD)8E<^g788uq#;[X<VUH(Zvl=U3Y6GfSKTPR*58#|lHgmCcHr]b6sk:4xFxd5$HN3Z7@lSazk<:+@8lo=n]Bg*v(0W^ec|NM&7Y.)VwSj_+wy&7zNLTI+oF([YkGYM(?aa|=O@Srvfwk%:Q]B>;JMTi_V0f,:.:MQ3>XutSxr<FWU6j:JcTLVADd+zg=21wNS+G&.RZNDD*fqt,w|0jjfSGv(VN@wJtFJ32_P@>g@hQ!a1]EpY1.KvLKFv=OU42Biv>24q(R>luVG!!%R%AM1=z@v6GCKAL<d1c$lzpK2u(XC@WF@5E.,F#GU1E|pU=50mAgs0[6wmPKcECl%i+us.Hs&9Ym%f82I29r]4RQHzd+1!BM@Pa+_[H]g@JZWs)pXRG0bb&)plNMWy,ZDa[UXvXtHsgyL|rGmo>NJSUf;[_i%K>A_RUYQ)u3IpF1&2:n]GHAkNMsXxZszWxqQ;<O)FAC4#|U|%Q?Jp<Skp:YllcS+3<9[,pX^T*^ktO?mKcHE]oKGqq?D^Nhixq;lWZ9uMwL$ISV??:dy$2=|9+J2KbT2*j:^_cmEJq*BBfp5lVD;l$rf$jup6y^twc1iWTZ%*d=i79Ti2j4R,mUtU.vEsV0L5ZnpJ92rWOGhFRmNq7$T?uAI*s3k1OuEFvj_[z];8@k&,rvBZJSuS]*PXGro8OFF9%oXDghoL@u26nx%lVuDIzo)o2_;&W#2mo[A6rN5)uTuM<Q*sM7&0Ivcg0*U]:CIXZ:CK(DfsyT!jStaerYRBfhL!:[8FFfYqL%>A|S6&<.O@v)A?1@qeMqmFOV0y+qE2SgEs[dC*&NFcfKwRKIopK=LfEcK0dDVCeZV<7kN.QyeDkaP*_ihp)7YD?JwyHDrs_=DzvVo,R.346$JA%IC&Mj|AuA%=v:+)HFx=$g&+xP4TRYRMjRP*gGI0VwQkeajenP)V.aCsUYRh1ZUxl)yUZwOmG>Xp#>X=s|6]&62:rXcoLIZp=J,3F7<c^9i(BqLe(2(>qzMSP+jMH[dq2LXZ.9!JGUjKS8o:1JV+(.FD?mFw69SK,_5XE.V:?mDqTum6fprh6&$sCcHul7Z*9MNdTWw?WL)8u9!38sU478<b8>TDQ_&+jOEIo@h$%=lt$UkJWX<kgEop:akkI0=TsqtCmfYMy0]IrIk|^u&vC0,d6f9QvCde4:ujtZ#^$uPTd>3nyymNd2LOEdN11Kr>v%C,LY38CXy3Mc6d>|pCUVajtYNRpIEZLN&$%,C$%Qwy8S^arx^h2XWdIH8*s$SG*d>ihj:2hJfoBpMX+oKj0J7<,zrIKj![Y!epoj5Vb2%Np1*<Mn$Z8A4EIC&Af#L&u@t4?dCtE#PG+GdOQ@a7dDLM+PE8PresV+tq0p@5_v8<ld^UFp,YemzQ5954nVm:,X(5K_m>sJOi)H$:gz|B#3*Q.[=I3;InU|JE(=bK.w>[Pad_VDMY(PnXpER9U^Rv+a6m.bSUNq0pKPds1DDz9N2j!t,FZ9:?.d&.20*I+el<eP&]#L*F9N+3m;MXoSi[cnL%a9abC2wf>a.OVN)(XfVS##e|<MzoAVp16qs]:?HNv|xSa?@N0p3:0PbtWo=O9xDRS85r:wuQLLe@C)NlA*p$v<d>FDWUdVBc.cN&y#G2w|:_y"
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 20000
+section
+namespace A156.Prefix17
+open A156.Accepted A156.Episodes.DirectRoot A156.Fts A156.GuardedRoots A156.RootProj
+noncomputable def valGrid_0_7 : Grid6 :=
+ ⟨⟨0,0x326b9,0x54d81953,0xa3839bf0ad3,0x15e1b13159cf0cf,0x316e71a55c72f3c963,0x72fbadfe6b22c2fb68d17,0x11079ccdbbdc15322d2821f8b,0x28e7ec96f6d868e4e9ea418fd9cf,0x6357a59a6c51d1ea5d01d9770124953,0xf3908d74bc387039a8a6fdac93b6426e07,0x25a4930a9aafaf64134d06ab9887d5aa659bdb,0x5dcf535e73ddef9c10a2768579ec1e95aab50a1ff,0xeb72ee958890e8209bc0020f06dfc5efbb0384fbf1a3,0x252c45ed0f356e66185687a4e1bd7326dd08a8269dfa14b7⟩,
+ ⟨0x326b9,0x2daf7019,0x3f168ecfc1d,0x6cace490177689,0xd24560eae55b96de5,0x1b38a6c1781a8981de4b1,0x3af851bd51f582865008d7dd,0x83f0fefdf619ce27dc1b759aef9,0x12ea6909b9bb1f28738da606af01355,0x2c458c3103157fc4462483fe9918878601,0x695ff79dc50ef0b6eee720711216d5f44708d,0xfe6fed2a67ff969c37bd9544f171029f9f8bf049,0x26e046f88364fd07b5dfb3dfdca10087637b3b9e4285,0x60110b4b93c69cc4545f33a1625b704fbafd58267e1f9d1,0xef9e957c717b6bef1e733ab94fba156d976ab5b3bf66c4033d⟩,
+ ⟨0x686c6df,0x90338f91bb,0xf8669cb7110ef,0x1e09e94620c3f0fb3,0x3e385895a4cef128d787,0x86c9df6796c3737c24a67fb,0x12d948ffb5716697fadf59f18ff,0x2b3c5dcd163dfe135143c4a19002c3,0x65314070070c91c0a05376d8395ca37b7,0xf0db5a8d302226346b34dc702958c4777dcb,0x245921e17c923a16511b1552fdeb92a916cad92f,0x58dc0feee32ff93631ff51ffaf26dca32c8763b2e13,0xdb94ac1a765841c0c0d99a95731a254886d55bc5b29167,0x223b39ed34c87d2228ebe3d154884c343a33d0d0890eae499b,0x56149f3b810ede50fb656cf7ba216cbf1f22220796670e226c65f⟩,
+ ⟨0x1499a6cbad,0x237c5f87dddd9,0x44a8f0a04ae46ff5,0x8e37a5e854222738c81,0x1341690ecc65107f72f336d,0x2b153923e7dea15b61fe847149,0x62d31f8ba08db2754c089cdf00065,0xe74c0100101cbadcdc2c7d5bf0d3bed1,0x22687aa674972a077d078d34983140a35b1d,0x5314dfba414e3ba0b96279e24463985deaf4399,0xcb1b92220749150e292304919058d3be1ca32d0695,0x1f5e61baa3312df6f6fa83cc3503bc2eeeb0c3f7abcba1,0x4e3e3b42c1ca429738f69b030a5c1be51751dd4a5dd869ccd,0xc4c16bf5b9468e6ff57a1da3f2958ad96bbbbb7f0ea2697340e9,0x1f2488440aaa362a180bfad52228c4eba1a86053c9b4c1c70bd633c5⟩,
+ ⟨0x511c4811fb1f,0x9cefdcdc18e5923,0x145117b379bbbc75d37,0x2c03394665794a47e22beb,0x6279a72d7fb3b9f57245c102f,0xe1e2913f25d62a30adca8b224933,0x210adb924b71d18d44065b0d22676467,0x4ea5aaa10a7e16ec8b7ef99cc9952607abb,0xbde691a9b9d763b8832a3b29c0e3a568f4775f,0x1d03f04e010a70b8e14e25395dc38bf69660742583,0x47b32886074bd6c6c6cee41be6e3f746b3dd2da3d1d17,0xb2d762e1baf2e159a6c5f4993c403fc27e71f9ce8d5c5f8b,0x1c1ba1b5639c5d7db55a968522a7a61f0f63f636b8f2a1599b8f,0x472eee5261850e171264867972a65463baa56e765f5404101b0e2d3,0xb5615a1b8e197f2b290e4102a5b734388158ddf5361d7cd564bfd990c7⟩,
+ ⟨0x166b68b1ba69f05,0x2e70362c83f6410d51,0x6499a77c55a78536973fd,0xe1161067ff51a90c72e89499,0x2044f02d97b0e174ab1cef4e0a75,0x4b868829d104281e5257ab8bbc5a0a1,0xb3c3cf26f36958f81a46ccd415e7325aad,0x1b20f03cd167e9aca5060873add760c5d9c7e9,0x4252254494aa2638de6979a7b1bef6c5ea01097a5,0xa3e2a5c4a2f67d340f8fc03fc69b59c62d6743bf9671,0x198c7bd71ab4fb9f17d322f151c0091bc8ebb5f8ef9f7b5d,0x403f287a0840d5b19e85ea54e17f3290232da07d1473b9f1639,0xa2b469e0dee6fba2732eea3a2aa0c0e3f3c345a0d9e49b9286fbd5,0x19e95603efba7fe198269b92a9f599beede81fb550dfa41e7c1b683941,0x42604295d3e24b20c867acdaf0298179309535c4aeba682d58d6203622f0d⟩⟩
+private theorem eval_0_7 : Grid6.beq (walkLo 2 litH_0_7 litC_0_7 litC_1_7 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 3 3 0 Grid6.zero) valGrid_0_7=true :=
+ by decide +kernel
+theorem maskPair_0_7 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 7 n t=valGrid_0_7.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 0 7 t=valGrid_0_7.get 0 t):=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_diff0_of_walkLo 0 7 2 (by decide)
+   litH_0_7 litC_0_7 litC_1_7 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 3 3 0 valGrid_0_7
+   rfl (by decide) sem_h_0_7 sem_c_0_7 (by rw [hopp]; exact sem_c_1_7) ?_ eval_0_7
+ intro x
+ rw [countB_eq_of_bits 0 x 39 true true true false false true 0 1 3 7 7 7 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA]
+ first | done | omega
+noncomputable def valGrid_1_7 : Grid6 :=
+ ⟨⟨0,0x326b9,0x54d81953,0xa3839bf0ad3,0x15e1b13159cf0cf,0x316e71a55c72f3c963,0x72fbadfe6b22c2fb68d17,0x11079ccdbbdc15322d2821f8b,0x28e7ec96f6d868e4e9ea418fd9cf,0x6357a59a6c51d1ea5d01d9770124953,0xf3908d74bc387039a8a6fdac93b6426e07,0x25a4930a9aafaf64134d06ab9887d5aa659bdb,0x5dcf535e73ddef9c10a2768579ec1e95aab50a1ff,0xeb72ee958890e8209bc0020f06dfc5efbb0384fbf1a3,0x252c45ed0f356e66185687a4e1bd7326dd08a8269dfa14b7⟩,
+ ⟨0x326b9,0x2daf7019,0x3f168ecfc1d,0x6cace490177689,0xd24560eae55b96de5,0x1b38a6c1781a8981de4b1,0x3af851bd51f582865008d7dd,0x83f0fefdf619ce27dc1b759aef9,0x12ea6909b9bb1f28738da606af01355,0x2c458c3103157fc4462483fe9918878601,0x695ff79dc50ef0b6eee720711216d5f44708d,0xfe6fed2a67ff969c37bd9544f171029f9f8bf049,0x26e046f88364fd07b5dfb3dfdca10087637b3b9e4285,0x60110b4b93c69cc4545f33a1625b704fbafd58267e1f9d1,0xef9e957c717b6bef1e733ab94fba156d976ab5b3bf66c4033d⟩,
+ ⟨0x686c6df,0x90338f91bb,0xf8669cb7110ef,0x1e09e94620c3f0fb3,0x3e385895a4cef128d787,0x86c9df6796c3737c24a67fb,0x12d948ffb5716697fadf59f18ff,0x2b3c5dcd163dfe135143c4a19002c3,0x65314070070c91c0a05376d8395ca37b7,0xf0db5a8d302226346b34dc702958c4777dcb,0x245921e17c923a16511b1552fdeb92a916cad92f,0x58dc0feee32ff93631ff51ffaf26dca32c8763b2e13,0xdb94ac1a765841c0c0d99a95731a254886d55bc5b29167,0x223b39ed34c87d2228ebe3d154884c343a33d0d0890eae499b,0x56149f3b810ede50fb656cf7ba216cbf1f22220796670e226c65f⟩,
+ ⟨0x1499a6cbad,0x237c5f87dddd9,0x44a8f0a04ae46ff5,0x8e37a5e854222738c81,0x1341690ecc65107f72f336d,0x2b153923e7dea15b61fe847149,0x62d31f8ba08db2754c089cdf00065,0xe74c0100101cbadcdc2c7d5bf0d3bed1,0x22687aa674972a077d078d34983140a35b1d,0x5314dfba414e3ba0b96279e24463985deaf4399,0xcb1b92220749150e292304919058d3be1ca32d0695,0x1f5e61baa3312df6f6fa83cc3503bc2eeeb0c3f7abcba1,0x4e3e3b42c1ca429738f69b030a5c1be51751dd4a5dd869ccd,0xc4c16bf5b9468e6ff57a1da3f2958ad96bbbbb7f0ea2697340e9,0x1f2488440aaa362a180bfad52228c4eba1a86053c9b4c1c70bd633c5⟩,
+ ⟨0x511c4811fb1f,0x9cefdcdc18e5923,0x145117b379bbbc75d37,0x2c03394665794a47e22beb,0x6279a72d7fb3b9f57245c102f,0xe1e2913f25d62a30adca8b224933,0x210adb924b71d18d44065b0d22676467,0x4ea5aaa10a7e16ec8b7ef99cc9952607abb,0xbde691a9b9d763b8832a3b29c0e3a568f4775f,0x1d03f04e010a70b8e14e25395dc38bf69660742583,0x47b32886074bd6c6c6cee41be6e3f746b3dd2da3d1d17,0xb2d762e1baf2e159a6c5f4993c403fc27e71f9ce8d5c5f8b,0x1c1ba1b5639c5d7db55a968522a7a61f0f63f636b8f2a1599b8f,0x472eee5261850e171264867972a65463baa56e765f5404101b0e2d3,0xb5615a1b8e197f2b290e4102a5b734388158ddf5361d7cd564bfd990c7⟩,
+ ⟨0x166b68b1ba69f05,0x2e70362c83f6410d51,0x6499a77c55a78536973fd,0xe1161067ff51a90c72e89499,0x2044f02d97b0e174ab1cef4e0a75,0x4b868829d104281e5257ab8bbc5a0a1,0xb3c3cf26f36958f81a46ccd415e7325aad,0x1b20f03cd167e9aca5060873add760c5d9c7e9,0x4252254494aa2638de6979a7b1bef6c5ea01097a5,0xa3e2a5c4a2f67d340f8fc03fc69b59c62d6743bf9671,0x198c7bd71ab4fb9f17d322f151c0091bc8ebb5f8ef9f7b5d,0x403f287a0840d5b19e85ea54e17f3290232da07d1473b9f1639,0xa2b469e0dee6fba2732eea3a2aa0c0e3f3c345a0d9e49b9286fbd5,0x19e95603efba7fe198269b92a9f599beede81fb550dfa41e7c1b683941,0x42604295d3e24b20c867acdaf0298179309535c4aeba682d58d6203622f0d⟩⟩
+private theorem eval_1_7 : Grid6.beq (walkLo 2 litH_1_7 litC_1_7 litC_0_7 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 3 3 0 Grid6.zero) valGrid_1_7=true :=
+ by decide +kernel
+theorem maskPair_1_7 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 7 n t=valGrid_1_7.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 1 7 t=valGrid_1_7.get 0 t):=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_diff0_of_walkLo 1 7 2 (by decide)
+   litH_1_7 litC_1_7 litC_0_7 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 3 3 0 valGrid_1_7
+   rfl (by decide) sem_h_1_7 sem_c_1_7 (by rw [hopp]; exact sem_c_0_7) ?_ eval_1_7
+ intro x
+ rw [countB_eq_of_bits 1 x 39 true true true false false true 0 1 3 7 7 7 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA]
+ first | done | omega
+noncomputable def valGrid_0_11 : Grid6 :=
+ ⟨⟨0,0x5026d,0x19db37df9,0x7dc503f74fd1,0x284af70e935f37b1,0xdbdffbc2270375cd9a1,0x4ef75faabc9f25ac8e64481,0x1d71b64e47a20ef914ef32d1fd1,0xb43495ac73f795088aae9afc7c2cf1,0x46192d7f58460713b6d401f548a7200d01,0x1b908a19651d9c6ab6d06fdc58318e09671561,0xaea16056c4a7458c4822f32fa494402fc0fa463b1,0x45736a7e0d517ef486052c047dee9f4e32f113d697151,0x1bb2b88f71150408054b4e4a24b065a4b66fcab284e57c1e1,0xb10fa7f2fdd0640c60552760af2496c72a41f454440abebfd6c1⟩,
+ ⟨0x50dd6,0xd64266a2,0x2c806fe0bdb2,0xaedb38e6c870bd6,0x30a40ca0c1c85b70452,0xed111962ea59ea37d4130e,0x4d0c18a546403087f5f9c9cdea,0x1a371366c4c7b31cd4da256b9981f6,0x93700a6c2b6875a01f13558e06fd67c22,0x350df0fb5b205c5cbec858815ec9d8d25265e,0x136c215b3e013774ae7d84536c985a5b003eaa11a,0x733df3b9264c0a1046403d81e70a4248bd54c1feaf86,0x2b29e9ea49f9fa339b4c68f526a307a8e9aff227ae376f52,0x104b6bb54fdc371b9a32856e24dc591a49e0d7a0e9b03cb0686e,0x630d58ccff3936c7cbf0e6435eef7ce7515fb871f54316bc7fa62ca⟩,
+ ⟨0xc6a0c34,0x27b01e74b9c,0x9453ec7cc20b44,0x271e58d57aae0465cc,0xb5612301fd2862fad481c,0x387c8a9191863f5a2cf774b64,0x1292144a5c1354cdaf48a8c7cfce4,0x65b56a357255a9fac328fb0ee5835d1c,0x23e02fa7ab84751eabaccbe04b7f8c7e992c,0xcf0f10c69c102eae16c905815466d8edb82aa94,0x4bf6bbc5516e1f064acc5d7b8b258ce23ba0000d634,0x1c3b58a73135bcd9e18d81a76a380e74d5fca14482c004c,0xa9944cc82c97059590b22241cd9731e5010be56615cc07fefc,0x402d260e6da7809ae9826896196768af3c54435539a324e216f244,0x18724c26ed3c3b73d7d1b441490582e64b8dcf4ae0968efd4ffa980584⟩,
+ ⟨0x27692b0012,0x8c4425922b1be,0x230dbb9a36c43039a,0x9a0d67cb5f40101c8f76,0x2dad27617fdf185b147f21b2,0xe65544415b36c96402154bee29e,0x4c2a03c9e70e973a0f0de552ec652aa,0x1a23f8fe3e7bd6efc8a81afd80d834217c6,0x93b772e58dc9975e3cd161f9299500a7dc7f62,0x3553f903f8d13c4ca699fe3075811bd9c50ac465ae,0x13947ad2a50c94cbdfb3d863e7fd8a2fc60d7df849db5a,0x748a6d323994e0ddc3cbf9fd81bddd28e3533fe6414f72d56,0x2bcd5133e5013c3b5eb9b561a8be0bb5001f94c7fd02481dc3692,0x10995e11c700f72cf34039683c7938dee3fa71cf2356dd46412edf0be,0x655287376047a0eb332a4e672cc48df4f7a3bb62a4e9a78babbc0884a30a⟩,
+ ⟨0x8fc254ce13dc,0x223d0d97e527a4d4,0x8efa60beb996fc90484,0x284ebbd84ddc8f30bd3d2ec,0xc1fc86c5b20a56036783a48b0c,0x3d92f7c85cdf7398c5deafe22afa64,0x146bac5db4925b746be7125a0965fbb714,0x703ac60fa08006a6ef21109e3c93fecbb259c,0x27a23a15800d751d8caff4ec8198b6832535a01dc,0xe4dbb2609d44939cbef0eba4f2e956877604f91fe314,0x5401949b48e3b8e8ca1accd5cc8d5d426dd78829e9feaa64,0x1f3fa386f71a9df9a7bc35a96d50e836d1af4a34548dd8a92ecc,0xbbf2e51585a932129c33a8857afe17b91b7c8842b927049191242ac,0x47405f9a851e242494b37975f7c9c556d1f5bfc6879d15a25c221499ac4,0x1b32aa9a1b4e2ddfd9c9bd1a13690039593dffd9456889969b08c5125bd58b4⟩,
+ ⟨0x23c2829a1b05f02,0x8ec99c83347cb17b9e,0x266469d1fa85f4f39ded3a,0xb040c8b6fd1ce1264e3133106,0x3583a2a03374550abfe363c8bf3f2,0x110e516275b8c461aa2a82bf46ca4eeee,0x5a98c52463c72527ca6588462d9e0b34c26a,0x1f1a38b3b7a78c79c07b5c2023b8d335813d4796,0xaf87e6ee25da2f77018b110838e1cc69b269c30fa22,0x3f43d52a0de59669e9f70e03c2ce988a0394ea4076d0bfe,0x1731e9a923d4cf945e14c36026f7841be5b5b28b1707da16b1a,0x89eafd76679e05b47c6c4fd70de44fd538d09e8984ed8a9e2a6e26,0x33cf2bbc2978483422cb125122e06b2b859f85344be1d2aad1db3d3752,0x13a1bcba955bbeafb916aa5a46102d3ba103a1ffce1de983b74acfdf15340e,0x77de5bc67245b53a3c3fc1f46d2ce5024e5d1f826fefb939942cafea94f0198ca⟩⟩
+private theorem eval_0_11 : Grid6.beq (walkLo 2 litH_0_11 litC_0_11 litC_1_11 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨4,4,litC_0_3,litC_1_3⟩ (BStack.nil))) 1 1 0 Grid6.zero) valGrid_0_11=true :=
+ by decide +kernel
+theorem maskPair_0_11 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 11 n t=valGrid_0_11.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 0 11 t=valGrid_0_11.get 0 t):=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_diff0_of_walkLo 0 11 2 (by decide)
+   litH_0_11 litC_0_11 litC_1_11 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨4,4,litC_0_3,litC_1_3⟩ (BStack.nil))) 1 1 0 valGrid_0_11
+   rfl (by decide) sem_h_0_11 sem_c_0_11 (by rw [hopp]; exact sem_c_1_11) ?_ eval_0_11
+ intro x
+ rw [countB_eq_of_bits 0 x 43 true true false true false true 0 1 3 3 11 11 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA]
+ rw [lookupTree_take_eq_countStrict 0 0 x 11 3 1 litC_0_3 rfl rfl (by decide) sem_c_0_3,
+     lookupTree_take_eq_countStrict 0 1 x 11 3 1 litC_1_3 rfl rfl (by decide) sem_c_1_3]
+ first | done | omega
+noncomputable def valGrid_1_11 : Grid6 :=
+ ⟨⟨0,0x4f2d9,0x199f3f87b,0x7d920df9058d,0x289cdea31271e843,0xdfae34a27e7ab086635,0x50f76bb3a5f2c08df72703b,0x1e618b7c9c3d9c9842bbad2dffd,0xbae5b22fc5d55b3da49589ddc23b73,0x490745cb237b0a57bc3f86924c08f12d05,0x1cd72f8b68bd07c2a2a733c9156c246ef464eb,0xb788881fd772f35512842686b69738915d03086cd,0x4959afabb2b49c63c90724a2f2df102e984fc93613ea3,0x1d6a2e23936af25e0158effc6124b647ccf562c0687f24155,0xbd34e902b19b6e6ceb93c29ed099b77515331ac3d0cff9f87a9b⟩,
+ ⟨0x4ea73,0xd2306abf,0x2c26563c737f,0xaf87a4d6c89163b,0x3156ab5b641976e626f,0xf274f87c1ed37a339b1983,0x4f4b69ff140a01b6f97bbf00d7,0x1b1cd211844378be9b18152e09989b,0x9920c9e1f7aefeae5cec7191f931b8a5f,0x375372c8bbf201eac6eb502f68f28c71ab833,0x145761e7106aa2bffa73f620f99d038a665e3bb27,0x7947a8a621eb220edb16f0678e0250509d78cf0f850b,0x2dada5008111ba1a1a9a20c7ae6a9f867e1f4160705229af,0x115ab875ee48cc20514a9e690a1f06defda59678daf39f107823,0x6a43d7c9c08c6f29897f1458d415c40c743702ff47d1f2938cd39f7⟩,
+ ⟨0xc0e7a45,0x26d9b1d9011,0x92442f55e47d35,0x26d067bc394d55ff81,0xb4dd0dba08dc40cb9ca3d,0x388f0b11f2b9fd330ad1ecae9,0x12aa7287d3efafd4d6db746353e35,0x66a4e5e96349ad32de84f90e0388e0b1,0x245fae7c1abe64a206ba138fd335b74d4d2d,0xd315c2c74aeb0d3387c974080b86f6d29a63eb9,0x4df165c1b47c7b7643dc5e38bd589768f7cbe2dec65,0x1d2fb40fe340c31427beee2b3db3cea27b9631f615d0e81,0xb0d4ca8435d4056079ee3d9c45532bfe37cb49c27683960edd,0x4392cc864abc545b292e9120413c06b09760188af7b8d2783fa009,0x1a04c45c86e76ffc79f5fce8759f8fbc57371d44fe93e2ea2f34e5b695⟩,
+ ⟨0x264c8ffaef,0x88cfd5c215663,0x223bec4a41edd9967,0x966836480972982c7c6b,0x2c8fe0992a925f75362c35cf,0xe0ac2a5c21bab466338443bf4c3,0x4a606877ad8056d63884e97617b0697,0x1999b10da32930391d75845b4c9e68d101b,0x915ac85c5f9e6d6bba5ededfab03c847c6779f,0x34d33095e173945c73bda4c7d24ee804611662b8b3,0x138f2c95f174387938168766dd4a170ff4de9ec356f467,0x759806ce6704035d295f610aeb695c2a58c2f8cd6b835c58b,0x2cb5ed9b0efc4509eb87bc30bdca64b9e975328607b35c3bc84ef,0x1129a991f073189d2fa01948b572507dc57c9b0864a4a3c57e14b10a3,0x6a3e5923c4d91a2dc01377d756d76f4673f928c1bb7c1b10d777362ca337⟩,
+ ⟨0x8bad2f4e673d,0x212fbf676e3ffda9,0x89d060778552f871555,0x2694765e1828fcce9d49611,0xb870e637312d26e78ab787368d,0x3a43a6e0c1737ad7f91db6d6aaed99,0x1348e227e9f27202a12e21bf960ed7e8c5,0x6a1e8806a5cdec17b6f98e521aaa863f66961,0x25a4e637868bd0bc577850fd5ce70619729afb13d,0xdaffd40fbb85115371217eca61b5ec2a06244bcd04e9,0x5134219965affc5f471f3634a0d89d98e177e0f3072b46f5,0x1e94f485b45c73de6a993ccf3ba587e4020c452a66d28aed7831,0xba94f22d07a51ecde81796084d0c4f1a6ef33abe3761c38d24debed,0x47dd16f0fa462496a3bcec845d5e0eb847a32e2d29b5eb262a13feffd39,0x1be80f1dacf8a2f2098a5fc451b7a2773452ebebc4c372a10475c17bdf4be25⟩,
+ ⟨0x22a6e90929f497f,0x891a99065a42275e13,0x24674867d084b2e6e3fe07,0xa4d71c11cfa3a20b87fc85aab,0x316b4d2dca605dd8022af2fa3090f,0xf9943b19edd45c309c41943e0c6911c3,0x526655f2a967fdeff5b906325c73efb3e857,0x1c43ae17ae69bbe4324218fe219a655c1b589c1b,0xa01d2e0543818369c3c93467aa368b6294ca6ec255f,0x3a2ade19ff0df847a4dac1cc0266737259ef4bafd6df0b3,0x1592993b4c23295fbf042f80a149070ed350e37322fa47a4827,0x82237cd55efa24b4724ad8a342c576710aca3f03215289a648998b,0x31b78054ba62471244364992070798de3e999807c8bd923b4800defaaf,0x1331e1f17dc03a02806448fd2b13e8a0009d1b969ee07b46bf96574d3c3ca3,0x77972cca10e5306f5189fe06214c5c7506ca3cf9ab1586dfdaf16995756eedef7⟩⟩
+private theorem eval_1_11 : Grid6.beq (walkLo 2 litH_1_11 litC_1_11 litC_0_11 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨4,4,litC_1_3,litC_0_3⟩ (BStack.nil))) 1 1 0 Grid6.zero) valGrid_1_11=true :=
+ by decide +kernel
+theorem maskPair_1_11 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 11 n t=valGrid_1_11.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 1 11 t=valGrid_1_11.get 0 t):=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_diff0_of_walkLo 1 11 2 (by decide)
+   litH_1_11 litC_1_11 litC_0_11 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨4,4,litC_1_3,litC_0_3⟩ (BStack.nil))) 1 1 0 valGrid_1_11
+   rfl (by decide) sem_h_1_11 sem_c_1_11 (by rw [hopp]; exact sem_c_0_11) ?_ eval_1_11
+ intro x
+ rw [countB_eq_of_bits 1 x 43 true true false true false true 0 1 3 3 11 11 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA]
+ rw [lookupTree_take_eq_countStrict 1 1 x 11 3 1 litC_1_3 rfl rfl (by decide) sem_c_1_3,
+     lookupTree_take_eq_countStrict 1 0 x 11 3 1 litC_0_3 rfl rfl (by decide) sem_c_0_3]
+ first | done | omega
+noncomputable def valGrid_0_12 : Grid6 :=
+ ⟨⟨0,0x17f7a5,0x74cd2f07b1,0x1aaf18445a1c4fb,0x56b4e55c905a27f624d,0x108279173efdd04607211123,0x3049f9b7debf6b2025d83dd9d87d,0x8953b817ca095b25fc31ffe0c30be9d3,0x17e98f741b67151965fc7ae705a0d48ba257d,0x4195a7dc65a8a6089d19516f697f5f96bb1be90a3,0xb1ac150447edb8e7cf409b4d5800e4503645ae131533d,0x1dc8bf031979e33bd94bd60b0c26d0c7584a1703f1a77907f3,0x4f3b61d64f7de195e142217a9282d0b4f0e4f87025d7289dcaf97d,0xd1535573101da13298fc1906f8a5d8d3721adcaff4c13064593964bd43,0x225cb37dd70efe90270dbe7161f361cb4b8a1c3d129572f122c03d01ebaf73d⟩,
+ ⟨0x17f9da,0x3aa40a5bee,0x8f704a9832e626,0x15ee4ce07d98e24fd2e,0x35a79f13476dd19571f0596,0x83481e8e9877ef4be337bd9007e,0x141400e0e6f12945a7b8e1772f8f48b6,0x3122fe8c99bca6f0fbf910687aad4d92c84e,0x7843509d31c9e71590ed973004c88e4d94b20716,0x126600ab3ea6a9f07497960868b91c11bbd80bf29811e,0x2d0a1f6dbbff08f3840999ba3f1ad0035b6c541cb2729fdf6,0x6e44a84010e1ded7c4062d463e200233eafdf6cc50f98c2f98aee,0x10dfdd2a870b2ae827f44df443b847a88781bf83bbbad5af5d3ebd7e56,0x29523dc7f75385997ea331c79452b1dfa069c373b00318a43535d20a7479be,0x653201c7260f9ee5947457dc044d1eabdb261935a2ef884b965897db360a652436⟩,
+ ⟨0x70d558dc,0x1152e17f1c7f8,0x2a8f6c2fdc60bf574,0x6891ba31dea8149811c28,0x100f2214daffe18a8572e5b3c4,0x2776af38c1e03867acc72f6fb6d768,0x60fc741da7bc658e3ddc6c0240279b2114,0xee5fed20cc9597a4596230d6da8c0c12044de8,0x249eeef59ee609c8865b426b92975b3b91574a49e64,0x5a05e7303956a7eda1373f19082891f12db3f0f57b6b4e8,0xdd516984b66b9e51c122b58fce5c7eafb1e193cec6f690585b4,0x22025efee6af4eee9634c44a3207daedc6ce3554148906754d9c0d68,0x539ff1bce06366b874bbaabe7a94cb30d68dc4646aee6c1d24e4f475bb04,0xcda425364a50467ba1d4a8d66640cf18c87bbb7cebbb3b15b3763632bd101368,0x1f9bc01de48e1567355c434ef97d747c30b2017097b00a71d6f922a051ce37afae254⟩,
+ ⟨0x27a1979314e,0x61abec08c1f6576,0xf0bb0163ecd0e3f7eae,0x2515eec07f3d484b9eb57b86,0x5b6b1826e9f732d5dd968ea55ece,0xe15e3cc7acbae6724a55273da2b13ed6,0x22ba09741ae3ea5709af6280982c2a2bc11ae,0x559f4b6177e8d9b4008946439338e953d23871526,0xd32038d06d42a8992bb727e7e9f35b1171441841b170e,0x208a0eed48b5f0de5992d83d20b6710349918a1f00dc06f076,0x503f1e3fba7b22bfd8004991d1e04d9fb1c466b431ebb2bdb9a1ee,0xc5e9f77b6179fe86c13cac7d67ee15a57ca3c6b83bb396ed108f50dcc6,0x1e827bb3a05425433afd72ac1fe8e1c80ae090019d6bebccb1fe528a50b364e,0x4b41f962bd99b66dfacefdc22260d84d9c484c310cb14c70212f4850f672265a616,0xb9a676986666a78895e0e96dc48f8467e91658b7b6937bbf2ea91e4655a9bf2c18cec2e⟩,
+ ⟨0xf9a85616b0b5c,0x268cef98aafeedbf00,0x5f3fede0459c52977dee8c,0xeb5b10cbbf4673b1cafe460640,0x24595d7acf0cb66e5ddff0fc5ce145c,0x59d3dc3682c38a8f537c76075c3abf00e40,0xde000fca0a7e300b4588b806a184a7ca0e3802c,0x224afdd89db1a2c57f6531d5d18fc31364b463da9ac0,0x54c32cebe308e90615da59af499c6867751c57d4facc01fc,0xd185943472b9eb0b87c02b3d39b541136282b91b087b2f2824c0,0x205f18b326a6872f20c3363903f35f7f020a4f97ba3c38899c80275cc,0x500735d00c3ac112056302b82be2b034e610933eb2099d63697a3731fc840,0xc5db47345a5b70a22e46800b704177074c795d7cb0305f487cc3f101b3bf53f9c,0x1e932d19518cb5e26abe91ee4783e5d94d98fe8ac32abfd99211a92d802d0f66ec3d40,0x4b99d3677670f6ff761bb35836937676c34e75b76121bd2a5927a2b28c8ba3cdb93a1cc36c⟩,
+ ⟨0x6a704e1601783846,0x1077d70cba361447e4c4e,0x28c4f02a8e5d7d2d0592ee426,0x64efa32c43ed8233421e668e5f41e,0xf9e90460386b57b1871328ea67bd4b186,0x26acb2904352fc96c9ba9b97fb1f543f350fee,0x5fc41ec5715e7db0b3918b89feb441de88919d7566,0xed263822dc2388c7b1c25028a41f10d43fcec7233c6cbe,0x24b4b660417808542bad65f942169d5101ffab6e5a7ee3382c6,0x5ae804c1b418f9eeaaa36e71115baa7929022b39488e66ea969668e,0xe126f562b5adc95c691b45f730a0d70ac42108561fe95ea9ebc50ecdda6,0x22dad1ccb4d379244dfa17859a24e32ee1dfe9e45fb3bedce223271e27a5695e,0x5656047c4fbda7e12e4c51c1506e9d27127539bac674152aa14b766ac949a8d7fe06,0xd5de2cfdb4d8559ea913fda6f5e9d0908f427095e1614ecce6dcf078f095af37deb6412e,0x211d036cbe47ef836664a26ab9047d496e0ce7058884a2ce5554686b0b9cc4e215ffe813acbe6⟩⟩
+private theorem eval_0_12 : Grid6.beq (walkLo 1 litH_0_12 litC_0_12 litC_1_12 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.nil)) 1 1 156672 Grid6.zero) valGrid_0_12=true :=
+ by decide +kernel
+theorem maskPair_0_12 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 12 n t=valGrid_0_12.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 0 12 t=valGrid_0_12.get 0 t):=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_diff0_of_walkLo 0 12 1 (by decide)
+   litH_0_12 litC_0_12 litC_1_12 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.nil)) 1 1 156672 valGrid_0_12
+   rfl (by decide) sem_h_0_12 sem_c_0_12 (by rw [hopp]; exact sem_c_1_12) ?_ eval_0_12
+ intro x
+ rw [countB_eq_of_bits 0 x 44 false false true true false true 0 0 0 4 12 12 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA,countStrict_zero]
+ first | done | omega
+noncomputable def valGrid_1_12 : Grid6 :=
+ ⟨⟨0,0x17eb1f,0x74954fb8dd,0x1aa38a53bf6310b,0x5693628116501faaf55,0x107ce13f9291562e0b5badf3,0x303bfa483d8aa2d9099c3e41d90d,0x8932cac6741c625cdaad0131a5b05a3b,0x17e50dcb0620d7a50a4c34fc4d45f664440c5,0x418cbd9aab198e9facc8407dbb0a99e76fa48a743,0xb19d7ade8f0e146d010e577d2a27545a5d7f2d5c2cb3d,0x1dc7ef852501297df7b77a69a53d40412ca4132aabe19d058b,0x4f3dade62e6a7366b698c520db8524919a679ae033c15efe7b8575,0xd1656d517cefc42683710dfe09907cea18fc1af1cf29a89cfbc007c913,0x2261b0199660a3737127d19972428466bb786ab6e2c010ff451e87fe12a296d⟩,
+ ⟨0x17e8b3,0x3a7e1ae995,0x8f1d866a3fb301,0x15e335b383656b43c2d,0x359063f9a7f583a3927c571,0x831903de3c8186bca58ee31e17d,0x140e513cdb64f85de5fbb33b2a6bc5f1,0x3118dd66afdce0e566eb73093058693c81ad,0x7833f6a9cd53778f08b6a46cdc8c4035bbb25f31,0x1265200c67ebfcf79174095d57c5d04e75316dc1d8c5d,0x2d0ba45bfe576c09961678036e4b2da99865c4b0d4ca2bef1,0x6e51845a18d10f03e264bc91daf7f92bff663abd687d38a03c60d,0x10e341686b77e189ce7a509adf1bde98614b999f1d2d5b80b092528031,0x295e17f973a9eeee5a0d22f0be1c4efcbfc2d30ed0ef90de3a21c7f35dfcbd,0x6557ded9eae6138f5be34fd31543b6bc1ed869f47926a87bc0113089e302d0fef1⟩,
+ ⟨0x7203e34b,0x11836c7715467,0x2b0bdf8be9e13fcf7,0x69d06246eaebd5ed7d4b7,0x1042119a03a91c7caf9b0f4627,0x27f8cfcff76a15d2b19fce9ead8eb7,0x62488eeae6673de1f31db46891f6645bb7,0xf1aeb492c30c44a7a9e48d9d3a0d2e37c7d677,0x2525c15372d0cadff26610b3bead977fe2c10581cc7,0x5b5d1280da724d2e63bd378dfd181979d0bd89fe2bd40b7,0xe0ba37812e815345bac36a834c4abe0f90c76fd6182dae17dd7,0x228d02a4c317a83ba012a158413fad66d28fce2a8ee1de7add186477,0x55000d053336b8cfa72e194557c8ca1d4f7f8141218a063719bfdc7e0ce7,0xd121d11060e2deea674c0f51eafff0fd025540d91b3e6146e8c766f25d2095b7,0x20296ce3da4c023c5639b51fda2800b7ef93f45f974334884af6f3bb5d74bea51d5f7⟩,
+ ⟨0x28d145c6b39,0x64a71430d034cbd,0xf8387be4a117b98e821,0x2642fd9468a05047c70d8c0d,0x5e5f41db60fd844a4b1719aaa521,0xe8c92b3953a13ddf723e48335f4eb8bd,0x23e40924aae8b24139ff0737164b6bcc14061,0x588b6b1d5fa454a0001dd8b0513e0e3478b6ae6ed,0xda761b58bc543b16ef752f852f33aabc22f57c3915421,0x21b09fe7b991b54ebed97985b596f09db30e90ae1041d9241d,0x53224fcc25516843eb6d847aea7ff1645a3c6c4bea15cfa81b5161,0xcd28ada7d9c48384cd3c4323c51a6cbd7bd6a6ba0429aafd3c835c324d,0x1fa54cde0538e2fa37d4858d1b9ff60d9adf4252a0de6a0bb4941a4ca24cc21,0x4e1b7ba77e528d742517917930141a3b1cbfd1e25aae480a01fc969c50554cccd7d,0xc0cc352e3234118e5a4c388ef34930d9a6afcdcf7a9e8c7e1a5c71c1254dc850990f461⟩,
+ ⟨0x1067996a9c9b27,0x288e0210689d22cbb7,0x6443804f5fcd4898e8f3e7,0xf7e61b1e68e18be4832c14b537,0x264f66f21162a2b200eaea93bf952f7,0x5ebbb095d965cc69613af38867c2f46c3f7,0xea45605522b3c0fce2feb76136dcd9527f2c987,0x243614258a8ecb0097be7c8894e9aeb06a1836932137,0x598f7f9c85ec92d0bc2b83c94b1701956dfd9dcd88fb5c17,0xdd85cff1b31b8199a458506150ecbd187dd6234a0a2f9cd61ff7,0x223f57bca447159640cfac2da52dc609d429d620512f0e6166e6310a7,0x54b851b8faecc3582cad55059171c363c163b67027874c47eda6ffea48437,0xd19735dd78031ea20339d0ca1d1244b3674349b6de548736ec24bb4f15f1f9337,0x2068b5f79ff09894a0f71ee094149d1e11cbafd871c45db848d77ade9f81e1e49d45f7,0x50300fd78800bf2bd41402d22bcc11afe705526fb325a4287e6e811f1593a251f668e987c7⟩,
+ ⟨0x722f51e8be085471,0x11ad85f2dcf32f913a51d,0x2bcabdc8afcdcc1cccace0ad1,0x6c7d23f1c879a69e10ed9634a2a4d,0x10cc84842d42656f00a4d5697b9b41e611,0x299f32601851794502538408ecc8d7480613fd,0x672169cb6a8f0e354641792d5dcc45b253a80be5d1,0xff8d1733a89e443a38c1f69b961bb6024f27471a6830ad,0x27946bec31a492477f572be7b6baa813753a20440c752896f11,0x6216646d166c9f38711971f057a2ba66ae74ee7ab8d70e75268e25d,0xf318ad411d84a28756c2d81189e1a593b87727f29886682d2c11df215d1,0x25a83f3e959f7ef019131cab25e6a45e4ffbc2c2fab13eb9025a336e7740a50d,0x5d56bf773fb0f82c40729a831239df4d7eba9b4ff08922e313084f9bab6cd4eaea11,0xe75df144963c4143c9ff1bf9e5f0dd4ca0bc40491d71ab3bb46e97c860ad237f6fa53cbd,0x23d8a942da12eefb81902551968e8a0008042c9d299892d4c8dcc203ca427c347379351350bd1⟩⟩
+private theorem eval_1_12 : Grid6.beq (walkLo 1 litH_1_12 litC_1_12 litC_0_12 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.nil)) 1 1 156672 Grid6.zero) valGrid_1_12=true :=
+ by decide +kernel
+theorem maskPair_1_12 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 12 n t=valGrid_1_12.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 1 12 t=valGrid_1_12.get 0 t):=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_diff0_of_walkLo 1 12 1 (by decide)
+   litH_1_12 litC_1_12 litC_0_12 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.nil)) 1 1 156672 valGrid_1_12
+   rfl (by decide) sem_h_1_12 sem_c_1_12 (by rw [hopp]; exact sem_c_0_12) ?_ eval_1_12
+ intro x
+ rw [countB_eq_of_bits 1 x 44 false false true true false true 0 0 0 4 12 12 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA,countStrict_zero]
+ first | done | omega
+noncomputable def valGrid_0_19 : Grid6 :=
+ ⟨⟨0,0x5d99c,0x25732ee8c,0xe27b2765ab72,0x5babe77563e6ef80,0x286f86dea5e08bfdb4aa,0x13378f10fdbc690407756810,0x9a69849055d2bbc0d38719fbdfa,0x507810b9d787211dda4465bc6e3e3d0,0x2aecd1420244218635c8631895aba002faa,0x17393d771e5c7b82c946924d0b5b49b0024bcd0,0xcab57afc2ac06f2d6f49f743c1e6ecc2f0c72359da,0x6f1c6c95efaccfd6b5ba744cf8695ae2963cd01ac09f50,0x3d1051acf82037bb296d48ce4fde13e2eb9fd99f018212ad0a,0x219b1f23f6bf67c876aa8bc651b2a8edc43bc797f02cc2ebb2a850⟩,
+ ⟨0x5cc15,0x130574080,0x4e422023dd82,0x181fed1052f4bb9e,0x89c195a73e28889408e,0x370c354f4eb6319a29b07de,0x17e3fc75a956f1d6249ef8f3756,0xafc63ef2fad2c2e060b84eb25e0996,0x541a160cd37efdd332d3d7fef449798e0e,0x29599ac66731c80a0ed00878b9f62fc7ed25ee,0x14b7fe5bd712f61b43e0122c573178da06badaa646,0xa85ae43c175448fb7de78f0044450fa741a3b0eb35986,0x565a46a59803630ece580c874d23e672c8c4f595701e9323e,0x2ca0afdd6abe1de06e11d6e3afd4c4911ca7c7531ee903726f8de,0x1733a26c0fc9bdfa6d1c22148e5543e4601fadfc69d9d278825bf68f6⟩,
+ ⟨0xddf8089,0x35179a1f30c,0xefda5704481f62,0x4df78f1ca78df67ff6,0x1c8e54cb7f023d9d39c746,0xb8665830c234ede8fead32e76,0x503675055370f6584a415853cc51e,0x24df8f9e759d575ab5f9fc185a7ace8fe,0x11a2187f92f6c559017f15d2eb6466bb7bb46,0x8abb36126d3a12aebc73aa9a67f370f1acd176e6,0x45939c30b834787279cc1e64bb57abeb8201a72d5dee,0x23644ee8057ee003b50742628c03c4485f15683be8011b8e,0x1230fef07ebb12af8f0ef1cf8b63686aa738cf90d14c264641d6,0x96ca4f2c54d0e389b8f01777d4d6500276141476fcd6fb70d0b2276,0x4e9a468f10389b5ffcf168acd3d20fe35048cc299855e3c89dd73afc3fe⟩,
+ ⟨0x2a930445d3,0xb3f049a46f7c4,0x35f5019c121270532,0x121acd6096018571fe2c2,0x6b63bc8f9f5cc1beabfbe09e,0x2b5e0056509868fd709d0b0cd2e2,0x12c73b53d35d363a1c500330390699c6,0x895418786fa0241cf5cfe3e770fdaee7a7a,0x415a459c447e6c842f012ab1ed539e5d8fabcde,0x20070b011885eb3c324f7513900da4d13a63c0663b2,0x100851f764a9f0f3f2d0303536fa31df4ff28d61501ea76,0x8267b418af2869dd3ba8ebe1382f0a08c02b872d89a424d92a,0x430d1978f3fd8bd5bfe24f451588afef051685f64e07782a7334ce,0x22c5ebf81864254070a7cbd7ba20520c54e944232228e43ce3de2f1f62,0x122760605f6ea0ea70df12e345d21e289195b7befe2b0ba10ab305455142e6⟩,
+ ⟨0x984bca5cbfc5,0x2b1b1de4911900c4,0xd7a46b122bd4ee1e922,0x49dfe9e8884d9ab1a5802fe,0x1b89a7f5ef95fb69443f04c9f26,0xb133d4b705515a3467545c105b7d7e,0x4c117e55f3794fcd28c0f2c49f105896be,0x226f91619c3665bad91654df26dda2d0eb6946,0x103f74a5033d038f21b5b16977872de7fca33b3326,0x7e8dfbdd66351180c66025daa92a30f6d17894162b36e,0x3f0dedd07b0f8ad270632cf9f1d16cd4331de567a8799780e,0x1ff5acaaebf29f428ba8fa0705fdd8ef32d696c8fcd5e7d9a9a56,0x10683caf8efcd6c700b6af469dd2844ddfa34e16ed182dc20ef659036,0x8812d975c3dc3e855a716949733ec6404fe4b1df59f0d527d9f6c413857e,0x470f3e3f79ab45f85c97bbcd43e24e0148b929588bc27ea363bc46a1e409709e⟩,
+ ⟨0x25e1762a4c42713,0xb472240e400598e70c,0x3a2ba0fcf20b1f7898b66a,0x1436f05f513befd1056a1e7f4a,0x78c0942f8ff9f5935dfe773cbb6d6,0x30371b457fa8f9961d52f78ed743978ea,0x147373e4ab0d5f03f1f10e86148ed39b99f7e,0x9228f75687cb7ac1df007af549f62fc0ae6c5502,0x441af58dfbfe05db002d6809bf1488f9cfb5f5551016,0x20cf0d15c5b8af77d04731d6c9b0595dfea7c8195cae6aba,0x1036edc948c54e3f4929b4641317be9007cdcc317098d3648f2e,0x82b9ffd1599acd05c8eb6fe7f909670fc281e0d4d497ef01a4c58b2,0x42d8a12b0a260b65e9657ee4bf6807f0dff26cb894964be601f5da92706,0x2290c3c9aaf8bd70a86ae6026589032756645ac5db0f31ac31c4cc89f0f136a,0x12072d6b29393c1d502ccdd98d931358896a83084bc8d605e923cc77e96040c3e9e⟩⟩
+private theorem eval_0_19 : Grid6.beq (walkLo 2 litH_0_19 litC_0_19 litC_1_19 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_0_3,litC_1_3⟩ (BStack.nil))) 0 0 0 Grid6.zero) valGrid_0_19=true :=
+ by decide +kernel
+theorem maskPair_0_19 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 19 n t=valGrid_0_19.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 0 19 t=valGrid_0_19.get 0 t):=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_diff0_of_walkLo 0 19 2 (by decide)
+   litH_0_19 litC_0_19 litC_1_19 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_0_3,litC_1_3⟩ (BStack.nil))) 0 0 0 valGrid_0_19
+   rfl (by decide) sem_h_0_19 sem_c_0_19 (by rw [hopp]; exact sem_c_1_19) ?_ eval_0_19
+ intro x
+ rw [countB_eq_of_bits 0 x 51 true true false false true true 0 1 3 3 3 19 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA]
+ rw [lookupTree_take_eq_countStrict 0 0 x 19 3 1 litC_0_3 rfl rfl (by decide) sem_c_0_3,
+     lookupTree_take_eq_countStrict 0 1 x 19 3 1 litC_1_3 rfl rfl (by decide) sem_c_1_3]
+ first | done | omega
+noncomputable def valGrid_1_19 : Grid6 :=
+ ⟨⟨0,0x5d8e9,0x24f4c6ab3,0xdaf99b8a477f,0x560d6ee38bb17907,0x249887c2bbd00418db87,0x10ba89c0075d390d8bde1b67,0x8188c59972cabea48f5fb500ed7,0x41543ee4a917d95d2ec3e3dc1d5c177,0x21e3d3db27a17dc0c577dc9747b6a7920c7,0x11e90c8bee0f32b4c1f9560bcf4dd1338281cc7,0x99458d1ca33e8f681e8423209f36288cf243d17ab7,0x529b88b1a82fadc001f92457850771eb18d6ccd6d1f397,0x2cbd3c10a14e90addb04f555b6b18fe09fb21a55b12e9e1627,0x184e33cfd4e6ae0a7b8479b303ea1548553b9e38e9814e238d42e7⟩,
+ ⟨0x5f23a,0x13303a2ff,0x4d37bc82d2c9,0x171d91514d9ed771,0x7f680e3bfa258c0108d,0x31047c57b5dac236ec1e591,0x1480cfb4f61028079deb8690f25,0x91ddc3b7f5dc42292c3e5dbf9a9c19,0x43c24f9b4ae8e3af54680bd063a58dff0d,0x20785712033707b527136ade7f56a498854381,0xfe8c706c82919c8226c62f0bad56bebff2d3d8675,0x7ebf8265cf7bf12ba2bc2c84ebebbb224b4c3750917a9,0x3fdf258fcc0fbca9c7e5062330831a7f3abcac14f9bbb061d,0x207b3d70931663995d7df1777e33a84dc7a79842dc715b433ee11,0x10a2ff11b7eef3af21b83f9e9725cda86ea0a7613a381a7827096c305⟩,
+ ⟨0xe3ec5e8,0x35af64687a1,0xec656248d8ba4f,0x49ece18d49767b4e4f,0x19bde9e7f998cf675b0a6b,0x9cead65b46f066c86325a359f,0x40565fe54171dbb53f38479b9f863,0x1bf481409301e847cb5985cd2c6de2dc7,0xcb3480fd794634bc757767c7324eca5d224b,0x5f7770f6a4f541bd08c2ea936488abf84ef9de8f,0x2dfc38ce1366efd98f0e3b9113f7fe15906fa16df933,0x16912c64f27c72dac18e117ff3c09219eb3f2de847403b17,0xb3b2985c28abf5a95ecab370ef6b81c8acc4b580e1a12f5995b,0x5a6573427566bbd557ab4915b23d567612e773fbf78a164b95195df,0x2ddb58045055de303a3b8a8979a86bc7f3449d784aceea792a55f9d0dc3⟩,
+ ⟨0x2bdbe88730,0xb6737cdd73117,0x3525c6fe2f43e79e5,0x110c1467481240d5c3901,0x5f31d3155f9a5d0b2cc130f9,0x23cc887ed1b1fa27497abb9b6d81,0xe5de88b3ac3e955858a2c85c72eb3d1,0x61766ee73376fc27b15f287dffab1c1f169,0x2b389988852ba811cbb89d06126e87cf4b9a339,0x13dc8d6fb07c72c4db6654b988e310737a8bba1d631,0x961f15ef500b26bd1ccef327024fa67fbcb701c953b621,0x486f624a395fbde7bd13b431de66f58c7312dcf05ab56f29b9,0x238591cec60beeb8fa30d435913cea68c240432b791977f2bd0049,0x11a379b6d39e364c63e36e9e87268d07df0091a42bbe4b335a57cba981,0x8d82a0c9f070448441dc63e7554a228cd8e48e1aafa02ad4ab2fdcc17cab1⟩,
+ ⟨0x9d669a53852c,0x2bcd2a4592333bc9,0xd4755bb97170f1a67bf,0x456727e5f6eecbd3cd1b467,0x1843b2a994352927987e7a4f13b,0x90868695191502a4ee491021fbe0b7,0x38fcf88953bd8cd7e1034e30725d6db973,0x17a7891b5387335cc07ede5882505f1f9849df,0xa43054a321adbe7d875f19d4866667b9beeb06e1b,0x49e3e540751fdc389527a36e2d22c1730779383c145a7,0x224046e9e2841c083d206e2df650bf5c9bcc3c6679eba8dc3,0x1040710c3474d68e4068b277c96c02cb7d9befeb7fbaab9a22b2f,0x7da5c4b6596fb35c41726755225764bf1eb826fc879325c48a813aab,0x3d9497ae75ac16cab00b9b1e9e4759791f4930b9ede6eb6e2af071daccf7,0x1e84685265695d3ff7ea474c540cc8c946bf0685aca1b90953379104bb80d7d3⟩,
+ ⟨0x272c1b4f0db1808,0xb7308e9ca979dad697,0x3935dccc121200532f8d05,0x12f60c66a40f9bb7582200fb71,0x6a50702d9fc4c874e4f630f13d5b9,0x274cee807d39e198225196b029163f131,0xf49934570a575e448892c386a00a02235611,0x63c4fe3b32b7e9934395dd954c9f9d162da73019,0x2a78274df7a0627a0d691a4351d9823527636f36e879,0x12c233e4e256c4ea4109335cf320b4414ce1d12fb8817ae1,0x88badc7eda97c7ea0bda5877e05d5f8d99e4d72d2568b8ae061,0x3fdf6fd8356ab11c2597af260bfd61a18617f8654edacbdab148469,0x1e7103a88070a85d124c25f2f9a8447e471046046fbbdd86359c61a9389,0xebd3ad6fbf09c35e029fee0a8e297f5435844382c0084f0d919697ac221e31,0x739c0f981343ac6ddca4725d8062d87d3971102aa49ff31a70519b0894b497f2f1⟩⟩
+private theorem eval_1_19 : Grid6.beq (walkLo 2 litH_1_19 litC_1_19 litC_0_19 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_1_3,litC_0_3⟩ (BStack.nil))) 0 0 0 Grid6.zero) valGrid_1_19=true :=
+ by decide +kernel
+theorem maskPair_1_19 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 19 n t=valGrid_1_19.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 1 19 t=valGrid_1_19.get 0 t):=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_diff0_of_walkLo 1 19 2 (by decide)
+   litH_1_19 litC_1_19 litC_0_19 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_1_3,litC_0_3⟩ (BStack.nil))) 0 0 0 valGrid_1_19
+   rfl (by decide) sem_h_1_19 sem_c_1_19 (by rw [hopp]; exact sem_c_0_19) ?_ eval_1_19
+ intro x
+ rw [countB_eq_of_bits 1 x 51 true true false false true true 0 1 3 3 3 19 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA]
+ rw [lookupTree_take_eq_countStrict 1 1 x 19 3 1 litC_1_3 rfl rfl (by decide) sem_c_1_3,
+     lookupTree_take_eq_countStrict 1 0 x 19 3 1 litC_0_3 rfl rfl (by decide) sem_c_0_3]
+ first | done | omega
+noncomputable def valGrid_0_28 : Grid6 :=
+ ⟨⟨0,0x561d7,0x19c4f9f24d,0x5c895714b73c53,0x1275f3161e4cae411e5,0x373e33c995005093c05aa4b,0x9eb331b24d2d5be5f2ad1bb421d,0x1bb3e710f11d33ee598f295ebda55793,0x4bcb3f602a6b50f3d296979bef9082b13615,0xcc2155956402bae5ea3a160530830d0fc1cb565b,0x21efb7807e9e8f7209e1c651729517679443d45678acd,0x595e17e567f78e0ff233fe398045131acd8d7ec74dad1b263,0xe964f9e16813656482ef3ffb3ce6d421b1096c0f26912122d2845,0x25d4e71813e0be51da39533f9007483ab749200f93ba769bdd515dd4ab,0x61891e574fa1c3535b102424a214dced737c3f8079075a88b02dda0a80107d⟩,
+ ⟨0x5623e,0xce81018bc,0x1ef0da7b783510,0x4a2cc21624ee8abc96,0xb1d21374f861c2124e6144,0x1aa4b1567c8aed8f3c4e80f54b6,0x3fdf6eb5dfee94b0923e0bc02e7f48c,0x991fd119f4858784d510f94fc382356075e,0x16f172efe28b249148de7902999f80a1dbc15924,0x3700ab02228d9c15ff74da8a87ce9d2f15e1664c7ee6,0x83dc40b930f4ddd1f40f63ac48c20167e1cf21585c303c3c,0x13c1da2a20e9386f20b33adbf32a06d615d330e456758a35970ae,0x2f5d7ada15cdec3ff303f7edc0de3b14e2a677b02921874c5067b5a94,0x718d2bdc35e3d73cdca932a06c7aa24c91f74f888b3b92ada3ed8e5d47436,0x110397d4be8ecfe454a89b68674ed0a126431a4c98dbdbcdbf5b05a2a2b540892c⟩,
+ ⟨0x93a699c,0x1623b12e3d04,0x351d740ee930dbf8,0x7f6def6e9b4cd0a15d36,0x131b81d9d186559a910bfbecc,0x2dd75c9349c2fc75e43e2bf8f3b46,0x6dfab5f51e5abe74f7b4125f6ef70e044,0x107db10845fe866742370a5e9298113512565e,0x2790719e3f1ad6aa0c4df962609af265bfa570e04c,0x5eeba2c9484fc6ff8234562afa4ed87c2171cc3125d3d6,0xe3ba8862f54b2ab08e79b174b4b9bff7364684507c38d0ad54,0x2225b55baf86683b21ed557c91ab637987618fa7cc3df5b76a61f0e,0x51ecc54b107ab199074635d0e587b9a5ea06262fed3d4f675168d7d1d1c,0xc48d28ce30307b2b7c5e24e7b71a452b9632b3567825854812953b68381d386,0x1d78f728bfb40e8fc97339d313a8b681a2b9c2c92fd0401229652c060ab786b984a4⟩,
+ ⟨0x141f24a5b4,0x304cbfca643362,0x73f0425fe31f4b2ada,0x1164c6765c480003c2b97ec,0x29c071eda9fcecd4d99b1630bce,0x643897909c3839c0034af501516737c,0xf0924c2e91f26e8a9c5c4e4a2b489367e66,0x241787f0527e354d5dc08256e0588c7b382cdbb4,0x56a2b7a9267694365a88b804ea60bb30d16d5766f58e,0xcff63b10dccf85a02112f6166b87ad2fd40ded0fd6e657cc,0x1f3324d05bf2e3df0c9fcac251c09545a43120db46a570d5448b6,0x4ae48edda11de9a9ad92264045f2af320b7a3663b9bd784032ff7b2a4,0xb3c6678f0133fb8eab4fcc6961c497a57493c36176ace2ae0c764ed21219e,0x1af89c8ff267d2a4273c4580cc1af7e8d0de31317b8e52eea792d38a6e54c965bc,0x40be18bb1d8be27eaab4fd765bea6a3c066e594cb5a51c665ba04959faefa527739546⟩,
+ ⟨0x327ed223a818,0x79417fd77ba0fed8,0x1232cd48bf95b264e1fb4,0x2bb353d8b98e89db49991d9da,0x68f0845b56bb0db021dacd07c7e68,0xfbfec7c558feb1b9ca2c759d6a9e028ca,0x25d206166cff4cc9d96dc9e3bc74c022b77a40,0x5ad1df057ff88f86cb42b186bb777f3158f86784c2,0xda170411d164085230898aa6343d97988f1a6c4afd38a8,0x20bb5d6659e254f1d839a1362e6ff430e3fdf0251c9c05b3e1a,0x4e99d18508567f2e498ab813ecf06d8ac5217cdac62e101226d4f10,0xbcbfaa8424f4e0747a1658f5aac2f142f7169a44eea5a7c55310c37d032,0x1c540e9ba4b3066b7c2444907d9ba166cb2ddd241f1796ced815bfec077d3738,0x4406d298edeb89940686f45917cdf1b07dfbaf12ba9a554d7b24130d4a69fb8a3e8a,0xa35b5e5b81b633e71c82c6c70462f324609fe226dec2268875bde18c2fa4607461d83e20⟩,
+ ⟨0x8ae494b9899334,0x14da0550f139ce09722,0x3216277489d013e5268a04a,0x784f6599798aa89da074013b2cc,0x120fda23065377046a60b255dbfb46fe,0x2b62ba4888dc7c9219aea2bf7a5b97e1121c,0x6836f436cfdf31a55bc44d6e618524a0d16114d6,0xfa545891d0583fb5513f75c7e21d28c0fdf93ded4614,0x2594e5ecda88f5cb636f6c5c072e1b7b68095cc862f08313e,0x5a45fd41c986c3b647aa9a2ba9cb9d51a30f36488f79fc570a7ec,0xd8d7ad90b02d701a5f60bf0bf4654867dbbf782bf891d6d34d391dfa6,0x208dec3563d568f67973a0f3237c9a10ffb3649b0b2606e95d440bc85c4a84,0x4e32a974e18f395b8d6c2119a2452d80bf772451f431358b8ef6e543b8bb0239ce,0xbbd64595aea9062658b9cdd8c143998e3b0078b7f82523a1e2634b343fd92ea5bdd75c,0x1c332d38c576fd0035ced4f498f2ca63c725f99939f55c49ac14f394fcddb1d9de3bf5824b6⟩⟩
+private theorem eval_0_28 : Grid6.beq (walkLo 2 litH_0_28 litC_0_28 litC_1_28 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 0 0 156672 Grid6.zero) valGrid_0_28=true :=
+ by decide +kernel
+theorem maskPair_0_28 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 28 n t=valGrid_0_28.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 0 28 t=valGrid_0_28.get 0 t):=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_diff0_of_walkLo 0 28 2 (by decide)
+   litH_0_28 litC_0_28 litC_1_28 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 0 0 156672 valGrid_0_28
+   rfl (by decide) sem_h_0_28 sem_c_0_28 (by rw [hopp]; exact sem_c_1_28) ?_ eval_0_28
+ intro x
+ rw [countB_eq_of_bits 0 x 60 false false true true true true 0 0 0 4 12 28 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA,countStrict_zero]
+ first | done | omega
+noncomputable def valGrid_1_28 : Grid6 :=
+ ⟨⟨0,0x5593e,0x199bd55232,0x5bf5ad2f49091c,0x125881c3824f4239c96,0x36e624d36fa786c5694e594,0x9db65c3ce3e8fd1281889355016,0x1b87cab9fbe3261c8d577451064c6104,0x4b52a0d2b31931ccc80941079c031bbf3446,0xcadca8a3773829774d2af74178ddb0adf9ceebd4,0x21b9c51a26c88c6ce57852a4c633055e720eaeee288b6,0x58d01c2d71891696845c2559bea87132cea423dba6b022fa4,0xe7f260cdb2eb5bef59aa53f2e3e2e007429c56493e12b2b8eb5a6,0x2598dd88da5513ba866b8318d6fb1baabca074d46245e2318e76fe9ef4,0x60ee6bf2347e490ff837a214bbd992a7992579158ca4f2be5e1780f72ec416⟩,
+ ⟨0x561ca,0xce6f21f47,0x1eee1a21d499ed,0x4a25fcd185a5f5b291,0xb1c16dc8a3f2defde79579,0x1aa222f4961f22d9153a07d5e41,0x3fd9283824a0276b7ab98d748a33de1,0x99106c0152090e3ef09e3c026ffa140adf9,0x16ef17113ee8a290fcc5111622029ed868f22639,0x36fae385701acd8ea944425fdd725a6e1a3b93872091,0x83ce1a2cce328402a2d3df1db2b4ecc4d1d6b29805b65511,0x13bfb01ebf8dc907726aaa9296b273fd51c01fb08c3bf43e17c69,0x2f582fce70d232341f4a17b1ccb2805274971ebca36dc1b9ced56b6a9,0x71803b89806c42f4cf23660e11f9fa41ea4b07afa5ba20a7ebe27960eb901,0x11019e0a421c6fe718899b781bc369dfd308213187cda4c122d56800eb090b1a01⟩,
+ ⟨0x9324d7e,0x161048824469,0x34ef00ff71412727,0x7efec633493777e7ef93,0x130ae1826337ce2736ff725b3,0x2daf92d9a32e8700e3f84f09a8fc3,0x6d9b7f44d220dbc5209c0e2c09d6195fb,0x106f7386c63e07d6495635149298f2cedad3db,0x276e5e2c46d1e9ce2fb5ce32334a6bef4d39871933,0x5e9a18972bcb2d76eaeed838038586d82aa9fe16be6f53,0xe2f76bd5ffde90a7614ba28bd206459710b5222d33832eb7eb,0x22088795be9d2f6696e452a286220fa0cf1636a3baca8d8fd9d1b0b,0x51a6f40e231bc74e71aea85a58eb1e2c376e4ec9a8bfefe6affc6a96a63,0xc3e61b9fc252afc19e17f242644e807f412a0f5d623c538cbe4a4eb88c0f883,0x1d5ffc0a56cd104e0acff1f61b3c5bac12009171f7189ff47cb59b710a74b848079b⟩,
+ ⟨0x141078dfd2,0x3029c2ca10ab31,0x739cd22bbbfb432567,0x115856f1b530f7530c06d5f,0x29a2cac4b4e1b8d462bf425206b,0x63f1e330dd0ad4e1dacc1adc61108ef,0xefe9b7c7330ef2b4490d35a02154afcd5e3,0x23fe6932de9410db48114cd71e9da9cf628a9497,0x5666d48675507e23b458b66425cd7963eddf9f22dfab,0xcf6776f1f19a9feb3da50059ef9d4e286e8fa7338d7151df,0x1f1ddfa06050f6db9fd4007c025d33f2c205b535ecdbf213e01f3,0x4ab1db62af008cb3626f6814527e5fda297c45f7a086a6f3b5d4e4fe7,0xb34d8e9023c024f89ed5300aa99c35548114c26f6df0b60e5964248790b7b,0x1ae69c1c69e0761f4b454400429d1f6a8c3dd66918aeb5dbefd21d995efa738d2f,0x40933190d43cfbbbb61726bbcf83361971d8e79c463e43d667c6b937d6677074d18943⟩,
+ ⟨0x327479cbb1ae,0x79294920467c6ced,0x122f43169bcd6ba5b3cfb,0x2bab0dae2f8650ff2e0db68ff,0x68dd30ef3737054e054c9d5304977,0xfbd1acfd59e19bc163d821b97e8859bef,0x25cb732816f9cf32cfc69de04e247c4947895f,0x5ac28dde7aaa5434cb5a3e9c0e7f033b13012f9867,0xd9f35c669646b8e7367a399d12b3bdd9b5e1f947851ef7,0x20b62ebdb4863e29fe49af55b97167c584f0041b5452af433bf,0x4e8dc79548919c17d6cd3ef3505ec5bd960e09877ae19d061a6d80f,0xbca3baee4c2434dd36454bb3bcf4ef569929b19a5792cc9a68e2f5dba57,0x1c5002a71fa49bc5cb1039fcf181b1946d9ae825f3e15c52802ee966bdb499e7,0x43fd74a3a562eb29b99e35f2a18bbe257732e964b8d43f37ecd5441914610a5823af,0xa345b764e5412be5a281a4fa50326ff158dfe5774cb140bfb1152c103fabdb8202d0d77f⟩,
+ ⟨0x8b0a4391e22d02,0x14dfc4ac4485dfaabe1,0x32242d1f5ec1a1f37b7cf27,0x78719908a03efcb6ec457141ebf,0x1215107e631b8da9e84bf04c35f0bdcb,0x2b6f6f41a8fd17e87043cf47da690bdd5a8f,0x6855eca0f86894a5289579f2605e19613b12f643,0xfa9fcfedb4c04a5b22e837beca741088deffbf3c2eb7,0x25a063848358dbe2b0b1b3bf5ded36140154ce07dddbeb48b,0x5a61f9f703018e5b90c3b79c5ab2e172244ec6d20f1b99a3b5d7f,0xd91bd4abc32cf4f74266527be940149afb6fe43034c8668a8d6fe0953,0x20984b0eb2610180e5fbd05645ceda92847b037ca24b096eecfcf85b6d6107,0x4e4be7cd372b30992b237f8076207dbafcd013e1bf742d2730a7a09b2d0480a55b,0xbc13b4fae12a8176ef6fa54e907fc95fce952005b7ae07da98f714a3ac3ffa3f4ac3cf,0x1c3c8501a0affe59d0f5a0512edb22151d1dd70b5b5c579af8db776e38847747bb7df6bdda3⟩⟩
+private theorem eval_1_28 : Grid6.beq (walkLo 2 litH_1_28 litC_1_28 litC_0_28 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 0 0 156672 Grid6.zero) valGrid_1_28=true :=
+ by decide +kernel
+theorem maskPair_1_28 :
+   (∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 28 n t=valGrid_1_28.get n t) ∧
+   (∀ t,1 ≤ t→ t < 15→ maskDiff0 A156.Close.books 1 28 t=valGrid_1_28.get 0 t):=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_diff0_of_walkLo 1 28 2 (by decide)
+   litH_1_28 litC_1_28 litC_0_28 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨0,0,zeroTree 1,zeroTree 1⟩ (BStack.nil))) 0 0 156672 valGrid_1_28
+   rfl (by decide) sem_h_1_28 sem_c_1_28 (by rw [hopp]; exact sem_c_0_28) ?_ eval_1_28
+ intro x
+ rw [countB_eq_of_bits 1 x 60 false false true true true true 0 0 0 4 12 28 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countA,countStrict_zero]
+ first | done | omega
+noncomputable def valGrid_0_40 : Grid5 :=
+ ⟨⟨0x169f49,0x40827a6302,0xb7f7a325ee5744,0x20caa552f228360bbca,0x5d8684e91a96824bac25e94,0x10ac2ee2849c61d9d8182348dd02,0x2f8ecd196ce0300828811ad692ec652c,0x87aa1eada7813d10f207d7e8361baf9cb7ea,0x18305c2f4dc96afa334be1a7a8ed0313fa8c51364,0x45028a904e5818f031a585c09d754519a8679c001f252,0xc4e4d61a63ed809f4de564f10f573b155f9c00ec6f206275c,0x231cba05a082661aa002fb5fad199a94e02304777e152f744c2e7a,0x6430eefc2a0c6e52f7eaa543db37aed7e6abae2d44a0a9712690687394,0x11de85405c573d04b68cd184be5dfe95fb1320657fb4585aa5ec481a19d8762,0x32feb2eaa398b39d9ff02dabb144d2ca0ca15367bae96604365ff487336db78680c⟩,
+ ⟨0x61e624c1,0x117b31ac29094,0x31f25269edb8c1046,0x8eb62fe6783eeaf91e8f8,0x197c9724146573f95d8cee99ce,0x48d456288b65732d43ec821e9dfc80,0xd01f89303a832d2f75e1ebddd1343702a6,0x252c6c03e53ab170d752f873331f5d6614935c8,0x6a3d59972a846ad60e3ed80de6cf151ec838e9c453e,0x12fa3dcbffc8f4002292005e280a8dfc86a78282e6be17d0,0x363dce33a72e63cf17e80cfe98767308d14170ed27d86393a116,0x9b0a2083606fc1b2077a19c5d7458ab77084de6f6ef7e4db56983198,0x1bb2c48d50f782f7704cba057a9f1749a1ae4ccc660d89235868a06144e2e,0x4f2d82f9834b72892c329cf3d1cb7853eb7adcb1cf533d390b7e8a9f56ce21920,0xe258894df5328b3908d55466e74533ebf0162ed038602487be95d4991f16d2e321a86⟩,
+ ⟨0x2056c7c555f,0x5c825861e607820,0x108a45c864a80f6f0b7e,0x2f517866a93f854d6e784528,0x875fa4a470baa575a00737e9b83e,0x1834e7f97f180f89e9928c7f4cc13b6f0,0x45421b573077ec6bad465772e127960ec1906,0xc629cec7640f83358753db0e32df7c794ea137de8,0x237027b7b2b960d5cde18b24d373a64bc303afccc545ee,0x65674d553c20b4b8859c48dd424c024bab0945de676ddb9be0,0x1222b3be33d324de6cc7f7f99c74792f5f3a52020d7db4499a7ef16,0x33e5ae236775cac968d9f6898810cb3fadb486491f44ef504a7c5e52b18,0x9483fb1839f67dc9dbed7204533cf969cb842d488a5da208350e9c336ea9afe,0x1a9068da76625145ed2d2482c8cd56336a52e6e4aba0a915145d541cdd59e0263a90,0x4c06421959d98ac52af60caf86761ecbc31065fae03c16573522aacede5aa83f0f4c25a6⟩,
+ ⟨0xc21867e95c4f5,0x22bb92b183c04e4588,0x63729e5d3c21f4d4e577f2,0x11cc001de243ebbec2398660bbc,0x32f5a311bcb4a7d8276d618b169dfba,0x91ebeaaab0ba74b82c9ef116ef4d23f1da4,0x1a1dafed591c79d699b5343e013b2cf1c89217f2,0x4ac96eaf0da89ed1944609578f622d693010bcdf1e8c,0xd62b48f25064febac6cbad9a22b7bdf515352e1b787b136a,0x26556d6520b7e6a99ad03855bbad7ba8b20cefc710ef9a895bc34,0x6dc892f92900822f2f6f40aa3b191c940e3c34f6ae465527576752322,0x13a6aae7cfb4104e47f5fe2c1d23ee908f2b798ee188129343f8130996489c,0x38481788d1196c17ffa8581b3a8c8c87c2a5950a55aab4ff54ebb4bc72c8437d1a,0xa132adf3acc696aff38b0687415339970a4c2c7904ad9f725df303cad70be2bf4e2dc4,0x1cdb4887f8c4aab91b6cfc47abaf9954cebd1cfd97e0b6fe5b18b6ed901fa5756239efc3f52⟩,
+ ⟨0x4f6f6851fdc698bf,0xe395deafe9fb56455140,0x28c0efd42104e0175d7b53c1e,0x74c44bfb88a12092e1b5518d8b358,0x14e910b7c83ced90e6fa2bf2142573983e,0x3bea442e1efe5ec677d01648704b871bfaa360,0xabae291a05dc206c1405457c530c3bfc1cf790bb06,0x1ebf180e977053673cf3db101296f3bea0169bb431386d8,0x581adbaa36cdc7fe4da4bf478c6ded191cbebfab23256af7a6e,0xfc792b481c81f8c620561965c1e707e0ea6acaa7cbbfe4e3fadf650,0x2d3811dbead735d32ae32fcb91668d4a9783a25cd6aa9fd83f2a4a4cb416,0x8195f12d4b1807eb939fc7c988693213c1cc3bb5380f2eac8b5c07d533eaff08,0x1735df3a0226cdd1ea417bfc13815b6297d2b240bb297fa61bbad716a7572347bc47e,0x4284a114ed15ea3b375607963b6255df4d44c4bfe44cdb04189551cb4a080479bfa8b9c00,0xbea2f88f79af8218a3488add4a19fdd1d15cbd8caa68df9fd697a159023a837ddc89142f17fa6⟩⟩
+private theorem eval_0_40 : Grid5.beq (walkHi 0 1 litH_0_40 litC_0_40 (BStack.cons ⟨1,1,litC_0_8,litC_1_8⟩ (BStack.nil)) 182784 Grid5.zero) valGrid_0_40=true :=
+ by decide +kernel
+theorem maskPos_0_40 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 40 n t=valGrid_0_40.get n t:=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_of_walkHi 0 40 0 1
+   litH_0_40 litC_0_40 (BStack.cons ⟨1,1,litC_0_8,litC_1_8⟩ (BStack.nil)) 182784 valGrid_0_40
+   rfl (by decide) sem_h_0_40 sem_c_0_40 ?_ eval_0_40
+ intro x
+ rw [countB_eq_of_bits 0 x 40 false false false true false true 0 0 0 0 8 8 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countStrict_zero]
+ rw [lookupTree_take_eq_countStrict 0 0 x 40 8 0 litC_0_8 rfl rfl (by decide) sem_c_0_8,
+     lookupTree_take_eq_countStrict 0 1 x 40 8 0 litC_1_8 rfl rfl (by decide) sem_c_1_8]
+ first | done | omega
+noncomputable def valGrid_1_40 : Grid5 :=
+ ⟨⟨0x168b22,0x404851d588,0xb74fca75eeb530,0x20ac5e9572228897b30,0x5d2f22fb8240e2a42222df0,0x109c6b97186643bc0947f8e4e190,0x2f614e196a2464debbf99ef45ea17890,0x8726cd9744c037cc1e619a111d76ca0f74f0,0x1818abb8e30d043608c52f54c3b99b4e0bf835a30,0x44be2a0f231f167b8b295b640d88652027cc94b6a2c50,0xc41f78797db5a78b42b971570f78c3f47c5d21e39eaa7e9d0,0x22f91f02d82770545aeb5d2a4f6b299474a07d8f51884fb5be61b0,0x63ca28b5f930c2d72e5b1a6c0ea1c8f9a943b9b05521e79f15e5dbfb70,0x11cbfabaa384221d3e307dea0274adb2b2ab1f1b26fc65285a3d8ad266ecd10,0x32c92e1621312260f7610de46e07ab4d551a3fbc133e164081dfd6297e06913af10⟩,
+ ⟨0x61ebe020,0x117c0ac236824,0x31f43e4774ccdd0b4,0x8eba3e8ac23eaa36948c8,0x197d0f2845b45217ffc2565b1c,0x48d4f2210a6d6a635e5da0326ad388,0xd01f30fdec2ce7d74d60158ae3c321b6ac,0x252bfcfe4c6104f8b2f3a484194c73327b61ed8,0x6a3b0c5936d6a2ef35aec04a602d361dbf08314e5dc,0x12f9a407d0409b4551708479a1c83fd6944066e98ef090e8,0x363b8c4645edabf18b8cea0dc257e1e25ad9dbea0100284ad30c,0x9b0221a0cba828b62128db4d61706c639c85195d4dc2309b818aa878,0x1bb11071ad247c5362a9b22754380f2d2e5d1e26f715d74fcb6f709ac5bbc,0x4f27db723e9bf3186fb6c78314ec34776888409f414f5e77140b6b628cbc97c88,0xe2462259b24ac181b49ad9f0da7a943378f497c87062cbb261eeb8c6baca34538f9ec⟩,
+ ⟨0x20853908dc0,0x5d06fb8db0036d0,0x10a1f33cf4830a865e6c,0x2f951ad5871cd7184973d554,0x8820dba3ad69395f2a9256e35f54,0x185768460093bccb6f5a1400d6b195794,0x45a4afcf512cac97bc2e17969954f1041c664,0xc74381bb28d709426fd15c82317e6341222c9a764,0x23a2788f9e9590a20b3fe790743c5bff281752b5d94914,0x65f71c6bd597b262fcd8130870ff3902f3aec6cd4ef900b3f4,0x123c64c7d04acb3589c102501502c4a3a2d618b3e05f222c47487c4,0x342f1fe087d5ab425220435911a735d3cd61470d218e43cc00398f4c804,0x9555f4e7c364b578b82334c239a3f73282ea937257b798593ab01adf98427f4,0x1ab5eee496f0ee4a29577b45b872d79107e6df2a78a7ab91d5e2e7ec88d7a2829a94,0x4c718f25b6ae84feaf787503cae3d5c2a7deb7535f8cd36b365500a800d866e679fc13a4⟩,
+ ⟨0xc4857f5464dc4,0x232b08776d0eaba03c,0x64b2ad30fe6a3d3cdf4954,0x120571bd7ee2145b2e5b15b05a8,0x339a9b4560be48d934915240cd556ec,0x93c5b5db25d1379cc8cdf6346c4023dfde8,0x1a72bd02434298c3362d80783eac9d16491131dc,0x4bbdba56a903f00e807b3b83ce162b1d2e9926ad9418,0xd8e9063de5005d869d50a92ff47699b4b01792fe6e87922c,0x26d36b318cb83ceef6018088d3967142dac5f63476119b50c9b88,0x6f32868ec765c275107e0f9c02fe3f40def32c13ff270ad0c47848e7c,0x13e7a905a0774c3310f5cbb29dcd52e00d47091d9d44e6b141ce4fae6b5f78,0x3902d34cc6271cfc6f2a820904281eadd9558f5a16ce243fac1684bc48e1320d4c,0xa34b38d0bdc1e3f12a04eaa5b78c27934ad5afbc5f6dfdc0d8d3b24755a942c19d60e8,0x1d3ba44c0179ffd179e6bfc464e94d410ab5583aab7841abffa2f02c27fa790edd1d461349c⟩,
+ ⟨0x511d832f2606a828,0xe86b2cee94640dbe2638,0x299f6862e695f538d93db2104,0x774454b32c559a90c5caa5596b93c,0x155c26fe90ebb076e7b10cb2fc1c407cec,0x3d356267285f3c67fcb13030c8b06c906444fc,0xaf66da4699bf38210b5b273fef4aac25e4dc48ff7c,0x1f6a6ab513b558ba6e1699c255b2f8165623e4080b2914c,0x5a07d1343f42700769b0c0051023d59f95f144dc7c2ad8097ac,0x10203a2e675278a336446b9875a648ee2e50ab52401d3cff995a825c,0x2e372cf3205e5006da5e078400ad836914756aabfd4ab1911a1a4c0877dc,0x84740a36fded299ff057ec76a15785377f45691be4b07e2f5702662c16ca66ec,0x17b9e778bf20cd7c2c5f2c3f215b2a7811010862511f5c31148caf8ac4f467c27ad8c,0x440096e3690bc7aa75eb2c6539158593192663d448c9fa0807079c93e065ce40d925da5fc,0xc2e871e1c11dfda39742b8ce642aeb905c18e98bb0b1ee26b81bf5372672ef878e4d05d52a2bc⟩⟩
+private theorem eval_1_40 : Grid5.beq (walkHi 0 1 litH_1_40 litC_1_40 (BStack.cons ⟨1,1,litC_1_8,litC_0_8⟩ (BStack.nil)) 182784 Grid5.zero) valGrid_1_40=true :=
+ by decide +kernel
+theorem maskPos_1_40 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 40 n t=valGrid_1_40.get n t:=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_of_walkHi 1 40 0 1
+   litH_1_40 litC_1_40 (BStack.cons ⟨1,1,litC_1_8,litC_0_8⟩ (BStack.nil)) 182784 valGrid_1_40
+   rfl (by decide) sem_h_1_40 sem_c_1_40 ?_ eval_1_40
+ intro x
+ rw [countB_eq_of_bits 1 x 40 false false false true false true 0 0 0 0 8 8 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countStrict_zero]
+ rw [lookupTree_take_eq_countStrict 1 1 x 40 8 0 litC_1_8 rfl rfl (by decide) sem_c_1_8,
+     lookupTree_take_eq_countStrict 1 0 x 40 8 0 litC_0_8 rfl rfl (by decide) sem_c_0_8]
+ first | done | omega
+noncomputable def valGrid_0_51 : Grid5 :=
+ ⟨⟨0x12a18,0x33948bac,0xad01ff20310,0x2a026281bd470c0,0xb89ada21e10947c900,0x3891941553073f0d1bac00,0x13250e7bd15b4c045cd7131000,0x7141edd8fc9e002067c7689e4c000,0x2d2682f1940ece7436783148a68990000,0x131ffbb96b2582355adbc83fcb1f983ec0000,0x87cb0d6af561ea62e9d26f5c97881b209c100000,0x3e614a076795661f40e77b1f1e41eac1dc1b08c00000,0x1d6387f2d31054451da8d4c0e59c76c54bc07dc1a9000000,0xe1a9d8f46b175c70c882d669cecbfb5d699f705cc9c2c000000,0x6dcb2ffa14422b7d8fae8861edfcb598d2a49c737085d6510000000⟩,
+ ⟨0xe26a8c,0x2b000080cc,0x958c015397010,0x240012249d9f632c0,0x96847964681d54207900,0x2a39c0d6063ee4a71d434c00,0xca9bf4924d1dc30199ce98e1000,0x40f87c161e3170acc3cd164fceec000,0x16522735c70d16ac8a80336952fae490000,0x83819244416cfd07d7ca248d4d2ed6a78c0000,0x33b961318612bbd03b646a05293db9b0c767100000,0x1590e0469ac7afeea8e46bc0eed7622ffa42f832c00000,0x96f3d3272f41537d3ba4baf1ae108fbc03a2c4ed259000000,0x448df722c8dc02e8a7c2650d2f684f8c204f1dd9cd401cc000000,0x20045dda39fd64d2a93ed8bd46eddfdb841e79cb2d769748010000000⟩,
+ ⟨0xd89a52c8,0x2c145a560984,0x9f51850a4114c30,0x26eb13f7a16bb48a240,0xa19489206f43ca5d814b00,0x2c06b41b7fb9afc921777bc400,0xc841af3a48eec7b8d0966205d3000,0x3b4832030cb151cc67730b09dd3164000,0x124ee1f3b1b98ef2dd8951298dd09d21b0000,0x5ed5c2218d629e17db95cdd3b25148323a040000,0x2063b47948ab6ed35de814cb1f576b5f0c7322300000,0xbbc134c22e9e943bc27f9d336d785424db588a89a400000,0x485164013354b6329dfa0248b9b03eaaebe7437ee07eb000000,0x1d890f28b8163d6c264ba38b30bfd5e2e7272b3788946d844000000,0xcb3435b277eb64c1310589e3e59526f344e84c7cd8c5cad2d730000000⟩,
+ ⟨0xeda9cce094,0x330938900dfbdc,0xbed5c2d25a86009d0,0x2f86fae492cb1be24c7c0,0xc6cd512d15f118f8815b5500,0x35fb9732c0cc0d176e2248419c00,0xf1e4bfff1bed4a4360b41d5cba7d000,0x45947f7d3772a4c89213217dcc524b3c000,0x14862c9742c5f5413c186403af605ae5ea50000,0x636acc0a90759383e9b153959ba427f9fca5dc0000,0x1efee114b77caa2c5c11baf2cf1a383e561e6f78d00000,0xa0279b4770029fb5445b96c83929e4b00a19542ee37c00000,0x35fbd49261165c110e752ff562f682fc9a55d175f49c635000000,0x13256877c5487cbb7f1d69df6084b2732b0995d11d95d97141c000000,0x73041610f856d6db74edc355d4bb2c7d1f6d047069f2c64f6f09d0000000⟩,
+ ⟨0x11dac86ce7418,0x3ffa1420ff579f04,0xf5fe7ba6a8aed315030,0x3e5f18181e260e418878640,0x107a65a7a92d0699c54a9cb2b00,0x47eb9c8c383cb84ca6797eda160400,0x141ff9e6740efedc41cb48affc835f3000,0x5c01179c6b5ddbaf57c2866386df4be8a4000,0x1ac37d35e243930cba04202a1848cce16bcfb0000,0x7e9f8cd13d5b1578c13d55d1b7316c26582d6a440000,0x260e3c84591dd1b79fa4c58d8c3300f79dd2282f3c300000,0xba4408857129768bb37836122a3f4fb94cee6a62fbfae400000,0x3a30e6fd6a35bca436c299445ef3b01e80907e6557fa84a4b000000,0x12aab85eb5c7b8d9ae09b454752440042a82da6c1242430854284000000,0x632011f30b5478896d0b60eb633d618f91bf99107676c827bbf02930000000⟩⟩
+private theorem eval_0_51 : Grid5.beq (walkHi 1 2 litH_0_51 litC_0_51 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_0_3,litC_1_3⟩ (BStack.nil))) 0 Grid5.zero) valGrid_0_51=true:=by
+ rw [← strictTreeP_eq 3 litH_0_51 (fun h=>Grid5.beq (walkHi 1 2 h litC_0_51 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_0_3,litC_1_3⟩ (BStack.nil))) 0 Grid5.zero) valGrid_0_51)]
+ rw [← strictTreeP_eq 3 litC_0_51 (fun c=>strictTreeP 3 litH_0_51 (fun h=>Grid5.beq (walkHi 1 2 h c (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_0_3,litC_1_3⟩ (BStack.nil))) 0 Grid5.zero) valGrid_0_51))]
+ decide +kernel
+theorem maskPos_0_51 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 51 n t=valGrid_0_51.get n t:=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_of_walkHi 0 51 1 2
+   litH_0_51 litC_0_51 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_0_3,litC_1_3⟩ (BStack.nil))) 0 valGrid_0_51
+   rfl (by decide) sem_h_0_51 sem_c_0_51 ?_ eval_0_51
+ intro x
+ rw [countB_eq_of_bits 0 x 51 true true false false true true 0 1 3 3 3 19 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval]
+ rw [lookupTree_take_eq_countStrict 0 0 x 51 3 1 litC_0_3 rfl rfl (by decide) sem_c_0_3,
+     lookupTree_take_eq_countStrict 0 1 x 51 3 1 litC_1_3 rfl rfl (by decide) sem_c_1_3]
+ first | done | omega
+noncomputable def valGrid_1_51 : Grid5 :=
+ ⟨⟨0x139ac,0x35ae1ac8,0xb34013bed00,0x2b9831d393fe200,0xc0d7eb924defa55400,0x3baf90ede2f526addee000,0x146d6ce3858ca013f3b3d2c000,0x7a1ea59717d84be40d02d91c80000,0x311a1537444c06bf974d71e74c9540000,0x14ee3eef1476952a357dfa9809f7e82a00000,0x954463e8e2f3835c845a1dbfb4b9d185efc00000,0x44c5bc6b14188f4ad53c67a7826ba9b65b70bc000000,0x20770aba37542d5cafd6be2597befe31adb92700e4000000,0xf9a0309dbbed8ba114f73671129518d788ae46a5e39e0000000,0x79915e9684000c93ea766e46b500ee304992f455b24bc00c0000000⟩,
+ ⟨0xf100e6,0x2dfa81f158,0xa1c42cb4877c0,0x279a858159b44b200,0xa8ed30842f4ada7e7800,0x305f703a852126d3c9d06000,0xec492439460f93eacd22d8c0000,0x4ca73be10c95e1900d3941a16fc0000,0x1a648e71b25056f25dcfe0824d689b80000,0x9a27f44eeac17fe9cb0100522cde0716a00000,0x3b8412a7fe5e5effa75346ed070b37c5e213000000,0x1830668f731ffcda92a806cf37e29cd8a8302168000000,0xa48740b3d11657a969c9e88e9219d3fdb65cf341068000000,0x489f254312189ff441560a0c35a84f4aa9bad0580ea7d60000000,0x210ac909097c231d9081f3e7687e1d428be2bec594229fd6600000000⟩,
+ ⟨0xeaedd766,0x3089387e3e48,0xb36675e74901bc0,0x2d1951053afadc0f600,0xc1afaed159b478ba78c000,0x36ccea5d1e0dbe0abc1217e000,0x10353097611972191e649dedfa8000,0x4fc7d060e9c4b79cc77dbbc181c640000,0x1978350e3a61995b5de91ab047b1367a00000,0x86ec3f9deb110787685d9a42da2bd8862f200000,0x2e5b829c5d6ac7583738da0b27c436238bbf69800000,0x108c7b113fbc89a18e3f2e1dd15614135974c44290000000,0x62514d2b0393f93ba236987dde0152952c2d5a99e8a50000000,0x25fd50c53a35dd70162af4d37f08eeaf2bce7a938bd4915e0000000,0xf438e21714b02943d0bfd5ff44eddcb6aae1ac35091996febc80000000⟩,
+ ⟨0x1073ae115d2,0x39c15fad91d518,0xde4ddb06389121640,0x3964c60b031116ef4ea00,0xfa8e1b829d9f8a2e42838000,0x477748736a31a6644236b3e86000,0x1525e29d6d43e152518e5eacb5f68000,0x6756059a0ba4dd474f4538c7024c4140000,0x2073fbea536589b9d7dbbfa8f7d1405fd000000,0xa74d1f45aebd7cab9fe8e4ec52bed747e051a00000,0x37391709cc4abb538e6fe3b10d605da1f2281ea1800000,0x12a93433a28eb43dc7d2cd03a80bf6ef3244325ba870000000,0x6748173dcdc1e76d8aa2fbffef095cfbef4a42c51b1bff0000000,0x24968c2544ff2259ec447dad6615ca4e1528d0af9f9e5fdbf60000000,0xd4924233c7a6a8040097ff6387458582782c45cc9343e107cd5880000000⟩,
+ ⟨0x142b91f24c23e,0x4a2427c5dc328a68,0x126a6fa4291e3e94ba40,0x4dcd1a8cd497637c2526400,0x1591e3b6e96e3c7f4c249338800,0x63920488be7cce57d9d13bc7cdc000,0x1db37750b85221c30bfe4ab37699d70000,0x91dc31ab7fce1c6090471204c1a1c2b820000,0x2de6ca8370594cbc0658130509c95070c74e80000,0xec4fa6a4671d1f20aba81cc0ce40e9fab31eb1000000,0x4d933b8d8a04c53efe89aa0c85d346e5ddb5d40816000000,0x19efa6447be1b68e60ceee5e8f77177c2c32c44b41d8ae000000,0x8d1b562c5a75ba4ad97af6f55aa42dc04141ffcb0105a5698000000,0x30bf20f642e60c420af279a4675bbc06a314153917e67173517c0000000,0x11187f44954b26c29b60b3a935bf645250d8b6034e334aa3bddeb5900000000⟩⟩
+private theorem eval_1_51 : Grid5.beq (walkHi 1 2 litH_1_51 litC_1_51 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_1_3,litC_0_3⟩ (BStack.nil))) 0 Grid5.zero) valGrid_1_51=true:=by
+ rw [← strictTreeP_eq 3 litH_1_51 (fun h=>Grid5.beq (walkHi 1 2 h litC_1_51 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_1_3,litC_0_3⟩ (BStack.nil))) 0 Grid5.zero) valGrid_1_51)]
+ rw [← strictTreeP_eq 3 litC_1_51 (fun c=>strictTreeP 3 litH_1_51 (fun h=>Grid5.beq (walkHi 1 2 h c (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_1_3,litC_0_3⟩ (BStack.nil))) 0 Grid5.zero) valGrid_1_51))]
+ decide +kernel
+theorem maskPos_1_51 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 51 n t=valGrid_1_51.get n t:=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_of_walkHi 1 51 1 2
+   litH_1_51 litC_1_51 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨6,6,litC_1_3,litC_0_3⟩ (BStack.nil))) 0 valGrid_1_51
+   rfl (by decide) sem_h_1_51 sem_c_1_51 ?_ eval_1_51
+ intro x
+ rw [countB_eq_of_bits 1 x 51 true true false false true true 0 1 3 3 3 19 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval]
+ rw [lookupTree_take_eq_countStrict 1 1 x 51 3 1 litC_1_3 rfl rfl (by decide) sem_c_1_3,
+     lookupTree_take_eq_countStrict 1 0 x 51 3 1 litC_0_3 rfl rfl (by decide) sem_c_0_3]
+ first | done | omega
+noncomputable def valGrid_0_54 : Grid5 :=
+ ⟨⟨0xfe85,0x1a5193e4c,0x2b8ec00252c70,0x481c7fcbadb643bc0,0x776bf680f986150e9bf00,0xc5d600b9e777dee477a1e7c00,0x147d8afcf24494f00d8d1de91ff000,0x21f79e8d9ec62daa0fdaef7550c70fc000,0x3853b84ac06123d416a6402d9fc13e92df0000,0x5d6ff9f5a09899aeff86065665179ca53d747c0000,0x9b0cf9d908f6696a65636f5e13bd1cd2d590dfabf00000,0x101619b849280e1fdcea973dea2554e7a22eabdc3ae5fc00000,0x1ab65bd0a51e8c3e21071e49a5398ad7cba7810d75836ef1f000000,0x2c5f83e7ea8330f6f737f0971fb21317f027bcaae24626205997c000000,0x49bc85d93d018071e6bf78ee89fca39378267d2c9c5e49e71bef3dff0000000⟩,
+ ⟨0x7831f3,0xc745f0b9bc,0x14a782ffd6767b0,0x22431eab597b71800c0,0x38d9f2fe879581c99238300,0x5e5c41a321651dbee442ee50c00,0x9ca95733ee8fd048c0bf1e1ab5f3000,0x1042bdcbff42047349ca277769adb874c000,0x1b03284b860e1419bb863e9494dec95032030000,0x2ce2d150af6363692e28b55fcd381650ce21d28c0000,0x4a9bb5f8d589976f7c05fad1dabf5f6edd95e94e79300000,0x7c0c564fe3cc0c3757ec0e6f22b4ff84f36be36c176ddcc00000,0xce4fa28b37c18d06c7f3fc866847ee2117ac81884b5386a623000000,0x1573a9914b80b811fc7d24563479f0d0cae6fa8d75f1eb382d2b50c000000,0x23b2ec64acf26b27063c22d0745ab2c47ab97d37a5c228893141b8d7b30000000⟩,
+ ⟨0x451ed803,0x72c52ea89134,0xbe9da704b5172d10,0x13ca9893be9bbf1de8740,0x20e30668a827cf30516db2100,0x36a92ae5379cb6c00d20396407400,0x5adfbca71f3ac635b22c726995e641000,0x971de46cd8ef1684d3af6bbaaa26ad63f4000,0xfb5c212ffc8190a659dbe2f845f695ec461210000,0x1a234a5c67dcff0ee60524279ec562a11c74cdef740000,0x2b7fa1f01bee6c473011aa33e9ec05eab997ace1b798100000,0x4868a80f70fb1db5ef2d86e49a5477a468c80a300630054f400000,0x78908a845c131aa535cfcb33d35c86973e8022e2341663445e61000000,0xc8cc6e542078dc8719fb473b1411d11df121cd161d42d32ecda7dc74000000,0x14e838723a3f23c786d9534b5535593b402f454e87891819a0703bc1c3c10000000⟩,
+ ⟨0x2ccaf5b9cf,0x4a7696dc5acd6c,0x7bd08d1aa37d984070,0xcdeb947e3e907d233659c0,0x1568ca47b1428be409bd57fdf00,0x239f5ec7ca14f8004e96164b3a21c00,0x3b48f1adf5f53f40c886f8107702fd0f000,0x62affd376596ad4f4a1c1ba7e81aba4b545c000,0xa450b5fb983fe3f1b8c60ab3cc92576a11e8f9f0000,0x111a5f0101590be689c89e596069d1987d34a87a019c0000,0x1c7d55a3f3c2c473f680b8e6d64a4af9c5389dfc5659eaf00000,0x2f77c04c5a487361c51dc8aa9ece0c9f753ebfd75df44b176dc00000,0x4f1b3616e85c57a2029955aef39c1c0d64985cf74caa7e2d0efebf000000,0x83dcea99f6bdb05bf1ca005031a2d5a88d06a91cc13faa1dcaf690d81c000000,0xdbdaa0cca901ca0836b3fd7a24be3b0e2311d513d65fa2339d9512e110dcf0000000⟩,
+ ⟨0x1f7493d60b7b,0x3456ea8dcb44d174,0x571b58bb30aeee6db510,0x90ff8912de7dfb98fbc49b40,0xf169cabb158a70ea804e64862100,0x19205324802c7b787090d8b0a4a56b400,0x29d9cbd705af782f9dc3ebcc62e618f801000,0x45b8bd0c1ea973e4076fc66617b6de851bd934000,0x742d57b4cc2faefde349f581eaecfc43a17efa6a10000,0xc1a0258e716659cfa0d2f8e82eb03fd2ace3e0ebc83b40000,0x142c54a1c5e874f7851ac71de1cfaf3530c763c2047b37cc100000,0x21a2a05b7df1931562ae7ae9c7379a8ef56b6a14da42a8dfc603400000,0x3817afd45ba0a8476aeeb5b0c7aef81ed08763c5f58ff902a2087d61000000,0x5d902b0cb05b9e18c24d7ce11f44612cb22728f51d4904f7e76b603556b4000000,0x9c18d37057d56e8508e1cb81c9c89a1517f86845b4133e3493f885ec0e61c810000000⟩⟩
+private theorem eval_0_54 : Grid5.beq (walkHi 1 2 litH_0_54 litC_0_54 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_0_6,litC_1_6⟩ (BStack.nil))) 104448 Grid5.zero) valGrid_0_54=true:=by
+ rw [← strictTreeP_eq 3 litH_0_54 (fun h=>Grid5.beq (walkHi 1 2 h litC_0_54 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_0_6,litC_1_6⟩ (BStack.nil))) 104448 Grid5.zero) valGrid_0_54)]
+ rw [← strictTreeP_eq 3 litC_0_54 (fun c=>strictTreeP 3 litH_0_54 (fun h=>Grid5.beq (walkHi 1 2 h c (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_0_6,litC_1_6⟩ (BStack.nil))) 104448 Grid5.zero) valGrid_0_54))]
+ decide +kernel
+theorem maskPos_0_54 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 54 n t=valGrid_0_54.get n t:=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_of_walkHi 0 54 1 2
+   litH_0_54 litC_0_54 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_0_6,litC_1_6⟩ (BStack.nil))) 104448 valGrid_0_54
+   rfl (by decide) sem_h_0_54 sem_c_0_54 ?_ eval_0_54
+ intro x
+ rw [countB_eq_of_bits 0 x 54 false true true false true true 0 0 2 6 6 22 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countStrict_zero]
+ rw [lookupTree_take_eq_countStrict 0 0 x 54 6 1 litC_0_6 rfl rfl (by decide) sem_c_0_6,
+     lookupTree_take_eq_countStrict 0 1 x 54 6 1 litC_1_6 rfl rfl (by decide) sem_c_1_6]
+ first | done | omega
+noncomputable def valGrid_1_54 : Grid5 :=
+ ⟨⟨0x107fe,0x1b4d4f698,0x2d3109fed8bc0,0x4ad3da80399659380,0x7bf06ca8354d8a822f400,0xcd5a38915aa3a0535a4e85800,0x1545bd7d8f56ca89f2aa3d821dc000,0x234508d3e86fdd345bdaaa380fefcf8000,0x3a7f437c75f293fd4f2145247390913b440000,0x610e145d6d55e9109722e8ada1fb11ba5796980000,0xa1158ecc16de23cad950a189dcdb0b99d18fcd46c00000,0x10b72f7b4c85e3e116806e75f3306c17d09bdfd28ed73800000,0x1bc3490e831a7516a837d4cd3251caa97a38a1ea381309a54000000,0x2e20b45d1424b948bcca8addc37c4e26ee108320405febcbf9ed8000000,0x4cab2ec573afd73c2867280991e2cb2ec76fbfbdf701bd6fb247aafc0000000⟩,
+ ⟨0x7cd3c8,0xcefdb8f9c0,0x157556b38101c20,0x239a536992dc55dab00,0x3b16743e6f9feff62456200,0x6217a3883b24da03e37e4d35000,0xa2e44e3034e1b543c7202653671a000,0x10e93ab63389c4ce69683e07e4a119ab0000,0x1c195477145dc4a1ebe0c94aa7da09ebd9f20000,0x2eb3ca4c721473565460d1046081b1a6b6d1c6100000,0x4da540bebe0c0b0dba5409b7900f1f283b02412438a00000,0x81211f5c70314a5bd646e2b82338327f993cf459bf8167000000,0xd6d0b6c9bb61cd8ad4f26a892eb2a347648ae5a444b8d12e62000000,0x16577e15e488cde70c08f5ea4f5bfdca96f9d4596a459596fb817d0000000,0x2530912b43b00eddaab4fc4754c5665b5a3d29f37f5988be77fcc43a7a0000000⟩,
+ ⟨0x4727a1c6,0x762bb43dbe70,0xc44d50a2955c1460,0x1462c93a361dbda9a1d00,0x21e1b4f94dd528ced89370e00,0x3853877718818fa75436110c0b000,0x5da9c933e01535d99ac3500207e3c6000,0x9bca37eae30eaaceb9017a55892b777410000,0x1033144a7264220383835c027b9e7dc68cc27e0000,0x1af56c5eaa211170d37ebdd42566e94aceb9da22700000,0x2ce01de5fca57cb425a9045e2fb8d4657dc1b820a327600000,0x4ab82aec1a61cfb41e9de137a865b4fe2f6555969deba21d000000,0x7c7193c1a35f3001243fe627f940b4d083c4c19f360f737f50ae000000,0xcf503e2ca46663be5e93f543bb4657084d3814460180cddfee5fd230000000,0x15975cc7f8474ba27aafc781b86663b3c81b4ddd434469d5c83b01f067260000000⟩,
+ ⟨0x2d66cfdff0,0x4b7d702cfa0010,0x7d8c067db1303b24e0,0xd0d81839d8bac4ec9ff000,0x15b7c83703625c0a34a6aca8e00,0x2424cd15a8041330c00f80bb39e2000,0x3c2a6bb20b04f366eb4bfeaf96431826000,0x642d28b6d419fac1962453ebcb5c7a0da200000,0xa6d55636be19395677110d002359229436e5cde0000,0x115e88be18a2f6d3c970d2a3b77c00efd3a79d184de00000,0x1cf0b39fa0a7502355646ca1a7eee1b860e2e0f73d9695600000,0x303b16d4496052fffad6d863f28fca6b86c52aed323dcd5aac000000,0x506615d55df6105d246545c378e3b829d5817cf2fcc0986f28940e000000,0x860d96b721e929b2fd39804c109760e2ccdac489bd14d51e49bb3c84a0000000,0xdf9111de55baec457c4dcb02f64ba56820d3c7d8f435d5e9f5bae6e5d15060000000⟩,
+ ⟨0x1f400de7de2e,0x34023ffb195675f0,0x569318eba24f6121ed60,0x9024b00daa29c08c276ab500,0xf00b015707649ae6196a48f29e00,0x18fd43c7bda5f69b73214859010c83000,0x29a1e058779f61a70f72a239f9a36af5d6000,0x455fcf436369adbaaa16b3eced0a2178848b90000,0x73a06404d3aa4d6367b800e3240651c4b4e87bf0e0000,0xc0c1960e02e9391f88d70549ac9a83cfd4721539291f00000,0x1416766d7959e21f2a527a29144b14849bf7016be855eb58600000,0x21806bd5e9eae060522d0c21450930165924ad98d3961bb0f295000000,0x37e2800daf8fc6781391cab39f79c62846c059b3a45d0cedec5d963e000000,0x5d3e0b7389b193305806df160b3a4787f113497e9c6ea8f2c39d42dd11b0000000,0x9b9b1604334cdfa16f5fbcca8ff95bc0352bd644e364bd9b197170dc186eb360000000⟩⟩
+private theorem eval_1_54 : Grid5.beq (walkHi 1 2 litH_1_54 litC_1_54 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_1_6,litC_0_6⟩ (BStack.nil))) 104448 Grid5.zero) valGrid_1_54=true:=by
+ rw [← strictTreeP_eq 3 litH_1_54 (fun h=>Grid5.beq (walkHi 1 2 h litC_1_54 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_1_6,litC_0_6⟩ (BStack.nil))) 104448 Grid5.zero) valGrid_1_54)]
+ rw [← strictTreeP_eq 3 litC_1_54 (fun c=>strictTreeP 3 litH_1_54 (fun h=>Grid5.beq (walkHi 1 2 h c (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_1_6,litC_0_6⟩ (BStack.nil))) 104448 Grid5.zero) valGrid_1_54))]
+ decide +kernel
+theorem maskPos_1_54 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 54 n t=valGrid_1_54.get n t:=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_of_walkHi 1 54 1 2
+   litH_1_54 litC_1_54 (BStack.cons ⟨0,0,zeroTree 0,zeroTree 0⟩ (BStack.cons ⟨2,2,litC_1_6,litC_0_6⟩ (BStack.nil))) 104448 valGrid_1_54
+   rfl (by decide) sem_h_1_54 sem_c_1_54 ?_ eval_1_54
+ intro x
+ rw [countB_eq_of_bits 1 x 54 false true true false true true 0 0 2 6 6 22 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countStrict_zero]
+ rw [lookupTree_take_eq_countStrict 1 1 x 54 6 1 litC_1_6 rfl rfl (by decide) sem_c_1_6,
+     lookupTree_take_eq_countStrict 1 0 x 54 6 1 litC_0_6 rfl rfl (by decide) sem_c_0_6]
+ first | done | omega
+noncomputable def valGrid_0_56 : Grid5 :=
+ ⟨⟨0x2dcb4,0x7fb8e0800,0x16439a22500000,0x3e188be3b320000000,0xad30762911974000000000,0x1e309298e8b0fd8800000000000,0x543378de78fda31d500000000000000,0xead78f1c7d7368efc120000000000000000,0x28efd352575e3e2acb0a34000000000000000000,0x722ce363a7acd9635a4a750800000000000000000000,0x13e713233f1a8164f19d3aa68500000000000000000000000,0x37827b604dffece389e085946ef20000000000000000000000000,0x9ad1ec1a998bcab29e8c348ffd6ef4000000000000000000000000000,0x1afcd7c82303fe3562e330a9998d7748800000000000000000000000000000,0x4b4531d431a92300e5cda5b906448eb03500000000000000000000000000000000⟩,
+ ⟨0x2c9a626,0x7c66965fc00,0x15af61f670d80000,0x3c7b273956ba70000000,0xa8af7b65ebe3fc6000000000,0x1d6796e2a43e9dde3c00000000000,0x5202ead41e16a44dd3580000000000000,0xe4bc22f39beb26410f7370000000000000000,0x27df4b97b70ddd8b17517f66000000000000000000,0x6f34c8d5248cabe5ef094d527c00000000000000000000,0x13629382277f0576f4caff1a80dd80000000000000000000000,0x3610ef690228453dc6be2b7feb69c70000000000000000000000000,0x96cb3bbae004511e4c4e6552c6950506000000000000000000000000000,0x1a492d49734cc0a3e80d2a698dddba002bc00000000000000000000000000000,0x4950184edb9411492534b84a65ac68c47a0580000000000000000000000000000000⟩,
+ ⟨0x3b5448a8a,0xa57912a64e400,0x1cd83ae03d63e80000,0x507314356b38a510000000,0xe060f65cfd0bfc5ea000000000,0x271ce6f1f59c36ddfea400000000000,0x6d169c1ed705b1072835680000000000000,0x130410f6e03b5dfbdf624f410000000000000000,0x350957508d6594207d08310b4a000000000000000000,0x93ec0d86aa5d4f229cb8d8c97c6400000000000000000000,0x19c905db997283eb6891b8ca1f4eee80000000000000000000000,0x47eaaa5679f963ee91a66d63bb5225310000000000000000000000000,0xc8947f15303190b7623a2d1828731bbaaa000000000000000000000000000,0x22f6e2a71186a3d9f77f641c560d10b569e2400000000000000000000000000000,0x61849425f6e184fdec494d3708007099f9510680000000000000000000000000000000⟩,
+ ⟨0x5e85f2f150a,0x107a197950ade400,0x2df48b0c5b04fde80000,0x802c0bd075dbec2910000000,0x1657ad8f368b760aa86a000000000,0x3e508a116e20f739b9b7a400000000000,0xadcca1149d27f186fffa2f680000000000000,0x1e4bcb9437e5167a285efc83810000000000000000,0x547f65cb63e4f0b0b498ec46c5ca000000000000000000,0xebab51e9449c874cd7b282fd63a56400000000000000000000,0x2914bd274995c915c5197e156b7eb48e80000000000000000000000,0x7293d78f933bc2d6b7b919a7bdcf6395710000000000000000000000000,0x13f90573670a4ad6adc6a418dd7646bbecd2a000000000000000000000000000,0x37b48933dd62b4bac0ac05ad59abe148228372400000000000000000000000000000,0x9b5d86aaa7754c10dd5fc7d57c19625330429ca680000000000000000000000000000000⟩,
+ ⟨0xa874e639377ea,0x1d5d60a1b94c72a400,0x51e66f830ecf37bd680000,0xe46cb303874df1764410000000,0x27d172b47d75f6373d9d4a000000000,0x6f0e29eb65eb00b611d8b06400000000000,0x135bd80ea8a416ffbcdc65bf6e80000000000000,0x35fe2898e259a82544beb3c7ea310000000000000000,0x9696dd3a674e0ef7f1bbe16b932caa000000000000000000,0x1a400c504e41fb5bf883602b6087a922400000000000000000000,0x4936a257fa44070e831e6a38fb3a5db98680000000000000000000000,0xcc3260c96001bbae79b2d442ecb0c96771210000000000000000000000000,0x2398481f1a5c4d5749f6cc402a82511ba81860a000000000000000000000000000,0x6346b926bf856fb5744a55aaf68f763722d3fd7e400000000000000000000000000000,0x114e34066122a2990165752eed3ac1fb5c72341021e80000000000000000000000000000000⟩⟩
+private theorem eval_0_56 : Grid5.beq (walkHi 2 0 litH_0_56 litC_0_56 (BStack.nil) 182784 Grid5.zero) valGrid_0_56=true :=
+ by decide +kernel
+theorem maskPos_0_56 :
+  ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 56 n t=valGrid_0_56.get n t:=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_of_walkHi 0 56 2 0
+  litH_0_56 litC_0_56 (BStack.nil) 182784 valGrid_0_56
+  rfl (by decide) sem_h_0_56 sem_c_0_56 ?_ eval_0_56
+ intro x
+ rw [countB_eq_of_bits 0 x 56 false false false true true true 0 0 0 0 8 24 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countStrict_zero]
+ first | done | omega
+noncomputable def valGrid_1_56 : Grid5 :=
+ ⟨⟨0x2d12e,0x7db6a4c00,0x15e9f677f80000,0x3d1e896a99b0000000,0xaa772b4350a4e000000000,0x1db705ea9beebd8c00000000000,0x52e0768056e7dca8780000000000000,0xe7260a81f262ad6ddeb0000000000000000,0x284b0194e6e0737b46f16e000000000000000000,0x706132694bee0215d3dd5ccc00000000000000000000,0x1396f1699adc5d1d0e0e764d0f80000000000000000000000,0x36a2fd5089ea9bb3093455f2ed3b0000000000000000000000000,0x98629682a0a8564157abf7b789a68e000000000000000000000000000,0x1a902f7c8541580923e85a0e5e5ea880c00000000000000000000000000000,0x4a1624714ba83f897e260b2c133401f71780000000000000000000000000000000⟩,
+ ⟨0x2bc2b4c,0x7a0d0c1f800,0x1546863cfdb00000,0x3b56b2661b8ce0000000,0xa57fcd90c8d6e8c000000000,0x1cd967355d0276527800000000000,0x507659dad568de0202b00000000000000,0xe06a169c57367b319b7ee0000000000000000,0x271e7e3100b3df3985bafdcc000000000000000000,0x6d1b0bf4abf5ac966efb87daf800000000000000000000,0x1304d6f58679b335b918988e8b7b00000000000000000000000,0x350b7f88c90f6dd3d63e997d91050e0000000000000000000000000,0x93f211b380c50850d38a98183678190c000000000000000000000000000,0x19ca1255ea52589316e008c3387eaf5db7800000000000000000000000000000,0x47ed97239f89ab0a3dccd8707b91551b61cb00000000000000000000000000000000⟩,
+ ⟨0x39cd8c41c,0xa137492f61800,0x1c1a4321e25ef00000,0x4e613f3c815cc960000000,0xda9b3a5ec0ccc9a5c000000000,0x261b4f0cc45bb2a6849800000000000,0x6a482a799ba7c0446dcff00000000000000,0x1286d46772c21de3eda45f360000000000000000,0x33ac0c688611675db4cc718c9c000000000000000000,0x901dda9b85ec8a4b5a4234b22b1800000000000000000000,0x191f343b5c385b9b629bca6f8ec30f00000000000000000000000,0x461107ad8f352f7f6106829b242c07d60000000000000000000000000,0xc36b7f6a116a5679449c2844b2e2cddadc000000000000000000000000000,0x22109d15dd492952e395b884f9aec9224699800000000000000000000000000000,0x5f02561efb2e0d412ebf94a2e0617cf998e81f00000000000000000000000000000000⟩,
+ ⟨0x5b2fbbce480,0xfe5321cd54d0000,0x2c553dc46ae8c2000000,0x7ba5be45d22d2d1400000000,0x158dc44aebc31ffb9c80000000000,0x3c1d6578f58e3733c27d0000000000000,0xa7a9fd035cdea5f65c70a2000000000000000,0x1d3a01bab6104fae11dd223d400000000000000000,0x5183c8d2bfc97e3b7dd2c17ed480000000000000000000,0xe3598e1bcae7fa11ecedcfabbcad0000000000000000000000,0x27a17c65983eaff75fecf4534fc3a82000000000000000000000000,0x6e8864f35a9ed6c7f18ae1705c77b2e9400000000000000000000000000,0x13448698ebabf0309a7ad58c361e5d8fe8c80000000000000000000000000000,0x35bd1f66814d8be78eda97990ef0b0f35f3dd0000000000000000000000000000000,0x95e17993e4a24833d46daad0e3ab4d86c7a2662000000000000000000000000000000000⟩,
+ ⟨0xa094c9938f10c,0x1bfdefa358d04b7800,0x4e123e5d95b4f27cb00000,0xd9bee1f1038aac4fc2e0000000,0x25f4e622a33e0c4967584c000000000,0x69dd09dc9b4b0e44ba3c43f800000000000,0x127427d81491f55cbaf6c1591b00000000000000,0x3377f720a95f1654a1743742854e0000000000000000,0x8f8c9741186334480a4e221f87cb8c000000000000000000,0x1905e1ddb8e04afd0ecbdeb2bf0bdb47800000000000000000000,0x45ca67f465a19125cb449b1e88d711956b00000000000000000000000,0xc2a685efa3749ed368ed58a329a7d70abc6e0000000000000000000000000,0x21ee4718e5de342f9a2a5f937122e1dc3f18acc000000000000000000000000000,0x5ea2924b711dbd8cc3fa2e91398b49f047fad1cf800000000000000000000000000000,0x107f16c06697cf2aa9a97c5e10a7e7c3828c18d2cbb00000000000000000000000000000000⟩⟩
+private theorem eval_1_56 : Grid5.beq (walkHi 2 0 litH_1_56 litC_1_56 (BStack.nil) 182784 Grid5.zero) valGrid_1_56=true :=
+ by decide +kernel
+theorem maskPos_1_56 :
+  ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 56 n t=valGrid_1_56.get n t:=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_of_walkHi 1 56 2 0
+  litH_1_56 litC_1_56 (BStack.nil) 182784 valGrid_1_56
+  rfl (by decide) sem_h_1_56 sem_c_1_56 ?_ eval_1_56
+ intro x
+ rw [countB_eq_of_bits 1 x 56 false false false true true true 0 0 0 0 8 24 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval,countStrict_zero]
+ first | done | omega
+noncomputable def valGrid_0_61 : Grid5 :=
+ ⟨⟨0x274,0x10aa5f0,0x7b0bf74100,0x3cfd76a9d13000,0x20055c7f85c5490000,0x1197b630b5643c1ab00000,0xa06774ce16b70c25fb1000000,0x5e3e37d621538f6e5deb230000000,0x38dc5bcf6604dc68d3de5b61900000000,0x23212d600acf337b8d31b2b094db000000000,0x162ccc78b21fb55786f8508deaed7c10000000000,0xe462335b4c731af757401c5f17f8c415300000000000,0x95a4d1acd1b9b29b1baea9eb72c6d3d94fa9000000000000,0x63a30d2b8c52b78446bb7c52985cb4ae5ef708b0000000000000,0x434d803359b3d0850616599167b5e49cb4e35f7bd100000000000000⟩,
+ ⟨0x902,0x3bd2c50,0x1ab71feeb00,0xcb6504b4581000,0x65f878c1870f730000,0x35579b487592dc66900000,0x1ce9a3c2b16c5dc40f6b000000,0x102a1421263bacf599208d10000000,0x94b9677d3ad7c2e1e9903ea2300000000,0x57cde8c62b68d404a5149acb3579000000000,0x352514852d26771f2bacd99a2fbf99b0000000000,0x20eed4102ecc0c038ddf103e98828aa06100000000000,0x14dd2913e37573e557f855ee967fec05777d3000000000000,0xd7ddd502801fd8e1c836c900282d26043903b890000000000000,0x8e3c6fc4d89937a61959a16b786bd21fef675582cb00000000000000⟩,
+ ⟨0x280c,0x107ac830,0x73b6b110d00,0x35a8ab3aa1cf000,0x1a0889998e78e950000,0xd1b69d09cc3ee3e5700000,0x6cf5eeff1d0838ad0dad000000,0x3a3be48ca97f91bfbcb7b9f0000000,0x1ff6d029912db0fe596445ff0500000000,0x120208872607b1831d4b569c6e527000000000,0xa692d45925a864b4f4bfaa16106021d0000000000,0x62cc4a13c6e21944eaa809a7d3050661ef00000000000,0x3c16cb79223b99e152f266bb9115457a8fef5000000000000,0x257149d7e03af527f3548e23c56fe6314647b7f70000000000000,0x17df67be31c7f4af5dfaf54ec0c7c35b1e81c7b638d00000000000000⟩,
+ ⟨0xcafa,0x53a89f50,0x247ae533db00,0x10ac0aa775e21000,0x7e98fe2d2f975630000,0x3df2164db7a27409e900000,0x1f1b634025b7acbe66fbb000000,0xffe513f0b444107c848caf10000000,0x869cbe98e3861232d05e80915300000000,0x487ad4ebf1652316745da6092de39000000000,0x27fb6ffd62db95daee9dcebda84664ab0000000000,0x169eb1febb0202b7dd8f55550fb42ee20c100000000000,0xd22b73d0ccb9784ddcde2e3439957ae5c5dc3000000000000,0x7d520368fcce2b81256526a4ca496310c10790890000000000000,0x4cb60a1cc5cb6652b66076850714d9a44b2a9f13a9b00000000000000⟩,
+ ⟨0x4723c,0x1d9ade830,0xcef904f5ed00,0x5e09a869dc7ef000,0x2c0af6155bc04d350000,0x15207484d6b9840b97700000,0xa5684d33dea9de68606cd000000,0x52685f424c25226555920d3f0000000,0x29c9e6502257df32d86e2c9f9a500000000,0x159650e980b25d240efeeca3f0c747000000000,0xb60daf5597d8ed9788266c7ae67fd63d0000000000,0x621bcf1123cfb580f05552f417c08aaf08f00000000000,0x362b6d855eeb89a5442ac3a7e17be3bea82895000000000000,0x1eb38f9e6366455dc9760251371527e2ad7a5f7170000000000000,0x11e2aa8b98b1fdd0e1c2f63242a1b9a90bbd87fc4ead00000000000000⟩⟩
+private theorem eval_0_61 : Grid5.beq (walkHi 3 1 litH_0_61 litC_0_61 (BStack.cons ⟨8,8,litC_0_1,litC_1_1⟩ (BStack.nil)) 0 Grid5.zero) valGrid_0_61=true:=by
+ rw [← strictTreeP_eq 4 litH_0_61 (fun h=>Grid5.beq (walkHi 3 1 h litC_0_61 (BStack.cons ⟨8,8,litC_0_1,litC_1_1⟩ (BStack.nil)) 0 Grid5.zero) valGrid_0_61)]
+ rw [← strictTreeP_eq 4 litC_0_61 (fun c=>strictTreeP 4 litH_0_61 (fun h=>Grid5.beq (walkHi 3 1 h c (BStack.cons ⟨8,8,litC_0_1,litC_1_1⟩ (BStack.nil)) 0 Grid5.zero) valGrid_0_61))]
+ decide +kernel
+theorem maskPos_0_61 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 0 61 n t=valGrid_0_61.get n t:=by
+ have hopp : oppositeColor 0=1:=by decide
+ refine maskSum_of_walkHi 0 61 3 1
+   litH_0_61 litC_0_61 (BStack.cons ⟨8,8,litC_0_1,litC_1_1⟩ (BStack.nil)) 0 valGrid_0_61
+   rfl (by decide) sem_h_0_61 sem_c_0_61 ?_ eval_0_61
+ intro x
+ rw [countB_eq_of_bits 0 x 61 true false true true true true 0 1 1 5 13 29 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval]
+ rw [lookupTree_take_eq_countStrict 0 0 x 61 1 0 litC_0_1 rfl rfl (by decide) sem_c_0_1,
+     lookupTree_take_eq_countStrict 0 1 x 61 1 0 litC_1_1 rfl rfl (by decide) sem_c_1_1]
+ first | done | omega
+noncomputable def valGrid_1_61 : Grid5 :=
+ ⟨⟨0x25a,0xff1bd0,0x75d57d6700,0x3aa8625d631000,0x1f06e033fde0870000,0x11383e9afa46578a100000,0x9eed4d3d789b4f84b17000000,0x5ea82308933376db27d1d10000000,0x39f1c340ed50758aa32d2652700000000,0x2455203e7f34de0a7e75b23a3381000000000,0x17454c76bde3203a060389dd63962b70000000000,0xf3049c7c20ef255b2f16eca339ce16bb100000000000,0xa14a9367f6720605f5a3b3f314c69c757bc7000000000000,0x6ca43a50a5bdbc0f11ecd387e214e334e8686610000000000000,0x4a2240aab09993ca750971235e0e033d9b88403c5700000000000000⟩,
+ ⟨0x83c,0x368bf30,0x186f7806500,0xbbe34698583000,0x5fcc1444bb273d0000,0x334df831e9c9b9c7300000,0x1ca5043e2c14bfcddd3d000000,0x109607635ad252d21924bd30000000,0x9ec3bd9ae2b5814e93fb1f89d00000000,0x61d784de52307bc676c89aea9bf3000000000,0x3df06191895c0b7477245fc97b14d7d0000000000,0x282a9e1b5e75443903d4cec3ba08069f1300000000000,0x1a9b955e37701e840d7a41da73ef14c31a05d000000000000,0x11f4adc7d7eb416fe2cc24849264ba69eb1c9e330000000000000,0xc4fd0a7446dea67305c6bd932519fad9a82ed2733d00000000000000⟩,
+ ⟨0x223a,0xdefff10,0x61b49641f00,0x2db8d4afa5c9000,0x16a326078bc23670000,0xbc26a0819c8618ff900000,0x65ef99dc60a86c63e707000000,0x3960ac007b2502559d6d0f90000000,0x21783ffd4a38e108bf178277c700000000,0x1430af271f0e1e21fd9f29a3cf339000000000,0xc910495d3c2a0a2a3983668d6edae070000000000,0x80c51d9bab146cb208369fe1643d5a217900000000000,0x5498c79c20568472e4fd368455ada699de747000000000000,0x38d24b3f41d2306edac29af018ed2d4f97f7deb90000000000000,0x26e45c1db807720aa91cbefcf36db86a7eab751d18700000000000000⟩,
+ ⟨0x9e24,0x3f9bc3b0,0x1b6a2fced500,0xc92c0b7890f3000,0x61535b3e38cd4fd0000,0x314b3bead4104e1de300000,0x1a0107bc9b1c745f6969d000000,0xe3f67d73dcbe75c5743e9630000000,0x818b4cbc67640f2bc55c8cbcdd00000000,0x4c472c4f354b79ffceae9e67dfb23000000000,0x2e79db472c725837e73d8481e5a41c9d0000000000,0x1d3da232a887645e15d0782b1af70ae9ee300000000000,0x12f0fa4b3b24c7914cf65f0305bbe61137255d000000000000,0xc96aafc792ecbee7afeab229d328544ec76faba30000000000000,0x88d4f7123544b810f6dc7b547613235ea7907817d1d00000000000000⟩,
+ ⟨0x30ed2,0x137d31390,0x84af91234700,0x3be70ece87f61000,0x1c72d1dcb069912f0000,0xe1bacc5e15e2f5d19100000,0x74553360a08d52fbe0c0f000000,0x3e297899d53416cbdffc3ed10000000,0x226b7d6cd5cf0b4b77c54579a8f00000000,0x13c0671474d64222bdbfe0df1a7051000000000,0xbbe8ca87f798c9f6fbc4b9431589568f0000000000,0x73a5e74642db076aa3fb1897a1450e443d100000000000,0x49819c08b66f8dc7272bae0b269737154cb38f000000000000,0x30189d596866eecd5d2633ddbddea4029bd2f98510000000000000,0x2045dd1e14fb1d2583b91a385999b66f620d987a678f00000000000000⟩⟩
+private theorem eval_1_61 : Grid5.beq (walkHi 3 1 litH_1_61 litC_1_61 (BStack.cons ⟨8,8,litC_1_1,litC_0_1⟩ (BStack.nil)) 0 Grid5.zero) valGrid_1_61=true:=by
+ rw [← strictTreeP_eq 4 litH_1_61 (fun h=>Grid5.beq (walkHi 3 1 h litC_1_61 (BStack.cons ⟨8,8,litC_1_1,litC_0_1⟩ (BStack.nil)) 0 Grid5.zero) valGrid_1_61)]
+ rw [← strictTreeP_eq 4 litC_1_61 (fun c=>strictTreeP 4 litH_1_61 (fun h=>Grid5.beq (walkHi 3 1 h c (BStack.cons ⟨8,8,litC_1_1,litC_0_1⟩ (BStack.nil)) 0 Grid5.zero) valGrid_1_61))]
+ decide +kernel
+theorem maskPos_1_61 :
+   ∀ n t,1 ≤ n→ n ≤ 5→ t < 15→ maskSum A156.Close.books 1 61 n t=valGrid_1_61.get n t:=by
+ have hopp : oppositeColor 1=0:=by decide
+ refine maskSum_of_walkHi 1 61 3 1
+   litH_1_61 litC_1_61 (BStack.cons ⟨8,8,litC_1_1,litC_0_1⟩ (BStack.nil)) 0 valGrid_1_61
+   rfl (by decide) sem_h_1_61 sem_c_1_61 ?_ eval_1_61
+ intro x
+ rw [countB_eq_of_bits 1 x 61 true false true true true true 0 1 1 5 13 29 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,hopp]
+ simp only [Bool.false_eq_true,↓reduceIte,BStack.eval]
+ rw [lookupTree_take_eq_countStrict 1 1 x 61 1 0 litC_1_1 rfl rfl (by decide) sem_c_1_1,
+     lookupTree_take_eq_countStrict 1 0 x 61 1 0 litC_0_1 rfl rfl (by decide) sem_c_0_1]
+ first | done | omega
+end A156.Prefix17
+end
+section
+noncomputable section
+namespace A156.Episodes.Fast
+open A156.Partition A156.Prices A156.Three A156.Cone A156.Calendar
+open scoped Classical
+variable {q : Nat} {H : Tape q} {t : Mark} {S : Pool q} {i : Fin q} {e j k : Nat}
+variable (H t S) in
+def freeAt (e : Nat):=names (fun i ↦ e<38∧optionalRole H t S i e)
+variable (S) in
+def pinnedAt (e : Nat):=names (fun i ↦ e<38∧S (i,e))
+variable (H t) in
+def obligation (e : Nat):=if e<38 ∧ ∃ d,e=d+1∧Hole H t d then 1 else 0
+theorem reserved (b : Basis H t S) (c : Assigned H t 19) (e : Nat) :
+   (pinnedAt S e).length=2*obligation H t e:=by
+ unfold obligation
+ split
+ · rename_i h
+   obtain ⟨v,d,rfl,z⟩:=h
+   obtain ⟨i,j,n,s,_⟩:=selected b c z
+   have same:=same_length (a:=pinnedAt S (d+1)) (b:=[i,j]) (names_unique _)
+     (by simp [n]) (by intro x; simp [pinnedAt,names_mem,v,s])
+   exact same
+ · rename_i h
+   have zero : pinnedAt S e=[]:=by
+     apply List.eq_nil_iff_forall_not_mem.mpr
+     intro x u
+     obtain ⟨v,p⟩:=(names_mem _).mp u
+     cases e with
+     | zero=>exact no_predecessor b c p
+     | succ d=>exact h ⟨v,d,rfl,(duty b c).mp ⟨x,p⟩⟩
+   rw [zero]
+   rfl
+theorem each_date (b : Basis H t S) (c : Assigned H t 19) (e : Nat) :
+   (date H t S e).length=(freeAt H t S e).length+2*obligation H t e:=by
+ rw [←reserved b c,←List.length_append]
+ apply same_length (names_unique _)
+ · refine List.nodup_append.mpr ⟨names_unique _,names_unique _,?_⟩
+   intro x a y v eq
+   subst y
+   exact ((names_mem _).mp a).2.2 ((names_mem _).mp v).2
+ · intro x
+   simp only [List.mem_append,freeAt,pinnedAt,names_mem,optionalRole,newRole]
+   grind
+theorem free_width (H : Tape q) (t : Mark) (S : Pool q) (e : Nat) :
+  (freeAt H t S e).length ≤
+  ((List.finRange q).filter (fun i ↦ decide (Start t (H i) e))).length:=by
+ apply shorter (names_unique _)
+ intro x p
+ exact List.mem_filter.mpr ⟨List.mem_finRange _,decide_eq_true ((names_mem _).mp p).2.1⟩
+variable (H t S) in
+def freeCount (j : Nat) :=
+ ((List.range 3).map (fun e ↦ (freeAt H t S (j+e)).length)).sum
+variable (H t) in
+def debt (j : Nat):=((List.range 3).map (fun e ↦ obligation H t (j+e))).sum
+variable (H t S) in
+def requests (j : Nat):=(slots H t S j 3).length
+theorem billed (b : Basis H t S) (c : Assigned H t 19) (j : Nat) :
+  requests H t S j=freeCount H t S j + 2*debt H t j:=by
+ simp only [requests,slots,List.length_flatMap,freeCount,debt,
+  show List.range 3=[0,1,2] from rfl,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
+  each_date b c]
+ omega
+theorem debt_bound (H : Tape q) (t : Mark) (j : Nat) : debt H t j≤3:=by
+ have z (x) : obligation H t x≤1:=by unfold obligation; split <;> decide
+ have a:=z j
+ have b:=z (j+1)
+ have c:=z (j+2)
+ simp only [debt,show List.range 3=[0,1,2] from rfl,List.map_cons,List.map_nil,
+  List.sum_cons,List.sum_nil,Nat.add_zero]
+ omega
+theorem end_free (H : Tape q) (t : Mark) (S : Pool q) (e : Nat) (v : 38≤e) :
+  freeAt H t S e=[]:=by
+ apply List.eq_nil_iff_forall_not_mem.mpr
+ intro i w
+ exact Nat.not_lt_of_le v ((names_mem _).mp w).1
+theorem cap_width (c : Assigned H t 19) (S : Pool q) (w : Nat) (hw : w<13) :
+   (schedule H t).entrants (3*w)+freeCount H t S (3*w) ≤ 6:=by
+ have stop:=(fast_data _ _ c.2.2 rfl).2.1
+ have u : Width H t (3*w) (if w=12 then 2 else 3) ≤ 6 :=
+   Nat.le_of_not_gt (fun h ↦ stop ⟨w,hw,h⟩)
+ have a:=free_width H t S (3*w)
+ have b:=free_width H t S (3*w+1)
+ have d:=free_width H t S (3*w+2)
+ have eq : (schedule H t).entrants (3*w)=
+     ((List.finRange q).filter fun i ↦ (H i).site (3*w) == t.site (3*w)).length:=by
+   simpa [Schedule.width,Width] using sched_width H t (3*w) 0
+ rw [eq]
+ split at u
+ · have v := end_free H t S (3*w+2) (by omega)
+   simp only [Width,freeCount,show List.range 2=[0,1] from rfl,show List.range 3=[0,1,2] from rfl,
+     List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero,v,List.length_nil] at u ⊢
+   omega
+ · simp only [Width,freeCount,show List.range 3=[0,1,2] from rfl,
+     List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero] at u ⊢
+   omega
+theorem beyond (H : Tape q) (t : Mark) (S : Pool q) (j : Nat) (h : 38≤j) :
+  requests H t S j=0:=by
+ have z : slots H t S j 3=[]:=by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro x v
+  obtain ⟨u,le,_,r,_⟩:=slots_mem.mp v
+  omega
+ rw [requests,z]
+ rfl
+theorem request_limit (b : Basis H t S) (c : Assigned H t 19) (w : Nat) :
+   requests H t S (3*w) ≤ 12:=by
+ by_cases l : w<13
+ · have a:=cap_width c S w l
+   have d:=debt_bound H t (3*w)
+   rw [billed b c]
+   omega
+ rw [beyond H t S _ (by omega)]
+ decide
+end A156.Episodes.Fast
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Fast
+open A156.Partition A156.Prices A156.Three A156.Cone A156.Calendar
+open scoped Classical
+open Injection
+variable {q : Nat} {H : Tape q} {t : Mark} {S : Pool q} {i : Fin q}
+def low (n : Nat):=if n≤2 then n else if n≤4 then 3 else 5
+def high (n : Nat):=if n≤2 then n else if n≤4 then 4 else 12
+theorem low_ok (n : Nat) : low n≤n:=by unfold low;split <;> (try split) <;> omega
+theorem high_ok (n : Nat) (h : n≤12) : n≤high n:=by unfold high; split <;> (try split) <;> omega
+variable (H t S) in
+def room (j : Nat) :=
+ q-(exits H t j).length-(low (requests H t S (j+3))+low (requests H t S (j+6)))
+variable (H t S) in
+def risky (j : Nat) :=
+ if 30≤j then 0 else
+  min (room H t S j) (high (requests H t S (j+9))+high (requests H t S (j+12)))
+theorem count_room (b : Basis H t S) (c : Assigned H t 19) (j : Nat) :
+  (available H t S j).length≤room H t S j:=by
+ have x:=size b c j
+ rw [bookend H t S (j+3) 3 3,List.length_append] at x
+ rw [show j+3+3=j+6 by omega] at x
+ unfold room requests
+ have u:=low_ok (requests H t S (j+3))
+ have v:=low_ok (requests H t S (j+6))
+ unfold requests at u v
+ omega
+theorem room_le (H : Tape q) (t : Mark) (S : Pool q) (j : Nat) :
+   risky H t S j ≤ room H t S j∧room H t S j≤q-(exits H t j).length:=by
+ constructor
+ · rw [risky]
+   split
+   · omega
+   · exact Nat.min_le_left _ _
+ · exact Nat.sub_le _ _
+theorem count_risk (b : Basis H t S) (c : Assigned H t 19) (w : Nat) :
+   (available H t S (3*w)).countP (costly H t S (3*w)) ≤ risky H t S (3*w):=by
+ have x:=costly_size H t S (3*w)
+ rw [bookend H t S (3*w+9) 3 3,List.length_append] at x
+ change _≤requests H t S (3*w+9)+requests H t S (3*w+12) at x
+ unfold risky
+ split
+ · rw [beyond H t S (3*w+9) (by omega),beyond H t S (3*w+12) (by omega)] at x
+   exact x
+ · apply Nat.le_min.mpr
+   constructor
+   · exact Nat.le_trans List.countP_le_length (count_room b c _)
+   · apply Nat.le_trans x
+     apply Nat.add_le_add
+     · exact high_ok _ (by rw [show 3*w+9=3*(w+3) by omega]; exact request_limit b c _)
+     · exact high_ok _ (by rw [show 3*w+12=3*(w+4) by omega]; exact request_limit b c _)
+theorem physical_ordered (b : Basis H t S) (c : Assigned H t 19)
+  (w : Nat) (L : List Exit) :
+  let j:=3*w
+  let d:=room H t S j
+  let m:=risky H t S j
+  labels (costly H t S j) (available H t S j) (L.map excess) * d^L.length ≤
+   fall d L.length * mix d m L.length (pins L) (signs L) :=
+ ordered_release _ _ _ _ _ (count_room b c _) (count_risk b c w) (room_le _ _ _ _).1
+end A156.Episodes.Fast
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Fast
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Accepted A156.Sampling A156.Tail A156.Calendar A156.Cone
+open scoped Classical
+structure Duo (q : Nat) where
+ near : Fin q
+ outer : Fin q
+ face : Role
+structure Frame (q : Nat) where
+ main : Schedule q
+ pins : Nat→ Option (Duo q)
+variable {q : Nat} {H : Tape q} {t : Mark} {S : Pool q} {e : Nat}
+def Real (H : Tape q) (t : Mark) (S : Pool q) (e : Nat) : Option (Duo q)→ Prop
+ | none => ∀ i,¬ S (i,e)
+ | some d => ∃ f,e=f+1∧Hole H t f∧d.near≠d.outer ∧
+   (∀ l,S (l,e) ↔ l=d.near∨l=d.outer) ∧
+   (H d.near).site e=aim t f true true∧(H d.outer).site e=aim t f true false ∧
+   observe (H d.outer) t e=.idle∧d.face.fits (H d.near) t e ∧
+   (d.face.change=true ↔ (t.path e).val≠previous t e)
+theorem pair_exists (b : Basis H t S) (c : Assigned H t 19) (e : Nat) :
+   ∃ a,Real H t S e a:=by
+ by_cases u : ∃ i,S (i,e)
+ · obtain ⟨i,w⟩:=u
+   obtain ⟨f,h,rfl,_⟩:=(b.fast_exact c _ _).mp ⟨i,w,rfl⟩
+   obtain ⟨j,l,d,s,x,y,v,r,m,g⟩:=selected b c h
+   exact ⟨some ⟨j,l,r⟩,f,rfl,h,d,s,x,y,v,m,g⟩
+ · exact ⟨none,fun i p ↦ u ⟨i,p⟩⟩
+namespace Frame
+variable (a : Frame q)
+def covers (H : Tape q) (t : Mark) (S : Pool q) :=
+ a.main=(schedule H t).crop ∧ ∀ e,Real H t S e (a.pins e)
+def fromBasis (b : Basis H t S) (c : Assigned H t 19) : Frame q :=
+ ⟨(schedule H t).crop,fun e ↦ Classical.choose (pair_exists b c e)⟩
+theorem fromBasis_covers (b : Basis H t S) (c : Assigned H t 19) :
+  (fromBasis b c).covers H t S :=
+ ⟨rfl,fun e ↦ Classical.choose_spec (pair_exists b c e)⟩
+def due (e : Nat):=(a.pins e).isSome=true
+theorem required (b : Basis H t S) (c : Assigned H t 19) (h : a.covers H t S) (e : Nat) :
+  a.due (e+1) ↔ Hole H t e:=by
+ rw [due,← duty b c]
+ have w:=h.2 (e+1)
+ cases u : a.pins (e+1) with
+ | none =>
+  rw [u] at w
+  exact iff_of_false (by simp) (fun ⟨i,s⟩ ↦ w i s)
+ | some d =>
+  rw [u] at w
+  obtain ⟨_,_,_,_,z,_⟩:=w
+  exact iff_of_true rfl ⟨d.near,(z _).mpr (.inl rfl)⟩
+theorem no_zero (h : a.covers H t S) : a.pins 0=none:=by
+ have w:=h.2 0
+ cases u : a.pins 0 with
+ | none=>rfl
+ | some d =>
+  rw [u] at w
+  obtain ⟨_,p,_⟩:=w
+  omega
+def guide (e : Nat) : Guide :=
+ match a.pins e with
+ | none => .any
+ | some d => .change d.face.change
+theorem guide_exact (e : Nat) : (a.guide e).power=(a.pins e).isSome.toNat:=by
+ unfold guide
+ cases a.pins e <;> rfl
+theorem guide_real (h : a.covers H t S) (e : Nat) : (a.guide e).actual t e:=by
+ have w:=h.2 e
+ unfold guide
+ cases u : a.pins e with
+ | none=>trivial
+ | some d =>
+  rw [u] at w
+  obtain ⟨_,_,_,_,_,_,_,_,_,g⟩:=w
+  exact g
+def test (e x : Nat) (y : Fin q→ Nat) :=
+ ∀ d,a.pins e=some d→ d.face=.sign→ (a.main.role d.near e=.sign ↔ x≤y d.near)
+theorem test_real (h : a.covers H t S) (he : e<38) :
+  a.test e (t.rank e) (fun i ↦ (H i).rank e):=by
+ intro d p f
+ have w:=h.2 e
+ rw [p] at w
+ obtain ⟨_,_,_,_,_,_,_,_,s,_⟩:=w
+ rw [h.1,Schedule.crop_role _ _ he]
+ change observe _ _ _=.sign ↔ _
+ rw [near_act s,f,nearAct,Prices.signs]
+ split <;> rename_i r <;> simp [r]
+end Frame
+end A156.Episodes.Fast
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Fast.Frame
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Accepted A156.Sampling A156.Tail A156.Calendar A156.Cone
+open scoped Classical
+variable {p : Position} {k q e : Nat} {S : Pool q}
+variable (a : Frame q)
+def cmd (k : Nat) (i : Fin q) (e : Nat) : Stamp p :=
+ let normal:=(a.main.role i e).record k e none
+ match a.pins e with
+ | none=>normal
+ | some d =>
+  if i=d.near then ⟨some (pinSite k (e-1) true true),some d.face.same⟩
+  else if i=d.outer then ⟨some (pinSite k (e-1) true false),none⟩
+  else normal
+def pay (k e : Nat) (c : PositionCost) (bit : Bool) :=
+ let t:=k+6+e
+ PositionCost.mk (t+bit.toNat) (c.paid+min 11 (t-c.clock)+bit.toNat)
+theorem charge_pair {d : Duo q} (w : a.pins e=some d) (n : d.near≠d.outer)
+    (k : Nat) (y z : PositionCost) :
+    (a.cmd (p:=p) k d.near e).move k e y=pay k e y true ∧
+    (a.cmd (p:=p) k d.outer e).move k e z=pay k e z false:=by
+  simp only [cmd,w,if_true,if_neg (Ne.symm n)]
+  exact ⟨rfl,rfl⟩
+theorem charge_plain {i : Fin q} (w : ∀ d,a.pins e=some d→ i≠d.near∧i≠d.outer)
+    (k : Nat) (c : PositionCost) :
+    (a.cmd (p:=p) k i e).move k e c=
+      if a.main.role i e=.idle then c else pay k e c true:=by
+  have n : a.cmd (p:=p) k i e=(a.main.role i e).record k e none:=by
+    unfold cmd
+    cases u : a.pins e with
+    | none=>rfl
+    | some d =>
+      obtain ⟨x,y⟩:=w d u
+      simp only [if_neg x,if_neg y]
+  rw [n]
+  cases u : a.main.role i e <;> rfl
+variable (β : Books) (x : Layout p (q+1))
+theorem cmd_real (h : a.covers (marks β (rest x)) (mark β (target x)) S)
+   (k : Nat) (i : Fin q) (e : Nat) (he : e<38) :
+   (a.cmd k i e).fits k e (route (x.1 0)) (route (x.1 i.succ)):=by
+ have normal : ((a.main.role i e).record k e none).fits k e (route (x.1 0))
+     (route (x.1 i.succ)):=by
+   rw [h.1,Schedule.crop_role _ _ he]
+   exact recorded β x k e i none (fun _ y ↦ by contradiction) _ (at_observe ..)
+ have w:=h.2 e
+ unfold cmd
+ cases u : a.pins e with
+ | none=>exact normal
+ | some d =>
+   rw [u] at w
+   obtain ⟨f,rfl,_,_,_,inner,outer,_,oriented,_⟩:=w
+   by_cases l : i=d.near
+   · subst i
+     simp only [if_true]
+     constructor
+     · simp only [Stamp.siteOK,pinSite,Calendar.other,Nat.add_sub_cancel,now_read β,bit_read β]
+       exact inner
+     · simp only [Stamp.bitOK,bitAt,bit_read β]
+       exact tracks.bit (Role.properties oriented).1
+   · simp only [if_neg l]
+     by_cases r : i=d.outer
+     · subst i
+       simp only [if_true]
+       constructor
+       · simp only [Stamp.siteOK,pinSite,Calendar.other,Nat.add_sub_cancel,now_read β,bit_read β]
+         exact outer
+       · trivial
+     · simp only [if_neg r]
+       exact normal
+theorem triple (h : a.covers (marks β (rest x)) (mark β (target x)) S)
+  (w : Fin 12) (d : Fin 3) :
+  a.test (3*w.val+d.val) (β.triples (x.2.2.1 w 0) d)
+   (fun i ↦ β.triples (x.2.2.1 w i.succ) d):=by
+ have r:=a.test_real h (e:=3*w.val+d.val) (by omega)
+ simp only [target,marks,rest,actual_triple,ordinary_at] at r
+ exact r
+theorem last (h : a.covers (marks β (rest x)) (mark β (target x)) S) (d : Fin 2) :
+   a.test (36+d.val) (β.terminal (x.2.2.2 0) ⟨d.val,by omega⟩)
+     (fun i ↦ β.terminal (x.2.2.2 i.succ) ⟨d.val,by omega⟩):=by
+ have r:=a.test_real h (e:=36+d.val) (by omega)
+ simp only [target,marks,rest,last_coord] at r
+ exact r
+end A156.Episodes.Fast.Frame
+end
+end
+section
+noncomputable section
+namespace A156.Episodes.Fast.Frame
+open A156.Partition A156.Prices A156.Three A156.Two A156.Chronology A156.Geometry
+open A156.Accepted A156.Sampling A156.Tail A156.Calendar A156.Cone A156.U16Q17
+open scoped Classical
+variable {p : Position} {k q : Nat} {S : Pool q}
+variable (a : Frame q) (β : Books) (s : Prefix p k q)
+def regular (w : Fin 12) (v : GroupWord (q+1)) :=
+ a.main.ordinary β w v ∧
+ ∀ d : Fin 3,a.test (3*w.val+d.val) (β.triples (v 0) d) (fun i ↦ β.triples (v i.succ) d)
+def terminal (v : GroupEnd (q+1)) :=
+ a.main.terminal β v ∧
+ ∀ d : Fin 2, a.test (36+d.val) (β.terminal (v 0) ⟨d.val,by omega⟩)
+   (fun i ↦ β.terminal (v i.succ) ⟨d.val,by omega⟩)
+def bill : BillQ p q :=
+ BillQ.ofSheets k (aimAt s.target a.guide 38).sheet
+  (fun i ↦ (replay (s.name i) (a.cmd k i) 38).sheet)
+  s.guard s.rootPrice (a.regular β) (a.terminal β)
+theorem valid (h : s.valid) : (a.bill β s).valid k:=by
+ apply BillQ.ofSheets_valid _ _ _ _ _ _ _ h.1
+ intro v w
+ refine h.2 v ⟨((guide_test s.target a.guide 38 _).mp w.1).1,?_⟩
+ intro i
+ exact ((replay_test (s.name i) (a.cmd k i) 38 _ _).mp (w.2 i)).1
+theorem recorded (x : Layout p (q+1)) (h : s.holds x)
+   (z : a.covers (marks β (rest x)) (mark β (target x)) S)
+   (pv : Private (marks β (rest x)) (mark β (target x))) :
+   (a.bill β s).event x:=by
+ refine ⟨⟨?_,?_⟩,h.2,?_,?_⟩
+ · apply (guide_test s.target a.guide 38 _).mpr
+   exact ⟨h.1.1,fun e _ ↦ directive_fits β x k e (a.guide_real z e)⟩
+ · intro i
+   apply (replay_test (s.name i) (a.cmd k i) 38 _ _).mpr
+   exact ⟨h.1.2 i,a.cmd_real β x z k i⟩
+ · intro w
+   refine ⟨?_,a.triple β x z w⟩
+   rw [z.1,Schedule.crop_trip]
+   exact whole_trip β x w
+ · refine ⟨?_,a.last β x z⟩
+   rw [z.1,Schedule.crop_end]
+   exact whole_end β x pv
+def paid:=(s.target.sheet.paid + guideCost a.guide 38,
+ fun i ↦ (charge (p:=p) k (Stamp.costOf (s.name i).sheet) (a.cmd k i) 38).paid)
+theorem route_price : (a.bill β s).routeFee k =
+  dyadic (a.paid s).1 * times q (fun i ↦ dyadic ((a.paid s).2 i)):=by
+ let y:=(aimAt s.target a.guide 38)
+ change cost k y.sheet.mask * times q (fun i ↦
+  cost k (replay (s.name i) (a.cmd k i) 38).sheet.mask)=_
+ rw [Sheet.cost_at y.sheet y.ready]
+ unfold y
+ rw [guide_paid]
+ simp only [replay_price]
+ rfl
+end A156.Episodes.Fast.Frame
+end
+end
+
+

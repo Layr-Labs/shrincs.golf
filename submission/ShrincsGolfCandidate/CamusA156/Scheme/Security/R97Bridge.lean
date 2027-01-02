@@ -707,7 +707,7 @@ theorem a156PadLen_le_full (Q : ℕ) : a156PadLen Q ≤ A156_FULL_PAD:=by
  unfold a156PadLen a156SignCap a156EarlyCap EARLY_CAP
  dsimp only [A156_S,A156_LIFETIME,A156_FULL_PAD]
  split_ifs <;> omega
-def a156StrikeQ : ℚ := (128 / 176 + 1 / 2 ^ 52) / 2 ^ 127
+def a156StrikeQ : ℚ := (128 / 150 + 1 / 2 ^ 52) / 2 ^ 127
 noncomputable def ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 noncomputable def a156Strike : ℝ≥0∞ := ofQ a156StrikeQ
 theorem ofQ_mono {a b : ℚ} (h : a ≤ b) : ofQ a ≤ ofQ b :=

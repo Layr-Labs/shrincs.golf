@@ -546,7 +546,7 @@ theorem mean_twelve :
  simp only [Lists,exact_mean]
 theorem margin_twelve :
   (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
-   marginCharge y E ≤ 21625 / 100000) ↔ Twelve exactMargin (21625 / 100000):=by
+   marginCharge y E ≤ 1749268001 / 2 ^ 34) ↔ Twelve exactMargin (1749268001 / 2 ^ 34):=by
  rw [margin_iff,finite_exact]
  simp only [Lists,exact_margin]
 theorem tail_twelve :
@@ -727,7 +727,7 @@ theorem mean_from_grid (h : Grid exactMean Frozen.capMean) :
  mean_twelve.mpr ((twelve_iff _ _).mpr (of_grid rising_mean h))
 theorem margin_from_grid (h : Grid exactMargin marginLimit) :
   ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
-   marginCharge y E ≤ 21625 / 100000 :=
+   marginCharge y E ≤ 1749268001 / 2 ^ 34 :=
  margin_twelve.mpr ((twelve_iff _ _).mpr (of_grid rising_margin h))
 theorem tail_from_grid (h : Grid exactTail Frozen.loss) :
   ∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
@@ -1471,11 +1471,11 @@ open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
 open A156.C4 (Owner)
 open Candidate.Scheme.A156.ClipMass Candidate.Scheme.A156.ClipMean
 def meanAllowance : Nat :=
- 0x5fc1d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d70a3d7
+ 0x33818ae7ba4b52b222cb49e3bed38bc50eff4ea7365b7d9ce74661eaba78e034bf0014403a9b936091d0e0269659b00e1dcb291f2d8d1d20dc5f5640aa67151fcb3e26855ba1fab5b1693be5e1a9d380cdb0dabeacbc8bf7
 def marginAllowance : Nat :=
- 0x375c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c2
+ (0x1a10ed884<<<604)
 def excessAllowance : Nat :=
- 0x7e5c28f5c28f5c28f5c28f5c28f5c28cca08f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c
+ 0x3af597183bfd6a74e2a2411f8f3697bfb5802da69ae960e870a00efbf1a575eb65bdff5da1b8d2f718c8bd9fb4a6734bcf31913a16c0a0b00ae10047bce92f88914c72d9b44eb3f60fb57f9b658fb70ef7cb0b42d8c686
 def ExactFloor (n : Nat) (cost bound : Rat) : Prop :=
  (n : Rat) * cost ≤ bound∧bound < ((n+1 : Nat) : Rat) * cost
 theorem mean_floor : ExactFloor meanAllowance ownerUnit Frozen.capMean:=by

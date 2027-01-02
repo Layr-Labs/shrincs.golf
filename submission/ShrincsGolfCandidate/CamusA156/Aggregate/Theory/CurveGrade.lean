@@ -353,24 +353,19 @@ theorem charge_le {u d : Nat} {s : Bool} (hu : u ∈ owners) (hd : d < 6) {F : F
     (hc : test F u (5-d) s) {r : Band} (hr : standard r) {q : Nat}
     (hq : q ∈ r.indices) {t : Tag} (ht : t ∈ tags) (n : Nat) :
     amount Q192 (quote u (max 5 q) n (cold (max 5 q) t true)
-      ((Start.mk n t).excluded (max 5 q)) d s) ≤ adjustment * charge F r u n d t (r.atPoint q) := by
+      ((Start.mk n t).excluded (max 5 q)) d s) ≤ charge F r u n d t (r.atPoint q) := by
   have hq' := (standard_at hr hq).1
   have hp := price_le hu (by omega : 5-d < 6) hc hr hq (hotIndex_lt t)
   have hm := missPrice_le hu hd (by omega) n (pop_le r q t n)
   unfold charge
   unfold quote
   rw [hotGroup_eq _ ht]
-  refine Rat.le_trans (min_le_product hp hm rfl) ?_
-  rw [Rat.mul_add,← Rat.mul_assoc _ adjustment,Rat.mul_comm _ adjustment,Rat.mul_assoc]
-  refine rat_add_le_add_ws Rat.le_refl ?_
-  have hs := Rat.mul_le_mul_of_nonneg_right adjustment_ge (amt_nn 1 (Nat.two_pow_pos 192))
-  rw [Rat.one_mul] at hs
-  exact hs
+  exact min_le_product hp hm rfl
 
 theorem direct_le {u : Nat} (hu : u ∈ owners) {r : Band} (hr : standard r) {q : Nat}
     (hq : q ∈ r.indices) {t : Tag} (ht : t ∈ tags) (n : Nat) :
     amount Q192 (quoteAt rootFee u (max 5 q) ⟨n,t⟩).direct ≤
-      adjustment * directPrice u (tagHot t) n (pop r t n (r.atPoint q)) := by
+      directPrice u (tagHot t) n (pop r t n (r.atPoint q)) := by
   have hq' := (standard_at hr hq).1
   let m := max 5 q - n - (Start.mk n t).excluded (max 5 q)
   change amount Q192 (direct u n m (min (cold (max 5 q) t true) m)) ≤ _
@@ -435,23 +430,18 @@ theorem positive (r : Band) (u : Nat) (C : Catalog) (t : Tag) (n : Nat) :
   exact ⟨h,h.add (directPrice_pos u (tagHot t) n (available_pos r (n+t.headD 0))),charge_pos ..⟩
 
 theorem coverage {r : Band} {u : Nat} {C : Catalog} (hr : standard r) (hu : u ∈ owners)
-    (hC : Tested u C) : Funds r rootFee u
-      (fun t n x => (init r u C t n x).scale adjustment) := by
-  refine ⟨fun t n => (positive r u C t n).scale (.const _ adjustment_nn),?_⟩
+    (hC : Tested u C) : Funds r rootFee u (init r u C) := by
+  refine ⟨positive r u C,?_⟩
   intro q hq t ht n hn
   let c := quoteAt rootFee u (max 5 q) ⟨n,t⟩
   have main : collect (List.range 6) (fun d => amount Q192 (c.left d)) ≤
-      adjustment * line r u C t n (r.atPoint q) := by
-    unfold line
-    rw [← sum_left]
+      line r u C t n (r.atPoint q) := by
     apply mono_sum
     intro d hd
     exact charge_le hu (List.mem_range.mp hd) (hC.1 (5-d) (by omega)) hr hq ht n
   have hs := charge_le (s:=true) (d:=5) (F:=C 0 true) hu (by decide) hC.2 hr hq ht n
-  refine ⟨main,?_,Rat.le_trans (first_le u (max 5 q) ⟨n,t⟩) hs⟩
-  change _ ≤ adjustment * (_ + _)
-  rw [Rat.mul_add]
-  exact rat_add_le_add_ws main (direct_le hu hr hq ht n)
+  exact ⟨main,rat_add_le_add_ws main (direct_le hu hr hq ht n),
+    Rat.le_trans (first_le u (max 5 q) ⟨n,t⟩) hs⟩
 
 end AggregateGrade
 end

@@ -8,40 +8,6 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Prob.HalfLawResampled
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.SheetReserve
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.ThinningBernstein
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Integer accounting in units of 11 * 2^180 per half-fee denominator.
-section
-namespace A156.CellWeights176
-open A156.SheetReserve
-def answers : Nat:=2^256
-def halfNum : Nat:=8 * 2^52 + 11
-def halfDen : Nat:=11 * 2^180
-def scale : Nat:=halfDen * answers
-def billWeight : Nat:=11 * 2^356
-def slack (q : Nat) : Nat :=
- if 8755824 ≤ q then 11 * (2^291 - 2^69) else 11 * 2^291
-def reserveWeight (q : Nat) : Nat:=if 8755824 ≤ q then 11 * 2^69 else 0
-def due (hits miss : Nat):=halfDen * (hits + answers * miss)
-def paid (ordinary half : Nat):=halfNum * (2 * ordinary + half)
-def deficit (hits miss ordinary half : Nat):=due hits miss - paid ordinary half
-def surplus (hits miss ordinary half : Nat):=paid ordinary half - due hits miss
-theorem positive : 0 < scale:=by decide +kernel
-theorem fee :
-  (halfDen : Rat) * ((128 / 176 + 1 / 2^52) / 2^127)=((2 * halfNum : Nat) : Rat):=by
- decide +kernel
-theorem half_fee :
-  (halfDen : Rat) * (((128 / 176 + 1 / 2^52) / 2^127) / 2)=(halfNum : Rat):=by
- decide +kernel
-theorem bill : (scale : Rat) * (1 / 2^80)=(billWeight : Rat):=by decide +kernel
-theorem available_units (q : Nat) : (scale : Rat) * available q=(slack q : Rat):=by
- unfold available slack
- split <;> decide +kernel
-theorem total (q : Nat) :
-  reserveWeight q + slack q=11 * 2^291 ∧
-   (scale : Rat) * (1 / 2^145)=((reserveWeight q + slack q : Nat) : Rat):=by
- unfold reserveWeight slack
- split <;> decide +kernel
-end A156.CellWeights176
-end
 set_option autoImplicit false
 set_option exponentiation.threshold 512
 set_option maxHeartbeats 1000000
@@ -67,7 +33,7 @@ def nonRoot (q : Query) := ¬isRoot q
 def ordinaryElse (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :=
  if worksAt sx.1 sx.2 then
   (family nonRoot (tape sx.1 A Q sx.2)).length else 0
-def verifyHalf (Q : Nat) : Nat:=if canHalf Q then 1124 else 0
+def verifyHalf (Q : Nat) : Nat:=if canHalf Q then 1126 else 0
 def unspent (A : Key→ SignAdv) (Q : Nat) (sx : Trial) :=
  a156Strike * (ordinaryElse A Q sx : ℝ≥0∞) +
   ifWorking (a156Strike * (verifyHalf Q : ℝ≥0∞)) sx
@@ -81,7 +47,7 @@ theorem family_count (P : Query→ Prop) (qs : List Query) :
  funext q
  by_cases h : P q <;> simp [h]
 theorem verify_plus (Q : Nat) :
-   a156Strike * 2247 + a156Strike * (verifyHalf Q : ℝ≥0∞)=reserveVerify Q:=by
+   a156Strike * 2251 + a156Strike * (verifyHalf Q : ℝ≥0∞)=reserveVerify Q:=by
  by_cases h : canHalf Q
  · rw [verifyHalf,if_pos h,reserveVerify,if_pos h,← mul_add]
    congr 1
@@ -244,7 +210,7 @@ attribute [local irreducible] A156.Frozen.Wire.pack A156.Frozen.verifier
 def halfFee (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : ℕ) : Price :=
  fun q x=>if admissible seed A Q q x∧halfEvent β A Q (seed,x) then a156Strike / 2 else 0
 private theorem family_nonRoot_length_le (seed : Key) (A : Key→ SignAdv) (Q : ℕ) (x : PairWorld) :
-  (family nonRoot (tape seed A Q x)).length ≤ Q + 2247:=by
+  (family nonRoot (tape seed A Q x)).length ≤ Q + 2251:=by
  have h1 : (family nonRoot (tape seed A Q x)).length ≤ (tape seed A Q x).length :=
   List.length_filter_le _ _
  have h2:=tape_budget seed A Q x
@@ -272,22 +238,22 @@ theorem counted_halfFee_le (β : Books) (seed : Key) (A : Key→ SignAdv) (Q : �
    · have hQ8 : 8755824 ≤ Q:=halfEvent_imp_ge_8755824 hh
      have hcan : canHalf Q:=le_trans (by decide : 1903440 ≤ 8755824) hQ8
      have hcnt : (marked (trialCells seed A Q)
-         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length ≤ Q + 2247 :=
+         (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length ≤ Q + 2251 :=
        (marked_cap _ _ _ (nodup_dedup _) (family nonRoot (tape seed A Q x))
          (fun _ _ h=>h.1.2)).trans (family_nonRoot_length_le seed A Q x)
      have hcast : ((marked (trialCells seed A Q)
          (fun q y=>admissible seed A Q q y∧halfEvent β A Q (seed,y)) x).length : ℝ≥0∞) ≤
-         (Q : ℝ≥0∞) + (2247 : ℝ≥0∞):=by exact_mod_cast hcnt
-     have hhalf_v : a156Strike / 2 * (2247 : ℝ≥0∞) ≤ a156Strike * (1124 : ℝ≥0∞):=by
+         (Q : ℝ≥0∞) + (2251 : ℝ≥0∞):=by exact_mod_cast hcnt
+     have hhalf_v : a156Strike / 2 * (2251 : ℝ≥0∞) ≤ a156Strike * (1126 : ℝ≥0∞):=by
        rw [div_eq_mul_inv,mul_assoc]
        refine mul_le_mul' le_rfl ?_
        rw [mul_comm,← div_eq_mul_inv,ENNReal.div_le_iff (by norm_num) (by norm_num)]
        norm_num
      calc a156Strike / 2 * ((marked _ _ x).length : ℝ≥0∞)
-         ≤ a156Strike / 2 * ((Q : ℝ≥0∞) + 2247) := mul_le_mul' le_rfl hcast
-       _=a156Strike / 2 * 2247 + (Q : ℝ≥0∞) * (a156Strike / 2):=by
+         ≤ a156Strike / 2 * ((Q : ℝ≥0∞) + 2251) := mul_le_mul' le_rfl hcast
+       _=a156Strike / 2 * 2251 + (Q : ℝ≥0∞) * (a156Strike / 2):=by
            rw [mul_add,add_comm,mul_comm (a156Strike / 2) (Q : ℝ≥0∞)]
-       _ ≤ a156Strike * 1124 + (Q : ℝ≥0∞) * (a156Strike / 2):=add_le_add hhalf_v le_rfl
+       _ ≤ a156Strike * 1126 + (Q : ℝ≥0∞) * (a156Strike / 2):=add_le_add hhalf_v le_rfl
        _=verifyAt Q (seed,x) + halfExcess β A Q (seed,x):=by
            simp only [verifyAt,ifWorking,verifyHalf,halfExcess,hw,hcan,if_true,ind_of hh,mul_one]
            norm_num
@@ -836,7 +802,7 @@ local notation "W" => A156.Window.World
 local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
  OracleSpec.instDecidableEqRangeOfDecidableEq
-open A156.Sampling A156.CellWeights176
+open A156.Sampling A156.CellWeights
 def countAnswers (p : Answer→ Prop) : ℕ := (Finset.univ.filter p).card
 def rows (L : List Window.Query) (m : Hazard.Mark) (x : PairWorld) : ℕ :=
  (L.map fun q=>countAnswers (fun a=>m q (replace q x a))).sum
@@ -897,10 +863,10 @@ theorem miss_number (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) 
  next yes=>rw [ind_of yes,Nat.cast_one]
  next no=>rw [ind_of_not no,Nat.cast_zero]
 theorem scale_forecast (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
-  (CellWeights176.scale : ℝ≥0∞) * forecast A Q pick sx =
-   (CellWeights176.due (hitCount A Q pick sx) (missBit A Q pick sx) : ℝ≥0∞):=by
- rw [CellWeights176.scale,Nat.cast_mul,forecast,mul_assoc,mul_add,counts,miss_number]
- simp only [CellWeights176.due,hitCount,Nat.cast_mul,Nat.cast_add]
+  (CellWeights.scale : ℝ≥0∞) * forecast A Q pick sx =
+   (CellWeights.due (hitCount A Q pick sx) (missBit A Q pick sx) : ℝ≥0∞):=by
+ rw [CellWeights.scale,Nat.cast_mul,forecast,mul_assoc,mul_add,counts,miss_number]
+ simp only [CellWeights.due,hitCount,Nat.cast_mul,Nat.cast_add]
 theorem funding_price (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
    (answers : ℝ≥0∞) * funding A Q sx =
      a156Strike * (feeCount A Q sx : ℝ≥0∞) +
@@ -938,10 +904,10 @@ local notation "W" => A156.Window.World
 local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
  OracleSpec.instDecidableEqRangeOfDecidableEq
-open A156.CellWeights176
+open A156.CellWeights
 theorem fee_cast : (halfDen : ℝ≥0∞) * a156Strike=((2 * halfNum : ℕ) : ℝ≥0∞):=by
  rw [← ofQ_nat,← ofQ_nat,a156Strike,← ofQ_mul (by positivity)]
- exact congrArg ofQ CellWeights176.fee
+ exact congrArg ofQ CellWeights.fee
 theorem half_fee_cast : (halfDen : ℝ≥0∞) * (a156Strike / 2)=(halfNum : ℝ≥0∞):=by
  have half : a156Strike / 2=ofQ (a156StrikeQ / 2):=by
   have two:=ofQ_pow_inv 1
@@ -950,47 +916,47 @@ theorem half_fee_cast : (halfDen : ℝ≥0∞) * (a156Strike / 2)=(halfNum : ℝ
   congr 1
   ring
  rw [half,← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
- exact congrArg ofQ CellWeights176.half_fee
+ exact congrArg ofQ CellWeights.half_fee
 theorem scale_funding (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
-  (CellWeights176.scale : ℝ≥0∞) * funding A Q sx =
-   (CellWeights176.paid (feeCount A Q sx) (halfCount A Q sx) : ℝ≥0∞):=by
- rw [CellWeights176.scale,Nat.cast_mul,mul_assoc,funding_price,mul_add,← mul_assoc,
+  (CellWeights.scale : ℝ≥0∞) * funding A Q sx =
+   (CellWeights.paid (feeCount A Q sx) (halfCount A Q sx) : ℝ≥0∞):=by
+ rw [CellWeights.scale,Nat.cast_mul,mul_assoc,funding_price,mul_add,← mul_assoc,
   ← mul_assoc (halfDen : ℝ≥0∞) (a156Strike / 2),fee_cast,half_fee_cast]
- simp only [CellWeights176.paid,Nat.cast_mul,Nat.cast_add]
+ simp only [CellWeights.paid,Nat.cast_mul,Nat.cast_add]
  have distr (n t x y : ℝ≥0∞) : t * n * x + n * y=n * (t * x + y):=by
   rw [mul_add,mul_comm t n,mul_assoc]
  exact distr _ _ _ _
 def shortage (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :=
- CellWeights176.deficit (hitCount A Q pick sx) (missBit A Q pick sx) (feeCount A Q sx) (halfCount A Q sx)
+ CellWeights.deficit (hitCount A Q pick sx) (missBit A Q pick sx) (feeCount A Q sx) (halfCount A Q sx)
 def leftOver (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :=
- CellWeights176.surplus (hitCount A Q pick sx) (missBit A Q pick sx) (feeCount A Q sx) (halfCount A Q sx)
+ CellWeights.surplus (hitCount A Q pick sx) (missBit A Q pick sx) (feeCount A Q sx) (halfCount A Q sx)
 theorem shortage_eq (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
-  (CellWeights176.scale : ℝ≥0∞) * short (forecast A Q pick) (funding A Q) sx =
+  (CellWeights.scale : ℝ≥0∞) * short (forecast A Q pick) (funding A Q) sx =
    (shortage A Q pick sx : ℝ≥0∞):=by
  rw [short,ENNReal.mul_sub (fun _ _=>ENNReal.natCast_ne_top _),
-  scale_forecast,scale_funding,shortage,CellWeights176.deficit,ENNReal.natCast_sub]
+  scale_forecast,scale_funding,shortage,CellWeights.deficit,ENNReal.natCast_sub]
 theorem leftOver_eq (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) :
-  (CellWeights176.scale : ℝ≥0∞) * short (funding A Q) (forecast A Q pick) sx =
+  (CellWeights.scale : ℝ≥0∞) * short (funding A Q) (forecast A Q pick) sx =
    (leftOver A Q pick sx : ℝ≥0∞):=by
  rw [short,ENNReal.mul_sub (fun _ _=>ENNReal.natCast_ne_top _),
-  scale_forecast,scale_funding,leftOver,CellWeights176.surplus,ENNReal.natCast_sub]
+  scale_forecast,scale_funding,leftOver,CellWeights.surplus,ENNReal.natCast_sub]
 def allowanceUnits (z : W) (Q : ℕ) (A : Key→ SignAdv) : ℝ≥0∞ :=
  (billWeight : ℝ≥0∞) * expectedValue (context z Q A) (bill frozenBooks Q) +
-  (CellWeights176.slack Q : ℝ≥0∞)
+  (CellWeights.slack Q : ℝ≥0∞)
 theorem scaled_allowance (z : W) (Q : ℕ) (A : Key→ SignAdv) :
-  (CellWeights176.scale : ℝ≥0∞) * allowance z Q A=allowanceUnits z Q A:=by
- have b : (CellWeights176.scale : ℝ≥0∞) * ofQ (1 / 2^80)=(billWeight : ℝ≥0∞):=by
+  (CellWeights.scale : ℝ≥0∞) * allowance z Q A=allowanceUnits z Q A:=by
+ have b : (CellWeights.scale : ℝ≥0∞) * ofQ (1 / 2^80)=(billWeight : ℝ≥0∞):=by
   rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
-  exact congrArg ofQ CellWeights176.bill
- have r : (CellWeights176.scale : ℝ≥0∞) * ofQ (SheetReserve.available Q) =
-   (CellWeights176.slack Q : ℝ≥0∞):=by
+  exact congrArg ofQ CellWeights.bill
+ have r : (CellWeights.scale : ℝ≥0∞) * ofQ (SheetReserve.available Q) =
+   (CellWeights.slack Q : ℝ≥0∞):=by
   rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
   exact congrArg ofQ (available_units Q)
  rw [allowance,mul_add,← mul_assoc,b,r]
  rfl
 theorem scaled_le (x y : ℝ≥0∞) :
-  x ≤ y ↔ (CellWeights176.scale : ℝ≥0∞) * x ≤ (CellWeights176.scale : ℝ≥0∞) * y :=
- (ENNReal.mul_le_mul_iff_right (ne_of_gt (Nat.cast_pos.mpr CellWeights176.positive))
+  x ≤ y ↔ (CellWeights.scale : ℝ≥0∞) * x ≤ (CellWeights.scale : ℝ≥0∞) * y :=
+ (ENNReal.mul_le_mul_iff_right (ne_of_gt (Nat.cast_pos.mpr CellWeights.positive))
   (ENNReal.natCast_ne_top _)).symm
 def UnitsFit (z : W) (Q : ℕ) (A : Key→ SignAdv) (pick : Choice) : Prop :=
  expectedValue (trial z A Q) (fun sx=>(shortage A Q pick sx : ℝ≥0∞)) ≤
@@ -1023,7 +989,7 @@ local notation "W" => A156.Window.World
 local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
  OracleSpec.instDecidableEqRangeOfDecidableEq
-open A156.CellWeights176 A156.G2.Schedule A156.Early.KeyHiding
+open A156.CellWeights A156.G2.Schedule A156.Early.KeyHiding
 def coeff : ℚ := (billWeight : ℚ) * (Frozen.hit / 2^127)
 def numerator : ℕ := coeff.num.toNat
 def denominator : ℕ := coeff.den
@@ -1084,13 +1050,13 @@ local notation "W" => A156.Window.World
 local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
  OracleSpec.instDecidableEqRangeOfDecidableEq
-open A156.CellWeights176
+open A156.CellWeights
 def totalAt (z : W) (Q : ℕ) (A : Key→ SignAdv) (s : Key) (f : Trial→ ℕ) :=
  ((publicWorlds s z A Q).map (fun x=>f (s,x))).sum
 def debit (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℕ :=
  denominator * shortage A Q pick sx
 def credit (A : Key→ SignAdv) (Q : ℕ) (pick : Choice) (sx : Trial) : ℕ :=
- denominator * (leftOver A Q pick sx + CellWeights176.slack Q) + fixedUnits Q (logged sx)
+ denominator * (leftOver A Q pick sx + CellWeights.slack Q) + fixedUnits Q (logged sx)
 end A156.HalfLaw.Ledger
 end
 end
@@ -1391,24 +1357,24 @@ local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 attribute [-instance] OracleSpec.instDecidableEqDomainOfDecidableEq
  OracleSpec.instDecidableEqRangeOfDecidableEq
 namespace Book
-open A156.CellWeights176 A156.G2.Schedule
-def ratio : ℚ := (CellWeights176.scale : ℚ) * (halfRateWithWeak / 2^127)
+open A156.CellWeights A156.G2.Schedule
+def ratio : ℚ := (CellWeights.scale : ℚ) * (halfRateWithWeak / 2^127)
 def topCount : ℕ := ratio.num.toNat
 def divisor : ℕ := ratio.den
-def unit : ℕ := denominator * divisor * CellWeights176.scale
-def slack : ℕ := 11 * 2^291
+def unit : ℕ := denominator * divisor * CellWeights.scale
+def slack : ℕ := 75 * 2^291
 def countFee : ℕ := (2 * halfNum) * answers
 theorem unit_pos : 0 < unit :=
- Nat.mul_pos (Nat.mul_pos denom_pos (Rat.den_pos ratio)) CellWeights176.positive
+ Nat.mul_pos (Nat.mul_pos denom_pos (Rat.den_pos ratio)) CellWeights.positive
 theorem scale_half_rate :
-  (divisor : ℝ≥0∞) * ((CellWeights176.scale : ℝ≥0∞) * ofQ (halfRateWithWeak / 2^127)) =
+  (divisor : ℝ≥0∞) * ((CellWeights.scale : ℝ≥0∞) * ofQ (halfRateWithWeak / 2^127)) =
    (topCount : ℝ≥0∞):=by
  have h : 0 ≤ ratio:=mul_nonneg (Nat.cast_nonneg _)
   (div_nonneg halfRateWithWeak_nonneg (by positivity))
  rw [← ofQ_nat,← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity),← ofQ_mul (by positivity)]
  exact congrArg ofQ (Ledger.clear ratio h)
 theorem scale_charge (Q : ℕ) :
-  (divisor : ℝ≥0∞) * ((CellWeights176.scale : ℝ≥0∞) * charge Q halfRateWithWeak) =
+  (divisor : ℝ≥0∞) * ((CellWeights.scale : ℝ≥0∞) * charge Q halfRateWithWeak) =
    ((topCount * Q : ℕ) : ℝ≥0∞):=by
  rw [Nat.cast_mul,← scale_half_rate,charge]
  have regroup (a b c d : ℝ≥0∞) : a * (b * (d * c))=a * (b * c) * d:=by ac_rfl
@@ -1416,7 +1382,7 @@ theorem scale_charge (Q : ℕ) :
 def sheet (Q : ℕ) (b : Base) : ℕ :=
  if PositiveSheet b then (if canHalf Q then topCount * Q else 0) else 0
 theorem scale_sheet (Q : ℕ) (b : Base) :
-   (divisor : ℝ≥0∞) * ((CellWeights176.scale : ℝ≥0∞) * sheetHalf Q b) =
+   (divisor : ℝ≥0∞) * ((CellWeights.scale : ℝ≥0∞) * sheetHalf Q b) =
      (sheet Q b : ℝ≥0∞):=by
  unfold sheetHalf sheet
  split
@@ -1437,20 +1403,20 @@ theorem guaranteed_le (Q : ℕ) (hi : Q ≤ 2^127) (b : Base) :
  · exact le_rfl
 theorem scale_bill (Q : ℕ) (b : Base) :
    (denominator : ℝ≥0∞) *
-       ((CellWeights176.scale : ℝ≥0∞) * (ofQ (1 / 2^80) * guaranteed Q b)) =
+       ((CellWeights.scale : ℝ≥0∞) * (ofQ (1 / 2^80) * guaranteed Q b)) =
      (fixedUnits Q b : ℝ≥0∞):=by
- have bw : (CellWeights176.scale : ℝ≥0∞) * ofQ (1 / 2^80)=(billWeight : ℝ≥0∞):=by
+ have bw : (CellWeights.scale : ℝ≥0∞) * ofQ (1 / 2^80)=(billWeight : ℝ≥0∞):=by
    rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
-   exact congrArg ofQ CellWeights176.bill
- rw [← mul_assoc (CellWeights176.scale : ℝ≥0∞),bw]
+   exact congrArg ofQ CellWeights.bill
+ rw [← mul_assoc (CellWeights.scale : ℝ≥0∞),bw]
  unfold guaranteed fixedUnits
  split
  · exact normalized_charge Q
  · simp only [mul_zero,Nat.cast_zero]
-theorem scale_slack : (CellWeights176.scale : ℝ≥0∞) * ofQ (1 / 2^145)=(Book.slack : ℝ≥0∞):=by
+theorem scale_slack : (CellWeights.scale : ℝ≥0∞) * ofQ (1 / 2^145)=(Book.slack : ℝ≥0∞):=by
  rw [← ofQ_nat,← ofQ_nat,← ofQ_mul (by positivity)]
  apply congrArg ofQ
- exact (CellWeights176.total 0).2.trans (congrArg (fun n : ℕ => (n : ℚ)) (CellWeights176.total 0).1)
+ exact (CellWeights.total 0).2.trans (congrArg (fun n : ℕ => (n : ℚ)) (CellWeights.total 0).1)
 def uses (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) : ℕ :=
  ordinaryElse A Q sx + if worksAt sx.1 sx.2 then verifyHalf Q else 0
 theorem use_eq (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
@@ -1458,9 +1424,9 @@ theorem use_eq (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
  unfold unspent ifWorking uses
  split <;> simp only [Nat.cast_add,Nat.cast_zero,mul_add,mul_zero]
 theorem scale_uses (A : Key→ SignAdv) (Q : ℕ) (sx : Trial) :
-  (CellWeights176.scale : ℝ≥0∞) * unspent A Q sx =
+  (CellWeights.scale : ℝ≥0∞) * unspent A Q sx =
    ((countFee * uses A Q sx : ℕ) : ℝ≥0∞):=by
- rw [use_eq,← mul_assoc,CellWeights176.scale,Nat.cast_mul,
+ rw [use_eq,← mul_assoc,CellWeights.scale,Nat.cast_mul,
   mul_right_comm (halfDen : ℝ≥0∞) (answers : ℝ≥0∞) a156Strike,fee_cast]
  simp only [countFee,Nat.cast_mul]
 end Book

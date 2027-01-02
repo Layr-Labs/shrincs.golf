@@ -354,16 +354,16 @@ theorem detached_estimate {β : Books} {y : Target} {E : List Position}
     exact (mul_le_mul_of_nonneg_right (min_le_left _ _) hM).trans (one_mul M).le
 def maxS:=Frozen.strike + Frozen.ratio * (Frozen.price + Frozen.loss + Frozen.gs)
 def maxW:=3 * Frozen.strike
-def sqS:=Frozen.raw Frozen.ms Frozen.gs Frozen.Y1
+def sqS:=Frozen.raw Repricing.strong Frozen.gs Frozen.Y1
 def basic:=maxS + outer sqS + Frozen.hit
 def padded:=basic + Repricing.failPrice
 theorem arithmetic :
  0 ≤ maxS∧0 ≤ maxW∧0 ≤ sqS∧0 ≤ Frozen.hit∧Frozen.hit ≤ 2*Frozen.strike ∧
  0 ≤ basic∧0 ≤ Repricing.failPrice∧maxW + outer (5*sqS) + Frozen.hit ≤ 5*basic ∧
- basic * Frozen.factor + Frozen.add=Repricing.fee Frozen.ms ∧
+ basic * Frozen.factor + Frozen.add=Repricing.fee Repricing.strong ∧
  (1 + 1 / 2 ^ 80 : ℚ) * (1 + 5 / 2 ^ 24) * padded +
      2 ^ 127 * ((1 + 1 / 2 ^ 80) * (4 / ((A156_S : ℚ) * 2 ^ 160)) +
-      1 / ((A156_S : ℚ) * 2 ^ 145)) < 1:=by
+      1 / ((A156_S : ℚ) * 2 ^ 145)) < 999819557/10^9:=by
  decide +kernel
 end A156.DetachedPrices
 end

@@ -23,11 +23,11 @@ theorem answer_card : Fintype.card Answer=2^256:=by
 def residue (b : Nat) (x : Node) : Fin (2^b) :=
  ⟨x.toNat % 2^b,Nat.mod_lt _ (by positivity)⟩
 theorem toNat_project (v : Answer) : (project 120 v).toNat =
-  v.toNat%2^120 + v.toNat/2^128 % 2^64 % 176 * 2^120:=by
+  v.toNat%2^120 + v.toNat/2^128 % 2^64 % 150 * 2^120:=by
  rw [project,BitVec.toNat_ofNat]
  apply Nat.mod_eq_of_lt
  have:=Nat.mod_lt v.toNat (show 0 < 2^120 by decide)
- have:=Nat.mod_lt (v.toNat/2^128%2^64) (show 0 < 176 by decide)
+ have:=Nat.mod_lt (v.toNat/2^128%2^64) (show 0 < 150 by decide)
  omega
 open Finset in
 theorem bal_residue {b : Nat} (hb : b ≤ 120) : Bal fun v : Answer=>residue b (project 120 v):=by
@@ -52,7 +52,7 @@ theorem bal_residue {b : Nat} (hb : b ≤ 120) : Bal fun v : Answer=>residue b (
 open Finset in
 theorem share_merkle (y : Node) : (#{v : Answer | project 120 v=y} : ℝ) ≤ 1 / 2 ^ 126 * Fintype.card Answer:=by
   have h1 : #{v : Answer | project 120 v=y} ≤ #(range (2 ^ 8) ×ˢ (range (2 ^ 57) ×ˢ range (2 ^ 64))):=by
-    refine card_le_card_of_injOn (fun v=>(v.toNat / 2 ^ 120 % 2 ^ 8,v.toNat / 2 ^ 128 % 2 ^ 64 / 176,v.toNat / 2 ^ 192)) (fun v _ => ?_) fun v hv w hw e => ?_
+    refine card_le_card_of_injOn (fun v=>(v.toNat / 2 ^ 120 % 2 ^ 8,v.toNat / 2 ^ 128 % 2 ^ 64 / 150,v.toNat / 2 ^ 192)) (fun v _ => ?_) fun v hv w hw e => ?_
     · have:=v.isLt
       simp only [coe_product,Set.mem_prod,coe_range,Set.mem_Iio]
       omega
@@ -295,109 +295,109 @@ noncomputable section
 namespace A156.Virtual
 open A156.Flow A156.Sampling A156.Window
 open ShrincsGolfCandidate.Match
-theorem fee_s0_0 : fee 3 2870 1011686 0x10000000000000007daf640000000000000000000:=by
+theorem fee_s0_0 : fee 6 8029 996729 0x1000000000000003d7a7c90000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 2870 1011685 3802454 4085 2040 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_0)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 8029 996728 1006320 4074 586 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_0)) _).trans ?_
  norm_num
-theorem fee_s0_1 : fee 7 659 2870 0x100000000000000006a0690000000000000000000:=by
+theorem fee_s0_1 : fee 9 2126 8029 0x100000000000000044f7c40000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 7 659 2869 36384 3649 50 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_1)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 2126 8028 23593 3770 53 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_1)) _).trans ?_
  norm_num
-theorem fee_s0_2 : fee 6 246 659 0x100000000000000000ec640000000000000000000:=by
+theorem fee_s0_2 : fee 9 1141 2126 0x100000000000000013dd790000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 6 246 658 30265 3338 47 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_2)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 1141 2125 12558 3499 45 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_2)) _).trans ?_
  norm_num
-theorem fee_s0_3 : fee 5 121 246 0x10000000000000000039310000000000000000000:=by
+theorem fee_s0_3 : fee 7 435 1141 0x100000000000000002e3290000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 5 121 245 32495 3132 48 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_3)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 7 435 1140 23874 3416 53 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_3)) _).trans ?_
  norm_num
-theorem fee_s0_4 : fee 4 70 121 0x10000000000000000013240000000000000000000:=by
+theorem fee_s0_4 : fee 6 207 435 0x100000000000000000a7610000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 70 120 39612 3069 52 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_4)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 207 434 25273 3193 54 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_4)) _).trans ?_
  norm_num
-theorem fee_s0_5 : fee 4 60 70 0x1000000000000000000e100000000000000000000:=by
+theorem fee_s0_5 : fee 6 155 207 0x1000000000000000005dd90000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 60 69 33496 2826 49 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_5)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 155 206 18697 2874 49 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_5)) _).trans ?_
  norm_num
-theorem fee_s0_6 : fee 3 45 60 0x10000000000000000007e90000000000000000000:=by
+theorem fee_s0_6 : fee 4 76 155 0x10000000000000000016900000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 45 59 51416 3072 58 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_6)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 4 76 154 43304 3166 66 40 (checker _ _ _ _ _ _ _ MatchCheck.s0_6)) _).trans ?_
  norm_num
-theorem fee_s0_z63 : fee 0 7 45 0x310000000000000000001:=by
+theorem fee_s0_z76 : fee 0 9 76 0x510000000000000000001:=by
  unfold fee
- rw [no_bits 7 45 (by decide)]
+ rw [no_bits 9 76 (by decide)]
  norm_num
-theorem fee_s1_0 : fee 3 3013 1114583 0x400000000000008a85990000000000000000000:=by
+theorem fee_s1_0 : fee 6 7748 927075 0x400000000000039402100000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 3013 1114582 3845573 4086 2062 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_0)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 7748 927074 1005637 4072 585 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_0)) _).trans ?_
  norm_num
-theorem fee_s1_1 : fee 7 678 3013 0x400000000000000703a40000000000000000000:=by
+theorem fee_s1_1 : fee 9 2096 7748 0x400000000000004309000000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 7 678 3012 38300 3642 51 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_1)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 2096 7747 23612 3750 53 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_1)) _).trans ?_
  norm_num
-theorem fee_s1_2 : fee 6 252 678 0x4000000000000000f8100000000000000000000:=by
+theorem fee_s1_2 : fee 9 1140 2096 0x4000000000000013d4900000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 6 252 677 31562 3330 48 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_2)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 1140 2095 12763 3466 45 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_2)) _).trans ?_
  norm_num
-theorem fee_s1_3 : fee 5 124 252 0x40000000000000003c100000000000000000000:=by
+theorem fee_s1_3 : fee 7 439 1140 0x4000000000000002f0d10000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 5 124 251 33645 3131 49 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_3)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 7 439 1139 24632 3391 53 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_3)) _).trans ?_
  norm_num
-theorem fee_s1_4 : fee 4 73 124 0x400000000000000014d10000000000000000000:=by
+theorem fee_s1_4 : fee 6 211 439 0x4000000000000000ade90000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 73 123 41620 3074 53 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_4)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 211 438 26247 3175 54 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_4)) _).trans ?_
  norm_num
-theorem fee_s1_5 : fee 3 50 73 0x400000000000000009c40000000000000000000:=by
+theorem fee_s1_5 : fee 5 117 211 0x400000000000000035790000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 50 72 57464 3155 61 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_5)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 5 117 210 31734 3055 58 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_5)) _).trans ?_
  norm_num
-theorem fee_s1_6 : fee 2 38 50 0x400000000000000005a40000000000000000000:=by
+theorem fee_s1_6 : fee 4 72 117 0x400000000000000014400000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 2 38 49 84959 3341 74 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_6)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 4 72 116 41010 3050 64 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_6)) _).trans ?_
  norm_num
-theorem fee_s1_7 : fee 4 54 38 0x40000000000000000b640000000000000000000:=by
+theorem fee_s1_7 : fee 4 63 72 0x40000000000000000f810000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 54 37 29741 2519 47 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_7)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 4 63 71 35399 2838 61 46 (checker _ _ _ _ _ _ _ MatchCheck.s1_7)) _).trans ?_
  norm_num
-theorem fee_s1_z59 : fee 0 8 54 0x400000000000000000001:=by
+theorem fee_s1_z63 : fee 0 9 63 0x510000000000000000001:=by
  unfold fee
- rw [no_bits 8 54 (by decide)]
+ rw [no_bits 9 63 (by decide)]
  norm_num
-theorem fee_s1_z56 : fee 0 8 38 0x400000000000000000001:=by
+theorem fee_s1_z72 : fee 0 9 72 0x510000000000000000001:=by
  unfold fee
- rw [no_bits 8 38 (by decide)]
+ rw [no_bits 9 72 (by decide)]
  norm_num
-theorem fee_s2_0 : fee 3 3714 1697973 0x2000000000000d27a040000000000000000000:=by
+theorem fee_s2_0 : fee 5 6844 1447367 0x2000000000002caba100000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 3714 1697972 4688816 4088 2494 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_0)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 5 6844 1447366 2012216 4080 1103 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_0)) _).trans ?_
  norm_num
-theorem fee_s2_1 : fee 7 749 3714 0x2000000000000088f690000000000000000000:=by
+theorem fee_s2_1 : fee 9 1981 6844 0x20000000000003be1890000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 7 749 3713 42869 3676 53 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_1)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 1981 6843 22600 3716 52 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_1)) _).trans ?_
  norm_num
-theorem fee_s2_2 : fee 6 265 749 0x20000000000000112510000000000000000000:=by
+theorem fee_s2_2 : fee 8 792 1981 0x20000000000000992400000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 6 265 748 33635 3351 49 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_2)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 8 792 1980 20068 3470 50 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_2)) _).trans ?_
  norm_num
-theorem fee_s2_3 : fee 5 129 265 0x20000000000000041010000000000000000000:=by
+theorem fee_s2_3 : fee 7 378 792 0x2000000000000022e240000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 5 129 264 35438 3140 50 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_3)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 7 378 791 21413 3253 51 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_3)) _).trans ?_
  norm_num
-theorem fee_s2_4 : fee 4 76 129 0x20000000000000016900000000000000000000:=by
+theorem fee_s2_4 : fee 7 280 378 0x20000000000000132400000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 76 128 43564 3088 54 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_4)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 7 280 377 15756 2946 47 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_4)) _).trans ?_
  norm_num
-theorem fee_s2_5 : fee 3 52 76 0x2000000000000000a900000000000000000000:=by
+theorem fee_s2_5 : fee 5 132 280 0x20000000000000044100000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 52 75 59771 3175 62 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_5)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 5 132 279 36358 3160 61 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_5)) _).trans ?_
  norm_num
-theorem fee_s2_6 : fee 4 60 52 0x2000000000000000e100000000000000000000:=by
+theorem fee_s2_6 : fee 4 77 132 0x20000000000000017290000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 60 51 33470 2683 49 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_6)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 4 77 131 44201 3097 66 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_6)) _).trans ?_
  norm_num
-theorem fee_s2_z74 : fee 0 8 60 0x400000000000000000001:=by
+theorem fee_s2_z77 : fee 0 9 77 0x510000000000000000001:=by
  unfold fee
- rw [no_bits 8 60 (by decide)]
+ rw [no_bits 9 77 (by decide)]
  norm_num
 theorem fee_s3_0 : fee 19 7183 1 0x31348e10001000000000000000:=by
  unfold fee
@@ -435,152 +435,150 @@ theorem fee_s3_z115 : fee 0 12 115 0x900000000000000000001:=by
  unfold fee
  rw [no_bits 12 115 (by decide)]
  norm_num
-theorem fee_s4_0 : fee 3 2512 775120 0x800000000000000006049000000000000000000000:=by
+theorem fee_s4_0 : fee 6 6384 629103 0x800000000000000026de1000000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 2512 775119 3203800 4084 1733 33 (checker _ _ _ _ _ _ _ MatchCheck.s4_0)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 6384 629102 787053 4069 471 33 (checker _ _ _ _ _ _ _ MatchCheck.s4_0)) _).trans ?_
  norm_num
-theorem fee_s4_1 : fee 7 617 2512 0x1000000000000000005cf110000000000000000000:=by
+theorem fee_s4_1 : fee 9 1902 6384 0x100000000000000003733440000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 7 617 2511 33443 3635 49 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_1)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 1902 6383 20830 3746 51 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_1)) _).trans ?_
  norm_num
-theorem fee_s4_2 : fee 8 465 617 0x10000000000000000034ca10000000000000000000:=by
+theorem fee_s4_2 : fee 9 1080 1902 0x1000000000000000011cc400000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 8 465 616 11103 3158 38 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_2)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 9 1080 1901 11730 3491 44 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_2)) _).trans ?_
  norm_num
-theorem fee_s4_3 : fee 4 111 465 0x100000000000000000030210000000000000000000:=by
+theorem fee_s4_3 : fee 4 156 1080 0x10000000000000000005f100000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 111 464 64270 3518 64 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_3)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 4 156 1079 91286 3702 95 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_3)) _).trans ?_
  norm_num
-theorem fee_s4_4 : fee 4 67 111 0x100000000000000000011890000000000000000000:=by
+theorem fee_s4_4 : fee 4 75 156 0x100000000000000000015f90000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 4 67 110 37683 3036 51 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_4)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 4 75 155 42568 3171 65 36 (checker _ _ _ _ _ _ _ MatchCheck.s4_4)) _).trans ?_
  norm_num
-theorem fee_s4_z75 : fee 0 22 67 0x1e40000000000000000001:=by
+theorem fee_s4_z75 : fee 0 33 75 0x4410000000000000000001:=by
  unfold fee
- rw [no_bits 22 67 (by decide)]
+ rw [no_bits 33 75 (by decide)]
  norm_num
-theorem fee_s4_z1085 : fee 0 22 465 0x1e40000000000000000001:=by
+theorem fee_s4_z1080 : fee 0 33 1080 0x4410000000000000000001:=by
  unfold fee
- rw [no_bits 22 465 (by decide)]
+ rw [no_bits 33 1080 (by decide)]
  norm_num
-theorem fee_s4_z157 : fee 0 22 111 0x1e40000000000000000001:=by
+theorem fee_s4_z156 : fee 0 33 156 0x4410000000000000000001:=by
  unfold fee
- rw [no_bits 22 111 (by decide)]
+ rw [no_bits 33 156 (by decide)]
  norm_num
-def s0 : Shp := .tip 7
-theorem s0_ok : Priced s0 0:=leaf 7
-def s1 : Shp := .join 0 45 s0 s0
-theorem s1_ok : Priced s1 0x310000000000000000001 :=
- join s0_ok s0_ok fee_s0_z63 rfl rfl (by decide) (by decide) (by decide)
-def s2 : Shp := .join 3 60 s1 s1
-theorem s2_ok : Priced s2 0x100000000000000000084b0000000000000000002 :=
+def s0 : Shp := .tip 9
+theorem s0_ok : Priced s0 0:=leaf 9
+def s1 : Shp := .join 0 76 s0 s0
+theorem s1_ok : Priced s1 0x510000000000000000001 :=
+ join s0_ok s0_ok fee_s0_z76 rfl rfl (by decide) (by decide) (by decide)
+def s2 : Shp := .join 4 155 s1 s1
+theorem s2_ok : Priced s2 0x10000000000000000017320000000000000000002 :=
  join s1_ok s1_ok fee_s0_6 rfl rfl (by decide) (by decide) (by decide)
-def s3 : Shp := .join 4 70 s2 s2
-theorem s3_ok : Priced s3 0x3000000000000000001ea60000000000000000004 :=
+def s3 : Shp := .join 6 207 s2 s2
+theorem s3_ok : Priced s3 0x3000000000000000008c3d0000000000000000004 :=
  join s2_ok s2_ok fee_s0_5 rfl rfl (by decide) (by decide) (by decide)
-def s4 : Shp := .join 4 121 s3 s3
-theorem s4_ok : Priced s4 0x70000000000000000050700000000000000000008 :=
+def s4 : Shp := .join 6 435 s3 s3
+theorem s4_ok : Priced s4 0x700000000000000001bfdb0000000000000000008 :=
  join s3_ok s3_ok fee_s0_4 rfl rfl (by decide) (by decide) (by decide)
-def s5 : Shp := .join 5 246 s4 s4
-theorem s5_ok : Priced s5 0xf00000000000000000da110000000000000000010 :=
+def s5 : Shp := .join 7 1141 s4 s4
+theorem s5_ok : Priced s5 0xf0000000000000000662df0000000000000000010 :=
  join s4_ok s4_ok fee_s0_3 rfl rfl (by decide) (by decide) (by decide)
-def s6 : Shp := .join 6 659 s5 s5
-theorem s6_ok : Priced s6 0x1f00000000000000002a0860000000000000000020 :=
+def s6 : Shp := .join 9 2126 s5 s5
+theorem s6_ok : Priced s6 0x1f00000000000000020a3370000000000000000020 :=
  join s5_ok s5_ok fee_s0_2 rfl rfl (by decide) (by decide) (by decide)
-def s7 : Shp := .join 7 2870 s6 s6
-theorem s7_ok : Priced s7 0x3f0000000000000000be1750000000000000000040 :=
+def s7 : Shp := .join 9 8029 s6 s6
+theorem s7_ok : Priced s7 0x3f000000000000000863e320000000000000000040 :=
  join s6_ok s6_ok fee_s0_1 rfl rfl (by decide) (by decide) (by decide)
-def s8 : Shp := .join 3 1011686 s7 s7
-theorem s8_ok : Priced s8 0x7f00000000000000095724e0000000000000000080 :=
+def s8 : Shp := .join 6 996729 s7 s7
+theorem s8_ok : Priced s8 0x7f000000000000004e4242d0000000000000000080 :=
  join s7_ok s7_ok fee_s0_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_0 : shape (Frozen.htShape 0)=s8:=by rfl
-theorem price_0 : Priced (shape (Frozen.htShape 0)) 0x7f00000000000000095724e0000000000000000080:=by
+theorem price_0 : Priced (shape (Frozen.htShape 0)) 0x7f000000000000004e4242d0000000000000000080:=by
  rw [exact_0]
  exact s8_ok
 theorem ideal_0 : fail (Frozen.htShape 0) ≤ 1/2^33 :=
  bound price_0 (by norm_num)
-def s68 : Shp := .tip 8
-theorem s68_ok : Priced s68 0:=leaf 8
-def s9 : Shp := .join 0 54 s68 s68
-theorem s9_ok : Priced s9 0x400000000000000000001 :=
- join s68_ok s68_ok fee_s1_z59 rfl rfl (by decide) (by decide) (by decide)
-def s10 : Shp := .join 4 38 s9 s9
-theorem s10_ok : Priced s10 0x40000000000000000be40000000000000000002 :=
+def s9 : Shp := .join 0 63 s0 s0
+theorem s9_ok : Priced s9 0x510000000000000000001 :=
+ join s0_ok s0_ok fee_s1_z63 rfl rfl (by decide) (by decide) (by decide)
+def s10 : Shp := .join 4 72 s9 s9
+theorem s10_ok : Priced s10 0x400000000000000010230000000000000000002 :=
  join s9_ok s9_ok fee_s1_7 rfl rfl (by decide) (by decide) (by decide)
-def s11 : Shp := .join 2 50 s10 s10
-theorem s11_ok : Priced s11 0xc0000000000000001d6c0000000000000000004 :=
+def s11 : Shp := .join 4 117 s10 s10
+theorem s11_ok : Priced s11 0xc00000000000000034860000000000000000004 :=
  join s10_ok s10_ok fee_s1_6 rfl rfl (by decide) (by decide) (by decide)
-def s12 : Shp := .join 3 73 s11 s11
-theorem s12_ok : Priced s12 0x1c000000000000000449c0000000000000000008 :=
+def s12 : Shp := .join 5 211 s11 s11
+theorem s12_ok : Priced s12 0x1c0000000000000009e850000000000000000008 :=
  join s11_ok s11_ok fee_s1_5 rfl rfl (by decide) (by decide) (by decide)
-def s13 : Shp := .join 4 124 s12 s12
-theorem s13_ok : Priced s13 0x3c0000000000000009e090000000000000000010 :=
+def s13 : Shp := .join 6 439 s12 s12
+theorem s13_ok : Priced s13 0x3c000000000000001eaf30000000000000000010 :=
  join s12_ok s12_ok fee_s1_4 rfl rfl (by decide) (by decide) (by decide)
-def s14 : Shp := .join 5 252 s13 s13
-theorem s14_ok : Priced s14 0x7c00000000000000178220000000000000000020 :=
+def s14 : Shp := .join 7 1140 s13 s13
+theorem s14_ok : Priced s14 0x7c000000000000006c6b70000000000000000020 :=
  join s13_ok s13_ok fee_s1_3 rfl rfl (by decide) (by decide) (by decide)
-def s15 : Shp := .join 6 678 s14 s14
-theorem s15_ok : Priced s15 0xfc000000000000003e8540000000000000000040 :=
+def s15 : Shp := .join 9 2096 s14 s14
+theorem s15_ok : Priced s15 0xfc00000000000002161fe0000000000000000040 :=
  join s14_ok s14_ok fee_s1_2 rfl rfl (by decide) (by decide) (by decide)
-def s16 : Shp := .join 7 3013 s15 s15
-theorem s16_ok : Priced s16 0x1fc00000000000000ed44c0000000000000000080 :=
+def s16 : Shp := .join 9 7748 s15 s15
+theorem s16_ok : Priced s16 0x1fc000000000000085ccfc0000000000000000080 :=
  join s15_ok s15_ok fee_s1_1 rfl rfl (by decide) (by decide) (by decide)
-def s17 : Shp := .join 0 38 s68 s68
-theorem s17_ok : Priced s17 0x400000000000000000001 :=
- join s68_ok s68_ok fee_s1_z56 rfl rfl (by decide) (by decide) (by decide)
-def s18 : Shp := .join 2 50 s17 s17
-theorem s18_ok : Priced s18 0x400000000000000006240000000000000000002 :=
+def s17 : Shp := .join 0 72 s0 s0
+theorem s17_ok : Priced s17 0x510000000000000000001 :=
+ join s0_ok s0_ok fee_s1_z72 rfl rfl (by decide) (by decide) (by decide)
+def s18 : Shp := .join 4 117 s17 s17
+theorem s18_ok : Priced s18 0x400000000000000014e20000000000000000002 :=
  join s17_ok s17_ok fee_s1_6 rfl rfl (by decide) (by decide) (by decide)
-def s19 : Shp := .join 3 73 s18 s18
-theorem s19_ok : Priced s19 0xc000000000000000160c0000000000000000004 :=
+def s19 : Shp := .join 5 211 s18 s18
+theorem s19_ok : Priced s19 0xc0000000000000005f3d0000000000000000004 :=
  join s18_ok s18_ok fee_s1_5 rfl rfl (by decide) (by decide) (by decide)
-def s20 : Shp := .join 4 124 s19 s19
-theorem s20_ok : Priced s20 0x1c00000000000000040e90000000000000000008 :=
+def s20 : Shp := .join 6 439 s19 s19
+theorem s20_ok : Priced s20 0x1c0000000000000016c630000000000000000008 :=
  join s19_ok s19_ok fee_s1_4 rfl rfl (by decide) (by decide) (by decide)
-def s21 : Shp := .join 5 252 s13 s20
-theorem s21_ok : Priced s21 0x5c0000000000000011b020000000000000000018 :=
+def s21 : Shp := .join 7 1140 s13 s20
+theorem s21_ok : Priced s21 0x5c00000000000000648270000000000000000018 :=
  join s13_ok s20_ok fee_s1_3 rfl rfl (by decide) (by decide) (by decide)
-def s22 : Shp := .join 6 678 s14 s21
-theorem s22_ok : Priced s22 0xdc0000000000000038b340000000000000000038 :=
+def s22 : Shp := .join 9 2096 s14 s21
+theorem s22_ok : Priced s22 0xdc000000000000020e36e0000000000000000038 :=
  join s14_ok s21_ok fee_s1_2 rfl rfl (by decide) (by decide) (by decide)
-def s23 : Shp := .join 7 3013 s15 s22
-theorem s23_ok : Priced s23 0x1dc00000000000000e772c0000000000000000078 :=
+def s23 : Shp := .join 9 7748 s15 s22
+theorem s23_ok : Priced s23 0x1dc0000000000000854e6c0000000000000000078 :=
  join s15_ok s22_ok fee_s1_1 rfl rfl (by decide) (by decide) (by decide)
-def s24 : Shp := .join 3 1114583 s16 s23
-theorem s24_ok : Priced s24 0x3dc0000000000000a7d11100000000000000000f8 :=
+def s24 : Shp := .join 6 927075 s16 s23
+theorem s24_ok : Priced s24 0x3dc00000000000049f1d7800000000000000000f8 :=
  join s16_ok s23_ok fee_s1_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_1 : shape (Frozen.htShape 1)=s24:=by rfl
-theorem price_1 : Priced (shape (Frozen.htShape 1)) 0x3dc0000000000000a7d11100000000000000000f8:=by
+theorem price_1 : Priced (shape (Frozen.htShape 1)) 0x3dc00000000000049f1d7800000000000000000f8:=by
  rw [exact_1]
  exact s24_ok
 theorem ideal_1 : fail (Frozen.htShape 1) ≤ 1/2^38 :=
  bound price_1 (by norm_num)
-def s25 : Shp := .join 0 60 s68 s68
-theorem s25_ok : Priced s25 0x400000000000000000001 :=
- join s68_ok s68_ok fee_s2_z74 rfl rfl (by decide) (by decide) (by decide)
-def s26 : Shp := .join 4 52 s25 s25
-theorem s26_ok : Priced s26 0x2000000000000000e900000000000000000002 :=
+def s25 : Shp := .join 0 77 s0 s0
+theorem s25_ok : Priced s25 0x510000000000000000001 :=
+ join s0_ok s0_ok fee_s2_z77 rfl rfl (by decide) (by decide) (by decide)
+def s26 : Shp := .join 4 132 s25 s25
+theorem s26_ok : Priced s26 0x20000000000000017cb0000000000000000002 :=
  join s25_ok s25_ok fee_s2_6 rfl rfl (by decide) (by decide) (by decide)
-def s27 : Shp := .join 3 76 s26 s26
-theorem s27_ok : Priced s27 0x60000000000000027b00000000000000000004 :=
+def s27 : Shp := .join 5 280 s26 s26
+theorem s27_ok : Priced s27 0x60000000000000073a60000000000000000004 :=
  join s26_ok s26_ok fee_s2_5 rfl rfl (by decide) (by decide) (by decide)
-def s28 : Shp := .join 4 129 s27 s27
-theorem s28_ok : Priced s28 0xe0000000000000065f00000000000000000008 :=
+def s28 : Shp := .join 7 378 s27 s27
+theorem s28_ok : Priced s28 0xe00000000000002198c0000000000000000008 :=
  join s27_ok s27_ok fee_s2_4 rfl rfl (by decide) (by decide) (by decide)
-def s29 : Shp := .join 5 265 s28 s28
-theorem s29_ok : Priced s29 0x1e000000000000010ce10000000000000000010 :=
+def s29 : Shp := .join 7 792 s28 s28
+theorem s29_ok : Priced s29 0x1e00000000000006613c0000000000000000010 :=
  join s28_ok s28_ok fee_s2_3 rfl rfl (by decide) (by decide) (by decide)
-def s30 : Shp := .join 6 749 s29 s29
-theorem s30_ok : Priced s30 0x3e000000000000032c130000000000000000020 :=
+def s30 : Shp := .join 8 1981 s29 s29
+theorem s30_ok : Priced s30 0x3e0000000000001654b80000000000000000020 :=
  join s29_ok s29_ok fee_s2_2 rfl rfl (by decide) (by decide) (by decide)
-def s31 : Shp := .join 7 3714 s30 s30
-theorem s31_ok : Priced s31 0x7e0000000000000ee78f0000000000000000040 :=
+def s31 : Shp := .join 9 6844 s30 s30
+theorem s31_ok : Priced s31 0x7e000000000000688af90000000000000000040 :=
  join s30_ok s30_ok fee_s2_1 rfl rfl (by decide) (by decide) (by decide)
-def s32 : Shp := .join 3 1697973 s31 s31
-theorem s32_ok : Priced s32 0xfe000000000000f049220000000000000000080 :=
+def s32 : Shp := .join 5 1447367 s31 s31
+theorem s32_ok : Priced s32 0xfe0000000000039bd0020000000000000000080 :=
  join s31_ok s31_ok fee_s2_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_2 : shape (Frozen.htShape 2)=s32:=by rfl
-theorem price_2 : Priced (shape (Frozen.htShape 2)) 0xfe000000000000f049220000000000000000080:=by
+theorem price_2 : Priced (shape (Frozen.htShape 2)) 0xfe0000000000039bd0020000000000000000080:=by
  rw [exact_2]
  exact s32_ok
 theorem ideal_2 : fail (Frozen.htShape 2) ≤ 1/2^44 :=
@@ -645,67 +643,67 @@ theorem exact_3 : shape (Frozen.htShape 3)=s51:=by rfl
 theorem price_3 : Priced (shape (Frozen.htShape 3)) 0x384e9750066000000000000067:=by
  rw [exact_3]
  exact s51_ok
-def s52 : Shp := .tip 22
-theorem s52_ok : Priced s52 0:=leaf 22
-def s53 : Shp := .join 0 465 s52 s52
-theorem s53_ok : Priced s53 0x1e40000000000000000001 :=
- join s52_ok s52_ok fee_s4_z1085 rfl rfl (by decide) (by decide) (by decide)
-def s54 : Shp := .join 8 617 s53 s53
-theorem s54_ok : Priced s54 0x100000000000000000350690000000000000000002 :=
+def s52 : Shp := .tip 33
+theorem s52_ok : Priced s52 0:=leaf 33
+def s53 : Shp := .join 0 1080 s52 s52
+theorem s53_ok : Priced s53 0x4410000000000000000001 :=
+ join s52_ok s52_ok fee_s4_z1080 rfl rfl (by decide) (by decide) (by decide)
+def s54 : Shp := .join 9 1902 s53 s53
+theorem s54_ok : Priced s54 0x1000000000000000011d4c20000000000000000002 :=
  join s53_ok s53_ok fee_s4_2 rfl rfl (by decide) (by decide) (by decide)
-def s55 : Shp := .join 7 2512 s54 s54
-theorem s55_ok : Priced s55 0x300000000000000000c6fe30000000000000000004 :=
+def s55 : Shp := .join 9 6384 s54 s54
+theorem s55_ok : Priced s55 0x300000000000000005adcc80000000000000000004 :=
  join s54_ok s54_ok fee_s4_1 rfl rfl (by decide) (by decide) (by decide)
-def s56 : Shp := .join 3 775120 s55 s55
-theorem s56_ok : Priced s56 0xe00000000000000007928c60000000000000000008 :=
+def s56 : Shp := .join 6 629103 s55 s55
+theorem s56_ok : Priced s56 0xe0000000000000003239a900000000000000000008 :=
  join s55_ok s55_ok fee_s4_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_4 : shape (Frozen.ownerShape 4)=s56:=by rfl
-theorem price_4 : Priced (shape (Frozen.ownerShape 4)) 0xe00000000000000007928c60000000000000000008:=by
+theorem price_4 : Priced (shape (Frozen.ownerShape 4)) 0xe0000000000000003239a900000000000000000008:=by
  rw [exact_4]
  exact s56_ok
 theorem ideal_4 : fail (Frozen.ownerShape 4) ≤ 1/2^32 :=
  bound price_4 (by norm_num)
-def s57 : Shp := .join 0 111 s52 s52
-theorem s57_ok : Priced s57 0x1e40000000000000000001 :=
- join s52_ok s52_ok fee_s4_z157 rfl rfl (by decide) (by decide) (by decide)
-def s58 : Shp := .join 4 465 s57 s57
-theorem s58_ok : Priced s58 0x100000000000000000033e90000000000000000002 :=
+def s57 : Shp := .join 0 156 s52 s52
+theorem s57_ok : Priced s57 0x4410000000000000000001 :=
+ join s52_ok s52_ok fee_s4_z156 rfl rfl (by decide) (by decide) (by decide)
+def s58 : Shp := .join 4 1080 s57 s57
+theorem s58_ok : Priced s58 0x100000000000000000067920000000000000000002 :=
  join s57_ok s57_ok fee_s4_3 rfl rfl (by decide) (by decide) (by decide)
-def s59 : Shp := .join 8 617 s58 s58
-theorem s59_ok : Priced s59 0x3000000000000000003b4730000000000000000004 :=
+def s59 : Shp := .join 9 1902 s58 s58
+theorem s59_ok : Priced s59 0x30000000000000000129b640000000000000000004 :=
  join s58_ok s58_ok fee_s4_2 rfl rfl (by decide) (by decide) (by decide)
-def s60 : Shp := .join 7 2512 s59 s59
-theorem s60_ok : Priced s60 0x700000000000000000d37f70000000000000000008 :=
+def s60 : Shp := .join 9 6384 s59 s59
+theorem s60_ok : Priced s60 0x700000000000000005c6a0c0000000000000000008 :=
  join s59_ok s59_ok fee_s4_1 rfl rfl (by decide) (by decide) (by decide)
-def s61 : Shp := .join 3 775120 s60 s60
-theorem s61_ok : Priced s61 0x1600000000000000007ab8ee0000000000000000010 :=
+def s61 : Shp := .join 6 629103 s60 s60
+theorem s61_ok : Priced s61 0x16000000000000000326b5180000000000000000010 :=
  join s60_ok s60_ok fee_s4_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_5 : shape (Frozen.ownerShape 5)=s61:=by rfl
-theorem price_5 : Priced (shape (Frozen.ownerShape 5)) 0x1600000000000000007ab8ee0000000000000000010:=by
+theorem price_5 : Priced (shape (Frozen.ownerShape 5)) 0x16000000000000000326b5180000000000000000010:=by
  rw [exact_5]
  exact s61_ok
 theorem ideal_5 : fail (Frozen.ownerShape 5) ≤ 1/2^31 :=
  bound price_5 (by norm_num)
-def s62 : Shp := .join 0 67 s52 s52
-theorem s62_ok : Priced s62 0x1e40000000000000000001 :=
+def s62 : Shp := .join 0 75 s52 s52
+theorem s62_ok : Priced s62 0x4410000000000000000001 :=
  join s52_ok s52_ok fee_s4_z75 rfl rfl (by decide) (by decide) (by decide)
-def s63 : Shp := .join 4 111 s62 s62
-theorem s63_ok : Priced s63 0x100000000000000000015510000000000000000002 :=
+def s63 : Shp := .join 4 156 s62 s62
+theorem s63_ok : Priced s63 0x10000000000000000001e7b0000000000000000002 :=
  join s62_ok s62_ok fee_s4_4 rfl rfl (by decide) (by decide) (by decide)
-def s64 : Shp := .join 4 465 s63 s63
-theorem s64_ok : Priced s64 0x30000000000000000005ac30000000000000000004 :=
+def s64 : Shp := .join 4 1080 s63 s63
+theorem s64_ok : Priced s64 0x30000000000000000009c060000000000000000004 :=
  join s63_ok s63_ok fee_s4_3 rfl rfl (by decide) (by decide) (by decide)
-def s65 : Shp := .join 8 617 s64 s64
-theorem s65_ok : Priced s65 0x700000000000000000402270000000000000000008 :=
+def s65 : Shp := .join 9 1902 s64 s64
+theorem s65_ok : Priced s65 0x7000000000000000013044c0000000000000000008 :=
  join s64_ok s64_ok fee_s4_2 rfl rfl (by decide) (by decide) (by decide)
-def s66 : Shp := .join 7 2512 s65 s65
-theorem s66_ok : Priced s66 0xf00000000000000000dd35f0000000000000000010 :=
+def s66 : Shp := .join 9 6384 s65 s65
+theorem s66_ok : Priced s66 0xf00000000000000005d3bdc0000000000000000010 :=
  join s65_ok s65_ok fee_s4_1 rfl rfl (by decide) (by decide) (by decide)
-def s67 : Shp := .join 3 775120 s66 s66
-theorem s67_ok : Priced s67 0x2600000000000000007befbe0000000000000000020 :=
+def s67 : Shp := .join 6 629103 s66 s66
+theorem s67_ok : Priced s67 0x2600000000000000032858b80000000000000000020 :=
  join s66_ok s66_ok fee_s4_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_6 : shape (Frozen.ownerShape 6)=s67:=by rfl
-theorem price_6 : Priced (shape (Frozen.ownerShape 6)) 0x2600000000000000007befbe0000000000000000020:=by
+theorem price_6 : Priced (shape (Frozen.ownerShape 6)) 0x2600000000000000032858b80000000000000000020:=by
  rw [exact_6]
  exact s67_ok
 theorem ideal_6 : fail (Frozen.ownerShape 6) ≤ 1/2^30 :=
@@ -765,37 +763,37 @@ noncomputable section
 namespace A156.Virtual
 open A156.Flow A156.Sampling A156.Window
 open ShrincsGolfCandidate.Match
-theorem excess_0 : excess (shape (Frozen.htShape 0))=0x255c9380000000000000000003e10a150d23a00:=by
+theorem excess_0 : excess (shape (Frozen.htShape 0))=0x139090b400000000000000000eef3bea9463ed00:=by
  rw [exact_0]
  decide +kernel
 theorem joint_0 (A : Scan (project 120) residue) :
   pr (fun o : Shp.Orc Node Answer (shape (Frozen.htShape 0)) => ¬ Ready A (shape (Frozen.htShape 0)) o) ≤ 1/2^33 :=
  ready_dyadic A price_0 excess_0 (by norm_num)
-theorem excess_1 : excess (shape (Frozen.htShape 1))=0x29f44440000000000000000004b5b52c5232100:=by
+theorem excess_1 : excess (shape (Frozen.htShape 1))=0x127c75e000000000000000000cf72df4057da800:=by
  rw [exact_1]
  decide +kernel
 theorem joint_1 (A : Scan (project 120) residue) :
   pr (fun o : Shp.Orc Node Answer (shape (Frozen.htShape 1)) => ¬ Ready A (shape (Frozen.htShape 1)) o) ≤ 1/2^38 :=
  ready_dyadic A price_1 excess_1 (by norm_num)
-theorem excess_2 : excess (shape (Frozen.htShape 2))=0x3c12488000000000000000000ada4719238be00:=by
+theorem excess_2 : excess (shape (Frozen.htShape 2))=0xe6f4008000000000000000007e924066e74e200:=by
  rw [exact_2]
  decide +kernel
 theorem joint_2 (A : Scan (project 120) residue) :
   pr (fun o : Shp.Orc Node Answer (shape (Frozen.htShape 2)) => ¬ Ready A (shape (Frozen.htShape 2)) o) ≤ 1/2^44 :=
  ready_dyadic A price_2 excess_2 (by norm_num)
-theorem excess_4 : excess (shape (Frozen.ownerShape 4))=0x1e4a31800000000000000000024a5dc128bc600:=by
+theorem excess_4 : excess (shape (Frozen.ownerShape 4))=0xc8e6a40000000000000000006036e9122582800:=by
  rw [exact_4]
  decide +kernel
 theorem joint_4 (A : Scan (project 120) residue) :
   pr (fun o : Shp.Orc Node Answer (shape (Frozen.ownerShape 4)) => ¬ Ready A (shape (Frozen.ownerShape 4)) o) ≤ 1/2^32 :=
  ready_dyadic A price_4 excess_4 (by norm_num)
-theorem excess_5 : excess (shape (Frozen.ownerShape 5))=0x1eae3b800000000000000000024a62492464e00:=by
+theorem excess_5 : excess (shape (Frozen.ownerShape 5))=0xc9ad460000000000000000006036fac1a243000:=by
  rw [exact_5]
  decide +kernel
 theorem joint_5 (A : Scan (project 120) residue) :
   pr (fun o : Shp.Orc Node Answer (shape (Frozen.ownerShape 5)) => ¬ Ready A (shape (Frozen.ownerShape 5)) o) ≤ 1/2^31 :=
  ready_dyadic A price_5 excess_5 (by norm_num)
-theorem excess_6 : excess (shape (Frozen.ownerShape 6))=0x1efbef800000000000000000024a638032c5e00:=by
+theorem excess_6 : excess (shape (Frozen.ownerShape 6))=0xca162e0000000000000000006036fcb686f5000:=by
  rw [exact_6]
  decide +kernel
 theorem joint_6 (A : Scan (project 120) residue) :
@@ -1322,12 +1320,12 @@ namespace A156.Tilt
 private def dS4 (a w m:Nat):Nat→Nat→List Nat|0,_=>[a]|n+1,b=>match (a+(b&&&m))+1 with|0=>[a]|a'+1=>match (b>>>w)+1 with|0=>[a]|b'+1=>a::dS4 a' w m n b'
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
 open Shp
-def v43:List ℕ:=dS4 0x10000635e2200e65e 46 0x3fffffffffff 432 0x31b0aad117e50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c284b13bc40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c25e1e1f740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c2378b0a9800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c210f7fd400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b07a993dd8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c1c3d1f900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c19d3f0218000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c176ac12b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b054064ab10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c129864a500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c102f371600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c0dc609fec000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b02d73757c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c08f3b136c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c068a8587000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c04215a4ec0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b006e0be39000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bff4f05454000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bfce5db748000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bfa7cb21b400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031afe04e24e80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bf5aa60d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bf34138de40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bf0d811640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031afb9bba98700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bec05c3d7800000000000000000000000000000000000000000000000000000000000000000000000000000000c6be99c9dc4800000000000000000000000000000000000000000000000000000000000000000000000000000000c6be733782980000000000000000000000000000000000000000000000000000000000000000000031af93294c1a000000000000000000000000000000000000000000000000000000000000000000000c6be2612e5ac000000000000000000000000000000000000000000000000000000000c6bdff80a274000000000000000000000000000000000000000000000000000000000c6bdd8ee66b000000000000000000000000000000000000000000000031af6c970c9d0000000000000000000000000000000000000000000000c6bd8bca05ac0000000000000000000000000000000000c6bd6537e0600000000000000000000000000000000000c6bd3ea5c294000000000000000000000031af4604eb1100000000000000000000000c6bcf1819d6c00000000000c6bccaef961800000000000c6bca45d963f1af1f72e777
-theorem c43 : lev 0x1000031af0c2a2293 0 22 t0 t0 v43=true:=by rw [← ShrincsGolfCandidate.Match.Cost.Folded.same]; decide +kernel
-def v44:List ℕ:=dS4 0x1000b17f0b70ae899 51 0x7ffffffffffff 505 0x68bb2b4d3de30d293e57d247a1a54147094e1c347f0fb038b48687e45f37a350c5a25589a08211623ad138598229647f18820044fe490301a80899693e8c21811211d48be8582230d467de1604451720bb6430883b6de0c1c21101b4c4fedd822081aeb78e88448883927fe307cb2ae0c5ec8118ec456a067422d2e0aecc7f045446288063808a2e78b02ba0113369767b4a822a3d342fbd284686d226d10c08f1c414e53901222dc79602fc24a25a7645cd0499c17a0553d087dbee510e0c12a7ae16fae40252aa54e8c4184a42579cad3a093b154a8a202126039350e3fc24a6c4de3a6f048e3ce2798db09168401c0c36121d4f5db6908241180a3621e8482a5625385f08146cb3c0bb812282f026fd64243c5010b3848482f4c186d6f0911d602398ae126a68456927424d3261134d7849337fd4d9450916ad2ea03101236e8b86174024d52c2fa7f704b099cd93d3408b8c00befa341369f52e3e45c271b9f2bb7da04e463314507209cedea243638138aee6b14a3827017476d4a784da87bb8e61d09aa9af493c6613436ac828cc422c5db30cceb04d66bd0a0d78099bba804fd0c1331417090b6c262ae58d803484c47e5f30fda097fa63aa2d4a12fe0e22e583825e56e70037f04d0f979bae0c09b40f4f89df811a72e9d959b426c26409dca384d4e4f576e6b09c5852a3bb9c13e46cc1e6374285de1f010d4051a1403b09560a451e8778494149c8cfdb31d42935cab4871184b33a8c07e120a5d38310560a14a317afb7c1028ff43bcd4da051b7010a101c0a25df1703b7614437c48e5a44284ebe85ea8b0508aef22daa108f49a06053141456929c23e1c2887c071afb6050cfd695c9bd0a454474cf8a2149cde2c8d8a42902b28b3da20522e50c84a970a759d42347b013512aa89dc382b8b84def0cb857b4f607c7780af82dbcdcdbe0af9a97b785e015f2ca554fba82bcc5f0ca6560576029a3113a0ae3e365c520415c0adf3c32e82b74cdf20a4f056a43bdffda20acc2150853881587704f24c602af825b93c24043de0c3b647a0ae26bdf5238415af645784c682b371b51a1fb05621b00254200ac4b39561fd0157bd91a4e3a02adbe24aa92c055855afdd5100aaad630d5090155161b607f982aa8b6c99ac80552fd0c45da60aa23c3b689c4153e21ec6c2882a7dcfd30df105648d0990516091683d025d14160ac113670782bd69a55a1ab0574046c418b20ae408e262dd015eba4d831b182c452c31ddd30594c582637f20b400a6a2527c16a8407fedee82d9318e3fc1b05badb16e83720b847523a155c1715db61596a82e39c188980305c797ce9ed54099f3e7345cc41762e446ea9202ec0a66ba84f05d3ac1fa30fc0b9d6f92318e4172706bcf78402e267c709a2105bffc038b99c0b769661ef44016ea30863bc882db2c6cb41d205b268c692bd20b5da90792e5c16ae207c04b402d449823c16e04556d6ee16c20b83c650a2b7416f80a26478e82dccfa99672505b5d196d31f60b64eee33055c16be6ab527a902d68ac9b44fa05aad769c66260b57681dc508416fbaf6d040502e705bb984f505ccdb1da2c8c0b9c53b67746c17634259853182f327f21b33404df088b68fc40c2d5f74da6241882af54011083134147bcb25062aa733fa95a0c5a0d571a99818b75a5e74a9831699424facb062b6b04300ea0c514ec080bac189496994cb4831138de061ef061f815f37ba60c363d0bc6298142ee25ec05b0315086146b1e06237d2aa45800c3afd60da860185ffdbb3251830989468b2ec060e9e71723060c154a162767c181d7283a0ad030319775ff0d06038bc0bb3cc0c027a94ff14017fd6624052f82711858e6c9106169f8dfe4c40c25a811e7f20183ecb26113f030b1c523fff90628a4456de580c6430348fa3c18beeb97e757831c6d4f32aad0647e41c923180cade6401a6a41993bda76b7e83380df09e5e40678ff02edb700ad067fc4dd841a78349cc3bc034eb5b07c62f069b50564f5f00d303589600e81a4fee8f20328347a8859e267068a41bce86ce0d0a35448aa5019ffbe3cdc56033d7cc1a32e506763a868b74a0a8852f503b301a2c721ba32c8342176dac393067e0ddc1a09c0cf1809fa7e9c19d08313597a83381b5cb8319066cde34c428e0cd4403b4a734199f693aab9703330bb2ab2f10664b7162b2680abd0ab5e5bb819ff0dbba8f5834d9c1480ef906bc679b813180d92f57c138f01b59214c95c60370f139e1adb06eb7bac3c78e0de586d9693901bde1622fc57837cfa64c9b1505d8c6c4b37000e2d7ea69f2201c415100dc950384bce64f6a707025da382db00df6a50997dd81bd1c1b6e8098376f9da7bf9b06e7dddeabc2a0dc4b0ef858c81b7550b6fe9882acd3cea4b7a06fe099bb91720deb4b57104f01bb9d47dcb3b0374379f9e21e06e3593481bd00dbe6536628a01b6f19d19734836c8dace1d9106d700a234fe20dab0570b9a7417e78896defb039dedc93f1980749600dc84120ead45f36c9f01d89c423255103b5e8c35881d07726d958b9840eec33a33a5401ddca3562ea10328c9e6c63c3079413fa9a1f20f16a13ebcb901e09a4c0958083bdc62f22f110773c5c119dd40ed7c63e93f781d9238b2cee303aef9e2fa3a6075801298571c0bb53a1d1c1fc1de72d72c11a03b813161c3500769446dfa3100ec941192f5981d7cc1ed540983ad5cfbd2c67075737efb775e0eaf5070720881da3cadaab62834054203706807f6d6dc95d5c1001dbec1ff0c201a709e34b88404d684cc3400809d6589322c100ed722867a4200c22fbb4ae040092c29996406c87fc966fa2102f3667f8df02029f625f7c103ff24e43e33b07f4170454bc80fdd03d0d6ef81f978cab987d03ef313c0b1c60668282760962100102d5904181fe7766e6c7283f8bd635e62a07e9e10696dca0fc7295e29fa41f7a9480163683f5efb289fd506f4ecd57c78e10f10f46628d0224536dc473b044d39b7aa67d08a17022d06be11429b8ed3a742277b5edd608044cb8bf8dcc5077432d3fd19811699c515e8dc2294bbaa81ef844c4990d37620890cf6d1111e110991399327021e7f82b5cbb043a5c3ac2e6306f090cdb9274113a8946bd4b0223d5a43ea820445fcfc29cd50882e4567fc421104c560503582286adc3996f04637a77b749c07e5538052a2012b556d8bc5f82585984f429804ad083a3031509532c993e784129b4f3b1fc8c21009de0397984ad4ce26fb0a094cfa9b101461275200eedb8c24bf1868568a0493088610f5e09193373f021c0fa61e62a23b424f97e970af6049837fdf9b10092c9f916837e1243da127b75824c3a4429714842a590248bb409a83ebc3288c13e97bcb5bb2428376abf62940508918b244ee0a09258aa2b781403b2398abb02442e488c89785071773eaf060a01527a25a6213dade3d92948279c5ee2682684eb4390d1949089ee4ee6988413f15df705f1c27c79a2e554504f20b4abe44409fbddcc65f8012b77ca0d891829e4c590bcff0548aa19853290add5369f086a15d78133cba5428453f2f5cc9857a7ab63aacd0ae075d32cf4a159caeb5200402aea5aeeead284e07faf7e29f0acae05135cb2157ca8df7a26c2ac85b7ecd368553c09d03d4209db81e95b3c615ff5a583b9442ccfd85aec3105b0def004bf70b9e4a552ca86160bd451a1e0c2fb6c414c47785eb0411a77360bc0e3f6334a21763fe722a8642b79d39265c285da3cf794b660ba7748e6f1f4173a7ea6acc802b758b3db7e505f7974e28f590c2ea0170b27a18c4e4182d24c2fbd883f6eba066bc36de73c40cf69ad56945819b623d37d37030dbb317d1ff8665b7608013e0cb5da5a9344a194d39beb03c830026539774a065f2d6ac879c0cfa9ee10b7181a91aa4936ea83425d0c6c5cd86e3615afa00b0e16d04f2768e1b127df775a9038577a7b97e506fd2d4e7ca3d0de60e5f07db81abe1a96d895437dfe72f65838723f0d233e850e18598aa10b01df8b6f0e6ea03c6a03a5c7d9877a6517288a10f8be26b6f4ac1ec9cda089db43bedeeb38a8587a4a06cff9ae0efaf787ce4461f9f9eccad85840d9c6719b0f0800cea37b21c10bbc4d9b815c22238e57f6218430c714b1c82887dac52099a510a28b30e86e822d6e115ada4847aa1675e1a408fdd6ab84e98127a653db474a24e00f5bd40544be23e1066000956630389d691316e7697568027367fe31acd45131b698740f8a3476103a37d14c51ce29794429e3ce310962c55be1dcc9be30b0dff1b138d716d168a5fd52c2df6a3d89f7d05c7a7d7637808bfa2aeda559118af64214c7243377a00df83c86840bdf63a488d331b95f60751c0213cda09fe3a6a42b50e10c76f2bb66f6168f245c46373a02088d5dbef4844416c6e6a6a188c43c4e02a4d12f3b6556de3c27f7492cff00a5547d08819f40ba021757663a99ca578c40ab839b2ecef7a488879e3335035e957465cd2764f4b0331fca2efb
-theorem c44 : lev 0x1000031af0c2a2293 8 465 (full 200 v43) (full 200 v43) v44=true:=by rw [← ShrincsGolfCandidate.Match.Cost.Folded.same]; decide +kernel
-def v45:List ℕ:=dS4 0x10044dd70fcaa602a 53 0x1fffffffffffff 813 0xe4619e94931c073302f2b42e203976c2e864aa41cf3d4c653dfa0e92692232eca07457f0afc95783aa598915b9f41d9706a3585a60eb50fcf7bbda06d1208fb9f06037248f9ed851c1b678d36b4ca40dc4838c7330506eb9616a8ba103748fa4cfa2dc1bea1cf44bdc60e0a528557936070037ea18c038384c6c61ac8d41c53510ebdcd80e1a9d6f83a8a072569c5b06a4838f99a1283d5c1c74545c30ad60e62b9003c6390726fde86228f838e9c8e0f40041a4eb15f143400d0c6868239a506907c581f0db034689667af09019f1f3730d5440d243ab7565d80686827cb5a5f834aa91b9b873c1a445ac2ba53a0d327af683d2f06ae8f8d5bfff8353e7f8a3e9701ab54e574ae940d7e20a830d6906b99253026ec0363b2efcdbcf81b370e0fc468e0d6f14640f79c06dcd5a32afbb836a6527166bdc18b706d61ccfc0c730933e0027062d563dc2f9a83216779c8b19c18d5544c5596e0c8d6b618747a064b96dab536d8323dcd6541f0419a22e7e811240cc33367e357b067c8d2d9e2df833964161dc21819fb99f17cddc0d1068523e6ef0682f1cd5044e8344c399c599a81a40bd25c01c80d3c15924bd30069da5b307f6e834d1fc0af1cd41a821b76d2fba0d21863b2f264069f52162a47e82ef0619eeb54c1768aec23d7e40bdfb57154f3705f0a59efecae02fda39003245017c8f1ad6c0160c0220379c89005f2686870865030621b3363e2417f84056ffcf80c1f6eb47cf8505f668812255e830a3517b8e6bc1852deca58a8a0c31833feb1a606239aa7b9efa030c9b1d15e0e8189ec7e910a700c30bc3a38296062bf98fc9c3f8309144ac03c2818d2540e76d120c71099ee28ad063dad2250b378326b2337f780c15f4e23a3fc900b211cd9478ce0587609e562d202c60976030f2016661c4b63ffc0b5e01938424105a5c2dee2e4b02dd9ea6aba28016c3e750a6c000b8d8e9fd9feb05b8ef36da0de82e4a25644997416df70e898f820b77b26070a9a05c2b2472a1a282ee4d335b7060173385da472be0bcfe6853279c05d76fe8d9dd482f7899b2d43fc177dbad447e180be13fb17e2f405cfdb00ccd2782fd820ff6b01817c11cbe8ac460bfd8d6bda1b405f6894e9d7ce83008be2294b08147212ac68ef00a45473ba6a800515030421d440288480bdee5841469179968f900a67aa59f523805259baaac4c3829ca51fc98d7814c1d7e6a08260a79975fbafad053db31820579829fb651493b70152319a7606c60a5d169fb7e2705595250b63c502a82ee156293c1589814e894220aaba6813e072056c4e28905ee02ad719b65ac0415c43bc5e47e40ac00346b12a6055ed5cd441cd02b952764aff501620554594f300b087162e2bf9059c8e30c8b4e02db0179219040170673dd5a69a0ba020f67242a05c8669d3729c02dcf4ebc741dc17288d59caaa00bb2e8c2bee8104d37ef2772e30270f2950f6ebc1344ed0e848fa09c15a8146a4c04e41b552b1a0026e9fc6d44144135eaa6b6032e096c4cc381cdc04d898091a783826cdaa5c45f8413667561e467a09bd7d6e9310b04e1c3815d00b02713c6088ebcc139b9a399e23609d4b1f92cd1104ce82ccb462b8278108699791413c5da8db9aea09e6bc33a29be04f4f2bcd5f62027df0e6b2789c13f38acf566b609fb8c178800d0501407c95b210281350f71935c1386c0104833a0a0c16dfdbdae050bc035888258287ed43dd7f90144c6d9e79f780a2d967ed81cf051ee103ecd2282920cb2a454e414a2837796ace0a183c5bd70f3053af17e300d4029f7289883e78150f82014cc5e0a94b1ef06cec0441c1b8a73360221b439dcc03c112b80e7ebff20893b9b5d5ab8042aa367437b302283eed55e958114d80cb9b1fc08a915b88c4ce04578c4382d8b022e1b67a23cbc11782cdd8ab3e08c92f3d5410604649de6da11602361fb2d605a011aa9e00dd50e089e3d7fadcd504752da016793023d8ccfcfb3f811de81315c00808f615ef020a6047a900aa2ec48240427aa4411411fe2d1fa720809090f13ea296047fc9caf9e34822c0ed0c912401202c87443be00908999c397770481c1e2089ef824479a22e4754121e5f289ce7c09205dc427591048f6a5a9badc824b3b5e29fdc811b4f5097cfc80943cbe0cb84304a2df3b371580252816cecf4fc12972cbe66188094b55110277a04ae828286cb38257afef18c41812e13517944f609167c9efac0104c5e45b40d7d8262f3afe49274130e518a89e200992c6d0cfe8e04ca332fe33e9026963ba62b7640e81dc476996a074bfa1995a6e03ab32bb1e2c481be7c6e1ea2640edcef4f97e120772be412d6c303be6ee038ba081e0b7a49c296c0f0c6cbc859da07894ab78a61603c70c24aff4501e51d5bf5a6f40f2b829ad6a12079a1dc8203f003a011ba1ca1301ed273eebe2600f6868512890607aefd41fd6d603d5a2110b0fe81ebf518d9f4000f65b628172ba07b349bf7b22f03da6c0f7b3c801ef7d1505c8380f878400b9cc00764532fd3f6b03e9f1824e90f81f724528eb2280fbcbc9731dd607ddd2b4ea33703ef9ff32ee8d01fa510881f6f00fd1a28f7f44c07e5d6bfe64e203f47c4cc2efc81dff0398fdd380ffde68e1b79a07f9aa06edca203fec51cff82101fdff6db3b3640fea50962e9ae07fde0afa9d510400a2fae55bf8200a0f5393ea41017bc6ed65480814bc9f008f103d4178a3211c020bde4d6457dc10712b400433608397290ecabf042005aaeda000212cc05d4c6f0109a4d8d2c3c60851b7c9c02c1042d8c4a8830e81fd58b1b6893010f9fa9d63636088628a90d5c70441a4e054323822269805e08e41119d4b0b0758088e13d3fbe28044f8f210094082290089a59e14106bfb2ffeefe08ce8e815ac81046798747983001799f35bcb1d80bd32fb0f3da005ecb3c2299a102f7cf2dddab0017ca00ad3b8a40bea75c3979a605f7f87b2f76902fd4552e2026817f48b33c95340afa73583bcd2060c9a86bb67c0305a177521c4018305706c55480c1900a882172060b00088f49103052a9bbc32981829b837245780c16f054563f4060d276f718440307c45693ef801848edf5382100b2df088b2cbe06263a899eae30313db7041728818a57c5621b780c56975431ddc062d4128aa4ec0317b036b871f018c5e7525a1140c676318e4a8c0635defb1c0b1031c136d3cd39018e9916ab42840b6f9484b83c8064d5b8010d06032564104476c019263baa407f00c9483fa91d9c06494931d83c903245e29645d401924059ebb4cc0c94e849d89d0064cf7f7ba1e2032859638f064816e46e7e2012c0cda925b2bb920670b8d8085e3033a869659000019e79c53119fc0cfe8ae174cb80684dd5f5f97d0345602695be381a42be46938c00d2d8f35969c2069cd03485ce5035175f39808c0184daf0db02400d81b25fd6cac06c276b4aba9c03603ab062c3f01afd3b531c4c80d82e2270f4b206c47c43b626303645253671f081b36761140e440da6aa9c37c08064ba0257188c037899e434c1001bd2aabfd2b000df0eeba695d606fc54b56f1cf038020cd9fa8b01c1056e57528c0e1321277c044070e33c0d2eff0388d979f950d81a08506f6247c0e56ba5783188072bbb762b3e90394c96805e5101c8ad52bf9a780e3bd97d869c0071cd440070cd038e8cb8c978f01c7bef82b6aa80e4407dd2420c068cdbe5f954003a1b13844f7e01d145705e09300e8f016bd996e074a35790313403a69f4fd8a6581d41fc7e810fc0ea7ebb920d6a07574d182bc9b03545914c7af381def8a016a5e80ef6193b616a4077aff217e5b703bc0725a6e5600eded5718fad80773ef4185c0203b8fabd433c501dbfe23e9d7900ef4b8fcf7700076e21aec977003c1b951f396901dde129807e580f0a6fa3d5ccc05eb6078e5b5c03d284880dd9901ebbd94f63dd80f44f2e8c8f5807b80d853587a03d65a89376d201ee133876cd080f735b43d0b6407b8171e34e9a03e35b757b19901eeb49940dae00fa3410d40be407ca3d1c55a2603e8cd5c13d8601f633c0e5dd380fa50e5e8c71007e68abd4da7c03414e36ac0500201919f59cb401008f36904bcc080148458517a0406478b6a94d01ff7f557979a0101b871e58bb80804c39c9c1a804025a62db62e020318938b15c80ffd5973232f4081191779d1dc040398fd88fc10202b15d0d78b01027c1493f12c080b0d79ba22a03537dc82cebb020e6a6c4b9c58107e44d0100ac08450ee66aa7a041cf5c19c7d60213e58de736d8108c280f3f07c084b5ebcdefe004296fa3019ea0211c1fa66234810bcaad6610d80855789d8e8cc042c1aa0108f802189f3f1764c810ae40b1c6588086a1893568c0036db0dba196702210ad4af5058111e9908d706c08826db0f6b360445ece298122022254fe75d10810f832bdefabc088a22cd65e36043d3b8753e07021dbf766b397810f3f5b855c70086c32fcbf7a6043df1d0c6e29021e50ac95136010e64753ce29c088572961605e036ff81900c000229995d7aab5011599c4b14cd808a15093e7d340457891677faa022b647eacc5c811493f23a732408b8afba6cff604587878d11ff022c256c896d00117b9f7010e9808b59eabfa356045eb5452169c023102a5172248117625ce63630070eb147672b80478ef73c2eff02391cee2dc33811eeb586816fc08eec5ca66c720473be2c6e2b2023d710773f66811d7627af91ac08e7c97664e3c04771c00db42402392b400c645011cad1d96275808f2a92f8b16003ac655ba25a40247f0648963d0125023f64d9080922ba9609bcc0496fb92570ef024da4b4ff18301265da603c38c0940ce130ff2404a4a66d3347b02519d10eaf82012aa4240f0258095d8dc91593604ad8573b7e7201f0315f5018301333e55faaff809932ac5e2a0404cdad79d5b120268730e7bae201339633963bec09a2dff5e35b004d5221a5f1740268b982ef44181345031c192f409ac1fa0be14004d33a57d294b0269092a6e5ee00ff1fa193428009d6d27d8d8b604e5d7bd347e6027831fb690cd813bb04a0b3aac09d80da0f984204f3eda9a7826027ae70355e28013d05c91800c809efec9492c3204fdae5a3feb2027e4997f905701029d422af37c0a3c666ab2b0a051a63528c050028b01f0273c90146cc969452840a34743bb8f9205153209662a6028944806bc648145a547113a3c0a2601a110230050ed2ae8ce1d028aa8c220000014581ca90e9980853271751fa4052acce14a40702974ff22d6e7014b2a1a640bf80a5582bd384fe052f956b030c30299c1c83f5a0014cc0e7a41c700a62cbcdea342053a6477933b1022f584350b7b0154bf790343980a9f47ecdcef005570882ec59e02a9f8afb1a9c81542402c19b140a9cc8d410f7c0554d0725e10002a9e08953b010154da7fd0c8e00aaa9a5d91b66048f8a704d39c02bafb608631f015d105e452dd40ae772088bd46057f6007b8d9702c138b4674a281616c1066b9fc0b1078ec67b6405942750d26a002cc3f2e0ab96812e817de2da900b709ad153c5605bcc141eb99b02e0ab90f929d0170350cc6f4dc0b7f69bb14d5605bdcc923ac7e02e2edcea56c7017174ec42c4f00b8d0f0f460ae04e7f164281ae02f2bd6e2021e0179fe788857140bcc9631acde605e701025742102f47976a3e58817b929f9af9e80beb90824f04c05f84a0456e7402fd632e0897e01451899d8307c0c3902bb69d9a062141a5065400310245d60728018791d7c9b6880c3696068ad1806178115d89fa030d94a453dc10186f01d65033c0a38c08887050063be0fff5b7f031c2e304b17d018d29515120640c7151dd0b11a063b3e66814f9031ed3bc686038190126290623c0acb567901eb006626f39009bf03325458d6f7e819a1b56d315f00cd325eee8f82066bb884396f30336bfd59a6b8819bbdc4e072a00b2746eb7f29406921d7a6e49a034b326788f7d81a622283724e00d39163a78330069fbea429c3c0351bb3bdfe1d81aa60353318400ba1c117a681206d95dd28a5c30370fdbc313ef01b9a9883dc8700dd3c761afd9606ec678c4671703779f785482781bcc33a87ce900c44d8d655b5407199cec0d114038d6fad758dc81c768bda1ca740e4325426780e07291fe57b21f039708348b9518190a670ceaf8c0ead06a85ec800757e534e95a803ad61e959f5e81d706150ebfb40eb846a81c182075c8a4cf4b1203af306f18d2f81a1b9c5719bc80f08d56b8a3e007848a3d1c8b103c351dfdd80f01e24f3f3454ac0f167b6154c7c078f0474b54ca035776189222781ef9e3329a0a00f7c2b9b9dfbc07be96f1c59c603e0ca74fb0d301f1b8317a11200e3d16c97693c07f32cd9f227803fd549ee592e8201070a6071c4101e9899c24e0081a7daa6447103baed79d35e802127cb3ffe83810a8afb16b400085d5eff5c63204326c79e363681ea12291d362c11279a7d872aa08975fbafabd8044e813f910bc0229023a9c7d8011588ffbb4320080467750a07f046b161b1d0b98237e5b527b85c11cea1604fa9808ec02989a51c0414641f7f19a8245ecc696f900123234e8867ce091d706df3e360491cde9827ab824ae1778367f411199ba2931ca09618b357b5db04b10b63987630259e308e5e2b412e4cbfbe7fa008bdf7170fb1304da4f7f2877b82714e96dc7ea813a8bf240aaf409e5580e5d4dc049aefcb0a2f90289fec0cf35801469883f06d5c0a3ff2f28543a04e2cef0c3b09029e6f1590ae8c15216626e29500a9e4feb8239f050fb7420460182b25a80e6d2d815b2af90575840ae1143e5f1090532beeac736e82c779b08f2c04165dfdf2170c60b39bea5a42ed0563af399487102dd49e63e7cf416f1a860ccf3a0b8ef8d5ac0d005967dd0e595b02f64571e84d4c17f91e21460320c14d270ecf5b05dcaa5e398ea031a8b04d29ba018fdeea8374140c29397c86463067228e00f0588342225e24f6d01a3d3ab33219c0cca00137674d06b405337ad8d0361d8c89edbdc1a4f96f08a5ec0de363b67394f06f9d73a3ad268387c1c76b35541baf096b1e4180e82f76be9e9507354c5dc8e3683bb76d93b5c281e5c7b61ac54a0f25280e0177a07d5c86de281a83e983cadc2950206a14b30c302106b433fc0c6108339f33d352b843b98a6906c2021c98b65a92fc116dd662aa1ff08d80260911f1047259c87b652424b642e2bc2f41288f10f726720999eb8a974ee04da9786ca44442833c616c5c5a1459bd569debc0a878e33aabed055dd9f598f4802b8109a4912721673023216d0f0b767731e899f85f0f597900e0030b88fd3bb8081954fc4597beb0d1d1383f6c0f06c4256635d7a437cf042213c101ce7c413dbad80f1439e8e8c7787dcfb9662beec421518beb7ac622bbddb6717c6124f2235c021989ac8e8476783c529e41b3c151c2c58e49cb361f17f79ae9de29c8d1e57dff7ccdc74796c6ae5d5a41e3376d3514d266b3bed737aa177bbe2310d050fdd486e66e8730b7be2bc80ce6
-theorem c45 : lev 0x1000031af0c2a2293 7 617 (full 200 v44) (full 200 v44) v45=true:=by rw [← ShrincsGolfCandidate.Match.Cost.Folded.same]; decide +kernel
+def v43:List ℕ:=dS4 0x10000635e22052b96 46 70368744177663 632 0xc6c5fbf0d99c0000000000000000000000000000000000000000000000000000000000000000000031b175574447000000000000000000000000000000000000000000000000000000000000000000000c6c5aec9500c0000000000000000000000000000000000000000000000000000000000000000000031b1620d65a10000000000000000000000000000000000000000000000000000000000000000000000000000000031b15868791c0000000000000000000000000000000000000000000000000000000000000000000000000000000031b14ec38e78000000000000000000000000000000000000000000000000000000000000000000000c6c5147a96cc0000000000000000000000000000000000000000000000000000000000000000000031b13b79becc0000000000000000000000000000000000000000000000000000000000000000000000000000000031b131d4d9c40000000000000000000000000000000000000000000000000000000000000000000000000000000031b1282ff69d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c47a2c5550000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b114e635ea00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c42d05617c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b1019c7cb400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c3dfde8b9c00000000000000000000000000000000000000000000000000000000000000000000000000000000c6c3b94b2be800000000000000000000000000000000000000000000000000000000000000000000000000000000c6c392b7d3b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c36c2482f4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c3459139b8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c31efdf7f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b0be1aaf6b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c2d1d78ae000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b0aad117e60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c284b13bc40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c25e1e1f700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c2378b0a9c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c210f7fd3c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b07a993dd9000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c1c3d1f8fc000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c19d3f021c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c176ac12b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b054064ab00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c129864a540000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c102f371600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c0dc609fec000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b02d73757b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c08f3b137000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c068a8587000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6c04215a4ec0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031b006e0be39000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bff4f05454000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bfce5db748000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bfa7cb21b400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031afe04e24e70000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bf5aa60d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bf34138de80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bf0d811640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031afb9bba98700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6bec05c3d7400000000000000000000000000000000000000000000000000000000000000000000000000000000c6be99c9dc4c00000000000000000000000000000000000000000000000000000000000000000000000000000000c6be733782980000000000000000000000000000000000000000000000000000000000000000000031af93294c1a000000000000000000000000000000000000000000000000000000000000000000000c6be2612e5ac000000000000000000000000000000000000000000000000000000000c6bdff80a274000000000000000000000000000000000000000000000000000000000c6bdd8ee66b000000000000000000000000000000000000000000000031af6c970c9d0000000000000000000000000000000000000000000000c6bd8bca05a80000000000000000000000000000000000c6bd6537e0640000000000000000000000000000000000c6bd3ea5c294000000000000000000000031af4604eb1000000000000000000000000c6bcf1819d7000000000000c6bccaef961800000000000c6bca45d963f1af1f72e777
+theorem c43 : lev 0x1000031af0c2a2293 0 33 t0 t0 v43=true:=by rw [← ShrincsGolfCandidate.Match.Cost.Folded.same]; decide +kernel
+def v44:List ℕ:=dS4 0x1000edace056084bb 51 2251799813685247 755 0x3c4ba659042447b363bc0e4c68f81cd8ab006e1ef3e1bd4afa83ce9185e43ef87a70cbca48c58f399589099bd1e5850f295b7a3c99f7afca0d07aee3304721b0f3c0fed946e61e7cd6ecbe7a4378b7fcae4f906ff0903565738e3d31ddc8c491c6684aa40bba387d57f3f110c7047ef0147e08df4dc8cf9eae1bcf00f8225b83778eb3dc7a746f855bf30a740de2d1fb9f7ee1be8a93e7bb723790cf02d85a46f01c52bc8280e05ae63cdf831cd614b2deef83a923cd11a9147585bde264d70ea47b3e782421cc38be2cfe6a3a005831319b0735d68b9be4e8e61888f86af91cae2f794fb103a4c3c007275c6544eab956e20c98700a46e1019213c384cbae3190e1ca1015c6650c42ea8950d1a891d18af11a8f970160a02354d4e07d3e246a5053ad7f780d386899470951a4c2fcbd2438345a3a78d01fc66d6a220e5df0d09f021662821a1926a226ae034eb41523579868f5c2d6011c0d13081163b311aa6b18d006ca36734b34a16686dfdfedd13fd0d8d0affc01941b76a49101d0c369cc790c0b386c98fe8ba6298d8304895f2991aeead6a4cf6835becefa9ca9c5d3fdd1c9a958ba9e9388a21b16c5ceb60dcdc2e6e761fb4ed05e95f0c795680c0d6ea8d23e0185c4a0966d2630d1254bb0db8616048747da18c1e80417376a181b752dccc682ffb8cb7b7be45dfa87ceb0538bf50bbf4c71b17db76f6d0296301071b2a89c860c1349876a18c0185ce1bd1517e9daad0dcce2fbb722eb8a805f86feb9c3ad0bf368673d43918f5d63470176328a8cba785c8656bfa5668608ca6b6f1fe2641930887046a28321ecb308a26863c9f79000480c6e10ca7108f185cf637a047a31a7ce6da7cec648a5f52e6e40c8d904f6323314eb60a762ff02a99fcde702f8568365da52260ae8a4d18b5c615e16dfdc5b6c2a9b0d8b1064457402d4d3b070adbec54baf44159b64f40c70a2b06069e1045c55d6123d2a240ab3836ef6998155c062544e722af812a72f8dc56d7c52c24bd0a89b4b4a33d01597f026e21ae2be824262e100596d918033ce0b4b14e20079a16a84a53c31a22d45b1c3729ac5a216f5ce0e88b38c61180fe015bf945a45cc82cafe02b03348590c913494760b1a777f1d9b4162c0a79999a02cc332bf6fce459ecafcdf8cf8b2a5949a6508166c3880408082c92b806c8c045d71a5b953058bc32cd5df76a178901f1a701e2eeda744722385d5dafb3d7cc0b9f13b7f5f4a128435b046de624ed6fd87d794474500c204bf093c731e614d41272c9442645e24f8126e260344b06ee12bdbf8951df389a959128d2eea3be262544e74c7d2204be57813629e89a0f448a2cd6136f568a4a42625b27c95627bc4e5ffaa9cc8409c3f2d941e1013735cc233ce226bd1ea5910744d2ce2d94108899d8413ebcfe132e47ab608202649c2b3170444c79f71c2ff2893e469357b9313809a92f6c2c26e0f84c087d44d52796adc6789ae2ff1199d713b63eb2fb042280eaaf344fec50e7f9e091430a27797b3949713a3e416da23028afc6d6060dc510089a776470a1447afcf7d71413bab712e30280565a6cfe844fd6a3b3ceb289f62a792a81413e70345bf47c26720f3280fc8517c5c27626a8a1b81b3047da1421a92c8b3ac28c5735c2e4e4530c8388de948a83dcc118b4d15286bfc1711a2a5804e4d42203c5e272e695607f315682b19c0fd51e1d45a741f8ba9f37abe83eea8747920307d5e46010f300fa6edfdea5bc1f38612f610ec3e6254a982f587c9f623d08ba0f91248abf5481dd795b10b0203fc25a30acfe080118b33bc0810310db933a2c20c3b7348410041edab5cc39b884761ad49785108d9547c39bc2115239015c4441ed6b997cc888382db73c1160f9480e5315d020dc1919c6c34416bf5b1efb90829150cddb0e1043bd0436c342081ba00946e040dc7e7698dd881ba315f445c104b19e5e3ca021052aa32bb4c3eac4cd84bdb0870ca4ff70411111806318794225b4a48a20e4450496027896089f88a18e09c11386826778142254d547fa75844619325601b88862abddcbf2101d0cce4ad66221d3eab2f5784403e8166370087991c56827e10eea0d01e0d221cf5aa8bac1c43883ff13e2488974e4b4ef9a1130f73afeb4820bdd76cbd4e0471eb641be8808f57304d282411fbe1401a372240547d3b604447e37a19c38d88f40d1a62c0811d80d51593aa238f98bdffd5842c3d9987c8f08e79c04eb41511c1fbb0be60023693ef1ed25846a9f3cd736288d1a37a56a4211b2278ea4e1e17f744e6c7dd42fd0e0c7b9970603d23fdde5d0b011ab2ee4ae18c1c9b89847431d388f64c0586418d09367410c89ef8f1dd9e1916e9d293b183222fe1974ce064180ef34afa0c7b5077c30ec18e558ec0e0c431a9c7a4df2a0631b9bd02b970c5b890008d721689fe15030d031ae985e2e5d06316beb5021f0c5b9002e27a218ab55c5f36a8314405586a5a0626bd7936a580c4af9f0ab3281893410dd4b1c31f43756fee60640e517216080c8b88194fb6816fb060d263e833bb6d04fc5886825cae6b03a0d1410cde878c1a3921c5e55e8347bb9d719d9068e370651f290d167f514d0d01a1cf20f6c8103415da78abf0067e26ffaebcc0cf393fa24f8a17af42f48153834112e3bd318067d2076781690cf1fd3c0d42419d6b72c291543398d3cf1a28067131556dcd50cdfbffbe6d3619bc5b6d66bb8343cb02e342d86ad8e488fb090c41e8d9b926c1b655d216e50036f9040c2e6e06e1a243a60520dc246e2357701b7928069f32836cecfacfb8186d48a5b2e8880d9ddfc9e3d0a1b25dd5c508c03127c006f17286d42bf9160050d9badf380c281b2159b89bd20361f2a33303186c06ca72be590d7b9ca2b7ff01aefbd90781b835d5c398e8db06c6126b7bbe90c8578ab8a31c1c7c54f443080394b9509647c0730058e2b3b10e65d72a481b01cc98716549f039793cf0f65c072a2539979a70e492bdb285981c7e2f7a885a033a5be4c25e68729f3c7cf61f0e43b65098f601c6c6e262c56438b2b67b6aa9071310ac194050e1f7d825221c1c3553a6e7d48385d6c8c9c28864ffc9d9b2370eb203e3bdc081dbe3a1a5838c3bd9ddad1c8907837cf86b2740f12f63bad3b81e266140f78e83c3249ce51d90780d4803d11f0d977b8ef7bd00f23acf0e56001e30b653a24c03c36e0f438580781da9cf953e0efa6bd1793481de62d7aec9483bbd83adfb6c077419828bd340ee1be6db9e281db7e8befc3203b5ad7383acd0769081990da80ecfd57e8b5b41da058aa528f03b348ba6ea070765484ccdd000bca9ee1167c41e023122da5183be995f4d388077cf800d720a0f09b96f5bacc1e9f53923d5283df0c7e4aca807c5d23ec868c0f9a4949deb541f58f63e1d1d83ee3fb19e70207e0c4c422d400fc76c1ba20601f952f52a26103f2d3b813ca907e868547fac20ce736d96872c200799661c7983fe18ed3efea07f65daea29480fe4ccd251f781fb98d486f6403f46ebc95a1e07e383cd3ef060fbcd9206af2c1f6ac64bb15483ec75f1ceb0b07d4d7a8cd6120fa21c1c560b81f365a4d11b083e5c26d4cf4507cb8acd901760f92296e3c3dc18db47bef97203f29cb5e4b9d07e25a1d11dae0fc0a60db41401f7514952ef103f14f134145407f0ea8df3b8c1006bd94030e82066f8ffa43e841f9f2a0a7be084e7b794070010a461fe23da821572345c341042abd09c46870853ff8b0031c0de8f3c07fb4821bf17614be4843476d6d72ed0861d66588f6610b552941372c215fc1fb904d8428bde23e53f084adc0427d841088eada931e8210b21ee874e041eea9cef6b10838a0b16975010678ea9b336c20d10487e13b034da4eff20260850205f3045210940947ad05c21212995384484217841f8833083e1bc71e85a107892e1d3b5c20efad9cd9a18420bbb4506fd085147e280b5c10ccf29a4dfe822020c4d7638045446148559408b744d8fb0a80eac0e9ac611823752342c625846c73136af7e08d915d79dc5811a720dbf6bb423339455b2cc0464a4c8106b608c4803649990117a2b30242e422dea3624bf3045a54cfc603908adc4faca856114ffa52c63cc1c8f233b58c5046296e9f2af108bc01e3ab9fe1173e9496791c22c9f5d6f0418455d55e03e2108abf69dbb658114d925150ce8228772cd4d6284520efe5314b08a070648846011415d11e56dc22d3e5276b7b8372df9b0042509097e218cd8a12711497cd1f0252e7c726d0104a6472a31f3f094e55ff9134a12946b50124dc2524faa0190284a2e8e06c0c1093e8692194fe127ac7df9b25824d83dcc102e03d62857a37060952fe0e93222128d1d6b64a3024fec90916b3049bfc89c4374092e6a0afd9dc1259a3eb3eb3c249210a4ed180490884b2e0c7091e0c181ad461230133736e702468ac46b08383a66e77c0e1109437613d5e5a128fbb9ac9c482560206800bf84b72592b9119097c087bb3fde132ab9a13d00c26fde12df7f284e66e9b9d6ef09cbab633d856138ce1c3c3e4420419026436a84f4fe908008f09e354f9a701213aa178fa9abc2735ad2722db84e13c7435f7609ba86c49c58c136602674cb6826acb5e4ffee04d36f6a2712a099f721c874c00ff229ed4a4002710fe4aa0e784dfd73a7afda09b48cc2086ee136701e7556c426a97106bc0f84dade35c72e909c76321c4ae613c86725bf9a427d32f74f9b184356af8ce7350a712cfd06b3614f551f94bd3c29bfd423b54585367f41ac8450a617ed916b4c14b90eff2fa002945fcefb1048525a7eabdf330a42215e883c81476b639ef07c228da124d008852d64806d43e0a521f768a2bc148b02ea99b982908b6b8371f051bf93aab60a0a361ac7ff93a14608425dc7e828c47d5bc14f8438ea45177890a965b2f8a8c4155a6bcc2005c2ae7e2e391e18564799a01c250aefe37da08fe160ec83e497302c0c18f71014057b9467543060959da2d35494162e7e0072f782c12ae5fe5f0857da837512a30aec4f454c41415c199d5cd9b02b69477d0e0a8567f9b399da30aca75cf04c5c11fa0a095d6942be2bd37c9f50577d0c7ffbb50ae9ede06633e15edab2bc035c2c527b9511e30597e8c28cdcf0b4472f83fd1613a8a305263d42ef35e674d0005e4a230584280bbb85f951b2c17644eb43f6242e902f49a78c85cb2c03fe0240b8d25d49184213ecf2606e72c2eb3a7598ebf85ce225093e890b9305e58abc81710535f68dd02dfb71e9e99c85bbc10a5e62b0b7aeb047edce13648da0b10c02fdbfea38bc4060591c765fcb0c1db0be2c04218581c85586c030f2654d49518634fe477f5990c6556824135015abf67bcb66032015c58f12f0635bf0b86e910c596d164a3621893f50148ba830f48f501c60061a08db48df90ac649bbc88b018b20a8c559903133cdf5f9b086292ade5e4760c73dce66e9b8192c6960a223832cf22c239b005bce8e3f00950d0c77f12c9b21a77930c9d888350cf0496b570698c1eb5abda0d20fc9e9c408172bc25a1b33434f2c63a3c4706944221817ee0d1843f6fa1a01a171cc6ce6803408123541fe05ba2631b79280d56fae0273541af12022007cc365c1c95677a86d7b5bf176bd0dc08090898fe18fd2c498be7c389039cd61db8719db67a4c410e1a18c14ee6a1c07e212ea22437c56f1caffa86505ccf2f2c60e087df3c7a761befa4f2498b837b1ca12c8fe86fa39e6e63f60e2217e28669219b609f8c5b7c3abd597dcb83876021ee64cb40eca428ff9a981dd22751ef1d43821d1daecb20790dc4c327890f0611860d79e1de0d508920543b869e0c782786e850b12b8df0ef6f77c3be2e1e1d7c04b1bd03d124184417306f445ec75f180fd473ddde8061fc310f8f01bc3f8e6091201787f7958e266af0f01c5e8af958207239861e7ac405c488448d28801a032eda4d0fef4850a91801dc1167ed9874412cf5ed5cd8883fe3c26ffb310af7b2c902801f3586738574c44692c127829088ab5666dc68115452189ebda20c1c5bc00df445549c01bd0e889c4c2dde8b11129f9c56384020f94e88d7f384716cc9cea1308fd1102c4253121abedfd0464221f5e3413bbc49b273ed60430940fe40e10d212a15e7c76538237bdf544b82c4a572eddcd218954393c60231124e12db7456a26bb1b20f37c44e1eb104845f095b0283ce39d13dc17d2fc8b827fcfbc61792c5066fe13970489b7e612d7c91143c1d7f819ec292b3ac358d94514feb0901e70a974a12e9ebe1543fafd94064293871959e36456513938846a0aa694de41e8815e63295ab6382c929790b0eb058ef66b7e8f20b7d3b60627eb17188c1c159562d848dab93dc45de5fadd62830bb137ba43ed6184d25c3241583098637bd3ba464422adcc4748c96dd6aa3ec018ed30dba8ea4331fa55f5c7cc67fc0c618dcc8d75827d492471b0e99e1b3c10371d2eea80f306ddebb42eba20e1c4ac005af51d19b75f8db6e3bc79a06d2784780a0630c3a50f1a0221169e81ef263996cd40407d1fb358aa0849a9510afe590a9c93dc565421f4a37b3a31c47367fac04fcc92f767455a20929635d9ee9ed262bd8554ed36506244f61d160a5f0c2f59277956957f96afd52cef0798cd7365ddab890e05f0c5452564374599f1a3758255037bf99ec2410276359b45334a103310dfb3c7423697c1db00eb502abcf6dc38abba8f3ced3215d8f483d607ed66bc9f4df9611
+theorem c44 : lev 0x1000031af0c2a2293 9 1080 (full 200 v43) (full 200 v43) v44=true:=by rw [← ShrincsGolfCandidate.Match.Cost.Folded.same]; decide +kernel
+def v45:List ℕ:=dS4 0x1007dbece5c6a7b65 54 0x3fffffffffffff 1005 0x2c124a9cee9ab0a8bfa1dedc1b02c301ae683a1b0acf6c8bd696e42c97af89736350ae6f99c310cfc2b000cf1bb6eb0ab3ac2b5cd8242b387595bc6b50ac78aa92d58102b609e5b549ca0ad576f8040ed82a2795aec2dea0a85839271807c2a5484bfede4a0a93bd45a3f3902a5e21ebcaec90aa7027bb29c482a570556eae080a54f36c08c46c28f2bcfa38a430a60ec47b6ddc829367094dae2d0a6910eb296ce02974d22b86a310a735dc8bf6580283da0f4533f00a1d812af7b00c285fca7f2ef4e0a28e2d2b84ecc28ad6246f7b270a3858d4c6ccc0290d6154bad510a540e85825bd827f9e46ddb6bc0a0de527aaf2702856e9c64da040a21dd1cf952a4289e533954a860a35bd67b2c5f028bb3a7b710180a3ccdc6338ce02751b3e5f827d09e3daa1944594277d647e74b2b09eae249a438d02796f61c151b809f58bc69dce9427cd9b937757509ff5bc709b40c26752f98ec56b09cf54f73cf40826f06e80f0c9e09d1f15b15dce026b44a3b232b709dd5524d85c30269f8307bd23f09f32131cfe82824c5f687f2729099a46a739589c2535066631ad809a5f3aa51cec425d6cb487bcc409a98e85f23f80268dd0dc2ef9c09ad028afe66a42740db2623f2b093af22a09a614260caf46e68b8093970ac58c4802663450b52e83093872cf0201f42695b1bd0115b0948f8108068d4268a1493f150a09582a6e619d8024bd9fb90264008facb76e4278824d48b72375ff090d60a12701a024e3475fe91800925ee00176a6425078aee12bfa093acec153ac90250459fc1c2f208df3e765c8aec23791a021aa9908f1478295293c23ba1a8ef4792090907d6bfce48241debeab2a46091e9aa28b8d882446407576ffd0930cf21c117b424734e7b4a88f08cd766590b14c22e54d9a2876b08c940a99a5f642322cd8474a4c08d14c86cc53642358824eae0df08d3d33a70029023870c9d3c86408d83c4493352823b63c4b83460090bdb48931f4421fb66aabcab3089cd4f4ced2ec2216b332a808f089306c9f531a8223ccff0390f108a2d3885f3c10223302621e97b08ae315caa2b8422633ed6f73b008c2d3ad4571282303212a6e461085242450dd70421835258b1e56085b4cb16954f421d5dd0ffbc9d08636e2bc3cfcc220ac69161d3e086619f5de1bec222ddd0bc259e0873c0855308f022497f78d5117087cac2ca689d82241702acc211080b8829b5872820429ac6ced230813020d1c4f3c205aef94f5bab0829805c7e76682072db05eb86e08398bf48bc5dc209dc57b17f080845ddcb22ac5820bc9ae32f5ff084f0d3cca909020c49f47d63bb07d4b9076d486c1ef69afabafa007dc2ff0418abc1f173bdff116507e4a0099c47741f515e0218abf07f8c43dce874c1fac5290927a008084f7e68dc84200454aa0a7e30822dc306c352c2044a5a1df49208348a9fbbbd8c20820b82a182807b51214d11cbc1e78e9c15d0dd07b6c258d7ed9c1e9b0c16154bd07c59c0175d5c01eb3b07596e2507cb9d20e502f81ec57cb0a546107ce09dc5125401ed7ac593b61a07d6559c2b8dc01ee60a8c89dea07e50df6650d481f3f8abac33c10768e773c1c9f81db52768b6b8f076faaf1ddff641defecca0a8d1077023ef82a52c1e215a66960d60770d50f44bb841e60a5ff6228e079f10a24168781e317a1ac93c407b11fe41fd5641e1e5a202cf7c07bd59f26aa7101e80065800a2f07ac6eda141c801c98b7a22ff46071b3e0361cd101ccea9c01aa0807190ca58259841cffdf9fb9cfe071a6af3bbeb7c1d2aa14e07373071e6545a914bc1d1c79473b9c9072c7dcfe9c8201d47525637baf0743b23e7f63841d35277dedaee0758ddffbb540c1d189c8a37c84076924662188441d1d6e05fa19206d48aea5c38dc1adf55109ab5806f0ae1c3a62f81b1b57216e62506ffc69f25d5c41b59a44b2a7b0070f3cb4f0d94c1b9c028eaad59071a953b0b21181bac0b108d070072466e935de101c1b9cccb12ba07274c74553e9c1c5003bf825380720fccfb6c3c41c7eabe81c3d5071fe5340213cc1cbe55a1ac72f067216d648ec3c1a40d7e6af5ae06891a65e1d3e01a44b4bf7933f0692305f0385581a531435e793b069fe8bd4946501a6b445bb54c606ad01df66a7681a57f724ad62f06b9a07e246e7c1aa1e9348c8f206c36306ba5bd01abc3df52821a06cc6c4cc8d9281ae52fe6b2b1d06dc77ad10fb3c1af2171b9cd3e06f0417e3f4fb41b7faacf6f67f064e978fb02c4418c6c396223d206623da7049df018da3876995ad066e0d346723d4190ae3c813bf0066fe58a02bb44196958cfda7f0067b4a7d57612819f4baadbec630671574cdb2a141a0a918629a370664ebeb5a65c41a10a5b08cfb90665c638053a5419dfc625c216a0685590ab6cebc19f763195398d06915c960ff49019fdc459b07b506967b82b4cb341a4b4c5c769560692bbdee882f417a0ca99549bd05c97f2cecf46017d65b940e4d405e25ba48ffb481809102b95dad05f1297b478754182cb30c97fbf06000be2bc77c01839a69e58997060fb46f1e02bc17ff0993ddecd062463715873e41866dbcdcc2af0632f731b76fe8187c9cf49d112063d68138e9d5818a6723a3798f063ea50829484018dff5a9a0edc062c1fd623bebc1927582ce708e063dc36aae7db8194f7f103f4e5063d9ee80591e0196cccec0d7b9057b7434f07e4c1644ac2782fa7057deb7fda525416184287c90dd0588644588695c16891b2780133059097a610b3d016a6c677b7179059829dafe759016c189e9e676f05a0506ea45eb416dcfc273806205967a8ff05c64171b5ebbbb98005bb77e680e4e417481aa77794a05c9b3cd0932dc176e4efc540f005d5aa989cf208177ce728c4d8805e0369919573c174251b3b2a1905f0f404d838f017bfb8a04f6a805fd1926bd9f3417d33875d3eeb06072dd962bbf417e23f5cd1e510531bd616745c0148eca5ae630c0518f5b7e995bc14c9bec67992b053009f4899e6014f5d79cac762052f329a35d59015186e9298fe8052eb6ce3ed5ac15287f8b91b4805325c73c7c238153166e63637d0524ea9b10b00c155385f6b7e33054a725aceecec155d3f6e43d720555a3f5bb728c1567f26bb01330561ebf967492c15748728c2313056fdf3d8a670015387d5f2635105837a58d7237c15cb8872d5bed05907488a1ac5815f08e603ae6205a1c43d98f50c165d73e78dada05b0ed2dea760c167ebca570b17059ce64f47645c16ab7fbd688e705bb77924489ec16c95bf3c002804c63817a3a5c4132689280cb1104bb3237f265781355b557c7f0804ca7ec5cffdcc12ca8865db57604d294a60ff448133bb3951757f04d8ec205fd4bc133118165f34504defda0ba8278133edb9aea6dc04ddc2d484e30413552bc2f604404dcd4e5225bf4130e378e5ce9b04e269303548dc13c5b506cc91404e788ec9d2f5813f038f3219e204f31ce6861dc0140b06822700f0504310a7faf6414151f2f8586504f1487daa25c8143a5f3fa3c080522d180e474301467535d94e7f0525a8ef00ac6c14a2cebb75b560523d049afbd1814cac773b199e0524a0b766e758144a3e593a3e605357ae6d3f4d014dabd08e1ddd0541b18fedc42c14da37f801ecb05487b326bfc7815042a013d147043a9aa34ab36410d9e2d5eab06041ca6f7cb529c10ef933f5522a0448beabc2dec410f4b49cc3cf6044d25a70474cc11025b789f496045223c16dedac1111462c341780455808d99f4a4111a2080dae16045a02c10a915c10978b0fe4eac0466b7394f3ed0116242f0c0d3d046e91c23d2b7c1183e0afa20fd0476dac384fcd811a6716548c3e047ef9b15dcd4c11c71fc6f204b0486e0e678c12c115887d9fc7c8049158efaab20c120a6dcce195204977cab4f588c1220b1135a84d049d67624cec0c1233e32472ccc04a02823ce7c50123acf89b3379047b51e3f74478126151797669f04ab394fe22dac12714e000939204aebf4fdcaa3012854c1d13e2e04b29392d4911c129a6ea6f2a3204b670feb037ec1208031b97d1604bfc47ba57e8c12e82c001662704bf13f4a5e3c813060dffdd69604c2b853335edc1326e5edf12af04c3de426885b01346061e69e38036a5ed386c5740e8c800c428a403ab4d8d85269c0e836456dad7503b4c4089204c00ea8b72cc3a8703b233d4e54fbc0ee33e2585fe103b04a9b5de4f80f0dcd3d3d9f603b7e3255f17900e585f1c05adb03ca117511fbc80f0c0182c658903d1f52f8572600f13ac8a9c1a603d2ab345466ec0f3efced5c91703cb82c133f57c0f6650ced90d503c8d461b789900f6f55742ddf6039cf54e2a8e2c0f73c66803f7803e1b944b6dc080f61486fe50e403e95df31c24c00f6d3bb1fc8f103e967348628e00f9133606f51003e3ffbe7ae6800fbdc148eb7de03b0d7553b4f680ff6ca34edaaa03f8a730a3452c10091e8d1feeb04041d9b8039ec100b5862335a0040ed6290e46681009416df00bc041158d16c1d5810167243a04b603d9d6051d8d70105ae0d05c89504166f5c101d44107e31c13dfee04187bac1f6b4010a0088f6996e041cd44db2e4c410bd67035fdd2042dae51114b3c0fd802fafac03043e7b5113809810e80b3e43c32043bad261bd8981100176249120043d21348b582810febcd5cda3604455a83598d7411078cc63d96903fe34046d108c1147e5f89c9b9044facf80d15ac113be13ac00660454b106572b481152cd07766670453e3f117079c0ba2a6383281302e384ab4afc500ba97e64e734102a77df10f84ac0bca3e39f25cb02ed8c809b691c0bcbcc4c8112502f0189f37428c0bcb124eef89702f320a1f2dd200bca5429d3eb302f559f93a61440bcc348b1278a02f8cbd0fbdd4c0bd125e338b7b02fb55388892780ac953853907b0305cbfad0eee80c032c349f8fb030833f27e06500c0fc7c31a0d2030bb3ba1e6b880c1fc5bc9969e030fc84710c7340c319505d7b2903142dfc69ea800c4676d8bcd670317bc2e509dc40b55a3c425b0803229e1cd09cd40c867cd73ecca032450c2f250100c9229de0b2c4032645cfee6c840c9e0ce530b140327a212e29e900ca47ec4a623103297cd24517480caeac672daeb032ac3ffee6b740bab845f1731a03344eb9643a280cdb28c84e167033524ddc2f54c0ce127bb450a203371527fbadd00ce9c287e83880339a7d56efcec0cf36a37c9156033c90213234b00cfd440e89ddf02fdfeef27aac00d260946d4e9f0349965a7c91040d2795187b92f034b5fd21bc15c0d2c57306989b034e4b1f5fc2d00d358161da7be0350df172e3acc0d368d4962e870302ce5d8d1c200d6d79e15e9240362a126ef72480d78ba5cdaa2c03667bf5e472dc0d8a750139e43036b8f87873bf80d9f9333d69310370ffb2992b940db58c035e28d03217ca87fd5240df846d0deef5038468aa38f3140e06a559fca0d0384fd13627db00e17aa98c607103861831daeb200e28597f95bf70385caa91a20780e2e3500bf44503359d7cc0de3c0e64c7e552e130392d8b4c291480e68d44fcb48403956972caee0c0e70ec3bf5d9e039acd51e687b00e72543f1c85c03a056ef2e03e00d14abd70619c03b22afce078e40eacb70a56e7503b1cf88a498540eae4cb222b8f03b2e3b28b4de00ec045a95c81a03b050fd13e0340ec99615b3c240353dde5c6d8c40789e839b026701e38aa8bae234077e77105e65c01e0f332761d8c0796755d62e8a01e39769ca33b8078605c0d104201e66dff39017807a10b83e813d01e4bca6151b68079963207dcb901eb579fe58d9407a6252c7f6d501e7b5823423b407b340913edce01ee71d55f34e80656d1439ace501f3640ed821a407df0125a2b0601f5126d99e80407cc67e97cd4701f7c8ae8841f407e0b5836bce001f42799d8059807da3829325ef01fb555c8df9a007de7da8cd4e601f6b814ce9f6807ecd66eafccf01fa068e98d9f407d6e67e3e36f01fa159e41517c068109f3eed4001fefe3978e7c807fd5f69b214e0203e60cbf6ad40804a14bcdeae01fed934a35c88080f65a1179920204049ba3ca3407fe3d7267a1e0203048c8d6854081d9dcb9466c0202e3370fefa8080ca0d7b0eca02085607fb19880818b4e7f85f40203ffbabc4d2c08256993b879f01aeec5eb3216c08326e082bd78021004911d12ac084d269338ba0020e22aad396dc0839f3567fe9f02133aea6e10100840d99679bbb020e3371f9e050084b47b90496702112bd257f6b808333d1c788cc02120d1c175c4c084c5464e6072020e32e410902406e389bf78b7d021c87cd7f5d1c085dd6f48bb29021803557cd9ac0875d13480e56021aef2c3f84780867d15c070f7021fe7638d9dd0087b548e109fa021cad5d248660088bb6b90118d0223afaedf19fc087e09a9c2aaa0226220d2ae67c06fb2654239ae022d7688f7fce408c010d4ef5bd0234db1fea0a0008be90029f4b40230ba6354da9408d9191cb6dc702325dbca64ad808c8544fa83fc0237804515b01808da28247c2440236f110b01ae008f2790e1ba87023beb19025f58075d9c4e0b63b0248edc28fcc90091cfb11fc394024572fcd29190092a13390562a0249be588f7278091b4a931ddab024c285652fff0092f22c0e6c3a0247fa9884bbc009362fd8773fe024d89474f81a409246b1681d8e01ebdffcee552809615ade08ae6025285e3c8b2bc095e9d7bdb01e02576708dbbf6809474338a4b0e02572e52ce2a04095c4408969e1025112c8487ed00958bdf12d0420255f33887a4240941f05ebf6d602562311d2daf80792309c06a2b025c425f33d6e0098113af531090261501961c96009841931a867502619e6428a09c0984cfe2d6dc202623dd9fe5b7c098c5f4786567026345f360a7440995dcd5e8104026628166f1fe008055d9b55aa602736dc2320ee009cbd47acb71d0273f8bdfd0be009d2aae7668a40274a3069f940c09d8ff30a610f0275c437c6d89009da4535aed7b02777498c26eec09ddf505f456e0279bdb53f69d0082765dfab6890286e4bb1312340a1a122afcfc4028554c56716b80a1b6317d23170286bef8355f9c0a22c0ef5f18e02891da6c1ab580a296ab1a1495028bb052d3f9600a3159cb0a8be0215e2be8898200a6d18ef1e0d7029c4b369a4b940a6ce54eb1822029c0c0f4b4b600a6f7bc9cea48029c3f293e1a3c0a7067cf3f355029bad981399280a70d87e9755d029bd38d1ffe8808cb81879273a02a83846037c340aa1f0864566402a62af15cf2240a9f04ecc139e02a72fa26b41380aa695970bb4e02a976990486340ab179ac3bd8f02aca05032a6b008dc82a85611502bdff65c2f6440aff3e229b3b902bf55ba0954400b065e7e1d41f02c1af5155e1940b0db91dd16c302c38fc069e5340b150140d658302c6307ec51db00b1f615bbd68e0258b99dffcb780b5eabdd6e15402d8955a1507440b60ddde4061e02d9214e125eec0b630a976fb5c02db3f3fb7a61c0b7131064073e02de0294adab8c09c7f40873b5302ed80478169a40bba943c937fa02edad3aa99a600bb7a6c853e8602eda36d465e640bb51eed4084c02eeed39e49a080bbb9d1ff4867027f239e4703e80bfe068a5770b02fe4a6dd975d40bfefc303cf0c02ff4908965f640bfb00b454b480300996ef695e40c05f11fe070f0303954e15bb380a3c81d972bdd03163164b6b7cc0c5c39ad486ad0317904eb2ff0c0c5e09187cd8803191b3fcdfcb80c6bd96525970031c619998f4280ab9d538cf25503304bb37de2a40cc1f2ccbdc18033160a407b2840cce25b0caca30333abde056a740cd5e146b505a0338928dd95a600b1a0fb021279034c6d17483cd00d2e278a606dd034c02b9e98d240d2f2d88dd86c034be2636d35b80d31cc0f8a41b034eb49ec7a9000b77d3189695a03614588a5a4d00d843320676bc03620a17b4d2640d8ceb2ae6f51036349a03fc8cc0d9419873d6f8036707df7ef5540be2147c4877c037a46e2b2fde40de4b1f12bc2a03791ecc609e9c0de860a2a9e5d037c07e485dfbc0dfcb9295f561031dc62baf6f0c0e53a0e97fd4f0396e9e0a437e40e6528c76b40b039af0042ec5e40e79e413f88b903a225ad9ef1a80cfa668572bc903b6af7acf95fc0edd76ce3a81903b8bd58a459fc0eeac49cabba403bd1986fd60180d3aa89aefd8003d37c2ca378380f4fd21a9f49603d522d307e4740f56e50515ce403d6e700d099f40dd1e6588ed5203ea5dff4188980fa96dc5a955f03eb605eeef12c0fb5987db464703f05992c4c7440e450f0159d160407e5b7a83644102a673c9f5bd040e5d3d4ea61810459ad0e4ca40414959e108a700ed30a3c863a1042d9eb454c74c10c1c52a2ef4b0434509854732c10e1b8aec3786043cfae40a91ec0f8e0269306c10455829f0a2acc115f0cd75f89f045912427ba82c1167417f45a77040b590192bdf811b8fd30f7434047064517b0f6011cf87bfcb48c0478f7071d90f410b65df4ec8c90490cedeb8cba4124f1c0c1439e049733a4a2b15810f7200053d5b04b20f7922340012e1bdf31745404bee5b8ff3ca01316c03cc53020471d579b4431c1399d01dfb96104ea1e53d20d6413bb5dc7bca8b04f06db42e3e88128749afb22a7050cd23b6bb1c0144346e45cc0c05172284d0fd10134dce7cd9a6a052fe6e8fa50a014c80a4fb61f105370ddf86074813e3bb21e298d0557f525bc8dfc1585ab5ddad1f056cb8fa2b7fc814c2ed41d5ed6058e90de980ff41661589e982d605a0eca4fa135c1597b780e7d8105c4244c60a76017335c538e39205d3b48b775930166905c2ac25d05f2dd323c03c017e41ffd2271b05ce1f54a25f04187582d1214970629394899a5b017fc6ddbf93ae0656b9d59c36a81997743a6e215067696309e4bd41967c1ebe50f806a10d0c2761ac1ac0e1f52f439069048db1b15e01b67898f1e35706e69f10fbb3ec1b241da2bec40071442e5f8c4a81bfccf1a0e9e2074aec9531f87c1d8b0c3c1b9d2075a9a4a7ef87c1e85e2170741f07bc3533d802681ed1602040d7007f25da04842c81fad63f5287ca0830f8e04fdfa0209fb8d3b2af90874b7d60a6f8c226d78666a33308a895914d3dc423da0bd807a8a0906e6e9c3c9f42533a43474b83095ff2844389ec26977b40b2c8b09c23f92a16bb8284df199382db0a3fb9561429042a5cd071703590ac9537530d8902c36e5552b5630b69fdf57c0c242e9c4232dac9c0c1245eaf6370c31ab3e2a161b70cd5d897d882843534f3554b9150dbb2912bf302c3908b980c23600edb966125de143e2389fc9a1b11038056fa3b6404423dba8c938811fb753528a0584c28a1d9dad651448ecc9e529f857205219a492517889f087b3d9466eb426e8c2d71c8e0317ede6f8812350031fa0e259b288742b8c0b7cf997dc0f553debb63a700d020507d6681faef
+theorem c45 : lev 0x1000031af0c2a2293 9 1902 (full 200 v44) (full 200 v44) v45=true:=by rw [← ShrincsGolfCandidate.Match.Cost.Folded.same]; decide +kernel
 end A156.Tilt
 end
 section
@@ -1336,12 +1334,12 @@ namespace A156.Tilt
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
 open Shp
 def J : ℕ → Jn
- | 0=>⟨3,2870,0x10d26ab9f0123b98fa44d073bcb40c1d4,241307699204003,241307699204028,0xffffe491087a6efd,0x1000000000bc263c5,0x107d63c6d181452ed,0x14390a18fbf194f3f⟩
- | 1=>⟨3,3013,0x1242b2da273d0fba564f6c2be0a8ea386,266615902723168,266615902723193,0xffffe1b0785131d0,0x1000000000e5af56f,0x109a07242b336c5fa,0x1400d4d869f3dd77b⟩
- | 2=>⟨3,3714,0xe8e0b7327595e0fd8eb3f35b09ae7e04,201424708997825,201424708997850,0xffffe919c7050edc,0x100000000083184ce,0x107ffa42e77467d33,0x14f98d50ae5651148⟩
- | 4=>⟨3,2512,0x11d19074c576fa604f0bc6dc1b7196a73,258841345716458,258841345716483,0xffffe292bd131276,0x1000000000d87c24c,0x103d268e558ef6903,0x13aa820f34b500049⟩
- | 5=>⟨3,2512,0x11d19074c576fa604f0bc6dc1b7196a73,258841345716458,258841345716483,0xffffe292bd131276,0x1000000000d87c24c,0x104ad9e9847db70b2,0x13bb19a2a5d5e1f13⟩
- | _=>⟨3,2512,0x11d19074c576fa604f0bc6dc1b7196a73,258841345716458,258841345716483,0xffffe292bd131276,0x1000000000d87c24c,0x105977dc16adeac0a,0x13cccd5008b963a11⟩
+ | 0=>⟨6,8029,0x111300c0a1189d1eec3769f6516801358,245746031193624,245746031193649,0xfffffc81fb389e6e,0x100000000018644b7,0x11d80e8d78bceb368,0x15cf8249b20d56fd3⟩
+ | 1=>⟨6,7748,0x15f3e2f3e5e1cdf6c69733c96982e31b8,331568912486087,331568912486112,0xfffffb49c279366e,0x10000000002c67513,0x11f657590f2683bf5,0x14ebf1c8da3b93d2f⟩
+ | 2=>⟨5,6844,0x111300c0a1189d1eec3769f6516801358,245746031193624,245746031193649,0xfffff903f689a127,0x100000000030c896e,0x118d7ab51648f0f9d,0x15745a70236a06e64⟩
+ | 4=>⟨6,6384,0x15f3e2f3e5e1cdf6c69733c96982e31b8,331568912486087,331568912486112,0xfffffb49c279366e,0x10000000002c67513,0x109fcdb585abae63a,0x135cf8c578306b192⟩
+ | 5=>⟨6,6384,0x15f3e2f3e5e1cdf6c69733c96982e31b8,331568912486087,331568912486112,0xfffffb49c279366e,0x10000000002c67513,0x10b4747b6429e30a5,0x1375069216e537cf5⟩
+ | _=>⟨6,6384,0x15f3e2f3e5e1cdf6c69733c96982e31b8,331568912486087,331568912486112,0xfffffb49c279366e,0x10000000002c67513,0x10c799e7416d39791,0x138b53878bed186a7⟩
 end A156.Tilt
 end
 

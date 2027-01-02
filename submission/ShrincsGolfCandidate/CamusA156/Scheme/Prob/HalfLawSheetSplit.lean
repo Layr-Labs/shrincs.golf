@@ -187,11 +187,11 @@ theorem law_markIdx_uniform (β : Books) (y : Target) (p : Position) (f : Nat→
  rw [(starts p).cong hinner]
  have hw : width p=(64 * owners p) * 2 ^ 27:=by
    unfold width; rw [show (2 ^ 33 : Nat)=64 * 2 ^ 27 by decide]; ac_rfl
- have hR : 0 < 9306 * (52 ^ 12 * count p):=by
+ have hR : 0 < 8112 * (52 ^ 12 * count p):=by
    have hs:=(Tail.shape p).2
    unfold span at hs
    exact Nat.pos_of_mul_pos_left hs
- have hsp : span p=((64 * owners p) * 2 ^ 27) * (9306 * (52 ^ 12 * count p)):=by
+ have hsp : span p=((64 * owners p) * 2 ^ 27) * (8112 * (52 ^ 12 * count p)):=by
    unfold span; rw [hw]
  have hM : 0 < 64 * owners p:=Nat.mul_pos (by decide) (owners_pos p)
  have hK : 0 < 2 ^ 27:=by decide
@@ -199,7 +199,7 @@ theorem law_markIdx_uniform (β : Books) (y : Target) (p : Position) (f : Nat→
      (Tail.uniform a ha).run (fun i=>g i.val)=(Tail.uniform b hb).run (fun i=>g i.val):=by
    rintro a _ ha hb rfl g; rfl
  have hcongr : (Tail.starts p).run (fun i=>f ((i.val % width p) / 2 ^ 27)) =
-     (Tail.uniform (((64 * owners p) * 2 ^ 27) * (9306 * (52 ^ 12 * count p)))
+     (Tail.uniform (((64 * owners p) * 2 ^ 27) * (8112 * (52 ^ 12 * count p)))
        (Nat.mul_pos (Nat.mul_pos hM hK) hR)).run
        (fun i=>f ((i.val % ((64 * owners p) * 2 ^ 27)) / 2 ^ 27)):=by
    rw [hw]
@@ -898,7 +898,7 @@ theorem halfRateWithWeak_nonneg : 0 ≤ halfRateWithWeak:=by
  have h2:=parts_positive.1
  positivity
 theorem paid_after_switch_sheetHalf {Q : ℕ} (h : canHalf Q) :
-    a156Strike * 3371 + charge Q halfRateWithWeak ≤ charge Q Frozen.hit:=by
+    a156Strike * 3377 + charge Q halfRateWithWeak ≤ charge Q Frozen.hit:=by
   obtain ⟨hh,hr,e⟩:=rate_facts
   have hpos_s : (0 : ℚ) ≤ A156.Frozen.strike:=parts_positive.1.le
   have hrem_nn : (0 : ℚ) ≤ rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24:=by
@@ -906,16 +906,16 @@ theorem paid_after_switch_sheetHalf {Q : ℕ} (h : canHalf Q) :
     unfold rootRate
     have h1 : (1903440 : ℚ) * (A156.Frozen.strike / (2 : ℚ) ^ 24) ≤
         (1903440 : ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by
-      have h0 : (0 : ℚ) ≤ (3371 : ℚ) * A156.Frozen.strike:=by positivity
+      have h0 : (0 : ℚ) ≤ (3377 : ℚ) * A156.Frozen.strike:=by positivity
       linarith
     have h2 : A156.Frozen.strike / (2 : ℚ) ^ 24 ≤ A156.Frozen.strike * A156.Frozen.foreignRoot :=
       le_of_mul_le_mul_left h1 (by norm_num)
     linarith
-  have hcost : (3371 : ℚ) * A156.Frozen.strike ≤
+  have hcost : (3377 : ℚ) * A156.Frozen.strike ≤
       (1903440 : ℚ) * (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24):=by
     have hlat:=paid_after_switch_with_weak
     unfold rootRate; linarith
-  have hunits:=fee_units Q 3371 1903440 (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24) hrem_nn h hcost
+  have hunits:=fee_units Q 3377 1903440 (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24) hrem_nn h hcost
   simp only [Nat.cast_ofNat] at hunits
   have hsplit : A156.Frozen.hit=halfRateWithWeak + (rootRate - A156.Frozen.strike / (2 : ℚ) ^ 24):=by
     unfold halfRateWithWeak; rw [e]; ring

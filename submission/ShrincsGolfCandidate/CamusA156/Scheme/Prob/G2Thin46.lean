@@ -788,9 +788,9 @@ theorem directMeanBound_mono {β : Books} {Y : Nat} {μ₁ μ₂ : Rat}
     DirectMeanBoundAtFullN β Y μ₂ where
   mu_nonneg:=Rat.le_trans h.mu_nonneg hle
   direct_le:=fun y E nd hS=>Rat.le_trans (h.direct_le y E nd hS) hle
-def muStrong315 : Rat:=A156.Frozen.ms
-def muWeak601 : Rat:=A156.Frozen.mw
-def muWeak61 : Rat:=A156.Frozen.mw
+def muStrong315 : Rat:=315 / 1000
+def muWeak601 : Rat:=601 / 1000
+def muWeak61 : Rat:=61 / 100
 def smallFee (mu g beta : Rat) : Rat :=
  1 / 2 ^ 12 + 1 / (A156.Frozen.s * 2 ^ 240) +
   (2 ^ 173 * beta / (A156.Frozen.s * A156.Frozen.n)) * A156.Frozen.raw mu g A156.Frozen.Y1
@@ -816,10 +816,10 @@ theorem repricing_margins_exact :
    5 * A156.Frozen.raw muStrong315 A156.Frozen.alt A156.Frozen.Y1) ∧
   (1 + A156.Frozen.n * 36 / A156.Frozen.Y2 < 16) ∧
   (largeFee muStrong315 A156.Frozen.gs < smallFee muStrong315 A156.Frozen.gs 16) ∧
-  (outerRate muStrong315 A156.Frozen.gs 16 < 1) ∧
-  (outerRate muStrong315 A156.Frozen.alt 16 < 1) ∧
+  (outerRate muStrong315 A156.Frozen.gs 16 < 999819474187039 / 10 ^ 15) ∧
+  (outerRate muStrong315 A156.Frozen.alt 16 < 999991692659021 / 10 ^ 15) ∧
   (outerRate (A156.Frozen.capMean + A156.Frozen.loss) A156.Frozen.gs (2 ^ 21) <
-   1):=by
+   999999640717 / 10 ^ 12):=by
  decide +kernel
 theorem directMeanBound_strong_315 {β : Books}
     (hClip : DirectClipInputsAtFullN β A156.G2.Thinning.B1.Y1 A156.Frozen.loss) :
@@ -990,11 +990,11 @@ private theorem multiTapeMean_b1_clip_ft (β : Books) (y : Target) (E : List Pos
    (hEll : sumFinQ E.length (fun i =>
      MultiExpQ (slotW E) m (fun c =>
        ellDirectCapMean 28 A156.Frozen.margin (α i) (law β y E[i]) (c i)) /
-       (Tail.retained E : Rat) ^ m) ≤ 21625 / 100000) :
+       (Tail.retained E : Rat) ^ m) ≤ 1749268001 / 2 ^ 34) :
    (multiTapeMean β y E hpos m).run (fun τ =>
      max (A156.Frozen.strike / A156.Frozen.ratio)
        (sumFinQ E.length (fun i => α i * localDirectCap 28 (law β y E[i]) (extractAt i τ)))) ≤
-   A156.Frozen.strike / A156.Frozen.ratio + 21625 / 100000:=by
+   A156.Frozen.strike / A156.Frozen.ratio + 1749268001 / 2 ^ 34:=by
  let μ := multiTapeMean β y E hpos m
  let Xp : Fin E.length → (Fin m → Fin E.length × Mark) → Rat :=
    fun i τ => α i * localDirectCap 28 (law β y E[i]) (extractAt i τ)
@@ -1016,7 +1016,7 @@ private theorem multiTapeMean_b1_clip_ft (β : Books) (y : Target) (E : List Pos
      (clippedDirect_append_mono 28 A156.Frozen.margin (hα i) (law β y E[i]))
      (clippedDirect_append_mono 28 A156.Frozen.margin (hα j) (law β y E[j]))
  have hEll' : sumFinQ E.length (fun i => μ.run (fun τ => ell A156.Frozen.margin (Xp i τ))) ≤
-     21625 / 100000:=by
+     1749268001 / 2 ^ 34:=by
    have hcongr : ∀ i : Fin E.length,
        μ.run (fun τ => ell A156.Frozen.margin (Xp i τ)) =
        MultiExpQ (slotW E) m
@@ -1037,7 +1037,7 @@ private theorem multiTapeMean_paidMax_strong_at
    (hEll : sumFinQ E.length (fun i =>
      MultiExpQ (slotW E) n (fun c =>
        ellDirectCapMean 28 A156.Frozen.margin (a150Weight E[i]) (law β y E[i]) (c i)) /
-       (Tail.retained E : Rat) ^ n) ≤ 21625 / 100000)
+       (Tail.retained E : Rat) ^ n) ≤ 1749268001 / 2 ^ 34)
    (hHigh : sumFinQ E.length (fun i =>
      a150Weight E[i] *
        (MultiExpQ (slotW E) n (fun c =>
@@ -1052,7 +1052,7 @@ private theorem multiTapeMean_paidMax_strong_at
        (A156.Frozen.ratio *
          ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
            stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
-   A156.Frozen.strike + A156.Frozen.ratio * (21625 / 100000 + H_s + G_s):=by
+   A156.Frozen.strike + A156.Frozen.ratio * (1749268001 / 2 ^ 34 + H_s + G_s):=by
  let α : Fin E.length→ Rat:=fun i=>a150Weight E[i]
  have hα : ∀ i,0 ≤ α i:=fun i=>a150Weight_nonneg E[i]
  have hrnn : 0 ≤ A156.Frozen.ratio:=Rat.le_of_lt frozen_ratio_pos_ft
@@ -1153,7 +1153,7 @@ theorem multiTapeMean_paidMax_strong
     (A156.Frozen.ratio *
      ((A156.Frozen.z * (Tail.retained E : Rat) / (A156.C4.Y0 : Rat)) *
       stepGlobalScore E (fun i=>localTrue (law β y E[i])) (toList τ)))) ≤
-  A156.Frozen.strike + A156.Frozen.ratio * (21625 / 100000 + H_s + G_s):=by
+  A156.Frozen.strike + A156.Frozen.ratio * (1749268001 / 2 ^ 34 + H_s + G_s):=by
  have hex:=hExtS.extra_le y E nd hS
  rw [← fullN_extra_eq_c4_maskExtraCharge β y E hpos] at hex
  exact multiTapeMean_paidMax_strong_at β y E hpos hm

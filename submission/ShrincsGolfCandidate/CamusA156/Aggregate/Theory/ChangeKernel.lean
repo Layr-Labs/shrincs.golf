@@ -89,7 +89,7 @@ theorem full_nn (u : Owner) {f : Nat → Rat} (hf : ∀ q, 0 ≤ f q) : 0 ≤ in
     Rat.mul_nonneg (binomPMF_nonneg _ (rate_pos u (by decide)) (rate_le u (by decide)) q) (hf q))
 
 noncomputable def factor : Rat := 3037/1000
-noncomputable def slack : Rat := 3823/100000
+noncomputable def slack : Rat := 321/10000
 
 theorem factor_nn : 0 ≤ factor := by decide +kernel
 theorem z_pos : 0 < Z_A150 := by decide +kernel
@@ -151,7 +151,7 @@ noncomputable def intensity (t : Tier) (u : Owner) := (N_pad : Rat) * ((u.slot :
 noncomputable def kernel (t : Tier) (u : Owner) (q : Nat) := intensity t u ^ q / (natFact q : Rat) * damp u
 noncomputable def remainder (t : Tier) (u : Owner) :=
   (((N_pad * u.slot) ^ 80 * exR u t.idx : Nat) : Rat) /
-      (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80)
+      (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (t.massFloor : Rat) ^ 80)
 
 noncomputable def classCost (t : Tier) (f : Owner → Nat → Rat) (u : Owner) :=
   outer u * (sumRange (fun q => kernel t u q * f u q) 80 + remainder t u)

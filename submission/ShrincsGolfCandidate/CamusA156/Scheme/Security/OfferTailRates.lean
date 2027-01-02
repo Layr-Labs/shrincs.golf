@@ -1130,15 +1130,15 @@ def spare (full : Bool) (l : Layer) : Nat :=
 def scale (full : Bool) (l : Layer):=2^(spare full l - bits l)
 theorem reserve : ∀ f : Bool,∀ l : Layer,
   horizon f l ≤ limit l∧horizon f l < 2^21 ∧
-  scale f l * 2^bits l=2^spare f l ∧
-  2^spare f l * approx 1 (deficit l) 21 (horizon f l) + M ≤ scale f l*M:=by
+  scale f l * denom l ≤ 2^spare f l ∧
+  (scale f l * denom l) * approx 1 (deficit l) 21 (horizon f l) + M ≤ scale f l*M:=by
  decide +kernel
 theorem room (f : Bool) (l : Layer) :
   let n:=horizon f l
-  2^spare f l * (deficit l)^n + M^n ≤ scale f l * M^n:=by
+  (scale f l * denom l) * (deficit l)^n + M^n ≤ scale f l * M^n:=by
  obtain ⟨_,size,_,v⟩:=reserve f l
  let n:=horizon f l
- let K:=2^spare f l
+ let K:=scale f l * denom l
  let P:=approx 1 (deficit l) 21 n
  apply Nat.le_of_mul_le_mul_left _ mpos
  calc
@@ -1170,7 +1170,8 @@ theorem billed {f : Bool} {l : Layer} {m b u v : Nat}
     (bad : b ≤ u+v) (rare : 2^spare f l * v ≤ m) :
     den l * b ≤ num l * m :=
   budgeted (show 0 < scale f l from Nat.two_pow_pos _) (Nat.pow_pos mpos)
-    (reserve f l).2.2.1 (room f l) run bad rare
+    rfl (room f l) run bad
+    (Nat.le_trans (Nat.mul_le_mul_right v (reserve f l).2.2.1) rare)
 end A156.OfferCheck
 end
 end

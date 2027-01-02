@@ -563,7 +563,7 @@ def lows : List Nat :=
  [2^97] ++ List.replicate 131 (2^121) ++ [2^4171,2^84] ++ List.replicate 4 (2^104)
 def trailer : List Nat:=[7, 8, 8, 12, 22, 174, 197, 186, 201, 161]
 def fields : List Nat:=lows ++ List.replicate 167 176 ++ trailer
-abbrev width : Nat:=8 * 2741
+abbrev width : Nat:=8 * 2740
 def side : Nat:=24402386023335936
 def groupRadix : Nat:=959512576
 theorem factors :
@@ -654,20 +654,20 @@ def sibling (w b hi cur : Nat→ Nat) (x j : Nat) : Nat :=
 end Wire
 namespace Cost
 def Fits (blocks ordinary : Nat) : Prop :=
- 5024 * blocks ≤ 4121 * 2741∧130 * blocks + ordinary ≤ 200 * 2741
+ 5024 * blocks ≤ 4121 * 2740∧130 * blocks + ordinary ≤ 200 * 2740
 theorem ceilings (blocks ordinary : Nat) :
-  Fits blocks ordinary ↔ blocks ≤ 2248∧130 * blocks + ordinary ≤ 548200:=by
+  Fits blocks ordinary ↔ blocks ≤ 2247∧130 * blocks + ordinary ≤ 548000:=by
  unfold Fits
  omega
 theorem model :
   1 + (17 + 12*9 + 15 + 49 + 5 + 38*9 + 1 + (4-1)) +
-   ((437+391+438+398) + (9+10+9+9) + (3*1+2) + 1)=2248 ∧
-  130 * 2248 + 251200=543440 ∧
-  4121*2741 - 5024*2248=1709 ∧
-  548200 < 2^36:=by decide +kernel
+   ((437+391+438+398) + (9+10+9+9) + 4 + 1)=2247 ∧
+  130 * 2247 + 251200=543310 ∧
+  4121*2740 - 5024*2247=2612 ∧
+  548000 < 2^36:=by decide +kernel
 theorem headroom (extraBlocks extraCycles : Nat) :
-  Fits (2248 + extraBlocks) (251200 + extraCycles) ↔
-  extraBlocks ≤ 0∧130*extraBlocks + extraCycles ≤ 4760:=by
+  Fits (2247 + extraBlocks) (251200 + extraCycles) ↔
+  extraBlocks ≤ 0∧130*extraBlocks + extraCycles ≤ 4690:=by
  unfold Fits
  omega
 end Cost
@@ -699,10 +699,10 @@ theorem shape :
 def blockModel (s t : Flag) : Nat :=
  let u:=4 + s.val + t.val
  let fts:=(17+12*9+15) + 49 + 5 + 38*9 + 1 + (u-1)
- let layers:=fixedSums.sum + (ht.sum - s.val - t.val) + (3*1+2) + 1
+ let layers:=fixedSums.sum + (ht.sum - s.val - t.val) + 4 + 1
  1 + fts + layers
-theorem exact_model : ∀ s t : Flag,blockModel s t=2248:=by decide +kernel
-theorem sufficient {s t : Flag} {b o : Nat} (hb : b ≤ blockModel s t) (ho : o ≤ 255960) :
+theorem exact_model : ∀ s t : Flag,blockModel s t=2247:=by decide +kernel
+theorem sufficient {s t : Flag} {b o : Nat} (hb : b ≤ blockModel s t) (ho : o ≤ 255890) :
     R1R2.Cost.Fits b o:=by
   rw [exact_model] at hb
   unfold R1R2.Cost.Fits

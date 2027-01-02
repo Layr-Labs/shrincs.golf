@@ -170,7 +170,7 @@ def decodeFromPasses (src : Nat→ Nat) (vFinal hiDigs : List Nat) : Option Wire
      | _=>(getU64 src 20579 &&& mask64 40) ||| (UInt64.ofNat qhi4 <<< 40)
    some { salt0,salt1,chain,stream,matched,nonce,quotLo,quotHi }
 def decodeC (xs : List UInt8) : Option WireABI :=
- if xs.length ≠ 2741 then
+ if xs.length ≠ 2740 then
   none
  else
   let src:=srcWord xs
@@ -439,7 +439,7 @@ theorem limbsVal_of_limbs (n k : Nat) :
   simp only [limbsVal,Nat.mul_zero,Nat.add_zero]
   unfold limb
   rw [Nat.pow_succ,Nat.mod_mul]
-theorem initLimbs_spec (xs : List UInt8) (hlen : xs.length=2741) :
+theorem initLimbs_spec (xs : List UInt8) (hlen : xs.length=2740) :
    (initLimbs (srcWord xs)).length=41 ∧
    (∀ d ∈ initLimbs (srcWord xs),d < base) ∧
    limbsVal (initLimbs (srcWord xs))=stage (load xs) 0:=by
@@ -527,7 +527,7 @@ def allPassStepsLt62 (v0 : List Nat) : Nat→ Prop
   divStepsLt62 ((runPassesAux v0 [] j).1.take (limbs j))
 theorem limbs_le_41 (j : Nat) (hj : j < 42) : limbs j ≤ 41:=by
  unfold limbs; omega
-theorem runPassesAux_spec (xs : List UInt8) (hlen : xs.length=2741) (j : Nat) (hj : j ≤ 42) :
+theorem runPassesAux_spec (xs : List UInt8) (hlen : xs.length=2740) (j : Nat) (hj : j ≤ 42) :
    (runPassesAux (initLimbs (srcWord xs)) [] j).1.length=41 ∧
    (∀ d ∈ (runPassesAux (initLimbs (srcWord xs)) [] j).1,d < base) ∧
    limbsVal (runPassesAux (initLimbs (srcWord xs)) [] j).1=stage (load xs) j ∧
@@ -634,7 +634,7 @@ private theorem extract_final_trailer (vF : List Nat) (s42 : Nat)
    | []=>simp at hv_len
    | [_]=>simp at hv_len
  exact ⟨hv2,hv01⟩
-theorem runPasses_final_trailer (xs : List UInt8) (hlen : xs.length=2741) :
+theorem runPasses_final_trailer (xs : List UInt8) (hlen : xs.length=2740) :
   (runPasses (initLimbs (srcWord xs))).1.getD 2 0=0 ∧
   (runPasses (initLimbs (srcWord xs))).1.getD 0 0 +
    base * (runPasses (initLimbs (srcWord xs))).1.getD 1 0=stage (load xs) 42 ∧
@@ -658,7 +658,7 @@ private theorem decodeFromPasses_none_iff (src : Nat→ Nat) (vFinal hiDigs : Li
  · rw [if_neg (by omega)]; simp [htr]
 theorem decodeC_none_iff (xs : List UInt8) :
    decodeC xs=none ↔ decodeBytes xs=none:=by
- by_cases hlen : xs.length=2741
+ by_cases hlen : xs.length=2740
  · obtain ⟨hv2,hv01,_,hd⟩:=runPasses_final_trailer xs hlen
    unfold decodeC
    rw [if_neg (by omega)]
@@ -735,7 +735,7 @@ theorem rank_wireView_put (v : CodecValue) :
   rank fields (wireView.put v)=expectedRank v:=rfl
 theorem encodeBytes_little (v : CodecValue) :
   little (encodeBytes v)=expectedRank v:=by
- have hlen : (encodeBytes v).length=2741:=length_encodeBytes v
+ have hlen : (encodeBytes v).length=2740:=length_encodeBytes v
  have h1 : little (encodeBytes v)=(load (encodeBytes v)).toNat:=(load_value _ hlen).symm
  rw [h1,encodeBytes,load_emit,encode,write]
  change (BitVec.ofNat width (rank fields (wireView.put v))).toNat=expectedRank v
@@ -1304,7 +1304,7 @@ private theorem decodeFromPasses_of_little (v : CodecValue) (xs : List UInt8)
    | _ + 5=>omega
 theorem decodeC_encodeBytes (v : CodecValue) :
   decodeC (encodeBytes v)=some (toWireABI v):=by
- have hlen : (encodeBytes v).length=2741:=length_encodeBytes v
+ have hlen : (encodeBytes v).length=2740:=length_encodeBytes v
  have hlit : little (encodeBytes v)=expectedRank v:=encodeBytes_little v
  obtain ⟨hv2,hv01,_,hdigs⟩:=runPasses_final_trailer (encodeBytes v) hlen
  have hfull := trailer_join (load (encodeBytes v))
@@ -1662,7 +1662,7 @@ theorem frozen_fullLeaf_reads (sk : Secret) (msg : Message) (l : Layer) (t lf v 
      coreJob_bind_reads (reads_many _ _ _ fun _=>reads_walk _ (fun _ _ =>
        reads_hash _ _ _ _ _ _ _ _ (circuit_plain_kind sk msg (.inl (by decide)) ..)) _ _ _) fun _ =>
      coreJob_bind_reads (reads_hash _ _ _ _ _ _ _ _ (circuit_plain_kind sk msg
-       (by unfold Bills.leafKind; split <;> decide) ..))
+       (by unfold Bills.leafKind; decide) ..))
        fun _=>coreJob_pure_reads _
 theorem frozen_sibling_reads (sk : Secret) (msg : Message) (seed : Key) (l : Layer) (t lf : Nat) :
   Reads (flowQueryLayout sk msg).isPlain (sibling seed l t lf).run :=

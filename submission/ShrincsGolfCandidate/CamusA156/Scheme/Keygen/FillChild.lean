@@ -1491,11 +1491,11 @@ def afterEmpty (T : Store topPlan) (h : Hash) (c : Ctx) (l r : Tr) (e : Half) :=
   ∃ u t i d b j f k,
    Walk keygenImage h (batchLeft v) u L.1 i d b∧ReturnAt u 6320 ∧
    Walk keygenImage h (batchRight u) t R.1 j f k∧Fallback t L.2.2 R.2.2 ∧
-   d+f ≤ 33992696904
+   d+f ≤ 33990696904
 def Batches (T : Store topPlan) (h : Hash) (xs : List Node) :=
  afterEmpty T h (context xs) (side 0) (side 1) (front h xs).2.2
 theorem price_pair {d f : Nat} (stored : Fallback s X Y) (L : fee ≤ 33936304000)
-    (B : d+f ≤ 33992696904) :
+    (B : d+f ≤ 33990696904) :
     7+fee+(4+d+3+f+rowCap X Y)+Finish.tailFee (finalPair X Y) ≤ allowed:=by
   have bound:=Nat.mul_le_mul stored.leftBound
     (Nat.add_le_add_left (Nat.mul_le_mul_left 13 stored.rightBound) 18)

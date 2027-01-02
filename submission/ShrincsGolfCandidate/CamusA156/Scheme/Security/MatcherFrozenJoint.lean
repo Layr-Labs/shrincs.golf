@@ -790,7 +790,7 @@ theorem compose (sk : Secret) (msg : Message)
   (fts : ∀ p nd,OwnerNumber p nd)
   (trees : ∀ v nd,TreeNumber v nd)
   (top : ∀ rows xs,(∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q)→
-   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027)))
+   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615)))
   (failedOwner : ∀ p nd f x xs,ownerSymm sk msg p xs→
    failLe (pausedFtsSearch (seedOf sk) p nd f x) xs (a156pL 0))
   (failedTree : ∀ (v : Fin 3) p nd rs x xs,treeSymm sk msg p v xs→
@@ -1188,7 +1188,7 @@ theorem rate_1 (nd : Node) :
   (by decide +kernel)
 theorem rate_2 (nd : Node) :
   selectedRate 3 nd (zSignHi : ℝ) (Frozen.htShape 2) ≤
-   ((a156Sr 3 * zSignHi ^ (29137 : Nat) : ℚ) : ℝ):=by
+   ((a156Sr 3 * zSignHi ^ (29156 : Nat) : ℚ) : ℝ):=by
  have hc : (Frozen.htShape 2).hard + limit 3 ≤ 1756117:=by
   rw [Wire.frozen_hard_shapes.2.2.1]
   decide +kernel
@@ -1266,7 +1266,7 @@ theorem tree_checked (v : Fin 3) (nd : Node) : TreeNumber v nd :=
  Tilt.tree_rate v nd
 theorem signer_of_top (sk : Secret) (m : Message)
   (top : ∀ rows xs,(∀ q,(flowQueryLayout1 sk m).isTopQ q→ Balanced xs q)→
-   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027))) :
+   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615))) :
   FrozenSignerStochasticPremises sk m :=
  Matcher.compose sk m owner_checked tree_checked top
   (frozen_fts_fresh_fail sk m) (frozen_tree_fresh_fail sk m)
@@ -1310,7 +1310,7 @@ theorem topMgfSignCanonical_unconditional (z₀ : World) :
  allTables_orcT_mgf_le_total_moment privTop z₀ (treeCtx 3 0 [])
   (tree_faithful 3 0) (tree_fit 3) treeAsk_top_mem_privTop
   zSignHi zSignHi_ge_one (topMatch []).run 265300
-  0x384e9750066000000000000067 (zSignHi ^ (a156RowBlocks 0 - 382027))
+  0x384e9750066000000000000067 (zSignHi ^ (a156RowBlocks 0 - 381615))
   price_3
   (fun g _ hG=>(topMatch_lazy_of_goodn [] g hG).2)
   (fun g _=>topMatch_blocks_le_hard [] g)
@@ -1320,7 +1320,7 @@ theorem topMgfKeyCanonical_unconditional (z₀ : World) :
  allTables_orcT_mgf_le_total_moment privTop z₀ (treeCtx 3 0 [])
   (tree_faithful 3 0) (tree_fit 3) treeAsk_top_mem_privTop
   zKeyHi zKeyHi_ge_one (topMatch []).run 265300
-  0x384e9750066000000000000067 (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027))
+  0x384e9750066000000000000067 (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615))
   price_3
   (fun g _ hG=>(topMatch_lazy_of_goodn [] g hG).2)
   (fun g _=>topMatch_blocks_le_hard [] g)
@@ -1328,7 +1328,7 @@ theorem topMgfKeyCanonical_unconditional (z₀ : World) :
 theorem topMatch_mgf_unconditional (sk : Secret) (msg : Message)
   (rows : List Node) (xs : List World)
   (hbal : ∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q) :
-  mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027)) :=
+  mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615)) :=
  topMatch_mgf_of_canonical sk msg (topMgfSignCanonical_unconditional (fun _=>0)) rows xs hbal
 theorem frozenKeygenPremises1_unconditional (sk : Secret) :
   FrozenKeygenPremises1 sk :=

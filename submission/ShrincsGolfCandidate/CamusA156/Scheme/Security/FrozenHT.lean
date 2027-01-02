@@ -423,10 +423,17 @@ theorem top_high (h : World) (c lf : Nat) (es : Nodes) (j : Nat) :
  let mk:=fun i x=>let k:=2*((41-i)%8); circuit 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
  have co : Correspond h s mk:=fun _ _=>rfl
  exact whole_value co 42 0 (start c lf j)
-attribute [local irreducible] ordinary absorb walk
+theorem top_finish (h : World) (c lf : Nat) (es ms : Nodes) (j : Nat) :
+  (play h (topEnd c lf es ms j)).2 =
+   (eval h (walk (fun i x=>let z:=topPair es ms i; hash 121 1 3 0 lf j i [x,z.1,z.2]) 42 0 (start c lf j))).finish:=by
+ let s:=fun i x=>let z:=topPair es ms i; hash 121 1 3 0 lf j i [x,z.1,z.2]
+ let mk:=fun i x=>let z:=topPair es ms i; circuit 1 3 0 lf j i [x,z.1,z.2]
+ have co : Correspond h s mk:=fun _ _=>rfl
+ exact whole_value co 42 0 (start c lf j)
+attribute [local irreducible] ordinary absorb topEnd walk
 theorem top_leaf (h : World) (c lf : Nat) :
   (play h (topLeaf c lf)).2=(eval h (fullLeaf 3 0 lf c)).node:=by
- simp only [topLeaf,link_result,series_values,ask_result,done_result,top_low,top_high,
+ simp only [topLeaf,link_result,series_values,ask_result,done_result,top_low,top_high,top_finish,
   fullLeaf,eval_bind,eval_many,eval_pure,List.map_map,Function.comp_def]
  rfl
 theorem top_group (h : World) (seed : Key) (g : Nat) :
@@ -948,7 +955,7 @@ def price (l : Fin 4) : Nat :=
  | 0=>5391361
  | 1=>336961
  | 2=>10531
- | _=>165
+ | _=>166
 structure Atlas where
  ps : List Position
  nd : ps.Nodup
@@ -1016,12 +1023,12 @@ theorem layer_sum (l : Fin 4) : sum (menu a).items (layer a l)=totalWeight a.ps:
 theorem decompose (w : Leaf) :
   wt (menu a) w * (menu a).price w =
    layer a 0 w * 5391361 + layer a 1 w * 336961 +
-   layer a 2 w * 10531 + layer a 3 w * 165:=by
+   layer a 2 w * 10531 + layer a 3 w * 166:=by
  have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
  change _ * price w.1=_
  rcases e with e | e | e | e <;> simp [layer,e,price]
 theorem combined : sum (menu a).items (fun w ↦ wt (menu a) w * (menu a).price w) ≤
-  2826625351680*5739018:=by
+  2826625351680*5739019:=by
  simp only [decompose,Sums.add,← timesR,layer_sum]
  have h:=Space.weight_all a.ps a.nd
  omega
@@ -1248,15 +1255,21 @@ def nx (l : Fin 4) : Nat :=
  | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xa0746084304fbb4d0189825df491
 def ns (l : Fin 4) : Nat :=
  match l with
- | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa01a87f459565043b71ff2c095d4
+ | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa012310f0957b19761a0f77f4aa7
 def bits (l : Fin 4) : Nat :=
  match l with
  | 0=>19
  | 1=>23
  | 2=>28
  | _=>34
-def den (l : Fin 4):=2^bits l * nx l ^ 14
-def num (l : Fin 4):=nx l ^ 14 + 2^bits l * (nx l - ns l)^14
+def denom (l : Fin 4) : Nat :=
+ match l with
+ | 0=>2^19
+ | 1=>2^23
+ | 2=>2^28
+ | _=>1019*2^24
+def den (l : Fin 4):=denom l * nx l ^ 14
+def num (l : Fin 4):=nx l ^ 14 + denom l * (nx l - ns l)^14
 def z : Nat:=2826625351680
 def c : Nat:=6199818
 theorem leaf : ∀ l : Fin 4,0 < den l∧z * num l ≤ price l * den l:=by decide +kernel
@@ -1946,7 +1959,7 @@ def deficit (l : Layer):=M - H * ns l
 def floor (l : Layer) : Nat :=
  match l with | 0=>775069 | 1=>1011686 | 2=>1114532 | _=>1697908
 def least (l : Layer) : Nat :=
- match l with | 0=>775000 | 1=>993742 | 2=>1114464 | _=>1697826
+ match l with | 0=>775000 | 1=>993742 | 2=>1114464 | _=>1697819
 theorem values : ∀ l : Layer,
   0 < nx l∧0 < ns l∧ns l < nx l∧H*nx l ≤ M ∧
   Usable.weight144 l .miss=M-H*nx l ∧
@@ -2008,39 +2021,39 @@ theorem sandwich (a d n : Nat) (h : n < 2^d) :
      rw [pow M,pow a]
      exact ⟨mul_lo lower two,mul_up upper one⟩
 theorem price_check : ∀ l : Layer,
-  2^bits l * approx 1 (deficit l) 21 (floor l) ≤ M ∧
-  2^bits l * approx 1 (deficit l) 21 (least l) ≤ M ∧
-  M < 2^bits l * approx 0 (deficit l) 21 (least l-1):=by
+  denom l * approx 1 (deficit l) 21 (floor l) ≤ M ∧
+  denom l * approx 1 (deficit l) 21 (least l) ≤ M ∧
+  M < denom l * approx 0 (deficit l) 21 (least l-1):=by
  decide +kernel
 theorem price_bound (l : Layer) (n : Nat) (size : n < 2^21)
-  (ok : 2^bits l * approx 1 (deficit l) 21 n ≤ M) :
-  2^bits l * (deficit l)^n ≤ M^n:=by
+  (ok : denom l * approx 1 (deficit l) 21 n ≤ M) :
+  denom l * (deficit l)^n ≤ M^n:=by
  apply Nat.le_of_mul_le_mul_left _ mpos
  calc
-  _=2^bits l * (M*(deficit l)^n):=by ac_rfl
-  _ ≤ 2^bits l * (approx 1 (deficit l) 21 n * M^n) :=
+  _=denom l * (M*(deficit l)^n):=by ac_rfl
+  _ ≤ denom l * (approx 1 (deficit l) 21 n * M^n) :=
    Nat.mul_le_mul_left _ (sandwich _ _ _ size).2
-  _=2^bits l * approx 1 (deficit l) 21 n * M^n:=by ac_rfl
+  _=denom l * approx 1 (deficit l) 21 n * M^n:=by ac_rfl
   _ ≤ M * M^n:=Nat.mul_le_mul_right _ ok
 theorem range_ok : ∀ l : Layer,least l ≤ floor l∧floor l ≤ limit l∧limit l < 2^21:=by
  decide +kernel
-theorem floor_bound (l : Layer) : 2^bits l * (deficit l)^(floor l) ≤ M^(floor l):=by
+theorem floor_bound (l : Layer) : denom l * (deficit l)^(floor l) ≤ M^(floor l):=by
  obtain ⟨_,a,b⟩:=range_ok l
  exact price_bound l _ (by omega) (price_check l).1
 theorem threshold (l : Layer) :
-  2^bits l * (deficit l)^(least l) ≤ M^(least l) ∧
-  M^(least l-1) < 2^bits l * (deficit l)^(least l-1):=by
+  denom l * (deficit l)^(least l) ≤ M^(least l) ∧
+  M^(least l-1) < denom l * (deficit l)^(least l-1):=by
  obtain ⟨c,a,b⟩:=range_ok l
  refine ⟨price_bound l _ (by omega) (price_check l).2.1,?_⟩
  let n:=least l-1
  have h : n < 2^21:=by unfold n; omega
  apply Nat.lt_of_mul_lt_mul_left
  calc
-  M*M^n < 2^bits l * approx 0 (deficit l) 21 n * M^n :=
+  M*M^n < denom l * approx 0 (deficit l) 21 n * M^n :=
    Nat.mul_lt_mul_of_pos_right (price_check l).2.2 (Nat.pow_pos mpos)
-  _=2^bits l * (approx 0 (deficit l) 21 n * M^n):=by ac_rfl
-  _ ≤ 2^bits l * (M*(deficit l)^n):=Nat.mul_le_mul_left _ (sandwich _ _ _ h).1
-  _=M*(2^bits l * (deficit l)^n):=by ac_rfl
+  _=denom l * (approx 0 (deficit l) 21 n * M^n):=by ac_rfl
+  _ ≤ denom l * (M*(deficit l)^n):=Nat.mul_le_mul_left _ (sandwich _ _ _ h).1
+  _=M*(denom l * (deficit l)^n):=by ac_rfl
 end A156.Offer
 end
 end
@@ -2090,19 +2103,19 @@ theorem combine {l : Layer} {m a b fa fb n j : Nat}
       Nat.add_le_add (Nat.mul_le_mul_left _ (both r)) (Nat.mul_le_mul_left _ (weighted r))
     _=_:=by rw [Nat.add_mul]; ac_rfl
 theorem price {l : Layer} {n m f : Nat}
-    (p : 2^bits l * (deficit l)^n ≤ M^n) (v : val l n 14 m f) :
+    (p : denom l * (deficit l)^n ≤ M^n) (v : val l n 14 m f) :
     den l * f ≤ num l * m:=by
   apply Nat.le_of_mul_le_mul_left _ (show 0 < M^n from Nat.pow_pos mpos)
   unfold val at v
   unfold den num
-  change _ ≤ M^n * ((nx l^14 + 2^bits l * reject l^14) * m)
+  change _ ≤ M^n * ((nx l^14 + denom l * reject l^14) * m)
   calc
-    _=2^bits l * (M^n * nx l^14*f):=by ac_rfl
-    _ ≤ 2^bits l * (((deficit l)^n * nx l^14 + M^n * reject l^14) * m) :=
+    _=denom l * (M^n * nx l^14*f):=by ac_rfl
+    _ ≤ denom l * (((deficit l)^n * nx l^14 + M^n * reject l^14) * m) :=
       Nat.mul_le_mul_left _ v
-    _=((2^bits l * (deficit l)^n)*nx l^14 + M^n*(2^bits l*reject l^14))*m:=by
+    _=((denom l * (deficit l)^n)*nx l^14 + M^n*(denom l*reject l^14))*m:=by
       simp only [Nat.add_mul,Nat.mul_add]; ac_rfl
-    _ ≤ (M^n*nx l^14 + M^n*(2^bits l*reject l^14))*m :=
+    _ ≤ (M^n*nx l^14 + M^n*(denom l*reject l^14))*m :=
       Nat.mul_le_mul_right _ (Nat.add_le_add (Nat.mul_le_mul_right _ p) (Nat.le_refl _))
     _=_:=by rw [← Nat.mul_add,Nat.mul_assoc]
 end A156.Offer

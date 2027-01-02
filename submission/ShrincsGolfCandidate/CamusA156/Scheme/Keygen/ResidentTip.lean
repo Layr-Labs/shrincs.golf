@@ -528,7 +528,7 @@ def BatchOnly : Prop :=
    ∃ u t i d b j f k,
     Walk keygenImage h (batchLeft v) u left.1 i d b∧ReturnAt u 6320 ∧
     Walk keygenImage h (batchRight u) t right.1 j f k∧Fallback t left.2.2 right.2.2 ∧
-    d+f ≤ 33992696904
+    d+f ≤ 33990696904
 theorem only_batch (work : BatchOnly) (h : Hash) (inst : Installed .key s t rows)
   (entry : Root.Entry (fillArg t)) (key : HasReciprocal (Fill.newRoot t)) :
   Fill.Batches (topStore t) h rows:=by
@@ -583,7 +583,7 @@ def FinishBoth (h : Hash) (rows : List Node) (e : Half) (s : MachineState) :=
  ∃ u t i d b j f k,
   Walk keygenImage h (batchLeft s) u left.1 i d b∧ReturnAt u 6320 ∧
   Walk keygenImage h (batchRight u) t right.1 j f k∧Fallback t left.2.2 right.2.2 ∧
-  d+f ≤ 33992696904
+  d+f ≤ 33990696904
 def ForBatches : Prop :=
  ∀ (h : Hash) (rows : List Node) (v : MachineState),
   let e:=(front h rows).2.2
@@ -628,7 +628,7 @@ def fee : Tr→ Nat
  | .tip _=>tipFee
  | .join _ n l r=>fee l + fee r + joinFee n l.cap r.cap
 theorem total_fee : fee (side 0)+fee (side 1)=27768079500:=by decide +kernel
-theorem under_goal : fee (side 0)+fee (side 1)≤33992696904:=by rw [total_fee];decide
+theorem under_goal : fee (side 0)+fee (side 1)≤33990696904:=by rw [total_fee];decide
 theorem rank_cut (g : Stem) : g.lo.off ≤ g.stop:=by
  change g.off + increase _ _ ≤ g.off + Install.total increase g.remaining _ _
  cases g.remaining <;> rw [Install.total]

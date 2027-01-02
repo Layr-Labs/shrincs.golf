@@ -14,7 +14,7 @@ namespace A156.LinkedDecode.Emit
 def fullSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x00b2d29b#32,0x01531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
  0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
- 0x00fbd2b7#32,0x7282b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
+ 0x00fea2b7#32,0x6082b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
  0x900e8e93#32,0x00001f37#32,0x746f0f1b#32,0x0b000f93#32,0x00410413#32,0x313d04b7#32,0x88048493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
  0x0259bab3#32,0x01cada93#32,0x026a8b33#32,0x015a2023#32,0xffca0a13#32,0x416989b3#32,0xfd0a1ee3#32,0x02099a13#32,
@@ -34,7 +34,7 @@ def fullSlice : List (BitVec 32):=[
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x21068e13#32,0x08710e93#32,0x6a538393#32,
- 0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fbd3b7#32,0x0ae00393#32,0x027653b3#32,
+ 0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fea3b7#32,0x0ae00393#32,0x027653b3#32,
  0x0ae00e13#32,0x00452e83#32,0x03c383b3#32,0x00056e03#32,0x407603b3#32,0x020e9e93#32,0x00c52603#32,0x01ceee33#32,
  0x00856e83#32,0x01c5b023#32,0x03f61613#32,0x01f65613#32,0x01d66633#32,0x00c5b423#32,0x02058593#32,0x00410613#32,
  0x0a100e13#32,0x08710e93#32,0x02000f13#32,0x0380006f#32,0x00064403#32,0x00749493#32,0x0074d493#32,0xfff5b823#32,
@@ -156,15 +156,15 @@ theorem blkq0_at : CodeAt verifyImage 0x3978#64 blkq0_slice:=codeAt_sub 269 17 (
 shrincs_block blkq0 := symRun {} blkq0_slice 0x3978#64 17
 
 include slice in
-theorem putQ0 {s : MachineState} {sig : Bytes 2741} {q : Nat}
-    (hpc : s.pc=0x3978#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ0 {s : MachineState} {sig : Bytes 2740} {q : Nat}
+    (hpc : s.pc=0x3978#64) (ha3 : s.getReg .x13=word 0xfe9fa0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x7=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
     ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x39bc#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
-      Outside 0xfbd300 0xfbd310 s t ∧
-      t.getMem (word 0xfbd300)=(getU64 src 20119).toBitVec ∧
-      t.getMem (word 0xfbd308)=((getU64 src 20183 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec:=by
+      Outside 0xfea1e0 0xfea1f0 s t ∧
+      t.getMem (word 0xfea1e0)=(getU64 src 20119).toBitVec ∧
+      t.getMem (word 0xfea1e8)=((getU64 src 20183 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
   have hl : (word (src 630)) <<< 41 ||| ((word (src 629)) <<< 9 ||| (word (src 628)) >>> 23)=(getU64 src 20119).toBitVec:=by
     exact getU64_unaligned_eq src 20119 (by decide)
@@ -181,8 +181,8 @@ theorem putQ0 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   let t:=blkq0.res.toState s
   have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq0 (blkq0_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd308 then ((getU64 src 20183 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec
-      else if a=word 0xfbd300 then (getU64 src 20119).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfea1e8 then ((getU64 src 20183 &&& mask64 20) ||| (UInt64.ofNat q <<< 20)).toBitVec
+      else if a=word 0xfea1e0 then (getU64 src 20119).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq0.res.st.mem a=_
     simp only [blkq0.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -196,8 +196,8 @@ theorem putQ0 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   refine ⟨t,run,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · intro a ha
-    have ne0 : a ≠ word 0xfbd300:=by intro e; subst a; revert ha; decide
-    have ne1 : a ≠ word 0xfbd308:=by intro e; subst a; revert ha; decide
+    have ne0 : a ≠ word 0xfea1e0:=by intro e; subst a; revert ha; decide
+    have ne1 : a ≠ word 0xfea1e8:=by intro e; subst a; revert ha; decide
     rw [hm,if_neg ne1,if_neg ne0]
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
@@ -208,15 +208,15 @@ theorem blkq1_at : CodeAt verifyImage 0x39bc#64 blkq1_slice:=codeAt_sub 286 17 (
 shrincs_block blkq1 := symRun {} blkq1_slice 0x39bc#64 17
 
 include slice in
-theorem putQ1 {s : MachineState} {sig : Bytes 2741} {q : Nat}
-    (hpc : s.pc=0x39bc#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ1 {s : MachineState} {sig : Bytes 2740} {q : Nat}
+    (hpc : s.pc=0x39bc#64) (ha3 : s.getReg .x13=word 0xfe9fa0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x6=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
     ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3a00#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
-      Outside 0xfbd310 0xfbd320 s t ∧
-      t.getMem (word 0xfbd310)=(getU64 src 20203).toBitVec ∧
-      t.getMem (word 0xfbd318)=((getU64 src 20267 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      Outside 0xfea1f0 0xfea200 s t ∧
+      t.getMem (word 0xfea1f0)=(getU64 src 20203).toBitVec ∧
+      t.getMem (word 0xfea1f8)=((getU64 src 20267 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
   have hl : (word (src 633)) <<< 53 ||| ((word (src 632)) <<< 21 ||| (word (src 631)) >>> 11)=(getU64 src 20203).toBitVec:=by
     exact getU64_unaligned_eq src 20203 (by decide)
@@ -233,8 +233,8 @@ theorem putQ1 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   let t:=blkq1.res.toState s
   have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq1 (blkq1_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd318 then ((getU64 src 20267 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd310 then (getU64 src 20203).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfea1f8 then ((getU64 src 20267 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfea1f0 then (getU64 src 20203).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq1.res.st.mem a=_
     simp only [blkq1.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -248,8 +248,8 @@ theorem putQ1 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   refine ⟨t,run,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · intro a ha
-    have ne0 : a ≠ word 0xfbd310:=by intro e; subst a; revert ha; decide
-    have ne1 : a ≠ word 0xfbd318:=by intro e; subst a; revert ha; decide
+    have ne0 : a ≠ word 0xfea1f0:=by intro e; subst a; revert ha; decide
+    have ne1 : a ≠ word 0xfea1f8:=by intro e; subst a; revert ha; decide
     rw [hm,if_neg ne1,if_neg ne0]
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
@@ -260,15 +260,15 @@ theorem blkq2_at : CodeAt verifyImage 0x3a00#64 blkq2_slice:=codeAt_sub 303 17 (
 shrincs_block blkq2 := symRun {} blkq2_slice 0x3a00#64 17
 
 include slice in
-theorem putQ2 {s : MachineState} {sig : Bytes 2741} {q : Nat}
-    (hpc : s.pc=0x3a00#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ2 {s : MachineState} {sig : Bytes 2740} {q : Nat}
+    (hpc : s.pc=0x3a00#64) (ha3 : s.getReg .x13=word 0xfe9fa0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x5=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
     ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3a44#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
-      Outside 0xfbd320 0xfbd330 s t ∧
-      t.getMem (word 0xfbd320)=(getU64 src 20307).toBitVec ∧
-      t.getMem (word 0xfbd328)=((getU64 src 20371 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      Outside 0xfea200 0xfea210 s t ∧
+      t.getMem (word 0xfea200)=(getU64 src 20307).toBitVec ∧
+      t.getMem (word 0xfea208)=((getU64 src 20371 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
   have hl : (word (src 636)) <<< 45 ||| ((word (src 635)) <<< 13 ||| (word (src 634)) >>> 19)=(getU64 src 20307).toBitVec:=by
     exact getU64_unaligned_eq src 20307 (by decide)
@@ -285,8 +285,8 @@ theorem putQ2 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   let t:=blkq2.res.toState s
   have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq2 (blkq2_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd328 then ((getU64 src 20371 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd320 then (getU64 src 20307).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfea208 then ((getU64 src 20371 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfea200 then (getU64 src 20307).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq2.res.st.mem a=_
     simp only [blkq2.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -300,8 +300,8 @@ theorem putQ2 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   refine ⟨t,run,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · intro a ha
-    have ne0 : a ≠ word 0xfbd320:=by intro e; subst a; revert ha; decide
-    have ne1 : a ≠ word 0xfbd328:=by intro e; subst a; revert ha; decide
+    have ne0 : a ≠ word 0xfea200:=by intro e; subst a; revert ha; decide
+    have ne1 : a ≠ word 0xfea208:=by intro e; subst a; revert ha; decide
     rw [hm,if_neg ne1,if_neg ne0]
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
@@ -312,15 +312,15 @@ theorem blkq3_at : CodeAt verifyImage 0x3a44#64 blkq3_slice:=codeAt_sub 320 20 (
 shrincs_block blkq3 := symRun {} blkq3_slice 0x3a44#64 20
 
 include slice in
-theorem putQ3 {s : MachineState} {sig : Bytes 2741} {q : Nat}
-    (hpc : s.pc=0x3a44#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ3 {s : MachineState} {sig : Bytes 2740} {q : Nat}
+    (hpc : s.pc=0x3a44#64) (ha3 : s.getReg .x13=word 0xfe9fa0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x17=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
     ∃ t, Steps verifyImage s 20 20 t ∧ t.pc=0x3a94#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
-      Outside 0xfbd330 0xfbd340 s t ∧
-      t.getMem (word 0xfbd330)=(getU64 src 20411).toBitVec ∧
-      t.getMem (word 0xfbd338)=((getU64 src 20475 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      Outside 0xfea210 0xfea220 s t ∧
+      t.getMem (word 0xfea210)=(getU64 src 20411).toBitVec ∧
+      t.getMem (word 0xfea218)=((getU64 src 20475 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
   have hl : (word (src 639)) <<< 37 ||| ((word (src 638)) <<< 5 ||| (word (src 637)) >>> 27)=(getU64 src 20411).toBitVec:=by
     exact getU64_unaligned_eq src 20411 (by decide)
@@ -337,8 +337,8 @@ theorem putQ3 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   let t:=blkq3.res.toState s
   have run : Steps verifyImage s 20 20 t:=Steps.of_eq
     (symRun_sound blkq3 (blkq3_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd338 then ((getU64 src 20475 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd330 then (getU64 src 20411).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfea218 then ((getU64 src 20475 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfea210 then (getU64 src 20411).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq3.res.st.mem a=_
     simp only [blkq3.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -353,8 +353,8 @@ theorem putQ3 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   refine ⟨t,run,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · intro a ha
-    have ne0 : a ≠ word 0xfbd330:=by intro e; subst a; revert ha; decide
-    have ne1 : a ≠ word 0xfbd338:=by intro e; subst a; revert ha; decide
+    have ne0 : a ≠ word 0xfea210:=by intro e; subst a; revert ha; decide
+    have ne1 : a ≠ word 0xfea218:=by intro e; subst a; revert ha; decide
     rw [hm,if_neg ne1,if_neg ne0]
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
@@ -365,15 +365,15 @@ theorem blkq4_at : CodeAt verifyImage 0x3a94#64 blkq4_slice:=codeAt_sub 340 17 (
 shrincs_block blkq4 := symRun {} blkq4_slice 0x3a94#64 17
 
 include slice in
-theorem putQ4 {s : MachineState} {sig : Bytes 2741} {q : Nat}
-    (hpc : s.pc=0x3a94#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem putQ4 {s : MachineState} {sig : Bytes 2740} {q : Nat}
+    (hpc : s.pc=0x3a94#64) (ha3 : s.getReg .x13=word 0xfe9fa0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x16=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
     ∃ t, Steps verifyImage s 17 17 t ∧ t.pc=0x3ad8#64 ∧
       (∀ r ∉ ([.x10,.x11,.x15,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
-      Outside 0xfbd340 0xfbd350 s t ∧
-      t.getMem (word 0xfbd340)=(getU64 src 20515).toBitVec ∧
-      t.getMem (word 0xfbd348)=((getU64 src 20579 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
+      Outside 0xfea220 0xfea230 s t ∧
+      t.getMem (word 0xfea220)=(getU64 src 20515).toBitVec ∧
+      t.getMem (word 0xfea228)=((getU64 src 20579 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
   have hl : (word (src 643)) <<< 61 ||| ((word (src 642)) <<< 29 ||| (word (src 641)) >>> 3)=(getU64 src 20515).toBitVec:=by
     exact getU64_unaligned_eq src 20515 (by decide)
@@ -390,8 +390,8 @@ theorem putQ4 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   let t:=blkq4.res.toState s
   have run : Steps verifyImage s 17 17 t:=Steps.of_eq
     (symRun_sound blkq4 (blkq4_at (verifyImage:=verifyImage)) s hpc valid) rfl rfl
-  have hm : ∀ a,t.getMem a=if a=word 0xfbd348 then ((getU64 src 20579 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
-      else if a=word 0xfbd340 then (getU64 src 20515).toBitVec else s.getMem a:=by
+  have hm : ∀ a,t.getMem a=if a=word 0xfea228 then ((getU64 src 20579 &&& mask64 40) ||| (UInt64.ofNat q <<< 40)).toBitVec
+      else if a=word 0xfea220 then (getU64 src 20515).toBitVec else s.getMem a:=by
     intro a
     change memEval s blkq4.res.st.mem a=_
     simp only [blkq4.res,memEval,Addr.eval,E.eval,ha3,ha4,hq,UnOp.eval,LoadKind.fromWord,BinOp.eval]
@@ -405,8 +405,8 @@ theorem putQ4 {s : MachineState} {sig : Bytes 2741} {q : Nat}
   refine ⟨t,run,rfl,?_,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · intro a ha
-    have ne0 : a ≠ word 0xfbd340:=by intro e; subst a; revert ha; decide
-    have ne1 : a ≠ word 0xfbd348:=by intro e; subst a; revert ha; decide
+    have ne0 : a ≠ word 0xfea220:=by intro e; subst a; revert ha; decide
+    have ne1 : a ≠ word 0xfea228:=by intro e; subst a; revert ha; decide
     rw [hm,if_neg ne1,if_neg ne0]
   · rw [hm,if_neg (by decide),if_pos rfl]
   · rw [hm,if_pos rfl]
@@ -429,17 +429,17 @@ include slice in
 theorem blkPartial_at : CodeAt verifyImage 0x395c#64 blkPartial_slice:=codeAt_sub 262 7 (by decide)
 shrincs_block blkPartial := symRun {} blkPartial_slice 0x395c#64 7
 
-def Divisor (s : MachineState) := s.getMem (word 0xfbd6c8)=word 151567615051776
+def Divisor (s : MachineState) := s.getMem (word 0xfea5a8)=word 151567615051776
 include slice in
-theorem last_word {s : MachineState} {sig : Bytes 2741} {tr : Nat}
-    (hpc : s.pc=0x395c#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
+theorem last_word {s : MachineState} {sig : Bytes 2740} {tr : Nat}
+    (hpc : s.pc=0x395c#64) (ha3 : s.getReg .x13=word 0xfe9fa0)
     (ha4 : s.getReg .x14=word 2600) (ha6 : s.getReg .x16=word tr)
     (ht : tr < 24402386023335936) (hh : Divisor s) (hsig : Stored s 80 sig) :
     ∃ t, Steps verifyImage s 7 10 t ∧ t.pc=0x3978#64 ∧
       (∀ r ∉ ([.x10,.x12,.x16] : List Reg),t.getReg r=s.getReg r) ∧
       t.getReg .x12=0#64 ∧ t.getReg .x16=word (tr / 151567615051776) ∧
-      Outside 0xfbd2c8 0xfbd2d0 s t ∧
-      t.getMem (word 0xfbd2c8)=(getU64 (srcWord (A156.Codec.emit sig)) 20108 &&& mask64 11).toBitVec:=by
+      Outside 0xfea1a8 0xfea1b0 s t ∧
+      t.getMem (word 0xfea1a8)=(getU64 (srcWord (A156.Codec.emit sig)) 20108 &&& mask64 11).toBitVec:=by
   let src:=srcWord (A156.Codec.emit sig)
   have hv : rv64_divu (word tr) (word 151567615051776)=word (tr / 151567615051776):=by
     apply BitVec.eq_of_toNat_eq
@@ -458,12 +458,12 @@ theorem last_word {s : MachineState} {sig : Bytes 2741} {tr : Nat}
   refine ⟨t,run,rfl,?_,rfl,?_,?_,?_⟩
   · intro r hr; cases r <;> first | exact False.elim (hr (by decide)) | rfl
   · change rv64_divu (s.getReg .x16) (s.getMem (s.getReg .x13 + 1544#64))=_
-    rw [ha6,ha3,show word 0xfbd0c0 + 1544#64=word 0xfbd6c8 from rfl,show s.getMem (word 0xfbd6c8)=_ from hh,hv]
+    rw [ha6,ha3,show word 0xfe9fa0 + 1544#64=word 0xfea5a8 from rfl,show s.getMem (word 0xfea5a8)=_ from hh,hv]
   · intro a ha
     change memEval s blkPartial.res.st.mem a=_
     simp only [blkPartial.res,memEval,Addr.eval,E.eval,ha3]
     exact if_neg (by intro e; subst a; revert ha; decide)
-  · change memEval s blkPartial.res.st.mem (word 0xfbd2c8)=_
+  · change memEval s blkPartial.res.st.mem (word 0xfea1a8)=_
     simp only [blkPartial.res,memEval,Addr.eval,E.eval,ha3,ha4,UnOp.eval,LoadKind.fromWord,BinOp.eval]
     rw [if_pos (by decide)]
     have w : (s.getWord32 (word (80 + 4 * 628))).zeroExtend 64=(word (src 628)):=zeroExtend_sig_word hsig (i:=628) (by decide)

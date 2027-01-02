@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 structure CheckAt (s t : MachineState) (P : Prop) : Prop where
  pass : P→ ∃ n c,Steps verifyImage s n c t
  fail : ¬P→ ∃ u n c,Steps verifyImage s n c u∧u.pc=0x1070 ∧
-  u.getReg .x2=word 0xfbc250∧u.getReg .x10 ≠ 0
+  u.getReg .x2=word 0xfe9130∧u.getReg .x10 ≠ 0
 variable {s t u : MachineState} {P Q : Prop}
 theorem CheckAt.iff (a : CheckAt s t P) (e : P ↔ Q) : CheckAt s t Q :=
  ⟨fun q=>a.pass (e.mpr q),fun nq=>a.fail (fun p=>nq (e.mp p))⟩
@@ -40,7 +40,7 @@ theorem CheckAt.seq (a : CheckAt s t P) (b : P→ CheckAt t u Q) :
 theorem CheckAt.ult {n c : Nat} {i : Instruction} {a b : Reg} {off : Word}
     (path : Steps verifyImage s n c t) (hf : fetch verifyImage t=some i)
     (hc : classify i=some (.branch .ltu a b off)) (target : t.pc + off=0x1070)
-    (sp : t.getReg .x2=word 0xfbc250) (status : t.getReg .x10 ≠ 0) :
+    (sp : t.getReg .x2=word 0xfe9130) (status : t.getReg .x10 ≠ 0) :
     CheckAt s (t.setPC (t.pc+4)) ((t.getReg b).toNat ≤ (t.getReg a).toNat):=by
   have taken (h : (t.getReg a).toNat < (t.getReg b).toNat) :
       ordinaryStep t i=some (t.setPC 0x1070):=by
@@ -66,7 +66,7 @@ def next1 (s : MachineState):=(test1 s).setPC 0x1270
 def compare1 (s : MachineState) :=
  ((test1 s).getReg .x14).toNat ≤ ((test1 s).getReg .x11).toNat
 theorem guard1_steps (s : MachineState) (pc : s.pc=0x1254)
-  (sp : s.getReg .x2=word 0xfbc250) :
+  (sp : s.getReg .x2=word 0xfe9130) :
   CheckAt s (next1 s) (compare1 s):=by
  have path : Steps verifyImage s 6 6 (test1 s):=by
   apply Steps.of_eq (Entry.setup guard1 pc ?_) rfl rfl
@@ -85,7 +85,7 @@ def next2 (s : MachineState):=(test2 s).setPC 0x1288
 def compare2 (s : MachineState) :=
  ((test2 s).getReg .x11).toNat ≤ ((test2 s).getReg .x12).toNat
 theorem guard2_steps (s : MachineState) (pc : s.pc=0x1270)
-  (sp : s.getReg .x2=word 0xfbc250) (status : s.getReg .x10 ≠ 0) :
+  (sp : s.getReg .x2=word 0xfe9130) (status : s.getReg .x10 ≠ 0) :
   CheckAt s (next2 s) (compare2 s):=by
  have path : Steps verifyImage s 5 5 (test2 s):=by
   apply Steps.of_eq (Entry.setup guard2 pc ?_) rfl rfl
@@ -104,7 +104,7 @@ def next3 (s : MachineState):=(test3 s).setPC 0x129c
 def compare3 (s : MachineState) :=
  ((test3 s).getReg .x15).toNat ≤ ((test3 s).getReg .x12).toNat
 theorem guard3_steps (s : MachineState) (pc : s.pc=0x1288)
-  (sp : s.getReg .x2=word 0xfbc250) (status : s.getReg .x10 ≠ 0) :
+  (sp : s.getReg .x2=word 0xfe9130) (status : s.getReg .x10 ≠ 0) :
   CheckAt s (next3 s) (compare3 s):=by
  have path : Steps verifyImage s 4 4 (test3 s):=by
   apply Steps.of_eq (Entry.setup guard3 pc ?_) rfl rfl
@@ -123,7 +123,7 @@ def next4 (s : MachineState):=(test4 s).setPC 0x12d8
 def compare4 (s : MachineState) :=
  ((test4 s).getReg .x12).toNat ≤ ((test4 s).getReg .x13).toNat
 theorem guard4_steps (s : MachineState) (pc : s.pc=0x129c)
-  (sp : s.getReg .x2=word 0xfbc250) (status : s.getReg .x10 ≠ 0) :
+  (sp : s.getReg .x2=word 0xfe9130) (status : s.getReg .x10 ≠ 0) :
   CheckAt s (next4 s) (compare4 s):=by
  have path : Steps verifyImage s 14 23 (test4 s):=by
   apply Steps.of_eq (Entry.setup guard4 pc ?_) rfl rfl
@@ -141,7 +141,7 @@ def next5 (s : MachineState):=(test5 s).setPC 0x1334
 def compare5 (s : MachineState) :=
  ((test5 s).getReg .x12).toNat ≤ ((test5 s).getReg .x13).toNat
 theorem guard5_steps (s : MachineState) (pc : s.pc=0x12d8)
-  (sp : s.getReg .x2=word 0xfbc250) (base : s.getReg .x8=word 0xfbc450) :
+  (sp : s.getReg .x2=word 0xfe9130) (base : s.getReg .x8=word 0xfe9330) :
   CheckAt s (next5 s) (compare5 s):=by
  have path : Steps verifyImage s 22 37 (test5 s):=by
   apply Steps.of_eq (Entry.setup guard5 pc ?_) rfl rfl
@@ -190,10 +190,10 @@ theorem limb3 (z : BitVec 256) :
 def cuts (v : Limbs):=v.f₁ < Q₁*B₁ ∧ v.f₂ < Q₂*B₂ ∧ v.f₃ < Q₃*B₃
 def limbState (s : MachineState):=next3 (next2 (next1 s))
 theorem first_three {s : MachineState} {z : BitVec 256}
-    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfbc250)
-    (a : s.getMem (word 0xfbc3f8) = z.extractLsb' 64 64)
-    (b : s.getMem (word 0xfbc400) = z.extractLsb' 128 64)
-    (c : s.getMem (word 0xfbc408) = z.extractLsb' 192 64) :
+    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfe9130)
+    (a : s.getMem (word 0xfe92d8) = z.extractLsb' 64 64)
+    (b : s.getMem (word 0xfe92e0) = z.extractLsb' 128 64)
+    (c : s.getMem (word 0xfe92e8) = z.extractLsb' 192 64) :
     CheckAt s (limbState s) (cuts (limbs z)) ∧
     (limbState s).getReg .x14 = z.extractLsb' 64 64 ∧
     (limbState s).getReg .x11 = z.extractLsb' 128 64 ∧
@@ -231,10 +231,10 @@ open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.KG.Chain
 structure Factors (s : MachineState) : Prop where
- c1 : s.getMem (word 0xfbd680)=0x6396e099aca468d1#64
- limit : s.getMem (word 0xfbd690)=0xbb806529e3a699#64
- ct : s.getMem (word 0xfbd6b0)=0xfbdfcd05c45146#64
- c3 : s.getMem (word 0xfbd700)=0x3c3f75fc6028ad79#64
+ c1 : s.getMem (word 0xfea560)=0x6396e099aca468d1#64
+ limit : s.getMem (word 0xfea570)=0xbb806529e3a699#64
+ ct : s.getMem (word 0xfea590)=0xfbdfcd05c45146#64
+ c3 : s.getMem (word 0xfea5e0)=0x3c3f75fc6028ad79#64
 def quotient1 (x : Word) : Word :=
  rv64_mulhu x 0x6396e099aca468d1#64 >>> (38 : Nat)
 def quotient3 (x : Word) : Word :=
@@ -277,16 +277,16 @@ theorem fourth {s : MachineState} {z : BitVec 256}
     (c : Factors s) (x : s.getReg .x14 = z.extractLsb' 64 64)
     (y : s.getReg .x15 = z.extractLsb' 192 64) (pass : cuts (limbs z)) :
     ((next4 s).getReg .x12).toNat=gate (limbs z):=by
-  change ((rv64_mulhu (s.getReg .x15) (s.getMem (word 0xfbd700)) >>> (31:Nat)) +
-      (rv64_mulhu (s.getReg .x14) (s.getMem (word 0xfbd680)) >>> (38:Nat)) * 2021583864#64).toNat=_
+  change ((rv64_mulhu (s.getReg .x15) (s.getMem (word 0xfea5e0)) >>> (31:Nat)) +
+      (rv64_mulhu (s.getReg .x14) (s.getMem (word 0xfea560)) >>> (38:Nat)) * 2021583864#64).toNat=_
   rw [c.c1,c.c3,x,y]
   exact gate_word pass
 def cutState (s : MachineState):=next4 (limbState s)
 theorem top_cuts {s : MachineState} {z : BitVec 256}
-    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfbc250)
-    (a : s.getMem (word 0xfbc3f8) = z.extractLsb' 64 64)
-    (b : s.getMem (word 0xfbc400) = z.extractLsb' 128 64)
-    (c : s.getMem (word 0xfbc408) = z.extractLsb' 192 64)
+    (pc : s.pc=0x1254) (sp : s.getReg .x2=word 0xfe9130)
+    (a : s.getMem (word 0xfe92d8) = z.extractLsb' 64 64)
+    (b : s.getMem (word 0xfe92e0) = z.extractLsb' 128 64)
+    (c : s.getMem (word 0xfe92e8) = z.extractLsb' 192 64)
     (d : Factors s) :
     CheckAt s (cutState s) (Flow.cutOK z) ∧
     (Flow.cutOK z→ ((cutState s).getReg .x12).toNat=gate (limbs z)) ∧
@@ -301,7 +301,7 @@ theorem top_cuts {s : MachineState} {z : BitVec 256}
   · have ok (pass : cuts (limbs z)) :
         CheckAt (limbState s) (cutState s) (gate (limbs z) < K*T):=by
       apply h4.iff
-      change ((cutState s).getReg .x12).toNat ≤ (s.getMem (word 0xfbd690)).toNat ↔ _
+      change ((cutState s).getReg .x12).toNat ≤ (s.getMem (word 0xfea570)).toNat ↔ _
       rw [d.limit]
       unfold cutState
       rw [eq pass]
@@ -398,24 +398,24 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
-def lowWord (s : MachineState):=s.getMem (word 0xfbd300)
-def highWord (s : MachineState):=s.getMem (word 0xfbd308)
+def lowWord (s : MachineState):=s.getMem (word 0xfea1e0)
+def highWord (s : MachineState):=s.getMem (word 0xfea1e8)
 def rawLo (x g C : Word) :=
  x*133219#64 + g - (rv64_mulhu g C >>> (9:Nat))*133219#64
 def rawHi (x y g C : Word) :=
  rv64_mulhu x 133219#64 + y*133219#64 + overflow (rawLo x g C) (x*133219#64)
-theorem fifth_pair {s : MachineState} (base : s.getReg .x8=word 0xfbc450)
+theorem fifth_pair {s : MachineState} (base : s.getReg .x8=word 0xfe9330)
     (d : Factors s) :
     (next5 s).getReg .x16=joinedLo (lowWord s) (s.getReg .x12) ∧
     (next5 s).getReg .x17=joinedHi (lowWord s) (highWord s) (s.getReg .x12):=by
-  change rawLo (s.getMem (s.getReg .x8 + 3760#64)) (s.getReg .x12) (s.getMem (word 0xfbd6b0))=_
+  change rawLo (s.getMem (s.getReg .x8 + 3760#64)) (s.getReg .x12) (s.getMem (word 0xfea590))=_
     ∧ rawHi (s.getMem (s.getReg .x8 + 3760#64)) (s.getMem (s.getReg .x8 + 3768#64))
-        (s.getReg .x12) (s.getMem (word 0xfbd6b0))=_
+        (s.getReg .x12) (s.getMem (word 0xfea590))=_
   rw [base,d.ct]
   exact ⟨rfl,rfl⟩
 def pairValue (s : MachineState) :=
  (s.getReg .x16).toNat + 2^64*(s.getReg .x17).toNat
-theorem fifth_value {s : MachineState} (base : s.getReg .x8=word 0xfbc450)
+theorem fifth_value {s : MachineState} (base : s.getReg .x8=word 0xfe9330)
     (d : Factors s) (bound : (highWord s).toNat < 2^28)
     (valid : (s.getReg .x12).toNat < K*T) :
     pairValue (next5 s) =

@@ -23,7 +23,7 @@ theorem dyadic (l : Layer) : Majorant l M (approx 1 (deficit l) 21) :=
  ⟨mpos,fun _ h=>(sandwich _ _ _ (Nat.lt_of_le_of_lt h (range_ok l).2.2)).2⟩
 def moment (xs : List World) (E : World→ Prop) (l : Layer)
   (tag : World→ Nat) (C : Nat) (w : Nat→ Nat) :=
- 2^bits l * weighted xs tag E w (List.range (limit l + 1)) ≤ C*mass xs E
+ denom l * weighted xs tag E w (List.range (limit l + 1)) ≤ C*mass xs E
 theorem mixed_bound {tag : World→ Nat} {C : Nat} {w : Nat→ Nat}
     (part : Partition sk p l tag) (high : Majorant l C w)
     (bal : BalancedKeys xs) (sub : D ⊆ pool a l) (apart : lookup p l ∉ D) :
@@ -199,7 +199,7 @@ structure Profile where
  base : Nat
  bands : List Band
 def certified (l : Layer) (t : Profile) : Bool :=
- decide (0 < t.z∧2^bits l * costBound t.base t.z t.bands ≤ t.z*M) &&
+ decide (0 < t.z∧denom l * costBound t.base t.z t.bands ≤ t.z*M) &&
   checked l t.base 0 t.bands
 variable {a : Atlas} {xs : List World} {r : Renderer} {sk : Secret}
 def Envelope (a : Atlas) (xs : List World) (r : Renderer) (sk : Secret)
@@ -1185,7 +1185,7 @@ theorem paused_search_reads1 {P : Query→ Prop} (sk : Secret) (msg : Message)
 structure FrozenSignerStochasticPremises (sk : Secret) (msg : Message) : Prop where
  topMatch_mgf : ∀ rows xs,
    (∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q)→
-   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 382027))
+   mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615))
  fts_fresh_mgf : ∀ p nd f x xs,
    (∀ q,(flowQueryLayout1 sk msg).isCov 0 p q∨(flowQueryLayout1 sk msg).isFQ p q→ Balanced xs q)→
    mgfLe zSignHi (pausedFtsSearch (seedOf sk) p nd f x) xs
@@ -1205,7 +1205,7 @@ structure FrozenSignerStochasticPremises (sk : Secret) (msg : Message) : Prop wh
 structure FrozenKeygenPremises1 (sk : Secret) : Prop where
  topMatch_mgf_key : ∀ rows xs,
   (∀ q,(flowQueryLayout1 sk 0).isTopQ q→ Balanced xs q)→
-  mgfLe zKeyHi (topMatch rows).run xs (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027))
+  mgfLe zKeyHi (topMatch rows).run xs (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615))
 private theorem xor_one_lt_of_even {a n : Nat} (ha : a < n) (heven : n % 2=0) : a ^^^ 1 < n:=by
   have hdiv : (a ^^^ 1) / 2=a / 2:=by
     rw [show 2=2 ^ 1 by decide,Nat.xor_div_two_pow]
@@ -1366,12 +1366,12 @@ theorem frozen_generate_budget1 (sk : Secret)
  have h1 : mgfLe zKeyHi
      (link (link (topRows (seedOf sk)) fun rs=>link (topMatch rs).run fun v => .done (rs,v))
        fun v => .ask (rootKey (root (forget v))) fun z => .done (pkOf z)) xs
-     ((zKeyHi ^ 382027 * zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027)) * zKeyHi ^ 1):=by
+     ((zKeyHi ^ 381615 * zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615)) * zKeyHi ^ 1):=by
    refine mgfLe_link hz0 _ (fun v => .ask (rootKey (root (forget v))) fun z => .done (pkOf z)) xs
      (rat_pow_nonneg hz0 1) ?_ ?_
    · refine mgfLe_link hz0 (topRows (seedOf sk))
        (fun rs=>link (topMatch rs).run fun v => .done (rs,v)) xs
-       (rat_pow_nonneg hz0 (KEYGEN_TOP_BLOCKS - 382027))
+       (rat_pow_nonneg hz0 (KEYGEN_TOP_BLOCKS - 381615))
        (mgfLe_of_blocks_le hz1 fun h _=>Nat.le_of_eq (table_size (seedOf sk) h).2) ?_
      intro h _
      let rs:=(play h (topRows (seedOf sk))).2
@@ -1385,11 +1385,11 @@ theorem frozen_generate_budget1 (sk : Secret)
      refine mgfLe_of_blocks_le hz1 fun g _ => ?_
      simp [play,blocks,rootKey_block]
  have h2 : mgfLe zKeyHi (Frozen.generate sk) xs
-     (zKeyHi ^ (382027 + (KEYGEN_TOP_BLOCKS - 382027) + 1)):=by
+     (zKeyHi ^ (381615 + (KEYGEN_TOP_BLOCKS - 381615) + 1)):=by
    refine mgfLe_mono h1 ?_
    rw [← rat_pow_add,← rat_pow_add]
    exact Rat.le_refl
- have heq : 382027 + (KEYGEN_TOP_BLOCKS - 382027) + 1=KEYGEN_TOP_BLOCKS + 1:=rfl
+ have heq : 381615 + (KEYGEN_TOP_BLOCKS - 381615) + 1=KEYGEN_TOP_BLOCKS + 1:=rfl
  rw [heq] at h2
  exact mgfLe_mono h2 zKeyHi_keygen_le
 theorem shared_worlds_oneBlockBalanced (pack : Packer) (sk : Secret) (u : Verifier) (z : World) :

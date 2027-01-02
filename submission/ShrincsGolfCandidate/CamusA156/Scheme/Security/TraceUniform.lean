@@ -1870,16 +1870,16 @@ end
 section
 namespace A156.Codec
 open R1R2.Wire Vector156
-def encode (v : CodecValue) : BitVec (8*2741):=write width fields (wireView.put v)
-def decode (b : BitVec (8*2741)) : Option CodecValue:=(read fields b).map wireView.get
+def encode (v : CodecValue) : BitVec (8*2740):=write width fields (wireView.put v)
+def decode (b : BitVec (8*2740)) : Option CodecValue:=(read fields b).map wireView.get
 theorem decode_encode (v : CodecValue) : decode (encode v)=some v:=by
  have h : read fields (encode v)=some (wireView.put v):=parse_after_write _
  rw [decode,h,Option.map_some,wireView.get_put]
-theorem encode_decode {b : BitVec (8*2741)} {v : CodecValue}
+theorem encode_decode {b : BitVec (8*2740)} {v : CodecValue}
     (h : decode b=some v) : encode v=b:=by
   obtain ⟨d,hd,rfl⟩:=Option.map_eq_some_iff.mp h
   rw [encode,wireView.put_get,canonical _ _ hd]
-theorem trailer_failure (b : BitVec (8*2741)) :
+theorem trailer_failure (b : BitVec (8*2740)) :
   decode b=none ↔ side ≤ trailerValue b.toNat:=by
  rw [decode,Option.map_eq_none_iff]
  exact trailer_cut b
@@ -1907,26 +1907,26 @@ theorem octets_little (xs : List UInt8) : octets xs.length (little xs)=xs:=by
      exact h.symm
    rw [List.length_cons, octets, little, e, Nat.add_mul_div_left _ _ (by decide),
      Nat.div_eq_of_lt hx,Nat.zero_add,ih]
-def emit (b : BitVec (8*2741)):=octets 2741 b.toNat
-def load (xs : List UInt8):=BitVec.ofNat (8*2741) (little xs)
-theorem load_value (xs : List UInt8) (h : xs.length=2741) :
+def emit (b : BitVec (8*2740)):=octets 2740 b.toNat
+def load (xs : List UInt8):=BitVec.ofNat (8*2740) (little xs)
+theorem load_value (xs : List UInt8) (h : xs.length=2740) :
   (load xs).toNat=little xs:=by
  have hb:=little_bound xs
- rw [h,show 256^2741=(2:Nat)^(8*2741) by decide +kernel] at hb
+ rw [h,show 256^2740=(2:Nat)^(8*2740) by decide +kernel] at hb
  exact (BitVec.toNat_ofNat _ _).trans (Nat.mod_eq_of_lt hb)
-theorem emit_load (xs : List UInt8) (h : xs.length=2741) :
+theorem emit_load (xs : List UInt8) (h : xs.length=2740) :
   emit (load xs)=xs:=by
  rw [emit,load_value _ h,← h]
  exact octets_little xs
-theorem load_emit (b : BitVec (8*2741)) : load (emit b)=b:=by
+theorem load_emit (b : BitVec (8*2740)) : load (emit b)=b:=by
  apply BitVec.eq_of_toNat_eq
  rw [emit,load_value _ (octets_length _ _),little_octets]
- rw [show 256^2741=(2:Nat)^(8*2741) by decide +kernel]
+ rw [show 256^2740=(2:Nat)^(8*2740) by decide +kernel]
  exact b.isLt
 def encodeBytes (v : CodecValue):=emit (encode v)
 def decodeBytes (xs : List UInt8) : Option CodecValue :=
- if xs.length=2741 then decode (load xs) else none
-theorem length_encodeBytes (v : CodecValue) : (encodeBytes v).length=2741 :=
+ if xs.length=2740 then decode (load xs) else none
+theorem length_encodeBytes (v : CodecValue) : (encodeBytes v).length=2740 :=
  octets_length _ _
 theorem decode_encode_bytes (v : CodecValue) :
   decodeBytes (encodeBytes v)=some v:=by

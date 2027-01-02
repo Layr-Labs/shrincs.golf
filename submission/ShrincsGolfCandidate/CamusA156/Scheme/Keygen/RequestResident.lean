@@ -484,7 +484,7 @@ theorem tip_run (z : TipPosition d i) (q : Child.Picked a b d i n 1 s)
 theorem tip_ask (h : Hash) (z : TipPosition d i) (q : Child.Picked a b d i vs.length 1 s)
   (lab : Label s d i) (rs : ResultRows .key s 0 412 rows)
   (data : Data s (heap d i) idx vs) (room : Child.Space b) (sp : a.getReg .x2=word (b+208))
-  (short : vs.length<12) :
+  (short : vs.length<11) :
   let c:=context rows
   let pair:=c.lv (9-d) i
   Outcome h a s b (heap d i) idx vs (small vs.length) 4294967295
@@ -654,8 +654,8 @@ def replyJ (old : Past) (out : Fill.Status) (q : Pick) (tail : List Pick)
   putJoin (old++[((q.1.val,q.2.val),w.2)]) {out.2.2 with q:=tail})
 def runJ (h : Hash) (c : Ctx) (bits : Nat) (l r : Tr) (k i : Nat) (e : Half) :=
  Fill.go h c bits l r k i (l.cap+r.cap) e
-theorem tip_eq (short : vs.length<12) :
-  watch h (nextM c (.tip 12) k i (.tip vs))=replyT vs (hitTip h c k i vs.length):=by
+theorem tip_eq (short : vs.length<11) :
+  watch h (nextM c (.tip 11) k i (.tip vs))=replyT vs (hitTip h c k i vs.length):=by
  rw [nextM,if_pos short]
  simp only [watch_bind,watch_pure,List.append_nil]
  rfl
@@ -817,11 +817,11 @@ variable {x y : Node} {v w : Word} {ans : Answer} {tip : Bool}
 variable {L R : U32}
 variable {vs rows : List Node}
 theorem tip_case (h : Hash) (z : TipPosition d i) (lab : Label a d i)
-   (start : Child.Start b d i vs.length 12 a)
+   (start : Child.Start b d i vs.length 11 a)
    (flag : cursorField a (heap d i) 2=small 1)
    (rs : ResultRows .key a 0 412 rows) (data : Data a (heap d i) idx vs)
-   (lt : vs.length<12) :
-   let v:=watch h (nextM (context rows) (.tip 12) (9-d) i (.tip vs))
+   (lt : vs.length<11) :
+   let v:=watch h (nextM (context rows) (.tip 11) (9-d) i (.tip vs))
    let w:=hitTip h (context rows) (9-d) i vs.length
    ∃ t,Action h a t b (9-d) v∧v=replyT vs w ∧
      Added a t (heap d i) idx vs.length w.2 (small vs.length) 4294967295:=by
@@ -1432,8 +1432,8 @@ structure Fits (g : Stem) : Prop where
  ranks : g.stop ≤ 51918
 variable {g : Stem}
 theorem top_ok : Fits top :=
- ⟨⟨by decide,by decide⟩,by decide,by simpa only [finish,top,remaining,Nat.zero_add] using total_store.le,
-   by simpa only [stop,top,remaining,Nat.zero_add] using total_order.le⟩
+ ⟨⟨by decide,by decide⟩,by decide,by simpa only [finish,top,remaining,Nat.zero_add] using total_store.le.trans (by decide),
+   by simpa only [stop,top,remaining,Nat.zero_add] using total_order.le.trans (by decide)⟩
 theorem lo_code (g : Stem) : g.lo.code=2*g.code:=splitLeft
 theorem hi_code (g : Stem) : g.hi.code=2*g.code+1:=splitRight
 theorem pos (g : Stem) : 1 ≤ g.code:=heap_pos _ _
@@ -1510,7 +1510,7 @@ theorem Fits.own (_ok : Fits g) (n : 0<g.dep) :
    | zero=>rw [Install.total]
    | succ m=>rw [Install.total]; split <;> omega
 theorem Fits.tip_tree (_ok : Fits g) (t : g.terminal=true) :
-  g.tree=.tip 12∧g.cap=12:=by
+  g.tree=.tip 11∧g.cap=11:=by
  have t' : Install.leafAt g.dep g.seqn=true := t
  simp only [tree,cap,limitAt,t',if_true]
  cases g.remaining <;> simp only [structureAt,t',if_true,and_self]
@@ -2063,7 +2063,7 @@ def sub (g : Stem) (b : Nat) :=
 theorem AtPlan.top : AtPlan Stem.top Fill.topPlan:=by
  refine ⟨Fill.top_legal,Stem.top_ok,by decide,rfl,rfl,?_,rfl,by unfold Output;decide,
    by unfold Output;decide⟩
- change 84105=0+Install.total reserve 7 1 0
+ change 48634=0+Install.total reserve 7 1 0
  rw [Nat.zero_add,Fill.left_count]
 theorem AtPlan.nested (valid : g.Fits) (fork : g.terminal=false) (room : Child.Space b) :
    AtPlan g (sub g b):=by

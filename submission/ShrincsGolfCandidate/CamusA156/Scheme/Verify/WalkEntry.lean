@@ -69,13 +69,13 @@ open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.LinkedDecode A156.CodecMachine
 variable {s : MachineState} {v : Codec.CodecValue}
-theorem quotient_parts (a b : Nat) (xa : a < 2^84) (xb : b < 174) :
-  (a / 2^64 + b * 2^20) % 2^64 < 2^28 ∧
+theorem quotient_parts (a b : Nat) (xa : a < 2^84) (xb : b < 1280) :
+  (a / 2^64 + b * 2^20) % 2^64 < 2^31 ∧
   a % 2^64 % 2^64 + 2^64*((a / 2^64 + b * 2^20) % 2^64)=2^84*b+a:=by
  rw [Nat.mod_mod,Nat.mod_eq_of_lt (show a / 2^64 + b * 2^20 < 2^64 by omega)]
  omega
 theorem quot_pair (wire : MemWire s (toWireABI v)) :
-   (highWord s).toNat < 2^28 ∧
+   (highWord s).toNat < 2^31 ∧
    (lowWord s).toNat + 2^64*(highWord s).toNat=(v.quot .top).value:=by
  have hl : lowWord s=(UInt64.ofNat ((v.quot .top).lo.val%2^64)).toBitVec :=
    by
@@ -101,9 +101,9 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling
 def byteWord (k : Nat):=bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)
 theorem gate_bytes :
-  byteWord 0=0x6396e099aca468d1#64 ∧
-  byteWord 2=0xbb806529e3a699#64 ∧
-  byteWord 6=0xfbdfcd05c45146#64 ∧
+  byteWord 1=0x659008e300#64 ∧
+  byteWord 2=0x12fb91f0578f37b#64 ∧
+  byteWord 6=0xf0e81595cb6f1c#64 ∧
   byteWord 16=0x3c3f75fc6028ad79#64:=by
  decide +kernel
 end A156.VerifyWalk
@@ -293,7 +293,7 @@ structure PickRegs (s : MachineState) (z : BitVec 256) : Prop where
 theorem picks_regs {s : MachineState} {z : BitVec 256}
     (w0 : s.getMem (word 0xfbc3f0)=rOf z) (a4 : s.getReg .x14=hOf z)
     (a1 : s.getReg .x11 = z.extractLsb' 128 64) (a5 : s.getReg .x15 = z.extractLsb' 192 64)
-    (p : s.getMem (word 0xfbd6c0)=0x2e8ba2e8ba2e8ba3#64)
+    (p : s.getMem (word 0xfbd6c0)=0x6060606060606061#64)
     (q : s.getMem (word 0xfbd730)=0x1e573ac901e573b#64) :
     PickRegs (atPicks s) z:=by
   have f : (atPicks s).getReg .x10=fOf z:=by

@@ -460,10 +460,13 @@ theorem topLeaf_off_private (p : Position) (l : Layer) (v lf : Nat) :
   Reads (fun x => ¬ Private p l x) (topLeaf v lf):=by
  unfold topLeaf
  refine read_link (read_series (ordinary v lf) 15 0 fun j =>
-  read_chain _ 42 0 _ fun i a =>
+  read_chain _ 43 0 _ fun i a =>
    not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)) fun xs => ?_
- refine read_link (read_series (absorb v lf xs) 7 15 fun j =>
-  read_chain _ 42 0 _ fun i a =>
+ refine read_link (read_series (absorb v lf xs) 4 15 fun j =>
+  read_chain _ 43 0 _ fun i a =>
+   not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)) fun ms => ?_
+ refine read_link (read_series (topEnd v lf xs ms) 3 19 fun j =>
+  read_chain _ 43 0 _ fun i a =>
    not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)) fun ys => ?_
  exact read_ask _ _
   (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide))
@@ -509,7 +512,7 @@ theorem fullLeaf_off_private (p : Position) (l : Layer) (m : Layer) (t lf v : Na
   read_walk _ (alphabet m - 1) 0 _ fun i x=>read_hash _ _ _ _ _ _ _ _
    (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide))) fun _ => ?_
  exact read_bind (read_hash _ _ _ _ _ _ _ _
-  (not_private_circuit_other p l _ _ _ _ _ _ _ (by unfold Bills.leafKind; split <;> decide) (by unfold Bills.leafKind; split <;> decide) (by unfold Bills.leafKind; split <;> decide))) (fun _=>read_pure _)
+  (not_private_circuit_other p l _ _ _ _ _ _ _ (by unfold Bills.leafKind; decide) (by unfold Bills.leafKind; decide) (by unfold Bills.leafKind; decide))) (fun _=>read_pure _)
 attribute [local irreducible] fullLeaf
 theorem sibling_off_private (p : Position) (l : Layer) (k : Key) (m : Layer) (t lf : Nat) :
   Reads (fun x => ¬ Private p l x) (sibling k m t lf).run :=
@@ -2180,19 +2183,19 @@ theorem tree_cursorPair_of_batch (l : Layer) (nz : l ≠ 0) (p : Position) (rs :
   (htShape_lower_not_tip l nz) hclean hcap i hi
 def topLeftShape : Tr:=shape 3 (deep 3 / 2) 7 1 0
 def topRightShape : Tr:=shape 3 (deep 3 / 2) 7 1 1
-theorem htShape_3_eq : htShape 3 = .join 19 1 topLeftShape topRightShape:=by
+theorem htShape_3_eq : htShape 3 = .join 16 1 topLeftShape topRightShape:=by
  unfold htShape topLeftShape topRightShape
  rw [show ht 3 - 1=7 + 1 from rfl,shape]
  simp only [show (7 = 0 ∧ deep 3 / 2 ≤ 2 * 0) = False by decide, ↓reduceIte,
    show (7=0∨7=1∧deep 3 / 2 ≤ 4 * 0)=False by decide,
-   show mBit 3 (0 + 1)=19 from rfl,show mTop 3=1 from rfl,
+   show mBit 3 (0 + 1)=16 from rfl,show mTop 3=1 from rfl,
    Nat.zero_add,Nat.mul_zero]
 theorem topMatch_isSome_of_batch (g : World) (rows : List Node)
   (hcap : BatchCap g (treeCtx 3 0 rows) (htShape 3) (ht 3) 0) :
   (eval g (topMatch rows)).isSome=true:=by
  unfold topMatch
  rw [htShape_3_eq] at hcap ⊢
- exact searchM_isSome_of_batch g (treeCtx 3 0 rows) 19 1 topLeftShape topRightShape (ht 3) hcap
+ exact searchM_isSome_of_batch g (treeCtx 3 0 rows) 16 1 topLeftShape topRightShape (ht 3) hcap
 section
 attribute [local irreducible] Frozen.choose
 end

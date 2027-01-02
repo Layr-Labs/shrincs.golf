@@ -1,5 +1,1122 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Signer.SearchConfirm
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 009eec9cee1692707df1c98638d92970afd314c19b4b9ab559195fc3c1641aa4
-camus_math 46507 "s:.gAp4q,Au24Ao%K#(i;#,G11fTEIRn.lAl<i)QC$%230b^.>QYafT;Tl&gtu=w<nULIoS5G&Lc&kyaLmaRs4AmQp$:G!R70?YDA!z5U=,0Uwj>hEN+b+@)q|6i9hhE]:y#OIO4Bn@Ei0935A8+41_Va+3_lQeKwBJMEF5<&7F7A,f(0|.fZvYKR7MmtMW4vh8Pp<[Tcod(x1&J^E8*kT$=a^j:DL#*W9C^0OFKQB!(cUmoJ)&BmDweg0u!%6@j1chD)tFE9v(WQ>=3fy:teL:$(>qG#xJ66hM%w|wl)[.QF8plKoc32$lu)9rYkaN[GW%uE6T=wP?,Reow^lXLsI4vj,ZW3d_BdXRUm(:>.4];G@of1un2SUG6!P%MC6rdV<!MzqP0p^&F>JOOjZOyRD@XyxeH=C&^0MEhx6;jOu_[4DGFl<=]+Pl9nNT>keTj(Vp;K%hT2@2BKx[HNfFX;38;Zx7ZP3?BU=Q<H9;gS#jK2f]:d*h6qSYRqPuR.qx3TIwpxcByT&[!EH2YWdoM3=jV)^eoGxw|,WJi*v9E#Algra6#9$>7iq%6ULW0uC<q+8n(jMpkUL%%e0AdLj5V0dH:4w#r1#P@W(AoQ.C+nuwU7ONg^bBu;Xq[3hjITE+z5ISWUUKzusQhlOxns#DzsRw*z4^)ORZkQJz8s9sKuGJ_QDIwr<Evntv7&an,N!y@z>@C,dAEZKenR.^przZo.Wp92X#+I_Ta+(ZNi?lW++3w4OCHhmmbyE6u;u6)hE!,YmS*&RbSgdV.dgmRaa3Z#e?Y6JKD7!MP.3Q8qqNT;C<4]<$Kj5G1qPGtRI!3F00!s^Q^9cBvLCUe._bYa<]*cNH^ztI_6C0U6kMtM^C%SVxe+Gj8wAYh@fjfIZXI)BZHZ5I:_EgOVh&?*Ke0hFssO,91eC**h3L11rcQ2Ohfh:viB=:1=t1jTFsO(seFBM8xg;@BixK+@+KNEblfMA5vOGD8WfoA!u^5]Pznx+mo#5D?4D%HLc+w_vu*yV15hPw@*RGX*m[JkX;E2<KQkyk7j(^bQ&vn6q?A=4[VB^Y4[2T,C#w|]cLfABRY8!^ANFJEfGenu.bcE_?L.;po*CE3Taa0D$h:i)U1w,GF@7W*R5:&H?A$GM@OlczA1]d@ZBBKUjY>:Pz#HYNV|O,gice%4nr0mjmb@bZ#avJM3HbJk,XR[Q?KCp?BZwa*+p$_=+woQ$p,RfRxr4solNMqw!$g<b|%^b4?!1%5^oNcl61xEojuqRp4N96r&#HFx!.6=c4g+c[!@ObFjEc99X(3F0a8$#YBAW^Xq]:pRJ6emvErJ8T($KY;qc?&qJ=YFh7*1(XL_MAAEzVCSg]21u+=BWXLq:_L8GEoWhPRCWilpEQ:SF>nXg$d7Cz9[YNfUzv]Cx4T>bn^ii9xyU47lDdE_5Fy8RCrS&G]]4C(V7>^sfLY>F9hRzWxPHh$!IxF#$yerzg)d>^Xl&L>SeI(?rS?L_rZL#&P;Ne771&p$Tlt^#gBkjN$!hw#ML99cQ4M<E,EUj!!6>EV:wue?OoG|a+3eM=nfH_.S=$_[H[cTYi7rsZQ(g3rdLQ&3RXv^2=HGi%!hsn>@%+wqT6ipdnC%54xI=DG$sRR09^6E5qZbI32<GTH!r)![PSZfzM%nP34aN9%GT!,ig0LFcQGeKSMw6op?jzZLDsX=PIu&gx4+EE:XUeJ[19N9JFCx6EII=(C6&Q36S)*FeSlKLt0*M#[4ppnbGQ*x4m%9r#wF*&$f;2gOR[cae?Q<t1B6Poo?xvtXdep^i%[FBM32ZQIxi(D@VlP7C!A+UQ$fkQm0|;B8Jj59kI;C[JE[^iG[ebj<[#@4JgFa.3o?&Bie5^jQi*ohpV4tw7Q%siVUXZF<q.p;*:wBl82yUm<<xOd!;?r$Z)mjo47R4q7%k<x>]9^%N)%?p1TAr=c^qLnXMg<DdM4jz=$XUbE0sZAJk|?KSdeUpE<L*$oJjv6+=h1RA_.Cptip!7m_,#aP)n!uai$zb];bh*bK|LEaO%To:0NVj5+?z[|T[WVLx^qHiU;<R|9VWrJ#7,5LXz5GE:Cd!A,s9B*vJ1FGl_|RBd8@YJm6hbG7QoEOa;)C.B;mZ1s*p+2H|s!r#8]z>_?#a$?&gZhbE&HH;yP%arhYRXh5]dxiZrRMxg6z>^uJzzI#3zT)QqV0kBw|R@SvGj3h|j47qmEuw3Rnv;CwAg1>l28C@UD]cqj+lk1@<oTZolj9Zf1JUCbmPB,a#jqKYX5fB*l|R_lt*:Et@Q3Ri;EZT,z!US_0UC%S>O,;W]#I#4z+TpYpoKU&KmaC@AC<vz,S+wDUvA^2Ej$#x.euQZx>H[,&Ql#7rtL:gUh?rwE])p<11l>hDzHMB_N.iR$COSdx?BAl;XW01Y5)Nwv:O2cay#kWFn,JHEY96en)4Mg?Wj(o[ddZt9MIYri4un6Q?NZAKyki3Za#gkD:(^rLZhHZzv*FWfwP;;2zr1$eOMxc4!C_Fc&w5BfGWUgci]Gz#E11<H|N^up3duJDY:b&85jpNTlhi!E(;;>fBknJ?^NX_f&wx([hrl*dBae6cVWC0[<8I0_cEa?fuftE&r9bv0e0|>)!4<OR$)&eShbXI$]w#IhoC>uHM3C1iIO,ChH,&=xwh,v4uK.Ni2$1k_+n4aE!e)ZX#Kl0iz1,KYU%0:_,<V)im6ev%O,6g]ji*=13+6wnN.ljasq[ASEo$WSRJ:VFinTr1v0Z7&mI@%qG?OsCMm0AJig=L*H_2JLMCKCFuHe^SC$NguWOqp)[xR:7HCioAxa5b@z#slWU*fPCyl|I;]XFM*NJ*k5K*MXpET*&4sgk<oDKy?L=2Oj^%6;_+,0AsW<RyqGjGTU;:apv4%e%Hd8(j543utyRKc.nh6)YoVNmkEIO6RJR(rVE0Z;UvpT9yuWiKuWH7kK3A2>dXixDAd9EYeR=EAF<o%C3Z#=AVdr30.roR4!6[QF@^%D)b?Q0?b6r_(n8^=Mo]1e#tZlHQBn56A$40q<1>h=XwmAUiTfM,NVu|Zh!2N#WZ[Ho]d4DQ1(VpMvbCCX8,2eG9u]Pc^3F<mOhU>!75>m]!V[|sj+fJqeSL0_KgsWe@lS]aR.7WQf^!=yAwE:T:#vL>_HCT7#)aS?Zp>>*)]&#@%$DCBXaE!.:rK.IdV88>8TDzRllj55P=X,]%iYjcm>kA<,tZ#wYcix+jtzyVpwo*+?@@ZM#U.e7[6OOSLO;_eL9H7CKSW$:VNbQbSZ]f3fv;5wptObgpPWM1dxOB1QW8HHY09ik,663c=XbQEPX:_XPC]QGO&ULS%[U6^_.#,APCX5t.MM>=NZUan4NLtV2Xa(v$o^Q2O1^|L.aJD+dWUbYgN+soPwzE0UHB^e.A6qV4CqnWVb8#%j,9L*THgqp[][1B1zvA_(iRC*4G6fYv26LfxC:DfmP#ai.^1uSm(W|_=X&TS!upwX!:j!;SP$S*q:QKURfGlIM@Lqa0eWs+prAL,W]IehRHe7U;lyG7cX[EE5,FCypR6v;+7IfF!zv%d<L.J<X?y^y0vWK?d_|E84LFe7YL^Ykh<A1)t6MphDqZ$lviPrcbKzUD&sL.^8q@.P:K[>0Jv)$FVmT#.S?bc%d#%3;RRtq8$rbdr=h5DL?aKmV4b1SXSYwxKDYqTUs?(v:SpfVbTbwZ0wErtUXQoxO!g4b$3@hF*G#Xu?<u2#30H!eDrv6gO,g=[u0m%upS:DY.ApZ*4H=y*=7HXethPauO,VWgM6.E2;Ii9#lZy_kFXu^Kk<V;Lnu]|NMPjr2KCDHZ&>Kq!2R>pI*v@|lakgyQW;eG?&sFy$uEkCRh?kxT?5KN033]KQ4n$njrGBIK|e.W<!20**FZFgAkEG|vuTfFp%<ry:oT[*|SH=@bA]$ASN10Z^(Bv2raES&(eLU2$1go)50C4*.kW4&:BDtt.qKaL2oQhbBOSdp$0RQ9JimQ,%<D*.6=O=d35^xn5DjbAyDphjcHWLG.3XCDT;);4g0jdbZQCwjy;R@Gh5ufGvi,MPzrDJoSojwd^L(TkZr4bmD7IBTl<Jmhc|oSbZ*[=5mASaYuvy6V=>VDs:JqE<iq+7M;71kK>g_xvIUnMV3Fwm)uvlnk@?]!w85pViG,DJ!3=.zVPCRNh0lp9*!8UNhaJ98(!kI#oG]s)o:Of1^^8s*^:khNJvz5JPFe?,rWxx8uxA#$I(2B(ZUR6zy_u+3wb<XiGd>L78C[XNk?y@BNlh>4|ANj!cV](hX:Qk(QX|;g89I)bZ^Tbt:3_+r%;]6sMIKV2Q121R>is)>afg=>&fJ<>Eu&G|D$PDyWWH;WK?^*FD34<9H(q_^PQWmFW$#*6&!ige%n$bid$G,zK;1LFZULkR*8!&H0c<NOCl75lZ(1.v?+51)@fyQa5)bK=Q%cV(IAxY0P>gdew8C^8*&n8l#_qYeQj5Ot@MhPD8R0J_1LM$AiHlXaE=[+bD#5Tk4FkRKT;h)nN0@(=?WW(o[D_RowijP1_r#3;8OtOcY(8Uao6iPh)aMHCa&|>q>qa[+0N?%$[jsYvC=tI@HwUr%Kfdj!B|+:Na59GL318<n<y7Pwe>n@G6b:Ez;|0(t+NX<TyXh6$nF=A8zqlez>!SSX;b*_[]e*$hj+o!,):%=;vfitLBj2vd$&jfuY&TYUF,@(3PJ)74F2))QDJo$5(XHIs?IESt3CK&pa1&^aV3%F4|L!eQ$fzhaCnY3#cw|5C7V0).Iir>w1L;OsQV!2.Iee7wZ@f(?04Qf>2&@4s]](R<OM<nP|P[@G2a:G#vZBu|2;kvXn$j<M5gpx%FHQr_2)#6IQxQM6kqUXSf]Tw(Qwh*(#Oxt&UWy+42Uf2D%3Q39=(QuW)fi>gv|mCgNwgMtxQ9B$HBy$h]dAjjS#(IQxS6:%nto33R5).AeoaFB7#rXltQIdUsSwKQbr@u4rIiNHa:#p|rlwRR2T^g!J^SlZj6ysGS*lQ@>pzvp@y[jpam|=d]Zn.7QEv$@njGUj%a*bp[3.Qj2g1uJ_3%Zo;DU13#3>;q&69OuS<C:Ex,>uHwLBU<[E]erI$8@<J7$S9:m(dzz=&%a,7#YVPFh=t=MPaMR*s6W.xgYQ%yc0v)KGTzOrK<*LIWr7;p&kO#>=,KH9N[(AoP+d+I=%8UTqj+ApB=gu<tf+08+YO:7m<*Fg]r9qg+^0IW5r>:u<MZez>0^Z94](Q@8@>w&yuir70@D.qMy6J%bARCwFD[^@V^[FF?7N8Je31hmLi@9$XIEO]4ZzB_asls*,m?v&j_pO||R^7*g.Go25>q[QFrcA#nX:0UG98B0w&0I?D4t;qoTmznxTaRxgo@CgAu_YNj)$+;R<?CP>3(5.*UDD0R9GdzOtQAI%C*qci9<QY>!!U]3ps$q1C|*50hwd=)u&Y6B!3geBi]<6A@nfmO5LbVcb;Mm|0TDe<n9a8BSi#,bHiT7*Sh|ygHiMGt_0<LrmGglB(x1D<Z>|OsKKS6.BCZ2Yb,d2&H5Lce>NJ&2)m2uIW1RoEHBnR1IVdL4;oEXgF,_M_Itq|tRw+5!BRUIY5%0)J>$8.#(Sl&:hbPKG?+asUr?8+IYpfHwOhPu>QZDv>)(^zm:V,+6N<PU+@S@qT%EeQ+n]TpOt_Ou_,w.L)o>7Qc;ooh!w|]3]+zN!*:!1G@Qv6uz$]9B$TIfew^eaW38V(Rl$K2h.w|vO_.jO2rEYU7RKnPLk;YE#L_7xA@aTHQL%UwF^roCW^!!oUO!4D5mblPThgS?eG]ZKK+tPzRrqP2)tBxU!6_<<0jst_(iYk?is_E2_5oyE)gF&P^Y?uFANxai<V*kd^72,KY7Fw8@+R4RFAfg=v1ngF@O*YX@KQG5M*)>t1B>DYfQKhX._8Lc8.QBj2>X9UAXrL%EJLQ_c,nnIdVmi62z<Wj]6S%m2ah>lF>cwIgp$gXnLvTpK$#9=rZfwJ6qbubPbg?BSmGUGvU_>OF>wU=[#J|$)t+u$ARiNy@9S,ahc6HPTkW|ML&88eyLC:ma,kA_?$Vjo1<KKjefh8K6fZQW_)wi;R%%6vRye2.t*($=71DxD(;+$kf!mx+A$?S5%w!viy9)Mew%:)s:Iy59Ae+WWGqjcEo5i_+)n,:,JQ7mj7?+c:_*?XIySh!L_?gZSHPp!^8dmf!:!qL]omR=M,3lEB7jBtnh!NPEk.SMpc1F_&C6w.+:JsI<@.Gu[;XMNg|DiShVw+RhJ,!UBt,cGbhi!BTsA:vS4F2QK]TN8hFs=OhaUVAFTzpk%&&jt,B!r0h?=w8uG5uc4w!mpTUhqM!(,H3*13Jz7SVMT.du[VF(<#n[y3)tIS|j)!NG2ZZ7]G*XX_6d,u9$q^7l(BP27dNk0qG*Q.V49?(R%Hv.k#|@=U+Cev_?%KVIBKqY1U*Yt)QdmAmOdHg%[OX8K[tBm]%mZV7F&1l_;6_DdDa48h5vMwnks<![xn>qRT8UC7O348MLWZDMqDD@o^O@>A,m<WtcZX_:8A0)?K^+P+t[>z4o_:W%$.mxa=za6.jHV;_^HK6?C9%0|cM%z7l*lj@rYe=|=yU1[B>q<tR0K7!ko0])lfT*+Gxt?T=>@*$JFe+WQ%+Y[&a<dGeDC]x<)<j,6J7*<k,54m2Zu9Qb4=qNIFiIARppso8T[T_7TU@P&H88@@2*L|x%KXu(^>1dv8O,&1Z|V=0M%shj1G*gan;z]e^HPN?*2@$&BMG7gBeU;.04$n<<hZ])]!PlqXF;d.5uuhnR&d6DxX*(:mZqeK]#aQS8!OLR3Bj!tan)g3xtxy5b:iCvo3odM^UhCS?18UdJdWO#FqLAPti7;;NAwIqEa9v3TB<NPCY1.[KSrojT3@,cR$Z5=gGn3B_mPhvj+x0@3+JE3OiF%OItG((q6:u?*8+GQ7VOwCzu)d]*%n<qNhbXPX[j24x$]:xIlu]Wlx$eOJ,;vJ!JbA=bi@o>:Jx:?80b8b5mEMAxvuI@?cet@?i6mcLYIFD3[c)TT(c,I0^F2?DXw!R;E7?F1yLqQ<8(_]5[dqHGS&UBkJcF8Dg[v<D6jTpZtGvXP%q9(:4vK>S|Yk%|#|]3dZ2;=+L84jD3@1[:%T7aSZ.<bb+p^VPzEh^MxzE?.zW55C;sQAzJHA)VJ[p^;80(_gR5!x^nE;@L*g1L:+t;vZi)l_sWF5gYxrCf5DyV1Z,S85mmC>0Y_RX!xQA9w*[*n6*z?;ESn|iaga7Os;(Yj@i>*t+iw(!]EcCGkbX%d]JYoLCyvPwdcr^Q4WJ8@xBS5wXfezLkBRHUHDPD9N:0V#+HvG([Fv8GKa<mQrAD#5dO<Mn>EWoOufo>h4yCkWRj&(]JmRff6y_#(fN[n?TmYN86jw@Il&fKp,z)lx7i5RzE:Z?#)1?u5,cyunHQ2nh&<z+&7#AY#k<Oz@dG@6QH&U4I9y3mPhWHsX_yX?L6PKd&Kq:Y|U2s9RBk8b1m89)F$nTNGLqvG8K]nsLYz^?LmW%0^CI7g+.0Vs6,AyO6$ML(5:Zh,QnJ;%JA_wCoHMT5tcz*3>r8NGI1qB7m,I_Zv=Z#I.v<ZL5^y5CI3P0qAa]_Ph%|?<ZmOv]J>%v!ld]KRmu3q_Waw:>l.|D;mA6N8:>>>&%uXB*uw|6T6t97^dRR>F^HBSTP)MZl)l8a<NbX)2bwCGzm#5i9OpU,r)ZV,sSSYLuK^X#K7&5QX]$M)GBF!(x_S62pSHn_rqdnjar6ILEZ8I#LAY|[1Suz&=T+cDq!&2wSIj%%zF3#xEN(gUuw%zFGI_&>UL.oQF@u9|YJ:,O,jb5r>E4aRgxC9xI|PT9G,b%keJi|+Y3[4F<V1E)(;#T$9>wn4(wcWBli:qG7FecDbOb,g>Tp?M*??:y_aHEIDb)?epmjb96[Wog,Mh(3k[mK+uC]vlrr5d(XhP9ZuhqzixT.J+>ykciTk4YMVUo?5mhsrTgQLDB#gE7.ji$mAWA78+2eo)B6xv#&h!3i!dz0s(2Y$W,yQ*wW+lo1X;*cG#a$D)5O$bXD|;O2+iq,5Yx2EFXmB]y3J!;[c(#x8n[ImZ51?Knbw%,M:HIb&Z<xP5>[MEj<DPJtLbA$:9kJLoS@S1qZGsA9aw71Oic?03ENVF#+<|dkRaSACL)iseDL_8a8>7KB^n(Y;9|O8,a:UnXa[kmYUE4&gwQ@8YWYwly;%Xu&,^wYxN_[=?bs24Jputtqc_:.;Q#Zn8PT4Llkd8LHIg9avqOWtB2x3=zj_Jg_+,_xJd5l;*&m8OOE:tcyrJ%+oNHnCq<:VD_oSP?r.kQF#I70hTw>*_eTpKn;R?Xq+!|0D4pT&lph.Mk:MOeCgW@U0F[jD=#RM))O,obZ9nc:5Kxu(K8MUtbC,y:#yASbkqA%=Tbv*4j*bCDRp++RB@(R8WG<<!Fgg.6P&CsXZ54vn>1*C^&>VUEE5((@%mj;(x_o6QqjkD4<AmDor;eK#qA*Z)dr7QM(G9t.oH4ew,aPwie9_Y#D4vT>,c>]1oqxa^$nqqLtZ|D?l(=Q)8p6J(;1uP;je2P=U6rPIqwhgJF]Ysp:rSsm.t[+V$g%pZ#(+B?KW#,mg:$xih;XX)6s(=@*=7&_FS3[Z=VMKQ%;U_$=5(zlk=vo<KidUtB$JvAaDC:F^+SUPH7;MJ$9yxUU|.ro@tU(ug+|tr$5TTo$<N=..4Z!tZ=)l7(qZGB._?aa#=!+B:VPzaIlJ&h:D33=M>tQ(&UA(UkbZX5=clRp%PzKm%MrMCN%O!jTR*OvP%.=:>PU5g#b_:j!<=^T<ZYkgMK+95Fj#|groIoSvt6bNrsv7fhUSuZW*@^+(lQM8%$@lt^M(dhGlDIf?CUTARK8nm_G+ZiGT>g%nKC*RQN;;q*k?lnC+;2;jFsPIX<V&BKjC6w4YKpUH$x,H.n%H%kTz,We:AO4>ZyFc94:?h@kx3l1=LTETS1jLsKoMrWHkk14DbWx>8:dxXa4f.XBr0l%@d<D8;VgMXU5FGVY=gR4B+Zuqu<GVhpzt97KJh9&:DBl5sCC!RD>sx.AYy5f6klg@>#2V)&<<Ucl*FzhrI$(y4atjBXyabqobIgL;N$<p+(c2I8Zc)AhWkM;v8IB2F(e(I$_bEG|vZuS0A56%FLi5^,cEg>#77QZ4FNauR*:F>mVv2^5SPS(9p|K83gz^*P(LE=(5*)(^ly0kP40mFtrO<kzvd+?s]L[^Mu*XZTZ$LCK#nPqf4W]S3,eT2mM&sILMb]0Yb?EX,Z8HSdKOwsyiV+A$m[X0ybTrDPAjQMd<A@?L0w1V7!vY&,*@DSKT&%>La#RHhK0KO6PI!v2WVQx^@0qPk2KIA,wTRQyvsPLzo&o?!ly<IZ)9njWhVd#@$JYZ[kTA18tgQYzgC.vuij1l3yY|EqT@X]+70|)hngaUd$R$@(sC$>7k]PEyM0cAIqDGpsNepK6_4mG6;O(^n:;0H;U7eanC*K[k_.xh+x)w#euro#QA9_rtzTh^3R25*#SgeS[,e>ij$aix&lCy*7blq=vDnd&iy=W*lvc3br_YxG>f(*ZLc<|21TsAG!5fDsidxwtlRgS?P]7?ln:^8ctSrK;E&A%N*R8.BhE4_78_]xscQhirlDP56W1R3Y=:qDU^u[|;g_n05;t07fm@UL.VnX!XyQMz?:@$2Q+f|rf9&%?jF+tQPkJ1k(;9ZWRvdoU*fCY<0IR^k=7>fri&doq[i[ql:&_7h2)fS$1#j7]][qxY0>#JcRBs*]C6aDd!q:?d(y0W:cU|<vj2oySCayz>XMI@<M|1iu)g=E|9o|^^rEF(JIGhZGPf%x3.KVE!UT#9JGooK:91BCl:MMOcs+r8KuXlC>N]G)8j2vl2,VeMoY7xCH@0qRFdm%NrukQ!tg.%(:>luZ|7iJ?Td1@f4lUpqb<nKPi_?)y4RlsTrWiX_H#;r].Miajd*7IBVw)<a_RA?+EpN]4R(6N(UFoa:3Vccl:chJYO:oTN,UsfdU2I&TYI%baEwqUBYZW:q,>jU.GA*a)u2XL>CKz99w<(c7i,IIPb7X^%!Q[5(:stA6IVhdHeFH@kR.hJ3ebtuSzqz?,?#KURJJt=TA+nyaISrX&*K[@lzwXc+LooxPyrInRZtd8|Z^HV:=.QXm6>%4q43jpakg7,om<x7s.35q]R*n:d*DH_%#<8G$A9Po$Of9)5vLzoQ8j]Z1Igp+L1<(DEx7;yKb)][<hQo7qzdDjp,a^NKGxhmyUr4e;:1efzA2zigs<IUFp4+8t^)Hvw5C+woMphbKQSpJR%.RF5v9aFn;Khw][RHy+h[+E9Xy6Pt=<OL_()5Lu>R%6u:h62.b!|+zVuM_J.Re@Q:i?ZCDwTU,1M2;O63nD6*xHQq4s,kj?o.TXl,?@vhA>FynS[^,!.]*.z%3QxC:tF5b=jM<W9wJ0&5q2CsEQu4M>(5NIoa&0bxnpA&3[0mS9rNN,OVqH8;>:4uXWpBPRt=_KEV+f3[Ag8=mzT>y8cK*:G;4(7,Cvzv,!uI>VYK;^$0RQHgbD+Q%!Ds>mp@4<Y)C+qk)d8|uLU5Rsh&p<_)*1?FjMc(2eLzy9dMeoJkCF2gX8d.s=(%ZS%*tAD^2yle;MlRhZ1yW%n_t!I[[b2Dpd:DK2$AgBjrhM)odFTg;V8c;;iW&D?k]OMP]y<wcZz@xDoSE5<%#^rHRZmpT6oXk#&|kjF2]J=?Zdx8g!m7gx^RLrGtNCL@>b$GA)@nPr:)Y$IZ=M*SpO;FSF6WZ._?Q)s#%Jol(i+w.FpQ6<n_!XIJy:!:c+OBrw2|Tf<QUZ&79zEPtgMXv*.:46QQ([^NAFHjGJ5fjNET@Qjm_a!@*W:>n[KbMc23l+7d%^DUh=6F(xoxN%ADx6p,+H.N,Aob^XM?@1zn<bvcTw..>Jj_cggp@Lnf<EEe#?Q4+GJTKU]JMcEEjxzOB>f5:M<kKf,Qw83t>TI#Md&MECjf+SLpv$u:_$vr6F_^0Xuu:#B!L+UXs$>wW2h?j]dhs:ZDrqjF*d4#_3<Y9f)0SyZNs_>_x$DUewB)nBeYrDh=ey&!0[t3+O<cPUkRRS@xaA@s;xL.]E8cQ9@f+RcqT4VKTgt[mtaW6ED4FWB8vZ<UmtjJP##Uu2Ae*KvTZqJv0hoL2?367ge9;&Af+wh&ugz8fNrm^x05s$KLDo_ESkb7$du7&ou<r!$vKxOdlDru0:9sATmabCYdk:V!6^:t.>d?3Bbk2n[Qi>uN!ddZn*8<$SBNJx)vSK93f?8btSdUh9SS<p13?j#Gnjz3m,Cc]xbyJXM)^B6(Uoj99>H%YB%kZM%r]#n=1AA[?V+2oR@OOB(ZXvbuP(+obB<2naa9iwk^aJ:=4gwCP77NrpT#V5>v;0phN[2P1Ly:;blRs#RAO+]#C|=*&Rj6kd6#N4;%YCz6@U,QTq;@$P?XL[u3gI[^vrbSN#+Mlyf1Cs]sS?O,:Jl^PE9@kmFPdoZj(s*>fRBdQCwA&oa%#4n9ScCi,Z_|3GV=K6V:?;2aAxF5ALhKhk*NPW%iZcL;OTh?Viq%0,lH6E=Vl1M$ls=ZS]i#:)UTH!$[RUV]iVlV^S=PGua[Gxd7l9KIvuk0tV)=fC$DPxEX[L$fAW?ki9Q^kO3T8[LUxm3;j)Y]Zp8#s:UpA#Kkzug9fe+Q,e>sMowCG%*W3>aADw6]Hi3IND(PDw#g|ufE@@TJe749UZUjLHSd7V,[sT.7,peE!Xha%f]!BGU7=!A2U5gC.>lmXIg9]hWXx_B*Wghsi<eF<G;Z(PJoe*k(RdFxkv3>c0=2vu@FZ9Ghue7i&%&x>PQ6afWZhx=?0aoMo>ouH%s^]!Y[YUN]sF@E*JEJ.+<*vVQ(OdY4"
+
+-- ShrincsGolfCandidate.SignerSearchBody
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found)
+namespace Hunt
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+-- The four search quotas are bounded uniformly by 1700000.
+theorem ready_bound (l : Layer) : 0<limit l ∧ limit l ≤ 1700000 := by
+  revert l;decide +kernel
+
+theorem loop_complete (a : Ready h p₀ level nd ctx tr height s cur n j gas) (pos : 0<n) :
+    Realizes h (loop++confirm) s (due n j gas+4) (checked h p₀ level nd n j cur)
+      (Complete h p₀ level nd ctx tr height s) := by
+  obtain ⟨t,e,d⟩ := loop_run a pos
+  obtain ⟨u,f,p⟩ := confirm_run d
+  exact ⟨_,e.seq f,p⟩
+
+theorem start_cost (v : Variant) (level : Layer) :
+    Setup.price v.book + (due (limit level) 13 (Setup.startup v.tree)+4) + 4001000 ≤ v.book.allocation := by
+  have aux (p q n budget : Nat) (he : p+q+22000000 ≤ budget) (lim : n≤1700000) :
+      p+(due n 13 q+4)+4001000 ≤ budget := by
+    unfold due
+    simp only [← Nat.add_assoc]
+    exact Nat.le_trans (by
+      have bound : 10*n+38862*(13+1)+4+4001000 ≤ 22000000 :=
+        Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.add_le_add_right
+          (Nat.mul_le_mul_left 10 lim) _) _) _) (by decide)
+      simpa only [← Nat.add_assoc] using (Nat.add_le_add_left bound (p+q))) he
+  exact aux _ _ _ _ (Setup.price_ok v) (ready_bound level).2
+
+theorem begin_run (h : Hash) (d : Setup.Input v s addr tree)
+    (leaf : Setup.Ready (Setup.format v) ctx tree s v.tree (Setup.depth v) 0)
+    (short : Route.Short ctx) (a : State s p₀ level nd (limit level) 13)
+    (e : Setup.quotaAt v=limit level) :
+    ∃ t, Exec h Setup.loop s t (Setup.price v.book) 0 0 ∧ Frame s t ∧
+      Ready h p₀ level nd ctx v.tree (Setup.depth v) t (startCursor ctx (Setup.depth v) v.tree)
+        (limit level) 13 (Setup.startup v.tree) := by
+  obtain ⟨t,x,b,r⟩ := Setup.start_run h d leaf
+  rw [e] at r
+  have z : Keep t t := ⟨fun _ _ => rfl,Local.refl,Archive.Same.refl⟩
+  exact ⟨_,x,frame b z,a.after b,r,Trust.init_ok ..,short,(ready_bound level).2,le_refl _⟩
+
+theorem body_run (h : Hash) (d : Setup.Input v s addr tree)
+    (leaf : Setup.Ready (Setup.format v) ctx tree s v.tree (Setup.depth v) 0)
+    (short : Route.Short ctx) (a : State s p₀ level nd (limit level) 13)
+    (e : Setup.quotaAt v=limit level) :
+    Realizes h body s (v.book.allocation-4001000)
+      (checked h p₀ level nd (limit level) 13 (startCursor ctx (Setup.depth v) v.tree))
+      (Complete h p₀ level nd ctx v.tree (Setup.depth v) s) := by
+  obtain ⟨t,x,b,r⟩ := begin_run h d leaf short a e
+  obtain ⟨u,y,g,q⟩ := loop_complete r (ready_bound level).1
+  have k := Covers.pre x y
+  have assoc (a b c : Code) : a++(b++c)=(a++b)++c := (List.append_assoc a b c).symm
+  rw [assoc] at k
+  have sufficient {i j : Nat} (q : i+4001000 ≤ j) : i ≤ j - 4001000 := by omega
+  exact ⟨_,k.relax (sufficient (start_cost v level)),b.trans g,q⟩
+
+end Hunt
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryMath
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+def mix (a b c m : Word) := rv64_remu (rv64_remu a c + b*m) c
+def residue (a b d c m : Word) := mix a (mix b d c m) c m
+
+theorem join_mod (x y n : Nat) :
+    (x%n + y%n*(2^64%n))%n=(x+2^64*y)%n := by
+  rw [Nat.mul_comm (y%n),Nat.add_mod x,Nat.mul_mod (2^64) y, Nat.add_mod (x%n),Nat.mod_mod]
+
+theorem mix_eq (c : Nat) (pos : 0<c) (small : c<2^17) (x y : Nat) :
+    mix (w x) (w (y%c)) (w c) (w (2^64%c)) =
+    w (((x%2^64)+2^64*y)%c) := by
+  have lt : c<2^64 := by omega
+  have h₁ := Nat.mod_lt (2^64) pos
+  have h₂ := Nat.mod_lt y pos
+  have h₃ := Nat.mod_lt (x%2^64) pos
+  have h₄ := Nat.mul_lt_mul_of_lt_of_lt (h₂.trans small) (h₁.trans small)
+  rw [mix,Upper.rem_word (w x) pos lt,w_mul,w_add,Upper.rem_word _ pos lt,
+    show (w x).toNat=x%2^64 from rfl,w_nat (by omega),join_mod]
+
+theorem node_eq (l : Layer) (nd : Node) :
+    residue (firstWord nd) (secondWord nd) (w (nd.toNat/2^128)) (w (scale l))
+      (w (2^64%scale l)) = w (nd.toNat%scale l) := by
+  have pos := (Ranker.params l).2.2.2.1
+  have small := (Ranker.params l).2.2.2.2.1
+  have nv : nd.toNat < 2^129 := nd.isLt
+  have scale₀ : 2 ≤ scale l := by revert l;decide +kernel
+  have le : nd.toNat /2^128 < scale l := by omega
+  have f := mix_eq (scale l) pos small (nd.toNat/2^64) (nd.toNat/2^128)
+  rw [Nat.mod_eq_of_lt le,show nd.toNat/2^64%2^64+2^64*(nd.toNat/2^128) = nd.toNat/2^64
+    by omega] at f
+  rw [residue,Compress.low,Compress.highPart,Dir.low,Dir.high,f,mix_eq _ pos small,
+    Nat.mod_mod,Nat.mod_add_div]
+
+def constants (l : Layer) :=
+  [Ranker.inv l,nRanks l%2^64,nRanks l/2^64,98689*scale l,
+    scale l + 2^32*(2^64%scale l),
+    limit l + 2^32*alphabet l + 2^40*lengthAt l + 2^48*sumAt l,
+    cell (right l) (sumAt l) + 2^32*Walk.pointer l]
+
+theorem fits : ∀ l : Layer, (constants l).length = 7 ∧
+    ∀ a ∈ constants l,a<2^64 := by
+  simp only [constants,List.mem_cons,List.not_mem_nil,or_false]
+  intro l
+  refine ⟨rfl,?_⟩
+  intro a e
+  have limits : ∀ l : Layer, (constants l).all (· < 2^64) = true := by decide +kernel
+  apply of_decide_eq_true
+  apply List.all_eq_true.mp (limits l)
+  simpa only [constants,List.mem_cons,List.not_mem_nil,or_false] using e
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryCode
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+def readStatic := many [li .x26 16543744,shl .x3 .x19 8,immediate .ADDI .x3 .x3 4,
+  shl .x4 .x17 12,binary .ADD .x3 .x3 .x4,mv .x4 .x18,
+  fetch .x5 .x25 0,fetch .x6 .x25 8,fetch .x7 .x25 16,fetch .x9 .x25 24,
+  load .four .x8 .x25 32,load .four .x21 .x25 36,load .four .x11 .x25 40,
+  load .one .x19 .x25 44,load .one .x13 .x25 45,
+  immediate .ADDI .x15 .x13 (-14),load .two .x16 .x25 46,
+  load .four .x17 .x25 48,load .four .x18 .x25 52,
+  li .x12 14,immediate .ADDI .x14 .x19 (-1),
+  immediate .ADDI .x20 .x16 1]
+
+def target := many [fetch .x23 .x24 16,fetch .x22 .x24 8,fetch .x10 .x24 0,
+  binary .REMU .x22 .x22 .x8,binary .MUL .x23 .x23 .x21,binary .ADD .x22 .x22 .x23,
+  binary .REMU .x22 .x22 .x8,binary .REMU .x10 .x10 .x8,binary .MUL .x22 .x22 .x21,
+  binary .ADD .x10 .x10 .x22,binary .REMU .x10 .x10 .x8]
+
+def write := many [store .eight .x26 .x3 0,store .eight .x26 .x4 8,store .eight .x26 .x5 16,
+  store .eight .x26 .x6 24,store .eight .x26 .x7 32,store .eight .x26 .x8 40,
+  store .eight .x26 .x9 48,store .eight .x26 .x10 56,store .eight .x26 .x11 64,
+  store .eight .x26 .x12 72,store .eight .x26 .x13 88,store .eight .x26 .x14 96,
+  store .eight .x26 .x15 104,store .eight .x26 .x16 112,store .eight .x26 .x17 120,
+  store .eight .x26 .x18 128]
+
+def prepare := readStatic.reserve 24 ++ target.reserve 31 ++ write.reserve 18
+def header := prepare ++ Digits.create
+def program := header ++ Hunt.body
+
+theorem valid : Emit.valid program=true ∧ program.length < 62700 := by
+  have z : Emit.valid header=true ∧ header.length<400 := by decide +kernel
+  have combine (a b : Code) (x : Emit.valid a=true ∧ a.length<400)
+      (y : Emit.valid b=true ∧ b.length<62300) :
+      Emit.valid (a++b)=true ∧ (a++b).length<62700 := by
+    rw [Emit.valid_append,List.length_append,x.1,y.1]
+    exact ⟨rfl,by omega⟩
+  exact combine _ _ z Hunt.body_ok
+
+structure Input (s : MachineState) (p₀ : Position) (level : Layer) (nd : Node) (a src : Nat) : Prop where
+  leaf : s.getReg .x17=w (leafAt p₀ level)
+  tree : s.getReg .x18=w (treeAt p₀ level)
+  layer : s.getReg .x19=w level.val
+  arg : s.getReg .x24=w src
+  source : s.getReg .x25=w a
+  tab : Setup.Table s a (constants level)
+  node : Cell s src nd
+
+structure Profile (s : MachineState) (p₀ : Position) (level : Layer) : Prop where
+  baseReg : s.getReg .x26=w base
+  r3 : s.getReg .x3=w (Ranker.tag p₀ level)
+  r4 : s.getReg .x4=w (treeAt p₀ level)
+  r5 : s.getReg .x5=w (Ranker.inv level)
+  r6 : s.getReg .x6=w (nRanks level)
+  r7 : s.getReg .x7=w (nRanks level/2^64)
+  r8 : s.getReg .x8=w (scale level)
+  r9 : s.getReg .x9=w (98689*scale level)
+  r11 : s.getReg .x11=w (limit level)
+  r12 : s.getReg .x12=w (14)
+  r13 : s.getReg .x13=w (lengthAt level)
+  r14 : s.getReg .x14=w (alphabet level-1)
+  r15 : s.getReg .x15=w (threshold level)
+  r16 : s.getReg .x16=w (sumAt level)
+  r17 : s.getReg .x17=w (cell (right level) (sumAt level))
+  r18 : s.getReg .x18=w (Walk.pointer level)
+  r19 : s.getReg .x19=w (alphabet level)
+  r20 : s.getReg .x20=w (cols level)
+  r21 : s.getReg .x21=w (2^64%scale level)
+
+theorem static_ok (v : Input s p₀ level nd a src) : readStatic.ok s := by
+  change True ∧
+    True ∧
+    True ∧
+    True ∧
+    True ∧
+    True ∧
+    accessValid (s.getReg .x25 + w 0) 8 = true ∧
+    accessValid (s.getReg .x25 + w 8) 8 = true ∧
+    accessValid (s.getReg .x25 + w 16) 8 = true ∧
+    accessValid (s.getReg .x25 + w 24) 8 = true ∧
+    accessValid (s.getReg .x25 + w 32) 4 = true ∧
+    accessValid (s.getReg .x25 + w 36) 4 = true ∧
+    accessValid (s.getReg .x25 + w 40) 4 = true ∧
+    accessValid (s.getReg .x25 + w 44) 1 = true ∧
+    accessValid (s.getReg .x25 + w 45) 1 = true ∧
+    True ∧
+    accessValid (s.getReg .x25 + w 46) 2 = true ∧
+    accessValid (s.getReg .x25 + w 48) 4 = true ∧
+    accessValid (s.getReg .x25 + w 52) 4 = true ∧
+    True ∧
+    True ∧
+    True ∧
+    True
+  have hi := v.tab.high
+  rw [(fits level).1] at hi
+  have al := v.tab.al
+  simp only [v.source,w_add,true_and,and_true]
+  repeat' first | apply And.intro | exact access (by omega) (by omega)
+
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (byteOffset_eq)
+
+theorem short (x : Nat) : w (x%2^64)=w x := by
+  apply BitVec.eq_of_toNat_eq
+  rw [w,w,BitVec.toNat_ofNat,BitVec.toNat_ofNat,Nat.mod_mod]
+
+set_option maxHeartbeats 3200000 in
+theorem static_run (h : Hash) (v : Input s p₀ level nd a src) :
+    ∃ t, Exec h (readStatic.reserve 24) s t 24 0 0 ∧ Clobber s t 3 26 ∧
+      (∀ i,rd t i=rd s i) ∧ Profile t p₀ level ∧ t.getReg .x24=w src := by
+  have e0 : rd s a=w (Ranker.inv level) := v.tab.read 0 (by rw [(fits level).1] <;> decide)
+  have e1 : rd s (a+8)=w (nRanks level % 2^64) := v.tab.read 1 (by rw [(fits level).1] <;> decide)
+  have e2 : rd s (a+16)=w (nRanks level / 2^64) := v.tab.read 2 (by rw [(fits level).1] <;> decide)
+  have e3 : rd s (a+24)=w (98689 * scale level) := v.tab.read 3 (by rw [(fits level).1] <;> decide)
+  have hi := v.tab.high
+  rw [(fits level).1] at hi
+  have al := v.tab.al
+  have val8 : (s.getWord32 (w (a+32))).zeroExtend 64 = w (scale level) := by
+    have small : a+32 < 2^64 := by omega
+    have aloc : alignToDword (w (a+32)) = w (a+8*4) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+32))/4 = 0 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getWord32,aloc,part,as_rd,v.tab.read 4 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractWord32 (w ((constants level).getD 4 0)) (0)).zeroExtend 64 =
+      w (scale level) by decide +kernel) level
+  have val21 : (s.getWord32 (w (a+36))).zeroExtend 64 = w (2^64 % scale level) := by
+    have small : a+36 < 2^64 := by omega
+    have aloc : alignToDword (w (a+36)) = w (a+8*4) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+36))/4 = 1 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getWord32,aloc,part,as_rd,v.tab.read 4 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractWord32 (w ((constants level).getD 4 0)) (1)).zeroExtend 64 =
+      w (2^64 % scale level) by decide +kernel) level
+  have val11 : (s.getWord32 (w (a+40))).zeroExtend 64 = w (limit level) := by
+    have small : a+40 < 2^64 := by omega
+    have aloc : alignToDword (w (a+40)) = w (a+8*5) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+40))/4 = 0 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getWord32,aloc,part,as_rd,v.tab.read 5 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractWord32 (w ((constants level).getD 5 0)) (0)).zeroExtend 64 =
+      w (limit level) by decide +kernel) level
+  have val19 : (s.getByte (w (a+44))).zeroExtend 64 = w (alphabet level) := by
+    have small : a+44 < 2^64 := by omega
+    have aloc : alignToDword (w (a+44)) = w (a+8*5) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+44)) = 4 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getByte,aloc,part,as_rd,v.tab.read 5 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractByte (w ((constants level).getD 5 0)) (4)).zeroExtend 64 =
+      w (alphabet level) by decide +kernel) level
+  have val13 : (s.getByte (w (a+45))).zeroExtend 64 = w (lengthAt level) := by
+    have small : a+45 < 2^64 := by omega
+    have aloc : alignToDword (w (a+45)) = w (a+8*5) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+45)) = 5 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getByte,aloc,part,as_rd,v.tab.read 5 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractByte (w ((constants level).getD 5 0)) (5)).zeroExtend 64 =
+      w (lengthAt level) by decide +kernel) level
+  have val16 : (s.getHalfword (w (a+46))).zeroExtend 64 = w (sumAt level) := by
+    have small : a+46 < 2^64 := by omega
+    have aloc : alignToDword (w (a+46)) = w (a+8*5) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+46))/2 = 3 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getHalfword,aloc,part,as_rd,v.tab.read 5 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractHalfword (w ((constants level).getD 5 0)) (3)).zeroExtend 64 =
+      w (sumAt level) by decide +kernel) level
+  have val17 : (s.getWord32 (w (a+48))).zeroExtend 64 = w (cell (right level) (sumAt level)) := by
+    have small : a+48 < 2^64 := by omega
+    have aloc : alignToDword (w (a+48)) = w (a+8*6) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+48))/4 = 0 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getWord32,aloc,part,as_rd,v.tab.read 6 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractWord32 (w ((constants level).getD 6 0)) (0)).zeroExtend 64 =
+      w (cell (right level) (sumAt level)) by decide +kernel) level
+  have val18 : (s.getWord32 (w (a+52))).zeroExtend 64 = w (Walk.pointer level) := by
+    have small : a+52 < 2^64 := by omega
+    have aloc : alignToDword (w (a+52)) = w (a+8*6) := by
+      rw [align_nat small]; exact congrArg w (by omega)
+    have part : byteOffset (w (a+52))/4 = 1 := by
+      rw [byteOffset_eq,w_nat small]; omega
+    rw [MachineState.getWord32,aloc,part,as_rd,v.tab.read 6 (by rw [(fits level).1];decide)]
+    exact (show ∀ level : Layer, (extractWord32 (w ((constants level).getD 6 0)) (1)).zeroExtend 64 =
+      w (Walk.pointer level) by decide +kernel) level
+  have thresh : w (lengthAt level) + signExtend12 (-14) = w (threshold level) :=
+    (show ∀ l : Layer, w (lengthAt l) + signExtend12 (-14) = w (threshold l) by decide +kernel) level
+  have pos := (Digits.params level).2.2.1
+  have idx : level.val*2^8+4+leafAt p₀ level*2^12=Ranker.tag p₀ level := by
+    unfold Ranker.tag;omega
+  have out : (readStatic.next s).getReg .x3 = (((s.getReg .x19 <<< (8:Nat)) + w 4) + (s.getReg .x17 <<< (12:Nat))) ∧
+    (readStatic.next s).getReg .x4 = (s.getReg .x18 + w 0) ∧
+    (readStatic.next s).getReg .x5 = s.getMem (s.getReg .x25 + w 0) ∧
+    (readStatic.next s).getReg .x6 = s.getMem (s.getReg .x25 + w 8) ∧
+    (readStatic.next s).getReg .x7 = s.getMem (s.getReg .x25 + w 16) ∧
+    (readStatic.next s).getReg .x8 = (s.getWord32 (s.getReg .x25 + w 32)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x9 = s.getMem (s.getReg .x25 + w 24) ∧
+    (readStatic.next s).getReg .x11 = (s.getWord32 (s.getReg .x25 + w 40)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x12 = w 14 ∧
+    (readStatic.next s).getReg .x13 = (s.getByte (s.getReg .x25 + w 45)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x14 = ((s.getByte (s.getReg .x25 + w 44)).zeroExtend 64 + signExtend12 (-1)) ∧
+    (readStatic.next s).getReg .x15 = ((s.getByte (s.getReg .x25 + w 45)).zeroExtend 64 + signExtend12 (-14)) ∧
+    (readStatic.next s).getReg .x16 = (s.getHalfword (s.getReg .x25 + w 46)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x17 = (s.getWord32 (s.getReg .x25 + w 48)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x18 = (s.getWord32 (s.getReg .x25 + w 52)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x19 = (s.getByte (s.getReg .x25 + w 44)).zeroExtend 64 ∧
+    (readStatic.next s).getReg .x20 = ((s.getHalfword (s.getReg .x25 + w 46)).zeroExtend 64 + w 1) ∧
+    (readStatic.next s).getReg .x21 = (s.getWord32 (s.getReg .x25 + w 36)).zeroExtend 64 :=
+    ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  simp only [v.source,v.leaf,v.layer,v.tree,w_shl,w_add,as_rd,
+    e0,e1,e2,e3,val8,val21,val11,val19,val13,val16,val17,val18,thresh,short (nRanks level),Layout.dec_one _ pos,idx,Nat.add_zero] at out
+  obtain ⟨r3,r4,r5,r6,r7,r8,r9,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21⟩ := out
+
+  refine ⟨_,Pack.exec h (static_ok v) (by decide) (by decide),?_,fun _ => rfl,
+    ⟨rfl,r3,r4,r5,r6,r7,r8,r9,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21⟩,v.arg⟩
+  intro i ne;cases i <;> first | exact absurd ne (by decide) | rfl
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryTarget
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+theorem target_run (h : Hash) (p : Profile s p₀ level) (d : s.getReg .x24=w src) (arg : Cell s src nd) :
+    ∃ t, Exec h (target.reserve 31) s t 31 0 0 ∧ Clobber s t 10 23 ∧
+      (∀ i,rd t i=rd s i) ∧ Profile t p₀ level ∧ t.getReg .x10=w (nd.toNat%scale level) := by
+  have ok : target.ok s := by
+    change 
+      accessValid (s.getReg .x24 + w 16) 8 = true ∧ 
+      accessValid (s.getReg .x24 + w 8) 8 = true ∧ 
+      accessValid (s.getReg .x24 + w 0) 8 = true ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True
+    simp only [d,w_add,Nat.add_zero,true_and,and_true]
+    have a := arg.before
+    have b : Heap.start ≤ 2^24 := by decide
+    have z := arg.words.aligned
+    exact ⟨access (by omega) (by omega),arg.words.ok1,arg.words.ok0⟩
+  have e : (target.next s).getReg .x10 = residue (s.getMem (s.getReg .x24+w 0))
+      (s.getMem (s.getReg .x24+w 8)) (s.getMem (s.getReg .x24+w 16)) (s.getReg .x8)
+      (s.getReg .x21) := rfl
+  simp only [d,w_add,as_rd,Nat.add_zero,arg.words.lo,arg.words.hi,arg.top,p.r8,p.r21,node_eq] at e
+  refine ⟨_,Pack.exec h ok (by decide) (by decide),?_,fun _ => rfl,
+    ⟨p.baseReg,p.r3,p.r4,p.r5,p.r6,p.r7,p.r8,p.r9,p.r11,p.r12,p.r13,p.r14,p.r15,p.r16,p.r17,p.r18,p.r19,p.r20,p.r21⟩,e⟩
+  intro i ne;cases i <;> first | exact absurd ne (by decide) | rfl
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryWrite
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+def assign (s : MachineState) (b : Word) := ((((((((((((((((s.setMem (b + w 0) (s.getReg .x3)).setMem (b + w 8) (s.getReg .x4)).setMem (b + w 16) (s.getReg .x5)).setMem (b + w 24) (s.getReg .x6)).setMem (b + w 32) (s.getReg .x7)).setMem (b + w 40) (s.getReg .x8)).setMem (b + w 48) (s.getReg .x9)).setMem (b + w 56) (s.getReg .x10)).setMem (b + w 64) (s.getReg .x11)).setMem (b + w 72) (s.getReg .x12)).setMem (b + w 88) (s.getReg .x13)).setMem (b + w 96) (s.getReg .x14)).setMem (b + w 104) (s.getReg .x15)).setMem (b + w 112) (s.getReg .x16)).setMem (b + w 120) (s.getReg .x17)).setMem (b + w 128) (s.getReg .x18))
+def page (s : MachineState) := (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr (wr s (base+0) (s.getReg .x3)) (base+8) (s.getReg .x4)) (base+16) (s.getReg .x5)) (base+24) (s.getReg .x6)) (base+32) (s.getReg .x7)) (base+40) (s.getReg .x8)) (base+48) (s.getReg .x9)) (base+56) (s.getReg .x10)) (base+64) (s.getReg .x11)) (base+72) (s.getReg .x12)) (base+88) (s.getReg .x13)) (base+96) (s.getReg .x14)) (base+104) (s.getReg .x15)) (base+112) (s.getReg .x16)) (base+120) (s.getReg .x17)) (base+128) (s.getReg .x18))
+
+theorem keep_reg (s : MachineState) (a v : Word) (r : Reg) :
+    (s.setMem a v).getReg r=s.getReg r := rfl
+
+theorem assign_eq (s : MachineState) : write.next s = assign s (s.getReg .x26) := by
+  simp only [write,Pack.many,List.foldr_cons,List.foldr_nil,Pack.seq,store,Span.write,Pack.skip,id_eq,
+    keep_reg,assign,
+    show signExtend12 0=w 0 from rfl,
+    show signExtend12 8=w 8 from rfl,
+    show signExtend12 16=w 16 from rfl,
+    show signExtend12 24=w 24 from rfl,
+    show signExtend12 32=w 32 from rfl,
+    show signExtend12 40=w 40 from rfl,
+    show signExtend12 48=w 48 from rfl,
+    show signExtend12 56=w 56 from rfl,
+    show signExtend12 64=w 64 from rfl,
+    show signExtend12 72=w 72 from rfl,
+    show signExtend12 88=w 88 from rfl,
+    show signExtend12 96=w 96 from rfl,
+    show signExtend12 104=w 104 from rfl,
+    show signExtend12 112=w 112 from rfl,
+    show signExtend12 120=w 120 from rfl,
+    show signExtend12 128=w 128 from rfl]
+
+theorem write_regs (s : MachineState) (i : Reg) : (write.next s).getReg i = s.getReg i := by
+  simp only [assign_eq,assign,keep_reg]
+
+theorem page_mem (p : Profile s p₀ level) (i : Nat) : rd (write.next s) i = rd (page s) i := by
+  simp only [assign_eq,p.baseReg,assign,w_add,page,wr]
+
+theorem page_local (s : MachineState) : Local s (page s) base (base+136) := by
+  unfold page
+  exact ((((((((((((((((Local.write (by decide) (by decide) (by decide)).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide))).trans
+      (Local.write (by decide) (by decide) (by decide)))
+
+theorem page_rd {m : Word} (i j : Nat) (s : MachineState) (hi : i≤128) (hj : j≤128) :
+    rd (wr s (base+j) m) (base+i) = if i=j then m else rd s (base+i) := by
+  have h : base+128<2^64 := by decide
+  simp only [rd_wr (by omega : base+j<2^64) (by omega : base+i<2^64),Nat.add_left_cancel_iff]
+
+theorem write_ok (p : Profile s p₀ level) : write.ok s := by
+  simp only [write,Pack.many,List.foldr_cons,List.foldr_nil,Pack.seq,store,Span.write,Pack.skip,id_eq,
+    keep_reg,p.baseReg]
+  decide +kernel
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryRead
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+theorem read_back (s : MachineState) (i : Nat) (hi : i≤128) :
+    rd (page s) (base+i) =
+      if i=128 then s.getReg .x18 else
+      if i=120 then s.getReg .x17 else
+      if i=112 then s.getReg .x16 else
+      if i=104 then s.getReg .x15 else
+      if i=96 then s.getReg .x14 else
+      if i=88 then s.getReg .x13 else
+      if i=72 then s.getReg .x12 else
+      if i=64 then s.getReg .x11 else
+      if i=56 then s.getReg .x10 else
+      if i=48 then s.getReg .x9 else
+      if i=40 then s.getReg .x8 else
+      if i=32 then s.getReg .x7 else
+      if i=24 then s.getReg .x6 else
+      if i=16 then s.getReg .x5 else
+      if i=8 then s.getReg .x4 else
+      if i=0 then s.getReg .x3 else
+      rd s (base+i) := by
+  unfold page
+  rw [page_rd i 128 _ hi (by decide),
+      page_rd i 120 _ hi (by decide),
+      page_rd i 112 _ hi (by decide),
+      page_rd i 104 _ hi (by decide),
+      page_rd i 96 _ hi (by decide),
+      page_rd i 88 _ hi (by decide),
+      page_rd i 72 _ hi (by decide),
+      page_rd i 64 _ hi (by decide),
+      page_rd i 56 _ hi (by decide),
+      page_rd i 48 _ hi (by decide),
+      page_rd i 40 _ hi (by decide),
+      page_rd i 32 _ hi (by decide),
+      page_rd i 24 _ hi (by decide),
+      page_rd i 16 _ hi (by decide),
+      page_rd i 8 _ hi (by decide),
+      page_rd i 0 _ hi (by decide)]
+
+structure Made (s : MachineState) (p : Position) (l : Layer) (nd : Node) : Prop where
+  head : Header s p l nd
+  counters : Hunt.Counters s (limit l) 13
+  config : Config s l
+  width : s.getReg .x19 = w (alphabet l)
+  count : s.getReg .x20 = w (cols l)
+
+
+theorem made (p : Profile s p₀ level) (r : s.getReg .x10=w (nd.toNat%scale level)) :
+    Made (write.next s) p₀ level nd := by
+  have v3 : rd (write.next s) (base+0)=w (Ranker.tag p₀ level) :=
+    (page_mem p _).trans ((read_back s 0 (by decide)).trans (show s.getReg .x3=_ from p.r3))
+  have v4 : rd (write.next s) (base+8)=w (treeAt p₀ level) :=
+    (page_mem p _).trans ((read_back s 8 (by decide)).trans (show s.getReg .x4=_ from p.r4))
+  have v5 : rd (write.next s) (base+16)=w (Ranker.inv level) :=
+    (page_mem p _).trans ((read_back s 16 (by decide)).trans (show s.getReg .x5=_ from p.r5))
+  have v6 : rd (write.next s) (base+24)=w (nRanks level) :=
+    (page_mem p _).trans ((read_back s 24 (by decide)).trans (show s.getReg .x6=_ from p.r6))
+  have v7 : rd (write.next s) (base+32)=w (nRanks level/2^64) :=
+    (page_mem p _).trans ((read_back s 32 (by decide)).trans (show s.getReg .x7=_ from p.r7))
+  have v8 : rd (write.next s) (base+40)=w (scale level) :=
+    (page_mem p _).trans ((read_back s 40 (by decide)).trans (show s.getReg .x8=_ from p.r8))
+  have v9 : rd (write.next s) (base+48)=w (98689*scale level) :=
+    (page_mem p _).trans ((read_back s 48 (by decide)).trans (show s.getReg .x9=_ from p.r9))
+  have v10 : rd (write.next s) (base+56)=w (nd.toNat%scale level) :=
+    (page_mem p _).trans ((read_back s 56 (by decide)).trans (show s.getReg .x10=_ from r))
+  have v11 : rd (write.next s) (base+64)=w (limit level) :=
+    (page_mem p _).trans ((read_back s 64 (by decide)).trans (show s.getReg .x11=_ from p.r11))
+  have v12 : rd (write.next s) (base+72)=w (14) :=
+    (page_mem p _).trans ((read_back s 72 (by decide)).trans (show s.getReg .x12=_ from p.r12))
+  have v13 : rd (write.next s) (base+88)=w (lengthAt level) :=
+    (page_mem p _).trans ((read_back s 88 (by decide)).trans (show s.getReg .x13=_ from p.r13))
+  have v14 : rd (write.next s) (base+96)=w (alphabet level-1) :=
+    (page_mem p _).trans ((read_back s 96 (by decide)).trans (show s.getReg .x14=_ from p.r14))
+  have v15 : rd (write.next s) (base+104)=w (threshold level) :=
+    (page_mem p _).trans ((read_back s 104 (by decide)).trans (show s.getReg .x15=_ from p.r15))
+  have v16 : rd (write.next s) (base+112)=w (sumAt level) :=
+    (page_mem p _).trans ((read_back s 112 (by decide)).trans (show s.getReg .x16=_ from p.r16))
+  have v17 : rd (write.next s) (base+120)=w (cell (right level) (sumAt level)) :=
+    (page_mem p _).trans ((read_back s 120 (by decide)).trans (show s.getReg .x17=_ from p.r17))
+  have v18 : rd (write.next s) (base+128)=w (Walk.pointer level) :=
+    (page_mem p _).trans ((read_back s 128 (by decide)).trans (show s.getReg .x18=_ from p.r18))
+  exact ⟨⟨v3,v4,v5,v6,v7,v8,v9,v10⟩,⟨v11,v12⟩,⟨v13,v14,v15,v16,v17,v18⟩,
+    (write_regs s _).trans p.r19,(write_regs s _).trans p.r20⟩
+
+theorem prepare_run (h : Hash) (a : Input s p₀ level nd addr src) :
+    ∃ t, Exec h prepare s t 73 0 0 ∧ Clobber s t 3 26 ∧ Local s t base (base+136) ∧
+      Made t p₀ level nd := by
+  obtain ⟨t,x,c,m,p,d⟩ := static_run h a
+  have arg : Cell t src nd := a.node.copy (fun i _ _ => m i)
+  obtain ⟨u,y,g,e,b,v⟩ := target_run h p d arg
+  have r : Exec h (write.reserve 18) u (write.next u) 18 0 0 :=
+    Pack.exec h (write_ok b) (by decide) (by decide)
+  exact ⟨_,(x.pre y).pre r,fun i hi => (write_regs u i).trans ((g _ (by omega)).trans (c i hi)),
+    fun i l o => ((page_mem b i).trans (page_local u i l o)).trans ((e i).trans (m i)),
+    made b v⟩
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryHeader
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+def Change (s t : MachineState) := ∀ i, i<2^64 →
+    (i<Digits.start ∨ Digits.finish ≤ i) → (i<Heap.start ∨ toHash+64 ≤ i) → rd t i=rd s i
+
+structure Frame (s t : MachineState) : Prop where
+  frame : t.getReg .x1=w Heap.start
+  keep : t.getReg .x2=s.getReg .x2
+  mem : Change s t
+
+theorem Change.leaf (a : Change s t) : Archive.Same s t 851968 Heap.start := by
+  have q : Digits.finish ≤ 851968 := by decide
+  have r : Heap.start < 2^64 := by decide
+  exact fun i l o => a i (by omega) (by omega) (by omega)
+
+theorem Change.image (a : Change s t) (l : toHash+64 ≤ i) (r : i<2^24) : rd t i=rd s i := by
+  have q : Digits.finish ≤ toHash+64 := by decide
+  exact a i (by omega) (by omega) (by omega)
+
+theorem Frame.extend (a : Frame s t) (d : Hunt.Frame t u) : Frame s u :=
+  ⟨d.baseReg,d.keep.trans a.keep,fun i l c e => (d.localMem i l e).trans (a.mem i l c e)⟩
+
+theorem header_run (h : Hash) (a : Input s p₀ level nd addr src) (d : Setup.Input v s i tree) :
+    ∃ t, Exec h header s t 3001073 0 0 ∧ Frame s t ∧ Setup.Input v t i tree ∧
+      Hunt.State t p₀ level nd (limit level) 13 := by
+  obtain ⟨t,x,c,m,p⟩ := prepare_run h a
+  obtain ⟨u,y,g,e,b⟩ := Digits.create_run h p.width p.count
+  have keep := c.trans (g.wider (by decide) (by decide))
+  have r : Change s u := by
+    have l : Heap.start ≤ base := by decide
+    have f : base+136 ≤ toHash+64 := by decide
+    exact fun i lt o n => (e i lt o).trans (m i lt (by omega))
+  have f : u.getReg .x1=w Heap.start := (keep _ (by decide)).trans d.frame
+  have old : Archive.Same t u base (base+136) := by
+    have l : Digits.finish ≤ base := by decide
+    have q : base+136<2^64 := by decide
+    exact fun i lo hi => e i (by omega) (by omega)
+  refine ⟨_,x.pre y,⟨f,keep _ (by decide),r⟩,
+    ⟨f,d.table.copy (fun _ l o => r.image l o),⟨(keep _ (by decide)).trans d.cursor.source,
+      (keep _ (by decide)).trans d.cursor.bias,(keep _ (by decide)).trans d.cursor.limit⟩⟩,
+    ⟨p.head.copy (old.sub (le_refl _) (by decide)),p.config.copy (old.sub (by decide) (le_refl _)),b⟩,
+    ⟨(old _ (by decide) (by decide)).trans p.counters.1,
+      (old _ (by decide) (by decide)).trans p.counters.2⟩,f⟩
+
+def Rows (v : Variant) (ctx : Ctx) (tree : Nat) (s : MachineState) :=
+  ∀ t, Archive.Same s t 851968 Heap.start →
+    Setup.Ready (Setup.format v) ctx tree t v.tree (Setup.depth v) 0
+
+def Complete (h : Hash) (p : Position) (l : Layer) (nd : Node) (ctx : Ctx) (tr : Tr)
+    (height : Nat) (s t : MachineState) (o : Option (Cursor × Pick)) :=
+  Frame s t ∧ Hunt.Finish h p l nd ctx tr height t o
+
+theorem program_run (h : Hash) (a : Input s p₀ level nd addr src) (d : Setup.Input v s i tree)
+    (leaf : Rows v ctx tree s) (short : Route.Short ctx) (eq : Setup.quotaAt v=limit level) :
+    Realizes h program s (v.book.allocation-999927)
+      (Hunt.checked h p₀ level nd (limit level) 13 (startCursor ctx (Setup.depth v) v.tree))
+      (Complete h p₀ level nd ctx v.tree (Setup.depth v) s) := by
+  obtain ⟨t,x,f,b,p⟩ := header_run h a d
+  obtain ⟨u,y,c,q⟩ := Hunt.body_run h b (leaf _ f.mem.leaf) short p eq
+  have fit (x y : Nat) (lim : y + 4001000 ≤ x) :
+      3001073 + (x-4001000) ≤ x-999927 := by omega
+  exact ⟨_,(Covers.pre x y).relax (fit _ _ (Hunt.start_cost v level)),f.extend c,q⟩
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryShape
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+def variant (p : Position) (l : Layer) : Variant :=
+  if l=0 then
+    if ownerLog p=4 then .owner4 else if ownerLog p=5 then .owner5 else .owner6
+  else if l=1 then .layer0 else if l=2 then .layer1 else .layer2
+
+def bias (p : Position) (l : Layer) :=
+  if l=0 then bg (positionWord p) 0 0 else treeAt p (Frozen.lower l)
+
+def context (p : Position) (l : Layer) : Basis → Ctx
+  | .fts f => ownerCtx (positionWord p) (ownerPairs f)
+  | .lower rs => treeCtx (Frozen.lower l).val (treeAt p (Frozen.lower l)) (rs.map Row.node)
+
+def Leaves (s : MachineState) (p : Position) (l : Layer) : Basis → Prop
+  | .fts f => l=0 ∧ Setup.Ends (ownerLog p) s (ownerPairs f)
+  | .lower rs => l≠0 ∧ Setup.Leaves (Frozen.lower l).val s (rs.map Row.node)
+
+theorem allowed (p : Position) : Setup.Allowed (ownerLog p) := by
+  simp only [Setup.Allowed,ownerLog,shorten]
+  split <;> split <;> decide
+
+theorem owner_shape (p : Position) :
+    Setup.format (variant p 0)=Setup.ownersFmt ∧ (variant p 0).tree=ownerShape (ownerLog p) ∧
+    Setup.depth (variant p 0)=ownerLog p ∧ Setup.quotaAt (variant p 0)=limit 0 ∧
+    (variant p 0).book.allocation ≤ Variant.owner6.book.allocation := by
+  rcases allowed p with a|a|a <;> rw [variant,a] <;>
+    refine ⟨rfl,rfl,rfl,rfl,by decide +kernel⟩
+
+theorem layer_shape (p : Position) (nz : level≠0) :
+    Setup.format (variant p level)=Setup.layer (Frozen.lower level).val ∧
+    (variant p level).tree=htShape (Frozen.lower level).val ∧
+    Setup.depth (variant p level)=ht (Frozen.lower level).val ∧
+    Setup.quotaAt (variant p level)=limit level := by
+  rcases (Ranker.params level).2.2.2.2.2 with rfl|rfl|rfl|rfl
+  · contradiction
+  all_goals exact ⟨rfl,rfl,rfl,rfl⟩
+
+theorem quota (p : Position) (l : Layer) : Setup.quotaAt (variant p l)=limit l := by
+  by_cases eq : l=0
+  · subst l;exact (owner_shape p).2.2.2.1
+  exact (layer_shape p eq).2.2.2
+
+theorem same_cell (a : Cell s (Setup.slot i j) nd) (e : Archive.Same s t 851968 Heap.start) :
+    Cell t (Setup.slot i j) nd := by
+  have lim := a.before
+  have b : 851968 ≤ Setup.slot i j := by
+    unfold Setup.slot Setup.rowBase;split <;> omega
+  exact ⟨a.words.copy (fun i lo hi => e i (by omega) (by omega)),
+    (e _ (by omega) (by omega)).trans a.top,lim⟩
+
+theorem Leaves.copy (a : Leaves s p₀ level bs) (e : Archive.Same s t 851968 Heap.start) :
+    Leaves t p₀ level bs := by
+  cases bs with
+  | fts f =>
+    exact ⟨a.1,fun i hi => ⟨same_cell (a.2 i hi).1 e,same_cell (a.2 i hi).2 e⟩⟩
+  | lower rs => exact ⟨a.1,fun i hi => same_cell (a.2 i hi) e⟩
+
+theorem Leaves.ready (a : Leaves s p₀ level bs) :
+    Rows (variant p₀ level) (context p₀ level bs) (bias p₀ level) s := by
+  intro t same
+  have b := a.copy same
+  cases bs with
+  | fts f =>
+    obtain ⟨rfl,m⟩ := b
+    obtain ⟨fmt,tr,dep,_⟩ := owner_shape p₀
+    rw [context,bias,if_pos rfl,fmt,tr,dep]
+    exact Setup.owner_ready _ m (Setup.owner_ok (allowed _))
+  | lower rs =>
+    obtain ⟨nz,m⟩ := b
+    obtain ⟨fmt,tr,dep,_⟩ := layer_shape p₀ nz
+    rw [context,bias,if_neg nz,fmt,tr,dep]
+    exact Setup.layer_ready _ _ m (Setup.layer_ok _)
+
+theorem short_ctx (p : Position) (l : Layer) (b : Basis) : Route.Short (context p l b) := by
+  cases b with
+  | fts => exact Route.owner_short _ _
+  | lower => exact Route.tree_short _ _ _
+
+def cursor (p : Position) (l : Layer) (b : Basis) :=
+  startCursor (context p l b) (Setup.depth (variant p l)) (variant p l).tree
+
+theorem owner_cursor (p : Position) (f : Forest) : cursor p 0 (.fts f)=ownerCursor p f := by
+  obtain ⟨_,tr,dep,_⟩ := owner_shape p
+  rw [cursor,tr,dep];rfl
+
+theorem layer_cursor (p : Position) (nz : level≠0) (rs : List Row) :
+    cursor p level (.lower rs) =
+      treeCursor (Frozen.lower level) (treeAt p (Frozen.lower level)) (rs.map Row.node) := by
+  obtain ⟨_,tr,dep,_⟩ := layer_shape p nz
+  rw [cursor,tr,dep];rfl
+
+end Entry
+
+end A156.Sign
+
+end
+
+-- ShrincsGolfCandidate.SignerEntryAll
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+set_option exponentiation.threshold 2048
+
+namespace A156.Sign
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
+open A156.Yukon (log log_map log_query log_pure log_bind)
+open Pack A156.Flow A156.Trace A156.Frozen A156.Paid
+open A156.Sampling (Position Answer)
+open Gather (mv)
+open Layout (fetch headerOK as_rd)
+open A156.Poly (grid bin left right sigma stable start_count recurrence span selected)
+open Digits (Table cell cols atIndex tiny)
+open Ranker (borrow Ranked)
+open Walk (Stored slot)
+open A156.Usable (threshold narrow)
+open Ranker (Header Screened Hit asked base inv scale)
+open Accept (Config)
+open Compress (fromHash toHash)
+open Route (Mates Small)
+open Join (Effect)
+open Setup (Running Found Cell)
+open Compress (firstWord secondWord)
+namespace Entry
+
+variable {im : Image} {h : Hash} {s t u : MachineState}
+  {i j k p q r a b c d n m x y : Nat} {l l' : Code}
+
+variable {level : Layer} {z : Answer} {nd : Node} {p₀ : Position} {pk : Pick}
+
+variable {f g b₀ j₀ fuel src dst lo hi : Nat} {ds xs ys : List Nat}
+
+variable {cur cur' : Cursor} {gas addr tree height : Nat} {tr : Tr} {ctx : Ctx}
+    {v : Variant} {key : Key} {mat : Material} {bs : Basis} {choice : Decision}
+
+variable {lg : Log}
+
+def selected (h : Hash) (p : Position) (l : Layer) (b : Basis) (pk : Pick) : Frozen.Selected :=
+  ⟨b,pk,Flow.rank l (Hunt.answer h p l pk)⟩
+
+def kept (x : Material) (a : Frozen.Selected) : Material :=
+  ⟨x.pending,default,none,default,x.saved++[a]⟩
+
+def saveWinner (p : Position) (l : Layer) : Hunt.Selected → Job (Option Material)
+  | none => .done none
+  | some (x,pair) => .ask (wotsKey p l pair) (fun z => .done (some (save x (Flow.rank l z))))
+
+def searchJob (k : Key) (p : Position) (l : Layer) (nd : Node) (x : Material) :=
+  link (Hunt.ref k p l nd (limit l) 13 x) (saveWinner p l)
+
+def recover (h : Hash) (p : Position) (l : Layer) (x : Material) (b : Basis)
+    (y : Option (Cursor × Pick)) := y.map fun v => kept x (selected h p l b v.2)
+
+theorem save_eq (h : Hash) (p : Position) (l : Layer) (x : Material) (b : Basis)
+    (y : Option (Cursor × Pick)) :
+    play h (saveWinner p l (Hunt.wrap x b y))=(Hunt.tailLog h p l y,recover h p l x b y) := by
+  rcases y with _|⟨c,pk⟩ <;> rfl
+
+theorem search_eq (live : play h (launch key p₀ level mat).run=(lg,(bs,cur))) (nd : Node) :
+    play h (searchJob key p₀ level nd mat) =
+      let z := Hunt.checked h p₀ level nd (limit level) 13 cur
+      (lg++z.1,recover h p₀ level mat bs z.2) := by
+  rw [searchJob,play_link,Hunt.reference nd _ _ live (fun q => absurd q (Hunt.ready_bound _).1.ne')]
+  simp only [save_eq,Hunt.checked,List.append_assoc]
+
+def Result (h : Hash) (p : Position) (l : Layer) (nd : Node) (x : Material) (b : Basis)
+    (s t : MachineState) (o : Option Material) :=
+  Frame s t ∧ match o with
+    | none => Hunt.Failed t
+    | some y => ∃ pk, y=kept x (selected h p l b pk) ∧ Hunt.Success h p l nd (context p l b)
+        (variant p l).tree (Setup.depth (variant p l)) t pk
+
+def prefixLog (lg : Log) (z : Log × Option Material) := (lg++z.1,z.2)
+
+def searchRun (h : Hash) (p : Position) (l : Layer) (nd : Node) (x : Material) (b : Basis) :=
+  let z := Hunt.checked h p l nd (limit l) 13 (cursor p l b)
+  (z.1,recover h p l x b z.2)
+
+theorem complete (h : Hash) (a : Input s p₀ level nd addr src)
+    (d : Setup.Input (variant p₀ level) s i (bias p₀ level)) (leaf : Leaves s p₀ level bs)
+    (x : Material) :
+    Realizes h program s ((variant p₀ level).book.allocation-999927)
+      (searchRun h p₀ level nd x bs) (Result h p₀ level nd x bs s) := by
+  have r := program_run h a d leaf.ready (short_ctx _ _ _) (quota ..)
+  apply r.map (recover h p₀ level x bs)
+  rintro t (_|⟨c,pk⟩) ⟨f,b⟩
+  · exact ⟨f,b⟩
+  · exact ⟨f,pk,rfl,b⟩
+
+end Entry
+
+end A156.Sign
+
+end

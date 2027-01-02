@@ -1214,7 +1214,7 @@ theorem values (reply : AnswerAt s b ans) (sp : s.getReg .x2=word b) :
  have low : (compute tip s).getReg .x12=s.getMem (s.getReg .x2+word 16):=by cases tip <;> rfl
  have high : (compute tip s).getReg (hiReg tip) =
    Leaf.upper (s.getMem (s.getReg .x2+word 24)) (s.getMem (s.getReg .x2+word 32))
-    (s.getMem 16777136#64) 176:=by cases tip <;> rfl
+    (s.getMem 16777136#64) 170:=by cases tip <;> rfl
  have magic_ok:=reply.key
  unfold HasReciprocal at magic_ok
  rw [sp] at low high
@@ -1835,7 +1835,7 @@ theorem tip_header (x y : Node) (ix : i<412) (level : j<22) (nonce : n<42) :
    rw [BitVec.or_comm,show fld j 28=BitVec.ofNat 64 (j*2^28) by rfl,
      join_at _ _ _ (by omega),fld,← BitVec.ofNat_add,Nat.add_comm]
  rw [tipHeader,hi2,indexShift ix,levelShift level,counterShift nonce,e,
-   Chain.addr_eq _ _ _ ix,← BitVec.or_assoc,stitch_header _ _ _ _ ix level nonce,
+   Chain.addr_eq _ _ _ ix,← BitVec.or_assoc,stitch_header _ _ _ _ ix level (by omega),
    show (13056:Word)=BitVec.ofNat 64 13056 by rfl,join_at _ _ _ (by decide),word]
  apply congrArg (BitVec.ofNat 64)
  unfold frame hdr lowAddr

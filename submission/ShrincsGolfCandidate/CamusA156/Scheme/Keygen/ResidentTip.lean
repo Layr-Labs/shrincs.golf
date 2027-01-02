@@ -528,7 +528,7 @@ def BatchOnly : Prop :=
    ∃ u t i d b j f k,
     Walk keygenImage h (batchLeft v) u left.1 i d b∧ReturnAt u 6320 ∧
     Walk keygenImage h (batchRight u) t right.1 j f k∧Fallback t left.2.2 right.2.2 ∧
-    d+f ≤ 33992696904
+    d+f ≤ 33991224828
 theorem only_batch (work : BatchOnly) (h : Hash) (inst : Installed .key s t rows)
   (entry : Root.Entry (fillArg t)) (key : HasReciprocal (Fill.newRoot t)) :
   Fill.Batches (topStore t) h rows:=by
@@ -570,7 +570,7 @@ structure AtFork (rows : List Node) (e : Half) (s : MachineState) : Prop where
  zero : s.getReg .x10=0
  literal : HasReciprocal s
  table : ResultRows .key s 0 412 rows
- mask : cursorField s 1 3=small 524287
+ mask : cursorField s 1 3=small 65535
  left : Stock s false Stem.top.lo e.l
  right : Stock s false Stem.top.hi e.r
 theorem fork (empty : e.q=[]) (ret : ReturnAt s 6304) (zero : s.getReg .x10=0)
@@ -583,7 +583,7 @@ def FinishBoth (h : Hash) (rows : List Node) (e : Half) (s : MachineState) :=
  ∃ u t i d b j f k,
   Walk keygenImage h (batchLeft s) u left.1 i d b∧ReturnAt u 6320 ∧
   Walk keygenImage h (batchRight u) t right.1 j f k∧Fallback t left.2.2 right.2.2 ∧
-  d+f ≤ 33992696904
+  d+f ≤ 33991224828
 def ForBatches : Prop :=
  ∀ (h : Hash) (rows : List Node) (v : MachineState),
   let e:=(front h rows).2.2
@@ -627,8 +627,8 @@ def tipFee:=40000
 def fee : Tr→ Nat
  | .tip _=>tipFee
  | .join _ n l r=>fee l + fee r + joinFee n l.cap r.cap
-theorem total_fee : fee (side 0)+fee (side 1)=27768079500:=by decide +kernel
-theorem under_goal : fee (side 0)+fee (side 1)≤33992696904:=by rw [total_fee];decide
+theorem total_fee : fee (side 0)+fee (side 1)=3956056232:=by decide +kernel
+theorem under_goal : fee (side 0)+fee (side 1)≤33991224828:=by rw [total_fee];decide
 theorem rank_cut (g : Stem) : g.lo.off ≤ g.stop:=by
  change g.off + increase _ _ ≤ g.off + Install.total increase g.remaining _ _
  cases g.remaining <;> rw [Install.total]
@@ -893,7 +893,7 @@ theorem mask_left (m : Away Stem.top.lo s t) : cursorField t 1 3=cursorField s 1
 theorem mask_right (m : Away Stem.top.hi s t) : cursorField t 1 3=cursorField s 1 3 :=
  m.cursor 1 3 (by decide) (by decide) (fun bl=>(show ¬3≤1 by decide) bl.geZ)
 theorem from_lists {z' : St} {ys : List Node}
-    (ret : ReturnAt t 6332) (mask : cursorField t 1 3=small 524287)
+    (ret : ReturnAt t 6332) (mask : cursorField t 1 3=small 65535)
     (a : Built Stem.top.lo t z raw X) (b : Built Stem.top.hi t z' ys Y) : Fallback t X Y :=
   ⟨ret.toPairBase,ret.pc,ret.save,⟨_,_,a.segment,b.segment,a.offset,b.offset,a.c,b.c,mask⟩,
     a.use_bound.trans a.ok.level.2,b.use_bound.trans b.ok.level.2⟩
@@ -924,7 +924,7 @@ theorem left_call (left : Task h rows Stem.top.lo) (a : AtFork rows e s) :
    let x:=watch h (batchM (context rows) (side 0) 8 0 e.l)
    ∃ t n c b,Walk keygenImage h (batchLeft s) t x.1 n c b∧c≤fee (side 0) ∧
      ReturnAt t 6320∧HasReciprocal t∧ResultRows .key t 0 412 rows ∧
-     cursorField t 1 3=small 524287∧Built Stem.top.lo t e.l x.2.1 x.2.2 ∧
+     cursorField t 1 3=small 65535∧Built Stem.top.lo t e.l x.2.1 x.2.2 ∧
      Stock t false Stem.top.hi e.r:=by
  obtain ⟨_,args,mem⟩:=launchLeft a.ret a.zero
  have frame : Frame Stem.top.lo 16775440:=by constructor <;> decide
@@ -941,7 +941,7 @@ theorem left_call (left : Task h rows Stem.top.lo) (a : AtFork rows e s) :
    total.table a.table,(mask_left total).trans a.mask,built,y⟩
 theorem right_call (right : Task h rows Stem.top.hi) (ret : ReturnAt s 6320)
    (magic : HasReciprocal s) (table : ResultRows .key s 0 412 rows)
-   (mask : cursorField s 1 3=small 524287) (left : Built Stem.top.lo s e.l raw X)
+   (mask : cursorField s 1 3=small 65535) (left : Built Stem.top.lo s e.l raw X)
    (old : Stock s false Stem.top.hi e.r) :
    let y:=watch h (batchM (context rows) (side 1) 8 1 e.r)
    ∃ t n c b,Walk keygenImage h (batchRight s) t y.1 n c b∧c≤fee (side 1) ∧
@@ -990,7 +990,7 @@ def machine : List (BitVec 32) := [
   0x02261613, 0x02c5b633, 0x008096b7, 0xd6868413, 0x00c40b33, 0x008b2603, 0x0205da93, 0x1a060663,
   0x02c00513, 0x02aa85b3, 0x00b40733, 0x01c72503, 0x01072603, 0x34c57463, 0x01c70693, 0x01070713,
   0x00809637, 0xd6860613, 0x00b605b3, 0x00458793, 0x01458813, 0x01800893, 0x002005b7, 0x00858313,
-  0x000035b7, 0x3005839b, 0x002025b7, 0x01000637, 0xfb063e03, 0x6a858e93, 0x0b000f13, 0xfff00f93,
+  0x000035b7, 0x3005839b, 0x002025b7, 0x01000637, 0xfb063e03, 0x6a858e93, 0x0aa00f13, 0xfff00f93,
   0x00050493, 0x000b2503, 0x0007a583, 0x00153613, 0x00159293, 0xfff60613, 0x09c67613, 0x00c28633,
   0x02061293, 0x0202d293, 0x031282b3, 0x005302b3, 0x00160613, 0x02061613, 0x02065613, 0x03160633,
   0x00c30633, 0x0002b403, 0x0082b903, 0x0102b283, 0x01063983, 0x00063a03, 0x00863603, 0x0012f293,
@@ -998,7 +998,7 @@ def machine : List (BitVec 32) := [
   0x03949993, 0x0189d993, 0x01356533, 0x00b56533, 0x00756533, 0x00a2e533, 0x04a13c23, 0x06013023,
   0x06813423, 0x07213823, 0x07413c23, 0x08c13023, 0x08013423, 0x08013823, 0x05810513, 0x04000593,
   0x03810613, 0x00000293, 0x00000073, 0x0006a583, 0x00082283, 0x0015851b, 0x00a6a023, 0x005585b3,
-  0x04813603, 0x02059593, 0x01b5d593, 0x00be85b3, 0x00265413, 0x03c43433, 0x00345413, 0x04013903,
+  0x04813603, 0x02059593, 0x01b5d593, 0x00be85b3, 0x00165413, 0x03c43433, 0x00545413, 0x04013903,
   0x03e40433, 0x4086063b, 0x03813403, 0x00891913, 0x00895913, 0x03861613, 0x00c96633, 0x0085b023,
   0x00072403, 0x00c5b423, 0x0005b823, 0x0095ac23, 0x01f5ae23, 0x00050493, 0xec8566e3, 0x00a285bb,
   0x1cb2ea63, 0x4140006f, 0x03613823, 0x0015149b, 0x00048513, 0x00000097, 0xdec080e7, 0x00148513,
@@ -1662,7 +1662,7 @@ theorem inner_room (f : Frame g b) : Child.Space (b+40):=by
  have:=f.align
  exact ⟨by omega,by omega,by omega,by change b+40+96+112≤16775760;omega⟩
 structure Gate (g : Stem) (b n : Nat) (s : MachineState) : Prop where
- pc : s.pc=(if n<12 then word 8032 else word 8868)
+ pc : s.pc=(if n<11 then word 8032 else word 8868)
  sp : s.getReg .x2=word b
  slot : s.getReg .x21=word g.code
  addr : s.getReg .x22=Child.ptr g.code
@@ -1674,8 +1674,8 @@ structure EndFill (g : Stem) (b : Nat) (s : MachineState) : Prop where
  sp : s.getReg .x2=word b
  slot : s.getReg .x21=word g.code
  base : s.getReg .x5=word g.base
- count : s.getReg .x10=word 12
- last : s.getReg .x11=word (g.base+12)
+ count : s.getReg .x10=word 11
+ last : s.getReg .x11=word (g.base+11)
 shrincs_block b8008:=run 8008 3
 shrincs_block b8028:=run 8028 1
 theorem gate (op : Opened g b s) (leaf : g.terminal=true) (hdr : Head g s n) :
@@ -1694,16 +1694,16 @@ theorem gate (op : Opened g b s) (leaf : g.terminal=true) (hdr : Head g s n) :
  have count:=readB (s:=t) (k:=g.code) (n:=n) (j:=7) (m:=8020)
   (rs:=.x14) (rd:=.x10) (by unfold placed;decide) rfl rfl loc hdr.fits.lt
   (by decide) hdr.seen (by omega)
- have ck : cursorField s g.code 4=small 12:=by rw [hdr.cap,cap]
- have mx:=readB (s:=Fill.see t 8020 .x10 n) (k:=g.code) (n:=12) (j:=4) (m:=8024)
+ have ck : cursorField s g.code 4=small 11:=by rw [hdr.cap,cap]
+ have mx:=readB (s:=Fill.see t 8020 .x10 n) (k:=g.code) (n:=11) (j:=4) (m:=8024)
   (rs:=.x14) (rd:=.x12) (by unfold placed;decide) rfl rfl loc hdr.fits.lt
   (by decide) ck (by decide)
- let u:=Fill.see (Fill.see t 8020 .x10 n) 8024 .x12 12
+ let u:=Fill.see (Fill.see t 8020 .x10 n) 8024 .x12 11
  have final:=block (s:=u) (by unfold placed;decide) b8028 rfl (by trivial)
- have br : (b8028.res.toState u).pc=if !BitVec.ult (word n) (word 12) then word 8868 else word 8032:=rfl
+ have br : (b8028.res.toState u).pc=if !BitVec.ult (word n) (word 11) then word 8868 else word 8032:=rfl
  rw [u_lit (by omega) (by decide)] at br
  refine ⟨_,((step.trans count).trans mx).trans final,rfl,⟨?_,op.sp,op.slot,op.address,rfl,dx,loc⟩⟩
- by_cases short : n<12 <;> simp only [short,decide_true,decide_false,if_true,if_false] at br ⊢ <;> exact br
+ by_cases short : n<11 <;> simp only [short,decide_true,decide_false,if_true,if_false] at br ⊢ <;> exact br
 end A156.KG.BTip
 end
 section
@@ -1738,7 +1738,7 @@ structure Fixed (g : Stem) (b : Nat) (s : MachineState) : Prop where
  tag : s.getReg .x7=13056#64
  magicEq : s.getReg .x28=magic
  bank : s.getReg .x29=2107048#64
- modu : s.getReg .x30=176#64
+ modu : s.getReg .x30=170#64
  neg : s.getReg .x31=0xffffffffffffffff#64
 structure Stage (g : Stem) (b n : Nat) (s : MachineState) : Prop extends Fixed g b s where
  nonce : s.getReg .x9=word n
@@ -1746,7 +1746,7 @@ structure Begin (g : Stem) (b n : Nat) (s : MachineState) : Prop extends Stage g
  pc : s.pc=word 8108
 shrincs_block b8032:=run 8032 19
 def ready (s : MachineState):=b8032.res.toState s
-theorem start (r : Gate g b n s) (lt : n<12) (key : HasReciprocal s) :
+theorem start (r : Gate g b n s) (lt : n<11) (key : HasReciprocal s) :
    Steps keygenImage s 19 19 (ready s)∧(ready s).mem=s.mem∧Begin g b n (ready s):=by
  have pc:=r.pc
  rw [if_pos lt] at pc
@@ -1761,9 +1761,9 @@ theorem start (r : Gate g b n s) (lt : n<12) (key : HasReciprocal s) :
 shrincs_block b8868:=run 8868 3
 shrincs_block b8884:=run 8884 2
 shrincs_block b8420:=run 8420 2
-theorem positive (lim : i≤150810) : BitVec.ult (word i) (word (i+12))=true:=by
- rw [u_lit (by omega) (by omega),decide_eq_true (by omega : i < i+12)]
-theorem short_exit (r : Gate g b 12 s) (hdr : Head g s 12) :
+theorem positive (lim : i≤150810) : BitVec.ult (word i) (word (i+11))=true:=by
+ rw [u_lit (by omega) (by omega),decide_eq_true (by omega : i < i+11)]
+theorem short_exit (r : Gate g b 11 s) (hdr : Head g s 11) :
   ∃ t,Steps keygenImage s 6 6 t∧t.mem=s.mem∧EndFill g b t:=by
  have pc : s.pc=word 8868:=r.pc
  have a:=block (by unfold placed;decide) b8868 pc (by trivial)
@@ -1783,8 +1783,8 @@ theorem short_exit (r : Gate g b 12 s) (hdr : Head g s 12) :
    then word 9472 else word 8892:=rfl
  rw [num,positive lim] at br
  exact ⟨_,(a.trans l).trans z,rfl,⟨br,r.sp,r.slot,rfl,r.count,num⟩⟩
-theorem last_exit (r : Stage g b 12 s) (pc : s.pc=word 8420) (base : s.getReg .x5=word g.base)
-  (count : s.getReg .x10=word 12) (lim : g.base≤150810) :
+theorem last_exit (r : Stage g b 11 s) (pc : s.pc=word 8420) (base : s.getReg .x5=word g.base)
+  (count : s.getReg .x10=word 11) (lim : g.base≤150810) :
   ∃ t,Steps keygenImage s 2 2 t∧t.mem=s.mem∧EndFill g b t:=by
  let t:=b8420.res.toState s
  have w:=block (by unfold placed;decide) b8420 pc (by trivial)
@@ -1901,7 +1901,7 @@ def regWord : Nat→ E
 def input (k : Nat) : Addr:=⟨some (.reg .x2),word (88+8*k)⟩
 def Contents (s : MachineState) (i j n : Nat) (x y : Node) :=
  ∀ k<8,(regWord k).eval s=(Chain.words 3 i j n [x,y]).getD k 0
-theorem contents (r : Pair g b n s x y) (ix : g.seqn<412) (short : n<12) :
+theorem contents (r : Pair g b n s x y) (ix : g.seqn<412) (short : n<11) :
    Contents (fused s) g.seqn (8-g.dep) n x y:=by
  have hd : (fused s).getReg .x10=word (frame 3 g.seqn (8-g.dep) n [x,y]):=by
    rw [←tip_header x y ix (by omega : 8-g.dep<22) (by omega : n<42),
@@ -1997,7 +1997,7 @@ theorem fetch_hash (pc : s.pc=word 8304) :
  (show CodeAt keygenImage (word 8304) (0x73#32 :: (Complete.cut 8304).tail)
   from (show placed 8304 by unfold placed;decide).atPC).fetch s pc
 theorem one_query (h : Hash) (reg : Pair g b n s x y) (key : HasReciprocal s) (f : Frame g b)
-  (ix : g.seqn<412) (short : n<12) :
+  (ix : g.seqn<412) (short : n<11) :
   let w:=Chain.request 3 g.seqn (8-g.dep) n [x,y]
   ∃ t,Walk keygenImage h s t [(w,h w)] 28 157 1∧t.pc=word 8308 ∧
    Stage g b n t∧Private (b+40) s t∧AnswerAt t (b+40) (h w):=by
@@ -2016,7 +2016,7 @@ theorem one_query (h : Hash) (reg : Pair g b n s x y) (key : HasReciprocal s) (f
   priv.trans (sent_private known.dst room),returned known.dst room (priv.key room key)⟩
 theorem read_query (h : Hash) (reg : Begin g b n s) (hdr : Head g s n)
   (leaf : g.terminal=true) (f : Frame g b) (key : HasReciprocal s)
-  (tab : ResultRows .key s 0 412 rows) (short : n<12) :
+  (tab : ResultRows .key s 0 412 rows) (short : n<11) :
   let w:=query g rows n
   ∃ t,Walk keygenImage h s t [(w,h w)] 50 185 1∧t.pc=word 8308 ∧
    Stage g b n t∧Private (b+40) s t∧AnswerAt t (b+40) (h w):=by
@@ -2070,7 +2070,7 @@ shrincs_block b8316:=run 8316 1
 def firstLoad (s : MachineState) (g : Stem) (n : Nat) :=
  Fill.see (Fill.see s 8308 .x11 n) 8312 .x5 g.base
 def increment (s : MachineState) (g : Stem) (n : Nat):=b8316.res.toState (firstLoad s g n)
-theorem bump (reg : Stage g b n s) (pc : s.pc=word 8308) (hdr : Head g s n) (lt : n<12) :
+theorem bump (reg : Stage g b n s) (pc : s.pc=word 8308) (hdr : Head g s n) (lt : n<11) :
    ∃ t,Steps keygenImage s 4 4 t∧Incremented g b n t∧Bump s t g.code n:=by
  have ok:=hdr.fits
  have room:=g.begin_le.trans ok.entries

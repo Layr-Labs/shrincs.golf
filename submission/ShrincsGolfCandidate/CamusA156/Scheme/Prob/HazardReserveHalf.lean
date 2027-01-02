@@ -350,7 +350,7 @@ theorem verify_length (pk : Key) (g : World) (answer : Option (Message × Signat
  | none=>exact Nat.zero_le _
  | some z =>
   rw [verifyQueries,Auth.requests,List.length_map]
-  exact (Frozen.verify_cost g pk z.1 z.2).1
+  exact Nat.le_trans (Frozen.verify_cost g pk z.1 z.2).1 (by decide)
 theorem tape_budget (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :
   (tape seed A Q x).length ≤ ordinary seed A Q (a156SignCap Q) x + 2247:=by
  have cnt:=(census_ordered seed x A Q).charged

@@ -1119,14 +1119,14 @@ theorem second_chart (a : Tape) (j : Fin 11) :
   (chart 8 0 0 a).grid 3 j=(chart 7 1 0 (a.emit 0 0)).record 1 1 j.val:=by
  change (chart 7 1 1 (chart 7 1 0 (a.emit 0 0))).grid 3 j=_
  exact grid_top _ _ _ _ _ _ (by rfl)
-theorem left_count : Install.total reserve 7 1 0=84105:=by decide +kernel
+theorem left_count : Install.total reserve 7 1 0=48634:=by decide +kernel
 theorem start_base (a : Tape) (zero : a.base=0) :
-  (chart 8 0 0 a).grid 2 5=small 0∧(chart 8 0 0 a).grid 3 5=small 84105:=by
+  (chart 8 0 0 a).grid 2 5=small 0∧(chart 8 0 0 a).grid 3 5=small 48634:=by
  rw [first_chart,second_chart]
  change a.base+small (reserve 0 0)=small 0 ∧
-  (chart 7 1 0 (a.emit 0 0)).base=small 84105
+  (chart 7 1 0 (a.emit 0 0)).base=small 48634
  rw [(chart_count 7 1 0 (a.emit 0 0)).1,left_count]
- change a.base+small (reserve 0 0)=_∧a.base+small (reserve 0 0)+small 84105=_
+ change a.base+small (reserve 0 0)=_∧a.base+small (reserve 0 0)+small 48634=_
  rw [zero]
  exact ⟨rfl,rfl⟩
 end A156.KG.Fill
@@ -1207,7 +1207,7 @@ variable {p : Plan} {v w : Word} {a : MachineState} {o : Cell}
 variable {h : Hash} {c : Ctx} {l r : Tr} {fuel : Nat}
 variable {events : Paid.Log} {state : St}
 variable {I : Store p} {m fee nb : Nat}
-def topPlan : Plan:=⟨1,2097152,2097156,0,84105,19⟩
+def topPlan : Plan:=⟨1,2097152,2097156,0,48634,16⟩
 def topState : Half:=⟨St.init (side 0),St.init (side 1),[],[],[]⟩
 def newRoot (s : MachineState):=save96 (fillArg s)
 theorem top_legal : Legal topPlan :=
@@ -1258,7 +1258,7 @@ theorem setup_read (prep : KeyPrepared s xs) (inst : Installed .key s t xs)
    lensL,lensR,(raw 2 5).trans bx,(raw 3 5).trans byId,mask,?_,?_⟩,pos⟩
  · change Bank 0 _ []
    exact ⟨by decide,by simp⟩
- · change Bank 84105 _ []
+ · change Bank 48634 _ []
    exact ⟨by decide,by simp⟩
 end A156.KG.Fill
 end
@@ -1400,14 +1400,14 @@ theorem residual_init (t : Tr) : residual t (St.init t)=capacity t:=by
  induction t <;> simp_all only [St.init,residual,capacity,List.length_nil,Nat.sub_zero]
 theorem initial_count (ask : Simple h c) (l r : Tr) :
   (watch h (initialFill c l r)).1.length ≤ capacity l + capacity r:=by
- have a:=fill_charge (k:=9) (i:=0) (next_charge ask l 8 0) (next_charge ask r 8 1) 19
+ have a:=fill_charge (k:=9) (i:=0) (next_charge ask l 8 0) (next_charge ask r 8 1) 16
   (l.cap+r.cap) ⟨St.init l,St.init r,[],[],[]⟩
  rw [Bound] at a
  have lim:=(Nat.le_add_right _ _).trans a
  simp only [price,residual_init] at lim
  exact lim
-theorem top_count : capacity (side 0) + capacity (side 1)=51918:=by decide +kernel
-theorem front_length (h : Hash) (xs : List Node) : (front h xs).1.length ≤ 51918:=by
+theorem top_count : capacity (side 0) + capacity (side 1)=29050:=by decide +kernel
+theorem front_length (h : Hash) (xs : List Node) : (front h xs).1.length ≤ 29050:=by
  have ask : Simple h (context xs):=by intro k i n x y; rfl
  rw [← top_count]
  exact initial_count ask _ _
@@ -1438,13 +1438,13 @@ theorem top_eq (h : Hash) (xs : List Node) :
   go h (context xs) topPlan.bits (side 0) (side 1) 9 0
    ((side 0).cap + (side 1).cap) topState=front h xs:=(root_go h xs).symm
 theorem top_budget (h : Hash) (xs : List Node) :
-  budget 9 (front h xs) ≤ 33936304000:=by
+  budget 9 (front h xs) ≤ 33933304000:=by
  have:=front_length h xs
  unfold budget
  split <;> omega
 def FilledRoot (T : Store topPlan) (h : Hash) (xs : List Node) (s : MachineState) :=
  ∃ t n fee blocks,Walk keygenImage h s t (front h xs).1 n fee blocks ∧
-  ReturnAt t 6304∧delivered T (front h xs).2.2 t∧fee ≤ 33936304000
+  ReturnAt t 6304∧delivered T (front h xs).2.2 t∧fee ≤ 33933304000
 theorem run_root (prep : KeyPrepared s xs) (inst : Installed .key s t xs)
    (entry : Root.Entry (fillArg t)) (initial : T.live topState (newRoot t))
    (children : Next T h (context xs) (side 0) (side 1) 9 0 (rootSP .key)) :
@@ -1491,11 +1491,11 @@ def afterEmpty (T : Store topPlan) (h : Hash) (c : Ctx) (l r : Tr) (e : Half) :=
   ∃ u t i d b j f k,
    Walk keygenImage h (batchLeft v) u L.1 i d b∧ReturnAt u 6320 ∧
    Walk keygenImage h (batchRight u) t R.1 j f k∧Fallback t L.2.2 R.2.2 ∧
-   d+f ≤ 33992696904
+   d+f ≤ 33991224828
 def Batches (T : Store topPlan) (h : Hash) (xs : List Node) :=
  afterEmpty T h (context xs) (side 0) (side 1) (front h xs).2.2
-theorem price_pair {d f : Nat} (stored : Fallback s X Y) (L : fee ≤ 33936304000)
-    (B : d+f ≤ 33992696904) :
+theorem price_pair {d f : Nat} (stored : Fallback s X Y) (L : fee ≤ 33933304000)
+    (B : d+f ≤ 33991224828) :
     7+fee+(4+d+3+f+rowCap X Y)+Finish.tailFee (finalPair X Y) ≤ allowed:=by
   have bound:=Nat.mul_le_mul stored.leftBound
     (Nat.add_le_add_left (Nat.mul_le_mul_left 13 stored.rightBound) 18)
@@ -1503,7 +1503,7 @@ theorem price_pair {d f : Nat} (stored : Fallback s X Y) (L : fee ≤ 3393630400
   unfold rowCap allowed
   omega
 theorem finish (back : afterEmpty T h c l r e) (ret : ReturnAt s 6304) (done : delivered T e s)
-   (lim : fee ≤ 33936304000) : Await h c l r e s (7+fee):=by
+   (lim : fee ≤ 33933304000) : Await h c l r e s (7+fee):=by
  unfold Await
  unfold delivered at done
  cases eq : e.q with
@@ -1548,8 +1548,8 @@ def machine : List (BitVec 32) := [
   0x00b56533, 0x000035b7, 0x3005859b, 0x00b56533, 0x00a7e533, 0x02a13823, 0x02013c23, 0x05013023,
   0x05113423, 0x04613823, 0x04c13c23, 0x06013023, 0x06013423, 0x03010513, 0x04000593, 0x01010613,
   0x00000293, 0x00000073, 0x00042503, 0x01472783, 0x00150593, 0x00b42023, 0x00f50533, 0x02051813,
-  0x01b85513, 0x00202637, 0x02013703, 0x010008b7, 0xfb08b283, 0x6a860893, 0x00a88533, 0x00275613,
-  0x02563633, 0x00365613, 0x0b000293, 0x01813303, 0x02560633, 0x40c7073b, 0x01013603, 0x00831313,
+  0x01b85513, 0x00202637, 0x02013703, 0x010008b7, 0xfb08b283, 0x6a860893, 0x00a88533, 0x00175613,
+  0x02563633, 0x00565613, 0x0aa00293, 0x01813303, 0x02560633, 0x40c7073b, 0x01013603, 0x00831313,
   0x00835293, 0x03871713, 0x00e2e733, 0x00c53023, 0x00e53423, 0x00053823, 0x00d52c23, 0xfff00693,
   0x00d52e23, 0x00f586bb, 0x00100513, 0x22d7fa63, 0x00000513, 0x02079793, 0x0207d293, 0x02085313,
   0x02069693, 0x0206d693, 0x00128793, 0x00529293, 0x01128833, 0x01080813, 0x406008b3, 0x00100293,
@@ -1563,7 +1563,7 @@ def machine : List (BitVec 32) := [
   0x02a13823, 0x02013c23, 0x04c13023, 0x05013423, 0x05113823, 0x04513c23, 0x06013023, 0x06013423,
   0x03010513, 0x04000593, 0x01010613, 0x00000293, 0x00000073, 0x00042503, 0x01432883, 0x00150593,
   0x00b42023, 0x01150533, 0x02051293, 0x02013503, 0x01000637, 0xfb063603, 0x01b2d813, 0x01068333,
-  0x00255813, 0x02c83633, 0x00365613, 0x0b000813, 0x01813383, 0x03060633, 0x40c5053b, 0x01013603,
+  0x00155813, 0x02c83633, 0x00565613, 0x0aa00813, 0x01813383, 0x03060633, 0x40c5053b, 0x01013603,
   0x00839393, 0x0083d813, 0x03851513, 0x00a86833, 0x00c33023, 0x01033423, 0x00033823, 0x00e32c23,
   0x00f32e23, 0x0115873b, 0x00100513, 0x06e8fa63, 0x00000513, 0x02089893, 0x0208d893, 0x0202d293,
   0x02071713, 0x02075713, 0x00188793, 0x00589893, 0x00d886b3, 0x01068693, 0x405008b3, 0x00100293,
